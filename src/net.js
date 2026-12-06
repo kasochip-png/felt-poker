@@ -1,0 +1,68 @@
+/* FELT web: provides the same small db/user API the game used inside Claude, backed by our Socket.IO server. */
+(function(){
+  window.FELT_WEB = true;
+  var LS = window.localStorage;
+  function rid(){ var a = new Uint8Array(12); crypto.getRandomValues(a); return 'u_'+Array.from(a, function(b){ return ('0'+b.toString(36)).slice(-2); }).join('').slice(0,18); }
+  var uid = LS.getItem('felt.uid'); if(!uid || !/^[A-Za-z0-9_-]{4,64}$/.test(uid)){ uid = rid(); LS.setItem('felt.uid', uid); }
+  var socket = io({ transports:['websocket','polling'] });
+  var docSubs = {}, colSubs = {}, ready = null, readyRes;
+  function newReady(){ ready = new Promise(function(r){ readyRes = r; }); }
+  newReady();
+  function hello(){ socket.emit('hello', {id:uid, name:LS.getItem('felt.name')||''}, function(){ readyRes(); }); }
+  socket.on('connect', function(){
+    hello();
+    Object.keys(docSubs).forEach(function(p){ socket.emit('sub', p); });
+    Object.keys(colSubs).forEach(function(p){ socket.emit('sub', p); });
+    var b = document.getElementById('netbar'); if(b) b.remove();
+  });
+  socket.on('disconnect', function(){
+    newReady();
+    if(!document.getElementById('netbar')){ var d=document.createElement('div'); d.id='netbar'; d.textContent='Reconnecting…'; document.body.appendChild(d); }
+  });
+  function call(ev, arg){
+    return ready.then(function(){ return new Promise(function(res, rej){
+      var done = false, t = setTimeout(function(){ if(!done){ done=true; var e=new Error('timeout'); e.code='unavailable'; rej(e); } }, 8000);
+      socket.emit(ev, arg, function(r){ if(done) return; done=true; clearTimeout(t); if(r && r.error){ var e=new Error(r.error); e.code=r.error; rej(e); } else res(r); });
+    }); });
+  }
+  function snap(path, d){ return {id:path.split('/').pop(), exists:d!=null, data:function(){ return d==null?undefined:JSON.parse(JSON.stringify(d)); }, metadata:{fromCache:false, hasPendingWrites:false}}; }
+  socket.on('doc', function(m){ var l = docSubs[m.path]; if(l) l.slice().forEach(function(f){ f(snap(m.path, m.data)); }); });
+  socket.on('col', function(m){ var l = colSubs[m.path]; if(l){ var qs = {docs:m.docs.map(function(x){ return snap(x.path, x.data); }), size:m.docs.length, empty:!m.docs.length, metadata:{fromCache:false}}; l.slice().forEach(function(f){ f(qs); }); } });
+  function listen(map, path, fn){
+    (map[path] = map[path] || []).push(fn);
+    if(map[path].length===1) socket.emit('sub', path); else socket.emit('sub', path);
+    return function(){ var l = map[path]; if(!l) return; var i = l.indexOf(fn); if(i>=0) l.splice(i,1); if(!l.length){ delete map[path]; socket.emit('unsub', path); } };
+  }
+  function docRef(path){
+    return {
+      path:path, id:path.split('/').pop(),
+      get:function(){ return call('get', path).then(function(r){ return snap(path, r.data); }); },
+      set:function(d){ return call('set', {path:path, data:d}).then(function(){}); },
+      delete:function(){ return call('del', path).then(function(){}); },
+      acquire:function(o){ return call('acquire', {path:path, holder:o.holder, ttlMs:o.ttlMs}); },
+      onSnapshot:function(next){ return listen(docSubs, path, next); },
+      collection:function(p){ return colRef(path+'/'+p); }
+    };
+  }
+  function colRef(path){ return {path:path, doc:function(id){ return docRef(path+'/'+id); }, onSnapshot:function(next){ return listen(colSubs, path, next); }}; }
+  var db = {doc:docRef, collection:colRef};
+  var user = {
+    id:function(){ return Promise.resolve(uid); },
+    can:function(){ return Promise.resolve(true); },
+    profiles:function(ids){ return call('profiles', ids); },
+    name:function(){ return LS.getItem('felt.name')||''; },
+    setName:function(n){ n = String(n||'').trim().slice(0,20); if(!n) return; LS.setItem('felt.name', n); hello(); }
+  };
+  function askName(){
+    return new Promise(function(res){
+      if(LS.getItem('felt.name')) return res();
+      var w = document.createElement('div'); w.className='modal namegate';
+      w.innerHTML = '<form class="box" id="nameForm"><h3>What should we call you?</h3><p class="fine" style="margin:0 0 12px">Your name shows at the table. No account needed.</p><div class="fld"><input id="nameIn" maxlength="20" placeholder="Your name" autocomplete="nickname" required></div><button class="btn gold wide" style="margin-top:12px">Let’s play</button></form>';
+      document.body.appendChild(w);
+      var i = w.querySelector('#nameIn'); setTimeout(function(){ i.focus(); }, 50);
+      w.querySelector('#nameForm').addEventListener('submit', function(e){ e.preventDefault(); var v=i.value.trim(); if(!v) return; user.setName(v); w.remove(); res(); });
+    });
+  }
+  var gate = null;
+  window.claude = { use:function(n){ gate = gate || askName(); return gate.then(function(){ return n==='db'?db:n==='user'?user:null; }); } };
+})();

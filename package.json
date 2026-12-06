@@ -1,0 +1,17 @@
+{
+  "name": "felt",
+  "version": "2.3.0",
+  "description": "FELT — Poker Night: multiplayer Texas Hold'em and Blackjack with friends and bots (chips only)",
+  "main": "server/index.js",
+  "scripts": {
+    "build": "sh build.sh",
+    "start": "node server/index.js",
+    "test": "node src/test.js && node src/sim.js 30 1500"
+  },
+  "license": "MIT",
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "express": "^4.21.1",
+    "socket.io": "^4.8.0"
+  }
+}

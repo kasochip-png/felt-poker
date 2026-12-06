@@ -1,0 +1,115 @@
+// FELT web server: serves the game and a tiny realtime document store over Socket.IO.
+// The game logic runs in the browser (same engine as the Claude artifact); the server keeps
+// room documents in memory, pushes changes to everyone watching, and hands out short write locks.
+const path = require('path');
+const http = require('http');
+const express = require('express');
+const { Server } = require('socket.io');
+
+const PORT = process.env.PORT || 3000;
+const app = express();
+app.disable('x-powered-by');
+app.use(express.static(path.join(__dirname, '..', 'public'), { maxAge: '5m', index: 'index.html' }));
+
+const docs = new Map();      // path -> {data, at}
+const leases = new Map();    // path -> {holder, exp}
+const profiles = new Map();  // uid -> {id, name, color}
+const stats = { started: Date.now(), connects: 0, writes: 0, peak: 0 };
+
+app.get('/healthz', (req, res) => res.json({ ok: true }));
+app.get('/stats', (req, res) => {
+  const rooms = [...docs.keys()].filter(k => /^rooms\/[A-Z0-9]+$/.test(k)).length;
+  res.json({ online: io.engine.clientsCount, peak: stats.peak, rooms, connects: stats.connects, writes: stats.writes, upMinutes: Math.round((Date.now() - stats.started) / 60000) });
+});
+
+const server = http.createServer(app);
+const io = new Server(server, { pingInterval: 20000, pingTimeout: 25000, maxHttpBufferSize: 256 * 1024 });
+
+// Only these paths may be read or written.
+const ROOM = /^rooms\/[A-Z0-9]{3,8}$/;
+const PRES_COL = /^rooms\/[A-Z0-9]{3,8}\/presence$/;
+const PRES = /^rooms\/[A-Z0-9]{3,8}\/presence\/[A-Za-z0-9_-]{4,64}$/;
+const LOCK = /^locks\/[A-Z0-9]{3,8}$/;
+const okDoc = p => typeof p === 'string' && (ROOM.test(p) || PRES.test(p));
+const okCol = p => typeof p === 'string' && PRES_COL.test(p);
+const okId = id => typeof id === 'string' && /^[A-Za-z0-9_-]{4,64}$/.test(id);
+const MAX_DOC = 200 * 1024;
+
+function children(col) {
+  const pre = col + '/', out = [];
+  for (const [k, v] of docs) if (k.startsWith(pre) && k.indexOf('/', pre.length) < 0) out.push({ path: k, data: v.data });
+  return out;
+}
+function pushDoc(p) {
+  io.to('d:' + p).emit('doc', { path: p, data: docs.has(p) ? docs.get(p).data : null });
+  const col = p.slice(0, p.lastIndexOf('/'));
+  if (okCol(col)) io.to('c:' + col).emit('col', { path: col, docs: children(col) });
+}
+
+io.on('connection', socket => {
+  stats.connects++; stats.peak = Math.max(stats.peak, io.engine.clientsCount);
+  let uid = null;
+  const presence = new Set();
+  socket.on('hello', (m, cb) => {
+    if (!m || !okId(m.id)) return cb && cb({ error: 'bad id' });
+    uid = m.id;
+    const name = String(m.name || '').replace(/[\u0000-\u001f⁣<>]/g, '').trim().slice(0, 20) || 'Player';
+    profiles.set(uid, { id: uid, name, avatarUrl: '', color: '' });
+    cb && cb({ ok: true });
+  });
+  socket.on('profiles', (ids, cb) => {
+    const o = {};
+    (Array.isArray(ids) ? ids.slice(0, 50) : []).forEach(id => { const p = profiles.get(id); o[id] = p || { id, name: '', avatarUrl: '', color: '' }; });
+    cb && cb(o);
+  });
+  socket.on('get', (p, cb) => { if (!okDoc(p)) return cb && cb({ error: 'invalid_argument' }); cb && cb({ data: docs.has(p) ? docs.get(p).data : null }); });
+  socket.on('set', (m, cb) => {
+    if (!uid || !m || !okDoc(m.path)) return cb && cb({ error: 'invalid_argument' });
+    if (PRES.test(m.path) && !m.path.endsWith('/' + uid)) return cb && cb({ error: 'invalid_argument' });
+    let s;
+    try { s = JSON.stringify(m.data); } catch (e) { return cb && cb({ error: 'invalid_argument' }); }
+    if (!s || s.length > MAX_DOC) return cb && cb({ error: 'invalid_argument' });
+    docs.set(m.path, { data: JSON.parse(s), at: Date.now() });
+    if (PRES.test(m.path)) presence.add(m.path);
+    stats.writes++;
+    pushDoc(m.path);
+    cb && cb({ ok: true });
+  });
+  socket.on('del', (p, cb) => {
+    if (!uid || !okDoc(p)) return cb && cb({ error: 'invalid_argument' });
+    if (PRES.test(p) && !p.endsWith('/' + uid)) return cb && cb({ error: 'invalid_argument' });
+    docs.delete(p); presence.delete(p); pushDoc(p);
+    cb && cb({ ok: true });
+  });
+  socket.on('acquire', (m, cb) => {
+    if (!uid || !m || !LOCK.test(m.path)) return cb && cb({ error: 'invalid_argument' });
+    const t = Date.now(), l = leases.get(m.path), ttl = Math.min(5000, Math.max(200, +m.ttlMs || 1000));
+    if (!l || l.exp < t || l.holder === m.holder) {
+      leases.set(m.path, { holder: String(m.holder).slice(0, 100), exp: t + ttl });
+      return cb && cb({ acquired: true, expiresAt: new Date(t + ttl).toISOString() });
+    }
+    cb && cb({ acquired: false, expiresAt: new Date(l.exp).toISOString() });
+  });
+  socket.on('sub', p => {
+    if (okDoc(p)) { socket.join('d:' + p); socket.emit('doc', { path: p, data: docs.has(p) ? docs.get(p).data : null }); }
+    else if (okCol(p)) { socket.join('c:' + p); socket.emit('col', { path: p, docs: children(p) }); }
+  });
+  socket.on('unsub', p => { if (typeof p === 'string') { socket.leave('d:' + p); socket.leave('c:' + p); } });
+  socket.on('disconnect', () => {
+    // drop this tab's presence right away so bots/driver hand-off happens fast
+    for (const p of presence) { docs.delete(p); pushDoc(p); }
+  });
+});
+
+// Housekeeping: forget rooms idle for 6 hours, stale presence after 2 minutes.
+setInterval(() => {
+  const t = Date.now();
+  for (const [k, v] of docs) {
+    if (ROOM.test(k) && t - v.at > 6 * 3600e3) { docs.delete(k); }
+    else if (PRES.test(k) && t - v.at > 120e3) { docs.delete(k); pushDoc(k); }
+  }
+  for (const [k, l] of leases) if (l.exp < t - 60e3) leases.delete(k);
+}, 60e3).unref();
+
+server.listen(PORT, () => console.log('FELT listening on ' + PORT));
+module.exports = { server, io, docs };
