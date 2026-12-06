@@ -1791,7 +1791,11 @@ function enterRoom(code){
   L.unsub = roomRef(code).onSnapshot(function(snap){
     clearTimeout(L.loadTimer); L.stale=false;
     var d = data(snap);
-    if(!d){ if(!snap.metadata || !snap.metadata.fromCache){ L.err='No table with code '+code+'.'; goLanding(); } return; }
+    if(!d){
+      // the server restarted (deploy / idle wake-up) and lost the table: whoever still has it puts it back
+      if(window.FELT_WEB && L.room && L.room.code===code && L.code===code){ var keep = clone(L.room); keep.rev=(keep.rev||0)+1; roomRef(code).set(keep).catch(function(){}); beat(); return; }
+      if(!snap.metadata || !snap.metadata.fromCache){ L.err='No table with code '+code+'.'; goLanding(); } return;
+    }
     L.room = d;
     onRoom();
     render();
