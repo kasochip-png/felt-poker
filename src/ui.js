@@ -546,7 +546,9 @@ function pokerDriver(room){
     }
     var s = room.seats[room.turnSeat]; if(!s) return;
     var el = turnElapsed(room), tid = room.turnId;
-    var think = 650 + (tid*7919 % 800);
+    // human-like timing: quick snap decisions preflop, longer tanks on big bets and rivers (same on every client)
+    var hsh = (tid*7919 + room.handNumber*104729) % 1000, Lt = FE.legal(room, room.turnSeat);
+    var think = 550 + hsh*0.7 + (room.bettingRound==='river'?700:room.bettingRound==='preflop'?0:300) + (Lt && Lt.toCall > room.pot*0.45 ? 900 : 0) + (hsh>930 ? 1800 : 0);
     if(s.bot || s.away){
       if(el > think){ run(function(cur, t){ if(cur.turnId!==tid) return null; var d = FE.botDecide(cur, cur.turnSeat); if(!d) return null; var r = FE.pokerAct(cur, cur.turnSeat, d.type, d.amount, t); if(r.error){ var L2=FE.legal(cur, cur.turnSeat); r = FE.pokerAct(cur, cur.turnSeat, L2&&L2.canCheck?'check':'fold', 0, t); } return r; }); }
       return;
@@ -1368,7 +1370,7 @@ document.addEventListener('click', function(e){
   var n = window.prompt('Your name at the table:', USER.name()||''); if(n && n.trim()){ USER.setName(n); PROF[MY_ID]=null; wantProfiles([MY_ID]); setTimeout(render, 300); }
 });
 function copyLink(){
-  var url = location.href.split('#')[0]+'#room-'+L.code;
+  var url = location.origin+location.pathname+'#room-'+L.code;
   if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(url).then(function(){ toast('Invite link copied. Code: '+L.code); }, function(){ toast('Room code: '+L.code); }); }
   else toast('Room code: '+L.code);
 }

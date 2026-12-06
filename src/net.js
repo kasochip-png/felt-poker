@@ -1,7 +1,10 @@
 /* FELT web: provides the same small db/user API the game used inside Claude, backed by our Socket.IO server. */
 (function(){
   window.FELT_WEB = true;
-  var LS = window.localStorage;
+  // ?as=2 lets a second player share this device (separate identity + name), handy for testing
+  var asP = (location.search.match(/[?&]as=([A-Za-z0-9]{1,8})/)||[])[1];
+  var base = window.localStorage, sfx = asP ? '.'+asP : '';
+  var LS = { getItem:function(k){ return base.getItem(k+sfx); }, setItem:function(k,v){ return base.setItem(k+sfx, v); } };
   function rid(){ var a = new Uint8Array(12); crypto.getRandomValues(a); return 'u_'+Array.from(a, function(b){ return ('0'+b.toString(36)).slice(-2); }).join('').slice(0,18); }
   var uid = LS.getItem('felt.uid'); if(!uid || !/^[A-Za-z0-9_-]{4,64}$/.test(uid)){ uid = rid(); LS.setItem('felt.uid', uid); }
   var socket = io({ transports:['websocket','polling'] });

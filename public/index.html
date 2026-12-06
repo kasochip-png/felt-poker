@@ -391,7 +391,10 @@ button{font:inherit;color:inherit}
 /* FELT web: provides the same small db/user API the game used inside Claude, backed by our Socket.IO server. */
 (function(){
   window.FELT_WEB = true;
-  var LS = window.localStorage;
+  // ?as=2 lets a second player share this device (separate identity + name), handy for testing
+  var asP = (location.search.match(/[?&]as=([A-Za-z0-9]{1,8})/)||[])[1];
+  var base = window.localStorage, sfx = asP ? '.'+asP : '';
+  var LS = { getItem:function(k){ return base.getItem(k+sfx); }, setItem:function(k,v){ return base.setItem(k+sfx, v); } };
   function rid(){ var a = new Uint8Array(12); crypto.getRandomValues(a); return 'u_'+Array.from(a, function(b){ return ('0'+b.toString(36)).slice(-2); }).join('').slice(0,18); }
   var uid = LS.getItem('felt.uid'); if(!uid || !/^[A-Za-z0-9_-]{4,64}$/.test(uid)){ uid = rid(); LS.setItem('felt.uid', uid); }
   var socket = io({ transports:['websocket','polling'] });
@@ -659,6 +662,52 @@ function equityVsRandom(hole, board, nOpp, iters){
   }
   return total/iters;
 }
+/* my equity when each opponent's cards are drawn from their estimated range (top `w` share of hands, Chen-ranked).
+   Uses only public info: my cards, the board, and each opponent's observed tendencies. */
+function equityVsRanges(hole, board, widths, iters){
+  if(!hole || hole.length<2 || !widths.length) return null;
+  iters = iters || 600;
+  var deck = remainingDeck(hole.concat(board)), need = 5-board.length, total = 0, n = deck.length;
+  for(var it=0; it<iters; it++){
+    for(var i=0;i<need;i++){ var j=i+Math.floor(Math.random()*(n-i)); var t=deck[i]; deck[i]=deck[j]; deck[j]=t; }
+    var full = board.concat(deck.slice(0,need)), used = need, opp = [];
+    for(var o=0;o<widths.length;o++){
+      var w = widths[o], pick = null;
+      for(var tries=0; tries<40; tries++){
+        var a = used+Math.floor(Math.random()*(n-used)), b = used+Math.floor(Math.random()*(n-used));
+        if(a===b) continue;
+        var h = [deck[a], deck[b]];
+        if(tries===39 || prePct(h) <= w){ pick=[a,b]; break; }
+      }
+      if(!pick) { pick=[used, used+1]; }
+      // move picked cards into the used zone
+      var x = deck[pick[0]], y = deck[pick[1]];
+      deck[pick[0]] = deck[used]; deck[used] = x; if(pick[1]===used) pick[1]=pick[0]; 
+      deck[pick[1]] = deck[used+1]; deck[used+1] = y;
+      opp.push([deck[used], deck[used+1]]); used += 2;
+    }
+    var mine = eval7(hole.concat(full)), tie = 1, beaten = false;
+    for(var q=0;q<opp.length;q++){ var os = eval7(opp[q].concat(full)); if(os>mine){ beaten=true; break; } if(os===mine) tie++; }
+    if(!beaten) total += 1/tie;
+  }
+  return total/iters;
+}
+/* draws: outs that improve to a likely-best hand (flush / straight) */
+function drawOuts(hole, board){
+  if(board.length>=5) return 0;
+  var all = hole.concat(board), outs = 0;
+  var sc = {}; all.forEach(function(c){ sc[c.s]=(sc[c.s]||0)+1; });
+  var fd = Object.keys(sc).some(function(k){ return sc[k]===4 && hole.some(function(c){ return c.s===k; }); });
+  if(fd) outs += 9;
+  var rs = {}; all.forEach(function(c){ rs[c.r]=1; if(c.r===14) rs[1]=1; });
+  var best = 0;
+  for(var lo=1; lo<=10; lo++){ var have=0, miss=0; for(var r=lo;r<lo+5;r++){ if(rs[r]) have++; else miss++; } if(have===4 && miss===1) best = Math.max(best, (rs[lo]&&rs[lo+4])?4:8); }
+  // open-ended counts both ends: a 4-run with both ends open shows up as two windows
+  var oe = 0; for(var lo2=1; lo2<=10; lo2++){ var run=true; for(var r2=lo2;r2<lo2+4;r2++) if(!rs[r2]) run=false; if(run && lo2>1 && lo2+4<=14) oe=8; }
+  outs += Math.max(best===8?8:best, oe) * (fd?0.75:1);
+  return outs;
+}
+
 /* exact (or sampled preflop) equity for known hands — used for all-in runouts */
 function equityKnown(hands, board){
   var known = board.slice(); hands.forEach(function(h){ known = known.concat(h); });
@@ -783,6 +832,7 @@ function pokerStart(st, now){
   if(ready.length<2) return {error:'Need at least 2 players with chips. Add a bot!'};
   st.seats.forEach(function(s,i){
     if(!s) return;
+    s._seenPre=false; s._vp=false; s._pf=false;
     s.inHand = playable(st,i); s.folded=false; s.allIn=false; s.bet=0; s.contributed=0; s.acted=false; s.raiseLocked=false; s.cards=null; s.shown=false;
     if(s.inHand) s.stats.hands++;
   });
@@ -794,7 +844,7 @@ function pokerStart(st, now){
   inHand.forEach(function(i){ st.seats[i].cards=[deck.pop()]; });
   inHand.forEach(function(i){ st.seats[i].cards.push(deck.pop()); });
   st.deck = deck; st.community=[]; st.bettingRound='preflop'; st.pot=0; st.currentBet=0;
-  st.minRaise = st.settings.bigBlind; st.result=null; st.runout=false; st.runoutEq=null;
+  st.minRaise = st.settings.bigBlind; st.result=null; st.runout=false; st.runoutEq=null; st.pfAggr=-1; st.cbetOn=false; st.aggrSeat=-1; st.aggrRound=null;
   st.handNumber=(st.handNumber||0)+1; st.phase='hand'; st.collect=null;
   var sb, bb;
   if(inHand.length===2){ sb = st.dealerSeat; bb = inHand[0]===st.dealerSeat ? inHand[1] : inHand[0]; }
@@ -830,10 +880,33 @@ function legal(st, i){
   return {toCall:Math.min(toCall, s.stack), canCheck:toCall===0, canRaise:canRaise, minTo:minTo, maxTo:maxTo, isBet:st.currentBet===0};
 }
 
+function readOf(st, s){
+  st.reads = st.reads || {};
+  var k = s.bot ? s.botName : s.id;
+  return st.reads[k] || (st.reads[k] = {h:0, vp:0, pf:0, ag:0, pc:0, pfold:0, cbF:0, cbN:0});
+}
+function noteAction(st, i, type, L){
+  var s = st.seats[i], R = readOf(st, s), pre = st.bettingRound==='preflop';
+  var aggr = type==='raise'||type==='bet'||type==='allin';
+  if(pre){
+    if(!s._seenPre){ s._seenPre = true; R.h++; }
+    if((aggr || (type==='call' && !L.canCheck)) && !s._vp){ s._vp = true; R.vp++; }
+    if(aggr && !s._pf){ s._pf = true; R.pf++; }
+    if(aggr) st.pfAggr = i;
+  } else {
+    if(aggr) R.ag++; else if(type==='call' && !L.canCheck) R.pc++; else if(type==='fold') R.pfold++;
+    if(st.bettingRound==='flop' && st.cbetOn){ if(type==='fold'){ R.cbF++; R.cbN++; } else if(type!=='check'){ R.cbN++; } }
+    if(aggr && st.bettingRound==='flop' && st.pfAggr===i && st.currentBet===0) st.cbetOn = true;
+  }
+  if(aggr){ st.aggrSeat = i; st.aggrRound = st.bettingRound; }
+}
 function pokerAct(st, i, type, amount, now){
   var L = legal(st, i);
   if(!L) return {error:'Not your turn.'};
   var s = st.seats[i];
+  if((type==='raise'||type==='bet'||type==='allin') && !L.canRaise) return {error:'You can only call or fold here.'};
+  if(type==='check' && !L.canCheck) return {error:'There is a bet to call.'};
+  noteAction(st, i, type, L);
   if(type==='fold'){
     s.folded=true; s.acted=true; markAction(st,i,'Fold',now); logMsg(st, seatName(st,i)+' folds.');
   } else if(type==='check'){
@@ -905,7 +978,7 @@ function dealStreet(st){
   if(st.bettingRound==='preflop'){ st.community = [st.deck.pop(), st.deck.pop(), st.deck.pop()]; st.bettingRound='flop'; }
   else if(st.bettingRound==='flop'){ st.community.push(st.deck.pop()); st.bettingRound='turn'; }
   else if(st.bettingRound==='turn'){ st.community.push(st.deck.pop()); st.bettingRound='river'; }
-  st.currentBet=0; st.minRaise=st.settings.bigBlind;
+  st.currentBet=0; st.minRaise=st.settings.bigBlind; st.cbetOn=false;
   st.seats.forEach(function(s){ if(s && s.inHand && !s.folded){ s.acted = s.allIn; s.raiseLocked=false; } });
   logMsg(st, st.bettingRound.charAt(0).toUpperCase()+st.bettingRound.slice(1)+': '+st.community.map(cardStr).join(' '));
 }
@@ -1043,9 +1116,74 @@ var SKILL_P = {
   regular: {noise:0.06, iters:350, margin: 0.03, multi:1.0, read:0.08, aggrX:1.0,  bluff:0,    sizing:'std',   pos:0.015, oops:0,   vpipAdd:0.0,  posVpip:0.04, defend:0.55, shoveCall:0.22, noLimp:false},
   expert:  {noise:0.015,iters:800, margin: 0.02, multi:1.0, read:0.10, aggrX:1.25, bluff:0.02, sizing:'value', pos:0.035, oops:0,   vpipAdd:-0.02,posVpip:0.08, defend:0.5,  shoveCall:0.16, noLimp:true}
 };
+function oppWidth(st, j, pre){
+  // estimated share of hands an opponent is holding, from what they've shown (Bayesian prior 30% VPIP over 8 hands)
+  var o = st.seats[j], R = readOf(st, o);
+  var vpip = (R.vp + 0.30*8) / (R.h + 8), pfr = (R.pf + 0.15*8) / (R.h + 8);
+  var w = vpip;
+  if(o._pf) w = Math.max(0.06, pfr);            // they raised preflop: narrower
+  if(st.aggrSeat===j && !pre) w *= 0.8;          // they bet this street
+  return clamp(w, 0.04, 1);
+}
+function expertDecide(st, i, rnd){
+  var s = st.seats[i], L = legal(st,i), bb = st.settings.bigBlind;
+  var opps = liveIdx(st).filter(function(j){ return j!==i; });
+  var widths = opps.map(function(j){ return oppWidth(st, j, false); });
+  var eq = equityVsRanges(s.cards, st.community, widths, 700);
+  var pot = st.pot, river = st.bettingRound==='river', flop = st.bettingRound==='flop';
+  var outs = drawOuts(s.cards, st.community);
+  var draw = outs >= 8 && !river;
+  var order = after(st, st.dealerSeat, function(k){ return canAct(st,k); });
+  var ip = order.length && order[order.length-1]===i;            // last to act = in position
+  // how loose / sticky the field is (stations get fewer bluffs, thinner value)
+  var sticky = opps.reduce(function(a,j){ var R=readOf(st, st.seats[j]); return a + (R.pc+1)/(R.pc+R.pfold+R.ag+3); }, 0)/Math.max(1,opps.length);
+  var foldy = opps.reduce(function(a,j){ var R=readOf(st, st.seats[j]); return a + (R.cbF+1)/(R.cbN+3); }, 0)/Math.max(1,opps.length);
+  function size(f){ var t = st.currentBet + Math.max(st.minRaise, Math.round((pot + L.toCall)*f)); var q = bb>=10?5:1; return clamp(Math.round(t/q)*q, L.minTo, L.maxTo); }
+  var multi = opps.length;
+  if(L.canCheck){
+    // value: bet strong hands, sometimes slow-play monsters in position vs aggressive players
+    if(eq > 0.72){
+      if(eq > 0.9 && ip && rnd()<0.18 && !river) return {type:'check'};
+      return {type:L.isBet?'bet':'raise', amount:size(river ? 0.7+rnd()*0.3 : 0.55+rnd()*0.2)};
+    }
+    if(eq > 0.56 - sticky*0.08 && rnd()<0.75) return {type:L.isBet?'bet':'raise', amount:size(0.45+rnd()*0.15)};
+    // continuation bet as the preflop raiser, more on dry boards and heads-up, more vs players who fold to c-bets
+    if(flop && st.pfAggr===i && L.isBet){
+      var freq = (multi===1 ? 0.62 : multi===2 ? 0.38 : 0.18) + (foldy-0.4)*0.6 - sticky*0.2;
+      if(rnd() < freq) return {type:'bet', amount:size(0.33+rnd()*0.15)};
+    }
+    // semi-bluff draws
+    if(draw && rnd() < (ip?0.6:0.45)) return {type:L.isBet?'bet':'raise', amount:size(0.5+rnd()*0.2)};
+    // river bluffs at a balanced rate: bluff:value ~ size/(pot+2*size), fewer vs calling stations, only when checked to
+    if(river && eq < 0.2 && L.isBet && multi<=2){
+      var b = 0.66, bluffShare = b/(1+2*b);
+      if(rnd() < bluffShare*0.9*(1-sticky)) return {type:'bet', amount:size(b)};
+    }
+    // probe in position when everyone checked
+    if(ip && L.isBet && multi===1 && rnd() < 0.3*(1-sticky)) return {type:'bet', amount:size(0.4)};
+    return {type:'check'};
+  }
+  // facing a bet
+  var potOdds = L.toCall/(pot + L.toCall);
+  var bettor = st.aggrSeat>=0 ? st.seats[st.aggrSeat] : null;
+  var bR = bettor ? readOf(st, bettor) : null;
+  var bAgg = bR ? (bR.ag+1)/(bR.ag+bR.pc+3) : 0.35;                     // how often they're the aggressor postflop
+  var big = L.toCall/Math.max(1,pot - L.toCall);                          // bet size relative to the pot before it
+  var eqAdj = eq - Math.max(0, (0.5 - bAgg))*0.18*Math.min(1.5, big);    // passive players betting big usually have it
+  var implied = draw ? Math.min(0.12, (outs/47) * Math.min(1, (s.stack - L.toCall)/Math.max(1,pot)) * 0.6) : 0;
+  var allIn = L.toCall >= s.stack;
+  if(eqAdj > 0.78 && L.canRaise && !allIn && rnd()<0.7) return {type:'raise', amount: size(river?0.9:0.75)};
+  if(draw && L.canRaise && !allIn && !river && big < 0.8 && rnd() < 0.22) return {type:'raise', amount:size(0.8)};
+  if(flop && st.pfAggr!==i && L.canRaise && !allIn && multi===1 && big < 0.5 && eq > 0.3 && rnd() < 0.06*(1+foldy)) return {type:'raise', amount:size(0.9)}; // occasional check-raise bluff
+  if(eqAdj + implied >= potOdds + 0.01) return {type:'call'};
+  // don't over-fold to small bets (minimum defense against bluffs)
+  if(big <= 0.4 && eqAdj + implied >= potOdds - 0.06 && !allIn) return {type:'call'};
+  return {type:'fold'};
+}
 function botDecide(st, i, rnd){
   rnd = rnd || Math.random;
   var s = st.seats[i], L = legal(st,i); if(!L) return null;
+  if(skillOf(st, s)==='expert' && st.bettingRound!=='preflop' && s.cards) return expertDecide(st, i, rnd);
   var style = BOT_STYLES.filter(function(x){ return x.key===s.style; })[0] || BOT_STYLES[1];
   var sk = skillOf(st, s), P = SKILL_P[sk] || SKILL_P.regular;
   var nLive = Math.max(1, liveIdx(st).length-1);
@@ -1358,7 +1496,7 @@ function bjBotMove(st, i, rnd){
 }
 
 return {
-  SKILLS:SKILLS, SKILL_P:SKILL_P, prePct:prePct, skillOf:skillOf, pickSkill:pickSkill, cycleSkill:cycleSkill, normLevel:normLevel, randInt:randInt, rand:rand, bjBotMove:bjBotMove,
+  SKILLS:SKILLS, SKILL_P:SKILL_P, prePct:prePct, equityVsRanges:equityVsRanges, drawOuts:drawOuts, readOf:readOf, skillOf:skillOf, pickSkill:pickSkill, cycleSkill:cycleSkill, normLevel:normLevel, randInt:randInt, rand:rand, bjBotMove:bjBotMove,
   SUITS:SUITS, SUIT_SYMBOL:SUIT_SYMBOL, RANK_LABEL:RANK_LABEL, CATS:CATS, BOT_STYLES:BOT_STYLES,
   POKER_SEATS:POKER_SEATS, BJ_SEATS:BJ_SEATS,
   clamp:clamp, fmt:fmt, cardStr:cardStr, buildDeck:buildDeck, shuffle:shuffle, logMsg:logMsg, seatName:seatName,
@@ -1924,7 +2062,9 @@ function pokerDriver(room){
     }
     var s = room.seats[room.turnSeat]; if(!s) return;
     var el = turnElapsed(room), tid = room.turnId;
-    var think = 650 + (tid*7919 % 800);
+    // human-like timing: quick snap decisions preflop, longer tanks on big bets and rivers (same on every client)
+    var hsh = (tid*7919 + room.handNumber*104729) % 1000, Lt = FE.legal(room, room.turnSeat);
+    var think = 550 + hsh*0.7 + (room.bettingRound==='river'?700:room.bettingRound==='preflop'?0:300) + (Lt && Lt.toCall > room.pot*0.45 ? 900 : 0) + (hsh>930 ? 1800 : 0);
     if(s.bot || s.away){
       if(el > think){ run(function(cur, t){ if(cur.turnId!==tid) return null; var d = FE.botDecide(cur, cur.turnSeat); if(!d) return null; var r = FE.pokerAct(cur, cur.turnSeat, d.type, d.amount, t); if(r.error){ var L2=FE.legal(cur, cur.turnSeat); r = FE.pokerAct(cur, cur.turnSeat, L2&&L2.canCheck?'check':'fold', 0, t); } return r; }); }
       return;
@@ -2746,7 +2886,7 @@ document.addEventListener('click', function(e){
   var n = window.prompt('Your name at the table:', USER.name()||''); if(n && n.trim()){ USER.setName(n); PROF[MY_ID]=null; wantProfiles([MY_ID]); setTimeout(render, 300); }
 });
 function copyLink(){
-  var url = location.href.split('#')[0]+'#room-'+L.code;
+  var url = location.origin+location.pathname+'#room-'+L.code;
   if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(url).then(function(){ toast('Invite link copied. Code: '+L.code); }, function(){ toast('Room code: '+L.code); }); }
   else toast('Room code: '+L.code);
 }
