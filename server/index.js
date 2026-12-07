@@ -16,6 +16,22 @@ const leases = new Map();    // path -> {holder, exp}
 const profiles = new Map();  // uid -> {id, name, color}
 const stats = { started: Date.now(), connects: 0, writes: 0, peak: 0 };
 
+app.get('/api/tables', (req, res) => {
+  const t = Date.now(), out = [];
+  for (const [k, v] of docs) {
+    if (!ROOM.test(k)) continue;
+    const r = v.data; if (!r || !r.settings || !r.settings.listed) continue;
+    if (t - v.at > 15 * 60e3) continue;
+    const here = children(k + '/presence').filter(p => p.data && t - (p.data.at || 0) < 90e3).length;
+    if (!here) continue;
+    const seats = r.seats || [];
+    const host = profiles.get(r.hostId);
+    out.push({ code: r.code, game: r.game, phase: r.phase, host: host ? host.name : '', humans: seats.filter(x => x && !x.bot).length, bots: seats.filter(x => x && x.bot).length,
+      open: seats.filter(x => !x).length, sb: r.settings.smallBlind, bb: r.settings.bigBlind, minBet: r.settings.minBet, maxBet: r.settings.maxBet, rebuys: r.settings.rebuys !== false, watching: here });
+  }
+  out.sort((a, b) => b.humans - a.humans || b.watching - a.watching);
+  res.set('Cache-Control', 'no-store').json({ tables: out.slice(0, 40) });
+});
 app.get('/healthz', (req, res) => res.json({ ok: true }));
 app.get('/stats', (req, res) => {
   const rooms = [...docs.keys()].filter(k => /^rooms\/[A-Z0-9]+$/.test(k)).length;
