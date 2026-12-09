@@ -351,10 +351,12 @@ function claim(cur, i){
   else { var was = s.botName; FE.toHuman(s, MY_ID, null); FE.logMsg(cur, '⁣'+MY_ID+'⁣ took over '+was+'’s seat.'); }
 }
 
-var SKILL_TXT = {beginner:'Beginner', regular:'Regular', expert:'Expert', mixed:'Mixed (a bit of everything)'};
-function skillOpts(v){ v = FE.normLevel(v||'mixed'); return ['beginner','regular','expert','mixed'].map(function(k){ return '<option value="'+k+'"'+(v===k?' selected':'')+'>'+SKILL_TXT[k]+(k==='beginner'?' (makes real mistakes)':k==='expert'?' (tough)':'')+'</option>'; }).join(''); }
+var SKILL_TXT = {beginner:'Beginner', regular:'Regular', expert:'Expert', mixed:'Mixed (a bit of everything)', pros:'Signature pros (Hold’em)'};
+function skillOpts(v){ v = FE.normLevel(v||'mixed'); return ['beginner','regular','expert','mixed','pros'].map(function(k){ return '<option value="'+k+'"'+(v===k?' selected':'')+'>'+SKILL_TXT[k]+(k==='beginner'?' (makes real mistakes)':k==='expert'?' (tough)':'')+'</option>'; }).join(''); }
 function skillBadge(room, s, i){
   if(!s.bot) return '';
+  var PR = FE.proOf(s);
+  if(PR) return '<button class="sk sk-pro" data-a="proinfo" data-i="'+i+'" title="'+esc(PR.how)+'">PRO</button>';
   var k = FE.skillOf(room, s), host = room.hostId===MY_ID && mySeat(room)>=0;
   var lbl = k==='beginner'?'Beginner':k==='expert'?'Expert':'Regular';
   return '<button class="sk sk-'+k+'"'+(host?' data-a="skill" data-i="'+i+'" title="Tap to change this bot’s skill"':' tabindex="-1" disabled')+'>'+lbl+'</button>';
@@ -478,11 +480,34 @@ function bjSetBet(amount, ready){
     return cur;
   });
 }
-function addBot(at){
+function botPicker(room){
+  var at = L.pickAt, h = '<div class="modal" data-a="close"><div class="box" data-stop="1"><h3>Who sits down?</h3>';
+  h += '<div class="ll">Regular bots</div><div class="skrow">'+['beginner','regular','expert'].map(function(k){ return '<button class="btn ghost" data-pick="'+k+'">'+SKILL_TXT[k]+'</button>'; }).join('')+'<button class="btn ghost" data-pick="random">Surprise me</button></div>';
+  if(room.game==='poker'){
+    h += '<div class="ll" style="margin-top:14px">Signature pros</div><p class="fine" style="margin:-2px 0 8px">Original characters, each built on a famous professional playing style.</p><div class="pros">';
+    FE.PROS.forEach(function(p){
+      var seated = room.seats.some(function(x){ return x && x.pro===p.key; });
+      h += '<button class="procard'+(seated?' seated':'')+'" data-pick="pro:'+p.key+'"><b>'+esc(p.name)+(seated?' <span>at the table</span>':'')+'</b><span>'+esc(p.how)+'</span></button>';
+    });
+    h += '</div>';
+  }
+  h += '<button class="btn ghost wide" style="margin-top:10px" data-a="close">Cancel</button></div></div>';
+  return h;
+}
+function proInfo(room, i){
+  var s = room.seats[i], p = FE.proOf(s); if(!p) return '';
+  return '<div class="modal" data-a="close"><div class="box" data-stop="1"><h3>'+esc(s.botName)+'</h3><p style="margin:0 0 14px;line-height:1.5">'+esc(p.how)+'</p><p class="fine">An original character modeled on a classic pro style, not a real person. Plays at Expert strength and never sees your cards.</p><button class="btn gold wide" data-a="close">Got it</button></div></div>';
+}
+document.addEventListener('click', function(e){
+  var pk = e.target.closest && e.target.closest('[data-pick]'); if(!pk) return;
+  var v = pk.getAttribute('data-pick'); L.modal=null; renderModal(L.room);
+  if(v.indexOf('pro:')===0) addBot(L.pickAt, null, v.slice(4)); else addBot(L.pickAt, v==='random'?null:v);
+});
+function addBot(at, skill, pro){
   act(function(cur, t){
     var e = (at!=null && !cur.seats[at]) ? at : FE.firstEmpty(cur);
     if(e<0) return {error:'The table is full.'};
-    cur.seats[e] = FE.makeBot(cur, t);
+    cur.seats[e] = FE.makeBot(cur, t, skill||null, pro||null);
     FE.logMsg(cur, 'Bot '+cur.seats[e].botName+' sat down.');
     return cur;
   });
@@ -1329,7 +1354,7 @@ function renderSide(room){
     h += '<div class="plist">';
     seated.forEach(function(o){
       var s=o.s, net=s.stack-s.buyIn, here = s.bot || isPresent(s.id);
-      h += '<div class="p'+(s.id===MY_ID?' you':'')+'">'+avatar(s)+'<div class="info"><div class="nm">'+esc(seatLabel(s))+(s.id===MY_ID?' (you)':'')+(room.hostId===s.id&&!s.bot?' · host':'')+'</div><div class="sub">'+(s.bot?({beginner:'Beginner',regular:'Regular',expert:'Expert'}[FE.skillOf(room,s)])+' · '+(FE.BOT_STYLES.filter(function(x){return x.key===s.style;})[0]||{label:'Bot'}).label.toLowerCase()+' bot':(here?'Here now':'Away'))+' · '+fmt(s.stack)+' chips · won '+s.stats.won+'/'+s.stats.hands+'</div></div>';
+      h += '<div class="p'+(s.id===MY_ID?' you':'')+'">'+avatar(s)+'<div class="info"><div class="nm">'+esc(seatLabel(s))+(s.id===MY_ID?' (you)':'')+(room.hostId===s.id&&!s.bot?' · host':'')+'</div><div class="sub">'+(s.bot&&FE.proOf(s)?'Signature pro':s.bot?({beginner:'Beginner',regular:'Regular',expert:'Expert'}[FE.skillOf(room,s)])+' · '+(FE.BOT_STYLES.filter(function(x){return x.key===s.style;})[0]||{label:'Bot'}).label.toLowerCase()+' bot':(here?'Here now':'Away'))+' · '+fmt(s.stack)+' chips · won '+s.stats.won+'/'+s.stats.hands+'</div></div>';
       h += '<span class="dot'+(here?'':' off')+'"></span><span class="net '+(net>0?'up':net<0?'dn':'')+'">'+(net>0?'+':net<0?'−':'')+fmt(Math.abs(net))+'</span></div>';
     });
     var watchers = presentIds().filter(function(id){ return FE.findSeatOf(room, id)<0; });
@@ -1381,6 +1406,10 @@ function renderModal(room){
       h += '<div style="display:flex;flex-direction:column;gap:8px"><button class="btn gold" data-a="leavebot">Leave · a bot takes my seat</button><button class="btn ghost" data-a="leavefree">Leave and free the seat</button><button class="btn ghost" data-a="close">Stay</button></div>';
     } else h += '<div style="display:flex;flex-direction:column;gap:8px"><button class="btn gold" data-a="leavefree">Leave</button><button class="btn ghost" data-a="close">Stay</button></div>';
     h += '</div></div>';
+  } else if(m==='botpick'){
+    h = botPicker(room);
+  } else if(m==='proinfo'){
+    h = proInfo(room, L.proI);
   } else if(m==='look'){
     h = lookModal();
   } else if(m==='settings'){
@@ -1430,7 +1459,8 @@ function onClick(e){
     case 'copy': copyLink(); break;
     case 'start': doStart(); break;
     case 'fill': fillBots(); break;
-    case 'addbot': addBot(i); break;
+    case 'addbot': L.pickAt = i; L.modal='botpick'; renderModal(room); break;
+    case 'proinfo': L.proI = i; L.modal='proinfo'; renderModal(room); break;
     case 'rmbot': removeBot(i); break;
     case 'skill': setSkill(i); break;
     case 'allskill': setAllSkill(el.getAttribute('data-k')); L.modal=null; renderModal(room); break;

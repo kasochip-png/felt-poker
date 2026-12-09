@@ -417,3 +417,13 @@ button{font:inherit;color:inherit}
 .seg.mini{display:inline-flex!important;width:auto;flex-wrap:nowrap;gap:2px;padding:3px;grid-template-columns:none}
 .seg.mini button{flex:none;white-space:nowrap}
 @media (max-width:640px){.pl-head{flex-wrap:wrap}.pl-head h3{font-size:15px}}
+
+/* signature pro bots */
+.sk-pro{background:linear-gradient(180deg,#e9bd55,#9b7329);border-color:#ffdf8a;color:#1a1204;cursor:pointer}
+.pros{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.procard{display:flex;flex-direction:column;gap:4px;text-align:left;padding:10px 12px;border-radius:14px;border:1px solid #e9bd5544;background:linear-gradient(180deg,#1a2232,#0e1420);color:var(--ink);cursor:pointer;transition:transform .2s var(--spring),border-color .2s}
+.procard:hover{transform:translateY(-2px);border-color:var(--gold)}
+.procard b{font-family:Cinzel,Georgia,serif;color:var(--gold2);font-size:14px}.procard b span{font:600 10px Inter,sans-serif;color:var(--dim);margin-left:6px;text-transform:uppercase}
+.procard>span{font-size:12px;color:var(--dim);line-height:1.4}
+.procard.seated{opacity:.6}
+@media (max-width:640px){.pros{grid-template-columns:1fr}}

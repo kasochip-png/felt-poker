@@ -32,7 +32,7 @@ function pickSkill(st){
 function skillOf(st, s){
   if(s && s.skill) return s.skill;
   var lv = normLevel(st.settings && st.settings.botLevel);
-  return lv==='mixed' ? 'regular' : (SKILLS.some(function(k){ return k.key===lv; }) ? lv : 'regular');
+  return lv==='pros' ? 'expert' : lv==='mixed' ? 'regular' : (SKILLS.some(function(k){ return k.key===lv; }) ? lv : 'regular');
 }
 function clamp(n,a,b){ return Math.max(a, Math.min(b, n)); }
 function fmt(n){ n = Math.round(n||0); return n.toLocaleString('en-US'); }
@@ -271,7 +271,7 @@ function equityKnown(hands, board){
 /* ================= SEATS (shared) ================= */
 function newSeat(o){
   return {
-    id:o.id, name:o.name||null, bot:!!o.bot, botName:o.botName||null, style:o.style||null, skill:o.skill||null,
+    id:o.id, name:o.name||null, bot:!!o.bot, botName:o.botName||null, style:o.style||null, skill:o.skill||null, pro:o.pro||null,
     stack:o.stack||0, buyIn:o.stack||0, sittingOut:false, away:false, timeouts:0,
     claimBy:null, claimName:null, leaveAfter:null,
     joinedAt:o.now||Date.now(), stats:{hands:0, won:0, best:0},
@@ -281,7 +281,19 @@ function newSeat(o){
     bjBet:0, lastBet:0, hands:[]
   };
 }
-function makeBot(st, now, skill){
+function makeBot(st, now, skill, pro){
+  if(!pro && !skill && normLevel(st.settings && st.settings.botLevel)==='pros'){
+    var used0 = st.seats.filter(Boolean).map(function(x){ return x.pro; });
+    var free0 = PROS.filter(function(x){ return used0.indexOf(x.key)<0; });
+    pro = (free0.length ? free0 : PROS)[randInt(free0.length || PROS.length)].key;
+  }
+  if(pro){
+    var P0 = PROS.filter(function(x){ return x.key===pro; })[0];
+    if(P0){
+      var taken = st.seats.some(function(x){ return x && x.bot && x.botName===P0.name; });
+      return newSeat({id:'bot_'+rand().toString(36).slice(2,9), bot:true, botName:taken?P0.name+' II':P0.name, style:P0.style, skill:'expert', pro:P0.key, stack:st.settings.startingStack, now:now});
+    }
+  }
   var used = st.seats.filter(Boolean).map(function(s){ return s.botName; });
   var free = BOT_NAMES.filter(function(n){ return used.indexOf(n)<0; });
   var name = free.length ? free[randInt(free.length)] : ('Bot '+(10+randInt(90)));
@@ -301,14 +313,14 @@ function seatBusy(st, i){
   return st.phase==='hand' && s.inHand && !s.folded;
 }
 function toHuman(s, id, name){
-  s.id = id; s.name = null; s.bot = false; s.botName = null; s.style = null; s.skill = null;
+  s.id = id; s.name = null; s.bot = false; s.botName = null; s.style = null; s.skill = null; s.pro = null;
   s.away = false; s.timeouts = 0; s.claimBy = null; s.claimName = null; s.sittingOut = false;
   s.stats = {hands:0, won:0, best:0}; s.buyIn = s.stack;
 }
 function toBot(st, s){
   var b = makeBot(st);
   var prev = '\u2063'+s.id+'\u2063';
-  s.bot = true; s.botName = b.botName; s.style = b.style; s.skill = b.skill; s.id = b.id; s.away=false; s.timeouts=0; s.sittingOut=false;
+  s.bot = true; s.botName = b.botName; s.style = b.style; s.skill = b.skill; s.pro = null; s.id = b.id; s.away=false; s.timeouts=0; s.sittingOut=false;
   return prev;
 }
 /* applied between hands/rounds */
@@ -645,6 +657,24 @@ var PRE_PCT = (function(){
 function prePct(cards){ return PRE_PCT[chen(cards[0], cards[1])]; }
 /* how wide each style / skill plays preflop (share of hands it voluntarily plays) */
 var STYLE_VPIP = {rock:0.17, shark:0.24, maniac:0.40, station:0.42};
+/* Signature pro-style bots: original characters built on well-known professional playing styles.
+   x = multipliers on the expert engine: bluff (bluff rate), cbet, size (bet sizing), trap (slow-play),
+   call (calling down vs bets), raise (raising for value), threeb (preflop re-raise width). */
+var PROS = [
+  {key:'showman',  name:'The Showman',   style:'maniac', vpip:0.34, aggr:0.85, x:{bluff:1.8, cbet:1.3, size:1.45, trap:0.3, call:1.0, raise:1.2, threeb:1.4},
+   how:'Loose and fearless. Plays lots of hands, loves big overbets and bold bluffs, and puts you to the test for all your chips.'},
+  {key:'grinder',  name:'The Grinder',   style:'rock',   vpip:0.16, aggr:0.55, x:{bluff:0.45, cbet:0.85, size:0.9, trap:0.6, call:0.85, raise:1.0, threeb:0.8},
+   how:'Tight and patient. Waits for strong hands, bets them for value, and folds to big pressure. Rarely bluffs.'},
+  {key:'maniac',   name:'The Firestarter', style:'maniac', vpip:0.48, aggr:0.95, x:{bluff:2.3, cbet:1.6, size:1.25, trap:0.2, call:1.1, raise:1.4, threeb:2.0},
+   how:'Hyper-aggressive. Raises and re-raises constantly, c-bets almost every flop, and makes you guess every hand.'},
+  {key:'professor',name:'The Professor', style:'shark',  vpip:0.24, aggr:0.7,  x:{bluff:1.0, cbet:1.0, size:1.0, trap:1.0, call:1.0, raise:1.0, threeb:1.0},
+   how:'Balanced and hard to read. Mixes bluffs and value at sound ratios, adjusts to how you play. The toughest all-rounder.'},
+  {key:'trapper',  name:'The Trapper',   style:'shark',  vpip:0.22, aggr:0.5,  x:{bluff:0.7, cbet:0.7, size:0.85, trap:3.0, call:1.15, raise:0.7, threeb:0.9},
+   how:'Sneaky. Checks big hands, lets you bet into them, then springs check-raises. Beware when it suddenly wakes up.'},
+  {key:'sheriff',  name:'The Sheriff',   style:'station',vpip:0.28, aggr:0.45, x:{bluff:0.35, cbet:0.9, size:0.95, trap:0.8, call:1.45, raise:0.9, threeb:0.9},
+   how:'Calls you down. Hard to bluff, makes big hero calls with medium hands, and almost never bluffs back. Value-bet it thin.'}
+];
+function proOf(s){ if(!s || !s.pro) return null; for(var k=0;k<PROS.length;k++) if(PROS[k].key===s.pro) return PROS[k]; return null; }
 
 var SKILL_P = {
   // noise: equity misread; iters: Monte Carlo depth; margin: extra equity demanded over pot odds
@@ -677,27 +707,29 @@ function expertDecide(st, i, rnd){
   var foldy = opps.reduce(function(a,j){ var R=readOf(st, st.seats[j]); return a + (R.cbF+1)/(R.cbN+3); }, 0)/Math.max(1,opps.length);
   function size(f){ var t = st.currentBet + Math.max(st.minRaise, Math.round((pot + L.toCall)*f)); var q = bb>=10?5:1; return clamp(Math.round(t/q)*q, L.minTo, L.maxTo); }
   var multi = opps.length;
+  var X = (proOf(s)||{x:{}}).x, xb = X.bluff||1, xc = X.cbet||1, xs = X.size||1, xt = X.trap||1, xk = X.call||1, xr = X.raise||1;
+  var size0 = size; size = function(f){ return size0(f*xs); };
   if(L.canCheck){
     // value: bet strong hands, sometimes slow-play monsters in position vs aggressive players
     if(eq > 0.72){
-      if(eq > 0.9 && ip && rnd()<0.18 && !river) return {type:'check'};
+      if(eq > 0.85 && rnd()<Math.min(0.75, 0.18*xt*(ip?1:0.8)) && !river) return {type:'check'};
       return {type:L.isBet?'bet':'raise', amount:size(river ? 0.7+rnd()*0.3 : 0.55+rnd()*0.2)};
     }
     if(eq > 0.56 - sticky*0.08 && rnd()<0.75) return {type:L.isBet?'bet':'raise', amount:size(0.45+rnd()*0.15)};
     // continuation bet as the preflop raiser, more on dry boards and heads-up, more vs players who fold to c-bets
     if(flop && st.pfAggr===i && L.isBet){
       var freq = (multi===1 ? 0.62 : multi===2 ? 0.38 : 0.18) + (foldy-0.4)*0.6 - sticky*0.2;
-      if(rnd() < freq) return {type:'bet', amount:size(0.33+rnd()*0.15)};
+      if(rnd() < freq*xc) return {type:'bet', amount:size(0.33+rnd()*0.15)};
     }
     // semi-bluff draws
-    if(draw && rnd() < (ip?0.6:0.45)) return {type:L.isBet?'bet':'raise', amount:size(0.5+rnd()*0.2)};
+    if(draw && rnd() < Math.min(0.9,(ip?0.6:0.45)*Math.sqrt(xb))) return {type:L.isBet?'bet':'raise', amount:size(0.5+rnd()*0.2)};
     // river bluffs at a balanced rate: bluff:value ~ size/(pot+2*size), fewer vs calling stations, only when checked to
     if(river && eq < 0.2 && L.isBet && multi<=2){
       var b = 0.66, bluffShare = b/(1+2*b);
-      if(rnd() < bluffShare*0.9*(1-sticky)) return {type:'bet', amount:size(b)};
+      if(rnd() < bluffShare*0.9*(1-sticky)*xb) return {type:'bet', amount:size(b)};
     }
     // probe in position when everyone checked
-    if(ip && L.isBet && multi===1 && rnd() < 0.3*(1-sticky)) return {type:'bet', amount:size(0.4)};
+    if(ip && L.isBet && multi===1 && rnd() < 0.3*(1-sticky)*xb) return {type:'bet', amount:size(0.4)};
     return {type:'check'};
   }
   // facing a bet
@@ -709,10 +741,10 @@ function expertDecide(st, i, rnd){
   var eqAdj = eq - Math.max(0, (0.5 - bAgg))*0.18*Math.min(1.5, big);    // passive players betting big usually have it
   var implied = draw ? Math.min(0.12, (outs/47) * Math.min(1, (s.stack - L.toCall)/Math.max(1,pot)) * 0.6) : 0;
   var allIn = L.toCall >= s.stack;
-  if(eqAdj > 0.78 && L.canRaise && !allIn && rnd()<0.7) return {type:'raise', amount: size(river?0.9:0.75)};
+  if(eqAdj > 0.78 && L.canRaise && !allIn && rnd()<Math.min(0.95, 0.7*xr*(xt>1.5?1.2:1))) return {type:'raise', amount: size(river?0.9:0.75)};
   if(draw && L.canRaise && !allIn && !river && big < 0.8 && rnd() < 0.22) return {type:'raise', amount:size(0.8)};
-  if(flop && st.pfAggr!==i && L.canRaise && !allIn && multi===1 && big < 0.5 && eq > 0.3 && rnd() < 0.06*(1+foldy)) return {type:'raise', amount:size(0.9)}; // occasional check-raise bluff
-  if(eqAdj + implied >= potOdds + 0.01) return {type:'call'};
+  if(flop && st.pfAggr!==i && L.canRaise && !allIn && multi===1 && big < 0.5 && eq > 0.3 && rnd() < 0.06*(1+foldy)*xb) return {type:'raise', amount:size(0.9)}; // occasional check-raise bluff
+  if(eqAdj*(0.85+0.15*xk) + implied + (xk-1)*0.08 >= potOdds + 0.01) return {type:'call'};
   // don't over-fold to small bets (minimum defense against bluffs)
   if(big <= 0.4 && eqAdj + implied >= potOdds - 0.06 && !allIn) return {type:'call'};
   return {type:'fold'};
@@ -764,19 +796,21 @@ function botDecide(st, i, rnd){
   }
   if(pre && s.cards){
     var pct = prePct(s.cards);
-    var vpip = (STYLE_VPIP[s.style] || 0.25) + P.vpipAdd + (posLate ? P.posVpip : 0);
+    var PR = proOf(s);
+    var vpip = (PR ? PR.vpip : (STYLE_VPIP[s.style] || 0.25)) + (PR ? 0 : P.vpipAdd) + (posLate ? P.posVpip : 0);
+    if(PR) aggr = PR.aggr;
     var nAct = st.seats.filter(function(x){ return x && x.inHand; }).length;
     vpip = clamp(vpip * (nAct<=3 ? 1.6 : nAct<=5 ? 1.2 : 1), 0.05, 0.95);   // short tables play wider
     var raised = st.currentBet > bb;
     var facing = raised ? (st.currentBet / bb) : 1;
-    var cont = raised ? vpip * clamp(P.defend / Math.sqrt(Math.max(1, facing/3)), 0.05, 1) : vpip;
+    var cont = raised ? vpip * clamp(P.defend * (PR ? Math.sqrt(PR.x.threeb) : 1) / Math.sqrt(Math.max(1, facing/3)), 0.05, 1) : vpip;
     var allInFace = L.toCall >= s.stack;
     if(allInFace) cont = vpip * P.shoveCall;
     var jitter = (rnd()-0.5) * P.noise;
     var p2 = clamp(pct + jitter, 0, 1);
     if(p2 > cont){ return L.canCheck ? {type:'check'} : {type:'fold'}; }
     if(allInFace) return {type:'call'};
-    var raiseTop = (raised ? cont*0.3 : vpip*0.55) * (0.6 + aggr*0.8);
+    var raiseTop = (raised ? cont*0.3*(PR?PR.x.threeb:1) : vpip*0.55) * (0.6 + aggr*0.8);
     if(L.canRaise && p2 < raiseTop && rnd() < 0.85) return {type:'raise', amount:sizeTo(raised?0.9:0.6)};
     if(P.noLimp && !raised && L.canRaise && !L.canCheck && rnd()<0.8) return p2 < vpip*0.8 ? {type:'raise', amount:sizeTo(0.6)} : {type:'fold'};
     return L.canCheck ? {type:'check'} : {type:'call'};
@@ -1033,7 +1067,7 @@ function bjBotMove(st, i, rnd){
 }
 
 return {
-  SKILLS:SKILLS, SKILL_P:SKILL_P, prePct:prePct, equityVsRanges:equityVsRanges, drawOuts:drawOuts, readOf:readOf, skillOf:skillOf, pickSkill:pickSkill, cycleSkill:cycleSkill, normLevel:normLevel, randInt:randInt, rand:rand, bjBotMove:bjBotMove,
+  PROS:PROS, proOf:proOf, SKILLS:SKILLS, SKILL_P:SKILL_P, prePct:prePct, equityVsRanges:equityVsRanges, drawOuts:drawOuts, readOf:readOf, skillOf:skillOf, pickSkill:pickSkill, cycleSkill:cycleSkill, normLevel:normLevel, randInt:randInt, rand:rand, bjBotMove:bjBotMove,
   SUITS:SUITS, SUIT_SYMBOL:SUIT_SYMBOL, RANK_LABEL:RANK_LABEL, CATS:CATS, BOT_STYLES:BOT_STYLES,
   POKER_SEATS:POKER_SEATS, BJ_SEATS:BJ_SEATS,
   clamp:clamp, fmt:fmt, cardStr:cardStr, buildDeck:buildDeck, shuffle:shuffle, logMsg:logMsg, seatName:seatName,
