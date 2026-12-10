@@ -16,12 +16,12 @@ try{ var sp = JSON.parse(localStorage.getItem('felt-prefs')||'{}'); for(var k in
 function savePref(){ try{ localStorage.setItem('felt-prefs', JSON.stringify(PREF)); }catch(e){} applyLook(); }
 /* ---------- personal look (this device only; never synced to others) ---------- */
 var LOOKS = {
-  felt:[['classic','Casino green','#0f6a48'],['royal','Royal blue','#1a4f9c'],['crimson','Crimson','#8e1f2c'],['violet','Midnight violet','#4b2a86'],['charcoal','Charcoal','#2c3138'],['teal','Ocean teal','#0f6b72'],['gold','Black & gold','#1b1608'],['neon','Neon night','#140a2e']],
+  felt:[['classic','Casino green','#0f6a48'],['royal','Royal blue','#1a4f9c'],['crimson','Crimson','#8e1f2c'],['violet','Midnight violet','#4b2a86'],['charcoal','Charcoal','#2c3138'],['teal','Ocean teal','#0f6b72'],['gold','Black & gold','#1b1608'],['neon','Neon night','#140a2e'],['rose','Rose','#8a3a5c'],['olive','Olive','#4f5a1e'],['sky','Sky','#2d7fb8']],
   rail:[['walnut','Walnut','#6a4026'],['ebony','Ebony','#1d1d22'],['cream','Leather cream','#c9b48e'],['gold','Brass','#b8892f'],['red','Oxblood','#5e1414']],
   back:[['red','Classic red','#8d1f1f'],['blue','Navy','#1d3f8d'],['black','Onyx','#1a1a1f'],['green','Emerald','#11663f'],['purple','Amethyst','#5b2a9a'],['gold','Gilded','#b8892f']],
   deck:[['classic','Classic'],['four','Four-color'],['jumbo','Jumbo index'],['dark','Dark cards']],
   chips:[['casino','Casino'],['pastel','Pastel'],['mono','Monochrome'],['neon','Neon']],
-  bg:[['night','Night'],['lounge','Lounge'],['vegas','Vegas'],['plain','Plain']]
+  bg:[['night','Night'],['lounge','Lounge'],['vegas','Vegas'],['penthouse','Penthouse'],['sunset','Beach sunset'],['space','Deep space'],['forest','Forest cabin'],['arcade','Neon arcade'],['plain','Plain']]
 };
 var LOOK_DEF = {felt:'classic', rail:'walnut', back:'red', deck:'classic', chips:'casino', bg:'night', mark:'FELT'};
 function look(k){ return (PREF.look && PREF.look[k]) || LOOK_DEF[k]; }
@@ -836,7 +836,7 @@ var ro = null;
 function buildShell(){
   $('app').innerHTML =
     '<header class="hdr" id="hdr"></header>'+
-    '<div class="room"><div class="main"><div class="stage" id="stage"></div><div class="dock" id="dock"></div></div>'+
+    '<div class="room"><div class="main"><div class="stage" id="stage"></div><div class="dock" id="dock"></div><div class="toys" id="toys"></div></div>'+
     '<aside class="side" id="side"></aside></div><div id="modal"></div><div id="toast"></div><div id="fx"></div>';
   var st = $('stage');
   if(ro) ro.disconnect();
@@ -878,7 +878,7 @@ function renderRoom(){
     setHTML('dock',''); setHTML('side','');
     return;
   }
-  renderStage(); renderDock(room); renderSide(room); renderModal(room); paintToast();
+  renderStage(); renderDock(room); renderToys(room); renderSide(room); renderModal(room); paintToast();
 }
 
 function renderHeader(room){
@@ -1227,6 +1227,69 @@ function myEquity(room, i){
   if(eqCache.key!==key){ eqCache = {key:key, val:FE.equityVsRandom(s.cards, room.community, Math.min(nOpp,6), 1500)}; }
   return eqCache.val;
 }
+/* ---------- things to do while you wait (all local to this device) ---------- */
+var TOY = PREF.toy || {streak:0, best:0, hits:0, tries:0, riffles:0};
+var GUESS = null, RABBIT = null;
+function saveToy(){ PREF.toy = TOY; try{ localStorage.setItem('felt-prefs', JSON.stringify(PREF)); }catch(e){} }
+function judgeGuess(win){
+  TOY.tries++; if(win){ TOY.hits++; TOY.streak++; TOY.best = Math.max(TOY.best, TOY.streak); sound('chip'); toast((TOY.streak>=3?'🔥 ':'✅ ')+'Called it! Streak '+TOY.streak); }
+  else { if(TOY.streak>=2) toast('❌ Streak of '+TOY.streak+' ends. Best: '+TOY.best); else toast('❌ Not this time'); TOY.streak = 0; }
+  saveToy(); GUESS = null;
+}
+function rabbitCards(room){
+  if(!room.deck || !room.community) return [];
+  var d = room.deck.slice(), c = room.community.slice(), out = [];
+  while(c.length<5 && d.length>1){ d.pop(); if(!c.length){ var a=[d.pop(),d.pop(),d.pop()]; c=c.concat(a); out=out.concat(a); } else { var x=d.pop(); c.push(x); out.push(x); } }
+  return out;
+}
+function renderToys(room){
+  var el = $('toys'); if(!el) return;
+  if(!room){ setHTML('toys',''); return; }
+  var me = mySeat(room), s = me>=0 ? room.seats[me] : null, h = '';
+  // settle a pending guess
+  if(GUESS && GUESS.code===room.code){
+    if(GUESS.kind==='color'){
+      if(room.handNumber!==GUESS.hand || room.phase!=='hand'){ GUESS = null; }
+      else if(room.community.length>GUESS.n){ var c = room.community[GUESS.n]; judgeGuess((c.s==='h'||c.s==='d') === (GUESS.pick==='red')); }
+    } else if(GUESS.kind==='bust'){
+      if(room.round!==GUESS.round) GUESS = null;
+      else if(room.phase==='settled'){ judgeGuess((FE.bjValue(room.dealer.cards).total>21) === (GUESS.pick==='yes')); }
+    }
+  }
+  if(RABBIT && (RABBIT.code!==room.code || RABBIT.hand!==room.handNumber || room.phase!=='between')) RABBIT = null;
+  // chip stack you can riffle
+  h += '<button class="toy fidget" data-toy="riffle" title="Tap to riffle your chips"><span class="fstack">'+[0,1,2,3,4,5,6,7].map(function(k){ return '<i style="--k:'+k+'"></i>'; }).join('')+'</span><small>Riffle</small></button>';
+  if(room.game==='poker'){
+    var waiting = room.phase==='hand' && (!s || !s.inHand || s.folded) && !room.runout && room.community.length<5;
+    if(waiting){
+      var pend = GUESS && GUESS.kind==='color' && GUESS.hand===room.handNumber;
+      h += '<div class="toy guess"><b>Next card?</b>'+(pend ? '<span class="gpick">You said '+(GUESS.pick==='red'?'♥♦ red':'♠♣ black')+'…</span>' : '<button data-toy="g-red" class="gred">♥♦ Red</button><button data-toy="g-black" class="gblack">♠♣ Black</button>')+'<small>Streak '+TOY.streak+' · best '+TOY.best+'</small></div>';
+    }
+    if(room.phase==='between' && room.community && room.community.length<5 && room.deck && room.deck.length>5){
+      if(RABBIT) h += '<div class="toy rabbit"><b>🐇 Would have come</b><span class="rcards">'+rabbitCards(room).map(function(c){ return card(c,{size:'sm'}); }).join('')+'</span></div>';
+      else h += '<button class="toy rabbitbtn" data-toy="rabbit">🐇 Rabbit hunt<small>See the cards that didn’t come</small></button>';
+    }
+  } else {
+    var bjWait = room.phase==='playing' && (!s || !room.turn || room.turn.seat!==me);
+    if(bjWait){
+      var pb = GUESS && GUESS.kind==='bust' && GUESS.round===room.round;
+      h += '<div class="toy guess"><b>Dealer busts?</b>'+(pb ? '<span class="gpick">You said '+(GUESS.pick==='yes'?'bust':'no bust')+'…</span>' : '<button data-toy="b-yes" class="gred">Bust</button><button data-toy="b-no" class="gblack">No bust</button>')+'<small>Streak '+TOY.streak+' · best '+TOY.best+'</small></div>';
+    }
+  }
+  setHTML('toys', h);
+}
+document.addEventListener('click', function(e){
+  var t = e.target.closest && e.target.closest('[data-toy]'); if(!t) return;
+  var k = t.getAttribute('data-toy'), room = L.room; if(!room) return;
+  if(k==='riffle'){
+    var st = t.querySelector('.fstack'); st.classList.remove('go'); void st.offsetWidth; st.classList.add('go');
+    sound('chip'); setTimeout(function(){ sound('chip'); }, 160); setTimeout(function(){ sound('chip'); }, 320);
+    TOY.riffles++; if(TOY.riffles===25 || TOY.riffles===100) toast('🎰 '+TOY.riffles+' riffles. Smooth hands!'); saveToy(); return;
+  }
+  if(k==='g-red' || k==='g-black'){ GUESS = {kind:'color', code:room.code, hand:room.handNumber, n:room.community.length, pick:k==='g-red'?'red':'black'}; sound('chip'); renderToys(room); return; }
+  if(k==='b-yes' || k==='b-no'){ GUESS = {kind:'bust', code:room.code, round:room.round, pick:k==='b-yes'?'yes':'no'}; sound('chip'); renderToys(room); return; }
+  if(k==='rabbit'){ RABBIT = {code:room.code, hand:room.handNumber}; sound('flip'); renderToys(room); return; }
+});
 function renderDock(room){
   setHTML('dock', room.game==='poker' ? pokerDock(room) : bjDock(room));
   var sl = $('raiseSl'); if(sl) sl.value = L.raise;
