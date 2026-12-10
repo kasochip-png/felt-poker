@@ -570,3 +570,33 @@ html.lite .tc{box-shadow:0 3px 0 var(--c2)}
 html.sideoff .room{grid-template-columns:minmax(0,1fr)}
 html.sideoff .side{display:none}
 .tabs .sidex{flex:0 0 44px;font-size:14px}
+
+/* icons + monograms */
+.ico{width:1.1em;height:1.1em;vertical-align:-.18em;flex:none}
+.btn .ico,.cpill .ico{margin-right:6px}
+.tile .ti .ico{width:26px;height:26px}
+.t-quick .ti .ico{width:28px;height:28px}
+.cpill{display:inline-flex;align-items:center}
+.crown{color:#f4d27a}.crown .ico{width:20px;height:20px;fill:#f4d27a33}
+.lr .ico{color:#f4d27a;width:18px;height:18px}
+.mono{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;font:800 15px Inter,sans-serif;letter-spacing:.02em;color:#fff;
+  background:linear-gradient(160deg,hsl(var(--h) 55% 46%),hsl(var(--h) 60% 28%));box-shadow:inset 0 0 0 2px #ffffff22}
+.pic.big .mono{width:52px;height:52px;font-size:18px}
+.mono.basic{background:linear-gradient(160deg,#3a4458,#1c2230)}
+
+/* competitive panel, simplified */
+.cbank{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:center}
+.cwho{display:flex;flex-direction:column;align-items:flex-end;color:var(--ink,#eee);text-decoration:none;font-weight:700;font-size:14px}
+.cwho small{color:var(--dim,#9aa);font-weight:500;font-size:11px}
+.cacts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.cact{display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 6px;border-radius:14px;border:1px solid #ffffff1a;background:#ffffff0a;color:inherit;cursor:pointer;font:inherit;transition:background .15s,border-color .15s,transform .1s}
+.cact:hover{background:#ffffff14;border-color:#ffffff30}.cact:active{transform:scale(.97)}
+.cact .ico{width:22px;height:22px;color:var(--gold2,#e9bd55)}
+.cact b{font-size:13px}.cact small{font-size:11px;color:var(--dim,#9aa)}
+.cact.hot{border-color:#e9bd5588;box-shadow:0 0 0 1px #e9bd5533 inset}
+.cact.hot small{color:var(--gold2,#e9bd55)}
+.cinv{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:#e9bd5514;border:1px solid #e9bd5540;margin:10px 0;font-size:13px;line-height:1.4}
+.cinv .ico{width:20px;height:20px;color:var(--gold2,#e9bd55);margin-top:1px}
+.cinvlink{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #ffffff22;background:#0006;color:inherit;font:13px ui-monospace,monospace;margin:6px 0 12px}
+.cstat{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px;text-align:center}
+.cstat div{padding:10px;border-radius:12px;background:#ffffff0a}.cstat b{display:block;font-size:20px}.cstat small{color:var(--dim,#9aa);font-size:11px}

@@ -281,6 +281,13 @@ function newSeat(o){
     bjBet:0, lastBet:0, hands:[]
   };
 }
+function rotateBot(st, now){
+  var seated = st.seats.filter(Boolean).map(function(x){ return x.pro; });
+  var pool = PROS.filter(function(p){ return p.key!=='arthur' && seated.indexOf(p.key)<0; });
+  if(!pool.length) return null;
+  var p = pool[randInt(pool.length)];
+  var b = makeBot(st, now, null, p.key); b.skill = 'expert'; return b;
+}
 function makeBot(st, now, skill, pro){
   if(!pro && !skill && normLevel(st.settings && st.settings.botLevel)==='pros'){
     var used0 = st.seats.filter(Boolean).map(function(x){ return x.pro; });
@@ -340,6 +347,11 @@ function applySeatChanges(st, now){
       var nm = '\u2063'+s.claimBy+'\u2063', was = s.botName;
       toHuman(s, s.claimBy, nm);
       logMsg(st, nm+' took over '+(was||'a bot')+'’s seat.');
+    }
+    if(s.bot && st.settings.comp && st.game==='poker'){
+      // competitive: the cast rotates. Busted bots leave, and every so often a new character sits in.
+      var broke = s.stack < (st.settings.bigBlind||10)*10, due = (st.handNumber||0) > 0 && (st.handNumber % 12 === 0) && i === (Math.floor((st.handNumber||0)/12) % st.seats.length);
+      if(broke || due){ var was = s.botName, nb = rotateBot(st, now); if(nb){ st.seats[i] = nb; logMsg(st, was+' leaves. '+nb.botName+' sits down.'); continue; } }
     }
     if(s.bot && st.settings.botRebuy!==false){
       var low = st.game==='blackjack' ? (s.stack < (st.settings.minBet||10)) : (s.stack<=0);
@@ -670,52 +682,97 @@ var STYLE_VPIP = {rock:0.17, shark:0.24, maniac:0.40, station:0.42};
 var PROS = [
   // Inspired by the publicly documented "high-stakes TV LAG" style: wide in position, leads into raisers,
   // builds big pots early, fires multiple barrels and uses big overbets/all-ins on the river.
-  {key:'showman',  name:'The Showman',   style:'maniac', vpip:0.40, aggr:0.85, x:{pfr:1.0, bluff:1.7, cbet:1.25, size:1.5, trap:0.3, call:1.0, raise:1.25, threeb:1.4, open:1.15, barrel:1.8, lead:1.6},
-   tag:'Loose-aggressive (LAG)', stats:'Plays ~30% of hands · raises ~23% · bets ~95% of the pot · aggression ~2',
-   how:'Plays lots of hands, especially in position, and builds huge pots fast. Leads into raisers, keeps betting turn and river, and loves a giant river overbet, both with monsters and with nothing. To beat it, call down lighter and trap it.'},
+  {key:'showman',  name:'Tom “Durrr” Swan',   style:'maniac', vpip:0.40, aggr:0.85, x:{pfr:1.0, bluff:1.7, cbet:1.25, size:1.5, trap:0.3, call:1.0, raise:1.25, threeb:1.4, open:1.15, barrel:1.8, lead:1.6},
+   tag:'High-stakes pressure (LAG)', stats:'Plays ~30% of hands · raises ~23% · bets ~95% of the pot · aggression ~2',
+   how:'Parody of a famous online-turned-TV high-stakes pro. Plays lots of hands, builds huge pots fast, fires two and three barrels and loves a giant river overbet with monsters and air alike. Call down lighter and trap him.'},
   // The classic tight-aggressive grinder / "patient nit" style: tight preflop, value-heavy, avoids marginal big pots.
-  {key:'grinder',  name:'The Grinder',   style:'rock',   vpip:0.20, aggr:0.6,  x:{pfr:1.0, bluff:0.4, cbet:0.9, size:0.9, trap:0.5, call:0.8, raise:1.05, threeb:0.8, open:1.0, barrel:0.6, lead:0.3},
-   tag:'Tight-aggressive (TAG / nit)', stats:'Plays ~15% of hands · raises ~11% · rarely bluffs past the flop',
-   how:'Waits for good starting hands, raises them, and bets them for value. Rarely bluffs past the flop and gives up when it meets real resistance. When it puts in a big raise late in a hand, believe it. Steal its blinds and fold to its big bets.'},
+  {key:'grinder',  name:'Phil Hellmood',   style:'rock',   vpip:0.20, aggr:0.6,  x:{pfr:1.0, bluff:0.4, cbet:0.9, size:0.9, trap:0.5, call:0.8, raise:1.05, threeb:0.8, open:1.0, barrel:0.6, lead:0.3},
+   tag:'Tight tournament legend', stats:'Plays ~15% of hands · raises ~11% · rarely bluffs past the flop',
+   how:'Parody of poker’s most famous “brat”. Waits for big hands, makes huge laydowns because he trusts his reads, and moans loudly about bad beats. When he finally bets big, believe it. Steal his blinds.'},
   // Inspired by the documented 2000s "loose, aggressive, unpredictable" TV-tournament maniac style:
   // plays almost any two suited/connected cards, re-raises constantly, puts relentless pressure on.
-  {key:'maniac',   name:'The Firestarter', style:'maniac', vpip:0.55, aggr:0.95, x:{pfr:1.0, bluff:2.2, cbet:1.6, size:1.2, trap:0.2, call:1.1, raise:1.4, threeb:2.0, open:1.0, barrel:1.5, lead:1.3},
-   tag:'Maniac', stats:'Plays ~45% of hands · raises ~36% · re-raises constantly',
-   how:'Plays almost any two cards that can make a straight or flush, re-raises constantly and bets nearly every flop. Swingy: it can run hot and bust you, or spew its stack. Tighten up, let it bluff into your strong hands, and re-raise it with good ones.'},
+  {key:'maniac',   name:'Gus Handsome', style:'maniac', vpip:0.55, aggr:0.95, x:{pfr:1.0, bluff:2.2, cbet:1.6, size:1.2, trap:0.2, call:1.1, raise:1.4, threeb:2.0, open:1.0, barrel:1.5, lead:1.3},
+   tag:'The Great Danish maniac', stats:'Plays ~45% of hands · raises ~36% · re-raises constantly',
+   how:'Parody of a legendary fearless TV pro. Plays almost any two cards, re-raises constantly and bets nearly every flop. Swingy: he can bust you or spew it all. Tighten up and re-raise him with good hands.'},
   // Inspired by the documented "small ball" approach: plays many hands but with small raises (~2-2.5x) and small bets,
   // controls pot size, avoids marginal re-raises vs good players, and makes decisions after the flop using reads.
-  {key:'professor',name:'The Professor', style:'shark',  vpip:0.37, aggr:0.65, x:{pfr:0.9, bluff:1.0, cbet:1.1, size:0.7, trap:1.1, call:1.05, raise:1.0, threeb:0.85, open:0.8, barrel:1.0, lead:0.8},
-   tag:'Small-ball, reads-based', stats:'Plays ~30% of hands · opens 2.1x · bets ~45% of the pot · adapts to you',
-   how:'Plays lots of hands, but with small raises and small bets so it never risks much without a strong hand. Keeps pots manageable, makes its decisions after the flop, and keeps track of how you play to bluff the timid and value-bet the stubborn. Hard to read.'},
+  {key:'professor',name:'Danny Negreano', style:'shark',  vpip:0.37, aggr:0.65, x:{pfr:0.9, bluff:1.0, cbet:1.1, size:0.7, trap:1.1, call:1.05, raise:1.0, threeb:0.85, open:0.8, barrel:1.0, lead:0.8},
+   tag:'Small ball, reads your hand', stats:'Plays ~30% of hands · opens 2.1x · bets ~45% of the pot · adapts to you',
+   how:'Parody of poker’s chattiest superstar. Plays lots of hands with small raises and small bets, keeps pots small, and tracks how you play to bluff the timid and value-bet the stubborn. Hard to push around.'},
   // Slow-play specialist: checks strong hands, induces bluffs, check-raises.
-  {key:'trapper',  name:'The Trapper',   style:'shark',  vpip:0.28, aggr:0.5,  x:{pfr:0.6, bluff:0.7, cbet:0.7, size:0.85, trap:3.0, call:1.15, raise:0.75, threeb:0.9, open:1.0, barrel:0.6, lead:0.4},
-   tag:'Tricky / slow-player', stats:'Plays ~21% of hands · raises only ~6% · checks big hands to check-raise',
-   how:'Checks its big hands, lets you bet into them, then springs a check-raise. Calls more than it raises, which makes it look weak. When a passive player suddenly wakes up, slow down.'},
+  {key:'trapper',  name:'Johnny Chance',   style:'shark',  vpip:0.28, aggr:0.5,  x:{pfr:0.6, bluff:0.7, cbet:0.7, size:0.85, trap:3.0, call:1.15, raise:0.75, threeb:0.9, open:1.0, barrel:0.6, lead:0.4},
+   tag:'The slow-play trapper', stats:'Plays ~21% of hands · raises only ~6% · checks big hands to check-raise',
+   how:'Parody of a back-to-back world champion famous for one legendary final-table trap. Checks his monsters, lets you bet into him, then springs the check-raise. When he suddenly wakes up, slow down.'},
   // Hero-caller: calls down light, hard to bluff, rarely bluffs back (thin value beats it).
-  {key:'sheriff',  name:'The Sheriff',   style:'station',vpip:0.42, aggr:0.4,  x:{pfr:0.45, bluff:0.3, cbet:0.85, size:0.95, trap:0.8, call:1.5, raise:0.85, threeb:0.85, open:1.0, barrel:0.6, lead:0.5},
-   tag:'Hero-caller', stats:'Plays ~33% of hands · raises only ~6% · goes to showdown ~58%',
-   how:'Hates being bluffed. Makes big calls with medium hands like one pair, and almost never bluffs back. Don’t bluff it; bet your good hands bigger and for more streets than usual.'},
+  {key:'sheriff',  name:'Mike “The Mouth” Matuslow',   style:'station',vpip:0.42, aggr:0.4,  x:{pfr:0.45, bluff:0.3, cbet:0.85, size:0.95, trap:0.8, call:1.5, raise:0.85, threeb:0.85, open:1.0, barrel:0.6, lead:0.5},
+   tag:'Talks nonstop, calls everything', stats:'Plays ~33% of hands · raises only ~6% · goes to showdown ~58%',
+   how:'Parody of poker’s loudest talker. Hates being bluffed, calls down with one pair and rarely bluffs back, then tells the whole table about it. Don’t bluff him; bet your good hands big.'},
   // Inspired by public coverage of high-stakes private-game "gambler" personalities (big-game regulars known for
   // playing for fun and action, huge pots, sticky calls and occasional giant bluffs). Original character, not a real person.
-  {key:'highroller',name:'The High Roller', style:'maniac', vpip:0.62, aggr:0.7, x:{pfr:0.7, bluff:1.8, cbet:1.2, size:1.7, trap:0.6, call:1.45, raise:1.1, threeb:1.3, open:1.6, barrel:1.4, lead:1.2},
+  {key:'highroller',name:'Mikki Mace', style:'maniac', vpip:0.62, aggr:0.7, x:{pfr:0.7, bluff:1.8, cbet:1.2, size:1.7, trap:0.6, call:1.45, raise:1.1, threeb:1.3, open:1.6, barrel:1.4, lead:1.2},
    tag:'Big-game gambler', stats:'Plays ~55% of hands · opens ~4x · bets ~full pot · calls down light',
-   how:'Here for the action. Plays a huge share of hands, opens big, calls you down with anything that has a sliver of a chance, and every so often fires a giant bluff to win a monster pot. Big swings both ways. Value-bet it relentlessly and don’t try to bluff it off a hand.'},
+   how:'Parody of a flashy private-game high roller. Here for the action: plays a huge share of hands, opens big, calls with any sliver of a chance and fires giant bluffs. Value-bet him relentlessly.'},
   // Modern solver-trained online style: balanced ranges, mixed bet sizes, light 3-bets, rarely exploitable.
-  {key:'wizard', name:'The Wizard', style:'shark', vpip:0.32, aggr:0.75, x:{pfr:1.05, bluff:1.15, cbet:1.0, size:1.0, trap:1.25, call:1.05, raise:1.05, threeb:1.3, open:0.85, barrel:1.1, lead:0.7},
-   tag:'Balanced / solver-style', stats:'Plays ~25% of hands · opens 2.2x · mixes bet sizes',
-   how:'Plays the modern online way: balanced ranges, a mix of small and big bets, and light 3-bets, so its bets could mean anything. Rarely makes a clear mistake. The best you can do is play solid and avoid big bluffs into it.'},
+  {key:'wizard', name:'Phil Ivory', style:'shark', vpip:0.32, aggr:0.75, x:{pfr:1.05, bluff:1.15, cbet:1.0, size:1.0, trap:1.25, call:1.05, raise:1.05, threeb:1.3, open:0.85, barrel:1.1, lead:0.7},
+   tag:'Balanced and silent', stats:'Plays ~25% of hands · opens 2.2x · mixes bet sizes',
+   how:'Parody of the player many call the best all-rounder ever. Balanced ranges, mixed bet sizes, light 3-bets, and a stare that says nothing. Rarely makes a mistake; play solid and skip the fancy bluffs.'},
   // Big-stack bully: uses chip lead and position to pound the table with raises and re-raises.
-  {key:'bully', name:'The Bully', style:'maniac', vpip:0.44, aggr:0.85, x:{pfr:1.1, bluff:1.5, cbet:1.45, size:1.3, trap:0.4, call:0.9, raise:1.25, threeb:1.6, open:1.3, barrel:1.3, lead:1.0},
-   tag:'Big-stack bully', stats:'Plays ~35% of hands · raises ~29% · re-raises a lot',
-   how:'Raises and re-raises over and over to push the table around, especially once it has a big stack. Folds to real pushback more than it lets on. Pick a good hand and play back at it.'},
+  {key:'bully', name:'Doyle Brunchson', style:'maniac', vpip:0.44, aggr:0.85, x:{pfr:1.1, bluff:1.5, cbet:1.45, size:1.3, trap:0.4, call:0.9, raise:1.25, threeb:1.6, open:1.3, barrel:1.3, lead:1.0},
+   tag:'Old-school Texas aggression', stats:'Plays ~35% of hands · raises ~29% · re-raises a lot',
+   how:'Parody of the godfather of poker. Raises and re-raises to push the table around, and never folds his favorite hand, ten-deuce. Folds to real pushback more than he lets on.'},
   // ---- characters (not pro styles) ----
   {key:'mason', group:'character', name:'Mason', style:'maniac', vpip:0.46, aggr:0.9, x:{pfr:1.1, bluff:3.2, cbet:1.7, size:1.25, trap:0.2, call:0.95, raise:1.2, threeb:1.6, open:1.1, barrel:2.2, lead:1.6},
    tag:'Bluffs a LOT', stats:'Plays ~35% of hands · raises ~30% · aggression ~3.5 (most at the table)',
    how:'Mason can’t help himself: he bets and raises with nothing all the time, and fires again on the turn and river. Sometimes he really has it. Call him down with any decent pair and let him bluff off his chips.'},
+  {key:'shaun', group:'character', name:'“Suga” Shaun O’Mallet', style:'maniac', vpip:0.5, aggr:0.95, x:{pfr:1.2, bluff:2.4, cbet:1.5, size:1.7, trap:0.3, call:0.9, raise:1.4, threeb:1.8, open:1.3, barrel:1.8, lead:2.0},
+   tag:'Fearless, flashy, all in', stats:'',
+   how:'A comedy parody of a flashy, fearless fighter. Swings for the knockout every hand: big raises, huge bluffs and lots of all-ins, with trash talk to match. Wait for a real hand and let him run into it.'},
   {key:'arthur', group:'character', skill:'beginner', name:'Arthur', style:'station', vpip:0.75, aggr:0.2, x:{pfr:0.35, oops:3.0, bluff:1.0, cbet:1.0, size:1.0, trap:1.0, call:1.0, raise:1.0, threeb:0.6, open:1.0, barrel:1.0, lead:1.0},
    tag:'Still learning the rules', stats:'Plays ~55% of hands · almost never raises · loses ~3 big blinds a hand',
    how:'Arthur is new. He plays almost every hand, calls with anything, forgets what beats what, and folds good hands by mistake. He usually loses his chips. Bet your good hands and he’ll pay you.'}
 ];
+/* table talk for the parody/character bots: short, original lines in each character's voice */
+var BANTER = {
+  showman:{big:['Let’s make it interesting.','I have a feeling about this one.','Big pot, big fun.'], win:['Thanks for the chips.','Variance is my friend.'], lose:['Nice hand. I’ll get it back.']},
+  grinder:{big:['I can dodge bullets all day.'], fold:['I know you have it. Great laydown by me.'], win:['White magic, baby.','I read you like a book.'], lose:['How do you even call there?!','If there were no luck in poker, I’d win every hand.','Unbelievable. UN-BE-LIEVABLE.']},
+  maniac:{big:['Any two cards can win!','Raise. Obviously.','Seven-deuce is a monster.'], win:['Told you.'], lose:['Worth it.']},
+  professor:{big:['I put you on a pair of nines.','Small ball, small risk.','Let me guess… ace-jack?'], win:['Called it!'], lose:['Okay, didn’t see that coming.']},
+  trapper:{big:['Surprise.','Did you think I was weak?'], win:['Patience pays.']},
+  sheriff:{call:['I call. I always call.','I don’t believe you!'], win:['See?! I KNEW it!'], lose:['Unreal. Worst run of my life.']},
+  highroller:{big:['Let’s gamble!','Run it up.'], win:['Just another day at the office.'], lose:['Pocket change.']},
+  wizard:{big:['😐'], win:['…'], lose:['Hm.']},
+  bully:{big:['Back in Texas we play every pot.','Ten-deuce, partner.'], win:['Never fold the ten-deuce.'], lose:['Well, I’ll be.']},
+  mason:{big:['You don’t have it.','I definitely have it this time.','Fold. Trust me.'], win:['Bluff? Me? Never.'], lose:['…it was a good bluff though.']},
+  shaun:{big:['Lights out. All in.','Too fast, too smooth.','Nobody sees these shots coming.'], win:['Sugaaa! Easy work.'], lose:['Lucky punch, bro.']},
+  arthur:{big:['I’ll bet, I like these cards!'], call:['Wait, does a flush beat a straight?','Is it my turn? I call!'], win:['Oh! I won? I WON!'], lose:['Is that bad?']}
+};
+function botSay(st, i, kind, now, rnd){
+  rnd = rnd || Math.random;
+  var s = st.seats[i]; if(!s || !s.bot || !s.pro) return false;
+  var B = BANTER[s.pro], lines = B && B[kind]; if(!lines || !lines.length) return false;
+  if(s.saidHand && (st.handNumber||0) - s.saidHand < 2) return false;
+  var chance = kind==='win' || kind==='lose' ? 0.55 : 0.3;
+  if(rnd() > chance) return false;
+  var text = lines[Math.floor(rnd()*lines.length)];
+  s.saidHand = st.handNumber||0;
+  s.say = {text:text, at:now||0, n:(st.actionSeq=(st.actionSeq||0)+1)};
+  st.chat = st.chat || []; st.chat.push({id:s.id, name:s.botName, text:text, at:now||0}); if(st.chat.length>40) st.chat = st.chat.slice(-40);
+  return true;
+}
+/* after a bot acts: maybe say something about it, or about how the hand ended */
+function botBanter(st, i, type, before, now, rnd){
+  var bb = (st.settings && st.settings.bigBlind) || 10;
+  if(type==='raise' || type==='bet' || type==='allin') botSay(st, i, 'big', now, rnd);
+  else if(type==='call') botSay(st, i, 'call', now, rnd);
+  else if(type==='fold') botSay(st, i, 'fold', now, rnd);
+  if(st.phase==='between' && st.result && before){
+    st.seats.forEach(function(s, k){
+      if(!s || !s.bot || before[k]==null) return;
+      var d = s.stack - before[k];
+      if(d >= bb*15) botSay(st, k, 'win', now, rnd); else if(d <= -bb*15) botSay(st, k, 'lose', now, rnd);
+    });
+  }
+}
 function proOf(s){ if(!s || !s.pro) return null; for(var k=0;k<PROS.length;k++) if(PROS[k].key===s.pro) return PROS[k]; return null; }
 
 var SKILL_P = {
@@ -843,6 +900,10 @@ function botDecide(st, i, rnd){
     if(L.canCheck) return {type:'check'};
     if(rnd()<0.5 && L.toCall < s.stack) return {type:'call'};
     return {type:'fold'};
+  }
+  if(pre && s.cards && s.pro==='bully' && L.canRaise){
+    var tr = s.cards.map(function(c){ return c.r; }).sort(function(a,b){ return a-b; });
+    if(tr[0]===2 && tr[1]===10) return {type:'raise', amount:Math.min(L.maxTo, Math.max(L.minTo, st.currentBet*3))};
   }
   if(pre && s.cards){
     var pct = prePct(s.cards);
@@ -1127,7 +1188,7 @@ return {
   toHuman:toHuman, toBot:toBot, applySeatChanges:applySeatChanges, freshRoom:freshRoom,
   pokerStart:pokerStart, pokerAct:pokerAct, legal:legal, liveIdx:liveIdx, actIdx:actIdx, buildPots:buildPots,
   runoutStep:runoutStep, pokerTimeout:pokerTimeout, botDecide:botDecide, markAction:markAction,
-  bjValue:bjValue, isBJ:isBJ, cardVal:cardVal, bjStartBetting:bjStartBetting, bjBet:bjBet, bjReady:bjReady,
+  botBanter:botBanter, botSay:botSay, rotateBot:rotateBot, bjValue:bjValue, isBJ:isBJ, cardVal:cardVal, bjStartBetting:bjStartBetting, bjBet:bjBet, bjReady:bjReady,
   bjAllReady:bjAllReady, bjDeal:bjDeal, bjAct:bjAct, bjLegal:bjLegal, bjDealerStep:bjDealerStep,
   bjSettle:bjSettle, bjTimeout:bjTimeout, bjBasic:bjBasic, bjShuffle:bjShuffle
 };

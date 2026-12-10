@@ -35,6 +35,28 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   const seatsOf = new Map();   // code -> Map(uid -> playerId)  (who owns each competitive seat)
   const escT = new Map();      // code -> debounce timer for saving chips on the table
   const tries = new Map();     // name -> {n, t}  (PIN guessing limit)
+  const joinedAt = new Map();  // code|uid -> hand/round number when the seat was bought
+  // Refer a friend: both players get chips once the invited friend has really played (REF_HANDS hands on competitive tables).
+  const REF_HANDS = 10, REF_BONUS = 1000, REF_WELCOME = 500, REF_MAX = 25;
+  const handNo = r => (r && (r.game === 'blackjack' ? r.round : r.handNumber)) || 0;
+  async function countHands(pid, n) {
+    if (!(n > 0)) return;
+    const p = await store.get(pid); if (!p) return;
+    const st = p.stats || {}, hands = (st.hands || 0) + n;
+    await store.stat(pid, { hands });
+    if (!st.ref || st.refPaid || hands < REF_HANDS) return;
+    await store.stat(pid, { refPaid: true });
+    const ref = await store.get(st.ref);
+    const b1 = await store.add(pid, REF_WELCOME);
+    io.to('p:' + pid).emit('comp.bank', { bank: b1, note: 'Invite bonus: +' + REF_WELCOME + ' chips for playing ' + REF_HANDS + ' hands!' });
+    if (ref) {
+      const rs = ref.stats || {};
+      if ((rs.refCount || 0) >= REF_MAX) return;
+      await store.stat(ref.id, { refCount: (rs.refCount || 0) + 1, refEarned: (rs.refEarned || 0) + REF_BONUS });
+      const b2 = await store.add(ref.id, REF_BONUS);
+      io.to('p:' + ref.id).emit('comp.bank', { bank: b2, note: p.name + ' joined from your invite: +' + REF_BONUS + ' chips!' });
+    }
+  }
   const ready = (async () => {
     await store.init();
     // the server lost every table when it restarted: pay all chips that were on tables back to their owners
@@ -47,10 +69,12 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   const roomPath = c => 'rooms/' + c;
   const own = code => { if (!seatsOf.has(code)) seatsOf.set(code, new Map()); return seatsOf.get(code); };
 
-  async function credit(code, uid, amount, why) {
+  async function credit(code, uid, amount, why, room) {
     const m = seatsOf.get(code), pid = m && m.get(uid);
     if (!pid) return;
     m.delete(uid);
+    const j = joinedAt.get(code + '|' + uid); joinedAt.delete(code + '|' + uid);
+    if (j != null && room) await countHands(pid, handNo(room) - j);
     if (amount > 0) await store.add(pid, amount);
     await store.escrowDel(code, uid);
     const p = await store.get(pid);
@@ -74,6 +98,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     if (!next) return null;
     if (!isComp(next)) return 'Can’t change a competitive table into a casual one.';
     for (const k of LOCKED) if (JSON.stringify(prev.settings[k]) !== JSON.stringify(next.settings[k])) return 'Competitive table stakes can’t be changed.';
+    for (const b of next.seats) if (b && b.bot && (b.skill !== 'expert' || b.pro === 'arthur')) return 'Competitive tables only use Expert bots.';
     const A = humansOf(prev), B = humansOf(next);
     for (const [uid, x] of B) {
       const a = A.get(uid);
@@ -97,13 +122,13 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   function after(path, prev, next) {
     if (!/^rooms\/[A-Z0-9]+$/.test(path) || !isComp(prev || next)) return;
     const code = path.slice(6), A = humansOf(prev), B = humansOf(next);
-    for (const [uid, a] of A) if (!B.has(uid)) credit(code, uid, a.s.stack || 0, 'left ' + code).catch(e => console.error(e));
+    for (const [uid, a] of A) if (!B.has(uid)) credit(code, uid, a.s.stack || 0, 'left ' + code, prev).catch(e => console.error(e));
     if (next) saveEscrowSoon(code);
   }
   // A whole table is going away (idle cleanup or delete): everyone gets their chips back.
   function closing(code, data) {
     if (!isComp(data)) return;
-    for (const [uid, a] of humansOf(data)) credit(code, uid, owned(data, a.s), 'table ' + code + ' closed').catch(e => console.error(e));
+    for (const [uid, a] of humansOf(data)) credit(code, uid, owned(data, a.s), 'table ' + code + ' closed', data).catch(e => console.error(e));
     seatsOf.delete(code);
   }
 
@@ -114,6 +139,8 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   }
   function genCode() { const ch = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s; do { s = ''; for (let i = 0; i < 4; i++) s += ch[Math.floor(Math.random() * ch.length)]; } while (docs.has(roomPath(s))); return s; }
 
+  // a bot seat a real player can take right now (not in the middle of a hand)
+  function freeBotSeat(r) { for (let i = 0; i < r.seats.length; i++) { const s = r.seats[i]; if (s && s.bot && !FE.seatBusy(r, i)) return i; } return -1; }
   async function seatPlayer(code, uid, pid, amount, at) {
     const d = docs.get(roomPath(code)); if (!d) return { error: 'That table is gone.' };
     const r = JSON.parse(JSON.stringify(d.data));
@@ -122,21 +149,26 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     for (const [u, p] of own(code)) if (p === pid && u !== uid) return { error: 'You’re already sitting at this table on another device.' };
     amount = Math.round(+amount || 0);
     if (amount < r.settings.minBuy || amount > r.settings.maxBuy) return { error: 'Buy-in must be between ' + r.settings.minBuy + ' and ' + r.settings.maxBuy + '.' };
-    let i = (at != null && at >= 0 && at < r.seats.length && !r.seats[at]) ? at : FE.firstEmpty(r);
-    if (i < 0) return { error: 'The table is full.' };
+    let i = (at != null && at >= 0 && at < r.seats.length && (!r.seats[at] || (r.seats[at].bot && !FE.seatBusy(r, at)))) ? at : FE.firstEmpty(r);
+    if (i < 0) i = freeBotSeat(r);
+    if (i < 0) { if (!r.seats.some(s => s && s.bot)) return { error: 'The table is full.' }; return { error: 'All seats are mid-hand. Try again in a few seconds.' }; }
     const bank = await store.add(pid, -amount);
     if (bank == null) return { error: 'Not enough chips in your bank.' };
     const p = await store.get(pid);
     // re-read: the table may have moved on while we talked to the database
     const d2 = docs.get(roomPath(code)); if (!d2) { await store.add(pid, amount); return { error: 'That table is gone.' }; }
     const r2 = JSON.parse(JSON.stringify(d2.data));
-    if (r2.seats[i]) i = FE.firstEmpty(r2);
-    if (i < 0) { await store.add(pid, amount); return { error: 'The table is full.' }; }
+    if (r2.seats[i] && !(r2.seats[i].bot && !FE.seatBusy(r2, i))) i = FE.firstEmpty(r2);
+    if (i < 0) i = freeBotSeat(r2);
+    if (i < 0) { await store.add(pid, amount); return { error: 'All seats are mid-hand. Try again in a few seconds.' }; }
+    if (r2.seats[i] && r2.seats[i].bot) FE.logMsg(r2, r2.seats[i].botName + ' gets up to make room.');
     r2.seats[i] = FE.newSeat({ id: uid, stack: amount, now: Date.now() });
     if (r2.game === 'poker' && r2.phase === 'hand') r2.seats[i].sittingOut = false;
     if (!r2.seats.some(s => s && !s.bot && s.id === r2.hostId)) r2.hostId = uid;
     FE.logMsg(r2, '⁣' + uid + '⁣ bought in for ' + FE.fmt(amount) + '.');
     own(code).set(uid, pid);
+    // a hand already running doesn't count for you; start counting from the next one
+    joinedAt.set(code + '|' + uid, handNo(r2) + ((r2.game === 'poker' ? r2.phase === 'hand' : r2.phase !== 'betting' && r2.phase !== 'lobby') ? 1 : 0));
     serverWrite(code, r2);
     await store.escrowSet(code, uid, pid, amount);
     const st = (p && p.stats) || {}; await store.stat(pid, { in: (st.in || 0) + amount });
@@ -147,7 +179,11 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     const p = await store.get(pid); if (!p) return null;
     const onTables = await store.onTables(pid);
     const broke = p.bank + onTables < BROKE;
-    return { player: p, onTables, nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke };
+    const st = p.stats || {};
+    let invitedBy = null; if (st.ref && !st.refPaid) { const r = await store.get(st.ref); invitedBy = r && r.name; }
+    const refer = { count: st.refCount || 0, earned: st.refEarned || 0, bonus: REF_BONUS, welcome: REF_WELCOME, hands: REF_HANDS, max: REF_MAX,
+      invitedBy, myHands: Math.min(st.hands || 0, REF_HANDS) };
+    return { player: p, onTables, nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer };
   }
 
   function attach(socket, getUid) {
@@ -163,8 +199,10 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const name = String(m.name || '').trim(), pin = String(m.pin || '');
       if (!NAME_RE.test(name)) return fail(cb, 'Pick a name with 2 to 16 letters or numbers.');
       if (!/^\d{4,6}$/.test(pin)) return fail(cb, 'Your PIN should be 4 to 6 digits.');
+      const ref = m.ref && NAME_RE.test(String(m.ref)) ? await store.byName(String(m.ref)) : null;
       const r = await store.create(name, pin);
       if (r.error) return fail(cb, 'That name is taken. If it’s you, sign in instead.');
+      if (ref && ref.id !== r.player.id) await store.stat(r.player.id, { ref: ref.id });
       await auth(r.token); cb && cb(Object.assign({ token: r.token }, await meOf(r.player.id)));
     }));
     socket.on('comp.login', wrap(async (m, cb) => {
@@ -195,14 +233,14 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const k = Math.max(0, Math.min((game === 'poker' ? POKER_STAKES : BJ_STAKES).length - 1, m.stakes | 0));
       const S = stakesOf(game, k), solo = !!m.solo;
       const settings = Object.assign({ comp: true, solo, stakes: k, startingStack: S.botStack, turnSeconds: 30, autoDeal: true,
-        botLevel: m.skill || 'mixed', botRebuy: true, rebuys: false, listed: !solo && !!m.listed }, S);
+        botLevel: 'pros', botRebuy: true, rebuys: false, listed: !solo && !!m.listed }, S);
       if (game === 'blackjack') settings.decks = 6;
       delete settings.botStack; delete settings.label;
       const code = genCode(), now = Date.now();
       const r = FE.freshRoom(game, code, uid, null, settings, now);
       r.seats[0] = null;
-      const nb = Math.max(0, Math.min(r.seats.length - 1, m.bots == null ? (solo ? (game === 'poker' ? 5 : 2) : 0) : m.bots | 0));
-      for (let i = 1; i <= nb; i++) r.seats[i] = FE.makeBot(r, now);
+      const nb = r.seats.length - 1;   // competitive tables always start full of Expert bots; real players replace them
+      for (let i = 1; i <= nb; i++) r.seats[i] = (game === 'poker' && FE.rotateBot(r, now)) || FE.makeBot(r, now);
       r.log.push('🏆 Competitive table (' + S.label + ').');
       docs.set(roomPath(code), { data: r, at: now });
       const res = await seatPlayer(code, uid, socket.pid, m.buyin, 0);
@@ -234,5 +272,5 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     }));
   }
 
-  return { check, after, closing, attach, stakesOf, POKER_STAKES, BJ_STAKES, WHEEL, isComp };
+  return { check, after, closing, attach, REF_HANDS, stakesOf, POKER_STAKES, BJ_STAKES, WHEEL, isComp };
 };

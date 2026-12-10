@@ -584,6 +584,36 @@ html.lite .tc{box-shadow:0 3px 0 var(--c2)}
 html.sideoff .room{grid-template-columns:minmax(0,1fr)}
 html.sideoff .side{display:none}
 .tabs .sidex{flex:0 0 44px;font-size:14px}
+
+/* icons + monograms */
+.ico{width:1.1em;height:1.1em;vertical-align:-.18em;flex:none}
+.btn .ico,.cpill .ico{margin-right:6px}
+.tile .ti .ico{width:26px;height:26px}
+.t-quick .ti .ico{width:28px;height:28px}
+.cpill{display:inline-flex;align-items:center}
+.crown{color:#f4d27a}.crown .ico{width:20px;height:20px;fill:#f4d27a33}
+.lr .ico{color:#f4d27a;width:18px;height:18px}
+.mono{display:inline-flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:50%;font:800 15px Inter,sans-serif;letter-spacing:.02em;color:#fff;
+  background:linear-gradient(160deg,hsl(var(--h) 55% 46%),hsl(var(--h) 60% 28%));box-shadow:inset 0 0 0 2px #ffffff22}
+.pic.big .mono{width:52px;height:52px;font-size:18px}
+.mono.basic{background:linear-gradient(160deg,#3a4458,#1c2230)}
+
+/* competitive panel, simplified */
+.cbank{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:center}
+.cwho{display:flex;flex-direction:column;align-items:flex-end;color:var(--ink,#eee);text-decoration:none;font-weight:700;font-size:14px}
+.cwho small{color:var(--dim,#9aa);font-weight:500;font-size:11px}
+.cacts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.cact{display:flex;flex-direction:column;align-items:center;gap:3px;padding:12px 6px;border-radius:14px;border:1px solid #ffffff1a;background:#ffffff0a;color:inherit;cursor:pointer;font:inherit;transition:background .15s,border-color .15s,transform .1s}
+.cact:hover{background:#ffffff14;border-color:#ffffff30}.cact:active{transform:scale(.97)}
+.cact .ico{width:22px;height:22px;color:var(--gold2,#e9bd55)}
+.cact b{font-size:13px}.cact small{font-size:11px;color:var(--dim,#9aa)}
+.cact.hot{border-color:#e9bd5588;box-shadow:0 0 0 1px #e9bd5533 inset}
+.cact.hot small{color:var(--gold2,#e9bd55)}
+.cinv{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:#e9bd5514;border:1px solid #e9bd5540;margin:10px 0;font-size:13px;line-height:1.4}
+.cinv .ico{width:20px;height:20px;color:var(--gold2,#e9bd55);margin-top:1px}
+.cinvlink{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #ffffff22;background:#0006;color:inherit;font:13px ui-monospace,monospace;margin:6px 0 12px}
+.cstat{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px;text-align:center}
+.cstat div{padding:10px;border-radius:12px;background:#ffffff0a}.cstat b{display:block;font-size:20px}.cstat small{color:var(--dim,#9aa);font-size:11px}
 #netbar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:999;background:#3a2a0a;border:1px solid #e9bd55;color:#ffe7a8;font:700 13px Inter,system-ui,sans-serif;padding:6px 14px;border-radius:20px;box-shadow:0 6px 20px #000a}
 .namegate{display:flex;align-items:center;justify-content:center}
 .namegate input{font-size:18px;text-align:center}
@@ -952,6 +982,13 @@ function newSeat(o){
     bjBet:0, lastBet:0, hands:[]
   };
 }
+function rotateBot(st, now){
+  var seated = st.seats.filter(Boolean).map(function(x){ return x.pro; });
+  var pool = PROS.filter(function(p){ return p.key!=='arthur' && seated.indexOf(p.key)<0; });
+  if(!pool.length) return null;
+  var p = pool[randInt(pool.length)];
+  var b = makeBot(st, now, null, p.key); b.skill = 'expert'; return b;
+}
 function makeBot(st, now, skill, pro){
   if(!pro && !skill && normLevel(st.settings && st.settings.botLevel)==='pros'){
     var used0 = st.seats.filter(Boolean).map(function(x){ return x.pro; });
@@ -1011,6 +1048,11 @@ function applySeatChanges(st, now){
       var nm = '\u2063'+s.claimBy+'\u2063', was = s.botName;
       toHuman(s, s.claimBy, nm);
       logMsg(st, nm+' took over '+(was||'a bot')+'’s seat.');
+    }
+    if(s.bot && st.settings.comp && st.game==='poker'){
+      // competitive: the cast rotates. Busted bots leave, and every so often a new character sits in.
+      var broke = s.stack < (st.settings.bigBlind||10)*10, due = (st.handNumber||0) > 0 && (st.handNumber % 12 === 0) && i === (Math.floor((st.handNumber||0)/12) % st.seats.length);
+      if(broke || due){ var was = s.botName, nb = rotateBot(st, now); if(nb){ st.seats[i] = nb; logMsg(st, was+' leaves. '+nb.botName+' sits down.'); continue; } }
     }
     if(s.bot && st.settings.botRebuy!==false){
       var low = st.game==='blackjack' ? (s.stack < (st.settings.minBet||10)) : (s.stack<=0);
@@ -1341,52 +1383,97 @@ var STYLE_VPIP = {rock:0.17, shark:0.24, maniac:0.40, station:0.42};
 var PROS = [
   // Inspired by the publicly documented "high-stakes TV LAG" style: wide in position, leads into raisers,
   // builds big pots early, fires multiple barrels and uses big overbets/all-ins on the river.
-  {key:'showman',  name:'The Showman',   style:'maniac', vpip:0.40, aggr:0.85, x:{pfr:1.0, bluff:1.7, cbet:1.25, size:1.5, trap:0.3, call:1.0, raise:1.25, threeb:1.4, open:1.15, barrel:1.8, lead:1.6},
-   tag:'Loose-aggressive (LAG)', stats:'Plays ~30% of hands · raises ~23% · bets ~95% of the pot · aggression ~2',
-   how:'Plays lots of hands, especially in position, and builds huge pots fast. Leads into raisers, keeps betting turn and river, and loves a giant river overbet, both with monsters and with nothing. To beat it, call down lighter and trap it.'},
+  {key:'showman',  name:'Tom “Durrr” Swan',   style:'maniac', vpip:0.40, aggr:0.85, x:{pfr:1.0, bluff:1.7, cbet:1.25, size:1.5, trap:0.3, call:1.0, raise:1.25, threeb:1.4, open:1.15, barrel:1.8, lead:1.6},
+   tag:'High-stakes pressure (LAG)', stats:'Plays ~30% of hands · raises ~23% · bets ~95% of the pot · aggression ~2',
+   how:'Parody of a famous online-turned-TV high-stakes pro. Plays lots of hands, builds huge pots fast, fires two and three barrels and loves a giant river overbet with monsters and air alike. Call down lighter and trap him.'},
   // The classic tight-aggressive grinder / "patient nit" style: tight preflop, value-heavy, avoids marginal big pots.
-  {key:'grinder',  name:'The Grinder',   style:'rock',   vpip:0.20, aggr:0.6,  x:{pfr:1.0, bluff:0.4, cbet:0.9, size:0.9, trap:0.5, call:0.8, raise:1.05, threeb:0.8, open:1.0, barrel:0.6, lead:0.3},
-   tag:'Tight-aggressive (TAG / nit)', stats:'Plays ~15% of hands · raises ~11% · rarely bluffs past the flop',
-   how:'Waits for good starting hands, raises them, and bets them for value. Rarely bluffs past the flop and gives up when it meets real resistance. When it puts in a big raise late in a hand, believe it. Steal its blinds and fold to its big bets.'},
+  {key:'grinder',  name:'Phil Hellmood',   style:'rock',   vpip:0.20, aggr:0.6,  x:{pfr:1.0, bluff:0.4, cbet:0.9, size:0.9, trap:0.5, call:0.8, raise:1.05, threeb:0.8, open:1.0, barrel:0.6, lead:0.3},
+   tag:'Tight tournament legend', stats:'Plays ~15% of hands · raises ~11% · rarely bluffs past the flop',
+   how:'Parody of poker’s most famous “brat”. Waits for big hands, makes huge laydowns because he trusts his reads, and moans loudly about bad beats. When he finally bets big, believe it. Steal his blinds.'},
   // Inspired by the documented 2000s "loose, aggressive, unpredictable" TV-tournament maniac style:
   // plays almost any two suited/connected cards, re-raises constantly, puts relentless pressure on.
-  {key:'maniac',   name:'The Firestarter', style:'maniac', vpip:0.55, aggr:0.95, x:{pfr:1.0, bluff:2.2, cbet:1.6, size:1.2, trap:0.2, call:1.1, raise:1.4, threeb:2.0, open:1.0, barrel:1.5, lead:1.3},
-   tag:'Maniac', stats:'Plays ~45% of hands · raises ~36% · re-raises constantly',
-   how:'Plays almost any two cards that can make a straight or flush, re-raises constantly and bets nearly every flop. Swingy: it can run hot and bust you, or spew its stack. Tighten up, let it bluff into your strong hands, and re-raise it with good ones.'},
+  {key:'maniac',   name:'Gus Handsome', style:'maniac', vpip:0.55, aggr:0.95, x:{pfr:1.0, bluff:2.2, cbet:1.6, size:1.2, trap:0.2, call:1.1, raise:1.4, threeb:2.0, open:1.0, barrel:1.5, lead:1.3},
+   tag:'The Great Danish maniac', stats:'Plays ~45% of hands · raises ~36% · re-raises constantly',
+   how:'Parody of a legendary fearless TV pro. Plays almost any two cards, re-raises constantly and bets nearly every flop. Swingy: he can bust you or spew it all. Tighten up and re-raise him with good hands.'},
   // Inspired by the documented "small ball" approach: plays many hands but with small raises (~2-2.5x) and small bets,
   // controls pot size, avoids marginal re-raises vs good players, and makes decisions after the flop using reads.
-  {key:'professor',name:'The Professor', style:'shark',  vpip:0.37, aggr:0.65, x:{pfr:0.9, bluff:1.0, cbet:1.1, size:0.7, trap:1.1, call:1.05, raise:1.0, threeb:0.85, open:0.8, barrel:1.0, lead:0.8},
-   tag:'Small-ball, reads-based', stats:'Plays ~30% of hands · opens 2.1x · bets ~45% of the pot · adapts to you',
-   how:'Plays lots of hands, but with small raises and small bets so it never risks much without a strong hand. Keeps pots manageable, makes its decisions after the flop, and keeps track of how you play to bluff the timid and value-bet the stubborn. Hard to read.'},
+  {key:'professor',name:'Danny Negreano', style:'shark',  vpip:0.37, aggr:0.65, x:{pfr:0.9, bluff:1.0, cbet:1.1, size:0.7, trap:1.1, call:1.05, raise:1.0, threeb:0.85, open:0.8, barrel:1.0, lead:0.8},
+   tag:'Small ball, reads your hand', stats:'Plays ~30% of hands · opens 2.1x · bets ~45% of the pot · adapts to you',
+   how:'Parody of poker’s chattiest superstar. Plays lots of hands with small raises and small bets, keeps pots small, and tracks how you play to bluff the timid and value-bet the stubborn. Hard to push around.'},
   // Slow-play specialist: checks strong hands, induces bluffs, check-raises.
-  {key:'trapper',  name:'The Trapper',   style:'shark',  vpip:0.28, aggr:0.5,  x:{pfr:0.6, bluff:0.7, cbet:0.7, size:0.85, trap:3.0, call:1.15, raise:0.75, threeb:0.9, open:1.0, barrel:0.6, lead:0.4},
-   tag:'Tricky / slow-player', stats:'Plays ~21% of hands · raises only ~6% · checks big hands to check-raise',
-   how:'Checks its big hands, lets you bet into them, then springs a check-raise. Calls more than it raises, which makes it look weak. When a passive player suddenly wakes up, slow down.'},
+  {key:'trapper',  name:'Johnny Chance',   style:'shark',  vpip:0.28, aggr:0.5,  x:{pfr:0.6, bluff:0.7, cbet:0.7, size:0.85, trap:3.0, call:1.15, raise:0.75, threeb:0.9, open:1.0, barrel:0.6, lead:0.4},
+   tag:'The slow-play trapper', stats:'Plays ~21% of hands · raises only ~6% · checks big hands to check-raise',
+   how:'Parody of a back-to-back world champion famous for one legendary final-table trap. Checks his monsters, lets you bet into him, then springs the check-raise. When he suddenly wakes up, slow down.'},
   // Hero-caller: calls down light, hard to bluff, rarely bluffs back (thin value beats it).
-  {key:'sheriff',  name:'The Sheriff',   style:'station',vpip:0.42, aggr:0.4,  x:{pfr:0.45, bluff:0.3, cbet:0.85, size:0.95, trap:0.8, call:1.5, raise:0.85, threeb:0.85, open:1.0, barrel:0.6, lead:0.5},
-   tag:'Hero-caller', stats:'Plays ~33% of hands · raises only ~6% · goes to showdown ~58%',
-   how:'Hates being bluffed. Makes big calls with medium hands like one pair, and almost never bluffs back. Don’t bluff it; bet your good hands bigger and for more streets than usual.'},
+  {key:'sheriff',  name:'Mike “The Mouth” Matuslow',   style:'station',vpip:0.42, aggr:0.4,  x:{pfr:0.45, bluff:0.3, cbet:0.85, size:0.95, trap:0.8, call:1.5, raise:0.85, threeb:0.85, open:1.0, barrel:0.6, lead:0.5},
+   tag:'Talks nonstop, calls everything', stats:'Plays ~33% of hands · raises only ~6% · goes to showdown ~58%',
+   how:'Parody of poker’s loudest talker. Hates being bluffed, calls down with one pair and rarely bluffs back, then tells the whole table about it. Don’t bluff him; bet your good hands big.'},
   // Inspired by public coverage of high-stakes private-game "gambler" personalities (big-game regulars known for
   // playing for fun and action, huge pots, sticky calls and occasional giant bluffs). Original character, not a real person.
-  {key:'highroller',name:'The High Roller', style:'maniac', vpip:0.62, aggr:0.7, x:{pfr:0.7, bluff:1.8, cbet:1.2, size:1.7, trap:0.6, call:1.45, raise:1.1, threeb:1.3, open:1.6, barrel:1.4, lead:1.2},
+  {key:'highroller',name:'Mikki Mace', style:'maniac', vpip:0.62, aggr:0.7, x:{pfr:0.7, bluff:1.8, cbet:1.2, size:1.7, trap:0.6, call:1.45, raise:1.1, threeb:1.3, open:1.6, barrel:1.4, lead:1.2},
    tag:'Big-game gambler', stats:'Plays ~55% of hands · opens ~4x · bets ~full pot · calls down light',
-   how:'Here for the action. Plays a huge share of hands, opens big, calls you down with anything that has a sliver of a chance, and every so often fires a giant bluff to win a monster pot. Big swings both ways. Value-bet it relentlessly and don’t try to bluff it off a hand.'},
+   how:'Parody of a flashy private-game high roller. Here for the action: plays a huge share of hands, opens big, calls with any sliver of a chance and fires giant bluffs. Value-bet him relentlessly.'},
   // Modern solver-trained online style: balanced ranges, mixed bet sizes, light 3-bets, rarely exploitable.
-  {key:'wizard', name:'The Wizard', style:'shark', vpip:0.32, aggr:0.75, x:{pfr:1.05, bluff:1.15, cbet:1.0, size:1.0, trap:1.25, call:1.05, raise:1.05, threeb:1.3, open:0.85, barrel:1.1, lead:0.7},
-   tag:'Balanced / solver-style', stats:'Plays ~25% of hands · opens 2.2x · mixes bet sizes',
-   how:'Plays the modern online way: balanced ranges, a mix of small and big bets, and light 3-bets, so its bets could mean anything. Rarely makes a clear mistake. The best you can do is play solid and avoid big bluffs into it.'},
+  {key:'wizard', name:'Phil Ivory', style:'shark', vpip:0.32, aggr:0.75, x:{pfr:1.05, bluff:1.15, cbet:1.0, size:1.0, trap:1.25, call:1.05, raise:1.05, threeb:1.3, open:0.85, barrel:1.1, lead:0.7},
+   tag:'Balanced and silent', stats:'Plays ~25% of hands · opens 2.2x · mixes bet sizes',
+   how:'Parody of the player many call the best all-rounder ever. Balanced ranges, mixed bet sizes, light 3-bets, and a stare that says nothing. Rarely makes a mistake; play solid and skip the fancy bluffs.'},
   // Big-stack bully: uses chip lead and position to pound the table with raises and re-raises.
-  {key:'bully', name:'The Bully', style:'maniac', vpip:0.44, aggr:0.85, x:{pfr:1.1, bluff:1.5, cbet:1.45, size:1.3, trap:0.4, call:0.9, raise:1.25, threeb:1.6, open:1.3, barrel:1.3, lead:1.0},
-   tag:'Big-stack bully', stats:'Plays ~35% of hands · raises ~29% · re-raises a lot',
-   how:'Raises and re-raises over and over to push the table around, especially once it has a big stack. Folds to real pushback more than it lets on. Pick a good hand and play back at it.'},
+  {key:'bully', name:'Doyle Brunchson', style:'maniac', vpip:0.44, aggr:0.85, x:{pfr:1.1, bluff:1.5, cbet:1.45, size:1.3, trap:0.4, call:0.9, raise:1.25, threeb:1.6, open:1.3, barrel:1.3, lead:1.0},
+   tag:'Old-school Texas aggression', stats:'Plays ~35% of hands · raises ~29% · re-raises a lot',
+   how:'Parody of the godfather of poker. Raises and re-raises to push the table around, and never folds his favorite hand, ten-deuce. Folds to real pushback more than he lets on.'},
   // ---- characters (not pro styles) ----
   {key:'mason', group:'character', name:'Mason', style:'maniac', vpip:0.46, aggr:0.9, x:{pfr:1.1, bluff:3.2, cbet:1.7, size:1.25, trap:0.2, call:0.95, raise:1.2, threeb:1.6, open:1.1, barrel:2.2, lead:1.6},
    tag:'Bluffs a LOT', stats:'Plays ~35% of hands · raises ~30% · aggression ~3.5 (most at the table)',
    how:'Mason can’t help himself: he bets and raises with nothing all the time, and fires again on the turn and river. Sometimes he really has it. Call him down with any decent pair and let him bluff off his chips.'},
+  {key:'shaun', group:'character', name:'“Suga” Shaun O’Mallet', style:'maniac', vpip:0.5, aggr:0.95, x:{pfr:1.2, bluff:2.4, cbet:1.5, size:1.7, trap:0.3, call:0.9, raise:1.4, threeb:1.8, open:1.3, barrel:1.8, lead:2.0},
+   tag:'Fearless, flashy, all in', stats:'',
+   how:'A comedy parody of a flashy, fearless fighter. Swings for the knockout every hand: big raises, huge bluffs and lots of all-ins, with trash talk to match. Wait for a real hand and let him run into it.'},
   {key:'arthur', group:'character', skill:'beginner', name:'Arthur', style:'station', vpip:0.75, aggr:0.2, x:{pfr:0.35, oops:3.0, bluff:1.0, cbet:1.0, size:1.0, trap:1.0, call:1.0, raise:1.0, threeb:0.6, open:1.0, barrel:1.0, lead:1.0},
    tag:'Still learning the rules', stats:'Plays ~55% of hands · almost never raises · loses ~3 big blinds a hand',
    how:'Arthur is new. He plays almost every hand, calls with anything, forgets what beats what, and folds good hands by mistake. He usually loses his chips. Bet your good hands and he’ll pay you.'}
 ];
+/* table talk for the parody/character bots: short, original lines in each character's voice */
+var BANTER = {
+  showman:{big:['Let’s make it interesting.','I have a feeling about this one.','Big pot, big fun.'], win:['Thanks for the chips.','Variance is my friend.'], lose:['Nice hand. I’ll get it back.']},
+  grinder:{big:['I can dodge bullets all day.'], fold:['I know you have it. Great laydown by me.'], win:['White magic, baby.','I read you like a book.'], lose:['How do you even call there?!','If there were no luck in poker, I’d win every hand.','Unbelievable. UN-BE-LIEVABLE.']},
+  maniac:{big:['Any two cards can win!','Raise. Obviously.','Seven-deuce is a monster.'], win:['Told you.'], lose:['Worth it.']},
+  professor:{big:['I put you on a pair of nines.','Small ball, small risk.','Let me guess… ace-jack?'], win:['Called it!'], lose:['Okay, didn’t see that coming.']},
+  trapper:{big:['Surprise.','Did you think I was weak?'], win:['Patience pays.']},
+  sheriff:{call:['I call. I always call.','I don’t believe you!'], win:['See?! I KNEW it!'], lose:['Unreal. Worst run of my life.']},
+  highroller:{big:['Let’s gamble!','Run it up.'], win:['Just another day at the office.'], lose:['Pocket change.']},
+  wizard:{big:['😐'], win:['…'], lose:['Hm.']},
+  bully:{big:['Back in Texas we play every pot.','Ten-deuce, partner.'], win:['Never fold the ten-deuce.'], lose:['Well, I’ll be.']},
+  mason:{big:['You don’t have it.','I definitely have it this time.','Fold. Trust me.'], win:['Bluff? Me? Never.'], lose:['…it was a good bluff though.']},
+  shaun:{big:['Lights out. All in.','Too fast, too smooth.','Nobody sees these shots coming.'], win:['Sugaaa! Easy work.'], lose:['Lucky punch, bro.']},
+  arthur:{big:['I’ll bet, I like these cards!'], call:['Wait, does a flush beat a straight?','Is it my turn? I call!'], win:['Oh! I won? I WON!'], lose:['Is that bad?']}
+};
+function botSay(st, i, kind, now, rnd){
+  rnd = rnd || Math.random;
+  var s = st.seats[i]; if(!s || !s.bot || !s.pro) return false;
+  var B = BANTER[s.pro], lines = B && B[kind]; if(!lines || !lines.length) return false;
+  if(s.saidHand && (st.handNumber||0) - s.saidHand < 2) return false;
+  var chance = kind==='win' || kind==='lose' ? 0.55 : 0.3;
+  if(rnd() > chance) return false;
+  var text = lines[Math.floor(rnd()*lines.length)];
+  s.saidHand = st.handNumber||0;
+  s.say = {text:text, at:now||0, n:(st.actionSeq=(st.actionSeq||0)+1)};
+  st.chat = st.chat || []; st.chat.push({id:s.id, name:s.botName, text:text, at:now||0}); if(st.chat.length>40) st.chat = st.chat.slice(-40);
+  return true;
+}
+/* after a bot acts: maybe say something about it, or about how the hand ended */
+function botBanter(st, i, type, before, now, rnd){
+  var bb = (st.settings && st.settings.bigBlind) || 10;
+  if(type==='raise' || type==='bet' || type==='allin') botSay(st, i, 'big', now, rnd);
+  else if(type==='call') botSay(st, i, 'call', now, rnd);
+  else if(type==='fold') botSay(st, i, 'fold', now, rnd);
+  if(st.phase==='between' && st.result && before){
+    st.seats.forEach(function(s, k){
+      if(!s || !s.bot || before[k]==null) return;
+      var d = s.stack - before[k];
+      if(d >= bb*15) botSay(st, k, 'win', now, rnd); else if(d <= -bb*15) botSay(st, k, 'lose', now, rnd);
+    });
+  }
+}
 function proOf(s){ if(!s || !s.pro) return null; for(var k=0;k<PROS.length;k++) if(PROS[k].key===s.pro) return PROS[k]; return null; }
 
 var SKILL_P = {
@@ -1514,6 +1601,10 @@ function botDecide(st, i, rnd){
     if(L.canCheck) return {type:'check'};
     if(rnd()<0.5 && L.toCall < s.stack) return {type:'call'};
     return {type:'fold'};
+  }
+  if(pre && s.cards && s.pro==='bully' && L.canRaise){
+    var tr = s.cards.map(function(c){ return c.r; }).sort(function(a,b){ return a-b; });
+    if(tr[0]===2 && tr[1]===10) return {type:'raise', amount:Math.min(L.maxTo, Math.max(L.minTo, st.currentBet*3))};
   }
   if(pre && s.cards){
     var pct = prePct(s.cards);
@@ -1798,7 +1889,7 @@ return {
   toHuman:toHuman, toBot:toBot, applySeatChanges:applySeatChanges, freshRoom:freshRoom,
   pokerStart:pokerStart, pokerAct:pokerAct, legal:legal, liveIdx:liveIdx, actIdx:actIdx, buildPots:buildPots,
   runoutStep:runoutStep, pokerTimeout:pokerTimeout, botDecide:botDecide, markAction:markAction,
-  bjValue:bjValue, isBJ:isBJ, cardVal:cardVal, bjStartBetting:bjStartBetting, bjBet:bjBet, bjReady:bjReady,
+  botBanter:botBanter, botSay:botSay, rotateBot:rotateBot, bjValue:bjValue, isBJ:isBJ, cardVal:cardVal, bjStartBetting:bjStartBetting, bjBet:bjBet, bjReady:bjReady,
   bjAllReady:bjAllReady, bjDeal:bjDeal, bjAct:bjAct, bjLegal:bjLegal, bjDealerStep:bjDealerStep,
   bjSettle:bjSettle, bjTimeout:bjTimeout, bjBasic:bjBasic, bjShuffle:bjShuffle
 };
@@ -1824,6 +1915,28 @@ function chipLeader(room){
   return tie ? -1 : bi;
 }
 function applySide(){ document.documentElement.classList.toggle('sideoff', !!PREF.sideOff); }
+var ICO = (function(){
+  function svg(p){ return '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>'; }
+  return {
+    bolt: svg('<path d="M13 2 4 14h7l-1 8 9-12h-7z"/>'),
+    cards: svg('<rect x="3" y="5" width="11" height="15" rx="2"/><path d="M9 3.5 18.5 5a2 2 0 0 1 1.6 2.3l-2 11.5"/>'),
+    trophy: svg('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a4 4 0 0 1-3 3.9M7 5H4v2a4 4 0 0 0 3 3.9"/>'),
+    wheel: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v7M12 14v7M3 12h7M14 12h7M5.6 5.6l5 5M13.4 13.4l5 5M18.4 5.6l-5 5M10.6 13.4l-5 5"/>'),
+    list: svg('<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>'),
+    chip: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>'),
+    crown: svg('<path d="m3 8 4 4 5-7 5 7 4-4-2 11H5z"/>'),
+    lock: svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
+    gift: svg('<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8S10.5 3 8 3.5 7 8 12 8zM12 8s1.5-5 4-4.5S17 8 12 8z"/>'),
+    brush: svg('<circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.2"/><circle cx="12" cy="7.5" r="1.2"/><circle cx="16" cy="10" r="1.2"/><path d="M12 21a2.5 2.5 0 0 1 0-5h1.5a2 2 0 0 0 2-2"/>'),
+    eye: svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>')
+  };
+})();
+function mono(name, key){
+  var parts = String(name||'?').replace(/[“”"’']/g,'').split(/\s+/).filter(Boolean), ini = (parts[0]||'?')[0] + (parts.length>1 ? parts[parts.length-1][0] : '');
+  var hue = 0; String(key||name).split('').forEach(function(c){ hue = (hue*31 + c.charCodeAt(0)) % 360; });
+  return '<span class="mono" style="--h:'+hue+'">'+esc(ini.toUpperCase())+'</span>';
+}
+window.__felt = { get L(){ return L; }, get me(){ return MY_ID; } };   // read-only hook for the automated tests
 function isComp(r){ return !!(r && r.settings && r.settings.comp); }
 function genCode(){ var ch='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s=''; for(var i=0;i<4;i++) s+=ch[Math.floor(Math.random()*ch.length)]; return s; }
 
@@ -1892,7 +2005,7 @@ function rerenderLook(){
 /* ---------- platform ---------- */
 var DB=null, USER=null, MY_ID=null, HOLDER='', LOCK_OK=true, CAN_WRITE=true;
 var PROF = {};
-var L = {view:'home', screen:'boot', code:'', room:null, unsub:null, punsub:null, presence:{}, err:'', toast:null, tab:'players',
+var L = {view:(/[?&]ref=/.test(location.search) && !/#room-/.test(location.hash) ? 'comp' : 'home'), screen:'boot', code:'', room:null, unsub:null, punsub:null, presence:{}, err:'', toast:null, tab:'players',
   modal:null, raise:0, pre:null, preKey:'', preDone:-1, joining:false, createGame:PREF.game||'poker', autoSeatTried:false, loadTimer:null, stale:false};
 var FORM = {code:'', stack:1000, sb:5, bb:10, minBet:10, maxBet:500, bots:3, skill:'mixed', listed:true, rebuys:true};
 
@@ -2237,8 +2350,8 @@ function skillOpts(v){ v = FE.normLevel(v||'mixed'); return ['beginner','regular
 function skillBadge(room, s, i){
   if(!s.bot) return '';
   var PR = FE.proOf(s);
-  if(PR) return '<button class="sk sk-pro'+(PR.group==='character'?' sk-char':'')+'" data-a="proinfo" data-i="'+i+'" title="'+esc(PR.how)+'">'+(PR.group==='character' ? (BOT_ICON[PR.key]||'')+' '+esc(PR.tag.split(' ')[0]==='Bluffs'?'BLUFFER':'ROOKIE') : 'PRO')+'</button>';
-  var k = FE.skillOf(room, s), host = room.hostId===MY_ID && mySeat(room)>=0;
+  if(PR) return '<button class="sk sk-pro'+(PR.group==='character'?' sk-char':'')+'" data-a="proinfo" data-i="'+i+'" title="'+esc(PR.how)+'">'+(PR.group==='character' ? ({mason:'BLUFFER', arthur:'ROOKIE', shaun:'FIGHTER'}[PR.key]||'CHARACTER') : 'PRO')+'</button>';
+  var k = FE.skillOf(room, s), host = room.hostId===MY_ID && mySeat(room)>=0 && !isComp(room);
   var lbl = k==='beginner'?'Beginner':k==='expert'?'Expert':'Regular';
   return '<button class="sk sk-'+k+'"'+(host?' data-a="skill" data-i="'+i+'" title="Tap to change this bot’s skill"':' tabindex="-1" disabled')+'>'+lbl+'</button>';
 }
@@ -2268,7 +2381,7 @@ function lobbyHTML(){
   var h = '<div class="pl-head"><h3>Open tables</h3><div class="seg mini">'+['all','poker','blackjack'].map(function(f){ return '<button data-pf="'+f+'" class="'+(PUB.filter===f?'on':'')+'">'+(f==='all'?'All':f==='poker'?'Hold’em':'Blackjack')+'</button>'; }).join('')+'</div></div>';
   if(PUB.list===null) return h + '<div class="pl-empty">Looking for tables…</div>';
   var L2 = PUB.list.filter(function(t){ return PUB.filter==='all' || t.game===PUB.filter; });
-  if(!PUB.list.length) return '<div class="pl-none">🌙 No public tables right now. Host one with Open invite on.</div>';
+  if(!PUB.list.length) return '<div class="pl-none">No public tables right now. Host one with Open invite on.</div>';
   if(!L2.length) return h + '<div class="pl-empty">No '+(PUB.filter==='poker'?'Hold’em':'Blackjack')+' tables right now.</div>';
   L2 = L2.slice(0, 6);
   h += '<div class="pl-list">';
@@ -2377,22 +2490,22 @@ function botPicker(room){
   var list = tab==='basic' ? BASIC : FE.PROS.filter(function(p){ return tab==='chars' ? p.group==='character' : p.group!=='character'; });
   var sel = list.filter(function(p){ return p.key===L.pickSel; })[0] || list[0];
   var h = '<div class="modal" data-a="close"><div class="box botpick" data-stop="1"><h3>Who sits down?</h3>';
-  if(poker) h += '<div class="ptabs">'+[['pros','Pro styles'],['chars','Characters'],['basic','Basic bots']].map(function(t){ return '<button class="ptab'+(tab===t[0]?' on':'')+'" data-ptab="'+t[0]+'">'+t[1]+'</button>'; }).join('')+'</div>';
+  if(poker) h += '<div class="ptabs">'+[['pros','Pro parodies'],['chars','Characters'],['basic','Basic bots']].map(function(t){ return '<button class="ptab'+(tab===t[0]?' on':'')+'" data-ptab="'+t[0]+'">'+t[1]+'</button>'; }).join('')+'</div>';
   h += '<div class="pgrid">';
   list.forEach(function(p){
     var seated = room.seats.some(function(x){ return x && x.pro===p.key; });
-    h += '<button class="pcell'+(p===sel?' on':'')+(seated?' seated':'')+'" data-psel="'+p.key+'"><span class="pic">'+(BOT_ICON[p.key]||'🤖')+'</span><b>'+esc(p.name)+'</b><small>'+esc(p.tag)+'</small>'+pips(BOT_LVL[p.key])+'</button>';
+    h += '<button class="pcell'+(p===sel?' on':'')+(seated?' seated':'')+'" data-psel="'+p.key+'"><span class="pic">'+(p.key in {beginner:1,regular:1,expert:1,random:1} ? '<span class="mono basic">'+({beginner:'B',regular:'R',expert:'E',random:'?'}[p.key])+'</span>' : mono(p.name, p.key))+'</span><b>'+esc(p.name)+'</b><small>'+esc(p.tag)+'</small>'+pips(BOT_LVL[p.key])+'</button>';
   });
   h += '</div>';
   if(sel){
     var pick = tab==='basic' ? sel.key : 'pro:'+sel.key;
     var seatedSel = tab!=='basic' && room.seats.some(function(x){ return x && x.pro===sel.key; });
-    h += '<div class="pdetail"><div class="pdh"><span class="pic big">'+(BOT_ICON[sel.key]||'🤖')+'</span><div><b>'+esc(sel.name)+'</b><i class="protag">'+esc(sel.tag)+'</i></div>'+pips(BOT_LVL[sel.key])+'</div>';
+    h += '<div class="pdetail"><div class="pdh"><span class="pic big">'+(sel.key in {beginner:1,regular:1,expert:1,random:1} ? '<span class="mono basic">'+({beginner:'B',regular:'R',expert:'E',random:'?'}[sel.key])+'</span>' : mono(sel.name, sel.key))+'</span><div><b>'+esc(sel.name)+'</b><i class="protag">'+esc(sel.tag)+'</i></div>'+pips(BOT_LVL[sel.key])+'</div>';
     if(sel.stats) h += '<em class="prostats">'+esc(sel.stats)+'</em>';
     h += '<p>'+esc(sel.how)+'</p>';
     h += '<button class="btn gold wide" data-pick="'+pick+'">Seat '+esc(sel.name)+(seatedSel?' (another one)':'')+'</button></div>';
   }
-  if(tab!=='basic') h += '<p class="fine" style="margin:8px 0 0">Original characters, not real people. Pro styles are based on public descriptions of how famous players play.</p>';
+  if(tab!=='basic') h += '<p class="fine" style="margin:8px 0 0">Parody characters for fun, not the real people and not endorsed by them. Their styles are based on public descriptions of how famous players play.</p>';
   h += '<button class="btn ghost wide" style="margin-top:10px" data-a="close">Cancel</button></div></div>';
   return h;
 }
@@ -2403,7 +2516,7 @@ document.addEventListener('click', function(e){
 });
 function proInfo(room, i){
   var s = room.seats[i], p = FE.proOf(s); if(!p) return '';
-  return '<div class="modal" data-a="close"><div class="box" data-stop="1"><h3>'+esc(s.botName)+'</h3><p class="protag">'+esc(p.tag)+'</p><p class="prostats">'+esc(p.stats)+'</p><p style="margin:0 0 14px;line-height:1.5">'+esc(p.how)+'</p><p class="fine">'+(p.group==='character' ? 'An original character, not a real person. Never sees your cards.' : 'An original character modeled on a classic pro style, not a real person. Plays at Expert strength and never sees your cards.')+'</p><button class="btn gold wide" data-a="close">Got it</button></div></div>';
+  return '<div class="modal" data-a="close"><div class="box" data-stop="1"><h3>'+esc(s.botName)+'</h3><p class="protag">'+esc(p.tag)+'</p><p class="prostats">'+esc(p.stats)+'</p><p style="margin:0 0 14px;line-height:1.5">'+esc(p.how)+'</p><p class="fine">'+(p.group==='character' ? 'An original character, not a real person. Never sees your cards.' : 'A parody character, not the real person and not endorsed by them. Plays at Expert strength and never sees your cards.')+'</p><button class="btn gold wide" data-a="close">Got it</button></div></div>';
 }
 document.addEventListener('click', function(e){
   var pk = e.target.closest && e.target.closest('[data-pick]'); if(!pk) return;
@@ -2536,7 +2649,7 @@ function pokerDriver(room){
       return;
     }
     if(s.bot || s.away){
-      if(el > think){ run(function(cur, t){ if(cur.turnId!==tid) return null; var d = FE.botDecide(cur, cur.turnSeat); if(!d) return null; var r = FE.pokerAct(cur, cur.turnSeat, d.type, d.amount, t); if(r.error){ var L2=FE.legal(cur, cur.turnSeat); r = FE.pokerAct(cur, cur.turnSeat, L2&&L2.canCheck?'check':'fold', 0, t); } return r; }); }
+      if(el > think){ run(function(cur, t){ if(cur.turnId!==tid) return null; var who = cur.turnSeat, d = FE.botDecide(cur, who); if(!d) return null; var before = cur.seats.map(function(x){ return x ? x.stack + (x.contributed||0) : null; }); var r = FE.pokerAct(cur, who, d.type, d.amount, t); if(r.error){ var L2=FE.legal(cur, who); d = {type: L2&&L2.canCheck?'check':'fold'}; r = FE.pokerAct(cur, who, d.type, 0, t); } if(!r.error && cur.seats[who] && cur.seats[who].bot){ try{ FE.botBanter(r.state||r, who, d.type, before, t); }catch(e){} } return r; }); }
       return;
     }
     if(!isPresent(s.id) && el > 8000){ run(function(cur){ if(cur.turnId!==tid) return null; var x=cur.seats[cur.turnSeat]; if(!x || x.bot) return null; x.away=true; FE.logMsg(cur, '⁣'+x.id+'⁣ disconnected — a bot is covering their seat.'); return cur; }); return; }
@@ -2618,18 +2731,18 @@ function renderLanding(){
   var h = '<div class="lp">';
   // top bar: who you are + your look
   h += '<header class="lp-top"><div class="lp-logo">FELT</div><div class="sp"></div>';
-  if(CP.me) h += '<button class="cpill" data-v="comp">🏆 '+fmt(CP.me.player.bank)+'</button>';
+  if(CP.me) h += '<button class="cpill" data-v="comp">'+ICO.chip+fmt(CP.me.player.bank)+'</button>';
   if(window.FELT_WEB) h += '<button class="lp-me" data-a="rename" title="Change name">'+esc(nm||'Player')+' ✎</button>';
-  h += '<button class="lp-ic" data-a="look" title="Customize my table" aria-label="Customize my table">🎨</button></header>';
+  h += '<button class="lp-ic" data-a="look" title="Customize my table" aria-label="Customize my table">'+ICO.brush+'</button></header>';
   if(L.err) h += '<div class="err lp-err">'+esc(L.err)+'</div>';
   if(v==='home'){
     var fan = [{r:14,s:'s'},{r:13,s:'h'},{r:12,s:'d'}].map(function(c,i){ return card(c,{size:'md', style:'transform:translateX('+((i-1)*26)+'px) rotate('+((i-1)*10)+'deg)'}); }).join('');
     h += '<section class="lp-hero"><div class="lp-fan">'+fan+'</div><h1>Poker night,<br>anywhere.</h1><p>Hold’em and Blackjack with friends and bots. Chips only, never real money.</p></section>';
     h += '<form class="codebox lp-code" id="joinForm"><input id="codeIn" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" value="'+esc(FORM.code)+'" aria-label="Room code"><button class="btn gold" '+(L.joining?'disabled':'')+'>Join</button></form>';
     h += '<div class="tiles">';
-    h += '<button class="tile t-quick" data-v="quick"><span class="ti">⚡</span><b>Quick game</b><small>Hold’em against bots, right now</small></button>';
-    h += '<button class="tile t-host" data-v="host"><span class="ti">🃏</span><b>Host a table</b><small>Invite friends with a 4-letter code</small></button>';
-    if(window.FELT_WEB) h += '<button class="tile t-comp" data-v="comp"><span class="ti">🏆</span><b>Competitive</b><small>'+(CP.me ? 'Bank '+fmt(CP.me.player.bank)+' · chips stay with you' : 'Chips stay with you, table to table')+'</small></button>';
+    h += '<button class="tile t-quick" data-v="quick"><span class="ti">'+ICO.bolt+'</span><b>Quick game</b><small>Hold’em against bots, right now</small></button>';
+    h += '<button class="tile t-host" data-v="host"><span class="ti">'+ICO.cards+'</span><b>Host a table</b><small>Invite friends with a 4-letter code</small></button>';
+    if(window.FELT_WEB) h += '<button class="tile t-comp" data-v="comp"><span class="ti">'+ICO.trophy+'</span><b>Competitive</b><small>'+(CP.me ? 'Bank '+fmt(CP.me.player.bank)+' · chips stay with you' : 'Chips stay with you, table to table')+'</small></button>';
     h += '</div>';
     if(window.FELT_WEB) h += '<div id="pubLobby" class="publobby">'+lobbyHTML()+'</div>';
   } else {
@@ -2747,7 +2860,7 @@ function renderHeader(room){
   if(room && room.game==='poker') h += '<button class="ibtn" data-a="ranks" title="Hand rankings">Hands</button>';
   if(room && room.game==='blackjack') h += '<button class="ibtn" data-a="rules" title="Rules and strategy">Rules</button>';
   h += '<button class="ibtn'+(PREF.sound?' on':'')+'" data-a="sound" title="Sound" aria-label="Toggle sound">'+(PREF.sound?'Sound on':'Muted')+'</button>';
-  h += '<button class="ibtn" data-a="look" aria-label="Customize my table" title="Customize my table">🎨</button>';
+  h += '<button class="ibtn" data-a="look" aria-label="Customize my table" title="Customize my table">'+ICO.brush+'</button>';
   h += '<button class="ibtn" data-a="settings" aria-label="Settings">⚙</button>';
   h += '<button class="ibtn'+(PREF.sideOff?'':' on')+'" data-a="side" title="'+(PREF.sideOff?'Show':'Hide')+' players, history and chat" aria-label="Toggle side panel">'+(PREF.sideOff?'☰ Panel':'☰')+'</button>';
   h += '<button class="ibtn" data-a="leave">Leave</button>';
@@ -2904,7 +3017,8 @@ function pokerStage(room){
     if(!s2){
       h += '<div class="seat" style="left:'+p.x+'%;top:'+p.y+'%">';
       if(me<0 && CAN_WRITE) h += '<div class="empty" data-a="sit" data-i="'+i2+'">Sit here</div>';
-      else if(me>=0) h += '<div class="empty" data-a="addbot" data-i="'+i2+'">+ Bot</div>';
+      else if(me>=0 && !isComp(room)) h += '<div class="empty" data-a="addbot" data-i="'+i2+'">+ Bot</div>';
+      else if(me>=0) h += '<div class="empty" style="cursor:default">Open seat</div>';
       else h += '<div class="empty" style="cursor:default">Open</div>';
       h += '</div>'; continue;
     }
@@ -2931,14 +3045,14 @@ function pokerStage(room){
       }
     }
     h += '</div>';
-    h += '<div class="pod">'+(i2===chipLeader(room)?'<span class="crown" title="Chip leader">👑</span>':'')+avatar(s2)+'<div class="who"><div class="nm">'+(isMe?'You':esc(seatLabel(s2)))+'</div><div class="stk">'+fmt(s2.stack)+'</div></div>'+skillBadge(room, s2, i2);
+    h += '<div class="pod">'+(i2===chipLeader(room)?'<span class="crown" title="Chip leader">'+ICO.crown+'</span>':'')+avatar(s2)+'<div class="who"><div class="nm">'+(isMe?'You':esc(seatLabel(s2)))+'</div><div class="stk">'+fmt(s2.stack)+'</div></div>'+skillBadge(room, s2, i2);
     if(turn){ var te = turnElapsed(room), tot=(room.settings.turnSeconds||30)*1000; if(!(s2.bot||s2.away)) h += '<div class="tbar"><i style="animation-duration:'+tot+'ms;animation-delay:'+Math.round(-te)+'ms"></i></div>'; }
     h += '</div>';
     var tag = seatTag(room, s2, i2);
     if(tag) h += '<div class="tag">'+esc(tag)+'</div>';
     if(room.runout && room.runoutEq && room.runoutEq[i2]!=null) h += '<div class="eq">'+room.runoutEq[i2]+'%</div>';
     if(s2.bot && me<0 && CAN_WRITE && !isComp(room) && !s2.claimBy && !room.seats.some(function(x){ return x && x.claimBy===MY_ID; })) h += '<button class="claim" data-a="take" data-i="'+i2+'">Take this seat</button>';
-    if(s2.bot && me>=0 && room.hostId===MY_ID && room.phase!=='hand') h += '<button class="claim" data-a="rmbot" data-i="'+i2+'" style="opacity:.75">Remove</button>';
+    if(s2.bot && me>=0 && room.hostId===MY_ID && room.phase!=='hand' && !isComp(room)) h += '<button class="claim" data-a="rmbot" data-i="'+i2+'" style="opacity:.75">Remove</button>';
     h += '</div>';
   }
   h += '</div>';
@@ -3027,7 +3141,8 @@ function bjStage(room){
     if(!s){
       h += '<div class="seat" style="left:'+p.x+'%;top:'+p.y+'%">';
       if(me<0 && CAN_WRITE) h += '<div class="empty" data-a="sit" data-i="'+i+'">Sit here</div>';
-      else if(me>=0) h += '<div class="empty" data-a="addbot" data-i="'+i+'">+ Bot</div>';
+      else if(me>=0 && !isComp(room)) h += '<div class="empty" data-a="addbot" data-i="'+i+'">+ Bot</div>';
+      else if(me>=0) h += '<div class="empty" style="cursor:default">Open seat</div>';
       else h += '<div class="empty" style="cursor:default">Open</div>';
       h += '</div>'; return;
     }
@@ -3067,7 +3182,7 @@ function bjStage(room){
     h += '</div>';
     var tag = seatTag(room, s, i); if(tag) h += '<div class="tag">'+esc(tag)+'</div>';
     if(s.bot && me<0 && CAN_WRITE && !isComp(room) && !s.claimBy && !room.seats.some(function(x){ return x && x.claimBy===MY_ID; })) h += '<button class="claim" data-a="take" data-i="'+i+'">Take this seat</button>';
-    if(s.bot && me>=0 && room.hostId===MY_ID && (room.phase==='betting'||room.phase==='settled'||room.phase==='lobby')) h += '<button class="claim" data-a="rmbot" data-i="'+i+'" style="opacity:.75">Remove</button>';
+    if(s.bot && me>=0 && room.hostId===MY_ID && !isComp(room) && (room.phase==='betting'||room.phase==='settled'||room.phase==='lobby')) h += '<button class="claim" data-a="rmbot" data-i="'+i+'" style="opacity:.75">Remove</button>';
     h += '</div>';
   });
   h += '</div>';
@@ -3122,8 +3237,8 @@ function renderToys(room){
       h += '<div class="toy guess"><b>Next card?</b>'+(pend ? '<span class="gpick">You said '+(GUESS.pick==='red'?'♥♦ red':'♠♣ black')+'…</span>' : '<button data-toy="g-red" class="gred">♥♦ Red</button><button data-toy="g-black" class="gblack">♠♣ Black</button>')+'<small>Streak '+TOY.streak+' · best '+TOY.best+'</small></div>';
     }
     if(room.phase==='between' && room.community && room.community.length<5 && room.deck && room.deck.length>5){
-      if(RABBIT) h += '<div class="toy rabbit"><b>🐇 Would have come</b><span class="rcards">'+rabbitCards(room).map(function(c){ return card(c,{size:'sm'}); }).join('')+'</span></div>';
-      else h += '<button class="toy rabbitbtn" data-toy="rabbit">🐇 Rabbit hunt<small>See the cards that didn’t come</small></button>';
+      if(RABBIT) h += '<div class="toy rabbit"><b>Would have come</b><span class="rcards">'+rabbitCards(room).map(function(c){ return card(c,{size:'sm'}); }).join('')+'</span></div>';
+      else h += '<button class="toy rabbitbtn" data-toy="rabbit">'+ICO.eye+' Rabbit hunt<small>See the cards that didn’t come</small></button>';
     }
   } else {
     var bjWait = room.phase==='playing' && (!s || !room.turn || room.turn.seat!==me);
@@ -3155,8 +3270,8 @@ function lobbyPanel(room, me){
   h += '<div class="wait" style="justify-content:flex-start;text-align:left">Send friends the code <b style="color:var(--gold2);letter-spacing:.2em">'+esc(room.code)+'</b> or the link. They’ll land right at this table'+(isComp(room)?' and buy in from their bank.':', and can take over a bot’s seat any time.')+'</div>';
   h += '<div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">';
   h += '<button class="btn ghost" data-a="copy">Copy invite link</button>';
-  if(me<0 && CAN_WRITE && isComp(room) && FE.firstEmpty(room)>=0) h += '<button class="btn gold" style="flex:1" data-a="compsit">Buy in and sit down</button>';
-  if(me>=0) h += '<button class="btn ghost" data-a="fill">Fill with bots</button>';
+  if(me<0 && CAN_WRITE && isComp(room)) h += '<button class="btn gold" style="flex:1" data-a="compsit">Buy in and sit down</button>';
+  if(me>=0 && !isComp(room)) h += '<button class="btn ghost" data-a="fill">Fill with bots</button>';
   var n = room.seats.filter(Boolean).length;
   if(me>=0) h += '<button class="btn gold" style="flex:1" data-a="start" '+(n<2&&room.game==='poker'?'disabled':'')+'>'+(room.game==='poker'?'Deal the first hand':'Start dealing')+'</button>';
   h += '</div>';
@@ -3192,7 +3307,7 @@ function pokerDock(room){
     if(claimed) return '<div class="wait">You’re taking over '+esc(claimed.botName)+'’s seat as soon as this hand ends.</div>';
     var hasEmpty = FE.firstEmpty(room)>=0, hasBot = room.seats.some(function(s){ return s && s.bot; });
     h += '<div class="wait">You’re watching. '+(hasEmpty?'Tap an open seat to sit down':'')+(hasEmpty&&hasBot?', or ':'')+(hasBot?'take over a bot’s seat':'')+(!hasEmpty&&!hasBot?'The table is full of players right now.':'')+'.</div>';
-    if(CAN_WRITE && isComp(room) && hasEmpty) h += '<button class="btn gold" data-a="compsit" style="align-self:center">Buy in and sit down</button>';
+    if(CAN_WRITE && isComp(room) && (hasEmpty||hasBot)) h += '<button class="btn gold" data-a="compsit" style="align-self:center">Buy in and sit down</button>';
     else if(CAN_WRITE && !isComp(room) && (hasEmpty||hasBot)) h += '<button class="btn gold" data-a="autoseat" style="align-self:center">Join the game</button>';
     return h;
   }
@@ -3303,7 +3418,7 @@ function bjDock(room){
     if(claimed) return '<div class="wait">You’re taking over '+esc(claimed.botName)+'’s seat when this round ends.</div>';
     var hasEmpty = FE.firstEmpty(room)>=0, hasBot = room.seats.some(function(s){ return s && s.bot; });
     h += '<div class="wait">You’re watching. Tap an open seat, or take over a bot.</div>';
-    if(CAN_WRITE && isComp(room) && hasEmpty) h += '<button class="btn gold" data-a="compsit" style="align-self:center">Buy in and sit down</button>';
+    if(CAN_WRITE && isComp(room) && (hasEmpty||hasBot)) h += '<button class="btn gold" data-a="compsit" style="align-self:center">Buy in and sit down</button>';
     else if(CAN_WRITE && !isComp(room) && (hasEmpty||hasBot)) h += '<button class="btn gold" data-a="autoseat" style="align-self:center">Join the game</button>';
     return h;
   }
@@ -3360,7 +3475,7 @@ function bjDock(room){
 
 /* ---------- side drawer ---------- */
 function renderSide(room){
-  var t = L.tab, h = '<div class="tabs"><button data-tab="players" class="'+(t==='players'?'on':'')+'">Players</button>'+(room.game==='poker'?'<button data-tab="lead" class="'+(t==='lead'?'on':'')+'">👑 Leaders</button>':'')+'<button data-tab="log" class="'+(t==='log'?'on':'')+'">History</button><button data-tab="chat" class="'+(t==='chat'?'on':'')+'">Chat</button><button class="sidex" data-a="side" title="Hide panel" aria-label="Hide panel">✕</button></div>';
+  var t = L.tab, h = '<div class="tabs"><button data-tab="players" class="'+(t==='players'?'on':'')+'">Players</button>'+(room.game==='poker'?'<button data-tab="lead" class="'+(t==='lead'?'on':'')+'">Leaders</button>':'')+'<button data-tab="log" class="'+(t==='log'?'on':'')+'">History</button><button data-tab="chat" class="'+(t==='chat'?'on':'')+'">Chat</button><button class="sidex" data-a="side" title="Hide panel" aria-label="Hide panel">✕</button></div>';
   h += '<div class="tabbody">';
   if(t==='players'){
     var seated = room.seats.map(function(s,i){ return s?{s:s,i:i}:null; }).filter(Boolean);
@@ -3383,7 +3498,7 @@ function renderSide(room){
     h += '</div>';
   } else {
     h += '<div class="log">';
-    (room.chat||[]).slice().reverse().forEach(function(m){ h += '<div><b style="color:var(--ink)">'+esc(nameOf(m.id))+':</b> '+esc(m.text)+'</div>'; });
+    (room.chat||[]).slice().reverse().forEach(function(m){ h += '<div><b style="color:var(--ink)">'+esc(m.name||nameOf(m.id))+':</b> '+esc(m.text)+'</div>'; });
     if(!(room.chat||[]).length) h += '<div>No messages yet. Say hi!</div>';
     h += '</div>';
   }
@@ -3439,7 +3554,7 @@ function renderModal(room){
     h += '</div>';
     if(window.FELT_WEB) h += '<p class="fine" style="margin:-4px 0 12px">Playing as <b>'+esc(nameOf(MY_ID))+'</b> · <a href="#" data-a="rename" style="color:var(--gold2)">change name</a></p>';
     if(host && isComp(room)){
-      h += '<p class="fine">🏆 Competitive table: the stakes are fixed so everyone’s saved chips stay fair.</p>';
+      h += '<p class="fine">Competitive table: the stakes are fixed so everyone’s saved chips stay fair.</p>';
     } else if(host){
       h += '<div style="font-size:13px;color:var(--dim);margin:6px 0 8px">Table settings (you’re the host). Changes apply from the next hand.</div><div class="grid3">';
       h += sfld('Starting chips','startingStack',st.startingStack);
@@ -3578,6 +3693,9 @@ function cStakes(game, k){
   if(game==='blackjack'){ var mn = C_BJ[k]||C_BJ[0]; return {label:fmt(mn)+' min bet', minBuy:mn*10, maxBuy:mn*100, def:mn*40}; }
   var s = C_POKER[k]||C_POKER[0]; return {label:fmt(s[0])+'/'+fmt(s[1])+' blinds', minBuy:s[1]*20, maxBuy:s[1]*100, def:s[1]*50};
 }
+(function(){ var m = location.search.match(/[?&]ref=([^&#]{2,40})/); if(m){ try{ localStorage.setItem('felt.ref', decodeURIComponent(m[1]).replace(/\+/g,' ')); }catch(e){} } })();
+function cRef(){ try{ return localStorage.getItem('felt.ref')||''; }catch(e){ return ''; } }
+function cInviteLink(){ return location.origin + '/?ref=' + encodeURIComponent(CP.me ? CP.me.player.name : ''); }
 function cBank(){ return CP.me ? CP.me.player.bank : 0; }
 function cCall(ev, arg){ return window.FELT_NET ? window.FELT_NET.call(ev, arg) : Promise.reject(new Error('offline')); }
 function cGotMe(r){
@@ -3598,7 +3716,7 @@ function compAuth(){
 }
 if(window.FELT_NET){
   window.FELT_NET.onConnect(function(){ setTimeout(compAuth, 50); });
-  window.FELT_NET.on('comp.bank', function(d){ if(CP.me && d && d.bank!=null){ CP.me.player.bank = d.bank; } if(d && d.note) toast('🏦 '+d.note); cCall('comp.me').then(cGotMe).catch(function(){}); });
+  window.FELT_NET.on('comp.bank', function(d){ if(CP.me && d && d.bank!=null){ CP.me.player.bank = d.bank; } if(d && d.note) toast(d.note); cCall('comp.me').then(cGotMe).catch(function(){}); });
 }
 function cNextSpin(){ if(!CP.me) return 0; if(CP.me.broke) return 0; return Math.max(0, CP.me.nextSpin - (Date.now()-CP.at)); }
 function cDur(ms){ var m = Math.ceil(ms/60000), h = Math.floor(m/60); return h ? h+'h '+(m%60)+'m' : m+'m'; }
@@ -3609,43 +3727,39 @@ function compPanelHTML(){
   if(!window.FELT_WEB) return '<p class="hint">Competitive mode needs the online version.</p>';
   if(CP.err) h += '<div class="err">'+esc(CP.err)+'</div>';
   if(!CP.me){
-    h += '<h2>🏆 Competitive</h2><p class="hint">Chips you win stay with you from table to table, so every pot counts. Make a player with a name and PIN to sign in on any device. You start with <b>2,000 chips</b>, and the lucky wheel gives you more.</p>';
+    h += '<h2>Competitive</h2><p class="hint">Chips you win stay with you from table to table, so every pot counts. Make a player with a name and PIN to sign in on any device. You start with <b>2,000 chips</b>, and the lucky wheel gives you more.</p>';
+    if(cRef()) h += '<div class="cinv">'+ICO.gift+'<span><b>'+esc(cRef())+'</b> invited you. Create a player and play 10 hands to get a <b>+500</b> chip bonus.</span></div>';
     h += '<form id="cAuth" class="cauth"><div class="fld"><label for="cName">Player name</label><input id="cName" maxlength="16" autocomplete="username" value="'+esc((USER&&USER.name&&USER.name())||'')+'"></div>';
     h += '<div class="fld"><label for="cPin">PIN (4–6 digits)</label><input id="cPin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password"></div>';
     h += '<div class="cbtns"><button class="btn gold" data-c="signup" type="submit"'+(CP.busy?' disabled':'')+'>Create player</button><button class="btn ghost" data-c="login" type="button"'+(CP.busy?' disabled':'')+'>Sign in</button></div></form>';
     h += '<p class="fine">Just for fun: chips can’t be bought, sold or cashed out. Don’t reuse a PIN from anything important.</p>';
     return h;
   }
-  var p = CP.me.player, ns = cNextSpin();
-  h += '<div class="cbank"><div><small>Player</small><b>'+esc(p.name)+'</b></div><div><small>Bank</small><b class="cgold">'+fmt(p.bank)+'</b></div><div><small>On tables</small><b>'+fmt(CP.me.onTables||0)+'</b></div></div>';
-  h += '<div class="cbtns"><button class="btn gold" data-c="wheel">🎡 '+(ns>0?'Wheel in '+cDur(ns):'Spin the lucky wheel')+'</button><button class="btn ghost" data-c="leaders">🏅 Full leaderboard</button></div>';
-  h += '<div class="ltitle">Chip leaders <span class="livedot"></span> live</div><div id="cLive">'+liveListHTML(5)+'</div>';
+  var p = CP.me.player, ns = cNextSpin(), R = CP.me.refer || {};
+  h += '<div class="cbank"><div><small>Bank</small><b class="cgold">'+fmt(p.bank)+'</b></div><div><small>On tables</small><b>'+fmt(CP.me.onTables||0)+'</b></div>';
+  h += '<a href="#" class="cwho" data-c="logout" title="Sign out">'+esc(p.name)+'<small>sign out</small></a></div>';
+  if(R.invitedBy) h += '<div class="cinv">'+ICO.gift+'<span>Play '+(R.hands-R.myHands)+' more hand'+(R.hands-R.myHands===1?'':'s')+' to get your <b>+'+fmt(R.welcome)+'</b> invite bonus from '+esc(R.invitedBy)+'.</span></div>';
+  h += '<div class="cacts"><button class="cact'+(ns>0?'':' hot')+'" data-c="wheel">'+ICO.wheel+'<b>Wheel</b><small>'+(ns>0?cDur(ns):'Ready')+'</small></button>';
+  h += '<button class="cact" data-c="leaders">'+ICO.list+'<b>Leaders</b><small>Top players</small></button>';
+  h += '<button class="cact" data-c="invite">'+ICO.gift+'<b>Invite</b><small>+'+fmt(R.bonus||1000)+' each</small></button></div>';
   var g = CF.game, n = g==='poker' ? C_POKER.length : C_BJ.length; if(CF.stakes>=n) CF.stakes=0;
   var S = cStakes(g, CF.stakes);
   if(!CF.buyin || CF.buyin<S.minBuy || CF.buyin>S.maxBuy) CF.buyin = Math.min(S.def, Math.max(S.minBuy, Math.min(S.maxBuy, p.bank)));
-  h += '<h3 class="csub">Start a table</h3>';
-  h += '<div class="seg" role="tablist"><button data-cg="poker" class="'+(g==='poker'?'on':'')+'">Texas Hold’em</button><button data-cg="blackjack" class="'+(g==='blackjack'?'on':'')+'">Blackjack</button></div>';
-  h += '<div class="grid3" style="grid-template-columns:1fr 1fr">';
+  h += '<div class="seg" role="tablist"><button data-cg="poker" class="'+(g==='poker'?'on':'')+'">Hold’em</button><button data-cg="blackjack" class="'+(g==='blackjack'?'on':'')+'">Blackjack</button></div>';
   h += '<div class="fld"><label for="cStakes">Stakes</label><select id="cStakes">';
-  for(var k=0;k<n;k++){ var Sk = cStakes(g,k); h += '<option value="'+k+'"'+(k===CF.stakes?' selected':'')+(Sk.minBuy>p.bank?' disabled':'')+'>'+Sk.label+' · buy-in '+fmt(Sk.minBuy)+'–'+fmt(Sk.maxBuy)+'</option>'; }
+  for(var k=0;k<n;k++){ var Sk = cStakes(g,k); h += '<option value="'+k+'"'+(k===CF.stakes?' selected':'')+(Sk.minBuy>p.bank?' disabled':'')+'>'+Sk.label+'</option>'; }
   h += '</select></div>';
-  h += '<div class="fld"><label for="cBots">Bots</label><select id="cBots">';
-  var maxB = g==='poker' ? 7 : 4;
-  for(var b=0;b<=maxB;b++) h += '<option value="'+b+'"'+(CF.bots===b?' selected':'')+'>'+(b===0?'No bots':b+' bot'+(b>1?'s':''))+'</option>';
-  h += '</select></div></div>';
   var can = p.bank >= S.minBuy;
-  h += '<div class="fld"><label for="cBuy">Your buy-in: <b class="cgold" id="cBuyV">'+fmt(CF.buyin)+'</b> <span class="dim">(you can bring '+fmt(S.minBuy)+' to '+fmt(S.maxBuy)+')</span></label><input id="cBuy" type="range" min="'+S.minBuy+'" max="'+Math.max(S.minBuy, Math.min(S.maxBuy, p.bank))+'" step="'+(S.minBuy/20)+'" value="'+CF.buyin+'"'+(can?'':' disabled')+'></div>';
-  h += '<div class="togs"><label><input type="checkbox" id="cListed"'+(CF.listed?' checked':'')+'> <b>Open invite</b><span>Show it in the lobby so anyone can join</span></label></div>';
+  h += '<div class="fld"><label for="cBuy">Bring <b class="cgold" id="cBuyV">'+fmt(CF.buyin)+'</b> <span class="dim">of '+fmt(S.minBuy)+'–'+fmt(S.maxBuy)+'</span></label><input id="cBuy" type="range" min="'+S.minBuy+'" max="'+Math.max(S.minBuy, Math.min(S.maxBuy, p.bank))+'" step="'+(S.minBuy/20)+'" value="'+CF.buyin+'"'+(can?'':' disabled')+'></div>';
   if(!can) h += '<p class="hint">You need '+fmt(S.minBuy)+' chips for these stakes. Spin the wheel or pick lower stakes.</p>';
-  h += '<div class="cbtns"><button class="btn gold" data-c="host"'+(can&&!CP.busy?'':' disabled')+'>Open table for friends</button><button class="btn ghost" data-c="solo"'+(can&&!CP.busy?'':' disabled')+'>Play solo vs bots</button></div>';
-  h += '<p class="fine">Signed in as <b>'+esc(p.name)+'</b> · <a href="#" data-c="logout" style="color:var(--gold2)">sign out</a>. Whatever you have when you leave a table goes back to your bank.</p>';
+  h += '<div class="cbtns"><button class="btn gold" data-c="solo"'+(can&&!CP.busy?'':' disabled')+'>Play vs bots</button><button class="btn ghost" data-c="host"'+(can&&!CP.busy?'':' disabled')+'>Open to friends</button></div>';
+  h += '<p class="fine">Expert bots fill every seat and step aside when a real player joins. What you have when you leave goes back to your bank.</p>';
   return h;
 }
 function compBindLanding(){
   var f = $('cAuth');
   if(f) f.addEventListener('submit', function(e){ e.preventDefault(); cAuthGo('signup'); });
   var st = $('cStakes'); if(st) st.addEventListener('change', function(){ CF.stakes = +st.value; CF.buyin = 0; renderLanding(); });
-  var bt = $('cBots'); if(bt) bt.addEventListener('change', function(){ CF.bots = +bt.value; });
   var by = $('cBuy'); if(by) by.addEventListener('input', function(){ CF.buyin = +by.value; var v=$('cBuyV'); if(v) v.textContent = fmt(CF.buyin); });
   var li = $('cListed'); if(li) li.addEventListener('change', function(){ CF.listed = li.checked; });
 }
@@ -3653,12 +3767,12 @@ function cAuthGo(kind){
   var n = $('cName'), p = $('cPin'); if(!n || !p) return;
   CP.err=''; CP.busy=true; renderLanding();
   var name = n.value, pin = p.value;
-  cCall(kind==='login'?'comp.login':'comp.signup', {name:name, pin:pin}).then(function(r){ CP.busy=false; cGotMe(r); toast(kind==='login' ? 'Welcome back, '+r.player.name+'!' : 'Player created. You have '+fmt(r.player.bank)+' chips!'); })
+  cCall(kind==='login'?'comp.login':'comp.signup', {name:name, pin:pin, ref:cRef()}).then(function(r){ CP.busy=false; cGotMe(r); toast(kind==='login' ? 'Welcome back, '+r.player.name+'!' : 'Player created. You have '+fmt(r.player.bank)+' chips!'); })
     .catch(function(e){ CP.busy=false; CP.err = (e && e.message) || 'Something went wrong.'; renderLanding(); var n2=$('cName'), p2=$('cPin'); if(n2) n2.value=name; if(p2) p2.value=''; });
 }
 function cCreate(solo){
   CP.busy=true; CP.err=''; renderLanding();
-  cCall('comp.create', {game:CF.game, stakes:CF.stakes, bots: solo ? (CF.bots || (CF.game==='poker'?5:2)) : CF.bots, listed:CF.listed, solo:solo, buyin:CF.buyin, skill:'mixed'})
+  cCall('comp.create', {game:CF.game, stakes:CF.stakes, listed:!solo, solo:solo, buyin:CF.buyin, skill:'mixed'})
     .then(function(r){ CP.busy=false; cCall('comp.me').then(cGotMe).catch(function(){}); enterRoom(r.code); })
     .catch(function(e){ CP.busy=false; CP.err=(e && e.message)||'Couldn’t open the table.'; renderLanding(); });
 }
@@ -3672,6 +3786,8 @@ document.addEventListener('click', function(e){
   if(c==='wheel'){ CP.modal='wheel'; CP.spin=null; cRenderModal(); return; }
   if(c==='leaders'){ CP.modal='leaders'; CP.leaders=null; cRenderModal(); cCall('comp.leaders').then(function(r){ CP.leaders=r.leaders||[]; cRenderModal(); }).catch(function(){ CP.leaders=[]; cRenderModal(); }); return; }
   if(c==='host'){ cCreate(false); return; }
+  if(c==='invite'){ CP.modal='invite'; cRenderModal(); return; }
+  if(c==='copyinv'){ var lk=cInviteLink(); (navigator.share ? navigator.share({title:'FELT', text:'Play poker with me on FELT (chips only, just for fun)', url:lk}) : navigator.clipboard.writeText(lk)).then(function(){ if(!navigator.share) toast('Invite link copied'); }).catch(function(){ var i=$('cInvLink'); if(i){ i.select(); } }); return; }
   if(c==='solo'){ cCreate(true); return; }
   if(c==='close'){ CP.modal=null; cRenderModal(); return; }
   if(c==='spin'){ cSpin(); return; }
@@ -3682,7 +3798,7 @@ document.addEventListener('click', function(e){
 /* ---------- in the room ---------- */
 function compHeaderPill(room){
   var S = cStakes(room.game, room.settings.stakes||0);
-  return '<button class="cpill" data-c="'+(CP.me?'wheel':'signin')+'" title="Competitive table: chips come from your bank">🏆 '+(CP.me?'Bank '+fmt(cBank()):'Sign in')+'</button>';
+  return '<button class="cpill" data-c="'+(CP.me?'wheel':'signin')+'" title="Competitive table: chips come from your bank">'+ICO.chip+(CP.me?fmt(cBank()):'Sign in')+'</button>';
 }
 document.addEventListener('click', function(e){ var t = e.target.closest && e.target.closest('[data-c="signin"]'); if(t){ e.preventDefault(); CP.modal='auth'; CP.next=null; cRenderModal(); } });
 function compOpenBuyin(i){
@@ -3694,7 +3810,7 @@ function compOpenBuyin(i){
 function compOpenTopup(){ CP.err=''; CP.amt=0; CP.modal = CP.me ? 'topup' : 'auth'; CP.next='topup'; cRenderModal(); }
 function cModalAuth(kind){
   var n=$('cName'), p=$('cPin'); if(!n||!p) return; CP.busy=true; CP.err=''; var name=n.value, pin=p.value; cRenderModal();
-  cCall(kind==='login'?'comp.login':'comp.signup', {name:name, pin:pin}).then(function(r){ CP.busy=false; cGotMe(r); CP.modal = CP.next || null; cRenderModal(); })
+  cCall(kind==='login'?'comp.login':'comp.signup', {name:name, pin:pin, ref:cRef()}).then(function(r){ CP.busy=false; cGotMe(r); CP.modal = CP.next || null; cRenderModal(); })
     .catch(function(e){ CP.busy=false; CP.err=(e&&e.message)||'Something went wrong.'; cRenderModal(); var n2=$('cName'); if(n2) n2.value=name; });
 }
 function cBuyGo(){
@@ -3746,7 +3862,7 @@ function cRenderModal(){
   var h = '<div class="modal cmod" data-cbg="1"><div class="box">';
   var err = CP.err ? '<div class="err">'+esc(CP.err)+'</div>' : '';
   if(m==='auth'){
-    h += '<h3>🏆 Sign in to play for keeps</h3><p class="hint">Competitive tables use chips from your saved bank. New players start with 2,000.</p>'+err;
+    h += '<h3>Sign in to play for keeps</h3><p class="hint">Competitive tables use chips from your saved bank. New players start with 2,000.</p>'+err;
     h += '<form id="cAuthM" class="cauth"><div class="fld"><label for="cName">Player name</label><input id="cName" maxlength="16" value="'+esc((USER&&USER.name&&USER.name())||'')+'"></div><div class="fld"><label for="cPin">PIN (4–6 digits)</label><input id="cPin" type="password" inputmode="numeric" maxlength="6"></div>';
     h += '<div class="cbtns"><button class="btn gold" data-c="signup"'+(CP.busy?' disabled':'')+'>Create player</button><button class="btn ghost" data-c="login" type="button"'+(CP.busy?' disabled':'')+'>Sign in</button></div></form>';
   } else if(m==='buyin' || m==='topup'){
@@ -3758,7 +3874,7 @@ function cRenderModal(){
     h += '<h3>'+(m==='buyin'?'Buy in':'Add chips')+'</h3>'+err;
     if(hi < lo){
       h += '<p class="hint">'+(m==='buyin' ? 'You need at least '+fmt(S.minBuy)+' chips in your bank for this table. You have '+fmt(bank)+'.' : (have>=S.maxBuy ? 'You already have the most chips allowed here.' : 'Your bank is empty.'))+'</p>';
-      h += '<div class="cbtns"><button class="btn gold" data-c="wheel">🎡 Lucky wheel</button><button class="btn ghost" data-c="close">Close</button></div>';
+      h += '<div class="cbtns"><button class="btn gold" data-c="wheel">'+ICO.wheel+'Lucky wheel</button><button class="btn ghost" data-c="close">Close</button></div>';
     } else {
       h += '<p class="hint">Bank: <b>'+fmt(bank)+'</b>. '+(m==='buyin'?'This table allows '+fmt(S.minBuy)+' to '+fmt(S.maxBuy)+'.':'You can top up to '+fmt(S.maxBuy)+' at this table.')+'</p>';
       h += '<div class="cbig cgold" id="cAmtV">'+fmt(CP.amt)+'</div><input id="cAmt" type="range" min="'+lo+'" max="'+hi+'" step="'+Math.max(1, Math.round((hi-lo)/50))+'" value="'+CP.amt+'" style="width:100%">';
@@ -3766,18 +3882,26 @@ function cRenderModal(){
     }
   } else if(m==='wheel'){
     var ns = cNextSpin(), sp = CP.spin;
-    h += '<h3>🎡 Lucky wheel</h3>'+err;
+    h += '<h3>Lucky wheel</h3>'+err;
     h += '<div class="wheel"><div class="wptr"></div><div class="wdisc" style="'+(sp && sp.deg ? 'transform:rotate('+sp.deg+'deg)' : '')+'">'+wheelSVG()+'</div></div>';
     if(sp && sp.done) h += '<div class="cbig cgold">+'+fmt(sp.prize)+' chips!</div><p class="hint" style="text-align:center">Bank: '+fmt(cBank())+'</p>';
     else if(sp && sp.going) h += '<p class="hint" style="text-align:center">Spinning…</p>';
     else if(ns>0) h += '<p class="hint" style="text-align:center">Next free spin in <b>'+cDur(ns)+'</b>. If you ever go broke, the wheel is ready right away.</p>';
     else h += '<p class="hint" style="text-align:center">One free spin every 4 hours, and any time you’re broke.</p>';
     h += '<div class="cbtns">'+(!(sp && sp.going) && !(sp && sp.done) && ns<=0 ? '<button class="btn gold" data-c="spin">Spin!</button>' : '')+'<button class="btn ghost" data-c="close">'+(sp && sp.done ? 'Nice' : 'Close')+'</button></div>';
+  } else if(m==='invite'){
+    var R = (CP.me && CP.me.refer) || {bonus:1000, welcome:500, hands:10, count:0, earned:0, max:25};
+    h += '<h3>Invite friends</h3>';
+    h += '<p class="hint">Send your link. When a friend makes a player with it and plays <b>'+R.hands+' hands</b> on competitive tables, you get <b class="cgold">+'+fmt(R.bonus)+'</b> and they get <b class="cgold">+'+fmt(R.welcome)+'</b>.</p>';
+    h += '<input id="cInvLink" class="cinvlink" readonly value="'+esc(cInviteLink())+'" onfocus="this.select()">';
+    h += '<div class="cstat"><div><b>'+R.count+'</b><small>friends joined</small></div><div><b class="cgold">'+fmt(R.earned)+'</b><small>chips earned</small></div></div>';
+    h += '<div class="cbtns"><button class="btn gold" data-c="copyinv">'+(navigator.share?'Share link':'Copy link')+'</button><button class="btn ghost" data-c="close">Done</button></div>';
+    h += '<p class="fine">Up to '+R.max+' friends. Chips only, nothing to buy or cash out.</p>';
   } else if(m==='leaders'){
-    h += '<h3>🏅 Leaderboard</h3><p class="hint">Total chips: bank plus chips on tables.</p>';
+    h += '<h3>Leaderboard</h3><p class="hint">Total chips: bank plus chips on tables.</p>';
     if(!CP.leaders) h += '<div class="loading" style="padding:20px"><div class="spin"></div></div>';
     else if(!CP.leaders.length) h += '<p class="hint">No players yet. Be the first!</p>';
-    else { h += '<ol class="lead">'; CP.leaders.forEach(function(x, i){ var me = CP.me && CP.me.player.id===x.id; h += '<li class="'+(me?'me':'')+'"><span class="lr">'+(i===0?'🥇':i===1?'🥈':i===2?'🥉':(i+1))+'</span><span class="ln">'+esc(x.name)+'</span><span class="lt">'+fmt(x.total)+'</span></li>'; }); h += '</ol>'; }
+    else { h += '<ol class="lead">'; CP.leaders.forEach(function(x, i){ var me = CP.me && CP.me.player.id===x.id; h += '<li class="'+(me?'me':'')+'"><span class="lr">'+(i===0?ICO.crown:(i+1))+'</span><span class="ln">'+esc(x.name)+'</span><span class="lt">'+fmt(x.total)+'</span></li>'; }); h += '</ol>'; }
     h += '<div class="cbtns"><button class="btn ghost" data-c="close">Close</button></div>';
   }
   h += '</div></div>';
@@ -3805,15 +3929,15 @@ function liveListHTML(n){
   if(!LIVE.list){ pollLeaders(true); return '<div class="pl-none">Loading…</div>'; }
   if(!LIVE.list.length) return '<div class="pl-none">No players yet.</div>';
   var h = '<ol class="lead">';
-  LIVE.list.slice(0,n).forEach(function(x,i){ var me = CP.me && CP.me.player.id===x.id; h += '<li class="'+(me?'me':'')+'"><span class="lr">'+(i===0?'👑':i===1?'🥈':i===2?'🥉':(i+1))+'</span><span class="ln">'+esc(x.name)+'</span><span class="lt">'+fmt(x.total)+'</span></li>'; });
+  LIVE.list.slice(0,n).forEach(function(x,i){ var me = CP.me && CP.me.player.id===x.id; h += '<li class="'+(me?'me':'')+'"><span class="lr">'+(i===0?ICO.crown:(i+1))+'</span><span class="ln">'+esc(x.name)+'</span><span class="lt">'+fmt(x.total)+'</span></li>'; });
   return h + '</ol>';
 }
 function leadersTab(room){
   var rows = room.seats.map(function(s,i){ return s ? {s:s, i:i, c:chipsOf(room, s)} : null; }).filter(Boolean).sort(function(a,b){ return b.c-a.c; });
   var h = '<div class="ltitle">At this table <span class="livedot"></span> live</div><ol class="lead">';
-  rows.forEach(function(o,k){ var me = o.s.id===MY_ID && !o.s.bot; h += '<li class="'+(me?'me':'')+'"><span class="lr">'+(k===0?'👑':(k+1))+'</span><span class="ln">'+esc(me?'You':seatLabel(o.s))+(o.s.bot?' <small class="dim">bot</small>':'')+'</span><span class="lt">'+fmt(o.c)+'</span></li>'; });
+  rows.forEach(function(o,k){ var me = o.s.id===MY_ID && !o.s.bot; h += '<li class="'+(me?'me':'')+'"><span class="lr">'+(k===0?ICO.crown:(k+1))+'</span><span class="ln">'+esc(me?'You':seatLabel(o.s))+(o.s.bot?' <small class="dim">bot</small>':'')+'</span><span class="lt">'+fmt(o.c)+'</span></li>'; });
   h += '</ol>';
-  if(window.FELT_WEB){ h += '<div class="ltitle" style="margin-top:14px">🏆 All competitive players <span class="livedot"></span> live</div><div id="cLiveRoom">'+liveListHTML(10)+'</div><p class="fine">Bank plus chips on tables, updated every few seconds.</p>'; pollLeaders(); }
+  if(window.FELT_WEB){ h += '<div class="ltitle" style="margin-top:14px">All competitive players <span class="livedot"></span> live</div><div id="cLiveRoom">'+liveListHTML(10)+'</div><p class="fine">Bank plus chips on tables, updated every few seconds.</p>'; pollLeaders(); }
   return h;
 }
 

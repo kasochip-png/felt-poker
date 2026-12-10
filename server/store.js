@@ -54,6 +54,7 @@ function pgStore(url) {
       return pub(r.rows[0]);
     },
     async get(id) { const r = await q('select * from felt_players where id=$1', [id]); return pub(r.rows[0]); },
+    async byName(name) { const r = await q('select * from felt_players where name_key=$1', [keyOf(name)]); return pub(r.rows[0]); },
     // add (or take, if negative) chips; never lets the bank go below zero. Returns the new bank, or null if not enough.
     async add(id, delta) {
       const r = await q('update felt_players set bank=bank+$2 where id=$1 and bank+$2>=0 returning bank', [id, Math.round(delta)]);
@@ -104,6 +105,7 @@ function fileStore(file) {
     },
     async byToken(tok) { return pub(D.players[D.tokens[String(tok)]]); },
     async get(id) { return pub(D.players[id]); },
+    async byName(name) { return pub(Object.values(D.players).find(x => x.name_key === keyOf(name))); },
     async add(id, delta) { const p = D.players[id]; if (!p || p.bank + delta < 0) return null; p.bank += Math.round(delta); save(); return p.bank; },
     async spin(id, prize, now, cd, broke) {
       const p = D.players[id]; if (!p) return null;
