@@ -8,6 +8,14 @@ function clone(o){ return JSON.parse(JSON.stringify(o)); }
 function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
 function now(){ return Date.now(); }
 function pnow(){ return performance.now(); }
+function chipsOf(room, s){ return (s.stack||0) + (room.phase==='hand' && s.inHand ? (s.contributed||0) : 0); }
+function chipLeader(room){
+  if(!room || room.game!=='poker') return -1;
+  var best=-1, bi=-1, tie=false;
+  room.seats.forEach(function(s,i){ if(!s) return; var c=chipsOf(room,s); if(c>best){ best=c; bi=i; tie=false; } else if(c===best) tie=true; });
+  return tie ? -1 : bi;
+}
+function applySide(){ document.documentElement.classList.toggle('sideoff', !!PREF.sideOff); }
 function isComp(r){ return !!(r && r.settings && r.settings.comp); }
 function genCode(){ var ch='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s=''; for(var i=0;i<4;i++) s+=ch[Math.floor(Math.random()*ch.length)]; return s; }
 
@@ -76,7 +84,7 @@ function rerenderLook(){
 /* ---------- platform ---------- */
 var DB=null, USER=null, MY_ID=null, HOLDER='', LOCK_OK=true, CAN_WRITE=true;
 var PROF = {};
-var L = {mode:(PREF.mode==='comp'?'comp':'casual'), screen:'boot', code:'', room:null, unsub:null, punsub:null, presence:{}, err:'', toast:null, tab:'players',
+var L = {view:'home', screen:'boot', code:'', room:null, unsub:null, punsub:null, presence:{}, err:'', toast:null, tab:'players',
   modal:null, raise:0, pre:null, preKey:'', preDone:-1, joining:false, createGame:PREF.game||'poker', autoSeatTried:false, loadTimer:null, stale:false};
 var FORM = {code:'', stack:1000, sb:5, bb:10, minBet:10, maxBet:500, bots:3, skill:'mixed', listed:true, rebuys:true};
 
@@ -364,6 +372,7 @@ function enterRoom(code){
   beat(); clearInterval(hbT); hbT = setInterval(beat, 20000);
 }
 function leaveSubs(){
+  if(DB && L.code && MY_ID){ try{ DB.doc('rooms/'+L.code+'/presence/'+MY_ID).delete().catch(function(){}); }catch(e){} }
   if(L.unsub){ try{ L.unsub(); }catch(e){} L.unsub=null; }
   if(L.punsub){ try{ L.punsub(); }catch(e){} L.punsub=null; }
   clearInterval(hbT);
@@ -451,7 +460,9 @@ function lobbyHTML(){
   var h = '<div class="pl-head"><h3>Open tables</h3><div class="seg mini">'+['all','poker','blackjack'].map(function(f){ return '<button data-pf="'+f+'" class="'+(PUB.filter===f?'on':'')+'">'+(f==='all'?'All':f==='poker'?'Hold’em':'Blackjack')+'</button>'; }).join('')+'</div></div>';
   if(PUB.list===null) return h + '<div class="pl-empty">Looking for tables…</div>';
   var L2 = PUB.list.filter(function(t){ return PUB.filter==='all' || t.game===PUB.filter; });
-  if(!L2.length) return h + '<div class="pl-empty">No open tables right now. Start one below and turn on Open invite!</div>';
+  if(!PUB.list.length) return '<div class="pl-none">🌙 No public tables right now. Host one with Open invite on.</div>';
+  if(!L2.length) return h + '<div class="pl-empty">No '+(PUB.filter==='poker'?'Hold’em':'Blackjack')+' tables right now.</div>';
+  L2 = L2.slice(0, 6);
   h += '<div class="pl-list">';
   L2.forEach(function(t){
     h += '<div class="pl-row"><div class="pl-ic">'+(t.game==='poker'?'♠':'🂡')+'</div><div class="pl-info"><b>'+(t.comp?'<span class="cbadge">🏆 Competitive</span> ':'')+esc(t.host||'Someone')+'’s table</b><span>'+(t.game==='poker'?'Hold’em '+fmt(t.sb)+'/'+fmt(t.bb):'Blackjack '+fmt(t.minBet)+'–'+fmt(t.maxBet))+' · '+t.humans+' player'+(t.humans===1?'':'s')+(t.bots?' + '+t.bots+' bot'+(t.bots>1?'s':''):'')+(t.comp?' · buy-in '+fmt(t.minBuy)+'–'+fmt(t.maxBuy):(t.rebuys===false?' · no re-buys':''))+' · '+(t.phase==='lobby'?'waiting':'playing')+'</span></div><button class="btn gold" data-join="'+esc(t.code)+'">'+(t.open>0||(!t.comp&&t.bots>0)?'Join':'Watch')+'</button></div>';
@@ -793,56 +804,74 @@ function render(){
 
 /* ---------- landing ---------- */
 function renderLanding(){
-  var g = L.createGame;
-  var showCards = [{r:14,s:'s'},{r:13,s:'h'},{r:12,s:'d'},{r:11,s:'c'},{r:10,s:'s'}];
-  var fan = showCards.map(function(c,i){
-    var rot = (i-2)*11, x=(i-2)*34, y=Math.abs(i-2)*6;
-    return card(c,{size:'lg', style:'transform:translate('+x+'px,'+y+'px) rotate('+rot+'deg);animation-delay:'+(200+i*110)+'ms'});
-  }).join('');
-  var stacks = [['k',9],['r',6],['g',11],['p',4],['b',7]].map(function(sd,i){ var hh=''; for(var j=0;j<sd[1];j++) hh+='<div class="chip '+sd[0]+'" style="--i:'+j+'"></div>'; return '<div class="drop" style="animation-delay:'+(600+i*140)+'ms"><div class="stack" style="--cw:52px;--n:'+sd[1]+'">'+hh+'</div></div>'; }).join('');
-  var h = '';
-  h += '<div class="land">';
-  h += '<section class="hero"><h1>FELT</h1><p>Hold’em and Blackjack with your friends. Send a 4-letter code, everyone drops in, and bots keep the table full until they do. Chips only, never real money.</p>';
-  h += '<div class="showpiece"><div class="sp-felt"></div><div class="sp-cards">'+fan+'</div><div class="sp-chips">'+stacks+'</div></div></section>';
-  h += '<section class="panel">';
-  if(L.err) h += '<div class="err">'+esc(L.err)+'</div>';
-  h += '<h2>Join a table</h2><p class="hint">Got a code from a friend? You can drop in mid-game: you’ll sit in an open seat, or take over a bot.</p>';
-  h += '<form class="codebox" id="joinForm"><input id="codeIn" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" value="'+esc(FORM.code)+'" aria-label="Room code"><button class="btn gold" '+(L.joining?'disabled':'')+'>Join</button></form>';
-  if(window.FELT_WEB) h += '<div id="pubLobby" class="publobby">'+lobbyHTML()+'</div>';
-  h += '<div class="or">or start your own</div>';
-  if(window.FELT_WEB) h += '<div class="seg modeseg"><button data-mode="casual" class="'+(L.mode!=='comp'?'on':'')+'">Casual</button><button data-mode="comp" class="'+(L.mode==='comp'?'on':'')+'">🏆 Competitive</button></div>';
-  if(L.mode==='comp'){ h += compPanelHTML(); }
-  else {
-  h += '<div class="seg" role="tablist"><button data-g="poker" class="'+(g==='poker'?'on':'')+'">Texas Hold’em</button><button data-g="blackjack" class="'+(g==='blackjack'?'on':'')+'">Blackjack</button></div>';
-  h += '<div class="grid3">';
-  h += fld('Buy-in (chips)','stack',FORM.stack);
-  if(g==='poker'){ h += fld('Small blind','sb',FORM.sb) + fld('Big blind','bb',FORM.bb); }
-  else { h += fld('Min bet','minBet',FORM.minBet) + fld('Max bet','maxBet',FORM.maxBet); }
-  h += '</div>';
-  h += '<div class="fld" style="margin-bottom:14px"><label for="botsIn">Start with bots</label><select id="botsIn">';
-  var maxB = g==='poker' ? 7 : 4;
-  for(var b=0;b<=maxB;b++) h += '<option value="'+b+'"'+(+FORM.bots===b?' selected':'')+'>'+(b===0?'No bots, just friends':b+' bot'+(b>1?'s':''))+'</option>';
-  h += '</select></div>';
-  h += '<div class="fld" style="margin-bottom:14px"><label for="skillIn">Bot skill</label><select id="skillIn">'+skillOpts(FORM.skill)+'</select></div>';
-  if(window.FELT_WEB) h += '<div class="togs"><label><input type="checkbox" id="listedIn"'+(FORM.listed?' checked':'')+'> <b>Open invite</b><span>Show this table in the public lobby so anyone can join</span></label><label><input type="checkbox" id="rebuysIn"'+(FORM.rebuys?' checked':'')+'> <b>Allow re-buys</b><span>Off = once you’re out of chips, you’re out (last one standing wins)</span></label></div>';
-  h += '<button class="btn gold wide" id="createBtn" '+(L.joining?'disabled':'')+'>'+(L.joining?'Opening…':'Open a '+(g==='poker'?'Hold’em':'Blackjack')+' table')+'</button>';
+  var g = L.createGame, v = L.view || 'home';
+  if(v==='comp' && !window.FELT_WEB) v = 'home';
+  var nm = (USER && USER.name) ? USER.name() : '';
+  var h = '<div class="lp">';
+  // top bar: who you are + your look
+  h += '<header class="lp-top"><div class="lp-logo">FELT</div><div class="sp"></div>';
+  if(CP.me) h += '<button class="cpill" data-v="comp">🏆 '+fmt(CP.me.player.bank)+'</button>';
+  if(window.FELT_WEB) h += '<button class="lp-me" data-a="rename" title="Change name">'+esc(nm||'Player')+' ✎</button>';
+  h += '<button class="lp-ic" data-a="look" title="Customize my table" aria-label="Customize my table">🎨</button></header>';
+  if(L.err) h += '<div class="err lp-err">'+esc(L.err)+'</div>';
+  if(v==='home'){
+    var fan = [{r:14,s:'s'},{r:13,s:'h'},{r:12,s:'d'}].map(function(c,i){ return card(c,{size:'md', style:'transform:translateX('+((i-1)*26)+'px) rotate('+((i-1)*10)+'deg)'}); }).join('');
+    h += '<section class="lp-hero"><div class="lp-fan">'+fan+'</div><h1>Poker night,<br>anywhere.</h1><p>Hold’em and Blackjack with friends and bots. Chips only, never real money.</p></section>';
+    h += '<form class="codebox lp-code" id="joinForm"><input id="codeIn" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" value="'+esc(FORM.code)+'" aria-label="Room code"><button class="btn gold" '+(L.joining?'disabled':'')+'>Join</button></form>';
+    h += '<div class="tiles">';
+    h += '<button class="tile t-quick" data-v="quick"><span class="ti">⚡</span><b>Quick game</b><small>Hold’em against bots, right now</small></button>';
+    h += '<button class="tile t-host" data-v="host"><span class="ti">🃏</span><b>Host a table</b><small>Invite friends with a 4-letter code</small></button>';
+    if(window.FELT_WEB) h += '<button class="tile t-comp" data-v="comp"><span class="ti">🏆</span><b>Competitive</b><small>'+(CP.me ? 'Bank '+fmt(CP.me.player.bank)+' · chips stay with you' : 'Chips stay with you, table to table')+'</small></button>';
+    h += '</div>';
+    if(window.FELT_WEB) h += '<div id="pubLobby" class="publobby">'+lobbyHTML()+'</div>';
+  } else {
+    h += '<div class="lp-sheet"><button class="lp-back" data-v="home">‹ Back</button>';
+    if(v==='comp') h += compPanelHTML();
+    else {
+      h += '<h2>Host a table</h2>';
+      h += '<div class="seg" role="tablist"><button data-g="poker" class="'+(g==='poker'?'on':'')+'">Texas Hold’em</button><button data-g="blackjack" class="'+(g==='blackjack'?'on':'')+'">Blackjack</button></div>';
+      h += '<div class="grid3" style="grid-template-columns:1fr 1fr">';
+      h += '<div class="fld"><label for="botsIn">Bots</label><select id="botsIn">';
+      var maxB = g==='poker' ? 7 : 4;
+      for(var b=0;b<=maxB;b++) h += '<option value="'+b+'"'+(+FORM.bots===b?' selected':'')+'>'+(b===0?'Just friends':b+' bot'+(b>1?'s':''))+'</option>';
+      h += '</select></div>';
+      h += '<div class="fld"><label for="skillIn">Bot skill</label><select id="skillIn">'+skillOpts(FORM.skill)+'</select></div></div>';
+      if(window.FELT_WEB) h += '<div class="togs"><label><input type="checkbox" id="listedIn"'+(FORM.listed?' checked':'')+'> <b>Open invite</b><span>List it so anyone can join</span></label></div>';
+      h += '<details class="more"'+(L.moreOpen?' open':'')+'><summary>Chips, blinds and re-buys</summary><div class="grid3">';
+      h += fld('Buy-in','stack',FORM.stack);
+      if(g==='poker'){ h += fld('Small blind','sb',FORM.sb) + fld('Big blind','bb',FORM.bb); }
+      else { h += fld('Min bet','minBet',FORM.minBet) + fld('Max bet','maxBet',FORM.maxBet); }
+      h += '</div>';
+      if(window.FELT_WEB) h += '<div class="togs"><label><input type="checkbox" id="rebuysIn"'+(FORM.rebuys?' checked':'')+'> <b>Allow re-buys</b><span>Off = last one standing wins</span></label></div>';
+      h += '</details>';
+      h += '<button class="btn gold wide" id="createBtn" '+(L.joining?'disabled':'')+'>'+(L.joining?'Opening…':'Open the table')+'</button>';
+    }
+    h += '</div>';
   }
-  if(window.FELT_WEB) h += '<p class="fine">Playing as <b>'+esc(USER&&USER.name?USER.name():'')+'</b> · <a href="#" data-a="rename" style="color:var(--gold2)">change name</a> · <a href="#" data-a="look" style="color:var(--gold2)">🎨 customize my table</a>. Send friends the link or the 4-letter code: no sign-up needed. Chips only, just for fun.</p>';
-  else h += '<p class="fine">Friends need this page shared with them as a Contributor or Editor to sit down. Cards live in shared game data, so it’s an honor-system home game: great for fun, not for anything with real money on it.</p>';
-  h += '</section></div>';
+  h += '</div>';
   $('app').innerHTML = h;
-  function fld(lbl, key, v){ return '<div class="fld"><label for="f_'+key+'">'+lbl+'</label><input id="f_'+key+'" data-f="'+key+'" type="number" inputmode="numeric" value="'+esc(v)+'"></div>'; }
+  function fld(lbl, key, v2){ return '<div class="fld"><label for="f_'+key+'">'+lbl+'</label><input id="f_'+key+'" data-f="'+key+'" type="number" inputmode="numeric" value="'+esc(v2)+'"></div>'; }
+  document.querySelectorAll('[data-v]').forEach(function(el){ el.addEventListener('click', function(e){
+    e.preventDefault(); var to = el.getAttribute('data-v'); L.err=''; CP.err='';
+    if(to==='quick'){ L.createGame='poker'; FORM.bots=5; FORM.skill=FORM.skill||'mixed'; FORM.listed=false; createRoom(); return; }
+    L.view = to; renderLanding(); window.scrollTo(0,0);
+  }); });
   var ci = $('codeIn');
-  ci.addEventListener('input', function(){ ci.value = ci.value.toUpperCase().replace(/[^A-Z0-9]/g,''); FORM.code = ci.value; });
-  $('joinForm').addEventListener('submit', function(e){ e.preventDefault(); joinRoom(FORM.code); });
-  document.querySelectorAll('[data-f]').forEach(function(el){ el.addEventListener('input', function(){ FORM[el.getAttribute('data-f')] = el.value; }); });
-  document.querySelectorAll('[data-mode]').forEach(function(el){ el.addEventListener('click', function(){ L.mode = el.getAttribute('data-mode'); PREF.mode = L.mode; savePref(); renderLanding(); }); });
-  if(L.mode==='comp'){ compBindLanding(); pollLobby(); return; }
-  $('botsIn').addEventListener('change', function(e){ FORM.bots = e.target.value; });
-  $('skillIn').addEventListener('change', function(e){ FORM.skill = e.target.value; });
-  if($('listedIn')){ $('listedIn').addEventListener('change', function(e){ FORM.listed = e.target.checked; }); $('rebuysIn').addEventListener('change', function(e){ FORM.rebuys = e.target.checked; }); }
-  document.querySelectorAll('[data-g]').forEach(function(el){ el.addEventListener('click', function(){ L.createGame = el.getAttribute('data-g'); PREF.game=L.createGame; savePref(); if(L.createGame==='blackjack' && +FORM.bots>4) FORM.bots=2; renderLanding(); }); });
-  $('createBtn').addEventListener('click', createRoom);
+  if(ci){
+    ci.addEventListener('input', function(){ ci.value = ci.value.toUpperCase().replace(/[^A-Z0-9]/g,''); FORM.code = ci.value; });
+    $('joinForm').addEventListener('submit', function(e){ e.preventDefault(); joinRoom(FORM.code); });
+  }
+  if(v==='comp'){ compBindLanding(); }
+  if(v==='host'){
+    document.querySelectorAll('[data-f]').forEach(function(el){ el.addEventListener('input', function(){ FORM[el.getAttribute('data-f')] = el.value; }); });
+    $('botsIn').addEventListener('change', function(e){ FORM.bots = e.target.value; });
+    $('skillIn').addEventListener('change', function(e){ FORM.skill = e.target.value; });
+    if($('listedIn')) $('listedIn').addEventListener('change', function(e){ FORM.listed = e.target.checked; });
+    if($('rebuysIn')) $('rebuysIn').addEventListener('change', function(e){ FORM.rebuys = e.target.checked; });
+    var md = document.querySelector('details.more'); if(md) md.addEventListener('toggle', function(){ L.moreOpen = md.open; });
+    document.querySelectorAll('[data-g]').forEach(function(el){ el.addEventListener('click', function(){ L.createGame = el.getAttribute('data-g'); PREF.game=L.createGame; savePref(); if(L.createGame==='blackjack' && +FORM.bots>4) FORM.bots=2; renderLanding(); }); });
+    $('createBtn').addEventListener('click', createRoom);
+  }
   pollLobby();
 }
 
@@ -851,8 +880,10 @@ var ro = null;
 function buildShell(){
   $('app').innerHTML =
     '<header class="hdr" id="hdr"></header>'+
-    '<div class="room"><div class="main"><div class="stage" id="stage"></div><div class="dock" id="dock"></div><div class="toys" id="toys"></div></div>'+
+    '<div class="room"><div class="main"><div class="stage" id="stage"></div><div class="dock" id="dock"></div><div class="toys" id="toys"></div><div class="tray" id="tray"></div></div>'+
     '<aside class="side" id="side"></aside></div><div id="modal"></div><div id="toast"></div><div id="fx"></div>';
+  trayInit($('tray'));
+  applySide();
   var st = $('stage');
   if(ro) ro.disconnect();
   ro = new ResizeObserver(function(){
@@ -910,6 +941,7 @@ function renderHeader(room){
   h += '<button class="ibtn'+(PREF.sound?' on':'')+'" data-a="sound" title="Sound" aria-label="Toggle sound">'+(PREF.sound?'Sound on':'Muted')+'</button>';
   h += '<button class="ibtn" data-a="look" aria-label="Customize my table" title="Customize my table">🎨</button>';
   h += '<button class="ibtn" data-a="settings" aria-label="Settings">⚙</button>';
+  h += '<button class="ibtn'+(PREF.sideOff?'':' on')+'" data-a="side" title="'+(PREF.sideOff?'Show':'Hide')+' players, history and chat" aria-label="Toggle side panel">'+(PREF.sideOff?'☰ Panel':'☰')+'</button>';
   h += '<button class="ibtn" data-a="leave">Leave</button>';
   setHTML('hdr', h);
 }
@@ -1091,7 +1123,7 @@ function pokerStage(room){
       }
     }
     h += '</div>';
-    h += '<div class="pod">'+avatar(s2)+'<div class="who"><div class="nm">'+(isMe?'You':esc(seatLabel(s2)))+'</div><div class="stk">'+fmt(s2.stack)+'</div></div>'+skillBadge(room, s2, i2);
+    h += '<div class="pod">'+(i2===chipLeader(room)?'<span class="crown" title="Chip leader">👑</span>':'')+avatar(s2)+'<div class="who"><div class="nm">'+(isMe?'You':esc(seatLabel(s2)))+'</div><div class="stk">'+fmt(s2.stack)+'</div></div>'+skillBadge(room, s2, i2);
     if(turn){ var te = turnElapsed(room), tot=(room.settings.turnSeconds||30)*1000; if(!(s2.bot||s2.away)) h += '<div class="tbar"><i style="animation-duration:'+tot+'ms;animation-delay:'+Math.round(-te)+'ms"></i></div>'; }
     h += '</div>';
     var tag = seatTag(room, s2, i2);
@@ -1274,7 +1306,7 @@ function renderToys(room){
   }
   if(RABBIT && (RABBIT.code!==room.code || RABBIT.hand!==room.handNumber || room.phase!=='between')) RABBIT = null;
   // chip stack you can riffle
-  h += '<button class="toy fidget" data-toy="riffle" title="Tap to riffle your chips"><span class="fstack">'+[0,1,2,3,4,5,6,7].map(function(k){ return '<i style="--k:'+k+'"></i>'; }).join('')+'</span><small>Riffle</small></button>';
+
   if(room.game==='poker'){
     var waiting = room.phase==='hand' && (!s || !s.inHand || s.folded) && !room.runout && room.community.length<5;
     if(waiting){
@@ -1520,7 +1552,7 @@ function bjDock(room){
 
 /* ---------- side drawer ---------- */
 function renderSide(room){
-  var t = L.tab, h = '<div class="tabs"><button data-tab="players" class="'+(t==='players'?'on':'')+'">Players</button><button data-tab="log" class="'+(t==='log'?'on':'')+'">History</button><button data-tab="chat" class="'+(t==='chat'?'on':'')+'">Chat</button></div>';
+  var t = L.tab, h = '<div class="tabs"><button data-tab="players" class="'+(t==='players'?'on':'')+'">Players</button>'+(room.game==='poker'?'<button data-tab="lead" class="'+(t==='lead'?'on':'')+'">👑 Leaders</button>':'')+'<button data-tab="log" class="'+(t==='log'?'on':'')+'">History</button><button data-tab="chat" class="'+(t==='chat'?'on':'')+'">Chat</button><button class="sidex" data-a="side" title="Hide panel" aria-label="Hide panel">✕</button></div>';
   h += '<div class="tabbody">';
   if(t==='players'){
     var seated = room.seats.map(function(s,i){ return s?{s:s,i:i}:null; }).filter(Boolean);
@@ -1535,6 +1567,8 @@ function renderSide(room){
     if(watchers.length){ h += '<div style="font-size:12px;color:var(--dim);margin:12px 0 6px">Watching</div>'; watchers.forEach(function(id){ h += '<div class="p">'+avatar({id:id})+'<div class="info"><div class="nm">'+esc(nameOf(id))+(id===MY_ID?' (you)':'')+'</div><div class="sub">Spectating</div></div><span class="dot"></span></div>'; }); }
     h += '</div>';
     h += '<div class="fine">Bots keep empty seats busy. Anyone who opens the link can take over a bot between hands, and if a player leaves or goes quiet, a bot covers their seat until they’re back.</div>';
+  } else if(t==='lead'){
+    h += leadersTab(room);
   } else if(t==='log'){
     h += '<div class="log">';
     (room.log||[]).slice().reverse().forEach(function(line){ var d = detok(line); h += '<div class="'+(d.indexOf('— Hand')===0||d.indexOf('Round ')===0?'h':'')+'">'+esc(d)+'</div>'; });
@@ -1636,6 +1670,7 @@ function onClick(e){
   var room = L.room;
   switch(a){
     case 'copy': copyLink(); break;
+    case 'side': PREF.sideOff = !PREF.sideOff; savePref(); applySide(); renderHeader(room); break;
     case 'start': doStart(); break;
     case 'fill': fillBots(); break;
     case 'addbot': L.pickAt = i; L.modal='botpick'; renderModal(room); break;

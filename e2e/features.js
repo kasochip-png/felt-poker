@@ -9,10 +9,10 @@ async function player(b, name, w, h, hash) {
 }
 (async () => {
   const b = await chromium.launch();
-  const A = await player(b, 'Kason', 1280, 860); await A.waitForSelector('#createBtn');
+  const A = await player(b, 'Kason', 1280, 860); await A.waitForSelector('[data-v="host"]'); await A.click('[data-v="host"]'); await A.waitForSelector('#createBtn');
   await A.click('[data-g="blackjack"]'); await A.selectOption('#botsIn', '2');
   if (!(await A.isChecked('#listedIn'))) await A.check('#listedIn');
-  await A.uncheck('#rebuysIn');
+  await A.click('details.more summary'); await A.uncheck('#rebuysIn');
   await A.click('#createBtn'); await A.waitForFunction(() => /#room-/.test(location.hash));
   const code = await A.evaluate(() => location.hash.slice(6));
   await A.waitForSelector('[data-a="start"]'); await A.click('[data-a="start"]');

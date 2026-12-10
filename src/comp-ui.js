@@ -55,7 +55,8 @@ function compPanelHTML(){
   }
   var p = CP.me.player, ns = cNextSpin();
   h += '<div class="cbank"><div><small>Player</small><b>'+esc(p.name)+'</b></div><div><small>Bank</small><b class="cgold">'+fmt(p.bank)+'</b></div><div><small>On tables</small><b>'+fmt(CP.me.onTables||0)+'</b></div></div>';
-  h += '<div class="cbtns"><button class="btn gold" data-c="wheel">🎡 '+(ns>0?'Wheel in '+cDur(ns):'Spin the lucky wheel')+'</button><button class="btn ghost" data-c="leaders">🏅 Leaderboard</button></div>';
+  h += '<div class="cbtns"><button class="btn gold" data-c="wheel">🎡 '+(ns>0?'Wheel in '+cDur(ns):'Spin the lucky wheel')+'</button><button class="btn ghost" data-c="leaders">🏅 Full leaderboard</button></div>';
+  h += '<div class="ltitle">Chip leaders <span class="livedot"></span> live</div><div id="cLive">'+liveListHTML(5)+'</div>';
   var g = CF.game, n = g==='poker' ? C_POKER.length : C_BJ.length; if(CF.stakes>=n) CF.stakes=0;
   var S = cStakes(g, CF.stakes);
   if(!CF.buyin || CF.buyin<S.minBuy || CF.buyin>S.maxBuy) CF.buyin = Math.min(S.def, Math.max(S.minBuy, Math.min(S.maxBuy, p.bank)));
@@ -223,3 +224,108 @@ function cRenderModal(){
 }
 document.addEventListener('click', function(e){ if(e.target && e.target.getAttribute && e.target.getAttribute('data-cbg') && !(CP.spin && CP.spin.going)){ CP.modal=null; cRenderModal(); } });
 setInterval(function(){ if(CP.me && CP.modal==='wheel' && !(CP.spin && CP.spin.going)) cRenderModal(); }, 30000);
+
+/* ---------- live chip leaders ---------- */
+var LIVE = {list:null, at:0, busy:false};
+function pollLeaders(force){
+  if(LIVE.busy || !window.FELT_NET) return;
+  if(!force && Date.now()-LIVE.at < 8000) return;
+  LIVE.busy = true;
+  cCall('comp.leaders').then(function(r){ LIVE.list = r.leaders||[]; LIVE.at = Date.now(); LIVE.busy=false; cLiveRefresh(); }).catch(function(){ LIVE.busy=false; });
+}
+function cLiveRefresh(){
+  if(L.screen==='landing' && L.view==='comp'){ var el=$('cLive'); if(el) el.innerHTML = liveListHTML(5); }
+  if(L.screen==='room' && L.tab==='lead' && L.room){ var el2=$('cLiveRoom'); if(el2) el2.innerHTML = liveListHTML(10); }
+}
+setInterval(function(){ if((L.screen==='landing' && L.view==='comp') || (L.screen==='room' && L.tab==='lead')) pollLeaders(); }, 3000);
+function liveListHTML(n){
+  if(!LIVE.list){ pollLeaders(true); return '<div class="pl-none">Loading…</div>'; }
+  if(!LIVE.list.length) return '<div class="pl-none">No players yet.</div>';
+  var h = '<ol class="lead">';
+  LIVE.list.slice(0,n).forEach(function(x,i){ var me = CP.me && CP.me.player.id===x.id; h += '<li class="'+(me?'me':'')+'"><span class="lr">'+(i===0?'👑':i===1?'🥈':i===2?'🥉':(i+1))+'</span><span class="ln">'+esc(x.name)+'</span><span class="lt">'+fmt(x.total)+'</span></li>'; });
+  return h + '</ol>';
+}
+function leadersTab(room){
+  var rows = room.seats.map(function(s,i){ return s ? {s:s, i:i, c:chipsOf(room, s)} : null; }).filter(Boolean).sort(function(a,b){ return b.c-a.c; });
+  var h = '<div class="ltitle">At this table <span class="livedot"></span> live</div><ol class="lead">';
+  rows.forEach(function(o,k){ var me = o.s.id===MY_ID && !o.s.bot; h += '<li class="'+(me?'me':'')+'"><span class="lr">'+(k===0?'👑':(k+1))+'</span><span class="ln">'+esc(me?'You':seatLabel(o.s))+(o.s.bot?' <small class="dim">bot</small>':'')+'</span><span class="lt">'+fmt(o.c)+'</span></li>'; });
+  h += '</ol>';
+  if(window.FELT_WEB){ h += '<div class="ltitle" style="margin-top:14px">🏆 All competitive players <span class="livedot"></span> live</div><div id="cLiveRoom">'+liveListHTML(10)+'</div><p class="fine">Bank plus chips on tables, updated every few seconds.</p>'; pollLeaders(); }
+  return h;
+}
+
+/* ---------- chip tray: chips to play with while you wait (this device only) ---------- */
+var TRAY = { stacks:null, el:null, drag:null, lastTap:{i:-1,t:0} };
+var TRAY_COL = ['w','r','b','g','k','p'];
+function trayInit(el){
+  if(!el) return; TRAY.el = el;
+  if(!TRAY.stacks){ try{ TRAY.stacks = JSON.parse(localStorage.getItem('felt-tray')||'null'); }catch(e){} }
+  if(!TRAY.stacks || TRAY.stacks.length!==6) TRAY.stacks = TRAY_COL.map(function(c){ var a=[]; for(var k=0;k<7;k++) a.push(c); return a; });
+  trayDraw();
+  el.addEventListener('pointerdown', trayDown);
+}
+function traySave(){ try{ localStorage.setItem('felt-tray', JSON.stringify(TRAY.stacks)); }catch(e){} }
+function trayChip(c, k){ return '<i class="tc tc-'+c+'" style="--k:'+k+'"></i>'; }
+function trayDraw(){
+  if(!TRAY.el) return;
+  var h = '<div class="tray-in">';
+  TRAY.stacks.forEach(function(st, i){ h += '<div class="tstack" data-ts="'+i+'">'+st.map(trayChip).join('')+'</div>'; });
+  h += '</div><div class="tray-tip">Drag chips between stacks · tap to riffle · double-tap to spin · <a href="#" data-tray="sort">sort</a></div>';
+  TRAY.el.innerHTML = h;
+}
+function trayStackAt(x, y){
+  var els = TRAY.el.querySelectorAll('.tstack'), best=-1, bd=1e9;
+  els.forEach(function(e){ var r=e.getBoundingClientRect(); var cx=r.left+r.width/2, cy=r.bottom-10; var d=Math.hypot(x-cx, (y-cy)*0.6); if(d<bd){ bd=d; best=+e.getAttribute('data-ts'); } });
+  return bd < 90 ? best : -1;
+}
+function trayDown(e){
+  var sEl = e.target.closest('.tstack'); if(!sEl) return;
+  var i = +sEl.getAttribute('data-ts'), st = TRAY.stacks[i]; if(!st.length) return;
+  e.preventDefault();
+  var top = sEl.lastElementChild, r = top.getBoundingClientRect();
+  TRAY.drag = {i:i, x0:e.clientX, y0:e.clientY, moved:false, ghost:null, ox:e.clientX-r.left, oy:e.clientY-r.top, c:st[st.length-1], w:r.width, id:e.pointerId};
+  try{ TRAY.el.setPointerCapture(e.pointerId); }catch(er){}
+  TRAY.el.addEventListener('pointermove', trayMove);
+  TRAY.el.addEventListener('pointerup', trayUp);
+  TRAY.el.addEventListener('pointercancel', trayUp);
+}
+function trayMove(e){
+  var d = TRAY.drag; if(!d) return;
+  if(!d.moved && Math.hypot(e.clientX-d.x0, e.clientY-d.y0) > 6){
+    d.moved = true;
+    TRAY.stacks[d.i].pop(); trayDraw();
+    var g = document.createElement('i'); g.className = 'tc tc-'+d.c+' tghost'; g.style.width = d.w+'px'; document.body.appendChild(g); d.ghost = g;
+    sound('chip');
+  }
+  if(d.ghost){ d.ghost.style.left = (e.clientX-d.ox)+'px'; d.ghost.style.top = (e.clientY-d.oy)+'px';
+    var t = trayStackAt(e.clientX, e.clientY); TRAY.el.querySelectorAll('.tstack').forEach(function(x){ x.classList.toggle('hot', +x.getAttribute('data-ts')===t); }); }
+}
+function trayUp(e){
+  var d = TRAY.drag; TRAY.drag = null; if(!d) return;
+  TRAY.el.removeEventListener('pointermove', trayMove); TRAY.el.removeEventListener('pointerup', trayUp); TRAY.el.removeEventListener('pointercancel', trayUp);
+  if(d.moved){
+    var t = trayStackAt(e.clientX, e.clientY); if(t<0 || TRAY.stacks[t].length>=14) t = d.i;
+    TRAY.stacks[t].push(d.c); if(d.ghost) d.ghost.remove();
+    trayDraw(); traySave(); sound('chip');
+    var tEl = TRAY.el.querySelector('[data-ts="'+t+'"]'); if(tEl && tEl.lastElementChild) tEl.lastElementChild.classList.add('drop');
+    return;
+  }
+  // a tap: riffle, or spin on double-tap
+  var now2 = Date.now(), el = TRAY.el.querySelector('[data-ts="'+d.i+'"]');
+  if(TRAY.lastTap.i===d.i && now2-TRAY.lastTap.t < 320){
+    TRAY.lastTap = {i:-1,t:0};
+    var top = el && el.lastElementChild; if(top){ top.classList.remove('spin'); void top.offsetWidth; top.classList.add('spin'); }
+    sound('chip'); setTimeout(function(){ sound('chip'); }, 500);
+  } else {
+    TRAY.lastTap = {i:d.i, t:now2};
+    if(el){ el.classList.remove('go'); void el.offsetWidth; el.classList.add('go'); }
+    sound('chip'); setTimeout(function(){ sound('chip'); }, 150); setTimeout(function(){ sound('chip'); }, 300);
+  }
+}
+document.addEventListener('click', function(e){
+  var t = e.target.closest && e.target.closest('[data-tray]'); if(!t) return; e.preventDefault();
+  var all = [].concat.apply([], TRAY.stacks);
+  TRAY.stacks = TRAY_COL.map(function(c){ return all.filter(function(x){ return x===c; }); });
+  trayDraw(); traySave(); sound('chip');
+  TRAY.el.querySelectorAll('.tstack').forEach(function(x){ x.classList.add('go'); });
+});

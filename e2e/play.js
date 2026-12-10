@@ -19,7 +19,7 @@ async function player(browser, name, w, h, hash) {
   const browser = await chromium.launch();
   const t0 = Date.now();
   const A = await player(browser, 'Kason', 1280, 860);
-  await A.waitForSelector('#createBtn', { timeout: 20000 });
+  await A.waitForSelector('[data-v="host"]', { timeout: 20000 }); await A.click('[data-v="host"]');
   await A.screenshot({ path: out + '/01-landing.png' });
   await A.selectOption('#botsIn', '5'); await A.selectOption('#skillIn', 'mixed');
   await A.click('#createBtn');
@@ -56,7 +56,7 @@ async function player(browser, name, w, h, hash) {
   console.log('errors host/friend:', A.errs.length, B.errs.length, 'elapsed', Math.round((Date.now() - t0) / 1000) + 's');
   // blackjack table
   const C = await player(browser, 'Jules', 1280, 860);
-  await C.waitForSelector('#createBtn'); await C.click('[data-g="blackjack"]'); await C.selectOption('#botsIn', '2');
+  await C.waitForSelector('[data-v="host"]'); await C.click('[data-v="host"]'); await C.click('[data-g="blackjack"]'); await C.selectOption('#botsIn', '2');
   await C.click('#createBtn'); await C.waitForFunction(() => /#room-/.test(location.hash));
   await C.waitForSelector('[data-a="start"]'); await C.click('[data-a="start"]');
   let settled = 0;

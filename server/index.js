@@ -26,6 +26,7 @@ app.get('/api/tables', (req, res) => {
     const here = children(k + '/presence').filter(p => p.data && t - (p.data.at || 0) < 90e3).length;
     if (!here) continue;
     const seats = r.seats || [];
+    if (!seats.some(x => x && !x.bot)) continue;   // nobody real at the table
     const host = profiles.get(r.hostId);
     out.push({ code: r.code, game: r.game, phase: r.phase, host: host ? host.name : '', humans: seats.filter(x => x && !x.bot).length, bots: seats.filter(x => x && x.bot).length,
       open: seats.filter(x => !x).length, sb: r.settings.smallBlind, bb: r.settings.bigBlind, minBet: r.settings.minBet, maxBet: r.settings.maxBet, rebuys: r.settings.rebuys !== false, watching: here,
@@ -148,6 +149,12 @@ setInterval(() => {
   const t = Date.now();
   for (const [k, v] of docs) {
     if (ROOM.test(k) && t - v.at > 6 * 3600e3) { COMP.closing(k.slice(6), v.data); docs.delete(k); pushDoc(k); }
+    else if (ROOM.test(k) && !COMP.isComp(v.data) && !children(k + '/presence').some(p => p.data && t - (p.data.at || 0) < 90e3) &&
+      ((!(v.data.seats || []).some(x => x && !x.bot) && t - v.at > 60e3) || t - v.at > 20 * 60e3)) {
+      // casual table with nobody watching: bots-only for a minute, or idle 20 minutes -> close it
+      docs.delete(k); pushDoc(k);
+      for (const pk of [...docs.keys()]) if (pk.startsWith(k + '/')) docs.delete(pk);
+    }
     else if (ROOM.test(k) && COMP.isComp(v.data) && t - v.at > 90e3 && !children(k + '/presence').some(p => p.data && t - (p.data.at || 0) < 90e3)) {
       // nobody is watching this competitive table any more: close it and send every chip home
       COMP.closing(k.slice(6), v.data); docs.delete(k); pushDoc(k);
