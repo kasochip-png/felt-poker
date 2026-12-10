@@ -661,18 +661,33 @@ var STYLE_VPIP = {rock:0.17, shark:0.24, maniac:0.40, station:0.42};
    x = multipliers on the expert engine: bluff (bluff rate), cbet, size (bet sizing), trap (slow-play),
    call (calling down vs bets), raise (raising for value), threeb (preflop re-raise width). */
 var PROS = [
-  {key:'showman',  name:'The Showman',   style:'maniac', vpip:0.34, aggr:0.85, x:{bluff:1.8, cbet:1.3, size:1.45, trap:0.3, call:1.0, raise:1.2, threeb:1.4},
-   how:'Loose and fearless. Plays lots of hands, loves big overbets and bold bluffs, and puts you to the test for all your chips.'},
-  {key:'grinder',  name:'The Grinder',   style:'rock',   vpip:0.16, aggr:0.55, x:{bluff:0.45, cbet:0.85, size:0.9, trap:0.6, call:0.85, raise:1.0, threeb:0.8},
-   how:'Tight and patient. Waits for strong hands, bets them for value, and folds to big pressure. Rarely bluffs.'},
-  {key:'maniac',   name:'The Firestarter', style:'maniac', vpip:0.48, aggr:0.95, x:{bluff:2.3, cbet:1.6, size:1.25, trap:0.2, call:1.1, raise:1.4, threeb:2.0},
-   how:'Hyper-aggressive. Raises and re-raises constantly, c-bets almost every flop, and makes you guess every hand.'},
-  {key:'professor',name:'The Professor', style:'shark',  vpip:0.24, aggr:0.7,  x:{bluff:1.0, cbet:1.0, size:1.0, trap:1.0, call:1.0, raise:1.0, threeb:1.0},
-   how:'Balanced and hard to read. Mixes bluffs and value at sound ratios, adjusts to how you play. The toughest all-rounder.'},
-  {key:'trapper',  name:'The Trapper',   style:'shark',  vpip:0.22, aggr:0.5,  x:{bluff:0.7, cbet:0.7, size:0.85, trap:3.0, call:1.15, raise:0.7, threeb:0.9},
-   how:'Sneaky. Checks big hands, lets you bet into them, then springs check-raises. Beware when it suddenly wakes up.'},
-  {key:'sheriff',  name:'The Sheriff',   style:'station',vpip:0.28, aggr:0.45, x:{bluff:0.35, cbet:0.9, size:0.95, trap:0.8, call:1.45, raise:0.9, threeb:0.9},
-   how:'Calls you down. Hard to bluff, makes big hero calls with medium hands, and almost never bluffs back. Value-bet it thin.'}
+  // Inspired by the publicly documented "high-stakes TV LAG" style: wide in position, leads into raisers,
+  // builds big pots early, fires multiple barrels and uses big overbets/all-ins on the river.
+  {key:'showman',  name:'The Showman',   style:'maniac', vpip:0.40, aggr:0.85, x:{pfr:1.0, bluff:1.7, cbet:1.25, size:1.5, trap:0.3, call:1.0, raise:1.25, threeb:1.4, open:1.15, barrel:1.8, lead:1.6},
+   tag:'Loose-aggressive (LAG)', stats:'Plays ~30% of hands · raises ~23% · bets ~95% of the pot · aggression ~2',
+   how:'Plays lots of hands, especially in position, and builds huge pots fast. Leads into raisers, keeps betting turn and river, and loves a giant river overbet, both with monsters and with nothing. To beat it, call down lighter and trap it.'},
+  // The classic tight-aggressive grinder / "patient nit" style: tight preflop, value-heavy, avoids marginal big pots.
+  {key:'grinder',  name:'The Grinder',   style:'rock',   vpip:0.20, aggr:0.6,  x:{pfr:1.0, bluff:0.4, cbet:0.9, size:0.9, trap:0.5, call:0.8, raise:1.05, threeb:0.8, open:1.0, barrel:0.6, lead:0.3},
+   tag:'Tight-aggressive (TAG / nit)', stats:'Plays ~15% of hands · raises ~11% · rarely bluffs past the flop',
+   how:'Waits for good starting hands, raises them, and bets them for value. Rarely bluffs past the flop and gives up when it meets real resistance. When it puts in a big raise late in a hand, believe it. Steal its blinds and fold to its big bets.'},
+  // Inspired by the documented 2000s "loose, aggressive, unpredictable" TV-tournament maniac style:
+  // plays almost any two suited/connected cards, re-raises constantly, puts relentless pressure on.
+  {key:'maniac',   name:'The Firestarter', style:'maniac', vpip:0.55, aggr:0.95, x:{pfr:1.0, bluff:2.2, cbet:1.6, size:1.2, trap:0.2, call:1.1, raise:1.4, threeb:2.0, open:1.0, barrel:1.5, lead:1.3},
+   tag:'Maniac', stats:'Plays ~45% of hands · raises ~36% · re-raises constantly',
+   how:'Plays almost any two cards that can make a straight or flush, re-raises constantly and bets nearly every flop. Swingy: it can run hot and bust you, or spew its stack. Tighten up, let it bluff into your strong hands, and re-raise it with good ones.'},
+  // Inspired by the documented "small ball" approach: plays many hands but with small raises (~2-2.5x) and small bets,
+  // controls pot size, avoids marginal re-raises vs good players, and makes decisions after the flop using reads.
+  {key:'professor',name:'The Professor', style:'shark',  vpip:0.37, aggr:0.65, x:{pfr:0.9, bluff:1.0, cbet:1.1, size:0.7, trap:1.1, call:1.05, raise:1.0, threeb:0.85, open:0.8, barrel:1.0, lead:0.8},
+   tag:'Small-ball, reads-based', stats:'Plays ~30% of hands · opens 2.1x · bets ~45% of the pot · adapts to you',
+   how:'Plays lots of hands, but with small raises and small bets so it never risks much without a strong hand. Keeps pots manageable, makes its decisions after the flop, and keeps track of how you play to bluff the timid and value-bet the stubborn. Hard to read.'},
+  // Slow-play specialist: checks strong hands, induces bluffs, check-raises.
+  {key:'trapper',  name:'The Trapper',   style:'shark',  vpip:0.28, aggr:0.5,  x:{pfr:0.6, bluff:0.7, cbet:0.7, size:0.85, trap:3.0, call:1.15, raise:0.75, threeb:0.9, open:1.0, barrel:0.6, lead:0.4},
+   tag:'Tricky / slow-player', stats:'Plays ~21% of hands · raises only ~6% · checks big hands to check-raise',
+   how:'Checks its big hands, lets you bet into them, then springs a check-raise. Calls more than it raises, which makes it look weak. When a passive player suddenly wakes up, slow down.'},
+  // Hero-caller: calls down light, hard to bluff, rarely bluffs back (thin value beats it).
+  {key:'sheriff',  name:'The Sheriff',   style:'station',vpip:0.42, aggr:0.4,  x:{pfr:0.45, bluff:0.3, cbet:0.85, size:0.95, trap:0.8, call:1.5, raise:0.85, threeb:0.85, open:1.0, barrel:0.6, lead:0.5},
+   tag:'Hero-caller', stats:'Plays ~33% of hands · raises only ~6% · goes to showdown ~58%',
+   how:'Hates being bluffed. Makes big calls with medium hands like one pair, and almost never bluffs back. Don’t bluff it; bet your good hands bigger and for more streets than usual.'}
 ];
 function proOf(s){ if(!s || !s.pro) return null; for(var k=0;k<PROS.length;k++) if(PROS[k].key===s.pro) return PROS[k]; return null; }
 
@@ -707,7 +722,7 @@ function expertDecide(st, i, rnd){
   var foldy = opps.reduce(function(a,j){ var R=readOf(st, st.seats[j]); return a + (R.cbF+1)/(R.cbN+3); }, 0)/Math.max(1,opps.length);
   function size(f){ var t = st.currentBet + Math.max(st.minRaise, Math.round((pot + L.toCall)*f)); var q = bb>=10?5:1; return clamp(Math.round(t/q)*q, L.minTo, L.maxTo); }
   var multi = opps.length;
-  var X = (proOf(s)||{x:{}}).x, xb = X.bluff||1, xc = X.cbet||1, xs = X.size||1, xt = X.trap||1, xk = X.call||1, xr = X.raise||1;
+  var X = (proOf(s)||{x:{}}).x, xb = X.bluff||1, xc = X.cbet||1, xs = X.size||1, xt = X.trap||1, xk = X.call||1, xr = X.raise||1, xbar = X.barrel||1, xl = X.lead||1;
   var size0 = size; size = function(f){ return size0(f*xs); };
   if(L.canCheck){
     // value: bet strong hands, sometimes slow-play monsters in position vs aggressive players
@@ -721,6 +736,12 @@ function expertDecide(st, i, rnd){
       var freq = (multi===1 ? 0.62 : multi===2 ? 0.38 : 0.18) + (foldy-0.4)*0.6 - sticky*0.2;
       if(rnd() < freq*xc) return {type:'bet', amount:size(0.33+rnd()*0.15)};
     }
+    // keep firing as the aggressor from the last street (barrels), more with equity, sized up on later streets
+    if(st.aggrSeat===i && st.aggrRound && st.aggrRound!==st.bettingRound && st.aggrRound!=='preflop' && L.isBet && multi<=2){
+      if(rnd() < clamp((eq>0.45?0.55:0.18)*xbar*(1-sticky*0.5), 0, 0.92)) return {type:'bet', amount:size(river?0.75:0.6)};
+    }
+    // lead out into the preflop raiser on the flop
+    if(flop && st.pfAggr>=0 && st.pfAggr!==i && L.isBet && (eq>0.5||draw) && rnd() < 0.12*xl) return {type:'bet', amount:size(0.5)};
     // semi-bluff draws
     if(draw && rnd() < Math.min(0.9,(ip?0.6:0.45)*Math.sqrt(xb))) return {type:L.isBet?'bet':'raise', amount:size(0.5+rnd()*0.2)};
     // river bluffs at a balanced rate: bluff:value ~ size/(pot+2*size), fewer vs calling stations, only when checked to
@@ -785,7 +806,8 @@ function botDecide(st, i, rnd){
     }
     if(P.sizing==='value') frac = strong ? Math.max(frac, 0.7) : frac;
     var base = st.currentBet + Math.max(st.minRaise, Math.round((st.pot + L.toCall)*frac));
-    if(pre && st.currentBet<=bb) base = Math.max(base, Math.round(bb*(2.5+rnd()*1.0)));
+    var PRo = proOf(s);
+    if(pre && st.currentBet<=bb) base = PRo ? Math.round(bb*(2.2+rnd()*0.8)*PRo.x.open) : Math.max(base, Math.round(bb*(2.5+rnd()*1.0)));
     return clamp(round5(base), L.minTo, L.maxTo);
   }
   // beginners sometimes just make a mistake: fold a fine hand, or call something silly
@@ -810,9 +832,9 @@ function botDecide(st, i, rnd){
     var p2 = clamp(pct + jitter, 0, 1);
     if(p2 > cont){ return L.canCheck ? {type:'check'} : {type:'fold'}; }
     if(allInFace) return {type:'call'};
-    var raiseTop = (raised ? cont*0.3*(PR?PR.x.threeb:1) : vpip*0.55) * (0.6 + aggr*0.8);
+    var raiseTop = (raised ? cont*0.3*(PR?PR.x.threeb:1) : vpip*0.55) * (0.6 + aggr*0.8) * (PR?PR.x.pfr:1);
     if(L.canRaise && p2 < raiseTop && rnd() < 0.85) return {type:'raise', amount:sizeTo(raised?0.9:0.6)};
-    if(P.noLimp && !raised && L.canRaise && !L.canCheck && rnd()<0.8) return p2 < vpip*0.8 ? {type:'raise', amount:sizeTo(0.6)} : {type:'fold'};
+    if(P.noLimp && !(PR && PR.x.pfr<1) && !raised && L.canRaise && !L.canCheck && rnd()<0.8) return p2 < vpip*0.8 ? {type:'raise', amount:sizeTo(0.6)} : {type:'fold'};
     return L.canCheck ? {type:'check'} : {type:'call'};
   }
   if(L.canCheck){

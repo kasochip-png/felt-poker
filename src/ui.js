@@ -487,7 +487,7 @@ function botPicker(room){
     h += '<div class="ll" style="margin-top:14px">Signature pros</div><p class="fine" style="margin:-2px 0 8px">Original characters, each built on a famous professional playing style.</p><div class="pros">';
     FE.PROS.forEach(function(p){
       var seated = room.seats.some(function(x){ return x && x.pro===p.key; });
-      h += '<button class="procard'+(seated?' seated':'')+'" data-pick="pro:'+p.key+'"><b>'+esc(p.name)+(seated?' <span>at the table</span>':'')+'</b><span>'+esc(p.how)+'</span></button>';
+      h += '<button class="procard'+(seated?' seated':'')+'" data-pick="pro:'+p.key+'"><b>'+esc(p.name)+(seated?' <span>at the table</span>':'')+'</b><i class="protag">'+esc(p.tag)+'</i><em class="prostats">'+esc(p.stats)+'</em><span>'+esc(p.how)+'</span></button>';
     });
     h += '</div>';
   }
@@ -496,7 +496,7 @@ function botPicker(room){
 }
 function proInfo(room, i){
   var s = room.seats[i], p = FE.proOf(s); if(!p) return '';
-  return '<div class="modal" data-a="close"><div class="box" data-stop="1"><h3>'+esc(s.botName)+'</h3><p style="margin:0 0 14px;line-height:1.5">'+esc(p.how)+'</p><p class="fine">An original character modeled on a classic pro style, not a real person. Plays at Expert strength and never sees your cards.</p><button class="btn gold wide" data-a="close">Got it</button></div></div>';
+  return '<div class="modal" data-a="close"><div class="box" data-stop="1"><h3>'+esc(s.botName)+'</h3><p class="protag">'+esc(p.tag)+'</p><p class="prostats">'+esc(p.stats)+'</p><p style="margin:0 0 14px;line-height:1.5">'+esc(p.how)+'</p><p class="fine">An original character modeled on a classic pro style, not a real person. Plays at Expert strength and never sees your cards.</p><button class="btn gold wide" data-a="close">Got it</button></div></div>';
 }
 document.addEventListener('click', function(e){
   var pk = e.target.closest && e.target.closest('[data-pick]'); if(!pk) return;
