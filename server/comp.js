@@ -12,7 +12,12 @@ const SPIN_COOLDOWN = 4 * 3600e3;
 const BROKE = 200;
 const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9 _.-]{1,15}$/;
 
+const IB_STAKES = [5, 10, 25, 50, 100, 250];
 function stakesOf(game, k) {
+  if (game === 'inbetween') {
+    const a = IB_STAKES[k] || IB_STAKES[0];
+    return { ante: a, minBuy: a * 20, maxBuy: a * 100, botStack: a * 100, label: 'ante ' + a };
+  }
   if (game === 'blackjack') {
     const mn = BJ_STAKES[k] || BJ_STAKES[0];
     return { minBet: mn, maxBet: mn * 50, minBuy: mn * 10, maxBuy: mn * 100, botStack: mn * 100, label: mn + ' min bet' };
@@ -20,7 +25,7 @@ function stakesOf(game, k) {
   const s = POKER_STAKES[k] || POKER_STAKES[0];
   return { smallBlind: s[0], bigBlind: s[1], minBuy: s[1] * 20, maxBuy: s[1] * 100, botStack: s[1] * 100, label: s[0] + '/' + s[1] };
 }
-const LOCKED = ['comp', 'solo', 'smallBlind', 'bigBlind', 'minBet', 'maxBet', 'minBuy', 'maxBuy', 'stakes'];
+const LOCKED = ['comp', 'ante', 'solo', 'smallBlind', 'bigBlind', 'minBet', 'maxBet', 'minBuy', 'maxBuy', 'stakes'];
 const humansOf = r => { const m = new Map(); (r && r.seats || []).forEach((s, i) => { if (s && !s.bot) m.set(s.id, { i, s }); }); return m; };
 const isComp = r => !!(r && r.settings && r.settings.comp);
 // chips a seat owns right now, counting what it has in the middle of a hand
@@ -38,7 +43,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   const joinedAt = new Map();  // code|uid -> hand/round number when the seat was bought
   // Refer a friend: both players get chips once the invited friend has really played (REF_HANDS hands on competitive tables).
   const REF_HANDS = 10, REF_BONUS = 1000, REF_WELCOME = 500, REF_MAX = 25;
-  const handNo = r => (r && (r.game === 'blackjack' ? r.round : r.handNumber)) || 0;
+  const handNo = r => (r && (r.game === 'poker' ? r.handNumber : r.round)) || 0;
   async function countHands(pid, n) {
     if (!(n > 0)) return;
     const p = await store.get(pid); if (!p) return;
@@ -168,7 +173,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     FE.logMsg(r2, '⁣' + uid + '⁣ bought in for ' + FE.fmt(amount) + '.');
     own(code).set(uid, pid);
     // a hand already running doesn't count for you; start counting from the next one
-    joinedAt.set(code + '|' + uid, handNo(r2) + ((r2.game === 'poker' ? r2.phase === 'hand' : r2.phase !== 'betting' && r2.phase !== 'lobby') ? 1 : 0));
+    joinedAt.set(code + '|' + uid, handNo(r2) + ((r2.game === 'poker' ? r2.phase === 'hand' : r2.game === 'inbetween' ? r2.phase !== 'lobby' : r2.phase !== 'betting' && r2.phase !== 'lobby') ? 1 : 0));
     serverWrite(code, r2);
     await store.escrowSet(code, uid, pid, amount);
     const st = (p && p.stats) || {}; await store.stat(pid, { in: (st.in || 0) + amount });
@@ -229,8 +234,8 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     socket.on('comp.create', wrap(async (m, cb) => {
       if (!socket.pid) return fail(cb, 'signed_out');
       const uid = getUid(); if (!uid) return fail(cb, 'Not connected.');
-      const game = m.game === 'blackjack' ? 'blackjack' : 'poker';
-      const k = Math.max(0, Math.min((game === 'poker' ? POKER_STAKES : BJ_STAKES).length - 1, m.stakes | 0));
+      const game = m.game === 'blackjack' ? 'blackjack' : m.game === 'inbetween' ? 'inbetween' : 'poker';
+      const k = Math.max(0, Math.min((game === 'poker' ? POKER_STAKES : game === 'inbetween' ? IB_STAKES : BJ_STAKES).length - 1, m.stakes | 0));
       const S = stakesOf(game, k), solo = !!m.solo;
       const settings = Object.assign({ comp: true, solo, stakes: k, startingStack: S.botStack, turnSeconds: 30, autoDeal: true,
         botLevel: 'pros', botRebuy: true, rebuys: false, listed: !solo && !!m.listed }, S);
@@ -272,5 +277,5 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     }));
   }
 
-  return { check, after, closing, attach, REF_HANDS, stakesOf, POKER_STAKES, BJ_STAKES, WHEEL, isComp };
+  return { check, after, closing, attach, REF_HANDS, IB_STAKES, stakesOf, POKER_STAKES, BJ_STAKES, WHEEL, isComp };
 };

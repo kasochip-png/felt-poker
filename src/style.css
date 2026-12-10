@@ -600,3 +600,14 @@ html.sideoff .side{display:none}
 .cinvlink{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #ffffff22;background:#0006;color:inherit;font:13px ui-monospace,monospace;margin:6px 0 12px}
 .cstat{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:6px;text-align:center}
 .cstat div{padding:10px;border-radius:12px;background:#ffffff0a}.cstat b{display:block;font-size:20px}.cstat small{color:var(--dim,#9aa);font-size:11px}
+/* In-Between */
+.ibrow{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);display:flex;gap:14px;align-items:center;z-index:3}
+.ibmid{padding:4px;border-radius:12px;transition:box-shadow .3s}
+.ibmid.win{box-shadow:0 0 0 3px #3ddc84,0 0 28px #3ddc8466}
+.ibmid.post{box-shadow:0 0 0 3px #ff5a4e,0 0 28px #ff5a4e66}
+.ibmid.lose{box-shadow:0 0 0 3px #ffffff40}
+.ibpost{filter:drop-shadow(0 6px 10px #0008)}
+.banner.ib.post{color:#ffb0a8}.banner.ib.win,.banner.ib.pair{color:#9ff0c2}
+.ibk{display:inline-block;min-width:22px;padding:1px 6px;margin:0 3px;border-radius:6px;background:#fff;color:#111;font-weight:800;text-align:center}
+.ibslide{display:flex;align-items:center;gap:12px;width:100%}.ibslide input{flex:1}.ibslide b{min-width:64px;text-align:right;color:var(--gold2);font-size:18px}
+ol.ibrules{margin:6px 0 14px;padding-left:20px;color:var(--dim);font-size:14px;line-height:1.5}ol.ibrules li{margin:4px 0}

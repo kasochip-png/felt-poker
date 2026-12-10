@@ -5,6 +5,7 @@ var CP = { me:null, at:0, err:'', busy:false, modal:null, leaders:null, buyAt:-1
 var CF = { game:'poker', stakes:0, bots:0, listed:true, buyin:0 };
 var C_POKER = [[5,10],[10,20],[25,50],[50,100],[100,200],[250,500],[1000,2000]];
 var C_BJ = [10,25,50,100,250,500,2000];
+var C_IB = [5,10,25,50,100,250];
 var C_WHEEL = [100,150,200,250,300,400,500,750,1000,2500];
 var C_WHEEL_COL = ['#c0392b','#1d4f9c','#11663f','#b8892f','#5b2a9a','#c0392b','#1d4f9c','#11663f','#e67e22','#e9bd55'];
 var C_SFX = (location.search.match(/[?&]as=([A-Za-z0-9]{1,8})/)||[])[1];
@@ -12,6 +13,7 @@ function cTokKey(){ return 'felt.compToken'+(C_SFX?'.'+C_SFX:''); }
 function cTok(){ try{ return localStorage.getItem(cTokKey()); }catch(e){ return null; } }
 function cSetTok(t){ try{ if(t) localStorage.setItem(cTokKey(), t); else localStorage.removeItem(cTokKey()); }catch(e){} }
 function cStakes(game, k){
+  if(game==='inbetween'){ var an = C_IB[k]||C_IB[0]; return {label:'Ante '+fmt(an), minBuy:an*20, maxBuy:an*100, def:an*50}; }
   if(game==='blackjack'){ var mn = C_BJ[k]||C_BJ[0]; return {label:fmt(mn)+' min bet', minBuy:mn*10, maxBuy:mn*100, def:mn*40}; }
   var s = C_POKER[k]||C_POKER[0]; return {label:fmt(s[0])+'/'+fmt(s[1])+' blinds', minBuy:s[1]*20, maxBuy:s[1]*100, def:s[1]*50};
 }
@@ -64,10 +66,10 @@ function compPanelHTML(){
   h += '<div class="cacts"><button class="cact'+(ns>0?'':' hot')+'" data-c="wheel">'+ICO.wheel+'<b>Wheel</b><small>'+(ns>0?cDur(ns):'Ready')+'</small></button>';
   h += '<button class="cact" data-c="leaders">'+ICO.list+'<b>Leaders</b><small>Top players</small></button>';
   h += '<button class="cact" data-c="invite">'+ICO.gift+'<b>Invite</b><small>+'+fmt(R.bonus||1000)+' each</small></button></div>';
-  var g = CF.game, n = g==='poker' ? C_POKER.length : C_BJ.length; if(CF.stakes>=n) CF.stakes=0;
+  var g = CF.game, n = g==='poker' ? C_POKER.length : g==='inbetween' ? C_IB.length : C_BJ.length; if(CF.stakes>=n) CF.stakes=0;
   var S = cStakes(g, CF.stakes);
   if(!CF.buyin || CF.buyin<S.minBuy || CF.buyin>S.maxBuy) CF.buyin = Math.min(S.def, Math.max(S.minBuy, Math.min(S.maxBuy, p.bank)));
-  h += '<div class="seg" role="tablist"><button data-cg="poker" class="'+(g==='poker'?'on':'')+'">Hold’em</button><button data-cg="blackjack" class="'+(g==='blackjack'?'on':'')+'">Blackjack</button></div>';
+  h += '<div class="seg" role="tablist"><button data-cg="poker" class="'+(g==='poker'?'on':'')+'">Hold’em</button><button data-cg="blackjack" class="'+(g==='blackjack'?'on':'')+'">Blackjack</button><button data-cg="inbetween" class="'+(g==='inbetween'?'on':'')+'">In-Between</button></div>';
   h += '<div class="fld"><label for="cStakes">Stakes</label><select id="cStakes">';
   for(var k=0;k<n;k++){ var Sk = cStakes(g,k); h += '<option value="'+k+'"'+(k===CF.stakes?' selected':'')+(Sk.minBuy>p.bank?' disabled':'')+'>'+Sk.label+'</option>'; }
   h += '</select></div>';
@@ -191,7 +193,7 @@ function cRenderModal(){
     var room = L.room, S = room ? room.settings : null; if(!S){ CP.modal=null; host.innerHTML=''; return; }
     var bank = cBank(), mine = room.seats[mySeat(room)], have = mine ? mine.stack : 0;
     var lo = m==='buyin' ? S.minBuy : Math.max(1, Math.min(S.minBuy/10, S.maxBuy-have)), hi = Math.min(bank, m==='buyin' ? S.maxBuy : S.maxBuy-have);
-    if(!CP.amt) CP.amt = m==='buyin' ? Math.min(hi, Math.max(lo, room.game==='poker' ? S.bigBlind*50 : S.minBet*40)) : hi;
+    if(!CP.amt) CP.amt = m==='buyin' ? Math.min(hi, Math.max(lo, room.game==='poker' ? S.bigBlind*50 : room.game==='inbetween' ? S.ante*50 : S.minBet*40)) : hi;
     CP.amt = Math.max(lo, Math.min(hi, CP.amt));
     h += '<h3>'+(m==='buyin'?'Buy in':'Add chips')+'</h3>'+err;
     if(hi < lo){
