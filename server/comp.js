@@ -1,0 +1,238 @@
+// Competitive mode: chips belong to a saved player profile and follow them from table to table.
+// The server is the only one that can bring chips onto a competitive table (buy-in / top-up), and it
+// pays chips back to the player's bank whenever their seat leaves the table (or the table closes).
+// Every client write to a competitive table is checked so nobody can give themselves chips.
+const FE = require('../src/engine.js');
+
+const POKER_STAKES = [[5, 10], [10, 20], [25, 50], [50, 100], [100, 200], [250, 500], [1000, 2000]];
+const BJ_STAKES = [10, 25, 50, 100, 250, 500, 2000];
+const WHEEL = [100, 150, 200, 250, 300, 400, 500, 750, 1000, 2500];
+const WHEEL_W = [14, 14, 14, 12, 12, 10, 9, 7, 5, 3];
+const SPIN_COOLDOWN = 4 * 3600e3;
+const BROKE = 200;
+const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9 _.-]{1,15}$/;
+
+function stakesOf(game, k) {
+  if (game === 'blackjack') {
+    const mn = BJ_STAKES[k] || BJ_STAKES[0];
+    return { minBet: mn, maxBet: mn * 50, minBuy: mn * 10, maxBuy: mn * 100, botStack: mn * 100, label: mn + ' min bet' };
+  }
+  const s = POKER_STAKES[k] || POKER_STAKES[0];
+  return { smallBlind: s[0], bigBlind: s[1], minBuy: s[1] * 20, maxBuy: s[1] * 100, botStack: s[1] * 100, label: s[0] + '/' + s[1] };
+}
+const LOCKED = ['comp', 'solo', 'smallBlind', 'bigBlind', 'minBet', 'maxBet', 'minBuy', 'maxBuy', 'stakes'];
+const humansOf = r => { const m = new Map(); (r && r.seats || []).forEach((s, i) => { if (s && !s.bot) m.set(s.id, { i, s }); }); return m; };
+const isComp = r => !!(r && r.settings && r.settings.comp);
+// chips a seat owns right now, counting what it has in the middle of a hand
+function owned(r, s) {
+  let n = s.stack || 0;
+  if (r.game === 'poker' && r.phase === 'hand' && s.inHand) n += s.contributed || 0;
+  if (r.game === 'blackjack' && (r.phase === 'playing' || r.phase === 'dealer')) n += (s.hands || []).reduce((t, h) => t + (h.bet || 0), 0);
+  return n;
+}
+
+module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
+  const seatsOf = new Map();   // code -> Map(uid -> playerId)  (who owns each competitive seat)
+  const escT = new Map();      // code -> debounce timer for saving chips on the table
+  const tries = new Map();     // name -> {n, t}  (PIN guessing limit)
+  const ready = (async () => {
+    await store.init();
+    // the server lost every table when it restarted: pay all chips that were on tables back to their owners
+    const esc = await store.escrowAll();
+    for (const e of esc) { await store.add(e.playerId, e.amount); await store.escrowDel(e.code, e.uid); }
+    if (esc.length) console.log('comp: returned chips from', esc.length, 'seats after restart');
+    console.log('comp: bank storage =', store.kind);
+  })().catch(e => { console.error('comp init failed', e); });
+
+  const roomPath = c => 'rooms/' + c;
+  const own = code => { if (!seatsOf.has(code)) seatsOf.set(code, new Map()); return seatsOf.get(code); };
+
+  async function credit(code, uid, amount, why) {
+    const m = seatsOf.get(code), pid = m && m.get(uid);
+    if (!pid) return;
+    m.delete(uid);
+    if (amount > 0) await store.add(pid, amount);
+    await store.escrowDel(code, uid);
+    const p = await store.get(pid);
+    if (p) { const st = p.stats || {}; await store.stat(pid, { out: (st.out || 0) + Math.max(0, amount), tables: (st.tables || 0) + 1 }); }
+    io.to('p:' + pid).emit('comp.bank', { bank: p && p.bank, note: amount > 0 ? '+' + amount + ' chips back to your bank' + (why ? ' (' + why + ')' : '') : null });
+  }
+  function saveEscrowSoon(code) {
+    clearTimeout(escT.get(code));
+    escT.set(code, setTimeout(async () => {
+      escT.delete(code);
+      const d = docs.get(roomPath(code)), m = seatsOf.get(code); if (!d || !m) return;
+      for (const [uid, x] of humansOf(d.data)) { const pid = m.get(uid); if (pid) await store.escrowSet(code, uid, pid, owned(d.data, x.s)); }
+    }, 2500));
+  }
+
+  // Called for every client write to a room. Returns an error string to refuse it.
+  function check(path, prev, next) {
+    if (!/^rooms\/[A-Z0-9]+$/.test(path)) return null;
+    if (!isComp(prev) && !isComp(next)) return null;
+    if (!prev) return 'Competitive tables can only be opened from the Competitive menu.';
+    if (!next) return null;
+    if (!isComp(next)) return 'Can’t change a competitive table into a casual one.';
+    for (const k of LOCKED) if (JSON.stringify(prev.settings[k]) !== JSON.stringify(next.settings[k])) return 'Competitive table stakes can’t be changed.';
+    const A = humansOf(prev), B = humansOf(next);
+    for (const [uid, x] of B) {
+      const a = A.get(uid);
+      if (!a) return 'Take a seat with a buy-in from your bank.';
+      const gain = (x.s.stack || 0) - (a.s.stack || 0);
+      if (gain > 0) {
+        let cap;
+        if (next.game === 'blackjack') cap = Math.ceil(2.5 * (a.s.hands || []).reduce((t, h) => t + (h.bet || 0), 0));
+        else cap = prev.pot || 0;
+        if (gain > cap) { console.log('comp gain', next.game, prev.phase, '->', next.phase, 'gain', gain, 'cap', cap, 'pot', prev.pot, JSON.stringify((a.s.hands||[]).map(h=>h.bet)), 'bjBet', a.s.bjBet); return 'That chip count doesn’t add up.'; }
+      }
+    }
+    for (const [uid, a] of A) {
+      if (B.has(uid)) continue;
+      const ns = next.seats[a.i];
+      if (ns && ns.bot && !(prev.seats[a.i] && prev.seats[a.i].bot)) return 'On competitive tables your seat can’t be handed to a bot.';
+    }
+    return null;
+  }
+  // After a write is stored: pay back anyone whose seat left, and keep the on-table record fresh.
+  function after(path, prev, next) {
+    if (!/^rooms\/[A-Z0-9]+$/.test(path) || !isComp(prev || next)) return;
+    const code = path.slice(6), A = humansOf(prev), B = humansOf(next);
+    for (const [uid, a] of A) if (!B.has(uid)) credit(code, uid, a.s.stack || 0, 'left ' + code).catch(e => console.error(e));
+    if (next) saveEscrowSoon(code);
+  }
+  // A whole table is going away (idle cleanup or delete): everyone gets their chips back.
+  function closing(code, data) {
+    if (!isComp(data)) return;
+    for (const [uid, a] of humansOf(data)) credit(code, uid, owned(data, a.s), 'table ' + code + ' closed').catch(e => console.error(e));
+    seatsOf.delete(code);
+  }
+
+  function serverWrite(code, data) {
+    data.updatedAt = Date.now(); data.rev = (data.rev || 0) + 1;
+    docs.set(roomPath(code), { data, at: Date.now() });
+    pushDoc(roomPath(code));
+  }
+  function genCode() { const ch = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let s; do { s = ''; for (let i = 0; i < 4; i++) s += ch[Math.floor(Math.random() * ch.length)]; } while (docs.has(roomPath(s))); return s; }
+
+  async function seatPlayer(code, uid, pid, amount, at) {
+    const d = docs.get(roomPath(code)); if (!d) return { error: 'That table is gone.' };
+    const r = JSON.parse(JSON.stringify(d.data));
+    if (!isComp(r)) return { error: 'Not a competitive table.' };
+    if (FE.findSeatOf(r, uid) >= 0) return { error: 'You already have a seat here.' };
+    for (const [u, p] of own(code)) if (p === pid && u !== uid) return { error: 'You’re already sitting at this table on another device.' };
+    amount = Math.round(+amount || 0);
+    if (amount < r.settings.minBuy || amount > r.settings.maxBuy) return { error: 'Buy-in must be between ' + r.settings.minBuy + ' and ' + r.settings.maxBuy + '.' };
+    let i = (at != null && at >= 0 && at < r.seats.length && !r.seats[at]) ? at : FE.firstEmpty(r);
+    if (i < 0) return { error: 'The table is full.' };
+    const bank = await store.add(pid, -amount);
+    if (bank == null) return { error: 'Not enough chips in your bank.' };
+    const p = await store.get(pid);
+    // re-read: the table may have moved on while we talked to the database
+    const d2 = docs.get(roomPath(code)); if (!d2) { await store.add(pid, amount); return { error: 'That table is gone.' }; }
+    const r2 = JSON.parse(JSON.stringify(d2.data));
+    if (r2.seats[i]) i = FE.firstEmpty(r2);
+    if (i < 0) { await store.add(pid, amount); return { error: 'The table is full.' }; }
+    r2.seats[i] = FE.newSeat({ id: uid, stack: amount, now: Date.now() });
+    if (r2.game === 'poker' && r2.phase === 'hand') r2.seats[i].sittingOut = false;
+    if (!r2.seats.some(s => s && !s.bot && s.id === r2.hostId)) r2.hostId = uid;
+    FE.logMsg(r2, '⁣' + uid + '⁣ bought in for ' + FE.fmt(amount) + '.');
+    own(code).set(uid, pid);
+    serverWrite(code, r2);
+    await store.escrowSet(code, uid, pid, amount);
+    const st = (p && p.stats) || {}; await store.stat(pid, { in: (st.in || 0) + amount });
+    return { ok: true, seat: i, bank };
+  }
+
+  async function meOf(pid) {
+    const p = await store.get(pid); if (!p) return null;
+    const onTables = await store.onTables(pid);
+    const broke = p.bank + onTables < BROKE;
+    return { player: p, onTables, nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke };
+  }
+
+  function attach(socket, getUid) {
+    const fail = (cb, msg) => cb && cb({ error: msg });
+    const wrap = fn => async (m, cb) => { try { await ready; await fn(m || {}, cb); } catch (e) { console.error('comp', e); fail(cb, 'Server problem, try again.'); } };
+    async function auth(tok) {
+      const p = tok ? await store.byToken(tok) : null;
+      if (p) { socket.pid = p.id; socket.join('p:' + p.id); }
+      return p;
+    }
+    socket.on('comp.auth', wrap(async (m, cb) => { const p = await auth(m.token); if (!p) return fail(cb, 'signed_out'); cb && cb(await meOf(p.id)); }));
+    socket.on('comp.signup', wrap(async (m, cb) => {
+      const name = String(m.name || '').trim(), pin = String(m.pin || '');
+      if (!NAME_RE.test(name)) return fail(cb, 'Pick a name with 2 to 16 letters or numbers.');
+      if (!/^\d{4,6}$/.test(pin)) return fail(cb, 'Your PIN should be 4 to 6 digits.');
+      const r = await store.create(name, pin);
+      if (r.error) return fail(cb, 'That name is taken. If it’s you, sign in instead.');
+      await auth(r.token); cb && cb(Object.assign({ token: r.token }, await meOf(r.player.id)));
+    }));
+    socket.on('comp.login', wrap(async (m, cb) => {
+      const name = String(m.name || '').trim(), pin = String(m.pin || ''), k = name.toLowerCase(), t = Date.now();
+      const tr = tries.get(k) || { n: 0, t };
+      if (t - tr.t > 15 * 60e3) { tr.n = 0; tr.t = t; }
+      if (tr.n >= 6) return fail(cb, 'Too many wrong PINs. Try again in 15 minutes.');
+      const r = await store.login(name, pin);
+      if (r.error) { tr.n++; tries.set(k, tr); return fail(cb, 'Wrong name or PIN.'); }
+      tries.delete(k);
+      await auth(r.token); cb && cb(Object.assign({ token: r.token }, await meOf(r.player.id)));
+    }));
+    socket.on('comp.logout', wrap(async (m, cb) => { if (socket.pid) socket.leave('p:' + socket.pid); socket.pid = null; cb && cb({ ok: true }); }));
+    socket.on('comp.me', wrap(async (m, cb) => { if (!socket.pid) return fail(cb, 'signed_out'); cb && cb(await meOf(socket.pid)); }));
+    socket.on('comp.spin', wrap(async (m, cb) => {
+      if (!socket.pid) return fail(cb, 'signed_out');
+      let x = Math.random() * WHEEL_W.reduce((a, b) => a + b, 0), w = 0;
+      while (x >= WHEEL_W[w]) { x -= WHEEL_W[w]; w++; }
+      const bank = await store.spin(socket.pid, WHEEL[w], Date.now(), SPIN_COOLDOWN, BROKE);
+      if (bank == null) return fail(cb, 'The wheel is still recharging.');
+      cb && cb(Object.assign({ wedge: w, prize: WHEEL[w], wheel: WHEEL }, await meOf(socket.pid)));
+    }));
+    socket.on('comp.leaders', wrap(async (m, cb) => { cb && cb({ leaders: await store.leaderboard(25) }); }));
+    socket.on('comp.create', wrap(async (m, cb) => {
+      if (!socket.pid) return fail(cb, 'signed_out');
+      const uid = getUid(); if (!uid) return fail(cb, 'Not connected.');
+      const game = m.game === 'blackjack' ? 'blackjack' : 'poker';
+      const k = Math.max(0, Math.min((game === 'poker' ? POKER_STAKES : BJ_STAKES).length - 1, m.stakes | 0));
+      const S = stakesOf(game, k), solo = !!m.solo;
+      const settings = Object.assign({ comp: true, solo, stakes: k, startingStack: S.botStack, turnSeconds: 30, autoDeal: true,
+        botLevel: m.skill || 'mixed', botRebuy: true, rebuys: false, listed: !solo && !!m.listed }, S);
+      if (game === 'blackjack') settings.decks = 6;
+      delete settings.botStack; delete settings.label;
+      const code = genCode(), now = Date.now();
+      const r = FE.freshRoom(game, code, uid, null, settings, now);
+      r.seats[0] = null;
+      const nb = Math.max(0, Math.min(r.seats.length - 1, m.bots == null ? (solo ? (game === 'poker' ? 5 : 2) : 0) : m.bots | 0));
+      for (let i = 1; i <= nb; i++) r.seats[i] = FE.makeBot(r, now);
+      r.log.push('🏆 Competitive table (' + S.label + ').');
+      docs.set(roomPath(code), { data: r, at: now });
+      const res = await seatPlayer(code, uid, socket.pid, m.buyin, 0);
+      if (res.error) { docs.delete(roomPath(code)); return fail(cb, res.error); }
+      cb && cb({ ok: true, code });
+    }));
+    socket.on('comp.buyin', wrap(async (m, cb) => {
+      if (!socket.pid) return fail(cb, 'signed_out');
+      const code = String(m.code || '').toUpperCase(), uid = getUid();
+      const res = await seatPlayer(code, uid, socket.pid, m.amount, m.seat);
+      if (res.error) return fail(cb, res.error); cb && cb(res);
+    }));
+    socket.on('comp.topup', wrap(async (m, cb) => {
+      if (!socket.pid) return fail(cb, 'signed_out');
+      const code = String(m.code || '').toUpperCase(), uid = getUid();
+      const d = docs.get(roomPath(code)); if (!d || !isComp(d.data)) return fail(cb, 'Not a competitive table.');
+      if (own(code).get(uid) !== socket.pid) return fail(cb, 'That isn’t your seat.');
+      const r = JSON.parse(JSON.stringify(d.data)), i = FE.findSeatOf(r, uid); if (i < 0) return fail(cb, 'You’re not seated.');
+      if (FE.seatBusy(r, i) || (r.game === 'blackjack' && r.seats[i].bjBet > 0)) return fail(cb, 'Add chips between hands.');
+      const room = r.settings.maxBuy - r.seats[i].stack, amt = Math.min(Math.round(+m.amount || 0), room);
+      if (amt <= 0) return fail(cb, 'You already have the most chips allowed at this table.');
+      const bank = await store.add(socket.pid, -amt); if (bank == null) return fail(cb, 'Not enough chips in your bank.');
+      const d2 = docs.get(roomPath(code)); const r2 = d2 && JSON.parse(JSON.stringify(d2.data)); const j = r2 ? FE.findSeatOf(r2, uid) : -1;
+      if (j < 0) { await store.add(socket.pid, amt); return fail(cb, 'You’re not seated.'); }
+      r2.seats[j].stack += amt; r2.seats[j].buyIn += amt; r2.seats[j].sittingOut = false;
+      FE.logMsg(r2, '⁣' + uid + '⁣ added ' + FE.fmt(amt) + ' chips.');
+      serverWrite(code, r2); saveEscrowSoon(code);
+      cb && cb({ ok: true, bank });
+    }));
+  }
+
+  return { check, after, closing, attach, stakesOf, POKER_STAKES, BJ_STAKES, WHEEL, isComp };
+};

@@ -1,0 +1,129 @@
+// Saved chips for competitive mode. Uses Postgres (Neon) when DATABASE_URL is set,
+// otherwise a local JSON file (fine for development; on Render's free plan that file is wiped on restart).
+const fs = require('fs');
+const path = require('path');
+const crypto = require('crypto');
+
+const START_BANK = 2000;
+
+function hashPin(pin, salt) {
+  salt = salt || crypto.randomBytes(12).toString('hex');
+  const h = crypto.scryptSync(String(pin), salt, 32).toString('hex');
+  return salt + ':' + h;
+}
+function checkPin(pin, stored) {
+  const [salt, h] = String(stored || '').split(':');
+  if (!salt || !h) return false;
+  const h2 = crypto.scryptSync(String(pin), salt, 32).toString('hex');
+  return crypto.timingSafeEqual(Buffer.from(h, 'hex'), Buffer.from(h2, 'hex'));
+}
+const newId = () => 'p_' + crypto.randomBytes(9).toString('base64url');
+const newToken = () => crypto.randomBytes(24).toString('base64url');
+const keyOf = name => String(name).trim().toLowerCase();
+const pub = p => p && ({ id: p.id, name: p.name, bank: Number(p.bank), lastSpin: Number(p.last_spin || 0), createdAt: Number(p.created_at || 0), stats: p.stats || {} });
+
+/* ---------------- Postgres ---------------- */
+function pgStore(url) {
+  const { Pool } = require('pg');
+  const pool = new Pool({ connectionString: url, ssl: /sslmode=disable|@localhost|host=\/tmp/.test(url) ? false : { rejectUnauthorized: false }, max: 4, idleTimeoutMillis: 20000 });
+  const q = (s, a) => pool.query(s, a);
+  return {
+    kind: 'postgres',
+    async init() {
+      await q(`create table if not exists felt_players(id text primary key, name text not null, name_key text unique not null, pin_hash text not null,
+        bank bigint not null default 0, created_at bigint not null, last_spin bigint not null default 0, stats jsonb not null default '{}'::jsonb)`);
+      await q(`create table if not exists felt_tokens(token text primary key, player_id text not null, created_at bigint not null)`);
+      await q(`create table if not exists felt_escrow(code text not null, uid text not null, player_id text not null, amount bigint not null, at bigint not null, primary key(code, uid))`);
+    },
+    async create(name, pin) {
+      const id = newId(), t = Date.now();
+      try {
+        const r = await q('insert into felt_players(id,name,name_key,pin_hash,bank,created_at) values($1,$2,$3,$4,$5,$6) returning *', [id, name, keyOf(name), hashPin(pin), START_BANK, t]);
+        const tok = newToken(); await q('insert into felt_tokens values($1,$2,$3)', [tok, id, t]);
+        return { player: pub(r.rows[0]), token: tok };
+      } catch (e) { if (e.code === '23505') return { error: 'taken' }; throw e; }
+    },
+    async login(name, pin) {
+      const r = await q('select * from felt_players where name_key=$1', [keyOf(name)]);
+      const p = r.rows[0]; if (!p || !checkPin(pin, p.pin_hash)) return { error: 'bad' };
+      const tok = newToken(); await q('insert into felt_tokens values($1,$2,$3)', [tok, p.id, Date.now()]);
+      return { player: pub(p), token: tok };
+    },
+    async byToken(tok) {
+      const r = await q('select p.* from felt_tokens t join felt_players p on p.id=t.player_id where t.token=$1', [String(tok)]);
+      return pub(r.rows[0]);
+    },
+    async get(id) { const r = await q('select * from felt_players where id=$1', [id]); return pub(r.rows[0]); },
+    // add (or take, if negative) chips; never lets the bank go below zero. Returns the new bank, or null if not enough.
+    async add(id, delta) {
+      const r = await q('update felt_players set bank=bank+$2 where id=$1 and bank+$2>=0 returning bank', [id, Math.round(delta)]);
+      return r.rows[0] ? Number(r.rows[0].bank) : null;
+    },
+    async spin(id, prize, now, cooldownMs, brokeLimit) {
+      // only one spin per cooldown, unless the player is broke (bank + chips on tables below the limit)
+      const r = await q(`update felt_players p set bank=bank+$2, last_spin=$3 where id=$1 and ($3 - last_spin >= $4 or
+        bank + coalesce((select sum(amount) from felt_escrow e where e.player_id=p.id),0) < $5) returning bank`, [id, prize, now, cooldownMs, brokeLimit]);
+      return r.rows[0] ? Number(r.rows[0].bank) : null;
+    },
+    async stat(id, patch) { await q(`update felt_players set stats = stats || $2::jsonb where id=$1`, [id, JSON.stringify(patch)]); },
+    async escrowSet(code, uid, pid, amount) {
+      await q('insert into felt_escrow values($1,$2,$3,$4,$5) on conflict(code,uid) do update set amount=$4, player_id=$3, at=$5', [code, uid, pid, Math.round(amount), Date.now()]);
+    },
+    async escrowDel(code, uid) { await q('delete from felt_escrow where code=$1 and uid=$2', [code, uid]); },
+    async escrowAll() { const r = await q('select * from felt_escrow'); return r.rows.map(x => ({ code: x.code, uid: x.uid, playerId: x.player_id, amount: Number(x.amount) })); },
+    async onTables(id) { const r = await q('select coalesce(sum(amount),0) s from felt_escrow where player_id=$1', [id]); return Number(r.rows[0].s); },
+    async leaderboard(n) {
+      const r = await q(`select p.id, p.name, p.bank + coalesce(sum(e.amount),0) total from felt_players p left join felt_escrow e on e.player_id=p.id
+        group by p.id order by total desc limit $1`, [n]);
+      return r.rows.map(x => ({ id: x.id, name: x.name, total: Number(x.total) }));
+    }
+  };
+}
+
+/* ---------------- JSON file (dev / fallback) ---------------- */
+function fileStore(file) {
+  let D = { players: {}, tokens: {}, escrow: {} };
+  try { D = JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) {}
+  let t = null;
+  const save = () => { clearTimeout(t); t = setTimeout(() => { try { fs.mkdirSync(path.dirname(file), { recursive: true }); fs.writeFileSync(file, JSON.stringify(D)); } catch (e) { console.error('store save', e.message); } }, 300); };
+  const ek = (c, u) => c + '|' + u;
+  const onT = id => Object.values(D.escrow).filter(e => e.playerId === id).reduce((a, e) => a + e.amount, 0);
+  return {
+    kind: 'file',
+    async init() {},
+    async create(name, pin) {
+      if (Object.values(D.players).some(p => p.name_key === keyOf(name))) return { error: 'taken' };
+      const p = { id: newId(), name, name_key: keyOf(name), pin_hash: hashPin(pin), bank: START_BANK, created_at: Date.now(), last_spin: 0, stats: {} };
+      D.players[p.id] = p; const tok = newToken(); D.tokens[tok] = p.id; save();
+      return { player: pub(p), token: tok };
+    },
+    async login(name, pin) {
+      const p = Object.values(D.players).find(x => x.name_key === keyOf(name));
+      if (!p || !checkPin(pin, p.pin_hash)) return { error: 'bad' };
+      const tok = newToken(); D.tokens[tok] = p.id; save(); return { player: pub(p), token: tok };
+    },
+    async byToken(tok) { return pub(D.players[D.tokens[String(tok)]]); },
+    async get(id) { return pub(D.players[id]); },
+    async add(id, delta) { const p = D.players[id]; if (!p || p.bank + delta < 0) return null; p.bank += Math.round(delta); save(); return p.bank; },
+    async spin(id, prize, now, cd, broke) {
+      const p = D.players[id]; if (!p) return null;
+      if (now - p.last_spin < cd && p.bank + onT(id) >= broke) return null;
+      p.bank += prize; p.last_spin = now; save(); return p.bank;
+    },
+    async stat(id, patch) { const p = D.players[id]; if (p) { p.stats = Object.assign({}, p.stats, patch); save(); } },
+    async escrowSet(code, uid, pid, amount) { D.escrow[ek(code, uid)] = { code, uid, playerId: pid, amount: Math.round(amount) }; save(); },
+    async escrowDel(code, uid) { delete D.escrow[ek(code, uid)]; save(); },
+    async escrowAll() { return Object.values(D.escrow); },
+    async onTables(id) { return onT(id); },
+    async leaderboard(n) {
+      return Object.values(D.players).map(p => ({ id: p.id, name: p.name, total: p.bank + onT(p.id) })).sort((a, b) => b.total - a.total).slice(0, n);
+    }
+  };
+}
+
+module.exports = function makeStore() {
+  const url = process.env.DATABASE_URL;
+  if (url) return pgStore(url);
+  return fileStore(process.env.BANK_FILE || path.join(__dirname, '..', 'data', 'bank.json'));
+};
+module.exports.START_BANK = START_BANK;

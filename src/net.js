@@ -25,7 +25,7 @@
   function call(ev, arg){
     return ready.then(function(){ return new Promise(function(res, rej){
       var done = false, t = setTimeout(function(){ if(!done){ done=true; var e=new Error('timeout'); e.code='unavailable'; rej(e); } }, 8000);
-      socket.emit(ev, arg, function(r){ if(done) return; done=true; clearTimeout(t); if(r && r.error){ var e=new Error(r.error); e.code=r.error; rej(e); } else res(r); });
+      socket.emit(ev, arg, function(r){ if(done) return; done=true; clearTimeout(t); if(r && r.error){ var e=new Error(r.message||r.error); e.code=r.error; e.data=r.data; rej(e); } else res(r); });
     }); });
   }
   function snap(path, d){ return {id:path.split('/').pop(), exists:d!=null, data:function(){ return d==null?undefined:JSON.parse(JSON.stringify(d)); }, metadata:{fromCache:false, hasPendingWrites:false}}; }
@@ -50,6 +50,8 @@
   }
   function colRef(path){ return {path:path, doc:function(id){ return docRef(path+'/'+id); }, onSnapshot:function(next){ return listen(colSubs, path, next); }}; }
   var db = {doc:docRef, collection:colRef};
+  // competitive mode (saved chips): direct server calls + bank updates
+  window.FELT_NET = { call:call, on:function(ev, fn){ socket.on(ev, fn); }, onConnect:function(fn){ socket.on('connect', fn); } };
   var user = {
     id:function(){ return Promise.resolve(uid); },
     can:function(){ return Promise.resolve(true); },

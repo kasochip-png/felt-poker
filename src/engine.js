@@ -329,6 +329,12 @@ function applySeatChanges(st, now){
   for(var i=0;i<st.seats.length;i++){
     var s = st.seats[i]; if(!s) continue;
     if(s.leaveAfter==='remove'){ logMsg(st, seatName(st,i)+' left the table.'); st.seats[i]=null; continue; }
+    if(st.settings.comp && !s.bot){
+      // competitive: nobody plays your saved chips for you. Away players sit out, and after 15 minutes their chips go home.
+      if(s.away){ if(!s.awaySince) s.awaySince = now||0; if(!s.sittingOut){ s.sittingOut = true; s.autoOut = true; }
+        if(now && now - s.awaySince > 15*60e3){ logMsg(st, seatName(st,i)+' was away too long; their chips went back to their bank.'); st.seats[i]=null; continue; } }
+      else { s.awaySince = null; if(s.autoOut){ s.sittingOut = false; s.autoOut = false; } }
+    }
     if(s.leaveAfter==='bot'){ s.leaveAfter=null; var prev=toBot(st, s); logMsg(st, 'Bot '+s.botName+' took over for '+(prev||'a player')+'.'); }
     if(s.claimBy){
       var nm = '\u2063'+s.claimBy+'\u2063', was = s.botName;

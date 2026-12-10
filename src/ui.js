@@ -8,6 +8,7 @@ function clone(o){ return JSON.parse(JSON.stringify(o)); }
 function sleep(ms){ return new Promise(function(r){ setTimeout(r, ms); }); }
 function now(){ return Date.now(); }
 function pnow(){ return performance.now(); }
+function isComp(r){ return !!(r && r.settings && r.settings.comp); }
 function genCode(){ var ch='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s=''; for(var i=0;i<4;i++) s+=ch[Math.floor(Math.random()*ch.length)]; return s; }
 
 /* ---------- prefs (this browser only) ---------- */
@@ -75,7 +76,7 @@ function rerenderLook(){
 /* ---------- platform ---------- */
 var DB=null, USER=null, MY_ID=null, HOLDER='', LOCK_OK=true, CAN_WRITE=true;
 var PROF = {};
-var L = {screen:'boot', code:'', room:null, unsub:null, punsub:null, presence:{}, err:'', toast:null, tab:'players',
+var L = {mode:(PREF.mode==='comp'?'comp':'casual'), screen:'boot', code:'', room:null, unsub:null, punsub:null, presence:{}, err:'', toast:null, tab:'players',
   modal:null, raise:0, pre:null, preKey:'', preDone:-1, joining:false, createGame:PREF.game||'poker', autoSeatTried:false, loadTimer:null, stale:false};
 var FORM = {code:'', stack:1000, sb:5, bb:10, minBet:10, maxBet:500, bots:3, skill:'mixed', listed:true, rebuys:true};
 
@@ -138,7 +139,9 @@ async function casMutate(code, fn){
     if(res.error) return {ok:false, error:res.error};
     var next = res.state || res;
     next.updatedAt = now(); next.rev = (cur.rev||0)+1;
-    var r = await ref.cas(next, cur.rev||0);
+    var r;
+    try{ r = await ref.cas(next, cur.rev||0); }
+    catch(e){ if(e && e.code==='refused'){ if(e.data) gotServer(code, e.data); return {ok:false, error:e.message}; } throw e; }
     if(r && r.ok){ var k = PEND.indexOf(fn); if(k>=0) PEND.splice(k,1); gotServer(code, next); return {ok:true, state:next}; }
     cur = r ? r.data : null; if(cur) gotServer(code, cur);
   }
@@ -341,6 +344,7 @@ function enterRoom(code){
     var d = data(snap);
     if(!d){
       // the server restarted (deploy / idle wake-up) and lost the table: whoever still has it puts it back
+      if(isComp(L.room) && L.code===code){ L.err='This competitive table closed. Any chips you had there went back to your bank.'; goLanding(); return; }
       if(window.FELT_WEB && L.room && L.room.code===code && L.code===code){ var keep = clone(L.srv && L.srv.code===code ? L.srv : L.room); keep.rev=(keep.rev||0)+1; roomRef(code).set(keep).catch(function(){}); beat(); return; }
       if(!snap.metadata || !snap.metadata.fromCache){ L.err='No table with code '+code+'.'; goLanding(); } return;
     }
@@ -384,7 +388,7 @@ function onRoom(){
   if(!L.autoSeatTried && CAN_WRITE){
     L.autoSeatTried = true;
     var claimed = room.seats.some(function(s){ return s && s.claimBy===MY_ID; });
-    if(mine<0 && !claimed) autoSeat();
+    if(mine<0 && !claimed && !isComp(room)) autoSeat();
   }
 }
 function autoSeat(){
@@ -450,7 +454,7 @@ function lobbyHTML(){
   if(!L2.length) return h + '<div class="pl-empty">No open tables right now. Start one below and turn on Open invite!</div>';
   h += '<div class="pl-list">';
   L2.forEach(function(t){
-    h += '<div class="pl-row"><div class="pl-ic">'+(t.game==='poker'?'♠':'🂡')+'</div><div class="pl-info"><b>'+esc(t.host||'Someone')+'’s table</b><span>'+(t.game==='poker'?'Hold’em '+fmt(t.sb)+'/'+fmt(t.bb):'Blackjack '+fmt(t.minBet)+'–'+fmt(t.maxBet))+' · '+t.humans+' player'+(t.humans===1?'':'s')+(t.bots?' + '+t.bots+' bot'+(t.bots>1?'s':''):'')+(t.rebuys===false?' · no re-buys':'')+' · '+(t.phase==='lobby'?'waiting':'playing')+'</span></div><button class="btn gold" data-join="'+esc(t.code)+'">'+(t.open>0||t.bots>0?'Join':'Watch')+'</button></div>';
+    h += '<div class="pl-row"><div class="pl-ic">'+(t.game==='poker'?'♠':'🂡')+'</div><div class="pl-info"><b>'+(t.comp?'<span class="cbadge">🏆 Competitive</span> ':'')+esc(t.host||'Someone')+'’s table</b><span>'+(t.game==='poker'?'Hold’em '+fmt(t.sb)+'/'+fmt(t.bb):'Blackjack '+fmt(t.minBet)+'–'+fmt(t.maxBet))+' · '+t.humans+' player'+(t.humans===1?'':'s')+(t.bots?' + '+t.bots+' bot'+(t.bots>1?'s':''):'')+(t.comp?' · buy-in '+fmt(t.minBuy)+'–'+fmt(t.maxBuy):(t.rebuys===false?' · no re-buys':''))+' · '+(t.phase==='lobby'?'waiting':'playing')+'</span></div><button class="btn gold" data-join="'+esc(t.code)+'">'+(t.open>0||(!t.comp&&t.bots>0)?'Join':'Watch')+'</button></div>';
   });
   return h + '</div>';
 }
@@ -708,6 +712,10 @@ function pokerDriver(room){
     // human-like timing: quick snap decisions preflop, longer tanks on big bets and rivers (same on every client)
     var hsh = (tid*7919 + room.handNumber*104729) % 1000, Lt = FE.legal(room, room.turnSeat);
     var think = 550 + hsh*0.7 + (room.bettingRound==='river'?700:room.bettingRound==='preflop'?0:300) + (Lt && Lt.toCall > room.pot*0.45 ? 900 : 0) + (hsh>930 ? 1800 : 0);
+    if(s.away && !s.bot && isComp(room)){
+      if(el > 1500){ run(function(cur, t){ if(cur.turnId!==tid) return null; var x=cur.seats[cur.turnSeat]; if(!x || x.bot || !x.away) return null; var Lc=FE.legal(cur, cur.turnSeat); var r=FE.pokerAct(cur, cur.turnSeat, Lc&&Lc.canCheck?'check':'fold', 0, t); return r.error?null:r; }); }
+      return;
+    }
     if(s.bot || s.away){
       if(el > think){ run(function(cur, t){ if(cur.turnId!==tid) return null; var d = FE.botDecide(cur, cur.turnSeat); if(!d) return null; var r = FE.pokerAct(cur, cur.turnSeat, d.type, d.amount, t); if(r.error){ var L2=FE.legal(cur, cur.turnSeat); r = FE.pokerAct(cur, cur.turnSeat, L2&&L2.canCheck?'check':'fold', 0, t); } return r; }); }
       return;
@@ -736,6 +744,7 @@ function bjDriver(room){
     var e2 = turnElapsed(room), tid = room.turnId;
     var dealDelay = room.turnId && since('deal-'+room.code+'-'+room.round) < 1600;
     if(dealDelay) return;
+    if(s.away && !s.bot && isComp(room)){ if(e2 > 1500){ run(function(cur, t){ if(cur.turnId!==tid) return null; return FE.bjTimeout(cur, t); }); } return; }
     if(s.bot || s.away){
       if(e2 > 800 + (tid*7919%500)){ run(function(cur, t){ if(cur.turnId!==tid) return null; var i=cur.turn.seat, h=cur.seats[i].hands[cur.turn.hand], Lg=FE.bjLegal(cur,i); if(!Lg) return null; return FE.bjAct(cur, i, (cur.seats[i].bot ? FE.bjBotMove(cur, i) : FE.bjBasic(h.cards, cur.dealer.cards[0], Lg.double, Lg.split)) || 'stand', t); }); }
       return;
@@ -801,6 +810,9 @@ function renderLanding(){
   h += '<form class="codebox" id="joinForm"><input id="codeIn" maxlength="4" placeholder="CODE" autocomplete="off" autocapitalize="characters" spellcheck="false" value="'+esc(FORM.code)+'" aria-label="Room code"><button class="btn gold" '+(L.joining?'disabled':'')+'>Join</button></form>';
   if(window.FELT_WEB) h += '<div id="pubLobby" class="publobby">'+lobbyHTML()+'</div>';
   h += '<div class="or">or start your own</div>';
+  if(window.FELT_WEB) h += '<div class="seg modeseg"><button data-mode="casual" class="'+(L.mode!=='comp'?'on':'')+'">Casual</button><button data-mode="comp" class="'+(L.mode==='comp'?'on':'')+'">🏆 Competitive</button></div>';
+  if(L.mode==='comp'){ h += compPanelHTML(); }
+  else {
   h += '<div class="seg" role="tablist"><button data-g="poker" class="'+(g==='poker'?'on':'')+'">Texas Hold’em</button><button data-g="blackjack" class="'+(g==='blackjack'?'on':'')+'">Blackjack</button></div>';
   h += '<div class="grid3">';
   h += fld('Buy-in (chips)','stack',FORM.stack);
@@ -814,6 +826,7 @@ function renderLanding(){
   h += '<div class="fld" style="margin-bottom:14px"><label for="skillIn">Bot skill</label><select id="skillIn">'+skillOpts(FORM.skill)+'</select></div>';
   if(window.FELT_WEB) h += '<div class="togs"><label><input type="checkbox" id="listedIn"'+(FORM.listed?' checked':'')+'> <b>Open invite</b><span>Show this table in the public lobby so anyone can join</span></label><label><input type="checkbox" id="rebuysIn"'+(FORM.rebuys?' checked':'')+'> <b>Allow re-buys</b><span>Off = once you’re out of chips, you’re out (last one standing wins)</span></label></div>';
   h += '<button class="btn gold wide" id="createBtn" '+(L.joining?'disabled':'')+'>'+(L.joining?'Opening…':'Open a '+(g==='poker'?'Hold’em':'Blackjack')+' table')+'</button>';
+  }
   if(window.FELT_WEB) h += '<p class="fine">Playing as <b>'+esc(USER&&USER.name?USER.name():'')+'</b> · <a href="#" data-a="rename" style="color:var(--gold2)">change name</a> · <a href="#" data-a="look" style="color:var(--gold2)">🎨 customize my table</a>. Send friends the link or the 4-letter code: no sign-up needed. Chips only, just for fun.</p>';
   else h += '<p class="fine">Friends need this page shared with them as a Contributor or Editor to sit down. Cards live in shared game data, so it’s an honor-system home game: great for fun, not for anything with real money on it.</p>';
   h += '</section></div>';
@@ -823,6 +836,8 @@ function renderLanding(){
   ci.addEventListener('input', function(){ ci.value = ci.value.toUpperCase().replace(/[^A-Z0-9]/g,''); FORM.code = ci.value; });
   $('joinForm').addEventListener('submit', function(e){ e.preventDefault(); joinRoom(FORM.code); });
   document.querySelectorAll('[data-f]').forEach(function(el){ el.addEventListener('input', function(){ FORM[el.getAttribute('data-f')] = el.value; }); });
+  document.querySelectorAll('[data-mode]').forEach(function(el){ el.addEventListener('click', function(){ L.mode = el.getAttribute('data-mode'); PREF.mode = L.mode; savePref(); renderLanding(); }); });
+  if(L.mode==='comp'){ compBindLanding(); pollLobby(); return; }
   $('botsIn').addEventListener('change', function(e){ FORM.bots = e.target.value; });
   $('skillIn').addEventListener('change', function(e){ FORM.skill = e.target.value; });
   if($('listedIn')){ $('listedIn').addEventListener('change', function(e){ FORM.listed = e.target.checked; }); $('rebuysIn').addEventListener('change', function(e){ FORM.rebuys = e.target.checked; }); }
@@ -886,6 +901,7 @@ function renderHeader(room){
   var faces = ids.slice(0,5).map(function(id){ return avatar({id:id}); }).join('');
   var h = '<div class="logo">FELT</div>';
   h += '<button class="code" data-a="copy" title="Copy invite link">#'+esc(L.code)+'</button>';
+  if(room && isComp(room)) h += compHeaderPill(room);
   if(room) h += '<span class="game">'+(room.game==='poker'?'Hold’em · '+fmt(room.settings.smallBlind)+'/'+fmt(room.settings.bigBlind):'Blackjack · '+fmt(room.settings.minBet)+'–'+fmt(room.settings.maxBet))+'</span>';
   h += '<div class="sp"></div>';
   h += '<div class="faces" title="'+ids.length+' here now">'+faces+(ids.length>5?'<span class="more">+'+(ids.length-5)+'</span>':'')+'</div>';
@@ -1081,7 +1097,7 @@ function pokerStage(room){
     var tag = seatTag(room, s2, i2);
     if(tag) h += '<div class="tag">'+esc(tag)+'</div>';
     if(room.runout && room.runoutEq && room.runoutEq[i2]!=null) h += '<div class="eq">'+room.runoutEq[i2]+'%</div>';
-    if(s2.bot && me<0 && CAN_WRITE && !s2.claimBy && !room.seats.some(function(x){ return x && x.claimBy===MY_ID; })) h += '<button class="claim" data-a="take" data-i="'+i2+'">Take this seat</button>';
+    if(s2.bot && me<0 && CAN_WRITE && !isComp(room) && !s2.claimBy && !room.seats.some(function(x){ return x && x.claimBy===MY_ID; })) h += '<button class="claim" data-a="take" data-i="'+i2+'">Take this seat</button>';
     if(s2.bot && me>=0 && room.hostId===MY_ID && room.phase!=='hand') h += '<button class="claim" data-a="rmbot" data-i="'+i2+'" style="opacity:.75">Remove</button>';
     h += '</div>';
   }
@@ -1210,7 +1226,7 @@ function bjStage(room){
     if(turn && !(s.bot||s.away)){ var te=turnElapsed(room), tot=(room.settings.turnSeconds||30)*1000; h += '<div class="tbar"><i style="animation-duration:'+tot+'ms;animation-delay:'+Math.round(-te)+'ms"></i></div>'; }
     h += '</div>';
     var tag = seatTag(room, s, i); if(tag) h += '<div class="tag">'+esc(tag)+'</div>';
-    if(s.bot && me<0 && CAN_WRITE && !s.claimBy && !room.seats.some(function(x){ return x && x.claimBy===MY_ID; })) h += '<button class="claim" data-a="take" data-i="'+i+'">Take this seat</button>';
+    if(s.bot && me<0 && CAN_WRITE && !isComp(room) && !s.claimBy && !room.seats.some(function(x){ return x && x.claimBy===MY_ID; })) h += '<button class="claim" data-a="take" data-i="'+i+'">Take this seat</button>';
     if(s.bot && me>=0 && room.hostId===MY_ID && (room.phase==='betting'||room.phase==='settled'||room.phase==='lobby')) h += '<button class="claim" data-a="rmbot" data-i="'+i+'" style="opacity:.75">Remove</button>';
     h += '</div>';
   });
@@ -1296,9 +1312,10 @@ function renderDock(room){
 }
 function lobbyPanel(room, me){
   var h = '<div class="resbox"><h3>Table #'+esc(room.code)+' is open</h3>';
-  h += '<div class="wait" style="justify-content:flex-start;text-align:left">Send friends the code <b style="color:var(--gold2);letter-spacing:.2em">'+esc(room.code)+'</b> or the link. They’ll land right at this table, and can take over a bot’s seat any time.</div>';
+  h += '<div class="wait" style="justify-content:flex-start;text-align:left">Send friends the code <b style="color:var(--gold2);letter-spacing:.2em">'+esc(room.code)+'</b> or the link. They’ll land right at this table'+(isComp(room)?' and buy in from their bank.':', and can take over a bot’s seat any time.')+'</div>';
   h += '<div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">';
   h += '<button class="btn ghost" data-a="copy">Copy invite link</button>';
+  if(me<0 && CAN_WRITE && isComp(room) && FE.firstEmpty(room)>=0) h += '<button class="btn gold" style="flex:1" data-a="compsit">Buy in and sit down</button>';
   if(me>=0) h += '<button class="btn ghost" data-a="fill">Fill with bots</button>';
   var n = room.seats.filter(Boolean).length;
   if(me>=0) h += '<button class="btn gold" style="flex:1" data-a="start" '+(n<2&&room.game==='poker'?'disabled':'')+'>'+(room.game==='poker'?'Deal the first hand':'Start dealing')+'</button>';
@@ -1313,13 +1330,15 @@ function utilRow(room, me){
   var low = room.game==='poker' ? s.stack < room.settings.bigBlind : s.stack < room.settings.minBet;
   if(low && !(room.game==='poker' && room.phase==='hand' && s.inHand && !s.folded)){
     if(room.settings.rebuys===false) h += '<span class="outmsg">You’re out of chips. Re-buys are off, so you’re watching now.</span>';
+    else if(isComp(room)) h += '<button class="btn gold" data-a="topup">Add chips from my bank</button>';
     else h += '<button class="btn gold" data-a="rebuy">Re-buy '+fmt(room.settings.startingStack)+'</button>';
   }
   var alive = room.seats.filter(function(x){ return x && x.stack >= (room.game==='poker'?1:room.settings.minBet); });
   if(room.settings.rebuys===false && alive.length===1 && room.phase!=='hand' && room.phase!=='playing'){
     h += '<span class="outmsg win">🏆 '+esc(alive[0].id===MY_ID?'You win the table!':seatLabel(alive[0])+' wins the table!')+'</span>';
-    if(room.hostId===MY_ID) h += '<button class="btn gold" data-a="restack">New game</button>';
+    if(room.hostId===MY_ID && !isComp(room)) h += '<button class="btn gold" data-a="restack">New game</button>';
   }
+  if(isComp(room) && !low && s.stack < room.settings.maxBuy && !(room.game==='poker' && room.phase==='hand' && s.inHand)) h += '<button class="ibtn" data-a="topup">+ Chips</button>';
   h += '<button class="ibtn" data-a="sitout">'+(s.sittingOut?'Sit back in':'Sit out')+'</button>';
   h += '<div class="reacts">'+REACTS.map(function(r){ return '<button class="rx" data-rx="'+r+'" aria-label="React '+r+'">'+r+'</button>'; }).join('')+'</div>';
   h += '</div>';
@@ -1333,7 +1352,8 @@ function pokerDock(room){
     if(claimed) return '<div class="wait">You’re taking over '+esc(claimed.botName)+'’s seat as soon as this hand ends.</div>';
     var hasEmpty = FE.firstEmpty(room)>=0, hasBot = room.seats.some(function(s){ return s && s.bot; });
     h += '<div class="wait">You’re watching. '+(hasEmpty?'Tap an open seat to sit down':'')+(hasEmpty&&hasBot?', or ':'')+(hasBot?'take over a bot’s seat':'')+(!hasEmpty&&!hasBot?'The table is full of players right now.':'')+'.</div>';
-    if(CAN_WRITE && (hasEmpty||hasBot)) h += '<button class="btn gold" data-a="autoseat" style="align-self:center">Join the game</button>';
+    if(CAN_WRITE && isComp(room) && hasEmpty) h += '<button class="btn gold" data-a="compsit" style="align-self:center">Buy in and sit down</button>';
+    else if(CAN_WRITE && !isComp(room) && (hasEmpty||hasBot)) h += '<button class="btn gold" data-a="autoseat" style="align-self:center">Join the game</button>';
     return h;
   }
   var s = room.seats[me];
@@ -1443,7 +1463,8 @@ function bjDock(room){
     if(claimed) return '<div class="wait">You’re taking over '+esc(claimed.botName)+'’s seat when this round ends.</div>';
     var hasEmpty = FE.firstEmpty(room)>=0, hasBot = room.seats.some(function(s){ return s && s.bot; });
     h += '<div class="wait">You’re watching. Tap an open seat, or take over a bot.</div>';
-    if(CAN_WRITE && (hasEmpty||hasBot)) h += '<button class="btn gold" data-a="autoseat" style="align-self:center">Join the game</button>';
+    if(CAN_WRITE && isComp(room) && hasEmpty) h += '<button class="btn gold" data-a="compsit" style="align-self:center">Buy in and sit down</button>';
+    else if(CAN_WRITE && !isComp(room) && (hasEmpty||hasBot)) h += '<button class="btn gold" data-a="autoseat" style="align-self:center">Join the game</button>';
     return h;
   }
   var s = room.seats[me];
@@ -1554,7 +1575,10 @@ function renderModal(room){
   } else if(m==='leave'){
     var i = mySeat(room);
     h = '<div class="modal" data-a="close"><div class="box" data-stop="1"><h3>Leave the table?</h3>';
-    if(i>=0){
+    if(i>=0 && isComp(room)){
+      h += '<p class="hint">Your '+fmt(room.seats[i].stack)+' chips go back to your bank'+(FE.seatBusy(room,i)?' when this hand ends':'')+'.</p>';
+      h += '<div style="display:flex;flex-direction:column;gap:8px"><button class="btn gold" data-a="leavefree">Cash out and leave</button><button class="btn ghost" data-a="close">Stay</button></div>';
+    } else if(i>=0){
       h += '<p class="hint">A bot can keep your seat warm with your '+fmt(room.seats[i].stack)+' chips so the game keeps going for everyone else.</p>';
       h += '<div style="display:flex;flex-direction:column;gap:8px"><button class="btn gold" data-a="leavebot">Leave · a bot takes my seat</button><button class="btn ghost" data-a="leavefree">Leave and free the seat</button><button class="btn ghost" data-a="close">Stay</button></div>';
     } else h += '<div style="display:flex;flex-direction:column;gap:8px"><button class="btn gold" data-a="leavefree">Leave</button><button class="btn ghost" data-a="close">Stay</button></div>';
@@ -1572,7 +1596,9 @@ function renderModal(room){
     h += prefBox('sound','Sound effects') + (room.game==='poker' ? prefBox('odds','Show my win odds') : prefBox('hints','Strategy hints') + prefBox('count','Card counter')) + '<label><input type="checkbox" data-pref="smooth"'+((PREF.smooth===true || (PREF.smooth!==false && AUTO_LITE))?' checked':'')+'> Smooth mode (lighter effects, faster)</label>';
     h += '</div>';
     if(window.FELT_WEB) h += '<p class="fine" style="margin:-4px 0 12px">Playing as <b>'+esc(nameOf(MY_ID))+'</b> · <a href="#" data-a="rename" style="color:var(--gold2)">change name</a></p>';
-    if(host){
+    if(host && isComp(room)){
+      h += '<p class="fine">🏆 Competitive table: the stakes are fixed so everyone’s saved chips stay fair.</p>';
+    } else if(host){
       h += '<div style="font-size:13px;color:var(--dim);margin:6px 0 8px">Table settings (you’re the host). Changes apply from the next hand.</div><div class="grid3">';
       h += sfld('Starting chips','startingStack',st.startingStack);
       if(room.game==='poker'){ h += sfld('Small blind','smallBlind',st.smallBlind) + sfld('Big blind','bigBlind',st.bigBlind); }
@@ -1617,7 +1643,9 @@ function onClick(e){
     case 'rmbot': removeBot(i); break;
     case 'skill': setSkill(i); break;
     case 'allskill': setAllSkill(el.getAttribute('data-k')); L.modal=null; renderModal(room); break;
-    case 'sit': sitHere(i); break;
+    case 'sit': if(isComp(room)) compOpenBuyin(i); else sitHere(i); break;
+    case 'compsit': compOpenBuyin(-1); break;
+    case 'topup': compOpenTopup(); break;
     case 'take': takeBot(i); break;
     case 'autoseat': autoSeat(); break;
     case 'fold': pokerDo('fold'); break;
@@ -1689,6 +1717,7 @@ document.addEventListener('keydown', function(e){
 // keep animations honest: re-render the stage a few times a second while something is moving
 setInterval(function(){ if(animLive && L.screen==='room' && L.room && document.visibilityState==='visible') renderStage(); }, 1200);
 
+/*@COMP@*/
 /* ---------- boot ---------- */
 window.addEventListener('hashchange', function(){ var c=parseHash(); if(c && DB && c!==L.code) enterRoom(c); });
 async function boot(){

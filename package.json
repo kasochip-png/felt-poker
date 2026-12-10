@@ -9,9 +9,12 @@
     "test": "node src/test.js && node src/sim.js 30 1500"
   },
   "license": "MIT",
-  "engines": { "node": ">=18" },
+  "engines": {
+    "node": ">=18"
+  },
   "dependencies": {
     "express": "^4.21.1",
+    "pg": "^8.23.1",
     "socket.io": "^4.8.0"
   }
 }

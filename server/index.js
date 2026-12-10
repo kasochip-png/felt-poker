@@ -15,6 +15,7 @@ const docs = new Map();      // path -> {data, at}
 const leases = new Map();    // path -> {holder, exp}
 const profiles = new Map();  // uid -> {id, name, color}
 const stats = { started: Date.now(), connects: 0, writes: 0, peak: 0 };
+let COMP = null;   // competitive mode (saved chips); set up below once pushDoc exists
 
 app.get('/api/tables', (req, res) => {
   const t = Date.now(), out = [];
@@ -27,7 +28,8 @@ app.get('/api/tables', (req, res) => {
     const seats = r.seats || [];
     const host = profiles.get(r.hostId);
     out.push({ code: r.code, game: r.game, phase: r.phase, host: host ? host.name : '', humans: seats.filter(x => x && !x.bot).length, bots: seats.filter(x => x && x.bot).length,
-      open: seats.filter(x => !x).length, sb: r.settings.smallBlind, bb: r.settings.bigBlind, minBet: r.settings.minBet, maxBet: r.settings.maxBet, rebuys: r.settings.rebuys !== false, watching: here });
+      open: seats.filter(x => !x).length, sb: r.settings.smallBlind, bb: r.settings.bigBlind, minBet: r.settings.minBet, maxBet: r.settings.maxBet, rebuys: r.settings.rebuys !== false, watching: here,
+      comp: !!r.settings.comp, minBuy: r.settings.minBuy, maxBuy: r.settings.maxBuy });
   }
   out.sort((a, b) => b.humans - a.humans || b.watching - a.watching);
   res.set('Cache-Control', 'no-store').json({ tables: out.slice(0, 40) });
@@ -62,6 +64,8 @@ function pushDoc(p) {
   if (okCol(col)) io.to('c:' + col).emit('col', { path: col, docs: children(col) });
 }
 
+COMP = require('./comp.js')({ io, docs, pushDoc, store: require('./store.js')(), profiles });
+
 io.on('connection', socket => {
   const LAG = +process.env.LAG_MS || 0;
   if (LAG) { const on0 = socket.on.bind(socket); socket.on = (ev, fn) => on0(ev, (...a) => setTimeout(() => fn(...a.map(x => typeof x === 'function' ? (...r) => setTimeout(() => x(...r), LAG / 2) : x)), LAG / 2)); }
@@ -75,6 +79,7 @@ io.on('connection', socket => {
     profiles.set(uid, { id: uid, name, avatarUrl: '', color: '' });
     cb && cb({ ok: true });
   });
+  COMP.attach(socket, () => uid);
   socket.on('profiles', (ids, cb) => {
     const o = {};
     (Array.isArray(ids) ? ids.slice(0, 50) : []).forEach(id => { const p = profiles.get(id); o[id] = p || { id, name: '', avatarUrl: '', color: '' }; });
@@ -87,7 +92,9 @@ io.on('connection', socket => {
     let s;
     try { s = JSON.stringify(m.data); } catch (e) { return cb && cb({ error: 'invalid_argument' }); }
     if (!s || s.length > MAX_DOC) return cb && cb({ error: 'invalid_argument' });
-    docs.set(m.path, { data: JSON.parse(s), at: Date.now() });
+    const prevSet = docs.has(m.path) ? docs.get(m.path).data : null, nextSet = JSON.parse(s);
+    if (ROOM.test(m.path) && (COMP.isComp(prevSet) || COMP.isComp(nextSet))) return cb && cb({ error: 'invalid_argument', message: 'Competitive tables can only change through moves.' });
+    docs.set(m.path, { data: nextSet, at: Date.now() });
     if (PRES.test(m.path)) presence.add(m.path);
     stats.writes++;
     pushDoc(m.path);
@@ -101,7 +108,10 @@ io.on('connection', socket => {
     let s;
     try { s = JSON.stringify(m.data); } catch (e) { return cb && cb({ error: 'invalid_argument' }); }
     if (!s || s.length > MAX_DOC) return cb && cb({ error: 'invalid_argument' });
-    docs.set(m.path, { data: JSON.parse(s), at: Date.now() });
+    const nextCas = JSON.parse(s), bad = COMP.check(m.path, curD, nextCas);
+    if (bad) { console.log('comp refused', m.path, bad); return cb && cb({ error: 'refused', message: bad, data: curD }); }
+    docs.set(m.path, { data: nextCas, at: Date.now() });
+    COMP.after(m.path, curD, nextCas);
     stats.writes++;
     cb && cb({ ok: true });   // ack first so the writer knows its move landed before the broadcast arrives
     pushDoc(m.path);
@@ -109,6 +119,7 @@ io.on('connection', socket => {
   socket.on('del', (p, cb) => {
     if (!uid || !okDoc(p)) return cb && cb({ error: 'invalid_argument' });
     if (PRES.test(p) && !p.endsWith('/' + uid)) return cb && cb({ error: 'invalid_argument' });
+    if (ROOM.test(p) && docs.has(p)) COMP.closing(p.slice(6), docs.get(p).data);
     docs.delete(p); presence.delete(p); pushDoc(p);
     cb && cb({ ok: true });
   });
@@ -136,11 +147,15 @@ io.on('connection', socket => {
 setInterval(() => {
   const t = Date.now();
   for (const [k, v] of docs) {
-    if (ROOM.test(k) && t - v.at > 6 * 3600e3) { docs.delete(k); }
+    if (ROOM.test(k) && t - v.at > 6 * 3600e3) { COMP.closing(k.slice(6), v.data); docs.delete(k); pushDoc(k); }
+    else if (ROOM.test(k) && COMP.isComp(v.data) && t - v.at > 90e3 && !children(k + '/presence').some(p => p.data && t - (p.data.at || 0) < 90e3)) {
+      // nobody is watching this competitive table any more: close it and send every chip home
+      COMP.closing(k.slice(6), v.data); docs.delete(k); pushDoc(k);
+    }
     else if (PRES.test(k) && t - v.at > 120e3) { docs.delete(k); pushDoc(k); }
   }
   for (const [k, l] of leases) if (l.exp < t - 60e3) leases.delete(k);
-}, 60e3).unref();
+}, 30e3).unref();
 
 server.listen(PORT, () => console.log('FELT listening on ' + PORT));
 module.exports = { server, io, docs };

@@ -1,0 +1,225 @@
+/* ================= COMPETITIVE MODE (saved chips) =================
+   Chips live in your player bank on the server and follow you from table to table.
+   You bring a buy-in to a table, and whatever you have when you leave goes back to the bank. */
+var CP = { me:null, at:0, err:'', busy:false, modal:null, leaders:null, buyAt:-1, amt:0, spin:null };
+var CF = { game:'poker', stakes:0, bots:0, listed:true, buyin:0 };
+var C_POKER = [[5,10],[10,20],[25,50],[50,100],[100,200],[250,500],[1000,2000]];
+var C_BJ = [10,25,50,100,250,500,2000];
+var C_WHEEL = [100,150,200,250,300,400,500,750,1000,2500];
+var C_WHEEL_COL = ['#c0392b','#1d4f9c','#11663f','#b8892f','#5b2a9a','#c0392b','#1d4f9c','#11663f','#e67e22','#e9bd55'];
+var C_SFX = (location.search.match(/[?&]as=([A-Za-z0-9]{1,8})/)||[])[1];
+function cTokKey(){ return 'felt.compToken'+(C_SFX?'.'+C_SFX:''); }
+function cTok(){ try{ return localStorage.getItem(cTokKey()); }catch(e){ return null; } }
+function cSetTok(t){ try{ if(t) localStorage.setItem(cTokKey(), t); else localStorage.removeItem(cTokKey()); }catch(e){} }
+function cStakes(game, k){
+  if(game==='blackjack'){ var mn = C_BJ[k]||C_BJ[0]; return {label:fmt(mn)+' min bet', minBuy:mn*10, maxBuy:mn*100, def:mn*40}; }
+  var s = C_POKER[k]||C_POKER[0]; return {label:fmt(s[0])+'/'+fmt(s[1])+' blinds', minBuy:s[1]*20, maxBuy:s[1]*100, def:s[1]*50};
+}
+function cBank(){ return CP.me ? CP.me.player.bank : 0; }
+function cCall(ev, arg){ return window.FELT_NET ? window.FELT_NET.call(ev, arg) : Promise.reject(new Error('offline')); }
+function cGotMe(r){
+  if(!r || !r.player) return;
+  CP.me = r; CP.at = Date.now();
+  if(r.token) cSetTok(r.token);
+  try{ if(USER && USER.setName && USER.name()!==r.player.name){ USER.setName(r.player.name); if(MY_ID){ PROF[MY_ID]=null; wantProfiles([MY_ID]); } } }catch(e){}
+  cRefresh();
+}
+function cRefresh(){
+  if(L.screen==='landing') renderLanding();
+  else if(L.screen==='room'){ renderHeader(L.room); if(L.room){ renderDock(L.room); } }
+  if(CP.modal) cRenderModal();
+}
+function compAuth(){
+  var t = cTok(); if(!t || !window.FELT_NET) return;
+  cCall('comp.auth', {token:t}).then(cGotMe).catch(function(e){ if(e && e.code==='signed_out'){ cSetTok(null); CP.me=null; cRefresh(); } });
+}
+if(window.FELT_NET){
+  window.FELT_NET.onConnect(function(){ setTimeout(compAuth, 50); });
+  window.FELT_NET.on('comp.bank', function(d){ if(CP.me && d && d.bank!=null){ CP.me.player.bank = d.bank; } if(d && d.note) toast('🏦 '+d.note); cCall('comp.me').then(cGotMe).catch(function(){}); });
+}
+function cNextSpin(){ if(!CP.me) return 0; if(CP.me.broke) return 0; return Math.max(0, CP.me.nextSpin - (Date.now()-CP.at)); }
+function cDur(ms){ var m = Math.ceil(ms/60000), h = Math.floor(m/60); return h ? h+'h '+(m%60)+'m' : m+'m'; }
+
+/* ---------- landing: the competitive panel ---------- */
+function compPanelHTML(){
+  var h = '';
+  if(!window.FELT_WEB) return '<p class="hint">Competitive mode needs the online version.</p>';
+  if(CP.err) h += '<div class="err">'+esc(CP.err)+'</div>';
+  if(!CP.me){
+    h += '<h2>🏆 Competitive</h2><p class="hint">Chips you win stay with you from table to table, so every pot counts. Make a player with a name and PIN to sign in on any device. You start with <b>2,000 chips</b>, and the lucky wheel gives you more.</p>';
+    h += '<form id="cAuth" class="cauth"><div class="fld"><label for="cName">Player name</label><input id="cName" maxlength="16" autocomplete="username" value="'+esc((USER&&USER.name&&USER.name())||'')+'"></div>';
+    h += '<div class="fld"><label for="cPin">PIN (4–6 digits)</label><input id="cPin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password"></div>';
+    h += '<div class="cbtns"><button class="btn gold" data-c="signup" type="submit"'+(CP.busy?' disabled':'')+'>Create player</button><button class="btn ghost" data-c="login" type="button"'+(CP.busy?' disabled':'')+'>Sign in</button></div></form>';
+    h += '<p class="fine">Just for fun: chips can’t be bought, sold or cashed out. Don’t reuse a PIN from anything important.</p>';
+    return h;
+  }
+  var p = CP.me.player, ns = cNextSpin();
+  h += '<div class="cbank"><div><small>Player</small><b>'+esc(p.name)+'</b></div><div><small>Bank</small><b class="cgold">'+fmt(p.bank)+'</b></div><div><small>On tables</small><b>'+fmt(CP.me.onTables||0)+'</b></div></div>';
+  h += '<div class="cbtns"><button class="btn gold" data-c="wheel">🎡 '+(ns>0?'Wheel in '+cDur(ns):'Spin the lucky wheel')+'</button><button class="btn ghost" data-c="leaders">🏅 Leaderboard</button></div>';
+  var g = CF.game, n = g==='poker' ? C_POKER.length : C_BJ.length; if(CF.stakes>=n) CF.stakes=0;
+  var S = cStakes(g, CF.stakes);
+  if(!CF.buyin || CF.buyin<S.minBuy || CF.buyin>S.maxBuy) CF.buyin = Math.min(S.def, Math.max(S.minBuy, Math.min(S.maxBuy, p.bank)));
+  h += '<h3 class="csub">Start a table</h3>';
+  h += '<div class="seg" role="tablist"><button data-cg="poker" class="'+(g==='poker'?'on':'')+'">Texas Hold’em</button><button data-cg="blackjack" class="'+(g==='blackjack'?'on':'')+'">Blackjack</button></div>';
+  h += '<div class="grid3" style="grid-template-columns:1fr 1fr">';
+  h += '<div class="fld"><label for="cStakes">Stakes</label><select id="cStakes">';
+  for(var k=0;k<n;k++){ var Sk = cStakes(g,k); h += '<option value="'+k+'"'+(k===CF.stakes?' selected':'')+(Sk.minBuy>p.bank?' disabled':'')+'>'+Sk.label+' · buy-in '+fmt(Sk.minBuy)+'–'+fmt(Sk.maxBuy)+'</option>'; }
+  h += '</select></div>';
+  h += '<div class="fld"><label for="cBots">Bots</label><select id="cBots">';
+  var maxB = g==='poker' ? 7 : 4;
+  for(var b=0;b<=maxB;b++) h += '<option value="'+b+'"'+(CF.bots===b?' selected':'')+'>'+(b===0?'No bots':b+' bot'+(b>1?'s':''))+'</option>';
+  h += '</select></div></div>';
+  var can = p.bank >= S.minBuy;
+  h += '<div class="fld"><label for="cBuy">Your buy-in: <b class="cgold" id="cBuyV">'+fmt(CF.buyin)+'</b> <span class="dim">(you can bring '+fmt(S.minBuy)+' to '+fmt(S.maxBuy)+')</span></label><input id="cBuy" type="range" min="'+S.minBuy+'" max="'+Math.max(S.minBuy, Math.min(S.maxBuy, p.bank))+'" step="'+(S.minBuy/20)+'" value="'+CF.buyin+'"'+(can?'':' disabled')+'></div>';
+  h += '<div class="togs"><label><input type="checkbox" id="cListed"'+(CF.listed?' checked':'')+'> <b>Open invite</b><span>Show it in the lobby so anyone can join</span></label></div>';
+  if(!can) h += '<p class="hint">You need '+fmt(S.minBuy)+' chips for these stakes. Spin the wheel or pick lower stakes.</p>';
+  h += '<div class="cbtns"><button class="btn gold" data-c="host"'+(can&&!CP.busy?'':' disabled')+'>Open table for friends</button><button class="btn ghost" data-c="solo"'+(can&&!CP.busy?'':' disabled')+'>Play solo vs bots</button></div>';
+  h += '<p class="fine">Signed in as <b>'+esc(p.name)+'</b> · <a href="#" data-c="logout" style="color:var(--gold2)">sign out</a>. Whatever you have when you leave a table goes back to your bank.</p>';
+  return h;
+}
+function compBindLanding(){
+  var f = $('cAuth');
+  if(f) f.addEventListener('submit', function(e){ e.preventDefault(); cAuthGo('signup'); });
+  var st = $('cStakes'); if(st) st.addEventListener('change', function(){ CF.stakes = +st.value; CF.buyin = 0; renderLanding(); });
+  var bt = $('cBots'); if(bt) bt.addEventListener('change', function(){ CF.bots = +bt.value; });
+  var by = $('cBuy'); if(by) by.addEventListener('input', function(){ CF.buyin = +by.value; var v=$('cBuyV'); if(v) v.textContent = fmt(CF.buyin); });
+  var li = $('cListed'); if(li) li.addEventListener('change', function(){ CF.listed = li.checked; });
+}
+function cAuthGo(kind){
+  var n = $('cName'), p = $('cPin'); if(!n || !p) return;
+  CP.err=''; CP.busy=true; renderLanding();
+  var name = n.value, pin = p.value;
+  cCall(kind==='login'?'comp.login':'comp.signup', {name:name, pin:pin}).then(function(r){ CP.busy=false; cGotMe(r); toast(kind==='login' ? 'Welcome back, '+r.player.name+'!' : 'Player created. You have '+fmt(r.player.bank)+' chips!'); })
+    .catch(function(e){ CP.busy=false; CP.err = (e && e.message) || 'Something went wrong.'; renderLanding(); var n2=$('cName'), p2=$('cPin'); if(n2) n2.value=name; if(p2) p2.value=''; });
+}
+function cCreate(solo){
+  CP.busy=true; CP.err=''; renderLanding();
+  cCall('comp.create', {game:CF.game, stakes:CF.stakes, bots: solo ? (CF.bots || (CF.game==='poker'?5:2)) : CF.bots, listed:CF.listed, solo:solo, buyin:CF.buyin, skill:'mixed'})
+    .then(function(r){ CP.busy=false; cCall('comp.me').then(cGotMe).catch(function(){}); enterRoom(r.code); })
+    .catch(function(e){ CP.busy=false; CP.err=(e && e.message)||'Couldn’t open the table.'; renderLanding(); });
+}
+document.addEventListener('click', function(e){
+  var t = e.target.closest && e.target.closest('[data-c],[data-cg]'); if(!t) return;
+  if(t.hasAttribute('data-cg')){ CF.game = t.getAttribute('data-cg'); CF.stakes = 0; CF.buyin = 0; if(CF.game==='blackjack' && CF.bots>4) CF.bots=2; renderLanding(); return; }
+  var c = t.getAttribute('data-c');
+  if(c==='signup' || c==='login'){ e.preventDefault(); if(t.closest('#cmodal')) cModalAuth(c); else cAuthGo(c); return; }
+  e.preventDefault();
+  if(c==='logout'){ cCall('comp.logout').catch(function(){}); cSetTok(null); CP.me=null; renderLanding(); return; }
+  if(c==='wheel'){ CP.modal='wheel'; CP.spin=null; cRenderModal(); return; }
+  if(c==='leaders'){ CP.modal='leaders'; CP.leaders=null; cRenderModal(); cCall('comp.leaders').then(function(r){ CP.leaders=r.leaders||[]; cRenderModal(); }).catch(function(){ CP.leaders=[]; cRenderModal(); }); return; }
+  if(c==='host'){ cCreate(false); return; }
+  if(c==='solo'){ cCreate(true); return; }
+  if(c==='close'){ CP.modal=null; cRenderModal(); return; }
+  if(c==='spin'){ cSpin(); return; }
+  if(c==='buy'){ cBuyGo(); return; }
+  if(c==='top'){ cTopGo(); return; }
+});
+
+/* ---------- in the room ---------- */
+function compHeaderPill(room){
+  var S = cStakes(room.game, room.settings.stakes||0);
+  return '<button class="cpill" data-c="'+(CP.me?'wheel':'signin')+'" title="Competitive table: chips come from your bank">🏆 '+(CP.me?'Bank '+fmt(cBank()):'Sign in')+'</button>';
+}
+document.addEventListener('click', function(e){ var t = e.target.closest && e.target.closest('[data-c="signin"]'); if(t){ e.preventDefault(); CP.modal='auth'; CP.next=null; cRenderModal(); } });
+function compOpenBuyin(i){
+  var room = L.room; if(!room) return;
+  if(mySeat(room)>=0){ toast('You already have a seat.'); return; }
+  CP.buyAt = i; CP.amt = 0; CP.err='';
+  CP.modal = CP.me ? 'buyin' : 'auth'; CP.next = 'buyin'; cRenderModal();
+}
+function compOpenTopup(){ CP.err=''; CP.amt=0; CP.modal = CP.me ? 'topup' : 'auth'; CP.next='topup'; cRenderModal(); }
+function cModalAuth(kind){
+  var n=$('cName'), p=$('cPin'); if(!n||!p) return; CP.busy=true; CP.err=''; var name=n.value, pin=p.value; cRenderModal();
+  cCall(kind==='login'?'comp.login':'comp.signup', {name:name, pin:pin}).then(function(r){ CP.busy=false; cGotMe(r); CP.modal = CP.next || null; cRenderModal(); })
+    .catch(function(e){ CP.busy=false; CP.err=(e&&e.message)||'Something went wrong.'; cRenderModal(); var n2=$('cName'); if(n2) n2.value=name; });
+}
+function cBuyGo(){
+  var room = L.room; if(!room) return;
+  CP.busy=true; cRenderModal();
+  cCall('comp.buyin', {code:room.code, seat:CP.buyAt, amount:CP.amt}).then(function(r){ CP.busy=false; CP.modal=null; cRenderModal(); toast('You’re in with '+fmt(CP.amt)+' chips. Good luck!'); sound('chip'); cCall('comp.me').then(cGotMe).catch(function(){}); })
+    .catch(function(e){ CP.busy=false; CP.err=(e&&e.message)||'Couldn’t buy in.'; cRenderModal(); });
+}
+function cTopGo(){
+  var room = L.room; if(!room) return;
+  CP.busy=true; cRenderModal();
+  cCall('comp.topup', {code:room.code, amount:CP.amt}).then(function(){ CP.busy=false; CP.modal=null; cRenderModal(); toast('Added '+fmt(CP.amt)+' chips.'); sound('chip'); cCall('comp.me').then(cGotMe).catch(function(){}); })
+    .catch(function(e){ CP.busy=false; CP.err=(e&&e.message)||'Couldn’t add chips.'; cRenderModal(); });
+}
+
+/* ---------- the lucky wheel ---------- */
+function wheelSVG(){
+  var n = C_WHEEL.length, R = 100, h = '<svg viewBox="-104 -104 208 208" class="wsvg">';
+  for(var i=0;i<n;i++){
+    var a0 = (i/n)*2*Math.PI - Math.PI/2, a1 = ((i+1)/n)*2*Math.PI - Math.PI/2;
+    var x0 = (R*Math.cos(a0)).toFixed(2), y0 = (R*Math.sin(a0)).toFixed(2), x1 = (R*Math.cos(a1)).toFixed(2), y1 = (R*Math.sin(a1)).toFixed(2);
+    h += '<path d="M0 0 L'+x0+' '+y0+' A'+R+' '+R+' 0 0 1 '+x1+' '+y1+' Z" fill="'+C_WHEEL_COL[i]+'" stroke="#0007" stroke-width="1"/>';
+    var am = ((i+0.5)/n)*360;
+    h += '<text transform="rotate('+am+') translate(0 -66) rotate(90)" text-anchor="middle" dominant-baseline="middle" fill="#fff" font-size="13" font-weight="800" font-family="Inter,sans-serif" transform-origin="0 0">'+(C_WHEEL[i]>=1000?(C_WHEEL[i]/1000)+'K':C_WHEEL[i])+'</text>';
+  }
+  h += '<circle r="16" fill="#1a1205" stroke="#e9bd55" stroke-width="3"/><text text-anchor="middle" dominant-baseline="central" fill="#e9bd55" font-size="12" font-weight="900">FELT</text></svg>';
+  return h;
+}
+function cSpin(){
+  if(!CP.me || (CP.spin && CP.spin.going)) return;
+  CP.spin = {going:true}; CP.err=''; cRenderModal(); sound('chip');
+  cCall('comp.spin').then(function(r){
+    var n = C_WHEEL.length, base = 360*6, jitter = (Math.random()-0.5)*(360/n)*0.6;
+    var deg = base - ((r.wedge+0.5)*(360/n)) + jitter;
+    var disc = document.querySelector('.wdisc'); if(disc){ disc.style.transition='transform 4.6s cubic-bezier(.12,.72,.1,1)'; disc.style.transform='rotate('+deg+'deg)'; }
+    var ticks = 0, tk = setInterval(function(){ if(++ticks>18){ clearInterval(tk); return; } sound('chip'); }, 230);
+    setTimeout(function(){
+      CP.spin = {done:true, prize:r.prize, deg:deg}; cGotMe(r);
+      sound('win'); try{ confetti(); }catch(e){}
+    }, 4800);
+  }).catch(function(e){ CP.spin=null; CP.err=(e&&e.message)||'The wheel is stuck. Try again.'; cRenderModal(); });
+}
+
+/* ---------- modals ---------- */
+function cRenderModal(){
+  var host = document.getElementById('cmodal');
+  if(!host){ host = document.createElement('div'); host.id='cmodal'; document.body.appendChild(host); }
+  var m = CP.modal; if(!m){ host.innerHTML=''; return; }
+  var h = '<div class="modal cmod" data-cbg="1"><div class="box">';
+  var err = CP.err ? '<div class="err">'+esc(CP.err)+'</div>' : '';
+  if(m==='auth'){
+    h += '<h3>🏆 Sign in to play for keeps</h3><p class="hint">Competitive tables use chips from your saved bank. New players start with 2,000.</p>'+err;
+    h += '<form id="cAuthM" class="cauth"><div class="fld"><label for="cName">Player name</label><input id="cName" maxlength="16" value="'+esc((USER&&USER.name&&USER.name())||'')+'"></div><div class="fld"><label for="cPin">PIN (4–6 digits)</label><input id="cPin" type="password" inputmode="numeric" maxlength="6"></div>';
+    h += '<div class="cbtns"><button class="btn gold" data-c="signup"'+(CP.busy?' disabled':'')+'>Create player</button><button class="btn ghost" data-c="login" type="button"'+(CP.busy?' disabled':'')+'>Sign in</button></div></form>';
+  } else if(m==='buyin' || m==='topup'){
+    var room = L.room, S = room ? room.settings : null; if(!S){ CP.modal=null; host.innerHTML=''; return; }
+    var bank = cBank(), mine = room.seats[mySeat(room)], have = mine ? mine.stack : 0;
+    var lo = m==='buyin' ? S.minBuy : Math.max(1, Math.min(S.minBuy/10, S.maxBuy-have)), hi = Math.min(bank, m==='buyin' ? S.maxBuy : S.maxBuy-have);
+    if(!CP.amt) CP.amt = m==='buyin' ? Math.min(hi, Math.max(lo, room.game==='poker' ? S.bigBlind*50 : S.minBet*40)) : hi;
+    CP.amt = Math.max(lo, Math.min(hi, CP.amt));
+    h += '<h3>'+(m==='buyin'?'Buy in':'Add chips')+'</h3>'+err;
+    if(hi < lo){
+      h += '<p class="hint">'+(m==='buyin' ? 'You need at least '+fmt(S.minBuy)+' chips in your bank for this table. You have '+fmt(bank)+'.' : (have>=S.maxBuy ? 'You already have the most chips allowed here.' : 'Your bank is empty.'))+'</p>';
+      h += '<div class="cbtns"><button class="btn gold" data-c="wheel">🎡 Lucky wheel</button><button class="btn ghost" data-c="close">Close</button></div>';
+    } else {
+      h += '<p class="hint">Bank: <b>'+fmt(bank)+'</b>. '+(m==='buyin'?'This table allows '+fmt(S.minBuy)+' to '+fmt(S.maxBuy)+'.':'You can top up to '+fmt(S.maxBuy)+' at this table.')+'</p>';
+      h += '<div class="cbig cgold" id="cAmtV">'+fmt(CP.amt)+'</div><input id="cAmt" type="range" min="'+lo+'" max="'+hi+'" step="'+Math.max(1, Math.round((hi-lo)/50))+'" value="'+CP.amt+'" style="width:100%">';
+      h += '<div class="cbtns"><button class="btn gold" data-c="'+(m==='buyin'?'buy':'top')+'"'+(CP.busy?' disabled':'')+'>'+(m==='buyin'?'Sit down':'Add chips')+'</button><button class="btn ghost" data-c="close">Cancel</button></div>';
+    }
+  } else if(m==='wheel'){
+    var ns = cNextSpin(), sp = CP.spin;
+    h += '<h3>🎡 Lucky wheel</h3>'+err;
+    h += '<div class="wheel"><div class="wptr"></div><div class="wdisc" style="'+(sp && sp.deg ? 'transform:rotate('+sp.deg+'deg)' : '')+'">'+wheelSVG()+'</div></div>';
+    if(sp && sp.done) h += '<div class="cbig cgold">+'+fmt(sp.prize)+' chips!</div><p class="hint" style="text-align:center">Bank: '+fmt(cBank())+'</p>';
+    else if(sp && sp.going) h += '<p class="hint" style="text-align:center">Spinning…</p>';
+    else if(ns>0) h += '<p class="hint" style="text-align:center">Next free spin in <b>'+cDur(ns)+'</b>. If you ever go broke, the wheel is ready right away.</p>';
+    else h += '<p class="hint" style="text-align:center">One free spin every 4 hours, and any time you’re broke.</p>';
+    h += '<div class="cbtns">'+(!(sp && sp.going) && !(sp && sp.done) && ns<=0 ? '<button class="btn gold" data-c="spin">Spin!</button>' : '')+'<button class="btn ghost" data-c="close">'+(sp && sp.done ? 'Nice' : 'Close')+'</button></div>';
+  } else if(m==='leaders'){
+    h += '<h3>🏅 Leaderboard</h3><p class="hint">Total chips: bank plus chips on tables.</p>';
+    if(!CP.leaders) h += '<div class="loading" style="padding:20px"><div class="spin"></div></div>';
+    else if(!CP.leaders.length) h += '<p class="hint">No players yet. Be the first!</p>';
+    else { h += '<ol class="lead">'; CP.leaders.forEach(function(x, i){ var me = CP.me && CP.me.player.id===x.id; h += '<li class="'+(me?'me':'')+'"><span class="lr">'+(i===0?'🥇':i===1?'🥈':i===2?'🥉':(i+1))+'</span><span class="ln">'+esc(x.name)+'</span><span class="lt">'+fmt(x.total)+'</span></li>'; }); h += '</ol>'; }
+    h += '<div class="cbtns"><button class="btn ghost" data-c="close">Close</button></div>';
+  }
+  h += '</div></div>';
+  host.innerHTML = h;
+  var a = $('cAmt'); if(a) a.addEventListener('input', function(){ CP.amt = +a.value; var v=$('cAmtV'); if(v) v.textContent = fmt(CP.amt); });
+  var f = $('cAuthM'); if(f) f.addEventListener('submit', function(e){ e.preventDefault(); cModalAuth('signup'); });
+}
+document.addEventListener('click', function(e){ if(e.target && e.target.getAttribute && e.target.getAttribute('data-cbg') && !(CP.spin && CP.spin.going)){ CP.modal=null; cRenderModal(); } });
+setInterval(function(){ if(CP.me && CP.modal==='wheel' && !(CP.spin && CP.spin.going)) cRenderModal(); }, 30000);
