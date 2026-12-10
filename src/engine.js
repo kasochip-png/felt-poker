@@ -284,14 +284,15 @@ function newSeat(o){
 function makeBot(st, now, skill, pro){
   if(!pro && !skill && normLevel(st.settings && st.settings.botLevel)==='pros'){
     var used0 = st.seats.filter(Boolean).map(function(x){ return x.pro; });
-    var free0 = PROS.filter(function(x){ return used0.indexOf(x.key)<0; });
-    pro = (free0.length ? free0 : PROS)[randInt(free0.length || PROS.length)].key;
+    var pros0 = PROS.filter(function(x){ return x.group!=='character'; });
+    var free0 = pros0.filter(function(x){ return used0.indexOf(x.key)<0; });
+    pro = (free0.length ? free0 : pros0)[randInt(free0.length || pros0.length)].key;
   }
   if(pro){
     var P0 = PROS.filter(function(x){ return x.key===pro; })[0];
     if(P0){
       var taken = st.seats.some(function(x){ return x && x.bot && x.botName===P0.name; });
-      return newSeat({id:'bot_'+rand().toString(36).slice(2,9), bot:true, botName:taken?P0.name+' II':P0.name, style:P0.style, skill:'expert', pro:P0.key, stack:st.settings.startingStack, now:now});
+      return newSeat({id:'bot_'+rand().toString(36).slice(2,9), bot:true, botName:taken?P0.name+' II':P0.name, style:P0.style, skill:P0.skill||'expert', pro:P0.key, stack:st.settings.startingStack, now:now});
     }
   }
   var used = st.seats.filter(Boolean).map(function(s){ return s.botName; });
@@ -692,7 +693,22 @@ var PROS = [
   // playing for fun and action, huge pots, sticky calls and occasional giant bluffs). Original character, not a real person.
   {key:'highroller',name:'The High Roller', style:'maniac', vpip:0.62, aggr:0.7, x:{pfr:0.7, bluff:1.8, cbet:1.2, size:1.7, trap:0.6, call:1.45, raise:1.1, threeb:1.3, open:1.6, barrel:1.4, lead:1.2},
    tag:'Big-game gambler', stats:'Plays ~55% of hands · opens ~4x · bets ~full pot · calls down light',
-   how:'Here for the action. Plays a huge share of hands, opens big, calls you down with anything that has a sliver of a chance, and every so often fires a giant bluff to win a monster pot. Big swings both ways. Value-bet it relentlessly and don’t try to bluff it off a hand.'}
+   how:'Here for the action. Plays a huge share of hands, opens big, calls you down with anything that has a sliver of a chance, and every so often fires a giant bluff to win a monster pot. Big swings both ways. Value-bet it relentlessly and don’t try to bluff it off a hand.'},
+  // Modern solver-trained online style: balanced ranges, mixed bet sizes, light 3-bets, rarely exploitable.
+  {key:'wizard', name:'The Wizard', style:'shark', vpip:0.32, aggr:0.75, x:{pfr:1.05, bluff:1.15, cbet:1.0, size:1.0, trap:1.25, call:1.05, raise:1.05, threeb:1.3, open:0.85, barrel:1.1, lead:0.7},
+   tag:'Balanced / solver-style', stats:'Plays ~25% of hands · opens 2.2x · mixes bet sizes',
+   how:'Plays the modern online way: balanced ranges, a mix of small and big bets, and light 3-bets, so its bets could mean anything. Rarely makes a clear mistake. The best you can do is play solid and avoid big bluffs into it.'},
+  // Big-stack bully: uses chip lead and position to pound the table with raises and re-raises.
+  {key:'bully', name:'The Bully', style:'maniac', vpip:0.44, aggr:0.85, x:{pfr:1.1, bluff:1.5, cbet:1.45, size:1.3, trap:0.4, call:0.9, raise:1.25, threeb:1.6, open:1.3, barrel:1.3, lead:1.0},
+   tag:'Big-stack bully', stats:'Plays ~35% of hands · raises ~29% · re-raises a lot',
+   how:'Raises and re-raises over and over to push the table around, especially once it has a big stack. Folds to real pushback more than it lets on. Pick a good hand and play back at it.'},
+  // ---- characters (not pro styles) ----
+  {key:'mason', group:'character', name:'Mason', style:'maniac', vpip:0.46, aggr:0.9, x:{pfr:1.1, bluff:3.2, cbet:1.7, size:1.25, trap:0.2, call:0.95, raise:1.2, threeb:1.6, open:1.1, barrel:2.2, lead:1.6},
+   tag:'Bluffs a LOT', stats:'Plays ~35% of hands · raises ~30% · aggression ~3.5 (most at the table)',
+   how:'Mason can’t help himself: he bets and raises with nothing all the time, and fires again on the turn and river. Sometimes he really has it. Call him down with any decent pair and let him bluff off his chips.'},
+  {key:'arthur', group:'character', skill:'beginner', name:'Arthur', style:'station', vpip:0.75, aggr:0.2, x:{pfr:0.35, oops:3.0, bluff:1.0, cbet:1.0, size:1.0, trap:1.0, call:1.0, raise:1.0, threeb:0.6, open:1.0, barrel:1.0, lead:1.0},
+   tag:'Still learning the rules', stats:'Plays ~55% of hands · almost never raises · loses ~3 big blinds a hand',
+   how:'Arthur is new. He plays almost every hand, calls with anything, forgets what beats what, and folds good hands by mistake. He usually loses his chips. Bet your good hands and he’ll pay you.'}
 ];
 function proOf(s){ if(!s || !s.pro) return null; for(var k=0;k<PROS.length;k++) if(PROS[k].key===s.pro) return PROS[k]; return null; }
 
@@ -816,7 +832,8 @@ function botDecide(st, i, rnd){
     return clamp(round5(base), L.minTo, L.maxTo);
   }
   // beginners sometimes just make a mistake: fold a fine hand, or call something silly
-  if(P.oops && rnd()<P.oops){
+  var PRx = proOf(s);
+  if(P.oops && rnd()<P.oops*(PRx && PRx.x.oops || 1)){
     if(L.canCheck) return {type:'check'};
     if(rnd()<0.5 && L.toCall < s.stack) return {type:'call'};
     return {type:'fold'};

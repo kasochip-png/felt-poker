@@ -103,8 +103,8 @@ io.on('connection', socket => {
     if (!s || s.length > MAX_DOC) return cb && cb({ error: 'invalid_argument' });
     docs.set(m.path, { data: JSON.parse(s), at: Date.now() });
     stats.writes++;
+    cb && cb({ ok: true });   // ack first so the writer knows its move landed before the broadcast arrives
     pushDoc(m.path);
-    cb && cb({ ok: true });
   });
   socket.on('del', (p, cb) => {
     if (!uid || !okDoc(p)) return cb && cb({ error: 'invalid_argument' });

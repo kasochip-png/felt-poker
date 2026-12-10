@@ -452,6 +452,24 @@ html.lite .plane{transform:rotateX(18deg) !important;transition:none !important}
 html.lite .plane::after, html.lite .seat.allin::before{display:none !important}
 html.lite .seat.win .pod, html.lite .seat.allin .pod, html.lite .sp-cards{animation:none !important}
 html.lite .pod, html.lite .card{border:1px solid #0006}
+
+/* bot picker */
+.botpick{max-width:560px}
+.ptabs{display:flex;gap:6px;background:#0008;border:1px solid #ffffff14;border-radius:999px;padding:4px;margin:0 0 12px}
+.ptab{flex:1;border:0;background:transparent;color:var(--dim);font:600 13px Inter,sans-serif;padding:8px 6px;border-radius:999px;cursor:pointer}
+.ptab.on{background:linear-gradient(180deg,#f4d27a,#c9972f);color:#1a1205}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px;max-height:38vh;overflow:auto;padding:2px}
+.pcell{display:flex;flex-direction:column;align-items:center;gap:3px;padding:10px 6px;border-radius:14px;border:1px solid #ffffff1a;background:linear-gradient(180deg,#1a2232,#0e1420);color:var(--ink,#fff);cursor:pointer;text-align:center;transition:transform .15s,border-color .15s}
+.pcell:hover{transform:translateY(-2px)}
+.pcell.on{border-color:var(--gold);box-shadow:0 0 0 2px #e9bd5544}
+.pcell.seated{opacity:.55}
+.pcell b{font-size:13px}.pcell small{font-size:10.5px;color:var(--dim);line-height:1.25}
+.pic{font-size:26px;line-height:1}.pic.big{font-size:38px}
+.pips{display:inline-flex;gap:3px;margin-top:2px}.pips i{width:6px;height:6px;border-radius:50%;background:#ffffff22}.pips i.on{background:var(--gold)}
+.pdetail{margin-top:12px;padding:12px 14px;border-radius:16px;background:#0006;border:1px solid #e9bd5533}
+.pdh{display:flex;align-items:center;gap:12px;margin-bottom:6px}.pdh>div{flex:1}.pdh b{font-family:Cinzel,Georgia,serif;color:var(--gold2);font-size:17px}
+.pdetail p{margin:4px 0 12px;font-size:13.5px;line-height:1.5;color:#dfe6f2}
+.sk-char{background:linear-gradient(180deg,#4b6cff,#2a3fa8) !important;color:#fff !important}
 #netbar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:999;background:#3a2a0a;border:1px solid #e9bd55;color:#ffe7a8;font:700 13px Inter,system-ui,sans-serif;padding:6px 14px;border-radius:20px;box-shadow:0 6px 20px #000a}
 .namegate{display:flex;align-items:center;justify-content:center}
 .namegate input{font-size:18px;text-align:center}
@@ -821,14 +839,15 @@ function newSeat(o){
 function makeBot(st, now, skill, pro){
   if(!pro && !skill && normLevel(st.settings && st.settings.botLevel)==='pros'){
     var used0 = st.seats.filter(Boolean).map(function(x){ return x.pro; });
-    var free0 = PROS.filter(function(x){ return used0.indexOf(x.key)<0; });
-    pro = (free0.length ? free0 : PROS)[randInt(free0.length || PROS.length)].key;
+    var pros0 = PROS.filter(function(x){ return x.group!=='character'; });
+    var free0 = pros0.filter(function(x){ return used0.indexOf(x.key)<0; });
+    pro = (free0.length ? free0 : pros0)[randInt(free0.length || pros0.length)].key;
   }
   if(pro){
     var P0 = PROS.filter(function(x){ return x.key===pro; })[0];
     if(P0){
       var taken = st.seats.some(function(x){ return x && x.bot && x.botName===P0.name; });
-      return newSeat({id:'bot_'+rand().toString(36).slice(2,9), bot:true, botName:taken?P0.name+' II':P0.name, style:P0.style, skill:'expert', pro:P0.key, stack:st.settings.startingStack, now:now});
+      return newSeat({id:'bot_'+rand().toString(36).slice(2,9), bot:true, botName:taken?P0.name+' II':P0.name, style:P0.style, skill:P0.skill||'expert', pro:P0.key, stack:st.settings.startingStack, now:now});
     }
   }
   var used = st.seats.filter(Boolean).map(function(s){ return s.botName; });
@@ -1229,7 +1248,22 @@ var PROS = [
   // playing for fun and action, huge pots, sticky calls and occasional giant bluffs). Original character, not a real person.
   {key:'highroller',name:'The High Roller', style:'maniac', vpip:0.62, aggr:0.7, x:{pfr:0.7, bluff:1.8, cbet:1.2, size:1.7, trap:0.6, call:1.45, raise:1.1, threeb:1.3, open:1.6, barrel:1.4, lead:1.2},
    tag:'Big-game gambler', stats:'Plays ~55% of hands · opens ~4x · bets ~full pot · calls down light',
-   how:'Here for the action. Plays a huge share of hands, opens big, calls you down with anything that has a sliver of a chance, and every so often fires a giant bluff to win a monster pot. Big swings both ways. Value-bet it relentlessly and don’t try to bluff it off a hand.'}
+   how:'Here for the action. Plays a huge share of hands, opens big, calls you down with anything that has a sliver of a chance, and every so often fires a giant bluff to win a monster pot. Big swings both ways. Value-bet it relentlessly and don’t try to bluff it off a hand.'},
+  // Modern solver-trained online style: balanced ranges, mixed bet sizes, light 3-bets, rarely exploitable.
+  {key:'wizard', name:'The Wizard', style:'shark', vpip:0.32, aggr:0.75, x:{pfr:1.05, bluff:1.15, cbet:1.0, size:1.0, trap:1.25, call:1.05, raise:1.05, threeb:1.3, open:0.85, barrel:1.1, lead:0.7},
+   tag:'Balanced / solver-style', stats:'Plays ~25% of hands · opens 2.2x · mixes bet sizes',
+   how:'Plays the modern online way: balanced ranges, a mix of small and big bets, and light 3-bets, so its bets could mean anything. Rarely makes a clear mistake. The best you can do is play solid and avoid big bluffs into it.'},
+  // Big-stack bully: uses chip lead and position to pound the table with raises and re-raises.
+  {key:'bully', name:'The Bully', style:'maniac', vpip:0.44, aggr:0.85, x:{pfr:1.1, bluff:1.5, cbet:1.45, size:1.3, trap:0.4, call:0.9, raise:1.25, threeb:1.6, open:1.3, barrel:1.3, lead:1.0},
+   tag:'Big-stack bully', stats:'Plays ~35% of hands · raises ~29% · re-raises a lot',
+   how:'Raises and re-raises over and over to push the table around, especially once it has a big stack. Folds to real pushback more than it lets on. Pick a good hand and play back at it.'},
+  // ---- characters (not pro styles) ----
+  {key:'mason', group:'character', name:'Mason', style:'maniac', vpip:0.46, aggr:0.9, x:{pfr:1.1, bluff:3.2, cbet:1.7, size:1.25, trap:0.2, call:0.95, raise:1.2, threeb:1.6, open:1.1, barrel:2.2, lead:1.6},
+   tag:'Bluffs a LOT', stats:'Plays ~35% of hands · raises ~30% · aggression ~3.5 (most at the table)',
+   how:'Mason can’t help himself: he bets and raises with nothing all the time, and fires again on the turn and river. Sometimes he really has it. Call him down with any decent pair and let him bluff off his chips.'},
+  {key:'arthur', group:'character', skill:'beginner', name:'Arthur', style:'station', vpip:0.75, aggr:0.2, x:{pfr:0.35, oops:3.0, bluff:1.0, cbet:1.0, size:1.0, trap:1.0, call:1.0, raise:1.0, threeb:0.6, open:1.0, barrel:1.0, lead:1.0},
+   tag:'Still learning the rules', stats:'Plays ~55% of hands · almost never raises · loses ~3 big blinds a hand',
+   how:'Arthur is new. He plays almost every hand, calls with anything, forgets what beats what, and folds good hands by mistake. He usually loses his chips. Bet your good hands and he’ll pay you.'}
 ];
 function proOf(s){ if(!s || !s.pro) return null; for(var k=0;k<PROS.length;k++) if(PROS[k].key===s.pro) return PROS[k]; return null; }
 
@@ -1353,7 +1387,8 @@ function botDecide(st, i, rnd){
     return clamp(round5(base), L.minTo, L.maxTo);
   }
   // beginners sometimes just make a mistake: fold a fine hand, or call something silly
-  if(P.oops && rnd()<P.oops){
+  var PRx = proOf(s);
+  if(P.oops && rnd()<P.oops*(PRx && PRx.x.oops || 1)){
     if(L.canCheck) return {type:'check'};
     if(rnd()<0.5 && L.toCall < s.stack) return {type:'call'};
     return {type:'fold'};
@@ -1790,7 +1825,7 @@ async function casMutate(code, fn){
     var next = res.state || res;
     next.updatedAt = now(); next.rev = (cur.rev||0)+1;
     var r = await ref.cas(next, cur.rev||0);
-    if(r && r.ok){ gotServer(code, next); return {ok:true, state:next}; }
+    if(r && r.ok){ var k = PEND.indexOf(fn); if(k>=0) PEND.splice(k,1); gotServer(code, next); return {ok:true, state:next}; }
     cur = r ? r.data : null; if(cur) gotServer(code, cur);
   }
   return {ok:false, error:'The table is busy — try again.'};
@@ -2067,7 +2102,7 @@ function skillOpts(v){ v = FE.normLevel(v||'mixed'); return ['beginner','regular
 function skillBadge(room, s, i){
   if(!s.bot) return '';
   var PR = FE.proOf(s);
-  if(PR) return '<button class="sk sk-pro" data-a="proinfo" data-i="'+i+'" title="'+esc(PR.how)+'">PRO</button>';
+  if(PR) return '<button class="sk sk-pro'+(PR.group==='character'?' sk-char':'')+'" data-a="proinfo" data-i="'+i+'" title="'+esc(PR.how)+'">'+(PR.group==='character' ? (BOT_ICON[PR.key]||'')+' '+esc(PR.tag.split(' ')[0]==='Bluffs'?'BLUFFER':'ROOKIE') : 'PRO')+'</button>';
   var k = FE.skillOf(room, s), host = room.hostId===MY_ID && mySeat(room)>=0;
   var lbl = k==='beginner'?'Beginner':k==='expert'?'Expert':'Regular';
   return '<button class="sk sk-'+k+'"'+(host?' data-a="skill" data-i="'+i+'" title="Tap to change this bot’s skill"':' tabindex="-1" disabled')+'>'+lbl+'</button>';
@@ -2191,23 +2226,47 @@ function bjSetBet(amount, ready){
     return cur;
   });
 }
+var BOT_ICON = {showman:'🎩', grinder:'🧱', maniac:'🔥', professor:'🎓', trapper:'🪤', sheriff:'⭐', highroller:'💎', wizard:'🧙', bully:'🦍', mason:'🃏', arthur:'🐣', beginner:'🙂', regular:'😐', expert:'😎', random:'🎲'};
+var BOT_LVL = {showman:4, grinder:3, maniac:3, professor:5, trapper:4, sheriff:3, highroller:3, wizard:5, bully:4, mason:3, arthur:1, beginner:1, regular:2, expert:4, random:0};
+var BASIC = [
+  {key:'beginner', name:'Beginner', tag:'Makes real mistakes', how:'Plays loose, sizes bets randomly and sometimes folds good hands. Good for learning.'},
+  {key:'regular', name:'Regular', tag:'Solid, plays the odds', how:'Plays a sensible range, bets good hands and folds bad ones. A fair, friendly game.'},
+  {key:'expert', name:'Expert', tag:'Tough, adapts to you', how:'Tracks how everyone plays, bluffs at the right times and value-bets thin. Never sees your cards.'},
+  {key:'random', name:'Surprise me', tag:'Any style', how:'A random bot with a random personality.'}];
+function pips(n){ if(!n) return ''; var h='<span class="pips" title="Difficulty '+n+' of 5">'; for(var k=1;k<=5;k++) h+='<i'+(k<=n?' class="on"':'')+'></i>'; return h+'</span>'; }
 function botPicker(room){
-  var at = L.pickAt, h = '<div class="modal" data-a="close"><div class="box" data-stop="1"><h3>Who sits down?</h3>';
-  h += '<div class="ll">Regular bots</div><div class="skrow">'+['beginner','regular','expert'].map(function(k){ return '<button class="btn ghost" data-pick="'+k+'">'+SKILL_TXT[k]+'</button>'; }).join('')+'<button class="btn ghost" data-pick="random">Surprise me</button></div>';
-  if(room.game==='poker'){
-    h += '<div class="ll" style="margin-top:14px">Signature pros</div><p class="fine" style="margin:-2px 0 8px">Original characters, each built on a famous professional playing style.</p><div class="pros">';
-    FE.PROS.forEach(function(p){
-      var seated = room.seats.some(function(x){ return x && x.pro===p.key; });
-      h += '<button class="procard'+(seated?' seated':'')+'" data-pick="pro:'+p.key+'"><b>'+esc(p.name)+(seated?' <span>at the table</span>':'')+'</b><i class="protag">'+esc(p.tag)+'</i><em class="prostats">'+esc(p.stats)+'</em><span>'+esc(p.how)+'</span></button>';
-    });
-    h += '</div>';
+  var poker = room.game==='poker';
+  var tab = poker ? (L.pickTab || 'pros') : 'basic';
+  var list = tab==='basic' ? BASIC : FE.PROS.filter(function(p){ return tab==='chars' ? p.group==='character' : p.group!=='character'; });
+  var sel = list.filter(function(p){ return p.key===L.pickSel; })[0] || list[0];
+  var h = '<div class="modal" data-a="close"><div class="box botpick" data-stop="1"><h3>Who sits down?</h3>';
+  if(poker) h += '<div class="ptabs">'+[['pros','Pro styles'],['chars','Characters'],['basic','Basic bots']].map(function(t){ return '<button class="ptab'+(tab===t[0]?' on':'')+'" data-ptab="'+t[0]+'">'+t[1]+'</button>'; }).join('')+'</div>';
+  h += '<div class="pgrid">';
+  list.forEach(function(p){
+    var seated = room.seats.some(function(x){ return x && x.pro===p.key; });
+    h += '<button class="pcell'+(p===sel?' on':'')+(seated?' seated':'')+'" data-psel="'+p.key+'"><span class="pic">'+(BOT_ICON[p.key]||'🤖')+'</span><b>'+esc(p.name)+'</b><small>'+esc(p.tag)+'</small>'+pips(BOT_LVL[p.key])+'</button>';
+  });
+  h += '</div>';
+  if(sel){
+    var pick = tab==='basic' ? sel.key : 'pro:'+sel.key;
+    var seatedSel = tab!=='basic' && room.seats.some(function(x){ return x && x.pro===sel.key; });
+    h += '<div class="pdetail"><div class="pdh"><span class="pic big">'+(BOT_ICON[sel.key]||'🤖')+'</span><div><b>'+esc(sel.name)+'</b><i class="protag">'+esc(sel.tag)+'</i></div>'+pips(BOT_LVL[sel.key])+'</div>';
+    if(sel.stats) h += '<em class="prostats">'+esc(sel.stats)+'</em>';
+    h += '<p>'+esc(sel.how)+'</p>';
+    h += '<button class="btn gold wide" data-pick="'+pick+'">Seat '+esc(sel.name)+(seatedSel?' (another one)':'')+'</button></div>';
   }
+  if(tab!=='basic') h += '<p class="fine" style="margin:8px 0 0">Original characters, not real people. Pro styles are based on public descriptions of how famous players play.</p>';
   h += '<button class="btn ghost wide" style="margin-top:10px" data-a="close">Cancel</button></div></div>';
   return h;
 }
+document.addEventListener('click', function(e){
+  var t = e.target.closest && (e.target.closest('[data-ptab]') || e.target.closest('[data-psel]')); if(!t || L.modal!=='botpick') return;
+  if(t.hasAttribute('data-ptab')){ L.pickTab = t.getAttribute('data-ptab'); L.pickSel = null; } else { L.pickSel = t.getAttribute('data-psel'); }
+  sound('chip'); renderModal(L.room);
+});
 function proInfo(room, i){
   var s = room.seats[i], p = FE.proOf(s); if(!p) return '';
-  return '<div class="modal" data-a="close"><div class="box" data-stop="1"><h3>'+esc(s.botName)+'</h3><p class="protag">'+esc(p.tag)+'</p><p class="prostats">'+esc(p.stats)+'</p><p style="margin:0 0 14px;line-height:1.5">'+esc(p.how)+'</p><p class="fine">An original character modeled on a classic pro style, not a real person. Plays at Expert strength and never sees your cards.</p><button class="btn gold wide" data-a="close">Got it</button></div></div>';
+  return '<div class="modal" data-a="close"><div class="box" data-stop="1"><h3>'+esc(s.botName)+'</h3><p class="protag">'+esc(p.tag)+'</p><p class="prostats">'+esc(p.stats)+'</p><p style="margin:0 0 14px;line-height:1.5">'+esc(p.how)+'</p><p class="fine">'+(p.group==='character' ? 'An original character, not a real person. Never sees your cards.' : 'An original character modeled on a classic pro style, not a real person. Plays at Expert strength and never sees your cards.')+'</p><button class="btn gold wide" data-a="close">Got it</button></div></div>';
 }
 document.addEventListener('click', function(e){
   var pk = e.target.closest && e.target.closest('[data-pick]'); if(!pk) return;

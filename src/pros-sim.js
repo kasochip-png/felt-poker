@@ -16,5 +16,5 @@ function run(H, lineup){
   var out={}; Object.keys(S).forEach(k=>{ var G=S[k]; out[k]={vpip:Math.round(G.vp/G.h*100), pfr:Math.round(G.pf/G.h*100), af:+(G.ag/Math.max(1,G.pc)).toFixed(1), openX:+(G.open/Math.max(1,G.openN)).toFixed(1), betPot:Math.round(G.bs/Math.max(1,G.bsN)*100), wtsd:Math.round(G.wtsd/Math.max(1,G.sawF)*100), bb100:Math.round(G.net/G.h*10)}; });
   out.illegal=illegal; return out;
 }
-var lineups = {pros:['showman','grinder','maniac','professor','trapper','sheriff'], mix:['professor','showman','sheriff','regular','regular','beginner'], hr:['highroller','grinder','professor','regular','expert','beginner'], hr2:['highroller','showman','sheriff','trapper','regular','regular'], mix2:['grinder','maniac','trapper','regular','expert','beginner']};
+var lineups = {pros:['showman','grinder','maniac','professor','trapper','sheriff'], mix:['professor','showman','sheriff','regular','regular','beginner'], ch:['mason','arthur','wizard','bully','regular','expert'], ch2:['mason','arthur','grinder','professor','highroller','beginner'], hr:['highroller','grinder','professor','regular','expert','beginner'], hr2:['highroller','showman','sheriff','trapper','regular','regular'], mix2:['grinder','maniac','trapper','regular','expert','beginner']};
 console.log(JSON.stringify(run(+process.argv[3]||3000, lineups[process.argv[2]||'pros'])));

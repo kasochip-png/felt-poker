@@ -139,7 +139,7 @@ async function casMutate(code, fn){
     var next = res.state || res;
     next.updatedAt = now(); next.rev = (cur.rev||0)+1;
     var r = await ref.cas(next, cur.rev||0);
-    if(r && r.ok){ gotServer(code, next); return {ok:true, state:next}; }
+    if(r && r.ok){ var k = PEND.indexOf(fn); if(k>=0) PEND.splice(k,1); gotServer(code, next); return {ok:true, state:next}; }
     cur = r ? r.data : null; if(cur) gotServer(code, cur);
   }
   return {ok:false, error:'The table is busy — try again.'};
@@ -416,7 +416,7 @@ function skillOpts(v){ v = FE.normLevel(v||'mixed'); return ['beginner','regular
 function skillBadge(room, s, i){
   if(!s.bot) return '';
   var PR = FE.proOf(s);
-  if(PR) return '<button class="sk sk-pro" data-a="proinfo" data-i="'+i+'" title="'+esc(PR.how)+'">PRO</button>';
+  if(PR) return '<button class="sk sk-pro'+(PR.group==='character'?' sk-char':'')+'" data-a="proinfo" data-i="'+i+'" title="'+esc(PR.how)+'">'+(PR.group==='character' ? (BOT_ICON[PR.key]||'')+' '+esc(PR.tag.split(' ')[0]==='Bluffs'?'BLUFFER':'ROOKIE') : 'PRO')+'</button>';
   var k = FE.skillOf(room, s), host = room.hostId===MY_ID && mySeat(room)>=0;
   var lbl = k==='beginner'?'Beginner':k==='expert'?'Expert':'Regular';
   return '<button class="sk sk-'+k+'"'+(host?' data-a="skill" data-i="'+i+'" title="Tap to change this bot’s skill"':' tabindex="-1" disabled')+'>'+lbl+'</button>';
@@ -540,23 +540,47 @@ function bjSetBet(amount, ready){
     return cur;
   });
 }
+var BOT_ICON = {showman:'🎩', grinder:'🧱', maniac:'🔥', professor:'🎓', trapper:'🪤', sheriff:'⭐', highroller:'💎', wizard:'🧙', bully:'🦍', mason:'🃏', arthur:'🐣', beginner:'🙂', regular:'😐', expert:'😎', random:'🎲'};
+var BOT_LVL = {showman:4, grinder:3, maniac:3, professor:5, trapper:4, sheriff:3, highroller:3, wizard:5, bully:4, mason:3, arthur:1, beginner:1, regular:2, expert:4, random:0};
+var BASIC = [
+  {key:'beginner', name:'Beginner', tag:'Makes real mistakes', how:'Plays loose, sizes bets randomly and sometimes folds good hands. Good for learning.'},
+  {key:'regular', name:'Regular', tag:'Solid, plays the odds', how:'Plays a sensible range, bets good hands and folds bad ones. A fair, friendly game.'},
+  {key:'expert', name:'Expert', tag:'Tough, adapts to you', how:'Tracks how everyone plays, bluffs at the right times and value-bets thin. Never sees your cards.'},
+  {key:'random', name:'Surprise me', tag:'Any style', how:'A random bot with a random personality.'}];
+function pips(n){ if(!n) return ''; var h='<span class="pips" title="Difficulty '+n+' of 5">'; for(var k=1;k<=5;k++) h+='<i'+(k<=n?' class="on"':'')+'></i>'; return h+'</span>'; }
 function botPicker(room){
-  var at = L.pickAt, h = '<div class="modal" data-a="close"><div class="box" data-stop="1"><h3>Who sits down?</h3>';
-  h += '<div class="ll">Regular bots</div><div class="skrow">'+['beginner','regular','expert'].map(function(k){ return '<button class="btn ghost" data-pick="'+k+'">'+SKILL_TXT[k]+'</button>'; }).join('')+'<button class="btn ghost" data-pick="random">Surprise me</button></div>';
-  if(room.game==='poker'){
-    h += '<div class="ll" style="margin-top:14px">Signature pros</div><p class="fine" style="margin:-2px 0 8px">Original characters, each built on a famous professional playing style.</p><div class="pros">';
-    FE.PROS.forEach(function(p){
-      var seated = room.seats.some(function(x){ return x && x.pro===p.key; });
-      h += '<button class="procard'+(seated?' seated':'')+'" data-pick="pro:'+p.key+'"><b>'+esc(p.name)+(seated?' <span>at the table</span>':'')+'</b><i class="protag">'+esc(p.tag)+'</i><em class="prostats">'+esc(p.stats)+'</em><span>'+esc(p.how)+'</span></button>';
-    });
-    h += '</div>';
+  var poker = room.game==='poker';
+  var tab = poker ? (L.pickTab || 'pros') : 'basic';
+  var list = tab==='basic' ? BASIC : FE.PROS.filter(function(p){ return tab==='chars' ? p.group==='character' : p.group!=='character'; });
+  var sel = list.filter(function(p){ return p.key===L.pickSel; })[0] || list[0];
+  var h = '<div class="modal" data-a="close"><div class="box botpick" data-stop="1"><h3>Who sits down?</h3>';
+  if(poker) h += '<div class="ptabs">'+[['pros','Pro styles'],['chars','Characters'],['basic','Basic bots']].map(function(t){ return '<button class="ptab'+(tab===t[0]?' on':'')+'" data-ptab="'+t[0]+'">'+t[1]+'</button>'; }).join('')+'</div>';
+  h += '<div class="pgrid">';
+  list.forEach(function(p){
+    var seated = room.seats.some(function(x){ return x && x.pro===p.key; });
+    h += '<button class="pcell'+(p===sel?' on':'')+(seated?' seated':'')+'" data-psel="'+p.key+'"><span class="pic">'+(BOT_ICON[p.key]||'🤖')+'</span><b>'+esc(p.name)+'</b><small>'+esc(p.tag)+'</small>'+pips(BOT_LVL[p.key])+'</button>';
+  });
+  h += '</div>';
+  if(sel){
+    var pick = tab==='basic' ? sel.key : 'pro:'+sel.key;
+    var seatedSel = tab!=='basic' && room.seats.some(function(x){ return x && x.pro===sel.key; });
+    h += '<div class="pdetail"><div class="pdh"><span class="pic big">'+(BOT_ICON[sel.key]||'🤖')+'</span><div><b>'+esc(sel.name)+'</b><i class="protag">'+esc(sel.tag)+'</i></div>'+pips(BOT_LVL[sel.key])+'</div>';
+    if(sel.stats) h += '<em class="prostats">'+esc(sel.stats)+'</em>';
+    h += '<p>'+esc(sel.how)+'</p>';
+    h += '<button class="btn gold wide" data-pick="'+pick+'">Seat '+esc(sel.name)+(seatedSel?' (another one)':'')+'</button></div>';
   }
+  if(tab!=='basic') h += '<p class="fine" style="margin:8px 0 0">Original characters, not real people. Pro styles are based on public descriptions of how famous players play.</p>';
   h += '<button class="btn ghost wide" style="margin-top:10px" data-a="close">Cancel</button></div></div>';
   return h;
 }
+document.addEventListener('click', function(e){
+  var t = e.target.closest && (e.target.closest('[data-ptab]') || e.target.closest('[data-psel]')); if(!t || L.modal!=='botpick') return;
+  if(t.hasAttribute('data-ptab')){ L.pickTab = t.getAttribute('data-ptab'); L.pickSel = null; } else { L.pickSel = t.getAttribute('data-psel'); }
+  sound('chip'); renderModal(L.room);
+});
 function proInfo(room, i){
   var s = room.seats[i], p = FE.proOf(s); if(!p) return '';
-  return '<div class="modal" data-a="close"><div class="box" data-stop="1"><h3>'+esc(s.botName)+'</h3><p class="protag">'+esc(p.tag)+'</p><p class="prostats">'+esc(p.stats)+'</p><p style="margin:0 0 14px;line-height:1.5">'+esc(p.how)+'</p><p class="fine">An original character modeled on a classic pro style, not a real person. Plays at Expert strength and never sees your cards.</p><button class="btn gold wide" data-a="close">Got it</button></div></div>';
+  return '<div class="modal" data-a="close"><div class="box" data-stop="1"><h3>'+esc(s.botName)+'</h3><p class="protag">'+esc(p.tag)+'</p><p class="prostats">'+esc(p.stats)+'</p><p style="margin:0 0 14px;line-height:1.5">'+esc(p.how)+'</p><p class="fine">'+(p.group==='character' ? 'An original character, not a real person. Never sees your cards.' : 'An original character modeled on a classic pro style, not a real person. Plays at Expert strength and never sees your cards.')+'</p><button class="btn gold wide" data-a="close">Got it</button></div></div>';
 }
 document.addEventListener('click', function(e){
   var pk = e.target.closest && e.target.closest('[data-pick]'); if(!pk) return;
