@@ -431,3 +431,10 @@ button{font:inherit;color:inherit}
 .protag{display:block;font-style:normal;font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:#e8c46a;margin:2px 0}
 .prostats{display:block;font-style:normal;font-size:12px;opacity:.8;margin:0 0 6px}
 p.protag,p.prostats{margin:0 0 6px}
+
+/* Smooth mode: same look, far less work for the graphics chip */
+html.lite *, html.lite *::before, html.lite *::after{box-shadow:none !important;text-shadow:none !important;backdrop-filter:none !important;-webkit-backdrop-filter:none !important;filter:none !important}
+html.lite .plane{transform:rotateX(18deg) !important;transition:none !important}
+html.lite .plane::after, html.lite .seat.allin::before{display:none !important}
+html.lite .seat.win .pod, html.lite .seat.allin .pod, html.lite .sp-cards{animation:none !important}
+html.lite .pod, html.lite .card{border:1px solid #0006}

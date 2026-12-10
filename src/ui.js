@@ -27,7 +27,25 @@ var LOOK_DEF = {felt:'classic', rail:'walnut', back:'red', deck:'classic', chips
 function look(k){ return (PREF.look && PREF.look[k]) || LOOK_DEF[k]; }
 function applyLook(){
   var d = document.documentElement; ['felt','rail','back','deck','chips','bg'].forEach(function(k){ d.setAttribute('data-'+k, look(k)); });
+  d.classList.toggle('lite', PREF.smooth===true || (PREF.smooth!==false && AUTO_LITE));
 }
+var AUTO_LITE = false;
+// watch the frame rate; if this device is struggling, switch to smooth mode automatically (can be turned off in ⚙)
+(function(){
+  var frames = 0, slow = 0, t0 = performance.now();
+  function f(t){
+    frames++;
+    if(t - t0 >= 3000){
+      var fps = frames*1000/(t - t0); frames = 0; t0 = t;
+      if(document.visibilityState==='visible' && L && L.screen==='room'){
+        slow = fps < 38 ? slow+1 : 0;
+        if(slow>=2 && !AUTO_LITE && PREF.smooth===undefined){ AUTO_LITE = true; applyLook(); try{ toast('Switched on smooth mode so the game runs faster on this device.'); }catch(e){} }
+      }
+    }
+    requestAnimationFrame(f);
+  }
+  requestAnimationFrame(f);
+})();
 applyLook();
 function lookModal(){
   var h = '<div class="modal" data-a="close"><div class="box look" data-stop="1"><h3>Make it yours</h3><p class="fine" style="margin:-6px 0 12px">Only you see this look. Your friends keep their own.</p>';
@@ -110,8 +128,28 @@ function mutate(fn){
   mq = p.catch(function(){});
   return p;
 }
+async function casMutate(code, fn){
+  var ref = roomRef(code);
+  var cur = (L.srv && L.srv.code===code) ? L.srv : data(await ref.get());
+  for(var attempt=0; attempt<8; attempt++){
+    if(!cur) return {ok:false, error:'This table no longer exists.'};
+    var res = fn(clone(cur), now());
+    if(!res) return {ok:false};
+    if(res.error) return {ok:false, error:res.error};
+    var next = res.state || res;
+    next.updatedAt = now(); next.rev = (cur.rev||0)+1;
+    var r = await ref.cas(next, cur.rev||0);
+    if(r && r.ok){ gotServer(code, next); return {ok:true, state:next}; }
+    cur = r ? r.data : null; if(cur) gotServer(code, cur);
+  }
+  return {ok:false, error:'The table is busy — try again.'};
+}
 async function doMutate(fn){
   var code = L.code; if(!code || !DB) return {ok:false};
+  if(window.FELT_WEB && roomRef(code).cas){
+    try{ return await casMutate(code, fn); }
+    catch(e){ console.error('mutate', e); return {ok:false, error:'Connection hiccup — try again.'}; }
+  }
   try{
     await acquire(code);
     var cur = data(await roomRef(code).get());
@@ -137,9 +175,23 @@ function act(fn){
   try{
     if(L.room && L.code){ var opt = fn(clone(L.room), now()); var nx = opt && !opt.error ? (opt.state || opt) : null; if(nx && nx.seats){ L.room = nx; render(); } }
   }catch(e){}
-  return mutate(fn).then(function(r){ if(r && r.error){ toast(r.error); refetch(); } return r; });
+  PEND.push(fn);
+  var done = function(){ var k = PEND.indexOf(fn); if(k>=0) PEND.splice(k,1); };
+  return mutate(fn).then(function(r){ done(); if(r && r.error){ toast(r.error); refetch(); } return r; }, function(e){ done(); throw e; });
 }
-function refetch(){ if(!DB || !L.code) return; var c=L.code; roomRef(c).get().then(function(sn){ var d=data(sn); if(d && L.code===c){ L.room=d; render(); } }).catch(function(){}); }
+var PEND = [];
+// newest server copy of the table; older snapshots that arrive late are ignored so the screen never jumps back
+function gotServer(code, d){
+  if(!d || L.code!==code) return false;
+  if(L.srv && L.srv.code===code && (d.rev||0) < (L.srv.rev||0)) return false;
+  L.srv = d;
+  // keep showing my own moves that are still on their way to the server
+  var view = d;
+  PEND.forEach(function(f){ try{ var o = f(clone(view), now()); var nx = o && !o.error ? (o.state||o) : null; if(nx && nx.seats) view = nx; }catch(e){} });
+  L.room = view; render();
+  return true;
+}
+function refetch(){ if(!DB || !L.code) return; var c=L.code; roomRef(c).get().then(function(sn){ var d=data(sn); if(d && L.code===c){ L.srv=null; gotServer(c, d); } }).catch(function(){}); }
 
 /* ---------- animation clock ---------- */
 var SEEN = {}, SEEN_N = 0, SFX_ON_SEEN = {};
@@ -253,11 +305,15 @@ function presentIds(){
 function isPresent(id){ return presentIds().indexOf(id)>=0; }
 function beat(){
   if(!DB || !L.code || !MY_ID || !CAN_WRITE) return;
-  DB.doc('rooms/'+L.code+'/presence/'+MY_ID).set({at:now(), id:MY_ID}).catch(function(){});
+  DB.doc('rooms/'+L.code+'/presence/'+MY_ID).set({at:now(), id:MY_ID, vis:document.visibilityState!=='hidden'}).catch(function(){});
 }
+// a phone that switches apps or a background tab runs timers slowly; hand the dealer job to someone who is looking
+document.addEventListener('visibilitychange', function(){ beat(); });
 function driverId(){
   var room = L.room; if(!room) return null;
-  var ids = presentIds().filter(function(id){ return CAN_WRITE || id!==MY_ID; });
+  var all = presentIds().filter(function(id){ return CAN_WRITE || id!==MY_ID; });
+  var vis = all.filter(function(id){ if(id===MY_ID) return document.visibilityState!=='hidden'; var p = L.presence[id]; return !p || p.vis!==false; });
+  var ids = vis.length ? vis : all;
   if(ids.indexOf(room.hostId)>=0) return room.hostId;
   var seatedHumans = room.seats.filter(function(s){ return s && !s.bot; }).map(function(s){ return s.id; });
   var seated = ids.filter(function(id){ return seatedHumans.indexOf(id)>=0; }).sort();
@@ -275,7 +331,7 @@ function parseHash(){ var m = /^#room-([A-Za-z0-9]{3,8})$/.exec(location.hash||'
 
 function enterRoom(code){
   leaveSubs();
-  L.code = code; L.screen='room'; L.room=null; L.err=''; L.autoSeatTried=false; L.presence={}; L.stale=false;
+  L.code = code; L.screen='room'; L.room=null; L.srv=null; L.err=''; L.autoSeatTried=false; L.presence={}; L.stale=false;
   try{ history.replaceState(null,'','#room-'+code); }catch(e){}
   buildShell(); render();
   clearTimeout(L.loadTimer);
@@ -285,10 +341,14 @@ function enterRoom(code){
     var d = data(snap);
     if(!d){
       // the server restarted (deploy / idle wake-up) and lost the table: whoever still has it puts it back
-      if(window.FELT_WEB && L.room && L.room.code===code && L.code===code){ var keep = clone(L.room); keep.rev=(keep.rev||0)+1; roomRef(code).set(keep).catch(function(){}); beat(); return; }
+      if(window.FELT_WEB && L.room && L.room.code===code && L.code===code){ var keep = clone(L.srv && L.srv.code===code ? L.srv : L.room); keep.rev=(keep.rev||0)+1; roomRef(code).set(keep).catch(function(){}); beat(); return; }
       if(!snap.metadata || !snap.metadata.fromCache){ L.err='No table with code '+code+'.'; goLanding(); } return;
     }
-    L.room = d;
+    if(L.srv && L.srv.code===code && (d.rev||0) < (L.srv.rev||0)) return;
+    L.srv = d;
+    var view = d;
+    PEND.forEach(function(f){ try{ var o = f(clone(view), now()); var nx = o && !o.error ? (o.state||o) : null; if(nx && nx.seats) view = nx; }catch(e){} });
+    L.room = view;
     onRoom();
     render();
   }, function(e){ console.error(e); L.stale=true; render(); });
@@ -766,11 +826,17 @@ function buildShell(){
   ro.observe(st);
   // subtle 3D parallax + moving table light that follows the pointer (desktop, motion allowed)
   if(window.matchMedia && matchMedia('(pointer:fine)').matches && !matchMedia('(prefers-reduced-motion: reduce)').matches){
+    var pmE = null, pmRaf = 0, pmLast = '';
     st.addEventListener('pointermove', function(e){
-      if(isTall()) return;
-      var r = st.getBoundingClientRect(), nx = (e.clientX-r.left)/r.width-0.5, ny = (e.clientY-r.top)/r.height-0.5;
-      st.style.setProperty('--ty', (nx*3.2).toFixed(2)+'deg'); st.style.setProperty('--tx', (-ny*2.4).toFixed(2)+'deg');
-      st.style.setProperty('--lx', (50+nx*60).toFixed(1)+'%'); st.style.setProperty('--ly', (30+ny*50).toFixed(1)+'%');
+      pmE = e; if(pmRaf) return;
+      // at most one update per frame, and only when the tilt actually changes
+      pmRaf = requestAnimationFrame(function(){
+        pmRaf = 0; var ev = pmE; if(!ev || isTall() || document.documentElement.classList.contains('lite')) return;
+        var r = st.getBoundingClientRect(), nx = Math.round(((ev.clientX-r.left)/r.width-0.5)*20)/20, ny = Math.round(((ev.clientY-r.top)/r.height-0.5)*20)/20;
+        var key = nx+','+ny; if(key===pmLast) return; pmLast = key;
+        st.style.setProperty('--ty', (nx*3.2).toFixed(2)+'deg'); st.style.setProperty('--tx', (-ny*2.4).toFixed(2)+'deg');
+        st.style.setProperty('--lx', (50+nx*60).toFixed(1)+'%'); st.style.setProperty('--ly', (30+ny*50).toFixed(1)+'%');
+      });
     }, {passive:true});
     st.addEventListener('pointerleave', function(){ ['--tx','--ty','--lx','--ly'].forEach(function(k){ st.style.removeProperty(k); }); });
   }
@@ -1416,7 +1482,7 @@ function renderModal(room){
     var st = room.settings, host = room.hostId===MY_ID;
     h = '<div class="modal" data-a="close"><div class="box" data-stop="1"><h3>Settings</h3>';
     h += '<div class="pre" style="justify-content:flex-start;margin-bottom:12px">';
-    h += prefBox('sound','Sound effects') + (room.game==='poker' ? prefBox('odds','Show my win odds') : prefBox('hints','Strategy hints') + prefBox('count','Card counter'));
+    h += prefBox('sound','Sound effects') + (room.game==='poker' ? prefBox('odds','Show my win odds') : prefBox('hints','Strategy hints') + prefBox('count','Card counter')) + '<label><input type="checkbox" data-pref="smooth"'+((PREF.smooth===true || (PREF.smooth!==false && AUTO_LITE))?' checked':'')+'> Smooth mode (lighter effects, faster)</label>';
     h += '</div>';
     if(window.FELT_WEB) h += '<p class="fine" style="margin:-4px 0 12px">Playing as <b>'+esc(nameOf(MY_ID))+'</b> · <a href="#" data-a="rename" style="color:var(--gold2)">change name</a></p>';
     if(host){

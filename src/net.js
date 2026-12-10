@@ -41,6 +41,7 @@
       path:path, id:path.split('/').pop(),
       get:function(){ return call('get', path).then(function(r){ return snap(path, r.data); }); },
       set:function(d){ return call('set', {path:path, data:d}).then(function(){}); },
+      cas:function(d, expect){ return call('cas', {path:path, data:d, expect:expect}); },
       delete:function(){ return call('del', path).then(function(){}); },
       acquire:function(o){ return call('acquire', {path:path, holder:o.holder, ttlMs:o.ttlMs}); },
       onSnapshot:function(next){ return listen(docSubs, path, next); },

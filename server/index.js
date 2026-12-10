@@ -63,6 +63,8 @@ function pushDoc(p) {
 }
 
 io.on('connection', socket => {
+  const LAG = +process.env.LAG_MS || 0;
+  if (LAG) { const on0 = socket.on.bind(socket); socket.on = (ev, fn) => on0(ev, (...a) => setTimeout(() => fn(...a.map(x => typeof x === 'function' ? (...r) => setTimeout(() => x(...r), LAG / 2) : x)), LAG / 2)); }
   stats.connects++; stats.peak = Math.max(stats.peak, io.engine.clientsCount);
   let uid = null;
   const presence = new Set();
@@ -87,6 +89,19 @@ io.on('connection', socket => {
     if (!s || s.length > MAX_DOC) return cb && cb({ error: 'invalid_argument' });
     docs.set(m.path, { data: JSON.parse(s), at: Date.now() });
     if (PRES.test(m.path)) presence.add(m.path);
+    stats.writes++;
+    pushDoc(m.path);
+    cb && cb({ ok: true });
+  });
+  // compare-and-set: one round trip, no locks. Succeeds only if the stored rev is still the one the client built on.
+  socket.on('cas', (m, cb) => {
+    if (!uid || !m || !ROOM.test(m.path)) return cb && cb({ error: 'invalid_argument' });
+    const curD = docs.has(m.path) ? docs.get(m.path).data : null, curRev = curD ? (curD.rev || 0) : 0;
+    if ((curD ? curRev : -1) !== m.expect) return cb && cb({ conflict: true, data: curD });
+    let s;
+    try { s = JSON.stringify(m.data); } catch (e) { return cb && cb({ error: 'invalid_argument' }); }
+    if (!s || s.length > MAX_DOC) return cb && cb({ error: 'invalid_argument' });
+    docs.set(m.path, { data: JSON.parse(s), at: Date.now() });
     stats.writes++;
     pushDoc(m.path);
     cb && cb({ ok: true });
