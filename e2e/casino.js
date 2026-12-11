@@ -20,6 +20,8 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
     await idle();
     let s = await p.evaluate(([k, g]) => FELT_CASINO.screenOf(k, g), [kind, game]);
     if (s && !s.on) { await p.evaluate(x => FELT_CASINO.pan(x), s.x < W / 2 ? -12 : 12); await sleep(1200); s = await p.evaluate(([k, g]) => FELT_CASINO.screenOf(k, g), [kind, game]); }
+    // wait for the camera glide to settle so the tap lands where the thing is now
+    for (let i = 0; i < 20 && s; i++) { await sleep(150); const s2 = await p.evaluate(([k, g]) => FELT_CASINO.screenOf(k, g), [kind, game]); const still = Math.abs(s2.x - s.x) + Math.abs(s2.y - s.y) < 1; s = s2; if (still) break; }
     if (!s) { ok(false, 'find ' + kind + ' ' + (game || '')); return; }
     if (phone) await p.touchscreen.tap(s.x, s.y); else await p.mouse.click(s.x, s.y);
     await sleep(300); await idle(); await sleep(250);
