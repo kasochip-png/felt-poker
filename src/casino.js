@@ -684,8 +684,11 @@ function onMove(e) {
 }
 function onUp(e) {
   const wasTap = down && moved < 8; down = null; if (!R) return; R.domElement.style.cursor = hoverObj ? 'pointer' : 'grab';
-  if (!wasTap || camAnim || shopFocus || !mounted || e.target !== R.domElement) return;
-  const o = pickAt(e.clientX, e.clientY);
+  // a tap still works while the camera glides home; only a walk or the boutique close-up blocks it
+  if (!wasTap || (camAnim && !camAnim.home) || walk || shopFocus || !mounted || e.target !== R.domElement) return;
+  let o = pickAt(e.clientX, e.clientY);
+  // fingers are wide: if the exact point missed, try a small ring around it
+  if (!o && e.pointerType !== 'mouse') for (const [dx, dy] of [[0, -14], [0, 14], [-14, 0], [14, 0], [-10, -10], [10, -10], [-10, 10], [10, 10]]) { o = pickAt(e.clientX + dx, e.clientY + dy); if (o) break; }
   if (o) { setHover(o); travel(o); }
 }
 const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -750,7 +753,7 @@ function unmount() { mounted = null; walk = null; camAnim = null; if (R && R.dom
 function setTheme(k) { if (!THEMES[k] || !R) return; themeKey = k; T = THEMES[k]; build(); scene.userData.theme = k; scene.userData.lite = lite; resize(); }
 function goHome(cb) {
   if (!cam) return; camHeld = false; shopFocus = false; if (seated) { standUp(); if (me && lastStand) { mePos.copy(lastStand); me.position.set(mePos.x, 0, mePos.z); if (meTag) meTag.position.set(mePos.x, 2.5, mePos.z); } } const h = homePose();
-  camAnim = { t0: performance.now(), dur: 900, fromP: cam.position.clone(), toP: h.pos, fromL: lookNow.clone(), toL: h.look, fromF: cam.fov, toF: h.fov, done: cb || null };
+  camAnim = { t0: performance.now(), dur: 900, fromP: cam.position.clone(), toP: h.pos, fromL: lookNow.clone(), toL: h.look, fromF: cam.fov, toF: h.fov, done: cb || null, home: !cb };
 }
 function hold() { camHeld = true; }
 function focusShop(on) {

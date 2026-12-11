@@ -19,7 +19,8 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
   const tap = async (kind, game) => {
     await idle();
     let s = await p.evaluate(([k, g]) => FELT_CASINO.screenOf(k, g), [kind, game]);
-    if (s && !s.on) { await p.evaluate(x => FELT_CASINO.pan(x), s.x < W / 2 ? -12 : 12); await sleep(1200); s = await p.evaluate(([k, g]) => FELT_CASINO.screenOf(k, g), [kind, game]); }
+    if (s && !s.on) { await p.evaluate(() => FELT_CASINO.pan(0)); await sleep(1400); s = await p.evaluate(([k, g]) => FELT_CASINO.screenOf(k, g), [kind, game]); }
+    if (s && !s.on) { await p.evaluate(x => FELT_CASINO.pan(x), s.x < W / 2 ? -12 : 12); await sleep(1400); s = await p.evaluate(([k, g]) => FELT_CASINO.screenOf(k, g), [kind, game]); }
     // wait for the camera glide to settle so the tap lands where the thing is now
     for (let i = 0; i < 20 && s; i++) { await sleep(150); const s2 = await p.evaluate(([k, g]) => FELT_CASINO.screenOf(k, g), [kind, game]); const still = Math.abs(s2.x - s.x) + Math.abs(s2.y - s.y) < 1; s = s2; if (still) break; }
     if (!s) { ok(false, 'find ' + kind + ' ' + (game || '')); return; }
@@ -62,6 +63,7 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
   for (const g of ['blackjack', 'inbetween']) { await tap('table', g); ok(!!(await p.$('.czs-game')), g + ' sheet opens'); await shot(g + '-sheet'); await p.click('.czsheet [data-cz="back"]'); await sleep(1000); }
   // grand wheel
   await tap('wheel');
+  if (!(await p.$('.czs-wheel'))) { console.log('wheel at', JSON.stringify(await p.evaluate(() => FELT_CASINO.screenOf('wheel'))), 'sheet', (await p.evaluate(() => __czState())).sheet, 'busy', await p.evaluate(() => FELT_CASINO.busy)); await shot('wheel-miss'); }
   ok(!!(await p.$('.czs-wheel')), 'wheel sheet opens');
   await p.click('[data-cz="spin"]'); await shot('wheel-spinning'); await sleep(6500);
   const wtxt = await p.textContent('#czSheet');
