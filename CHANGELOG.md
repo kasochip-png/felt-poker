@@ -1,0 +1,35 @@
+# FELT update log
+
+The same notes appear in the game under **Menu → Update log**.
+
+## v3.0 · The Casino (Dec 11, 2026)
+- A full 3D casino is now the main game. Tap a table and your character walks over and sits down.
+- Everyone gets a 10,000-chip stimulus check, and new players start with 10,000.
+- The Grand Wheel sits in the middle of the floor: free spins every 4 hours plus a daily login bonus.
+- The Boutique: spend chips on hats, ears, glasses, capes and pets for your character.
+- Roulette joins Hold'em, Blackjack, In-Between and Slots.
+- Live player counter and friends: send requests, see where friends are playing, and join their table in one tap.
+- Pick from 5 casino looks: Vegas, Modern Lounge, High Roller, Neon Night and Resort.
+- The original FELT is still here behind the Classic door, with free chips and room codes.
+- Chips are play money only. Nothing can be bought, sold or cashed out.
+
+## v2.9 · Fairer competitive tables (Dec 11, 2026)
+- Play now matchmaking, fewer starting bots, a raise cap per street, full re-buys, calmer chip animations.
+
+## v2.8 · Big moments (Dec 11, 2026)
+- Big-hand cinematics, all-in spotlight, time bank, last-hand recap, daily streaks, slots.
+
+## v2.7 · In-Between (Dec 10, 2026)
+- A third game: In-Between (Acey Deucey), casual and competitive.
+
+## v2.6 · Competitive mode (Dec 10, 2026)
+- Saved chip banks, lucky wheel, buy-in/cash-out tables, solo vs bots, leaderboard, refer-a-friend, parody pro bots.
+
+## v2.5 · Smoother play (Dec 10, 2026)
+- Lag fixes, new character bots, clearer bot picker, while-you-wait toys, new rooms and felts.
+
+## v2.3 · Public lobby (Dec 7, 2026)
+- Open tables, reactions and throwables, instant blackjack betting.
+
+## v2.0 · FELT launches (Dec 6, 2026)
+- Multiplayer Hold'em and Blackjack with room codes, expert bots and a 3D table.

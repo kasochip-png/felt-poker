@@ -5,10 +5,12 @@ const path = require('path');
 const http = require('http');
 const express = require('express');
 const { Server } = require('socket.io');
+const compression = require('compression');
 
 const PORT = process.env.PORT || 3000;
 const app = express();
 app.disable('x-powered-by');
+app.use(compression());
 app.use(express.static(path.join(__dirname, '..', 'public'), { maxAge: '5m', index: 'index.html' }));
 
 const docs = new Map();      // path -> {data, at}
@@ -30,10 +32,11 @@ app.get('/api/tables', (req, res) => {
     const host = profiles.get(r.hostId);
     out.push({ code: r.code, game: r.game, phase: r.phase, host: host ? host.name : '', humans: seats.filter(x => x && !x.bot).length, bots: seats.filter(x => x && x.bot).length,
       open: seats.filter(x => !x).length, sb: r.settings.smallBlind, bb: r.settings.bigBlind, minBet: r.settings.minBet, maxBet: r.settings.maxBet, rebuys: r.settings.rebuys !== false, watching: here,
-      comp: !!r.settings.comp, minBuy: r.settings.minBuy, maxBuy: r.settings.maxBuy });
+      comp: !!r.settings.comp, minBuy: r.settings.minBuy, maxBuy: r.settings.maxBuy, stakes: r.settings.stakes | 0, solo: !!r.settings.solo,
+      people: seats.filter(x => x && !x.bot).map(x => { const pr = profiles.get(x.id); return { name: pr ? pr.name : 'Player', look: COMP && COMP.lookOf(r.code, x.id) }; }) });
   }
   out.sort((a, b) => b.humans - a.humans || b.watching - a.watching);
-  res.set('Cache-Control', 'no-store').json({ tables: out.slice(0, 40) });
+  res.set('Cache-Control', 'no-store').json({ tables: out.slice(0, 40), online: io.engine.clientsCount, players: COMP ? COMP.onlineCount() : 0 });
 });
 app.get('/healthz', (req, res) => res.json({ ok: true }));
 app.get('/stats', (req, res) => {
@@ -42,6 +45,8 @@ app.get('/stats', (req, res) => {
 });
 
 const server = http.createServer(app);
+// Build id: changes on every deploy, so open games know to reload themselves
+const BUILD = (() => { try { const h = require('crypto').createHash('sha1'); for (const f of ['index.html', 'casino.js']) h.update(require('fs').readFileSync(path.join(__dirname, '..', 'public', f))); return h.digest('hex').slice(0, 10); } catch (e) { return String(Date.now()); } })();
 const io = new Server(server, { pingInterval: 20000, pingTimeout: 25000, maxHttpBufferSize: 256 * 1024 });
 
 // Only these paths may be read or written.
@@ -68,6 +73,7 @@ function pushDoc(p) {
 COMP = require('./comp.js')({ io, docs, pushDoc, store: require('./store.js')(), profiles });
 
 io.on('connection', socket => {
+  socket.emit('ver', BUILD);
   const LAG = +process.env.LAG_MS || 0;
   if (LAG) { const on0 = socket.on.bind(socket); socket.on = (ev, fn) => on0(ev, (...a) => setTimeout(() => fn(...a.map(x => typeof x === 'function' ? (...r) => setTimeout(() => x(...r), LAG / 2) : x)), LAG / 2)); }
   stats.connects++; stats.peak = Math.max(stats.peak, io.engine.clientsCount);

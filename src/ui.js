@@ -30,7 +30,15 @@ var ICO = (function(){
     gift: svg('<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8S10.5 3 8 3.5 7 8 12 8zM12 8s1.5-5 4-4.5S17 8 12 8z"/>'),
     seven: svg('<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 9h6l-3.5 7"/>'),
     brush: svg('<circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.2"/><circle cx="12" cy="7.5" r="1.2"/><circle cx="16" cy="10" r="1.2"/><path d="M12 21a2.5 2.5 0 0 1 0-5h1.5a2 2 0 0 0 2-2"/>'),
-    eye: svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>')
+    eye: svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
+    menu: svg('<path d="M4 7h16M4 12h16M4 17h16"/>'),
+    users: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3.2-6 6.5-6s6 2 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .6 3.3 2.6 3.5 6"/>'),
+    hanger: svg('<path d="M12 7a2 2 0 1 1 2-2c0 1-2 1.5-2 3l9 6.5a1 1 0 0 1-.6 1.8H3.6a1 1 0 0 1-.6-1.8L12 8"/>'),
+    building: svg('<path d="M3 21h18M5 21V9l7-5 7 5v12M9 21v-6h6v6"/>'),
+    s_hat: svg('<path d="M3 17h18M6 17c0-6 2.5-10 6-10s6 4 6 10"/>'),
+    s_ears: svg('<circle cx="12" cy="14" r="6"/><circle cx="6.5" cy="7" r="2.5"/><circle cx="17.5" cy="7" r="2.5"/>'),
+    s_face: svg('<circle cx="7" cy="12" r="3.5"/><circle cx="17" cy="12" r="3.5"/><path d="M10.5 12h3"/>'),
+    s_extra: svg('<path d="M4 8l8 4-8 4zM20 8l-8 4 8 4z"/>')
   };
 })();
 function mono(name, key){
@@ -504,7 +512,9 @@ document.addEventListener('click', function(e){
 });
 
 /* ---------- landing actions ---------- */
+function needName(fn){ if(!window.FELT_ASKNAME || !USER || !USER.name || USER.name()) return false; window.FELT_ASKNAME().then(fn); return true; }
 function createRoom(){
+  if(needName(createRoom)) return;
   if(!DB){ toast('Multiplayer isn’t available in this view.'); return; }
   var g = L.createGame, t = now();
   var stack = FE.clamp(parseInt(FORM.stack,10)||1000, 50, 1000000);
@@ -531,6 +541,7 @@ function createRoom(){
   }).catch(function(e){ console.error(e); L.joining=false; L.err = (e && e.code==='invalid_argument') ? 'You don’t have permission to start tables here. Ask the owner to share this page with you as a Contributor or Editor.' : 'Couldn’t create the table. Try again.'; render(); });
 }
 function joinRoom(raw){
+  if(needName(function(){ joinRoom(raw); })) return;
   var code = String(raw||'').trim().toUpperCase().replace(/[^A-Z0-9]/g,'');
   if(code.length<3){ L.err='Enter the 4-letter room code.'; render(); return; }
   L.err=''; L.joining=true; render();
@@ -842,12 +853,15 @@ function render(){
 
 /* ---------- landing ---------- */
 function renderLanding(){
+  if(!CZ.inited){ CZ.inited = true; if(czWanted() && !/[?&]classic\b/.test(location.search)) L.view = 'casino'; }
+  if(L.view==='casino'){ if(czWanted()){ czRender(); return; } L.view = 'home'; }
   var g = L.createGame, v = L.view || 'home';
   if(v==='comp' && !window.FELT_WEB) v = 'home';
   var nm = (USER && USER.name) ? USER.name() : '';
   var h = '<div class="lp">';
   // top bar: who you are + your look
   h += '<header class="lp-top"><div class="lp-logo">FELT</div><div class="sp"></div>';
+  if(czWanted()) h += '<button class="lp-cz" data-v="casino">'+ICO.building+'Casino</button>';
   if(CP.me) h += '<button class="cpill" data-v="comp">'+ICO.chip+fmt(CP.me.player.bank)+'</button>';
   if(window.FELT_WEB) h += '<button class="lp-me" data-a="rename" title="Change name">'+esc(nm||'Player')+' ✎</button>';
   h += '<button class="lp-ic" data-a="look" title="Customize my table" aria-label="Customize my table">'+ICO.brush+'</button></header>';
@@ -861,6 +875,7 @@ function renderLanding(){
     h += '<button class="tile t-host" data-v="host"><span class="ti">'+ICO.cards+'</span><b>Host a table</b><small>Invite friends with a 4-letter code</small></button>';
     if(window.FELT_WEB) h += '<button class="tile t-comp" data-v="comp"><span class="ti">'+ICO.trophy+'</span><b>Competitive</b><small>'+(CP.me ? 'Bank '+fmt(CP.me.player.bank)+' · chips stay with you' : 'Chips stay with you, table to table')+'</small></button>';
     h += '</div>';
+    h += '<div class="lp-side"><button class="tile mini" data-c="funroulette"><span class="ti">'+ICO.wheel+'</span><b>Roulette</b><small>Fun chips</small></button><button class="tile mini" data-c="funslots"><span class="ti">'+ICO.seven+'</span><b>Slots</b><small>Fun chips</small></button></div>';
     if(window.FELT_WEB) h += '<div id="pubLobby" class="publobby">'+lobbyHTML()+'</div>';
   } else {
     h += '<div class="lp-sheet"><button class="lp-back" data-v="home">‹ Back</button>';
@@ -888,12 +903,13 @@ function renderLanding(){
     h += '</div>';
   }
   h += '</div>';
-  $('app').innerHTML = h;
+  h += '<div id="toast"></div><div id="fx"></div>';
+  $('app').innerHTML = h; paintToast();
   function fld(lbl, key, v2){ return '<div class="fld"><label for="f_'+key+'">'+lbl+'</label><input id="f_'+key+'" data-f="'+key+'" type="number" inputmode="numeric" value="'+esc(v2)+'"></div>'; }
   document.querySelectorAll('[data-v]').forEach(function(el){ el.addEventListener('click', function(e){
     e.preventDefault(); var to = el.getAttribute('data-v'); L.err=''; CP.err='';
     if(to==='quick'){ L.createGame='poker'; FORM.bots=5; FORM.skill=FORM.skill||'mixed'; FORM.listed=false; createRoom(); return; }
-    L.view = to; renderLanding(); window.scrollTo(0,0);
+    L.view = to; if(to==='casino') CZ.sheet = null; renderLanding(); window.scrollTo(0,0);
   }); });
   var ci = $('codeIn');
   if(ci){

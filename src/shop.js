@@ -1,0 +1,66 @@
+// FELT character shop: looks and props players buy with chips they won (chips only, nothing costs real money).
+// Shared by the server (checks prices and ownership) and the browser (shop screen and the 3D casino).
+(function (root) {
+  var ITEMS = [
+    // body colours: the first six are free
+    { id: 'b_mint', slot: 'body', name: 'Mint', price: 0, col: '#4fd1a5' },
+    { id: 'b_sky', slot: 'body', name: 'Sky', price: 0, col: '#5aa9ff' },
+    { id: 'b_coral', slot: 'body', name: 'Coral', price: 0, col: '#ff7a6b' },
+    { id: 'b_sun', slot: 'body', name: 'Sunny', price: 0, col: '#ffc94a' },
+    { id: 'b_grape', slot: 'body', name: 'Grape', price: 0, col: '#9b7bff' },
+    { id: 'b_snow', slot: 'body', name: 'Snow', price: 0, col: '#dfe4ea' },
+    { id: 'b_tux', slot: 'body', name: 'Tuxedo', price: 4000, col: '#1b1d22', trim: '#ffffff' },
+    { id: 'b_neon', slot: 'body', name: 'Neon', price: 9000, col: '#29f0ff', glow: true },
+    { id: 'b_gold', slot: 'body', name: 'Solid gold', price: 40000, col: '#e9bd55', metal: true },
+    // ears & horns
+    { id: 'e_bear', slot: 'ears', name: 'Bear ears', price: 1500 },
+    { id: 'e_cat', slot: 'ears', name: 'Cat ears', price: 1500 },
+    { id: 'e_bunny', slot: 'ears', name: 'Bunny ears', price: 2500 },
+    { id: 'e_antenna', slot: 'ears', name: 'Antenna', price: 3000 },
+    { id: 'e_horns', slot: 'ears', name: 'Little horns', price: 5000 },
+    // hats
+    { id: 'h_cap', slot: 'hat', name: 'Ball cap', price: 800 },
+    { id: 'h_beanie', slot: 'hat', name: 'Beanie', price: 1200 },
+    { id: 'h_party', slot: 'hat', name: 'Party hat', price: 2000 },
+    { id: 'h_cowboy', slot: 'hat', name: 'Cowboy hat', price: 4500 },
+    { id: 'h_visor', slot: 'hat', name: 'Dealer visor', price: 3500 },
+    { id: 'h_top', slot: 'hat', name: 'Top hat', price: 8000 },
+    { id: 'h_viking', slot: 'hat', name: 'Viking helmet', price: 12000 },
+    { id: 'h_crown', slot: 'hat', name: 'Crown', price: 50000 },
+    // face
+    { id: 'f_shades', slot: 'face', name: 'Shades', price: 2500 },
+    { id: 'f_stache', slot: 'face', name: 'Mustache', price: 3000 },
+    { id: 'f_star', slot: 'face', name: 'Star glasses', price: 6000 },
+    { id: 'f_monocle', slot: 'face', name: 'Monocle', price: 7500 },
+    // extras
+    { id: 'x_bow', slot: 'extra', name: 'Bow tie', price: 1500 },
+    { id: 'x_scarf', slot: 'extra', name: 'Scarf', price: 2500 },
+    { id: 'x_chain', slot: 'extra', name: 'Gold chain', price: 15000 },
+    { id: 'x_cape', slot: 'extra', name: 'Hero cape', price: 20000 },
+    { id: 'x_duck', slot: 'extra', name: 'Pool duck', price: 9000 },
+    { id: 'x_parrot', slot: 'extra', name: 'Parrot buddy', price: 30000 }
+  ];
+  var SLOTS = [
+    { key: 'body', name: 'Color' }, { key: 'hat', name: 'Hats' }, { key: 'ears', name: 'Ears' },
+    { key: 'face', name: 'Face' }, { key: 'extra', name: 'Extras' }
+  ];
+  var BY = {}; ITEMS.forEach(function (it) { BY[it.id] = it; });
+  var BODIES = ITEMS.filter(function (it) { return it.slot === 'body' && !it.price; });
+  // a free look picked from the player's id, so new players don't all look the same
+  function defaultLook(seed) {
+    var h = 0, s = String(seed || ''); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    return { body: BODIES[h % BODIES.length].id, hat: null, ears: null, face: null, extra: null };
+  }
+  // keep only items the player owns (free ones always count) in the right slots
+  function cleanLook(look, owned, seed) {
+    var out = defaultLook(seed), has = {};
+    (owned || []).forEach(function (id) { has[id] = 1; });
+    if (look) SLOTS.forEach(function (sl) {
+      var id = look[sl.key]; if (id == null) { if (sl.key !== 'body') out[sl.key] = null; return; }
+      var it = BY[id]; if (it && it.slot === sl.key && (!it.price || has[id])) out[sl.key] = id;
+    });
+    return out;
+  }
+  var api = { ITEMS: ITEMS, SLOTS: SLOTS, BY: BY, defaultLook: defaultLook, cleanLook: cleanLook };
+  if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_SHOP = api;
+})(this);

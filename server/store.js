@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const START_BANK = 2000;
+const START_BANK = 10000;   // every new player starts with a big 'stimulus' stack
 
 function hashPin(pin, salt) {
   salt = salt || crypto.randomBytes(12).toString('hex');

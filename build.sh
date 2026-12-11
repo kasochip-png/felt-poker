@@ -29,11 +29,14 @@ echo '</style>'
 echo '</head>'
 echo '<body>'
 echo '<div id="app"></div>'
+echo '<script type="importmap">{"imports":{"three":"/vendor/three.module.min.js","three/addons/":"/vendor/addons/"}}</script>'
 echo '<script src="/socket.io/socket.io.js"></script>'
+echo '<script>'; cat src/shop.js; echo '</script>'
 echo '<script>'; cat src/net.js; echo '</script>'
 echo '<script>'; cat src/engine.js; echo '</script>'
-echo '<script>'; sed -e '/\/\*@COMP@\*\//r src/comp-ui.js' src/ui.js; echo '</script>'
+echo '<script>'; sed -e '/\/\*@COMP@\*\//r src/comp-ui.js' -e '/\/\*@COMP@\*\//r src/casino-ui.js' src/ui.js; echo '</script>'
 echo '</body>'
 echo '</html>'
 } > public/index.html
+cp src/casino.js public/casino.js
 echo "built public/index.html ($(wc -c < public/index.html) bytes)"

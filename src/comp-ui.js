@@ -40,7 +40,7 @@ function compAuth(){
 }
 if(window.FELT_NET){
   window.FELT_NET.onConnect(function(){ setTimeout(compAuth, 50); });
-  window.FELT_NET.on('comp.bank', function(d){ if(CP.me && d && d.bank!=null){ CP.me.player.bank = d.bank; } if(d && d.note) toast(d.note); cCall('comp.me').then(cGotMe).catch(function(){}); });
+  window.FELT_NET.on('comp.bank', function(d){ if(CP.me && d && d.bank!=null){ CP.me.player.bank = d.bank; } if(d && d.stimulus){ CP.stim = {amount:d.stimulus}; CP.modal='stimulus'; cRenderModal(); } else if(d && d.note) toast(d.note); cCall('comp.me').then(cGotMe).catch(function(){}); });
 }
 function cNextSpin(){ if(!CP.me) return 0; if(CP.me.broke) return 0; return Math.max(0, CP.me.nextSpin - (Date.now()-CP.at)); }
 function cDur(ms){ var m = Math.ceil(ms/60000), h = Math.floor(m/60); return h ? h+'h '+(m%60)+'m' : m+'m'; }
@@ -51,7 +51,7 @@ function compPanelHTML(){
   if(!window.FELT_WEB) return '<p class="hint">Competitive mode needs the online version.</p>';
   if(CP.err) h += '<div class="err">'+esc(CP.err)+'</div>';
   if(!CP.me){
-    h += '<h2>Competitive</h2><p class="hint">Chips you win stay with you from table to table, so every pot counts. Make a player with a name and PIN to sign in on any device. You start with <b>2,000 chips</b>, and the lucky wheel gives you more.</p>';
+    h += '<h2>Competitive</h2><p class="hint">Chips you win stay with you from table to table, so every pot counts. Make a player with a name and PIN to sign in on any device. You start with <b>10,000 chips</b>, and the Grand Wheel gives you more.</p>';
     if(cRef()) h += '<div class="cinv">'+ICO.gift+'<span><b>'+esc(cRef())+'</b> invited you. Create a player and play 10 hands to get a <b>+500</b> chip bonus.</span></div>';
     h += '<form id="cAuth" class="cauth"><div class="fld"><label for="cName">Player name</label><input id="cName" maxlength="16" autocomplete="username" value="'+esc((USER&&USER.name&&USER.name())||'')+'"></div>';
     h += '<div class="fld"><label for="cPin">PIN (4–6 digits)</label><input id="cPin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password"></div>';
@@ -120,12 +120,17 @@ document.addEventListener('click', function(e){
   if(c==='host'){ cCreate(false); return; }
   if(c==='quick'){ cQuick(); return; }
   if(c==='invite'){ CP.modal='invite'; cRenderModal(); return; }
-  if(c==='slots'){ if(!CP.me){ CP.modal='auth'; CP.next='slots'; cRenderModal(); return; } CP.modal='slots'; CP.err=''; cRenderModal(); return; }
+  if(c==='slots'){ SL.fun=false; if(!CP.me){ CP.modal='auth'; CP.next='slots'; cRenderModal(); return; } CP.modal='slots'; CP.err=''; cRenderModal(); return; }
   if(c==='pull'){ slotPull(); return; }
   if(c==='copyinv'){ var lk=cInviteLink(); (navigator.share ? navigator.share({title:'FELT', text:'Play poker with me on FELT (chips only, just for fun)', url:lk}) : navigator.clipboard.writeText(lk)).then(function(){ if(!navigator.share) toast('Invite link copied'); }).catch(function(){ var i=$('cInvLink'); if(i){ i.select(); } }); return; }
   if(c==='solo'){ cCreate(true); return; }
   if(c==='close'){ CP.modal=null; cRenderModal(); return; }
   if(c==='spin'){ cSpin(); return; }
+  if(c==='rlspin'){ rlSpin(); return; }
+  if(c==='rlclear'){ RLT.bets={}; RLT.res=null; CP.err=''; cRenderModal(); return; }
+  if(c==='funrefill'){ funBank(funBank()+5000); cRenderModal(); toast('+5,000 fun chips'); return; }
+  if(c==='funslots'){ SL.fun=true; SL.res=null; CP.err=''; CP.modal='slots'; cRenderModal(); return; }
+  if(c==='funroulette'){ RLT.fun=true; RLT.res=null; RLT.bets={}; CP.err=''; CP.modal='roulette'; cRenderModal(); return; }
   if(c==='buy'){ cBuyGo(); return; }
   if(c==='top'){ cTopGo(); return; }
 });
@@ -193,11 +198,11 @@ function cSpin(){
 function cRenderModal(){
   var host = document.getElementById('cmodal');
   if(!host){ host = document.createElement('div'); host.id='cmodal'; document.body.appendChild(host); }
-  var m = CP.modal; if(!m){ host.innerHTML=''; return; }
-  var h = '<div class="modal cmod" data-cbg="1"><div class="box">';
+  var m = CP.modal; if(!m){ host.innerHTML=''; if(typeof czModalClosed==='function') czModalClosed(); return; }
+  var h = '<div class="modal cmod m-'+m+'" data-cbg="1"><div class="box">';
   var err = CP.err ? '<div class="err">'+esc(CP.err)+'</div>' : '';
   if(m==='auth'){
-    h += '<h3>Sign in to play for keeps</h3><p class="hint">Competitive tables use chips from your saved bank. New players start with 2,000.</p>'+err;
+    h += '<h3>Sign in to play for keeps</h3><p class="hint">Competitive tables use chips from your saved bank. New players start with 10,000.</p>'+err;
     h += '<form id="cAuthM" class="cauth"><div class="fld"><label for="cName">Player name</label><input id="cName" maxlength="16" value="'+esc((USER&&USER.name&&USER.name())||'')+'"></div><div class="fld"><label for="cPin">PIN (4–6 digits)</label><input id="cPin" type="password" inputmode="numeric" maxlength="6"></div>';
     h += '<div class="cbtns"><button class="btn gold" data-c="signup"'+(CP.busy?' disabled':'')+'>Create player</button><button class="btn ghost" data-c="login" type="button"'+(CP.busy?' disabled':'')+'>Sign in</button></div></form>';
   } else if(m==='buyin' || m==='topup'){
@@ -225,15 +230,15 @@ function cRenderModal(){
     else h += '<p class="hint" style="text-align:center">One free spin every 4 hours, and any time you’re broke.</p>';
     h += '<div class="cbtns">'+(!(sp && sp.going) && !(sp && sp.done) && ns<=0 ? '<button class="btn gold" data-c="spin">Spin!</button>' : '')+'<button class="btn ghost" data-c="close">'+(sp && sp.done ? 'Nice' : 'Close')+'</button></div>';
   } else if(m==='slots'){
-    h += '<h3>Felt Slots</h3>'+err;
+    h += '<h3>Felt Slots'+(SL.fun?' <small class="dim">· fun chips</small>':'')+'</h3>'+err;
     h += '<div class="slot'+(SL.spinning?' spinning':'')+(SL.res&&SL.res.win?' won':'')+'"><div class="sreels">';
     for(var r=0;r<3;r++) h += '<div class="sreel" id="sreel'+r+'"><div class="sstrip">'+slotStrip(r)+'</div></div>';
     h += '</div><div class="sline"></div></div>';
     h += '<div class="sres" id="sres">'+(SL.res ? (SL.res.win ? '<b class="cgold">'+esc(SL.res.name)+' · +'+fmt(SL.res.win)+'</b>' : 'No luck. Spin again?') : 'Line up suits, BARs and 7s.')+'</div>';
-    h += '<div class="sbets">'+[10,25,50,100,250,500].map(function(b){ return '<button class="sbet'+(SL.bet===b?' on':'')+'" data-sbet="'+b+'"'+(b>cBank()?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
-    h += '<div class="cbtns"><button class="btn gold" data-c="pull"'+(SL.spinning||cBank()<SL.bet?' disabled':'')+'>Spin · '+fmt(SL.bet)+'</button><button class="btn ghost" data-c="close">Done</button></div>';
+    h += '<div class="sbets">'+[10,25,50,100,250,500].map(function(b){ return '<button class="sbet'+(SL.bet===b?' on':'')+'" data-sbet="'+b+'"'+(b>slBank()?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
+    h += '<div class="cbtns"><button class="btn gold" data-c="pull"'+(SL.spinning||slBank()<SL.bet?' disabled':'')+'>Spin · '+fmt(SL.bet)+'</button><button class="btn ghost" data-c="close">Done</button></div>';
     h += '<details class="spay"><summary>Payouts</summary><div>777 ×200 · BAR BAR BAR ×50 · two 7s ×12 · three of a suit ×8 · two BARs ×3 · all red or all black ×2 · one 7 ×1</div></details>';
-    h += '<p class="fine">Bank '+fmt(cBank())+'. Chips only, just for fun.</p>';
+    h += '<p class="fine">'+(SL.fun?'Fun chips '+fmt(slBank())+(slBank()<10?' · <a href="#" data-c="funrefill">get 5,000 more</a>':'')+'. Nothing real to win or lose.':'Bank '+fmt(cBank())+'. Chips only, just for fun.')+'</p>';
   } else if(m==='invite'){
     var R = (CP.me && CP.me.refer) || {bonus:1000, welcome:500, hands:10, count:0, earned:0, max:25};
     h += '<h3>Invite friends</h3>';
@@ -242,6 +247,12 @@ function cRenderModal(){
     h += '<div class="cstat"><div><b>'+R.count+'</b><small>friends joined</small></div><div><b class="cgold">'+fmt(R.earned)+'</b><small>chips earned</small></div></div>';
     h += '<div class="cbtns"><button class="btn gold" data-c="copyinv">'+(navigator.share?'Share link':'Copy link')+'</button><button class="btn ghost" data-c="close">Done</button></div>';
     h += '<p class="fine">Up to '+R.max+' friends. Chips only, nothing to buy or cash out.</p>';
+  } else if(m==='roulette'){
+    h += rlHTML(err);
+  } else if(m==='stimulus'){
+    h += stimHTML();
+  } else if(m==='whatsnew'){
+    h += whatsNewHTML();
   } else if(m==='leaders'){
     h += '<h3>Leaderboard</h3><p class="hint">Total chips: bank plus chips on tables.</p>';
     if(!CP.leaders) h += '<div class="loading" style="padding:20px"><div class="spin"></div></div>';
@@ -255,7 +266,7 @@ function cRenderModal(){
   var a = $('cAmt'); if(a) a.addEventListener('input', function(){ CP.amt = +a.value; var v=$('cAmtV'); if(v) v.textContent = fmt(CP.amt); });
   var f = $('cAuthM'); if(f) f.addEventListener('submit', function(e){ e.preventDefault(); cModalAuth('signup'); });
 }
-document.addEventListener('click', function(e){ if(e.target && e.target.getAttribute && e.target.getAttribute('data-cbg') && !(CP.spin && CP.spin.going)){ CP.modal=null; cRenderModal(); } });
+document.addEventListener('click', function(e){ if(e.target && e.target.getAttribute && e.target.getAttribute('data-cbg') && !(CP.spin && CP.spin.going) && !RLT.spinning && !SL.spinning){ CP.modal=null; cRenderModal(); } });
 setInterval(function(){ if(CP.me && CP.modal==='wheel' && !(CP.spin && CP.spin.going)) cRenderModal(); }, 30000);
 
 /* ---------- live chip leaders ---------- */
@@ -364,7 +375,14 @@ document.addEventListener('click', function(e){
 });
 
 /* ---------- slots ---------- */
-var SL = {bet:10, spinning:false, res:null, cur:['7','B','S']};
+var SL = {bet:10, spinning:false, res:null, cur:['7','B','S'], fun:false};
+function slBank(){ return SL.fun ? funBank() : cBank(); }
+// same reels and payouts as the server, for fun chips in classic FELT
+var SL_W = {S:4,H:4,D:4,C:4,B:2,'7':1};
+function slReel(){ var t=19, x=(crypto.getRandomValues(new Uint32Array(1))[0])%t; for(var k in SL_W){ if(x<SL_W[k]) return k; x-=SL_W[k]; } return 'S'; }
+function slPay(a){ var n7=a.filter(function(x){return x==='7';}).length, nB=a.filter(function(x){return x==='B';}).length;
+  if(n7===3) return [200,'Triple 7s']; if(nB===3) return [50,'Triple BAR']; if(n7===2) return [12,'Two 7s']; if(a[0]===a[1]&&a[1]===a[2]) return [8,'Three of a suit'];
+  if(a.every(function(x){return x==='H'||x==='D';})) return [2,'All red']; if(a.every(function(x){return x==='S'||x==='C';})) return [2,'All black']; if(nB===2) return [3,'Two BARs']; if(n7===1) return [1,'Lucky 7']; return [0,'']; }
 var SL_SYM = {S:'<span class="sy blk">♠</span>', C:'<span class="sy blk">♣</span>', H:'<span class="sy red">♥</span>', D:'<span class="sy red">♦</span>', B:'<span class="sy bar">BAR</span>', '7':'<span class="sy sev">7</span>'};
 var SL_ORDER = ['S','H','7','C','D','B','H','S','D','C'];
 function slotStrip(r){ var h=''; for(var k=0;k<3;k++) h += '<div class="scell">'+SL_SYM[k===1 ? SL.cur[r] : SL_ORDER[(r*3+k)%SL_ORDER.length]]+'</div>'; return h; }
@@ -376,7 +394,7 @@ function slotPull(){
   // build long strips that will roll and land on the result
   var strips = [0,1,2].map(function(r){ var el = document.querySelector('#sreel'+r+' .sstrip'); return el; });
   sound('chip');
-  cCall('comp.slot', {bet:SL.bet}).then(function(res){
+  (SL.fun ? Promise.resolve((function(){ if(funBank()<SL.bet) throw new Error('Not enough fun chips.'); var reels=[slReel(),slReel(),slReel()], pr=slPay(reels), win=SL.bet*pr[0]; funBank(funBank()-SL.bet+win); return {reels:reels, win:win, mult:pr[0], name:pr[1], bank:funBank()}; })()) : cCall('comp.slot', {bet:SL.bet})).then(function(res){
     if(CP.me) CP.me.player.bank = res.bank - res.win;
     strips.forEach(function(el, r){
       if(!el) return;
@@ -395,7 +413,7 @@ function slotPull(){
       if(CP.me) CP.me.player.bank = res.bank;
       cRenderModal();
       if(res.win){ sound('win'); if(res.mult>=12 && typeof cinema==='function') cinema(res.name, '+'+fmt(res.win)+' chips', res.mult>=50?3:2); }
-      cCall('comp.me').then(cGotMe).catch(function(){});
+      if(!SL.fun) cCall('comp.me').then(cGotMe).catch(function(){});
     }, 900+2*450+120);
   }).catch(function(e){ SL.spinning=false; CP.err=(e&&e.message)||'Couldn’t spin.'; cRenderModal(); });
 }

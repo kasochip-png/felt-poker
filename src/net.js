@@ -12,6 +12,14 @@
   function newReady(){ ready = new Promise(function(r){ readyRes = r; }); }
   newReady();
   function hello(){ socket.emit('hello', {id:uid, name:LS.getItem('felt.name')||''}, function(){ readyRes(); }); }
+  // forced update: if the server comes back with a different build, reload so everyone is on the new version
+  socket.on('ver', function(v){
+    if(!window.FELT_VER){ window.FELT_VER = v; return; }
+    if(v===window.FELT_VER || window.FELT_RELOADING) return;
+    window.FELT_RELOADING = true;
+    var d = document.createElement('div'); d.className = 'felt-upd'; d.innerHTML = '<div><b>FELT just updated</b><span>Loading the new version…</span></div>'; document.body.appendChild(d);
+    setTimeout(function(){ location.reload(); }, 2500);
+  });
   socket.on('connect', function(){
     hello();
     Object.keys(docSubs).forEach(function(p){ socket.emit('sub', p); });
@@ -59,9 +67,12 @@
     name:function(){ return LS.getItem('felt.name')||''; },
     setName:function(n){ n = String(n||'').trim().slice(0,20); if(!n) return; LS.setItem('felt.name', n); hello(); }
   };
-  function askName(){
+  function askName(force){
     return new Promise(function(res){
       if(LS.getItem('felt.name')) return res();
+      // the 3D casino opens straight away; we ask for a name later, only if they go to a casual table
+      if(!force && !/#room-/.test(location.hash) && !/[?&]classic\b/.test(location.search) && !/[?&]as=/.test(location.search)) return res();
+      if(document.getElementById('nameForm')) return;
       var w = document.createElement('div'); w.className='modal namegate';
       w.innerHTML = '<form class="box" id="nameForm"><h3>What should we call you?</h3><p class="fine" style="margin:0 0 12px">Your name shows at the table. No account needed.</p><div class="fld"><input id="nameIn" maxlength="20" placeholder="Your name" autocomplete="nickname" required></div><button class="btn gold wide" style="margin-top:12px">Let’s play</button></form>';
       document.body.appendChild(w);
@@ -70,5 +81,6 @@
     });
   }
   var gate = null;
+  window.FELT_ASKNAME = function(){ return askName(true); };
   window.claude = { use:function(n){ gate = gate || askName(); return gate.then(function(){ return n==='db'?db:n==='user'?user:null; }); } };
 })();
