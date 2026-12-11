@@ -179,7 +179,7 @@ function czSheet(){
     if(CP.me){ h += '<button data-c="leaders">'+ICO.list+'<b>Leaderboard</b><small>Top players</small></button>';
       h += '<button data-c="invite">'+ICO.gift+'<b>Invite friends</b><small>+'+fmt((CP.me.refer||{}).bonus||1000)+' chips each</small></button>'; }
     h += '<button data-cz="classic">'+ICO.cards+'<b>Classic FELT</b><small>Casual tables, free chips, room codes</small></button>';
-    h += '<button data-cz="updates">'+ICO.list+'<b>Update log</b><small>v'+CZ_VER+' · '+esc(CZ_UPDATES[0][2])+(czUpdNew()?' <i class="czdot in"></i>':'')+'</small></button>';
+    h += '<button data-cz="updates">'+ICO.book+'<b>Update log</b><small>v'+CZ_VER+' · '+esc(CZ_UPDATES[0][2])+(czUpdNew()?' <i class="czdot in"></i>':'')+'</small></button>';
     h += '<button data-cz="sound">'+ICO.bolt+'<b>Sound</b><small>'+(PREF.sound?'On':'Off')+'</small></button>';
     if(CP.me) h += '<button data-cz="logout">'+ICO.lock+'<b>Sign out</b><small>'+esc(CP.me.player.name)+'</small></button>';
     else h += '<button data-cz="signin">'+ICO.lock+'<b>Sign in</b><small>Save your chips</small></button>';
@@ -410,7 +410,7 @@ function whatsNewHTML(){
 /* ---------- update log ("update book") ---------- */
 var CZ_VER = '3.0';
 var CZ_UPDATES = [
-  ['3.0','Dec 11, 2026','The Casino',['A full 3D casino is now the main game. Tap a table and your character walks over and sits down.','Everyone gets a 10,000-chip stimulus check, and new players start with 10,000.','The Grand Wheel sits in the middle of the floor: free spins every 4 hours plus a daily login bonus.','The Boutique: spend chips on hats, ears, glasses, capes and pets for your character.','Roulette joins Hold’em, Blackjack, In-Between and Slots.','Live player counter and friends: send requests, see where friends are playing, and join their table in one tap.','Pick from 5 casino looks: Vegas, Modern Lounge, High Roller, Neon Night and Resort.','The original FELT is still here behind the Classic door, with free chips and room codes.']],
+  ['3.0','Dec 11, 2026','The Casino',['A full 3D casino is now the main game. Tap a table and your character walks over and sits down.','Everyone gets a 10,000-chip stimulus check, and new players start with 10,000.','The Grand Wheel sits in the middle of the floor: free spins every 4 hours plus a daily login bonus.','The Boutique: spend chips on hats, ears, glasses, capes and pets for your character.','Roulette joins Hold’em, Blackjack, In-Between and Slots.','Live player counter and friends: send requests, see where friends are playing, and join their table in one tap.','Vegas is the first casino look. Modern Lounge, High-Roller Room, Neon Night and Sunset Rooftop are coming next.','The original FELT is still here behind the Classic door, with free chips and room codes.']],
   ['2.9','Dec 11, 2026','Fairer competitive tables',['Play now finds you a seat automatically.','Tables start with a few bots that real players replace.','Raises are capped per street, and a re-buy is the full buy-in.','Calmer chip animations.']],
   ['2.8','Dec 11, 2026','Big moments',['Big-hand cinematics and an all-in spotlight.','Time bank, last-hand recap and daily streaks.','Slots, paid from your saved bank.']],
   ['2.7','Dec 10, 2026','In-Between',['A third game: In-Between (Acey Deucey), casual and competitive.']],

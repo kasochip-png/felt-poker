@@ -9,7 +9,7 @@ The same notes appear in the game under **Menu → Update log**.
 - The Boutique: spend chips on hats, ears, glasses, capes and pets for your character.
 - Roulette joins Hold'em, Blackjack, In-Between and Slots.
 - Live player counter and friends: send requests, see where friends are playing, and join their table in one tap.
-- Pick from 5 casino looks: Vegas, Modern Lounge, High Roller, Neon Night and Resort.
+- Vegas is the first casino look. Modern Lounge, High-Roller Room, Neon Night and Sunset Rooftop are coming next.
 - The original FELT is still here behind the Classic door, with free chips and room codes.
 - Chips are play money only. Nothing can be bought, sold or cashed out.
 
