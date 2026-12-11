@@ -854,6 +854,12 @@ html.lite .pod.gain,html.lite .pod.loss{animation:none}
 .felt-upd div{display:grid;gap:6px;text-align:center;padding:22px 28px;border-radius:18px;background:#141a26;border:1px solid #e9bd5560;box-shadow:0 20px 60px #0009}
 .felt-upd b{font-size:20px;color:var(--gold)}.felt-upd span{color:var(--dim)}
 @keyframes fadein{from{opacity:0}to{opacity:1}}
+.cztabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:#ffffff0a;border:1px solid #ffffff12;margin:8px 0 10px}
+.cztabs button{padding:9px 8px;border-radius:9px;border:0;background:transparent;color:var(--dim);font:600 13.5px/1 inherit;cursor:pointer;transition:background .2s,color .2s}
+.cztabs button.on{background:#e9bd55;color:#1b1406}
+.czbtn.inv{border-color:#e9bd5570;background:linear-gradient(180deg,#3a2c0ccc,#1d1606cc);color:#ffd77a}
+.czbtn.inv .ico{color:#ffd77a}
+@media (max-width:520px){.czbtn.inv{padding:0 10px;gap:4px;font-size:12.5px}.czbtn[data-cz="shop"] span{display:none}.czbtn[data-cz="shop"]{width:40px;padding:0;justify-content:center}.czlogo{display:none}}
 #netbar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:999;background:#3a2a0a;border:1px solid #e9bd55;color:#ffe7a8;font:700 13px Inter,system-ui,sans-serif;padding:6px 14px;border-radius:20px;box-shadow:0 6px 20px #000a}
 .namegate{display:flex;align-items:center;justify-content:center}
 .namegate input{font-size:18px;text-align:center}
@@ -2427,7 +2433,7 @@ function applyLook(){
   var d = document.documentElement; ['felt','rail','back','deck','chips','bg'].forEach(function(k){ d.setAttribute('data-'+k, look(k)); });
   d.classList.toggle('lite', PREF.smooth===true || (PREF.smooth!==false && AUTO_LITE));
 }
-var AUTO_LITE = false;
+var AUTO_LITE = !!(window.matchMedia && matchMedia("(pointer:coarse)").matches);   // phones start in smooth mode
 // watch the frame rate; if this device is struggling, switch to smooth mode automatically (can be turned off in ⚙)
 (function(){
   var frames = 0, slow = 0, t0 = performance.now();
@@ -4434,7 +4440,7 @@ function cRefresh(){
 }
 function compAuth(){
   var t = cTok(); if(!t || !window.FELT_NET) return;
-  cCall('comp.auth', {token:t}).then(cGotMe).catch(function(e){ if(e && e.code==='signed_out'){ cSetTok(null); CP.me=null; cRefresh(); } });
+  cCall('comp.auth', {token:t}).then(cGotMe).catch(function(e){ if(e && e.code==='signed_out'){ cSetTok(null); CP.me=null; cRefresh(); try{ toast('You were signed out. Tap Sign in and use your name and PIN.'); }catch(x){} } });
 }
 if(window.FELT_NET){
   window.FELT_NET.onConnect(function(){ setTimeout(compAuth, 50); });
@@ -4918,6 +4924,7 @@ function czTop(){
   if(CP.me){
     var ns = cNextSpin();
     h += '<button class="czpill" data-cz="wheel" title="Your bank">'+ICO.chip+'<b>'+fmt(CP.me.player.bank)+'</b>'+(ns<=0?'<i class="czdot" title="Free spin ready"></i>':'')+'</button>';
+    h += '<button class="czbtn inv" data-c="invite" title="Invite friends for bonus chips">'+ICO.gift+'<span>+'+fmt(((CP.me.refer||{}).bonus)||1000)+'</span></button>';
     h += '<button class="czbtn" data-cz="shop" title="Boutique">'+ICO.hanger+'<span>Style</span></button>';
   } else h += '<button class="czbtn gold" data-cz="signin">Sign in</button>';
   h += '<button class="czbtn ic" data-cz="menu" aria-label="Menu">'+ICO.menu+(czUpdNew()?'<i class="czdot"></i>':'')+'</button>';
@@ -4958,11 +4965,14 @@ function czSheet(){
   var err = CP.err ? '<div class="err">'+esc(CP.err)+'</div>' : '';
   var h = '<button class="czx" data-cz="back" aria-label="Close">✕</button>';
   if(s==='auth'){
-    h += '<h3>Take a seat</h3><p class="hint">Make a player with a name and PIN so your chips are saved and follow you to any device. New players start with <b class="cgold">10,000 chips</b>.</p>'+err;
+    var back = czAuthMode()==='back';
+    h += '<h3>'+(back?'Welcome back':'Take a seat')+'</h3>';
+    h += '<div class="cztabs" role="tablist"><button type="button" class="'+(back?'':'on')+'" data-cz="amode" data-m="new">New player</button><button type="button" class="'+(back?'on':'')+'" data-cz="amode" data-m="back">I have a player</button></div>';
+    h += '<p class="hint">'+(back?'Sign in with your player name and PIN. You stay signed in on this device.':'Pick a name and PIN. Your chips are saved and follow you to any device. New players start with <b class="cgold">10,000 chips</b>.')+'</p>'+err;
     if(cRef()) h += '<div class="cinv">'+ICO.gift+'<span><b>'+esc(cRef())+'</b> invited you. Play 10 hands to get a <b>+500</b> chip bonus.</span></div>';
-    h += '<form id="czAuth" class="cauth"><div class="fld"><label for="cName">Player name</label><input id="cName" maxlength="16" autocomplete="username" value="'+esc((USER&&USER.name&&USER.name())||'')+'"></div>';
-    h += '<div class="fld"><label for="cPin">PIN (4–6 digits)</label><input id="cPin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password"></div>';
-    h += '<div class="cbtns"><button class="btn gold" data-cz="signup" type="submit"'+(CP.busy?' disabled':'')+'>Create player</button><button class="btn ghost" data-cz="login" type="button"'+(CP.busy?' disabled':'')+'>Sign in</button></div></form>';
+    h += '<form id="czAuth" class="cauth"><div class="fld"><label for="cName">Player name</label><input id="cName" maxlength="16" autocomplete="username" autocapitalize="off" value="'+esc(czLastName()||(back?'':(USER&&USER.name&&USER.name())||''))+'"></div>';
+    h += '<div class="fld"><label for="cPin">PIN (4–6 digits)</label><input id="cPin" type="password" inputmode="numeric" maxlength="6" autocomplete="'+(back?'current-password':'new-password')+'"></div>';
+    h += '<div class="cbtns"><button class="btn gold" data-cz="'+(back?'login':'signup')+'" type="submit"'+(CP.busy?' disabled':'')+'>'+(CP.busy?'One sec…':back?'Sign in':'Create player')+'</button></div></form>';
     h += '<p class="fine">Just for fun: chips can’t be bought, sold or cashed out. Don’t reuse a PIN from anything important.</p>';
   } else if(s==='game'){
     var ud = CZ.sel||{}, g = CF.game, p = CP.me.player, n = g==='poker' ? C_POKER.length : g==='inbetween' ? C_IB.length : C_BJ.length; if(CF.stakes>=n) CF.stakes=0;
@@ -5014,7 +5024,7 @@ function czSheet(){
   el._h = h; el.innerHTML = h; el.className = cls;
   Object.keys(keep).forEach(function(id){ var x=$(id); if(x && keep[id].v){ x.value = keep[id].v; } if(x && keep[id].f) x.focus(); });
   czHint(); czHover(null);
-  var f = $('czAuth'); if(f) f.addEventListener('submit', function(e){ e.preventDefault(); czAuth('signup'); });
+  var f = $('czAuth'); if(f) f.addEventListener('submit', function(e){ e.preventDefault(); czAuth(czAuthMode()==='back'?'login':'signup'); });
   var st = $('czStakes'); if(st) st.addEventListener('change', function(){ CF.stakes = +st.value; CF.buyin = 0; czSheet(); });
   var by = $('czBuy'); if(by) by.addEventListener('input', function(){ CF.buyin = +by.value; var v=$('czBuyV'); if(v) v.textContent = fmt(CF.buyin); });
 }
@@ -5023,15 +5033,19 @@ function czThemeGrid(){
   CZ_THEMES.forEach(function(t){ var ok = czReady(t[0]); h += '<button class="czth'+(t[0]===cur?' on':'')+(ok?'':' soon')+'"'+(ok?' data-czt="'+t[0]+'"':' disabled')+'><img src="/img/casino-'+t[0]+'.jpg" alt="" loading="lazy"><b>'+t[1]+'</b><small>'+(ok?t[2]:'Coming soon')+'</small></button>'; });
   return h + '</div>';
 }
+function czLastName(){ try{ return localStorage.getItem('felt.player')||''; }catch(e){ return ''; } }
+function czAuthMode(){ return CZ.authMode || (czLastName() ? 'back' : 'new'); }
 function czAuth(kind){
   var n=$('cName'), p=$('cPin'); if(!n||!p) return;
   var name = n.value, pin = p.value; CP.busy=true; CP.err=''; czSheet();
   cCall(kind==='login'?'comp.login':'comp.signup', {name:name, pin:pin, ref:cRef()}).then(function(r){
-    CP.busy=false; cGotMe(r);
+    CP.busy=false; cGotMe(r); try{ localStorage.setItem('felt.player', r.player.name); }catch(e){}
     if(kind==='signup'){ CZ.sheet=null; CP.modal='stimulus'; CP.stim={amount:r.player.bank, welcome:true}; cRenderModal(); czRender(); return; }
     toast('Welcome back, '+r.player.name+'!');
     var sel = CZ.sel; CZ.sheet=null; if(sel) czPick(sel); else czRender();
-  }).catch(function(e){ CP.busy=false; CP.err=(e&&e.message)||'Something went wrong.'; czSheet(); var n2=$('cName'); if(n2) n2.value=name; });
+  }).catch(function(e){ CP.busy=false; var m=(e&&e.message)||'Something went wrong.';
+    if(kind==='signup' && /taken/.test(m)){ CZ.authMode='back'; m='That name already has a player. If it’s yours, enter your PIN to sign in.'; }
+    CP.err=m; czSheet(); var n2=$('cName'); if(n2) n2.value=name; });
 }
 function czSpin(){
   if(!CP.me || (CP.spin && CP.spin.going)) return;
@@ -5103,6 +5117,7 @@ document.addEventListener('click', function(e){
   if(c==='logout'){ cCall('comp.logout').catch(function(){}); cSetTok(null); CP.me=null; CZ.sheet=null; czRender(); czMe(true); return; }
   if(c==='signin'){ CZ.sel=null; CZ.sheet='auth'; CP.err=''; czRender(); return; }
   if(c==='signup' || c==='login'){ czAuth(c); return; }
+  if(c==='amode'){ CZ.authMode = t.getAttribute('data-m'); CP.err=''; czSheet(); var pn=$('cPin'); if(pn) pn.value=''; return; }
   if(c==='wheel'){ var C = window.FELT_CASINO; if(CZ.sheet==='shop' && C) C.focusShop(false); CZ.sel={kind:'wheel'}; CZ.sheet='wheel'; CP.spin=null; if(C) C.goHome(); czRender(); return; }
   if(c==='shop'){ if(!CP.me){ CZ.sel={kind:'shop'}; CZ.sheet='auth'; czRender(); return; } czShop(); return; }
   if(c==='spin'){ czSpin(); return; }
@@ -5213,7 +5228,7 @@ function stimHTML(){
   h += '<div class="stim-pay">Pay to the order of <b>'+esc(name)+'</b></div><div class="stim-amt">'+fmt(s.amount)+' <small>chips</small></div>';
   h += '<div class="stim-memo">'+(s.welcome?'Welcome to the casino':'Stimulus check · the new casino is open')+'</div><div class="stim-sig">The House</div></div>';
   h += '<p class="hint" style="text-align:center">'+(s.welcome?'Your bank is ready. Walk up to any table, spin the Grand Wheel, or dress up at the Boutique.':'Everyone gets a big stack to celebrate the new casino. Spend it at the tables or on a new look at the Boutique.')+'</p>';
-  h += '<div class="cbtns"><button class="btn gold" data-c="close">Deposit '+fmt(s.amount)+'</button></div>';
+  h += '<div class="cbtns"><button class="btn gold" data-c="close">Deposit '+fmt(s.amount)+'</button><button class="btn ghost" data-c="invite">'+ICO.gift+'Invite friends · +'+fmt(((CP.me&&CP.me.refer)||{}).bonus||1000)+'</button></div>';
   return h;
 }
 function whatsNewHTML(){
@@ -5225,8 +5240,9 @@ function whatsNewHTML(){
 }
 
 /* ---------- update log ("update book") ---------- */
-var CZ_VER = '3.0';
+var CZ_VER = '3.1';
 var CZ_UPDATES = [
+  ['3.1','Dec 11, 2026','Smoother and easier',['The casino now tunes its graphics to your device to stay smooth, and phones are no longer capped at 30fps.','Shadows are drawn only when something moves, so tables and the wheel stay fast.','Phones start in smooth mode at the tables.','Sign-in remembers your player name and has a clear New player / I have a player switch. Enter signs you in.','Invite friends from the gold button at the top: you get +1,000 chips for each friend who plays 10 hands, and they get +500.']],
   ['3.0','Dec 11, 2026','The Casino',['A full 3D casino is now the main game. Tap a table and your character walks over and sits down.','Everyone gets a 10,000-chip stimulus check, and new players start with 10,000.','The Grand Wheel sits in the middle of the floor: free spins every 4 hours plus a daily login bonus.','The Boutique: spend chips on hats, ears, glasses, capes and pets for your character.','Roulette joins Hold’em, Blackjack, In-Between and Slots.','Live player counter and friends: send requests, see where friends are playing, and join their table in one tap.','Vegas is the first casino look. Modern Lounge, High-Roller Room, Neon Night and Sunset Rooftop are coming next.','The original FELT is still here behind the Classic door, with free chips and room codes.']],
   ['2.9','Dec 11, 2026','Fairer competitive tables',['Play now finds you a seat automatically.','Tables start with a few bots that real players replace.','Raises are capped per street, and a re-buy is the full buy-in.','Calmer chip animations.']],
   ['2.8','Dec 11, 2026','Big moments',['Big-hand cinematics and an all-in spotlight.','Time bank, last-hand recap and daily streaks.','Slots, paid from your saved bank.']],

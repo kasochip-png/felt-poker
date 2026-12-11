@@ -70,7 +70,7 @@ function applyLook(){
   var d = document.documentElement; ['felt','rail','back','deck','chips','bg'].forEach(function(k){ d.setAttribute('data-'+k, look(k)); });
   d.classList.toggle('lite', PREF.smooth===true || (PREF.smooth!==false && AUTO_LITE));
 }
-var AUTO_LITE = false;
+var AUTO_LITE = !!(window.matchMedia && matchMedia("(pointer:coarse)").matches);   // phones start in smooth mode
 // watch the frame rate; if this device is struggling, switch to smooth mode automatically (can be turned off in ⚙)
 (function(){
   var frames = 0, slow = 0, t0 = performance.now();

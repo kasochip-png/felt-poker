@@ -427,7 +427,7 @@ function boutique(x, z) {
   const g = tableGroup(x, z, { kind: 'shop' });
   const floor = new THREE.Mesh(new THREE.CircleGeometry(4.3, 64), new THREE.MeshPhysicalMaterial({ color: T.dark ? 0xe7d9c6 : 0x2a1e12, roughness: 0.25, clearcoat: 1 })); floor.rotation.x = -Math.PI / 2; floor.position.y = 0.012; g.add(floor);
   const counter = new THREE.Mesh(new RoundedBoxGeometry(5.2, 1.05, 0.9, 4, 0.12), M.wood); counter.position.set(0, 0.53, 1.0); g.add(counter);
-  const glass = new THREE.Mesh(new RoundedBoxGeometry(5.0, 0.05, 0.8, 2, 0.02), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.05, transmission: 0.6, transparent: true, opacity: 0.5 })); glass.position.set(0, 1.08, 1.0); g.add(glass);
+  const glass = new THREE.Mesh(new RoundedBoxGeometry(5.0, 0.05, 0.8, 2, 0.02), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.05, transparent: true, opacity: 0.35 })); glass.position.set(0, 1.08, 1.0); g.add(glass);
   const strip = new THREE.Mesh(new THREE.BoxGeometry(5.1, 0.05, 0.05), new THREE.MeshBasicMaterial({ color: new THREE.Color(T.sign[1]), toneMapped: false })); strip.position.set(0, 0.1, 1.47); g.add(strip);
   // a little display on the counter: hats on stands
   const looks = [{ body: 'b_gold', hat: 'h_crown', face: 'f_shades' }, { body: 'b_coral', hat: 'h_top', face: 'f_monocle', extra: 'x_bow' }, { body: 'b_neon', hat: 'h_party', ears: 'e_bunny', extra: 'x_chain' }];
@@ -521,6 +521,7 @@ const DOOR_X = [6.6, 10.2, 13.8], CLASSIC_X = -18.8, SHOP_X = -9.6, BACK_Z = -16
 let tableObjs = {}, me = null, meTag = null, mePos = new THREE.Vector3(0, 0, 8.6), walk = null, myLook = null, myName = 'You', shopFocus = false;
 let pendingLive = null, liveData = null;
 function setLive(data) {
+  shadowDirty = 2;
   liveData = data || {};
   if (!scene) { pendingLive = liveData; return; }
   if (liveGroup) { scene.remove(liveGroup); liveGroup.traverse(o => { if (o.material && o.material.map && o.isSprite) { o.material.map.dispose(); o.material.dispose(); } }); picks = picks.filter(p => !p.userData.live); }
@@ -547,6 +548,7 @@ function setLive(data) {
   needs = true;
 }
 function placeMe() {
+  shadowDirty = 2;
   if (!scene) return;
   if (me) { scene.remove(me); me = null; } if (meTag) { scene.remove(meTag); meTag.material.map.dispose(); meTag = null; }
   me = avatar(myLook, { seed: myName }); me.scale.setScalar(1.25); me.position.copy(mePos); me.rotation.y = 0; add(me); seated = false;
@@ -562,6 +564,7 @@ function homePose() {
   return { pos: new THREE.Vector3(panX * 0.6, 14.5, 23), look: new THREE.Vector3(panX * 0.6, 1.6, -3.6), fov: 55 };
 }
 function build() {
+  shadowDirty = 3;
   if (scene) scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
   picks = []; anim = []; liveGroup = null; INST = new Map(); cardCache = new Map(); avMats.clear(); tableObjs = {}; me = null; meTag = null; wheelSpin = null;
   scene = new THREE.Scene(); scene.background = new THREE.Color(T.bg); scene.fog = new THREE.Fog(T.fog[0], T.fog[1], T.fog[2]);
@@ -576,7 +579,7 @@ function build() {
     }
   }
   const key = new THREE.DirectionalLight(T.key[0], T.key[1]); key.position.set(T.sky ? -30 : 12, 34, T.sky ? -30 : 22);
-  if (!lite) { key.castShadow = true; const sz = innerWidth < 700 ? 1024 : 2048; key.shadow.mapSize.set(sz, sz); Object.assign(key.shadow.camera, { left: -34, right: 34, top: 26, bottom: -26, near: 1, far: 90 }); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.03; }
+  if (!lite) { key.castShadow = true; const sz = innerWidth < 700 ? 1024 : 1536; key.shadow.mapSize.set(sz, sz); Object.assign(key.shadow.camera, { left: -34, right: 34, top: 26, bottom: -26, near: 1, far: 90 }); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.03; }
   scene.add(key);
   mats(); room();
   for (const L of LAYOUT) {
@@ -696,7 +699,7 @@ function frame(t) {
   raf = requestAnimationFrame(frame);
   if (!mounted || document.hidden) return;
   if (!mounted.isConnected) { unmount(); return; }   // the page moved on to a table
-  if (lite && t - lastT < 30) return; lastT = t;
+  const dt = lastT ? t - lastT : 16; lastT = t; tune(dt);
   walkStep(t);
   if (camAnim) {
     const k = Math.min(1, (t - camAnim.t0) / camAnim.dur), e = ease(k);
@@ -713,7 +716,24 @@ function frame(t) {
   if (me && !walk && !seated) me.rotation.y += ((shopFocus ? 0.35 : 0) - me.rotation.y) * 0.08;
   for (const f of anim) f(t);
   fadeTags();
-  if (composer) composer.render(); else R.render(scene, cam);
+  if (R.shadowMap.enabled && (walk || shadowDirty > 0)) { R.shadowMap.needsUpdate = true; if (shadowDirty > 0) shadowDirty--; }
+  if (composer && Q.bloom) composer.render(); else R.render(scene, cam);
+}
+// Adaptive quality: watch real frame times and step quality down until the casino holds ~60fps on this device.
+const Q = { dpr: 1, n: 0, sum: 0, warm: 0, bloom: true, step: 0 };
+let shadowDirty = 3;
+function tune(dt) {
+  if (document.hidden || dt > 250) return;            // tab switches and hitches don't count
+  if (Q.warm < 40) { Q.warm++; return; }               // let shaders compile first
+  Q.sum += dt; Q.n++;
+  if (Q.n < 45) return;
+  const avg = Q.sum / Q.n; Q.n = 0; Q.sum = 0;
+  if (avg < 19) return;                                 // ~52fps or better: keep everything
+  Q.step++;
+  if (Q.dpr > 1.01) { Q.dpr = Math.max(1, Q.dpr - 0.25); R.setPixelRatio(Q.dpr); resize(); }
+  else if (Q.bloom && composer) Q.bloom = false;
+  else if (R.shadowMap.enabled) { R.shadowMap.enabled = false; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); }
+  else if (Q.dpr > 0.76) { Q.dpr = Math.max(0.75, Q.dpr - 0.125); R.setPixelRatio(Q.dpr); resize(); }
 }
 let camHeld = false;
 const _cp = new THREE.Vector3();
@@ -735,14 +755,14 @@ function mount(el, o) {
   if (!R) {
     R = new THREE.WebGLRenderer({ antialias: opts.aa !== false, powerPreference: 'high-performance', preserveDrawingBuffer: !!opts.shots });
     R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.NeutralToneMapping;
-    R.shadowMap.enabled = !lite; R.shadowMap.type = THREE.PCFSoftShadowMap;
+    R.shadowMap.enabled = !lite; R.shadowMap.type = THREE.PCFShadowMap; R.shadowMap.autoUpdate = false;
     cam = new THREE.PerspectiveCamera(50, 1, 0.1, 400);
     R.domElement.addEventListener('pointerdown', onDown); addEventListener('pointermove', onMove); addEventListener('pointerup', onUp);
     R.domElement.addEventListener('pointerleave', () => { if (!down) setHover(null); });
     addEventListener('resize', resize);
     R.domElement.style.touchAction = 'none'; R.domElement.className = 'c3d';
   }
-  R.setPixelRatio(lite ? Math.min(devicePixelRatio || 1, 1.5) : Math.min(devicePixelRatio || 1, innerWidth < 700 ? 1.6 : 1.75));
+  Q.dpr = lite ? Math.min(devicePixelRatio || 1, 1.5) : Math.min(devicePixelRatio || 1, 1.5); Q.n = 0; Q.sum = 0; Q.warm = 0; R.setPixelRatio(Q.dpr);
   mounted = el; el.appendChild(R.domElement);
   camAnim = null; camHeld = false; walk = null; panX = panTarget = 0; shopFocus = false;
   if (!scene || scene.userData.theme !== tk || scene.userData.lite !== lite) { themeKey = tk; T = THEMES[tk]; build(); scene.userData.theme = tk; scene.userData.lite = lite; }
@@ -770,5 +790,5 @@ function screenOf(kind, game) {
 function snapshot() { if (composer) composer.render(); else R.render(scene, cam); return R.domElement.toDataURL('image/jpeg', 0.85); }
 
 window.FELT_CASINO = { mount, unmount, setTheme, setLive, setMe, goHome, hold, focusShop, spinWheel, snapshot, avatar, screenOf, pan: x => { panTarget = Math.max(-16, Math.min(16, x)); },
-  THEMES: Object.keys(THEMES).map(k => ({ key: k, name: THEMES[k].name })), get busy() { return !!camAnim || !!walk || !!wheelSpin; }, get theme() { return themeKey; } };
+  THEMES: Object.keys(THEMES).map(k => ({ key: k, name: THEMES[k].name })), get quality() { return { dpr: Q.dpr, bloom: Q.bloom && !!composer, shadows: !!(R && R.shadowMap.enabled), step: Q.step }; }, get busy() { return !!camAnim || !!walk || !!wheelSpin; }, get theme() { return themeKey; } };
 window.dispatchEvent(new Event('felt-casino-ready'));

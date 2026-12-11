@@ -840,3 +840,9 @@ html.lite .pod.gain,html.lite .pod.loss{animation:none}
 .felt-upd div{display:grid;gap:6px;text-align:center;padding:22px 28px;border-radius:18px;background:#141a26;border:1px solid #e9bd5560;box-shadow:0 20px 60px #0009}
 .felt-upd b{font-size:20px;color:var(--gold)}.felt-upd span{color:var(--dim)}
 @keyframes fadein{from{opacity:0}to{opacity:1}}
+.cztabs{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:12px;background:#ffffff0a;border:1px solid #ffffff12;margin:8px 0 10px}
+.cztabs button{padding:9px 8px;border-radius:9px;border:0;background:transparent;color:var(--dim);font:600 13.5px/1 inherit;cursor:pointer;transition:background .2s,color .2s}
+.cztabs button.on{background:#e9bd55;color:#1b1406}
+.czbtn.inv{border-color:#e9bd5570;background:linear-gradient(180deg,#3a2c0ccc,#1d1606cc);color:#ffd77a}
+.czbtn.inv .ico{color:#ffd77a}
+@media (max-width:520px){.czbtn.inv{padding:0 10px;gap:4px;font-size:12.5px}.czbtn[data-cz="shop"] span{display:none}.czbtn[data-cz="shop"]{width:40px;padding:0;justify-content:center}.czlogo{display:none}}

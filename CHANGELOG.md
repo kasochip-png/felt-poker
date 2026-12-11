@@ -2,6 +2,13 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v3.1 · Smoother and easier (Dec 11, 2026)
+- Graphics tune themselves to your device to stay smooth; phones are no longer capped at 30fps.
+- Shadows are drawn only when something moves.
+- Phones start in smooth mode at the tables.
+- Sign-in remembers your player name, with a clear New player / I have a player switch.
+- Invite friends from the gold button at the top (+1,000 for you, +500 for them after 10 hands).
+
 ## v3.0 · The Casino (Dec 11, 2026)
 - A full 3D casino is now the main game. Tap a table and your character walks over and sits down.
 - Everyone gets a 10,000-chip stimulus check, and new players start with 10,000.

@@ -101,7 +101,7 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
   await p.click('#cmodal [data-c="close"]'); await sleep(1000);
   // menu: theme switch, leaderboard, classic door
   await p.click('[data-cz="menu"]'); await shot('menu');
-  await p.click('[data-cz="updates"]'); await sleep(500); ok(/v3\.0/.test(await p.textContent('.czsheet')), 'update log opens from the menu'); await shot('updates');
+  await p.click('[data-cz="updates"]'); await sleep(500); ok(/v3\.1/.test(await p.textContent('.czsheet')), 'update log opens from the menu'); await shot('updates');
   await p.click('.czsheet [data-cz="menu"]'); await sleep(300);
   await p.click('[data-cz="theme"]'); await sleep(300); ok((await p.$$('.czth.soon')).length === 4 && !!(await p.$('[data-czt="vegas"]')), 'only Vegas open, others coming soon'); await shot('themes');
   await p.click('.czsheet [data-cz="back"]'); await sleep(600);
@@ -111,6 +111,14 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
   await p.click('[data-rl="black"]'); await p.click('[data-c="rlspin"]'); await sleep(4800); ok(/You win|No win/.test(await p.textContent('#cmodal')), 'fun roulette spun'); await p.click('#cmodal [data-c="close"]');
   await p.click('[data-v="casino"]'); await p.waitForSelector('#cz', { timeout: 5000 }); await sleep(1500);
   ok(!!(await p.$('#cz canvas')), 'back to the casino from classic'); await shot('back-in-casino');
+  // sign out, then sign back in: the sheet should remember the name and open on "I have a player"
+  const bankBefore = await p.evaluate(() => CP_bank());
+  await p.click('[data-cz="menu"]'); await p.click('[data-cz="logout"]'); await sleep(800);
+  ok(!(await p.evaluate(() => __czState().bank)), 'signed out');
+  await p.click('[data-cz="signin"]'); await sleep(300);
+  ok(await p.inputValue('#cName') === NAME && !!(await p.$('[data-cz="login"]')), 'sign-in remembers my name');
+  await p.fill('#cPin', '1234'); await p.press('#cPin', 'Enter'); await sleep(1500);
+  ok((await p.evaluate(() => __czState().bank)) === bankBefore, 'signed back in with the same bank (' + bankBefore + ')'); await shot('signed-back-in');
   ok(errs.length === 0, 'no page errors (' + errs.length + ')');
   console.log(fails ? fails + ' FAILED' : 'ALL PASSED', '(' + code + ')');
   await b.close(); process.exit(fails ? 1 : 0);

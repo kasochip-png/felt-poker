@@ -36,7 +36,7 @@ function cRefresh(){
 }
 function compAuth(){
   var t = cTok(); if(!t || !window.FELT_NET) return;
-  cCall('comp.auth', {token:t}).then(cGotMe).catch(function(e){ if(e && e.code==='signed_out'){ cSetTok(null); CP.me=null; cRefresh(); } });
+  cCall('comp.auth', {token:t}).then(cGotMe).catch(function(e){ if(e && e.code==='signed_out'){ cSetTok(null); CP.me=null; cRefresh(); try{ toast('You were signed out. Tap Sign in and use your name and PIN.'); }catch(x){} } });
 }
 if(window.FELT_NET){
   window.FELT_NET.onConnect(function(){ setTimeout(compAuth, 50); });
