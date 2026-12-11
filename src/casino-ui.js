@@ -46,12 +46,20 @@ function room3d(room){
   if(!el){ el = document.createElement('div'); el.id = 'bg3d'; el.className = 'bg3d'; document.body.insertBefore(el, document.body.firstChild); }
   document.documentElement.classList.add('in3d');
   var go = function(){ var C = window.FELT_CASINO; if(!C || !document.getElementById('bg3d')) return;
-    if(C.mountedOn===el && el._game===room.game) return;
-    try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: true }); C.backdrop(room.game); el._game = room.game; }catch(e){ console.error(e); room3dOff(); } };
+    if(C.mountedOn===el && el._game===room.game){ room3dPeople(C, room); return; }
+    try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: true }); C.backdrop(room.game); el._game = room.game; room3dPeople(C, room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
   else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=__CZV__').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
+// Look around: hide the table and drag to look around the casino from your seat.
+function look3d(on){ L.look3d = !!on; document.documentElement.classList.toggle('look3d', !!on); var C = window.FELT_CASINO; if(C && C.lookAround) C.lookAround(!!on); }
+function room3dPeople(C, room){
+  if(!C.seatPeople) return; var me = MY_ID, list = [];
+  (room.seats||[]).forEach(function(s){ if(s && s.id!==me) list.push({ name: seatLabel(s), look: s.bot ? null : ((CP.looks||{})[s.id] || null) }); });
+  C.seatPeople(list);
+}
 function room3dOff(){
+  if(L.look3d) look3d(false);
   var el = document.getElementById('bg3d'); if(el) el.remove();
   document.documentElement.classList.remove('in3d');
 }
@@ -456,8 +464,9 @@ function whatsNewHTML(){
 }
 
 /* ---------- update log ("update book") ---------- */
-var CZ_VER = '3.3';
+var CZ_VER = '3.4';
 var CZ_UPDATES = [
+  ['3.4','Dec 12, 2026','First person at the table',['When you sit down you now see the casino from your own seat at the real 3D table, with the other players and bots sitting across from you.','New Look around button at the table: hide the cards and drag to look around the room. It snaps back when it is your turn.','Every bot now has its own outfit, so you can tell them apart.','Fixed the chairs, which were facing away from the tables.']],
   ['3.3','Dec 12, 2026','Modern luxury and holiday gifts',['A brand new map: dark marble floors, walnut walls, warm lights and a snowy city skyline.','You now start in third person, right behind your character. Walk with W A S D or the joystick, Q and R or a drag to turn.','A Christmas tree with nine wrapped gifts. Starting Monday, Dec 14, open one gift a day: everyone gets the same nine, you choose the order.','New holiday items you can only get from gifts: Santa hat, elf hat, antlers, frosty body, scarf and a penguin pal.']],
   ['3.2.1','Dec 11, 2026','Sharper and fresher',['Fixed blurry graphics: the game no longer lowers its resolution on browsers that limit the frame rate.','Updates now always load the newest files, so walking works right after an update.']],
   ['3.2','Dec 11, 2026','Open world, part 1',['Walk anywhere in the casino with W A S D or the arrow keys (a joystick on phones). Walk up to a table and press E to play.','Drag to turn the camera while you walk. Esc takes you back to the overview.','Every table now sits inside the live 3D casino, so you can see the room and the Grand Wheel while you play.','Your cards lie face down on the felt. Use Hide cards / Show cards under your hand, or tap your cards.']],

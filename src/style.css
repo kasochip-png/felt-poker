@@ -890,3 +890,14 @@ html.in3d .hdr{background:linear-gradient(180deg,#05070dd8,#05070d90)}
 .gcard>.czsw,.gcard>.gp-chip{width:74px;height:74px}.gcard>.czsw .ico,.gcard>.gp-chip .ico{width:40px;height:40px}
 .gcard b{font-size:22px;color:#ffe2a0}.gcard small{color:var(--dim)}
 @keyframes gpop{0%{transform:scale(.4) translateY(40px);opacity:0}100%{transform:none;opacity:1}}
+
+/* look around from your seat */
+html.in3d #stage,html.in3d #dock,html.in3d .side{transition:opacity .35s}
+html.look3d #stage,html.look3d #dock,html.look3d .side,html.look3d .toys{opacity:0;pointer-events:none}
+html.look3d .bg3d{pointer-events:auto;cursor:grab}
+html.look3d #app{pointer-events:none}
+html.look3d #app .hdr{pointer-events:auto}
+html.look3d .bg3d:active{cursor:grabbing}
+html.look3d .bg3d::after{opacity:.25}
+.ibtn.lookb{display:inline-flex;align-items:center;gap:6px}.ibtn.lookb svg{width:16px;height:16px}
+@media (max-width:700px){.ibtn.lookb .t{display:none}}

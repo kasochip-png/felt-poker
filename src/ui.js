@@ -24,6 +24,7 @@ var ICO = (function(){
     trophy: svg('<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a4 4 0 0 1-3 3.9M7 5H4v2a4 4 0 0 0 3 3.9"/>'),
     wheel: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2"/><path d="M12 3v7M12 14v7M3 12h7M14 12h7M5.6 5.6l5 5M13.4 13.4l5 5M18.4 5.6l-5 5M10.6 13.4l-5 5"/>'),
     list: svg('<path d="M8 6h13M8 12h13M8 18h13"/><path d="M3.5 6h.01M3.5 12h.01M3.5 18h.01"/>'),
+    eye: svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
     book: svg('<path d="M4 19.5V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2z"/><path d="M19 19v2H6"/><path d="M9 7h6M9 11h6"/>'),
     chip: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3"/>'),
     crown: svg('<path d="m3 8 4 4 5-7 5 7 4-4-2 11H5z"/>'),
@@ -983,6 +984,8 @@ function renderRoom(){
   }
   renderStage(); renderDock(room); renderToys(room); renderSide(room); renderModal(room); paintToast();
   room3d(room);
+  // looking around? come back to the table when it's your turn
+  if(L.look3d && room.phase==='playing' && room.turn && room.turn.seat===mySeat(room)){ look3d(false); renderHeader(room); }
 }
 
 function renderHeader(room){
@@ -994,6 +997,7 @@ function renderHeader(room){
   if(room) h += '<span class="game">'+(room.game==='poker'?'Hold’em · '+fmt(room.settings.smallBlind)+'/'+fmt(room.settings.bigBlind):room.game==='inbetween'?'In-Between · ante '+fmt(room.settings.ante):'Blackjack · '+fmt(room.settings.minBet)+'–'+fmt(room.settings.maxBet))+'</span>';
   h += '<div class="sp"></div>';
   h += '<div class="faces" title="'+ids.length+' here now">'+faces+(ids.length>5?'<span class="more">+'+(ids.length-5)+'</span>':'')+'</div>';
+  if(room && document.documentElement.classList.contains('in3d')) h += '<button class="ibtn'+(L.look3d?' on':'')+' lookb" data-a="look3d" title="Look around the casino from your seat" aria-label="'+(L.look3d?'Back to table':'Look around')+'">'+ICO.eye+'<span class="t">'+(L.look3d?'Back to table':'Look around')+'</span></button>';
   if(room && room.game==='poker') h += '<button class="ibtn" data-a="ranks" title="Hand rankings">Hands</button>';
   if(room && room.game!=='poker') h += '<button class="ibtn" data-a="rules" title="Rules and strategy">Rules</button>';
   h += '<button class="ibtn'+(PREF.sound?' on':'')+'" data-a="sound" title="Sound" aria-label="Toggle sound">'+(PREF.sound?'Sound on':'Muted')+'</button>';
@@ -1984,6 +1988,7 @@ function onClick(e){
     case 'rebuy': rebuy(); break;
     case 'restack': act(function(cur){ if(cur.hostId!==MY_ID) return null; cur.seats.forEach(function(x){ if(x){ x.stack = cur.settings.startingStack; x.buyIn = x.stack; x.sittingOut=false; } }); FE.logMsg(cur, 'New game: everyone is back to '+fmt(cur.settings.startingStack)+'.'); return cur; }); break;
     case 'show': showCards(); break;
+    case 'look3d': look3d(!L.look3d); renderHeader(room); break;
     case 'sound': PREF.sound=!PREF.sound; savePref(); if(PREF.sound){ audio(); sound('chip'); } renderHeader(room); break;
     case 'ranks': case 'rules': case 'settings': case 'leave': L.modal=a; renderModal(room); break;
     case 'close': if(e.target===el || el.tagName==='BUTTON'){ L.modal=null; renderModal(room); } break;

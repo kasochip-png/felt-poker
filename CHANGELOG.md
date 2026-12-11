@@ -2,6 +2,11 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v3.4 · First person at the table (Dec 12, 2026)
+- Seated view from your own seat at the real 3D table, with players and bots sitting across from you.
+- Look around button: hide the table and drag to look around; snaps back on your turn.
+- Each bot has a fixed outfit. Chairs now face the tables.
+
 ## v3.3 · Modern luxury and holiday gifts (Dec 12, 2026)
 - New Modern Luxury map (dark marble, walnut, warm light, snowy skyline) replaces the Vegas map.
 - Spawn in third person behind your character.
