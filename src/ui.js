@@ -28,6 +28,7 @@ var ICO = (function(){
     crown: svg('<path d="m3 8 4 4 5-7 5 7 4-4-2 11H5z"/>'),
     lock: svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
     gift: svg('<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8S10.5 3 8 3.5 7 8 12 8zM12 8s1.5-5 4-4.5S17 8 12 8z"/>'),
+    seven: svg('<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 9h6l-3.5 7"/>'),
     brush: svg('<circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.2"/><circle cx="12" cy="7.5" r="1.2"/><circle cx="16" cy="10" r="1.2"/><path d="M12 21a2.5 2.5 0 0 1 0-5h1.5a2 2 0 0 0 2-2"/>'),
     eye: svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>')
   };
@@ -37,7 +38,7 @@ function mono(name, key){
   var hue = 0; String(key||name).split('').forEach(function(c){ hue = (hue*31 + c.charCodeAt(0)) % 360; });
   return '<span class="mono" style="--h:'+hue+'">'+esc(ini.toUpperCase())+'</span>';
 }
-window.__felt = { get L(){ return L; }, get me(){ return MY_ID; } };   // read-only hook for the automated tests
+window.__felt = { get L(){ return L; }, get me(){ return MY_ID; }, cinema:function(a,b,c){ cinema(a,b,c); } };   // read-only hook for the automated tests
 function isComp(r){ return !!(r && r.settings && r.settings.comp); }
 function genCode(){ var ch='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s=''; for(var i=0;i<4;i++) s+=ch[Math.floor(Math.random()*ch.length)]; return s; }
 
@@ -736,6 +737,7 @@ function tick(){
   else bjDriver(room);
 }
 function run(fn){ busy = true; mutate(fn).then(function(){ busy=false; }, function(){ busy=false; }); }
+function turnTotal(room){ var x = room.turnExtra; return (room.settings.turnSeconds||30)*1000 + (x && x.id===room.turnId ? x.ms : 0); }
 function turnElapsed(room){ return since('turn-'+room.code+'-'+room.turnId); }
 function pokerDriver(room){
   var ts = room.settings.turnSeconds||30;
@@ -759,7 +761,7 @@ function pokerDriver(room){
       return;
     }
     if(!isPresent(s.id) && el > 8000){ run(function(cur){ if(cur.turnId!==tid) return null; var x=cur.seats[cur.turnSeat]; if(!x || x.bot) return null; x.away=true; FE.logMsg(cur, '⁣'+x.id+'⁣ disconnected — a bot is covering their seat.'); return cur; }); return; }
-    if(el > ts*1000){ run(function(cur, t){ if(cur.turnId!==tid) return null; return FE.pokerTimeout(cur, t); }); }
+    if(el > turnTotal(room)){ run(function(cur, t){ if(cur.turnId!==tid) return null; return FE.pokerTimeout(cur, t); }); }
     return;
   }
   if(room.phase==='between' && room.settings.autoDeal!==false && humansAround(room)){
@@ -810,7 +812,12 @@ function myPreAction(room){
   else if(p==='check' && Lg.canCheck) pokerDo('check',0);
   else if(p==='call') pokerDo('call', 0);
 }
+function useTimeBank(){
+  var room = L.room, i = mySeat(room); if(i<0) return; var tid = room.turnId;
+  act(function(cur){ if(cur.turnId!==tid || cur.turnSeat!==i) return null; var s=cur.seats[i], have = s.tbank==null?40:s.tbank, add = Math.min(20, have); if(add<10 || (cur.turnExtra && cur.turnExtra.id===tid)) return null; s.tbank = have-add; cur.turnExtra = {id:tid, ms:add*1000}; FE.logMsg(cur, FE.seatName(cur,i)+' uses the time bank (+'+add+'s).'); return cur; });
+}
 function updateCountdowns(){
+  var tb = $('tbkBtn'); if(tb && L.room && L.room.game==='poker'){ var left = turnTotal(L.room) - turnElapsed(L.room); tb.hidden = left > 12000; }
   document.querySelectorAll('[data-until]').forEach(function(el){
     var key = el.getAttribute('data-key'), total = +el.getAttribute('data-until');
     var left = Math.max(0, Math.ceil((total - since(key))/1000));
@@ -974,12 +981,79 @@ function renderHeader(room){
   setHTML('hdr', h);
 }
 
+
+/* ---------- cinematic moments: big hands, all-in spotlight, rolling chip counts ---------- */
+var CINE_T = null;
+function lite(){ return document.documentElement.classList.contains('lite'); }
+function cinema(title, sub, tier){
+  var host = $('cine'); if(!host){ host = document.createElement('div'); host.id='cine'; document.body.appendChild(host); }
+  clearTimeout(CINE_T);
+  host.innerHTML = '<div class="cine t'+tier+'"><div class="cv"></div><div class="rays"></div><canvas id="cineCv"></canvas><div class="ct"><div class="cl">'+esc(title)+'</div>'+(sub?'<div class="cs">'+esc(sub)+'</div>':'')+'</div></div>';
+  if(!lite()) sparks($('cineCv'), tier);
+  if(tier>=3) setTimeout(confetti, 350);
+  sound('win', 120);
+  CINE_T = setTimeout(function(){ host.innerHTML=''; }, tier>=3 ? 3600 : 2700);
+}
+function sparks(cv, tier){
+  if(!cv || !cv.getContext) return;
+  var dpr = Math.min(2, window.devicePixelRatio||1), W = cv.width = innerWidth*dpr, H = cv.height = innerHeight*dpr, g = cv.getContext('2d');
+  var n = tier>=3 ? 220 : tier===2 ? 140 : 80, P = [], cx = W/2, cy = H*0.45;
+  var cols = ['#ffe29a','#e9bd55','#fff6d8','#ffb347', tier>=3?'#7ef7c1':'#ffd36b'];
+  for(var i=0;i<n;i++){ var a = Math.random()*Math.PI*2, v = (4+Math.random()*(tier>=3?16:11))*dpr; P.push({x:cx, y:cy, vx:Math.cos(a)*v, vy:Math.sin(a)*v - 2*dpr, r:(1+Math.random()*2.6)*dpr, c:cols[i%cols.length], life:1}); }
+  var t0 = performance.now();
+  (function fr(t){
+    var dt = Math.min(2, (t - (fr.l||t))/16.7); fr.l = t;
+    g.clearRect(0,0,W,H); g.globalCompositeOperation='lighter';
+    var alive = 0;
+    P.forEach(function(p){ if(p.life<=0) return; alive++; p.x+=p.vx*dt; p.y+=p.vy*dt; p.vx*=Math.pow(0.975,dt); p.vy=p.vy*Math.pow(0.975,dt)+0.22*dpr*dt; p.life-=0.011*dt;
+      g.globalAlpha=Math.max(0,p.life); g.fillStyle=p.c; g.beginPath(); g.arc(p.x,p.y,p.r,0,7); g.fill();
+      g.globalAlpha=Math.max(0,p.life)*0.35; g.beginPath(); g.arc(p.x-p.vx*1.5,p.y-p.vy*1.5,p.r*0.8,0,7); g.fill(); });
+    if(alive && t-t0 < 3200 && cv.isConnected) requestAnimationFrame(fr);
+  })(t0);
+}
+function handTier(name){
+  name = String(name||'');
+  var k = -1; FE.CATS.forEach(function(c, i){ if(name.indexOf(c)===0) k = i; });
+  if(/^Royal/.test(name)) k = 9;
+  return k>=8 ? 3 : k>=6 ? 2 : k>=4 ? 1 : 0;
+}
+function bigMoments(room){
+  if(room.game!=='poker' || room.phase!=='between' || !room.result || room.result.uncontested) return;
+  var R = room.result, ck = 'cine-'+room.code+'-'+R.id; if(SEEN[ck]!==undefined) return;
+  since(ck);
+  var w = R.winners[0]; if(!w) return;
+  var tier = handTier(w.handName), bb = room.settings.bigBlind||10, big = R.potTotal >= bb*60;
+  if(!tier && !big) return;
+  var who = room.seats[w.seat], nm = w.seat===mySeat(room) ? 'You' : (who ? seatLabel(who) : '');
+  var title = tier ? String(w.handName).split(',')[0] : 'Monster pot';
+  setTimeout(function(){ cinema(title, nm+' · +'+fmt(w.amount), Math.max(tier, big?1:0) + (big&&tier?1:0)); }, 900);
+}
+var ROLL = {};
+function rollStacks(){
+  var room = L.room; if(!room) return;
+  document.querySelectorAll('#stage .seat[data-si] .stk').forEach(function(el){
+    var i = el.closest('.seat').getAttribute('data-si'), s = room.seats[i]; if(!s) return;
+    var k = room.code+'-'+s.id, target = s.stack, r = ROLL[k];
+    if(!r){ ROLL[k] = {shown:target, target:target}; return; }
+    if(r.target !== target){ r.from = r.shown; r.target = target; r.t0 = performance.now(); r.up = target > r.from;
+      var pod = el.closest('.pod'); if(pod){ pod.classList.remove('gain','loss'); void pod.offsetWidth; pod.classList.add(r.up?'gain':'loss'); } }
+    if(r.shown !== r.target){
+      var p = Math.min(1, (performance.now()-r.t0)/900), e = 1-Math.pow(1-p,3);
+      r.shown = p>=1 ? r.target : Math.round(r.from + (r.target-r.from)*e);
+      el.textContent = fmt(r.shown);
+      if(p<1) requestAnimationFrame(rollStacks);
+    } else el.textContent = fmt(r.shown);
+  });
+}
+
 /* ---------- the stage ---------- */
 function renderStage(){
   var room = L.room; if(!room || !$('stage')) return;
   animLive = false;
   var html = (room.game==='poker' ? pokerStage(room) : room.game==='inbetween' ? ibStage(room) : bjStage(room)) + fxLayer(room);
   setHTML('stage', html);
+  var stg = $('stage'); if(stg) stg.classList.toggle('spot', room.game==='poker' && room.phase==='hand' && !!room.runout);
+  rollStacks(); bigMoments(room);
 }
 
 var REACTS = ['🔥','😂','😮','👏','😭','😤','🤑','🫡'];
@@ -1132,7 +1206,7 @@ function pokerStage(room){
     var isMe = i2===me, turn = room.phase==='hand' && !room.runout && room.turnSeat===i2;
     var isWin = R && room.phase==='between' && R.winners.some(function(w){ return w.seat===i2; });
     var out = (room.phase==='hand' && (!s2.inHand || s2.folded)) || s2.sittingOut;
-    h += '<div data-si="'+i2+'" class="seat'+(turn?' turn':'')+(out?' out':'')+(isWin?' win':'')+(s2.allIn&&room.phase==='hand'&&!s2.folded?' allin':'')+'" style="left:'+p.x+'%;top:'+p.y+'%">';
+    h += '<div data-si="'+i2+'" class="seat'+(room.runout && !out ? ' live' : '')+(turn?' turn':'')+(out?' out':'')+(isWin?' win':'')+(s2.allIn&&room.phase==='hand'&&!s2.folded?' allin':'')+'" style="left:'+p.x+'%;top:'+p.y+'%">';
     h += seatBubbles(room, s2, i2);
     // hole cards
     var showHole = s2.cards && s2.inHand && !s2.folded && room.phase!=='lobby' && (room.phase==='hand' || room.phase==='between');
@@ -1153,11 +1227,11 @@ function pokerStage(room){
     }
     h += '</div>';
     h += '<div class="pod">'+(i2===chipLeader(room)?'<span class="crown" title="Chip leader">'+ICO.crown+'</span>':'')+avatar(s2)+'<div class="who"><div class="nm">'+(isMe?'You':esc(seatLabel(s2)))+'</div><div class="stk">'+fmt(s2.stack)+'</div></div>'+skillBadge(room, s2, i2);
-    if(turn){ var te = turnElapsed(room), tot=(room.settings.turnSeconds||30)*1000; if(!(s2.bot||s2.away)) h += '<div class="tbar"><i style="animation-duration:'+tot+'ms;animation-delay:'+Math.round(-te)+'ms"></i></div>'; }
+    if(turn){ var te = turnElapsed(room), tot=turnTotal(room); if(!(s2.bot||s2.away)) h += '<div class="tbar"><i style="animation-duration:'+tot+'ms;animation-delay:'+Math.round(-te)+'ms"></i></div>'; }
     h += '</div>';
     var tag = seatTag(room, s2, i2);
     if(tag) h += '<div class="tag">'+esc(tag)+'</div>';
-    if(room.runout && room.runoutEq && room.runoutEq[i2]!=null) h += '<div class="eq">'+room.runoutEq[i2]+'%</div>';
+    if(room.runout && room.runoutEq && room.runoutEq[i2]!=null) h += '<div class="eq"><i style="width:'+room.runoutEq[i2]+'%"></i><b>'+room.runoutEq[i2]+'%</b></div>';
     if(s2.bot && me<0 && CAN_WRITE && !isComp(room) && !s2.claimBy && !room.seats.some(function(x){ return x && x.claimBy===MY_ID; })) h += '<button class="claim" data-a="take" data-i="'+i2+'">Take this seat</button>';
     if(s2.bot && me>=0 && room.hostId===MY_ID && room.phase!=='hand' && !isComp(room)) h += '<button class="claim" data-a="rmbot" data-i="'+i2+'" style="opacity:.75">Remove</button>';
     h += '</div>';
@@ -1392,7 +1466,7 @@ function utilRow(room, me){
   var low = room.game==='poker' ? s.stack < room.settings.bigBlind : room.game==='inbetween' ? s.stack < room.settings.ante : s.stack < room.settings.minBet;
   if(low && !(room.game==='poker' && room.phase==='hand' && s.inHand && !s.folded)){
     if(room.settings.rebuys===false) h += '<span class="outmsg">You’re out of chips. Re-buys are off, so you’re watching now.</span>';
-    else if(isComp(room)) h += '<button class="btn gold" data-a="topup">Add chips from my bank</button>';
+    else if(isComp(room)) h += '<button class="btn gold" data-a="topup">Add chips from my bank</button><button class="btn ghost" data-c="slots">Slots while you wait</button>';
     else h += '<button class="btn gold" data-a="rebuy">Re-buy '+fmt(room.settings.startingStack)+'</button>';
   }
   var alive = room.seats.filter(function(x){ return x && x.stack >= (room.game==='poker'?1:room.game==='inbetween'?room.settings.ante:room.settings.minBet); });
@@ -1486,6 +1560,7 @@ function actionBar(room, me){
   h += Lg.canCheck ? '<button class="btn b-check" data-a="check">Check<span class="kbd">C</span></button>' : '<button class="btn b-call" data-a="call">'+(Lg.toCall>=s.stack?'All-in ':'Call ')+fmt(Lg.toCall)+'<span class="kbd">C</span></button>';
   if(Lg.canRaise) h += '<button class="btn b-raise" data-a="raise" id="raiseBtn">'+raiseLabel(room, Lg)+'<span class="kbd">R</span></button>';
   h += '</div>';
+  if((s.tbank==null?40:s.tbank) >= 10 && !(room.turnExtra && room.turnExtra.id===room.turnId)) h += '<button class="tbk" data-a="tbank" id="tbkBtn" hidden>+'+Math.min(20, s.tbank==null?40:s.tbank)+'s time bank</button>';
   if(Lg.canRaise && Lg.maxTo>Lg.minTo){
     h += '<div class="slider"><input type="range" id="raiseSl" min="'+Lg.minTo+'" max="'+Lg.maxTo+'" step="'+(room.settings.bigBlind>=10?Math.max(1,Math.round(room.settings.smallBlind)):1)+'" value="'+L.raise+'" aria-label="Raise amount"><div class="v" id="raiseV">'+fmt(L.raise)+'</div></div>';
     h += '<div class="quick"><button data-q="min">Min</button><button data-q="half">½ Pot</button><button data-q="3q">¾ Pot</button><button data-q="pot">Pot</button><button data-q="max">All-in</button></div>';
@@ -1724,6 +1799,14 @@ function renderSide(room){
   } else if(t==='lead'){
     h += leadersTab(room);
   } else if(t==='log'){
+    var LH = room.lastHand;
+    if(LH && room.game==='poker'){
+      h += '<div class="recap"><div class="rch">Last hand · #'+LH.n+' · pot '+fmt(LH.pot)+'</div>';
+      if(LH.board && LH.board.length) h += '<div class="rcb">'+LH.board.map(function(c){ return card(c, {style:'--w:30px'}); }).join('')+'</div>';
+      (LH.shown||[]).forEach(function(x){ h += '<div class="rcr"><span class="rcc">'+x.cards.map(function(c){ return card(c, {style:'--w:24px'}); }).join('')+'</span><span>'+esc(detok(x.name))+'</span><small>'+esc(x.hand)+'</small></div>'; });
+      (LH.won||[]).forEach(function(w){ h += '<div class="rcw">'+esc(detok(w.name))+' won '+fmt(w.amount)+(w.hand?' · '+esc(w.hand):'')+'</div>'; });
+      h += '</div>';
+    }
     h += '<div class="log">';
     (room.log||[]).slice().reverse().forEach(function(line){ var d = detok(line); h += '<div class="'+(d.indexOf('— Hand')===0||d.indexOf('Round ')===0?'h':'')+'">'+esc(d)+'</div>'; });
     h += '</div>';
@@ -1855,6 +1938,7 @@ function onClick(e){
     case 'raise': { var Lg = FE.legal(room, mySeat(room)); if(Lg) pokerDo(L.raise>=Lg.maxTo?'allin':(Lg.isBet?'bet':'raise'), L.raise); break; }
     case 'hit': case 'stand': case 'double': case 'split': bjDo(a); break;
     case 'ibpass': ibDo('pass'); break;
+    case 'tbank': useTimeBank(); break;
     case 'ibbet': ibDo('bet'); break;
     case 'bjclear': bjSetBet(0, false); break;
     case 'bjrebet': { var s1=room.seats[mySeat(room)]; bjSetBet(s1.lastBet, true); break; }

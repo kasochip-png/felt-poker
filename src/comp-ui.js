@@ -64,7 +64,8 @@ function compPanelHTML(){
   h += '<a href="#" class="cwho" data-c="logout" title="Sign out">'+esc(p.name)+'<small>sign out</small></a></div>';
   if(R.invitedBy) h += '<div class="cinv">'+ICO.gift+'<span>Play '+(R.hands-R.myHands)+' more hand'+(R.hands-R.myHands===1?'':'s')+' to get your <b>+'+fmt(R.welcome)+'</b> invite bonus from '+esc(R.invitedBy)+'.</span></div>';
   h += '<div class="cacts"><button class="cact'+(ns>0?'':' hot')+'" data-c="wheel">'+ICO.wheel+'<b>Wheel</b><small>'+(ns>0?cDur(ns):'Ready')+'</small></button>';
-  h += '<button class="cact" data-c="leaders">'+ICO.list+'<b>Leaders</b><small>Top players</small></button>';
+  h += '<button class="cact" data-c="slots">'+ICO.seven+'<b>Slots</b><small>Side game</small></button>';
+  h += '<button class="cact" data-c="leaders">'+ICO.list+'<b>Leaders</b><small>'+(CP.me.streak>1?CP.me.streak+'-day streak':'Top players')+'</small></button>';
   h += '<button class="cact" data-c="invite">'+ICO.gift+'<b>Invite</b><small>+'+fmt(R.bonus||1000)+' each</small></button></div>';
   var g = CF.game, n = g==='poker' ? C_POKER.length : g==='inbetween' ? C_IB.length : C_BJ.length; if(CF.stakes>=n) CF.stakes=0;
   var S = cStakes(g, CF.stakes);
@@ -111,6 +112,8 @@ document.addEventListener('click', function(e){
   if(c==='leaders'){ CP.modal='leaders'; CP.leaders=null; cRenderModal(); cCall('comp.leaders').then(function(r){ CP.leaders=r.leaders||[]; cRenderModal(); }).catch(function(){ CP.leaders=[]; cRenderModal(); }); return; }
   if(c==='host'){ cCreate(false); return; }
   if(c==='invite'){ CP.modal='invite'; cRenderModal(); return; }
+  if(c==='slots'){ if(!CP.me){ CP.modal='auth'; CP.next='slots'; cRenderModal(); return; } CP.modal='slots'; CP.err=''; cRenderModal(); return; }
+  if(c==='pull'){ slotPull(); return; }
   if(c==='copyinv'){ var lk=cInviteLink(); (navigator.share ? navigator.share({title:'FELT', text:'Play poker with me on FELT (chips only, just for fun)', url:lk}) : navigator.clipboard.writeText(lk)).then(function(){ if(!navigator.share) toast('Invite link copied'); }).catch(function(){ var i=$('cInvLink'); if(i){ i.select(); } }); return; }
   if(c==='solo'){ cCreate(true); return; }
   if(c==='close'){ CP.modal=null; cRenderModal(); return; }
@@ -213,6 +216,16 @@ function cRenderModal(){
     else if(ns>0) h += '<p class="hint" style="text-align:center">Next free spin in <b>'+cDur(ns)+'</b>. If you ever go broke, the wheel is ready right away.</p>';
     else h += '<p class="hint" style="text-align:center">One free spin every 4 hours, and any time you’re broke.</p>';
     h += '<div class="cbtns">'+(!(sp && sp.going) && !(sp && sp.done) && ns<=0 ? '<button class="btn gold" data-c="spin">Spin!</button>' : '')+'<button class="btn ghost" data-c="close">'+(sp && sp.done ? 'Nice' : 'Close')+'</button></div>';
+  } else if(m==='slots'){
+    h += '<h3>Felt Slots</h3>'+err;
+    h += '<div class="slot'+(SL.spinning?' spinning':'')+(SL.res&&SL.res.win?' won':'')+'"><div class="sreels">';
+    for(var r=0;r<3;r++) h += '<div class="sreel" id="sreel'+r+'"><div class="sstrip">'+slotStrip(r)+'</div></div>';
+    h += '</div><div class="sline"></div></div>';
+    h += '<div class="sres" id="sres">'+(SL.res ? (SL.res.win ? '<b class="cgold">'+esc(SL.res.name)+' · +'+fmt(SL.res.win)+'</b>' : 'No luck. Spin again?') : 'Line up suits, BARs and 7s.')+'</div>';
+    h += '<div class="sbets">'+[10,25,50,100,250,500].map(function(b){ return '<button class="sbet'+(SL.bet===b?' on':'')+'" data-sbet="'+b+'"'+(b>cBank()?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
+    h += '<div class="cbtns"><button class="btn gold" data-c="pull"'+(SL.spinning||cBank()<SL.bet?' disabled':'')+'>Spin · '+fmt(SL.bet)+'</button><button class="btn ghost" data-c="close">Done</button></div>';
+    h += '<details class="spay"><summary>Payouts</summary><div>777 ×200 · BAR BAR BAR ×50 · two 7s ×12 · three of a suit ×8 · two BARs ×3 · all red or all black ×2 · one 7 ×1</div></details>';
+    h += '<p class="fine">Bank '+fmt(cBank())+'. Chips only, just for fun.</p>';
   } else if(m==='invite'){
     var R = (CP.me && CP.me.refer) || {bonus:1000, welcome:500, hands:10, count:0, earned:0, max:25};
     h += '<h3>Invite friends</h3>';
@@ -340,3 +353,40 @@ document.addEventListener('click', function(e){
   trayDraw(); traySave(); sound('chip');
   TRAY.el.querySelectorAll('.tstack').forEach(function(x){ x.classList.add('go'); });
 });
+
+/* ---------- slots ---------- */
+var SL = {bet:10, spinning:false, res:null, cur:['7','B','S']};
+var SL_SYM = {S:'<span class="sy blk">♠</span>', C:'<span class="sy blk">♣</span>', H:'<span class="sy red">♥</span>', D:'<span class="sy red">♦</span>', B:'<span class="sy bar">BAR</span>', '7':'<span class="sy sev">7</span>'};
+var SL_ORDER = ['S','H','7','C','D','B','H','S','D','C'];
+function slotStrip(r){ var h=''; for(var k=0;k<3;k++) h += '<div class="scell">'+SL_SYM[k===1 ? SL.cur[r] : SL_ORDER[(r*3+k)%SL_ORDER.length]]+'</div>'; return h; }
+document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-sbet]'); if(b && !SL.spinning){ SL.bet = +b.getAttribute('data-sbet'); cRenderModal(); } });
+function slotPull(){
+  if(SL.spinning) return;
+  SL.spinning = true; SL.res = null; CP.err=''; cRenderModal();
+  var lite = document.documentElement.classList.contains('lite');
+  // build long strips that will roll and land on the result
+  var strips = [0,1,2].map(function(r){ var el = document.querySelector('#sreel'+r+' .sstrip'); return el; });
+  sound('chip');
+  cCall('comp.slot', {bet:SL.bet}).then(function(res){
+    if(CP.me) CP.me.player.bank = res.bank - res.win;
+    strips.forEach(function(el, r){
+      if(!el) return;
+      var n = (lite ? 8 : 18) + r*(lite ? 3 : 7), h = '';
+      for(var k=0;k<n;k++) h += '<div class="scell">'+SL_SYM[SL_ORDER[(k*7+r*3)%SL_ORDER.length]]+'</div>';
+      h += '<div class="scell">'+SL_SYM[SL_ORDER[(r+5)%SL_ORDER.length]]+'</div><div class="scell">'+SL_SYM[res.reels[r]]+'</div><div class="scell">'+SL_SYM[SL_ORDER[(r+2)%SL_ORDER.length]]+'</div>';
+      el.innerHTML = h; el.style.transition='none'; el.style.transform='translateY(0)';
+      void el.offsetHeight;
+      var cell = el.firstChild ? el.firstChild.offsetHeight : 60;
+      el.style.transition = 'transform '+(900+r*450)+'ms cubic-bezier(.15,.85,.25,1.04)';
+      el.style.transform = 'translateY(-'+(n*cell)+'px)';
+      setTimeout(function(){ sound('card'); }, 900+r*450);
+    });
+    setTimeout(function(){
+      SL.spinning = false; SL.cur = res.reels; SL.res = res;
+      if(CP.me) CP.me.player.bank = res.bank;
+      cRenderModal();
+      if(res.win){ sound('win'); if(res.mult>=12 && typeof cinema==='function') cinema(res.name, '+'+fmt(res.win)+' chips', res.mult>=50?3:2); }
+      cCall('comp.me').then(cGotMe).catch(function(){});
+    }, 900+2*450+120);
+  }).catch(function(e){ SL.spinning=false; CP.err=(e&&e.message)||'Couldn’t spin.'; cRenderModal(); });
+}

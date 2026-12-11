@@ -10,6 +10,22 @@ const WHEEL = [100, 150, 200, 250, 300, 400, 500, 750, 1000, 2500];
 const WHEEL_W = [14, 14, 14, 12, 12, 10, 9, 7, 5, 3];
 const SPIN_COOLDOWN = 4 * 3600e3;
 const BROKE = 200;
+// Slots (chips only). Reels show card suits, BAR and 7. Returns about 93% of chips bet over time.
+const SLOT_SYM = ['S', 'H', 'D', 'C', 'B', '7'], SLOT_W = [4, 4, 4, 4, 2, 1], SLOT_BETS = [10, 25, 50, 100, 250, 500];
+function slotPay(a) {
+  const n7 = a.filter(x => x === '7').length, nB = a.filter(x => x === 'B').length;
+  if (n7 === 3) return [200, 'Triple 7s'];
+  if (nB === 3) return [50, 'Triple BAR'];
+  if (n7 === 2) return [12, 'Two 7s'];
+  if (a[0] === a[1] && a[1] === a[2]) return [8, 'Three of a suit'];
+  if (a.every(x => x === 'H' || x === 'D')) return [2, 'All red'];
+  if (a.every(x => x === 'S' || x === 'C')) return [2, 'All black'];
+  if (nB === 2) return [3, 'Two BARs'];
+  if (n7 === 1) return [1, 'Lucky 7'];
+  return [0, ''];
+}
+function slotReel() { const t = SLOT_W.reduce((a, b) => a + b, 0); let x = require('crypto').randomInt(t), i = 0; while (x >= SLOT_W[i]) { x -= SLOT_W[i]; i++; } return SLOT_SYM[i]; }
+const DAILY = [100, 150, 200, 250, 300, 400, 500];   // day 1..7+ of a login streak
 const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9 _.-]{1,15}$/;
 
 const IB_STAKES = [5, 10, 25, 50, 100, 250];
@@ -180,6 +196,19 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     return { ok: true, seat: i, bank };
   }
 
+  const dailyBusy = new Set();
+  async function daily(pid) {
+    if (dailyBusy.has(pid)) return; dailyBusy.add(pid);
+    try {
+      const p = await store.get(pid); if (!p) return;
+      const st = p.stats || {}, today = Math.floor(Date.now() / 86400e3);
+      if (st.lastDaily === today) return;
+      const streak = st.lastDaily === today - 1 ? (st.streak || 0) + 1 : 1, bonus = DAILY[Math.min(streak, DAILY.length) - 1];
+      await store.stat(pid, { lastDaily: today, streak });
+      const bank = await store.add(pid, bonus);
+      io.to('p:' + pid).emit('comp.bank', { bank, note: 'Daily bonus: +' + bonus + ' chips' + (streak > 1 ? ' (' + streak + '-day streak)' : '') + '. Come back tomorrow for more!' });
+    } finally { dailyBusy.delete(pid); }
+  }
   async function meOf(pid) {
     const p = await store.get(pid); if (!p) return null;
     const onTables = await store.onTables(pid);
@@ -188,7 +217,8 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     let invitedBy = null; if (st.ref && !st.refPaid) { const r = await store.get(st.ref); invitedBy = r && r.name; }
     const refer = { count: st.refCount || 0, earned: st.refEarned || 0, bonus: REF_BONUS, welcome: REF_WELCOME, hands: REF_HANDS, max: REF_MAX,
       invitedBy, myHands: Math.min(st.hands || 0, REF_HANDS) };
-    return { player: p, onTables, nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer };
+    const streak = st.streak || 0;
+    return { player: p, onTables, nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak };
   }
 
   function attach(socket, getUid) {
@@ -196,9 +226,21 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     const wrap = fn => async (m, cb) => { try { await ready; await fn(m || {}, cb); } catch (e) { console.error('comp', e); fail(cb, 'Server problem, try again.'); } };
     async function auth(tok) {
       const p = tok ? await store.byToken(tok) : null;
-      if (p) { socket.pid = p.id; socket.join('p:' + p.id); }
+      if (p) { socket.pid = p.id; socket.join('p:' + p.id); daily(p.id).catch(e => console.error('daily', e)); }
       return p;
     }
+    let lastSlot = 0;
+    socket.on('comp.slot', wrap(async (m, cb) => {
+      if (!socket.pid) return fail(cb, 'signed_out');
+      const t = Date.now(); if (t - lastSlot < 650) return fail(cb, 'Easy there, the reels are still spinning.'); lastSlot = t;
+      const bet = SLOT_BETS.includes(+m.bet) ? +m.bet : SLOT_BETS[0];
+      const b0 = await store.add(socket.pid, -bet); if (b0 == null) return fail(cb, 'Not enough chips in your bank.');
+      const reels = [slotReel(), slotReel(), slotReel()], [x, name] = slotPay(reels), win = bet * x;
+      const bank = win ? await store.add(socket.pid, win) : b0;
+      const p = await store.get(socket.pid), st = (p && p.stats) || {};
+      await store.stat(socket.pid, { slots: (st.slots || 0) + 1, slotBest: Math.max(st.slotBest || 0, win) });
+      cb && cb({ reels, win, mult: x, name, bank });
+    }));
     socket.on('comp.auth', wrap(async (m, cb) => { const p = await auth(m.token); if (!p) return fail(cb, 'signed_out'); cb && cb(await meOf(p.id)); }));
     socket.on('comp.signup', wrap(async (m, cb) => {
       const name = String(m.name || '').trim(), pin = String(m.pin || '');
@@ -277,5 +319,5 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     }));
   }
 
-  return { check, after, closing, attach, REF_HANDS, IB_STAKES, stakesOf, POKER_STAKES, BJ_STAKES, WHEEL, isComp };
+  return { check, after, closing, attach, REF_HANDS, IB_STAKES, slotPay, SLOT_SYM, SLOT_W, stakesOf, POKER_STAKES, BJ_STAKES, WHEEL, isComp };
 };

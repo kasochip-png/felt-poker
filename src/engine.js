@@ -406,7 +406,9 @@ function pokerStart(st, now){
     s._seenPre=false; s._vp=false; s._pf=false;
     s.inHand = playable(st,i); s.folded=false; s.allIn=false; s.bet=0; s.contributed=0; s.acted=false; s.raiseLocked=false; s.cards=null; s.shown=false;
     if(s.inHand) s.stats.hands++;
+    s.tbank = Math.min(40, (s.tbank==null ? 35 : s.tbank) + 5);   // time bank: refills 5s a hand, up to 40s
   });
+  st.turnExtra = null;
   var order0 = after(st, st.dealerSeat>=0?st.dealerSeat:-1, function(i){ return st.seats[i] && st.seats[i].inHand; });
   st.dealerSeat = order0[0];
   var deck = shuffle(buildDeck(1));
@@ -533,6 +535,7 @@ function collectBets(st){
 function winByFold(st, w, now){
   collectBets(st);
   var s = st.seats[w], amt = st.pot;
+  st.lastHand = {n:st.handNumber, board:st.community.slice(), pot:amt, shown:[], won:[{name:seatName(st,w), amount:amt, hand:'Everyone folded'}]};
   s.stack += amt; s.stats.won++; s.stats.best = Math.max(s.stats.best, amt);
   st.result = {id:st.handNumber, winners:[{seat:w, amount:amt, handName:'Everyone folded'}], revealed:[], pots:[{amount:amt, winners:[w], label:'Pot', handName:'Uncontested'}], potTotal:amt, uncontested:true};
   logMsg(st, seatName(st,w)+' wins '+fmt(amt)+' uncontested.');
@@ -637,6 +640,9 @@ function showdown(st, now){
     logMsg(st, seatName(st,w.seat)+' wins '+fmt(w.amount)+' with '+w.handName+'.');
   });
   st.result = {id:st.handNumber, winners:winners, revealed:revealed, pots:out, potTotal:st.pot};
+  st.lastHand = {n:st.handNumber, board:st.community.slice(), pot:st.pot,
+    shown:revealed.map(function(r){ return {name:seatName(st,r.seat), cards:r.cards, hand:r.handName}; }),
+    won:winners.map(function(w){ return {name:seatName(st,w.seat), amount:w.amount, hand:w.handName}; })};
   finishHand(st, now);
   return st;
 }
