@@ -127,6 +127,9 @@ document.addEventListener('click', function(e){
   if(c==='close'){ CP.modal=null; cRenderModal(); return; }
   if(c==='spin'){ cSpin(); return; }
   if(c==='rlspin'){ rlSpin(); return; }
+  if(c==='gopen'){ giftOpen(+t.getAttribute('data-i')); return; }
+  if(c==='gwear'){ giftWear(); return; }
+  if(c==='gdone'){ CZ.gift=null; cRenderModal(); return; }
   if(c==='rlclear'){ RLT.bets={}; RLT.res=null; CP.err=''; cRenderModal(); return; }
   if(c==='funrefill'){ funBank(funBank()+5000); cRenderModal(); toast('+5,000 fun chips'); return; }
   if(c==='funslots'){ SL.fun=true; SL.res=null; CP.err=''; CP.modal='slots'; cRenderModal(); return; }
@@ -249,6 +252,8 @@ function cRenderModal(){
     h += '<p class="fine">Up to '+R.max+' friends. Chips only, nothing to buy or cash out.</p>';
   } else if(m==='roulette'){
     h += rlHTML(err);
+  } else if(m==='gifts'){
+    h += giftsHTML();
   } else if(m==='stimulus'){
     h += stimHTML();
   } else if(m==='whatsnew'){

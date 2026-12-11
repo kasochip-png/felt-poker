@@ -38,14 +38,26 @@
     { id: 'x_chain', slot: 'extra', name: 'Gold chain', price: 15000 },
     { id: 'x_cape', slot: 'extra', name: 'Hero cape', price: 20000 },
     { id: 'x_duck', slot: 'extra', name: 'Pool duck', price: 9000 },
-    { id: 'x_parrot', slot: 'extra', name: 'Parrot buddy', price: 30000 }
+    { id: 'x_parrot', slot: 'extra', name: 'Parrot buddy', price: 30000 },
+    // holiday gifts: only from the presents under the tree, never sold
+    { id: 'b_frost', slot: 'body', name: 'Frosty', price: 0, gift: true, col: '#cdeeff' },
+    { id: 'h_santa', slot: 'hat', name: 'Santa hat', price: 0, gift: true },
+    { id: 'h_elf', slot: 'hat', name: 'Elf hat', price: 0, gift: true },
+    { id: 'e_antlers', slot: 'ears', name: 'Reindeer antlers', price: 0, gift: true },
+    { id: 'x_xscarf', slot: 'extra', name: 'Candy cane scarf', price: 0, gift: true },
+    { id: 'x_penguin', slot: 'extra', name: 'Penguin pal', price: 0, gift: true }
+  ];
+  // the nine presents under the tree: the same nine for everyone, opened one a day in any order
+  var GIFTS = [
+    { item: 'h_santa' }, { chips: 2500 }, { item: 'e_antlers' }, { item: 'b_frost' }, { chips: 5000 },
+    { item: 'x_penguin' }, { item: 'x_xscarf' }, { item: 'h_elf' }, { chips: 10000 }
   ];
   var SLOTS = [
     { key: 'body', name: 'Color' }, { key: 'hat', name: 'Hats' }, { key: 'ears', name: 'Ears' },
     { key: 'face', name: 'Face' }, { key: 'extra', name: 'Extras' }
   ];
   var BY = {}; ITEMS.forEach(function (it) { BY[it.id] = it; });
-  var BODIES = ITEMS.filter(function (it) { return it.slot === 'body' && !it.price; });
+  var BODIES = ITEMS.filter(function (it) { return it.slot === 'body' && !it.price && !it.gift; });
   // a free look picked from the player's id, so new players don't all look the same
   function defaultLook(seed) {
     var h = 0, s = String(seed || ''); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
@@ -57,10 +69,10 @@
     (owned || []).forEach(function (id) { has[id] = 1; });
     if (look) SLOTS.forEach(function (sl) {
       var id = look[sl.key]; if (id == null) { if (sl.key !== 'body') out[sl.key] = null; return; }
-      var it = BY[id]; if (it && it.slot === sl.key && (!it.price || has[id])) out[sl.key] = id;
+      var it = BY[id]; if (it && it.slot === sl.key && ((!it.price && !it.gift) || has[id])) out[sl.key] = id;
     });
     return out;
   }
-  var api = { ITEMS: ITEMS, SLOTS: SLOTS, BY: BY, defaultLook: defaultLook, cleanLook: cleanLook };
+  var api = { ITEMS: ITEMS, SLOTS: SLOTS, BY: BY, GIFTS: GIFTS, defaultLook: defaultLook, cleanLook: cleanLook };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_SHOP = api;
 })(this);

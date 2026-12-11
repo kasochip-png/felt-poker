@@ -865,3 +865,28 @@ html.in3d .hdr{background:linear-gradient(180deg,#05070dd8,#05070d90)}
 .peekbtn:hover{background:#1a2130}
 .me .myhand.hidden .card{filter:brightness(.95)}
 .meter.hidden-note b{color:var(--gold)}
+/* ---------- holiday gifts ---------- */
+.m-gifts .box{max-width:560px;position:relative;overflow:hidden}
+.gifts{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:14px 0 6px;perspective:800px}
+.gbox{position:relative;aspect-ratio:1;border:0;background:none;padding:0;cursor:default;display:grid;place-items:end center}
+.gbox .gbody{position:absolute;left:14%;right:14%;bottom:6%;height:56%;border-radius:8px;background:linear-gradient(90deg,transparent 44%,var(--r) 44% 56%,transparent 56%),linear-gradient(180deg,#ffffff22,#0003),var(--w);box-shadow:0 10px 24px #0007,inset 0 -6px 12px #0003}
+.gbox .glid{position:absolute;left:10%;right:10%;bottom:58%;height:16%;border-radius:6px;z-index:2;background:linear-gradient(90deg,transparent 43%,var(--r) 43% 57%,transparent 57%),linear-gradient(180deg,#ffffff33,#0002),var(--w);box-shadow:0 4px 10px #0005;transition:transform .5s cubic-bezier(.2,.9,.3,1.4),opacity .5s}
+.gbox .glid::before,.gbox .glid::after{content:'';position:absolute;bottom:88%;width:30%;height:90%;border:5px solid var(--r);border-radius:50% 50% 10% 50%;}
+.gbox .glid::before{left:22%;transform:rotate(-30deg)}.gbox .glid::after{right:22%;transform:scaleX(-1) rotate(-30deg)}
+.gbox.can{cursor:pointer}.gbox.can:hover .glid{transform:translateY(-6px) rotate(-3deg)}.gbox.can:hover{filter:brightness(1.12)}
+.gbox.can{animation:gidle 2.6s ease-in-out infinite}.gbox.can:nth-child(2n){animation-delay:-.8s}.gbox.can:nth-child(3n){animation-delay:-1.6s}
+@keyframes gidle{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.gbox.opened{opacity:.9}.gbox.opened .glid{transform:translateY(-34px) rotate(-18deg);opacity:0}.gbox.opened .gbody{filter:saturate(.5) brightness(.7)}
+.gprize{position:absolute;inset:auto 0 14% 0;z-index:3;display:grid;justify-items:center;gap:4px}.gprize small{font-size:11.5px;color:#f4efe6;text-shadow:0 1px 4px #000}
+.gprize .czsw,.gp-chip{width:34px;height:34px;border-radius:50%;display:grid;place-items:center}.gp-chip{background:radial-gradient(#ffe7a6,#c8a062);color:#3a2a08}.gp-chip .ico{width:20px;height:20px}
+.gifts.busy .gbox:not(.shake):not(.open):not(.done){opacity:.35;filter:grayscale(.5);transition:opacity .4s}
+.gbox.shake{animation:gshake .75s ease-in-out}
+@keyframes gshake{0%,100%{transform:rotate(0) scale(1)}15%{transform:rotate(-7deg) scale(1.05)}30%{transform:rotate(7deg) scale(1.08)}45%{transform:rotate(-6deg) scale(1.1)}60%{transform:rotate(6deg) scale(1.12)}80%{transform:rotate(-3deg) scale(1.14)}}
+.gbox.open .glid,.gbox.done .glid{transform:translateY(-90px) rotate(-35deg) scale(1.1);opacity:0}
+.greveal{position:absolute;inset:0;z-index:5;display:grid;place-items:center;background:#05070dd9;backdrop-filter:blur(6px);animation:fadein .35s}
+.greveal .rays{position:absolute;width:520px;height:520px;background:repeating-conic-gradient(from 0deg,#e9c98a2e 0 8deg,transparent 8deg 22deg);border-radius:50%;mask:radial-gradient(circle,#000 20%,transparent 68%);-webkit-mask:radial-gradient(circle,#000 20%,transparent 68%);animation:spinr 14s linear infinite}
+@keyframes spinr{to{transform:rotate(360deg)}}
+.gcard{position:relative;display:grid;justify-items:center;gap:8px;padding:26px 30px;border-radius:20px;background:linear-gradient(180deg,#1c222e,#11151d);border:1px solid #e9c98a66;box-shadow:0 20px 60px #000a,0 0 60px #e9c98a33;animation:gpop .6s cubic-bezier(.2,.9,.3,1.35)}
+.gcard>.czsw,.gcard>.gp-chip{width:74px;height:74px}.gcard>.czsw .ico,.gcard>.gp-chip .ico{width:40px;height:40px}
+.gcard b{font-size:22px;color:#ffe2a0}.gcard small{color:var(--dim)}
+@keyframes gpop{0%{transform:scale(.4) translateY(40px);opacity:0}100%{transform:none;opacity:1}}

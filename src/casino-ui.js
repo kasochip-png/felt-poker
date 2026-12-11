@@ -4,7 +4,7 @@
    Everything in the casino is competitive: chips come from your saved bank.
    Classic FELT (casual tables, room codes) is a door in the back of the casino. */
 var CZ = { online:0, friends:null, ready:false, failed:false, loading:false, sheet:null, sel:null, liveT:null, preview:null, shopTab:'hat', meKey:'', tickAt:0, inited:false, intro:false };
-var CZ_THEMES = [['vegas','Vegas Floor','Red carpet, gold and chandeliers'],['lounge','Modern Lounge','Bright marble, clean and calm'],['roller','High-Roller Room','Dark wood and brass'],['neon','Neon Night','Glowing lights after dark'],['resort','Sunset Rooftop','Open air, palms and sunset']];
+var CZ_THEMES = [['lux','Modern Luxury','Dark marble, walnut and warm light'],['vegas','Vegas Floor','Red carpet, gold and chandeliers'],['lounge','Modern Lounge','Bright marble, clean and calm'],['roller','High-Roller Room','Dark wood and brass'],['neon','Neon Night','Glowing lights after dark'],['resort','Sunset Rooftop','Open air, palms and sunset']];
 var CZ_NAMES = {poker:'Texas Hold’em', blackjack:'Blackjack', inbetween:'In-Between'};
 var _czGL = null;
 function czGL(){ if(_czGL===null){ try{ var c=document.createElement('canvas'); _czGL = !!(c.getContext('webgl2')||c.getContext('webgl')); }catch(e){ _czGL=false; } } return _czGL; }
@@ -12,9 +12,9 @@ function czWanted(){ return !!window.FELT_WEB && !CZ.failed && !/[?&]classic\b/.
 function czTouch(){ return !!(window.matchMedia && matchMedia('(pointer:coarse)').matches); }
 function czLite(){ return document.documentElement.classList.contains('lite') || czTouch() || /[?&]lite\b/.test(location.search); }
 // Themes are released one at a time: only these are open, the rest show as Coming soon (?themes=all previews them)
-var CZ_READY = /[?&]themes=all\b/.test(location.search) ? ['vegas','lounge','roller','neon','resort'] : ['vegas'];
+var CZ_READY = /[?&]themes=all\b/.test(location.search) ? ['lux','vegas','lounge','roller','neon','resort'] : ['lux'];
 function czReady(k){ return CZ_READY.indexOf(k)>=0; }
-function czTheme(){ var k='vegas'; try{ k = localStorage.getItem('felt.czTheme') || 'vegas'; }catch(e){} return czReady(k) ? k : 'vegas'; }
+function czTheme(){ var k='lux'; try{ k = localStorage.getItem('felt.czTheme') || 'lux'; }catch(e){} return czReady(k) ? k : 'lux'; }
 function czSetTheme(k){ try{ localStorage.setItem('felt.czTheme', k); }catch(e){} if(window.FELT_CASINO) window.FELT_CASINO.setTheme(k); czMe(true); }
 function czIsOn(){ return L.screen==='landing' && L.view==='casino'; }
 
@@ -59,7 +59,7 @@ function czFail(){ CZ.failed = true; if(czIsOn()){ L.view = 'home'; renderLandin
 function czMount(){
   var host = $('czc'), C = window.FELT_CASINO; if(!host || !C) return;
   try{
-    C.mount(host, { theme: czTheme(), lite: czLite(), aa: true, onPick: czPick, onHover: czHover, onTick: czTick, onNear: czNear, onRoam: czRoam });
+    C.mount(host, { theme: czTheme(), lite: czLite(), aa: true, thirdPerson: true, onPick: czPick, onHover: czHover, onTick: czTick, onNear: czNear, onRoam: czRoam });
     czStickInit();
   }catch(e){ console.error(e); czFail(); return; }
   CZ.meKey = ''; czMe(); czPoll(true);
@@ -74,6 +74,7 @@ function czMe(force){
   var look = CZ.sheet==='shop' && CZ.preview ? CZ.preview : (CP.me && CP.me.look) || (window.FELT_SHOP ? FELT_SHOP.defaultLook(MY_ID||'me') : null);
   var name = CP.me ? CP.me.player.name : ((USER && USER.name && USER.name()) || 'You');
   var key = JSON.stringify(look)+'|'+name+'|'+C.theme;
+  var G = CP.me && CP.me.gifts; if(C.setGifts) C.setGifts({opened: G ? G.opened : [], today: G ? !G.canOpen : true, live: !!(G && G.day>=0)});
   if(!force && key===CZ.meKey) return; CZ.meKey = key; C.setMe(look, name);
 }
 // live tables: real players sitting at competitive tables right now, and private rooms
@@ -111,7 +112,7 @@ function czRoam(on){ if(on===false){ CZ.roam=false; czHint(); return; } if(CZ.sh
 function czNear(ud){
   CZ.near = ud; var el = $('czNear'); if(!el) return;
   if(!ud || CZ.sheet || CP.modal){ el.className='cznear'; return; }
-  var what = ud.kind==='wheel' ? 'Spin the Grand Wheel' : ud.kind==='shop' ? 'Open the Boutique' : ud.kind==='classic' ? 'Go to Classic FELT' : ud.kind==='door'||ud.kind==='private' ? 'Enter '+(ud.label||'the room') : 'Play '+(CZ_NAMES[ud.game]||(ud.game==='roulette'?'Roulette':ud.game==='slots'?'Slots':'here'));
+  var what = ud.kind==='gifts' ? 'Open a holiday gift' : ud.kind==='wheel' ? 'Spin the Grand Wheel' : ud.kind==='shop' ? 'Open the Boutique' : ud.kind==='classic' ? 'Go to Classic FELT' : ud.kind==='door'||ud.kind==='private' ? 'Enter '+(ud.label||'the room') : 'Play '+(CZ_NAMES[ud.game]||(ud.game==='roulette'?'Roulette':ud.game==='slots'?'Slots':'here'));
   el.innerHTML = (czTouch()?'':'<kbd>E</kbd>')+esc(what); el.className='cznear on';
 }
 function czStickInit(){
@@ -152,6 +153,7 @@ function czPick(ud){
   if(ud.kind==='door'){ joinRoom(ud.code); return; }
   if(ud.kind==='private'){ L.view='host'; L.createGame = L.createGame||'poker'; FORM.listed=false; renderLanding(); return; }
   if(!CP.me){ CZ.sheet='auth'; CP.err=''; czRender(); return; }
+  if(ud.kind==='gifts'){ CZ.gift = null; CP.err=''; CP.modal='gifts'; cRenderModal(); czHint(); return; }
   if(ud.kind==='wheel'){ CZ.sheet='wheel'; CP.spin=null; czRender(); return; }
   if(ud.kind==='shop'){ czShop(); return; }
   if(ud.game==='slots'){ CZ.sheet=null; SL.fun=false; SL.res=null; CP.modal='slots'; CP.err=''; cRenderModal(); czHint(); return; }
@@ -285,9 +287,9 @@ function czShopHTML(err){
   h += '<div class="seg czshoptabs">'+SH.SLOTS.map(function(sl){ return '<button data-czs="'+sl.key+'" class="'+(tab===sl.key?'on':'')+'">'+sl.name+'</button>'; }).join('')+'</div>';
   h += '<div class="czitems">';
   if(tab!=='body') h += '<button class="czit'+(!pv[tab]?' on':'')+'" data-czi=""><i class="czsw none"></i><b>None</b><small>&nbsp;</small></button>';
-  SH.ITEMS.filter(function(it){ return it.slot===tab; }).forEach(function(it){
-    var have = !it.price || owned[it.id], wearing = me.look && me.look[tab]===it.id;
-    h += '<button class="czit'+(pv[tab]===it.id?' on':'')+(have?'':' lock')+'" data-czi="'+it.id+'">'+czSwatch(it)+'<b>'+esc(it.name)+'</b><small>'+(wearing?'Wearing':have?(it.price?'Owned':'Free'):ICO.chip+fmt(it.price))+'</small></button>';
+  SH.ITEMS.filter(function(it){ return it.slot===tab && (!it.gift || owned[it.id]); }).forEach(function(it){
+    var have = (!it.price && !it.gift) || owned[it.id], wearing = me.look && me.look[tab]===it.id;
+    h += '<button class="czit'+(pv[tab]===it.id?' on':'')+(have?'':' lock')+'" data-czi="'+it.id+'">'+czSwatch(it)+'<b>'+esc(it.name)+'</b><small>'+(wearing?'Wearing':it.gift?'Holiday gift':have?(it.price?'Owned':'Free'):ICO.chip+fmt(it.price))+'</small></button>';
   });
   h += '</div>';
   // what the main button does depends on what you're previewing
@@ -454,8 +456,9 @@ function whatsNewHTML(){
 }
 
 /* ---------- update log ("update book") ---------- */
-var CZ_VER = '3.2.1';
+var CZ_VER = '3.3';
 var CZ_UPDATES = [
+  ['3.3','Dec 12, 2026','Modern luxury and holiday gifts',['A brand new map: dark marble floors, walnut walls, warm lights and a snowy city skyline.','You now start in third person, right behind your character. Walk with W A S D or the joystick, Q and R or a drag to turn.','A Christmas tree with nine wrapped gifts. Starting Monday, Dec 14, open one gift a day: everyone gets the same nine, you choose the order.','New holiday items you can only get from gifts: Santa hat, elf hat, antlers, frosty body, scarf and a penguin pal.']],
   ['3.2.1','Dec 11, 2026','Sharper and fresher',['Fixed blurry graphics: the game no longer lowers its resolution on browsers that limit the frame rate.','Updates now always load the newest files, so walking works right after an update.']],
   ['3.2','Dec 11, 2026','Open world, part 1',['Walk anywhere in the casino with W A S D or the arrow keys (a joystick on phones). Walk up to a table and press E to play.','Drag to turn the camera while you walk. Esc takes you back to the overview.','Every table now sits inside the live 3D casino, so you can see the room and the Grand Wheel while you play.','Your cards lie face down on the felt. Use Hide cards / Show cards under your hand, or tap your cards.']],
   ['3.1','Dec 11, 2026','Smoother and easier',['The casino now tunes its graphics to your device to stay smooth, and phones are no longer capped at 30fps.','Shadows are drawn only when something moves, so tables and the wheel stay fast.','Phones start in smooth mode at the tables.','Sign-in remembers your player name and has a clear New player / I have a player switch. Enter signs you in.','Invite friends from the gold button at the top: you get +1,000 chips for each friend who plays 10 hands, and they get +500.']],
@@ -479,6 +482,44 @@ function czUpdatesHTML(){
 }
 function czUpdNew(){ try{ return localStorage.getItem('felt.seenVer')!==CZ_VER; }catch(e){ return false; } }
 function czUpdSeen(){ try{ localStorage.setItem('felt.seenVer', CZ_VER); }catch(e){} }
+/* ---------- holiday gifts ---------- */
+var GIFT_WRAP = [['#0f6f6a','#e9c98a'],['#b3243a','#f4efe6'],['#e9e4da','#c8a062'],['#1f3b73','#e9c98a'],['#c8a062','#0f6f6a'],['#2b2420','#e9c98a'],['#6a3fa0','#f4efe6'],['#2f8a4a','#f4efe6'],['#d86a2c','#f4efe6']];
+function giftPrizeName(p){ if(!p) return ''; if(p.chips) return fmt(p.chips)+' chips'; var it = window.FELT_SHOP && FELT_SHOP.BY[p.item]; return it ? it.name : 'A surprise'; }
+function giftPrizeIcon(p){ if(!p) return ''; if(p.chips) return '<i class="gp-chip">'+ICO.chip+'</i>'; var it = window.FELT_SHOP && FELT_SHOP.BY[p.item]; return it ? czSwatch(it) : ''; }
+function giftsHTML(){
+  var G = (CP.me && CP.me.gifts) || {opened:[], got:{}, day:-1}, g = CZ.gift, err = CP.err ? '<div class="err">'+esc(CP.err)+'</div>' : '';
+  var h = '<button class="czx" data-c="close" aria-label="Close">✕</button><div class="czkick">Holiday gifts</div><h3>'+(G.day<0?'Nine gifts under the tree':G.canOpen?'Pick today’s gift':'You opened today’s gift')+'</h3>'+err;
+  h += '<p class="hint">'+(G.day<0 ? 'Starting Monday, open one present a day, in any order. Everyone gets the same nine.' : G.canOpen ? 'Everyone gets the same nine. Choose one: hats, pets, chips and more.' : 'Next gift in <b>'+cDur(G.next)+'</b>. '+(9-G.opened.length)+' left to open.')+'</p>';
+  h += '<div class="gifts'+(g?' busy':'')+'">';
+  for(var i=0;i<9;i++){
+    var op = G.opened.indexOf(i)>=0, w = GIFT_WRAP[i], cls = 'gbox'+(op?' opened':'')+(g&&g.i===i?' '+g.phase:'')+(!op&&G.canOpen&&!g?' can':'');
+    h += '<button class="'+cls+'" data-c="gopen" data-i="'+i+'" style="--w:'+w[0]+';--r:'+w[1]+'"'+(op||!G.canOpen||g?' disabled':'')+'><span class="glid"></span><span class="gbody"></span>';
+    if(op) h += '<span class="gprize">'+giftPrizeIcon(G.got[i])+'<small>'+esc(giftPrizeName(G.got[i]))+'</small></span>';
+    h += '</button>';
+  }
+  h += '</div>';
+  if(g && (g.phase==='open' || g.phase==='done') && g.prize){
+    var it = g.prize.item && FELT_SHOP.BY[g.prize.item];
+    h += '<div class="greveal"><div class="rays"></div><div class="gcard">'+giftPrizeIcon(g.prize)+'<b>'+esc(giftPrizeName(g.prize))+'</b><small>'+(g.prize.chips?'Added to your bank':'New '+(it?FELT_SHOP.SLOTS.filter(function(s){ return s.key===it.slot; })[0].name.toLowerCase().replace(/s$/,''):'item')+' for your character')+'</small>';
+    if(g.phase==='done') h += '<div class="cbtns">'+(it?'<button class="btn gold" data-c="gwear">Wear it</button>':'')+'<button class="btn ghost" data-c="gdone">Nice!</button></div>';
+    h += '</div></div>';
+  }
+  return h;
+}
+function giftOpen(i){
+  if(CZ.gift) return;
+  CZ.gift = {i:i, phase:'shake'}; CP.err=''; cRenderModal(); sound('flip');
+  var t0 = Date.now();
+  cCall('comp.gift', {i:i}).then(function(r){
+    setTimeout(function(){ cGotMe(r); CZ.gift = {i:i, phase:'open', prize:r.prize}; cRenderModal(); sound('win'); try{ confetti(); }catch(x){}
+      setTimeout(function(){ if(CZ.gift && CZ.gift.i===i){ CZ.gift.phase='done'; cRenderModal(); } }, 900); czMe(true); }, Math.max(0, 750-(Date.now()-t0)));
+  }).catch(function(e){ CZ.gift = null; CP.err = (e&&e.message)||'Couldn’t open that.'; cRenderModal(); });
+}
+function giftWear(){
+  var g = CZ.gift; if(!g || !g.prize || !g.prize.item) return;
+  var it = FELT_SHOP.BY[g.prize.item], look = Object.assign({}, CP.me.look); look[it.slot] = it.id;
+  cCall('comp.equip', {look:look}).then(function(r){ cGotMe(r); CZ.gift=null; CP.modal=null; cRenderModal(); czMe(true); toast('Looking festive!'); }).catch(function(e){ toast((e&&e.message)||'Couldn’t wear that.'); });
+}
 // read-only hooks for the automated tests
 window.CP_bank = function(){ return cBank(); };
 window.__czState = function(){ return CP.me ? {bank:CP.me.player.bank, look:CP.me.look, owned:CP.me.owned||[], sheet:CZ.sheet} : {sheet:CZ.sheet}; };

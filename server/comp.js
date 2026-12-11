@@ -261,6 +261,14 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       io.to('p:' + pid).emit('comp.bank', { bank, stimulus: STIMULUS, note: 'Stimulus check: +' + STIMULUS.toLocaleString('en-US') + ' chips to celebrate the new casino!' });
     } finally { stimBusy.delete(pid); }
   }
+  // Holiday gifts: nine presents, the same for everyone, one opened per day (days roll over at midnight Central)
+  const GIFT_START = +process.env.GIFT_START_MS || Date.parse('2026-12-14T06:00:00Z');
+  function giftsOf(st, t) {
+    const g = st.gifts || {}, opened = g.opened || [], day = Math.floor((t - GIFT_START) / 86400000);
+    const today = day >= 0 && g.last === day;
+    return { start: GIFT_START, day, opened, got: g.got || {}, today, canOpen: day >= 0 && !today && opened.length < SHOP.GIFTS.length,
+      next: day < 0 ? GIFT_START - t : GIFT_START + (day + 1) * 86400000 - t };
+  }
   async function meOf(pid) {
     const p = await store.get(pid); if (!p) return null;
     const onTables = await store.onTables(pid);
@@ -271,7 +279,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       invitedBy, myHands: Math.min(st.hands || 0, REF_HANDS) };
     const streak = st.streak || 0, owned = st.owned || [], look = SHOP.cleanLook(st.look, owned, p.id);
     looks.set(p.id, look);
-    return { player: p, onTables, nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
+    return { gifts: giftsOf(st, Date.now()), player: p, onTables, nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
   }
 
   function attach(socket, getUid) {
@@ -296,9 +304,25 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       cb && cb({ reels, win, mult: x, name, bank });
     }));
     const shopBusy = new Set();
+    socket.on('comp.gift', wrap(async (m, cb) => {
+      if (!socket.pid) return fail(cb, 'signed_out');
+      const pid = socket.pid, i = m.i | 0; if (i < 0 || i >= SHOP.GIFTS.length) return fail(cb, 'Pick a gift.');
+      if (shopBusy.has(pid)) return fail(cb, 'One thing at a time.'); shopBusy.add(pid);
+      try {
+        const p = await store.get(pid), st = (p && p.stats) || {}, G = giftsOf(st, Date.now());
+        if (G.day < 0) return fail(cb, 'The gifts open on Monday.');
+        if (G.opened.includes(i)) return fail(cb, 'You already opened that one.');
+        if (!G.canOpen) return fail(cb, 'You opened today’s gift. Come back tomorrow!');
+        const prize = SHOP.GIFTS[i], upd = { gifts: { opened: G.opened.concat(i), last: G.day, got: Object.assign({}, G.got, { [i]: prize }) } };
+        if (prize.chips) await store.add(pid, prize.chips);
+        if (prize.item && !(st.owned || []).includes(prize.item)) upd.owned = (st.owned || []).concat(prize.item);
+        await store.stat(pid, upd);
+        cb && cb(Object.assign({ prize, i }, await meOf(pid)));
+      } finally { shopBusy.delete(pid); }
+    }));
     socket.on('comp.buy', wrap(async (m, cb) => {
       if (!socket.pid) return fail(cb, 'signed_out');
-      const it = SHOP.BY[m.id]; if (!it || !it.price) return fail(cb, 'That item isn’t for sale.');
+      const it = SHOP.BY[m.id]; if (!it || !it.price || it.gift) return fail(cb, 'That item isn’t for sale.');
       const pid = socket.pid; if (shopBusy.has(pid)) return fail(cb, 'One thing at a time.'); shopBusy.add(pid);
       try {
         const p = await store.get(pid), st = (p && p.stats) || {}, owned = st.owned || [];

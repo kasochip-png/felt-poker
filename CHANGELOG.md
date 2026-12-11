@@ -2,6 +2,11 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v3.3 · Modern luxury and holiday gifts (Dec 12, 2026)
+- New Modern Luxury map (dark marble, walnut, warm light, snowy skyline) replaces the Vegas map.
+- Spawn in third person behind your character.
+- Christmas tree with nine gifts; from Mon Dec 14 open one a day (same nine for everyone, you pick). Gift-only holiday cosmetics.
+
 ## v3.2.1 · Sharper and fresher (Dec 11, 2026)
 - Fixed blurry graphics on frame-rate-capped browsers; quality only drops when it really helps.
 - Updates always load the newest files.

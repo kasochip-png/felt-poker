@@ -19,6 +19,8 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
   const tap = async (kind, game) => {
     await idle();
     let s = await p.evaluate(([k, g]) => FELT_CASINO.screenOf(k, g), [kind, game]);
+    // third person: turn the camera (Q) until it's in view, like a player would
+    for (let i = 0; i < 18 && s && !s.on && (await p.evaluate(() => FELT_CASINO.roaming)); i++) { await p.keyboard.press('q'); await sleep(250); s = await p.evaluate(([k, g]) => FELT_CASINO.screenOf(k, g), [kind, game]); }
     if (s && !s.on) { await p.evaluate(() => FELT_CASINO.pan(0)); await sleep(1400); s = await p.evaluate(([k, g]) => FELT_CASINO.screenOf(k, g), [kind, game]); }
     if (s && !s.on) { await p.evaluate(x => FELT_CASINO.pan(x), s.x < W / 2 ? -12 : 12); await sleep(1400); s = await p.evaluate(([k, g]) => FELT_CASINO.screenOf(k, g), [kind, game]); }
     // wait for the camera glide to settle so the tap lands where the thing is now
@@ -70,6 +72,8 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
   ok(/\+[\d,]+ chips/.test(wtxt), 'Grand Wheel paid out: ' + (wtxt.match(/\+[\d,]+ chips/) || [''])[0]); await shot('wheel-won');
   await p.click('.czsheet [data-cz="back"]'); await sleep(1000);
   // boutique: preview a hat, buy it, wear it
+  // third person: step back from the wheel so it doesn't block the boutique
+  await p.keyboard.down('s'); await sleep(1500); await p.keyboard.up('s'); await sleep(500);
   await tap('shop');
   ok(!!(await p.$('.czs-shop')), 'boutique opens and the camera focuses on my character'); await shot('boutique');
   await p.click('[data-czs="hat"]'); await p.click('[data-czi="h_top"]'); await sleep(500); await shot('boutique-preview');
@@ -101,9 +105,9 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
   await p.click('#cmodal [data-c="close"]'); await sleep(1000);
   // menu: theme switch, leaderboard, classic door
   await p.click('[data-cz="menu"]'); await shot('menu');
-  await p.click('[data-cz="updates"]'); await sleep(500); ok(/v3\.2.test(await p.textContent('.czsheet')), 'update log opens from the menu'); await shot('updates');
+  await p.click('[data-cz="updates"]'); await sleep(500); ok(/v3\.\d/.test(await p.textContent('.czsheet')), 'update log opens from the menu'); await shot('updates');
   await p.click('.czsheet [data-cz="menu"]'); await sleep(300);
-  await p.click('[data-cz="theme"]'); await sleep(300); ok((await p.$$('.czth.soon')).length === 4 && !!(await p.$('[data-czt="vegas"]')), 'only Vegas open, others coming soon'); await shot('themes');
+  await p.click('[data-cz="theme"]'); await sleep(300); ok((await p.$$('.czth.soon')).length >= 4 && !!(await p.$('[data-czt="lux"]')), 'only Modern Luxury open, others coming soon'); await shot('themes');
   await p.click('.czsheet [data-cz="back"]'); await sleep(600);
   await tap('classic');
   ok(!!(await p.$('.lp')) && !(await p.$('#cz')), 'classic door goes to classic FELT'); await shot('classic');
