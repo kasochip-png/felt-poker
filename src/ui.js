@@ -732,6 +732,10 @@ function tick(){
   updateCountdowns();
   if(busy || !amDriver()) return;
   var t = pnow();
+  if(room.phase==='lobby' && isComp(room)){
+    if(since('lobby-'+room.code) > 1500 && room.seats.filter(function(x){ return x && !x.sittingOut; }).length >= 2) run(function(cur, t){ if(cur.phase!=='lobby') return null; var r = cur.game==='poker' ? FE.pokerStart(cur, t) : cur.game==='inbetween' ? FE.ibStart(cur, t) : FE.bjStartBetting(cur, t); return r && r.error ? null : r; });
+    return;
+  }
   if(room.game==='poker') pokerDriver(room);
   else if(room.game==='inbetween') ibDriver(room);
   else bjDriver(room);
@@ -1180,8 +1184,8 @@ function pokerStage(room){
         var wk = 'win-'+room.code+'-'+handNo+'-'+idx;
         var we = since(wk, v===0||me<0?'chips':null, 600);
         var wd = 650;
-        if(we < wd+1700){ animLive = true;
-          h += '<div class="flyw" style="left:'+bp.x+'%;top:'+bp.y+'%;--fx:'+((potP.x-bp.x)/100)+';--fy:'+((potP.y-bp.y)/100)+';animation-delay:'+Math.round(wd-we)+'ms;animation-duration:1.7s">'+chipsHTML(win.amount, 32, 3)+'</div>';
+        if(we < wd+900){ animLive = true;
+          h += '<div class="flyw" style="left:'+bp.x+'%;top:'+bp.y+'%;--fx:'+((potP.x-bp.x)/100)+';--fy:'+((potP.y-bp.y)/100)+';animation-delay:'+Math.round(wd-we)+'ms;animation-duration:.85s">'+chipsHTML(win.amount, 32, 3)+'</div>';
         }
       }
     }
@@ -1279,7 +1283,7 @@ function bjStage(room){
       var pay = s.hands.reduce(function(a,hh){ return a+hh.payout; },0);
       if(pay>0){
         var we = since('bjwin-'+room.code+'-'+rd+'-'+i, 'chips', 300);
-        if(we<2000){ animLive = true; } if(we<2000) h += '<div class="flyw" style="left:'+bp.x+'%;top:'+bp.y+'%;--fx:'+((50-bp.x)/100)+';--fy:'+((8-bp.y)/100)+';animation-delay:'+Math.round(300-we)+'ms;animation-duration:1.6s">'+chipsHTML(pay, 32, 3)+'</div>';
+        if(we<1100){ animLive = true; } if(we<1100) h += '<div class="flyw" style="left:'+bp.x+'%;top:'+bp.y+'%;--fx:'+((50-bp.x)/100)+';--fy:'+((8-bp.y)/100)+';animation-delay:'+Math.round(300-we)+'ms;animation-duration:.85s">'+chipsHTML(pay, 32, 3)+'</div>';
       }
     }
   });
@@ -1447,6 +1451,11 @@ function renderDock(room){
   var sl = $('raiseSl'); if(sl) sl.value = L.raise;
 }
 function lobbyPanel(room, me){
+  if(isComp(room)){
+    var hc = '<div class="resbox"><h3>Shuffling up…</h3><div class="wait">The first hand deals in a moment.</div>';
+    if(me<0 && CAN_WRITE) hc += '<button class="btn gold wide" data-a="compsit">Buy in and sit down</button>';
+    return hc + '</div>';
+  }
   var h = '<div class="resbox"><h3>Table #'+esc(room.code)+' is open</h3>';
   h += '<div class="wait" style="justify-content:flex-start;text-align:left">Send friends the code <b style="color:var(--gold2);letter-spacing:.2em">'+esc(room.code)+'</b> or the link. They’ll land right at this table'+(isComp(room)?' and buy in from their bank.':', and can take over a bot’s seat any time.')+'</div>';
   h += '<div class="row" style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">';
@@ -1465,12 +1474,12 @@ function utilRow(room, me){
   var s = room.seats[me], h = '<div class="pre">';
   var low = room.game==='poker' ? s.stack < room.settings.bigBlind : room.game==='inbetween' ? s.stack < room.settings.ante : s.stack < room.settings.minBet;
   if(low && !(room.game==='poker' && room.phase==='hand' && s.inHand && !s.folded)){
-    if(room.settings.rebuys===false) h += '<span class="outmsg">You’re out of chips. Re-buys are off, so you’re watching now.</span>';
-    else if(isComp(room)) h += '<button class="btn gold" data-a="topup">Add chips from my bank</button><button class="btn ghost" data-c="slots">Slots while you wait</button>';
+    if(isComp(room)){ var ob = Math.min(room.settings.maxBuy, s.orig || room.settings.maxBuy); h += '<button class="btn gold" data-a="comprebuy">Re-buy '+fmt(ob)+'</button><button class="btn ghost" data-a="topup">Other amount</button><button class="btn ghost" data-c="slots">Slots</button>'; }
+    else if(room.settings.rebuys===false) h += '<span class="outmsg">You’re out of chips. Re-buys are off, so you’re watching now.</span>';
     else h += '<button class="btn gold" data-a="rebuy">Re-buy '+fmt(room.settings.startingStack)+'</button>';
   }
   var alive = room.seats.filter(function(x){ return x && x.stack >= (room.game==='poker'?1:room.game==='inbetween'?room.settings.ante:room.settings.minBet); });
-  if(room.settings.rebuys===false && alive.length===1 && room.phase!=='hand' && room.phase!=='playing'){
+  if(room.settings.rebuys===false && !isComp(room) && alive.length===1 && room.phase!=='hand' && room.phase!=='playing'){
     h += '<span class="outmsg win">🏆 '+esc(alive[0].id===MY_ID?'You win the table!':seatLabel(alive[0])+' wins the table!')+'</span>';
     if(room.hostId===MY_ID && !isComp(room)) h += '<button class="btn gold" data-a="restack">New game</button>';
   }
@@ -1896,6 +1905,7 @@ function renderModal(room){
     h += '<button class="btn ghost wide" style="margin-top:8px" data-a="close">Done</button></div></div>';
   }
   setHTML('modal', h);
+  var mb = document.querySelector('#modal .box'); if(mb && !mb.querySelector('.mx')) mb.insertAdjacentHTML('afterbegin', '<button class="mx" data-a="close" aria-label="Close">✕</button>');
   function prefBox(k, label){ return '<label><input type="checkbox" data-pref="'+k+'"'+(PREF[k]?' checked':'')+'> '+label+'</label>'; }
   function sfld(label, k, v){ return '<div class="fld"><label for="s_'+k+'">'+label+'</label><input id="s_'+k+'" data-s="'+k+'" type="number" inputmode="numeric" value="'+esc(v)+'"></div>'; }
 }
@@ -1930,6 +1940,9 @@ function onClick(e){
     case 'sit': if(isComp(room)) compOpenBuyin(i); else sitHere(i); break;
     case 'compsit': compOpenBuyin(-1); break;
     case 'topup': compOpenTopup(); break;
+    case 'comprebuy': (function(){ var r=L.room, me=mySeat(r); if(me<0) return; var amt = Math.min(r.settings.maxBuy, r.seats[me].orig || r.settings.maxBuy) - r.seats[me].stack;
+      window.FELT_NET.call('comp.topup', {code:r.code, amount:amt}).then(function(){ toast('Re-bought for '+fmt(amt)+'.'); sound('chip'); window.FELT_NET.call('comp.me').then(function(x){ if(typeof cGotMe==='function') cGotMe(x); }).catch(function(){}); })
+        .catch(function(e){ toast((e&&e.message)||'Couldn’t re-buy.'); if(e && /bank/.test(e.message||'')) compOpenTopup(); }); })(); break;
     case 'take': takeBot(i); break;
     case 'autoseat': autoSeat(); break;
     case 'fold': pokerDo('fold'); break;
@@ -1991,6 +2004,7 @@ function copyLink(){
   else toast('Room code: '+L.code);
 }
 document.addEventListener('keydown', function(e){
+  if(e.key==='Escape'){ if(L.modal){ L.modal=null; render(); return; } if(typeof CP!=='undefined' && CP.modal && !(CP.spin && CP.spin.going) && !(typeof SL!=='undefined' && SL.spinning)){ CP.modal=null; cRenderModal(); return; } }
   if(L.screen!=='room' || !L.room || L.modal) return;
   var tg = e.target.tagName; if(tg==='INPUT' || tg==='TEXTAREA' || tg==='SELECT') { if(e.target.type!=='range') return; }
   var room=L.room, me=mySeat(room), k=e.key.toLowerCase();

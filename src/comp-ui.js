@@ -13,9 +13,9 @@ function cTokKey(){ return 'felt.compToken'+(C_SFX?'.'+C_SFX:''); }
 function cTok(){ try{ return localStorage.getItem(cTokKey()); }catch(e){ return null; } }
 function cSetTok(t){ try{ if(t) localStorage.setItem(cTokKey(), t); else localStorage.removeItem(cTokKey()); }catch(e){} }
 function cStakes(game, k){
-  if(game==='inbetween'){ var an = C_IB[k]||C_IB[0]; return {label:'Ante '+fmt(an), minBuy:an*20, maxBuy:an*100, def:an*50}; }
-  if(game==='blackjack'){ var mn = C_BJ[k]||C_BJ[0]; return {label:fmt(mn)+' min bet', minBuy:mn*10, maxBuy:mn*100, def:mn*40}; }
-  var s = C_POKER[k]||C_POKER[0]; return {label:fmt(s[0])+'/'+fmt(s[1])+' blinds', minBuy:s[1]*20, maxBuy:s[1]*100, def:s[1]*50};
+  if(game==='inbetween'){ var an = C_IB[k]||C_IB[0]; return {label:'Ante '+fmt(an), minBuy:an*20, maxBuy:an*100, def:an*100}; }
+  if(game==='blackjack'){ var mn = C_BJ[k]||C_BJ[0]; return {label:fmt(mn)+' min bet', minBuy:mn*10, maxBuy:mn*100, def:mn*100}; }
+  var s = C_POKER[k]||C_POKER[0]; return {label:fmt(s[0])+'/'+fmt(s[1])+' blinds', minBuy:s[1]*20, maxBuy:s[1]*100, def:s[1]*100};
 }
 (function(){ var m = location.search.match(/[?&]ref=([^&#]{2,40})/); if(m){ try{ localStorage.setItem('felt.ref', decodeURIComponent(m[1]).replace(/\+/g,' ')); }catch(e){} } })();
 function cRef(){ try{ return localStorage.getItem('felt.ref')||''; }catch(e){ return ''; } }
@@ -77,8 +77,8 @@ function compPanelHTML(){
   var can = p.bank >= S.minBuy;
   h += '<div class="fld"><label for="cBuy">Bring <b class="cgold" id="cBuyV">'+fmt(CF.buyin)+'</b> <span class="dim">of '+fmt(S.minBuy)+'–'+fmt(S.maxBuy)+'</span></label><input id="cBuy" type="range" min="'+S.minBuy+'" max="'+Math.max(S.minBuy, Math.min(S.maxBuy, p.bank))+'" step="'+(S.minBuy/20)+'" value="'+CF.buyin+'"'+(can?'':' disabled')+'></div>';
   if(!can) h += '<p class="hint">You need '+fmt(S.minBuy)+' chips for these stakes. Spin the wheel or pick lower stakes.</p>';
-  h += '<div class="cbtns"><button class="btn gold" data-c="solo"'+(can&&!CP.busy?'':' disabled')+'>Play vs bots</button><button class="btn ghost" data-c="host"'+(can&&!CP.busy?'':' disabled')+'>Open to friends</button></div>';
-  h += '<p class="fine">Expert bots fill every seat and step aside when a real player joins. What you have when you leave goes back to your bank.</p>';
+  h += '<div class="cbtns"><button class="btn gold" data-c="quick"'+(can&&!CP.busy?'':' disabled')+'>Play now</button><button class="btn ghost" data-c="solo"'+(can&&!CP.busy?'':' disabled')+'>Solo vs bots</button></div>';
+  h += '<p class="fine">Play now seats you at an open table with these stakes, or starts one others can join. Whatever you have when you leave goes back to your bank.</p>';
   return h;
 }
 function compBindLanding(){
@@ -94,6 +94,13 @@ function cAuthGo(kind){
   var name = n.value, pin = p.value;
   cCall(kind==='login'?'comp.login':'comp.signup', {name:name, pin:pin, ref:cRef()}).then(function(r){ CP.busy=false; cGotMe(r); toast(kind==='login' ? 'Welcome back, '+r.player.name+'!' : 'Player created. You have '+fmt(r.player.bank)+' chips!'); })
     .catch(function(e){ CP.busy=false; CP.err = (e && e.message) || 'Something went wrong.'; renderLanding(); var n2=$('cName'), p2=$('cPin'); if(n2) n2.value=name; if(p2) p2.value=''; });
+}
+function cQuick(){
+  CP.busy=true; CP.err=''; renderLanding();
+  cCall('comp.quick', {game:CF.game, stakes:CF.stakes, buyin:CF.buyin}).then(function(r){
+    if(r.create){ CP.busy=false; cCreate(false); return; }
+    CP.busy=false; cCall('comp.me').then(cGotMe).catch(function(){}); enterRoom(r.code); if(r.joined) toast('Found a table. You’re in with '+fmt(CF.buyin)+'.');
+  }).catch(function(e){ CP.busy=false; CP.err=(e && e.message)||'Couldn’t find a table.'; renderLanding(); });
 }
 function cCreate(solo){
   CP.busy=true; CP.err=''; renderLanding();
@@ -111,6 +118,7 @@ document.addEventListener('click', function(e){
   if(c==='wheel'){ CP.modal='wheel'; CP.spin=null; cRenderModal(); return; }
   if(c==='leaders'){ CP.modal='leaders'; CP.leaders=null; cRenderModal(); cCall('comp.leaders').then(function(r){ CP.leaders=r.leaders||[]; cRenderModal(); }).catch(function(){ CP.leaders=[]; cRenderModal(); }); return; }
   if(c==='host'){ cCreate(false); return; }
+  if(c==='quick'){ cQuick(); return; }
   if(c==='invite'){ CP.modal='invite'; cRenderModal(); return; }
   if(c==='slots'){ if(!CP.me){ CP.modal='auth'; CP.next='slots'; cRenderModal(); return; } CP.modal='slots'; CP.err=''; cRenderModal(); return; }
   if(c==='pull'){ slotPull(); return; }
@@ -196,7 +204,7 @@ function cRenderModal(){
     var room = L.room, S = room ? room.settings : null; if(!S){ CP.modal=null; host.innerHTML=''; return; }
     var bank = cBank(), mine = room.seats[mySeat(room)], have = mine ? mine.stack : 0;
     var lo = m==='buyin' ? S.minBuy : Math.max(1, Math.min(S.minBuy/10, S.maxBuy-have)), hi = Math.min(bank, m==='buyin' ? S.maxBuy : S.maxBuy-have);
-    if(!CP.amt) CP.amt = m==='buyin' ? Math.min(hi, Math.max(lo, room.game==='poker' ? S.bigBlind*50 : room.game==='inbetween' ? S.ante*50 : S.minBet*40)) : hi;
+    if(!CP.amt) CP.amt = m==='buyin' ? Math.min(hi, S.maxBuy) : Math.min(hi, (mine && mine.orig) || hi);
     CP.amt = Math.max(lo, Math.min(hi, CP.amt));
     h += '<h3>'+(m==='buyin'?'Buy in':'Add chips')+'</h3>'+err;
     if(hi < lo){
@@ -243,6 +251,7 @@ function cRenderModal(){
   }
   h += '</div></div>';
   host.innerHTML = h;
+  var bx = host.querySelector('.box'); if(bx && !(CP.spin && CP.spin.going)) bx.insertAdjacentHTML('afterbegin', '<button class="mx" data-c="close" aria-label="Close">✕</button>');
   var a = $('cAmt'); if(a) a.addEventListener('input', function(){ CP.amt = +a.value; var v=$('cAmtV'); if(v) v.textContent = fmt(CP.amt); });
   var f = $('cAuthM'); if(f) f.addEventListener('submit', function(e){ e.preventDefault(); cModalAuth('signup'); });
 }

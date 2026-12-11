@@ -678,3 +678,13 @@ html.lite .pod.gain,html.lite .pod.loss{animation:none}
 .sbet{padding:6px 12px;border-radius:18px;border:1px solid #ffffff22;background:#ffffff0a;color:inherit;font:700 13px Inter,sans-serif;cursor:pointer}
 .sbet.on{border-color:var(--gold2);background:#e9bd5522;color:var(--gold2)}.sbet:disabled{opacity:.35}
 .spay{font-size:12px;color:var(--dim);margin-top:8px}.spay summary{cursor:pointer}
+/* calmer chips: quick, straight moves, no bounce */
+.a-chipin{animation:chipin .28s cubic-bezier(.2,.7,.2,1) both}
+@keyframes chipin{from{transform:translate(calc(var(--fx)*var(--pw)),calc(var(--fy)*var(--ph)));opacity:0}}
+.fly{animation-duration:.45s}
+.flyw{animation-timing-function:cubic-bezier(.3,.6,.2,1)}
+.pod.gain,.pod.loss{animation:none}
+.pod.gain .stk{color:#7ef7c1;transition:color .4s}.pod.loss .stk{color:#ffb0a8;transition:color .4s}
+.modal .box{max-height:min(88vh,860px);overflow:auto;position:relative}
+.mx{position:sticky;top:0;float:right;margin:-6px -6px 0 8px;width:32px;height:32px;border-radius:50%;border:1px solid #ffffff22;background:#0b0f18e6;color:var(--ink,#eee);font-size:15px;cursor:pointer;z-index:3}
+.mx:hover{background:#1a2030}

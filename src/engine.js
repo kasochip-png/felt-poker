@@ -8,7 +8,7 @@ var RANK_LABEL = {14:'A',13:'K',12:'Q',11:'J',10:'10',9:'9',8:'8',7:'7',6:'6',5:
 var RANK_WORD = {14:'Ace',13:'King',12:'Queen',11:'Jack',10:'Ten',9:'Nine',8:'Eight',7:'Seven',6:'Six',5:'Five',4:'Four',3:'Three',2:'Two'};
 var RANK_PL = {14:'Aces',13:'Kings',12:'Queens',11:'Jacks',10:'Tens',9:'Nines',8:'Eights',7:'Sevens',6:'Sixes',5:'Fives',4:'Fours',3:'Threes',2:'Twos'};
 var CATS = ['High Card','Pair','Two Pair','Three of a Kind','Straight','Flush','Full House','Four of a Kind','Straight Flush','Royal Flush'];
-var POKER_SEATS = 8, BJ_SEATS = 5;
+var POKER_SEATS = 8, BJ_SEATS = 5, RAISE_CAP = 4;
 var BOT_NAMES = ['Ace','Belle','Chip','Deuce','Echo','Flo','Grit','Hex','Ivy','Jett','Kit','Lux'];
 var BOT_STYLES = [
   {key:'rock',   label:'Tight',      loose:-0.06, aggr:0.35, bluff:0.03},
@@ -404,7 +404,7 @@ function pokerStart(st, now){
   st.seats.forEach(function(s,i){
     if(!s) return;
     s._seenPre=false; s._vp=false; s._pf=false;
-    s.inHand = playable(st,i); s.folded=false; s.allIn=false; s.bet=0; s.contributed=0; s.acted=false; s.raiseLocked=false; s.cards=null; s.shown=false;
+    s.inHand = playable(st,i); s.folded=false; s.allIn=false; s.bet=0; s.contributed=0; s.acted=false; s.raiseLocked=false; s.raisedSt=false; s.cards=null; s.shown=false;
     if(s.inHand) s.stats.hands++;
     s.tbank = Math.min(40, (s.tbank==null ? 35 : s.tbank) + 5);   // time bank: refills 5s a hand, up to 40s
   });
@@ -417,7 +417,7 @@ function pokerStart(st, now){
   inHand.forEach(function(i){ st.seats[i].cards=[deck.pop()]; });
   inHand.forEach(function(i){ st.seats[i].cards.push(deck.pop()); });
   st.deck = deck; st.community=[]; st.bettingRound='preflop'; st.pot=0; st.currentBet=0;
-  st.minRaise = st.settings.bigBlind; st.result=null; st.runout=false; st.runoutEq=null; st.pfAggr=-1; st.cbetOn=false; st.aggrSeat=-1; st.aggrRound=null;
+  st.minRaise = st.settings.bigBlind; st.raises = 0; st.result=null; st.runout=false; st.runoutEq=null; st.pfAggr=-1; st.cbetOn=false; st.aggrSeat=-1; st.aggrRound=null;
   st.handNumber=(st.handNumber||0)+1; st.phase='hand'; st.collect=null;
   var sb, bb;
   if(inHand.length===2){ sb = st.dealerSeat; bb = inHand[0]===st.dealerSeat ? inHand[1] : inHand[0]; }
@@ -446,7 +446,8 @@ function legal(st, i){
   var toCall = Math.max(0, st.currentBet - s.bet);
   var maxTo = s.bet + s.stack;
   var others = idxs(st).filter(function(j){ return j!==i && canAct(st,j); }).length;
-  var canRaise = !s.raiseLocked && maxTo > st.currentBet && (others>0 || toCall===0 && false);
+  // one raise per player per street, and at most RAISE_CAP bets/raises per street, so betting can't circle forever
+  var canRaise = !s.raiseLocked && !s.raisedSt && (st.raises||0) < RAISE_CAP && maxTo > st.currentBet && (others>0 || toCall===0 && false);
   // if everyone else is all-in, raising is pointless; allow only call/fold
   if(others===0) canRaise = false;
   var minTo = Math.min(maxTo, st.currentBet + st.minRaise);
@@ -509,7 +510,7 @@ function pokerAct(st, i, type, amount, now){
       // incomplete all-in raise: players who already acted may only call or fold
       idxs(st).forEach(function(j){ if(j!==i && canAct(st,j) && st.seats[j].acted){ st.seats[j].acted=false; st.seats[j].raiseLocked=true; } });
     }
-    st.currentBet = target; s.acted=true;
+    st.currentBet = target; s.acted=true; s.raisedSt=true; st.raises=(st.raises||0)+1;
     var word = s.allIn ? 'All-in ' : (wasBet ? 'Bet ' : 'Raise to ');
     markAction(st,i,word+fmt(target),now);
     logMsg(st, seatName(st,i)+(s.allIn?' goes all-in for ':(wasBet?' bets ':' raises to '))+fmt(target)+'.');
@@ -552,8 +553,8 @@ function dealStreet(st){
   if(st.bettingRound==='preflop'){ st.community = [st.deck.pop(), st.deck.pop(), st.deck.pop()]; st.bettingRound='flop'; }
   else if(st.bettingRound==='flop'){ st.community.push(st.deck.pop()); st.bettingRound='turn'; }
   else if(st.bettingRound==='turn'){ st.community.push(st.deck.pop()); st.bettingRound='river'; }
-  st.currentBet=0; st.minRaise=st.settings.bigBlind; st.cbetOn=false;
-  st.seats.forEach(function(s){ if(s && s.inHand && !s.folded){ s.acted = s.allIn; s.raiseLocked=false; } });
+  st.currentBet=0; st.minRaise=st.settings.bigBlind; st.cbetOn=false; st.raises=0;
+  st.seats.forEach(function(s){ if(s && s.inHand && !s.folded){ s.acted = s.allIn; s.raiseLocked=false; s.raisedSt=false; } });
   logMsg(st, st.bettingRound.charAt(0).toUpperCase()+st.bettingRound.slice(1)+': '+st.community.map(cardStr).join(' '));
 }
 
@@ -1313,7 +1314,7 @@ function ibBotDecide(st, i, rnd){
 }
 
 return {
-  IB_SEATS:IB_SEATS, ibStart:ibStart, ibTurn:ibTurn, ibOdds:ibOdds, ibLegal:ibLegal, ibAct:ibAct, ibNext:ibNext, ibTimeout:ibTimeout, ibBotDecide:ibBotDecide, ibActive:ibActive,
+  RAISE_CAP:RAISE_CAP, IB_SEATS:IB_SEATS, ibStart:ibStart, ibTurn:ibTurn, ibOdds:ibOdds, ibLegal:ibLegal, ibAct:ibAct, ibNext:ibNext, ibTimeout:ibTimeout, ibBotDecide:ibBotDecide, ibActive:ibActive,
   PROS:PROS, proOf:proOf, SKILLS:SKILLS, SKILL_P:SKILL_P, prePct:prePct, equityVsRanges:equityVsRanges, drawOuts:drawOuts, readOf:readOf, skillOf:skillOf, pickSkill:pickSkill, cycleSkill:cycleSkill, normLevel:normLevel, randInt:randInt, rand:rand, bjBotMove:bjBotMove,
   SUITS:SUITS, SUIT_SYMBOL:SUIT_SYMBOL, RANK_LABEL:RANK_LABEL, CATS:CATS, BOT_STYLES:BOT_STYLES,
   POKER_SEATS:POKER_SEATS, BJ_SEATS:BJ_SEATS,

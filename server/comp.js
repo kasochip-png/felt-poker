@@ -183,7 +183,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     if (i < 0) i = freeBotSeat(r2);
     if (i < 0) { await store.add(pid, amount); return { error: 'All seats are mid-hand. Try again in a few seconds.' }; }
     if (r2.seats[i] && r2.seats[i].bot) FE.logMsg(r2, r2.seats[i].botName + ' gets up to make room.');
-    r2.seats[i] = FE.newSeat({ id: uid, stack: amount, now: Date.now() });
+    r2.seats[i] = FE.newSeat({ id: uid, stack: amount, now: Date.now() }); r2.seats[i].orig = amount;
     if (r2.game === 'poker' && r2.phase === 'hand') r2.seats[i].sittingOut = false;
     if (!r2.seats.some(s => s && !s.bot && s.id === r2.hostId)) r2.hostId = uid;
     FE.logMsg(r2, '⁣' + uid + '⁣ bought in for ' + FE.fmt(amount) + '.');
@@ -286,13 +286,36 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const code = genCode(), now = Date.now();
       const r = FE.freshRoom(game, code, uid, null, settings, now);
       r.seats[0] = null;
-      const nb = r.seats.length - 1;   // competitive tables always start full of Expert bots; real players replace them
+      const nb = game === 'poker' ? 3 : 2;   // a few Expert bots to start; real players take empty seats first, then a bot's seat
       for (let i = 1; i <= nb; i++) r.seats[i] = (game === 'poker' && FE.rotateBot(r, now)) || FE.makeBot(r, now);
       r.log.push('🏆 Competitive table (' + S.label + ').');
       docs.set(roomPath(code), { data: r, at: now });
       const res = await seatPlayer(code, uid, socket.pid, m.buyin, 0);
       if (res.error) { docs.delete(roomPath(code)); return fail(cb, res.error); }
       cb && cb({ ok: true, code });
+    }));
+    // Play now: sit at an open competitive table with the same game and stakes, or open a new public one
+    socket.on('comp.quick', wrap(async (m, cb) => {
+      if (!socket.pid) return fail(cb, 'signed_out');
+      const uid = getUid(); if (!uid) return fail(cb, 'Not connected.');
+      const game = m.game === 'blackjack' ? 'blackjack' : m.game === 'inbetween' ? 'inbetween' : 'poker';
+      const k = m.stakes | 0;
+      const cands = [];
+      for (const [path, d] of docs) {
+        if (!/^rooms\/[A-Z0-9]+$/.test(path)) continue;
+        const r = d.data;
+        if (!r || !isComp(r) || r.settings.solo || !r.settings.listed || r.game !== game || (r.settings.stakes | 0) !== k) continue;
+        const humans = r.seats.filter(x => x && !x.bot).length;
+        if (FE.findSeatOf(r, uid) >= 0) return cb && cb({ ok: true, code: r.code, already: true });
+        if (r.seats.some(x => !x) || r.seats.some(x => x && x.bot)) cands.push({ code: r.code, humans });
+      }
+      cands.sort((a, b) => b.humans - a.humans);
+      for (const c of cands) {
+        const res = await seatPlayer(c.code, uid, socket.pid, m.buyin, null);
+        if (!res.error) return cb && cb({ ok: true, code: c.code, joined: true });
+        if (/bank|Buy-in/.test(res.error)) return fail(cb, res.error);
+      }
+      return cb && cb({ create: true });
     }));
     socket.on('comp.buyin', wrap(async (m, cb) => {
       if (!socket.pid) return fail(cb, 'signed_out');
