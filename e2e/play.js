@@ -10,7 +10,7 @@ async function player(browser, name, w, h, hash) {
   const errs = [];
   p.on('pageerror', e => { errs.push(e.message); console.log('[' + name + '] PAGEERROR', e.message); });
   p.on('console', m => { if (m.type() === 'error') console.log('[' + name + '] console', m.text()); });
-  await p.goto(URL0 + (hash || ''));
+  await p.goto(URL0 + '?classic&flat' + (hash || ''));
   await p.waitForSelector('#nameIn', { timeout: 20000 });
   await p.fill('#nameIn', name); await p.click('#nameForm button');
   p.errs = errs; return p;

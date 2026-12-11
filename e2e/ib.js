@@ -7,7 +7,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   const b = await chromium.launch(); let fails = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + m); if (!c) fails++; };
   const p = await (await b.newContext({ viewport: { width: 1280, height: 860 } })).newPage(); const errs = [];
   p.on('pageerror', e => { errs.push(e.message); console.log('PAGEERROR', e.message); });
-  await p.goto(URL0 + '?as=Ib1'); await p.fill('#nameIn', 'Ib1'); await p.click('#nameForm button');
+  await p.goto(URL0 + '?classic&flat&as=Ib1'); await p.fill('#nameIn', 'Ib1'); await p.click('#nameForm button');
   await p.click('[data-v="host"]'); await p.click('[data-g="inbetween"]'); await p.selectOption('#botsIn', '4');
   await p.screenshot({ path: out + '/01-host.png' });
   await p.click('#createBtn'); await p.waitForFunction(() => /#room-/.test(location.hash));

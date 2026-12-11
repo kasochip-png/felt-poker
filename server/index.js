@@ -11,7 +11,12 @@ const PORT = process.env.PORT || 3000;
 const app = express();
 app.disable('x-powered-by');
 app.use(compression());
-app.use(express.static(path.join(__dirname, '..', 'public'), { maxAge: '5m', index: 'index.html' }));
+// The page and game code always revalidate (cheap 304s), so an update reaches everyone on the next load.
+// Versioned files (?v=...) and the 3D library can be cached for a long time.
+app.use(express.static(path.join(__dirname, '..', 'public'), { index: 'index.html', setHeaders(res, file) {
+  if (/[\\/]vendor[\\/]|[\\/]img[\\/]/.test(file)) res.setHeader('Cache-Control', 'public, max-age=604800');
+  else res.setHeader('Cache-Control', 'no-cache');
+} }));
 
 const docs = new Map();      // path -> {data, at}
 const leases = new Map();    // path -> {holder, exp}
@@ -71,6 +76,7 @@ function pushDoc(p) {
 }
 
 COMP = require('./comp.js')({ io, docs, pushDoc, store: require('./store.js')(), profiles });
+require('./driver.js')({ docs, pushDoc, COMP, children });
 
 io.on('connection', socket => {
   socket.emit('ver', BUILD);

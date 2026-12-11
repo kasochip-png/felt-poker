@@ -39,4 +39,7 @@ echo '</body>'
 echo '</html>'
 } > public/index.html
 cp src/casino.js public/casino.js
+# stamp the casino module URL with its content hash so browsers never run a stale copy
+CZV=$(md5sum public/casino.js | cut -c1-10)
+sed -i "s/__CZV__/$CZV/g" public/index.html
 echo "built public/index.html ($(wc -c < public/index.html) bytes)"

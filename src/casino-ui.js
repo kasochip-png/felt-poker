@@ -34,7 +34,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('/casino.js').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('/casino.js?v=__CZV__').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -49,7 +49,7 @@ function room3d(room){
     if(C.mountedOn===el && el._game===room.game) return;
     try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: true }); C.backdrop(room.game); el._game = room.game; }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('/casino.js').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=__CZV__').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 function room3dOff(){
   var el = document.getElementById('bg3d'); if(el) el.remove();
@@ -454,8 +454,9 @@ function whatsNewHTML(){
 }
 
 /* ---------- update log ("update book") ---------- */
-var CZ_VER = '3.2';
+var CZ_VER = '3.2.1';
 var CZ_UPDATES = [
+  ['3.2.1','Dec 11, 2026','Sharper and fresher',['Fixed blurry graphics: the game no longer lowers its resolution on browsers that limit the frame rate.','Updates now always load the newest files, so walking works right after an update.']],
   ['3.2','Dec 11, 2026','Open world, part 1',['Walk anywhere in the casino with W A S D or the arrow keys (a joystick on phones). Walk up to a table and press E to play.','Drag to turn the camera while you walk. Esc takes you back to the overview.','Every table now sits inside the live 3D casino, so you can see the room and the Grand Wheel while you play.','Your cards lie face down on the felt. Use Hide cards / Show cards under your hand, or tap your cards.']],
   ['3.1','Dec 11, 2026','Smoother and easier',['The casino now tunes its graphics to your device to stay smooth, and phones are no longer capped at 30fps.','Shadows are drawn only when something moves, so tables and the wheel stay fast.','Phones start in smooth mode at the tables.','Sign-in remembers your player name and has a clear New player / I have a player switch. Enter signs you in.','Invite friends from the gold button at the top: you get +1,000 chips for each friend who plays 10 hands, and they get +500.']],
   ['3.0','Dec 11, 2026','The Casino',['A full 3D casino is now the main game. Tap a table and your character walks over and sits down.','Everyone gets a 10,000-chip stimulus check, and new players start with 10,000.','The Grand Wheel sits in the middle of the floor: free spins every 4 hours plus a daily login bonus.','The Boutique: spend chips on hats, ears, glasses, capes and pets for your character.','Roulette joins Hold’em, Blackjack, In-Between and Slots.','Live player counter and friends: send requests, see where friends are playing, and join their table in one tap.','Vegas is the first casino look. Modern Lounge, High-Roller Room, Neon Night and Sunset Rooftop are coming next.','The original FELT is still here behind the Classic door, with free chips and room codes.']],

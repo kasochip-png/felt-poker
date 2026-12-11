@@ -804,20 +804,24 @@ function frame(t) {
   if (composer && Q.bloom) composer.render(); else R.render(scene, cam);
 }
 // Adaptive quality: watch real frame times and step quality down until the casino holds ~60fps on this device.
-const Q = { dpr: 1, n: 0, sum: 0, warm: 0, bloom: true, step: 0 };
+const Q = { dpr: 1, n: 0, sum: 0, warm: 0, bloom: true, step: 0, prev: 0, undo: null, done: false };
 let shadowDirty = 3;
+// Only lower quality when it actually makes frames faster. A browser that caps the frame rate
+// (battery saver, 30Hz screens) gets the same frame time at any quality, so we put quality back and stop.
 function tune(dt) {
-  if (document.hidden || dt > 250) return;            // tab switches and hitches don't count
-  if (Q.warm < 40) { Q.warm++; return; }               // let shaders compile first
+  if (Q.done || document.hidden || dt > 250) return;
+  if (Q.warm < 40) { Q.warm++; return; }
   Q.sum += dt; Q.n++;
-  if (Q.n < 45) return;
+  if (Q.n < 60) return;
   const avg = Q.sum / Q.n; Q.n = 0; Q.sum = 0;
-  if (avg < 19) return;                                 // ~52fps or better: keep everything
-  Q.step++;
-  if (Q.dpr > 1.01) { Q.dpr = Math.max(1, Q.dpr - 0.25); R.setPixelRatio(Q.dpr); resize(); }
-  else if (Q.bloom && composer) Q.bloom = false;
-  else if (R.shadowMap.enabled) { R.shadowMap.enabled = false; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); }
-  else if (Q.dpr > 0.76) { Q.dpr = Math.max(0.75, Q.dpr - 0.125); R.setPixelRatio(Q.dpr); resize(); }
+  if (Q.undo) { if (avg > Q.prev * 0.9) { Q.undo(); Q.done = true; return; } Q.undo = null; }
+  if (avg < 19) return;
+  const floor = Math.min(devicePixelRatio || 1, 1.25);
+  Q.prev = avg; Q.step++;
+  if (Q.bloom && composer) { Q.bloom = false; Q.undo = () => { Q.bloom = true; }; }
+  else if (R.shadowMap.enabled) { const flip = v => { R.shadowMap.enabled = v; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); shadowDirty = 2; }; flip(false); Q.undo = () => flip(true); }
+  else if (Q.dpr > floor + 0.01) { const was = Q.dpr; Q.dpr = Math.max(floor, Q.dpr - 0.25); R.setPixelRatio(Q.dpr); resize(); Q.undo = () => { Q.dpr = was; R.setPixelRatio(was); resize(); }; }
+  else Q.done = true;
 }
 let camHeld = false;
 const _cp = new THREE.Vector3();
@@ -847,7 +851,7 @@ function mount(el, o) {
     addEventListener('resize', resize);
     R.domElement.style.touchAction = 'none'; R.domElement.className = 'c3d';
   }
-  Q.dpr = lite ? Math.min(devicePixelRatio || 1, 1.5) : Math.min(devicePixelRatio || 1, 1.5); Q.n = 0; Q.sum = 0; Q.warm = 0; R.setPixelRatio(Q.dpr);
+  Q.dpr = Math.min(devicePixelRatio || 1, 2); Q.n = 0; Q.sum = 0; Q.warm = 0; Q.done = false; Q.undo = null; R.setPixelRatio(Q.dpr);
   mounted = el; el.appendChild(R.domElement);
   backdropOff(); camAnim = null; camHeld = false; walk = null; panX = panTarget = 0; shopFocus = false; if (roam) endRoam();
   if (!scene || scene.userData.theme !== tk || scene.userData.lite !== lite) { themeKey = tk; T = THEMES[tk]; build(); scene.userData.theme = tk; scene.userData.lite = lite; }

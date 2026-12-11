@@ -5,7 +5,7 @@ const URL0 = process.argv[2] || 'http://localhost:3999/'; const out = process.ar
 async function player(b, name, w, h, hash) {
   const p = await (await b.newContext({ viewport: { width: w, height: h }, deviceScaleFactor: +process.env.DSF || 1 })).newPage();
   p.errs = []; p.on('pageerror', e => { p.errs.push(e.message); console.log('[' + name + ']', e.message); });
-  await p.goto(URL0 + (hash || '')); await p.fill('#nameIn', name); await p.click('#nameForm button'); return p;
+  await p.goto(URL0 + '?classic&flat' + (hash || '')); await p.fill('#nameIn', name); await p.click('#nameForm button'); return p;
 }
 (async () => {
   const b = await chromium.launch();

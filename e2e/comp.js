@@ -9,7 +9,7 @@ async function player(browser, name, q, hash) {
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 860 } });
   const p = await ctx.newPage(); p.errs = [];
   p.on('pageerror', e => { p.errs.push(e.message); console.log('[' + name + '] PAGEERROR', e.message); });
-  await p.goto(URL0 + '?as=' + name + (q || '') + (hash || ''));
+  await p.goto(URL0 + '?classic&flat&as=' + name + (q || '') + (hash || ''));
   await p.waitForSelector('#nameIn', { timeout: 20000 }); await p.fill('#nameIn', name); await p.click('#nameForm button');
   return p;
 }

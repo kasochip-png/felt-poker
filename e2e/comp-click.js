@@ -7,7 +7,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + 
 async function player(b, name) {
   const p = await (await b.newContext({ viewport: { width: 1280, height: 860 } })).newPage(); p.errs = [];
   p.on('pageerror', e => { p.errs.push(e.message); console.log('[' + name + '] PAGEERROR', e.message); });
-  await p.goto(URL0 + '?as=' + name); await p.fill('#nameIn', name); await p.click('#nameForm button');
+  await p.goto(URL0 + '?classic&flat&as=' + name); await p.fill('#nameIn', name); await p.click('#nameForm button');
   await p.click('[data-v="comp"]'); await p.fill('#cName', name); await p.fill('#cPin', '1234'); await p.click('[data-c="signup"]');
   await p.waitForSelector('.cacts'); return p;
 }

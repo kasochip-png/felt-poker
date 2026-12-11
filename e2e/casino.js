@@ -101,7 +101,7 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
   await p.click('#cmodal [data-c="close"]'); await sleep(1000);
   // menu: theme switch, leaderboard, classic door
   await p.click('[data-cz="menu"]'); await shot('menu');
-  await p.click('[data-cz="updates"]'); await sleep(500); ok(/v3\.2/.test(await p.textContent('.czsheet')), 'update log opens from the menu'); await shot('updates');
+  await p.click('[data-cz="updates"]'); await sleep(500); ok(/v3\.2.test(await p.textContent('.czsheet')), 'update log opens from the menu'); await shot('updates');
   await p.click('.czsheet [data-cz="menu"]'); await sleep(300);
   await p.click('[data-cz="theme"]'); await sleep(300); ok((await p.$$('.czth.soon')).length === 4 && !!(await p.$('[data-czt="vegas"]')), 'only Vegas open, others coming soon'); await shot('themes');
   await p.click('.czsheet [data-cz="back"]'); await sleep(600);

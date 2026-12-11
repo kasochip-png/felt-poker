@@ -2,6 +2,10 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v3.2.1 · Sharper and fresher (Dec 11, 2026)
+- Fixed blurry graphics on frame-rate-capped browsers; quality only drops when it really helps.
+- Updates always load the newest files.
+
 ## v3.2 · Open world, part 1 (Dec 11, 2026)
 - Walk anywhere with W A S D / arrow keys (joystick on phones); press E at a table to play. Drag to turn, Esc for the overview.
 - Every table sits inside the live 3D casino while you play.

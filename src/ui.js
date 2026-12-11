@@ -363,7 +363,7 @@ function driverId(){
   if(seated.length) return seated[0];
   return ids.sort()[0];
 }
-function amDriver(){ return CAN_WRITE && driverId()===MY_ID; }
+function amDriver(){ if(L.room && L.room.settings && L.room.settings.srvDrive) return false; return CAN_WRITE && driverId()===MY_ID; }   // competitive tables are dealt by the server
 function humansAround(room){
   // someone real is seated, here, and not away: keeps bots from playing forever to an empty room
   return room.seats.some(function(s){ return s && !s.bot && !s.away && !s.sittingOut && isPresent(s.id); });
