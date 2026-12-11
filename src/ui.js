@@ -854,6 +854,7 @@ function render(){
 
 /* ---------- landing ---------- */
 function renderLanding(){
+  room3dOff();
   if(!CZ.inited){ CZ.inited = true; if(czWanted() && !/[?&]classic\b/.test(location.search)) L.view = 'casino'; }
   if(L.view==='casino'){ if(czWanted()){ czRender(); return; } L.view = 'home'; }
   var g = L.createGame, v = L.view || 'home';
@@ -981,6 +982,7 @@ function renderRoom(){
     return;
   }
   renderStage(); renderDock(room); renderToys(room); renderSide(room); renderModal(room); paintToast();
+  room3d(room);
 }
 
 function renderHeader(room){
@@ -1233,7 +1235,7 @@ function pokerStage(room){
     var showHole = s2.cards && s2.inHand && !s2.folded && room.phase!=='lobby' && (room.phase==='hand' || room.phase==='between');
     h += '<div class="hole">';
     if(showHole){
-      var faceUp = isMe || s2.shown;
+      var faceUp = s2.shown || (isMe && !!R && room.phase==='between' && R.revealed && R.revealed.length);
       var di = dealOrder.indexOf(i2), np = dealOrder.length || 1;
       for(var ci=0; ci<2; ci++){
         var dk = 'deal-'+room.code+'-'+handNo+'-'+i2+'-'+ci, dl = (di + ci*np)*120;
@@ -1525,13 +1527,15 @@ function pokerDock(room){
   // my cards & odds
   var inHand = room.phase!=='lobby' && s.cards && s.inHand && (room.phase==='hand' || room.phase==='between');
   if(inHand){
-    h += '<div class="me"><div class="myhand">';
+    var hid = !!PREF.hidecards;
+    h += '<div class="me"><div class="myhand'+(hid?' hidden':'')+'" data-a="peek" title="'+(hid?'Show my cards':'Hide my cards')+'">';
     s.cards.forEach(function(c, ci){
       var a = anim('my-'+room.code+'-'+room.handNumber+'-'+ci, 'a-flip', 500+ci*160, 600);
-      h += card(c, {size:'lg', cls:a.c+(s.folded?' dim':''), style:a.s});
+      h += card(c, {size:'lg', down:hid, cls:a.c+(s.folded?' dim':''), style:a.s});
     });
-    h += '</div>';
-    if(!s.folded){
+    h += '<button class="peekbtn" data-a="peek" type="button">'+(hid?'Show cards':'Hide cards')+'</button></div>';
+    if(hid){ h += '<div class="meter hidden-note"><div class="row"><span>Cards hidden</span><b>Tap them to look</b></div></div>'; }
+    else if(!s.folded){
       var sc = FE.eval7(s.cards.concat(room.community||[]));
       var nm = (room.community||[]).length ? FE.handName(sc) : preflopName(s.cards);
       h += '<div class="meter"><div class="row"><span>Your hand</span><b>'+esc(nm)+'</b></div>';
@@ -1962,6 +1966,7 @@ function onClick(e){
         .catch(function(e){ toast((e&&e.message)||'Couldn’t re-buy.'); if(e && /bank/.test(e.message||'')) compOpenTopup(); }); })(); break;
     case 'take': takeBot(i); break;
     case 'autoseat': autoSeat(); break;
+    case 'peek': PREF.hidecards = !PREF.hidecards; savePref(); sound('flip'); renderDock(L.room); break;
     case 'fold': pokerDo('fold'); break;
     case 'check': pokerDo('check'); break;
     case 'call': pokerDo('call'); break;

@@ -860,6 +860,25 @@ html.lite .pod.gain,html.lite .pod.loss{animation:none}
 .czbtn.inv{border-color:#e9bd5570;background:linear-gradient(180deg,#3a2c0ccc,#1d1606cc);color:#ffd77a}
 .czbtn.inv .ico{color:#ffd77a}
 @media (max-width:520px){.czbtn.inv{padding:0 10px;gap:4px;font-size:12.5px}.czbtn[data-cz="shop"] span{display:none}.czbtn[data-cz="shop"]{width:40px;padding:0;justify-content:center}.czlogo{display:none}}
+.cznear{position:absolute;left:50%;bottom:92px;transform:translate(-50%,12px);opacity:0;pointer-events:none;z-index:6;display:inline-flex;align-items:center;gap:10px;padding:12px 20px;border-radius:999px;border:1px solid #e9bd5590;background:linear-gradient(180deg,#2a1f08ee,#120d04ee);color:#ffe2a0;font:700 15px/1 inherit;cursor:pointer;box-shadow:0 10px 30px #0008;transition:opacity .2s,transform .2s var(--ease)}
+.cznear.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.cznear kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:6px;background:#e9bd55;color:#1b1406;font:800 13px/1 inherit;box-shadow:0 2px 0 #8a6a20}
+.czstick{position:absolute;left:22px;bottom:26px;width:112px;height:112px;border-radius:50%;z-index:5;background:radial-gradient(circle,#ffffff14,#ffffff06 70%);border:1px solid #ffffff26;touch-action:none;display:grid;place-items:center}
+.czstick i{width:46px;height:46px;border-radius:50%;background:linear-gradient(180deg,#f3d27a,#c99a32);box-shadow:0 4px 14px #0008;transition:transform .08s}
+.cz.sheet-open .czstick{display:none}
+/* ---------- seated inside the 3D casino ---------- */
+.bg3d{position:fixed;inset:0;z-index:0;pointer-events:none}
+.bg3d canvas{width:100% !important;height:100% !important;display:block}
+.bg3d::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#05070d55 0%,#05070d10 30%,#05070d30 60%,#05070dcc 100%)}
+html.in3d body{background:#080d17}
+html.in3d #app{position:relative;z-index:1}
+html.in3d .side{background:#0b0f18c8;backdrop-filter:blur(8px)}
+html.in3d .hdr{background:linear-gradient(180deg,#05070dd8,#05070d90)}
+.me .myhand{position:relative;cursor:pointer;padding-bottom:18px}
+.peekbtn{position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);z-index:3;padding:5px 12px;border-radius:999px;border:1px solid #e9bd5577;background:#0b0f18e6;color:#ffd77a;font:700 12px/1 inherit;cursor:pointer;white-space:nowrap;box-shadow:0 4px 12px #0007}
+.peekbtn:hover{background:#1a2130}
+.me .myhand.hidden .card{filter:brightness(.95)}
+.meter.hidden-note b{color:var(--gold)}
 #netbar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:999;background:#3a2a0a;border:1px solid #e9bd55;color:#ffe7a8;font:700 13px Inter,system-ui,sans-serif;padding:6px 14px;border-radius:20px;box-shadow:0 6px 20px #000a}
 .namegate{display:flex;align-items:center;justify-content:center}
 .namegate input{font-size:18px;text-align:center}
@@ -3217,6 +3236,7 @@ function render(){
 
 /* ---------- landing ---------- */
 function renderLanding(){
+  room3dOff();
   if(!CZ.inited){ CZ.inited = true; if(czWanted() && !/[?&]classic\b/.test(location.search)) L.view = 'casino'; }
   if(L.view==='casino'){ if(czWanted()){ czRender(); return; } L.view = 'home'; }
   var g = L.createGame, v = L.view || 'home';
@@ -3344,6 +3364,7 @@ function renderRoom(){
     return;
   }
   renderStage(); renderDock(room); renderToys(room); renderSide(room); renderModal(room); paintToast();
+  room3d(room);
 }
 
 function renderHeader(room){
@@ -3596,7 +3617,7 @@ function pokerStage(room){
     var showHole = s2.cards && s2.inHand && !s2.folded && room.phase!=='lobby' && (room.phase==='hand' || room.phase==='between');
     h += '<div class="hole">';
     if(showHole){
-      var faceUp = isMe || s2.shown;
+      var faceUp = s2.shown || (isMe && !!R && room.phase==='between' && R.revealed && R.revealed.length);
       var di = dealOrder.indexOf(i2), np = dealOrder.length || 1;
       for(var ci=0; ci<2; ci++){
         var dk = 'deal-'+room.code+'-'+handNo+'-'+i2+'-'+ci, dl = (di + ci*np)*120;
@@ -3888,13 +3909,15 @@ function pokerDock(room){
   // my cards & odds
   var inHand = room.phase!=='lobby' && s.cards && s.inHand && (room.phase==='hand' || room.phase==='between');
   if(inHand){
-    h += '<div class="me"><div class="myhand">';
+    var hid = !!PREF.hidecards;
+    h += '<div class="me"><div class="myhand'+(hid?' hidden':'')+'" data-a="peek" title="'+(hid?'Show my cards':'Hide my cards')+'">';
     s.cards.forEach(function(c, ci){
       var a = anim('my-'+room.code+'-'+room.handNumber+'-'+ci, 'a-flip', 500+ci*160, 600);
-      h += card(c, {size:'lg', cls:a.c+(s.folded?' dim':''), style:a.s});
+      h += card(c, {size:'lg', down:hid, cls:a.c+(s.folded?' dim':''), style:a.s});
     });
-    h += '</div>';
-    if(!s.folded){
+    h += '<button class="peekbtn" data-a="peek" type="button">'+(hid?'Show cards':'Hide cards')+'</button></div>';
+    if(hid){ h += '<div class="meter hidden-note"><div class="row"><span>Cards hidden</span><b>Tap them to look</b></div></div>'; }
+    else if(!s.folded){
       var sc = FE.eval7(s.cards.concat(room.community||[]));
       var nm = (room.community||[]).length ? FE.handName(sc) : preflopName(s.cards);
       h += '<div class="meter"><div class="row"><span>Your hand</span><b>'+esc(nm)+'</b></div>';
@@ -4325,6 +4348,7 @@ function onClick(e){
         .catch(function(e){ toast((e&&e.message)||'Couldn’t re-buy.'); if(e && /bank/.test(e.message||'')) compOpenTopup(); }); })(); break;
     case 'take': takeBot(i); break;
     case 'autoseat': autoSeat(); break;
+    case 'peek': PREF.hidecards = !PREF.hidecards; savePref(); sound('flip'); renderDock(L.room); break;
     case 'fold': pokerDo('fold'); break;
     case 'check': pokerDo('check'); break;
     case 'call': pokerDo('call'); break;
@@ -4846,7 +4870,7 @@ function czRender(){
   if(!$('cz')){
     app.innerHTML = '<div class="cz" id="cz"><div class="czc" id="czc"></div>'+
       '<div class="czload" id="czLoad"><div class="czlogo big">FELT</div><div class="czbar"><i></i></div><small>Opening the casino doors…</small></div>'+
-      '<header class="czt" id="czTop"></header><div class="czhov" id="czHov"></div><div class="czhint" id="czHint"></div>'+
+      '<header class="czt" id="czTop"></header><div class="czhov" id="czHov"></div><div class="czhint" id="czHint"></div><button class="cznear" id="czNear" data-cz="near"></button>'+(czTouch()?'<div class="czstick" id="czStick"><i></i></div>':'')+
       '<aside class="czsheet" id="czSheet"></aside><div id="toast"></div><div id="fx"></div></div>';
     czBoot();
   }
@@ -4861,11 +4885,29 @@ function czBoot(){
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
+// The casino keeps running behind any table you play at, so you're still in the room.
+function room3dWanted(){ return !!window.FELT_WEB && !CZ.failed && !/[?&]flat\b/.test(location.search) && czGL() && 'noModule' in HTMLScriptElement.prototype; }
+function room3d(room){
+  if(!room || !room3dWanted()) return;
+  var el = document.getElementById('bg3d');
+  if(!el){ el = document.createElement('div'); el.id = 'bg3d'; el.className = 'bg3d'; document.body.insertBefore(el, document.body.firstChild); }
+  document.documentElement.classList.add('in3d');
+  var go = function(){ var C = window.FELT_CASINO; if(!C || !document.getElementById('bg3d')) return;
+    if(C.mountedOn===el && el._game===room.game) return;
+    try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: true }); C.backdrop(room.game); el._game = room.game; }catch(e){ console.error(e); room3dOff(); } };
+  if(CZ.ready) go();
+  else if(!CZ.loading){ CZ.loading = true; import('/casino.js').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+}
+function room3dOff(){
+  var el = document.getElementById('bg3d'); if(el) el.remove();
+  document.documentElement.classList.remove('in3d');
+}
 function czFail(){ CZ.failed = true; if(czIsOn()){ L.view = 'home'; renderLanding(); toast('The 3D casino can’t run on this browser, so here’s classic FELT.'); } }
 function czMount(){
   var host = $('czc'), C = window.FELT_CASINO; if(!host || !C) return;
   try{
-    C.mount(host, { theme: czTheme(), lite: czLite(), aa: true, onPick: czPick, onHover: czHover, onTick: czTick });
+    C.mount(host, { theme: czTheme(), lite: czLite(), aa: true, onPick: czPick, onHover: czHover, onTick: czTick, onNear: czNear, onRoam: czRoam });
+    czStickInit();
   }catch(e){ console.error(e); czFail(); return; }
   CZ.meKey = ''; czMe(); czPoll(true);
   setTimeout(function(){ var l = $('czLoad'); if(l) l.classList.add('gone'); }, 250);
@@ -4911,11 +4953,29 @@ function czWhat(ud){
   var n = CZ_NAMES[ud.game]||'Table';
   return ud.code ? n+' · live table · tap to join' : n+' · tap to play';
 }
+// open-world walking: the casino tells us when we start walking and what we're standing next to
+function czRoam(on){ if(on===false){ CZ.roam=false; czHint(); return; } if(CZ.sheet && CZ.sheet!=='auth'){ czBack(); } CZ.roam = true; czHint(); }
+function czNear(ud){
+  CZ.near = ud; var el = $('czNear'); if(!el) return;
+  if(!ud || CZ.sheet || CP.modal){ el.className='cznear'; return; }
+  var what = ud.kind==='wheel' ? 'Spin the Grand Wheel' : ud.kind==='shop' ? 'Open the Boutique' : ud.kind==='classic' ? 'Go to Classic FELT' : ud.kind==='door'||ud.kind==='private' ? 'Enter '+(ud.label||'the room') : 'Play '+(CZ_NAMES[ud.game]||(ud.game==='roulette'?'Roulette':ud.game==='slots'?'Slots':'here'));
+  el.innerHTML = (czTouch()?'':'<kbd>E</kbd>')+esc(what); el.className='cznear on';
+}
+function czStickInit(){
+  var el = $('czStick'), C = window.FELT_CASINO; if(!el || !C || el._on) return; el._on = true;
+  var knob = el.querySelector('i'), id = null, cx = 0, cy = 0, R = 46;
+  function set(x, y){ var l = Math.hypot(x, y); if(l > R){ x = x/l*R; y = y/l*R; } knob.style.transform = 'translate('+x+'px,'+y+'px)'; C.setStick(x/R, y/R); }
+  el.addEventListener('pointerdown', function(e){ id = e.pointerId; var r = el.getBoundingClientRect(); cx = r.left + r.width/2; cy = r.top + r.height/2; el.setPointerCapture(id); set(e.clientX-cx, e.clientY-cy); e.preventDefault(); });
+  el.addEventListener('pointermove', function(e){ if(e.pointerId===id) set(e.clientX-cx, e.clientY-cy); });
+  function up(e){ if(e.pointerId!==id) return; id = null; knob.style.transform = ''; C.setStick(0, 0); }
+  el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
+}
 function czHint(){
   var el = $('czHint'); if(!el) return;
   if(CZ.sheet || CP.modal){ el.className='czhint'; return; }
   el.className='czhint on';
-  el.innerHTML = CP.me ? 'Tap a table, the wheel or the boutique'+(czTouch()?' · drag to look around':'') : 'Tap anywhere to play · new players start with <b>10,000</b> chips';
+  if(CZ.roam){ el.className='czhint'; return; }
+  el.innerHTML = CP.me ? (czTouch()?'Tap a table or use the stick to walk':'Tap a table, or walk with <b>W A S D</b>') : 'Tap anywhere to play · new players start with <b>10,000</b> chips';
 }
 function czTop(){
   var el = $('czTop'); if(!el) return;
@@ -4947,7 +5007,7 @@ function czPick(ud){
   CZ.sheet = 'game'; CP.err=''; czRender();
 }
 function czBack(){
-  var wasShop = CZ.sheet==='shop';
+  var wasShop = CZ.sheet==='shop'; CZ.roam = false;
   CZ.sheet = null; CZ.sel = null; CZ.preview = null; CP.err=''; CP.spin = (CP.spin && CP.spin.going) ? CP.spin : null;
   var C = window.FELT_CASINO; if(C){ if(wasShop) C.focusShop(false); else C.goHome(); }
   czRender();
@@ -5109,6 +5169,7 @@ document.addEventListener('click', function(e){
   if(t.hasAttribute('data-czi')){ var id = t.getAttribute('data-czi') || null; if(!CZ.preview) CZ.preview = {}; CZ.preview[CZ.shopTab] = id; if(CZ.shopTab==='body' && !id) return; sound('flip'); czSheet(); czMe(); return; }
   var c = t.getAttribute('data-cz'); e.preventDefault();
   if(c==='back'){ czBack(); return; }
+  if(c==='near'){ var C0 = window.FELT_CASINO; if(C0) C0.useNear(); return; }
   if(c==='menu'){ if(CZ.sheet==='shop') czBack(); CZ.sheet = CZ.sheet==='menu' ? null : 'menu'; czRender(); return; }
   if(c==='theme'){ CZ.sheet='theme'; czRender(); return; }
   if(c==='updates'){ CZ.sheet='updates'; czUpdSeen(); czRender(); return; }
@@ -5240,8 +5301,9 @@ function whatsNewHTML(){
 }
 
 /* ---------- update log ("update book") ---------- */
-var CZ_VER = '3.1';
+var CZ_VER = '3.2';
 var CZ_UPDATES = [
+  ['3.2','Dec 11, 2026','Open world, part 1',['Walk anywhere in the casino with W A S D or the arrow keys (a joystick on phones). Walk up to a table and press E to play.','Drag to turn the camera while you walk. Esc takes you back to the overview.','Every table now sits inside the live 3D casino, so you can see the room and the Grand Wheel while you play.','Your cards lie face down on the felt. Use Hide cards / Show cards under your hand, or tap your cards.']],
   ['3.1','Dec 11, 2026','Smoother and easier',['The casino now tunes its graphics to your device to stay smooth, and phones are no longer capped at 30fps.','Shadows are drawn only when something moves, so tables and the wheel stay fast.','Phones start in smooth mode at the tables.','Sign-in remembers your player name and has a clear New player / I have a player switch. Enter signs you in.','Invite friends from the gold button at the top: you get +1,000 chips for each friend who plays 10 hands, and they get +500.']],
   ['3.0','Dec 11, 2026','The Casino',['A full 3D casino is now the main game. Tap a table and your character walks over and sits down.','Everyone gets a 10,000-chip stimulus check, and new players start with 10,000.','The Grand Wheel sits in the middle of the floor: free spins every 4 hours plus a daily login bonus.','The Boutique: spend chips on hats, ears, glasses, capes and pets for your character.','Roulette joins Hold’em, Blackjack, In-Between and Slots.','Live player counter and friends: send requests, see where friends are playing, and join their table in one tap.','Vegas is the first casino look. Modern Lounge, High-Roller Room, Neon Night and Sunset Rooftop are coming next.','The original FELT is still here behind the Classic door, with free chips and room codes.']],
   ['2.9','Dec 11, 2026','Fairer competitive tables',['Play now finds you a seat automatically.','Tables start with a few bots that real players replace.','Raises are capped per street, and a re-buy is the full buy-in.','Calmer chip animations.']],

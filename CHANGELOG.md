@@ -2,6 +2,11 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v3.2 · Open world, part 1 (Dec 11, 2026)
+- Walk anywhere with W A S D / arrow keys (joystick on phones); press E at a table to play. Drag to turn, Esc for the overview.
+- Every table sits inside the live 3D casino while you play.
+- Your cards lie face down on the felt, with a Hide/Show cards button.
+
 ## v3.1 · Smoother and easier (Dec 11, 2026)
 - Graphics tune themselves to your device to stay smooth; phones are no longer capped at 30fps.
 - Shadows are drawn only when something moves.

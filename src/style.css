@@ -846,3 +846,22 @@ html.lite .pod.gain,html.lite .pod.loss{animation:none}
 .czbtn.inv{border-color:#e9bd5570;background:linear-gradient(180deg,#3a2c0ccc,#1d1606cc);color:#ffd77a}
 .czbtn.inv .ico{color:#ffd77a}
 @media (max-width:520px){.czbtn.inv{padding:0 10px;gap:4px;font-size:12.5px}.czbtn[data-cz="shop"] span{display:none}.czbtn[data-cz="shop"]{width:40px;padding:0;justify-content:center}.czlogo{display:none}}
+.cznear{position:absolute;left:50%;bottom:92px;transform:translate(-50%,12px);opacity:0;pointer-events:none;z-index:6;display:inline-flex;align-items:center;gap:10px;padding:12px 20px;border-radius:999px;border:1px solid #e9bd5590;background:linear-gradient(180deg,#2a1f08ee,#120d04ee);color:#ffe2a0;font:700 15px/1 inherit;cursor:pointer;box-shadow:0 10px 30px #0008;transition:opacity .2s,transform .2s var(--ease)}
+.cznear.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.cznear kbd{display:inline-grid;place-items:center;min-width:24px;height:24px;padding:0 6px;border-radius:6px;background:#e9bd55;color:#1b1406;font:800 13px/1 inherit;box-shadow:0 2px 0 #8a6a20}
+.czstick{position:absolute;left:22px;bottom:26px;width:112px;height:112px;border-radius:50%;z-index:5;background:radial-gradient(circle,#ffffff14,#ffffff06 70%);border:1px solid #ffffff26;touch-action:none;display:grid;place-items:center}
+.czstick i{width:46px;height:46px;border-radius:50%;background:linear-gradient(180deg,#f3d27a,#c99a32);box-shadow:0 4px 14px #0008;transition:transform .08s}
+.cz.sheet-open .czstick{display:none}
+/* ---------- seated inside the 3D casino ---------- */
+.bg3d{position:fixed;inset:0;z-index:0;pointer-events:none}
+.bg3d canvas{width:100% !important;height:100% !important;display:block}
+.bg3d::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#05070d55 0%,#05070d10 30%,#05070d30 60%,#05070dcc 100%)}
+html.in3d body{background:#080d17}
+html.in3d #app{position:relative;z-index:1}
+html.in3d .side{background:#0b0f18c8;backdrop-filter:blur(8px)}
+html.in3d .hdr{background:linear-gradient(180deg,#05070dd8,#05070d90)}
+.me .myhand{position:relative;cursor:pointer;padding-bottom:18px}
+.peekbtn{position:absolute;left:50%;bottom:-4px;transform:translateX(-50%);z-index:3;padding:5px 12px;border-radius:999px;border:1px solid #e9bd5577;background:#0b0f18e6;color:#ffd77a;font:700 12px/1 inherit;cursor:pointer;white-space:nowrap;box-shadow:0 4px 12px #0007}
+.peekbtn:hover{background:#1a2130}
+.me .myhand.hidden .card{filter:brightness(.95)}
+.meter.hidden-note b{color:var(--gold)}

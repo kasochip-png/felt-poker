@@ -564,7 +564,7 @@ function homePose() {
   return { pos: new THREE.Vector3(panX * 0.6, 14.5, 23), look: new THREE.Vector3(panX * 0.6, 1.6, -3.6), fov: 55 };
 }
 function build() {
-  shadowDirty = 3;
+  shadowDirty = 3; obst = null; roam = null; nearObj = null;
   if (scene) scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
   picks = []; anim = []; liveGroup = null; INST = new Map(); cardCache = new Map(); avMats.clear(); tableObjs = {}; me = null; meTag = null; wheelSpin = null;
   scene = new THREE.Scene(); scene.background = new THREE.Color(T.bg); scene.fog = new THREE.Fog(T.fog[0], T.fog[1], T.fog[2]);
@@ -638,6 +638,7 @@ function pathTo(dst) {
   return out;
 }
 function travel(o) {
+  if (roam) endRoam();
   const ud = o.userData, dst = standPoint(o), path = pathTo(dst);
   let len = 0; for (let i = 1; i < path.length; i++) len += path[i].distanceTo(path[i - 1]);
   const dur = lite ? Math.min(1100, 400 + len * 18) : Math.min(2000, 700 + len * 28);
@@ -664,6 +665,87 @@ function standUp() {
   if (!me || !seated) return; seated = false;
   me.scale.setScalar(1.25); me.position.y = 0;
 }
+/* ---------------- open-world walking (WASD / arrows / touch stick) ---------------- */
+const keys = {}, stick = { x: 0, y: 0 };
+let roam = null, roamYaw = 0, obst = null, nearObj = null;
+function obstacles() {
+  // one circle per thing you can bump into, sized from its footprint
+  if (obst) return obst; obst = [];
+  const b = new THREE.Box3(), c = new THREE.Vector3(), sz = new THREE.Vector3();
+  for (const o of picks) { b.setFromObject(o); b.getCenter(c); b.getSize(sz); const k = o.userData.kind; if (k === 'door' || k === 'private' || k === 'classic') continue; obst.push({ x: c.x, z: c.z, r: Math.min(5.2, Math.max(sz.x, sz.z) * (k === 'wheel' ? 0.42 : 0.5)) + 0.35, rx: sz.x / 2 + 0.4, rz: sz.z / 2 + 0.4, box: k === 'shop' || (o.userData.game === 'slots') }); }
+  return obst;
+}
+function inputDir() {
+  let x = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0), z = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
+  if (Math.abs(stick.x) + Math.abs(stick.y) > 0.08) { x = stick.x; z = stick.y; }
+  const l = Math.hypot(x, z); if (l > 1) { x /= l; z /= l; }
+  return { x, z, l: Math.min(1, l) };
+}
+function roamStep(t, dt) {
+  const d = inputDir();
+  if (d.l < 0.01 && !roam) return false;
+  if (!me || bd || shopFocus || (camAnim && !camAnim.home) || walk || wheelSpin || camHeld) return false;
+  if (!roam) { roam = { cam: cam.position.clone(), look: lookNow.clone() }; if (seated) { standUp(); if (lastStand) { mePos.copy(lastStand); } } camAnim = null; }
+  const sp = 7.5 * Math.min(0.05, dt / 1000);
+  if (d.l > 0.01) {
+    const cy = Math.cos(roamYaw), sy = Math.sin(roamYaw);
+    let vx = (d.x * cy + d.z * sy) * sp, vz = (-d.x * sy + d.z * cy) * sp;
+    let nx = mePos.x + vx, nz = mePos.z + vz;
+    for (const o of obstacles()) {
+      if (o.box) { const px = Math.max(o.x - o.rx, Math.min(o.x + o.rx, nx)), pz = Math.max(o.z - o.rz, Math.min(o.z + o.rz, nz)); const dx = nx - px, dz = nz - pz, dd = Math.hypot(dx, dz); if (dd < 0.45) { if (dd < 1e-4) { nx = mePos.x; nz = mePos.z; } else { nx = px + dx / dd * 0.45; nz = pz + dz / dd * 0.45; } } }
+      else { const dx = nx - o.x, dz = nz - o.z, dd = Math.hypot(dx, dz); if (dd < o.r) { nx = o.x + dx / (dd || 1) * o.r; nz = o.z + dz / (dd || 1) * o.r; } }
+    }
+    nx = Math.max(-WALL_X + 1, Math.min(WALL_X - 1, nx)); nz = Math.max(WALL_Z + 1.2, Math.min(15, nz));
+    mePos.set(nx, 0, nz);
+    const dir = Math.atan2(vx, vz); let dr = dir - me.rotation.y; while (dr > Math.PI) dr -= Math.PI * 2; while (dr < -Math.PI) dr += Math.PI * 2; me.rotation.y += dr * 0.3;
+    me.position.set(mePos.x, Math.abs(Math.sin(t * 0.018)) * 0.16 * d.l, mePos.z); shadowDirty = 1;
+  } else me.position.y *= 0.8;
+  if (meTag) meTag.position.set(mePos.x, 2.5 + me.position.y, mePos.z);
+  // follow camera: behind and above, turned by roamYaw
+  const off = new THREE.Vector3(Math.sin(roamYaw) * 8.5, 6.2, Math.cos(roamYaw) * 8.5), want = mePos.clone().add(off);
+  cam.position.lerp(want, 0.12); lookNow.lerp(new THREE.Vector3(mePos.x - Math.sin(roamYaw) * 3, 1.4, mePos.z - Math.cos(roamYaw) * 3), 0.15);
+  if (Math.abs(cam.fov - 58) > 0.1) { cam.fov += (58 - cam.fov) * 0.1; cam.updateProjectionMatrix(); }
+  cam.lookAt(lookNow);
+  // what's close enough to play?
+  let best = null, bd = 1e9; const v = new THREE.Vector3();
+  const bb = new THREE.Box3(), cc = new THREE.Vector3(), ss = new THREE.Vector3();
+  for (const o of picks) {
+    if (!o.userData._fp) { bb.setFromObject(o); bb.getCenter(cc); bb.getSize(ss); o.userData._fp = { x: cc.x, z: cc.z, rx: ss.x / 2, rz: ss.z / 2 }; }
+    const f = o.userData._fp, ex = Math.max(0, Math.abs(mePos.x - f.x) - f.rx), ez = Math.max(0, Math.abs(mePos.z - f.z) - f.rz), dd = Math.hypot(ex, ez);
+    if (dd < bd) { bd = dd; best = o; }
+  }
+  const nb = bd < 1.8 ? best : null;
+  if (nb !== nearObj) { nearObj = nb; setHover(nb); if (opts.onNear) opts.onNear(nb ? pub(nb.userData) : null); }
+  return true;
+}
+function useNear() { if (roam && nearObj && !walk && !camAnim) { const o = nearObj; endRoam(); travel(o); return true; } return false; }
+function endRoam() { const was = !!roam; roam = null; if (nearObj) { nearObj = null; if (opts.onNear) opts.onNear(null); } if (was && opts.onRoam) opts.onRoam(false); }
+function onKey(e) {
+  if (!mounted || !mounted.isConnected || bd) return;
+  const tg = e.target; if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT' || tg.isContentEditable)) return;
+  const k = (e.key || '').toLowerCase(); const down = e.type === 'keydown';
+  if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { keys[k] = down; if (down && opts.onRoam && !roam) opts.onRoam(true); e.preventDefault(); }
+  if (down && (k === 'e' || k === 'enter' || k === ' ') && roam) { if (useNear()) e.preventDefault(); }
+  if (down && k === 'q') roamYaw += 0.35; if (down && k === 'r') roamYaw -= 0.35;
+  if (down && k === 'escape' && roam) { endRoam(); goHome(); }
+}
+function setStick(x, y) { stick.x = x; stick.y = y; if ((x || y) && opts.onRoam && !roam) opts.onRoam(true); }
+/* ---------------- seated: the casino behind a table you're playing at ---------------- */
+let bd = null;   // { o, hidden: [...] }
+function backdropOff() {
+  if (!bd) return; for (const x of bd.hidden) x.visible = true; bd = null; if (me) me.visible = true; if (meTag) meTag.visible = true;
+}
+function backdrop(game) {
+  backdropOff(); if (roam) endRoam();
+  if (!game || !cam) { camHeld = false; return; }
+  // Your table sits in the open aisle at the front of the floor, so the whole casino is in view behind it.
+  if (me) me.visible = false; if (meTag) meTag.visible = false;
+  bd = { hidden: [] };
+  const yaw = game === 'blackjack' ? 0.32 : game === 'inbetween' ? -0.32 : 0, tall = innerWidth / Math.max(1, innerHeight) < 0.8;
+  const pos = new THREE.Vector3(Math.sin(yaw) * 2, tall ? 4.2 : 3.6, 14.2), look = new THREE.Vector3(pos.x - Math.sin(yaw) * 20, tall ? 3.6 : 3.1, pos.z - Math.cos(yaw) * 20);
+  camAnim = null; cam.position.copy(pos); lookNow.copy(look); cam.fov = tall ? 74 : 58; cam.updateProjectionMatrix(); cam.lookAt(lookNow);
+  camHeld = true; shadowDirty = 2;
+}
 function walkStep(t) {
   if (!walk || !me) return;
   const k = Math.min(1, (t - walk.t0) / walk.dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
@@ -678,8 +760,9 @@ function walkStep(t) {
   if (k >= 1) { const s = walk.sit; walk = null; me.position.y = 0; if (s) sitDown(s); }
 }
 let down = null, moved = 0;
-function onDown(e) { down = { x: e.clientX, y: e.clientY, pan: panTarget }; moved = 0; }
+function onDown(e) { down = { x: e.clientX, y: e.clientY, pan: panTarget, yaw: roamYaw }; moved = 0; }
 function onMove(e) {
+  if (down && roam) { const dx = e.clientX - down.x; moved = Math.max(moved, Math.abs(dx) + Math.abs(e.clientY - down.y)); if (moved > 6) { roamYaw = down.yaw - dx * 0.006; } return; }
   if (down) { const dx = e.clientX - down.x; moved = Math.max(moved, Math.abs(dx) + Math.abs(e.clientY - down.y)); if (moved > 6 && !camAnim && !shopFocus) { panTarget = Math.max(-16, Math.min(16, down.pan - dx * (34 / innerWidth))); R.domElement.style.cursor = 'grabbing'; needs = true; } return; }
   if (camAnim || e.pointerType === 'touch' || shopFocus || !mounted) return;
   if (e.target !== R.domElement) { if (hoverObj) setHover(null); return; }
@@ -701,7 +784,8 @@ function frame(t) {
   if (!mounted.isConnected) { unmount(); return; }   // the page moved on to a table
   const dt = lastT ? t - lastT : 16; lastT = t; tune(dt);
   walkStep(t);
-  if (camAnim) {
+  if (roamStep(t, dt)) { /* the follow camera is handled in roamStep */ }
+  else if (camAnim) {
     const k = Math.min(1, (t - camAnim.t0) / camAnim.dur), e = ease(k);
     cam.position.lerpVectors(camAnim.fromP, camAnim.toP, e); lookNow.lerpVectors(camAnim.fromL, camAnim.toL, e);
     cam.fov = camAnim.fromF + (camAnim.toF - camAnim.fromF) * e; cam.updateProjectionMatrix(); cam.lookAt(lookNow);
@@ -740,6 +824,7 @@ const _cp = new THREE.Vector3();
 function fadeTags() {
   // name tags and table labels are big enough to read from the lobby, so fade them out up close
   const list = []; if (liveGroup) liveGroup.children.forEach(o => { if (o.isSprite) list.push(o); }); if (meTag) list.push(meTag);
+  if (bd) { for (const sp of list) sp.visible = false; return; }
   for (const sp of list) { const d = sp.position.distanceTo(cam.position), a = Math.max(0, Math.min(1, (d - 9.5) / 5)); sp.material.opacity = sp === meTag ? Math.max(a, 0) : a; sp.visible = a > 0.02; }
 }
 function resize() {
@@ -757,14 +842,14 @@ function mount(el, o) {
     R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.NeutralToneMapping;
     R.shadowMap.enabled = !lite; R.shadowMap.type = THREE.PCFShadowMap; R.shadowMap.autoUpdate = false;
     cam = new THREE.PerspectiveCamera(50, 1, 0.1, 400);
-    R.domElement.addEventListener('pointerdown', onDown); addEventListener('pointermove', onMove); addEventListener('pointerup', onUp);
+    R.domElement.addEventListener('pointerdown', onDown); addEventListener('pointermove', onMove); addEventListener('pointerup', onUp); addEventListener('keydown', onKey); addEventListener('keyup', onKey); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
     R.domElement.addEventListener('pointerleave', () => { if (!down) setHover(null); });
     addEventListener('resize', resize);
     R.domElement.style.touchAction = 'none'; R.domElement.className = 'c3d';
   }
   Q.dpr = lite ? Math.min(devicePixelRatio || 1, 1.5) : Math.min(devicePixelRatio || 1, 1.5); Q.n = 0; Q.sum = 0; Q.warm = 0; R.setPixelRatio(Q.dpr);
   mounted = el; el.appendChild(R.domElement);
-  camAnim = null; camHeld = false; walk = null; panX = panTarget = 0; shopFocus = false;
+  backdropOff(); camAnim = null; camHeld = false; walk = null; panX = panTarget = 0; shopFocus = false; if (roam) endRoam();
   if (!scene || scene.userData.theme !== tk || scene.userData.lite !== lite) { themeKey = tk; T = THEMES[tk]; build(); scene.userData.theme = tk; scene.userData.lite = lite; }
   resize(); setHover(null);
   if (!raf) raf = requestAnimationFrame(frame);
@@ -772,12 +857,12 @@ function mount(el, o) {
 function unmount() { mounted = null; walk = null; camAnim = null; if (R && R.domElement.parentNode) R.domElement.parentNode.removeChild(R.domElement); if (raf) { cancelAnimationFrame(raf); raf = 0; } }
 function setTheme(k) { if (!THEMES[k] || !R) return; themeKey = k; T = THEMES[k]; build(); scene.userData.theme = k; scene.userData.lite = lite; resize(); }
 function goHome(cb) {
-  if (!cam) return; camHeld = false; shopFocus = false; if (seated) { standUp(); if (me && lastStand) { mePos.copy(lastStand); me.position.set(mePos.x, 0, mePos.z); if (meTag) meTag.position.set(mePos.x, 2.5, mePos.z); } } const h = homePose();
+  if (!cam) return; if (roam) endRoam(); roamYaw = 0; camHeld = false; shopFocus = false; if (seated) { standUp(); if (me && lastStand) { mePos.copy(lastStand); me.position.set(mePos.x, 0, mePos.z); if (meTag) meTag.position.set(mePos.x, 2.5, mePos.z); } } const h = homePose();
   camAnim = { t0: performance.now(), dur: 900, fromP: cam.position.clone(), toP: h.pos, fromL: lookNow.clone(), toL: h.look, fromF: cam.fov, toF: h.fov, done: cb || null, home: !cb };
 }
 function hold() { camHeld = true; }
 function focusShop(on) {
-  if (!cam) return; if (on && seated) standUp(); shopFocus = !!on; camHeld = false; const h = homePose();
+  if (!cam) return; if (roam) endRoam(); if (on && seated) standUp(); shopFocus = !!on; camHeld = false; const h = homePose();
   camAnim = { t0: performance.now(), dur: 900, fromP: cam.position.clone(), toP: h.pos, fromL: lookNow.clone(), toL: h.look, fromF: cam.fov, toF: h.fov, done: null };
 }
 // for automated tests: where something is on screen, so a test can click it like a person would
@@ -790,5 +875,5 @@ function screenOf(kind, game) {
 function snapshot() { if (composer) composer.render(); else R.render(scene, cam); return R.domElement.toDataURL('image/jpeg', 0.85); }
 
 window.FELT_CASINO = { mount, unmount, setTheme, setLive, setMe, goHome, hold, focusShop, spinWheel, snapshot, avatar, screenOf, pan: x => { panTarget = Math.max(-16, Math.min(16, x)); },
-  THEMES: Object.keys(THEMES).map(k => ({ key: k, name: THEMES[k].name })), get quality() { return { dpr: Q.dpr, bloom: Q.bloom && !!composer, shadows: !!(R && R.shadowMap.enabled), step: Q.step }; }, get busy() { return !!camAnim || !!walk || !!wheelSpin; }, get theme() { return themeKey; } };
+  THEMES: Object.keys(THEMES).map(k => ({ key: k, name: THEMES[k].name })), get quality() { return { dpr: Q.dpr, bloom: Q.bloom && !!composer, shadows: !!(R && R.shadowMap.enabled), step: Q.step }; }, get roaming() { return !!roam; }, backdrop, get mountedOn() { return mounted; }, setStick, useNear, get busy() { return !!camAnim || !!walk || !!wheelSpin; }, get theme() { return themeKey; } };
 window.dispatchEvent(new Event('felt-casino-ready'));
