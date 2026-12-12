@@ -47,7 +47,7 @@ function room3d(room){
   document.documentElement.classList.add('in3d');
   var go = function(){ var C = window.FELT_CASINO; if(!C || !document.getElementById('bg3d')) return;
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
-    try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: true }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
+    try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: true, onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
   else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=__CZV__').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
@@ -145,6 +145,7 @@ function czPoll(now){
   if(!czIsOn()) return Promise.resolve();
   var pr = fetch('/api/tables').then(function(r){ return r.json(); }).then(function(d){
     if(d.online!=null && d.online!==CZ.online){ CZ.online = d.online; var oc = $('czOnline'); if(oc) oc.textContent = fmt(CZ.online); }
+    if(d.online!=null){ var Cc = window.FELT_CASINO; if(Cc && Cc.setCrowd) Cc.setCrowd(czCrowdFor(d.online)); }
     var list = d.tables||[], rooms = [];
     list.forEach(function(t){ if(!t.comp && t.humans>0) rooms.push({code:t.code, host:t.host, people:t.humans, label:t.game==='poker'?'Hold’em':t.game==='blackjack'?'Blackjack':'In-Between'}); });
     var tables = list.filter(function(t){ return t.comp && !t.solo; }).map(function(t){ var S = cStakes(t.game, t.stakes||0); return {comp:true, game:t.game, code:t.code, stakes:t.stakes||0, host:t.host, people:t.people||[], label:S.label}; });
@@ -245,6 +246,8 @@ function czTop(){
 }
 
 /* ---------- picking things in the casino ---------- */
+// guests walking the floor: lots when it's quiet, fewer as real players come in
+function czCrowdFor(n){ n = Math.max(1, n||1); return Math.max(2, Math.min(12, 13 - n*2)); }
 function czPick(ud){
   CZ.sel = ud; czHover(null);
   var C = window.FELT_CASINO; if(C) C.hold();
@@ -683,8 +686,9 @@ function whatsNewHTML(){
 }
 
 /* ---------- update log ("update book") ---------- */
-var CZ_VER = '4.9';
+var CZ_VER = '4.10';
 var CZ_UPDATES = [
+  ['4.10','Dec 12, 2026','A living casino',['Guests now walk the floor, stop at the slots, the bar and the wheel. There are more of them when it is quiet and fewer as real players join.','At a table, press Look around to look across the casino with your mouse. Esc or a click brings you back to your cards.','Bots now sit spread around the table instead of bunched up next to each other.']],
   ['4.9','Dec 12, 2026','The casino floor, rebuilt',['Real casino carpet across the floor, with polished marble walkways leading in from the doors.','A lower coffered ceiling full of downlights, crystal chandeliers over the poker room and the pit, and a lit dome over the Grand Wheel.','The poker room has its own walls, a lit entrance and a host stand listing tables 1 to 4.','Every table has a lit number sign, from 1 to 10. Craps is table 9 and roulette is table 10.','More slot machines by the entrance, a pit podium in the middle of the table games, and signs pointing the way.']],
   ['4.8','Dec 12, 2026','Bigger present openings',['Opening a holiday present is now a full-screen show: it drops in, shakes harder and harder, glows in its rarity color, then bursts open.','Prizes are Rare, Epic or Legendary.','Before Monday the presents show a live countdown and a lock, so you know exactly when they open.','Walk up to the tree or the wheel and the prompt picks the one you are facing.']],
   ['4.7','Dec 12, 2026','Walk and look like a real game',['Click the floor to look around with your mouse. W A S D moves you, A and D step sideways. Press Esc to get your mouse back.','Fixed getting stuck after leaving slots, craps or the wheel. You can always walk away now.','Walkways between tables and machines are wider, so you can squeeze through gaps.','The Boutique is now the Shop. A Get props button at the bottom left takes you straight to props.']],

@@ -536,7 +536,7 @@ function createRoom(){
   var code = genCode();
   var room = FE.freshRoom(g, code, MY_ID, null, settings, t);
   var nb = FE.clamp(parseInt(FORM.bots,10)||0, 0, room.seats.length-1);
-  for(var i=0;i<nb;i++){ var e = FE.firstEmpty(room); room.seats[e] = FE.makeBot(room, t); }
+  for(var i=0;i<nb;i++){ var e = FE.spreadEmpty(room); room.seats[e] = FE.makeBot(room, t); }
   room.log.push('⁣'+MY_ID+'⁣ opened the table'+(nb?' with '+nb+' bot'+(nb>1?'s':''):'')+'.');
   L.joining = true; render();
   roomRef(code).get().then(function(snap){
@@ -646,7 +646,7 @@ document.addEventListener('click', function(e){
 });
 function addBot(at, skill, pro){
   act(function(cur, t){
-    var e = (at!=null && !cur.seats[at]) ? at : FE.firstEmpty(cur);
+    var e = (at!=null && !cur.seats[at]) ? at : FE.spreadEmpty(cur);
     if(e<0) return {error:'The table is full.'};
     cur.seats[e] = FE.makeBot(cur, t, skill||null, pro||null);
     FE.logMsg(cur, 'Bot '+cur.seats[e].botName+' sat down.');
@@ -656,7 +656,7 @@ function addBot(at, skill, pro){
 function fillBots(){
   act(function(cur, t){
     var target = cur.game==='poker' ? 5 : cur.game==='inbetween' ? 4 : 3, n = cur.seats.filter(Boolean).length, added=0;
-    while(n < target){ var e = FE.firstEmpty(cur); if(e<0) break; cur.seats[e] = FE.makeBot(cur, t); n++; added++; }
+    while(n < target){ var e = FE.spreadEmpty(cur); if(e<0) break; cur.seats[e] = FE.makeBot(cur, t); n++; added++; }
     if(!added) return {error:'Already plenty of players!'};
     FE.logMsg(cur, added+' bot'+(added>1?'s':'')+' joined.');
     return cur;
@@ -1006,6 +1006,7 @@ function renderHeader(room){
   if(room && room.game==='poker') h += '<button class="ibtn" data-a="ranks" title="Hand rankings">Hands</button>';
   if(room && room.game!=='poker') h += '<button class="ibtn" data-a="rules" title="Rules and strategy">Rules</button>';
   h += '<button class="ibtn'+(PREF.sound?' on':'')+'" data-a="sound" title="Sound" aria-label="Toggle sound">'+(PREF.sound?'Sound on':'Muted')+'</button>';
+  if(document.documentElement.classList.contains('in3d')) h += '<button class="ibtn'+(L.look3d?' on':'')+'" data-a="look3d" title="Look around the casino with your mouse (Esc to come back)">'+ICO.eye+'<span>'+(L.look3d?'Back to table':'Look around')+'</span></button>';
   h += '<button class="ibtn" data-a="look" aria-label="Customize my table" title="Customize my table">'+ICO.brush+'</button>';
   h += '<button class="ibtn" data-a="settings" aria-label="Settings">⚙</button>';
   h += '<button class="ibtn'+(PREF.sideOff?'':' on')+'" data-a="side" title="'+(PREF.sideOff?'Show':'Hide')+' players, history and chat" aria-label="Toggle side panel">'+(PREF.sideOff?'☰ Panel':'☰')+'</button>';

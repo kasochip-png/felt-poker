@@ -1645,6 +1645,14 @@ function cycleSkill(s){
   s.skill = order[(k+1)%3]; return s.skill;
 }
 function firstEmpty(st){ for(var i=0;i<st.seats.length;i++) if(!st.seats[i]) return i; return -1; }
+// the empty seat farthest (around the table) from everyone already sitting, so players spread out like at a real table
+function spreadEmpty(st){
+  var n = st.seats.length, best = -1, bd = -1, taken = [];
+  for(var i=0;i<n;i++) if(st.seats[i]) taken.push(i);
+  if(!taken.length) return firstEmpty(st);
+  for(var j=0;j<n;j++){ if(st.seats[j]) continue; var d = n; for(var k=0;k<taken.length;k++){ var a = Math.abs(j-taken[k]); d = Math.min(d, a, n-a); } if(d>bd){ bd = d; best = j; } }
+  return best;
+}
 function findSeatOf(st, id){ for(var i=0;i<st.seats.length;i++) if(st.seats[i] && st.seats[i].id===id && !st.seats[i].bot) return i; return -1; }
 function seatBusy(st, i){
   // true if the seat is mid-round and can't be swapped this instant
@@ -2653,7 +2661,7 @@ return {
   clamp:clamp, fmt:fmt, cardStr:cardStr, buildDeck:buildDeck, shuffle:shuffle, logMsg:logMsg, seatName:seatName,
   eval7:eval7, decode:decode, handName:handName, handCategory:handCategory, best5:best5, sameCard:sameCard,
   equityVsRandom:equityVsRandom, equityKnown:equityKnown,
-  newSeat:newSeat, makeBot:makeBot, firstEmpty:firstEmpty, findSeatOf:findSeatOf, seatBusy:seatBusy,
+  newSeat:newSeat, makeBot:makeBot, firstEmpty:firstEmpty, spreadEmpty:spreadEmpty, findSeatOf:findSeatOf, seatBusy:seatBusy,
   toHuman:toHuman, toBot:toBot, applySeatChanges:applySeatChanges, freshRoom:freshRoom,
   pokerStart:pokerStart, pokerAct:pokerAct, legal:legal, liveIdx:liveIdx, actIdx:actIdx, buildPots:buildPots,
   runoutStep:runoutStep, pokerTimeout:pokerTimeout, botDecide:botDecide, markAction:markAction,
@@ -3203,7 +3211,7 @@ function createRoom(){
   var code = genCode();
   var room = FE.freshRoom(g, code, MY_ID, null, settings, t);
   var nb = FE.clamp(parseInt(FORM.bots,10)||0, 0, room.seats.length-1);
-  for(var i=0;i<nb;i++){ var e = FE.firstEmpty(room); room.seats[e] = FE.makeBot(room, t); }
+  for(var i=0;i<nb;i++){ var e = FE.spreadEmpty(room); room.seats[e] = FE.makeBot(room, t); }
   room.log.push('⁣'+MY_ID+'⁣ opened the table'+(nb?' with '+nb+' bot'+(nb>1?'s':''):'')+'.');
   L.joining = true; render();
   roomRef(code).get().then(function(snap){
@@ -3313,7 +3321,7 @@ document.addEventListener('click', function(e){
 });
 function addBot(at, skill, pro){
   act(function(cur, t){
-    var e = (at!=null && !cur.seats[at]) ? at : FE.firstEmpty(cur);
+    var e = (at!=null && !cur.seats[at]) ? at : FE.spreadEmpty(cur);
     if(e<0) return {error:'The table is full.'};
     cur.seats[e] = FE.makeBot(cur, t, skill||null, pro||null);
     FE.logMsg(cur, 'Bot '+cur.seats[e].botName+' sat down.');
@@ -3323,7 +3331,7 @@ function addBot(at, skill, pro){
 function fillBots(){
   act(function(cur, t){
     var target = cur.game==='poker' ? 5 : cur.game==='inbetween' ? 4 : 3, n = cur.seats.filter(Boolean).length, added=0;
-    while(n < target){ var e = FE.firstEmpty(cur); if(e<0) break; cur.seats[e] = FE.makeBot(cur, t); n++; added++; }
+    while(n < target){ var e = FE.spreadEmpty(cur); if(e<0) break; cur.seats[e] = FE.makeBot(cur, t); n++; added++; }
     if(!added) return {error:'Already plenty of players!'};
     FE.logMsg(cur, added+' bot'+(added>1?'s':'')+' joined.');
     return cur;
@@ -3673,6 +3681,7 @@ function renderHeader(room){
   if(room && room.game==='poker') h += '<button class="ibtn" data-a="ranks" title="Hand rankings">Hands</button>';
   if(room && room.game!=='poker') h += '<button class="ibtn" data-a="rules" title="Rules and strategy">Rules</button>';
   h += '<button class="ibtn'+(PREF.sound?' on':'')+'" data-a="sound" title="Sound" aria-label="Toggle sound">'+(PREF.sound?'Sound on':'Muted')+'</button>';
+  if(document.documentElement.classList.contains('in3d')) h += '<button class="ibtn'+(L.look3d?' on':'')+'" data-a="look3d" title="Look around the casino with your mouse (Esc to come back)">'+ICO.eye+'<span>'+(L.look3d?'Back to table':'Look around')+'</span></button>';
   h += '<button class="ibtn" data-a="look" aria-label="Customize my table" title="Customize my table">'+ICO.brush+'</button>';
   h += '<button class="ibtn" data-a="settings" aria-label="Settings">⚙</button>';
   h += '<button class="ibtn'+(PREF.sideOff?'':' on')+'" data-a="side" title="'+(PREF.sideOff?'Show':'Hide')+' players, history and chat" aria-label="Toggle side panel">'+(PREF.sideOff?'☰ Panel':'☰')+'</button>';
@@ -5225,7 +5234,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('/casino.js?v=12cb27f06a').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('/casino.js?v=4a488536c4').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -5238,9 +5247,9 @@ function room3d(room){
   document.documentElement.classList.add('in3d');
   var go = function(){ var C = window.FELT_CASINO; if(!C || !document.getElementById('bg3d')) return;
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
-    try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: true }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
+    try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: true, onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=12cb27f06a').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=4a488536c4').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 // Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
 function room3dLive(room){
@@ -5336,6 +5345,7 @@ function czPoll(now){
   if(!czIsOn()) return Promise.resolve();
   var pr = fetch('/api/tables').then(function(r){ return r.json(); }).then(function(d){
     if(d.online!=null && d.online!==CZ.online){ CZ.online = d.online; var oc = $('czOnline'); if(oc) oc.textContent = fmt(CZ.online); }
+    if(d.online!=null){ var Cc = window.FELT_CASINO; if(Cc && Cc.setCrowd) Cc.setCrowd(czCrowdFor(d.online)); }
     var list = d.tables||[], rooms = [];
     list.forEach(function(t){ if(!t.comp && t.humans>0) rooms.push({code:t.code, host:t.host, people:t.humans, label:t.game==='poker'?'Hold’em':t.game==='blackjack'?'Blackjack':'In-Between'}); });
     var tables = list.filter(function(t){ return t.comp && !t.solo; }).map(function(t){ var S = cStakes(t.game, t.stakes||0); return {comp:true, game:t.game, code:t.code, stakes:t.stakes||0, host:t.host, people:t.people||[], label:S.label}; });
@@ -5436,6 +5446,8 @@ function czTop(){
 }
 
 /* ---------- picking things in the casino ---------- */
+// guests walking the floor: lots when it's quiet, fewer as real players come in
+function czCrowdFor(n){ n = Math.max(1, n||1); return Math.max(2, Math.min(12, 13 - n*2)); }
 function czPick(ud){
   CZ.sel = ud; czHover(null);
   var C = window.FELT_CASINO; if(C) C.hold();
@@ -5874,8 +5886,9 @@ function whatsNewHTML(){
 }
 
 /* ---------- update log ("update book") ---------- */
-var CZ_VER = '4.9';
+var CZ_VER = '4.10';
 var CZ_UPDATES = [
+  ['4.10','Dec 12, 2026','A living casino',['Guests now walk the floor, stop at the slots, the bar and the wheel. There are more of them when it is quiet and fewer as real players join.','At a table, press Look around to look across the casino with your mouse. Esc or a click brings you back to your cards.','Bots now sit spread around the table instead of bunched up next to each other.']],
   ['4.9','Dec 12, 2026','The casino floor, rebuilt',['Real casino carpet across the floor, with polished marble walkways leading in from the doors.','A lower coffered ceiling full of downlights, crystal chandeliers over the poker room and the pit, and a lit dome over the Grand Wheel.','The poker room has its own walls, a lit entrance and a host stand listing tables 1 to 4.','Every table has a lit number sign, from 1 to 10. Craps is table 9 and roulette is table 10.','More slot machines by the entrance, a pit podium in the middle of the table games, and signs pointing the way.']],
   ['4.8','Dec 12, 2026','Bigger present openings',['Opening a holiday present is now a full-screen show: it drops in, shakes harder and harder, glows in its rarity color, then bursts open.','Prizes are Rare, Epic or Legendary.','Before Monday the presents show a live countdown and a lock, so you know exactly when they open.','Walk up to the tree or the wheel and the prompt picks the one you are facing.']],
   ['4.7','Dec 12, 2026','Walk and look like a real game',['Click the floor to look around with your mouse. W A S D moves you, A and D step sideways. Press Esc to get your mouse back.','Fixed getting stuck after leaving slots, craps or the wheel. You can always walk away now.','Walkways between tables and machines are wider, so you can squeeze through gaps.','The Boutique is now the Shop. A Get props button at the bottom left takes you straight to props.']],

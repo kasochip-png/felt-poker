@@ -313,6 +313,14 @@ function cycleSkill(s){
   s.skill = order[(k+1)%3]; return s.skill;
 }
 function firstEmpty(st){ for(var i=0;i<st.seats.length;i++) if(!st.seats[i]) return i; return -1; }
+// the empty seat farthest (around the table) from everyone already sitting, so players spread out like at a real table
+function spreadEmpty(st){
+  var n = st.seats.length, best = -1, bd = -1, taken = [];
+  for(var i=0;i<n;i++) if(st.seats[i]) taken.push(i);
+  if(!taken.length) return firstEmpty(st);
+  for(var j=0;j<n;j++){ if(st.seats[j]) continue; var d = n; for(var k=0;k<taken.length;k++){ var a = Math.abs(j-taken[k]); d = Math.min(d, a, n-a); } if(d>bd){ bd = d; best = j; } }
+  return best;
+}
 function findSeatOf(st, id){ for(var i=0;i<st.seats.length;i++) if(st.seats[i] && st.seats[i].id===id && !st.seats[i].bot) return i; return -1; }
 function seatBusy(st, i){
   // true if the seat is mid-round and can't be swapped this instant
@@ -1321,7 +1329,7 @@ return {
   clamp:clamp, fmt:fmt, cardStr:cardStr, buildDeck:buildDeck, shuffle:shuffle, logMsg:logMsg, seatName:seatName,
   eval7:eval7, decode:decode, handName:handName, handCategory:handCategory, best5:best5, sameCard:sameCard,
   equityVsRandom:equityVsRandom, equityKnown:equityKnown,
-  newSeat:newSeat, makeBot:makeBot, firstEmpty:firstEmpty, findSeatOf:findSeatOf, seatBusy:seatBusy,
+  newSeat:newSeat, makeBot:makeBot, firstEmpty:firstEmpty, spreadEmpty:spreadEmpty, findSeatOf:findSeatOf, seatBusy:seatBusy,
   toHuman:toHuman, toBot:toBot, applySeatChanges:applySeatChanges, freshRoom:freshRoom,
   pokerStart:pokerStart, pokerAct:pokerAct, legal:legal, liveIdx:liveIdx, actIdx:actIdx, buildPots:buildPots,
   runoutStep:runoutStep, pokerTimeout:pokerTimeout, botDecide:botDecide, markAction:markAction,

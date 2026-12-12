@@ -221,7 +221,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     for (const [u, p] of own(code)) if (p === pid && u !== uid) return { error: 'You’re already sitting at this table on another device.' };
     amount = Math.round(+amount || 0);
     if (amount < r.settings.minBuy || amount > r.settings.maxBuy) return { error: 'Buy-in must be between ' + r.settings.minBuy + ' and ' + r.settings.maxBuy + '.' };
-    let i = (at != null && at >= 0 && at < r.seats.length && (!r.seats[at] || (r.seats[at].bot && !FE.seatBusy(r, at)))) ? at : FE.firstEmpty(r);
+    let i = (at != null && at >= 0 && at < r.seats.length && (!r.seats[at] || (r.seats[at].bot && !FE.seatBusy(r, at)))) ? at : FE.spreadEmpty(r);
     if (i < 0) i = freeBotSeat(r);
     if (i < 0) { if (!r.seats.some(s => s && s.bot)) return { error: 'The table is full.' }; return { error: 'All seats are mid-hand. Try again in a few seconds.' }; }
     const bank = await store.add(pid, -amount);
@@ -230,7 +230,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     // re-read: the table may have moved on while we talked to the database
     const d2 = docs.get(roomPath(code)); if (!d2) { await store.add(pid, amount); return { error: 'That table is gone.' }; }
     const r2 = JSON.parse(JSON.stringify(d2.data));
-    if (r2.seats[i] && !(r2.seats[i].bot && !FE.seatBusy(r2, i))) i = FE.firstEmpty(r2);
+    if (r2.seats[i] && !(r2.seats[i].bot && !FE.seatBusy(r2, i))) i = FE.spreadEmpty(r2);
     if (i < 0) i = freeBotSeat(r2);
     if (i < 0) { await store.add(pid, amount); return { error: 'All seats are mid-hand. Try again in a few seconds.' }; }
     if (r2.seats[i] && r2.seats[i].bot) FE.logMsg(r2, r2.seats[i].botName + ' gets up to make room.');
@@ -513,7 +513,8 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const r = FE.freshRoom(game, code, uid, null, settings, now);
       r.seats[0] = null;
       const nb = game === 'poker' ? 3 : 2;   // a few Expert bots to start; real players take empty seats first, then a bot's seat
-      for (let i = 1; i <= nb; i++) r.seats[i] = (game === 'poker' && FE.rotateBot(r, now)) || FE.makeBot(r, now);
+      // spread the bots around the table (you sit at the front seat), like strangers at a real table
+      for (let k = 1; k <= nb; k++) { const i = Math.max(1, Math.min(r.seats.length - 1, Math.round(k * r.seats.length / (nb + 1)))); r.seats[r.seats[i] ? FE.spreadEmpty(r) : i] = (game === 'poker' && FE.rotateBot(r, now)) || FE.makeBot(r, now); }
       r.log.push('🏆 Competitive table (' + S.label + ').');
       docs.set(roomPath(code), { data: r, at: now });
       const res = await seatPlayer(code, uid, socket.pid, m.buyin, 0);

@@ -1445,7 +1445,7 @@ function homePose() {
   return { pos: new THREE.Vector3(panX * 0.6, 19, 33), look: new THREE.Vector3(panX * 0.6, 1.2, -2.5), fov: 58 };
 }
 function build() {
-  shadowDirty = 3; ceilHidden = false; obst = null; roam = null; nearObj = null; xtags = []; solids = [];
+  shadowDirty = 3; ceilHidden = false; crowd = []; crowdGroup = null; obst = null; roam = null; nearObj = null; xtags = []; solids = [];
   if (scene) scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
   picks = []; anim = []; liveGroup = null; INST = new Map(); cardCache = new Map(); avMats.clear(); tableObjs = {}; me = null; meTag = null; wheelSpin = null; slotMats = null; dieMats = null; cardDS = null; pfx = [];
   scene = new THREE.Scene(); scene.background = new THREE.Color(T.bg); scene.fog = new THREE.Fog(T.fog[0], T.fog[1], T.fog[2]);
@@ -1485,7 +1485,7 @@ function build() {
   home = homePose(); cam.fov = home.fov; cam.updateProjectionMatrix(); cam.position.copy(home.pos); lookNow.copy(home.look); cam.lookAt(lookNow);
   if (!lite) { composer = new EffectComposer(R); composer.addPass(new RenderPass(scene, cam)); bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), T.bloom[0], T.bloom[1], T.bloom[2]); composer.addPass(bloom); composer.addPass(new OutputPass()); }
   else composer = null;
-  setLive(pendingLive || liveData || {}); placeMe(); needs = true;
+  setLive(pendingLive || liveData || {}); placeMe(); syncCrowd(); needs = true;
 }
 
 /* ---------------- interaction ---------------- */
@@ -1658,6 +1658,60 @@ function onKey(e) {
   if (down && k === 'escape' && roam && performance.now() - unlockedAt > 400) { endRoam(); goHome(); }
 }
 function setStick(x, y) { stick.x = x; stick.y = y; if ((x || y) && opts.onRoam && !roam) opts.onRoam(true); }
+
+/* ---------------- the crowd: guests who walk the floor (more when few real players are on) ---------------- */
+const GUEST_NAMES = ['Ace', 'Belle', 'Chip', 'Deuce', 'Echo', 'Flo', 'Grit', 'Hex', 'Ivy', 'Jett', 'Kit', 'Lux', 'Max', 'Nova', 'Ozzy', 'Pip'];
+let crowd = [], crowdWant = 0, crowdGroup = null;
+function crowdSpots() {
+  // places a guest might stroll to: in front of slots, the wheel, the bar, the cashier, the tree, the poker room host, the pit rail
+  const sp = [[0, 2.2], [-3.2, -1.5], [3.2, -1.5], [0, 19], [-4.5, 15.3], [4.5, 15.3], [-14, 15.3], [14, 15.3], [-24, 15.2], [24, 15.2], [0, -11.7], [-8, -11.7], [8, -11.7], [-25.5, 15.8], [26.5, 17.6], [-8.4, 2.2], [-8.4, 11], [9, 10.5], [27, 10.5], [-29, 4], [29, 6]];
+  for (const o of picks) if (o.userData.game === 'slots') { const d = standPoint(o); sp.push([d.x, d.z]); }
+  return sp.filter(([x, z]) => { const [rx, rz] = resolve(x, z); return Math.hypot(rx - x, rz - z) < 0.05; });
+}
+function crowdPath(a, b) {
+  const save = mePos.clone(); mePos.copy(a); const p = pathTo(b); mePos.copy(save); return p;
+}
+function setCrowd(n) { crowdWant = Math.max(0, Math.min(14, n | 0)); syncCrowd(); }
+function syncCrowd() {
+  if (!scene || !T.grand) return;
+  if (!crowdGroup || crowdGroup.parent !== scene) { crowdGroup = new THREE.Group(); add(crowdGroup); crowd = []; }
+  const spots = crowd.spots || (crowd.spots = crowdSpots());
+  while (crowd.length < crowdWant) {
+    const used = crowd.map(c => c.name), name = GUEST_NAMES.find(n => !used.includes(n)) || ('Guest' + crowd.length);
+    const av = avatar(dressFor(name), { seed: name }); av.scale.setScalar(1.15);
+    const s0 = spots[(crowd.length * 7 + 3) % spots.length], pos = new THREE.Vector3(s0[0], 0, s0[1]);
+    av.position.copy(pos); crowdGroup.add(av);
+    const tag = nameTag(crowdGroup, name, pos.x, 2.4, pos.z, '#c9c3b4'); tag.scale.multiplyScalar(0.7);
+    crowd.push({ name, av, tag, pos, path: null, k: 1, wait: 1000 + Math.random() * 5000, face: null, ph: Math.random() * 6 });
+  }
+  while (crowd.length > crowdWant) { const c = crowd.pop(); crowdGroup.remove(c.av); crowdGroup.remove(c.tag); }
+  crowd.spots = spots; shadowDirty = 2; needs = true;
+}
+function stepCrowd(t, dt) {
+  if (!crowd.length) return;
+  const sec = Math.min(0.05, dt / 1000), spots = crowd.spots;
+  for (const c of crowd) {
+    if (!c.path) {
+      c.wait -= dt; c.av.position.y *= 0.8;
+      if (c.face != null) { let dr = c.face - c.av.rotation.y; while (dr > Math.PI) dr -= Math.PI * 2; while (dr < -Math.PI) dr += Math.PI * 2; c.av.rotation.y += dr * 0.08; }
+      if (c.wait <= 0) { const s = spots[Math.floor(Math.random() * spots.length)], to = new THREE.Vector3(s[0], 0, s[1]); if (to.distanceTo(c.pos) > 2) { c.path = crowdPath(c.pos, to); c.k = 1; } else c.wait = 2000; }
+      continue;
+    }
+    const tgt = c.path[c.k]; if (!tgt) { c.path = null; c.wait = 3000 + Math.random() * 9000; c.face = c.av.rotation.y + (Math.random() - 0.5); continue; }
+    const dx = tgt.x - c.pos.x, dz = tgt.z - c.pos.z, d = Math.hypot(dx, dz), sp = 1.6 * sec;
+    if (d < sp + 0.05) { c.pos.set(tgt.x, 0, tgt.z); c.k++; }
+    else {
+      let nx = c.pos.x + dx / d * sp, nz = c.pos.z + dz / d * sp;
+      // keep a little space from the player and the other guests
+      if (me) { const ex = nx - mePos.x, ez = nz - mePos.z, ed = Math.hypot(ex, ez); if (ed < 0.9 && ed > 1e-3) { nx += ex / ed * (0.9 - ed) * 0.5; nz += ez / ed * (0.9 - ed) * 0.5; } }
+      c.pos.set(nx, 0, nz);
+      const want = Math.atan2(dx, dz); let dr = want - c.av.rotation.y; while (dr > Math.PI) dr -= Math.PI * 2; while (dr < -Math.PI) dr += Math.PI * 2; c.av.rotation.y += dr * 0.15;
+    }
+    c.av.position.set(c.pos.x, Math.abs(Math.sin(t * 0.012 + c.ph)) * 0.1, c.pos.z);
+  }
+  for (const c of crowd) c.tag.position.set(c.pos.x, 2.45 + c.av.position.y, c.pos.z);
+  needs = true;
+}
 /* ---------------- seated: the casino behind a table you're playing at ---------------- */
 // bd declared at top;   // { o, hidden: [...] }
 function backdropOff() {
@@ -1743,7 +1797,7 @@ function tableToScreen(lx, ly, lz) {
 }
 function tableBox() { if (!bd || !bd.table) return null; const P = bd.table.userData.P, fp = bd.fp; const o = new THREE.Vector3().setFromMatrixPosition(P); return { cx: fp.x - o.x, cz: fp.z - o.z, rx: fp.rx, rz: fp.rz }; }
 // look around from your seat (drag), or snap back to the table
-function lookAround(on) { if (!bd) return; bd.look = !!on; if (!on) { bd.ty = 0; bd.tp = bd.base; } }
+function lookAround(on) { if (!bd) return; bd.look = !!on; if (!on) { bd.ty = 0; bd.tp = bd.base; unlockMouse(); } else if (R && R.domElement.requestPointerLock && matchMedia('(pointer:fine)').matches) { try { const p = R.domElement.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} } }
 function walkStep(t) {
   if (!walk || !me) return;
   const k = Math.min(1, (t - walk.t0) / walk.dur), e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2;
@@ -1763,9 +1817,10 @@ const locked = () => !!(R && document.pointerLockElement === R.domElement);
 function lockMouse() { if (!R || locked() || !roam || bd || !R.domElement.requestPointerLock) return; try { const p = R.domElement.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
 function unlockMouse() { if (locked()) try { document.exitPointerLock(); } catch (e) {} }
 let unlockedAt = 0;
-document.addEventListener('pointerlockchange', () => { if (!locked()) unlockedAt = performance.now(); if (opts && opts.onLock) opts.onLock(locked()); if (!locked()) for (const k in keys) keys[k] = keys[k] && document.hasFocus(); });
-function onDown(e) { if (locked()) { down = null; if (e.button === 0) useNear(); return; } down = { x: e.clientX, y: e.clientY, pan: panTarget, yaw: roamYaw, pitch: roamPitch, by: bd ? bd.ty : 0, bp: bd ? bd.tp : 0 }; moved = 0; }
+document.addEventListener('pointerlockchange', () => { if (!locked()) { unlockedAt = performance.now(); if (bd && bd.look && opts.onLookEnd) opts.onLookEnd(); } if (opts && opts.onLock) opts.onLock(locked()); if (!locked()) for (const k in keys) keys[k] = keys[k] && document.hasFocus(); });
+function onDown(e) { if (locked()) { down = null; if (bd) { unlockMouse(); return; } if (e.button === 0) useNear(); return; } down = { x: e.clientX, y: e.clientY, pan: panTarget, yaw: roamYaw, pitch: roamPitch, by: bd ? bd.ty : 0, bp: bd ? bd.tp : 0 }; moved = 0; }
 function onMove(e) {
+  if (locked() && bd) { bd.ty -= (e.movementX || 0) * 0.0026; bd.tp = Math.max(-1.2, Math.min(0.6, bd.tp - (e.movementY || 0) * 0.0022)); bd.rel = 0; return; }
   if (locked()) { if (roam) { roamYaw -= (e.movementX || 0) * 0.0026; roamPitch = Math.max(-0.42, Math.min(0.7, roamPitch + (e.movementY || 0) * 0.0022)); } return; }
   if (bd) { if (down) { const dx = e.clientX - down.x, dy = e.clientY - down.y; moved = Math.max(moved, Math.abs(dx) + Math.abs(dy)); bd.ty = down.by - dx * 0.005; bd.tp = Math.max(-1.2, Math.min(0.45, down.bp + dy * 0.004)); } return; }
   if (down && roam) { const dx = e.clientX - down.x, dy = e.clientY - down.y; moved = Math.max(moved, Math.abs(dx) + Math.abs(dy)); if (moved > 6) { roamYaw = down.yaw - dx * 0.006; roamPitch = Math.max(-0.42, Math.min(0.7, down.pitch + dy * 0.004)); } return; }
@@ -1811,6 +1866,7 @@ function frame(t) {
   }
   if (me && !walk && !seated && !roam) me.rotation.y += ((shopFocus ? 0.35 : 0) - me.rotation.y) * 0.08;
   if (T.grand) { const over = cam.position.y > ceilH() - 0.2; if (over !== ceilHidden) { ceilHidden = over; scene.traverse(o => { if (o.userData.ceil) o.visible = !over; }); } }
+  stepCrowd(t, dt);
   for (const f of anim) f(t);
   stepProps();
   fadeTags();
@@ -1842,7 +1898,7 @@ let camHeld = false, ceilHidden = false;
 const _cp = new THREE.Vector3();
 function fadeTags() {
   // name tags and table labels are big enough to read from the lobby, so fade them out up close
-  const list = xtags.slice(); if (liveGroup) liveGroup.children.forEach(o => { if (o.isSprite) list.push(o); }); if (meTag) list.push(meTag);
+  const list = xtags.slice(); if (liveGroup) liveGroup.children.forEach(o => { if (o.isSprite) list.push(o); }); if (meTag) list.push(meTag); for (const c of crowd) list.push(c.tag);
   if (bd) { for (const sp of list) sp.visible = false; return; }
   for (const sp of list) { const d = sp.position.distanceTo(cam.position), a = Math.max(0, Math.min(1, (d - 9.5) / 5, roam ? (27 - d) / 4 : 1)); sp.material.opacity = sp === meTag ? Math.max(a, 0) : a; sp.visible = a > 0.02; }
 }
@@ -1896,6 +1952,6 @@ function screenOf(kind, game) {
 }
 function snapshot() { if (composer) composer.render(); else R.render(scene, cam); return R.domElement.toDataURL('image/jpeg', 0.85); }
 
-window.FELT_CASINO = { mount, unmount, setTheme, setLive, setMe, goHome, hold, focusShop, spinWheel, snapshot, avatar, screenOf, pan: x => { panTarget = Math.max(-16, Math.min(16, x)); },
+window.FELT_CASINO = { setCrowd, get crowd() { return crowd.map(c => ({ name: c.name, x: +c.pos.x.toFixed(2), z: +c.pos.z.toFixed(2), walking: !!c.path })); }, mount, unmount, setTheme, setLive, setMe, goHome, hold, focusShop, spinWheel, snapshot, avatar, screenOf, pan: x => { panTarget = Math.max(-16, Math.min(16, x)); },
   useProp() { const r = useProp(); if (r && opts.onProp) opts.onProp(r); return r; }, get prop() { return (me && me.userData.prop) || null; }, THEMES: Object.keys(THEMES).map(k => ({ key: k, name: THEMES[k].name })), get quality() { return { dpr: Q.dpr, bloom: Q.bloom && !!composer, shadows: !!(R && R.shadowMap.enabled), step: Q.step }; }, get roaming() { return !!roam; }, get mouseLook() { return locked(); }, get pos() { return me ? { x: +mePos.x.toFixed(2), z: +mePos.z.toFixed(2), yaw: +roamYaw.toFixed(3), roam: !!roam, held: camHeld, bd: !!bd, walk: !!walk, anim: !!camAnim, shop: shopFocus, seated } : null; }, teleport(x, z) { mePos.set(x, 0, z); if (me) me.position.set(x, 0, z); unstick(); }, standAt(kind, game) { const o = picks.find(p => p.userData.kind === kind && (!game || p.userData.game === game)); if (!o) return null; const d = standPoint(o); mePos.copy(d); if (me) me.position.set(d.x, 0, d.z); unstick(); const w = new THREE.Vector3(); o.getWorldPosition(w); roamYaw = Math.atan2(-(w.x - mePos.x), -(w.z - mePos.z)); return { x: mePos.x, z: mePos.z }; }, get obstacles() { return obstacles().map(o => o.box ? { x: +o.x.toFixed(2), z: +o.z.toFixed(2), rx: +o.rx.toFixed(2), rz: +o.rz.toFixed(2) } : { x: +o.x.toFixed(2), z: +o.z.toFixed(2), r: +o.r.toFixed(2) }); }, get bounds() { return { WALL_X, WALL_Z, FRONT_Z }; }, setGifts, giftArt,  backdrop, lookAround, seatPeople, tableToScreen, tableBox, setInset, tableNum(code) { const o = code && picks.find(p => p.userData.kind === 'table' && p.userData.code === code); return o ? o.userData.num || null : null; }, get mountedOn() { return mounted; }, setStick, useNear, get meshes() { const m = {}; scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isSprite || o.isLine) && o.visible) { let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; const k = (top.userData.kind || top.userData.inst || top.type) + ":" + (o.geometry ? o.geometry.type : o.type); m[k] = (m[k] || 0) + 1; } }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 40); }, get stats() { if (R) { R.info.autoReset = false; R.info.reset(); R.render(scene, cam); R.info.autoReset = true; } return R ? { calls: R.info.render.calls, tris: R.info.render.triangles, geos: R.info.memory.geometries, tex: R.info.memory.textures, progs: R.info.programs ? R.info.programs.length : 0, lights: (() => { let n = 0; scene.traverse(o => { if (o.isLight) n++; }); return n; })(), shadowLights: (() => { let n = 0; scene.traverse(o => { if (o.isLight && o.castShadow) n++; }); return n; })() } : null; }, debugCam(p, l, f) { if (roam) endRoam(); camAnim = null; camHeld = true; cam.position.set(p[0], p[1], p[2]); lookNow.set(l[0], l[1], l[2]); cam.fov = f || 55; cam.updateProjectionMatrix(); cam.lookAt(lookNow); needs = true; }, get bdInfo() { return bd && { pos: bd.pos.toArray().map(n => +n.toFixed(2)), yaw: bd.yaw, pitch: bd.pitch, fp: bd.fp, inset: viewInset, cam: cam.position.toArray().map(n => +n.toFixed(2)), seats: (bd.table.userData.seats || []).length, tp: new THREE.Vector3().setFromMatrixPosition(bd.table.userData.P).toArray() }; }, get busy() { return !!camAnim || !!walk || !!wheelSpin; }, get theme() { return themeKey; } };
 window.dispatchEvent(new Event('felt-casino-ready'));

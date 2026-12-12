@@ -2,6 +2,11 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v4.10 · A living casino (Dec 12, 2026)
+- Crowd: setCrowd(n) client guests (avatar + faint tag) wander crowdSpots via pathTo; czCrowdFor(online) = clamp(13-2n, 2, 12).
+- Seated Look around: header button (in3d), pointer-lock mouse look in bd, Esc/click returns (opts.onLookEnd).
+- engine spreadEmpty(); comp tables seat starting bots spread (round(k*n/(nb+1))); bot fills and joins use spreadEmpty.
+
 ## v4.9 · The casino floor, rebuilt (Dec 12, 2026)
 - T.grand (lux): ceiling 11 (ceilH), grandFloor (ornate carpet + marble walkways), grandCeiling (coffers, downlights, dome, chandeliers; hidden when camera is above), pokerRoomWalls (+ doorway pathing in pathTo), pitPodium, tableSign per numbered table, wayfinding signs, slot rows 5-8, craps #9 roulette #10, slot stand points follow rotation.
 
