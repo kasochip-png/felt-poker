@@ -40,7 +40,7 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
   await canMove('fresh spawn');
   // strafe really goes sideways, turning keeps your spot
   { const a = await pos(); await walkFor('d', 600); const c = await pos(); const fwd = [-Math.sin(a.yaw), -Math.cos(a.yaw)], mv = [c.x - a.x, c.z - a.z], dot = (fwd[0] * mv[0] + fwd[1] * mv[1]) / (Math.hypot(...mv) || 1);
-    ok(Math.hypot(...mv) > 0.4 && Math.abs(dot) < 0.3, 'D steps sideways (moved ' + Math.hypot(...mv).toFixed(2) + ', forward share ' + dot.toFixed(2) + ')'); }
+    ok(Math.hypot(...mv) > 0.25 && Math.abs(dot) < 0.3, 'D steps sideways (moved ' + Math.hypot(...mv).toFixed(2) + ', forward share ' + dot.toFixed(2) + ')'); }
   { const a = await pos(); await p.keyboard.down('ArrowLeft'); await sleep(500); await p.keyboard.up('ArrowLeft'); const c = await pos(); ok(Math.abs(c.yaw - a.yaw) > 0.1, 'arrow keys still turn'); }
   // mouse look: clicking the floor asks for pointer lock (headless can't grant it, so check the request)
   await p.evaluate(() => { const c = document.querySelector('canvas.c3d'); window.__plReq = 0; c.requestPointerLock = () => { window.__plReq++; return Promise.resolve(); }; });

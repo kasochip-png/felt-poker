@@ -683,8 +683,9 @@ function whatsNewHTML(){
 }
 
 /* ---------- update log ("update book") ---------- */
-var CZ_VER = '4.8';
+var CZ_VER = '4.9';
 var CZ_UPDATES = [
+  ['4.9','Dec 12, 2026','The casino floor, rebuilt',['Real casino carpet across the floor, with polished marble walkways leading in from the doors.','A lower coffered ceiling full of downlights, crystal chandeliers over the poker room and the pit, and a lit dome over the Grand Wheel.','The poker room has its own walls, a lit entrance and a host stand listing tables 1 to 4.','Every table has a lit number sign, from 1 to 10. Craps is table 9 and roulette is table 10.','More slot machines by the entrance, a pit podium in the middle of the table games, and signs pointing the way.']],
   ['4.8','Dec 12, 2026','Bigger present openings',['Opening a holiday present is now a full-screen show: it drops in, shakes harder and harder, glows in its rarity color, then bursts open.','Prizes are Rare, Epic or Legendary.','Before Monday the presents show a live countdown and a lock, so you know exactly when they open.','Walk up to the tree or the wheel and the prompt picks the one you are facing.']],
   ['4.7','Dec 12, 2026','Walk and look like a real game',['Click the floor to look around with your mouse. W A S D moves you, A and D step sideways. Press Esc to get your mouse back.','Fixed getting stuck after leaving slots, craps or the wheel. You can always walk away now.','Walkways between tables and machines are wider, so you can squeeze through gaps.','The Boutique is now the Shop. A Get props button at the bottom left takes you straight to props.']],
   ['4.6','Dec 12, 2026','Cleaner table screen on computers',['At a table, your cards and the action buttons now sit side by side along the bottom, so nothing gets cut off on laptop screens.','The table is bigger and the camera keeps every seat above the controls.','Name plates are a little smaller so they overlap less.']],

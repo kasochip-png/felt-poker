@@ -2,6 +2,9 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v4.9 · The casino floor, rebuilt (Dec 12, 2026)
+- T.grand (lux): ceiling 11 (ceilH), grandFloor (ornate carpet + marble walkways), grandCeiling (coffers, downlights, dome, chandeliers; hidden when camera is above), pokerRoomWalls (+ doorway pathing in pathTo), pitPodium, tableSign per numbered table, wayfinding signs, slot rows 5-8, craps #9 roulette #10, slot stand points follow rotation.
+
 ## v4.8 · Bigger present openings (Dec 12, 2026)
 - Full-screen #gfx sequence (drop, shake, hard shake with rarity glow, flash + sparks + beam + lid fly, prize card with count-up). Click skips. Rarity per prize (GIFT_RAR).
 - Locked state: live countdown #gCount (gDur), lock badges. Near prompt prefers what you face. e2e/gifts.js (locked|open, GIFT_START_MS for open).
