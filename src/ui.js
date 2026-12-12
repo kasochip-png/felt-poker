@@ -997,7 +997,6 @@ function renderHeader(room){
   if(room) h += '<span class="game">'+(room.game==='poker'?'Hold’em · '+fmt(room.settings.smallBlind)+'/'+fmt(room.settings.bigBlind):room.game==='inbetween'?'In-Between · ante '+fmt(room.settings.ante):'Blackjack · '+fmt(room.settings.minBet)+'–'+fmt(room.settings.maxBet))+'</span>';
   h += '<div class="sp"></div>';
   h += '<div class="faces" title="'+ids.length+' here now">'+faces+(ids.length>5?'<span class="more">+'+(ids.length-5)+'</span>':'')+'</div>';
-  if(room && document.documentElement.classList.contains('in3d')) h += '<button class="ibtn'+(L.look3d?' on':'')+' lookb" data-a="look3d" title="Look around the casino from your seat" aria-label="'+(L.look3d?'Back to table':'Look around')+'">'+ICO.eye+'<span class="t">'+(L.look3d?'Back to table':'Look around')+'</span></button>';
   if(room && room.game==='poker') h += '<button class="ibtn" data-a="ranks" title="Hand rankings">Hands</button>';
   if(room && room.game!=='poker') h += '<button class="ibtn" data-a="rules" title="Rules and strategy">Rules</button>';
   h += '<button class="ibtn'+(PREF.sound?' on':'')+'" data-a="sound" title="Sound" aria-label="Toggle sound">'+(PREF.sound?'Sound on':'Muted')+'</button>';
@@ -1081,6 +1080,7 @@ function renderStage(){
   setHTML('stage', html);
   var stg = $('stage'); if(stg) stg.classList.toggle('spot', room.game==='poker' && room.phase==='hand' && !!room.runout);
   rollStacks(); bigMoments(room);
+  if(typeof hud3d==='function') hud3d();
 }
 
 var REACTS = ['🔥','😂','😮','👏','😭','😤','🤑','🫡'];

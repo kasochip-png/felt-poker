@@ -53,9 +53,50 @@ function room3d(room){
 }
 // Look around: hide the table and drag to look around the casino from your seat.
 function look3d(on){ L.look3d = !!on; document.documentElement.classList.toggle('look3d', !!on); var C = window.FELT_CASINO; if(C && C.lookAround) C.lookAround(!!on); }
+// Playing on the real 3D table: every card, chip and name plate is pinned to its spot on the table you sit at.
+function hud3dLocal(room, box, x, y){
+  var tall = isTall(), u, w;
+  if(room.game==='blackjack'){ u = (x-50)/40; w = (y-50)/36; } else { u = (x-50)/(tall?40:45); w = (y-53)/(tall?39:38); }
+  if(room.game==='poker') return {x:u*3.25, z:w*2.1};
+  return {x:box.cx+u*(box.rx-0.5), z:box.cz+w*(box.rz-0.5)};
+}
+function hud3d(){
+  var C = window.FELT_CASINO, room = L.room;
+  if(!C || !C.tableToScreen || !room || !document.documentElement.classList.contains('in3d')) return;
+  var side = document.querySelector('.room > .side'), sw = side && side.offsetParent && !isTall() ? side.getBoundingClientRect().width : 0; if(C.setInset) C.setInset(sw);
+  var box = C.tableBox(); if(!box) return;
+  var tall = isTall(), cx = room.game==='poker'?0:box.cx, cz = room.game==='poker'?0:box.cz;
+  var cv = document.querySelector('#bg3d canvas'), cr = cv && cv.getBoundingClientRect(); if(!cr || !cr.width) return;
+  var prc = {}, els = document.querySelectorAll('#stage .plane > *, #stage .overlay > *');
+  for(var k=0;k<els.length;k++){
+    var el = els[k], d = el.dataset;
+    if(d.sx==null){
+      var l = parseFloat(el.style.left), t = parseFloat(el.style.top), inPlane = el.parentNode.classList.contains('plane'), cl = el.classList;
+      if(isNaN(l)||isNaN(t)){ if(cl.contains('board')){ l=50; t=47; } else if(cl.contains('pot')){ l=50; t=23; } else if(cl.contains('street')){ l=50; t=64; } else if(cl.contains('banner')){ l=50; t=66; } else { d.sx='x'; continue; } }
+      // seat spots are laid out in table-plane %; overlay items are in stage %, so turn those into plane % first
+      var sp = inPlane ? {x:l, y:t} : {x:(l-(tall?5:7))*100/(tall?90:86), y:(t-(tall?7:6))*100/(tall?84:85)};
+      d.sx = sp.x; d.sy = sp.y; d.hy = inPlane ? 1.0 : 1.05; d.seat = cl.contains('seat') ? 1 : 0;
+    }
+    if(d.sx==='x') continue;
+    var lc = hud3dLocal(room, box, +d.sx, +d.sy);
+    if(+d.seat){ lc.x = cx+(lc.x-cx)*0.74; lc.z = cz+(lc.z-cz)*0.74; }   // name plates sit on the rail in front of each player
+    var q = C.tableToScreen(lc.x, +d.hy, lc.z); if(!q) continue;
+    // tableToScreen gives % of the 3D view; turn that into % of this element's own box
+    var par = el.parentNode, pk = par.className, pr = prc[pk] || (prc[pk] = par.getBoundingClientRect()); if(!pr.width || !pr.height) continue;
+    var px = cr.left + q.x*cr.width/100, py = cr.top + q.y*cr.height/100;
+    el.style.left = ((px-pr.left)*100/pr.width).toFixed(2)+'%'; el.style.top = ((py-pr.top)*100/pr.height).toFixed(2)+'%'; el.style.visibility = q.on ? '' : 'hidden';
+  }
+}
+window.__feltOnCam = hud3d;
 function room3dPeople(C, room){
   if(!C.seatPeople) return; var me = MY_ID, list = [];
-  (room.seats||[]).forEach(function(s){ if(s && s.id!==me) list.push({ name: seatLabel(s), look: s.bot ? null : ((CP.looks||{})[s.id] || null) }); });
+  var box = C.tableBox && C.tableBox(), mi = mySeat(room), N = room.seats.length;
+  (room.seats||[]).forEach(function(s, i){ if(!s || s.id===me) return;
+    var o = { name: seatLabel(s), look: s.bot ? null : ((CP.looks||{})[s.id] || null) };
+    if(box){ var v = mi>=0 ? (i-mi+N)%N : i, p = room.game==='blackjack' ? bjSeatPos(i) : pokerSeatPos(v, N), lc = hud3dLocal(room, box, p.x, p.y);
+      if(room.game!=='poker'){ var cx = box.cx, cz = box.cz; lc.x = cx+(lc.x-cx)*1.15; lc.z = cz+(lc.z-cz)*1.15; }
+      o.sx = lc.x; o.sz = lc.z; }
+    list.push(o); });
   C.seatPeople(list);
 }
 function room3dOff(){
@@ -465,8 +506,9 @@ function whatsNewHTML(){
 }
 
 /* ---------- update log ("update book") ---------- */
-var CZ_VER = '3.6';
+var CZ_VER = '3.7';
 var CZ_UPDATES = [
+  ['3.7','Dec 12, 2026','Play on the real table',['Sitting down now looks down at the actual 3D table you walked to. Cards, chips and name plates sit right on it, next to each player in their chair.','Drag to look around the casino from your seat; the view settles back on the table when you let go.','The view fits the whole table above your controls on any screen size, and keeps it centered beside the side panel.']],
   ['3.6','Dec 12, 2026','Turn, look and zoom',['A and D (or the arrow keys, or the joystick sideways) now turn you around. W and S walk forward and back.','Drag anywhere to swing the camera around you and tilt it up or down. Scroll to zoom in and out.','The camera follows you more smoothly, and the casino draws fewer pieces each frame so it runs lighter.']],
   ['3.5','Dec 11, 2026','A real tree and nine real presents',['A brand new Christmas tree: layered branches, a gold garland, glass ornaments, warm twinkling lights and a glowing star, in a brass planter.','All nine gifts are now different 3D presents: a candy cane tower, a polka dot tin, a plaid box, a two box stack and more, each with its own bow.','Opening a gift: the present jumps to the middle, the lid flies off and your prize rises out.','Competitive tables are now dealt by the server, so a table never freezes when someone closes their tab, and you always get your chips back when you leave mid-hand.']],
   ['3.4','Dec 12, 2026','First person at the table',['When you sit down you now see the casino from your own seat at the real 3D table, with the other players and bots sitting across from you.','New Look around button at the table: hide the cards and drag to look around the room. It snaps back when it is your turn.','Every bot now has its own outfit, so you can tell them apart.','Fixed the chairs, which were facing away from the tables.']],

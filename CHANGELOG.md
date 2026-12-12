@@ -2,6 +2,11 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v3.7 · Play on the real table (Dec 12, 2026)
+- Sitting down looks down at the real 3D table you walked to; cards, chips and name plates are pinned onto it at each chair.
+- Drag to look around from your seat; it settles back on the table.
+- Camera fits the table above the controls and centers it beside the side panel.
+
 ## v3.6 · Turn, look and zoom (Dec 12, 2026)
 - A/D and left/right turn; W/S walk. Drag to orbit and tilt the camera, scroll to zoom.
 - Smoother, frame-rate independent follow camera; static parts merged to cut draw calls.

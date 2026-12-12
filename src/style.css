@@ -928,3 +928,17 @@ html.look3d .bg3d:active{cursor:grabbing}
 html.look3d .bg3d::after{opacity:.25}
 .ibtn.lookb{display:inline-flex;align-items:center;gap:6px}.ibtn.lookb svg{width:16px;height:16px}
 @media (max-width:700px){.ibtn.lookb .t{display:none}}
+
+/* play on the real 3D table */
+html.in3d .stage .plane,html.in3d .stage .overlay{position:fixed;inset:0;transform:none;z-index:1}
+html.in3d .stage .rail,html.in3d .stage .felt,html.in3d .stage .plane::after{display:none}
+html.in3d .room,html.in3d .room .main,html.in3d #stage,html.in3d .stage .plane,html.in3d .stage .overlay{pointer-events:none}
+html.in3d .room .main > :not(.stage),html.in3d .room > :not(.main),html.in3d .stage .overlay > *{pointer-events:auto}
+html.in3d .bg3d{pointer-events:auto;cursor:grab}
+html.in3d .bg3d:active{cursor:grabbing}
+html.in3d .bg3d::after{background:linear-gradient(180deg,#05070d40 0%,#05070d00 25%,#05070d00 70%,#05070d99 100%)}
+html.in3d .stage .seat .pod{background:#0b0f18d9;backdrop-filter:blur(6px)}
+/* on the 3D table the empty chairs already show the open seats */
+html.in3d #stage .seat:has(> .empty[style*="default"]){display:none}
+@media (max-width:700px){ html.in3d #stage .seat{transform:translate(-50%,-50%) scale(.78)} }
+html.lite.in3d .plane{transform:none !important}

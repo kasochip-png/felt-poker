@@ -279,7 +279,7 @@ function pokerTable(x, z, info) {
   const skirt = new THREE.Mesh(new THREE.ExtrudeGeometry(stadium(W + 0.9, D + 0.9), { depth: 0.22, bevelEnabled: false, curveSegments: 32 }), M.wood); skirt.rotation.x = -Math.PI / 2; skirt.position.y = 0.72; g.add(skirt);
   const ped = new THREE.Mesh(new THREE.LatheGeometry([[0.9, 0], [0.95, 0.06], [0.42, 0.18], [0.32, 0.6], [0.5, 0.72]].map(p => new THREE.Vector2(p[0], p[1])), 40), M.leather); g.add(ped);
   g.userData.seats = [];
-  for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2 + Math.PI / 8; const cx = Math.cos(a) * (W / 2 + 0.95), cz = Math.sin(a) * (D / 2 + 0.85); if (i === 6) { g.userData.dealer = [0, -(D / 2 + 0.9)]; continue; } chair(P, cx, cz, Math.atan2(cx, cz) + Math.PI); g.userData.seats.push([cx, cz]); }
+  for (let i = 0; i < 8; i++) { const a = Math.PI / 2 + i / 8 * Math.PI * 2; const cx = Math.cos(a) * (W / 2 + 0.95), cz = Math.sin(a) * (D / 2 + 0.85); chair(P, cx, cz, Math.atan2(cx, cz) + Math.PI); g.userData.seats.push([cx, cz]); }
   for (let k = 0; k < 5; k++) card(g, -0.75 + k * 0.37, -0.05, 0, k < 3, 0.98);
   chipStack(P, 0.1, 0.45, 9, 0, 0.98); chipStack(P, 0.38, 0.5, 6, 1, 0.98); chipStack(P, -0.25, 0.5, 4, 3, 0.98);
   const btn = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 0.03, 24), M.white); btn.position.set(1.2, 1.0, 0.55); g.add(btn);
@@ -1023,20 +1023,33 @@ function setStick(x, y) { stick.x = x; stick.y = y; if ((x || y) && opts.onRoam 
 /* ---------------- seated: the casino behind a table you're playing at ---------------- */
 // bd declared at top;   // { o, hidden: [...] }
 function backdropOff() {
-  if (!bd) return; for (const x of bd.hidden) x.visible = true; bd = null; if (liveGroup) liveGroup.visible = true; if (bdPeople) { scene.remove(bdPeople); bdPeople = null; } bdKey = ''; if (me) me.visible = true; if (meTag) meTag.visible = true;
+  if (!bd) return; for (const x of bd.hidden) x.visible = true; bd = null; if (cam) { cam.clearViewOffset(); cam.updateProjectionMatrix(); } if (liveGroup) liveGroup.visible = true; if (bdPeople) { scene.remove(bdPeople); bdPeople = null; } bdKey = ''; if (me) me.visible = true; if (meTag) meTag.visible = true;
 }
 function backdrop(game) {
-  backdropOff(); if (roam) endRoam();
+  backdropOff(); if (roam) endRoam(); down = null;
   if (!game || !cam) { camHeld = false; return; }
   // First person: you sit at the front seat of the real table for this game and look across it into the room.
   if (me) me.visible = false; if (meTag) meTag.visible = false;
   const tall = innerWidth / Math.max(1, innerHeight) < 0.8;
   const t = picks.find(o => o.userData.kind === 'table' && o.userData.game === game && !o.userData.slot) || picks.find(o => o.userData.kind === 'table' && o.userData.game === game);
   const c = new THREE.Vector3(); if (t) t.getWorldPosition(c);
-  const pos = t ? new THREE.Vector3(c.x, tall ? 3.3 : 3.0, c.z + (tall ? 5.2 : 4.6)) : new THREE.Vector3(0, 3.6, 14.2);
+  if (t && !t.userData._fp) { const bb = new THREE.Box3().setFromObject(t), cc = bb.getCenter(new THREE.Vector3()), ss = bb.getSize(new THREE.Vector3()); t.userData._fp = { x: cc.x, z: cc.z, rx: ss.x / 2, rz: ss.z / 2 }; }
+  // frame the table by its chairs (plus the dealer side), not by everything hung off the table group
+  const ss = (t && t.userData.seats) || [], xs = ss.map(q => q[0]).concat([0]), zs = ss.map(q => q[1]).concat([t && t.userData.dealer ? t.userData.dealer[1] - 0.6 : 0]);
+  const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
+  const fp = t ? { x: c.x + (x0 + x1) / 2, z: c.z + (z0 + z1) / 2, rx: (x1 - x0) / 2 + 0.5, rz: (z1 - z0) / 2 + 0.5 } : { x: 0, z: 0, rx: 3, rz: 2 };
+  // you sit at the front of the real table and look down at it; the cards and chips are drawn right on it
+  const pos = t ? new THREE.Vector3(fp.x, tall ? 7 : 5.4, fp.z + fp.rz + (tall ? 3 : 2.2)) : new THREE.Vector3(0, 3.6, 14.2);
+  const aim = new THREE.Vector3(fp.x, 0.4, fp.z + (tall ? 0.6 : 0.45)), dir = aim.clone().sub(pos);
+  const base = Math.atan2(dir.y, Math.hypot(dir.x, dir.z));
   if (liveGroup) liveGroup.visible = false;
-  bd = { hidden: [], table: t, pos, yaw: 0, pitch: -0.24, ty: 0, tp: -0.24, base: -0.24 };
-  camAnim = null; cam.position.copy(pos); cam.fov = tall ? 78 : 62; cam.updateProjectionMatrix(); bdAim(1);
+  bd = { hidden: [], table: t, fp, pos, yaw: 0, pitch: base, ty: 0, tp: base, base, rel: 0 };
+  camAnim = null; cam.position.copy(pos); cam.fov = tall ? 62 : 46; applyInset(); bdAim(1);
+  // back the camera off until the whole table (chairs included) fits above the controls at the bottom
+  if (t) { const back = pos.clone().sub(aim).normalize().multiplyScalar(0.3), v = new THREE.Vector3(), pts = (t.userData.seats || []).map(([sx, sz]) => { const w = new THREE.Vector3(sx, 0, sz).applyMatrix4(t.userData.P); return [w.x, w.z]; });
+    for (let k = 0; k < 40; k++) { cam.updateMatrixWorld(); let ok = true;
+      for (const [x, z] of pts) { v.set(x, 1, z).project(cam); const sx = (v.x + 1) * 50, sy = (1 - v.y) * 50; if (sx < (tall ? 1 : 6) || sx > (tall ? 99 : 94) || sy < 12 || sy > (tall ? 56 : 64)) ok = false; }
+      if (ok) break; pos.add(back); bdAim(1); } }
   camHeld = true; shadowDirty = 2;
 }
 // the other players at your table, as 3D characters in the seats around you (you're the front seat)
@@ -1046,6 +1059,11 @@ function seatPeople(list) {
   if (bdPeople) { scene.remove(bdPeople); bdPeople = null; }
   if (!bd || !bd.table || !list || !list.length) return;
   const o = bd.table, P = o.userData.P || o.matrixWorld, seats = o.userData.seats || [];
+  if (list[0] && list[0].sx != null) {   // the table screen told us exactly where each player sits
+    bdPeople = new THREE.Group(); add(bdPeople);
+    list.forEach(p => { const a = avatar(p.look || dressFor(p.name), { seed: p.name }), w = new THREE.Vector3(p.sx, 0, p.sz).applyMatrix4(P); a.position.set(w.x, 0.62, w.z); a.rotation.y = Math.atan2(-p.sx, -p.sz) + (p.ry || 0); a.scale.setScalar(0.95); bdPeople.add(a); });
+    shadowDirty = 2; needs = true; return;
+  }
   const w = seats.map(([sx, sz], i) => ({ i, sx, sz, v: new THREE.Vector3(sx, 0, sz).applyMatrix4(P) }));
   const mine = w.reduce((a, b) => (b.v.distanceTo(bd.pos) < a.v.distanceTo(bd.pos) ? b : a), w[0]);
   const ang = x => { let a = Math.atan2(x.sx, x.sz) - Math.atan2(mine.sx, mine.sz); while (a <= 0) a += Math.PI * 2; return a; };
@@ -1069,7 +1087,20 @@ function bdAim(k) {
   if (!bd) return; bd.yaw += (bd.ty - bd.yaw) * k; bd.pitch += (bd.tp - bd.pitch) * k;
   const cp = Math.cos(bd.pitch); lookNow.set(bd.pos.x - Math.sin(bd.yaw) * cp * 10, bd.pos.y + Math.sin(bd.pitch) * 10, bd.pos.z - Math.cos(bd.yaw) * cp * 10);
   cam.position.copy(bd.pos); cam.lookAt(lookNow); needs = true;
+  if (window.__feltOnCam) try { window.__feltOnCam(); } catch (e) {}
 }
+// keep the table centred in the part of the screen the side panel doesn't cover
+let viewInset = 0;
+function setInset(px) { px = Math.max(0, Math.round(px || 0)); if (px === viewInset || !cam || !R) return; viewInset = px; applyInset(); if (bd) bdAim(1); }
+function applyInset() { if (!cam || !R) return; const w = R.domElement.clientWidth || innerWidth, h = R.domElement.clientHeight || innerHeight; if (bd && viewInset > 0) cam.setViewOffset(w + viewInset, h, viewInset, 0, w, h); else cam.clearViewOffset(); cam.updateProjectionMatrix(); }
+// where a point on your table (table-local coords) is on screen, in % of the view
+const _tp = new THREE.Vector3();
+function tableToScreen(lx, ly, lz) {
+  if (!bd || !bd.table || !cam) return null;
+  _tp.set(lx, ly, lz).applyMatrix4(bd.table.userData.P).project(cam);
+  return { x: (_tp.x + 1) * 50, y: (1 - _tp.y) * 50, on: _tp.z < 1 };
+}
+function tableBox() { if (!bd || !bd.table) return null; const P = bd.table.userData.P, fp = bd.fp; const o = new THREE.Vector3().setFromMatrixPosition(P); return { cx: fp.x - o.x, cz: fp.z - o.z, rx: fp.rx, rz: fp.rz }; }
 // look around from your seat (drag), or snap back to the table
 function lookAround(on) { if (!bd) return; bd.look = !!on; if (!on) { bd.ty = 0; bd.tp = bd.base; } }
 function walkStep(t) {
@@ -1088,7 +1119,7 @@ function walkStep(t) {
 let down = null, moved = 0;
 function onDown(e) { down = { x: e.clientX, y: e.clientY, pan: panTarget, yaw: roamYaw, pitch: roamPitch, by: bd ? bd.ty : 0, bp: bd ? bd.tp : 0 }; moved = 0; }
 function onMove(e) {
-  if (bd) { if (down && bd.look) { const dx = e.clientX - down.x, dy = e.clientY - down.y; moved = Math.max(moved, Math.abs(dx) + Math.abs(dy)); bd.ty = down.by - dx * 0.005; bd.tp = Math.max(-0.7, Math.min(0.45, down.bp + dy * 0.004)); } return; }
+  if (bd) { if (down) { const dx = e.clientX - down.x, dy = e.clientY - down.y; moved = Math.max(moved, Math.abs(dx) + Math.abs(dy)); bd.ty = down.by - dx * 0.005; bd.tp = Math.max(-1.2, Math.min(0.45, down.bp + dy * 0.004)); } return; }
   if (down && roam) { const dx = e.clientX - down.x, dy = e.clientY - down.y; moved = Math.max(moved, Math.abs(dx) + Math.abs(dy)); if (moved > 6) { roamYaw = down.yaw - dx * 0.006; roamPitch = Math.max(-0.42, Math.min(0.7, down.pitch + dy * 0.004)); } return; }
   if (down) { const dx = e.clientX - down.x; moved = Math.max(moved, Math.abs(dx) + Math.abs(e.clientY - down.y)); if (moved > 6 && !camAnim && !shopFocus) { panTarget = Math.max(-16, Math.min(16, down.pan - dx * (34 / innerWidth))); R.domElement.style.cursor = 'grabbing'; needs = true; } return; }
   if (camAnim || e.pointerType === 'touch' || shopFocus || !mounted) return;
@@ -1096,7 +1127,7 @@ function onMove(e) {
   setHover(pickAt(e.clientX, e.clientY));
 }
 function onUp(e) {
-  if (bd) { down = null; return; }
+  if (bd) { down = null; bd.rel = performance.now(); return; }
   const wasTap = down && moved < 8; down = null; if (!R) return; R.domElement.style.cursor = hoverObj ? 'pointer' : 'grab';
   // a tap still works while the camera glides home; only a walk or the boutique close-up blocks it
   if (!wasTap || (camAnim && !camAnim.home) || walk || shopFocus || !mounted || e.target !== R.domElement) return;
@@ -1119,6 +1150,7 @@ function frame(t) {
     cam.fov = camAnim.fromF + (camAnim.toF - camAnim.fromF) * e; cam.updateProjectionMatrix(); cam.lookAt(lookNow);
     if (k >= 1) { const d = camAnim.done; camAnim = null; d && d(); }
   } else if (bd) {
+    if (!down && !bd.look && bd.rel && performance.now() - bd.rel > 2600) { bd.ty = 0; bd.tp = bd.base; bd.rel = 0; }
     if (Math.abs(bd.ty - bd.yaw) + Math.abs(bd.tp - bd.pitch) > 0.0005) bdAim(1 - Math.exp(-dt / 90));
   } else if (camHeld) {
     // stay where the last trip ended (a game sheet is open)
@@ -1164,7 +1196,7 @@ function fadeTags() {
 function resize() {
   if (!R || !mounted) return;
   const w = mounted.clientWidth || innerWidth, h = mounted.clientHeight || innerHeight;
-  R.setSize(w, h, false); cam.aspect = w / h; if (!camAnim && !camHeld) { const hp = homePose(); cam.fov = hp.fov; cam.position.copy(hp.pos); lookNow.copy(hp.look); cam.lookAt(lookNow); } cam.updateProjectionMatrix();
+  R.setSize(w, h, false); cam.aspect = w / h; if (!camAnim && !camHeld) { const hp = homePose(); cam.fov = hp.fov; cam.position.copy(hp.pos); lookNow.copy(hp.look); cam.lookAt(lookNow); } applyInset();
   if (composer) composer.setSize(w, h);
   needs = true;
 }
@@ -1212,5 +1244,5 @@ function screenOf(kind, game) {
 function snapshot() { if (composer) composer.render(); else R.render(scene, cam); return R.domElement.toDataURL('image/jpeg', 0.85); }
 
 window.FELT_CASINO = { mount, unmount, setTheme, setLive, setMe, goHome, hold, focusShop, spinWheel, snapshot, avatar, screenOf, pan: x => { panTarget = Math.max(-16, Math.min(16, x)); },
-  THEMES: Object.keys(THEMES).map(k => ({ key: k, name: THEMES[k].name })), get quality() { return { dpr: Q.dpr, bloom: Q.bloom && !!composer, shadows: !!(R && R.shadowMap.enabled), step: Q.step }; }, get roaming() { return !!roam; }, setGifts, giftArt,  backdrop, lookAround, seatPeople, get mountedOn() { return mounted; }, setStick, useNear, get meshes() { const m = {}; scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isSprite || o.isLine) && o.visible) { let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; const k = (top.userData.kind || top.userData.inst || top.type) + ":" + (o.geometry ? o.geometry.type : o.type); m[k] = (m[k] || 0) + 1; } }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 40); }, get stats() { if (R) { R.info.autoReset = false; R.info.reset(); R.render(scene, cam); R.info.autoReset = true; } return R ? { calls: R.info.render.calls, tris: R.info.render.triangles, geos: R.info.memory.geometries, tex: R.info.memory.textures, progs: R.info.programs ? R.info.programs.length : 0, lights: (() => { let n = 0; scene.traverse(o => { if (o.isLight) n++; }); return n; })(), shadowLights: (() => { let n = 0; scene.traverse(o => { if (o.isLight && o.castShadow) n++; }); return n; })() } : null; }, get busy() { return !!camAnim || !!walk || !!wheelSpin; }, get theme() { return themeKey; } };
+  THEMES: Object.keys(THEMES).map(k => ({ key: k, name: THEMES[k].name })), get quality() { return { dpr: Q.dpr, bloom: Q.bloom && !!composer, shadows: !!(R && R.shadowMap.enabled), step: Q.step }; }, get roaming() { return !!roam; }, setGifts, giftArt,  backdrop, lookAround, seatPeople, tableToScreen, tableBox, setInset, get mountedOn() { return mounted; }, setStick, useNear, get meshes() { const m = {}; scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isSprite || o.isLine) && o.visible) { let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; const k = (top.userData.kind || top.userData.inst || top.type) + ":" + (o.geometry ? o.geometry.type : o.type); m[k] = (m[k] || 0) + 1; } }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 40); }, get stats() { if (R) { R.info.autoReset = false; R.info.reset(); R.render(scene, cam); R.info.autoReset = true; } return R ? { calls: R.info.render.calls, tris: R.info.render.triangles, geos: R.info.memory.geometries, tex: R.info.memory.textures, progs: R.info.programs ? R.info.programs.length : 0, lights: (() => { let n = 0; scene.traverse(o => { if (o.isLight) n++; }); return n; })(), shadowLights: (() => { let n = 0; scene.traverse(o => { if (o.isLight && o.castShadow) n++; }); return n; })() } : null; }, get bdInfo() { return bd && { pos: bd.pos.toArray().map(n => +n.toFixed(2)), yaw: bd.yaw, pitch: bd.pitch, fp: bd.fp, inset: viewInset, cam: cam.position.toArray().map(n => +n.toFixed(2)), seats: (bd.table.userData.seats || []).length, tp: new THREE.Vector3().setFromMatrixPosition(bd.table.userData.P).toArray() }; }, get busy() { return !!camAnim || !!walk || !!wheelSpin; }, get theme() { return themeKey; } };
 window.dispatchEvent(new Event('felt-casino-ready'));
