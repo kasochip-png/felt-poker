@@ -533,8 +533,9 @@ function whatsNewHTML(){
 }
 
 /* ---------- update log ("update book") ---------- */
-var CZ_VER = '4.0';
+var CZ_VER = '4.1';
 var CZ_UPDATES = [
+  ['4.1','Dec 12, 2026','Better tables, better views',['Blackjack tables now have a real printed layout: betting circles, Blackjack pays 3 to 2, the dealer rule and the insurance line.','Poker and In-Between cloths have a gold betting line, a woven look and the casino emblem. Tables get a gold inlay, brass cup holders and a soft glow under the rail.','The windows look out on a deeper night city with snow falling, and each window shows a different part of the skyline.']],
   ['4.0','Dec 12, 2026','A real casino floor',['The casino is much bigger and laid out like a real one: a Poker Room with tables 1 to 4 on the left and a Table Games pit with tables 5 to 8 on the right.','Every table has a number, so you can tell friends “I’m at Table 3”. Your table number shows at the top while you play, and you sit at that exact table.','New: a glowing water wall behind the Grand Wheel, a lounge with a bar, a cashier cage, a carpeted entrance walk with planters and lamps, and five slot banks.','Patterned casino carpet in each area, more windows looking out on the city, and softer reflections on the floor.']],
   ['3.9','Dec 12, 2026','Accounts that just work',['Pick a name once and this device remembers you. No more signing in every visit.','Everyone picks a name before playing, so the tables always know who you are.','Forgot your exact name? Choose I have a player, type the first letters, and tap yours.','Your device keeps a locked backup of your player, so even if the server restarts you come back with the same name, chips and outfit.']],
   ['3.8','Dec 12, 2026','Smoother walking',['Walking no longer redraws every shadow in the casino each frame, so moving around is much lighter on your computer.','The room’s fixed parts are drawn in fewer, bigger pieces.','Sharpness is tuned for laptops so the game stays crisp without wasting power.']],

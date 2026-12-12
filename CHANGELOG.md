@@ -2,6 +2,11 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v4.1 · Better tables, better views (Dec 12, 2026)
+- Blackjack cloth layout (betting circles, payout arcs); richer felt for poker/In-Between (fitUV so the cloth isn't tiled).
+- Gold inlay, cup holders, under-rail light strip, In-Between dealer rack.
+- Night-city panorama with per-window slices and a glass sheen.
+
 ## v4.0 · A real casino floor (Dec 12, 2026)
 - Room 68 wide: Poker Room (tables 1–4), Table Games pit (blackjack 5–6, In-Between 7–8), roulette, 5 slot banks.
 - Table numbers on pills, felts and the in-game header; you sit at the table whose code you joined.
