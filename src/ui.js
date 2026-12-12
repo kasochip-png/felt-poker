@@ -41,6 +41,7 @@ var ICO = (function(){
     s_hat: svg('<path d="M3 17h18M6 17c0-6 2.5-10 6-10s6 4 6 10"/>'),
     s_ears: svg('<circle cx="12" cy="14" r="6"/><circle cx="6.5" cy="7" r="2.5"/><circle cx="17.5" cy="7" r="2.5"/>'),
     s_face: svg('<circle cx="7" cy="12" r="3.5"/><circle cx="17" cy="12" r="3.5"/><path d="M10.5 12h3"/>'),
+    s_hand: svg('<path d="M12 3v4M12 17v4M3 12h4M17 12h4M6 6l2.5 2.5M15.5 15.5L18 18M18 6l-2.5 2.5M8.5 15.5L6 18"/>'),
     s_extra: svg('<path d="M4 8l8 4-8 4zM20 8l-8 4 8 4z"/>')
   };
 })();
@@ -1100,7 +1101,11 @@ function fxLayer(room){
   fx.forEach(function(f){
     if(Math.abs(t - f.at) > 20000) return;
     var from = seatScreen(room, f.from); if(!from) return;
-    if(f.kind==='rx'){
+    if(f.kind==='prop'){
+      var ap = anim('fx-'+room.code+'-'+f.n, 'a-prop', 0, 2600);
+      var pit = window.FELT_SHOP && FELT_SHOP.BY[f.p];
+      if(ap.c && pit) h += '<div class="propfly'+ap.c+'" style="left:'+from.x+'%;top:'+from.y+'%;'+ap.s+'"><i>'+ICO.s_hand+'</i><b>'+esc(f.r || pit.name)+'</b></div>';
+    } else if(f.kind==='rx'){
       var a = anim('fx-'+room.code+'-'+f.n, 'a-rx', 0, 2200);
       if(a.c) h += '<div class="rxfly'+a.c+'" style="left:'+from.x+'%;top:'+from.y+'%;'+a.s+'">'+esc(f.e)+'</div>';
     } else {
@@ -1120,9 +1125,17 @@ function pushFx(f){
   });
 }
 var lastFx = 0;
+// what a prop does at a table, shown in a bubble over your seat for everyone
+function propResult(id){
+  var r = function(n){ return crypto.getRandomValues(new Uint32Array(1))[0] % n; };
+  if(id==='p_coin') return 'Coin flip: '+(r(2)?'Tails':'Heads');
+  if(id==='p_dice') { var a = 1+r(6), b = 1+r(6); return 'Rolled '+(a+b)+' ('+a+' and '+b+')'; }
+  return {p_balloon:'Pop!', p_popper:'Pop! Party time', p_fan:'Fans the cards', p_sparkler:'Sparkle', p_trophy:'Champion!'}[id] || '';
+}
 function fxOk(){ var t = Date.now(); if(t-lastFx < 1200){ toast('Easy there!'); return false; } lastFx = t; return true; }
 document.addEventListener('click', function(e){
   var rx = e.target.closest && e.target.closest('[data-rx]'); if(rx){ if(fxOk()) pushFx({kind:'rx', e:rx.getAttribute('data-rx')}); return; }
+  var pr = e.target.closest && e.target.closest('[data-prop]'); if(pr){ if(fxOk()) pushFx({kind:'prop', p:pr.getAttribute('data-prop'), r:propResult(pr.getAttribute('data-prop'))}); return; }
   var th = e.target.closest && e.target.closest('[data-throw]'); if(th){ var tgt=+th.getAttribute('data-to'); closeThrow(); if(fxOk()) pushFx({kind:'throw', e:th.getAttribute('data-throw'), to:tgt}); return; }
   var av = e.target.closest && e.target.closest('.overlay .seat .av');
   if(av && L.room && mySeat(L.room)>=0){
@@ -1513,7 +1526,8 @@ function utilRow(room, me){
   }
   if(isComp(room) && !low && s.stack < room.settings.maxBuy && !(room.game==='poker' && room.phase==='hand' && s.inHand)) h += '<button class="ibtn" data-a="topup">+ Chips</button>';
   h += '<button class="ibtn" data-a="sitout">'+(s.sittingOut?'Sit back in':'Sit out')+'</button>';
-  h += '<div class="reacts">'+REACTS.map(function(r){ return '<button class="rx" data-rx="'+r+'" aria-label="React '+r+'">'+r+'</button>'; }).join('')+'</div>';
+  var hp = typeof CP!=='undefined' && CP.me && CP.me.look && CP.me.look.hand, hit = hp && window.FELT_SHOP && FELT_SHOP.BY[hp];
+  h += '<div class="reacts">'+(hit?'<button class="rx rxprop" data-prop="'+esc(hp)+'" title="'+esc(hit.verb||hit.name)+'" aria-label="'+esc(hit.verb||hit.name)+'">'+ICO.s_hand+'</button>':'')+REACTS.map(function(r){ return '<button class="rx" data-rx="'+r+'" aria-label="React '+r+'">'+r+'</button>'; }).join('')+'</div>';
   h += '</div>';
   return h;
 }

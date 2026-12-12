@@ -39,6 +39,14 @@
     { id: 'x_cape', slot: 'extra', name: 'Hero cape', price: 20000 },
     { id: 'x_duck', slot: 'extra', name: 'Pool duck', price: 9000 },
     { id: 'x_parrot', slot: 'extra', name: 'Parrot buddy', price: 30000 },
+    // props you hold in your hand and can use (F in the casino, or the spark button at a table)
+    { id: 'p_coin', slot: 'hand', name: 'Lucky coin', price: 1500, verb: 'Flip the coin' },
+    { id: 'p_dice', slot: 'hand', name: 'Pocket dice', price: 2500, verb: 'Roll the dice' },
+    { id: 'p_balloon', slot: 'hand', name: 'Balloon', price: 3000, verb: 'Pop the balloon' },
+    { id: 'p_popper', slot: 'hand', name: 'Party popper', price: 4000, verb: 'Pop it' },
+    { id: 'p_fan', slot: 'hand', name: 'Card fan', price: 5000, verb: 'Fan the cards' },
+    { id: 'p_sparkler', slot: 'hand', name: 'Sparkler', price: 6000, verb: 'Light it' },
+    { id: 'p_trophy', slot: 'hand', name: 'Mini trophy', price: 25000, verb: 'Raise the trophy' },
     // holiday gifts: only from the presents under the tree, never sold
     { id: 'b_frost', slot: 'body', name: 'Frosty', price: 0, gift: true, col: '#cdeeff' },
     { id: 'h_santa', slot: 'hat', name: 'Santa hat', price: 0, gift: true },
@@ -54,14 +62,14 @@
   ];
   var SLOTS = [
     { key: 'body', name: 'Color' }, { key: 'hat', name: 'Hats' }, { key: 'ears', name: 'Ears' },
-    { key: 'face', name: 'Face' }, { key: 'extra', name: 'Extras' }
+    { key: 'face', name: 'Face' }, { key: 'extra', name: 'Extras' }, { key: 'hand', name: 'Props' }
   ];
   var BY = {}; ITEMS.forEach(function (it) { BY[it.id] = it; });
   var BODIES = ITEMS.filter(function (it) { return it.slot === 'body' && !it.price && !it.gift; });
   // a free look picked from the player's id, so new players don't all look the same
   function defaultLook(seed) {
     var h = 0, s = String(seed || ''); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-    return { body: BODIES[h % BODIES.length].id, hat: null, ears: null, face: null, extra: null };
+    return { body: BODIES[h % BODIES.length].id, hat: null, ears: null, face: null, extra: null, hand: null };
   }
   // keep only items the player owns (free ones always count) in the right slots
   function cleanLook(look, owned, seed) {

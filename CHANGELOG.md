@@ -2,6 +2,11 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v4.5 · Props you can use (Dec 12, 2026)
+- New shop slot `hand` (Props): p_coin, p_dice, p_balloon, p_popper, p_fan, p_sparkler, p_trophy (with `verb`).
+- casino.js: propModel in a floating hand, useProp() animations + instanced confetti/spark bursts (stepProps), F key, API useProp/prop.
+- casino-ui: #czProp button, Boutique Mine tab; ui.js: table prop button → fx kind 'prop' bubble (propResult). e2e/props.js.
+
 ## v4.4 · Know when friends sit down (Dec 12, 2026)
 - Server emits `comp.friendsat` to online friends after a competitive buy-in (not solo; once per player+table per 10 min).
 - Casino shows a top card (name, Table N, game, stakes, Join → sit sheet for that table); friends list shows Table N. e2e/friends.js checks the alert.

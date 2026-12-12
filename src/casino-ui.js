@@ -23,7 +23,7 @@ function czRender(){
   if(!$('cz')){
     app.innerHTML = '<div class="cz" id="cz"><div class="czc" id="czc"></div>'+
       '<div class="czload" id="czLoad"><div class="czlogo big">FELT</div><div class="czbar"><i></i></div><small>Opening the casino doors…</small></div>'+
-      '<header class="czt" id="czTop"></header><div class="czhov" id="czHov"></div><div class="czhint" id="czHint"></div><div class="czfn" id="czFn"></div><button class="cznear" id="czNear" data-cz="near"></button>'+(czTouch()?'<div class="czstick" id="czStick"><i></i></div>':'')+
+      '<header class="czt" id="czTop"></header><div class="czhov" id="czHov"></div><div class="czhint" id="czHint"></div><div class="czfn" id="czFn"></div><button class="cznear" id="czNear" data-cz="near"></button><button class="czprop" id="czProp" data-cz="prop"></button>'+(czTouch()?'<div class="czstick" id="czStick"><i></i></div>':'')+
       '<aside class="czsheet" id="czSheet"></aside><div id="toast"></div><div id="fx"></div></div>';
     czBoot();
   }
@@ -120,7 +120,7 @@ function czFail(){ CZ.failed = true; if(czIsOn()){ L.view = 'home'; renderLandin
 function czMount(){
   var host = $('czc'), C = window.FELT_CASINO; if(!host || !C) return;
   try{
-    C.mount(host, { theme: czTheme(), lite: czLite(), aa: true, thirdPerson: true, onPick: czPick, onHover: czHover, onTick: czTick, onNear: czNear, onRoam: czRoam });
+    C.mount(host, { theme: czTheme(), lite: czLite(), aa: true, thirdPerson: true, onPick: czPick, onHover: czHover, onTick: czTick, onNear: czNear, onRoam: czRoam, onProp: function(r){ if(r && r.text) setTimeout(function(){ toast(r.text); }, r.delay||0); } });
     setTimeout(czGiftArt, 4000);
     czStickInit();
   }catch(e){ console.error(e); czFail(); return; }
@@ -213,7 +213,15 @@ function czStickInit(){
   function up(e){ if(e.pointerId!==id) return; id = null; knob.style.transform = ''; C.setStick(0, 0); }
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
 }
+function czPropPaint(){
+  var el = $('czProp'); if(!el) return;
+  var id = CP.me && CP.me.look && CP.me.look.hand, it = id && window.FELT_SHOP.BY[id];
+  if(!it || CZ.sheet || CP.modal){ el.className = 'czprop'; return; }
+  var h = (czTouch()?'':'<kbd>F</kbd>')+ICO.s_hand+'<span>'+esc(it.verb||'Use')+'</span>';
+  if(el._h!==h){ el._h = h; el.innerHTML = h; } el.className = 'czprop on';
+}
 function czHint(){
+  czPropPaint();
   var el = $('czHint'); if(!el) return;
   if(CZ.sheet || CP.modal){ el.className='czhint'; return; }
   el.className='czhint on';
@@ -221,6 +229,7 @@ function czHint(){
   el.innerHTML = CP.me ? (czTouch()?'Tap a table or use the stick to walk':'Tap a table, or walk with <b>W A S D</b>') : 'Tap anywhere to play · new players start with <b>10,000</b> chips';
 }
 function czTop(){
+  czPropPaint();
   var el = $('czTop'); if(!el) return;
   var fr = CP.me ? (CP.me.freq||0) : 0;
   var h = '<div class="czlogo">FELT</div><button class="czlive" data-cz="friends" title="Players online and your friends"><i class="livedot"></i><b id="czOnline">'+(CZ.online?fmt(CZ.online):'–')+'</b><span>online</span><span class="czsep"></span>'+ICO.users+(fr?'<i class="czbadge">'+fr+'</i>':'')+'</button><div class="sp"></div>';
@@ -388,14 +397,17 @@ function czShopHTML(err){
   var SH = window.FELT_SHOP, me = CP.me, owned = {}, tab = CZ.shopTab, pv = CZ.preview||{};
   (me.owned||[]).forEach(function(id){ owned[id]=1; });
   var h = '<div class="czkick">Boutique</div><h3>Your character</h3>'+err;
-  h += '<div class="seg czshoptabs">'+SH.SLOTS.map(function(sl){ return '<button data-czs="'+sl.key+'" class="'+(tab===sl.key?'on':'')+'">'+sl.name+'</button>'; }).join('')+'</div>';
+  var mine = SH.ITEMS.filter(function(it){ return owned[it.id]; });
+  h += '<div class="seg czshoptabs">'+(mine.length?'<button data-czs="mine" class="'+(tab==='mine'?'on':'')+'">Mine · '+mine.length+'</button>':'')+SH.SLOTS.map(function(sl){ return '<button data-czs="'+sl.key+'" class="'+(tab===sl.key?'on':'')+'">'+sl.name+'</button>'; }).join('')+'</div>';
   h += '<div class="czitems">';
-  if(tab!=='body') h += '<button class="czit'+(!pv[tab]?' on':'')+'" data-czi=""><i class="czsw none"></i><b>None</b><small>&nbsp;</small></button>';
-  SH.ITEMS.filter(function(it){ return it.slot===tab && (!it.gift || owned[it.id]); }).forEach(function(it){
-    var have = (!it.price && !it.gift) || owned[it.id], wearing = me.look && me.look[tab]===it.id;
-    h += '<button class="czit'+(pv[tab]===it.id?' on':'')+(have?'':' lock')+'" data-czi="'+it.id+'">'+czSwatch(it)+'<b>'+esc(it.name)+'</b><small>'+(wearing?'Wearing':it.gift?'Holiday gift':have?(it.price?'Owned':'Free'):ICO.chip+fmt(it.price))+'</small></button>';
+  if(tab!=='body' && tab!=='mine') h += '<button class="czit'+(!pv[tab]?' on':'')+'" data-czi=""><i class="czsw none"></i><b>None</b><small>&nbsp;</small></button>';
+  if(tab==='mine' && !mine.length) h += '<p class="hint">Things you buy or get from gifts show up here.</p>';
+  SH.ITEMS.filter(function(it){ return tab==='mine' ? owned[it.id] : it.slot===tab && (!it.gift || owned[it.id]); }).forEach(function(it){
+    var sl = it.slot, have = (!it.price && !it.gift) || owned[it.id], wearing = me.look && me.look[sl]===it.id;
+    h += '<button class="czit'+(pv[sl]===it.id?' on':'')+(have?'':' lock')+'" data-czi="'+it.id+'">'+czSwatch(it)+'<b>'+esc(it.name)+'</b><small>'+(wearing?(sl==='hand'?'In hand':'Wearing'):it.gift?'Holiday gift':have?(it.price?'Owned':'Free'):ICO.chip+fmt(it.price))+'</small></button>';
   });
   h += '</div>';
+  if(tab==='hand') h += '<p class="fine">Hold a prop and use it in the casino with F or the button at the bottom, or at a table with the spark button.</p>';
   // what the main button does depends on what you're previewing
   var want = null; SH.SLOTS.forEach(function(sl){ var id = pv[sl.key]; if(id && SH.BY[id] && SH.BY[id].price && !owned[id]) want = SH.BY[id]; });
   var changed = JSON.stringify(SH.cleanLook(pv, me.owned, me.player.id)) !== JSON.stringify(me.look);
@@ -425,11 +437,12 @@ document.addEventListener('click', function(e){
   var t = e.target.closest && e.target.closest('[data-cz],[data-czt],[data-czs],[data-czi]'); if(!t) return;
   if(t.hasAttribute('data-czt')){ var k = t.getAttribute('data-czt'); czSetTheme(k); if(CP.modal==='whatsnew'){ CP.modal=null; cRenderModal(); toast(CZ_THEMES.filter(function(x){ return x[0]===k; })[0][1]+'. You can change it in the menu.'); } else czSheet(); return; }
   if(t.hasAttribute('data-czs')){ CZ.shopTab = t.getAttribute('data-czs'); czSheet(); return; }
-  if(t.hasAttribute('data-czi')){ var id = t.getAttribute('data-czi') || null; if(!CZ.preview) CZ.preview = {}; CZ.preview[CZ.shopTab] = id; if(CZ.shopTab==='body' && !id) return; sound('flip'); czSheet(); czMe(); return; }
+  if(t.hasAttribute('data-czi')){ var id = t.getAttribute('data-czi') || null; if(!CZ.preview) CZ.preview = {}; var slot = id ? (window.FELT_SHOP.BY[id]||{}).slot : CZ.shopTab; if(CZ.shopTab==='mine' && id && CZ.preview[slot]===id && slot!=='body'){ CZ.preview[slot] = null; sound('flip'); czSheet(); czMe(); return; } CZ.preview[slot] = id; if(slot==='body' && !id) return; sound('flip'); czSheet(); czMe(); return; }
   var c = t.getAttribute('data-cz'); e.preventDefault();
   if(c==='back'){ czBack(); return; }
   if(c==='near'){ var C0 = window.FELT_CASINO; if(C0) C0.useNear(); return; }
   if(c==='fnjoin'){ czFnJoin(); return; }
+  if(c==='prop'){ var Cp = window.FELT_CASINO; if(Cp && Cp.useProp) Cp.useProp(); return; }
   if(c==='fnx'){ CZFN = null; czFnPaint(); return; }
   if(c==='menu'){ if(CZ.sheet==='shop') czBack(); CZ.sheet = CZ.sheet==='menu' ? null : 'menu'; czRender(); return; }
   if(c==='theme'){ CZ.sheet='theme'; czRender(); return; }
@@ -659,8 +672,9 @@ function whatsNewHTML(){
 }
 
 /* ---------- update log ("update book") ---------- */
-var CZ_VER = '4.4';
+var CZ_VER = '4.5';
 var CZ_UPDATES = [
+  ['4.5','Dec 12, 2026','Props you can use',['New Props in the Boutique: a lucky coin, pocket dice, a balloon, a party popper, a card fan, a sparkler and a mini trophy.','Hold one and use it in the casino with F or the button at the bottom left. Flip the coin, roll the dice, pop the popper.','At a table, the spark button shows your prop to everyone at the table, like a coin flip or a dice roll.','The Boutique has a new Mine tab with everything you own.']],
   ['4.4','Dec 12, 2026','Know when friends sit down',['When a friend sits down at a casino table, you get a card at the top of the screen with their table number and a Join button.','Your friends list shows the table number your friends are playing at.']],
   ['4.3','Dec 12, 2026','New slot machines',['Every slot machine on the floor is new: dark cabinets with brass trim, a lit marquee, and real reels that spin on their own now and then.','The slots screen is cleaner: a proper reel window, bank, bet and win meters, and the win counts up instead of flashing. Press Space to spin.','Classic FELT is now just for casual games with free chips. Your bank and competitive play live in the casino.']],
   ['4.2','Dec 12, 2026','Craps is open',['A full craps table is now in the Table Games pit, next to roulette, with dice tumbling down the layout.','Bet the Pass Line or Don’t Pass, Place the 6 and 8, the Field, Any 7 and Any Craps. Line bets ride until they win or lose, just like a real table.','The dice are rolled on the server, so nobody can load them.','Classic FELT has a fun-chip craps table too.']],
