@@ -99,6 +99,20 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
   const rb1 = await p.evaluate(() => CP_bank()); ok(rb1 !== rb0 || /No win/.test(rtxt) === false || rb1 === rb0 - 200, 'bank moved with the result (' + rb0 + ' → ' + rb1 + ')');
   await shot('roulette-result');
   await p.click('#cmodal [data-c="close"]'); await sleep(1000);
+  // craps: pass line, roll until the line bet is settled
+  await tap('table', 'craps');
+  ok(!!(await p.$('.m-craps')), 'craps opens');
+  const cb0 = await p.evaluate(() => CP_bank());
+  await p.click('[data-crchip="100"]'); await p.click('[data-cr="pass"]'); await p.click('[data-crchip="25"]'); await p.click('[data-cr="field"]'); await shot('craps-bets');
+  await p.click('[data-c="crroll"]'); await sleep(500); await shot('craps-rolling'); await sleep(1100);
+  let ctxt = await p.textContent('#cmodal');
+  ok(/Natural|Craps \d|The point is|Rolled/.test(ctxt), 'craps rolled: ' + ((ctxt.match(/Natural \d+!|Craps \d+\.|The point is \d+|Rolled \d+/) || [''])[0]));
+  await shot('craps-result');
+  for (let i = 0; i < 30 && /ON · /.test(await p.textContent('.crpuck')); i++) { await p.click('[data-c="crclear"]').catch(() => {}); await p.click('[data-c="crroll"]'); await sleep(1500); }
+  ctxt = await p.textContent('#cmodal'); ok(/OFF/.test(await p.textContent('.crpuck')), 'line bet settled: ' + ((ctxt.match(/Winner![^.]*\.|Seven out\.|Natural \d+!|Craps \d+\./) || [''])[0]));
+  const cb1 = await p.evaluate(() => CP_bank()); ok(cb1 !== cb0, 'bank moved with craps (' + cb0 + ' → ' + cb1 + ')');
+  await shot('craps-settled');
+  await p.click('#cmodal [data-c="close"]'); await sleep(1000);
   // slots
   await tap('table', 'slots');
   ok(!!(await p.$('.m-slots')), 'slots open'); await p.click('[data-c="pull"]'); await sleep(2600); ok(!!(await p.$('#sres')), 'slots spun'); await shot('slots');
@@ -113,6 +127,8 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
   ok(!!(await p.$('.lp')) && !(await p.$('#cz')), 'classic door goes to classic FELT'); await shot('classic');
   await p.click('[data-c="funroulette"]'); await sleep(300); ok(!!(await p.$('.m-roulette')) && /fun chips/.test(await p.textContent('#cmodal')), 'classic roulette uses fun chips');
   await p.click('[data-rl="black"]'); await p.click('[data-c="rlspin"]'); await sleep(4800); ok(/You win|No win/.test(await p.textContent('#cmodal')), 'fun roulette spun'); await p.click('#cmodal [data-c="close"]');
+  await p.click('[data-c="funcraps"]'); await sleep(300); ok(!!(await p.$('.m-craps')) && /fun chips/.test(await p.textContent('#cmodal')), 'classic craps uses fun chips');
+  await p.click('[data-cr="field"]'); await p.click('[data-c="crroll"]'); await sleep(1600); ok(/Natural|Craps \d|Rolled|The point/.test(await p.textContent('#cmodal')), 'fun craps rolled'); await p.click('#cmodal [data-c="close"]');
   await p.click('[data-v="casino"]'); await p.waitForSelector('#cz', { timeout: 5000 }); await sleep(1500);
   ok(!!(await p.$('#cz canvas')), 'back to the casino from classic'); await shot('back-in-casino');
   // sign out, then sign back in: the sheet should remember the name and open on "I have a player"

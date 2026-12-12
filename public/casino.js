@@ -401,6 +401,76 @@ function rouletteTable(x, z, info) {
   hoverRing(g, 3.9, 2.6); lamp(g, -0.4, 0, 1.6); decal(M.pool, x, z, 9, 6, 0.005);
   shadowy(g); return g;
 }
+function rrShape(W, D, r) { const s = new THREE.Shape(), x = -W / 2, y = -D / 2; s.moveTo(x + r, y); s.lineTo(x + W - r, y); s.quadraticCurveTo(x + W, y, x + W, y + r); s.lineTo(x + W, y + D - r); s.quadraticCurveTo(x + W, y + D, x + W - r, y + D); s.lineTo(x + r, y + D); s.quadraticCurveTo(x, y + D, x, y + D - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s; }
+function crapsLayoutTex() {
+  return canvasTex(2048, 920, (g, w, h) => {
+    g.fillStyle = '#' + new THREE.Color(T.felt).getHexString(); g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 9000; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '0,0,0' : '255,255,255'},${Math.random() * 0.05})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+    g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 5; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const box = (x, y, bw, bh, txt, font, col) => { g.strokeRect(x, y, bw, bh); if (txt) { g.fillStyle = col || '#fff'; g.font = font || 'bold 44px Georgia'; g.fillText(txt, x + bw / 2, y + bh / 2); } };
+    const half = x0 => {
+      const nums = ['4', '5', 'SIX', '8', 'NINE', '10'];
+      nums.forEach((t, k) => box(x0 + k * 138, 40, 138, 170, t, 'bold 50px Georgia', '#ffe08a'));
+      box(x0, 222, 828, 150, 'COME', 'bold 92px Georgia', '#e9483f');
+      g.strokeRect(x0, 384, 828, 160); g.fillStyle = '#ffe08a'; g.font = 'bold 58px Georgia'; g.fillText('FIELD', x0 + 414, 430);
+      g.fillStyle = '#fff'; g.font = 'bold 40px Georgia'; g.fillText('2 · 3 · 4 · 9 · 10 · 11 · 12', x0 + 414, 500);
+      box(x0, 556, 828, 110, 'DON’T PASS BAR', 'bold 52px Georgia');
+      box(x0, 678, 828, 200, 'PASS LINE', 'bold 96px Georgia');
+    };
+    half(36); half(w - 36 - 828);
+    // the center: proposition bets in red
+    const cx = 900, cw = w - 1800;
+    g.strokeStyle = '#e9bd55'; g.lineWidth = 6; g.strokeRect(cx, 60, cw, 800);
+    g.fillStyle = '#7a121b'; g.fillRect(cx + 14, 74, cw - 28, 130); g.fillStyle = '#fff'; g.font = 'bold 50px Georgia'; g.fillText('SEVEN', w / 2, 120); g.font = 'bold 30px Georgia'; g.fillText('4 TO 1', w / 2, 172);
+    for (let k = 0; k < 4; k++) { const bx = cx + 20 + (k % 2) * (cw / 2 - 14), by = 230 + Math.floor(k / 2) * 190; g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 4; g.strokeRect(bx, by, cw / 2 - 26, 170);
+      const v = [3, 5, 4, 2][k]; for (const dx of [-40, 40]) { g.fillStyle = '#fff'; g.fillRect(bx + (cw / 2 - 26) / 2 + dx - 30, by + 40, 60, 60); g.fillStyle = '#b3121f'; g.font = 'bold 40px Georgia'; g.fillText(v * 2 === 10 ? '5' : String(v), bx + (cw / 2 - 26) / 2 + dx, by + 72); }
+      g.fillStyle = '#ffe08a'; g.font = 'bold 26px Georgia'; g.fillText(k < 2 ? '9 TO 1' : '7 TO 1', bx + (cw / 2 - 26) / 2, by + 138); }
+    g.fillStyle = '#7a121b'; g.fillRect(cx + 14, 640, cw - 28, 200); g.fillStyle = '#fff'; g.font = 'bold 46px Georgia'; g.fillText('ANY CRAPS', w / 2, 715); g.font = 'bold 30px Georgia'; g.fillText('7 TO 1', w / 2, 775);
+  });
+}
+function dieTex() {
+  // six faces in a row: 1..6 with red pips on ivory
+  const P = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+  return [1, 2, 3, 4, 5, 6].map(n => new THREE.MeshStandardMaterial({ roughness: 0.25, map: canvasTex(128, 128, (g, w, h) => {
+    g.fillStyle = '#f6f1e6'; g.fillRect(0, 0, w, h); g.fillStyle = '#b3121f';
+    for (const p of P[n]) { g.beginPath(); g.arc(28 + (p % 3) * 36, 28 + Math.floor(p / 3) * 36, 12, 0, 7); g.fill(); }
+  }) }));
+}
+function crapsTable(x, z, info) {
+  const g = tableGroup(x, z, info), P = g.userData.P, W = 6.2, D = 3.1;
+  decal(M.contact, x, z, W + 2.4, D + 2.4);
+  // pedestal and the tub
+  const base = new THREE.Mesh(new RoundedBoxGeometry(W - 1.0, 0.7, D - 0.9, 4, 0.12), M.wood); base.position.y = 0.35; g.add(base);
+  const floor = new THREE.Mesh(new THREE.ExtrudeGeometry(rrShape(W - 0.3, D - 0.3, 0.5), { depth: 0.1, bevelEnabled: false, curveSegments: 16 }), new THREE.MeshStandardMaterial({ roughness: 0.95, map: crapsLayoutTex() }));
+  fitUV(floor.geometry, -(W - 0.3) / 2, (W - 0.3) / 2, -(D - 0.3) / 2, (D - 0.3) / 2);
+  floor.rotation.x = -Math.PI / 2; floor.position.y = 0.82; g.add(floor);
+  const wallS = rrShape(W, D, 0.62); wallS.holes.push(rrShape(W - 0.3, D - 0.3, 0.5));
+  const wall = new THREE.Mesh(new THREE.ExtrudeGeometry(wallS, { depth: 0.42, bevelEnabled: false, curveSegments: 16 }), M.wood); wall.rotation.x = -Math.PI / 2; wall.position.y = 0.7; g.add(wall);
+  // padded rail on top of the wall, with a chip groove in front of the players
+  const pts = rrShape(W - 0.02, D - 0.02, 0.62).getSpacedPoints(140).map(p => new THREE.Vector3(p.x, 0, -p.y));
+  const rail = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 180, 0.13, 12, true), M.leather); rail.position.y = 1.2; g.add(rail);
+  const groove = new THREE.Mesh(new THREE.BoxGeometry(W - 1.4, 0.05, 0.16), M.dark); groove.position.set(0, 1.3, D / 2 - 0.02); g.add(groove);
+  trimAlong(g, rrShape(W + 0.05, D + 0.05, 0.64).getSpacedPoints(120).map(p => new THREE.Vector3(p.x, 0, -p.y)), true, [], 1.08, [0.96, 0.93, 0.66]);
+  // a stick on the dealer side and chips on the layout
+  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1.4, 6), new THREE.MeshStandardMaterial({ color: 0xc9a46a, roughness: 0.5 })); stick.rotation.z = Math.PI / 2; stick.rotation.y = 0.3; stick.position.set(0.2, 0.92, -0.9); g.add(stick);
+  chipStack(P, -1.8, 0.95, 5, 0, 0.88); chipStack(P, 1.9, 0.98, 4, 2, 0.88); chipStack(P, -2.25, -0.7, 3, 1, 0.88); chipStack(P, 2.3, -0.75, 6, 5, 0.88); chipStack(P, 0.0, 0.4, 3, 3, 0.88);
+  // two dice that get thrown down the table every few seconds
+  const dm = dieTex(), dice = [0, 1].map(() => { const d = new THREE.Mesh(new RoundedBoxGeometry(0.11, 0.11, 0.11, 2, 0.015), [dm[2], dm[3], dm[4], dm[1], dm[0], dm[5]]); d.userData.dyn = true; d.castShadow = !lite; g.add(d); return d; });
+  let t0 = -1, from = -2.5, side = 1;
+  anim.push(t => {
+    if (t0 < 0 || t - t0 > 7000) { t0 = t; side = -side; from = side * 2.4; dice.forEach((d, i) => { d.userData.ry = Math.random() * 6; d.userData.end = [Math.floor(Math.random() * 4), Math.floor(Math.random() * 4)]; d.userData.dz = (i ? 0.16 : -0.12) + (Math.random() - 0.5) * 0.3; }); }
+    const k = Math.min(1, (t - t0) / 1400), e = 1 - Math.pow(1 - k, 3);
+    dice.forEach((d, i) => {
+      const bounce = Math.abs(Math.sin(k * Math.PI * 3)) * (1 - k) * 0.35;
+      d.position.set(from - side * e * (3.6 + i * 0.18), 0.98 + bounce, d.userData.dz);
+      const spin = (1 - e) * 14; d.rotation.set(d.userData.end[0] * Math.PI / 2 + spin, d.userData.ry + spin * 0.6, d.userData.end[1] * Math.PI / 2);
+    });
+  });
+  // players stand along the front, the crew behind
+  g.userData.seats = []; g.userData.dealer = [0, -2.0];
+  hoverRing(g, W / 2 + 0.9, D / 2 + 1.0); lamp(g, 0, 0, 2.4); decal(M.pool, x, z, 10, 6.5, 0.005);
+  shadowy(g); return g;
+}
 function slotBank(x, z, n, info, ry) {
   const g = tableGroup(x, z, info); g.rotation.y = ry || 0; g.updateMatrixWorld(); const P = g.matrixWorld.clone();
   const reel = canvasTex(256, 160, (gg, w, h) => { gg.fillStyle = '#fff'; gg.fillRect(0, 0, w, h); gg.font = '900 84px Georgia'; gg.textAlign = 'center'; gg.textBaseline = 'middle'; ['7', '♠', '♥'].forEach((t, k) => { gg.fillStyle = t === '7' ? '#d4a017' : t === '♥' ? '#c8102e' : '#111'; gg.fillText(t, w / 6 + k * w / 3, h / 2); }); gg.fillStyle = 'rgba(0,0,0,.15)'; gg.fillRect(w / 3 - 2, 0, 4, h); gg.fillRect(2 * w / 3 - 2, 0, 4, h); });
@@ -1014,14 +1084,15 @@ const LAYOUT = [
   { kind: 'table', game: 'blackjack', slot: 1, num: 6, x: 23, z: -1, label: 'BLACKJACK' },
   { kind: 'table', game: 'inbetween', slot: 0, num: 7, x: 13, z: 9, label: 'IN-BETWEEN' },
   { kind: 'table', game: 'inbetween', slot: 1, num: 8, x: 23, z: 9, label: 'IN-BETWEEN' },
-  { kind: 'table', game: 'roulette', slot: 0, x: 24, z: -10.5, label: 'ROULETTE' },
+  { kind: 'table', game: 'craps', slot: 0, x: 16, z: -10.4, label: 'CRAPS' },
+  { kind: 'table', game: 'roulette', slot: 0, x: 25.4, z: -10.5, label: 'ROULETTE' },
   { kind: 'table', game: 'slots', slot: 0, x: 10.8, z: 19.5, ry: -Math.PI / 2, label: 'SLOTS' },
   { kind: 'table', game: 'slots', slot: 1, x: -10.8, z: 19.5, ry: Math.PI / 2, label: 'SLOTS' },
   { kind: 'table', game: 'slots', slot: 2, x: -30.6, z: -6, ry: Math.PI / 2, label: 'SLOTS' },
   { kind: 'table', game: 'slots', slot: 3, x: 30.6, z: 3.5, ry: -Math.PI / 2, label: 'SLOTS' },
   { kind: 'table', game: 'slots', slot: 4, x: 30.6, z: 13, ry: -Math.PI / 2, label: 'SLOTS' }
 ];
-const STAND = { poker: [0, 3.6], blackjack: [0, 4.2], roulette: [0.4, 3.6], inbetween: [0, 3.6], slots: [0, 3.0], wheel: [3.4, 4.4], shop: [0, 3.7], door: [0, 2.6], private: [0, 2.6], classic: [0, 2.6], gifts: [-3.4, 4.8] };
+const STAND = { poker: [0, 3.6], blackjack: [0, 4.2], roulette: [0.4, 3.6], craps: [0, 3.0], inbetween: [0, 3.6], slots: [0, 3.0], wheel: [3.4, 4.4], shop: [0, 3.7], door: [0, 2.6], private: [0, 2.6], classic: [0, 2.6], gifts: [-3.4, 4.8] };
 const DOOR_X = [13.2, 16.8, 20.4], CLASSIC_X = -27, SHOP_X = -15.5, BACK_Z = -16.6, WALL_Z = -17, WALL_X = 34, FRONT_Z = 23.5, AISLE = 4.8, BACKWAY = -11.2, WALK_Z = 15.6;
 let tableObjs = {}, me = null, meTag = null, mePos = new THREE.Vector3(0, 0, 18), walk = null, myLook = null, myName = 'You', shopFocus = false;
 let pendingLive = null, liveData = null;
@@ -1035,7 +1106,7 @@ function setLive(data) {
   const byGame = {}; tables.forEach(t => { (byGame[t.game] = byGame[t.game] || []).push(t); });
   for (const L of LAYOUT) {
     const o = tableObjs[L.game + L.slot]; if (!o) continue;
-    const t = L.game === 'slots' || L.game === 'roulette' ? null : (byGame[L.game] || [])[L.slot] || null;
+    const t = L.game === 'slots' || L.game === 'roulette' || L.game === 'craps' ? null : (byGame[L.game] || [])[L.slot] || null;
     o.userData.taken = 0; o.userData.code = t ? t.code : null; o.userData.stakes = t ? t.stakes : null; o.userData.host = t ? t.host : null;
     if (!t) { const pill = nameTag(liveGroup, L.num ? 'TABLE ' + L.num : L.label, L.x, L.game === 'slots' ? 4.3 : 3.4, L.z - 0.3, T.sign[LAYOUT.indexOf(L) % 4] || '#e9bd55', L.num ? L.label.charAt(0) + L.label.slice(1).toLowerCase() + ' · tap to play' : 'Tap to play'); pill.scale.set(3.1, 0.92, 1); continue; }
     const people = (t.people || []).slice(0, o.userData.seats.length), P = o.userData.P; o.userData.taken = people.length;
@@ -1082,7 +1153,7 @@ function build() {
   scene.add(new THREE.HemisphereLight(T.hemi[0], T.hemi[1], T.hemi[2] * (lite ? 1.0 : 0.72)));
   if (!lite) {
     // warm spotlights over the wheel and the poker tables: pools of light with darker floor between, like a real casino
-    for (const [x, z, h, ang, pw] of [[0, -6, 15, 0.42, 900], [-18.5, 4, 17, 0.62, 1100], [18, 4, 17, 0.62, 1100], [24, -10.5, 13, 0.34, 380], [SHOP_X, -14.2, 12, 0.4, 320], [-24, 19, 12, 0.5, 200]]) {
+    for (const [x, z, h, ang, pw] of [[0, -6, 15, 0.42, 900], [-18.5, 4, 17, 0.62, 1100], [18, 4, 17, 0.62, 1100], [20.7, -10.4, 15, 0.52, 700], [SHOP_X, -14.2, 12, 0.4, 320], [-24, 19, 12, 0.5, 200]]) {
       const sp = new THREE.SpotLight(T.pool, pw * (T.spot || 1), 0, ang, 0.6, 2); sp.position.set(x, h, z + 1.5); sp.target.position.set(x, 0, z); scene.add(sp, sp.target);
     }
   }
@@ -1092,7 +1163,7 @@ function build() {
   mats(); room();
   for (const L of LAYOUT) {
     const info = { kind: 'table', game: L.game, slot: L.slot, label: L.label, num: L.num };
-    const o = L.game === 'poker' ? pokerTable(L.x, L.z, Object.assign(info, { label: 'FELT  ·  ' + L.num })) : L.game === 'blackjack' ? bjTable(L.x, L.z, info) : L.game === 'inbetween' ? ibTable(L.x, L.z, info) : L.game === 'roulette' ? rouletteTable(L.x, L.z, info) : slotBank(L.x, L.z, 4, info, L.ry || 0);
+    const o = L.game === 'poker' ? pokerTable(L.x, L.z, Object.assign(info, { label: 'FELT  ·  ' + L.num })) : L.game === 'blackjack' ? bjTable(L.x, L.z, info) : L.game === 'inbetween' ? ibTable(L.x, L.z, info) : L.game === 'roulette' ? rouletteTable(L.x, L.z, info) : L.game === 'craps' ? crapsTable(L.x, L.z, info) : slotBank(L.x, L.z, 4, info, L.ry || 0);
     o.userData.label = L.label; tableObjs[L.game + L.slot] = o;
     // a dealer behind each table
     if (o.userData.dealer) { const [dx, dz] = o.userData.dealer, w = new THREE.Vector3(dx, 0, dz).applyMatrix4(o.userData.P), d = avatar({ body: 'b_tux' }, { dealer: true }); d.position.set(w.x, 0, w.z); d.scale.setScalar(1.05); add(d); }

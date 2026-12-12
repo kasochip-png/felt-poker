@@ -30,6 +30,7 @@ var ICO = (function(){
     crown: svg('<path d="m3 8 4 4 5-7 5 7 4-4-2 11H5z"/>'),
     lock: svg('<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
     gift: svg('<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M5 12v9h14v-9M12 8v13M12 8S10.5 3 8 3.5 7 8 12 8zM12 8s1.5-5 4-4.5S17 8 12 8z"/>'),
+    dice: svg('<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.3"/><circle cx="16" cy="16" r="1.3"/><circle cx="12" cy="12" r="1.3"/>'),
     seven: svg('<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 9h6l-3.5 7"/>'),
     brush: svg('<circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.2"/><circle cx="12" cy="7.5" r="1.2"/><circle cx="16" cy="10" r="1.2"/><path d="M12 21a2.5 2.5 0 0 1 0-5h1.5a2 2 0 0 0 2-2"/>'),
     eye: svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
@@ -878,7 +879,7 @@ function renderLanding(){
     h += '<button class="tile t-host" data-v="host"><span class="ti">'+ICO.cards+'</span><b>Host a table</b><small>Invite friends with a 4-letter code</small></button>';
     if(window.FELT_WEB) h += '<button class="tile t-comp" data-v="comp"><span class="ti">'+ICO.trophy+'</span><b>Competitive</b><small>'+(CP.me ? 'Bank '+fmt(CP.me.player.bank)+' · chips stay with you' : 'Chips stay with you, table to table')+'</small></button>';
     h += '</div>';
-    h += '<div class="lp-side"><button class="tile mini" data-c="funroulette"><span class="ti">'+ICO.wheel+'</span><b>Roulette</b><small>Fun chips</small></button><button class="tile mini" data-c="funslots"><span class="ti">'+ICO.seven+'</span><b>Slots</b><small>Fun chips</small></button></div>';
+    h += '<div class="lp-side"><button class="tile mini" data-c="funroulette"><span class="ti">'+ICO.wheel+'</span><b>Roulette</b><small>Fun chips</small></button><button class="tile mini" data-c="funcraps"><span class="ti">'+ICO.dice+'</span><b>Craps</b><small>Fun chips</small></button><button class="tile mini" data-c="funslots"><span class="ti">'+ICO.seven+'</span><b>Slots</b><small>Fun chips</small></button></div>';
     if(window.FELT_WEB) h += '<div id="pubLobby" class="publobby">'+lobbyHTML()+'</div>';
   } else {
     h += '<div class="lp-sheet"><button class="lp-back" data-v="home">‹ Back</button>';

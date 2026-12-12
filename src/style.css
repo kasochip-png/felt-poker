@@ -758,7 +758,7 @@ html.lite .pod.gain,html.lite .pod.loss{animation:none}
 .czshopbar{position:sticky;bottom:-20px;margin:0 -20px -20px;padding:12px 20px 16px;background:linear-gradient(180deg,#0a0f1900,#0a0f19 30%)}
 .lp-cz{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:999px;border:1px solid #e9bd5577;background:linear-gradient(180deg,#e9bd5526,#e9bd550c);color:var(--gold2);font-weight:800;cursor:pointer}
 .lp-cz .ico{width:18px;height:18px}
-.lp-side{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.lp-side{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
 .tile.mini{padding:12px 14px;min-height:0}
 .tile.mini b{font-size:15px}
 /* roulette */
@@ -947,3 +947,37 @@ html.lite.in3d .plane{transform:none !important}
 .cnames button{background:#ffffff14;border:1px solid #ffffff26;color:inherit;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
 .cnames button:hover{background:#e9bd5533;border-color:#e9bd55}
 .tnum{color:#e9c98a;font-weight:700}
+/* craps */
+.crtop{display:grid;grid-template-columns:auto 1fr;gap:16px;align-items:center;margin-bottom:12px}
+.crtray{--dh:22px;width:min(200px,44vw);height:120px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:26px;perspective:420px;background:radial-gradient(ellipse at 50% 40%,#13764a,#0a4a2d 75%);box-shadow:inset 0 0 0 3px #5a3216,inset 0 0 0 5px #b8892f55,inset 0 10px 30px #0008,0 12px 28px #000a}
+.crdie{width:44px;height:44px;position:relative}
+.crtray.toss .crdie{animation:crtoss var(--dur,1.1s) cubic-bezier(.3,.6,.35,1)}
+.crtray.toss .crdie+.crdie{animation-delay:40ms}
+@keyframes crtoss{0%{transform:translate(-70px,26px) scale(.85)}35%{transform:translate(-10px,-22px) scale(1.12)}60%{transform:translate(6px,4px)}78%{transform:translate(2px,-5px)}100%{transform:none}}
+.crcube{position:absolute;inset:0;transform-style:preserve-3d}
+.crf{position:absolute;inset:0;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:6px;gap:1px;border-radius:9px;background:linear-gradient(145deg,#fff,#e6e1d8);box-shadow:inset 0 0 0 1px #0002,inset -2px -3px 6px #0002;backface-visibility:hidden}
+.crf b{border-radius:50%;background:radial-gradient(circle at 35% 30%,#d6303c,#8f0f19);margin:1.5px}
+.crf s{display:block}
+.crinfo{display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center}
+.crsum{width:70px;height:70px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:900 32px Inter,sans-serif;background:#ffffff10;border:2px solid #ffffff22}
+.crmsg{font-weight:800}
+.crpuck{font:900 11px Inter,sans-serif;letter-spacing:.08em;padding:5px 10px;border-radius:20px;background:#151515;color:#bbb;border:2px solid #555}
+.crpuck.on{background:#f3f3f3;color:#111;border-color:#e9bd55;box-shadow:0 0 12px #e9bd5566}
+.crlast .c-k{background:#2c3440}
+.crboard{display:flex;flex-direction:column;gap:4px;padding:8px;border-radius:14px;background:#0b5a34;box-shadow:inset 0 0 0 2px #e9bd5566,inset 0 0 40px #0006;margin-bottom:8px}
+.crnums{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.crx{position:relative;min-height:44px;border-radius:7px;border:1.5px solid #ffffffb0;background:#ffffff08;color:#fff;font:800 13px Inter,sans-serif;cursor:pointer;padding:4px 6px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;transition:filter .15s}
+.crx small{font-weight:600;font-size:10.5px;opacity:.75;letter-spacing:0}
+.crx b{letter-spacing:.06em}
+button.crx:hover:not(:disabled){filter:brightness(1.25);background:#ffffff14}
+button.crx:active:not(:disabled){transform:scale(.97)}
+.crx.off{cursor:default;opacity:.55;border-style:dashed}
+.crx.crn b{font-size:15px}
+.crx.lock{opacity:.6;cursor:not-allowed}
+.crpk{position:absolute;left:4px;top:4px;font:900 8.5px Inter,sans-serif;font-style:normal;background:#f3f3f3;color:#111;border-radius:10px;padding:2px 5px}
+.crx.crfield b{color:#ffe08a}
+.crprops{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.crx.crprop{background:#7a121b55}
+.crx.crpass{min-height:48px;border-color:#fff}
+.crx.crpass b{font-size:15px}
+@media(max-width:480px){.crtop{grid-template-columns:1fr;justify-items:center}.crx{min-height:38px;font-size:11.5px}.crx small{font-size:9.5px}.crnums{grid-template-columns:repeat(3,1fr)}}

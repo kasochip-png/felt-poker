@@ -166,6 +166,7 @@ function czWhat(ud){
   if(ud.kind==='door') return 'Join this private room';
   if(ud.game==='slots') return 'Slots';
   if(ud.game==='roulette') return 'Roulette';
+  if(ud.game==='craps') return 'Craps';
   var n = CZ_NAMES[ud.game]||'Table';
   return ud.code ? n+' · live table · tap to join' : n+' · tap to play';
 }
@@ -219,6 +220,7 @@ function czPick(ud){
   if(ud.kind==='wheel'){ CZ.sheet='wheel'; CP.spin=null; czRender(); return; }
   if(ud.kind==='shop'){ czShop(); return; }
   if(ud.game==='slots'){ CZ.sheet=null; SL.fun=false; SL.res=null; CP.modal='slots'; CP.err=''; cRenderModal(); czHint(); return; }
+  if(ud.game==='craps'){ CZ.sheet=null; crOpen(false); czHint(); return; }
   if(ud.game==='roulette'){ CZ.sheet=null; RLT.fun=false; RLT.res=null; CP.modal='roulette'; CP.err=''; cRenderModal(); czHint(); return; }
   CF.game = ud.game; CF.buyin = 0; if(ud.code && ud.stakes!=null) CF.stakes = ud.stakes; else if(CF.stakes==null) CF.stakes = 0;
   CZ.sheet = 'game'; CP.err=''; czRender();
@@ -515,6 +517,102 @@ document.addEventListener('click', function(e){
   if(rlTotal() + RLT.chip > Math.min(10000, rlBank())){ CP.err = rlBank() < rlTotal()+RLT.chip ? 'Not enough chips for that.' : 'The table limit is 10,000 a spin.'; cRenderModal(); return; }
   RLT.bets[k] = nx; CP.err=''; sound('chip'); cRenderModal();
 });
+/* ---------- craps ---------- */
+var CRP = {chip:25, bets:{}, st:null, fst:null, rolling:false, res:null, fun:false, last:[], spin:0, d:[3,4]};
+var CR_FACE = {1:[0,0], 2:[-90,0], 3:[0,-90], 4:[0,90], 5:[90,0], 6:[0,180]};
+var CR_PIPS = {1:[4], 2:[0,8], 3:[0,4,8], 4:[0,2,6,8], 5:[0,2,4,6,8], 6:[0,2,3,5,6,8]};
+function crState(){ return CRP.fun ? (CRP.fst || (CRP.fst = FELT_CRAPS.blank())) : (CRP.st || FELT_CRAPS.blank()); }
+function crBank(){ return CRP.fun ? funBank() : cBank(); }
+function crPending(){ var t=0; for(var k in CRP.bets) t += CRP.bets[k]||0; return t; }
+function crTf(v, i){ var r = CR_FACE[v], k = CRP.spin*360; return 'rotateX('+(r[0]+k*(i?1:-1))+'deg) rotateY('+(r[1]+k)+'deg)'; }
+function crDie(v, i){
+  var f = function(n, tr){ var h = '<i class="crf" style="transform:'+tr+' translateZ(var(--dh))">'; for(var p=0;p<9;p++) h += CR_PIPS[n].indexOf(p)>=0 ? '<b></b>' : '<s></s>'; return h+'</i>'; };
+  return '<div class="crdie" id="crDie'+i+'"><div class="crcube" style="transform:'+crTf(v,i)+'">'+
+    f(1,'')+f(6,'rotateY(180deg)')+f(3,'rotateY(90deg)')+f(4,'rotateY(-90deg)')+f(2,'rotateX(90deg)')+f(5,'rotateX(-90deg)')+'</div></div>';
+}
+function crAmt(k){ var st = crState(); return ((FELT_CRAPS.LINE.indexOf(k)>=0 ? st[k] : 0)||0) + (CRP.bets[k]||0); }
+function crSpot(k, label, sub, cls){
+  var a = crAmt(k), st = crState(), lock = (k==='pass'||k==='dont') && st.p;
+  return '<button class="crx '+(cls||'')+(lock?' lock':'')+'" data-cr="'+k+'"'+(CRP.rolling||lock?' disabled':'')+'><b>'+label+'</b>'+(sub?'<small>'+sub+'</small>':'')+(a?rlChip(a):'')+'</button>';
+}
+function crHTML(err){
+  var st = crState(), res = CRP.res;
+  var h = '<h3>Craps'+(CRP.fun?' <small class="dim">· fun chips</small>':'')+'</h3>'+err;
+  h += '<div class="crtop"><div class="crtray'+(CRP.rolling?' rolling':'')+'">'+crDie(CRP.d[0],0)+crDie(CRP.d[1],1)+'</div><div class="crinfo">';
+  if(CRP.rolling) h += '<div class="crsum">…</div><div class="hint">Dice are out</div>';
+  else if(res) h += '<div class="crsum">'+res.sum+'</div><div class="crmsg">'+esc(res.msg)+'</div>'+(res.back?'<div class="cgold"><b>Paid '+fmt(res.back)+'</b></div>':'');
+  else h += '<div class="crsum dim">?</div><div class="hint">'+(st.p?'The point is '+st.p:'Put chips on the Pass Line, then roll')+'</div>';
+  h += '<div class="crpuck '+(st.p?'on':'')+'">'+(st.p?'ON · '+st.p:'OFF')+'</div>';
+  if(CRP.last.length) h += '<div class="rllast crlast">'+CRP.last.slice(0,10).map(function(n){ return '<i class="'+(n===7?'c-r':'c-k')+'">'+n+'</i>'; }).join('')+'</div>';
+  h += '</div></div>';
+  h += '<div class="crboard"><div class="crnums">'+[4,5,6,8,9,10].map(function(n){
+    var on = st.p===n ? '<i class="crpk">ON</i>' : '';
+    return n===6||n===8 ? '<button class="crx crn" data-cr="place'+n+'"'+(CRP.rolling?' disabled':'')+'><b>'+(n===6?'SIX':'EIGHT')+'</b><small>place · 7 to 6</small>'+on+(crAmt('place'+n)?rlChip(crAmt('place'+n)):'')+'</button>' : '<div class="crx crn off"><b>'+n+'</b>'+on+'</div>';
+  }).join('')+'</div>';
+  h += crSpot('field','FIELD','3 · 4 · 9 · 10 · 11 pay 1 to 1 · 2 pays 2 to 1 · 12 pays 3 to 1','crfield');
+  h += '<div class="crprops">'+crSpot('any7','ANY 7','4 to 1','crprop')+crSpot('craps','ANY CRAPS','2 · 3 · 12 · 7 to 1','crprop')+'</div>';
+  h += crSpot('dont','DON’T PASS BAR','12 is a push','crdont')+crSpot('pass','PASS LINE','1 to 1','crpass')+'</div>';
+  var bank = crBank(), pend = crPending(), up = FELT_CRAPS.onTable(st);
+  h += '<div class="rlchips">'+[10,25,100,500,1000].map(function(v){ return '<button class="rlpick'+(CRP.chip===v?' on':'')+'" data-crchip="'+v+'"'+(v>bank?' disabled':'')+'>'+rlChip(v)+'</button>'; }).join('')+'</div>';
+  h += '<div class="cbtns"><button class="btn gold" data-c="crroll"'+(CRP.rolling||(!pend&&!up)||pend>bank?' disabled':'')+'>'+(pend?'Roll · '+fmt(pend):up?'Roll':'Place a bet')+'</button><button class="btn ghost" data-c="crclear"'+(CRP.rolling||!pend?' disabled':'')+'>Clear</button></div>';
+  h += '<p class="fine">'+(CRP.fun?'Fun chips: '+fmt(bank)+(bank<10?' · <a href="#" data-c="funrefill">get 5,000 more</a>':'')+'. Nothing to win or lose for real.':'Bank '+fmt(bank)+(up?' · '+fmt(up)+' riding on the table':'')+'. Pass, Don’t Pass and Place bets stay up until they win or lose. Field and the center bets are for one roll and stay on the board for the next one. Table limit 10,000.')+'</p>';
+  return h;
+}
+function crOpen(fun){
+  CRP.fun = !!fun; CRP.res = null; CRP.bets = {}; CRP.rolling = false; CP.err=''; CP.modal='craps'; cRenderModal();
+  if(!fun) cCall('comp.craps', {peek:true}).then(function(r){ if(r && r.state){ CRP.st = r.state; if(CP.modal==='craps') cRenderModal(); } }).catch(function(){});
+}
+function crMsg(before, r){
+  var s = r.sum;
+  if(before.p){ if(s===before.p) return 'Winner! The point '+s+' is made.'; if(s===7) return 'Seven out.'; return 'Rolled '+s+'. The point is still '+before.p+'.'; }
+  if(s===7||s===11) return 'Natural '+s+'!'; if(s===2||s===3||s===12) return 'Craps '+s+'.';
+  return r.state.p ? 'The point is '+s+'.' : 'Rolled '+s+'.';
+}
+function crRoll(){
+  if(CRP.rolling) return;
+  var pend = crPending(), bank = crBank(), before = crState(), up = FELT_CRAPS.onTable(before);
+  if(!pend && !up) return;
+  if(pend > bank){ CP.err='Not enough chips for those bets.'; cRenderModal(); return; }
+  if(pend + up > FELT_CRAPS.MAX){ CP.err='The table limit is 10,000 in bets.'; cRenderModal(); return; }
+  var bets = {}; for(var k in CRP.bets) if(CRP.bets[k]) bets[k] = CRP.bets[k];
+  before = JSON.parse(JSON.stringify(before));
+  CRP.rolling = true; CRP.res = null; CP.err=''; sound('chips'); cRenderModal();
+  var go;
+  if(CRP.fun){
+    var st = FELT_CRAPS.clean(before); FELT_CRAPS.LINE.forEach(function(k){ st[k] += bets[k]||0; });
+    var rnd = crypto.getRandomValues(new Uint32Array(2)), d = [1 + rnd[0]%6, 1 + rnd[1]%6];
+    var r = FELT_CRAPS.roll(st, {field:bets.field||0, any7:bets.any7||0, craps:bets.craps||0}, d);
+    funBank(funBank() - pend + r.back); CRP.fst = r.st;
+    go = Promise.resolve({d:d, sum:r.sum, back:r.back, bet:pend, bank:funBank(), state:r.st});
+  } else go = cCall('comp.craps', {bets:bets});
+  go.then(function(res){
+    if(!CRP.fun && CP.me) CP.me.player.bank = res.bank - res.back;
+    CRP.spin += 2; CRP.d = res.d;
+    var lite = document.documentElement.classList.contains('lite'), dur = lite ? 700 : 1150;
+    [0,1].forEach(function(i){ var c = document.querySelector('#crDie'+i+' .crcube'); if(c){ c.style.transition = 'transform '+dur+'ms cubic-bezier(.2,.7,.25,1)'; c.style.transform = crTf(res.d[i], i); } });
+    var tr = document.querySelector('.crtray'); if(tr){ tr.classList.remove('toss'); void tr.offsetWidth; tr.style.setProperty('--dur', dur+'ms'); tr.classList.add('toss'); }
+    sound('chip'); setTimeout(function(){ sound('chip'); }, dur*0.45);
+    setTimeout(function(){
+      CRP.rolling = false; if(!CRP.fun) CRP.st = res.state;
+      res.msg = crMsg(before, res); CRP.res = res; CRP.last.unshift(res.sum); if(CRP.last.length>14) CRP.last.pop();
+      // line chips are now on the table; one-roll bets stay on the board for the next roll if you can still cover them
+      var keep = {}; ['field','any7','craps'].forEach(function(k){ if(bets[k]) keep[k] = bets[k]; });
+      var kt = 0; for(var k in keep) kt += keep[k]; CRP.bets = kt <= (CRP.fun ? funBank() : res.bank) ? keep : {};
+      if(!CRP.fun && CP.me) CP.me.player.bank = res.bank;
+      if(res.back){ sound('win'); if(res.back - res.bet >= 3500 && typeof cinema==='function') cinema('Craps', res.sum+' · +'+fmt(res.back), res.back - res.bet >= 10000 ? 3 : 2); } else if(res.sum===7 && before.p) sound('lose');
+      cRenderModal(); if(!CRP.fun) cCall('comp.me').then(cGotMe).catch(function(){});
+    }, dur + 80);
+  }).catch(function(e){ CRP.rolling=false; CP.err=(e&&e.message)||'Couldn’t roll.'; cRenderModal(); });
+}
+document.addEventListener('click', function(e){
+  var t = e.target.closest && e.target.closest('[data-cr],[data-crchip]'); if(!t || CRP.rolling) return;
+  if(t.hasAttribute('data-crchip')){ CRP.chip = +t.getAttribute('data-crchip'); cRenderModal(); return; }
+  var k = t.getAttribute('data-cr'), st = crState();
+  if((k==='pass'||k==='dont') && st.p){ CP.err='Pass and Don’t Pass go down before the point is set.'; cRenderModal(); return; }
+  if(crPending() + CRP.chip > crBank()){ CP.err='Not enough chips for that.'; cRenderModal(); return; }
+  if(crPending() + FELT_CRAPS.onTable(st) + CRP.chip > FELT_CRAPS.MAX){ CP.err='The table limit is 10,000 in bets.'; cRenderModal(); return; }
+  CRP.bets[k] = (CRP.bets[k]||0) + CRP.chip; CP.err=''; sound('chip'); cRenderModal();
+});
 function stimHTML(){
   var s = CP.stim || {amount:10000}, name = CP.me ? CP.me.player.name : 'You';
   var h = '<div class="stim"><div class="stim-top"><span>FELT CASINO TREASURY</span><span>No. '+(1000+Math.floor(Math.random()*8999))+'</span></div>';
@@ -533,8 +631,9 @@ function whatsNewHTML(){
 }
 
 /* ---------- update log ("update book") ---------- */
-var CZ_VER = '4.1';
+var CZ_VER = '4.2';
 var CZ_UPDATES = [
+  ['4.2','Dec 12, 2026','Craps is open',['A full craps table is now in the Table Games pit, next to roulette, with dice tumbling down the layout.','Bet the Pass Line or Don’t Pass, Place the 6 and 8, the Field, Any 7 and Any Craps. Line bets ride until they win or lose, just like a real table.','The dice are rolled on the server, so nobody can load them.','Classic FELT has a fun-chip craps table too.']],
   ['4.1','Dec 12, 2026','Better tables, better views',['Blackjack tables now have a real printed layout: betting circles, Blackjack pays 3 to 2, the dealer rule and the insurance line.','Poker and In-Between cloths have a gold betting line, a woven look and the casino emblem. Tables get a gold inlay, brass cup holders and a soft glow under the rail.','The windows look out on a deeper night city with snow falling, and each window shows a different part of the skyline.']],
   ['4.0','Dec 12, 2026','A real casino floor',['The casino is much bigger and laid out like a real one: a Poker Room with tables 1 to 4 on the left and a Table Games pit with tables 5 to 8 on the right.','Every table has a number, so you can tell friends “I’m at Table 3”. Your table number shows at the top while you play, and you sit at that exact table.','New: a glowing water wall behind the Grand Wheel, a lounge with a bar, a cashier cage, a carpeted entrance walk with planters and lamps, and five slot banks.','Patterned casino carpet in each area, more windows looking out on the city, and softer reflections on the floor.']],
   ['3.9','Dec 12, 2026','Accounts that just work',['Pick a name once and this device remembers you. No more signing in every visit.','Everyone picks a name before playing, so the tables always know who you are.','Forgot your exact name? Choose I have a player, type the first letters, and tap yours.','Your device keeps a locked backup of your player, so even if the server restarts you come back with the same name, chips and outfit.']],

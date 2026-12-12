@@ -5,6 +5,7 @@ const crypto = require("crypto");
 // Every client write to a competitive table is checked so nobody can give themselves chips.
 const FE = require('../src/engine.js');
 const SHOP = require('../src/shop.js');
+const CRAPS = require('../src/craps.js');
 const STIMULUS = 10000;   // one-time chips for players who started before the 3D casino
 // Roulette (single zero). Bets: n (one number, 35 to 1), red/black/odd/even/low/high (1 to 1), d1-d3 dozens and c1-c3 columns (2 to 1).
 const RL_RED = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36];
@@ -276,7 +277,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   const sign = body => crypto.createHmac('sha256', SNAP_KEY).update(body).digest('base64url');
   async function snapOf(pid, p, onTables) {
     const r = await store.raw(pid); if (!r) return null;
-    const body = JSON.stringify({ v: 1, id: r.id, name: r.name, pin_hash: r.pin_hash, bank: Number(p.bank) + (onTables || 0), created_at: Number(r.created_at || 0), last_spin: Number(r.last_spin || 0), stats: r.stats || {}, t: Date.now() });
+    const body = JSON.stringify({ v: 1, id: r.id, name: r.name, pin_hash: r.pin_hash, bank: Number(p.bank) + (onTables || 0), created_at: Number(r.created_at || 0), last_spin: Number(r.last_spin || 0), stats: Object.assign({}, r.stats || {}, { craps: undefined }), t: Date.now() });
     return body + '.' + sign(body);
   }
   function readSnap(snap) {
@@ -287,7 +288,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   }
   async function meOf(pid) {
     const p = await store.get(pid); if (!p) return null;
-    const onTables = await store.onTables(pid);
+    const onTables = (await store.onTables(pid)) + CRAPS.onTable(CRAPS.clean(((p.stats) || {}).craps));
     const broke = p.bank + onTables < BROKE;
     const st = p.stats || {};
     let invitedBy = null; if (st.ref && !st.refPaid) { const r = await store.get(st.ref); invitedBy = r && r.name; }
@@ -375,6 +376,31 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const p = await store.get(socket.pid), st = (p && p.stats) || {};
       await store.stat(socket.pid, { spins: (st.spins || 0) + 1, rlBest: Math.max(st.rlBest || 0, back - total) });
       cb && cb({ n, win: back, bet: total, bank });
+    }));
+    let lastCr = 0;
+    socket.on('comp.craps', wrap(async (m, cb) => {
+      if (!socket.pid) return fail(cb, 'signed_out');
+      const p0 = await store.get(socket.pid), st0 = (p0 && p0.stats) || {}, cs = CRAPS.clean(st0.craps);
+      if (m && m.peek) return cb && cb({ state: cs, bank: p0.bank });
+      const t = Date.now(); if (t - lastCr < 1100) return fail(cb, 'The dice are still rolling.'); lastCr = t;
+      const b = {}; let total = 0;
+      for (const k of CRAPS.KINDS) {
+        const a = Math.round(+((m && m.bets) || {})[k] || 0);
+        if (a < 0 || (a > 0 && a < CRAPS.MIN)) return fail(cb, 'Bets start at ' + CRAPS.MIN + '.');
+        b[k] = a; total += a;
+      }
+      if ((b.pass || b.dont) && cs.p) return fail(cb, 'Pass and Don’t Pass go down before the point is set.');
+      if (!total && !CRAPS.onTable(cs)) return fail(cb, 'Place a bet first.');
+      if (total + CRAPS.onTable(cs) > CRAPS.MAX) return fail(cb, 'The table limit is ' + CRAPS.MAX.toLocaleString('en-US') + ' in bets.');
+      let bank = p0.bank;
+      if (total) { bank = await store.add(socket.pid, -total); if (bank == null) return fail(cb, 'Not enough chips in your bank.'); }
+      for (const k of CRAPS.LINE) cs[k] += b[k];
+      const d = [crypto.randomInt(1, 7), crypto.randomInt(1, 7)];
+      const r = CRAPS.roll(cs, { field: b.field, any7: b.any7, craps: b.craps }, d);
+      if (r.back) bank = await store.add(socket.pid, r.back);
+      const p = await store.get(socket.pid), st = (p && p.stats) || {};
+      await store.stat(socket.pid, { craps: r.st, rolls: (st.rolls || 0) + 1, crBest: Math.max(st.crBest || 0, r.back - total) });
+      cb && cb({ d, sum: r.sum, back: r.back, bet: total, bank, state: r.st, lines: r.lines });
     }));
     socket.on('comp.friends', wrap(async (m, cb) => { if (!socket.pid) return fail(cb, 'signed_out'); cb && cb(await friendsOf(socket.pid)); }));
     socket.on('comp.friend', wrap(async (m, cb) => {

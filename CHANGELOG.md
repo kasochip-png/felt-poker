@@ -2,6 +2,11 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v4.2 · Craps is open (Dec 12, 2026)
+- 3D craps table (layout texture, tub walls, padded rail, tumbling dice) at (16,-10.4); roulette moved to x 25.4.
+- Shared rules in src/craps.js (pass, don't pass, place 6/8, field, any 7, any craps); server `comp.craps` rolls with crypto and keeps line bets in stats.craps.
+- Craps modal with CSS 3D dice; fun-chip craps in Classic FELT.
+
 ## v4.1 · Better tables, better views (Dec 12, 2026)
 - Blackjack cloth layout (betting circles, payout arcs); richer felt for poker/In-Between (fitUV so the cloth isn't tiled).
 - Gold inlay, cup holders, under-rail light strip, In-Between dealer rack.
