@@ -418,8 +418,18 @@ function czShopHTML(err){
   h += '<p class="fine">Bank '+fmt(me.player.bank)+'. Paid with chips you win, never real money.</p>';
   return h;
 }
+var PROP_SVG = {
+  p_coin:'<circle cx="12" cy="12" r="8"/><circle cx="12" cy="12" r="5"/>',
+  p_dice:'<rect x="3" y="7" width="11" height="11" rx="2"/><path d="M10 7l3-4h8v8l-4 3"/><circle cx="6.5" cy="10.5" r=".8"/><circle cx="10.5" cy="14.5" r=".8"/>',
+  p_balloon:'<ellipse cx="12" cy="9" rx="6" ry="7"/><path d="M12 16l-1 2h2zM12 18c0 2-2 2-1 4"/>',
+  p_popper:'<path d="M5 20l5-12 6 6z"/><path d="M14 6l1-2M18 9l2-1M17 4l1 1M20 13h1"/>',
+  p_fan:'<rect x="9" y="4" width="7" height="11" rx="1" transform="rotate(15 12 15)"/><rect x="8" y="4" width="7" height="11" rx="1" transform="rotate(-15 12 15)"/>',
+  p_sparkler:'<path d="M6 20L15 9"/><path d="M17 3v3M20 7h-3M19 4l-2 2M14 5l1 2M21 10l-2-1"/>',
+  p_trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M10 17h4"/>'
+};
 function czSwatch(it){
   if(it.slot==='body') return '<i class="czsw" style="background:'+it.col+(it.metal?';background:linear-gradient(135deg,#fff3c4,#e9bd55 45%,#8a6420)':'')+(it.glow?';box-shadow:0 0 12px '+it.col:'')+'"></i>';
+  if(it.slot==='hand' && PROP_SVG[it.id]) return '<i class="czsw ic-hand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+PROP_SVG[it.id]+'</svg></i>';
   return '<i class="czsw ic-'+it.slot+'">'+(ICO['s_'+it.slot]||'')+'</i>';
 }
 function czBuy(id){
