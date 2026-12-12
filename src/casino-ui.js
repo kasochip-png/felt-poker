@@ -672,8 +672,9 @@ function whatsNewHTML(){
 }
 
 /* ---------- update log ("update book") ---------- */
-var CZ_VER = '4.5';
+var CZ_VER = '4.6';
 var CZ_UPDATES = [
+  ['4.6','Dec 12, 2026','Cleaner table screen on computers',['At a table, your cards and the action buttons now sit side by side along the bottom, so nothing gets cut off on laptop screens.','The table is bigger and the camera keeps every seat above the controls.','Name plates are a little smaller so they overlap less.']],
   ['4.5','Dec 12, 2026','Props you can use',['New Props in the Boutique: a lucky coin, pocket dice, a balloon, a party popper, a card fan, a sparkler and a mini trophy.','Hold one and use it in the casino with F or the button at the bottom left. Flip the coin, roll the dice, pop the popper.','At a table, the spark button shows your prop to everyone at the table, like a coin flip or a dice roll.','The Boutique has a new Mine tab with everything you own.']],
   ['4.4','Dec 12, 2026','Know when friends sit down',['When a friend sits down at a casino table, you get a card at the top of the screen with their table number and a Join button.','Your friends list shows the table number your friends are playing at.']],
   ['4.3','Dec 12, 2026','New slot machines',['Every slot machine on the floor is new: dark cabinets with brass trim, a lit marquee, and real reels that spin on their own now and then.','The slots screen is cleaner: a proper reel window, bank, bet and win meters, and the win counts up instead of flashing. Press Space to spin.','Classic FELT is now just for casual games with free chips. Your bank and competitive play live in the casino.']],

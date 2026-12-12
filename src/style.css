@@ -1011,3 +1011,18 @@ button.crx:active:not(:disabled){transform:scale(.97)}
 .propfly i svg{width:16px;height:16px;color:var(--gold2);display:block}
 .a-prop{animation:propup 2.6s cubic-bezier(.2,.8,.2,1) both}
 @keyframes propup{0%{opacity:0;transform:translate(-50%,-20%) scale(.7)}12%{opacity:1;transform:translate(-50%,-80%) scale(1)}80%{opacity:1;transform:translate(-50%,-110%)}100%{opacity:0;transform:translate(-50%,-140%)}}
+/* desktop, seated in 3D: the table fills the view and the controls sit in one band along the bottom edge */
+@media (min-width:701px){
+  html.in3d .room .main{justify-content:flex-end;padding-bottom:10px;position:relative}
+  html.in3d #stage{position:absolute;left:0;top:0;width:100%;height:100%;min-width:0;margin:0;aspect-ratio:auto}
+  html.in3d .dock,html.in3d .toys{position:relative;z-index:2}
+  html.in3d .tray{display:none}
+  html.in3d .dock{max-width:1060px;flex-direction:row;flex-wrap:wrap;align-items:flex-end;justify-content:center;gap:8px 10px}
+  html.in3d .dock > *{flex:1 1 100%}
+  html.in3d .dock > .me{flex:0 0 auto;gap:12px;flex-wrap:nowrap;justify-content:flex-start;background:#0b0f18d6;border:1px solid #ffffff14;border-radius:18px;padding:8px 14px 8px 10px;backdrop-filter:blur(6px)}
+  html.in3d .dock > .me + .acts,html.in3d .dock > .me + .wait,html.in3d .dock > .me + .pre,html.in3d .dock > .me + .resbox{flex:1 1 420px;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+  html.in3d .dock > .me + .wait + .pre{flex:1 1 100%}
+  html.in3d .dock .meter{min-width:200px}
+  html.in3d .dock > .pre:last-child{justify-content:center;opacity:.92}
+  html.in3d #stage .seat{transform:translate(-50%,-50%) scale(.88)}
+}

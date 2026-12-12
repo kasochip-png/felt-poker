@@ -2,6 +2,10 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v4.6 · Cleaner table screen on computers (Dec 12, 2026)
+- Desktop in3d: #stage absolute over .main, dock pinned to the bottom as one band (cards+odds | actions), tray hidden, seat plates scale .88.
+- Seated camera starts closer and backs off until seats sit above a 250px control band (lim from innerHeight).
+
 ## v4.5 · Props you can use (Dec 12, 2026)
 - New shop slot `hand` (Props): p_coin, p_dice, p_balloon, p_popper, p_fan, p_sparkler, p_trophy (with `verb`).
 - casino.js: propModel in a floating hand, useProp() animations + instanced confetti/spark bursts (stepProps), F key, API useProp/prop.
