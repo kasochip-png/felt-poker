@@ -829,11 +829,14 @@ function setLive(data) {
   doorway(liveGroup, DOOR_X[rooms.length], BACK_Z, { kind: 'private', live: true }, 'PRIVATE ROOM', 'Play with friends', '#e9bd55');
   needs = true;
 }
+let meBlob = null;
 function placeMe() {
   shadowDirty = 2;
   if (!scene) return;
   if (me) { scene.remove(me); me = null; } if (meTag) { scene.remove(meTag); meTag.material.map.dispose(); meTag = null; }
   me = avatar(myLook, { seed: myName }); me.scale.setScalar(1.25); me.position.copy(mePos); me.rotation.y = 0; add(me); seated = false;
+  // you move every frame, so you get a soft blob shadow instead of redrawing the whole shadow map while you walk
+  me.traverse(o => { o.castShadow = false; }); if (meBlob) scene.remove(meBlob); meBlob = decal(M.contact, mePos.x, mePos.z, 1.7, 1.7);
   meTag = nameTag(scene, myName, mePos.x, 2.5, mePos.z, '#e9bd55');
 }
 function setMe(look, name) { myLook = look || null; myName = name || 'You'; placeMe(); needs = true; }
@@ -876,6 +879,9 @@ function build() {
   doorway(scene, CLASSIC_X, BACK_Z, { kind: 'classic' }, 'CLASSIC FELT', 'Casual · free chips · room codes', '#4fe08a', 'classic');
   flushInst();
   for (const o of picks) if (['table', 'shop', 'classic'].includes(o.userData.kind)) mergeStatic(o);
+  // the room itself (walls, floor trim, pillars, lamps, decals) never moves: fold its loose parts into a few big meshes
+  { const st = new THREE.Group(); st.userData.statics = true; const loose = scene.children.filter(o => o.isMesh && !o.isInstancedMesh && !o.userData.dyn && !o.renderOrder && o !== me && !Array.isArray(o.material) && !picks.includes(o));
+    for (const o of loose) { scene.remove(o); st.add(o); } scene.add(st); mergeStatic(st); }
   home = homePose(); cam.fov = home.fov; cam.updateProjectionMatrix(); cam.position.copy(home.pos); lookNow.copy(home.look); cam.lookAt(lookNow);
   if (!lite) { composer = new EffectComposer(R); composer.addPass(new RenderPass(scene, cam)); bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), T.bloom[0], T.bloom[1], T.bloom[2]); composer.addPass(bloom); composer.addPass(new OutputPass()); }
   else composer = null;
@@ -982,7 +988,7 @@ function roamStep(t, dt) {
     }
     nx = Math.max(-WALL_X + 1, Math.min(WALL_X - 1, nx)); nz = Math.max(WALL_Z + 1.2, Math.min(15, nz));
     mePos.set(nx, 0, nz);
-    me.position.set(mePos.x, Math.abs(Math.sin(t * 0.018)) * 0.16 * Math.abs(d.z), mePos.z); shadowDirty = 1;
+    me.position.set(mePos.x, Math.abs(Math.sin(t * 0.018)) * 0.16 * Math.abs(d.z), mePos.z);
   } else me.position.y *= 0.8;
   { let dr = roamYaw + Math.PI - me.rotation.y; while (dr > Math.PI) dr -= Math.PI * 2; while (dr < -Math.PI) dr += Math.PI * 2; me.rotation.y += dr * (1 - Math.exp(-dt / 60)); }
   if (meTag) meTag.position.set(mePos.x, 2.5 + me.position.y, mePos.z);
@@ -1162,7 +1168,8 @@ function frame(t) {
   if (me && !walk && !seated && !roam) me.rotation.y += ((shopFocus ? 0.35 : 0) - me.rotation.y) * 0.08;
   for (const f of anim) f(t);
   fadeTags();
-  if (R.shadowMap.enabled && (walk || shadowDirty > 0)) { R.shadowMap.needsUpdate = true; if (shadowDirty > 0) shadowDirty--; }
+  if (meBlob && me) { meBlob.position.x = me.position.x; meBlob.position.z = me.position.z; meBlob.visible = me.visible; }
+  if (R.shadowMap.enabled && shadowDirty > 0) { R.shadowMap.needsUpdate = true; if (shadowDirty > 0) shadowDirty--; }
   if (composer && Q.bloom) composer.render(); else R.render(scene, cam);
 }
 // Adaptive quality: watch real frame times and step quality down until the casino holds ~60fps on this device.
@@ -1214,7 +1221,7 @@ function mount(el, o) {
     addEventListener('resize', resize);
     R.domElement.style.touchAction = 'none'; R.domElement.className = 'c3d';
   }
-  Q.dpr = Math.min(devicePixelRatio || 1, 2); Q.n = 0; Q.sum = 0; Q.warm = 0; Q.done = false; Q.undo = null; R.setPixelRatio(Q.dpr);
+  Q.dpr = Math.min(devicePixelRatio || 1, 1.5);   // 1.5x looks as sharp as 2x on a laptop with AA, at ~45% fewer pixels Q.n = 0; Q.sum = 0; Q.warm = 0; Q.done = false; Q.undo = null; R.setPixelRatio(Q.dpr);
   mounted = el; el.appendChild(R.domElement);
   backdropOff(); camAnim = null; camHeld = false; walk = null; panX = panTarget = 0; shopFocus = false; if (roam) endRoam();
   if (!scene || scene.userData.theme !== tk || scene.userData.lite !== lite) { themeKey = tk; T = THEMES[tk]; build(); scene.userData.theme = tk; scene.userData.lite = lite; }

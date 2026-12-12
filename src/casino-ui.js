@@ -506,8 +506,9 @@ function whatsNewHTML(){
 }
 
 /* ---------- update log ("update book") ---------- */
-var CZ_VER = '3.7';
+var CZ_VER = '3.8';
 var CZ_UPDATES = [
+  ['3.8','Dec 12, 2026','Smoother walking',['Walking no longer redraws every shadow in the casino each frame, so moving around is much lighter on your computer.','The room’s fixed parts are drawn in fewer, bigger pieces.','Sharpness is tuned for laptops so the game stays crisp without wasting power.']],
   ['3.7','Dec 12, 2026','Play on the real table',['Sitting down now looks down at the actual 3D table you walked to. Cards, chips and name plates sit right on it, next to each player in their chair.','Drag to look around the casino from your seat; the view settles back on the table when you let go.','The view fits the whole table above your controls on any screen size, and keeps it centered beside the side panel.']],
   ['3.6','Dec 12, 2026','Turn, look and zoom',['A and D (or the arrow keys, or the joystick sideways) now turn you around. W and S walk forward and back.','Drag anywhere to swing the camera around you and tilt it up or down. Scroll to zoom in and out.','The camera follows you more smoothly, and the casino draws fewer pieces each frame so it runs lighter.']],
   ['3.5','Dec 11, 2026','A real tree and nine real presents',['A brand new Christmas tree: layered branches, a gold garland, glass ornaments, warm twinkling lights and a glowing star, in a brass planter.','All nine gifts are now different 3D presents: a candy cane tower, a polka dot tin, a plaid box, a two box stack and more, each with its own bow.','Opening a gift: the present jumps to the middle, the lid flies off and your prize rises out.','Competitive tables are now dealt by the server, so a table never freezes when someone closes their tab, and you always get your chips back when you leave mid-hand.']],

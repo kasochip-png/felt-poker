@@ -2,6 +2,11 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v3.8 · Smoother walking (Dec 12, 2026)
+- Your character uses a soft blob shadow, so walking no longer re-renders the shadow map every frame.
+- Static room parts merged into fewer draw calls.
+- Pixel ratio capped at 1.5x on high-DPI screens.
+
 ## v3.7 · Play on the real table (Dec 12, 2026)
 - Sitting down looks down at the real 3D table you walked to; cards, chips and name plates are pinned onto it at each chair.
 - Drag to look around from your seat; it settles back on the table.
