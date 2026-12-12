@@ -1044,6 +1044,64 @@ button.crx:active:not(:disabled){transform:scale(.97)}
 .tiles > .t-quick + .t-host:last-child{grid-column:1/-1}
 .czhint.on.dim{opacity:.6}
 .czprop.get{border-style:dashed}
+
+/* gifts: locked countdown */
+.gcount{display:grid;justify-items:center;gap:2px;margin:10px auto 4px;padding:12px 18px;border-radius:16px;background:linear-gradient(180deg,#1b2230,#121722);border:1px solid #e9c98a55;max-width:320px}
+.gcount b{font:800 28px/1.1 Inter,sans-serif;color:#ffe2a0;letter-spacing:.5px;font-variant-numeric:tabular-nums}
+.gcount small{color:var(--dim);font-size:12px}
+.gbox.locked{filter:saturate(.75) brightness(.8)}
+.glock{position:absolute;right:10%;top:10%;z-index:4;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#0b0f18d9;border:1px solid #e9c98a66;color:#ffe2a0}
+.glock svg{width:14px;height:14px}
+
+/* gifts: the big opening */
+.gfx{position:fixed;inset:0;z-index:400;display:grid;place-items:center;overflow:hidden;cursor:pointer;--rc:#fff5d6;animation:fadein .3s}
+.gfx.r-rare{--rc:#4fb3ff}.gfx.r-epic{--rc:#b56cff}.gfx.r-legendary{--rc:#ffc23d}
+.gfx-bg{position:absolute;inset:0;background:radial-gradient(circle at 50% 55%,#1a2133 0,#06080e 70%);opacity:.96}
+.gfx-rays{position:absolute;width:150vmax;height:150vmax;left:50%;top:55%;margin:-75vmax 0 0 -75vmax;background:repeating-conic-gradient(from 0deg,color-mix(in srgb,var(--rc) 22%,transparent) 0 6deg,transparent 6deg 18deg);-webkit-mask:radial-gradient(circle,#000 0,transparent 55%);mask:radial-gradient(circle,#000 0,transparent 55%);opacity:.25;animation:spinr 14s linear infinite;transition:opacity .6s}
+.gfx-glow{position:absolute;left:50%;top:58%;width:420px;height:420px;margin:-210px 0 0 -210px;border-radius:50%;background:radial-gradient(circle,color-mix(in srgb,var(--rc) 70%,transparent) 0,transparent 65%);opacity:.25;transform:scale(.6);transition:opacity .8s,transform .8s,background .6s}
+.gfx-box{position:relative;width:min(300px,60vw);aspect-ratio:1;top:4vh;animation:gfdrop .55s cubic-bezier(.3,1.5,.5,1) both}
+.gfx-box img,.gfx-box .css{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.gfx-box .gfb{filter:drop-shadow(0 18px 24px #000c) drop-shadow(0 0 0 transparent);transition:filter .6s}
+.gfx-box .gfl{transform-origin:50% 40%}
+.gfx-box .css.gfb{inset:auto 14% 6% 14%;width:auto;height:56%;border-radius:10px;background:linear-gradient(90deg,transparent 44%,var(--r) 44% 56%,transparent 56%),linear-gradient(180deg,#ffffff22,#0003),var(--w)}
+.gfx-box .css.gfl{inset:auto 10% 58% 10%;width:auto;height:16%;border-radius:8px;background:linear-gradient(90deg,transparent 43%,var(--r) 43% 57%,transparent 57%),linear-gradient(180deg,#ffffff33,#0002),var(--w)}
+.gfx-sh{position:absolute;left:20%;right:20%;bottom:2%;height:9%;border-radius:50%;background:radial-gradient(#000c,transparent 70%);z-index:-1}
+@keyframes gfdrop{0%{transform:translateY(-70vh) rotate(-8deg)}70%{transform:translateY(0) scaleY(.88) scaleX(1.08)}100%{transform:none}}
+.gfx.s-shake .gfx-box{animation:gfsh1 .42s ease-in-out infinite}
+.gfx.s-hard .gfx-box{animation:gfsh2 .18s linear infinite}
+@keyframes gfsh1{0%,100%{transform:rotate(0) translateY(0)}25%{transform:rotate(-5deg) translateY(-4px)}75%{transform:rotate(5deg) translateY(-4px)}}
+@keyframes gfsh2{0%,100%{transform:rotate(0) scale(1.06) translateY(-6px)}25%{transform:rotate(-9deg) scale(1.08) translate(-6px,-10px)}75%{transform:rotate(9deg) scale(1.08) translate(6px,-10px)}}
+.gfx.s-shake .gfx-glow{opacity:.55;transform:scale(.85)}
+.gfx.s-hard .gfx-glow{opacity:1;transform:scale(1.15)}
+.gfx.s-hard .gfx-rays{opacity:.7;animation-duration:3s}
+.gfx.s-hard .gfx-box .gfb{filter:drop-shadow(0 18px 24px #000c) drop-shadow(0 0 28px var(--rc))}
+.gfx-beam{position:absolute;left:50%;bottom:30%;width:180px;margin-left:-90px;height:0;background:linear-gradient(0deg,var(--rc),color-mix(in srgb,var(--rc) 40%,transparent) 60%,transparent);filter:blur(8px);opacity:0;mix-blend-mode:screen}
+.gfx-flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.gfx.s-burst .gfx-flash{animation:gfflash .55s ease-out}
+@keyframes gfflash{0%{opacity:.95}100%{opacity:0}}
+.gfx.s-burst .gfx-box{animation:gfpop .5s cubic-bezier(.2,.9,.3,1) forwards}
+@keyframes gfpop{0%{transform:scale(1.15)}100%{transform:scale(.7) translateY(26vh);opacity:.45}}
+.gfx.s-burst .gfx-box .gfl{transition:transform .7s cubic-bezier(.2,.8,.3,1),opacity .6s .2s;transform:translate(30%,-120%) rotate(38deg) scale(1.1);opacity:0}
+.gfx.s-burst .gfx-beam{animation:gfbeam .9s ease-out forwards}
+@keyframes gfbeam{0%{height:0;opacity:0}30%{opacity:.9}100%{height:80vh;opacity:.55}}
+.gfx-sparks{position:absolute;left:50%;top:55%;width:0;height:0}
+.gfx-sparks i{position:absolute;width:9px;height:9px;margin:-4px;border-radius:2px;background:var(--rc);box-shadow:0 0 12px var(--rc);opacity:0;transform:rotate(var(--a))}
+.gfx-sparks i:nth-child(3n){background:#fff;width:6px;height:6px}
+.gfx.s-burst .gfx-sparks i{animation:gfspark var(--t) cubic-bezier(.1,.8,.3,1) forwards}
+@keyframes gfspark{0%{opacity:1;transform:rotate(var(--a)) translateX(0) scale(1.4)}100%{opacity:0;transform:rotate(var(--a)) translateX(var(--d)) scale(.4)}}
+.gfx-card{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);display:grid;justify-items:center;gap:8px;text-align:center;opacity:0;pointer-events:none}
+.gfx.s-reveal .gfx-card{animation:gfcard .7s cubic-bezier(.2,1.3,.4,1) forwards;pointer-events:auto}
+@keyframes gfcard{0%{opacity:0;transform:translate(-50%,10%) scale(.5)}100%{opacity:1;transform:translate(-50%,-50%) scale(1)}}
+.gfx-rar{font:900 13px Inter,sans-serif;letter-spacing:4px;text-transform:uppercase;color:var(--rc);text-shadow:0 0 18px var(--rc)}
+.gfx-icon>.czsw,.gfx-icon>.gp-chip{width:120px;height:120px;border-radius:24px;box-shadow:0 0 0 2px var(--rc),0 0 50px color-mix(in srgb,var(--rc) 60%,transparent)}
+.gfx-icon .ico{width:64px!important;height:64px!important}
+.gfx-name{font:800 34px/1.1 Inter,sans-serif;color:#fff;text-shadow:0 4px 30px #000}
+.gfx-card small{color:#c9c3b4;font-size:14px}
+.gfx-btns{opacity:0;transition:opacity .4s;margin-top:8px;pointer-events:none}
+.gfx.s-done .gfx-btns{opacity:1;pointer-events:auto}
+.gfx.s-done .gfx-skip,.gfx.s-reveal .gfx-skip{opacity:0}
+.gfx-skip{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);color:#ffffff66;font-size:12px;transition:opacity .3s}
+.gfx.s-out{opacity:0;transition:opacity .3s}
 #netbar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:999;background:#3a2a0a;border:1px solid #e9bd55;color:#ffe7a8;font:700 13px Inter,system-ui,sans-serif;padding:6px 14px;border-radius:20px;box-shadow:0 6px 20px #000a}
 .namegate{display:flex;align-items:center;justify-content:center}
 .namegate input{font-size:18px;text-align:center}
@@ -5167,7 +5225,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('/casino.js?v=0382aa6e22').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('/casino.js?v=1cf00aa24c').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -5182,7 +5240,7 @@ function room3d(room){
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
     try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: true }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=0382aa6e22').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=1cf00aa24c').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 // Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
 function room3dLive(room){
@@ -5334,7 +5392,7 @@ function czRoam(on){ if(on===false){ CZ.roam=false; czHint(); return; } if(CZ.sh
 function czNear(ud){
   CZ.near = ud; var el = $('czNear'); if(!el) return;
   if(!ud || CZ.sheet || CP.modal){ el.className='cznear'; return; }
-  var what = ud.kind==='gifts' ? 'Open a holiday gift' : ud.kind==='wheel' ? 'Spin the Grand Wheel' : ud.kind==='shop' ? 'Open the Boutique' : ud.kind==='classic' ? 'Go to Classic FELT' : ud.kind==='door'||ud.kind==='private' ? 'Enter '+(ud.label||'the room') : 'Play '+(CZ_NAMES[ud.game]||(ud.game==='roulette'?'Roulette':ud.game==='slots'?'Slots':'here'));
+  var GG = CP.me && CP.me.gifts, what = ud.kind==='gifts' ? (GG && GG.day<0 ? 'Holiday gifts unlock Monday' : 'Open a holiday gift') : ud.kind==='wheel' ? 'Spin the Grand Wheel' : ud.kind==='shop' ? 'Open the Shop' : ud.kind==='classic' ? 'Go to Classic FELT' : ud.kind==='door'||ud.kind==='private' ? 'Enter '+(ud.label||'the room') : 'Play '+(CZ_NAMES[ud.game]||(ud.game==='roulette'?'Roulette':ud.game==='slots'?'Slots':'here'));
   el.innerHTML = (czTouch()?'':'<kbd>E</kbd>')+esc(what); el.className='cznear on';
 }
 function czStickInit(){
@@ -5816,8 +5874,9 @@ function whatsNewHTML(){
 }
 
 /* ---------- update log ("update book") ---------- */
-var CZ_VER = '4.7';
+var CZ_VER = '4.8';
 var CZ_UPDATES = [
+  ['4.8','Dec 12, 2026','Bigger present openings',['Opening a holiday present is now a full-screen show: it drops in, shakes harder and harder, glows in its rarity color, then bursts open.','Prizes are Rare, Epic or Legendary.','Before Monday the presents show a live countdown and a lock, so you know exactly when they open.','Walk up to the tree or the wheel and the prompt picks the one you are facing.']],
   ['4.7','Dec 12, 2026','Walk and look like a real game',['Click the floor to look around with your mouse. W A S D moves you, A and D step sideways. Press Esc to get your mouse back.','Fixed getting stuck after leaving slots, craps or the wheel. You can always walk away now.','Walkways between tables and machines are wider, so you can squeeze through gaps.','The Boutique is now the Shop. A Get props button at the bottom left takes you straight to props.']],
   ['4.6','Dec 12, 2026','Cleaner table screen on computers',['At a table, your cards and the action buttons now sit side by side along the bottom, so nothing gets cut off on laptop screens.','The table is bigger and the camera keeps every seat above the controls.','Name plates are a little smaller so they overlap less.']],
   ['4.5','Dec 12, 2026','Props you can use',['New Props in the Boutique: a lucky coin, pocket dice, a balloon, a party popper, a card fan, a sparkler and a mini trophy.','Hold one and use it in the casino with F or the button at the bottom left. Flip the coin, roll the dice, pop the popper.','At a table, the spark button shows your prop to everyone at the table, like a coin flip or a dice roll.','The Boutique has a new Mine tab with everything you own.']],
@@ -5863,16 +5922,18 @@ function giftPrizeIcon(p){ if(!p) return ''; if(p.chips) return '<i class="gp-ch
 function giftsHTML(){
   var G = (CP.me && CP.me.gifts) || {opened:[], got:{}, day:-1}, g = CZ.gift, err = CP.err ? '<div class="err">'+esc(CP.err)+'</div>' : '';
   var h = '<button class="czx" data-c="close" aria-label="Close">✕</button><div class="czkick">Holiday gifts</div><h3>'+(G.day<0?'Nine gifts under the tree':G.canOpen?'Pick today’s gift':'You opened today’s gift')+'</h3>'+err;
-  h += '<p class="hint">'+(G.day<0 ? 'Starting Monday, open one present a day, in any order. Everyone gets the same nine.' : G.canOpen ? 'Everyone gets the same nine. Choose one: hats, pets, chips and more.' : 'Next gift in <b>'+cDur(G.next)+'</b>. '+(9-G.opened.length)+' left to open.')+'</p>';
+  if(G.day<0) h += '<div class="gcount"><small>Presents unlock in</small><b id="gCount">'+gDur((G.start||0)-Date.now())+'</b><small>Monday, Dec 14 · one present a day after that</small></div>';
+  h += '<p class="hint">'+(G.day<0 ? 'Everyone gets the same nine: hats, pets, an outfit and chips. Come back Monday to open your first.' : G.canOpen ? 'Everyone gets the same nine. Choose one: hats, pets, chips and more.' : 'Next gift in <b>'+cDur(G.next)+'</b>. '+(9-G.opened.length)+' left to open.')+'</p>';
   h += '<div class="gifts'+(g?' busy':'')+'">';
   for(var i=0;i<9;i++){
-    var op = G.opened.indexOf(i)>=0, w = GIFT_WRAP[i], cls = 'gbox'+(op?' opened':'')+(g&&g.i===i?' '+g.phase:'')+(!op&&G.canOpen&&!g?' can':'');
+    var op = G.opened.indexOf(i)>=0, w = GIFT_WRAP[i], cls = 'gbox'+(G.day<0?' locked':'')+(op?' opened':'')+(g&&g.i===i?' '+g.phase:'')+(!op&&G.canOpen&&!g?' can':'');
     h += '<button class="'+cls+'" data-c="gopen" data-i="'+i+'" style="--w:'+w[0]+';--r:'+w[1]+'"'+(op||!G.canOpen||g?' disabled':'')+'>'+(CZ.giftArt ? '<img class="gimg gb" alt="" src="'+CZ.giftArt.body[i]+'"><img class="gimg gl" alt="" src="'+CZ.giftArt.lid[i]+'"><span class="gshadow"></span>' : '<span class="glid"></span><span class="gbody"></span>');
+    if(G.day<0) h += '<span class="glock">'+ICO.lock+'</span>';
     if(op) h += '<span class="gprize">'+giftPrizeIcon(G.got[i])+'<small>'+esc(giftPrizeName(G.got[i]))+'</small></span>';
     h += '</button>';
   }
   h += '</div>';
-  if(g && (g.phase==='open' || g.phase==='done') && g.prize){
+  if(g && g.phase==='done' && g.prize && !$('gfx')){
     var it = g.prize.item && FELT_SHOP.BY[g.prize.item];
     h += '<div class="greveal'+(g.phase==='done'?' still':'')+'"><div class="rays"></div>'+(CZ.giftArt?'<div class="gstage"><img class="gsb" alt="" src="'+CZ.giftArt.body[g.i]+'"><img class="gsl" alt="" src="'+CZ.giftArt.lid[g.i]+'"><span class="gbeam"></span></div>':'')+'<div class="gcard">'+giftPrizeIcon(g.prize)+'<b>'+esc(giftPrizeName(g.prize))+'</b><small>'+(g.prize.chips?'Added to your bank':'New '+(it?FELT_SHOP.SLOTS.filter(function(s){ return s.key===it.slot; })[0].name.toLowerCase().replace(/s$/,''):'item')+' for your character')+'</small>';
     if(g.phase==='done') h += '<div class="cbtns">'+(it?'<button class="btn gold" data-c="gwear">Wear it</button>':'')+'<button class="btn ghost" data-c="gdone">Nice!</button></div>';
@@ -5885,14 +5946,56 @@ function czGiftArt(){
   var C = window.FELT_CASINO; if(CZ.giftArt || !C || !C.giftArt) return;
   C.giftArt().then(function(a){ if(a && a.body && a.body.length===9){ CZ.giftArt = a; if(CP.modal==='gifts') cRenderModal(); } });
 }
+// how special a prize is: sets the color of the glow and beam in the reveal
+function gDur(ms){ ms = Math.max(0, ms); var t = Math.floor(ms/1000), d = Math.floor(t/86400), h = Math.floor(t%86400/3600), m = Math.floor(t%3600/60), sec = t%60, p = function(n){ return (n<10?'0':'')+n; }; return (d?d+'d ':'')+p(h)+'h '+p(m)+'m '+p(sec)+'s'; }
+setInterval(function(){ var el = $('gCount'); if(!el) return; var G = CP.me && CP.me.gifts; if(!G) return; var left = (G.start||0)-Date.now(); if(left<=0){ czMe(true); el.textContent = 'Now!'; return; } el.textContent = gDur(left); }, 1000);
+var GIFT_RAR = { h_santa:'epic', e_antlers:'rare', b_frost:'epic', x_penguin:'legendary', x_xscarf:'rare', h_elf:'rare' };
+function giftRarity(p){ if(!p) return 'rare'; if(p.chips) return p.chips>=10000?'legendary':p.chips>=5000?'epic':'rare'; return GIFT_RAR[p.item]||'rare'; }
+var GIFT_RNAME = { rare:'Rare', epic:'Epic', legendary:'Legendary' };
+// Opening a present is a little show: it drops in, shakes harder and harder while the glow takes the prize's color,
+// then bursts open with a flash and a beam, and the prize rises out. Click to skip ahead.
 function giftOpen(i){
   if(CZ.gift) return;
-  CZ.gift = {i:i, phase:'shake'}; CP.err=''; cRenderModal(); sound('flip');
-  var t0 = Date.now();
-  cCall('comp.gift', {i:i}).then(function(r){
-    setTimeout(function(){ cGotMe(r); CZ.gift = {i:i, phase:'open', prize:r.prize}; cRenderModal(); sound('win'); try{ confetti(); }catch(x){}
-      setTimeout(function(){ if(CZ.gift && CZ.gift.i===i){ CZ.gift.phase='done'; cRenderModal(); } }, 1500); czMe(true); }, Math.max(0, 750-(Date.now()-t0)));
-  }).catch(function(e){ CZ.gift = null; CP.err = (e&&e.message)||'Couldn’t open that.'; cRenderModal(); });
+  CZ.gift = {i:i, phase:'shake'}; CP.err=''; cRenderModal();
+  var old = $('gfx'); if(old) old.remove();
+  var fx = document.createElement('div'); fx.id = 'gfx'; fx.className = 'gfx s-drop';
+  var w = GIFT_WRAP[i], art = CZ.giftArt;
+  var box = art ? '<img class="gfb" alt="" src="'+art.body[i]+'"><img class="gfl" alt="" src="'+art.lid[i]+'">' : '<span class="gfb css" style="--w:'+w[0]+';--r:'+w[1]+'"></span><span class="gfl css" style="--w:'+w[0]+';--r:'+w[1]+'"></span>';
+  var sparks = ''; for(var k=0;k<28;k++){ var an = (k/28)*360 + Math.random()*10, d = 140+Math.random()*220; sparks += '<i style="--a:'+an.toFixed(0)+'deg;--d:'+d.toFixed(0)+'px;--t:'+(0.5+Math.random()*0.5).toFixed(2)+'s"></i>'; }
+  fx.innerHTML = '<div class="gfx-bg"></div><div class="gfx-rays"></div><div class="gfx-glow"></div><div class="gfx-beam"></div><div class="gfx-box">'+box+'<span class="gfx-sh"></span></div><div class="gfx-sparks">'+sparks+'</div><div class="gfx-flash"></div><div class="gfx-card"></div><div class="gfx-skip">Click to skip</div>';
+  document.body.appendChild(fx);
+  var res = null, t0 = Date.now(), stage = 0, timers = [];
+  function at(ms, f){ timers.push(setTimeout(f, ms)); }
+  function card(){
+    var p = res.prize, it = p.item && FELT_SHOP.BY[p.item], r = giftRarity(p);
+    var sub = p.chips ? 'Added to your bank' : 'New '+(it?FELT_SHOP.SLOTS.filter(function(s){ return s.key===it.slot; })[0].name.toLowerCase().replace(/s$/,''):'item')+' for your character';
+    var c = fx.querySelector('.gfx-card');
+    c.innerHTML = '<div class="gfx-rar">'+GIFT_RNAME[r]+'</div><div class="gfx-icon">'+giftPrizeIcon(p)+'</div><b class="gfx-name">'+(p.chips?'<span id="gfxN">0</span> chips':esc(giftPrizeName(p)))+'</b><small>'+sub+'</small><div class="cbtns gfx-btns">'+(it?'<button class="btn gold" data-gfx="wear">Wear it</button>':'')+'<button class="btn '+(it?'ghost':'gold')+'" data-gfx="done">Nice!</button></div>';
+    if(p.chips){ var n = $('gfxN'), st = performance.now(); (function tick(){ var k = Math.min(1,(performance.now()-st)/900); if(n) n.textContent = fmt(Math.round(p.chips*(1-Math.pow(1-k,3)))); if(k<1) requestAnimationFrame(tick); })(); }
+  }
+  function go(s){
+    if(s<=stage) return; stage = s;
+    if(s===2 && res){ fx.classList.add('r-'+giftRarity(res.prize)); }
+    if(s===3){ fx.classList.add('s-burst'); sound('win'); try{ confetti(); }catch(x){} }
+    if(s===4){ fx.classList.add('s-reveal'); card(); }
+    if(s===5){ fx.classList.add('s-done'); cGotMe(res); CZ.gift = {i:i, phase:'done', prize:res.prize}; cRenderModal(); czMe(true); }
+  }
+  function run(){
+    var d = Math.max(0, 900-(Date.now()-t0));
+    at(d, function(){ fx.classList.add('s-shake'); sound('flip'); });
+    at(d+700, function(){ go(2); sound('flip'); });
+    at(d+1400, function(){ fx.classList.add('s-hard'); sound('flip'); });
+    at(d+2300, function(){ go(3); });
+    at(d+2750, function(){ go(4); });
+    at(d+3900, function(){ go(5); });
+  }
+  fx.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('[data-gfx]');
+    if(b){ var what = b.getAttribute('data-gfx'); timers.forEach(clearTimeout); fx.classList.add('s-out'); setTimeout(function(){ fx.remove(); }, 300); if(what==='wear') giftWear(); else { CZ.gift=null; cRenderModal(); } return; }
+    if(!res) return; timers.forEach(clearTimeout); timers = []; go(2); go(3); at(250, function(){ go(4); }); at(900, function(){ go(5); });
+  });
+  cCall('comp.gift', {i:i}).then(function(r){ res = r; run(); })
+    .catch(function(e){ fx.remove(); CZ.gift = null; CP.err = (e&&e.message)||'Couldn’t open that.'; cRenderModal(); });
 }
 function giftWear(){
   var g = CZ.gift; if(!g || !g.prize || !g.prize.item) return;

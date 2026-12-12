@@ -201,7 +201,7 @@ function czRoam(on){ if(on===false){ CZ.roam=false; czHint(); return; } if(CZ.sh
 function czNear(ud){
   CZ.near = ud; var el = $('czNear'); if(!el) return;
   if(!ud || CZ.sheet || CP.modal){ el.className='cznear'; return; }
-  var what = ud.kind==='gifts' ? 'Open a holiday gift' : ud.kind==='wheel' ? 'Spin the Grand Wheel' : ud.kind==='shop' ? 'Open the Boutique' : ud.kind==='classic' ? 'Go to Classic FELT' : ud.kind==='door'||ud.kind==='private' ? 'Enter '+(ud.label||'the room') : 'Play '+(CZ_NAMES[ud.game]||(ud.game==='roulette'?'Roulette':ud.game==='slots'?'Slots':'here'));
+  var GG = CP.me && CP.me.gifts, what = ud.kind==='gifts' ? (GG && GG.day<0 ? 'Holiday gifts unlock Monday' : 'Open a holiday gift') : ud.kind==='wheel' ? 'Spin the Grand Wheel' : ud.kind==='shop' ? 'Open the Shop' : ud.kind==='classic' ? 'Go to Classic FELT' : ud.kind==='door'||ud.kind==='private' ? 'Enter '+(ud.label||'the room') : 'Play '+(CZ_NAMES[ud.game]||(ud.game==='roulette'?'Roulette':ud.game==='slots'?'Slots':'here'));
   el.innerHTML = (czTouch()?'':'<kbd>E</kbd>')+esc(what); el.className='cznear on';
 }
 function czStickInit(){
@@ -683,8 +683,9 @@ function whatsNewHTML(){
 }
 
 /* ---------- update log ("update book") ---------- */
-var CZ_VER = '4.7';
+var CZ_VER = '4.8';
 var CZ_UPDATES = [
+  ['4.8','Dec 12, 2026','Bigger present openings',['Opening a holiday present is now a full-screen show: it drops in, shakes harder and harder, glows in its rarity color, then bursts open.','Prizes are Rare, Epic or Legendary.','Before Monday the presents show a live countdown and a lock, so you know exactly when they open.','Walk up to the tree or the wheel and the prompt picks the one you are facing.']],
   ['4.7','Dec 12, 2026','Walk and look like a real game',['Click the floor to look around with your mouse. W A S D moves you, A and D step sideways. Press Esc to get your mouse back.','Fixed getting stuck after leaving slots, craps or the wheel. You can always walk away now.','Walkways between tables and machines are wider, so you can squeeze through gaps.','The Boutique is now the Shop. A Get props button at the bottom left takes you straight to props.']],
   ['4.6','Dec 12, 2026','Cleaner table screen on computers',['At a table, your cards and the action buttons now sit side by side along the bottom, so nothing gets cut off on laptop screens.','The table is bigger and the camera keeps every seat above the controls.','Name plates are a little smaller so they overlap less.']],
   ['4.5','Dec 12, 2026','Props you can use',['New Props in the Boutique: a lucky coin, pocket dice, a balloon, a party popper, a card fan, a sparkler and a mini trophy.','Hold one and use it in the casino with F or the button at the bottom left. Flip the coin, roll the dice, pop the popper.','At a table, the spark button shows your prop to everyone at the table, like a coin flip or a dice roll.','The Boutique has a new Mine tab with everything you own.']],
@@ -730,16 +731,18 @@ function giftPrizeIcon(p){ if(!p) return ''; if(p.chips) return '<i class="gp-ch
 function giftsHTML(){
   var G = (CP.me && CP.me.gifts) || {opened:[], got:{}, day:-1}, g = CZ.gift, err = CP.err ? '<div class="err">'+esc(CP.err)+'</div>' : '';
   var h = '<button class="czx" data-c="close" aria-label="Close">✕</button><div class="czkick">Holiday gifts</div><h3>'+(G.day<0?'Nine gifts under the tree':G.canOpen?'Pick today’s gift':'You opened today’s gift')+'</h3>'+err;
-  h += '<p class="hint">'+(G.day<0 ? 'Starting Monday, open one present a day, in any order. Everyone gets the same nine.' : G.canOpen ? 'Everyone gets the same nine. Choose one: hats, pets, chips and more.' : 'Next gift in <b>'+cDur(G.next)+'</b>. '+(9-G.opened.length)+' left to open.')+'</p>';
+  if(G.day<0) h += '<div class="gcount"><small>Presents unlock in</small><b id="gCount">'+gDur((G.start||0)-Date.now())+'</b><small>Monday, Dec 14 · one present a day after that</small></div>';
+  h += '<p class="hint">'+(G.day<0 ? 'Everyone gets the same nine: hats, pets, an outfit and chips. Come back Monday to open your first.' : G.canOpen ? 'Everyone gets the same nine. Choose one: hats, pets, chips and more.' : 'Next gift in <b>'+cDur(G.next)+'</b>. '+(9-G.opened.length)+' left to open.')+'</p>';
   h += '<div class="gifts'+(g?' busy':'')+'">';
   for(var i=0;i<9;i++){
-    var op = G.opened.indexOf(i)>=0, w = GIFT_WRAP[i], cls = 'gbox'+(op?' opened':'')+(g&&g.i===i?' '+g.phase:'')+(!op&&G.canOpen&&!g?' can':'');
+    var op = G.opened.indexOf(i)>=0, w = GIFT_WRAP[i], cls = 'gbox'+(G.day<0?' locked':'')+(op?' opened':'')+(g&&g.i===i?' '+g.phase:'')+(!op&&G.canOpen&&!g?' can':'');
     h += '<button class="'+cls+'" data-c="gopen" data-i="'+i+'" style="--w:'+w[0]+';--r:'+w[1]+'"'+(op||!G.canOpen||g?' disabled':'')+'>'+(CZ.giftArt ? '<img class="gimg gb" alt="" src="'+CZ.giftArt.body[i]+'"><img class="gimg gl" alt="" src="'+CZ.giftArt.lid[i]+'"><span class="gshadow"></span>' : '<span class="glid"></span><span class="gbody"></span>');
+    if(G.day<0) h += '<span class="glock">'+ICO.lock+'</span>';
     if(op) h += '<span class="gprize">'+giftPrizeIcon(G.got[i])+'<small>'+esc(giftPrizeName(G.got[i]))+'</small></span>';
     h += '</button>';
   }
   h += '</div>';
-  if(g && (g.phase==='open' || g.phase==='done') && g.prize){
+  if(g && g.phase==='done' && g.prize && !$('gfx')){
     var it = g.prize.item && FELT_SHOP.BY[g.prize.item];
     h += '<div class="greveal'+(g.phase==='done'?' still':'')+'"><div class="rays"></div>'+(CZ.giftArt?'<div class="gstage"><img class="gsb" alt="" src="'+CZ.giftArt.body[g.i]+'"><img class="gsl" alt="" src="'+CZ.giftArt.lid[g.i]+'"><span class="gbeam"></span></div>':'')+'<div class="gcard">'+giftPrizeIcon(g.prize)+'<b>'+esc(giftPrizeName(g.prize))+'</b><small>'+(g.prize.chips?'Added to your bank':'New '+(it?FELT_SHOP.SLOTS.filter(function(s){ return s.key===it.slot; })[0].name.toLowerCase().replace(/s$/,''):'item')+' for your character')+'</small>';
     if(g.phase==='done') h += '<div class="cbtns">'+(it?'<button class="btn gold" data-c="gwear">Wear it</button>':'')+'<button class="btn ghost" data-c="gdone">Nice!</button></div>';
@@ -752,14 +755,56 @@ function czGiftArt(){
   var C = window.FELT_CASINO; if(CZ.giftArt || !C || !C.giftArt) return;
   C.giftArt().then(function(a){ if(a && a.body && a.body.length===9){ CZ.giftArt = a; if(CP.modal==='gifts') cRenderModal(); } });
 }
+// how special a prize is: sets the color of the glow and beam in the reveal
+function gDur(ms){ ms = Math.max(0, ms); var t = Math.floor(ms/1000), d = Math.floor(t/86400), h = Math.floor(t%86400/3600), m = Math.floor(t%3600/60), sec = t%60, p = function(n){ return (n<10?'0':'')+n; }; return (d?d+'d ':'')+p(h)+'h '+p(m)+'m '+p(sec)+'s'; }
+setInterval(function(){ var el = $('gCount'); if(!el) return; var G = CP.me && CP.me.gifts; if(!G) return; var left = (G.start||0)-Date.now(); if(left<=0){ czMe(true); el.textContent = 'Now!'; return; } el.textContent = gDur(left); }, 1000);
+var GIFT_RAR = { h_santa:'epic', e_antlers:'rare', b_frost:'epic', x_penguin:'legendary', x_xscarf:'rare', h_elf:'rare' };
+function giftRarity(p){ if(!p) return 'rare'; if(p.chips) return p.chips>=10000?'legendary':p.chips>=5000?'epic':'rare'; return GIFT_RAR[p.item]||'rare'; }
+var GIFT_RNAME = { rare:'Rare', epic:'Epic', legendary:'Legendary' };
+// Opening a present is a little show: it drops in, shakes harder and harder while the glow takes the prize's color,
+// then bursts open with a flash and a beam, and the prize rises out. Click to skip ahead.
 function giftOpen(i){
   if(CZ.gift) return;
-  CZ.gift = {i:i, phase:'shake'}; CP.err=''; cRenderModal(); sound('flip');
-  var t0 = Date.now();
-  cCall('comp.gift', {i:i}).then(function(r){
-    setTimeout(function(){ cGotMe(r); CZ.gift = {i:i, phase:'open', prize:r.prize}; cRenderModal(); sound('win'); try{ confetti(); }catch(x){}
-      setTimeout(function(){ if(CZ.gift && CZ.gift.i===i){ CZ.gift.phase='done'; cRenderModal(); } }, 1500); czMe(true); }, Math.max(0, 750-(Date.now()-t0)));
-  }).catch(function(e){ CZ.gift = null; CP.err = (e&&e.message)||'Couldn’t open that.'; cRenderModal(); });
+  CZ.gift = {i:i, phase:'shake'}; CP.err=''; cRenderModal();
+  var old = $('gfx'); if(old) old.remove();
+  var fx = document.createElement('div'); fx.id = 'gfx'; fx.className = 'gfx s-drop';
+  var w = GIFT_WRAP[i], art = CZ.giftArt;
+  var box = art ? '<img class="gfb" alt="" src="'+art.body[i]+'"><img class="gfl" alt="" src="'+art.lid[i]+'">' : '<span class="gfb css" style="--w:'+w[0]+';--r:'+w[1]+'"></span><span class="gfl css" style="--w:'+w[0]+';--r:'+w[1]+'"></span>';
+  var sparks = ''; for(var k=0;k<28;k++){ var an = (k/28)*360 + Math.random()*10, d = 140+Math.random()*220; sparks += '<i style="--a:'+an.toFixed(0)+'deg;--d:'+d.toFixed(0)+'px;--t:'+(0.5+Math.random()*0.5).toFixed(2)+'s"></i>'; }
+  fx.innerHTML = '<div class="gfx-bg"></div><div class="gfx-rays"></div><div class="gfx-glow"></div><div class="gfx-beam"></div><div class="gfx-box">'+box+'<span class="gfx-sh"></span></div><div class="gfx-sparks">'+sparks+'</div><div class="gfx-flash"></div><div class="gfx-card"></div><div class="gfx-skip">Click to skip</div>';
+  document.body.appendChild(fx);
+  var res = null, t0 = Date.now(), stage = 0, timers = [];
+  function at(ms, f){ timers.push(setTimeout(f, ms)); }
+  function card(){
+    var p = res.prize, it = p.item && FELT_SHOP.BY[p.item], r = giftRarity(p);
+    var sub = p.chips ? 'Added to your bank' : 'New '+(it?FELT_SHOP.SLOTS.filter(function(s){ return s.key===it.slot; })[0].name.toLowerCase().replace(/s$/,''):'item')+' for your character';
+    var c = fx.querySelector('.gfx-card');
+    c.innerHTML = '<div class="gfx-rar">'+GIFT_RNAME[r]+'</div><div class="gfx-icon">'+giftPrizeIcon(p)+'</div><b class="gfx-name">'+(p.chips?'<span id="gfxN">0</span> chips':esc(giftPrizeName(p)))+'</b><small>'+sub+'</small><div class="cbtns gfx-btns">'+(it?'<button class="btn gold" data-gfx="wear">Wear it</button>':'')+'<button class="btn '+(it?'ghost':'gold')+'" data-gfx="done">Nice!</button></div>';
+    if(p.chips){ var n = $('gfxN'), st = performance.now(); (function tick(){ var k = Math.min(1,(performance.now()-st)/900); if(n) n.textContent = fmt(Math.round(p.chips*(1-Math.pow(1-k,3)))); if(k<1) requestAnimationFrame(tick); })(); }
+  }
+  function go(s){
+    if(s<=stage) return; stage = s;
+    if(s===2 && res){ fx.classList.add('r-'+giftRarity(res.prize)); }
+    if(s===3){ fx.classList.add('s-burst'); sound('win'); try{ confetti(); }catch(x){} }
+    if(s===4){ fx.classList.add('s-reveal'); card(); }
+    if(s===5){ fx.classList.add('s-done'); cGotMe(res); CZ.gift = {i:i, phase:'done', prize:res.prize}; cRenderModal(); czMe(true); }
+  }
+  function run(){
+    var d = Math.max(0, 900-(Date.now()-t0));
+    at(d, function(){ fx.classList.add('s-shake'); sound('flip'); });
+    at(d+700, function(){ go(2); sound('flip'); });
+    at(d+1400, function(){ fx.classList.add('s-hard'); sound('flip'); });
+    at(d+2300, function(){ go(3); });
+    at(d+2750, function(){ go(4); });
+    at(d+3900, function(){ go(5); });
+  }
+  fx.addEventListener('click', function(e){
+    var b = e.target.closest && e.target.closest('[data-gfx]');
+    if(b){ var what = b.getAttribute('data-gfx'); timers.forEach(clearTimeout); fx.classList.add('s-out'); setTimeout(function(){ fx.remove(); }, 300); if(what==='wear') giftWear(); else { CZ.gift=null; cRenderModal(); } return; }
+    if(!res) return; timers.forEach(clearTimeout); timers = []; go(2); go(3); at(250, function(){ go(4); }); at(900, function(){ go(5); });
+  });
+  cCall('comp.gift', {i:i}).then(function(r){ res = r; run(); })
+    .catch(function(e){ fx.remove(); CZ.gift = null; CP.err = (e&&e.message)||'Couldn’t open that.'; cRenderModal(); });
 }
 function giftWear(){
   var g = CZ.gift; if(!g || !g.prize || !g.prize.item) return;

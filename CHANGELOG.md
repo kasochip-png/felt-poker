@@ -2,6 +2,10 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v4.8 · Bigger present openings (Dec 12, 2026)
+- Full-screen #gfx sequence (drop, shake, hard shake with rarity glow, flash + sparks + beam + lid fly, prize card with count-up). Click skips. Rarity per prize (GIFT_RAR).
+- Locked state: live countdown #gCount (gDur), lock badges. Near prompt prefers what you face. e2e/gifts.js (locked|open, GIFT_START_MS for open).
+
 ## v4.7 · Walk and look like a real game (Dec 12, 2026)
 - Mouse look with pointer lock (click the floor while walking; click/E plays the nearby game; Esc frees the mouse). A/D strafe, arrows turn.
 - Collision rewrite: tight boxes per object (round wheel), resolve() pushes out even from inside a box; unstick() on roam start fixes the frozen-after-slots bug.
