@@ -2,6 +2,11 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v4.7 · Walk and look like a real game (Dec 12, 2026)
+- Mouse look with pointer lock (click the floor while walking; click/E plays the nearby game; Esc frees the mouse). A/D strafe, arrows turn.
+- Collision rewrite: tight boxes per object (round wheel), resolve() pushes out even from inside a box; unstick() on roam start fixes the frozen-after-slots bug.
+- Shop button + Get props chip; 3D sign SHOP. e2e/walk.js enters and leaves every game and checks you can still walk, plus floor reachability.
+
 ## v4.6 · Cleaner table screen on computers (Dec 12, 2026)
 - Desktop in3d: #stage absolute over .main, dock pinned to the bottom as one band (cards+odds | actions), tray hidden, seat plates scale .88.
 - Seated camera starts closer and backs off until seats sit above a 250px control band (lim from innerHeight).

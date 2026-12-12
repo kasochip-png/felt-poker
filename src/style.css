@@ -1028,3 +1028,5 @@ button.crx:active:not(:disabled){transform:scale(.97)}
 }
 /* Classic FELT with the casino available: two tiles share the row evenly */
 .tiles > .t-quick + .t-host:last-child{grid-column:1/-1}
+.czhint.on.dim{opacity:.6}
+.czprop.get{border-style:dashed}

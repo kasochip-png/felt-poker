@@ -120,7 +120,7 @@ function czFail(){ CZ.failed = true; if(czIsOn()){ L.view = 'home'; renderLandin
 function czMount(){
   var host = $('czc'), C = window.FELT_CASINO; if(!host || !C) return;
   try{
-    C.mount(host, { theme: czTheme(), lite: czLite(), aa: true, thirdPerson: true, onPick: czPick, onHover: czHover, onTick: czTick, onNear: czNear, onRoam: czRoam, onProp: function(r){ if(r && r.text) setTimeout(function(){ toast(r.text); }, r.delay||0); } });
+    C.mount(host, { theme: czTheme(), lite: czLite(), aa: true, thirdPerson: true, onPick: czPick, onHover: czHover, onTick: czTick, onNear: czNear, onRoam: czRoam, onLock: function(on){ CZ.locked = on; czHint(); }, onProp: function(r){ if(r && r.text) setTimeout(function(){ toast(r.text); }, r.delay||0); } });
     setTimeout(czGiftArt, 4000);
     czStickInit();
   }catch(e){ console.error(e); czFail(); return; }
@@ -216,7 +216,8 @@ function czStickInit(){
 function czPropPaint(){
   var el = $('czProp'); if(!el) return;
   var id = CP.me && CP.me.look && CP.me.look.hand, it = id && window.FELT_SHOP.BY[id];
-  if(!it || CZ.sheet || CP.modal){ el.className = 'czprop'; return; }
+  if(CZ.sheet || CP.modal || !CP.me){ el.className = 'czprop'; return; }
+  if(!it){ var g = ICO.s_hand+'<span>Get props</span>'; if(el._h!==g){ el._h = g; el.innerHTML = g; } el.className = 'czprop on get'; return; }
   var h = (czTouch()?'':'<kbd>F</kbd>')+ICO.s_hand+'<span>'+esc(it.verb||'Use')+'</span>';
   if(el._h!==h){ el._h = h; el.innerHTML = h; } el.className = 'czprop on';
 }
@@ -225,7 +226,7 @@ function czHint(){
   var el = $('czHint'); if(!el) return;
   if(CZ.sheet || CP.modal){ el.className='czhint'; return; }
   el.className='czhint on';
-  if(CZ.roam){ el.className='czhint'; return; }
+  if(CZ.roam){ if(czTouch() || !CP.me){ el.className='czhint'; return; } el.innerHTML = CZ.locked ? '<b>W A S D</b> move · mouse looks · <b>E</b> or click to play · <b>Esc</b> frees the mouse' : 'Click the floor to look around with the mouse · <b>W A S D</b> to move'; el.className='czhint on'+(CZ.locked?' dim':''); return; }
   el.innerHTML = CP.me ? (czTouch()?'Tap a table or use the stick to walk':'Tap a table, or walk with <b>W A S D</b>') : 'Tap anywhere to play · new players start with <b>10,000</b> chips';
 }
 function czTop(){
@@ -237,7 +238,7 @@ function czTop(){
     var ns = cNextSpin();
     h += '<button class="czpill" data-cz="wheel" title="Your bank">'+ICO.chip+'<b>'+fmt(CP.me.player.bank)+'</b>'+(ns<=0?'<i class="czdot" title="Free spin ready"></i>':'')+'</button>';
     h += '<button class="czbtn inv" data-c="invite" title="Invite friends for bonus chips">'+ICO.gift+'<span>+'+fmt(((CP.me.refer||{}).bonus)||1000)+'</span></button>';
-    h += '<button class="czbtn" data-cz="shop" title="Boutique">'+ICO.hanger+'<span>Style</span></button>';
+    h += '<button class="czbtn" data-cz="shop" title="Shop: props, outfits and hats">'+ICO.hanger+'<span>Shop</span></button>';
   } else h += '<button class="czbtn gold" data-cz="signin">Sign in</button>';
   h += '<button class="czbtn ic" data-cz="menu" aria-label="Menu">'+ICO.menu+(czUpdNew()?'<i class="czdot"></i>':'')+'</button>';
   if(el._h!==h){ el._h = h; el.innerHTML = h; }
@@ -452,7 +453,7 @@ document.addEventListener('click', function(e){
   if(c==='back'){ czBack(); return; }
   if(c==='near'){ var C0 = window.FELT_CASINO; if(C0) C0.useNear(); return; }
   if(c==='fnjoin'){ czFnJoin(); return; }
-  if(c==='prop'){ var Cp = window.FELT_CASINO; if(Cp && Cp.useProp) Cp.useProp(); return; }
+  if(c==='prop'){ var Cp = window.FELT_CASINO; if(!(CP.me && CP.me.look && CP.me.look.hand)){ if(CP.me){ CZ.shopTab='hand'; czShop(); } return; } if(Cp && Cp.useProp) Cp.useProp(); return; }
   if(c==='fnx'){ CZFN = null; czFnPaint(); return; }
   if(c==='menu'){ if(CZ.sheet==='shop') czBack(); CZ.sheet = CZ.sheet==='menu' ? null : 'menu'; czRender(); return; }
   if(c==='theme'){ CZ.sheet='theme'; czRender(); return; }
@@ -682,8 +683,9 @@ function whatsNewHTML(){
 }
 
 /* ---------- update log ("update book") ---------- */
-var CZ_VER = '4.6';
+var CZ_VER = '4.7';
 var CZ_UPDATES = [
+  ['4.7','Dec 12, 2026','Walk and look like a real game',['Click the floor to look around with your mouse. W A S D moves you, A and D step sideways. Press Esc to get your mouse back.','Fixed getting stuck after leaving slots, craps or the wheel. You can always walk away now.','Walkways between tables and machines are wider, so you can squeeze through gaps.','The Boutique is now the Shop. A Get props button at the bottom left takes you straight to props.']],
   ['4.6','Dec 12, 2026','Cleaner table screen on computers',['At a table, your cards and the action buttons now sit side by side along the bottom, so nothing gets cut off on laptop screens.','The table is bigger and the camera keeps every seat above the controls.','Name plates are a little smaller so they overlap less.']],
   ['4.5','Dec 12, 2026','Props you can use',['New Props in the Boutique: a lucky coin, pocket dice, a balloon, a party popper, a card fan, a sparkler and a mini trophy.','Hold one and use it in the casino with F or the button at the bottom left. Flip the coin, roll the dice, pop the popper.','At a table, the spark button shows your prop to everyone at the table, like a coin flip or a dice roll.','The Boutique has a new Mine tab with everything you own.']],
   ['4.4','Dec 12, 2026','Know when friends sit down',['When a friend sits down at a casino table, you get a card at the top of the screen with their table number and a Join button.','Your friends list shows the table number your friends are playing at.']],

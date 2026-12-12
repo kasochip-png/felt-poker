@@ -716,7 +716,7 @@ function boutique(x, z) {
     const a = avatar(lk, {}); a.userData.dyn = true; a.position.set(-1.9 + k * 1.9, 0.4, -0.6); a.scale.setScalar(1.1); g.add(a); const sp = k; anim.push(t => { a.rotation.y = Math.sin(t * 0.0006 + sp * 2) * 0.6; }); });
   const backW = new THREE.Mesh(new RoundedBoxGeometry(6.4, 3.6, 0.3, 3, 0.1), new THREE.MeshPhysicalMaterial({ color: T.dark ? 0xf7f1e8 : 0x3a1a10, roughness: 0.4, clearcoat: 0.6 })); backW.position.set(0, 1.8, -1.9); g.add(backW);
   const arch = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.09, 10, 64, Math.PI), M.gold); arch.position.set(0, 3.4, -1.7); g.add(arch);
-  const sg = new THREE.Mesh(new THREE.PlaneGeometry(5, 1.25), new THREE.MeshBasicMaterial({ map: signTex('BOUTIQUE', T.sign[1], 'Characters · hats · props'), transparent: true, toneMapped: false, depthWrite: false })); sg.position.set(0, 4.3, -1.6); g.add(sg);
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(5, 1.25), new THREE.MeshBasicMaterial({ map: signTex("SHOP", T.sign[1], "Props · outfits · hats"), transparent: true, toneMapped: false, depthWrite: false })); sg.position.set(0, 4.3, -1.6); g.add(sg);
   hoverRing(g, 4.4, 3.4); g.userData.ring.position.z = 0.4; decal(M.pool, x, z + 0.5, 9, 7, 0.005);
   shadowy(g); return g;
 }
@@ -1365,7 +1365,7 @@ function pathTo(dst) {
   return out;
 }
 function travel(o) {
-  if (roam) endRoam();
+  unlockMouse(); if (roam) endRoam();
   const ud = o.userData, dst = standPoint(o), path = pathTo(dst);
   let len = 0; for (let i = 1; i < path.length; i++) len += path[i].distanceTo(path[i - 1]);
   const dur = lite ? Math.min(1100, 400 + len * 18) : Math.min(2000, 700 + len * 28);
@@ -1396,40 +1396,54 @@ function standUp() {
 const keys = {}, stick = { x: 0, y: 0 };
 let solids = [], roam = null, roamYaw = 0, roamPitch = 0, roamZoom = 1, obst = null, nearObj = null;
 function obstacles() {
-  // one circle per thing you can bump into, sized from its footprint
+  // a box (or a circle for round things) per thing you can bump into, sized tight to its footprint
   if (obst) return obst; obst = [];
   const b = new THREE.Box3(), c = new THREE.Vector3(), sz = new THREE.Vector3();
-  for (const o of picks) { b.setFromObject(o); b.getCenter(c); b.getSize(sz); const k = o.userData.kind; if (k === 'door' || k === 'private' || k === 'classic') continue; obst.push({ x: c.x, z: c.z, r: Math.min(5.2, Math.max(sz.x, sz.z) * (k === 'wheel' ? 0.42 : 0.5)) + 0.35, rx: sz.x / 2 + 0.4, rz: sz.z / 2 + 0.4, box: k === 'shop' || (o.userData.game === 'slots') }); }
+  for (const o of picks) { b.setFromObject(o); b.getCenter(c); b.getSize(sz); const k = o.userData.kind; if (k === 'door' || k === 'private' || k === 'classic') continue;
+    if (k === 'wheel') obst.push({ x: c.x, z: c.z, r: Math.min(5.2, Math.max(sz.x, sz.z) * 0.42) + 0.2 });
+    else obst.push({ x: c.x, z: c.z, rx: Math.max(0.3, sz.x / 2 - 0.15), rz: Math.max(0.3, sz.z / 2 - 0.15), box: true }); }
   for (const b of solids) obst.push(Object.assign({ box: true }, b));
   return obst;
 }
+const ME_R = 0.38;
+// push a point out of everything it overlaps (also gets you out if you somehow ended up inside)
+function resolve(nx, nz) {
+  for (let pass = 0; pass < 3; pass++) for (const o of obstacles()) {
+    if (o.box) {
+      const px = Math.max(o.x - o.rx, Math.min(o.x + o.rx, nx)), pz = Math.max(o.z - o.rz, Math.min(o.z + o.rz, nz)), dx = nx - px, dz = nz - pz, dd = Math.hypot(dx, dz);
+      if (dd >= ME_R) continue;
+      if (dd > 1e-4) { nx = px + dx / dd * ME_R; nz = pz + dz / dd * ME_R; continue; }
+      // inside the box: leave by the nearest side
+      const l = nx - (o.x - o.rx), r = (o.x + o.rx) - nx, f = nz - (o.z - o.rz), bk = (o.z + o.rz) - nz, m = Math.min(l, r, f, bk);
+      if (m === l) nx = o.x - o.rx - ME_R; else if (m === r) nx = o.x + o.rx + ME_R; else if (m === f) nz = o.z - o.rz - ME_R; else nz = o.z + o.rz + ME_R;
+    } else { const dx = nx - o.x, dz = nz - o.z, dd = Math.hypot(dx, dz), rr = o.r + ME_R - 0.2; if (dd < rr) { nx = o.x + dx / (dd || 1) * rr; nz = o.z + (dd ? dz / dd : 1) * rr; } }
+  }
+  return [Math.max(-WALL_X + 1, Math.min(WALL_X - 1, nx)), Math.max(WALL_Z + 1.2, Math.min(FRONT_Z - 1, nz))];
+}
 function inputDir() {
-  let x = (keys.d || keys.arrowright ? 1 : 0) - (keys.a || keys.arrowleft ? 1 : 0), z = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0);
-  if (Math.abs(stick.x) + Math.abs(stick.y) > 0.08) { x = stick.x; z = stick.y; }
+  let x = (keys.d ? 1 : 0) - (keys.a ? 1 : 0), z = (keys.s || keys.arrowdown ? 1 : 0) - (keys.w || keys.arrowup ? 1 : 0), tx = (keys.arrowright ? 1 : 0) - (keys.arrowleft ? 1 : 0);
+  // the touch stick turns with sideways motion and walks with up / down
+  if (Math.abs(stick.x) + Math.abs(stick.y) > 0.08) { tx = stick.x; z = stick.y; x = 0; }
   const l = Math.hypot(x, z); if (l > 1) { x /= l; z /= l; }
-  return { x, z, l: Math.min(1, l) };
+  return { x, z, tx, l: Math.min(1, l) };
 }
 function roamStep(t, dt) {
   const d = inputDir();
-  if (d.l < 0.01 && !roam) return false;
+  if (d.l < 0.01 && Math.abs(d.tx) < 0.01 && !roam) return false;
   if (!me || bd || shopFocus || (camAnim && !camAnim.home) || walk || wheelSpin || camHeld) return false;
-  if (!roam) { roam = { cam: cam.position.clone(), look: lookNow.clone() }; if (seated) { standUp(); if (lastStand) { mePos.copy(lastStand); } } camAnim = null; }
+  if (!roam) { roam = { cam: cam.position.clone(), look: lookNow.clone() }; if (seated) { standUp(); if (lastStand) { mePos.copy(lastStand); } } camAnim = null; unstick(); }
   const sec = Math.min(0.05, dt / 1000), sp = 7.5 * sec;
-  // A / D (and left / right, or the stick sideways) turn you; W / S walk forward and back
-  if (Math.abs(d.x) > 0.01) { roamYaw -= d.x * 2.6 * sec; me.rotation.y = roamYaw + Math.PI; }
-  if (Math.abs(d.z) > 0.01) {
+  // W / S walk, A / D step sideways, the mouse (or arrow keys) turns you
+  if (Math.abs(d.tx) > 0.01) roamYaw -= d.tx * 2.4 * sec;
+  if (d.l > 0.01) {
     const cy = Math.cos(roamYaw), sy = Math.sin(roamYaw);
-    let vx = d.z * sy * sp, vz = d.z * cy * sp;
-    let nx = mePos.x + vx, nz = mePos.z + vz;
-    for (const o of obstacles()) {
-      if (o.box) { const px = Math.max(o.x - o.rx, Math.min(o.x + o.rx, nx)), pz = Math.max(o.z - o.rz, Math.min(o.z + o.rz, nz)); const dx = nx - px, dz = nz - pz, dd = Math.hypot(dx, dz); if (dd < 0.45) { if (dd < 1e-4) { nx = mePos.x; nz = mePos.z; } else { nx = px + dx / dd * 0.45; nz = pz + dz / dd * 0.45; } } }
-      else { const dx = nx - o.x, dz = nz - o.z, dd = Math.hypot(dx, dz); if (dd < o.r) { nx = o.x + dx / (dd || 1) * o.r; nz = o.z + dz / (dd || 1) * o.r; } }
-    }
-    nx = Math.max(-WALL_X + 1, Math.min(WALL_X - 1, nx)); nz = Math.max(WALL_Z + 1.2, Math.min(FRONT_Z - 1, nz));
+    const vx = (d.z * sy + d.x * cy) * sp, vz = (d.z * cy - d.x * sy) * sp;
+    const [nx, nz] = resolve(mePos.x + vx, mePos.z + vz);
     mePos.set(nx, 0, nz);
-    me.position.set(mePos.x, Math.abs(Math.sin(t * 0.018)) * 0.16 * Math.abs(d.z), mePos.z);
-  } else me.position.y *= 0.8;
-  { let dr = roamYaw + Math.PI - me.rotation.y; while (dr > Math.PI) dr -= Math.PI * 2; while (dr < -Math.PI) dr += Math.PI * 2; me.rotation.y += dr * (1 - Math.exp(-dt / 60)); }
+    me.position.set(mePos.x, Math.abs(Math.sin(t * 0.018)) * 0.16 * d.l, mePos.z);
+    roam.face = d.z > 0.3 ? null : Math.atan2(vx, vz);
+  } else { me.position.y *= 0.8; roam.face = null; }
+  { let dr = (roam && roam.face != null ? roam.face : roamYaw + Math.PI) - me.rotation.y; while (dr > Math.PI) dr -= Math.PI * 2; while (dr < -Math.PI) dr += Math.PI * 2; me.rotation.y += dr * (1 - Math.exp(-dt / 60)); }
   if (meTag) meTag.position.set(mePos.x, 2.5 + me.position.y, mePos.z);
   // follow camera: behind and above, turned by roamYaw
   // drag to orbit and tilt, scroll or pinch to zoom
@@ -1452,9 +1466,10 @@ function roamStep(t, dt) {
   if (nb !== nearObj) { nearObj = nb; setHover(nb); if (opts.onNear) opts.onNear(nb ? pub(nb.userData) : null); }
   return true;
 }
-function startRoam() { if (roam || !me) return; roam = { t: performance.now() }; me.rotation.y = roamYaw + Math.PI; if (opts.onRoam) opts.onRoam(true); }
+function unstick() { if (!me) return; const [x, z] = resolve(mePos.x, mePos.z); mePos.set(x, 0, z); me.position.x = x; me.position.z = z; }
+function startRoam() { if (roam || !me) return; roam = { t: performance.now() }; unstick(); me.rotation.y = roamYaw + Math.PI; if (opts.onRoam) opts.onRoam(true); }
 function useNear() { if (roam && nearObj && !walk && !camAnim) { const o = nearObj; endRoam(); travel(o); return true; } return false; }
-function endRoam() { const was = !!roam; roam = null; if (nearObj) { nearObj = null; if (opts.onNear) opts.onNear(null); } if (was && opts.onRoam) opts.onRoam(false); }
+function endRoam() { unlockMouse(); const was = !!roam; roam = null; if (nearObj) { nearObj = null; if (opts.onNear) opts.onNear(null); } if (was && opts.onRoam) opts.onRoam(false); }
 function onKey(e) {
   if (!mounted || !mounted.isConnected || bd) return;
   const tg = e.target; if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT' || tg.isContentEditable)) return;
@@ -1463,7 +1478,7 @@ function onKey(e) {
   if (down && (k === 'e' || k === 'enter' || k === ' ') && roam) { if (useNear()) e.preventDefault(); }
   if (down && k === 'f' && !e.repeat) { const r = useProp(); if (r && opts.onProp) opts.onProp(r); }
   if (down && k === 'q') roamYaw += 0.35; if (down && k === 'r') roamYaw -= 0.35;
-  if (down && k === 'escape' && roam) { endRoam(); goHome(); }
+  if (down && k === 'escape' && roam && performance.now() - unlockedAt > 400) { endRoam(); goHome(); }
 }
 function setStick(x, y) { stick.x = x; stick.y = y; if ((x || y) && opts.onRoam && !roam) opts.onRoam(true); }
 /* ---------------- seated: the casino behind a table you're playing at ---------------- */
@@ -1566,8 +1581,15 @@ function walkStep(t) {
   if (k >= 1) { const s = walk.sit; walk = null; me.position.y = 0; if (s) sitDown(s); }
 }
 let down = null, moved = 0;
-function onDown(e) { down = { x: e.clientX, y: e.clientY, pan: panTarget, yaw: roamYaw, pitch: roamPitch, by: bd ? bd.ty : 0, bp: bd ? bd.tp : 0 }; moved = 0; }
+// mouse look: click the floor while walking and the mouse turns you (Esc gives the mouse back)
+const locked = () => !!(R && document.pointerLockElement === R.domElement);
+function lockMouse() { if (!R || locked() || !roam || bd || !R.domElement.requestPointerLock) return; try { const p = R.domElement.requestPointerLock(); if (p && p.catch) p.catch(() => {}); } catch (e) {} }
+function unlockMouse() { if (locked()) try { document.exitPointerLock(); } catch (e) {} }
+let unlockedAt = 0;
+document.addEventListener('pointerlockchange', () => { if (!locked()) unlockedAt = performance.now(); if (opts && opts.onLock) opts.onLock(locked()); if (!locked()) for (const k in keys) keys[k] = keys[k] && document.hasFocus(); });
+function onDown(e) { if (locked()) { down = null; if (e.button === 0) useNear(); return; } down = { x: e.clientX, y: e.clientY, pan: panTarget, yaw: roamYaw, pitch: roamPitch, by: bd ? bd.ty : 0, bp: bd ? bd.tp : 0 }; moved = 0; }
 function onMove(e) {
+  if (locked()) { if (roam) { roamYaw -= (e.movementX || 0) * 0.0026; roamPitch = Math.max(-0.42, Math.min(0.7, roamPitch + (e.movementY || 0) * 0.0022)); } return; }
   if (bd) { if (down) { const dx = e.clientX - down.x, dy = e.clientY - down.y; moved = Math.max(moved, Math.abs(dx) + Math.abs(dy)); bd.ty = down.by - dx * 0.005; bd.tp = Math.max(-1.2, Math.min(0.45, down.bp + dy * 0.004)); } return; }
   if (down && roam) { const dx = e.clientX - down.x, dy = e.clientY - down.y; moved = Math.max(moved, Math.abs(dx) + Math.abs(dy)); if (moved > 6) { roamYaw = down.yaw - dx * 0.006; roamPitch = Math.max(-0.42, Math.min(0.7, down.pitch + dy * 0.004)); } return; }
   if (down) { const dx = e.clientX - down.x; moved = Math.max(moved, Math.abs(dx) + Math.abs(e.clientY - down.y)); if (moved > 6 && !camAnim && !shopFocus) { panTarget = Math.max(-16, Math.min(16, down.pan - dx * (34 / innerWidth))); R.domElement.style.cursor = 'grabbing'; needs = true; } return; }
@@ -1576,6 +1598,7 @@ function onMove(e) {
   setHover(pickAt(e.clientX, e.clientY));
 }
 function onUp(e) {
+  if (locked()) return;
   if (bd) { down = null; bd.rel = performance.now(); return; }
   const wasTap = down && moved < 8; down = null; if (!R) return; R.domElement.style.cursor = hoverObj ? 'pointer' : 'grab';
   // a tap still works while the camera glides home; only a walk or the boutique close-up blocks it
@@ -1584,6 +1607,7 @@ function onUp(e) {
   // fingers are wide: if the exact point missed, try a small ring around it
   if (!o && e.pointerType !== 'mouse') for (const [dx, dy] of [[0, -14], [0, 14], [-14, 0], [14, 0], [-10, -10], [10, -10], [-10, 10], [10, 10]]) { o = pickAt(e.clientX + dx, e.clientY + dy); if (o) break; }
   if (o) { setHover(o); travel(o); }
+  else if (roam && e.pointerType === 'mouse') lockMouse();
 }
 const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 function frame(t) {
@@ -1673,7 +1697,7 @@ function mount(el, o) {
   if (opts.thirdPerson) { roamYaw = 0; startRoam(); const off = new THREE.Vector3(0, 3.9, 6.6); cam.position.copy(mePos).add(off); lookNow.set(mePos.x, 1.9, mePos.z - 5); cam.lookAt(lookNow); }
   if (!raf) raf = requestAnimationFrame(frame);
 }
-function unmount() { mounted = null; walk = null; camAnim = null; if (R && R.domElement.parentNode) R.domElement.parentNode.removeChild(R.domElement); if (raf) { cancelAnimationFrame(raf); raf = 0; } }
+function unmount() { unlockMouse(); mounted = null; walk = null; camAnim = null; if (R && R.domElement.parentNode) R.domElement.parentNode.removeChild(R.domElement); if (raf) { cancelAnimationFrame(raf); raf = 0; } }
 function setTheme(k) { if (!THEMES[k] || !R) return; themeKey = k; T = THEMES[k]; build(); scene.userData.theme = k; scene.userData.lite = lite; resize(); }
 function goHome(cb) {
   if (!cam) return; if (roam) endRoam(); if (!opts.thirdPerson) roamYaw = 0; camHeld = false; shopFocus = false; if (seated) { standUp(); if (me && lastStand) { mePos.copy(lastStand); me.position.set(mePos.x, 0, mePos.z); if (meTag) meTag.position.set(mePos.x, 2.5, mePos.z); } } const h = homePose();
@@ -1695,5 +1719,5 @@ function screenOf(kind, game) {
 function snapshot() { if (composer) composer.render(); else R.render(scene, cam); return R.domElement.toDataURL('image/jpeg', 0.85); }
 
 window.FELT_CASINO = { mount, unmount, setTheme, setLive, setMe, goHome, hold, focusShop, spinWheel, snapshot, avatar, screenOf, pan: x => { panTarget = Math.max(-16, Math.min(16, x)); },
-  useProp() { const r = useProp(); if (r && opts.onProp) opts.onProp(r); return r; }, get prop() { return (me && me.userData.prop) || null; }, THEMES: Object.keys(THEMES).map(k => ({ key: k, name: THEMES[k].name })), get quality() { return { dpr: Q.dpr, bloom: Q.bloom && !!composer, shadows: !!(R && R.shadowMap.enabled), step: Q.step }; }, get roaming() { return !!roam; }, setGifts, giftArt,  backdrop, lookAround, seatPeople, tableToScreen, tableBox, setInset, tableNum(code) { const o = code && picks.find(p => p.userData.kind === 'table' && p.userData.code === code); return o ? o.userData.num || null : null; }, get mountedOn() { return mounted; }, setStick, useNear, get meshes() { const m = {}; scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isSprite || o.isLine) && o.visible) { let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; const k = (top.userData.kind || top.userData.inst || top.type) + ":" + (o.geometry ? o.geometry.type : o.type); m[k] = (m[k] || 0) + 1; } }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 40); }, get stats() { if (R) { R.info.autoReset = false; R.info.reset(); R.render(scene, cam); R.info.autoReset = true; } return R ? { calls: R.info.render.calls, tris: R.info.render.triangles, geos: R.info.memory.geometries, tex: R.info.memory.textures, progs: R.info.programs ? R.info.programs.length : 0, lights: (() => { let n = 0; scene.traverse(o => { if (o.isLight) n++; }); return n; })(), shadowLights: (() => { let n = 0; scene.traverse(o => { if (o.isLight && o.castShadow) n++; }); return n; })() } : null; }, debugCam(p, l, f) { if (roam) endRoam(); camAnim = null; camHeld = true; cam.position.set(p[0], p[1], p[2]); lookNow.set(l[0], l[1], l[2]); cam.fov = f || 55; cam.updateProjectionMatrix(); cam.lookAt(lookNow); needs = true; }, get bdInfo() { return bd && { pos: bd.pos.toArray().map(n => +n.toFixed(2)), yaw: bd.yaw, pitch: bd.pitch, fp: bd.fp, inset: viewInset, cam: cam.position.toArray().map(n => +n.toFixed(2)), seats: (bd.table.userData.seats || []).length, tp: new THREE.Vector3().setFromMatrixPosition(bd.table.userData.P).toArray() }; }, get busy() { return !!camAnim || !!walk || !!wheelSpin; }, get theme() { return themeKey; } };
+  useProp() { const r = useProp(); if (r && opts.onProp) opts.onProp(r); return r; }, get prop() { return (me && me.userData.prop) || null; }, THEMES: Object.keys(THEMES).map(k => ({ key: k, name: THEMES[k].name })), get quality() { return { dpr: Q.dpr, bloom: Q.bloom && !!composer, shadows: !!(R && R.shadowMap.enabled), step: Q.step }; }, get roaming() { return !!roam; }, get mouseLook() { return locked(); }, get pos() { return me ? { x: +mePos.x.toFixed(2), z: +mePos.z.toFixed(2), yaw: +roamYaw.toFixed(3), roam: !!roam, held: camHeld, bd: !!bd, walk: !!walk, anim: !!camAnim, shop: shopFocus, seated } : null; }, teleport(x, z) { mePos.set(x, 0, z); if (me) me.position.set(x, 0, z); unstick(); }, standAt(kind, game) { const o = picks.find(p => p.userData.kind === kind && (!game || p.userData.game === game)); if (!o) return null; const d = standPoint(o); mePos.copy(d); if (me) me.position.set(d.x, 0, d.z); unstick(); return { x: mePos.x, z: mePos.z }; }, get obstacles() { return obstacles().map(o => o.box ? { x: +o.x.toFixed(2), z: +o.z.toFixed(2), rx: +o.rx.toFixed(2), rz: +o.rz.toFixed(2) } : { x: +o.x.toFixed(2), z: +o.z.toFixed(2), r: +o.r.toFixed(2) }); }, get bounds() { return { WALL_X, WALL_Z, FRONT_Z }; }, setGifts, giftArt,  backdrop, lookAround, seatPeople, tableToScreen, tableBox, setInset, tableNum(code) { const o = code && picks.find(p => p.userData.kind === 'table' && p.userData.code === code); return o ? o.userData.num || null : null; }, get mountedOn() { return mounted; }, setStick, useNear, get meshes() { const m = {}; scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isSprite || o.isLine) && o.visible) { let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; const k = (top.userData.kind || top.userData.inst || top.type) + ":" + (o.geometry ? o.geometry.type : o.type); m[k] = (m[k] || 0) + 1; } }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 40); }, get stats() { if (R) { R.info.autoReset = false; R.info.reset(); R.render(scene, cam); R.info.autoReset = true; } return R ? { calls: R.info.render.calls, tris: R.info.render.triangles, geos: R.info.memory.geometries, tex: R.info.memory.textures, progs: R.info.programs ? R.info.programs.length : 0, lights: (() => { let n = 0; scene.traverse(o => { if (o.isLight) n++; }); return n; })(), shadowLights: (() => { let n = 0; scene.traverse(o => { if (o.isLight && o.castShadow) n++; }); return n; })() } : null; }, debugCam(p, l, f) { if (roam) endRoam(); camAnim = null; camHeld = true; cam.position.set(p[0], p[1], p[2]); lookNow.set(l[0], l[1], l[2]); cam.fov = f || 55; cam.updateProjectionMatrix(); cam.lookAt(lookNow); needs = true; }, get bdInfo() { return bd && { pos: bd.pos.toArray().map(n => +n.toFixed(2)), yaw: bd.yaw, pitch: bd.pitch, fp: bd.fp, inset: viewInset, cam: cam.position.toArray().map(n => +n.toFixed(2)), seats: (bd.table.userData.seats || []).length, tp: new THREE.Vector3().setFromMatrixPosition(bd.table.userData.P).toArray() }; }, get busy() { return !!camAnim || !!walk || !!wheelSpin; }, get theme() { return themeKey; } };
 window.dispatchEvent(new Event('felt-casino-ready'));
