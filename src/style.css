@@ -942,3 +942,7 @@ html.in3d .stage .seat .pod{background:#0b0f18d9;backdrop-filter:blur(6px)}
 html.in3d #stage .seat:has(> .empty[style*="default"]){display:none}
 @media (max-width:700px){ html.in3d #stage .seat{transform:translate(-50%,-50%) scale(.78)} }
 html.lite.in3d .plane{transform:none !important}
+.cnames{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.cnames:empty{display:none}
+.cnames button{background:#ffffff14;border:1px solid #ffffff26;color:inherit;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
+.cnames button:hover{background:#e9bd5533;border-color:#e9bd55}

@@ -2,6 +2,12 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v3.9 · Accounts that just work (Dec 12, 2026)
+- Device remembers you; a name is required before playing (no closing the sheet without one).
+- Find-your-name search on the sign-in sheet (comp.names).
+- Server signs an account backup (HMAC) that the device keeps; comp.auth restores a wiped account from it (bank includes chips that were on tables).
+- e2e/accounts.js covers all of it.
+
 ## v3.8 · Smoother walking (Dec 12, 2026)
 - Your character uses a soft blob shadow, so walking no longer re-renders the shadow map every frame.
 - Static room parts merged into fewer draw calls.

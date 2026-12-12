@@ -54,6 +54,14 @@ function pgStore(url) {
       return pub(r.rows[0]);
     },
     async get(id) { const r = await q('select * from felt_players where id=$1', [id]); return pub(r.rows[0]); },
+    async raw(id) { const r = await q('select * from felt_players where id=$1', [id]); return r.rows[0] || null; },
+    async restore(x) {
+      const t = Date.now();
+      try { await q('insert into felt_players(id,name,name_key,pin_hash,bank,created_at,last_spin,stats) values($1,$2,$3,$4,$5,$6,$7,$8)', [x.id, x.name, keyOf(x.name), x.pin_hash, Math.max(0, Math.round(x.bank)), x.created_at || t, x.last_spin || 0, JSON.stringify(x.stats || {})]); }
+      catch (e) { if (e.code === '23505') return { error: 'taken' }; throw e; }
+      const tok = newToken(); await q('insert into felt_tokens values($1,$2,$3)', [tok, x.id, t]); return { token: tok };
+    },
+    async names(prefix, n) { const r = await q("select name from felt_players where name_key like $1 order by name_key limit $2", [keyOf(prefix).replace(/[%_\\]/g, '') + '%', n]); return r.rows.map(x => x.name); },
     async byName(name) { const r = await q('select * from felt_players where name_key=$1', [keyOf(name)]); return pub(r.rows[0]); },
     // add (or take, if negative) chips; never lets the bank go below zero. Returns the new bank, or null if not enough.
     async add(id, delta) {
@@ -105,6 +113,13 @@ function fileStore(file) {
     },
     async byToken(tok) { return pub(D.players[D.tokens[String(tok)]]); },
     async get(id) { return pub(D.players[id]); },
+    async raw(id) { return D.players[id] || null; },
+    async restore(x) {
+      if (D.players[x.id] || Object.values(D.players).some(p => p.name_key === keyOf(x.name))) return { error: 'taken' };
+      D.players[x.id] = { id: x.id, name: x.name, name_key: keyOf(x.name), pin_hash: x.pin_hash, bank: Math.max(0, Math.round(x.bank)), created_at: x.created_at || Date.now(), last_spin: x.last_spin || 0, stats: x.stats || {} };
+      const tok = newToken(); D.tokens[tok] = x.id; save(); return { token: tok };
+    },
+    async names(prefix, n) { const k = keyOf(prefix); return Object.values(D.players).filter(p => p.name_key.startsWith(k)).sort((a, b) => a.name_key < b.name_key ? -1 : 1).slice(0, n).map(p => p.name); },
     async byName(name) { return pub(Object.values(D.players).find(x => x.name_key === keyOf(name))); },
     async add(id, delta) { const p = D.players[id]; if (!p || p.bank + delta < 0) return null; p.bank += Math.round(delta); save(); return p.bank; },
     async spin(id, prize, now, cd, broke) {

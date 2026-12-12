@@ -1,3 +1,4 @@
+const crypto = require("crypto");
 // Competitive mode: chips belong to a saved player profile and follow them from table to table.
 // The server is the only one that can bring chips onto a competitive table (buy-in / top-up), and it
 // pays chips back to the player's bank whenever their seat leaves the table (or the table closes).
@@ -269,6 +270,21 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     return { start: GIFT_START, day, opened, got: g.got || {}, today, canOpen: day >= 0 && !today && opened.length < SHOP.GIFTS.length,
       next: day < 0 ? GIFT_START - t : GIFT_START + (day + 1) * 86400000 - t };
   }
+  // A signed backup of each account that the player's own device keeps. Render's free plan can wipe the server's
+  // saved accounts on restart; the device sends this back and the account comes back exactly as it was.
+  const SNAP_KEY = crypto.createHash('sha256').update('felt-snap|' + (process.env.SNAP_SECRET || process.env.RENDER_SERVICE_ID || process.env.DATABASE_URL || 'dev')).digest();
+  const sign = body => crypto.createHmac('sha256', SNAP_KEY).update(body).digest('base64url');
+  async function snapOf(pid, p, onTables) {
+    const r = await store.raw(pid); if (!r) return null;
+    const body = JSON.stringify({ v: 1, id: r.id, name: r.name, pin_hash: r.pin_hash, bank: Number(p.bank) + (onTables || 0), created_at: Number(r.created_at || 0), last_spin: Number(r.last_spin || 0), stats: r.stats || {}, t: Date.now() });
+    return body + '.' + sign(body);
+  }
+  function readSnap(snap) {
+    const s = String(snap || ''), i = s.lastIndexOf('.'); if (i < 0 || s.length > 200000) return null;
+    const body = s.slice(0, i), sig = s.slice(i + 1), want = sign(body);
+    if (sig.length !== want.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(want))) return null;
+    try { const x = JSON.parse(body); return x && x.v === 1 && x.id && NAME_RE.test(x.name) && x.pin_hash ? x : null; } catch (e) { return null; }
+  }
   async function meOf(pid) {
     const p = await store.get(pid); if (!p) return null;
     const onTables = await store.onTables(pid);
@@ -279,7 +295,8 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       invitedBy, myHands: Math.min(st.hands || 0, REF_HANDS) };
     const streak = st.streak || 0, owned = st.owned || [], look = SHOP.cleanLook(st.look, owned, p.id);
     looks.set(p.id, look);
-    return { gifts: giftsOf(st, Date.now()), player: p, onTables, nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
+    const snap = await snapOf(pid, p, onTables).catch(() => null);
+    return { snap, gifts: giftsOf(st, Date.now()), player: p, onTables, nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
   }
 
   function attach(socket, getUid) {
@@ -397,7 +414,24 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       return fail(cb, 'Unknown action.');
     }));
     socket.on('disconnect', () => { if (socket.pid) { const n = (onlineP.get(socket.pid) || 1) - 1; if (n > 0) onlineP.set(socket.pid, n); else onlineP.delete(socket.pid); } });
-    socket.on('comp.auth', wrap(async (m, cb) => { const p = await auth(m.token); if (!p) return fail(cb, 'signed_out'); cb && cb(await meOf(p.id)); }));
+    socket.on('comp.auth', wrap(async (m, cb) => {
+      let p = await auth(m.token);
+      if (p) return cb && cb(await meOf(p.id));
+      // the server lost this account (wiped on restart): bring it back from the device's signed backup
+      const x = readSnap(m.snap);
+      if (x && !(await store.get(x.id))) {
+        const r = await store.restore(x);
+        if (!r.error) { console.log('restored account', x.name); p = await auth(r.token); if (p) return cb && cb(Object.assign({ token: r.token, restored: true }, await meOf(p.id))); }
+      }
+      return fail(cb, 'signed_out');
+    }));
+    // forgot your exact name? type the start of it and pick yours from the list
+    let lastNames = 0;
+    socket.on('comp.names', wrap(async (m, cb) => {
+      const t = Date.now(); if (t - lastNames < 250) return cb && cb({ names: [] }); lastNames = t;
+      const q = String(m.q || '').trim().slice(0, 16); if (!q) return cb && cb({ names: [] });
+      cb && cb({ names: await store.names(q, 8) });
+    }));
     socket.on('comp.signup', wrap(async (m, cb) => {
       const name = String(m.name || '').trim(), pin = String(m.pin || '');
       if (!NAME_RE.test(name)) return fail(cb, 'Pick a name with 2 to 16 letters or numbers.');

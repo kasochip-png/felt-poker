@@ -12,6 +12,9 @@ var C_SFX = (location.search.match(/[?&]as=([A-Za-z0-9]{1,8})/)||[])[1];
 function cTokKey(){ return 'felt.compToken'+(C_SFX?'.'+C_SFX:''); }
 function cTok(){ try{ return localStorage.getItem(cTokKey()); }catch(e){ return null; } }
 function cSetTok(t){ try{ if(t) localStorage.setItem(cTokKey(), t); else localStorage.removeItem(cTokKey()); }catch(e){} }
+// the server signs a backup of your account; this device keeps it so a server wipe can't lose your player
+function cSnap(){ try{ return localStorage.getItem('felt.snap'+(C_SFX?'.'+C_SFX:'')); }catch(e){ return null; } }
+function cSetSnap(v){ try{ if(v) localStorage.setItem('felt.snap'+(C_SFX?'.'+C_SFX:''), v); }catch(e){} }
 function cStakes(game, k){
   if(game==='inbetween'){ var an = C_IB[k]||C_IB[0]; return {label:'Ante '+fmt(an), minBuy:an*20, maxBuy:an*100, def:an*100}; }
   if(game==='blackjack'){ var mn = C_BJ[k]||C_BJ[0]; return {label:fmt(mn)+' min bet', minBuy:mn*10, maxBuy:mn*100, def:mn*100}; }
@@ -24,8 +27,9 @@ function cBank(){ return CP.me ? CP.me.player.bank : 0; }
 function cCall(ev, arg){ return window.FELT_NET ? window.FELT_NET.call(ev, arg) : Promise.reject(new Error('offline')); }
 function cGotMe(r){
   if(!r || !r.player) return;
-  CP.me = r; CP.at = Date.now();
-  if(r.token) cSetTok(r.token);
+  CP.me = r; CP.at = Date.now(); if(typeof CZ!=='undefined') CZ.gate = false;
+  if(r.token) cSetTok(r.token); if(r.snap) cSetSnap(r.snap);
+  try{ localStorage.setItem('felt.player', r.player.name); }catch(e){}
   try{ if(USER && USER.setName && USER.name()!==r.player.name){ USER.setName(r.player.name); if(MY_ID){ PROF[MY_ID]=null; wantProfiles([MY_ID]); } } }catch(e){}
   cRefresh();
 }
@@ -35,8 +39,10 @@ function cRefresh(){
   if(CP.modal) cRenderModal();
 }
 function compAuth(){
-  var t = cTok(); if(!t || !window.FELT_NET) return;
-  cCall('comp.auth', {token:t}).then(cGotMe).catch(function(e){ if(e && e.code==='signed_out'){ cSetTok(null); CP.me=null; cRefresh(); try{ toast('You were signed out. Tap Sign in and use your name and PIN.'); }catch(x){} } });
+  var t = cTok(), sn = cSnap(); if(!window.FELT_NET) return;
+  if(!t && !sn){ CP.authDone = true; if(window.czNeedName) czNeedName(); return; }
+  cCall('comp.auth', {token:t, snap:sn}).then(function(r){ CP.authDone = true; cGotMe(r); if(r && r.restored){ try{ toast('Welcome back, '+r.player.name+'! Your player was restored.'); }catch(x){} } })
+    .catch(function(e){ CP.authDone = true; if(e && e.code==='signed_out'){ cSetTok(null); CP.me=null; cRefresh(); if(window.czNeedName) czNeedName(); } });
 }
 if(window.FELT_NET){
   window.FELT_NET.onConnect(function(){ setTimeout(compAuth, 50); });
@@ -114,7 +120,7 @@ document.addEventListener('click', function(e){
   var c = t.getAttribute('data-c');
   if(c==='signup' || c==='login'){ e.preventDefault(); if(t.closest('#cmodal')) cModalAuth(c); else cAuthGo(c); return; }
   e.preventDefault();
-  if(c==='logout'){ cCall('comp.logout').catch(function(){}); cSetTok(null); CP.me=null; renderLanding(); return; }
+  if(c==='logout'){ cCall('comp.logout').catch(function(){}); cSetTok(null); try{ localStorage.removeItem('felt.snap'+(C_SFX?'.'+C_SFX:'')); }catch(e){} CP.me=null; renderLanding(); return; }
   if(c==='wheel'){ CP.modal='wheel'; CP.spin=null; cRenderModal(); return; }
   if(c==='leaders'){ CP.modal='leaders'; CP.leaders=null; cRenderModal(); cCall('comp.leaders').then(function(r){ CP.leaders=r.leaders||[]; cRenderModal(); }).catch(function(){ CP.leaders=[]; cRenderModal(); }); return; }
   if(c==='host'){ cCreate(false); return; }
