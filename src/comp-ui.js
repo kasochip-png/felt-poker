@@ -243,14 +243,16 @@ function cRenderModal(){
     h += '<div class="cbtns">'+(!(sp && sp.going) && !(sp && sp.done) && ns<=0 ? '<button class="btn gold" data-c="spin">Spin!</button>' : '')+'<button class="btn ghost" data-c="close">'+(sp && sp.done ? 'Nice' : 'Close')+'</button></div>';
   } else if(m==='slots'){
     h += '<h3>Felt Slots'+(SL.fun?' <small class="dim">· fun chips</small>':'')+'</h3>'+err;
-    h += '<div class="slot'+(SL.spinning?' spinning':'')+(SL.res&&SL.res.win?' won':'')+'"><div class="sreels">';
-    for(var r=0;r<3;r++) h += '<div class="sreel" id="sreel'+r+'"><div class="sstrip">'+slotStrip(r)+'</div></div>';
-    h += '</div><div class="sline"></div></div>';
-    h += '<div class="sres" id="sres">'+(SL.res ? (SL.res.win ? '<b class="cgold">'+esc(SL.res.name)+' · +'+fmt(SL.res.win)+'</b>' : 'No luck. Spin again?') : 'Line up suits, BARs and 7s.')+'</div>';
-    h += '<div class="sbets">'+[10,25,50,100,250,500].map(function(b){ return '<button class="sbet'+(SL.bet===b?' on':'')+'" data-sbet="'+b+'"'+(b>slBank()?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
+    var won = SL.res && SL.res.win;
+    h += '<div class="slot'+(SL.spinning?' spinning':'')+(won?' won':'')+'"><div class="smarq">FELT <i>·</i> CLASSIC <i>·</i> 777</div><div class="sreels">';
+    for(var r=0;r<3;r++) h += '<div class="sreel" id="sreel'+r+'"><div class="sstrip">'+slotStrip(r)+'</div><i class="sglass"></i></div>';
+    h += '<i class="sline"></i></div>';
+    h += '<div class="smeters"><div><small>BANK</small><b>'+fmt(slBank())+'</b></div><div><small>BET</small><b>'+fmt(SL.bet)+'</b></div><div class="'+(won?'hot':'')+'"><small>WIN</small><b id="swin">'+(won?fmt(SL.res.win):'0')+'</b></div></div></div>';
+    h += '<div class="sres" id="sres">'+(SL.spinning ? 'Good luck' : SL.res ? (SL.res.win ? '<b class="cgold">'+esc(SL.res.name)+'</b> pays '+SL.res.mult+' to 1' : 'No win. Spin again?') : 'Line up 7s, BARs and suits on the center line.')+'</div>';
+    h += '<div class="sbets">'+[10,25,50,100,250,500].map(function(b){ return '<button class="sbet'+(SL.bet===b?' on':'')+'" data-sbet="'+b+'"'+(b>slBank()||SL.spinning?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
     h += '<div class="cbtns"><button class="btn gold" data-c="pull"'+(SL.spinning||slBank()<SL.bet?' disabled':'')+'>Spin · '+fmt(SL.bet)+'</button><button class="btn ghost" data-c="close">Done</button></div>';
-    h += '<details class="spay"><summary>Payouts</summary><div>777 ×200 · BAR BAR BAR ×50 · two 7s ×12 · three of a suit ×8 · two BARs ×3 · all red or all black ×2 · one 7 ×1</div></details>';
-    h += '<p class="fine">'+(SL.fun?'Fun chips '+fmt(slBank())+(slBank()<10?' · <a href="#" data-c="funrefill">get 5,000 more</a>':'')+'. Nothing real to win or lose.':'Bank '+fmt(cBank())+'. Chips only, just for fun.')+'</p>';
+    h += '<details class="spay"><summary>Payouts</summary><div class="spgrid"><span>'+SL_SYM['7']+SL_SYM['7']+SL_SYM['7']+'</span><b>200</b><span>'+SL_SYM.B+SL_SYM.B+SL_SYM.B+'</span><b>50</b><span>Any two '+SL_SYM['7']+'</span><b>12</b><span>Three of one suit</span><b>8</b><span>Any two '+SL_SYM.B+'</span><b>3</b><span>All red or all black</span><b>2</b><span>One '+SL_SYM['7']+'</span><b>1</b></div></details>';
+    h += '<p class="fine">'+(SL.fun?'Fun chips '+fmt(slBank())+(slBank()<10?' · <a href="#" data-c="funrefill">get 5,000 more</a>':'')+'. Nothing real to win or lose.':'Chips only, just for fun. Press Space to spin.')+'</p>';
   } else if(m==='invite'){
     var R = (CP.me && CP.me.refer) || {bonus:1000, welcome:500, hands:10, count:0, earned:0, max:25};
     h += '<h3>Invite friends</h3>';
@@ -399,12 +401,28 @@ function slReel(){ var t=19, x=(crypto.getRandomValues(new Uint32Array(1))[0])%t
 function slPay(a){ var n7=a.filter(function(x){return x==='7';}).length, nB=a.filter(function(x){return x==='B';}).length;
   if(n7===3) return [200,'Triple 7s']; if(nB===3) return [50,'Triple BAR']; if(n7===2) return [12,'Two 7s']; if(a[0]===a[1]&&a[1]===a[2]) return [8,'Three of a suit'];
   if(a.every(function(x){return x==='H'||x==='D';})) return [2,'All red']; if(a.every(function(x){return x==='S'||x==='C';})) return [2,'All black']; if(nB===2) return [3,'Two BARs']; if(n7===1) return [1,'Lucky 7']; return [0,'']; }
-var SL_SYM = {S:'<span class="sy blk">♠</span>', C:'<span class="sy blk">♣</span>', H:'<span class="sy red">♥</span>', D:'<span class="sy red">♦</span>', B:'<span class="sy bar">BAR</span>', '7':'<span class="sy sev">7</span>'};
+var SL_SYM = (function(){
+  function suit(d, c){ return '<svg class="sy" viewBox="0 0 40 40"><path d="'+d+'" fill="'+c+'"/></svg>'; }
+  var SP='M20 4C14 12 6 16 6 23a7 7 0 0 0 12 5l-2 8h8l-2-8a7 7 0 0 0 12-5c0-7-8-11-14-19z', HE='M20 35C9 26 5 21 5 14.5A7.5 7.5 0 0 1 20 10a7.5 7.5 0 0 1 15 4.5C35 21 31 26 20 35z',
+      DI='M20 3l13 17-13 17L7 20z', CL='M20 4a7 7 0 0 0-5.8 10.9A7 7 0 1 0 17 27l-2 9h10l-2-9a7 7 0 1 0 2.8-12.1A7 7 0 0 0 20 4z';
+  return {S:suit(SP,'url(#sgk)'), C:suit(CL,'url(#sgk)'), H:suit(HE,'url(#sgr)'), D:suit(DI,'url(#sgr)'),
+    B:'<svg class="sy" viewBox="0 0 60 30"><rect x="2" y="3" width="56" height="24" rx="4" fill="url(#sgb)" stroke="#2a2a2a" stroke-width="1.5"/><text x="30" y="21" text-anchor="middle" font-family="Inter,sans-serif" font-weight="900" font-size="15" letter-spacing="2" fill="#f4f4f4">BAR</text></svg>',
+    '7':'<svg class="sy" viewBox="0 0 40 44"><path d="M7 5h27v6L19 40h-8l14-27H7z" fill="url(#sg7)" stroke="#e9bd55" stroke-width="2.2" stroke-linejoin="round"/></svg>'};
+})();
+// gradients used by the reel symbols, added to the page once
+(function(){ var d = document.createElement('div'); d.style.cssText='position:absolute;width:0;height:0;overflow:hidden';
+  d.innerHTML = '<svg><defs><linearGradient id="sgk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3f48"/><stop offset="1" stop-color="#07080a"/></linearGradient><linearGradient id="sgr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8323f"/><stop offset="1" stop-color="#8e0b16"/></linearGradient><linearGradient id="sg7" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4d4d"/><stop offset=".55" stop-color="#c3101c"/><stop offset="1" stop-color="#7a0610"/></linearGradient><linearGradient id="sgb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b4f57"/><stop offset=".5" stop-color="#16181c"/><stop offset="1" stop-color="#2c2f35"/></linearGradient></defs></svg>';
+  (document.body ? document.body.appendChild(d) : document.addEventListener('DOMContentLoaded', function(){ document.body.appendChild(d); })); })();
 var SL_ORDER = ['S','H','7','C','D','B','H','S','D','C'];
 function slotStrip(r){ var h=''; for(var k=0;k<3;k++) h += '<div class="scell">'+SL_SYM[k===1 ? SL.cur[r] : SL_ORDER[(r*3+k)%SL_ORDER.length]]+'</div>'; return h; }
 document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-sbet]'); if(b && !SL.spinning){ SL.bet = +b.getAttribute('data-sbet'); cRenderModal(); } });
+function slCount(v){
+  var el = $('swin'); if(!el) return; var t0 = performance.now(), d = Math.min(1600, 500 + v/4);
+  (function f(t){ var k = Math.min(1, (t-t0)/d); el.textContent = fmt(Math.round(v*(1-Math.pow(1-k,3)))); if(k<1 && document.body.contains(el)) requestAnimationFrame(f); })(t0);
+}
+document.addEventListener('keydown', function(e){ if(e.code==='Space' && CP.modal==='slots' && !SL.spinning && !/INPUT|TEXTAREA/.test((e.target||{}).tagName||'')){ e.preventDefault(); slotPull(); } });
 function slotPull(){
-  if(SL.spinning) return;
+  if(SL.spinning || slBank()<SL.bet) return;
   SL.spinning = true; SL.res = null; CP.err=''; cRenderModal();
   var lite = document.documentElement.classList.contains('lite');
   // build long strips that will roll and land on the result
@@ -420,15 +438,16 @@ function slotPull(){
       el.innerHTML = h; el.style.transition='none'; el.style.transform='translateY(0)';
       void el.offsetHeight;
       var cell = el.firstChild ? el.firstChild.offsetHeight : 60;
-      el.style.transition = 'transform '+(900+r*450)+'ms cubic-bezier(.15,.85,.25,1.04)';
+      el.style.transition = 'transform '+(900+r*450)+'ms cubic-bezier(.3,.05,.2,1.06)';
       el.style.transform = 'translateY(-'+(n*cell)+'px)';
-      setTimeout(function(){ sound('card'); }, 900+r*450);
+      el.parentNode.classList.add('blur');
+      setTimeout(function(){ el.parentNode.classList.remove('blur'); el.parentNode.classList.add('stop'); sound('card'); }, 820+r*450);
     });
     setTimeout(function(){
       SL.spinning = false; SL.cur = res.reels; SL.res = res;
       if(CP.me) CP.me.player.bank = res.bank;
       cRenderModal();
-      if(res.win){ sound('win'); if(res.mult>=12 && typeof cinema==='function') cinema(res.name, '+'+fmt(res.win)+' chips', res.mult>=50?3:2); }
+      if(res.win){ sound('win'); slCount(res.win); if(res.mult>=50 && typeof cinema==='function') cinema(res.name, '+'+fmt(res.win)+' chips', 3); }
       if(!SL.fun) cCall('comp.me').then(cGotMe).catch(function(){});
     }, 900+2*450+120);
   }).catch(function(e){ SL.spinning=false; CP.err=(e&&e.message)||'Couldn’t spin.'; cRenderModal(); });

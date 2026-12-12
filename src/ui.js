@@ -493,7 +493,7 @@ var PUB = {list:null, t:null, filter:'all'};
 function lobbyHTML(){
   var h = '<div class="pl-head"><h3>Open tables</h3><div class="seg mini">'+['all','poker','blackjack'].map(function(f){ return '<button data-pf="'+f+'" class="'+(PUB.filter===f?'on':'')+'">'+(f==='all'?'All':f==='poker'?'Hold’em':'Blackjack')+'</button>'; }).join('')+'</div></div>';
   if(PUB.list===null) return h + '<div class="pl-empty">Looking for tables…</div>';
-  var L2 = PUB.list.filter(function(t){ return PUB.filter==='all' || t.game===PUB.filter; });
+  var L2 = PUB.list.filter(function(t){ return (PUB.filter==='all' || t.game===PUB.filter) && !(t.comp && czWanted()); });
   if(!PUB.list.length) return '<div class="pl-none">No public tables right now. Host one with Open invite on.</div>';
   if(!L2.length) return h + '<div class="pl-empty">No '+(PUB.filter==='poker'?'Hold’em':'Blackjack')+' tables right now.</div>';
   L2 = L2.slice(0, 6);
@@ -861,12 +861,15 @@ function renderLanding(){
   if(L.view==='casino'){ if(czWanted()){ czRender(); return; } L.view = 'home'; }
   var g = L.createGame, v = L.view || 'home';
   if(v==='comp' && !window.FELT_WEB) v = 'home';
+  // with the 3D casino available, Classic FELT is casual only: competitive play (your bank) lives in the casino
+  var casualOnly = czWanted();
+  if(v==='comp' && casualOnly){ L.view = 'casino'; czRender(); return; }
   var nm = (USER && USER.name) ? USER.name() : '';
   var h = '<div class="lp">';
   // top bar: who you are + your look
   h += '<header class="lp-top"><div class="lp-logo">FELT</div><div class="sp"></div>';
   if(czWanted()) h += '<button class="lp-cz" data-v="casino">'+ICO.building+'Casino</button>';
-  if(CP.me) h += '<button class="cpill" data-v="comp">'+ICO.chip+fmt(CP.me.player.bank)+'</button>';
+  if(CP.me && !casualOnly) h += '<button class="cpill" data-v="comp">'+ICO.chip+fmt(CP.me.player.bank)+'</button>';
   if(window.FELT_WEB) h += '<button class="lp-me" data-a="rename" title="Change name">'+esc(nm||'Player')+' ✎</button>';
   h += '<button class="lp-ic" data-a="look" title="Customize my table" aria-label="Customize my table">'+ICO.brush+'</button></header>';
   if(L.err) h += '<div class="err lp-err">'+esc(L.err)+'</div>';
@@ -877,7 +880,7 @@ function renderLanding(){
     h += '<div class="tiles">';
     h += '<button class="tile t-quick" data-v="quick"><span class="ti">'+ICO.bolt+'</span><b>Quick game</b><small>Hold’em against bots, right now</small></button>';
     h += '<button class="tile t-host" data-v="host"><span class="ti">'+ICO.cards+'</span><b>Host a table</b><small>Invite friends with a 4-letter code</small></button>';
-    if(window.FELT_WEB) h += '<button class="tile t-comp" data-v="comp"><span class="ti">'+ICO.trophy+'</span><b>Competitive</b><small>'+(CP.me ? 'Bank '+fmt(CP.me.player.bank)+' · chips stay with you' : 'Chips stay with you, table to table')+'</small></button>';
+    if(window.FELT_WEB && !casualOnly) h += '<button class="tile t-comp" data-v="comp"><span class="ti">'+ICO.trophy+'</span><b>Competitive</b><small>'+(CP.me ? 'Bank '+fmt(CP.me.player.bank)+' · chips stay with you' : 'Chips stay with you, table to table')+'</small></button>';
     h += '</div>';
     h += '<div class="lp-side"><button class="tile mini" data-c="funroulette"><span class="ti">'+ICO.wheel+'</span><b>Roulette</b><small>Fun chips</small></button><button class="tile mini" data-c="funcraps"><span class="ti">'+ICO.dice+'</span><b>Craps</b><small>Fun chips</small></button><button class="tile mini" data-c="funslots"><span class="ti">'+ICO.seven+'</span><b>Slots</b><small>Fun chips</small></button></div>';
     if(window.FELT_WEB) h += '<div id="pubLobby" class="publobby">'+lobbyHTML()+'</div>';

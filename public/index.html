@@ -676,17 +676,28 @@ html.lite .pod.gain,html.lite .pod.loss{animation:none}
 /* slots */
 .cacts{grid-template-columns:repeat(4,1fr)}
 @media (max-width:420px){.cact small{display:none}.cact{padding:10px 4px}}
-.slot{position:relative;margin:8px 0 10px;padding:14px;border-radius:18px;background:linear-gradient(180deg,#3a2a0e,#1a1206);border:1px solid #e9bd5566;box-shadow:inset 0 2px 0 #ffffff1a,0 12px 30px #0008}
-.sreels{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
-.sreel{height:192px;overflow:hidden;border-radius:12px;background:linear-gradient(180deg,#ddd 0,#fff 25%,#fff 75%,#ddd 100%);box-shadow:inset 0 10px 14px -8px #0009,inset 0 -10px 14px -8px #0009}
+.slot{position:relative;margin:8px 0 10px;padding:12px 14px 12px;border-radius:20px;background:linear-gradient(180deg,#1d1f24,#0d0e11 60%,#16171b);box-shadow:inset 0 0 0 1px #ffffff14,inset 0 1px 0 #ffffff22,0 0 0 2px #6b5426,0 0 0 4px #1a1408,0 18px 40px #000b}
+.smarq{text-align:center;font:700 12px Cinzel,Georgia,serif;letter-spacing:.32em;color:#e9c98a;padding:2px 0 10px;text-shadow:0 0 12px #e9bd5555}
+.smarq i{font-style:normal;color:#e9bd5577;padding:0 4px}
+.sreels{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px;border-radius:12px;background:linear-gradient(180deg,#8a6a2e,#e9c98a 20%,#8a6a2e 50%,#e9c98a 80%,#6b5426);box-shadow:inset 0 2px 6px #0009}
+.sreel{position:relative;height:186px;overflow:hidden;border-radius:7px;background:linear-gradient(180deg,#bdb6a6 0,#f7f2e7 22%,#fffdf7 50%,#f7f2e7 78%,#bdb6a6 100%);box-shadow:inset 0 0 0 1px #0004}
+.sglass{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,#000a 0,#0000 26%,#fff2 46%,#0000 54%,#0000 74%,#000a 100%)}
 .sstrip{will-change:transform}
-.scell{height:64px;display:flex;align-items:center;justify-content:center}
-.sy{font:900 40px/1 Georgia,serif}.sy.red{color:#c8102e}.sy.blk{color:#111}
-.sy.bar{font:900 18px/1 Inter,sans-serif;color:#fff;background:#111;padding:6px 8px;border-radius:6px;letter-spacing:.06em}
-.sy.sev{font:900 48px/1 'Playfair Display',Georgia,serif;color:#e9bd55;-webkit-text-stroke:1.5px #7a5410;text-shadow:0 2px 0 #7a5410}
-.sline{position:absolute;left:8px;right:8px;top:50%;height:2px;margin-top:-1px;background:#e9bd5599;box-shadow:0 0 10px #e9bd55;pointer-events:none}
-.slot.won{animation:slotwin 1s ease-in-out 2}.slot.won .sline{background:#7ef7c1;box-shadow:0 0 14px #7ef7c1}
-@keyframes slotwin{50%{box-shadow:inset 0 2px 0 #ffffff1a,0 0 0 3px #e9bd55,0 0 40px #e9bd5599}}
+.sreel.blur .sstrip{filter:blur(1.6px)}
+.sreel.stop .sstrip{filter:none}
+.scell{height:62px;display:flex;align-items:center;justify-content:center}
+.scell .sy{height:44px;width:auto;filter:drop-shadow(0 2px 1px #0003)}
+.sy{display:inline-block;height:1.2em;width:auto;vertical-align:middle}
+.sline{position:absolute;grid-row:1;grid-column:1/-1;left:-4px;right:-4px;top:0;margin-top:92px;height:2px;z-index:2;background:#e9bd5588;pointer-events:none;transition:background .3s,box-shadow .3s}
+.slot.won .sline{background:#ffe7a8;box-shadow:0 0 10px #e9bd55,0 0 22px #e9bd5588}
+.slot.won .sreel{box-shadow:inset 0 0 0 1px #0004,inset 0 0 0 2px #e9bd5555}
+.smeters{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.smeters div{border-radius:8px;background:#050607;box-shadow:inset 0 0 0 1px #ffffff12,inset 0 2px 6px #000;padding:5px 8px 6px;text-align:center}
+.smeters small{display:block;font:800 9px Inter,sans-serif;letter-spacing:.18em;color:#8a8f99}
+.smeters b{font:800 18px/1.2 'SF Mono',ui-monospace,Menlo,monospace;color:#ffb547;text-shadow:0 0 8px #ff9a1a66;letter-spacing:.04em}
+.smeters .hot b{color:#ffe08a;text-shadow:0 0 10px #ffcc4d}
+.spgrid{display:grid;grid-template-columns:1fr auto;gap:4px 14px;align-items:center;padding:6px 2px}
+.spgrid span{display:flex;align-items:center;gap:4px}.spgrid b{color:var(--gold2);text-align:right}
 .sres{text-align:center;min-height:22px;margin:4px 0 10px;color:var(--dim)}
 .sbets{display:flex;gap:6px;justify-content:center;flex-wrap:wrap;margin-bottom:10px}
 .sbet{padding:6px 12px;border-radius:18px;border:1px solid #ffffff22;background:#ffffff0a;color:inherit;font:700 13px Inter,sans-serif;cursor:pointer}
@@ -3045,7 +3056,7 @@ var PUB = {list:null, t:null, filter:'all'};
 function lobbyHTML(){
   var h = '<div class="pl-head"><h3>Open tables</h3><div class="seg mini">'+['all','poker','blackjack'].map(function(f){ return '<button data-pf="'+f+'" class="'+(PUB.filter===f?'on':'')+'">'+(f==='all'?'All':f==='poker'?'Hold’em':'Blackjack')+'</button>'; }).join('')+'</div></div>';
   if(PUB.list===null) return h + '<div class="pl-empty">Looking for tables…</div>';
-  var L2 = PUB.list.filter(function(t){ return PUB.filter==='all' || t.game===PUB.filter; });
+  var L2 = PUB.list.filter(function(t){ return (PUB.filter==='all' || t.game===PUB.filter) && !(t.comp && czWanted()); });
   if(!PUB.list.length) return '<div class="pl-none">No public tables right now. Host one with Open invite on.</div>';
   if(!L2.length) return h + '<div class="pl-empty">No '+(PUB.filter==='poker'?'Hold’em':'Blackjack')+' tables right now.</div>';
   L2 = L2.slice(0, 6);
@@ -3413,12 +3424,15 @@ function renderLanding(){
   if(L.view==='casino'){ if(czWanted()){ czRender(); return; } L.view = 'home'; }
   var g = L.createGame, v = L.view || 'home';
   if(v==='comp' && !window.FELT_WEB) v = 'home';
+  // with the 3D casino available, Classic FELT is casual only: competitive play (your bank) lives in the casino
+  var casualOnly = czWanted();
+  if(v==='comp' && casualOnly){ L.view = 'casino'; czRender(); return; }
   var nm = (USER && USER.name) ? USER.name() : '';
   var h = '<div class="lp">';
   // top bar: who you are + your look
   h += '<header class="lp-top"><div class="lp-logo">FELT</div><div class="sp"></div>';
   if(czWanted()) h += '<button class="lp-cz" data-v="casino">'+ICO.building+'Casino</button>';
-  if(CP.me) h += '<button class="cpill" data-v="comp">'+ICO.chip+fmt(CP.me.player.bank)+'</button>';
+  if(CP.me && !casualOnly) h += '<button class="cpill" data-v="comp">'+ICO.chip+fmt(CP.me.player.bank)+'</button>';
   if(window.FELT_WEB) h += '<button class="lp-me" data-a="rename" title="Change name">'+esc(nm||'Player')+' ✎</button>';
   h += '<button class="lp-ic" data-a="look" title="Customize my table" aria-label="Customize my table">'+ICO.brush+'</button></header>';
   if(L.err) h += '<div class="err lp-err">'+esc(L.err)+'</div>';
@@ -3429,7 +3443,7 @@ function renderLanding(){
     h += '<div class="tiles">';
     h += '<button class="tile t-quick" data-v="quick"><span class="ti">'+ICO.bolt+'</span><b>Quick game</b><small>Hold’em against bots, right now</small></button>';
     h += '<button class="tile t-host" data-v="host"><span class="ti">'+ICO.cards+'</span><b>Host a table</b><small>Invite friends with a 4-letter code</small></button>';
-    if(window.FELT_WEB) h += '<button class="tile t-comp" data-v="comp"><span class="ti">'+ICO.trophy+'</span><b>Competitive</b><small>'+(CP.me ? 'Bank '+fmt(CP.me.player.bank)+' · chips stay with you' : 'Chips stay with you, table to table')+'</small></button>';
+    if(window.FELT_WEB && !casualOnly) h += '<button class="tile t-comp" data-v="comp"><span class="ti">'+ICO.trophy+'</span><b>Competitive</b><small>'+(CP.me ? 'Bank '+fmt(CP.me.player.bank)+' · chips stay with you' : 'Chips stay with you, table to table')+'</small></button>';
     h += '</div>';
     h += '<div class="lp-side"><button class="tile mini" data-c="funroulette"><span class="ti">'+ICO.wheel+'</span><b>Roulette</b><small>Fun chips</small></button><button class="tile mini" data-c="funcraps"><span class="ti">'+ICO.dice+'</span><b>Craps</b><small>Fun chips</small></button><button class="tile mini" data-c="funslots"><span class="ti">'+ICO.seven+'</span><b>Slots</b><small>Fun chips</small></button></div>';
     if(window.FELT_WEB) h += '<div id="pubLobby" class="publobby">'+lobbyHTML()+'</div>';
@@ -4848,14 +4862,16 @@ function cRenderModal(){
     h += '<div class="cbtns">'+(!(sp && sp.going) && !(sp && sp.done) && ns<=0 ? '<button class="btn gold" data-c="spin">Spin!</button>' : '')+'<button class="btn ghost" data-c="close">'+(sp && sp.done ? 'Nice' : 'Close')+'</button></div>';
   } else if(m==='slots'){
     h += '<h3>Felt Slots'+(SL.fun?' <small class="dim">· fun chips</small>':'')+'</h3>'+err;
-    h += '<div class="slot'+(SL.spinning?' spinning':'')+(SL.res&&SL.res.win?' won':'')+'"><div class="sreels">';
-    for(var r=0;r<3;r++) h += '<div class="sreel" id="sreel'+r+'"><div class="sstrip">'+slotStrip(r)+'</div></div>';
-    h += '</div><div class="sline"></div></div>';
-    h += '<div class="sres" id="sres">'+(SL.res ? (SL.res.win ? '<b class="cgold">'+esc(SL.res.name)+' · +'+fmt(SL.res.win)+'</b>' : 'No luck. Spin again?') : 'Line up suits, BARs and 7s.')+'</div>';
-    h += '<div class="sbets">'+[10,25,50,100,250,500].map(function(b){ return '<button class="sbet'+(SL.bet===b?' on':'')+'" data-sbet="'+b+'"'+(b>slBank()?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
+    var won = SL.res && SL.res.win;
+    h += '<div class="slot'+(SL.spinning?' spinning':'')+(won?' won':'')+'"><div class="smarq">FELT <i>·</i> CLASSIC <i>·</i> 777</div><div class="sreels">';
+    for(var r=0;r<3;r++) h += '<div class="sreel" id="sreel'+r+'"><div class="sstrip">'+slotStrip(r)+'</div><i class="sglass"></i></div>';
+    h += '<i class="sline"></i></div>';
+    h += '<div class="smeters"><div><small>BANK</small><b>'+fmt(slBank())+'</b></div><div><small>BET</small><b>'+fmt(SL.bet)+'</b></div><div class="'+(won?'hot':'')+'"><small>WIN</small><b id="swin">'+(won?fmt(SL.res.win):'0')+'</b></div></div></div>';
+    h += '<div class="sres" id="sres">'+(SL.spinning ? 'Good luck' : SL.res ? (SL.res.win ? '<b class="cgold">'+esc(SL.res.name)+'</b> pays '+SL.res.mult+' to 1' : 'No win. Spin again?') : 'Line up 7s, BARs and suits on the center line.')+'</div>';
+    h += '<div class="sbets">'+[10,25,50,100,250,500].map(function(b){ return '<button class="sbet'+(SL.bet===b?' on':'')+'" data-sbet="'+b+'"'+(b>slBank()||SL.spinning?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
     h += '<div class="cbtns"><button class="btn gold" data-c="pull"'+(SL.spinning||slBank()<SL.bet?' disabled':'')+'>Spin · '+fmt(SL.bet)+'</button><button class="btn ghost" data-c="close">Done</button></div>';
-    h += '<details class="spay"><summary>Payouts</summary><div>777 ×200 · BAR BAR BAR ×50 · two 7s ×12 · three of a suit ×8 · two BARs ×3 · all red or all black ×2 · one 7 ×1</div></details>';
-    h += '<p class="fine">'+(SL.fun?'Fun chips '+fmt(slBank())+(slBank()<10?' · <a href="#" data-c="funrefill">get 5,000 more</a>':'')+'. Nothing real to win or lose.':'Bank '+fmt(cBank())+'. Chips only, just for fun.')+'</p>';
+    h += '<details class="spay"><summary>Payouts</summary><div class="spgrid"><span>'+SL_SYM['7']+SL_SYM['7']+SL_SYM['7']+'</span><b>200</b><span>'+SL_SYM.B+SL_SYM.B+SL_SYM.B+'</span><b>50</b><span>Any two '+SL_SYM['7']+'</span><b>12</b><span>Three of one suit</span><b>8</b><span>Any two '+SL_SYM.B+'</span><b>3</b><span>All red or all black</span><b>2</b><span>One '+SL_SYM['7']+'</span><b>1</b></div></details>';
+    h += '<p class="fine">'+(SL.fun?'Fun chips '+fmt(slBank())+(slBank()<10?' · <a href="#" data-c="funrefill">get 5,000 more</a>':'')+'. Nothing real to win or lose.':'Chips only, just for fun. Press Space to spin.')+'</p>';
   } else if(m==='invite'){
     var R = (CP.me && CP.me.refer) || {bonus:1000, welcome:500, hands:10, count:0, earned:0, max:25};
     h += '<h3>Invite friends</h3>';
@@ -5004,12 +5020,28 @@ function slReel(){ var t=19, x=(crypto.getRandomValues(new Uint32Array(1))[0])%t
 function slPay(a){ var n7=a.filter(function(x){return x==='7';}).length, nB=a.filter(function(x){return x==='B';}).length;
   if(n7===3) return [200,'Triple 7s']; if(nB===3) return [50,'Triple BAR']; if(n7===2) return [12,'Two 7s']; if(a[0]===a[1]&&a[1]===a[2]) return [8,'Three of a suit'];
   if(a.every(function(x){return x==='H'||x==='D';})) return [2,'All red']; if(a.every(function(x){return x==='S'||x==='C';})) return [2,'All black']; if(nB===2) return [3,'Two BARs']; if(n7===1) return [1,'Lucky 7']; return [0,'']; }
-var SL_SYM = {S:'<span class="sy blk">♠</span>', C:'<span class="sy blk">♣</span>', H:'<span class="sy red">♥</span>', D:'<span class="sy red">♦</span>', B:'<span class="sy bar">BAR</span>', '7':'<span class="sy sev">7</span>'};
+var SL_SYM = (function(){
+  function suit(d, c){ return '<svg class="sy" viewBox="0 0 40 40"><path d="'+d+'" fill="'+c+'"/></svg>'; }
+  var SP='M20 4C14 12 6 16 6 23a7 7 0 0 0 12 5l-2 8h8l-2-8a7 7 0 0 0 12-5c0-7-8-11-14-19z', HE='M20 35C9 26 5 21 5 14.5A7.5 7.5 0 0 1 20 10a7.5 7.5 0 0 1 15 4.5C35 21 31 26 20 35z',
+      DI='M20 3l13 17-13 17L7 20z', CL='M20 4a7 7 0 0 0-5.8 10.9A7 7 0 1 0 17 27l-2 9h10l-2-9a7 7 0 1 0 2.8-12.1A7 7 0 0 0 20 4z';
+  return {S:suit(SP,'url(#sgk)'), C:suit(CL,'url(#sgk)'), H:suit(HE,'url(#sgr)'), D:suit(DI,'url(#sgr)'),
+    B:'<svg class="sy" viewBox="0 0 60 30"><rect x="2" y="3" width="56" height="24" rx="4" fill="url(#sgb)" stroke="#2a2a2a" stroke-width="1.5"/><text x="30" y="21" text-anchor="middle" font-family="Inter,sans-serif" font-weight="900" font-size="15" letter-spacing="2" fill="#f4f4f4">BAR</text></svg>',
+    '7':'<svg class="sy" viewBox="0 0 40 44"><path d="M7 5h27v6L19 40h-8l14-27H7z" fill="url(#sg7)" stroke="#e9bd55" stroke-width="2.2" stroke-linejoin="round"/></svg>'};
+})();
+// gradients used by the reel symbols, added to the page once
+(function(){ var d = document.createElement('div'); d.style.cssText='position:absolute;width:0;height:0;overflow:hidden';
+  d.innerHTML = '<svg><defs><linearGradient id="sgk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3f48"/><stop offset="1" stop-color="#07080a"/></linearGradient><linearGradient id="sgr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8323f"/><stop offset="1" stop-color="#8e0b16"/></linearGradient><linearGradient id="sg7" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4d4d"/><stop offset=".55" stop-color="#c3101c"/><stop offset="1" stop-color="#7a0610"/></linearGradient><linearGradient id="sgb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b4f57"/><stop offset=".5" stop-color="#16181c"/><stop offset="1" stop-color="#2c2f35"/></linearGradient></defs></svg>';
+  (document.body ? document.body.appendChild(d) : document.addEventListener('DOMContentLoaded', function(){ document.body.appendChild(d); })); })();
 var SL_ORDER = ['S','H','7','C','D','B','H','S','D','C'];
 function slotStrip(r){ var h=''; for(var k=0;k<3;k++) h += '<div class="scell">'+SL_SYM[k===1 ? SL.cur[r] : SL_ORDER[(r*3+k)%SL_ORDER.length]]+'</div>'; return h; }
 document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-sbet]'); if(b && !SL.spinning){ SL.bet = +b.getAttribute('data-sbet'); cRenderModal(); } });
+function slCount(v){
+  var el = $('swin'); if(!el) return; var t0 = performance.now(), d = Math.min(1600, 500 + v/4);
+  (function f(t){ var k = Math.min(1, (t-t0)/d); el.textContent = fmt(Math.round(v*(1-Math.pow(1-k,3)))); if(k<1 && document.body.contains(el)) requestAnimationFrame(f); })(t0);
+}
+document.addEventListener('keydown', function(e){ if(e.code==='Space' && CP.modal==='slots' && !SL.spinning && !/INPUT|TEXTAREA/.test((e.target||{}).tagName||'')){ e.preventDefault(); slotPull(); } });
 function slotPull(){
-  if(SL.spinning) return;
+  if(SL.spinning || slBank()<SL.bet) return;
   SL.spinning = true; SL.res = null; CP.err=''; cRenderModal();
   var lite = document.documentElement.classList.contains('lite');
   // build long strips that will roll and land on the result
@@ -5025,15 +5057,16 @@ function slotPull(){
       el.innerHTML = h; el.style.transition='none'; el.style.transform='translateY(0)';
       void el.offsetHeight;
       var cell = el.firstChild ? el.firstChild.offsetHeight : 60;
-      el.style.transition = 'transform '+(900+r*450)+'ms cubic-bezier(.15,.85,.25,1.04)';
+      el.style.transition = 'transform '+(900+r*450)+'ms cubic-bezier(.3,.05,.2,1.06)';
       el.style.transform = 'translateY(-'+(n*cell)+'px)';
-      setTimeout(function(){ sound('card'); }, 900+r*450);
+      el.parentNode.classList.add('blur');
+      setTimeout(function(){ el.parentNode.classList.remove('blur'); el.parentNode.classList.add('stop'); sound('card'); }, 820+r*450);
     });
     setTimeout(function(){
       SL.spinning = false; SL.cur = res.reels; SL.res = res;
       if(CP.me) CP.me.player.bank = res.bank;
       cRenderModal();
-      if(res.win){ sound('win'); if(res.mult>=12 && typeof cinema==='function') cinema(res.name, '+'+fmt(res.win)+' chips', res.mult>=50?3:2); }
+      if(res.win){ sound('win'); slCount(res.win); if(res.mult>=50 && typeof cinema==='function') cinema(res.name, '+'+fmt(res.win)+' chips', 3); }
       if(!SL.fun) cCall('comp.me').then(cGotMe).catch(function(){});
     }, 900+2*450+120);
   }).catch(function(e){ SL.spinning=false; CP.err=(e&&e.message)||'Couldn’t spin.'; cRenderModal(); });
@@ -5074,7 +5107,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('/casino.js?v=affd06bfae').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('/casino.js?v=fd3a1a869c').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -5089,7 +5122,7 @@ function room3d(room){
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
     try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: true }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=affd06bfae').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=fd3a1a869c').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 // Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
 function room3dLive(room){
@@ -5671,8 +5704,9 @@ function whatsNewHTML(){
 }
 
 /* ---------- update log ("update book") ---------- */
-var CZ_VER = '4.2';
+var CZ_VER = '4.3';
 var CZ_UPDATES = [
+  ['4.3','Dec 12, 2026','New slot machines',['Every slot machine on the floor is new: dark cabinets with brass trim, a lit marquee, and real reels that spin on their own now and then.','The slots screen is cleaner: a proper reel window, bank, bet and win meters, and the win counts up instead of flashing. Press Space to spin.','Classic FELT is now just for casual games with free chips. Your bank and competitive play live in the casino.']],
   ['4.2','Dec 12, 2026','Craps is open',['A full craps table is now in the Table Games pit, next to roulette, with dice tumbling down the layout.','Bet the Pass Line or Don’t Pass, Place the 6 and 8, the Field, Any 7 and Any Craps. Line bets ride until they win or lose, just like a real table.','The dice are rolled on the server, so nobody can load them.','Classic FELT has a fun-chip craps table too.']],
   ['4.1','Dec 12, 2026','Better tables, better views',['Blackjack tables now have a real printed layout: betting circles, Blackjack pays 3 to 2, the dealer rule and the insurance line.','Poker and In-Between cloths have a gold betting line, a woven look and the casino emblem. Tables get a gold inlay, brass cup holders and a soft glow under the rail.','The windows look out on a deeper night city with snow falling, and each window shows a different part of the skyline.']],
   ['4.0','Dec 12, 2026','A real casino floor',['The casino is much bigger and laid out like a real one: a Poker Room with tables 1 to 4 on the left and a Table Games pit with tables 5 to 8 on the right.','Every table has a number, so you can tell friends “I’m at Table 3”. Your table number shows at the top while you play, and you sit at that exact table.','New: a glowing water wall behind the Grand Wheel, a lounge with a bar, a cashier cage, a carpeted entrance walk with planters and lamps, and five slot banks.','Patterned casino carpet in each area, more windows looking out on the city, and softer reflections on the floor.']],

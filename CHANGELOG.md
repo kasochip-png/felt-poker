@@ -2,6 +2,11 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v4.3 · New slot machines (Dec 12, 2026)
+- 3D slot banks rebuilt: graphite cabinets, brass frame, instanced spinning reels (attract mode), marquee per machine.
+- Slots modal: SVG symbols, curved-glass reels, blur while spinning, BANK/BET/WIN meters with count-up, Space to spin; cinematic only for 50x+.
+- Classic FELT is casual only when the 3D casino is available (no competitive tile, no bank pill, no comp tables in its lobby).
+
 ## v4.2 · Craps is open (Dec 12, 2026)
 - 3D craps table (layout texture, tub walls, padded rail, tumbling dice) at (16,-10.4); roulette moved to x 25.4.
 - Shared rules in src/craps.js (pass, don't pass, place 6/8, field, any 7, any craps); server `comp.craps` rolls with crypto and keeps line bets in stats.craps.

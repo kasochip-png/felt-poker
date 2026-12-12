@@ -471,22 +471,87 @@ function crapsTable(x, z, info) {
   hoverRing(g, W / 2 + 0.9, D / 2 + 1.0); lamp(g, 0, 0, 2.4); decal(M.pool, x, z, 10, 6.5, 0.005);
   shadowy(g); return g;
 }
+// slot machines: graphite cabinets with brass trim, real spinning reels behind a brass frame, and a lit marquee
+let slotMats = null;
+function slotMaterials() {
+  if (slotMats) return slotMats;
+  const sym = ['7', '♠', 'BAR', '♥', '♣', '7', '♦', 'BAR'];
+  // reel strip: symbols around the drum (u runs around the cylinder)
+  const reel = canvasTex(1024, 192, (g, w, h) => {
+    const grd = g.createLinearGradient(0, 0, 0, h); grd.addColorStop(0, '#e9e3d6'); grd.addColorStop(0.5, '#fffdf8'); grd.addColorStop(1, '#e9e3d6'); g.fillStyle = grd; g.fillRect(0, 0, w, h);
+    const cw = w / sym.length;
+    sym.forEach((s, k) => {
+      g.save(); g.translate(cw * k + cw / 2, h / 2); g.rotate(Math.PI / 2); g.textAlign = 'center'; g.textBaseline = 'middle';
+      if (s === 'BAR') { g.fillStyle = '#1c1e22'; g.beginPath(); g.roundRect(-58, -26, 116, 52, 8); g.fill(); g.fillStyle = '#f2f2f2'; g.font = '900 34px Inter, sans-serif'; g.fillText('BAR', 0, 2); }
+      else if (s === '7') { g.font = '900 104px Georgia'; g.lineWidth = 7; g.strokeStyle = '#d9b35a'; g.strokeText('7', 0, 6); g.fillStyle = '#c3101c'; g.fillText('7', 0, 6); }
+      else { g.font = '900 96px Georgia'; g.fillStyle = s === '♥' || s === '♦' ? '#c3101c' : '#15171b'; g.fillText(s, 0, 6); }
+      g.restore();
+      g.fillStyle = 'rgba(0,0,0,.08)'; g.fillRect(cw * (k + 1) - 2, 0, 4, h);
+    });
+  });
+  const marquee = ['FELT 777', 'DOUBLE BAR', 'LUCKY SEVENS', 'DIAMOND DELUXE'].map((t, i) => new THREE.MeshBasicMaterial({ toneMapped: false, map: canvasTex(512, 200, (g, w, h) => {
+    const grd = g.createLinearGradient(0, 0, 0, h); grd.addColorStop(0, '#1a1410'); grd.addColorStop(1, '#070605'); g.fillStyle = grd; g.fillRect(0, 0, w, h);
+    g.strokeStyle = '#d9b35a'; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20); g.lineWidth = 1.5; g.strokeRect(22, 22, w - 44, h - 44);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = '#ffcf6e'; g.shadowBlur = 18; g.fillStyle = '#ffe3a1';
+    g.font = '700 ' + (t.length > 10 ? 50 : 64) + 'px Cinzel, Georgia, serif'; g.fillText(t, w / 2, h / 2 + 4);
+    g.shadowBlur = 0; g.fillStyle = ['#e9483f', '#5fb0ff', '#3ddc84', '#c38cff'][i]; g.fillRect(w / 2 - 60, h - 40, 120, 4);
+  }) }));
+  slotMats = {
+    cab: new THREE.MeshPhysicalMaterial({ color: T.dark ? 0x1b1d22 : 0x17181c, roughness: 0.32, metalness: 0.35, clearcoat: 1, clearcoatRoughness: 0.18 }),
+    trim: new THREE.MeshStandardMaterial({ color: 0xc9a45a, metalness: 1, roughness: 0.28 }),
+    well: new THREE.MeshStandardMaterial({ color: 0x050506, roughness: 0.8 }),
+    reel: new THREE.MeshStandardMaterial({ map: reel, roughness: 0.4 }),
+    btn: new THREE.MeshBasicMaterial({ color: 0xffc25a, toneMapped: false }),
+    btn2: new THREE.MeshBasicMaterial({ color: 0xe9483f, toneMapped: false }),
+    knob: new THREE.MeshPhysicalMaterial({ color: 0x111111, roughness: 0.15, clearcoat: 1 }),
+    marquee
+  };
+  return slotMats;
+}
 function slotBank(x, z, n, info, ry) {
   const g = tableGroup(x, z, info); g.rotation.y = ry || 0; g.updateMatrixWorld(); const P = g.matrixWorld.clone();
-  const reel = canvasTex(256, 160, (gg, w, h) => { gg.fillStyle = '#fff'; gg.fillRect(0, 0, w, h); gg.font = '900 84px Georgia'; gg.textAlign = 'center'; gg.textBaseline = 'middle'; ['7', '♠', '♥'].forEach((t, k) => { gg.fillStyle = t === '7' ? '#d4a017' : t === '♥' ? '#c8102e' : '#111'; gg.fillText(t, w / 6 + k * w / 3, h / 2); }); gg.fillStyle = 'rgba(0,0,0,.15)'; gg.fillRect(w / 3 - 2, 0, 4, h); gg.fillRect(2 * w / 3 - 2, 0, 4, h); });
-  const cabM = new THREE.MeshPhysicalMaterial({ color: T.dark ? 0xf1f1f1 : T.neon ? 0x15103a : 0x7a1220, roughness: 0.3, clearcoat: 1, metalness: 0.2 });
-  const x0 = -(n - 1) * 1.45 / 2;
+  const S = slotMaterials(), x0 = -(n - 1) * 1.45 / 2, box = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 3, r || 0.04);
+  const reels = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.3, 0.3, 0.27, 40, 1, true), S.reel, n * 3); reels.userData.dyn = true; g.add(reels);
+  const ang = new Float32Array(n * 3), from = new Float32Array(n * 3), to = new Float32Array(n * 3), t0 = new Float32Array(n), next = new Float32Array(n);
+  const step = Math.PI * 2 / 8, setReel = (k, a) => { const m = Math.floor(k / 3), r = k % 3; reels.setMatrixAt(k, M4(x0 + m * 1.45 + (r - 1) * 0.31, 1.69, 0.13, a, 0, Math.PI / 2)); };
   for (let i = 0; i < n; i++) {
-    const m = new THREE.Group(), col = new THREE.Color(T.sign[i % 3]);
-    const cab = new THREE.Mesh(new RoundedBoxGeometry(1.25, 2.4, 1.0, 4, 0.1), cabM); cab.position.y = 1.2;
-    const scr = new THREE.Mesh(new THREE.PlaneGeometry(0.95, 0.6), new THREE.MeshBasicMaterial({ map: reel, toneMapped: false })); scr.position.set(0, 1.6, 0.505);
-    const top = new THREE.Mesh(new RoundedBoxGeometry(1.25, 0.55, 1.0, 4, 0.12), new THREE.MeshBasicMaterial({ color: col, toneMapped: false })); top.position.y = 2.7;
-    const shelf = new THREE.Mesh(new RoundedBoxGeometry(1.1, 0.12, 0.4, 2, 0.04), M.metal); shelf.position.set(0, 1.0, 0.6);
-    const lever = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.8, 8), M.chrome); lever.position.set(0.7, 1.9, 0.1); const knob = new THREE.Mesh(new THREE.SphereGeometry(0.09, 16, 10), new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.3 })); knob.position.set(0.7, 2.32, 0.1);
-    m.add(cab, scr, top, shelf, lever, knob); m.position.x = x0 + i * 1.45; g.add(m);
-    anim.push(t => { top.material.color.copy(col).multiplyScalar(0.75 + 0.35 * Math.sin(t * 0.004 + i)); });
+    const m = new THREE.Group(); m.position.x = x0 + i * 1.45; g.add(m);
+    const part = (geo, mat, px, py, pz, rx) => { const o = new THREE.Mesh(geo, mat); o.position.set(px, py, pz); if (rx) o.rotation.x = rx; m.add(o); return o; };
+    part(box(1.26, 0.22, 1.0, 0.05), S.well, 0, 0.11, 0);            // plinth
+    part(box(1.2, 1.08, 0.9), S.cab, 0, 0.76, 0);                   // lower cabinet
+    part(box(1.12, 0.09, 0.36, 0.03), S.cab, 0, 1.33, 0.4, 0.28);     // button deck
+    for (let b = 0; b < 4; b++) part(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 16), b === 3 ? S.btn2 : S.btn, -0.36 + b * 0.24, 1.385, 0.43, 0.28);
+    part(box(1.2, 0.78, 0.6), S.cab, 0, 1.69, -0.15);                // behind the reels
+    part(new THREE.BoxGeometry(1.0, 0.72, 0.02), S.well, 0, 1.69, 0.155);  // dark reel well
+    for (const sx of [-1, 1]) part(box(0.08, 0.8, 0.9, 0.02), S.cab, sx * 0.56, 1.69, 0);  // cheeks
+    part(new THREE.BoxGeometry(1.0, 0.05, 0.05), S.trim, 0, 2.06, 0.44); part(new THREE.BoxGeometry(1.0, 0.05, 0.05), S.trim, 0, 1.32, 0.44);
+    for (const sx of [-1, 1]) part(new THREE.BoxGeometry(0.05, 0.79, 0.05), S.trim, sx * 0.495, 1.69, 0.44);
+    for (const sx of [-1, 1]) part(new THREE.BoxGeometry(0.025, 2.1, 0.025), S.trim, sx * 0.61, 1.17, 0.45); // brass edge lines
+    part(box(1.2, 0.26, 0.9), S.cab, 0, 2.21, 0);                   // header
+    part(box(1.16, 0.52, 0.4, 0.05), S.cab, 0, 2.62, -0.12);          // topper
+    const mq = part(new THREE.PlaneGeometry(1.06, 0.42), S.marquee[i % 4], 0, 2.62, 0.085); mq.renderOrder = 0;
+    part(new THREE.BoxGeometry(1.1, 0.03, 0.03), S.btn, 0, 2.355, 0.08);  // warm light line under the marquee
+    part(new THREE.CylinderGeometry(0.026, 0.026, 0.62, 10), S.trim, 0.68, 1.85, 0.05);  // lever
+    part(new THREE.SphereGeometry(0.075, 18, 12), S.knob, 0.68, 2.18, 0.05);
+    part(new THREE.CylinderGeometry(0.06, 0.07, 0.1, 14), S.trim, 0.66, 1.55, 0.05);
+    for (let r = 0; r < 3; r++) { const k = i * 3 + r; ang[k] = to[k] = Math.floor(Math.random() * 8) * step; setReel(k, ang[k]); }
+    t0[i] = -1; next[i] = 2000 + Math.random() * 9000;
     chair(P, x0 + i * 1.45, 1.25, Math.PI);
   }
+  reels.instanceMatrix.needsUpdate = true;
+  // attract mode: now and then a machine spins its reels and they stop one after another
+  anim.push(t => {
+    let dirty = false;
+    for (let i = 0; i < n; i++) {
+      if (t0[i] < 0 && t > next[i]) { t0[i] = t; for (let r = 0; r < 3; r++) { const k = i * 3 + r; from[k] = ang[k]; to[k] = ang[k] + Math.PI * 2 * (3 + r) + Math.floor(Math.random() * 8) * step; } }
+      if (t0[i] < 0) continue;
+      let done = true;
+      for (let r = 0; r < 3; r++) { const k = i * 3 + r, d = 900 + r * 380, u = Math.min(1, (t - t0[i]) / d), e = 1 - Math.pow(1 - u, 3) + Math.sin(u * Math.PI) * 0.015; ang[k] = from[k] + (to[k] - from[k]) * Math.min(1.004, e); setReel(k, ang[k]); if (u < 1) done = false; }
+      if (done) { for (let r = 0; r < 3; r++) { const k = i * 3 + r; ang[k] = to[k] % (Math.PI * 2); setReel(k, ang[k]); } t0[i] = -1; next[i] = t + 7000 + Math.random() * 14000; }
+      dirty = true;
+    }
+    if (dirty) { reels.instanceMatrix.needsUpdate = true; needs = true; }
+  });
   hoverRing(g, n * 0.85 + 0.4, 2.4); g.userData.ring.position.z = 0.6;
   const c = decal(M.contact, x, z, n * 1.45 + 1, 3.5); c.rotation.z = ry || 0;
   shadowy(g); return g;
@@ -1145,7 +1210,7 @@ function homePose() {
 function build() {
   shadowDirty = 3; obst = null; roam = null; nearObj = null; xtags = []; solids = [];
   if (scene) scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
-  picks = []; anim = []; liveGroup = null; INST = new Map(); cardCache = new Map(); avMats.clear(); tableObjs = {}; me = null; meTag = null; wheelSpin = null;
+  picks = []; anim = []; liveGroup = null; INST = new Map(); cardCache = new Map(); avMats.clear(); tableObjs = {}; me = null; meTag = null; wheelSpin = null; slotMats = null;
   scene = new THREE.Scene(); scene.background = new THREE.Color(T.bg); scene.fog = new THREE.Fog(T.fog[0], T.fog[1], T.fog[2]);
   if (!envTex) { pmrem = new THREE.PMREMGenerator(R); envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; }
   scene.environment = envTex; scene.environmentIntensity = T.env;
