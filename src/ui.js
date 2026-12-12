@@ -994,7 +994,8 @@ function renderHeader(room){
   var h = '<div class="logo">FELT</div>';
   h += '<button class="code" data-a="copy" title="Copy invite link">#'+esc(L.code)+'</button>';
   if(room && isComp(room)) h += compHeaderPill(room);
-  if(room) h += '<span class="game">'+(room.game==='poker'?'Hold’em · '+fmt(room.settings.smallBlind)+'/'+fmt(room.settings.bigBlind):room.game==='inbetween'?'In-Between · ante '+fmt(room.settings.ante):'Blackjack · '+fmt(room.settings.minBet)+'–'+fmt(room.settings.maxBet))+'</span>';
+  var tnum = room && window.FELT_CASINO && FELT_CASINO.tableNum ? FELT_CASINO.tableNum(room.code) : null;
+  if(room) h += '<span class="game">'+(tnum ? '<b class="tnum">Table '+tnum+'</b> · ' : '')+(room.game==='poker'?'Hold’em · '+fmt(room.settings.smallBlind)+'/'+fmt(room.settings.bigBlind):room.game==='inbetween'?'In-Between · ante '+fmt(room.settings.ante):'Blackjack · '+fmt(room.settings.minBet)+'–'+fmt(room.settings.maxBet))+'</span>';
   h += '<div class="sp"></div>';
   h += '<div class="faces" title="'+ids.length+' here now">'+faces+(ids.length>5?'<span class="more">+'+(ids.length-5)+'</span>':'')+'</div>';
   if(room && room.game==='poker') h += '<button class="ibtn" data-a="ranks" title="Hand rankings">Hands</button>';

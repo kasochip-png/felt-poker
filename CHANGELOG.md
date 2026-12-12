@@ -2,6 +2,12 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v4.0 · A real casino floor (Dec 12, 2026)
+- Room 68 wide: Poker Room (tables 1–4), Table Games pit (blackjack 5–6, In-Between 7–8), roulette, 5 slot banks.
+- Table numbers on pills, felts and the in-game header; you sit at the table whose code you joined.
+- Water wall + basin, lounge/bar, cashier cage, carpeted promenade with planters and lamp posts, entrance doors.
+- Zone carpets, more windows/columns, overhead key light (no floor glare).
+
 ## v3.9 · Accounts that just work (Dec 12, 2026)
 - Device remembers you; a name is required before playing (no closing the sheet without one).
 - Find-your-name search on the sign-in sheet (comp.names).

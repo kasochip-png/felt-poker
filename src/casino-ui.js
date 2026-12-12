@@ -46,10 +46,22 @@ function room3d(room){
   if(!el){ el = document.createElement('div'); el.id = 'bg3d'; el.className = 'bg3d'; document.body.insertBefore(el, document.body.firstChild); }
   document.documentElement.classList.add('in3d');
   var go = function(){ var C = window.FELT_CASINO; if(!C || !document.getElementById('bg3d')) return;
-    if(C.mountedOn===el && el._game===room.game){ room3dPeople(C, room); return; }
-    try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: true }); C.backdrop(room.game); el._game = room.game; room3dPeople(C, room); }catch(e){ console.error(e); room3dOff(); } };
+    if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
+    try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: true }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
   else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=__CZV__').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+}
+// Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
+function room3dLive(room){
+  var code = room.code;
+  fetch('/api/tables').then(function(r){ return r.json(); }).then(function(d){
+    var C = window.FELT_CASINO; if(!C || !L.room || L.room.code!==code) return;
+    var tables = (d.tables||[]).filter(function(t){ return t.comp && !t.solo; }).map(function(t){ return {comp:true, game:t.game, code:t.code, stakes:t.stakes||0, host:t.host, people:t.people||[], label:cStakes(t.game, t.stakes||0).label}; });
+    var before = C.tableNum(code); C.setLive({tables:tables, rooms:[]});
+    var now = C.tableNum(code);
+    if(now && now!==before){ C.backdrop(L.room.game, code); room3dPeople(C, L.room); }
+    if(now){ try{ renderHeader(L.room); }catch(e){} }
+  }).catch(function(){});
 }
 // Look around: hide the table and drag to look around the casino from your seat.
 function look3d(on){ L.look3d = !!on; document.documentElement.classList.toggle('look3d', !!on); var C = window.FELT_CASINO; if(C && C.lookAround) C.lookAround(!!on); }
@@ -521,8 +533,9 @@ function whatsNewHTML(){
 }
 
 /* ---------- update log ("update book") ---------- */
-var CZ_VER = '3.9';
+var CZ_VER = '4.0';
 var CZ_UPDATES = [
+  ['4.0','Dec 12, 2026','A real casino floor',['The casino is much bigger and laid out like a real one: a Poker Room with tables 1 to 4 on the left and a Table Games pit with tables 5 to 8 on the right.','Every table has a number, so you can tell friends “I’m at Table 3”. Your table number shows at the top while you play, and you sit at that exact table.','New: a glowing water wall behind the Grand Wheel, a lounge with a bar, a cashier cage, a carpeted entrance walk with planters and lamps, and five slot banks.','Patterned casino carpet in each area, more windows looking out on the city, and softer reflections on the floor.']],
   ['3.9','Dec 12, 2026','Accounts that just work',['Pick a name once and this device remembers you. No more signing in every visit.','Everyone picks a name before playing, so the tables always know who you are.','Forgot your exact name? Choose I have a player, type the first letters, and tap yours.','Your device keeps a locked backup of your player, so even if the server restarts you come back with the same name, chips and outfit.']],
   ['3.8','Dec 12, 2026','Smoother walking',['Walking no longer redraws every shadow in the casino each frame, so moving around is much lighter on your computer.','The room’s fixed parts are drawn in fewer, bigger pieces.','Sharpness is tuned for laptops so the game stays crisp without wasting power.']],
   ['3.7','Dec 12, 2026','Play on the real table',['Sitting down now looks down at the actual 3D table you walked to. Cards, chips and name plates sit right on it, next to each player in their chair.','Drag to look around the casino from your seat; the view settles back on the table when you let go.','The view fits the whole table above your controls on any screen size, and keeps it centered beside the side panel.']],

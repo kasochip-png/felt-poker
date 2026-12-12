@@ -946,3 +946,4 @@ html.lite.in3d .plane{transform:none !important}
 .cnames:empty{display:none}
 .cnames button{background:#ffffff14;border:1px solid #ffffff26;color:inherit;border-radius:999px;padding:6px 12px;font:inherit;font-size:13px;cursor:pointer}
 .cnames button:hover{background:#e9bd5533;border-color:#e9bd55}
+.tnum{color:#e9c98a;font-weight:700}
