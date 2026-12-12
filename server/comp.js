@@ -436,7 +436,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const game = m.game === 'blackjack' ? 'blackjack' : m.game === 'inbetween' ? 'inbetween' : 'poker';
       const k = Math.max(0, Math.min((game === 'poker' ? POKER_STAKES : game === 'inbetween' ? IB_STAKES : BJ_STAKES).length - 1, m.stakes | 0));
       const S = stakesOf(game, k), solo = !!m.solo;
-      const settings = Object.assign({ comp: true, solo, stakes: k, startingStack: S.botStack, turnSeconds: 30, autoDeal: true,
+      const settings = Object.assign({ comp: true, solo, stakes: k, startingStack: S.botStack, turnSeconds: 30, autoDeal: true, srvDrive: true,
         botLevel: 'pros', botRebuy: true, rebuys: false, listed: !solo && !!m.listed }, S);
       if (game === 'blackjack') settings.decks = 6;
       delete settings.botStack; delete settings.label;

@@ -125,6 +125,11 @@ module.exports = function ({ docs, pushDoc, COMP, children }) {
       const room = e.data; if (!room || !room.settings || !room.settings.srvDrive || !COMP.isComp(room)) continue;
       try {
         const pres = present(room.code);
+        // players who left mid-hand: take their seat away (and their chips back to the bank) once the hand is over
+        if (room.seats.some((x, i) => x && x.leaveAfter === 'remove' && !FE.seatBusy(room, i))) {
+          run(path, cur => { let n = 0; cur.seats.forEach((x, i) => { if (x && x.leaveAfter === 'remove' && !FE.seatBusy(cur, i)) { FE.logMsg(cur, '\u2063' + x.id + '\u2063 left the table.'); cur.seats[i] = null; n++; } }); return n ? cur : null; });
+          continue;
+        }
         if (room.phase === 'lobby') {
           if (since(room.code + '-lobby') > 1500 && room.seats.filter(x => x && !x.sittingOut).length >= 2 && humansAround(room, pres))
             run(path, (cur, t) => { if (cur.phase !== 'lobby') return null; const r = cur.game === 'poker' ? FE.pokerStart(cur, t) : cur.game === 'inbetween' ? FE.ibStart(cur, t) : FE.bjStartBetting(cur, t); return r && r.error ? null : r; });

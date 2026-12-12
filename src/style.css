@@ -891,6 +891,33 @@ html.in3d .hdr{background:linear-gradient(180deg,#05070dd8,#05070d90)}
 .gcard b{font-size:22px;color:#ffe2a0}.gcard small{color:var(--dim)}
 @keyframes gpop{0%{transform:scale(.4) translateY(40px);opacity:0}100%{transform:none;opacity:1}}
 
+/* 3D-rendered presents */
+.gbox .gimg{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none;-webkit-user-drag:none}
+.gbox .gb{z-index:1;filter:drop-shadow(0 10px 14px #0008)}
+.gbox .gl{z-index:2;transform-origin:50% 40%;transition:transform .6s cubic-bezier(.2,.9,.3,1.25),opacity .45s .1s}
+.gbox .gshadow{position:absolute;left:22%;right:22%;bottom:4%;height:10%;border-radius:50%;background:radial-gradient(#000a,transparent 70%);z-index:0}
+.gbox.can:hover .gl{transform:translateY(-7%) rotate(-4deg)}
+.gbox.opened .gl,.gbox.open .gl,.gbox.done .gl{transform:translateY(-70%) rotate(-24deg) scale(1.08);opacity:0}
+.gbox.opened .gb{filter:saturate(.45) brightness(.6) drop-shadow(0 6px 8px #0006)}
+.gbox.open .gb,.gbox.done .gb{filter:brightness(1.25) drop-shadow(0 0 22px #ffd98a)}
+.gifts{gap:10px}
+
+/* opening: the present jumps to the middle, the lid flies off, the prize rises out */
+.greveal{display:flex;flex-direction:column;align-items:center;justify-content:center}
+.gstage{position:relative;order:2;width:min(230px,52vw);aspect-ratio:1;margin-top:-28px;animation:gzoom .45s cubic-bezier(.2,.9,.3,1.2) both}
+.gstage img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.gstage .gsb{filter:drop-shadow(0 0 26px #ffd98a88) drop-shadow(0 14px 18px #000a)}
+.gstage .gsl{animation:glidfly .8s .25s cubic-bezier(.3,.6,.3,1) both}
+.gstage .gbeam{position:absolute;left:30%;right:30%;bottom:42%;height:150%;background:linear-gradient(0deg,#ffe2a0cc,#ffe2a000);filter:blur(8px);transform-origin:50% 100%;animation:gbeam .9s .3s ease-out both;mix-blend-mode:screen}
+.greveal .gcard{order:1;animation:grise .65s .45s cubic-bezier(.2,.9,.3,1.3) both;z-index:2}
+.greveal.still .gstage,.greveal.still .gsl,.greveal.still .gcard,.greveal.still .gbeam,.greveal.still{animation:none}
+.greveal.still .gsl{transform:translate(-30%,-150%) rotate(-40deg);opacity:0}
+.greveal.still .gbeam{opacity:.55}
+@keyframes gzoom{0%{transform:scale(.45) translateY(60px);opacity:0}100%{transform:none;opacity:1}}
+@keyframes glidfly{0%{transform:none;opacity:1}35%{transform:translate(-6%,-40%) rotate(-12deg);opacity:1}100%{transform:translate(-30%,-150%) rotate(-40deg);opacity:0}}
+@keyframes gbeam{0%{transform:scaleY(0);opacity:0}40%{opacity:1}100%{transform:scaleY(1);opacity:.55}}
+@keyframes grise{0%{transform:translateY(120px) scale(.3);opacity:0}100%{transform:none;opacity:1}}
+
 /* look around from your seat */
 html.in3d #stage,html.in3d #dock,html.in3d .side{transition:opacity .35s}
 html.look3d #stage,html.look3d #dock,html.look3d .side,html.look3d .toys{opacity:0;pointer-events:none}

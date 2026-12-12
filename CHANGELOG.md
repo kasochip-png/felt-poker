@@ -2,6 +2,11 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v3.5 · A real tree and nine real presents (Dec 11, 2026)
+- New detailed Christmas tree (branches, garland, baubles, lights, star, brass planter).
+- Nine different 3D-rendered presents in the gift picker; opening animation with the lid flying off.
+- Competitive tables dealt by the server (no stalls); leaving mid-hand always returns your chips.
+
 ## v3.4 · First person at the table (Dec 12, 2026)
 - Seated view from your own seat at the real 3D table, with players and bots sitting across from you.
 - Look around button: hide the table and drag to look around; snaps back on your turn.

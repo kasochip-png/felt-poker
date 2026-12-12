@@ -509,39 +509,20 @@ function ceilingCove() {
   }
 }
 /* ---------------- Christmas ---------------- */
-const TREE = { x: 5.6, z: -9.4 };
+const TREE = { x: 7.4, z: -9.8 };
 let xtags = [], giftObjs = [], giftState = { opened: [], today: false, live: false };
 function xmas() {
   const g = new THREE.Group(); g.position.set(TREE.x, 0, TREE.z); add(g);
-  const needle = new THREE.MeshStandardMaterial({ color: 0x1d5a3a, roughness: 0.85 });
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.3, 1.1, 12), new THREE.MeshStandardMaterial({ color: 0x4a2e1a, roughness: 0.9 })); trunk.position.y = 0.55; g.add(trunk);
-  const skirt = new THREE.Mesh(new THREE.CylinderGeometry(2.5, 2.6, 0.06, 48), new THREE.MeshStandardMaterial({ color: 0xf1ece2, roughness: 0.9 })); skirt.position.y = 0.03; g.add(skirt);
-  const layers = [[2.3, 2.2, 1.5], [1.95, 2.0, 2.6], [1.6, 1.8, 3.6], [1.2, 1.6, 4.55], [0.8, 1.4, 5.4]];
-  for (const [r, h, y] of layers) { const c = new THREE.Mesh(new THREE.ConeGeometry(r, h, 28, 1), needle); c.position.y = y; g.add(shadowy(c)); }
-  // ornaments and twinkling lights spiralling up the tree
-  const cols = [0xd8b25a, 0x2fb5a8, 0xe9e4da, 0xb3243a, 0xd8b25a];
-  const orn = cols.map(c => new THREE.MeshStandardMaterial({ color: c, metalness: 0.7, roughness: 0.2 }));
-  for (let i = 0; i < 46; i++) { const f = i / 46, y = 1.0 + f * 4.9, r = 2.2 * (1 - f * 0.78) + 0.05, a = i * 2.4;
-    inst('orn' + (i % 5), () => new THREE.SphereGeometry(0.11, 12, 10), orn[i % 5], M4(TREE.x + Math.cos(a) * r, y, TREE.z + Math.sin(a) * r), { noShadow: true }); }
-  const bulbA = new THREE.MeshBasicMaterial({ color: 0xfff0c8, toneMapped: false }), bulbB = new THREE.MeshBasicMaterial({ color: 0xfff0c8, toneMapped: false });
-  const ga = new THREE.SphereGeometry(0.05, 6, 5), nb = 90, la = new THREE.InstancedMesh(ga, bulbA, nb / 2), lb = new THREE.InstancedMesh(ga, bulbB, nb / 2);
-  for (let i = 0; i < nb; i++) { const f = i / nb, y = 0.9 + f * 5.1, r = 2.25 * (1 - f * 0.8) + 0.08, a = f * Math.PI * 14; (i % 2 ? lb : la).setMatrixAt(i >> 1, M4(Math.cos(a) * r, y, Math.sin(a) * r)); }
-  g.add(la, lb);
-  anim.push(t => { const k = 0.55 + 0.45 * Math.sin(t * 0.003); bulbA.color.setRGB(1, 0.94 * k + 0.2, 0.78 * k); bulbB.color.setRGB(1, 0.94 * (1.2 - k), 0.78 * (1.2 - k)); });
-  // star
-  const sh = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + Math.PI / 2, rr = i % 2 ? 0.16 : 0.38; sh[i ? 'lineTo' : 'moveTo'](Math.cos(a) * rr, Math.sin(a) * rr); }
-  const star = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.08, bevelEnabled: false }), new THREE.MeshBasicMaterial({ color: 0xffd98a, toneMapped: false })); star.position.y = 6.35; g.add(star);
-  anim.push(t => { star.rotation.y = t * 0.0008; });
-  // nine gifts around the base
+  const fir = firTree(); fir.scale.setScalar(1.3); g.add(fir);
+  // nine presents in front of the tree, every one a different design
   giftObjs = [];
-  const wraps = [['#0f6f6a', '#e9c98a'], ['#b3243a', '#f4efe6'], ['#e9e4da', '#c8a062'], ['#1f3b73', '#e9c98a'], ['#c8a062', '#0f6f6a'], ['#2b2420', '#e9c98a'], ['#6a3fa0', '#f4efe6'], ['#2f8a4a', '#f4efe6'], ['#d86a2c', '#f4efe6']];
+  const spots = [[-2.2, 1.3], [-1.1, 2.1], [0.2, 2.5], [1.4, 2.1], [2.4, 1.2], [-1.7, 3.1], [-0.4, 3.5], [0.9, 3.4], [2.1, 2.9]];
   for (let i = 0; i < 9; i++) {
-    const a = -Math.PI * 0.95 + i / 8 * Math.PI * 1.9, r = 1.75 + (i % 2) * 0.55, sz = 0.42 + ((i * 37) % 5) * 0.06;
-    const box = giftBox(wraps[i][0], wraps[i][1], sz); box.position.set(Math.cos(a) * r, 0, Math.sin(a) * r + 0.2); box.rotation.y = -a + 0.3 * (i % 3);
-    box.userData.i = i; g.add(box); giftObjs.push(box);
+    const box = giftModel(i, 0.78); box.position.set(spots[i][0] * 1.25, 0, spots[i][1] * 1.25); box.rotation.y = ((i * 53) % 7 - 3) * 0.12;
+    box.userData.i = i; g.add(shadowy(box)); giftObjs.push(box);
   }
   g.userData = { kind: 'gifts', label: 'HOLIDAY GIFTS' }; picks.push(g);
-  xtags.push(nameTag(scene, 'HOLIDAY GIFTS', TREE.x, 7.2, TREE.z, '#e9c98a', 'Open one a day'));
+  xtags.push(nameTag(scene, 'HOLIDAY GIFTS', TREE.x, 11, TREE.z, '#e9c98a', 'Open one a day'));
   // string lights along the back wall and the side walls
   const sm = new THREE.MeshBasicMaterial({ color: 0xffe6b0, toneMapped: false });
   for (let k = 0; k < 46; k++) { const x = -22.5 + k; const y = 16.2 - Math.abs(Math.sin(k / 46 * Math.PI * 8)) * 0.8; inst('xl', () => new THREE.SphereGeometry(0.07, 6, 5), sm, M4(x, y, WALL_Z + 0.3), { noShadow: true }); }
@@ -550,19 +531,163 @@ function xmas() {
   const wreathM = new THREE.MeshStandardMaterial({ color: 0x1d5a3a, roughness: 0.8 }), bowM = new THREE.MeshStandardMaterial({ color: 0xb3243a, roughness: 0.5 });
   for (const sx of [-1, 1]) for (const z of [-15.5, -2.5, 11]) { const x = sx * (WALL_X - 1.9); const wr = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.16, 10, 28), wreathM); wr.position.set(x, 5.2, z); wr.rotation.y = Math.PI / 2; add(wr); const bw = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 8), bowM); bw.position.set(x - sx * 0.1, 4.75, z); add(bw); }
   setGifts(giftState);
-  anim.push(t => { if (!giftState.live || giftState.today) return; giftObjs.forEach((b, i) => { if (!b.userData.open) b.userData.lid.position.y = b.userData.s * 0.8 + Math.max(0, Math.sin(t * 0.004 + i)) * 0.05; }); });
+  anim.push(t => { if (!giftState.live || giftState.today) return; giftObjs.forEach((b, i) => { if (!b.userData.open) b.userData.lid.position.y = b.userData.h + Math.max(0, Math.sin(t * 0.004 + i)) * 0.04; }); });
 }
-function giftBox(wrap, ribbon, s) {
-  const g = new THREE.Group();
-  const wm = new THREE.MeshStandardMaterial({ color: wrap, roughness: 0.45, metalness: 0.1 }), rm = new THREE.MeshStandardMaterial({ color: ribbon, roughness: 0.3, metalness: 0.5 });
-  const body = new THREE.Mesh(new RoundedBoxGeometry(s, s * 0.8, s, 2, 0.02), wm); body.position.y = s * 0.4; g.add(shadowy(body));
-  const lid = new THREE.Group(); lid.position.y = s * 0.8;
-  const lt = new THREE.Mesh(new RoundedBoxGeometry(s * 1.06, s * 0.16, s * 1.06, 2, 0.02), wm); lid.add(lt);
-  for (const ry of [0, Math.PI / 2]) { const rb = new THREE.Mesh(new THREE.BoxGeometry(s * 1.08, s * 0.17, s * 0.14), rm); rb.rotation.y = ry; lid.add(rb); }
-  for (const sx of [-1, 1]) { const loop = new THREE.Mesh(new THREE.TorusGeometry(s * 0.14, s * 0.035, 8, 18), rm); loop.position.set(sx * s * 0.12, s * 0.16, 0); loop.rotation.y = sx * 0.5; lid.add(loop); }
-  for (const ry of [0, Math.PI / 2]) { const band = new THREE.Mesh(new THREE.BoxGeometry(s * 1.02, s * 0.8, s * 0.12), rm); band.position.y = s * 0.4; band.rotation.y = ry; g.add(band); }
-  g.add(lid); g.userData.lid = lid; g.userData.s = s;
+// A full fir: layered branches with ragged drooping tips, needle tufts, a gold garland, glass baubles, warm lights and a star.
+function firTree() {
+  const g = new THREE.Group(), rnd = (k => () => (k = (k * 16807) % 2147483647) / 2147483647)(42);
+  const dark = new THREE.Color('#0b2a1c'), mid = new THREE.Color('#1c5236'), tip = new THREE.Color('#3f7d52'), frost = new THREE.Color('#dfe9e2');
+  const tiers = 10, base = 1.05, top = 7.6, step = (top - base) / tiers;
+  const needles = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
+  const surf = [];   // [y, radius] samples on the outside of the tree, for decorations
+  for (let k = 0; k < tiers; k++) {
+    const f = k / (tiers - 1), r = 2.55 * (1 - f * 0.86) + 0.12, h = 1.55 - f * 0.55, y = base + k * step + h * 0.5;
+    const geo = new THREE.ConeGeometry(r, h, 56, 5, true), pos = geo.attributes.position, col = [];
+    for (let i = 0; i < pos.count; i++) {
+      const x = pos.getX(i), yy = pos.getY(i), z = pos.getZ(i), a = Math.atan2(z, x), down = (h / 2 - yy) / h;   // 0 at tip, 1 at rim
+      const jag = 1 + (0.13 * Math.sin(a * 14 + k * 1.7) + 0.07 * Math.sin(a * 31 + k)) * down * down;
+      pos.setXYZ(i, x * jag, yy - 0.22 * down * down * jag, z * jag);
+      const c = dark.clone().lerp(mid, Math.min(1, down * 1.3)).lerp(tip, Math.max(0, down - 0.6) * 1.6);
+      if (down > 0.8 && Math.sin(a * 9 + k * 3) > 0.8) c.lerp(frost, 0.16);
+      col.push(c.r, c.g, c.b);
+    }
+    geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, needles); m.position.y = y; m.rotation.y = k * 0.7; g.add(shadowy(m));
+    const inner = new THREE.Mesh(new THREE.ConeGeometry(r * 0.8, h * 0.9, 24, 1), new THREE.MeshStandardMaterial({ color: dark, roughness: 1 })); inner.position.y = y - 0.05; g.add(inner);
+    surf.push([y - h * 0.5, r, y + h * 0.5]);
+  }
+  // needle tufts poking out of every tier edge
+  const tuftN = surf.reduce((n, [, r]) => n + Math.round(14 + r * 14), 0);
+  const tufts = new THREE.InstancedMesh(new THREE.ConeGeometry(0.11, 0.55, 6, 1), new THREE.MeshStandardMaterial({ roughness: 0.85 }), tuftN); let ti = 0;
+  surf.forEach(([y0, r], k) => { const n = Math.round(14 + r * 14); for (let j = 0; j < n; j++) { const a = j / n * Math.PI * 2 + rnd() * 0.3, rr = r * (0.92 + rnd() * 0.12);
+    // point the tuft outward and a little down
+    const q = new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), new THREE.Vector3(Math.cos(a), -0.35, Math.sin(a)).normalize());
+    tufts.setMatrixAt(ti, new THREE.Matrix4().compose(new THREE.Vector3(Math.cos(a) * rr, y0 + 0.02 + rnd() * 0.1, Math.sin(a) * rr), q, new THREE.Vector3(1, 1 + rnd() * 0.4, 1)));
+    tufts.setColorAt(ti, tip.clone().lerp(mid, rnd() * 0.7)); ti++; } });
+  g.add(tufts);
+  const onTree = (f, a, out) => { const y = base + f * (top - base); const k = Math.min(tiers - 1, Math.max(0, Math.floor((y - base) / step))); const [y0, r, y1] = surf[k]; const rr = r * (0.35 + 0.65 * (y1 - y) / (y1 - y0)) + (out || 0); return new THREE.Vector3(Math.cos(a) * rr, y - 0.05, Math.sin(a) * rr); };
+  // gold garland spiralling up
+  const pts = []; for (let i = 0; i <= 160; i++) { const f = 0.04 + i / 160 * 0.86; pts.push(onTree(f, f * Math.PI * 9, 0.08)); }
+  const garland = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 400, 0.035, 6), new THREE.MeshStandardMaterial({ color: 0xd9b35a, metalness: 1, roughness: 0.25 })); g.add(garland);
+  // glass and metal baubles
+  const pal = ['#c9a24a', '#a51f33', '#e9e1d2', '#1f8a80', '#c9a24a', '#7a1426', '#d8c7a0'];
+  const bn = 70, baubles = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 18, 14), new THREE.MeshPhysicalMaterial({ metalness: 0.85, roughness: 0.12, clearcoat: 1 }), bn);
+  for (let i = 0; i < bn; i++) { const f = 0.03 + rnd() * 0.85, a = rnd() * Math.PI * 2, p = onTree(f, a, 0.02), sc = 0.1 + rnd() * 0.08 * (1 - f * 0.5);
+    baubles.setMatrixAt(i, new THREE.Matrix4().compose(p.setY(p.y - 0.08), new THREE.Quaternion(), new THREE.Vector3(sc, sc, sc))); baubles.setColorAt(i, new THREE.Color(pal[i % pal.length])); }
+  g.add(baubles);
+  // warm fairy lights, two sets twinkling against each other
+  const ga = new THREE.SphereGeometry(0.045, 8, 6), bulbA = new THREE.MeshBasicMaterial({ color: 0xffe2a8, toneMapped: false }), bulbB = bulbA.clone(), nb = 220, la = new THREE.InstancedMesh(ga, bulbA, nb / 2), lb = new THREE.InstancedMesh(ga, bulbB, nb / 2);
+  for (let i = 0; i < nb; i++) { const f = 0.02 + (i / nb) * 0.9, p = onTree(f, f * Math.PI * 23 + rnd(), 0.06); (i % 2 ? lb : la).setMatrixAt(i >> 1, M4(p.x, p.y, p.z)); }
+  g.add(la, lb);
+  anim.push(t => { const k = 0.6 + 0.4 * Math.sin(t * 0.0025); bulbA.color.setRGB(1, 0.88 * k + 0.1, 0.62 * k); bulbB.color.setRGB(1, 0.88 * (1.1 - k * 0.5), 0.62 * (1.1 - k * 0.5)); });
+  // star with a soft glow
+  const sh = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 + Math.PI / 2, rr = i % 2 ? 0.17 : 0.42; sh[i ? 'lineTo' : 'moveTo'](Math.cos(a) * rr, Math.sin(a) * rr); }
+  const sg = new THREE.ExtrudeGeometry(sh, { depth: 0.06, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.03, bevelSegments: 3 }); sg.center();
+  const star = new THREE.Mesh(sg, new THREE.MeshStandardMaterial({ color: 0xf3cf72, metalness: 1, roughness: 0.2, emissive: 0xffc560, emissiveIntensity: 0.9 })); star.position.y = top + 0.45; g.add(star);
+  const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(128, 128, (c, w) => { const gr = c.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); gr.addColorStop(0, 'rgba(255,214,140,.9)'); gr.addColorStop(1, 'rgba(255,214,140,0)'); c.fillStyle = gr; c.fillRect(0, 0, w, w); }), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }));
+  glow.scale.set(2.2, 2.2, 1); glow.position.y = top + 0.45; g.add(glow);
+  anim.push(t => { star.rotation.y = Math.sin(t * 0.0006) * 0.5; glow.material.opacity = 0.75 + 0.25 * Math.sin(t * 0.002); });
+  // brass planter and trunk
+  const brass = new THREE.MeshStandardMaterial({ color: 0xc9a24a, metalness: 1, roughness: 0.28 });
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.75, 0.95, 40), brass); pot.position.y = 0.48; g.add(shadowy(pot));
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.05, 10, 40), brass); rim.rotation.x = Math.PI / 2; rim.position.y = 0.95; g.add(rim);
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.6, 12), new THREE.MeshStandardMaterial({ color: 0x3b2414, roughness: 0.9 })); trunk.position.y = 1.15; g.add(trunk);
   return g;
+}
+// The nine presents: different shapes, papers, ribbons and bows. Lid (with the bow) is its own group so it can fly off.
+const GIFT_DESIGNS = [
+  { shape: 'cube', paper: 'snow', a: '#0d5f5b', b: '#e9cf8f', ribbon: '#d9b35a', bow: 'big' },
+  { shape: 'tall', paper: 'cane', a: '#b3243a', b: '#f6f1e7', ribbon: '#1d6b45', bow: 'big' },
+  { shape: 'tin', paper: 'dots', a: '#f3eee4', b: '#c0283c', ribbon: '#c0283c', bow: 'rosette' },
+  { shape: 'wide', paper: 'stars', a: '#18305f', b: '#dfe6f2', ribbon: '#cfd6e2', bow: 'big' },
+  { shape: 'cube', paper: 'kraft', a: '#b98d5c', b: '#8c6440', ribbon: '#efe6d4', bow: 'holly' },
+  { shape: 'cube', paper: 'zig', a: '#17181c', b: '#d9b35a', ribbon: '#d9b35a', bow: 'rosette' },
+  { shape: 'hex', paper: 'glitter', a: '#6b3fa6', b: '#f2b8e6', ribbon: '#f2b8e6', bow: 'big' },
+  { shape: 'cube', paper: 'plaid', a: '#1f6b3f', b: '#b3243a', ribbon: '#b3243a', bow: 'big' },
+  { shape: 'stack', paper: 'stripe', a: '#e0682a', b: '#fff4e6', ribbon: '#fff4e6', bow: 'rosette' }
+];
+const paperCache = {};
+function giftPaper(d) {
+  const key = d.paper + d.a + d.b; if (paperCache[key]) return paperCache[key];
+  const t = canvasTex(256, 256, (g, w, h) => {
+    g.fillStyle = d.a; g.fillRect(0, 0, w, h); g.fillStyle = d.b; g.strokeStyle = d.b;
+    if (d.paper === 'snow') { g.lineWidth = 3; g.lineCap = 'round'; for (const [x, y, r] of [[64, 64, 26], [192, 160, 30], [180, 40, 14], [50, 190, 16], [120, 120, 10], [230, 230, 12]]) for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * r, y + Math.sin(a) * r); g.stroke(); const mx = x + Math.cos(a) * r * 0.6, my = y + Math.sin(a) * r * 0.6; for (const s of [-1, 1]) { g.beginPath(); g.moveTo(mx, my); g.lineTo(mx + Math.cos(a + s * 0.7) * r * 0.3, my + Math.sin(a + s * 0.7) * r * 0.3); g.stroke(); } } }
+    else if (d.paper === 'cane') { for (let i = -8; i < 8; i++) { g.beginPath(); g.moveTo(i * 40, 0); g.lineTo(i * 40 + 18, 0); g.lineTo(i * 40 + 18 + h, h); g.lineTo(i * 40 + h, h); g.fill(); } }
+    else if (d.paper === 'dots') { for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.beginPath(); g.arc(x * 64 + (y % 2) * 32 + 16, y * 64 + 32, 12, 0, 7); g.fill(); } }
+    else if (d.paper === 'stars') { const star = (x, y, r) => { g.beginPath(); for (let i = 0; i < 10; i++) { const a = i / 10 * Math.PI * 2 - Math.PI / 2, rr = i % 2 ? r * 0.42 : r; g.lineTo(x + Math.cos(a) * rr, y + Math.sin(a) * rr); } g.fill(); }; for (const [x, y, r] of [[50, 50, 18], [170, 80, 12], [110, 160, 22], [220, 200, 14], [30, 210, 10], [210, 20, 9]]) star(x, y, r); }
+    else if (d.paper === 'kraft') { noise(g, w, h, 3000, 0.08); g.globalAlpha = 0.15; for (let i = 0; i < 30; i++) { g.fillRect(0, Math.random() * h, w, 1); } g.globalAlpha = 1; }
+    else if (d.paper === 'zig') { g.lineWidth = 6; for (let y = 32; y < h; y += 64) { g.beginPath(); for (let x = 0; x <= w; x += 32) g.lineTo(x, y + ((x / 32) % 2 ? -14 : 14)); g.stroke(); } }
+    else if (d.paper === 'glitter') { for (let i = 0; i < 900; i++) { g.globalAlpha = 0.25 + Math.random() * 0.6; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); } g.globalAlpha = 1; }
+    else if (d.paper === 'plaid') { g.globalAlpha = 0.55; for (let i = 0; i < 4; i++) { g.fillRect(i * 64 + 20, 0, 22, h); g.fillRect(0, i * 64 + 20, w, 22); } g.globalAlpha = 0.5; g.fillStyle = '#0d2a1a'; for (let i = 0; i < 4; i++) { g.fillRect(i * 64 + 52, 0, 4, h); g.fillRect(0, i * 64 + 52, w, 4); } g.globalAlpha = 1; }
+    else if (d.paper === 'stripe') { for (let x = 0; x < w; x += 42) g.fillRect(x, 0, 14, h); }
+  });
+  return (paperCache[key] = t);
+}
+function giftModel(i, s) {
+  const d = GIFT_DESIGNS[i % GIFT_DESIGNS.length], g = new THREE.Group(), lid = new THREE.Group();
+  const paper = new THREE.MeshPhysicalMaterial({ map: giftPaper(d), roughness: d.paper === 'kraft' ? 0.85 : 0.4, clearcoat: d.paper === 'kraft' ? 0 : 0.6, clearcoatRoughness: 0.3, metalness: d.paper === 'glitter' ? 0.3 : 0 });
+  const rib = new THREE.MeshStandardMaterial({ color: d.ribbon, roughness: 0.3, metalness: d.ribbon === '#d9b35a' || d.ribbon === '#cfd6e2' ? 0.8 : 0.15 });
+  const W = s * (d.shape === 'wide' ? 1.45 : d.shape === 'tall' ? 0.78 : 1), H = s * (d.shape === 'tall' ? 1.45 : d.shape === 'wide' ? 0.55 : d.shape === 'stack' ? 0.62 : 0.85), D = s * (d.shape === 'wide' ? 1.05 : d.shape === 'tall' ? 0.78 : 1);
+  const lidH = Math.min(H, s) * 0.2;
+  if (d.shape === 'tin' || d.shape === 'hex') {
+    const seg = d.shape === 'hex' ? 6 : 40, r = W * 0.55;
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(r, r, H - lidH * 0.5, seg), paper); body.position.y = (H - lidH * 0.5) / 2; g.add(body);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.01, r * 1.01, H * 0.14, seg, 1, true), rib); band.position.y = H * 0.45; g.add(band);
+    const cap = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.06, r * 1.06, lidH, seg), paper); lid.add(cap);
+  } else {
+    const body = new THREE.Mesh(new RoundedBoxGeometry(W, H - lidH * 0.5, D, 3, 0.025 * s), paper); body.position.y = (H - lidH * 0.5) / 2; g.add(body);
+    for (const ry of [0, Math.PI / 2]) { const band = new THREE.Mesh(new THREE.BoxGeometry((ry ? D : W) * 1.012, H - lidH * 0.5, s * 0.11), rib); band.position.y = (H - lidH * 0.5) / 2; band.rotation.y = ry; g.add(band); }
+    const cap = new THREE.Mesh(new RoundedBoxGeometry(W * 1.05, lidH, D * 1.05, 3, 0.02 * s), paper); lid.add(cap);
+    for (const ry of [0, Math.PI / 2]) { const band = new THREE.Mesh(new THREE.BoxGeometry((ry ? D : W) * 1.06, lidH * 1.03, s * 0.11), rib); band.rotation.y = ry; lid.add(band); }
+    if (d.shape === 'stack') { const s2 = s * 0.6, top = new THREE.Mesh(new RoundedBoxGeometry(s2, s2 * 0.75, s2, 3, 0.02 * s), paper); top.position.y = lidH / 2 + s2 * 0.375; top.rotation.y = 0.5; lid.add(top);
+      for (const ry of [0.5, 0.5 + Math.PI / 2]) { const band = new THREE.Mesh(new THREE.BoxGeometry(s2 * 1.012, s2 * 0.75, s * 0.08), rib); band.position.y = top.position.y; band.rotation.y = ry; lid.add(band); } }
+  }
+  const bowY = lidH / 2 + (d.shape === 'stack' ? s * 0.45 : 0);
+  const bow = new THREE.Group(); bow.position.y = bowY; bow.scale.setScalar(d.bow === 'holly' ? 1.5 : 1.45); lid.add(bow);
+  if (d.bow === 'big') {
+    for (const sx of [-1, 1]) { const loop = new THREE.Mesh(new THREE.TorusGeometry(s * 0.17, s * 0.045, 10, 24), rib); loop.scale.set(1, 0.75, 0.55); loop.position.set(sx * s * 0.16, s * 0.1, 0); loop.rotation.set(0, sx * 0.35, sx * 0.45); bow.add(loop);
+      const tail = new THREE.Mesh(new THREE.BoxGeometry(s * 0.09, s * 0.012, s * 0.32), rib); tail.position.set(sx * s * 0.08, 0.01, s * 0.16); tail.rotation.y = sx * 0.4; bow.add(tail); }
+    const knot = new THREE.Mesh(new THREE.SphereGeometry(s * 0.07, 12, 10), rib); knot.position.y = s * 0.06; bow.add(knot);
+  } else if (d.bow === 'rosette') {
+    for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, loop = new THREE.Mesh(new THREE.TorusGeometry(s * 0.1, s * 0.028, 8, 18), rib); loop.scale.set(1, 0.6, 1); loop.position.set(Math.cos(a) * s * 0.1, s * 0.07 + (k % 2) * s * 0.04, Math.sin(a) * s * 0.1); loop.rotation.set(Math.PI / 2 - 0.6, 0, 0); loop.rotation.y = -a; loop.rotateX(0.9); bow.add(loop); }
+    const knot = new THREE.Mesh(new THREE.SphereGeometry(s * 0.06, 12, 10), rib); knot.position.y = s * 0.12; bow.add(knot);
+  } else {   // holly sprig with berries
+    const leaf = new THREE.MeshStandardMaterial({ color: '#1f6b3a', roughness: 0.5 }), berry = new THREE.MeshStandardMaterial({ color: '#c41e2f', roughness: 0.25 });
+    for (const a of [0.4, 2.6, 4.4]) { const l = new THREE.Mesh(new THREE.SphereGeometry(s * 0.12, 10, 8), leaf); l.scale.set(1, 0.15, 0.45); l.position.set(Math.cos(a) * s * 0.11, s * 0.03, Math.sin(a) * s * 0.11); l.rotation.y = -a; bow.add(l); }
+    for (let k = 0; k < 3; k++) { const b = new THREE.Mesh(new THREE.SphereGeometry(s * 0.045, 10, 8), berry); b.position.set((k - 1) * s * 0.05, s * 0.07, (k % 2) * s * 0.04); bow.add(b); }
+    const twine = new THREE.Mesh(new THREE.TorusGeometry(s * 0.08, s * 0.012, 6, 16), rib); twine.rotation.x = Math.PI / 2; twine.position.y = s * 0.01; bow.add(twine);
+  }
+  const h = H - lidH * 0.5 + lidH / 2; lid.position.y = h; g.add(lid);
+  g.userData.lid = lid; g.userData.h = h; g.userData.s = s;
+  return g;
+}
+// Pictures of the nine presents for the gift picker: the box and its lid as separate images so the lid can fly off.
+let giftArtP = null;
+function giftArt() {
+  if (giftArtP) return giftArtP;
+  giftArtP = new Promise(res => {
+    const out = { body: [], lid: [] };
+    try {
+      const S = 360, rr = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+      rr.setPixelRatio(1); rr.setSize(S, S, false); rr.toneMapping = THREE.ACESFilmicToneMapping; rr.toneMappingExposure = 1.0; rr.outputColorSpace = THREE.SRGBColorSpace;
+      const sc = new THREE.Scene(), pm = new THREE.PMREMGenerator(rr); sc.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+      const key = new THREE.DirectionalLight(0xfff1dc, 2.2); key.position.set(2.5, 4, 3); sc.add(key); sc.add(new THREE.HemisphereLight(0xffffff, 0x223344, 0.5));
+      const cam2 = new THREE.PerspectiveCamera(28, 1, 0.1, 50);
+      let i = 0;
+      const one = () => {
+        if (i >= GIFT_DESIGNS.length) { pm.dispose(); rr.dispose(); try { rr.forceContextLoss(); } catch (e) {} res(out); return; }
+        const m = giftModel(i, 1); m.rotation.y = -0.55; sc.add(m);
+        const bb = new THREE.Box3().setFromObject(m), c = bb.getCenter(new THREE.Vector3()), sz = bb.getSize(new THREE.Vector3()), r = Math.max(sz.x, sz.y * 1.25, sz.z) * 0.5 + 0.25;
+        const dist = r / Math.sin(cam2.fov * Math.PI / 360) * 0.95; cam2.position.set(c.x, c.y + dist * 0.42, c.z + dist * 0.9); cam2.lookAt(c.x, c.y - 0.04, c.z);
+        const lid = m.userData.lid;
+        lid.visible = false; rr.render(sc, cam2); out.body.push(rr.domElement.toDataURL('image/png'));
+        lid.visible = true; m.children.forEach(o => { if (o !== lid) o.visible = false; }); rr.render(sc, cam2); out.lid.push(rr.domElement.toDataURL('image/png'));
+        sc.remove(m); i++; setTimeout(one, 0);
+      };
+      one();
+    } catch (e) { console.warn('gift art', e); res(null); }
+  });
+  return giftArtP;
 }
 // opened gifts lose their lid and sit lower; gifts you can open today gently bob
 function setGifts(st) {
@@ -640,7 +765,7 @@ const LAYOUT = [
   { kind: 'table', game: 'inbetween', slot: 0, x: -14.6, z: 7.6, label: 'IN-BETWEEN' },
   { kind: 'table', game: 'slots', slot: 0, x: 14.6, z: 7.4, label: 'SLOTS' }
 ];
-const STAND = { poker: [0, 3.6], blackjack: [0, 4.2], roulette: [0.4, 3.6], inbetween: [0, 3.6], slots: [0, 3.0], wheel: [3.4, 4.4], shop: [0, 3.7], door: [0, 2.6], private: [0, 2.6], classic: [0, 2.6], gifts: [-2.6, 2.4] };
+const STAND = { poker: [0, 3.6], blackjack: [0, 4.2], roulette: [0.4, 3.6], inbetween: [0, 3.6], slots: [0, 3.0], wheel: [3.4, 4.4], shop: [0, 3.7], door: [0, 2.6], private: [0, 2.6], classic: [0, 2.6], gifts: [-3.4, 4.8] };
 const DOOR_X = [6.6, 10.2, 13.8], CLASSIC_X = -18.8, SHOP_X = -9.6, BACK_Z = -16.6, WALL_Z = -17, WALL_X = 24, AISLE = 5.3, BACKWAY = -11.2;
 let tableObjs = {}, me = null, meTag = null, mePos = new THREE.Vector3(0, 0, 8.6), walk = null, myLook = null, myName = 'You', shopFocus = false;
 let pendingLive = null, liveData = null;
@@ -1047,5 +1172,5 @@ function screenOf(kind, game) {
 function snapshot() { if (composer) composer.render(); else R.render(scene, cam); return R.domElement.toDataURL('image/jpeg', 0.85); }
 
 window.FELT_CASINO = { mount, unmount, setTheme, setLive, setMe, goHome, hold, focusShop, spinWheel, snapshot, avatar, screenOf, pan: x => { panTarget = Math.max(-16, Math.min(16, x)); },
-  THEMES: Object.keys(THEMES).map(k => ({ key: k, name: THEMES[k].name })), get quality() { return { dpr: Q.dpr, bloom: Q.bloom && !!composer, shadows: !!(R && R.shadowMap.enabled), step: Q.step }; }, get roaming() { return !!roam; }, setGifts,  backdrop, lookAround, seatPeople, get mountedOn() { return mounted; }, setStick, useNear, get busy() { return !!camAnim || !!walk || !!wheelSpin; }, get theme() { return themeKey; } };
+  THEMES: Object.keys(THEMES).map(k => ({ key: k, name: THEMES[k].name })), get quality() { return { dpr: Q.dpr, bloom: Q.bloom && !!composer, shadows: !!(R && R.shadowMap.enabled), step: Q.step }; }, get roaming() { return !!roam; }, setGifts, giftArt,  backdrop, lookAround, seatPeople, get mountedOn() { return mounted; }, setStick, useNear, get busy() { return !!camAnim || !!walk || !!wheelSpin; }, get theme() { return themeKey; } };
 window.dispatchEvent(new Event('felt-casino-ready'));

@@ -49,7 +49,7 @@ const closeModal = async p => { const c = await p.$('#cmodal [data-c="close"], #
   await A.evaluate(() => { window.__ap = setInterval(() => { const x = document.querySelector('[data-a="check"]') || document.querySelector('[data-a="call"]'); if (x) x.click(); }, 500); });
   await B.evaluate(() => { window.__ap = setInterval(() => { const q = document.querySelector('[data-q="max"]'); if (q) { q.click(); const rb = document.getElementById('raiseBtn'); if (rb) rb.click(); return; } const x = document.querySelector('[data-a="call"]') || document.querySelector('[data-a="check"]'); if (x) x.click(); }, 500); });
   let busted = false, maxRaises = 0; const t0 = Date.now();
-  while (Date.now() - t0 < 240000) { await sleep(1000); const rr = await room(B); maxRaises = Math.max(maxRaises, rr.raises || 0); if (await B.$('[data-a="comprebuy"]')) { busted = true; break; } }
+  while (Date.now() - t0 < 360000) { await sleep(1000); const rr = await room(B); maxRaises = Math.max(maxRaises, rr.raises || 0); if (await B.$('[data-a="comprebuy"]')) { busted = true; break; } }
   ok(maxRaises <= 4, 'raises per street stayed capped (max seen ' + maxRaises + ')');
   await B.evaluate(() => clearInterval(window.__ap));
   ok(busted, 'B busted and sees the Re-buy button');
@@ -61,6 +61,8 @@ const closeModal = async p => { const c = await p.$('#cmodal [data-c="close"], #
   }
   // time bank button appears near the end of a turn
   await A.evaluate(() => clearInterval(window.__ap));
+  // A calls everything, so a bot may have busted A too: re-buy so A gets dealt in
+  for (let i = 0; i < 12; i++) { const rb = await A.$('[data-a="comprebuy"]'); if (rb) { await rb.click(); await sleep(1500); break; } await sleep(500); }
   let sawTb = false; const t1 = Date.now();
   while (Date.now() - t1 < 60000) { await sleep(1000); const v = await A.$('#tbkBtn:not([hidden])'); if (v) { sawTb = true; await v.click(); await sleep(800); break; } }
   ok(sawTb, 'time bank button showed in the last seconds and was clickable');

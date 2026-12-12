@@ -124,6 +124,7 @@ io.on('connection', socket => {
     const nextCas = JSON.parse(s), bad = COMP.check(m.path, curD, nextCas);
     if (bad) { console.log('comp refused', m.path, bad); return cb && cb({ error: 'refused', message: bad, data: curD }); }
     docs.set(m.path, { data: nextCas, at: Date.now() });
+    if (process.env.DEBUG_ROOMS) console.log('W', uid.slice(0, 5), m.path, nextCas.rev, nextCas.handNumber, nextCas.phase, nextCas.pot, JSON.stringify((nextCas.seats || []).map(x => x && (x.bot ? 'b' : 'h') + x.stack + (x.allIn ? 'A' : '') + (x.folded ? 'F' : ''))));
     COMP.after(m.path, curD, nextCas);
     stats.writes++;
     cb && cb({ ok: true });   // ack first so the writer knows its move landed before the broadcast arrives
