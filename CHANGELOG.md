@@ -2,6 +2,10 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v3.6 · Turn, look and zoom (Dec 12, 2026)
+- A/D and left/right turn; W/S walk. Drag to orbit and tilt the camera, scroll to zoom.
+- Smoother, frame-rate independent follow camera; static parts merged to cut draw calls.
+
 ## v3.5 · A real tree and nine real presents (Dec 11, 2026)
 - New detailed Christmas tree (branches, garland, baubles, lights, star, brass planter).
 - Nine different 3D-rendered presents in the gift picker; opening animation with the lid flying off.

@@ -465,8 +465,9 @@ function whatsNewHTML(){
 }
 
 /* ---------- update log ("update book") ---------- */
-var CZ_VER = '3.5';
+var CZ_VER = '3.6';
 var CZ_UPDATES = [
+  ['3.6','Dec 12, 2026','Turn, look and zoom',['A and D (or the arrow keys, or the joystick sideways) now turn you around. W and S walk forward and back.','Drag anywhere to swing the camera around you and tilt it up or down. Scroll to zoom in and out.','The camera follows you more smoothly, and the casino draws fewer pieces each frame so it runs lighter.']],
   ['3.5','Dec 11, 2026','A real tree and nine real presents',['A brand new Christmas tree: layered branches, a gold garland, glass ornaments, warm twinkling lights and a glowing star, in a brass planter.','All nine gifts are now different 3D presents: a candy cane tower, a polka dot tin, a plaid box, a two box stack and more, each with its own bow.','Opening a gift: the present jumps to the middle, the lid flies off and your prize rises out.','Competitive tables are now dealt by the server, so a table never freezes when someone closes their tab, and you always get your chips back when you leave mid-hand.']],
   ['3.4','Dec 12, 2026','First person at the table',['When you sit down you now see the casino from your own seat at the real 3D table, with the other players and bots sitting across from you.','New Look around button at the table: hide the cards and drag to look around the room. It snaps back when it is your turn.','Every bot now has its own outfit, so you can tell them apart.','Fixed the chairs, which were facing away from the tables.']],
   ['3.3','Dec 12, 2026','Modern luxury and holiday gifts',['A brand new map: dark marble floors, walnut walls, warm lights and a snowy city skyline.','You now start in third person, right behind your character. Walk with W A S D or the joystick, Q and R or a drag to turn.','A Christmas tree with nine wrapped gifts. Starting Monday, Dec 14, open one gift a day: everyone gets the same nine, you choose the order.','New holiday items you can only get from gifts: Santa hat, elf hat, antlers, frosty body, scarf and a penguin pal.']],

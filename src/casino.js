@@ -338,8 +338,8 @@ function rouletteTable(x, z, info) {
   wheel.position.set(-1.9, 1.04, 0); g.add(wheel);
   const turret = new THREE.Group(); const cone = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.3, 16), M.metal); cone.position.y = 0.15; turret.add(cone);
   for (let k = 0; k < 4; k++) { const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.5, 8), M.metal); arm.rotation.z = Math.PI / 2; arm.rotation.y = k * Math.PI / 2; arm.position.y = 0.16; turret.add(arm); }
-  turret.position.set(-1.9, 1.07, 0); g.add(turret);
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.035, 16, 10), M.white); g.add(ball);
+  turret.position.set(-1.9, 1.07, 0); turret.userData.dyn = true; g.add(turret);
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.035, 16, 10), M.white); ball.userData.dyn = true; g.add(ball);
   anim.push(t => { wheel.rotation.y = t * 0.0006; turret.rotation.y = t * 0.0006; const a = -t * 0.0014; ball.position.set(-1.9 + Math.cos(a) * 0.86, 1.1, Math.sin(a) * 0.86); });
   g.userData.seats = []; g.userData.dealer = [-1.9, -1.75];
   for (let i = 0; i < 5; i++) { chair(P, -0.6 + i * 0.95, 2.05, Math.PI); g.userData.seats.push([-0.6 + i * 0.95, 2.05]); }
@@ -446,7 +446,7 @@ function boutique(x, z) {
   // a little display on the counter: hats on stands
   const looks = [{ body: 'b_gold', hat: 'h_crown', face: 'f_shades' }, { body: 'b_coral', hat: 'h_top', face: 'f_monocle', extra: 'x_bow' }, { body: 'b_neon', hat: 'h_party', ears: 'e_bunny', extra: 'x_chain' }];
   looks.forEach((lk, k) => { const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 0.6, 0.4, 32), M.gold); ped.position.set(-1.9 + k * 1.9, 0.2, -0.6); g.add(ped);
-    const a = avatar(lk, {}); a.position.set(-1.9 + k * 1.9, 0.4, -0.6); a.scale.setScalar(1.1); g.add(a); const sp = k; anim.push(t => { a.rotation.y = Math.sin(t * 0.0006 + sp * 2) * 0.6; }); });
+    const a = avatar(lk, {}); a.userData.dyn = true; a.position.set(-1.9 + k * 1.9, 0.4, -0.6); a.scale.setScalar(1.1); g.add(a); const sp = k; anim.push(t => { a.rotation.y = Math.sin(t * 0.0006 + sp * 2) * 0.6; }); });
   const backW = new THREE.Mesh(new RoundedBoxGeometry(6.4, 3.6, 0.3, 3, 0.1), new THREE.MeshPhysicalMaterial({ color: T.dark ? 0xf7f1e8 : 0x3a1a10, roughness: 0.4, clearcoat: 0.6 })); backW.position.set(0, 1.8, -1.9); g.add(backW);
   const arch = new THREE.Mesh(new THREE.TorusGeometry(3.2, 0.09, 10, 64, Math.PI), M.gold); arch.position.set(0, 3.4, -1.7); g.add(arch);
   const sg = new THREE.Mesh(new THREE.PlaneGeometry(5, 1.25), new THREE.MeshBasicMaterial({ map: signTex('BOUTIQUE', T.sign[1], 'Characters · hats · props'), transparent: true, toneMapped: false, depthWrite: false })); sg.position.set(0, 4.3, -1.6); g.add(sg);
@@ -538,7 +538,7 @@ function firTree() {
   const g = new THREE.Group(), rnd = (k => () => (k = (k * 16807) % 2147483647) / 2147483647)(42);
   const dark = new THREE.Color('#0b2a1c'), mid = new THREE.Color('#1c5236'), tip = new THREE.Color('#3f7d52'), frost = new THREE.Color('#dfe9e2');
   const tiers = 10, base = 1.05, top = 7.6, step = (top - base) / tiers;
-  const needles = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 });
+  const needles = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.85, metalness: 0 }), innerM = new THREE.MeshStandardMaterial({ color: dark, roughness: 1 });
   const surf = [];   // [y, radius] samples on the outside of the tree, for decorations
   for (let k = 0; k < tiers; k++) {
     const f = k / (tiers - 1), r = 2.55 * (1 - f * 0.86) + 0.12, h = 1.55 - f * 0.55, y = base + k * step + h * 0.5;
@@ -553,7 +553,7 @@ function firTree() {
     }
     geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); geo.computeVertexNormals();
     const m = new THREE.Mesh(geo, needles); m.position.y = y; m.rotation.y = k * 0.7; g.add(shadowy(m));
-    const inner = new THREE.Mesh(new THREE.ConeGeometry(r * 0.8, h * 0.9, 24, 1), new THREE.MeshStandardMaterial({ color: dark, roughness: 1 })); inner.position.y = y - 0.05; g.add(inner);
+    const inner = new THREE.Mesh(new THREE.ConeGeometry(r * 0.8, h * 0.9, 24, 1), innerM); inner.position.y = y - 0.05; g.add(inner);
     surf.push([y - h * 0.5, r, y + h * 0.5]);
   }
   // needle tufts poking out of every tier edge
@@ -592,7 +592,39 @@ function firTree() {
   const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.75, 0.95, 40), brass); pot.position.y = 0.48; g.add(shadowy(pot));
   const rim = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.05, 10, 40), brass); rim.rotation.x = Math.PI / 2; rim.position.y = 0.95; g.add(rim);
   const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.22, 0.6, 12), new THREE.MeshStandardMaterial({ color: 0x3b2414, roughness: 0.9 })); trunk.position.y = 1.15; g.add(trunk);
-  return g;
+  return mergeStatic(g, [star]);
+}
+// Fewer draw calls: fold the still parts of a group into one mesh per material (phones and laptops thank us).
+function mergeStatic(root, keep) {
+  root.updateMatrixWorld(true);
+  const inv = new THREE.Matrix4().copy(root.matrixWorld).invert(), byMat = new Map(), m = new THREE.Matrix4(), nm = new THREE.Matrix3();
+  root.traverse(o => {
+    if (!o.isMesh || o.isInstancedMesh || o.isSkinnedMesh || Array.isArray(o.material)) return;
+    for (let p = o; p && p !== root; p = p.parent) if ((keep && keep.includes(p)) || p.userData.dyn) return;
+    (byMat.get(o.material) || byMat.set(o.material, []).get(o.material)).push(o);
+  });
+  for (const [mat, list] of byMat) {
+    if (list.length < 2) continue;
+    const pos = [], nor = [], uv = [], col = [], hasCol = list.some(o => o.geometry.attributes.color); let cast = false;
+    for (const o of list) {
+      const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, a = g.attributes;
+      m.multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(m);
+      const v = new THREE.Vector3(), n = new THREE.Vector3();
+      for (let i = 0; i < a.position.count; i++) {
+        v.fromBufferAttribute(a.position, i).applyMatrix4(m); pos.push(v.x, v.y, v.z);
+        if (a.normal) { n.fromBufferAttribute(a.normal, i).applyMatrix3(nm).normalize(); nor.push(n.x, n.y, n.z); } else nor.push(0, 1, 0);
+        if (a.uv) uv.push(a.uv.getX(i), a.uv.getY(i)); else uv.push(0, 0);
+        if (hasCol) { if (a.color) col.push(a.color.getX(i), a.color.getY(i), a.color.getZ(i)); else col.push(1, 1, 1); }
+      }
+      if (g !== o.geometry) g.dispose();
+      cast = cast || o.castShadow; o.parent.remove(o);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    if (hasCol) geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    const mesh = new THREE.Mesh(geo, mat); mesh.castShadow = cast && !lite; mesh.receiveShadow = !lite; root.add(mesh);
+  }
+  return root;
 }
 // The nine presents: different shapes, papers, ribbons and bows. Lid (with the bow) is its own group so it can fly off.
 const GIFT_DESIGNS = [
@@ -658,6 +690,7 @@ function giftModel(i, s) {
     const twine = new THREE.Mesh(new THREE.TorusGeometry(s * 0.08, s * 0.012, 6, 16), rib); twine.rotation.x = Math.PI / 2; twine.position.y = s * 0.01; bow.add(twine);
   }
   const h = H - lidH * 0.5 + lidH / 2; lid.position.y = h; g.add(lid);
+  mergeStatic(lid); mergeStatic(g, [lid]);
   g.userData.lid = lid; g.userData.h = h; g.userData.s = s;
   return g;
 }
@@ -842,6 +875,7 @@ function build() {
   boutique(SHOP_X, -14.2);
   doorway(scene, CLASSIC_X, BACK_Z, { kind: 'classic' }, 'CLASSIC FELT', 'Casual · free chips · room codes', '#4fe08a', 'classic');
   flushInst();
+  for (const o of picks) if (['table', 'shop', 'classic'].includes(o.userData.kind)) mergeStatic(o);
   home = homePose(); cam.fov = home.fov; cam.updateProjectionMatrix(); cam.position.copy(home.pos); lookNow.copy(home.look); cam.lookAt(lookNow);
   if (!lite) { composer = new EffectComposer(R); composer.addPass(new RenderPass(scene, cam)); bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), T.bloom[0], T.bloom[1], T.bloom[2]); composer.addPass(bloom); composer.addPass(new OutputPass()); }
   else composer = null;
@@ -916,7 +950,7 @@ function standUp() {
 }
 /* ---------------- open-world walking (WASD / arrows / touch stick) ---------------- */
 const keys = {}, stick = { x: 0, y: 0 };
-let roam = null, roamYaw = 0, obst = null, nearObj = null;
+let roam = null, roamYaw = 0, roamPitch = 0, roamZoom = 1, obst = null, nearObj = null;
 function obstacles() {
   // one circle per thing you can bump into, sized from its footprint
   if (obst) return obst; obst = [];
@@ -935,10 +969,12 @@ function roamStep(t, dt) {
   if (d.l < 0.01 && !roam) return false;
   if (!me || bd || shopFocus || (camAnim && !camAnim.home) || walk || wheelSpin || camHeld) return false;
   if (!roam) { roam = { cam: cam.position.clone(), look: lookNow.clone() }; if (seated) { standUp(); if (lastStand) { mePos.copy(lastStand); } } camAnim = null; }
-  const sp = 7.5 * Math.min(0.05, dt / 1000);
-  if (d.l > 0.01) {
+  const sec = Math.min(0.05, dt / 1000), sp = 7.5 * sec;
+  // A / D (and left / right, or the stick sideways) turn you; W / S walk forward and back
+  if (Math.abs(d.x) > 0.01) { roamYaw -= d.x * 2.6 * sec; me.rotation.y = roamYaw + Math.PI; }
+  if (Math.abs(d.z) > 0.01) {
     const cy = Math.cos(roamYaw), sy = Math.sin(roamYaw);
-    let vx = (d.x * cy + d.z * sy) * sp, vz = (-d.x * sy + d.z * cy) * sp;
+    let vx = d.z * sy * sp, vz = d.z * cy * sp;
     let nx = mePos.x + vx, nz = mePos.z + vz;
     for (const o of obstacles()) {
       if (o.box) { const px = Math.max(o.x - o.rx, Math.min(o.x + o.rx, nx)), pz = Math.max(o.z - o.rz, Math.min(o.z + o.rz, nz)); const dx = nx - px, dz = nz - pz, dd = Math.hypot(dx, dz); if (dd < 0.45) { if (dd < 1e-4) { nx = mePos.x; nz = mePos.z; } else { nx = px + dx / dd * 0.45; nz = pz + dz / dd * 0.45; } } }
@@ -946,15 +982,18 @@ function roamStep(t, dt) {
     }
     nx = Math.max(-WALL_X + 1, Math.min(WALL_X - 1, nx)); nz = Math.max(WALL_Z + 1.2, Math.min(15, nz));
     mePos.set(nx, 0, nz);
-    const dir = Math.atan2(vx, vz); let dr = dir - me.rotation.y; while (dr > Math.PI) dr -= Math.PI * 2; while (dr < -Math.PI) dr += Math.PI * 2; me.rotation.y += dr * (1 - Math.exp(-dt / 70));
-    me.position.set(mePos.x, Math.abs(Math.sin(t * 0.018)) * 0.16 * d.l, mePos.z); shadowDirty = 1;
+    me.position.set(mePos.x, Math.abs(Math.sin(t * 0.018)) * 0.16 * Math.abs(d.z), mePos.z); shadowDirty = 1;
   } else me.position.y *= 0.8;
+  { let dr = roamYaw + Math.PI - me.rotation.y; while (dr > Math.PI) dr -= Math.PI * 2; while (dr < -Math.PI) dr += Math.PI * 2; me.rotation.y += dr * (1 - Math.exp(-dt / 60)); }
   if (meTag) meTag.position.set(mePos.x, 2.5 + me.position.y, mePos.z);
   // follow camera: behind and above, turned by roamYaw
-  const tall = innerWidth / Math.max(1, innerHeight) < 0.8, dist = tall ? 7.6 : 6.6, hgt = tall ? 4.6 : 3.9, fov = tall ? 70 : 60;
-  const off = new THREE.Vector3(Math.sin(roamYaw) * dist, hgt, Math.cos(roamYaw) * dist), want = mePos.clone().add(off);
-  cam.position.lerp(want, 0.12); lookNow.lerp(new THREE.Vector3(mePos.x - Math.sin(roamYaw) * 5, 1.9, mePos.z - Math.cos(roamYaw) * 5), 0.15);
-  if (Math.abs(cam.fov - fov) > 0.1) { cam.fov += (fov - cam.fov) * 0.1; cam.updateProjectionMatrix(); }
+  // drag to orbit and tilt, scroll or pinch to zoom
+  const tall = innerWidth / Math.max(1, innerHeight) < 0.8, dist = (tall ? 7.6 : 6.6) * roamZoom, fov = tall ? 70 : 60;
+  const el = 0.5 + roamPitch, hgt = 1.4 + Math.sin(el) * dist, flat = Math.cos(el) * dist;
+  const off = new THREE.Vector3(Math.sin(roamYaw) * flat, hgt, Math.cos(roamYaw) * flat), want = mePos.clone().add(off);
+  const kc = 1 - Math.exp(-dt / 55);
+  cam.position.lerp(want, kc); lookNow.lerp(new THREE.Vector3(mePos.x - Math.sin(roamYaw) * 4, 1.6 + roamPitch * 1.5, mePos.z - Math.cos(roamYaw) * 4), kc);
+  if (Math.abs(cam.fov - fov) > 0.1) { cam.fov += (fov - cam.fov) * kc; cam.updateProjectionMatrix(); }
   cam.lookAt(lookNow);
   // what's close enough to play?
   let best = null, bdist = 1e9; const v = new THREE.Vector3();
@@ -1047,10 +1086,10 @@ function walkStep(t) {
   if (k >= 1) { const s = walk.sit; walk = null; me.position.y = 0; if (s) sitDown(s); }
 }
 let down = null, moved = 0;
-function onDown(e) { down = { x: e.clientX, y: e.clientY, pan: panTarget, yaw: roamYaw, by: bd ? bd.ty : 0, bp: bd ? bd.tp : 0 }; moved = 0; }
+function onDown(e) { down = { x: e.clientX, y: e.clientY, pan: panTarget, yaw: roamYaw, pitch: roamPitch, by: bd ? bd.ty : 0, bp: bd ? bd.tp : 0 }; moved = 0; }
 function onMove(e) {
   if (bd) { if (down && bd.look) { const dx = e.clientX - down.x, dy = e.clientY - down.y; moved = Math.max(moved, Math.abs(dx) + Math.abs(dy)); bd.ty = down.by - dx * 0.005; bd.tp = Math.max(-0.7, Math.min(0.45, down.bp + dy * 0.004)); } return; }
-  if (down && roam) { const dx = e.clientX - down.x; moved = Math.max(moved, Math.abs(dx) + Math.abs(e.clientY - down.y)); if (moved > 6) { roamYaw = down.yaw - dx * 0.006; } return; }
+  if (down && roam) { const dx = e.clientX - down.x, dy = e.clientY - down.y; moved = Math.max(moved, Math.abs(dx) + Math.abs(dy)); if (moved > 6) { roamYaw = down.yaw - dx * 0.006; roamPitch = Math.max(-0.42, Math.min(0.7, down.pitch + dy * 0.004)); } return; }
   if (down) { const dx = e.clientX - down.x; moved = Math.max(moved, Math.abs(dx) + Math.abs(e.clientY - down.y)); if (moved > 6 && !camAnim && !shopFocus) { panTarget = Math.max(-16, Math.min(16, down.pan - dx * (34 / innerWidth))); R.domElement.style.cursor = 'grabbing'; needs = true; } return; }
   if (camAnim || e.pointerType === 'touch' || shopFocus || !mounted) return;
   if (e.target !== R.domElement) { if (hoverObj) setHover(null); return; }
@@ -1138,6 +1177,7 @@ function mount(el, o) {
     R.shadowMap.enabled = !lite; R.shadowMap.type = THREE.PCFShadowMap; R.shadowMap.autoUpdate = false;
     cam = new THREE.PerspectiveCamera(50, 1, 0.1, 400);
     R.domElement.addEventListener('pointerdown', onDown); addEventListener('pointermove', onMove); addEventListener('pointerup', onUp); addEventListener('keydown', onKey); addEventListener('keyup', onKey); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
+    R.domElement.addEventListener('wheel', e => { if (!roam) return; e.preventDefault(); roamZoom = Math.max(0.5, Math.min(1.9, roamZoom * Math.exp(e.deltaY * 0.0012))); }, { passive: false });
     R.domElement.addEventListener('pointerleave', () => { if (!down) setHover(null); });
     addEventListener('resize', resize);
     R.domElement.style.touchAction = 'none'; R.domElement.className = 'c3d';
@@ -1172,5 +1212,5 @@ function screenOf(kind, game) {
 function snapshot() { if (composer) composer.render(); else R.render(scene, cam); return R.domElement.toDataURL('image/jpeg', 0.85); }
 
 window.FELT_CASINO = { mount, unmount, setTheme, setLive, setMe, goHome, hold, focusShop, spinWheel, snapshot, avatar, screenOf, pan: x => { panTarget = Math.max(-16, Math.min(16, x)); },
-  THEMES: Object.keys(THEMES).map(k => ({ key: k, name: THEMES[k].name })), get quality() { return { dpr: Q.dpr, bloom: Q.bloom && !!composer, shadows: !!(R && R.shadowMap.enabled), step: Q.step }; }, get roaming() { return !!roam; }, setGifts, giftArt,  backdrop, lookAround, seatPeople, get mountedOn() { return mounted; }, setStick, useNear, get busy() { return !!camAnim || !!walk || !!wheelSpin; }, get theme() { return themeKey; } };
+  THEMES: Object.keys(THEMES).map(k => ({ key: k, name: THEMES[k].name })), get quality() { return { dpr: Q.dpr, bloom: Q.bloom && !!composer, shadows: !!(R && R.shadowMap.enabled), step: Q.step }; }, get roaming() { return !!roam; }, setGifts, giftArt,  backdrop, lookAround, seatPeople, get mountedOn() { return mounted; }, setStick, useNear, get meshes() { const m = {}; scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isSprite || o.isLine) && o.visible) { let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; const k = (top.userData.kind || top.userData.inst || top.type) + ":" + (o.geometry ? o.geometry.type : o.type); m[k] = (m[k] || 0) + 1; } }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 40); }, get stats() { if (R) { R.info.autoReset = false; R.info.reset(); R.render(scene, cam); R.info.autoReset = true; } return R ? { calls: R.info.render.calls, tris: R.info.render.triangles, geos: R.info.memory.geometries, tex: R.info.memory.textures, progs: R.info.programs ? R.info.programs.length : 0, lights: (() => { let n = 0; scene.traverse(o => { if (o.isLight) n++; }); return n; })(), shadowLights: (() => { let n = 0; scene.traverse(o => { if (o.isLight && o.castShadow) n++; }); return n; })() } : null; }, get busy() { return !!camAnim || !!walk || !!wheelSpin; }, get theme() { return themeKey; } };
 window.dispatchEvent(new Event('felt-casino-ready'));
