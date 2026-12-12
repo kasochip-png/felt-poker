@@ -88,6 +88,14 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     }
     return null;
   }
+  // tell your online friends when you sit down at a competitive table, so they can come and join (at most once per table every 10 minutes)
+  const satSent = new Map();
+  async function satAlert(pid, name, code, r) {
+    const k = pid + '|' + code, t = Date.now(); if (!name || t - (satSent.get(k) || 0) < 600000) return; satSent.set(k, t);
+    if (satSent.size > 5000) for (const [kk, tt] of satSent) if (t - tt > 600000) satSent.delete(kk);
+    const p = await store.get(pid); const fr = ((p && p.stats) || {}).friends || [];
+    for (const id of fr) if ((onlineP.get(id) || 0) > 0) io.to('p:' + id).emit('comp.friendsat', { name, code, game: r.game, stakes: r.settings.stakes | 0 });
+  }
   const FRIEND_MAX = 100, REQ_MAX = 50;
   async function friendsOf(pid) {
     const p = await store.get(pid); if (!p) return { friends: [], requests: [] };
@@ -236,6 +244,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     serverWrite(code, r2);
     await store.escrowSet(code, uid, pid, amount);
     const st = (p && p.stats) || {}; await store.stat(pid, { in: (st.in || 0) + amount });
+    if (!r2.settings.solo) satAlert(pid, p && p.name, code, r2);
     return { ok: true, seat: i, bank };
   }
 

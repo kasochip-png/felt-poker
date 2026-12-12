@@ -2,6 +2,10 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v4.4 · Know when friends sit down (Dec 12, 2026)
+- Server emits `comp.friendsat` to online friends after a competitive buy-in (not solo; once per player+table per 10 min).
+- Casino shows a top card (name, Table N, game, stakes, Join → sit sheet for that table); friends list shows Table N. e2e/friends.js checks the alert.
+
 ## v4.3 · New slot machines (Dec 12, 2026)
 - 3D slot banks rebuilt: graphite cabinets, brass frame, instanced spinning reels (attract mode), marquee per machine.
 - Slots modal: SVG symbols, curved-glass reels, blur while spinning, BANK/BET/WIN meters with count-up, Space to spin; cinematic only for 50x+.

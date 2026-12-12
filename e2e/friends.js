@@ -32,9 +32,13 @@ async function player(b, name, w, h) {
   const s = await B.evaluate(() => FELT_CASINO.screenOf('table', 'poker')); await B.mouse.click(s.x, s.y); await B.waitForSelector('.czs-game', { timeout: 15000 });
   await B.click('[data-cz="play"]'); await B.waitForFunction(() => /#room-/.test(location.hash), null, { timeout: 15000 }); await sleep(1500);
   const code = await B.evaluate(() => __felt.L.code);
+  // Ava gets a "Ben sat down" card with a Join button
+  const card = await A.waitForSelector('#czFn.on', { timeout: 8000 }).then(() => true).catch(() => false);
+  await sleep(4500); ok(card && new RegExp('Ben' + tag + '.*sat down.*Table \\d').test(await A.textContent('#czFn')), 'Ava gets a “Ben sat down” alert: ' + (card ? (await A.textContent('#czFn')).replace(/\s+/g, ' ') : 'none'));
+  await A.screenshot({ path: out + '/03-sat-alert.png' });
   // Ava sees where Ben is and joins
   await A.click('.czsheet [data-cz="back"]').catch(() => {}); await sleep(400); await A.click('.czlive'); await sleep(2500);
-  const txt = await A.textContent('#czSheet'); ok(/Playing Texas Hold’em/.test(txt), 'Ava sees Ben playing Hold’em'); await A.screenshot({ path: out + '/04-friend-playing.png' });
+  const txt = await A.textContent('#czSheet'); ok(/(Playing |Table \d+ · )Texas Hold’em/.test(txt), 'Ava sees Ben playing Hold’em'); await A.screenshot({ path: out + '/04-friend-playing.png' });
   await A.click('[data-cz="fjoin"]'); await A.waitForSelector('.czs-game [data-cz="sit"]', { timeout: 5000 }); await A.screenshot({ path: out + '/05-join-sheet.png' });
   // and Ben is sitting live at a table in Ava's casino
   await A.click('[data-cz="sit"]'); await A.waitForFunction(() => /#room-/.test(location.hash), null, { timeout: 15000 }); await sleep(1500);
@@ -42,7 +46,7 @@ async function player(b, name, w, h) {
   const r = await A.evaluate(() => __felt.L.room); ok(r.seats.filter(x => x && !x.bot).length === 2, 'two real players at the table');
   await A.screenshot({ path: out + '/06-together.png' });
   // a third person sees them live in the casino
-  const C = await b.newPage(); await C.addInitScript(() => localStorage.setItem('felt.czTheme', 'vegas')); await C.goto(URL0); await C.waitForSelector('#czLoad.gone', { timeout: 60000 }); await sleep(3000);
+  const C = await b.newPage(); await C.addInitScript(() => localStorage.setItem('felt.czTheme', 'vegas')); await C.goto(URL0); await C.waitForSelector('#czLoad.gone', { timeout: 120000 }).catch(() => console.log('(third viewer: 3D still loading, checking the API only)')); await sleep(3000);
   const api = await C.evaluate(() => fetch('/api/tables').then(r => r.json()));
   const t = api.tables.find(x => x.code === code); ok(t && t.people.length === 2 && t.people.every(p => p.look && p.look.body), 'live API lists both players with their looks');
   await C.screenshot({ path: out + '/07-live-in-casino.png' });

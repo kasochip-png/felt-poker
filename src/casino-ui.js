@@ -23,7 +23,7 @@ function czRender(){
   if(!$('cz')){
     app.innerHTML = '<div class="cz" id="cz"><div class="czc" id="czc"></div>'+
       '<div class="czload" id="czLoad"><div class="czlogo big">FELT</div><div class="czbar"><i></i></div><small>Opening the casino doors…</small></div>'+
-      '<header class="czt" id="czTop"></header><div class="czhov" id="czHov"></div><div class="czhint" id="czHint"></div><button class="cznear" id="czNear" data-cz="near"></button>'+(czTouch()?'<div class="czstick" id="czStick"><i></i></div>':'')+
+      '<header class="czt" id="czTop"></header><div class="czhov" id="czHov"></div><div class="czhint" id="czHint"></div><div class="czfn" id="czFn"></div><button class="cznear" id="czNear" data-cz="near"></button>'+(czTouch()?'<div class="czstick" id="czStick"><i></i></div>':'')+
       '<aside class="czsheet" id="czSheet"></aside><div id="toast"></div><div id="fx"></div></div>';
     czBoot();
   }
@@ -142,8 +142,8 @@ function czMe(force){
 // live tables: real players sitting at competitive tables right now, and private rooms
 function czPoll(now){
   clearTimeout(CZ.liveT);
-  if(!czIsOn()) return;
-  fetch('/api/tables').then(function(r){ return r.json(); }).then(function(d){
+  if(!czIsOn()) return Promise.resolve();
+  var pr = fetch('/api/tables').then(function(r){ return r.json(); }).then(function(d){
     if(d.online!=null && d.online!==CZ.online){ CZ.online = d.online; var oc = $('czOnline'); if(oc) oc.textContent = fmt(CZ.online); }
     var list = d.tables||[], rooms = [];
     list.forEach(function(t){ if(!t.comp && t.humans>0) rooms.push({code:t.code, host:t.host, people:t.humans, label:t.game==='poker'?'Hold’em':t.game==='blackjack'?'Blackjack':'In-Between'}); });
@@ -151,6 +151,32 @@ function czPoll(now){
     if(window.FELT_CASINO && czIsOn()) window.FELT_CASINO.setLive({tables:tables, rooms:rooms});
   }).catch(function(){});
   CZ.liveT = setTimeout(czPoll, 7000);
+  return pr;
+}
+// a friend just sat down at a competitive table: show who and where, with a button to go sit with them
+var CZFN = null, czFnT = null;
+if(window.FELT_NET) window.FELT_NET.on('comp.friendsat', function(d){
+  if(!d || !d.name || !d.code) return;
+  var game = CZ_NAMES[d.game]||'a table';
+  if(!czIsOn() || L.screen==='room' || !$('czFn')){ toast(d.name+' just sat down at '+game+'. Open the casino to join.'); return; }
+  // the table shows up in the live list once your friend's screen has loaded it, so look again for its number a few times
+  var tries = 0, show = function(){
+    var C = window.FELT_CASINO, n = C && C.tableNum ? C.tableNum(d.code) : null;
+    CZFN = {d:d, where:(n?'Table '+n+' · ':'')+game+' · '+cStakes(d.game, d.stakes||0).label}; czFnPaint();
+    if(!n && ++tries < 4) setTimeout(function(){ if(CZFN && CZFN.d===d) czPoll().then(show); }, 2000);
+  };
+  sound('chip'); czPoll().then(show);
+  clearTimeout(czFnT); czFnT = setTimeout(function(){ CZFN = null; czFnPaint(); }, 16000);
+});
+function czFnPaint(){
+  var el = $('czFn'); if(!el) return;
+  if(!CZFN){ el.className = 'czfn'; return; }
+  el.innerHTML = '<span class="czfn-av">'+esc(CZFN.d.name.charAt(0).toUpperCase())+'</span><div class="czfn-t"><span><b>'+esc(CZFN.d.name)+'</b> sat down</span><small>'+esc(CZFN.where)+'</small></div><button class="btn gold" data-cz="fnjoin">Join</button><button class="czfn-x" data-cz="fnx" aria-label="Dismiss">✕</button>';
+  el.className = 'czfn on';
+}
+function czFnJoin(){
+  if(!CZFN) return; var d = CZFN.d; CZFN = null; czFnPaint();
+  czPick({kind:'table', game:d.game, code:d.code, stakes:d.stakes||0, host:d.name});
 }
 function czTick(){ var t = Date.now(); if(t - CZ.tickAt > 55){ CZ.tickAt = t; sound('chip'); } }
 function czHover(ud){
@@ -403,6 +429,8 @@ document.addEventListener('click', function(e){
   var c = t.getAttribute('data-cz'); e.preventDefault();
   if(c==='back'){ czBack(); return; }
   if(c==='near'){ var C0 = window.FELT_CASINO; if(C0) C0.useNear(); return; }
+  if(c==='fnjoin'){ czFnJoin(); return; }
+  if(c==='fnx'){ CZFN = null; czFnPaint(); return; }
   if(c==='menu'){ if(CZ.sheet==='shop') czBack(); CZ.sheet = CZ.sheet==='menu' ? null : 'menu'; czRender(); return; }
   if(c==='theme'){ CZ.sheet='theme'; czRender(); return; }
   if(c==='updates'){ CZ.sheet='updates'; czUpdSeen(); czRender(); return; }
@@ -631,8 +659,9 @@ function whatsNewHTML(){
 }
 
 /* ---------- update log ("update book") ---------- */
-var CZ_VER = '4.3';
+var CZ_VER = '4.4';
 var CZ_UPDATES = [
+  ['4.4','Dec 12, 2026','Know when friends sit down',['When a friend sits down at a casino table, you get a card at the top of the screen with their table number and a Join button.','Your friends list shows the table number your friends are playing at.']],
   ['4.3','Dec 12, 2026','New slot machines',['Every slot machine on the floor is new: dark cabinets with brass trim, a lit marquee, and real reels that spin on their own now and then.','The slots screen is cleaner: a proper reel window, bank, bet and win meters, and the win counts up instead of flashing. Press Space to spin.','Classic FELT is now just for casual games with free chips. Your bank and competitive play live in the casino.']],
   ['4.2','Dec 12, 2026','Craps is open',['A full craps table is now in the Table Games pit, next to roulette, with dice tumbling down the layout.','Bet the Pass Line or Don’t Pass, Place the 6 and 8, the Field, Any 7 and Any Craps. Line bets ride until they win or lose, just like a real table.','The dice are rolled on the server, so nobody can load them.','Classic FELT has a fun-chip craps table too.']],
   ['4.1','Dec 12, 2026','Better tables, better views',['Blackjack tables now have a real printed layout: betting circles, Blackjack pays 3 to 2, the dealer rule and the insurance line.','Poker and In-Between cloths have a gold betting line, a woven look and the casino emblem. Tables get a gold inlay, brass cup holders and a soft glow under the rail.','The windows look out on a deeper night city with snow falling, and each window shows a different part of the skyline.']],
@@ -735,7 +764,8 @@ function czFriendsHTML(err){
   else {
     h += '<div class="czfl">';
     F.friends.forEach(function(f){
-      var st = f.at ? (f.at.solo ? 'Playing solo' : 'Playing '+(CZ_NAMES[f.at.game]||f.at.game)+' · '+cStakes(f.at.game, f.at.stakes).label) : f.online ? 'In the casino' : 'Offline';
+      var tn = f.at && !f.at.solo && window.FELT_CASINO && FELT_CASINO.tableNum ? FELT_CASINO.tableNum(f.at.code) : null;
+      var st = f.at ? (f.at.solo ? 'Playing solo' : (tn ? 'Table '+tn+' · ' : 'Playing ')+(CZ_NAMES[f.at.game]||f.at.game)+' · '+cStakes(f.at.game, f.at.stakes).label) : f.online ? 'In the casino' : 'Offline';
       h += '<div class="czfr'+(f.online?' on':'')+'">'+mono(f.name, f.id)+'<div class="czfi"><b>'+esc(f.name)+'</b><small>'+esc(st)+'</small></div>';
       if(f.at && !f.at.solo) h += '<button class="btn gold sm" data-cz="fjoin" data-id="'+esc(f.id)+'">Join</button>';
       h += '<button class="czfx" data-cz="frem" data-id="'+esc(f.id)+'" title="Remove friend" aria-label="Remove '+esc(f.name)+'">✕</button></div>';
