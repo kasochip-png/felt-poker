@@ -49,6 +49,9 @@
     { id: 'p_trophy', slot: 'hand', name: 'Mini trophy', price: 25000, verb: 'Raise the trophy' },
     // holiday gifts: only from the presents under the tree, never sold
     { id: 'b_frost', slot: 'body', name: 'Frosty', price: 0, gift: true, col: '#cdeeff' },
+    { id: 'b_ruby', slot: 'body', name: 'Ruby', price: 0, gift: true, ref: 3, col: '#c4122f', metal: true },
+    { id: 'b_plat', slot: 'body', name: 'Platinum', price: 0, gift: true, ref: 5, col: '#d9dee6', metal: true },
+    { id: 'b_diamond', slot: 'body', name: 'Diamond', price: 0, gift: true, ref: 10, col: '#9fe8ff', glow: true },
     { id: 'h_santa', slot: 'hat', name: 'Santa hat', price: 0, gift: true },
     { id: 'h_elf', slot: 'hat', name: 'Elf hat', price: 0, gift: true },
     { id: 'e_antlers', slot: 'ears', name: 'Reindeer antlers', price: 0, gift: true },
@@ -56,6 +59,8 @@
     { id: 'x_penguin', slot: 'extra', name: 'Penguin pal', price: 0, gift: true }
   ];
   // the nine presents under the tree: the same nine for everyone, opened one a day in any order
+  // rewards for bringing friends: chips plus a body you can only get this way
+  var REF_MILES = [ { n: 1, chips: 0 }, { n: 3, chips: 5000, item: 'b_ruby' }, { n: 5, chips: 10000, item: 'b_plat' }, { n: 10, chips: 25000, item: 'b_diamond' } ];
   var GIFTS = [
     { item: 'h_santa' }, { chips: 2500 }, { item: 'e_antlers' }, { item: 'b_frost' }, { chips: 5000 },
     { item: 'x_penguin' }, { item: 'x_xscarf' }, { item: 'h_elf' }, { chips: 10000 }
@@ -81,6 +86,6 @@
     });
     return out;
   }
-  var api = { ITEMS: ITEMS, SLOTS: SLOTS, BY: BY, GIFTS: GIFTS, defaultLook: defaultLook, cleanLook: cleanLook };
+  var api = { ITEMS: ITEMS, SLOTS: SLOTS, BY: BY, GIFTS: GIFTS, REF_MILES: REF_MILES, defaultLook: defaultLook, cleanLook: cleanLook };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_SHOP = api;
 })(this);

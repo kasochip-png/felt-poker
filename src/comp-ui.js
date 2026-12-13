@@ -49,6 +49,7 @@ if(window.FELT_NET){
   window.FELT_NET.on('comp.bank', function(d){ if(CP.me && d && d.bank!=null){ CP.me.player.bank = d.bank; } if(d && d.stimulus){ CP.stim = {amount:d.stimulus}; CP.modal='stimulus'; cRenderModal(); } else if(d && d.note) toast(d.note); cCall('comp.me').then(cGotMe).catch(function(){}); });
 }
 function cNextSpin(){ if(!CP.me) return 0; if(CP.me.broke) return 0; return Math.max(0, CP.me.nextSpin - (Date.now()-CP.at)); }
+function czSwatchSafe(it){ try{ return typeof czSwatch==='function' ? czSwatch(it) : ''; }catch(e){ return ''; } }
 function cDur(ms){ var m = Math.ceil(ms/60000), h = Math.floor(m/60); return h ? h+'h '+(m%60)+'m' : m+'m'; }
 
 /* ---------- landing: the competitive panel ---------- */
@@ -254,12 +255,18 @@ function cRenderModal(){
     h += '<details class="spay"><summary>Payouts</summary><div class="spgrid"><span>'+SL_SYM['7']+SL_SYM['7']+SL_SYM['7']+'</span><b>200</b><span>'+SL_SYM.B+SL_SYM.B+SL_SYM.B+'</span><b>50</b><span>Any two '+SL_SYM['7']+'</span><b>12</b><span>Three of one suit</span><b>8</b><span>Any two '+SL_SYM.B+'</span><b>3</b><span>All red or all black</span><b>2</b><span>One '+SL_SYM['7']+'</span><b>1</b></div></details>';
     h += '<p class="fine">'+(SL.fun?'Fun chips '+fmt(slBank())+(slBank()<10?' · <a href="#" data-c="funrefill">get 5,000 more</a>':'')+'. Nothing real to win or lose.':'Chips only, just for fun. Press Space to spin.')+'</p>';
   } else if(m==='invite'){
-    var R = (CP.me && CP.me.refer) || {bonus:1000, welcome:500, hands:10, count:0, earned:0, max:25};
-    h += '<h3>Invite friends</h3>';
-    h += '<p class="hint">Send your link. When a friend makes a player with it and plays <b>'+R.hands+' hands</b> on competitive tables, you get <b class="cgold">+'+fmt(R.bonus)+'</b> and they get <b class="cgold">+'+fmt(R.welcome)+'</b>.</p>';
-    h += '<input id="cInvLink" class="cinvlink" readonly value="'+esc(cInviteLink())+'" onfocus="this.select()">';
-    h += '<div class="cstat"><div><b>'+R.count+'</b><small>friends joined</small></div><div><b class="cgold">'+fmt(R.earned)+'</b><small>chips earned</small></div></div>';
-    h += '<div class="cbtns"><button class="btn gold" data-c="copyinv">'+(navigator.share?'Share link':'Copy link')+'</button><button class="btn ghost" data-c="close">Done</button></div>';
+    var R = (CP.me && CP.me.refer) || {bonus:2500, welcome:1500, hands:5, count:0, earned:0, max:50};
+    var MI = (window.FELT_SHOP && FELT_SHOP.REF_MILES) || [], nx = MI.filter(function(x){ return x.n > R.count; })[0];
+    h += '<div class="inv-hero"><div class="czkick">Invite friends</div><h3>You get <b class="cgold">+'+fmt(R.bonus)+'</b> for every friend</h3><p class="hint">Your friend gets <b class="cgold">+'+fmt(R.welcome)+'</b> too, once they play '+R.hands+' hands. Bring more friends to unlock rewards nobody can buy.</p></div>';
+    // the reward track
+    var top = MI.length ? MI[MI.length-1].n : 10, pct = Math.min(100, R.count/top*100);
+    h += '<div class="inv-track"><div class="inv-bar"><i style="width:'+pct.toFixed(1)+'%"></i></div>';
+    MI.forEach(function(x){ var got = R.count >= x.n, it = x.item && FELT_SHOP.BY[x.item];
+      h += '<div class="inv-node'+(got?' got':'')+'" style="left:'+(x.n/top*100).toFixed(1)+'%"><span class="inv-dot">'+(it ? czSwatchSafe(it) : '<i class="gp-chip">'+ICO.chip+'</i>')+'</span><b>'+x.n+' friend'+(x.n>1?'s':'')+'</b><small>'+(x.chips?'+'+fmt(x.chips):'+'+fmt(R.bonus))+(it?' · '+esc(it.name):'')+'</small></div>'; });
+    h += '</div>';
+    h += '<div class="cstat"><div><b>'+R.count+'</b><small>friends joined</small></div><div><b class="cgold">'+fmt(R.earned)+'</b><small>chips earned</small></div><div><b>'+(nx ? (nx.n - R.count) : 0)+'</b><small>'+(nx ? 'to the next reward' : 'all rewards unlocked')+'</small></div></div>';
+    h += '<div class="inv-link"><input id="cInvLink" class="cinvlink" readonly value="'+esc(cInviteLink())+'" onfocus="this.select()"><button class="btn gold" data-c="copyinv">'+(navigator.share?'Share link':'Copy link')+'</button></div>';
+    h += '<div class="cbtns"><button class="btn ghost" data-c="close">Done</button></div>';
     h += '<p class="fine">Up to '+R.max+' friends. Chips only, nothing to buy or cash out.</p>';
   } else if(m==='roulette'){
     h += rlHTML(err);

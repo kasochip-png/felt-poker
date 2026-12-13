@@ -1102,6 +1102,21 @@ button.crx:active:not(:disabled){transform:scale(.97)}
 .gfx.s-done .gfx-skip,.gfx.s-reveal .gfx-skip{opacity:0}
 .gfx-skip{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);color:#ffffff66;font-size:12px;transition:opacity .3s}
 .gfx.s-out{opacity:0;transition:opacity .3s}
+
+/* invite friends */
+.m-invite .box{max-width:560px}
+.inv-hero h3{font-size:24px;margin:2px 0 6px}
+.inv-track{position:relative;height:118px;margin:18px 22px 6px}
+.inv-bar{position:absolute;left:0;right:0;top:22px;height:8px;border-radius:8px;background:#ffffff14;overflow:hidden}
+.inv-bar i{display:block;height:100%;background:linear-gradient(90deg,#c8a062,#ffe2a0);border-radius:8px}
+.inv-node{position:absolute;top:0;transform:translateX(-50%);display:grid;justify-items:center;gap:3px;width:96px;text-align:center}
+.inv-dot{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:#141a26;border:2px solid #ffffff22;box-shadow:0 4px 14px #0008}
+.inv-dot .czsw,.inv-dot .gp-chip{width:36px;height:36px}
+.inv-node b{font-size:12.5px;color:#f4efe6}.inv-node small{font-size:11px;color:var(--dim);line-height:1.25}
+.inv-node.got .inv-dot{border-color:#e9c98a;box-shadow:0 0 18px #e9c98a66}
+.inv-node.got b{color:#ffe2a0}
+.inv-link{display:flex;gap:8px;margin:12px 0 4px}.inv-link .cinvlink{flex:1;margin:0}.inv-link .btn{white-space:nowrap}
+.m-invite .cstat{grid-template-columns:repeat(3,1fr)}
 #netbar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:999;background:#3a2a0a;border:1px solid #e9bd55;color:#ffe7a8;font:700 13px Inter,system-ui,sans-serif;padding:6px 14px;border-radius:20px;box-shadow:0 6px 20px #000a}
 .namegate{display:flex;align-items:center;justify-content:center}
 .namegate input{font-size:18px;text-align:center}
@@ -1163,6 +1178,9 @@ button.crx:active:not(:disabled){transform:scale(.97)}
     { id: 'p_trophy', slot: 'hand', name: 'Mini trophy', price: 25000, verb: 'Raise the trophy' },
     // holiday gifts: only from the presents under the tree, never sold
     { id: 'b_frost', slot: 'body', name: 'Frosty', price: 0, gift: true, col: '#cdeeff' },
+    { id: 'b_ruby', slot: 'body', name: 'Ruby', price: 0, gift: true, ref: 3, col: '#c4122f', metal: true },
+    { id: 'b_plat', slot: 'body', name: 'Platinum', price: 0, gift: true, ref: 5, col: '#d9dee6', metal: true },
+    { id: 'b_diamond', slot: 'body', name: 'Diamond', price: 0, gift: true, ref: 10, col: '#9fe8ff', glow: true },
     { id: 'h_santa', slot: 'hat', name: 'Santa hat', price: 0, gift: true },
     { id: 'h_elf', slot: 'hat', name: 'Elf hat', price: 0, gift: true },
     { id: 'e_antlers', slot: 'ears', name: 'Reindeer antlers', price: 0, gift: true },
@@ -1170,6 +1188,8 @@ button.crx:active:not(:disabled){transform:scale(.97)}
     { id: 'x_penguin', slot: 'extra', name: 'Penguin pal', price: 0, gift: true }
   ];
   // the nine presents under the tree: the same nine for everyone, opened one a day in any order
+  // rewards for bringing friends: chips plus a body you can only get this way
+  var REF_MILES = [ { n: 1, chips: 0 }, { n: 3, chips: 5000, item: 'b_ruby' }, { n: 5, chips: 10000, item: 'b_plat' }, { n: 10, chips: 25000, item: 'b_diamond' } ];
   var GIFTS = [
     { item: 'h_santa' }, { chips: 2500 }, { item: 'e_antlers' }, { item: 'b_frost' }, { chips: 5000 },
     { item: 'x_penguin' }, { item: 'x_xscarf' }, { item: 'h_elf' }, { chips: 10000 }
@@ -1195,7 +1215,7 @@ button.crx:active:not(:disabled){transform:scale(.97)}
     });
     return out;
   }
-  var api = { ITEMS: ITEMS, SLOTS: SLOTS, BY: BY, GIFTS: GIFTS, defaultLook: defaultLook, cleanLook: cleanLook };
+  var api = { ITEMS: ITEMS, SLOTS: SLOTS, BY: BY, GIFTS: GIFTS, REF_MILES: REF_MILES, defaultLook: defaultLook, cleanLook: cleanLook };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_SHOP = api;
 })(this);
 </script>
@@ -4795,6 +4815,7 @@ if(window.FELT_NET){
   window.FELT_NET.on('comp.bank', function(d){ if(CP.me && d && d.bank!=null){ CP.me.player.bank = d.bank; } if(d && d.stimulus){ CP.stim = {amount:d.stimulus}; CP.modal='stimulus'; cRenderModal(); } else if(d && d.note) toast(d.note); cCall('comp.me').then(cGotMe).catch(function(){}); });
 }
 function cNextSpin(){ if(!CP.me) return 0; if(CP.me.broke) return 0; return Math.max(0, CP.me.nextSpin - (Date.now()-CP.at)); }
+function czSwatchSafe(it){ try{ return typeof czSwatch==='function' ? czSwatch(it) : ''; }catch(e){ return ''; } }
 function cDur(ms){ var m = Math.ceil(ms/60000), h = Math.floor(m/60); return h ? h+'h '+(m%60)+'m' : m+'m'; }
 
 /* ---------- landing: the competitive panel ---------- */
@@ -5000,12 +5021,18 @@ function cRenderModal(){
     h += '<details class="spay"><summary>Payouts</summary><div class="spgrid"><span>'+SL_SYM['7']+SL_SYM['7']+SL_SYM['7']+'</span><b>200</b><span>'+SL_SYM.B+SL_SYM.B+SL_SYM.B+'</span><b>50</b><span>Any two '+SL_SYM['7']+'</span><b>12</b><span>Three of one suit</span><b>8</b><span>Any two '+SL_SYM.B+'</span><b>3</b><span>All red or all black</span><b>2</b><span>One '+SL_SYM['7']+'</span><b>1</b></div></details>';
     h += '<p class="fine">'+(SL.fun?'Fun chips '+fmt(slBank())+(slBank()<10?' · <a href="#" data-c="funrefill">get 5,000 more</a>':'')+'. Nothing real to win or lose.':'Chips only, just for fun. Press Space to spin.')+'</p>';
   } else if(m==='invite'){
-    var R = (CP.me && CP.me.refer) || {bonus:1000, welcome:500, hands:10, count:0, earned:0, max:25};
-    h += '<h3>Invite friends</h3>';
-    h += '<p class="hint">Send your link. When a friend makes a player with it and plays <b>'+R.hands+' hands</b> on competitive tables, you get <b class="cgold">+'+fmt(R.bonus)+'</b> and they get <b class="cgold">+'+fmt(R.welcome)+'</b>.</p>';
-    h += '<input id="cInvLink" class="cinvlink" readonly value="'+esc(cInviteLink())+'" onfocus="this.select()">';
-    h += '<div class="cstat"><div><b>'+R.count+'</b><small>friends joined</small></div><div><b class="cgold">'+fmt(R.earned)+'</b><small>chips earned</small></div></div>';
-    h += '<div class="cbtns"><button class="btn gold" data-c="copyinv">'+(navigator.share?'Share link':'Copy link')+'</button><button class="btn ghost" data-c="close">Done</button></div>';
+    var R = (CP.me && CP.me.refer) || {bonus:2500, welcome:1500, hands:5, count:0, earned:0, max:50};
+    var MI = (window.FELT_SHOP && FELT_SHOP.REF_MILES) || [], nx = MI.filter(function(x){ return x.n > R.count; })[0];
+    h += '<div class="inv-hero"><div class="czkick">Invite friends</div><h3>You get <b class="cgold">+'+fmt(R.bonus)+'</b> for every friend</h3><p class="hint">Your friend gets <b class="cgold">+'+fmt(R.welcome)+'</b> too, once they play '+R.hands+' hands. Bring more friends to unlock rewards nobody can buy.</p></div>';
+    // the reward track
+    var top = MI.length ? MI[MI.length-1].n : 10, pct = Math.min(100, R.count/top*100);
+    h += '<div class="inv-track"><div class="inv-bar"><i style="width:'+pct.toFixed(1)+'%"></i></div>';
+    MI.forEach(function(x){ var got = R.count >= x.n, it = x.item && FELT_SHOP.BY[x.item];
+      h += '<div class="inv-node'+(got?' got':'')+'" style="left:'+(x.n/top*100).toFixed(1)+'%"><span class="inv-dot">'+(it ? czSwatchSafe(it) : '<i class="gp-chip">'+ICO.chip+'</i>')+'</span><b>'+x.n+' friend'+(x.n>1?'s':'')+'</b><small>'+(x.chips?'+'+fmt(x.chips):'+'+fmt(R.bonus))+(it?' · '+esc(it.name):'')+'</small></div>'; });
+    h += '</div>';
+    h += '<div class="cstat"><div><b>'+R.count+'</b><small>friends joined</small></div><div><b class="cgold">'+fmt(R.earned)+'</b><small>chips earned</small></div><div><b>'+(nx ? (nx.n - R.count) : 0)+'</b><small>'+(nx ? 'to the next reward' : 'all rewards unlocked')+'</small></div></div>';
+    h += '<div class="inv-link"><input id="cInvLink" class="cinvlink" readonly value="'+esc(cInviteLink())+'" onfocus="this.select()"><button class="btn gold" data-c="copyinv">'+(navigator.share?'Share link':'Copy link')+'</button></div>';
+    h += '<div class="cbtns"><button class="btn ghost" data-c="close">Done</button></div>';
     h += '<p class="fine">Up to '+R.max+' friends. Chips only, nothing to buy or cash out.</p>';
   } else if(m==='roulette'){
     h += rlHTML(err);
@@ -5234,7 +5261,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('/casino.js?v=4a488536c4').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('/casino.js?v=70322f4eb0').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -5249,7 +5276,7 @@ function room3d(room){
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
     try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: true, onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=4a488536c4').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=70322f4eb0').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 // Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
 function room3dLive(room){
@@ -5386,6 +5413,7 @@ function czHover(ud){
   el.innerHTML = esc(czWhat(ud)); el.className='czhov on';
 }
 function czWhat(ud){
+  if(ud.kind==='invite') return 'Invite friends · +'+fmt(((CP.me&&CP.me.refer)||{}).bonus||2500)+' chips each';
   if(ud.kind==='wheel') return 'Grand Wheel · free chips every 4 hours';
   if(ud.kind==='shop') return 'Boutique · characters, hats and props';
   if(ud.kind==='classic') return 'Classic FELT · casual tables and room codes';
@@ -5402,7 +5430,7 @@ function czRoam(on){ if(on===false){ CZ.roam=false; czHint(); return; } if(CZ.sh
 function czNear(ud){
   CZ.near = ud; var el = $('czNear'); if(!el) return;
   if(!ud || CZ.sheet || CP.modal){ el.className='cznear'; return; }
-  var GG = CP.me && CP.me.gifts, what = ud.kind==='gifts' ? (GG && GG.day<0 ? 'Holiday gifts unlock Monday' : 'Open a holiday gift') : ud.kind==='wheel' ? 'Spin the Grand Wheel' : ud.kind==='shop' ? 'Open the Shop' : ud.kind==='classic' ? 'Go to Classic FELT' : ud.kind==='door'||ud.kind==='private' ? 'Enter '+(ud.label||'the room') : 'Play '+(CZ_NAMES[ud.game]||(ud.game==='roulette'?'Roulette':ud.game==='slots'?'Slots':'here'));
+  var GG = CP.me && CP.me.gifts, what = ud.kind==='invite' ? 'Invite friends · +'+fmt(((CP.me&&CP.me.refer)||{}).bonus||2500)+' each' : ud.kind==='gifts' ? (GG && GG.day<0 ? 'Holiday gifts unlock Monday' : 'Open a holiday gift') : ud.kind==='wheel' ? 'Spin the Grand Wheel' : ud.kind==='shop' ? 'Open the Shop' : ud.kind==='classic' ? 'Go to Classic FELT' : ud.kind==='door'||ud.kind==='private' ? 'Enter '+(ud.label||'the room') : 'Play '+(CZ_NAMES[ud.game]||(ud.game==='roulette'?'Roulette':ud.game==='slots'?'Slots':'here'));
   el.innerHTML = (czTouch()?'':'<kbd>E</kbd>')+esc(what); el.className='cznear on';
 }
 function czStickInit(){
@@ -5438,7 +5466,7 @@ function czTop(){
   if(CP.me){
     var ns = cNextSpin();
     h += '<button class="czpill" data-cz="wheel" title="Your bank">'+ICO.chip+'<b>'+fmt(CP.me.player.bank)+'</b>'+(ns<=0?'<i class="czdot" title="Free spin ready"></i>':'')+'</button>';
-    h += '<button class="czbtn inv" data-c="invite" title="Invite friends for bonus chips">'+ICO.gift+'<span>+'+fmt(((CP.me.refer||{}).bonus)||1000)+'</span></button>';
+    h += '<button class="czbtn inv" data-c="invite" title="Invite friends for bonus chips">'+ICO.gift+'<span>+'+fmt(((CP.me.refer||{}).bonus)||2500)+'</span></button>';
     h += '<button class="czbtn" data-cz="shop" title="Shop: props, outfits and hats">'+ICO.hanger+'<span>Shop</span></button>';
   } else h += '<button class="czbtn gold" data-cz="signin">Sign in</button>';
   h += '<button class="czbtn ic" data-cz="menu" aria-label="Menu">'+ICO.menu+(czUpdNew()?'<i class="czdot"></i>':'')+'</button>';
@@ -5455,6 +5483,7 @@ function czPick(ud){
   if(ud.kind==='door'){ joinRoom(ud.code); return; }
   if(ud.kind==='private'){ L.view='host'; L.createGame = L.createGame||'poker'; FORM.listed=false; renderLanding(); return; }
   if(!CP.me){ CZ.sheet='auth'; CP.err=''; czRender(); return; }
+  if(ud.kind==='invite'){ CP.modal='invite'; CP.err=''; cRenderModal(); czHint(); return; }
   if(ud.kind==='gifts'){ CZ.gift = null; CP.err=''; CP.modal='gifts'; cRenderModal(); czHint(); czGiftArt(); return; }
   if(ud.kind==='wheel'){ CZ.sheet='wheel'; CP.spin=null; czRender(); return; }
   if(ud.kind==='shop'){ czShop(); return; }
@@ -5886,8 +5915,9 @@ function whatsNewHTML(){
 }
 
 /* ---------- update log ("update book") ---------- */
-var CZ_VER = '4.10';
+var CZ_VER = '4.11';
 var CZ_UPDATES = [
+  ['4.11','Dec 13, 2026','Invite friends, way bigger',['You now get +2,500 chips for every friend you bring, and they get +1,500 once they play 5 hands.','A reward track: bring 3 friends for +5,000 and the Ruby look, 5 for +10,000 and Platinum, 10 for +25,000 and Diamond. You can only get these by inviting.','A new invite screen with your progress, and an invite kiosk by the casino doors.']],
   ['4.10','Dec 12, 2026','A living casino',['Guests now walk the floor, stop at the slots, the bar and the wheel. There are more of them when it is quiet and fewer as real players join.','At a table, press Look around to look across the casino with your mouse. Esc or a click brings you back to your cards.','Bots now sit spread around the table instead of bunched up next to each other.']],
   ['4.9','Dec 12, 2026','The casino floor, rebuilt',['Real casino carpet across the floor, with polished marble walkways leading in from the doors.','A lower coffered ceiling full of downlights, crystal chandeliers over the poker room and the pit, and a lit dome over the Grand Wheel.','The poker room has its own walls, a lit entrance and a host stand listing tables 1 to 4.','Every table has a lit number sign, from 1 to 10. Craps is table 9 and roulette is table 10.','More slot machines by the entrance, a pit podium in the middle of the table games, and signs pointing the way.']],
   ['4.8','Dec 12, 2026','Bigger present openings',['Opening a holiday present is now a full-screen show: it drops in, shakes harder and harder, glows in its rarity color, then bursts open.','Prizes are Rare, Epic or Legendary.','Before Monday the presents show a live countdown and a lock, so you know exactly when they open.','Walk up to the tree or the wheel and the prompt picks the one you are facing.']],

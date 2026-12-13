@@ -186,6 +186,7 @@ function czHover(ud){
   el.innerHTML = esc(czWhat(ud)); el.className='czhov on';
 }
 function czWhat(ud){
+  if(ud.kind==='invite') return 'Invite friends · +'+fmt(((CP.me&&CP.me.refer)||{}).bonus||2500)+' chips each';
   if(ud.kind==='wheel') return 'Grand Wheel · free chips every 4 hours';
   if(ud.kind==='shop') return 'Boutique · characters, hats and props';
   if(ud.kind==='classic') return 'Classic FELT · casual tables and room codes';
@@ -202,7 +203,7 @@ function czRoam(on){ if(on===false){ CZ.roam=false; czHint(); return; } if(CZ.sh
 function czNear(ud){
   CZ.near = ud; var el = $('czNear'); if(!el) return;
   if(!ud || CZ.sheet || CP.modal){ el.className='cznear'; return; }
-  var GG = CP.me && CP.me.gifts, what = ud.kind==='gifts' ? (GG && GG.day<0 ? 'Holiday gifts unlock Monday' : 'Open a holiday gift') : ud.kind==='wheel' ? 'Spin the Grand Wheel' : ud.kind==='shop' ? 'Open the Shop' : ud.kind==='classic' ? 'Go to Classic FELT' : ud.kind==='door'||ud.kind==='private' ? 'Enter '+(ud.label||'the room') : 'Play '+(CZ_NAMES[ud.game]||(ud.game==='roulette'?'Roulette':ud.game==='slots'?'Slots':'here'));
+  var GG = CP.me && CP.me.gifts, what = ud.kind==='invite' ? 'Invite friends · +'+fmt(((CP.me&&CP.me.refer)||{}).bonus||2500)+' each' : ud.kind==='gifts' ? (GG && GG.day<0 ? 'Holiday gifts unlock Monday' : 'Open a holiday gift') : ud.kind==='wheel' ? 'Spin the Grand Wheel' : ud.kind==='shop' ? 'Open the Shop' : ud.kind==='classic' ? 'Go to Classic FELT' : ud.kind==='door'||ud.kind==='private' ? 'Enter '+(ud.label||'the room') : 'Play '+(CZ_NAMES[ud.game]||(ud.game==='roulette'?'Roulette':ud.game==='slots'?'Slots':'here'));
   el.innerHTML = (czTouch()?'':'<kbd>E</kbd>')+esc(what); el.className='cznear on';
 }
 function czStickInit(){
@@ -238,7 +239,7 @@ function czTop(){
   if(CP.me){
     var ns = cNextSpin();
     h += '<button class="czpill" data-cz="wheel" title="Your bank">'+ICO.chip+'<b>'+fmt(CP.me.player.bank)+'</b>'+(ns<=0?'<i class="czdot" title="Free spin ready"></i>':'')+'</button>';
-    h += '<button class="czbtn inv" data-c="invite" title="Invite friends for bonus chips">'+ICO.gift+'<span>+'+fmt(((CP.me.refer||{}).bonus)||1000)+'</span></button>';
+    h += '<button class="czbtn inv" data-c="invite" title="Invite friends for bonus chips">'+ICO.gift+'<span>+'+fmt(((CP.me.refer||{}).bonus)||2500)+'</span></button>';
     h += '<button class="czbtn" data-cz="shop" title="Shop: props, outfits and hats">'+ICO.hanger+'<span>Shop</span></button>';
   } else h += '<button class="czbtn gold" data-cz="signin">Sign in</button>';
   h += '<button class="czbtn ic" data-cz="menu" aria-label="Menu">'+ICO.menu+(czUpdNew()?'<i class="czdot"></i>':'')+'</button>';
@@ -255,6 +256,7 @@ function czPick(ud){
   if(ud.kind==='door'){ joinRoom(ud.code); return; }
   if(ud.kind==='private'){ L.view='host'; L.createGame = L.createGame||'poker'; FORM.listed=false; renderLanding(); return; }
   if(!CP.me){ CZ.sheet='auth'; CP.err=''; czRender(); return; }
+  if(ud.kind==='invite'){ CP.modal='invite'; CP.err=''; cRenderModal(); czHint(); return; }
   if(ud.kind==='gifts'){ CZ.gift = null; CP.err=''; CP.modal='gifts'; cRenderModal(); czHint(); czGiftArt(); return; }
   if(ud.kind==='wheel'){ CZ.sheet='wheel'; CP.spin=null; czRender(); return; }
   if(ud.kind==='shop'){ czShop(); return; }
@@ -686,8 +688,9 @@ function whatsNewHTML(){
 }
 
 /* ---------- update log ("update book") ---------- */
-var CZ_VER = '4.10';
+var CZ_VER = '4.11';
 var CZ_UPDATES = [
+  ['4.11','Dec 13, 2026','Invite friends, way bigger',['You now get +2,500 chips for every friend you bring, and they get +1,500 once they play 5 hands.','A reward track: bring 3 friends for +5,000 and the Ruby look, 5 for +10,000 and Platinum, 10 for +25,000 and Diamond. You can only get these by inviting.','A new invite screen with your progress, and an invite kiosk by the casino doors.']],
   ['4.10','Dec 12, 2026','A living casino',['Guests now walk the floor, stop at the slots, the bar and the wheel. There are more of them when it is quiet and fewer as real players join.','At a table, press Look around to look across the casino with your mouse. Esc or a click brings you back to your cards.','Bots now sit spread around the table instead of bunched up next to each other.']],
   ['4.9','Dec 12, 2026','The casino floor, rebuilt',['Real casino carpet across the floor, with polished marble walkways leading in from the doors.','A lower coffered ceiling full of downlights, crystal chandeliers over the poker room and the pit, and a lit dome over the Grand Wheel.','The poker room has its own walls, a lit entrance and a host stand listing tables 1 to 4.','Every table has a lit number sign, from 1 to 10. Craps is table 9 and roulette is table 10.','More slot machines by the entrance, a pit podium in the middle of the table games, and signs pointing the way.']],
   ['4.8','Dec 12, 2026','Bigger present openings',['Opening a holiday present is now a full-screen show: it drops in, shakes harder and harder, glows in its rarity color, then bursts open.','Prizes are Rare, Epic or Legendary.','Before Monday the presents show a live countdown and a lock, so you know exactly when they open.','Walk up to the tree or the wheel and the prompt picks the one you are facing.']],

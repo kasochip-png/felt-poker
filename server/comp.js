@@ -109,7 +109,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   const ping = (pid, note) => io.to('p:' + pid).emit('comp.friends', { note });
   const lookOf = (code, uid) => { const m = seatsOf.get(code), pid = m && m.get(uid); return pid ? looks.get(pid) || SHOP.defaultLook(pid) : null; };
   // Refer a friend: both players get chips once the invited friend has really played (REF_HANDS hands on competitive tables).
-  const REF_HANDS = 10, REF_BONUS = 1000, REF_WELCOME = 500, REF_MAX = 25;
+  const REF_HANDS = 5, REF_BONUS = 2500, REF_WELCOME = 1500, REF_MAX = 50;
   const handNo = r => (r && (r.game === 'poker' ? r.handNumber : r.round)) || 0;
   async function countHands(pid, n) {
     if (!(n > 0)) return;
@@ -124,9 +124,12 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     if (ref) {
       const rs = ref.stats || {};
       if ((rs.refCount || 0) >= REF_MAX) return;
-      await store.stat(ref.id, { refCount: (rs.refCount || 0) + 1, refEarned: (rs.refEarned || 0) + REF_BONUS });
-      const b2 = await store.add(ref.id, REF_BONUS);
-      io.to('p:' + ref.id).emit('comp.bank', { bank: b2, note: p.name + ' joined from your invite: +' + REF_BONUS + ' chips!' });
+      const cnt = (rs.refCount || 0) + 1, mile = SHOP.REF_MILES.find(x => x.n === cnt), extra = (mile && mile.chips) || 0;
+      const upd = { refCount: cnt, refEarned: (rs.refEarned || 0) + REF_BONUS + extra };
+      if (mile && mile.item && !(rs.owned || []).includes(mile.item)) upd.owned = (rs.owned || []).concat(mile.item);
+      await store.stat(ref.id, upd);
+      const b2 = await store.add(ref.id, REF_BONUS + extra);
+      io.to('p:' + ref.id).emit('comp.bank', { bank: b2, note: p.name + ' joined from your invite: +' + (REF_BONUS + extra).toLocaleString('en-US') + ' chips!' + (mile && mile.item ? ' You unlocked ' + SHOP.BY[mile.item].name + '!' : '') });
     }
   }
   const ready = (async () => {

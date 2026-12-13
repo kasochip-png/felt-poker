@@ -1215,6 +1215,23 @@ function tableSign(o, num, game) {
   box.rotation.y = ry;
   for (const sd of [1, -1]) { const face = new THREE.Mesh(new THREE.PlaneGeometry(0.56, 0.42), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); face.position.set(w.x + Math.sin(ry) * 0.052 * sd, 1.9, w.z + Math.cos(ry) * 0.052 * sd); face.rotation.y = ry + (sd < 0 ? Math.PI : 0); add(face); }
 }
+// an invite kiosk by the doors: a lit screen that says what you get for bringing friends
+function inviteKiosk(x, z) {
+  const g = tableGroup(x, z, { kind: 'invite', label: 'INVITE FRIENDS' }); g.rotation.y = -Math.PI / 2;
+  const wood = M.wood, brass = new THREE.MeshStandardMaterial({ color: T.metal, metalness: 1, roughness: 0.3 });
+  const base = new THREE.Mesh(new RoundedBoxGeometry(1.5, 1.0, 0.8, 3, 0.08), wood); base.position.y = 0.5; g.add(base);
+  const post = new THREE.Mesh(new THREE.BoxGeometry(0.16, 1.6, 0.16), brass); post.position.set(0, 1.8, -0.2); g.add(post);
+  const frame = new THREE.Mesh(new RoundedBoxGeometry(2.3, 1.45, 0.14, 3, 0.05), new THREE.MeshStandardMaterial({ color: 0x0b0d12, roughness: 0.4 })); frame.position.set(0, 2.85, -0.12); g.add(frame);
+  const tex = canvasTex(512, 320, (c, w, h) => { const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#1a1330'); gr.addColorStop(1, '#0a0d18'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+    c.strokeStyle = '#e9c98a'; c.lineWidth = 6; c.strokeRect(8, 8, w - 16, h - 16); c.textAlign = 'center';
+    c.fillStyle = '#7fe0d6'; c.font = '800 34px Inter, Arial, sans-serif'; c.fillText('INVITE A FRIEND', w / 2, 70);
+    c.fillStyle = '#ffe2a0'; c.font = '900 96px Inter, Arial, sans-serif'; c.fillText('+2,500', w / 2, 178);
+    c.fillStyle = '#f4efe6'; c.font = '600 28px Inter, Arial, sans-serif'; c.fillText('chips for every friend who plays', w / 2, 232); c.fillText('Tap here for your link', w / 2, 278); });
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(2.14, 1.32), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); scr.position.set(0, 2.85, -0.04); g.add(scr);
+  const top = new THREE.Mesh(new THREE.BoxGeometry(1.56, 0.05, 0.86), brass); top.position.y = 1.02; g.add(top);
+  hoverRing(g, 1.4, 1.4); g.userData.ring.position.z = 0.9;
+  shadowy(g); return g;
+}
 // big lit signs over the aisles pointing the way
 function wayfinding() {
   const wood = M.wood, brass = new THREE.MeshStandardMaterial({ color: T.metal, metalness: 1, roughness: 0.3 });
@@ -1393,7 +1410,7 @@ const LAYOUT = [
   { kind: 'table', game: 'slots', slot: 7, x: 15.6, z: 19.8, ry: -Math.PI / 2, label: 'SLOTS', grand: true },
   { kind: 'table', game: 'slots', slot: 8, x: 16.6, z: 19.8, ry: Math.PI / 2, label: 'SLOTS', grand: true }
 ];
-const STAND = { poker: [0, 3.6], blackjack: [0, 4.2], roulette: [0.4, 3.6], craps: [0, 3.0], inbetween: [0, 3.6], slots: [0, 3.0], wheel: [3.4, 4.4], shop: [0, 3.7], door: [0, 2.6], private: [0, 2.6], classic: [0, 2.6], gifts: [-3.4, 4.8] };
+const STAND = { poker: [0, 3.6], blackjack: [0, 4.2], roulette: [0.4, 3.6], craps: [0, 3.0], inbetween: [0, 3.6], slots: [0, 3.0], wheel: [3.4, 4.4], shop: [0, 3.7], door: [0, 2.6], private: [0, 2.6], classic: [0, 2.6], gifts: [-3.4, 4.8], invite: [-2.3, 0] };
 const DOOR_X = [13.2, 16.8, 20.4], CLASSIC_X = -27, SHOP_X = -15.5, BACK_Z = -16.6, WALL_Z = -17, WALL_X = 34, FRONT_Z = 23.5, AISLE = 4.8, BACKWAY = -11.2, WALK_Z = 15.6;
 let tableObjs = {}, me = null, meTag = null, mePos = new THREE.Vector3(0, 0, 18), walk = null, myLook = null, myName = 'You', shopFocus = false;
 let pendingLive = null, liveData = null;
@@ -1474,7 +1491,7 @@ function build() {
   grandWheel(0, -6);
   if (T.grand) grandFloor();
   floorZones(); waterWall(); lounge(T.grand ? -25.5 : -24, 19); cashier(T.grand ? 26.5 : 24, 20.5); aisleDecor();
-  if (T.grand) { pokerRoomWalls(); pitPodium(18, 4); wayfinding(); for (const L of LAYOUT) if (L.num && tableObjs[L.game + L.slot]) tableSign(tableObjs[L.game + L.slot], L.num, L.game); }
+  if (T.grand) { pokerRoomWalls(); pitPodium(18, 4); wayfinding(); inviteKiosk(8.6, 21.2); for (const L of LAYOUT) if (L.num && tableObjs[L.game + L.slot]) tableSign(tableObjs[L.game + L.slot], L.num, L.game); }
   boutique(SHOP_X, -14.2);
   doorway(scene, CLASSIC_X, BACK_Z, { kind: 'classic' }, 'CLASSIC FELT', 'Casual · free chips · room codes', '#4fe08a', 'classic');
   flushInst();

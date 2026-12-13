@@ -56,7 +56,7 @@ function autoplay(p) { return p.evaluate(() => { window.__ap = setInterval(() =>
   await B.click('[data-a="leave"]'); await B.waitForSelector('[data-a="leavefree"]'); await B.click('[data-a="leavefree"]');
   let mA, mB; for (let k = 0; k < 30; k++) { await sleep(1000); mA = await meOf(A); mB = await meOf(B); if (mB.onTables === 0 && mA.refer.count) break; }
   console.log('friend onTables', mB.onTables, 'stats', JSON.stringify(mB.player.stats));
-  ok(mA.player.bank - aBefore === 1000, 'host got +1000 invite bonus (' + (mA.player.bank - aBefore) + ')');
+  ok(mA.player.bank - aBefore === mA.refer.bonus, 'host got +' + mA.refer.bonus + ' invite bonus (' + (mA.player.bank - aBefore) + ')');
   ok(mA.refer.count === 1, 'host refer count 1');
   ok(mB.player.stats.refPaid === true, 'friend bonus paid; friend bank ' + mB.player.bank);
   await A.screenshot({ path: out + '/05-host.png' });

@@ -2,6 +2,10 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v4.11 · Invite friends, way bigger (Dec 13, 2026)
+- REF_HANDS 5, REF_BONUS 2500, REF_WELCOME 1500, REF_MAX 50; SHOP.REF_MILES (3/5/10 friends: chips + b_ruby/b_plat/b_diamond, gift-only).
+- New invite modal (reward track, stats, link + share); 3D inviteKiosk (pick kind 'invite') by the doors. e2e/comp.js checks the bonus from refer.bonus.
+
 ## v4.10 · A living casino (Dec 12, 2026)
 - Crowd: setCrowd(n) client guests (avatar + faint tag) wander crowdSpots via pathTo; czCrowdFor(online) = clamp(13-2n, 2, 12).
 - Seated Look around: header button (in3d), pointer-lock mouse look in bd, Esc/click returns (opts.onLookEnd).

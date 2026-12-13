@@ -1088,3 +1088,18 @@ button.crx:active:not(:disabled){transform:scale(.97)}
 .gfx.s-done .gfx-skip,.gfx.s-reveal .gfx-skip{opacity:0}
 .gfx-skip{position:absolute;bottom:22px;left:50%;transform:translateX(-50%);color:#ffffff66;font-size:12px;transition:opacity .3s}
 .gfx.s-out{opacity:0;transition:opacity .3s}
+
+/* invite friends */
+.m-invite .box{max-width:560px}
+.inv-hero h3{font-size:24px;margin:2px 0 6px}
+.inv-track{position:relative;height:118px;margin:18px 22px 6px}
+.inv-bar{position:absolute;left:0;right:0;top:22px;height:8px;border-radius:8px;background:#ffffff14;overflow:hidden}
+.inv-bar i{display:block;height:100%;background:linear-gradient(90deg,#c8a062,#ffe2a0);border-radius:8px}
+.inv-node{position:absolute;top:0;transform:translateX(-50%);display:grid;justify-items:center;gap:3px;width:96px;text-align:center}
+.inv-dot{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;background:#141a26;border:2px solid #ffffff22;box-shadow:0 4px 14px #0008}
+.inv-dot .czsw,.inv-dot .gp-chip{width:36px;height:36px}
+.inv-node b{font-size:12.5px;color:#f4efe6}.inv-node small{font-size:11px;color:var(--dim);line-height:1.25}
+.inv-node.got .inv-dot{border-color:#e9c98a;box-shadow:0 0 18px #e9c98a66}
+.inv-node.got b{color:#ffe2a0}
+.inv-link{display:flex;gap:8px;margin:12px 0 4px}.inv-link .cinvlink{flex:1;margin:0}.inv-link .btn{white-space:nowrap}
+.m-invite .cstat{grid-template-columns:repeat(3,1fr)}
