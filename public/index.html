@@ -1117,6 +1117,21 @@ button.crx:active:not(:disabled){transform:scale(.97)}
 .inv-node.got b{color:#ffe2a0}
 .inv-link{display:flex;gap:8px;margin:12px 0 4px}.inv-link .cinvlink{flex:1;margin:0}.inv-link .btn{white-space:nowrap}
 .m-invite .cstat{grid-template-columns:repeat(3,1fr)}
+
+/* the Grand Update splash */
+.grand{position:fixed;inset:0;z-index:420;display:grid;place-items:center;overflow:auto;animation:fadein .5s}
+.grand.out{opacity:0;transition:opacity .4s}
+.grand-bg{position:fixed;inset:0;background:radial-gradient(ellipse at 50% 30%,#2a2236 0,#0a0c14 60%,#05060a 100%)}
+.grand-bg::before{content:'';position:absolute;inset:-20%;background:repeating-conic-gradient(from 0deg at 50% 32%,#e9c98a14 0 5deg,transparent 5deg 15deg);animation:spinr 60s linear infinite}
+.grand-in{position:relative;max-width:980px;padding:40px 28px;text-align:center}
+.grand-kick{font:800 13px Inter,sans-serif;letter-spacing:5px;color:#7fe0d6;text-transform:uppercase;animation:gpop .6s both}
+.grand h1{font:700 clamp(40px,7vw,84px)/1.02 Cinzel,Georgia,serif;margin:10px 0 26px;background:linear-gradient(180deg,#fff6d8,#e9c98a 55%,#b8893f);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 10px 40px #e9c98a33;animation:gpop .8s .1s both}
+.grand-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;text-align:left;margin-bottom:24px}
+.grand-card{display:grid;gap:6px;padding:16px 18px;border-radius:16px;background:linear-gradient(180deg,#171d2a,#10141d);border:1px solid #e9c98a33;box-shadow:0 14px 34px #0008;animation:gpop .6s var(--d) both}
+.grand-card b{font-size:16px;color:#ffe2a0}.grand-card small{font-size:13px;color:#c9c3b4;line-height:1.4}
+.grand-ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:#e9c98a1f;color:#ffe2a0}.grand-ic svg{width:20px;height:20px}
+.grand .cbtns{justify-content:center;animation:gpop .6s 1.3s both}
+@media(max-width:760px){.grand-grid{grid-template-columns:1fr}}
 #netbar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:999;background:#3a2a0a;border:1px solid #e9bd55;color:#ffe7a8;font:700 13px Inter,system-ui,sans-serif;padding:6px 14px;border-radius:20px;box-shadow:0 6px 20px #000a}
 .namegate{display:flex;align-items:center;justify-content:center}
 .namegate input{font-size:18px;text-align:center}
@@ -5354,7 +5369,8 @@ function czMount(){
   CZ.meKey = ''; czMe(); czPoll(true); if(CP.authDone && !CP.me) setTimeout(czNeedName, 300);
   setTimeout(function(){ var l = $('czLoad'); if(l) l.classList.add('gone'); }, 250);
   if(!CZ.intro){ CZ.intro = true; var seen = null; try{ seen = localStorage.getItem('felt.czTheme'); }catch(e){}
-    if(!seen) setTimeout(function(){ if(czIsOn() && !CP.modal){ CZ.sheet = null; CP.modal = 'whatsnew'; cRenderModal(); } }, 700);
+    if(czGrandDue()) setTimeout(czGrand, 600);
+    else if(!seen) setTimeout(function(){ if(czIsOn() && !CP.modal){ CZ.sheet = null; CP.modal = 'whatsnew'; cRenderModal(); } }, 700);
     else if(cRef() && !CP.me) setTimeout(function(){ if(czIsOn() && !CZ.sheet){ CZ.sheet='auth'; czSheet(); } }, 700); }
 }
 // your own character: the look you wear (or a preview while shopping)
@@ -5959,6 +5975,28 @@ function czUpdatesHTML(){
 }
 function czUpdNew(){ try{ return localStorage.getItem('felt.seenVer')!==CZ_VER; }catch(e){ return false; } }
 function czUpdSeen(){ try{ localStorage.setItem('felt.seenVer', CZ_VER); }catch(e){} }
+
+/* ---------- the Grand Update splash (shown once per player when 5.0 lands) ---------- */
+var GRAND = { ver:'5.0', title:'The Grand Update', date:'Monday, Dec 14',
+  items: [
+    ['building','A real casino floor','Carpet, marble walkways, chandeliers, a walled poker room, a table-games pit and numbered tables 1 to 10.'],
+    ['eye','Walk and look around','Click the floor to look with your mouse, W A S D to move. At a table, Look around shows you the whole room.'],
+    ['users','A living casino','Guests stroll the floor, stop at the slots and the wheel, and make way as more real players arrive.'],
+    ['gift','Nine holiday presents','Open one a day under the tree, from today. Every present is a little show.'],
+    ['crown','Invite rewards','+2,500 for every friend you bring. Bring 3, 5 or 10 to unlock looks nobody can buy.'],
+    ['chip','A fresh start','Everyone starts again at 10,000 chips. The leaderboard is wide open.']
+  ] };
+function czGrandDue(){ if(/[?&]grand=1/.test(location.search)) return true; if(String(CZ_VER).split('.')[0] < '5') return false; try{ return localStorage.getItem('felt.grand')!==GRAND.ver; }catch(e){ return false; } }
+function czGrand(){
+  if($('czGrand')) return;
+  var el = document.createElement('div'); el.id = 'czGrand'; el.className = 'grand';
+  var h = '<div class="grand-bg"></div><div class="grand-in"><div class="grand-kick">FELT '+GRAND.ver+' · '+esc(GRAND.date)+'</div><h1>'+esc(GRAND.title)+'</h1><div class="grand-grid">';
+  GRAND.items.forEach(function(x, i){ h += '<div class="grand-card" style="--d:'+(0.5+i*0.12).toFixed(2)+'s"><span class="grand-ic">'+(ICO[x[0]]||'')+'</span><b>'+esc(x[1])+'</b><small>'+esc(x[2])+'</small></div>'; });
+  h += '</div><div class="cbtns"><button class="btn gold" data-grand="go">Enter the casino</button><button class="btn ghost" data-grand="log">Full patch notes</button></div></div>';
+  el.innerHTML = h; document.body.appendChild(el); sound('win');
+  el.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-grand]'); if(!b) return; try{ localStorage.setItem('felt.grand', GRAND.ver); localStorage.setItem('felt.czTheme', localStorage.getItem('felt.czTheme')||'lux'); }catch(x){}
+    el.classList.add('out'); setTimeout(function(){ el.remove(); }, 400); if(b.getAttribute('data-grand')==='log'){ CZ.sheet='updates'; czUpdSeen(); czRender(); } });
+}
 /* ---------- holiday gifts ---------- */
 var GIFT_WRAP = [['#0f6f6a','#e9c98a'],['#b3243a','#f4efe6'],['#e9e4da','#c8a062'],['#1f3b73','#e9c98a'],['#c8a062','#0f6f6a'],['#2b2420','#e9c98a'],['#6a3fa0','#f4efe6'],['#2f8a4a','#f4efe6'],['#d86a2c','#f4efe6']];
 function giftPrizeName(p){ if(!p) return ''; if(p.chips) return fmt(p.chips)+' chips'; var it = window.FELT_SHOP && FELT_SHOP.BY[p.item]; return it ? it.name : 'A surprise'; }

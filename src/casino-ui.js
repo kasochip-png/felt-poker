@@ -127,7 +127,8 @@ function czMount(){
   CZ.meKey = ''; czMe(); czPoll(true); if(CP.authDone && !CP.me) setTimeout(czNeedName, 300);
   setTimeout(function(){ var l = $('czLoad'); if(l) l.classList.add('gone'); }, 250);
   if(!CZ.intro){ CZ.intro = true; var seen = null; try{ seen = localStorage.getItem('felt.czTheme'); }catch(e){}
-    if(!seen) setTimeout(function(){ if(czIsOn() && !CP.modal){ CZ.sheet = null; CP.modal = 'whatsnew'; cRenderModal(); } }, 700);
+    if(czGrandDue()) setTimeout(czGrand, 600);
+    else if(!seen) setTimeout(function(){ if(czIsOn() && !CP.modal){ CZ.sheet = null; CP.modal = 'whatsnew'; cRenderModal(); } }, 700);
     else if(cRef() && !CP.me) setTimeout(function(){ if(czIsOn() && !CZ.sheet){ CZ.sheet='auth'; czSheet(); } }, 700); }
 }
 // your own character: the look you wear (or a preview while shopping)
@@ -732,6 +733,28 @@ function czUpdatesHTML(){
 }
 function czUpdNew(){ try{ return localStorage.getItem('felt.seenVer')!==CZ_VER; }catch(e){ return false; } }
 function czUpdSeen(){ try{ localStorage.setItem('felt.seenVer', CZ_VER); }catch(e){} }
+
+/* ---------- the Grand Update splash (shown once per player when 5.0 lands) ---------- */
+var GRAND = { ver:'5.0', title:'The Grand Update', date:'Monday, Dec 14',
+  items: [
+    ['building','A real casino floor','Carpet, marble walkways, chandeliers, a walled poker room, a table-games pit and numbered tables 1 to 10.'],
+    ['eye','Walk and look around','Click the floor to look with your mouse, W A S D to move. At a table, Look around shows you the whole room.'],
+    ['users','A living casino','Guests stroll the floor, stop at the slots and the wheel, and make way as more real players arrive.'],
+    ['gift','Nine holiday presents','Open one a day under the tree, from today. Every present is a little show.'],
+    ['crown','Invite rewards','+2,500 for every friend you bring. Bring 3, 5 or 10 to unlock looks nobody can buy.'],
+    ['chip','A fresh start','Everyone starts again at 10,000 chips. The leaderboard is wide open.']
+  ] };
+function czGrandDue(){ if(/[?&]grand=1/.test(location.search)) return true; if(String(CZ_VER).split('.')[0] < '5') return false; try{ return localStorage.getItem('felt.grand')!==GRAND.ver; }catch(e){ return false; } }
+function czGrand(){
+  if($('czGrand')) return;
+  var el = document.createElement('div'); el.id = 'czGrand'; el.className = 'grand';
+  var h = '<div class="grand-bg"></div><div class="grand-in"><div class="grand-kick">FELT '+GRAND.ver+' · '+esc(GRAND.date)+'</div><h1>'+esc(GRAND.title)+'</h1><div class="grand-grid">';
+  GRAND.items.forEach(function(x, i){ h += '<div class="grand-card" style="--d:'+(0.5+i*0.12).toFixed(2)+'s"><span class="grand-ic">'+(ICO[x[0]]||'')+'</span><b>'+esc(x[1])+'</b><small>'+esc(x[2])+'</small></div>'; });
+  h += '</div><div class="cbtns"><button class="btn gold" data-grand="go">Enter the casino</button><button class="btn ghost" data-grand="log">Full patch notes</button></div></div>';
+  el.innerHTML = h; document.body.appendChild(el); sound('win');
+  el.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-grand]'); if(!b) return; try{ localStorage.setItem('felt.grand', GRAND.ver); localStorage.setItem('felt.czTheme', localStorage.getItem('felt.czTheme')||'lux'); }catch(x){}
+    el.classList.add('out'); setTimeout(function(){ el.remove(); }, 400); if(b.getAttribute('data-grand')==='log'){ CZ.sheet='updates'; czUpdSeen(); czRender(); } });
+}
 /* ---------- holiday gifts ---------- */
 var GIFT_WRAP = [['#0f6f6a','#e9c98a'],['#b3243a','#f4efe6'],['#e9e4da','#c8a062'],['#1f3b73','#e9c98a'],['#c8a062','#0f6f6a'],['#2b2420','#e9c98a'],['#6a3fa0','#f4efe6'],['#2f8a4a','#f4efe6'],['#d86a2c','#f4efe6']];
 function giftPrizeName(p){ if(!p) return ''; if(p.chips) return fmt(p.chips)+' chips'; var it = window.FELT_SHOP && FELT_SHOP.BY[p.item]; return it ? it.name : 'A surprise'; }
