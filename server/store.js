@@ -23,6 +23,14 @@ const keyOf = name => String(name).trim().toLowerCase();
 const pub = p => p && ({ id: p.id, name: p.name, bank: Number(p.bank), lastSpin: Number(p.last_spin || 0), createdAt: Number(p.created_at || 0), stats: p.stats || {} });
 
 /* ---------------- Postgres ---------------- */
+// Season reset (Monday grand update): which saved stats survive. Game counters go, cosmetics/friends/invites stay.
+const GAME_STATS = ['in', 'out', 'tables', 'slots', 'slotBest', 'spins', 'rlBest', 'craps', 'rolls', 'crBest'];
+function seasonStats(st, season, mode) {
+  const o = Object.assign({}, st || {});
+  GAME_STATS.forEach(k => delete o[k]);
+  if (mode === 'outfits') { delete o.look; o.owned = (o.owned || []).filter(id => /^b_(ruby|plat|diamond)$/.test(id)); delete o.spent; }
+  o.season = season; return o;
+}
 function pgStore(url) {
   const { Pool } = require('pg');
   const pool = new Pool({ connectionString: url, ssl: /sslmode=disable|@localhost|host=\/tmp/.test(url) ? false : { rejectUnauthorized: false }, max: 4, idleTimeoutMillis: 20000 });
@@ -81,6 +89,16 @@ function pgStore(url) {
     async escrowDel(code, uid) { await q('delete from felt_escrow where code=$1 and uid=$2', [code, uid]); },
     async escrowAll() { const r = await q('select * from felt_escrow'); return r.rows.map(x => ({ code: x.code, uid: x.uid, playerId: x.player_id, amount: Number(x.amount) })); },
     async onTables(id) { const r = await q('select coalesce(sum(amount),0) s from felt_escrow where player_id=$1', [id]); return Number(r.rows[0].s); },
+    async resetSeason(season, before, mode) {
+      if (mode === 'all') {
+        const r = await q('delete from felt_players where created_at < $1 returning id', [before]);
+        await q('delete from felt_tokens where player_id not in (select id from felt_players)');
+        await q('delete from felt_escrow'); return r.rowCount;
+      }
+      const r = await q("select id, stats from felt_players where created_at < $1 and coalesce(stats->>'season','') <> $2", [before, season]);
+      for (const x of r.rows) await q('update felt_players set bank=$2, last_spin=0, stats=$3 where id=$1', [x.id, START_BANK, JSON.stringify(seasonStats(x.stats, season, mode))]);
+      await q('delete from felt_escrow'); return r.rows.length;
+    },
     async leaderboard(n) {
       const r = await q(`select p.id, p.name, p.bank + coalesce(sum(e.amount),0) total from felt_players p left join felt_escrow e on e.player_id=p.id
         group by p.id order by total desc limit $1`, [n]);
@@ -132,6 +150,17 @@ function fileStore(file) {
     async escrowDel(code, uid) { delete D.escrow[ek(code, uid)]; save(); },
     async escrowAll() { return Object.values(D.escrow); },
     async onTables(id) { return onT(id); },
+    async resetSeason(season, before, mode) {
+      let n = 0;
+      for (const p of Object.values(D.players)) {
+        if (Number(p.created_at || 0) >= before || (p.stats || {}).season === season) continue;
+        n++;
+        if (mode === 'all') { delete D.players[p.id]; continue; }
+        p.bank = START_BANK; p.last_spin = 0; p.stats = seasonStats(p.stats, season, mode);
+      }
+      if (mode === 'all') for (const t of Object.keys(D.tokens)) if (!D.players[D.tokens[t]]) delete D.tokens[t];
+      D.escrow = {}; save(); return n;
+    },
     async leaderboard(n) {
       return Object.values(D.players).map(p => ({ id: p.id, name: p.name, total: p.bank + onT(p.id) })).sort((a, b) => b.total - a.total).slice(0, n);
     }
@@ -144,3 +173,4 @@ module.exports = function makeStore() {
   return fileStore(process.env.BANK_FILE || path.join(__dirname, '..', 'data', 'bank.json'));
 };
 module.exports.START_BANK = START_BANK;
+module.exports.seasonStats = seasonStats;

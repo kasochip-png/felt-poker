@@ -47,6 +47,7 @@ function compAuth(){
 if(window.FELT_NET){
   window.FELT_NET.onConnect(function(){ setTimeout(compAuth, 50); });
   window.FELT_NET.on('comp.bank', function(d){ if(CP.me && d && d.bank!=null){ CP.me.player.bank = d.bank; } if(d && d.stimulus){ CP.stim = {amount:d.stimulus}; CP.modal='stimulus'; cRenderModal(); } else if(d && d.note) toast(d.note); cCall('comp.me').then(cGotMe).catch(function(){}); });
+  window.FELT_NET.on('comp.reset', function(){ toast('The Grand Update is here. Everyone starts fresh at 10,000 chips. Back in a moment…'); });
 }
 function cNextSpin(){ if(!CP.me) return 0; if(CP.me.broke) return 0; return Math.max(0, CP.me.nextSpin - (Date.now()-CP.at)); }
 function czSwatchSafe(it){ try{ return typeof czSwatch==='function' ? czSwatch(it) : ''; }catch(e){ return ''; } }

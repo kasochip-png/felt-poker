@@ -744,7 +744,7 @@ var GRAND = { ver:'5.0', title:'The Grand Update', date:'Monday, Dec 14',
     ['crown','Invite rewards','+2,500 for every friend you bring. Bring 3, 5 or 10 to unlock looks nobody can buy.'],
     ['chip','A fresh start','Everyone starts again at 10,000 chips. The leaderboard is wide open.']
   ] };
-function czGrandDue(){ if(/[?&]grand=1/.test(location.search)) return true; if(String(CZ_VER).split('.')[0] < '5') return false; try{ return localStorage.getItem('felt.grand')!==GRAND.ver; }catch(e){ return false; } }
+function czGrandDue(){ if(/[?&]grand=1/.test(location.search)) return true; if(String(CZ_VER).split('.')[0] < '5' && Date.now() < Date.parse('2026-12-14T06:00:00Z')) return false; try{ return localStorage.getItem('felt.grand')!==GRAND.ver; }catch(e){ return false; } }
 function czGrand(){
   if($('czGrand')) return;
   var el = document.createElement('div'); el.id = 'czGrand'; el.className = 'grand';

@@ -132,12 +132,26 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       io.to('p:' + ref.id).emit('comp.bank', { bank: b2, note: p.name + ' joined from your invite: +' + (REF_BONUS + extra).toLocaleString('en-US') + ' chips!' + (mile && mile.item ? ' You unlocked ' + SHOP.BY[mile.item].name + '!' : '') });
     }
   }
+  // Monday grand update: one fresh start for everyone who joined before RESET_AT (runs once; players get a season stamp).
+  const RESET_AT = +process.env.RESET_AT_MS || Date.parse('2026-12-14T06:00:00Z');
+  const RESET_MODE = process.env.RESET_MODE || 'chips';   // chips | outfits | all
+  const SEASON = 's' + new Date(RESET_AT).toISOString().slice(0, 10);
+  async function seasonReset() {
+    if (Date.now() < RESET_AT) return;
+    const n = await store.resetSeason(SEASON, RESET_AT, RESET_MODE);
+    if (n) console.log('comp: season reset', SEASON, RESET_MODE, 'for', n, 'players');
+  }
+  if (Date.now() < RESET_AT && RESET_AT - Date.now() < 7 * 86400000) {
+    // the live tables hold chips in memory, so the cleanest reset is a restart: Render brings the server straight back up
+    setTimeout(() => { io.emit('comp.reset', { at: RESET_AT }); setTimeout(() => process.exit(0), 3000); }, RESET_AT - Date.now() + 1000);
+  }
   const ready = (async () => {
     await store.init();
     // the server lost every table when it restarted: pay all chips that were on tables back to their owners
     const esc = await store.escrowAll();
     for (const e of esc) { await store.add(e.playerId, e.amount); await store.escrowDel(e.code, e.uid); }
     if (esc.length) console.log('comp: returned chips from', esc.length, 'seats after restart');
+    await seasonReset();
     console.log('comp: bank storage =', store.kind);
   })().catch(e => { console.error('comp init failed', e); });
 
@@ -457,6 +471,10 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       if (p) return cb && cb(await meOf(p.id));
       // the server lost this account (wiped on restart): bring it back from the device's signed backup
       const x = readSnap(m.snap);
+      if (x && Date.now() >= RESET_AT && Number(x.created_at || 0) < RESET_AT && (x.stats || {}).season !== SEASON) {
+        if (RESET_MODE === 'all') return fail(cb, 'This account was from before the fresh start. Make a new one.');
+        x.bank = require('./store').START_BANK; x.last_spin = 0; x.stats = require('./store').seasonStats(x.stats, SEASON, RESET_MODE);
+      }
       if (x && !(await store.get(x.id))) {
         const r = await store.restore(x);
         if (!r.error) { console.log('restored account', x.name); p = await auth(r.token); if (p) return cb && cb(Object.assign({ token: r.token, restored: true }, await meOf(p.id))); }
