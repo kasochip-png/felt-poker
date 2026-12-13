@@ -1118,3 +1118,31 @@ button.crx:active:not(:disabled){transform:scale(.97)}
 .grand-ic{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:#e9c98a1f;color:#ffe2a0}.grand-ic svg{width:20px;height:20px}
 .grand .cbtns{justify-content:center;animation:gpop .6s 1.3s both}
 @media(max-width:760px){.grand-grid{grid-template-columns:1fr}}
+.gotlist{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0 4px}
+.gotlist span{display:flex;flex-direction:column;align-items:center;gap:4px;background:#ffffff0d;border-radius:10px;padding:8px 4px;text-align:center}
+.gotlist small{font-size:11px;color:#cfc8b8}
+.barmenu{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+.czbtn.pass{gap:8px;min-width:92px}
+.czbtn.pass .pslv{font-weight:800;color:#ffe2a0}
+.psbar{display:inline-block;width:46px;height:6px;border-radius:4px;background:#ffffff1f;overflow:hidden;position:relative}
+.psbar i{position:absolute;left:0;top:0;bottom:0;background:linear-gradient(90deg,#e9c98a,#7fe0d6)}
+.pshead{display:flex;justify-content:space-between;align-items:baseline;margin:6px 0}
+.pshead b{font-size:20px;color:#ffe2a0}.pshead span{color:#cfc8b8;font-weight:700}
+.psxp{height:10px;border-radius:6px;background:#ffffff1a;overflow:hidden}
+.psxp i{display:block;height:100%;background:linear-gradient(90deg,#e9c98a,#7fe0d6)}
+.psinv{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}
+.pstrack{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px;max-height:46vh;overflow:auto;padding-right:4px}
+.pst{position:relative;display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 6px 8px;border-radius:12px;background:#ffffff0b;border:1px solid #ffffff14;text-align:center}
+.pst small{font-size:11px;line-height:1.2;color:#e8e2d4}
+.pst em{font-style:normal;font-size:11px;color:#7fe0d6;font-weight:700}
+.pst.lock{opacity:.55}.pst.can{border-color:#e9c98a;box-shadow:0 0 0 1px #e9c98a55,0 6px 18px #e9c98a22}.pst.next{border-color:#7fe0d6}
+.pst.got{opacity:.7}
+.pstn{position:absolute;top:4px;left:7px;font-size:10px;font-weight:800;color:#cfc8b8}
+.pstp{min-height:34px;display:flex;align-items:center;justify-content:center}
+.ps-ic{display:inline-block;width:30px;height:30px;border-radius:50%}
+.ps-ic.spin{background:conic-gradient(#c0392b 0 36deg,#1d4f9c 0 72deg,#11663f 0 108deg,#b8892f 0 144deg,#5b2a9a 0 180deg,#c0392b 0 216deg,#1d4f9c 0 252deg,#11663f 0 288deg,#e67e22 0 324deg,#e9bd55 0);box-shadow:0 0 0 2px #e9c98a}
+.ps-ic.box{border-radius:6px;background:linear-gradient(#1a1330,#1a1330) padding-box,linear-gradient(#e9c98a,#e9c98a);border:2px solid #e9c98a;position:relative}
+.ps-ic.box:after{content:'?';position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#ffe2a0;font-weight:900}
+.btn.sm{padding:5px 10px;font-size:12px}
+.dcan{width:100%;max-width:420px;aspect-ratio:1;display:block;margin:8px auto;border-radius:14px;cursor:crosshair;background:#0d0f14}
+.dscore{display:flex;justify-content:space-around;font-size:13px;color:#cfc8b8}.dscore b{color:#ffe2a0;font-size:18px;margin-left:4px}

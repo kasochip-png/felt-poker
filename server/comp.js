@@ -213,6 +213,20 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     const code = path.slice(6), A = humansOf(prev), B = humansOf(next);
     for (const [uid, a] of A) if (!B.has(uid)) credit(code, uid, a.s.stack || 0, 'left ' + code, prev).catch(e => console.error(e));
     if (next) saveEscrowSoon(code);
+    if (prev && next) passHands(code, prev, next);
+  }
+  // XP for every hand you play at a competitive table; a big poker win also earns a free Grand Wheel spin
+  function passHands(code, prev, next) {
+    const m = seatsOf.get(code); if (!m) return;
+    if (next.game === 'poker') {
+      const r = next.result; if (!r || (prev.result && prev.result.id === r.id)) return;
+      const bb = (next.settings && next.settings.bigBlind) || 10;
+      next.seats.forEach((s, i) => { if (!s || s.bot) return; const pid = m.get(s.id); if (!pid) return; const w = (r.winners || []).find(x => x.seat === i);
+        addXP(pid, PASS.xp.hand + (w ? PASS.xp.win : 0), true);
+        if (w && w.amount >= bb * 25) { grantFree(pid, 'freeSpins', 1).then(() => io.to('p:' + pid).emit('comp.bank', { note: 'Big win! You earned a free Grand Wheel spin.' })).catch(() => {}); } });
+      return;
+    }
+    if (handNo(next) > handNo(prev)) next.seats.forEach(s => { if (!s || s.bot) return; const pid = m.get(s.id); if (pid) addXP(pid, PASS.xp.round, true); });
   }
   // A whole table is going away (idle cleanup or delete): everyone gets their chips back.
   function closing(code, data) {
@@ -274,9 +288,44 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       if (st.lastDaily === today) return;
       const streak = st.lastDaily === today - 1 ? (st.streak || 0) + 1 : 1, bonus = DAILY[Math.min(streak, DAILY.length) - 1];
       await store.stat(pid, { lastDaily: today, streak });
-      const bank = await store.add(pid, bonus);
+      const bank = await store.add(pid, bonus); addXP(pid, PASS.xp.daily, true);
       io.to('p:' + pid).emit('comp.bank', { bank, note: 'Daily bonus: +' + bonus + ' chips' + (streak > 1 ? ' (' + streak + '-day streak)' : '') + '. Come back tomorrow for more!' });
     } finally { dailyBusy.delete(pid); }
+  }
+  // ---------- FELT Pass: XP from playing fills tiers; tiers give chips, free wheel spins, lucky boxes and looks ----------
+  const PASS = SHOP.PASS, passBusy = new Map();
+  function passOf(st) { const p = (st && st.pass) || {}; return p.season === SEASON ? p : { season: SEASON, xp: 0, claimed: [] }; }
+  async function addXP(pid, n, quiet) {
+    if (!pid || !(n > 0)) return;
+    // one at a time per player, so two quick wins don't overwrite each other
+    const prev = passBusy.get(pid) || Promise.resolve();
+    const job = prev.then(async () => {
+      const p = await store.get(pid); if (!p) return;
+      const ps = passOf(p.stats), l0 = SHOP.passLevel(ps.xp); ps.xp = (ps.xp || 0) + Math.round(n);
+      await store.stat(pid, { pass: ps });
+      const l1 = SHOP.passLevel(ps.xp);
+      io.to('p:' + pid).emit('comp.xp', { xp: ps.xp, level: l1, gain: Math.round(n), up: l1 > l0, quiet: !!quiet });
+    }).catch(e => console.error('xp', e));
+    passBusy.set(pid, job); job.then(() => { if (passBusy.get(pid) === job) passBusy.delete(pid); });
+    return job;
+  }
+  async function grantFree(pid, kind, n) { const p = await store.get(pid); if (!p) return; const st = p.stats || {}; await store.stat(pid, { [kind]: Math.max(0, (st[kind] || 0) + n) }); }
+  function luckyPrize(owned) {
+    const r = Math.random();
+    if (r < 0.2) return { spin: 1 };
+    if (r < 0.45) { const pool = SHOP.ITEMS.filter(it => it.price > 0 && it.price <= 9000 && !it.gift && owned.indexOf(it.id) < 0); if (pool.length) return { item: pool[Math.floor(Math.random() * pool.length)].id }; }
+    const c = [500, 750, 1000, 1500, 2000, 3000, 5000], w = [22, 20, 18, 14, 11, 9, 6]; let x = Math.random() * w.reduce((a, b) => a + b, 0), i = 0; while (x >= w[i]) { x -= w[i]; i++; }
+    return { chips: c[i] };
+  }
+  async function givePrize(pid, prize) {
+    const p = await store.get(pid); if (!p) return null; const st = p.stats || {}, upd = {};
+    if (prize.chips) await store.add(pid, prize.chips);
+    if (prize.spin) upd.freeSpins = (st.freeSpins || 0) + prize.spin;
+    if (prize.box) upd.boxes = (st.boxes || 0) + prize.box;
+    const items = [prize.item, prize.also].filter(Boolean).filter(id => SHOP.BY[id]);
+    if (items.length) upd.owned = (st.owned || []).concat(items.filter(id => (st.owned || []).indexOf(id) < 0));
+    if (Object.keys(upd).length) await store.stat(pid, upd);
+    return prize;
   }
   // players who started before the casino opened get a one-time stimulus check
   const stimBusy = new Set();
@@ -323,7 +372,8 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     const streak = st.streak || 0, owned = st.owned || [], look = SHOP.cleanLook(st.look, owned, p.id);
     looks.set(p.id, look);
     const snap = await snapOf(pid, p, onTables).catch(() => null);
-    return { snap, gifts: giftsOf(st, Date.now()), player: p, onTables, nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
+    const ps = passOf(st), pass = { xp: ps.xp || 0, level: SHOP.passLevel(ps.xp), claimed: ps.claimed || [], spins: st.freeSpins || 0, boxes: st.boxes || 0, per: PASS.per, best: st.dartsBest || 0 };
+    return { pass, snap, gifts: giftsOf(st, Date.now()), player: p, onTables, nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
   }
 
   function attach(socket, getUid) {
@@ -344,7 +394,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const reels = [slotReel(), slotReel(), slotReel()], [x, name] = slotPay(reels), win = bet * x;
       const bank = win ? await store.add(socket.pid, win) : b0;
       const p = await store.get(socket.pid), st = (p && p.stats) || {};
-      await store.stat(socket.pid, { slots: (st.slots || 0) + 1, slotBest: Math.max(st.slotBest || 0, win) });
+      await store.stat(socket.pid, { slots: (st.slots || 0) + 1, slotBest: Math.max(st.slotBest || 0, win) }); addXP(socket.pid, PASS.xp.slot, true);
       cb && cb({ reels, win, mult: x, name, bank });
     }));
     const shopBusy = new Set();
@@ -360,7 +410,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
         const prize = SHOP.GIFTS[i], upd = { gifts: { opened: G.opened.concat(i), last: G.day, got: Object.assign({}, G.got, { [i]: prize }) } };
         if (prize.chips) await store.add(pid, prize.chips);
         if (prize.item && !(st.owned || []).includes(prize.item)) upd.owned = (st.owned || []).concat(prize.item);
-        await store.stat(pid, upd);
+        await store.stat(pid, upd); await addXP(pid, PASS.xp.gift, true);
         cb && cb(Object.assign({ prize, i }, await meOf(pid)));
       } finally { shopBusy.delete(pid); }
     }));
@@ -400,7 +450,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       let back = 0; for (const b of bets) { const x = rlWins(b, n); if (x > 0) back += b.amt * (x + 1); }
       const bank = back ? await store.add(socket.pid, back) : b0;
       const p = await store.get(socket.pid), st = (p && p.stats) || {};
-      await store.stat(socket.pid, { spins: (st.spins || 0) + 1, rlBest: Math.max(st.rlBest || 0, back - total) });
+      await store.stat(socket.pid, { spins: (st.spins || 0) + 1, rlBest: Math.max(st.rlBest || 0, back - total) }); addXP(socket.pid, PASS.xp.spin, true);
       cb && cb({ n, win: back, bet: total, bank });
     }));
     let lastCr = 0;
@@ -425,7 +475,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const r = CRAPS.roll(cs, { field: b.field, any7: b.any7, craps: b.craps }, d);
       if (r.back) bank = await store.add(socket.pid, r.back);
       const p = await store.get(socket.pid), st = (p && p.stats) || {};
-      await store.stat(socket.pid, { craps: r.st, rolls: (st.rolls || 0) + 1, crBest: Math.max(st.crBest || 0, r.back - total) });
+      await store.stat(socket.pid, { craps: r.st, rolls: (st.rolls || 0) + 1, crBest: Math.max(st.crBest || 0, r.back - total) }); addXP(socket.pid, PASS.xp.roll, true);
       cb && cb({ d, sum: r.sum, back: r.back, bet: total, bank, state: r.st, lines: r.lines });
     }));
     socket.on('comp.friends', wrap(async (m, cb) => { if (!socket.pid) return fail(cb, 'signed_out'); cb && cb(await friendsOf(socket.pid)); }));
@@ -515,9 +565,47 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       if (!socket.pid) return fail(cb, 'signed_out');
       let x = Math.random() * WHEEL_W.reduce((a, b) => a + b, 0), w = 0;
       while (x >= WHEEL_W[w]) { x -= WHEEL_W[w]; w++; }
+      if (m.free) {
+        const p = await store.get(socket.pid), st = (p && p.stats) || {};
+        if (!(st.freeSpins > 0)) return fail(cb, 'No free spins left.');
+        await store.stat(socket.pid, { freeSpins: st.freeSpins - 1 }); await store.add(socket.pid, WHEEL[w]);
+        return cb && cb(Object.assign({ wedge: w, prize: WHEEL[w], wheel: WHEEL, free: true }, await meOf(socket.pid)));
+      }
       const bank = await store.spin(socket.pid, WHEEL[w], Date.now(), SPIN_COOLDOWN, BROKE);
       if (bank == null) return fail(cb, 'The wheel is still recharging.');
       cb && cb(Object.assign({ wedge: w, prize: WHEEL[w], wheel: WHEEL }, await meOf(socket.pid)));
+    }));
+    socket.on('comp.pass', wrap(async (m, cb) => {
+      if (!socket.pid) return fail(cb, 'signed_out');
+      const pid = socket.pid, p = await store.get(pid); if (!p) return fail(cb, 'signed_out');
+      const st = p.stats || {}, ps = passOf(st);
+      if (m.act === 'claim') {
+        const k = m.tier | 0, lv = SHOP.passLevel(ps.xp);
+        if (k < 0 || k >= PASS.tiers.length) return fail(cb, 'No such tier.');
+        if (k >= lv) return fail(cb, 'Reach tier ' + (k + 1) + ' first.');
+        if ((ps.claimed || []).indexOf(k) >= 0) return fail(cb, 'Already claimed.');
+        ps.claimed = (ps.claimed || []).concat(k); await store.stat(pid, { pass: ps });
+        const prize = await givePrize(pid, PASS.tiers[k]);
+        return cb && cb(Object.assign({ prize }, await meOf(pid)));
+      }
+      if (m.act === 'box') {
+        if (!(st.boxes > 0)) return fail(cb, 'No lucky boxes left.');
+        await store.stat(pid, { boxes: st.boxes - 1 });
+        const prize = await givePrize(pid, luckyPrize(st.owned || []));
+        return cb && cb(Object.assign({ prize }, await meOf(pid)));
+      }
+      return fail(cb, 'Unknown.');
+    }));
+    // darts: a free skill game. Three darts a round; the score turns into XP (no chips are bet or won).
+    let lastDarts = 0;
+    socket.on('comp.darts', wrap(async (m, cb) => {
+      if (!socket.pid) return fail(cb, 'signed_out');
+      const t = Date.now(); if (t - lastDarts < 4000) return fail(cb, 'Easy, grab your darts first.'); lastDarts = t;
+      const score = Math.max(0, Math.min(180, m.score | 0));
+      const p = await store.get(socket.pid), st = (p && p.stats) || {}, best = Math.max(st.dartsBest || 0, score);
+      await store.stat(socket.pid, { dartsBest: best, darts: (st.darts || 0) + 1 });
+      await addXP(socket.pid, Math.min(30, Math.round(score / 6)) + 5);
+      cb && cb(Object.assign({ score, best, newBest: score > (st.dartsBest || 0) }, await meOf(socket.pid)));
     }));
     socket.on('comp.leaders', wrap(async (m, cb) => { cb && cb({ leaders: await store.leaderboard(25) }); }));
     socket.on('comp.create', wrap(async (m, cb) => {
@@ -533,7 +621,8 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const code = genCode(), now = Date.now();
       const r = FE.freshRoom(game, code, uid, null, settings, now);
       r.seats[0] = null;
-      const nb = game === 'poker' ? 3 : 2;   // a few Expert bots to start; real players take empty seats first, then a bot's seat
+      // the table starts nearly empty (poker and In-Between need one opponent); more players wander over from the floor (server/driver.js)
+      const nb = game === 'blackjack' ? 0 : 1;
       // spread the bots around the table (you sit at the front seat), like strangers at a real table
       for (let k = 1; k <= nb; k++) { const i = Math.max(1, Math.min(r.seats.length - 1, Math.round(k * r.seats.length / (nb + 1)))); r.seats[r.seats[i] ? FE.spreadEmpty(r) : i] = (game === 'poker' && FE.rotateBot(r, now)) || FE.makeBot(r, now); }
       r.log.push('🏆 Competitive table (' + S.label + ').');

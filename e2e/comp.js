@@ -29,7 +29,7 @@ function autoplay(p) { return p.evaluate(() => { window.__ap = setInterval(() =>
   await A.click('[data-c="quick"]'); await A.waitForFunction(() => /#room-/.test(location.hash), null, { timeout: 15000 });
   const code = await A.evaluate(() => location.hash.replace('#room-', '')); await sleep(1200);
   let room = await A.evaluate(() => __felt.L.room);
-  ok(room.seats.filter(s => s && s.bot).length === 3, 'table starts with ' + room.seats.filter(s => s && s.bot).length + ' bots');
+  ok(room.seats.filter(s => s && s.bot).length === 1, 'table starts with (want 1, more walk in) ' + room.seats.filter(s => s && s.bot).length + ' bots');
   ok(room.seats.every(s => !s || !s.bot || s.skill === 'expert'), 'all bots are Expert');
   ok(await A.$('[data-a="addbot"],[data-a="fill"],[data-a="skill"]') === null, 'no add-bot / fill / skill buttons');
   ok(await A.$('[data-a="leave"]') !== null, 'leave button is there');

@@ -1,0 +1,601 @@
+
+/* =====================================================================================================
+   FELT 5: a full-size casino floor, laid out the way Bellagio-style Las Vegas floors are.
+   - You walk in the front doors onto a marble "racetrack" aisle that loops the whole floor.
+   - Inside the loop: the table-games pit, the Grand Wheel facing the doors and a round bar in the middle.
+   - Off the loop: the poker room (left wing), slot pods of back-to-back banks (right wing),
+     the conservatory with the Christmas tree (front left), cashier, shop and darts (front right),
+     and a back promenade with the water wall and the doors to Classic FELT and private rooms.
+   Everything walkable is on one navigation grid, so you and the guests path around things.
+   ===================================================================================================== */
+// The new floor goes live with the Grand Update (midnight CT, Monday Dec 14). Before that, ?v5=1 previews it.
+let G5ON = false;
+function v5Wanted() { try { return /[?&]v5=1/.test(location.search) || Date.now() >= Date.parse('2026-12-14T06:00:00Z'); } catch (e) { return false; } }
+const LOOP = { x0: -22, x1: 22, z0: -30, z1: 24, w: 5 };
+const TREE5 = { x: -36, z: 19 };
+const BAR5 = { x: 0, z: -6, r: 3.9 };
+const DARTS5 = { x: 47.2, z: 16 };
+const PR5 = { x0: -48, x1: -24.5, z0: -30, z1: 2, door0: -14, door1: -6 };   // poker room walls and its doorway
+const LAYOUT5 = [
+  { kind: 'table', game: 'poker', slot: 0, num: 1, x: -41, z: -21, label: "HOLD'EM" },
+  { kind: 'table', game: 'poker', slot: 1, num: 2, x: -30.4, z: -21, label: "HOLD'EM" },
+  { kind: 'table', game: 'poker', slot: 2, num: 3, x: -41, z: -7.5, label: "HOLD'EM" },
+  { kind: 'table', game: 'poker', slot: 3, num: 4, x: -30.4, z: -7.5, label: "HOLD'EM" },
+  { kind: 'table', game: 'blackjack', slot: 0, num: 5, x: -12.2, z: 1, label: 'BLACKJACK' },
+  { kind: 'table', game: 'blackjack', slot: 1, num: 6, x: -12.2, z: -10.5, label: 'BLACKJACK' },
+  { kind: 'table', game: 'inbetween', slot: 0, num: 7, x: -8.6, z: -21.2, label: 'IN-BETWEEN' },
+  { kind: 'table', game: 'inbetween', slot: 1, num: 8, x: 8.6, z: -21.2, label: 'IN-BETWEEN' },
+  { kind: 'table', game: 'craps', slot: 0, num: 9, x: 12.2, z: 1.6, label: 'CRAPS' },
+  { kind: 'table', game: 'roulette', slot: 0, num: 10, x: 12.2, z: -10.5, label: 'ROULETTE' }
+];
+// slot pods: two banks back to back, machines facing out on both sides (how real floors cluster slots)
+for (const [c, z] of [[30.5, -21], [41.5, -21], [30.5, -7], [41.5, -7]]) {
+  const k = LAYOUT5.filter(l => l.game === 'slots').length;
+  LAYOUT5.push({ kind: 'table', game: 'slots', slot: k, x: c + 0.5, z, ry: Math.PI / 2, label: 'SLOTS', tx: c, tz: z });
+  LAYOUT5.push({ kind: 'table', game: 'slots', slot: k + 1, x: c - 0.5, z, ry: -Math.PI / 2, label: 'SLOTS', notag: true });
+}
+
+// ---------- materials ----------
+function mat5() {
+  if (mat5.m && mat5.m.T === T) return mat5.m;
+  const brass = new THREE.MeshStandardMaterial({ color: T.metal, metalness: 1, roughness: 0.3 });
+  const stone = new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.35, metalness: 0.1 });
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0xcfe4ea, roughness: 0.04, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide });
+  const glow = new THREE.MeshBasicMaterial({ color: 0xffd9a0, toneMapped: false });
+  return (mat5.m = { T, brass, stone, glass, glow });
+}
+const floorTexs = [];
+function floorTexOf(draw, rep, size) { const t = canvasTex(size || 512, size || 512, draw, rep); t.anisotropy = lite ? 4 : 16; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; floorTexs.push(t); return t; }
+// a classic patterned casino carpet: a repeating medallion on a rich ground (low contrast so it doesn't shimmer)
+function carpet5(base, a, b, rep) {
+  return floorTexOf((g, w, h) => {
+    g.fillStyle = base; g.fillRect(0, 0, w, h);
+    const s = w / 2;
+    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
+      const cx = i * s + s / 2, cy = j * s + s / 2;
+      g.strokeStyle = a; g.lineWidth = 7; g.beginPath(); g.arc(cx, cy, s * 0.34, 0, Math.PI * 2); g.stroke();
+      g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, s * 0.22, 0, Math.PI * 2); g.stroke();
+      g.fillStyle = b; for (let k = 0; k < 8; k++) { const an = k / 8 * Math.PI * 2; g.beginPath(); g.ellipse(cx + Math.cos(an) * s * 0.28, cy + Math.sin(an) * s * 0.28, s * 0.07, s * 0.035, an, 0, Math.PI * 2); g.fill(); }
+      g.fillStyle = a; g.beginPath(); g.arc(cx, cy, s * 0.06, 0, Math.PI * 2); g.fill();
+      g.strokeStyle = b; g.lineWidth = 2; g.beginPath(); g.moveTo(i * s, j * s + s / 2); g.lineTo(i * s + s / 2, j * s); g.lineTo(i * s + s, j * s + s / 2); g.lineTo(i * s + s / 2, j * s + s); g.closePath(); g.stroke();
+    }
+    noise(g, w, h, 9000, 0.05);
+  }, rep);
+}
+function marble5(rep, light) {
+  return floorTexOf((g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, light ? '#d9d2c4' : '#7d7468'); gr.addColorStop(1, light ? '#c4bba9' : '#5e574d'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    for (let i = 0; i < 50; i++) { g.strokeStyle = Math.random() < 0.3 ? `rgba(214,178,110,${0.12 + Math.random() * 0.15})` : `rgba(${light ? '120,110,96' : '230,224,210'},${0.05 + Math.random() * 0.1})`; g.lineWidth = 0.5 + Math.random() * 2; g.beginPath(); let x = Math.random() * w, y = Math.random() * h; g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (Math.random() - 0.4) * 90; y += (Math.random() - 0.5) * 60; g.lineTo(x, y); } g.stroke(); }
+    g.strokeStyle = light ? 'rgba(90,80,64,.35)' : 'rgba(40,34,28,.5)'; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2);
+    noise(g, w, h, 8000, 0.03);
+  }, rep);
+}
+// a flat floor piece; layers stack at clearly separate heights so nothing flickers
+function slab(x, z, w, d, material, y) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), material); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = !lite; add(m); return m; }
+const repMat = (tex, w, d, tile, opt) => { const t = tex.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(w / tile, d / tile); return new THREE.MeshPhysicalMaterial(Object.assign({ map: t, roughness: 0.9 }, opt || {})); };
+
+// ---------- the room ----------
+function shell5() {
+  const { brass, stone } = mat5(), CH = ceilH(), W = WALL_X, Z0 = WALL_Z, Z1 = FRONT_Z + 0.6;
+  const D = Z1 - Z0, cz = (Z0 + Z1) / 2;
+  // floor layers: 0 = base carpet, 0.01 = zone carpets / stone, 0.02 = marble aisles, 0.03 = brass inlays
+  const baseC = carpet5('#3a0f16', '#b88a4a', '#6b1a24');
+  slab(0, cz, W * 2, D, repMat(baseC, W * 2, D, 3.2), 0);
+  const pitC = carpet5('#1c1a3a', '#c8a062', '#2e2a5a');
+  slab(0, (LOOP.z0 + LOOP.w + LOOP.z1 - LOOP.w) / 2, (LOOP.x1 - LOOP.w) * 2, (LOOP.z1 - LOOP.z0) - LOOP.w * 2, repMat(pitC, 1, 1, 3.6 / 34), 0.01).material.map.repeat.set(34 / 3.6, 44 / 3.6);
+  const pokC = carpet5('#0d2a2c', '#c8a062', '#14444a');
+  slab((PR5.x0 + PR5.x1) / 2, (PR5.z0 + PR5.z1) / 2, PR5.x1 - PR5.x0, PR5.z1 - PR5.z0, repMat(pokC, PR5.x1 - PR5.x0, PR5.z1 - PR5.z0, 3.4), 0.01);
+  const stoneT = marble5(null, true);
+  slab(-36, 21, 24, 30, repMat(stoneT, 24, 30, 2.4, { roughness: 0.4, clearcoat: 0.3 }), 0.01);   // conservatory stone
+  // the racetrack and the foyer: polished marble with brass edges
+  const mt = marble5();
+  const mm = (w, d) => repMat(mt, w, d, 2.5, { roughness: 0.3, clearcoat: 0.35, clearcoatRoughness: 0.4, envMapIntensity: 0.5 });
+  const L = LOOP, w = L.w;
+  const strips = [[0, L.z1 - w / 2, L.x1 - L.x0, w], [0, L.z0 + w / 2, L.x1 - L.x0, w], [L.x0 + w / 2, (L.z0 + L.z1) / 2, w, L.z1 - L.z0 - w * 2], [L.x1 - w / 2, (L.z0 + L.z1) / 2, w, L.z1 - L.z0 - w * 2],
+    [0, (L.z1 + FRONT_Z + 0.6) / 2, 12, FRONT_Z + 0.6 - L.z1],          // the foyer from the doors
+    [0, L.z0 - 5, 30, 10]];                                             // back promenade to the water wall
+  for (const [x, z, sw, sd] of strips) {
+    slab(x, z, sw, sd, mm(sw, sd), 0.02);
+    for (const [ex, ez, ew, ed] of [[x, z - sd / 2, sw, 0.12], [x, z + sd / 2, sw, 0.12], [x - sw / 2, z, 0.12, sd], [x + sw / 2, z, 0.12, sd]]) inst('w5edge', () => new THREE.BoxGeometry(1, 1, 1), brass, M4(ex, 0.03, ez, 0, 0, 0, ew, 0.02, ed), { noShadow: true });
+  }
+  // a brass compass medallion in the foyer
+  const med = new THREE.Mesh(new THREE.RingGeometry(2.6, 2.8, 96), new THREE.MeshBasicMaterial({ color: T.trim })); med.rotation.x = -Math.PI / 2; med.position.set(0, 0.03, 29.5); add(med);
+  const star = new THREE.Shape(); for (let k = 0; k < 16; k++) { const r = k % 2 ? 0.6 : 2.4, a = k / 16 * Math.PI * 2; k ? star.lineTo(Math.cos(a) * r, Math.sin(a) * r) : star.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+  const st = new THREE.Mesh(new THREE.ShapeGeometry(star), new THREE.MeshBasicMaterial({ color: T.trim, transparent: true, opacity: 0.55 })); st.rotation.x = -Math.PI / 2; st.position.set(0, 0.031, 29.5); add(st);
+  // walls: walnut panels with a dark base; the front wall has the glass doors
+  const wallTex = canvasTex(1024, 512, (g, ww, hh) => {
+    for (let i = 0; i < 32; i++) { const x = i * 32, c = new THREE.Color(T.wall).offsetHSL(0, 0, (Math.random() - 0.5) * 0.04); g.fillStyle = '#' + c.getHexString(); g.fillRect(x, 0, 32, hh);
+      for (let k = 0; k < 6; k++) { g.strokeStyle = `rgba(20,10,4,${0.08 + Math.random() * 0.1})`; g.lineWidth = 1; g.beginPath(); const xx = x + Math.random() * 30; g.moveTo(xx, 0); g.bezierCurveTo(xx + 4, hh / 3, xx - 4, 2 * hh / 3, xx + 2, hh); g.stroke(); }
+      g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(x + 30, 0, 2, hh); }
+    g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, hh * 0.82, ww, hh * 0.18);
+    g.fillStyle = '#' + new THREE.Color(T.trim).getHexString(); g.fillRect(0, hh * 0.815, ww, 4); g.globalAlpha = 0.5; g.fillRect(0, hh * 0.06, ww, 3); g.globalAlpha = 1;
+  });
+  const wm = (len) => { const t = wallTex.clone(); t.needsUpdate = true; t.wrapS = THREE.RepeatWrapping; t.repeat.set(len / 12, 1); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 }); };
+  // walls are boxes (not planes) so the camera never sees through them, even pressed right up against one
+  const wall = (x, z, lx, lz) => { const b = new THREE.Mesh(new THREE.BoxGeometry(lx, CH, lz), wm(Math.max(lx, lz))); b.position.set(x, CH / 2, z); add(b); };
+  wall(0, Z0 - 0.3, W * 2 + 1.2, 0.6); wall(-W - 0.3, cz, 0.6, D + 1.2); wall(W + 0.3, cz, 0.6, D + 1.2);
+  wall(-W / 2 - 4, Z1 + 0.3, W - 8, 0.6); wall(W / 2 + 4, Z1 + 0.3, W - 8, 0.6);
+  { const hd = new THREE.Mesh(new THREE.BoxGeometry(16, CH - 6.3, 0.6), wm(16)); hd.position.set(0, 6.3 + (CH - 6.3) / 2, Z1 + 0.3); add(hd); }
+  entrance5(Z1);
+  // ceiling: a coffered grid with downlights, taller domes over the pit and the conservatory skylight
+  const ceil = new THREE.Mesh(new THREE.BoxGeometry(W * 2 + 1, 0.2, D + 1), new THREE.MeshStandardMaterial({ color: T.ceil, roughness: 1 })); ceil.position.set(0, CH + 0.1, cz); ceil.userData.ceil = true; add(ceil);
+  ceiling5(CH);
+  // columns around the room and along the racetrack
+  const colM = new THREE.MeshStandardMaterial({ color: 0x2a1c12, roughness: 0.45, metalness: 0.3 });
+  const cols = [];
+  for (const z of [-30, -18, -6, 6, 18, 30]) { cols.push([-W + 0.9, z], [W - 0.9, z]); }
+  for (const x of [-36, -24, -12, 12, 24, 36]) cols.push([x, Z0 + 0.9]);
+  for (const [x, z] of [[LOOP.x0 - 0.9, LOOP.z0 - 0.9], [LOOP.x1 + 0.9, LOOP.z0 - 0.9], [LOOP.x0 - 0.9, LOOP.z1 + 0.9], [LOOP.x1 + 0.9, LOOP.z1 + 0.9]]) cols.push([x, z]);
+  for (const [x, z] of cols) {
+    inst('c5', () => new THREE.CylinderGeometry(0.55, 0.6, 1, 32), colM, M4(x, CH / 2, z, 0, 0, 0, 1, CH, 1));
+    for (const y of [0.3, CH - 0.4]) inst('c5cap', () => new RoundedBoxGeometry(1.6, 0.6, 1.6, 3, 0.1), colM, M4(x, y, z));
+    inst('c5ring', () => new THREE.TorusGeometry(0.62, 0.04, 8, 32), brass, M4(x, 2.2, z, Math.PI / 2), { noShadow: true });
+    solids.push({ x, z, rx: 0.75, rz: 0.75 });
+  }
+  // a warm cove light line around the top of the walls
+  for (const [x, z, ww, dd] of [[0, Z0 + 0.15, W * 2, 0.1], [-W + 0.15, cz, 0.1, D], [W - 0.15, cz, 0.1, D]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(ww, 0.06, dd), mat5().glow); b.position.set(x, CH - 0.7, z); b.userData.ceil = true; add(b); }
+  void stone;
+}
+function entrance5(z) {
+  const glass = new THREE.MeshBasicMaterial({ color: 0xffd9a0, toneMapped: false, transparent: true, opacity: 0.5 }), { brass } = mat5();
+  for (const x of [-5.4, -2.7, 0, 2.7, 5.4]) {
+    const pane = new THREE.Mesh(new THREE.BoxGeometry(2.5, 6, 0.08), glass); pane.position.set(x, 3, z + 0.1); add(pane);
+    for (const dx of [-1.27, 1.27]) inst('e5f', () => new THREE.BoxGeometry(0.1, 6.2, 0.16), brass, M4(x + dx, 3.1, z + 0.05), { noShadow: true });
+  }
+  const head = new THREE.Mesh(new THREE.BoxGeometry(16, 0.35, 0.3), brass); head.position.set(0, 6.2, z); add(head);
+  sign('FELT', 0, 8.4, z - 0.4, '#e9c98a', 9, Math.PI);
+  solids.push({ x: 0, z: z + 0.3, rx: 8.2, rz: 0.5 });
+}
+function ceiling5(CH) {
+  const beam = new THREE.MeshStandardMaterial({ color: 0x1a120c, roughness: 0.6 }), { brass } = mat5();
+  const lightM = new THREE.MeshBasicMaterial({ color: 0xffe2b5, toneMapped: false });
+  const step = 4, W = WALL_X, Z0 = WALL_Z, Z1 = FRONT_Z + 0.6;
+  const holes = [[0, 11, 7.5], [BAR5.x, BAR5.z, 6.5]];
+  const inSky = (x, z) => x < -24.5 && z > 6.5;   // conservatory skylight
+  for (let x = -W + step; x < W; x += step) inst('cb5x', () => new THREE.BoxGeometry(1, 1, 1), beam, M4(x, CH - 0.3, (Z0 + Z1) / 2, 0, 0, 0, 0.35, 0.6, Z1 - Z0), { noShadow: true, ceil: true });
+  for (let z = Z0 + step; z < Z1; z += step) inst('cb5z', () => new THREE.BoxGeometry(1, 1, 1), beam, M4(0, CH - 0.3, z, 0, 0, 0, W * 2, 0.6, 0.35), { noShadow: true, ceil: true });
+  for (let x = -W + step / 2; x < W; x += step) for (let z = Z0 + step / 2; z < Z1; z += step) {
+    if (holes.some(([hx, hz, r]) => Math.hypot(x - hx, z - hz) < r) || inSky(x, z)) continue;
+    inst('cdl5', () => new THREE.CylinderGeometry(0.22, 0.22, 0.04, 16), lightM, M4(x, CH - 0.03, z), { noShadow: true, ceil: true });
+    inst('cdlr5', () => new THREE.TorusGeometry(0.27, 0.035, 6, 20), brass, M4(x, CH - 0.04, z, Math.PI / 2), { noShadow: true, ceil: true });
+  }
+  // lit domes over the Grand Wheel and the bar
+  for (const [x, z, r] of holes) {
+    const dome = new THREE.Mesh(new THREE.CylinderGeometry(r - 0.3, r - 0.3, 0.5, 64, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd59a, toneMapped: false, side: THREE.DoubleSide, transparent: true, opacity: 0.35 })); dome.position.set(x, CH - 0.25, z); dome.userData.ceil = true; add(dome);
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(r - 0.3, 0.08, 8, 96), brass); ring.rotation.x = Math.PI / 2; ring.position.set(x, CH - 0.52, z); ring.userData.ceil = true; add(ring);
+  }
+  // crystal chandeliers over the pit and the poker room
+  const crystal = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.05, clearcoat: 1, emissive: 0xfff3d0, emissiveIntensity: 0.7 });
+  for (const [x, z] of [[-12.2, -4.5], [12.2, -4.5], [-35.7, -14], [0, -21]]) {
+    for (let r = 0; r < 4; r++) { const rad = 2.4 - r * 0.5, n = 24 - r * 5, y = CH - 0.9 - r * 0.45;
+      const rg = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.045, 8, 64), brass); rg.rotation.x = Math.PI / 2; rg.position.set(x, y, z); add(rg);
+      for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2;
+        inst('gchB', () => new THREE.SphereGeometry(0.08, 10, 8), M.bulb, M4(x + Math.cos(a) * rad, y + 0.05, z + Math.sin(a) * rad), { noShadow: true });
+        inst('gchC', () => new THREE.OctahedronGeometry(0.075), crystal, M4(x + Math.cos(a) * rad, y - 0.3, z + Math.sin(a) * rad, 0, 0, 0, 1, 2.4, 1), { noShadow: true }); } }
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.9, 8), brass); rod.position.set(x, CH - 0.45, z); add(rod);
+  }
+}
+
+// ---------- poker room ----------
+function pokerRoom5() {
+  const { brass, glass } = mat5(), wood = M.wood, P = PR5;
+  // low walnut walls with glass above (you can see the action from the racetrack) and a lit header over the way in
+  const run = (x0, z0, x1, z1) => {
+    const len = Math.hypot(x1 - x0, z1 - z0), cx = (x0 + x1) / 2, cz = (z0 + z1) / 2, ry = Math.atan2(x1 - x0, z1 - z0) + Math.PI / 2;
+    const lo = new THREE.Mesh(new THREE.BoxGeometry(len, 1.1, 0.3), wood); lo.position.set(cx, 0.55, cz); lo.rotation.y = ry; add(shadowy(lo));
+    const cap = new THREE.Mesh(new THREE.BoxGeometry(len + 0.04, 0.06, 0.36), brass); cap.position.set(cx, 1.13, cz); cap.rotation.y = ry; add(cap);
+    const gl = new THREE.Mesh(new THREE.BoxGeometry(len, 1.6, 0.04), glass); gl.position.set(cx, 1.96, cz); gl.rotation.y = ry; gl.renderOrder = 1; add(gl);
+    const top = new THREE.Mesh(new THREE.BoxGeometry(len + 0.04, 0.08, 0.12), brass); top.position.set(cx, 2.8, cz); top.rotation.y = ry; add(top);
+    solids.push({ x: cx, z: cz, rx: Math.abs(x1 - x0) / 2 + 0.15, rz: Math.abs(z1 - z0) / 2 + 0.15 });
+  };
+  run(P.x1, P.z0, P.x1, P.door0); run(P.x1, P.door1, P.x1, P.z1);   // the side on the racetrack, with the doorway
+  run(P.x0, P.z1, P.x1, P.z1);                                        // the front wall
+  run(P.x0, P.z0, P.x1, P.z0);                                        // the back wall
+  // header over the doorway
+  const dz = (P.door0 + P.door1) / 2;
+  sign('POKER ROOM', P.x1 + 0.25, 4.1, dz, '#7fe0d6', 5.6, Math.PI / 2);
+  for (const z of [P.door0, P.door1]) inst('prPost', () => new THREE.CylinderGeometry(0.12, 0.12, 3.6, 16), brass, M4(P.x1, 1.8, z));
+  // host stand outside the doorway, with a board of the live tables
+  const host = new THREE.Mesh(new RoundedBoxGeometry(0.9, 1.15, 1.6, 3, 0.08), wood); host.position.set(P.x1 + 1.2, 0.58, P.door0 - 1.4); add(shadowy(host));
+  const lampG = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), mat5().glow); lampG.position.set(P.x1 + 1.2, 1.3, P.door0 - 1.4); add(lampG);
+  solids.push({ x: P.x1 + 1.2, z: P.door0 - 1.4, rx: 0.55, rz: 0.9 });
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(6, 2.2), new THREE.MeshBasicMaterial({ map: boardTex('POKER ROOM', ["TABLES 1–4 · NO-LIMIT HOLD'EM", 'Real players replace the house bots', 'Pick a table and sit down'], '#7fe0d6'), toneMapped: false }));
+  board.position.set(P.x0 + 0.42, 4.2, (P.z0 + P.z1) / 2); board.rotation.y = Math.PI / 2; add(board);
+}
+
+// ---------- the round bar in the middle of the floor ----------
+let barSeats5 = [];
+function bar5(x, z) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.userData = { kind: 'bar', label: 'THE FELT BAR' }; add(g); picks.push(g);
+  const { brass } = mat5(), wood = M.wood, R0 = BAR5.r;
+  const top = new THREE.MeshPhysicalMaterial({ color: 0x2a2622, roughness: 0.2, clearcoat: 1, metalness: 0.1 });
+  const front = new THREE.Mesh(new THREE.CylinderGeometry(R0, R0, 1.1, 64, 1, true), Object.assign(wood.clone(), { side: THREE.DoubleSide })); front.position.y = 0.55; g.add(front);
+  const counter = new THREE.Mesh(new THREE.RingGeometry(R0 - 0.75, R0 + 0.25, 64), top); counter.rotation.x = -Math.PI / 2; counter.position.y = 1.12; g.add(counter);
+  const rail = new THREE.Mesh(new THREE.TorusGeometry(R0 + 0.12, 0.04, 8, 64), brass); rail.rotation.x = Math.PI / 2; rail.position.y = 0.28; g.add(rail);
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(R0 + 0.25, 0.03, 6, 64), brass); lip.rotation.x = Math.PI / 2; lip.position.y = 1.14; g.add(lip);
+  // a glowing tower of bottles in the middle
+  const tower = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.6, 3.4, 40), new THREE.MeshStandardMaterial({ color: 0x1a120c, roughness: 0.5 })); tower.position.y = 1.7; g.add(tower);
+  const glowM = new THREE.MeshBasicMaterial({ color: 0xffcf8a, toneMapped: false });
+  const cols = [0x2f8a4a, 0x9a3b1c, 0xd9b35a, 0x3a5fa8, 0xe8e2d4, 0x7a1e2c];
+  for (let r = 0; r < 3; r++) {
+    const sh = new THREE.Mesh(new THREE.TorusGeometry(1.62, 0.05, 6, 48), glowM); sh.rotation.x = Math.PI / 2; sh.position.y = 1.2 + r * 0.8; g.add(sh);
+    for (let k = 0; k < 22; k++) { const a = k / 22 * Math.PI * 2, c = cols[(k * 7 + r * 3) % cols.length];
+      inst('b5' + c, () => new THREE.CylinderGeometry(0.07, 0.08, 0.42, 10), new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.1, transparent: true, opacity: 0.85, emissive: c, emissiveIntensity: 0.3 }), M4(x + Math.cos(a) * 1.7, 1.45 + r * 0.8, z + Math.sin(a) * 1.7), { noShadow: true }); }
+  }
+  // a brass canopy ring with pendants over the bar
+  const CH = ceilH();
+  const canopy = new THREE.Mesh(new THREE.TorusGeometry(R0 - 0.2, 0.09, 8, 96), brass); canopy.rotation.x = Math.PI / 2; canopy.position.y = 4.4; g.add(canopy);
+  for (let k = 0; k < 4; k++) { const a = k / 4 * Math.PI * 2 + 0.4; const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, CH - 4.4, 6), brass); rod.position.set(Math.cos(a) * (R0 - 0.2), (CH + 4.4) / 2, Math.sin(a) * (R0 - 0.2)); g.add(rod); }
+  for (let k = 0; k < 10; k++) { const a = k / 10 * Math.PI * 2, px = Math.cos(a) * (R0 - 0.2), pz = Math.sin(a) * (R0 - 0.2);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(0.22, 0.3, 16, 1, true), brass); cone.position.set(px, 4.0, pz); g.add(cone);
+    const b = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), glowM); b.position.set(px, 3.86, pz); g.add(b);
+    const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.4, 4), brass); wire.position.set(px, 4.2, pz); g.add(wire); }
+  // glasses on the bar top
+  const glassM = new THREE.MeshPhysicalMaterial({ color: 0xdfe8ee, roughness: 0.05, transparent: true, opacity: 0.45 });
+  for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2 + 0.2, r = R0 - 0.3 + (k % 3 - 1) * 0.1; inst('bg5', () => new THREE.CylinderGeometry(0.06, 0.045, 0.16, 10), glassM, M4(x + Math.cos(a) * r, 1.21, z + Math.sin(a) * r), { noShadow: true }); }
+  // two bartenders working the bar
+  for (const a of [0.6, 3.6]) { const bt = avatar({ body: 'b_tux' }, { dealer: true }); bt.position.set(Math.cos(a) * 2.45, 0, Math.sin(a) * 2.45); bt.rotation.y = Math.atan2(Math.cos(a), Math.sin(a)); bt.userData.dyn = true; g.add(bt);
+    const a0 = a; anim.push(t => { const aa = a0 + Math.sin(t * 0.00025 + a0) * 0.9; bt.position.set(Math.cos(aa) * 2.45, 0, Math.sin(aa) * 2.45); bt.rotation.y = Math.atan2(Math.cos(aa), Math.sin(aa)); }); }
+  // twelve stools all the way round; guests and players sit on them
+  barSeats5 = [];
+  for (let k = 0; k < 12; k++) { const a = k / 12 * Math.PI * 2 + Math.PI / 12, sx = Math.cos(a) * (R0 + 0.75), sz = Math.sin(a) * (R0 + 0.75);
+    const seat = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.12, 20), M.leather); seat.position.set(sx, 0.82, sz); g.add(seat);
+    const post = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.78, 8), brass); post.position.set(sx, 0.41, sz); g.add(post);
+    const ft = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.26, 0.04, 16), brass); ft.position.set(sx, 0.02, sz); g.add(ft);
+    barSeats5.push({ x: x + sx, z: z + sz, ry: Math.atan2(-Math.cos(a), -Math.sin(a)), by: null }); }
+  sign('THE FELT BAR', x, 5.4, z + R0 + 0.2, '#e9c98a', 4.6);
+  hoverRing(g, R0 + 1.4, R0 + 1.4);
+  shadowy(g); return g;
+}
+
+// ---------- the conservatory: a glass-roofed winter garden with the big tree ----------
+let snow5 = null;
+function conservatory5() {
+  const { brass } = mat5(), CH = ceilH();
+  // skylight: a night sky through glass panes, held by brass ribs
+  const x0 = -48, x1 = -24.5, z0 = 6.5, z1 = FRONT_Z + 0.6, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+  const sky = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), new THREE.MeshBasicMaterial({ color: 0x0b1530, toneMapped: false, fog: false, map: canvasTex(512, 512, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w * 0.7); gr.addColorStop(0, '#1d2f5a'); gr.addColorStop(1, '#070b18'); g.fillStyle = gr; g.fillRect(0, 0, w, h); for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * 0.8})`; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); } }) }));
+  sky.rotation.x = Math.PI / 2; sky.position.set(cx, CH + 3.4, cz); sky.userData.ceil = true; add(sky);
+  for (let x = x0 + 2.35; x < x1; x += 2.35) inst('skyRib', () => new THREE.BoxGeometry(1, 1, 1), brass, M4(x, CH + 3.2, cz, 0, 0, 0, 0.08, 0.12, z1 - z0), { noShadow: true, ceil: true });
+  for (let z = z0 + 2.4; z < z1; z += 2.4) inst('skyRib', () => new THREE.BoxGeometry(1, 1, 1), brass, M4(cx, CH + 3.2, z, 0, 0, 0, x1 - x0, 0.12, 0.08), { noShadow: true, ceil: true });
+  // the light well walls up to the skylight
+  for (const [x, z, w, d] of [[cx, z0, x1 - x0, 0.2], [x1, cz, 0.2, z1 - z0]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, 3.6, d), new THREE.MeshStandardMaterial({ color: 0x1a120c, roughness: 0.6 })); b.position.set(x, CH + 1.6, z); b.userData.ceil = true; add(b); }
+  // the tree, much bigger than before, on a round planter with presents
+  TREE.x = TREE5.x; TREE.z = TREE5.z;
+  const g = new THREE.Group(); g.position.set(TREE5.x, 0, TREE5.z); add(g);
+  const bed = new THREE.Mesh(new THREE.CylinderGeometry(4.2, 4.4, 0.5, 64), new THREE.MeshStandardMaterial({ color: 0x23302a, roughness: 0.8 })); bed.position.y = 0.25; g.add(shadowy(bed));
+  const bedRim = new THREE.Mesh(new THREE.TorusGeometry(4.3, 0.08, 8, 72), brass); bedRim.rotation.x = Math.PI / 2; bedRim.position.y = 0.5; g.add(bedRim);
+  const snowM = new THREE.MeshStandardMaterial({ color: 0xf4f7fb, roughness: 0.9 });
+  const sn = new THREE.Mesh(new THREE.CircleGeometry(4.15, 64), snowM); sn.rotation.x = -Math.PI / 2; sn.position.y = 0.51; g.add(sn);
+  const fir = firTree(); fir.scale.setScalar(1.75); fir.position.y = 0.5; g.add(fir);
+  // the presents: big, spread in an arc in front of the tree (facing the racetrack); you click them right here
+  giftObjs = [];
+  for (let i = 0; i < 9; i++) {
+    const a = -0.95 + i * (1.9 / 8), r = i % 2 ? 5.6 : 4.9;
+    const box = giftModel(i, 1.05); box.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); box.rotation.y = -a + ((i * 53) % 7 - 3) * 0.1;
+    box.userData.i = i; box.userData.kind = 'gift'; g.add(shadowy(box)); giftObjs.push(box);
+  }
+  g.userData = { kind: 'gifts', label: 'HOLIDAY GIFTS' }; picks.push(g);
+  xtags.push(nameTag(scene, 'HOLIDAY GIFTS', TREE5.x, 14.8, TREE5.z, '#e9c98a', 'Open one a day'));
+  solids.push({ x: TREE5.x, z: TREE5.z, r: 4.6 });
+  // flower beds and hedges around the edge, lanterns and benches
+  const leaf = new THREE.MeshStandardMaterial({ color: 0x2f6e45, roughness: 0.8 }), pot = new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.35, metalness: 0.3 });
+  const flowers = [0xc8202f, 0xf4efe6, 0xe0457b, 0xffc94a];
+  const bedAt = (x, z, w, d, k) => {
+    const b = new THREE.Mesh(new RoundedBoxGeometry(w, 0.6, d, 3, 0.1), pot); b.position.set(x, 0.3, z); add(shadowy(b));
+    for (let i = 0; i < Math.round(w * d * 2.2); i++) { const fx = x + (Math.random() - 0.5) * (w - 0.5), fz = z + (Math.random() - 0.5) * (d - 0.5), big = Math.random() < 0.6;
+      inst(big ? 'cvLeaf' : 'cvF' + (i + k) % 4, () => new THREE.IcosahedronGeometry(big ? 0.32 : 0.16, 0), big ? leaf : new THREE.MeshStandardMaterial({ color: flowers[(i + k) % 4], roughness: 0.6 }), M4(fx, 0.7 + Math.random() * 0.2, fz, i, i * 2, 0)); }
+    solids.push({ x, z, rx: w / 2 + 0.05, rz: d / 2 + 0.05 });
+  };
+  bedAt(-46.5, 20, 2.2, 22, 0); bedAt(-36, 34.6, 22, 1.6, 1); bedAt(-36, 8, 22, 1.4, 2);
+  // poinsettia urns along the racetrack side, with gaps to walk in
+  for (const z of [9.5, 16, 26, 32.5]) { inst('cvUrn', () => new THREE.CylinderGeometry(0.75, 0.55, 1.1, 24), pot, M4(-24.8, 0.55, z)); for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2; inst('cvP', () => new THREE.IcosahedronGeometry(0.34, 0), new THREE.MeshStandardMaterial({ color: 0xc8202f, roughness: 0.6 }), M4(-24.8 + Math.cos(a) * 0.4, 1.35 + (k % 2) * 0.2, z + Math.sin(a) * 0.4, k, k, 0)); } solids.push({ x: -24.8, z, rx: 0.8, rz: 0.8 }); }
+  // lantern posts
+  for (const [x, z] of [[-29, 12], [-29, 29], [-43, 12], [-43, 29]]) { inst('cvLp', () => new THREE.CylinderGeometry(0.06, 0.1, 3.2, 10), brass, M4(x, 1.6, z)); inst('cvLg', () => new THREE.SphereGeometry(0.28, 16, 12), mat5().glow, M4(x, 3.35, z), { noShadow: true }); solids.push({ x, z, rx: 0.25, rz: 0.25 }); }
+  sign('CONSERVATORY', -24.4, 7.4, 21, '#e9c98a', 6.4, Math.PI / 2);
+  // snow drifting down through the skylight
+  if (!lite) {
+    const N = 900, pos = new Float32Array(N * 3); for (let i = 0; i < N; i++) { pos[i * 3] = x0 + Math.random() * (x1 - x0); pos[i * 3 + 1] = Math.random() * (CH + 3); pos[i * 3 + 2] = z0 + Math.random() * (z1 - z0); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    snow5 = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.09, transparent: true, opacity: 0.85, depthWrite: false })); snow5.userData.dyn = true; add(snow5);
+    let last = 0; anim.push(t => { const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t; const p = geo.attributes.position.array; for (let i = 0; i < N; i++) { p[i * 3 + 1] -= dt * (0.5 + (i % 5) * 0.12); p[i * 3] += Math.sin(t * 0.0007 + i) * dt * 0.15; if (p[i * 3 + 1] < 0.6) p[i * 3 + 1] = CH + 3; } geo.attributes.position.needsUpdate = true; });
+  }
+  // warm light on the tree
+  if (!lite) { const sp = new THREE.SpotLight(0xffe0b0, 520, 0, 0.55, 0.5, 2); sp.position.set(TREE5.x + 8, CH - 0.5, TREE5.z + 6); sp.target.position.set(TREE5.x, 4, TREE5.z); scene.add(sp, sp.target); }
+  setGifts(giftState);
+  anim.push(t => { if (!giftState.live || giftState.today) return; giftObjs.forEach((b, i) => { if (!b.userData.open) b.userData.lid.position.y = b.userData.h + Math.max(0, Math.sin(t * 0.004 + i)) * 0.05; }); });
+}
+
+// ---------- darts (a free skill game: no chips are bet) ----------
+function boardTex5() {
+  return canvasTex(512, 512, (g, w, h) => {
+    const cx = w / 2, cy = h / 2, R = w * 0.46; g.fillStyle = '#111'; g.fillRect(0, 0, w, h);
+    g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.fillStyle = '#16120e'; g.fill();
+    const ord = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5];
+    const ring = (r0, r1, cA, cB) => { for (let k = 0; k < 20; k++) { const a0 = (k - 0.5) / 20 * Math.PI * 2 - Math.PI / 2, a1 = (k + 0.5) / 20 * Math.PI * 2 - Math.PI / 2; g.beginPath(); g.arc(cx, cy, R * r1, a0, a1); g.arc(cx, cy, R * r0, a1, a0, true); g.closePath(); g.fillStyle = k % 2 ? cA : cB; g.fill(); } };
+    ring(0.1, 0.6, '#efe2c2', '#1a1a1a'); ring(0.6, 0.66, '#1f8a46', '#c8202f'); ring(0.66, 0.92, '#efe2c2', '#1a1a1a'); ring(0.92, 0.98, '#1f8a46', '#c8202f');
+    g.beginPath(); g.arc(cx, cy, R * 0.1, 0, Math.PI * 2); g.fillStyle = '#1f8a46'; g.fill(); g.beginPath(); g.arc(cx, cy, R * 0.045, 0, Math.PI * 2); g.fillStyle = '#c8202f'; g.fill();
+    g.fillStyle = '#f4efe6'; g.font = '700 26px Inter, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    ord.forEach((n, k) => { const a = k / 20 * Math.PI * 2 - Math.PI / 2; g.fillText(String(n), cx + Math.cos(a) * R * 1.04, cy + Math.sin(a) * R * 1.04); });
+  });
+}
+function darts5() {
+  const { brass } = mat5(), x = DARTS5.x, z = DARTS5.z;
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.userData = { kind: 'darts', label: 'DARTS' }; add(g); picks.push(g);
+  const tex = boardTex5();
+  for (const dz of [-2.6, 2.6]) {
+    const cab = new THREE.Mesh(new RoundedBoxGeometry(0.3, 2.4, 2.1, 3, 0.06), M.wood); cab.position.set(0.1, 2.0, dz); g.add(cab);
+    const bd = new THREE.Mesh(new THREE.CircleGeometry(0.85, 64), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); bd.position.set(-0.07, 2.0, dz); bd.rotation.y = -Math.PI / 2; g.add(bd);
+    const lampA = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.25, 0.3, 16, 1, true), brass); lampA.position.set(-0.6, 3.5, dz); g.add(lampA);
+    const oche = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.02, 1.2), brass); oche.position.set(-7.0, 0.04, dz); g.add(oche);
+  }
+  const mat = new THREE.Mesh(new THREE.PlaneGeometry(7.4, 9), new THREE.MeshStandardMaterial({ color: 0x14161b, roughness: 0.9 })); mat.rotation.x = -Math.PI / 2; mat.position.set(-3.6, 0.035, 0); g.add(mat);
+  sign('DARTS', x - 0.3, 4.6, z, '#7fe0d6', 3.4, -Math.PI / 2);
+  hoverRing(g, 2.2, 4.4);
+  solids.push({ x: x, z, rx: 0.4, rz: 4 });
+  shadowy(g); return g;
+}
+
+// ---------- back promenade: benches and planters ----------
+function promenade5() {
+  const pot = new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.35, metalness: 0.3 }), leaf = new THREE.MeshStandardMaterial({ color: 0x2f6e45, roughness: 0.8 }), { brass } = mat5();
+  for (const [x, z] of [[-13, -33], [13, -33], [-3.4, 27], [3.4, 27], [-3.4, 33], [3.4, 33], [-17.5, 26.5], [17.5, 26.5]]) {
+    inst('apot', () => new THREE.CylinderGeometry(0.75, 0.55, 1.1, 24), pot, M4(x, 0.55, z));
+    inst('aring', () => new THREE.TorusGeometry(0.76, 0.04, 6, 32), brass, M4(x, 1.1, z, Math.PI / 2), { noShadow: true });
+    for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2; inst('aleaf', () => new THREE.IcosahedronGeometry(0.5, 0), leaf, M4(x + Math.cos(a) * 0.35, 1.5 + (k % 3) * 0.28, z + Math.sin(a) * 0.35, k, k * 2, 0, 1, 1.4, 1)); }
+    inst('aleaf', () => new THREE.IcosahedronGeometry(0.5, 0), leaf, M4(x, 2.2, z, 0, 0, 0, 1.1, 1.5, 1.1));
+    solids.push({ x, z, rx: 0.8, rz: 0.8 });
+  }
+  // benches facing the water wall
+  for (const x of [-6, 6]) { const b = new THREE.Mesh(new RoundedBoxGeometry(3.2, 0.5, 0.9, 3, 0.12), new THREE.MeshStandardMaterial({ color: 0x1f3f44, roughness: 0.8 })); b.position.set(x, 0.4, -34.5); add(shadowy(b)); solids.push({ x, z: -34.5, rx: 1.7, rz: 0.55 }); }
+}
+
+// ---------- wayfinding signs hanging over the racetrack ----------
+function signs5() {
+  const wood = M.wood, { brass } = mat5(), CH = ceilH();
+  for (const [x, z, txt, col, ry] of [[-19.5, 14, '← POKER ROOM · CONSERVATORY', '#7fe0d6', 0], [19.5, 14, 'SLOTS · SHOP · DARTS →', '#e9c98a', 0], [0, -27.5, 'TABLE GAMES · THE FELT BAR', '#e9c98a', Math.PI]]) {
+    const W = 6.4, Y = 6.4;
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(W + 0.2, 0.9, 0.25), wood); bar.position.set(x, Y, z); bar.rotation.y = ry; add(bar);
+    for (const sx of [-1, 1]) { const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, CH - Y - 0.4, 6), brass); rod.position.set(x + sx * (W / 2 - 0.3) * Math.cos(ry), (CH + Y + 0.4) / 2, z); add(rod); }
+    const t = canvasTex(768, 96, (g, w, h) => { g.fillStyle = '#0a0d14'; g.fillRect(0, 0, w, h); g.font = '700 50px Inter, Arial, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = col; g.fillText(txt, w / 2, h / 2 + 2); });
+    for (const sd of [1, -1]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(W, 0.86), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); f.position.set(x, Y, z + 0.13 * sd); if (sd < 0) f.rotation.y = Math.PI; add(f); }
+  }
+  // a lit SLOTS header over the slot pods
+  sign('SLOTS', 36, 8.2, -27, '#ff7a6b', 7, 0);
+}
+
+// ---------- the whole floor ----------
+function build5() {
+  shell5();
+  for (const L of LAYOUT) {
+    const info = { kind: 'table', game: L.game, slot: L.slot, label: L.label, num: L.num };
+    const o = L.game === 'poker' ? pokerTable(L.x, L.z, Object.assign(info, { label: 'FELT  ·  ' + L.num })) : L.game === 'blackjack' ? bjTable(L.x, L.z, info) : L.game === 'inbetween' ? ibTable(L.x, L.z, info) : L.game === 'roulette' ? rouletteTable(L.x, L.z, info) : L.game === 'craps' ? crapsTable(L.x, L.z, info) : slotBank(L.x, L.z, 4, info, L.ry || 0);
+    o.userData.label = L.label; tableObjs[L.game + L.slot] = o;
+    if (o.userData.dealer) { const [dx, dz] = o.userData.dealer, w = new THREE.Vector3(dx, 0, dz).applyMatrix4(o.userData.P), d = avatar({ body: 'b_tux' }, { dealer: true }); d.position.set(w.x, 0, w.z); d.scale.setScalar(1.05); add(d); }
+    if (L.num) tableSign(o, L.num, L.game);
+  }
+  grandWheel(0, 11);
+  waterWall(); pokerRoom5(); bar5(BAR5.x, BAR5.z); conservatory5(); darts5(); promenade5(); signs5();
+  cashier(36, 31.5); inviteKiosk(8.5, 30); boutique(SHOP_X, 15.5);
+  pitPodium(0, -21.2);
+  doorway(scene, CLASSIC_X, BACK_Z, { kind: 'classic' }, 'CLASSIC FELT', 'Casual · free chips · room codes', '#4fe08a', 'classic');
+  // spotlights: pools of warm light over the pits, the poker room, the slots and the doors
+  if (!lite) for (const [x, z, ang, pw] of [[-12.2, -4.5, 0.6, 700], [12.2, -4.5, 0.6, 700], [-35.7, -14, 0.75, 900], [36, -14, 0.75, 700], [0, 11, 0.45, 700], [0, -21.2, 0.6, 500], [SHOP_X, 15.5, 0.4, 260], [40, 16, 0.45, 260]]) {
+    const sp = new THREE.SpotLight(T.pool, pw * 0.55, 0, ang, 0.6, 2); sp.position.set(x, ceilH() - 0.4, z + 1.5); sp.target.position.set(x, 0, z); scene.add(sp, sp.target);
+  }
+}
+function setBounds5(on) {
+  if (on) { WALL_X = 48; WALL_Z = -40; FRONT_Z = 35.4; BACK_Z = -39.6; DOOR_X = [17, 20.6, 24.2]; CLASSIC_X = -34; SHOP_X = 30; LAYOUT = LAYOUT5; STAND.gifts = [7.2, -0.5]; }
+  else { WALL_X = 34; WALL_Z = -17; FRONT_Z = 23.5; BACK_Z = -16.6; DOOR_X = [13.2, 16.8, 20.4]; CLASSIC_X = -27; SHOP_X = -15.5; LAYOUT = LAYOUT_OLD; STAND.gifts = [-3.4, 4.8]; }
+}
+
+/* ---------------- navigation: a walkable grid over the floor and A* paths across it ---------------- */
+let NAV = null;
+function navBuild() {
+  const cs = 0.5, x0 = -WALL_X, z0 = WALL_Z, nx = Math.ceil(WALL_X * 2 / cs), nz = Math.ceil((FRONT_Z - WALL_Z) / cs);
+  const free = new Uint8Array(nx * nz);
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = x0 + (i + 0.5) * cs, z = z0 + (j + 0.5) * cs, [rx, rz] = resolve(x, z); free[j * nx + i] = Math.hypot(rx - x, rz - z) < 0.02 ? 1 : 0; }
+  NAV = { cs, x0, z0, nx, nz, free, cache: new Map() };
+  return NAV;
+}
+function navCell(x, z) { const N = NAV || navBuild(); return [Math.max(0, Math.min(N.nx - 1, Math.floor((x - N.x0) / N.cs))), Math.max(0, Math.min(N.nz - 1, Math.floor((z - N.z0) / N.cs)))]; }
+function navNearest(i, j) {
+  const N = NAV; if (N.free[j * N.nx + i]) return [i, j];
+  for (let r = 1; r < 12; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) { if (Math.max(Math.abs(di), Math.abs(dj)) !== r) continue; const a = i + di, b = j + dj; if (a >= 0 && b >= 0 && a < N.nx && b < N.nz && N.free[b * N.nx + a]) return [a, b]; }
+  return null;
+}
+function navLine(ax, az, bx, bz) {
+  const N = NAV, d = Math.hypot(bx - ax, bz - az), n = Math.ceil(d / (N.cs * 0.5));
+  for (let k = 1; k < n; k++) { const x = ax + (bx - ax) * k / n, z = az + (bz - az) * k / n, i = Math.floor((x - N.x0) / N.cs), j = Math.floor((z - N.z0) / N.cs); if (i < 0 || j < 0 || i >= N.nx || j >= N.nz || !N.free[j * N.nx + i]) return false; }
+  return true;
+}
+function navPath(from, to) {
+  const N = NAV || navBuild();
+  let s = navCell(from.x, from.z), e = navCell(to.x, to.z); s = navNearest(s[0], s[1]); e = navNearest(e[0], e[1]); if (!s || !e) return null;
+  const key = s[0] + ',' + s[1] + '>' + e[0] + ',' + e[1]; let cells = N.cache.get(key);
+  if (!cells) {
+    const nx = N.nx, total = nx * N.nz, g = new Float32Array(total).fill(1e9), came = new Int32Array(total).fill(-1), closed = new Uint8Array(total);
+    const si = s[1] * nx + s[0], ei = e[1] * nx + e[0], heap = [], hp = [];
+    const push = (i, f) => { heap.push(i); hp.push(f); let k = heap.length - 1; while (k > 0) { const p = (k - 1) >> 1; if (hp[p] <= hp[k]) break; [heap[p], heap[k]] = [heap[k], heap[p]]; [hp[p], hp[k]] = [hp[k], hp[p]]; k = p; } };
+    const pop = () => { const top = heap[0], li = heap.pop(), lf = hp.pop(); if (heap.length) { heap[0] = li; hp[0] = lf; let k = 0; for (;;) { const l = k * 2 + 1, r = l + 1; let m = k; if (l < heap.length && hp[l] < hp[m]) m = l; if (r < heap.length && hp[r] < hp[m]) m = r; if (m === k) break; [heap[m], heap[k]] = [heap[k], heap[m]]; [hp[m], hp[k]] = [hp[k], hp[m]]; k = m; } } return top; };
+    const h = i => { const dx = Math.abs(i % nx - e[0]), dz = Math.abs(((i / nx) | 0) - e[1]); return Math.max(dx, dz) + 0.414 * Math.min(dx, dz); };
+    g[si] = 0; push(si, h(si)); let found = false, it = 0;
+    while (heap.length && it++ < 60000) {
+      const c = pop(); if (closed[c]) continue; closed[c] = 1; if (c === ei) { found = true; break; }
+      const ci = c % nx, cj = (c / nx) | 0;
+      for (let dj = -1; dj <= 1; dj++) for (let di = -1; di <= 1; di++) {
+        if (!di && !dj) continue; const a = ci + di, b = cj + dj; if (a < 0 || b < 0 || a >= nx || b >= N.nz) continue; const n = b * nx + a; if (!N.free[n] || closed[n]) continue;
+        if (di && dj && (!N.free[cj * nx + a] || !N.free[b * nx + ci])) continue;   // no corner cutting
+        const ng = g[c] + (di && dj ? 1.414 : 1); if (ng < g[n]) { g[n] = ng; came[n] = c; push(n, ng + h(n)); }
+      }
+    }
+    if (!found) return null;
+    cells = []; for (let c = ei; c !== -1; c = came[c]) cells.push(c); cells.reverse();
+    if (N.cache.size > 400) N.cache.clear(); N.cache.set(key, cells);
+  }
+  // turn cells into points and pull the string tight (straight lines wherever nothing is in the way)
+  const pts = [new THREE.Vector3(from.x, 0, from.z)].concat(cells.map(c => new THREE.Vector3(N.x0 + (c % N.nx + 0.5) * N.cs, 0, N.z0 + (((c / N.nx) | 0) + 0.5) * N.cs)), [new THREE.Vector3(to.x, 0, to.z)]);
+  const out = [pts[0]]; let k = 0;
+  while (k < pts.length - 1) { let m = pts.length - 1; while (m > k + 1 && !navLine(pts[k].x, pts[k].z, pts[m].x, pts[m].z)) m--; out.push(pts[m]); k = m; }
+  return out;
+}
+
+/* ---------------- the crowd, FELT 5 edition: lots of guests drawn cheaply (a handful of instanced meshes) ---------------- */
+// Guests pick something to do (play a slot, sit at the bar, watch a table, admire the tree, stroll the racetrack),
+// walk there along the nav grid, do it for a while, then pick something else.
+let C5 = null;
+const C5_MAX = 140;
+function crowd5Init() {
+  const g = new THREE.Group(); g.userData.dyn = true; add(g);
+  const bodyM = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.38, clearcoat: 0.5, clearcoatRoughness: 0.35 });
+  const body = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.46, 0.5, 6, 14), bodyM, C5_MAX); body.castShadow = false; body.count = 0;
+  const eyes = new THREE.InstancedMesh(new THREE.SphereGeometry(0.1, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 }), C5_MAX * 2); eyes.count = 0;
+  const pups = new THREE.InstancedMesh(new THREE.SphereGeometry(0.055, 8, 6), new THREE.MeshStandardMaterial({ color: 0x121212, roughness: 0.2 }), C5_MAX * 2); pups.count = 0;
+  const hats = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.3, 0.3, 0.46, 18), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }), C5_MAX); hats.count = 0;
+  const brims = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.5, 0.5, 0.04, 20), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }), C5_MAX); brims.count = 0;
+  for (const m of [body, eyes, pups, hats, brims]) { m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); g.add(m); }
+  C5 = { g, body, eyes, pups, hats, brims, list: [], want: 0, acts: crowd5Acts(), tags: [] };
+  for (let k = 0; k < 6; k++) { const t = nameTag(g, ' ', 0, -10, 0, '#c9c3b4'); t.scale.multiplyScalar(0.7); t.visible = false; C5.tags.push({ sp: t, who: null }); }
+}
+const C5_COLS = ['#4fd1a5', '#5aa9ff', '#ff7a6b', '#ffc94a', '#9b7bff', '#dfe4ea', '#1b1d22', '#29f0ff', '#e9bd55', '#c4122f', '#ff4fa3', '#2f8a4a'];
+const C5_HAT = ['#111111', '#8a5a2b', '#d62839', '#2f6df6', '#f4efe6'];
+const C5_NAMES = ['Ace', 'Belle', 'Chip', 'Deuce', 'Echo', 'Flo', 'Grit', 'Hex', 'Ivy', 'Jett', 'Kit', 'Lux', 'Max', 'Nova', 'Ozzy', 'Pip', 'Quinn', 'Rex', 'Sky', 'Tess', 'Uma', 'Vic', 'Wren', 'Xan', 'Yuki', 'Zed', 'Bo', 'Cy', 'Dot', 'Eli',
+  'Fern', 'Gus', 'Hal', 'Iris', 'Juno', 'Kai', 'Lola', 'Milo', 'Nell', 'Otto', 'Pearl', 'Rae', 'Sol', 'Toby', 'Vera', 'Wes', 'Zara', 'Abe', 'Bea', 'Cole', 'Dina', 'Ezra', 'Faye', 'Gio', 'Hana', 'Ike', 'Jade', 'Kurt', 'Lena', 'Mack',
+  'Nico', 'Opal', 'Penn', 'Remy', 'Sage', 'Tate', 'Ulla', 'Vito', 'Willa', 'Yara', 'Arlo', 'Bree', 'Cass', 'Drew', 'Elle', 'Finn', 'Gwen', 'Hugo', 'Isla', 'Jax', 'Kira', 'Leo', 'Mara', 'Ned', 'Olive', 'Pia', 'Reed', 'Suki', 'Theo', 'Uri',
+  'Val', 'Wade', 'Yves', 'Zoe', 'Amos', 'Bram', 'Cleo', 'Dex', 'Edie', 'Flint', 'Greer', 'Hank', 'Ines', 'Joss', 'Knox', 'Lark', 'Moss', 'Nina', 'Orla', 'Pax', 'Rory', 'Stella', 'Tig', 'Una', 'Vince', 'Wynn', 'Yael', 'Zane', 'Ada', 'Bix',
+  'Coco', 'Dash', 'Ember', 'Fitz', 'Goldie', 'Hollis', 'Ivo', 'June', 'Kip', 'Lou', 'Monty', 'Noor', 'Oz', 'Poppy', 'Ruby', 'Sid', 'Tru', 'Viv', 'Wally', 'Ziggy'];
+function crowd5Acts() {
+  // every place a guest can be, with what they do there and which way they face
+  const acts = [];
+  // slot seats: 4 machines per bank, stools in front
+  for (const o of picks) if (o.userData.game === 'slots') { const P = o.matrixWorld; for (let i = 0; i < 4; i++) { const lx = -(3) * 1.45 / 2 + i * 1.45, w = new THREE.Vector3(lx, 0, 1.25).applyMatrix4(P), f = new THREE.Vector3(lx, 0, 0).applyMatrix4(P); acts.push({ kind: 'slot', x: w.x, z: w.z, face: Math.atan2(f.x - w.x, f.z - w.z), sit: 0.5, dur: [20000, 60000], by: null, o }); } }
+  for (const s of barSeats5) acts.push({ kind: 'bar', x: s.x, z: s.z, face: s.ry, sit: 0.42, dur: [15000, 45000], by: null, seat: s });
+  // watching the tables from just outside the rail
+  for (const o of picks) if (o.userData.kind === 'table' && o.userData.game !== 'slots') { const c = new THREE.Vector3(); o.getWorldPosition(c); for (const [dx, dz] of [[-2.6, 4.6], [2.6, 4.6], [0, 5.2]]) acts.push({ kind: 'watch', x: c.x + dx, z: c.z + dz, face: Math.atan2(-dx, -dz), dur: [8000, 22000], by: null }); }
+  // the tree, the water wall, the wheel, the cashier, the shop window
+  for (let k = 0; k < 7; k++) { const a = -0.9 + k * 0.3; acts.push({ kind: 'tree', x: TREE5.x + Math.cos(a) * 7.6, z: TREE5.z + Math.sin(a) * 7.6, face: Math.atan2(-Math.cos(a), -Math.sin(a)), dur: [6000, 16000], by: null }); }
+  for (const x of [-9, -4, 0, 4, 9]) acts.push({ kind: 'water', x, z: -33, face: Math.PI, dur: [6000, 14000], by: null });
+  for (const x of [-4, 0, 4]) acts.push({ kind: 'look', x, z: 17.6, face: Math.PI, dur: [5000, 12000], by: null });
+  for (const x of [33, 36, 39]) acts.push({ kind: 'look', x, z: 28.6, face: 0, dur: [5000, 12000], by: null });
+  // strolling points around the racetrack
+  for (const [x, z] of [[-19.5, 21.5], [0, 21.5], [19.5, 21.5], [19.5, 0], [19.5, -27.5], [0, -27.5], [-19.5, -27.5], [-19.5, 0], [0, 31], [-10, -36], [10, -36], [26, 20], [-30, 24]]) acts.push({ kind: 'stroll', x, z, face: null, dur: [500, 3000], by: null, many: true });
+  return acts.filter(a => { const [rx, rz] = resolve(a.x, a.z); if (Math.hypot(rx - a.x, rz - a.z) > 0.05) { if (a.sit) return true; a.x = rx; a.z = rz; } return true; });
+}
+function setCrowd5(n) { if (!C5) return; C5.want = Math.max(0, Math.min(C5_MAX, n | 0)); }
+function crowd5Add() {
+  const k = C5.list.length, col = new THREE.Color(C5_COLS[(k * 7 + 3) % C5_COLS.length]);
+  // new guests start already doing something somewhere on the floor, so the casino is lively from the first frame
+  const free = C5.acts.filter(a => !a.by && !a.many && a.kind !== 'tree'), start = free.length ? free[Math.floor(Math.random() * free.length)] : C5.acts[k % C5.acts.length];
+  const gst = { k, name: C5_NAMES[k % C5_NAMES.length], x: start.x, z: start.z, ry: start.face != null ? start.face : Math.random() * 6, y: start.sit || 0, path: null, pk: 1, act: start.many ? null : start, wait: 2000 + Math.random() * 20000, ph: Math.random() * 6, speed: 1.2 + Math.random() * 0.6, hat: Math.random() < 0.35 ? C5_HAT[k % C5_HAT.length] : null };
+  C5.body.setColorAt(k, col); if (C5.body.instanceColor) C5.body.instanceColor.needsUpdate = true;
+  C5.hats.setColorAt(k, new THREE.Color(gst.hat || '#000')); C5.brims.setColorAt(k, new THREE.Color(gst.hat || '#000'));
+  if (gst.act) gst.act.by = gst;
+  C5.list.push(gst);
+}
+function crowd5Pick(gst) {
+  // choose something to do: mostly seats and sights that are free, sometimes just a stroll
+  const r = Math.random(), want = r < 0.32 ? 'slot' : r < 0.5 ? 'bar' : r < 0.66 ? 'watch' : r < 0.74 ? 'tree' : r < 0.8 ? 'water' : r < 0.86 ? 'look' : 'stroll';
+  const opts = C5.acts.filter(a => a.kind === want && (a.many || !a.by)); if (!opts.length) return null;
+  // prefer places not too far away so guests spread over the whole floor instead of crossing it all the time
+  opts.sort((a, b) => Math.hypot(a.x - gst.x, a.z - gst.z) - Math.hypot(b.x - gst.x, b.z - gst.z));
+  return opts[Math.floor(Math.pow(Math.random(), 1.6) * Math.min(opts.length, 14))];
+}
+const _m4 = new THREE.Matrix4(), _q4 = new THREE.Quaternion(), _v4 = new THREE.Vector3(), _s4 = new THREE.Vector3(), _y = new THREE.Vector3(0, 1, 0);
+function stepCrowd5(t, dt) {
+  if (!C5) return;
+  while (C5.list.length < C5.want) crowd5Add();
+  if (C5.list.length > C5.want) { for (const g of C5.list.slice(C5.want)) if (g.act) g.act.by = null; C5.list.length = C5.want; }
+  const sec = Math.min(0.05, dt / 1000);
+  let paths = 0;
+  for (const g of C5.list) {
+    if (g.path) {
+      const tgt = g.path[g.pk];
+      if (!tgt) { g.path = null; if (g.act) { g.x = g.act.x; g.z = g.act.z; if (g.act.face != null) g.ry = g.act.face; g.y = g.act.sit || 0; } g.wait = g.act ? g.act.dur[0] + Math.random() * (g.act.dur[1] - g.act.dur[0]) : 2000; continue; }
+      const dx = tgt.x - g.x, dz = tgt.z - g.z, d = Math.hypot(dx, dz), sp = g.speed * sec;
+      if (d < sp + 0.02) { g.x = tgt.x; g.z = tgt.z; g.pk++; }
+      else {
+        g.x += dx / d * sp; g.z += dz / d * sp;
+        // step aside for the player
+        if (me) { const ex = g.x - mePos.x, ez = g.z - mePos.z, ed = Math.hypot(ex, ez); if (ed < 0.95 && ed > 1e-3) { g.x += ex / ed * (0.95 - ed) * 0.4; g.z += ez / ed * (0.95 - ed) * 0.4; } }
+        let dr = Math.atan2(dx, dz) - g.ry; while (dr > Math.PI) dr -= Math.PI * 2; while (dr < -Math.PI) dr += Math.PI * 2; g.ry += dr * 0.18;
+      }
+      g.y = Math.abs(Math.sin(t * 0.012 + g.ph)) * 0.09;
+    } else {
+      g.wait -= dt;
+      if (g.wait <= 0 && paths < 3) {
+        paths++;
+        if (g.act) { g.act.by = null; g.y = 0; }
+        const a = crowd5Pick(g); if (!a) { g.wait = 1500; continue; }
+        // seats sit just inside a solid (a stool at a machine), so walk to the closest free spot next to it and then sit
+        const [ex, ez] = resolve(a.x, a.z), p = navPath(new THREE.Vector3(g.x, 0, g.z), new THREE.Vector3(ex, 0, ez));
+        if (!p) { g.wait = 2000; continue; }
+        if (Math.hypot(ex - a.x, ez - a.z) > 0.02) p.push(new THREE.Vector3(a.x, 0, a.z));
+        g.path = p; g.pk = 1; g.act = a; if (!a.many) a.by = g;
+      } else if (g.act && g.act.kind === 'slot') g.y = (g.act.sit || 0) + Math.max(0, Math.sin(t * 0.004 + g.ph)) * 0.03;
+    }
+  }
+  // walking guests keep a little space from each other (seated ones stay put)
+  const L5 = C5.list;
+  for (let i = 0; i < L5.length; i++) { const a = L5[i]; if (!a.path) continue;
+    for (let j = 0; j < L5.length; j++) { if (i === j) continue; const b = L5[j], dx = a.x - b.x, dz = a.z - b.z; if (Math.abs(dx) > 0.85 || Math.abs(dz) > 0.85) continue; const d = Math.hypot(dx, dz); if (d < 0.85 && d > 1e-3) { const push = (0.85 - d) * (b.path ? 0.25 : 0.5); a.x += dx / d * push; a.z += dz / d * push; } }
+    const [rx, rz] = resolve(a.x, a.z); a.x = rx; a.z = rz; }
+  // write the instances
+  const n = C5.list.length; let nh = 0;
+  for (let i = 0; i < n; i++) {
+    const g = C5.list[i]; _q4.setFromAxisAngle(_y, g.ry); _s4.set(1.15, 1.15, 1.06);
+    _v4.set(g.x, g.y + 0.72 * 1.15, g.z); _m4.compose(_v4, _q4, _s4); C5.body.setMatrixAt(i, _m4);
+    const cs = Math.cos(g.ry), sn = Math.sin(g.ry);
+    for (const [k, sx] of [[0, -0.16], [1, 0.16]]) {
+      const lx = sx * 1.15, lz = 0.36 * 1.15, wx = g.x + lx * cs + lz * sn, wz = g.z - lx * sn + lz * cs;
+      _v4.set(wx, g.y + 0.98 * 1.15, wz); _s4.set(1.15, 1.15, 0.7); _m4.compose(_v4, _q4, _s4); C5.eyes.setMatrixAt(i * 2 + k, _m4);
+      const pz = 0.43 * 1.15, px = g.x + lx * cs + pz * sn, pzz = g.z - lx * sn + pz * cs;
+      _v4.set(px, g.y + 0.97 * 1.15, pzz); _s4.set(1.15, 1.15, 1.15); _m4.compose(_v4, _q4, _s4); C5.pups.setMatrixAt(i * 2 + k, _m4);
+    }
+    if (g.hat) { _s4.set(1.15, 1.15, 1.15); _v4.set(g.x, g.y + 1.58 * 1.15, g.z); _m4.compose(_v4, _q4, _s4); C5.hats.setMatrixAt(nh, _m4); _v4.set(g.x, g.y + 1.36 * 1.15, g.z); _m4.compose(_v4, _q4, _s4); C5.brims.setMatrixAt(nh, _m4); C5.hats.setColorAt(nh, new THREE.Color(g.hat)); C5.brims.setColorAt(nh, new THREE.Color(g.hat)); nh++; }
+  }
+  C5.body.count = n; C5.eyes.count = n * 2; C5.pups.count = n * 2; C5.hats.count = nh; C5.brims.count = nh;
+  for (const m of [C5.body, C5.eyes, C5.pups, C5.hats, C5.brims]) m.instanceMatrix.needsUpdate = true;
+  if (C5.hats.instanceColor) C5.hats.instanceColor.needsUpdate = true; if (C5.brims.instanceColor) C5.brims.instanceColor.needsUpdate = true;
+  // name tags only on the few guests nearest you
+  if (me && roam) {
+    const near = C5.list.map(g => [g, Math.hypot(g.x - mePos.x, g.z - mePos.z)]).filter(x => x[1] > 2.6 && x[1] < 9).sort((a, b) => a[1] - b[1]).slice(0, C5.tags.length);
+    C5.tags.forEach((tg, k) => { const e = near[k]; if (!e) { tg.sp.visible = false; tg.who = null; return; } const g = e[0]; if (tg.who !== g) { tg.sp.material.map.dispose(); tg.sp.material.map = tagTex(g.name, '#c9c3b4'); tg.sp.material.needsUpdate = true; tg.who = g; } tg.sp.visible = true; tg.sp.position.set(g.x, g.y + 2.4, g.z); });
+  } else C5.tags.forEach(tg => { tg.sp.visible = false; });
+  needs = true;
+}
+
+/* ---------------- the tree up close: presents you click right under it ---------------- */
+let treeOn = false;
+function treeFocus(on) {
+  on = !!on && G5ON; if (on === treeOn) return; treeOn = on;
+  for (const b of giftObjs) { const i = picks.indexOf(b); if (on && i < 0) picks.push(b); if (!on && i >= 0) picks.splice(i, 1); }
+  needs = true;
+}
+/* ---------------- the bar: take a stool, order a drink ---------------- */
+let barMine = null, drink = null;
+function barSeatFor(p) {
+  let best = null, bd2 = 1e9;
+  for (const s of barSeats5) { const taken = C5 && C5.acts.some(a => a.seat === s && a.by && a.by !== 'me'); const d = Math.hypot(s.x - p.x, s.z - p.z) + (taken ? 100 : 0); if (d < bd2) { bd2 = d; best = s; } }
+  return best;
+}
+function barSit5(st) {
+  barMine = st;
+  // a guest on that stool gets up for you
+  if (C5) for (const a of C5.acts) if (a.seat === st) { if (a.by && a.by !== 'me') { a.by.wait = 0; a.by.act = null; } a.by = 'me'; }
+}
+function barLeave() {
+  if (!barMine) return; if (C5) for (const a of C5.acts) if (a.seat === barMine && a.by === 'me') a.by = null; barMine = null;
+}
+const DRINKS = { soda: { col: 0x3a1c10, name: 'Cola', glass: 'tall' }, mojito: { col: 0x9fe08a, name: 'Virgin mojito', glass: 'tall' }, martini: { col: 0xf2d27a, name: 'Sparkling cider', glass: 'cone' }, cocoa: { col: 0x6a3b1e, name: 'Hot cocoa', glass: 'mug' } };
+function orderDrink(k) {
+  if (!me) return null; const d = DRINKS[k] || DRINKS.soda;
+  if (drink && drink.parent) drink.parent.remove(drink);
+  const g = new THREE.Group(); g.position.set(0.6, 0.62, 0.3);
+  const glassM = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.05, transparent: true, opacity: 0.35 }), liq = new THREE.MeshStandardMaterial({ color: d.col, roughness: 0.3 });
+  if (d.glass === 'cone') { g.add(new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.14, 16, 1, true).rotateX(Math.PI), glassM)); const l = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.1, 16).rotateX(Math.PI), liq); l.position.y = 0.02; g.add(l); const st = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.16, 6), glassM); st.position.y = -0.14; g.add(st); }
+  else if (d.glass === 'mug') { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.17, 16), new THREE.MeshStandardMaterial({ color: 0xc8202f, roughness: 0.4 })); g.add(m); const l = new THREE.Mesh(new THREE.CircleGeometry(0.08, 16), liq); l.rotation.x = -Math.PI / 2; l.position.y = 0.081; g.add(l); const cream = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffffff })); cream.position.y = 0.1; g.add(cream); }
+  else { g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.06, 0.22, 16, 1, true), glassM)); const l = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.055, 0.16, 16), liq); l.position.y = -0.02; g.add(l); const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.3, 6), new THREE.MeshStandardMaterial({ color: 0xff4f6a })); straw.position.set(0.02, 0.08, 0); straw.rotation.z = 0.2; g.add(straw); }
+  me.add(g); drink = g;
+  const t0 = performance.now(); anim.push(function sip(t) { if (drink !== g || !g.parent) return; const k = ((t - t0) % 6000) / 6000; g.rotation.z = k > 0.85 ? Math.sin((k - 0.85) / 0.15 * Math.PI) * 0.5 : 0; g.position.y = 0.62 + (k > 0.85 ? Math.sin((k - 0.85) / 0.15 * Math.PI) * 0.35 : 0); });
+  return d.name;
+}

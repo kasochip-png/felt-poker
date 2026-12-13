@@ -1340,7 +1340,21 @@ function lounge(x, z) {
     g.add(shadowy(s)); solids.push({ x: x + sx * 6.4, z: z + 1.2, rx: 0.7, rz: 1.7 }); }
   const tbl = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.06, 32), top); tbl.position.set(0, 0.5, 1.2); tbl.position.x = 0; g.add(tbl);
   const tl = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.3, 0.48, 16), brass); tl.position.set(0, 0.24, 1.2); g.add(tl);
-  sign('LOUNGE', x, 5.2, z - 0.5, '#e9c98a', 4.4);
+  sign(T.grand ? 'THE FELT BAR' : 'LOUNGE', x, 5.2, z - 0.5, '#e9c98a', 4.4);
+  barStools = [];
+  for (let k = 0; k < 6; k++) { const a = -Math.PI * 0.36 + k * Math.PI * 0.72 / 5; barStools.push({ x: x + Math.sin(a) * 5.1, z: z + Math.cos(a) * 5.1, a, by: null }); }
+  if (T.grand) {
+    // a bartender behind the counter, glasses on the bar top and warm pendants hanging over it
+    const bt = avatar({ body: 'b_tux' }, { dealer: true }); bt.position.set(x, 0, z + 2.4); bt.scale.setScalar(1.05); add(bt); bartender = bt;
+    const glassM = new THREE.MeshPhysicalMaterial({ color: 0xdfe8ee, roughness: 0.05, transparent: true, opacity: 0.45, metalness: 0 });
+    for (let k = 0; k < 9; k++) { const a = -Math.PI * 0.33 + k * Math.PI * 0.66 / 8 + (k % 2 ? 0.03 : -0.02), r = 4.2 + (k % 3 - 1) * 0.12;
+      inst('bglass', () => new THREE.CylinderGeometry(0.06, 0.045, 0.16, 10), glassM, M4(x + Math.sin(a) * r, 1.24, z + Math.cos(a) * r), { noShadow: true }); }
+    const top = ceilH(), shade = new THREE.MeshStandardMaterial({ color: T.metal, metalness: 1, roughness: 0.35 }), bulb = new THREE.MeshBasicMaterial({ color: 0xffd79a, toneMapped: false });
+    for (const a of [-0.55, -0.18, 0.18, 0.55]) { const px = x + Math.sin(a) * 4.2, pz = z + Math.cos(a) * 4.2, py = 3.3;
+      const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, top - py, 4), shade); wire.position.set(px, (top + py) / 2, pz); add(wire);
+      const cone = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.42, 20, 1, true), shade); cone.position.set(px, py, pz); add(cone);
+      const b = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 8), bulb); b.position.set(px, py - 0.18, pz); add(b); }
+  }
   solids.push({ x, z: z + 2.2, rx: 4.6, rz: 2.4 });
 }
 
@@ -1389,7 +1403,7 @@ function entrance() {
 // Everything here is competitive (chips from your bank). Poker has two tables at most, with the real players who are there right now.
 // Laid out like a real casino floor: a poker room on the left, a table-games pit on the right, the Grand Wheel
 // as the centerpiece, slot banks along the side walls, and a lounge by the entrance. Every table has a number.
-const LAYOUT = [
+const LAYOUT_OLD = [
   { kind: 'table', game: 'poker', slot: 0, num: 1, x: -13, z: -1, label: "HOLD'EM" },
   { kind: 'table', game: 'poker', slot: 1, num: 2, x: -24, z: -1, label: "HOLD'EM" },
   { kind: 'table', game: 'poker', slot: 2, num: 3, x: -13, z: 9, label: "HOLD'EM" },
@@ -1410,8 +1424,9 @@ const LAYOUT = [
   { kind: 'table', game: 'slots', slot: 7, x: 15.6, z: 19.8, ry: -Math.PI / 2, label: 'SLOTS', grand: true },
   { kind: 'table', game: 'slots', slot: 8, x: 16.6, z: 19.8, ry: Math.PI / 2, label: 'SLOTS', grand: true }
 ];
-const STAND = { poker: [0, 3.6], blackjack: [0, 4.2], roulette: [0.4, 3.6], craps: [0, 3.0], inbetween: [0, 3.6], slots: [0, 3.0], wheel: [3.4, 4.4], shop: [0, 3.7], door: [0, 2.6], private: [0, 2.6], classic: [0, 2.6], gifts: [-3.4, 4.8], invite: [-2.3, 0] };
-const DOOR_X = [13.2, 16.8, 20.4], CLASSIC_X = -27, SHOP_X = -15.5, BACK_Z = -16.6, WALL_Z = -17, WALL_X = 34, FRONT_Z = 23.5, AISLE = 4.8, BACKWAY = -11.2, WALK_Z = 15.6;
+const STAND = { poker: [0, 3.6], blackjack: [0, 4.2], roulette: [0.4, 3.6], craps: [0, 3.0], inbetween: [0, 3.6], slots: [0, 3.0], wheel: [3.4, 4.4], shop: [0, 3.7], door: [0, 2.6], private: [0, 2.6], classic: [0, 2.6], gifts: [-3.4, 4.8], invite: [-2.3, 0], bar: [0, 6.0], darts: [-6.8, 0] };
+let LAYOUT = LAYOUT_OLD, DOOR_X = [13.2, 16.8, 20.4], CLASSIC_X = -27, SHOP_X = -15.5, BACK_Z = -16.6, WALL_Z = -17, WALL_X = 34, FRONT_Z = 23.5;
+const AISLE = 4.8, BACKWAY = -11.2, WALK_Z = 15.6;
 let tableObjs = {}, me = null, meTag = null, mePos = new THREE.Vector3(0, 0, 18), walk = null, myLook = null, myName = 'You', shopFocus = false;
 let pendingLive = null, liveData = null;
 function setLive(data) {
@@ -1426,8 +1441,8 @@ function setLive(data) {
     const o = tableObjs[L.game + L.slot]; if (!o) continue;
     const t = L.game === 'slots' || L.game === 'roulette' || L.game === 'craps' ? null : (byGame[L.game] || [])[L.slot] || null;
     o.userData.taken = 0; o.userData.code = t ? t.code : null; o.userData.stakes = t ? t.stakes : null; o.userData.host = t ? t.host : null;
-    if (!t && L.grand && (L.slot === 6 || L.slot === 8)) continue;
-    if (!t) { const pill = nameTag(liveGroup, L.num ? 'TABLE ' + L.num : L.label, L.grand ? Math.sign(L.x) * 16.1 : L.x, L.game === 'slots' ? 4.3 : 3.4, L.z - 0.3, T.sign[LAYOUT.indexOf(L) % 4] || '#e9bd55', L.num ? L.label.charAt(0) + L.label.slice(1).toLowerCase() + ' · tap to play' : 'Tap to play'); pill.scale.set(3.1, 0.92, 1); continue; }
+    if (!t && (L.notag || (L.grand && (L.slot === 6 || L.slot === 8)))) continue;
+    if (!t) { const pill = nameTag(liveGroup, L.num ? 'TABLE ' + L.num : L.label, L.tx != null ? L.tx : L.grand ? Math.sign(L.x) * 16.1 : L.x, L.game === 'slots' ? 4.3 : 3.4, (L.tz != null ? L.tz : L.z) - 0.3, T.sign[LAYOUT.indexOf(L) % 4] || '#e9bd55', L.num ? L.label.charAt(0) + L.label.slice(1).toLowerCase() + ' · tap to play' : 'Tap to play'); pill.scale.set(3.1, 0.92, 1); continue; }
     const people = (t.people || []).slice(0, o.userData.seats.length), P = o.userData.P; o.userData.taken = people.length;
     people.forEach((p, k) => {
       const [sx, sz] = o.userData.seats[k], a = avatar(p.look, { seed: p.name });
@@ -1458,10 +1473,12 @@ function setMe(look, name) { myLook = look || null; myName = name || 'You'; plac
 function homePose() {
   const a = innerWidth / Math.max(1, innerHeight);
   if (shopFocus && me) { const p = me.position; return a < 0.8 ? { pos: new THREE.Vector3(p.x, 2.6, p.z + 5.6), look: new THREE.Vector3(p.x, 1.15, p.z), fov: 46 } : { pos: new THREE.Vector3(p.x - 1.0, 2.4, p.z + 4.6), look: new THREE.Vector3(p.x - 1.2, 1.2, p.z), fov: 42 }; }
+  if (G5ON) return a < 0.8 ? { pos: new THREE.Vector3(panX, 10, 35), look: new THREE.Vector3(panX, 1.2, 8), fov: 72 } : { pos: new THREE.Vector3(panX * 0.6, 9.5, 35), look: new THREE.Vector3(panX * 0.6, 1.5, 6), fov: 60 };
   if (a < 0.8) return { pos: new THREE.Vector3(panX, 22, 30), look: new THREE.Vector3(panX * 1.05, 0.5, -2), fov: 72 };
   return { pos: new THREE.Vector3(panX * 0.6, 19, 33), look: new THREE.Vector3(panX * 0.6, 1.2, -2.5), fov: 58 };
 }
 function build() {
+  G5ON = !!T.grand && v5Wanted(); setBounds5(G5ON); NAV = null; C5 = null; mat5.m = null; barSeats5 = [];
   shadowDirty = 3; ceilHidden = false; crowd = []; crowdGroup = null; obst = null; roam = null; nearObj = null; xtags = []; solids = [];
   if (scene) scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
   picks = []; anim = []; liveGroup = null; INST = new Map(); cardCache = new Map(); avMats.clear(); tableObjs = {}; me = null; meTag = null; wheelSpin = null; slotMats = null; dieMats = null; cardDS = null; pfx = [];
@@ -1472,14 +1489,16 @@ function build() {
   scene.add(new THREE.HemisphereLight(T.hemi[0], T.hemi[1], T.hemi[2] * (lite ? 1.0 : 0.72)));
   if (!lite) {
     // warm spotlights over the wheel and the poker tables: pools of light with darker floor between, like a real casino
-    for (const [x, z, h, ang, pw] of [[0, -6, 15, 0.42, 900], [-18.5, 4, 17, 0.62, 1100], [18, 4, 17, 0.62, 1100], [20.7, -10.4, 15, 0.52, 700], [SHOP_X, -14.2, 12, 0.4, 320], [-24, 19, 12, 0.5, 200]]) {
+    if (!G5ON) for (const [x, z, h, ang, pw] of [[0, -6, 15, 0.42, 900], [-18.5, 4, 17, 0.62, 1100], [18, 4, 17, 0.62, 1100], [20.7, -10.4, 15, 0.52, 700], [SHOP_X, -14.2, 12, 0.4, 320], [-24, 19, 12, 0.5, 200]]) {
       const sp = new THREE.SpotLight(T.pool, pw * (T.spot || 1) * (T.grand ? 0.55 : 1), 0, ang * (T.grand ? 1.25 : 1), 0.6, 2); sp.position.set(x, Math.min(h, ceilH() - 0.4), z + 1.5); sp.target.position.set(x, 0, z); scene.add(sp, sp.target);
     }
   }
   const key = new THREE.DirectionalLight(T.key[0], T.key[1]); key.position.set(T.sky ? -30 : 5, 40, T.sky ? -30 : 4);
-  if (!lite) { key.castShadow = true; const sz = innerWidth < 700 ? 1024 : 2048; key.shadow.mapSize.set(sz, sz); Object.assign(key.shadow.camera, { left: -44, right: 44, top: 34, bottom: -34, near: 1, far: 110 }); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.03; }
+  if (!lite) { key.castShadow = true; const sz = innerWidth < 700 ? 1024 : 2048, E = G5ON ? 56 : 44; key.shadow.mapSize.set(sz, sz); Object.assign(key.shadow.camera, { left: -E, right: E, top: E * 0.8, bottom: -E * 0.8, near: 1, far: 130 }); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.03; }
   scene.add(key);
-  mats(); room();
+  mats();
+  if (G5ON) { build5(); mePos.set(0, 0, 31); roamYaw = 0; }
+  else { room();
   for (const L of LAYOUT) {
     if (L.grand && !T.grand) continue;
     const info = { kind: 'table', game: L.game, slot: L.slot, label: L.label, num: L.num };
@@ -1494,6 +1513,7 @@ function build() {
   if (T.grand) { pokerRoomWalls(); pitPodium(18, 4); wayfinding(); inviteKiosk(8.6, 21.2); for (const L of LAYOUT) if (L.num && tableObjs[L.game + L.slot]) tableSign(tableObjs[L.game + L.slot], L.num, L.game); }
   boutique(SHOP_X, -14.2);
   doorway(scene, CLASSIC_X, BACK_Z, { kind: 'classic' }, 'CLASSIC FELT', 'Casual · free chips · room codes', '#4fe08a', 'classic');
+  }
   flushInst();
   for (const o of picks) if (['table', 'shop', 'classic'].includes(o.userData.kind)) mergeStatic(o);
   // the room itself (walls, floor trim, pillars, lamps, decals) never moves: fold its loose parts into a few big meshes
@@ -1502,7 +1522,7 @@ function build() {
   home = homePose(); cam.fov = home.fov; cam.updateProjectionMatrix(); cam.position.copy(home.pos); lookNow.copy(home.look); cam.lookAt(lookNow);
   if (!lite) { composer = new EffectComposer(R); composer.addPass(new RenderPass(scene, cam)); bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), T.bloom[0], T.bloom[1], T.bloom[2]); composer.addPass(bloom); composer.addPass(new OutputPass()); }
   else composer = null;
-  setLive(pendingLive || liveData || {}); placeMe(); syncCrowd(); needs = true;
+  setLive(pendingLive || liveData || {}); placeMe(); if (G5ON) { crowd5Init(); setCrowd5(crowdWant5); } else syncCrowd(); needs = true;
 }
 
 /* ---------------- interaction ---------------- */
@@ -1522,7 +1542,7 @@ function setHover(o) {
   if (opts.onHover) opts.onHover(o ? pub(o.userData) : null);
   needs = true;
 }
-const pub = ud => { const o = {}; for (const k of ['kind', 'game', 'slot', 'code', 'stakes', 'host', 'label']) if (ud[k] !== undefined) o[k] = ud[k]; return o; };
+const pub = ud => { const o = {}; for (const k of ['kind', 'game', 'slot', 'code', 'stakes', 'host', 'label', 'i']) if (ud[k] !== undefined) o[k] = ud[k]; return o; };
 // where your character stands to use something, and the path there (along the aisles so it doesn't walk through tables)
 function standPoint(o) {
   const ud = o.userData, p = new THREE.Vector3(); o.getWorldPosition(p);
@@ -1544,6 +1564,7 @@ function pathFrom(cur, dst) {
 // the poker room has walls: walks in and out go through its doorway
 const inPokerRoom = p => T.grand && p.x < -6.9 && p.x > -30.5 && p.z > -5.9 && p.z < 13.75;
 function pathTo(dst) {
+  if (G5ON) { const p = navPath(mePos, dst); if (p && p.length > 1) return p; return [mePos.clone(), dst.clone()]; }
   const V = (x, z) => new THREE.Vector3(x, 0, z), IN = -8.4, OUT = -5.0, DZ = 4.2;
   let pts;
   const a = inPokerRoom(mePos), b = inPokerRoom(dst);
@@ -1565,7 +1586,11 @@ function travel(o) {
   const isDoor = ud.kind === 'door' || ud.kind === 'private' || ud.kind === 'classic';
   const lookAt = ud.kind === 'wheel' ? new THREE.Vector3(p.x, 5.2, p.z) : isDoor ? new THREE.Vector3(p.x, 2.4, p.z) : new THREE.Vector3(p.x, ud.kind === 'shop' ? 1.8 : 1.0, p.z + 0.2);
   const toPos = ud.kind === 'wheel' ? new THREE.Vector3(p.x, 5.0, p.z + 14) : isDoor ? new THREE.Vector3(p.x, 3.2, p.z + 8.5) : new THREE.Vector3(lookAt.x, ud.game === 'slots' ? 3.6 : 4.6, lookAt.z + (ud.game === 'slots' ? 7.5 : 7.2));
+  if (G5ON && ud.kind === 'gifts') { toPos.set(TREE5.x + 10.5, 4.4, TREE5.z + 1.2); lookAt.set(TREE5.x + 2.8, 2.0, TREE5.z); }
+  if (G5ON && ud.kind === 'darts') { lookAt.set(DARTS5.x - 0.2, 1.7, DARTS5.z); toPos.set(DARTS5.x - 9.4, 3.7, DARTS5.z + 0.4); }
+  if (G5ON && ud.kind === 'bar') { const st = barSeatFor(dst); if (st) { lookAt.set(BAR5.x, 1.6, BAR5.z); toPos.set(st.x + (st.x - BAR5.x) * 0.55, 2.9, st.z + (st.z - BAR5.z) * 0.55); } }
   let sit = null;
+  if (G5ON && ud.kind === 'bar') { const st = barSeatFor(dst); if (st) sit = { bar: st }; }
   if (ud.kind === 'table' && ud.seats) {
     const taken = ud.taken || 0, P = ud.P, free = ud.seats.slice(taken).map(([sx, sz]) => ({ sx, sz, w: new THREE.Vector3(sx, 0, sz).applyMatrix4(P) }));
     free.sort((a, b) => a.w.z - b.w.z); sit = free[0] || null;
@@ -1577,6 +1602,7 @@ function travel(o) {
 let seated = false, lastStand = null;
 function sitDown(s) {
   if (!me) return; seated = true;
+  if (s.bar) { const st = s.bar; me.position.set(st.x, 0.45, st.z); me.scale.setScalar(1.1); me.rotation.y = st.ry; mePos.set(st.x, 0, st.z); if (meTag) meTag.position.set(st.x, 2.6, st.z); barSit5(st); return; }
   me.position.set(s.w.x, 0.62, s.w.z); me.scale.setScalar(0.95); me.rotation.y = Math.atan2(-s.sx, -s.sz);
   mePos.set(s.w.x, 0, s.w.z); if (meTag) meTag.position.set(s.w.x, 2.55, s.w.z);
 }
@@ -1592,9 +1618,11 @@ function obstacles() {
   if (obst) return obst; obst = [];
   const b = new THREE.Box3(), c = new THREE.Vector3(), sz = new THREE.Vector3();
   for (const o of picks) { b.setFromObject(o); b.getCenter(c); b.getSize(sz); const k = o.userData.kind; if (k === 'door' || k === 'private' || k === 'classic') continue;
+    if (k === 'gifts' || k === 'darts') continue;
+    if (k === 'bar') { obst.push({ x: c.x, z: c.z, r: BAR5.r + 1.15 }); continue; }
     if (k === 'wheel') obst.push({ x: c.x, z: c.z, r: Math.min(5.2, Math.max(sz.x, sz.z) * 0.42) + 0.2 });
     else obst.push({ x: c.x, z: c.z, rx: Math.max(0.3, sz.x / 2 - 0.15), rz: Math.max(0.3, sz.z / 2 - 0.15), box: true }); }
-  for (const b of solids) obst.push(Object.assign({ box: true }, b));
+  for (const b of solids) obst.push(b.r ? Object.assign({}, b) : Object.assign({ box: true }, b));
   return obst;
 }
 const ME_R = 0.38;
@@ -1642,6 +1670,8 @@ function roamStep(t, dt) {
   const tall = innerWidth / Math.max(1, innerHeight) < 0.8, dist = (tall ? 7.6 : 6.6) * roamZoom, fov = tall ? 70 : 60;
   const el = 0.5 + roamPitch, hgt = 1.4 + Math.sin(el) * dist, flat = Math.cos(el) * dist;
   const off = new THREE.Vector3(Math.sin(roamYaw) * flat, hgt, Math.cos(roamYaw) * flat), want = mePos.clone().add(off);
+  // never let the follow camera leave the room (that's how you'd see through a wall)
+  want.x = Math.max(-WALL_X + 0.5, Math.min(WALL_X - 0.5, want.x)); want.z = Math.max(WALL_Z + 0.5, Math.min(FRONT_Z + 0.2, want.z)); want.y = Math.min(ceilH() - 0.5, want.y);
   const kc = 1 - Math.exp(-dt / 55);
   cam.position.lerp(want, kc); lookNow.lerp(new THREE.Vector3(mePos.x - Math.sin(roamYaw) * 4, 1.6 + roamPitch * 1.5, mePos.z - Math.cos(roamYaw) * 4), kc);
   if (Math.abs(cam.fov - fov) > 0.1) { cam.fov += (fov - cam.fov) * kc; cam.updateProjectionMatrix(); }
@@ -1678,7 +1708,7 @@ function setStick(x, y) { stick.x = x; stick.y = y; if ((x || y) && opts.onRoam 
 
 /* ---------------- the crowd: guests who walk the floor (more when few real players are on) ---------------- */
 const GUEST_NAMES = ['Ace', 'Belle', 'Chip', 'Deuce', 'Echo', 'Flo', 'Grit', 'Hex', 'Ivy', 'Jett', 'Kit', 'Lux', 'Max', 'Nova', 'Ozzy', 'Pip'];
-let crowd = [], crowdWant = 0, crowdGroup = null;
+let crowd = [], crowdWant = 0, crowdGroup = null, barStools = [], bartender = null;
 function crowdSpots() {
   // places a guest might stroll to: in front of slots, the wheel, the bar, the cashier, the tree, the poker room host, the pit rail
   const sp = [[0, 2.2], [-3.2, -1.5], [3.2, -1.5], [0, 19], [-4.5, 15.3], [4.5, 15.3], [-14, 15.3], [14, 15.3], [-24, 15.2], [24, 15.2], [0, -11.7], [-8, -11.7], [8, -11.7], [-25.5, 15.8], [26.5, 17.6], [-8.4, 2.2], [-8.4, 11], [9, 10.5], [27, 10.5], [-29, 4], [29, 6]];
@@ -1688,7 +1718,8 @@ function crowdSpots() {
 function crowdPath(a, b) {
   const save = mePos.clone(); mePos.copy(a); const p = pathTo(b); mePos.copy(save); return p;
 }
-function setCrowd(n) { crowdWant = Math.max(0, Math.min(14, n | 0)); syncCrowd(); }
+let crowdWant5 = 60;
+function setCrowd(n) { if (G5ON) { crowdWant5 = Math.max(0, Math.min(C5_MAX, n | 0)); setCrowd5(crowdWant5); return; } crowdWant = Math.max(0, Math.min(14, n | 0)); syncCrowd(); }
 function syncCrowd() {
   if (!scene || !T.grand) return;
   if (!crowdGroup || crowdGroup.parent !== scene) { crowdGroup = new THREE.Group(); add(crowdGroup); crowd = []; }
@@ -1701,7 +1732,7 @@ function syncCrowd() {
     const tag = nameTag(crowdGroup, name, pos.x, 2.4, pos.z, '#c9c3b4'); tag.scale.multiplyScalar(0.7);
     crowd.push({ name, av, tag, pos, path: null, k: 1, wait: 1000 + Math.random() * 5000, face: null, ph: Math.random() * 6 });
   }
-  while (crowd.length > crowdWant) { const c = crowd.pop(); crowdGroup.remove(c.av); crowdGroup.remove(c.tag); }
+  while (crowd.length > crowdWant) { const c = crowd.pop(); if (c.sit) c.sit.by = null; if (c.bar) c.bar.by = null; crowdGroup.remove(c.av); crowdGroup.remove(c.tag); }
   crowd.spots = spots; shadowDirty = 2; needs = true;
 }
 function stepCrowd(t, dt) {
@@ -1709,12 +1740,21 @@ function stepCrowd(t, dt) {
   const sec = Math.min(0.05, dt / 1000), spots = crowd.spots;
   for (const c of crowd) {
     if (!c.path) {
-      c.wait -= dt; c.av.position.y *= 0.8;
+      c.wait -= dt;
+      if (c.sit) { if (c.wait <= 0) { c.sit.by = null; c.sit = null; c.av.position.set(c.pos.x, 0, c.pos.z); c.wait = 1500; } continue; }
+      c.av.position.y *= 0.8;
       if (c.face != null) { let dr = c.face - c.av.rotation.y; while (dr > Math.PI) dr -= Math.PI * 2; while (dr < -Math.PI) dr += Math.PI * 2; c.av.rotation.y += dr * 0.08; }
+      if (c.wait <= 0 && T.grand && Math.random() < 0.3) {
+        const st = barStools.filter(b => !b.by)[Math.floor(Math.random() * 6)];
+        if (st) { const [rx, rz] = resolve(st.x, Math.min(st.z, FRONT_Z - 0.3)), to = new THREE.Vector3(rx, 0, rz);
+          if (to.distanceTo(c.pos) > 0.5) { c.path = crowdPath(c.pos, to); c.k = 1; c.bar = st; st.by = c; continue; } }
+      }
       if (c.wait <= 0) { const s = spots[Math.floor(Math.random() * spots.length)], to = new THREE.Vector3(s[0], 0, s[1]); if (to.distanceTo(c.pos) > 2) { c.path = crowdPath(c.pos, to); c.k = 1; } else c.wait = 2000; }
       continue;
     }
-    const tgt = c.path[c.k]; if (!tgt) { c.path = null; c.wait = 3000 + Math.random() * 9000; c.face = c.av.rotation.y + (Math.random() - 0.5); continue; }
+    const tgt = c.path[c.k];
+    if (!tgt && c.bar) { const st = c.bar; c.bar = null; c.path = null; c.sit = st; c.av.position.set(st.x, 0.42, st.z); c.av.rotation.y = st.a + Math.PI; c.wait = 9000 + Math.random() * 15000; c.tag.position.set(st.x, 2.75, st.z); continue; }
+    if (!tgt) { c.path = null; c.wait = 3000 + Math.random() * 9000; c.face = c.av.rotation.y + (Math.random() - 0.5); continue; }
     const dx = tgt.x - c.pos.x, dz = tgt.z - c.pos.z, d = Math.hypot(dx, dz), sp = 1.6 * sec;
     if (d < sp + 0.05) { c.pos.set(tgt.x, 0, tgt.z); c.k++; }
     else {
@@ -1726,13 +1766,14 @@ function stepCrowd(t, dt) {
     }
     c.av.position.set(c.pos.x, Math.abs(Math.sin(t * 0.012 + c.ph)) * 0.1, c.pos.z);
   }
-  for (const c of crowd) c.tag.position.set(c.pos.x, 2.45 + c.av.position.y, c.pos.z);
+  for (const c of crowd) if (!c.sit) c.tag.position.set(c.pos.x, 2.45 + c.av.position.y, c.pos.z);
+  if (bartender) { bartender.rotation.y = Math.sin(t * 0.0006) * 0.5; }
   needs = true;
 }
 /* ---------------- seated: the casino behind a table you're playing at ---------------- */
 // bd declared at top;   // { o, hidden: [...] }
 function backdropOff() {
-  if (!bd) return; for (const x of bd.hidden) x.visible = true; bd = null; if (cam) { cam.clearViewOffset(); cam.updateProjectionMatrix(); } if (liveGroup) liveGroup.visible = true; if (bdPeople) { scene.remove(bdPeople); bdPeople = null; } bdKey = ''; if (me) me.visible = true; if (meTag) meTag.visible = true;
+  bdNames = null; if (!bd) return; for (const x of bd.hidden) x.visible = true; bd = null; if (cam) { cam.clearViewOffset(); cam.updateProjectionMatrix(); } if (liveGroup) liveGroup.visible = true; if (bdPeople) { scene.remove(bdPeople); bdPeople = null; } bdKey = ''; if (me) me.visible = true; if (meTag) meTag.visible = true;
 }
 function backdrop(game, code) {
   backdropOff(); if (roam) endRoam(); down = null;
@@ -1766,6 +1807,7 @@ function backdrop(game, code) {
 }
 // the other players at your table, as 3D characters in the seats around you (you're the front seat)
 let bdPeople = null, bdKey = '';
+let bdNames = null;
 function seatPeople(list) {
   const key = JSON.stringify(list || []); if (key === bdKey && bdPeople) return; bdKey = key;
   if (bdPeople) { scene.remove(bdPeople); bdPeople = null; }
@@ -1784,7 +1826,12 @@ function seatPeople(list) {
   const n = Math.min(list.length, free.length);
   const pick = free.slice().sort((a, b) => b.v.distanceTo(bd.pos) - a.v.distanceTo(bd.pos)).slice(0, Math.min(n, free.length - 2)).sort((a, b) => ang(a) - ang(b));
   bdPeople = new THREE.Group(); add(bdPeople);
-  pick.forEach((x, k) => { const p = list[k], a = avatar(p.look || dressFor(p.name), { seed: p.name }); a.position.set(x.v.x, 0.62, x.v.z); a.rotation.y = Math.atan2(-x.sx, -x.sz); a.scale.setScalar(0.95); bdPeople.add(a); });
+  const prev = bdNames, center = new THREE.Vector3().setFromMatrixPosition(P); bdNames = new Set(list.map(p => p.name));
+  pick.forEach((x, k) => { const p = list[k], a = avatar(p.look || dressFor(p.name), { seed: p.name }); a.position.set(x.v.x, 0.62, x.v.z); a.rotation.y = Math.atan2(-x.sx, -x.sz); a.scale.setScalar(0.95); bdPeople.add(a);
+    // someone new at the table walks over from the casino floor and sits down, instead of popping in
+    if (prev && !prev.has(p.name)) { const out = new THREE.Vector3(x.v.x - center.x, 0, x.v.z - center.z).normalize(), from = new THREE.Vector3(x.v.x + out.x * 6, 0, x.v.z + out.z * 6), to = new THREE.Vector3(x.v.x, 0.62, x.v.z), ry = a.rotation.y, t0 = performance.now(), grp = bdPeople;
+      a.position.copy(from); anim.push(function walkIn(t) { if (bdPeople !== grp || t - t0 > 4000) { const ix = anim.indexOf(walkIn); if (ix >= 0) anim.splice(ix, 1); return; } const k2 = Math.min(1, (t - t0) / 2600); a.position.lerpVectors(from, to, k2); a.position.y = k2 < 1 ? Math.abs(Math.sin(t * 0.014)) * 0.12 + 0.62 * Math.max(0, (k2 - 0.85) / 0.15) : 0.62; a.rotation.y = k2 < 0.85 ? Math.atan2(to.x - from.x, to.z - from.z) : ry; needs = true; shadowDirty = 1; }); }
+  });
   shadowDirty = 2; needs = true;
 }
 // a fixed outfit per name, so a bot always looks the same (players without a look get one too)
@@ -1855,7 +1902,8 @@ function onUp(e) {
   let o = pickAt(e.clientX, e.clientY);
   // fingers are wide: if the exact point missed, try a small ring around it
   if (!o && e.pointerType !== 'mouse') for (const [dx, dy] of [[0, -14], [0, 14], [-14, 0], [14, 0], [-10, -10], [10, -10], [-10, 10], [10, 10]]) { o = pickAt(e.clientX + dx, e.clientY + dy); if (o) break; }
-  if (o) { setHover(o); travel(o); }
+  if (o && (o.userData.kind === 'gift' || o.userData.kind === 'barseat')) { if (opts.onPick) opts.onPick(pub(o.userData)); }
+  else if (o) { setHover(o); travel(o); }
   else if (roam && e.pointerType === 'mouse') lockMouse();
 }
 const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -1883,7 +1931,7 @@ function frame(t) {
   }
   if (me && !walk && !seated && !roam) me.rotation.y += ((shopFocus ? 0.35 : 0) - me.rotation.y) * 0.08;
   if (T.grand) { const over = cam.position.y > ceilH() - 0.2; if (over !== ceilHidden) { ceilHidden = over; scene.traverse(o => { if (o.userData.ceil) o.visible = !over; }); } }
-  stepCrowd(t, dt);
+  if (C5) stepCrowd5(t, dt); else stepCrowd(t, dt);
   for (const f of anim) f(t);
   stepProps();
   fadeTags();
@@ -1933,7 +1981,7 @@ function mount(el, o) {
     R = new THREE.WebGLRenderer({ antialias: opts.aa !== false, powerPreference: 'high-performance', preserveDrawingBuffer: !!opts.shots });
     R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.NeutralToneMapping;
     R.shadowMap.enabled = !lite; R.shadowMap.type = THREE.PCFShadowMap; R.shadowMap.autoUpdate = false;
-    cam = new THREE.PerspectiveCamera(50, 1, 0.1, 400);
+    cam = new THREE.PerspectiveCamera(50, 1, 0.25, 260);
     R.domElement.addEventListener('pointerdown', onDown); addEventListener('pointermove', onMove); addEventListener('pointerup', onUp); addEventListener('keydown', onKey); addEventListener('keyup', onKey); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
     R.domElement.addEventListener('wheel', e => { if (!roam) return; e.preventDefault(); roamZoom = Math.max(0.5, Math.min(1.9, roamZoom * Math.exp(e.deltaY * 0.0012))); }, { passive: false });
     R.domElement.addEventListener('pointerleave', () => { if (!down) setHover(null); });
@@ -1951,7 +1999,7 @@ function mount(el, o) {
 function unmount() { unlockMouse(); mounted = null; walk = null; camAnim = null; if (R && R.domElement.parentNode) R.domElement.parentNode.removeChild(R.domElement); if (raf) { cancelAnimationFrame(raf); raf = 0; } }
 function setTheme(k) { if (!THEMES[k] || !R) return; themeKey = k; T = THEMES[k]; build(); scene.userData.theme = k; scene.userData.lite = lite; resize(); }
 function goHome(cb) {
-  if (!cam) return; if (roam) endRoam(); if (!opts.thirdPerson) roamYaw = 0; camHeld = false; shopFocus = false; if (seated) { standUp(); if (me && lastStand) { mePos.copy(lastStand); me.position.set(mePos.x, 0, mePos.z); if (meTag) meTag.position.set(mePos.x, 2.5, mePos.z); } } const h = homePose();
+  if (!cam) return; treeFocus(false); barLeave(); if (roam) endRoam(); if (!opts.thirdPerson) roamYaw = 0; camHeld = false; shopFocus = false; if (seated) { standUp(); if (me && lastStand) { mePos.copy(lastStand); me.position.set(mePos.x, 0, mePos.z); if (meTag) meTag.position.set(mePos.x, 2.5, mePos.z); } } const h = homePose();
   camAnim = { t0: performance.now(), dur: 900, fromP: cam.position.clone(), toP: h.pos, fromL: lookNow.clone(), toL: h.look, fromF: cam.fov, toF: h.fov, done: cb || null, home: !cb };
   if (opts.thirdPerson && !cb && !bd) { camAnim = null; startRoam(); }
 }
@@ -1969,6 +2017,6 @@ function screenOf(kind, game) {
 }
 function snapshot() { if (composer) composer.render(); else R.render(scene, cam); return R.domElement.toDataURL('image/jpeg', 0.85); }
 
-window.FELT_CASINO = { setCrowd, get crowd() { return crowd.map(c => ({ name: c.name, x: +c.pos.x.toFixed(2), z: +c.pos.z.toFixed(2), walking: !!c.path })); }, mount, unmount, setTheme, setLive, setMe, goHome, hold, focusShop, spinWheel, snapshot, avatar, screenOf, pan: x => { panTarget = Math.max(-16, Math.min(16, x)); },
-  useProp() { const r = useProp(); if (r && opts.onProp) opts.onProp(r); return r; }, get prop() { return (me && me.userData.prop) || null; }, THEMES: Object.keys(THEMES).map(k => ({ key: k, name: THEMES[k].name })), get quality() { return { dpr: Q.dpr, bloom: Q.bloom && !!composer, shadows: !!(R && R.shadowMap.enabled), step: Q.step }; }, get roaming() { return !!roam; }, get mouseLook() { return locked(); }, get pos() { return me ? { x: +mePos.x.toFixed(2), z: +mePos.z.toFixed(2), yaw: +roamYaw.toFixed(3), roam: !!roam, held: camHeld, bd: !!bd, walk: !!walk, anim: !!camAnim, shop: shopFocus, seated } : null; }, teleport(x, z) { mePos.set(x, 0, z); if (me) me.position.set(x, 0, z); unstick(); }, standAt(kind, game) { const o = picks.find(p => p.userData.kind === kind && (!game || p.userData.game === game)); if (!o) return null; const d = standPoint(o); mePos.copy(d); if (me) me.position.set(d.x, 0, d.z); unstick(); const w = new THREE.Vector3(); o.getWorldPosition(w); roamYaw = Math.atan2(-(w.x - mePos.x), -(w.z - mePos.z)); return { x: mePos.x, z: mePos.z }; }, get obstacles() { return obstacles().map(o => o.box ? { x: +o.x.toFixed(2), z: +o.z.toFixed(2), rx: +o.rx.toFixed(2), rz: +o.rz.toFixed(2) } : { x: +o.x.toFixed(2), z: +o.z.toFixed(2), r: +o.r.toFixed(2) }); }, get bounds() { return { WALL_X, WALL_Z, FRONT_Z }; }, setGifts, giftArt,  backdrop, lookAround, seatPeople, tableToScreen, tableBox, setInset, tableNum(code) { const o = code && picks.find(p => p.userData.kind === 'table' && p.userData.code === code); return o ? o.userData.num || null : null; }, get mountedOn() { return mounted; }, setStick, useNear, get meshes() { const m = {}; scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isSprite || o.isLine) && o.visible) { let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; const k = (top.userData.kind || top.userData.inst || top.type) + ":" + (o.geometry ? o.geometry.type : o.type); m[k] = (m[k] || 0) + 1; } }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 40); }, get stats() { if (R) { R.info.autoReset = false; R.info.reset(); R.render(scene, cam); R.info.autoReset = true; } return R ? { calls: R.info.render.calls, tris: R.info.render.triangles, geos: R.info.memory.geometries, tex: R.info.memory.textures, progs: R.info.programs ? R.info.programs.length : 0, lights: (() => { let n = 0; scene.traverse(o => { if (o.isLight) n++; }); return n; })(), shadowLights: (() => { let n = 0; scene.traverse(o => { if (o.isLight && o.castShadow) n++; }); return n; })() } : null; }, debugCam(p, l, f) { if (roam) endRoam(); camAnim = null; camHeld = true; cam.position.set(p[0], p[1], p[2]); lookNow.set(l[0], l[1], l[2]); cam.fov = f || 55; cam.updateProjectionMatrix(); cam.lookAt(lookNow); needs = true; }, get bdInfo() { return bd && { pos: bd.pos.toArray().map(n => +n.toFixed(2)), yaw: bd.yaw, pitch: bd.pitch, fp: bd.fp, inset: viewInset, cam: cam.position.toArray().map(n => +n.toFixed(2)), seats: (bd.table.userData.seats || []).length, tp: new THREE.Vector3().setFromMatrixPosition(bd.table.userData.P).toArray() }; }, get busy() { return !!camAnim || !!walk || !!wheelSpin; }, get theme() { return themeKey; } };
+window.FELT_CASINO = { treeFocus, orderDrink, get v5() { return G5ON; }, get atBar() { return !!barMine; }, get crowd5() { return C5 ? C5.list.map(g => ({ name: g.name, x: +g.x.toFixed(2), z: +g.z.toFixed(2), act: g.act ? g.act.kind : null, walking: !!g.path })) : []; }, setCrowd, get crowd() { return crowd.map(c => ({ name: c.name, sit: !!c.sit, x: +c.pos.x.toFixed(2), z: +c.pos.z.toFixed(2), walking: !!c.path })); }, mount, unmount, setTheme, setLive, setMe, goHome, hold, focusShop, spinWheel, snapshot, avatar, screenOf, pan: x => { panTarget = Math.max(-16, Math.min(16, x)); },
+  useProp() { const r = useProp(); if (r && opts.onProp) opts.onProp(r); return r; }, get prop() { return (me && me.userData.prop) || null; }, THEMES: Object.keys(THEMES).map(k => ({ key: k, name: THEMES[k].name })), get quality() { return { dpr: Q.dpr, bloom: Q.bloom && !!composer, shadows: !!(R && R.shadowMap.enabled), step: Q.step }; }, get roaming() { return !!roam; }, get mouseLook() { return locked(); }, get pos() { return me ? { x: +mePos.x.toFixed(2), z: +mePos.z.toFixed(2), yaw: +roamYaw.toFixed(3), roam: !!roam, held: camHeld, bd: !!bd, walk: !!walk, anim: !!camAnim, shop: shopFocus, seated } : null; }, set yaw(v) { roamYaw = +v || 0; }, teleport(x, z) { mePos.set(x, 0, z); if (me) me.position.set(x, 0, z); unstick(); }, standAt(kind, game) { const o = picks.find(p => p.userData.kind === kind && (!game || p.userData.game === game)); if (!o) return null; const d = standPoint(o); mePos.copy(d); if (me) me.position.set(d.x, 0, d.z); unstick(); const w = new THREE.Vector3(); o.getWorldPosition(w); roamYaw = Math.atan2(-(w.x - mePos.x), -(w.z - mePos.z)); return { x: mePos.x, z: mePos.z }; }, get obstacles() { return obstacles().map(o => o.box ? { x: +o.x.toFixed(2), z: +o.z.toFixed(2), rx: +o.rx.toFixed(2), rz: +o.rz.toFixed(2) } : { x: +o.x.toFixed(2), z: +o.z.toFixed(2), r: +o.r.toFixed(2) }); }, get bounds() { return { WALL_X, WALL_Z, FRONT_Z }; }, setGifts, giftArt,  backdrop, lookAround, seatPeople, tableToScreen, tableBox, setInset, tableNum(code) { const o = code && picks.find(p => p.userData.kind === 'table' && p.userData.code === code); return o ? o.userData.num || null : null; }, get mountedOn() { return mounted; }, setStick, useNear, get meshes() { const m = {}; scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isSprite || o.isLine) && o.visible) { let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; const k = (top.userData.kind || top.userData.inst || top.type) + ":" + (o.geometry ? o.geometry.type : o.type); m[k] = (m[k] || 0) + 1; } }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 40); }, get stats() { if (R) { R.info.autoReset = false; R.info.reset(); R.render(scene, cam); R.info.autoReset = true; } return R ? { calls: R.info.render.calls, tris: R.info.render.triangles, geos: R.info.memory.geometries, tex: R.info.memory.textures, progs: R.info.programs ? R.info.programs.length : 0, lights: (() => { let n = 0; scene.traverse(o => { if (o.isLight) n++; }); return n; })(), shadowLights: (() => { let n = 0; scene.traverse(o => { if (o.isLight && o.castShadow) n++; }); return n; })() } : null; }, debugCam(p, l, f) { if (roam) endRoam(); camAnim = null; camHeld = true; cam.position.set(p[0], p[1], p[2]); lookNow.set(l[0], l[1], l[2]); cam.fov = f || 55; cam.updateProjectionMatrix(); cam.lookAt(lookNow); needs = true; }, get bdInfo() { return bd && { pos: bd.pos.toArray().map(n => +n.toFixed(2)), yaw: bd.yaw, pitch: bd.pitch, fp: bd.fp, inset: viewInset, cam: cam.position.toArray().map(n => +n.toFixed(2)), seats: (bd.table.userData.seats || []).length, tp: new THREE.Vector3().setFromMatrixPosition(bd.table.userData.P).toArray() }; }, get busy() { return !!camAnim || !!walk || !!wheelSpin; }, get theme() { return themeKey; } };
 window.dispatchEvent(new Event('felt-casino-ready'));

@@ -56,7 +56,11 @@
     { id: 'h_elf', slot: 'hat', name: 'Elf hat', price: 0, gift: true },
     { id: 'e_antlers', slot: 'ears', name: 'Reindeer antlers', price: 0, gift: true },
     { id: 'x_xscarf', slot: 'extra', name: 'Candy cane scarf', price: 0, gift: true },
-    { id: 'x_penguin', slot: 'extra', name: 'Penguin pal', price: 0, gift: true }
+    { id: 'x_penguin', slot: 'extra', name: 'Penguin pal', price: 0, gift: true },
+    // FELT Pass rewards: only from the pass, never sold
+    { id: 'b_emerald', slot: 'body', name: 'Emerald', price: 0, gift: true, pass: 10, col: '#1f9d55', metal: true },
+    { id: 'b_sunset', slot: 'body', name: 'Sunset', price: 0, gift: true, pass: 20, col: '#ff8a3d', glow: true },
+    { id: 'b_onyx', slot: 'body', name: 'Onyx', price: 0, gift: true, pass: 30, col: '#2a2d34', metal: true }
   ];
   // the nine presents under the tree: the same nine for everyone, opened one a day in any order
   // rewards for bringing friends: chips plus a body you can only get this way
@@ -65,6 +69,14 @@
     { item: 'h_santa' }, { chips: 2500 }, { item: 'e_antlers' }, { item: 'b_frost' }, { chips: 5000 },
     { item: 'x_penguin' }, { item: 'x_xscarf' }, { item: 'h_elf' }, { chips: 10000 }
   ];
+  // FELT Pass: XP from playing fills tiers; each tier has a reward. 400 XP a tier, 30 tiers a season.
+  // r: chips | spin (free Grand Wheel spins) | box (lucky boxes) | item
+  var PASS = { per: 400, tiers: [
+    { chips: 1000 }, { spin: 1 }, { box: 1 }, { item: 'h_cap' }, { chips: 2500 }, { box: 1 }, { item: 'f_shades' }, { spin: 1 }, { chips: 3000 }, { item: 'b_emerald' },
+    { box: 1 }, { item: 'x_bow' }, { spin: 1 }, { chips: 5000 }, { item: 'h_cowboy' }, { box: 2 }, { item: 'e_horns' }, { spin: 1 }, { chips: 7500 }, { item: 'b_sunset' },
+    { box: 1 }, { item: 'x_chain' }, { spin: 2 }, { chips: 10000 }, { item: 'h_top' }, { box: 2 }, { item: 'x_cape' }, { spin: 2 }, { chips: 20000 }, { item: 'h_crown', also: 'b_onyx' }
+  ], xp: { hand: 15, win: 15, round: 10, slot: 3, spin: 5, roll: 5, daily: 150, gift: 50, darts: 1 } };
+  function passLevel(xp) { return Math.min(PASS.tiers.length, Math.floor((xp || 0) / PASS.per)); }
   var SLOTS = [
     { key: 'body', name: 'Color' }, { key: 'hat', name: 'Hats' }, { key: 'ears', name: 'Ears' },
     { key: 'face', name: 'Face' }, { key: 'extra', name: 'Extras' }, { key: 'hand', name: 'Props' }
@@ -86,6 +98,6 @@
     });
     return out;
   }
-  var api = { ITEMS: ITEMS, SLOTS: SLOTS, BY: BY, GIFTS: GIFTS, REF_MILES: REF_MILES, defaultLook: defaultLook, cleanLook: cleanLook };
+  var api = { PASS: PASS, passLevel: passLevel, ITEMS: ITEMS, SLOTS: SLOTS, BY: BY, GIFTS: GIFTS, REF_MILES: REF_MILES, defaultLook: defaultLook, cleanLook: cleanLook };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_SHOP = api;
 })(this);

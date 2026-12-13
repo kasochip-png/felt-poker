@@ -29,7 +29,7 @@ const closeModal = async p => { const c = await p.$('#cmodal [data-c="close"], #
   await click(A, '[data-c="quick"]', 'play now'); await A.waitForFunction(() => /#room-/.test(location.hash), null, { timeout: 15000 });
   await sleep(1500);
   let r = await room(A); const code = r.code;
-  ok(r.seats.filter(s => s && s.bot).length === 3, 'Play now opened a table with 3 bots (' + r.seats.filter(s => s && s.bot).length + ')');
+  ok(r.seats.filter(s => s && s.bot).length === 1, 'Play now opened a table with 1 bot, others walk in (' + r.seats.filter(s => s && s.bot).length + ')');
   ok(r.settings.listed && !r.settings.solo, 'table is public');
   const meIdA = await A.evaluate(() => __felt.me); const myA = r.seats.find(s => s && s.id === meIdA);
   ok(myA && myA.stack === r.settings.maxBuy, 'default buy-in is the full 100 big blinds (' + (myA && myA.stack) + ')');

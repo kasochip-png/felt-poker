@@ -119,6 +119,27 @@ module.exports = function ({ docs, pushDoc, COMP, children }) {
     }
   }
 
+  // Players drift in and out like a real casino: a table starts almost empty, and every minute or two someone from the
+  // floor sits down, up to a comfortable number for that game. Now and then one of them cashes out and leaves.
+  const WALK = new Map();
+  const WS = +process.env.WALK_SCALE || 1; // tests speed the walk-ins up
+  function walkIns(path, room, pres) {
+    if (!humansAround(room, pres)) return;
+    const code = room.code, w = WALK.get(code) || WALK.set(code, { next: Date.now() + (25000 + Math.random() * 40000) * WS, leave: Date.now() + (240000 + Math.random() * 300000) * WS }).get(code);
+    const h = [...code].reduce((a, c) => a + c.charCodeAt(0), 0), target = room.game === 'poker' ? 4 + h % 2 : room.game === 'blackjack' ? 2 + h % 2 : 3;
+    const seated = room.seats.filter(Boolean).length, now = Date.now();
+    if (now >= w.next) {
+      w.next = now + (50000 + Math.random() * 100000) * WS;
+      if (seated < target && room.seats.some(x => !x)) run(path, (cur, t) => { const i = FE.spreadEmpty(cur); if (i < 0) return null; const b = (cur.game === 'poker' && FE.rotateBot(cur, t)) || FE.makeBot(cur, t); b.skill = 'expert'; cur.seats[i] = b; FE.logMsg(cur, b.botName + ' sits down.'); return cur; });
+    }
+    const calm = room.phase === 'lobby' || room.phase === 'between' || room.phase === 'settled' || room.phase === 'betting' || (room.game === 'inbetween' && room.phase === 'reveal');
+    if (now >= w.leave && calm) {
+      w.leave = now + (240000 + Math.random() * 360000) * WS;
+      const bots = room.seats.map((x, i) => (x && x.bot && !FE.seatBusy(room, i)) ? i : -1).filter(i => i >= 0), minBots = room.game === 'blackjack' ? 0 : 1;
+      if (bots.length > minBots) { const i = bots[Math.floor(Math.random() * bots.length)]; run(path, cur => { const x = cur.seats[i]; if (!x || !x.bot || FE.seatBusy(cur, i) || cur.phase !== room.phase) return null; FE.logMsg(cur, x.botName + ' cashes out and leaves.'); cur.seats[i] = null; w.next = Math.min(w.next, Date.now() + 40000); return cur; }); }
+    }
+    if (WALK.size > 500) WALK.clear();
+  }
   function step() {
     for (const [path, e] of docs) {
       if (!/^rooms\/[A-Z0-9]{3,8}$/.test(path)) continue;
@@ -130,8 +151,9 @@ module.exports = function ({ docs, pushDoc, COMP, children }) {
           run(path, cur => { let n = 0; cur.seats.forEach((x, i) => { if (x && x.leaveAfter === 'remove' && !FE.seatBusy(cur, i)) { FE.logMsg(cur, '\u2063' + x.id + '\u2063 left the table.'); cur.seats[i] = null; n++; } }); return n ? cur : null; });
           continue;
         }
+        walkIns(path, room, pres);
         if (room.phase === 'lobby') {
-          if (since(room.code + '-lobby') > 1500 && room.seats.filter(x => x && !x.sittingOut).length >= 2 && humansAround(room, pres))
+          if (since(room.code + '-lobby') > 1500 && room.seats.filter(x => x && !x.sittingOut).length >= (room.game === 'blackjack' ? 1 : 2) && humansAround(room, pres))
             run(path, (cur, t) => { if (cur.phase !== 'lobby') return null; const r = cur.game === 'poker' ? FE.pokerStart(cur, t) : cur.game === 'inbetween' ? FE.ibStart(cur, t) : FE.bjStartBetting(cur, t); return r && r.error ? null : r; });
           continue;
         }
