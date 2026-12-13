@@ -259,6 +259,7 @@ function czPick(ud){
   if(ud.kind==='classic'){ czClassic(); return; }
   if(ud.kind==='door'){ joinRoom(ud.code); return; }
   if(ud.kind==='private'){ L.view='host'; L.createGame = L.createGame||'poker'; FORM.listed=false; renderLanding(); return; }
+  if(ud.kind==='leaders'){ CZ.sheet=null; CP.modal='leaders'; CP.leaders=null; cRenderModal(); czHint(); cCall('comp.leaders').then(function(r){ CP.leaders=r.leaders||[]; cRenderModal(); czLeadScreen(CP.leaders); }).catch(function(){ CP.leaders=[]; cRenderModal(); }); return; }
   if(!CP.me){ CZ.sheet='auth'; CP.err=''; czRender(); return; }
   if(ud.kind==='invite'){ CP.modal='invite'; CP.err=''; cRenderModal(); czHint(); return; }
   if(ud.kind==='gifts' && C && C.v5){ CZ.gift = null; CP.err=''; C.treeFocus(true); czGiftArt(); CZ.sheet='tree'; czRender(); return; }
@@ -1018,3 +1019,8 @@ function czDartsInit(){
     }
   };
 }
+
+/* players' lounge screen: refresh the top-players board while the new floor is showing */
+function czLeadScreen(list){ var C = window.FELT_CASINO; if(C && C.v5 && C.setLeaders) C.setLeaders(list); }
+function czLeadTick(){ var C = window.FELT_CASINO; if(!C || !C.v5 || typeof cCall!=='function' || document.hidden) return; cCall('comp.leaders').then(function(r){ czLeadScreen(r.leaders||[]); }).catch(function(){}); }
+setInterval(czLeadTick, 60000); setTimeout(czLeadTick, 4000); setTimeout(czLeadTick, 12000);
