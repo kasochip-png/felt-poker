@@ -596,7 +596,8 @@ document.addEventListener('click', function(e){
   if(c==='pbox'){ czPassAct({act:'box'}); return; }
   if(c==='pwheel'){ CZ.sheet='wheel'; CP.spin=null; czRender(); return; }
   if(c==='darts'){ czDarts(t.getAttribute('data-m')); return; }
-  if(c==='friends'){ if(CZ.sheet==='shop') czBack(); if(!CP.me){ CZ.sel=null; CZ.sheet='auth'; CP.err=''; czRender(); return; } CZ.sheet = CZ.sheet==='friends' ? null : 'friends'; CP.err=''; czRender(); if(CZ.sheet) czFriendsLoad(); return; }
+  if(c==='friends'){ CZ.onPop = false; var op=$('czOnPop'); if(op) op.style.display='none'; if(CZ.sheet==='shop') czBack(); if(!CP.me){ CZ.sel=null; CZ.sheet='auth'; CP.err=''; czRender(); return; } CZ.sheet = CZ.sheet==='friends' ? null : 'friends'; CP.err=''; czRender(); if(CZ.sheet) czFriendsLoad(); return; }
+  if(c==='fonadd'){ czFriendAct({act:'add', name:t.getAttribute('data-n')}); return; }
   if(c==='fadd'){ var fi=$('czFriend'); if(fi && fi.value.trim()) czFriendAct({act:'add', name:fi.value.trim()}); return; }
   if(c==='facc' || c==='fdec' || c==='frem'){ czFriendAct({act:c==='facc'?'accept':c==='fdec'?'decline':'remove', id:t.getAttribute('data-id')}); return; }
   if(c==='fjoin'){ var f = (CZ.friends && CZ.friends.friends || []).filter(function(x){ return x.id===t.getAttribute('data-id'); })[0]; if(f && f.at){ CF.game=f.at.game; CF.stakes=f.at.stakes; CF.buyin=0; CZ.sel={kind:'table', game:f.at.game, code:f.at.code, stakes:f.at.stakes, host:f.name}; CZ.sheet='game'; CP.err=''; czRender(); } return; }
@@ -985,7 +986,36 @@ window.CP_bank = function(){ return cBank(); };
 window.__czState = function(){ return CP.me ? {bank:CP.me.player.bank, look:CP.me.look, owned:CP.me.owned||[], sheet:CZ.sheet} : {sheet:CZ.sheet}; };
 
 /* ---------- friends ---------- */
-function czFriendsLoad(){ cCall('comp.friends').then(function(r){ CZ.friends = r; if(CZ.sheet==='friends') czSheet(); }).catch(function(){}); }
+function czFriendsLoad(){ cCall('comp.friends').then(function(r){ CZ.friends = r; if(CZ.sheet==='friends') czSheet(); }).catch(function(){}); czOnlineLoad(); }
+// who's online right now (everyone, not just friends): in the Friends sheet and when you hover the "N online" pill
+CZ.onl = null; CZ.onlAt = 0;
+function czOnlineLoad(){ if(!CP.me) return Promise.resolve(null); CZ.onlAt = Date.now();
+  return cCall('comp.online').then(function(r){ CZ.onl = r; if(CZ.sheet==='friends') czSheet(); czOnPopPaint(); return r; }).catch(function(){ return null; }); }
+function czWhere(p){ if(p.at) return p.at.solo ? 'Playing solo' : 'At a '+(CZ_NAMES[p.at.game]||p.at.game)+' table'; return p.lobby ? 'In the casino' : 'Online'; }
+function czOnlineHTML(){
+  var O = CZ.onl; if(!O) return '';
+  var h = '<div class="ltitle">Online now · '+fmt(O.total||0)+'</div>';
+  if(!O.players.length) return h + '<p class="hint">Nobody else is on right now. Send an invite link and play together.</p>';
+  h += '<div class="czfl">';
+  O.players.forEach(function(p){
+    h += '<div class="czfr on">'+mono(p.name, p.id)+'<div class="czfi"><b>'+esc(p.name)+(p.friend?' <small class="cgold">friend</small>':'')+'</b><small>'+esc(czWhere(p))+'</small></div>';
+    if(!p.friend) h += p.wants ? '<button class="btn gold sm" data-cz="facc" data-id="'+esc(p.id)+'">Accept</button>' : p.asked ? '<small class="hint">Asked</small>' : '<button class="btn ghost sm" data-cz="fonadd" data-n="'+esc(p.name)+'">Add</button>';
+    h += '</div>';
+  });
+  return h + '</div>';
+}
+function czOnPopPaint(){ var el = $('czOnPop'); if(!el || !CZ.onPop) return;
+  var O = CZ.onl, h = '<b>'+fmt(CZ.online||0)+' online</b>';
+  if(!CP.me) h += '<small>Sign in to see who’s on</small>';
+  else if(!O) h += '<small>Loading…</small>';
+  else if(!O.players.length) h += '<small>Just you right now</small>';
+  else { h += O.players.slice(0, 12).map(function(p){ return '<span><i class="livedot"></i>'+esc(p.name)+'<em>'+esc(czWhere(p))+'</em></span>'; }).join(''); if(O.players.length>12) h += '<small>+'+(O.players.length-12)+' more · click to see everyone</small>'; else h += '<small>Click to see everyone</small>'; }
+  el.innerHTML = h; }
+document.addEventListener('mouseover', function(e){ var t = e.target.closest && e.target.closest('.czlive'); if(!t || CZ.onPop) return;
+  CZ.onPop = true; var el = $('czOnPop'); if(!el){ el = document.createElement('div'); el.id = 'czOnPop'; el.className = 'czonpop'; document.body.appendChild(el); }
+  var r = t.getBoundingClientRect(); el.style.left = Math.round(r.left)+'px'; el.style.top = Math.round(r.bottom+8)+'px'; el.style.display = '';
+  czOnPopPaint(); if(Date.now()-CZ.onlAt > 5000) czOnlineLoad(); });
+document.addEventListener('mouseout', function(e){ var t = e.target.closest && e.target.closest('.czlive'); if(!t || (e.relatedTarget && t.contains(e.relatedTarget))) return; CZ.onPop = false; var el = $('czOnPop'); if(el) el.style.display = 'none'; });
 function czFriendAct(m){
   CP.busy=true; CP.err=''; czSheet();
   cCall('comp.friend', m).then(function(r){ CP.busy=false; CZ.friends = r; if(r.note) toast(r.note); if(m.act==='add'){ var fi=$('czFriend'); if(fi) fi.value=''; } czSheet(); cCall('comp.me').then(cGotMe).catch(function(){}); })
@@ -1013,6 +1043,7 @@ function czFriendsHTML(err){
     });
     h += '</div>';
   }
+  h += czOnlineHTML();
   h += '<div class="cbtns"><button class="btn ghost" data-cz="finvite">'+ICO.gift+'Invite a friend</button></div>';
   return h;
 }

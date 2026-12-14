@@ -22,6 +22,15 @@ NOT run: every Playwright e2e (play, walk, perf, parkour, stairs, reconnect, gam
 - Not done: in-game update log entry (CZ_UPDATES) and version bump; CHANGELOG has an "Unreleased" section.
 Tests: `node e2e/live-server.js` (new, no browser: Lucky state, bug report accept/refuse/rate limit, /bugs auth, slot reply) ALL PASSED; `node src/test.js` 192,178 assertions passed.
 
+## 3. Fixes from Kason's idea list (felt/kason-ideas-2026-12-14.md) → `claude/felt-live-features`
+Kason's top complaints were done first. "#N" below is the bug number in the games audit (jmfw3l) list.
+- "black jack is broken" (commit df04d96): non-number or negative bets refused (#17); changing your bet clears Ready (#18); the deal now includes anyone with a valid bet even if they never pressed Ready (#21); the shoe no longer deals a card already on the table when it runs out and reshuffles (#16), and reshuffles early when it can't cover the round; chip buttons are blocked outside betting or when you're under the minimum (#22); Rebet guard (#23); new **Max** button in the betting row ("noi max bets").
+- "in between you can only bet 5": max bet is the pot by rule, so early pots are small, but the slider step also made the top value unreachable. Sliders now use step 1 so Max/Pot is reachable (#80). Also: ante refunded if players drop out before the deal (#28, #29), odds clamp (#30), NaN guards on bets.
+- Poker: NaN or decimal raises rounded and checked (#1). Engine randInt guard (#2).
+- "make sure you can se who is onlone" plus Peter's request to show who's on when hovering the online count (this commit): hovering the "N online" pill shows up to 12 names and where they are ("At a Blackjack table", "In the casino"); the Friends sheet now has an "Online now" section with Add / Accept / Asked per player. Uses the existing server `comp.online` (sign-in needed; added a `wants` flag for players who asked you).
+- Tests: new `src/test-fixes.js` (in `npm test`) covers the engine fixes; `e2e/live-server.js` covers the online list. Latest `npm test`: 192,016 + 5,266 fix checks + 1,001,278 sim checks all passed; syntax check of every built script clean.
+- Not done yet from Kason's list: "a lot of the menus when you sit down are broken" (audit #81 false "You win the table!", #82 hotkeys firing behind open menus, #85), and the rest of the list.
+
 ## What's left for the Poker threads
 1. Run the browser e2e suite on `claude/felt-live-features` (or the integration branch), fix anything, then ship to main.
 2. Decide whether to keep Lucky 10's numbers and jackpot thresholds.

@@ -1204,3 +1204,9 @@ html.look3d body::after{content:'Drag or move the mouse to look · Scroll to pul
 .slucky b{color:#ffd34a;letter-spacing:.08em;margin-right:6px}
 .slucky.off{background:none;border-color:#ffffff1a;color:#aab;font-weight:500}
 .czbug{width:100%;box-sizing:border-box;min-height:120px;margin:6px 0 4px;padding:10px 12px;border-radius:10px;border:1px solid #ffffff2a;background:#0b0f18;color:#eee;font:14px/1.4 Inter,system-ui,sans-serif;resize:vertical}
+.czonpop{position:fixed;z-index:970;min-width:200px;max-width:280px;padding:10px 12px;border-radius:12px;background:rgba(12,15,22,.96);border:1px solid #ffffff22;box-shadow:0 12px 30px #000b;color:#eee;font:13px Inter,system-ui,sans-serif;pointer-events:none;display:flex;flex-direction:column;gap:4px}
+.czonpop>b{font-size:13px;color:#fff;margin-bottom:2px}
+.czonpop span{display:flex;align-items:center;gap:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.czonpop span .livedot{flex:none;width:6px;height:6px}
+.czonpop em{font-style:normal;color:#9aa;margin-left:auto;padding-left:8px;font-size:12px}
+.czonpop small{color:#9aa;margin-top:2px}

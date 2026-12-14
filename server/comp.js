@@ -541,7 +541,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const me = await store.get(socket.pid), ms = (me && me.stats) || {}, fr = new Set(ms.friends || []), sent = new Set(ms.fsent || []), out = [];
       for (const id of onlineP.keys()) { if (id === socket.pid || out.length >= 80) continue;
         const p = await store.get(id); if (!p) continue; const ps = p.stats || {};
-        out.push({ id, name: p.name, at: tableOf(id), friend: fr.has(id), asked: (ps.freq || []).includes(socket.pid), lobby: LOBBY.has(id) }); }
+        out.push({ id, name: p.name, at: tableOf(id), friend: fr.has(id), asked: (ps.freq || []).includes(socket.pid), wants: (ms.freq || []).includes(id), lobby: LOBBY.has(id) }); }
       out.sort((a, b) => (b.friend - a.friend) || (!!b.at - !!a.at) || a.name.localeCompare(b.name));
       cb && cb({ players: out, total: onlineP.size });
     }));

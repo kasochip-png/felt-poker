@@ -38,6 +38,16 @@ function sio() {
     const name = 'Lk' + String(Date.now()).slice(-6);
     r = await a.call('comp.signup', { name, pin: '1234' }); ok(r && r.token, 'signed up ' + name);
     r = await a.call('comp.slot', { bet: 10 }); ok(r && Array.isArray(r.reels) && r.lucky && r.lucky.on === true, 'slot spin during Lucky 10 reports it: ' + JSON.stringify(r && r.reels));
+    // Online now list: a second player shows up in the first player's list, with a friend request flagged
+    const b = sio(); await b.ready; const nb = 'On' + String(Date.now()).slice(-6);
+    r = await b.call('comp.signup', { name: nb, pin: '1234' }); ok(r && r.token, 'signed up ' + nb);
+    r = await a.call('comp.online', {}); const seen = r && r.players && r.players.find(p => p.name === nb);
+    ok(seen && !seen.friend && !seen.wants && r.total >= 2, 'Online now lists the other player: ' + JSON.stringify(r && r.players));
+    r = await b.call('comp.friend', { act: 'add', name }); ok(r && !r.error, 'second player sends a friend request');
+    r = await a.call('comp.online', {}); ok(r.players.find(p => p.name === nb).wants === true, 'Online now marks who asked to be friends');
+    r = await b.call('comp.online', {}); ok(r.players.find(p => p.name === name).asked === true, 'Online now marks a request you already sent');
+    const g = sio(); await g.ready; r = await g.call('comp.online', {}); ok(r && r.error, 'signed-out guest gets no list');
+    b.close(); g.close();
     a.close();
   } catch (e) { ok(false, 'threw ' + e.message); }
   srv.kill(); try { fs.unlinkSync(BANK); } catch (e) {}
