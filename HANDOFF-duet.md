@@ -36,6 +36,8 @@ Kason's top complaints were done first. "#N" below is the bug number in the game
 - List #60 (positional labels): seat tags show UTG, UTG+1, MP, HJ, CO, BTN during a Hold'em hand (SB/BB were already there).
 - Found by the sim: an expert bot could try to bet when raising was closed (everyone else all-in), which threw "You can only call or fold here" about 1 run in 5. Fixed in botDecide.
 - Tests for all of the above are in `src/test-fixes.js` (H17 on/off, Charlie, mercy on/off).
+- List #152 (outfit randomizer): "Surprise me" button in the Boutique mixes owned and free items into a preview; "Wear this look" saves it (server `comp.equip` cleans it as usual).
+- List #58 (SPR): after the flop the pot label shows "· SPR 2.5" for you while you're in the hand and not all-in.
 - Still to do from the list: the rest, and a real browser pass on everything above.
 
 ## What's left for the Poker threads

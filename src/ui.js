@@ -1221,7 +1221,7 @@ function pokerStage(room){
   var collected = room.phase==='hand' ? room.pot - betsOut : 0;
   var potP = {x:50, y:24};
   if(room.phase==='hand' && room.pot>0){
-    h += '<div class="pot">'+chipsHTML(collected, 32, 4)+'<div class="lbl">Pot '+fmt(room.pot)+'</div></div>';
+    h += '<div class="pot">'+chipsHTML(collected, 32, 4)+'<div class="lbl">Pot '+fmt(room.pot)+sprTag(room)+'</div></div>';
   }
   // board
   h += '<div class="board">';
@@ -1354,6 +1354,15 @@ function seatTag(room, s, i){
   return '';
 }
 
+// idea #58: stack-to-pot ratio after the flop, for you only: your effective stack (smaller of yours and the biggest live opponent's) over the pot
+function sprTag(room){
+  var me = mySeat(room), s = me>=0 && room.seats[me];
+  if(!s || !s.inHand || s.folded || s.allIn || room.bettingRound==='preflop' || !(room.pot>0)) return '';
+  var opp = 0; room.seats.forEach(function(z, j){ if(z && j!==me && z.inHand && !z.folded) opp = Math.max(opp, z.stack); });
+  if(!opp) return '';
+  var r = Math.min(s.stack, opp) / room.pot;
+  return ' <span class="spr" title="Stack-to-pot ratio: your effective stack divided by the pot">· SPR '+(r>=10?Math.round(r):r.toFixed(1))+'</span>';
+}
 // table position for the current hand (idea #60): UTG, UTG+1, MP, HJ, CO, BTN. SB and BB are labelled above.
 function posLabel(room, i){
   var n = room.seats.length, order = [];

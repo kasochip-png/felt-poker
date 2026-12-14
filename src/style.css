@@ -1210,3 +1210,4 @@ html.look3d body::after{content:'Drag or move the mouse to look · Scroll to pul
 .czonpop span .livedot{flex:none;width:6px;height:6px}
 .czonpop em{font-style:normal;color:#9aa;margin-left:auto;padding-left:8px;font-size:12px}
 .czonpop small{color:#9aa;margin-top:2px}
+.pot .lbl .spr{opacity:.7;font-weight:600}
