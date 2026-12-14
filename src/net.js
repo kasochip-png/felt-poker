@@ -14,17 +14,20 @@
   window.addEventListener('online', poke);
   document.addEventListener('visibilitychange', function(){ if(!document.hidden) poke(); });
   // ping: measured every 8s while visible; a small note appears only when the connection is slow or shaky
-  var rtt = 0, rtts = [];
+  // A busy page (slow machine, big render) delays our callbacks too, which would look like lag; samples taken while
+  // the page itself was stalling are thrown away so only the network shows up here.
+  var rtt = 0, rtts = [], lastBeat = performance.now(), stall = 0;
+  setInterval(function(){ var n = performance.now(); stall = Math.max(stall, n - lastBeat - 200); lastBeat = n; }, 200);
   function probe(){
     if(document.hidden || !socket.connected) return;
-    var t0 = performance.now(), done = false;
-    setTimeout(function(){ if(!done){ done = true; note(9999); } }, 4000);
-    socket.emit('rtt', 0, function(){ if(done) return; done = true; note(Math.round(performance.now()-t0)); });
+    var t0 = performance.now(), done = false; stall = 0;
+    setTimeout(function(){ if(!done){ done = true; if(stall < 400 && socket.connected) note(9999); } }, 6000);
+    socket.emit('rtt', 0, function(){ if(done) return; done = true; var ms = Math.round(performance.now()-t0); if(stall < 150 || ms < 280) note(ms); });
   }
   function note(ms){
     rtts.push(ms); if(rtts.length>4) rtts.shift(); rtt = ms;
     var worst = Math.max.apply(null, rtts), med = rtts.slice().sort(function(a,b){ return a-b; })[rtts.length>>1];
-    var el = document.getElementById('netSlow'), bad = med > 280 || worst > 1500;
+    var el = document.getElementById('netSlow'), bad = rtts.length >= 2 && (med > 280 || worst > 2500);
     if(bad && !el){ el = document.createElement('div'); el.id = 'netSlow'; el.className = 'net-slow'; document.body.appendChild(el); }
     if(el){ if(!bad) el.remove(); else el.textContent = 'Slow connection · '+(med>=9999?'no reply':med+' ms'); }
   }
