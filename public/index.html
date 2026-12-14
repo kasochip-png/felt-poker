@@ -6088,6 +6088,8 @@ var GRAND = { ver:'5.0', title:'The Grand Update', date:'Monday, Dec 14',
 function czGrandDue(){ if(/[?&]grand=1/.test(location.search)) return true; if(String(CZ_VER).split('.')[0] < '5' && Date.now() < Date.parse('2026-12-14T06:00:00Z')) return false; try{ return localStorage.getItem('felt.grand')!==GRAND.ver; }catch(e){ return false; } }
 function czGrand(){
   if($('czGrand')) return;
+  // signed-out visitors see the new sign-in page first; the splash waits until they're in and any welcome modal is closed
+  if(!CP.me || CP.modal || CZ.sheet==='auth'){ setTimeout(czGrand, 1200); return; }
   var el = document.createElement('div'); el.id = 'czGrand'; el.className = 'grand';
   var h = '<div class="grand-bg"></div><div class="grand-in"><div class="grand-kick">FELT '+GRAND.ver+' · '+esc(GRAND.date)+'</div><h1>'+esc(GRAND.title)+'</h1><div class="grand-grid">';
   GRAND.items.forEach(function(x, i){ h += '<div class="grand-card" style="--d:'+(0.5+i*0.12).toFixed(2)+'s"><span class="grand-ic">'+(ICO[x[0]]||'')+'</span><b>'+esc(x[1])+'</b><small>'+esc(x[2])+'</small></div>'; });
