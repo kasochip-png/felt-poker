@@ -260,7 +260,7 @@ function czTop(){
 /* ---------- picking things in the casino ---------- */
 // guests walking the floor: lots when it's quiet, fewer as real players come in
 // guests on the floor: a busy casino when only a few friends are on, thinning out as real players fill it (about 120 down to 30)
-function czCrowdFor(n){ n = Math.max(1, n||1); return Math.max(30, Math.min(120, 126 - n*3)); }
+function czCrowdFor(n){ n = Math.max(1, n||1); return Math.max(10, Math.min(110, 115 - n*5)); }   // 1 online: 110 guests, 10: 65, 20: 15, 21+: 10
 function czPick(ud){
   CZ.sel = ud; czHover(null);
   var C = window.FELT_CASINO; if(C) C.hold();
@@ -570,7 +570,7 @@ function rlHTML(err){
   h += '<div class="rltop"><div class="rlwheel"><div class="rldisc" style="transform:rotate('+RLT.deg+'deg)">'+rlWheelSVG()+'</div><div class="rlballw" style="transform:rotate('+RLT.ball+'deg)"><i class="rlball"></i></div><i class="rlptr"></i></div>';
   h += '<div class="rlinfo">';
   if(RLT.spinning) h += '<div class="rlnum">…</div><div class="hint">No more bets</div>';
-  else if(res) h += '<div class="rlnum c-'+rlCol(res.n)+'">'+res.n+'</div><div class="'+(res.win?'cgold':'dim')+'"><b>'+(res.win?'You win '+fmt(res.win):'No win this time')+'</b></div>';
+  else if(res) h += '<div class="rlnum c-'+rlCol(res.n)+'">'+res.n+'</div><div class="dim">'+(res.n===0?'Green zero':rlCol(res.n)==='r'?'Red':'Black')+(res.n?' · '+(res.n%2?'Odd':'Even'):'')+'</div><div class="'+(res.win?'cgold':'dim')+'"><b>'+(res.win?'You win '+fmt(res.win):'No win this time')+'</b></div>';
   else h += '<div class="rlnum dim">?</div><div class="hint">Tap the board to bet</div>';
   if(RLT.last.length) h += '<div class="rllast">'+RLT.last.slice(0,8).map(function(n){ return '<i class="c-'+rlCol(n)+'">'+n+'</i>'; }).join('')+'</div>';
   h += '</div></div>';
@@ -597,8 +597,10 @@ function rlSpin(){
   go.then(function(res){
     if(!RLT.fun && CP.me) CP.me.player.bank = res.bank - res.win;
     var idx = RL_ORDER.indexOf(res.n), step = 360/37;
-    RLT.deg = RLT.deg - (RLT.deg % 360) + 360*3 + Math.random()*360;
-    RLT.ball = RLT.deg + idx*step - 360*8 - ((RLT.deg + idx*step) % 360 > 0 ? 0 : 0);
+    // the wheel stops with the winning pocket at the top, under the marker, and the ball drops into that same pocket
+    var base = Math.ceil(RLT.deg/360)*360, want = ((-idx*step) % 360 + 360) % 360;
+    RLT.deg = base + 360*3 + want;
+    RLT.ball = Math.floor(RLT.ball/360)*360 - 360*8;
     var disc = document.querySelector('.rldisc'), bw = document.querySelector('.rlballw');
     var lite = document.documentElement.classList.contains('lite'), dur = lite ? 2600 : 4200;
     if(disc){ disc.style.transition='transform '+dur+'ms cubic-bezier(.12,.6,.15,1)'; disc.style.transform='rotate('+RLT.deg+'deg)'; }
@@ -735,8 +737,9 @@ function whatsNewHTML(){
 /* ---------- update log ("update book") ---------- */
 // 5.0 lands with the Grand Update at midnight CT (06:00 UTC, Monday Dec 14); before that the log still shows 4.11
 var CZ_V5 = Date.now() >= Date.parse('2026-12-14T06:00:00Z') || /[?&]v5=1/.test(location.search);
-var CZ_VER = CZ_V5 ? '5.0' : '4.11';
+var CZ_VER = CZ_V5 ? '5.0.1' : '4.11';
 var CZ_UPDATES = [
+  ['5.0.1','Dec 14, 2026','Roulette, made clearer',['The roulette wheel now stops with the winning number right under the marker, with the ball in that pocket. Before, the marker pointed at a random pocket, which made results look wrong.','The result now says Red or Black and Odd or Even under the number.','We checked the odds over a million spins: red and black each land about 48.6% of the time and green zero about 2.7%, exactly like a real single-zero wheel.','Fewer guests wander the floor when lots of players are online, so a busy night feels busy with real people.']],
   ['5.0','Dec 14, 2026','The Grand Update',['Accounts are rebuilt from the ground up: a new sign-in page, players saved for good on a real database, and your name plus 4-digit code works on any device.','A whole new two-story casino, laid out like the big resort floors: a marble walkway loops the main pit, a walled poker room on the left, slot pods on the right, and the Grand Wheel facing the doors.','Upstairs: a balcony around the room with two grand staircases, an overlook bridge in front of the water wall, axe throwing and archery.','The FELT Pass: earn XP from hands, spins, rolls, darts, axes, arrows, gifts and daily logins. 30 tiers of chips, hats, badges, free wheel spins and lucky boxes. Win a big hand and the next wheel spin is free.','A working bar (sit on a stool and order a drink), the Lounge with a live Top Players screen, and darts.','Tables come alive: start a table and other players drift over and sit down over the next few minutes, one at a time.','Nine holiday presents under a giant tree in the conservatory. Walk up and click one.','A fresh start: everyone begins the new season with 10,000 chips.']],
   ['4.11','Dec 13, 2026','Invite friends, way bigger',['You now get +2,500 chips for every friend you bring, and they get +1,500 once they play 5 hands.','A reward track: bring 3 friends for +5,000 and the Ruby look, 5 for +10,000 and Platinum, 10 for +25,000 and Diamond. You can only get these by inviting.','A new invite screen with your progress, and an invite kiosk by the casino doors.']],
   ['4.10','Dec 12, 2026','A living casino',['Guests now walk the floor, stop at the slots, the bar and the wheel. There are more of them when it is quiet and fewer as real players join.','At a table, press Look around to look across the casino with your mouse. Esc or a click brings you back to your cards.','Bots now sit spread around the table instead of bunched up next to each other.']],

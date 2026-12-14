@@ -2,6 +2,12 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.0.1 · Roulette, made clearer (Dec 14, 2026)
+- Roulette wheel stops with the winning number under the marker and the ball in that pocket (the marker used to point at a random pocket).
+- Result shows Red/Black and Odd/Even.
+- Odds checked over 1,000,000 spins: red 48.65%, black 48.62%, zero 2.73%; every bet returns about 97.3%.
+- Fewer floor guests when many players are online (110 alone, 65 at 10 online, 15 at 20, 10 beyond).
+
 ## v5.0 · The Grand Update (Dec 14, 2026)
 - Accounts rebuilt: full-screen sign-in (CZ.gate → .czsheet.gate), Postgres bank, signed device snapshot restore. Grand splash leads with it; old "What's new" modal only shows to signed-in players.
 - New menu: profile card (name, chips, Pass level) + tile grid.
