@@ -124,12 +124,32 @@ function czMount(){
     setTimeout(czGiftArt, 4000);
     czStickInit();
   }catch(e){ console.error(e); czFail(); return; }
-  CZ.meKey = ''; czMe(); czPoll(true); if(CP.authDone && !CP.me) setTimeout(czNeedName, 300);
+  CZ.meKey = ''; czMe(); czPoll(true); czLobbyInit(); if(CP.authDone && !CP.me) setTimeout(czNeedName, 300);
   setTimeout(function(){ var l = $('czLoad'); if(l) l.classList.add('gone'); }, 250);
   if(!CZ.intro){ CZ.intro = true; var seen = null; try{ seen = localStorage.getItem('felt.czTheme'); }catch(e){}
     if(czGrandDue()) setTimeout(czGrand, 600);
     else if(!seen) setTimeout(function(){ if(czIsOn() && !CP.modal && CP.me){ CZ.sheet = null; CP.modal = 'whatsnew'; cRenderModal(); } }, 700);
     else if(cRef() && !CP.me) setTimeout(function(){ if(czIsOn() && !CZ.sheet){ CZ.sheet='auth'; czSheet(); } }, 700); }
+}
+// ---------- other players: send where you are, draw where they are ----------
+var LOBBYP = {last:'', at:0, on:false};
+function czLobbyInit(){
+  if(LOBBYP.on || !window.FELT_NET) return; LOBBYP.on = true;
+  FELT_NET.on('lobby.peers', function(list){
+    var C = window.FELT_CASINO; if(!C || !C.setPeers) return;
+    var myId = CP.me && CP.me.player && CP.me.player.id;
+    C.setPeers(czIsOn() ? (list||[]).filter(function(p){ return p.id !== myId; }) : []);
+  });
+  FELT_NET.onConnect(function(){ LOBBYP.last=''; FELT_NET.emit('lobby.watch'); });
+  FELT_NET.emit('lobby.watch');
+  setInterval(function(){
+    var C = window.FELT_CASINO; if(!C || !CP.me || document.hidden) return;
+    if(!czIsOn()){ if(LOBBYP.last){ FELT_NET.emit('lobby.leave'); LOBBYP.last=''; } return; }
+    var p = C.myPose; if(!p) return;
+    var k = JSON.stringify(p), t = Date.now();
+    if(k===LOBBYP.last && t - LOBBYP.at < 4000) return;
+    LOBBYP.last = k; LOBBYP.at = t; FELT_NET.emit('lobby.pos', p);
+  }, 150);
 }
 // your own character: the look you wear (or a preview while shopping)
 function czMe(force){

@@ -376,6 +376,15 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     return { pass, snap, gifts: giftsOf(st, Date.now()), player: p, onTables, nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
   }
 
+  // ---------- the shared lobby: everyone signed in sees everyone else walking the casino floor ----------
+  let lobbyWas = false;
+  const LOBBY = new Map();   // playerId -> {id, name, look, x, y, z, yaw, sit, t, sid}
+  const num = (v, lo, hi) => { v = +v; return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : 0; };
+  setInterval(() => {
+    const t = Date.now(), list = [];
+    for (const [pid, e] of LOBBY) { if (t - e.t > 15000) { LOBBY.delete(pid); continue; } list.push({ id: e.id, name: e.name, look: looks.get(pid) || e.look, x: e.x, y: e.y, z: e.z, yaw: e.yaw, sit: e.sit }); }
+    if (list.length || lobbyWas) io.to('lobby').volatile.emit('lobby.peers', list); lobbyWas = list.length > 0;
+  }, 250).unref();
   function attach(socket, getUid) {
     const fail = (cb, msg) => cb && cb({ error: msg });
     const wrap = fn => async (m, cb) => { try { await ready; await fn(m || {}, cb); } catch (e) { console.error('comp', e); fail(cb, 'Server problem, try again.'); } };
@@ -515,6 +524,21 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       }
       return fail(cb, 'Unknown action.');
     }));
+    socket.on('lobby.pos', wrap(async (m) => {
+      if (!socket.pid || !m) return;
+      const t = Date.now(); if (t - (socket._lp || 0) < 90) return; socket._lp = t;
+      let e = LOBBY.get(socket.pid);
+      if (!e || e.id !== socket.pid) {
+        const p = await store.get(socket.pid); if (!p) return;
+        e = { id: p.id, name: p.name, look: looks.get(p.id) || SHOP.cleanLook((p.stats || {}).look, (p.stats || {}).owned, p.id) };
+        socket.join('lobby');
+      }
+      Object.assign(e, { x: +num(m.x, -80, 80).toFixed(2), y: +num(m.y, 0, 12).toFixed(2), z: +num(m.z, -80, 80).toFixed(2), yaw: +num(m.yaw, -1e3, 1e3).toFixed(3), sit: m.sit ? String(m.sit).slice(0, 20) : null, t, sid: socket.id });
+      LOBBY.set(socket.pid, e);
+    }));
+    socket.on('lobby.leave', () => { if (socket.pid) { const e = LOBBY.get(socket.pid); if (e && e.sid === socket.id) LOBBY.delete(socket.pid); } });
+    socket.on('lobby.watch', () => socket.join('lobby'));
+    socket.on('disconnect', () => { if (socket.pid) { const e = LOBBY.get(socket.pid); if (e && e.sid === socket.id) LOBBY.delete(socket.pid); } });
     socket.on('disconnect', () => { if (socket.pid) { const n = (onlineP.get(socket.pid) || 1) - 1; if (n > 0) onlineP.set(socket.pid, n); else onlineP.delete(socket.pid); } });
     socket.on('comp.auth', wrap(async (m, cb) => {
       let p = await auth(m.token);
