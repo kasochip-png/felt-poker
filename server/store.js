@@ -24,7 +24,7 @@ const pub = p => p && ({ id: p.id, name: p.name, bank: Number(p.bank), lastSpin:
 
 /* ---------------- Postgres ---------------- */
 // Season reset (Monday grand update): which saved stats survive. Game counters go, cosmetics/friends/invites stay.
-const GAME_STATS = ['in', 'out', 'tables', 'slots', 'slotBest', 'spins', 'rlBest', 'craps', 'rolls', 'crBest', 'pass', 'freeSpins', 'boxes', 'darts', 'dartsBest', 'axeBest', 'archBest'];
+const GAME_STATS = ['in', 'out', 'tables', 'slots', 'slotBest', 'spins', 'rlBest', 'craps', 'rolls', 'crBest', 'pass', 'freeSpins', 'boxes', 'darts', 'dartsBest', 'axeBest', 'archBest', 'pkBest', 'pkRuns'];
 function seasonStats(st, season, mode) {
   const o = Object.assign({}, st || {});
   GAME_STATS.forEach(k => delete o[k]);
@@ -99,6 +99,11 @@ function pgStore(url) {
       for (const x of r.rows) await q('update felt_players set bank=$2, last_spin=0, stats=$3 where id=$1', [x.id, START_BANK, JSON.stringify(seasonStats(x.stats, season, mode))]);
       await q('delete from felt_escrow'); return r.rows.length;
     },
+    // fastest (smallest) saved stat, e.g. Sky Run best times
+    async statTop(key, n) {
+      const r = await q(`select id, name, (stats->>$1)::bigint v from felt_players where (stats->>$1) is not null and (stats->>$1)::bigint > 0 order by v asc limit $2`, [key, n]);
+      return r.rows.map(x => ({ id: x.id, name: x.name, v: Number(x.v) }));
+    },
     async leaderboard(n) {
       const r = await q(`select p.id, p.name, p.bank + coalesce(sum(e.amount),0) total from felt_players p left join felt_escrow e on e.player_id=p.id
         group by p.id order by total desc limit $1`, [n]);
@@ -160,6 +165,9 @@ function fileStore(file) {
       }
       if (mode === 'all') for (const t of Object.keys(D.tokens)) if (!D.players[D.tokens[t]]) delete D.tokens[t];
       D.escrow = {}; save(); return n;
+    },
+    async statTop(key, n) {
+      return Object.values(D.players).filter(p => p.stats && p.stats[key] > 0).map(p => ({ id: p.id, name: p.name, v: p.stats[key] })).sort((a, b) => a.v - b.v).slice(0, n);
     },
     async leaderboard(n) {
       return Object.values(D.players).map(p => ({ id: p.id, name: p.name, total: p.bank + onT(p.id) })).sort((a, b) => b.total - a.total).slice(0, n);

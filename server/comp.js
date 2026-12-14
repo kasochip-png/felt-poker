@@ -689,6 +689,24 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       await addXP(socket.pid, xp);
       cb && cb(Object.assign({ score, best, xp, newBest: score > (st[key] || 0) }, await meOf(socket.pid)));
     }));
+    // Sky Run (the parkour course): free, no chips. The server times the run too, so a finish can't claim
+    // to be faster than the time that really passed since its start.
+    let pkT0 = 0, lastPk = 0;
+    socket.on('comp.parkour', wrap(async (m, cb) => {
+      const top = async () => (await store.statTop('pkBest', 10)).map(x => ({ name: x.name, ms: x.v, me: x.id === socket.pid }));
+      if (m.act === 'top') return cb && cb({ top: await top() });
+      if (!socket.pid) return fail(cb, 'signed_out');
+      if (m.act === 'start') { pkT0 = Date.now(); return cb && cb({ ok: true }); }
+      if (m.act !== 'finish') return fail(cb, 'Unknown.');
+      const t = Date.now(), srv = pkT0 ? t - pkT0 : 0; pkT0 = 0;
+      if (!srv || t - lastPk < 5000) return fail(cb, 'Run not timed.'); lastPk = t;
+      let ms = Math.round(+m.ms || 0); if (ms < srv - 2500) ms = srv - 1500;   // network delay is fine, a made-up time isn't
+      if (ms < 8000 || ms > 30 * 60000) return fail(cb, 'Run not timed.');
+      const p = await store.get(socket.pid), st = (p && p.stats) || {}, old = st.pkBest || 0, best = old ? Math.min(old, ms) : ms, runs = (st.pkRuns || 0) + 1;
+      await store.stat(socket.pid, { pkBest: best, pkRuns: runs });
+      const xp = runs <= 3 ? 40 : 15; await addXP(socket.pid, xp);
+      cb && cb(Object.assign({ ms, best, newBest: !old || ms < old, xp, top: await top() }, await meOf(socket.pid)));
+    }));
     socket.on('comp.leaders', wrap(async (m, cb) => { cb && cb({ leaders: await store.leaderboard(25) }); }));
     socket.on('comp.create', wrap(async (m, cb) => {
       if (!socket.pid) return fail(cb, 'signed_out');
