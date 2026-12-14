@@ -877,7 +877,12 @@ function expertDecide(st, i, rnd){
 function botDecide(st, i, rnd){
   rnd = rnd || Math.random;
   var s = st.seats[i], L = legal(st,i); if(!L) return null;
-  if(skillOf(st, s)==='expert' && st.bettingRound!=='preflop' && s.cards) return expertDecide(st, i, rnd);
+  if(skillOf(st, s)==='expert' && st.bettingRound!=='preflop' && s.cards){
+    // the expert's checked-to branch can pick a bet even when raising is closed (everyone else all-in, raise cap): check instead
+    var xd = expertDecide(st, i, rnd);
+    if(xd && (xd.type==='bet'||xd.type==='raise'||xd.type==='allin') && !L.canRaise) xd = {type: L.canCheck ? 'check' : 'call'};
+    return xd;
+  }
   var style = BOT_STYLES.filter(function(x){ return x.key===s.style; })[0] || BOT_STYLES[1];
   var sk = skillOf(st, s), P = SKILL_P[sk] || SKILL_P.regular;
   var nLive = Math.max(1, liveIdx(st).length-1);
@@ -1089,6 +1094,7 @@ function bjAct(st, i, type, now){
     var v = bjValue(h.cards).total;
     markAction(st,i,'Hit',now);
     if(v>21){ h.done=true; h.result='bust'; markAction(st,i,'Bust',now); logMsg(st, seatName(st,i)+' busts with '+v+'.'); }
+    else if(st.settings.charlie && h.cards.length>=6){ h.done=true; h.charlie=true; markAction(st,i,'6-Card Charlie',now); logMsg(st, seatName(st,i)+' has a 6-Card Charlie ('+v+').'); }
     else if(v===21) h.done=true;
   } else if(type==='stand'){
     h.done=true; markAction(st,i,'Stand '+bjValue(h.cards).total,now);
@@ -1117,7 +1123,7 @@ function bjDealerStep(st, now){
   if(st.phase!=='dealer') return null;
   var anyLive = st.seats.some(function(s){ return s && s.hands && s.hands.some(function(h){ return h.result!=='bust' && !(h.bj); }); });
   var v = bjValue(st.dealer.cards);
-  if(anyLive && v.total<17){
+  if(anyLive && (v.total<17 || (st.settings.h17 && v.total===17 && v.soft))){
     st.dealer.cards.push(bjDraw(st)); st.dealerStepAt=now;
     return st;
   }
@@ -1135,6 +1141,7 @@ function bjSettle(st, now){
       else if(pbj && !dbj){ h.result='bj'; h.payout = h.bet + Math.floor(h.bet*1.5); }
       else if(pbj && dbj){ h.result='push'; h.payout=h.bet; }
       else if(dbj){ h.result='lose'; h.payout=0; }
+      else if(h.charlie){ h.result='win'; h.payout=h.bet*2; }
       else if(d>21 || v>d){ h.result='win'; h.payout=h.bet*2; }
       else if(v===d){ h.result='push'; h.payout=h.bet; }
       else { h.result='lose'; h.payout=0; }
@@ -1291,7 +1298,7 @@ function ibAct(st, i, type, amount, now){
     s.stats.won++; s.stats.best=Math.max(s.stats.best, amount);
     markAction(st, i, 'Win +'+fmt(amount), now); logMsg(st, seatName(st,i)+' bets '+fmt(amount)+', draws '+cardStr(c)+' and wins '+fmt(amount)+'.');
   } else if(c.r===ib.lo.r || c.r===ib.hi.r){
-    var extra = Math.min(amount, s.stack); s.stack -= extra; st.pot += amount+extra; ib.outcome='post'; ib.paid=-(amount+extra);
+    var extra = st.settings.mercy ? 0 : Math.min(amount, s.stack); s.stack -= extra; st.pot += amount+extra; ib.outcome='post'; ib.paid=-(amount+extra);
     markAction(st, i, 'Post −'+fmt(amount+extra), now); logMsg(st, seatName(st,i)+' bets '+fmt(amount)+', hits the post with '+cardStr(c)+' and pays '+fmt(amount+extra)+'.');
   } else {
     st.pot += amount; ib.outcome='lose'; ib.paid=-amount;
@@ -1325,7 +1332,7 @@ function ibBotDecide(st, i, rnd){
   rnd = rnd || Math.random;
   var Lg = ibLegal(st, i); if(!Lg || !Lg.canBet) return {type:'pass'};
   var s = st.seats[i], P = proOf(s), sk = skillOf(st, s), o = ibOdds(st);
-  var ev = o.win - o.lose - 2*o.post;           // per chip bet
+  var ev = o.win - o.lose - (st.settings.mercy?1:2)*o.post;           // per chip bet (mercy rule: a post costs 1x)
   var wild = P ? ((P.x && P.x.bluff) || 1) : 1, oops = (P && P.x && P.x.oops) || 1;
   if(sk==='beginner' || (oops>1 && rnd()<0.3)){
     if(o.win < 0.3 && rnd()<0.6) return {type:'pass'};

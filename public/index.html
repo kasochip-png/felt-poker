@@ -2381,7 +2381,12 @@ function expertDecide(st, i, rnd){
 function botDecide(st, i, rnd){
   rnd = rnd || Math.random;
   var s = st.seats[i], L = legal(st,i); if(!L) return null;
-  if(skillOf(st, s)==='expert' && st.bettingRound!=='preflop' && s.cards) return expertDecide(st, i, rnd);
+  if(skillOf(st, s)==='expert' && st.bettingRound!=='preflop' && s.cards){
+    // the expert's checked-to branch can pick a bet even when raising is closed (everyone else all-in, raise cap): check instead
+    var xd = expertDecide(st, i, rnd);
+    if(xd && (xd.type==='bet'||xd.type==='raise'||xd.type==='allin') && !L.canRaise) xd = {type: L.canCheck ? 'check' : 'call'};
+    return xd;
+  }
   var style = BOT_STYLES.filter(function(x){ return x.key===s.style; })[0] || BOT_STYLES[1];
   var sk = skillOf(st, s), P = SKILL_P[sk] || SKILL_P.regular;
   var nLive = Math.max(1, liveIdx(st).length-1);
@@ -2593,6 +2598,7 @@ function bjAct(st, i, type, now){
     var v = bjValue(h.cards).total;
     markAction(st,i,'Hit',now);
     if(v>21){ h.done=true; h.result='bust'; markAction(st,i,'Bust',now); logMsg(st, seatName(st,i)+' busts with '+v+'.'); }
+    else if(st.settings.charlie && h.cards.length>=6){ h.done=true; h.charlie=true; markAction(st,i,'6-Card Charlie',now); logMsg(st, seatName(st,i)+' has a 6-Card Charlie ('+v+').'); }
     else if(v===21) h.done=true;
   } else if(type==='stand'){
     h.done=true; markAction(st,i,'Stand '+bjValue(h.cards).total,now);
@@ -2621,7 +2627,7 @@ function bjDealerStep(st, now){
   if(st.phase!=='dealer') return null;
   var anyLive = st.seats.some(function(s){ return s && s.hands && s.hands.some(function(h){ return h.result!=='bust' && !(h.bj); }); });
   var v = bjValue(st.dealer.cards);
-  if(anyLive && v.total<17){
+  if(anyLive && (v.total<17 || (st.settings.h17 && v.total===17 && v.soft))){
     st.dealer.cards.push(bjDraw(st)); st.dealerStepAt=now;
     return st;
   }
@@ -2639,6 +2645,7 @@ function bjSettle(st, now){
       else if(pbj && !dbj){ h.result='bj'; h.payout = h.bet + Math.floor(h.bet*1.5); }
       else if(pbj && dbj){ h.result='push'; h.payout=h.bet; }
       else if(dbj){ h.result='lose'; h.payout=0; }
+      else if(h.charlie){ h.result='win'; h.payout=h.bet*2; }
       else if(d>21 || v>d){ h.result='win'; h.payout=h.bet*2; }
       else if(v===d){ h.result='push'; h.payout=h.bet; }
       else { h.result='lose'; h.payout=0; }
@@ -2795,7 +2802,7 @@ function ibAct(st, i, type, amount, now){
     s.stats.won++; s.stats.best=Math.max(s.stats.best, amount);
     markAction(st, i, 'Win +'+fmt(amount), now); logMsg(st, seatName(st,i)+' bets '+fmt(amount)+', draws '+cardStr(c)+' and wins '+fmt(amount)+'.');
   } else if(c.r===ib.lo.r || c.r===ib.hi.r){
-    var extra = Math.min(amount, s.stack); s.stack -= extra; st.pot += amount+extra; ib.outcome='post'; ib.paid=-(amount+extra);
+    var extra = st.settings.mercy ? 0 : Math.min(amount, s.stack); s.stack -= extra; st.pot += amount+extra; ib.outcome='post'; ib.paid=-(amount+extra);
     markAction(st, i, 'Post −'+fmt(amount+extra), now); logMsg(st, seatName(st,i)+' bets '+fmt(amount)+', hits the post with '+cardStr(c)+' and pays '+fmt(amount+extra)+'.');
   } else {
     st.pot += amount; ib.outcome='lose'; ib.paid=-amount;
@@ -2829,7 +2836,7 @@ function ibBotDecide(st, i, rnd){
   rnd = rnd || Math.random;
   var Lg = ibLegal(st, i); if(!Lg || !Lg.canBet) return {type:'pass'};
   var s = st.seats[i], P = proOf(s), sk = skillOf(st, s), o = ibOdds(st);
-  var ev = o.win - o.lose - 2*o.post;           // per chip bet
+  var ev = o.win - o.lose - (st.settings.mercy?1:2)*o.post;           // per chip bet (mercy rule: a post costs 1x)
   var wild = P ? ((P.x && P.x.bluff) || 1) : 1, oops = (P && P.x && P.x.oops) || 1;
   if(sk==='beginner' || (oops>1 && rnd()<0.3)){
     if(o.win < 0.3 && rnd()<0.6) return {type:'pass'};
@@ -2990,7 +2997,7 @@ var DB=null, USER=null, MY_ID=null, HOLDER='', LOCK_OK=true, CAN_WRITE=true;
 var PROF = {};
 var L = {view:(/[?&]ref=/.test(location.search) && !/#room-/.test(location.hash) ? 'comp' : 'home'), screen:'boot', code:'', room:null, unsub:null, punsub:null, presence:{}, err:'', toast:null, tab:'players',
   modal:null, raise:0, pre:null, preKey:'', preDone:-1, joining:false, createGame:PREF.game||'poker', autoSeatTried:false, loadTimer:null, stale:false};
-var FORM = {code:'', stack:1000, sb:5, bb:10, minBet:10, maxBet:500, ante:10, bots:3, skill:'mixed', listed:true, rebuys:true};
+var FORM = {code:'', stack:1000, sb:5, bb:10, minBet:10, maxBet:500, ante:10, bots:3, skill:'mixed', listed:true, rebuys:true, h17:false, charlie:false, mercy:false};
 
 function nameOf(id){ var p=PROF[id]; return (p && p.name) || 'Player'; }
 function seatLabel(s){ return !s ? '' : (s.bot ? s.botName : nameOf(s.id)); }
@@ -3423,10 +3430,10 @@ function createRoom(tries){
     settings = {startingStack:stack, smallBlind:sb, bigBlind:bb, turnSeconds:30, autoDeal:true, botLevel:FORM.skill||'mixed', botRebuy:FORM.rebuys!==false, rebuys:FORM.rebuys!==false, listed:!!FORM.listed};
   } else if(g==='inbetween'){
     var an = FE.clamp(parseInt(FORM.ante,10)||10, 1, 100000);
-    settings = {startingStack:stack, ante:an, turnSeconds:30, autoDeal:true, botLevel:FORM.skill||'mixed', botRebuy:FORM.rebuys!==false, rebuys:FORM.rebuys!==false, listed:!!FORM.listed};
+    settings = {startingStack:stack, ante:an, turnSeconds:30, autoDeal:true, botLevel:FORM.skill||'mixed', botRebuy:FORM.rebuys!==false, rebuys:FORM.rebuys!==false, listed:!!FORM.listed, mercy:!!FORM.mercy};
   } else {
     var mn = FE.clamp(parseInt(FORM.minBet,10)||10, 1, 100000), mx = FE.clamp(parseInt(FORM.maxBet,10)||500, mn, 1000000);
-    settings = {startingStack:stack, minBet:mn, maxBet:mx, decks:6, turnSeconds:30, autoDeal:true, botLevel:FORM.skill||'mixed', botRebuy:FORM.rebuys!==false, rebuys:FORM.rebuys!==false, listed:!!FORM.listed};
+    settings = {startingStack:stack, minBet:mn, maxBet:mx, decks:6, turnSeconds:30, autoDeal:true, botLevel:FORM.skill||'mixed', botRebuy:FORM.rebuys!==false, rebuys:FORM.rebuys!==false, listed:!!FORM.listed, h17:!!FORM.h17, charlie:!!FORM.charlie};
   }
   var code = genCode();
   var room = FE.freshRoom(g, code, MY_ID, null, settings, t);
@@ -3812,6 +3819,8 @@ function renderLanding(){
       else { h += fld('Min bet','minBet',FORM.minBet) + fld('Max bet','maxBet',FORM.maxBet); }
       h += '</div>';
       if(window.FELT_WEB) h += '<div class="togs"><label><input type="checkbox" id="rebuysIn"'+(FORM.rebuys?' checked':'')+'> <b>Allow re-buys</b><span>Off = last one standing wins</span></label></div>';
+      if(g==='blackjack') h += '<div class="togs"><label><input type="checkbox" data-tog="h17"'+(FORM.h17?' checked':'')+'> <b>Dealer hits soft 17</b><span>Vegas Strip rule. Off = dealer stands on all 17s</span></label><label><input type="checkbox" data-tog="charlie"'+(FORM.charlie?' checked':'')+'> <b>6-Card Charlie</b><span>Six cards without busting wins</span></label></div>';
+      if(g==='inbetween') h += '<div class="togs"><label><input type="checkbox" data-tog="mercy"'+(FORM.mercy?' checked':'')+'> <b>Mercy rule</b><span>Hitting a post costs your bet, not double</span></label></div>';
       h += '</details>';
       h += '<button class="btn gold wide" id="createBtn" '+(L.joining?'disabled':'')+'>'+(L.joining?'Opening…':'Open the table')+'</button>';
     }
@@ -3838,6 +3847,7 @@ function renderLanding(){
     $('skillIn').addEventListener('change', function(e){ FORM.skill = e.target.value; });
     if($('listedIn')) $('listedIn').addEventListener('change', function(e){ FORM.listed = e.target.checked; });
     if($('rebuysIn')) $('rebuysIn').addEventListener('change', function(e){ FORM.rebuys = e.target.checked; });
+    document.querySelectorAll('[data-tog]').forEach(function(el){ el.addEventListener('change', function(){ FORM[el.getAttribute('data-tog')] = el.checked; }); });
     var md = document.querySelector('details.more'); if(md) md.addEventListener('toggle', function(){ L.moreOpen = md.open; });
     document.querySelectorAll('[data-g]').forEach(function(el){ el.addEventListener('click', function(){ L.createGame = el.getAttribute('data-g'); PREF.game=L.createGame; savePref(); if(L.createGame==='blackjack' && +FORM.bots>4) FORM.bots=2; if(L.createGame==='inbetween' && +FORM.bots>5) FORM.bots=3; renderLanding(); }); });
     $('createBtn').addEventListener('click', createRoom);
@@ -4209,6 +4219,7 @@ function seatTag(room, s, i){
     if(s.stack<=0 && !s.inHand) return 'Busted';
     if(room.phase==='hand' && room.sbSeat===i) return 'SB';
     if(room.phase==='hand' && room.bbSeat===i) return 'BB';
+    if(room.phase==='hand'){ var ps = posLabel(room, i); if(ps) return ps; }
   } else {
     if((room.phase==='playing'||room.phase==='dealer') && !(s.hands&&s.hands.length)) return 'Next round';
     if(room.phase==='betting' && s.ready) return 'Ready';
@@ -4217,6 +4228,22 @@ function seatTag(room, s, i){
   return '';
 }
 
+// table position for the current hand (idea #60): UTG, UTG+1, MP, HJ, CO, BTN. SB and BB are labelled above.
+function posLabel(room, i){
+  var n = room.seats.length, order = [];
+  if(!(room.dealerSeat>=0)) return '';
+  for(var k=1; k<=n; k++){ var j = (room.dealerSeat+k)%n, z = room.seats[j]; if(z && z.inHand) order.push(j); }   // SB, BB, UTG … BTN last
+  var m = order.length, idx = order.indexOf(i);
+  if(idx<0 || m<3) return '';
+  if(idx===m-1) return 'BTN';
+  if(idx<2) return '';
+  var fromBtn = m-1-idx;
+  if(fromBtn===1) return 'CO';
+  if(fromBtn===2 && m>=6) return 'HJ';
+  if(idx===2) return 'UTG';
+  if(idx===3 && m>=8) return 'UTG+1';
+  return 'MP';
+}
 function bjStage(room){
   var me = mySeat(room), rd = room.round, R = room.result;
   var h = '<div class="plane"><div class="rail"></div><div class="felt bj"><div class="bjarc"></div><div class="mark">BLACKJACK PAYS 3 TO 2 · DEALER STANDS ON ALL 17s</div></div>';
@@ -4809,13 +4836,13 @@ function renderModal(room){
     h += '<li>On your turn you get two face-up cards, the <b>posts</b>.</li>';
     h += '<li>Bet any amount from the ante up to the whole pot, or pass for free.</li>';
     h += '<li>Next card <b>strictly between</b> the posts: you take your bet from the pot. Outside: your bet goes into the pot.</li>';
-    h += '<li>Card <b>matches a post</b>: you pay double your bet into the pot.</li>';
+    h += '<li>Card <b>matches a post</b>: '+(room.settings.mercy?'you pay your bet into the pot (mercy rule is on at this table).':'you pay double your bet into the pot.')+'</li>';
     h += '<li>A <b>pair</b> of posts pays you two antes. Posts right next to each other (like 6 and 7) mean no card can win, so the turn passes.</li>';
     h += '<li>Aces are always high. The win and post odds on your turn count the cards already used from the deck.</li></ol>';
     h += '<button class="btn ghost wide" data-a="close">Close</button></div></div>';
   } else if(m==='rules'){
     h = '<div class="modal" data-a="close"><div class="box" data-stop="1"><h3>Blackjack rules at this table</h3>';
-    h += '<div class="fine" style="color:var(--dim);font-size:14px;margin:0">Six-deck shoe, reshuffled when three quarters are used. Blackjack pays 3 to 2. Dealer stands on all 17s and peeks for blackjack with an Ace or ten showing. Double on any first two cards, including after a split. Split up to four hands; split Aces get one card each. A 21 after a split is not a blackjack.</div>';
+    h += '<div class="fine" style="color:var(--dim);font-size:14px;margin:0">Six-deck shoe, reshuffled when three quarters are used. Blackjack pays 3 to 2. '+(room.settings.h17?'Dealer hits soft 17 and stands on hard 17.':'Dealer stands on all 17s.')+' Dealer peeks for blackjack with an Ace or ten showing.'+(room.settings.charlie?' 6-Card Charlie: six cards without busting wins, unless the dealer has blackjack.':'')+' Double on any first two cards, including after a split. Split up to four hands; split Aces get one card each. A 21 after a split is not a blackjack.</div>';
     h += '<p class="fine">Turn on strategy hints in settings to see what perfect basic strategy would do on every hand, and the card counter to practise the Hi-Lo count.</p><button class="btn ghost wide" data-a="close">Close</button></div></div>';
   } else if(m==='leave'){
     var i = mySeat(room);

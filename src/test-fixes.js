@@ -57,4 +57,32 @@ var K = FE.freshRoom('inbetween','IB','h0','P0',{startingStack:1000, ante:10},0)
 K.seats[1]=FE.newSeat({id:'h1',name:'P1',stack:1000}); FE.ibStart(K,0);
 if(K.phase==='turn'){ var kr = FE.ibAct(K, K.ib.seat, 'bet', NaN, 0); ok(kr.error, 'NaN In-Between bet refused'); }
 var o = FE.ibOdds(K); ok(!o || (o.win>=0 && o.post>=0 && o.lose>=0), 'odds stay between 0 and 1');
+// Host rules: dealer hits soft 17, 6-Card Charlie, In-Between mercy rule
+function C(r,su){ return {r:r, s:su||'s'}; }
+function dealerOn(h17){
+  var b = bjRoom(2); b.settings.h17 = h17; b = FE.bjStartBetting(b,0).state; FE.bjBet(b,0,10); FE.bjBet(b,1,10); FE.bjReady(b,0); FE.bjReady(b,1); FE.bjDeal(b,0);
+  b.seats.forEach(function(z){ if(z && z.hands) z.hands.forEach(function(hh){ hh.cards=[C(10),C(8,'h')]; hh.done=true; hh.bj=false; hh.result=null; }); });
+  b.dealer.cards = [C(14,'h'), C(6,'d')]; b.phase='dealer'; b.shoe.push(C(2,'c')); return b;
+}
+var d1 = dealerOn(true); FE.bjDealerStep(d1, 0); ok(d1.dealer.cards.length===3, 'H17 on: dealer hits soft 17');
+var d2 = dealerOn(false); FE.bjDealerStep(d2, 0); ok(d2.dealer.cards.length===2 && d2.phase==='settled', 'H17 off: dealer stands on soft 17');
+var ch = bjRoom(2); ch.settings.charlie = true; ch = FE.bjStartBetting(ch,0).state; FE.bjBet(ch,0,10); FE.bjBet(ch,1,10); FE.bjReady(ch,0); FE.bjReady(ch,1); FE.bjDeal(ch,0);
+ok(ch.phase==='playing', 'charlie test table dealt');
+if(ch.phase==='playing'){
+  var ts = ch.turn.seat, th = ch.seats[ts].hands[ch.turn.hand]; th.cards=[C(2),C(2,'h'),C(2,'d'),C(3),C(3,'h')]; th.bj=false; ch.shoe.push(C(4,'c'));
+  FE.bjAct(ch, ts, 'hit', 0); ok(th.charlie && th.done && th.cards.length===6, '6-Card Charlie ends the hand at six cards');
+  var st0 = ch.seats[ts].stack; ch.dealer.cards=[C(10),C(9,'h')];
+  ch.seats.forEach(function(z,zi){ if(z && z.hands) z.hands.forEach(function(hh){ hh.done=true; }); });
+  FE.bjSettle(ch, 0); ok(th.result==='win' && ch.seats[ts].stack===st0+20, 'Charlie beats a dealer 19 even though 16 < 19');
+}
+function ibPost(mercy){
+  var M = FE.freshRoom('inbetween','IB','h0','P0',{startingStack:1000, ante:10, mercy:mercy},0);
+  M.seats[1]=FE.newSeat({id:'h1',name:'P1',stack:1000}); FE.ibStart(M,0);
+  if(!M.ib) return null;
+  M.phase = 'turn'; M.ib.outcome = null; M.ib.paid = 0; M.ib.lo = C(4); M.ib.hi = C(10,'h'); M.deck.push(C(4,'d'));
+  var si = M.ib.seat, before = M.seats[si].stack; FE.ibAct(M, si, 'bet', 10, 0); return before - M.seats[si].stack;
+}
+var pm = ibPost(true), pn = ibPost(false); ok(pm!==null && pn!==null, 'mercy test tables started');
+ok(pm===null || pm===10, 'mercy rule: hitting a post costs the bet once ('+pm+')');
+ok(pn===null || pn===20, 'normal rule: hitting a post costs double ('+pn+')');
 console.log('FIX CHECKS PASSED: '+pass+' assertions');

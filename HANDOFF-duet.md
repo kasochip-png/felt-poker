@@ -31,6 +31,11 @@ Kason's top complaints were done first. "#N" below is the bug number in the game
 - Tests: new `src/test-fixes.js` (in `npm test`) covers the engine fixes; `e2e/live-server.js` covers the online list. Latest `npm test`: 192,016 + 5,266 fix checks + 1,001,278 sim checks all passed; syntax check of every built script clean.
 - Seated menus (partial, next commit): table hotkeys (F/C/R, H/S/D/P, P/B) no longer fire while a casino menu like slots or the shop is open on top of the table, and never on Ctrl/Cmd/Alt combos, so Ctrl+C no longer Calls (#82). "You win the table!" now needs at least two seated players, so sitting alone no longer shows it (#81). I couldn't open a browser here, so other seated-menu problems Kason meant are still unchecked; #85 not done.
 - Peter's requests: leaderboard hides players under 5,000 chips (server `comp.leaders`, env LEAD_MIN, hint text in the Leaderboard window); slots now take a 1,000-chip bet (server SLOT_BETS and the bet buttons). "Themed slots" not done.
+- List #75 (dealer hits soft 17) and #74 (6-Card Charlie): host toggles for Blackjack under "Chips, blinds and re-buys" on the Host a table screen; settings `h17` and `charlie`, off by default, rules window says which is on. Charlie loses to a dealer blackjack, beats everything else.
+- List #93 (In-Between mercy rule): host toggle, setting `mercy`; hitting a post costs the bet once instead of double; bots' odds use it; rules window says so.
+- List #60 (positional labels): seat tags show UTG, UTG+1, MP, HJ, CO, BTN during a Hold'em hand (SB/BB were already there).
+- Found by the sim: an expert bot could try to bet when raising was closed (everyone else all-in), which threw "You can only call or fold here" about 1 run in 5. Fixed in botDecide.
+- Tests for all of the above are in `src/test-fixes.js` (H17 on/off, Charlie, mercy on/off).
 - Still to do from the list: the rest, and a real browser pass on everything above.
 
 ## What's left for the Poker threads
