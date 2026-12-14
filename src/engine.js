@@ -993,14 +993,15 @@ function bjStartBetting(st, now){
   st.seats.forEach(function(s){
     if(!s) return;
     s.hands=[]; s.bjBet=0; s.ready=false;
-    if(s.bot && !s.sittingOut){
-      var mb = st.settings.minBet, opts=[1,1,2,2,3,4,5];
-      var b = mb*opts[randInt(opts.length)];
-      b = Math.min(b, st.settings.maxBet, s.stack);
-      if(b>=mb){ s.bjBet=b; s.ready=true; }
-    }
+    if(s.bot && !s.sittingOut) bjBotBet(st, s);
   });
   return {state:st};
+}
+// a bot's bet for this round (also used when a bot sits down while bets are open, so it doesn't sit there doing nothing)
+function bjBotBet(st, s){
+  var mb = st.settings.minBet, opts=[1,1,2,2,3,4,5];
+  var b = Math.min(mb*opts[randInt(opts.length)], st.settings.maxBet, s.stack);
+  if(b>=mb){ s.bjBet=b; s.ready=true; }
 }
 function bjBet(st, i, amount){
   if(st.phase!=='betting') return {error:'Betting is closed.'};
@@ -1202,7 +1203,9 @@ function bjBotMove(st, i, rnd){
    When the pot is empty, everyone antes again. */
 var IB_SEATS = 6;
 function ibActive(st){ return idxs(st).filter(function(i){ var s=st.seats[i]; return s && !s.sittingOut && !s.away && s.stack>0; }); }
-function ibDraw(st){ if(!st.deck || st.deck.length<3){ st.deck = shuffle(buildDeck(1)); logMsg(st, 'Fresh deck shuffled.'); } return st.deck.pop(); }
+function ibFresh(st){ st.deck = shuffle(buildDeck(1)); logMsg(st, 'Fresh deck shuffled.'); }
+// the deck is only ever reshuffled before the two posts are dealt, so the middle card always comes from the same deck the odds were shown for
+function ibDraw(st){ if(!st.deck || !st.deck.length) ibFresh(st); return st.deck.pop(); }
 function ibAnte(st){
   var a = st.settings.ante||10, n=0;
   st.seats.forEach(function(s, i){
@@ -1225,6 +1228,7 @@ function ibStart(st, now){
 }
 function ibTurn(st, i, now){
   var s = st.seats[i];
+  if(!st.deck || st.deck.length<3) ibFresh(st);
   var a = ibDraw(st), b = ibDraw(st);
   if(a.r > b.r){ var t=a; a=b; b=t; }
   st.handNumber = (st.handNumber||0)+1; st.turnId = (st.turnId||0)+1; st.turnStartedAt = now;
@@ -1335,7 +1339,7 @@ return {
   runoutStep:runoutStep, pokerTimeout:pokerTimeout, botDecide:botDecide, markAction:markAction,
   botBanter:botBanter, botSay:botSay, rotateBot:rotateBot, bjValue:bjValue, isBJ:isBJ, cardVal:cardVal, bjStartBetting:bjStartBetting, bjBet:bjBet, bjReady:bjReady,
   bjAllReady:bjAllReady, bjDeal:bjDeal, bjAct:bjAct, bjLegal:bjLegal, bjDealerStep:bjDealerStep,
-  bjSettle:bjSettle, bjTimeout:bjTimeout, bjBasic:bjBasic, bjShuffle:bjShuffle
+  bjSettle:bjSettle, bjTimeout:bjTimeout, bjBotBet:bjBotBet, bjBasic:bjBasic, bjShuffle:bjShuffle
 };
 })();
 if(typeof module!=='undefined') module.exports = FE;

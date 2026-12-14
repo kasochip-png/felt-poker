@@ -174,12 +174,15 @@ function chipStack(P, x, z, n, ci, y0) {
   for (let i = 0; i < n; i++) inst('chip' + ci, () => new THREE.CylinderGeometry(0.115, 0.115, 0.034, 24), M.chips[ci % M.chips.length],
     P.clone().multiply(M4(x + (Math.random() - .5) * 0.012, (y0 || 1.0) + 0.017 + i * 0.035, z + (Math.random() - .5) * 0.012, 0, Math.random() * 6, 0)), { noShadow: true });
 }
-const SUITS = ['♠', '♥', '♦', '♣'], RANKS = ['A', 'K', 'Q', 'J', '10', '9', '7'];
+const SUITS = ['♠', '♥', '♦', '♣'], RANKS = ['A', 'K', 'Q', 'J', '10', '9', '8', '7', '6', '5', '4', '3', '2'];
+// decorative cards on the empty tables come off one shuffled deck, so the same card never shows twice on a table
+let propDeck = [];
+function propCard() { if (!propDeck.length) { for (const r of RANKS) for (const s of SUITS) propDeck.push(r + s); for (let i = propDeck.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [propDeck[i], propDeck[j]] = [propDeck[j], propDeck[i]]; } } return propDeck.pop(); }
 function card(parent, x, z, ry, faceUp, y) {
   let mat = M.cardBack;
-  if (faceUp) { const k = RANKS[Math.random() * RANKS.length | 0] + SUITS[Math.random() * 4 | 0]; if (!cardCache.has(k)) cardCache.set(k, new THREE.MeshStandardMaterial({ map: cardTex(k.slice(0, -1), k.slice(-1)), roughness: 0.5 })); mat = cardCache.get(k); }
+  if (faceUp) { const k = propCard(); if (!cardCache.has(k)) cardCache.set(k, new THREE.MeshStandardMaterial({ map: cardTex(k.slice(0, -1), k.slice(-1)), roughness: 0.5 })); mat = cardCache.get(k); }
   const c = new THREE.Mesh(M.cardGeo, [M.cardBack, M.cardBack, mat, M.cardBack, M.cardBack, M.cardBack]);
-  c.position.set(x, (y || 1.0) + 0.006, z); c.rotation.y = ry; parent.add(c); return c;
+  c.position.set(x, (y || 1.0) + 0.006, z); c.rotation.y = ry; c.userData.prop = true; parent.add(c); return c;
 }
 function chair(P, x, z, ry) {
   const C = P.clone().multiply(M4(x, 0, z, 0, ry, 0));
@@ -349,7 +352,7 @@ function nameTag(parent, text, x, y, z, col, sub) {
 }
 
 /* ---------------- tables ---------------- */
-function tableGroup(x, z, info) { const g = new THREE.Group(); g.position.set(x, 0, z); g.userData = info; add(g); picks.push(g); g.updateMatrixWorld(); g.userData.P = g.matrixWorld.clone(); return g; }
+function tableGroup(x, z, info) { propDeck = []; const g = new THREE.Group(); g.position.set(x, 0, z); g.userData = info; add(g); picks.push(g); g.updateMatrixWorld(); g.userData.P = g.matrixWorld.clone(); return g; }
 function hoverRing(g, sx, sz) { const r = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 72), M.ring.clone()); r.rotation.x = -Math.PI / 2; r.scale.set(sx, sz, 1); r.position.y = 0.03; g.add(r); g.userData.ring = r; }
 function sign(text, x, y, z, col, w, ry) { const sg = new THREE.Mesh(new THREE.PlaneGeometry(w || 4.2, (w || 4.2) / 4), new THREE.MeshBasicMaterial({ map: signTex(text, col), transparent: true, toneMapped: false, depthWrite: false })); sg.position.set(x, y, z); if (ry) sg.rotation.y = ry; add(sg); return sg; }
 // premium trim shared by the tables: a gold inlay line, brass cup holders, and a soft light strip under the rail
@@ -402,7 +405,7 @@ function bjFeltTex() {
     arcText('BLACKJACK PAYS 3 TO 2', 200, 30, 0.8);
     arcText('DEALER MUST DRAW TO 16 AND STAND ON ALL 17s', 262, 17, 0.55);
     g.strokeStyle = gold + '.5)'; g.lineWidth = 2; g.beginPath(); g.arc(cx, cy, 300, 0, Math.PI); g.stroke();
-    arcText('INSURANCE PAYS 2 TO 1', 328, 17, 0.55);
+    arcText('SIX DECK SHOE  ·  DOUBLE AFTER SPLIT', 328, 17, 0.55);   // FELT has no insurance bet, so the cloth doesn't offer it
     g.beginPath(); g.arc(cx, cy, 352, 0, Math.PI); g.stroke();
     // five betting circles
     for (let i = 0; i < 5; i++) { const a = (i + 0.5) / 5 * Math.PI, r = 420; const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
@@ -1860,6 +1863,8 @@ function backdrop(game, code) {
   const base = Math.atan2(dir.y, Math.hypot(dir.x, dir.z));
   if (liveGroup) liveGroup.visible = false;
   bd = { hidden: [], table: t, fp, pos, yaw: 0, pitch: base, ty: 0, tp: base, base, rel: 0 };
+  // the real game's cards are drawn on this table now, so the decorative cards come off it (no fake cards next to your real ones)
+  if (t) t.traverse(o => { if (o.userData.prop && o.visible) { o.visible = false; bd.hidden.push(o); } });
   camAnim = null; cam.position.copy(pos); cam.fov = tall ? 62 : 46; applyInset(); bdAim(1);
   // back the camera off until the whole table (chairs included) fits above the controls at the bottom
   if (t) { const back = pos.clone().sub(aim).normalize().multiplyScalar(0.2), v = new THREE.Vector3(), pts = (t.userData.seats || []).map(([sx, sz]) => { const w = new THREE.Vector3(sx, 0, sz).applyMatrix4(t.userData.P); return [w.x, w.z]; });
