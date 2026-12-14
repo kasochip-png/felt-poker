@@ -283,13 +283,14 @@ function conservatory5() {
   const flowers = [0xc8202f, 0xf4efe6, 0xe0457b, 0xffc94a];
   const bedAt = (x, z, w, d, k) => {
     const b = new THREE.Mesh(new RoundedBoxGeometry(w, 0.6, d, 3, 0.1), pot); b.position.set(x, 0.3, z); add(shadowy(b));
-    for (let i = 0; i < Math.round(w * d * 2.2); i++) { const fx = x + (Math.random() - 0.5) * (w - 0.5), fz = z + (Math.random() - 0.5) * (d - 0.5), big = Math.random() < 0.6;
-      inst(big ? 'cvLeaf' : 'cvF' + (i + k) % 4, () => new THREE.IcosahedronGeometry(big ? 0.32 : 0.16, 0), big ? leaf : new THREE.MeshStandardMaterial({ color: flowers[(i + k) % 4], roughness: 0.6 }), M4(fx, 0.7 + Math.random() * 0.2, fz, i, i * 2, 0)); }
+    const hedge = new THREE.Mesh(new RoundedBoxGeometry(w - 0.16, 0.42, d - 0.16, 4, 0.18), new THREE.MeshStandardMaterial({ color: 0x2a6340, roughness: 0.9 })); hedge.position.set(x, 0.72, z); add(shadowy(hedge));
+    for (let i = 0; i < Math.round(w * d * 3); i++) { const fx = x + (Math.random() - 0.5) * (w - 0.45), fz = z + (Math.random() - 0.5) * (d - 0.45), c = (i + k) % 4;
+      inst('cvF' + c, () => new THREE.SphereGeometry(0.075, 8, 6), new THREE.MeshStandardMaterial({ color: flowers[c], roughness: 0.55 }), M4(fx, 0.94 + Math.random() * 0.04, fz), { noShadow: true }); }
     solids.push({ x, z, rx: w / 2 + 0.05, rz: d / 2 + 0.05 });
   };
   bedAt(-46.5, 20, 2.2, 22, 0); bedAt(-36, 34.6, 22, 1.6, 1); bedAt(-36, 8, 22, 1.4, 2);
   // poinsettia urns along the racetrack side, with gaps to walk in
-  for (const z of [9.5, 16, 26, 32.5]) { inst('cvUrn', () => new THREE.CylinderGeometry(0.75, 0.55, 1.1, 24), pot, M4(-24.8, 0.55, z)); for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2; inst('cvP', () => new THREE.IcosahedronGeometry(0.34, 0), new THREE.MeshStandardMaterial({ color: 0xc8202f, roughness: 0.6 }), M4(-24.8 + Math.cos(a) * 0.4, 1.35 + (k % 2) * 0.2, z + Math.sin(a) * 0.4, k, k, 0)); } solids.push({ x: -24.8, z, rx: 0.8, rz: 0.8 }); }
+  for (const z of [9.5, 16, 26, 32.5]) { inst('cvUrn', () => new THREE.CylinderGeometry(0.75, 0.55, 1.1, 24), pot, M4(-24.8, 0.55, z)); poinsettia5(-24.8, 1.05, z, z); solids.push({ x: -24.8, z, rx: 0.8, rz: 0.8 }); }
   // lantern posts
   for (const [x, z] of [[-29, 12], [-29, 29], [-43, 12], [-43, 29]]) { inst('cvLp', () => new THREE.CylinderGeometry(0.06, 0.1, 3.2, 10), brass, M4(x, 1.6, z)); inst('cvLg', () => new THREE.SphereGeometry(0.28, 16, 12), mat5().glow, M4(x, 3.35, z), { noShadow: true }); solids.push({ x, z, rx: 0.25, rz: 0.25 }); }
   sign('CONSERVATORY', -24.4, 7.4, 21, '#e9c98a', 6.4, Math.PI / 2);
@@ -386,6 +387,18 @@ function lounge5() {
 }
 
 
+
+// a poinsettia: a ring of green leaves under red bracts
+function poinsettia5(x, y, z, seed) {
+  for (let ring = 0; ring < 3; ring++) {
+    const N = ring === 0 ? 9 : ring === 1 ? 10 : 7, red = ring > 0;
+    for (let k = 0; k < N; k++) {
+      const a = (k + ring * 0.5) / N * Math.PI * 2 + seed, t = ring === 0 ? 1.25 : ring === 1 ? 1.0 : 0.55, len = ring === 0 ? 0.62 : ring === 1 ? 0.5 : 0.36;
+      inst(red ? 'cvPr' : 'cvPg', () => new THREE.SphereGeometry(0.5, 10, 6).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: red ? 0xc8202f : 0x2f6e45, roughness: 0.6 }), M4(x, y + ring * 0.09, z, 0, -a, -t, 0.05, len, 0.24));
+    }
+  }
+  inst('cvPc', () => new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshStandardMaterial({ color: 0xffd34a, roughness: 0.5 }), M4(x, y + 0.3, z), { noShadow: true });
+}
 // a potted plant: long arching blades instead of lumpy balls
 const LEAF5 = [0x2f6e45, 0x3d8452, 0x25583a];
 function plant5(x, y, z, seed) {
@@ -412,11 +425,12 @@ function promenade5() {
 // ---------- wayfinding signs hanging over the racetrack ----------
 function signs5() {
   const wood = M.wood, { brass } = mat5(), CH = ceilH();
-  for (const [x, z, txt, col, ry] of [[-19.5, 14, '← POKER ROOM · CONSERVATORY', '#7fe0d6', 0], [19.5, 14, 'SLOTS · SHOP · DARTS →', '#e9c98a', 0], [0, -27.5, 'TABLE GAMES · THE FELT BAR', '#e9c98a', Math.PI]]) {
-    const W = 6.4, Y = z < -20 ? 4.2 : 6.4;
+  for (const [x, z, txt, col, ry] of [[-19.5, 14, '← POKER ROOM · CONSERVATORY', '#7fe0d6', 0], [19.5, 14, 'SLOTS · SHOP · DARTS →', '#e9c98a', 0], [0, -29.2, 'THE OVERLOOK · AXE THROWING · ARCHERY', '#e9c98a', Math.PI]]) {
+    // the back sign is fixed to the bridge fascia (no hanging rods through the overlook)
+    const onBridge = z < -20, W = onBridge ? 9 : 6.4, Y = onBridge ? UP5 - 1.05 : 6.4;
     const bar = new THREE.Mesh(new THREE.BoxGeometry(W + 0.2, 0.9, 0.25), wood); bar.position.set(x, Y, z); bar.rotation.y = ry; add(bar);
-    for (const sx of [-1, 1]) { const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, CH - Y - 0.4, 6), brass); rod.position.set(x + sx * (W / 2 - 0.3) * Math.cos(ry), (CH + Y + 0.4) / 2, z); add(rod); }
-    const t = canvasTex(768, 96, (g, w, h) => { g.fillStyle = '#0a0d14'; g.fillRect(0, 0, w, h); g.font = '700 50px Inter, Arial, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = col; g.fillText(txt, w / 2, h / 2 + 2); });
+    if (!onBridge) for (const sx of [-1, 1]) { const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, CH - Y - 0.4, 6), brass); rod.position.set(x + sx * (W / 2 - 0.3) * Math.cos(ry), (CH + Y + 0.4) / 2, z); add(rod); }
+    const t = canvasTex(Math.round(96 * W / 0.86), 96, (g, w, h) => { g.fillStyle = '#0a0d14'; g.fillRect(0, 0, w, h); let fs = 50; g.font = '700 ' + fs + 'px Inter, Arial, sans-serif'; while (g.measureText(txt).width > w - 40 && fs > 24) { fs -= 2; g.font = '700 ' + fs + 'px Inter, Arial, sans-serif'; } g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = col; g.fillText(txt, w / 2, h / 2 + 2); });
     for (const sd of [1, -1]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(W, 0.86), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); f.position.set(x, Y, z + 0.13 * sd); if (sd < 0) f.rotation.y = Math.PI; add(f); }
   }
   // a lit SLOTS header over the slot pods
