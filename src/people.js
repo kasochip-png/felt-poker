@@ -50,7 +50,17 @@ function poseOf(kind, t, ph, o, spd) {
   else if (kind === 'deal') {   // dealers and bartenders: hands busy over the table
     o[1] = 0.06; o[7] = o[9] = -0.8; o[8] = o[10] = -0.7; o[11] = o[12] = 0.1;
     const d = win(t, ph, 5, 1.2); if (d >= 0) { const k = Math.sin(d * Math.PI); o[9] = -0.8 - 0.5 * k; o[10] = -0.7 + 0.5 * k; o[12] = 0.1 - 0.3 * k; }
+    const fl = win(t, ph + 0.5, 17, 2.4); if (fl >= 0) { const k = Math.sin(fl * Math.PI); o[7] = -1.05 - 0.4 * k; o[8] = -0.9; o[11] = 0.1 + 0.2 * k; o[9] = -1.0; o[10] = -0.9 + Math.sin(t * 0.02) * 0.25 * k; }   // card fan and chip roll
   } else if (kind === 'wave') { o[9] = -2.75; o[10] = -0.3 + Math.sin(t * 0.02) * 0.45; o[12] = 0.35; }
+  else if (kind === 'cheer' || kind === 'cheerSit') {   // a big win nearby: arms up, bouncing
+    if (kind === 'cheerSit') sit(); else o[0] = RIG.legH + Math.abs(Math.sin(t * 0.016 + ph)) * 0.08;
+    o[7] = o[9] = -2.85 + Math.sin(t * 0.03 + ph) * 0.15; o[8] = o[10] = -0.25; o[11] = o[12] = 0.3 + Math.sin(t * 0.025) * 0.12; o[1] = -0.08;
+  } else if (kind === 'clap' || kind === 'clapSit') {   // applause: hands meet in front
+    if (kind === 'clapSit') sit(); const c = Math.abs(Math.sin(t * 0.022 + ph));
+    o[7] = o[9] = -1.25; o[8] = o[10] = -0.9; o[11] = o[12] = -0.25 + c * 0.45; o[1] = 0.04;
+  } else if (kind === 'slump') {   // lost the hand: shoulders down, a little head shake
+    sit(); o[1] = 0.22 + Math.sin(t * 0.008 + ph) * 0.04; o[7] = o[9] = -0.4; o[8] = o[10] = -0.5; o[11] = o[12] = 0.06;
+  }
   else if (kind === 'hold') { o[9] = -0.35; o[10] = -1.2; }   // holding a prop out in front
   return o;
 }
@@ -83,7 +93,14 @@ function rigBuild(root, g, bodyM, look, opt) {
     mk(G.hand, handM, 0, hand);
     return { sh, el, hand, sx };
   });
-  root.userData.rig = { g, legs, arms, P: new Float32Array(PN), Q: new Float32Array(PN), ph: (h % 1000) / 160, state: opt.dealer ? 'deal' : 'stand', k: 1, from: null, last: null, dist: 0, miss: 0 };
+  // dealers show off between hands: a fan of cards in the left hand, a chip rolling over the right knuckles
+  let fan = null, chip = null;
+  if (opt.dealer) {
+    fan = new THREE.Group(); fan.rotation.x = 1.4; arms[0].hand.add(fan); fan.visible = false;
+    for (let k = 0; k < 5; k++) { const c = new THREE.Mesh(RIGG().card, k === 2 ? avMat('dfan2', () => new THREE.MeshStandardMaterial({ color: 0xf4efe6, roughness: 0.5 })) : avMat('dfan', () => new THREE.MeshStandardMaterial({ color: 0x9b1c2c, roughness: 0.45 }))); c.position.set(0, 0.12, 0); c.rotation.z = (k - 2) * 0.32; c.userData.k = k; c.material.side = THREE.DoubleSide; fan.add(c); }
+    chip = new THREE.Mesh(RIGG().chip, avMat('dchip', () => new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.35 }))); chip.position.set(0, -0.06, 0.06); arms[1].hand.add(chip); chip.visible = false;
+  }
+  root.userData.rig = { g, legs, arms, fan, chip, P: new Float32Array(PN), Q: new Float32Array(PN), ph: (h % 1000) / 160, state: opt.dealer ? 'deal' : 'stand', k: 1, from: null, last: null, dist: 0, miss: 0 };
   RIGGED.add(root);
   rigApply(root, poseOf(root.userData.rig.state, 0, root.userData.rig.ph, root.userData.rig.P));
   return arms[1].hand;
@@ -93,7 +110,7 @@ function RIGG() {
   if (RIGG_) return RIGG_;
   const shoe = new THREE.SphereGeometry(0.1, 14, 10); shoe.scale(1, 0.62, 1.55);
   return (RIGG_ = { thigh: new THREE.CapsuleGeometry(RIG.legR, RIG.thigh - 0.04, 4, 12), shin: new THREE.CapsuleGeometry(RIG.legR * 0.92, RIG.shin - 0.05, 4, 12), shoe,
-    upper: new THREE.CapsuleGeometry(RIG.armR, RIG.upper - 0.05, 4, 12), fore: new THREE.CapsuleGeometry(RIG.armR * 0.9, RIG.fore - 0.05, 4, 12), hand: new THREE.SphereGeometry(RIG.handR, 12, 9) });
+    upper: new THREE.CapsuleGeometry(RIG.armR, RIG.upper - 0.05, 4, 12), fore: new THREE.CapsuleGeometry(RIG.armR * 0.9, RIG.fore - 0.05, 4, 12), hand: new THREE.SphereGeometry(RIG.handR, 12, 9), card: new THREE.PlaneGeometry(0.16, 0.23).translate(0, 0.1, 0), chip: new THREE.CylinderGeometry(0.06, 0.06, 0.02, 16).rotateX(Math.PI / 2) });
 }
 function rigApply(av, P) {
   const r = av.userData.rig; if (!r) return;
@@ -127,6 +144,7 @@ function stepPeople(t, dt) {
     const P = poseOf(st, walking ? r.dist * 1000 / 1.6 : t, r.ph, _rq, walking ? 1.05 : 1);
     if (r.k < 1) { r.k = Math.min(1, r.k + dt / 450); poseMix(r.from, P, r.k * r.k * (3 - 2 * r.k), r.P); } else r.P.set(P);
     rigApply(av, r.P);
+    if (r.fan) { const fl = st === 'deal' ? win(t, r.ph + 0.5, 17, 2.4) : -1, on = fl >= 0; r.fan.visible = r.chip.visible = on; if (on) { const k = Math.sin(fl * Math.PI); r.fan.children.forEach(c => { c.rotation.z = (c.userData.k - 2) * 0.34 * k; }); r.chip.rotation.z = t * 0.02; } }
   }
 }
 

@@ -646,7 +646,7 @@ function crowd5Color(k, col, hat) {
 function crowd5Add() {
   const k = C5.list.length, h = hashStr('guest' + k);
   // new guests start already doing something, mostly playing, so the casino is lively from the first frame
-  const play = C5.acts.filter(a => !a.by && !blocked5(a) && (a.kind === 'slot' || a.kind === 'chair' || a.kind === 'play' || a.kind === 'bar')), free0 = C5.acts.filter(a => !a.by && !a.many && a.kind !== 'tree' && !blocked5(a)), free = play.length && Math.random() < 0.85 ? play : free0, start = free.length ? free[Math.floor(Math.random() * free.length)] : C5.acts[k % C5.acts.length];
+  const play = C5.acts.filter(a => !a.by && !blocked5(a) && (a.kind === 'slot' || a.kind === 'chair' || a.kind === 'play' || a.kind === 'bar')), free0 = C5.acts.filter(a => !a.by && !a.many && a.kind !== 'tree' && !blocked5(a)), pk = play.filter(a => a.kind === 'chair' && a.o.userData.game === 'poker'), free = pk.length && Math.random() < 0.3 ? pk : play.length && Math.random() < 0.85 ? play : free0, start = free.length ? free[Math.floor(Math.random() * free.length)] : C5.acts[k % C5.acts.length];
   const hat = Math.random() < 0.35 ? C5_HAT[k % C5_HAT.length] : null;
   const gst = { k, name: C5_NAMES[k % C5_NAMES.length], h: start.h || 0, x: start.x, z: start.z, ry: start.face != null ? start.face : Math.random() * 6, y: 0, path: null, pk: 1, act: null, wait: 0, ph: (h % 1000) / 97, speed: 1.2 + Math.random() * 0.5, hat, chipN: 6 + (h >>> 5) % 14, P: new Float32Array(PN), from: null, bk: 1, pose: 'stand', dist: 0 };
   crowd5Color(k, C5_COLS[(k * 7 + 3) % C5_COLS.length]);
@@ -668,7 +668,9 @@ function crowd5Pick(gst) {
   // while you're at a table, guests drift over to watch your game
   if (bd && bd.table && Math.random() < 0.3) { const near = C5.acts.filter(a => a.kind === 'watch' && a.o === bd.table && !a.by); if (near.length) return near[Math.floor(Math.random() * near.length)]; }
   const r = Math.random(); want = r < 0.34 ? 'slot' : r < 0.58 ? 'chair' : r < 0.68 ? 'play' : r < 0.78 ? 'bar' : r < 0.82 ? 'watch' : r < 0.84 ? 'tree' : r < 0.85 ? 'water' : r < 0.86 ? 'look' : r < 0.92 ? 'over' : r < 0.96 ? 'range' : 'stroll';
-  const opts = C5.acts.filter(a => a.kind === want && (a.many || !a.by) && !blocked5(a)); if (!opts.length) return null;
+  let opts = C5.acts.filter(a => a.kind === want && (a.many || !a.by) && !blocked5(a)); if (!opts.length) return null;
+  // the poker room should always have games going: most guests looking for a chair head for a Hold'em table
+  if (want === 'chair' && Math.random() < 0.6) { const pk = opts.filter(a => a.o.userData.game === 'poker'); if (pk.length) return pk[Math.floor(Math.random() * pk.length)]; }
   // prefer places not too far away so guests spread over the whole floor instead of crossing it all the time
   opts.sort((a, b) => Math.hypot(a.x - gst.x, a.z - gst.z) - Math.hypot(b.x - gst.x, b.z - gst.z));
   return opts[Math.floor(Math.pow(Math.random(), 1.6) * Math.min(opts.length, 14))];
@@ -681,6 +683,28 @@ function crowd5Go(g, a) {
   if (g.act && g.act.by === g) g.act.by = null;
   g.path = p; g.pk = 1; g.act = a; if (!a.many) a.by = g; return true;
 }
+// the floor games play out: every so often a hand ends at each table with guests at it; the winner celebrates, the table reacts
+function crowd5Hands(t) {
+  const at = new Map();
+  for (const g of C5.list) { const a = g.act; if (a && a.kind === 'chair' && !g.path && g.y > 0.6) { if (!at.has(a.o)) at.set(a.o, []); at.get(a.o).push(g); } }
+  C5.hands = C5.hands || new Map();
+  for (const [o, gs] of at) {
+    let n = C5.hands.get(o); if (n == null) { C5.hands.set(o, t + 6000 + Math.random() * 20000); continue; }
+    if (gs.length < 2 || t < n) continue;
+    C5.hands.set(o, t + 16000 + Math.random() * 18000);
+    const w = gs[Math.floor(Math.random() * gs.length)];
+    w.react = { kind: 'cheer', until: t + 2400 }; w.chipN = Math.min(30, w.chipN + 5);
+    for (const g of gs) if (g !== w) { g.react = { kind: Math.random() < 0.55 ? 'slump' : 'clap', until: t + 1600 + Math.random() * 900 }; g.chipN = Math.max(3, g.chipN - 2); }
+  }
+}
+// something big happened near (x, z): guests around turn, clap and cheer
+function crowd5Cheer(x, z, r, big) {
+  if (!C5) return 0; const t = performance.now(); let n = 0;
+  if (x == null) { const p = bd && bd.pos ? bd.pos : me ? mePos : null; if (!p) return 0; x = p.x; z = p.z; }
+  for (const g of C5.list) { const d = Math.hypot(g.x - x, g.z - z); if (d > (r || 14) || g.path || Math.abs((g.h || 0) - (bd ? 0 : meY)) > 2) continue; g.react = { kind: big || Math.random() < 0.5 ? 'cheer' : 'clap', until: t + 1800 + Math.random() * 1400 + d * 60, x, z }; n++; }
+  return n;
+}
+window.__feltCheer = function (tier) { crowd5Cheer(null, null, tier >= 3 ? 22 : 14, tier >= 2); };
 // a bot just joined the table you're sitting at: the nearest guest on the floor walks over and takes that chair
 function crowd5Join(name, av, seatW, face) {
   if (!C5 || !C5.list.length) return false;
@@ -744,12 +768,16 @@ function stepCrowd5(t, dt) {
       }
     }
     // pose: walking, or what the spot is for; sitting down and getting up blend over a moment
-    const ps = g.path ? ['walk', 0] : (g.act && C5_POSE[g.act.kind]) || ['stand', 0];
+    let ps = g.path ? ['walk', 0] : (g.act && C5_POSE[g.act.kind]) || ['stand', 0];
+    // reacting to something: a win at their table, a jackpot nearby
+    if (g.react && !g.path) { if (g.react.until < t) g.react = null; else { const seat = ps[1] > 0, k = g.react.kind; ps = [k === 'slump' ? (seat ? 'slump' : 'look') : (k === 'clap' ? 'clap' : 'cheer') + (seat || k === 'slump' ? 'Sit' : ''), ps[1]];
+      if (!seat && g.react.x != null) { let dr = Math.atan2(g.react.x - g.x, g.react.z - g.z) - g.ry; while (dr > Math.PI) dr -= Math.PI * 2; while (dr < -Math.PI) dr += Math.PI * 2; g.ry += dr * Math.min(1, sec * 6); } } }
     if (ps[0] !== g.pose) { g.from = Float32Array.from(g.P); g.bk = 0; g.pose = ps[0]; }
     g.y += (ps[1] - g.y) * Math.min(1, sec * 7);
     poseOf(ps[0], ps[0] === 'walk' ? g.dist * 1000 / 1.75 : t, g.ph, _p5, 1);
     if (g.bk < 1) { g.bk = Math.min(1, g.bk + dt / 420); poseMix(g.from, _p5, g.bk * g.bk * (3 - 2 * g.bk), g.P); } else g.P.set(_p5);
   }
+  if (t - (C5.tableT || 0) > 500) { C5.tableT = t; crowd5Hands(t); }
   // walking guests keep a little space from each other (seated ones stay put)
   const L5 = C5.list;
   for (let i = 0; i < L5.length; i++) { const a = L5[i]; if (!a.path) continue;
