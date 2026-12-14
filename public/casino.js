@@ -2154,7 +2154,7 @@ function shell5() {
   const colM = new THREE.MeshStandardMaterial({ color: 0x2a1c12, roughness: 0.45, metalness: 0.3 });
   const cols = [];
   for (const z of [-30, -18, -6, 6, 18, 30]) { cols.push([-W + 0.9, z], [W - 0.9, z]); }
-  for (const x of [-36, -24, -12, 12, 24, 36]) cols.push([x, Z0 + 0.9]);
+  for (const x of [-24, -12, 12, 24]) cols.push([x, Z0 + 0.9]);   // (±36 left out: the axe and archery ranges and their signs sit there)
   for (const [x, z] of [[LOOP.x0 - 0.9, LOOP.z1 + 0.9], [LOOP.x1 + 0.9, LOOP.z1 + 0.9]]) cols.push([x, z]);   // (the back two made way for the staircases)
   for (const [x, z] of cols) {
     inst('c5', () => new THREE.CylinderGeometry(0.55, 0.6, 1, 32), colM, M4(x, CH / 2, z, 0, 0, 0, 1, CH, 1));
@@ -2833,7 +2833,7 @@ function mezz5() {
     sign(dir < 0 ? 'UPSTAIRS · AXE THROWING' : 'UPSTAIRS · ARCHERY', s.lowX + dir * 1.2, 2.6, s.z1 + 0.25, '#e9c98a', 4.6);
   }
   // the underside of the overlook gets a chandelier row, the void behind it shows off the water wall
-  if (!lite) for (const [x, z] of [[-30, -37], [30, -37], [0, -32], [-46, -15], [46, -15]]) { const p = new THREE.PointLight(0xffd9a0, 40, 16, 2); p.position.set(x, UP5 + 4, z); scene.add(p); }
+  // (no extra point lights up here: every light costs every pixel on the Mac; the gallery is lit by the hemisphere, the cove lines and the range lamps)
 }
 const RAIL5 = [];
 
@@ -2894,8 +2894,9 @@ function range5(mode) {
       for (const sx of [-1.6, 1.6]) { const hay = new THREE.Mesh(new RoundedBoxGeometry(0.9, 0.55, 1.4, 2, 0.08), new THREE.MeshStandardMaterial({ color: 0xc9a35a, roughness: 1 })); hay.position.set(lx + sx, 0.28, 0.9); g.add(hay); }
       solids.push({ x: cx + lx, z: Z + 1.0, rx: 1.9, rz: 0.9, lvl: 1 });
     }
-    const lamp = new THREE.SpotLight(0xffe2b0, lite ? 0 : 60, 12, 0.5, 0.5, 1.5); lamp.position.set(cx + lx, UP5 + 4.5, Z + 4.4); lamp.target.position.set(cx + lx, UP5 + 1.6, Z); if (!lite) scene.add(lamp, lamp.target);
   }
+  // one lamp washes both lanes
+  if (!lite) { const lamp = new THREE.SpotLight(0xffe2b0, 110, 16, 0.75, 0.55, 1.5); lamp.position.set(cx, UP5 + 4.6, Z + 5.2); lamp.target.position.set(cx, UP5 + 1.4, Z); scene.add(lamp, lamp.target); }
   sign(mode === 'axe' ? 'AXE THROWING' : 'ARCHERY', cx, UP5 + 4.6, Z + 0.1, mode === 'axe' ? '#ff9a6b' : '#7fe0d6', 4.4);
   hoverRing(g, 4.5, 1.6);
   shadowy(g); return g;
