@@ -328,7 +328,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   function luckyPrize(owned) {
     const r = Math.random();
     if (r < 0.2) return { spin: 1 };
-    if (r < 0.45) { const pool = SHOP.ITEMS.filter(it => it.price > 0 && it.price <= 9000 && !it.gift && owned.indexOf(it.id) < 0); if (pool.length) return { item: pool[Math.floor(Math.random() * pool.length)].id }; }
+    if (r < 0.45) { const pool = SHOP.ITEMS.filter(it => it.price > 0 && it.price <= 9000 && !it.gift && !it.pack && owned.indexOf(it.id) < 0); if (pool.length) return { item: pool[Math.floor(Math.random() * pool.length)].id }; }
     const c = [500, 750, 1000, 1500, 2000, 3000, 5000], w = [22, 20, 18, 14, 11, 9, 6]; let x = Math.random() * w.reduce((a, b) => a + b, 0), i = 0; while (x >= w[i]) { x -= w[i]; i++; }
     return { chips: c[i] };
   }
@@ -388,7 +388,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     looks.set(p.id, look);
     const snap = await snapOf(pid, p, onTables).catch(() => null);
     const ps = passOf(st), pass = { xp: ps.xp || 0, level: SHOP.passLevel(ps.xp), claimed: ps.claimed || [], spins: st.freeSpins || 0, boxes: st.boxes || 0, per: PASS.per, best: st.dartsBest || 0, bestAxe: st.axeBest || 0, bestArch: st.archBest || 0 };
-    return { pass, snap, gifts: giftsOf(st, Date.now()), player: p, onTables, nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
+    return { pass, ammo: SHOP.ammoOf(st), pranksOff: !!st.noPranks, snap, gifts: giftsOf(st, Date.now()), player: p, onTables, nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
   }
 
   // ---------- the shared lobby: everyone signed in sees everyone else walking the casino floor ----------
@@ -447,6 +447,13 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const pid = socket.pid; if (shopBusy.has(pid)) return fail(cb, 'One thing at a time.'); shopBusy.add(pid);
       try {
         const p = await store.get(pid), st = (p && p.stats) || {}, owned = st.owned || [];
+        if (it.pack) {   // pranks come in packs and get used up, so you can always buy more
+          const ammo = SHOP.ammoOf(st); if ((ammo[it.id] || 0) >= 99) return fail(cb, 'You have plenty of those.');
+          const bank = await store.add(pid, -it.price); if (bank == null) return fail(cb, 'Not enough chips in your bank.');
+          ammo[it.id] = Math.min(99, (ammo[it.id] || 0) + it.pack);
+          await store.stat(pid, { ammo, spent: (st.spent || 0) + it.price });
+          return cb && cb(await meOf(pid));
+        }
         if (owned.includes(it.id)) return fail(cb, 'You already own that.');
         const bank = await store.add(pid, -it.price); if (bank == null) return fail(cb, 'Not enough chips in your bank.');
         const owned2 = owned.concat(it.id), look = Object.assign({}, SHOP.cleanLook(st.look, owned2, pid), { [it.slot]: it.id });
@@ -558,7 +565,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       let e = LOBBY.get(socket.pid);
       if (!e || e.id !== socket.pid) {
         const p = await store.get(socket.pid); if (!p) return;
-        e = { id: p.id, name: p.name, look: looks.get(p.id) || SHOP.cleanLook((p.stats || {}).look, (p.stats || {}).owned, p.id) };
+        e = { id: p.id, name: p.name, look: looks.get(p.id) || SHOP.cleanLook((p.stats || {}).look, (p.stats || {}).owned, p.id), noPranks: !!(p.stats || {}).noPranks };
         socket.join('lobby');
       }
       Object.assign(e, { x: +num(m.x, -80, 80).toFixed(2), y: +num(m.y, 0, 12).toFixed(2), z: +num(m.z, -80, 80).toFixed(2), yaw: +num(m.yaw, -1e3, 1e3).toFixed(3), sit: m.sit ? String(m.sit).slice(0, 20) : null, t, sid: socket.id });
@@ -575,6 +582,41 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
         const text = kind === 'wave' ? null : SAYS[m.say]; if (kind === 'say' && !text) return fail(cb, 'Pick something to say.');
         io.to('lobby').emit('lobby.emote', { id: me.id, name: me.name, kind, text, to: m.to || null });
         return cb && cb({ ok: true });
+      }
+      if (kind === 'prop') {
+        // using the prop in your hand: everyone nearby sees it. Coin flips and dice are rolled here so everyone sees the same result.
+        const look = looks.get(me.id) || me.look || {}, id = String(m.id || '');
+        if (!id || look.hand !== id || !SHOP.BY[id]) return fail(cb, 'Hold that prop first.');
+        if (t - (socket._lpr || 0) < 1400) return fail(cb, 'One at a time.'); socket._lpr = t;
+        const rnd = n => crypto.randomInt(n);
+        const r = id === 'p_coin' ? [rnd(2)] : id === 'p_dice' ? [1 + rnd(6), 1 + rnd(6)] : [rnd(1e6)];
+        io.to('lobby').emit('lobby.emote', { id: me.id, name: me.name, kind: 'prop', prop: id, r });
+        return cb && cb({ ok: true, r });
+      }
+      if (kind === 'pranks') {   // let people prank me, or not
+        const off = !!m.off; me.noPranks = off; await store.stat(me.id, { noPranks: off });
+        return cb && cb(await meOf(me.id));
+      }
+      if (kind === 'prank') {
+        const it = SHOP.BY[String(m.prank || '')]; if (!it || it.slot !== 'prank') return fail(cb, 'Pick a prank.');
+        if (t - (socket._lpk || 0) < 1500) return fail(cb, 'Reloading…'); 
+        const guest = m.guest ? String(m.guest).slice(0, 24) : null;   // floor guests are drawn on your screen only
+        let to = null;
+        if (!guest) {
+          to = LOBBY.get(String(m.to || ''));
+          if (!to || to.id === me.id) return fail(cb, 'They walked away.');
+          if (to.sit) return fail(cb, 'They’re playing right now. Catch them on the floor.');
+          if (Math.hypot(to.x - me.x, to.z - me.z) > 11 || Math.abs((to.y || 0) - (me.y || 0)) > 2.5) return fail(cb, 'Get closer first.');
+          if (to.noPranks) return fail(cb, to.name + ' turned pranks off.');
+          if (t - (to.prankedAt || 0) < 3000) return fail(cb, 'Give ' + to.name + ' a second!');
+        }
+        const p = await store.get(me.id), st = (p && p.stats) || {}, ammo = SHOP.ammoOf(st);
+        if (!(ammo[it.id] > 0)) return fail(cb, 'You’re out of ' + it.name.toLowerCase() + '.');
+        socket._lpk = t; ammo[it.id]--; await store.stat(me.id, { ammo, pranks: (st.pranks || 0) + 1 });
+        if (to) to.prankedAt = t;
+        // floor guests only live on the thrower's screen, so only real-player hits go out to everyone
+        if (to) io.to('lobby').emit('lobby.emote', { id: me.id, name: me.name, kind: 'prank', prank: it.id, to: to.id, toName: to.name });
+        return cb && cb({ ok: true, ammo });
       }
       if (kind === 'give') {
         const to = LOBBY.get(String(m.to || '')), amt = Math.round(+m.amount || 0);

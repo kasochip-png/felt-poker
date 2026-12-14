@@ -1179,3 +1179,6 @@ button.crx:active:not(:disabled){transform:scale(.97)}
 .cznotice .livedot{flex:none;background:#e8c46a;box-shadow:0 0 0 3px #e8c46a33}
 .cznotice button{flex:none;margin-left:4px;height:28px;padding:0 12px;border-radius:8px;border:1px solid #e8c46a66;background:#e8c46a1a;color:#f3e6c4;font:inherit;font-weight:700;cursor:pointer}
 .cznotice button:hover{background:#e8c46a33}
+.czprank{bottom:64px}
+.czpk{display:flex;align-items:center;gap:8px;margin:10px 2px 0;font:600 13px Inter,sans-serif;color:#e8e1cf;cursor:pointer}
+.czpk input{width:18px;height:18px;accent-color:#e9bd55}

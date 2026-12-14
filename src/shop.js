@@ -47,6 +47,54 @@
     { id: 'p_fan', slot: 'hand', name: 'Card fan', price: 5000, verb: 'Fan the cards' },
     { id: 'p_sparkler', slot: 'hand', name: 'Sparkler', price: 6000, verb: 'Light it' },
     { id: 'p_trophy', slot: 'hand', name: 'Mini trophy', price: 25000, verb: 'Raise the trophy' },
+    { id: 'p_rose', slot: 'hand', name: 'Red rose', price: 2000, verb: 'Toss the rose' },
+    { id: 'p_foam', slot: 'hand', name: 'Foam finger', price: 3000, verb: 'We’re number one' },
+    { id: 'p_chicken', slot: 'hand', name: 'Rubber chicken', price: 3500, verb: 'Squeeze it' },
+    { id: 'p_horn', slot: 'hand', name: 'Air horn', price: 5000, verb: 'Honk' },
+    { id: 'p_bubbles', slot: 'hand', name: 'Bubble wand', price: 6500, verb: 'Blow bubbles' },
+    { id: 'p_wand', slot: 'hand', name: 'Magic wand', price: 18000, verb: 'Cast a spell' },
+    { id: 'p_boombox', slot: 'hand', name: 'Boombox', price: 24000, verb: 'Drop the beat' },
+    { id: 'p_rocket', slot: 'hand', name: 'Firework', price: 35000, verb: 'Launch it' },
+    { id: 'p_moneygun', slot: 'hand', name: 'Money gun', price: 150000, verb: 'Make it rain' },
+    // more looks
+    { id: 'b_lava', slot: 'body', name: 'Lava', price: 18000, col: '#ff5a1f', glow: true },
+    { id: 'b_chrome', slot: 'body', name: 'Chrome', price: 60000, col: '#dfe5ee', metal: true },
+    { id: 'b_galaxy', slot: 'body', name: 'Galaxy', price: 120000, col: '#6a3cff', glow: true },
+    { id: 'b_rainbow', slot: 'body', name: 'Rainbow', price: 250000, col: '#ff4fa3', glow: true, rainbow: true },
+    { id: 'h_chef', slot: 'hat', name: 'Chef hat', price: 5000 },
+    { id: 'h_pirate', slot: 'hat', name: 'Pirate hat', price: 9000 },
+    { id: 'h_prop', slot: 'hat', name: 'Propeller cap', price: 11000 },
+    { id: 'h_wizard', slot: 'hat', name: 'Wizard hat', price: 16000 },
+    { id: 'h_halo', slot: 'hat', name: 'Halo', price: 35000 },
+    { id: 'h_dcrown', slot: 'hat', name: 'Diamond crown', price: 300000 },
+    { id: 'e_fox', slot: 'ears', name: 'Fox ears', price: 3500 },
+    { id: 'e_unicorn', slot: 'ears', name: 'Unicorn horn', price: 22000 },
+    { id: 'f_clown', slot: 'face', name: 'Clown nose', price: 1000 },
+    { id: 'f_heart', slot: 'face', name: 'Heart glasses', price: 4500 },
+    { id: 'f_pixel', slot: 'face', name: 'Pixel shades', price: 14000 },
+    { id: 'f_mask', slot: 'face', name: 'Masquerade mask', price: 20000 },
+    { id: 'x_lei', slot: 'extra', name: 'Flower lei', price: 3500 },
+    { id: 'x_cat', slot: 'extra', name: 'Cat buddy', price: 28000 },
+    { id: 'x_wings', slot: 'extra', name: 'Angel wings', price: 45000 },
+    { id: 'x_jetpack', slot: 'extra', name: 'Jetpack', price: 90000 },
+    { id: 'x_dragon', slot: 'extra', name: 'Baby dragon', price: 180000 },
+    // trails: a little effect that follows you while you walk
+    { id: 't_sparkle', slot: 'trail', name: 'Sparkles', price: 7500, cols: ['#fff3c4', '#ffd27a', '#ffffff'] },
+    { id: 't_hearts', slot: 'trail', name: 'Hearts', price: 12000, cols: ['#ff4f7b', '#ff8fa0', '#ff2d55'] },
+    { id: 't_bubbles', slot: 'trail', name: 'Bubbles', price: 15000, cols: ['#bfefff', '#e8fbff', '#9fe8ff'] },
+    { id: 't_fire', slot: 'trail', name: 'Fire', price: 45000, cols: ['#ffb020', '#ff5a1f', '#ffe08a'] },
+    { id: 't_chips', slot: 'trail', name: 'Chip trail', price: 100000, cols: ['#e9bd55', '#d62839', '#1f75fe', '#1b1d22'] },
+    { id: 't_rainbow', slot: 'trail', name: 'Rainbow', price: 200000, cols: ['#ff3b30', '#ff9500', '#ffcc00', '#34c759', '#007aff', '#af52de'] },
+    // pranks: harmless fun you throw at someone nearby (G in the casino). Sold in packs; they get used up.
+    { id: 'k_snow', slot: 'prank', name: 'Snowballs', price: 1000, pack: 10, secs: 4, verb: 'threw a snowball at {n}' },
+    { id: 'k_water', slot: 'prank', name: 'Water balloons', price: 1500, pack: 5, secs: 7, verb: 'soaked {n} with a water balloon' },
+    { id: 'k_pie', slot: 'prank', name: 'Cream pies', price: 2500, pack: 5, secs: 12, verb: 'hit {n} with a cream pie' },
+    { id: 'k_whoopee', slot: 'prank', name: 'Whoopee cushions', price: 2500, pack: 5, secs: 4, verb: 'slid a whoopee cushion under {n}' },
+    { id: 'k_stink', slot: 'prank', name: 'Stink bombs', price: 3000, pack: 3, secs: 12, verb: 'stink-bombed {n}' },
+    { id: 'k_glitter', slot: 'prank', name: 'Glitter bombs', price: 4000, pack: 3, secs: 25, verb: 'glitter-bombed {n}' },
+    { id: 'k_clown', slot: 'prank', name: 'Clown makeover', price: 6000, pack: 3, secs: 40, verb: 'turned {n} into a clown' },
+    { id: 'k_shrink', slot: 'prank', name: 'Shrink ray', price: 8000, pack: 3, secs: 20, verb: 'shrank {n}' },
+    { id: 'k_chicken', slot: 'prank', name: 'Chicken suit', price: 10000, pack: 2, secs: 30, verb: 'put {n} in a chicken suit' },
     // holiday gifts: only from the presents under the tree, never sold
     { id: 'b_frost', slot: 'body', name: 'Frosty', price: 0, gift: true, col: '#cdeeff' },
     { id: 'b_ruby', slot: 'body', name: 'Ruby', price: 0, gift: true, ref: 3, col: '#c4122f', metal: true },
@@ -79,14 +127,17 @@
   function passLevel(xp) { return Math.min(PASS.tiers.length, Math.floor((xp || 0) / PASS.per)); }
   var SLOTS = [
     { key: 'body', name: 'Color' }, { key: 'hat', name: 'Hats' }, { key: 'ears', name: 'Ears' },
-    { key: 'face', name: 'Face' }, { key: 'extra', name: 'Extras' }, { key: 'hand', name: 'Props' }
+    { key: 'face', name: 'Face' }, { key: 'extra', name: 'Extras' }, { key: 'trail', name: 'Trails' }, { key: 'hand', name: 'Props' }
   ];
+  // everyone starts with a few free snowballs so they find out pranks exist
+  var START_AMMO = { k_snow: 5 };
+  function ammoOf(st) { return (st && st.ammo) || Object.assign({}, START_AMMO); }
   var BY = {}; ITEMS.forEach(function (it) { BY[it.id] = it; });
   var BODIES = ITEMS.filter(function (it) { return it.slot === 'body' && !it.price && !it.gift; });
   // a free look picked from the player's id, so new players don't all look the same
   function defaultLook(seed) {
     var h = 0, s = String(seed || ''); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-    return { body: BODIES[h % BODIES.length].id, hat: null, ears: null, face: null, extra: null, hand: null };
+    return { body: BODIES[h % BODIES.length].id, hat: null, ears: null, face: null, extra: null, trail: null, hand: null };
   }
   // keep only items the player owns (free ones always count) in the right slots
   function cleanLook(look, owned, seed) {
@@ -98,6 +149,6 @@
     });
     return out;
   }
-  var api = { PASS: PASS, passLevel: passLevel, ITEMS: ITEMS, SLOTS: SLOTS, BY: BY, GIFTS: GIFTS, REF_MILES: REF_MILES, defaultLook: defaultLook, cleanLook: cleanLook };
+  var api = { ammoOf: ammoOf, START_AMMO: START_AMMO, PASS: PASS, passLevel: passLevel, ITEMS: ITEMS, SLOTS: SLOTS, BY: BY, GIFTS: GIFTS, REF_MILES: REF_MILES, defaultLook: defaultLook, cleanLook: cleanLook };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_SHOP = api;
 })(this);
