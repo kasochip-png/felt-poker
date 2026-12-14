@@ -584,8 +584,13 @@ function crowd5Acts() {
   // every place a guest can be, with what they do there and which way they face
   const acts = [];
   // slot seats: 4 machines per bank, stools in front
-  for (const o of picks) if (o.userData.game === 'slots') { const P = o.matrixWorld; for (let i = 0; i < 4; i++) { const lx = -(3) * 1.45 / 2 + i * 1.45, w = new THREE.Vector3(lx, 0, 1.25).applyMatrix4(P), f = new THREE.Vector3(lx, 0, 0).applyMatrix4(P); acts.push({ kind: 'slot', x: w.x, z: w.z, face: Math.atan2(f.x - w.x, f.z - w.z), sit: 0.5, dur: [20000, 60000], by: null, o }); } }
+  for (const o of picks) if (o.userData.game === 'slots') { const P = o.matrixWorld; for (let i = 0; i < 4; i++) { const lx = -(3) * 1.45 / 2 + i * 1.45, w = new THREE.Vector3(lx, 0, 1.25).applyMatrix4(P), f = new THREE.Vector3(lx, 0, 0).applyMatrix4(P); acts.push({ kind: 'slot', x: w.x, z: w.z, face: Math.atan2(f.x - w.x, f.z - w.z), sit: 0.5, dur: [50000, 160000], by: null, o }); } }
   for (const s of barSeats5) acts.push({ kind: 'bar', x: s.x, z: s.z, face: s.ry, sit: 0.42, dur: [15000, 45000], by: null, seat: s });
+  // playing roulette and craps: standing at the rail around the layout, the way real players crowd those tables
+  for (const o of picks) if (o.userData.kind === 'table' && (o.userData.game === 'roulette' || o.userData.game === 'craps')) {
+    const P = o.matrixWorld, c = new THREE.Vector3().setFromMatrixPosition(P), spots = o.userData.game === 'craps' ? [[-1.8, 1.55], [-0.6, 1.6], [0.6, 1.6], [1.8, 1.55], [-1.8, -1.55], [-0.6, -1.6], [0.6, -1.6], [1.8, -1.55]] : [[-0.2, 1.45], [0.9, 1.5], [2.0, 1.45], [0.9, -1.5], [2.0, -1.45], [3.0, 0]];
+    for (const [lx, lz] of spots) { const w = new THREE.Vector3(lx, 0, lz).applyMatrix4(P), f = new THREE.Vector3(lx * 0.6, 0, 0).applyMatrix4(P); acts.push({ kind: 'play', x: w.x, z: w.z, face: Math.atan2(f.x - w.x, f.z - w.z), dur: [40000, 120000], by: null, c }); }
+  }
   // watching the tables from just outside the rail
   for (const o of picks) if (o.userData.kind === 'table' && o.userData.game !== 'slots') { const c = new THREE.Vector3(); o.getWorldPosition(c); for (const [dx, dz] of [[-2.6, 4.6], [2.6, 4.6], [0, 5.2]]) acts.push({ kind: 'watch', x: c.x + dx, z: c.z + dz, face: Math.atan2(-dx, -dz), dur: [8000, 22000], by: null }); }
   // the tree, the water wall, the wheel, the cashier, the shop window
@@ -609,7 +614,7 @@ function setCrowd5(n) { if (!C5) return; C5.want = Math.max(0, Math.min(C5_MAX, 
 function crowd5Add() {
   const k = C5.list.length, col = new THREE.Color(C5_COLS[(k * 7 + 3) % C5_COLS.length]);
   // new guests start already doing something somewhere on the floor, so the casino is lively from the first frame
-  const free = C5.acts.filter(a => !a.by && !a.many && a.kind !== 'tree'), start = free.length ? free[Math.floor(Math.random() * free.length)] : C5.acts[k % C5.acts.length];
+  const play = C5.acts.filter(a => !a.by && (a.kind === 'slot' || a.kind === 'play' || a.kind === 'bar')), free0 = C5.acts.filter(a => !a.by && !a.many && a.kind !== 'tree'), free = play.length && Math.random() < 0.75 ? play : free0, start = free.length ? free[Math.floor(Math.random() * free.length)] : C5.acts[k % C5.acts.length];
   const gst = { k, name: C5_NAMES[k % C5_NAMES.length], h: start.h || 0, x: start.x, z: start.z, ry: start.face != null ? start.face : Math.random() * 6, y: start.sit || 0, path: null, pk: 1, act: start.many ? null : start, wait: 2000 + Math.random() * 20000, ph: Math.random() * 6, speed: 1.2 + Math.random() * 0.6, hat: Math.random() < 0.35 ? C5_HAT[k % C5_HAT.length] : null };
   C5.body.setColorAt(k, col); if (C5.body.instanceColor) C5.body.instanceColor.needsUpdate = true;
   C5.hats.setColorAt(k, new THREE.Color(gst.hat || '#000')); C5.brims.setColorAt(k, new THREE.Color(gst.hat || '#000'));
@@ -618,7 +623,8 @@ function crowd5Add() {
 }
 function crowd5Pick(gst) {
   // choose something to do: mostly seats and sights that are free, sometimes just a stroll
-  const r = Math.random(), want = r < 0.29 ? 'slot' : r < 0.44 ? 'bar' : r < 0.57 ? 'watch' : r < 0.64 ? 'tree' : r < 0.68 ? 'water' : r < 0.72 ? 'look' : r < 0.82 ? 'over' : r < 0.87 ? 'range' : 'stroll';
+  // most guests are here to play: slots, roulette and craps first, then the bar; sightseeing and strolling are the minority
+  const r = Math.random(), want = r < 0.40 ? 'slot' : r < 0.58 ? 'play' : r < 0.70 ? 'bar' : r < 0.77 ? 'watch' : r < 0.81 ? 'tree' : r < 0.83 ? 'water' : r < 0.85 ? 'look' : r < 0.92 ? 'over' : r < 0.96 ? 'range' : 'stroll';
   const opts = C5.acts.filter(a => a.kind === want && (a.many || !a.by)); if (!opts.length) return null;
   // prefer places not too far away so guests spread over the whole floor instead of crossing it all the time
   opts.sort((a, b) => Math.hypot(a.x - gst.x, a.z - gst.z) - Math.hypot(b.x - gst.x, b.z - gst.z));
@@ -655,7 +661,7 @@ function stepCrowd5(t, dt) {
         if (!p) { g.wait = 2000; continue; }
         if (Math.hypot(ex - a.x, ez - a.z) > 0.02) p.push(new THREE.Vector3(a.x, ah, a.z));
         g.path = p; g.pk = 1; g.act = a; if (!a.many) a.by = g;
-      } else if (g.act && g.act.kind === 'slot') g.y = (g.act.sit || 0) + Math.max(0, Math.sin(t * 0.004 + g.ph)) * 0.03;
+      } else if (g.act && (g.act.kind === 'slot' || g.act.kind === 'play')) g.y = (g.act.sit || 0) + Math.max(0, Math.sin(t * (g.act.kind === 'play' ? 0.006 : 0.004) + g.ph)) * (g.act.kind === 'play' ? 0.06 : 0.03);
     }
   }
   // walking guests keep a little space from each other (seated ones stay put)

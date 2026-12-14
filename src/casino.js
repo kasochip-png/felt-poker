@@ -1461,7 +1461,8 @@ function setLive(data) {
 }
 /* ---------------- other real players walking the floor ---------------- */
 const peers = new Map();
-function dropPeer(e) { if (e.av.parent) e.av.parent.remove(e.av); if (e.tag.parent) e.tag.parent.remove(e.tag); e.tag.material.map.dispose(); }
+let peerRingM = null;
+function dropPeer(e) { for (const o of [e.av, e.tag, e.ring]) if (o && o.parent) o.parent.remove(o); e.tag.material.map.dispose(); }
 function setPeers(list) {
   if (!scene) return;
   const seen = new Set();
@@ -1470,7 +1471,11 @@ function setPeers(list) {
     if (!e || e.lk !== lk || e.name !== p.name || e.av.parent !== scene) {
       if (e) dropPeer(e);
       const av = avatar(p.look, { seed: p.name }); av.scale.setScalar(1.25); av.position.set(p.x, p.y || 0, p.z); av.rotation.y = p.yaw || 0; av.traverse(o => { o.castShadow = false; }); scene.add(av);
-      e = { av, tag: nameTag(scene, p.name, p.x, 2.5 + (p.y || 0), p.z, '#7fe0d6'), lk, name: p.name }; peers.set(p.id, e);
+      // real players stand out from the floor guests: a gold name tag that says PLAYER and a glowing ring at their feet
+      if (!peerRingM) peerRingM = new THREE.MeshBasicMaterial({ color: 0xffd34a, toneMapped: false, transparent: true, opacity: 0.85 });
+      const ring = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.05, 8, 40), peerRingM); ring.rotation.x = Math.PI / 2; ring.position.set(p.x, (p.y || 0) + 0.04, p.z); scene.add(ring);
+      const tag = nameTag(scene, p.name, p.x, 2.6 + (p.y || 0), p.z, '#ffd34a', 'PLAYER'); tag.scale.set(2.4, 0.7, 1);
+      e = { av, tag, ring, lk, name: p.name }; peers.set(p.id, e);
     }
     e.tx = p.x; e.ty = p.y || 0; e.tz = p.z; e.tyaw = p.yaw || 0; e.sit = p.sit;
   }
@@ -1480,11 +1485,11 @@ function stepPeers(dt) {
   if (!peers.size) return;
   const k = 1 - Math.exp(-dt / 120);
   for (const e of peers.values()) {
-    const v = !e.sit; e.av.visible = v; e.tag.visible = v; if (!v) continue;
+    const v = !e.sit; e.av.visible = v; e.tag.visible = v && !bd; e.ring.visible = v; if (!v) continue;
     const a = e.av.position, dx = e.tx - a.x, dz = e.tz - a.z;
     if (dx * dx + dz * dz > 64) a.set(e.tx, e.ty, e.tz); else { a.x += dx * k; a.z += dz * k; a.y += (e.ty - a.y) * k; }
     let dy = e.tyaw - e.av.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); e.av.rotation.y += dy * k;
-    e.tag.position.set(a.x, 2.5 + a.y, a.z);
+    e.tag.position.set(a.x, 2.6 + a.y, a.z); e.ring.position.set(a.x, a.y + 0.04, a.z);
   }
 }
 function myPose() { if (!me) return null; return { x: +mePos.x.toFixed(2), y: +meY.toFixed(2), z: +mePos.z.toFixed(2), yaw: +me.rotation.y.toFixed(3), sit: seated || bd ? 'table' : null }; }
