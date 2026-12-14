@@ -328,7 +328,8 @@ function stepProps() {
 function avatar(look, opt) {
   opt = opt || {};
   look = look || SHOP.defaultLook(opt.seed || 'x');
-  const g = new THREE.Group(), it = SHOP.BY[look.body] || { col: '#5aa9ff' };
+  // the bean (body + face + everything you wear) rides on legs, with arms at its sides: see people.js
+  const root = new THREE.Group(), g = new THREE.Group(), it = SHOP.BY[look.body] || { col: '#5aa9ff' }; root.userData.look = look; g.scale.setScalar(RIG.up); g.position.y = RIG.legH; root.add(g);
   const bodyM = it.metal ? std(it.col, 0.18, { metalness: 1 }) : it.glow ? std(it.col, 0.3, { emissive: it.col, emissiveIntensity: 0.7 }) : avMat('body' + it.col, () => new THREE.MeshPhysicalMaterial({ color: it.col, roughness: 0.38, clearcoat: 0.5, clearcoatRoughness: 0.35 }));
   const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.46, 0.5, 8, 20), bodyM); body.position.y = 0.72; body.scale.set(1, 1, 0.92); g.add(body);
   if (look.body === 'b_tux') { const shirt = new THREE.Mesh(new THREE.SphereGeometry(0.3, 20, 14), std('#ffffff', 0.4)); shirt.scale.set(0.9, 1.25, 0.5); shirt.position.set(0, 0.6, 0.3); g.add(shirt); }
@@ -379,11 +380,12 @@ function avatar(look, opt) {
   if (ex === 'x_xscarf') { H(new THREE.TorusGeometry(0.4, 0.08, 10, 28), std('#f4efe6', 0.8), 0, 0.62, 0, Math.PI / 2, 0, 0, 1, 1, 0.9); for (let k = 0; k < 6; k++) H(new THREE.TorusGeometry(0.4, 0.083, 6, 6, 0.35), std('#c8202f', 0.8), 0, 0.62, 0, Math.PI / 2, 0, k * 1.05, 1, 1, 0.9); H(new THREE.BoxGeometry(0.14, 0.4, 0.06), std('#c8202f', 0.8), 0.2, 0.42, 0.38, 0.2); }
   if (ex === 'x_penguin') { const pm = std('#16181d', 0.5), wm2 = std('#f4f4f4', 0.5); H(new THREE.CapsuleGeometry(0.13, 0.16, 4, 12), pm, 0.62, 0.25, 0.2); H(new THREE.SphereGeometry(0.1, 12, 10), wm2, 0.62, 0.24, 0.29, 0, 0, 0, 1, 1.3, 0.6); H(new THREE.ConeGeometry(0.035, 0.09, 8), std('#ff9a1a', 0.4), 0.62, 0.38, 0.33, Math.PI / 2); for (const sx of [-0.05, 0.05]) H(new THREE.SphereGeometry(0.02, 8, 6), std('#111', 0.2), 0.62 + sx, 0.44, 0.3); }
   // a prop in a little floating hand on your right
-  if (look.hand && SHOP.BY[look.hand]) { const hand = new THREE.Group(); hand.position.set(0.58, 0.5, 0.22); g.add(hand); g.userData.hand = hand; g.userData.prop = look.hand;
-    hand.add(new THREE.Mesh(new THREE.SphereGeometry(0.1, 14, 10), bodyM)); propModel(look.hand, hand); }
+  const palm = rigBuild(root, g, bodyM, look, opt);
+  // a prop in your right hand
+  if (look.hand && SHOP.BY[look.hand]) { const hold = new THREE.Group(), hand = new THREE.Group(); hold.rotation.x = 1.55; hold.position.y = -0.05; hand.scale.setScalar(RIG.up); hold.add(hand); palm.add(hold); root.userData.hand = hand; root.userData.prop = look.hand; propModel(look.hand, hand); }
   if (opt.dealer) { H(new THREE.TorusGeometry(0.42, 0.03, 6, 28), std('#222', 0.5), 0, top - 0.25, 0, Math.PI / 2); for (const sx of [-1, 1]) H(new THREE.ConeGeometry(0.08, 0.14, 4), std('#111', 0.5), sx * 0.07, 0.6, 0.45, 0, 0, sx * Math.PI / 2); }
-  shadowy(g);
-  return g;
+  shadowy(root);
+  return root;
 }
 function nameTag(parent, text, x, y, z, col, sub) {
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagTex(text, col || '#3ddc84', sub), depthTest: false, toneMapped: false, transparent: true }));
@@ -1490,7 +1492,7 @@ function setLive(data) {
     const people = (t.people || []).slice(0, o.userData.seats.length), P = o.userData.P; o.userData.taken = people.length;
     people.forEach((p, k) => {
       const [sx, sz] = o.userData.seats[k], a = avatar(p.look, { seed: p.name });
-      const w = new THREE.Vector3(sx, 0, sz).applyMatrix4(P); a.position.set(w.x, 0.62, w.z); a.rotation.y = Math.atan2(-sx, -sz); a.scale.setScalar(0.95); liveGroup.add(a);
+      const w = new THREE.Vector3(sx, 0, sz).applyMatrix4(P); a.position.set(w.x, 0.98, w.z); a.rotation.y = Math.atan2(-sx, -sz); a.scale.setScalar(0.95); rigSet(a, 'cards'); liveGroup.add(a);
       nameTag(liveGroup, p.name, w.x, 2.55, w.z, '#3ddc84');
     });
     const b = nameTag(liveGroup, (L.num ? 'TABLE ' + L.num : L.label) + '  ● LIVE', L.x, 3.6, L.z - 0.3, '#3ddc84', L.label.charAt(0) + L.label.slice(1).toLowerCase() + ' · ' + (t.people || []).length + ' playing'); b.scale.set(3.5, 1.03, 1);
@@ -1576,7 +1578,7 @@ function peerSay(id, text, wave) {
   const e = id === 'me' ? (me ? { av: me } : null) : peers.get(id); if (!e) return;
   for (let i = bubbles.length - 1; i >= 0; i--) if (bubbles[i].av === e.av) { const b = bubbles[i]; b.sp.parent && b.sp.parent.remove(b.sp); b.sp.material.map.dispose(); bubbles.splice(i, 1); }
   const sp = nameTag(scene, text, e.av.position.x, 3.25 + e.av.position.y, e.av.position.z, '#ffffff'); sp.scale.set(2.3, 0.5, 1);
-  bubbles.push({ av: e.av, sp, t0: performance.now(), wave: !!wave });
+  bubbles.push({ av: e.av, sp, t0: performance.now(), wave: !!wave }); if (wave) e.av.userData.waveUntil = performance.now() + 1900;
 }
 function stepBubbles() {
   const now = performance.now();
@@ -1584,7 +1586,7 @@ function stepBubbles() {
     const b = bubbles[i], k = (now - b.t0) / 3500;
     if (k >= 1 || !b.av.parent) { b.sp.parent && b.sp.parent.remove(b.sp); b.sp.material.map.dispose(); bubbles.splice(i, 1); continue; }
     const p = b.av.position; b.sp.position.set(p.x, 3.25 + p.y + k * 0.3, p.z); b.sp.material.opacity = k > 0.8 ? (1 - k) / 0.2 : 1;
-    if (b.wave && k < 0.5) b.av.rotation.z = Math.sin(k * 40) * 0.18 * (1 - k * 2); else if (b.wave) b.av.rotation.z = 0;
+    
   }
 }
 function myPose() { if (!me) return null; return { x: +mePos.x.toFixed(2), y: +meY.toFixed(2), z: +mePos.z.toFixed(2), yaw: +me.rotation.y.toFixed(3), sit: seated || bd ? 'table' : null }; }
@@ -1740,13 +1742,13 @@ function travel(o) {
 let seated = false, lastStand = null, meY = 0;
 function sitDown(s) {
   if (!me) return; seated = true;
-  if (s.bar) { const st = s.bar; me.position.set(st.x, 0.45, st.z); me.scale.setScalar(1.1); me.rotation.y = st.ry; mePos.set(st.x, 0, st.z); if (meTag) meTag.position.set(st.x, 2.6, st.z); barSit5(st); return; }
-  me.position.set(s.w.x, 0.62, s.w.z); me.scale.setScalar(0.95); me.rotation.y = Math.atan2(-s.sx, -s.sz);
+  if (s.bar) { const st = s.bar; me.position.set(st.x, 0.86, st.z); me.scale.setScalar(1.1); me.rotation.y = st.ry; rigState(me, 'bar'); mePos.set(st.x, 0, st.z); if (meTag) meTag.position.set(st.x, 2.6, st.z); barSit5(st); return; }
+  me.position.set(s.w.x, 0.98, s.w.z); me.scale.setScalar(0.95); me.rotation.y = Math.atan2(-s.sx, -s.sz); rigState(me, 'cards');
   mePos.set(s.w.x, 0, s.w.z); if (meTag) meTag.position.set(s.w.x, 2.55, s.w.z);
 }
 function standUp() {
   if (!me || !seated) return; seated = false;
-  me.scale.setScalar(1.25); me.position.y = meY;
+  me.scale.setScalar(1.25); me.position.y = meY; rigState(me, 'stand');
 }
 /* ---------------- open-world walking (WASD / arrows / touch stick) ---------------- */
 const keys = {}, stick = { x: 0, y: 0 };
@@ -1888,7 +1890,7 @@ function stepCrowd(t, dt) {
   for (const c of crowd) {
     if (!c.path) {
       c.wait -= dt;
-      if (c.sit) { if (c.wait <= 0) { c.sit.by = null; c.sit = null; c.av.position.set(c.pos.x, 0, c.pos.z); c.wait = 1500; } continue; }
+      if (c.sit) { if (c.wait <= 0) { c.sit.by = null; c.sit = null; c.av.position.set(c.pos.x, 0, c.pos.z); rigState(c.av, 'stand'); c.wait = 1500; } continue; }
       c.av.position.y *= 0.8;
       if (c.face != null) { let dr = c.face - c.av.rotation.y; while (dr > Math.PI) dr -= Math.PI * 2; while (dr < -Math.PI) dr += Math.PI * 2; c.av.rotation.y += dr * 0.08; }
       if (c.wait <= 0 && T.grand && Math.random() < 0.3) {
@@ -1900,7 +1902,7 @@ function stepCrowd(t, dt) {
       continue;
     }
     const tgt = c.path[c.k];
-    if (!tgt && c.bar) { const st = c.bar; c.bar = null; c.path = null; c.sit = st; c.av.position.set(st.x, 0.42, st.z); c.av.rotation.y = st.a + Math.PI; c.wait = 9000 + Math.random() * 15000; c.tag.position.set(st.x, 2.75, st.z); continue; }
+    if (!tgt && c.bar) { const st = c.bar; c.bar = null; c.path = null; c.sit = st; c.av.position.set(st.x, 0.86, st.z); rigState(c.av, 'bar'); c.av.rotation.y = st.a + Math.PI; c.wait = 9000 + Math.random() * 15000; c.tag.position.set(st.x, 2.75, st.z); continue; }
     if (!tgt) { c.path = null; c.wait = 3000 + Math.random() * 9000; c.face = c.av.rotation.y + (Math.random() - 0.5); continue; }
     const dx = tgt.x - c.pos.x, dz = tgt.z - c.pos.z, d = Math.hypot(dx, dz), sp = 1.6 * sec;
     if (d < sp + 0.05) { c.pos.set(tgt.x, 0, tgt.z); c.k++; }
@@ -1962,7 +1964,9 @@ function seatPeople(list) {
   const o = bd.table, P = o.userData.P || o.matrixWorld, seats = o.userData.seats || [];
   if (list[0] && list[0].sx != null) {   // the table screen told us exactly where each player sits
     bdPeople = new THREE.Group(); add(bdPeople);
-    list.forEach(p => { const a = avatar(p.look || dressFor(p.name), { seed: p.name }), w = new THREE.Vector3(p.sx, 0, p.sz).applyMatrix4(P); a.position.set(w.x, 0.62, w.z); a.rotation.y = Math.atan2(-p.sx, -p.sz) + (p.ry || 0); a.scale.setScalar(0.95); bdPeople.add(a); });
+    const prev = bdNames, center = new THREE.Vector3().setFromMatrixPosition(P); bdNames = new Set(list.map(p => p.name));
+    list.forEach(p => { const a = avatar(p.look || dressFor(p.name), { seed: p.name }), w = new THREE.Vector3(p.sx, 0, p.sz).applyMatrix4(P); a.position.set(w.x, 0.98, w.z); a.rotation.y = Math.atan2(-p.sx, -p.sz) + (p.ry || 0); a.scale.setScalar(0.95); rigSet(a, 'cards'); bdPeople.add(a);
+      if ((prev && !prev.has(p.name)) || (C5 && C5.joining.has(p.name))) joinIn(p.name, a, w, center); });
     shadowDirty = 2; needs = true; return;
   }
   const w = seats.map(([sx, sz], i) => ({ i, sx, sz, v: new THREE.Vector3(sx, 0, sz).applyMatrix4(P) }));
@@ -1974,12 +1978,18 @@ function seatPeople(list) {
   const pick = free.slice().sort((a, b) => b.v.distanceTo(bd.pos) - a.v.distanceTo(bd.pos)).slice(0, Math.min(n, free.length - 2)).sort((a, b) => ang(a) - ang(b));
   bdPeople = new THREE.Group(); add(bdPeople);
   const prev = bdNames, center = new THREE.Vector3().setFromMatrixPosition(P); bdNames = new Set(list.map(p => p.name));
-  pick.forEach((x, k) => { const p = list[k], a = avatar(p.look || dressFor(p.name), { seed: p.name }); a.position.set(x.v.x, 0.62, x.v.z); a.rotation.y = Math.atan2(-x.sx, -x.sz); a.scale.setScalar(0.95); bdPeople.add(a);
+  pick.forEach((x, k) => { const p = list[k], a = avatar(p.look || dressFor(p.name), { seed: p.name }); a.position.set(x.v.x, 0.98, x.v.z); a.rotation.y = Math.atan2(-x.sx, -x.sz); a.scale.setScalar(0.95); rigSet(a, 'cards'); bdPeople.add(a);
     // someone new at the table walks over from the casino floor and sits down, instead of popping in
-    if (prev && !prev.has(p.name)) { const out = new THREE.Vector3(x.v.x - center.x, 0, x.v.z - center.z).normalize(), from = new THREE.Vector3(x.v.x + out.x * 6, 0, x.v.z + out.z * 6), to = new THREE.Vector3(x.v.x, 0.62, x.v.z), ry = a.rotation.y, t0 = performance.now(), grp = bdPeople;
-      a.position.copy(from); anim.push(function walkIn(t) { if (bdPeople !== grp || t - t0 > 4000) { const ix = anim.indexOf(walkIn); if (ix >= 0) anim.splice(ix, 1); return; } const k2 = Math.min(1, (t - t0) / 2600); a.position.lerpVectors(from, to, k2); a.position.y = k2 < 1 ? Math.abs(Math.sin(t * 0.014)) * 0.12 + 0.62 * Math.max(0, (k2 - 0.85) / 0.15) : 0.62; a.rotation.y = k2 < 0.85 ? Math.atan2(to.x - from.x, to.z - from.z) : ry; needs = true; shadowDirty = 1; }); }
+    if ((prev && !prev.has(p.name)) || (C5 && C5.joining.has(p.name))) joinIn(p.name, a, x.v, center);
   });
   shadowDirty = 2; needs = true;
+}
+// a bot joining your table: a guest from the floor walks over and takes the chair (or, on the old floor, they walk in from nearby)
+function joinIn(name, a, seat, center) {
+  if (C5 && crowd5Join(name, a, seat, a.rotation.y)) return;
+  const out = new THREE.Vector3(seat.x - center.x, 0, seat.z - center.z).normalize(), from = new THREE.Vector3(seat.x + out.x * 6, 0, seat.z + out.z * 6), to = new THREE.Vector3(seat.x, 0.98, seat.z), ry = a.rotation.y, t0 = performance.now(), grp = bdPeople;
+  a.position.copy(from); rigSet(a, 'stand');
+  anim.push(function walkIn(t) { if (bdPeople !== grp || t - t0 > 4000) { const ix = anim.indexOf(walkIn); if (ix >= 0) anim.splice(ix, 1); if (a.position.y < 0.9) { a.position.copy(to); a.rotation.y = ry; rigState(a, 'cards'); } return; } const k2 = Math.min(1, (t - t0) / 2600); a.position.lerpVectors(from, to, k2); a.position.y = 0.98 * Math.max(0, (k2 - 0.88) / 0.12); a.rotation.y = k2 < 0.85 ? Math.atan2(to.x - from.x, to.z - from.z) : ry; if (k2 >= 1) rigState(a, 'cards'); needs = true; shadowDirty = 1; });
 }
 // a fixed outfit per name, so a bot always looks the same (players without a look get one too)
 function dressFor(name) {
@@ -2080,7 +2090,7 @@ function frame(t) {
   if (me && !walk && !seated && !roam) me.rotation.y += ((shopFocus ? 0.35 : 0) - me.rotation.y) * 0.08;
   if (T.grand) { const over = cam.position.y > ceilH() - 0.2; if (over !== ceilHidden) { ceilHidden = over; scene.traverse(o => { if (o.userData.ceil) o.visible = !over; }); } }
   if (C5) stepCrowd5(t, dt); else stepCrowd(t, dt);
-  stepPeers(dt); if (bubbles.length) stepBubbles();
+  stepPeers(dt); if (bubbles.length) stepBubbles(); stepPeople(t, dt);
   for (const f of anim) f(t);
   stepProps();
   fadeTags();

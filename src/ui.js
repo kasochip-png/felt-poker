@@ -1056,6 +1056,7 @@ function cinema(title, sub, tier){
   host.innerHTML = '<div class="cine t'+tier+'"><div class="cv"></div><div class="rays"></div><canvas id="cineCv"></canvas><div class="ct"><div class="cl">'+esc(title)+'</div>'+(sub?'<div class="cs">'+esc(sub)+'</div>':'')+'</div></div>';
   if(!lite()) sparks($('cineCv'), tier);
   if(tier>=3) setTimeout(confetti, 350);
+  if(window.__feltCheer) try{ window.__feltCheer(tier); }catch(e){}   // guests nearby cheer too
   sound('win', 120);
   CINE_T = setTimeout(function(){ host.innerHTML=''; }, tier>=3 ? 3600 : 2700);
 }
