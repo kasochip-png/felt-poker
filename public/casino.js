@@ -286,7 +286,8 @@ function stepProps() {
 function avatar(look, opt) {
   opt = opt || {};
   look = look || SHOP.defaultLook(opt.seed || 'x');
-  const g = new THREE.Group(), it = SHOP.BY[look.body] || { col: '#5aa9ff' };
+  // the bean (body + face + everything you wear) rides on legs, with arms at its sides: see people.js
+  const root = new THREE.Group(), g = new THREE.Group(), it = SHOP.BY[look.body] || { col: '#5aa9ff' }; root.userData.look = look; g.scale.setScalar(RIG.up); g.position.y = RIG.legH; root.add(g);
   const bodyM = it.metal ? std(it.col, 0.18, { metalness: 1 }) : it.glow ? std(it.col, 0.3, { emissive: it.col, emissiveIntensity: 0.7 }) : avMat('body' + it.col, () => new THREE.MeshPhysicalMaterial({ color: it.col, roughness: 0.38, clearcoat: 0.5, clearcoatRoughness: 0.35 }));
   const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.46, 0.5, 8, 20), bodyM); body.position.y = 0.72; body.scale.set(1, 1, 0.92); g.add(body);
   if (look.body === 'b_tux') { const shirt = new THREE.Mesh(new THREE.SphereGeometry(0.3, 20, 14), std('#ffffff', 0.4)); shirt.scale.set(0.9, 1.25, 0.5); shirt.position.set(0, 0.6, 0.3); g.add(shirt); }
@@ -337,11 +338,12 @@ function avatar(look, opt) {
   if (ex === 'x_xscarf') { H(new THREE.TorusGeometry(0.4, 0.08, 10, 28), std('#f4efe6', 0.8), 0, 0.62, 0, Math.PI / 2, 0, 0, 1, 1, 0.9); for (let k = 0; k < 6; k++) H(new THREE.TorusGeometry(0.4, 0.083, 6, 6, 0.35), std('#c8202f', 0.8), 0, 0.62, 0, Math.PI / 2, 0, k * 1.05, 1, 1, 0.9); H(new THREE.BoxGeometry(0.14, 0.4, 0.06), std('#c8202f', 0.8), 0.2, 0.42, 0.38, 0.2); }
   if (ex === 'x_penguin') { const pm = std('#16181d', 0.5), wm2 = std('#f4f4f4', 0.5); H(new THREE.CapsuleGeometry(0.13, 0.16, 4, 12), pm, 0.62, 0.25, 0.2); H(new THREE.SphereGeometry(0.1, 12, 10), wm2, 0.62, 0.24, 0.29, 0, 0, 0, 1, 1.3, 0.6); H(new THREE.ConeGeometry(0.035, 0.09, 8), std('#ff9a1a', 0.4), 0.62, 0.38, 0.33, Math.PI / 2); for (const sx of [-0.05, 0.05]) H(new THREE.SphereGeometry(0.02, 8, 6), std('#111', 0.2), 0.62 + sx, 0.44, 0.3); }
   // a prop in a little floating hand on your right
-  if (look.hand && SHOP.BY[look.hand]) { const hand = new THREE.Group(); hand.position.set(0.58, 0.5, 0.22); g.add(hand); g.userData.hand = hand; g.userData.prop = look.hand;
-    hand.add(new THREE.Mesh(new THREE.SphereGeometry(0.1, 14, 10), bodyM)); propModel(look.hand, hand); }
+  const palm = rigBuild(root, g, bodyM, look, opt);
+  // a prop in your right hand
+  if (look.hand && SHOP.BY[look.hand]) { const hold = new THREE.Group(), hand = new THREE.Group(); hold.rotation.x = 1.55; hold.position.y = -0.05; hand.scale.setScalar(RIG.up); hold.add(hand); palm.add(hold); root.userData.hand = hand; root.userData.prop = look.hand; propModel(look.hand, hand); }
   if (opt.dealer) { H(new THREE.TorusGeometry(0.42, 0.03, 6, 28), std('#222', 0.5), 0, top - 0.25, 0, Math.PI / 2); for (const sx of [-1, 1]) H(new THREE.ConeGeometry(0.08, 0.14, 4), std('#111', 0.5), sx * 0.07, 0.6, 0.45, 0, 0, sx * Math.PI / 2); }
-  shadowy(g);
-  return g;
+  shadowy(root);
+  return root;
 }
 function nameTag(parent, text, x, y, z, col, sub) {
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagTex(text, col || '#3ddc84', sub), depthTest: false, toneMapped: false, transparent: true }));
@@ -1448,7 +1450,7 @@ function setLive(data) {
     const people = (t.people || []).slice(0, o.userData.seats.length), P = o.userData.P; o.userData.taken = people.length;
     people.forEach((p, k) => {
       const [sx, sz] = o.userData.seats[k], a = avatar(p.look, { seed: p.name });
-      const w = new THREE.Vector3(sx, 0, sz).applyMatrix4(P); a.position.set(w.x, 0.62, w.z); a.rotation.y = Math.atan2(-sx, -sz); a.scale.setScalar(0.95); liveGroup.add(a);
+      const w = new THREE.Vector3(sx, 0, sz).applyMatrix4(P); a.position.set(w.x, 0.98, w.z); a.rotation.y = Math.atan2(-sx, -sz); a.scale.setScalar(0.95); rigSet(a, 'cards'); liveGroup.add(a);
       nameTag(liveGroup, p.name, w.x, 2.55, w.z, '#3ddc84');
     });
     const b = nameTag(liveGroup, (L.num ? 'TABLE ' + L.num : L.label) + '  ● LIVE', L.x, 3.6, L.z - 0.3, '#3ddc84', L.label.charAt(0) + L.label.slice(1).toLowerCase() + ' · ' + (t.people || []).length + ' playing'); b.scale.set(3.5, 1.03, 1);
@@ -1499,7 +1501,7 @@ function peerSay(id, text, wave) {
   const e = id === 'me' ? (me ? { av: me } : null) : peers.get(id); if (!e) return;
   for (let i = bubbles.length - 1; i >= 0; i--) if (bubbles[i].av === e.av) { const b = bubbles[i]; b.sp.parent && b.sp.parent.remove(b.sp); b.sp.material.map.dispose(); bubbles.splice(i, 1); }
   const sp = nameTag(scene, text, e.av.position.x, 3.25 + e.av.position.y, e.av.position.z, '#ffffff'); sp.scale.set(2.3, 0.5, 1);
-  bubbles.push({ av: e.av, sp, t0: performance.now(), wave: !!wave });
+  bubbles.push({ av: e.av, sp, t0: performance.now(), wave: !!wave }); if (wave) e.av.userData.waveUntil = performance.now() + 1900;
 }
 function stepBubbles() {
   const now = performance.now();
@@ -1507,7 +1509,7 @@ function stepBubbles() {
     const b = bubbles[i], k = (now - b.t0) / 3500;
     if (k >= 1 || !b.av.parent) { b.sp.parent && b.sp.parent.remove(b.sp); b.sp.material.map.dispose(); bubbles.splice(i, 1); continue; }
     const p = b.av.position; b.sp.position.set(p.x, 3.25 + p.y + k * 0.3, p.z); b.sp.material.opacity = k > 0.8 ? (1 - k) / 0.2 : 1;
-    if (b.wave && k < 0.5) b.av.rotation.z = Math.sin(k * 40) * 0.18 * (1 - k * 2); else if (b.wave) b.av.rotation.z = 0;
+    
   }
 }
 function myPose() { if (!me) return null; return { x: +mePos.x.toFixed(2), y: +meY.toFixed(2), z: +mePos.z.toFixed(2), yaw: +me.rotation.y.toFixed(3), sit: seated || bd ? 'table' : null }; }
@@ -1658,13 +1660,13 @@ function travel(o) {
 let seated = false, lastStand = null, meY = 0;
 function sitDown(s) {
   if (!me) return; seated = true;
-  if (s.bar) { const st = s.bar; me.position.set(st.x, 0.45, st.z); me.scale.setScalar(1.1); me.rotation.y = st.ry; mePos.set(st.x, 0, st.z); if (meTag) meTag.position.set(st.x, 2.6, st.z); barSit5(st); return; }
-  me.position.set(s.w.x, 0.62, s.w.z); me.scale.setScalar(0.95); me.rotation.y = Math.atan2(-s.sx, -s.sz);
+  if (s.bar) { const st = s.bar; me.position.set(st.x, 0.86, st.z); me.scale.setScalar(1.1); me.rotation.y = st.ry; rigState(me, 'bar'); mePos.set(st.x, 0, st.z); if (meTag) meTag.position.set(st.x, 2.6, st.z); barSit5(st); return; }
+  me.position.set(s.w.x, 0.98, s.w.z); me.scale.setScalar(0.95); me.rotation.y = Math.atan2(-s.sx, -s.sz); rigState(me, 'cards');
   mePos.set(s.w.x, 0, s.w.z); if (meTag) meTag.position.set(s.w.x, 2.55, s.w.z);
 }
 function standUp() {
   if (!me || !seated) return; seated = false;
-  me.scale.setScalar(1.25); me.position.y = meY;
+  me.scale.setScalar(1.25); me.position.y = meY; rigState(me, 'stand');
 }
 /* ---------------- open-world walking (WASD / arrows / touch stick) ---------------- */
 const keys = {}, stick = { x: 0, y: 0 };
@@ -1806,7 +1808,7 @@ function stepCrowd(t, dt) {
   for (const c of crowd) {
     if (!c.path) {
       c.wait -= dt;
-      if (c.sit) { if (c.wait <= 0) { c.sit.by = null; c.sit = null; c.av.position.set(c.pos.x, 0, c.pos.z); c.wait = 1500; } continue; }
+      if (c.sit) { if (c.wait <= 0) { c.sit.by = null; c.sit = null; c.av.position.set(c.pos.x, 0, c.pos.z); rigState(c.av, 'stand'); c.wait = 1500; } continue; }
       c.av.position.y *= 0.8;
       if (c.face != null) { let dr = c.face - c.av.rotation.y; while (dr > Math.PI) dr -= Math.PI * 2; while (dr < -Math.PI) dr += Math.PI * 2; c.av.rotation.y += dr * 0.08; }
       if (c.wait <= 0 && T.grand && Math.random() < 0.3) {
@@ -1818,7 +1820,7 @@ function stepCrowd(t, dt) {
       continue;
     }
     const tgt = c.path[c.k];
-    if (!tgt && c.bar) { const st = c.bar; c.bar = null; c.path = null; c.sit = st; c.av.position.set(st.x, 0.42, st.z); c.av.rotation.y = st.a + Math.PI; c.wait = 9000 + Math.random() * 15000; c.tag.position.set(st.x, 2.75, st.z); continue; }
+    if (!tgt && c.bar) { const st = c.bar; c.bar = null; c.path = null; c.sit = st; c.av.position.set(st.x, 0.86, st.z); rigState(c.av, 'bar'); c.av.rotation.y = st.a + Math.PI; c.wait = 9000 + Math.random() * 15000; c.tag.position.set(st.x, 2.75, st.z); continue; }
     if (!tgt) { c.path = null; c.wait = 3000 + Math.random() * 9000; c.face = c.av.rotation.y + (Math.random() - 0.5); continue; }
     const dx = tgt.x - c.pos.x, dz = tgt.z - c.pos.z, d = Math.hypot(dx, dz), sp = 1.6 * sec;
     if (d < sp + 0.05) { c.pos.set(tgt.x, 0, tgt.z); c.k++; }
@@ -1880,7 +1882,9 @@ function seatPeople(list) {
   const o = bd.table, P = o.userData.P || o.matrixWorld, seats = o.userData.seats || [];
   if (list[0] && list[0].sx != null) {   // the table screen told us exactly where each player sits
     bdPeople = new THREE.Group(); add(bdPeople);
-    list.forEach(p => { const a = avatar(p.look || dressFor(p.name), { seed: p.name }), w = new THREE.Vector3(p.sx, 0, p.sz).applyMatrix4(P); a.position.set(w.x, 0.62, w.z); a.rotation.y = Math.atan2(-p.sx, -p.sz) + (p.ry || 0); a.scale.setScalar(0.95); bdPeople.add(a); });
+    const prev = bdNames, center = new THREE.Vector3().setFromMatrixPosition(P); bdNames = new Set(list.map(p => p.name));
+    list.forEach(p => { const a = avatar(p.look || dressFor(p.name), { seed: p.name }), w = new THREE.Vector3(p.sx, 0, p.sz).applyMatrix4(P); a.position.set(w.x, 0.98, w.z); a.rotation.y = Math.atan2(-p.sx, -p.sz) + (p.ry || 0); a.scale.setScalar(0.95); rigSet(a, 'cards'); bdPeople.add(a);
+      if ((prev && !prev.has(p.name)) || (C5 && C5.joining.has(p.name))) joinIn(p.name, a, w, center); });
     shadowDirty = 2; needs = true; return;
   }
   const w = seats.map(([sx, sz], i) => ({ i, sx, sz, v: new THREE.Vector3(sx, 0, sz).applyMatrix4(P) }));
@@ -1892,12 +1896,18 @@ function seatPeople(list) {
   const pick = free.slice().sort((a, b) => b.v.distanceTo(bd.pos) - a.v.distanceTo(bd.pos)).slice(0, Math.min(n, free.length - 2)).sort((a, b) => ang(a) - ang(b));
   bdPeople = new THREE.Group(); add(bdPeople);
   const prev = bdNames, center = new THREE.Vector3().setFromMatrixPosition(P); bdNames = new Set(list.map(p => p.name));
-  pick.forEach((x, k) => { const p = list[k], a = avatar(p.look || dressFor(p.name), { seed: p.name }); a.position.set(x.v.x, 0.62, x.v.z); a.rotation.y = Math.atan2(-x.sx, -x.sz); a.scale.setScalar(0.95); bdPeople.add(a);
+  pick.forEach((x, k) => { const p = list[k], a = avatar(p.look || dressFor(p.name), { seed: p.name }); a.position.set(x.v.x, 0.98, x.v.z); a.rotation.y = Math.atan2(-x.sx, -x.sz); a.scale.setScalar(0.95); rigSet(a, 'cards'); bdPeople.add(a);
     // someone new at the table walks over from the casino floor and sits down, instead of popping in
-    if (prev && !prev.has(p.name)) { const out = new THREE.Vector3(x.v.x - center.x, 0, x.v.z - center.z).normalize(), from = new THREE.Vector3(x.v.x + out.x * 6, 0, x.v.z + out.z * 6), to = new THREE.Vector3(x.v.x, 0.62, x.v.z), ry = a.rotation.y, t0 = performance.now(), grp = bdPeople;
-      a.position.copy(from); anim.push(function walkIn(t) { if (bdPeople !== grp || t - t0 > 4000) { const ix = anim.indexOf(walkIn); if (ix >= 0) anim.splice(ix, 1); return; } const k2 = Math.min(1, (t - t0) / 2600); a.position.lerpVectors(from, to, k2); a.position.y = k2 < 1 ? Math.abs(Math.sin(t * 0.014)) * 0.12 + 0.62 * Math.max(0, (k2 - 0.85) / 0.15) : 0.62; a.rotation.y = k2 < 0.85 ? Math.atan2(to.x - from.x, to.z - from.z) : ry; needs = true; shadowDirty = 1; }); }
+    if ((prev && !prev.has(p.name)) || (C5 && C5.joining.has(p.name))) joinIn(p.name, a, x.v, center);
   });
   shadowDirty = 2; needs = true;
+}
+// a bot joining your table: a guest from the floor walks over and takes the chair (or, on the old floor, they walk in from nearby)
+function joinIn(name, a, seat, center) {
+  if (C5 && crowd5Join(name, a, seat, a.rotation.y)) return;
+  const out = new THREE.Vector3(seat.x - center.x, 0, seat.z - center.z).normalize(), from = new THREE.Vector3(seat.x + out.x * 6, 0, seat.z + out.z * 6), to = new THREE.Vector3(seat.x, 0.98, seat.z), ry = a.rotation.y, t0 = performance.now(), grp = bdPeople;
+  a.position.copy(from); rigSet(a, 'stand');
+  anim.push(function walkIn(t) { if (bdPeople !== grp || t - t0 > 4000) { const ix = anim.indexOf(walkIn); if (ix >= 0) anim.splice(ix, 1); if (a.position.y < 0.9) { a.position.copy(to); a.rotation.y = ry; rigState(a, 'cards'); } return; } const k2 = Math.min(1, (t - t0) / 2600); a.position.lerpVectors(from, to, k2); a.position.y = 0.98 * Math.max(0, (k2 - 0.88) / 0.12); a.rotation.y = k2 < 0.85 ? Math.atan2(to.x - from.x, to.z - from.z) : ry; if (k2 >= 1) rigState(a, 'cards'); needs = true; shadowDirty = 1; });
 }
 // a fixed outfit per name, so a bot always looks the same (players without a look get one too)
 function dressFor(name) {
@@ -1997,7 +2007,7 @@ function frame(t) {
   if (me && !walk && !seated && !roam) me.rotation.y += ((shopFocus ? 0.35 : 0) - me.rotation.y) * 0.08;
   if (T.grand) { const over = cam.position.y > ceilH() - 0.2; if (over !== ceilHidden) { ceilHidden = over; scene.traverse(o => { if (o.userData.ceil) o.visible = !over; }); } }
   if (C5) stepCrowd5(t, dt); else stepCrowd(t, dt);
-  stepPeers(dt); if (bubbles.length) stepBubbles();
+  stepPeers(dt); if (bubbles.length) stepBubbles(); stepPeople(t, dt);
   for (const f of anim) f(t);
   stepProps();
   fadeTags();
@@ -2084,6 +2094,164 @@ function screenOf(kind, game) {
 }
 function snapshot() { if (composer) composer.render(); else R.render(scene, cam); return R.domElement.toDataURL('image/jpeg', 0.85); }
 
+/* ---------------- people: arms, legs and body language for every character ----------------
+   Players, guests, dealers and bartenders share one simple rig: the bean (head + body, with all its hats and faces)
+   rides on two legs, with two arms at its sides. A pose is a short list of joint angles, so the same poses drive the
+   full avatars (real meshes) and the big floor crowd (instanced meshes), and blending between two poses is a lerp. */
+const RIG = { up: 0.86, legH: 0.36, hipY: 0.16, hipX: 0.17, thigh: 0.24, shin: 0.2, legR: 0.088, shY: 0.6, shX: 0.43, upper: 0.21, fore: 0.19, armR: 0.07, handR: 0.088 };
+// pose slots: 0 body height, 1 body tilt, 2 hips forward, 3/4 left hip/knee, 5/6 right hip/knee, 7/8 left shoulder/elbow, 9/10 right shoulder/elbow, 11/12 left/right arm out
+const PN = 13;
+const PANTS = ['#26324a', '#1d1e23', '#3d3126', '#bfa77c', '#34443a', '#545a66', '#2b2b45', '#6b2e2e'];
+const SHOES = ['#121212', '#3a2416', '#eeeeee', '#121212', '#5b3a22', '#20232b'];
+function hashStr(s) { let h = 7; for (const ch of String(s || 'x')) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h; }
+// a rhythm per person: an event window that comes round every `every` seconds and lasts `len` seconds
+const win = (t, ph, every, len) => { const c = ((t * 0.001 + ph * 17.3) % every + every) % every; return c < len ? c / len : -1; };
+function poseOf(kind, t, ph, o, spd) {
+  o = o || new Float32Array(PN);
+  const br = Math.sin(t * 0.0021 + ph) * 0.03;   // breathing
+  // standing defaults
+  o[0] = RIG.legH; o[1] = 0; o[2] = 0; o[3] = o[5] = 0; o[4] = o[6] = 0.04; o[7] = o[9] = 0.06 + br; o[8] = o[10] = -0.18; o[11] = o[12] = 0.13;
+  const sit = () => { o[0] = 0.04; o[1] = -0.06; o[2] = 0.2; o[3] = -1.5 + br * 0.3; o[5] = -1.46; o[4] = 1.38 + Math.sin(t * 0.003 + ph) * 0.12; o[6] = 1.3 + Math.sin(t * 0.0026 + ph * 2) * 0.12; };
+  if (kind === 'walk') {
+    const w = t * 0.0105 * (spd || 1) + ph * 9, s = Math.sin(w);
+    o[0] = RIG.legH + Math.abs(Math.cos(w)) * 0.045; o[1] = 0.05;
+    o[3] = 0.55 * s; o[5] = -0.55 * s; o[4] = 0.12 + Math.max(0, Math.sin(w + 1.9)) * 0.85; o[6] = 0.12 + Math.max(0, Math.sin(w + 1.9 + Math.PI)) * 0.85;
+    o[7] = -0.5 * s; o[9] = 0.5 * s; o[8] = o[10] = -0.4; o[11] = o[12] = 0.1;
+  } else if (kind === 'look') {   // hands behind the back, taking it all in
+    o[7] = o[9] = 0.42; o[8] = o[10] = -0.95; o[11] = o[12] = -0.12; o[1] = -0.03;
+  } else if (kind === 'lean') {   // forearms on a rail
+    o[1] = 0.1; o[7] = o[9] = -1.15 + br; o[8] = o[10] = -0.75; o[11] = o[12] = 0.12;
+  } else if (kind === 'rail') {   // standing at roulette or craps: hands on the rail, reaching in to bet, now and then a throw
+    o[1] = 0.08; o[7] = o[9] = -0.85; o[8] = o[10] = -0.55; o[11] = o[12] = 0.1;
+    const bet = win(t, ph, 9, 1.4), thr = win(t, ph + 0.4, 23, 1.1), cheer = win(t, ph + 0.7, 31, 1.6);
+    if (bet >= 0) { const k = Math.sin(bet * Math.PI); o[9] = -0.85 - 0.75 * k; o[10] = -0.55 + 0.5 * k; o[1] = 0.08 + 0.12 * k; }
+    else if (thr >= 0) { o[9] = thr < 0.45 ? 0.2 + thr * 1.2 : 0.74 - (thr - 0.45) / 0.55 * 2.4; o[10] = -0.3; }
+    else if (cheer >= 0) { const k = Math.sin(cheer * Math.PI); o[7] = o[9] = -0.85 - 2.0 * k; o[8] = o[10] = -0.55 * (1 - k); o[11] = o[12] = 0.1 + 0.3 * k + Math.sin(t * 0.03) * 0.1 * k; }
+  } else if (kind === 'cards') {   // seated at a card table: hands at the felt, peeking at cards, pushing chips
+    sit(); o[1] = 0.1; o[7] = o[9] = -1.1; o[8] = o[10] = -0.6; o[11] = o[12] = 0.08;
+    const peek = win(t, ph, 13, 1.6), bet = win(t, ph + 0.3, 11, 1.3), think = win(t, ph + 0.6, 19, 3.5);
+    if (peek >= 0) { const k = Math.sin(peek * Math.PI); o[7] = o[9] = -1.1 - 0.25 * k; o[8] = o[10] = -0.6 - 0.9 * k; o[1] = 0.1 + 0.1 * k; }
+    else if (bet >= 0) { const k = Math.sin(bet * Math.PI); o[9] = -1.1 - 0.4 * k; o[10] = -0.6 + 0.55 * k; o[1] = 0.1 + 0.12 * k; }
+    else if (think >= 0) { o[9] = -0.55; o[10] = -2.2; o[12] = 0.25; o[1] = 0.04; }   // chin in hand
+  } else if (kind === 'slot') {   // on a stool at a machine: tapping spin, now and then a win
+    sit(); o[1] = 0.06; o[7] = -0.55; o[8] = -0.95; o[11] = 0.1;
+    o[9] = -1.25; o[10] = -0.5 - Math.max(0, Math.sin(t * 0.009 + ph * 5)) * 0.35; o[12] = 0.05;
+    const yay = win(t, ph, 37, 2.2);
+    if (yay >= 0) { const k = Math.min(1, Math.sin(yay * Math.PI) * 1.6); o[7] = o[9] = -0.6 - 2.3 * k; o[8] = o[10] = -0.4 * (1 - k); o[11] = o[12] = 0.15 + 0.25 * k + Math.sin(t * 0.035) * 0.12 * k; o[1] = -0.1 * k; }
+  } else if (kind === 'bar') {   // on a bar stool: one arm on the bar, sipping now and then
+    sit(); o[7] = -0.95; o[8] = -0.7; o[9] = -0.95; o[10] = -0.75; o[11] = o[12] = 0.1;
+    const sip = win(t, ph, 8, 1.8);
+    if (sip >= 0) { const k = Math.sin(sip * Math.PI); o[9] = -0.95 + 0.35 * k; o[10] = -0.75 - 1.45 * k; o[12] = 0.1 + 0.15 * k; }
+  } else if (kind === 'sit') { sit(); o[7] = o[9] = -0.5; o[8] = o[10] = -0.9; o[11] = o[12] = 0.1; }
+  else if (kind === 'deal') {   // dealers and bartenders: hands busy over the table
+    o[1] = 0.06; o[7] = o[9] = -0.8; o[8] = o[10] = -0.7; o[11] = o[12] = 0.1;
+    const d = win(t, ph, 5, 1.2); if (d >= 0) { const k = Math.sin(d * Math.PI); o[9] = -0.8 - 0.5 * k; o[10] = -0.7 + 0.5 * k; o[12] = 0.1 - 0.3 * k; }
+  } else if (kind === 'wave') { o[9] = -2.75; o[10] = -0.3 + Math.sin(t * 0.02) * 0.45; o[12] = 0.35; }
+  else if (kind === 'hold') { o[9] = -0.35; o[10] = -1.2; }   // holding a prop out in front
+  return o;
+}
+function poseMix(a, b, k, o) { for (let i = 0; i < PN; i++) o[i] = a[i] + (b[i] - a[i]) * k; return o; }
+
+/* ---- full avatars: real meshes in a little hierarchy ---- */
+function rigBuild(root, g, bodyM, look, opt) {
+  const h = hashStr(opt.seed || JSON.stringify(look || {})), tux = look && look.body === 'b_tux';
+  const it = (look && SHOP.BY[look.body]) || {}, robot = it.metal || it.glow;
+  const legM = robot ? bodyM : avMat('pants' + (tux ? '#141418' : PANTS[h % PANTS.length]), () => new THREE.MeshPhysicalMaterial({ color: tux ? '#141418' : PANTS[h % PANTS.length], roughness: 0.72, sheen: 0.6, sheenRoughness: 0.6 }));
+  const shoeM = avMat('shoe' + (tux ? '#0b0b0b' : SHOES[(h >>> 4) % SHOES.length]), () => new THREE.MeshPhysicalMaterial({ color: tux ? '#0b0b0b' : SHOES[(h >>> 4) % SHOES.length], roughness: 0.35, clearcoat: 0.6 }));
+  const handM = opt.dealer ? avMat('glove', () => new THREE.MeshStandardMaterial({ color: 0xf6f3ee, roughness: 0.6 })) : bodyM;
+  const G = RIGG();
+  const mk = (geo, mat, y, parent) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; parent.add(m); return m; };
+  const legs = [-1, 1].map(sx => {
+    const hip = new THREE.Group(); hip.position.x = sx * RIG.hipX; root.add(hip);
+    mk(G.thigh, legM, -RIG.thigh / 2, hip);
+    const knee = new THREE.Group(); knee.position.y = -RIG.thigh; hip.add(knee);
+    mk(G.shin, legM, -RIG.shin / 2, knee);
+    const foot = new THREE.Group(); foot.position.y = -RIG.shin; knee.add(foot);
+    const shoe = mk(G.shoe, shoeM, -0.03, foot); shoe.position.z = 0.05;
+    return { hip, knee, foot };
+  });
+  const arms = [-1, 1].map(sx => {
+    const sh = new THREE.Group(); sh.position.x = sx * RIG.shX * RIG.up; root.add(sh);
+    mk(G.upper, bodyM, -RIG.upper / 2, sh);
+    const el = new THREE.Group(); el.position.y = -RIG.upper; sh.add(el);
+    mk(G.fore, bodyM, -RIG.fore / 2, el);
+    const hand = new THREE.Group(); hand.position.y = -RIG.fore - 0.02; el.add(hand);
+    mk(G.hand, handM, 0, hand);
+    return { sh, el, hand, sx };
+  });
+  root.userData.rig = { g, legs, arms, P: new Float32Array(PN), Q: new Float32Array(PN), ph: (h % 1000) / 160, state: opt.dealer ? 'deal' : 'stand', k: 1, from: null, last: null, dist: 0, miss: 0 };
+  RIGGED.add(root);
+  rigApply(root, poseOf(root.userData.rig.state, 0, root.userData.rig.ph, root.userData.rig.P));
+  return arms[1].hand;
+}
+let RIGG_ = null;
+function RIGG() {
+  if (RIGG_) return RIGG_;
+  const shoe = new THREE.SphereGeometry(0.1, 14, 10); shoe.scale(1, 0.62, 1.55);
+  return (RIGG_ = { thigh: new THREE.CapsuleGeometry(RIG.legR, RIG.thigh - 0.04, 4, 12), shin: new THREE.CapsuleGeometry(RIG.legR * 0.92, RIG.shin - 0.05, 4, 12), shoe,
+    upper: new THREE.CapsuleGeometry(RIG.armR, RIG.upper - 0.05, 4, 12), fore: new THREE.CapsuleGeometry(RIG.armR * 0.9, RIG.fore - 0.05, 4, 12), hand: new THREE.SphereGeometry(RIG.handR, 12, 9) });
+}
+function rigApply(av, P) {
+  const r = av.userData.rig; if (!r) return;
+  r.g.position.set(0, P[0], P[2] * 0.8); r.g.rotation.x = P[1];
+  const hy = P[0] + RIG.hipY * RIG.up, sy = P[0] + RIG.shY * RIG.up;
+  for (let i = 0; i < 2; i++) {
+    const L = r.legs[i]; L.hip.position.y = hy; L.hip.position.z = P[2] * 1.5; L.hip.rotation.x = P[3 + i * 2]; L.knee.rotation.x = P[4 + i * 2]; L.foot.rotation.x = -(P[3 + i * 2] + P[4 + i * 2]);
+    const A = r.arms[i]; A.sh.position.y = sy; A.sh.position.z = P[2] * 0.8 + P[1] * 0.5; A.sh.rotation.set(P[7 + i * 2], 0, A.sx * P[11 + i]); A.el.rotation.x = P[8 + i * 2];
+  }
+}
+// set what someone is doing; the change blends over a moment instead of snapping
+function rigState(av, state) {
+  const r = av && av.userData.rig; if (!r || r.state === state) return;
+  r.from = Float32Array.from(r.P); r.k = 0; r.state = state;
+}
+const RIGGED = new Set();
+const _rq = new Float32Array(PN);
+function stepPeople(t, dt) {
+  for (const av of RIGGED) {
+    const r = av.userData.rig;
+    if (!av.parent) { if (++r.miss > 300) RIGGED.delete(av); continue; } r.miss = 0;
+    if (!av.visible) continue;
+    // anyone moving across the floor (you, other players, bartenders) walks; standing still they go back to what they were doing
+    const p = av.position; let st = r.state;
+    if (r.last) { const d = Math.hypot(p.x - r.last.x, p.z - r.last.z), v = d / Math.max(1, dt) * 1000; r.v = (r.v || 0) * 0.8 + v * 0.2; r.dist += d; }
+    r.last = r.last || new THREE.Vector3(); r.last.copy(p);
+    const walking = r.v > 0.35 && st !== 'cards' && st !== 'slot' && st !== 'bar' && st !== 'sit';
+    if (av.userData.waveUntil > t) st = 'wave';
+    else if (walking) st = 'walk';
+    else if (st === 'stand' && av.userData.hand) st = 'hold';
+    const P = poseOf(st, walking ? r.dist * 1000 / 1.6 : t, r.ph, _rq, walking ? 1.05 : 1);
+    if (r.k < 1) { r.k = Math.min(1, r.k + dt / 450); poseMix(r.from, P, r.k * r.k * (3 - 2 * r.k), r.P); } else r.P.set(P);
+    rigApply(av, r.P);
+  }
+}
+
+/* ---- the crowd version: the same rig, written straight into instanced meshes ---- */
+const _rm = [0, 1, 2, 3, 4, 5].map(() => new THREE.Matrix4()), _rr = new THREE.Matrix4(), _rt = new THREE.Matrix4();
+const tr = (m, x, y, z) => m.multiply(_rt.makeTranslation(x, y, z));
+const rx = (m, a) => m.multiply(_rt.makeRotationX(a));
+const rz = (m, a) => m.multiply(_rt.makeRotationZ(a));
+// root: world matrix of the person (position, facing, scale). Writes legs, shoes, arms and hands at index i.
+function rigInstances(root, P, i, M) {
+  const hy = P[0] + RIG.hipY * RIG.up, sy = P[0] + RIG.shY * RIG.up;
+  for (let s = 0; s < 2; s++) {
+    const sx = s ? 1 : -1, j = i * 2 + s;
+    const hip = _rm[0].copy(root); tr(hip, sx * RIG.hipX, hy, P[2] * 1.5); rx(hip, P[3 + s * 2]);
+    _rm[1].copy(hip); tr(_rm[1], 0, -RIG.thigh / 2, 0); M.thigh.setMatrixAt(j, _rm[1]);
+    const knee = _rm[2].copy(hip); tr(knee, 0, -RIG.thigh, 0); rx(knee, P[4 + s * 2]);
+    _rm[1].copy(knee); tr(_rm[1], 0, -RIG.shin / 2, 0); M.shin.setMatrixAt(j, _rm[1]);
+    tr(knee, 0, -RIG.shin, 0); rx(knee, -(P[3 + s * 2] + P[4 + s * 2])); tr(knee, 0, -0.03, 0.05); M.shoe.setMatrixAt(j, knee);
+    const sh = _rm[3].copy(root); tr(sh, sx * RIG.shX * RIG.up, sy, P[2] * 0.8 + P[1] * 0.5); rx(sh, P[7 + s * 2]); rz(sh, sx * P[11 + s]);
+    _rm[1].copy(sh); tr(_rm[1], 0, -RIG.upper / 2, 0); M.upper.setMatrixAt(j, _rm[1]);
+    tr(sh, 0, -RIG.upper, 0); rx(sh, P[8 + s * 2]);
+    _rm[1].copy(sh); tr(_rm[1], 0, -RIG.fore / 2, 0); M.fore.setMatrixAt(j, _rm[1]);
+    tr(sh, 0, -RIG.fore - 0.02, 0); M.hand.setMatrixAt(j, sh);
+  }
+  // the bean itself: returns the matrix of the body group (hats, eyes etc hang off this)
+  const up = _rm[4].copy(root); tr(up, 0, P[0], P[2] * 0.8); rx(up, P[1]); up.multiply(_rt.makeScale(RIG.up, RIG.up, RIG.up));
+  return up;
+}
+function rigSet(av, state) { const r = av && av.userData.rig; if (!r) return; r.state = state; r.k = 1; rigApply(av, poseOf(state, performance.now(), r.ph, r.P)); }
 
 /* =====================================================================================================
    FELT 5: a full-size casino floor, laid out the way Bellagio-style Las Vegas floors are.
@@ -2643,42 +2811,67 @@ function navPath(from, to) {
 }
 
 /* ---------------- the crowd, FELT 5 edition: lots of guests drawn cheaply (a handful of instanced meshes) ---------------- */
-// Guests pick something to do (play a slot, sit at the bar, watch a table, admire the tree, stroll the racetrack),
-// walk there along the nav grid, do it for a while, then pick something else.
+// Guests come to play. They walk to a free seat (a slot stool, a chair at a card table or roulette, a bar stool) or a spot
+// at the craps and roulette rail, sit down and play for a few minutes with real arm and leg movement, then pick something else.
+// When you sit at a table, guests walk over from the floor and take the empty chairs as the bots join your game.
 let C5 = null;
-const C5_MAX = 140;
+const C5_MAX = 140, C5_S = 1.15;
 function crowd5Init() {
   const g = new THREE.Group(); g.userData.dyn = true; add(g);
+  const G = RIGG(), N = C5_MAX;
+  const im = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.count = 0; m.castShadow = false; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); g.add(m); return m; };
   const bodyM = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.38, clearcoat: 0.5, clearcoatRoughness: 0.35 });
-  const body = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.46, 0.5, 6, 14), bodyM, C5_MAX); body.castShadow = false; body.count = 0;
-  const eyes = new THREE.InstancedMesh(new THREE.SphereGeometry(0.1, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 }), C5_MAX * 2); eyes.count = 0;
-  const pups = new THREE.InstancedMesh(new THREE.SphereGeometry(0.055, 8, 6), new THREE.MeshStandardMaterial({ color: 0x121212, roughness: 0.2 }), C5_MAX * 2); pups.count = 0;
-  const hats = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.3, 0.3, 0.46, 18), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }), C5_MAX); hats.count = 0;
-  const brims = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.5, 0.5, 0.04, 20), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }), C5_MAX); brims.count = 0;
-  for (const m of [body, eyes, pups, hats, brims]) { m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); g.add(m); }
-  C5 = { g, body, eyes, pups, hats, brims, list: [], want: 0, acts: crowd5Acts(), tags: [] };
+  const body = im(new THREE.CapsuleGeometry(0.46, 0.5, 8, 20), bodyM, N);
+  const eyes = im(new THREE.SphereGeometry(0.1, 14, 10), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 }), N * 2);
+  const pups = im(new THREE.SphereGeometry(0.055, 10, 8), new THREE.MeshStandardMaterial({ color: 0x121212, roughness: 0.2 }), N * 2);
+  const smile = im(new THREE.TorusGeometry(0.07, 0.016, 6, 14, Math.PI), new THREE.MeshStandardMaterial({ color: 0x121212, roughness: 0.3 }), N);
+  const hats = im(new THREE.CylinderGeometry(0.3, 0.3, 0.46, 20), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }), N);
+  const brims = im(new THREE.CylinderGeometry(0.5, 0.5, 0.04, 24), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }), N);
+  const legM = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.72, sheen: 0.6, sheenRoughness: 0.6 });
+  const thigh = im(G.thigh, legM, N * 2), shin = im(G.shin, legM, N * 2), shoe = im(G.shoe, new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.35, clearcoat: 0.6 }), N * 2);
+  const upper = im(G.upper, bodyM, N * 2), fore = im(G.fore, bodyM, N * 2), hand = im(G.hand, bodyM, N * 2);
+  // what guests are playing with: two cards face down in front of card players, a stack of chips at every table seat
+  const cards = im(new RoundedBoxGeometry(0.2, 0.008, 0.28, 2, 0.003), new THREE.MeshStandardMaterial({ color: 0xffffff, map: cardBackTex5(), roughness: 0.45 }), N * 2);
+  const chips = im(new THREE.CylinderGeometry(0.075, 0.075, 1, 18), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 }), N);
+  window.__c5 = () => C5;   // read-only hook for the automated tests
+  C5 = { g, body, eyes, pups, smile, hats, brims, thigh, shin, shoe, upper, fore, hand, cards, chips, list: [], want: 0, acts: crowd5Acts(), tags: [], joining: new Map() };
   for (let k = 0; k < 6; k++) { const t = nameTag(g, ' ', 0, -10, 0, '#c9c3b4'); t.scale.multiplyScalar(0.55); t.visible = false; C5.tags.push({ sp: t, who: null }); }
+}
+function cardBackTex5() {
+  return canvasTex(64, 96, (g, w, h) => { g.fillStyle = '#f4efe6'; g.fillRect(0, 0, w, h); g.fillStyle = '#9b1c2c'; g.fillRect(5, 5, w - 10, h - 10); g.strokeStyle = '#e9c98a'; g.lineWidth = 2; g.strokeRect(9, 9, w - 18, h - 18);
+    g.strokeStyle = 'rgba(255,255,255,.25)'; for (let k = -h; k < w + h; k += 7) { g.beginPath(); g.moveTo(k, 9); g.lineTo(k + 40, h - 9); g.stroke(); } });
 }
 const C5_COLS = ['#4fd1a5', '#5aa9ff', '#ff7a6b', '#ffc94a', '#9b7bff', '#dfe4ea', '#1b1d22', '#29f0ff', '#e9bd55', '#c4122f', '#ff4fa3', '#2f8a4a'];
 const C5_HAT = ['#111111', '#8a5a2b', '#d62839', '#2f6df6', '#f4efe6'];
+const C5_CHIP = ['#c0392b', '#1d4f9c', '#11663f', '#111111', '#e9bd55'];
 const C5_NAMES = ['Ace', 'Belle', 'Chip', 'Deuce', 'Echo', 'Flo', 'Grit', 'Hex', 'Ivy', 'Jett', 'Kit', 'Lux', 'Max', 'Nova', 'Ozzy', 'Pip', 'Quinn', 'Rex', 'Sky', 'Tess', 'Uma', 'Vic', 'Wren', 'Xan', 'Yuki', 'Zed', 'Bo', 'Cy', 'Dot', 'Eli',
   'Fern', 'Gus', 'Hal', 'Iris', 'Juno', 'Kai', 'Lola', 'Milo', 'Nell', 'Otto', 'Pearl', 'Rae', 'Sol', 'Toby', 'Vera', 'Wes', 'Zara', 'Abe', 'Bea', 'Cole', 'Dina', 'Ezra', 'Faye', 'Gio', 'Hana', 'Ike', 'Jade', 'Kurt', 'Lena', 'Mack',
   'Nico', 'Opal', 'Penn', 'Remy', 'Sage', 'Tate', 'Ulla', 'Vito', 'Willa', 'Yara', 'Arlo', 'Bree', 'Cass', 'Drew', 'Elle', 'Finn', 'Gwen', 'Hugo', 'Isla', 'Jax', 'Kira', 'Leo', 'Mara', 'Ned', 'Olive', 'Pia', 'Reed', 'Suki', 'Theo', 'Uri',
   'Val', 'Wade', 'Yves', 'Zoe', 'Amos', 'Bram', 'Cleo', 'Dex', 'Edie', 'Flint', 'Greer', 'Hank', 'Ines', 'Joss', 'Knox', 'Lark', 'Moss', 'Nina', 'Orla', 'Pax', 'Rory', 'Stella', 'Tig', 'Una', 'Vince', 'Wynn', 'Yael', 'Zane', 'Ada', 'Bix',
   'Coco', 'Dash', 'Ember', 'Fitz', 'Goldie', 'Hollis', 'Ivo', 'June', 'Kip', 'Lou', 'Monty', 'Noor', 'Oz', 'Poppy', 'Ruby', 'Sid', 'Tru', 'Viv', 'Wally', 'Ziggy'];
+// how each kind of spot is used: the pose, and how high the seat is (0 = standing)
+const C5_POSE = { slot: ['slot', 0.98], bar: ['bar', 0.86], chair: ['cards', 0.98], join: ['cards', 0.98], play: ['rail', 0], over: ['lean', 0], watch: ['look', 0], tree: ['look', 0], water: ['look', 0], look: ['look', 0], range: ['stand', 0], stroll: ['stand', 0] };
+const SEAT_KINDS = { slot: 1, bar: 1, chair: 1, join: 1 };
 function crowd5Acts() {
   // every place a guest can be, with what they do there and which way they face
-  const acts = [];
-  // slot seats: 4 machines per bank, stools in front
-  for (const o of picks) if (o.userData.game === 'slots') { const P = o.matrixWorld; for (let i = 0; i < 4; i++) { const lx = -(3) * 1.45 / 2 + i * 1.45, w = new THREE.Vector3(lx, 0, 1.06).applyMatrix4(P), f = new THREE.Vector3(lx, 0, 0).applyMatrix4(P); acts.push({ kind: 'slot', x: w.x, z: w.z, face: Math.atan2(f.x - w.x, f.z - w.z), sit: 0.5, dur: [50000, 160000], by: null, o }); } }
-  for (const s of barSeats5) acts.push({ kind: 'bar', x: s.x, z: s.z, face: s.ry, sit: 0.42, dur: [15000, 45000], by: null, seat: s });
-  // playing roulette and craps: standing at the rail around the layout, the way real players crowd those tables
+  const acts = [], W = (o, x, z) => new THREE.Vector3(x, 0, z).applyMatrix4(o.userData.game === 'slots' ? o.matrixWorld : (o.userData.P || o.matrixWorld));   // slot banks are turned after P is taken
+  // slot stools: the chair in front of each machine
+  for (const o of picks) if (o.userData.game === 'slots') for (let i = 0; i < 4; i++) { const lx = -(3) * 1.45 / 2 + i * 1.45, w = W(o, lx, 1.25), f = W(o, lx, 0); acts.push({ kind: 'slot', x: w.x, z: w.z, face: Math.atan2(f.x - w.x, f.z - w.z), dur: [60000, 200000], by: null, o }); }
+  for (const s of barSeats5) acts.push({ kind: 'bar', x: s.x, z: s.z, face: s.ry, dur: [20000, 60000], by: null, seat: s });
+  // chairs at the card tables and roulette: sit down and play
+  for (const o of picks) if (o.userData.kind === 'table' && o.userData.seats && o.userData.seats.length && o.userData.game !== 'slots') {
+    const rou = o.userData.game === 'roulette', cardsOn = !rou && o.userData.game !== 'craps';
+    o.userData.seats.forEach(([sx, sz], i) => { const ry = rou ? Math.PI : Math.atan2(sx, sz) + Math.PI, w = W(o, sx, sz), f = W(o, sx + Math.sin(ry), sz + Math.cos(ry)), face = Math.atan2(f.x - w.x, f.z - w.z);
+      const reach = o.userData.game === 'poker' ? 0.95 : 1.05, cw = W(o, sx + Math.sin(ry) * reach, sz + Math.cos(ry) * reach), chw = W(o, sx + Math.sin(ry) * (reach - 0.25) + Math.cos(ry) * 0.3, sz + Math.cos(ry) * (reach - 0.25) - Math.sin(ry) * 0.3);
+      acts.push({ kind: 'chair', x: w.x, z: w.z, face, dur: [70000, 220000], by: null, o, i, cards: cardsOn ? [cw.x, cw.z] : null, chip: [chw.x, chw.z] }); });
+  }
+  // standing at the craps rail and round the roulette wheel, the way real players crowd those tables
   for (const o of picks) if (o.userData.kind === 'table' && (o.userData.game === 'roulette' || o.userData.game === 'craps')) {
-    const P = o.matrixWorld, c = new THREE.Vector3().setFromMatrixPosition(P), spots = o.userData.game === 'craps' ? [[-1.8, 1.55], [-0.6, 1.6], [0.6, 1.6], [1.8, 1.55], [-1.8, -1.55], [-0.6, -1.6], [0.6, -1.6], [1.8, -1.55]] : [[-0.2, 1.45], [0.9, 1.5], [2.0, 1.45], [0.9, -1.5], [2.0, -1.45], [3.0, 0]];
-    for (const [lx, lz] of spots) { const w = new THREE.Vector3(lx, 0, lz).applyMatrix4(P), f = new THREE.Vector3(lx * 0.6, 0, 0).applyMatrix4(P); acts.push({ kind: 'play', x: w.x, z: w.z, face: Math.atan2(f.x - w.x, f.z - w.z), dur: [40000, 120000], by: null, c }); }
+    const P = o.matrixWorld, spots = o.userData.game === 'craps' ? [[-1.8, 1.55], [-0.6, 1.6], [0.6, 1.6], [1.8, 1.55], [-1.8, -1.55], [-0.6, -1.6], [0.6, -1.6], [1.8, -1.55]] : [[3.0, 0], [-2.2, 0.4]];
+    for (const [lx, lz] of spots) { const w = new THREE.Vector3(lx, 0, lz).applyMatrix4(P), f = new THREE.Vector3(lx * 0.6, 0, 0).applyMatrix4(P); acts.push({ kind: 'play', x: w.x, z: w.z, face: Math.atan2(f.x - w.x, f.z - w.z), dur: [40000, 120000], by: null, o }); }
   }
   // watching the tables from just outside the rail
-  for (const o of picks) if (o.userData.kind === 'table' && o.userData.game !== 'slots') { const c = new THREE.Vector3(); o.getWorldPosition(c); for (const [dx, dz] of [[-2.6, 4.6], [2.6, 4.6], [0, 5.2]]) acts.push({ kind: 'watch', x: c.x + dx, z: c.z + dz, face: Math.atan2(-dx, -dz), dur: [8000, 22000], by: null }); }
+  for (const o of picks) if (o.userData.kind === 'table' && o.userData.game !== 'slots') { const c = new THREE.Vector3(); o.getWorldPosition(c); for (const [dx, dz] of [[-2.6, 4.6], [2.6, 4.6], [0, 5.2], [-4.4, 1.5], [4.4, 1.5]]) acts.push({ kind: 'watch', x: c.x + dx, z: c.z + dz, face: Math.atan2(-dx, -dz), dur: [8000, 22000], by: null, o }); }
   // the tree, the water wall, the wheel, the cashier, the shop window
   for (let k = 0; k < 7; k++) { const a = -0.9 + k * 0.3; acts.push({ kind: 'tree', x: TREE5.x + Math.cos(a) * 7.6, z: TREE5.z + Math.sin(a) * 7.6, face: Math.atan2(-Math.cos(a), -Math.sin(a)), dur: [6000, 16000], by: null }); }
   for (const x of [-9, -4, 0, 4, 9]) acts.push({ kind: 'water', x, z: -33, face: Math.PI, dur: [6000, 14000], by: null });
@@ -2694,89 +2887,158 @@ function crowd5Acts() {
     for (const x of [-42.3, -39.7, -32.8, -30.2, 30.2, 32.8, 39.7, 42.3]) acts.push({ kind: 'range', x, z: -34.3, face: Math.PI, dur: [7000, 16000], by: null, h: UP5 });
     for (const [x, z] of [[0, -31.6], [-22, -37], [22, -37], [-46, -16], [46, -16], [-38, -37.2], [38, -37.2]]) acts.push({ kind: 'stroll', x, z, face: null, dur: [500, 3000], by: null, many: true, h: UP5 });
   }
-  return acts.filter(a => { if (a.h) return true; const [rx, rz] = resolve(a.x, a.z); if (Math.hypot(rx - a.x, rz - a.z) > 0.05) { if (a.sit) return true; a.x = rx; a.z = rz; } return true; });
+  // standing spots that ended up inside something get nudged out; seats stay where the seat is (guests walk up to them and sit)
+  return acts.filter(a => { if (a.h || SEAT_KINDS[a.kind]) return true; const [rx, rz] = resolve(a.x, a.z); a.x = rx; a.z = rz; return true; });
 }
+// a table guests shouldn't sit at right now: a real game is running there, or you're seated at it
+const blocked5 = a => !!(a.o && a.kind !== 'join' && (a.kind === 'chair' || a.kind === 'play') && (a.o.userData.code || (bd && bd.table === a.o)));
 function setCrowd5(n) { if (!C5) return; C5.want = Math.max(0, Math.min(C5_MAX, n | 0)); }
+function crowd5Color(k, col, hat) {
+  const c = new THREE.Color(col); C5.body.setColorAt(k, c); for (const s of [0, 1]) { C5.upper.setColorAt(k * 2 + s, c); C5.fore.setColorAt(k * 2 + s, c); C5.hand.setColorAt(k * 2 + s, c); }
+  for (const m of [C5.body, C5.upper, C5.fore, C5.hand]) if (m.instanceColor) m.instanceColor.needsUpdate = true;
+}
 function crowd5Add() {
-  const k = C5.list.length, col = new THREE.Color(C5_COLS[(k * 7 + 3) % C5_COLS.length]);
-  // new guests start already doing something somewhere on the floor, so the casino is lively from the first frame
-  const play = C5.acts.filter(a => !a.by && (a.kind === 'slot' || a.kind === 'play' || a.kind === 'bar')), free0 = C5.acts.filter(a => !a.by && !a.many && a.kind !== 'tree'), free = play.length && Math.random() < 0.75 ? play : free0, start = free.length ? free[Math.floor(Math.random() * free.length)] : C5.acts[k % C5.acts.length];
-  const gst = { k, name: C5_NAMES[k % C5_NAMES.length], h: start.h || 0, x: start.x, z: start.z, ry: start.face != null ? start.face : Math.random() * 6, y: start.sit || 0, path: null, pk: 1, act: start.many ? null : start, wait: start.dur && !start.many ? start.dur[0] * 0.3 + Math.random() * start.dur[1] : 2000 + Math.random() * 20000, ph: Math.random() * 6, speed: 1.2 + Math.random() * 0.6, hat: Math.random() < 0.35 ? C5_HAT[k % C5_HAT.length] : null };
-  C5.body.setColorAt(k, col); if (C5.body.instanceColor) C5.body.instanceColor.needsUpdate = true;
-  C5.hats.setColorAt(k, new THREE.Color(gst.hat || '#000')); C5.brims.setColorAt(k, new THREE.Color(gst.hat || '#000'));
-  if (gst.act) gst.act.by = gst;
-  C5.list.push(gst);
+  const k = C5.list.length, h = hashStr('guest' + k);
+  // new guests start already doing something, mostly playing, so the casino is lively from the first frame
+  const play = C5.acts.filter(a => !a.by && !blocked5(a) && (a.kind === 'slot' || a.kind === 'chair' || a.kind === 'play' || a.kind === 'bar')), free0 = C5.acts.filter(a => !a.by && !a.many && a.kind !== 'tree' && !blocked5(a)), free = play.length && Math.random() < 0.85 ? play : free0, start = free.length ? free[Math.floor(Math.random() * free.length)] : C5.acts[k % C5.acts.length];
+  const hat = Math.random() < 0.35 ? C5_HAT[k % C5_HAT.length] : null;
+  const gst = { k, name: C5_NAMES[k % C5_NAMES.length], h: start.h || 0, x: start.x, z: start.z, ry: start.face != null ? start.face : Math.random() * 6, y: 0, path: null, pk: 1, act: null, wait: 0, ph: (h % 1000) / 97, speed: 1.2 + Math.random() * 0.5, hat, chipN: 6 + (h >>> 5) % 14, P: new Float32Array(PN), from: null, bk: 1, pose: 'stand', dist: 0 };
+  crowd5Color(k, C5_COLS[(k * 7 + 3) % C5_COLS.length]);
+  const pc = new THREE.Color(PANTS[(h >>> 3) % PANTS.length]), sc = new THREE.Color(SHOES[(h >>> 7) % SHOES.length]);
+  for (const s of [0, 1]) { C5.thigh.setColorAt(k * 2 + s, pc); C5.shin.setColorAt(k * 2 + s, pc); C5.shoe.setColorAt(k * 2 + s, sc); }
+  for (const m of [C5.thigh, C5.shin, C5.shoe]) if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  C5.list.push(gst); crowd5Settle(gst, start);
+}
+// put a guest straight into a spot (no walking): used at the start and when someone has to make room
+function crowd5Settle(g, a) {
+  if (g.act && g.act.by === g) g.act.by = null;
+  g.act = a; g.path = null; g.x = a.x; g.z = a.z; g.h = a.h || 0; if (a.face != null) g.ry = a.face; if (!a.many) a.by = g;
+  const ps = C5_POSE[a.kind] || ['stand', 0]; g.y = ps[1]; g.pose = ps[0]; g.bk = 1;
+  g.wait = a.dur ? a.dur[0] * 0.2 + Math.random() * (a.dur[1] - a.dur[0] * 0.2) : 2000;
 }
 function crowd5Pick(gst) {
-  // choose something to do: mostly seats and sights that are free, sometimes just a stroll
-  // most guests are here to play: slots, roulette and craps first, then the bar; sightseeing and strolling are the minority
-  const r = Math.random(), want = r < 0.40 ? 'slot' : r < 0.58 ? 'play' : r < 0.70 ? 'bar' : r < 0.77 ? 'watch' : r < 0.81 ? 'tree' : r < 0.83 ? 'water' : r < 0.85 ? 'look' : r < 0.92 ? 'over' : r < 0.96 ? 'range' : 'stroll';
-  const opts = C5.acts.filter(a => a.kind === want && (a.many || !a.by)); if (!opts.length) return null;
+  // most guests are here to play: slots and the tables first, then the bar; sightseeing and strolling are the minority
+  let want;
+  // while you're at a table, guests drift over to watch your game
+  if (bd && bd.table && Math.random() < 0.3) { const near = C5.acts.filter(a => a.kind === 'watch' && a.o === bd.table && !a.by); if (near.length) return near[Math.floor(Math.random() * near.length)]; }
+  const r = Math.random(); want = r < 0.34 ? 'slot' : r < 0.58 ? 'chair' : r < 0.68 ? 'play' : r < 0.78 ? 'bar' : r < 0.82 ? 'watch' : r < 0.84 ? 'tree' : r < 0.85 ? 'water' : r < 0.86 ? 'look' : r < 0.92 ? 'over' : r < 0.96 ? 'range' : 'stroll';
+  const opts = C5.acts.filter(a => a.kind === want && (a.many || !a.by) && !blocked5(a)); if (!opts.length) return null;
   // prefer places not too far away so guests spread over the whole floor instead of crossing it all the time
   opts.sort((a, b) => Math.hypot(a.x - gst.x, a.z - gst.z) - Math.hypot(b.x - gst.x, b.z - gst.z));
   return opts[Math.floor(Math.pow(Math.random(), 1.6) * Math.min(opts.length, 14))];
 }
-const _m4 = new THREE.Matrix4(), _q4 = new THREE.Quaternion(), _v4 = new THREE.Vector3(), _s4 = new THREE.Vector3(), _y = new THREE.Vector3(0, 1, 0);
+// send a guest to a spot along the walkways; seats sit inside furniture, so walk to the nearest free point and step in from there
+function crowd5Go(g, a) {
+  const ah = a.h || 0, [ex, ez] = ah ? [a.x, a.z] : resolve(a.x, a.z), p = G5ON ? navPath2(new THREE.Vector3(g.x, g.h || 0, g.z), new THREE.Vector3(ex, ah, ez)) : navPath(new THREE.Vector3(g.x, 0, g.z), new THREE.Vector3(ex, 0, ez));
+  if (!p) return false;
+  if (Math.hypot(ex - a.x, ez - a.z) > 0.02) p.push(new THREE.Vector3(a.x, ah, a.z));
+  if (g.act && g.act.by === g) g.act.by = null;
+  g.path = p; g.pk = 1; g.act = a; if (!a.many) a.by = g; return true;
+}
+// a bot just joined the table you're sitting at: the nearest guest on the floor walks over and takes that chair
+function crowd5Join(name, av, seatW, face) {
+  if (!C5 || !C5.list.length) return false;
+  const old = C5.joining.get(name); if (old) { old.act.av = av; av.visible = false; return true; }
+  let best = null, bd2 = 1e9;
+  for (const g of C5.list) { if (g.act && g.act.kind === 'join') continue; if (Math.abs((g.h || 0) - 0) > 1) continue; const d = Math.hypot(g.x - seatW.x, g.z - seatW.z); if (d > 3 && d < 30 && d < bd2) { bd2 = d; best = g; } }
+  if (!best) return false;
+  const a = { kind: 'join', x: seatW.x, z: seatW.z, face, dur: [1e9, 1e9], by: null, av, name, t0: performance.now() };
+  if (!crowd5Go(best, a)) return false;
+  best.speed = 1.9; av.visible = false; C5.joining.set(name, best);
+  // look like the person they become
+  const look = av.userData.look, it = look && SHOP.BY[look.body]; if (it && it.col) crowd5Color(best.k, it.col); best.hat = null;
+  return true;
+}
+// the guest reached the chair: the full player model takes over, and the guest slips back into the crowd somewhere far away
+function crowd5Arrive(g) {
+  const a = g.act; C5.joining.delete(a.name);
+  if (a.av) { a.av.visible = true; if (a.av.userData.rig) { a.av.userData.rig.from = Float32Array.from(poseOf('stand', 0, 0)); a.av.userData.rig.k = 0; } }
+  crowd5Color(g.k, C5_COLS[(g.k * 7 + 3) % C5_COLS.length]); g.speed = 1.2 + Math.random() * 0.5; g.act = null;
+  crowd5Away(g);
+}
+function crowd5Away(g) {
+  const far = C5.acts.filter(a => !a.by && !a.h && !blocked5(a) && (a.kind === 'slot' || a.kind === 'chair' || a.kind === 'bar') && (!cam || Math.hypot(a.x - cam.position.x, a.z - cam.position.z) > 22));
+  if (far.length) crowd5Settle(g, far[Math.floor(Math.random() * far.length)]); else { g.act = null; g.path = null; g.wait = 500; }
+}
+const _m4 = new THREE.Matrix4(), _q4 = new THREE.Quaternion(), _v4 = new THREE.Vector3(), _s4 = new THREE.Vector3(), _y = new THREE.Vector3(0, 1, 0), _p5 = new Float32Array(PN), _c5 = new THREE.Color();
 function stepCrowd5(t, dt) {
   if (!C5) return;
   while (C5.list.length < C5.want) crowd5Add();
-  if (C5.list.length > C5.want) { for (const g of C5.list.slice(C5.want)) if (g.act) g.act.by = null; C5.list.length = C5.want; }
+  if (C5.list.length > C5.want) { for (const g of C5.list.slice(C5.want)) { if (g.act && g.act.by === g) g.act.by = null; if (g.act && g.act.kind === 'join') { C5.joining.delete(g.act.name); if (g.act.av) g.act.av.visible = true; } } C5.list.length = C5.want; }
   const sec = Math.min(0.1, dt / 1000);   // slow machines still walk at full speed
   let paths = 0;
   for (const g of C5.list) {
+    // someone sat down at the table this guest was playing at: make room
+    if (g.act && !g.path && blocked5(g.act)) { const a = g.act, o = a.o; if ((bd && bd.table === o) || (a.i != null && a.i < (o.userData.taken || 0))) crowd5Away(g); else g.wait = 0; }
     if (g.path) {
       const tgt = g.path[g.pk];
-      if (!tgt) { g.path = null; if (g.act) { g.x = g.act.x; g.z = g.act.z; g.h = g.act.h || 0; if (g.act.face != null) g.ry = g.act.face; g.y = g.act.sit || 0; } g.wait = g.act ? g.act.dur[0] + Math.random() * (g.act.dur[1] - g.act.dur[0]) : 2000; continue; }
+      if (!tgt) {
+        g.path = null;
+        if (g.act && g.act.kind === 'join') { if (!g.act.av || !g.act.av.parent) { C5.joining.delete(g.act.name); g.act = null; g.wait = 500; continue; } g.x = g.act.x; g.z = g.act.z; crowd5Arrive(g); continue; }
+        if (g.act) { g.x = g.act.x; g.z = g.act.z; g.h = g.act.h || 0; if (g.act.face != null) g.ry = g.act.face; }
+        g.wait = g.act ? g.act.dur[0] + Math.random() * (g.act.dur[1] - g.act.dur[0]) : 2000; continue;
+      }
+      // a joiner that got stuck doesn't keep the player waiting
+      if (g.act && g.act.kind === 'join' && t - g.act.t0 > 25000) { g.path = null; g.x = g.act.x; g.z = g.act.z; crowd5Arrive(g); continue; }
       const dx = tgt.x - g.x, dz = tgt.z - g.z, d = Math.hypot(dx, dz), sp = g.speed * sec, ty = tgt.y || 0;
-      if (d < sp + 0.02) { g.x = tgt.x; g.z = tgt.z; g.h = ty; g.pk++; }
+      if (d < sp + 0.02) { g.x = tgt.x; g.z = tgt.z; g.h = ty; g.pk++; g.dist += d; }
       else {
-        g.h += (ty - g.h) * Math.min(1, sp / d); g.x += dx / d * sp; g.z += dz / d * sp;
+        g.h += (ty - g.h) * Math.min(1, sp / d); g.x += dx / d * sp; g.z += dz / d * sp; g.dist += sp;
         // step aside for the player
         if (me && Math.abs(g.h - meY) < 1) { const ex = g.x - mePos.x, ez = g.z - mePos.z, ed = Math.hypot(ex, ez); if (ed < 0.95 && ed > 1e-3) { g.x += ex / ed * (0.95 - ed) * 0.4; g.z += ez / ed * (0.95 - ed) * 0.4; } }
-        let dr = Math.atan2(dx, dz) - g.ry; while (dr > Math.PI) dr -= Math.PI * 2; while (dr < -Math.PI) dr += Math.PI * 2; g.ry += dr * 0.18;
+        let dr = Math.atan2(dx, dz) - g.ry; while (dr > Math.PI) dr -= Math.PI * 2; while (dr < -Math.PI) dr += Math.PI * 2; g.ry += dr * Math.min(1, sec * 9);
       }
-      g.y = Math.abs(Math.sin(t * 0.012 + g.ph)) * 0.09;
     } else {
       g.wait -= dt;
-      if (g.wait <= 0 && paths < 3) {
+      if (g.act && g.act.face != null) { let dr = g.act.face - g.ry; while (dr > Math.PI) dr -= Math.PI * 2; while (dr < -Math.PI) dr += Math.PI * 2; g.ry += dr * Math.min(1, sec * 8); }
+      if (g.wait <= 0 && paths < 3 && !(g.act && g.act.kind === 'join')) {
         paths++;
-        if (g.act) { g.act.by = null; g.y = 0; }
         const a = crowd5Pick(g); if (!a) { g.wait = 1500; continue; }
-        // seats sit just inside a solid (a stool at a machine), so walk to the closest free spot next to it and then sit
-        const ah = a.h || 0, [ex, ez] = ah ? [a.x, a.z] : resolve(a.x, a.z), p = G5ON ? navPath2(new THREE.Vector3(g.x, g.h || 0, g.z), new THREE.Vector3(ex, ah, ez)) : navPath(new THREE.Vector3(g.x, 0, g.z), new THREE.Vector3(ex, 0, ez));
-        if (!p) { g.wait = 2000; continue; }
-        if (Math.hypot(ex - a.x, ez - a.z) > 0.02) p.push(new THREE.Vector3(a.x, ah, a.z));
-        g.path = p; g.pk = 1; g.act = a; if (!a.many) a.by = g;
-      } else if (g.act && (g.act.kind === 'slot' || g.act.kind === 'play')) g.y = (g.act.sit || 0) + Math.max(0, Math.sin(t * (g.act.kind === 'play' ? 0.006 : 0.004) + g.ph)) * (g.act.kind === 'play' ? 0.06 : 0.03);
+        if (!crowd5Go(g, a)) g.wait = 2000;
+      }
     }
+    // pose: walking, or what the spot is for; sitting down and getting up blend over a moment
+    const ps = g.path ? ['walk', 0] : (g.act && C5_POSE[g.act.kind]) || ['stand', 0];
+    if (ps[0] !== g.pose) { g.from = Float32Array.from(g.P); g.bk = 0; g.pose = ps[0]; }
+    g.y += (ps[1] - g.y) * Math.min(1, sec * 7);
+    poseOf(ps[0], ps[0] === 'walk' ? g.dist * 1000 / 1.75 : t, g.ph, _p5, 1);
+    if (g.bk < 1) { g.bk = Math.min(1, g.bk + dt / 420); poseMix(g.from, _p5, g.bk * g.bk * (3 - 2 * g.bk), g.P); } else g.P.set(_p5);
   }
   // walking guests keep a little space from each other (seated ones stay put)
   const L5 = C5.list;
   for (let i = 0; i < L5.length; i++) { const a = L5[i]; if (!a.path) continue;
+    const last = a.pk >= a.path.length - 1;   // the final step into a seat goes through the furniture on purpose
     for (let j = 0; j < L5.length; j++) { if (i === j) continue; const b = L5[j], dx = a.x - b.x, dz = a.z - b.z; if (Math.abs(dx) > 0.85 || Math.abs(dz) > 0.85) continue; const d = Math.hypot(dx, dz); if (Math.abs((a.h || 0) - (b.h || 0)) > 1) continue; if (d < 0.85 && d > 1e-3) { const push = (0.85 - d) * (b.path ? 0.25 : 0.5); a.x += dx / d * push; a.z += dz / d * push; } }
-    const al = lvl5(a.h || 0); if (al !== 's') { const [rx, rz] = resolve(a.x, a.z, al); a.x = rx; a.z = rz; } }
+    if (!last) { const al = lvl5(a.h || 0); if (al !== 's') { const [rx, rz] = resolve(a.x, a.z, al); a.x = rx; a.z = rz; } } }
   // write the instances
-  const n = C5.list.length; let nh = 0;
+  const n = C5.list.length; let nh = 0, nc = 0, nk = 0;
   for (let i = 0; i < n; i++) {
-    // seated guests (slot stools, bar stools) sit lower and shorter, so they read as sitting rather than standing on the chair
-    const g = C5.list[i], seat = !g.path && g.act && g.act.sit, sq = seat ? 0.74 : 1, gy = (seat ? g.y - 0.06 : g.y) + (g.h || 0); _q4.setFromAxisAngle(_y, g.ry); _s4.set(1.15 * (seat ? 1.06 : 1), 1.15 * sq, 1.06 * (seat ? 1.08 : 1));
-    _v4.set(g.x, gy + 0.72 * 1.15 * sq, g.z); _m4.compose(_v4, _q4, _s4); C5.body.setMatrixAt(i, _m4);
-    const cs = Math.cos(g.ry), sn = Math.sin(g.ry);
-    for (const [k, sx] of [[0, -0.16], [1, 0.16]]) {
-      const lx = sx * 1.15, lz = 0.36 * 1.15, wx = g.x + lx * cs + lz * sn, wz = g.z - lx * sn + lz * cs;
-      _v4.set(wx, gy + 0.98 * 1.15 * sq, wz); _s4.set(1.15, 1.15, 0.7); _m4.compose(_v4, _q4, _s4); C5.eyes.setMatrixAt(i * 2 + k, _m4);
-      const pz = 0.43 * 1.15, px = g.x + lx * cs + pz * sn, pzz = g.z - lx * sn + pz * cs;
-      _v4.set(px, gy + 0.97 * 1.15 * sq, pzz); _s4.set(1.15, 1.15, 1.15); _m4.compose(_v4, _q4, _s4); C5.pups.setMatrixAt(i * 2 + k, _m4);
+    const g = C5.list[i];
+    _q4.setFromAxisAngle(_y, g.ry); _v4.set(g.x, (g.h || 0) + g.y, g.z); _s4.set(C5_S, C5_S, C5_S); _m4.compose(_v4, _q4, _s4);
+    const up = rigInstances(_m4, g.P, i, C5);
+    const put = (mesh, idx, x, y, z, sx, sy, sz, rot) => { _rr.copy(up); tr(_rr, x, y, z); if (rot) rx(_rr, rot); if (sx) _rr.multiply(_rt.makeScale(sx, sy, sz)); mesh.setMatrixAt(idx, _rr); };
+    put(C5.body, i, 0, 0.72, 0, 1, 1, 0.92);
+    put(C5.eyes, i * 2, -0.16, 0.98, 0.36, 1, 1, 0.6); put(C5.eyes, i * 2 + 1, 0.16, 0.98, 0.36, 1, 1, 0.6);
+    put(C5.pups, i * 2, -0.16, 0.97, 0.43); put(C5.pups, i * 2 + 1, 0.16, 0.97, 0.43);
+    _rr.copy(up); tr(_rr, 0, 0.84, 0.43); rz(_rr, Math.PI); C5.smile.setMatrixAt(i, _rr);
+    if (g.hat) { put(C5.hats, nh, 0, 1.58, 0); put(C5.brims, nh, 0, 1.36, 0); C5.hats.setColorAt(nh, _c5.set(g.hat)); C5.brims.setColorAt(nh, _c5); nh++; }
+    // cards and chips in front of seated card players
+    const a = g.act;
+    if (a && !g.path && (a.kind === 'chair' || a.kind === 'join') && g.y > 0.6) {
+      const fy = (g.h || 0) + 1.06;
+      if (a.cards) for (const s of [0, 1]) { _q4.setFromAxisAngle(_y, g.ry + (s ? 0.12 : -0.1)); _v4.set(a.cards[0] + Math.cos(g.ry) * (s ? 0.13 : -0.1), fy + s * 0.008, a.cards[1] - Math.sin(g.ry) * (s ? 0.13 : -0.1)); _s4.set(1, 1, 1); _m4.compose(_v4, _q4, _s4); C5.cards.setMatrixAt(nc++, _m4); }
+      if (a.chip) { const hgt = g.chipN * 0.016; _q4.identity(); _v4.set(a.chip[0], fy + hgt / 2, a.chip[1]); _s4.set(1, hgt, 1); _m4.compose(_v4, _q4, _s4); C5.chips.setMatrixAt(nk, _m4); C5.chips.setColorAt(nk, _c5.set(C5_CHIP[g.k % C5_CHIP.length])); nk++; }
     }
-    if (g.hat) { _s4.set(1.15, 1.15, 1.15); _v4.set(g.x, gy + (1.36 * sq + 0.22) * 1.15, g.z); _m4.compose(_v4, _q4, _s4); C5.hats.setMatrixAt(nh, _m4); _v4.set(g.x, gy + 1.36 * 1.15 * sq, g.z); _m4.compose(_v4, _q4, _s4); C5.brims.setMatrixAt(nh, _m4); C5.hats.setColorAt(nh, new THREE.Color(g.hat)); C5.brims.setColorAt(nh, new THREE.Color(g.hat)); nh++; }
   }
-  C5.body.count = n; C5.eyes.count = n * 2; C5.pups.count = n * 2; C5.hats.count = nh; C5.brims.count = nh;
-  for (const m of [C5.body, C5.eyes, C5.pups, C5.hats, C5.brims]) m.instanceMatrix.needsUpdate = true;
-  if (C5.hats.instanceColor) C5.hats.instanceColor.needsUpdate = true; if (C5.brims.instanceColor) C5.brims.instanceColor.needsUpdate = true;
+  C5.body.count = n; C5.smile.count = n; C5.eyes.count = C5.pups.count = n * 2; C5.hats.count = nh; C5.brims.count = nh;
+  for (const m of [C5.thigh, C5.shin, C5.shoe, C5.upper, C5.fore, C5.hand]) m.count = n * 2;
+  C5.cards.count = nc; C5.chips.count = nk;
+  for (const m of [C5.body, C5.eyes, C5.pups, C5.smile, C5.hats, C5.brims, C5.thigh, C5.shin, C5.shoe, C5.upper, C5.fore, C5.hand, C5.cards, C5.chips]) m.instanceMatrix.needsUpdate = true;
+  for (const m of [C5.hats, C5.brims, C5.chips]) if (m.instanceColor) m.instanceColor.needsUpdate = true;
   // name tags only on the few guests nearest you
   if (me && roam) {
     const near = C5.list.map(g => [g, Math.abs((g.h || 0) - meY) < 2 ? Math.hypot(g.x - mePos.x, g.z - mePos.z) : 99]).filter(x => x[1] > 2.6 && x[1] < 9 && Math.hypot(x[0].x - cam.position.x, x[0].z - cam.position.z) > 4.5).sort((a, b) => a[1] - b[1]).slice(0, C5.tags.length);
-    C5.tags.forEach((tg, k) => { const e = near[k]; if (!e) { tg.sp.visible = false; tg.who = null; return; } const g = e[0]; if (tg.who !== g) { tg.sp.material.map.dispose(); tg.sp.material.map = tagTex(g.name, '#c9c3b4'); tg.sp.material.needsUpdate = true; tg.who = g; } tg.sp.visible = true; tg.sp.position.set(g.x, g.y + (g.h || 0) + 2.4, g.z); });
+    C5.tags.forEach((tg, k) => { const e = near[k]; if (!e) { tg.sp.visible = false; tg.who = null; return; } const g = e[0]; if (tg.who !== g) { tg.sp.material.map.dispose(); tg.sp.material.map = tagTex(g.name, '#c9c3b4'); tg.sp.material.needsUpdate = true; tg.who = g; } tg.sp.visible = true; tg.sp.position.set(g.x, g.y + (g.h || 0) + 2.25, g.z); });
   } else C5.tags.forEach(tg => { tg.sp.visible = false; });
   needs = true;
 }

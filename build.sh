@@ -39,7 +39,7 @@ echo '<script>'; sed -e '/\/\*@COMP@\*\//r src/comp-ui.js' -e '/\/\*@COMP@\*\//r
 echo '</body>'
 echo '</html>'
 } > public/index.html
-awk '/^window.FELT_CASINO = /{ while ((getline l < "src/casino5.js") > 0) print l } { print }' src/casino.js > public/casino.js
+awk '/^window.FELT_CASINO = /{ while ((getline l < "src/people.js") > 0) print l; while ((getline l < "src/casino5.js") > 0) print l } { print }' src/casino.js > public/casino.js
 # stamp the casino module URL with its content hash so browsers never run a stale copy
 CZV=$(md5sum public/casino.js | cut -c1-10)
 sed -i "s/__CZV__/$CZV/g" public/index.html
