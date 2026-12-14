@@ -12,7 +12,7 @@ function czWanted(){ return !!window.FELT_WEB && !CZ.failed && !/[?&]classic\b/.
 function czTouch(){ return !!(window.matchMedia && matchMedia('(pointer:coarse)').matches); }
 // Chromebooks and other low-power laptops get the light version automatically (?full forces the full look, ?lite forces light)
 function czWeak(){ if(/[?&]full\b/.test(location.search)) return false; var n = navigator, ua = n.userAgent||''; return /CrOS/.test(ua) || (n.deviceMemory && n.deviceMemory <= 4) || (n.hardwareConcurrency && n.hardwareConcurrency <= 4); }
-function czLite(){ return document.documentElement.classList.contains('lite') || czTouch() || czWeak() || /[?&]lite\b/.test(location.search); }
+function czLite(){ return document.documentElement.classList.contains('lite') || (!!window.FELT_SAVER && !/[?&]full\b/.test(location.search)) || czTouch() || czWeak() || /[?&]lite\b/.test(location.search); }
 // Themes are released one at a time: only these are open, the rest show as Coming soon (?themes=all previews them)
 var CZ_READY = /[?&]themes=all\b/.test(location.search) ? ['lux','vegas','lounge','roller','neon','resort'] : ['lux'];
 function czReady(k){ return CZ_READY.indexOf(k)>=0; }

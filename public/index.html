@@ -1193,6 +1193,11 @@ button.crx:active:not(:disabled){transform:scale(.97)}
 .cznotice .livedot{flex:none;background:#e8c46a;box-shadow:0 0 0 3px #e8c46a33}
 .cznotice button{flex:none;margin-left:4px;height:28px;padding:0 12px;border-radius:8px;border:1px solid #e8c46a66;background:#e8c46a1a;color:#f3e6c4;font:inherit;font-weight:700;cursor:pointer}
 .cznotice button:hover{background:#e8c46a33}
+
+.rejoin-bar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:950;display:flex;align-items:center;gap:12px;background:rgba(14,16,22,.94);border:1px solid rgba(233,189,85,.55);color:#f3ead6;font:600 14px Inter,system-ui,sans-serif;padding:8px 10px 8px 16px;border-radius:14px;box-shadow:0 10px 30px #000a;backdrop-filter:blur(8px)}
+.rejoin-bar .btn{padding:7px 14px;font-size:13px}
+.rejoin-bar .rj-x{background:none;border:0;color:#aaa;font-size:20px;cursor:pointer;padding:0 4px}
+.net-slow{position:fixed;right:12px;bottom:12px;z-index:940;background:rgba(40,28,8,.92);border:1px solid #e9bd55;color:#ffe7a8;font:700 12px Inter,system-ui,sans-serif;padding:5px 10px;border-radius:12px;pointer-events:none}
 #netbar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:999;background:#3a2a0a;border:1px solid #e9bd55;color:#ffe7a8;font:700 13px Inter,system-ui,sans-serif;padding:6px 14px;border-radius:20px;box-shadow:0 6px 20px #000a}
 .namegate{display:flex;align-items:center;justify-content:center}
 .namegate input{font-size:18px;text-align:center}
@@ -1359,7 +1364,31 @@ button.crx:active:not(:disabled){transform:scale(.97)}
   var LS = { getItem:function(k){ return base.getItem(k+sfx); }, setItem:function(k,v){ return base.setItem(k+sfx, v); } };
   function rid(){ var a = new Uint8Array(12); crypto.getRandomValues(a); return 'u_'+Array.from(a, function(b){ return ('0'+b.toString(36)).slice(-2); }).join('').slice(0,18); }
   var uid = LS.getItem('felt.uid'); if(!uid || !/^[A-Za-z0-9_-]{4,64}$/.test(uid)){ uid = rid(); LS.setItem('felt.uid', uid); }
-  var socket = io({ transports:['websocket','polling'] });
+  // reconnect fast: retry within ~0.5-2s instead of backing off for up to 5s
+  var socket = io({ transports:['websocket','polling'], reconnectionDelay:400, reconnectionDelayMax:2000, randomizationFactor:0.3 });
+  // a laptop waking up or a phone switching networks: try right away instead of waiting for the next retry
+  function poke(){ if(!socket.connected){ try{ socket.connect(); }catch(e){} } }
+  window.addEventListener('online', poke);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) poke(); });
+  // ping: measured every 8s while visible; a small note appears only when the connection is slow or shaky
+  var rtt = 0, rtts = [];
+  function probe(){
+    if(document.hidden || !socket.connected) return;
+    var t0 = performance.now(), done = false;
+    setTimeout(function(){ if(!done){ done = true; note(9999); } }, 4000);
+    socket.emit('rtt', 0, function(){ if(done) return; done = true; note(Math.round(performance.now()-t0)); });
+  }
+  function note(ms){
+    rtts.push(ms); if(rtts.length>4) rtts.shift(); rtt = ms;
+    var worst = Math.max.apply(null, rtts), med = rtts.slice().sort(function(a,b){ return a-b; })[rtts.length>>1];
+    var el = document.getElementById('netSlow'), bad = med > 280 || worst > 1500;
+    if(bad && !el){ el = document.createElement('div'); el.id = 'netSlow'; el.className = 'net-slow'; document.body.appendChild(el); }
+    if(el){ if(!bad) el.remove(); else el.textContent = 'Slow connection · '+(med>=9999?'no reply':med+' ms'); }
+  }
+  setInterval(probe, 8000); setTimeout(probe, 2500);
+  // battery saver: unplugged and under 20%, or the browser asks to save data -> the 3D casino starts in light mode
+  window.FELT_SAVER = !!(navigator.connection && navigator.connection.saveData);
+  try{ if(navigator.getBattery) navigator.getBattery().then(function(b){ var f = function(){ window.FELT_SAVER = window.FELT_SAVER || (!b.charging && b.level <= 0.2); }; f(); b.addEventListener('levelchange', f); b.addEventListener('chargingchange', f); }); }catch(e){}
   var docSubs = {}, colSubs = {}, ready = null, readyRes;
   function newReady(){ ready = new Promise(function(r){ readyRes = r; }); }
   newReady();
@@ -1418,7 +1447,7 @@ button.crx:active:not(:disabled){transform:scale(.97)}
   function colRef(path){ return {path:path, doc:function(id){ return docRef(path+'/'+id); }, onSnapshot:function(next){ return listen(colSubs, path, next); }}; }
   var db = {doc:docRef, collection:colRef};
   // competitive mode (saved chips): direct server calls + bank updates
-  window.FELT_NET = { reconnectedAt:function(){ return reconnAt; }, call:call, emit:function(ev, d){ if(socket.connected) socket.volatile.emit(ev, d); }, on:function(ev, fn){ socket.on(ev, fn); }, onConnect:function(fn){ socket.on('connect', fn); } };
+  window.FELT_NET = { ping:function(){ return rtt; }, reconnectedAt:function(){ return reconnAt; }, call:call, emit:function(ev, d){ if(socket.connected) socket.volatile.emit(ev, d); }, on:function(ev, fn){ socket.on(ev, fn); }, onConnect:function(fn){ socket.on('connect', fn); } };
   var user = {
     id:function(){ return Promise.resolve(uid); },
     can:function(){ return Promise.resolve(true); },
@@ -3170,8 +3199,22 @@ function humansAround(room){
 /* ---------- entering & leaving ---------- */
 function parseHash(){ var m = /^#room-([A-Za-z0-9]{3,8})$/.exec(location.hash||''); return m ? m[1].toUpperCase() : null; }
 
+// remember the table you're at, so closing the tab by accident offers "Rejoin" next time (for 3 hours)
+function lastRoomSet(code){ try{ if(code) localStorage.setItem('felt.lastRoom', JSON.stringify({code:code, at:Date.now()})); else localStorage.removeItem('felt.lastRoom'); }catch(e){} }
+function lastRoomGet(){ try{ var o = JSON.parse(localStorage.getItem('felt.lastRoom')||'null'); return o && o.code && Date.now()-o.at < 3*3600e3 ? o.code : null; }catch(e){ return null; } }
+function offerRejoin(){
+  var code = lastRoomGet(); if(!code || !DB || L.screen==='room') return;
+  roomRef(code).get().then(function(sn){
+    var d = data(sn); if(!d || L.screen==='room' || $('rejoinBar')) return;
+    if(isComp(d) && FE.findSeatOf(d, MY_ID)<0) { lastRoomSet(null); return; }
+    var b = document.createElement('div'); b.id = 'rejoinBar'; b.className = 'rejoin-bar';
+    b.innerHTML = '<span>You were at table <b>'+esc(code)+'</b></span><button class="btn gold" data-rj="go">Rejoin</button><button class="rj-x" data-rj="x" aria-label="Dismiss">×</button>';
+    b.addEventListener('click', function(e){ var a = e.target.getAttribute('data-rj'); if(!a) return; b.remove(); if(a==='go') enterRoom(code); else lastRoomSet(null); });
+    document.body.appendChild(b); setTimeout(function(){ if(b.parentNode) b.remove(); }, 20000);
+  }).catch(function(){});
+}
 function enterRoom(code){
-  leaveSubs();
+  leaveSubs(); lastRoomSet(code); var rb = $('rejoinBar'); if(rb) rb.remove();
   L.code = code; L.screen='room'; L.room=null; L.srv=null; L.err=''; L.autoSeatTried=false; L.presence={}; L.stale=false;
   try{ history.replaceState(null,'','#room-'+code); }catch(e){}
   buildShell(); render();
@@ -3210,7 +3253,7 @@ function leaveSubs(){
   clearInterval(hbT);
 }
 function goLanding(){
-  leaveSubs();
+  leaveSubs(); lastRoomSet(null);
   L.screen='landing'; L.room=null; L.code=''; L.modal=null;
   try{ history.replaceState(null,'', location.pathname+location.search); }catch(e){}
   render();
@@ -5355,7 +5398,7 @@ function czWanted(){ return !!window.FELT_WEB && !CZ.failed && !/[?&]classic\b/.
 function czTouch(){ return !!(window.matchMedia && matchMedia('(pointer:coarse)').matches); }
 // Chromebooks and other low-power laptops get the light version automatically (?full forces the full look, ?lite forces light)
 function czWeak(){ if(/[?&]full\b/.test(location.search)) return false; var n = navigator, ua = n.userAgent||''; return /CrOS/.test(ua) || (n.deviceMemory && n.deviceMemory <= 4) || (n.hardwareConcurrency && n.hardwareConcurrency <= 4); }
-function czLite(){ return document.documentElement.classList.contains('lite') || czTouch() || czWeak() || /[?&]lite\b/.test(location.search); }
+function czLite(){ return document.documentElement.classList.contains('lite') || (!!window.FELT_SAVER && !/[?&]full\b/.test(location.search)) || czTouch() || czWeak() || /[?&]lite\b/.test(location.search); }
 // Themes are released one at a time: only these are open, the rest show as Coming soon (?themes=all previews them)
 var CZ_READY = /[?&]themes=all\b/.test(location.search) ? ['lux','vegas','lounge','roller','neon','resort'] : ['lux'];
 function czReady(k){ return CZ_READY.indexOf(k)>=0; }
@@ -6477,7 +6520,9 @@ async function boot(){
   wantProfiles([MY_ID]);
   var c = parseHash();
   if(c){ FORM.code = c; enterRoom(c); }
-  else { L.screen='landing'; render(); }
+  else { L.screen='landing'; render(); setTimeout(offerRejoin, 1500); }
+  // back on the network (Wi-Fi to 5G, laptop wakes): pull the latest table at once instead of waiting for the next change
+  if(window.FELT_NET) FELT_NET.onConnect(function(){ if(L.screen==='room' && L.code) refetch(); });
 }
 window.addEventListener('beforeunload', function(){ if(DB && L.code && MY_ID) try{ DB.doc('rooms/'+L.code+'/presence/'+MY_ID).delete(); }catch(e){} });
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', boot); else boot();

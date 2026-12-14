@@ -378,8 +378,22 @@ function humansAround(room){
 /* ---------- entering & leaving ---------- */
 function parseHash(){ var m = /^#room-([A-Za-z0-9]{3,8})$/.exec(location.hash||''); return m ? m[1].toUpperCase() : null; }
 
+// remember the table you're at, so closing the tab by accident offers "Rejoin" next time (for 3 hours)
+function lastRoomSet(code){ try{ if(code) localStorage.setItem('felt.lastRoom', JSON.stringify({code:code, at:Date.now()})); else localStorage.removeItem('felt.lastRoom'); }catch(e){} }
+function lastRoomGet(){ try{ var o = JSON.parse(localStorage.getItem('felt.lastRoom')||'null'); return o && o.code && Date.now()-o.at < 3*3600e3 ? o.code : null; }catch(e){ return null; } }
+function offerRejoin(){
+  var code = lastRoomGet(); if(!code || !DB || L.screen==='room') return;
+  roomRef(code).get().then(function(sn){
+    var d = data(sn); if(!d || L.screen==='room' || $('rejoinBar')) return;
+    if(isComp(d) && FE.findSeatOf(d, MY_ID)<0) { lastRoomSet(null); return; }
+    var b = document.createElement('div'); b.id = 'rejoinBar'; b.className = 'rejoin-bar';
+    b.innerHTML = '<span>You were at table <b>'+esc(code)+'</b></span><button class="btn gold" data-rj="go">Rejoin</button><button class="rj-x" data-rj="x" aria-label="Dismiss">×</button>';
+    b.addEventListener('click', function(e){ var a = e.target.getAttribute('data-rj'); if(!a) return; b.remove(); if(a==='go') enterRoom(code); else lastRoomSet(null); });
+    document.body.appendChild(b); setTimeout(function(){ if(b.parentNode) b.remove(); }, 20000);
+  }).catch(function(){});
+}
 function enterRoom(code){
-  leaveSubs();
+  leaveSubs(); lastRoomSet(code); var rb = $('rejoinBar'); if(rb) rb.remove();
   L.code = code; L.screen='room'; L.room=null; L.srv=null; L.err=''; L.autoSeatTried=false; L.presence={}; L.stale=false;
   try{ history.replaceState(null,'','#room-'+code); }catch(e){}
   buildShell(); render();
@@ -418,7 +432,7 @@ function leaveSubs(){
   clearInterval(hbT);
 }
 function goLanding(){
-  leaveSubs();
+  leaveSubs(); lastRoomSet(null);
   L.screen='landing'; L.room=null; L.code=''; L.modal=null;
   try{ history.replaceState(null,'', location.pathname+location.search); }catch(e){}
   render();
@@ -2106,7 +2120,9 @@ async function boot(){
   wantProfiles([MY_ID]);
   var c = parseHash();
   if(c){ FORM.code = c; enterRoom(c); }
-  else { L.screen='landing'; render(); }
+  else { L.screen='landing'; render(); setTimeout(offerRejoin, 1500); }
+  // back on the network (Wi-Fi to 5G, laptop wakes): pull the latest table at once instead of waiting for the next change
+  if(window.FELT_NET) FELT_NET.onConnect(function(){ if(L.screen==='room' && L.code) refetch(); });
 }
 window.addEventListener('beforeunload', function(){ if(DB && L.code && MY_ID) try{ DB.doc('rooms/'+L.code+'/presence/'+MY_ID).delete(); }catch(e){} });
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', boot); else boot();

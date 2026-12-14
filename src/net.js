@@ -7,7 +7,31 @@
   var LS = { getItem:function(k){ return base.getItem(k+sfx); }, setItem:function(k,v){ return base.setItem(k+sfx, v); } };
   function rid(){ var a = new Uint8Array(12); crypto.getRandomValues(a); return 'u_'+Array.from(a, function(b){ return ('0'+b.toString(36)).slice(-2); }).join('').slice(0,18); }
   var uid = LS.getItem('felt.uid'); if(!uid || !/^[A-Za-z0-9_-]{4,64}$/.test(uid)){ uid = rid(); LS.setItem('felt.uid', uid); }
-  var socket = io({ transports:['websocket','polling'] });
+  // reconnect fast: retry within ~0.5-2s instead of backing off for up to 5s
+  var socket = io({ transports:['websocket','polling'], reconnectionDelay:400, reconnectionDelayMax:2000, randomizationFactor:0.3 });
+  // a laptop waking up or a phone switching networks: try right away instead of waiting for the next retry
+  function poke(){ if(!socket.connected){ try{ socket.connect(); }catch(e){} } }
+  window.addEventListener('online', poke);
+  document.addEventListener('visibilitychange', function(){ if(!document.hidden) poke(); });
+  // ping: measured every 8s while visible; a small note appears only when the connection is slow or shaky
+  var rtt = 0, rtts = [];
+  function probe(){
+    if(document.hidden || !socket.connected) return;
+    var t0 = performance.now(), done = false;
+    setTimeout(function(){ if(!done){ done = true; note(9999); } }, 4000);
+    socket.emit('rtt', 0, function(){ if(done) return; done = true; note(Math.round(performance.now()-t0)); });
+  }
+  function note(ms){
+    rtts.push(ms); if(rtts.length>4) rtts.shift(); rtt = ms;
+    var worst = Math.max.apply(null, rtts), med = rtts.slice().sort(function(a,b){ return a-b; })[rtts.length>>1];
+    var el = document.getElementById('netSlow'), bad = med > 280 || worst > 1500;
+    if(bad && !el){ el = document.createElement('div'); el.id = 'netSlow'; el.className = 'net-slow'; document.body.appendChild(el); }
+    if(el){ if(!bad) el.remove(); else el.textContent = 'Slow connection · '+(med>=9999?'no reply':med+' ms'); }
+  }
+  setInterval(probe, 8000); setTimeout(probe, 2500);
+  // battery saver: unplugged and under 20%, or the browser asks to save data -> the 3D casino starts in light mode
+  window.FELT_SAVER = !!(navigator.connection && navigator.connection.saveData);
+  try{ if(navigator.getBattery) navigator.getBattery().then(function(b){ var f = function(){ window.FELT_SAVER = window.FELT_SAVER || (!b.charging && b.level <= 0.2); }; f(); b.addEventListener('levelchange', f); b.addEventListener('chargingchange', f); }); }catch(e){}
   var docSubs = {}, colSubs = {}, ready = null, readyRes;
   function newReady(){ ready = new Promise(function(r){ readyRes = r; }); }
   newReady();
@@ -66,7 +90,7 @@
   function colRef(path){ return {path:path, doc:function(id){ return docRef(path+'/'+id); }, onSnapshot:function(next){ return listen(colSubs, path, next); }}; }
   var db = {doc:docRef, collection:colRef};
   // competitive mode (saved chips): direct server calls + bank updates
-  window.FELT_NET = { reconnectedAt:function(){ return reconnAt; }, call:call, emit:function(ev, d){ if(socket.connected) socket.volatile.emit(ev, d); }, on:function(ev, fn){ socket.on(ev, fn); }, onConnect:function(fn){ socket.on('connect', fn); } };
+  window.FELT_NET = { ping:function(){ return rtt; }, reconnectedAt:function(){ return reconnAt; }, call:call, emit:function(ev, d){ if(socket.connected) socket.volatile.emit(ev, d); }, on:function(ev, fn){ socket.on(ev, fn); }, onConnect:function(fn){ socket.on('connect', fn); } };
   var user = {
     id:function(){ return Promise.resolve(uid); },
     can:function(){ return Promise.resolve(true); },

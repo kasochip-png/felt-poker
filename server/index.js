@@ -150,6 +150,7 @@ io.on('connection', socket => {
     if (okDoc(p)) { socket.join('d:' + p); socket.emit('doc', { path: p, data: docs.has(p) ? docs.get(p).data : null }); }
     else if (okCol(p)) { socket.join('c:' + p); socket.emit('col', { path: p, docs: children(p) }); }
   });
+  socket.on('rtt', (x, cb) => { if (typeof cb === 'function') cb(Date.now()); });   // round-trip probe for the ping readout
   socket.on('unsub', p => { if (typeof p === 'string') { socket.leave('d:' + p); socket.leave('c:' + p); } });
   socket.on('disconnect', () => {
     // drop this tab's presence right away so bots/driver hand-off happens fast
