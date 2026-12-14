@@ -1,0 +1,217 @@
+// FELT new casino games on the real bank: baccarat, Sic Bo, video poker, keno, Hi-Lo, Plinko, money wheel,
+// scratch-offs, crash, plus buying Grand Wheel spins. Rules and payout tables live in src/games.js (shared with the browser).
+// Every result is drawn here with crypto randomness; the browser only animates what the server decided.
+const crypto = require('crypto');
+const G = require('../src/games.js');
+const rnd = n => crypto.randomInt(n);
+const BIG_WIN = 10000;            // net wins this big are announced to the whole casino ('felt.bigwin')
+const SPIN_PRICE = 400;           // one Grand Wheel spin (the wheel averages 391.5 chips a spin)
+const SPIN_PACKS = [[1, 400], [5, 1950], [20, 7600]];   // [spins, chips]
+
+module.exports = function games({ io, store, addXP, meOf, PASS }) {
+  // luck boosts: another part of the server can set global.FELT_BOOST = { game -> multiplier on winnings } for lucky hours
+  const boost = game => { const b = global.FELT_BOOST; const x = b && (b[game] || b.all); return x > 1 ? Math.min(3, x) : 1; };
+  const xp = (pid, n) => addXP ? addXP(pid, n, true).catch(() => {}) : null;
+  async function stat(pid, key, net, extra) {
+    const p = await store.get(pid), st = (p && p.stats) || {}, gs = Object.assign({}, st.games || {});
+    const g = Object.assign({ n: 0, best: 0 }, gs[key] || {}); g.n++; g.best = Math.max(g.best, net); gs[key] = g;
+    await store.stat(pid, Object.assign({ games: gs }, extra || {}));
+  }
+  async function announce(pid, game, net, text) {
+    if (net < BIG_WIN) return;
+    const p = await store.get(pid); if (!p) return;
+    io.emit('felt.bigwin', { id: pid, name: p.name, game, amount: net, text: text || '' });
+  }
+  // take the stake, run the game, pay back (with any luck boost on the winnings), record it
+  async function play(socket, cb, game, stake, run) {
+    const pid = socket.pid;
+    if (!(stake > 0)) return cb && cb({ error: 'Place a bet first.' });
+    const b0 = await store.add(pid, -stake); if (b0 == null) return cb && cb({ error: 'Not enough chips in your bank.' });
+    let r; try { r = run(); } catch (e) { await store.add(pid, stake); throw e; }
+    let back = r.back || 0; const bx = boost(game);
+    if (bx > 1 && back > stake) back = stake + Math.floor((back - stake) * bx);
+    const bank = back ? await store.add(pid, back) : b0;
+    await stat(pid, game, back - stake); xp(pid, 3);
+    announce(pid, game, back - stake, r.text).catch(() => {});
+    return cb && cb(Object.assign({}, r, { back, bet: stake, bank, boost: bx > 1 ? bx : 0 }));
+  }
+  const limiter = () => { const last = {}; return (k, ms) => { const t = Date.now(); if (t - (last[k] || 0) < ms) return false; last[k] = t; return true; }; };
+
+  /* ---------------- crash: one shared round for the whole casino ---------------- */
+  const CR = { id: 0, phase: 'bet', t0: Date.now(), point: 0, bets: new Map(), hist: [] };
+  let watchers = 0;
+  function crashPublic() {
+    const t = Date.now(), list = [];
+    for (const [pid, b] of CR.bets) list.push({ id: pid, name: b.name, amt: b.amt, out: b.out || 0, auto: b.auto || 0 });
+    list.sort((a, b) => b.amt - a.amt);
+    return { id: CR.id, phase: CR.phase, now: t, t0: CR.t0, betMs: G.CRASH.BET_MS, point: CR.phase === 'end' ? CR.point : 0, players: list.slice(0, 30), count: list.length, hist: CR.hist.slice(0, 12) };
+  }
+  const crashSend = () => io.to('g:crash').emit('g.crash', crashPublic());
+  function crashNew() { CR.id++; CR.phase = 'bet'; CR.t0 = Date.now(); CR.point = G.crashPoint(rnd); CR.bets = new Map(); crashSend(); }
+  async function crashCash(pid, at) {
+    const b = CR.bets.get(pid); if (!b || b.out) return null;
+    b.out = at; const back = Math.floor(b.amt * at), bx = boost('crash'), pay = bx > 1 ? b.amt + Math.floor((back - b.amt) * bx) : back;
+    b.paid = pay; const bank = await store.add(pid, pay);
+    await stat(pid, 'crash', pay - b.amt); xp(pid, 3); announce(pid, 'crash', pay - b.amt, at.toFixed(2) + 'x').catch(() => {});
+    io.to('p:' + pid).emit('g.crash.paid', { id: CR.id, at, back: pay, bank });
+    return { at, back: pay, bank };
+  }
+  CR.point = G.crashPoint(rnd);
+  setInterval(() => {
+    const t = Date.now();
+    if (CR.phase === 'bet') {
+      if (t - CR.t0 < G.CRASH.BET_MS) return;
+      if (!CR.bets.size && !watchers) { CR.t0 = t; return; }   // nobody around: hold the betting window open
+      CR.phase = 'run'; CR.t0 = t; crashSend(); return;
+    }
+    if (CR.phase === 'run') {
+      const ms = t - CR.t0, cur = G.crashAt(ms);
+      for (const [pid, b] of CR.bets) if (!b.out && b.auto && b.auto <= CR.point && G.crashMs(b.auto) <= ms) crashCash(pid, b.auto).then(crashSend).catch(e => console.error('crash', e));
+      if (ms >= G.crashMs(CR.point) || cur >= CR.point) {
+        CR.phase = 'end'; CR.t0 = t; CR.hist.unshift(CR.point); if (CR.hist.length > 30) CR.hist.pop();
+        for (const [pid, b] of CR.bets) if (!b.out) stat(pid, 'crash', -b.amt).catch(() => {});
+        crashSend();
+      }
+      return;
+    }
+    if (CR.phase === 'end' && t - CR.t0 > 3500) crashNew();
+  }, 50).unref();
+
+  function attach(socket) {
+    const fail = (cb, msg) => cb && cb({ error: msg });
+    const wrap = fn => async (m, cb) => { try { if (!socket.pid) return fail(cb, 'signed_out'); await fn(m || {}, cb); } catch (e) { console.error('games', e); fail(cb, 'Server problem, try again.'); } };
+    const ok = limiter();
+    const busy = new Set();
+    const once = fn => async (m, cb) => { const pid = socket.pid; if (busy.has(pid)) return fail(cb, 'One thing at a time.'); busy.add(pid); try { await fn(m, cb); } finally { busy.delete(pid); } };
+
+    socket.on('g.baccarat', wrap(once(async (m, cb) => {
+      if (!ok('bac', 1500)) return fail(cb, 'The cards are still out.');
+      const bets = {}; let total = 0;
+      for (const k of G.BAC.KINDS) { const a = G.clampBet((m.bets || {})[k], G.BAC.MIN, G.BAC.MAX); if (a < 0) return fail(cb, 'Bets start at ' + G.BAC.MIN + '.'); bets[k] = a; total += a; }
+      if (bets.player && bets.banker) return fail(cb, 'Pick Player or Banker, not both.');
+      await play(socket, cb, 'baccarat', total, () => { const d = G.bacDeal(rnd), s = G.bacSettle(bets, d); return Object.assign({ deal: d, lines: s.lines, back: s.back }, { text: d.win === 'tie' ? 'Tie ' + d.pt : d.win + ' ' + Math.max(d.pt, d.bt) }); });
+    })));
+
+    socket.on('g.sicbo', wrap(once(async (m, cb) => {
+      if (!ok('sb', 1500)) return fail(cb, 'The dice are still shaking.');
+      const bets = {}; let total = 0, n = 0;
+      for (const k in (m.bets || {})) { if (++n > 60) return fail(cb, 'Too many bets.'); if (!G.sbValid(k)) return fail(cb, 'Unknown bet.'); const a = G.clampBet(m.bets[k], G.SICBO.MIN, G.SICBO.MAX); if (a < 0) return fail(cb, 'Bets start at ' + G.SICBO.MIN + '.'); if (a) { bets[k] = a; total += a; } }
+      await play(socket, cb, 'sicbo', total, () => { const d = G.sbRoll(rnd), s = G.sbSettle(bets, d); return { dice: d, lines: s.lines, back: s.back, text: d.join(' · ') }; });
+    })));
+
+    // video poker keeps the hand on the player record between Deal and Draw, so a refresh never loses a bet
+    socket.on('g.vpoker', wrap(once(async (m, cb) => {
+      const pid = socket.pid, p = await store.get(pid), st = (p && p.stats) || {}, cur = st.vp;
+      if (m.act === 'peek') return cb && cb({ hand: cur ? cur.deck.slice(0, 5) : null, bet: cur ? cur.bet : 0, bank: p.bank });
+      if (m.act === 'deal') {
+        if (cur) return cb && cb({ hand: cur.deck.slice(0, 5), bet: cur.bet, bank: p.bank, resumed: true });
+        const bet = +m.bet; if (!G.VP.BETS.includes(bet)) return fail(cb, 'Pick a bet.');
+        const deck = G.vpDeck(rnd), bank = await store.add(pid, -bet); if (bank == null) return fail(cb, 'Not enough chips in your bank.');
+        await store.stat(pid, { vp: { deck, bet } });
+        const pre = G.vpPays(deck.slice(0, 5), bet);
+        return cb && cb({ hand: deck.slice(0, 5), bet, bank, pre: pre.i });
+      }
+      if (m.act === 'draw') {
+        if (!cur) return fail(cb, 'Deal first.');
+        const hold = [0, 1, 2, 3, 4].map(i => !!(m.hold || [])[i]), h = G.vpDraw(cur.deck, hold), r = G.vpPays(h, cur.bet);
+        await store.stat(pid, { vp: null });
+        let back = r.back; const bx = boost('vpoker'); if (bx > 1 && back > cur.bet) back = cur.bet + Math.floor((back - cur.bet) * bx);
+        const bank = back ? await store.add(pid, back) : (await store.get(pid)).bank;
+        await stat(pid, 'vpoker', back - cur.bet); xp(pid, 3); announce(pid, 'vpoker', back - cur.bet, r.name).catch(() => {});
+        return cb && cb({ hand: h, win: r.i, name: r.name, back, bet: cur.bet, bank, boost: bx > 1 ? bx : 0 });
+      }
+      return fail(cb, 'Unknown.');
+    })));
+
+    socket.on('g.keno', wrap(once(async (m, cb) => {
+      if (!ok('keno', 2500)) return fail(cb, 'The balls are still drawing.');
+      const picks = (m.picks || []).map(Number); if (!G.kenoValid(picks)) return fail(cb, 'Pick 1 to 10 numbers.');
+      const bet = G.clampBet(m.bet, G.KENO.MIN, G.KENO.MAX); if (bet <= 0) return fail(cb, 'Bets start at ' + G.KENO.MIN + '.');
+      await play(socket, cb, 'keno', bet, () => { const balls = G.kenoDraw(rnd), r = G.kenoPays(picks, balls, bet); return { balls, hits: r.hits, mult: r.mult, back: r.back, text: r.hits + ' of ' + picks.length }; });
+    })));
+
+    // hi-lo: the run lives on the player record (stake, current card, multiplier) until you cash out or miss
+    socket.on('g.hilo', wrap(once(async (m, cb) => {
+      const pid = socket.pid, p = await store.get(pid), st = (p && p.stats) || {}, cur = st.hilo;
+      if (m.act === 'peek') return cb && cb({ run: cur || null, bank: p.bank });
+      if (m.act === 'start') {
+        if (cur) return cb && cb({ run: cur, bank: p.bank, resumed: true });
+        const bet = G.clampBet(m.bet, G.HILO.MIN, G.HILO.MAX); if (bet <= 0) return fail(cb, 'Bets start at ' + G.HILO.MIN + '.');
+        const bank = await store.add(pid, -bet); if (bank == null) return fail(cb, 'Not enough chips in your bank.');
+        const run = { bet, card: G.hiloCard(rnd), mult: 1, steps: 0, trail: [] }; await store.stat(pid, { hilo: run });
+        return cb && cb({ run, bank });
+      }
+      if (!cur) return fail(cb, 'Start a run first.');
+      if (m.act === 'guess') {
+        const dir = m.dir === 'lo' ? 'lo' : 'hi', pr = G.hiloP(cur.card.r, dir);
+        if (pr >= 1 || pr <= 0) return fail(cb, 'That guess can’t lose or can’t win. Pick the other one.');
+        if (cur.steps >= G.HILO.MAXSTEPS) return fail(cb, 'Max streak reached. Cash out!');
+        const next = G.hiloCard(rnd), won = G.hiloOk(cur.card, next, dir);
+        if (!won) { await store.stat(pid, { hilo: null }); await stat(pid, 'hilo', -cur.bet); xp(pid, 2); return cb && cb({ next, won: false, run: null, lost: cur.bet, bank: (await store.get(pid)).bank }); }
+        const run = { bet: cur.bet, card: next, mult: Math.floor(cur.mult * G.hiloMult(cur.card.r, dir) * 100) / 100, steps: cur.steps + 1, trail: cur.trail.concat([cur.card]).slice(-12) };
+        await store.stat(pid, { hilo: run }); return cb && cb({ next, won: true, run, bank: p.bank });
+      }
+      if (m.act === 'skip') {   // swap the card for a fresh one (free, once per step) when it's an Ace or a 2
+        if (cur.card.r !== 14 && cur.card.r !== 2) return fail(cb, 'You can only skip an Ace or a 2.');
+        const run = Object.assign({}, cur, { card: G.hiloCard(rnd), trail: cur.trail.concat([cur.card]).slice(-12) }); await store.stat(pid, { hilo: run }); return cb && cb({ run, bank: p.bank });
+      }
+      if (m.act === 'cash') {
+        if (!cur.steps) return fail(cb, 'Make at least one guess first.');
+        await store.stat(pid, { hilo: null });
+        let back = Math.floor(cur.bet * cur.mult); const bx = boost('hilo'); if (bx > 1 && back > cur.bet) back = cur.bet + Math.floor((back - cur.bet) * bx);
+        const bank = await store.add(pid, back); await stat(pid, 'hilo', back - cur.bet); xp(pid, 3); announce(pid, 'hilo', back - cur.bet, cur.mult + 'x').catch(() => {});
+        return cb && cb({ back, bank, mult: cur.mult, run: null });
+      }
+      return fail(cb, 'Unknown.');
+    })));
+
+    socket.on('g.plinko', wrap(async (m, cb) => {
+      if (!ok('pl', 220)) return fail(cb, 'One chip at a time.');
+      const rows = G.PLINKO.ROWS.includes(+m.rows) ? +m.rows : 12, risk = G.PLINKO.RISK.includes(m.risk) ? m.risk : 'medium';
+      const bet = G.clampBet(m.bet, G.PLINKO.MIN, G.PLINKO.MAX); if (bet <= 0) return fail(cb, 'Bets start at ' + G.PLINKO.MIN + '.');
+      await play(socket, cb, 'plinko', bet, () => { const d = G.plinkoDrop(rows, rnd), x = G.PLINKO.M[rows][risk][d.slot]; return { path: d.path, slot: d.slot, mult: x, rows, risk, back: Math.floor(bet * x), text: x + 'x' }; });
+    }));
+
+    socket.on('g.six', wrap(once(async (m, cb) => {
+      if (!ok('six', 3000)) return fail(cb, 'The wheel is still turning.');
+      const bets = {}; let total = 0;
+      for (const k of G.SIX.SYMS) { const a = G.clampBet((m.bets || {})[k], G.SIX.MIN, G.SIX.MAX); if (a < 0) return fail(cb, 'Bets start at ' + G.SIX.MIN + '.'); if (a) { bets[k] = a; total += a; } }
+      await play(socket, cb, 'six', total, () => { const stop = G.sixSpin(rnd), sym = G.SIX.STOPS[stop], a = bets[sym] || 0; return { stop, sym, back: a ? a * (G.SIX.PAY[sym] + 1) : 0, text: sym === 'felt' || sym === 'star' ? 'the ' + sym.toUpperCase() + ' (40 to 1)' : sym + ' to 1' }; });
+    })));
+
+    socket.on('g.scratch', wrap(async (m, cb) => {
+      if (!ok('sc', 600)) return fail(cb, 'Finish this ticket first.');
+      const t = G.SCRATCH.BY[m.id]; if (!t) return fail(cb, 'Pick a ticket.');
+      await play(socket, cb, 'scratch', t.price, () => { const r = G.scratchBuy(t, rnd); return { cells: r.cells, prize: r.prize, back: r.prize, id: t.id, text: t.name }; });
+    }));
+
+    // buy Grand Wheel spins at about what they pay on average (they're used with the wheel's own "free spin" button)
+    socket.on('g.buyspins', wrap(once(async (m, cb) => {
+      const pack = SPIN_PACKS.find(x => x[0] === (m.n | 0)); if (!pack) return fail(cb, 'Pick a pack.');
+      const bank = await store.add(socket.pid, -pack[1]); if (bank == null) return fail(cb, 'Not enough chips in your bank.');
+      const p = await store.get(socket.pid), st = (p && p.stats) || {};
+      await store.stat(socket.pid, { freeSpins: (st.freeSpins || 0) + pack[0], boughtSpins: (st.boughtSpins || 0) + pack[0] });
+      cb && cb(Object.assign({ spins: (st.freeSpins || 0) + pack[0], bank }, meOf ? await meOf(socket.pid) : {}));
+    })));
+
+    socket.on('g.crash.watch', (m, cb) => { const on = !!(m && m.on); if (on && !socket._crw) { socket._crw = true; watchers++; socket.join('g:crash'); } if (!on && socket._crw) { socket._crw = false; watchers--; socket.leave('g:crash'); } cb && cb(crashPublic()); });
+    socket.on('disconnect', () => { if (socket._crw) { socket._crw = false; watchers--; } });
+    socket.on('g.crash.bet', wrap(once(async (m, cb) => {
+      if (CR.phase !== 'bet') return fail(cb, 'Wait for the next round.');
+      if (CR.bets.has(socket.pid)) return fail(cb, 'You’re already in this round.');
+      const amt = G.clampBet(m.amt, G.CRASH.MIN, G.CRASH.MAX); if (amt <= 0) return fail(cb, 'Bets start at ' + G.CRASH.MIN + '.');
+      const auto = +m.auto >= 1.01 ? Math.min(G.CRASH.MAXX, Math.floor(+m.auto * 100) / 100) : 0;
+      const bank = await store.add(socket.pid, -amt); if (bank == null) return fail(cb, 'Not enough chips in your bank.');
+      if (CR.phase !== 'bet') { await store.add(socket.pid, amt); return fail(cb, 'Too late, the round started.'); }
+      const p = await store.get(socket.pid); CR.bets.set(socket.pid, { amt, auto, name: p ? p.name : 'Player' });
+      crashSend(); cb && cb({ ok: true, bank, id: CR.id });
+    })));
+    socket.on('g.crash.out', wrap(async (m, cb) => {
+      if (CR.phase !== 'run') return fail(cb, 'Not running.');
+      const at = G.crashAt(Date.now() - CR.t0); if (at >= CR.point) return fail(cb, 'Crashed!');
+      const r = await crashCash(socket.pid, at); if (!r) return fail(cb, 'You’re not in this round.');
+      crashSend(); cb && cb(r);
+    }));
+  }
+  return { attach, SPIN_PACKS, SPIN_PRICE, crashState: crashPublic };
+};

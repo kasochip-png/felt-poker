@@ -402,8 +402,11 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   }, 250).unref();
   // community notice shown to every player (env NOTICE overrides; NOTICE=off hides it). Change id when the text changes.
   const NOTICE = process.env.NOTICE === 'off' ? null : { id: 'n20261214a', text: process.env.NOTICE || 'Heads up: FELT may restart a few times today while we update the engine. Keep playing! Everything should be smooth and fully working by 4th period. Until then, a restart can kick you back to the lobby.' };
+  // the new casino games (baccarat, Sic Bo, video poker, keno, Hi-Lo, Plinko, money wheel, scratch-offs, crash, spin packs)
+  const GAMES = require('./games.js')({ io, store, addXP, meOf, PASS });
   function attach(socket, getUid) {
     if (NOTICE) socket.emit('felt.notice', NOTICE);
+    GAMES.attach(socket);
     const fail = (cb, msg) => cb && cb({ error: msg });
     const wrap = fn => async (m, cb) => { try { await ready; await fn(m || {}, cb); } catch (e) { console.error('comp', e); fail(cb, 'Server problem, try again.'); } };
     async function auth(tok) {

@@ -177,7 +177,7 @@
   /* ===================== CRASH =====================
      A multiplier climbs from 1.00x; cash out before it crashes. Crash point = 0.99 / (1 - u), floored to 2 decimals, so
      cashing out at any target x pays x with chance 0.99 / x (99% return). The point is fixed before bets close. */
-  var CRASH = { MIN: 10, MAX: 1000000, BET_MS: 8000, GROW: 0.00006, MAXX: 10000 };
+  var CRASH = { MIN: 10, MAX: 1000000, BET_MS: 8000, GROW: 0.00009, MAXX: 10000 };
   function crashPoint(rnd) { var u = rnd(1e9) / 1e9; var x = Math.floor(0.99 / (1 - u) * 100) / 100; return Math.max(1, Math.min(CRASH.MAXX, x)); }
   function crashAt(ms) { return Math.floor(Math.exp(CRASH.GROW * Math.max(0, ms)) * 100) / 100; }   // multiplier after ms
   function crashMs(x) { return Math.log(x) / CRASH.GROW; }   // ms until the multiplier reaches x
