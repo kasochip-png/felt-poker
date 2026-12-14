@@ -25,11 +25,11 @@ function czRender(){
   if(!$('cz')){
     app.innerHTML = '<div class="cz" id="cz"><div class="czc" id="czc"></div>'+
       '<div class="czload" id="czLoad"><div class="czlogo big">FELT</div><div class="czbar"><i></i></div><small>Opening the casino doors…</small></div>'+
-      '<header class="czt" id="czTop"></header><div class="czhov" id="czHov"></div><div class="czhint" id="czHint"></div><div class="czfn" id="czFn"></div><button class="cznear" id="czNear" data-cz="near"></button><button class="czprop" id="czProp" data-cz="prop"></button><div class="czmeet" id="czMeet"></div>'+(czTouch()?'<div class="czstick" id="czStick"><i></i></div>':'')+
+      '<header class="czt" id="czTop"></header><div class="cznotice" id="czNotice" style="display:none"></div><div class="czhov" id="czHov"></div><div class="czhint" id="czHint"></div><div class="czfn" id="czFn"></div><button class="cznear" id="czNear" data-cz="near"></button><button class="czprop" id="czProp" data-cz="prop"></button><div class="czmeet" id="czMeet"></div>'+(czTouch()?'<div class="czstick" id="czStick"><i></i></div>':'')+
       '<aside class="czsheet" id="czSheet"></aside><div id="toast"></div><div id="fx"></div></div>';
     czBoot();
   }
-  czTop(); czSheet(); czHint(); czMe(); paintToast();
+  czTop(); czSheet(); czHint(); czMe(); paintToast(); czNoticePaint();
   if(L.err){ var m = L.err; L.err=''; toast(m); }
 }
 function czBoot(){
@@ -994,6 +994,12 @@ function czFriendsHTML(err){
   h += '<div class="cbtns"><button class="btn ghost" data-cz="finvite">'+ICO.gift+'Invite a friend</button></div>';
   return h;
 }
+// community notice from the server: a slim strip under the top bar, dismissible per notice
+var CZN = null;
+function czNoticePaint(){ var el = $('czNotice'); if(!el) return; var show = CZN && czIsOn() && localStorage.getItem('felt.notice')!==CZN.id;
+  el.style.display = show ? '' : 'none'; if(show) el.innerHTML = '<i class="livedot"></i><span>'+esc(CZN.text)+'</span><button data-cz="noticex" aria-label="Dismiss">Got it</button>'; }
+if(window.FELT_NET) window.FELT_NET.on('felt.notice', function(n){ CZN = n; czNoticePaint(); });
+document.addEventListener('click', function(e){ var t = e.target.closest && e.target.closest('[data-cz="noticex"]'); if(t && CZN){ try{ localStorage.setItem('felt.notice', CZN.id); }catch(_){} czNoticePaint(); } });
 if(window.FELT_NET) window.FELT_NET.on('comp.friends', function(d){ if(d && d.note) toast(d.note); cCall('comp.me').then(cGotMe).catch(function(){}); if(CZ.sheet==='friends') czFriendsLoad(); });
 setInterval(function(){ if(czIsOn() && CZ.sheet==='friends') czFriendsLoad(); }, 10000);
 

@@ -400,7 +400,10 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     for (const [pid, e] of LOBBY) { if (t - e.t > 15000) { LOBBY.delete(pid); continue; } list.push({ id: e.id, name: e.name, look: looks.get(pid) || e.look, x: e.x, y: e.y, z: e.z, yaw: e.yaw, sit: e.sit }); }
     if (list.length || lobbyWas) io.to('lobby').volatile.emit('lobby.peers', list); lobbyWas = list.length > 0;
   }, 250).unref();
+  // community notice shown to every player (env NOTICE overrides; NOTICE=off hides it). Change id when the text changes.
+  const NOTICE = process.env.NOTICE === 'off' ? null : { id: 'n20261214a', text: process.env.NOTICE || 'Heads up: FELT may restart a few times today while we update the engine. Keep playing! Everything should be smooth and fully working by 4th period. Until then, a restart can kick you back to the lobby.' };
   function attach(socket, getUid) {
+    if (NOTICE) socket.emit('felt.notice', NOTICE);
     const fail = (cb, msg) => cb && cb({ error: msg });
     const wrap = fn => async (m, cb) => { try { await ready; await fn(m || {}, cb); } catch (e) { console.error('comp', e); fail(cb, 'Server problem, try again.'); } };
     async function auth(tok) {
@@ -501,6 +504,16 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const p = await store.get(socket.pid), st = (p && p.stats) || {};
       await store.stat(socket.pid, { craps: r.st, rolls: (st.rolls || 0) + 1, crBest: Math.max(st.crBest || 0, r.back - total) }); addXP(socket.pid, PASS.xp.roll, true);
       cb && cb({ d, sum: r.sum, back: r.back, bet: total, bank, state: r.st, lines: r.lines });
+    }));
+    // everyone signed in right now (for the "Online now" list): name, where they are, and whether they're already a friend
+    socket.on('comp.online', wrap(async (m, cb) => {
+      if (!socket.pid) return fail(cb, 'signed_out');
+      const me = await store.get(socket.pid), ms = (me && me.stats) || {}, fr = new Set(ms.friends || []), sent = new Set(ms.fsent || []), out = [];
+      for (const id of onlineP.keys()) { if (id === socket.pid || out.length >= 80) continue;
+        const p = await store.get(id); if (!p) continue; const ps = p.stats || {};
+        out.push({ id, name: p.name, at: tableOf(id), friend: fr.has(id), asked: (ps.freq || []).includes(socket.pid), lobby: LOBBY.has(id) }); }
+      out.sort((a, b) => (b.friend - a.friend) || (!!b.at - !!a.at) || a.name.localeCompare(b.name));
+      cb && cb({ players: out, total: onlineP.size });
     }));
     socket.on('comp.friends', wrap(async (m, cb) => { if (!socket.pid) return fail(cb, 'signed_out'); cb && cb(await friendsOf(socket.pid)); }));
     socket.on('comp.friend', wrap(async (m, cb) => {
