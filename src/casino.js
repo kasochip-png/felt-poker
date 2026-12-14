@@ -1685,6 +1685,8 @@ const ME_R = 0.38;
 // push a point out of everything it overlaps (also gets you out if you somehow ended up inside)
 function resolve(nx, nz, lv) {
   lv = lv || 0;
+  // on a staircase: stay between the balustrades, so you never reach the top pressed into a rail post
+  if (lv === 's' && G5ON) { const st = stairAt5(nx, nz); if (st) nz = Math.max(st.z0 + ME_R, Math.min(st.z1 - ME_R, nz)); }
   for (let pass = 0; pass < 3; pass++) for (const o of obstacles()) {
     const ol = o.lvl || 0; if (lv === 's' || (ol !== lv && ol !== 2)) continue;
     if (o.box) {
