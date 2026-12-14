@@ -32,7 +32,7 @@ const WHEEL_W = [14, 14, 14, 12, 12, 10, 9, 7, 5, 3];
 const SPIN_COOLDOWN = 4 * 3600e3;
 const BROKE = 200;
 // Slots (chips only). Reels show card suits, BAR and 7. Returns about 93% of chips bet over time.
-const SLOT_SYM = ['S', 'H', 'D', 'C', 'B', '7'], SLOT_W = [4, 4, 4, 4, 2, 1], SLOT_BETS = [10, 25, 50, 100, 250, 500];
+const SLOT_SYM = ['S', 'H', 'D', 'C', 'B', '7'], SLOT_W = [4, 4, 4, 4, 2, 1], SLOT_BETS = [10, 25, 50, 100, 250, 500, 1000];
 function slotPay(a) {
   const n7 = a.filter(x => x === '7').length, nB = a.filter(x => x === 'B').length;
   if (n7 === 3) return [200, 'Triple 7s'];
@@ -48,6 +48,8 @@ function slotPay(a) {
 function slotReel(W) { W = W || SLOT_W; const t = W.reduce((a, b) => a + b, 0); let x = require('crypto').randomInt(t), i = 0; while (x >= W[i]) { x -= W[i]; i++; } return SLOT_SYM[i]; }
 // Lucky 10: the first 10 minutes of every hour, 7s land more often on the slots (about 101% back over time instead of 93%).
 const SLOT_W_LUCKY = [16, 16, 16, 16, 8, 5];
+// leaderboard hides anyone under this many chips (Peter's request: keep broke and brand-new accounts off the board)
+const LEAD_MIN = Math.max(0, +process.env.LEAD_MIN || 5000);
 const LUCKY_EVERY = (+process.env.LUCKY_EVERY_MIN || 60) * 60e3, LUCKY_LEN = (+process.env.LUCKY_MIN || 10) * 60e3;
 function luckyAt(t) { const into = t % LUCKY_EVERY, on = into < LUCKY_LEN; return { now: t, on, ends: on ? t - into + LUCKY_LEN : 0, next: on ? t - into + LUCKY_EVERY : t - into + LUCKY_EVERY }; }
 // jackpot broadcasts: big wins are announced to everyone online
@@ -750,7 +752,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       if (store.bug) await store.bug(rec);
       cb && cb({ ok: true });
     }));
-    socket.on('comp.leaders', wrap(async (m, cb) => { cb && cb({ leaders: await store.leaderboard(25) }); }));
+    socket.on('comp.leaders', wrap(async (m, cb) => { cb && cb({ leaders: (await store.leaderboard(60)).filter(x => x.total >= LEAD_MIN).slice(0, 25) }); }));
     socket.on('comp.create', wrap(async (m, cb) => {
       if (!socket.pid) return fail(cb, 'signed_out');
       const uid = getUid(); if (!uid) return fail(cb, 'Not connected.');

@@ -37,6 +37,9 @@ function sio() {
     res = await fetch('http://localhost:' + PORT + '/bugs?key=wrong'); ok(res.status === 404, '/bugs with a wrong key is a 404');
     const name = 'Lk' + String(Date.now()).slice(-6);
     r = await a.call('comp.signup', { name, pin: '1234' }); ok(r && r.token, 'signed up ' + name);
+    const s1 = await a.call('comp.slot', { bet: 1000 }); await sleep(700);
+    r = await a.call('comp.slot', { bet: 1000 }); ok(s1 && r && r.bank === s1.bank - 1000 + r.win, '1,000-chip slot bet is taken at full size: ' + JSON.stringify(r && { before: s1 && s1.bank, bank: r.bank, win: r.win }));
+    await sleep(700);
     r = await a.call('comp.slot', { bet: 10 }); ok(r && Array.isArray(r.reels) && r.lucky && r.lucky.on === true, 'slot spin during Lucky 10 reports it: ' + JSON.stringify(r && r.reels));
     // Online now list: a second player shows up in the first player's list, with a friend request flagged
     const b = sio(); await b.ready; const nb = 'On' + String(Date.now()).slice(-6);
@@ -47,6 +50,7 @@ function sio() {
     r = await a.call('comp.online', {}); ok(r.players.find(p => p.name === nb).wants === true, 'Online now marks who asked to be friends');
     r = await b.call('comp.online', {}); ok(r.players.find(p => p.name === name).asked === true, 'Online now marks a request you already sent');
     const g = sio(); await g.ready; r = await g.call('comp.online', {}); ok(r && r.error, 'signed-out guest gets no list');
+    r = await a.call('comp.leaders', {}); ok(r && r.leaders.length >= 2 && r.leaders.every(x => x.total >= 5000), 'leaderboard lists only players with 5,000+ chips');
     b.close(); g.close();
     a.close();
   } catch (e) { ok(false, 'threw ' + e.message); }

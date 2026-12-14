@@ -29,7 +29,9 @@ Kason's top complaints were done first. "#N" below is the bug number in the game
 - Poker: NaN or decimal raises rounded and checked (#1). Engine randInt guard (#2).
 - "make sure you can se who is onlone" plus Peter's request to show who's on when hovering the online count (this commit): hovering the "N online" pill shows up to 12 names and where they are ("At a Blackjack table", "In the casino"); the Friends sheet now has an "Online now" section with Add / Accept / Asked per player. Uses the existing server `comp.online` (sign-in needed; added a `wants` flag for players who asked you).
 - Tests: new `src/test-fixes.js` (in `npm test`) covers the engine fixes; `e2e/live-server.js` covers the online list. Latest `npm test`: 192,016 + 5,266 fix checks + 1,001,278 sim checks all passed; syntax check of every built script clean.
-- Not done yet from Kason's list: "a lot of the menus when you sit down are broken" (audit #81 false "You win the table!", #82 hotkeys firing behind open menus, #85), and the rest of the list.
+- Seated menus (partial, next commit): table hotkeys (F/C/R, H/S/D/P, P/B) no longer fire while a casino menu like slots or the shop is open on top of the table, and never on Ctrl/Cmd/Alt combos, so Ctrl+C no longer Calls (#82). "You win the table!" now needs at least two seated players, so sitting alone no longer shows it (#81). I couldn't open a browser here, so other seated-menu problems Kason meant are still unchecked; #85 not done.
+- Peter's requests: leaderboard hides players under 5,000 chips (server `comp.leaders`, env LEAD_MIN, hint text in the Leaderboard window); slots now take a 1,000-chip bet (server SLOT_BETS and the bet buttons). "Themed slots" not done.
+- Still to do from the list: the rest, and a real browser pass on everything above.
 
 ## What's left for the Poker threads
 1. Run the browser e2e suite on `claude/felt-live-features` (or the integration branch), fix anything, then ship to main.
