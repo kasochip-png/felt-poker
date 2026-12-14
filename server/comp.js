@@ -136,6 +136,20 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   const RESET_AT = +process.env.RESET_AT_MS || Date.parse('2026-12-14T06:00:00Z');
   const RESET_MODE = process.env.RESET_MODE || 'chips';   // chips | outfits | all
   const SEASON = 's' + new Date(RESET_AT).toISOString().slice(0, 10);
+  // one-time chip gifts from the owner (Kason). Each runs once per player and is stamped in their stats.
+  const GRANTS = [{ key: 'g20261214-sully', name: 'sully', amount: 10000000000 }];
+  async function grants() {
+    for (const g of GRANTS) {
+      const p = await store.byName(g.name); if (!p) continue;
+      const raw = await store.raw(p.id), st = (raw && raw.stats) || {}, done = st.grants || [];
+      if (done.includes(g.key)) continue;
+      await store.stat(p.id, { grants: done.concat(g.key) });
+      const bank = await store.add(p.id, g.amount);
+      console.log('comp: grant', g.key, 'to', p.name, '->', bank);
+      io.to('p:' + p.id).emit('comp.bank', { bank, note: 'A gift from the house: +' + g.amount.toLocaleString('en-US') + ' chips!' });
+    }
+  }
+  setInterval(() => { grants().catch(e => console.error('grants', e)); }, 60000).unref();
   async function seasonReset() {
     if (Date.now() < RESET_AT) return;
     const n = await store.resetSeason(SEASON, RESET_AT, RESET_MODE);
@@ -151,7 +165,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     const esc = await store.escrowAll();
     for (const e of esc) { await store.add(e.playerId, e.amount); await store.escrowDel(e.code, e.uid); }
     if (esc.length) console.log('comp: returned chips from', esc.length, 'seats after restart');
-    await seasonReset();
+    await seasonReset(); await grants().catch(e => console.error('grants', e));
     console.log('comp: bank storage =', store.kind);
   })().catch(e => { console.error('comp init failed', e); });
 
