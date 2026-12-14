@@ -2790,13 +2790,14 @@ function mezz5() {
   const underM = new THREE.MeshStandardMaterial({ color: 0x1b140f, roughness: 0.9 });
   const galC = carpet5('#24122a', '#c8a062', '#3c1f46');
   const glow = mat5().glow;
-  for (const m of MEZZ5) {
-    const w = m.x1 - m.x0, d = m.z1 - m.z0, cx = (m.x0 + m.x1) / 2, cz = (m.z0 + m.z1) / 2;
-    const slab = new THREE.Mesh(new THREE.BoxGeometry(w, 0.5, d), underM); slab.position.set(cx, UP5 - 0.27, cz); add(slab);
-    const top = new THREE.Mesh(new THREE.PlaneGeometry(w, d), repMat(galC, w, d, 3.0)); top.rotation.x = -Math.PI / 2; top.position.set(cx, UP5 + 0.005, cz); top.receiveShadow = !lite; add(top);
+  MEZZ5.forEach((m, mi) => {
+    // the pieces overlap at the corners; nudge each one a hair so overlapping faces never flicker against each other
+    const w = m.x1 - m.x0, d = m.z1 - m.z0, cx = (m.x0 + m.x1) / 2, cz = (m.z0 + m.z1) / 2, e = mi * 0.012;
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(w, 0.5 + e, d), underM); slab.position.set(cx, UP5 - 0.27 - e / 2, cz); add(slab);
+    const top = new THREE.Mesh(new THREE.PlaneGeometry(w, d), repMat(galC, w, d, 3.0)); top.rotation.x = -Math.PI / 2; top.position.set(cx, UP5 + 0.005 + e, cz); top.receiveShadow = !lite; add(top);
     // downlights on the underside
-    for (let x = m.x0 + 2; x < m.x1 - 1; x += 4) for (let z = m.z0 + 1.6; z < m.z1 - 0.8; z += 3.2) inst('dl5', () => new THREE.CircleGeometry(0.16, 16), glow, M4(x, UP5 - 0.53, z, Math.PI / 2), { noShadow: true });
-  }
+    for (let x = m.x0 + 2; x < m.x1 - 1; x += 4) for (let z = m.z0 + 1.6; z < m.z1 - 0.8; z += 3.2) inst('dl5', () => new THREE.CircleGeometry(0.16, 16), glow, M4(x, UP5 - 0.53 - e, z, Math.PI / 2), { noShadow: true });
+  });
   // open edges: wooden fascia with a brass band and a warm cove line, and a glass rail with a brass handrail on top
   const edges = [
     [-44, -28.5, -33.5, 'x'], [-26.5, -16, -33.5, 'x'], [16, 26.5, -33.5, 'x'], [28.5, 44, -33.5, 'x'],
