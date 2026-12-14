@@ -47,6 +47,7 @@ var _cr = (typeof globalThis!=='undefined' && globalThis.crypto && globalThis.cr
 var _rb = new Uint32Array(128), _ri = 128;
 function _u32(){ if(_ri>=128){ _cr.getRandomValues(_rb); _ri=0; } return _rb[_ri++]; }
 function randInt(n){
+  n = Math.floor(n); if(!(n > 1)) return 0;   // randInt(0), randInt(1), negatives or NaN: nothing to pick from (audit #2)
   if(!_cr) return Math.floor(Math.random()*n);
   var lim = 4294967296 - (4294967296 % n), x;
   do { x = _u32(); } while(x >= lim);   // rejection sampling: no modulo bias
@@ -503,7 +504,8 @@ function pokerAct(st, i, type, amount, now){
     }
   } else if(type==='raise' || type==='bet' || type==='allin'){
     if(!L.canRaise) return {error:'You can only call or fold here.'};
-    var target = type==='allin' ? L.maxTo : Math.round(amount);
+    var target = type==='allin' ? L.maxTo : Math.round(+amount);
+    if(!isFinite(target)) return {error:'Enter an amount.'};   // NaN/Infinity used to slip through every check (audit #1)
     if(target>L.maxTo) target = L.maxTo;
     var isAll = target===L.maxTo;
     if(target<=st.currentBet) return {error:'Raise must be more than the current bet.'};
@@ -981,8 +983,10 @@ function bjShuffle(st){
   st.rc = 0; st.shuffledRound = (st.round||0)+1;
   logMsg(st, 'Dealer shuffles a fresh '+n+'-deck shoe.');
 }
+// cards on the table right now (dealer + every hand), so a mid-round reshuffle leaves them out
+function bjInPlay(st){ var out=[]; (st.dealer && st.dealer.cards || []).forEach(function(c){ out.push(c); }); st.seats.forEach(function(s){ if(s && s.hands) s.hands.forEach(function(h){ (h.cards||[]).forEach(function(c){ out.push(c); }); }); }); return out; }
 function bjDraw(st, faceUp){
-  if(!st.shoe.length) bjShuffle(st);
+  if(!st.shoe.length){ bjShuffle(st); var used = bjInPlay(st); used.forEach(function(c){ for(var k=0;k<st.shoe.length;k++){ if(st.shoe[k].r===c.r && st.shoe[k].s===c.s){ st.shoe.splice(k,1); break; } } }); }
   var c = st.shoe.pop(); if(faceUp!==false) st.rc += hiLo(c); return c;
 }
 function bjStartBetting(st, now){
@@ -1006,8 +1010,10 @@ function bjBotBet(st, s){
 function bjBet(st, i, amount){
   if(st.phase!=='betting') return {error:'Betting is closed.'};
   var s = st.seats[i]; if(!s) return {error:'No seat.'};
-  amount = Math.round(amount);
+  amount = Math.round(+amount);
+  if(!isFinite(amount) || amount<0) return {error:'Enter a bet.'};   // audit #17
   if(amount===0){ s.bjBet=0; s.ready=false; return {state:st}; }
+  if(amount!==s.bjBet && !s.bot) s.ready=false;   // a changed bet needs Ready again (audit #18)
   if(amount<st.settings.minBet) return {error:'Minimum bet is '+fmt(st.settings.minBet)+'.'};
   if(amount>st.settings.maxBet) return {error:'Maximum bet is '+fmt(st.settings.maxBet)+'.'};
   if(amount>s.stack) return {error:'Not enough chips.'};
@@ -1025,8 +1031,11 @@ function bjAllReady(st){
 }
 function bjDeal(st, now){
   if(st.phase!=='betting') return {error:'Not betting.'};
-  var players = idxs(st).filter(function(i){ var s=st.seats[i]; return s && s.ready && s.bjBet>=st.settings.minBet && s.bjBet<=s.stack; });
+  // chips on the box count as a bet even if Ready wasn't pressed before the timer ran out (audit #21)
+  var players = idxs(st).filter(function(i){ var s=st.seats[i]; return s && !s.sittingOut && s.bjBet>=st.settings.minBet && s.bjBet<=s.stack && s.bjBet<=st.settings.maxBet; });
   if(!players.length) return {error:'Nobody has bet yet.'};
+  // enough cards for a long round (splits and hits) so the shoe never runs dry mid-round (audit #16)
+  if(!st.shoe || st.shoe.length < players.length*8 + 8) bjShuffle(st);
   st.seats.forEach(function(s,i){
     if(!s) return;
     if(players.indexOf(i)<0){ s.hands=[]; return; }
@@ -1207,23 +1216,28 @@ function ibFresh(st){ st.deck = shuffle(buildDeck(1)); logMsg(st, 'Fresh deck sh
 // the deck is only ever reshuffled before the two posts are dealt, so the middle card always comes from the same deck the odds were shown for
 function ibDraw(st){ if(!st.deck || !st.deck.length) ibFresh(st); return st.deck.pop(); }
 function ibAnte(st){
-  var a = st.settings.ante||10, n=0;
+  var a = st.settings.ante||10, n=0, paid=[];
   st.seats.forEach(function(s, i){
     if(!s || s.sittingOut) return;
     if(s.stack < a){ if(!s.bot){ s.sittingOut = true; logMsg(st, seatName(st,i)+' is out of chips for the ante.'); } return; }
-    s.stack -= a; st.pot += a; n++; markAction(st, i, 'Ante '+fmt(a));
+    s.stack -= a; st.pot += a; n++; paid.push(i); markAction(st, i, 'Ante '+fmt(a));
   });
+  st.ibAnteBy = paid;
   st.anteRound = (st.anteRound||0)+1;
   logMsg(st, 'Everyone antes '+fmt(a)+'. Pot '+fmt(st.pot)+'.');
   return n;
 }
+// hand the pot back to whoever is still in (used when an ante leaves fewer than two players)
+function ibRefund(st){ var act = (st.ibAnteBy||[]).filter(function(i){ return st.seats[i]; }); if(!act.length) act = ibActive(st); if(!act.length || !(st.pot>0)) return; var each = Math.floor(st.pot/act.length), rest = st.pot - each*act.length; act.forEach(function(i, k){ st.seats[i].stack += each + (k===0?rest:0); }); st.pot = 0; }
 function ibStart(st, now){
   if(st.phase!=='lobby') return {error:'Already started.'};
   applySeatChanges(st, now);
   if(ibActive(st).length<2) return {error:'In-Between needs at least two players.'};
   st.pot = 0; st.round = 1; st.handNumber = 0; st.dealerSeat = -1;
   ibAnte(st);
-  ibTurn(st, ibActive(st)[0], now);
+  var act0 = ibActive(st);
+  if(act0.length<2){ ibRefund(st); return {error:'In-Between needs at least two players with chips for the ante.'}; }   // audit #28
+  ibTurn(st, act0[0], now);
   return {state:st};
 }
 function ibTurn(st, i, now){
@@ -1249,7 +1263,8 @@ function ibOdds(st){
   var ib = st.ib; if(!ib) return null;
   var left = (st.deck||[]).slice(), n = left.length || 1, win=0, post=0;
   left.forEach(function(c){ if(c.r>ib.lo.r && c.r<ib.hi.r) win++; else if(c.r===ib.lo.r || c.r===ib.hi.r) post++; });
-  if(!st.deck || st.deck.length<1){ var gap = ib.hi.r-ib.lo.r-1; win = gap*4; post = 6; n = 50; }
+  if(!st.deck || st.deck.length<1){ var gap = ib.hi.r-ib.lo.r-1; win = gap*4; post = 6; n = 50; }   // only before the very first draw; ibTurn reshuffles below 3 cards
+  win = Math.min(win, n); post = Math.min(post, n - win);
   return {win:win/n, post:post/n, lose:(n-win-post)/n};
 }
 function ibLegal(st, i){
@@ -1266,7 +1281,7 @@ function ibAct(st, i, type, amount, now){
     ib.outcome='pass'; st.phase='reveal'; ib.at=now; markAction(st, i, 'Pass', now); logMsg(st, seatName(st,i)+' passes.');
     return {state:st};
   }
-  amount = Math.round(+amount||0);
+  amount = Math.round(+amount||0); if(!isFinite(amount)) amount = 0;
   if(amount < Lg.min) return {error:'Minimum bet is '+fmt(Lg.min)+'.'};
   if(amount > Lg.max) return {error:'You can bet up to '+fmt(Lg.max)+'.'};
   ib.bet = amount; s.stack -= amount;
@@ -1290,7 +1305,8 @@ function ibNext(st, now){
   applySeatChanges(st, now);
   var act = ibActive(st);
   if(act.length<2){ st.phase='lobby'; st.ib=null; logMsg(st, 'Waiting for more players.'); return st; }
-  if(st.pot<=0){ st.pot=0; ibAnte(st); act = ibActive(st); }
+  if(st.pot<=0){ st.pot=0; ibAnte(st); act = ibActive(st);
+    if(act.length<2){ ibRefund(st); st.phase='lobby'; st.ib=null; logMsg(st, 'Waiting for more players.'); return st; } }   // audit #29
   var nxt = act.filter(function(i){ return i>from; })[0];
   if(nxt==null){ nxt = act[0]; st.round = (st.round||0)+1; }
   ibTurn(st, nxt, now);
