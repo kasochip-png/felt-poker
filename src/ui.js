@@ -126,18 +126,21 @@ var FORM = {code:'', stack:1000, sb:5, bb:10, minBet:10, maxBet:500, ante:10, bo
 function nameOf(id){ var p=PROF[id]; return (p && p.name) || 'Player'; }
 function seatLabel(s){ return !s ? '' : (s.bot ? s.botName : nameOf(s.id)); }
 function detok(text){ return String(text||'').replace(/⁣([^⁣]+)⁣/g, function(_, id){ return nameOf(id); }); }
-var profPending = false;
+var profPending = false, profQueue = [];
 function wantProfiles(ids){
   if(!USER) return;
   var need = ids.filter(function(id){ return id && !PROF[id]; });
-  if(!need.length || profPending) return;
+  // a request is already out: remember these ids and ask for them as soon as it comes back
+  if(profPending){ need.forEach(function(id){ if(profQueue.indexOf(id)<0) profQueue.push(id); }); return; }
+  if(!need.length) return;
   profPending = true;
+  var again = function(){ profPending = false; var q = profQueue; profQueue = []; if(q.length) wantProfiles(q); };
   USER.profiles(ids).then(function(ps){
-    profPending = false;
     var changed = false;
     for(var id in ps){ if(!PROF[id] || PROF[id].name!==ps[id].name){ PROF[id]=ps[id]; changed=true; } }
     if(changed) render();
-  }).catch(function(){ profPending=false; });
+    again();
+  }).catch(function(){ setTimeout(again, 2000); });
 }
 function hue(id){ var h=0; id=String(id||''); for(var i=0;i<id.length;i++) h=(h*31+id.charCodeAt(i))%360; return h; }
 function avatar(s, extra){
@@ -184,7 +187,7 @@ async function casMutate(code, fn){
     next.updatedAt = now(); next.rev = (cur.rev||0)+1;
     var r;
     try{ r = await ref.cas(next, cur.rev||0); }
-    catch(e){ if(e && e.code==='refused'){ if(e.data) gotServer(code, e.data); return {ok:false, error:e.message}; } throw e; }
+    catch(e){ if(e && e.code==='refused'){ var kf = PEND.indexOf(fn); if(kf>=0) PEND.splice(kf,1); if(e.data) gotServer(code, e.data); return {ok:false, error:e.message}; } throw e; }
     if(r && r.ok){ var k = PEND.indexOf(fn); if(k>=0) PEND.splice(k,1); gotServer(code, next); return {ok:true, state:next}; }
     cur = r ? r.data : null; if(cur) gotServer(code, cur);
   }
@@ -388,7 +391,8 @@ function enterRoom(code){
     if(!d){
       // the server restarted (deploy / idle wake-up) and lost the table: whoever still has it puts it back
       if(isComp(L.room) && L.code===code){ L.err='This competitive table closed. Any chips you had there went back to your bank.'; goLanding(); return; }
-      if(window.FELT_WEB && L.room && L.room.code===code && L.code===code){ var keep = clone(L.srv && L.srv.code===code ? L.srv : L.room); keep.rev=(keep.rev||0)+1; roomRef(code).set(keep).catch(function(){}); beat(); return; }
+      var restarted = window.FELT_WEB && window.FELT_NET && FELT_NET.reconnectedAt && Date.now() - FELT_NET.reconnectedAt() < 20000;
+      if(restarted && L.room && L.room.code===code && L.code===code && !L.room.closed){ var keep = clone(L.srv && L.srv.code===code ? L.srv : L.room); keep.rev=(keep.rev||0)+1; roomRef(code).set(keep).catch(function(){}); beat(); return; }
       if(!snap.metadata || !snap.metadata.fromCache){ L.err='No table with code '+code+'.'; goLanding(); } return;
     }
     if(L.srv && L.srv.code===code && (d.rev||0) < (L.srv.rev||0)) return;
@@ -407,6 +411,7 @@ function enterRoom(code){
   beat(); clearInterval(hbT); hbT = setInterval(beat, 20000);
 }
 function leaveSubs(){
+  clearTimeout(L.loadTimer); L.stale = false;
   if(DB && L.code && MY_ID){ try{ DB.doc('rooms/'+L.code+'/presence/'+MY_ID).delete().catch(function(){}); }catch(e){} }
   if(L.unsub){ try{ L.unsub(); }catch(e){} L.unsub=null; }
   if(L.punsub){ try{ L.punsub(); }catch(e){} L.punsub=null; }
@@ -427,7 +432,7 @@ function onRoom(){
   if(mine>=0 && room.seats[mine].away && !L.backSent){
     L.backSent = true;
     act(function(cur){ var i=FE.findSeatOf(cur, MY_ID); if(i<0 || !cur.seats[i].away) return null; cur.seats[i].away=false; cur.seats[i].timeouts=0; FE.logMsg(cur, '⁣'+MY_ID+'⁣ is back.'); return cur; })
-      .then(function(){ L.backSent=false; });
+      .then(function(){ L.backSent=false; }, function(){ L.backSent=false; });
   }
   if(!L.autoSeatTried && CAN_WRITE){
     L.autoSeatTried = true;
@@ -517,7 +522,9 @@ document.addEventListener('click', function(e){
 
 /* ---------- landing actions ---------- */
 function needName(fn){ if(!window.FELT_ASKNAME || !USER || !USER.name || USER.name()) return false; window.FELT_ASKNAME().then(fn); return true; }
-function createRoom(){
+function createRoom(tries){
+  tries = tries||0;
+  if(tries>=6){ L.joining=false; L.err='Couldn’t find a free table code. Try again.'; render(); return; }
   if(needName(createRoom)) return;
   if(!DB){ toast('Multiplayer isn’t available in this view.'); return; }
   var g = L.createGame, t = now();
@@ -540,7 +547,7 @@ function createRoom(){
   room.log.push('⁣'+MY_ID+'⁣ opened the table'+(nb?' with '+nb+' bot'+(nb>1?'s':''):'')+'.');
   L.joining = true; render();
   roomRef(code).get().then(function(snap){
-    if(snap.exists){ L.joining=false; createRoom(); return; }
+    if(snap.exists){ L.joining=false; createRoom(tries+1); return; }
     return roomRef(code).set(room).then(function(){ L.joining=false; L.autoSeatTried=true; enterRoom(code); });
   }).catch(function(e){ console.error(e); L.joining=false; L.err = (e && e.code==='invalid_argument') ? 'You don’t have permission to start tables here. Ask the owner to share this page with you as a Contributor or Editor.' : 'Couldn’t create the table. Try again.'; render(); });
 }
@@ -709,7 +716,11 @@ function leave(mode){
       if(mode==='bot'){ var p2=FE.toBot(cur, s); FE.logMsg(cur, 'Bot '+s.botName+' takes over for '+p2+'.'); }
       else { FE.logMsg(cur, '⁣'+MY_ID+'⁣ left the table.'); cur.seats[i]=null; }
     }
-    if(cur.hostId===MY_ID){ var h = cur.seats.filter(function(x){ return x && !x.bot; })[0]; if(h) cur.hostId=h.id; }
+    if(cur.hostId===MY_ID){
+      var h = cur.seats.filter(function(x){ return x && !x.bot && x.id!==MY_ID; })[0];
+      if(h) cur.hostId=h.id;
+      else { var spec = Object.keys(L.presence||{}).filter(function(id){ return id!==MY_ID; })[0]; cur.hostId = spec || null; }
+    }
     return cur;
   }).then(function(){
     if(DB && MY_ID) DB.doc('rooms/'+code+'/presence/'+MY_ID).delete().catch(function(){});
@@ -730,7 +741,14 @@ function say(text){
 function saveSettings(vals){
   act(function(cur){
     if(cur.hostId!==MY_ID) return {error:'Only the host can change table settings.'};
-    for(var k in vals) cur.settings[k] = vals[k];
+    var NUM = {startingStack:[50,1000000], smallBlind:[1,100000], bigBlind:[1,200000], ante:[1,100000], minBet:[1,100000], maxBet:[1,1000000], turnSeconds:[10,600], decks:[1,8]},
+        BOOL = {autoDeal:1, listed:1, rebuys:1, botRebuy:1}, LEVELS = ['beginner','regular','expert','mixed','pros'];
+    for(var k in vals){
+      var v = vals[k];
+      if(NUM[k]){ v = parseInt(v,10); if(!isFinite(v)) continue; cur.settings[k] = FE.clamp(v, NUM[k][0], NUM[k][1]); }
+      else if(BOOL[k]) cur.settings[k] = !!v;
+      else if(k==='botLevel'){ if(LEVELS.indexOf(v)>=0) cur.settings[k] = v; }
+    }
     if('rebuys' in vals) cur.settings.botRebuy = vals.rebuys;
     if(cur.game==='poker' && cur.settings.bigBlind < cur.settings.smallBlind) cur.settings.bigBlind = cur.settings.smallBlind*2;
     if(cur.game==='blackjack' && cur.settings.maxBet < cur.settings.minBet) cur.settings.maxBet = cur.settings.minBet*10;
@@ -2016,7 +2034,7 @@ function onClick(e){
     case 'leavefree': leave('free'); break;
     case 'savesettings': {
       var vals = {};
-      document.querySelectorAll('[data-s]').forEach(function(x){ var k=x.getAttribute('data-s'); if(k==='botLevel') vals[k]=x.value; else if(k==='autoDeal'||k==='listed'||k==='rebuys') vals[k]=x.value==='1'; else vals[k]=FE.clamp(parseInt(x.value,10)||1, k==='turnSeconds'?10:1, 10000000); });
+      document.querySelectorAll('[data-s]').forEach(function(x){ var k=x.getAttribute('data-s'); if(k==='botLevel') vals[k]=x.value; else if(k==='autoDeal'||k==='listed'||k==='rebuys') vals[k]=x.value==='1'; else if(String(x.value).trim()!=='') vals[k]=parseInt(x.value,10); });   // an empty box keeps the old value
       saveSettings(vals); break;
     }
   }
@@ -2070,7 +2088,7 @@ setInterval(function(){ if(animLive && L.screen==='room' && L.room && document.v
 
 /*@COMP@*/
 /* ---------- boot ---------- */
-window.addEventListener('hashchange', function(){ var c=parseHash(); if(c && DB && c!==L.code) enterRoom(c); });
+window.addEventListener('hashchange', function(){ var c=parseHash(); if(c && DB && c!==L.code) enterRoom(c); else if(!c && L.screen==='room' && L.code && !/#/.test(location.hash||'')) goLanding(); });
 async function boot(){
   render();
   try{

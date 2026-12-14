@@ -307,7 +307,7 @@ function cLiveRefresh(){
   if(L.screen==='landing' && L.view==='comp'){ var el=$('cLive'); if(el) el.innerHTML = liveListHTML(5); }
   if(L.screen==='room' && L.tab==='lead' && L.room){ var el2=$('cLiveRoom'); if(el2) el2.innerHTML = liveListHTML(10); }
 }
-setInterval(function(){ if((L.screen==='landing' && L.view==='comp') || (L.screen==='room' && L.tab==='lead')) pollLeaders(); }, 3000);
+setInterval(function(){ if(document.hidden) return; if((L.screen==='landing' && L.view==='comp') || (L.screen==='room' && L.tab==='lead')) pollLeaders(); }, 3000);
 function liveListHTML(n){
   if(!LIVE.list){ pollLeaders(true); return '<div class="pl-none">Loading…</div>'; }
   if(!LIVE.list.length) return '<div class="pl-none">No players yet.</div>';

@@ -11,7 +11,13 @@
   var docSubs = {}, colSubs = {}, ready = null, readyRes;
   function newReady(){ ready = new Promise(function(r){ readyRes = r; }); }
   newReady();
-  function hello(){ socket.emit('hello', {id:uid, name:LS.getItem('felt.name')||''}, function(){ readyRes(); }); }
+  var helloed = false;
+  // subscriptions go out only after the server knows who we are (hello acked), on every (re)connect
+  function hello(resub){ socket.emit('hello', {id:uid, name:LS.getItem('felt.name')||''}, function(){
+    helloed = true;
+    if(resub){ Object.keys(docSubs).forEach(function(p){ socket.emit('sub', p); }); Object.keys(colSubs).forEach(function(p){ socket.emit('sub', p); }); }
+    readyRes();
+  }); }
   // forced update: if the server comes back with a different build, reload so everyone is on the new version
   socket.on('ver', function(v){
     if(!window.FELT_VER){ window.FELT_VER = v; return; }
@@ -20,14 +26,14 @@
     var d = document.createElement('div'); d.className = 'felt-upd'; d.innerHTML = '<div><b>FELT just updated</b><span>Loading the new version…</span></div>'; document.body.appendChild(d);
     setTimeout(function(){ location.reload(); }, 2500);
   });
+  var everConnected = false, reconnAt = 0;
   socket.on('connect', function(){
-    hello();
-    Object.keys(docSubs).forEach(function(p){ socket.emit('sub', p); });
-    Object.keys(colSubs).forEach(function(p){ socket.emit('sub', p); });
+    if(everConnected) reconnAt = Date.now(); everConnected = true;
+    hello(true);
     var b = document.getElementById('netbar'); if(b) b.remove();
   });
   socket.on('disconnect', function(){
-    newReady();
+    helloed = false; newReady();
     if(!document.getElementById('netbar')){ var d=document.createElement('div'); d.id='netbar'; d.textContent='Reconnecting…'; document.body.appendChild(d); }
   });
   function call(ev, arg){
@@ -41,7 +47,8 @@
   socket.on('col', function(m){ var l = colSubs[m.path]; if(l){ var qs = {docs:m.docs.map(function(x){ return snap(x.path, x.data); }), size:m.docs.length, empty:!m.docs.length, metadata:{fromCache:false}}; l.slice().forEach(function(f){ f(qs); }); } });
   function listen(map, path, fn){
     (map[path] = map[path] || []).push(fn);
-    if(map[path].length===1) socket.emit('sub', path); else socket.emit('sub', path);
+    // first listener subscribes; if we're offline or mid-handshake, the (re)connect handler subscribes everything
+    if(map[path].length===1 && socket.connected && helloed) socket.emit('sub', path);
     return function(){ var l = map[path]; if(!l) return; var i = l.indexOf(fn); if(i>=0) l.splice(i,1); if(!l.length){ delete map[path]; socket.emit('unsub', path); } };
   }
   function docRef(path){
@@ -59,7 +66,7 @@
   function colRef(path){ return {path:path, doc:function(id){ return docRef(path+'/'+id); }, onSnapshot:function(next){ return listen(colSubs, path, next); }}; }
   var db = {doc:docRef, collection:colRef};
   // competitive mode (saved chips): direct server calls + bank updates
-  window.FELT_NET = { call:call, emit:function(ev, d){ if(socket.connected) socket.volatile.emit(ev, d); }, on:function(ev, fn){ socket.on(ev, fn); }, onConnect:function(fn){ socket.on('connect', fn); } };
+  window.FELT_NET = { reconnectedAt:function(){ return reconnAt; }, call:call, emit:function(ev, d){ if(socket.connected) socket.volatile.emit(ev, d); }, on:function(ev, fn){ socket.on(ev, fn); }, onConnect:function(fn){ socket.on('connect', fn); } };
   var user = {
     id:function(){ return Promise.resolve(uid); },
     can:function(){ return Promise.resolve(true); },
@@ -67,17 +74,19 @@
     name:function(){ return LS.getItem('felt.name')||''; },
     setName:function(n){ n = String(n||'').trim().slice(0,20); if(!n) return; LS.setItem('felt.name', n); hello(); }
   };
+  var askP = null;
   function askName(force){
+    if(askP) return askP;   // already asking: everyone waits on the same answer
     return new Promise(function(res){
       if(LS.getItem('felt.name')) return res();
       // the 3D casino opens straight away; we ask for a name later, only if they go to a casual table
       if(!force && !/#room-/.test(location.hash) && !/[?&]classic\b/.test(location.search) && !/[?&]as=/.test(location.search)) return res();
-      if(document.getElementById('nameForm')) return;
       var w = document.createElement('div'); w.className='modal namegate';
       w.innerHTML = '<form class="box" id="nameForm"><h3>What should we call you?</h3><p class="fine" style="margin:0 0 12px">Your name shows at the table. No account needed.</p><div class="fld"><input id="nameIn" maxlength="20" placeholder="Your name" autocomplete="nickname" required></div><button class="btn gold wide" style="margin-top:12px">Let’s play</button></form>';
       document.body.appendChild(w);
       var i = w.querySelector('#nameIn'); setTimeout(function(){ i.focus(); }, 50);
-      w.querySelector('#nameForm').addEventListener('submit', function(e){ e.preventDefault(); var v=i.value.trim(); if(!v) return; user.setName(v); w.remove(); res(); });
+      askP = new Promise(function(r2){ w.querySelector('#nameForm').addEventListener('submit', function(e){ e.preventDefault(); var v=i.value.trim(); if(!v) return; user.setName(v); w.remove(); askP = null; r2(); }); });
+      askP.then(res);
     });
   }
   var gate = null;
