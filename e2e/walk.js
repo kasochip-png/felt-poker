@@ -30,7 +30,7 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
     }
   };
   await p.goto(URL0);
-  await p.waitForSelector('#czLoad.gone', { timeout: 60000 });
+  await p.waitForSelector('#czLoad.gone', { timeout: 60000, state: 'attached' });
   await p.waitForSelector('.m-whatsnew', { timeout: 5000 }).catch(() => {});
   await closeAll();
   // sign up
