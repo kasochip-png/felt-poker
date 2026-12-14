@@ -24,6 +24,12 @@ function cStakes(game, k){
 function cRef(){ try{ return localStorage.getItem('felt.ref')||''; }catch(e){ return ''; } }
 function cInviteLink(){ return location.origin + '/?ref=' + encodeURIComponent(CP.me ? CP.me.player.name : ''); }
 function cBank(){ return CP.me ? CP.me.player.bank : 0; }
+// Lucky 10 (server-run): the first 10 minutes of each hour, 7s land more often on the slots
+var LUCKY = { on:false, endAt:0, nextAt:0 };
+function luckySet(lk){ if(!lk) return; var off = Date.now() - (lk.now||Date.now()); LUCKY = { on:!!lk.on, endAt:(lk.ends||0)+off, nextAt:(lk.next||0)+off }; }
+function luckyOn(){ return LUCKY.on && Date.now() < LUCKY.endAt; }
+function luckyLeft(){ var m = Math.max(1, Math.ceil((LUCKY.endAt - Date.now())/60000)); return m+' min left'; }
+if(window.FELT_NET) window.FELT_NET.on('felt.lucky', function(lk){ luckySet(lk); if(lk && lk.change && lk.on && CP.me) toast('Lucky 10 is on! 7s land more often on the slots for the next 10 minutes.'); if(CP.modal==='slots' && !SL.spinning) cRenderModal(); });
 function cCall(ev, arg){ return window.FELT_NET ? window.FELT_NET.call(ev, arg) : Promise.reject(new Error('offline')); }
 function cGotMe(r){
   if(!r || !r.player) return;
@@ -245,6 +251,8 @@ function cRenderModal(){
     h += '<div class="cbtns">'+(!(sp && sp.going) && !(sp && sp.done) && ns<=0 ? '<button class="btn gold" data-c="spin">Spin!</button>' : '')+'<button class="btn ghost" data-c="close">'+(sp && sp.done ? 'Nice' : 'Close')+'</button></div>';
   } else if(m==='slots'){
     h += '<h3>Felt Slots'+(SL.fun?' <small class="dim">· fun chips</small>':'')+'</h3>'+err;
+    if(!SL.fun && luckyOn()) h += '<div class="slucky"><b>LUCKY 10</b> 7s land more often right now · '+luckyLeft()+'</div>';
+    else if(!SL.fun && LUCKY.nextAt > Date.now()) h += '<div class="slucky off">Lucky 10 starts in '+Math.max(1, Math.ceil((LUCKY.nextAt - Date.now())/60000))+' min: 7s land more often for 10 minutes every hour</div>';
     var won = SL.res && SL.res.mult>1;   // a single 7 only gives your bet back, so it doesn't light up like a win
     h += '<div class="slot'+(SL.spinning?' spinning':'')+(won?' won':'')+'"><div class="smarq">FELT <i>·</i> CLASSIC <i>·</i> 777</div><div class="sreels">';
     for(var r=0;r<3;r++) h += '<div class="sreel" id="sreel'+r+'"><div class="sstrip">'+slotStrip(r)+'</div><i class="sglass"></i></div>';
@@ -452,7 +460,7 @@ function slotPull(){
       setTimeout(function(){ el.parentNode.classList.remove('blur'); el.parentNode.classList.add('stop'); sound('card'); }, 820+r*450);
     });
     setTimeout(function(){
-      SL.spinning = false; SL.cur = res.reels; SL.res = res;
+      SL.spinning = false; SL.cur = res.reels; SL.res = res; if(res.lucky) luckySet(res.lucky);
       if(CP.me) CP.me.player.bank = res.bank;
       cRenderModal();
       if(res.mult>1){ sound('win'); slCount(res.win); if(res.mult>=50 && typeof cinema==='function') cinema(res.name, '+'+fmt(res.win)+' chips', 3); }

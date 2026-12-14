@@ -1,0 +1,45 @@
+// Server checks for Lucky 10, Report a bug and the /bugs page, with no browser (Node 22's built-in WebSocket speaks socket.io).
+// Usage: node e2e/live-server.js   (starts its own server on PORT, default 3331)
+const { spawn } = require('child_process'), path = require('path'), fs = require('fs'), os = require('os');
+const PORT = +process.env.PORT || 3331, KEY = 'testkey-' + Date.now(), BANK = path.join(os.tmpdir(), 'felt-live-' + Date.now() + '.json');
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) fails++; };
+function sio() {
+  const ws = new WebSocket('ws://localhost:' + PORT + '/socket.io/?EIO=4&transport=websocket'), evs = [], acks = new Map(); let id = 1, open;
+  const ready = new Promise(r => open = r);
+  ws.onmessage = e => { const s = String(e.data);
+    if (s === '2') return ws.send('3');
+    if (s.startsWith('0')) return ws.send('40');
+    if (s.startsWith('40')) return open();
+    if (s.startsWith('42')) { const a = JSON.parse(s.slice(2)); evs.push(a); return; }
+    if (s.startsWith('43')) { const m = s.slice(2).match(/^(\d+)(.*)$/); const f = acks.get(+m[1]); if (f) { acks.delete(+m[1]); f(JSON.parse(m[2])[0]); } } };
+  return { ready, evs, close: () => ws.close(), call: (ev, arg) => new Promise(r => { const n = id++; acks.set(n, r); ws.send('42' + n + JSON.stringify([ev, arg])); }), got: name => evs.filter(e => e[0] === name).map(e => e[1]) };
+}
+(async () => {
+  // Lucky 10 always on for this run (window = whole hour), so a spin reports it
+  const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'index.js')], { env: Object.assign({}, process.env, { PORT, BANK_FILE: BANK, ADMIN_KEY: KEY, LUCKY_MIN: '60', NOTICE: 'off' }), stdio: ['ignore', 'pipe', 'inherit'] });
+  let log = ''; srv.stdout.on('data', d => { log += d; });
+  for (let i = 0; i < 50 && !/listening/.test(log); i++) await sleep(100);
+  try {
+    const a = sio(); await a.ready; await sleep(300);
+    const lk = a.got('felt.lucky')[0];
+    ok(lk && lk.on === true && lk.ends > lk.now && lk.now > 0, 'Lucky 10 state arrives on connect: ' + JSON.stringify(lk));
+    let r = await a.call('comp.bug', { text: 'hi' });
+    ok(r && r.error, 'too-short bug report is refused');
+    r = await a.call('comp.bug', { text: 'Cards did not show at blackjack table 3', where: '?v5=1 1366x768', name: 'Guest' });
+    ok(r && r.ok, 'guest bug report is accepted');
+    ok(/BUG REPORT/.test(log), 'bug report is written to the server log');
+    for (let i = 0; i < 4; i++) await a.call('comp.bug', { text: 'more report text ' + i });
+    r = await a.call('comp.bug', { text: 'sixth report this hour' });
+    ok(r && r.error, 'sixth report in an hour is refused: ' + (r && r.error));
+    let res = await fetch('http://localhost:' + PORT + '/bugs?key=' + KEY); const bugs = res.ok ? await res.json() : null;
+    ok(Array.isArray(bugs) && bugs.length === 5 && bugs[bugs.length - 1].text.startsWith('Cards did not show'), '/bugs lists the reports, newest first');
+    res = await fetch('http://localhost:' + PORT + '/bugs?key=wrong'); ok(res.status === 404, '/bugs with a wrong key is a 404');
+    const name = 'Lk' + String(Date.now()).slice(-6);
+    r = await a.call('comp.signup', { name, pin: '1234' }); ok(r && r.token, 'signed up ' + name);
+    r = await a.call('comp.slot', { bet: 10 }); ok(r && Array.isArray(r.reels) && r.lucky && r.lucky.on === true, 'slot spin during Lucky 10 reports it: ' + JSON.stringify(r && r.reels));
+    a.close();
+  } catch (e) { ok(false, 'threw ' + e.message); }
+  srv.kill(); try { fs.unlinkSync(BANK); } catch (e) {}
+  console.log(fails ? fails + ' FAILED' : 'ALL LIVE-SERVER CHECKS PASSED'); process.exit(fails ? 1 : 0);
+})();
