@@ -2189,6 +2189,23 @@ function ceiling5(CH) {
     inst('cdl5', () => new THREE.CylinderGeometry(0.22, 0.22, 0.04, 16), lightM, M4(x, CH - 0.03, z), { noShadow: true, ceil: true });
     inst('cdlr5', () => new THREE.TorusGeometry(0.27, 0.035, 6, 20), brass, M4(x, CH - 0.04, z, Math.PI / 2), { noShadow: true, ceil: true });
   }
+  // a backlit glass-blossom ceiling inside the dome over the Grand Wheel
+  {
+    const [hx, hz, hr] = holes[0];
+    const tex = canvasTex(1024, 1024, (g, w, h) => {
+      const bg = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); bg.addColorStop(0, '#fff1cf'); bg.addColorStop(0.6, '#e8c486'); bg.addColorStop(1, '#6b4a22'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
+      const cols = ['#ff8a3d', '#ffcf4a', '#e0457b', '#3fa8d8', '#7fe0a0', '#c06bff', '#ff5e5e', '#2fc4b2'];
+      let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
+      for (let i = 0; i < 170; i++) {
+        const a = rnd() * Math.PI * 2, rr = Math.sqrt(rnd()) * w * 0.47, x = w / 2 + Math.cos(a) * rr, y = h / 2 + Math.sin(a) * rr, R = 26 + rnd() * 46, c = cols[i % cols.length], n = 5 + Math.floor(rnd() * 4), rot = rnd() * 6.28;
+        g.save(); g.translate(x, y); g.rotate(rot); g.globalAlpha = 0.62;
+        for (let k = 0; k < n; k++) { g.rotate(Math.PI * 2 / n); const gr = g.createLinearGradient(0, 0, R, 0); gr.addColorStop(0, '#fff6d8'); gr.addColorStop(0.35, c); gr.addColorStop(1, c + '55'); g.fillStyle = gr; g.beginPath(); g.ellipse(R * 0.5, 0, R * 0.5, R * 0.2, 0, 0, Math.PI * 2); g.fill(); }
+        g.globalAlpha = 1; g.fillStyle = '#fff3c4'; g.beginPath(); g.arc(0, 0, R * 0.1, 0, Math.PI * 2); g.fill(); g.restore();
+      }
+    });
+    const glassC = new THREE.Mesh(new THREE.CircleGeometry(hr - 0.3, 72), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, color: 0xcfc4b0 }));
+    glassC.rotation.x = Math.PI / 2; glassC.position.set(hx, CH - 0.63, hz); glassC.userData.ceil = true; add(glassC);
+  }
   // lit domes over the Grand Wheel and the bar
   for (const [x, z, r] of holes) {
     const dome = new THREE.Mesh(new THREE.CylinderGeometry(r - 0.3, r - 0.3, 0.5, 64, 1, true), new THREE.MeshBasicMaterial({ color: 0xffd59a, toneMapped: false, side: THREE.DoubleSide, transparent: true, opacity: 0.35 })); dome.position.set(x, CH - 0.25, z); dome.userData.ceil = true; add(dome);
