@@ -25,7 +25,7 @@ function czRender(){
   if(!$('cz')){
     app.innerHTML = '<div class="cz" id="cz"><div class="czc" id="czc"></div>'+
       '<div class="czload" id="czLoad"><div class="czlogo big">FELT</div><div class="czbar"><i></i></div><small>Opening the casino doors…</small></div>'+
-      '<header class="czt" id="czTop"></header><div class="czhov" id="czHov"></div><div class="czhint" id="czHint"></div><div class="czfn" id="czFn"></div><button class="cznear" id="czNear" data-cz="near"></button><button class="czprop" id="czProp" data-cz="prop"></button>'+(czTouch()?'<div class="czstick" id="czStick"><i></i></div>':'')+
+      '<header class="czt" id="czTop"></header><div class="czhov" id="czHov"></div><div class="czhint" id="czHint"></div><div class="czfn" id="czFn"></div><button class="cznear" id="czNear" data-cz="near"></button><button class="czprop" id="czProp" data-cz="prop"></button><div class="czmeet" id="czMeet"></div>'+(czTouch()?'<div class="czstick" id="czStick"><i></i></div>':'')+
       '<aside class="czsheet" id="czSheet"></aside><div id="toast"></div><div id="fx"></div></div>';
     czBoot();
   }
@@ -142,17 +142,51 @@ function czLobbyInit(){
     var myId = CP.me && CP.me.player && CP.me.player.id;
     C.setPeers(czIsOn() ? (list||[]).filter(function(p){ return p.id !== myId; }) : []);
   });
+  FELT_NET.on('lobby.emote', function(d){
+    var C = window.FELT_CASINO; if(!C || !d || !czIsOn()) return;
+    var myId = CP.me && CP.me.player && CP.me.player.id, mine = d.id === myId;
+    C.peerSay(mine ? 'me' : d.id, d.kind==='wave' ? '\u{1F44B} '+(mine?'You wave':d.name+' waves') : d.text, d.kind==='wave');
+    if(!mine && d.to === myId && d.kind !== 'give') toast(d.name+(d.kind==='wave'?' waved at you':': '+d.text));
+  });
   FELT_NET.onConnect(function(){ LOBBYP.last=''; FELT_NET.emit('lobby.watch'); });
   FELT_NET.emit('lobby.watch');
   setInterval(function(){
     var C = window.FELT_CASINO; if(!C || !CP.me || document.hidden) return;
     if(!czIsOn()){ if(LOBBYP.last){ FELT_NET.emit('lobby.leave'); LOBBYP.last=''; } return; }
-    var p = C.myPose; if(!p) return;
+    var p = C.myPose; if(!p) return; czMeetTick(C, p);
     var k = JSON.stringify(p), t = Date.now();
     if(k===LOBBYP.last && t - LOBBYP.at < 4000) return;
     LOBBYP.last = k; LOBBYP.at = t; FELT_NET.emit('lobby.pos', p);
   }, 150);
 }
+// meeting someone: walk up to a real player and a small bar offers a wave, a few friendly words, or a chip gift
+var MEET = {id:null, name:'', open:null, busy:false};
+var MEET_SAYS = [['hi','Hi!'],['gl','Good luck!'],['gg','Good game!'],['nice','Nice!'],['ty','Thanks!'],['join','Want to play?']];
+function czMeetTick(C, me){
+  var best = null, bd = 4.2;
+  if(!me.sit && !CZ.sheet && !CP.modal) (C.peers||[]).forEach(function(p){ if(!p.vis || Math.abs((p.y||0)-(me.y||0)) > 1.5) return; var d = Math.hypot(p.x-me.x, p.z-me.z); if(d < bd){ bd = d; best = p; } });
+  var id = best ? best.id : null;
+  if(id === MEET.id) return;
+  MEET.id = id; MEET.name = best ? best.name : ''; MEET.open = null; czMeetPaint();
+}
+function czMeetPaint(){
+  var el = $('czMeet'); if(!el) return;
+  if(!MEET.id){ el.className = 'czmeet'; el.innerHTML = ''; return; }
+  var h = '<b>'+esc(MEET.name)+'</b>';
+  if(MEET.open==='say') h += MEET_SAYS.map(function(x){ return '<button data-meet="say" data-v="'+x[0]+'">'+esc(x[1])+'</button>'; }).join('')+'<button class="ghost" data-meet="back">Back</button>';
+  else if(MEET.open==='give') h += [100,1000,10000,50000].map(function(v){ return '<button data-meet="give" data-v="'+v+'"'+(v>cBank()?' disabled':'')+'>'+fmt(v)+'</button>'; }).join('')+'<button class="ghost" data-meet="back">Back</button>';
+  else h += '<button data-meet="wave">Wave</button><button data-meet="sayo">Say…</button><button data-meet="giveo">Give chips</button>';
+  el.innerHTML = h; el.className = 'czmeet on';
+}
+document.addEventListener('click', function(e){
+  var b = e.target.closest && e.target.closest('[data-meet]'); if(!b || !MEET.id) return;
+  var k = b.getAttribute('data-meet'), v = b.getAttribute('data-v');
+  if(k==='sayo'){ MEET.open='say'; czMeetPaint(); return; } if(k==='giveo'){ MEET.open='give'; czMeetPaint(); return; } if(k==='back'){ MEET.open=null; czMeetPaint(); return; }
+  if(MEET.busy) return; MEET.busy = true;
+  var arg = k==='wave' ? {kind:'wave', to:MEET.id} : k==='say' ? {kind:'say', say:v, to:MEET.id} : {kind:'give', to:MEET.id, amount:+v};
+  cCall('lobby.act', arg).then(function(r){ MEET.busy=false; MEET.open=null; czMeetPaint(); if(k==='give'){ sound('chips'); toast('You gave '+MEET.name+' '+fmt(+v)+' chips'); if(r && r.bank!=null && CP.me){ CP.me.player.bank = r.bank; czTop(); } } })
+    .catch(function(err){ MEET.busy=false; toast((err&&err.message)||'Couldn’t do that.'); });
+});
 // your own character: the look you wear (or a preview while shopping)
 function czMe(force){
   var C = window.FELT_CASINO; if(!C || !CZ.ready) return;

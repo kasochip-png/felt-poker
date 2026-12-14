@@ -1165,3 +1165,12 @@ button.crx:active:not(:disabled){transform:scale(.97)}
 /* calmer grand splash: no spinning rays */
 .grand-bg::before{display:none}
 .grand-bg{background:radial-gradient(ellipse at 50% 25%,#1c2333 0,#090c14 65%,#05060a 100%)}
+
+/* meeting another player on the floor */
+.czmeet{position:absolute;left:50%;bottom:calc(84px + var(--safe-bottom,0px));transform:translate(-50%,10px);z-index:11;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;max-width:min(560px,calc(100% - 24px));padding:8px 10px;border-radius:16px;background:linear-gradient(180deg,#141b2bf2,#0a0f19f6);border:1px solid #ffd34a66;box-shadow:0 14px 34px #000a;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+.czmeet.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+.czmeet b{font:700 13px Inter,sans-serif;color:#ffd34a;margin:0 6px 0 4px}
+.czmeet button{font:600 13px Inter,sans-serif;color:#f4efe6;background:#ffffff12;border:1px solid #ffffff22;border-radius:10px;padding:7px 11px;cursor:pointer}
+.czmeet button:hover{background:#ffd34a22;border-color:#ffd34a77}
+.czmeet button.ghost{background:transparent;color:#c9c3b4}
+.czmeet button:disabled{opacity:.4;cursor:default}

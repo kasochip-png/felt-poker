@@ -1179,6 +1179,15 @@ button.crx:active:not(:disabled){transform:scale(.97)}
 /* calmer grand splash: no spinning rays */
 .grand-bg::before{display:none}
 .grand-bg{background:radial-gradient(ellipse at 50% 25%,#1c2333 0,#090c14 65%,#05060a 100%)}
+
+/* meeting another player on the floor */
+.czmeet{position:absolute;left:50%;bottom:calc(84px + var(--safe-bottom,0px));transform:translate(-50%,10px);z-index:11;display:flex;align-items:center;gap:6px;flex-wrap:wrap;justify-content:center;max-width:min(560px,calc(100% - 24px));padding:8px 10px;border-radius:16px;background:linear-gradient(180deg,#141b2bf2,#0a0f19f6);border:1px solid #ffd34a66;box-shadow:0 14px 34px #000a;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+.czmeet.on{opacity:1;pointer-events:auto;transform:translate(-50%,0)}
+.czmeet b{font:700 13px Inter,sans-serif;color:#ffd34a;margin:0 6px 0 4px}
+.czmeet button{font:600 13px Inter,sans-serif;color:#f4efe6;background:#ffffff12;border:1px solid #ffffff22;border-radius:10px;padding:7px 11px;cursor:pointer}
+.czmeet button:hover{background:#ffd34a22;border-color:#ffd34a77}
+.czmeet button.ghost{background:transparent;color:#c9c3b4}
+.czmeet button:disabled{opacity:.4;cursor:default}
 #netbar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:999;background:#3a2a0a;border:1px solid #e9bd55;color:#ffe7a8;font:700 13px Inter,system-ui,sans-serif;padding:6px 14px;border-radius:20px;box-shadow:0 6px 20px #000a}
 .namegate{display:flex;align-items:center;justify-content:center}
 .namegate input{font-size:18px;text-align:center}
@@ -5327,7 +5336,7 @@ function czRender(){
   if(!$('cz')){
     app.innerHTML = '<div class="cz" id="cz"><div class="czc" id="czc"></div>'+
       '<div class="czload" id="czLoad"><div class="czlogo big">FELT</div><div class="czbar"><i></i></div><small>Opening the casino doors…</small></div>'+
-      '<header class="czt" id="czTop"></header><div class="czhov" id="czHov"></div><div class="czhint" id="czHint"></div><div class="czfn" id="czFn"></div><button class="cznear" id="czNear" data-cz="near"></button><button class="czprop" id="czProp" data-cz="prop"></button>'+(czTouch()?'<div class="czstick" id="czStick"><i></i></div>':'')+
+      '<header class="czt" id="czTop"></header><div class="czhov" id="czHov"></div><div class="czhint" id="czHint"></div><div class="czfn" id="czFn"></div><button class="cznear" id="czNear" data-cz="near"></button><button class="czprop" id="czProp" data-cz="prop"></button><div class="czmeet" id="czMeet"></div>'+(czTouch()?'<div class="czstick" id="czStick"><i></i></div>':'')+
       '<aside class="czsheet" id="czSheet"></aside><div id="toast"></div><div id="fx"></div></div>';
     czBoot();
   }
@@ -5338,7 +5347,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('/casino.js?v=fdb2860c6c').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('/casino.js?v=d6b0901161').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -5353,7 +5362,7 @@ function room3d(room){
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
     try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: !czLite(), onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=fdb2860c6c').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=d6b0901161').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 // Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
 function room3dLive(room){
@@ -5444,17 +5453,51 @@ function czLobbyInit(){
     var myId = CP.me && CP.me.player && CP.me.player.id;
     C.setPeers(czIsOn() ? (list||[]).filter(function(p){ return p.id !== myId; }) : []);
   });
+  FELT_NET.on('lobby.emote', function(d){
+    var C = window.FELT_CASINO; if(!C || !d || !czIsOn()) return;
+    var myId = CP.me && CP.me.player && CP.me.player.id, mine = d.id === myId;
+    C.peerSay(mine ? 'me' : d.id, d.kind==='wave' ? '\u{1F44B} '+(mine?'You wave':d.name+' waves') : d.text, d.kind==='wave');
+    if(!mine && d.to === myId && d.kind !== 'give') toast(d.name+(d.kind==='wave'?' waved at you':': '+d.text));
+  });
   FELT_NET.onConnect(function(){ LOBBYP.last=''; FELT_NET.emit('lobby.watch'); });
   FELT_NET.emit('lobby.watch');
   setInterval(function(){
     var C = window.FELT_CASINO; if(!C || !CP.me || document.hidden) return;
     if(!czIsOn()){ if(LOBBYP.last){ FELT_NET.emit('lobby.leave'); LOBBYP.last=''; } return; }
-    var p = C.myPose; if(!p) return;
+    var p = C.myPose; if(!p) return; czMeetTick(C, p);
     var k = JSON.stringify(p), t = Date.now();
     if(k===LOBBYP.last && t - LOBBYP.at < 4000) return;
     LOBBYP.last = k; LOBBYP.at = t; FELT_NET.emit('lobby.pos', p);
   }, 150);
 }
+// meeting someone: walk up to a real player and a small bar offers a wave, a few friendly words, or a chip gift
+var MEET = {id:null, name:'', open:null, busy:false};
+var MEET_SAYS = [['hi','Hi!'],['gl','Good luck!'],['gg','Good game!'],['nice','Nice!'],['ty','Thanks!'],['join','Want to play?']];
+function czMeetTick(C, me){
+  var best = null, bd = 4.2;
+  if(!me.sit && !CZ.sheet && !CP.modal) (C.peers||[]).forEach(function(p){ if(!p.vis || Math.abs((p.y||0)-(me.y||0)) > 1.5) return; var d = Math.hypot(p.x-me.x, p.z-me.z); if(d < bd){ bd = d; best = p; } });
+  var id = best ? best.id : null;
+  if(id === MEET.id) return;
+  MEET.id = id; MEET.name = best ? best.name : ''; MEET.open = null; czMeetPaint();
+}
+function czMeetPaint(){
+  var el = $('czMeet'); if(!el) return;
+  if(!MEET.id){ el.className = 'czmeet'; el.innerHTML = ''; return; }
+  var h = '<b>'+esc(MEET.name)+'</b>';
+  if(MEET.open==='say') h += MEET_SAYS.map(function(x){ return '<button data-meet="say" data-v="'+x[0]+'">'+esc(x[1])+'</button>'; }).join('')+'<button class="ghost" data-meet="back">Back</button>';
+  else if(MEET.open==='give') h += [100,1000,10000,50000].map(function(v){ return '<button data-meet="give" data-v="'+v+'"'+(v>cBank()?' disabled':'')+'>'+fmt(v)+'</button>'; }).join('')+'<button class="ghost" data-meet="back">Back</button>';
+  else h += '<button data-meet="wave">Wave</button><button data-meet="sayo">Say…</button><button data-meet="giveo">Give chips</button>';
+  el.innerHTML = h; el.className = 'czmeet on';
+}
+document.addEventListener('click', function(e){
+  var b = e.target.closest && e.target.closest('[data-meet]'); if(!b || !MEET.id) return;
+  var k = b.getAttribute('data-meet'), v = b.getAttribute('data-v');
+  if(k==='sayo'){ MEET.open='say'; czMeetPaint(); return; } if(k==='giveo'){ MEET.open='give'; czMeetPaint(); return; } if(k==='back'){ MEET.open=null; czMeetPaint(); return; }
+  if(MEET.busy) return; MEET.busy = true;
+  var arg = k==='wave' ? {kind:'wave', to:MEET.id} : k==='say' ? {kind:'say', say:v, to:MEET.id} : {kind:'give', to:MEET.id, amount:+v};
+  cCall('lobby.act', arg).then(function(r){ MEET.busy=false; MEET.open=null; czMeetPaint(); if(k==='give'){ sound('chips'); toast('You gave '+MEET.name+' '+fmt(+v)+' chips'); if(r && r.bank!=null && CP.me){ CP.me.player.bank = r.bank; czTop(); } } })
+    .catch(function(err){ MEET.busy=false; toast((err&&err.message)||'Couldn’t do that.'); });
+});
 // your own character: the look you wear (or a preview while shopping)
 function czMe(force){
   var C = window.FELT_CASINO; if(!C || !CZ.ready) return;

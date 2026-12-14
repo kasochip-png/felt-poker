@@ -551,6 +551,34 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       Object.assign(e, { x: +num(m.x, -80, 80).toFixed(2), y: +num(m.y, 0, 12).toFixed(2), z: +num(m.z, -80, 80).toFixed(2), yaw: +num(m.yaw, -1e3, 1e3).toFixed(3), sit: m.sit ? String(m.sit).slice(0, 20) : null, t, sid: socket.id });
       LOBBY.set(socket.pid, e);
     }));
+    // meeting people on the floor: wave, say something friendly, or hand over some chips
+    const SAYS = { hi: 'Hi!', gg: 'Good game!', gl: 'Good luck!', nice: 'Nice!', ty: 'Thanks!', join: 'Want to play?' };
+    socket.on('lobby.act', wrap(async (m, cb) => {
+      if (!socket.pid) return fail(cb, 'signed_out');
+      const t = Date.now(); if (t - (socket._la || 0) < 700) return fail(cb, 'Slow down a little.'); socket._la = t;
+      const me = LOBBY.get(socket.pid), kind = String(m.kind || '');
+      if (!me) return fail(cb, 'Walk into the casino first.');
+      if (kind === 'wave' || kind === 'say') {
+        const text = kind === 'wave' ? null : SAYS[m.say]; if (kind === 'say' && !text) return fail(cb, 'Pick something to say.');
+        io.to('lobby').emit('lobby.emote', { id: me.id, name: me.name, kind, text, to: m.to || null });
+        return cb && cb({ ok: true });
+      }
+      if (kind === 'give') {
+        const to = LOBBY.get(String(m.to || '')), amt = Math.round(+m.amount || 0);
+        if (!to || to.id === me.id) return fail(cb, 'They walked away.');
+        if (Math.hypot(to.x - me.x, to.z - me.z) > 6 || Math.abs((to.y || 0) - (me.y || 0)) > 2) return fail(cb, 'Walk up to them first.');
+        if (!(amt >= 10 && amt <= 100000)) return fail(cb, 'Gifts are 10 to 100,000 chips.');
+        const p = await store.get(me.id), st = (p && p.stats) || {}, day = Math.floor(t / 86400000), g = st.giftDay === day ? (st.giftOut || 0) : 0;
+        if (g + amt > 250000) return fail(cb, 'You can give up to 250,000 chips a day.');
+        const b = await store.add(me.id, -amt); if (b == null) return fail(cb, 'Not enough chips in your bank.');
+        const b2 = await store.add(to.id, amt);
+        await store.stat(me.id, { giftDay: day, giftOut: g + amt });
+        io.to('p:' + to.id).emit('comp.bank', { bank: b2, note: me.name + ' gave you ' + amt.toLocaleString('en-US') + ' chips!' });
+        io.to('lobby').emit('lobby.emote', { id: me.id, name: me.name, kind: 'give', text: '+' + amt.toLocaleString('en-US') + ' chips for ' + to.name, to: to.id });
+        return cb && cb({ ok: true, bank: b });
+      }
+      fail(cb, 'Unknown action.');
+    }));
     socket.on('lobby.leave', () => { if (socket.pid) { const e = LOBBY.get(socket.pid); if (e && e.sid === socket.id) LOBBY.delete(socket.pid); } });
     socket.on('lobby.watch', () => socket.join('lobby'));
     socket.on('disconnect', () => { if (socket.pid) { const e = LOBBY.get(socket.pid); if (e && e.sid === socket.id) LOBBY.delete(socket.pid); } });
