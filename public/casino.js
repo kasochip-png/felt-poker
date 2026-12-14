@@ -1,12 +1,44 @@
 // FELT 3D casino lobby. Loaded on demand as an ES module; talks to the page through window.FELT_CASINO.
 // Left half = casual, right half = competitive. Tap a table and the camera glides over to it.
-import * as THREE from 'three';
+import * as THREE0 from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { RoundedBoxGeometry as RoundedBoxGeometry0 } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+// ---------- quality tiers ----------
+// GD = geometry detail (1 = full, 0.5 = light mode): every curved shape below is built with fewer segments on
+// Chromebooks and other weak machines. LAMB = light mode shades non-metal surfaces with the cheaper Lambert model.
+// Both are read when the floor is built, so a tier change takes a rebuild (mount does that when lite flips).
+let GD = 1, LAMB = false, LITE_FILL = 2.5;
+const sg = (v, d, lo) => GD >= 1 ? (v === undefined ? d : v) : Math.max(lo, Math.round((v === undefined ? d : v) * GD));
+const PHYS_KEYS = ['clearcoat', 'clearcoatRoughness', 'clearcoatMap', 'clearcoatNormalMap', 'transmission', 'transmissionMap', 'thickness', 'ior', 'sheen', 'sheenColor', 'sheenRoughness', 'iridescence', 'specularIntensity', 'specularColor', 'reflectivity', 'attenuationColor', 'attenuationDistance', 'dispersion', 'anisotropy'];
+const STD_ONLY = ['roughness', 'metalness', 'roughnessMap', 'metalnessMap', 'envMapIntensity', 'flatShading'];
+function liteMat(p, phys) {
+  p = Object.assign({}, p || {});
+  if (!LAMB) { if (phys) for (const k of PHYS_KEYS) delete p[k]; return new THREE0.MeshStandardMaterial(p); }
+  if ((p.metalness || 0) >= 0.5 || p.transmission) { for (const k of PHYS_KEYS) delete p[k]; return new THREE0.MeshStandardMaterial(p); }
+  for (const k of PHYS_KEYS.concat(STD_ONLY)) delete p[k];
+  return new THREE0.MeshLambertMaterial(p);
+}
+const THREE = Object.assign({}, THREE0, {
+  SphereGeometry: class extends THREE0.SphereGeometry { constructor(r, w, h, ...a) { super(r, sg(w, 32, 6), sg(h, 16, 4), ...a); } },
+  CylinderGeometry: class extends THREE0.CylinderGeometry { constructor(a, b, h, rs, hs, ...x) { super(a, b, h, sg(rs, 32, 6), hs, ...x); } },
+  ConeGeometry: class extends THREE0.ConeGeometry { constructor(r, h, rs, hs, ...x) { super(r, h, sg(rs, 32, 6), hs, ...x); } },
+  TorusGeometry: class extends THREE0.TorusGeometry { constructor(r, t, rs, ts, ...x) { super(r, t, sg(rs, 12, 3), sg(ts, 48, 8), ...x); } },
+  CircleGeometry: class extends THREE0.CircleGeometry { constructor(r, n, ...x) { super(r, sg(n, 32, 8), ...x); } },
+  RingGeometry: class extends THREE0.RingGeometry { constructor(a, b, n, ...x) { super(a, b, sg(n, 32, 8), ...x); } },
+  LatheGeometry: class extends THREE0.LatheGeometry { constructor(pts, n, ...x) { super(pts, sg(n, 12, 8), ...x); } },
+  TubeGeometry: class extends THREE0.TubeGeometry { constructor(c, n, r, rs, cl) { super(c, sg(n, 64, 12), r, sg(rs, 8, 4), cl); } },
+  CapsuleGeometry: class extends THREE0.CapsuleGeometry { constructor(r, l, cs, rs) { super(r, l, sg(cs, 4, 2), sg(rs, 8, 6)); } },
+  ExtrudeGeometry: class extends THREE0.ExtrudeGeometry { constructor(sh, o) { o = Object.assign({}, o); if (GD < 1) { o.curveSegments = sg(o.curveSegments, 12, 6); if (o.bevelSegments) o.bevelSegments = 1; } super(sh, o); } },
+  ShapeGeometry: class extends THREE0.ShapeGeometry { constructor(sh, n) { super(sh, sg(n, 12, 6)); } },
+  MeshStandardMaterial: function (p) { return GD >= 1 && !LAMB ? new THREE0.MeshStandardMaterial(p) : liteMat(p, false); },
+  MeshPhysicalMaterial: function (p) { return GD >= 1 && !LAMB ? new THREE0.MeshPhysicalMaterial(p) : liteMat(p, true); },
+});
+class RoundedBoxGeometry extends RoundedBoxGeometry0 { constructor(w, h, d, n, r) { super(w, h, d, GD >= 1 ? n : Math.max(1, Math.round((n || 2) * GD)), r); } }
 
 const THEMES = {
   lux:    { name: 'Modern Luxury', bg: 0x0d0f14, fog: [0x0d0f14, 60, 140], floor: 'darkmarble', fA: '#16181d', fB: '#2a2d34', wall: '#3a2618', walls: 'walnut', trim: 0xc8a062, ceil: 0x0b0c10,
@@ -103,13 +135,12 @@ function chipFaceTex(col) {
   });
 }
 function chipSideTex(col) { return canvasTex(256, 16, (g, w, h) => { g.fillStyle = col; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; for (let k = 0; k < 8; k++) g.fillRect(k * 32 + 10, 0, 12, h); }); }
-function cardTex(rank, suit) {
-  return canvasTex(128, 180, (g, w, h) => {
-    g.fillStyle = '#fbfaf6'; g.fillRect(0, 0, w, h); const red = suit === '♥' || suit === '♦';
-    g.fillStyle = red ? '#c8102e' : '#141414'; g.font = '700 40px Georgia'; g.textAlign = 'left'; g.fillText(rank, 10, 44); g.font = '34px Georgia'; g.fillText(suit, 12, 80);
-    g.font = '86px Georgia'; g.textAlign = 'center'; g.fillText(suit, 74, 150);
-  });
+function cardFace(g, rank, suit, w = 128, h = 180) {
+  g.fillStyle = '#fbfaf6'; g.fillRect(0, 0, w, h); const red = suit === '♥' || suit === '♦';
+  g.fillStyle = red ? '#c8102e' : '#141414'; g.font = '700 40px Georgia'; g.textAlign = 'left'; g.fillText(rank, 10, 44); g.font = '34px Georgia'; g.fillText(suit, 12, 80);
+  g.font = '86px Georgia'; g.textAlign = 'center'; g.fillText(suit, 74, 150);
 }
+function cardTex(rank, suit) { return canvasTex(128, 180, (g, w, h) => cardFace(g, rank, suit, w, h)); }
 function signTex(text, col, sub) {
   return canvasTex(1024, 256, (g, w, h) => {
     g.font = '700 118px Cinzel, Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -176,9 +207,20 @@ function chipStack(P, x, z, n, ci, y0) {
 }
 const SUITS = ['♠', '♥', '♦', '♣'], RANKS = ['A', 'K', 'Q', 'J', '10', '9', '7'];
 function card(parent, x, z, ry, faceUp, y) {
-  let mat = M.cardBack;
-  if (faceUp) { const k = RANKS[Math.random() * RANKS.length | 0] + SUITS[Math.random() * 4 | 0]; if (!cardCache.has(k)) cardCache.set(k, new THREE.MeshStandardMaterial({ map: cardTex(k.slice(0, -1), k.slice(-1)), roughness: 0.5 })); mat = cardCache.get(k); }
-  const c = new THREE.Mesh(M.cardGeo, [M.cardBack, M.cardBack, mat, M.cardBack, M.cardBack, M.cardBack]);
+  // Decorative cards fold into the table's merged meshes: the body is one mesh in the card-back material, and a face-up
+  // card adds a top face that samples one shared atlas of eight faces (so every face-up card on the floor is one material).
+  if (!M.cardBody) {
+    const base = M.cardGeo, ix = base.index ? base.index.array : Array.from({ length: base.attributes.position.count }, (_, i) => i), top = [], rest = [];
+    for (const gr of base.groups) for (let i = gr.start; i < gr.start + gr.count; i++) (gr.materialIndex === 2 ? top : rest).push(ix[i]);
+    M.cardBody = base.clone(); M.cardBody.setIndex(rest); M.cardBody.clearGroups();
+    const faces = []; for (let i = 0; i < 8; i++) faces.push([RANKS[Math.random() * RANKS.length | 0], SUITS[Math.random() * 4 | 0]]);
+    const atlas = canvasTex(512, 360, (g) => faces.forEach(([r, su], i) => { g.save(); g.translate((i % 4) * 128, (i >> 2) * 180); cardFace(g, r, su); g.restore(); }));
+    M.cardFaceMat = new THREE.MeshStandardMaterial({ map: atlas, roughness: 0.5 });
+    M.cardTops = faces.map((_, i) => { const t = base.clone(); t.setIndex(top); t.clearGroups(); const uv = t.attributes.uv = t.attributes.uv.clone(), col = i % 4, row = i >> 2;
+      for (let k = 0; k < uv.count; k++) uv.setXY(k, col * 0.25 + uv.getX(k) * 0.25, 1 - (row + 1) * 0.5 + uv.getY(k) * 0.5); return t; });
+  }
+  const c = new THREE.Mesh(M.cardBody, M.cardBack);
+  if (faceUp) c.add(new THREE.Mesh(M.cardTops[Math.random() * 8 | 0], M.cardFaceMat));
   c.position.set(x, (y || 1.0) + 0.006, z); c.rotation.y = ry; parent.add(c); return c;
 }
 function chair(P, x, z, ry) {
@@ -1467,7 +1509,7 @@ function setPeers(list) {
   if (!scene) return;
   const seen = new Set();
   for (const p of list || []) {
-    seen.add(p.id); let e = peers.get(p.id); const lk = JSON.stringify(p.look || null);
+    seen.add(p.id); let e = peers.get(p.id); const lk = p.look === undefined && e ? e.lk : JSON.stringify(p.look || null);
     if (!e || e.lk !== lk || e.name !== p.name || e.av.parent !== scene) {
       if (e) dropPeer(e);
       const av = avatar(p.look, { seed: p.name }); av.scale.setScalar(1.25); av.position.set(p.x, p.y || 0, p.z); av.rotation.y = p.yaw || 0; av.traverse(o => { o.castShadow = false; }); scene.add(av);
@@ -1478,15 +1520,50 @@ function setPeers(list) {
       e = { av, tag, ring, lk, name: p.name }; peers.set(p.id, e);
     }
     e.tx = p.x; e.ty = p.y || 0; e.tz = p.z; e.tyaw = p.yaw || 0; e.sit = p.sit;
+    // timestamped poses: keep a short history and play it back a little behind real time (see stepPeers)
+    if (p.t && p.n) {
+      const d = Date.now() - p.n; PEER_CLK.off = PEER_CLK.off === null ? d : Math.min(d, PEER_CLK.off + 2);
+      if (!e.buf) e.buf = []; const last = e.buf[e.buf.length - 1];
+      // after a pause the player stood still until just before this pose, not drifting slowly since the last one
+      if (last && p.t - last.t > 300) e.buf.push(Object.assign({}, last, { t: p.t - 110 }));
+      if (!last || p.t > last.t) { e.buf.push({ t: p.t, x: p.x, y: p.y || 0, z: p.z, yaw: p.yaw || 0 }); if (e.buf.length > 12) e.buf.shift(); }
+    }
   }
   for (const [id, e] of peers) if (!seen.has(id)) { dropPeer(e); peers.delete(id); }
 }
+// Other players are drawn PEER_DELAY ms behind the server clock, between two poses we already have, so they glide at
+// an even speed instead of lurching each time an update lands. If updates stall we coast on their last speed briefly.
+const PEER_CLK = { off: null }, PEER_DELAY = 230;
+const angLerp = (a, b, k) => { let d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return a + d * k; };
+function peerPose(e, rt) {
+  const b = e.buf; if (!b || b.length < 2) return null;
+  if (rt <= b[0].t) return b[0];
+  for (let i = b.length - 1; i > 0; i--) {
+    const p0 = b[i - 1], p1 = b[i];
+    if (rt >= p0.t && rt <= p1.t) {
+      if ((p1.x - p0.x) ** 2 + (p1.z - p0.z) ** 2 > 64) return p1;   // a teleport (stand up, sit, respawn): jump
+      const k = (rt - p0.t) / Math.max(1, p1.t - p0.t);
+      return { x: p0.x + (p1.x - p0.x) * k, y: p0.y + (p1.y - p0.y) * k, z: p0.z + (p1.z - p0.z) * k, yaw: angLerp(p0.yaw, p1.yaw, k) };
+    }
+  }
+  // newer than anything we have: coast along the last movement for up to 200ms, then hold still
+  const p0 = b[b.length - 2], p1 = b[b.length - 1], span = Math.max(1, p1.t - p0.t), over = Math.min(rt - p1.t, 200);
+  if (span > 600 || (p1.x - p0.x) ** 2 + (p1.z - p0.z) ** 2 > 64) return p1;
+  const k = over / span; return { x: p1.x + (p1.x - p0.x) * k, y: p1.y, z: p1.z + (p1.z - p0.z) * k, yaw: p1.yaw };
+}
 function stepPeers(dt) {
   if (!peers.size) return;
-  const k = 1 - Math.exp(-dt / 120);
+  const k = 1 - Math.exp(-dt / 120), kq = 1 - Math.exp(-dt / 45), rt = PEER_CLK.off === null ? 0 : Date.now() - PEER_CLK.off - PEER_DELAY;
   for (const e of peers.values()) {
     const v = !e.sit; e.av.visible = v; e.tag.visible = v && !bd; e.ring.visible = v; if (!v) continue;
-    const a = e.av.position, dx = e.tx - a.x, dz = e.tz - a.z;
+    const a = e.av.position, q = rt && peerPose(e, rt);
+    if (q) {
+      // a short smoothing on top hides the small jumps when the clock estimate shifts
+      if ((q.x - a.x) ** 2 + (q.z - a.z) ** 2 > 64) a.set(q.x, q.y, q.z); else { a.x += (q.x - a.x) * kq; a.z += (q.z - a.z) * kq; a.y += (q.y - a.y) * kq; }
+      e.av.rotation.y = angLerp(e.av.rotation.y, q.yaw, kq);
+      e.tag.position.set(a.x, 2.6 + a.y, a.z); e.ring.position.set(a.x, a.y + 0.04, a.z); continue;
+    }
+    const dx = e.tx - a.x, dz = e.tz - a.z;
     if (dx * dx + dz * dz > 64) a.set(e.tx, e.ty, e.tz); else { a.x += dx * k; a.z += dz * k; a.y += (e.ty - a.y) * k; }
     let dy = e.tyaw - e.av.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); e.av.rotation.y += dy * k;
     e.tag.position.set(a.x, 2.6 + a.y, a.z); e.ring.position.set(a.x, a.y + 0.04, a.z);
@@ -1539,8 +1616,10 @@ function build() {
   scene = new THREE.Scene(); scene.background = new THREE.Color(T.bg); scene.fog = new THREE.Fog(T.fog[0], T.fog[1], T.fog[2]);
   if (!envTex) { pmrem = new THREE.PMREMGenerator(R); envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; }
   scene.environment = envTex; scene.environmentIntensity = T.env;
-  R.toneMappingExposure = T.exp * 0.82;
+  R.toneMappingExposure = T.exp * 0.82 * (LAMB ? 1.25 : 1);
   scene.add(new THREE.HemisphereLight(T.hemi[0], T.hemi[1], T.hemi[2] * (lite ? 1.0 : 0.72)));
+  // Lambert surfaces ignore the reflection map that lights the full look, so light mode adds that light back as a soft fill
+  if (LAMB) scene.add(new THREE.AmbientLight(0xfff4e6, LITE_FILL * T.env));
   if (!lite) {
     // warm spotlights over the wheel and the poker tables: pools of light with darker floor between, like a real casino
     if (!G5ON) for (const [x, z, h, ang, pw] of [[0, -6, 15, 0.42, 900], [-18.5, 4, 17, 0.62, 1100], [18, 4, 17, 0.62, 1100], [20.7, -10.4, 15, 0.52, 700], [SHOP_X, -14.2, 12, 0.4, 320], [-24, 19, 12, 0.5, 200]]) {
@@ -1577,6 +1656,9 @@ function build() {
   if (!lite) { composer = new EffectComposer(R); composer.addPass(new RenderPass(scene, cam)); bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), T.bloom[0], T.bloom[1], T.bloom[2]); composer.addPass(bloom); composer.addPass(new OutputPass()); }
   else composer = null;
   setLive(pendingLive || liveData || {}); placeMe(); if (G5ON) { crowd5Init(); setCrowd5(crowdWant5); } else syncCrowd(); needs = true;
+  // compile every shader the floor uses now (in the background where the browser can), instead of hitching the first
+  // time you turn toward something new
+  try { const sc = scene; if (R.compileAsync) R.compileAsync(scene, cam).catch(() => {}); else if (sc) R.compile(scene, cam); } catch (e) {}
 }
 
 /* ---------------- interaction ---------------- */
@@ -1975,6 +2057,7 @@ const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 function frame(t) {
   raf = requestAnimationFrame(frame);
   if (!mounted || document.hidden) return;
+  const tf = performance.now();
   if (!mounted.isConnected) { unmount(); return; }   // the page moved on to a table
   const dt = lastT ? t - lastT : 16; lastT = t; tune(dt);
   walkStep(t);
@@ -2003,8 +2086,12 @@ function frame(t) {
   fadeTags();
   if (meBlob && me) { meBlob.position.x = me.position.x; meBlob.position.z = me.position.z; meBlob.visible = me.visible; }
   if (R.shadowMap.enabled && shadowDirty > 0) { R.shadowMap.needsUpdate = true; if (shadowDirty > 0) shadowDirty--; }
+  const tr = performance.now();
   if (composer && Q.bloom) composer.render(); else R.render(scene, cam);
+  const te = performance.now(); PF.js += tr - tf; PF.gl += te - tr; PF.n++;
 }
+// running totals of script time and render-submit time per frame (FELT_CASINO.perf reads and resets them)
+const PF = { js: 0, gl: 0, n: 0 };
 // Adaptive quality: watch real frame times and step quality down until the casino holds ~60fps on this device.
 const Q = { dpr: 1, n: 0, sum: 0, warm: 0, bloom: true, step: 0, prev: 0, undo: null, done: false };
 let shadowDirty = 3;
@@ -2055,7 +2142,9 @@ function mount(el, o) {
     addEventListener('resize', resize);
     R.domElement.style.touchAction = 'none'; R.domElement.className = 'c3d';
   }
-  Q.dpr = Math.min(devicePixelRatio || 1, lite ? 1 : 1.5);   // 1.5x looks as sharp as 2x on a laptop with AA, at ~45% fewer pixels Q.n = 0; Q.sum = 0; Q.warm = 0; Q.done = false; Q.undo = null; R.setPixelRatio(Q.dpr);
+  // sharp on a Retina laptop (with AA) at well under half the pixels of 2x; light mode starts at 1x
+  Q.dpr = Math.min(devicePixelRatio || 1, lite ? 1 : 1.25); Q.n = 0; Q.sum = 0; Q.warm = 0; Q.done = false; Q.undo = null; Q.step = 0; Q.bloom = true; R.setPixelRatio(Q.dpr);
+  GD = lite ? 0.5 : 1; LAMB = lite;
   mounted = el; el.appendChild(R.domElement);
   backdropOff(); camAnim = null; camHeld = false; walk = null; panX = panTarget = 0; shopFocus = false; if (roam) endRoam();
   if (!scene || scene.userData.theme !== tk || scene.userData.lite !== lite) { themeKey = tk; T = THEMES[tk]; build(); scene.userData.theme = tk; scene.userData.lite = lite; }
@@ -2647,7 +2736,15 @@ function navPath(from, to) {
 // walk there along the nav grid, do it for a while, then pick something else.
 let C5 = null;
 const C5_MAX = 140;
+const TAG5 = new Map();
+function tag5Tex(name) {
+  let t = TAG5.get(name); if (t) { TAG5.delete(name); TAG5.set(name, t); return t; }
+  t = tagTex(name, '#c9c3b4'); TAG5.set(name, t);
+  if (TAG5.size > 48) { const [k, old] = TAG5.entries().next().value; if (!C5 || !C5.tags.some(tg => tg.sp.material.map === old)) { old.dispose(); TAG5.delete(k); } }
+  return t;
+}
 function crowd5Init() {
+  for (const t of TAG5.values()) t.dispose(); TAG5.clear();
   const g = new THREE.Group(); g.userData.dyn = true; add(g);
   const bodyM = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.38, clearcoat: 0.5, clearcoatRoughness: 0.35 });
   const body = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.46, 0.5, 6, 14), bodyM, C5_MAX); body.castShadow = false; body.count = 0;
@@ -2773,10 +2870,11 @@ function stepCrowd5(t, dt) {
   C5.body.count = n; C5.eyes.count = n * 2; C5.pups.count = n * 2; C5.hats.count = nh; C5.brims.count = nh;
   for (const m of [C5.body, C5.eyes, C5.pups, C5.hats, C5.brims]) m.instanceMatrix.needsUpdate = true;
   if (C5.hats.instanceColor) C5.hats.instanceColor.needsUpdate = true; if (C5.brims.instanceColor) C5.brims.instanceColor.needsUpdate = true;
-  // name tags only on the few guests nearest you
+  // name tags only on the few guests nearest you (tag pictures are cached by name, so walking past people doesn't redraw them)
   if (me && roam) {
+    if (t - (C5.tagT || 0) < 120) return; C5.tagT = t;   // re-sorting the crowd every frame is wasted work; 8 times a second is plenty
     const near = C5.list.map(g => [g, Math.abs((g.h || 0) - meY) < 2 ? Math.hypot(g.x - mePos.x, g.z - mePos.z) : 99]).filter(x => x[1] > 2.6 && x[1] < 9 && Math.hypot(x[0].x - cam.position.x, x[0].z - cam.position.z) > 4.5).sort((a, b) => a[1] - b[1]).slice(0, C5.tags.length);
-    C5.tags.forEach((tg, k) => { const e = near[k]; if (!e) { tg.sp.visible = false; tg.who = null; return; } const g = e[0]; if (tg.who !== g) { tg.sp.material.map.dispose(); tg.sp.material.map = tagTex(g.name, '#c9c3b4'); tg.sp.material.needsUpdate = true; tg.who = g; } tg.sp.visible = true; tg.sp.position.set(g.x, g.y + (g.h || 0) + 2.4, g.z); });
+    C5.tags.forEach((tg, k) => { const e = near[k]; if (!e) { tg.sp.visible = false; tg.who = null; return; } const g = e[0]; if (tg.who !== g) { tg.sp.material.map = tag5Tex(g.name); tg.sp.material.needsUpdate = true; tg.who = g; } tg.sp.visible = true; tg.sp.position.set(g.x, g.y + (g.h || 0) + 2.4, g.z); });
   } else C5.tags.forEach(tg => { tg.sp.visible = false; });
   needs = true;
 }
@@ -3066,6 +3164,6 @@ function navReach5() {
   NAV1 = null; NAV = null; return out;
 }
 function navNearestIn(N, i, j) { if (N.free[j * N.nx + i]) return [i, j]; for (let r = 1; r < 12; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) { const a = i + di, b = j + dj; if (a >= 0 && b >= 0 && a < N.nx && b < N.nz && N.free[b * N.nx + a]) return [a, b]; } return null; }
-window.FELT_CASINO = { peerSay, topDebug() { const out = {}; for (const o of scene.children) { let n = 0; o.traverse(x => { if ((x.isMesh || x.isSprite) && x.visible) n++; }); const k = (picks.includes(o) ? 'pick:' + o.userData.kind : o.type + (o.userData.dyn ? ':dyn' : '') + (o.userData.statics ? ':statics' : '')) + (o.isMesh ? ':' + (o.isInstancedMesh ? 'inst' : 'mesh') : ''); out[k] = (out[k] || 0) + n; } return JSON.stringify(Object.entries(out).sort((a, b) => b[1] - a[1])); }, setPeers, get myPose() { return myPose(); }, get peers() { return [...peers.entries()].map(([id, e]) => ({ id, name: e.name, x: +e.av.position.x.toFixed(2), y: +e.av.position.y.toFixed(2), z: +e.av.position.z.toFixed(2), vis: e.av.visible })); }, treeFocus, orderDrink, get v5() { return G5ON; }, get atBar() { return !!barMine; }, get crowd5() { return C5 ? C5.list.map(g => ({ name: g.name, x: +g.x.toFixed(2), y: +(g.y || 0).toFixed(2), wait: Math.round(g.wait || 0), h: +(g.h || 0).toFixed(2), z: +g.z.toFixed(2), act: g.act ? g.act.kind : null, walking: !!g.path })) : []; }, setCrowd, get crowd() { return crowd.map(c => ({ name: c.name, sit: !!c.sit, x: +c.pos.x.toFixed(2), z: +c.pos.z.toFixed(2), walking: !!c.path })); }, mount, unmount, setTheme, setLive, setMe, goHome, hold, focusShop, spinWheel, snapshot, avatar, screenOf, pan: x => { panTarget = Math.max(-16, Math.min(16, x)); },
+window.FELT_CASINO = { get perf() { const n = PF.n || 1, r = { frames: PF.n, jsMs: +(PF.js / n).toFixed(2), renderMs: +(PF.gl / n).toFixed(2) }; PF.js = PF.gl = PF.n = 0; return r; }, get _dbg() { return { R, scene, cam, THREE, Q }; }, peerSay, triDebug() { const out = {}; scene.traverse(o => { if (!o.isMesh || !o.geometry) return; let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); const k = (top.userData.kind || top.userData.inst || top.name || top.type) + '/' + (g.type) + (o.isInstancedMesh ? '*' + o.count : ''); out[k] = (out[k] || 0) + n; }); return JSON.stringify(Object.entries(out).sort((a, b) => b[1] - a[1]).slice(0, 30).map(([k, v]) => [k, Math.round(v)])); }, topDebug() { const out = {}; for (const o of scene.children) { let n = 0; o.traverse(x => { if ((x.isMesh || x.isSprite) && x.visible) n++; }); const k = (picks.includes(o) ? 'pick:' + o.userData.kind : o.type + (o.userData.dyn ? ':dyn' : '') + (o.userData.statics ? ':statics' : '')) + (o.isMesh ? ':' + (o.isInstancedMesh ? 'inst' : 'mesh') : ''); out[k] = (out[k] || 0) + n; } return JSON.stringify(Object.entries(out).sort((a, b) => b[1] - a[1])); }, setPeers, get myPose() { return myPose(); }, get peers() { return [...peers.entries()].map(([id, e]) => ({ id, name: e.name, x: +e.av.position.x.toFixed(2), y: +e.av.position.y.toFixed(2), z: +e.av.position.z.toFixed(2), vis: e.av.visible })); }, treeFocus, orderDrink, get v5() { return G5ON; }, get atBar() { return !!barMine; }, get crowd5() { return C5 ? C5.list.map(g => ({ name: g.name, x: +g.x.toFixed(2), y: +(g.y || 0).toFixed(2), wait: Math.round(g.wait || 0), h: +(g.h || 0).toFixed(2), z: +g.z.toFixed(2), act: g.act ? g.act.kind : null, walking: !!g.path })) : []; }, setCrowd, get crowd() { return crowd.map(c => ({ name: c.name, sit: !!c.sit, x: +c.pos.x.toFixed(2), z: +c.pos.z.toFixed(2), walking: !!c.path })); }, mount, unmount, setTheme, setLive, setMe, goHome, hold, focusShop, spinWheel, snapshot, avatar, screenOf, pan: x => { panTarget = Math.max(-16, Math.min(16, x)); },
   useProp() { const r = useProp(); if (r && opts.onProp) opts.onProp(r); return r; }, get prop() { return (me && me.userData.prop) || null; }, THEMES: Object.keys(THEMES).map(k => ({ key: k, name: THEMES[k].name })), get quality() { return { dpr: Q.dpr, bloom: Q.bloom && !!composer, shadows: !!(R && R.shadowMap.enabled), step: Q.step }; }, get roaming() { return !!roam; }, get mouseLook() { return locked(); }, get pos() { return me ? { x: +mePos.x.toFixed(2), y: +meY.toFixed(2), z: +mePos.z.toFixed(2), yaw: +roamYaw.toFixed(3), roam: !!roam, held: camHeld, bd: !!bd, walk: !!walk, anim: !!camAnim, shop: shopFocus, seated } : null; }, set yaw(v) { roamYaw = +v || 0; }, setLeaders(l) { leadersDraw(l); }, pathDebug(kind, game) { const o = picks.find(p => p.userData.kind === kind && (!game || p.userData.game === game)); if (!o) return null; return pathTo(standPoint(o)).map(v => [+v.x.toFixed(1), +v.y.toFixed(1), +v.z.toFixed(1)]); }, teleport(x, z, y) { meY = y || 0; mePos.set(x, 0, z); if (me) me.position.set(x, meY, z); unstick(); }, standAt(kind, game) { const o = picks.find(p => p.userData.kind === kind && (!game || p.userData.game === game)); if (!o) return null; const d = standPoint(o); meY = d.y; d.y = 0; mePos.copy(d); if (me) me.position.set(d.x, meY, d.z); unstick(); const w = new THREE.Vector3(); o.getWorldPosition(w); roamYaw = Math.atan2(-(w.x - mePos.x), -(w.z - mePos.z)); return { x: mePos.x, z: mePos.z }; }, get obstacles() { return obstacles().map(o => o.box ? { x: +o.x.toFixed(2), z: +o.z.toFixed(2), rx: +o.rx.toFixed(2), rz: +o.rz.toFixed(2), lvl: o.lvl || 0 } : { x: +o.x.toFixed(2), z: +o.z.toFixed(2), r: +o.r.toFixed(2), lvl: o.lvl || 0 }); }, navReach() { return G5ON ? navReach5() : null; }, get bounds() { return { WALL_X, WALL_Z, FRONT_Z }; }, setGifts, giftArt,  backdrop, lookAround, seatPeople, tableToScreen, tableBox, setInset, tableNum(code) { const o = code && picks.find(p => p.userData.kind === 'table' && p.userData.code === code); return o ? o.userData.num || null : null; }, get mountedOn() { return mounted; }, setStick, useNear, get meshes() { const m = {}; scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isSprite || o.isLine) && o.visible) { let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; const k = (top.userData.kind || top.userData.inst || top.type) + ":" + (o.geometry ? o.geometry.type : o.type); m[k] = (m[k] || 0) + 1; } }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 40); }, get stats() { if (R) { R.info.autoReset = false; R.info.reset(); R.render(scene, cam); R.info.autoReset = true; } return R ? { calls: R.info.render.calls, tris: R.info.render.triangles, geos: R.info.memory.geometries, tex: R.info.memory.textures, progs: R.info.programs ? R.info.programs.length : 0, lights: (() => { let n = 0; scene.traverse(o => { if (o.isLight) n++; }); return n; })(), shadowLights: (() => { let n = 0; scene.traverse(o => { if (o.isLight && o.castShadow) n++; }); return n; })() } : null; }, debugCam(p, l, f) { if (roam) endRoam(); camAnim = null; camHeld = true; cam.position.set(p[0], p[1], p[2]); lookNow.set(l[0], l[1], l[2]); cam.fov = f || 55; cam.updateProjectionMatrix(); cam.lookAt(lookNow); needs = true; }, get bdInfo() { return bd && { pos: bd.pos.toArray().map(n => +n.toFixed(2)), yaw: bd.yaw, pitch: bd.pitch, fp: bd.fp, inset: viewInset, cam: cam.position.toArray().map(n => +n.toFixed(2)), seats: (bd.table.userData.seats || []).length, tp: new THREE.Vector3().setFromMatrixPosition(bd.table.userData.P).toArray() }; }, get busy() { return !!camAnim || !!walk || !!wheelSpin; }, get theme() { return themeKey; } };
 window.dispatchEvent(new Event('felt-casino-ready'));

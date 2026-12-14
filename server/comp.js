@@ -395,11 +395,25 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   let lobbyWas = false;
   const LOBBY = new Map();   // playerId -> {id, name, look, x, y, z, yaw, sit, t, sid}
   const num = (v, lo, hi) => { v = +v; return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : 0; };
+  // Positions go out 10 times a second, each stamped with when the server got it (t) and the server clock (n), so
+  // clients can play everyone back smoothly a moment behind real time. Outfits are big and rarely change, so they ride
+  // along only when new or changed, plus a full copy every few seconds and to anyone who just started watching.
+  let lobbyFull = 0;
+  const lobbyList = (t, full) => {
+    const list = [];
+    for (const [pid, e] of LOBBY) {
+      if (t - e.t > 15000) { LOBBY.delete(pid); continue; }
+      const look = looks.get(pid) || e.look, lk = JSON.stringify(look || null), o = { id: e.id, name: e.name, x: e.x, y: e.y, z: e.z, yaw: e.yaw, sit: e.sit, t: e.t, n: t };
+      if (full || e.lk !== lk) { o.look = look; if (!full) e.lk = lk; }
+      list.push(o);
+    }
+    return list;
+  };
   setInterval(() => {
-    const t = Date.now(), list = [];
-    for (const [pid, e] of LOBBY) { if (t - e.t > 15000) { LOBBY.delete(pid); continue; } list.push({ id: e.id, name: e.name, look: looks.get(pid) || e.look, x: e.x, y: e.y, z: e.z, yaw: e.yaw, sit: e.sit }); }
+    const t = Date.now(), full = t - lobbyFull > 4000; if (full) { lobbyFull = t; for (const e of LOBBY.values()) e.lk = JSON.stringify(looks.get(e.id) || e.look || null); }
+    const list = lobbyList(t, full);
     if (list.length || lobbyWas) io.to('lobby').volatile.emit('lobby.peers', list); lobbyWas = list.length > 0;
-  }, 250).unref();
+  }, 100).unref();
   // community notice shown to every player (env NOTICE overrides; NOTICE=off hides it). Change id when the text changes.
   const NOTICE = process.env.NOTICE === 'off' ? null : { id: 'n20261214a', text: process.env.NOTICE || 'Heads up: FELT may restart a few times today while we update the engine. Keep playing! Everything should be smooth and fully working by 4th period. Until then, a restart can kick you back to the lobby.' };
   function attach(socket, getUid) {
@@ -593,7 +607,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       fail(cb, 'Unknown action.');
     }));
     socket.on('lobby.leave', () => { if (socket.pid) { const e = LOBBY.get(socket.pid); if (e && e.sid === socket.id) LOBBY.delete(socket.pid); } });
-    socket.on('lobby.watch', () => socket.join('lobby'));
+    socket.on('lobby.watch', () => { socket.join('lobby'); const list = lobbyList(Date.now(), true); if (list.length) socket.emit('lobby.peers', list); });
     socket.on('disconnect', () => { if (socket.pid) { const e = LOBBY.get(socket.pid); if (e && e.sid === socket.id) LOBBY.delete(socket.pid); } });
     socket.on('disconnect', () => { if (socket.pid) { const n = (onlineP.get(socket.pid) || 1) - 1; if (n > 0) onlineP.set(socket.pid, n); else onlineP.delete(socket.pid); } });
     socket.on('comp.auth', wrap(async (m, cb) => {

@@ -157,7 +157,7 @@ function czLobbyInit(){
     var k = JSON.stringify(p), t = Date.now();
     if(k===LOBBYP.last && t - LOBBYP.at < 4000) return;
     LOBBYP.last = k; LOBBYP.at = t; FELT_NET.emit('lobby.pos', p);
-  }, 150);
+  }, 100);
 }
 // meeting someone: walk up to a real player and a small bar offers a wave, a few friendly words, or a chip gift
 var MEET = {id:null, name:'', open:null, busy:false};
