@@ -137,16 +137,17 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   const RESET_MODE = process.env.RESET_MODE || 'chips';   // chips | outfits | all
   const SEASON = 's' + new Date(RESET_AT).toISOString().slice(0, 10);
   // one-time chip gifts from the owner (Kason). Each runs once per player and is stamped in their stats.
-  const GRANTS = [{ key: 'g20261214-sully', name: 'sully', amount: 10000000000 }];
+  // { set } puts the bank at exactly that amount; { amount } adds to it. (The 10B gift to sully was taken back the same morning: Kason asked for sully at 10,000.)
+  const GRANTS = [{ key: 'g20261214-sully-reset', name: 'sully', set: 10000 }];
   async function grants() {
     for (const g of GRANTS) {
       const p = await store.byName(g.name); if (!p) continue;
       const raw = await store.raw(p.id), st = (raw && raw.stats) || {}, done = st.grants || [];
       if (done.includes(g.key)) continue;
       await store.stat(p.id, { grants: done.concat(g.key) });
-      const bank = await store.add(p.id, g.amount);
+      const bank = await store.add(p.id, g.set != null ? g.set - ((raw && Number(raw.bank)) || 0) : g.amount);
       console.log('comp: grant', g.key, 'to', p.name, '->', bank);
-      io.to('p:' + p.id).emit('comp.bank', { bank, note: 'A gift from the house: +' + g.amount.toLocaleString('en-US') + ' chips!' });
+      io.to('p:' + p.id).emit('comp.bank', g.set != null ? { bank } : { bank, note: 'A gift from the house: +' + g.amount.toLocaleString('en-US') + ' chips!' });
     }
   }
   setInterval(() => { grants().catch(e => console.error('grants', e)); }, 60000).unref();

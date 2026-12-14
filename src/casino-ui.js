@@ -10,7 +10,9 @@ var _czGL = null;
 function czGL(){ if(_czGL===null){ try{ var c=document.createElement('canvas'); _czGL = !!(c.getContext('webgl2')||c.getContext('webgl')); }catch(e){ _czGL=false; } } return _czGL; }
 function czWanted(){ return !!window.FELT_WEB && !CZ.failed && !/[?&]classic\b/.test(location.search) && czGL() && 'noModule' in HTMLScriptElement.prototype; }
 function czTouch(){ return !!(window.matchMedia && matchMedia('(pointer:coarse)').matches); }
-function czLite(){ return document.documentElement.classList.contains('lite') || czTouch() || /[?&]lite\b/.test(location.search); }
+// Chromebooks and other low-power laptops get the light version automatically (?full forces the full look, ?lite forces light)
+function czWeak(){ if(/[?&]full\b/.test(location.search)) return false; var n = navigator, ua = n.userAgent||''; return /CrOS/.test(ua) || (n.deviceMemory && n.deviceMemory <= 4) || (n.hardwareConcurrency && n.hardwareConcurrency <= 4); }
+function czLite(){ return document.documentElement.classList.contains('lite') || czTouch() || czWeak() || /[?&]lite\b/.test(location.search); }
 // Themes are released one at a time: only these are open, the rest show as Coming soon (?themes=all previews them)
 var CZ_READY = /[?&]themes=all\b/.test(location.search) ? ['lux','vegas','lounge','roller','neon','resort'] : ['lux'];
 function czReady(k){ return CZ_READY.indexOf(k)>=0; }
@@ -47,7 +49,7 @@ function room3d(room){
   document.documentElement.classList.add('in3d');
   var go = function(){ var C = window.FELT_CASINO; if(!C || !document.getElementById('bg3d')) return;
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
-    try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: true, onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
+    try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: !czLite(), onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
   else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=__CZV__').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
@@ -120,7 +122,7 @@ function czFail(){ CZ.failed = true; if(czIsOn()){ L.view = 'home'; renderLandin
 function czMount(){
   var host = $('czc'), C = window.FELT_CASINO; if(!host || !C) return;
   try{
-    C.mount(host, { theme: czTheme(), lite: czLite(), aa: true, thirdPerson: true, onPick: czPick, onHover: czHover, onTick: czTick, onNear: czNear, onRoam: czRoam, onLock: function(on){ CZ.locked = on; czHint(); }, onProp: function(r){ if(r && r.text) setTimeout(function(){ toast(r.text); }, r.delay||0); } });
+    C.mount(host, { theme: czTheme(), lite: czLite(), aa: !czLite(), thirdPerson: true, onPick: czPick, onHover: czHover, onTick: czTick, onNear: czNear, onRoam: czRoam, onLock: function(on){ CZ.locked = on; czHint(); }, onProp: function(r){ if(r && r.text) setTimeout(function(){ toast(r.text); }, r.delay||0); } });
     setTimeout(czGiftArt, 4000);
     czStickInit();
   }catch(e){ console.error(e); czFail(); return; }
@@ -280,7 +282,7 @@ function czTop(){
 /* ---------- picking things in the casino ---------- */
 // guests walking the floor: lots when it's quiet, fewer as real players come in
 // guests on the floor: a busy casino when only a few friends are on, thinning out as real players fill it (about 120 down to 30)
-function czCrowdFor(n){ n = Math.max(1, n||1); return Math.max(10, Math.min(110, 115 - n*5)); }   // 1 online: 110 guests, 10: 65, 20: 15, 21+: 10
+function czCrowdFor(n){ n = Math.max(1, n||1); var c = Math.max(10, Math.min(110, 115 - n*5)); return czLite() ? Math.min(c, 35) : c; }   // 1 online: 110 guests, 10: 65, 20: 15, 21+: 10
 function czPick(ud){
   CZ.sel = ud; czHover(null);
   var C = window.FELT_CASINO; if(C) C.hold();

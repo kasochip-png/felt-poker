@@ -1993,7 +1993,8 @@ function tune(dt) {
   const avg = Q.sum / Q.n; Q.n = 0; Q.sum = 0;
   if (Q.undo) { if (avg > Q.prev * 0.9) { Q.undo(); Q.done = true; return; } Q.undo = null; }
   if (avg < 19) return;
-  const floor = Math.min(devicePixelRatio || 1, 1.25);
+  // a slow machine (over ~28ms a frame) may go a bit below 1x; otherwise stay sharp
+  const floor = avg > 28 ? 0.75 : Math.min(devicePixelRatio || 1, lite ? 1 : 1.25);
   Q.prev = avg; Q.step++;
   if (Q.bloom && composer) { Q.bloom = false; Q.undo = () => { Q.bloom = true; }; }
   else if (R.shadowMap.enabled) { const flip = v => { R.shadowMap.enabled = v; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); shadowDirty = 2; }; flip(false); Q.undo = () => flip(true); }
@@ -2029,7 +2030,7 @@ function mount(el, o) {
     addEventListener('resize', resize);
     R.domElement.style.touchAction = 'none'; R.domElement.className = 'c3d';
   }
-  Q.dpr = Math.min(devicePixelRatio || 1, 1.5);   // 1.5x looks as sharp as 2x on a laptop with AA, at ~45% fewer pixels Q.n = 0; Q.sum = 0; Q.warm = 0; Q.done = false; Q.undo = null; R.setPixelRatio(Q.dpr);
+  Q.dpr = Math.min(devicePixelRatio || 1, lite ? 1 : 1.5);   // 1.5x looks as sharp as 2x on a laptop with AA, at ~45% fewer pixels Q.n = 0; Q.sum = 0; Q.warm = 0; Q.done = false; Q.undo = null; R.setPixelRatio(Q.dpr);
   mounted = el; el.appendChild(R.domElement);
   backdropOff(); camAnim = null; camHeld = false; walk = null; panX = panTarget = 0; shopFocus = false; if (roam) endRoam();
   if (!scene || scene.userData.theme !== tk || scene.userData.lite !== lite) { themeKey = tk; T = THEMES[tk]; build(); scene.userData.theme = tk; scene.userData.lite = lite; }
