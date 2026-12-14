@@ -66,7 +66,7 @@ function dealerOn(h17){
 }
 var d1 = dealerOn(true); FE.bjDealerStep(d1, 0); ok(d1.dealer.cards.length===3, 'H17 on: dealer hits soft 17');
 var d2 = dealerOn(false); FE.bjDealerStep(d2, 0); ok(d2.dealer.cards.length===2 && d2.phase==='settled', 'H17 off: dealer stands on soft 17');
-var ch = bjRoom(2); ch.settings.charlie = true; ch = FE.bjStartBetting(ch,0).state; FE.bjBet(ch,0,10); FE.bjBet(ch,1,10); FE.bjReady(ch,0); FE.bjReady(ch,1); FE.bjDeal(ch,0);
+var ch; for(var tries=0; tries<50; tries++){ ch = bjRoom(2); ch.settings.charlie = true; ch = FE.bjStartBetting(ch,0).state; FE.bjBet(ch,0,10); FE.bjBet(ch,1,10); FE.bjReady(ch,0); FE.bjReady(ch,1); FE.bjDeal(ch,0); if(ch.phase==='playing') break; }   // a dealt blackjack skips play, so deal again
 ok(ch.phase==='playing', 'charlie test table dealt');
 if(ch.phase==='playing'){
   var ts = ch.turn.seat, th = ch.seats[ts].hands[ch.turn.hand]; th.cards=[C(2),C(2,'h'),C(2,'d'),C(3),C(3,'h')]; th.bj=false; ch.shoe.push(C(4,'c'));
@@ -79,7 +79,7 @@ function ibPost(mercy){
   var M = FE.freshRoom('inbetween','IB','h0','P0',{startingStack:1000, ante:10, mercy:mercy},0);
   M.seats[1]=FE.newSeat({id:'h1',name:'P1',stack:1000}); FE.ibStart(M,0);
   if(!M.ib) return null;
-  M.phase = 'turn'; M.ib.outcome = null; M.ib.paid = 0; M.ib.lo = C(4); M.ib.hi = C(10,'h'); M.deck.push(C(4,'d'));
+  M.phase = 'turn'; M.pot = 100; M.ib.outcome = null; M.ib.paid = 0; M.ib.lo = C(4); M.ib.hi = C(10,'h'); M.deck.push(C(4,'d'));
   var si = M.ib.seat, before = M.seats[si].stack; FE.ibAct(M, si, 'bet', 10, 0); return before - M.seats[si].stack;
 }
 var pm = ibPost(true), pn = ibPost(false); ok(pm!==null && pn!==null, 'mercy test tables started');
