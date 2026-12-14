@@ -4,9 +4,9 @@ const URL0=process.argv[2], OUT=process.argv[3]; require('fs').mkdirSync(OUT,{re
 (async()=>{ const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']});
 const p=await (await b.newContext({viewport:{width:1280,height:760}})).newPage(); const errs=[]; p.on('pageerror',e=>{errs.push(e.message);console.log('PAGEERROR',e.message)}); p.on('console',m=>{if(m.type()==='error')console.log('CONSOLE',m.text().slice(0,200))});
 await p.goto(URL0); await p.waitForSelector('#czLoad.gone',{timeout:90000});
-const close=async()=>{for(let i=0;i<4;i++){const x=await p.$('#cmodal [data-c="close"], #czSheet [data-cz="back"], .czx'); if(!x)break; await x.click().catch(()=>{}); await sleep(600);}};
+const close=async()=>{for(let i=0;i<4;i++){const x=await p.$('[data-grand="go"], #cmodal [data-c="close"], #czSheet [data-cz="back"], .czx'); if(!x)break; await x.click().catch(()=>{}); await sleep(600);}};
 await close();
-await p.evaluate(()=>{document.querySelector('[data-cz="signin"]').click()}); await sleep(500);
+await sleep(1500); if(!(await p.$('#cName'))) await p.evaluate(()=>{const b=document.querySelector('[data-cz="signin"]'); if(b) b.click();}); await p.waitForSelector('#cName'); await sleep(300);
 await p.fill('#cName','Flow'+Math.floor(Math.random()*999)); await p.fill('#cPin','1234'); await p.click('[data-cz="signup"]'); await sleep(2500); await close(); await sleep(1500);
 const use=async(kind)=>{ await p.evaluate(k=>FELT_CASINO.standAt(k),kind); await p.keyboard.down('ArrowLeft'); await sleep(40); await p.keyboard.up('ArrowLeft'); await sleep(500); console.log('near/pos',JSON.stringify(await p.evaluate(()=>FELT_CASINO.pos))); await p.keyboard.press('e'); await sleep(4000); };
 const ok=(c,m)=>{console.log((c?'OK  ':'FAIL')+' '+m); if(!c) process.exitCode=1;};

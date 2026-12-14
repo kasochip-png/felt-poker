@@ -1011,7 +1011,7 @@ function setGifts(st) {
   giftState = st || giftState;
   giftObjs.forEach((b, i) => { const op = (giftState.opened || []).indexOf(i) >= 0; b.userData.lid.visible = !op; b.userData.open = op; b.scale.setScalar(op ? 0.85 : 1); });
 }
-const ceilH = () => (T.grand ? 11 : 19);
+const ceilH = () => (T.grand ? (G5ON ? 15 : 11) : 19);
 function room() {
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(140, 110), new THREE.MeshPhysicalMaterial({ map: floorTex(), roughness: T.floor === 'gloss' ? 0.32 : T.floor === 'darkmarble' ? 0.22 : T.floor === 'marble' ? 0.18 : T.floor === 'tile' ? 0.5 : 0.85, metalness: T.floor === 'gloss' ? 0.3 : 0, clearcoat: (T.floor === 'marble' || T.floor === 'darkmarble' || T.floor === 'gloss' || T.floor === 'wood') ? 0.6 : 0, clearcoatRoughness: T.floor === 'marble' || T.floor === 'darkmarble' ? 0.18 : 0.45 }));
   floor.material.envMapIntensity = 0.45; if (T.floor === 'darkmarble') { floor.material.clearcoat = 0.35; floor.material.clearcoatRoughness = 0.42; floor.material.roughness = 0.3; }   // keeps the studio-light reflections from flaring on the glossy floor
@@ -1424,7 +1424,7 @@ const LAYOUT_OLD = [
   { kind: 'table', game: 'slots', slot: 7, x: 15.6, z: 19.8, ry: -Math.PI / 2, label: 'SLOTS', grand: true },
   { kind: 'table', game: 'slots', slot: 8, x: 16.6, z: 19.8, ry: Math.PI / 2, label: 'SLOTS', grand: true }
 ];
-const STAND = { poker: [0, 3.6], blackjack: [0, 4.2], roulette: [0.4, 3.6], craps: [0, 3.0], inbetween: [0, 3.6], slots: [0, 3.0], wheel: [3.4, 4.4], shop: [0, 3.7], door: [0, 2.6], private: [0, 2.6], classic: [0, 2.6], gifts: [-3.4, 4.8], invite: [-2.3, 0], bar: [0, 6.0], darts: [-6.8, 0], leaders: [-2.6, 0] };
+const STAND = { poker: [0, 3.6], blackjack: [0, 4.2], roulette: [0.4, 3.6], craps: [0, 3.0], inbetween: [0, 3.6], slots: [0, 3.0], wheel: [3.4, 4.4], shop: [0, 3.7], door: [0, 2.6], private: [0, 2.6], classic: [0, 2.6], gifts: [-3.4, 4.8], invite: [-2.3, 0], bar: [0, 6.0], darts: [-6.8, 0], leaders: [-2.6, 0], axe: [0, 5.15], archery: [0, 5.15] };
 let LAYOUT = LAYOUT_OLD, DOOR_X = [13.2, 16.8, 20.4], CLASSIC_X = -27, SHOP_X = -15.5, BACK_Z = -16.6, WALL_Z = -17, WALL_X = 34, FRONT_Z = 23.5;
 const AISLE = 4.8, BACKWAY = -11.2, WALK_Z = 15.6;
 let tableObjs = {}, me = null, meTag = null, mePos = new THREE.Vector3(0, 0, 18), walk = null, myLook = null, myName = 'You', shopFocus = false;
@@ -1478,7 +1478,7 @@ function homePose() {
   return { pos: new THREE.Vector3(panX * 0.6, 19, 33), look: new THREE.Vector3(panX * 0.6, 1.2, -2.5), fov: 58 };
 }
 function build() {
-  G5ON = !!T.grand && v5Wanted(); setBounds5(G5ON); NAV = null; C5 = null; mat5.m = null; barSeats5 = [];
+  G5ON = !!T.grand && v5Wanted(); setBounds5(G5ON); NAV = null; NAV1 = null; meY = 0; C5 = null; mat5.m = null; barSeats5 = [];
   shadowDirty = 3; ceilHidden = false; crowd = []; crowdGroup = null; obst = null; roam = null; nearObj = null; xtags = []; solids = [];
   if (scene) scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
   picks = []; anim = []; liveGroup = null; INST = new Map(); cardCache = new Map(); avMats.clear(); tableObjs = {}; me = null; meTag = null; wheelSpin = null; slotMats = null; dieMats = null; cardDS = null; pfx = [];
@@ -1548,7 +1548,7 @@ function standPoint(o) {
   const ud = o.userData, p = new THREE.Vector3(); o.getWorldPosition(p);
   const k = ud.kind === 'table' ? ud.game : ud.kind, s = STAND[k] || [0, 3];
   if (ud.game === 'slots' && o.rotation.y) { const a = o.rotation.y; return new THREE.Vector3(p.x + s[0] * Math.cos(a) + s[1] * Math.sin(a), 0, p.z - s[0] * Math.sin(a) + s[1] * Math.cos(a)); }
-  return new THREE.Vector3(p.x + s[0], 0, p.z + s[1]);
+  return new THREE.Vector3(p.x + s[0], ud.lvl ? UP5 : 0, p.z + s[1]);
 }
 function pathFrom(cur, dst) {
   const pts = [cur.clone()], aisleZ = WALK_Z;
@@ -1564,7 +1564,7 @@ function pathFrom(cur, dst) {
 // the poker room has walls: walks in and out go through its doorway
 const inPokerRoom = p => T.grand && p.x < -6.9 && p.x > -30.5 && p.z > -5.9 && p.z < 13.75;
 function pathTo(dst) {
-  if (G5ON) { const p = navPath(mePos, dst); if (p && p.length > 1) return p; return [mePos.clone(), dst.clone()]; }
+  if (G5ON) { const from = new THREE.Vector3(mePos.x, meY, mePos.z), p = navPath2(from, dst); if (p && p.length > 1) return p; return [from, dst.clone()]; }
   const V = (x, z) => new THREE.Vector3(x, 0, z), IN = -8.4, OUT = -5.0, DZ = 4.2;
   let pts;
   const a = inPokerRoom(mePos), b = inPokerRoom(dst);
@@ -1587,6 +1587,7 @@ function travel(o) {
   const lookAt = ud.kind === 'wheel' ? new THREE.Vector3(p.x, 5.2, p.z) : isDoor ? new THREE.Vector3(p.x, 2.4, p.z) : new THREE.Vector3(p.x, ud.kind === 'shop' ? 1.8 : 1.0, p.z + 0.2);
   const toPos = ud.kind === 'wheel' ? new THREE.Vector3(p.x, 5.0, p.z + 14) : isDoor ? new THREE.Vector3(p.x, 3.2, p.z + 8.5) : new THREE.Vector3(lookAt.x, ud.game === 'slots' ? 3.6 : 4.6, lookAt.z + (ud.game === 'slots' ? 7.5 : 7.2));
   if (G5ON && ud.kind === 'gifts') { toPos.set(TREE5.x + 10.5, 4.4, TREE5.z + 1.2); lookAt.set(TREE5.x + 2.8, 2.0, TREE5.z); }
+  if (G5ON && (ud.kind === 'axe' || ud.kind === 'archery')) { const lx = p.x + (ud.kind === 'axe' ? -4.75 : 4.75); lookAt.set(lx, UP5 + 1.6, p.z); toPos.set(lx, UP5 + 2.8, p.z + 8.8); }
   if (G5ON && ud.kind === 'leaders') { lookAt.set(LOUNGE5.x - 0.2, 4.1, LOUNGE5.z); toPos.set(LOUNGE5.x - 11.5, 3.4, LOUNGE5.z); }
   if (G5ON && ud.kind === 'darts') { lookAt.set(DARTS5.x - 0.2, 1.7, DARTS5.z); toPos.set(DARTS5.x - 9.4, 3.7, DARTS5.z + 0.4); }
   if (G5ON && ud.kind === 'bar') { const st = barSeatFor(dst); if (st) { lookAt.set(BAR5.x, 1.6, BAR5.z); toPos.set(st.x + (st.x - BAR5.x) * 0.55, 2.9, st.z + (st.z - BAR5.z) * 0.55); } }
@@ -1600,7 +1601,7 @@ function travel(o) {
   walk = { t0: performance.now(), dur, path, len, sit };
   camAnim = { t0: performance.now(), dur: dur + 150, fromP: cam.position.clone(), toP: toPos, fromL: lookNow.clone(), toL: lookAt, fromF: cam.fov, toF: ud.kind === 'wheel' ? 52 : 50, done: () => { if (opts.onPick) opts.onPick(pub(ud)); } };
 }
-let seated = false, lastStand = null;
+let seated = false, lastStand = null, meY = 0;
 function sitDown(s) {
   if (!me) return; seated = true;
   if (s.bar) { const st = s.bar; me.position.set(st.x, 0.45, st.z); me.scale.setScalar(1.1); me.rotation.y = st.ry; mePos.set(st.x, 0, st.z); if (meTag) meTag.position.set(st.x, 2.6, st.z); barSit5(st); return; }
@@ -1609,7 +1610,7 @@ function sitDown(s) {
 }
 function standUp() {
   if (!me || !seated) return; seated = false;
-  me.scale.setScalar(1.25); me.position.y = 0;
+  me.scale.setScalar(1.25); me.position.y = meY;
 }
 /* ---------------- open-world walking (WASD / arrows / touch stick) ---------------- */
 const keys = {}, stick = { x: 0, y: 0 };
@@ -1619,17 +1620,19 @@ function obstacles() {
   if (obst) return obst; obst = [];
   const b = new THREE.Box3(), c = new THREE.Vector3(), sz = new THREE.Vector3();
   for (const o of picks) { b.setFromObject(o); b.getCenter(c); b.getSize(sz); const k = o.userData.kind; if (k === 'door' || k === 'private' || k === 'classic') continue;
-    if (k === 'gifts' || k === 'darts' || k === 'leaders') continue;
+    if (k === 'gifts' || k === 'darts' || k === 'leaders' || k === 'axe' || k === 'archery') continue;
     if (k === 'bar') { obst.push({ x: c.x, z: c.z, r: BAR5.r + 1.15 }); continue; }
     if (k === 'wheel') obst.push({ x: c.x, z: c.z, r: Math.min(5.2, Math.max(sz.x, sz.z) * 0.42) + 0.2 });
-    else obst.push({ x: c.x, z: c.z, rx: Math.max(0.3, sz.x / 2 - 0.15), rz: Math.max(0.3, sz.z / 2 - 0.15), box: true }); }
+    else obst.push({ x: c.x, z: c.z, rx: Math.max(0.3, sz.x / 2 - 0.15), rz: Math.max(0.3, sz.z / 2 - 0.15), box: true, lvl: o.userData.lvl || 0 }); }
   for (const b of solids) obst.push(b.r ? Object.assign({}, b) : Object.assign({ box: true }, b));
   return obst;
 }
 const ME_R = 0.38;
 // push a point out of everything it overlaps (also gets you out if you somehow ended up inside)
-function resolve(nx, nz) {
+function resolve(nx, nz, lv) {
+  lv = lv || 0;
   for (let pass = 0; pass < 3; pass++) for (const o of obstacles()) {
+    const ol = o.lvl || 0; if (lv === 's' || (ol !== lv && ol !== 2)) continue;
     if (o.box) {
       const px = Math.max(o.x - o.rx, Math.min(o.x + o.rx, nx)), pz = Math.max(o.z - o.rz, Math.min(o.z + o.rz, nz)), dx = nx - px, dz = nz - pz, dd = Math.hypot(dx, dz);
       if (dd >= ME_R) continue;
@@ -1659,22 +1662,28 @@ function roamStep(t, dt) {
   if (d.l > 0.01) {
     const cy = Math.cos(roamYaw), sy = Math.sin(roamYaw);
     const vx = (d.z * sy + d.x * cy) * sp, vz = (d.z * cy - d.x * sy) * sp;
-    const [nx, nz] = resolve(mePos.x + vx, mePos.z + vz);
+    let [nx, nz] = resolve(mePos.x + vx, mePos.z + vz, lvl5(meY));
+    if (G5ON) {   // stairs and the balcony: only move where there's a floor within a step of where you are
+      let y = surf5(nx, nz, meY);
+      if (y == null) { y = surf5(nx, mePos.z, meY); if (y != null) nz = mePos.z; else { y = surf5(mePos.x, nz, meY); if (y != null) nx = mePos.x; else { nx = mePos.x; nz = mePos.z; y = meY; } } }
+      meY = y;
+    }
     mePos.set(nx, 0, nz);
-    me.position.set(mePos.x, Math.abs(Math.sin(t * 0.018)) * 0.16 * d.l, mePos.z);
+    me.position.set(mePos.x, meY + Math.abs(Math.sin(t * 0.018)) * 0.16 * d.l, mePos.z);
     roam.face = d.z > 0.3 ? null : Math.atan2(vx, vz);
-  } else { me.position.y *= 0.8; roam.face = null; }
+  } else { me.position.y = meY + (me.position.y - meY) * 0.8; roam.face = null; }
   { let dr = (roam && roam.face != null ? roam.face : roamYaw + Math.PI) - me.rotation.y; while (dr > Math.PI) dr -= Math.PI * 2; while (dr < -Math.PI) dr += Math.PI * 2; me.rotation.y += dr * (1 - Math.exp(-dt / 60)); }
   if (meTag) meTag.position.set(mePos.x, 2.5 + me.position.y, mePos.z);
   // follow camera: behind and above, turned by roamYaw
   // drag to orbit and tilt, scroll or pinch to zoom
   const tall = innerWidth / Math.max(1, innerHeight) < 0.8, dist = (tall ? 7.6 : 6.6) * roamZoom, fov = tall ? 70 : 60;
   const el = 0.5 + roamPitch, hgt = 1.4 + Math.sin(el) * dist, flat = Math.cos(el) * dist;
-  const off = new THREE.Vector3(Math.sin(roamYaw) * flat, hgt, Math.cos(roamYaw) * flat), want = mePos.clone().add(off);
+  const off = new THREE.Vector3(Math.sin(roamYaw) * flat, hgt + meY, Math.cos(roamYaw) * flat), want = mePos.clone().add(off);
   // never let the follow camera leave the room (that's how you'd see through a wall)
   want.x = Math.max(-WALL_X + 0.5, Math.min(WALL_X - 0.5, want.x)); want.z = Math.max(WALL_Z + 0.5, Math.min(FRONT_Z + 0.2, want.z)); want.y = Math.min(ceilH() - 0.5, want.y);
+  if (G5ON && inMezz5(want.x, want.z)) { if (meY < UP5 - 0.6) want.y = Math.min(want.y, UP5 - 0.9); else want.y = Math.max(want.y, UP5 + 1.0); }
   const kc = 1 - Math.exp(-dt / 55);
-  cam.position.lerp(want, kc); lookNow.lerp(new THREE.Vector3(mePos.x - Math.sin(roamYaw) * 4, 1.6 + roamPitch * 1.5, mePos.z - Math.cos(roamYaw) * 4), kc);
+  cam.position.lerp(want, kc); lookNow.lerp(new THREE.Vector3(mePos.x - Math.sin(roamYaw) * 4, meY + 1.6 + roamPitch * 1.5, mePos.z - Math.cos(roamYaw) * 4), kc);
   if (Math.abs(cam.fov - fov) > 0.1) { cam.fov += (fov - cam.fov) * kc; cam.updateProjectionMatrix(); }
   cam.lookAt(lookNow);
   // what's close enough to play?
@@ -1682,6 +1691,7 @@ function roamStep(t, dt) {
   const bb = new THREE.Box3(), cc = new THREE.Vector3(), ss = new THREE.Vector3();
   for (const o of picks) {
     if (!o.userData._fp) { bb.setFromObject(o); bb.getCenter(cc); bb.getSize(ss); o.userData._fp = { x: cc.x, z: cc.z, rx: ss.x / 2, rz: ss.z / 2 }; }
+    if (G5ON && (o.userData.lvl || 0) !== (meY > UP5 - 0.6 ? 1 : 0)) continue;
     const f = o.userData._fp, ex = Math.max(0, Math.abs(mePos.x - f.x) - f.rx), ez = Math.max(0, Math.abs(mePos.z - f.z) - f.rz), dd = Math.hypot(ex, ez);
     // prefer what you're facing when two things are close
     const tx = f.x - mePos.x, tz = f.z - mePos.z, tl = Math.hypot(tx, tz) || 1, face = (-Math.sin(roamYaw) * tx - Math.cos(roamYaw) * tz) / tl, sc = dd + (1 - face) * 0.6;
@@ -1691,7 +1701,7 @@ function roamStep(t, dt) {
   if (nb !== nearObj) { nearObj = nb; setHover(nb); if (opts.onNear) opts.onNear(nb ? pub(nb.userData) : null); }
   return true;
 }
-function unstick() { if (!me) return; const [x, z] = resolve(mePos.x, mePos.z); mePos.set(x, 0, z); me.position.x = x; me.position.z = z; }
+function unstick() { if (!me) return; if (G5ON && surf5(mePos.x, mePos.z, meY) == null) meY = 0; let [x, z] = resolve(mePos.x, mePos.z, lvl5(meY)); if (G5ON && surf5(x, z, meY) == null) { meY = 0; [x, z] = resolve(mePos.x, mePos.z, 0); } if (G5ON) meY = surf5(x, z, meY) || 0; mePos.set(x, 0, z); me.position.x = x; me.position.z = z; me.position.y = meY; }
 function startRoam() { if (roam || !me) return; roam = { t: performance.now() }; unstick(); me.rotation.y = roamYaw + Math.PI; if (opts.onRoam) opts.onRoam(true); }
 function useNear() { if (roam && nearObj && !walk && !camAnim) { const o = nearObj; endRoam(); travel(o); return true; } return false; }
 function endRoam() { unlockMouse(); const was = !!roam; roam = null; if (nearObj) { nearObj = null; if (opts.onNear) opts.onNear(null); } if (was && opts.onRoam) opts.onRoam(false); }
@@ -1870,11 +1880,11 @@ function walkStep(t) {
   let d = e * walk.len, i = 1;
   while (i < walk.path.length - 1 && d > walk.path[i].distanceTo(walk.path[i - 1])) { d -= walk.path[i].distanceTo(walk.path[i - 1]); i++; }
   const a = walk.path[i - 1], b = walk.path[i], seg = a.distanceTo(b) || 1;
-  mePos.copy(a).lerp(b, Math.min(1, d / seg));
-  me.position.set(mePos.x, Math.abs(Math.sin(t * 0.02)) * 0.18 * (k < 1 ? 1 : 0), mePos.z);
+  mePos.copy(a).lerp(b, Math.min(1, d / seg)); meY = mePos.y; mePos.y = 0;
+  me.position.set(mePos.x, meY + Math.abs(Math.sin(t * 0.02)) * 0.18 * (k < 1 ? 1 : 0), mePos.z);
   const dir = Math.atan2(b.x - a.x, b.z - a.z); let dr = dir - me.rotation.y; while (dr > Math.PI) dr -= Math.PI * 2; while (dr < -Math.PI) dr += Math.PI * 2; me.rotation.y += dr * 0.25;
   if (meTag) meTag.position.set(mePos.x, 2.5 + me.position.y, mePos.z);
-  if (k >= 1) { const s = walk.sit; walk = null; me.position.y = 0; if (s) sitDown(s); }
+  if (k >= 1) { const s = walk.sit; walk = null; me.position.y = meY; if (s) sitDown(s); }
 }
 let down = null, moved = 0;
 // mouse look: click the floor while walking and the mouse turns you (Esc gives the mouse back)
@@ -2145,12 +2155,12 @@ function shell5() {
   const cols = [];
   for (const z of [-30, -18, -6, 6, 18, 30]) { cols.push([-W + 0.9, z], [W - 0.9, z]); }
   for (const x of [-36, -24, -12, 12, 24, 36]) cols.push([x, Z0 + 0.9]);
-  for (const [x, z] of [[LOOP.x0 - 0.9, LOOP.z0 - 0.9], [LOOP.x1 + 0.9, LOOP.z0 - 0.9], [LOOP.x0 - 0.9, LOOP.z1 + 0.9], [LOOP.x1 + 0.9, LOOP.z1 + 0.9]]) cols.push([x, z]);
+  for (const [x, z] of [[LOOP.x0 - 0.9, LOOP.z1 + 0.9], [LOOP.x1 + 0.9, LOOP.z1 + 0.9]]) cols.push([x, z]);   // (the back two made way for the staircases)
   for (const [x, z] of cols) {
     inst('c5', () => new THREE.CylinderGeometry(0.55, 0.6, 1, 32), colM, M4(x, CH / 2, z, 0, 0, 0, 1, CH, 1));
     for (const y of [0.3, CH - 0.4]) inst('c5cap', () => new RoundedBoxGeometry(1.6, 0.6, 1.6, 3, 0.1), colM, M4(x, y, z));
     inst('c5ring', () => new THREE.TorusGeometry(0.62, 0.04, 8, 32), brass, M4(x, 2.2, z, Math.PI / 2), { noShadow: true });
-    solids.push({ x, z, rx: 0.75, rz: 0.75 });
+    solids.push({ x, z, rx: 0.75, rz: 0.75, lvl: inMezz5(x, z) ? 2 : 0 });
   }
   // a warm cove light line around the top of the walls
   for (const [x, z, ww, dd] of [[0, Z0 + 0.15, W * 2, 0.1], [-W + 0.15, cz, 0.1, D], [W - 0.15, cz, 0.1, D]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(ww, 0.06, dd), mat5().glow); b.position.set(x, CH - 0.7, z); b.userData.ceil = true; add(b); }
@@ -2423,7 +2433,7 @@ function promenade5() {
 function signs5() {
   const wood = M.wood, { brass } = mat5(), CH = ceilH();
   for (const [x, z, txt, col, ry] of [[-19.5, 14, '← POKER ROOM · CONSERVATORY', '#7fe0d6', 0], [19.5, 14, 'SLOTS · SHOP · DARTS →', '#e9c98a', 0], [0, -27.5, 'TABLE GAMES · THE FELT BAR', '#e9c98a', Math.PI]]) {
-    const W = 6.4, Y = 6.4;
+    const W = 6.4, Y = z < -20 ? 4.2 : 6.4;
     const bar = new THREE.Mesh(new THREE.BoxGeometry(W + 0.2, 0.9, 0.25), wood); bar.position.set(x, Y, z); bar.rotation.y = ry; add(bar);
     for (const sx of [-1, 1]) { const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, CH - Y - 0.4, 6), brass); rod.position.set(x + sx * (W / 2 - 0.3) * Math.cos(ry), (CH + Y + 0.4) / 2, z); add(rod); }
     const t = canvasTex(768, 96, (g, w, h) => { g.fillStyle = '#0a0d14'; g.fillRect(0, 0, w, h); g.font = '700 50px Inter, Arial, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = col; g.fillText(txt, w / 2, h / 2 + 2); });
@@ -2444,7 +2454,7 @@ function build5() {
     if (L.num) tableSign(o, L.num, L.game);
   }
   grandWheel(0, 11);
-  waterWall(); pokerRoom5(); bar5(BAR5.x, BAR5.z); conservatory5(); darts5(); lounge5(); promenade5(); signs5();
+  waterWall(); pokerRoom5(); bar5(BAR5.x, BAR5.z); conservatory5(); darts5(); lounge5(); mezz5(); range5('axe'); range5('archery'); overlook5(); decor5(); promenade5(); signs5();
   cashier(36, 31.5); inviteKiosk(8.5, 30); boutique(SHOP_X, 15.5);
   pitPodium(0, -21.2);
   doorway(scene, CLASSIC_X, BACK_Z, { kind: 'classic' }, 'CLASSIC FELT', 'Casual · free chips · room codes', '#4fe08a', 'classic');
@@ -2460,12 +2470,38 @@ function setBounds5(on) {
 
 /* ---------------- navigation: a walkable grid over the floor and A* paths across it ---------------- */
 let NAV = null;
-function navBuild() {
+let NAV1 = null;
+function navBuild(lv) {
+  lv = lv || 0; const H = lv ? UP5 : 0;
   const cs = 0.5, x0 = -WALL_X, z0 = WALL_Z, nx = Math.ceil(WALL_X * 2 / cs), nz = Math.ceil((FRONT_Z - WALL_Z) / cs);
   const free = new Uint8Array(nx * nz);
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = x0 + (i + 0.5) * cs, z = z0 + (j + 0.5) * cs, [rx, rz] = resolve(x, z); free[j * nx + i] = Math.hypot(rx - x, rz - z) < 0.02 ? 1 : 0; }
-  NAV = { cs, x0, z0, nx, nz, free, cache: new Map() };
-  return NAV;
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = x0 + (i + 0.5) * cs, z = z0 + (j + 0.5) * cs; if (G5ON && surf5(x, z, H) !== H) continue; const [rx, rz] = resolve(x, z, lv); free[j * nx + i] = Math.hypot(rx - x, rz - z) < 0.02 ? 1 : 0; }
+  const N = { cs, x0, z0, nx, nz, free, cache: new Map() };
+  if (lv) NAV1 = N; else NAV = N;
+  return N;
+}
+// a path between any two points, using a staircase when they're on different floors
+function navOn(lv, fn) { const keep = NAV; NAV = lv ? (NAV1 || navBuild(1)) : (keep || navBuild(0)); try { return fn(); } finally { if (lv) NAV = keep; } }
+function navPath2(from, to) {
+  const la = from.y > UP5 - 0.6 ? 1 : 0, lb = to.y > UP5 - 0.6 ? 1 : 0, Y = l => l ? UP5 : 0;
+  const onL = (pts, l) => pts && pts.map(p => new THREE.Vector3(p.x, Y(l), p.z));
+  if (la === lb && from.y > 0.6 && from.y < UP5 - 0.6) { /* on the stairs: finish the flight first */ }
+  if (la === lb && !(from.y > 0.6 && from.y < UP5 - 0.6)) return onL(navOn(la, () => navPath(from, to)), la);
+  let best = null, bc = 1e9;
+  for (const s of STAIRS5) {
+    const dir = Math.sign(s.highX - s.lowX), zc = (s.z0 + s.z1) / 2;
+    const bot = new THREE.Vector3(s.lowX - dir * 0.9, 0, zc), foot = new THREE.Vector3(s.lowX + dir * 0.2, 0, zc);
+    const head = new THREE.Vector3(s.highX - dir * 0.6, stairH5(s, s.highX - dir * 0.6), zc), top = new THREE.Vector3(s.highX - dir * 0.6, UP5, s.z0 - 0.9);
+    const lower = la === 0 ? from : to, c = Math.hypot(lower.x - bot.x, lower.z - bot.z) + Math.hypot((la ? from : to).x - top.x, (la ? from : to).z - top.z);
+    if (c < bc) { bc = c; best = { bot, foot, head, top }; }
+  }
+  const S = best; let a, b;
+  if (from.y > 0.6 && from.y < UP5 - 0.6) {   // already on a staircase: go to whichever end matches where you're heading
+    return lb ? [from.clone(), S.head, S.top].concat((onL(navOn(1, () => navPath(S.top, to)), 1) || [to.clone()]).slice(1))
+      : [from.clone(), S.foot, S.bot].concat((onL(navOn(0, () => navPath(S.bot, to)), 0) || [to.clone()]).slice(1));
+  }
+  if (la === 0) { a = onL(navOn(0, () => navPath(from, S.bot)), 0); b = onL(navOn(1, () => navPath(S.top, to)), 1); if (!a || !b) return null; return a.concat([S.foot, S.head], b); }
+  a = onL(navOn(1, () => navPath(from, S.top)), 1); b = onL(navOn(0, () => navPath(S.bot, to)), 0); if (!a || !b) return null; return a.concat([S.head, S.foot], b);
 }
 function navCell(x, z) { const N = NAV || navBuild(); return [Math.max(0, Math.min(N.nx - 1, Math.floor((x - N.x0) / N.cs))), Math.max(0, Math.min(N.nz - 1, Math.floor((z - N.z0) / N.cs)))]; }
 function navNearest(i, j) {
@@ -2548,14 +2584,22 @@ function crowd5Acts() {
   for (const x of [33, 36, 39]) acts.push({ kind: 'look', x, z: 28.6, face: 0, dur: [5000, 12000], by: null });
   // strolling points around the racetrack
   for (const [x, z] of [[-19.5, 21.5], [0, 21.5], [19.5, 21.5], [19.5, 0], [19.5, -27.5], [0, -27.5], [-19.5, -27.5], [-19.5, 0], [0, 31], [-10, -36], [10, -36], [26, 20], [-30, 24]]) acts.push({ kind: 'stroll', x, z, face: null, dur: [500, 3000], by: null, many: true });
-  return acts.filter(a => { const [rx, rz] = resolve(a.x, a.z); if (Math.hypot(rx - a.x, rz - a.z) > 0.05) { if (a.sit) return true; a.x = rx; a.z = rz; } return true; });
+  // upstairs: lean on the bridge rail, look down from the galleries and wings, watch the axe and archery lanes
+  if (G5ON) {
+    for (const x of [-14.4, -8.5, -2.2, 2.2, 8.5, 14.4]) acts.push({ kind: 'over', x, z: -30.05, face: 0, dur: [8000, 20000], by: null, h: UP5 });
+    for (const x of [-42, -38, -31, 31, 38, 42]) acts.push({ kind: 'over', x, z: -34.0, face: 0, dur: [8000, 20000], by: null, h: UP5 });
+    for (const sx of [-1, 1]) for (const z of [-28, -20, -12, -4, 1]) acts.push({ kind: 'over', x: sx * 44.55, z, face: -sx * Math.PI / 2, dur: [8000, 20000], by: null, h: UP5 });
+    for (const x of [-42.3, -39.7, -32.8, -30.2, 30.2, 32.8, 39.7, 42.3]) acts.push({ kind: 'range', x, z: -34.3, face: Math.PI, dur: [7000, 16000], by: null, h: UP5 });
+    for (const [x, z] of [[0, -31.6], [-22, -37], [22, -37], [-46, -16], [46, -16], [-38, -37.2], [38, -37.2]]) acts.push({ kind: 'stroll', x, z, face: null, dur: [500, 3000], by: null, many: true, h: UP5 });
+  }
+  return acts.filter(a => { if (a.h) return true; const [rx, rz] = resolve(a.x, a.z); if (Math.hypot(rx - a.x, rz - a.z) > 0.05) { if (a.sit) return true; a.x = rx; a.z = rz; } return true; });
 }
 function setCrowd5(n) { if (!C5) return; C5.want = Math.max(0, Math.min(C5_MAX, n | 0)); }
 function crowd5Add() {
   const k = C5.list.length, col = new THREE.Color(C5_COLS[(k * 7 + 3) % C5_COLS.length]);
   // new guests start already doing something somewhere on the floor, so the casino is lively from the first frame
   const free = C5.acts.filter(a => !a.by && !a.many && a.kind !== 'tree'), start = free.length ? free[Math.floor(Math.random() * free.length)] : C5.acts[k % C5.acts.length];
-  const gst = { k, name: C5_NAMES[k % C5_NAMES.length], x: start.x, z: start.z, ry: start.face != null ? start.face : Math.random() * 6, y: start.sit || 0, path: null, pk: 1, act: start.many ? null : start, wait: 2000 + Math.random() * 20000, ph: Math.random() * 6, speed: 1.2 + Math.random() * 0.6, hat: Math.random() < 0.35 ? C5_HAT[k % C5_HAT.length] : null };
+  const gst = { k, name: C5_NAMES[k % C5_NAMES.length], h: start.h || 0, x: start.x, z: start.z, ry: start.face != null ? start.face : Math.random() * 6, y: start.sit || 0, path: null, pk: 1, act: start.many ? null : start, wait: 2000 + Math.random() * 20000, ph: Math.random() * 6, speed: 1.2 + Math.random() * 0.6, hat: Math.random() < 0.35 ? C5_HAT[k % C5_HAT.length] : null };
   C5.body.setColorAt(k, col); if (C5.body.instanceColor) C5.body.instanceColor.needsUpdate = true;
   C5.hats.setColorAt(k, new THREE.Color(gst.hat || '#000')); C5.brims.setColorAt(k, new THREE.Color(gst.hat || '#000'));
   if (gst.act) gst.act.by = gst;
@@ -2563,7 +2607,7 @@ function crowd5Add() {
 }
 function crowd5Pick(gst) {
   // choose something to do: mostly seats and sights that are free, sometimes just a stroll
-  const r = Math.random(), want = r < 0.32 ? 'slot' : r < 0.5 ? 'bar' : r < 0.66 ? 'watch' : r < 0.74 ? 'tree' : r < 0.8 ? 'water' : r < 0.86 ? 'look' : 'stroll';
+  const r = Math.random(), want = r < 0.29 ? 'slot' : r < 0.44 ? 'bar' : r < 0.57 ? 'watch' : r < 0.64 ? 'tree' : r < 0.68 ? 'water' : r < 0.72 ? 'look' : r < 0.82 ? 'over' : r < 0.87 ? 'range' : 'stroll';
   const opts = C5.acts.filter(a => a.kind === want && (a.many || !a.by)); if (!opts.length) return null;
   // prefer places not too far away so guests spread over the whole floor instead of crossing it all the time
   opts.sort((a, b) => Math.hypot(a.x - gst.x, a.z - gst.z) - Math.hypot(b.x - gst.x, b.z - gst.z));
@@ -2579,13 +2623,13 @@ function stepCrowd5(t, dt) {
   for (const g of C5.list) {
     if (g.path) {
       const tgt = g.path[g.pk];
-      if (!tgt) { g.path = null; if (g.act) { g.x = g.act.x; g.z = g.act.z; if (g.act.face != null) g.ry = g.act.face; g.y = g.act.sit || 0; } g.wait = g.act ? g.act.dur[0] + Math.random() * (g.act.dur[1] - g.act.dur[0]) : 2000; continue; }
-      const dx = tgt.x - g.x, dz = tgt.z - g.z, d = Math.hypot(dx, dz), sp = g.speed * sec;
-      if (d < sp + 0.02) { g.x = tgt.x; g.z = tgt.z; g.pk++; }
+      if (!tgt) { g.path = null; if (g.act) { g.x = g.act.x; g.z = g.act.z; g.h = g.act.h || 0; if (g.act.face != null) g.ry = g.act.face; g.y = g.act.sit || 0; } g.wait = g.act ? g.act.dur[0] + Math.random() * (g.act.dur[1] - g.act.dur[0]) : 2000; continue; }
+      const dx = tgt.x - g.x, dz = tgt.z - g.z, d = Math.hypot(dx, dz), sp = g.speed * sec, ty = tgt.y || 0;
+      if (d < sp + 0.02) { g.x = tgt.x; g.z = tgt.z; g.h = ty; g.pk++; }
       else {
-        g.x += dx / d * sp; g.z += dz / d * sp;
+        g.h += (ty - g.h) * Math.min(1, sp / d); g.x += dx / d * sp; g.z += dz / d * sp;
         // step aside for the player
-        if (me) { const ex = g.x - mePos.x, ez = g.z - mePos.z, ed = Math.hypot(ex, ez); if (ed < 0.95 && ed > 1e-3) { g.x += ex / ed * (0.95 - ed) * 0.4; g.z += ez / ed * (0.95 - ed) * 0.4; } }
+        if (me && Math.abs(g.h - meY) < 1) { const ex = g.x - mePos.x, ez = g.z - mePos.z, ed = Math.hypot(ex, ez); if (ed < 0.95 && ed > 1e-3) { g.x += ex / ed * (0.95 - ed) * 0.4; g.z += ez / ed * (0.95 - ed) * 0.4; } }
         let dr = Math.atan2(dx, dz) - g.ry; while (dr > Math.PI) dr -= Math.PI * 2; while (dr < -Math.PI) dr += Math.PI * 2; g.ry += dr * 0.18;
       }
       g.y = Math.abs(Math.sin(t * 0.012 + g.ph)) * 0.09;
@@ -2596,9 +2640,9 @@ function stepCrowd5(t, dt) {
         if (g.act) { g.act.by = null; g.y = 0; }
         const a = crowd5Pick(g); if (!a) { g.wait = 1500; continue; }
         // seats sit just inside a solid (a stool at a machine), so walk to the closest free spot next to it and then sit
-        const [ex, ez] = resolve(a.x, a.z), p = navPath(new THREE.Vector3(g.x, 0, g.z), new THREE.Vector3(ex, 0, ez));
+        const ah = a.h || 0, [ex, ez] = ah ? [a.x, a.z] : resolve(a.x, a.z), p = G5ON ? navPath2(new THREE.Vector3(g.x, g.h || 0, g.z), new THREE.Vector3(ex, ah, ez)) : navPath(new THREE.Vector3(g.x, 0, g.z), new THREE.Vector3(ex, 0, ez));
         if (!p) { g.wait = 2000; continue; }
-        if (Math.hypot(ex - a.x, ez - a.z) > 0.02) p.push(new THREE.Vector3(a.x, 0, a.z));
+        if (Math.hypot(ex - a.x, ez - a.z) > 0.02) p.push(new THREE.Vector3(a.x, ah, a.z));
         g.path = p; g.pk = 1; g.act = a; if (!a.many) a.by = g;
       } else if (g.act && g.act.kind === 'slot') g.y = (g.act.sit || 0) + Math.max(0, Math.sin(t * 0.004 + g.ph)) * 0.03;
     }
@@ -2606,29 +2650,29 @@ function stepCrowd5(t, dt) {
   // walking guests keep a little space from each other (seated ones stay put)
   const L5 = C5.list;
   for (let i = 0; i < L5.length; i++) { const a = L5[i]; if (!a.path) continue;
-    for (let j = 0; j < L5.length; j++) { if (i === j) continue; const b = L5[j], dx = a.x - b.x, dz = a.z - b.z; if (Math.abs(dx) > 0.85 || Math.abs(dz) > 0.85) continue; const d = Math.hypot(dx, dz); if (d < 0.85 && d > 1e-3) { const push = (0.85 - d) * (b.path ? 0.25 : 0.5); a.x += dx / d * push; a.z += dz / d * push; } }
-    const [rx, rz] = resolve(a.x, a.z); a.x = rx; a.z = rz; }
+    for (let j = 0; j < L5.length; j++) { if (i === j) continue; const b = L5[j], dx = a.x - b.x, dz = a.z - b.z; if (Math.abs(dx) > 0.85 || Math.abs(dz) > 0.85) continue; const d = Math.hypot(dx, dz); if (Math.abs((a.h || 0) - (b.h || 0)) > 1) continue; if (d < 0.85 && d > 1e-3) { const push = (0.85 - d) * (b.path ? 0.25 : 0.5); a.x += dx / d * push; a.z += dz / d * push; } }
+    const al = lvl5(a.h || 0); if (al !== 's') { const [rx, rz] = resolve(a.x, a.z, al); a.x = rx; a.z = rz; } }
   // write the instances
   const n = C5.list.length; let nh = 0;
   for (let i = 0; i < n; i++) {
-    const g = C5.list[i]; _q4.setFromAxisAngle(_y, g.ry); _s4.set(1.15, 1.15, 1.06);
-    _v4.set(g.x, g.y + 0.72 * 1.15, g.z); _m4.compose(_v4, _q4, _s4); C5.body.setMatrixAt(i, _m4);
+    const g = C5.list[i], gy = g.y + (g.h || 0); _q4.setFromAxisAngle(_y, g.ry); _s4.set(1.15, 1.15, 1.06);
+    _v4.set(g.x, gy + 0.72 * 1.15, g.z); _m4.compose(_v4, _q4, _s4); C5.body.setMatrixAt(i, _m4);
     const cs = Math.cos(g.ry), sn = Math.sin(g.ry);
     for (const [k, sx] of [[0, -0.16], [1, 0.16]]) {
       const lx = sx * 1.15, lz = 0.36 * 1.15, wx = g.x + lx * cs + lz * sn, wz = g.z - lx * sn + lz * cs;
-      _v4.set(wx, g.y + 0.98 * 1.15, wz); _s4.set(1.15, 1.15, 0.7); _m4.compose(_v4, _q4, _s4); C5.eyes.setMatrixAt(i * 2 + k, _m4);
+      _v4.set(wx, gy + 0.98 * 1.15, wz); _s4.set(1.15, 1.15, 0.7); _m4.compose(_v4, _q4, _s4); C5.eyes.setMatrixAt(i * 2 + k, _m4);
       const pz = 0.43 * 1.15, px = g.x + lx * cs + pz * sn, pzz = g.z - lx * sn + pz * cs;
-      _v4.set(px, g.y + 0.97 * 1.15, pzz); _s4.set(1.15, 1.15, 1.15); _m4.compose(_v4, _q4, _s4); C5.pups.setMatrixAt(i * 2 + k, _m4);
+      _v4.set(px, gy + 0.97 * 1.15, pzz); _s4.set(1.15, 1.15, 1.15); _m4.compose(_v4, _q4, _s4); C5.pups.setMatrixAt(i * 2 + k, _m4);
     }
-    if (g.hat) { _s4.set(1.15, 1.15, 1.15); _v4.set(g.x, g.y + 1.58 * 1.15, g.z); _m4.compose(_v4, _q4, _s4); C5.hats.setMatrixAt(nh, _m4); _v4.set(g.x, g.y + 1.36 * 1.15, g.z); _m4.compose(_v4, _q4, _s4); C5.brims.setMatrixAt(nh, _m4); C5.hats.setColorAt(nh, new THREE.Color(g.hat)); C5.brims.setColorAt(nh, new THREE.Color(g.hat)); nh++; }
+    if (g.hat) { _s4.set(1.15, 1.15, 1.15); _v4.set(g.x, gy + 1.58 * 1.15, g.z); _m4.compose(_v4, _q4, _s4); C5.hats.setMatrixAt(nh, _m4); _v4.set(g.x, gy + 1.36 * 1.15, g.z); _m4.compose(_v4, _q4, _s4); C5.brims.setMatrixAt(nh, _m4); C5.hats.setColorAt(nh, new THREE.Color(g.hat)); C5.brims.setColorAt(nh, new THREE.Color(g.hat)); nh++; }
   }
   C5.body.count = n; C5.eyes.count = n * 2; C5.pups.count = n * 2; C5.hats.count = nh; C5.brims.count = nh;
   for (const m of [C5.body, C5.eyes, C5.pups, C5.hats, C5.brims]) m.instanceMatrix.needsUpdate = true;
   if (C5.hats.instanceColor) C5.hats.instanceColor.needsUpdate = true; if (C5.brims.instanceColor) C5.brims.instanceColor.needsUpdate = true;
   // name tags only on the few guests nearest you
   if (me && roam) {
-    const near = C5.list.map(g => [g, Math.hypot(g.x - mePos.x, g.z - mePos.z)]).filter(x => x[1] > 2.6 && x[1] < 9 && Math.hypot(x[0].x - cam.position.x, x[0].z - cam.position.z) > 4.5).sort((a, b) => a[1] - b[1]).slice(0, C5.tags.length);
-    C5.tags.forEach((tg, k) => { const e = near[k]; if (!e) { tg.sp.visible = false; tg.who = null; return; } const g = e[0]; if (tg.who !== g) { tg.sp.material.map.dispose(); tg.sp.material.map = tagTex(g.name, '#c9c3b4'); tg.sp.material.needsUpdate = true; tg.who = g; } tg.sp.visible = true; tg.sp.position.set(g.x, g.y + 2.4, g.z); });
+    const near = C5.list.map(g => [g, Math.abs((g.h || 0) - meY) < 2 ? Math.hypot(g.x - mePos.x, g.z - mePos.z) : 99]).filter(x => x[1] > 2.6 && x[1] < 9 && Math.hypot(x[0].x - cam.position.x, x[0].z - cam.position.z) > 4.5).sort((a, b) => a[1] - b[1]).slice(0, C5.tags.length);
+    C5.tags.forEach((tg, k) => { const e = near[k]; if (!e) { tg.sp.visible = false; tg.who = null; return; } const g = e[0]; if (tg.who !== g) { tg.sp.material.map.dispose(); tg.sp.material.map = tagTex(g.name, '#c9c3b4'); tg.sp.material.needsUpdate = true; tg.who = g; } tg.sp.visible = true; tg.sp.position.set(g.x, g.y + (g.h || 0) + 2.4, g.z); });
   } else C5.tags.forEach(tg => { tg.sp.visible = false; });
   needs = true;
 }
@@ -2668,6 +2712,254 @@ function orderDrink(k) {
   const t0 = performance.now(); anim.push(function sip(t) { if (drink !== g || !g.parent) return; const k = ((t - t0) % 6000) / 6000; g.rotation.z = k > 0.85 ? Math.sin((k - 0.85) / 0.15 * Math.PI) * 0.5 : 0; g.position.y = 0.62 + (k > 0.85 ? Math.sin((k - 0.85) / 0.15 * Math.PI) * 0.35 : 0); });
   return d.name;
 }
-window.FELT_CASINO = { treeFocus, orderDrink, get v5() { return G5ON; }, get atBar() { return !!barMine; }, get crowd5() { return C5 ? C5.list.map(g => ({ name: g.name, x: +g.x.toFixed(2), z: +g.z.toFixed(2), act: g.act ? g.act.kind : null, walking: !!g.path })) : []; }, setCrowd, get crowd() { return crowd.map(c => ({ name: c.name, sit: !!c.sit, x: +c.pos.x.toFixed(2), z: +c.pos.z.toFixed(2), walking: !!c.path })); }, mount, unmount, setTheme, setLive, setMe, goHome, hold, focusShop, spinWheel, snapshot, avatar, screenOf, pan: x => { panTarget = Math.max(-16, Math.min(16, x)); },
-  useProp() { const r = useProp(); if (r && opts.onProp) opts.onProp(r); return r; }, get prop() { return (me && me.userData.prop) || null; }, THEMES: Object.keys(THEMES).map(k => ({ key: k, name: THEMES[k].name })), get quality() { return { dpr: Q.dpr, bloom: Q.bloom && !!composer, shadows: !!(R && R.shadowMap.enabled), step: Q.step }; }, get roaming() { return !!roam; }, get mouseLook() { return locked(); }, get pos() { return me ? { x: +mePos.x.toFixed(2), z: +mePos.z.toFixed(2), yaw: +roamYaw.toFixed(3), roam: !!roam, held: camHeld, bd: !!bd, walk: !!walk, anim: !!camAnim, shop: shopFocus, seated } : null; }, set yaw(v) { roamYaw = +v || 0; }, setLeaders(l) { leadersDraw(l); }, teleport(x, z) { mePos.set(x, 0, z); if (me) me.position.set(x, 0, z); unstick(); }, standAt(kind, game) { const o = picks.find(p => p.userData.kind === kind && (!game || p.userData.game === game)); if (!o) return null; const d = standPoint(o); mePos.copy(d); if (me) me.position.set(d.x, 0, d.z); unstick(); const w = new THREE.Vector3(); o.getWorldPosition(w); roamYaw = Math.atan2(-(w.x - mePos.x), -(w.z - mePos.z)); return { x: mePos.x, z: mePos.z }; }, get obstacles() { return obstacles().map(o => o.box ? { x: +o.x.toFixed(2), z: +o.z.toFixed(2), rx: +o.rx.toFixed(2), rz: +o.rz.toFixed(2) } : { x: +o.x.toFixed(2), z: +o.z.toFixed(2), r: +o.r.toFixed(2) }); }, get bounds() { return { WALL_X, WALL_Z, FRONT_Z }; }, setGifts, giftArt,  backdrop, lookAround, seatPeople, tableToScreen, tableBox, setInset, tableNum(code) { const o = code && picks.find(p => p.userData.kind === 'table' && p.userData.code === code); return o ? o.userData.num || null : null; }, get mountedOn() { return mounted; }, setStick, useNear, get meshes() { const m = {}; scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isSprite || o.isLine) && o.visible) { let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; const k = (top.userData.kind || top.userData.inst || top.type) + ":" + (o.geometry ? o.geometry.type : o.type); m[k] = (m[k] || 0) + 1; } }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 40); }, get stats() { if (R) { R.info.autoReset = false; R.info.reset(); R.render(scene, cam); R.info.autoReset = true; } return R ? { calls: R.info.render.calls, tris: R.info.render.triangles, geos: R.info.memory.geometries, tex: R.info.memory.textures, progs: R.info.programs ? R.info.programs.length : 0, lights: (() => { let n = 0; scene.traverse(o => { if (o.isLight) n++; }); return n; })(), shadowLights: (() => { let n = 0; scene.traverse(o => { if (o.isLight && o.castShadow) n++; }); return n; })() } : null; }, debugCam(p, l, f) { if (roam) endRoam(); camAnim = null; camHeld = true; cam.position.set(p[0], p[1], p[2]); lookNow.set(l[0], l[1], l[2]); cam.fov = f || 55; cam.updateProjectionMatrix(); cam.lookAt(lookNow); needs = true; }, get bdInfo() { return bd && { pos: bd.pos.toArray().map(n => +n.toFixed(2)), yaw: bd.yaw, pitch: bd.pitch, fp: bd.fp, inset: viewInset, cam: cam.position.toArray().map(n => +n.toFixed(2)), seats: (bd.table.userData.seats || []).length, tp: new THREE.Vector3().setFromMatrixPosition(bd.table.userData.P).toArray() }; }, get busy() { return !!camAnim || !!walk || !!wheelSpin; }, get theme() { return themeKey; } };
+
+/* ---------------- the second story: a gallery around the back and sides, an overlook bridge in front of the water wall,
+   and two grand staircases up from the back promenade. Everything up there sits at UP5. ---------------- */
+const UP5 = 6.0;
+const MEZZ5 = [
+  { x0: -48, x1: -12.6, z0: -40, z1: -33.5 },   // back gallery, left (axe throwing)
+  { x0: 12.6, x1: 48, z0: -40, z1: -33.5 },     // back gallery, right (archery)
+  { x0: -16, x1: 16, z0: -35, z1: -29.5 },      // the overlook bridge in front of the water wall
+  { x0: -48, x1: -44, z0: -40, z1: 4 },         // left wing above the poker room
+  { x0: 44, x1: 48, z0: -40, z1: 4 }            // right wing above the slots
+];
+// stairs run along the front of the back galleries: low end near the middle, high end out by the wings
+const STAIRS5 = [
+  { x0: -28.5, x1: -17, z0: -33.5, z1: -30.5, lowX: -17, highX: -28.5 },
+  { x0: 17, x1: 28.5, z0: -33.5, z1: -30.5, lowX: 17, highX: 28.5 }
+];
+const inR = (r, x, z) => x >= r.x0 && x <= r.x1 && z >= r.z0 && z <= r.z1;
+function inMezz5(x, z) { if (!G5ON) return false; for (const m of MEZZ5) if (inR(m, x, z)) return true; return false; }
+function stairAt5(x, z) { if (!G5ON) return null; for (const s of STAIRS5) if (inR(s, x, z)) return s; return null; }
+function stairH5(s, x) { return UP5 * Math.max(0, Math.min(1, Math.abs(x - s.lowX) / Math.abs(s.highX - s.lowX))); }
+// the floor height you can stand on at (x, z) coming from height y, or null if there's nothing within a step
+function surf5(x, z, y) {
+  if (!G5ON) return 0;
+  let best = null, bd = 0.75;
+  const s = stairAt5(x, z);
+  const cands = s ? [stairH5(s, x)] : [0];
+  if (inMezz5(x, z)) cands.push(UP5);
+  for (const c of cands) { const d = Math.abs(c - y); if (d <= bd) { bd = d; best = c; } }
+  return best;
+}
+const lvl5 = y => (y > UP5 - 0.6 ? 1 : y < 0.6 ? 0 : 's');
+function mezz5() {
+  const { brass, glass } = mat5(), CH = ceilH();
+  const fasciaM = new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 0.45, metalness: 0.2 });
+  const underM = new THREE.MeshStandardMaterial({ color: 0x1b140f, roughness: 0.9 });
+  const galC = carpet5('#24122a', '#c8a062', '#3c1f46');
+  const glow = mat5().glow;
+  for (const m of MEZZ5) {
+    const w = m.x1 - m.x0, d = m.z1 - m.z0, cx = (m.x0 + m.x1) / 2, cz = (m.z0 + m.z1) / 2;
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(w, 0.5, d), underM); slab.position.set(cx, UP5 - 0.27, cz); add(slab);
+    const top = new THREE.Mesh(new THREE.PlaneGeometry(w, d), repMat(galC, w, d, 3.0)); top.rotation.x = -Math.PI / 2; top.position.set(cx, UP5 + 0.005, cz); top.receiveShadow = !lite; add(top);
+    // downlights on the underside
+    for (let x = m.x0 + 2; x < m.x1 - 1; x += 4) for (let z = m.z0 + 1.6; z < m.z1 - 0.8; z += 3.2) inst('dl5', () => new THREE.CircleGeometry(0.16, 16), glow, M4(x, UP5 - 0.53, z, Math.PI / 2), { noShadow: true });
+  }
+  // open edges: wooden fascia with a brass band and a warm cove line, and a glass rail with a brass handrail on top
+  const edges = [
+    [-44, -28.5, -33.5, 'x'], [-26.5, -16, -33.5, 'x'], [16, 26.5, -33.5, 'x'], [28.5, 44, -33.5, 'x'],
+    [-16, 16, -29.5, 'x'], [-12.6, 12.6, -35, 'x'], [-33.5, -29.5, -16, 'z'], [-33.5, -29.5, 16, 'z'],
+    [-33.5, 4, -44, 'z'], [-33.5, 4, 44, 'z'], [-48, -44, 4, 'x'], [44, 48, 4, 'x'],
+    [-40, -35, -12.6, 'z'], [-40, -35, 12.6, 'z']
+  ];
+  RAIL5.length = 0;
+  for (const [a, b, c, ax] of edges) {
+    const len = b - a, mid = (a + b) / 2, X = ax === 'x' ? mid : c, Z = ax === 'x' ? c : mid, sx = ax === 'x' ? len : 0.14, sz = ax === 'x' ? 0.14 : len;
+    const fas = new THREE.Mesh(new THREE.BoxGeometry(ax === 'x' ? len : 0.3, 0.62, ax === 'x' ? 0.3 : len), fasciaM); fas.position.set(X, UP5 - 0.3, Z); add(fas);
+    inst('mz5band', () => new THREE.BoxGeometry(1, 1, 1), brass, M4(X, UP5 - 0.05, Z, 0, 0, 0, ax === 'x' ? len : 0.34, 0.06, ax === 'x' ? 0.34 : len), { noShadow: true });
+    inst('mz5cove', () => new THREE.BoxGeometry(1, 1, 1), glow, M4(X, UP5 - 0.62, Z, 0, 0, 0, ax === 'x' ? len : 0.08, 0.04, ax === 'x' ? 0.08 : len), { noShadow: true });
+    const gl = new THREE.Mesh(new THREE.BoxGeometry(sx * (ax === 'x' ? 1 : 0.2), 1.0, sz * (ax === 'x' ? 0.2 : 1)), glass); gl.position.set(X, UP5 + 0.55, Z); add(gl);
+    inst('mz5rail', () => new THREE.BoxGeometry(1, 1, 1), brass, M4(X, UP5 + 1.08, Z, 0, 0, 0, ax === 'x' ? len : 0.1, 0.07, ax === 'x' ? 0.1 : len), { noShadow: true });
+    for (let k = 0; k <= Math.floor(len / 1.6); k++) { const t = a + Math.min(len, k * 1.6); inst('mz5post', () => new THREE.CylinderGeometry(0.035, 0.035, 1.05, 8), brass, M4(ax === 'x' ? t : c, UP5 + 0.53, ax === 'x' ? c : t), { noShadow: true }); }
+    solids.push({ x: X, z: Z, rx: ax === 'x' ? len / 2 : 0.06, rz: ax === 'x' ? 0.06 : len / 2, lvl: 1 });
+    RAIL5.push({ a, b, c, ax });
+  }
+  // support columns along the front edges (they stand on the main floor and run up through the balcony)
+  const colM = new THREE.MeshStandardMaterial({ color: 0x2a1c12, roughness: 0.45, metalness: 0.3 });
+  for (const [x, z] of [[-34, -33.5], [-40, -33.5], [34, -33.5], [40, -33.5], [-9, -29.5], [9, -29.5], [-9, -35], [9, -35]]) {
+    inst('c5', () => new THREE.CylinderGeometry(0.55, 0.6, 1, 32), colM, M4(x, CH / 2, z, 0, 0, 0, 1, CH, 1));
+    for (const y of [0.3, UP5 + 0.3, CH - 0.4]) inst('c5cap', () => new RoundedBoxGeometry(1.6, 0.6, 1.6, 3, 0.1), colM, M4(x, y, z));
+    inst('c5ring', () => new THREE.TorusGeometry(0.62, 0.04, 8, 32), brass, M4(x, 2.2, z, Math.PI / 2), { noShadow: true });
+    inst('c5ring', () => new THREE.TorusGeometry(0.62, 0.04, 8, 32), brass, M4(x, UP5 + 2.2, z, Math.PI / 2), { noShadow: true });
+    solids.push({ x, z, rx: 0.75, rz: 0.75, lvl: 2 });
+  }
+  // the grand staircases: marble treads, a dark stringer, a brass-capped balustrade both sides and a carpet runner
+  const mt = marble5(null, true), treadM = new THREE.MeshPhysicalMaterial({ map: mt, roughness: 0.3, clearcoat: 0.4 }), runner = new THREE.MeshStandardMaterial({ color: 0x5a1420, roughness: 0.9 });
+  for (const s of STAIRS5) {
+    const n = 24, len = Math.abs(s.highX - s.lowX), dir = Math.sign(s.highX - s.lowX), run = len / n, rise = UP5 / n, zc = (s.z0 + s.z1) / 2, wd = s.z1 - s.z0;
+    for (let k = 0; k < n; k++) {
+      const x = s.lowX + dir * (k + 0.5) * run, y = (k + 1) * rise;
+      inst('st5tread', () => new THREE.BoxGeometry(1, 1, 1), treadM, M4(x, y - rise / 2, zc, 0, 0, 0, run + 0.02, rise, wd));
+      inst('st5run', () => new THREE.BoxGeometry(1, 1, 1), runner, M4(x, y + 0.01, zc, 0, 0, 0, run + 0.02, 0.02, wd * 0.55), { noShadow: true });
+      inst('st5nose', () => new THREE.BoxGeometry(1, 1, 1), brass, M4(x - dir * run / 2, y + 0.012, zc, 0, 0, 0, 0.05, 0.025, wd), { noShadow: true });
+    }
+    // the solid body under the steps, in the same stone
+    const ang = Math.atan2(UP5, len), body = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(len, UP5), 0.35, wd + 0.1), fasciaM);
+    body.position.set((s.lowX + s.highX) / 2, UP5 / 2 - 0.2, zc); body.rotation.z = dir > 0 ? ang : -ang; add(body);
+    // balustrades
+    for (const zz of [s.z0 + 0.05, s.z1 - 0.05]) {
+      const rail = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(len, UP5), 0.08, 0.12), brass); rail.position.set((s.lowX + s.highX) / 2, UP5 / 2 + 1.0, zz); rail.rotation.z = dir > 0 ? ang : -ang; add(rail);
+      const gp = new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(len, UP5), 0.9, 0.03), glass); gp.position.set((s.lowX + s.highX) / 2, UP5 / 2 + 0.5, zz); gp.rotation.z = dir > 0 ? ang : -ang; add(gp);
+      for (let k = 0; k <= 8; k++) { const x = s.lowX + dir * len * k / 8; inst('mz5post', () => new THREE.CylinderGeometry(0.035, 0.035, 1.05, 8), brass, M4(x, UP5 * k / 8 + 0.53, zz), { noShadow: true }); }
+      // a newel post with a glowing cap at the bottom
+      inst('st5newel', () => new RoundedBoxGeometry(0.3, 1.3, 0.3, 2, 0.05), fasciaM, M4(s.lowX, 0.65, zz));
+      inst('st5cap', () => new THREE.SphereGeometry(0.16, 16, 12), glow, M4(s.lowX, 1.42, zz), { noShadow: true });
+    }
+    sign(dir < 0 ? 'UPSTAIRS · AXE THROWING' : 'UPSTAIRS · ARCHERY', s.lowX + dir * 1.2, 2.6, s.z1 + 0.25, '#e9c98a', 4.6);
+  }
+  // the underside of the overlook gets a chandelier row, the void behind it shows off the water wall
+  if (!lite) for (const [x, z] of [[-30, -37], [30, -37], [0, -32], [-46, -15], [46, -15]]) { const p = new THREE.PointLight(0xffd9a0, 40, 16, 2); p.position.set(x, UP5 + 4, z); scene.add(p); }
+}
+const RAIL5 = [];
+
+// ---------- upstairs: axe throwing (left gallery) and archery (right gallery) ----------
+function targetTex5(mode) {
+  return canvasTex(512, 512, (g, w, h) => { g.clearRect(0, 0, w, h); drawTarget5(g, w / 2, h / 2, w * 0.47, mode); });
+}
+// shared by the 3D boards and the 2D game: archery = 10 coloured rings, axe = painted rings on end-grain wood
+function drawTarget5(g, cx, cy, R, mode) {
+  if (mode === 'archery') {
+    const cols = ['#f2f0ea', '#f2f0ea', '#1c1c1c', '#1c1c1c', '#2f74c8', '#2f74c8', '#d8342c', '#d8342c', '#f6c63a', '#f6c63a'];
+    for (let k = 0; k < 10; k++) { g.beginPath(); g.arc(cx, cy, R * (1 - k / 10), 0, Math.PI * 2); g.fillStyle = cols[k]; g.fill(); g.strokeStyle = k === 2 || k === 3 ? '#777' : '#2228'; g.lineWidth = Math.max(1, R / 160); g.stroke(); }
+    g.beginPath(); g.moveTo(cx - R * 0.03, cy); g.lineTo(cx + R * 0.03, cy); g.moveTo(cx, cy - R * 0.03); g.lineTo(cx, cy + R * 0.03); g.strokeStyle = '#333'; g.stroke();
+  } else {
+    const gr = g.createRadialGradient(cx, cy, R * 0.1, cx, cy, R); gr.addColorStop(0, '#d6b07a'); gr.addColorStop(1, '#a57a45'); g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.fillStyle = gr; g.fill();
+    g.strokeStyle = 'rgba(90,55,20,.35)'; for (let k = 1; k < 24; k++) { g.lineWidth = 1 + (k % 3); g.beginPath(); g.arc(cx + Math.sin(k) * 3, cy + Math.cos(k) * 3, R * k / 24, 0, Math.PI * 2); g.stroke(); }
+    for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2 + 0.3; g.strokeStyle = 'rgba(60,35,10,.45)'; g.lineWidth = 2; g.beginPath(); g.moveTo(cx + Math.cos(a) * R * 0.3, cy + Math.sin(a) * R * 0.3); g.lineTo(cx + Math.cos(a + 0.05) * R * 0.95, cy + Math.sin(a + 0.05) * R * 0.95); g.stroke(); }
+    for (const [r, c] of [[0.8, '#1d1d1d'], [0.6, '#c8202f'], [0.4, '#1d1d1d'], [0.2, '#2f74c8']]) { g.beginPath(); g.arc(cx, cy, R * r, 0, Math.PI * 2); g.strokeStyle = c; g.lineWidth = R * 0.035; g.stroke(); }
+    g.beginPath(); g.arc(cx, cy, R * 0.12, 0, Math.PI * 2); g.fillStyle = '#2f74c8'; g.fill();
+    g.beginPath(); g.arc(cx, cy, R, 0, Math.PI * 2); g.strokeStyle = '#3a2412'; g.lineWidth = R * 0.05; g.stroke();
+  }
+}
+if (typeof window !== 'undefined') window.FELT_TARGET = drawTarget5;
+function range5(mode) {
+  const { brass } = mat5(), xs = mode === 'axe' ? [-41, -31.5] : [31.5, 41], cx = (xs[0] + xs[1]) / 2, Z = WALL_Z + 0.25;
+  const g = new THREE.Group(); g.position.set(cx, UP5, Z); g.userData = { kind: mode, label: mode === 'axe' ? 'AXE THROWING' : 'ARCHERY', lvl: 1 }; add(g); picks.push(g);
+  const tex = targetTex5(mode), metal = new THREE.MeshStandardMaterial({ color: 0x1a1c20, roughness: 0.5, metalness: 0.7 });
+  const plank = floorTexOf((c, w, h) => { for (let i = 0; i < 8; i++) { c.fillStyle = ['#6b4a2c', '#5e3f24', '#73502f', '#664628'][i % 4]; c.fillRect(i * w / 8, 0, w / 8, h); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(i * w / 8, 0, 2, h); } noise(c, w, h, 4000, 0.06); });
+  for (const x of xs) {
+    const lx = x - cx;
+    const lane = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 4.2), repMat(plank, 3.6, 4.2, 2.2)); lane.rotation.x = -Math.PI / 2; lane.position.set(lx, 0.02, 2.1); g.add(lane);
+    const line = new THREE.Mesh(new THREE.BoxGeometry(3.6, 0.02, 0.08), mode === 'axe' ? new THREE.MeshBasicMaterial({ color: 0xc8202f }) : brass); line.position.set(lx, 0.03, 4.4); g.add(line);
+    if (mode === 'axe') {
+      const back = new THREE.Mesh(new THREE.BoxGeometry(3.2, 3.4, 0.2), new THREE.MeshStandardMaterial({ color: 0x4a3220, roughness: 0.9 })); back.position.set(lx, 1.9, 0.05); g.add(back);
+      for (let k = 0; k < 5; k++) { const pl = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.62, 0.05), new THREE.MeshStandardMaterial({ color: k % 2 ? 0x6a4a2c : 0x5c3f24, roughness: 0.9 })); pl.position.set(lx, 0.55 + k * 0.66, 0.18); g.add(pl); }
+      const bd = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.16, 48), new THREE.MeshStandardMaterial({ color: 0x8a5e32, roughness: 0.8 })); bd.rotation.x = Math.PI / 2; bd.position.set(lx, 1.75, 0.3); g.add(bd);
+      const face = new THREE.Mesh(new THREE.CircleGeometry(0.88, 64), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); face.position.set(lx, 1.75, 0.39); g.add(face);
+      // a couple of axes stuck in the board
+      for (const [ax, ay, rz] of [[0.25, 1.95, 0.5], [-0.35, 1.5, -0.3]]) { const hd = new THREE.Group(); hd.position.set(lx + ax, ay, 0.4); hd.rotation.z = rz; g.add(hd);
+        const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.75, 8), new THREE.MeshStandardMaterial({ color: 0x8b5a2b, roughness: 0.7 })); handle.rotation.x = Math.PI / 2; handle.position.z = 0.4; hd.add(handle);
+        const blade = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.03), new THREE.MeshStandardMaterial({ color: 0xc9ced6, metalness: 0.9, roughness: 0.25 })); blade.position.set(0, 0.05, 0.05); hd.add(blade); }
+      // cage: black posts and mesh between the lanes
+      for (const sx of [-1.85, 1.85]) {
+        const post = new THREE.Mesh(new THREE.BoxGeometry(0.1, 3.4, 0.1), metal); post.position.set(lx + sx, 1.7, 4.2); g.add(post);
+        const mesh = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 3.2), new THREE.MeshStandardMaterial({ color: 0x15171a, transparent: true, opacity: 0.45, side: THREE.DoubleSide, roughness: 0.6, metalness: 0.6 })); mesh.rotation.y = Math.PI / 2; mesh.position.set(lx + sx, 1.7, 2.1); g.add(mesh);
+        const top = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.08, 4.3), metal); top.position.set(lx + sx, 3.35, 2.1); g.add(top);
+        solids.push({ x: cx + lx + sx, z: Z + 2.1, rx: 0.08, rz: 2.15, lvl: 1 });
+      }
+    } else {
+      // a straw boss on an easel with the target face
+      const boss = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.85, 0.45, 40), new THREE.MeshStandardMaterial({ color: 0xc9a35a, roughness: 1 })); boss.rotation.x = Math.PI / 2; boss.position.set(lx, 1.55, 1.0); boss.rotation.z = 0; g.add(boss);
+      const face = new THREE.Mesh(new THREE.CircleGeometry(0.75, 64), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); face.position.set(lx, 1.55, 1.24); g.add(face);
+      for (const sx of [-0.6, 0.6]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.5, 0.08), new THREE.MeshStandardMaterial({ color: 0x6b4a2c })); leg.position.set(lx + sx, 1.2, 1.05); leg.rotation.x = -0.12; g.add(leg); }
+      const leg3 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.4, 0.08), new THREE.MeshStandardMaterial({ color: 0x6b4a2c })); leg3.position.set(lx, 1.1, 0.5); leg3.rotation.x = 0.35; g.add(leg3);
+      for (const [ax, ay] of [[0.12, 1.62], [-0.2, 1.4], [0.3, 1.3]]) { const ar = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.7, 6), new THREE.MeshStandardMaterial({ color: 0x2a2a2a })); ar.rotation.x = Math.PI / 2; ar.position.set(lx + ax, ay, 1.55); g.add(ar);
+        const fl = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, 0.12), new THREE.MeshStandardMaterial({ color: 0xd8342c })); fl.position.set(lx + ax, ay, 1.85); g.add(fl); }
+      // hay bales either side and a bow rack by the line
+      for (const sx of [-1.6, 1.6]) { const hay = new THREE.Mesh(new RoundedBoxGeometry(0.9, 0.55, 1.4, 2, 0.08), new THREE.MeshStandardMaterial({ color: 0xc9a35a, roughness: 1 })); hay.position.set(lx + sx, 0.28, 0.9); g.add(hay); }
+      solids.push({ x: cx + lx, z: Z + 1.0, rx: 1.9, rz: 0.9, lvl: 1 });
+    }
+    const lamp = new THREE.SpotLight(0xffe2b0, lite ? 0 : 60, 12, 0.5, 0.5, 1.5); lamp.position.set(cx + lx, UP5 + 4.5, Z + 4.4); lamp.target.position.set(cx + lx, UP5 + 1.6, Z); if (!lite) scene.add(lamp, lamp.target);
+  }
+  sign(mode === 'axe' ? 'AXE THROWING' : 'ARCHERY', cx, UP5 + 4.6, Z + 0.1, mode === 'axe' ? '#ff9a6b' : '#7fe0d6', 4.4);
+  hoverRing(g, 4.5, 1.6);
+  shadowy(g); return g;
+}
+// the overlook: high tables and stools along the bridge rail, a pair of potted palms, a telescope-style viewer
+function overlook5() {
+  const { brass } = mat5(), wood = M.wood;
+  for (const x of [-12.5, -4.5, 4.5, 12.5]) {
+    inst('ol5top', () => new THREE.CylinderGeometry(0.55, 0.55, 0.06, 28), wood, M4(x, UP5 + 1.08, -30.4));
+    inst('ol5leg', () => new THREE.CylinderGeometry(0.05, 0.05, 1.05, 10), brass, M4(x, UP5 + 0.53, -30.4), { noShadow: true });
+    inst('ol5base', () => new THREE.CylinderGeometry(0.3, 0.3, 0.04, 20), brass, M4(x, UP5 + 0.02, -30.4), { noShadow: true });
+    for (const dx of [-0.85, 0.85]) { inst('ol5stool', () => new THREE.CylinderGeometry(0.24, 0.22, 0.1, 20), M.leather, M4(x + dx, UP5 + 0.78, -30.6)); inst('ol5sleg', () => new THREE.CylinderGeometry(0.03, 0.03, 0.75, 8), brass, M4(x + dx, UP5 + 0.38, -30.6), { noShadow: true }); }
+    solids.push({ x, z: -30.4, r: 1.15, lvl: 1 });
+  }
+  const pot = new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.35, metalness: 0.3 }), leaf = new THREE.MeshStandardMaterial({ color: 0x2f6e45, roughness: 0.8 });
+  for (const [x, z] of [[-15, -34], [15, -34], [-46, 2.6], [46, 2.6], [-46, -38.6], [46, -38.6], [-20, -38.6], [20, -38.6]]) {
+    inst('apot', () => new THREE.CylinderGeometry(0.75, 0.55, 1.1, 24), pot, M4(x, UP5 + 0.55, z));
+    for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2; inst('aleaf', () => new THREE.IcosahedronGeometry(0.5, 0), leaf, M4(x + Math.cos(a) * 0.35, UP5 + 1.5 + (k % 3) * 0.28, z + Math.sin(a) * 0.35, k, k * 2, 0, 1, 1.4, 1)); }
+    solids.push({ x, z, rx: 0.8, rz: 0.8, lvl: 1 });
+  }
+  // framed art along the wings and benches to sit and look down on the floor
+  const artCols = ['#2b4a6b', '#6b2b3a', '#2b6b55', '#6b5a2b', '#3a2b6b'];
+  let k = 0;
+  for (const sx of [-1, 1]) for (const z of [-30, -22, -10, -2]) {
+    const x = sx * (WALL_X - 0.12), c = artCols[k++ % artCols.length];
+    const fr = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.0, 2.8), brass); fr.position.set(x, UP5 + 2.4, z); add(fr);
+    const art = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.8), new THREE.MeshStandardMaterial({ map: canvasTex(256, 180, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, c); gr.addColorStop(1, '#111'); g.fillStyle = gr; g.fillRect(0, 0, w, h); for (let i = 0; i < 9; i++) { g.strokeStyle = `rgba(233,201,138,${0.2 + Math.random() * 0.4})`; g.lineWidth = 2 + Math.random() * 5; g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 20 + Math.random() * 60, 0, Math.PI * (0.5 + Math.random())); g.stroke(); } }), roughness: 0.7 }));
+    art.position.set(x - sx * 0.05, UP5 + 2.4, z); art.rotation.y = -sx * Math.PI / 2; add(art);
+    if (z === -22 || z === -2) { inst('bn5', () => new RoundedBoxGeometry(0.7, 0.45, 2.2, 2, 0.08), M.leather, M4(sx * (WALL_X - 2.6), UP5 + 0.45, z)); solids.push({ x: sx * (WALL_X - 2.6), z, rx: 0.45, rz: 1.2, lvl: 1 }); }
+  }
+}
+
+// ---------- main-floor dressing: wall sconces, jackpot boards over the slot pods, art, velvet ropes ----------
+function decor5() {
+  const { brass, glow } = mat5();
+  const shade = new THREE.MeshStandardMaterial({ color: 0xfff1d6, emissive: 0xffd9a0, emissiveIntensity: 1.4, roughness: 0.6 });
+  // sconces every few metres along the walls at head height (two per bay, between the columns)
+  const sc = (x, z, ry) => {
+    inst('sc5plate', () => new RoundedBoxGeometry(0.34, 0.6, 0.06, 2, 0.02), brass, M4(x, 3.0, z, 0, ry, 0));
+    inst('sc5arm', () => new THREE.CylinderGeometry(0.025, 0.025, 0.35, 8), brass, M4(x + Math.sin(ry) * 0.18, 3.0, z + Math.cos(ry) * 0.18, Math.PI / 2, ry, 0), { noShadow: true });
+    inst('sc5shade', () => new THREE.CylinderGeometry(0.12, 0.2, 0.32, 18, 1, true), shade, M4(x + Math.sin(ry) * 0.36, 3.22, z + Math.cos(ry) * 0.36, 0, ry, 0), { noShadow: true });
+  };
+  for (let z = -27; z <= 33; z += 6) { if (z > -31 && z < 3) { sc(-WALL_X + 0.08, z, Math.PI / 2); } sc(WALL_X - 0.08, z, -Math.PI / 2); if (z > 3) sc(-WALL_X + 0.08, z, Math.PI / 2); }
+  for (const x of [-42, -30, -18, 18, 30, 42]) sc(x, FRONT_Z + 0.02, Math.PI);
+  // progressive jackpot boards over each slot pod: a lit two-sided sign whose number keeps climbing
+  const boards = [];
+  [[30.5, -21, 'FELT 777'], [41.5, -21, 'DIAMOND'], [30.5, -7, 'LUCKY 7s'], [41.5, -7, 'GOLD RUSH']].forEach(([x, z, nm], i) => {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 160; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const b = { c, t, nm, v: 25000 + i * 13750 + Math.floor(Math.random() * 4000), col: ['#ff4f6b', '#7fe0d6', '#ffd66b', '#b38cff'][i] }; boards.push(b);
+    for (const ry of [Math.PI / 2, -Math.PI / 2]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.06), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); f.position.set(x + (ry > 0 ? 0.11 : -0.11), 4.3, z); f.rotation.y = ry; add(f); }
+    const box = new THREE.Mesh(new RoundedBoxGeometry(0.2, 1.25, 3.6, 2, 0.05), M.wood); box.position.set(x, 4.3, z); add(box);
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.7, 10), brass); pole.position.set(x, 3.0, z); add(pole);
+  });
+  const drawB = b => { const g = b.c.getContext('2d'), w = b.c.width, h = b.c.height; g.fillStyle = '#07080c'; g.fillRect(0, 0, w, h);
+    g.strokeStyle = b.col; g.lineWidth = 6; g.strokeRect(6, 6, w - 12, h - 12);
+    g.fillStyle = b.col; g.font = '800 34px Inter, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(b.nm + ' · JACKPOT', w / 2, 44);
+    g.fillStyle = '#fff3c8'; g.font = '800 64px Inter, Arial'; g.shadowColor = b.col; g.shadowBlur = 16; g.fillText(b.v.toLocaleString('en-US'), w / 2, 108); g.shadowBlur = 0; b.t.needsUpdate = true; };
+  boards.forEach(drawB);
+  let lastB = 0; anim.push(t => { if (t - lastB < 1600) return; lastB = t; boards.forEach(b => { b.v += 3 + Math.floor(Math.random() * 40); drawB(b); }); });
+  // framed art on the right wall under the wing, beside the slot pods
+  const artCols = ['#3a2350', '#1f3b5a', '#5a2a1f'];
+  [-25, -14, -1].forEach((z, k) => {
+    const fr = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.1, 3.0), brass); fr.position.set(WALL_X - 0.1, 3.4, z); add(fr);
+    const art = new THREE.Mesh(new THREE.PlaneGeometry(2.8, 1.9), new THREE.MeshStandardMaterial({ roughness: 0.7, map: canvasTex(320, 220, (g, w, h) => { const gr = g.createRadialGradient(w * 0.4, h * 0.4, 10, w / 2, h / 2, w * 0.7); gr.addColorStop(0, '#e9c98a'); gr.addColorStop(0.35, artCols[k]); gr.addColorStop(1, '#0b0b10'); g.fillStyle = gr; g.fillRect(0, 0, w, h); for (let i = 0; i < 12; i++) { g.strokeStyle = `rgba(255,236,200,${0.1 + Math.random() * 0.3})`; g.lineWidth = 1 + Math.random() * 3; g.beginPath(); g.moveTo(Math.random() * w, Math.random() * h); g.bezierCurveTo(Math.random() * w, Math.random() * h, Math.random() * w, Math.random() * h, Math.random() * w, Math.random() * h); g.stroke(); } }) }));
+    art.position.set(WALL_X - 0.15, 3.4, z); art.rotation.y = -Math.PI / 2; add(art);
+  });
+  // velvet ropes at the poker room door and in front of the Grand Wheel
+  const velvet = new THREE.MeshStandardMaterial({ color: 0x7a1020, roughness: 0.7 });
+  const rope = (pts) => { for (let i = 0; i < pts.length; i++) { const [x, z] = pts[i]; inst('vr5post', () => new THREE.CylinderGeometry(0.05, 0.07, 1.0, 12), brass, M4(x, 0.5, z), { noShadow: true }); inst('vr5base', () => new THREE.CylinderGeometry(0.2, 0.22, 0.05, 18), brass, M4(x, 0.03, z), { noShadow: true }); inst('vr5top', () => new THREE.SphereGeometry(0.08, 12, 8), brass, M4(x, 1.02, z), { noShadow: true });
+      if (i) { const [px, pz] = pts[i - 1], mx = (x + px) / 2, mz = (z + pz) / 2, L = Math.hypot(x - px, z - pz); const curve = new THREE.QuadraticBezierCurve3(new THREE.Vector3(px, 0.92, pz), new THREE.Vector3(mx, 0.6, mz), new THREE.Vector3(x, 0.92, z)); const m = new THREE.Mesh(new THREE.TubeGeometry(curve, 12, 0.035, 6, false), velvet); add(m); void L; } } };
+  rope([[-24.3, -15.2], [-21.5, -15.2]]); rope([[-24.3, -4.8], [-21.5, -4.8]]);
+for (const z of [-15.2, -4.8]) solids.push({ x: -22.9, z, rx: 1.45, rz: 0.12 });
+}
+
+// for tests: flood both floors' walk grids from the doors / the bridge and count what you can't get to
+function navReach5() {
+  const out = {};
+  for (const [lv, sx, sz] of [[0, 0, 30], [1, 0, -31.5]]) {
+    const N = navBuild(lv), seen = new Uint8Array(N.nx * N.nz), [i0, j0] = navCell(sx, sz); let st = navNearestIn(N, i0, j0), n = 0, tot = 0;
+    if (lv === 0) NAV = N;
+    const q = st ? [st[1] * N.nx + st[0]] : []; if (st) seen[q[0]] = 1;
+    while (q.length) { const c = q.pop(); n++; const ci = c % N.nx, cj = (c / N.nx) | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ii = ci + a, jj = cj + b; if (ii < 0 || jj < 0 || ii >= N.nx || jj >= N.nz) continue; const k = jj * N.nx + ii; if (N.free[k] && !seen[k]) { seen[k] = 1; q.push(k); } } }
+    const isl = []; for (let k = 0; k < N.free.length; k++) if (N.free[k]) { tot++; if (!seen[k]) isl.push([+(N.x0 + (k % N.nx + 0.5) * N.cs).toFixed(1), +(N.z0 + (((k / N.nx) | 0) + 0.5) * N.cs).toFixed(1)]); }
+    out[lv ? 'up' : 'floor'] = { free: tot, reach: n, cut: isl.length, sample: isl.slice(0, 8) };
+  }
+  NAV1 = null; NAV = null; return out;
+}
+function navNearestIn(N, i, j) { if (N.free[j * N.nx + i]) return [i, j]; for (let r = 1; r < 12; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) { const a = i + di, b = j + dj; if (a >= 0 && b >= 0 && a < N.nx && b < N.nz && N.free[b * N.nx + a]) return [a, b]; } return null; }
+window.FELT_CASINO = { treeFocus, orderDrink, get v5() { return G5ON; }, get atBar() { return !!barMine; }, get crowd5() { return C5 ? C5.list.map(g => ({ name: g.name, x: +g.x.toFixed(2), h: +(g.h || 0).toFixed(2), z: +g.z.toFixed(2), act: g.act ? g.act.kind : null, walking: !!g.path })) : []; }, setCrowd, get crowd() { return crowd.map(c => ({ name: c.name, sit: !!c.sit, x: +c.pos.x.toFixed(2), z: +c.pos.z.toFixed(2), walking: !!c.path })); }, mount, unmount, setTheme, setLive, setMe, goHome, hold, focusShop, spinWheel, snapshot, avatar, screenOf, pan: x => { panTarget = Math.max(-16, Math.min(16, x)); },
+  useProp() { const r = useProp(); if (r && opts.onProp) opts.onProp(r); return r; }, get prop() { return (me && me.userData.prop) || null; }, THEMES: Object.keys(THEMES).map(k => ({ key: k, name: THEMES[k].name })), get quality() { return { dpr: Q.dpr, bloom: Q.bloom && !!composer, shadows: !!(R && R.shadowMap.enabled), step: Q.step }; }, get roaming() { return !!roam; }, get mouseLook() { return locked(); }, get pos() { return me ? { x: +mePos.x.toFixed(2), y: +meY.toFixed(2), z: +mePos.z.toFixed(2), yaw: +roamYaw.toFixed(3), roam: !!roam, held: camHeld, bd: !!bd, walk: !!walk, anim: !!camAnim, shop: shopFocus, seated } : null; }, set yaw(v) { roamYaw = +v || 0; }, setLeaders(l) { leadersDraw(l); }, pathDebug(kind, game) { const o = picks.find(p => p.userData.kind === kind && (!game || p.userData.game === game)); if (!o) return null; return pathTo(standPoint(o)).map(v => [+v.x.toFixed(1), +v.y.toFixed(1), +v.z.toFixed(1)]); }, teleport(x, z, y) { meY = y || 0; mePos.set(x, 0, z); if (me) me.position.set(x, meY, z); unstick(); }, standAt(kind, game) { const o = picks.find(p => p.userData.kind === kind && (!game || p.userData.game === game)); if (!o) return null; const d = standPoint(o); meY = d.y; d.y = 0; mePos.copy(d); if (me) me.position.set(d.x, meY, d.z); unstick(); const w = new THREE.Vector3(); o.getWorldPosition(w); roamYaw = Math.atan2(-(w.x - mePos.x), -(w.z - mePos.z)); return { x: mePos.x, z: mePos.z }; }, get obstacles() { return obstacles().map(o => o.box ? { x: +o.x.toFixed(2), z: +o.z.toFixed(2), rx: +o.rx.toFixed(2), rz: +o.rz.toFixed(2), lvl: o.lvl || 0 } : { x: +o.x.toFixed(2), z: +o.z.toFixed(2), r: +o.r.toFixed(2), lvl: o.lvl || 0 }); }, navReach() { return G5ON ? navReach5() : null; }, get bounds() { return { WALL_X, WALL_Z, FRONT_Z }; }, setGifts, giftArt,  backdrop, lookAround, seatPeople, tableToScreen, tableBox, setInset, tableNum(code) { const o = code && picks.find(p => p.userData.kind === 'table' && p.userData.code === code); return o ? o.userData.num || null : null; }, get mountedOn() { return mounted; }, setStick, useNear, get meshes() { const m = {}; scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isSprite || o.isLine) && o.visible) { let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; const k = (top.userData.kind || top.userData.inst || top.type) + ":" + (o.geometry ? o.geometry.type : o.type); m[k] = (m[k] || 0) + 1; } }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 40); }, get stats() { if (R) { R.info.autoReset = false; R.info.reset(); R.render(scene, cam); R.info.autoReset = true; } return R ? { calls: R.info.render.calls, tris: R.info.render.triangles, geos: R.info.memory.geometries, tex: R.info.memory.textures, progs: R.info.programs ? R.info.programs.length : 0, lights: (() => { let n = 0; scene.traverse(o => { if (o.isLight) n++; }); return n; })(), shadowLights: (() => { let n = 0; scene.traverse(o => { if (o.isLight && o.castShadow) n++; }); return n; })() } : null; }, debugCam(p, l, f) { if (roam) endRoam(); camAnim = null; camHeld = true; cam.position.set(p[0], p[1], p[2]); lookNow.set(l[0], l[1], l[2]); cam.fov = f || 55; cam.updateProjectionMatrix(); cam.lookAt(lookNow); needs = true; }, get bdInfo() { return bd && { pos: bd.pos.toArray().map(n => +n.toFixed(2)), yaw: bd.yaw, pitch: bd.pitch, fp: bd.fp, inset: viewInset, cam: cam.position.toArray().map(n => +n.toFixed(2)), seats: (bd.table.userData.seats || []).length, tp: new THREE.Vector3().setFromMatrixPosition(bd.table.userData.P).toArray() }; }, get busy() { return !!camAnim || !!walk || !!wheelSpin; }, get theme() { return themeKey; } };
 window.dispatchEvent(new Event('felt-casino-ready'));

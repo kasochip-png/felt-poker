@@ -372,7 +372,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     const streak = st.streak || 0, owned = st.owned || [], look = SHOP.cleanLook(st.look, owned, p.id);
     looks.set(p.id, look);
     const snap = await snapOf(pid, p, onTables).catch(() => null);
-    const ps = passOf(st), pass = { xp: ps.xp || 0, level: SHOP.passLevel(ps.xp), claimed: ps.claimed || [], spins: st.freeSpins || 0, boxes: st.boxes || 0, per: PASS.per, best: st.dartsBest || 0 };
+    const ps = passOf(st), pass = { xp: ps.xp || 0, level: SHOP.passLevel(ps.xp), claimed: ps.claimed || [], spins: st.freeSpins || 0, boxes: st.boxes || 0, per: PASS.per, best: st.dartsBest || 0, bestAxe: st.axeBest || 0, bestArch: st.archBest || 0 };
     return { pass, snap, gifts: giftsOf(st, Date.now()), player: p, onTables, nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
   }
 
@@ -601,11 +601,13 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     socket.on('comp.darts', wrap(async (m, cb) => {
       if (!socket.pid) return fail(cb, 'signed_out');
       const t = Date.now(); if (t - lastDarts < 4000) return fail(cb, 'Easy, grab your darts first.'); lastDarts = t;
-      const score = Math.max(0, Math.min(180, m.score | 0));
-      const p = await store.get(socket.pid), st = (p && p.stats) || {}, best = Math.max(st.dartsBest || 0, score);
-      await store.stat(socket.pid, { dartsBest: best, darts: (st.darts || 0) + 1 });
-      await addXP(socket.pid, Math.min(30, Math.round(score / 6)) + 5);
-      cb && cb(Object.assign({ score, best, newBest: score > (st.dartsBest || 0) }, await meOf(socket.pid)));
+      const game = m.game === 'axe' ? 'axe' : m.game === 'archery' ? 'archery' : 'darts', key = { darts: 'dartsBest', axe: 'axeBest', archery: 'archBest' }[game];
+      const score = Math.max(0, Math.min(game === 'darts' ? 180 : 30, m.score | 0));
+      const p = await store.get(socket.pid), st = (p && p.stats) || {}, best = Math.max(st[key] || 0, score);
+      await store.stat(socket.pid, { [key]: best, darts: (st.darts || 0) + 1 });
+      const xp = game === 'darts' ? Math.min(30, Math.round(score / 6)) + 5 : Math.min(30, score) + 5;
+      await addXP(socket.pid, xp);
+      cb && cb(Object.assign({ score, best, xp, newBest: score > (st[key] || 0) }, await meOf(socket.pid)));
     }));
     socket.on('comp.leaders', wrap(async (m, cb) => { cb && cb({ leaders: await store.leaderboard(25) }); }));
     socket.on('comp.create', wrap(async (m, cb) => {

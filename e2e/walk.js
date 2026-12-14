@@ -25,7 +25,7 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
   };
   const closeAll = async () => {
     for (let i = 0; i < 4; i++) {
-      const x = await p.$('#cmodal [data-c="close"], .czs [data-cz="back"], .czx');
+      const x = await p.$('[data-grand="go"], #cmodal [data-c="close"], .czs [data-cz="back"], .czx');
       if (!x) break; await x.click().catch(() => {}); await sleep(700);
     }
   };
@@ -36,7 +36,7 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
   // sign up
   await p.evaluate(() => document.querySelector('[data-cz="signin"]').click()); await sleep(500);
   await p.fill('#cName', 'Walker' + Math.floor(Math.random() * 999)); await p.fill('#cPin', '1234'); await p.click('[data-cz="signup"]');
-  await p.waitForSelector('.m-stimulus', { timeout: 8000 }).catch(() => {}); await closeAll(); await sleep(800);
+  await p.waitForSelector('.m-stimulus', { timeout: 8000 }).catch(() => {}); await closeAll(); await sleep(800); await sleep(1500); await closeAll();
   await canMove('fresh spawn');
   // strafe really goes sideways, turning keeps your spot
   { const a = await pos(); await walkFor('d', 600); const c = await pos(); const fwd = [-Math.sin(a.yaw), -Math.cos(a.yaw)], mv = [c.x - a.x, c.z - a.z], dot = (fwd[0] * mv[0] + fwd[1] * mv[1]) / (Math.hypot(...mv) || 1);
@@ -78,7 +78,7 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
   }
   // floor map: from the spawn, flood fill on a 0.5 grid using the game's own collision and see what's reachable
   const fl = await p.evaluate(() => {
-    const O = FELT_CASINO.obstacles, B = FELT_CASINO.bounds, R = 0.38;
+    const O = FELT_CASINO.obstacles.filter(o => o.lvl !== 1), B = FELT_CASINO.bounds, R = 0.38;
     const blocked = (x, z) => O.some(o => o.r != null ? Math.hypot(x - o.x, z - o.z) < o.r + R - 0.2 : Math.hypot(x - Math.max(o.x - o.rx, Math.min(o.x + o.rx, x)), z - Math.max(o.z - o.rz, Math.min(o.z + o.rz, z))) < R);
     const step = 0.5, xs = [], zs = []; for (let x = -B.WALL_X + 1; x <= B.WALL_X - 1; x += step) xs.push(+x.toFixed(2)); for (let z = B.WALL_Z + 1.2; z <= B.FRONT_Z - 1; z += step) zs.push(+z.toFixed(2));
     const free = xs.map(x => zs.map(z => !blocked(x, z))), seen = xs.map(() => zs.map(() => false));
@@ -88,6 +88,8 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
     const islands = []; free.forEach((c, i) => c.forEach((v, j) => { if (v && !seen[i][j]) islands.push([xs[i], zs[j]]); }));
     return { reach: n, free: tot, islands: islands.slice(0, 20), nIsl: islands.length };
   });
+  const nr = await p.evaluate(() => FELT_CASINO.navReach && FELT_CASINO.navReach());
+  if (nr) { console.log('nav grids', JSON.stringify(nr)); ok(nr.floor.cut < 30 && nr.up.cut < 30, 'both floors reachable on the walk grid (floor cut ' + nr.floor.cut + ', upstairs cut ' + nr.up.cut + ')'); }
   ok(fl.nIsl < 6, 'whole floor reachable (' + fl.reach + ' of ' + fl.free + ' open spots; cut-off spots: ' + fl.nIsl + ' ' + JSON.stringify(fl.islands.slice(0, 8)) + ')');
   console.log(fails ? fails + ' FAILED' : 'ALL PASSED');
   await b.close(); process.exit(fails ? 1 : 0);

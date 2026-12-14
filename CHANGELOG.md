@@ -2,6 +2,14 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.0 · The Grand Update (Dec 14, 2026)
+- Accounts rebuilt: full-screen sign-in (CZ.gate → .czsheet.gate), Postgres bank, signed device snapshot restore. Grand splash leads with it; old "What's new" modal only shows to signed-in players.
+- New menu: profile card (name, chips, Pass level) + tile grid.
+- FELT 5 floor (src/casino5.js, v5Wanted(): after RESET_AT or ?v5=1): Bellagio-style racetrack, poker room, slot pods, bar (stools, drinks), conservatory tree (click presents), Lounge (live leaderboard screen), darts, nav grid + A*.
+- Second story at UP5 = 6 m (ceilH 15): MEZZ5 galleries + overlook bridge, STAIRS5 (surf5 height rule, lvl-aware resolve/obstacles, navPath2 across floors), axe throwing + archery (range5, comp.darts {game}), overlook tables, art, benches; crowd uses both floors.
+- FELT Pass (SHOP.PASS, comp.pass/addXP), free spins (big pot = free spin), lucky boxes. Walk-in table bots (driver.walkIns, WALK_SCALE for tests); tables start with 1 bot (blackjack 0).
+- Season reset at RESET_AT (chips mode). Tests: e2e/v5flows.js, e2e/walkins.js, e2e/walk.js URL?v5=1.
+
 ## v4.11 · Invite friends, way bigger (Dec 13, 2026)
 - REF_HANDS 5, REF_BONUS 2500, REF_WELCOME 1500, REF_MAX 50; SHOP.REF_MILES (3/5/10 friends: chips + b_ruby/b_plat/b_diamond, gift-only).
 - New invite modal (reward track, stats, link + share); 3D inviteKiosk (pick kind 'invite') by the doors. e2e/comp.js checks the bonus from refer.bonus.
