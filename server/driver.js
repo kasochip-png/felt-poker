@@ -124,12 +124,15 @@ module.exports = function ({ docs, pushDoc, COMP, children }) {
   const WALK = new Map();
   const WS = +process.env.WALK_SCALE || 1; // tests speed the walk-ins up
   function walkIns(path, room, pres) {
-    if (!humansAround(room, pres)) return;
-    const code = room.code, w = WALK.get(code) || WALK.set(code, { next: Date.now() + (25000 + Math.random() * 40000) * WS, leave: Date.now() + (240000 + Math.random() * 300000) * WS }).get(code);
+    const code = room.code;
+    if (!humansAround(room, pres)) { const w0 = WALK.get(code); if (w0) w0.hum = false; return; }
+    const w = WALK.get(code) || WALK.set(code, { next: Date.now() + (12000 + Math.random() * 18000) * WS, leave: Date.now() + (240000 + Math.random() * 300000) * WS, hum: true }).get(code);
+    // a real player just sat down: someone from the floor wanders over soon
+    if (!w.hum) { w.hum = true; w.next = Math.min(w.next, Date.now() + (12000 + Math.random() * 18000) * WS); }
     const h = [...code].reduce((a, c) => a + c.charCodeAt(0), 0), target = room.game === 'poker' ? 4 + h % 2 : room.game === 'blackjack' ? 2 + h % 2 : 3;
     const seated = room.seats.filter(Boolean).length, now = Date.now();
     if (now >= w.next) {
-      w.next = now + (50000 + Math.random() * 100000) * WS;
+      w.next = now + (30000 + Math.random() * 45000) * WS;
       if (seated < target && room.seats.some(x => !x)) run(path, (cur, t) => { const i = FE.spreadEmpty(cur); if (i < 0) return null; const b = (cur.game === 'poker' && FE.rotateBot(cur, t)) || FE.makeBot(cur, t); b.skill = 'expert'; cur.seats[i] = b; FE.logMsg(cur, b.botName + ' sits down.'); return cur; });
     }
     const calm = room.phase === 'lobby' || room.phase === 'between' || room.phase === 'settled' || room.phase === 'betting' || (room.game === 'inbetween' && room.phase === 'reveal');
