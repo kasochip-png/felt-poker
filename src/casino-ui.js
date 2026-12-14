@@ -193,6 +193,14 @@ function czWhat(ud){
   if(ud.kind==='classic') return 'Classic FELT · casual tables and room codes';
   if(ud.kind==='private') return 'Private room · play with friends';
   if(ud.kind==='door') return 'Join this private room';
+  if(ud.kind==='axe') return 'Axe throwing · free, earns Pass XP';
+  if(ud.kind==='archery') return 'Archery · free, earns Pass XP';
+  if(ud.kind==='darts') return 'Darts · free, earns Pass XP';
+  if(ud.kind==='leaders') return 'Top players this season';
+  if(ud.kind==='bar') return 'The bar · drinks on the house';
+  if(ud.kind==='tree'||ud.kind==='gifts') return 'Holiday tree · open today’s present';
+  if(ud.kind==='lounge') return 'The lounge';
+  if(ud.kind==='pass') return 'FELT Pass';
   if(ud.game==='slots') return 'Slots';
   if(ud.game==='roulette') return 'Roulette';
   if(ud.game==='craps') return 'Craps';
