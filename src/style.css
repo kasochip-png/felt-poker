@@ -1184,3 +1184,4 @@ button.crx:active:not(:disabled){transform:scale(.97)}
 .rejoin-bar .btn{padding:7px 14px;font-size:13px}
 .rejoin-bar .rj-x{background:none;border:0;color:#aaa;font-size:20px;cursor:pointer;padding:0 4px}
 .net-slow{position:fixed;right:12px;bottom:12px;z-index:940;background:rgba(40,28,8,.92);border:1px solid #e9bd55;color:#ffe7a8;font:700 12px Inter,system-ui,sans-serif;padding:5px 10px;border-radius:12px;pointer-events:none}
+html.look3d body::after{content:'Drag or move the mouse to look · Scroll to pull back over the whole floor · Esc to return to the table';position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:50;padding:8px 14px;border-radius:999px;background:#0b0f18d0;border:1px solid #ffffff22;color:#e8e2d4;font:600 12.5px Inter,system-ui,sans-serif;pointer-events:none;white-space:nowrap}

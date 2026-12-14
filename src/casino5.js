@@ -748,7 +748,10 @@ const MEZZ5 = [
   { x0: 12.6, x1: 48, z0: -40, z1: -33.5 },     // back gallery, right (archery)
   { x0: -16, x1: 16, z0: -35, z1: -29.5 },      // the overlook bridge in front of the water wall
   { x0: -48, x1: -44, z0: -40, z1: 4 },         // left wing above the poker room
-  { x0: 44, x1: 48, z0: -40, z1: 4 }            // right wing above the slots
+  { x0: 44, x1: 48, z0: -40, z1: 4 },           // right wing above the slots
+  // landings at the top of each staircase, so walking straight up carries you onto the balcony
+  { x0: -31.5, x1: -28.5, z0: -33.5, z1: -30.5 },
+  { x0: 28.5, x1: 31.5, z0: -33.5, z1: -30.5 }
 ];
 // stairs run along the front of the back galleries: low end near the middle, high end out by the wings
 const STAIRS5 = [
@@ -786,7 +789,8 @@ function mezz5() {
   });
   // open edges: wooden fascia with a brass band and a warm cove line, and a glass rail with a brass handrail on top
   const edges = [
-    [-44, -28.5, -33.5, 'x'], [-26.5, -16, -33.5, 'x'], [16, 26.5, -33.5, 'x'], [28.5, 44, -33.5, 'x'],
+    [-44, -31.5, -33.5, 'x'], [-26.5, -16, -33.5, 'x'], [16, 26.5, -33.5, 'x'], [31.5, 44, -33.5, 'x'],
+    [-31.5, -28.5, -30.5, 'x'], [28.5, 31.5, -30.5, 'x'], [-33.5, -30.5, -31.5, 'z'], [-33.5, -30.5, 31.5, 'z'],
     [-16, 16, -29.5, 'x'], [-12.6, 12.6, -35, 'x'], [-33.5, -29.5, -16, 'z'], [-33.5, -29.5, 16, 'z'],
     [-33.5, 4, -44, 'z'], [-33.5, 4, 44, 'z'], [-48, -44, 4, 'x'], [44, 48, 4, 'x'],
     [-40, -35, -12.6, 'z'], [-40, -35, 12.6, 'z']
