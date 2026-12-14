@@ -1726,7 +1726,7 @@ function pathTo(dst) {
   return out;
 }
 function travel(o) {
-  unlockMouse(); if (roam) endRoam();
+  unlockMouse(); if (roam) endRoam(); if (G5ON) pkDrop();
   const ud = o.userData, dst = standPoint(o), path = pathTo(dst);
   let len = 0; for (let i = 1; i < path.length; i++) len += path[i].distanceTo(path[i - 1]);
   const dur = lite ? Math.min(1100, 400 + len * 18) : Math.min(2000, 700 + len * 28);
@@ -1777,12 +1777,12 @@ function obstacles() {
 }
 const ME_R = 0.38;
 // push a point out of everything it overlaps (also gets you out if you somehow ended up inside)
-function resolve(nx, nz, lv) {
+function resolve(nx, nz, lv, mine) {
   lv = lv || 0;
   // on a staircase: stay between the balustrades, so you never reach the top pressed into a rail post
   if (lv === 's' && G5ON) { const st = stairAt5(nx, nz); if (st) nz = Math.max(st.z0 + ME_R, Math.min(st.z1 - ME_R, nz)); }
   for (let pass = 0; pass < 3; pass++) for (const o of obstacles()) {
-    const ol = o.lvl || 0; if (lv === 's' || (ol !== lv && ol !== 2)) continue;
+    const ol = o.lvl || 0; if (lv === 's' || (ol !== lv && ol !== 2) || (mine && o.pk)) continue;   // (the parkour course handles its own sides for you)
     if (o.box) {
       const px = Math.max(o.x - o.rx, Math.min(o.x + o.rx, nx)), pz = Math.max(o.z - o.rz, Math.min(o.z + o.rz, nz)), dx = nx - px, dz = nz - pz, dd = Math.hypot(dx, dz);
       if (dd >= ME_R) continue;
@@ -1803,7 +1803,7 @@ function inputDir() {
 }
 function roamStep(t, dt) {
   const d = inputDir();
-  if (d.l < 0.01 && Math.abs(d.tx) < 0.01 && !roam) return false;
+  if (d.l < 0.01 && Math.abs(d.tx) < 0.01 && !roam && !pkJump) return false;
   if (!me || bd || shopFocus || (camAnim && !camAnim.home) || walk || wheelSpin || camHeld) return false;
   if (!roam) { roam = { cam: cam.position.clone(), look: lookNow.clone() }; if (seated) { standUp(); if (lastStand) { mePos.copy(lastStand); } } camAnim = null; unstick(); }
   const sec = Math.min(0.05, dt / 1000), sp = 7.5 * sec;
@@ -1812,16 +1812,18 @@ function roamStep(t, dt) {
   if (d.l > 0.01) {
     const cy = Math.cos(roamYaw), sy = Math.sin(roamYaw);
     const vx = (d.z * sy + d.x * cy) * sp, vz = (d.z * cy - d.x * sy) * sp;
-    let [nx, nz] = resolve(mePos.x + vx, mePos.z + vz, lvl5(meY));
-    if (G5ON) {   // stairs and the balcony: only move where there's a floor within a step of where you are
+    let [nx, nz] = resolve(mePos.x + vx, mePos.z + vz, lvl5(meY), true);
+    if (G5ON && pkWant(nx, nz)) [nx, nz] = pkMove(nx, nz, sec);   // jumping, falling, or on the Sky Run
+    else if (G5ON) {   // stairs and the balcony: only move where there's a floor within a step of where you are
       let y = surf5(nx, nz, meY);
       if (y == null) { y = surf5(nx, mePos.z, meY); if (y != null) nz = mePos.z; else { y = surf5(mePos.x, nz, meY); if (y != null) nx = mePos.x; else { nx = mePos.x; nz = mePos.z; y = meY; } } }
       meY = y;
     }
     mePos.set(nx, 0, nz);
-    me.position.set(mePos.x, meY + Math.abs(Math.sin(t * 0.018)) * 0.16 * d.l, mePos.z);
+    me.position.set(mePos.x, meY + (pkAir ? 0 : Math.abs(Math.sin(t * 0.018)) * 0.16 * d.l), mePos.z);
     roam.face = d.z > 0.3 ? null : Math.atan2(vx, vz);
-  } else { me.position.y = meY + (me.position.y - meY) * 0.8; roam.face = null; }
+  } else if (G5ON && pkWant(mePos.x, mePos.z)) { pkMove(mePos.x, mePos.z, sec); me.position.set(mePos.x, meY, mePos.z); roam.face = null; }
+  else { me.position.y = meY + (me.position.y - meY) * 0.8; roam.face = null; }
   { let dr = (roam && roam.face != null ? roam.face : roamYaw + Math.PI) - me.rotation.y; while (dr > Math.PI) dr -= Math.PI * 2; while (dr < -Math.PI) dr += Math.PI * 2; me.rotation.y += dr * (1 - Math.exp(-dt / 60)); }
   if (meTag) meTag.position.set(mePos.x, 2.5 + me.position.y, mePos.z);
   // follow camera: behind and above, turned by roamYaw
@@ -1830,7 +1832,7 @@ function roamStep(t, dt) {
   const el = 0.5 + roamPitch, hgt = 1.4 + Math.sin(el) * dist, flat = Math.cos(el) * dist;
   const off = new THREE.Vector3(Math.sin(roamYaw) * flat, hgt + meY, Math.cos(roamYaw) * flat), want = mePos.clone().add(off);
   // never let the follow camera leave the room (that's how you'd see through a wall)
-  want.x = Math.max(-WALL_X + 0.5, Math.min(WALL_X - 0.5, want.x)); want.z = Math.max(WALL_Z + 0.5, Math.min(FRONT_Z + 0.2, want.z)); want.y = Math.min(ceilH() - 0.5, want.y);
+  want.x = Math.max(-WALL_X + 0.5, Math.min(WALL_X - 0.5, want.x)); want.z = Math.max(WALL_Z + 0.5, Math.min(FRONT_Z + 0.2, want.z)); want.y = Math.min(ceilH() - 1.1, want.y);
   if (G5ON && inMezz5(want.x, want.z)) { if (meY < UP5 - 0.6) want.y = Math.min(want.y, UP5 - 0.9); else want.y = Math.max(want.y, UP5 + 1.0); }
   const kc = 1 - Math.exp(-dt / 55);
   cam.position.lerp(want, kc); lookNow.lerp(new THREE.Vector3(mePos.x - Math.sin(roamYaw) * 4, meY + 1.6 + roamPitch * 1.5, mePos.z - Math.cos(roamYaw) * 4), kc);
@@ -1851,7 +1853,7 @@ function roamStep(t, dt) {
   if (nb !== nearObj) { nearObj = nb; setHover(nb); if (opts.onNear) opts.onNear(nb ? pub(nb.userData) : null); }
   return true;
 }
-function unstick() { if (!me) return; if (G5ON && surf5(mePos.x, mePos.z, meY) == null) meY = 0; let [x, z] = resolve(mePos.x, mePos.z, lvl5(meY)); if (G5ON && surf5(x, z, meY) == null) { meY = 0; [x, z] = resolve(mePos.x, mePos.z, 0); } if (G5ON) meY = surf5(x, z, meY) || 0; mePos.set(x, 0, z); me.position.x = x; me.position.z = z; me.position.y = meY; }
+function unstick() { if (!me) return; if (G5ON && pkHold()) return; if (G5ON && surf5(mePos.x, mePos.z, meY) == null) meY = 0; let [x, z] = resolve(mePos.x, mePos.z, lvl5(meY)); if (G5ON && surf5(x, z, meY) == null) { meY = 0; [x, z] = resolve(mePos.x, mePos.z, 0); } if (G5ON) meY = surf5(x, z, meY) || 0; mePos.set(x, 0, z); me.position.x = x; me.position.z = z; me.position.y = meY; }
 function startRoam() { if (roam || !me) return; roam = { t: performance.now() }; unstick(); me.rotation.y = roamYaw + Math.PI; if (opts.onRoam) opts.onRoam(true); }
 function useNear() { if (roam && nearObj && !walk && !camAnim) { const o = nearObj; endRoam(); travel(o); return true; } return false; }
 function endRoam() { unlockMouse(); const was = !!roam; roam = null; if (nearObj) { nearObj = null; if (opts.onNear) opts.onNear(null); } if (was && opts.onRoam) opts.onRoam(false); }
@@ -1860,7 +1862,10 @@ function onKey(e) {
   const tg = e.target; if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT' || tg.isContentEditable)) return;
   const k = (e.key || '').toLowerCase(); const down = e.type === 'keydown';
   if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { keys[k] = down; if (down && opts.onRoam && !roam) opts.onRoam(true); e.preventDefault(); }
-  if (down && (k === 'e' || k === 'enter' || k === ' ') && roam) { if (useNear()) e.preventDefault(); }
+  if (down && (k === 'e' || k === 'enter') && roam) { if (useNear()) e.preventDefault(); }
+  if (k === ' ' && G5ON && me && !e.repeat) { if (down) { pkJumpNow(); if (opts.onRoam && !roam) opts.onRoam(true); } e.preventDefault(); }   // Space jumps
+  if (k === ' ' && !G5ON && down && roam) { if (useNear()) e.preventDefault(); }
+  if (down && k === 'c' && G5ON && !e.repeat) pkBack();
   if (down && k === 'f' && !e.repeat) { const r = useProp(); if (r && opts.onProp) opts.onProp(r); }
   if (down && k === 'q') roamYaw += 0.35; if (down && k === 'r') roamYaw -= 0.35;
   if (down && k === 'escape' && roam && performance.now() - unlockedAt > 400) { endRoam(); goHome(); }
@@ -2104,7 +2109,7 @@ function frame(t) {
   if (me && !walk && !seated && !roam) me.rotation.y += ((shopFocus ? 0.35 : 0) - me.rotation.y) * 0.08;
   if (T.grand) { const over = cam.position.y > ceilH() - 0.2; if (over !== ceilHidden) { ceilHidden = over; scene.traverse(o => { if (o.userData.ceil) o.visible = !over; }); } }
   if (C5) stepCrowd5(t, dt); else stepCrowd(t, dt);
-  stepPeers(dt); if (bubbles.length) stepBubbles(); stepPeople(t, dt);
+  stepPeers(dt); if (bubbles.length) stepBubbles(); stepPeople(t, dt); if (G5ON) stepPk(t);
   for (const f of anim) f(t);
   stepProps();
   fadeTags();
@@ -2198,5 +2203,5 @@ function screenOf(kind, game) {
 function snapshot() { if (composer) composer.render(); else R.render(scene, cam); return R.domElement.toDataURL('image/jpeg', 0.85); }
 
 window.FELT_CASINO = { get perf() { const n = PF.n || 1, r = { frames: PF.n, jsMs: +(PF.js / n).toFixed(2), renderMs: +(PF.gl / n).toFixed(2) }; PF.js = PF.gl = PF.n = 0; return r; }, get _dbg() { return { R, scene, cam, THREE, Q }; }, peerSay, triDebug() { const out = {}; scene.traverse(o => { if (!o.isMesh || !o.geometry) return; let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); const k = (top.userData.kind || top.userData.inst || top.name || top.type) + '/' + (g.type) + (o.isInstancedMesh ? '*' + o.count : ''); out[k] = (out[k] || 0) + n; }); return JSON.stringify(Object.entries(out).sort((a, b) => b[1] - a[1]).slice(0, 30).map(([k, v]) => [k, Math.round(v)])); }, topDebug() { const out = {}; for (const o of scene.children) { let n = 0; o.traverse(x => { if ((x.isMesh || x.isSprite) && x.visible) n++; }); const k = (picks.includes(o) ? 'pick:' + o.userData.kind : o.type + (o.userData.dyn ? ':dyn' : '') + (o.userData.statics ? ':statics' : '')) + (o.isMesh ? ':' + (o.isInstancedMesh ? 'inst' : 'mesh') : ''); out[k] = (out[k] || 0) + n; } return JSON.stringify(Object.entries(out).sort((a, b) => b[1] - a[1])); }, setPeers, get myPose() { return myPose(); }, get peers() { return [...peers.entries()].map(([id, e]) => ({ id, name: e.name, x: +e.av.position.x.toFixed(2), y: +e.av.position.y.toFixed(2), z: +e.av.position.z.toFixed(2), vis: e.av.visible })); }, treeFocus, orderDrink, get v5() { return G5ON; }, get atBar() { return !!barMine; }, get crowd5() { return C5 ? C5.list.map(g => ({ name: g.name, x: +g.x.toFixed(2), y: +(g.y || 0).toFixed(2), wait: Math.round(g.wait || 0), h: +(g.h || 0).toFixed(2), z: +g.z.toFixed(2), act: g.act ? g.act.kind : null, walking: !!g.path })) : []; }, setCrowd, get crowd() { return crowd.map(c => ({ name: c.name, sit: !!c.sit, x: +c.pos.x.toFixed(2), z: +c.pos.z.toFixed(2), walking: !!c.path })); }, mount, unmount, setTheme, setLive, setMe, goHome, hold, focusShop, spinWheel, snapshot, avatar, screenOf, pan: x => { panTarget = Math.max(-16, Math.min(16, x)); },
-  useProp() { const r = useProp(); if (r && opts.onProp) opts.onProp(r); return r; }, get prop() { return (me && me.userData.prop) || null; }, THEMES: Object.keys(THEMES).map(k => ({ key: k, name: THEMES[k].name })), get quality() { return { dpr: Q.dpr, bloom: Q.bloom && !!composer, shadows: !!(R && R.shadowMap.enabled), step: Q.step }; }, get roaming() { return !!roam; }, get mouseLook() { return locked(); }, get pos() { return me ? { x: +mePos.x.toFixed(2), y: +meY.toFixed(2), z: +mePos.z.toFixed(2), yaw: +roamYaw.toFixed(3), roam: !!roam, held: camHeld, bd: !!bd, walk: !!walk, anim: !!camAnim, shop: shopFocus, seated } : null; }, set yaw(v) { roamYaw = +v || 0; }, setLeaders(l) { leadersDraw(l); }, pathDebug(kind, game) { const o = picks.find(p => p.userData.kind === kind && (!game || p.userData.game === game)); if (!o) return null; return pathTo(standPoint(o)).map(v => [+v.x.toFixed(1), +v.y.toFixed(1), +v.z.toFixed(1)]); }, teleport(x, z, y) { meY = y || 0; mePos.set(x, 0, z); if (me) me.position.set(x, meY, z); unstick(); }, standAt(kind, game) { const o = picks.find(p => p.userData.kind === kind && (!game || p.userData.game === game)); if (!o) return null; const d = standPoint(o); meY = d.y; d.y = 0; mePos.copy(d); if (me) me.position.set(d.x, meY, d.z); unstick(); const w = new THREE.Vector3(); o.getWorldPosition(w); roamYaw = Math.atan2(-(w.x - mePos.x), -(w.z - mePos.z)); return { x: mePos.x, z: mePos.z }; }, get obstacles() { return obstacles().map(o => o.box ? { x: +o.x.toFixed(2), z: +o.z.toFixed(2), rx: +o.rx.toFixed(2), rz: +o.rz.toFixed(2), lvl: o.lvl || 0 } : { x: +o.x.toFixed(2), z: +o.z.toFixed(2), r: +o.r.toFixed(2), lvl: o.lvl || 0 }); }, navReach() { return G5ON ? navReach5() : null; }, get bounds() { return { WALL_X, WALL_Z, FRONT_Z }; }, setGifts, giftArt,  backdrop, lookAround, seatPeople, tableToScreen, tableBox, setInset, tableNum(code) { const o = code && picks.find(p => p.userData.kind === 'table' && p.userData.code === code); return o ? o.userData.num || null : null; }, get mountedOn() { return mounted; }, setStick, useNear, get meshes() { const m = {}; scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isSprite || o.isLine) && o.visible) { let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; const k = (top.userData.kind || top.userData.inst || top.type) + ":" + (o.geometry ? o.geometry.type : o.type); m[k] = (m[k] || 0) + 1; } }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 40); }, get stats() { if (R) { R.info.autoReset = false; R.info.reset(); R.render(scene, cam); R.info.autoReset = true; } return R ? { calls: R.info.render.calls, tris: R.info.render.triangles, geos: R.info.memory.geometries, tex: R.info.memory.textures, progs: R.info.programs ? R.info.programs.length : 0, lights: (() => { let n = 0; scene.traverse(o => { if (o.isLight) n++; }); return n; })(), shadowLights: (() => { let n = 0; scene.traverse(o => { if (o.isLight && o.castShadow) n++; }); return n; })() } : null; }, debugCam(p, l, f) { if (roam) endRoam(); camAnim = null; camHeld = true; cam.position.set(p[0], p[1], p[2]); lookNow.set(l[0], l[1], l[2]); cam.fov = f || 55; cam.updateProjectionMatrix(); cam.lookAt(lookNow); needs = true; }, get bdInfo() { return bd && { pos: bd.pos.toArray().map(n => +n.toFixed(2)), yaw: bd.yaw, pitch: bd.pitch, fp: bd.fp, inset: viewInset, cam: cam.position.toArray().map(n => +n.toFixed(2)), seats: (bd.table.userData.seats || []).length, tp: new THREE.Vector3().setFromMatrixPosition(bd.table.userData.P).toArray() }; }, get busy() { return !!camAnim || !!walk || !!wheelSpin; }, get theme() { return themeKey; } };
+  useProp() { const r = useProp(); if (r && opts.onProp) opts.onProp(r); return r; }, get prop() { return (me && me.userData.prop) || null; }, THEMES: Object.keys(THEMES).map(k => ({ key: k, name: THEMES[k].name })), get quality() { return { dpr: Q.dpr, bloom: Q.bloom && !!composer, shadows: !!(R && R.shadowMap.enabled), step: Q.step }; }, get roaming() { return !!roam; }, get mouseLook() { return locked(); }, get pos() { return me ? { x: +mePos.x.toFixed(2), y: +meY.toFixed(2), z: +mePos.z.toFixed(2), yaw: +roamYaw.toFixed(3), roam: !!roam, held: camHeld, bd: !!bd, walk: !!walk, anim: !!camAnim, shop: shopFocus, seated } : null; }, set yaw(v) { roamYaw = +v || 0; }, setLeaders(l) { leadersDraw(l); }, pkSet(best, top) { PK5.best = best || 0; PK5.top = top || []; pkHud(); }, get pk() { return G5ON ? { list: PK5.list.map(p => ({ x: +p.x.toFixed(2), z: +p.z.toFixed(2), top: p.top, r: p.r || 0, rx: p.rx || 0, rz: p.rz || 0, ry: p.ry || 0, kind: p.kind })), stand: pkStand ? PK5.list.indexOf(pkStand) : -1, air: pkAir, y: +meY.toFixed(2), run: PK5.run ? { cp: PK5.run.cp ? PK5.run.cp.n : 0, done: PK5.run.done == null ? null : Math.round(PK5.run.done), fell: PK5.run.fell } : null, best: PK5.best } : null; }, pkJump() { pkJumpNow(); if (opts.onRoam && !roam) opts.onRoam(true); }, pkBack, pathDebug(kind, game) { const o = picks.find(p => p.userData.kind === kind && (!game || p.userData.game === game)); if (!o) return null; return pathTo(standPoint(o)).map(v => [+v.x.toFixed(1), +v.y.toFixed(1), +v.z.toFixed(1)]); }, teleport(x, z, y) { meY = y || 0; mePos.set(x, 0, z); if (me) me.position.set(x, meY, z); unstick(); }, standAt(kind, game) { const o = picks.find(p => p.userData.kind === kind && (!game || p.userData.game === game)); if (!o) return null; const d = standPoint(o); meY = d.y; d.y = 0; mePos.copy(d); if (me) me.position.set(d.x, meY, d.z); unstick(); const w = new THREE.Vector3(); o.getWorldPosition(w); roamYaw = Math.atan2(-(w.x - mePos.x), -(w.z - mePos.z)); return { x: mePos.x, z: mePos.z }; }, get obstacles() { return obstacles().map(o => o.box ? { x: +o.x.toFixed(2), z: +o.z.toFixed(2), rx: +o.rx.toFixed(2), rz: +o.rz.toFixed(2), lvl: o.lvl || 0 } : { x: +o.x.toFixed(2), z: +o.z.toFixed(2), r: +o.r.toFixed(2), lvl: o.lvl || 0 }); }, navReach() { return G5ON ? navReach5() : null; }, get bounds() { return { WALL_X, WALL_Z, FRONT_Z }; }, setGifts, giftArt,  backdrop, lookAround, seatPeople, tableToScreen, tableBox, setInset, tableNum(code) { const o = code && picks.find(p => p.userData.kind === 'table' && p.userData.code === code); return o ? o.userData.num || null : null; }, get mountedOn() { return mounted; }, setStick, useNear, get meshes() { const m = {}; scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isSprite || o.isLine) && o.visible) { let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; const k = (top.userData.kind || top.userData.inst || top.type) + ":" + (o.geometry ? o.geometry.type : o.type); m[k] = (m[k] || 0) + 1; } }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 40); }, get stats() { if (R) { R.info.autoReset = false; R.info.reset(); R.render(scene, cam); R.info.autoReset = true; } return R ? { calls: R.info.render.calls, tris: R.info.render.triangles, geos: R.info.memory.geometries, tex: R.info.memory.textures, progs: R.info.programs ? R.info.programs.length : 0, lights: (() => { let n = 0; scene.traverse(o => { if (o.isLight) n++; }); return n; })(), shadowLights: (() => { let n = 0; scene.traverse(o => { if (o.isLight && o.castShadow) n++; }); return n; })() } : null; }, debugCam(p, l, f) { if (roam) endRoam(); camAnim = null; camHeld = true; cam.position.set(p[0], p[1], p[2]); lookNow.set(l[0], l[1], l[2]); cam.fov = f || 55; cam.updateProjectionMatrix(); cam.lookAt(lookNow); needs = true; }, get bdInfo() { return bd && { pos: bd.pos.toArray().map(n => +n.toFixed(2)), yaw: bd.yaw, pitch: bd.pitch, fp: bd.fp, inset: viewInset, cam: cam.position.toArray().map(n => +n.toFixed(2)), seats: (bd.table.userData.seats || []).length, tp: new THREE.Vector3().setFromMatrixPosition(bd.table.userData.P).toArray() }; }, get busy() { return !!camAnim || !!walk || !!wheelSpin; }, get theme() { return themeKey; } };
 window.dispatchEvent(new Event('felt-casino-ready'));

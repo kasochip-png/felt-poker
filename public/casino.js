@@ -1726,7 +1726,7 @@ function pathTo(dst) {
   return out;
 }
 function travel(o) {
-  unlockMouse(); if (roam) endRoam();
+  unlockMouse(); if (roam) endRoam(); if (G5ON) pkDrop();
   const ud = o.userData, dst = standPoint(o), path = pathTo(dst);
   let len = 0; for (let i = 1; i < path.length; i++) len += path[i].distanceTo(path[i - 1]);
   const dur = lite ? Math.min(1100, 400 + len * 18) : Math.min(2000, 700 + len * 28);
@@ -1777,10 +1777,12 @@ function obstacles() {
 }
 const ME_R = 0.38;
 // push a point out of everything it overlaps (also gets you out if you somehow ended up inside)
-function resolve(nx, nz, lv) {
+function resolve(nx, nz, lv, mine) {
   lv = lv || 0;
+  // on a staircase: stay between the balustrades, so you never reach the top pressed into a rail post
+  if (lv === 's' && G5ON) { const st = stairAt5(nx, nz); if (st) nz = Math.max(st.z0 + ME_R, Math.min(st.z1 - ME_R, nz)); }
   for (let pass = 0; pass < 3; pass++) for (const o of obstacles()) {
-    const ol = o.lvl || 0; if (lv === 's' || (ol !== lv && ol !== 2)) continue;
+    const ol = o.lvl || 0; if (lv === 's' || (ol !== lv && ol !== 2) || (mine && o.pk)) continue;   // (the parkour course handles its own sides for you)
     if (o.box) {
       const px = Math.max(o.x - o.rx, Math.min(o.x + o.rx, nx)), pz = Math.max(o.z - o.rz, Math.min(o.z + o.rz, nz)), dx = nx - px, dz = nz - pz, dd = Math.hypot(dx, dz);
       if (dd >= ME_R) continue;
@@ -1801,7 +1803,7 @@ function inputDir() {
 }
 function roamStep(t, dt) {
   const d = inputDir();
-  if (d.l < 0.01 && Math.abs(d.tx) < 0.01 && !roam) return false;
+  if (d.l < 0.01 && Math.abs(d.tx) < 0.01 && !roam && !pkJump) return false;
   if (!me || bd || shopFocus || (camAnim && !camAnim.home) || walk || wheelSpin || camHeld) return false;
   if (!roam) { roam = { cam: cam.position.clone(), look: lookNow.clone() }; if (seated) { standUp(); if (lastStand) { mePos.copy(lastStand); } } camAnim = null; unstick(); }
   const sec = Math.min(0.05, dt / 1000), sp = 7.5 * sec;
@@ -1810,16 +1812,18 @@ function roamStep(t, dt) {
   if (d.l > 0.01) {
     const cy = Math.cos(roamYaw), sy = Math.sin(roamYaw);
     const vx = (d.z * sy + d.x * cy) * sp, vz = (d.z * cy - d.x * sy) * sp;
-    let [nx, nz] = resolve(mePos.x + vx, mePos.z + vz, lvl5(meY));
-    if (G5ON) {   // stairs and the balcony: only move where there's a floor within a step of where you are
+    let [nx, nz] = resolve(mePos.x + vx, mePos.z + vz, lvl5(meY), true);
+    if (G5ON && pkWant(nx, nz)) [nx, nz] = pkMove(nx, nz, sec);   // jumping, falling, or on the Sky Run
+    else if (G5ON) {   // stairs and the balcony: only move where there's a floor within a step of where you are
       let y = surf5(nx, nz, meY);
       if (y == null) { y = surf5(nx, mePos.z, meY); if (y != null) nz = mePos.z; else { y = surf5(mePos.x, nz, meY); if (y != null) nx = mePos.x; else { nx = mePos.x; nz = mePos.z; y = meY; } } }
       meY = y;
     }
     mePos.set(nx, 0, nz);
-    me.position.set(mePos.x, meY + Math.abs(Math.sin(t * 0.018)) * 0.16 * d.l, mePos.z);
+    me.position.set(mePos.x, meY + (pkAir ? 0 : Math.abs(Math.sin(t * 0.018)) * 0.16 * d.l), mePos.z);
     roam.face = d.z > 0.3 ? null : Math.atan2(vx, vz);
-  } else { me.position.y = meY + (me.position.y - meY) * 0.8; roam.face = null; }
+  } else if (G5ON && pkWant(mePos.x, mePos.z)) { pkMove(mePos.x, mePos.z, sec); me.position.set(mePos.x, meY, mePos.z); roam.face = null; }
+  else { me.position.y = meY + (me.position.y - meY) * 0.8; roam.face = null; }
   { let dr = (roam && roam.face != null ? roam.face : roamYaw + Math.PI) - me.rotation.y; while (dr > Math.PI) dr -= Math.PI * 2; while (dr < -Math.PI) dr += Math.PI * 2; me.rotation.y += dr * (1 - Math.exp(-dt / 60)); }
   if (meTag) meTag.position.set(mePos.x, 2.5 + me.position.y, mePos.z);
   // follow camera: behind and above, turned by roamYaw
@@ -1828,7 +1832,7 @@ function roamStep(t, dt) {
   const el = 0.5 + roamPitch, hgt = 1.4 + Math.sin(el) * dist, flat = Math.cos(el) * dist;
   const off = new THREE.Vector3(Math.sin(roamYaw) * flat, hgt + meY, Math.cos(roamYaw) * flat), want = mePos.clone().add(off);
   // never let the follow camera leave the room (that's how you'd see through a wall)
-  want.x = Math.max(-WALL_X + 0.5, Math.min(WALL_X - 0.5, want.x)); want.z = Math.max(WALL_Z + 0.5, Math.min(FRONT_Z + 0.2, want.z)); want.y = Math.min(ceilH() - 0.5, want.y);
+  want.x = Math.max(-WALL_X + 0.5, Math.min(WALL_X - 0.5, want.x)); want.z = Math.max(WALL_Z + 0.5, Math.min(FRONT_Z + 0.2, want.z)); want.y = Math.min(ceilH() - 1.1, want.y);
   if (G5ON && inMezz5(want.x, want.z)) { if (meY < UP5 - 0.6) want.y = Math.min(want.y, UP5 - 0.9); else want.y = Math.max(want.y, UP5 + 1.0); }
   const kc = 1 - Math.exp(-dt / 55);
   cam.position.lerp(want, kc); lookNow.lerp(new THREE.Vector3(mePos.x - Math.sin(roamYaw) * 4, meY + 1.6 + roamPitch * 1.5, mePos.z - Math.cos(roamYaw) * 4), kc);
@@ -1849,7 +1853,7 @@ function roamStep(t, dt) {
   if (nb !== nearObj) { nearObj = nb; setHover(nb); if (opts.onNear) opts.onNear(nb ? pub(nb.userData) : null); }
   return true;
 }
-function unstick() { if (!me) return; if (G5ON && surf5(mePos.x, mePos.z, meY) == null) meY = 0; let [x, z] = resolve(mePos.x, mePos.z, lvl5(meY)); if (G5ON && surf5(x, z, meY) == null) { meY = 0; [x, z] = resolve(mePos.x, mePos.z, 0); } if (G5ON) meY = surf5(x, z, meY) || 0; mePos.set(x, 0, z); me.position.x = x; me.position.z = z; me.position.y = meY; }
+function unstick() { if (!me) return; if (G5ON && pkHold()) return; if (G5ON && surf5(mePos.x, mePos.z, meY) == null) meY = 0; let [x, z] = resolve(mePos.x, mePos.z, lvl5(meY)); if (G5ON && surf5(x, z, meY) == null) { meY = 0; [x, z] = resolve(mePos.x, mePos.z, 0); } if (G5ON) meY = surf5(x, z, meY) || 0; mePos.set(x, 0, z); me.position.x = x; me.position.z = z; me.position.y = meY; }
 function startRoam() { if (roam || !me) return; roam = { t: performance.now() }; unstick(); me.rotation.y = roamYaw + Math.PI; if (opts.onRoam) opts.onRoam(true); }
 function useNear() { if (roam && nearObj && !walk && !camAnim) { const o = nearObj; endRoam(); travel(o); return true; } return false; }
 function endRoam() { unlockMouse(); const was = !!roam; roam = null; if (nearObj) { nearObj = null; if (opts.onNear) opts.onNear(null); } if (was && opts.onRoam) opts.onRoam(false); }
@@ -1858,7 +1862,10 @@ function onKey(e) {
   const tg = e.target; if (tg && (tg.tagName === 'INPUT' || tg.tagName === 'TEXTAREA' || tg.tagName === 'SELECT' || tg.isContentEditable)) return;
   const k = (e.key || '').toLowerCase(); const down = e.type === 'keydown';
   if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) { keys[k] = down; if (down && opts.onRoam && !roam) opts.onRoam(true); e.preventDefault(); }
-  if (down && (k === 'e' || k === 'enter' || k === ' ') && roam) { if (useNear()) e.preventDefault(); }
+  if (down && (k === 'e' || k === 'enter') && roam) { if (useNear()) e.preventDefault(); }
+  if (k === ' ' && G5ON && me && !e.repeat) { if (down) { pkJumpNow(); if (opts.onRoam && !roam) opts.onRoam(true); } e.preventDefault(); }   // Space jumps
+  if (k === ' ' && !G5ON && down && roam) { if (useNear()) e.preventDefault(); }
+  if (down && k === 'c' && G5ON && !e.repeat) pkBack();
   if (down && k === 'f' && !e.repeat) { const r = useProp(); if (r && opts.onProp) opts.onProp(r); }
   if (down && k === 'q') roamYaw += 0.35; if (down && k === 'r') roamYaw -= 0.35;
   if (down && k === 'escape' && roam && performance.now() - unlockedAt > 400) { endRoam(); goHome(); }
@@ -2102,7 +2109,7 @@ function frame(t) {
   if (me && !walk && !seated && !roam) me.rotation.y += ((shopFocus ? 0.35 : 0) - me.rotation.y) * 0.08;
   if (T.grand) { const over = cam.position.y > ceilH() - 0.2; if (over !== ceilHidden) { ceilHidden = over; scene.traverse(o => { if (o.userData.ceil) o.visible = !over; }); } }
   if (C5) stepCrowd5(t, dt); else stepCrowd(t, dt);
-  stepPeers(dt); if (bubbles.length) stepBubbles(); stepPeople(t, dt);
+  stepPeers(dt); if (bubbles.length) stepBubbles(); stepPeople(t, dt); if (G5ON) stepPk(t);
   for (const f of anim) f(t);
   stepProps();
   fadeTags();
@@ -2838,7 +2845,7 @@ function build5() {
     if (L.num) tableSign(o, L.num, L.game);
   }
   grandWheel(0, 11);
-  waterWall(); pokerRoom5(); bar5(BAR5.x, BAR5.z); conservatory5(); darts5(); lounge5(); mezz5(); range5('axe'); range5('archery'); overlook5(); decor5(); promenade5(); signs5();
+  waterWall(); pokerRoom5(); bar5(BAR5.x, BAR5.z); conservatory5(); darts5(); lounge5(); mezz5(); range5('axe'); range5('archery'); overlook5(); decor5(); promenade5(); signs5(); parkour5();
   cashier(36, 31.5); inviteKiosk(8.5, 30); boutique(SHOP_X, 15.5);
   pitPodium(0, -21.2);
   doorway(scene, CLASSIC_X, BACK_Z, { kind: 'classic' }, 'CLASSIC FELT', 'Casual · free chips · room codes', '#4fe08a', 'classic');
@@ -2875,17 +2882,17 @@ function navPath2(from, to) {
   for (const s of STAIRS5) {
     const dir = Math.sign(s.highX - s.lowX), zc = (s.z0 + s.z1) / 2;
     const bot = new THREE.Vector3(s.lowX - dir * 0.9, 0, zc), foot = new THREE.Vector3(s.lowX + dir * 0.2, 0, zc);
-    const head = new THREE.Vector3(s.highX - dir * 0.6, stairH5(s, s.highX - dir * 0.6), zc), top = new THREE.Vector3(s.highX - dir * 0.6, UP5, s.z0 - 0.9);
+    const head = new THREE.Vector3(s.highX - dir * 0.6, stairH5(s, s.highX - dir * 0.6), zc), land = new THREE.Vector3(s.highX + dir * 1.5, UP5, zc), top = new THREE.Vector3(s.highX + dir * 1.5, UP5, s.z0 - 0.9);
     const lower = la === 0 ? from : to, c = Math.hypot(lower.x - bot.x, lower.z - bot.z) + Math.hypot((la ? from : to).x - top.x, (la ? from : to).z - top.z);
-    if (c < bc) { bc = c; best = { bot, foot, head, top }; }
+    if (c < bc) { bc = c; best = { bot, foot, head, land, top }; }
   }
   const S = best; let a, b;
   if (from.y > 0.6 && from.y < UP5 - 0.6) {   // already on a staircase: go to whichever end matches where you're heading
-    return lb ? [from.clone(), S.head, S.top].concat((onL(navOn(1, () => navPath(S.top, to)), 1) || [to.clone()]).slice(1))
+    return lb ? [from.clone(), S.head, S.land, S.top].concat((onL(navOn(1, () => navPath(S.top, to)), 1) || [to.clone()]).slice(1))
       : [from.clone(), S.foot, S.bot].concat((onL(navOn(0, () => navPath(S.bot, to)), 0) || [to.clone()]).slice(1));
   }
-  if (la === 0) { a = onL(navOn(0, () => navPath(from, S.bot)), 0); b = onL(navOn(1, () => navPath(S.top, to)), 1); if (!a || !b) return null; return a.concat([S.foot, S.head], b); }
-  a = onL(navOn(1, () => navPath(from, S.top)), 1); b = onL(navOn(0, () => navPath(S.bot, to)), 0); if (!a || !b) return null; return a.concat([S.head, S.foot], b);
+  if (la === 0) { a = onL(navOn(0, () => navPath(from, S.bot)), 0); b = onL(navOn(1, () => navPath(S.top, to)), 1); if (!a || !b) return null; return a.concat([S.foot, S.head, S.land], b); }
+  a = onL(navOn(1, () => navPath(from, S.top)), 1); b = onL(navOn(0, () => navPath(S.bot, to)), 0); if (!a || !b) return null; return a.concat([S.land, S.head, S.foot], b);
 }
 function navCell(x, z) { const N = NAV || navBuild(); return [Math.max(0, Math.min(N.nx - 1, Math.floor((x - N.x0) / N.cs))), Math.max(0, Math.min(N.nz - 1, Math.floor((z - N.z0) / N.cs)))]; }
 function navNearest(i, j) {
@@ -3243,7 +3250,10 @@ const MEZZ5 = [
   { x0: 12.6, x1: 48, z0: -40, z1: -33.5 },     // back gallery, right (archery)
   { x0: -16, x1: 16, z0: -35, z1: -29.5 },      // the overlook bridge in front of the water wall
   { x0: -48, x1: -44, z0: -40, z1: 4 },         // left wing above the poker room
-  { x0: 44, x1: 48, z0: -40, z1: 4 }            // right wing above the slots
+  { x0: 44, x1: 48, z0: -40, z1: 4 },           // right wing above the slots
+  // landings at the top of each staircase, so the climb carries straight on to a floor instead of a dead end
+  { x0: -31.5, x1: -28.5, z0: -33.5, z1: -30.5 },
+  { x0: 28.5, x1: 31.5, z0: -33.5, z1: -30.5 }
 ];
 // stairs run along the front of the back galleries: low end near the middle, high end out by the wings
 const STAIRS5 = [
@@ -3281,7 +3291,8 @@ function mezz5() {
   });
   // open edges: wooden fascia with a brass band and a warm cove line, and a glass rail with a brass handrail on top
   const edges = [
-    [-44, -28.5, -33.5, 'x'], [-26.5, -16, -33.5, 'x'], [16, 26.5, -33.5, 'x'], [28.5, 44, -33.5, 'x'],
+    [-44, -31.5, -33.5, 'x'], [-28.5, -16, -33.5, 'x'], [16, 28.5, -33.5, 'x'], [31.5, 44, -33.5, 'x'],
+    [-31.5, -28.5, -30.5, 'x'], [28.5, 31.5, -30.5, 'x'], [-33.5, -30.5, -31.5, 'z'], [-33.5, -30.5, 31.5, 'z'],
     [-16, 16, -29.5, 'x'], [-12.6, 12.6, -35, 'x'], [-33.5, -29.5, -16, 'z'], [-33.5, -29.5, 16, 'z'],
     [-33.5, 4, -44, 'z'], [-33.5, 4, 44, 'z'], [-48, -44, 4, 'x'], [44, 48, 4, 'x'],
     [-40, -35, -12.6, 'z'], [-40, -35, 12.6, 'z']
@@ -3484,6 +3495,228 @@ function navReach5() {
   NAV1 = null; NAV = null; return out;
 }
 function navNearestIn(N, i, j) { if (N.free[j * N.nx + i]) return [i, j]; for (let r = 1; r < 12; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) { const a = i + di, b = j + dj; if (a >= 0 && b >= 0 && a < N.nx && b < N.nz && N.free[b * N.nx + a]) return [a, b]; } return null; }
+
+/* =====================================================================================================
+   SKY RUN: a parkour course that spirals up around the Grand Wheel to a summit under the glass dome.
+   Space jumps (anywhere on the floor). Platforms near the floor stand on columns, the rest hang from
+   brass cables. Two checkpoints; press C to go back to your last one if you fall. Timed from the
+   moment you leave the START pad until you land on the summit.
+   ===================================================================================================== */
+const PK5 = { list: [], cx: 0, cz: 11, cps: [], run: null, best: 0, el: null, top: [] };
+let pkVy = 0, pkAir = false, pkJump = false, pkBase = 0, pkStand = null, pkLand = 0;
+const PK_G = 21, PK_V = 7.4, PK_STEP = 0.36;   // gravity, jump speed (about 1.3 m high), how high you can step without jumping
+
+function pkLayout() {
+  const L = [], cx = PK5.cx, cz = PK5.cz, at = (th, r) => [cx + Math.sin(th) * r, cz + Math.cos(th) * r];
+  // the START pad sits on the floor at the front left of the wheel
+  { const [x, z] = at(-0.42, 10.2); L.push({ x, z, r: 1.45, top: 0.12, th: 0.12, ry: 0, kind: 'start' }); }
+  const N = 22;
+  for (let i = 1; i <= N; i++) {
+    const th = -0.42 - i * 0.405, wob = [0, 0.9, -0.7, 0.3, -1.0, 0.7][i % 6], [x, z] = at(th, 8.6 + wob);
+    const top = 0.12 + i * 0.44, ry = -th + Math.PI / 2;
+    const cp = i === 8 || i === 16;
+    if (cp) L.push({ x, z, r: 1.35, top, th: 0.34, ry, kind: 'cp', n: i });
+    else if (i % 5 === 0) L.push({ x, z, rx: 0.62, rz: 0.62, top, th: 1.24, ry, kind: 'pillar', n: i });   // a giant die
+    else if (i % 7 === 3) L.push({ x, z, rx: 1.75, rz: 0.5, top, th: 0.26, ry, kind: 'beam', n: i });
+    else L.push({ x, z, rx: 1.1 - (i % 3) * 0.1, rz: 0.9 - (i % 2) * 0.08, top, th: 0.18, ry, kind: 'step', n: i });   // cards: about 2 m x 1.7 m
+  }
+  // the summit: a round gold stage at the back of the dome
+  { const th = -0.42 - (N + 1.25) * 0.405, [x, z] = at(th, 8.2); L.push({ x, z, r: 2.1, top: 0.12 + (N + 1) * 0.44, th: 0.5, ry: 0, kind: 'summit' }); }
+  return L;
+}
+// is (x, z) on platform p (grown by m)?
+function pkIn(p, x, z, m) {
+  if (p.r) return Math.hypot(x - p.x, z - p.z) <= p.r + m;
+  const dx = x - p.x, dz = z - p.z, c = Math.cos(p.ry), s = Math.sin(p.ry), lx = dx * c - dz * s, lz = dx * s + dz * c;
+  return Math.abs(lx) <= p.rx + m && Math.abs(lz) <= p.rz + m;
+}
+// the highest platform top at (x, z) between lo and hi
+function pkTopAt(x, z, lo, hi) { let b = null, bp = null; for (const p of PK5.list) if (p.top >= lo && p.top <= hi && pkIn(p, x, z, 0.12) && (b == null || p.top > b)) { b = p.top; bp = p; } return bp; }
+// push a body at height y out of the side of any platform it would walk into
+function pkBlock(nx, nz, y) {
+  for (const p of PK5.list) {
+    if (y >= p.top - PK_STEP || y + 1.6 <= p.top - p.th) continue;
+    if (p.r) { const dx = nx - p.x, dz = nz - p.z, d = Math.hypot(dx, dz), rr = p.r + ME_R * 0.8; if (d < rr) { nx = p.x + dx / (d || 1) * rr; nz = p.z + (d ? dz / d : 1) * rr; } continue; }
+    const c = Math.cos(p.ry), s = Math.sin(p.ry), dx = nx - p.x, dz = nz - p.z; let lx = dx * c - dz * s, lz = dx * s + dz * c;
+    const ex = p.rx + ME_R * 0.8, ez = p.rz + ME_R * 0.8; if (Math.abs(lx) >= ex || Math.abs(lz) >= ez) continue;
+    if (ex - Math.abs(lx) < ez - Math.abs(lz)) lx = Math.sign(lx || 1) * ex; else lz = Math.sign(lz || 1) * ez;
+    nx = p.x + lx * c + lz * s; nz = p.z - lx * s + lz * c;
+  }
+  return [nx, nz];
+}
+// where you land coming down from `from` to `to` at (x, z): parkour tops, the balcony, the stairs or the floor
+function pkLandAt(x, z, from, to) {
+  let best = null, bp = null;
+  const p = pkTopAt(x, z, to, from); if (p) { best = p.top; bp = p; }
+  const s = stairAt5(x, z), cand = [s ? stairH5(s, x) : 0]; if (inMezz5(x, z)) cand.push(UP5);
+  for (const c of cand) if (c >= to && c <= from && (best == null || c > best)) { best = c; bp = null; }
+  return best == null ? null : { y: best, p: bp };
+}
+// one frame of vertical movement; nx, nz is where you're trying to go. Returns the allowed spot.
+function pkMove(nx, nz, sec) {
+  if (pkJump && !pkAir) { pkAir = true; pkVy = PK_V; pkBase = meY; if (pkStand && pkStand.kind === 'start') pkStart(); }
+  pkJump = false;
+  [nx, nz] = pkBlock(nx, nz, meY);
+  if (!pkAir) {
+    if (pkStand) {   // standing on a platform: stay on it, or step off and fall
+      if (pkIn(pkStand, nx, nz, 0.12)) { meY = pkStand.top; return [nx, nz]; }
+      const q = pkTopAt(nx, nz, meY - 0.75, meY + PK_STEP); if (q) { pkStand = q; meY = q.top; return [nx, nz]; }
+      if (pkStand.kind === 'start') { pkStart(); }
+      pkStand = null; if (meY > 0.13) { pkAir = true; pkVy = 0; pkBase = meY; } else meY = 0; return [nx, nz];
+    }
+    // on the floor, the stairs or the balcony: a parkour top within a small step counts too (the START pad)
+    const q = pkTopAt(nx, nz, meY - 0.05, meY + PK_STEP); if (q) { pkStand = q; meY = q.top; pkOnPad(q); return [nx, nz]; }
+    let y = surf5(nx, nz, meY);
+    if (y == null) { y = surf5(nx, mePos.z, meY); if (y != null) nz = mePos.z; else { y = surf5(mePos.x, nz, meY); if (y != null) nx = mePos.x; else { nx = mePos.x; nz = mePos.z; y = meY; } } }
+    meY = y; return [nx, nz];
+  }
+  // in the air: the side of a staircase is a wall
+  const sw = (x, z) => { const st = stairAt5(x, z); return st && stairH5(st, x) > meY + PK_STEP; };
+  if (sw(nx, nz)) { if (!sw(nx, mePos.z)) nz = mePos.z; else if (!sw(mePos.x, nz)) nx = mePos.x; else { nx = mePos.x; nz = mePos.z; } }
+  pkVy -= PK_G * sec; let ny = meY + pkVy * sec;
+  if (pkVy > 0) for (const p of PK5.list) { const b = p.top - p.th; if (meY + 1.6 <= b + 0.01 && ny + 1.6 > b && pkIn(p, nx, nz, -0.1)) { ny = b - 1.6; pkVy = 0; } }
+  if (pkVy <= 0) {
+    const l = pkLandAt(nx, nz, meY + 0.02, ny);
+    if (l) { meY = l.y; pkAir = false; pkVy = 0; pkStand = l.p; pkLand = performance.now(); if (l.p) pkOnPad(l.p); else pkFell(); return [nx, nz]; }
+  }
+  meY = Math.max(0, ny); if (meY === 0) { pkAir = false; pkVy = 0; pkStand = null; pkFell(); }
+  return [nx, nz];
+}
+function pkJumpNow() { if (!pkAir && me && !seated) pkJump = true; }
+// does this frame need the jump physics? (a jump, a fall, standing on the course, or stepping onto its START pad)
+function pkWant(nx, nz) { return pkJump || pkAir || !!pkStand || !!pkTopAt(nx, nz, meY - 0.05, meY + PK_STEP); }
+// keep you where you are when walking starts again (unstick would otherwise drop you to the floor)
+function pkHold() { if (pkStand && pkIn(pkStand, mePos.x, mePos.z, 0.12)) { meY = pkStand.top; return true; } if (pkAir) { const l = pkLandAt(mePos.x, mePos.z, meY + 0.02, -1); pkAir = false; pkVy = 0; pkStand = l && l.p; meY = l ? l.y : 0; return !!pkStand; } pkStand = null; return false; }
+// walking to a table / the shop by clicking: step down off the course first
+function pkDrop() { if (!pkStand && !pkAir) return; pkStand = null; pkAir = false; pkVy = 0; pkJump = false; if (PK5.run && PK5.run.done == null) PK5.run = null; pkHud();
+  const s = stairAt5(mePos.x, mePos.z); meY = s ? stairH5(s, mePos.x) : inMezz5(mePos.x, mePos.z) && meY > UP5 - 0.6 ? UP5 : 0; const [x, z] = resolve(mePos.x, mePos.z, lvl5(meY)); mePos.set(x, 0, z); if (me) me.position.set(x, meY, z); }
+
+/* ---------- the timed run ---------- */
+function pkStart() { PK5.run = { t0: performance.now(), cp: null, fell: false }; pkHud(); if (opts.onParkour) opts.onParkour({ act: 'start' }); }
+function pkOnPad(p) {
+  const R = PK5.run;
+  if (p.kind === 'start') { if (R && !R.done) { PK5.run = null; pkHud(); } return; }
+  if (!R || R.done) return;
+  R.fell = false;
+  if (p.kind === 'cp' && (!R.cp || R.cp.n < p.n)) { R.cp = p; pkToast('Checkpoint ' + (p.n === 8 ? 1 : 2)); }
+  if (p.kind === 'summit') { R.done = performance.now() - R.t0; pkToast('Summit! ' + pkFmt(R.done)); if (opts.onParkour) opts.onParkour({ act: 'finish', ms: Math.round(R.done) }); setTimeout(() => { if (PK5.run === R) { PK5.run = null; pkHud(); } }, 7000); }
+  pkHud();
+}
+function pkFell() { const R = PK5.run; if (!R || R.done) return; R.fell = true; pkHud(); }
+function pkBack() {   // C: back to your last checkpoint (or the start)
+  const R = PK5.run; if (!R || R.done || !me) return false;
+  const p = R.cp || PK5.list[0]; meY = p.top; mePos.set(p.x, 0, p.z); pkStand = p; pkAir = false; pkVy = 0; R.fell = false;
+  if (!R.cp) PK5.run = null; me.position.set(p.x, meY, p.z); pkHud(); return true;
+}
+const pkFmt = ms => { const s = ms / 1000, m = Math.floor(s / 60); return (m ? m + ':' + String(Math.floor(s % 60)).padStart(2, '0') : Math.floor(s)) + '.' + String(Math.floor(ms % 1000 / 10)).padStart(2, '0'); };
+function pkHud() {
+  if (!mounted) return;
+  let el = PK5.el; if (!el || !el.isConnected) { el = PK5.el = document.createElement('div'); el.className = 'pkhud'; mounted.appendChild(el); }
+  const R = PK5.run; el.style.display = R ? '' : 'none'; if (!R) return;
+  const t = R.done != null ? R.done : performance.now() - R.t0;
+  el.innerHTML = '<small>SKY RUN</small><b>' + pkFmt(t) + '</b>' + (PK5.best ? '<small>Best ' + pkFmt(PK5.best) + '</small>' : '') +
+    (R.fell ? '<em>Fell! <kbd>C</kbd> ' + (R.cp ? 'back to checkpoint' : 'start over') + '</em>' : R.done != null ? '<em>Summit reached</em>' : '') +
+    (R.done != null && PK5.top.length ? '<ol>' + PK5.top.slice(0, 5).map(x => '<li' + (x.me ? ' class="me"' : '') + '><span>' + String(x.name).replace(/[<>&"]/g, '') + '</span><i>' + pkFmt(x.ms) + '</i></li>').join('') + '</ol>' : '');
+}
+function pkToast(t) { if (!mounted) return; const d = document.createElement('div'); d.className = 'pktoast'; d.textContent = t; mounted.appendChild(d); setTimeout(() => d.remove(), 2200); }
+function stepPk(t) { if (PK5.spin) PK5.spin(t); if (PK5.run && PK5.run.done == null && PK5.el) { const b = PK5.el.querySelector('b'); if (b) b.textContent = pkFmt(performance.now() - PK5.run.t0); } }
+
+/* ---------- building it: giant casino pieces (cards, chips, dice, gold bars) ---------- */
+// a big poker-chip face: coloured disc, white edge inserts, a gold inner ring and a label
+function pkChipTop(col, label, sub) {
+  const t = canvasTex(512, 512, (g, w, h) => {
+    const c = w / 2; g.fillStyle = col; g.beginPath(); g.arc(c, c, c, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fbf6ea'; for (let k = 0; k < 8; k++) { g.save(); g.translate(c, c); g.rotate(k / 8 * Math.PI * 2); g.fillRect(-26, -c + 4, 52, 58); g.restore(); }
+    g.strokeStyle = '#fbf6ea'; g.lineWidth = 6; g.setLineDash([18, 14]); g.beginPath(); g.arc(c, c, c * 0.7, 0, Math.PI * 2); g.stroke(); g.setLineDash([]);
+    g.strokeStyle = '#e8c46a'; g.lineWidth = 8; g.beginPath(); g.arc(c, c, c * 0.6, 0, Math.PI * 2); g.stroke();
+    const inner = g.createRadialGradient(c, c - 30, 10, c, c, c * 0.58); inner.addColorStop(0, '#ffffff22'); inner.addColorStop(1, '#00000033'); g.fillStyle = inner; g.beginPath(); g.arc(c, c, c * 0.58, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fff8e6'; g.textAlign = 'center'; g.textBaseline = 'middle'; let fs = 76; g.font = '900 ' + fs + 'px Inter, Arial, sans-serif'; while (g.measureText(label).width > c * 1.02 && fs > 30) { fs -= 4; g.font = '900 ' + fs + 'px Inter, Arial, sans-serif'; }
+    g.shadowColor = '#0008'; g.shadowBlur = 8; g.fillText(label, c, sub ? c - 22 : c); if (sub) { g.font = '800 34px Inter, Arial, sans-serif'; g.fillStyle = '#e8c46a'; g.fillText(sub, c, c + 44); }
+  });
+  return new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.22, roughness: 0.35 });
+}
+function pkChipSide(col) { const t = canvasTex(512, 32, (g, w, h) => { g.fillStyle = col; g.fillRect(0, 0, w, h); g.fillStyle = '#fbf6ea'; for (let k = 0; k < 12; k++) g.fillRect(k * w / 12 + 12, 0, 18, h); g.fillStyle = '#0003'; g.fillRect(0, 0, w, 3); g.fillRect(0, h - 3, w, 3); }); t.wrapS = THREE.RepeatWrapping; t.repeat.set(3, 1); return new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.15, roughness: 0.4 }); }
+function pkCardFace(rank, suit) {
+  const t = canvasTex(256, 360, (g, w, h) => {
+    g.fillStyle = '#fbfaf6'; g.fillRect(0, 0, w, h); const red = suit === '♥' || suit === '♦', ink = red ? '#c8102e' : '#141414';
+    g.strokeStyle = '#d8cfb8'; g.lineWidth = 4; g.strokeRect(10, 10, w - 20, h - 20);
+    g.fillStyle = ink; g.textAlign = 'center'; g.font = '700 58px Georgia'; g.fillText(rank, 36, 66); g.font = '46px Georgia'; g.fillText(suit, 36, 112);
+    g.save(); g.translate(w, h); g.rotate(Math.PI); g.font = '700 58px Georgia'; g.fillText(rank, 36, 66); g.font = '46px Georgia'; g.fillText(suit, 36, 112); g.restore();
+    g.font = '170px Georgia'; g.textBaseline = 'middle'; g.fillText(suit, w / 2, h / 2 + 6);
+  });
+  return new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.18, roughness: 0.45 });
+}
+function parkour5() {
+  PK5.list = pkLayout(); pkStand = null; pkAir = false; pkVy = 0; pkJump = false; PK5.run = null;
+  const CH = ceilH(), { brass } = mat5();
+  const edgeM = new THREE.MeshBasicMaterial({ color: 0x5fe6d6, toneMapped: false });
+  const goldM = new THREE.MeshStandardMaterial({ color: 0xf0c85a, metalness: 1, roughness: 0.2, emissive: 0x4a3000, emissiveIntensity: 0.5 });
+  const cardEdge = new THREE.MeshStandardMaterial({ color: 0xf4efe2, roughness: 0.5 });
+  const back = M.cardBack || cardEdge;
+  const faces = [['A', '♠'], ['K', '♥'], ['Q', '♦'], ['J', '♣']].map(([r, su]) => pkCardFace(r, su));
+  const chipSet = { start: ['#b3202c', 'START', 'SKY RUN'], cp1: ['#1d58b8', 'CHECKPOINT', '1'], cp2: ['#1d58b8', 'CHECKPOINT', '2'], summit: ['#c99a2e', 'SUMMIT', 'SKY RUN'] };
+  const chipM = {}; for (const k in chipSet) { const [c, a, b] = chipSet[k], side = pkChipSide(c); chipM[k] = [side, pkChipTop(c, a, b), side]; }
+  const stackM = [['#141414'], ['#6a2aa0'], ['#11663f']].map(([c]) => { const side = pkChipSide(c), top = new THREE.MeshStandardMaterial({ color: c, roughness: 0.4 }); return [side, top, top]; });
+  if (!dieMats) dieMats = dieTex();
+  const dieM = [dieMats[2], dieMats[3], dieMats[4], dieMats[1], dieMats[0], dieMats[5]];
+  let cardN = 0, cpN = 0, rnd = 11; const rr = () => { rnd = (rnd * 16807) % 2147483647; return rnd / 2147483647; };
+  for (const p of PK5.list) {
+    const y = p.top - p.th / 2, bot = p.top - p.th;
+    if (p.kind === 'start' || p.kind === 'cp' || p.kind === 'summit') {
+      const key = p.kind === 'cp' ? 'cp' + (++cpN) : p.kind;
+      inst('pk5chip' + key, () => new THREE.CylinderGeometry(1, 1, 1, 64), chipM[key], M4(p.x, y, p.z, 0, p.ry || 0, 0, p.r, p.th, p.r));
+      inst('pk5glowr', () => new THREE.TorusGeometry(1, 0.03, 4, 64), edgeM, M4(p.x, bot + 0.02, p.z, Math.PI / 2, 0, 0, p.r * 0.97, p.r * 0.97, 1), { noShadow: true });
+      if (p.kind === 'cp') {   // a soft column of light marks each checkpoint
+        const beam = new THREE.Mesh(new THREE.CylinderGeometry(p.r * 0.85, p.r * 0.95, 3.2, 40, 1, true), new THREE.MeshBasicMaterial({ color: 0x5fe6d6, transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false }));
+        beam.position.set(p.x, p.top + 1.6, p.z); beam.userData.dyn = true; add(beam);
+      }
+    } else if (p.kind === 'step') {   // a giant playing card lying on the air
+      const k = cardN++ % 4;
+      inst('pk5card', () => new THREE.BoxGeometry(1, 1, 1), cardEdge, M4(p.x, y, p.z, 0, p.ry, 0, p.rx * 2, p.th, p.rz * 2));
+      inst('pk5face' + k, () => new THREE.PlaneGeometry(1, 1), faces[k], M4(p.x, p.top + 0.004, p.z, -Math.PI / 2, 0, p.ry + Math.PI / 2, p.rz * 2 - 0.04, p.rx * 2 - 0.04, 1), { noShadow: true });
+      inst('pk5back', () => new THREE.PlaneGeometry(1, 1), back, M4(p.x, bot - 0.004, p.z, Math.PI / 2, 0, -p.ry, p.rx * 2 - 0.04, p.rz * 2 - 0.04, 1), { noShadow: true });
+      inst('pk5glow', () => new THREE.BoxGeometry(1, 1, 1), edgeM, M4(p.x, bot + 0.01, p.z, 0, p.ry, 0, p.rx * 2 + 0.04, 0.025, p.rz * 2 + 0.04), { noShadow: true });
+    } else if (p.kind === 'beam') {   // a long gold bar
+      inst('pk5bar', () => new RoundedBoxGeometry(1, 1, 1, 2, 0.06), goldM, M4(p.x, y, p.z, 0, p.ry, 0, p.rx * 2, p.th, p.rz * 2));
+      inst('pk5glow', () => new THREE.BoxGeometry(1, 1, 1), edgeM, M4(p.x, bot + 0.01, p.z, 0, p.ry, 0, p.rx * 2 + 0.04, 0.025, p.rz * 2 + 0.04), { noShadow: true });
+    } else if (p.kind === 'pillar') {   // a giant die
+      inst('pk5die', () => new RoundedBoxGeometry(1, 1, 1, 3, 0.1), dieM, M4(p.x, y, p.z, 0, p.ry, 0, p.rx * 2, p.th, p.rz * 2));
+    }
+    if (p.kind === 'start') continue;
+    // low pieces stand on a sloppy stack of poker chips; high ones hang from two brass cables
+    if (bot < 2.6) {
+      const n = Math.max(1, Math.round(bot / 0.16)), h = bot / n, R0 = Math.min(0.55, (p.r || Math.min(p.rx, p.rz)) * 0.75), cm = (p.n || 0) % 3;
+      for (let k = 0; k < n; k++) inst('pk5stack' + ((k + cm) % 3), () => new THREE.CylinderGeometry(1, 1, 1, 32), stackM[(k + cm) % 3], M4(p.x + (rr() - 0.5) * 0.06, h * (k + 0.5), p.z + (rr() - 0.5) * 0.06, 0, rr() * 6.28, 0, R0, h * 0.96, R0));
+    } else {
+      const c = Math.cos(p.ry || 0), s2 = Math.sin(p.ry || 0), w = (p.r || p.rx) * 0.82, len = CH - p.top;
+      for (const sd of [-1, 1]) { const ox = c * w * sd, oz = -s2 * w * sd;
+        inst('pk5cab', () => new THREE.CylinderGeometry(0.018, 0.018, 1, 6), brass, M4(p.x + ox, p.top + len / 2, p.z + oz, 0, 0, 0, 1, len, 1), { noShadow: true }); }
+    }
+    if (bot < 2.3) solids.push({ x: p.x, z: p.z, r: (p.r || Math.max(p.rx, p.rz)) + 0.1, pk: true });
+  }
+  // the summit: a spinning gold trophy and a lit sign
+  const S = PK5.list[PK5.list.length - 1];
+  const cup = new THREE.Group(), toC = Math.atan2(PK5.cx - S.x, PK5.cz - S.z); cup.position.set(S.x + Math.sin(toC) * 1.25, S.top, S.z + Math.cos(toC) * 1.25);   // at the edge, so you land beside it cup.userData.dyn = true; add(cup);
+  const colM = new THREE.MeshStandardMaterial({ color: 0x15171d, roughness: 0.3, metalness: 0.4 });
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.48, 0.3, 32), colM); base.position.y = 0.15; cup.add(base);
+  const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.12, 0.6, 16), goldM); stem.position.y = 0.6; cup.add(stem);
+  const bowl = new THREE.Mesh(new THREE.SphereGeometry(0.42, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), goldM); bowl.rotation.x = Math.PI; bowl.position.y = 1.32; cup.add(bowl);
+  const lip = new THREE.Mesh(new THREE.TorusGeometry(0.42, 0.035, 8, 40), goldM); lip.rotation.x = Math.PI / 2; lip.position.y = 1.32; cup.add(lip);
+  for (const sd of [-1, 1]) { const hh = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.03, 8, 24, Math.PI), goldM); hh.position.set(sd * 0.44, 1.12, 0); hh.rotation.z = sd * Math.PI / 2; cup.add(hh); }
+  solids.push({ x: S.x, z: S.z, r: 0.5, lvl: 9 });
+  PK5.cup = cup;
+  sign('SUMMIT', S.x, S.top + 3.0, S.z, '#ffd34a', 3.2, Math.atan2(PK5.cx - S.x, PK5.cz - S.z) + Math.PI);
+  // the START arch: two gold posts you walk between, the sign up high
+  const P0 = PK5.list[0], face = Math.atan2(P0.x - PK5.cx, P0.z - PK5.cz);
+  const ax = P0.x + Math.sin(face) * 1.75, az = P0.z + Math.cos(face) * 1.75;
+  for (const sd of [-1, 1]) { const px = ax + Math.cos(face) * sd * 1.35, pz = az - Math.sin(face) * sd * 1.35;
+    inst('pk5post', () => new THREE.CylinderGeometry(0.06, 0.07, 1, 12), goldM, M4(px, 1.6, pz, 0, 0, 0, 1, 3.2, 1));
+    inst('pk5postb', () => new THREE.SphereGeometry(0.12, 16, 10), goldM, M4(px, 3.25, pz), { noShadow: true });
+    solids.push({ x: px, z: pz, r: 0.28 }); }
+  sign('SKY RUN  ·  SPACE TO JUMP', ax, 3.0, az, '#5fe6d6', 3.4, face);
+  { const s3 = sign('SKY RUN  ·  SPACE TO JUMP', ax, 3.0, az, '#5fe6d6', 3.4, face + Math.PI); void s3; }
+  PK5.spin = t => { if (PK5.cup) PK5.cup.rotation.y = t * 0.0006; };
+}
 window.FELT_CASINO = { get perf() { const n = PF.n || 1, r = { frames: PF.n, jsMs: +(PF.js / n).toFixed(2), renderMs: +(PF.gl / n).toFixed(2) }; PF.js = PF.gl = PF.n = 0; return r; }, get _dbg() { return { R, scene, cam, THREE, Q }; }, peerSay, triDebug() { const out = {}; scene.traverse(o => { if (!o.isMesh || !o.geometry) return; let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); const k = (top.userData.kind || top.userData.inst || top.name || top.type) + '/' + (g.type) + (o.isInstancedMesh ? '*' + o.count : ''); out[k] = (out[k] || 0) + n; }); return JSON.stringify(Object.entries(out).sort((a, b) => b[1] - a[1]).slice(0, 30).map(([k, v]) => [k, Math.round(v)])); }, topDebug() { const out = {}; for (const o of scene.children) { let n = 0; o.traverse(x => { if ((x.isMesh || x.isSprite) && x.visible) n++; }); const k = (picks.includes(o) ? 'pick:' + o.userData.kind : o.type + (o.userData.dyn ? ':dyn' : '') + (o.userData.statics ? ':statics' : '')) + (o.isMesh ? ':' + (o.isInstancedMesh ? 'inst' : 'mesh') : ''); out[k] = (out[k] || 0) + n; } return JSON.stringify(Object.entries(out).sort((a, b) => b[1] - a[1])); }, setPeers, get myPose() { return myPose(); }, get peers() { return [...peers.entries()].map(([id, e]) => ({ id, name: e.name, x: +e.av.position.x.toFixed(2), y: +e.av.position.y.toFixed(2), z: +e.av.position.z.toFixed(2), vis: e.av.visible })); }, treeFocus, orderDrink, get v5() { return G5ON; }, get atBar() { return !!barMine; }, get crowd5() { return C5 ? C5.list.map(g => ({ name: g.name, x: +g.x.toFixed(2), y: +(g.y || 0).toFixed(2), wait: Math.round(g.wait || 0), h: +(g.h || 0).toFixed(2), z: +g.z.toFixed(2), act: g.act ? g.act.kind : null, walking: !!g.path })) : []; }, setCrowd, get crowd() { return crowd.map(c => ({ name: c.name, sit: !!c.sit, x: +c.pos.x.toFixed(2), z: +c.pos.z.toFixed(2), walking: !!c.path })); }, mount, unmount, setTheme, setLive, setMe, goHome, hold, focusShop, spinWheel, snapshot, avatar, screenOf, pan: x => { panTarget = Math.max(-16, Math.min(16, x)); },
-  useProp() { const r = useProp(); if (r && opts.onProp) opts.onProp(r); return r; }, get prop() { return (me && me.userData.prop) || null; }, THEMES: Object.keys(THEMES).map(k => ({ key: k, name: THEMES[k].name })), get quality() { return { dpr: Q.dpr, bloom: Q.bloom && !!composer, shadows: !!(R && R.shadowMap.enabled), step: Q.step }; }, get roaming() { return !!roam; }, get mouseLook() { return locked(); }, get pos() { return me ? { x: +mePos.x.toFixed(2), y: +meY.toFixed(2), z: +mePos.z.toFixed(2), yaw: +roamYaw.toFixed(3), roam: !!roam, held: camHeld, bd: !!bd, walk: !!walk, anim: !!camAnim, shop: shopFocus, seated } : null; }, set yaw(v) { roamYaw = +v || 0; }, setLeaders(l) { leadersDraw(l); }, pathDebug(kind, game) { const o = picks.find(p => p.userData.kind === kind && (!game || p.userData.game === game)); if (!o) return null; return pathTo(standPoint(o)).map(v => [+v.x.toFixed(1), +v.y.toFixed(1), +v.z.toFixed(1)]); }, teleport(x, z, y) { meY = y || 0; mePos.set(x, 0, z); if (me) me.position.set(x, meY, z); unstick(); }, standAt(kind, game) { const o = picks.find(p => p.userData.kind === kind && (!game || p.userData.game === game)); if (!o) return null; const d = standPoint(o); meY = d.y; d.y = 0; mePos.copy(d); if (me) me.position.set(d.x, meY, d.z); unstick(); const w = new THREE.Vector3(); o.getWorldPosition(w); roamYaw = Math.atan2(-(w.x - mePos.x), -(w.z - mePos.z)); return { x: mePos.x, z: mePos.z }; }, get obstacles() { return obstacles().map(o => o.box ? { x: +o.x.toFixed(2), z: +o.z.toFixed(2), rx: +o.rx.toFixed(2), rz: +o.rz.toFixed(2), lvl: o.lvl || 0 } : { x: +o.x.toFixed(2), z: +o.z.toFixed(2), r: +o.r.toFixed(2), lvl: o.lvl || 0 }); }, navReach() { return G5ON ? navReach5() : null; }, get bounds() { return { WALL_X, WALL_Z, FRONT_Z }; }, setGifts, giftArt,  backdrop, lookAround, seatPeople, tableToScreen, tableBox, setInset, tableNum(code) { const o = code && picks.find(p => p.userData.kind === 'table' && p.userData.code === code); return o ? o.userData.num || null : null; }, get mountedOn() { return mounted; }, setStick, useNear, get meshes() { const m = {}; scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isSprite || o.isLine) && o.visible) { let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; const k = (top.userData.kind || top.userData.inst || top.type) + ":" + (o.geometry ? o.geometry.type : o.type); m[k] = (m[k] || 0) + 1; } }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 40); }, get stats() { if (R) { R.info.autoReset = false; R.info.reset(); R.render(scene, cam); R.info.autoReset = true; } return R ? { calls: R.info.render.calls, tris: R.info.render.triangles, geos: R.info.memory.geometries, tex: R.info.memory.textures, progs: R.info.programs ? R.info.programs.length : 0, lights: (() => { let n = 0; scene.traverse(o => { if (o.isLight) n++; }); return n; })(), shadowLights: (() => { let n = 0; scene.traverse(o => { if (o.isLight && o.castShadow) n++; }); return n; })() } : null; }, debugCam(p, l, f) { if (roam) endRoam(); camAnim = null; camHeld = true; cam.position.set(p[0], p[1], p[2]); lookNow.set(l[0], l[1], l[2]); cam.fov = f || 55; cam.updateProjectionMatrix(); cam.lookAt(lookNow); needs = true; }, get bdInfo() { return bd && { pos: bd.pos.toArray().map(n => +n.toFixed(2)), yaw: bd.yaw, pitch: bd.pitch, fp: bd.fp, inset: viewInset, cam: cam.position.toArray().map(n => +n.toFixed(2)), seats: (bd.table.userData.seats || []).length, tp: new THREE.Vector3().setFromMatrixPosition(bd.table.userData.P).toArray() }; }, get busy() { return !!camAnim || !!walk || !!wheelSpin; }, get theme() { return themeKey; } };
+  useProp() { const r = useProp(); if (r && opts.onProp) opts.onProp(r); return r; }, get prop() { return (me && me.userData.prop) || null; }, THEMES: Object.keys(THEMES).map(k => ({ key: k, name: THEMES[k].name })), get quality() { return { dpr: Q.dpr, bloom: Q.bloom && !!composer, shadows: !!(R && R.shadowMap.enabled), step: Q.step }; }, get roaming() { return !!roam; }, get mouseLook() { return locked(); }, get pos() { return me ? { x: +mePos.x.toFixed(2), y: +meY.toFixed(2), z: +mePos.z.toFixed(2), yaw: +roamYaw.toFixed(3), roam: !!roam, held: camHeld, bd: !!bd, walk: !!walk, anim: !!camAnim, shop: shopFocus, seated } : null; }, set yaw(v) { roamYaw = +v || 0; }, setLeaders(l) { leadersDraw(l); }, pkSet(best, top) { PK5.best = best || 0; PK5.top = top || []; pkHud(); }, get pk() { return G5ON ? { list: PK5.list.map(p => ({ x: +p.x.toFixed(2), z: +p.z.toFixed(2), top: p.top, r: p.r || 0, rx: p.rx || 0, rz: p.rz || 0, ry: p.ry || 0, kind: p.kind })), stand: pkStand ? PK5.list.indexOf(pkStand) : -1, air: pkAir, y: +meY.toFixed(2), run: PK5.run ? { cp: PK5.run.cp ? PK5.run.cp.n : 0, done: PK5.run.done == null ? null : Math.round(PK5.run.done), fell: PK5.run.fell } : null, best: PK5.best } : null; }, pkJump() { pkJumpNow(); if (opts.onRoam && !roam) opts.onRoam(true); }, pkBack, pathDebug(kind, game) { const o = picks.find(p => p.userData.kind === kind && (!game || p.userData.game === game)); if (!o) return null; return pathTo(standPoint(o)).map(v => [+v.x.toFixed(1), +v.y.toFixed(1), +v.z.toFixed(1)]); }, teleport(x, z, y) { meY = y || 0; mePos.set(x, 0, z); if (me) me.position.set(x, meY, z); unstick(); }, standAt(kind, game) { const o = picks.find(p => p.userData.kind === kind && (!game || p.userData.game === game)); if (!o) return null; const d = standPoint(o); meY = d.y; d.y = 0; mePos.copy(d); if (me) me.position.set(d.x, meY, d.z); unstick(); const w = new THREE.Vector3(); o.getWorldPosition(w); roamYaw = Math.atan2(-(w.x - mePos.x), -(w.z - mePos.z)); return { x: mePos.x, z: mePos.z }; }, get obstacles() { return obstacles().map(o => o.box ? { x: +o.x.toFixed(2), z: +o.z.toFixed(2), rx: +o.rx.toFixed(2), rz: +o.rz.toFixed(2), lvl: o.lvl || 0 } : { x: +o.x.toFixed(2), z: +o.z.toFixed(2), r: +o.r.toFixed(2), lvl: o.lvl || 0 }); }, navReach() { return G5ON ? navReach5() : null; }, get bounds() { return { WALL_X, WALL_Z, FRONT_Z }; }, setGifts, giftArt,  backdrop, lookAround, seatPeople, tableToScreen, tableBox, setInset, tableNum(code) { const o = code && picks.find(p => p.userData.kind === 'table' && p.userData.code === code); return o ? o.userData.num || null : null; }, get mountedOn() { return mounted; }, setStick, useNear, get meshes() { const m = {}; scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isSprite || o.isLine) && o.visible) { let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; const k = (top.userData.kind || top.userData.inst || top.type) + ":" + (o.geometry ? o.geometry.type : o.type); m[k] = (m[k] || 0) + 1; } }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 40); }, get stats() { if (R) { R.info.autoReset = false; R.info.reset(); R.render(scene, cam); R.info.autoReset = true; } return R ? { calls: R.info.render.calls, tris: R.info.render.triangles, geos: R.info.memory.geometries, tex: R.info.memory.textures, progs: R.info.programs ? R.info.programs.length : 0, lights: (() => { let n = 0; scene.traverse(o => { if (o.isLight) n++; }); return n; })(), shadowLights: (() => { let n = 0; scene.traverse(o => { if (o.isLight && o.castShadow) n++; }); return n; })() } : null; }, debugCam(p, l, f) { if (roam) endRoam(); camAnim = null; camHeld = true; cam.position.set(p[0], p[1], p[2]); lookNow.set(l[0], l[1], l[2]); cam.fov = f || 55; cam.updateProjectionMatrix(); cam.lookAt(lookNow); needs = true; }, get bdInfo() { return bd && { pos: bd.pos.toArray().map(n => +n.toFixed(2)), yaw: bd.yaw, pitch: bd.pitch, fp: bd.fp, inset: viewInset, cam: cam.position.toArray().map(n => +n.toFixed(2)), seats: (bd.table.userData.seats || []).length, tp: new THREE.Vector3().setFromMatrixPosition(bd.table.userData.P).toArray() }; }, get busy() { return !!camAnim || !!walk || !!wheelSpin; }, get theme() { return themeKey; } };
 window.dispatchEvent(new Event('felt-casino-ready'));

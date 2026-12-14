@@ -1198,6 +1198,20 @@ button.crx:active:not(:disabled){transform:scale(.97)}
 .rejoin-bar .btn{padding:7px 14px;font-size:13px}
 .rejoin-bar .rj-x{background:none;border:0;color:#aaa;font-size:20px;cursor:pointer;padding:0 4px}
 .net-slow{position:fixed;right:12px;bottom:12px;z-index:940;background:rgba(40,28,8,.92);border:1px solid #e9bd55;color:#ffe7a8;font:700 12px Inter,system-ui,sans-serif;padding:5px 10px;border-radius:12px;pointer-events:none}
+/* Sky Run (parkour) timer and checkpoint toasts */
+.pkhud{position:absolute;right:14px;top:calc(64px + var(--safe-top,0px));z-index:12;min-width:150px;padding:10px 14px 11px;border-radius:14px;border:1px solid #5fe6d655;background:linear-gradient(180deg,#0c1a1cee,#070d0fee);box-shadow:0 10px 30px #0009,inset 0 1px 0 #ffffff12;color:#e6fbf8;font-family:Inter,system-ui,sans-serif;text-align:right;pointer-events:none;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.pkhud small{display:block;font-size:10px;font-weight:800;letter-spacing:.16em;color:#5fe6d6}
+.pkhud b{display:block;font-size:30px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1;margin:2px 0}
+.pkhud em{display:block;margin-top:6px;font-style:normal;font-size:12px;font-weight:700;color:#ffd34a}
+.pkhud kbd{display:inline-block;padding:0 5px;border-radius:4px;border:1px solid #ffd34a88;font:800 11px Inter,sans-serif}
+.pkhud ol{margin:8px 0 0;padding:6px 0 0;border-top:1px solid #5fe6d633;list-style:none;counter-reset:pk;text-align:left;font-size:12px}
+.pkhud li{display:flex;gap:8px;padding:1px 0;counter-increment:pk}
+.pkhud li:before{content:counter(pk);width:14px;color:#5fe6d6;font-weight:800}
+.pkhud li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:120px}
+.pkhud li i{font-style:normal;font-variant-numeric:tabular-nums;color:#cfe}
+.pkhud li.me{color:#ffd34a}
+.pktoast{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);z-index:13;padding:12px 26px;border-radius:16px;background:#0b1416e8;border:1px solid #5fe6d6aa;color:#fff;font:900 26px Inter,system-ui,sans-serif;letter-spacing:.02em;text-shadow:0 0 18px #5fe6d6aa;pointer-events:none;animation:pkpop 2.2s ease forwards}
+@keyframes pkpop{0%{opacity:0;transform:translate(-50%,-30%) scale(.8)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}20%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-70%)}}
 #netbar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:999;background:#3a2a0a;border:1px solid #e9bd55;color:#ffe7a8;font:700 13px Inter,system-ui,sans-serif;padding:6px 14px;border-radius:20px;box-shadow:0 6px 20px #000a}
 .namegate{display:flex;align-items:center;justify-content:center}
 .namegate input{font-size:18px;text-align:center}
@@ -5434,7 +5448,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('/casino.js?v=d1b25a6cdf').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('/casino.js?v=3178feffeb').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -5449,7 +5463,7 @@ function room3d(room){
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
     try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: !czLite(), onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=d1b25a6cdf').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=3178feffeb').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 // Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
 function room3dLive(room){
@@ -5516,15 +5530,28 @@ function room3dOff(){
   var el = document.getElementById('bg3d'); if(el) el.remove();
   document.documentElement.classList.remove('in3d');
 }
+/* Sky Run (parkour): the server keeps best times and the top 10 */
+function czPkTop(){ var C = window.FELT_CASINO; if(!C || !C.pkSet) return; cCall('comp.parkour', {act:'top'}).then(function(r){ var mine = CP.me && CP.me.stats ? CP.me.stats.pkBest || 0 : 0; C.pkSet(mine, r.top || []); }).catch(function(){}); }
+function czParkour(e){
+  var C = window.FELT_CASINO; if(!e || !CP.me) return;
+  if(e.act === 'start'){ cCall('comp.parkour', {act:'start'}).catch(function(){}); return; }
+  if(e.act !== 'finish') return;
+  cCall('comp.parkour', {act:'finish', ms:e.ms}).then(function(r){
+    cGotMe(r); if(C && C.pkSet) C.pkSet(r.best, r.top || []);
+    var rank = (r.top || []).findIndex(function(x){ return x.me; });
+    if(r.newBest){ sound('win'); confetti(); }
+    toast((r.newBest ? 'New best! ' : 'Finished! ') + (rank >= 0 ? '#' + (rank+1) + ' on the Sky Run board · ' : '') + '+' + r.xp + ' XP');
+  }).catch(function(err){ toast('Sky Run time not saved: ' + ((err && err.message) || 'offline')); });
+}
 function czFail(){ CZ.failed = true; if(czIsOn()){ L.view = 'home'; renderLanding(); toast('The 3D casino can’t run on this browser, so here’s classic FELT.'); } }
 function czMount(){
   var host = $('czc'), C = window.FELT_CASINO; if(!host || !C) return;
   try{
-    C.mount(host, { theme: czTheme(), lite: czLite(), aa: !czLite(), thirdPerson: true, onPick: czPick, onHover: czHover, onTick: czTick, onNear: czNear, onRoam: czRoam, onLock: function(on){ CZ.locked = on; czHint(); }, onProp: function(r){ if(r && r.text) setTimeout(function(){ toast(r.text); }, r.delay||0); } });
+    C.mount(host, { theme: czTheme(), lite: czLite(), aa: !czLite(), thirdPerson: true, onPick: czPick, onHover: czHover, onTick: czTick, onNear: czNear, onRoam: czRoam, onLock: function(on){ CZ.locked = on; czHint(); }, onProp: function(r){ if(r && r.text) setTimeout(function(){ toast(r.text); }, r.delay||0); }, onParkour: czParkour });
     setTimeout(czGiftArt, 4000);
     czStickInit();
   }catch(e){ console.error(e); czFail(); return; }
-  CZ.meKey = ''; czMe(); czPoll(true); czLobbyInit(); if(CP.authDone && !CP.me) setTimeout(czNeedName, 300);
+  CZ.meKey = ''; czMe(); czPoll(true); czLobbyInit(); setTimeout(czPkTop, 1500); if(CP.authDone && !CP.me) setTimeout(czNeedName, 300);
   setTimeout(function(){ var l = $('czLoad'); if(l) l.classList.add('gone'); }, 250);
   if(!CZ.intro){ CZ.intro = true; var seen = null; try{ seen = localStorage.getItem('felt.czTheme'); }catch(e){}
     if(czGrandDue()) setTimeout(czGrand, 600);
@@ -5691,7 +5718,7 @@ function czHint(){
   var el = $('czHint'); if(!el) return;
   if(CZ.sheet || CP.modal){ el.className='czhint'; return; }
   el.className='czhint on';
-  if(CZ.roam){ if(czTouch() || !CP.me){ el.className='czhint'; return; } el.innerHTML = CZ.locked ? '<b>W A S D</b> move · mouse looks · <b>E</b> or click to play · <b>Esc</b> frees the mouse' : 'Click the floor to look around with the mouse · <b>W A S D</b> to move'; el.className='czhint on'+(CZ.locked?' dim':''); return; }
+  if(CZ.roam){ if(czTouch() || !CP.me){ el.className='czhint'; return; } el.innerHTML = CZ.locked ? '<b>W A S D</b> move · <b>Space</b> jump · mouse looks · <b>E</b> or click to play · <b>Esc</b> frees the mouse' : 'Click the floor to look around with the mouse · <b>W A S D</b> to move · <b>Space</b> jumps'; el.className='czhint on'+(CZ.locked?' dim':''); return; }
   el.innerHTML = CP.me ? (czTouch()?'Tap a table or use the stick to walk':'Tap a table, or walk with <b>W A S D</b>') : 'Tap anywhere to play · new players start with <b>10,000</b> chips';
 }
 function czTop(){
