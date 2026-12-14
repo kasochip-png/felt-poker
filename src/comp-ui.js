@@ -245,15 +245,15 @@ function cRenderModal(){
     h += '<div class="cbtns">'+(!(sp && sp.going) && !(sp && sp.done) && ns<=0 ? '<button class="btn gold" data-c="spin">Spin!</button>' : '')+'<button class="btn ghost" data-c="close">'+(sp && sp.done ? 'Nice' : 'Close')+'</button></div>';
   } else if(m==='slots'){
     h += '<h3>Felt Slots'+(SL.fun?' <small class="dim">· fun chips</small>':'')+'</h3>'+err;
-    var won = SL.res && SL.res.win;
+    var won = SL.res && SL.res.mult>1;   // a single 7 only gives your bet back, so it doesn't light up like a win
     h += '<div class="slot'+(SL.spinning?' spinning':'')+(won?' won':'')+'"><div class="smarq">FELT <i>·</i> CLASSIC <i>·</i> 777</div><div class="sreels">';
     for(var r=0;r<3;r++) h += '<div class="sreel" id="sreel'+r+'"><div class="sstrip">'+slotStrip(r)+'</div><i class="sglass"></i></div>';
     h += '<i class="sline"></i></div>';
-    h += '<div class="smeters"><div><small>BANK</small><b>'+fmt(slBank())+'</b></div><div><small>BET</small><b>'+fmt(SL.bet)+'</b></div><div class="'+(won?'hot':'')+'"><small>WIN</small><b id="swin">'+(won?fmt(SL.res.win):'0')+'</b></div></div></div>';
-    h += '<div class="sres" id="sres">'+(SL.spinning ? 'Good luck' : SL.res ? (SL.res.win ? '<b class="cgold">'+esc(SL.res.name)+'</b> pays '+SL.res.mult+' to 1' : 'No win. Spin again?') : 'Line up 7s, BARs and suits on the center line.')+'</div>';
+    h += '<div class="smeters"><div><small>BANK</small><b>'+fmt(slBank())+'</b></div><div><small>BET</small><b>'+fmt(SL.bet)+'</b></div><div class="'+(won?'hot':'')+'"><small>WIN</small><b id="swin">'+(SL.res&&SL.res.win?fmt(SL.res.win):'0')+'</b></div></div></div>';
+    h += '<div class="sres" id="sres">'+(SL.spinning ? 'Good luck' : SL.res ? (SL.res.mult>1 ? '<b class="cgold">'+esc(SL.res.name)+'</b> pays '+SL.res.mult+'× your bet' : SL.res.mult===1 ? '<b>'+esc(SL.res.name)+'</b> · your bet back' : 'No win. Spin again?') : 'Line up 7s, BARs and suits on the center line.')+'</div>';
     h += '<div class="sbets">'+[10,25,50,100,250,500].map(function(b){ return '<button class="sbet'+(SL.bet===b?' on':'')+'" data-sbet="'+b+'"'+(b>slBank()||SL.spinning?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
     h += '<div class="cbtns"><button class="btn gold" data-c="pull"'+(SL.spinning||slBank()<SL.bet?' disabled':'')+'>Spin · '+fmt(SL.bet)+'</button><button class="btn ghost" data-c="close">Done</button></div>';
-    h += '<details class="spay"><summary>Payouts</summary><div class="spgrid"><span>'+SL_SYM['7']+SL_SYM['7']+SL_SYM['7']+'</span><b>200</b><span>'+SL_SYM.B+SL_SYM.B+SL_SYM.B+'</span><b>50</b><span>Any two '+SL_SYM['7']+'</span><b>12</b><span>Three of one suit</span><b>8</b><span>Any two '+SL_SYM.B+'</span><b>3</b><span>All red or all black</span><b>2</b><span>One '+SL_SYM['7']+'</span><b>1</b></div></details>';
+    h += '<details class="spay"><summary>Payouts (times your bet)</summary><div class="spgrid"><span>'+SL_SYM['7']+SL_SYM['7']+SL_SYM['7']+'</span><b>200×</b><span>'+SL_SYM.B+SL_SYM.B+SL_SYM.B+'</span><b>50×</b><span>Any two '+SL_SYM['7']+'</span><b>12×</b><span>Three of one suit</span><b>8×</b><span>Any two '+SL_SYM.B+'</span><b>3×</b><span>All red or all black</span><b>2×</b><span>One '+SL_SYM['7']+'</span><b>Bet back</b></div></details>';
     h += '<p class="fine">'+(SL.fun?'Fun chips '+fmt(slBank())+(slBank()<10?' · <a href="#" data-c="funrefill">get 5,000 more</a>':'')+'. Nothing real to win or lose.':'Chips only, just for fun. Press Space to spin.')+'</p>';
   } else if(m==='invite'){
     var R = (CP.me && CP.me.refer) || {bonus:2500, welcome:1500, hands:5, count:0, earned:0, max:50};
@@ -455,7 +455,7 @@ function slotPull(){
       SL.spinning = false; SL.cur = res.reels; SL.res = res;
       if(CP.me) CP.me.player.bank = res.bank;
       cRenderModal();
-      if(res.win){ sound('win'); slCount(res.win); if(res.mult>=50 && typeof cinema==='function') cinema(res.name, '+'+fmt(res.win)+' chips', 3); }
+      if(res.mult>1){ sound('win'); slCount(res.win); if(res.mult>=50 && typeof cinema==='function') cinema(res.name, '+'+fmt(res.win)+' chips', 3); }
       if(!SL.fun) cCall('comp.me').then(cGotMe).catch(function(){});
     }, 900+2*450+120);
   }).catch(function(e){ SL.spinning=false; CP.err=(e&&e.message)||'Couldn’t spin.'; cRenderModal(); });

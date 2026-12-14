@@ -50,7 +50,9 @@ function mono(name, key){
   var hue = 0; String(key||name).split('').forEach(function(c){ hue = (hue*31 + c.charCodeAt(0)) % 360; });
   return '<span class="mono" style="--h:'+hue+'">'+esc(ini.toUpperCase())+'</span>';
 }
-window.__felt = { get L(){ return L; }, get me(){ return MY_ID; }, get player(){ return typeof CP!=="undefined" && CP.me ? CP.me.player : null; }, cinema:function(a,b,c){ cinema(a,b,c); }, pick:function(u){ czPick(u); }, get cp(){ return CP; }, home:function(){ CZ.sheet=null; czRender(); var C=window.FELT_CASINO; if(C) C.goHome(); } };   // read-only hook for the automated tests
+window.__felt = { get L(){ return L; }, get me(){ return MY_ID; }, get player(){ return typeof CP!=="undefined" && CP.me ? CP.me.player : null; }, cinema:function(a,b,c){ cinema(a,b,c); }, pick:function(u){ czPick(u); }, get cp(){ return CP; }, home:function(){ CZ.sheet=null; czRender(); var C=window.FELT_CASINO; if(C) C.goHome(); },
+  // house-game internals for e2e/games-audit.js (checks the reels, wheel and dice you SEE match the server)
+  get games(){ return {SL:SL, RLT:RLT, CRP:CRP, slotPull:slotPull, rlSpin:rlSpin, crRoll:crRoll, crState:crState, SL_SYM:SL_SYM, slPay:slPay, rlWin:rlWin, RL_ORDER:RL_ORDER, render:cRenderModal}; } };   // read-only hook for the automated tests
 function isComp(r){ return !!(r && r.settings && r.settings.comp); }
 function genCode(){ var ch='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s=''; for(var i=0;i<4;i++) s+=ch[Math.floor(Math.random()*ch.length)]; return s; }
 
@@ -304,6 +306,11 @@ function confetti(){
 }
 
 /* ---------- cards & chips ---------- */
+// blackjack chip buttons sized to the table: the smallest chip is always the minimum bet (10 min: 10, 25, 100, 500)
+function bjChips(mn){
+  var cols = [{c:'var(--chip-r)',e:'#8c1f18'},{c:'var(--chip-g)',e:'#0f5c32'},{c:'var(--chip-k)',e:'#000'},{c:'var(--chip-p)',e:'#4a2280'}];
+  return [1, 2.5, 10, 50].map(function(m, i){ return {v:Math.round(mn*m), c:cols[i].c, e:cols[i].e}; });
+}
 function card(c, o){
   o = o || {};
   var red = c && (c.s==='h'||c.s==='d');
@@ -1697,9 +1704,9 @@ function bjDock(room){
   if(room.phase==='betting'){
     var bet = myBet(room), mn = room.settings.minBet, mx = Math.min(room.settings.maxBet, s.stack);
     h += '<div class="acts">';
-    h += '<div class="wait" style="min-height:0">'+(s.ready ? 'Bet locked in. Waiting for the others…' : 'Your bet: <b style="color:var(--gold2);margin-left:6px;font-size:18px">'+fmt(bet)+'</b>')+'<span style="margin-left:8px;color:var(--mute)">Dealing in <span data-key="bet-'+esc(room.code)+'-'+room.round+'" data-until="20000">20</span>s</span></div>';
+    h += '<div class="wait" style="min-height:0">'+(s.ready ? 'Bet locked in. Waiting for the others…' : 'Your bet: <b style="color:var(--gold2);margin-left:6px;font-size:18px">'+fmt(bet)+'</b>')+(room.seats.some(function(x){ return x && x.ready; }) ? '<span style="margin-left:8px;color:var(--mute)">Dealing in <span data-key="bet-'+esc(room.code)+'-'+room.round+'" data-until="20000">20</span>s</span>' : '<span style="margin-left:8px;color:var(--mute)">The dealer waits for the first bet</span>')+'</div>';
     if(!s.ready){
-      h += '<div class="chipbar">'+[{v:5,c:'var(--chip-r)',e:'#8c1f18'},{v:25,c:'var(--chip-g)',e:'#0f5c32'},{v:100,c:'var(--chip-k)',e:'#000'},{v:500,c:'var(--chip-p)',e:'#4a2280'}].map(function(cb){
+      h += '<div class="chipbar">'+bjChips(mn).map(function(cb){
         return '<button class="chipbtn" style="--c:'+cb.c+';--edge:'+cb.e+'" data-chip="'+cb.v+'" '+(bet+cb.v>mx?'disabled':'')+'>'+cb.v+'</button>'; }).join('')+'</div>';
       h += '<div class="row"><button class="btn ghost" data-a="bjclear">Clear</button>';
       if(s.lastBet && s.lastBet<=mx) h += '<button class="btn ghost" data-a="bjrebet">Rebet '+fmt(s.lastBet)+'</button>';
