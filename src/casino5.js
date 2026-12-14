@@ -584,7 +584,7 @@ function crowd5Acts() {
   // every place a guest can be, with what they do there and which way they face
   const acts = [];
   // slot seats: 4 machines per bank, stools in front
-  for (const o of picks) if (o.userData.game === 'slots') { const P = o.matrixWorld; for (let i = 0; i < 4; i++) { const lx = -(3) * 1.45 / 2 + i * 1.45, w = new THREE.Vector3(lx, 0, 1.25).applyMatrix4(P), f = new THREE.Vector3(lx, 0, 0).applyMatrix4(P); acts.push({ kind: 'slot', x: w.x, z: w.z, face: Math.atan2(f.x - w.x, f.z - w.z), sit: 0.5, dur: [50000, 160000], by: null, o }); } }
+  for (const o of picks) if (o.userData.game === 'slots') { const P = o.matrixWorld; for (let i = 0; i < 4; i++) { const lx = -(3) * 1.45 / 2 + i * 1.45, w = new THREE.Vector3(lx, 0, 1.06).applyMatrix4(P), f = new THREE.Vector3(lx, 0, 0).applyMatrix4(P); acts.push({ kind: 'slot', x: w.x, z: w.z, face: Math.atan2(f.x - w.x, f.z - w.z), sit: 0.5, dur: [50000, 160000], by: null, o }); } }
   for (const s of barSeats5) acts.push({ kind: 'bar', x: s.x, z: s.z, face: s.ry, sit: 0.42, dur: [15000, 45000], by: null, seat: s });
   // playing roulette and craps: standing at the rail around the layout, the way real players crowd those tables
   for (const o of picks) if (o.userData.kind === 'table' && (o.userData.game === 'roulette' || o.userData.game === 'craps')) {
@@ -615,7 +615,7 @@ function crowd5Add() {
   const k = C5.list.length, col = new THREE.Color(C5_COLS[(k * 7 + 3) % C5_COLS.length]);
   // new guests start already doing something somewhere on the floor, so the casino is lively from the first frame
   const play = C5.acts.filter(a => !a.by && (a.kind === 'slot' || a.kind === 'play' || a.kind === 'bar')), free0 = C5.acts.filter(a => !a.by && !a.many && a.kind !== 'tree'), free = play.length && Math.random() < 0.75 ? play : free0, start = free.length ? free[Math.floor(Math.random() * free.length)] : C5.acts[k % C5.acts.length];
-  const gst = { k, name: C5_NAMES[k % C5_NAMES.length], h: start.h || 0, x: start.x, z: start.z, ry: start.face != null ? start.face : Math.random() * 6, y: start.sit || 0, path: null, pk: 1, act: start.many ? null : start, wait: 2000 + Math.random() * 20000, ph: Math.random() * 6, speed: 1.2 + Math.random() * 0.6, hat: Math.random() < 0.35 ? C5_HAT[k % C5_HAT.length] : null };
+  const gst = { k, name: C5_NAMES[k % C5_NAMES.length], h: start.h || 0, x: start.x, z: start.z, ry: start.face != null ? start.face : Math.random() * 6, y: start.sit || 0, path: null, pk: 1, act: start.many ? null : start, wait: start.dur && !start.many ? start.dur[0] * 0.3 + Math.random() * start.dur[1] : 2000 + Math.random() * 20000, ph: Math.random() * 6, speed: 1.2 + Math.random() * 0.6, hat: Math.random() < 0.35 ? C5_HAT[k % C5_HAT.length] : null };
   C5.body.setColorAt(k, col); if (C5.body.instanceColor) C5.body.instanceColor.needsUpdate = true;
   C5.hats.setColorAt(k, new THREE.Color(gst.hat || '#000')); C5.brims.setColorAt(k, new THREE.Color(gst.hat || '#000'));
   if (gst.act) gst.act.by = gst;
@@ -635,7 +635,7 @@ function stepCrowd5(t, dt) {
   if (!C5) return;
   while (C5.list.length < C5.want) crowd5Add();
   if (C5.list.length > C5.want) { for (const g of C5.list.slice(C5.want)) if (g.act) g.act.by = null; C5.list.length = C5.want; }
-  const sec = Math.min(0.05, dt / 1000);
+  const sec = Math.min(0.1, dt / 1000);   // slow machines still walk at full speed
   let paths = 0;
   for (const g of C5.list) {
     if (g.path) {
@@ -672,16 +672,17 @@ function stepCrowd5(t, dt) {
   // write the instances
   const n = C5.list.length; let nh = 0;
   for (let i = 0; i < n; i++) {
-    const g = C5.list[i], gy = g.y + (g.h || 0); _q4.setFromAxisAngle(_y, g.ry); _s4.set(1.15, 1.15, 1.06);
-    _v4.set(g.x, gy + 0.72 * 1.15, g.z); _m4.compose(_v4, _q4, _s4); C5.body.setMatrixAt(i, _m4);
+    // seated guests (slot stools, bar stools) sit lower and shorter, so they read as sitting rather than standing on the chair
+    const g = C5.list[i], seat = !g.path && g.act && g.act.sit, sq = seat ? 0.74 : 1, gy = (seat ? g.y - 0.06 : g.y) + (g.h || 0); _q4.setFromAxisAngle(_y, g.ry); _s4.set(1.15 * (seat ? 1.06 : 1), 1.15 * sq, 1.06 * (seat ? 1.08 : 1));
+    _v4.set(g.x, gy + 0.72 * 1.15 * sq, g.z); _m4.compose(_v4, _q4, _s4); C5.body.setMatrixAt(i, _m4);
     const cs = Math.cos(g.ry), sn = Math.sin(g.ry);
     for (const [k, sx] of [[0, -0.16], [1, 0.16]]) {
       const lx = sx * 1.15, lz = 0.36 * 1.15, wx = g.x + lx * cs + lz * sn, wz = g.z - lx * sn + lz * cs;
-      _v4.set(wx, gy + 0.98 * 1.15, wz); _s4.set(1.15, 1.15, 0.7); _m4.compose(_v4, _q4, _s4); C5.eyes.setMatrixAt(i * 2 + k, _m4);
+      _v4.set(wx, gy + 0.98 * 1.15 * sq, wz); _s4.set(1.15, 1.15, 0.7); _m4.compose(_v4, _q4, _s4); C5.eyes.setMatrixAt(i * 2 + k, _m4);
       const pz = 0.43 * 1.15, px = g.x + lx * cs + pz * sn, pzz = g.z - lx * sn + pz * cs;
-      _v4.set(px, gy + 0.97 * 1.15, pzz); _s4.set(1.15, 1.15, 1.15); _m4.compose(_v4, _q4, _s4); C5.pups.setMatrixAt(i * 2 + k, _m4);
+      _v4.set(px, gy + 0.97 * 1.15 * sq, pzz); _s4.set(1.15, 1.15, 1.15); _m4.compose(_v4, _q4, _s4); C5.pups.setMatrixAt(i * 2 + k, _m4);
     }
-    if (g.hat) { _s4.set(1.15, 1.15, 1.15); _v4.set(g.x, gy + 1.58 * 1.15, g.z); _m4.compose(_v4, _q4, _s4); C5.hats.setMatrixAt(nh, _m4); _v4.set(g.x, gy + 1.36 * 1.15, g.z); _m4.compose(_v4, _q4, _s4); C5.brims.setMatrixAt(nh, _m4); C5.hats.setColorAt(nh, new THREE.Color(g.hat)); C5.brims.setColorAt(nh, new THREE.Color(g.hat)); nh++; }
+    if (g.hat) { _s4.set(1.15, 1.15, 1.15); _v4.set(g.x, gy + (1.36 * sq + 0.22) * 1.15, g.z); _m4.compose(_v4, _q4, _s4); C5.hats.setMatrixAt(nh, _m4); _v4.set(g.x, gy + 1.36 * 1.15 * sq, g.z); _m4.compose(_v4, _q4, _s4); C5.brims.setMatrixAt(nh, _m4); C5.hats.setColorAt(nh, new THREE.Color(g.hat)); C5.brims.setColorAt(nh, new THREE.Color(g.hat)); nh++; }
   }
   C5.body.count = n; C5.eyes.count = n * 2; C5.pups.count = n * 2; C5.hats.count = nh; C5.brims.count = nh;
   for (const m of [C5.body, C5.eyes, C5.pups, C5.hats, C5.brims]) m.instanceMatrix.needsUpdate = true;
