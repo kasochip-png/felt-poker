@@ -1179,3 +1179,4 @@ button.crx:active:not(:disabled){transform:scale(.97)}
 .cznotice .livedot{flex:none;background:#e8c46a;box-shadow:0 0 0 3px #e8c46a33}
 .cznotice button{flex:none;margin-left:4px;height:28px;padding:0 12px;border-radius:8px;border:1px solid #e8c46a66;background:#e8c46a1a;color:#f3e6c4;font:inherit;font-weight:700;cursor:pointer}
 .cznotice button:hover{background:#e8c46a33}
+html.look3d body::after{content:'Drag or move the mouse to look · Scroll to pull back over the whole floor · Esc to return to the table';position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:50;padding:8px 14px;border-radius:999px;background:#0b0f18d0;border:1px solid #ffffff22;color:#e8e2d4;font:600 12.5px Inter,system-ui,sans-serif;pointer-events:none;white-space:nowrap}
