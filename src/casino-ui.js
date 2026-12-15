@@ -1206,6 +1206,7 @@ function czPassHTML(err){
   h += '<p class="hint">'+(lv>=T.length?'You finished the pass. Legend.':fmt(PS.per-into)+' XP to the next reward.')+' Play hands, spin, roll, throw darts and log in daily to earn XP.</p>';
   if(PS.boxes || PS.spins){ h += '<div class="psinv">';
     if(PS.boxes) h += '<button class="btn gold" data-cz="pbox"'+(CP.busy?' disabled':'')+'>Open a lucky box ('+PS.boxes+')</button>';
+    if(PS.boxes && PS.pity) h += '<small class="dim pspity">'+(PS.pity===1 ? 'Your next box is a guaranteed new item.' : 'A new item is guaranteed within '+PS.pity+' boxes.')+'</small>';
     if(PS.spins) h += '<button class="btn ghost" data-cz="pwheel">Free wheel spins ('+PS.spins+')</button>';
     h += '</div>'; }
   h += '<div class="pstrack">';

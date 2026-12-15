@@ -352,7 +352,15 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     return job;
   }
   async function grantFree(pid, kind, n) { const p = await store.get(pid); if (!p) return; const st = p.stats || {}; await store.stat(pid, { [kind]: Math.max(0, (st[kind] || 0) + n) }); }
-  function luckyPrize(owned) {
+  // idea #172: pity timer. If four boxes in a row gave no cosmetic, the fifth is a cosmetic you don't own (the pricier ones first).
+  const PITY = 5;
+  function pityItem(owned) {
+    const pool = SHOP.ITEMS.filter(it => it.price > 0 && it.price <= 9000 && !it.gift && owned.indexOf(it.id) < 0);
+    if (!pool.length) return null; const rare = pool.filter(it => it.price >= 3000), from = rare.length ? rare : pool;
+    return from[Math.floor(Math.random() * from.length)].id;
+  }
+  function luckyPrize(owned, pity) {
+    if ((pity || 0) >= PITY - 1) { const id = pityItem(owned); if (id) return { item: id, pity: true }; }
     const r = Math.random();
     if (r < 0.2) return { spin: 1 };
     if (r < 0.45) { const pool = SHOP.ITEMS.filter(it => it.price > 0 && it.price <= 9000 && !it.gift && owned.indexOf(it.id) < 0); if (pool.length) return { item: pool[Math.floor(Math.random() * pool.length)].id }; }
@@ -414,7 +422,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     const streak = st.streak || 0, owned = st.owned || [], look = SHOP.cleanLook(st.look, owned, p.id);
     looks.set(p.id, look);
     const snap = await snapOf(pid, p, onTables).catch(() => null);
-    const ps = passOf(st), pass = { xp: ps.xp || 0, level: SHOP.passLevel(ps.xp), claimed: ps.claimed || [], spins: st.freeSpins || 0, boxes: st.boxes || 0, per: PASS.per, best: st.dartsBest || 0, bestAxe: st.axeBest || 0, bestArch: st.archBest || 0 };
+    const ps = passOf(st), pass = { xp: ps.xp || 0, level: SHOP.passLevel(ps.xp), claimed: ps.claimed || [], spins: st.freeSpins || 0, boxes: st.boxes || 0, pity: Math.max(1, PITY - (st.boxPity || 0)), per: PASS.per, best: st.dartsBest || 0, bestAxe: st.axeBest || 0, bestArch: st.archBest || 0 };
     return { pass, snap, gifts: giftsOf(st, Date.now()), player: p, onTables, nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, superIn: 5 - ((st.wheelSpins || 0) % 5), refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
   }
 
@@ -1092,8 +1100,9 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       }
       if (m.act === 'box') {
         if (!(st.boxes > 0)) return fail(cb, 'No lucky boxes left.');
-        await store.stat(pid, { boxes: st.boxes - 1 });
-        const prize = await givePrize(pid, luckyPrize(st.owned || []));
+        const lp = luckyPrize(st.owned || [], st.boxPity || 0);
+        await store.stat(pid, { boxes: st.boxes - 1, boxPity: lp.item ? 0 : (st.boxPity || 0) + 1 });
+        const prize = await givePrize(pid, lp);
         return cb && cb(Object.assign({ prize }, await meOf(pid)));
       }
       return fail(cb, 'Unknown.');
