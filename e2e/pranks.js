@@ -13,7 +13,7 @@ async function player(b, name, errs) {
   const close = async () => { for (let i = 0; i < 4; i++) { const x = await p.$('[data-grand="go"], #cmodal [data-c="close"], #czSheet [data-cz="back"], .czx'); if (!x) break; await x.click().catch(() => {}); await sleep(500); } };
   await close(); await sleep(1200);
   if (!(await p.$('#cName'))) await p.evaluate(() => { const b = document.querySelector('[data-cz="signin"]'); if (b) b.click(); });
-  await p.waitForSelector('#cName'); await p.fill('#cName', name); await p.fill('#cPin', '1234'); await p.click('[data-cz="signup"]'); await sleep(2500); await close(); await sleep(1200);
+  await p.waitForSelector('#cName'); await p.fill('#cName', name); await p.fill('#cPin', '1234'); await p.click('[data-cz="signup"]'); await sleep(2500); await close(); { const g = await p.waitForSelector('[data-grand="go"]', { timeout: 5000 }).catch(() => null); if (g) { await g.click().catch(() => {}); await sleep(700); } await close(); } await sleep(1200);
   p.close2 = close; return p;
 }
 const toastOf = p => p.evaluate(() => (window.__toasts || []).slice(-3).join(' | '));

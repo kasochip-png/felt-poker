@@ -6,11 +6,16 @@
 <title>FELT — Poker Night</title>
 <meta name="description" content="Multiplayer Texas Hold'em and Blackjack with friends and bots. Room codes, no sign-up, chips only.">
 <meta name="theme-color" content="#0b101a">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/img/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta property="og:title" content="FELT — Poker Night">
 <meta property="og:description" content="Pull up a chair: Hold'em and Blackjack with friends and bots.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%99%A0%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600;700;800;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;600;700;800;900&display=swap">
 <style>
 /*
 VOICE: a private card room after midnight: hushed, rich, a little theatrical.
@@ -1335,6 +1340,548 @@ html.lite .a-muck{animation-duration:.4s}
 .shoe b{position:absolute;right:20px;bottom:6px;font-size:10px;color:#f4efe6cc}
 .discard{position:absolute;left:6%;top:12%;transform:translate(-50%,-50%) rotate(10deg);width:46px;height:40px;border-radius:6px;background:linear-gradient(180deg,#2a1a10,#140c07);border:1px solid #c9a06255;box-shadow:0 8px 16px #000a;overflow:hidden}
 .discard i{position:absolute;left:5px;right:5px;bottom:4px;height:calc(var(--f)*30px + 1px);border-radius:2px;background:repeating-linear-gradient(0deg,#f6eedb 0 1px,#8d1f22 1px 3px);box-shadow:0 0 0 1px #0006}
+.czjack{position:fixed;left:0;right:0;top:calc(70px + var(--safe-top,0px));z-index:430;display:flex;justify-content:center;pointer-events:none;animation:czjin .6s cubic-bezier(.2,1.3,.3,1)}
+.czjack.out{transition:opacity .6s,transform .6s;opacity:0;transform:translateY(-20px)}
+.czjack-in{position:relative;overflow:hidden;min-width:min(560px,92vw);padding:14px 30px 16px;text-align:center;border-radius:16px;background:linear-gradient(180deg,#3a2606f2,#170e02f2);border:2px solid #ffd34a;box-shadow:0 0 0 4px #ffd34a22,0 18px 60px #000c,0 0 60px #ffd34a55}
+.czjack-in::after{content:'';position:absolute;top:0;bottom:0;width:40%;left:-50%;background:linear-gradient(100deg,transparent,#fff6d055,transparent);animation:czjshine 1.6s ease-in-out infinite}
+.czjack small{display:block;color:#ffd34a;font:900 12px Inter,sans-serif;letter-spacing:.3em;text-transform:uppercase}
+.czjack b{display:block;margin:2px 0;color:#fff4cf;font:700 32px Cinzel,Georgia,serif;text-shadow:0 0 18px #ffd34aaa}
+.czjack span{color:#e8d6a6;font-size:13px;font-weight:600}
+@keyframes czjin{from{opacity:0;transform:translateY(-40px) scale(.85)}}
+@keyframes czjshine{to{left:120%}}
+.czlbl{font:700 12px Inter,sans-serif;color:#ffd34a;margin-right:4px}
+/* ===== new casino games (games-ui.js) ===== */
+.m-ng .box{max-width:780px;padding:18px 20px 16px;background:radial-gradient(120% 70% at 50% 0%,#1b2638 0%,#0d1420 55%,#080c13 100%)}
+.ngtop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 30px 12px 0}
+.ngtop h3{margin:0;font-family:Cinzel,Georgia,serif;font-size:24px;letter-spacing:.04em;color:var(--gold2)}
+.ngkick{font:800 10px Inter,sans-serif;letter-spacing:.24em;color:var(--gold3)}
+.ngsub{font-size:12.5px;color:var(--dim);margin-top:2px}
+.ngbank{text-align:right;background:#0007;border:1px solid #e9bd5533;border-radius:12px;padding:6px 12px}
+.ngbank small{display:block;font:800 9px Inter;letter-spacing:.18em;color:var(--mute)}
+.ngbank b{font:900 18px Inter;color:var(--gold2)}
+.ngwin{margin:10px auto 4px;text-align:center;font:900 30px Inter,sans-serif;color:#ffe08a;text-shadow:0 0 24px #ffbf3d88;animation:ngpop .5s var(--spring) both}
+.ngwin small{display:block;font:600 12px Inter;color:var(--dim);text-shadow:none}
+.ngloss{margin:10px auto 4px;text-align:center;font:700 14px Inter;color:var(--mute)}
+.ngpush{margin:10px auto 4px;text-align:center;font:800 15px Inter;color:#9fd3ff}
+@keyframes ngpop{0%{transform:scale(.6);opacity:0}100%{transform:scale(1);opacity:1}}
+.ngchips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:12px 0 4px}
+.ngchip{width:48px;height:48px;border-radius:50%;border:0;cursor:pointer;position:relative;font:900 11px Inter;color:#fff;transition:transform .15s var(--spring),box-shadow .2s;box-shadow:0 4px 10px #000a,inset 0 0 0 4px #ffffff22;background:repeating-conic-gradient(var(--cc) 0 20deg,#fff 20deg 30deg)}
+.ngchip span{position:absolute;inset:7px;border-radius:50%;background:var(--cc);display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 2px #ffffff55;text-shadow:0 1px 2px #0008}
+.ngchip.c2{--cc:#2f7bd8}.ngchip.c3{--cc:#1d1f24}.ngchip.c4{--cc:#8e3fd0}.ngchip.c5{--cc:#d0812f}.ngchip.c6{--cc:#c8302a}.ngchip.c7{--cc:#b8902f}
+.ngchip.on{transform:translateY(-5px) scale(1.08);box-shadow:0 0 0 3px var(--gold2),0 10px 18px #000c}
+.ngchip:disabled{opacity:.3;cursor:not-allowed}
+.ngstake{display:flex;align-items:center;justify-content:center;gap:6px;margin:12px 0 2px}
+.ngstake label{font:800 10px Inter;letter-spacing:.16em;color:var(--mute);text-transform:uppercase;margin-right:4px}
+.ngstake input{width:130px;height:40px;text-align:center;border-radius:10px;border:1px solid #ffffff22;background:#0008;color:var(--gold2);font:900 17px Inter}
+.ngstake button{height:40px;min-width:44px;border-radius:10px;border:1px solid #ffffff1c;background:#ffffff0d;color:var(--ink);font:800 13px Inter;cursor:pointer}
+.ngstake button:hover{background:#ffffff1a}
+.m-ng .fine{margin-top:10px}
+.btn.sm{min-height:34px;padding:0 12px;font-size:12.5px}
+/* baccarat */
+.bactable{display:grid;grid-template-columns:1fr auto 1fr;gap:10px;align-items:center;padding:16px 12px;border-radius:18px;background:radial-gradient(ellipse at 50% 30%,#1c6a4e,#0d3d2b 75%);box-shadow:inset 0 0 0 3px #5a3216,inset 0 0 0 6px #b8892f44,inset 0 14px 40px #0009,0 14px 30px #000a}
+.bachand{display:flex;flex-direction:column;align-items:center;gap:8px;padding:8px;border-radius:14px;transition:background .3s,box-shadow .3s}
+.bachand.win{background:#ffdf8a14;box-shadow:0 0 0 2px #ffdf8a88,0 0 28px #ffdf8a44}
+.bacname{font:900 13px Inter;letter-spacing:.2em;display:flex;align-items:center;gap:8px}
+.bachand.p .bacname{color:#8cc4ff}.bachand.b .bacname{color:#ff8c84}
+.bacname i{font-style:normal;min-width:30px;height:30px;border-radius:50%;background:#000a;display:flex;align-items:center;justify-content:center;color:#fff;font-size:16px;letter-spacing:0;box-shadow:inset 0 0 0 2px #ffffff22}
+.baccards{display:flex;gap:6px;min-height:104px;align-items:center}
+.baccards .card:nth-child(3){margin-left:6px;transform:translateY(10px) rotate(6deg)}
+.ngdeal{animation:ngdeal .45s var(--spring) both;animation-delay:calc(var(--d,0)*40ms)}
+@keyframes ngdeal{0%{transform:translate(0,-60px) rotate(-14deg) scale(.7);opacity:0}100%{opacity:1}}
+.baccards .card:nth-child(3).ngdeal{animation-name:ngdeal3}
+@keyframes ngdeal3{0%{transform:translate(0,-60px) rotate(40deg) scale(.7);opacity:0}100%{transform:translateY(10px) rotate(6deg);opacity:1}}
+.bacmid{text-align:center;font:800 12px Inter;color:#ffffffaa;letter-spacing:.1em;min-width:96px}
+.bacmid b{display:block;font:900 18px Cinzel,Georgia;letter-spacing:.06em;animation:ngpop .5s var(--spring) both}
+.bacmid b.p{color:#8cc4ff}.bacmid b.b{color:#ff8c84}.bacmid b.t{color:#7fe0a8}
+.bacbets{display:grid;grid-template-columns:.8fr 1.3fr .9fr 1.3fr .8fr;gap:8px;margin-top:14px}
+.bacx{position:relative;min-height:74px;border-radius:14px;border:2px solid #ffffff22;background:#ffffff08;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;transition:transform .12s,background .2s}
+.bacx:hover:not(:disabled){transform:translateY(-2px);background:#ffffff12}
+.bacx b{font:900 15px Inter;letter-spacing:.08em}.bacx small{font:600 11px Inter;color:var(--dim)}
+.bacx.pl{border-color:#4f9bff88;background:linear-gradient(180deg,#1f3d6a,#132845)}.bacx.bk{border-color:#ff6b5f88;background:linear-gradient(180deg,#6a2420,#431714)}.bacx.ti{border-color:#3ddc8488;background:linear-gradient(180deg,#1e5a3c,#123a27)}
+.bacx.pp,.bacx.bp{font-size:12px}.bacx.pp b,.bacx.bp b{font-size:12px}
+.bead{display:grid;grid-template-rows:repeat(6,15px);grid-auto-flow:column;grid-auto-columns:15px;width:fit-content;gap:3px;margin:12px auto 0;max-width:100%;overflow:hidden;min-height:20px;padding:6px;background:#0007;border-radius:10px}
+.bead i{width:15px;height:15px;border-radius:50%;font:900 9px Inter;font-style:normal;display:flex;align-items:center;justify-content:center;color:#fff}
+.bead i.p{background:#2f6fd8}.bead i.b{background:#c8302a}.bead i.t{background:#2a9d5f}
+/* sic bo */
+.sbtop{display:flex;gap:16px;align-items:center;justify-content:center;margin-bottom:12px}
+.sbtray{width:min(260px,60vw);gap:18px}
+.sbinfo{min-width:150px;text-align:center}
+.sbboard{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:16px;background:radial-gradient(ellipse at 50% 20%,#7a2a1e,#4a1610 80%);box-shadow:inset 0 0 0 3px #b8892f66,0 12px 26px #000a}
+.sbrow{display:grid;gap:5px;align-items:stretch}
+.sbrow.two{grid-template-columns:1.4fr 1fr 1.2fr 1fr 1.4fr}
+.sbrow.tot{grid-template-columns:repeat(7,1fr)}
+.sbrow.six{grid-template-columns:repeat(6,1fr);position:relative;padding-top:15px}
+.sblbl{position:absolute;left:4px;top:0;font:800 9.5px Inter;letter-spacing:.12em;color:#ffd9a8aa;text-transform:uppercase}
+.sbx{position:relative;min-height:44px;border-radius:9px;border:1.5px solid #ffd9a855;background:#00000038;color:#fff3e0;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;font:800 13px Inter;transition:background .15s,transform .1s}
+.sbx:hover:not(:disabled){background:#ffffff14}
+.sbx small{font:600 10px Inter;color:#ffd9a8bb}
+.sbx.big b{font-size:16px;letter-spacing:.08em}.sbx.gold{border-color:#ffd75e;color:#ffe08a}
+.sbx.hit{background:#ffd75e33;border-color:#ffd75e;box-shadow:0 0 16px #ffd75e66}
+.sbx .pp{font-style:normal;font-size:19px;letter-spacing:-2px;line-height:1}.sbx .pp.big{font-size:28px}
+/* video poker */
+.vpmach{border-radius:18px;padding:14px;background:linear-gradient(180deg,#0b1a5a,#071038);box-shadow:inset 0 0 0 3px #c9a45a,inset 0 0 0 7px #0b1a5a,inset 0 0 0 8px #c9a45a66,0 16px 34px #000b}
+.vppay{display:grid;grid-template-columns:1fr 1fr 1fr;gap:2px 16px;font:800 12px Inter;color:#ffe46b;text-transform:uppercase;margin-bottom:12px}
+.vppay div{display:flex;justify-content:space-between;padding:2px 6px;border-radius:5px}
+.vppay div.hot{background:#ff3b4f;color:#fff;animation:ngblink .6s steps(2) 4}
+@keyframes ngblink{50%{background:#ffe46b;color:#071038}}
+.vpcards{display:flex;justify-content:center;gap:10px}
+.vpc{background:none;border:0;padding:0;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;transition:transform .15s var(--spring)}
+.vpc span{font:900 12px Inter;letter-spacing:.16em;color:#9fb3ff;min-height:16px}
+.vpc.held{transform:translateY(-8px)}.vpc.held span{color:#ffe46b}
+.vpc.held .card .f{box-shadow:0 0 0 3px #ffe46b,0 10px 22px #000a}
+.vpmsg{text-align:center;margin-top:10px;font:700 14px Inter;color:#dfe6ff;min-height:20px}
+.vpbets{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:12px}
+.sbet{min-width:52px;height:36px;border-radius:9px;border:1px solid #ffffff22;background:#ffffff0d;color:var(--ink);font:800 12.5px Inter;cursor:pointer}
+.sbet.on{border-color:var(--gold);background:#e9bd5526;color:var(--gold2)}.sbet:disabled{opacity:.35}
+/* keno */
+.m-keno-wrap{display:flex}
+.kgrid{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;padding:10px;border-radius:14px;background:#0b1424;box-shadow:inset 0 0 0 1px #ffffff14}
+.kn{aspect-ratio:1;border-radius:50%;border:1px solid #ffffff1a;background:#ffffff08;color:#cbd4e4;font:800 12.5px Inter;cursor:pointer;transition:transform .1s,background .15s}
+.kn:hover:not(:disabled){background:#ffffff18}
+.kn.p{background:linear-gradient(180deg,#e9bd55,#b8892f);color:#1a1205;border-color:#ffe08a}
+.kn.b{background:#2a3b5c;color:#fff;border-color:#8cb4ff}
+.kn.hit{background:radial-gradient(circle,#fff6c9,#ffc93d);color:#1a1205;box-shadow:0 0 14px #ffc93d;animation:ngpop .35s var(--spring)}
+.kside{display:grid;grid-template-columns:1fr 160px;gap:10px;margin-top:10px;align-items:start}
+.kballs{display:flex;flex-wrap:wrap;gap:4px;min-height:34px}
+.kballs i{width:30px;height:30px;border-radius:50%;font:900 11.5px Inter;font-style:normal;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle at 35% 30%,#fff,#c7d1e3);color:#1a2338;animation:ngpop .3s var(--spring) both}
+.kballs i.hit{background:radial-gradient(circle at 35% 30%,#fff6c9,#ffb12e)}
+.kpay{grid-row:span 2;background:#0007;border-radius:10px;padding:8px;font:700 12px Inter}
+.kpay .kph{font:800 10px Inter;letter-spacing:.12em;color:var(--mute);text-transform:uppercase;margin-bottom:4px}
+.kpay div{display:flex;justify-content:space-between;padding:2px 4px;border-radius:5px}.kpay b{color:var(--gold2)}
+.kpay div.hot{background:#e9bd5533}
+/* hi-lo */
+.hlo{display:flex;flex-direction:column;gap:12px}
+.hltrail{display:flex;gap:3px;justify-content:center;min-height:50px;opacity:.75}
+.hlmain{display:flex;gap:22px;align-items:center;justify-content:center;flex-wrap:wrap}
+.hlcard{perspective:600px}.hlcard.bust .card .f{box-shadow:0 0 0 3px #e9483f,0 0 30px #e9483f88}
+.ngflip{animation:ngflip .5s var(--spring) both}
+@keyframes ngflip{0%{transform:rotateY(90deg) scale(.9)}100%{transform:none}}
+.hlbtns{display:flex;flex-direction:column;gap:8px;min-width:220px;max-width:320px}
+.hlb{min-height:58px;border-radius:14px;border:1.5px solid #ffffff22;cursor:pointer;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;font:900 16px Inter;transition:transform .12s}
+.hlb:hover:not(:disabled){transform:translateY(-2px)}.hlb:disabled{opacity:.35}
+.hlb small{font:700 12px Inter;opacity:.85}
+.hlb.hi{background:linear-gradient(180deg,#2a8f5c,#185c3a)}.hlb.lo{background:linear-gradient(180deg,#a8352e,#6c1f1b)}.hlb.sk{background:#ffffff10;min-height:44px;font-size:13px}
+.hlval{display:flex;justify-content:center;gap:10px}
+.hlval div{background:#0007;border-radius:12px;padding:8px 16px;text-align:center}
+.hlval small{display:block;font:800 9px Inter;letter-spacing:.16em;color:var(--mute)}.hlval b{font:900 18px Inter}
+/* plinko */
+.plwrap{position:relative;border-radius:16px;background:radial-gradient(ellipse at 50% 0%,#1d2a44,#0a1020 80%);padding:6px 6px 0;box-shadow:inset 0 0 0 1px #ffffff14}
+#plCv{width:100%;height:auto;display:block}
+.plslots{display:flex;gap:3px;padding:0 4% 8px}
+.plslots i{flex:1;font:900 10.5px Inter;font-style:normal;text-align:center;padding:6px 0;border-radius:6px;background:var(--c);color:#1a1205;box-shadow:0 3px 0 #0008;white-space:nowrap;overflow:hidden}
+.plslots i.pop{animation:plpop .45s var(--spring)}
+@keyframes plpop{0%{transform:translateY(0)}35%{transform:translateY(7px) scale(1.08);filter:brightness(1.5)}100%{transform:none}}
+.pllast{display:flex;gap:4px;justify-content:center;min-height:24px;margin:8px 0 0}
+.pllast i{font:900 11px Inter;font-style:normal;padding:3px 7px;border-radius:6px;background:var(--c);color:#1a1205}
+.plopts{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+/* money wheel */
+.sixwrap{position:relative;width:min(340px,80vw);aspect-ratio:1;margin:0 auto}
+.sixdisc{position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 8px #3a2412,0 0 0 11px #e9bd55,0 20px 40px #000c}
+.sixdisc svg{width:100%;height:100%;display:block}
+.sixptr{position:absolute;left:50%;top:-14px;transform:translateX(-50%);width:0;height:0;border-left:14px solid transparent;border-right:14px solid transparent;border-top:30px solid #ff3b4f;z-index:2;filter:drop-shadow(0 3px 4px #000a)}
+.sixres{text-align:center;min-height:56px;margin-top:10px}
+.sixres>b{font:900 26px Cinzel,Georgia;text-shadow:0 0 18px #0008}
+.sixbets{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:6px}
+.sixx{position:relative;min-height:64px;border-radius:12px;border:2px solid var(--c);background:linear-gradient(180deg,#ffffff10,#00000040);color:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.sixx b{font:900 18px Inter;color:var(--c);text-shadow:0 1px 3px #000}.sixx small{font:600 9.5px Inter;color:var(--dim)}
+.ngbuy{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px;padding:10px 12px;border-radius:12px;background:#e9bd5512;border:1px solid #e9bd5533}
+.ngbuy small{display:block;color:var(--dim);font-size:12px}.ngbuyb{display:flex;gap:6px;flex-wrap:wrap}
+/* scratch-offs */
+.sctix{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
+.sct{border-radius:12px;padding:10px;border:2px solid #ffffff1a;cursor:pointer;color:#fff;text-align:left;display:flex;flex-direction:column;gap:2px}
+.sct b{font:900 14px Inter}.sct small{font:600 11px Inter;opacity:.8}
+.sct.on{border-color:var(--gold2);box-shadow:0 0 0 2px #ffdf8a55}
+.t-lucky{background:linear-gradient(135deg,#a8202a,#5e0f17)}.t-gold{background:linear-gradient(135deg,#b8862a,#5e420d)}.t-diamond{background:linear-gradient(135deg,#2d5fb8,#152a5e)}
+.scard{border-radius:18px;padding:14px;box-shadow:inset 0 0 0 3px #ffffff33,0 16px 34px #000b;max-width:460px;margin:0 auto}
+.schead{text-align:center;margin-bottom:10px}.schead b{font:900 22px Cinzel,Georgia;color:#fff;display:block}.schead small{color:#ffffffcc;font-size:12px}
+.scgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.scc{position:relative;aspect-ratio:10/7;border-radius:10px;background:#fffbea;display:flex;align-items:center;justify-content:center;overflow:hidden;box-shadow:inset 0 2px 6px #0003}
+.scc span{font:900 22px Inter;color:#1a1205}
+.scc.win{background:radial-gradient(circle,#fff6c9,#ffc93d);animation:ngpop .5s var(--spring)}
+.scfoil,.scfoil0{position:absolute;inset:0;width:100%;height:100%;cursor:crosshair;touch-action:none;border-radius:10px}
+.scfoil0{background:linear-gradient(135deg,#b9bec7,#eef1f5 45%,#c9ced6 55%,#8e949e)}
+/* crash */
+.crg{position:relative;border-radius:16px;overflow:hidden;background:radial-gradient(ellipse at 20% 100%,#1a2a48,#080d18 80%);box-shadow:inset 0 0 0 1px #ffffff14}
+#crCv{width:100%;height:auto;display:block}
+.crx2{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);font:900 54px Inter;color:#fff;text-shadow:0 0 30px #ffd75e88;pointer-events:none}
+.crx2.dead{color:#ff5a4f;text-shadow:0 0 30px #ff5a4f88}
+.crph{position:absolute;left:50%;top:60%;transform:translateX(-50%);font:800 15px Inter;color:var(--gold2);pointer-events:none;white-space:nowrap}
+.crhist{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;margin:8px 0}
+.crhist i{font:800 11px Inter;font-style:normal;padding:3px 7px;border-radius:6px;background:#ffffff10}
+.crhist i.lo{color:#ff8c84}.crhist i.md{color:#7fe0a8}.crhist i.hi{color:#ffd75e;background:#ffd75e22}
+.crctl{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.crctl .ngstake input#crAuto{width:80px}
+.crbig{min-width:240px;min-height:52px;font-size:17px}
+.crlist{max-height:150px;overflow:auto;margin-top:10px;background:#0006;border-radius:10px;padding:6px 10px;font:600 12.5px Inter}
+.crlist div{display:grid;grid-template-columns:1fr 90px 130px;padding:3px 0;border-bottom:1px solid #ffffff0a}
+.crlist div b{text-align:right}.crlist div.out b{color:#7fe0a8}.crlist div.bust b{color:#ff8c84}
+@media (max-width:640px){
+  .m-ng .box{padding:14px 12px}
+  .bacbets{grid-template-columns:repeat(3,1fr)}.bacx.pp,.bacx.bp{min-height:50px}
+  .baccards .card.lg{--w:52px}
+  .sbrow.tot{grid-template-columns:repeat(5,1fr)}.sbrow.two{grid-template-columns:repeat(3,1fr)}
+  .vppay{grid-template-columns:1fr 1fr;font-size:10px}.vpcards .card.xl{--w:56px}.vpcards{gap:4px}
+  .kside{grid-template-columns:1fr}.sixbets{grid-template-columns:repeat(4,1fr)}
+  .crx2{font-size:38px}
+}
+.plopts .seg{display:flex;flex-wrap:nowrap;gap:2px}.plopts .seg button{white-space:nowrap}
+.sbx .pp{font-size:24px}
+/* =====================================================================
+   FELT premium UI layer (menus, sheets, modals, top bar, sign-in).
+   Loaded after style.css so it restyles the shared classes in one place.
+   Look: warm black glass, gold hairlines, serif titles, calm type.
+   ===================================================================== */
+:root{
+  --lx-ink:#f4ecda; --lx-dim:#b9ad96; --lx-mute:#7d7262;
+  --lx-gold:#d9b46a; --lx-gold2:#f1d9a0; --lx-gold3:#9c7a3c;
+  --lx-line:rgba(217,180,106,.20); --lx-line2:rgba(217,180,106,.38); --lx-soft:rgba(255,240,210,.045); --lx-soft2:rgba(255,240,210,.08);
+  --lx-panel:linear-gradient(180deg,rgba(30,25,19,.94) 0%,rgba(16,13,10,.96) 100%);
+  --lx-serif:'Cormorant Garamond','Cormorant',Georgia,'Times New Roman',serif;
+  --lx-shadow:0 40px 90px -20px rgba(0,0,0,.85),0 0 0 1px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,236,190,.07);
+}
+
+/* ---------- shared surfaces ---------- */
+.czsheet,.modal .box,.cmod .box{
+  background:var(--lx-panel);
+  border:1px solid var(--lx-line);
+  box-shadow:var(--lx-shadow);
+  backdrop-filter:blur(22px) saturate(1.15);-webkit-backdrop-filter:blur(22px) saturate(1.15);
+  color:var(--lx-ink);
+}
+.czsheet{border-radius:18px;padding:24px 22px 20px;scrollbar-width:thin;scrollbar-color:#5a4a2e transparent}
+.modal .box{border-radius:18px;padding:26px 24px 22px;scrollbar-width:thin;scrollbar-color:#5a4a2e transparent}
+.czsheet::before,.modal .box::before{content:'';position:absolute;left:22px;right:22px;top:0;height:1px;background:linear-gradient(90deg,transparent,rgba(241,217,160,.55),transparent);pointer-events:none}
+.modal{background:radial-gradient(ellipse at 50% 40%,rgba(10,8,6,.55),rgba(4,3,2,.82));backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+
+/* titles */
+.czsheet h3,.modal h3{font:600 30px/1.1 var(--lx-serif);letter-spacing:.005em;color:var(--lx-ink);margin:4px 0 12px}
+.czsheet h3 b,.modal h3 b{font-weight:700}
+.czkick{font:600 10.5px/1 Inter,sans-serif;letter-spacing:.26em;color:var(--lx-gold);margin-bottom:2px;gap:8px}
+.czkick::after{content:'';flex:1;height:1px;background:linear-gradient(90deg,var(--lx-line2),transparent);margin-left:4px}
+.ltitle{font:600 10.5px/1 Inter,sans-serif!important;letter-spacing:.22em!important;text-transform:uppercase;color:var(--lx-mute)!important;margin:16px 0 8px!important}
+.hint,.czsheet p.hint,.modal p.hint{color:var(--lx-dim);font-size:13.5px;line-height:1.55}
+.hint b{color:var(--lx-ink)}
+.fine{color:var(--lx-mute);font-size:12px;line-height:1.5}
+.cgold{color:var(--lx-gold2)}
+.err{border-radius:10px;border:1px solid rgba(255,122,107,.35);background:rgba(255,122,107,.08);color:#ffb3a8;font-size:13px;padding:9px 12px}
+
+/* close buttons: thin ring, drawn X */
+.czx,.mx{width:34px;height:34px;border-radius:50%;border:1px solid var(--lx-line);background:rgba(255,240,210,.03);color:transparent!important;font-size:0!important;cursor:pointer;transition:border-color .2s,background .2s,transform .2s var(--ease)}
+.czx::before,.czx::after,.mx::before,.mx::after{content:'';position:absolute;left:50%;top:50%;width:13px;height:1.5px;border-radius:1px;background:var(--lx-dim);transform:translate(-50%,-50%) rotate(45deg);transition:background .2s}
+.czx::after,.mx::after{transform:translate(-50%,-50%) rotate(-45deg)}
+.mx{position:sticky}
+.czx:hover,.mx:hover{border-color:var(--lx-line2);background:rgba(255,240,210,.07);transform:rotate(90deg)}
+.czx:hover::before,.czx:hover::after,.mx:hover::before,.mx:hover::after{background:var(--lx-gold2)}
+.czx{top:16px;right:16px}
+
+/* ---------- buttons ---------- */
+.czsheet .btn,.modal .btn,.grand .btn,.lx-btn{min-height:46px;border-radius:11px;font:600 14px/1 Inter,sans-serif;letter-spacing:.03em;padding:0 20px}
+.btn.gold,.czbtn.gold{
+  background:linear-gradient(180deg,#f6e2ad 0%,#ddb76a 48%,#b88c42 100%);
+  color:#1c1408;border:1px solid #f8e7ba;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.55),inset 0 -1px 0 rgba(90,60,20,.35),0 10px 24px -10px rgba(217,180,106,.7);
+  text-shadow:0 1px 0 rgba(255,240,200,.45);
+}
+.btn.gold:hover:not(:disabled),.czbtn.gold:hover{filter:brightness(1.06);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),inset 0 -1px 0 rgba(90,60,20,.35),0 14px 30px -10px rgba(217,180,106,.85)}
+.btn.ghost{background:transparent;border:1px solid var(--lx-line2);color:var(--lx-ink)}
+.btn.ghost:hover:not(:disabled){background:rgba(217,180,106,.08);border-color:rgba(241,217,160,.6)}
+.btn.sm{min-height:34px!important;padding:0 14px!important;font-size:12.5px!important;border-radius:9px!important}
+.btn .ico{width:17px;height:17px;stroke-width:1.7}
+.cbtns{gap:10px}
+
+/* fields */
+.fld label{font:600 10.5px/1 Inter,sans-serif;letter-spacing:.18em;text-transform:uppercase;color:var(--lx-mute);margin-bottom:8px}
+.fld input,.fld select,.czfadd input,.lx-in{height:48px;border-radius:11px;border:1px solid var(--lx-line);background:rgba(0,0,0,.38);color:var(--lx-ink);font:500 16px Inter,sans-serif;padding:0 14px;box-shadow:inset 0 2px 6px rgba(0,0,0,.35);transition:border-color .2s,box-shadow .2s}
+.fld input:focus,.fld select:focus,.czfadd input:focus,.lx-in:focus{border-color:var(--lx-gold);box-shadow:inset 0 2px 6px rgba(0,0,0,.35),0 0 0 3px rgba(217,180,106,.16);outline:none}
+.fld input::placeholder,.czfadd input::placeholder,.lx-in::placeholder{color:var(--lx-mute)}
+.fld input[type=range],.czsheet input[type=range],.modal input[type=range]{accent-color:var(--lx-gold);box-shadow:none;background:none;border:0;height:30px;padding:0}
+
+/* segmented tabs */
+.cztabs{background:rgba(0,0,0,.3);border:1px solid var(--lx-line);border-radius:12px;padding:4px}
+.cztabs button{font:600 13px/1 Inter,sans-serif;letter-spacing:.02em;color:var(--lx-dim);border-radius:9px;padding:10px 8px}
+.cztabs button:hover{color:var(--lx-ink)}
+.cztabs button.on{background:linear-gradient(180deg,rgba(241,217,160,.18),rgba(217,180,106,.10));color:var(--lx-gold2);box-shadow:inset 0 0 0 1px rgba(241,217,160,.35)}
+
+/* ---------- top bar ---------- */
+.czt{background:linear-gradient(180deg,rgba(6,5,4,.72),rgba(6,5,4,.25) 65%,transparent)}
+.czlogo{font-family:Cinzel,Georgia,serif;letter-spacing:.32em;background:linear-gradient(180deg,#fbeec9,#d9b46a 60%,#a98040);-webkit-background-clip:text;background-clip:text;color:transparent}
+.czbtn,.czpill,.czlive{background:rgba(18,15,11,.72);border:1px solid var(--lx-line);color:var(--lx-ink);font-weight:600;letter-spacing:.01em;box-shadow:inset 0 1px 0 rgba(255,236,190,.05),0 6px 18px -8px rgba(0,0,0,.7);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.czbtn:hover,.czpill:hover,.czlive:hover{background:rgba(32,26,19,.85);border-color:var(--lx-line2)}
+.czbtn .ico,.czpill .ico,.czlive .ico{stroke-width:1.6}
+.czpill b{color:var(--lx-gold2);font-weight:700}.czpill .ico{color:var(--lx-gold)}
+.czbtn.inv{background:linear-gradient(180deg,rgba(60,45,18,.85),rgba(30,22,9,.85));border-color:rgba(217,180,106,.5);color:var(--lx-gold2)}
+.czbtn.inv .ico{color:var(--lx-gold2)}
+.czbtn.pass .pslv{color:var(--lx-gold2);font-weight:700}
+.czlive{height:34px;padding:0 12px}
+.czlive span{color:var(--lx-dim)}.czsep{background:var(--lx-line2)}
+.czdot{background:#4fd08a;box-shadow:0 0 0 2px #120f0b,0 0 8px #4fd08a}
+.livedot{background:#4fd08a;box-shadow:0 0 8px #4fd08a}
+.czbadge{background:#c8463a;box-shadow:0 0 0 2px #120f0b}
+
+/* hint, hover label, near prompt, toast, notice */
+.czhint,.czhov{background:rgba(14,11,8,.78);border:1px solid var(--lx-line);color:var(--lx-dim);font-weight:500;letter-spacing:.01em}
+.czhint b,.czhov b{color:var(--lx-gold2);font-weight:600}
+.cznear{background:rgba(18,14,9,.9);border-color:var(--lx-line2);color:var(--lx-ink);font-weight:600}
+.cznear kbd{background:linear-gradient(180deg,#f6e2ad,#c99c4f);box-shadow:0 2px 0 #7b5b25;color:#1c1408}
+.toast{background:rgba(20,16,11,.95);border:1px solid var(--lx-line2);color:var(--lx-ink);border-radius:12px;box-shadow:0 20px 50px -10px rgba(0,0,0,.8);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+#czNotice{background:rgba(18,14,9,.9)!important;border:1px solid var(--lx-line)!important;color:var(--lx-dim)!important;box-shadow:0 14px 40px -12px rgba(0,0,0,.8)!important}
+#czNotice button{background:transparent!important;border:1px solid var(--lx-line2)!important;color:var(--lx-gold2)!important;border-radius:8px!important;font-weight:600!important}
+
+/* ---------- main menu: one clean list ---------- */
+.czs-menu h3{margin-bottom:16px}
+.lx-prof{display:grid;grid-template-columns:52px 1fr;gap:14px;align-items:center;padding:16px;border-radius:14px;margin-bottom:14px;background:radial-gradient(120% 140% at 0% 0%,rgba(217,180,106,.16),rgba(217,180,106,.03) 60%),rgba(0,0,0,.25);border:1px solid var(--lx-line)}
+.lx-av{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font:600 24px/1 var(--lx-serif);color:#1c1408;background:linear-gradient(160deg,#f6e2ad,#c99c4f);box-shadow:0 0 0 1px rgba(255,240,200,.5),0 0 0 4px rgba(217,180,106,.14)}
+.lx-pname{font:600 22px/1.1 var(--lx-serif);color:var(--lx-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lx-pmeta{display:flex;gap:14px;margin-top:6px;font-size:12px;color:var(--lx-dim)}
+.lx-pmeta b{color:var(--lx-gold2);font-weight:600;font-variant-numeric:tabular-nums}
+.lx-pbar{grid-column:1/-1;height:3px;border-radius:2px;background:rgba(255,255,255,.07);overflow:hidden}
+.lx-pbar i{display:block;height:100%;background:linear-gradient(90deg,#b88c42,#f1d9a0)}
+.lx-list{display:flex;flex-direction:column;border-radius:14px;border:1px solid var(--lx-line);overflow:hidden;background:rgba(0,0,0,.18)}
+.lx-list+.lx-list{margin-top:12px}
+.lx-row{display:grid;grid-template-columns:36px 1fr auto;align-items:center;gap:14px;padding:13px 16px;border:0;border-top:1px solid rgba(217,180,106,.10);background:transparent;color:var(--lx-ink);text-align:left;cursor:pointer;transition:background .18s}
+.lx-row:first-child{border-top:0}
+.lx-row:hover{background:rgba(217,180,106,.07)}
+.lx-row:hover .lx-chev{transform:translateX(3px);color:var(--lx-gold2)}
+.lx-ic{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--lx-line);color:var(--lx-gold);background:rgba(217,180,106,.05)}
+.lx-ic .ico{width:17px;height:17px;stroke-width:1.6}
+.lx-t{display:flex;flex-direction:column;gap:2px;min-width:0}
+.lx-t b{font-weight:600;font-size:14.5px;letter-spacing:.01em}
+.lx-t small{font-size:12px;color:var(--lx-mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lx-chev{width:16px;height:16px;color:var(--lx-mute);transition:transform .2s var(--ease),color .2s}
+.lx-val{font-size:12.5px;color:var(--lx-dim);display:flex;align-items:center;gap:8px}
+.lx-sw{width:38px;height:22px;border-radius:11px;background:rgba(255,255,255,.1);position:relative;transition:background .2s;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
+.lx-sw::after{content:'';position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#d8cfbd;transition:transform .2s var(--ease)}
+.lx-sw.on{background:linear-gradient(180deg,#ddb76a,#b88c42)}
+.lx-sw.on::after{transform:translateX(16px);background:#fff8e6}
+.lx-row.lx-hot{background:linear-gradient(90deg,rgba(217,180,106,.13),rgba(217,180,106,.02))}
+.lx-row.lx-hot .lx-ic{background:linear-gradient(160deg,#f6e2ad,#c99c4f);color:#1c1408;border-color:#f8e7ba}
+.lx-row.lx-quiet b{color:var(--lx-dim);font-weight:500}
+.lx-foot{margin-top:14px;text-align:center;font-size:11px;letter-spacing:.16em;text-transform:uppercase;color:var(--lx-mute)}
+
+/* ---------- invite code card (players panel + invite modal) ---------- */
+.lx-code{position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px 14px;padding:16px 18px;border-radius:14px;margin:6px 0 4px;background:radial-gradient(140% 120% at 100% 0%,rgba(217,180,106,.20),rgba(217,180,106,.04) 55%),rgba(0,0,0,.28);border:1px solid var(--lx-line2)}
+.lx-code::after{content:'';position:absolute;inset:5px;border:1px dashed rgba(217,180,106,.22);border-radius:10px;pointer-events:none}
+.lx-code small{display:block;font:600 10px/1 Inter,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--lx-gold);margin-bottom:7px}
+.lx-code .lx-cv{font:600 30px/1 var(--lx-serif);letter-spacing:.06em;color:var(--lx-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lx-code .lx-cs{grid-column:1/-1;font-size:12.5px;color:var(--lx-dim);position:relative;z-index:1}
+.lx-code .lx-cs b{color:var(--lx-gold2);font-weight:600}
+.lx-code .btn{position:relative;z-index:1}
+.lx-code.big .lx-cv{font-size:40px}
+
+/* ---------- players panel (online + friends) ---------- */
+.czs-friends{width:min(400px,calc(100% - 32px))}
+.lx-seg{margin:14px 0 12px!important}
+.lx-plist{display:flex;flex-direction:column;gap:2px}
+.czfl{gap:2px!important}
+.czfr{background:transparent!important;border:0!important;border-radius:11px!important;padding:9px 8px!important;transition:background .18s}
+.czfr:hover{background:rgba(217,180,106,.06)!important}
+.czfr .mono{width:38px!important;height:38px!important;font:600 15px/1 var(--lx-serif)!important;box-shadow:0 0 0 1px rgba(255,240,200,.18)}
+.czfr.on .mono::after{background:#4fd08a!important;box-shadow:0 0 0 2px #17130e!important}
+.czfi b{font-weight:600!important;font-size:14px!important}
+.czfi small{color:var(--lx-mute)!important}
+.czfr.on .czfi small{color:#8fd8ad!important}
+.lx-tag{font:600 10.5px/1 Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:var(--lx-mute);padding:7px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.08)}
+.lx-tag.fr{color:var(--lx-gold);border-color:var(--lx-line)}
+.czfx{color:var(--lx-mute)!important}
+.lx-empty{padding:22px 8px;text-align:center;color:var(--lx-mute);font-size:13px;line-height:1.55}
+.lx-count{display:flex;align-items:baseline;gap:8px;margin:2px 0 0}
+.lx-count b{font:600 34px/1 var(--lx-serif);color:var(--lx-ink);font-variant-numeric:lining-nums}
+.lx-count span{font-size:12.5px;color:var(--lx-dim)}
+.czfadd{margin:4px 0 6px!important}
+
+/* ---------- sign-in gate ---------- */
+.czsheet.czs-auth.gate{background:radial-gradient(ellipse 70% 60% at 50% 0%,rgba(217,180,106,.13),transparent 60%),radial-gradient(ellipse at 50% 120%,rgba(70,30,20,.35),transparent 60%),rgba(8,6,5,.9);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.czsheet.czs-auth.gate::before{display:none}
+.gate-logo{font-size:72px;letter-spacing:.3em;padding-left:.3em;background:linear-gradient(180deg,#fff4d6 0%,#e2c07c 55%,#a7803f 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 10px 30px rgba(217,180,106,.25))}
+.gate-kick{color:var(--lx-gold);font-weight:600;letter-spacing:.42em;font-size:11px;display:flex;align-items:center;justify-content:center;gap:14px}
+.gate-kick::before,.gate-kick::after{content:'';width:46px;height:1px;background:linear-gradient(90deg,transparent,var(--lx-line2))}
+.gate-kick::after{transform:scaleX(-1)}
+.gate-new{background:rgba(255,240,210,.035);border:1px solid var(--lx-line);color:var(--lx-dim);border-radius:12px}
+.gate-new b{color:var(--lx-ink);font-weight:600}
+.czsheet.czs-auth.gate h3{font-size:34px}
+.lx-ref{display:flex;align-items:center;gap:8px;margin-top:-4px}
+.lx-ref summary{cursor:pointer;color:var(--lx-dim);font-size:13px;list-style:none}
+.lx-ref summary::-webkit-details-marker{display:none}
+.lx-ref summary b{color:var(--lx-gold2);font-weight:600}
+details.lx-refd{margin:2px 0 4px}
+details.lx-refd[open] summary{margin-bottom:8px}
+.cinv{background:rgba(217,180,106,.07)!important;border:1px solid var(--lx-line2)!important;border-radius:12px!important;color:var(--lx-dim)}
+.cinv b{color:var(--lx-gold2)}
+
+/* ---------- shop, pass, game sheets ---------- */
+.czit{border:1px solid var(--lx-line)!important;background:rgba(0,0,0,.22)!important;border-radius:12px!important}
+.czit:hover{border-color:var(--lx-line2)!important;background:rgba(217,180,106,.06)!important}
+.czit.on,.czit.wear{border-color:var(--lx-gold)!important;box-shadow:inset 0 0 0 1px var(--lx-gold),0 0 22px -6px rgba(217,180,106,.5)!important}
+.czshoptabs{border-radius:12px}
+.czprof{background:radial-gradient(120% 140% at 0% 0%,rgba(217,180,106,.14),transparent 60%),rgba(0,0,0,.22)!important;border:1px solid var(--lx-line)!important}
+
+/* stat blocks, leaderboard, update log */
+.cstat>div{background:rgba(0,0,0,.25)!important;border:1px solid var(--lx-line)!important;border-radius:12px!important}
+.cstat b{font-family:var(--lx-serif);font-size:26px!important;font-weight:600}
+.lead{border:1px solid var(--lx-line);border-radius:14px;overflow:hidden;padding:0!important}
+.lead li{border-radius:0!important;background:transparent!important;border-top:1px solid rgba(217,180,106,.1);padding:11px 14px!important}
+.lead li:first-child{border-top:0}
+.lead li.me{outline:0!important;background:rgba(217,180,106,.08)!important}
+.lr{font:600 17px/1 var(--lx-serif)!important;color:var(--lx-dim)}
+.lr .ico{color:var(--lx-gold2);width:17px;height:17px}
+.lt{color:var(--lx-gold2)!important;font-weight:600!important;font-variant-numeric:tabular-nums}
+.czupv{background:rgba(0,0,0,.2)!important;border-color:var(--lx-line)!important}
+.czupv.cur{background:radial-gradient(120% 140% at 0% 0%,rgba(217,180,106,.12),transparent 60%),rgba(0,0,0,.2)!important;border-color:var(--lx-line2)!important}
+.czuph b{font:600 18px/1.1 var(--lx-serif)!important}
+.czupv li{color:var(--lx-dim)!important}
+
+/* invite modal */
+.inv-hero h3{font-size:32px}
+.inv-bar{background:rgba(255,255,255,.07)!important}
+.inv-bar i{background:linear-gradient(90deg,#b88c42,#f1d9a0)!important}
+.inv-node b{font-weight:600!important}
+.inv-dot{box-shadow:0 0 0 1px var(--lx-line2)!important}
+.m-invite .box{max-width:580px}
+
+/* grand splash */
+.grand-bg{background:radial-gradient(ellipse at 50% 20%,#2a2116 0,#0d0a07 62%,#050403 100%)!important}
+.grand-kick{color:var(--lx-gold)!important;font-weight:600!important;letter-spacing:.42em!important}
+.grand h1{font-family:var(--lx-serif)!important;font-weight:600!important;letter-spacing:.01em}
+.grand-card{background:var(--lx-panel)!important;border:1px solid var(--lx-line)!important;border-radius:14px!important}
+.grand-card b{color:var(--lx-ink)!important;font-weight:600}
+.grand-card small{color:var(--lx-dim)!important}
+.grand-ic{border-radius:50%!important;border:1px solid var(--lx-line);background:rgba(217,180,106,.06)!important;color:var(--lx-gold)!important}
+.grand-ic svg{stroke-width:1.6}
+
+/* game sheet slider value */
+#czBuyV{font-family:var(--lx-serif);font-size:20px}
+.cbig{font-family:var(--lx-serif);font-weight:600!important}
+
+@media(max-width:760px){
+  .czsheet{border-radius:18px 18px 16px 16px;padding:20px 18px 16px}
+  .czsheet h3,.modal h3{font-size:26px}
+  .gate-logo{font-size:52px}
+  .lx-code .lx-cv{font-size:26px}
+}
+
+/* ---------- polish pass ---------- */
+/* serif titles keep clear, upright numbers; big numbers use the sans face so 1 and 0 never look like I and o */
+.czsheet h3,.modal h3,.lx-pname,.grand h1{font-variant-numeric:lining-nums;font-feature-settings:"lnum" 1}
+.cstat b,#czBuyV,.cbig,.lx-count b,.inv-hero h3 .cgold{font-family:Inter,sans-serif!important;font-weight:700!important;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.cstat b{font-size:22px!important}
+#czBuyV{font-size:15px}
+.lx-code .lx-cv{font:600 26px/1.05 Cinzel,Georgia,serif;letter-spacing:.08em}
+.lx-code.big .lx-cv{font-size:34px}
+.czshopbar{background:linear-gradient(180deg,rgba(16,13,10,0),rgba(16,13,10,.98) 32%)!important;bottom:-20px;margin:0 -22px -20px!important;padding:12px 22px 16px!important}
+.lx-row{padding:11px 16px}
+.czs-menu h3{margin-bottom:12px}
+.lx-prof{padding:14px 16px;margin-bottom:12px}
+.czsheet .fld select{appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,#b9ad96 50%),linear-gradient(135deg,#b9ad96 50%,transparent 50%);background-position:calc(100% - 20px) 21px,calc(100% - 15px) 21px;background-size:5px 5px;background-repeat:no-repeat;background-color:rgba(0,0,0,.38)}
+.m-invite .inv-link{margin-top:8px}
+.m-invite .cinvlink{height:40px;font-size:13px;color:var(--lx-dim);background:rgba(0,0,0,.3);border:1px solid var(--lx-line);border-radius:10px}
+/* the community notice steps aside while a menu is open, and spans the width on phones */
+.cznotice{transition:opacity .25s}
+.cz.sheet-open .cznotice{opacity:0;pointer-events:none}
+@media(max-width:640px){
+  .cznotice{left:10px;right:10px;transform:none;max-width:none;font-size:12.5px;line-height:1.4}
+  .lx-code{grid-template-columns:1fr}
+  .lx-code .btn{justify-self:start}
+  .lx-code .lx-cv,.lx-code.big .lx-cv{font-size:24px}
+  .inv-node small{display:none}
+  .inv-node b{font-size:11px}
+}
+
+/* =====================================================================
+   Seated at a table: header, table menu, action bar, hand box, side panel
+   ===================================================================== */
+.hdr{background:linear-gradient(180deg,rgba(8,6,5,.86),rgba(8,6,5,.55));border-bottom:1px solid var(--lx-line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);gap:12px}
+.hdr .logo{font-family:Cinzel,Georgia,serif;letter-spacing:.32em;background:linear-gradient(180deg,#fbeec9,#d9b46a 60%,#a98040);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hdr .code{background:transparent;border:1px solid var(--lx-line);color:var(--lx-dim);font-weight:600;letter-spacing:.18em;font-size:12px}
+.hdr .game{color:var(--lx-dim);font-size:12.5px;letter-spacing:.02em}
+.hdr .game .tnum{font:600 17px/1 var(--lx-serif);color:var(--lx-ink);letter-spacing:.01em}
+.ibtn{height:38px;border-radius:10px;border:1px solid var(--lx-line);background:rgba(18,15,11,.6);color:var(--lx-ink);font:600 13px/1 Inter,sans-serif;letter-spacing:.01em;transition:background .18s,border-color .18s}
+.ibtn:hover{background:rgba(217,180,106,.08);border-color:var(--lx-line2)}
+.ibtn.on{border-color:var(--lx-line2);color:var(--lx-gold2);background:rgba(217,180,106,.08)}
+.ibtn .ico{width:16px;height:16px;stroke-width:1.7}
+.hleave{color:var(--lx-dim)}
+.hleave:hover{color:#ffb3a8;border-color:rgba(255,122,107,.4)}
+.hmore{position:relative}
+.hm-pop{position:absolute;right:0;top:calc(100% + 8px);z-index:60;min-width:270px;padding:6px;border-radius:14px;background:var(--lx-panel);border:1px solid var(--lx-line);box-shadow:var(--lx-shadow);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);animation:hmIn .18s var(--ease) both}
+@keyframes hmIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.hm-i{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;border-radius:9px;background:transparent;color:var(--lx-ink);font:500 13.5px/1.2 Inter,sans-serif;text-align:left;cursor:pointer}
+.hm-i:hover{background:rgba(217,180,106,.08)}
+.hm-ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--lx-line);color:var(--lx-gold)}
+.hm-ic .ico{width:15px;height:15px;stroke-width:1.6}
+.hm-v{color:var(--lx-mute);font-size:11.5px;letter-spacing:.14em}
+.faces .av,.faces .mono{box-shadow:0 0 0 2px #120f0b}
+
+/* action bar */
+.acts{background:var(--lx-panel);border:1px solid var(--lx-line);border-radius:16px;box-shadow:var(--lx-shadow);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.acts .btn{border-radius:11px;font:600 15px/1 Inter,sans-serif;letter-spacing:.02em;min-height:50px}
+.b-fold{background:linear-gradient(180deg,#3a1d18,#24110e);border-color:rgba(200,80,60,.45);color:#f3c2b8}
+.b-fold:hover:not(:disabled){border-color:rgba(230,110,90,.7)}
+.b-check,.b-call{background:linear-gradient(180deg,#183a2a,#0f2519);border-color:rgba(110,200,150,.4);color:#d5f2e0}
+.b-check:hover:not(:disabled),.b-call:hover:not(:disabled){border-color:rgba(130,220,170,.7)}
+.b-raise{background:linear-gradient(180deg,#f6e2ad 0%,#ddb76a 48%,#b88c42 100%);border-color:#f8e7ba;color:#1c1408;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 10px 24px -12px rgba(217,180,106,.8)}
+.kbd{border:1px solid currentColor;opacity:.45;border-radius:5px;font-size:10px;padding:2px 5px;margin-left:8px;font-weight:600}
+.acts input[type=range]{accent-color:var(--lx-gold)}
+.acts .q,.acts [data-q]{background:rgba(0,0,0,.25)!important;border:1px solid var(--lx-line)!important;color:var(--lx-dim)!important;border-radius:9px!important;font-weight:500!important}
+.acts [data-q]:hover{color:var(--lx-ink)!important;border-color:var(--lx-line2)!important}
+.slider .v{color:var(--lx-gold2);font-weight:600}
+
+/* your hand box */
+html.in3d .dock > .me{background:var(--lx-panel)!important;border:1px solid var(--lx-line)!important;border-radius:16px!important;box-shadow:var(--lx-shadow)}
+.me .myhand{padding-bottom:26px}
+.peekbtn{bottom:-2px;background:rgba(14,11,8,.92);border:1px solid var(--lx-line2);color:var(--lx-gold2);font:600 11.5px/1 Inter,sans-serif;letter-spacing:.04em;padding:6px 12px}
+.meter .row{color:var(--lx-dim)}
+.meter .row b{color:var(--lx-ink);font-weight:600}
+.meter .bar{height:4px;background:rgba(255,255,255,.07)}
+.meter .bar i{background:linear-gradient(90deg,#9c3b2e,#d9b46a 50%,#5fc28b)}
+.resbox,.wait{color:var(--lx-dim)}
+.resbox{background:var(--lx-panel)!important;border:1px solid var(--lx-line)!important;border-radius:16px!important}
+.resbox h3{font:600 22px/1.1 var(--lx-serif)!important;color:var(--lx-ink)!important}
+
+/* reactions live behind one button */
+.reacts{align-items:center}
+.reacts .rx:not(.rxtog){display:none}
+.reacts.open .rx{display:inline-block;animation:hmIn .16s var(--ease) both}
+.rx{background:rgba(18,15,11,.7);border:1px solid var(--lx-line);border-radius:10px}
+.rx.rxtog{font:600 12.5px/1 Inter,sans-serif;color:var(--lx-dim);padding:9px 14px;letter-spacing:.02em}
+.rx.rxtog:hover{color:var(--lx-ink);transform:none}
+
+/* side panel */
+.side{background:linear-gradient(180deg,rgba(18,15,11,.9),rgba(10,8,6,.92));border-left:1px solid var(--lx-line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.tabs{border-bottom:1px solid var(--lx-line)}
+.tabs button{color:var(--lx-mute);font:600 12.5px/1 Inter,sans-serif;letter-spacing:.04em}
+.tabs button.on{color:var(--lx-gold2);border-bottom-color:var(--lx-gold)}
+.pl-row,.plist .p,.side .card-row{border-color:var(--lx-line)!important}
+
+/* seat name plates */
+.pod{background:rgba(14,11,8,.86)!important;border:1px solid var(--lx-line)!important;backdrop-filter:blur(6px)}
+.seat.turn .pod{border-color:var(--lx-gold)!important;box-shadow:0 0 0 1px var(--lx-gold),0 0 26px -4px rgba(217,180,106,.6)!important}
+.pod .stk{color:var(--lx-gold2)!important;font-weight:700}
+
+/* ---------- player card ---------- */
+.czpf{display:flex;align-items:center;gap:10px;flex:1;min-width:0;padding:0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.czpf:hover .czfi b{color:var(--lx-gold2)}
+.lead li[data-cz="prof"]{cursor:pointer}.lead li[data-cz="prof"]:hover{background:rgba(217,180,106,.06)!important}
+.m-profile .box{max-width:440px}
+.pf-head{display:flex;align-items:center;gap:16px;margin-bottom:16px}
+.pf-av{width:72px!important;height:72px!important;font:600 30px/1 var(--lx-serif)!important;flex:none;position:relative;box-shadow:0 0 0 1px rgba(255,240,200,.35),0 0 0 5px rgba(217,180,106,.10)}
+.pf-av.on::after{content:'';position:absolute;right:2px;bottom:2px;width:14px;height:14px;border-radius:50%;background:#4fd08a;box-shadow:0 0 0 3px #17130e}
+.pf-id h3{margin:2px 0 2px!important}
+.pf-id small{color:var(--lx-mute);font-size:12.5px}.pf-id small.pf-on{color:#8fd8ad}
+.pf-stats{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--lx-line);border-radius:14px;overflow:hidden;margin-bottom:8px}
+.pf-stats>div{padding:13px 10px;text-align:center;border-left:1px solid rgba(217,180,106,.10);border-top:1px solid rgba(217,180,106,.10);background:rgba(0,0,0,.18)}
+.pf-stats>div:nth-child(3n+1){border-left:0}.pf-stats>div:nth-child(-n+3){border-top:0}
+.pf-stats b{display:block;font:700 18px/1.1 Inter,sans-serif;color:var(--lx-ink);font-variant-numeric:tabular-nums}
+.pf-stats small{display:block;margin-top:4px;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--lx-mute)}
+/* big update card from the server */
+.czbigcard{background:var(--lx-panel)!important;border:1px solid var(--lx-line)!important;box-shadow:var(--lx-shadow)!important}
+.czbigbody h2{font-family:var(--lx-serif)!important;font-weight:600!important;letter-spacing:.005em!important;font-variant:normal!important;text-transform:none!important}
+.czbigshare{background:rgba(217,180,106,.07)!important;border:1px solid var(--lx-line2)!important}
+/* notice board */
+.nb-news{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:12px;border:1px solid var(--lx-line2);background:rgba(217,180,106,.07);color:var(--lx-ink);font-size:13px;line-height:1.45;margin:4px 0 2px}
+.nb-news .livedot{flex:none}
+.nb-more{display:flex;align-items:center;justify-content:flex-end;gap:4px;width:100%;margin:6px 0 0;padding:4px 2px;border:0;background:none;color:var(--lx-gold);font:600 12.5px/1 Inter,sans-serif;cursor:pointer}
+.nb-more:hover{color:var(--lx-gold2)}.nb-more .lx-chev{width:14px;height:14px;color:currentColor}
+.czs-board .czupv ul{margin-top:2px}
+.lr{font:600 14px/1 Inter,sans-serif!important}
 #netbar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:999;background:#3a2a0a;border:1px solid #e9bd55;color:#ffe7a8;font:700 13px Inter,system-ui,sans-serif;padding:6px 14px;border-radius:20px;box-shadow:0 6px 20px #000a}
 .namegate{display:flex;align-items:center;justify-content:center}
 .namegate input{font-size:18px;text-align:center}
@@ -1343,6 +1890,20 @@ html.lite .a-muck{animation-duration:.4s}
 <body>
 <div id="app"></div>
 <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js","three/addons/":"/vendor/addons/"}}</script>
+<link rel="modulepreload" href="/casino.js?v=4c3db85096">
+<link rel="modulepreload" href="/vendor/three.module.min.js">
+<link rel="modulepreload" href="/vendor/addons/environments/RoomEnvironment.js">
+<link rel="modulepreload" href="/vendor/addons/geometries/RoundedBoxGeometry.js">
+<link rel="modulepreload" href="/vendor/addons/postprocessing/EffectComposer.js">
+<link rel="modulepreload" href="/vendor/addons/postprocessing/RenderPass.js">
+<link rel="modulepreload" href="/vendor/addons/postprocessing/UnrealBloomPass.js">
+<link rel="modulepreload" href="/vendor/addons/postprocessing/OutputPass.js">
+<link rel="modulepreload" href="/vendor/addons/postprocessing/ShaderPass.js">
+<link rel="modulepreload" href="/vendor/addons/postprocessing/MaskPass.js">
+<link rel="modulepreload" href="/vendor/addons/postprocessing/Pass.js">
+<link rel="modulepreload" href="/vendor/addons/shaders/CopyShader.js">
+<link rel="modulepreload" href="/vendor/addons/shaders/LuminosityHighPassShader.js">
+<link rel="modulepreload" href="/vendor/addons/shaders/OutputShader.js">
 <script src="/socket.io/socket.io.js"></script>
 <script>
 // FELT character shop: looks and props players buy with chips they won (chips only, nothing costs real money).
@@ -1586,9 +2147,209 @@ html.lite .a-muck{animation-duration:.4s}
 })(this);
 </script>
 <script>
+// FELT new casino games: shared, pure rules used by the server (real bank) and the browser (fun chips, payout tables).
+// Every game takes rnd(n) -> a uniform whole number from 0 to n-1 (crypto on the server).
+// Odds are the real casino ones unless a comment says otherwise; src/games-test.js checks every return-to-player number.
+(function (root) {
+  var SUITS = ['s', 'h', 'd', 'c'];
+  function shoe(decks) { var a = []; for (var d = 0; d < decks; d++) for (var s = 0; s < 4; s++) for (var r = 2; r <= 14; r++) a.push({ r: r, s: SUITS[s] }); return a; }
+  // draw k cards from a fresh shoe without replacement (partial Fisher-Yates)
+  function draw(decks, k, rnd) { var a = shoe(decks), out = []; for (var i = 0; i < k; i++) { var j = i + rnd(a.length - i), t = a[i]; a[i] = a[j]; a[j] = t; out.push(a[i]); } return out; }
+  function clampBet(v, min, max) { v = Math.round(+v || 0); return v < 0 ? -1 : v === 0 ? 0 : v < min ? -1 : v > max ? -1 : v; }
+
+  /* ===================== BACCARAT (Punto Banco, 8 decks) =====================
+     Player pays 1 to 1. Banker pays 0.95 to 1 (5% commission). Tie pays 8 to 1, and Player/Banker bets push on a tie.
+     Player Pair / Banker Pair (first two cards same rank) pay 11 to 1.
+     Third cards: a natural 8 or 9 on either side stands both. Player draws on 0-5 and stands on 6-7.
+     If the Player stood, the Banker draws on 0-5. If the Player drew a third card, the Banker follows the standard tableau. */
+  var BAC = { MIN: 10, MAX: 1000000, KINDS: ['player', 'banker', 'tie', 'ppair', 'bpair'] };
+  function bacVal(c) { return c.r >= 10 && c.r <= 13 ? 0 : c.r === 14 ? 1 : c.r; }
+  function bacTotal(h) { var t = 0; for (var i = 0; i < h.length; i++) t += bacVal(h[i]); return t % 10; }
+  function bankerDraws(b, p3) {   // p3 = value of the Player's third card, or -1 if the Player stood
+    if (p3 < 0) return b <= 5;
+    if (b <= 2) return true;
+    if (b === 3) return p3 !== 8;
+    if (b === 4) return p3 >= 2 && p3 <= 7;
+    if (b === 5) return p3 >= 4 && p3 <= 7;
+    if (b === 6) return p3 === 6 || p3 === 7;
+    return false;
+  }
+  // deal from 6 cards drawn off a fresh 8-deck shoe: P1 B1 P2 B2 then third cards as needed
+  function bacDeal(rnd) {
+    var c = draw(8, 6, rnd), k = 4, P = [c[0], c[2]], B = [c[1], c[3]], pt = bacTotal(P), bt = bacTotal(B);
+    if (pt < 8 && bt < 8) {
+      var p3 = -1;
+      if (pt <= 5) { P.push(c[k++]); p3 = bacVal(P[2]); }
+      if (bankerDraws(bt, p3)) B.push(c[k++]);
+    }
+    pt = bacTotal(P); bt = bacTotal(B);
+    return { P: P, B: B, pt: pt, bt: bt, win: pt > bt ? 'player' : bt > pt ? 'banker' : 'tie', ppair: P[0].r === P[1].r, bpair: B[0].r === B[1].r };
+  }
+  // bets: {player, banker, tie, ppair, bpair}; returns chips paid back (stake + winnings) per bet and in total
+  function bacSettle(bets, d) {
+    var back = 0, lines = [];
+    function pay(k, amt, back1) { if (!amt) return; back += back1; lines.push({ k: k, amt: amt, back: back1 }); }
+    pay('player', bets.player, d.win === 'player' ? bets.player * 2 : d.win === 'tie' ? bets.player : 0);
+    pay('banker', bets.banker, d.win === 'banker' ? bets.banker + Math.floor(bets.banker * 0.95) : d.win === 'tie' ? bets.banker : 0);
+    pay('tie', bets.tie, d.win === 'tie' ? bets.tie * 9 : 0);
+    pay('ppair', bets.ppair, d.ppair ? bets.ppair * 12 : 0);
+    pay('bpair', bets.bpair, d.bpair ? bets.bpair * 12 : 0);
+    return { back: back, lines: lines };
+  }
+
+  /* ===================== SIC BO (three dice) =====================
+     Small 4-10 / Big 11-17 pay 1 to 1, lose on any triple. Odd / Even pay 1 to 1, lose on any triple.
+     Totals: 4 or 17 pay 60, 5 or 16 pay 30, 6 or 15 pay 17, 7 or 14 pay 12, 8 or 13 pay 8, 9-12 pay 6 (the generous Atlantic City table).
+     Single number: 1 to 1 per die showing it (3 to 1 if all three). Specific double 11 to 1. Any triple 30 to 1.
+     Specific triple 180 to 1. Two-dice combination (e.g. 1 and 3) 6 to 1. */
+  var SICBO = { MIN: 10, MAX: 1000000, TOTAL: { 4: 60, 5: 30, 6: 17, 7: 12, 8: 8, 9: 6, 10: 6, 11: 6, 12: 6, 13: 8, 14: 12, 15: 14, 16: 18, 17: 50 } };
+  // a bet key: small, big, odd, even, anytriple, t4..t17 (total), n1..n6 (single), d1..d6 (double), r1..r6 (triple), c12..c56 (combo)
+  function sbValid(k) { return /^(small|big|odd|even|anytriple|t(4|5|6|7|8|9|1[0-7])|n[1-6]|d[1-6]|r[1-6]|c[1-6][1-6])$/.test(k) && (k[0] !== 'c' || k.length !== 3 || +k[1] < +k[2]); }
+  // multiplier "to 1" won by a key for dice d (0 = lose); a single-number bet returns its count
+  function sbWins(k, d) {
+    var s = d[0] + d[1] + d[2], tri = d[0] === d[1] && d[1] === d[2], cnt = function (n) { return (d[0] === n) + (d[1] === n) + (d[2] === n); };
+    if (k === 'small') return !tri && s >= 4 && s <= 10 ? 1 : 0;
+    if (k === 'big') return !tri && s >= 11 && s <= 17 ? 1 : 0;
+    if (k === 'odd') return !tri && s % 2 === 1 ? 1 : 0;
+    if (k === 'even') return !tri && s % 2 === 0 ? 1 : 0;
+    if (k === 'anytriple') return tri ? 30 : 0;
+    var t = k[0], n = +k.slice(1);
+    if (t === 't') return s === n ? SICBO.TOTAL[n] : 0;
+    if (t === 'n') { var c = cnt(n); return c === 3 ? 3 : c; }
+    if (t === 'd') return cnt(n) >= 2 ? 11 : 0;
+    if (t === 'r') return cnt(n) === 3 ? 180 : 0;
+    if (t === 'c') { var a = +k[1], b = +k[2]; return cnt(a) >= 1 && cnt(b) >= 1 ? 6 : 0; }
+    return 0;
+  }
+  function sbRoll(rnd) { return [1 + rnd(6), 1 + rnd(6), 1 + rnd(6)]; }
+  function sbSettle(bets, d) { var back = 0, lines = []; for (var k in bets) { var a = bets[k]; if (!a) continue; var x = sbWins(k, d), b = x ? a * (x + 1) : 0; back += b; lines.push({ k: k, amt: a, back: b }); } return { back: back, lines: lines }; }
+
+  /* ===================== VIDEO POKER: Jacks or Better, full-pay 9/6 (99.54% with perfect play) ===================== */
+  var VP = { BETS: [5, 10, 25, 50, 100, 250, 500, 1000, 5000, 25000, 100000],
+    PAY: [['Royal Flush', 800], ['Straight Flush', 50], ['Four of a Kind', 25], ['Full House', 9], ['Flush', 6], ['Straight', 4], ['Three of a Kind', 3], ['Two Pair', 2], ['Jacks or Better', 1]] };
+  // returns index into VP.PAY, or -1 for no win
+  function vpRank(h) {
+    var rs = h.map(function (c) { return c.r; }).sort(function (a, b) { return a - b; }), cnt = {}, i;
+    for (i = 0; i < 5; i++) cnt[rs[i]] = (cnt[rs[i]] || 0) + 1;
+    var groups = Object.keys(cnt).map(function (r) { return [cnt[r], +r]; }).sort(function (a, b) { return b[0] - a[0] || b[1] - a[1]; });
+    var flush = h.every(function (c) { return c.s === h[0].s; });
+    var uniq = groups.length === 5, wheel = uniq && rs[4] === 14 && rs[0] === 2 && rs[3] === 5, straight = uniq && (rs[4] - rs[0] === 4 || wheel);
+    if (straight && flush) return rs[0] === 10 ? 0 : 1;
+    if (groups[0][0] === 4) return 2;
+    if (groups[0][0] === 3 && groups[1][0] === 2) return 3;
+    if (flush) return 4;
+    if (straight) return 5;
+    if (groups[0][0] === 3) return 6;
+    if (groups[0][0] === 2 && groups[1][0] === 2) return 7;
+    if (groups[0][0] === 2 && groups[0][1] >= 11) return 8;
+    return -1;
+  }
+  // a whole hand from one fresh deck: the 5 dealt cards plus the 5 replacements, in order (replacements are used left to right)
+  function vpDeck(rnd) { return draw(1, 10, rnd); }
+  function vpDraw(deck, hold) { var h = deck.slice(0, 5), k = 5; for (var i = 0; i < 5; i++) if (!hold[i]) h[i] = deck[k++]; return h; }
+  function vpPays(h, bet) { var i = vpRank(h); return { i: i, name: i >= 0 ? VP.PAY[i][0] : '', back: i >= 0 ? bet * VP.PAY[i][1] : 0 }; }
+
+  /* ===================== KENO: pick 1-10 of 80, 20 balls drawn ===================== */
+  // paytable "pays for 1": KENO.PAY[spots][hits]; tuned so every spot count returns about 92-95% (checked by games-test.js)
+  var KENO = { MIN: 10, MAX: 100000, PAY: {
+    1: [0, 3.8],
+    2: [0, 1, 9],
+    3: [0, 0, 3, 38],
+    4: [0, 0, 1.5, 7, 100],
+    5: [0, 0, 1, 3, 14, 400],
+    6: [0, 0, 0, 2, 8, 80, 1500],
+    7: [0, 0, 0, 1, 3, 20, 400, 6500],
+    8: [0, 0, 0, 0, 3, 13, 85, 1000, 20000],
+    9: [0, 0, 0, 0, 2, 6, 40, 250, 3000, 40000],
+    10: [2, 0, 0, 0, 0, 3, 24, 140, 1000, 5000, 100000]
+  } };
+  function kenoDraw(rnd) { var a = []; for (var i = 1; i <= 80; i++) a.push(i); for (i = 0; i < 20; i++) { var j = i + rnd(80 - i), t = a[i]; a[i] = a[j]; a[j] = t; } return a.slice(0, 20); }
+  function kenoPays(picks, balls, bet) { var hit = 0; for (var i = 0; i < picks.length; i++) if (balls.indexOf(picks[i]) >= 0) hit++; var x = (KENO.PAY[picks.length] || [])[hit] || 0; return { hits: hit, mult: x, back: Math.floor(bet * x) }; }
+  function kenoValid(p) { if (!Array.isArray(p) || p.length < 1 || p.length > 10) return false; var seen = {}; for (var i = 0; i < p.length; i++) { var n = p[i]; if (!(Number.isInteger(n) && n >= 1 && n <= 80) || seen[n]) return false; seen[n] = 1; } return true; }
+
+  /* ===================== HI-LO card streak =====================
+     One card shows. Guess whether the next is Higher-or-same or Lower-or-same (Aces high, 2 low), each card from a fresh deck.
+     Every right guess multiplies your stake by 0.97 / chance, so each guess returns 97%. Cash out any time. */
+  var HILO = { MIN: 10, MAX: 1000000, EDGE: 0.97, MAXSTEPS: 25 };
+  function hiloP(r, dir) { return dir === 'hi' ? (15 - r) / 13 : (r - 1) / 13; }   // r 2..14: chance next rank >= r (hi) or <= r (lo)
+  function hiloMult(r, dir) { var p = hiloP(r, dir); return p >= 1 ? 1 : Math.floor(HILO.EDGE / p * 100) / 100; }
+  function hiloCard(rnd) { var c = rnd(52); return { r: 2 + (c % 13), s: SUITS[c / 13 | 0] }; }
+  function hiloOk(prev, next, dir) { return dir === 'hi' ? next.r >= prev.r : next.r <= prev.r; }
+
+  /* ===================== PLINKO =====================
+     The chip bounces left or right at every row (50/50), landing in slot = number of right bounces. Multipliers are the
+     well-known 8/12/16-row tables; every one returns 98.9-99.2%. */
+  var PLINKO = { MIN: 10, MAX: 100000, ROWS: [8, 12, 16], RISK: ['low', 'medium', 'high'], M: {
+    8: { low: [5.6, 2.1, 1.1, 1, 0.5, 1, 1.1, 2.1, 5.6], medium: [13, 3, 1.3, 0.7, 0.4, 0.7, 1.3, 3, 13], high: [29, 4, 1.5, 0.3, 0.2, 0.3, 1.5, 4, 29] },
+    12: { low: [10, 3, 1.6, 1.4, 1.1, 1, 0.5, 1, 1.1, 1.4, 1.6, 3, 10], medium: [33, 11, 4, 2, 1.1, 0.6, 0.3, 0.6, 1.1, 2, 4, 11, 33], high: [170, 24, 8.1, 2, 0.7, 0.2, 0.2, 0.2, 0.7, 2, 8.1, 24, 170] },
+    16: { low: [16, 9, 2, 1.4, 1.4, 1.2, 1.1, 1, 0.5, 1, 1.1, 1.2, 1.4, 1.4, 2, 9, 16], medium: [110, 41, 10, 5, 3, 1.5, 1, 0.5, 0.3, 0.5, 1, 1.5, 3, 5, 10, 41, 110], high: [1000, 130, 26, 9, 4, 2, 0.2, 0.2, 0.2, 0.2, 0.2, 2, 4, 9, 26, 130, 1000] }
+  } };
+  function plinkoDrop(rows, rnd) { var path = [], slot = 0; for (var i = 0; i < rows; i++) { var b = rnd(2); path.push(b); slot += b; } return { path: path, slot: slot }; }
+
+  /* ===================== MONEY WHEEL (Big Six) =====================
+     Pay to spin: put chips on a symbol, the wheel picks one of 54 stops. A win pays its number to 1.
+     Stops: 1 x24, 2 x15, 5 x7, 10 x4, 20 x2, FELT x1 (40 to 1), STAR x1 (40 to 1). Standard Big Six wheel. */
+  var SIX = { MIN: 10, MAX: 1000000, SYMS: ['1', '2', '5', '10', '20', 'felt', 'star'], PAY: { 1: 1, 2: 2, 5: 5, 10: 10, 20: 20, felt: 40, star: 40 }, COUNT: { 1: 24, 2: 15, 5: 7, 10: 4, 20: 2, felt: 1, star: 1 } };
+  // the wheel order, spread out the way real Big Six wheels are (no two big numbers side by side)
+  SIX.STOPS = (function () {
+    // big symbols alternate with 2s, and a 1 sits between them everywhere but six spots (always next to a 2)
+    var big = ['star', '5', '10', '5', '20', '5', '10', '5', 'felt', '5', '10', '5', '20', '5', '10'], other = [], out = [];
+    for (var i = 0; i < 15; i++) other.push(big[i], '2');
+    var skip = { 4: 1, 9: 1, 14: 1, 19: 1, 24: 1, 29: 1 };
+    for (i = 0; i < 30; i++) { out.push(other[i]); if (!skip[i]) out.push('1'); }
+    return out;
+  })();
+  function sixSpin(rnd) { return rnd(54); }
+
+  /* ===================== SCRATCH-OFFS =====================
+     Buy a ticket, scratch 9 squares; three matching prize amounts win that amount. The prize is picked first from the
+     ticket's odds table, then the card is filled in to show it (with near-misses, never a second winning line). */
+  // odds: [prize, weight]; the "no win" weight is added so the ticket returns RTP of its price
+  var SCRATCH = { RTP: 0.92, TICKETS: [
+    { id: 'lucky', name: 'Lucky Sevens', price: 100, odds: [[100, 1500], [200, 700], [500, 200], [1000, 80], [5000, 12], [25000, 2]] },
+    { id: 'gold', name: 'Gold Rush', price: 1000, odds: [[1000, 1500], [2000, 700], [5000, 220], [10000, 80], [50000, 10], [250000, 1.5]] },
+    { id: 'diamond', name: 'Diamond Deluxe', price: 10000, odds: [[10000, 1500], [20000, 700], [50000, 220], [100000, 80], [500000, 10], [5000000, 1]] }
+  ] };
+  SCRATCH.TICKETS.forEach(function (t) { var w = 0, ev = 0; t.odds.forEach(function (o) { w += o[1]; ev += o[0] * o[1]; }); t.odds.unshift([0, Math.round(ev / (SCRATCH.RTP * t.price) - w)]); t.odds.forEach(function (o) { o[1] = Math.round(o[1] * 2); }); });
+  SCRATCH.BY = {}; SCRATCH.TICKETS.forEach(function (t) { SCRATCH.BY[t.id] = t; });
+  function scratchBuy(t, rnd) {
+    var tot = 0, i; for (i = 0; i < t.odds.length; i++) tot += t.odds[i][1];
+    var x = rnd(tot), prize = 0; for (i = 0; i < t.odds.length; i++) { if (x < t.odds[i][1]) { prize = t.odds[i][0]; break; } x -= t.odds[i][1]; }
+    var vals = t.odds.map(function (o) { return o[0]; }).filter(function (v) { return v > 0; }), cells = [], n = {};
+    if (prize) { for (i = 0; i < 3; i++) cells.push(prize); n[prize] = 3; }
+    // fill the rest with at most two of any other amount
+    while (cells.length < 9) { var v = vals[rnd(vals.length)]; if (v === prize || (n[v] || 0) >= 2) continue; n[v] = (n[v] || 0) + 1; cells.push(v); }
+    for (i = 8; i > 0; i--) { var j = rnd(i + 1), tt = cells[i]; cells[i] = cells[j]; cells[j] = tt; }
+    return { prize: prize, cells: cells };
+  }
+
+  /* ===================== CRASH =====================
+     A multiplier climbs from 1.00x; cash out before it crashes. Crash point = 0.99 / (1 - u), floored to 2 decimals, so
+     cashing out at any target x pays x with chance 0.99 / x (99% return). The point is fixed before bets close. */
+  var CRASH = { MIN: 10, MAX: 1000000, BET_MS: 8000, GROW: 0.00009, MAXX: 10000 };
+  function crashPoint(rnd) { var u = rnd(1e9) / 1e9; var x = Math.floor(0.99 / (1 - u) * 100) / 100; return Math.max(1, Math.min(CRASH.MAXX, x)); }
+  function crashAt(ms) { return Math.floor(Math.exp(CRASH.GROW * Math.max(0, ms)) * 100) / 100; }   // multiplier after ms
+  function crashMs(x) { return Math.log(x) / CRASH.GROW; }   // ms until the multiplier reaches x
+
+  var api = { SUITS: SUITS, draw: draw, clampBet: clampBet,
+    BAC: BAC, bacVal: bacVal, bacTotal: bacTotal, bankerDraws: bankerDraws, bacDeal: bacDeal, bacSettle: bacSettle,
+    SICBO: SICBO, sbValid: sbValid, sbWins: sbWins, sbRoll: sbRoll, sbSettle: sbSettle,
+    VP: VP, vpRank: vpRank, vpDeck: vpDeck, vpDraw: vpDraw, vpPays: vpPays,
+    KENO: KENO, kenoDraw: kenoDraw, kenoPays: kenoPays, kenoValid: kenoValid,
+    HILO: HILO, hiloP: hiloP, hiloMult: hiloMult, hiloCard: hiloCard, hiloOk: hiloOk,
+    PLINKO: PLINKO, plinkoDrop: plinkoDrop,
+    SIX: SIX, sixSpin: sixSpin,
+    SCRATCH: SCRATCH, scratchBuy: scratchBuy,
+    CRASH: CRASH, crashPoint: crashPoint, crashAt: crashAt, crashMs: crashMs };
+  if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_GAMES = api;
+})(this);
+</script>
+<script>
 /* FELT web: provides the same small db/user API the game used inside Claude, backed by our Socket.IO server. */
 (function(){
   window.FELT_WEB = true;
+  // installable app + fast repeat loads (see /sw.js; ?nosw skips it)
+  if('serviceWorker' in navigator && location.protocol!=='file:' && !/[?&]nosw\b/.test(location.search)) window.addEventListener('load', function(){ navigator.serviceWorker.register('/sw.js').catch(function(){}); });
   // ?as=2 lets a second player share this device (separate identity + name), handy for testing
   var asP = (location.search.match(/[?&]as=([A-Za-z0-9]{1,8})/)||[])[1];
   var base = window.localStorage, sfx = asP ? '.'+asP : '';
@@ -3168,7 +3929,7 @@ function isComp(r){ return !!(r && r.settings && r.settings.comp); }
 function genCode(){ var ch='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s=''; for(var i=0;i<4;i++) s+=ch[Math.floor(Math.random()*ch.length)]; return s; }
 
 /* ---------- prefs (this browser only) ---------- */
-var PREF = {sound:true, odds:true, hints:false, count:false, game:'poker'};
+var PREF = {sound:true, odds:true, hints:false, count:false, game:'poker', sideOff:true};
 try{ var sp = JSON.parse(localStorage.getItem('felt-prefs')||'{}'); for(var k in sp) PREF[k]=sp[k]; }catch(e){}
 function savePref(){ try{ localStorage.setItem('felt-prefs', JSON.stringify(PREF)); }catch(e){} applyLook(); }
 /* ---------- personal look (this device only; never synced to others) ---------- */
@@ -3679,6 +4440,8 @@ function createRoom(tries){
     settings = {startingStack:stack, minBet:mn, maxBet:mx, decks:6, turnSeconds:30, autoDeal:true, botLevel:FORM.skill||'mixed', botRebuy:FORM.rebuys!==false, rebuys:FORM.rebuys!==false, listed:!!FORM.listed, h17:!!FORM.h17, charlie:!!FORM.charlie};
   }
   var code = genCode();
+  // on the web the server deals, runs bots and timers, so a table keeps going when the host's phone locks
+  if(window.FELT_WEB && !/[?&]clientdrive\b/.test(location.search)) settings.srvDrive = true;
   var room = FE.freshRoom(g, code, MY_ID, null, settings, t);
   var nb = FE.clamp(parseInt(FORM.bots,10)||0, 0, room.seats.length-1);
   for(var i=0;i<nb;i++){ var e = FE.spreadEmpty(room); room.seats[e] = FE.makeBot(room, t); }
@@ -4170,6 +4933,8 @@ function renderRoom(){
   if(L.look3d && room.phase==='playing' && room.turn && room.turn.seat===mySeat(room)){ look3d(false); renderHeader(room); }
 }
 
+// the table menu closes when you click anywhere else
+document.addEventListener('pointerdown', function(e){ if(L.more && !(e.target.closest && e.target.closest('.hmore'))){ L.more=false; if(L.room) renderHeader(L.room); } });
 function renderHeader(room){
   var ids = presentIds();
   var faces = ids.slice(0,5).map(function(id){ return avatar({id:id}); }).join('');
@@ -4180,14 +4945,22 @@ function renderHeader(room){
   if(room) h += '<span class="game">'+(tnum ? '<b class="tnum">Table '+tnum+'</b> · ' : '')+(room.game==='poker'?'Hold’em · '+fmt(room.settings.smallBlind)+'/'+fmt(room.settings.bigBlind):room.game==='inbetween'?'In-Between · min bet '+fmt(room.settings.ante):'Blackjack · '+fmt(room.settings.minBet)+'–'+fmt(room.settings.maxBet))+'</span>';
   h += '<div class="sp"></div>';
   h += '<div class="faces" title="'+ids.length+' here now">'+faces+(ids.length>5?'<span class="more">+'+(ids.length-5)+'</span>':'')+'</div>';
-  if(room && room.game==='poker') h += '<button class="ibtn" data-a="ranks" title="Hand rankings">Hands</button>';
-  if(room && room.game!=='poker') h += '<button class="ibtn" data-a="rules" title="Rules and strategy">Rules</button>';
-  h += '<button class="ibtn'+(PREF.sound?' on':'')+'" data-a="sound" title="Sound" aria-label="Toggle sound">'+(PREF.sound?'Sound on':'Muted')+'</button>';
   if(document.documentElement.classList.contains('in3d')) h += '<button class="ibtn'+(L.look3d?' on':'')+'" data-a="look3d" title="Look around the casino with your mouse (Esc to come back)">'+ICO.eye+'<span>'+(L.look3d?'Back to table':'Look around')+'</span></button>';
-  h += '<button class="ibtn" data-a="look" aria-label="Customize my table" title="Customize my table">'+ICO.brush+'</button>';
-  h += '<button class="ibtn" data-a="settings" aria-label="Settings">⚙</button>';
-  h += '<button class="ibtn'+(PREF.sideOff?'':' on')+'" data-a="side" title="'+(PREF.sideOff?'Show':'Hide')+' players, history and chat" aria-label="Toggle side panel">'+(PREF.sideOff?'☰ Panel':'☰')+'</button>';
-  h += '<button class="ibtn" data-a="leave">Leave</button>';
+  h += '<div class="hmore'+(L.more?' open':'')+'"><button class="ibtn hmore-b'+(L.more?' on':'')+'" data-a="more" aria-label="Table menu" aria-expanded="'+(L.more?'true':'false')+'">'+ICO.menu+'<span>Menu</span></button>';
+  if(L.more){
+    var it = function(a, ico, t, v){ return '<button class="hm-i" data-a="'+a+'"><span class="hm-ic">'+ico+'</span><span class="hm-t">'+t+'</span>'+(v||'')+'</button>'; };
+    h += '<div class="hm-pop" role="menu">';
+    h += it('copy', ICO.users, 'Invite to this table', '<small class="hm-v">#'+esc(L.code)+'</small>');
+    h += it('side', ICO.list, 'Players, history and chat', '<i class="lx-sw'+(PREF.sideOff?'':' on')+'"></i>');
+    h += it('sound', ICO.bolt, 'Sound', '<i class="lx-sw'+(PREF.sound?' on':'')+'"></i>');
+    if(room && room.game==='poker') h += it('ranks', ICO.crown, 'Hand rankings');
+    if(room && room.game!=='poker') h += it('rules', ICO.book, 'Rules and strategy');
+    h += it('look', ICO.brush, 'Customize my table');
+    h += it('settings', ICO.eye, 'Settings');
+    h += '</div>';
+  }
+  h += '</div>';
+  h += '<button class="ibtn hleave" data-a="leave">Leave</button>';
   setHTML('hdr', h);
 }
 
@@ -4313,7 +5086,7 @@ function propResult(id){
 }
 function fxOk(){ var t = Date.now(); if(t-lastFx < 1200){ toast('Easy there!'); return false; } lastFx = t; return true; }
 document.addEventListener('click', function(e){
-  var rx = e.target.closest && e.target.closest('[data-rx]'); if(rx){ if(fxOk()) pushFx({kind:'rx', e:rx.getAttribute('data-rx')}); return; }
+  var rx = e.target.closest && e.target.closest('[data-rx]'); if(rx){ if(fxOk()) pushFx({kind:'rx', e:rx.getAttribute('data-rx')}); if(L.rxOpen && L.room){ L.rxOpen=false; renderDock(L.room); } return; }
   var pr = e.target.closest && e.target.closest('[data-prop]'); if(pr){ if(fxOk()) pushFx({kind:'prop', p:pr.getAttribute('data-prop'), r:propResult(pr.getAttribute('data-prop'))}); return; }
   var th = e.target.closest && e.target.closest('[data-throw]'); if(th){ var tgt=+th.getAttribute('data-to'); closeThrow(); if(fxOk()) pushFx({kind:'throw', e:th.getAttribute('data-throw'), to:tgt}); return; }
   var av = e.target.closest && e.target.closest('.overlay .seat .av');
@@ -4748,7 +5521,7 @@ function utilRow(room, me){
   if(isComp(room) && !low && s.stack < room.settings.maxBuy && !(room.game==='poker' && room.phase==='hand' && s.inHand)) h += '<button class="ibtn" data-a="topup">+ Chips</button>';
   h += '<button class="ibtn" data-a="sitout">'+(s.sittingOut?'Sit back in':'Sit out')+'</button>';
   var hp = typeof CP!=='undefined' && CP.me && CP.me.look && CP.me.look.hand, hit = hp && window.FELT_SHOP && FELT_SHOP.BY[hp];
-  h += '<div class="reacts">'+(hit?'<button class="rx rxprop" data-prop="'+esc(hp)+'" title="'+esc(hit.verb||hit.name)+'" aria-label="'+esc(hit.verb||hit.name)+'">'+ICO.s_hand+'</button>':'')+REACTS.map(function(r){ return '<button class="rx" data-rx="'+r+'" aria-label="React '+r+'">'+r+'</button>'; }).join('')+'</div>';
+  h += '<div class="reacts'+(L.rxOpen?' open':'')+'"><button class="rx rxtog" data-a="rxtog" aria-expanded="'+(L.rxOpen?'true':'false')+'">'+(L.rxOpen?'Close':'React')+'</button>'+(hit?'<button class="rx rxprop" data-prop="'+esc(hp)+'" title="'+esc(hit.verb||hit.name)+'" aria-label="'+esc(hit.verb||hit.name)+'">'+ICO.s_hand+'</button>':'')+REACTS.map(function(r){ return '<button class="rx" data-rx="'+r+'" aria-label="React '+r+'">'+r+'</button>'; }).join('')+'</div>';
   h += '</div>';
   return h;
 }
@@ -5192,9 +5965,12 @@ function onClick(e){
   var el = t.closest('[data-a]'); if(!el) return;
   var a = el.getAttribute('data-a'), i = +el.getAttribute('data-i');
   var room = L.room;
+  if(L.more && a!=='more' && a!=='side' && a!=='sound' && room){ L.more=false; renderHeader(room); }
   switch(a){
-    case 'copy': copyLink(); break;
-    case 'side': PREF.sideOff = !PREF.sideOff; savePref(); applySide(); renderHeader(room); break;
+    case 'more': L.more = !L.more; renderHeader(room); return;
+    case 'rxtog': L.rxOpen = !L.rxOpen; renderDock(room); return;
+    case 'copy': L.more = false; renderHeader(room); copyLink(); break;
+    case 'side': PREF.sideOff = !PREF.sideOff; savePref(); applySide(); renderHeader(room); return;
     case 'start': doStart(); break;
     case 'fill': fillBots(); break;
     case 'addbot': L.pickAt = i; L.modal='botpick'; renderModal(room); break;
@@ -5231,7 +6007,7 @@ function onClick(e){
     case 'show': showCards(); break;
     case 'look3d': look3d(!L.look3d); renderHeader(room); break;
     case 'sound': PREF.sound=!PREF.sound; savePref(); if(PREF.sound){ audio(); sound('chip'); } renderHeader(room); break;
-    case 'ranks': case 'rules': case 'settings': case 'leave': L.modal=a; renderModal(room); break;
+    case 'ranks': case 'rules': case 'settings': case 'leave': if(L.more){ L.more=false; renderHeader(room); } L.modal=a; renderModal(room); break;
     case 'close': if(e.target===el || el.tagName==='BUTTON'){ L.modal=null; renderModal(room); } break;
     case 'leavebot': leave('bot'); break;
     case 'leavefree': leave('free'); break;
@@ -5289,6 +6065,12 @@ document.addEventListener('keydown', function(e){
     if(k==='h') bjDo('hit'); else if(k==='s') bjDo('stand'); else if(k==='d' && B.double) bjDo('double'); else if(k==='p' && B.split) bjDo('split');
   }
 });
+// sliders always reach their top value, even when the range isn't a whole number of steps
+document.addEventListener('input', function(e){ var el = e.target; if(!el || el.type!=='range') return;
+  var st = +(el.getAttribute('data-step') || el.step) || 1, mx = +el.max, v = +el.value;
+  if(v + st > mx){ if(v !== mx){ if(!el.getAttribute('data-step')) el.setAttribute('data-step', el.step); el.step = 'any'; el.value = mx; } }
+  else if(el.getAttribute('data-step')){ el.step = el.getAttribute('data-step'); el.removeAttribute('data-step'); el.value = Math.round(v); }
+}, true);
 // keep animations honest: re-render the stage a few times a second while something is moving
 setInterval(function(){ if(animLive && L.screen==='room' && L.room && document.visibilityState==='visible') renderStage(); }, 1200);
 
@@ -5513,7 +6295,7 @@ function cSpin(){
 function cRenderModal(){
   var host = document.getElementById('cmodal');
   if(!host){ host = document.createElement('div'); host.id='cmodal'; document.body.appendChild(host); }
-  var m = CP.modal; if(!m){ host.innerHTML=''; if(typeof czModalClosed==='function') czModalClosed(); return; }
+  var m = CP.modal; if(m!=='ng' && typeof ngClosed==='function') ngClosed(); if(!m){ host.innerHTML=''; if(typeof czModalClosed==='function') czModalClosed(); return; }
   var h = '<div class="modal cmod m-'+m+'" data-cbg="1"><div class="box">';
   var err = CP.err ? '<div class="err">'+esc(CP.err)+'</div>' : '';
   if(m==='auth'){
@@ -5561,7 +6343,7 @@ function cRenderModal(){
   } else if(m==='invite'){
     var R = (CP.me && CP.me.refer) || {bonus:2500, welcome:1500, hands:5, count:0, earned:0, max:50};
     var MI = (window.FELT_SHOP && FELT_SHOP.REF_MILES) || [], nx = MI.filter(function(x){ return x.n > R.count; })[0];
-    h += '<div class="inv-hero"><div class="czkick">Invite friends</div><h3>You get <b class="cgold">+'+fmt(R.bonus)+'</b> for every friend</h3><p class="hint">Your friend gets <b class="cgold">+'+fmt(R.welcome)+'</b> too, once they play '+R.hands+' hands. Bring more friends to unlock rewards nobody can buy.</p></div>';
+    h += '<div class="inv-hero"><div class="czkick">Invite friends</div><h3>You get <b class="cgold">+'+fmt(R.bonus)+'</b> for every friend</h3><p class="hint">Your friend gets <b class="cgold">+'+fmt(R.welcome)+'</b> too, once they play '+R.hands+' hands. Bring more friends to unlock rewards nobody can buy.</p></div>'+(typeof czCodeCard==='function' && CP.me ? czCodeCard(true) : '');
     // the reward track
     var top = MI.length ? MI[MI.length-1].n : 10, pct = Math.min(100, R.count/top*100);
     h += '<div class="inv-track"><div class="inv-bar"><i style="width:'+pct.toFixed(1)+'%"></i></div>';
@@ -5569,13 +6351,16 @@ function cRenderModal(){
       h += '<div class="inv-node'+(got?' got':'')+'" style="left:'+(x.n/top*100).toFixed(1)+'%"><span class="inv-dot">'+(it ? czSwatchSafe(it) : '<i class="gp-chip">'+ICO.chip+'</i>')+'</span><b>'+x.n+' friend'+(x.n>1?'s':'')+'</b><small>'+(x.chips?'+'+fmt(x.chips):'+'+fmt(R.bonus))+(it?' · '+esc(it.name):'')+'</small></div>'; });
     h += '</div>';
     h += '<div class="cstat"><div><b>'+R.count+'</b><small>friends joined</small></div><div><b class="cgold">'+fmt(R.earned)+'</b><small>chips earned</small></div><div><b>'+(nx ? (nx.n - R.count) : 0)+'</b><small>'+(nx ? 'to the next reward' : 'all rewards unlocked')+'</small></div></div>';
-    h += '<div class="inv-link"><input id="cInvLink" class="cinvlink" readonly value="'+esc(cInviteLink())+'" onfocus="this.select()"><button class="btn gold" data-c="copyinv">'+(navigator.share?'Share link':'Copy link')+'</button></div>';
-    h += '<div class="cbtns"><button class="btn ghost" data-c="close">Done</button></div>';
+    h += '<div class="inv-link"><input id="cInvLink" class="cinvlink" readonly value="'+esc(cInviteLink())+'" onfocus="this.select()"></div>';
     h += '<p class="fine">Up to '+R.max+' friends. Chips only, nothing to buy or cash out.</p>';
+  } else if(m==='profile'){
+    h += (typeof czProfileHTML==='function' ? czProfileHTML(err) : '');
   } else if(m==='roulette'){
     h += rlHTML(err);
   } else if(m==='craps'){
     h += crHTML(err);
+  } else if(m==='ng'){
+    h += ngHTML(err);
   } else if(m==='gifts'){
     h += giftsHTML();
   } else if(m==='stimulus'){
@@ -5586,7 +6371,7 @@ function cRenderModal(){
     h += '<h3>Leaderboard</h3><p class="hint">Total chips: bank plus chips on tables. Players under 5,000 chips aren’t listed.</p>';
     if(!CP.leaders) h += '<div class="loading" style="padding:20px"><div class="spin"></div></div>';
     else if(!CP.leaders.length) h += '<p class="hint">No players yet. Be the first!</p>';
-    else { h += '<ol class="lead">'; CP.leaders.forEach(function(x, i){ var me = CP.me && CP.me.player.id===x.id; h += '<li class="'+(me?'me':'')+'"><span class="lr">'+(i===0?ICO.crown:(i+1))+'</span><span class="ln">'+esc(x.name)+'</span><span class="lt">'+fmt(x.total)+'</span></li>'; }); h += '</ol>'; }
+    else { h += '<ol class="lead">'; CP.leaders.forEach(function(x, i){ var me = CP.me && CP.me.player.id===x.id; h += '<li class="'+(me?'me':'')+'" data-cz="prof" data-id="'+esc(x.id)+'" role="button"><span class="lr">'+(i===0?ICO.crown:(i+1))+'</span><span class="ln">'+esc(x.name)+'</span><span class="lt">'+fmt(x.total)+'</span></li>'; }); h += '</ol>'; }
     h += '<div class="cbtns"><button class="btn ghost" data-c="close">Close</button></div>';
   }
   h += '</div></div>';
@@ -5595,7 +6380,7 @@ function cRenderModal(){
   var a = $('cAmt'); if(a) a.addEventListener('input', function(){ CP.amt = +a.value; var v=$('cAmtV'); if(v) v.textContent = fmt(CP.amt); });
   var f = $('cAuthM'); if(f) f.addEventListener('submit', function(e){ e.preventDefault(); cModalAuth('signup'); });
 }
-document.addEventListener('click', function(e){ if(e.target && e.target.getAttribute && e.target.getAttribute('data-cbg') && !(CP.spin && CP.spin.going) && !RLT.spinning && !SL.spinning){ CP.modal=null; cRenderModal(); } });
+document.addEventListener('click', function(e){ if(e.target && e.target.getAttribute && e.target.getAttribute('data-cbg') && !(CP.spin && CP.spin.going) && !RLT.spinning && !SL.spinning && !(CP.modal==='ng' && NG.busy)){ CP.modal=null; cRenderModal(); } });
 setInterval(function(){ if(CP.me && CP.modal==='wheel' && !(CP.spin && CP.spin.going)) cRenderModal(); }, 30000);
 
 /* ---------- live chip leaders ---------- */
@@ -5801,7 +6586,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('/casino.js?v=29a78c5101').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('/casino.js?v=4c3db85096').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -5816,7 +6601,7 @@ function room3d(room){
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
     try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: !czLite(), onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=29a78c5101').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=4c3db85096').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 // Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
 function room3dLive(room){
@@ -5925,6 +6710,7 @@ function czLobbyInit(){
     var C = window.FELT_CASINO; if(!C || !d || !czIsOn()) return;
     if(d.kind==='prop' || d.kind==='prank'){ funEmote(d); return; }
     var myId = CP.me && CP.me.player && CP.me.player.id, mine = d.id === myId;
+    if(!mine && window.FELT_LIVE && FELT_LIVE.blocked(d.id)) return;   // blocked players' waves, words and gifts stay hidden
     C.peerSay(mine ? 'me' : d.id, d.kind==='wave' ? '\u{1F44B} '+(mine?'You wave':d.name+' waves') : d.text, d.kind==='wave');
     if(!mine && d.to === myId && d.kind !== 'give') toast(d.name+(d.kind==='wave'?' waved at you':': '+d.text));
   });
@@ -6040,6 +6826,7 @@ function czWhat(ud){
   if(ud.game==='slots') return 'Slots';
   if(ud.game==='roulette') return 'Roulette';
   if(ud.game==='craps') return 'Craps';
+  if(ud.kind==='ng' && typeof NG_NAMES!=='undefined') return NG_NAMES[ud.game]+' · '+NG_BLURB[ud.game];
   var n = CZ_NAMES[ud.game]||'Table';
   return ud.code ? n+' · live table · tap to join' : n+' · tap to play';
 }
@@ -6048,7 +6835,7 @@ function czRoam(on){ if(on===false){ CZ.roam=false; czHint(); return; } if(CZ.sh
 function czNear(ud){
   CZ.near = ud; var el = $('czNear'); if(!el) return;
   if(!ud || CZ.sheet || CP.modal){ el.className='cznear'; return; }
-  var GG = CP.me && CP.me.gifts, what = ud.kind==='invite' ? 'Invite friends · +'+fmt(((CP.me&&CP.me.refer)||{}).bonus||2500)+' each' : ud.kind==='gifts' ? (GG && GG.day<0 ? 'Holiday gifts unlock Monday' : 'Open a holiday gift') : ud.kind==='wheel' ? 'Spin the Grand Wheel' : ud.kind==='shop' ? 'Open the Shop' : ud.kind==='classic' ? 'Go to Classic FELT' : ud.kind==='door'||ud.kind==='private' ? 'Enter '+(ud.label||'the room') : 'Play '+(CZ_NAMES[ud.game]||(ud.game==='roulette'?'Roulette':ud.game==='slots'?'Slots':'here'));
+  var GG = CP.me && CP.me.gifts, what = ud.kind==='invite' ? 'Invite friends · +'+fmt(((CP.me&&CP.me.refer)||{}).bonus||2500)+' each' : ud.kind==='gifts' ? (GG && GG.day<0 ? 'Holiday gifts unlock Monday' : 'Open a holiday gift') : ud.kind==='wheel' ? 'Spin the Grand Wheel' : ud.kind==='shop' ? 'Open the Shop' : ud.kind==='classic' ? 'Go to Classic FELT' : ud.kind==='door'||ud.kind==='private' ? 'Enter '+(ud.label||'the room') : ud.kind==='ng' && typeof NG_NAMES!=='undefined' ? 'Play '+NG_NAMES[ud.game] : 'Play '+(CZ_NAMES[ud.game]||(ud.game==='roulette'?'Roulette':ud.game==='slots'?'Slots':'here'));
   el.innerHTML = (czTouch()?'':'<kbd>E</kbd>')+esc(what); el.className='cznear on';
 }
 function czStickInit(){
@@ -6109,6 +6896,7 @@ function czPick(ud){
   if(ud.kind==='invite'){ CP.modal='invite'; CP.err=''; cRenderModal(); czHint(); return; }
   if(ud.kind==='gifts' && C && C.v5){ CZ.gift = null; CP.err=''; C.treeFocus(true); czGiftArt(); CZ.sheet='tree'; czRender(); return; }
   if(ud.kind==='gift'){ czTreeGift(ud.i); return; }
+  if(ud.kind==='board'){ czBoard(); return; }
   if(ud.kind==='bar'){ CZ.sheet='bar'; CP.err=''; czRender(); return; }
   if(ud.kind==='darts'||ud.kind==='axe'||ud.kind==='archery'){ czDarts(ud.kind); return; }
   if(ud.kind==='gifts'){ CZ.gift = null; CP.err=''; CP.modal='gifts'; cRenderModal(); czHint(); czGiftArt(); return; }
@@ -6116,6 +6904,7 @@ function czPick(ud){
   if(ud.kind==='shop'){ czShop(); return; }
   if(ud.game==='slots'){ CZ.sheet=null; SL.fun=false; SL.res=null; CP.modal='slots'; CP.err=''; cRenderModal(); czHint(); return; }
   if(ud.game==='craps'){ CZ.sheet=null; crOpen(false); czHint(); return; }
+  if(ud.kind==='ng'){ ngOpen(ud.game); return; }
   if(ud.game==='roulette'){ CZ.sheet=null; RLT.fun=false; RLT.res=null; CP.modal='roulette'; CP.err=''; cRenderModal(); czHint(); return; }
   CF.game = ud.game; CF.buyin = 0; if(ud.code && ud.stakes!=null) CF.stakes = ud.stakes; else if(CF.stakes==null) CF.stakes = 0;
   CZ.sheet = 'game'; CP.err=''; czRender();
@@ -6136,6 +6925,7 @@ function czShop(){ CZ.sheet='shop'; CZ.preview = JSON.parse(JSON.stringify(CP.me
 function czSheet(){
   var el = $('czSheet'); if(!el) return;
   var s = CZ.sheet;
+  var czr = $('cz'); if(czr) czr.classList.toggle('sheet-open', !!s);
   if(!s){ el.className='czsheet'; el.innerHTML=''; el._h=''; czHint(); return; }
   var err = CP.err ? '<div class="err">'+esc(CP.err)+'</div>' : '';
   var h = '<button class="czx" data-cz="back" aria-label="Close">✕</button>';
@@ -6148,6 +6938,7 @@ function czSheet(){
     if(cRef()) h += '<div class="cinv">'+ICO.gift+'<span><b>'+esc(cRef())+'</b> invited you. Play 10 hands to get a <b>+500</b> chip bonus.</span></div>';
     h += '<form id="czAuth" class="cauth"><div class="fld"><label for="cName">Player name</label><input id="cName" maxlength="16" autocomplete="'+(back?'off':'username')+'" autocapitalize="off" value="'+esc(czLastName()||(back?'':(USER&&USER.name&&USER.name())||''))+'">'+(back?'<div class="cnames" id="cNames"></div>':'')+'</div>';
     h += '<div class="fld"><label for="cPin">4-digit code</label><input id="cPin" type="password" inputmode="numeric" maxlength="6" autocomplete="'+(back?'current-password':'new-password')+'"></div>';
+    if(!back && !cRef()) h += '<details class="lx-refd"><summary class="lx-ref">Got an invite code from a friend? <b>Add it</b></summary><div class="fld"><label for="cRef">Invite code (your friend’s player name)</label><input id="cRef" maxlength="16" autocomplete="off" autocapitalize="off" placeholder="Optional"></div></details>';
     h += '<div class="cbtns"><button class="btn gold" data-cz="'+(back?'login':'signup')+'" type="submit"'+(CP.busy?' disabled':'')+'>'+(CP.busy?'One sec…':back?'Sign in':'Create player')+'</button></div></form>';
     h += '<p class="fine">Just for fun: chips can’t be bought, sold or cashed out. Don’t reuse a code from anything important.</p>';
   } else if(s==='pass'){
@@ -6195,21 +6986,11 @@ function czSheet(){
   } else if(s==='shop'){
     h += czShopHTML(err);
   } else if(s==='menu'){
-    h += '<h3>Menu</h3>';
-    if(CP.me){ var PSm = (CP.me.pass||{}), lv = Math.min(30, (PSm.level||0)+1); h += '<div class="czprof"><span class="czav">'+esc(CP.me.player.name.slice(0,1).toUpperCase())+'</span><span><b>'+esc(CP.me.player.name)+'</b><small>'+fmt(CP.me.player.bank)+' chips · Pass level '+lv+'</small></span><button class="btn ghost sm" data-cz="pass">Pass</button></div>'; }
-    h += '<div class="czmenu tiles">';
-    h += '<button data-cz="theme">'+ICO.brush+'<b>Casino theme</b><small>'+esc((CZ_THEMES.filter(function(t){ return t[0]===czTheme(); })[0]||CZ_THEMES[0])[1])+'</small></button>';
-    if(CP.me){ h += '<button data-c="leaders">'+ICO.list+'<b>Leaderboard</b><small>Top players</small></button>';
-      h += '<button data-c="invite">'+ICO.gift+'<b>Invite friends</b><small>+'+fmt((CP.me.refer||{}).bonus||1000)+' chips each</small></button>'; }
-    h += '<button data-cz="classic">'+ICO.cards+'<b>Classic FELT</b><small>Casual tables, free chips, room codes</small></button>';
-    h += '<button data-cz="updates">'+ICO.book+'<b>Update log</b><small>v'+CZ_VER+' · '+esc((CZ_V5?CZ_UPDATES[0]:CZ_UPDATES[1])[2])+(czUpdNew()?' <i class="czdot in"></i>':'')+'</small></button>';
-    h += '<button data-cz="sound">'+ICO.bolt+'<b>Sound</b><small>'+(PREF.sound?'On':'Off')+'</small></button>';
-    h += '<button data-cz="bug">'+ICO.book+'<b>Report a bug</b><small>Tell us what broke</small></button>';
-    if(CP.me) h += '<button data-cz="logout">'+ICO.lock+'<b>Sign out</b><small>'+esc(CP.me.player.name)+'</small></button>';
-    else h += '<button data-cz="signin">'+ICO.lock+'<b>Sign in</b><small>Save your chips</small></button>';
-    h += '</div>';
+    h += czMenuHTML();
   } else if(s==='friends'){
     h += czFriendsHTML(err);
+  } else if(s==='board'){
+    h += czBoardHTML();
   } else if(s==='updates'){
     h += czUpdatesHTML()+'<div class="cbtns"><button class="btn ghost" data-cz="menu">Back to menu</button></div>';
   } else if(s==='bug'){
@@ -6221,7 +7002,7 @@ function czSheet(){
   }
   var cls = 'czsheet on czs-'+s+(s==='auth' && CZ.gate ? ' gate' : '');
   if(el._h===h && el.className===cls) return;   // nothing changed: keep what the person is typing
-  var keep = {}; ['czFriend','cName','cPin'].forEach(function(id){ var x=$(id); if(x) keep[id] = {v:x.value, f:document.activeElement===x}; });
+  var keep = {}; ['czFriend','cName','cPin','cRef'].forEach(function(id){ var x=$(id); if(x) keep[id] = {v:x.value, f:document.activeElement===x}; });
   el._h = h; el.innerHTML = h; el.className = cls;
   Object.keys(keep).forEach(function(id){ var x=$(id); if(x && keep[id].v){ x.value = keep[id].v; } if(x && keep[id].f) x.focus(); });
   czHint(); czHover(null);
@@ -6232,6 +7013,68 @@ function czSheet(){
     nm.addEventListener('input', look); look(); }
   var st = $('czStakes'); if(st) st.addEventListener('change', function(){ CF.stakes = +st.value; CF.buyin = 0; czSheet(); });
   var by = $('czBuy'); if(by) by.addEventListener('input', function(){ CF.buyin = +by.value; var v=$('czBuyV'); if(v) v.textContent = fmt(CF.buyin); });
+}
+var LX_CHEV = '<svg class="lx-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+function lxRow(attr, ico, title, sub, right, cls){ return '<button class="lx-row'+(cls?' '+cls:'')+'" '+attr+'><span class="lx-ic">'+(ico||'')+'</span><span class="lx-t"><b>'+title+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</span>'+(right==null?LX_CHEV:right)+'</button>'; }
+function czCode(){ return CP.me ? CP.me.player.name : ''; }
+function czMenuHTML(){
+  var h = '<div class="czkick">FELT</div><h3>Menu</h3>';
+  if(CP.me){
+    var P = CP.me.player, PS = CP.me.pass||{}, lv = Math.min(30, (PS.level||0)+1), pc = PS.per ? (PS.level>=30?100:Math.round(((PS.xp % PS.per)/PS.per)*100)) : 0, R = CP.me.refer||{};
+    h += '<div class="lx-prof"><span class="lx-av">'+esc(P.name.slice(0,1).toUpperCase())+'</span><span style="min-width:0"><div class="lx-pname">'+esc(P.name)+'</div><div class="lx-pmeta"><span><b>'+fmt(P.bank)+'</b> chips</span><span>Pass <b>'+lv+'</b></span>'+(CP.me.streak>1?'<span><b>'+CP.me.streak+'</b>-day streak</span>':'')+'</div></span><i class="lx-pbar"><i style="width:'+pc+'%"></i></i></div>';
+    h += '<div class="lx-list">';
+    h += lxRow('data-c="invite"', ICO.gift, 'Invite friends', 'Your code <b class="cgold">'+esc(czCode())+'</b> · +'+fmt(R.bonus||2500)+' chips each', null, 'lx-hot');
+    h += lxRow('data-cz="friends"', ICO.users, 'Players online', fmt(CZ.online||1)+' in the casino now'+((CP.me.freq||0)?' · '+CP.me.freq+' friend request'+(CP.me.freq>1?'s':''):''));
+    h += lxRow('data-c="leaders"', ICO.crown, 'Leaderboard', 'Top players by total chips');
+    h += lxRow('data-cz="pass"', ICO.trophy, 'FELT Pass', 'Level '+lv+' of 30');
+    h += '</div>';
+  }
+  h += '<div class="lx-list">';
+  h += lxRow('data-cz="theme"', ICO.brush, 'Casino theme', esc((CZ_THEMES.filter(function(t){ return t[0]===czTheme(); })[0]||CZ_THEMES[0])[1]));
+  h += lxRow('data-cz="sound"', ICO.bolt, 'Sound', null, '<span class="lx-val"><i class="lx-sw'+(PREF.sound?' on':'')+'"></i></span>');
+  h += lxRow('data-cz="board"', ICO.book, 'Notice board', 'v'+CZ_VER+' · '+esc((CZ_V5?CZ_UPDATES[0]:CZ_UPDATES[1])[2]), czUpdNew()?'<span class="lx-val"><i class="czdot in"></i>'+LX_CHEV+'</span>':null);
+  h += lxRow('data-cz="classic"', ICO.cards, 'Classic FELT', 'Casual tables with free chips and room codes');
+  h += lxRow('data-cz="bug"', ICO.book, 'Report a bug', 'Tell us what broke');
+  h += '</div>';
+  h += '<div class="lx-list">'+(CP.me ? lxRow('data-cz="logout"', ICO.lock, 'Sign out', null, '', 'lx-quiet') : lxRow('data-cz="signin"', ICO.lock, 'Sign in', 'Save your chips'))+'</div>';
+  h += '<div class="lx-foot">Chips only · never real money</div>';
+  return h;
+}
+/* ---------- player card: click any name to see who they are ---------- */
+function czProfile(id){ if(!CP.me) return; CZ.prof = null; CZ.profId = id; CP.err=''; CP.modal='profile'; cRenderModal(); czHint();
+  cCall('comp.profile', {id:id}).then(function(r){ if(CZ.profId!==id) return; CZ.prof = r; if(CP.modal==='profile') cRenderModal(); }).catch(function(e){ CP.err=(e&&e.message)||'Couldn’t load that player.'; if(CP.modal==='profile') cRenderModal(); }); }
+function czProfileHTML(err){
+  var P = CZ.prof; if(!P) return err || '<div class="loading" style="padding:30px"><div class="spin"></div></div>';
+  var since = P.since ? new Date(P.since).toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'}) : '', where = czWhere(P.at) || (P.online ? 'In the casino' : 'Offline');
+  var h = '<div class="pf-head">'+mono(P.name, P.id).replace('class="mono"','class="mono pf-av'+(P.online?' on':'')+'"')+'<div class="pf-id"><div class="czkick">'+(P.me?'Your card':P.friend?'Friend':'Player')+'</div><h3>'+esc(P.name)+'</h3><small class="'+(P.online?'pf-on':'')+'">'+esc(where)+'</small></div></div>'+err;
+  var st = [['Total chips', fmt(P.total)], ['Pass level', P.level], ['Hands played', fmt(P.hands)], ['Login streak', P.streak ? P.streak+(P.streak>1?' days':' day') : '–'], ['Friends invited', P.invited], ['Best darts', P.darts || '–']];
+  h += '<div class="pf-stats">'+st.map(function(x){ return '<div><b>'+x[1]+'</b><small>'+x[0]+'</small></div>'; }).join('')+'</div>';
+  if(since) h += '<p class="fine" style="text-align:center;margin:4px 0 0">Playing since '+esc(since)+'</p>';
+  var b = '';
+  if(!P.me){
+    if(P.at && !P.at.solo) b += '<button class="btn gold" data-cz="pjoin">Join their table</button>';
+    if(P.friend) b += '<button class="btn ghost" disabled>Friends</button>';
+    else if(P.wants) b += '<button class="btn gold" data-cz="padd">Accept friend request</button>';
+    else if(P.asked) b += '<button class="btn ghost" disabled>Request sent</button>';
+    else b += '<button class="btn '+(P.at && !P.at.solo?'ghost':'gold')+'" data-cz="padd">Add friend</button>';
+  } else b += '<button class="btn gold" data-c="invite">Invite friends</button>';
+  return h + '<div class="cbtns">'+b+'</div>';
+}
+/* ---------- notice board: latest update, top players, community news (menu row, or a kiosk with kind 'board') ---------- */
+function czBoard(){ if(!CP.me){ CZ.sheet='auth'; czRender(); return; } CZ.sheet='board'; CP.err=''; czUpdSeen(); czRender();
+  cCall('comp.leaders').then(function(r){ CZ.boardLead = (r.leaders||[]).slice(0,5); if(CZ.sheet==='board') czSheet(); }).catch(function(){}); }
+function czBoardHTML(){
+  var u = CZ_UPDATES.filter(function(x){ return CZ_V5 || x[0]!=='5.0'; })[0], h = '<div class="czkick">The lobby board</div><h3>Notice board</h3>';
+  if(CZN && (CZN.text || CZN.title)) h += '<div class="nb-news"><i class="livedot"></i><span>'+esc(CZN.title || CZN.text)+'</span></div>';
+  if(u){ h += '<div class="ltitle">Latest update · v'+esc(u[0])+'</div><section class="czupv cur"><div class="czuph"><b>'+esc(u[2])+'</b><small>'+esc(u[1])+'</small></div><ul>'+u[3].slice(0,4).map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul></section>';
+    h += '<button class="nb-more" data-cz="updates">Full patch notes'+LX_CHEV+'</button>'; }
+  h += '<div class="ltitle">Top players</div>';
+  var Lb = CZ.boardLead;
+  if(!Lb) h += '<div class="loading" style="padding:14px"><div class="spin"></div></div>';
+  else if(!Lb.length) h += '<div class="lx-empty">No one on the board yet.</div>';
+  else { h += '<ol class="lead">'; Lb.forEach(function(x, i){ var me = CP.me && CP.me.player.id===x.id; h += '<li class="'+(me?'me':'')+'" data-cz="prof" data-id="'+esc(x.id)+'" role="button"><span class="lr">'+(i===0?ICO.crown:(i+1))+'</span><span class="ln">'+esc(x.name)+'</span><span class="lt">'+fmt(x.total)+'</span></li>'; }); h += '</ol>'; }
+  h += '<div class="ltitle">Bring your friends</div>'+czCodeCard(false);
+  return h;
 }
 function czThemeGrid(){
   var cur = czTheme(), h = '<div class="czthemes">';
@@ -6251,15 +7094,15 @@ function czLastName(){ try{ return localStorage.getItem('felt.player')||''; }cat
 function czAuthMode(){ return CZ.authMode || (czLastName() ? 'back' : 'new'); }
 function czAuth(kind){
   var n=$('cName'), p=$('cPin'); if(!n||!p) return;
-  var name = n.value, pin = p.value; CP.busy=true; CP.err=''; czSheet();
-  cCall(kind==='login'?'comp.login':'comp.signup', {name:name, pin:pin, ref:cRef()}).then(function(r){
+  var name = n.value, pin = p.value, rf = $('cRef'), typed = rf ? rf.value.trim() : ''; CP.busy=true; CP.err=''; czSheet();
+  cCall(kind==='login'?'comp.login':'comp.signup', {name:name, pin:pin, ref:typed||cRef(), refTyped:!!typed}).then(function(r){
     CP.busy=false; cGotMe(r); try{ localStorage.setItem('felt.player', r.player.name); }catch(e){}
     if(kind==='signup'){ CZ.sheet=null; CP.modal='stimulus'; CP.stim={amount:r.player.bank, welcome:true}; cRenderModal(); czRender(); return; }
     toast('Welcome back, '+r.player.name+'!');
     var sel = CZ.sel; CZ.sheet=null; if(sel) czPick(sel); else czRender();
   }).catch(function(e){ CP.busy=false; var m=(e&&e.message)||'Something went wrong.';
     if(kind==='signup' && /taken/.test(m)){ CZ.authMode='back'; m='That name already has a player. If it’s yours, enter your PIN to sign in.'; }
-    CP.err=m; czSheet(); var n2=$('cName'); if(n2) n2.value=name; });
+    CP.err=m; czSheet(); var n2=$('cName'); if(n2) n2.value=name; var r2=$('cRef'); if(r2 && typed){ r2.value=typed; var d2=r2.closest('details'); if(d2) d2.open=true; } });
 }
 function czSpin(free){
   if(!CP.me || (CP.spin && CP.spin.going)) return;
@@ -6382,12 +7225,19 @@ document.addEventListener('click', function(e){
   if(c==='pbox'){ czPassAct({act:'box'}); return; }
   if(c==='pwheel'){ CZ.sheet='wheel'; CP.spin=null; czRender(); return; }
   if(c==='darts'){ czDarts(t.getAttribute('data-m')); return; }
-  if(c==='friends'){ CZ.onPop = false; var op=$('czOnPop'); if(op) op.style.display='none'; if(CZ.sheet==='shop') czBack(); if(!CP.me){ CZ.sel=null; CZ.sheet='auth'; CP.err=''; czRender(); return; } CZ.sheet = CZ.sheet==='friends' ? null : 'friends'; CP.err=''; czRender(); if(CZ.sheet) czFriendsLoad(); return; }
+  if(c==='friends'){ CZ.onPop = false; var op=$('czOnPop'); if(op) op.style.display='none'; if(CZ.sheet==='shop') czBack(); if(!CP.me){ CZ.sel=null; CZ.sheet='auth'; CP.err=''; czRender(); return; } CZ.sheet = CZ.sheet==='friends' ? null : 'friends'; CP.err=''; czRender(); if(CZ.sheet){ czFriendsLoad(); czOnlineLoad(); } return; }
   if(c==='fonadd'){ czFriendAct({act:'add', name:t.getAttribute('data-n')}); return; }
   if(c==='fadd'){ var fi=$('czFriend'); if(fi && fi.value.trim()) czFriendAct({act:'add', name:fi.value.trim()}); return; }
   if(c==='facc' || c==='fdec' || c==='frem'){ czFriendAct({act:c==='facc'?'accept':c==='fdec'?'decline':'remove', id:t.getAttribute('data-id')}); return; }
   if(c==='fjoin'){ var f = (CZ.friends && CZ.friends.friends || []).filter(function(x){ return x.id===t.getAttribute('data-id'); })[0]; if(f && f.at){ CF.game=f.at.game; CF.stakes=f.at.stakes; CF.buyin=0; CZ.sel={kind:'table', game:f.at.game, code:f.at.code, stakes:f.at.stakes, host:f.name}; CZ.sheet='game'; CP.err=''; czRender(); } return; }
   if(c==='finvite'){ CP.modal='invite'; cRenderModal(); return; }
+  if(c==='prof'){ czProfile(t.getAttribute('data-id')); return; }
+  if(c==='padd'){ var P0 = CZ.prof; if(!P0) return; cCall('comp.friend', P0.wants ? {act:'accept', id:P0.id} : {act:'add', name:P0.name}).then(function(r){ if(r.note) toast(r.note); CZ.friends = r; czProfile(P0.id); }).catch(function(e){ CP.err=(e&&e.message)||'Couldn’t do that.'; cRenderModal(); }); return; }
+  if(c==='pjoin'){ var P1 = CZ.prof; if(!P1 || !P1.at) return; CP.modal=null; cRenderModal(); CF.game=P1.at.game; CF.stakes=P1.at.stakes; CF.buyin=0; CZ.sel={kind:'table', game:P1.at.game, code:P1.at.code, stakes:P1.at.stakes, host:P1.name}; CZ.sheet='game'; CP.err=''; czRender(); return; }
+  if(c==='board'){ czBoard(); return; }
+  if(c==='ptab'){ CZ.ptab = t.getAttribute('data-t'); CP.err=''; czSheet(); if(CZ.ptab==='online') czOnlineLoad(); else czFriendsLoad(); return; }
+  if(c==='oadd'){ czFriendAct({act:'add', name:t.getAttribute('data-n')}); setTimeout(czOnlineLoad, 600); return; }
+  if(c==='ojoin'){ var o = (CZ.onlineList && CZ.onlineList.players || []).filter(function(x){ return x.id===t.getAttribute('data-id'); })[0]; if(o && o.at){ CF.game=o.at.game; CF.stakes=o.at.stakes; CF.buyin=0; CZ.sel={kind:'table', game:o.at.game, code:o.at.code, stakes:o.at.stakes, host:o.name}; CZ.sheet='game'; CP.err=''; czRender(); } return; }
   if(c==='play'){ cQuick(); return; }
   if(c==='solo'){ cCreate(true); return; }
   if(c==='sit'){ czSit(); return; }
@@ -6783,27 +7633,12 @@ window.__czState = function(){ return CP.me ? {bank:CP.me.player.bank, look:CP.m
 function czFriendsLoad(){ cCall('comp.friends').then(function(r){ CZ.friends = r; if(CZ.sheet==='friends') czSheet(); }).catch(function(){}); czOnlineLoad(); }
 // who's online right now (everyone, not just friends): in the Friends sheet and when you hover the "N online" pill
 CZ.onl = null; CZ.onlAt = 0;
-function czOnlineLoad(){ if(!CP.me) return Promise.resolve(null); CZ.onlAt = Date.now();
-  return cCall('comp.online').then(function(r){ CZ.onl = r; if(CZ.sheet==='friends') czSheet(); czOnPopPaint(); return r; }).catch(function(){ return null; }); }
-function czWhere(p){ if(p.at) return p.at.solo ? 'Playing solo' : 'At a '+(CZ_NAMES[p.at.game]||p.at.game)+' table'; return p.lobby ? 'In the casino' : 'Online'; }
-function czOnlineHTML(){
-  var O = CZ.onl; if(!O) return '';
-  var h = '<div class="ltitle">Online now · '+fmt(O.total||0)+'</div>';
-  if(!O.players.length) return h + '<p class="hint">Nobody else is on right now. Send an invite link and play together.</p>';
-  h += '<div class="czfl">';
-  O.players.forEach(function(p){
-    h += '<div class="czfr on">'+mono(p.name, p.id)+'<div class="czfi"><b>'+esc(p.name)+(p.friend?' <small class="cgold">friend</small>':'')+'</b><small>'+esc(czWhere(p))+'</small></div>';
-    if(!p.friend) h += p.wants ? '<button class="btn gold sm" data-cz="facc" data-id="'+esc(p.id)+'">Accept</button>' : p.asked ? '<small class="hint">Asked</small>' : '<button class="btn ghost sm" data-cz="fonadd" data-n="'+esc(p.name)+'">Add</button>';
-    h += '</div>';
-  });
-  return h + '</div>';
-}
 function czOnPopPaint(){ var el = $('czOnPop'); if(!el || !CZ.onPop) return;
   var O = CZ.onl, h = '<b>'+fmt(CZ.online||0)+' online</b>';
   if(!CP.me) h += '<small>Sign in to see who’s on</small>';
   else if(!O) h += '<small>Loading…</small>';
   else if(!O.players.length) h += '<small>Just you right now</small>';
-  else { h += O.players.slice(0, 12).map(function(p){ return '<span><i class="livedot"></i>'+esc(p.name)+'<em>'+esc(czWhere(p))+'</em></span>'; }).join(''); if(O.players.length>12) h += '<small>+'+(O.players.length-12)+' more · click to see everyone</small>'; else h += '<small>Click to see everyone</small>'; }
+  else { h += O.players.slice(0, 12).map(function(p){ return '<span><i class="livedot"></i>'+esc(p.name)+'<em>'+esc(czWhere(p.at) || (p.lobby ? 'In the casino' : 'Online'))+'</em></span>'; }).join(''); if(O.players.length>12) h += '<small>+'+(O.players.length-12)+' more · click to see everyone</small>'; else h += '<small>Click to see everyone</small>'; }
   el.innerHTML = h; }
 document.addEventListener('mouseover', function(e){ var t = e.target.closest && e.target.closest('.czlive'); if(!t || CZ.onPop) return;
   CZ.onPop = true; var el = $('czOnPop'); if(!el){ el = document.createElement('div'); el.id = 'czOnPop'; el.className = 'czonpop'; document.body.appendChild(el); }
@@ -6815,30 +7650,53 @@ function czFriendAct(m){
   cCall('comp.friend', m).then(function(r){ CP.busy=false; CZ.friends = r; if(r.note) toast(r.note); if(m.act==='add'){ var fi=$('czFriend'); if(fi) fi.value=''; } czSheet(); cCall('comp.me').then(cGotMe).catch(function(){}); })
     .catch(function(e){ CP.busy=false; CP.err=(e&&e.message)||'Couldn’t do that.'; czSheet(); });
 }
+function czOnlineLoad(){ if(!CP.me) return Promise.resolve(null); CZ.onlAt = Date.now();
+  return cCall('comp.online').then(function(r){ CZ.onlineList = CZ.onl = r; if(r && r.total) CZ.online = r.total; if(CZ.sheet==='friends') czSheet(); czOnPopPaint(); return r; }).catch(function(){ return null; }); }
+function czWhere(at){ if(!at) return null; if(at.solo) return 'Playing solo'; var tn = window.FELT_CASINO && FELT_CASINO.tableNum ? FELT_CASINO.tableNum(at.code) : null; return (tn ? 'Table '+tn+' · ' : 'Playing ')+(CZ_NAMES[at.game]||at.game)+(cStakes(at.game, at.stakes)?' · '+cStakes(at.game, at.stakes).label:''); }
+function czCodeCard(big){ var R = (CP.me && CP.me.refer) || {bonus:2500, welcome:1500, hands:5};
+  return '<div class="lx-code'+(big?' big':'')+'"><div style="min-width:0;position:relative;z-index:1"><small>Your invite code</small><div class="lx-cv">'+esc(czCode())+'</div></div><button class="btn gold sm" data-c="copyinv">'+(navigator.share?'Share':'Copy link')+'</button><div class="lx-cs">Friends type it when they sign up, or use your link. You get <b>+'+fmt(R.bonus)+'</b>, they get <b>+'+fmt(R.welcome)+'</b> after '+R.hands+' hands.</div></div>'; }
 function czFriendsHTML(err){
-  var F = CZ.friends, h = '<div class="czkick"><span class="livedot"></span> '+fmt(CZ.online||0)+' online now</div><h3>Friends</h3>'+err;
+  var F = CZ.friends, O = CZ.onlineList, tab = CZ.ptab || 'online', nfr = F ? F.friends.length : 0, req = F ? F.requests.length : 0;
+  var h = '<div class="czkick"><span class="livedot"></span> Live now</div><h3>Players</h3>'+err;
+  h += czCodeCard(false);
+  h += '<div class="cztabs lx-seg" role="tablist"><button type="button" class="'+(tab==='online'?'on':'')+'" data-cz="ptab" data-t="online">Online · '+fmt((O&&O.total)||CZ.online||1)+'</button><button type="button" class="'+(tab==='friends'?'on':'')+'" data-cz="ptab" data-t="friends">Friends'+(nfr?' · '+nfr:'')+(req?' <i class="czdot in"></i>':'')+'</button></div>';
+  if(tab==='online'){
+    if(!O) return h + '<div class="loading" style="padding:18px"><div class="spin"></div></div>';
+    if(!O.players.length) return h + '<div class="lx-empty">You’re the only one here right now.<br>Share your code and bring a friend in.</div>';
+    h += '<div class="czfl">';
+    O.players.forEach(function(p){
+      var st = czWhere(p.at) || (p.lobby ? 'Walking the casino floor' : 'In the casino');
+      h += '<div class="czfr on"><button class="czpf" data-cz="prof" data-id="'+esc(p.id)+'" aria-label="View '+esc(p.name)+'">'+mono(p.name, p.id)+'<div class="czfi"><b>'+esc(p.name)+'</b><small>'+esc(st)+'</small></div></button>';
+      if(p.at && !p.at.solo) h += '<button class="btn gold sm" data-cz="ojoin" data-id="'+esc(p.id)+'">Join</button>';
+      if(p.friend) h += '<span class="lx-tag fr">Friend</span>';
+      else if(p.wants) h += '<button class="btn gold sm" data-cz="facc" data-id="'+esc(p.id)+'">Accept</button>';
+      else if(p.asked) h += '<span class="lx-tag">Requested</span>';
+      else h += '<button class="btn ghost sm" data-cz="oadd" data-n="'+esc(p.name)+'">Add</button>';
+      h += '</div>';
+    });
+    h += '</div>';
+    if(O.total > O.players.length + 1) h += '<p class="fine" style="text-align:center">Showing '+O.players.length+' of '+fmt(O.total-1)+' players.</p>';
+    return h;
+  }
   h += '<form class="czfadd" onsubmit="return false"><input id="czFriend" maxlength="16" placeholder="Add a friend by player name" autocomplete="off" autocapitalize="off"><button class="btn gold" data-cz="fadd"'+(CP.busy?' disabled':'')+'>Add</button></form>';
   if(!F) return h + '<div class="loading" style="padding:18px"><div class="spin"></div></div>';
   if(F.requests.length){
     h += '<div class="ltitle">Requests</div><div class="czfl">';
-    F.requests.forEach(function(r){ h += '<div class="czfr">'+mono(r.name, r.id)+'<div class="czfi"><b>'+esc(r.name)+'</b><small>wants to be friends</small></div><button class="btn gold sm" data-cz="facc" data-id="'+esc(r.id)+'">Accept</button><button class="btn ghost sm" data-cz="fdec" data-id="'+esc(r.id)+'" aria-label="Decline">✕</button></div>'; });
+    F.requests.forEach(function(r){ h += '<div class="czfr">'+mono(r.name, r.id)+'<div class="czfi"><b>'+esc(r.name)+'</b><small>wants to be friends</small></div><button class="btn gold sm" data-cz="facc" data-id="'+esc(r.id)+'">Accept</button><button class="czfx" data-cz="fdec" data-id="'+esc(r.id)+'" aria-label="Decline">✕</button></div>'; });
     h += '</div>';
   }
   h += '<div class="ltitle">Your friends'+(F.friends.length?' · '+F.friends.filter(function(f){ return f.online; }).length+' online':'')+'</div>';
-  if(!F.friends.length) h += '<p class="hint">No friends yet. Add someone by their player name, or send an invite link: you both get bonus chips when they play.</p>';
+  if(!F.friends.length) h += '<div class="lx-empty">No friends yet. Add someone by name, or find them in the Online tab.</div>';
   else {
     h += '<div class="czfl">';
     F.friends.forEach(function(f){
-      var tn = f.at && !f.at.solo && window.FELT_CASINO && FELT_CASINO.tableNum ? FELT_CASINO.tableNum(f.at.code) : null;
-      var st = f.at ? (f.at.solo ? 'Playing solo' : (tn ? 'Table '+tn+' · ' : 'Playing ')+(CZ_NAMES[f.at.game]||f.at.game)+' · '+cStakes(f.at.game, f.at.stakes).label) : f.online ? 'In the casino' : 'Offline';
-      h += '<div class="czfr'+(f.online?' on':'')+'">'+mono(f.name, f.id)+'<div class="czfi"><b>'+esc(f.name)+'</b><small>'+esc(st)+'</small></div>';
+      var st = czWhere(f.at) || (f.online ? 'In the casino' : 'Offline');
+      h += '<div class="czfr'+(f.online?' on':'')+'"><button class="czpf" data-cz="prof" data-id="'+esc(f.id)+'" aria-label="View '+esc(f.name)+'">'+mono(f.name, f.id)+'<div class="czfi"><b>'+esc(f.name)+'</b><small>'+esc(st)+'</small></div></button>';
       if(f.at && !f.at.solo) h += '<button class="btn gold sm" data-cz="fjoin" data-id="'+esc(f.id)+'">Join</button>';
       h += '<button class="czfx" data-cz="frem" data-id="'+esc(f.id)+'" title="Remove friend" aria-label="Remove '+esc(f.name)+'">✕</button></div>';
     });
     h += '</div>';
   }
-  h += czOnlineHTML();
-  h += '<div class="cbtns"><button class="btn ghost" data-cz="finvite">'+ICO.gift+'Invite a friend</button></div>';
   return h;
 }
 // community notice from the server: a slim strip under the top bar, dismissible per notice
@@ -6863,9 +7721,19 @@ function czNoticePaint(){ var el = $('czNotice'); if(!el) return; if(!CZN && CP.
 if(window.FELT_NET) window.FELT_NET.on('felt.notice', function(n){ CZN = n; czNoticePaint(); });
 document.addEventListener('click', function(e){ var t = e.target.closest && e.target.closest('[data-cz="noticex"]'); if(t && CZN){ try{ localStorage.setItem('felt.notice', CZN.id); }catch(_){} var bg=$('czBig'); if(bg) bg.remove(); czNoticePaint(); } });
 // someone else hit something big: tell the room
-if(window.FELT_NET) window.FELT_NET.on('felt.jackpot', function(j){ if(!j || !j.name) return; if(CP.me && CP.me.player && CP.me.player.name===j.name) return; toast(j.name+' just hit '+j.what+' for '+fmt(j.win)+' chips!'); });
+if(window.FELT_NET) window.FELT_NET.on('felt.jackpot', function(j){ if(!j || !j.name) return; czJackpot(j); });
+// a jackpot moment the whole casino sees: a gold banner across the top and a coin shower over the winner
+function czJackpot(j){
+  var mine = CP.me && CP.me.player && CP.me.player.name===j.name;
+  var C = window.FELT_CASINO; if(C && C.coinShower && czIsOn()) try{ C.coinShower(j.name); }catch(e){}
+  var old = document.getElementById('czJack'); if(old) old.remove();
+  var d = document.createElement('div'); d.id='czJack'; d.className='czjack';
+  d.innerHTML = '<div class="czjack-in"><small>'+(mine?'You hit it!':'Jackpot')+'</small><b>'+esc(j.name)+' won '+fmt(j.win)+'</b><span>'+esc(j.what||j.game||'')+'</span></div>';
+  document.body.appendChild(d); try{ if(typeof sound==='function') sound('win'); }catch(e){}
+  setTimeout(function(){ d.classList.add('out'); setTimeout(function(){ d.remove(); }, 700); }, 5200);
+}
 if(window.FELT_NET) window.FELT_NET.on('comp.friends', function(d){ if(d && d.note) toast(d.note); cCall('comp.me').then(cGotMe).catch(function(){}); if(CZ.sheet==='friends') czFriendsLoad(); });
-setInterval(function(){ if(czIsOn() && CZ.sheet==='friends') czFriendsLoad(); }, 10000);
+setInterval(function(){ if(czIsOn() && CZ.sheet==='friends'){ czFriendsLoad(); czOnlineLoad(); } }, 10000);
 
 /* ---------- FELT Pass ---------- */
 function czPrizeLabel(p){ if(!p) return ''; if(p.chips) return fmt(p.chips)+' chips'; if(p.spin) return p.spin+' free spin'+(p.spin>1?'s':''); if(p.box) return p.box+' lucky box'+(p.box>1?'es':''); var it = FELT_SHOP.BY[p.item]; return it ? it.name+(p.also&&FELT_SHOP.BY[p.also]?' + '+FELT_SHOP.BY[p.also].name:'') : ''; }
@@ -7142,7 +8010,7 @@ function funWantBtns(it){
 }
 function funMineTools(){
   var me = CP.me, SH = window.FELT_SHOP, outs = me.outfits || [], h = '<div class="czmine">';
-  h += '<div class="czrow"><button class="btn ghost" data-fun="surprise">Surprise me</button>';
+  h += '<div class="czrow"><span class="czlbl">Outfits</span>';
   for(var i=0;i<3;i++){ var o = outs[i]; h += '<span class="czout">'+(o?'<button class="btn ghost" data-fun="owear" data-i="'+i+'">'+esc(o.name)+'</button>':'<i>Empty</i>')+'<button class="btn ghost sm" data-fun="osave" data-i="'+i+'" title="Save the look you have on here">Save</button></span>'; }
   h += '</div>';
   var ts = me.titles || [], n = (me.owned||[]).length, total = SH.ITEMS.filter(function(it){ return !it.pack && (it.price>0 || it.gift); }).length;
@@ -7175,6 +8043,606 @@ setInterval(function(){
   // prestige gear you just earned
   (CP.me.earned||[]).forEach(function(id){ var k = 'felt.earned.'+id; try{ if(localStorage.getItem(k)) return; localStorage.setItem(k, '1'); }catch(e){ return; } var it = FELT_SHOP.BY[id]; if(it) toast('Unlocked: '+it.name+'! It’s in your Boutique.'); });
 }, 3000);
+/* =====================================================================================================
+   FELT new casino games: the screens. One modal ('ng') hosts every game; NG.game picks which.
+   Results always come from the server (src/games.js rules, server/games.js); this file only shows them.
+   ===================================================================================================== */
+var GM = window.FELT_GAMES;
+var NG = { game: null, busy: false, chip: 100, stake: 100, err: '',
+  bac: { bets: {}, res: null, road: [], shown: 0 },
+  sb: { bets: {}, res: null, d: [1, 3, 5], spin: 0, last: [] },
+  vp: { hand: null, hold: [0, 0, 0, 0, 0], bet: 25, phase: 'bet', res: null, pre: -1 },
+  keno: { picks: [], res: null, shown: 0, bet: 100 },
+  hilo: { run: null, res: null, bet: 100, flip: 0 },
+  pl: { rows: 12, risk: 'medium', bet: 100, balls: [], last: [] },
+  six: { bets: {}, res: null, deg: 0 },
+  sc: { id: 'lucky', t: null, left: 9, done: false },
+  cr: { st: null, off: 0, amt: 100, auto: 2, mine: null, paid: null } };
+window.NG = NG;   // read-only test hook
+var NG_NAMES = { baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Video Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Crash' };
+var NG_BLURB = { baccarat: 'Player, Banker or Tie · 8 decks', sicbo: 'Three dice · Big, Small, totals and triples', vpoker: 'Jacks or Better · full-pay 9/6', keno: 'Pick up to 10 of 80 · 20 balls drawn', hilo: 'Higher or lower · cash out any time', plinko: 'Drop chips down the pegs', six: 'Pay to spin · Big Six wheel', scratch: 'Instant scratch tickets', crash: 'Cash out before it crashes · everyone plays the same round' };
+function ngBank(){ return CP.me ? CP.me.player.bank : 0; }
+function ngSetBank(b){ if(CP.me && b!=null){ CP.me.player.bank = b; if(typeof czTop==='function') czTop(); } }
+function ngRefresh(){ cCall('comp.me').then(cGotMe).catch(function(){}); }
+function ngK(v){ return v>=1e9 ? (v/1e9).toFixed(v%1e9?1:0)+'B' : v>=1e6 ? (v/1e6).toFixed(v%1e6?1:0)+'M' : v>=1000 ? (v/1000)+'K' : String(v); }
+function ngOpen(game){
+  if(!CP.me){ if(typeof CZ!=='undefined'){ CZ.sheet='auth'; CP.err=''; czRender(); } return; }
+  NG.game = game; NG.err = ''; NG.busy = false; CP.err=''; CP.modal = 'ng';
+  if(typeof CZ!=='undefined') CZ.sheet = null;
+  cRenderModal(); if(typeof czHint==='function') czHint();
+  if(game==='vpoker') cCall('g.vpoker', {act:'peek'}).then(function(r){ if(r.hand){ NG.vp.hand = r.hand; NG.vp.bet = r.bet; NG.vp.phase = 'draw'; NG.vp.hold=[0,0,0,0,0]; NG.vp.res=null; ngR(); } }).catch(function(){});
+  if(game==='hilo') cCall('g.hilo', {act:'peek'}).then(function(r){ NG.hilo.run = r.run; NG.hilo.res = null; ngR(); }).catch(function(){});
+  if(game==='crash') ngCrashWatch(true);
+}
+function ngR(){ if(CP.modal==='ng') cRenderModal(); }
+function ngClosed(){ if(NG.watching) ngCrashWatch(false); NG.busy = false; }
+function ngFail(e){ NG.busy = false; NG.err = (e && e.message) || 'Something went wrong. Try again.'; ngR(); }
+var NG_CHIPS = [10, 100, 1000, 10000, 100000, 1000000];
+function ngChips(){ var b = ngBank(); return '<div class="ngchips">'+NG_CHIPS.map(function(v){ return '<button class="ngchip c'+String(v).length+(NG.chip===v?' on':'')+'" data-ngchip="'+v+'"'+(v>b?' disabled':'')+'><span>'+ngK(v)+'</span></button>'; }).join('')+'</div>'; }
+// one stake for games with a single bet; no table maximum (your bank is the limit)
+function ngStake(key, min){
+  var v = NG[key].bet, b = ngBank();
+  return '<div class="ngstake"><label>Bet</label><button data-ngst="half" data-k="'+key+'">½</button><input id="ngStake" data-k="'+key+'" inputmode="numeric" value="'+fmt(v)+'"><button data-ngst="dbl" data-k="'+key+'">2×</button><button data-ngst="max" data-k="'+key+'">Max</button></div>';
+}
+function ngBet(key, min){ var v = Math.max(min||10, Math.round(NG[key].bet||0)); return v; }
+function ngTotal(bets){ var t = 0; for(var k in bets) t += bets[k]||0; return t; }
+function ngWinLine(back, bet, extra){
+  if(back > bet) return '<div class="ngwin">+'+fmt(back-bet)+'<small>'+(extra||'')+'</small></div>';
+  if(back === bet && bet) return '<div class="ngpush">Push · '+fmt(back)+' back</div>';
+  return '<div class="ngloss">'+(extra||'No win')+'</div>';
+}
+function ngCelebrate(net, title, sub){ if(net <= 0) return; sound('win'); if(net >= 5000 && typeof cinema==='function') cinema(title, sub, net >= 50000 ? 3 : 2); else if(net >= 1000){ try{ confetti(); }catch(e){} } }
+
+function ngHTML(err){
+  var g = NG.game, h = '<div class="ngtop"><div><div class="ngkick">FELT CASINO</div><h3>'+NG_NAMES[g]+'</h3><div class="ngsub">'+NG_BLURB[g]+'</div></div><div class="ngbank"><small>BANK</small><b>'+fmt(ngBank())+'</b></div></div>';
+  if(NG.err) h += '<div class="err">'+esc(NG.err)+'</div>'; else if(err) h += err;
+  h += ({ baccarat: bacHTML, sicbo: sbHTML, vpoker: vpHTML, keno: kenoHTML, hilo: hiloHTML, plinko: plHTML, six: sixHTML, scratch: scHTML, crash: crHTML2 })[g]();
+  return h;
+}
+
+/* ---------------- Baccarat ---------------- */
+function bacSpot(k, label, pays, cls){ var a = NG.bac.bets[k]||0; return '<button class="bacx '+cls+'" data-ngb="'+k+'"'+(NG.busy?' disabled':'')+'><b>'+label+'</b><small>'+pays+'</small>'+(a?rlChip(a):'')+'</button>'; }
+function bacHand(cards, who, total, win){
+  var h = '<div class="bachand '+who+(win?' win':'')+'"><div class="bacname">'+(who==='p'?'PLAYER':'BANKER')+'<i>'+(total==null?'':total)+'</i></div><div class="baccards">';
+  for(var i=0;i<3;i++){ var c = cards && cards[i]; h += c ? card(c, {size:'lg', cls:' ngdeal', style:'--d:'+i}) : (i<2 ? ghost('lg') : ''); }
+  return h+'</div></div>';
+}
+function bacHTML(){
+  var B = NG.bac, r = B.res, d = r && r.deal, n = B.shown, P = d ? d.P.slice(0, n>=5?3:Math.min(2, Math.ceil(n/2))) : null, Bk = d ? d.B.slice(0, n>=6?3:Math.min(2, Math.floor(n/2))) : null;
+  if(d && n<4){ P = d.P.slice(0, [0,1,1,2][n]); Bk = d.B.slice(0, [0,0,1,1][n]); }
+  var done = d && n >= 9;
+  var h = '<div class="bactable">'+bacHand(P, 'p', done?d.pt:(P&&P.length?GM.bacTotal(P):null), done && d.win==='player')+'<div class="bacmid">'+(done ? (d.win==='tie'?'<b class="t">TIE</b>':'<b class="'+(d.win==='player'?'p':'b')+'">'+(d.win==='player'?'PLAYER':'BANKER')+' WINS</b>') : NG.busy ? '<span>Dealing…</span>' : '<span>Place your bets</span>')+'</div>'+bacHand(Bk, 'b', done?d.bt:(Bk&&Bk.length?GM.bacTotal(Bk):null), done && d.win==='banker')+'</div>';
+  if(done) h += ngWinLine(r.back, r.bet, (d.ppair?'Player pair · ':'')+(d.bpair?'Banker pair · ':'')+(r.back>r.bet?'paid '+fmt(r.back):''));
+  h += '<div class="bacbets">'+bacSpot('ppair','P PAIR','11 to 1','pp')+bacSpot('player','PLAYER','1 to 1','pl')+bacSpot('tie','TIE','8 to 1','ti')+bacSpot('banker','BANKER','0.95 to 1','bk')+bacSpot('bpair','B PAIR','11 to 1','bp')+'</div>';
+  h += ngChips();
+  var t = ngTotal(B.bets);
+  h += '<div class="cbtns"><button class="btn gold" data-ng="bacdeal"'+(NG.busy||!t||t>ngBank()?' disabled':'')+'>'+(t?'Deal · '+fmt(t):'Place a bet')+'</button><button class="btn ghost" data-ng="bacclear"'+(NG.busy||!t?' disabled':'')+'>Clear</button></div>';
+  h += '<div class="bead">'+B.road.slice(-60).map(function(x){ return '<i class="'+x+'">'+(x==='p'?'P':x==='b'?'B':'T')+'</i>'; }).join('')+'</div>';
+  h += '<p class="fine">Closest to 9 wins. Tens and faces count 0, Aces 1. Banker wins pay 0.95 to 1 (5% commission). On a tie, Player and Banker bets come back. Pairs: the first two cards on that side match. Bets start at 10, no table maximum.</p>';
+  return h;
+}
+function bacDeal(){
+  var B = NG.bac, bets = {}; for(var k in B.bets) if(B.bets[k]) bets[k] = B.bets[k];
+  NG.busy = true; NG.err = ''; B.res = null; B.shown = 0; sound('chips'); ngR();
+  cCall('g.baccarat', {bets:bets}).then(function(r){
+    ngSetBank(r.bank - r.back); B.res = r; var d = r.deal, steps = [1,2,3,4], t = 0;
+    if(d.P.length>2) steps.push(5); if(d.B.length>2) steps.push(6);
+    steps.forEach(function(s, i){ setTimeout(function(){ B.shown = s===6 && d.P.length<3 ? 6 : s; sound('chip'); ngR(); }, 380 + i*520 + (s>=5?400:0)); t = 380 + i*520 + (s>=5?400:0); });
+    setTimeout(function(){ B.shown = 9; NG.busy = false; ngSetBank(r.bank); B.road.push(d.win==='player'?'p':d.win==='banker'?'b':'t'); if(B.road.length>120) B.road.shift();
+      ngCelebrate(r.back - r.bet, 'Baccarat', (d.win==='tie'?'Tie':d.win==='player'?'Player':'Banker')+' · +'+fmt(r.back-r.bet)); if(r.back<=r.bet) sound('lose'); ngR(); ngRefresh(); }, t + 700);
+  }).catch(ngFail);
+}
+
+/* ---------------- Sic Bo ---------------- */
+var SB_SP = 0;
+function sbTf(v, i){ var r = CR_FACE[v], k = SB_SP*360; return 'rotateX('+(r[0]+k*(i%2?1:-1))+'deg) rotateY('+(r[1]+k)+'deg)'; }
+function sbDie(v, i){
+  var f = function(n, tr){ var h = '<i class="crf" style="transform:'+tr+' translateZ(var(--dh))">'; for(var p=0;p<9;p++) h += CR_PIPS[n].indexOf(p)>=0 ? '<b></b>' : '<s></s>'; return h+'</i>'; };
+  return '<div class="crdie" id="sbDie'+i+'"><div class="crcube" style="transform:'+sbTf(v,i)+'">'+f(1,'')+f(6,'rotateY(180deg)')+f(3,'rotateY(90deg)')+f(4,'rotateY(-90deg)')+f(2,'rotateX(90deg)')+f(5,'rotateX(-90deg)')+'</div></div>';
+}
+var SB_PIP = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
+function sbX(k, label, sub, cls){ var a = NG.sb.bets[k]||0, r = NG.sb.res, hit = r && !NG.busy && GM.sbWins(k, r.dice) > 0; return '<button class="sbx '+(cls||'')+(hit?' hit':'')+'" data-ngs="'+k+'"'+(NG.busy?' disabled':'')+'><b>'+label+'</b>'+(sub?'<small>'+sub+'</small>':'')+(a?rlChip(a):'')+'</button>'; }
+function sbHTML(){
+  var S = NG.sb, r = S.res, h = '<div class="sbtop"><div class="crtray sbtray'+(NG.busy?' rolling':'')+'">'+S.d.map(sbDie).join('')+'</div><div class="sbinfo">';
+  if(r && !NG.busy){ var s = r.dice[0]+r.dice[1]+r.dice[2], tri = r.dice[0]===r.dice[1]&&r.dice[1]===r.dice[2]; h += '<div class="crsum">'+s+'</div><div class="crmsg">'+(tri?'Triple '+r.dice[0]+'!':(s<=10?'Small':'Big')+' · '+(s%2?'Odd':'Even'))+'</div>'+ngWinLine(r.back, r.bet, r.back>r.bet?'paid '+fmt(r.back):''); }
+  else h += '<div class="crsum dim">'+(NG.busy?'…':'?')+'</div><div class="hint">'+(NG.busy?'Shaking the dice':'Bet on the three dice')+'</div>';
+  if(S.last.length) h += '<div class="rllast">'+S.last.slice(0,10).map(function(n){ return '<i class="'+(n>=11?'c-r':'c-k')+'">'+n+'</i>'; }).join('')+'</div>';
+  h += '</div></div><div class="sbboard">';
+  h += '<div class="sbrow two">'+sbX('small','SMALL','4–10 · 1 to 1','big')+sbX('odd','ODD','1 to 1')+sbX('anytriple','ANY TRIPLE','30 to 1','gold')+sbX('even','EVEN','1 to 1')+sbX('big','BIG','11–17 · 1 to 1','big')+'</div>';
+  h += '<div class="sbrow tot">'; for(var t=4;t<=17;t++) h += sbX('t'+t, String(t), GM.SICBO.TOTAL[t]+':1'); h += '</div>';
+  h += '<div class="sbrow six"><span class="sblbl">Doubles · 11 to 1</span>'; for(var i=1;i<=6;i++) h += sbX('d'+i, '<i class="pp">'+SB_PIP[i]+SB_PIP[i]+'</i>', ''); h += '</div>';
+  h += '<div class="sbrow six"><span class="sblbl">Triples · 180 to 1</span>'; for(i=1;i<=6;i++) h += sbX('r'+i, '<i class="pp">'+SB_PIP[i]+SB_PIP[i]+SB_PIP[i]+'</i>', ''); h += '</div>';
+  h += '<div class="sbrow six"><span class="sblbl">Single number · 1 to 1 per die (3 to 1 for all three)</span>'; for(i=1;i<=6;i++) h += sbX('n'+i, '<i class="pp big">'+SB_PIP[i]+'</i>', ''); h += '</div>';
+  h += '</div>'+ngChips();
+  var tt = ngTotal(S.bets);
+  h += '<div class="cbtns"><button class="btn gold" data-ng="sbroll"'+(NG.busy||!tt||tt>ngBank()?' disabled':'')+'>'+(tt?'Roll · '+fmt(tt):'Place a bet')+'</button><button class="btn ghost" data-ng="sbclear"'+(NG.busy||!tt?' disabled':'')+'>Clear</button></div>';
+  h += '<p class="fine">Small and Big, Odd and Even lose on any triple. Bets start at 10, no table maximum. Your bets stay on the board for the next roll.</p>';
+  return h;
+}
+function sbRoll(){
+  var S = NG.sb, bets = {}; for(var k in S.bets) if(S.bets[k]) bets[k] = S.bets[k];
+  NG.busy = true; NG.err=''; S.res = null; sound('chips'); ngR();
+  cCall('g.sicbo', {bets:bets}).then(function(r){
+    ngSetBank(r.bank - r.back); SB_SP += 2; S.d = r.dice;
+    var dur = document.documentElement.classList.contains('lite') ? 700 : 1200;
+    [0,1,2].forEach(function(i){ var c = document.querySelector('#sbDie'+i+' .crcube'); if(c){ c.style.transition = 'transform '+dur+'ms cubic-bezier(.2,.7,.25,1)'; c.style.transform = sbTf(r.dice[i], i); } });
+    var tr = document.querySelector('.sbtray'); if(tr){ tr.classList.remove('toss'); void tr.offsetWidth; tr.style.setProperty('--dur', dur+'ms'); tr.classList.add('toss'); }
+    sound('chip'); setTimeout(function(){ sound('chip'); }, dur*0.45);
+    setTimeout(function(){ NG.busy = false; S.res = r; S.last.unshift(r.dice[0]+r.dice[1]+r.dice[2]); if(S.last.length>14) S.last.pop(); ngSetBank(r.bank);
+      if(ngTotal(S.bets) > r.bank) S.bets = {};
+      ngCelebrate(r.back - r.bet, 'Sic Bo', r.dice.join(' · ')+' · +'+fmt(r.back-r.bet)); if(!r.back) sound('lose'); ngR(); ngRefresh(); }, dur + 80);
+  }).catch(ngFail);
+}
+
+/* ---------------- Video poker ---------------- */
+function vpHTML(){
+  var V = NG.vp, r = V.res, h = '<div class="vpmach"><div class="vppay">';
+  GM.VP.PAY.forEach(function(p, i){ var hot = (r && r.win===i) || (V.phase==='draw' && V.pre===i); h += '<div class="'+(hot?'hot':'')+'"><span>'+p[0]+'</span><b>'+fmt(p[1]*V.bet)+'</b></div>'; });
+  h += '</div><div class="vpcards">';
+  for(var i=0;i<5;i++){ var c = V.hand && V.hand[i], held = V.hold[i]; h += '<button class="vpc'+(held?' held':'')+'" data-ngh="'+i+'"'+(V.phase!=='draw'||NG.busy?' disabled':'')+'>'+(c ? card(c, {size:'xl', cls:' ngdeal', style:'--d:'+i}) : card(null, {size:'xl'}))+'<span>'+(held?'HELD':V.phase==='draw'?'HOLD':'')+'</span></button>'; }
+  h += '</div><div class="vpmsg">'+(r ? (r.name ? '<b class="cgold">'+esc(r.name)+'</b> · wins '+fmt(r.back) : 'No win') : V.phase==='draw' ? (V.pre>=0 ? 'You have <b>'+GM.VP.PAY[V.pre][0]+'</b>. Hold cards, then Draw.' : 'Tap cards to hold, then Draw') : 'Pick a bet and Deal')+'</div></div>';
+  h += '<div class="vpbets">'+GM.VP.BETS.map(function(b){ return '<button class="sbet'+(V.bet===b?' on':'')+'" data-ngvb="'+b+'"'+(b>ngBank()||V.phase==='draw'||NG.busy?' disabled':'')+'>'+ngK(b)+'</button>'; }).join('')+'</div>';
+  h += '<div class="cbtns">'+(V.phase==='draw' ? '<button class="btn gold" data-ng="vpdraw"'+(NG.busy?' disabled':'')+'>Draw</button>' : '<button class="btn gold" data-ng="vpdeal"'+(NG.busy||V.bet>ngBank()?' disabled':'')+'>Deal · '+fmt(V.bet)+'</button>')+'</div>';
+  h += '<p class="fine">Full-pay Jacks or Better: returns 99.5% with perfect play. Pays shown are what your bet wins (including the bet). Press Space to deal or draw, 1 to 5 to hold.</p>';
+  return h;
+}
+function vpDeal(){
+  var V = NG.vp; NG.busy = true; NG.err=''; V.res = null; V.hand = null; V.hold = [0,0,0,0,0]; ngR(); sound('chips');
+  cCall('g.vpoker', {act:'deal', bet:V.bet}).then(function(r){ V.hand = r.hand; V.bet = r.bet; V.pre = r.pre==null?-1:r.pre; V.phase = 'draw'; NG.busy = false; ngSetBank(r.bank);
+    // hold the paying cards for you (a pair or better), like real machines' auto-hold
+    if(V.pre>=0) V.hold = vpAutoHold(r.hand, V.pre);
+    sound('chip'); ngR(); }).catch(ngFail);
+}
+function vpAutoHold(h, i){
+  var cnt = {}; h.forEach(function(c){ cnt[c.r] = (cnt[c.r]||0)+1; });
+  if(i <= 5 || i === 3) return [1,1,1,1,1];   // made hands of 5 cards
+  return h.map(function(c){ return cnt[c.r] >= 2 ? 1 : 0; });
+}
+function vpDraw(){
+  var V = NG.vp; NG.busy = true; NG.err=''; var keep = V.hand.slice();
+  cCall('g.vpoker', {act:'draw', hold:V.hold}).then(function(r){
+    V.hand = r.hand.map(function(c, i){ return V.hold[i] ? keep[i] : c; }); V.res = r; V.phase = 'bet'; V.hold = [0,0,0,0,0]; NG.busy = false; ngSetBank(r.bank);
+    ngCelebrate(r.back - r.bet, 'Video Poker', r.name+' · +'+fmt(r.back - r.bet)); if(!r.back) sound('lose'); else if(r.back - r.bet <= 0) sound('chip');
+    ngR(); ngRefresh(); }).catch(ngFail);
+}
+
+/* ---------------- Keno ---------------- */
+function kenoHTML(){
+  var K = NG.keno, r = K.res, balls = r ? r.balls.slice(0, K.shown) : [], h = '<div class="kgrid">';
+  for(var n=1;n<=80;n++){ var p = K.picks.indexOf(n)>=0, b = balls.indexOf(n)>=0; h += '<button class="kn'+(p?' p':'')+(b?' b':'')+(p&&b?' hit':'')+'" data-ngk="'+n+'"'+(NG.busy?' disabled':'')+'>'+n+'</button>'; }
+  h += '</div><div class="kside"><div class="kballs">'+balls.map(function(n){ return '<i class="'+(K.picks.indexOf(n)>=0?'hit':'')+'">'+n+'</i>'; }).join('')+'</div>';
+  var s = K.picks.length, pay = s ? GM.KENO.PAY[s] : null;
+  h += '<div class="kpay"><div class="kph">'+(s?s+' spot'+(s>1?'s':'')+' · hits pay':'Pick 1 to 10 numbers')+'</div>';
+  if(pay) for(var k=pay.length-1;k>=0;k--) if(pay[k]) h += '<div class="'+(r && K.shown>=20 && r.hits===k?'hot':'')+'"><span>'+k+' hit'+(k===1?'':'s')+'</span><b>'+(pay[k]>=1000?ngK(pay[k]):pay[k])+'×</b></div>';
+  h += '</div>';
+  if(r && K.shown>=20) h += ngWinLine(r.back, r.bet, r.hits+' of '+s+' hit'+(r.back>r.bet?' · paid '+fmt(r.back):''));
+  else if(r) h += '<div class="hint">'+ (balls.filter(function(n){ return K.picks.indexOf(n)>=0; }).length) +' hits so far…</div>';
+  h += '</div>'+ngStake('keno');
+  h += '<div class="cbtns"><button class="btn gold" data-ng="kplay"'+(NG.busy||!s||K.bet>ngBank()?' disabled':'')+'>'+(s?'Play · '+fmt(K.bet):'Pick numbers')+'</button><button class="btn ghost" data-ng="kquick"'+(NG.busy?' disabled':'')+'>Quick pick</button><button class="btn ghost" data-ng="kclear"'+(NG.busy||!s?' disabled':'')+'>Clear</button></div>';
+  h += '<p class="fine">20 of 80 balls are drawn each game. Your numbers stay picked for the next game. Every spot count returns 92-96% over time.</p>';
+  return h;
+}
+function kenoPlay(){
+  var K = NG.keno; K.bet = ngBet('keno'); NG.busy = true; NG.err=''; K.res = null; K.shown = 0; ngR();
+  cCall('g.keno', {picks:K.picks, bet:K.bet}).then(function(r){ ngSetBank(r.bank - r.back); K.res = r;
+    var step = document.documentElement.classList.contains('lite') ? 60 : 110;
+    (function next(){ if(CP.modal!=='ng'){ NG.busy=false; ngSetBank(r.bank); return; } K.shown++; if(K.picks.indexOf(r.balls[K.shown-1])>=0) sound('chip'); ngR();
+      if(K.shown < 20) setTimeout(next, step); else { NG.busy = false; ngSetBank(r.bank); ngCelebrate(r.back - r.bet, 'Keno', r.hits+' of '+K.picks.length+' · +'+fmt(r.back - r.bet)); ngR(); ngRefresh(); } })();
+  }).catch(ngFail);
+}
+
+/* ---------------- Hi-Lo ---------------- */
+function hiloHTML(){
+  var H = NG.hilo, run = H.run, res = H.res, h = '<div class="hlo">';
+  h += '<div class="hltrail">'+(run ? run.trail.map(function(c){ return card(c, {size:'sm'}); }).join('') : '')+'</div>';
+  var cur = run ? run.card : res && res.next;
+  h += '<div class="hlmain"><div class="hlcard'+(res && !res.won ? ' bust' : '')+'">'+(cur ? card(cur, {size:'xl', cls:' ngflip'}) : card(null, {size:'xl'}))+'</div>';
+  if(run){
+    var r = run.card.r, ph = GM.hiloP(r, 'hi'), pl = GM.hiloP(r, 'lo'), mh = GM.hiloMult(r, 'hi'), ml = GM.hiloMult(r, 'lo');
+    h += '<div class="hlbtns"><button class="hlb hi" data-ng="hlhi"'+(NG.busy||ph>=1?' disabled':'')+'><b>Higher or same</b><small>'+Math.round(ph*100)+'% · '+mh.toFixed(2)+'×</small></button><button class="hlb lo" data-ng="hllo"'+(NG.busy||pl>=1||pl<=0?' disabled':'')+'><b>Lower or same</b><small>'+Math.round(pl*100)+'% · '+(pl>0?ml.toFixed(2):'–')+'×</small></button>';
+    if(r===14||r===2) h += '<button class="hlb sk" data-ng="hlskip"'+(NG.busy?' disabled':'')+'><b>Skip card</b><small>free</small></button>';
+    h += '</div></div><div class="hlval"><div><small>STAKE</small><b>'+fmt(run.bet)+'</b></div><div><small>MULTIPLIER</small><b class="cgold">'+run.mult.toFixed(2)+'×</b></div><div><small>CASH OUT</small><b>'+fmt(Math.floor(run.bet*run.mult))+'</b></div></div>';
+    h += '<div class="cbtns"><button class="btn gold" data-ng="hlcash"'+(NG.busy||!run.steps?' disabled':'')+'>Cash out '+fmt(Math.floor(run.bet*run.mult))+'</button></div>';
+  } else {
+    h += '<div class="hlbtns"><div class="hint">'+(res ? (res.won===false ? 'It was a '+cardStr2(res.next)+'. The streak is over.' : res.back ? '<b class="cgold">Cashed out '+fmt(res.back)+'</b> at '+res.mult.toFixed(2)+'×' : '') : 'Guess whether each next card is higher or lower. Every right guess grows your multiplier.')+'</div></div></div>';
+    h += ngStake('hilo')+'<div class="cbtns"><button class="btn gold" data-ng="hlstart"'+(NG.busy||ngBet('hilo')>ngBank()?' disabled':'')+'>Start · '+fmt(ngBet('hilo'))+'</button></div>';
+  }
+  h += '</div><p class="fine">Aces are high, 2s are low, and a card of the same rank counts for both guesses. Every card comes from a fresh deck. Each guess pays 97% of fair odds. Up to 25 guesses a run.</p>';
+  return h;
+}
+function cardStr2(c){ return ({14:'A',13:'K',12:'Q',11:'J'})[c.r] || String(c.r); }
+function hiloCall(arg){
+  var H = NG.hilo; NG.busy = true; NG.err=''; ngR();
+  if(arg.act==='start') H.bet = ngBet('hilo');
+  cCall('g.hilo', arg).then(function(r){
+    NG.busy = false; if(r.bank!=null) ngSetBank(r.bank);
+    if(arg.act==='start'){ H.run = r.run; H.res = null; sound('chip'); }
+    else if(arg.act==='guess'){ H.run = r.run; H.res = r.won ? null : r; if(r.won) sound('chip'); else sound('lose'); }
+    else if(arg.act==='skip'){ H.run = r.run; sound('chip'); }
+    else if(arg.act==='cash'){ var bet = H.run ? H.run.bet : 0; H.res = r; H.run = null; ngCelebrate(r.back - bet, 'Hi-Lo', r.mult.toFixed(2)+'× · +'+fmt(r.back - bet)); ngRefresh(); }
+    ngR();
+  }).catch(ngFail);
+}
+
+/* ---------------- Plinko ---------------- */
+function plColors(m){ return m>=100 ? '#ff3d6e' : m>=10 ? '#ff6b3d' : m>=3 ? '#ff9f3d' : m>=1.2 ? '#f4c74a' : m>=1 ? '#c9d24a' : '#4ab0d2'; }
+function plHTML(){
+  var P = NG.pl, M = GM.PLINKO.M[P.rows][P.risk], h = '<div class="plwrap"><canvas id="plCv" width="720" height="430"></canvas><div class="plslots">';
+  M.forEach(function(m, i){ h += '<i id="pls'+i+'" style="--c:'+plColors(m)+'">'+(m>=1000?ngK(m):m)+'×</i>'; });
+  h += '</div></div><div class="pllast">'+P.last.slice(0,12).map(function(x){ return '<i style="--c:'+plColors(x)+'">'+x+'×</i>'; }).join('')+'</div>';
+  h += '<div class="plopts"><div class="seg">'+GM.PLINKO.ROWS.map(function(r){ return '<button class="'+(P.rows===r?'on':'')+'" data-ngpr="'+r+'"'+(P.balls.length?' disabled':'')+'>'+r+' rows</button>'; }).join('')+'</div><div class="seg">'+GM.PLINKO.RISK.map(function(r){ return '<button class="'+(P.risk===r?'on':'')+'" data-ngpk="'+r+'"'+(P.balls.length?' disabled':'')+'>'+r[0].toUpperCase()+r.slice(1)+'</button>'; }).join('')+'</div></div>';
+  h += ngStake('pl')+'<div class="cbtns"><button class="btn gold" data-ng="pldrop"'+(ngBet('pl')>ngBank()?' disabled':'')+'>Drop · '+fmt(ngBet('pl'))+'</button></div>';
+  h += '<p class="fine">Every peg is a 50/50 bounce. Edges pay the most and land the least. All boards return about 99%. Drop as many chips as you like at once (Space drops one).</p>';
+  return h;
+}
+function plGeom(cv){ var rows = NG.pl.rows, W = cv.width, H = cv.height, top = 40, gap = (H - top - 30) / rows, sx = Math.min(W / (rows + 2), gap * 1.15); return { rows: rows, W: W, H: H, top: top, gap: gap, sx: sx, x0: W / 2 }; }
+function plPeg(g, row, k){ return [g.x0 + (k - row / 2) * g.sx, g.top + row * g.gap]; }
+function plDraw(){
+  var cv = document.getElementById('plCv'); if(!cv) return; var g = plGeom(cv), c = cv.getContext('2d');
+  c.clearRect(0, 0, g.W, g.H);
+  for(var r=2;r<g.rows+2;r++) for(var k=0;k<=r;k++){ var p = plPeg(g, r, k); c.beginPath(); c.arc(p[0], p[1] - 2*g.gap, 4, 0, 7); c.fillStyle = '#e8e0cc'; c.fill(); }
+  var now = performance.now();
+  NG.pl.balls.forEach(function(b){
+    var t = (now - b.t0) / b.dur, n = b.path.length; if(t < 0) return; t = Math.min(1, t);
+    var f = t * (n + 1), i = Math.floor(f), u = f - i, pos = 0, k;
+    for(k=0;k<Math.min(i, n);k++) pos += b.path[k];
+    var row = Math.min(i, n), a = plPeg(g, row, pos), nb = i < n ? pos + b.path[i] : pos, z = plPeg(g, Math.min(row + 1, n), nb);
+    var x = a[0] + (z[0] - a[0]) * u, y = a[1] + (z[1] - a[1]) * u - Math.sin(u * Math.PI) * g.gap * 0.45 - 2*g.gap + 8;
+    if(i >= n){ x = a[0]; y = Math.min(g.H - 8, a[1] - 2*g.gap + 8 + u * g.gap); }
+    c.beginPath(); c.arc(x, y, 8, 0, 7); var gr = c.createRadialGradient(x-2, y-3, 1, x, y, 9); gr.addColorStop(0, '#fff6d6'); gr.addColorStop(1, '#d9a43a'); c.fillStyle = gr; c.fill();
+    if(i !== b.lastI){ b.lastI = i; if(i>0 && i<=n && !document.documentElement.classList.contains('lite')) sound('chip'); }
+  });
+}
+function plDrop(){
+  var P = NG.pl, bet = ngBet('pl'); NG.err='';
+  if(bet > ngBank()){ NG.err = 'Not enough chips for that.'; ngR(); return; }
+  ngSetBank(ngBank() - bet); var el = document.querySelector('.ngbank b'); if(el) el.textContent = fmt(ngBank());
+  cCall('g.plinko', {bet:bet, rows:P.rows, risk:P.risk}).then(function(r){
+    var dur = 420 * (r.rows + 1) * 0.32 + 400, b = { path: r.path, t0: performance.now(), dur: dur, lastI: -1 }; P.balls.push(b);
+    if(P.balls.length===1){ var d = document.querySelectorAll('[data-ngpr],[data-ngpk]'); d.forEach(function(x){ x.disabled = true; }); }
+    setTimeout(function(){
+      P.balls.splice(P.balls.indexOf(b), 1); ngSetBank(ngBank() + r.back); P.last.unshift(r.mult); if(P.last.length>20) P.last.pop();
+      var s = document.getElementById('pls'+r.slot); if(s){ s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop'); }
+      if(r.mult >= 2) ngCelebrate(r.back - r.bet, 'Plinko', r.mult+'× · +'+fmt(r.back - r.bet)); else if(r.mult >= 1) sound('chip');
+      if(!P.balls.length){ ngR(); ngRefresh(); } else { var el = document.querySelector('.ngbank b'); if(el) el.textContent = fmt(ngBank()); var l = document.querySelector('.pllast'); if(l) l.innerHTML = P.last.slice(0,12).map(function(x){ return '<i style="--c:'+plColors(x)+'">'+x+'×</i>'; }).join(''); }
+    }, dur + 40);
+  }).catch(function(e){ ngSetBank(ngBank() + bet); ngFail(e); });
+}
+
+/* ---------------- Money wheel (Big Six) ---------------- */
+var SIX_COL = { '1': '#e9e3d6', '2': '#f2c94c', '5': '#56b4e9', '10': '#c38cff', '20': '#3ddc84', felt: '#e9483f', star: '#1c1e24' };
+function sixLabel(s){ return s==='felt' ? 'FELT' : s==='star' ? '★' : s; }
+function sixSVG(){
+  var n = 54, R = 150, h = '<svg viewBox="-160 -160 320 320">';
+  for(var i=0;i<n;i++){ var a0 = (i/n)*Math.PI*2 - Math.PI/2, a1 = ((i+1)/n)*Math.PI*2 - Math.PI/2, s = GM.SIX.STOPS[i];
+    h += '<path d="M0 0 L'+(Math.cos(a0)*R).toFixed(2)+' '+(Math.sin(a0)*R).toFixed(2)+' A'+R+' '+R+' 0 0 1 '+(Math.cos(a1)*R).toFixed(2)+' '+(Math.sin(a1)*R).toFixed(2)+' Z" fill="'+SIX_COL[s]+'" stroke="#7a5a22" stroke-width="1"/>';
+    var am = (i+0.5)/n*360; h += '<text transform="rotate('+am.toFixed(2)+') translate(0 -'+(R-16)+') rotate(90)" text-anchor="middle" dominant-baseline="middle" font-size="'+(s.length>2?8:11)+'" font-weight="900" fill="'+(s==='star'?'#ffd75e':s==='felt'?'#fff':'#15171b')+'" font-family="Inter,Arial">'+sixLabel(s)+'</text>'; }
+  h += '<circle r="'+(R*0.62)+'" fill="#1a1205" stroke="#e9bd55" stroke-width="4"/><circle r="'+(R*0.18)+'" fill="#e9bd55"/><text y="4" text-anchor="middle" font-size="24" font-weight="700" fill="#e9bd55" font-family="Cinzel,Georgia">FELT</text><text y="36" text-anchor="middle" font-size="9" letter-spacing="2" fill="#9b7329" font-family="Inter,Arial">MONEY WHEEL</text>';
+  return h+'</svg>';
+}
+function sixHTML(){
+  var X = NG.six, r = X.res, h = '<div class="sixwrap"><div class="sixptr"></div><div class="sixdisc" id="sixDisc" style="transform:rotate('+X.deg+'deg)">'+sixSVG()+'</div></div>';
+  h += '<div class="sixres">'+(r && !NG.busy ? '<b style="color:'+SIX_COL[r.sym]+'">'+sixLabel(r.sym)+'</b>'+ngWinLine(r.back, r.bet, r.back>r.bet?'paid '+fmt(r.back):'') : NG.busy ? '<span class="hint">Spinning…</span>' : '<span class="hint">Pay to spin: put chips on a symbol</span>')+'</div>';
+  h += '<div class="sixbets">'+GM.SIX.SYMS.map(function(s){ var a = X.bets[s]||0; return '<button class="sixx" data-ngw="'+s+'" style="--c:'+SIX_COL[s]+'"'+(NG.busy?' disabled':'')+'><b>'+sixLabel(s)+'</b><small>'+GM.SIX.PAY[s]+' to 1 · '+GM.SIX.COUNT[s]+'/54</small>'+(a?rlChip(a):'')+'</button>'; }).join('')+'</div>'+ngChips();
+  var t = ngTotal(X.bets);
+  h += '<div class="cbtns"><button class="btn gold" data-ng="sixspin"'+(NG.busy||!t||t>ngBank()?' disabled':'')+'>'+(t?'Spin · '+fmt(t):'Place a bet')+'</button><button class="btn ghost" data-ng="sixclear"'+(NG.busy||!t?' disabled':'')+'>Clear</button></div>';
+  var sp = (CP.me && CP.me.pass && CP.me.pass.spins) || 0;
+  h += '<div class="ngbuy"><div><b>Grand Wheel spins</b><small>Skip the 4-hour wait. You have '+sp+' spin'+(sp===1?'':'s')+'.</small></div><div class="ngbuyb">'+[[1,400],[5,1950],[20,7600]].map(function(p){ return '<button class="btn ghost sm" data-ngbuy="'+p[0]+'"'+(p[1]>ngBank()||NG.busy?' disabled':'')+'>'+p[0]+' · '+fmt(p[1])+'</button>'; }).join('')+(sp?'<button class="btn gold sm" data-ng="sixgrand">Spin it</button>':'')+'</div></div>';
+  h += '<p class="fine">The classic Big Six wheel: 54 stops, and the chance of each symbol is shown on its bet. Bets start at 10, no table maximum. Bought Grand Wheel spins pay the same prizes as free ones.</p>';
+  return h;
+}
+function sixSpin(){
+  var X = NG.six, bets = {}; for(var k in X.bets) if(X.bets[k]) bets[k] = X.bets[k];
+  NG.busy = true; NG.err=''; X.res = null; sound('chips'); ngR();
+  cCall('g.six', {bets:bets}).then(function(r){ ngSetBank(r.bank - r.back);
+    var seg = 360/54, target = -((r.stop+0.5)*seg) + (Math.random()-0.5)*seg*0.6, base = X.deg - (X.deg % 360) + 360*5;
+    X.deg = base + ((target % 360) + 360) % 360;
+    var d = document.getElementById('sixDisc'); if(d){ d.style.transition = 'transform 5.2s cubic-bezier(.12,.72,.08,1)'; d.style.transform = 'rotate('+X.deg+'deg)'; }
+    var ticks = 0, tk = setInterval(function(){ if(++ticks>22){ clearInterval(tk); return; } sound('chip'); }, 200);
+    setTimeout(function(){ NG.busy = false; X.res = r; ngSetBank(r.bank); if(ngTotal(X.bets) > r.bank) X.bets = {};
+      ngCelebrate(r.back - r.bet, 'Money Wheel', sixLabel(r.sym)+' · +'+fmt(r.back - r.bet)); if(!r.back) sound('lose'); ngR(); ngRefresh(); }, 5350);
+  }).catch(ngFail);
+}
+function sixBuy(n){ NG.busy = true; NG.err=''; ngR(); cCall('g.buyspins', {n:n}).then(function(r){ NG.busy = false; cGotMe(r); sound('chips'); toast(n+' Grand Wheel spin'+(n>1?'s':'')+' added'); ngR(); }).catch(ngFail); }
+
+/* ---------------- Scratch-offs ---------------- */
+function scHTML(){
+  var S = NG.sc, t = S.t, h = '<div class="sctix">'+GM.SCRATCH.TICKETS.map(function(x){ var top = x.odds[x.odds.length-1][0]; return '<button class="sct t-'+x.id+(S.id===x.id?' on':'')+'" data-ngsc="'+x.id+'"'+(t&&!S.done?' disabled':'')+'><b>'+x.name+'</b><small>'+fmt(x.price)+' · top prize '+ngK(top)+'</small></button>'; }).join('')+'</div>';
+  var T = GM.SCRATCH.BY[S.id];
+  h += '<div class="scard t-'+S.id+'"><div class="schead"><b>'+T.name+'</b><small>Match 3 amounts to win that prize</small></div><div class="scgrid" id="scGrid">';
+  for(var i=0;i<9;i++){ var v = t ? t.cells[i] : 0, win = t && S.done && t.prize && v===t.prize; h += '<div class="scc'+(win?' win':'')+'"><span>'+(t?ngK(v):'')+'</span>'+(t && !S.done ? '<canvas class="scfoil" data-i="'+i+'" width="120" height="84"></canvas>' : !t ? '<div class="scfoil0"></div>' : '')+'</div>'; }
+  h += '</div></div>';
+  if(t && S.done) h += ngWinLine(t.prize, T.price, t.prize ? 'Three '+ngK(t.prize)+'s · paid '+fmt(t.prize) : 'No match this time');
+  h += '<div class="cbtns">'+(t && !S.done ? '<button class="btn gold" data-ng="screveal">Reveal all</button>' : '<button class="btn gold" data-ng="scbuy"'+(NG.busy||T.price>ngBank()?' disabled':'')+'>Buy ticket · '+fmt(T.price)+'</button>')+'</div>';
+  h += '<p class="fine">Scratch with your mouse or finger. About 1 in 2.5 tickets wins something, and each ticket returns 92% of its price over time.</p>';
+  return h;
+}
+function scBuy(){
+  var S = NG.sc; NG.busy = true; NG.err=''; ngR();
+  cCall('g.scratch', {id:S.id}).then(function(r){ NG.busy = false; S.t = r; S.done = false; S.left = 9; ngSetBank(r.bank - r.back); sound('chip'); ngR(); scFoils(); }).catch(ngFail);
+}
+function scFoils(){
+  var S = NG.sc;
+  document.querySelectorAll('.scfoil').forEach(function(cv){
+    var c = cv.getContext('2d'), g = c.createLinearGradient(0, 0, cv.width, cv.height); g.addColorStop(0, '#b9bec7'); g.addColorStop(0.45, '#eef1f5'); g.addColorStop(0.55, '#c9ced6'); g.addColorStop(1, '#8e949e');
+    c.fillStyle = g; c.fillRect(0, 0, cv.width, cv.height);
+    c.fillStyle = 'rgba(0,0,0,.18)'; c.font = '900 22px Cinzel, Georgia'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('FELT', cv.width/2, cv.height/2);
+    for(var k=0;k<160;k++){ c.fillStyle = 'rgba(255,255,255,'+(Math.random()*0.35)+')'; c.fillRect(Math.random()*cv.width, Math.random()*cv.height, 2, 2); }
+    c.globalCompositeOperation = 'destination-out'; cv._gone = false;
+    var down = false;
+    function at(e){ var b = cv.getBoundingClientRect(); return [(e.clientX - b.left) * cv.width / b.width, (e.clientY - b.top) * cv.height / b.height]; }
+    function scr(e){ if(!down) return; var p = at(e); c.beginPath(); c.arc(p[0], p[1], 15, 0, 7); c.fill(); if(Math.random()<0.15) sound('chip');
+      if(Math.random() < 0.2){ var d = c.getImageData(0, 0, cv.width, cv.height).data, n = 0; for(var q=3;q<d.length;q+=32) if(d[q]===0) n++; if(n / (d.length/32) > 0.55 && !cv._gone){ cv._gone = true; cv.style.transition='opacity .3s'; cv.style.opacity = '0'; S.left--; if(S.left<=0) scDone(); } } }
+    cv.addEventListener('pointerdown', function(e){ down = true; cv.setPointerCapture(e.pointerId); scr(e); });
+    cv.addEventListener('pointermove', scr); cv.addEventListener('pointerup', function(){ down = false; });
+  });
+}
+function scDone(){ var S = NG.sc, t = S.t; if(!t || S.done) return; S.done = true; ngSetBank(t.bank); var T = GM.SCRATCH.BY[t.id];
+  ngCelebrate(t.prize - T.price, 'Scratch-Off', T.name+' · +'+fmt(t.prize - T.price)); if(!t.prize) sound('lose'); ngR(); ngRefresh(); }
+
+/* ---------------- Crash (one shared round for everyone) ---------------- */
+function ngCrashWatch(on){ var C = NG.cr; NG.watching = on; cCall('g.crash.watch', {on:on}).then(function(st){ if(on) ngCrashState(st); }).catch(function(){}); }
+function ngCrashState(st){ var C = NG.cr, was = C.st; C.st = st; C.off = st.now - Date.now();
+  if(was && was.id !== st.id){ C.mine = null; C.paid = null; }
+  if(st.phase === 'end' && was && was.phase === 'run' && C.mine && !C.paid) sound('lose');
+  if(CP.modal==='ng' && NG.game==='crash'){ if(!was || was.phase !== st.phase || was.id !== st.id) ngR(); else crList(); } }
+function crNow(){ var C = NG.cr, st = C.st; if(!st) return 1; if(st.phase==='end') return st.point; if(st.phase!=='run') return 1; return GM.crashAt(Date.now() + C.off - st.t0); }
+function crList(){ var el = document.getElementById('crList'); if(!el || !NG.cr.st) return; el.innerHTML = crListHTML(); }
+function crListHTML(){ var st = NG.cr.st; return st.players.map(function(p){ return '<div class="'+(p.out?'out':st.phase==='end'?'bust':'')+'"><span>'+esc(p.name)+'</span><span>'+fmt(p.amt)+'</span><b>'+(p.out?p.out.toFixed(2)+'× · +'+fmt(Math.floor(p.amt*p.out)-p.amt):st.phase==='end'?'bust':'…')+'</b></div>'; }).join('') || '<div class="dim">No bets yet this round</div>'; }
+function crHTML2(){
+  var C = NG.cr, st = C.st, h = '<div class="crg"><canvas id="crCv" width="720" height="340"></canvas><div class="crx2" id="crX"></div><div class="crph" id="crPh"></div></div>';
+  if(st) h += '<div class="crhist">'+st.hist.map(function(x){ return '<i class="'+(x>=10?'hi':x>=2?'md':'lo')+'">'+x.toFixed(2)+'×</i>'; }).join('')+'</div>';
+  var inR = C.mine && st && C.mine.id === st.id, out = C.paid && st && C.paid.id === st.id;
+  h += '<div class="crctl"><div class="ngstake"><label>Bet</label><button data-ngst="half" data-k="cr">½</button><input id="ngStake" data-k="cr" inputmode="numeric" value="'+fmt(C.amt)+'"><button data-ngst="dbl" data-k="cr">2×</button></div><div class="ngstake"><label>Auto cash-out</label><input id="crAuto" inputmode="decimal" value="'+(C.auto?C.auto.toFixed(2):'')+'" placeholder="off"><span class="dim">×</span></div></div>';
+  var btn;
+  if(st && st.phase==='run' && inR && !out) btn = '<button class="btn gold crbig" data-ng="crout" id="crOut">Cash out</button>';
+  else if(st && st.phase==='bet' && !inR) btn = '<button class="btn gold crbig" data-ng="crbet"'+(NG.busy||C.amt>ngBank()?' disabled':'')+'>Bet '+fmt(C.amt)+'</button>';
+  else btn = '<button class="btn ghost crbig" disabled>'+(out?'Cashed out at '+C.paid.at.toFixed(2)+'× · +'+fmt(C.paid.back - C.mine.amt):inR?(st.phase==='bet'?'You’re in · starting soon':'Busted'):'Next round soon')+'</button>';
+  h += '<div class="cbtns">'+btn+'</div><div class="crlist" id="crList">'+(st?crListHTML():'')+'</div>';
+  h += '<p class="fine">Everyone in the casino plays the same round. The crash point is set before bets close: cashing out at 2× works 49.5% of the time, at 10× about 9.9% (99% return). Rounds start every few seconds.</p>';
+  return h;
+}
+function crDraw(){
+  var cv = document.getElementById('crCv'), C = NG.cr, st = C.st; if(!cv || !st) return;
+  var c = cv.getContext('2d'), W = cv.width, H = cv.height, x = crNow(), ms = st.phase==='run' ? Date.now() + C.off - st.t0 : st.phase==='end' ? GM.crashMs(st.point) : 0;
+  c.clearRect(0, 0, W, H);
+  var tMax = Math.max(8000, ms * 1.15), xMax = Math.max(2, x * 1.2), px = function(t){ return 40 + (W - 60) * t / tMax; }, py = function(m){ return H - 30 - (H - 50) * (m - 1) / (xMax - 1); };
+  c.strokeStyle = 'rgba(255,255,255,.07)'; c.lineWidth = 1; c.fillStyle = 'rgba(255,255,255,.35)'; c.font = '600 12px Inter'; c.textAlign = 'right';
+  var stepM = xMax > 20 ? 10 : xMax > 6 ? 2 : xMax > 3 ? 0.5 : 0.25; for(var m=1; m<=xMax; m+=stepM){ var yy = py(m); c.beginPath(); c.moveTo(40, yy); c.lineTo(W-10, yy); c.stroke(); c.fillText(m.toFixed(m<10?2:0)+'×', 36, yy+4); }
+  if(st.phase !== 'bet'){
+    c.beginPath(); c.moveTo(px(0), py(1)); for(var t=0;t<=ms;t+=Math.max(30, ms/120)) c.lineTo(px(t), py(GM.crashAt(t))); c.lineTo(px(ms), py(x));
+    var dead = st.phase==='end'; c.strokeStyle = dead ? '#e9483f' : '#ffd75e'; c.lineWidth = 4; c.shadowColor = c.strokeStyle; c.shadowBlur = 14; c.stroke(); c.shadowBlur = 0;
+    c.lineTo(px(ms), py(1)); c.closePath(); var gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, dead ? 'rgba(233,72,63,.25)' : 'rgba(255,215,94,.25)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fill();
+    if(!dead){ c.save(); c.translate(px(ms), py(x)); c.rotate(-0.5); c.font = '28px serif'; c.textAlign = 'center'; c.fillText('🚀', 0, 8); c.restore(); }
+  }
+  var xe = document.getElementById('crX'), pe = document.getElementById('crPh');
+  if(xe){ xe.textContent = st.phase==='bet' ? '' : x.toFixed(2)+'×'; xe.className = 'crx2'+(st.phase==='end'?' dead':''); }
+  if(pe){ pe.textContent = st.phase==='bet' ? 'Next round in '+Math.max(0, (st.betMs - (Date.now() + C.off - st.t0))/1000).toFixed(1)+'s' : st.phase==='end' ? 'Crashed at '+st.point.toFixed(2)+'×' : ''; }
+  var ob = document.getElementById('crOut'); if(ob && C.mine) ob.textContent = 'Cash out · '+fmt(Math.floor(C.mine.amt * x));
+}
+function crBet(){
+  var C = NG.cr, a = document.getElementById('crAuto'), av = a ? parseFloat(a.value) : 0; C.auto = av >= 1.01 ? av : 0;
+  NG.busy = true; NG.err=''; ngR();
+  cCall('g.crash.bet', {amt:C.amt, auto:C.auto}).then(function(r){ NG.busy = false; C.mine = { id: r.id, amt: C.amt }; ngSetBank(r.bank); sound('chips'); ngR(); }).catch(ngFail);
+}
+function crOut(){ var C = NG.cr; cCall('g.crash.out', {}).then(function(r){ crPaid(r); }).catch(function(e){ NG.err = e.message; ngR(); }); }
+function crPaid(r){ var C = NG.cr; if(C.paid && C.paid.id === (C.st && C.st.id)) return; C.paid = { id: C.st ? C.st.id : 0, at: r.at, back: r.back }; ngSetBank(r.bank);
+  var net = r.back - (C.mine ? C.mine.amt : 0); ngCelebrate(net, 'Crash', r.at.toFixed(2)+'× · +'+fmt(net)); sound('win'); ngR(); ngRefresh(); }
+(function ngNetHooks(){
+  var tries = 0; (function hook(){ var N = window.FELT_NET; if(!N || !N.on){ if(++tries < 200) setTimeout(hook, 250); return; }
+    N.on('g.crash', ngCrashState); N.on('g.crash.paid', function(r){ if(NG.cr.mine && r.id === NG.cr.mine.id) crPaid(r); });
+    if(N.onConnect) N.onConnect(function(){ if(NG.watching) setTimeout(function(){ ngCrashWatch(true); }, 400); }); })();
+})();
+
+/* ---------------- one animation loop for the canvas games ---------------- */
+(function ngLoop(){ try{ if(CP.modal==='ng'){ if(NG.game==='plinko') plDraw(); else if(NG.game==='crash') crDraw(); } }catch(e){} requestAnimationFrame(ngLoop); })();
+
+/* ---------------- input ---------------- */
+document.addEventListener('click', function(e){
+  var t = e.target.closest && e.target.closest('[data-ng],[data-ngchip],[data-ngb],[data-ngs],[data-ngh],[data-ngvb],[data-ngk],[data-ngpr],[data-ngpk],[data-ngw],[data-ngsc],[data-ngbuy],[data-ngst]'); if(!t || CP.modal!=='ng' || t.disabled) return;
+  e.preventDefault(); NG.err = '';
+  var a = function(n){ return t.getAttribute(n); };
+  if(t.hasAttribute('data-ngchip')){ NG.chip = +a('data-ngchip'); ngR(); return; }
+  if(t.hasAttribute('data-ngst')){ var k = a('data-k'), o = NG[k], v = k==='cr' ? o.amt : o.bet, w = a('data-ngst'); v = w==='half' ? Math.max(10, Math.floor(v/2)) : w==='dbl' ? v*2 : ngBank(); v = Math.max(10, Math.min(v, Math.max(10, ngBank()))); if(k==='cr') o.amt = v; else o.bet = v; ngR(); return; }
+  function addBet(obj, key){ if(ngTotal(obj) + NG.chip > ngBank()){ NG.err = 'Not enough chips for that.'; ngR(); return; } obj[key] = (obj[key]||0) + NG.chip; sound('chip'); ngR(); }
+  if(t.hasAttribute('data-ngb')){ var bk = a('data-ngb'), B = NG.bac.bets; if(bk==='player' && B.banker){ NG.err = 'Pick Player or Banker, not both.'; ngR(); return; } if(bk==='banker' && B.player){ NG.err = 'Pick Player or Banker, not both.'; ngR(); return; } addBet(B, bk); return; }
+  if(t.hasAttribute('data-ngs')){ addBet(NG.sb.bets, a('data-ngs')); return; }
+  if(t.hasAttribute('data-ngw')){ addBet(NG.six.bets, a('data-ngw')); return; }
+  if(t.hasAttribute('data-ngh')){ var i = +a('data-ngh'); NG.vp.hold[i] = NG.vp.hold[i] ? 0 : 1; sound('chip'); ngR(); return; }
+  if(t.hasAttribute('data-ngvb')){ NG.vp.bet = +a('data-ngvb'); NG.vp.res = null; ngR(); return; }
+  if(t.hasAttribute('data-ngk')){ var n = +a('data-ngk'), P = NG.keno.picks, j = P.indexOf(n); if(j>=0) P.splice(j,1); else if(P.length<10) P.push(n); else { NG.err = 'Up to 10 numbers.'; } NG.keno.res = null; ngR(); return; }
+  if(t.hasAttribute('data-ngpr')){ NG.pl.rows = +a('data-ngpr'); ngR(); return; }
+  if(t.hasAttribute('data-ngpk')){ NG.pl.risk = a('data-ngpk'); ngR(); return; }
+  if(t.hasAttribute('data-ngsc')){ NG.sc.id = a('data-ngsc'); NG.sc.t = null; NG.sc.done = false; ngR(); return; }
+  if(t.hasAttribute('data-ngbuy')){ sixBuy(+a('data-ngbuy')); return; }
+  var c = a('data-ng');
+  if(c==='bacdeal') bacDeal(); else if(c==='bacclear'){ NG.bac.bets = {}; ngR(); }
+  else if(c==='sbroll') sbRoll(); else if(c==='sbclear'){ NG.sb.bets = {}; ngR(); }
+  else if(c==='vpdeal') vpDeal(); else if(c==='vpdraw') vpDraw();
+  else if(c==='kplay') kenoPlay(); else if(c==='kclear'){ NG.keno.picks = []; NG.keno.res = null; ngR(); }
+  else if(c==='kquick'){ var q = []; while(q.length < (NG.keno.picks.length||8)){ var x = 1 + Math.floor(Math.random()*80); if(q.indexOf(x)<0) q.push(x); } NG.keno.picks = q; NG.keno.res = null; sound('chip'); ngR(); }
+  else if(c==='hlstart') hiloCall({act:'start', bet:ngBet('hilo')}); else if(c==='hlhi') hiloCall({act:'guess', dir:'hi'}); else if(c==='hllo') hiloCall({act:'guess', dir:'lo'}); else if(c==='hlskip') hiloCall({act:'skip'}); else if(c==='hlcash') hiloCall({act:'cash'});
+  else if(c==='pldrop') plDrop();
+  else if(c==='sixspin') sixSpin(); else if(c==='sixclear'){ NG.six.bets = {}; ngR(); }
+  else if(c==='sixgrand'){ CP.modal = null; cRenderModal(); if(typeof czPick==='function' && typeof CZ!=='undefined'){ CZ.sheet='wheel'; CP.spin=null; czRender(); } else { CP.modal='wheel'; CP.spin=null; cRenderModal(); } }
+  else if(c==='scbuy') scBuy(); else if(c==='screveal'){ document.querySelectorAll('.scfoil').forEach(function(cv){ cv.style.transition='opacity .4s'; cv.style.opacity='0'; }); setTimeout(scDone, 420); }
+  else if(c==='crbet') crBet(); else if(c==='crout') crOut();
+});
+document.addEventListener('change', function(e){ var t = e.target; if(!t || CP.modal!=='ng') return;
+  if(t.id==='ngStake'){ var k = t.getAttribute('data-k'), v = Math.max(10, Math.round(+String(t.value).replace(/[^0-9.]/g,'') || 0)); if(k==='cr') NG.cr.amt = v; else NG[k].bet = v; ngR(); }
+  if(t.id==='crAuto'){ var av = parseFloat(t.value); NG.cr.auto = av >= 1.01 ? av : 0; } });
+document.addEventListener('keydown', function(e){
+  if(CP.modal!=='ng' || (e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) return;
+  var g = NG.game;
+  if(e.code==='Space'){ e.preventDefault();
+    if(g==='vpoker'){ if(NG.busy) return; if(NG.vp.phase==='draw') vpDraw(); else if(NG.vp.bet<=ngBank()) vpDeal(); }
+    else if(g==='plinko') plDrop();
+    else if(g==='crash'){ var b = document.querySelector('[data-ng="crout"],[data-ng="crbet"]'); if(b && !b.disabled) b.click(); } }
+  if(g==='vpoker' && NG.vp.phase==='draw' && !NG.busy && /^Digit[1-5]$/.test(e.code)){ var i = +e.code.slice(5) - 1; NG.vp.hold[i] = NG.vp.hold[i]?0:1; sound('chip'); ngR(); }
+});
+/* ---------------- Live ops in the casino: community goal, Hot Seat, Hall of Records, milestones, fireworks ----------------
+   Self-contained: its own styles and overlay, so it doesn't touch the shared menus. */
+var LV = { state:null, at:0, el:null, open:false, fwHour:-1 };
+function lvN(n){ return Math.round(n||0).toLocaleString('en-US'); }
+function lvTime(ms){ var s = ms/1000, m = Math.floor(s/60); return (m ? m+':'+String(Math.floor(s%60)).padStart(2,'0') : Math.floor(s))+'.'+String(Math.floor(ms%1000/10)).padStart(2,'0'); }
+(function(){
+  var css = ''+
+  '.lvgoal{position:fixed;left:14px;top:calc(66px + env(safe-area-inset-top,0px));z-index:12;display:none;align-items:center;gap:10px;padding:7px 12px 7px 10px;border-radius:12px;border:1px solid #e8c46a44;background:linear-gradient(180deg,#15110bf0,#0b0906f0);color:#f3e6c4;font:600 12px Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 8px 24px #0008;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}'+
+  '.lvgoal.on{display:flex}.lvgoal:hover{border-color:#e8c46aaa}'+
+  '.lvgoal b{display:block;font-size:10px;letter-spacing:.14em;color:#e8c46a;font-weight:800}'+
+  '.lvbar{width:120px;height:6px;border-radius:4px;background:#ffffff14;overflow:hidden;margin-top:4px}.lvbar i{display:block;height:100%;border-radius:4px;background:linear-gradient(90deg,#e8c46a,#ffe9a8);transition:width .6s}'+
+  '.lvgoal.done .lvbar i{background:linear-gradient(90deg,#3ddc84,#a8ffcf)}'+
+  '.lvov{position:fixed;inset:0;z-index:430;display:flex;align-items:center;justify-content:center;background:#000a;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-family:Inter,system-ui,sans-serif}'+
+  '.lvcard{width:min(560px,calc(100% - 24px));max-height:calc(100% - 40px);overflow:auto;border-radius:20px;border:1px solid #e8c46a44;background:linear-gradient(180deg,#17130c,#0c0a07);color:#f3e6c4;box-shadow:0 30px 80px #000c;padding:22px 22px 18px}'+
+  '.lvcard h2{margin:0 0 4px;font:700 24px Cinzel,Georgia,serif;color:#ffe2a0;letter-spacing:.04em}.lvcard h3{margin:18px 0 8px;font-size:11px;letter-spacing:.16em;color:#e8c46a}'+
+  '.lvcard .sub{color:#c9bb98;font-size:13px}.lvcard .big{font-size:28px;font-weight:900;color:#fff}'+
+  '.lvrow{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:#ffffff08;margin-bottom:5px;font-size:13px}.lvrow span{flex:1;color:#c9bb98}.lvrow b{color:#fff}.lvrow i{font-style:normal;color:#e8c46a;font-weight:800;font-variant-numeric:tabular-nums}'+
+  '.lvrow.none b{color:#8a7f66;font-weight:600}'+
+  '.lvx{float:right;height:32px;padding:0 14px;border-radius:9px;border:1px solid #e8c46a66;background:#e8c46a1a;color:#f3e6c4;font:700 13px Inter,sans-serif;cursor:pointer}'+
+  '.lvbig{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:440;text-align:center;pointer-events:none;font-family:Inter,system-ui,sans-serif;animation:lvpop 4.2s ease forwards}'+
+  '.lvbig small{display:block;font-size:12px;font-weight:800;letter-spacing:.22em;color:#e8c46a}.lvbig b{display:block;font:700 54px Cinzel,Georgia,serif;color:#ffe9a8;text-shadow:0 0 30px #e8c46a99,0 4px 0 #0008}.lvbig span{display:block;margin-top:6px;font-size:17px;font-weight:700;color:#fff;text-shadow:0 2px 8px #000}'+
+  '@keyframes lvpop{0%{opacity:0;transform:translate(-50%,-40%) scale(.6)}10%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}16%{transform:translate(-50%,-50%) scale(1)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-56%)}}'+
+  '.lvpf{display:flex;align-items:center;gap:14px;margin:4px 0 6px}.lvav{flex:none;width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 24px Inter,sans-serif;color:#fff;box-shadow:inset 0 -4px 0 #0004,0 0 0 2px #e8c46a66}'+
+  '.lvpf h2{margin:0}.lvon{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3ddc84;margin-left:8px;box-shadow:0 0 0 3px #3ddc8433;vertical-align:middle}'+
+  '.lvgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.lvstat{padding:9px 10px;border-radius:10px;background:#ffffff08}.lvstat b{display:block;font-size:17px;color:#fff;font-variant-numeric:tabular-nums}.lvstat small{color:#a89a78;font-size:11px}'+
+  '.lvtags{display:flex;flex-wrap:wrap;gap:6px}.lvtag{padding:4px 9px;border-radius:20px;border:1px solid #e8c46a55;background:#e8c46a14;color:#ffe2a0;font-size:12px;font-weight:700}'+
+  '.lvbtns{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}.lvbtn{height:36px;padding:0 16px;border-radius:10px;border:1px solid #e8c46a66;background:linear-gradient(180deg,#e8c46a,#c9a24a);color:#1a1206;font:800 13px Inter,sans-serif;cursor:pointer}.lvbtn.ghost{background:#ffffff0a;color:#f3e6c4}.lvbtn.warn{background:#ffffff0a;color:#ff9a8a;border-color:#ff9a8a55}.lvbtn:disabled{opacity:.55;cursor:default}'+
+  '.lvrow[data-lv-p]{cursor:pointer}.lvrow[data-lv-p]:hover{background:#ffffff12}.lvname{cursor:pointer;text-decoration:underline dotted #e8c46a88;text-underline-offset:3px}'+
+  '.lvfind{display:flex;gap:8px;margin-bottom:8px}.lvfind input{flex:1;height:36px;border-radius:10px;border:1px solid #e8c46a44;background:#0008;color:#fff;padding:0 12px;font:600 14px Inter,sans-serif}'+
+  'body.lvstream .cinvlink,body.lvstream .inv-link,body.lvstream .code,body.lvstream .lvfriendname{filter:blur(7px);transition:filter .2s}body.lvstream .cinvlink:hover,body.lvstream .inv-link:hover,body.lvstream .code:hover{filter:none}'+
+  '.lvstreamtag{position:fixed;right:14px;bottom:14px;z-index:12;padding:5px 10px;border-radius:8px;background:#b3202ccc;color:#fff;font:800 11px Inter,sans-serif;letter-spacing:.12em;pointer-events:none;display:none}body.lvstream .lvstreamtag{display:block}'+
+  '@media (max-width:640px){.lvgoal{top:calc(60px + env(safe-area-inset-top,0px));left:8px;padding:6px 9px}.lvbar{width:84px}.lvbig b{font-size:38px}}';
+  var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+})();
+function lvShown(){ var C = window.FELT_CASINO; return typeof czIsOn==='function' && czIsOn() && CP.me && !(C && C.pos && (C.pos.bd || C.pos.seated)) && !CP.modal; }
+function lvPaint(){
+  var el = LV.el; if(!el){ el = LV.el = document.createElement('div'); el.className = 'lvgoal'; el.setAttribute('data-lv','open'); document.body.appendChild(el); }
+  var g = LV.state && LV.state.goal; if(!g || !lvShown()){ el.classList.remove('on'); return; }
+  var pct = Math.min(100, g.n / g.target * 100);
+  var h = '<div><b>'+(g.done ? 'COMMUNITY GOAL REACHED' : 'COMMUNITY GOAL')+'</b>'+lvN(g.n)+' / '+lvN(g.target)+' hands this week<div class="lvbar"><i style="width:'+pct.toFixed(1)+'%"></i></div></div>';
+  if(el._h !== h){ el._h = h; el.innerHTML = h; }
+  el.classList.add('on'); el.classList.toggle('done', !!g.done);
+}
+function lvLoad(){ if(!window.FELT_NET) return; cCall('live.state').then(function(r){ LV.state = r; LV.at = Date.now(); lvPaint(); if(LV.open && !LV.prof) lvOpen(); }).catch(function(){}); }
+function lvOpen(){
+  var s = LV.state; LV.open = true; var ov = document.getElementById('lvOv');
+  if(!ov){ ov = document.createElement('div'); ov.id = 'lvOv'; ov.className = 'lvov'; ov.addEventListener('click', function(e){ if(e.target===ov || (e.target.closest && e.target.closest('[data-lv="close"]'))) lvClose(); }); document.body.appendChild(ov); }
+  if(!s){ ov.innerHTML = '<div class="lvcard"><h2>Casino live</h2><div class="sub">Loading…</div></div>'; return; }
+  var g = s.goal, h = '<div class="lvcard"><button class="lvx" data-lv="close">Close</button><h2>Casino live</h2><div class="sub">Things the whole casino does together.</div>';
+  if(g){ var days = Math.max(0, Math.ceil((g.ends - Date.now())/86400e3));
+    h += '<h3>COMMUNITY GOAL</h3><div class="big">'+lvN(g.n)+' <span class="sub">/ '+lvN(g.target)+' hands</span></div><div class="lvbar" style="width:100%;height:10px"><i style="width:'+Math.min(100,g.n/g.target*100).toFixed(1)+'%"></i></div>'+
+      '<div class="sub" style="margin-top:6px">'+(g.done ? 'Reached! Everyone who played 5+ competitive hands this week got a free Grand Wheel spin and a Lucky Box.' : 'Every competitive hand anyone plays counts. Hit it together and everyone who played 5+ hands gets a free Grand Wheel spin and a Lucky Box.')+' '+g.players+' players so far · resets in '+days+' day'+(days===1?'':'s')+'.</div>'; }
+  var mins = Math.max(1, Math.round((s.next||0)/60000));
+  h += '<h3>HOT SEAT</h3><div class="sub">Every '+Math.round((s.hotEvery||1800000)/60000)+' minutes, one player sitting at a competitive table wins a Lucky Box. Next draw in about '+mins+' min.</div>'+(s.hot ? '<div class="lvrow"><span>Last winner</span><b>'+esc(s.hot.name)+'</b></div>' : '');
+  h += '<h3>HALL OF RECORDS</h3>';
+  (s.records.best||[]).forEach(function(r){ var v = r.v==null ? '' : r.key==='skyrun' ? lvTime(r.v) : r.key==='darts' ? lvN(r.v) : lvN(r.v)+' chips';
+    h += '<div class="lvrow'+(r.name?'':' none')+'"><span>'+esc(r.label)+'</span><b>'+(r.name ? esc(r.name) : 'Up for grabs')+'</b>'+(r.name?'<i>'+v+'</i>':'')+'</div>'; });
+  h += '<h3>SERVER FIRSTS</h3>';
+  (s.records.firsts||[]).forEach(function(r){ h += '<div class="lvrow'+(r.name?'':' none')+'"><span>'+esc(r.label)+'</span><b>'+(r.name ? esc(r.name) : 'Nobody yet')+'</b>'+(r.at?'<i>'+new Date(r.at).toLocaleDateString()+'</i>':'')+'</div>'; });
+  h += '<h3>PLAYERS</h3><div class="lvfind"><input id="lvFind" maxlength="16" placeholder="Look up a player by name"><button class="lvbtn ghost" data-lv="find">Look up</button></div>';
+  var rc = LV.social && LV.social.recent;
+  if(rc && rc.length){ h += '<div class="sub" style="margin-bottom:6px">Recently played with</div>'; rc.forEach(function(r){ h += '<div class="lvrow" data-lv-p="'+esc(r.name)+'"><span>'+esc(r.name)+(r.online?'<i class="lvon"></i>':'')+'</span><b>'+lvN(r.hands)+' hands</b><i>'+(r.friend?'Friend':'View')+'</i></div>'; }); }
+  else if(CP.me) h += '<div class="sub">Play a competitive table with other people and they’ll show up here, with your head-to-head record.</div>';
+  ov.innerHTML = h + '</div>';
+}
+/* ---------- player profile cards ---------- */
+var LV_COLS = ['#c0392b','#1d58b8','#11663f','#6a2aa0','#b8892f','#2fa3a3','#c0397b','#4a4a52'];
+function lvColor(name){ var h = 0; for(var i=0;i<name.length;i++) h = (h*31 + name.charCodeAt(i))>>>0; return LV_COLS[h % LV_COLS.length]; }
+function lvBlocked(id){ return !!(LV.social && LV.social.blocked && LV.social.blocked.some(function(b){ return b.id===id; })); }
+function lvSocial(){ if(!CP.me) return Promise.resolve(); return cCall('social.recent').then(function(r){ LV.social = r; if(LV.open && !LV.prof) lvOpen(); }).catch(function(){}); }
+function lvProfile(who){
+  LV.open = true; LV.prof = who; var ov = document.getElementById('lvOv');
+  if(!ov){ lvOpen(); ov = document.getElementById('lvOv'); }
+  ov.innerHTML = '<div class="lvcard"><div class="sub">Loading '+esc(who)+'…</div></div>';
+  cCall('social.profile', /^p_/.test(who) ? {id:who} : {name:who}).then(function(p){ LV.pdata = p; lvPaintProfile(); }).catch(function(e){ ov.innerHTML = '<div class="lvcard"><button class="lvx" data-lv="back">Back</button><h2>Not found</h2><div class="sub">'+esc(e.message||'')+'</div></div>'; });
+}
+function lvPaintProfile(){
+  var p = LV.pdata, ov = document.getElementById('lvOv'); if(!p || !ov) return;
+  var days = Math.max(0, Math.floor((Date.now() - (p.joined||Date.now()))/86400e3));
+  var h = '<div class="lvcard"><button class="lvx" data-lv="back">Back</button><div class="lvpf"><div class="lvav" style="background:'+lvColor(p.name)+'">'+esc(p.name.charAt(0).toUpperCase())+'</div><div><h2>'+esc(p.name)+(p.online?'<i class="lvon" title="Online"></i>':'')+'</h2><div class="sub">'+(p.me?'This is you · ':'')+(days ? 'Joined '+days+' day'+(days===1?'':'s')+' ago' : 'Joined today')+(p.streak>1 ? ' · '+p.streak+'-day streak' : '')+'</div></div></div>';
+  h += '<div class="lvgrid"><div class="lvstat"><b>'+lvN(p.hands)+'</b><small>hands played</small></div><div class="lvstat"><b>'+(p.best.skyrun ? lvTime(p.best.skyrun) : '—')+'</b><small>Sky Run best</small></div><div class="lvstat"><b>'+(p.best.darts||'—')+'</b><small>darts best</small></div>'+
+       '<div class="lvstat"><b>'+(p.best.slot ? lvN(p.best.slot) : '—')+'</b><small>biggest slot win</small></div><div class="lvstat"><b>'+(p.best.roulette>0 ? lvN(p.best.roulette) : '—')+'</b><small>best roulette win</small></div><div class="lvstat"><b>'+(p.records.length||'—')+'</b><small>records held</small></div></div>';
+  if(p.h2h && !p.me) h += '<h3>YOU VS '+esc(p.name.toUpperCase())+'</h3><div class="lvrow"><span>'+lvN(p.h2h.hands)+' hands together</span><b>You won '+lvN(p.h2h.mine)+' pots</b><i>they won '+lvN(p.h2h.theirs)+'</i></div>';
+  if(p.records.length) h += '<h3>RECORDS</h3><div class="lvtags">'+p.records.map(function(r){ return '<span class="lvtag">'+esc(r)+'</span>'; }).join('')+'</div>';
+  if(p.milestones.length) h += '<h3>MILESTONES</h3><div class="lvtags">'+p.milestones.map(function(r){ return '<span class="lvtag">'+esc(r)+'</span>'; }).join('')+'</div>';
+  if(!p.me && CP.me){
+    h += '<div class="lvbtns">';
+    if(p.blocked) h += '<button class="lvbtn ghost" data-lv="unblock">Unblock</button>';
+    else { h += p.friend ? '<button class="lvbtn ghost" disabled>Friends</button>' : p.sent ? '<button class="lvbtn ghost" disabled>Request sent</button>' : '<button class="lvbtn" data-lv="addf">Add friend</button>';
+      h += '<button class="lvbtn warn" data-lv="block">Block</button>'; }
+    h += '</div>';
+  }
+  if(p.me) h += '<div class="lvbtns"><button class="lvbtn" data-lv="card">Save player card</button><button class="lvbtn ghost" data-lv="stream">'+(document.body.classList.contains('lvstream')?'Streamer mode: on':'Streamer mode: off')+'</button></div><div class="sub" style="margin-top:8px">Streamer mode blurs invite links and room codes. Press H at a table to hide or show your cards.</div>';
+  if(p.me && LV.social && LV.social.blocked && LV.social.blocked.length){ h += '<h3>BLOCKED</h3>'; LV.social.blocked.forEach(function(b){ h += '<div class="lvrow" data-lv-p="'+esc(b.id)+'"><span>'+esc(b.name)+'</span><i>View</i></div>'; }); }
+  ov.innerHTML = h + '</div>';
+}
+function lvAct(kind){
+  var p = LV.pdata; if(!p) return;
+  if(kind==='addf') cCall('comp.friend', {act:'add', name:p.name}).then(function(r){ toast(r.note||'Request sent.'); p.sent = true; lvPaintProfile(); }).catch(function(e){ toast(e.message); });
+  if(kind==='block' || kind==='unblock') cCall('social.block', {id:p.id, on:kind==='block'}).then(function(r){ toast(r.note); p.blocked = kind==='block'; if(p.blocked){ p.friend=false; } lvSocial(); lvPaintProfile(); }).catch(function(e){ toast(e.message); });
+}
+function lvClose(){ LV.open = false; LV.prof = null; LV.pdata = null; var ov = document.getElementById('lvOv'); if(ov) ov.remove(); }
+function lvBig(kicker, title, sub){
+  var d = document.createElement('div'); d.className = 'lvbig'; d.innerHTML = '<small>'+esc(kicker)+'</small><b>'+esc(title)+'</b>'+(sub?'<span>'+esc(sub)+'</span>':''); document.body.appendChild(d);
+  setTimeout(function(){ d.remove(); }, 4300);
+  try{ confetti(); sound('win'); }catch(e){}
+  var C = window.FELT_CASINO; if(C && C.fireworks) C.fireworks(6);
+}
+document.addEventListener('click', function(e){
+  if(!e.target.closest) return;
+  var t = e.target.closest('[data-lv]'), pr = e.target.closest('[data-lv-p]'), k = t && t.getAttribute('data-lv');
+  if(pr){ lvProfile(pr.getAttribute('data-lv-p')); return; }
+  if(k==='open'){ LV.prof = null; lvOpen(); lvLoad(); lvSocial(); }
+  else if(k==='back'){ LV.prof = null; LV.pdata = null; lvOpen(); }
+  else if(k==='find'){ var v = (document.getElementById('lvFind')||{}).value; if(v && v.trim()) lvProfile(v.trim()); }
+  else if(k==='addf' || k==='block' || k==='unblock') lvAct(k);
+});
+document.addEventListener('keydown', function(e){ if(e.key==='Enter' && e.target && e.target.id==='lvFind' && e.target.value.trim()) lvProfile(e.target.value.trim()); });
+document.addEventListener('keydown', function(e){ if(e.key==='Escape' && LV.open) lvClose(); });
+if(window.FELT_NET){
+  FELT_NET.on('live.goal', function(g){ if(!LV.state) LV.state = {records:{best:[],firsts:[]}}; LV.state.goal = g; lvPaint(); if(g.hit) lvBig('COMMUNITY GOAL', 'Goal reached!', 'Everyone who played this week gets a free spin and a Lucky Box.'); });
+  FELT_NET.on('live.hot', function(d){ if(LV.state) LV.state.hot = {name:d.name, at:Date.now()}; if(d.you) lvBig('HOT SEAT', 'You won!', 'A Lucky Box is in your FELT Pass.'); else if(lvShown()) toast('Hot Seat: '+d.name+' just won a Lucky Box!'); });
+  FELT_NET.on('live.record', function(d){ toast(d.first ? 'Server first! '+d.name+': '+d.label : 'New record: '+d.name+' · '+d.label); LV.at = 0; });
+  FELT_NET.on('live.milestone', function(d){ lvBig('MILESTONE', d.title, d.sub); });
+}
+// every second: show/hide the goal pill; refresh the numbers every 2 minutes; fireworks on the hour in the holiday season
+setInterval(function(){
+  lvPaint();
+  if(CP.me && !LV.social && !LV.socReq){ LV.socReq = true; lvSocial(); }
+  if(CP.me && Date.now() - LV.at > 120000 && typeof czIsOn==='function' && czIsOn()){ LV.at = Date.now(); lvLoad(); }
+  var d = new Date(), holiday = (d.getMonth()===11) || (d.getMonth()===0 && d.getDate()<=2) || /[?&]fw=1/.test(location.search);
+  if(holiday && d.getMinutes()===0 && d.getSeconds()<5 && LV.fwHour!==d.getHours()){ LV.fwHour = d.getHours(); var C = window.FELT_CASINO; if(C && C.fireworks && czIsOn()){ C.fireworks(24); toast('It’s '+(d.getHours()%12||12)+' o’clock: fireworks over the Grand Wheel!'); } }
+}, 1000);
+window.FELT_LIVE = { load: function(){ LV.at = 0; lvLoad(); }, big: lvBig, open: lvOpen, profile: lvProfile, blocked: lvBlocked, social: lvSocial, get state(){ return LV.state; } };
+
+/* ---------- creators: streamer mode, H hides your cards, a shareable player card ---------- */
+function lvStream(on){ try{ if(on==null) on = localStorage.getItem('felt.stream')==='1'; else localStorage.setItem('felt.stream', on?'1':'0'); }catch(e){}
+  document.body.classList.toggle('lvstream', !!on);
+  if(!document.querySelector('.lvstreamtag')){ var t = document.createElement('div'); t.className = 'lvstreamtag'; t.textContent = 'STREAMER MODE'; document.body.appendChild(t); }
+  return !!on; }
+setTimeout(function(){ lvStream(); }, 0);
+document.addEventListener('keydown', function(e){
+  var tg = e.target; if(tg && (tg.tagName==='INPUT' || tg.tagName==='TEXTAREA' || tg.isContentEditable)) return;
+  if((e.key==='h' || e.key==='H') && !e.repeat){ var b = document.querySelector('[data-a="peek"]'); if(b){ b.click(); e.preventDefault(); } }
+});
+function lvCard(p){
+  var c = document.createElement('canvas'); c.width = 1200; c.height = 630; var g = c.getContext('2d');
+  var bg = g.createLinearGradient(0,0,1200,630); bg.addColorStop(0,'#1d150b'); bg.addColorStop(1,'#07060a'); g.fillStyle = bg; g.fillRect(0,0,1200,630);
+  g.strokeStyle = '#e8c46a'; g.lineWidth = 6; g.strokeRect(24,24,1152,582); g.globalAlpha = .35; g.lineWidth = 2; g.strokeRect(40,40,1120,550); g.globalAlpha = 1;
+  g.fillStyle = lvColor(p.name); g.beginPath(); g.arc(180,200,92,0,Math.PI*2); g.fill(); g.fillStyle = '#fff'; g.font = '800 96px Inter, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.name.charAt(0).toUpperCase(),180,206);
+  g.textAlign = 'left'; g.fillStyle = '#e8c46a'; g.font = '800 26px Inter, Arial'; g.fillText('F E L T   ·   P L A Y E R   C A R D', 310, 140);
+  g.fillStyle = '#ffe9a8'; g.font = '700 84px Georgia, serif'; g.fillText(p.name, 306, 222);
+  var stats = [[lvN(p.hands),'hands played'],[p.best.skyrun?lvTime(p.best.skyrun):'—','Sky Run best'],[p.best.darts||'—','darts best'],[p.best.slot?lvN(p.best.slot):'—','biggest slot win']];
+  stats.forEach(function(s2,i){ var x = 80 + i*270; g.fillStyle = '#ffffff10'; g.fillRect(x,330,250,120); g.fillStyle = '#fff'; g.font = '800 46px Inter, Arial'; g.fillText(String(s2[0]),x+20,378); g.fillStyle = '#c9bb98'; g.font = '600 22px Inter, Arial'; g.fillText(s2[1],x+20,424); });
+  var tags = (p.records||[]).concat(p.milestones||[]).slice(0,4); g.font = '700 22px Inter, Arial'; var tx = 80;
+  tags.forEach(function(t){ var w = g.measureText(t).width + 30; if(tx + w > 1120) return; g.strokeStyle = '#e8c46a88'; g.lineWidth = 2; g.strokeRect(tx,488,w,44); g.fillStyle = '#ffe2a0'; g.fillText(t, tx+15, 518); tx += w + 12; });
+  g.fillStyle = '#8a7f66'; g.font = '600 20px Inter, Arial'; g.textAlign = 'right'; g.fillText(location.host, 1140, 580);
+  return c;
+}
+function lvSaveCard(){ var p = LV.pdata; if(!p) return; var c = lvCard(p), a = document.createElement('a'); a.download = 'felt-' + p.name.replace(/[^A-Za-z0-9_-]/g,'') + '.png'; a.href = c.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove(); toast('Player card saved. Share it anywhere!'); }
+document.addEventListener('click', function(e){ var t = e.target.closest && e.target.closest('[data-lv]'); if(!t) return; var k = t.getAttribute('data-lv');
+  if(k==='card') lvSaveCard(); if(k==='stream'){ var on = lvStream(!document.body.classList.contains('lvstream')); toast(on ? 'Streamer mode on: invite links and codes are blurred (hover to see), H hides your cards.' : 'Streamer mode off.'); if(LV.pdata) lvPaintProfile(); } });
+window.FELT_LIVE.stream = lvStream; window.FELT_LIVE.card = function(){ return LV.pdata ? lvCard(LV.pdata).toDataURL('image/png').length : 0; };
 /* ---------- boot ---------- */
 window.addEventListener('hashchange', function(){ var c=parseHash(); if(c && DB && c!==L.code) enterRoom(c); else if(!c && L.screen==='room' && L.code && !/#/.test(location.hash||'')) goLanding(); });
 async function boot(){

@@ -12,14 +12,21 @@ cat <<'H'
 <title>FELT — Poker Night</title>
 <meta name="description" content="Multiplayer Texas Hold'em and Blackjack with friends and bots. Room codes, no sign-up, chips only.">
 <meta name="theme-color" content="#0b101a">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/img/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta property="og:title" content="FELT — Poker Night">
 <meta property="og:description" content="Pull up a chair: Hold'em and Blackjack with friends and bots.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%99%A0%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600;700;800;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;600;700;800;900&display=swap">
 <style>
 H
 cat src/style.css
+cat src/games.css
+cat src/lux.css
 cat <<'H'
 #netbar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:999;background:#3a2a0a;border:1px solid #e9bd55;color:#ffe7a8;font:700 13px Inter,system-ui,sans-serif;padding:6px 14px;border-radius:20px;box-shadow:0 6px 20px #000a}
 .namegate{display:flex;align-items:center;justify-content:center}
@@ -30,16 +37,19 @@ echo '</head>'
 echo '<body>'
 echo '<div id="app"></div>'
 echo '<script type="importmap">{"imports":{"three":"/vendor/three.module.min.js","three/addons/":"/vendor/addons/"}}</script>'
+# fetch the 3D casino and its three.js pieces in parallel with the page instead of one after another
+for m in '/casino.js?v=__CZV__' /vendor/three.module.min.js /vendor/addons/environments/RoomEnvironment.js /vendor/addons/geometries/RoundedBoxGeometry.js /vendor/addons/postprocessing/EffectComposer.js /vendor/addons/postprocessing/RenderPass.js /vendor/addons/postprocessing/UnrealBloomPass.js /vendor/addons/postprocessing/OutputPass.js /vendor/addons/postprocessing/ShaderPass.js /vendor/addons/postprocessing/MaskPass.js /vendor/addons/postprocessing/Pass.js /vendor/addons/shaders/CopyShader.js /vendor/addons/shaders/LuminosityHighPassShader.js /vendor/addons/shaders/OutputShader.js; do echo "<link rel=\"modulepreload\" href=\"$m\">"; done
 echo '<script src="/socket.io/socket.io.js"></script>'
 echo '<script>'; cat src/shop.js; echo '</script>'
 echo '<script>'; cat src/craps.js; echo '</script>'
+echo '<script>'; cat src/games.js; echo '</script>'
 echo '<script>'; cat src/net.js; echo '</script>'
 echo '<script>'; cat src/engine.js; echo '</script>'
-echo '<script>'; sed -e '/\/\*@COMP@\*\//r src/comp-ui.js' -e '/\/\*@COMP@\*\//r src/casino-ui.js' -e '/\/\*@COMP@\*\//r src/fun-ui.js' src/ui.js; echo '</script>'
+echo '<script>'; sed -e '/\/\*@COMP@\*\//r src/comp-ui.js' -e '/\/\*@COMP@\*\//r src/casino-ui.js' -e '/\/\*@COMP@\*\//r src/fun-ui.js' -e '/\/\*@COMP@\*\//r src/games-ui.js' -e '/\/\*@COMP@\*\//r src/live-ui.js' src/ui.js; echo '</script>'
 echo '</body>'
 echo '</html>'
 } > public/index.html
-awk '/^window.FELT_CASINO = /{ while ((getline l < "src/people.js") > 0) print l; while ((getline l < "src/casino5.js") > 0) print l; while ((getline l < "src/parkour5.js") > 0) print l; while ((getline l < "src/casino-fun.js") > 0) print l } { print }' src/casino.js > public/casino.js
+awk '/^window.FELT_CASINO = /{ while ((getline l < "src/people.js") > 0) print l; while ((getline l < "src/casino5.js") > 0) print l; while ((getline l < "src/parkour5.js") > 0) print l; while ((getline l < "src/games3d.js") > 0) print l; while ((getline l < "src/live5.js") > 0) print l; while ((getline l < "src/casino-fun.js") > 0) print l } { print }' src/casino.js > public/casino.js
 # stamp the casino module URL with its content hash so browsers never run a stale copy
 CZV=$(md5sum public/casino.js | cut -c1-10)
 sed -i "s/__CZV__/$CZV/g" public/index.html

@@ -161,7 +161,7 @@ function funWantBtns(it){
 }
 function funMineTools(){
   var me = CP.me, SH = window.FELT_SHOP, outs = me.outfits || [], h = '<div class="czmine">';
-  h += '<div class="czrow"><button class="btn ghost" data-fun="surprise">Surprise me</button>';
+  h += '<div class="czrow"><span class="czlbl">Outfits</span>';
   for(var i=0;i<3;i++){ var o = outs[i]; h += '<span class="czout">'+(o?'<button class="btn ghost" data-fun="owear" data-i="'+i+'">'+esc(o.name)+'</button>':'<i>Empty</i>')+'<button class="btn ghost sm" data-fun="osave" data-i="'+i+'" title="Save the look you have on here">Save</button></span>'; }
   h += '</div>';
   var ts = me.titles || [], n = (me.owned||[]).length, total = SH.ITEMS.filter(function(it){ return !it.pack && (it.price>0 || it.gift); }).length;

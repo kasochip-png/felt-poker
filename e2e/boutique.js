@@ -13,7 +13,7 @@ async function player(b, name, errs) {
   const close = async () => { for (let i = 0; i < 4; i++) { const x = await p.$('[data-grand="go"], #cmodal [data-c="close"], #czSheet [data-cz="back"], .czx'); if (!x) break; await x.click().catch(() => {}); await sleep(500); } };
   await close(); await sleep(1200);
   if (!(await p.$('#cName'))) await p.evaluate(() => { const b = document.querySelector('[data-cz="signin"]'); if (b) b.click(); });
-  await p.waitForSelector('#cName'); await p.fill('#cName', name); await p.fill('#cPin', '1234'); await p.click('[data-cz="signup"]'); await sleep(2500); await close(); await sleep(1000);
+  await p.waitForSelector('#cName'); await p.fill('#cName', name); await p.fill('#cPin', '1234'); await p.click('[data-cz="signup"]'); await sleep(2500); await close(); { const g = await p.waitForSelector('[data-grand="go"]', { timeout: 5000 }).catch(() => null); if (g) { await g.click().catch(() => {}); await sleep(700); } await close(); } await sleep(1000);
   return p;
 }
 const me = p => p.evaluate(() => __felt.cp.me);
@@ -41,7 +41,7 @@ const me = p => p.evaluate(() => __felt.cp.me);
   await A.click('[data-fun="osave"][data-i="0"]'); await sleep(1200);
   ok(((await me(A)).outfits || [])[0] && JSON.stringify((await me(A)).outfits[0].look) === JSON.stringify(look0), 'outfit 1 saved');
   await A.evaluate(() => __feltFun.call('comp.equip', { look: { body: 'b_coral' } })); await sleep(300);
-  await A.click('[data-fun="surprise"]'); await sleep(400); ok(!!(await A.$('[data-fun="owear"][data-i="0"]')), 'outfit 1 button shows');
+  ok(!!(await A.$('[data-fun="owear"][data-i="0"]')), 'outfit 1 button shows');
   await A.click('[data-fun="owear"][data-i="0"]'); await sleep(1200);
   ok(JSON.stringify((await me(A)).look) === JSON.stringify(look0), 'wearing outfit 1 brings the look back');
   // titles

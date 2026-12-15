@@ -15,6 +15,8 @@ app.use(compression());
 // Versioned files (?v=...) and the 3D library can be cached for a long time.
 app.use(express.static(path.join(__dirname, '..', 'public'), { index: 'index.html', setHeaders(res, file) {
   if (/[\\/]vendor[\\/]|[\\/]img[\\/]/.test(file)) res.setHeader('Cache-Control', 'public, max-age=604800');
+  else if (/[\\/]casino\.js$/.test(file) && res.req && res.req.query && res.req.query.v) res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');   // URL carries the content hash
+  else if (/[\\/]sw\.js$/.test(file)) res.setHeader('Cache-Control', 'no-cache');
   else res.setHeader('Cache-Control', 'no-cache');
 } }));
 
