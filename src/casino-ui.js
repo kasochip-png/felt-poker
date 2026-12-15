@@ -1092,7 +1092,17 @@ function czNoticePaint(){ var el = $('czNotice'); if(!el) return; if(!CZN && CP.
 if(window.FELT_NET) window.FELT_NET.on('felt.notice', function(n){ CZN = n; czNoticePaint(); });
 document.addEventListener('click', function(e){ var t = e.target.closest && e.target.closest('[data-cz="noticex"]'); if(t && CZN){ try{ localStorage.setItem('felt.notice', CZN.id); }catch(_){} var bg=$('czBig'); if(bg) bg.remove(); czNoticePaint(); } });
 // someone else hit something big: tell the room
-if(window.FELT_NET) window.FELT_NET.on('felt.jackpot', function(j){ if(!j || !j.name) return; if(CP.me && CP.me.player && CP.me.player.name===j.name) return; toast(j.name+' just hit '+j.what+' for '+fmt(j.win)+' chips!'); });
+if(window.FELT_NET) window.FELT_NET.on('felt.jackpot', function(j){ if(!j || !j.name) return; czJackpot(j); });
+// a jackpot moment the whole casino sees: a gold banner across the top and a coin shower over the winner
+function czJackpot(j){
+  var mine = CP.me && CP.me.player && CP.me.player.name===j.name;
+  var C = window.FELT_CASINO; if(C && C.coinShower && czIsOn()) try{ C.coinShower(j.name); }catch(e){}
+  var old = document.getElementById('czJack'); if(old) old.remove();
+  var d = document.createElement('div'); d.id='czJack'; d.className='czjack';
+  d.innerHTML = '<div class="czjack-in"><small>'+(mine?'You hit it!':'Jackpot')+'</small><b>'+esc(j.name)+' won '+fmt(j.win)+'</b><span>'+esc(j.what||j.game||'')+'</span></div>';
+  document.body.appendChild(d); try{ if(typeof sound==='function') sound('win'); }catch(e){}
+  setTimeout(function(){ d.classList.add('out'); setTimeout(function(){ d.remove(); }, 700); }, 5200);
+}
 if(window.FELT_NET) window.FELT_NET.on('comp.friends', function(d){ if(d && d.note) toast(d.note); cCall('comp.me').then(cGotMe).catch(function(){}); if(CZ.sheet==='friends') czFriendsLoad(); });
 setInterval(function(){ if(czIsOn() && CZ.sheet==='friends') czFriendsLoad(); }, 10000);
 
