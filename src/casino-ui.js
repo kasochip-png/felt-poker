@@ -437,6 +437,7 @@ function czSheet(){
     h += '<button data-cz="updates">'+ICO.book+'<b>Update log</b><small>v'+CZ_VER+' · '+esc((CZ_V5?CZ_UPDATES[0]:CZ_UPDATES[1])[2])+(czUpdNew()?' <i class="czdot in"></i>':'')+'</small></button>';
     h += '<button data-cz="sound">'+ICO.bolt+'<b>Sound</b><small>'+(PREF.sound?'On':'Off')+'</small></button>';
     if(CP.me) h += '<button data-c="hilo">'+ICO.cards+'<b>Hi-Lo</b><small>Higher or lower · cash out any time</small></button>';
+    if(CP.me) h += '<button data-c="reddog">'+ICO.cards+'<b>Red Dog</b><small>Will the next card land in between?</small></button>';
     if(CP.me) h += '<button data-c="scratch">'+ICO.cards+'<b>Scratch-offs</b><small>Match three · up to 500×</small></button>';
     if(CP.me) h += '<button data-c="war">'+ICO.cards+'<b>Casino War</b><small>High card wins · chips from your bank</small></button>';
     h += '<button data-cz="bug">'+ICO.book+'<b>Report a bug</b><small>Tell us what broke</small></button>';
@@ -1267,6 +1268,45 @@ function hiloGo(act){
 document.addEventListener('click', function(e){
   var t = e.target.closest && e.target.closest('[data-hlbet]'); if(!t || HL.busy || (HL.st && !HL.st.done)) return;
   HL.bet = +t.getAttribute('data-hlbet'); cRenderModal();
+});
+
+/* ---------- Red Dog (idea #86): casino In-Between with a raise and spread-based payouts ---------- */
+var RD = { bet:10, st:null, busy:false };
+function rdName(x){ return ({14:'Ace',13:'King',12:'Queen',11:'Jack'})[x] || String(x); }
+function rdMsg(r){
+  if(!r) return '';
+  if(!r.done) return 'Spread of '+r.spread+': pays '+(r.spread===1?'5':r.spread===2?'4':r.spread===3?'2':'1')+' to 1. Raise or stand?';
+  if(r.outcome==='trips') return 'Three '+rdName(r.c1)+'s! Paid 11 to 1: +'+fmt(r.back-r.stake);
+  if(r.outcome==='push') return r.c3 ? 'A pair, then a '+rdName(r.c3)+'. Push, your bet comes back.' : 'Cards next to each other. Push, your bet comes back.';
+  if(r.outcome==='win') return 'The '+rdName(r.c3)+' lands in between! Paid '+r.pay+' to 1: +'+fmt(r.back-r.stake);
+  return 'The '+rdName(r.c3)+' misses. −'+fmt(r.stake);
+}
+function rdHTML(err){
+  var bank = CP.me ? CP.me.player.bank : 0, S = RD.st, live = S && !S.done;
+  var h = '<h3>Red Dog</h3><p class="hint">Two cards are dealt. Bet that the third lands between them. The smaller the gap, the bigger the pay.</p>'+err;
+  h += '<div class="warrow"><div><small>Low / High</small><div class="rdpair">'+wrCard(S && S.c1, 1)+wrCard(S && S.c2, 2)+'</div></div><div><small>Third card</small>'+wrCard(S && S.c3, 3)+'</div></div>';
+  if(S) h += '<div class="warmsg">'+esc(rdMsg(S))+'</div>';
+  if(live){
+    h += '<div class="cbtns"><button class="btn gold" data-c="rdraise"'+(RD.busy||bank<S.bet?' disabled':'')+'>Raise · '+fmt(S.bet)+' more</button><button class="btn ghost" data-c="rdstand"'+(RD.busy?' disabled':'')+'>Stand</button></div>';
+  } else {
+    h += '<div class="sbets">'+WR_BETS.map(function(b){ return '<button class="sbet'+(RD.bet===b?' on':'')+'" data-rdbet="'+b+'"'+(b>bank||RD.busy?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
+    h += '<div class="cbtns"><button class="btn gold" data-c="rddeal"'+(RD.busy||RD.bet>bank?' disabled':'')+'>Deal · '+fmt(RD.bet)+'</button><button class="btn ghost" data-c="close">Close</button></div>';
+  }
+  h += '<p class="fine">Bank '+fmt(bank)+'. Gap of 1 pays 5 to 1, 2 pays 4 to 1, 3 pays 2 to 1, 4 or more pays even money. Cards next to each other push. A pair deals a third card: three of a kind pays 11 to 1. Raising doubles your bet; it’s worth it on a gap of 7 or more. Leaving mid-hand stands for you.</p>';
+  return h;
+}
+function rdGo(act){
+  if(RD.busy) return; RD.busy = true; CP.err=''; cRenderModal();
+  cCall('comp.reddog', act==='deal' ? {act:'deal', bet:RD.bet} : {act:act}).then(function(r){
+    RD.busy = false; RD.st = r;
+    if(r.bank!=null && CP.me) CP.me.player.bank = r.bank;
+    if(!r.done) sound('chip'); else if(r.outcome==='win' || r.outcome==='trips') sound('win'); else if(r.outcome==='lose') sound('lose'); else sound('chip');
+    cRenderModal();
+  }).catch(function(e){ RD.busy=false; CP.err=(e&&e.message)||'Couldn’t do that.'; cRenderModal(); });
+}
+document.addEventListener('click', function(e){
+  var t = e.target.closest && e.target.closest('[data-rdbet]'); if(!t || RD.busy || (RD.st && !RD.st.done)) return;
+  RD.bet = +t.getAttribute('data-rdbet'); cRenderModal();
 });
 
 /* ---------- Scratch-offs (idea #113): nine panels, match three amounts to win that amount ---------- */

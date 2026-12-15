@@ -66,6 +66,11 @@ console.log('HI-LO (always take the likelier side, cash out after 3 right)');
     if (h.x > 0) back += h.bet * h.x; }
   near((bet - back) / bet, 1 - 0.97 ** 3, 0.006, 'house edge after three guesses (3% each)'); }
 
+console.log('RED DOG (raise on a spread of 7 or more)');
+{ const R = require('./reddog.js'); let first = 0, net = 0, pushes = 0; const M = 600000;
+  for (let n = 0; n < M; n++) { const h = R.deal(10, k => ri(k)); if (!h.done) R.finish(h, h.spread >= 7); first += 10; net += h.stake - h.back; if (h.outcome === 'push') pushes++; }
+  near(net / first, 0.0278, 0.004, 'house edge per first bet (about 2.8%)'); near(pushes / M, 0.2110, 0.003, 'pushes (next-door cards or an unmatched pair)'); }
+
 console.log('SCRATCH-OFFS (nine panels, three of a kind wins)');
 { const SC = require('./scratch.js'); let paid = 0, back = 0, wins = 0, bad = 0; const M = 400000;
   for (let n = 0; n < M; n++) { const t = SC.ticket(100, k => ri(k)); paid += 100; back += t.win; if (t.win) wins++;

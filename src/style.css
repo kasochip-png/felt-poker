@@ -237,6 +237,7 @@ button{font:inherit;color:inherit}
 .acts{background:linear-gradient(180deg,#0e1522ee,#080c14ee);border:1px solid #e9bd5533;border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 40px #000a;animation:rise .45s var(--spring) both}
 .acts .row{display:flex;gap:8px;flex-wrap:wrap}
 .acts .row .btn{flex:1;min-width:88px}
+html.lefty .acts .row,html.lefty .slider{flex-direction:row-reverse}
 .b-fold{background:linear-gradient(180deg,#5a2321,#3b1513);border-color:#c8302a66;color:#ffc6bd}
 .b-check{background:linear-gradient(180deg,#2a3346,#1a2030);border-color:#ffffff22}
 .b-call{background:linear-gradient(180deg,#1f6a43,#134a2e);border-color:#66f0a855;color:#d6ffe8}
@@ -1220,6 +1221,7 @@ html.look3d body::after{content:'Drag or move the mouse to look · Scroll to pul
 .warrow>div small{color:var(--dim);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
 .warrow .card+.card{margin-top:-30px;transform:translateX(18px)}
 .warmsg{text-align:center;font-weight:700;margin:4px 0 10px}
+.rdpair{display:flex;gap:6px}
 .scgrid{display:grid;grid-template-columns:repeat(3,84px);gap:8px;justify-content:center;margin:8px 0 10px}
 .sccell{height:58px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}
 button.sccell{background:linear-gradient(135deg,#b9b9c2,#8d8d99);color:#3a3a44;border:0;cursor:pointer;font-size:22px}

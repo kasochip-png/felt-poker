@@ -132,6 +132,10 @@ document.addEventListener('click', function(e){
   if(c==='war'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; if(!WR.tie) WR.res=null; CP.err=''; CP.modal='war'; cRenderModal(); return; }
   if(c==='wardeal'){ warGo('deal'); return; }
   if(c==='hilo'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; if(!(HL.st && !HL.st.done)){ HL.st=null; HL.msg=''; } CP.err=''; CP.modal='hilo'; cRenderModal(); return; }
+  if(c==='reddog'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; if(!(RD.st && !RD.st.done)) RD.st=null; CP.err=''; CP.modal='reddog'; cRenderModal(); return; }
+  if(c==='rddeal'){ rdGo('deal'); return; }
+  if(c==='rdraise'){ rdGo('raise'); return; }
+  if(c==='rdstand'){ rdGo('stand'); return; }
   if(c==='scratch'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; if(scDone()){ SC.t=null; } CP.err=''; CP.modal='scratch'; cRenderModal(); return; }
   if(c==='scbuy'){ scBuy(); return; }
   if(c==='scall'){ scReveal(null); return; }
@@ -297,6 +301,8 @@ function cRenderModal(){
     h += warHTML(err);
   } else if(m==='hilo'){
     h += hiloHTML(err);
+  } else if(m==='reddog'){
+    h += rdHTML(err);
   } else if(m==='scratch'){
     h += scratchHTML(err);
   } else if(m==='gifts'){

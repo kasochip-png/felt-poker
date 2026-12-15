@@ -251,6 +251,7 @@ button{font:inherit;color:inherit}
 .acts{background:linear-gradient(180deg,#0e1522ee,#080c14ee);border:1px solid #e9bd5533;border-radius:18px;padding:12px;display:flex;flex-direction:column;gap:10px;box-shadow:0 20px 40px #000a;animation:rise .45s var(--spring) both}
 .acts .row{display:flex;gap:8px;flex-wrap:wrap}
 .acts .row .btn{flex:1;min-width:88px}
+html.lefty .acts .row,html.lefty .slider{flex-direction:row-reverse}
 .b-fold{background:linear-gradient(180deg,#5a2321,#3b1513);border-color:#c8302a66;color:#ffc6bd}
 .b-check{background:linear-gradient(180deg,#2a3346,#1a2030);border-color:#ffffff22}
 .b-call{background:linear-gradient(180deg,#1f6a43,#134a2e);border-color:#66f0a855;color:#d6ffe8}
@@ -1234,6 +1235,7 @@ html.look3d body::after{content:'Drag or move the mouse to look · Scroll to pul
 .warrow>div small{color:var(--dim);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
 .warrow .card+.card{margin-top:-30px;transform:translateX(18px)}
 .warmsg{text-align:center;font-weight:700;margin:4px 0 10px}
+.rdpair{display:flex;gap:6px}
 .scgrid{display:grid;grid-template-columns:repeat(3,84px);gap:8px;justify-content:center;margin:8px 0 10px}
 .sccell{height:58px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}
 button.sccell{background:linear-gradient(135deg,#b9b9c2,#8d8d99);color:#3a3a44;border:0;cursor:pointer;font-size:22px}
@@ -2995,6 +2997,7 @@ function look(k){ return (PREF.look && PREF.look[k]) || LOOK_DEF[k]; }
 function applyLook(){
   var d = document.documentElement; ['felt','rail','back','deck','chips','bg'].forEach(function(k){ d.setAttribute('data-'+k, look(k)); });
   d.classList.toggle('lite', PREF.smooth===true || (PREF.smooth!==false && AUTO_LITE));
+  d.classList.toggle('lefty', !!PREF.lefty);   // idea #239: mirror the action bar for left thumbs
 }
 var AUTO_LITE = !!(window.matchMedia && matchMedia("(pointer:coarse)").matches);   // phones start in smooth mode
 // watch the frame rate; if this device is struggling, switch to smooth mode automatically (can be turned off in ⚙)
@@ -4936,7 +4939,7 @@ function renderModal(room){
     var st = room.settings, host = room.hostId===MY_ID;
     h = '<div class="modal" data-a="close"><div class="box" data-stop="1"><h3>Settings</h3>';
     h += '<div class="pre" style="justify-content:flex-start;margin-bottom:12px">';
-    h += prefBox('sound','Sound effects') + (room.game==='poker' ? prefBox('odds','Show my win odds') : prefBox('hints','Strategy hints') + prefBox('count','Card counter')) + '<label><input type="checkbox" data-pref="smooth"'+((PREF.smooth===true || (PREF.smooth!==false && AUTO_LITE))?' checked':'')+'> Smooth mode (lighter effects, faster)</label>';
+    h += prefBox('sound','Sound effects') + (room.game==='poker' ? prefBox('odds','Show my win odds') : prefBox('hints','Strategy hints') + prefBox('count','Card counter')) + '<label><input type="checkbox" data-pref="smooth"'+((PREF.smooth===true || (PREF.smooth!==false && AUTO_LITE))?' checked':'')+'> Smooth mode (lighter effects, faster)</label>' + prefBox('lefty','Left-handed (flip the action buttons)');
     h += '</div>';
     if(window.FELT_WEB) h += '<p class="fine" style="margin:-4px 0 12px">Playing as <b>'+esc(nameOf(MY_ID))+'</b> · <a href="#" data-a="rename" style="color:var(--gold2)">change name</a></p>';
     if(host && isComp(room)){
@@ -5236,6 +5239,10 @@ document.addEventListener('click', function(e){
   if(c==='war'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; if(!WR.tie) WR.res=null; CP.err=''; CP.modal='war'; cRenderModal(); return; }
   if(c==='wardeal'){ warGo('deal'); return; }
   if(c==='hilo'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; if(!(HL.st && !HL.st.done)){ HL.st=null; HL.msg=''; } CP.err=''; CP.modal='hilo'; cRenderModal(); return; }
+  if(c==='reddog'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; if(!(RD.st && !RD.st.done)) RD.st=null; CP.err=''; CP.modal='reddog'; cRenderModal(); return; }
+  if(c==='rddeal'){ rdGo('deal'); return; }
+  if(c==='rdraise'){ rdGo('raise'); return; }
+  if(c==='rdstand'){ rdGo('stand'); return; }
   if(c==='scratch'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; if(scDone()){ SC.t=null; } CP.err=''; CP.modal='scratch'; cRenderModal(); return; }
   if(c==='scbuy'){ scBuy(); return; }
   if(c==='scall'){ scReveal(null); return; }
@@ -5401,6 +5408,8 @@ function cRenderModal(){
     h += warHTML(err);
   } else if(m==='hilo'){
     h += hiloHTML(err);
+  } else if(m==='reddog'){
+    h += rdHTML(err);
   } else if(m==='scratch'){
     h += scratchHTML(err);
   } else if(m==='gifts'){
@@ -6029,6 +6038,7 @@ function czSheet(){
     h += '<button data-cz="updates">'+ICO.book+'<b>Update log</b><small>v'+CZ_VER+' · '+esc((CZ_V5?CZ_UPDATES[0]:CZ_UPDATES[1])[2])+(czUpdNew()?' <i class="czdot in"></i>':'')+'</small></button>';
     h += '<button data-cz="sound">'+ICO.bolt+'<b>Sound</b><small>'+(PREF.sound?'On':'Off')+'</small></button>';
     if(CP.me) h += '<button data-c="hilo">'+ICO.cards+'<b>Hi-Lo</b><small>Higher or lower · cash out any time</small></button>';
+    if(CP.me) h += '<button data-c="reddog">'+ICO.cards+'<b>Red Dog</b><small>Will the next card land in between?</small></button>';
     if(CP.me) h += '<button data-c="scratch">'+ICO.cards+'<b>Scratch-offs</b><small>Match three · up to 500×</small></button>';
     if(CP.me) h += '<button data-c="war">'+ICO.cards+'<b>Casino War</b><small>High card wins · chips from your bank</small></button>';
     h += '<button data-cz="bug">'+ICO.book+'<b>Report a bug</b><small>Tell us what broke</small></button>';
@@ -6859,6 +6869,45 @@ function hiloGo(act){
 document.addEventListener('click', function(e){
   var t = e.target.closest && e.target.closest('[data-hlbet]'); if(!t || HL.busy || (HL.st && !HL.st.done)) return;
   HL.bet = +t.getAttribute('data-hlbet'); cRenderModal();
+});
+
+/* ---------- Red Dog (idea #86): casino In-Between with a raise and spread-based payouts ---------- */
+var RD = { bet:10, st:null, busy:false };
+function rdName(x){ return ({14:'Ace',13:'King',12:'Queen',11:'Jack'})[x] || String(x); }
+function rdMsg(r){
+  if(!r) return '';
+  if(!r.done) return 'Spread of '+r.spread+': pays '+(r.spread===1?'5':r.spread===2?'4':r.spread===3?'2':'1')+' to 1. Raise or stand?';
+  if(r.outcome==='trips') return 'Three '+rdName(r.c1)+'s! Paid 11 to 1: +'+fmt(r.back-r.stake);
+  if(r.outcome==='push') return r.c3 ? 'A pair, then a '+rdName(r.c3)+'. Push, your bet comes back.' : 'Cards next to each other. Push, your bet comes back.';
+  if(r.outcome==='win') return 'The '+rdName(r.c3)+' lands in between! Paid '+r.pay+' to 1: +'+fmt(r.back-r.stake);
+  return 'The '+rdName(r.c3)+' misses. −'+fmt(r.stake);
+}
+function rdHTML(err){
+  var bank = CP.me ? CP.me.player.bank : 0, S = RD.st, live = S && !S.done;
+  var h = '<h3>Red Dog</h3><p class="hint">Two cards are dealt. Bet that the third lands between them. The smaller the gap, the bigger the pay.</p>'+err;
+  h += '<div class="warrow"><div><small>Low / High</small><div class="rdpair">'+wrCard(S && S.c1, 1)+wrCard(S && S.c2, 2)+'</div></div><div><small>Third card</small>'+wrCard(S && S.c3, 3)+'</div></div>';
+  if(S) h += '<div class="warmsg">'+esc(rdMsg(S))+'</div>';
+  if(live){
+    h += '<div class="cbtns"><button class="btn gold" data-c="rdraise"'+(RD.busy||bank<S.bet?' disabled':'')+'>Raise · '+fmt(S.bet)+' more</button><button class="btn ghost" data-c="rdstand"'+(RD.busy?' disabled':'')+'>Stand</button></div>';
+  } else {
+    h += '<div class="sbets">'+WR_BETS.map(function(b){ return '<button class="sbet'+(RD.bet===b?' on':'')+'" data-rdbet="'+b+'"'+(b>bank||RD.busy?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
+    h += '<div class="cbtns"><button class="btn gold" data-c="rddeal"'+(RD.busy||RD.bet>bank?' disabled':'')+'>Deal · '+fmt(RD.bet)+'</button><button class="btn ghost" data-c="close">Close</button></div>';
+  }
+  h += '<p class="fine">Bank '+fmt(bank)+'. Gap of 1 pays 5 to 1, 2 pays 4 to 1, 3 pays 2 to 1, 4 or more pays even money. Cards next to each other push. A pair deals a third card: three of a kind pays 11 to 1. Raising doubles your bet; it’s worth it on a gap of 7 or more. Leaving mid-hand stands for you.</p>';
+  return h;
+}
+function rdGo(act){
+  if(RD.busy) return; RD.busy = true; CP.err=''; cRenderModal();
+  cCall('comp.reddog', act==='deal' ? {act:'deal', bet:RD.bet} : {act:act}).then(function(r){
+    RD.busy = false; RD.st = r;
+    if(r.bank!=null && CP.me) CP.me.player.bank = r.bank;
+    if(!r.done) sound('chip'); else if(r.outcome==='win' || r.outcome==='trips') sound('win'); else if(r.outcome==='lose') sound('lose'); else sound('chip');
+    cRenderModal();
+  }).catch(function(e){ RD.busy=false; CP.err=(e&&e.message)||'Couldn’t do that.'; cRenderModal(); });
+}
+document.addEventListener('click', function(e){
+  var t = e.target.closest && e.target.closest('[data-rdbet]'); if(!t || RD.busy || (RD.st && !RD.st.done)) return;
+  RD.bet = +t.getAttribute('data-rdbet'); cRenderModal();
 });
 
 /* ---------- Scratch-offs (idea #113): nine panels, match three amounts to win that amount ---------- */

@@ -70,6 +70,11 @@ function sio() {
     r = await b.call('comp.scratch', { price: 100 }); ok(r && r.error, 'scratch-offs are rate limited');
     await sleep(700); r = await b.call('comp.scratch', { price: 7 }); ok(r && r.error, 'odd ticket price refused');
     r = await g.call('comp.scratch', { price: 100 }); ok(r && r.error, 'guests cannot buy scratch-offs');
+    let rdh = null; for (let i = 0; i < 30; i++) { await sleep(450); rdh = await b.call('comp.reddog', { act: 'deal', bet: 10 }); if (rdh && !rdh.done) break; }
+    ok(rdh && !rdh.done && rdh.spread >= 1, 'Red Dog deals a hand that waits for raise or stand: ' + JSON.stringify(rdh));
+    if (rdh && !rdh.done) { await sleep(450); r = await b.call('comp.reddog', { act: 'deal', bet: 10 }); ok(r && r.error, 'no new Red Dog deal mid-hand');
+      await sleep(450); r = await b.call('comp.reddog', { act: 'raise' }); ok(r && r.done && r.stake === 20 && r.bank === rdh.bank - 10 + r.back, 'Red Dog raise doubles the bet and settles: ' + JSON.stringify(r)); }
+    await sleep(450); r = await b.call('comp.reddog', { act: 'stand' }); ok(r && r.error, 'stand with no hand is refused');
     b.close(); g.close();
     a.close();
   } catch (e) { ok(false, 'threw ' + e.message); }
