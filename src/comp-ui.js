@@ -317,7 +317,19 @@ function cRenderModal(){
   var bx = host.querySelector('.box'); if(bx && !(CP.spin && CP.spin.going)) bx.insertAdjacentHTML('afterbegin', '<button class="mx" data-c="close" aria-label="Close">✕</button>');
   var a = $('cAmt'); if(a) a.addEventListener('input', function(){ CP.amt = +a.value; var v=$('cAmtV'); if(v) v.textContent = fmt(CP.amt); });
   var f = $('cAuthM'); if(f) f.addEventListener('submit', function(e){ e.preventDefault(); cModalAuth('signup'); });
+  cFitModal();
 }
+// Games are laid out for a tall screen: on a short one (Chromebooks, laptops with the browser bars) shrink the whole
+// game box to fit instead of hiding the bet buttons below a scroll.
+function cFitModal(){
+  var bx = document.querySelector('#cmodal .m-ng .box'); if(!bx) return;
+  bx.style.zoom = ''; bx.style.maxHeight = 'none'; bx.style.overflow = 'visible';
+  var h = bx.scrollHeight, room = innerHeight - 24, w = innerWidth;
+  var z = Math.max(0.55, Math.min(1, room / h));
+  if(z < 1){ bx.style.zoom = z.toFixed(3); } else { bx.style.maxHeight = ''; bx.style.overflow = ''; }
+  if(w < 560){ bx.style.zoom = ''; bx.style.maxHeight = ''; bx.style.overflow = ''; }   // phones keep scrolling
+}
+window.addEventListener('resize', function(){ if(CP && CP.modal==='ng') cFitModal(); });
 document.addEventListener('click', function(e){ if(e.target && e.target.getAttribute && e.target.getAttribute('data-cbg') && !(CP.spin && CP.spin.going) && !RLT.spinning && !SL.spinning && !(CP.modal==='ng' && NG.busy)){ CP.modal=null; cRenderModal(); } });
 setInterval(function(){ if(CP.me && CP.modal==='wheel' && !(CP.spin && CP.spin.going)) cRenderModal(); }, 30000);
 
