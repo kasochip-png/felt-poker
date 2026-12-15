@@ -151,6 +151,28 @@ ok(pn===null || pn===20, 'normal rule: hitting a post costs double ('+pn+')');
   var B = FE.freshRoom('inbetween','IB2','h0','P0',{ante:10},0); B.round=40; ok(FE.ibAnteNow(B)===10, 'no rising ante unless the host turns it on');
   var D = FE.freshRoom('inbetween','IB3','h0','P0',{ante:10, anteUp:true, comp:true},0); D.round=40; ok(FE.ibAnteNow(D)===10, 'no rising ante on competitive tables');
 })();
+// ideas #5 and #16: bomb pots and ante-only hold'em, played through by bots
+(function(){
+  function run(settings, hands){
+    var st = FE.freshRoom('poker','BP','h',null,Object.assign({startingStack:1000, smallBlind:5, bigBlind:10, botLevel:'mixed', botRebuy:false}, settings),0), now=1, out={bombs:0, flopStarts:0, antes:0, firstLeft:0, hands:0};
+    st.seats[0]=null; for(var i=0;i<5;i++) st.seats[i]=FE.makeBot(st,0,['beginner','regular','expert'][i%3]);
+    for(var h=0;h<hands;h++){
+      var before = st.seats.reduce(function(a,z){ return a+(z?z.stack:0); },0);
+      var r = FE.pokerStart(st, now++); if(r.error) break; out.hands++;
+      if(st.bomb){ out.bombs++; if((st.community||[]).length>=3) out.flopStarts++; }
+      if(settings.anteOnly && st.bettingRound==='preflop'){ out.antes++; if(st.currentBet===0) out.firstLeft++; }
+      var g=0; while(st.phase==='hand'){ if(++g>400){ ok(false,'bomb/ante hand stuck'); return out; } if(st.runout){ FE.runoutStep(st, now++); continue; } var j=st.turnSeat, d=FE.botDecide(st,j), x=FE.pokerAct(st,j,d.type,d.amount,now++); if(x.error){ var Lg=FE.legal(st,j); FE.pokerAct(st,j,Lg&&Lg.canCheck?'check':'fold',0,now++); } }
+      var after = st.seats.reduce(function(a,z){ return a+(z?z.stack:0); },0);
+      if(!settings.comp) ok(after===before, 'chips are conserved ('+JSON.stringify(settings)+' hand '+h+': '+before+' -> '+after+')');
+      ok(!st.seats.some(function(z){ return z && z.stack<0; }), 'no negative stacks');
+    }
+    return out;
+  }
+  var b = run({bombEvery:5}, 60); ok(b.bombs>=8 && b.bombs===b.flopStarts, 'bomb pots come every 5th hand and start on the flop ('+b.bombs+'/'+b.hands+')');
+  var c = run({bombEvery:5, comp:true, stakes:0, maxBuy:1000}, 20); ok(c.bombs===0, 'no bomb pots on competitive tables');
+  var e = run({anteOnly:true}, 60); ok(e.antes>0 && e.firstLeft===e.antes, 'ante-only: no blinds, betting opens at zero ('+e.antes+')');
+  var n = run({}, 10); ok(n.bombs===0, 'no bomb pots unless the host turns them on');
+})();
 // idea #17: the 7-2 game bounty
 function play72(on){
   var R = FE.freshRoom('poker','SD','h0','P0',{startingStack:1000, smallBlind:5, bigBlind:10, sevenDeuce:on},0);
