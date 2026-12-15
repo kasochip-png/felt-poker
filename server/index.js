@@ -44,6 +44,13 @@ app.get('/api/tables', (req, res) => {
   res.set('Cache-Control', 'no-store').json({ tables: out.slice(0, 40), online: io.engine.clientsCount, players: COMP ? COMP.onlineCount() : 0 });
 });
 app.get('/healthz', (req, res) => res.json({ ok: true }));
+// bug reports from the in-game "Report a bug" form. Only works when ADMIN_KEY is set on the server: /bugs?key=ADMIN_KEY
+app.get('/bugs', async (req, res) => {
+  const want = process.env.ADMIN_KEY, got = String(req.query.key || '');
+  const ok = want && got.length === want.length && require('crypto').timingSafeEqual(Buffer.from(got), Buffer.from(want));
+  if (!ok || !COMP) return res.status(404).send('Not found');
+  try { res.set('Cache-Control', 'no-store').json(await COMP.bugs(Math.min(500, +req.query.n || 100))); } catch (e) { res.status(500).send('error'); }
+});
 app.get('/stats', (req, res) => {
   const rooms = [...docs.keys()].filter(k => /^rooms\/[A-Z0-9]+$/.test(k)).length;
   res.json({ online: io.engine.clientsCount, peak: stats.peak, rooms, connects: stats.connects, writes: stats.writes, upMinutes: Math.round((Date.now() - stats.started) / 60000) });
@@ -150,6 +157,7 @@ io.on('connection', socket => {
     if (okDoc(p)) { socket.join('d:' + p); socket.emit('doc', { path: p, data: docs.has(p) ? docs.get(p).data : null }); }
     else if (okCol(p)) { socket.join('c:' + p); socket.emit('col', { path: p, docs: children(p) }); }
   });
+  socket.on('rtt', (x, cb) => { if (typeof cb === 'function') cb(Date.now()); });   // round-trip probe for the ping readout
   socket.on('unsub', p => { if (typeof p === 'string') { socket.leave('d:' + p); socket.leave('c:' + p); } });
   socket.on('disconnect', () => {
     // drop this tab's presence right away so bots/driver hand-off happens fast

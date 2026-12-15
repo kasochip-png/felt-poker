@@ -19,7 +19,7 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
   await sleep(2500); await closeAll(); await sleep(1500); await closeAll();
   // quick travel
   ok(await p.isVisible('#czGo'), 'Go to button shows on the floor');
-  await p.keyboard.press('g'); await sleep(300);
+  await p.keyboard.press('t'); await sleep(300);
   ok(await p.isVisible('#czGoMenu'), 'G opens the Go to menu');
   const n = await p.$$eval('#czGoMenu [data-cz="goto"]', l => l.length); ok(n >= 12, 'menu lists ' + n + ' places');
   await p.click('#czGoMenu [data-k="highlimit"]'); await sleep(900);

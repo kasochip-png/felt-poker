@@ -133,7 +133,7 @@ module.exports = function ({ docs, pushDoc, COMP, children }) {
     const seated = room.seats.filter(Boolean).length, now = Date.now();
     if (now >= w.next) {
       w.next = now + (30000 + Math.random() * 45000) * WS;
-      if (seated < target && room.seats.some(x => !x)) run(path, (cur, t) => { const i = FE.spreadEmpty(cur); if (i < 0) return null; const b = (cur.game === 'poker' && FE.rotateBot(cur, t)) || FE.makeBot(cur, t); b.skill = 'expert'; cur.seats[i] = b; FE.logMsg(cur, b.botName + ' sits down.'); return cur; });
+      if (seated < target && room.seats.some(x => !x)) run(path, (cur, t) => { const i = FE.spreadEmpty(cur); if (i < 0) return null; const b = (cur.game === 'poker' && FE.rotateBot(cur, t)) || FE.makeBot(cur, t); b.skill = 'expert'; cur.seats[i] = b; if (cur.game === 'blackjack' && cur.phase === 'betting') FE.bjBotBet(cur, b); FE.logMsg(cur, b.botName + ' sits down.'); return cur; });
     }
     const calm = room.phase === 'lobby' || room.phase === 'between' || room.phase === 'settled' || room.phase === 'betting' || (room.game === 'inbetween' && room.phase === 'reveal');
     if (now >= w.leave && calm) {
