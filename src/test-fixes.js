@@ -149,6 +149,24 @@ ok(pn===null || pn===20, 'normal rule: hitting a post costs double ('+pn+')');
   var o = deal(true, false, [C(14,'s'), C(11,'s')], 5000); ok(!o.b.seats[0].prog && o.b.progPot===5000, 'no progressive unless you opt in');
   var n = deal(false, true, [C(14,'s'), C(11,'s')], 5000); ok(n.err && !n.b.seats[0].prog, 'no progressive unless the host turns it on');
 })();
+// idea #72: up to 3 boxes a round
+(function(){
+  var b = bjRoom(1); b.settings.multiBox = true; b = FE.bjStartBetting(b,0).state;
+  ok(!FE.bjBoxes(b, 0, 3).error && FE.boxesOf(b, b.seats[0])===3, 'pick 3 boxes');
+  ok(FE.bjBoxes(b, 0, 4).error, 'no more than 3 boxes');
+  ok(FE.bjBet(b, 0, 400).error, 'three boxes of 400 need more than a 1,000 stack');
+  FE.bjBet(b, 0, 50); FE.bjReady(b, 0); var s0 = b.seats[0].stack; b.shoe = FE.buildDeck(6);
+  // deal order: box1, box2, box3, dealer, box1, box2, box3, dealer (cards pop from the end)
+  [C(14,'h'), C(9,'d'), C(7,'h'), C(10,'s'), C(13,'c'), C(10,'c'), C(5,'d'), C(8,'s')].reverse().forEach(function(c){ b.shoe.push(c); });
+  FE.bjDeal(b, 0); var z = b.seats[0];
+  ok(z.hands.length===3 && z.stack===s0-150 && z.hands.every(function(h, k){ return h.bet===50 && h.box===k && h.cards.length===2; }), 'deal takes one bet per box and deals each box two cards');
+  ok(z.hands[0].bj && z.hands[0].done && !z.hands[1].done && b.turn.hand===1, 'a blackjack on box 1 stands; play starts on box 2 ('+FE.bjValue(z.hands[0].cards).total+')');
+  FE.bjAct(b, 0, 'stand', 0); FE.bjAct(b, 0, 'stand', 0);
+  for(var g=0; b.phase==='dealer' && g<20; g++) FE.bjDealerStep(b, 0);
+  ok(b.phase==='settled' && z.hands[0].result==='bj', 'each box settles on its own');
+  var c = bjRoom(1); c = FE.bjStartBetting(c,0).state; ok(FE.bjBoxes(c, 0, 2).error && FE.boxesOf(c, c.seats[0])===1, 'one box unless the host allows more');
+  var d = bjRoom(1); d.settings.multiBox = true; d.settings.comp = true; d = FE.bjStartBetting(d,0).state; d.seats[0].boxes = 3; ok(FE.boxesOf(d, d.seats[0])===1, 'one box on competitive tables');
+})();
 // idea #81: In-Between double or nothing
 (function(){
   function ibWin(opts){
