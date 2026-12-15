@@ -46,7 +46,7 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
     const bank1 = await p.evaluate(() => __felt.cp.me.player.bank), left = await p.evaluate(() => FELT_CASINO.treasure.length);
     ok(bank1 === bank0 + 250 && left === 2, 'picking one up pays +250 and removes it (bank ' + bank0 + ' -> ' + bank1 + ', ' + left + ' left)'); await p.screenshot({ path: out + '/03-golden-chip.png' }); }
   // high-stakes tables land in the salon, the rest on the floor
-  const nums = await p.evaluate(() => { FELT_CASINO.setLive({ tables: [{ comp: true, game: 'poker', stakes: 5, code: 'HI1', people: [{ name: 'Ann' }] }, { comp: true, game: 'poker', stakes: 1, code: 'LO1', people: [{ name: 'Bo' }] }, { comp: true, game: 'blackjack', stakes: 6, code: 'BJH', people: [{ name: 'Cy' }] }] }); return [FELT_CASINO.tableNum('HI1'), FELT_CASINO.tableNum('LO1'), FELT_CASINO.tableNum('BJH')]; });
+  const nums = await p.evaluate(() => { FELT_CASINO.setLive({ tables: [{ comp: true, game: 'poker', stakes: 8, code: 'HI1', people: [{ name: 'Ann' }] }, { comp: true, game: 'poker', stakes: 1, code: 'LO1', people: [{ name: 'Bo' }] }, { comp: true, game: 'blackjack', stakes: 7, code: 'BJH', people: [{ name: 'Cy' }] }] }); return [FELT_CASINO.tableNum('HI1'), FELT_CASINO.tableNum('LO1'), FELT_CASINO.tableNum('BJH')]; });
   ok(nums[0] === 11 && nums[1] === 1 && nums[2] === 13, 'high stakes go upstairs, low stakes stay on the floor (' + nums.join(', ') + ')');
   ok(fails === 0, 'no page errors');
   console.log(fails ? fails + ' FAILED' : 'ALL PASSED');

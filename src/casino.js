@@ -1571,7 +1571,7 @@ const AISLE = 4.8, BACKWAY = -11.2, WALK_Z = 15.6;
 let tableObjs = {}, me = null, meTag = null, mePos = new THREE.Vector3(0, 0, 18), walk = null, myLook = null, myName = 'You', shopFocus = false;
 let pendingLive = null, liveData = null;
 // high stakes: poker 100/200 and up, blackjack 250 and up (indexes into the server's stake lists)
-const HI_STAKES = { poker: 4, blackjack: 4 };
+const HI_STAKES = { poker: 7, blackjack: 7 };   // High Limit salon: 2.5K/5K and 5K/10K blinds, 5K and 10K blackjack
 function isHi(game, k) { return HI_STAKES[game] != null && (k | 0) >= HI_STAKES[game]; }
 function setLive(data) {
   shadowDirty = 2;
@@ -2292,7 +2292,7 @@ function fadeTags() {
   if (bd) { for (const sp of list) sp.visible = false; return; }
   // tags draw over everything, so on the two-story floor only show the ones on the level you're on
   const vl = G5ON ? (me && !camHeld ? (meY > UP5 - 0.6 ? 1 : 0) : (cam.position.y > UP5 + 1.2 ? 1 : 0)) : 0;
-  for (const sp of list) { const d = sp.position.distanceTo(cam.position), a = Math.max(0, Math.min(1, (d - 9.5) / 5, roam ? (27 - d) / 4 : 1)); sp.material.opacity = sp === meTag ? Math.max(a, 0) : a; sp.visible = a > 0.02 && (!G5ON || sp === meTag || (sp.position.y > UP5 + 1 ? 1 : 0) === vl); }
+  for (const sp of list) { const d = sp.position.distanceTo(cam.position), a = Math.max(0, Math.min(1, (d - 9.5) / 5, roam ? (19 - d) / 4 : 1)); sp.material.opacity = sp === meTag ? Math.max(a, 0) : a; sp.visible = a > 0.02 && (!G5ON || sp === meTag || (sp.position.y > UP5 + 1 ? 1 : 0) === vl); }
 }
 function resize() {
   if (!R || !mounted) return;

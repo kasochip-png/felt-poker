@@ -20,7 +20,7 @@ const NG5_SIGNS = [['BACCARAT  Â·  SIC BO', -14.0, 12.4, '#ff9f6b'], ['ARCADE  Â
 STAND.ng = [0, 2.1];
 const NG_TITLE = { baccarat: 'BACCARAT', sicbo: 'SIC BO', plinko: 'PLINKO', crash: 'CRASH', hilo: 'HI-LO', keno: 'KENO', scratch: 'SCRATCH-OFFS', vpoker: 'VIDEO POKER', six: 'MONEY WHEEL', vslot: 'VIDEO SLOTS', race: 'RACE BOOK' };
 const NG_COL = { plinko: '#ff6b9d', crash: '#ffb02e', hilo: '#3ddc84', keno: '#5fb0ff', scratch: '#c38cff', vpoker: '#ffe46b' };
-function ngGroup(L) { const g = tableGroup(L.x, L.z, { kind: 'ng', game: L.game, label: NG_TITLE[L.game] }); return g; }
+function ngGroup(L) { const g = tableGroup(L.x, L.z, { kind: 'ng', game: L.game, label: NG_TITLE[L.game], y: L.y || 0, lvl: L.lvl || 0 }); return g; }
 function ngLabel(txt, col, w, h, sub) {
   return canvasTex(w || 512, h || 128, (g, W, H) => {
     const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#15101c'); gr.addColorStop(1, '#07060a'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
@@ -162,7 +162,7 @@ function vpDraw(c, t) {
 }
 function ngCabinet(L) {
   const g = ngGroup(L), col = NG_COL[L.game], cab = slotMaterials().cab, trim = slotMaterials().trim, Wd = 1.36;
-  decal(M.contact, L.x, L.z, 2.2, 2.0);
+  decal(M.contact, L.x, L.z, 2.2, 2.0, (L.y || 0) + 0.02);
   const box = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 3, r || 0.05);
   const part = (geo, mat, x, y, z, rx) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); if (rx) o.rotation.x = rx; g.add(o); return o; };
   part(box(Wd + 0.06, 0.18, 1.0, 0.04), slotMaterials().well, 0, 0.09, 0);
@@ -224,7 +224,7 @@ function ngVideoPoker(L) {
 // ---------- Money Wheel: an upright Big Six wheel with the real 54-stop order, a leather clapper and chasing bulbs ----------
 function ngSix(L) {
   const g = ngGroup(L), R0 = 1.55, cy = 2.35, GM = window.FELT_GAMES, COL = { '1': '#e9e3d6', '2': '#f2c94c', '5': '#56b4e9', '10': '#c38cff', '20': '#3ddc84', felt: '#e9483f', star: '#1c1e24' };
-  decal(M.contact, L.x, L.z, 4, 3);
+  decal(M.contact, L.x, L.z, 4, 3, (L.y || 0) + 0.02);
   const base = new THREE.Mesh(new RoundedBoxGeometry(2.6, 0.5, 1.2, 4, 0.1), M.wood); base.position.y = 0.25; g.add(base);
   const plinth = new THREE.Mesh(new THREE.BoxGeometry(2.66, 0.04, 1.26), M.gold); plinth.position.y = 0.5; g.add(plinth);
   for (const sx of [-1, 1]) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, cy, 16), M.gold); leg.position.set(sx * 0.6, 0.5 + cy / 2 - 0.25, -0.25); leg.rotation.z = sx * 0.18; g.add(leg); }

@@ -1571,7 +1571,7 @@ const AISLE = 4.8, BACKWAY = -11.2, WALK_Z = 15.6;
 let tableObjs = {}, me = null, meTag = null, mePos = new THREE.Vector3(0, 0, 18), walk = null, myLook = null, myName = 'You', shopFocus = false;
 let pendingLive = null, liveData = null;
 // high stakes: poker 100/200 and up, blackjack 250 and up (indexes into the server's stake lists)
-const HI_STAKES = { poker: 4, blackjack: 4 };
+const HI_STAKES = { poker: 7, blackjack: 7 };   // High Limit salon: 2.5K/5K and 5K/10K blinds, 5K and 10K blackjack
 function isHi(game, k) { return HI_STAKES[game] != null && (k | 0) >= HI_STAKES[game]; }
 function setLive(data) {
   shadowDirty = 2;
@@ -2292,7 +2292,7 @@ function fadeTags() {
   if (bd) { for (const sp of list) sp.visible = false; return; }
   // tags draw over everything, so on the two-story floor only show the ones on the level you're on
   const vl = G5ON ? (me && !camHeld ? (meY > UP5 - 0.6 ? 1 : 0) : (cam.position.y > UP5 + 1.2 ? 1 : 0)) : 0;
-  for (const sp of list) { const d = sp.position.distanceTo(cam.position), a = Math.max(0, Math.min(1, (d - 9.5) / 5, roam ? (27 - d) / 4 : 1)); sp.material.opacity = sp === meTag ? Math.max(a, 0) : a; sp.visible = a > 0.02 && (!G5ON || sp === meTag || (sp.position.y > UP5 + 1 ? 1 : 0) === vl); }
+  for (const sp of list) { const d = sp.position.distanceTo(cam.position), a = Math.max(0, Math.min(1, (d - 9.5) / 5, roam ? (19 - d) / 4 : 1)); sp.material.opacity = sp === meTag ? Math.max(a, 0) : a; sp.visible = a > 0.02 && (!G5ON || sp === meTag || (sp.position.y > UP5 + 1 ? 1 : 0) === vl); }
 }
 function resize() {
   if (!R || !mounted) return;
@@ -2585,7 +2585,6 @@ const LAYOUT5 = [
   { kind: 'table', game: 'roulette', slot: 0, num: 10, x: 12.2, z: -10.5, label: 'ROULETTE' },
   // upstairs in the High Limit salon: executive tables for 100/200 blinds and up (the server's high stakes land here)
   { kind: 'table', game: 'poker', slot: 4, hslot: 0, hi: true, num: 11, x: -42.5, z: -27.5, y: 6, lvl: 1, label: "HIGH LIMIT HOLD'EM" },
-  { kind: 'table', game: 'poker', slot: 5, hslot: 1, hi: true, num: 12, x: -42.5, z: -17, y: 6, lvl: 1, label: "HIGH LIMIT HOLD'EM" },
   { kind: 'table', game: 'blackjack', slot: 2, hslot: 0, hi: true, num: 13, x: -42.5, z: -6.5, y: 6, lvl: 1, label: 'HIGH LIMIT BLACKJACK' }
 ];
 // slot pods: two banks back to back, machines facing out on both sides (how real floors cluster slots)
@@ -4293,7 +4292,7 @@ function chillRooms5() {
 function highLimit5() {
   const sx = -1;
   const floorM = repMat(carpet5('#3a0c14', '#d4a55a', '#5a1620'), 9, 35.5, 3.0);
-  const S = wingShell5(sx, HL5.doors, 'HIGH LIMIT', 'Executive tables · blinds 100/200 and up', '#ffd66b', floorM);
+  const S = wingShell5(sx, HL5.doors, 'HIGH LIMIT', 'Blinds 2.5K/5K and 5K/10K · luck games', '#ffd66b', floorM);
   const { brass, glow } = mat5(), Y = UP5;
   // velvet ropes along the walkway, a host podium by the first door, chandeliers (glow only, no extra lights)
   const host = new THREE.Mesh(new RoundedBoxGeometry(0.7, 1.15, 1.2, 3, 0.08), M.wood); host.position.set(-35.4, Y + 0.58, -25.2); add(shadowy(host)); solids.push({ x: -35.4, z: -25.2, rx: 0.45, rz: 0.7, lvl: 1 });
@@ -4309,10 +4308,17 @@ function highLimit5() {
   }
   // art on the outer wall between the tables, and a quiet bar cart
   for (const z of [-22.3, -11.8, -1.2]) { const fr = new THREE.Mesh(new THREE.BoxGeometry(0.08, 1.5, 2.2), brass); fr.position.set(-47.9, Y + 2.3, z); add(fr); const pc = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 1.3), new THREE.MeshStandardMaterial({ color: [0x1f3a5a, 0x5a1f2a, 0x2a4a2a][Math.abs(Math.round(z)) % 3], roughness: 0.8 })); pc.position.set(-47.85, Y + 2.3, z); pc.rotation.y = Math.PI / 2; add(pc); }
+  // the luck corner between the two tables: a big Money Wheel on the outer wall and three high-limit game cabinets facing it
+  if (window.FELT_GAMES && typeof ngSix === 'function') {
+    const put = (o, ry, stand) => { o.rotation.y = ry; o.updateMatrixWorld(); o.userData.P = o.matrixWorld.clone(); o.userData.lvl = 1; o.userData.stand = stand; o.userData.label = 'HIGH LIMIT ' + (o.userData.label || ''); };
+    put(ngSix({ game: 'six', x: -46.6, z: -17, y: Y, lvl: 1 }), Math.PI / 2, [2.6, 0]);
+    [['crash', -44.6, -20.7, 0], ['plinko', -42.4, -20.7, 0], ['keno', -44.6, -13.3, Math.PI], ['scratch', -42.4, -13.3, Math.PI]].forEach(([gm, x, z, ry]) => put(ngCabinet({ game: gm, x, z, y: Y, lvl: 1 }), ry, [0, ry ? -2.0 : 2.0]));
+    solids.push({ x: -46.8, z: -17, rx: 0.8, rz: 1.4, lvl: 1 }, { x: -43.5, z: -20.8, rx: 1.9, rz: 0.6, lvl: 1 }, { x: -43.5, z: -13.2, rx: 1.9, rz: 0.6, lvl: 1 });
+  }
   // spots where guests stand and watch the high-stakes action
   HL5_SPOTS();
 }
-function HL5_SPOTS() { HL_SPOTS5.length = 0; for (const z of [-27.5, -17, -6.5]) for (const [dx, dz, f] of [[3.6, 2.6, -2.2], [3.6, -2.6, -0.9]]) HL_SPOTS5.push({ x: -42.5 + dx, z: z + dz, face: f }); }
+function HL5_SPOTS() { HL_SPOTS5.length = 0; for (const z of [-27.5, -6.5]) for (const [dx, dz, f] of [[3.6, 2.6, -2.2], [3.6, -2.6, -0.9]]) HL_SPOTS5.push({ x: -42.5 + dx, z: z + dz, face: f }); }
 
 // ---------- upstairs: axe throwing (left gallery) and archery (right gallery) ----------
 function targetTex5(mode) {
@@ -4706,7 +4712,7 @@ const NG5_SIGNS = [['BACCARAT  ·  SIC BO', -14.0, 12.4, '#ff9f6b'], ['ARCADE  �
 STAND.ng = [0, 2.1];
 const NG_TITLE = { baccarat: 'BACCARAT', sicbo: 'SIC BO', plinko: 'PLINKO', crash: 'CRASH', hilo: 'HI-LO', keno: 'KENO', scratch: 'SCRATCH-OFFS', vpoker: 'VIDEO POKER', six: 'MONEY WHEEL', vslot: 'VIDEO SLOTS', race: 'RACE BOOK' };
 const NG_COL = { plinko: '#ff6b9d', crash: '#ffb02e', hilo: '#3ddc84', keno: '#5fb0ff', scratch: '#c38cff', vpoker: '#ffe46b' };
-function ngGroup(L) { const g = tableGroup(L.x, L.z, { kind: 'ng', game: L.game, label: NG_TITLE[L.game] }); return g; }
+function ngGroup(L) { const g = tableGroup(L.x, L.z, { kind: 'ng', game: L.game, label: NG_TITLE[L.game], y: L.y || 0, lvl: L.lvl || 0 }); return g; }
 function ngLabel(txt, col, w, h, sub) {
   return canvasTex(w || 512, h || 128, (g, W, H) => {
     const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#15101c'); gr.addColorStop(1, '#07060a'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
@@ -4848,7 +4854,7 @@ function vpDraw(c, t) {
 }
 function ngCabinet(L) {
   const g = ngGroup(L), col = NG_COL[L.game], cab = slotMaterials().cab, trim = slotMaterials().trim, Wd = 1.36;
-  decal(M.contact, L.x, L.z, 2.2, 2.0);
+  decal(M.contact, L.x, L.z, 2.2, 2.0, (L.y || 0) + 0.02);
   const box = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 3, r || 0.05);
   const part = (geo, mat, x, y, z, rx) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); if (rx) o.rotation.x = rx; g.add(o); return o; };
   part(box(Wd + 0.06, 0.18, 1.0, 0.04), slotMaterials().well, 0, 0.09, 0);
@@ -4910,7 +4916,7 @@ function ngVideoPoker(L) {
 // ---------- Money Wheel: an upright Big Six wheel with the real 54-stop order, a leather clapper and chasing bulbs ----------
 function ngSix(L) {
   const g = ngGroup(L), R0 = 1.55, cy = 2.35, GM = window.FELT_GAMES, COL = { '1': '#e9e3d6', '2': '#f2c94c', '5': '#56b4e9', '10': '#c38cff', '20': '#3ddc84', felt: '#e9483f', star: '#1c1e24' };
-  decal(M.contact, L.x, L.z, 4, 3);
+  decal(M.contact, L.x, L.z, 4, 3, (L.y || 0) + 0.02);
   const base = new THREE.Mesh(new RoundedBoxGeometry(2.6, 0.5, 1.2, 4, 0.1), M.wood); base.position.y = 0.25; g.add(base);
   const plinth = new THREE.Mesh(new THREE.BoxGeometry(2.66, 0.04, 1.26), M.gold); plinth.position.y = 0.5; g.add(plinth);
   for (const sx of [-1, 1]) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, cy, 16), M.gold); leg.position.set(sx * 0.6, 0.5 + cy / 2 - 0.25, -0.25); leg.rotation.z = sx * 0.18; g.add(leg); }

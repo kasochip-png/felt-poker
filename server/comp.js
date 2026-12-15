@@ -30,8 +30,8 @@ function lightning() { const k = wpick(LT_K), out = [], used = new Set(); while 
 const RL_KINDS = ['n', 'red', 'black', 'odd', 'even', 'low', 'high', 'd1', 'd2', 'd3', 'c1', 'c2', 'c3'];
 const RL_MIN = 10, RL_MAX = Infinity;   // no table limit: your bank is the limit
 
-const POKER_STAKES = [[5, 10], [10, 20], [25, 50], [50, 100], [100, 200], [250, 500], [1000, 2000]];
-const BJ_STAKES = [10, 25, 50, 100, 250, 500, 2000];
+const POKER_STAKES = [[5, 10], [10, 20], [25, 50], [50, 100], [100, 200], [250, 500], [1000, 2000], [2500, 5000], [5000, 10000]];   // 7+ = High Limit salon only
+const BJ_STAKES = [10, 25, 50, 100, 250, 500, 2000, 5000, 10000];
 const WHEEL = [100, 150, 200, 250, 300, 400, 500, 750, 1000, 2500];
 const WHEEL_W = [14, 14, 14, 12, 12, 10, 9, 7, 5, 3];
 const SPIN_COOLDOWN = 4 * 3600e3;

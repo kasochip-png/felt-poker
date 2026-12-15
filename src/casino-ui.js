@@ -289,7 +289,7 @@ function czWhat(ud){
     var fr = ((CZ.friends && CZ.friends.friends) || []).filter(function(f){ return f.at && f.at.code===ud.code; }).map(function(f){ return f.name; });
     return t+(S?' · '+S:'')+(ud.nseat ? ' · '+(ud.taken||0)+' of '+ud.nseat+' seated' : '')+(fr.length ? ' · '+fr.slice(0,2).join(' & ')+(fr.length>2?' +'+(fr.length-2):'')+' here' : '')+' · tap to join';
   }
-  return t+(ud.hi ? (ud.game==='blackjack' ? ' · 250 min bet and up' : ' · blinds 100/200 and up') : '')+' · tap to play';
+  return t+(ud.hi ? (ud.game==='blackjack' ? ' · 5K min bet and up' : ' · blinds 2.5K/5K and 5K/10K') : '')+' · tap to play';
 }
 // open-world walking: the casino tells us when we start walking and what we're standing next to
 function czRoam(on){ if(on===false){ CZ.roam=false; czHint(); return; } if(CZ.sheet && CZ.sheet!=='auth'){ czBack(); } CZ.roam = true; czHint(); }
@@ -368,7 +368,7 @@ function czTop(){
 /* ---------- picking things in the casino ---------- */
 // guests walking the floor: lots when it's quiet, fewer as real players come in
 // guests on the floor: a busy casino when only a few friends are on, thinning out as real players fill it (about 120 down to 30)
-function czCrowdFor(n){ n = Math.max(1, n||1); var c = Math.max(10, Math.min(110, 115 - n*5)); return czLite() ? Math.min(c, 35) : c; }   // 1 online: 110 guests, 10: 65, 20: 15, 21+: 10
+function czCrowdFor(n){ n = Math.max(1, n||1); var c = Math.max(10, Math.min(60, 64 - n*3)); return czLite() ? Math.min(c, 35) : c; }   // calmer floor (Kason: a little chaotic): 1 online 60 guests, 10: 34, 18+: 10
 function czPick(ud){
   if(ud.kind==='seat'){ czHover(null); czHint(); return; }   // sitting on a sofa: nothing to open, move to get up
   CZ.sel = ud; czHover(null);
@@ -445,7 +445,7 @@ function czSheet(){
   } else if(s==='game'){
     var ud = CZ.sel||{}, g = CF.game, p = CP.me.player, n = g==='poker' ? C_POKER.length : g==='inbetween' ? C_IB.length : C_BJ.length; if(CF.stakes>=n) CF.stakes=0;
     // the High Limit salon upstairs plays poker at 100/200 and up and blackjack at 250 and up; the floor tables play below that
-    var HIK = (g==='poker'||g==='blackjack') && window.FELT_CASINO && window.FELT_CASINO.v5 ? 4 : 0, k0 = 0, k1 = n;
+    var HIK = (g==='poker'||g==='blackjack') && window.FELT_CASINO && window.FELT_CASINO.v5 ? 7 : 0, k0 = 0, k1 = n;
     if(HIK && !ud.code){ if(ud.hi){ k0 = Math.min(HIK, n-1); } else { k1 = Math.min(HIK, n); } if(CF.stakes<k0) CF.stakes=k0; if(CF.stakes>=k1) CF.stakes=k1-1; }
     var S = cStakes(g, CF.stakes);
     if(!CF.buyin || CF.buyin<S.minBuy || CF.buyin>S.maxBuy) CF.buyin = Math.min(S.def, Math.max(S.minBuy, Math.min(S.maxBuy, p.bank)));
