@@ -3401,6 +3401,8 @@ function createRoom(tries){
     settings = {startingStack:stack, minBet:mn, maxBet:mx, decks:6, turnSeconds:30, autoDeal:true, botLevel:FORM.skill||'mixed', botRebuy:FORM.rebuys!==false, rebuys:FORM.rebuys!==false, listed:!!FORM.listed};
   }
   var code = genCode();
+  // on the web the server deals, runs bots and timers, so a table keeps going when the host's phone locks
+  if(window.FELT_WEB && !/[?&]clientdrive\b/.test(location.search)) settings.srvDrive = true;
   var room = FE.freshRoom(g, code, MY_ID, null, settings, t);
   var nb = FE.clamp(parseInt(FORM.bots,10)||0, 0, room.seats.length-1);
   for(var i=0;i<nb;i++){ var e = FE.spreadEmpty(room); room.seats[e] = FE.makeBot(room, t); }
