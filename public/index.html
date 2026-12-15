@@ -10,7 +10,7 @@
 <meta property="og:description" content="Pull up a chair: Hold'em and Blackjack with friends and bots.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%99%A0%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600;700;800;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;600;700;800;900&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
 <style>
 /*
 VOICE: a private card room after midnight: hushed, rich, a little theatrical.
@@ -1285,6 +1285,9 @@ html.look3d body::after{content:'Drag or move the mouse to look · Scroll to pul
 .knpay{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:center;font-size:11.5px;color:var(--dim);margin:4px 0}
 .knpay b{color:var(--ink)}
 .knpay span.on{color:#ffe9a8;font-weight:800}
+html.streamer .hdr .code,html.streamer .resbox .wait b,html.streamer .czfi b,html.streamer #czOnPop span,html.streamer .seat.myseat .hole,html.streamer .me .myhand{filter:blur(7px);transition:filter .2s}
+html.streamer .hdr .code:hover,html.streamer .resbox .wait b:hover,html.streamer .czfr:hover .czfi b,html.streamer #czOnPop span:hover,html.streamer .seat.myseat:hover .hole,html.streamer .me .myhand:hover{filter:none}
+html.legible body,html.legible button,html.legible input,html.legible select,html.legible textarea{font-family:'Atkinson Hyperlegible',Verdana,Tahoma,sans-serif;letter-spacing:.015em}
 .rlfavs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
 .rlfav{display:inline-flex;align-items:center;gap:2px}
 .rlfavx{background:none;border:0;color:var(--dim);font-size:16px;cursor:pointer;padding:0 4px}
@@ -3137,6 +3140,8 @@ function applyLook(){
   var d = document.documentElement; ['felt','rail','back','deck','chips','bg'].forEach(function(k){ d.setAttribute('data-'+k, look(k)); });
   d.classList.toggle('lite', PREF.smooth===true || (PREF.smooth!==false && AUTO_LITE));
   d.classList.toggle('lefty', !!PREF.lefty);   // idea #239: mirror the action bar for left thumbs
+  d.classList.toggle('streamer', !!PREF.streamer);   // idea #192: blur the room code, friend names and my cards until hovered
+  d.classList.toggle('legible', !!PREF.legible);   // idea #234: easier-to-read font
 }
 var AUTO_LITE = !!(window.matchMedia && matchMedia("(pointer:coarse)").matches);   // phones start in smooth mode
 // watch the frame rate; if this device is struggling, switch to smooth mode automatically (can be turned off in ⚙)
@@ -4381,7 +4386,7 @@ function pokerStage(room){
     var isMe = i2===me, turn = room.phase==='hand' && !room.runout && room.turnSeat===i2;
     var isWin = R && room.phase==='between' && R.winners.some(function(w){ return w.seat===i2; });
     var out = (room.phase==='hand' && (!s2.inHand || s2.folded)) || s2.sittingOut;
-    h += '<div data-si="'+i2+'" class="seat'+(room.runout && !out ? ' live' : '')+(turn?' turn':'')+(out?' out':'')+(isWin?' win':'')+(s2.allIn&&room.phase==='hand'&&!s2.folded?' allin':'')+'" style="left:'+p.x+'%;top:'+p.y+'%">';
+    h += '<div data-si="'+i2+'" class="seat'+(isMe?' myseat':'')+(room.runout && !out ? ' live' : '')+(turn?' turn':'')+(out?' out':'')+(isWin?' win':'')+(s2.allIn&&room.phase==='hand'&&!s2.folded?' allin':'')+'" style="left:'+p.x+'%;top:'+p.y+'%">';
     h += seatBubbles(room, s2, i2);
     // hole cards
     var showHole = s2.cards && s2.inHand && !s2.folded && room.phase!=='lobby' && (room.phase==='hand' || room.phase==='between');
@@ -5091,7 +5096,7 @@ function renderModal(room){
     var st = room.settings, host = room.hostId===MY_ID;
     h = '<div class="modal" data-a="close"><div class="box" data-stop="1"><h3>Settings</h3>';
     h += '<div class="pre" style="justify-content:flex-start;margin-bottom:12px">';
-    h += prefBox('sound','Sound effects') + (room.game==='poker' ? prefBox('odds','Show my win odds') : prefBox('hints','Strategy hints') + prefBox('count','Card counter')) + '<label><input type="checkbox" data-pref="smooth"'+((PREF.smooth===true || (PREF.smooth!==false && AUTO_LITE))?' checked':'')+'> Smooth mode (lighter effects, faster)</label>' + prefBox('lefty','Left-handed (flip the action buttons)');
+    h += prefBox('sound','Sound effects') + (room.game==='poker' ? prefBox('odds','Show my win odds') : prefBox('hints','Strategy hints') + prefBox('count','Card counter')) + '<label><input type="checkbox" data-pref="smooth"'+((PREF.smooth===true || (PREF.smooth!==false && AUTO_LITE))?' checked':'')+'> Smooth mode (lighter effects, faster)</label>' + prefBox('lefty','Left-handed (flip the action buttons)') + prefBox('streamer','Streamer mode (blur the room code, names and my cards until I hover)') + prefBox('legible','Easy-read font');
     h += '</div>';
     if(window.FELT_WEB) h += '<p class="fine" style="margin:-4px 0 12px">Playing as <b>'+esc(nameOf(MY_ID))+'</b> · <a href="#" data-a="rename" style="color:var(--gold2)">change name</a></p>';
     if(host && isComp(room)){
