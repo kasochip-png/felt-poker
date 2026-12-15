@@ -1928,9 +1928,7 @@ function roamStep(t, dt) {
     // blocked by a wall or table: drop the speed into it so you don't keep pushing at full speed when it ends
     if (Math.abs(nx - mePos.x) < Math.abs(vx) * 0.3) MV.vx *= 0.5; if (Math.abs(nz - mePos.z) < Math.abs(vz) * 0.3) MV.vz *= 0.5;
     const moved = Math.hypot(nx - mePos.x, nz - mePos.z); mePos.set(nx, 0, nz);
-    // a gentle step bob that follows how far you actually walked, not the clock
-    MV.stride += moved * 2.3; const bob = Math.abs(Math.sin(MV.stride)) * 0.1 * Math.min(1, spd / 7.5);
-    me.position.set(mePos.x, meY + (pkAir ? 0 : bob), mePos.z);
+    void moved; me.position.set(mePos.x, meY, mePos.z);   // the walk cycle in people.js does the bobbing
     roam.face = d.z > 0.3 || (d.l < 0.01 && spd < 2) ? null : Math.atan2(MV.vx, MV.vz);
   } else if (!flyOn && G5ON && pkWant(mePos.x, mePos.z)) { pkMove(mePos.x, mePos.z, sec); me.position.set(mePos.x, meY, mePos.z); roam.face = null; }
   else { me.position.y = meY + (me.position.y - meY) * 0.8; roam.face = null; }
