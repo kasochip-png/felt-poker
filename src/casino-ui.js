@@ -628,7 +628,7 @@ setInterval(function(){ if(czIsOn() && CP.me){ czTop(); if(CZ.sheet==='wheel' &&
 
 /* ================= ROULETTE (single zero) =================
    In the casino it uses your saved bank (the server spins). From classic FELT it uses free fun chips on this device. */
-var RLT = {chip:25, bets:{}, spinning:false, res:null, fun:false, deg:0, ball:0, last:[]};
+var RLT = {chip:25, bets:{}, spinning:false, res:null, fun:false, deg:0, ball:0, last:[], heat:false};
 var RL_ORDER = [0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
 var RL_RED = [1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36];
 var RL_OUT = [['d1','1st 12'],['d2','2nd 12'],['d3','3rd 12'],['low','1–18'],['even','Even'],['red','Red'],['black','Black'],['odd','Odd'],['high','19–36']];
@@ -657,7 +657,14 @@ function rlWheelSVG(){
   return h;
 }
 function rlChip(v){ return '<span class="rlc">'+(v>=1000?(v/1000)+'K':v)+'</span>'; }
-function rlCell(k, label, cls){ var b = RLT.bets[k]; return '<button class="rlx '+(cls||'')+'" data-rl="'+k+'"'+(RLT.spinning?' disabled':'')+'>'+label+(b?rlChip(b):'')+'</button>'; }
+/* idea #119: hot and cold numbers from your last 100 real-bank spins on this device */
+function rlHist(){ return Array.isArray(PREF.rlHist) ? PREF.rlHist.filter(function(n){ return n>=0 && n<=36; }).slice(0,100) : []; }
+function rlHeat(){ var H = rlHist(), c = {}; H.forEach(function(n){ c[n] = (c[n]||0)+1; }); return {n:H.length, c:c}; }
+function rlHeatStyle(n, HT){ var k = HT.c[n]||0, exp = HT.n/37, d = exp ? Math.max(-1, Math.min(1, (k-exp)/Math.max(1.5, exp))) : 0;
+  var col = d>=0 ? '232,70,50' : '60,130,235'; return ' style="box-shadow:inset 0 0 0 40px rgba('+col+','+(0.12+Math.abs(d)*0.55).toFixed(2)+')" title="'+n+' came up '+k+' time'+(k===1?'':'s')+' in your last '+HT.n+' spins"'; }
+function rlCell(k, label, cls){ var b = RLT.bets[k], st = '';
+  if(RLT.heat && k.indexOf('n:')===0){ var HT = rlHeat(); if(HT.n) st = rlHeatStyle(+k.slice(2), HT); }
+  return '<button class="rlx '+(cls||'')+'" data-rl="'+k+'"'+st+(RLT.spinning?' disabled':'')+'>'+label+(b?rlChip(b):'')+'</button>'; }
 function rlHTML(err){
   var h = '<h3>Roulette'+(RLT.fun?' <small class="dim">· fun chips</small>':'')+'</h3>'+err;
   var res = RLT.res;
@@ -676,6 +683,7 @@ function rlHTML(err){
   var bank = rlBank(), tot = rlTotal();
   h += '<div class="rlchips">'+[10,25,100,500,1000].map(function(v){ return '<button class="rlpick'+(RLT.chip===v?' on':'')+'" data-rlchip="'+v+'"'+(v>bank?' disabled':'')+'>'+rlChip(v)+'</button>'; }).join('')+'</div>';
   h += '<div class="cbtns"><button class="btn gold" data-c="rlspin"'+(RLT.spinning||!tot||tot>bank?' disabled':'')+'>'+(tot?'Spin · '+fmt(tot):'Place a bet')+'</button><button class="btn ghost" data-c="rlclear"'+(RLT.spinning||!tot?' disabled':'')+'>Clear</button></div>';
+  var HT = rlHeat(); h += '<div class="rlheatbar"><button class="sbet'+(RLT.heat?' on':'')+'" data-c="rlheat"'+(HT.n?'':' disabled')+'>'+(RLT.heat?'Hide hot and cold':'Show hot and cold')+'</button><small class="dim">'+(HT.n ? (RLT.heat ? 'Red came up more than usual and blue less, over your last '+HT.n+' spin'+(HT.n===1?'':'s')+'. Every spin is still fresh, so this is for fun.' : 'From your last '+HT.n+' spin'+(HT.n===1?'':'s')+' on this device') : 'Spin a few times to see hot and cold numbers')+'</small></div>';
   h += rlFavHTML(tot, bank);
   h += '<p class="fine">'+(RLT.fun?'Fun chips: '+fmt(bank)+(bank<10?' · <a href="#" data-c="funrefill">get 5,000 more</a>':'')+'. Nothing to win or lose for real.':'Bank '+fmt(bank)+'. Single zero. Numbers pay 35 to 1, dozens and columns 2 to 1, the rest 1 to 1. Table limit 10,000 a spin.')+'</p>';
   return h;
@@ -714,7 +722,7 @@ function rlSpin(){
     if(bw){ bw.style.transition='transform '+dur+'ms cubic-bezier(.2,.55,.2,1)'; bw.style.transform='rotate('+RLT.ball+'deg)'; }
     var tk = 0, ti = setInterval(function(){ if(++tk>12){ clearInterval(ti); return; } sound('chip'); }, 260);
     setTimeout(function(){
-      RLT.spinning = false; RLT.res = res; RLT.last.unshift(res.n); if(RLT.last.length>12) RLT.last.pop();
+      RLT.spinning = false; RLT.res = res; RLT.last.unshift(res.n); if(RLT.last.length>12) RLT.last.pop(); if(!RLT.fun){ var H = rlHist(); H.unshift(res.n); PREF.rlHist = H.slice(0,100); savePref(); }
       if(!RLT.fun && CP.me) CP.me.player.bank = res.bank;
       if(res.win){ sound('win'); if(res.win - res.bet >= 3500 && typeof cinema==='function') cinema('Roulette', res.n+' · +'+fmt(res.win), res.win - res.bet >= 10000 ? 3 : 2); } else sound('lose');
       cRenderModal(); if(!RLT.fun) cCall('comp.me').then(cGotMe).catch(function(){});

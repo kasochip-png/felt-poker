@@ -63,6 +63,7 @@ Kason's top complaints were done first. "#N" below is the bug number in the game
 - Keno (#88): Menu → More games → Keno. Pick 1 to 10 of 80, 20 drawn, bets 10/25/50/100, pay tables return 90 to 93%. src/keno.js, server comp.keno, exact odds checked in odds-audit.
 - The rare live-server failure is fixed: the Hi-Lo check guessed from the wrong reply, so it sometimes guessed higher on an Ace. It now guesses from the dealt card.
 - Streamer mode (#192) and Easy-read font (#234): two new boxes in table Settings. Streamer mode blurs the room code, the code in the lobby, names in the Online list and your own hole cards until you hover. Easy-read switches to Atkinson Hyperlegible (loaded with the other Google fonts) with Verdana as the fallback. Poker hole cards only; blackjack hands aren't blurred.
+- Roulette hot and cold (#119): a "Show hot and cold" button under the roulette board tints each number red (came up more) or blue (less) from your last 100 real-bank spins, kept on this device in PREF.rlHist. Fun-chip spins aren't counted. Hover a number for its count.
 - Still to do from the list: the rest, and a real browser pass on everything above.
 
 ## What's left for the Poker threads

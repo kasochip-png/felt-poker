@@ -1274,6 +1274,7 @@ html.look3d body::after{content:'Drag or move the mouse to look · Scroll to pul
 html.streamer .hdr .code,html.streamer .resbox .wait b,html.streamer .czfi b,html.streamer #czOnPop span,html.streamer .seat.myseat .hole,html.streamer .me .myhand{filter:blur(7px);transition:filter .2s}
 html.streamer .hdr .code:hover,html.streamer .resbox .wait b:hover,html.streamer .czfr:hover .czfi b,html.streamer #czOnPop span:hover,html.streamer .seat.myseat:hover .hole,html.streamer .me .myhand:hover{filter:none}
 html.legible body,html.legible button,html.legible input,html.legible select,html.legible textarea{font-family:'Atkinson Hyperlegible',Verdana,Tahoma,sans-serif;letter-spacing:.015em}
+.rlheatbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0;font-size:11.5px}
 .rlfavs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
 .rlfav{display:inline-flex;align-items:center;gap:2px}
 .rlfavx{background:none;border:0;color:var(--dim);font-size:16px;cursor:pointer;padding:0 4px}

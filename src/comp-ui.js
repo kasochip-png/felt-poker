@@ -192,6 +192,7 @@ document.addEventListener('click', function(e){
   if(c==='rlfavsave'){ rlFavSave(); return; }
   if(c==='rlfav'){ rlFavUse(+t.getAttribute('data-i')); return; }
   if(c==='rlfavdel'){ rlFavDel(+t.getAttribute('data-i')); return; }
+  if(c==='rlheat'){ RLT.heat = !RLT.heat; cRenderModal(); return; }
   if(c==='rlclear'){ RLT.bets={}; RLT.res=null; CP.err=''; cRenderModal(); return; }
   if(c==='funrefill'){ funBank(funBank()+5000); cRenderModal(); toast('+5,000 fun chips'); return; }
   if(c==='funslots'){ SL.fun=true; SL.res=null; CP.err=''; CP.modal='slots'; cRenderModal(); return; }
