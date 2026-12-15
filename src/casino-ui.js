@@ -1014,7 +1014,7 @@ var GRAND = { ver:'5.0', title:'The Grand Update', date:'Monday, Dec 14',
     ['users','Tables come alive','Sit down and other players drift over and join you over the next few minutes. Darts and the bar are free.'],
     ['chip','A fresh start','Everyone starts again at 10,000 chips. The leaderboard in the lounge is wide open.']
   ] };
-function czGrandDue(){ if(/[?&]grand=1/.test(location.search)) return true; if(String(CZ_VER).split('.')[0] < '5' && Date.now() < Date.parse('2026-12-14T06:00:00Z')) return false; try{ return localStorage.getItem('felt.grand')!==GRAND.ver; }catch(e){ return false; } }
+function czGrandDue(){ if(/[?&]grand=1/.test(location.search)) return true; if(navigator.webdriver) return false; if(String(CZ_VER).split('.')[0] < '5' && Date.now() < Date.parse('2026-12-14T06:00:00Z')) return false; try{ return localStorage.getItem('felt.grand')!==GRAND.ver; }catch(e){ return false; } }
 function czGrand(){
   if($('czGrand')) return;
   // signed-out visitors see the new sign-in page first; the splash waits until they're in and any welcome modal is closed

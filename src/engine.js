@@ -1303,7 +1303,7 @@ function ibTurn(st, i, now){
 function ibOdds(st){
   // chances for the third card given what is left in the deck (a player could count it, so this is fair), and what a win pays
   var ib = st.ib; if(!ib) return null;
-  var left = (st.deck||[]), n = left.length, win=0, post=0;
+  var left = (st.deck||[]).filter(function(c){ return c && c.r; }), n = left.length, win=0, post=0;
   left.forEach(function(c){ if(c.r>ib.lo.r && c.r<ib.hi.r) win++; else if(c.r===ib.lo.r || c.r===ib.hi.r) post++; });
   if(!n){ var gap = ib.hi.r-ib.lo.r-1; win = gap*4; post = 6; n = 50; }
   var fair = win ? (n - win + post)/win : 0;   // pays this many to 1 for an even game (a post costs double)
