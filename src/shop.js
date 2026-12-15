@@ -60,7 +60,11 @@
     // FELT Pass rewards: only from the pass, never sold
     { id: 'b_emerald', slot: 'body', name: 'Emerald', price: 0, gift: true, pass: 10, col: '#1f9d55', metal: true },
     { id: 'b_sunset', slot: 'body', name: 'Sunset', price: 0, gift: true, pass: 20, col: '#ff8a3d', glow: true },
-    { id: 'b_onyx', slot: 'body', name: 'Onyx', price: 0, gift: true, pass: 30, col: '#2a2d34', metal: true }
+    { id: 'b_onyx', slot: 'body', name: 'Onyx', price: 0, gift: true, pass: 30, col: '#2a2d34', metal: true },
+    { id: 'b_sapphire', slot: 'body', name: 'Sapphire', price: 0, gift: true, pass: 35, col: '#2f5fd0', metal: true },
+    { id: 'b_rose', slot: 'body', name: 'Rose gold', price: 0, gift: true, pass: 40, col: '#e8a38f', metal: true },
+    { id: 'b_aurora', slot: 'body', name: 'Aurora', price: 0, gift: true, pass: 45, col: '#7af5d2', glow: true },
+    { id: 'b_royal', slot: 'body', name: 'Royal flush', price: 0, gift: true, pass: 50, col: '#ffcf4a', glow: true, metal: true }
   ];
   // the nine presents under the tree: the same nine for everyone, opened one a day in any order
   // rewards for bringing friends: chips plus a body you can only get this way
@@ -69,14 +73,47 @@
     { item: 'h_santa' }, { chips: 2500 }, { item: 'e_antlers' }, { item: 'b_frost' }, { chips: 5000 },
     { item: 'x_penguin' }, { item: 'x_xscarf' }, { item: 'h_elf' }, { chips: 10000 }
   ];
-  // FELT Pass: XP from playing fills tiers; each tier has a reward. 400 XP a tier, 30 tiers a season.
-  // r: chips | spin (free Grand Wheel spins) | box (lucky boxes) | item
-  var PASS = { per: 400, tiers: [
-    { chips: 1000 }, { spin: 1 }, { box: 1 }, { item: 'h_cap' }, { chips: 2500 }, { box: 1 }, { item: 'f_shades' }, { spin: 1 }, { chips: 3000 }, { item: 'b_emerald' },
-    { box: 1 }, { item: 'x_bow' }, { spin: 1 }, { chips: 5000 }, { item: 'h_cowboy' }, { box: 2 }, { item: 'e_horns' }, { spin: 1 }, { chips: 7500 }, { item: 'b_sunset' },
-    { box: 1 }, { item: 'x_chain' }, { spin: 2 }, { chips: 10000 }, { item: 'h_top' }, { box: 2 }, { item: 'x_cape' }, { spin: 2 }, { chips: 20000 }, { item: 'h_crown', also: 'b_onyx' }
-  ], xp: { hand: 15, win: 15, round: 10, slot: 3, spin: 5, roll: 5, daily: 150, gift: 50, darts: 1 } };
+  // FELT Pass: XP from playing fills tiers; each tier has a reward. 500 XP a tier, 50 tiers a season,
+  // then a bonus lucky box every 1,000 XP after that so XP never goes to waste.
+  // r: chips | spin (free Grand Wheel spins) | box (lucky boxes) | item (+ also)
+  var PASS = { per: 500, bonusPer: 1000, tiers: [
+    { chips: 1000 }, { spin: 1 }, { box: 1 }, { item: 'h_cap' }, { chips: 2500 },
+    { box: 1 }, { item: 'f_shades' }, { spin: 1 }, { chips: 3000 }, { item: 'b_emerald' },
+    { box: 1 }, { item: 'x_bow' }, { spin: 1 }, { chips: 5000 }, { item: 'h_cowboy' },
+    { box: 2 }, { item: 'e_horns' }, { spin: 1 }, { chips: 7500 }, { item: 'b_sunset' },
+    { box: 1 }, { item: 'p_sparkler' }, { spin: 2 }, { chips: 10000 }, { item: 'h_top' },
+    { box: 2 }, { item: 'x_chain' }, { spin: 2 }, { chips: 12500 }, { item: 'b_onyx' },
+    { box: 2 }, { item: 'f_monocle' }, { spin: 2 }, { chips: 15000 }, { item: 'b_sapphire' },
+    { box: 2 }, { item: 'x_cape' }, { spin: 3 }, { chips: 20000 }, { item: 'b_rose' },
+    { box: 3 }, { item: 'p_trophy' }, { spin: 3 }, { chips: 25000 }, { item: 'b_aurora' },
+    { box: 3 }, { item: 'x_parrot' }, { spin: 5 }, { chips: 50000 }, { item: 'h_crown', also: 'b_royal' }
+  ], xp: { hand: 15, win: 15, round: 10, slot: 3, spin: 5, roll: 5, daily: 150, gift: 50, darts: 1, wheel: 20 } };
+  // Missions: three a day (one can be swapped) and one a week. Finishing one pays its XP right away.
+  var MISSIONS = [
+    { id: 'hands', kind: 'hand', n: 10, xp: 200, text: 'Play 10 hands of Hold’em' },
+    { id: 'pwin', kind: 'pwin', n: 3, xp: 250, text: 'Win 3 Hold’em pots' },
+    { id: 'bj', kind: 'bj', n: 8, xp: 200, text: 'Play 8 rounds of blackjack' },
+    { id: 'ib', kind: 'ib', n: 6, xp: 200, text: 'Play 6 rounds of In-Between' },
+    { id: 'slot', kind: 'slot', n: 15, xp: 150, text: 'Spin the slots 15 times' },
+    { id: 'rl', kind: 'rl', n: 5, xp: 150, text: 'Play 5 spins of roulette' },
+    { id: 'cr', kind: 'cr', n: 8, xp: 150, text: 'Roll the craps dice 8 times' },
+    { id: 'skill', kind: 'skill', n: 3, xp: 200, text: 'Play 3 rounds of darts, axes or archery' },
+    { id: 'wheel', kind: 'wheel', n: 1, xp: 100, text: 'Spin the Grand Wheel' }
+  ];
+  var WEEKLY = [
+    { id: 'w_any', kind: 'any', n: 100, xp: 1500, text: 'Play 100 hands or rounds at any table' },
+    { id: 'w_pwin', kind: 'pwin', n: 25, xp: 1500, text: 'Win 25 Hold’em pots' },
+    { id: 'w_skill', kind: 'skill', n: 15, xp: 1200, text: 'Play 15 rounds of darts, axes or archery' }
+  ];
+  function seedPick(seed, list, k, skip) {
+    var h = 0, s = String(seed); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
+    var pool = list.filter(function (m) { return !skip || skip.indexOf(m.id) < 0; }), out = [];
+    while (out.length < k && pool.length) { h = (h * 1103515245 + 12345) >>> 0; out.push(pool.splice(h % pool.length, 1)[0].id); }
+    return out;
+  }
   function passLevel(xp) { return Math.min(PASS.tiers.length, Math.floor((xp || 0) / PASS.per)); }
+  // bonus boxes earned past the last tier
+  function passBonus(xp) { return Math.max(0, Math.floor(((xp || 0) - PASS.tiers.length * PASS.per) / PASS.bonusPer)); }
   var SLOTS = [
     { key: 'body', name: 'Color' }, { key: 'hat', name: 'Hats' }, { key: 'ears', name: 'Ears' },
     { key: 'face', name: 'Face' }, { key: 'extra', name: 'Extras' }, { key: 'hand', name: 'Props' }
@@ -98,6 +135,6 @@
     });
     return out;
   }
-  var api = { PASS: PASS, passLevel: passLevel, ITEMS: ITEMS, SLOTS: SLOTS, BY: BY, GIFTS: GIFTS, REF_MILES: REF_MILES, defaultLook: defaultLook, cleanLook: cleanLook };
+  var api = { PASS: PASS, passLevel: passLevel, passBonus: passBonus, MISSIONS: MISSIONS, WEEKLY: WEEKLY, seedPick: seedPick, ITEMS: ITEMS, SLOTS: SLOTS, BY: BY, GIFTS: GIFTS, REF_MILES: REF_MILES, defaultLook: defaultLook, cleanLook: cleanLook };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_SHOP = api;
 })(this);

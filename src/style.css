@@ -1180,3 +1180,27 @@ button.crx:active:not(:disabled){transform:scale(.97)}
 .cznotice .livedot{flex:none;background:#e8c46a;box-shadow:0 0 0 3px #e8c46a33}
 .cznotice button{flex:none;margin-left:4px;height:28px;padding:0 12px;border-radius:8px;border:1px solid #e8c46a66;background:#e8c46a1a;color:#f3e6c4;font:inherit;font-weight:700;cursor:pointer}
 .cznotice button:hover{background:#e8c46a33}
+/* FELT Pass v2: level ring, missions, 50-tier track */
+.pshero{display:flex;gap:16px;align-items:center;margin-bottom:6px}
+.pshtx{flex:1;min-width:0}.pshtx h3{margin:2px 0 8px}
+.psring{--p:0;flex:none;width:84px;height:84px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  background:radial-gradient(closest-side,#141018 76%,transparent 78% 100%),conic-gradient(#e9c98a calc(var(--p)*1%),#7fe0d6 calc(var(--p)*1%),#ffffff18 0);box-shadow:0 0 0 1px #e9c98a55,0 10px 30px #e9c98a22}
+.psring b{font:700 30px Cinzel,serif;color:#ffe2a0;line-height:1}.psring small{font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:#cfc8b8}
+.ps2x{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:10px;background:linear-gradient(90deg,#ff8a3d,#e9bd55);color:#1a1206;font-weight:800;font-size:10px;letter-spacing:.06em;animation:cmbP 2s infinite}
+.psh2{display:flex;justify-content:space-between;align-items:baseline;margin:14px 0 6px;border-bottom:1px solid #ffffff14;padding-bottom:4px}
+.psh2 b{font:700 14px Cinzel,serif;color:#ffe2a0;letter-spacing:.04em}.psh2 small{color:#9d978b;font-size:11px}
+.psms{display:grid;gap:6px}
+.psm{padding:8px 10px;border-radius:10px;background:#ffffff0a;border:1px solid #ffffff12}
+.psm.wk{border-color:#7fe0d655;background:linear-gradient(90deg,#7fe0d612,#ffffff08)}
+.psm.done{opacity:.6}.psm.done .psmb i{background:#4fd1a5}
+.psmt{display:flex;justify-content:space-between;gap:8px;font-size:13px}.psmt span{color:#cfc8b8;font-weight:700;white-space:nowrap}
+.psmb{height:5px;border-radius:4px;background:#ffffff14;overflow:hidden;margin:6px 0 4px}.psmb i{display:block;height:100%;background:linear-gradient(90deg,#e9c98a,#7fe0d6)}
+.psmx{display:flex;justify-content:space-between;align-items:center}.psmx em{font-style:normal;font-size:11px;color:#ffd77a;font-weight:700}
+.psmx .lnk{background:none;border:0;color:#7fe0d6;font-size:11px;font-weight:700;cursor:pointer;padding:0}
+.pstrack{grid-template-columns:repeat(5,1fr)}
+@media (max-width:620px){.pstrack{grid-template-columns:repeat(3,1fr)}}
+.pst.big{background:linear-gradient(180deg,#3a2c0c66,#ffffff08);border-color:#e9c98a66}
+.pst.big .pstn{color:#ffd77a}
+.pst.bonus{grid-column:1/-1;flex-direction:row;justify-content:center;gap:12px;background:linear-gradient(90deg,#7fe0d614,#e9c98a14)}
+.pst em.lk{color:#9d978b;font-weight:600}
+.psrates{margin-top:12px;font-size:12px;color:#cfc8b8}.psrates summary{cursor:pointer;color:#ffe2a0;font-weight:700}.psrates p{margin:6px 0 0;line-height:1.5}
