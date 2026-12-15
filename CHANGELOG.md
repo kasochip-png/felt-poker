@@ -2,6 +2,14 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.3 · The Turf Club (Dec 15, 2026)
+- Lobby rebuild batch 1: Turf Club window wall with a floodlit race track running the server's shared race (g.race), VIP Overlook mezzanine, four-sided jumbotron, eight themed slot banks, Big Wins marquee (felt.wins).
+- Games: 5-reel video slots (4 themes), casino-wide MEGAPOT (felt_kv), horse racing at the Race Book.
+- Boutique batch 3: expressions, suits, celebrations (V).
+- Seated view behind your own chair with your character drawn in it; natural walk cycle; menu fixes from the idea list.
+- Moderator tools for the owner account (give/take chips, ban, remove, online list, fly; server-checked, e2e/mod.js). Explicit usernames removed at boot (kept in felt_kv removed_accounts) and refused at sign-up.
+- Fixes: slots threw after taking the bet (Lucky 10 time), In-Between odds with hidden decks.
+
 ## v5.2 · A real casino floor (Dec 15, 2026)
 - Lobby: poker pit moved to the center; blackjack/In-Between in a Table Games room; High Limit salon and Chill Rooms 1-3 in the upstairs wings; T = Go to (FELT_CASINO.goTo); golden chips (comp.treasure, 3 a day).
 - New games: baccarat, sic bo, video poker, keno, hi-lo, plinko, crash, scratch-offs, money wheel, spin packs (src/games.js, server/games.js).
