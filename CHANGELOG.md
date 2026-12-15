@@ -17,6 +17,7 @@ The same notes appear in the game under **Menu → Update log**.
 - Report a bug: Menu → Report a bug (signed in or guest, 5 per hour). Saved to felt_bugs (Postgres) or the bank file, logged as BUG REPORT, readable at /bugs?key=ADMIN_KEY when ADMIN_KEY is set.
 - e2e/live-server.js checks all of this with no browser.
 - New games: Casino War, Hi-Lo, Red Dog, Baccarat, Sic Bo, Keno, Three Card Poker, Let It Ride, Ultimate Texas Hold'em, Crash, Video Poker (Jacks or Better), Plinko and Scratch-offs (Menu → More games, real bank).
+- Game odds: a new menu page shows how much each game pays back over time.
 - Blackjack: a Bust bonus side bet the host can turn on. The more cards the dealer busts with, the bigger the pay, up to 250 to 1.
 - Pull Tabs: tear open five windows on a cardstock ticket. Three of a kind wins up to 500 times the ticket.
 - Pai Gow Poker: split seven cards into a High and a Low hand, with a one-tap House way.

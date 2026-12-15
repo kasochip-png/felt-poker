@@ -440,6 +440,7 @@ function czSheet(){
     h += '<button data-cz="sound">'+ICO.bolt+'<b>Sound</b><small>'+(PREF.sound?'On':'Off')+'</small></button>';
     if(CP.me) h += '<button data-c="games">'+ICO.cards+'<b>More games</b><small>Baccarat, video poker, Hi-Lo, Plinko and more</small></button>';
     h += '<button data-c="train">'+ICO.book+'<b>Practice</b><small>Card counting · who wins?</small></button>';
+    h += '<button data-cz="odds">'+ICO.list+'<b>Game odds</b><small>How much each game pays back</small></button>';
     if(CP.me) h += '<button data-cz="limit">'+ICO.lock+'<b>Daily limit</b><small>'+(CZ.lim && CZ.lim.n ? fmt(CZ.lim.n)+' chips a day' : 'Set a loss limit')+'</small></button>';
     h += '<button data-cz="bug">'+ICO.book+'<b>Report a bug</b><small>Tell us what broke</small></button>';
     if(CP.me) h += '<button data-cz="logout">'+ICO.lock+'<b>Sign out</b><small>'+esc(CP.me.player.name)+'</small></button>';
@@ -453,6 +454,11 @@ function czSheet(){
     h += '<h3>Report a bug</h3><p class="hint">What happened, and what were you doing? We read every report.</p>'+err;
     h += '<textarea id="czBug" class="czbug" maxlength="1500" rows="6" placeholder="Example: I sat at blackjack table 3 and my cards never showed up."></textarea>';
     h += '<div class="cbtns"><button class="btn gold" data-cz="bugsend"'+(CZ.bugBusy?' disabled':'')+'>'+(CZ.bugBusy?'Sending…':'Send report')+'</button><button class="btn ghost" data-cz="menu">Back to menu</button></div>';
+  } else if(s==='odds'){   // idea #306: what every game pays back, from the odds audit (src/odds-audit.js)
+    h += '<h3>Game odds</h3><p class="hint">How many chips of every 100 bet come back over time. The rest is the house edge. Results swing a lot in the short run.</p>';
+    h += '<div class="czodds">'+CZ_ODDS.map(function(g){ return '<div class="czoddrow"><b>'+esc(g[0])+'</b><span>'+esc(g[1])+'</span><em>'+esc(g[2])+'</em></div>'; }).join('')+'</div>';
+    h += '<p class="fine">Poker pots are between players, so there is no house edge there. Checked by FELT’s odds audit, which plays millions of simulated hands. Chips only, never real money.</p>';
+    h += '<div class="cbtns"><button class="btn ghost" data-cz="menu">Back to menu</button></div>';
   } else if(s==='limit'){   // idea #208: self-set daily loss limit (server enforced)
     var LM = CZ.lim || {}, pendTxt = LM.pend ? (LM.pend.n ? 'Changes to '+fmt(LM.pend.n) : 'Turns off')+' on '+new Date(LM.pend.at).toLocaleString([], {weekday:'short', hour:'numeric', minute:'2-digit'})+'.' : '';
     h += '<h3>Daily loss limit</h3><p class="hint">Stop yourself from losing more than this many chips in one day (midnight to midnight, Central time). Lowering it works right away. Raising it or turning it off takes 24 hours, so a bad night can’t talk you out of it.</p>'+err;
@@ -610,6 +616,7 @@ document.addEventListener('click', function(e){
   if(c==='fnx'){ CZFN = null; czFnPaint(); return; }
   if(c==='menu'){ if(CZ.sheet==='shop') czBack(); CZ.sheet = CZ.sheet==='menu' ? null : 'menu'; czRender(); return; }
   if(c==='theme'){ CZ.sheet='theme'; czRender(); return; }
+  if(c==='odds'){ CZ.sheet='odds'; CP.err=''; czRender(); return; }
   if(c==='limit'){ CZ.sheet='limit'; CP.err=''; czRender(); cCall('comp.limit', {}).then(function(r){ CZ.lim = r; czSheet(); }).catch(function(){}); return; }
   if(c==='limitsave' || c==='limitoff'){ var lv = c==='limitoff' ? 0 : Math.round(+(($('czLim')||{}).value||0)); if(c==='limitsave' && !lv){ CP.err='Type a number of chips, or press Turn off.'; czSheet(); return; }
     cCall('comp.limit', {set:lv}).then(function(r){ var was = CZ.lim; CZ.lim = r; CP.err=''; czSheet(); toast(r.pend ? 'Saved. That change starts in 24 hours.' : (r.n ? 'Daily limit set to '+fmt(r.n)+' chips.' : 'No daily limit.')); }).catch(function(er){ CP.err = (er && er.message) || 'Could not save. Try again.'; czSheet(); }); return; }
@@ -898,6 +905,29 @@ function whatsNewHTML(){
 /* ---------- update log ("update book") ---------- */
 // 5.0 lands with the Grand Update at midnight CT (06:00 UTC, Monday Dec 14); before that the log still shows 4.11
 var CZ_V5 = Date.now() >= Date.parse('2026-12-14T06:00:00Z') || /[?&]v5=1/.test(location.search);
+// idea #306: chips back per 100 bet over time, rounded from src/odds-audit.js (best or simple strategy where it matters)
+var CZ_ODDS = [
+  ['Blackjack', '99.5', 'basic strategy · Bust bonus 93 to 94'],
+  ['Baccarat', '98.9', 'Banker · Player 98.8 · Tie 85.6'],
+  ['Craps', '98.6', 'Pass and Don’t Pass · place 6 and 8 98.5 · props 83 to 91'],
+  ['Ultimate Hold’em', '97.8', 'best play · Trips 98.1'],
+  ['Plinko', '97.5', 'every row count and risk'],
+  ['Pai Gow Poker', '97.3', 'house way'],
+  ['Roulette', '97.3', 'single zero, every bet'],
+  ['Video Poker', '97.3', 'Jacks or Better 8/5, best play'],
+  ['Red Dog', '97.2', 'raise on a spread of 7 or more'],
+  ['Sic Bo', '97.2', 'Small and Big · others 83 to 92'],
+  ['Casino War', '97.1', 'go to war on a tie'],
+  ['Hi-Lo', '97', 'each guess'],
+  ['Three Card Poker', '96.6', 'Ante and Play · Pair Plus 97.7'],
+  ['Let It Ride', '96.5', 'best play'],
+  ['Crash', '96.5', 'any cash-out target'],
+  ['Slots', '93.4', 'all reels'],
+  ['In-Between', '93', 'the 5% priced into the odds, plus rounding'],
+  ['Scratch-offs', '93', 'any ticket'],
+  ['Keno', '90 to 93', 'depends on how many numbers you pick'],
+  ['Pull Tabs', '91', 'any ticket']
+];
 var CZ_VER = CZ_V5 ? '5.1' : '4.11';
 var CZ_UPDATES = [
   ['5.1','Dec 14, 2026','Jump, climb and play together',['Press Space to jump. The new Sky Run spirals up around the Grand Wheel: climb giant cards, chips, dice and gold bars to the summit trophy. Two checkpoints (C takes you back), a timer and a top-10 board.','The stairs work: both staircases end on a landing that walks straight onto the balcony.','Guests have arms and legs now, really sit at poker, blackjack, roulette and the slots, and play their hands. The poker room stays busy, and when a bot joins your table a guest walks over and takes the seat.','Lucky 10: the first 10 minutes of every hour, sevens land more often on the slots.','Big wins are announced to the whole casino.','Report a bug from the menu. Every report reaches us.','Look around from your seat and scroll to pull back over the whole floor.','Much smoother on Chromebooks, faster reconnects, and a Rejoin bar if you close the tab mid-game.','Games checked end to end: In-Between bets from the minimum up to 50x with posted odds and a jackpot, blackjack chips start at the table minimum, clearer slot payouts.']],

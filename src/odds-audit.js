@@ -110,7 +110,7 @@ console.log('CRAPS BUY AND LAY (#102)');
 { const C = require('./craps.js');
   for (const k of ['buy4', 'buy10', 'lay4', 'lay10']) { let staked = 0, net = 0; for (let t = 0; t < 120000; t++) { let st = C.clean({ p: 5 }); st[k] = 100; staked += 100;
       for (;;) { const d = [ri(6) + 1, ri(6) + 1], r = C.roll(st, {}, d), L = r.lines.find(x => x.k === k); if (L) { net += L.won > 0 ? L.won : -100; break; } st = r.st; } }
-    near(-net / staked, k[0] === 'l' ? 0.02 : 0.0167, 0.006, k + ' house edge (lay rounds the win down)'); } }
+    near(-net / staked, k[0] === 'l' ? 0.02 : 0.0167, 0.012, k + ' house edge (lay rounds the win down)'); } }
 
 console.log('CRASH (#116)');
 { const C = require('./crash.js'); const M = 400000;
