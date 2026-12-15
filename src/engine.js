@@ -478,6 +478,7 @@ function pokerStart(st, now){
   st.sbSeat=sb; st.bbSeat=bb; st.bomb = false;
   logMsg(st, '— Hand #'+st.handNumber+' — '+seatName(st,st.dealerSeat)+' has the button.');
   var casualRule = !st.settings.comp;
+  if(aofOn(st)) casualRule = false;   // all-in or fold always plays with blinds
   if(casualRule && isBomb(st)){
     // idea #5: bomb pot. Everyone puts in BOMB_X big blinds, there is no preflop betting, and action starts on the flop.
     var bx = st.settings.bigBlind*BOMB_X; st.bomb = true;
@@ -514,7 +515,8 @@ function post(st, i, amt, label, now){
   markAction(st, i, label+' '+fmt(a), now);
 }
 // idea #13: cap-limit hold'em. capBB big blinds is the most anyone can put in during one hand; reaching it is like being all-in.
-function capOf(st){ var c = +st.settings.capBB||0; return (c>0 && !st.settings.comp) ? c*(st.settings.bigBlind||1) : Infinity; }
+function capOf(st){ var c = +st.settings.capBB||0; return (c>0 && !st.settings.comp && !aofOn(st)) ? c*(st.settings.bigBlind||1) : Infinity; }
+function aofOn(st){ return !!(st.settings && st.settings.aof && !st.settings.comp); }
 function capLeft(st, s){ return Math.max(0, capOf(st) - (s.contributed||0)); }
 function capped(st, s){ return capOf(st)!==Infinity && (s.contributed||0) >= capOf(st); }
 function setTurn(st, i, now){ st.turnSeat=i; st.turnStartedAt=now; st.turnId=(st.turnId||0)+1; }
@@ -531,7 +533,12 @@ function legal(st, i){
   // if everyone else is all-in, raising is pointless; allow only call/fold
   if(others===0) canRaise = false;
   var minTo = Math.min(maxTo, st.currentBet + st.minRaise);
-  return {toCall:Math.min(toCall, s.stack), canCheck:toCall===0, canRaise:canRaise, minTo:minTo, maxTo:maxTo, isBet:st.currentBet===0};
+  if(aofOn(st)){
+    // idea #11: all-in or fold. The only bet is all-in; a call is allowed only against a shove (never a limp).
+    var shoved = st.bettingRound!=='preflop' || st.currentBet > (st.settings.bigBlind||0);
+    return {toCall:Math.min(toCall, s.stack), canCheck:toCall===0, canCall:toCall>0 && shoved, canRaise:canRaise, minTo:maxTo, maxTo:maxTo, isBet:st.currentBet===0, aof:true};
+  }
+  return {toCall:Math.min(toCall, s.stack), canCheck:toCall===0, canCall:toCall>0, canRaise:canRaise, minTo:minTo, maxTo:maxTo, isBet:st.currentBet===0};
 }
 
 function readOf(st, s){
@@ -560,6 +567,7 @@ function pokerAct(st, i, type, amount, now){
   var s = st.seats[i];
   if((type==='raise'||type==='bet'||type==='allin') && !L.canRaise) return {error:'You can only call or fold here.'};
   if(type==='check' && !L.canCheck) return {error:'There is a bet to call.'};
+  if(L.aof){ if(type==='raise' || type==='bet') type = 'allin'; if(type==='call' && !L.canCheck && !L.canCall) return {error:'All-in or fold only at this table.'}; }
   noteAction(st, i, type, L);
   if(type==='fold'){
     s.folded=true; s.acted=true; markAction(st,i,'Fold',now); logMsg(st, seatName(st,i)+' folds.');
@@ -984,6 +992,16 @@ function expertDecide(st, i, rnd){
   return {type:'fold'};
 }
 function botDecide(st, i, rnd){
+  var d = botDecide0(st, i, rnd), L = legal(st, i);
+  if(!d || !L || !L.aof) return d;
+  var s = st.seats[i], pc = s.cards ? prePct(s.cards) : 0.5, pre = st.bettingRound==='preflop';
+  if(d.type==='raise' || d.type==='bet' || d.type==='allin') return L.canRaise ? {type:'allin'} : (L.canCall ? {type:'call'} : {type: L.canCheck ? 'check' : 'fold'});
+  if(d.type==='call' && !L.canCheck && !L.canCall) return (pre && pc < 0.22 && L.canRaise) ? {type:'allin'} : {type:'fold'};
+  if(d.type==='call' && L.canCall && pre && pc > 0.3) return {type:'fold'};   // calling a shove needs a real hand
+  if(d.type==='check' && pre && L.canRaise && pc < 0.12) return {type:'allin'};
+  return d;
+}
+function botDecide0(st, i, rnd){
   rnd = rnd || Math.random;
   var s = st.seats[i], L = legal(st,i); if(!L) return null;
   if(skillOf(st, s)==='expert' && st.bettingRound!=='preflop' && s.cards){
@@ -1543,7 +1561,7 @@ function ibBotDecide(st, i, rnd){
 }
 
 return {
-  RAISE_CAP:RAISE_CAP, IB_SEATS:IB_SEATS, ibStart:ibStart, ibTurn:ibTurn, ibOdds:ibOdds, ibLegal:ibLegal, ibAct:ibAct, ibNext:ibNext, ibTimeout:ibTimeout, ibDouble:ibDouble, isBomb:isBomb, capOf:capOf, BOMB_X:BOMB_X, ibDoubleOk:ibDoubleOk, ibAnteNow:ibAnteNow, ibAnte:ibAnte, IB_ANTE_EVERY:IB_ANTE_EVERY, ibBotDecide:ibBotDecide, ibActive:ibActive,
+  RAISE_CAP:RAISE_CAP, IB_SEATS:IB_SEATS, ibStart:ibStart, ibTurn:ibTurn, ibOdds:ibOdds, ibLegal:ibLegal, ibAct:ibAct, ibNext:ibNext, ibTimeout:ibTimeout, ibDouble:ibDouble, isBomb:isBomb, capOf:capOf, aofOn:aofOn, BOMB_X:BOMB_X, ibDoubleOk:ibDoubleOk, ibAnteNow:ibAnteNow, ibAnte:ibAnte, IB_ANTE_EVERY:IB_ANTE_EVERY, ibBotDecide:ibBotDecide, ibActive:ibActive,
   PROS:PROS, proOf:proOf, SKILLS:SKILLS, SKILL_P:SKILL_P, prePct:prePct, equityVsRanges:equityVsRanges, drawOuts:drawOuts, outsHelp:outsHelp, readOf:readOf, skillOf:skillOf, pickSkill:pickSkill, cycleSkill:cycleSkill, normLevel:normLevel, randInt:randInt, rand:rand, bjBotMove:bjBotMove,
   SUITS:SUITS, SUIT_SYMBOL:SUIT_SYMBOL, RANK_LABEL:RANK_LABEL, CATS:CATS, BOT_STYLES:BOT_STYLES,
   POKER_SEATS:POKER_SEATS, BJ_SEATS:BJ_SEATS,

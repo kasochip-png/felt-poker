@@ -151,7 +151,7 @@ var DB=null, USER=null, MY_ID=null, HOLDER='', LOCK_OK=true, CAN_WRITE=true;
 var PROF = {};
 var L = {view:(/[?&]ref=/.test(location.search) && !/#room-/.test(location.hash) ? 'comp' : 'home'), screen:'boot', code:'', room:null, unsub:null, punsub:null, presence:{}, err:'', toast:null, tab:'players',
   modal:null, raise:0, pre:null, preKey:'', preDone:-1, joining:false, createGame:PREF.game||'poker', autoSeatTried:false, loadTimer:null, stale:false};
-var FORM = {welcome:'', code:'', stack:1000, sb:5, bb:10, minBet:10, maxBet:500, ante:10, bots:3, skill:'mixed', listed:true, rebuys:true, h17:false, charlie:false, rsa:false, prog:false, bustBonus:false, mercy:false, doubleUp:false, anteUp:false, bomb:false, anteOnly:false, capBB:false, sevenDeuce:false};
+var FORM = {welcome:'', code:'', stack:1000, sb:5, bb:10, minBet:10, maxBet:500, ante:10, bots:3, skill:'mixed', listed:true, rebuys:true, h17:false, charlie:false, rsa:false, prog:false, bustBonus:false, mercy:false, doubleUp:false, anteUp:false, bomb:false, anteOnly:false, capBB:false, aof:false, sevenDeuce:false};
 
 function nameOf(id){ var p=PROF[id]; return (p && p.name) || 'Player'; }
 function seatLabel(s){ return !s ? '' : (s.bot ? s.botName : nameOf(s.id)); }
@@ -601,7 +601,7 @@ function createRoom(tries){
   var settings;
   if(g==='poker'){
     var sb = FE.clamp(parseInt(FORM.sb,10)||5, 1, 100000), bb = FE.clamp(parseInt(FORM.bb,10)||10, sb, 200000);
-    settings = {startingStack:stack, smallBlind:sb, bigBlind:bb, turnSeconds:30, autoDeal:true, botLevel:FORM.skill||'mixed', botRebuy:FORM.rebuys!==false, rebuys:FORM.rebuys!==false, listed:!!FORM.listed, sevenDeuce:!!FORM.sevenDeuce, bombEvery:FORM.bomb?10:0, anteOnly:!!FORM.anteOnly, capBB:FORM.capBB?30:0, welcome:String(FORM.welcome||'').trim().slice(0,120)};
+    settings = {startingStack:stack, smallBlind:sb, bigBlind:bb, turnSeconds:30, autoDeal:true, botLevel:FORM.skill||'mixed', botRebuy:FORM.rebuys!==false, rebuys:FORM.rebuys!==false, listed:!!FORM.listed, sevenDeuce:!!FORM.sevenDeuce, bombEvery:FORM.bomb?10:0, anteOnly:!!FORM.anteOnly, capBB:FORM.capBB?30:0, aof:!!FORM.aof, welcome:String(FORM.welcome||'').trim().slice(0,120)};
   } else if(g==='inbetween'){
     var an = FE.clamp(parseInt(FORM.ante,10)||10, 1, 100000);
     settings = {startingStack:stack, ante:an, turnSeconds:30, autoDeal:true, botLevel:FORM.skill||'mixed', botRebuy:FORM.rebuys!==false, rebuys:FORM.rebuys!==false, listed:!!FORM.listed, mercy:!!FORM.mercy, doubleUp:!!FORM.doubleUp, anteUp:!!FORM.anteUp, welcome:String(FORM.welcome||'').trim().slice(0,120)};
@@ -829,7 +829,7 @@ function saveSettings(vals){
   act(function(cur){
     if(cur.hostId!==MY_ID) return {error:'Only the host can change table settings.'};
     var NUM = {startingStack:[50,1000000], smallBlind:[1,100000], bigBlind:[1,200000], ante:[1,100000], minBet:[1,100000], maxBet:[1,1000000], turnSeconds:[10,600], decks:[1,8], bombEvery:[0,50], capBB:[0,500]},
-        BOOL = {autoDeal:1, listed:1, rebuys:1, botRebuy:1, h17:1, charlie:1, rsa:1, prog:1, bustBonus:1, mercy:1, doubleUp:1, anteUp:1, anteOnly:1, sevenDeuce:1}, LEVELS = ['beginner','regular','expert','mixed','pros'];
+        BOOL = {autoDeal:1, listed:1, rebuys:1, botRebuy:1, h17:1, charlie:1, rsa:1, prog:1, bustBonus:1, mercy:1, doubleUp:1, anteUp:1, anteOnly:1, aof:1, sevenDeuce:1}, LEVELS = ['beginner','regular','expert','mixed','pros'];
     for(var k in vals){
       var v = vals[k];
       if(NUM[k]){ v = parseInt(v,10); if(!isFinite(v)) continue; cur.settings[k] = FE.clamp(v, NUM[k][0], NUM[k][1]); }
@@ -1012,7 +1012,7 @@ function renderLanding(){
       h += '</div>';
       if(window.FELT_WEB) h += '<div class="togs"><label><input type="checkbox" id="rebuysIn"'+(FORM.rebuys?' checked':'')+'> <b>Allow re-buys</b><span>Off = last one standing wins</span></label></div>';
       if(g==='blackjack') h += '<div class="togs"><label><input type="checkbox" data-tog="h17"'+(FORM.h17?' checked':'')+'> <b>Dealer hits soft 17</b><span>Vegas Strip rule. Off = dealer stands on all 17s</span></label><label><input type="checkbox" data-tog="charlie"'+(FORM.charlie?' checked':'')+'> <b>6-Card Charlie</b><span>Six cards without busting wins</span></label><label><input type="checkbox" data-tog="rsa"'+(FORM.rsa?' checked':'')+'> <b>Resplit aces</b><span>A split ace that catches another ace can split again, up to 4 hands</span></label><label><input type="checkbox" data-tog="bustBonus"'+(FORM.bustBonus?' checked':'')+'> <b>Bust bonus side bet</b><span>Bet that the dealer busts. More dealer cards pay more, up to 250 to 1</span></label><label><input type="checkbox" data-tog="prog"'+(FORM.prog?' checked':'')+'> <b>Table progressive</b><span>A growing jackpot for A♠ J♠, paid on your first two cards</span></label></div>';
-      if(g==='poker') h += '<div class="togs"><label><input type="checkbox" data-tog="sevenDeuce"'+(FORM.sevenDeuce?' checked':'')+'> <b>7-2 game</b><span>Win a pot with 7-2 offsuit and everyone else in the hand pays you one big blind</span></label><label><input type="checkbox" data-tog="bomb"'+(FORM.bomb?' checked':'')+'> <b>Bomb pots</b><span>Every 10th hand everyone puts in 5 big blinds and play starts on the flop</span></label><label><input type="checkbox" data-tog="anteOnly"'+(FORM.anteOnly?' checked':'')+'> <b>Antes, no blinds</b><span>Everyone antes the small blind each hand instead of posting blinds</span></label><label><input type="checkbox" data-tog="capBB"'+(FORM.capBB?' checked':'')+'> <b>Cap at 30 big blinds</b><span>Nobody can put in more than 30 big blinds in one hand</span></label></div>';
+      if(g==='poker') h += '<div class="togs"><label><input type="checkbox" data-tog="sevenDeuce"'+(FORM.sevenDeuce?' checked':'')+'> <b>7-2 game</b><span>Win a pot with 7-2 offsuit and everyone else in the hand pays you one big blind</span></label><label><input type="checkbox" data-tog="bomb"'+(FORM.bomb?' checked':'')+'> <b>Bomb pots</b><span>Every 10th hand everyone puts in 5 big blinds and play starts on the flop</span></label><label><input type="checkbox" data-tog="anteOnly"'+(FORM.anteOnly?' checked':'')+'> <b>Antes, no blinds</b><span>Everyone antes the small blind each hand instead of posting blinds</span></label><label><input type="checkbox" data-tog="capBB"'+(FORM.capBB?' checked':'')+'> <b>Cap at 30 big blinds</b><span>Nobody can put in more than 30 big blinds in one hand</span></label><label><input type="checkbox" data-tog="aof"'+(FORM.aof?' checked':'')+'> <b>All-in or fold</b><span>The only moves are shove or fold. Fast and wild</span></label></div>';
       if(g==='inbetween') h += '<div class="togs"><label><input type="checkbox" data-tog="mercy"'+(FORM.mercy?' checked':'')+'> <b>Mercy rule</b><span>Hitting a post costs your bet, not double</span></label><label><input type="checkbox" data-tog="doubleUp"'+(FORM.doubleUp?' checked':'')+'> <b>Double or nothing</b><span>After a win, risk it on a red or black flip</span></label><label><input type="checkbox" data-tog="anteUp"'+(FORM.anteUp?' checked':'')+'> <b>Rising ante</b><span>The ante doubles every 10 rounds, up to 8×</span></label></div>';
       h += '<div class="fld"><label for="f_welcome">Welcome note (optional)</label><input id="f_welcome" data-f="welcome" maxlength="120" placeholder="Friendly game, no slow rolls" value="'+esc(FORM.welcome||'')+'"></div>';
       h += '</details>';
@@ -1111,7 +1111,7 @@ function renderHeader(room){
   h += '<button class="code" data-a="copy" title="Copy invite link">#'+esc(L.code)+'</button>';
   if(room && isComp(room)) h += compHeaderPill(room);
   var tnum = room && window.FELT_CASINO && FELT_CASINO.tableNum ? FELT_CASINO.tableNum(room.code) : null;
-  if(room) h += '<span class="game">'+(tnum ? '<b class="tnum">Table '+tnum+'</b> · ' : '')+(room.game==='poker'?'Hold’em · '+fmt(room.settings.smallBlind)+'/'+fmt(room.settings.bigBlind)+(room.settings.capBB && !isComp(room) ? ' · cap '+room.settings.capBB+' BB' : '')+(room.settings.anteOnly && !isComp(room) ? ' · antes' : ''):room.game==='inbetween'?'In-Between · bets '+fmt(room.settings.ante)+'–'+fmt(room.settings.ante*50)+(room.settings.anteUp && !isComp(room) ? ' · ante '+fmt(FE.ibAnteNow(room))+', round '+(room.round||1) : ''):'Blackjack · '+fmt(room.settings.minBet)+'–'+fmt(room.settings.maxBet))+'</span>';
+  if(room) h += '<span class="game">'+(tnum ? '<b class="tnum">Table '+tnum+'</b> · ' : '')+(room.game==='poker'?'Hold’em · '+fmt(room.settings.smallBlind)+'/'+fmt(room.settings.bigBlind)+(room.settings.capBB && !isComp(room) ? ' · cap '+room.settings.capBB+' BB' : '')+(room.settings.anteOnly && !isComp(room) && !room.settings.aof ? ' · antes' : '')+(room.settings.aof && !isComp(room) ? ' · all-in or fold' : ''):room.game==='inbetween'?'In-Between · bets '+fmt(room.settings.ante)+'–'+fmt(room.settings.ante*50)+(room.settings.anteUp && !isComp(room) ? ' · ante '+fmt(FE.ibAnteNow(room))+', round '+(room.round||1) : ''):'Blackjack · '+fmt(room.settings.minBet)+'–'+fmt(room.settings.maxBet))+'</span>';
   h += '<div class="sp"></div>';
   h += '<div class="faces" title="'+ids.length+' here now">'+faces+(ids.length>5?'<span class="more">+'+(ids.length-5)+'</span>':'')+'</div>';
   if(room && room.game==='poker') h += '<button class="ibtn" data-a="ranks" title="Hand rankings">Hands</button>';
@@ -1772,6 +1772,13 @@ function actionBar(room, me){
   if(!L.raise || L.raise<Lg.minTo || L.raise>Lg.maxTo || L.raiseTurn!==room.turnId){ L.raise = Lg.minTo; L.raiseTurn = room.turnId; }
   var a = anim('myturn-'+room.code+'-'+room.turnId, 'x', 0, 10, 'turn');
   var h = '<div class="acts"><div class="row">';
+  if(Lg.aof){   // idea #11: all-in or fold table
+    h += '<button class="btn b-fold" data-a="fold">Fold<span class="kbd">F</span></button>';
+    if(Lg.canCheck) h += '<button class="btn b-check" data-a="check">Check<span class="kbd">C</span></button>';
+    else if(Lg.canCall) h += '<button class="btn b-call" data-a="call">'+(Lg.toCall>=s.stack?'Call all-in ':'Call ')+fmt(Lg.toCall)+'<span class="kbd">C</span></button>';
+    if(Lg.canRaise) h += '<button class="btn b-raise" data-a="aofshove">All-in '+fmt(Lg.maxTo)+'<span class="kbd">R</span></button>';
+    return h + '</div><div class="wait" style="min-height:0;font-size:12px">All-in or fold table</div></div>';
+  }
   h += '<button class="btn b-fold" data-a="fold">Fold<span class="kbd">F</span></button>';
   h += Lg.canCheck ? '<button class="btn b-check" data-a="check">Check<span class="kbd">C</span></button>' : '<button class="btn b-call" data-a="call">'+(Lg.toCall>=s.stack?'All-in ':'Call ')+fmt(Lg.toCall)+'<span class="kbd">C</span></button>';
   if(Lg.canRaise) h += '<button class="btn b-raise" data-a="raise" id="raiseBtn">'+raiseLabel(room, Lg)+'<span class="kbd">R</span></button>';
@@ -2124,7 +2131,7 @@ function renderModal(room){
       h += '<div class="fld"><label for="s_autoDeal">Auto-deal</label><select id="s_autoDeal" data-s="autoDeal"><option value="1"'+(st.autoDeal!==false?' selected':'')+'>On</option><option value="0"'+(st.autoDeal===false?' selected':'')+'>Off</option></select></div>';
       function onoff(k, label, on, off){ return '<div class="fld"><label for="s_'+k+'">'+label+'</label><select id="s_'+k+'" data-s="'+k+'"><option value="1"'+(st[k]?' selected':'')+'>'+on+'</option><option value="0"'+(!st[k]?' selected':'')+'>'+off+'</option></select></div>'; }
       if(room.game==='blackjack') h += onoff('h17','Soft 17','Dealer hits','Dealer stands') + onoff('charlie','6-Card Charlie','On','Off') + (isComp(room)?'':onoff('rsa','Resplit aces','Allowed','Not allowed')+onoff('prog','Table progressive','On','Off')) + (isComp(room)?'':onoff('bustBonus','Bust bonus','On','Off'));
-      if(room.game==='poker'){ h += onoff('sevenDeuce','7-2 game','On','Off'); if(!isComp(room)){ var be = +st.bombEvery||0; h += '<div class="fld"><label for="s_bombEvery">Bomb pots</label><select id="s_bombEvery" data-s="bombEvery">'+[[0,'Off'],[5,'Every 5th hand'],[10,'Every 10th hand'],[20,'Every 20th hand']].map(function(o){ return '<option value="'+o[0]+'"'+(be===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></div>' + onoff('anteOnly','Blinds','Antes only','Small and big blind'); var cb = +st.capBB||0; h += '<div class="fld"><label for="s_capBB">Most in one hand</label><select id="s_capBB" data-s="capBB">'+[[0,'No cap'],[20,'20 big blinds'],[30,'30 big blinds'],[50,'50 big blinds']].map(function(o){ return '<option value="'+o[0]+'"'+(cb===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></div>'; } }
+      if(room.game==='poker'){ h += onoff('sevenDeuce','7-2 game','On','Off'); if(!isComp(room)){ var be = +st.bombEvery||0; h += '<div class="fld"><label for="s_bombEvery">Bomb pots</label><select id="s_bombEvery" data-s="bombEvery">'+[[0,'Off'],[5,'Every 5th hand'],[10,'Every 10th hand'],[20,'Every 20th hand']].map(function(o){ return '<option value="'+o[0]+'"'+(be===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></div>' + onoff('anteOnly','Blinds','Antes only','Small and big blind') + onoff('aof','All-in or fold','On','Off'); var cb = +st.capBB||0; h += '<div class="fld"><label for="s_capBB">Most in one hand</label><select id="s_capBB" data-s="capBB">'+[[0,'No cap'],[20,'20 big blinds'],[30,'30 big blinds'],[50,'50 big blinds']].map(function(o){ return '<option value="'+o[0]+'"'+(cb===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></div>'; } }
       if(room.game==='inbetween'){ h += onoff('mercy','Hitting a post','Costs your bet','Costs double'); if(!isComp(room)) h += onoff('doubleUp','Double or nothing after a win','On','Off') + onoff('anteUp','Ante doubles every 10 rounds','On','Off'); }
       h += '<div class="fld" style="grid-column:1/-1"><label for="s_welcome">Welcome note</label><input id="s_welcome" data-s="welcome" maxlength="120" placeholder="Shown to friends when they join" value="'+esc(st.welcome||'')+'"></div>';
       h += '</div><button class="btn gold wide" data-a="savesettings">Save table settings</button>';
@@ -2181,6 +2188,7 @@ function onClick(e){
     case 'fold': pokerDo('fold'); break;
     case 'check': pokerDo('check'); break;
     case 'call': pokerDo('call'); break;
+    case 'aofshove': pokerDo('allin'); break;
     case 'raise': { var Lg = FE.legal(room, mySeat(room)); if(Lg) pokerDo(L.raise>=Lg.maxTo?'allin':(Lg.isBet?'bet':'raise'), L.raise); break; }
     case 'hit': case 'stand': case 'double': case 'split': bjDo(a); break;
     case 'ibpass': ibDo('pass'); break;
@@ -2207,7 +2215,7 @@ function onClick(e){
     case 'leavefree': leave('free'); break;
     case 'savesettings': {
       var vals = {};
-      document.querySelectorAll('[data-s]').forEach(function(x){ var k=x.getAttribute('data-s'); if(k==='botLevel'||k==='welcome') vals[k]=x.value; else if(k==='autoDeal'||k==='listed'||k==='rebuys'||k==='h17'||k==='charlie'||k==='rsa'||k==='prog'||k==='bustBonus'||k==='mercy'||k==='doubleUp'||k==='anteUp'||k==='anteOnly'||k==='sevenDeuce') vals[k]=x.value==='1'; else if(String(x.value).trim()!=='') vals[k]=parseInt(x.value,10); });   // an empty box keeps the old value
+      document.querySelectorAll('[data-s]').forEach(function(x){ var k=x.getAttribute('data-s'); if(k==='botLevel'||k==='welcome') vals[k]=x.value; else if(k==='autoDeal'||k==='listed'||k==='rebuys'||k==='h17'||k==='charlie'||k==='rsa'||k==='prog'||k==='bustBonus'||k==='mercy'||k==='doubleUp'||k==='anteUp'||k==='anteOnly'||k==='aof'||k==='sevenDeuce') vals[k]=x.value==='1'; else if(String(x.value).trim()!=='') vals[k]=parseInt(x.value,10); });   // an empty box keeps the old value
       saveSettings(vals); break;
     }
   }
