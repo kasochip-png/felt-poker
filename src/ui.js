@@ -132,6 +132,7 @@ document.addEventListener('click', function(e){
   var o = e.target.closest && e.target.closest('[data-a="look"]');
   if(o){ e.preventDefault(); L.modal='look'; if(L.screen==='room' && L.room) renderModal(L.room); else { var m=document.getElementById('lookmodal')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'lookmodal'})); m.innerHTML=lookModal(); } }
 });
+document.addEventListener('change', function(e){ if(e.target && e.target.hasAttribute && e.target.hasAttribute('data-spack')){ PREF.spack = e.target.value; savePref(); sound('chips'); sound('win', 350); } });
 document.addEventListener('input', function(e){ if(e.target && e.target.id==='lookMark'){ PREF.look = PREF.look || {}; PREF.look.mark = e.target.value.slice(0,14) || 'FELT'; savePref(); var m=document.querySelector('.lp-mark'); if(m) m.textContent=PREF.look.mark; document.querySelectorAll('.felt:not(.bj) .mark').forEach(function(x){ x.textContent=PREF.look.mark; }); } });
 document.addEventListener('click', function(e){ var lm=document.getElementById('lookmodal'); if(lm && lm.innerHTML && e.target.closest && e.target.closest('#lookmodal [data-a="close"]') && (e.target.tagName==='BUTTON' || e.target.classList.contains('modal'))){ lm.innerHTML=''; L.modal=null; } });
 function rerenderLook(){
@@ -288,8 +289,11 @@ document.addEventListener('pointerdown', function(){ audio(); }, {once:false, pa
 function sound(type, delay){
   if(!PREF.sound) return;
   var ac = AC; if(!ac || ac.state!=='running') return;
-  var t0 = ac.currentTime + Math.max(0,(delay||0))/1000;
+  var t0 = ac.currentTime + Math.max(0,(delay||0))/1000, pk = PREF.spack || 'classic';   // idea #237: sound packs
   function noise(dur, freq, gain, q){
+    if(pk==='arcade'){ tone(Math.max(220, Math.min(1400, freq/3)), dur*1.2, gain*0.1, 0, 'square'); return; }
+    if(pk==='wood'){ freq *= 0.32; dur *= 1.5; q = Math.max(0.6, (q||1)*0.5); }
+    if(pk==='minimal'){ gain *= 0.3; dur *= 0.6; }
     var len = Math.floor(ac.sampleRate*dur), buf = ac.createBuffer(1, len, ac.sampleRate), d = buf.getChannelData(0);
     for(var i=0;i<len;i++) d[i] = (Math.random()*2-1)*Math.pow(1-i/len, 3);
     var src = ac.createBufferSource(); src.buffer = buf;
@@ -298,6 +302,7 @@ function sound(type, delay){
     src.connect(f); f.connect(g); g.connect(ac.destination); src.start(t0);
   }
   function tone(freq, dur, gain, at, type2){
+    if(pk==='arcade'){ type2 = 'square'; gain *= 0.55; } else if(pk==='wood'){ type2 = 'sine'; freq *= 0.75; } else if(pk==='minimal'){ gain *= 0.45; dur *= 0.7; }
     var o = ac.createOscillator(), g = ac.createGain(); o.type=type2||'sine'; o.frequency.value=freq;
     g.gain.setValueAtTime(0.0001, t0+at); g.gain.exponentialRampToValueAtTime(gain, t0+at+0.01); g.gain.exponentialRampToValueAtTime(0.0001, t0+at+dur);
     o.connect(g); g.connect(ac.destination); o.start(t0+at); o.stop(t0+at+dur+0.05);
@@ -305,6 +310,7 @@ function sound(type, delay){
   if(type==='card') noise(0.07, 2400, 0.35, 0.8);
   else if(type==='flip') noise(0.05, 3200, 0.25, 1.2);
   else if(type==='chip'){ noise(0.035, 5200, 0.5, 4); setTimeout(function(){}, 0); tone(2600,0.05,0.05,0.03,'triangle'); noise(0.03, 4600, 0.35, 5); }
+  else if(type==='chips' && pk!=='classic'){ for(var ci=0;ci<(pk==='minimal'?2:5);ci++) (function(k){ var t1 = t0; t0 = t1 + k*0.045; noise(0.03, 4200+k*300, 0.4, 4); t0 = t1; })(ci); }
   else if(type==='chips'){ for(var i=0;i<5;i++){ (function(k){ var o=t0+k*0.045; var len=Math.floor(ac.sampleRate*0.03), b=ac.createBuffer(1,len,ac.sampleRate), dd=b.getChannelData(0); for(var j=0;j<len;j++) dd[j]=(Math.random()*2-1)*Math.pow(1-j/len,4); var s=ac.createBufferSource(); s.buffer=b; var f=ac.createBiquadFilter(); f.type='bandpass'; f.frequency.value=4200+k*300; f.Q.value=4; var g=ac.createGain(); g.gain.value=0.4; s.connect(f); f.connect(g); g.connect(ac.destination); s.start(o); })(i); } }
   else if(type==='splat'){ setTimeout(function(){ if(AC) { noise(0.12, 600, 0.6, 0.7); } }, 1500); }
   else if(type==='knock'){ tone(180,0.09,0.25,0,'sine'); tone(140,0.09,0.2,0.11,'sine'); }
@@ -2050,7 +2056,7 @@ function renderModal(room){
     var st = room.settings, host = room.hostId===MY_ID;
     h = '<div class="modal" data-a="close"><div class="box" data-stop="1"><h3>Settings</h3>';
     h += '<div class="pre" style="justify-content:flex-start;margin-bottom:12px">';
-    h += prefBox('sound','Sound effects') + (room.game==='poker' ? prefBox('odds','Show my win odds') : prefBox('hints','Strategy hints') + prefBox('count','Card counter')) + '<label><input type="checkbox" data-pref="smooth"'+((PREF.smooth===true || (PREF.smooth!==false && AUTO_LITE))?' checked':'')+'> Smooth mode (lighter effects, faster)</label>' + prefBox('lefty','Left-handed (flip the action buttons)') + prefBox('streamer','Streamer mode (blur the room code, names and my cards until I hover)') + prefBox('legible','Easy-read font');
+    h += prefBox('sound','Sound effects') + (room.game==='poker' ? prefBox('odds','Show my win odds') : prefBox('hints','Strategy hints') + prefBox('count','Card counter')) + '<label><input type="checkbox" data-pref="smooth"'+((PREF.smooth===true || (PREF.smooth!==false && AUTO_LITE))?' checked':'')+'> Smooth mode (lighter effects, faster)</label>' + prefBox('lefty','Left-handed (flip the action buttons)') + prefBox('streamer','Streamer mode (blur the room code, names and my cards until I hover)') + prefBox('legible','Easy-read font') + '<label>Sounds <select data-spack>'+[['classic','Classic card room'],['arcade','Arcade synth'],['minimal','Minimal clicks'],['wood','Wood and clay']].map(function(o){ return '<option value="'+o[0]+'"'+((PREF.spack||'classic')===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></label>';
     h += '</div>';
     if(window.FELT_WEB) h += '<p class="fine" style="margin:-4px 0 12px">Playing as <b>'+esc(nameOf(MY_ID))+'</b> · <a href="#" data-a="rename" style="color:var(--gold2)">change name</a></p>';
     if(host && isComp(room)){
