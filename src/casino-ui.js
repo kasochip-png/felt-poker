@@ -512,7 +512,8 @@ function czMenuHTML(){
     h += lxRow('data-c="invite"', ICO.gift, 'Invite friends', 'Your code <b class="cgold">'+esc(czCode())+'</b> · +'+fmt(R.bonus||2500)+' chips each', null, 'lx-hot');
     h += lxRow('data-cz="friends"', ICO.users, 'Players online', fmt(CZ.online||1)+' in the casino now'+((CP.me.freq||0)?' · '+CP.me.freq+' friend request'+(CP.me.freq>1?'s':''):''));
     h += lxRow('data-c="leaders"', ICO.crown, 'Leaderboard', 'Top players by total chips');
-    h += lxRow('data-cz="pass"', ICO.trophy, 'FELT Pass', 'Level '+lv+' of 30');
+    h += lxRow('data-cz="pass"', ICO.trophy, 'FELT Pass', 'Level '+Math.min(PS.tiers||50,(PS.level||0)+1)+' of '+(PS.tiers||50));
+    if(CP.me.admin) h += lxRow('data-mod="open"', ICO.crown, 'Moderator', 'Chips, bans, accounts, fly');
     h += '</div>';
   }
   h += '<div class="lx-list">';

@@ -45,7 +45,7 @@ echo '<script>'; cat src/craps.js; echo '</script>'
 echo '<script>'; cat src/games.js; echo '</script>'
 echo '<script>'; cat src/net.js; echo '</script>'
 echo '<script>'; cat src/engine.js; echo '</script>'
-echo '<script>'; sed -e '/\/\*@COMP@\*\//r src/comp-ui.js' -e '/\/\*@COMP@\*\//r src/casino-ui.js' -e '/\/\*@COMP@\*\//r src/games-ui.js' -e '/\/\*@COMP@\*\//r src/live-ui.js' -e '/\/\*@COMP@\*\//r src/fun-ui.js' src/ui.js; echo '</script>'
+echo '<script>'; sed -e '/\/\*@COMP@\*\//r src/comp-ui.js' -e '/\/\*@COMP@\*\//r src/casino-ui.js' -e '/\/\*@COMP@\*\//r src/games-ui.js' -e '/\/\*@COMP@\*\//r src/live-ui.js' -e '/\/\*@COMP@\*\//r src/fun-ui.js' -e '/\/\*@COMP@\*\//r src/mod-ui.js' src/ui.js; echo '</script>'
 echo '</body>'
 echo '</html>'
 } > public/index.html

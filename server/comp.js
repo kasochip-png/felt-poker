@@ -221,6 +221,30 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     // the live tables hold chips in memory, so the cleanest reset is a restart: Render brings the server straight back up
     setTimeout(() => { io.emit('comp.reset', { at: RESET_AT }); setTimeout(() => process.exit(0), 3000); }, RESET_AT - Date.now() + 1000);
   }
+  // ---------- moderators ----------
+  // The account named "Kason" that existed before this release (or any id in env ADMIN_IDS) is a moderator.
+  // Names are unique, so nobody else can sign up as Kason while that account exists; the created-before check
+  // stops a stranger from claiming the name if that account is ever deleted.
+  const NAMES = require('./names');
+  const ADMIN_IDS = String(process.env.ADMIN_IDS || '').split(',').map(x => x.trim()).filter(Boolean);
+  const ADMIN_NAME = 'kason', ADMIN_BEFORE = +process.env.ADMIN_BEFORE_MS || Date.parse('2026-12-15T21:00:00Z');
+  const isAdmin = p => !!p && (ADMIN_IDS.includes(p.id) || (String(p.name).toLowerCase() === ADMIN_NAME && (p.createdAt || 0) < ADMIN_BEFORE));
+  let gone = new Set();   // removed accounts: a device backup must not bring them back
+  async function nameSweep() {
+    gone = new Set((await store.kvGet('removed_ids')) || []);
+    const bad = (await store.all()).filter(x => NAMES.explicitName(x.name));
+    for (const x of bad) await removeAccount(x.id, 'explicit name');
+    if (bad.length) console.log('comp: removed', bad.length, 'accounts with explicit names:', bad.map(x => x.name).join(', '));
+  }
+  async function removeAccount(id, why) {
+    const p = await store.raw(id).catch(() => null) || await store.get(id); if (!p) return false;
+    const log = ((await store.kvGet('removed_accounts')) || []).concat({ at: Date.now(), why, rec: p }).slice(-500);   // kept so a removal can be undone by hand
+    await store.kvSet('removed_accounts', log);
+    gone.add(id); await store.kvSet('removed_ids', [...gone].slice(-5000));
+    await store.remove(id);
+    io.to('p:' + id).emit('comp.banned', { msg: 'This account was removed.' });
+    return true;
+  }
   const ready = (async () => {
     await store.init();
     // the server lost every table when it restarted: pay all chips that were on tables back to their owners
@@ -228,6 +252,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     for (const e of esc) { await store.add(e.playerId, e.amount); await store.escrowDel(e.code, e.uid); }
     if (esc.length) console.log('comp: returned chips from', esc.length, 'seats after restart');
     await seasonReset(); await grants().catch(e => console.error('grants', e));
+    await nameSweep().catch(e => console.error('name sweep', e));
     console.log('comp: bank storage =', store.kind);
   })().catch(e => { console.error('comp init failed', e); });
   const LIVE = require('./live')({ io, store, givePrize, grantFree, seatsOf, onlineP, ready });
@@ -597,7 +622,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       missions: { ids: MW.mis.ids, prog: MW.mis.prog, done: MW.mis.done, rr: !!MW.mis.rr, week: { id: MW.wk.id, prog: MW.wk.prog || 0, done: !!MW.wk.done }, resetIn: (dayNo() + 1) * 86400e3 + 6 * 3600e3 - Date.now() }, best: st.dartsBest || 0, bestAxe: st.axeBest || 0, bestArch: st.archBest || 0 };
     const comeback = comebackOf(st, broke);
     const titles = SHOP.titlesOf(st), title = titles.indexOf(st.title) >= 0 ? st.title : null;
-    return { comeback, pass, ammo: SHOP.ammoOf(st), pranksOff: !!st.noPranks, titles, title, outfits: st.outfits || [], earned: st.earned || [], boxN: st.boxN || 0, stat: { hands: st.hands || 0, pranks: st.pranks || 0, spent: st.spent || 0, refCount: st.refCount || 0, streak: st.streak || 0 }, snap, treasure: treasureOf(st, Date.now()), gifts: giftsOf(st, Date.now()), player: p, onTables, nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
+    return { admin: isAdmin(p) || undefined, comeback, pass, ammo: SHOP.ammoOf(st), pranksOff: !!st.noPranks, titles, title, outfits: st.outfits || [], earned: st.earned || [], boxN: st.boxN || 0, stat: { hands: st.hands || 0, pranks: st.pranks || 0, spent: st.spent || 0, refCount: st.refCount || 0, streak: st.streak || 0 }, snap, treasure: treasureOf(st, Date.now()), gifts: giftsOf(st, Date.now()), player: p, onTables, nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
   }
 
   // ---------- the shared lobby: everyone signed in sees everyone else walking the casino floor ----------
@@ -649,7 +674,8 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     // signed-in actions that touch the bank or saved stats run one at a time per player (across all their tabs)
     const wrapP = fn => wrap(async (m, cb) => { if (!socket.pid) return fail(cb, 'signed_out'); const pid = socket.pid; await withP(pid, () => fn(m, cb, pid)); });
     async function auth(tok, m) {
-      const p = tok ? await store.byToken(tok) : null;
+      let p = tok ? await store.byToken(tok) : null;
+      if (p && (p.stats || {}).banned) { socket.emit('comp.banned', { msg: 'This account is banned.' }); p = null; }
       if (p && socket.pid !== p.id) { if (socket.pid) { const n = (onlineP.get(socket.pid) || 1) - 1; if (n > 0) onlineP.set(socket.pid, n); else onlineP.delete(socket.pid); } onlineP.set(p.id, (onlineP.get(p.id) || 0) + 1); }
       if (p) { socket.pid = p.id; socket.join('p:' + p.id); const K = devKeys(socket, m); withP(p.id, () => rememberDev(p.id, K)).catch(e => console.error('dev', e)); stimulus(p.id).then(() => daily(p.id)).catch(e => console.error('daily', e)); }
       return p;
@@ -963,7 +989,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
         if (RESET_MODE === 'all') return fail(cb, 'This account was from before the fresh start. Make a new one.');
         x.bank = require('./store').START_BANK; x.last_spin = 0; x.stats = require('./store').seasonStats(x.stats, SEASON, RESET_MODE);
       }
-      if (x && !(await store.get(x.id))) {
+      if (x && !(await store.get(x.id)) && !gone.has(x.id) && !NAMES.explicitName(x.name)) {
         const r = await store.restore(x);
         if (!r.error) { console.log('restored account', x.name); p = await auth(r.token, m); if (p) return cb && cb(Object.assign({ token: r.token, restored: true }, await meOf(p.id))); }
       }
@@ -979,6 +1005,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     socket.on('comp.signup', wrap(async (m, cb) => {
       const name = String(m.name || '').trim(), pin = String(m.pin || '');
       if (!NAME_RE.test(name)) return fail(cb, 'Pick a name with 2 to 16 letters or numbers.');
+      if (NAMES.badName(name)) return fail(cb, 'Pick a different name. Names have to be clean.');
       if (!/^\d{4,6}$/.test(pin)) return fail(cb, 'Your PIN should be 4 to 6 digits.');
       let ref = m.ref && NAME_RE.test(String(m.ref).trim()) ? await store.byName(String(m.ref).trim()) : null;
       // a code typed by hand that matches nobody: say so instead of quietly dropping it
@@ -1010,8 +1037,33 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       if (tr.n >= 6) return fail(cb, 'Too many wrong PINs. Try again in 15 minutes.');
       const r = await store.login(name, pin);
       if (r.error) { tr.n++; tries.set(k, tr); return fail(cb, 'Wrong name or PIN.'); }
+      if ((r.player.stats || {}).banned) return fail(cb, 'This account is banned.');
       tries.delete(k);
       await auth(r.token, m); cb && cb(Object.assign({ token: r.token }, await meOf(r.player.id)));
+    }));
+    // moderator tools: look up, give/take chips, ban/unban, remove an account, list players online
+    socket.on('mod', wrap(async (m, cb) => {
+      const me = socket.pid && await store.get(socket.pid); if (!isAdmin(me)) return fail(cb, 'Moderators only.');
+      const act = String(m.act || '');
+      if (act === 'online') { const out = []; for (const id of onlineP.keys()) { const p = await store.get(id); if (p) out.push({ name: p.name, bank: p.bank, banned: !!(p.stats || {}).banned }); } return cb && cb({ ok: true, list: out }); }
+      const nm = String(m.name || '').trim(), p = nm && await store.byName(nm); if (!p) return fail(cb, 'No player called ' + nm + '.');
+      const why = String(m.why || '').slice(0, 120);
+      console.log('MOD', me.name, act, p.name, m.amount || '', why);
+      if (act === 'look') return cb && cb({ ok: true, p: { name: p.name, bank: p.bank, onTables: await store.onTables(p.id), banned: !!(p.stats || {}).banned, created: p.createdAt, hands: (p.stats || {}).hands || 0 } });
+      if (act === 'give' || act === 'take') {
+        const amt = Math.round(Math.abs(+m.amount || 0)); if (!(amt > 0) || amt > 1e9) return fail(cb, 'Type an amount.');
+        const bank = await withP(p.id, async () => { const q = await store.get(p.id); const d = act === 'give' ? amt : -Math.min(amt, q.bank); return store.add(p.id, d); });
+        io.to('p:' + p.id).emit('comp.bank', { bank, note: act === 'give' ? 'A moderator sent you ' + amt.toLocaleString('en-US') + ' chips.' : 'A moderator adjusted your chips.' });
+        return cb && cb({ ok: true, msg: p.name + ' now has ' + Number(bank).toLocaleString('en-US') + ' chips.' });
+      }
+      if (act === 'ban' || act === 'unban') {
+        if (isAdmin(p)) return fail(cb, 'You can’t ban a moderator.');
+        await withP(p.id, () => store.stat(p.id, { banned: act === 'ban' ? { at: Date.now(), by: me.name, why } : null }));
+        if (act === 'ban') { io.to('p:' + p.id).emit('comp.banned', { msg: 'This account is banned.' }); LOBBY.delete && LOBBY.delete(p.id); }
+        return cb && cb({ ok: true, msg: p.name + (act === 'ban' ? ' is banned.' : ' can play again.') });
+      }
+      if (act === 'remove') { if (isAdmin(p)) return fail(cb, 'You can’t remove a moderator.'); await removeAccount(p.id, 'removed by ' + me.name + (why ? ': ' + why : '')); return cb && cb({ ok: true, msg: p.name + ' was removed.' }); }
+      fail(cb, 'Unknown.');
     }));
     socket.on('comp.logout', wrap(async (m, cb) => { if (socket.pid) { socket.leave('p:' + socket.pid); const n = (onlineP.get(socket.pid) || 1) - 1; if (n > 0) onlineP.set(socket.pid, n); else onlineP.delete(socket.pid); } socket.pid = null; cb && cb({ ok: true }); }));
     socket.on('comp.me', wrap(async (m, cb) => { if (!socket.pid) return fail(cb, 'signed_out'); cb && cb(await meOf(socket.pid)); }));

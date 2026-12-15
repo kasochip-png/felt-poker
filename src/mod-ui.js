@@ -1,0 +1,51 @@
+/* ---------- Moderator panel (only for moderator accounts; the server checks every action) ---------- */
+var MOD = { open: false, fly: false };
+function modPaint(){
+  var el = document.getElementById('modPanel');
+  if(!MOD.open){ if(el) el.remove(); return; }
+  if(!el){ el = document.createElement('div'); el.id = 'modPanel'; document.body.appendChild(el); }
+  el.innerHTML = '<div class="mod-in"><div class="mod-h"><b>Moderator</b><button data-mod="x" aria-label="Close">×</button></div>'+
+    '<label>Player name<input id="modName" maxlength="16" autocomplete="off" spellcheck="false"></label>'+
+    '<label>Chips<input id="modAmt" inputmode="numeric" placeholder="10000"></label>'+
+    '<label>Reason (optional)<input id="modWhy" maxlength="120"></label>'+
+    '<div class="mod-row"><button data-mod="look">Look up</button><button data-mod="give">Give chips</button><button data-mod="take">Take chips</button></div>'+
+    '<div class="mod-row"><button data-mod="ban" class="mod-red">Ban</button><button data-mod="unban">Unban</button><button data-mod="remove" class="mod-red">Remove account</button></div>'+
+    '<div class="mod-row"><button data-mod="online">Who’s online</button><button data-mod="fly" class="'+(MOD.fly?'mod-on':'')+'">Fly: '+(MOD.fly?'on':'off')+'</button></div>'+
+    '<div class="mod-out" id="modOut">Fly: Space goes up, Shift goes down, and you pass through walls.</div></div>';
+}
+function modOut(t){ var o = document.getElementById('modOut'); if(o) o.textContent = t; }
+function modAct(a){
+  if(a==='x'){ MOD.open = false; modPaint(); return; }
+  if(a==='fly'){ MOD.fly = !MOD.fly; if(window.FELT_CASINO) window.FELT_CASINO.fly = MOD.fly; modPaint(); return; }
+  var v = function(id){ var e = document.getElementById(id); return e ? e.value.trim() : ''; };
+  var arg = { act: a, name: v('modName'), amount: +v('modAmt').replace(/[^\d]/g,'') || 0, why: v('modWhy') };
+  if(a!=='online' && !arg.name){ modOut('Type a player name first.'); return; }
+  if((a==='remove' || a==='ban') && !window.confirm((a==='remove' ? 'Remove the account ' : 'Ban ')+arg.name+'?')) return;
+  modOut('…');
+  cCall('mod', arg).then(function(r){
+    if(r && r.list) modOut(r.list.length ? r.list.map(function(p){ return p.name+' ('+fmt(p.bank)+(p.banned?', banned':'')+')'; }).join(', ') : 'Nobody else online.');
+    else if(r && r.p) modOut(r.p.name+': '+fmt(r.p.bank)+' chips in the bank, '+fmt(r.p.onTables)+' on tables, '+r.p.hands+' hands'+(r.p.banned?', BANNED':'')+'.');
+    else modOut((r && r.msg) || 'Done.');
+  }).catch(function(e){ modOut((e && e.message) || String(e)); });
+}
+document.addEventListener('click', function(e){
+  var t = e.target.closest && e.target.closest('[data-mod]'); if(!t) return;
+  e.preventDefault(); e.stopPropagation();
+  var a = t.getAttribute('data-mod');
+  if(a==='open'){ if(!(CP.me && CP.me.admin)) return; MOD.open = true; CZ.sheet = null; if(typeof czRender==='function') czRender(); modPaint(); return; }
+  modAct(a);
+}, true);
+document.addEventListener('keydown', function(e){ var p = document.getElementById('modPanel'); if(p && p.contains(e.target)) e.stopPropagation(); }, true);
+if(window.FELT_NET) window.FELT_NET.on('comp.banned', function(d){
+  cSetTok(null); try{ localStorage.removeItem('felt.snap'+(C_SFX?'.'+C_SFX:'')); }catch(e){}
+  CP.me = null; toast((d && d.msg) || 'Signed out.'); setTimeout(function(){ location.reload(); }, 2500);
+});
+(function(){ var s = document.createElement('style'); s.textContent =
+  '#modPanel{position:fixed;right:18px;top:70px;z-index:900;width:320px;background:rgba(14,16,20,.96);color:#eee;border:1px solid rgba(212,175,95,.5);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.5);font:14px/1.35 system-ui,sans-serif}'+
+  '#modPanel .mod-in{padding:14px}#modPanel .mod-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;color:#d4af5f;font-size:15px}'+
+  '#modPanel .mod-h button{background:none;border:0;color:#aaa;font-size:20px;cursor:pointer}#modPanel label{display:block;font-size:12px;color:#aaa;margin:6px 0}'+
+  '#modPanel input{display:block;width:100%;box-sizing:border-box;margin-top:3px;padding:7px 9px;border-radius:7px;border:1px solid #333;background:#1b1e24;color:#fff;font:inherit}'+
+  '#modPanel .mod-row{display:flex;gap:6px;margin-top:8px}#modPanel .mod-row button{flex:1;padding:8px 4px;border-radius:7px;border:1px solid #3a3f48;background:#232730;color:#eee;cursor:pointer;font:600 12px system-ui}'+
+  '#modPanel .mod-row button:hover{background:#2d323c}#modPanel .mod-red{border-color:#7a3030!important;color:#ff9b9b!important}#modPanel .mod-on{background:#5a4a20!important;border-color:#d4af5f!important}'+
+  '#modPanel .mod-out{margin-top:10px;font-size:12px;color:#cfcfcf;min-height:2.6em;max-height:140px;overflow:auto}';
+  document.head.appendChild(s); })();
