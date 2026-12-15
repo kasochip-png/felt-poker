@@ -1293,6 +1293,10 @@ html.legible body,html.legible button,html.legible input,html.legible select,htm
 .tcrow small{display:block;text-align:center;color:var(--dim);margin-bottom:4px}
 .tccards{display:flex;gap:6px;justify-content:center}
 .tclbl{text-align:center;font-size:11.5px;color:var(--dim);margin-top:6px}
+.lrbets{display:flex;gap:10px;justify-content:center;margin:6px 0}
+.lrb{display:flex;flex-direction:column;align-items:center;min-width:62px;padding:6px 8px;border-radius:30px;border:1px dashed #ffffff30;color:var(--dim);font-size:11px}
+.lrb b{font-size:15px}
+.lrb.up{border-style:solid;border-color:#e8c45e;color:#ffe9a8;background:rgba(232,196,94,.12)}
 .rlfavs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
 .rlfav{display:inline-flex;align-items:center;gap:2px}
 .rlfavx{background:none;border:0;color:var(--dim);font-size:16px;cursor:pointer;padding:0 4px}
@@ -1594,6 +1598,71 @@ button.sccell:hover{filter:brightness(1.08)}
   function shouldPlay(cards) { return cmp(rank(cards), [0, 12, 6, 4]) >= 0; }
   var api = { BETS: BETS, NAMES: NAMES, PP: PP, BONUS: BONUS, rank: rank, cmp: cmp, qualifies: qualifies, deal: deal, settle: settle, shouldPlay: shouldPlay };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_TCP = api;
+})(this);
+</script>
+<script>
+// FELT Let It Ride (idea #79), shared by the server (real bank), the page and the odds audit.
+// Put up three equal bets. You get three cards and there are two face-down community cards.
+//   After your three cards you may pull back bet 1 or let it ride. After the first community card shows,
+//   you may pull back bet 2 or let it ride. Bet 3 always plays. Then the second community card shows.
+// Your five cards pay on every bet still riding (to 1): Royal Flush 1000, Straight Flush 200, Four of a Kind 50,
+//   Full House 11, Flush 8, Straight 5, Three of a Kind 3, Two Pair 2, Pair of Tens or better 1. Anything less loses.
+(function (root) {
+  var BETS = [10, 25, 50, 100, 250, 500];
+  var PAY = [['royal', 'Royal Flush', 1000], ['sflush', 'Straight Flush', 200], ['quads', 'Four of a Kind', 50], ['full', 'Full House', 11], ['flush', 'Flush', 8],
+    ['straight', 'Straight', 5], ['trips', 'Three of a Kind', 3], ['twopair', 'Two Pair', 2], ['tens', 'Tens or Better', 1]];
+  var SUITS = ['s', 'h', 'd', 'c'];
+  function classify(h) {
+    var cnt = {}, fl = true, rs = [];
+    for (var i = 0; i < 5; i++) { cnt[h[i].r] = (cnt[h[i].r] || 0) + 1; rs.push(h[i].r); if (h[i].s !== h[0].s) fl = false; }
+    rs.sort(function (a, b) { return a - b; });
+    var uniq = Object.keys(cnt).length, st = uniq === 5 && (rs[4] - rs[0] === 4 || (rs[4] === 14 && rs[3] === 5));
+    var c = Object.keys(cnt).map(function (k) { return cnt[k]; }).sort(function (a, b) { return b - a; });
+    var key = '';
+    if (st && fl) key = rs[0] === 10 ? 'royal' : 'sflush';
+    else if (c[0] === 4) key = 'quads';
+    else if (c[0] === 3 && c[1] === 2) key = 'full';
+    else if (fl) key = 'flush';
+    else if (st) key = 'straight';
+    else if (c[0] === 3) key = 'trips';
+    else if (c[0] === 2 && c[1] === 2) key = 'twopair';
+    else if (c[0] === 2) { for (var k in cnt) if (cnt[k] === 2 && +k >= 10) key = 'tens'; }
+    for (var p = 0; p < PAY.length; p++) if (PAY[p][0] === key) return { key: key, name: PAY[p][1], mult: PAY[p][2] };
+    return { key: '', name: 'No win', mult: 0 };
+  }
+  // rnd(n) -> integer 0..n-1
+  function deal(rnd) { var d = []; for (var s = 0; s < 4; s++) for (var r = 2; r <= 14; r++) d.push({ r: r, s: SUITS[s] }); for (var i = 0; i < 5; i++) { var j = i + rnd(d.length - i), t = d[i]; d[i] = d[j]; d[j] = t; } return { you: d.slice(0, 3), board: d.slice(3, 5) }; }
+  // riding: how many of the three bets are still up (1..3); returns chips paid back on those bets (stake included)
+  function settle(you, board, bet, riding) { var c = classify(you.concat(board)); return { key: c.key, name: c.name, mult: c.mult, back: c.mult ? riding * bet * (c.mult + 1) : 0 }; }
+  // a simple, close-to-best strategy, used for the hint line and the odds audit
+  function hint(cards) {
+    var n = cards.length, cnt = {}, suits = {}, rs = [];
+    cards.forEach(function (x) { cnt[x.r] = (cnt[x.r] || 0) + 1; suits[x.s] = (suits[x.s] || 0) + 1; if (rs.indexOf(x.r) < 0) rs.push(x.r); });
+    var pairs = 0; for (var k in cnt) { if (cnt[k] >= 3 || (cnt[k] === 2 && +k >= 10)) return true; if (cnt[k] === 2) pairs++; }   // already paid
+    if (pairs >= 2) return true;                                    // two pair
+    var suited = Object.keys(suits).some(function (s) { return suits[s] === n; });
+    rs.sort(function (a, b) { return a - b; }); var span = rs[rs.length - 1] - rs[0], low = rs.slice(); if (low[low.length - 1] === 14) { low.pop(); low.unshift(1); }
+    var lspan = low[low.length - 1] - low[0], uniq = rs.length === n;
+    if (n === 3) {
+      if (!uniq) return false; var tight = Math.min(span, lspan);
+      var high = rs.filter(function (r) { return r >= 10; }).length;
+      if (suited && rs[0] >= 10) return true;                         // three to a royal
+      if (suited && tight === 2 && rs[0] >= 3) return true;           // three suited in a row, 3-4-5 or higher
+      if (suited && tight === 3 && high >= 1) return true;            // suited, one gap, one ten or higher
+      if (suited && tight === 4 && high >= 2) return true;            // suited, two gaps, two tens or higher
+      return false;
+    }
+    if (n === 4) {
+      if (Object.keys(cnt).some(function (r) { return cnt[r] === 2 && +r >= 10; })) return true;
+      if (suited) return true;                                        // four to a flush
+      if (uniq && span === 3 && rs[3] >= 10 && rs[3] < 14) return true;   // four to an outside straight, ten high or better
+      if (uniq && rs[0] >= 10) return true;                          // four high cards toward a straight
+      return false;
+    }
+    return false;
+  }
+  var api = { BETS: BETS, PAY: PAY, classify: classify, deal: deal, settle: settle, hint: hint };
+  if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_LIR = api;
 })(this);
 </script>
 <script>
@@ -5487,6 +5556,10 @@ document.addEventListener('click', function(e){
   if(c==='tcdeal'){ tcGo('deal'); return; }
   if(c==='tcplay'){ tcGo('play'); return; }
   if(c==='tcfold'){ tcGo('fold'); return; }
+  if(c==='lir'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; CP.err=''; if(LR.h && LR.h.done) LR.h=null; CP.modal='lir'; cRenderModal(); return; }
+  if(c==='lrdeal'){ lrGo('deal'); return; }
+  if(c==='lrride'){ lrGo('ride'); return; }
+  if(c==='lrpull'){ lrGo('pull'); return; }
   if(c==='keno'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; CP.err=''; CP.modal='keno'; cRenderModal(); return; }
   if(c==='knplay'){ knPlay(); return; }
   if(c==='knquick'){ knQuick(); return; }
@@ -5678,6 +5751,8 @@ function cRenderModal(){
     h += sicboHTML(err);
   } else if(m==='tcp'){
     h += tcpHTML(err);
+  } else if(m==='lir'){
+    h += lirHTML(err);
   } else if(m==='keno'){
     h += kenoHTML(err);
   } else if(m==='scratch'){
@@ -7423,6 +7498,39 @@ document.addEventListener('click', function(e){
   t = e.target.closest('[data-tcpp]'); if(t){ TC.pp = +t.getAttribute('data-tcpp'); cRenderModal(); }
 });
 
+/* ---------- Let It Ride (idea #79): three bets, pull back two of them or let them ride ---------- */
+var LR = { bet:10, h:null, busy:false };
+function lirHTML(err){
+  var bank = CP.me ? CP.me.player.bank : 0, H = LR.h, BETS = window.FELT_LIR ? FELT_LIR.BETS : [10,25,50,100,250,500];
+  var h = '<h3>Let It Ride</h3><p class="hint">Three equal bets and three cards. Pull back up to two bets as the two shared cards turn over, or let them ride.</p>'+err;
+  var you = H ? H.you.map(function(c){ return card(c,{size:'md'}); }).join('') : card(null,{size:'md',down:true})+card(null,{size:'md',down:true})+card(null,{size:'md',down:true});
+  var bd = ''; for(var i=0;i<2;i++) bd += H && H.board[i] ? card(H.board[i],{size:'md'}) : card(null,{size:'md',down:true});
+  h += '<div class="tcrow"><div><small>Your cards</small><div class="tccards">'+you+'</div></div><div><small>Shared cards</small><div class="tccards">'+bd+'</div></div></div>';
+  if(H){ h += '<div class="lrbets">'+['1','2','$'].map(function(l,i){ return '<span class="lrb'+(H.up[i]?' up':'')+'"><b>'+l+'</b>'+(H.up[i]?fmt(H.bet):'pulled')+'</span>'; }).join('')+'</div>'; }
+  if(H && H.done){ h += '<div class="warmsg">'+(H.mult ? esc(H.name)+' pays '+H.mult+' to 1 on '+H.riding+' bet'+(H.riding===1?'':'s')+': '+fmt(H.back)+' back.' : 'No pair of tens or better. The '+H.riding+' riding bet'+(H.riding===1?' loses':'s lose')+'.')+'</div>'; }
+  if(H && !H.done){
+    var all = H.you.concat(H.board), ride = window.FELT_LIR && FELT_LIR.hint(all);
+    h += '<div class="cbtns"><button class="btn gold" data-c="lrride"'+(LR.busy?' disabled':'')+'>Let it ride</button><button class="btn ghost" data-c="lrpull"'+(LR.busy?' disabled':'')+'>Pull back bet '+H.step+' · '+fmt(H.bet)+'</button></div>';
+    if(window.FELT_LIR) h += '<p class="fine">'+(ride?'Most players would let this ride.':'Most players would pull this bet back.')+'</p>';
+  } else {
+    h += '<div class="tclbl">Each bet</div><div class="sbets">'+BETS.map(function(b){ return '<button class="sbet'+(LR.bet===b?' on':'')+'" data-lrbet="'+b+'"'+(b*3>bank||LR.busy?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
+    h += '<div class="cbtns"><button class="btn gold" data-c="lrdeal"'+(LR.busy||LR.bet*3>bank?' disabled':'')+'>Deal · '+fmt(LR.bet*3)+'</button><button class="btn ghost" data-c="close">Close</button></div>';
+  }
+  h += '<p class="fine">Bank '+fmt(bank)+'. Pays on every bet still up: tens or better 1, two pair 2, three of a kind 3, straight 5, flush 8, full house 11, four of a kind 50, straight flush 200, royal flush 1,000 to 1. If you close mid-hand, the bets you can still pull come back to you.</p>';
+  return h;
+}
+function lrGo(act){
+  if(LR.busy) return; LR.busy = true; CP.err=''; cRenderModal();
+  cCall('comp.lir', act==='deal' ? {act:'deal', bet:LR.bet} : {act:act}).then(function(r){
+    LR.busy = false; LR.h = r; if(CP.me) CP.me.player.bank = r.bank;
+    sound(r.done ? (r.mult ? 'win' : 'chip') : 'chip'); cRenderModal();
+  }).catch(function(e){ LR.busy=false; CP.err=(e&&e.message)||'Couldn’t deal.'; cRenderModal(); });
+}
+document.addEventListener('click', function(e){
+  if(!e.target.closest || LR.busy) return;
+  var t = e.target.closest('[data-lrbet]'); if(t){ LR.bet = +t.getAttribute('data-lrbet'); cRenderModal(); }
+});
+
 /* ---------- Keno (idea #88): pick up to 10 numbers, 20 are drawn ---------- */
 var KN = { bet:10, picks:[], res:null, busy:false, shown:0 };
 function knPay(){ return window.FELT_KENO ? (FELT_KENO.PAY[KN.picks.length] || {}) : {}; }
@@ -7467,6 +7575,7 @@ function gamesHTML(){
   h += '<button data-c="scratch">'+ICO.cards+'<b>Scratch-offs</b><small>Match three · up to 500×</small></button>';
   h += '<button data-c="sicbo">'+ICO.cards+'<b>Sic Bo</b><small>Three dice · Big, Small, totals</small></button>';
   h += '<button data-c="tcp">'+ICO.cards+'<b>Three Card Poker</b><small>Beat the dealer’s three cards · Pair Plus</small></button>';
+  h += '<button data-c="lir">'+ICO.cards+'<b>Let It Ride</b><small>Three bets · pull two back or ride</small></button>';
   h += '<button data-c="keno">'+ICO.cards+'<b>Keno</b><small>Pick up to 10 of 80 · 20 drawn</small></button>';
   h += '<button data-c="war">'+ICO.cards+'<b>Casino War</b><small>High card wins · chips from your bank</small></button>';
   return h + '</div><div class="cbtns"><button class="btn ghost" data-c="close">Close</button></div>';

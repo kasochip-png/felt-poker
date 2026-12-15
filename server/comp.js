@@ -16,6 +16,7 @@ const BACC = require('../src/baccarat.js');
 const SICBO = require('../src/sicbo.js');
 const KENO = require('../src/keno.js');
 const TCP = require('../src/tcp.js');
+const LIR = require('../src/letitride.js');
 const STIMULUS = 10000;   // one-time chips for players who started before the 3D casino
 // Roulette (single zero). Bets: n (one number, 35 to 1), red/black/odd/even/low/high (1 to 1), d1-d3 dozens and c1-c3 columns (2 to 1).
 const RL_RED = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36];
@@ -701,6 +702,31 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const r = await tcEnd(tc, true);
       if (r.back - r.staked >= JACKPOT_RL) { const p = await store.get(socket.pid); if (p) jackpot(socket, { name: p.name, game: 'tcp', what: r.yourHand + ' at Three Card Poker', win: r.back }); }
       cb && cb(r);
+    }));
+    // Let It Ride (idea #79): three equal bets; pull back bet 1, then bet 2, or let them ride; leaving mid-hand pulls what it can
+    let lastLr = 0, lr = null;
+    const lrView = (h, extra) => Object.assign({ you: h.you, board: h.board.slice(0, h.step - 1), step: h.step, bet: h.bet, up: h.up.slice() }, extra || {});
+    socket.on('disconnect', () => { if (lr) { const h = lr; lr = null; const back = h.up.slice(0, 2).filter((u, i) => u && i >= h.step - 1).length * h.bet; const s = LIR.settle(h.you, h.board, h.bet, h.up.filter(Boolean).length - back / h.bet); store.add(h.pid, back + s.back).catch(() => {}); } });
+    socket.on('comp.lir', wrap(async (m, cb) => {
+      if (!socket.pid) return fail(cb, 'signed_out');
+      const act = String((m && m.act) || ''), t = Date.now();
+      if (t - lastLr < 400) return fail(cb, 'One at a time.'); lastLr = t;
+      if (act === 'deal') {
+        if (lr) return fail(cb, 'Finish this hand first.');
+        const bet = LIR.BETS.includes(+(m && m.bet)) ? +m.bet : 0; if (!bet) return fail(cb, 'Pick a bet.');
+        const b0 = await store.add(socket.pid, -3 * bet); if (b0 == null) return fail(cb, 'Not enough chips in your bank for three bets.');
+        const d = LIR.deal(n => crypto.randomInt(0, n)); lr = { pid: socket.pid, bet, you: d.you, board: d.board, step: 1, up: [true, true, true] };
+        return cb && cb(lrView(lr, { bank: b0 }));
+      }
+      if (!lr) return fail(cb, 'Deal a hand first.');
+      if (act !== 'pull' && act !== 'ride') return fail(cb, 'Unknown move.');
+      const h = lr; let bank;
+      if (act === 'pull') { h.up[h.step - 1] = false; bank = await store.add(h.pid, h.bet); }
+      if (h.step === 1) { h.step = 2; if (bank == null) bank = await store.add(h.pid, 0); return cb && cb(lrView(h, { bank })); }
+      lr = null; const riding = h.up.filter(Boolean).length, s = LIR.settle(h.you, h.board, h.bet, riding);
+      bank = await store.add(h.pid, s.back);
+      if (s.back - riding * h.bet >= JACKPOT_RL) { const p = await store.get(socket.pid); if (p) jackpot(socket, { name: p.name, game: 'lir', what: s.name + ' at Let It Ride', win: s.back }); }
+      cb && cb(Object.assign(lrView(h), { board: h.board, step: 3, done: true, name: s.name, mult: s.mult, riding, back: s.back, bank }));
     }));
     // Scratch-off tickets (idea #113): the server draws the ticket and pays any win at once; the window just reveals it
     let lastSc = 0;

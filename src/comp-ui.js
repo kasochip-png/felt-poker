@@ -160,6 +160,10 @@ document.addEventListener('click', function(e){
   if(c==='tcdeal'){ tcGo('deal'); return; }
   if(c==='tcplay'){ tcGo('play'); return; }
   if(c==='tcfold'){ tcGo('fold'); return; }
+  if(c==='lir'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; CP.err=''; if(LR.h && LR.h.done) LR.h=null; CP.modal='lir'; cRenderModal(); return; }
+  if(c==='lrdeal'){ lrGo('deal'); return; }
+  if(c==='lrride'){ lrGo('ride'); return; }
+  if(c==='lrpull'){ lrGo('pull'); return; }
   if(c==='keno'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; CP.err=''; CP.modal='keno'; cRenderModal(); return; }
   if(c==='knplay'){ knPlay(); return; }
   if(c==='knquick'){ knQuick(); return; }
@@ -351,6 +355,8 @@ function cRenderModal(){
     h += sicboHTML(err);
   } else if(m==='tcp'){
     h += tcpHTML(err);
+  } else if(m==='lir'){
+    h += lirHTML(err);
   } else if(m==='keno'){
     h += kenoHTML(err);
   } else if(m==='scratch'){

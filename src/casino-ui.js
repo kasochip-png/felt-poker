@@ -1552,6 +1552,39 @@ document.addEventListener('click', function(e){
   t = e.target.closest('[data-tcpp]'); if(t){ TC.pp = +t.getAttribute('data-tcpp'); cRenderModal(); }
 });
 
+/* ---------- Let It Ride (idea #79): three bets, pull back two of them or let them ride ---------- */
+var LR = { bet:10, h:null, busy:false };
+function lirHTML(err){
+  var bank = CP.me ? CP.me.player.bank : 0, H = LR.h, BETS = window.FELT_LIR ? FELT_LIR.BETS : [10,25,50,100,250,500];
+  var h = '<h3>Let It Ride</h3><p class="hint">Three equal bets and three cards. Pull back up to two bets as the two shared cards turn over, or let them ride.</p>'+err;
+  var you = H ? H.you.map(function(c){ return card(c,{size:'md'}); }).join('') : card(null,{size:'md',down:true})+card(null,{size:'md',down:true})+card(null,{size:'md',down:true});
+  var bd = ''; for(var i=0;i<2;i++) bd += H && H.board[i] ? card(H.board[i],{size:'md'}) : card(null,{size:'md',down:true});
+  h += '<div class="tcrow"><div><small>Your cards</small><div class="tccards">'+you+'</div></div><div><small>Shared cards</small><div class="tccards">'+bd+'</div></div></div>';
+  if(H){ h += '<div class="lrbets">'+['1','2','$'].map(function(l,i){ return '<span class="lrb'+(H.up[i]?' up':'')+'"><b>'+l+'</b>'+(H.up[i]?fmt(H.bet):'pulled')+'</span>'; }).join('')+'</div>'; }
+  if(H && H.done){ h += '<div class="warmsg">'+(H.mult ? esc(H.name)+' pays '+H.mult+' to 1 on '+H.riding+' bet'+(H.riding===1?'':'s')+': '+fmt(H.back)+' back.' : 'No pair of tens or better. The '+H.riding+' riding bet'+(H.riding===1?' loses':'s lose')+'.')+'</div>'; }
+  if(H && !H.done){
+    var all = H.you.concat(H.board), ride = window.FELT_LIR && FELT_LIR.hint(all);
+    h += '<div class="cbtns"><button class="btn gold" data-c="lrride"'+(LR.busy?' disabled':'')+'>Let it ride</button><button class="btn ghost" data-c="lrpull"'+(LR.busy?' disabled':'')+'>Pull back bet '+H.step+' · '+fmt(H.bet)+'</button></div>';
+    if(window.FELT_LIR) h += '<p class="fine">'+(ride?'Most players would let this ride.':'Most players would pull this bet back.')+'</p>';
+  } else {
+    h += '<div class="tclbl">Each bet</div><div class="sbets">'+BETS.map(function(b){ return '<button class="sbet'+(LR.bet===b?' on':'')+'" data-lrbet="'+b+'"'+(b*3>bank||LR.busy?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
+    h += '<div class="cbtns"><button class="btn gold" data-c="lrdeal"'+(LR.busy||LR.bet*3>bank?' disabled':'')+'>Deal · '+fmt(LR.bet*3)+'</button><button class="btn ghost" data-c="close">Close</button></div>';
+  }
+  h += '<p class="fine">Bank '+fmt(bank)+'. Pays on every bet still up: tens or better 1, two pair 2, three of a kind 3, straight 5, flush 8, full house 11, four of a kind 50, straight flush 200, royal flush 1,000 to 1. If you close mid-hand, the bets you can still pull come back to you.</p>';
+  return h;
+}
+function lrGo(act){
+  if(LR.busy) return; LR.busy = true; CP.err=''; cRenderModal();
+  cCall('comp.lir', act==='deal' ? {act:'deal', bet:LR.bet} : {act:act}).then(function(r){
+    LR.busy = false; LR.h = r; if(CP.me) CP.me.player.bank = r.bank;
+    sound(r.done ? (r.mult ? 'win' : 'chip') : 'chip'); cRenderModal();
+  }).catch(function(e){ LR.busy=false; CP.err=(e&&e.message)||'Couldn’t deal.'; cRenderModal(); });
+}
+document.addEventListener('click', function(e){
+  if(!e.target.closest || LR.busy) return;
+  var t = e.target.closest('[data-lrbet]'); if(t){ LR.bet = +t.getAttribute('data-lrbet'); cRenderModal(); }
+});
+
 /* ---------- Keno (idea #88): pick up to 10 numbers, 20 are drawn ---------- */
 var KN = { bet:10, picks:[], res:null, busy:false, shown:0 };
 function knPay(){ return window.FELT_KENO ? (FELT_KENO.PAY[KN.picks.length] || {}) : {}; }
@@ -1596,6 +1629,7 @@ function gamesHTML(){
   h += '<button data-c="scratch">'+ICO.cards+'<b>Scratch-offs</b><small>Match three · up to 500×</small></button>';
   h += '<button data-c="sicbo">'+ICO.cards+'<b>Sic Bo</b><small>Three dice · Big, Small, totals</small></button>';
   h += '<button data-c="tcp">'+ICO.cards+'<b>Three Card Poker</b><small>Beat the dealer’s three cards · Pair Plus</small></button>';
+  h += '<button data-c="lir">'+ICO.cards+'<b>Let It Ride</b><small>Three bets · pull two back or ride</small></button>';
   h += '<button data-c="keno">'+ICO.cards+'<b>Keno</b><small>Pick up to 10 of 80 · 20 drawn</small></button>';
   h += '<button data-c="war">'+ICO.cards+'<b>Casino War</b><small>High card wins · chips from your bank</small></button>';
   return h + '</div><div class="cbtns"><button class="btn ghost" data-c="close">Close</button></div>';
