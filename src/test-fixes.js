@@ -254,6 +254,28 @@ ok(pn===null || pn===20, 'normal rule: hitting a post costs double ('+pn+')');
   var C = FE.freshRoom('inbetween','SVC','h0','P0',{ante:10, rebuys:false, comp:true},0); C.seats[1]=FE.newSeat({id:'h1',name:'P1',stack:0}); C.pot = 300;
   ok(FE.ibSurvive(C)===null, 'no survival payout on competitive tables');
 })();
+// idea #181: head-to-head deltas add up to my own result
+(function(){
+  var bad = 0, hands = 0;
+  for(var g=0; g<40; g++){
+    var st = FE.freshRoom('poker','HH'+g,'h0','P0',{startingStack:1000, smallBlind:5, bigBlind:10, botRebuy:false},0), now = 1;
+    st.seats[0].stack = 1000; for(var j=1;j<5;j++) st.seats[j] = FE.newSeat({id:'h'+j, name:'P'+j, stack:1000});
+    var r = FE.startHand ? FE.startHand(st, now) : FE.pokerStart(st, now);
+    for(var k=0; k<400 && (st.phase==='hand' || st.phase==='runout'); k++){ now += 2000; if(st.phase==='runout'){ FE.runoutStep(st, now); continue; } var i = st.turnSeat, d = FE.botDecide(st, i); if(!d) break; FE.pokerAct(st, i, d.type, d.amount, now); }
+    if(st.phase!=='between' || !st.result) continue;
+    hands++;
+    st.seats.forEach(function(s, me){
+      if(!s) return; var D = FE.h2hDelta(st, me); if(!D) return;
+      var sum = Object.keys(D).reduce(function(a,id){ return a + D[id].net; }, 0);
+      var mine = (st.result.winners||[]).filter(function(w){ return w.seat===me; }).reduce(function(a,w){ return a + w.amount; }, 0) - s.contributed;
+      if(Math.abs(sum - mine) > 5) bad++;
+    });
+    var A = FE.h2hDelta(st, 0), B = FE.h2hDelta(st, 1);
+    if(A && B && A.h1 && B.h0 && Math.abs(A.h1.net + B.h0.net) > 1) bad++;
+  }
+  ok(hands>=30, 'head-to-head: hands finished ('+hands+')');
+  ok(bad===0, 'head-to-head: deltas add up and are mirror images ('+bad+' off)');
+})();
 // ideas #5 and #16: bomb pots and ante-only hold'em, played through by bots
 (function(){
   function run(settings, hands){

@@ -1391,3 +1391,4 @@ button.sccell:hover{filter:brightness(1.08)}
 .czbigshare{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:12px;background:#e8c46a14;border:1px solid #e8c46a40;margin-bottom:10px}
 .czbigshare>div{flex:1}.czbigshare b{display:block;color:#f5e3b0}.czbigshare small{color:#b9b2a2;font-size:12.5px}
 @media (max-width:600px){.czbigcols{grid-template-columns:1fr}.czbigbody h2{font-size:24px}.czbigshare{flex-direction:column;align-items:stretch}}
+.rival{display:block;font-size:11px;color:var(--mut,#aab);margin-top:2px}.rival b.up{color:#7fe08a}.rival b.dn{color:#ff8a80}

@@ -1577,6 +1577,22 @@ function ibDouble(st, i, pick, now, rnd){
   logMsg(st, seatName(st,i)+' risks '+fmt(w)+' on '+pick+', flips '+cardStr(c)+(won ? ' and doubles it to '+fmt(w*2)+'.' : ' and loses it.'));
   return {state:st};
 }
+// idea #181: head-to-head. From a finished Hold'em hand, how many chips 'me' won from or lost to each other human who was dealt in.
+// Each winner is taken to have won a fair share of every player's money in the pot, so the deltas add up to my own result.
+function h2hDelta(st, me){
+  var R = st.result, M = st.seats[me]; if(st.game!=='poker' || !R || !M) return null;
+  var pot = 0, won = {};
+  st.seats.forEach(function(s){ if(s) pot += s.contributed||0; });
+  (R.winners||[]).forEach(function(w){ won[w.seat] = (won[w.seat]||0) + (w.amount||0); });
+  if(!(pot>0) || !((M.contributed||0)>0)) return null;
+  var out = {};
+  st.seats.forEach(function(s, j){
+    if(!s || j===me || s.bot || !((s.contributed||0)>0)) return;
+    var d = (s.contributed*(won[me]||0) - M.contributed*(won[j]||0))/pot;
+    out[s.id] = {name:s.name, net:Math.round(d)};
+  });
+  return out;
+}
 // idea #80: survival. With re-buys off, the last player who can still ante takes whatever is left in the jackpot.
 function ibSurvive(st){
   if(st.settings.rebuys!==false || st.settings.comp || !(st.pot>0)) return null;
@@ -1634,7 +1650,7 @@ function ibBotDecide(st, i, rnd){
 }
 
 return {
-  RAISE_CAP:RAISE_CAP, IB_SEATS:IB_SEATS, ibStart:ibStart, ibTurn:ibTurn, ibOdds:ibOdds, ibLegal:ibLegal, ibAct:ibAct, ibNext:ibNext, ibTimeout:ibTimeout, ibDouble:ibDouble, pollStart:pollStart, pollVote:pollVote, pollOpen:pollOpen, POLLS:POLLS, POLL_SECS:POLL_SECS, isBomb:isBomb, capOf:capOf, aofOn:aofOn, BOMB_X:BOMB_X, ibDoubleOk:ibDoubleOk, ibAnteNow:ibAnteNow, ibAnte:ibAnte, ibSurvive:ibSurvive, IB_ANTE_EVERY:IB_ANTE_EVERY, ibBotDecide:ibBotDecide, ibActive:ibActive,
+  RAISE_CAP:RAISE_CAP, IB_SEATS:IB_SEATS, ibStart:ibStart, ibTurn:ibTurn, ibOdds:ibOdds, ibLegal:ibLegal, ibAct:ibAct, ibNext:ibNext, ibTimeout:ibTimeout, ibDouble:ibDouble, pollStart:pollStart, pollVote:pollVote, pollOpen:pollOpen, POLLS:POLLS, POLL_SECS:POLL_SECS, isBomb:isBomb, capOf:capOf, aofOn:aofOn, BOMB_X:BOMB_X, ibDoubleOk:ibDoubleOk, ibAnteNow:ibAnteNow, ibAnte:ibAnte, ibSurvive:ibSurvive, h2hDelta:h2hDelta, IB_ANTE_EVERY:IB_ANTE_EVERY, ibBotDecide:ibBotDecide, ibActive:ibActive,
   PROS:PROS, proOf:proOf, SKILLS:SKILLS, SKILL_P:SKILL_P, prePct:prePct, equityVsRanges:equityVsRanges, drawOuts:drawOuts, outsHelp:outsHelp, readOf:readOf, skillOf:skillOf, pickSkill:pickSkill, cycleSkill:cycleSkill, normLevel:normLevel, randInt:randInt, rand:rand, bjBotMove:bjBotMove,
   SUITS:SUITS, SUIT_SYMBOL:SUIT_SYMBOL, RANK_LABEL:RANK_LABEL, CATS:CATS, BOT_STYLES:BOT_STYLES,
   POKER_SEATS:POKER_SEATS, BJ_SEATS:BJ_SEATS,
