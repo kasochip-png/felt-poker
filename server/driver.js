@@ -1,4 +1,4 @@
-// Server-side dealer for competitive tables: runs bots, deals, timeouts and the next hand,
+// Server-side dealer for competitive tables and (since Dec 15) casual tables made with settings.srvDrive: runs bots, deals, timeouts and the next hand,
 // so a table never stalls because a player's phone went to sleep or a tab is in the background.
 // Same rules as the in-browser driver in src/ui.js (tick / pokerDriver / bjDriver / ibDriver).
 const FE = require('../src/engine.js');
@@ -43,11 +43,11 @@ module.exports = function ({ docs, pushDoc, COMP, children }) {
       const tid = room.turnId, el = since(code + '-turn-' + tid);
       const hsh = (tid * 7919 + room.handNumber * 104729) % 1000, Lt = FE.legal(room, room.turnSeat);
       const think = 550 + hsh * 0.7 + (room.bettingRound === 'river' ? 700 : room.bettingRound === 'preflop' ? 0 : 300) + (Lt && Lt.toCall > room.pot * 0.45 ? 900 : 0) + (hsh > 930 ? 1800 : 0);
-      if (s.away && !s.bot) {
+      if (s.away && !s.bot && COMP.isComp(room)) {
         if (el > 1500) run(path, (cur, t) => { if (cur.turnId !== tid) return null; const x = cur.seats[cur.turnSeat]; if (!x || x.bot || !x.away) return null; const Lc = FE.legal(cur, cur.turnSeat); const r = FE.pokerAct(cur, cur.turnSeat, Lc && Lc.canCheck ? 'check' : 'fold', 0, t); return r.error ? null : r; });
         return;
       }
-      if (s.bot) {
+      if (s.bot || s.away) {   // casual tables: a bot covers an away player's seat
         if (el > think) run(path, (cur, t) => {
           if (cur.turnId !== tid) return null;
           const who = cur.turnSeat; let d = FE.botDecide(cur, who); if (!d) return null;
@@ -80,9 +80,9 @@ module.exports = function ({ docs, pushDoc, COMP, children }) {
       const s = room.seats[room.turn.seat]; if (!s) return;
       const tid = room.turnId, e2 = since(code + '-turn-' + tid);
       if (since(code + '-deal-' + room.round) < 1600) return;
-      if (s.away && !s.bot) { if (e2 > 1500) run(path, (cur, t) => cur.turnId !== tid ? null : FE.bjTimeout(cur, t)); return; }
-      if (s.bot) {
-        if (e2 > 800 + (tid * 7919 % 500)) run(path, (cur, t) => { if (cur.turnId !== tid) return null; const i = cur.turn.seat, Lg = FE.bjLegal(cur, i); if (!Lg) return null; return FE.bjAct(cur, i, FE.bjBotMove(cur, i) || 'stand', t); });
+      if (s.away && !s.bot && COMP.isComp(room)) { if (e2 > 1500) run(path, (cur, t) => cur.turnId !== tid ? null : FE.bjTimeout(cur, t)); return; }
+      if (s.bot || s.away) {
+        if (e2 > 800 + (tid * 7919 % 500)) run(path, (cur, t) => { if (cur.turnId !== tid) return null; const i = cur.turn.seat, Lg = FE.bjLegal(cur, i); if (!Lg) return null; const x = cur.seats[i], h = x.hands[cur.turn.hand]; return FE.bjAct(cur, i, (x.bot ? FE.bjBotMove(cur, i) : FE.bjBasic(h.cards, cur.dealer.cards[0], Lg.double, Lg.split)) || 'stand', t); });
         return;
       }
       if (!pres.has(s.id) && e2 > 8000) { run(path, cur => { if (cur.turnId !== tid) return null; const x = cur.seats[cur.turn.seat]; if (!x || x.bot) return null; x.away = true; FE.logMsg(cur, '⁣' + x.id + '⁣ disconnected. A bot is covering their seat.'); return cur; }); return; }
@@ -107,8 +107,8 @@ module.exports = function ({ docs, pushDoc, COMP, children }) {
       if (!s) { run(path, cur => { if (cur.phase !== 'turn') return null; cur.phase = 'reveal'; cur.ib.outcome = 'pass'; return cur; }); return; }
       const tid = room.turnId, el = since(code + '-turn-' + tid);
       if (el < 1100) return;
-      if (s.away && !s.bot) { run(path, (cur, t) => cur.turnId !== tid ? null : FE.ibTimeout(cur, t)); return; }
-      if (s.bot) { if (el > 1500 + (tid * 7919 % 900)) run(path, (cur, t) => { if (cur.turnId !== tid) return null; const i = cur.ib.seat, d = FE.ibBotDecide(cur, i); return FE.ibAct(cur, i, d.type, d.amount, t); }); return; }
+      if (s.away && !s.bot && COMP.isComp(room)) { run(path, (cur, t) => cur.turnId !== tid ? null : FE.ibTimeout(cur, t)); return; }
+      if (s.bot || s.away) { if (el > 1500 + (tid * 7919 % 900)) run(path, (cur, t) => { if (cur.turnId !== tid) return null; const i = cur.ib.seat, d = FE.ibBotDecide(cur, i); return FE.ibAct(cur, i, d.type, d.amount, t); }); return; }
       if (!pres.has(s.id) && el > 8000) { run(path, cur => { if (cur.turnId !== tid) return null; const x = cur.seats[cur.ib.seat]; if (!x || x.bot) return null; x.away = true; FE.logMsg(cur, '⁣' + x.id + '⁣ disconnected.'); return cur; }); return; }
       if (el > ts * 1000) run(path, (cur, t) => cur.turnId !== tid ? null : FE.ibTimeout(cur, t));
       return;
@@ -146,7 +146,8 @@ module.exports = function ({ docs, pushDoc, COMP, children }) {
   function step() {
     for (const [path, e] of docs) {
       if (!/^rooms\/[A-Z0-9]{3,8}$/.test(path)) continue;
-      const room = e.data; if (!room || !room.settings || !room.settings.srvDrive || !COMP.isComp(room)) continue;
+      const room = e.data; if (!room || !room.settings || !room.settings.srvDrive) continue;
+      const comp = COMP.isComp(room);
       try {
         const pres = present(room.code);
         // players who left mid-hand: take their seat away (and their chips back to the bank) once the hand is over
@@ -154,8 +155,9 @@ module.exports = function ({ docs, pushDoc, COMP, children }) {
           run(path, cur => { let n = 0; cur.seats.forEach((x, i) => { if (x && x.leaveAfter === 'remove' && !FE.seatBusy(cur, i)) { FE.logMsg(cur, '\u2063' + x.id + '\u2063 left the table.'); cur.seats[i] = null; n++; } }); return n ? cur : null; });
           continue;
         }
-        walkIns(path, room, pres);
+        if (comp) walkIns(path, room, pres);
         if (room.phase === 'lobby') {
+          if (!comp) continue;   // casual tables start when the host presses Start
           if (since(room.code + '-lobby') > 1500 && room.seats.filter(x => x && !x.sittingOut).length >= (room.game === 'blackjack' ? 1 : 2) && humansAround(room, pres))
             run(path, (cur, t) => { if (cur.phase !== 'lobby') return null; const r = cur.game === 'poker' ? FE.pokerStart(cur, t) : cur.game === 'inbetween' ? FE.ibStart(cur, t) : FE.bjStartBetting(cur, t); return r && r.error ? null : r; });
           continue;
