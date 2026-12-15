@@ -687,7 +687,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       if (tooSoon(socket.pid, 'slot', 650)) return fail(cb, 'Easy there, the reels are still spinning.');
       const bet = SLOT_BETS.includes(+m.bet) ? +m.bet : SLOT_BETS[0];
       const b0 = await store.add(socket.pid, -bet); if (b0 == null) return fail(cb, 'Not enough chips in your bank.');
-      const lk = luckyAt(t), W = lk.on ? SLOT_W_LUCKY : SLOT_W;
+      const lk = luckyAt(Date.now()), W = lk.on ? SLOT_W_LUCKY : SLOT_W;
       const reels = [slotReel(W), slotReel(W), slotReel(W)], [x, name] = slotPay(reels), win = bet * x;
       const bank = win ? await store.add(socket.pid, win) : b0;
       const p = await store.get(socket.pid), st = (p && p.stats) || {};
