@@ -234,6 +234,46 @@
     return { spins: spins, back: back, mega: megaHit };
   }
 
+  /* ---------- horse racing: one shared race for the whole casino ---------- */
+  // Each race gets six runners with fresh chances; odds = 93% / chance (rounded down to 0.1), so a win bet returns ~92% on average.
+  // The winner is drawn with exactly those chances, the rest of the order the same way (Plackett-Luce), and the run is a
+  // pre-computed plan so every screen shows the same race. Nothing about the result leaves the server until betting closes.
+  var RACE = { N: 6, RTP: 0.93, FLOOR: 0.04, MIN: 10, MAX: 1e9, BET_MS: 30000, END_MS: 9000, PTS: 24,
+    NAMES: ['Velvet Thunder', 'Lucky Lantern', 'Midnight Ledger', 'Copper Comet', 'Silk Road Sally', 'River Card', 'Blue Chip Bandit', 'Neon Mustang',
+      "Dealer's Choice", 'Golden Gamble', 'High Card Harry', 'Snake Eyes', 'Felt Express', 'Royal Rush', 'All-In Annie', 'Big Blind Betty',
+      'Wild Card Willow', 'Jackpot Jim', 'Double Down Dan', 'Stardust Sprint', 'Paper Moon', 'Ruby Rail', 'Quicksilver Queen', 'Last Call Lou'],
+    SILKS: ['#d8343f', '#2f6fe0', '#f2c230', '#27a35a', '#9b4fd8', '#f07a22'] };
+  function raceU(rnd) { return (rnd(1000000) + 0.5) / 1000000; }
+  function raceField(rnd) {
+    var pool = RACE.NAMES.slice(), out = [], s = [], tot = 0;
+    for (var i = 0; i < RACE.N; i++) { var j = rnd(pool.length); out.push({ name: pool.splice(j, 1)[0], silk: RACE.SILKS[i] });
+      var g = Math.sqrt(-2 * Math.log(raceU(rnd))) * Math.cos(2 * Math.PI * raceU(rnd)); s.push(Math.exp(g * 0.6)); tot += s[i]; }
+    var free = 1 - RACE.FLOOR * RACE.N;
+    for (i = 0; i < RACE.N; i++) { var p = RACE.FLOOR + free * s[i] / tot; out[i].p = p; out[i].odds = Math.max(1.1, Math.floor(RACE.RTP / p * 10) / 10); }
+    return out;
+  }
+  function racePick(ws, rnd) { var t = 0, i; for (i = 0; i < ws.length; i++) t += ws[i]; var u = raceU(rnd) * t; for (i = 0; i < ws.length; i++) { u -= ws[i]; if (u <= 0) return i; } return ws.length - 1; }
+  // finishing order and a progress plan for each runner: pts[k] = share of the track done at k/PTS of its own finish time
+  function raceRun(field, rnd) {
+    var left = field.map(function (h, i) { return i; }), order = [];
+    while (left.length) { var k = racePick(left.map(function (i) { return field[i].p; }), rnd); order.push(left.splice(k, 1)[0]); }
+    var fin = [], t = 16000 + rnd(2000);
+    order.forEach(function (h, r) { if (r) t += 120 + rnd(r === 1 ? 500 : 900); fin[h] = t; });
+    var plan = field.map(function (h, i) {
+      var inc = [], tot = 0, style = rnd(3);   // 0 = front runner, 1 = even, 2 = closer
+      for (var k = 0; k < RACE.PTS; k++) { var f = k / RACE.PTS, base = style === 0 ? 1.25 - f * 0.5 : style === 2 ? 0.75 + f * 0.5 : 1; var v = base * (0.7 + raceU(rnd) * 0.6); inc.push(v); tot += v; }
+      var pts = [0], c = 0; for (k = 0; k < RACE.PTS; k++) { c += inc[k] / tot; pts.push(k === RACE.PTS - 1 ? 1 : c); }
+      return { fin: fin[i], pts: pts.map(function (x) { return Math.round(x * 10000) / 10000; }) };
+    });
+    return { order: order, plan: plan, ms: Math.max.apply(null, fin) };
+  }
+  // where a runner is (0..1 of the track, a little past 1 after the line) ms after the start
+  function raceAt(plan, ms) {
+    if (ms <= 0) return 0; if (ms >= plan.fin) return 1 + (ms - plan.fin) / plan.fin * 0.15;
+    var x = ms / plan.fin * RACE.PTS, k = Math.floor(x), f = x - k; return plan.pts[k] + (plan.pts[k + 1] - plan.pts[k]) * f;
+  }
+  function raceSettle(bets, field, order) { var back = 0; for (var h in bets) if (+h === order[0]) back += Math.floor(bets[h] * field[h].odds); return back; }
+
   var api = { SUITS: SUITS, draw: draw, clampBet: clampBet,
     BAC: BAC, bacVal: bacVal, bacTotal: bacTotal, bankerDraws: bankerDraws, bacDeal: bacDeal, bacSettle: bacSettle,
     SICBO: SICBO, sbValid: sbValid, sbWins: sbWins, sbRoll: sbRoll, sbSettle: sbSettle,
@@ -244,6 +284,7 @@
     SIX: SIX, sixSpin: sixSpin,
     SCRATCH: SCRATCH, scratchBuy: scratchBuy,
     CRASH: CRASH, crashPoint: crashPoint, crashAt: crashAt, crashMs: crashMs,
-    VS: VS, vsSpin: vsSpin, vsEval: vsEval, vsPlay: vsPlay, vsMegaShare: vsMegaShare };
+    VS: VS, vsSpin: vsSpin, vsEval: vsEval, vsPlay: vsPlay, vsMegaShare: vsMegaShare,
+    RACE: RACE, raceField: raceField, raceRun: raceRun, raceAt: raceAt, raceSettle: raceSettle };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_GAMES = api;
 })(this);

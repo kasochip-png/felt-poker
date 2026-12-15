@@ -1481,6 +1481,21 @@ html.look3d body::after{content:'Drag or move the mouse to look · Scroll to pul
 .vspays{margin-top:10px;padding:10px;border-radius:10px;background:#0a101a;border:1px solid #233149;max-height:260px;overflow:auto}
 .vsprow{display:flex;align-items:center;gap:10px;font-size:12px;color:#c9d4e4;margin:4px 0}
 @media (max-width:640px){.vsr{height:198px}.vst{height:62px}.vst b{font-size:24px}.vst b.word{font-size:13px}.vst.s7 b{font-size:32px}}
+/* ---- horse racing ---- */
+.rcg{position:relative;border-radius:12px;overflow:hidden;border:2px solid #c9a24a;box-shadow:0 0 0 4px #2b1f08}
+.rcg canvas{display:block;width:100%;height:auto}
+.rcph{position:absolute;left:0;right:0;top:4px;text-align:center;font:700 13px/1.4 Inter,Arial;color:#e8eef7;pointer-events:none}
+.rcph b{color:#ffd86b}
+.rcfield{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0 8px}
+.rch{display:grid;grid-template-columns:26px 1fr auto;grid-template-rows:auto auto;align-items:center;column-gap:8px;text-align:left;background:#121b29;border:1px solid #2a3a52;border-radius:10px;padding:7px 10px;color:#e6edf6;cursor:pointer}
+.rch i{grid-row:1/3;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 12px Inter,Arial;font-style:normal;color:#fff;text-shadow:0 1px 2px #0008}
+.rch span{font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rch b{color:#ffd86b;font-size:15px}
+.rch small{grid-column:2/4;font-size:11px;color:#8fa1b8;min-height:13px}
+.rch.mine{border-color:#f3d27a}.rch.mine small{color:#f3d27a}
+.rch.win{background:#2a2210;border-color:#ffd86b;box-shadow:0 0 14px #ffd86b55}
+.rch:disabled{cursor:default;opacity:.85}
+@media (max-width:640px){.rcfield{grid-template-columns:1fr}}
 #netbar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:999;background:#3a2a0a;border:1px solid #e9bd55;color:#ffe7a8;font:700 13px Inter,system-ui,sans-serif;padding:6px 14px;border-radius:20px;box-shadow:0 6px 20px #000a}
 .namegate{display:flex;align-items:center;justify-content:center}
 .namegate input{font-size:18px;text-align:center}
@@ -1874,6 +1889,46 @@ html.look3d body::after{content:'Drag or move the mouse to look · Scroll to pul
     return { spins: spins, back: back, mega: megaHit };
   }
 
+  /* ---------- horse racing: one shared race for the whole casino ---------- */
+  // Each race gets six runners with fresh chances; odds = 93% / chance (rounded down to 0.1), so a win bet returns ~92% on average.
+  // The winner is drawn with exactly those chances, the rest of the order the same way (Plackett-Luce), and the run is a
+  // pre-computed plan so every screen shows the same race. Nothing about the result leaves the server until betting closes.
+  var RACE = { N: 6, RTP: 0.93, FLOOR: 0.04, MIN: 10, MAX: 1e9, BET_MS: 30000, END_MS: 9000, PTS: 24,
+    NAMES: ['Velvet Thunder', 'Lucky Lantern', 'Midnight Ledger', 'Copper Comet', 'Silk Road Sally', 'River Card', 'Blue Chip Bandit', 'Neon Mustang',
+      "Dealer's Choice", 'Golden Gamble', 'High Card Harry', 'Snake Eyes', 'Felt Express', 'Royal Rush', 'All-In Annie', 'Big Blind Betty',
+      'Wild Card Willow', 'Jackpot Jim', 'Double Down Dan', 'Stardust Sprint', 'Paper Moon', 'Ruby Rail', 'Quicksilver Queen', 'Last Call Lou'],
+    SILKS: ['#d8343f', '#2f6fe0', '#f2c230', '#27a35a', '#9b4fd8', '#f07a22'] };
+  function raceU(rnd) { return (rnd(1000000) + 0.5) / 1000000; }
+  function raceField(rnd) {
+    var pool = RACE.NAMES.slice(), out = [], s = [], tot = 0;
+    for (var i = 0; i < RACE.N; i++) { var j = rnd(pool.length); out.push({ name: pool.splice(j, 1)[0], silk: RACE.SILKS[i] });
+      var g = Math.sqrt(-2 * Math.log(raceU(rnd))) * Math.cos(2 * Math.PI * raceU(rnd)); s.push(Math.exp(g * 0.6)); tot += s[i]; }
+    var free = 1 - RACE.FLOOR * RACE.N;
+    for (i = 0; i < RACE.N; i++) { var p = RACE.FLOOR + free * s[i] / tot; out[i].p = p; out[i].odds = Math.max(1.1, Math.floor(RACE.RTP / p * 10) / 10); }
+    return out;
+  }
+  function racePick(ws, rnd) { var t = 0, i; for (i = 0; i < ws.length; i++) t += ws[i]; var u = raceU(rnd) * t; for (i = 0; i < ws.length; i++) { u -= ws[i]; if (u <= 0) return i; } return ws.length - 1; }
+  // finishing order and a progress plan for each runner: pts[k] = share of the track done at k/PTS of its own finish time
+  function raceRun(field, rnd) {
+    var left = field.map(function (h, i) { return i; }), order = [];
+    while (left.length) { var k = racePick(left.map(function (i) { return field[i].p; }), rnd); order.push(left.splice(k, 1)[0]); }
+    var fin = [], t = 16000 + rnd(2000);
+    order.forEach(function (h, r) { if (r) t += 120 + rnd(r === 1 ? 500 : 900); fin[h] = t; });
+    var plan = field.map(function (h, i) {
+      var inc = [], tot = 0, style = rnd(3);   // 0 = front runner, 1 = even, 2 = closer
+      for (var k = 0; k < RACE.PTS; k++) { var f = k / RACE.PTS, base = style === 0 ? 1.25 - f * 0.5 : style === 2 ? 0.75 + f * 0.5 : 1; var v = base * (0.7 + raceU(rnd) * 0.6); inc.push(v); tot += v; }
+      var pts = [0], c = 0; for (k = 0; k < RACE.PTS; k++) { c += inc[k] / tot; pts.push(k === RACE.PTS - 1 ? 1 : c); }
+      return { fin: fin[i], pts: pts.map(function (x) { return Math.round(x * 10000) / 10000; }) };
+    });
+    return { order: order, plan: plan, ms: Math.max.apply(null, fin) };
+  }
+  // where a runner is (0..1 of the track, a little past 1 after the line) ms after the start
+  function raceAt(plan, ms) {
+    if (ms <= 0) return 0; if (ms >= plan.fin) return 1 + (ms - plan.fin) / plan.fin * 0.15;
+    var x = ms / plan.fin * RACE.PTS, k = Math.floor(x), f = x - k; return plan.pts[k] + (plan.pts[k + 1] - plan.pts[k]) * f;
+  }
+  function raceSettle(bets, field, order) { var back = 0; for (var h in bets) if (+h === order[0]) back += Math.floor(bets[h] * field[h].odds); return back; }
+
   var api = { SUITS: SUITS, draw: draw, clampBet: clampBet,
     BAC: BAC, bacVal: bacVal, bacTotal: bacTotal, bankerDraws: bankerDraws, bacDeal: bacDeal, bacSettle: bacSettle,
     SICBO: SICBO, sbValid: sbValid, sbWins: sbWins, sbRoll: sbRoll, sbSettle: sbSettle,
@@ -1884,7 +1939,8 @@ html.look3d body::after{content:'Drag or move the mouse to look · Scroll to pul
     SIX: SIX, sixSpin: sixSpin,
     SCRATCH: SCRATCH, scratchBuy: scratchBuy,
     CRASH: CRASH, crashPoint: crashPoint, crashAt: crashAt, crashMs: crashMs,
-    VS: VS, vsSpin: vsSpin, vsEval: vsEval, vsPlay: vsPlay, vsMegaShare: vsMegaShare };
+    VS: VS, vsSpin: vsSpin, vsEval: vsEval, vsPlay: vsPlay, vsMegaShare: vsMegaShare,
+    RACE: RACE, raceField: raceField, raceRun: raceRun, raceAt: raceAt, raceSettle: raceSettle };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_GAMES = api;
 })(this);
 </script>
@@ -6090,7 +6146,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('/casino.js?v=2425103cd7').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('/casino.js?v=8b33a8bc59').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -6105,7 +6161,7 @@ function room3d(room){
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
     try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: !czLite(), onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=2425103cd7').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=8b33a8bc59').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 // Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
 function room3dLive(room){
@@ -7270,8 +7326,8 @@ var NG = { game: null, busy: false, chip: 100, stake: 100, err: '',
   sc: { id: 'lucky', t: null, left: 9, done: false },
   cr: { st: null, off: 0, amt: 100, auto: 2, mine: null, paid: null } };
 window.NG = NG;   // read-only test hook
-var NG_NAMES = { baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Video Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Crash', vslot: 'Video Slots' };
-var NG_BLURB = { baccarat: 'Player, Banker or Tie · 8 decks', sicbo: 'Three dice · Big, Small, totals and triples', vpoker: 'Jacks or Better · full-pay 9/6', keno: 'Pick up to 10 of 80 · 20 balls drawn', hilo: 'Higher or lower · cash out any time', plinko: 'Drop chips down the pegs', six: 'Pay to spin · Big Six wheel', scratch: 'Instant scratch tickets', crash: 'Cash out before it crashes · everyone plays the same round', vslot: '5 reels · 20 lines · free spins · casino-wide megapot' };
+var NG_NAMES = { baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Video Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Crash', vslot: 'Video Slots', race: 'Horse Racing' };
+var NG_BLURB = { baccarat: 'Player, Banker or Tie · 8 decks', sicbo: 'Three dice · Big, Small, totals and triples', vpoker: 'Jacks or Better · full-pay 9/6', keno: 'Pick up to 10 of 80 · 20 balls drawn', hilo: 'Higher or lower · cash out any time', plinko: 'Drop chips down the pegs', six: 'Pay to spin · Big Six wheel', scratch: 'Instant scratch tickets', crash: 'Cash out before it crashes · everyone plays the same round', vslot: '5 reels · 20 lines · free spins · casino-wide megapot', race: 'Six runners · one race for the whole casino · every minute' };
 function ngBank(){ return CP.me ? CP.me.player.bank : 0; }
 function ngSetBank(b){ if(CP.me && b!=null){ CP.me.player.bank = b; if(typeof czTop==='function') czTop(); } }
 function ngRefresh(){ cCall('comp.me').then(cGotMe).catch(function(){}); }
@@ -7284,9 +7340,10 @@ function ngOpen(game, theme){
   if(game==='vpoker') cCall('g.vpoker', {act:'peek'}).then(function(r){ if(r.hand){ NG.vp.hand = r.hand; NG.vp.bet = r.bet; NG.vp.phase = 'draw'; NG.vp.hold=[0,0,0,0,0]; NG.vp.res=null; ngR(); } }).catch(function(){});
   if(game==='hilo') cCall('g.hilo', {act:'peek'}).then(function(r){ NG.hilo.run = r.run; NG.hilo.res = null; ngR(); }).catch(function(){});
   if(game==='crash') ngCrashWatch(true);
+  if(game==='race') rcWatch(true);
 }
 function ngR(){ if(CP.modal==='ng') cRenderModal(); }
-function ngClosed(){ if(NG.watching) ngCrashWatch(false); NG.busy = false; }
+function ngClosed(){ if(NG.watching){ if(NG.game==='race') rcWatch(false); else ngCrashWatch(false); } NG.busy = false; }
 function ngFail(e){ NG.busy = false; NG.err = (e && e.message) || 'Something went wrong. Try again.'; ngR(); }
 var NG_CHIPS = [10, 100, 1000, 10000, 100000, 1000000];
 function ngChips(){ var b = ngBank(); return '<div class="ngchips">'+NG_CHIPS.map(function(v){ return '<button class="ngchip c'+String(v).length+(NG.chip===v?' on':'')+'" data-ngchip="'+v+'"'+(v>b?' disabled':'')+'><span>'+ngK(v)+'</span></button>'; }).join('')+'</div>'; }
@@ -7307,7 +7364,7 @@ function ngCelebrate(net, title, sub){ if(net <= 0) return; sound('win'); if(net
 function ngHTML(err){
   var g = NG.game, h = '<div class="ngtop"><div><div class="ngkick">FELT CASINO</div><h3>'+NG_NAMES[g]+'</h3><div class="ngsub">'+NG_BLURB[g]+'</div></div><div class="ngbank"><small>BANK</small><b>'+fmt(ngBank())+'</b></div></div>';
   if(NG.err) h += '<div class="err">'+esc(NG.err)+'</div>'; else if(err) h += err;
-  h += ({ baccarat: bacHTML, sicbo: sbHTML, vpoker: vpHTML, keno: kenoHTML, hilo: hiloHTML, plinko: plHTML, six: sixHTML, scratch: scHTML, crash: crHTML2, vslot: vsHTML })[g]();
+  h += ({ baccarat: bacHTML, sicbo: sbHTML, vpoker: vpHTML, keno: kenoHTML, hilo: hiloHTML, plinko: plHTML, six: sixHTML, scratch: scHTML, crash: crHTML2, vslot: vsHTML, race: rcHTML })[g]();
   return h;
 }
 
@@ -7701,12 +7758,74 @@ function vsLanded(i){ var V = NG.vs, R = V.res, sp = R.spins[i];
   var get = function(){ cCall('g.megapot').then(function(m){ NG.vs.pot = m.pot; NG.vs.potShow = NG.vs.potShow || m.pot; NG.vs.last = m.last; window.FELT_MEGAPOT = m.pot; }).catch(function(){}); };
   if(N.onConnect) N.onConnect(function(){ setTimeout(get, 300); }); setTimeout(get, 1500); })(); })();
 
+/* ---------------- Horse racing (one shared race for the whole casino) ---------------- */
+NG.rc = { st: null, off: 0, mine: null, paid: null };
+function rcState(st){ var R = NG.rc, was = R.st; R.st = st; R.off = st.now - Date.now(); window.FELT_RACE = { st: st, off: R.off };
+  if(st.mine !== undefined) R.mine = st.mine;
+  if(was && was.id !== st.id){ R.mine = null; R.paid = null; }
+  if(CP.modal==='ng' && NG.game==='race'){ if(!was || was.phase !== st.phase || was.id !== st.id) ngR(); else rcList(); } }
+function rcWatch(on){ NG.watching = on; cCall(on ? 'g.race.state' : 'g.race.watch', {on:on}).then(function(st){ if(on){ rcState(st); cCall('g.race.watch', {on:true}).catch(function(){}); } }).catch(function(){}); }
+function rcMs(){ var R = NG.rc, st = R.st; if(!st) return 0; return st.phase==='bet' ? 0 : st.phase==='end' ? st.ms + 900 : Date.now() + R.off - st.t0; }
+function rcOrder(st, ms){ if(st.order) return st.order.slice(); return st.field.map(function(h, i){ return i; }).sort(function(a, b){ return GM.raceAt(st.plan[b], ms) - GM.raceAt(st.plan[a], ms); }); }
+// the race picture, shared with the big screen in the casino (window.ngRaceDraw)
+function ngRaceDraw(c, W, H, st, ms){
+  var N = st.field.length, top = 34, lane = (H - top - 18) / N, live = st.phase !== 'bet' && st.plan;
+  var pos = st.field.map(function(h, i){ return live ? GM.raceAt(st.plan[i], ms) : 0; }), lead = Math.max.apply(null, pos);
+  var span = 0.34, camC = Math.min(1.06 - span/2, Math.max(span*0.42, lead - span*0.18)), X = function(p){ return W/2 + (p - camC) * W / span; };
+  var g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#0d2a17'); g.addColorStop(1, '#174a25'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#081a0e'; c.fillRect(0, 0, W, top - 6);
+  for(var k=Math.floor((camC - span)*40); k<=Math.ceil((camC + span)*40); k++){ var x = X(k/40); c.fillStyle = 'rgba(255,255,255,.05)'; c.fillRect(x, top, 2, H - top - 14); if(k%4===0 && k>0 && k<40){ c.fillStyle = 'rgba(255,255,255,.55)'; c.font = '700 11px Inter, Arial'; c.textAlign = 'center'; c.fillText((40-k)/4+'f', x, top - 12); } }
+  c.fillStyle = '#e9e2cf'; c.fillRect(0, top - 6, W, 4); c.fillRect(0, H - 14, W, 4);
+  for(var i=1;i<N;i++){ c.fillStyle = 'rgba(255,255,255,.08)'; c.fillRect(0, top + i*lane, W, 1); }
+  var fx = X(1); for(var y=top; y<H-14; y+=8) for(var q=0;q<2;q++){ c.fillStyle = ((y-top)/8 + q) % 2 ? '#111' : '#fff'; c.fillRect(fx + q*6, y, 6, 8); }
+  var gx = X(0); c.fillStyle = 'rgba(200,200,210,.5)'; c.fillRect(gx - 14, top, 6, H - top - 14);
+  var t = (live ? ms : 0) / 1000;
+  for(i=0;i<N;i++){ var h = st.field[i], x = X(pos[i]) - 10, y = top + lane*(i + 0.62), s = lane/36, ph = t*11 + i*1.7, run = live && pos[i] < 1.12;
+    c.save(); c.translate(x, y); c.scale(s, s);
+    c.strokeStyle = '#3a2112'; c.lineWidth = 3; c.lineCap = 'round';
+    for(var l=0;l<4;l++){ var a = run ? Math.sin(ph + l*1.6)*0.6 : 0.1, lx = l<2 ? 12 : -10; c.beginPath(); c.moveTo(lx + (l%2)*3, 2); c.lineTo(lx + (l%2)*3 + Math.sin(a)*10, 14 + Math.cos(a)*2); c.stroke(); }
+    c.fillStyle = '#6b3d1f'; c.beginPath(); c.ellipse(0, -2 + (run ? Math.sin(ph*2)*1.2 : 0), 17, 8, 0, 0, 7); c.fill();
+    c.beginPath(); c.moveTo(12, -6); c.lineTo(22, -16); c.lineTo(29, -13); c.lineTo(20, -2); c.closePath(); c.fill();
+    c.strokeStyle = '#2a160b'; c.lineWidth = 2; c.beginPath(); c.moveTo(-16, -4); c.quadraticCurveTo(-26, -2 + (run ? Math.sin(ph)*3 : 0), -24, 6); c.stroke();
+    c.fillStyle = h.silk; c.beginPath(); c.ellipse(2, -14, 6, 7, -0.3, 0, 7); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.arc(5, -23, 3.6, 0, 7); c.fill(); c.fillStyle = h.silk; c.fillRect(1.5, -27, 7, 3);
+    c.restore();
+    c.fillStyle = h.silk; c.beginPath(); c.arc(x - 30*s, y - 4*s, 9, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = '800 11px Inter, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(i+1, x - 30*s, y - 4*s); c.textBaseline = 'alphabetic'; }
+  if(st.phase==='end' && st.order){ c.fillStyle = 'rgba(0,0,0,.55)'; c.fillRect(W/2 - 190, H/2 - 36, 380, 72); c.fillStyle = '#ffd86b'; c.font = '900 24px Georgia'; c.textAlign = 'center'; c.fillText('WINNER  ·  '+st.field[st.order[0]].name, W/2, H/2 - 4); c.fillStyle = '#fff'; c.font = '700 13px Inter, Arial'; c.fillText('paid '+st.field[st.order[0]].odds+'× · 2nd '+st.field[st.order[1]].name+' · 3rd '+st.field[st.order[2]].name, W/2, H/2 + 22); }
+  else if(st.phase==='run' && ms < 0){ c.fillStyle = '#ffd86b'; c.font = '900 30px Georgia'; c.textAlign = 'center'; c.fillText('AND THEY’RE OFF!', W/2, H/2); }
+  else if(st.phase==='bet'){ c.fillStyle = 'rgba(0,0,0,.4)'; c.fillRect(W/2 - 150, H/2 - 24, 300, 48); c.fillStyle = '#fff'; c.font = '800 18px Inter, Arial'; c.textAlign = 'center'; c.fillText('BETTING OPEN', W/2, H/2 + 6); }
+}
+window.ngRaceDraw = ngRaceDraw;
+function rcDraw(){ var cv = document.getElementById('rcCv'), R = NG.rc, st = R.st; if(!cv || !st) return; var ms = rcMs(); ngRaceDraw(cv.getContext('2d'), cv.width, cv.height, st, ms);
+  var pe = document.getElementById('rcPh'); if(pe) pe.innerHTML = st.phase==='bet' ? 'Betting closes in <b>'+Math.max(0, Math.ceil((st.betMs - (Date.now() + R.off - st.t0))/1000))+'s</b>' : st.phase==='end' ? 'Next race in '+Math.max(0, Math.ceil((st.endMs - (Date.now() + R.off - st.t0))/1000))+'s' : rcOrder(st, ms).slice(0, 3).map(function(h, k){ return '<span style="color:'+st.field[h].silk+'">'+(k+1)+'. '+esc(st.field[h].name)+'</span>'; }).join(' &nbsp; '); }
+function rcList(){ var el = document.getElementById('rcList'); if(el && NG.rc.st) el.innerHTML = rcListHTML(); }
+function rcListHTML(){ var st = NG.rc.st; return st.players.slice(0, 12).map(function(p){ return '<div class="'+(st.phase==='end'?(p.h===st.order[0]?'out':'bust'):'')+'"><span>'+esc(p.name)+'</span><span style="color:'+st.field[p.h].silk+'">'+esc(st.field[p.h].name)+'</span><b>'+fmt(p.amt)+'</b></div>'; }).join('') || '<div class="dim"><span>No bets yet this race</span></div>'; }
+function rcHTML(){
+  var R = NG.rc, st = R.st, h = '<div class="rcg"><canvas id="rcCv" width="720" height="300"></canvas><div class="rcph" id="rcPh"></div></div>';
+  if(!st) return h + '<p class="fine">Loading the race…</p>';
+  if(st.hist.length) h += '<div class="crhist">'+st.hist.map(function(x){ return '<i class="md" style="border-color:'+x.silk+'">'+esc(x.name)+' '+x.odds+'×</i>'; }).join('')+'</div>';
+  var open = st.phase==='bet', mine = R.mine || {};
+  h += '<div class="rcfield">'+st.field.map(function(f, i){ var my = mine[i]||0, won = st.phase==='end' && st.order && st.order[0]===i;
+    return '<button class="rch'+(won?' win':'')+(my?' mine':'')+'" data-ngrh="'+i+'"'+(!open||NG.busy||NG.chip>ngBank()?' disabled':'')+'><i style="background:'+f.silk+'">'+(i+1)+'</i><span>'+esc(f.name)+'</span><b>'+f.odds.toFixed(1)+'×</b><small>'+(my?'You '+fmt(my):st.pool[i]?fmt(st.pool[i])+' bet':'')+'</small></button>'; }).join('')+'</div>';
+  if(open) h += ngChips()+'<div class="fine" style="text-align:center">Pick a chip, then tap a horse to bet it. Tap again to add more.</div>';
+  if(R.paid && R.paid.id === st.id) h += '<div class="vsmsg">'+(R.paid.back ? '<b class="g">You won '+fmt(R.paid.back)+'</b>'+(R.paid.boost?' · Lucky 10 ×'+R.paid.boost:'') : 'Your horse didn’t win this time.')+'</div>';
+  h += '<div class="crlist" id="rcList">'+rcListHTML()+'</div>';
+  h += '<p class="fine">Everyone in the casino bets on the same race. Each race has new chances; the odds shown pay on a win (about 92% back on average). The result is drawn when betting closes, with exactly those chances.</p>';
+  return h;
+}
+function rcBet(i){ var R = NG.rc; NG.busy = true; NG.err = ''; ngR();
+  cCall('g.race.bet', {h:i, amt:NG.chip}).then(function(r){ NG.busy = false; R.mine = r.mine; ngSetBank(r.bank); sound('chip'); ngR(); }).catch(ngFail); }
+(function rcHook(){ var tries = 0; (function hook(){ var N = window.FELT_NET; if(!N || !N.on){ if(++tries < 200) setTimeout(hook, 250); return; }
+  N.on('g.race', rcState);
+  N.on('g.race.paid', function(r){ var R = NG.rc; R.paid = { id: r.id, back: r.back, boost: r.boost }; if(r.bank != null) ngSetBank(r.bank);
+    if(r.back) ngCelebrate(r.back - r.stake, 'Horse Racing', '+'+fmt(r.back - r.stake)); else sound('lose'); if(CP.modal==='ng' && NG.game==='race') ngR(); ngRefresh(); });
+  if(N.onConnect) N.onConnect(function(){ setTimeout(function(){ cCall('g.race.state').then(rcState).catch(function(){}); if(NG.watching && NG.game==='race') cCall('g.race.watch', {on:true}).catch(function(){}); }, 500); }); })(); })();
+
 /* ---------------- one animation loop for the canvas games ---------------- */
-(function ngLoop(){ try{ if(CP.modal==='ng'){ if(NG.game==='plinko') plDraw(); else if(NG.game==='crash') crDraw(); } }catch(e){} requestAnimationFrame(ngLoop); })();
+(function ngLoop(){ try{ if(CP.modal==='ng'){ if(NG.game==='plinko') plDraw(); else if(NG.game==='crash') crDraw(); else if(NG.game==='race') rcDraw(); } }catch(e){} requestAnimationFrame(ngLoop); })();
 
 /* ---------------- input ---------------- */
 document.addEventListener('click', function(e){
-  var t = e.target.closest && e.target.closest('[data-ng],[data-ngchip],[data-ngb],[data-ngs],[data-ngh],[data-ngvb],[data-ngk],[data-ngpr],[data-ngpk],[data-ngw],[data-ngsc],[data-ngbuy],[data-ngst],[data-ngvt],[data-ngvsb]'); if(!t || CP.modal!=='ng' || t.disabled) return;
+  var t = e.target.closest && e.target.closest('[data-ng],[data-ngchip],[data-ngb],[data-ngs],[data-ngh],[data-ngvb],[data-ngk],[data-ngpr],[data-ngpk],[data-ngw],[data-ngsc],[data-ngbuy],[data-ngst],[data-ngvt],[data-ngvsb],[data-ngrh]'); if(!t || CP.modal!=='ng' || t.disabled) return;
   e.preventDefault(); NG.err = '';
   var a = function(n){ return t.getAttribute(n); };
   if(t.hasAttribute('data-ngchip')){ NG.chip = +a('data-ngchip'); ngR(); return; }
@@ -7721,6 +7840,7 @@ document.addEventListener('click', function(e){
   if(t.hasAttribute('data-ngpr')){ NG.pl.rows = +a('data-ngpr'); ngR(); return; }
   if(t.hasAttribute('data-ngpk')){ NG.pl.risk = a('data-ngpk'); ngR(); return; }
   if(t.hasAttribute('data-ngsc')){ NG.sc.id = a('data-ngsc'); NG.sc.t = null; NG.sc.done = false; ngR(); return; }
+  if(t.hasAttribute('data-ngrh')){ rcBet(+a('data-ngrh')); return; }
   if(t.hasAttribute('data-ngvt')){ NG.vs.theme = a('data-ngvt'); sound('chip'); ngR(); return; }
   if(t.hasAttribute('data-ngvsb')){ NG.vs.bet = +a('data-ngvsb'); ngR(); return; }
   if(t.hasAttribute('data-ngbuy')){ sixBuy(+a('data-ngbuy')); return; }

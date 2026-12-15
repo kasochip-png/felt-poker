@@ -3981,7 +3981,7 @@ const NG5 = [
 ];
 const NG5_SIGNS = [['BACCARAT  ·  SIC BO', -14.0, 12.4, '#ff9f6b'], ['ARCADE  ·  NEW GAMES', 10.4, 11.6, '#7fd6ff']];
 STAND.ng = [0, 2.1];
-const NG_TITLE = { baccarat: 'BACCARAT', sicbo: 'SIC BO', plinko: 'PLINKO', crash: 'CRASH', hilo: 'HI-LO', keno: 'KENO', scratch: 'SCRATCH-OFFS', vpoker: 'VIDEO POKER', six: 'MONEY WHEEL', vslot: 'VIDEO SLOTS' };
+const NG_TITLE = { baccarat: 'BACCARAT', sicbo: 'SIC BO', plinko: 'PLINKO', crash: 'CRASH', hilo: 'HI-LO', keno: 'KENO', scratch: 'SCRATCH-OFFS', vpoker: 'VIDEO POKER', six: 'MONEY WHEEL', vslot: 'VIDEO SLOTS', race: 'RACE BOOK' };
 const NG_COL = { plinko: '#ff6b9d', crash: '#ffb02e', hilo: '#3ddc84', keno: '#5fb0ff', scratch: '#c38cff', vpoker: '#ffe46b' };
 function ngGroup(L) { const g = tableGroup(L.x, L.z, { kind: 'ng', game: L.game, label: NG_TITLE[L.game] }); return g; }
 function ngLabel(txt, col, w, h, sub) {
@@ -4298,13 +4298,46 @@ function vsBank5() {
   const frame = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.16, bw / 4 + 0.16, 0.12), slotMaterials().cab); frame.position.set(VS5.x, 4.25, VS5.z - 0.53); add(frame);
   for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 6), M.metal), y0 = 4.25 + bw / 8, y1 = typeof ceilH === 'function' ? ceilH() : 11; p.scale.y = y1 - y0; p.position.set(VS5.x + sx * bw * 0.4, (y0 + y1) / 2, VS5.z - 0.53); add(p); }
 }
+// ---------- Race book: a big live screen showing the casino's shared horse race, with betting terminals under it ----------
+const RB5 = { x: 13.7, z: 28.7 };   // center of the row; faces +z like the megapot bank across the foyer
+function rbScreen() {
+  const cv = document.createElement('canvas'); cv.width = 960; cv.height = 400; const c = cv.getContext('2d'), tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  let last = -1e9;
+  const draw = t => { const R = window.FELT_RACE;
+    if (!R || !R.st || !window.ngRaceDraw) { c.fillStyle = '#0d2a17'; c.fillRect(0, 0, 960, 400); c.fillStyle = '#ffd86b'; c.font = '900 64px Georgia'; c.textAlign = 'center'; c.fillText('FELT DOWNS', 480, 190); c.fillStyle = '#fff'; c.font = '700 26px Inter, Arial'; c.fillText('LIVE RACING EVERY MINUTE', 480, 240); return; }
+    const st = R.st, ms = st.phase === 'bet' ? 0 : st.phase === 'end' ? st.ms + 900 : Date.now() + R.off - st.t0;
+    window.ngRaceDraw(c, 960, 400, st, ms);
+    c.fillStyle = '#ffd86b'; c.font = '800 20px Inter, Arial'; c.textAlign = 'left'; c.fillText('FELT DOWNS · RACE ' + st.id, 14, 20);
+    if (st.phase === 'bet') { c.textAlign = 'right'; c.fillStyle = '#fff'; c.fillText('BETS CLOSE IN ' + Math.max(0, Math.ceil((st.betMs - (Date.now() + R.off - st.t0)) / 1000)) + 's', 946, 20); } };
+  draw(0); tex.needsUpdate = true;
+  anim.push(t => { const R = window.FELT_RACE, fps = R && R.st && R.st.phase === 'run' ? (lite ? 10 : 24) : 2; if (t - last < 1000 / fps) return; last = t; draw(t); tex.needsUpdate = true; });
+  return new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
+}
+function rbTerminal(L) {
+  const g = ngGroup(L), cab = slotMaterials().cab, trim = slotMaterials().trim;
+  decal(M.contact, L.x, L.z, 1.2, 1.2);
+  const part = (geo, mat, x, y, z, rx) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); if (rx) o.rotation.x = rx; g.add(o); return o; };
+  part(new THREE.CylinderGeometry(0.12, 0.3, 1.0, 16), cab, 0, 0.5, 0);
+  part(new RoundedBoxGeometry(0.9, 0.08, 0.6, 2, 0.03), cab, 0, 1.04, 0.05, 0.35);
+  part(new THREE.PlaneGeometry(0.72, 0.44), ngScreen('race', (c, t) => { c.fillStyle = '#0d2a17'; c.fillRect(0, 0, 256, 192); c.fillStyle = '#ffd86b'; c.font = '900 30px Georgia'; c.textAlign = 'center'; c.fillText('BET HERE', 128, 80); c.fillStyle = '#fff'; c.font = '700 16px Inter, Arial'; c.fillText('FELT DOWNS', 128, 112); c.fillStyle = Math.floor(t / 700) % 2 ? '#3ddc84' : '#1a5a34'; c.fillRect(70, 136, 116, 28); c.fillStyle = '#04140a'; c.font = '900 15px Inter'; c.fillText('PICK A HORSE', 128, 155); }, 2), 0, 1.09, 0.06, -Math.PI / 2 + 0.35);
+  part(new THREE.BoxGeometry(0.86, 0.02, 0.02), trim, 0, 1.0, 0.35);
+  hoverRing(g, 0.7, 1.1); shadowy(g); return g;
+}
+function raceBook5() {
+  for (const dx of [-1.6, 0, 1.6]) rbTerminal({ game: 'race', x: RB5.x + dx, z: RB5.z + 0.6 });
+  const W = 6.4, H = W * 400 / 960, y = 4.0;
+  const scr = new THREE.Mesh(new THREE.PlaneGeometry(W, H), rbScreen()); scr.position.set(RB5.x, y, RB5.z - 0.8); add(scr);
+  const fr = new THREE.Mesh(new THREE.BoxGeometry(W + 0.24, H + 0.24, 0.16), slotMaterials().cab); fr.position.set(RB5.x, y, RB5.z - 0.89); add(fr);
+  const tag = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 0.5), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel('RACE BOOK', '#3ddc84', 768, 120) })); tag.position.set(RB5.x, y + H / 2 + 0.42, RB5.z - 0.8); add(tag);
+  for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 6), M.metal), y0 = y + H / 2 + 0.6, y1 = typeof ceilH === 'function' ? ceilH() : 11; p.scale.y = y1 - y0; p.position.set(RB5.x + sx * W * 0.4, (y0 + y1) / 2, RB5.z - 0.89); add(p); }
+}
 function ngFloor5() {
   if (!window.FELT_GAMES) return;
   for (const L of NG5) {
     const o = L.game === 'baccarat' ? ngBaccarat(L) : L.game === 'sicbo' ? ngSicbo(L) : L.game === 'vpoker' ? ngVideoPoker(L) : L.game === 'six' ? ngSix(L) : ngCabinet(L);
     if (o.userData.dealer) { const [dx, dz] = o.userData.dealer, w = new THREE.Vector3(dx, 0, dz).applyMatrix4(o.userData.P), d = avatar({ body: 'b_tux' }, { dealer: true }); d.position.set(w.x, 0, w.z); d.scale.setScalar(1.05); add(d); }
   }
-  vsBank5();
+  vsBank5(); raceBook5();
   for (const [txt, x, z, col] of NG5_SIGNS) { const m = new THREE.Mesh(new THREE.PlaneGeometry(6, 0.9), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel(txt, col, 1024, 154) })); m.position.set(x, 4.6, z); add(m); const bk = m.clone(); bk.rotation.y = Math.PI; bk.position.z -= 0.02; add(bk); }
 }
 window.FELT_CASINO = { get perf() { const n = PF.n || 1, r = { frames: PF.n, jsMs: +(PF.js / n).toFixed(2), renderMs: +(PF.gl / n).toFixed(2) }; PF.js = PF.gl = PF.n = 0; return r; }, get _dbg() { return { R, scene, cam, THREE, Q }; }, peerSay, triDebug() { const out = {}; scene.traverse(o => { if (!o.isMesh || !o.geometry) return; let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); const k = (top.userData.kind || top.userData.inst || top.name || top.type) + '/' + (g.type) + (o.isInstancedMesh ? '*' + o.count : ''); out[k] = (out[k] || 0) + n; }); return JSON.stringify(Object.entries(out).sort((a, b) => b[1] - a[1]).slice(0, 30).map(([k, v]) => [k, Math.round(v)])); }, topDebug() { const out = {}; for (const o of scene.children) { let n = 0; o.traverse(x => { if ((x.isMesh || x.isSprite) && x.visible) n++; }); const k = (picks.includes(o) ? 'pick:' + o.userData.kind : o.type + (o.userData.dyn ? ':dyn' : '') + (o.userData.statics ? ':statics' : '')) + (o.isMesh ? ':' + (o.isInstancedMesh ? 'inst' : 'mesh') : ''); out[k] = (out[k] || 0) + n; } return JSON.stringify(Object.entries(out).sort((a, b) => b[1] - a[1])); }, setPeers, get myPose() { return myPose(); }, get peers() { return [...peers.entries()].map(([id, e]) => ({ id, name: e.name, x: +e.av.position.x.toFixed(2), y: +e.av.position.y.toFixed(2), z: +e.av.position.z.toFixed(2), vis: e.av.visible })); }, treeFocus, orderDrink, get v5() { return G5ON; }, get atBar() { return !!barMine; }, get crowd5() { return C5 ? C5.list.map(g => ({ name: g.name, x: +g.x.toFixed(2), y: +(g.y || 0).toFixed(2), wait: Math.round(g.wait || 0), h: +(g.h || 0).toFixed(2), z: +g.z.toFixed(2), act: g.act ? g.act.kind : null, walking: !!g.path })) : []; }, setCrowd, get crowd() { return crowd.map(c => ({ name: c.name, sit: !!c.sit, x: +c.pos.x.toFixed(2), z: +c.pos.z.toFixed(2), walking: !!c.path })); }, mount, unmount, setTheme, setLive, setMe, goHome, hold, focusShop, spinWheel, snapshot, avatar, screenOf, pan: x => { panTarget = Math.max(-16, Math.min(16, x)); },
