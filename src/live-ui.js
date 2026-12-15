@@ -20,6 +20,13 @@ function lvTime(ms){ var s = ms/1000, m = Math.floor(s/60); return (m ? m+':'+St
   '.lvbig{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:440;text-align:center;pointer-events:none;font-family:Inter,system-ui,sans-serif;animation:lvpop 4.2s ease forwards}'+
   '.lvbig small{display:block;font-size:12px;font-weight:800;letter-spacing:.22em;color:#e8c46a}.lvbig b{display:block;font:700 54px Cinzel,Georgia,serif;color:#ffe9a8;text-shadow:0 0 30px #e8c46a99,0 4px 0 #0008}.lvbig span{display:block;margin-top:6px;font-size:17px;font-weight:700;color:#fff;text-shadow:0 2px 8px #000}'+
   '@keyframes lvpop{0%{opacity:0;transform:translate(-50%,-40%) scale(.6)}10%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}16%{transform:translate(-50%,-50%) scale(1)}85%{opacity:1}100%{opacity:0;transform:translate(-50%,-56%)}}'+
+  '.lvpf{display:flex;align-items:center;gap:14px;margin:4px 0 6px}.lvav{flex:none;width:58px;height:58px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:800 24px Inter,sans-serif;color:#fff;box-shadow:inset 0 -4px 0 #0004,0 0 0 2px #e8c46a66}'+
+  '.lvpf h2{margin:0}.lvon{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3ddc84;margin-left:8px;box-shadow:0 0 0 3px #3ddc8433;vertical-align:middle}'+
+  '.lvgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}.lvstat{padding:9px 10px;border-radius:10px;background:#ffffff08}.lvstat b{display:block;font-size:17px;color:#fff;font-variant-numeric:tabular-nums}.lvstat small{color:#a89a78;font-size:11px}'+
+  '.lvtags{display:flex;flex-wrap:wrap;gap:6px}.lvtag{padding:4px 9px;border-radius:20px;border:1px solid #e8c46a55;background:#e8c46a14;color:#ffe2a0;font-size:12px;font-weight:700}'+
+  '.lvbtns{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}.lvbtn{height:36px;padding:0 16px;border-radius:10px;border:1px solid #e8c46a66;background:linear-gradient(180deg,#e8c46a,#c9a24a);color:#1a1206;font:800 13px Inter,sans-serif;cursor:pointer}.lvbtn.ghost{background:#ffffff0a;color:#f3e6c4}.lvbtn.warn{background:#ffffff0a;color:#ff9a8a;border-color:#ff9a8a55}.lvbtn:disabled{opacity:.55;cursor:default}'+
+  '.lvrow[data-lv-p]{cursor:pointer}.lvrow[data-lv-p]:hover{background:#ffffff12}.lvname{cursor:pointer;text-decoration:underline dotted #e8c46a88;text-underline-offset:3px}'+
+  '.lvfind{display:flex;gap:8px;margin-bottom:8px}.lvfind input{flex:1;height:36px;border-radius:10px;border:1px solid #e8c46a44;background:#0008;color:#fff;padding:0 12px;font:600 14px Inter,sans-serif}'+
   '@media (max-width:640px){.lvgoal{top:calc(60px + env(safe-area-inset-top,0px));left:8px;padding:6px 9px}.lvbar{width:84px}.lvbig b{font-size:38px}}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 })();
@@ -32,7 +39,7 @@ function lvPaint(){
   if(el._h !== h){ el._h = h; el.innerHTML = h; }
   el.classList.add('on'); el.classList.toggle('done', !!g.done);
 }
-function lvLoad(){ if(!window.FELT_NET) return; cCall('live.state').then(function(r){ LV.state = r; LV.at = Date.now(); lvPaint(); if(LV.open) lvOpen(); }).catch(function(){}); }
+function lvLoad(){ if(!window.FELT_NET) return; cCall('live.state').then(function(r){ LV.state = r; LV.at = Date.now(); lvPaint(); if(LV.open && !LV.prof) lvOpen(); }).catch(function(){}); }
 function lvOpen(){
   var s = LV.state; LV.open = true; var ov = document.getElementById('lvOv');
   if(!ov){ ov = document.createElement('div'); ov.id = 'lvOv'; ov.className = 'lvov'; ov.addEventListener('click', function(e){ if(e.target===ov || (e.target.closest && e.target.closest('[data-lv="close"]'))) lvClose(); }); document.body.appendChild(ov); }
@@ -48,16 +55,64 @@ function lvOpen(){
     h += '<div class="lvrow'+(r.name?'':' none')+'"><span>'+esc(r.label)+'</span><b>'+(r.name ? esc(r.name) : 'Up for grabs')+'</b>'+(r.name?'<i>'+v+'</i>':'')+'</div>'; });
   h += '<h3>SERVER FIRSTS</h3>';
   (s.records.firsts||[]).forEach(function(r){ h += '<div class="lvrow'+(r.name?'':' none')+'"><span>'+esc(r.label)+'</span><b>'+(r.name ? esc(r.name) : 'Nobody yet')+'</b>'+(r.at?'<i>'+new Date(r.at).toLocaleDateString()+'</i>':'')+'</div>'; });
+  h += '<h3>PLAYERS</h3><div class="lvfind"><input id="lvFind" maxlength="16" placeholder="Look up a player by name"><button class="lvbtn ghost" data-lv="find">Look up</button></div>';
+  var rc = LV.social && LV.social.recent;
+  if(rc && rc.length){ h += '<div class="sub" style="margin-bottom:6px">Recently played with</div>'; rc.forEach(function(r){ h += '<div class="lvrow" data-lv-p="'+esc(r.name)+'"><span>'+esc(r.name)+(r.online?'<i class="lvon"></i>':'')+'</span><b>'+lvN(r.hands)+' hands</b><i>'+(r.friend?'Friend':'View')+'</i></div>'; }); }
+  else if(CP.me) h += '<div class="sub">Play a competitive table with other people and they’ll show up here, with your head-to-head record.</div>';
   ov.innerHTML = h + '</div>';
 }
-function lvClose(){ LV.open = false; var ov = document.getElementById('lvOv'); if(ov) ov.remove(); }
+/* ---------- player profile cards ---------- */
+var LV_COLS = ['#c0392b','#1d58b8','#11663f','#6a2aa0','#b8892f','#2fa3a3','#c0397b','#4a4a52'];
+function lvColor(name){ var h = 0; for(var i=0;i<name.length;i++) h = (h*31 + name.charCodeAt(i))>>>0; return LV_COLS[h % LV_COLS.length]; }
+function lvBlocked(id){ return !!(LV.social && LV.social.blocked && LV.social.blocked.some(function(b){ return b.id===id; })); }
+function lvSocial(){ if(!CP.me) return Promise.resolve(); return cCall('social.recent').then(function(r){ LV.social = r; if(LV.open && !LV.prof) lvOpen(); }).catch(function(){}); }
+function lvProfile(who){
+  LV.open = true; LV.prof = who; var ov = document.getElementById('lvOv');
+  if(!ov){ lvOpen(); ov = document.getElementById('lvOv'); }
+  ov.innerHTML = '<div class="lvcard"><div class="sub">Loading '+esc(who)+'…</div></div>';
+  cCall('social.profile', /^p_/.test(who) ? {id:who} : {name:who}).then(function(p){ LV.pdata = p; lvPaintProfile(); }).catch(function(e){ ov.innerHTML = '<div class="lvcard"><button class="lvx" data-lv="back">Back</button><h2>Not found</h2><div class="sub">'+esc(e.message||'')+'</div></div>'; });
+}
+function lvPaintProfile(){
+  var p = LV.pdata, ov = document.getElementById('lvOv'); if(!p || !ov) return;
+  var days = Math.max(0, Math.floor((Date.now() - (p.joined||Date.now()))/86400e3));
+  var h = '<div class="lvcard"><button class="lvx" data-lv="back">Back</button><div class="lvpf"><div class="lvav" style="background:'+lvColor(p.name)+'">'+esc(p.name.charAt(0).toUpperCase())+'</div><div><h2>'+esc(p.name)+(p.online?'<i class="lvon" title="Online"></i>':'')+'</h2><div class="sub">'+(p.me?'This is you · ':'')+(days ? 'Joined '+days+' day'+(days===1?'':'s')+' ago' : 'Joined today')+(p.streak>1 ? ' · '+p.streak+'-day streak' : '')+'</div></div></div>';
+  h += '<div class="lvgrid"><div class="lvstat"><b>'+lvN(p.hands)+'</b><small>hands played</small></div><div class="lvstat"><b>'+(p.best.skyrun ? lvTime(p.best.skyrun) : '—')+'</b><small>Sky Run best</small></div><div class="lvstat"><b>'+(p.best.darts||'—')+'</b><small>darts best</small></div>'+
+       '<div class="lvstat"><b>'+(p.best.slot ? lvN(p.best.slot) : '—')+'</b><small>biggest slot win</small></div><div class="lvstat"><b>'+(p.best.roulette>0 ? lvN(p.best.roulette) : '—')+'</b><small>best roulette win</small></div><div class="lvstat"><b>'+(p.records.length||'—')+'</b><small>records held</small></div></div>';
+  if(p.h2h && !p.me) h += '<h3>YOU VS '+esc(p.name.toUpperCase())+'</h3><div class="lvrow"><span>'+lvN(p.h2h.hands)+' hands together</span><b>You won '+lvN(p.h2h.mine)+' pots</b><i>they won '+lvN(p.h2h.theirs)+'</i></div>';
+  if(p.records.length) h += '<h3>RECORDS</h3><div class="lvtags">'+p.records.map(function(r){ return '<span class="lvtag">'+esc(r)+'</span>'; }).join('')+'</div>';
+  if(p.milestones.length) h += '<h3>MILESTONES</h3><div class="lvtags">'+p.milestones.map(function(r){ return '<span class="lvtag">'+esc(r)+'</span>'; }).join('')+'</div>';
+  if(!p.me && CP.me){
+    h += '<div class="lvbtns">';
+    if(p.blocked) h += '<button class="lvbtn ghost" data-lv="unblock">Unblock</button>';
+    else { h += p.friend ? '<button class="lvbtn ghost" disabled>Friends</button>' : p.sent ? '<button class="lvbtn ghost" disabled>Request sent</button>' : '<button class="lvbtn" data-lv="addf">Add friend</button>';
+      h += '<button class="lvbtn warn" data-lv="block">Block</button>'; }
+    h += '</div>';
+  }
+  if(p.me && LV.social && LV.social.blocked && LV.social.blocked.length){ h += '<h3>BLOCKED</h3>'; LV.social.blocked.forEach(function(b){ h += '<div class="lvrow" data-lv-p="'+esc(b.id)+'"><span>'+esc(b.name)+'</span><i>View</i></div>'; }); }
+  ov.innerHTML = h + '</div>';
+}
+function lvAct(kind){
+  var p = LV.pdata; if(!p) return;
+  if(kind==='addf') cCall('comp.friend', {act:'add', name:p.name}).then(function(r){ toast(r.note||'Request sent.'); p.sent = true; lvPaintProfile(); }).catch(function(e){ toast(e.message); });
+  if(kind==='block' || kind==='unblock') cCall('social.block', {id:p.id, on:kind==='block'}).then(function(r){ toast(r.note); p.blocked = kind==='block'; if(p.blocked){ p.friend=false; } lvSocial(); lvPaintProfile(); }).catch(function(e){ toast(e.message); });
+}
+function lvClose(){ LV.open = false; LV.prof = null; LV.pdata = null; var ov = document.getElementById('lvOv'); if(ov) ov.remove(); }
 function lvBig(kicker, title, sub){
   var d = document.createElement('div'); d.className = 'lvbig'; d.innerHTML = '<small>'+esc(kicker)+'</small><b>'+esc(title)+'</b>'+(sub?'<span>'+esc(sub)+'</span>':''); document.body.appendChild(d);
   setTimeout(function(){ d.remove(); }, 4300);
   try{ confetti(); sound('win'); }catch(e){}
   var C = window.FELT_CASINO; if(C && C.fireworks) C.fireworks(6);
 }
-document.addEventListener('click', function(e){ var t = e.target.closest && e.target.closest('[data-lv="open"]'); if(t){ lvOpen(); lvLoad(); } });
+document.addEventListener('click', function(e){
+  if(!e.target.closest) return;
+  var t = e.target.closest('[data-lv]'), pr = e.target.closest('[data-lv-p]'), k = t && t.getAttribute('data-lv');
+  if(pr){ lvProfile(pr.getAttribute('data-lv-p')); return; }
+  if(k==='open'){ LV.prof = null; lvOpen(); lvLoad(); lvSocial(); }
+  else if(k==='back'){ LV.prof = null; LV.pdata = null; lvOpen(); }
+  else if(k==='find'){ var v = (document.getElementById('lvFind')||{}).value; if(v && v.trim()) lvProfile(v.trim()); }
+  else if(k==='addf' || k==='block' || k==='unblock') lvAct(k);
+});
+document.addEventListener('keydown', function(e){ if(e.key==='Enter' && e.target && e.target.id==='lvFind' && e.target.value.trim()) lvProfile(e.target.value.trim()); });
 document.addEventListener('keydown', function(e){ if(e.key==='Escape' && LV.open) lvClose(); });
 if(window.FELT_NET){
   FELT_NET.on('live.goal', function(g){ if(!LV.state) LV.state = {records:{best:[],firsts:[]}}; LV.state.goal = g; lvPaint(); if(g.hit) lvBig('COMMUNITY GOAL', 'Goal reached!', 'Everyone who played this week gets a free spin and a Lucky Box.'); });
@@ -68,8 +123,9 @@ if(window.FELT_NET){
 // every second: show/hide the goal pill; refresh the numbers every 2 minutes; fireworks on the hour in the holiday season
 setInterval(function(){
   lvPaint();
+  if(CP.me && !LV.social && !LV.socReq){ LV.socReq = true; lvSocial(); }
   if(CP.me && Date.now() - LV.at > 120000 && typeof czIsOn==='function' && czIsOn()){ LV.at = Date.now(); lvLoad(); }
   var d = new Date(), holiday = (d.getMonth()===11) || (d.getMonth()===0 && d.getDate()<=2) || /[?&]fw=1/.test(location.search);
   if(holiday && d.getMinutes()===0 && d.getSeconds()<5 && LV.fwHour!==d.getHours()){ LV.fwHour = d.getHours(); var C = window.FELT_CASINO; if(C && C.fireworks && czIsOn()){ C.fireworks(24); toast('It’s '+(d.getHours()%12||12)+' o’clock: fireworks over the Grand Wheel!'); } }
 }, 1000);
-window.FELT_LIVE = { load: function(){ LV.at = 0; lvLoad(); }, big: lvBig, open: lvOpen, get state(){ return LV.state; } };
+window.FELT_LIVE = { load: function(){ LV.at = 0; lvLoad(); }, big: lvBig, open: lvOpen, profile: lvProfile, blocked: lvBlocked, social: lvSocial, get state(){ return LV.state; } };

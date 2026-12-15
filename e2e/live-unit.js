@@ -46,6 +46,22 @@ const L = live({ io, store, givePrize, grantFree, seatsOf, ready: Promise.resolv
   const st2 = await new Promise(r => { const h = {}; L.attach({ on: (ev, f) => { h[ev] = f; } }); h['live.state']({}, r); });
   ok(st2.records.best.find(x => x.key === 'pot').name === 'Ann', 'biggest pot recorded for Ann');
   ok(st2.records.firsts.find(x => x.key === 'royal').name === 'Ann', 'first Royal Flush: Ann');
+  // head-to-head and recent players
+  L.onPokerResult('T1', { potTotal: 300, winners: [{ seat: 1, amount: 300, handName: 'Pair' }] }, { seats: [{ id: 'u1' }, { id: 'u2' }] });
+  await new Promise(r => setTimeout(r, 60));
+  ok(JSON.stringify(P.a.stats.h2h.b.slice(0, 3)) === '[2,1,1]' && P.a.stats.h2h.b[4] === 'Bo', 'Ann vs Bo: 2 hands, 1 pot each: ' + JSON.stringify(P.a.stats.h2h.b));
+  ok(JSON.stringify(P.b.stats.h2h.a.slice(0, 3)) === '[2,1,1]', 'Bo vs Ann mirrors it');
+  const H = {}; const sock = { pid: 'a', on: (ev, f) => { H[ev] = f; } }; L.attach(sock);
+  const rec = await new Promise(r => H['social.recent']({}, r));
+  ok(rec.recent.length === 1 && rec.recent[0].name === 'Bo' && rec.recent[0].hands === 2, 'recently played with: Bo');
+  store.byName = async n => Object.values(P).find(x => x.name === n) || null;
+  const prof = await new Promise(r => H['social.profile']({ name: 'Bo' }, r));
+  ok(prof.name === 'Bo' && prof.h2h && prof.h2h.hands === 2 && !prof.me, 'profile of Bo with head-to-head');
+  P.a.stats.friends = ['b']; P.b.stats.friends = ['a'];
+  const bl = await new Promise(r => H['social.block']({ id: 'b', on: true }, r));
+  ok(bl.blocked.includes('b') && !P.a.stats.friends.includes('b') && !P.b.stats.friends.includes('a'), 'blocking also unfriends both ways');
+  const rec2 = await new Promise(r => H['social.recent']({}, r)); ok(rec2.blocked.length === 1 && rec2.blocked[0].name === 'Bo', 'blocked list');
+  await new Promise(r => H['social.block']({ id: 'b', on: false }, r)); ok(!P.a.stats.blocked.length, 'unblock');
   // welcome back + anniversary
   const today = Math.floor(Date.now() / 86400e3);
   P.c.stats.lastDaily = today - 20; const b0 = P.c.bank;

@@ -33,6 +33,10 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
   ok(/COMMUNITY GOAL/.test(txt) && /HOT SEAT/.test(txt) && /HALL OF RECORDS/.test(txt) && /SERVER FIRSTS/.test(txt), 'Casino live panel has goal, Hot Seat, records, firsts');
   await shot('panel');
   await p.keyboard.press('Escape'); await sleep(300); ok(!(await p.$('#lvOv')), 'Esc closes the panel');
+  await p.click('.lvgoal'); await sleep(700); await p.fill('#lvFind', name); await p.keyboard.press('Enter'); await sleep(1200);
+  const pt = await p.textContent('.lvcard'); ok(pt.includes(name) && /This is you/.test(pt) && /hands played/.test(pt), 'player lookup opens your profile card'); await shot('profile');
+  await p.click('[data-lv="back"]'); await sleep(500); ok(/PLAYERS/.test(await p.textContent('.lvcard')), 'Back returns to the panel');
+  await p.keyboard.press('Escape'); await sleep(300);
   ok(await p.evaluate(() => FELT_CASINO.fireworks(6)), 'fireworks start');
   await p.evaluate(() => FELT_CASINO.debugCam([0, 4, 28], [0, 10, 11], 60)); await sleep(1600); await shot('fireworks');
   await p.evaluate(() => FELT_LIVE.big('MILESTONE', '100 hands!', 'You’re a regular now.')); await sleep(700); await shot('milestone');

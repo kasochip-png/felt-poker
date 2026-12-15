@@ -26,7 +26,7 @@ const REC = {   // what the Hall of Records keeps; low = smaller is better
 const FIRSTS = { royal: 'First Royal Flush', m1: 'First to 1,000,000 chips' };
 const weekOf = t => Math.floor((t - WEEK0) / WEEK);
 
-module.exports = function live({ io, store, givePrize, grantFree, seatsOf, ready: base }) {
+module.exports = function live({ io, store, givePrize, grantFree, seatsOf, onlineP, ready: base }) {
   let goal = null, records = null, hot = null, dirty = false;
   const ready = (async () => {
     await base;
@@ -78,6 +78,20 @@ module.exports = function live({ io, store, givePrize, grantFree, seatsOf, ready
       const s = room.seats[w.seat]; if (!s || s.bot) continue; const pid = m.get(s.id); if (!pid) continue;
       nameOf(pid).then(name => { record('pot', name, r.potTotal || w.amount); if (/Royal Flush/.test(w.handName || '')) first('royal', name); }).catch(() => {});
     }
+    h2hHand(m, r, room).catch(e => console.error('h2h', e));
+  }
+  // head-to-head: for every pair of real players in a hand, count the hand and who won the pot
+  async function h2hHand(m, r, room) {
+    const ps = []; room.seats.forEach((s, i) => { if (!s || s.bot || s.sittingOut) return; const pid = m.get(s.id); if (pid && !ps.some(x => x.pid === pid)) ps.push({ pid, i }); });
+    if (ps.length < 2) return;
+    const won = new Set((r.winners || []).map(w => w.seat)), t = Date.now();
+    for (const a of ps) {
+      const p = await store.get(a.pid); if (!p) continue;
+      const h = Object.assign({}, (p.stats || {}).h2h || {});
+      for (const b of ps) { if (b === a) continue; const e = h[b.pid] || [0, 0, 0, 0, '']; e[0]++; if (won.has(a.i) && !won.has(b.i)) e[1]++; if (won.has(b.i) && !won.has(a.i)) e[2]++; e[3] = t; e[4] = (await nameOf(b.pid)) || e[4]; h[b.pid] = e; }
+      const keep = Object.keys(h).sort((x, y) => h[y][3] - h[x][3]).slice(0, 40), out = {}; for (const k of keep) out[k] = h[k];
+      await store.stat(a.pid, { h2h: out });
+    }
   }
   const names = new Map();
   async function nameOf(pid) { if (names.has(pid)) return names.get(pid); const p = await store.get(pid); const n = p && p.name; if (n) names.set(pid, n); return n; }
@@ -123,7 +137,41 @@ module.exports = function live({ io, store, givePrize, grantFree, seatsOf, ready
   }
   setInterval(() => hotSeat().catch(e => console.error('hot seat', e)), HOT_MS).unref();
 
+  // ---------- social: profile cards, recently played with, block list ----------
+  async function profileOf(meId, p) {
+    const st = p.stats || {}, me = meId ? await store.get(meId) : null, ms = (me && me.stats) || {}, h = (ms.h2h || {})[p.id];
+    const held = records ? Object.keys(records.best).filter(k => records.best[k].name === p.name).map(k => REC[k].label).concat(Object.keys(records.firsts).filter(k => records.firsts[k].name === p.name).map(k => FIRSTS[k])) : [];
+    return { id: p.id, name: p.name, look: st.look || null, joined: p.createdAt, hands: st.hands || 0, streak: st.streak || 0, online: !!(onlineP && onlineP.get(p.id)),
+      best: { darts: st.dartsBest || 0, skyrun: st.pkBest || 0, slot: st.slotBest || 0, roulette: st.rlBest || 0 }, records: held,
+      milestones: (st.ms || []).map(k => (MILES.find(x => x.k === k) || {}).title).filter(Boolean),
+      me: meId === p.id, friend: (ms.friends || []).includes(p.id), sent: ((st.freq || []).includes(meId)), blocked: (ms.blocked || []).includes(p.id),
+      h2h: h ? { hands: h[0], mine: h[1], theirs: h[2], at: h[3] } : null };
+  }
   function attach(socket) {
+    const fail = (cb, msg) => cb && cb({ error: msg });
+    const wrap = fn => async (m, cb) => { try { await ready; await fn(m || {}, cb); } catch (e) { console.error('social', e); fail(cb, 'Server problem, try again.'); } };
+    socket.on('social.profile', wrap(async (m, cb) => {
+      const p = m.id ? await store.get(String(m.id)) : await store.byName(String(m.name || '').trim());
+      if (!p) return fail(cb, 'No player by that name.');
+      cb && cb(await profileOf(socket.pid, p));
+    }));
+    socket.on('social.recent', wrap(async (m, cb) => {
+      if (!socket.pid) return fail(cb, 'signed_out');
+      const p = await store.get(socket.pid), st = (p && p.stats) || {}, h = st.h2h || {}, fr = st.friends || [];
+      const list = Object.keys(h).sort((a, b) => h[b][3] - h[a][3]).slice(0, 15).map(id => ({ id, name: h[id][4], hands: h[id][0], mine: h[id][1], theirs: h[id][2], at: h[id][3], friend: fr.includes(id), online: !!(onlineP && onlineP.get(id)) }));
+      const blocked = []; for (const id of (st.blocked || [])) { const b = await store.get(id); if (b) blocked.push({ id, name: b.name }); }
+      cb && cb({ recent: list, blocked });
+    }));
+    socket.on('social.block', wrap(async (m, cb) => {
+      if (!socket.pid) return fail(cb, 'signed_out');
+      const id = String(m.id || ''), p = await store.get(socket.pid), o = await store.get(id); if (!p || !o || o.id === p.id) return fail(cb, 'That player is gone.');
+      const st = p.stats || {}; let bl = (st.blocked || []).filter(x => x !== id); const upd = {};
+      if (m.on) { bl = bl.concat(id).slice(-200); upd.friends = (st.friends || []).filter(x => x !== id); upd.freq = (st.freq || []).filter(x => x !== id);
+        const os = o.stats || {}; if ((os.friends || []).includes(p.id)) await store.stat(o.id, { friends: os.friends.filter(x => x !== p.id) }); }
+      upd.blocked = bl; await store.stat(p.id, upd);
+      cb && cb({ ok: true, blocked: bl, note: m.on ? o.name + ' is blocked. You won’t see their messages, requests or gifts.' : o.name + ' is unblocked.' });
+    }));
+
     socket.on('live.state', async (m, cb) => {
       try { await ready; rollWeek(); cb && cb({ goal: goalPub(), records: { best: Object.keys(REC).map(k => Object.assign({ key: k, label: REC[k].label, low: !!REC[k].low }, records.best[k] || {})), firsts: Object.keys(FIRSTS).map(k => Object.assign({ key: k, label: FIRSTS[k] }, records.firsts[k] || {})) }, hot, hotEvery: HOT_MS, next: hotNext() }); }
       catch (e) { cb && cb({ error: 'Server problem, try again.' }); }

@@ -169,7 +169,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     await seasonReset(); await grants().catch(e => console.error('grants', e));
     console.log('comp: bank storage =', store.kind);
   })().catch(e => { console.error('comp init failed', e); });
-  const LIVE = require('./live')({ io, store, givePrize, grantFree, seatsOf, ready });
+  const LIVE = require('./live')({ io, store, givePrize, grantFree, seatsOf, onlineP, ready });
   const msT = new Map();   // last bank-milestone check per player
 
   const roomPath = c => 'rooms/' + c;
@@ -538,6 +538,8 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
           ping(other.id, me.name + ' accepted your friend request.');
           return cb && cb(Object.assign({ note: 'You and ' + other.name + ' are friends now.' }, await friendsOf(me.id)));
         }
+        if ((os.blocked || []).includes(me.id)) return fail(cb, 'You can’t send ' + other.name + ' a request.');
+        if ((ms.blocked || []).includes(other.id)) return fail(cb, 'Unblock ' + other.name + ' first.');
         if (oR.includes(me.id)) return fail(cb, 'Request already sent. Waiting on ' + other.name + '.');
         if (oR.length >= REQ_MAX) return fail(cb, other.name + ' has too many requests right now.');
         await store.stat(other.id, { freq: oR.concat(me.id) });
@@ -587,6 +589,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
         if (!to || to.id === me.id) return fail(cb, 'They walked away.');
         if (Math.hypot(to.x - me.x, to.z - me.z) > 6 || Math.abs((to.y || 0) - (me.y || 0)) > 2) return fail(cb, 'Walk up to them first.');
         if (!(amt >= 10 && amt <= 100000)) return fail(cb, 'Gifts are 10 to 100,000 chips.');
+        { const tp = await store.get(to.id); if ((((tp && tp.stats) || {}).blocked || []).includes(me.id)) return fail(cb, 'They aren’t taking gifts right now.'); }
         const p = await store.get(me.id), st = (p && p.stats) || {}, day = Math.floor(t / 86400000), g = st.giftDay === day ? (st.giftOut || 0) : 0;
         if (g + amt > 250000) return fail(cb, 'You can give up to 250,000 chips a day.');
         const b = await store.add(me.id, -amt); if (b == null) return fail(cb, 'Not enough chips in your bank.');
