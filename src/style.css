@@ -1313,3 +1313,12 @@ html.lite .a-muck{animation-duration:.4s}
 .shoe b{position:absolute;right:20px;bottom:6px;font-size:10px;color:#f4efe6cc}
 .discard{position:absolute;left:6%;top:12%;transform:translate(-50%,-50%) rotate(10deg);width:46px;height:40px;border-radius:6px;background:linear-gradient(180deg,#2a1a10,#140c07);border:1px solid #c9a06255;box-shadow:0 8px 16px #000a;overflow:hidden}
 .discard i{position:absolute;left:5px;right:5px;bottom:4px;height:calc(var(--f)*30px + 1px);border-radius:2px;background:repeating-linear-gradient(0deg,#f6eedb 0 1px,#8d1f22 1px 3px);box-shadow:0 0 0 1px #0006}
+.czjack{position:fixed;left:0;right:0;top:calc(70px + var(--safe-top,0px));z-index:430;display:flex;justify-content:center;pointer-events:none;animation:czjin .6s cubic-bezier(.2,1.3,.3,1)}
+.czjack.out{transition:opacity .6s,transform .6s;opacity:0;transform:translateY(-20px)}
+.czjack-in{position:relative;overflow:hidden;min-width:min(560px,92vw);padding:14px 30px 16px;text-align:center;border-radius:16px;background:linear-gradient(180deg,#3a2606f2,#170e02f2);border:2px solid #ffd34a;box-shadow:0 0 0 4px #ffd34a22,0 18px 60px #000c,0 0 60px #ffd34a55}
+.czjack-in::after{content:'';position:absolute;top:0;bottom:0;width:40%;left:-50%;background:linear-gradient(100deg,transparent,#fff6d055,transparent);animation:czjshine 1.6s ease-in-out infinite}
+.czjack small{display:block;color:#ffd34a;font:900 12px Inter,sans-serif;letter-spacing:.3em;text-transform:uppercase}
+.czjack b{display:block;margin:2px 0;color:#fff4cf;font:700 32px Cinzel,Georgia,serif;text-shadow:0 0 18px #ffd34aaa}
+.czjack span{color:#e8d6a6;font-size:13px;font-weight:600}
+@keyframes czjin{from{opacity:0;transform:translateY(-40px) scale(.85)}}
+@keyframes czjshine{to{left:120%}}

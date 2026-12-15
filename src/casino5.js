@@ -733,6 +733,8 @@ function build5() {
   waterWall(); pokerRoom5(); bar5(BAR5.x, BAR5.z); conservatory5(); darts5(); lounge5(); mezz5(); highLimit5(); chillRooms5(); range5('axe'); range5('archery'); overlook5(); decor5(); promenade5(); signs5(); parkour5();
   cashier(36, 31.5); inviteKiosk(8.5, 30); boutique(SHOP_X, 15.5);
   pitPodium(0, -21.2);
+  marquee5(0, -14.5, 10.8);
+  if (typeof ngFloor5 === 'function') ngFloor5();   // new games corners (src/games3d.js)
   doorway(scene, CLASSIC_X, BACK_Z, { kind: 'classic' }, 'CLASSIC FELT', 'Casual · free chips · room codes', '#4fe08a', 'classic');
   // spotlights: pools of warm light over the pits, the poker room, the slots and the doors
   if (!lite) for (const [x, z, ang, pw] of [[-12.2, -4.5, 0.6, 700], [12.2, -4.5, 0.6, 700], [-30.2, -14, 0.75, 900], [30.5, -14, 0.75, 700], [0, 11, 0.45, 700], [0, -21.2, 0.6, 500], [SHOP_X, 15.5, 0.4, 260], [40, 16, 0.45, 260]]) {
@@ -1128,6 +1130,47 @@ const TREASURE5 = [
   [47.2, 0.8, 6], [-47.2, -32.6, 6], [-47.2, 1, 6], [-38, -19, 6], [-24, 24, 0], [10, 33.2, 0], [24.5, -1, 0], [-0.5, -14.5, 0]
 ];
 let tr5 = null;
+// ---------- the big-win marquee: a four-sided LED ticker hung over the pit, showing real big wins as they happen ----------
+let mq5 = null;
+const MQ5_NAMES = { slots: 'Slots', roulette: 'Roulette', wheel: 'Grand Wheel', poker: "Hold'em", blackjack: 'Blackjack' };
+function marquee5(x, z, y) {
+  const { brass } = mat5(), W = 5.2, H = 1.05, CH = ceilH();
+  const c = document.createElement('canvas'); c.width = 2048; c.height = 104;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4;
+  // a square tube: four faces, one continuous strip wrapping round it so the text runs from face to face
+  const tube = new THREE.Mesh(new THREE.CylinderGeometry(W / Math.SQRT2, W / Math.SQRT2, H, 4, 1, true), new THREE.MeshBasicMaterial({ map: t, toneMapped: false, side: THREE.FrontSide }));
+  tube.rotation.y = Math.PI / 4; tube.position.set(x, y, z); add(tube);
+  const g = new THREE.Group(); g.position.set(x, y, z); add(g);
+  for (const dy of [-H / 2 - 0.07, H / 2 + 0.07]) { const ring = new THREE.Mesh(new THREE.CylinderGeometry(W / Math.SQRT2 + 0.06, W / Math.SQRT2 + 0.06, 0.14, 4, 1), brass); ring.rotation.y = Math.PI / 4; ring.position.y = dy; g.add(ring); }
+  // open underneath: a dark lining inside, and a warm glow strip on the inner rim
+  const lin = new THREE.Mesh(new THREE.CylinderGeometry(W / Math.SQRT2 - 0.02, W / Math.SQRT2 - 0.02, H + 0.2, 4, 1, true), new THREE.MeshBasicMaterial({ color: 0x050403, side: THREE.BackSide })); lin.rotation.y = Math.PI / 4; g.add(lin);
+  for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, CH - y - H / 2, 6), brass); rod.position.set(dx * (W / 2 - 0.3), (CH - y + H / 2) / 2, dz * (W / 2 - 0.3)); g.add(rod); }
+  mergeStatic(g);
+  mq5 = { c, t, wins: [], top: 0, flash: 0 };
+  marqueeDraw5();
+  anim.push(tt => { t.offset.x = (tt * 0.000028) % 1; if (mq5.flash && tt > mq5.flash) { mq5.flash = 0; marqueeDraw5(); } needs = true; });
+}
+function marqueeDraw5(hot) {
+  if (!mq5) return; const { c } = mq5, g = c.getContext('2d'), W = c.width, H = c.height;
+  g.fillStyle = hot ? '#2a1a04' : '#07090d'; g.fillRect(0, 0, W, H);
+  // LED dot texture behind the text
+  g.fillStyle = hot ? '#ffcf5a14' : '#ffffff08'; for (let yy = 4; yy < H; yy += 8) for (let xx = 4; xx < W; xx += 8) g.fillRect(xx, yy, 3, 3);
+  const items = mq5.wins.length ? mq5.wins.slice(0, 6).map(w => [w.name, '+' + Number(w.win || 0).toLocaleString('en-US'), (MQ5_NAMES[w.game] || w.game || '') + (w.what && w.game !== 'wheel' ? ' · ' + w.what : '')])
+    : [['FELT CASINO', '', 'High Limit upstairs'], ['3 GOLDEN CHIPS', '', 'hidden on the floor every day'], ['PRESS T', '', 'to go anywhere']];
+  g.textBaseline = 'middle'; let xx = 30;
+  const head = hot ? 'JACKPOT!' : 'BIG WINS';
+  const seg = () => { g.font = '800 58px Cinzel, Georgia, serif'; g.fillStyle = '#ffd66b'; g.fillText('★ ' + head + ' ★', xx, H / 2 + 2); xx += g.measureText('★ ' + head + ' ★').width + 50;
+    for (const [a, b, d] of items) { g.font = '800 54px Inter, Arial'; g.fillStyle = '#f4efe6'; g.fillText(a, xx, H / 2); xx += g.measureText(a).width + 18;
+      if (b) { g.fillStyle = '#3ddc84'; g.fillText(b, xx, H / 2); xx += g.measureText(b).width + 18; }
+      g.font = '600 40px Inter, Arial'; g.fillStyle = '#e9c98a'; g.fillText(d, xx, H / 2 + 3); xx += g.measureText(d).width + 60; } };
+  while (xx < W) seg();
+  mq5.t.needsUpdate = true; needs = true;
+}
+function setWins5(list) {
+  if (!mq5) return; const L = Array.isArray(list) ? list : [], top = L.length ? L[0].t || 0 : 0;
+  const fresh = mq5.top && top > mq5.top; mq5.wins = L; mq5.top = top;
+  if (fresh) { mq5.flash = performance.now() + 8000; marqueeDraw5(true); } else if (!mq5.flash) marqueeDraw5();
+}
 function setTreasure5(st) {
   if (!G5ON || !scene) return;
   if (!tr5) { tr5 = { g: new THREE.Group(), list: [], mat: new THREE.MeshStandardMaterial({ color: 0xffd24a, metalness: 1, roughness: 0.18, emissive: 0x8a5a00, emissiveIntensity: 0.6 }), rim: new THREE.MeshBasicMaterial({ color: 0xfff1b0, toneMapped: false }) }; add(tr5.g); anim.push(stepTreasure5); }

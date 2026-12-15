@@ -1,6 +1,8 @@
 /* FELT web: provides the same small db/user API the game used inside Claude, backed by our Socket.IO server. */
 (function(){
   window.FELT_WEB = true;
+  // installable app + fast repeat loads (see /sw.js; ?nosw skips it)
+  if('serviceWorker' in navigator && location.protocol!=='file:' && !/[?&]nosw\b/.test(location.search)) window.addEventListener('load', function(){ navigator.serviceWorker.register('/sw.js').catch(function(){}); });
   // ?as=2 lets a second player share this device (separate identity + name), handy for testing
   var asP = (location.search.match(/[?&]as=([A-Za-z0-9]{1,8})/)||[])[1];
   var base = window.localStorage, sfx = asP ? '.'+asP : '';
