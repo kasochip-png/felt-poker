@@ -32,7 +32,7 @@ const WHEEL_W = [14, 14, 14, 12, 12, 10, 9, 7, 5, 3];
 const SPIN_COOLDOWN = 4 * 3600e3;
 const BROKE = 200;
 // Slots (chips only). Reels show card suits, BAR and 7. Returns about 93% of chips bet over time.
-const SLOT_SYM = ['S', 'H', 'D', 'C', 'B', '7'], SLOT_W = [4, 4, 4, 4, 2, 1], SLOT_BETS = [10, 25, 50, 100, 250, 500];
+const SLOT_SYM = ['S', 'H', 'D', 'C', 'B', '7'], SLOT_W = [4, 4, 4, 4, 2, 1], SLOT_BETS = [10, 25, 50, 100, 250, 500, 1000];
 function slotPay(a) {
   const n7 = a.filter(x => x === '7').length, nB = a.filter(x => x === 'B').length;
   if (n7 === 3) return [200, 'Triple 7s'];
@@ -45,7 +45,15 @@ function slotPay(a) {
   if (n7 === 1) return [1, 'Lucky 7'];
   return [0, ''];
 }
-function slotReel() { const t = SLOT_W.reduce((a, b) => a + b, 0); let x = require('crypto').randomInt(t), i = 0; while (x >= SLOT_W[i]) { x -= SLOT_W[i]; i++; } return SLOT_SYM[i]; }
+function slotReel(W) { W = W || SLOT_W; const t = W.reduce((a, b) => a + b, 0); let x = require('crypto').randomInt(t), i = 0; while (x >= W[i]) { x -= W[i]; i++; } return SLOT_SYM[i]; }
+// Lucky 10: the first 10 minutes of every hour, 7s land more often on the slots (about 101% back over time instead of 93%).
+const SLOT_W_LUCKY = [16, 16, 16, 16, 8, 5];
+// leaderboard hides anyone under this many chips (Peter's request: keep broke and brand-new accounts off the board)
+const LEAD_MIN = Math.max(0, +process.env.LEAD_MIN || 5000);
+const LUCKY_EVERY = (+process.env.LUCKY_EVERY_MIN || 60) * 60e3, LUCKY_LEN = (+process.env.LUCKY_MIN || 10) * 60e3;
+function luckyAt(t) { const into = t % LUCKY_EVERY, on = into < LUCKY_LEN; return { now: t, on, ends: on ? t - into + LUCKY_LEN : 0, next: on ? t - into + LUCKY_EVERY : t - into + LUCKY_EVERY }; }
+// jackpot broadcasts: big wins are announced to everyone online
+const JACKPOT_SLOT_X = 50, JACKPOT_RL = 10000, JACKPOT_GAP = 4000;
 const DAILY = [100, 150, 200, 250, 300, 400, 500];   // day 1..7+ of a login streak
 const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9 _.-]{1,15}$/;
 
@@ -53,7 +61,7 @@ const IB_STAKES = [5, 10, 25, 50, 100, 250];
 function stakesOf(game, k) {
   if (game === 'inbetween') {
     const a = IB_STAKES[k] || IB_STAKES[0];
-    return { ante: a, minBuy: a * 20, maxBuy: a * 100, botStack: a * 100, label: 'ante ' + a };
+    return { ante: a, minBuy: a * 20, maxBuy: a * 100, botStack: a * 100, label: a + '–' + (a * 50) + ' bets' };
   }
   if (game === 'blackjack') {
     const mn = BJ_STAKES[k] || BJ_STAKES[0];
@@ -211,6 +219,9 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       if (gain > 0) {
         let cap;
         if (next.game === 'blackjack') cap = Math.ceil(2.5 * (a.s.hands || []).reduce((t, h) => t + (h.bet || 0), 0));
+        else if (next.game === 'inbetween') { const an = prev.settings.ante || 10;
+          // house-backed: a win pays at most 15 to 1 on a bet of at most 50 antes; a jackpot is the pot plus this round's antes and the house seed
+          cap = (prev.pot || 0) + an * (prev.seats.length + 20) + 15 * Math.min(a.s.stack || 0, an * 50); }
         else cap = prev.pot || 0;
         if (gain > cap) { console.log('comp gain', next.game, prev.phase, '->', next.phase, 'gain', gain, 'cap', cap, 'pot', prev.pot, JSON.stringify((a.s.hands||[]).map(h=>h.bet)), 'bjBet', a.s.bjBet); return 'That chip count doesn’t add up.'; }
       }
@@ -395,17 +406,44 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   let lobbyWas = false;
   const LOBBY = new Map();   // playerId -> {id, name, look, x, y, z, yaw, sit, t, sid}
   const num = (v, lo, hi) => { v = +v; return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : 0; };
+  // Positions go out 10 times a second, each stamped with when the server got it (t) and the server clock (n), so
+  // clients can play everyone back smoothly a moment behind real time. Outfits are big and rarely change, so they ride
+  // along only when new or changed, plus a full copy every few seconds and to anyone who just started watching.
+  let lobbyFull = 0;
+  const lobbyList = (t, full) => {
+    const list = [];
+    for (const [pid, e] of LOBBY) {
+      if (t - e.t > 15000) { LOBBY.delete(pid); continue; }
+      const look = looks.get(pid) || e.look, lk = JSON.stringify(look || null), o = { id: e.id, name: e.name, x: e.x, y: e.y, z: e.z, yaw: e.yaw, sit: e.sit, t: e.t, n: t };
+      if (full || e.lk !== lk) { o.look = look; if (!full) e.lk = lk; }
+      list.push(o);
+    }
+    return list;
+  };
   setInterval(() => {
-    const t = Date.now(), list = [];
-    for (const [pid, e] of LOBBY) { if (t - e.t > 15000) { LOBBY.delete(pid); continue; } list.push({ id: e.id, name: e.name, look: looks.get(pid) || e.look, x: e.x, y: e.y, z: e.z, yaw: e.yaw, sit: e.sit }); }
+    const t = Date.now(), full = t - lobbyFull > 4000; if (full) { lobbyFull = t; for (const e of LOBBY.values()) e.lk = JSON.stringify(looks.get(e.id) || e.look || null); }
+    const list = lobbyList(t, full);
     if (list.length || lobbyWas) io.to('lobby').volatile.emit('lobby.peers', list); lobbyWas = list.length > 0;
-  }, 250).unref();
+  }, 100).unref();
   // community notice shown to every player (env NOTICE overrides; NOTICE=off hides it). Change id when the text changes.
-  const NOTICE = process.env.NOTICE === 'off' ? null : { id: 'n20261214a', text: process.env.NOTICE || 'Heads up: FELT may restart a few times today while we update the engine. Keep playing! Everything should be smooth and fully working by 4th period. Until then, a restart can kick you back to the lobby.' };
+  const NOTICE = process.env.NOTICE === 'off' ? null : process.env.NOTICE ? { id: 'env' + process.env.NOTICE.length, text: process.env.NOTICE } : {
+    id: 'n20261214big', big: true, img: '/img/update-teaser.jpg', kick: 'Live update', title: 'Big updates are underway',
+    text: 'A whole team is rebuilding FELT today. The game may restart now and then while new parts go live. Your chips and account are safe.',
+    fixed: ['Friends see each other walking the lobby', 'Wave, say hi and give chips to anyone nearby', 'Roulette reworked with fair, checked odds', 'Bots sit down and really play', 'Smoother on Chromebooks'],
+    next: ['Sky Run parkour and jumping', 'A real-casino lobby with high-limit and chill rooms upstairs', 'New games, a bigger battle pass and lots more to buy', 'Jackpot moments the whole casino sees']
+  };
+  let lastJack = 0;
+  function jackpot(socket, j) { const t = Date.now(); if (t - lastJack < JACKPOT_GAP) return; lastJack = t; socket.broadcast.emit('felt.jackpot', j); }
+  // tell everyone when Lucky 10 starts and stops
   // the new casino games (baccarat, Sic Bo, video poker, keno, Hi-Lo, Plinko, money wheel, scratch-offs, crash, spin packs)
-  const GAMES = require('./games.js')({ io, store, addXP, meOf, PASS });
+  const GAMES = require('./games.js')({ io, store, addXP, meOf, PASS, jackpot, luckyAt });
+  let luckyWas = luckyAt(Date.now()).on;
+  setInterval(() => { const lk = luckyAt(Date.now()); if (lk.on !== luckyWas) { luckyWas = lk.on; io.emit('felt.lucky', Object.assign({ change: true }, lk)); } }, 5000).unref();
+  const bugBusy = new Map();
   function attach(socket, getUid) {
     if (NOTICE) socket.emit('felt.notice', NOTICE);
+    socket.on('felt.getnotice', (m, cb) => { if (typeof cb === 'function') cb(NOTICE || {}); });
+    socket.emit('felt.lucky', luckyAt(Date.now()));
     GAMES.attach(socket);
     const fail = (cb, msg) => cb && cb({ error: msg });
     const wrap = fn => async (m, cb) => { try { await ready; await fn(m || {}, cb); } catch (e) { console.error('comp', e); fail(cb, 'Server problem, try again.'); } };
@@ -421,11 +459,13 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const t = Date.now(); if (t - lastSlot < 650) return fail(cb, 'Easy there, the reels are still spinning.'); lastSlot = t;
       const bet = SLOT_BETS.includes(+m.bet) ? +m.bet : SLOT_BETS[0];
       const b0 = await store.add(socket.pid, -bet); if (b0 == null) return fail(cb, 'Not enough chips in your bank.');
-      const reels = [slotReel(), slotReel(), slotReel()], [x, name] = slotPay(reels), win = bet * x;
+      const lk = luckyAt(t), W = lk.on ? SLOT_W_LUCKY : SLOT_W;
+      const reels = [slotReel(W), slotReel(W), slotReel(W)], [x, name] = slotPay(reels), win = bet * x;
       const bank = win ? await store.add(socket.pid, win) : b0;
       const p = await store.get(socket.pid), st = (p && p.stats) || {};
       await store.stat(socket.pid, { slots: (st.slots || 0) + 1, slotBest: Math.max(st.slotBest || 0, win) }); addXP(socket.pid, PASS.xp.slot, true);
-      cb && cb({ reels, win, mult: x, name, bank });
+      if (x >= JACKPOT_SLOT_X && p) jackpot(socket, { name: p.name, game: 'slots', what: name, win });
+      cb && cb({ reels, win, mult: x, name, bank, lucky: lk });
     }));
     const shopBusy = new Set();
     socket.on('comp.gift', wrap(async (m, cb) => {
@@ -481,6 +521,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const bank = back ? await store.add(socket.pid, back) : b0;
       const p = await store.get(socket.pid), st = (p && p.stats) || {};
       await store.stat(socket.pid, { spins: (st.spins || 0) + 1, rlBest: Math.max(st.rlBest || 0, back - total) }); addXP(socket.pid, PASS.xp.spin, true);
+      if (back - total >= JACKPOT_RL && p) jackpot(socket, { name: p.name, game: 'roulette', what: 'Roulette on ' + n, win: back - total });
       cb && cb({ n, win: back, bet: total, bank });
     }));
     let lastCr = 0;
@@ -514,7 +555,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const me = await store.get(socket.pid), ms = (me && me.stats) || {}, fr = new Set(ms.friends || []), sent = new Set(ms.fsent || []), out = [];
       for (const id of onlineP.keys()) { if (id === socket.pid || out.length >= 80) continue;
         const p = await store.get(id); if (!p) continue; const ps = p.stats || {};
-        out.push({ id, name: p.name, at: tableOf(id), friend: fr.has(id), asked: (ps.freq || []).includes(socket.pid), lobby: LOBBY.has(id) }); }
+        out.push({ id, name: p.name, at: tableOf(id), friend: fr.has(id), asked: (ps.freq || []).includes(socket.pid), wants: (ms.freq || []).includes(id), lobby: LOBBY.has(id) }); }
       out.sort((a, b) => (b.friend - a.friend) || (!!b.at - !!a.at) || a.name.localeCompare(b.name));
       cb && cb({ players: out, total: onlineP.size });
     }));
@@ -596,7 +637,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       fail(cb, 'Unknown action.');
     }));
     socket.on('lobby.leave', () => { if (socket.pid) { const e = LOBBY.get(socket.pid); if (e && e.sid === socket.id) LOBBY.delete(socket.pid); } });
-    socket.on('lobby.watch', () => socket.join('lobby'));
+    socket.on('lobby.watch', () => { socket.join('lobby'); const list = lobbyList(Date.now(), true); if (list.length) socket.emit('lobby.peers', list); });
     socket.on('disconnect', () => { if (socket.pid) { const e = LOBBY.get(socket.pid); if (e && e.sid === socket.id) LOBBY.delete(socket.pid); } });
     socket.on('disconnect', () => { if (socket.pid) { const n = (onlineP.get(socket.pid) || 1) - 1; if (n > 0) onlineP.set(socket.pid, n); else onlineP.delete(socket.pid); } });
     socket.on('comp.auth', wrap(async (m, cb) => {
@@ -692,7 +733,38 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       await addXP(socket.pid, xp);
       cb && cb(Object.assign({ score, best, xp, newBest: score > (st[key] || 0) }, await meOf(socket.pid)));
     }));
-    socket.on('comp.leaders', wrap(async (m, cb) => { cb && cb({ leaders: await store.leaderboard(25) }); }));
+    // Sky Run (the parkour course): free, no chips. The server times the run too, so a finish can't claim
+    // to be faster than the time that really passed since its start.
+    let pkT0 = 0, lastPk = 0;
+    socket.on('comp.parkour', wrap(async (m, cb) => {
+      const top = async () => (await store.statTop('pkBest', 10)).map(x => ({ name: x.name, ms: x.v, me: x.id === socket.pid }));
+      if (m.act === 'top') return cb && cb({ top: await top() });
+      if (!socket.pid) return fail(cb, 'signed_out');
+      if (m.act === 'start') { pkT0 = Date.now(); return cb && cb({ ok: true }); }
+      if (m.act !== 'finish') return fail(cb, 'Unknown.');
+      const t = Date.now(), srv = pkT0 ? t - pkT0 : 0; pkT0 = 0;
+      if (!srv || t - lastPk < 5000) return fail(cb, 'Run not timed.'); lastPk = t;
+      let ms = Math.round(+m.ms || 0); if (ms < srv - 2500) ms = srv - 1500;   // network delay is fine, a made-up time isn't
+      if (ms < 8000 || ms > 30 * 60000) return fail(cb, 'Run not timed.');
+      const p = await store.get(socket.pid), st = (p && p.stats) || {}, old = st.pkBest || 0, best = old ? Math.min(old, ms) : ms, runs = (st.pkRuns || 0) + 1;
+      await store.stat(socket.pid, { pkBest: best, pkRuns: runs });
+      const xp = runs <= 3 ? 40 : 15; await addXP(socket.pid, xp);
+      cb && cb(Object.assign({ ms, best, newBest: !old || ms < old, xp, top: await top() }, await meOf(socket.pid)));
+    }));
+    // Report a bug: anyone can send one (signed in or not); saved for the owner to read at /bugs?key=ADMIN_KEY
+    socket.on('comp.bug', wrap(async (m, cb) => {
+      const text = String(m.text || '').replace(/\s+$/, '').slice(0, 1500);
+      if (text.trim().length < 5) return fail(cb, 'Tell us a little more about what went wrong.');
+      const k = socket.pid || socket.handshake.address || socket.id, t = Date.now(), last = bugBusy.get(k) || [];
+      const recent = last.filter(x => t - x < 3600e3); if (recent.length >= 5) return fail(cb, 'Thanks! That is plenty of reports for this hour.');
+      recent.push(t); bugBusy.set(k, recent); if (bugBusy.size > 2000) bugBusy.clear();
+      const p = socket.pid ? await store.get(socket.pid) : null;
+      const rec = { at: t, pid: socket.pid || null, name: (p && p.name) || String(m.name || '').slice(0, 24) || null, text, where: String(m.where || '').slice(0, 200), ua: String(socket.handshake.headers['user-agent'] || '').slice(0, 200) };
+      console.log('BUG REPORT', JSON.stringify(rec));
+      if (store.bug) await store.bug(rec);
+      cb && cb({ ok: true });
+    }));
+    socket.on('comp.leaders', wrap(async (m, cb) => { cb && cb({ leaders: (await store.leaderboard(60)).filter(x => x.total >= LEAD_MIN).slice(0, 25) }); }));
     socket.on('comp.create', wrap(async (m, cb) => {
       if (!socket.pid) return fail(cb, 'signed_out');
       const uid = getUid(); if (!uid) return fail(cb, 'Not connected.');
@@ -764,5 +836,5 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     }));
   }
 
-  return { check, after, closing, attach, lookOf, onlineCount: () => onlineP.size, rlWins, RL_RED, REF_HANDS, IB_STAKES, slotPay, SLOT_SYM, SLOT_W, stakesOf, POKER_STAKES, BJ_STAKES, WHEEL, isComp };
+  return { check, after, closing, attach, lookOf, onlineCount: () => onlineP.size, rlWins, RL_RED, REF_HANDS, IB_STAKES, slotPay, SLOT_SYM, SLOT_W, SLOT_W_LUCKY, luckyAt, bugs: n => store.bugs ? store.bugs(n) : Promise.resolve([]), stakesOf, POKER_STAKES, BJ_STAKES, WHEEL, isComp };
 };

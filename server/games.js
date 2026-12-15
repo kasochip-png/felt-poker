@@ -1,26 +1,30 @@
-// FELT new casino games on the real bank: baccarat, Sic Bo, video poker, keno, Hi-Lo, Plinko, money wheel,
+// FELT new casino games on the real bank (Lucky 10 pays +25% on wins; big wins announced casino-wide): baccarat, Sic Bo, video poker, keno, Hi-Lo, Plinko, money wheel,
 // scratch-offs, crash, plus buying Grand Wheel spins. Rules and payout tables live in src/games.js (shared with the browser).
 // Every result is drawn here with crypto randomness; the browser only animates what the server decided.
 const crypto = require('crypto');
 const G = require('../src/games.js');
 const rnd = n => crypto.randomInt(n);
-const BIG_WIN = 10000;            // net wins this big are announced to the whole casino ('felt.bigwin')
+const BIG_WIN = 10000;            // net wins this big are announced to the whole casino ('felt.jackpot')
 const SPIN_PRICE = 400;           // one Grand Wheel spin (the wheel averages 391.5 chips a spin)
 const SPIN_PACKS = [[1, 400], [5, 1950], [20, 7600]];   // [spins, chips]
 
-module.exports = function games({ io, store, addXP, meOf, PASS }) {
-  // luck boosts: another part of the server can set global.FELT_BOOST = { game -> multiplier on winnings } for lucky hours
-  const boost = game => { const b = global.FELT_BOOST; const x = b && (b[game] || b.all); return x > 1 ? Math.min(3, x) : 1; };
+module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt }) {
+  // Lucky 10 (the casino's lucky minutes each hour): winnings on these games pay 25% more while it's on
+  const LUCKY_X = 1.25;
+  const boost = game => (luckyAt && luckyAt(Date.now()).on ? LUCKY_X : 1);
   const xp = (pid, n) => addXP ? addXP(pid, n, true).catch(() => {}) : null;
   async function stat(pid, key, net, extra) {
     const p = await store.get(pid), st = (p && p.stats) || {}, gs = Object.assign({}, st.games || {});
     const g = Object.assign({ n: 0, best: 0 }, gs[key] || {}); g.n++; g.best = Math.max(g.best, net); gs[key] = g;
     await store.stat(pid, Object.assign({ games: gs }, extra || {}));
   }
-  async function announce(pid, game, net, text) {
+  // big wins go out to the whole casino the same way slot and roulette jackpots do ('felt.jackpot')
+  const GAME_NAME = { baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Video Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Crash' };
+  async function announce(socket, pid, game, net, text) {
     if (net < BIG_WIN) return;
     const p = await store.get(pid); if (!p) return;
-    io.emit('felt.bigwin', { id: pid, name: p.name, game, amount: net, text: text || '' });
+    const j = { name: p.name, game, what: GAME_NAME[game] + (text ? ' · ' + text : ''), win: net };
+    if (jackpot && socket) jackpot(socket, j); else io.emit('felt.jackpot', j);
   }
   // take the stake, run the game, pay back (with any luck boost on the winnings), record it
   async function play(socket, cb, game, stake, run) {
@@ -32,7 +36,7 @@ module.exports = function games({ io, store, addXP, meOf, PASS }) {
     if (bx > 1 && back > stake) back = stake + Math.floor((back - stake) * bx);
     const bank = back ? await store.add(pid, back) : b0;
     await stat(pid, game, back - stake); xp(pid, 3);
-    announce(pid, game, back - stake, r.text).catch(() => {});
+    announce(socket, pid, game, back - stake, r.text).catch(() => {});
     return cb && cb(Object.assign({}, r, { back, bet: stake, bank, boost: bx > 1 ? bx : 0 }));
   }
   const limiter = () => { const last = {}; return (k, ms) => { const t = Date.now(); if (t - (last[k] || 0) < ms) return false; last[k] = t; return true; }; };
@@ -52,7 +56,7 @@ module.exports = function games({ io, store, addXP, meOf, PASS }) {
     const b = CR.bets.get(pid); if (!b || b.out) return null;
     b.out = at; const back = Math.floor(b.amt * at), bx = boost('crash'), pay = bx > 1 ? b.amt + Math.floor((back - b.amt) * bx) : back;
     b.paid = pay; const bank = await store.add(pid, pay);
-    await stat(pid, 'crash', pay - b.amt); xp(pid, 3); announce(pid, 'crash', pay - b.amt, at.toFixed(2) + 'x').catch(() => {});
+    await stat(pid, 'crash', pay - b.amt); xp(pid, 3); announce(b.socket, pid, 'crash', pay - b.amt, at.toFixed(2) + 'x').catch(() => {});
     io.to('p:' + pid).emit('g.crash.paid', { id: CR.id, at, back: pay, bank });
     return { at, back: pay, bank };
   }
@@ -117,7 +121,7 @@ module.exports = function games({ io, store, addXP, meOf, PASS }) {
         await store.stat(pid, { vp: null });
         let back = r.back; const bx = boost('vpoker'); if (bx > 1 && back > cur.bet) back = cur.bet + Math.floor((back - cur.bet) * bx);
         const bank = back ? await store.add(pid, back) : (await store.get(pid)).bank;
-        await stat(pid, 'vpoker', back - cur.bet); xp(pid, 3); announce(pid, 'vpoker', back - cur.bet, r.name).catch(() => {});
+        await stat(pid, 'vpoker', back - cur.bet); xp(pid, 3); announce(socket, pid, 'vpoker', back - cur.bet, r.name).catch(() => {});
         return cb && cb({ hand: h, win: r.i, name: r.name, back, bet: cur.bet, bank, boost: bx > 1 ? bx : 0 });
       }
       return fail(cb, 'Unknown.');
@@ -159,7 +163,7 @@ module.exports = function games({ io, store, addXP, meOf, PASS }) {
         if (!cur.steps) return fail(cb, 'Make at least one guess first.');
         await store.stat(pid, { hilo: null });
         let back = Math.floor(cur.bet * cur.mult); const bx = boost('hilo'); if (bx > 1 && back > cur.bet) back = cur.bet + Math.floor((back - cur.bet) * bx);
-        const bank = await store.add(pid, back); await stat(pid, 'hilo', back - cur.bet); xp(pid, 3); announce(pid, 'hilo', back - cur.bet, cur.mult + 'x').catch(() => {});
+        const bank = await store.add(pid, back); await stat(pid, 'hilo', back - cur.bet); xp(pid, 3); announce(socket, pid, 'hilo', back - cur.bet, cur.mult + 'x').catch(() => {});
         return cb && cb({ back, bank, mult: cur.mult, run: null });
       }
       return fail(cb, 'Unknown.');
@@ -203,7 +207,7 @@ module.exports = function games({ io, store, addXP, meOf, PASS }) {
       const auto = +m.auto >= 1.01 ? Math.min(G.CRASH.MAXX, Math.floor(+m.auto * 100) / 100) : 0;
       const bank = await store.add(socket.pid, -amt); if (bank == null) return fail(cb, 'Not enough chips in your bank.');
       if (CR.phase !== 'bet') { await store.add(socket.pid, amt); return fail(cb, 'Too late, the round started.'); }
-      const p = await store.get(socket.pid); CR.bets.set(socket.pid, { amt, auto, name: p ? p.name : 'Player' });
+      const p = await store.get(socket.pid); CR.bets.set(socket.pid, { amt, auto, name: p ? p.name : 'Player', socket });
       crashSend(); cb && cb({ ok: true, bank, id: CR.id });
     })));
     socket.on('g.crash.out', wrap(async (m, cb) => {
