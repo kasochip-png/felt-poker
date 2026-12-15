@@ -1823,7 +1823,7 @@ function roamStep(t, dt) {
       meY = y;
     }
     mePos.set(nx, 0, nz);
-    me.position.set(mePos.x, meY + (pkAir ? 0 : Math.abs(Math.sin(t * 0.018)) * 0.16 * d.l), mePos.z);
+    me.position.set(mePos.x, meY, mePos.z);   // the walk cycle in people.js does the bobbing
     roam.face = d.z > 0.3 ? null : Math.atan2(vx, vz);
   } else if (G5ON && pkWant(mePos.x, mePos.z)) { pkMove(mePos.x, mePos.z, sec); me.position.set(mePos.x, meY, mePos.z); roam.face = null; }
   else { me.position.y = meY + (me.position.y - meY) * 0.8; roam.face = null; }

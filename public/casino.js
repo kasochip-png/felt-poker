@@ -1823,7 +1823,7 @@ function roamStep(t, dt) {
       meY = y;
     }
     mePos.set(nx, 0, nz);
-    me.position.set(mePos.x, meY + (pkAir ? 0 : Math.abs(Math.sin(t * 0.018)) * 0.16 * d.l), mePos.z);
+    me.position.set(mePos.x, meY, mePos.z);   // the walk cycle in people.js does the bobbing
     roam.face = d.z > 0.3 ? null : Math.atan2(vx, vz);
   } else if (G5ON && pkWant(mePos.x, mePos.z)) { pkMove(mePos.x, mePos.z, sec); me.position.set(mePos.x, meY, mePos.z); roam.face = null; }
   else { me.position.y = meY + (me.position.y - meY) * 0.8; roam.face = null; }
@@ -2218,7 +2218,7 @@ function snapshot() { if (composer) composer.render(); else R.render(scene, cam)
    Players, guests, dealers and bartenders share one simple rig: the bean (head + body, with all its hats and faces)
    rides on two legs, with two arms at its sides. A pose is a short list of joint angles, so the same poses drive the
    full avatars (real meshes) and the big floor crowd (instanced meshes), and blending between two poses is a lerp. */
-const RIG = { up: 0.86, legH: 0.36, hipY: 0.16, hipX: 0.17, thigh: 0.24, shin: 0.2, legR: 0.088, shY: 0.6, shX: 0.43, upper: 0.21, fore: 0.19, armR: 0.07, handR: 0.088 };
+const RIG = { up: 0.86, legH: 0.5, hipY: 0.16, hipX: 0.16, thigh: 0.3, shin: 0.28, legR: 0.085, shY: 0.6, shX: 0.43, upper: 0.24, fore: 0.22, armR: 0.068, handR: 0.085 };
 // pose slots: 0 body height, 1 body tilt, 2 hips forward, 3/4 left hip/knee, 5/6 right hip/knee, 7/8 left shoulder/elbow, 9/10 right shoulder/elbow, 11/12 left/right arm out
 const PN = 13;
 const PANTS = ['#26324a', '#1d1e23', '#3d3126', '#bfa77c', '#34443a', '#545a66', '#2b2b45', '#6b2e2e'];
@@ -2233,10 +2233,15 @@ function poseOf(kind, t, ph, o, spd) {
   o[0] = RIG.legH; o[1] = 0; o[2] = 0; o[3] = o[5] = 0; o[4] = o[6] = 0.04; o[7] = o[9] = 0.06 + br; o[8] = o[10] = -0.18; o[11] = o[12] = 0.13;
   const sit = () => { o[0] = 0.04; o[1] = -0.06; o[2] = 0.2; o[3] = -1.5 + br * 0.3; o[5] = -1.46; o[4] = 1.38 + Math.sin(t * 0.003 + ph) * 0.12; o[6] = 1.3 + Math.sin(t * 0.0026 + ph * 2) * 0.12; };
   if (kind === 'walk') {
-    const w = t * 0.0105 * (spd || 1) + ph * 9, s = Math.sin(w);
-    o[0] = RIG.legH + Math.abs(Math.cos(w)) * 0.045; o[1] = 0.05;
-    o[3] = 0.55 * s; o[5] = -0.55 * s; o[4] = 0.12 + Math.max(0, Math.sin(w + 1.9)) * 0.85; o[6] = 0.12 + Math.max(0, Math.sin(w + 1.9 + Math.PI)) * 0.85;
-    o[7] = -0.5 * s; o[9] = 0.5 * s; o[8] = o[10] = -0.4; o[11] = o[12] = 0.1;
+    // t is the stride phase in radians (advanced by distance travelled, so feet don't slide); spd 0 = stroll, 1 = run
+    const r = Math.max(0, Math.min(1, spd || 0)), w = t, s = Math.sin(w), c = Math.cos(w), A = 0.42 + 0.5 * r;
+    // the body dips as each foot takes the weight and rises over it; leans into the run
+    o[0] = RIG.legH - 0.03 - 0.05 * r + Math.abs(c) * (0.035 + 0.07 * r); o[1] = 0.05 + 0.2 * r;
+    // hips swing; the knee folds while that leg swings forward and straightens as the foot plants
+    o[3] = A * s; o[5] = -A * s;
+    o[4] = 0.08 + Math.max(0, c) * (0.75 + 0.9 * r) + 0.1 * r; o[6] = 0.08 + Math.max(0, -c) * (0.75 + 0.9 * r) + 0.1 * r;
+    // arms swing opposite the legs, elbows bend more when running
+    o[7] = -(0.38 + 0.45 * r) * s - 0.1 * r; o[9] = (0.38 + 0.45 * r) * s - 0.1 * r; o[8] = o[10] = -0.3 - 0.9 * r; o[11] = o[12] = 0.1 + 0.04 * Math.abs(s);
   } else if (kind === 'look') {   // hands behind the back, taking it all in
     o[7] = o[9] = 0.42; o[8] = o[10] = -0.95; o[11] = o[12] = -0.12; o[1] = -0.03;
   } else if (kind === 'lean') {   // forearms on a rail
@@ -2297,6 +2302,8 @@ function rigBuild(root, g, bodyM, look, opt) {
   const handM = opt.dealer ? avMat('glove', () => new THREE.MeshStandardMaterial({ color: 0xf6f3ee, roughness: 0.6 })) : bodyM;
   const G = RIGG();
   const mk = (geo, mat, y, parent) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; parent.add(m); return m; };
+  // hips: a pair of shorts joining the legs to the body, so the legs don't look stuck on
+  const pelvis = new THREE.Mesh(G.pelvis, legM); root.add(pelvis);
   const legs = [-1, 1].map(sx => {
     const hip = new THREE.Group(); hip.position.x = sx * RIG.hipX; root.add(hip);
     mk(G.thigh, legM, -RIG.thigh / 2, hip);
@@ -2322,7 +2329,7 @@ function rigBuild(root, g, bodyM, look, opt) {
     for (let k = 0; k < 5; k++) { const c = new THREE.Mesh(RIGG().card, k === 2 ? avMat('dfan2', () => new THREE.MeshStandardMaterial({ color: 0xf4efe6, roughness: 0.5 })) : avMat('dfan', () => new THREE.MeshStandardMaterial({ color: 0x9b1c2c, roughness: 0.45 }))); c.position.set(0, 0.12, 0); c.rotation.z = (k - 2) * 0.32; c.userData.k = k; c.material.side = THREE.DoubleSide; fan.add(c); }
     chip = new THREE.Mesh(RIGG().chip, avMat('dchip', () => new THREE.MeshStandardMaterial({ color: 0xc0392b, roughness: 0.35 }))); chip.position.set(0, -0.06, 0.06); arms[1].hand.add(chip); chip.visible = false;
   }
-  root.userData.rig = { g, legs, arms, fan, chip, P: new Float32Array(PN), Q: new Float32Array(PN), ph: (h % 1000) / 160, state: opt.dealer ? 'deal' : 'stand', k: 1, from: null, last: null, dist: 0, miss: 0 };
+  root.userData.rig = { g, legs, arms, fan, chip, pelvis, P: new Float32Array(PN), Q: new Float32Array(PN), ph: (h % 1000) / 160, state: opt.dealer ? 'deal' : 'stand', k: 1, from: null, last: null, dist: 0, miss: 0 };
   RIGGED.add(root);
   rigApply(root, poseOf(root.userData.rig.state, 0, root.userData.rig.ph, root.userData.rig.P));
   return arms[1].hand;
@@ -2332,12 +2339,13 @@ function RIGG() {
   if (RIGG_) return RIGG_;
   const shoe = new THREE.SphereGeometry(0.1, 14, 10); shoe.scale(1, 0.62, 1.55);
   return (RIGG_ = { thigh: new THREE.CapsuleGeometry(RIG.legR, RIG.thigh - 0.04, 4, 12), shin: new THREE.CapsuleGeometry(RIG.legR * 0.92, RIG.shin - 0.05, 4, 12), shoe,
-    upper: new THREE.CapsuleGeometry(RIG.armR, RIG.upper - 0.05, 4, 12), fore: new THREE.CapsuleGeometry(RIG.armR * 0.9, RIG.fore - 0.05, 4, 12), hand: new THREE.SphereGeometry(RIG.handR, 12, 9), card: new THREE.PlaneGeometry(0.16, 0.23).translate(0, 0.1, 0), chip: new THREE.CylinderGeometry(0.06, 0.06, 0.02, 16).rotateX(Math.PI / 2) });
+    upper: new THREE.CapsuleGeometry(RIG.armR, RIG.upper - 0.05, 4, 12), fore: new THREE.CapsuleGeometry(RIG.armR * 0.9, RIG.fore - 0.05, 4, 12), hand: new THREE.SphereGeometry(RIG.handR, 12, 9), pelvis: new THREE.CapsuleGeometry(0.15, 0.2, 4, 12).rotateZ(Math.PI / 2).scale(1, 0.85, 0.95), card: new THREE.PlaneGeometry(0.16, 0.23).translate(0, 0.1, 0), chip: new THREE.CylinderGeometry(0.06, 0.06, 0.02, 16).rotateX(Math.PI / 2) });
 }
 function rigApply(av, P) {
   const r = av.userData.rig; if (!r) return;
   r.g.position.set(0, P[0], P[2] * 0.8); r.g.rotation.x = P[1];
   const hy = P[0] + RIG.hipY * RIG.up, sy = P[0] + RIG.shY * RIG.up;
+  if (r.pelvis) { r.pelvis.position.set(0, hy + 0.02, P[2] * 1.2); r.pelvis.rotation.x = P[1] * 0.5; }
   for (let i = 0; i < 2; i++) {
     const L = r.legs[i]; L.hip.position.y = hy; L.hip.position.z = P[2] * 1.5; L.hip.rotation.x = P[3 + i * 2]; L.knee.rotation.x = P[4 + i * 2]; L.foot.rotation.x = -(P[3 + i * 2] + P[4 + i * 2]);
     const A = r.arms[i]; A.sh.position.y = sy; A.sh.position.z = P[2] * 0.8 + P[1] * 0.5; A.sh.rotation.set(P[7 + i * 2], 0, A.sx * P[11 + i]); A.el.rotation.x = P[8 + i * 2];
@@ -2348,7 +2356,11 @@ function rigState(av, state) {
   const r = av && av.userData.rig; if (!r || r.state === state) return;
   r.from = Float32Array.from(r.P); r.k = 0; r.state = state;
 }
-const RIGGED = new Set();
+const RIGGED = new Set(), _rw = new Float32Array(PN);
+// stride length grows with speed (long strides when running), and the phase moves with the ground covered, so feet stay planted
+function strideOf(v, sc) { return sc * Math.min(2.7, 1.0 + 0.24 * v / sc); }
+function runOf(v, sc) { return Math.max(0, Math.min(1, (v / sc - 1.8) / 3.2)); }
+function gaitStep(r, d, sc) { r.phase = ((r.phase || 0) + d / strideOf(r.v || 0, sc) * Math.PI * 2) % (Math.PI * 200); }
 const _rq = new Float32Array(PN);
 function stepPeople(t, dt) {
   for (const av of RIGGED) {
@@ -2357,14 +2369,17 @@ function stepPeople(t, dt) {
     if (!av.visible) continue;
     // anyone moving across the floor (you, other players, bartenders) walks; standing still they go back to what they were doing
     const p = av.position; let st = r.state;
-    if (r.last) { const d = Math.hypot(p.x - r.last.x, p.z - r.last.z), v = d / Math.max(1, dt) * 1000; r.v = (r.v || 0) * 0.8 + v * 0.2; r.dist += d; }
+    const sc = av.scale.x || 1;
+    if (r.last) { const d = Math.hypot(p.x - r.last.x, p.z - r.last.z), v = d / Math.max(1, dt) * 1000; r.v = (r.v || 0) * 0.75 + Math.min(v, 30) * 0.25; gaitStep(r, d, sc); }
     r.last = r.last || new THREE.Vector3(); r.last.copy(p);
-    const walking = r.v > 0.35 && st !== 'cards' && st !== 'slot' && st !== 'bar' && st !== 'sit';
+    const canWalk = st !== 'cards' && st !== 'slot' && st !== 'bar' && st !== 'sit', walking = r.v > 0.3 && canWalk;
     if (av.userData.waveUntil > t) st = 'wave';
     else if (av.userData.tell && st === 'cards') st = av.userData.tell === 'bluff' ? 'tellBluff' : 'tellStrong';
-    else if (walking) st = 'walk';
     else if (st === 'stand' && av.userData.hand) st = 'hold';
-    const P = poseOf(st, walking ? r.dist * 1000 / 1.6 : t, r.ph, _rq, walking ? 1.05 : 1);
+    const P = poseOf(st, t, r.ph, _rq);
+    // ease in and out of walking instead of snapping between poses
+    r.gw = (r.gw || 0) + ((walking ? 1 : 0) - (r.gw || 0)) * Math.min(1, dt / 140);
+    if (r.gw > 0.01 && canWalk) { poseOf('walk', r.phase, r.ph, _rw, runOf(r.v, sc)); if (st === 'hold') { _rw[9] = P[9]; _rw[10] = P[10]; } poseMix(P, _rw, r.gw, P); }
     if (r.k < 1) { r.k = Math.min(1, r.k + dt / 450); poseMix(r.from, P, r.k * r.k * (3 - 2 * r.k), r.P); } else r.P.set(P);
     rigApply(av, r.P);
     if (av.userData.sweat && av.userData.sweat.visible) av.userData.sweat.position.y = 1.16 - ((t * 0.00045 + r.ph) % 1) * 0.32;
@@ -2393,6 +2408,7 @@ function rigInstances(root, P, i, M) {
     _rm[1].copy(sh); tr(_rm[1], 0, -RIG.fore / 2, 0); M.fore.setMatrixAt(j, _rm[1]);
     tr(sh, 0, -RIG.fore - 0.02, 0); M.hand.setMatrixAt(j, sh);
   }
+  if (M.pelvis) { _rm[1].copy(root); tr(_rm[1], 0, hy + 0.02, P[2] * 1.2); rx(_rm[1], P[1] * 0.5); M.pelvis.setMatrixAt(i, _rm[1]); }
   // the bean itself: returns the matrix of the body group (hats, eyes etc hang off this)
   const up = _rm[4].copy(root); tr(up, 0, P[0], P[2] * 0.8); rx(up, P[1]); up.multiply(_rt.makeScale(RIG.up, RIG.up, RIG.up));
   return up;
@@ -3205,13 +3221,13 @@ function crowd5Init() {
   const hats = im(new THREE.CylinderGeometry(0.3, 0.3, 0.46, 20), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }), N);
   const brims = im(new THREE.CylinderGeometry(0.5, 0.5, 0.04, 24), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.5 }), N);
   const legM = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.72, sheen: 0.6, sheenRoughness: 0.6 });
-  const thigh = im(G.thigh, legM, N * 2), shin = im(G.shin, legM, N * 2), shoe = im(G.shoe, new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.35, clearcoat: 0.6 }), N * 2);
+  const pelvis = im(G.pelvis, legM, N), thigh = im(G.thigh, legM, N * 2), shin = im(G.shin, legM, N * 2), shoe = im(G.shoe, new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.35, clearcoat: 0.6 }), N * 2);
   const upper = im(G.upper, bodyM, N * 2), fore = im(G.fore, bodyM, N * 2), hand = im(G.hand, bodyM, N * 2);
   // what guests are playing with: two cards face down in front of card players, a stack of chips at every table seat
   const cards = im(new RoundedBoxGeometry(0.2, 0.008, 0.28, 2, 0.003), new THREE.MeshStandardMaterial({ color: 0xffffff, map: cardBackTex5(), roughness: 0.45 }), N * 2);
   const chips = im(new THREE.CylinderGeometry(0.075, 0.075, 1, 18), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 }), N);
   window.__c5 = () => C5;   // read-only hook for the automated tests
-  C5 = { g, body, eyes, pups, smile, hats, brims, thigh, shin, shoe, upper, fore, hand, cards, chips, list: [], want: 0, acts: crowd5Acts(), tags: [], joining: new Map() };
+  C5 = { g, body, eyes, pups, smile, hats, brims, pelvis, thigh, shin, shoe, upper, fore, hand, cards, chips, list: [], want: 0, acts: crowd5Acts(), tags: [], joining: new Map() };
   for (let k = 0; k < 6; k++) { const t = nameTag(g, ' ', 0, -10, 0, '#c9c3b4'); t.scale.multiplyScalar(0.55); t.visible = false; C5.tags.push({ sp: t, who: null }); }
 }
 function cardBackTex5() {
@@ -3282,8 +3298,8 @@ function crowd5Add() {
   const gst = { k, name: C5_NAMES[k % C5_NAMES.length], h: start.h || 0, x: start.x, z: start.z, ry: start.face != null ? start.face : Math.random() * 6, y: 0, path: null, pk: 1, act: null, wait: 0, ph: (h % 1000) / 97, speed: 1.2 + Math.random() * 0.5, hat, chipN: 6 + (h >>> 5) % 14, P: new Float32Array(PN), from: null, bk: 1, pose: 'stand', dist: 0 };
   crowd5Color(k, C5_COLS[(k * 7 + 3) % C5_COLS.length]);
   const pc = new THREE.Color(PANTS[(h >>> 3) % PANTS.length]), sc = new THREE.Color(SHOES[(h >>> 7) % SHOES.length]);
-  for (const s of [0, 1]) { C5.thigh.setColorAt(k * 2 + s, pc); C5.shin.setColorAt(k * 2 + s, pc); C5.shoe.setColorAt(k * 2 + s, sc); }
-  for (const m of [C5.thigh, C5.shin, C5.shoe]) if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  C5.pelvis.setColorAt(k, pc); for (const s of [0, 1]) { C5.thigh.setColorAt(k * 2 + s, pc); C5.shin.setColorAt(k * 2 + s, pc); C5.shoe.setColorAt(k * 2 + s, sc); }
+  for (const m of [C5.pelvis, C5.thigh, C5.shin, C5.shoe]) if (m.instanceColor) m.instanceColor.needsUpdate = true;
   C5.list.push(gst); crowd5Settle(gst, start);
 }
 // put a guest straight into a spot (no walking): used at the start and when someone has to make room
@@ -3405,7 +3421,8 @@ function stepCrowd5(t, dt) {
       if (!seat && g.react.x != null) { let dr = Math.atan2(g.react.x - g.x, g.react.z - g.z) - g.ry; while (dr > Math.PI) dr -= Math.PI * 2; while (dr < -Math.PI) dr += Math.PI * 2; g.ry += dr * Math.min(1, sec * 6); } } }
     if (ps[0] !== g.pose) { g.from = Float32Array.from(g.P); g.bk = 0; g.pose = ps[0]; }
     g.y += (ps[1] - g.y) * Math.min(1, sec * 7);
-    poseOf(ps[0], ps[0] === 'walk' ? g.dist * 1000 / 1.75 : t, g.ph, _p5, 1);
+    if (ps[0] === 'walk') { gaitStep(g, g.dist - (g.dl || 0), C5_S); g.v = g.speed; poseOf('walk', g.phase, g.ph, _p5, runOf(g.speed, C5_S)); } else poseOf(ps[0], t, g.ph, _p5);
+    g.dl = g.dist;
     if (g.bk < 1) { g.bk = Math.min(1, g.bk + dt / 420); poseMix(g.from, _p5, g.bk * g.bk * (3 - 2 * g.bk), g.P); } else g.P.set(_p5);
   }
   if (t - (C5.tableT || 0) > 500) { C5.tableT = t; crowd5Hands(t); }
@@ -3435,10 +3452,10 @@ function stepCrowd5(t, dt) {
       if (a.chip) { const hgt = g.chipN * 0.016; _q4.identity(); _v4.set(a.chip[0], fy + hgt / 2, a.chip[1]); _s4.set(1, hgt, 1); _m4.compose(_v4, _q4, _s4); C5.chips.setMatrixAt(nk, _m4); C5.chips.setColorAt(nk, _c5.set(C5_CHIP[g.k % C5_CHIP.length])); nk++; }
     }
   }
-  C5.body.count = n; C5.smile.count = n; C5.eyes.count = C5.pups.count = n * 2; C5.hats.count = nh; C5.brims.count = nh;
+  C5.body.count = n; C5.smile.count = n; C5.pelvis.count = n; C5.eyes.count = C5.pups.count = n * 2; C5.hats.count = nh; C5.brims.count = nh;
   for (const m of [C5.thigh, C5.shin, C5.shoe, C5.upper, C5.fore, C5.hand]) m.count = n * 2;
   C5.cards.count = nc; C5.chips.count = nk;
-  for (const m of [C5.body, C5.eyes, C5.pups, C5.smile, C5.hats, C5.brims, C5.thigh, C5.shin, C5.shoe, C5.upper, C5.fore, C5.hand, C5.cards, C5.chips]) m.instanceMatrix.needsUpdate = true;
+  for (const m of [C5.body, C5.eyes, C5.pups, C5.smile, C5.hats, C5.brims, C5.pelvis, C5.thigh, C5.shin, C5.shoe, C5.upper, C5.fore, C5.hand, C5.cards, C5.chips]) m.instanceMatrix.needsUpdate = true;
   for (const m of [C5.hats, C5.brims, C5.chips]) if (m.instanceColor) m.instanceColor.needsUpdate = true;
   // name tags only on the few guests nearest you (tag pictures are cached by name, so walking past people doesn't redraw them)
   if (me && roam) {
