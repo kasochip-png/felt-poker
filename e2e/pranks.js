@@ -9,7 +9,7 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
 async function player(b, name, errs) {
   const p = await (await b.newContext({ viewport: { width: 1180, height: 720 } })).newPage();
   p.on('pageerror', e => { errs.push(name + ': ' + e.message); console.log('PAGEERROR', name, e.message); });
-  await p.goto(URL0); await p.waitForSelector('#czLoad.gone', { timeout: 90000 });
+  await p.goto(URL0); await p.waitForSelector('#czLoad.gone', { state: 'attached', timeout: 90000 }); await sleep(800);
   const close = async () => { for (let i = 0; i < 4; i++) { const x = await p.$('[data-grand="go"], #cmodal [data-c="close"], #czSheet [data-cz="back"], .czx'); if (!x) break; await x.click().catch(() => {}); await sleep(500); } };
   await close(); await sleep(1200);
   if (!(await p.$('#cName'))) await p.evaluate(() => { const b = document.querySelector('[data-cz="signin"]'); if (b) b.click(); });
@@ -60,7 +60,7 @@ const watchToasts = p => p.evaluate(() => { window.__toasts = []; new MutationOb
   await A.keyboard.press('g'); await sleep(900); ok(/turned pranks off/.test(await toastOf(A)), 'opt-out respected: ' + await toastOf(A));
   // guests: snowball a floor guest
   const gname = await A.evaluate(() => FELT_CASINO.crowd5[0] && FELT_CASINO.crowd5[0].name);
-  await A.evaluate(n => __feltFun.throwAt('k_snow', { guest: n, name: n }), gname); await sleep(1200);
+  await A.evaluate(n => __feltFun.throwAt('k_snow', { guest: n, name: n }), gname); await sleep(2200);
   ok(await A.evaluate(n => FELT_CASINO.funInfo.pranks.some(x => x.guest === n), gname), 'snowball hit floor guest ' + gname + ' (' + await toastOf(A) + ')');
   // every prank and prop plays without errors (on yourself, locally)
   for (const k of ['k_snow', 'k_water', 'k_whoopee', 'k_stink', 'k_glitter', 'k_clown', 'k_shrink', 'k_chicken']) { await A.evaluate(k => FELT_CASINO.prankHit(null, 'me', k), k); await sleep(500); }
