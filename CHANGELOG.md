@@ -2,6 +2,11 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.4 · Tell us anything (Dec 15, 2026)
+- Feedback panel (src/feedback-ui.js): bottom-left button everywhere, bug or suggestion, auto game screenshot (renderer capture), own picture or paste, up to 2 JPEGs per report. comp.bug kind/imgs; socket buffer 640 KB.
+- Moderators: Reports & ideas list in the Moderator panel with Approve / Reject / Done and screenshot viewer (felt_kv report_status). /bugs?key= lists them (image counts), /bugs/img?key=&id=&n= serves a screenshot.
+- Hands-on chips: drag chips to bet at blackjack, push a chip stack to raise at Hold'em and bet at In-Between.
+
 ## v5.3 · The Turf Club (Dec 15, 2026)
 - Lobby rebuild batch 1: Turf Club window wall with a floodlit race track running the server's shared race (g.race), VIP Overlook mezzanine, four-sided jumbotron, eight themed slot banks, Big Wins marquee (felt.wins).
 - Games: 5-reel video slots (4 themes), casino-wide MEGAPOT (felt_kv), horse racing at the Race Book.
