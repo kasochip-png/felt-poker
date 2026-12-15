@@ -152,6 +152,7 @@ document.addEventListener('click', function(e){
   if(c==='baccarat'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; if(!BA.busy){ BA.res=null; } CP.err=''; CP.modal='baccarat'; cRenderModal(); return; }
   if(c==='badeal'){ baDeal(); return; }
   if(c==='baclear'){ if(!BA.busy){ BA.bets={}; CP.err=''; cRenderModal(); } return; }
+  if(c==='games'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; CP.err=''; CP.modal='games'; cRenderModal(); return; }
   if(c==='scratch'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; if(scDone()){ SC.t=null; } CP.err=''; CP.modal='scratch'; cRenderModal(); return; }
   if(c==='scbuy'){ scBuy(); return; }
   if(c==='scall'){ scReveal(null); return; }
@@ -332,6 +333,8 @@ function cRenderModal(){
     h += vpHTML(err);
   } else if(m==='baccarat'){
     h += baccaratHTML(err);
+  } else if(m==='games'){
+    h += gamesHTML();
   } else if(m==='scratch'){
     h += scratchHTML(err);
   } else if(m==='gifts'){

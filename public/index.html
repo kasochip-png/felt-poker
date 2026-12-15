@@ -5342,6 +5342,7 @@ document.addEventListener('click', function(e){
   if(c==='baccarat'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; if(!BA.busy){ BA.res=null; } CP.err=''; CP.modal='baccarat'; cRenderModal(); return; }
   if(c==='badeal'){ baDeal(); return; }
   if(c==='baclear'){ if(!BA.busy){ BA.bets={}; CP.err=''; cRenderModal(); } return; }
+  if(c==='games'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; CP.err=''; CP.modal='games'; cRenderModal(); return; }
   if(c==='scratch'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; if(scDone()){ SC.t=null; } CP.err=''; CP.modal='scratch'; cRenderModal(); return; }
   if(c==='scbuy'){ scBuy(); return; }
   if(c==='scall'){ scReveal(null); return; }
@@ -5522,6 +5523,8 @@ function cRenderModal(){
     h += vpHTML(err);
   } else if(m==='baccarat'){
     h += baccaratHTML(err);
+  } else if(m==='games'){
+    h += gamesHTML();
   } else if(m==='scratch'){
     h += scratchHTML(err);
   } else if(m==='gifts'){
@@ -6149,13 +6152,7 @@ function czSheet(){
     h += '<button data-cz="classic">'+ICO.cards+'<b>Classic FELT</b><small>Casual tables, free chips, room codes</small></button>';
     h += '<button data-cz="updates">'+ICO.book+'<b>Update log</b><small>v'+CZ_VER+' · '+esc((CZ_V5?CZ_UPDATES[0]:CZ_UPDATES[1])[2])+(czUpdNew()?' <i class="czdot in"></i>':'')+'</small></button>';
     h += '<button data-cz="sound">'+ICO.bolt+'<b>Sound</b><small>'+(PREF.sound?'On':'Off')+'</small></button>';
-    if(CP.me) h += '<button data-c="hilo">'+ICO.cards+'<b>Hi-Lo</b><small>Higher or lower · cash out any time</small></button>';
-    if(CP.me) h += '<button data-c="baccarat">'+ICO.cards+'<b>Baccarat</b><small>Player, Banker or Tie</small></button>';
-    if(CP.me) h += '<button data-c="vpoker">'+ICO.cards+'<b>Video Poker</b><small>Jacks or Better · hold and draw</small></button>';
-    if(CP.me) h += '<button data-c="reddog">'+ICO.cards+'<b>Red Dog</b><small>Will the next card land in between?</small></button>';
-    if(CP.me) h += '<button data-c="plinko">'+ICO.cards+'<b>Plinko</b><small>Drop a chip · up to 290×</small></button>';
-    if(CP.me) h += '<button data-c="scratch">'+ICO.cards+'<b>Scratch-offs</b><small>Match three · up to 500×</small></button>';
-    if(CP.me) h += '<button data-c="war">'+ICO.cards+'<b>Casino War</b><small>High card wins · chips from your bank</small></button>';
+    if(CP.me) h += '<button data-c="games">'+ICO.cards+'<b>More games</b><small>Baccarat, video poker, Hi-Lo, Plinko and more</small></button>';
     h += '<button data-c="train">'+ICO.book+'<b>Practice</b><small>Card counting · who wins?</small></button>';
     h += '<button data-cz="bug">'+ICO.book+'<b>Report a bug</b><small>Tell us what broke</small></button>';
     if(CP.me) h += '<button data-cz="logout">'+ICO.lock+'<b>Sign out</b><small>'+esc(CP.me.player.name)+'</small></button>';
@@ -7185,6 +7182,19 @@ document.addEventListener('click', function(e){
   if(baTotal() + BA.chip > 10000){ CP.err='The table limit is 10,000 a hand.'; cRenderModal(); return; }
   BA.bets[k] = (BA.bets[k]||0) + BA.chip; CP.err=''; sound('chip'); cRenderModal();
 });
+
+/* ---------- More games: one menu tile for the quick bank games, so the Menu stays short ---------- */
+function gamesHTML(){
+  var h = '<h3>More games</h3><p class="hint">Quick games against the house, played with chips from your bank.</p><div class="czmenu tiles">';
+  h += '<button data-c="hilo">'+ICO.cards+'<b>Hi-Lo</b><small>Higher or lower · cash out any time</small></button>';
+  h += '<button data-c="baccarat">'+ICO.cards+'<b>Baccarat</b><small>Player, Banker or Tie</small></button>';
+  h += '<button data-c="vpoker">'+ICO.cards+'<b>Video Poker</b><small>Jacks or Better · hold and draw</small></button>';
+  h += '<button data-c="reddog">'+ICO.cards+'<b>Red Dog</b><small>Will the next card land in between?</small></button>';
+  h += '<button data-c="plinko">'+ICO.cards+'<b>Plinko</b><small>Drop a chip · up to 290×</small></button>';
+  h += '<button data-c="scratch">'+ICO.cards+'<b>Scratch-offs</b><small>Match three · up to 500×</small></button>';
+  h += '<button data-c="war">'+ICO.cards+'<b>Casino War</b><small>High card wins · chips from your bank</small></button>';
+  return h + '</div><div class="cbtns"><button class="btn ghost" data-c="close">Close</button></div>';
+}
 
 /* ---------- Practice (ideas #76 and #70): card-counting trainer and a "who wins?" quiz. Free, no chips, this device only ---------- */
 var TR = { mode:'count', shoe:[], cur:null, rc:0, n:0, ask:false, msg:'', q:null, pick:'' };
