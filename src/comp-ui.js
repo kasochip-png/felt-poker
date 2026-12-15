@@ -160,6 +160,8 @@ document.addEventListener('click', function(e){
   if(c==='spin'){ cSpin(); return; }
   if(c==='rlspin'){ rlSpin(); return; }
   if(c==='crroll'){ crRoll(); return; }
+  if(c==='crpress'){ crPress(t.getAttribute('data-k')); return; }
+  if(c==='crsame'){ crSame(); return; }
   if(c==='crclear'){ CRP.bets={}; CP.err=''; cRenderModal(); return; }
   if(c==='funcraps'){ crOpen(true); return; }
   if(c==='gopen'){ giftOpen(+t.getAttribute('data-i')); return; }

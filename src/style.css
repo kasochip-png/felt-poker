@@ -1228,6 +1228,7 @@ html.look3d body::after{content:'Drag or move the mouse to look · Scroll to pul
 .plslot.up{background:rgba(232,196,94,.18);color:#ffe9a8}
 .plslot.hot{outline:2px solid #e8c45e;background:rgba(232,196,94,.4);color:#fff}
 .plball{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:radial-gradient(circle at 35% 35%,#fff3c4,#e8a92e);box-shadow:0 0 8px #e8c45e;transition:left .1s,top .1s}
+.crquick{flex-wrap:wrap;margin-top:6px}
 .rdpair{display:flex;gap:6px}
 .scgrid{display:grid;grid-template-columns:repeat(3,84px);gap:8px;justify-content:center;margin:8px 0 10px}
 .sccell{height:58px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}
