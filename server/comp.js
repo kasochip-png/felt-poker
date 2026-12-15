@@ -51,8 +51,8 @@ function slotPay(a) {
   return [0, ''];
 }
 function slotReel(W) { W = W || SLOT_W; const t = W.reduce((a, b) => a + b, 0); let x = require('crypto').randomInt(t), i = 0; while (x >= W[i]) { x -= W[i]; i++; } return SLOT_SYM[i]; }
-// Lucky 10: the first 10 minutes of every hour, 7s land more often on the slots (about 101% back over time instead of 93%).
-const SLOT_W_LUCKY = [16, 16, 16, 16, 8, 5];
+// Lucky 10: the first 10 minutes of every hour, 7s land more often on the slots (about 99% back instead of 93%, still house-favored so it can't be farmed).
+const SLOT_W_LUCKY = [12, 12, 12, 12, 6, 4];
 // leaderboard hides anyone under this many chips (Peter's request: keep broke and brand-new accounts off the board)
 const LEAD_MIN = Math.max(0, +process.env.LEAD_MIN || 5000);
 const LUCKY_EVERY = (+process.env.LUCKY_EVERY_MIN || 60) * 60e3, LUCKY_LEN = (+process.env.LUCKY_MIN || 10) * 60e3;

@@ -2,6 +2,15 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.2 · A real casino floor (Dec 15, 2026)
+- Lobby: poker pit moved to the center; blackjack/In-Between in a Table Games room; High Limit salon and Chill Rooms 1-3 in the upstairs wings; T = Go to (FELT_CASINO.goTo); golden chips (comp.treasure, 3 a day).
+- New games: baccarat, sic bo, video poker, keno, hi-lo, plinko, crash, scratch-offs, money wheel, spin packs (src/games.js, server/games.js).
+- Odds batch 2: Lightning roulette, craps props, no max bets.
+- FELT Pass v2: 50 tiers, missions, double XP weekends. Fair play: gift and referral limits across devices, per-player locks, server-run competitive tables.
+- Boutique: weekly shelf with a limited drop, titles, saved outfits, gifting, prank packs (G).
+- Jackpots: io-wide broadcast with a coin shower over the winner. Lucky 10 slots tuned to about 99% so the window stays house-favored.
+- Smoother controls (eased walking and turning), table polish (chip toss, shoe and discard tray), premium menus, profiles, notice board.
+
 ## v5.1 · Jump, climb and play together (Dec 14, 2026)
 - Space jumps; Sky Run parkour course around the Grand Wheel with checkpoints (C), timer and a server top-10 (comp.parkour).
 - Stairs: landings at the top of both staircases; you stay between the rails; bots path via the landing.
@@ -12,7 +21,7 @@ The same notes appear in the game under **Menu → Update log**.
 - Seated Look around: scroll pulls the camera back over the floor.
 
 ### Lucky 10, jackpots, bug reports
-- Lucky 10: the first 10 minutes of every hour, 7s land more often on the slots (reel weights SLOT_W_LUCKY, about 101% back instead of 93%). Server sends felt.lucky on connect and when it starts/stops; slots sheet shows the strip and a countdown; LUCKY_EVERY_MIN / LUCKY_MIN env for tests.
+- Lucky 10: the first 10 minutes of every hour, 7s land more often on the slots (reel weights SLOT_W_LUCKY, about 99% back instead of 93%, so it stays house-favored). Server sends felt.lucky on connect and when it starts/stops; slots sheet shows the strip and a countdown; LUCKY_EVERY_MIN / LUCKY_MIN env for tests.
 - Jackpot broadcasts: Triple BAR or better on slots, or a roulette profit of 10,000+, is announced to everyone else online (felt.jackpot toast, at most one per 4 s).
 - Report a bug: Menu → Report a bug (signed in or guest, 5 per hour). Saved to felt_bugs (Postgres) or the bank file, logged as BUG REPORT, readable at /bugs?key=ADMIN_KEY when ADMIN_KEY is set.
 - e2e/live-server.js checks all of this with no browser.
