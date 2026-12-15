@@ -679,9 +679,22 @@ function rlHTML(err){
   var bank = rlBank(), tot = rlTotal();
   h += '<div class="rlchips">'+[10,25,100,500,1000].map(function(v){ return '<button class="rlpick'+(RLT.chip===v?' on':'')+'" data-rlchip="'+v+'"'+(v>bank?' disabled':'')+'>'+rlChip(v)+'</button>'; }).join('')+'</div>';
   h += '<div class="cbtns"><button class="btn gold" data-c="rlspin"'+(RLT.spinning||!tot||tot>bank?' disabled':'')+'>'+(tot?'Spin · '+fmt(tot):'Place a bet')+'</button><button class="btn ghost" data-c="rlclear"'+(RLT.spinning||!tot?' disabled':'')+'>Clear</button></div>';
+  h += rlFavHTML(tot, bank);
   h += '<p class="fine">'+(RLT.fun?'Fun chips: '+fmt(bank)+(bank<10?' · <a href="#" data-c="funrefill">get 5,000 more</a>':'')+'. Nothing to win or lose for real.':'Bank '+fmt(bank)+'. Single zero. Numbers pay 35 to 1, dozens and columns 2 to 1, the rest 1 to 1. Table limit 10,000 a spin.')+'</p>';
   return h;
 }
+/* idea #98: save up to 4 bet layouts on this device and put one down with a click */
+function rlFavs(){ return Array.isArray(PREF.rlFav) ? PREF.rlFav.slice(0,4) : []; }
+function rlFavTotal(b){ var t=0; for(var k in b) t += b[k]; return t; }
+function rlFavHTML(tot, bank){
+  var F = rlFavs(), h = '<div class="rlfavs">';
+  F.forEach(function(f, i){ var ft = rlFavTotal(f.bets); h += '<span class="rlfav"><button class="sbet" data-c="rlfav" data-i="'+i+'"'+(RLT.spinning||tot||ft>Math.min(10000,bank)?' disabled':'')+'>'+esc(f.name)+' · '+fmt(ft)+'</button><button class="rlfavx" data-c="rlfavdel" data-i="'+i+'" aria-label="Delete '+esc(f.name)+'">×</button></span>'; });
+  if(tot && F.length < 4) h += '<button class="sbet" data-c="rlfavsave"'+(RLT.spinning?' disabled':'')+'>Save this layout</button>';
+  return h + '</div>';
+}
+function rlFavSave(){ var F = rlFavs(), tot = rlTotal(); if(!tot || F.length>=4) return; var n = 1, names = F.map(function(f){ return f.name; }); while(names.indexOf('Favorite '+n)>=0) n++; F.push({name:'Favorite '+n, bets:JSON.parse(JSON.stringify(RLT.bets))}); PREF.rlFav = F; savePref(); toast('Saved as Favorite '+n+'.'); cRenderModal(); }
+function rlFavUse(i){ var f = rlFavs()[i]; if(!f || RLT.spinning || rlTotal()) return; var ft = rlFavTotal(f.bets); if(ft > rlBank()){ CP.err='Not enough chips for that layout.'; cRenderModal(); return; } if(ft > 10000){ CP.err='The table limit is 10,000 a spin.'; cRenderModal(); return; } RLT.bets = JSON.parse(JSON.stringify(f.bets)); RLT.res = null; CP.err=''; sound('chips'); cRenderModal(); }
+function rlFavDel(i){ var F = rlFavs(); if(!F[i]) return; F.splice(i,1); PREF.rlFav = F; savePref(); cRenderModal(); }
 function rlSpin(){
   if(RLT.spinning) return;
   var tot = rlTotal(), bank = rlBank(); if(!tot) return;
