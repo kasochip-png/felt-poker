@@ -1485,7 +1485,7 @@ function ibStart(st, now){
   if(st.phase!=='lobby') return {error:'Already started.'};
   applySeatChanges(st, now);
   if(ibActive(st).length<2) return {error:'In-Between needs at least two players.'};
-  st.pot = st.pot||0; st.round = 1; st.handNumber = 0; st.dealerSeat = -1; st.ibAnteWas = 0;
+  st.pot = st.pot||0; st.round = 1; st.handNumber = 0; st.dealerSeat = -1; st.ibAnteWas = 0; st.survivor = null;
   ibSeed(st); ibAnte(st);
   ibTurn(st, ibActive(st)[0], now);
   return {state:st};
@@ -1577,14 +1577,36 @@ function ibDouble(st, i, pick, now, rnd){
   logMsg(st, seatName(st,i)+' risks '+fmt(w)+' on '+pick+', flips '+cardStr(c)+(won ? ' and doubles it to '+fmt(w*2)+'.' : ' and loses it.'));
   return {state:st};
 }
+// idea #80: survival. With re-buys off, the last player who can still ante takes whatever is left in the jackpot.
+function ibSurvive(st){
+  if(st.settings.rebuys!==false || st.settings.comp || !(st.pot>0)) return null;
+  var a = ibAnteNow(st), seated = idxs(st).filter(function(i){ return st.seats[i]; });
+  var alive = seated.filter(function(i){ return st.seats[i].stack >= a; });
+  if(seated.length<2 || alive.length>1) return null;
+  if(!alive.length){   // the ante went up and nobody can cover it: the biggest stack is the last one standing
+    var top = Math.max.apply(null, seated.map(function(i){ return st.seats[i].stack; }));
+    alive = seated.filter(function(i){ return st.seats[i].stack===top; });
+    if(alive.length>1){   // a dead heat: the tied players split it
+      var pot = st.pot, each = Math.floor(pot/alive.length);
+      alive.forEach(function(i, k){ st.seats[i].stack += each + (k===0 ? pot - each*alive.length : 0); });
+      st.pot = 0; st.survivor = {seat:alive[0], id:st.seats[alive[0]].id, ids:alive.map(function(i){ return st.seats[i].id; }), won:each, round:st.round||1};
+      logMsg(st, 'Nobody can cover the ante. '+alive.map(function(i){ return seatName(st,i); }).join(' and ')+' tie on chips and split the '+fmt(pot)+' jackpot.');
+      return st.survivor;
+    }
+  }
+  var w = alive[0], won = st.pot;
+  st.seats[w].stack += won; st.pot = 0; st.survivor = {seat:w, id:st.seats[w].id, ids:[st.seats[w].id], won:won, round:st.round||1};
+  logMsg(st, seatName(st,w)+' is the last one standing and takes the '+fmt(won)+' jackpot.');
+  return st.survivor;
+}
 function ibNext(st, now){
   if(st.phase!=='reveal') return null;
   var from = st.ib ? st.ib.seat : -1;
   applySeatChanges(st, now);
   var act = ibActive(st);
-  if(act.length<2){ st.phase='lobby'; st.ib=null; logMsg(st, 'Waiting for more players.'); return st; }
+  if(act.length<2){ st.phase='lobby'; st.ib=null; if(!ibSurvive(st)) logMsg(st, 'Waiting for more players.'); return st; }
   var nxt = act.filter(function(i){ return i>from; })[0];
-  if(nxt==null){ nxt = act[0]; st.round = (st.round||0)+1; ibAnte(st); act = ibActive(st); if(act.indexOf(nxt)<0){ if(act.length<2){ st.phase='lobby'; st.ib=null; return st; } nxt = act[0]; } }
+  if(nxt==null){ nxt = act[0]; st.round = (st.round||0)+1; ibAnte(st); act = ibActive(st); if(act.indexOf(nxt)<0 || act.length<2){ if(act.length<2){ st.phase='lobby'; st.ib=null; ibSurvive(st); return st; } nxt = act[0]; } }
   ibSeed(st);
   ibTurn(st, nxt, now);
   return st;
@@ -1612,7 +1634,7 @@ function ibBotDecide(st, i, rnd){
 }
 
 return {
-  RAISE_CAP:RAISE_CAP, IB_SEATS:IB_SEATS, ibStart:ibStart, ibTurn:ibTurn, ibOdds:ibOdds, ibLegal:ibLegal, ibAct:ibAct, ibNext:ibNext, ibTimeout:ibTimeout, ibDouble:ibDouble, pollStart:pollStart, pollVote:pollVote, pollOpen:pollOpen, POLLS:POLLS, POLL_SECS:POLL_SECS, isBomb:isBomb, capOf:capOf, aofOn:aofOn, BOMB_X:BOMB_X, ibDoubleOk:ibDoubleOk, ibAnteNow:ibAnteNow, ibAnte:ibAnte, IB_ANTE_EVERY:IB_ANTE_EVERY, ibBotDecide:ibBotDecide, ibActive:ibActive,
+  RAISE_CAP:RAISE_CAP, IB_SEATS:IB_SEATS, ibStart:ibStart, ibTurn:ibTurn, ibOdds:ibOdds, ibLegal:ibLegal, ibAct:ibAct, ibNext:ibNext, ibTimeout:ibTimeout, ibDouble:ibDouble, pollStart:pollStart, pollVote:pollVote, pollOpen:pollOpen, POLLS:POLLS, POLL_SECS:POLL_SECS, isBomb:isBomb, capOf:capOf, aofOn:aofOn, BOMB_X:BOMB_X, ibDoubleOk:ibDoubleOk, ibAnteNow:ibAnteNow, ibAnte:ibAnte, ibSurvive:ibSurvive, IB_ANTE_EVERY:IB_ANTE_EVERY, ibBotDecide:ibBotDecide, ibActive:ibActive,
   PROS:PROS, proOf:proOf, SKILLS:SKILLS, SKILL_P:SKILL_P, prePct:prePct, equityVsRanges:equityVsRanges, drawOuts:drawOuts, outsHelp:outsHelp, readOf:readOf, skillOf:skillOf, pickSkill:pickSkill, cycleSkill:cycleSkill, normLevel:normLevel, randInt:randInt, rand:rand, bjBotMove:bjBotMove,
   SUITS:SUITS, SUIT_SYMBOL:SUIT_SYMBOL, RANK_LABEL:RANK_LABEL, CATS:CATS, BOT_STYLES:BOT_STYLES,
   POKER_SEATS:POKER_SEATS, BJ_SEATS:BJ_SEATS,
