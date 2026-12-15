@@ -14,7 +14,7 @@ Done, in this order (all six were based on main 1cbaf28):
 Tests run on the merged branch: `npm test` (test.js 191,951 assertions + sim) passed; `node src/soak.js 60 80` ALL OK; every inline script and public/casino.js pass `node --check`; server boots, /healthz, index, casino.js and socket.io.js return 200.
 NOT run: every Playwright e2e (play, walk, perf, parkour, stairs, reconnect, games-audit, v5flows…). This computer could not download a browser. Run them before shipping.
 
-## 2. Integrator items → `claude/felt-live-features` (on top of the integration, head e5f60f9)
+## 2. Integrator items → `claude/felt-live-features` (on top of the integration; the whole branch, sections 2 and 3, ends at the commit that adds this line)
 - Live-updates banner: NOT built. It already exists (src/net.js 'ver' → "FELT just updated" + reload; server/index.js emits BUILD). If the integrator meant something else (e.g. a warning before a deploy), it is still open.
 - Report a bug: DONE. Menu → Report a bug (guests too, 5/hour per player or IP), server `comp.bug`, stored in `felt_bugs` (Postgres) or the bank file, logged as `BUG REPORT {...}` in Render logs, readable at `/bugs?key=ADMIN_KEY` (404 unless ADMIN_KEY env is set on Render; Kason would need to add it).
 - Jackpot broadcasts: DONE. Slots Triple BAR (50x) or Triple 7s, or roulette profit ≥ 10,000 → `felt.jackpot` to everyone else online, toast "NAME just hit X for N chips!", at most one per 4 s.
@@ -77,9 +77,9 @@ Kason's top complaints were done first. "#N" below is the bug number in the game
 - Blackjack hot streak (#92): after 3 winning hands in a row a seat glows and shows a 🔥 count. A push keeps the streak, a loss ends it (engine.js bjSettle sets stats.streak; test in test-fixes.js). No glow animation in lite mode.
 - UI size (#233): Settings > Size picks Smaller, Normal, Bigger or Biggest (CSS zoom on the page, saved in PREF.uiScale). Normal changes nothing. Needs a browser check at the other sizes: the 3D casino clicks, the joystick and the popover placed from getBoundingClientRect (casino-ui.js around line 1085) may land off with zoom on.
 - Recently played (#194): the More games menu puts your last 3 games first with a gold outline (PREF.recentGames, this device only). Tiles now live in gmTiles() in casino-ui.js, so add new games there.
-- Still to do from the list: the rest, and a real browser pass on everything above.
+- Still to do from the list: the rest, and a real browser pass on everything above. Looked at but not built: vault (#207), loss limit (#208), darts checkout (#108), ante escalation (#83), mission reroll (#211, there is no mission system yet), shared whole-casino Crash (#116 part 2), wish lists visible to friends, and Peter's themed slots.
 
 ## What's left for the Poker threads
 1. Run the browser e2e suite on `claude/felt-live-features` (or the integration branch), fix anything, then ship to main.
-2. Decide whether to keep Lucky 10's numbers and jackpot thresholds.
+2. Decide whether to keep Lucky 10's numbers, the jackpot thresholds and the Super Spin boost (it adds chips to the economy).
 3. Everything else on the threads' own plans: I could not read the Poker chats from here, so I only did the integrator items listed above.
