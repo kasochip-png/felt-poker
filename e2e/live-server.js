@@ -107,6 +107,9 @@ function sio() {
     await sleep(450); r = await b.call('comp.uth', { act: 'check' }); ok(r && r.step === 1 && r.board.length === 3, 'check shows the flop');
     await sleep(450); r = await b.call('comp.uth', { act: 'play4' }); ok(r && r.error, '4x is only before the flop');
     await sleep(450); r = await b.call('comp.uth', { act: 'play2' }); ok(r && r.done && r.board.length === 5 && r.dealer.length === 2 && r.bank === ut1.bank - 20 + r.back, 'Play 2x settles the hand: ' + JSON.stringify(r && { o: r.outcome, back: r.back }));
+    { const me0 = await b.call('comp.me', {}); r = await b.call('comp.spin', {});
+      if (r && !r.error) ok(r.prize === r.base * r.super && r.super >= 1 && r.super <= 5 && r.superIn === (me0.superIn === 1 ? 5 : me0.superIn - 1), 'wheel spin counts toward the Super Spin: ' + JSON.stringify({ was: me0.superIn, now: r.superIn, x: r.super }));
+      else ok(r && /recharging/.test(r.error), 'wheel refuses while recharging'); }
     b.close(); g.close();
     a.close();
   } catch (e) { ok(false, 'threw ' + e.message); }

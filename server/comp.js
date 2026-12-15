@@ -408,7 +408,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     looks.set(p.id, look);
     const snap = await snapOf(pid, p, onTables).catch(() => null);
     const ps = passOf(st), pass = { xp: ps.xp || 0, level: SHOP.passLevel(ps.xp), claimed: ps.claimed || [], spins: st.freeSpins || 0, boxes: st.boxes || 0, per: PASS.per, best: st.dartsBest || 0, bestAxe: st.axeBest || 0, bestArch: st.archBest || 0 };
-    return { pass, snap, gifts: giftsOf(st, Date.now()), player: p, onTables, nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
+    return { pass, snap, gifts: giftsOf(st, Date.now()), player: p, onTables, nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, superIn: 5 - ((st.wheelSpins || 0) % 5), refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
   }
 
   // ---------- the shared lobby: everyone signed in sees everyone else walking the casino floor ----------
@@ -942,7 +942,10 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       }
       const bank = await store.spin(socket.pid, WHEEL[w], Date.now(), SPIN_COOLDOWN, BROKE);
       if (bank == null) return fail(cb, 'The wheel is still recharging.');
-      cb && cb(Object.assign({ wedge: w, prize: WHEEL[w], wheel: WHEEL }, await meOf(socket.pid)));
+      // idea #213: every 5th timed spin is a Super Spin that multiplies the wedge 2x to 5x
+      const p1 = await store.get(socket.pid), n = (((p1 && p1.stats) || {}).wheelSpins || 0) + 1, sup = n % 5 === 0 ? 2 + crypto.randomInt(0, 4) : 1;
+      await store.stat(socket.pid, { wheelSpins: n }); if (sup > 1) await store.add(socket.pid, WHEEL[w] * (sup - 1));
+      cb && cb(Object.assign({ wedge: w, prize: WHEEL[w] * sup, base: WHEEL[w], super: sup, wheel: WHEEL }, await meOf(socket.pid)));
     }));
     socket.on('comp.pass', wrap(async (m, cb) => {
       if (!socket.pid) return fail(cb, 'signed_out');

@@ -8,6 +8,7 @@ The same notes appear in the game under **Menu → Update log**.
 - Report a bug: Menu → Report a bug (signed in or guest, 5 per hour). Saved to felt_bugs (Postgres) or the bank file, logged as BUG REPORT, readable at /bugs?key=ADMIN_KEY when ADMIN_KEY is set.
 - e2e/live-server.js checks all of this with no browser.
 - New games: Casino War, Hi-Lo, Red Dog, Baccarat, Sic Bo, Keno, Three Card Poker, Let It Ride, Ultimate Texas Hold'em, Video Poker (Jacks or Better), Plinko and Scratch-offs (Menu → More games, real bank).
+- Grand Wheel: every 5th spin is a Super Spin worth 2x to 5x.
 - Make it yours: share your table look as a short code, or paste a friend's.
 - Craps: Buy 4 and 10 at true odds less 5%, and Lay 4 and 10.
 - Roulette: Show hot and cold colors the board from your last 100 spins.
