@@ -1320,6 +1320,10 @@ html.legible body,html.legible button,html.legible input,html.legible select,htm
 html.lite .seat.hot::before{animation:none}
 .hotbadge{position:absolute;left:50%;top:-14px;transform:translateX(-50%);font:800 10px/1 Inter,system-ui,sans-serif;color:#ffd27a;background:#2a1606;border:1px solid #ff9a2a;border-radius:9px;padding:3px 6px;white-space:nowrap;z-index:4}
 .czmenu.tiles button.gmrecent{box-shadow:0 0 0 2px rgba(255,210,90,.55) inset}
+html.cs-fast .a-deal,html.cs-fast .a-dealdown{animation-duration:.19s}html.cs-fast .a-flip{animation-duration:.21s}
+html.cs-drama .a-deal,html.cs-drama .a-dealdown{animation-duration:.94s}html.cs-drama .a-flip{animation-duration:1.02s}
+html.hidecards .seat.myseat .hole,html.hidecards .me .myhand{filter:blur(9px) brightness(.6)}
+[data-bg=oled] body{background:#000}
 .rlfavs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
 .rlfav{display:inline-flex;align-items:center;gap:2px}
 .rlfavx{background:none;border:0;color:var(--dim);font-size:16px;cursor:pointer;padding:0 4px}
