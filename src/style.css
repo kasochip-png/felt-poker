@@ -1179,3 +1179,20 @@ button.crx:active:not(:disabled){transform:scale(.97)}
 .cznotice .livedot{flex:none;background:#e8c46a;box-shadow:0 0 0 3px #e8c46a33}
 .cznotice button{flex:none;margin-left:4px;height:28px;padding:0 12px;border-radius:8px;border:1px solid #e8c46a66;background:#e8c46a1a;color:#f3e6c4;font:inherit;font-weight:700;cursor:pointer}
 .cznotice button:hover{background:#e8c46a33}
+
+/* bot tells (casual tables): a nervous fidget on a bluff, a pleased little lift with a big hand */
+.av.tellb{animation:tellb .32s ease-in-out infinite}
+.av.tells{animation:tells 1.4s ease-in-out infinite}
+@keyframes tellb{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(-1.5px) rotate(-3deg)}75%{transform:translateX(1.5px) rotate(3deg)}}
+@keyframes tells{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-2px) scale(1.05)}}
+@media (prefers-reduced-motion:reduce){.av.tellb,.av.tells{animation:none}}
+
+/* Build your own bot */
+.cbform{display:flex;flex-direction:column;gap:12px;margin-top:6px}
+.cbform label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--dim)}
+.cbform label>span{font-weight:700;color:var(--ink,#f3efe6)}
+.cbform input[type=range]{width:100%;accent-color:#e9bd55}
+.cbform .cbdial em{display:flex;justify-content:space-between;font-style:normal;font-size:11px;opacity:.75}
+.cbform .cbdial em i{font-style:normal}
+.cbform .cbrow{display:flex;gap:10px}.cbform .cbrow label{flex:1}
+.cbform select,.cbform .cbname input{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:inherit;border-radius:10px;padding:9px 10px;font:inherit}

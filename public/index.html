@@ -1193,6 +1193,23 @@ button.crx:active:not(:disabled){transform:scale(.97)}
 .cznotice .livedot{flex:none;background:#e8c46a;box-shadow:0 0 0 3px #e8c46a33}
 .cznotice button{flex:none;margin-left:4px;height:28px;padding:0 12px;border-radius:8px;border:1px solid #e8c46a66;background:#e8c46a1a;color:#f3e6c4;font:inherit;font-weight:700;cursor:pointer}
 .cznotice button:hover{background:#e8c46a33}
+
+/* bot tells (casual tables): a nervous fidget on a bluff, a pleased little lift with a big hand */
+.av.tellb{animation:tellb .32s ease-in-out infinite}
+.av.tells{animation:tells 1.4s ease-in-out infinite}
+@keyframes tellb{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(-1.5px) rotate(-3deg)}75%{transform:translateX(1.5px) rotate(3deg)}}
+@keyframes tells{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-2px) scale(1.05)}}
+@media (prefers-reduced-motion:reduce){.av.tellb,.av.tells{animation:none}}
+
+/* Build your own bot */
+.cbform{display:flex;flex-direction:column;gap:12px;margin-top:6px}
+.cbform label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--dim)}
+.cbform label>span{font-weight:700;color:var(--ink,#f3efe6)}
+.cbform input[type=range]{width:100%;accent-color:#e9bd55}
+.cbform .cbdial em{display:flex;justify-content:space-between;font-style:normal;font-size:11px;opacity:.75}
+.cbform .cbdial em i{font-style:normal}
+.cbform .cbrow{display:flex;gap:10px}.cbform .cbrow label{flex:1}
+.cbform select,.cbform .cbname input{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:inherit;border-radius:10px;padding:9px 10px;font:inherit}
 #netbar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:999;background:#3a2a0a;border:1px solid #e9bd55;color:#ffe7a8;font:700 13px Inter,system-ui,sans-serif;padding:6px 14px;border-radius:20px;box-shadow:0 6px 20px #000a}
 .namegate{display:flex;align-items:center;justify-content:center}
 .namegate input{font-size:18px;text-align:center}
@@ -1748,6 +1765,18 @@ function makeBot(st, now, skill, pro){
   var style = BOT_STYLES[randInt(BOT_STYLES.length)].key;
   return newSeat({id:'bot_'+rand().toString(36).slice(2,9), bot:true, botName:name, style:style, skill:skill||pickSkill(st), stack:st.settings.startingStack, now:now});
 }
+/* a bot the host built: tight 0-100 (100 = plays only good hands), aggr 0-100, bluff 0-100, banter quiet|chatty|spicy */
+function customStyle(c){ var n = function(v){ v = +v; return isFinite(v) ? Math.max(0, Math.min(100, v)) / 100 : 0.5; };
+  return { key:'custom', label:'Custom', loose: 0.12 - n(c.tight)*0.22, aggr: 0.1 + n(c.aggr)*0.85, bluff: n(c.bluff)*0.25 }; }
+function makeCustomBot(st, now, c){
+  c = c || {}; var name = String(c.name||'').replace(/[^\w '’.\-]/g,'').trim().slice(0,18) || 'Custom bot';
+  var taken = st.seats.some(function(x){ return x && x.bot && x.botName===name; });
+  var skill = {beginner:1, regular:1, expert:1}[c.skill] ? c.skill : 'regular';
+  var cst = customStyle(c), style = cst.aggr > 0.7 ? 'maniac' : cst.loose < -0.04 ? 'rock' : cst.loose > 0.06 ? 'station' : 'shark';
+  var b = newSeat({id:'bot_'+rand().toString(36).slice(2,9), bot:true, botName: taken ? name+' II' : name, style:style, skill:skill, stack:st.settings.startingStack, now:now});
+  b.custom = { tight:+c.tight||50, aggr:+c.aggr||50, bluff:+c.bluff||30, banter: {quiet:1, chatty:1, spicy:1}[c.banter] ? c.banter : 'chatty' };
+  return b;
+}
 function cycleSkill(s){
   var order = ['beginner','regular','expert'], k = order.indexOf(s.skill||'regular');
   s.skill = order[(k+1)%3]; return s.skill;
@@ -1770,14 +1799,14 @@ function seatBusy(st, i){
   return st.phase==='hand' && s.inHand && !s.folded;
 }
 function toHuman(s, id, name){
-  s.id = id; s.name = null; s.bot = false; s.botName = null; s.style = null; s.skill = null; s.pro = null;
+  s.id = id; s.name = null; s.bot = false; s.botName = null; s.style = null; s.skill = null; s.pro = null; s.custom = null; delete s.tell;
   s.away = false; s.timeouts = 0; s.claimBy = null; s.claimName = null; s.sittingOut = false;
   s.stats = {hands:0, won:0, best:0}; s.buyIn = s.stack;
 }
 function toBot(st, s){
   var b = makeBot(st);
   var prev = '\u2063'+s.id+'\u2063';
-  s.bot = true; s.botName = b.botName; s.style = b.style; s.skill = b.skill; s.pro = null; s.id = b.id; s.away=false; s.timeouts=0; s.sittingOut=false;
+  s.bot = true; s.botName = b.botName; s.style = b.style; s.skill = b.skill; s.pro = null; s.custom = null; delete s.tell; s.id = b.id; s.away=false; s.timeouts=0; s.sittingOut=false;
   return prev;
 }
 /* applied between hands/rounds */
@@ -2191,6 +2220,9 @@ var PROS = [
 ];
 /* table talk for the parody/character bots: short, original lines in each character's voice */
 var BANTER = {
+  // lines for bots hosts build themselves (Build your own): friendly table talk, or cheeky trash talk that stays clean
+  _chatty:{big:['Feeling good about this one.','Let’s see who’s brave.','I’ll put a few more in.'], call:['I’ll take a look.','Sure, why not.'], fold:['Not this time.','You can have it.'], win:['Ooh, that’s nice!','My lucky night.'], lose:['Well played!','Good hand, friend.']},
+  _spicy:{big:['You sure you want to keep going?','Pay up or go home.','I can smell fear.'], call:['I don’t believe you.','Nice try.'], fold:['Enjoy your tiny pot.','Saving my chips for a real hand.'], win:['Thanks for the donation!','Too easy.','Ship it!'], lose:['Lucky river…','Enjoy it while it lasts.']},
   showman:{big:['Let’s make it interesting.','I have a feeling about this one.','Big pot, big fun.'], win:['Thanks for the chips.','Variance is my friend.'], lose:['Nice hand. I’ll get it back.']},
   grinder:{big:['I can dodge bullets all day.'], fold:['I know you have it. Great laydown by me.'], win:['White magic, baby.','I read you like a book.'], lose:['How do you even call there?!','If there were no luck in poker, I’d win every hand.','Unbelievable. UN-BE-LIEVABLE.']},
   maniac:{big:['Any two cards can win!','Raise. Obviously.','Seven-deuce is a monster.'], win:['Told you.'], lose:['Worth it.']},
@@ -2206,8 +2238,8 @@ var BANTER = {
 };
 function botSay(st, i, kind, now, rnd){
   rnd = rnd || Math.random;
-  var s = st.seats[i]; if(!s || !s.bot || !s.pro) return false;
-  var B = BANTER[s.pro], lines = B && B[kind]; if(!lines || !lines.length) return false;
+  var s = st.seats[i]; if(!s || !s.bot || (!s.pro && !s.custom)) return false;
+  var B = BANTER[s.pro] || (s.custom && s.custom.banter && s.custom.banter!=='quiet' ? BANTER['_'+s.custom.banter] : null), lines = B && B[kind]; if(!lines || !lines.length) return false;
   if(s.saidHand && (st.handNumber||0) - s.saidHand < 2) return false;
   var chance = kind==='win' || kind==='lose' ? 0.55 : 0.3;
   if(rnd() > chance) return false;
@@ -2218,8 +2250,21 @@ function botSay(st, i, kind, now, rnd){
   return true;
 }
 /* after a bot acts: maybe say something about it, or about how the hand ended */
+/* tells (casual tables only): beginner bots, and now and then regular ones, give away a bluff or a monster with
+   body language at the 3D table: fidgeting and tapping chips on a bluff, sitting up and leaning in with a big hand.
+   Not every time, so it's a read, not a sure thing. Expert bots (and every competitive table) never give tells. */
+function botTell(st, i, type, now, rnd){
+  rnd = rnd || Math.random; var s = st.seats[i]; if(!s || !s.bot || !s.cards || st.game==='blackjack' || st.game==='inbetween') return;
+  if(st.comp || (st.settings && st.settings.comp)) return;
+  var sk = skillOf(st, s), p = sk==='beginner' ? 0.75 : sk==='regular' ? 0.3 : 0; if(!p || rnd() > p) return;
+  if(type!=='raise' && type!=='bet' && type!=='allin' && type!=='call') return;
+  var nOpp = Math.max(1, Math.min(4, liveIdx(st).length-1)), eq = equityVsRandom(s.cards, st.community || [], nOpp, 120);
+  var k = (type!=='call' && eq < 0.32) ? 'bluff' : eq > 0.72 ? 'strong' : null;
+  if(k) s.tell = { k: k, t: now || Date.now() }; else delete s.tell;
+}
 function botBanter(st, i, type, before, now, rnd){
   var bb = (st.settings && st.settings.bigBlind) || 10;
+  try{ botTell(st, i, type, now, rnd); }catch(e){}
   if(type==='raise' || type==='bet' || type==='allin') botSay(st, i, 'big', now, rnd);
   else if(type==='call') botSay(st, i, 'call', now, rnd);
   else if(type==='fold') botSay(st, i, 'fold', now, rnd);
@@ -2316,7 +2361,7 @@ function botDecide(st, i, rnd){
   rnd = rnd || Math.random;
   var s = st.seats[i], L = legal(st,i); if(!L) return null;
   if(skillOf(st, s)==='expert' && st.bettingRound!=='preflop' && s.cards) return expertDecide(st, i, rnd);
-  var style = BOT_STYLES.filter(function(x){ return x.key===s.style; })[0] || BOT_STYLES[1];
+  var style = s.custom ? customStyle(s.custom) : BOT_STYLES.filter(function(x){ return x.key===s.style; })[0] || BOT_STYLES[1];
   var sk = skillOf(st, s), P = SKILL_P[sk] || SKILL_P.regular;
   var nLive = Math.max(1, liveIdx(st).length-1);
   // beginners think every pot is heads-up; others count the whole field
@@ -2772,7 +2817,7 @@ return {
   newSeat:newSeat, makeBot:makeBot, firstEmpty:firstEmpty, spreadEmpty:spreadEmpty, findSeatOf:findSeatOf, seatBusy:seatBusy,
   toHuman:toHuman, toBot:toBot, applySeatChanges:applySeatChanges, freshRoom:freshRoom,
   pokerStart:pokerStart, pokerAct:pokerAct, legal:legal, liveIdx:liveIdx, actIdx:actIdx, buildPots:buildPots,
-  runoutStep:runoutStep, pokerTimeout:pokerTimeout, botDecide:botDecide, markAction:markAction,
+  runoutStep:runoutStep, makeCustomBot:makeCustomBot, customStyle:customStyle, pokerTimeout:pokerTimeout, botDecide:botDecide, markAction:markAction,
   botBanter:botBanter, botSay:botSay, rotateBot:rotateBot, bjValue:bjValue, isBJ:isBJ, cardVal:cardVal, bjStartBetting:bjStartBetting, bjBet:bjBet, bjReady:bjReady,
   bjAllReady:bjAllReady, bjDeal:bjDeal, bjAct:bjAct, bjLegal:bjLegal, bjDealerStep:bjDealerStep,
   bjSettle:bjSettle, bjTimeout:bjTimeout, bjBasic:bjBasic, bjShuffle:bjShuffle
@@ -2923,6 +2968,8 @@ function wantProfiles(ids){
   }).catch(function(){ profPending=false; });
 }
 function hue(id){ var h=0; id=String(id||''); for(var i=0;i<id.length;i++) h=(h*31+id.charCodeAt(i))%360; return h; }
+// a casual bot's body-language tell, for a few seconds after it bets (see botTell in the engine)
+function tellCls(s){ return s && s.bot && s.tell && !s.folded && Math.abs(Date.now()-s.tell.t) < 12000 ? (s.tell.k==='bluff' ? 'tellb' : 'tells') : ''; }
 function avatar(s, extra){
   if(!s) return '';
   var h = hue(s.bot ? s.botName : s.id);
@@ -3388,13 +3435,24 @@ var BASIC = [
   {key:'expert', name:'Expert', tag:'Tough, adapts to you', how:'Tracks how everyone plays, bluffs at the right times and value-bets thin. Never sees your cards.'},
   {key:'random', name:'Surprise me', tag:'Any style', how:'A random bot with a random personality.'}];
 function pips(n){ if(!n) return ''; var h='<span class="pips" title="Difficulty '+n+' of 5">'; for(var k=1;k<=5;k++) h+='<i'+(k<=n?' class="on"':'')+'></i>'; return h+'</span>'; }
+// Build your own bot: a name and three dials, remembered for next time
+function customBotDefaults(){ try{ var c = JSON.parse(localStorage.getItem('felt.custombot')||'null'); if(c) return c; }catch(e){} return {name:'', tight:50, aggr:50, bluff:30, skill:'regular', banter:'chatty'}; }
+function customBotForm(){
+  var c = customBotDefaults(), dial = function(k, label, lo, hi){ return '<label class="cbdial"><span>'+label+'</span><input type="range" min="0" max="100" step="5" id="cb_'+k+'" value="'+(+c[k]||0)+'"><em><i>'+lo+'</i><i>'+hi+'</i></em></label>'; };
+  var opt = function(id, cur, list){ return '<select id="'+id+'">'+list.map(function(o){ return '<option value="'+o[0]+'"'+(o[0]===cur?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select>'; };
+  return '<div class="cbform"><label class="cbname"><span>Name</span><input id="cb_name" maxlength="18" placeholder="e.g. Uncle Ray" value="'+esc(c.name||'')+'"></label>'+
+    dial('tight','Hands it plays','Plays lots','Only good ones')+dial('aggr','Betting','Checks and calls','Bets and raises')+dial('bluff','Bluffing','Never','All the time')+
+    '<div class="cbrow"><label><span>Skill</span>'+opt('cb_skill', c.skill, [['beginner','Beginner'],['regular','Regular'],['expert','Expert']])+'</label><label><span>Table talk</span>'+opt('cb_banter', c.banter, [['chatty','Friendly'],['spicy','Trash talk'],['quiet','Silent']])+'</label></div>'+
+    '<button class="btn gold wide" data-pick="custom">Seat this bot</button></div>';
+}
 function botPicker(room){
   var poker = room.game==='poker';
   var tab = poker ? (L.pickTab || 'pros') : 'basic';
-  var list = tab==='basic' ? BASIC : FE.PROS.filter(function(p){ return tab==='chars' ? p.group==='character' : p.group!=='character'; });
+  var list = tab==='custom' ? [] : tab==='basic' ? BASIC : FE.PROS.filter(function(p){ return tab==='chars' ? p.group==='character' : p.group!=='character'; });
   var sel = list.filter(function(p){ return p.key===L.pickSel; })[0] || list[0];
   var h = '<div class="modal" data-a="close"><div class="box botpick" data-stop="1"><h3>Who sits down?</h3>';
-  if(poker) h += '<div class="ptabs">'+[['pros','Pro parodies'],['chars','Characters'],['basic','Basic bots']].map(function(t){ return '<button class="ptab'+(tab===t[0]?' on':'')+'" data-ptab="'+t[0]+'">'+t[1]+'</button>'; }).join('')+'</div>';
+  if(poker) h += '<div class="ptabs">'+[['pros','Pro parodies'],['chars','Characters'],['basic','Basic bots'],['custom','Build your own']].map(function(t){ return '<button class="ptab'+(tab===t[0]?' on':'')+'" data-ptab="'+t[0]+'">'+t[1]+'</button>'; }).join('')+'</div>';
+  if(tab==='custom') return h + customBotForm() + '<button class="btn ghost wide" style="margin-top:10px" data-a="close">Cancel</button></div></div>';
   h += '<div class="pgrid">';
   list.forEach(function(p){
     var seated = room.seats.some(function(x){ return x && x.pro===p.key; });
@@ -3424,7 +3482,13 @@ function proInfo(room, i){
 }
 document.addEventListener('click', function(e){
   var pk = e.target.closest && e.target.closest('[data-pick]'); if(!pk) return;
-  var v = pk.getAttribute('data-pick'); L.modal=null; renderModal(L.room);
+  var v = pk.getAttribute('data-pick');
+  if(v==='custom'){ var g = function(k){ var el = $('cb_'+k); return el ? el.value : null; }, c = {name:g('name'), tight:+g('tight'), aggr:+g('aggr'), bluff:+g('bluff'), skill:g('skill'), banter:g('banter')};
+    try{ localStorage.setItem('felt.custombot', JSON.stringify(c)); }catch(e){}
+    L.modal=null; renderModal(L.room); var at = L.pickAt;
+    act(function(cur, t){ var e = (at!=null && !cur.seats[at]) ? at : FE.spreadEmpty(cur); if(e<0) return {error:'The table is full.'}; cur.seats[e] = FE.makeCustomBot(cur, t, c); FE.logMsg(cur, cur.seats[e].botName+' (custom bot) sat down.'); return cur; });
+    return; }
+  L.modal=null; renderModal(L.room);
   if(v.indexOf('pro:')===0) addBot(L.pickAt, null, v.slice(4)); else addBot(L.pickAt, v==='random'?null:v);
 });
 function addBot(at, skill, pro){
@@ -4056,7 +4120,7 @@ function pokerStage(room){
       }
     }
     h += '</div>';
-    h += '<div class="pod">'+(i2===chipLeader(room)?'<span class="crown" title="Chip leader">'+ICO.crown+'</span>':'')+avatar(s2)+'<div class="who"><div class="nm">'+(isMe?'You':esc(seatLabel(s2)))+'</div><div class="stk">'+fmt(s2.stack)+'</div></div>'+skillBadge(room, s2, i2);
+    h += '<div class="pod">'+(i2===chipLeader(room)?'<span class="crown" title="Chip leader">'+ICO.crown+'</span>':'')+avatar(s2, tellCls(s2))+'<div class="who"><div class="nm">'+(isMe?'You':esc(seatLabel(s2)))+'</div><div class="stk">'+fmt(s2.stack)+'</div></div>'+skillBadge(room, s2, i2);
     if(turn){ var te = turnElapsed(room), tot=turnTotal(room); if(!(s2.bot||s2.away)) h += '<div class="tbar"><i style="animation-duration:'+tot+'ms;animation-delay:'+Math.round(-te)+'ms"></i></div>'; }
     h += '</div>';
     var tag = seatTag(room, s2, i2);
@@ -5353,7 +5417,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('/casino.js?v=f7dc18892d').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('/casino.js?v=9e4332b81e').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -5368,7 +5432,7 @@ function room3d(room){
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
     try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: !czLite(), onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=f7dc18892d').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=9e4332b81e').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 // Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
 function room3dLive(room){
@@ -5424,6 +5488,7 @@ function room3dPeople(C, room){
   var box = C.tableBox && C.tableBox(), mi = mySeat(room), N = room.seats.length;
   (room.seats||[]).forEach(function(s, i){ if(!s || s.id===me) return;
     var o = { name: seatLabel(s), look: s.bot ? null : ((CP.looks||{})[s.id] || null) };
+    if(s.bot && s.tell && Math.abs(Date.now() - s.tell.t) < 12000 && !s.folded) o.tell = s.tell.k;   // body-language tells (casual bots only)
     if(box){ var v = mi>=0 ? (i-mi+N)%N : i, p = room.game==='blackjack' ? bjSeatPos(i) : pokerSeatPos(v, N), lc = hud3dLocal(room, box, p.x, p.y);
       if(room.game!=='poker'){ var cx = box.cx, cz = box.cz; lc.x = cx+(lc.x-cx)*1.15; lc.z = cz+(lc.z-cz)*1.15; }
       o.sx = lc.x; o.sz = lc.z; }

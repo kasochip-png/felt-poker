@@ -61,6 +61,12 @@ function poseOf(kind, t, ph, o, spd) {
   } else if (kind === 'slump') {   // lost the hand: shoulders down, a little head shake
     sit(); o[1] = 0.22 + Math.sin(t * 0.008 + ph) * 0.04; o[7] = o[9] = -0.4; o[8] = o[10] = -0.5; o[11] = o[12] = 0.06;
   }
+  else if (kind === 'tellBluff') {   // nervous: fidgeting, tapping chips fast, glancing down
+    sit(); o[1] = 0.12 + Math.sin(t * 0.013 + ph) * 0.05; o[7] = -1.05; o[8] = -0.75; o[11] = 0.05;
+    o[9] = -1.15; o[10] = -0.55 - Math.abs(Math.sin(t * 0.028)) * 0.4; o[12] = 0.06; o[4] = 1.38 + Math.sin(t * 0.05) * 0.18;   // knee bouncing
+  } else if (kind === 'tellStrong') {   // too pleased: sitting up tall, hands guarding the chips, a little bounce
+    sit(); o[0] += Math.abs(Math.sin(t * 0.009 + ph)) * 0.025; o[1] = -0.1; o[7] = o[9] = -1.3; o[8] = o[10] = -0.95; o[11] = o[12] = -0.15;
+  }
   else if (kind === 'hold') { o[9] = -0.35; o[10] = -1.2; }   // holding a prop out in front
   return o;
 }
@@ -139,11 +145,13 @@ function stepPeople(t, dt) {
     r.last = r.last || new THREE.Vector3(); r.last.copy(p);
     const walking = r.v > 0.35 && st !== 'cards' && st !== 'slot' && st !== 'bar' && st !== 'sit';
     if (av.userData.waveUntil > t) st = 'wave';
+    else if (av.userData.tell && st === 'cards') st = av.userData.tell === 'bluff' ? 'tellBluff' : 'tellStrong';
     else if (walking) st = 'walk';
     else if (st === 'stand' && av.userData.hand) st = 'hold';
     const P = poseOf(st, walking ? r.dist * 1000 / 1.6 : t, r.ph, _rq, walking ? 1.05 : 1);
     if (r.k < 1) { r.k = Math.min(1, r.k + dt / 450); poseMix(r.from, P, r.k * r.k * (3 - 2 * r.k), r.P); } else r.P.set(P);
     rigApply(av, r.P);
+    if (av.userData.sweat && av.userData.sweat.visible) av.userData.sweat.position.y = 1.16 - ((t * 0.00045 + r.ph) % 1) * 0.32;
     if (r.fan) { const fl = st === 'deal' ? win(t, r.ph + 0.5, 17, 2.4) : -1, on = fl >= 0; r.fan.visible = r.chip.visible = on; if (on) { const k = Math.sin(fl * Math.PI); r.fan.children.forEach(c => { c.rotation.z = (c.userData.k - 2) * 0.34 * k; }); r.chip.rotation.z = t * 0.02; } }
   }
 }
@@ -174,3 +182,9 @@ function rigInstances(root, P, i, M) {
   return up;
 }
 function rigSet(av, state) { const r = av && av.userData.rig; if (!r) return; r.state = state; r.k = 1; rigApply(av, poseOf(state, performance.now(), r.ph, r.P)); }
+// show or clear a bot's tell (and a bead of sweat on a nervous bluffer)
+function tellOn(av, k) {
+  const u = av.userData; if ((u.tell || null) === (k || null)) return; u.tell = k || null;
+  if (!u.sweat) { const d = new THREE.Mesh(new THREE.SphereGeometry(0.05, 10, 8), avMat('sweat', () => new THREE.MeshPhysicalMaterial({ color: 0x9fd8ff, roughness: 0.05, transmission: 0.3, transparent: true, opacity: 0.85 }))); d.scale.set(0.8, 1.25, 0.8); d.position.set(0.34, 1.12, 0.28); (u.rig ? u.rig.g : av).add(d); u.sweat = d; }
+  u.sweat.visible = k === 'bluff';
+}

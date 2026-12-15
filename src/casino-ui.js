@@ -107,6 +107,7 @@ function room3dPeople(C, room){
   var box = C.tableBox && C.tableBox(), mi = mySeat(room), N = room.seats.length;
   (room.seats||[]).forEach(function(s, i){ if(!s || s.id===me) return;
     var o = { name: seatLabel(s), look: s.bot ? null : ((CP.looks||{})[s.id] || null) };
+    if(s.bot && s.tell && Math.abs(Date.now() - s.tell.t) < 12000 && !s.folded) o.tell = s.tell.k;   // body-language tells (casual bots only)
     if(box){ var v = mi>=0 ? (i-mi+N)%N : i, p = room.game==='blackjack' ? bjSeatPos(i) : pokerSeatPos(v, N), lc = hud3dLocal(room, box, p.x, p.y);
       if(room.game!=='poker'){ var cx = box.cx, cz = box.cz; lc.x = cx+(lc.x-cx)*1.15; lc.z = cz+(lc.z-cz)*1.15; }
       o.sx = lc.x; o.sz = lc.z; }
