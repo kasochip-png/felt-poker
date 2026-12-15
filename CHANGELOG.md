@@ -8,7 +8,8 @@ The same notes appear in the game under **Menu → Update log**.
 - Report a bug: Menu → Report a bug (signed in or guest, 5 per hour). Saved to felt_bugs (Postgres) or the bank file, logged as BUG REPORT, readable at /bugs?key=ADMIN_KEY when ADMIN_KEY is set.
 - e2e/live-server.js checks all of this with no browser.
 - New games: Casino War, Hi-Lo, Red Dog, Plinko and Scratch-offs (Menu, real bank).
-- Left-handed option in table Settings flips the action buttons. Craps adds Hard 4/6/8/10, Horn, and Press / Same bets buttons.
+- Craps adds Hard 4/6/8/10, Horn, and Press / Same bets buttons.
+- Left-handed option in table Settings flips the action buttons.
 - Blackjack: bets can't be NaN or negative, changed bets need Ready again, un-readied bets are still dealt, no duplicate cards when the shoe runs out, Max bet button; host options for dealer hits soft 17 and 6-Card Charlie.
 - In-Between: sliders reach the top bet, ante refunds when players drop, optional mercy rule (a post costs 1x).
 - Hold'em: position tags (UTG … BTN), SPR after the flop, a "why it won" line at showdown, Copy hand as text, expert bots never bet when raising is closed.
