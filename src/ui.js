@@ -123,7 +123,7 @@ var DB=null, USER=null, MY_ID=null, HOLDER='', LOCK_OK=true, CAN_WRITE=true;
 var PROF = {};
 var L = {view:(/[?&]ref=/.test(location.search) && !/#room-/.test(location.hash) ? 'comp' : 'home'), screen:'boot', code:'', room:null, unsub:null, punsub:null, presence:{}, err:'', toast:null, tab:'players',
   modal:null, raise:0, pre:null, preKey:'', preDone:-1, joining:false, createGame:PREF.game||'poker', autoSeatTried:false, loadTimer:null, stale:false};
-var FORM = {code:'', stack:1000, sb:5, bb:10, minBet:10, maxBet:500, ante:10, bots:3, skill:'mixed', listed:true, rebuys:true};
+var FORM = {code:'', stack:1000, sb:5, bb:10, minBet:10, maxBet:500, ante:10, bots:3, skill:'mixed', listed:true, rebuys:true, h17:false, charlie:false, mercy:false};
 
 function nameOf(id){ var p=PROF[id]; return (p && p.name) || 'Player'; }
 function seatLabel(s){ return !s ? '' : (s.bot ? s.botName : nameOf(s.id)); }
@@ -561,10 +561,10 @@ function createRoom(tries){
     settings = {startingStack:stack, smallBlind:sb, bigBlind:bb, turnSeconds:30, autoDeal:true, botLevel:FORM.skill||'mixed', botRebuy:FORM.rebuys!==false, rebuys:FORM.rebuys!==false, listed:!!FORM.listed};
   } else if(g==='inbetween'){
     var an = FE.clamp(parseInt(FORM.ante,10)||10, 1, 100000);
-    settings = {startingStack:stack, ante:an, turnSeconds:30, autoDeal:true, botLevel:FORM.skill||'mixed', botRebuy:FORM.rebuys!==false, rebuys:FORM.rebuys!==false, listed:!!FORM.listed};
+    settings = {startingStack:stack, ante:an, turnSeconds:30, autoDeal:true, botLevel:FORM.skill||'mixed', botRebuy:FORM.rebuys!==false, rebuys:FORM.rebuys!==false, listed:!!FORM.listed, mercy:!!FORM.mercy};
   } else {
     var mn = FE.clamp(parseInt(FORM.minBet,10)||10, 1, 100000), mx = FE.clamp(parseInt(FORM.maxBet,10)||500, mn, 1000000);
-    settings = {startingStack:stack, minBet:mn, maxBet:mx, decks:6, turnSeconds:30, autoDeal:true, botLevel:FORM.skill||'mixed', botRebuy:FORM.rebuys!==false, rebuys:FORM.rebuys!==false, listed:!!FORM.listed};
+    settings = {startingStack:stack, minBet:mn, maxBet:mx, decks:6, turnSeconds:30, autoDeal:true, botLevel:FORM.skill||'mixed', botRebuy:FORM.rebuys!==false, rebuys:FORM.rebuys!==false, listed:!!FORM.listed, h17:!!FORM.h17, charlie:!!FORM.charlie};
   }
   var code = genCode();
   var room = FE.freshRoom(g, code, MY_ID, null, settings, t);
@@ -612,8 +612,9 @@ function bjDo(type){
 var BD = {round:-1, amt:0, t:null};
 function myBet(room){ var s = room.seats[mySeat(room)]; return (BD.round===room.round && BD.t) ? BD.amt : (s ? s.bjBet||0 : 0); }
 function bjChip(v){
-  var room = L.room, s = room.seats[mySeat(room)]; if(!s) return;
+  var room = L.room, s = room.seats[mySeat(room)]; if(!s || room.phase!=='betting') return;   // audit #22
   var mx = Math.min(room.settings.maxBet, s.stack), base = myBet(room);
+  if(mx < room.settings.minBet){ toast('Not enough chips at the table for the '+fmt(room.settings.minBet)+' minimum.'); return; }
   var amt = Math.min(mx, base + v);
   BD.round = room.round; BD.amt = amt;
   clearTimeout(BD.t); BD.t = setTimeout(function(){ BD.t = null; bjSetBet(BD.amt, false); }, 350);
@@ -966,6 +967,8 @@ function renderLanding(){
       else { h += fld('Min bet','minBet',FORM.minBet) + fld('Max bet','maxBet',FORM.maxBet); }
       h += '</div>';
       if(window.FELT_WEB) h += '<div class="togs"><label><input type="checkbox" id="rebuysIn"'+(FORM.rebuys?' checked':'')+'> <b>Allow re-buys</b><span>Off = last one standing wins</span></label></div>';
+      if(g==='blackjack') h += '<div class="togs"><label><input type="checkbox" data-tog="h17"'+(FORM.h17?' checked':'')+'> <b>Dealer hits soft 17</b><span>Vegas Strip rule. Off = dealer stands on all 17s</span></label><label><input type="checkbox" data-tog="charlie"'+(FORM.charlie?' checked':'')+'> <b>6-Card Charlie</b><span>Six cards without busting wins</span></label></div>';
+      if(g==='inbetween') h += '<div class="togs"><label><input type="checkbox" data-tog="mercy"'+(FORM.mercy?' checked':'')+'> <b>Mercy rule</b><span>Hitting a post costs your bet, not double</span></label></div>';
       h += '</details>';
       h += '<button class="btn gold wide" id="createBtn" '+(L.joining?'disabled':'')+'>'+(L.joining?'Opening…':'Open the table')+'</button>';
     }
@@ -992,6 +995,7 @@ function renderLanding(){
     $('skillIn').addEventListener('change', function(e){ FORM.skill = e.target.value; });
     if($('listedIn')) $('listedIn').addEventListener('change', function(e){ FORM.listed = e.target.checked; });
     if($('rebuysIn')) $('rebuysIn').addEventListener('change', function(e){ FORM.rebuys = e.target.checked; });
+    document.querySelectorAll('[data-tog]').forEach(function(el){ el.addEventListener('change', function(){ FORM[el.getAttribute('data-tog')] = el.checked; }); });
     var md = document.querySelector('details.more'); if(md) md.addEventListener('toggle', function(){ L.moreOpen = md.open; });
     document.querySelectorAll('[data-g]').forEach(function(el){ el.addEventListener('click', function(){ L.createGame = el.getAttribute('data-g'); PREF.game=L.createGame; savePref(); if(L.createGame==='blackjack' && +FORM.bots>4) FORM.bots=2; if(L.createGame==='inbetween' && +FORM.bots>5) FORM.bots=3; renderLanding(); }); });
     $('createBtn').addEventListener('click', createRoom);
@@ -1363,6 +1367,7 @@ function seatTag(room, s, i){
     if(s.stack<=0 && !s.inHand) return 'Busted';
     if(room.phase==='hand' && room.sbSeat===i) return 'SB';
     if(room.phase==='hand' && room.bbSeat===i) return 'BB';
+    if(room.phase==='hand'){ var ps = posLabel(room, i); if(ps) return ps; }
   } else {
     if((room.phase==='playing'||room.phase==='dealer') && !(s.hands&&s.hands.length)) return 'Next round';
     if(room.phase==='betting' && s.ready) return 'Ready';
@@ -1371,6 +1376,31 @@ function seatTag(room, s, i){
   return '';
 }
 
+// idea #58: stack-to-pot ratio after the flop, for you only: your effective stack (smaller of yours and the biggest live opponent's) over the pot
+function sprTag(room){
+  var me = mySeat(room), s = me>=0 && room.seats[me];
+  if(!s || !s.inHand || s.folded || s.allIn || room.bettingRound==='preflop' || !(room.pot>0)) return '';
+  var opp = 0; room.seats.forEach(function(z, j){ if(z && j!==me && z.inHand && !z.folded) opp = Math.max(opp, z.stack); });
+  if(!opp) return '';
+  var r = Math.min(s.stack, opp) / room.pot;
+  return ' <span class="spr" title="Stack-to-pot ratio: your effective stack divided by the pot">· SPR '+(r>=10?Math.round(r):r.toFixed(1))+'</span>';
+}
+// table position for the current hand (idea #60): UTG, UTG+1, MP, HJ, CO, BTN. SB and BB are labelled above.
+function posLabel(room, i){
+  var n = room.seats.length, order = [];
+  if(!(room.dealerSeat>=0)) return '';
+  for(var k=1; k<=n; k++){ var j = (room.dealerSeat+k)%n, z = room.seats[j]; if(z && z.inHand) order.push(j); }   // SB, BB, UTG … BTN last
+  var m = order.length, idx = order.indexOf(i);
+  if(idx<0 || m<3) return '';
+  if(idx===m-1) return 'BTN';
+  if(idx<2) return '';
+  var fromBtn = m-1-idx;
+  if(fromBtn===1) return 'CO';
+  if(fromBtn===2 && m>=6) return 'HJ';
+  if(idx===2) return 'UTG';
+  if(idx===3 && m>=8) return 'UTG+1';
+  return 'MP';
+}
 function bjStage(room){
   var me = mySeat(room), rd = room.round, R = room.result;
   var h = '<div class="plane"><div class="rail"></div><div class="felt bj"><div class="bjarc"></div><div class="mark">BLACKJACK PAYS 3 TO 2 · DEALER STANDS ON ALL 17s</div></div>';
@@ -1583,7 +1613,8 @@ function utilRow(room, me){
     else h += '<button class="btn gold" data-a="rebuy">Re-buy '+fmt(room.settings.startingStack)+'</button>';
   }
   var alive = room.seats.filter(function(x){ return x && x.stack >= (room.game==='poker'?1:room.game==='inbetween'?room.settings.ante:room.settings.minBet); });
-  if(room.settings.rebuys===false && !isComp(room) && alive.length===1 && room.phase!=='hand' && room.phase!=='playing'){
+  var seated = room.seats.filter(function(x){ return x; }).length;
+  if(room.settings.rebuys===false && !isComp(room) && seated>=2 && alive.length===1 && room.phase!=='hand' && room.phase!=='playing'){
     h += '<span class="outmsg win">🏆 '+esc(alive[0].id===MY_ID?'You win the table!':seatLabel(alive[0])+' wins the table!')+'</span>';
     if(room.hostId===MY_ID && !isComp(room)) h += '<button class="btn gold" data-a="restack">New game</button>';
   }
@@ -1678,7 +1709,7 @@ function actionBar(room, me){
   h += '</div>';
   if((s.tbank==null?40:s.tbank) >= 10 && !(room.turnExtra && room.turnExtra.id===room.turnId)) h += '<button class="tbk" data-a="tbank" id="tbkBtn" hidden>+'+Math.min(20, s.tbank==null?40:s.tbank)+'s time bank</button>';
   if(Lg.canRaise && Lg.maxTo>Lg.minTo){
-    h += '<div class="slider"><input type="range" id="raiseSl" min="'+Lg.minTo+'" max="'+Lg.maxTo+'" step="'+(room.settings.bigBlind>=10?Math.max(1,Math.round(room.settings.smallBlind)):1)+'" value="'+L.raise+'" aria-label="Raise amount"><div class="v" id="raiseV">'+fmt(L.raise)+'</div></div>';
+    h += '<div class="slider"><input type="range" id="raiseSl" min="'+Lg.minTo+'" max="'+Lg.maxTo+'" step="1" value="'+L.raise+'" aria-label="Raise amount"><div class="v" id="raiseV">'+fmt(L.raise)+'</div></div>';
     h += '<div class="quick"><button data-q="min">Min</button><button data-q="half">½ Pot</button><button data-q="3q">¾ Pot</button><button data-q="pot">Pot</button><button data-q="max">All-in</button></div>';
   }
   h += '</div>';
@@ -1732,6 +1763,7 @@ function bjDock(room){
         return '<button class="chipbtn" style="--c:'+cb.c+';--edge:'+cb.e+'" data-chip="'+cb.v+'" '+(bet+cb.v>mx?'disabled':'')+'>'+cb.v+'</button>'; }).join('')+'</div>';
       h += '<div class="row"><button class="btn ghost" data-a="bjclear">Clear</button>';
       if(s.lastBet && s.lastBet<=mx) h += '<button class="btn ghost" data-a="bjrebet">Rebet '+fmt(s.lastBet)+'</button>';
+      if(mx>=mn && bet<mx) h += '<button class="btn ghost" data-a="bjmax">Max '+fmt(mx)+'</button>';
       h += '<button class="btn gold" data-a="bjready" '+(bet<mn?'disabled':'')+'>Deal me in</button></div>';
       if(bet<mn) h += '<div class="wait" style="min-height:0;font-size:12.5px">Minimum bet '+fmt(mn)+'</div>';
     } else h += '<div class="row"><button class="btn ghost" data-a="bjunready">Change bet</button></div>';
@@ -1966,7 +1998,7 @@ function renderModal(room){
     h += '<button class="btn ghost wide" data-a="close">Close</button></div></div>';
   } else if(m==='rules'){
     h = '<div class="modal" data-a="close"><div class="box" data-stop="1"><h3>Blackjack rules at this table</h3>';
-    h += '<div class="fine" style="color:var(--dim);font-size:14px;margin:0">Six-deck shoe, reshuffled when three quarters are used. Blackjack pays 3 to 2. Dealer stands on all 17s and peeks for blackjack with an Ace or ten showing. Double on any first two cards, including after a split. Split up to four hands; split Aces get one card each. A 21 after a split is not a blackjack.</div>';
+    h += '<div class="fine" style="color:var(--dim);font-size:14px;margin:0">Six-deck shoe, reshuffled when three quarters are used. Blackjack pays 3 to 2. '+(room.settings.h17?'Dealer hits soft 17 and stands on hard 17.':'Dealer stands on all 17s.')+' Dealer peeks for blackjack with an Ace or ten showing.'+(room.settings.charlie?' 6-Card Charlie: six cards without busting wins, unless the dealer has blackjack.':'')+' Double on any first two cards, including after a split. Split up to four hands; split Aces get one card each. A 21 after a split is not a blackjack.</div>';
     h += '<p class="fine">Turn on strategy hints in settings to see what perfect basic strategy would do on every hand, and the card counter to practise the Hi-Lo count.</p><button class="btn ghost wide" data-a="close">Close</button></div></div>';
   } else if(m==='leave'){
     var i = mySeat(room);
@@ -2061,7 +2093,8 @@ function onClick(e){
     case 'tbank': useTimeBank(); break;
     case 'ibbet': ibDo('bet'); break;
     case 'bjclear': bjSetBet(0, false); break;
-    case 'bjrebet': { var s1=room.seats[mySeat(room)]; bjSetBet(s1.lastBet, true); break; }
+    case 'bjrebet': { var s1=room.seats[mySeat(room)]; if(s1 && s1.lastBet && s1.lastBet<=Math.min(room.settings.maxBet, s1.stack)) bjSetBet(s1.lastBet, true); break; }   // audit #23
+    case 'bjmax': { var s2=room.seats[mySeat(room)]; if(!s2 || room.phase!=='betting') break; var mx2 = Math.min(room.settings.maxBet, s2.stack); if(mx2>=room.settings.minBet){ BD.round = room.round; BD.amt = mx2; bjSetBet(mx2, false); renderDock(room); renderStage(); } break; }
     case 'bjready': { bjSetBet(myBet(room), true); break; }
     case 'bjunready': { bjSetBet(myBet(room), false); break; }
     case 'sitout': toggleSitOut(); break;
@@ -2114,6 +2147,9 @@ function copyLink(){
 document.addEventListener('keydown', function(e){
   if(e.key==='Escape'){ if(L.modal){ L.modal=null; render(); return; } if(typeof CP!=='undefined' && CP.modal && !(CP.spin && CP.spin.going) && !(typeof SL!=='undefined' && SL.spinning)){ CP.modal=null; cRenderModal(); return; } }
   if(L.screen!=='room' || !L.room || L.modal) return;
+  // table hotkeys only when nothing is open on top of the table, and never on Ctrl/Cmd/Alt combos (Ctrl+C must not Call)
+  if(e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  if(typeof CP!=='undefined' && CP.modal) return;
   var tg = e.target.tagName; if(tg==='INPUT' || tg==='TEXTAREA' || tg==='SELECT') { if(e.target.type!=='range') return; }
   var room=L.room, me=mySeat(room), k=e.key.toLowerCase();
   if(room.game==='poker' && room.phase==='hand' && room.turnSeat===me){
