@@ -1,6 +1,11 @@
-# FELT handoff from Claude Duet (Dec 14, 2026, written while the Poker threads were paused)
+# FELT handoff from Claude Duet (Dec 14–15, 2026, written while the Poker threads were paused)
 
-Main is untouched (still 1cbaf28). Nothing was put on the live site. Two branches are pushed:
+## Final state (Dec 15, 9:20 AM Central)
+- Branch `claude/felt-live-features` sits on top of main `354163c` (Release 5.1): 64 commits ahead, 0 behind, and it merges into main with no conflicts. It has NOT been merged or deployed; Render still serves main.
+- Every check here passes on the branch head: `npm test` (ALL SIM CHECKS PASSED), `node src/test-fixes.js` (FIX CHECKS PASSED, about 6,400 assertions), `node e2e/live-server.js`, `node src/odds-audit.js`, and `node --check` on every inline script. No Playwright or real-browser run was possible on this machine, so nothing below has been seen in a browser.
+- The seven games your games thread built and browser-tested (Baccarat, Sic Bo, Video Poker, Keno, Hi-Lo, Plinko, Scratch-Offs) were also built here early on. Keep the Poker versions: when merging, take the games thread's files for those seven and drop this branch's copies.
+- Why the work stopped: it was running on Kason's Claude plan usage, not the Duet credit (the credit stayed at about $75), and that is the same usage the Poker threads need. So this hands the rest back rather than eating into it.
+- Sections 3 and the list below say exactly which idea-list numbers are done. Anything not named there is untouched.
 
 ## 1. Integration of the six finished branches → `claude/felt-integrate-dec14` (head 6a1e1bb)
 Planned by the "Finish FELT poker game" integrator: merge perf, bots, games audit, stairs, parkour and seated-look into main.
