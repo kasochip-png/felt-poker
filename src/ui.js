@@ -1225,7 +1225,7 @@ function propResult(id){
   var r = function(n){ return crypto.getRandomValues(new Uint32Array(1))[0] % n; };
   if(id==='p_coin') return 'Coin flip: '+(r(2)?'Tails':'Heads');
   if(id==='p_dice') { var a = 1+r(6), b = 1+r(6); return 'Rolled '+(a+b)+' ('+a+' and '+b+')'; }
-  return {p_balloon:'Pop!', p_popper:'Pop! Party time', p_fan:'Fans the cards', p_sparkler:'Sparkle', p_trophy:'Champion!'}[id] || '';
+  return {p_balloon:'Pop!', p_popper:'Pop! Party time', p_fan:'Fans the cards', p_sparkler:'Sparkle', p_trophy:'Champion!', p_rose:'A rose for you', p_foam:'We’re number one!', p_chicken:'SQUEEEAK', p_horn:'HONK!', p_bubbles:'Bubbles!', p_wand:'Abracadabra!', p_boombox:'Drop the beat!', p_rocket:'Boom!', p_moneygun:'Making it rain!'}[id] || '';
 }
 function fxOk(){ var t = Date.now(); if(t-lastFx < 1200){ toast('Easy there!'); return false; } lastFx = t; return true; }
 document.addEventListener('click', function(e){

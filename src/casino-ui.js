@@ -3,7 +3,7 @@
    The casino scene itself is an ES module (/casino.js, three.js) loaded on demand.
    Everything in the casino is competitive: chips come from your saved bank.
    Classic FELT (casual tables, room codes) is a door in the back of the casino. */
-var CZ = { online:0, friends:null, ready:false, failed:false, loading:false, sheet:null, sel:null, liveT:null, preview:null, shopTab:'hat', meKey:'', tickAt:0, inited:false, intro:false };
+var CZ = { online:0, friends:null, ready:false, failed:false, loading:false, sheet:null, sel:null, liveT:null, preview:null, shopTab:'week', meKey:'', tickAt:0, inited:false, intro:false };
 var CZ_THEMES = [['lux','Modern Luxury','Dark marble, walnut and warm light'],['vegas','Vegas Floor','Red carpet, gold and chandeliers'],['lounge','Modern Lounge','Bright marble, clean and calm'],['roller','High-Roller Room','Dark wood and brass'],['neon','Neon Night','Glowing lights after dark'],['resort','Sunset Rooftop','Open air, palms and sunset']];
 var CZ_NAMES = {poker:'Texas Hold’em', blackjack:'Blackjack', inbetween:'In-Between'};
 var _czGL = null;
@@ -25,7 +25,7 @@ function czRender(){
   if(!$('cz')){
     app.innerHTML = '<div class="cz" id="cz"><div class="czc" id="czc"></div>'+
       '<div class="czload" id="czLoad"><div class="czlogo big">FELT</div><div class="czbar"><i></i></div><small>Opening the casino doors…</small></div>'+
-      '<header class="czt" id="czTop"></header><div class="cznotice" id="czNotice" style="display:none"></div><div class="czhov" id="czHov"></div><div class="czhint" id="czHint"></div><div class="czfn" id="czFn"></div><button class="cznear" id="czNear" data-cz="near"></button><button class="czprop" id="czProp" data-cz="prop"></button><div class="czmeet" id="czMeet"></div>'+(czTouch()?'<div class="czstick" id="czStick"><i></i></div>':'')+
+      '<header class="czt" id="czTop"></header><div class="cznotice" id="czNotice" style="display:none"></div><div class="czhov" id="czHov"></div><div class="czhint" id="czHint"></div><div class="czfn" id="czFn"></div><button class="cznear" id="czNear" data-cz="near"></button><button class="czprop" id="czProp" data-cz="prop"></button><button class="czprop czprank" id="czPrank" data-fun="throw"></button><div class="czmeet" id="czMeet"></div>'+(czTouch()?'<div class="czstick" id="czStick"><i></i></div>':'')+
       '<aside class="czsheet" id="czSheet"></aside><div id="toast"></div><div id="fx"></div></div>';
     czBoot();
   }
@@ -136,7 +136,7 @@ function czFail(){ CZ.failed = true; if(czIsOn()){ L.view = 'home'; renderLandin
 function czMount(){
   var host = $('czc'), C = window.FELT_CASINO; if(!host || !C) return;
   try{
-    C.mount(host, { theme: czTheme(), lite: czLite(), aa: !czLite(), thirdPerson: true, onPick: czPick, onHover: czHover, onTick: czTick, onNear: czNear, onRoam: czRoam, onLock: function(on){ CZ.locked = on; czHint(); }, onProp: function(r){ if(r && r.text) setTimeout(function(){ toast(r.text); }, r.delay||0); }, onParkour: czParkour });
+    C.mount(host, { theme: czTheme(), lite: czLite(), aa: !czLite(), thirdPerson: true, onPick: czPick, onHover: czHover, onTick: czTick, onNear: czNear, onRoam: czRoam, onLock: function(on){ CZ.locked = on; czHint(); }, onProp: function(r){ if(r && r.text) setTimeout(function(){ toast(r.text); }, r.delay||0); }, onParkour: czParkour, onPropUse: funPropUse, onPrankKey: funThrow });
     setTimeout(czGiftArt, 4000);
     czStickInit();
   }catch(e){ console.error(e); czFail(); return; }
@@ -158,6 +158,7 @@ function czLobbyInit(){
   });
   FELT_NET.on('lobby.emote', function(d){
     var C = window.FELT_CASINO; if(!C || !d || !czIsOn()) return;
+    if(d.kind==='prop' || d.kind==='prank'){ funEmote(d); return; }
     var myId = CP.me && CP.me.player && CP.me.player.id, mine = d.id === myId;
     if(!mine && window.FELT_LIVE && FELT_LIVE.blocked(d.id)) return;   // blocked players' waves, words and gifts stay hidden
     C.peerSay(mine ? 'me' : d.id, d.kind==='wave' ? '\u{1F44B} '+(mine?'You wave':d.name+' waves') : d.text, d.kind==='wave');
@@ -190,7 +191,7 @@ function czMeetPaint(){
   var h = '<b>'+esc(MEET.name)+'</b>';
   if(MEET.open==='say') h += MEET_SAYS.map(function(x){ return '<button data-meet="say" data-v="'+x[0]+'">'+esc(x[1])+'</button>'; }).join('')+'<button class="ghost" data-meet="back">Back</button>';
   else if(MEET.open==='give') h += [100,1000,10000,50000].map(function(v){ return '<button data-meet="give" data-v="'+v+'"'+(v>cBank()?' disabled':'')+'>'+fmt(v)+'</button>'; }).join('')+'<button class="ghost" data-meet="back">Back</button>';
-  else h += '<button data-meet="wave">Wave</button><button data-meet="sayo">Say…</button><button data-meet="giveo">Give chips</button>';
+  else h += '<button data-meet="wave">Wave</button><button data-meet="sayo">Say…</button><button data-meet="giveo">Give chips</button>'+funMeetBtn();
   el.innerHTML = h; el.className = 'czmeet on';
 }
 document.addEventListener('click', function(e){
@@ -299,6 +300,7 @@ function czStickInit(){
 function czPropPaint(){
   var el = $('czProp'); if(!el) return;
   var id = CP.me && CP.me.look && CP.me.look.hand, it = id && window.FELT_SHOP.BY[id];
+  funPrankPaint();
   if(CZ.sheet || CP.modal || !CP.me){ el.className = 'czprop'; return; }
   if(!it){ var g = ICO.s_hand+'<span>Get props</span>'; if(el._h!==g){ el._h = g; el.innerHTML = g; } el.className = 'czprop on get'; return; }
   var h = (czTouch()?'':'<kbd>F</kbd>')+ICO.s_hand+'<span>'+esc(it.verb||'Use')+'</span>';
@@ -576,21 +578,27 @@ function czShopHTML(err){
   (me.owned||[]).forEach(function(id){ owned[id]=1; });
   var h = '<div class="czkick">Boutique</div><h3>Your character</h3>'+err;
   var mine = SH.ITEMS.filter(function(it){ return owned[it.id]; });
-  h += '<div class="seg czshoptabs">'+(mine.length?'<button data-czs="mine" class="'+(tab==='mine'?'on':'')+'">Mine · '+mine.length+'</button>':'')+SH.SLOTS.map(function(sl){ return '<button data-czs="'+sl.key+'" class="'+(tab===sl.key?'on':'')+'">'+sl.name+'</button>'; }).join('')+'</div>';
+  h += '<div class="seg czshoptabs"><button data-czs="week" class="'+(tab==='week'?'on':'')+'">Featured</button>'+(mine.length?'<button data-czs="mine" class="'+(tab==='mine'?'on':'')+'">Mine · '+mine.length+'</button>':'')+SH.SLOTS.map(function(sl){ return '<button data-czs="'+sl.key+'" class="'+(tab===sl.key?'on':'')+'">'+sl.name+'</button>'; }).join('')+'<button data-czs="prank" class="'+(tab==='prank'?'on':'')+'">Pranks</button></div>';
+  if(tab==='prank') return h + funPrankShop();
+  var WK = SH.weekly(), wkIds = WK.sale.concat(WK.drop ? [WK.drop] : []);
+  if(tab==='week') h += funWeekHead(WK);
+  if(tab==='mine') h += funMineTools();
   h += '<div class="czitems">';
-  if(tab!=='body' && tab!=='mine') h += '<button class="czit'+(!pv[tab]?' on':'')+'" data-czi=""><i class="czsw none"></i><b>None</b><small>&nbsp;</small></button>';
+  if(tab!=='body' && tab!=='mine' && tab!=='week') h += '<button class="czit'+(!pv[tab]?' on':'')+'" data-czi=""><i class="czsw none"></i><b>None</b><small>&nbsp;</small></button>';
   if(tab==='mine' && !mine.length) h += '<p class="hint">Things you buy or get from gifts show up here.</p>';
-  SH.ITEMS.filter(function(it){ return tab==='mine' ? owned[it.id] : it.slot===tab && (!it.gift || owned[it.id]); }).forEach(function(it){
-    var sl = it.slot, have = (!it.price && !it.gift) || owned[it.id], wearing = me.look && me.look[sl]===it.id;
-    h += '<button class="czit'+(pv[sl]===it.id?' on':'')+(have?'':' lock')+'" data-czi="'+it.id+'">'+czSwatch(it)+'<b>'+esc(it.name)+'</b><small>'+(wearing?(sl==='hand'?'In hand':'Wearing'):it.gift?'Holiday gift':have?(it.price?'Owned':'Free'):ICO.chip+fmt(it.price))+'</small></button>';
+  SH.ITEMS.filter(function(it){ return tab==='mine' ? owned[it.id] : tab==='week' ? wkIds.indexOf(it.id)>=0 : it.slot===tab && (!it.gift || owned[it.id] || it.ach) && (!it.drop || owned[it.id]); }).forEach(function(it){
+    var sl = it.slot, have = (!it.price && !it.gift) || owned[it.id], wearing = me.look && me.look[sl]===it.id, pr = SH.priceOf(it);
+    h += '<button class="czit'+(pv[sl]===it.id?' on':'')+(have?'':' lock')+(FUNW.has(it.id)?' wish':'')+'" data-czi="'+it.id+'">'+czSwatch(it)+(it.drop&&!have?'<em class="czdrop">Limited</em>':pr<it.price&&!have?'<em class="czsale">-'+WK.off+'%</em>':'')+'<b>'+esc(it.name)+'</b><small>'+(wearing?(sl==='hand'?'In hand':'Wearing'):it.ach?(have?'Earned':esc(it.ach.label)):it.gift?'Holiday gift':have?(it.price?'Owned':'Free'):ICO.chip+(pr<it.price?'<s>'+fmt(it.price)+'</s> ':'')+fmt(pr))+'</small></button>';
   });
   h += '</div>';
-  if(tab==='hand') h += '<p class="fine">Hold a prop and use it in the casino with F or the button at the bottom, or at a table with the spark button.</p>';
+  if(tab==='hand') h += '<p class="fine">Hold a prop and use it in the casino with F or the button at the bottom, or at a table with the spark button. Everyone nearby sees it.</p>';
+  if(tab==='trail') h += '<p class="fine">A trail follows you while you walk the casino floor. Everyone sees it.</p>';
   // what the main button does depends on what you're previewing
   var want = null; SH.SLOTS.forEach(function(sl){ var id = pv[sl.key]; if(id && SH.BY[id] && SH.BY[id].price && !owned[id]) want = SH.BY[id]; });
   var changed = JSON.stringify(SH.cleanLook(pv, me.owned, me.player.id)) !== JSON.stringify(me.look);
   h += '<div class="cbtns czshopbar">';
-  if(want) h += '<button class="btn gold" data-cz="buy" data-id="'+want.id+'"'+(me.player.bank<want.price||CP.busy?' disabled':'')+'>Buy '+esc(want.name)+' · '+fmt(want.price)+'</button>';
+  if(want && !SH.forSale(want)) want = null;
+  if(want) h += '<button class="btn gold" data-cz="buy" data-id="'+want.id+'"'+(me.player.bank<SH.priceOf(want)||CP.busy?' disabled':'')+'>Buy '+esc(want.name)+' · '+fmt(SH.priceOf(want))+'</button>'+funWantBtns(want);
   else if(changed) h += '<button class="btn gold" data-cz="wear"'+(CP.busy?' disabled':'')+'>Wear this look</button>';
   h += '<button class="btn ghost" data-cz="shuffle" title="Mix things you own into a random look">'+ICO.dice+'Surprise me</button>';
   h += '<button class="btn ghost" data-cz="back">Done</button></div>';
@@ -608,7 +616,7 @@ var PROP_SVG = {
 };
 function czSwatch(it){
   if(it.slot==='body') return '<i class="czsw" style="background:'+it.col+(it.metal?';background:linear-gradient(135deg,#fff3c4,#e9bd55 45%,#8a6420)':'')+(it.glow?';box-shadow:0 0 12px '+it.col:'')+'"></i>';
-  if(it.slot==='hand' && PROP_SVG[it.id]) return '<i class="czsw ic-hand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+PROP_SVG[it.id]+'</svg></i>';
+  if(PROP_SVG[it.id]) return '<i class="czsw ic-hand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+PROP_SVG[it.id]+'</svg></i>';
   return '<i class="czsw ic-'+it.slot+'">'+(ICO['s_'+it.slot]||'')+'</i>';
 }
 function czBuy(id){
@@ -637,7 +645,7 @@ document.addEventListener('click', function(e){
   var t = e.target.closest && e.target.closest('[data-cz],[data-czt],[data-czs],[data-czi]'); if(!t) return;
   if(t.hasAttribute('data-czt')){ var k = t.getAttribute('data-czt'); czSetTheme(k); if(CP.modal==='whatsnew'){ CP.modal=null; cRenderModal(); toast(CZ_THEMES.filter(function(x){ return x[0]===k; })[0][1]+'. You can change it in the menu.'); } else czSheet(); return; }
   if(t.hasAttribute('data-czs')){ CZ.shopTab = t.getAttribute('data-czs'); czSheet(); return; }
-  if(t.hasAttribute('data-czi')){ var id = t.getAttribute('data-czi') || null; if(!CZ.preview) CZ.preview = {}; var slot = id ? (window.FELT_SHOP.BY[id]||{}).slot : CZ.shopTab; if(CZ.shopTab==='mine' && id && CZ.preview[slot]===id && slot!=='body'){ CZ.preview[slot] = null; sound('flip'); czSheet(); czMe(); return; } CZ.preview[slot] = id; if(slot==='body' && !id) return; sound('flip'); czSheet(); czMe(); return; }
+  if(t.hasAttribute('data-czi')){ var id = t.getAttribute('data-czi') || null; if(id && (window.FELT_SHOP.BY[id]||{}).slot==='prank'){ FUN.sel = id; sound('flip'); czSheet(); return; } if(!CZ.preview) CZ.preview = {}; var slot = id ? (window.FELT_SHOP.BY[id]||{}).slot : CZ.shopTab; if(CZ.shopTab==='mine' && id && CZ.preview[slot]===id && slot!=='body'){ CZ.preview[slot] = null; sound('flip'); czSheet(); czMe(); return; } CZ.preview[slot] = id; if(slot==='body' && !id) return; sound('flip'); czSheet(); czMe(); return; }
   var c = t.getAttribute('data-cz'); e.preventDefault();
   if(c==='back'){ czBack(); return; }
   if(c==='drink'){ var Cd = window.FELT_CASINO, nm = Cd && Cd.orderDrink(t.getAttribute('data-d')); if(nm){ toast('Cheers! One '+nm+', on the house.'); sound('chip'); } CZ.sheet=null; czRender(); var Cg = window.FELT_CASINO; if(Cg) Cg.goHome(); return; }
