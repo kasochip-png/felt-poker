@@ -78,4 +78,33 @@ const N = +process.argv[2] || 400000;
   ok(Math.abs(G.crashAt(G.crashMs(2)) - 2) <= 0.01, 'crash: timing curve inverts');
   console.log('     crashes under 1.01x: ' + pct(inst / M) + ', 2x after ' + (G.crashMs(2) / 1000).toFixed(1) + 's, 10x after ' + (G.crashMs(10) / 1000).toFixed(1) + 's');
 }
+// ---- 5-reel slots: line evaluation, then the return over a big run
+{
+  const g = (rows) => [0, 1, 2, 3, 4].map(i => [rows[0][i], rows[1][i], rows[2][i]]);
+  let e = G.vsEval(g([['10', 'J', 'Q', 'K', 'A'], ['H1', 'H1', 'W', 'H1', 'Q'], ['J', 'K', 'Q', '10', 'A']]));
+  ok(e.lines.some(l => l.i === 0 && l.sym === 'H1' && l.n === 4), 'video slots: wild completes 4 x H1 on the middle line');
+  e = G.vsEval(g([['W', 'W', 'W', 'K', 'A'], ['Q', 'J', 'Q', 'K', 'A'], ['J', 'K', 'Q', '10', 'A']]));
+  ok(e.lines.some(l => l.i === 1 && l.pay >= G.VS.PAY.W[0]), 'video slots: three wilds pay at least the wild pay');
+  e = G.vsEval(g([['7', '7', '7', '7', '7'], ['Q', 'J', 'Q', 'K', 'A'], ['J', 'K', 'Q', '10', 'A']]));
+  ok(e.mega, 'video slots: five 7s hit the megapot');
+  e = G.vsEval(g([['7', 'W', '7', '7', 'A'], ['Q', 'J', 'Q', 'K', 'A'], ['J', 'K', 'Q', '10', 'A']]));
+  ok(!e.lines.some(l => l.sym === '7' && l.n > 1 && l.i === 1), 'video slots: wilds do not stand in for 7s');
+  e = G.vsEval(g([['B', 'J', 'B', 'K', 'B'], ['Q', 'J', 'Q', 'K', 'A'], ['J', 'K', 'Q', '10', 'A']]));
+  ok(e.scat === 3 && e.free === 8 && e.scatPay === 2, 'video slots: 3 bonus symbols = 2x and 8 free spins');
+  let back = 0, mega = 0, M = Math.min(N, 300000); for (let i = 0; i < M; i++) { const r = G.vsPlay(20, rnd); back += r.back; if (r.mega) mega++; }
+  ok(back / M / 20 > 0.89 && back / M / 20 < 0.96, 'video slots: returns ' + pct(back / M / 20) + ' plus the megapot (1% of every bet goes back to winners)');
+}
+
+{ // horse racing
+  let ev = 0, F = 2000; for (let i = 0; i < F; i++) { const f = G.raceField(rnd); ev += f.reduce((a, h) => a + h.p * h.odds, 0) / f.length; if (Math.abs(f.reduce((a, h) => a + h.p, 0) - 1) > 1e-9) { ok(false, 'race: chances add to 1'); break; } }
+  ok(ev / F > 0.88 && ev / F <= 0.93, 'race: a win bet returns ' + pct(ev / F) + ' on average');
+  const f = G.raceField(rnd), wins = [0, 0, 0, 0, 0, 0], M = Math.min(N, 60000); let order_ok = true;
+  for (let i = 0; i < M; i++) { const r = G.raceRun(f, rnd); wins[r.order[0]]++;
+    if (i < 300) { const fin = r.order.map(h => r.plan[h].fin); for (let k = 1; k < 6; k++) if (fin[k] <= fin[k - 1]) order_ok = false;
+      for (let h = 0; h < 6; h++) { if (G.raceAt(r.plan[h], r.plan[h].fin - 1) >= 1 || Math.abs(G.raceAt(r.plan[h], r.plan[h].fin) - 1) > 1e-9) order_ok = false; } } }
+  ok(order_ok, 'race: finish times match the order and runners cross the line exactly at their finish');
+  let worst = 0; f.forEach((h, i) => { const sd = Math.sqrt(h.p * (1 - h.p) / M); worst = Math.max(worst, Math.abs(wins[i] / M - h.p) / sd); });
+  ok(worst < 4.5, 'race: winners match the posted chances (worst ' + worst.toFixed(1) + ' sd)');
+  ok(G.raceSettle({ 2: 100, 3: 50 }, f, [2, 3, 0, 1, 4, 5]) === Math.floor(100 * f[2].odds), 'race: pays win bets at the posted odds');
+}
 console.log(fails ? fails + ' FAILED' : 'all good'); process.exit(fails ? 1 : 0);

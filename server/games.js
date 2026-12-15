@@ -19,7 +19,7 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
     await store.stat(pid, Object.assign({ games: gs }, extra || {}));
   }
   // big wins go out to the whole casino the same way slot and roulette jackpots do ('felt.jackpot')
-  const GAME_NAME = { baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Video Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Crash' };
+  const GAME_NAME = { baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Video Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Crash', vslot: 'Video Slots', race: 'Horse Racing' };
   async function announce(socket, pid, game, net, text) {
     if (net < BIG_WIN) return;
     const p = await store.get(pid); if (!p) return;
@@ -80,6 +80,58 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
     }
     if (CR.phase === 'end' && t - CR.t0 > 3500) crashNew();
   }, 50).unref();
+
+
+  /* ---------------- horse racing: one shared race for the whole casino (everyone sees the same race) ---------------- */
+  const RC = { id: 1, phase: 'bet', t0: Date.now(), field: G.raceField(rnd), run: null, bets: new Map(), hist: [] };
+  let rcWatch = 0;
+  function racePublic() {
+    const list = []; let pool = [0, 0, 0, 0, 0, 0];
+    for (const [pid, b] of RC.bets) for (const h in b.bets) { list.push({ name: b.name, h: +h, amt: b.bets[h], won: b.won || 0 }); pool[h] += b.bets[h]; }
+    list.sort((a, b) => b.amt - a.amt);
+    const live = RC.phase !== 'bet';
+    return { id: RC.id, phase: RC.phase, now: Date.now(), t0: RC.t0, betMs: G.RACE.BET_MS, endMs: G.RACE.END_MS,
+      field: RC.field.map(h => ({ name: h.name, silk: h.silk, odds: h.odds })), plan: live ? RC.run.plan : null, ms: live ? RC.run.ms : 0,
+      order: RC.phase === 'end' ? RC.run.order : null, players: list.slice(0, 30), count: RC.bets.size, pool, hist: RC.hist.slice(0, 10) };
+  }
+  let rcSent = 0;
+  const raceSend = all => { rcSent = Date.now(); (all ? io : io.to('g:race')).emit('g.race', racePublic()); };
+  async function raceSettleAll() {
+    const order = RC.run.order, w = order[0];
+    RC.hist.unshift({ id: RC.id, name: RC.field[w].name, silk: RC.field[w].silk, odds: RC.field[w].odds }); if (RC.hist.length > 20) RC.hist.pop();
+    for (const [pid, b] of RC.bets) {
+      const stake = Object.values(b.bets).reduce((a, x) => a + x, 0);
+      let back = G.raceSettle(b.bets, RC.field, order); const bx = boost('race'); if (bx > 1 && back > stake) back = stake + Math.floor((back - stake) * bx);
+      b.won = back; let bank = null; if (back) bank = await store.add(pid, back);
+      await stat(pid, 'race', back - stake).catch(() => {}); xp(pid, 3);
+      announce(b.socket, pid, 'race', back - stake, RC.field[w].name + ' at ' + RC.field[w].odds + 'x').catch(() => {});
+      io.to('p:' + pid).emit('g.race.paid', { id: RC.id, back, stake, bank, boost: bx > 1 ? bx : 0 });
+    }
+  }
+  setInterval(() => {
+    const t = Date.now();
+    if (RC.phase === 'bet') {
+      if (t - RC.t0 < G.RACE.BET_MS) return;
+      if (!RC.bets.size && !rcWatch) { RC.t0 = t; return; }   // nobody around: keep the betting window open
+      RC.run = G.raceRun(RC.field, rnd); RC.phase = 'run'; RC.t0 = t + 1500; raceSend(true); return;   // 1.5 s "and they're off" lead-in
+    }
+    if (RC.phase === 'run') {
+      if (t - RC.t0 < RC.run.ms + 800) return;
+      RC.phase = 'settling'; raceSettleAll().catch(e => console.error('race', e)).then(() => { RC.phase = 'end'; RC.t0 = Date.now(); raceSend(true); });
+      return;
+    }
+    if (RC.phase === 'end' && t - RC.t0 > G.RACE.END_MS) { RC.id++; RC.phase = 'bet'; RC.t0 = t; RC.field = G.raceField(rnd); RC.run = null; RC.bets = new Map(); raceSend(true); }
+  }, 100).unref();
+
+  /* ---------------- 5-reel slots and the casino-wide megapot ---------------- */
+  const MP = { pot: G.VS.SEED, frac: 0, dirty: false, last: null };
+  if (store.kvGet) store.kvGet('megapot').then(v => { if (v && v.pot >= G.VS.SEED) { MP.pot = v.pot; MP.last = v.last || null; } }).catch(() => {});
+  let mpSent = 0;
+  setInterval(() => {
+    if (!MP.dirty) return; MP.dirty = false;
+    if (store.kvSet) store.kvSet('megapot', { pot: MP.pot, last: MP.last }).catch(e => console.error('megapot save', e.message));
+    if (Date.now() - mpSent > 2500) { mpSent = Date.now(); io.emit('g.megapot', { pot: MP.pot }); }
+  }, 3000).unref();
 
   function attach(socket) {
     const fail = (cb, msg) => cb && cb({ error: msg });
@@ -198,6 +250,39 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
       cb && cb(Object.assign({ spins: (st.freeSpins || 0) + pack[0], bank }, meOf ? await meOf(socket.pid) : {}));
     })));
 
+
+    socket.on('g.megapot', (m, cb) => { cb && cb({ pot: MP.pot, last: MP.last }); });
+    socket.on('g.vslot', wrap(async (m, cb) => {
+      if (!ok('vs', 900)) return fail(cb, 'The reels are still spinning.');
+      const bet = +m.bet; if (!G.VS.BETS.includes(bet)) return fail(cb, 'Pick a bet.');
+      const pid = socket.pid, b0 = await store.add(pid, -bet); if (b0 == null) return fail(cb, 'Not enough chips in your bank.');
+      MP.frac += bet * G.VS.CUT; const inc = Math.floor(MP.frac); MP.frac -= inc; MP.pot += inc; MP.dirty = true;
+      const r = G.vsPlay(bet, rnd);
+      let back = r.back; const bx = boost('vslot'); if (bx > 1 && back > bet) back = bet + Math.floor((back - bet) * bx);
+      let mega = 0;
+      if (r.mega) { mega = Math.floor(MP.pot * G.vsMegaShare(bet)); MP.pot = Math.max(G.VS.SEED, MP.pot - mega); MP.dirty = true; }
+      const p = await store.get(pid);
+      if (mega) { MP.last = { name: p ? p.name : 'Player', win: mega, at: Date.now() }; io.emit('g.megapot', { pot: MP.pot, hit: MP.last }); mpSent = Date.now();
+        const j = { name: MP.last.name, game: 'megapot', what: 'the MEGAPOT', win: mega }; if (jackpot) jackpot(socket, j); }
+      const bank = back + mega ? await store.add(pid, back + mega) : b0;
+      await stat(pid, 'vslot', back + mega - bet); xp(pid, 3);
+      if (!mega) announce(socket, pid, 'vslot', back - bet, r.spins.length > 1 ? (r.spins.length - 1) + ' free spins' : '').catch(() => {});
+      cb && cb({ spins: r.spins, back, mega, bet, bank, pot: MP.pot, boost: bx > 1 ? bx : 0 });
+    }));
+
+    socket.on('g.race.watch', (m, cb) => { const on = !!(m && m.on); if (on && !socket._rcw) { socket._rcw = true; rcWatch++; socket.join('g:race'); } if (!on && socket._rcw) { socket._rcw = false; rcWatch--; socket.leave('g:race'); } cb && cb(racePublic()); });
+    socket.on('disconnect', () => { if (socket._rcw) { socket._rcw = false; rcWatch--; } });
+    socket.on('g.race.bet', wrap(once(async (m, cb) => {
+      if (RC.phase !== 'bet' || Date.now() - RC.t0 > G.RACE.BET_MS - 300) return fail(cb, 'Betting is closed. Next race soon.');
+      const h = Math.floor(+m.h); if (!(h >= 0 && h < G.RACE.N)) return fail(cb, 'Pick a horse.');
+      const amt = G.clampBet(m.amt, G.RACE.MIN, G.RACE.MAX); if (amt <= 0) return fail(cb, 'Bets start at ' + G.RACE.MIN + '.');
+      const id = RC.id, bank = await store.add(socket.pid, -amt); if (bank == null) return fail(cb, 'Not enough chips in your bank.');
+      if (RC.phase !== 'bet' || RC.id !== id) { await store.add(socket.pid, amt); return fail(cb, 'Too late, they’re off.'); }
+      let b = RC.bets.get(socket.pid); if (!b) { const p = await store.get(socket.pid); b = { name: p ? p.name : 'Player', bets: {}, socket }; RC.bets.set(socket.pid, b); }
+      b.bets[h] = (b.bets[h] || 0) + amt; b.socket = socket;
+      if (Date.now() - rcSent > 400) raceSend(); cb && cb({ ok: true, bank, id: RC.id, mine: b.bets });
+    })));
+    socket.on('g.race.state', (m, cb) => { const b = RC.bets.get(socket.pid); cb && cb(Object.assign(racePublic(), { mine: b ? b.bets : null })); });
     socket.on('g.crash.watch', (m, cb) => { const on = !!(m && m.on); if (on && !socket._crw) { socket._crw = true; watchers++; socket.join('g:crash'); } if (!on && socket._crw) { socket._crw = false; watchers--; socket.leave('g:crash'); } cb && cb(crashPublic()); });
     socket.on('disconnect', () => { if (socket._crw) { socket._crw = false; watchers--; } });
     socket.on('g.crash.bet', wrap(once(async (m, cb) => {
@@ -217,5 +302,5 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
       crashSend(); cb && cb(r);
     }));
   }
-  return { attach, SPIN_PACKS, SPIN_PRICE, crashState: crashPublic };
+  return { attach, SPIN_PACKS, SPIN_PRICE, crashState: crashPublic, raceState: racePublic };
 };

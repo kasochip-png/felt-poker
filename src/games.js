@@ -182,6 +182,98 @@
   function crashAt(ms) { return Math.floor(Math.exp(CRASH.GROW * Math.max(0, ms)) * 100) / 100; }   // multiplier after ms
   function crashMs(x) { return Math.log(x) / CRASH.GROW; }   // ms until the multiplier reaches x
 
+
+  /* ===================== 5-REEL VIDEO SLOTS (20 lines) + MEGAPOT =====================
+     Five reels, three rows, 20 fixed lines paid left to right. W (wild) stands in for any symbol except B (bonus) and 7.
+     Three or more B anywhere pay the total bet x2 / x10 / x50 and start 8 / 12 / 20 free spins (same bet, can retrigger, max 50).
+     Five 7s on a line win the MEGAPOT (the full pot at a total bet of 1,000 or more, a share of it below that).
+     Every spin adds 1% of the bet to the pot. The machines share the math; themes only change the art. */
+  var VS = { BETS: [20, 50, 100, 200, 500, 1000, 2500, 10000, 50000], SEED: 250000, CUT: 0.01, FULL: 1000, MAXFREE: 50,
+    SYMS: ['10', 'J', 'Q', 'K', 'A', 'H4', 'H3', 'H2', 'H1', 'W', 'B', '7'],
+    // pays per line, as a multiple of the line bet (bet / 20), for 3, 4, 5 in a row
+    PAY: { '10': [20, 62, 200], J: [20, 62, 200], Q: [22, 78, 280], K: [34, 100, 400], A: [34, 100, 400], H4: [40, 156, 600], H3: [62, 200, 800], H2: [80, 325, 1250], H1: [100, 400, 2000], W: [100, 400, 2000], '7': [200, 800, 0] },
+    SCAT: { 3: [2, 8], 4: [10, 12], 5: [50, 20] },   // [x total bet, free spins]
+    LINES: [[1,1,1,1,1],[0,0,0,0,0],[2,2,2,2,2],[0,1,2,1,0],[2,1,0,1,2],[0,0,1,2,2],[2,2,1,0,0],[1,0,0,0,1],[1,2,2,2,1],[0,1,1,1,0],[2,1,1,1,2],[1,0,1,2,1],[1,2,1,0,1],[0,1,0,1,0],[2,1,2,1,2],[1,1,0,1,1],[1,1,2,1,1],[0,2,0,2,0],[2,0,2,0,2],[0,2,2,2,0]] };
+  // reel strips: how many of each symbol sit on each reel (wilds only on the middle three reels)
+  VS.REELS = [0, 1, 2, 3, 4].map(function (i) {
+    var n = { '10': 9, J: 9, Q: 8, K: 7, A: 7, H4: 5, H3: 4, H2: 4, H1: 3, W: (i >= 1 && i <= 3) ? 2 : 0, B: 2, '7': 3 }, strip = [], k;
+    // spread the symbols round the reel in a fixed order (a simple deterministic shuffle) so it looks like a real strip
+    for (k in n) for (var j = 0; j < n[k]; j++) strip.push(k);
+    var seed = 7 + i * 13; for (var a = strip.length - 1; a > 0; a--) { seed = (seed * 9301 + 49297) % 233280; var b = Math.floor(seed / 233280 * (a + 1)), t = strip[a]; strip[a] = strip[b]; strip[b] = t; }
+    return strip;
+  });
+  function vsSpin(rnd) { var stops = [], grid = []; for (var i = 0; i < 5; i++) { var R = VS.REELS[i], s = rnd(R.length); stops.push(s); grid.push([R[s], R[(s + 1) % R.length], R[(s + 2) % R.length]]); } return { stops: stops, grid: grid }; }
+  // grid[reel][row]; returns {lines:[{i, sym, n, pay}], line: total line pay in units of the line bet, scat, free, scatPay (x total bet), mega}
+  function vsEval(grid) {
+    var out = [], tot = 0, mega = false;
+    for (var li = 0; li < VS.LINES.length; li++) {
+      var L = VS.LINES[li], seq = L.map(function (r, i) { return grid[i][r]; }), best = null;
+      // try every symbol the line could be (wilds stand in) and keep the best pay
+      var cands = {}; for (var i = 0; i < 5; i++) if (seq[i] !== 'W') { cands[seq[i]] = 1; break; } cands.W = 1;
+      for (var sym in cands) {
+        if (sym === 'B') continue;
+        var n = 0; for (i = 0; i < 5; i++) { var c = seq[i]; if (c === sym || (c === 'W' && sym !== '7')) n++; else break; }
+        if (n < 3) continue;
+        if (sym === '7' && n === 5) { mega = true; best = { i: li, sym: '7', n: 5, pay: 0, mega: true }; break; }
+        var p = VS.PAY[sym][n - 3]; if (!best || p > best.pay) best = { i: li, sym: sym, n: n, pay: p };
+      }
+      if (best) { out.push(best); tot += best.pay; }
+    }
+    var sc = 0; for (var r = 0; r < 5; r++) for (var w = 0; w < 3; w++) if (grid[r][w] === 'B') sc++;
+    var S = VS.SCAT[Math.min(5, sc)] || null;
+    return { lines: out, line: tot, scat: sc, scatPay: S ? S[0] : 0, free: S ? S[1] : 0, mega: mega };
+  }
+  function vsMegaShare(bet) { return Math.min(1, bet / VS.FULL); }
+  // a whole paid spin plus any free spins it earns. Chips paid (not counting the megapot) = back.
+  function vsPlay(bet, rnd) {
+    var lineBet = bet / 20, spins = [], back = 0, freeLeft = 0, megaHit = false, total = 0;
+    function one(free) { var s = vsSpin(rnd), e = vsEval(s.grid), win = Math.floor(e.line * lineBet + e.scatPay * bet); back += win; if (e.mega) megaHit = true;
+      spins.push({ grid: s.grid, stops: s.stops, lines: e.lines, scat: e.scat, win: win, free: free, add: e.free }); if (e.free) freeLeft = Math.min(VS.MAXFREE - total, freeLeft + e.free); }
+    one(false);
+    while (freeLeft > 0 && total < VS.MAXFREE) { freeLeft--; total++; one(true); }
+    return { spins: spins, back: back, mega: megaHit };
+  }
+
+  /* ---------- horse racing: one shared race for the whole casino ---------- */
+  // Each race gets six runners with fresh chances; odds = 93% / chance (rounded down to 0.1), so a win bet returns ~92% on average.
+  // The winner is drawn with exactly those chances, the rest of the order the same way (Plackett-Luce), and the run is a
+  // pre-computed plan so every screen shows the same race. Nothing about the result leaves the server until betting closes.
+  var RACE = { N: 6, RTP: 0.93, FLOOR: 0.04, MIN: 10, MAX: 1e9, BET_MS: 30000, END_MS: 9000, PTS: 24,
+    NAMES: ['Velvet Thunder', 'Lucky Lantern', 'Midnight Ledger', 'Copper Comet', 'Silk Road Sally', 'River Card', 'Blue Chip Bandit', 'Neon Mustang',
+      "Dealer's Choice", 'Golden Gamble', 'High Card Harry', 'Snake Eyes', 'Felt Express', 'Royal Rush', 'All-In Annie', 'Big Blind Betty',
+      'Wild Card Willow', 'Jackpot Jim', 'Double Down Dan', 'Stardust Sprint', 'Paper Moon', 'Ruby Rail', 'Quicksilver Queen', 'Last Call Lou'],
+    SILKS: ['#d8343f', '#2f6fe0', '#f2c230', '#27a35a', '#9b4fd8', '#f07a22'] };
+  function raceU(rnd) { return (rnd(1000000) + 0.5) / 1000000; }
+  function raceField(rnd) {
+    var pool = RACE.NAMES.slice(), out = [], s = [], tot = 0;
+    for (var i = 0; i < RACE.N; i++) { var j = rnd(pool.length); out.push({ name: pool.splice(j, 1)[0], silk: RACE.SILKS[i] });
+      var g = Math.sqrt(-2 * Math.log(raceU(rnd))) * Math.cos(2 * Math.PI * raceU(rnd)); s.push(Math.exp(g * 0.6)); tot += s[i]; }
+    var free = 1 - RACE.FLOOR * RACE.N;
+    for (i = 0; i < RACE.N; i++) { var p = RACE.FLOOR + free * s[i] / tot; out[i].p = p; out[i].odds = Math.max(1.1, Math.floor(RACE.RTP / p * 10) / 10); }
+    return out;
+  }
+  function racePick(ws, rnd) { var t = 0, i; for (i = 0; i < ws.length; i++) t += ws[i]; var u = raceU(rnd) * t; for (i = 0; i < ws.length; i++) { u -= ws[i]; if (u <= 0) return i; } return ws.length - 1; }
+  // finishing order and a progress plan for each runner: pts[k] = share of the track done at k/PTS of its own finish time
+  function raceRun(field, rnd) {
+    var left = field.map(function (h, i) { return i; }), order = [];
+    while (left.length) { var k = racePick(left.map(function (i) { return field[i].p; }), rnd); order.push(left.splice(k, 1)[0]); }
+    var fin = [], t = 16000 + rnd(2000);
+    order.forEach(function (h, r) { if (r) t += 120 + rnd(r === 1 ? 500 : 900); fin[h] = t; });
+    var plan = field.map(function (h, i) {
+      var inc = [], tot = 0, style = rnd(3);   // 0 = front runner, 1 = even, 2 = closer
+      for (var k = 0; k < RACE.PTS; k++) { var f = k / RACE.PTS, base = style === 0 ? 1.25 - f * 0.5 : style === 2 ? 0.75 + f * 0.5 : 1; var v = base * (0.7 + raceU(rnd) * 0.6); inc.push(v); tot += v; }
+      var pts = [0], c = 0; for (k = 0; k < RACE.PTS; k++) { c += inc[k] / tot; pts.push(k === RACE.PTS - 1 ? 1 : c); }
+      return { fin: fin[i], pts: pts.map(function (x) { return Math.round(x * 10000) / 10000; }) };
+    });
+    return { order: order, plan: plan, ms: Math.max.apply(null, fin) };
+  }
+  // where a runner is (0..1 of the track, a little past 1 after the line) ms after the start
+  function raceAt(plan, ms) {
+    if (ms <= 0) return 0; if (ms >= plan.fin) return 1 + (ms - plan.fin) / plan.fin * 0.15;
+    var x = ms / plan.fin * RACE.PTS, k = Math.floor(x), f = x - k; return plan.pts[k] + (plan.pts[k + 1] - plan.pts[k]) * f;
+  }
+  function raceSettle(bets, field, order) { var back = 0; for (var h in bets) if (+h === order[0]) back += Math.floor(bets[h] * field[h].odds); return back; }
+
   var api = { SUITS: SUITS, draw: draw, clampBet: clampBet,
     BAC: BAC, bacVal: bacVal, bacTotal: bacTotal, bankerDraws: bankerDraws, bacDeal: bacDeal, bacSettle: bacSettle,
     SICBO: SICBO, sbValid: sbValid, sbWins: sbWins, sbRoll: sbRoll, sbSettle: sbSettle,
@@ -191,6 +283,8 @@
     PLINKO: PLINKO, plinkoDrop: plinkoDrop,
     SIX: SIX, sixSpin: sixSpin,
     SCRATCH: SCRATCH, scratchBuy: scratchBuy,
-    CRASH: CRASH, crashPoint: crashPoint, crashAt: crashAt, crashMs: crashMs };
+    CRASH: CRASH, crashPoint: crashPoint, crashAt: crashAt, crashMs: crashMs,
+    VS: VS, vsSpin: vsSpin, vsEval: vsEval, vsPlay: vsPlay, vsMegaShare: vsMegaShare,
+    RACE: RACE, raceField: raceField, raceRun: raceRun, raceAt: raceAt, raceSettle: raceSettle };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_GAMES = api;
 })(this);
