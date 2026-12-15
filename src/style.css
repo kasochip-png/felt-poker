@@ -1257,20 +1257,3 @@ html.look3d body::after{content:'Drag or move the mouse to look · Scroll to pul
 .czbigshare{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:12px;background:#e8c46a14;border:1px solid #e8c46a40;margin-bottom:10px}
 .czbigshare>div{flex:1}.czbigshare b{display:block;color:#f5e3b0}.czbigshare small{color:#b9b2a2;font-size:12.5px}
 @media (max-width:600px){.czbigcols{grid-template-columns:1fr}.czbigbody h2{font-size:24px}.czbigshare{flex-direction:column;align-items:stretch}}
-/* video poker */
-.vptabs{display:flex;gap:6px;margin:0 0 8px}
-.vptabs button{font:800 12px Inter,sans-serif;padding:6px 14px;border-radius:16px;border:1px solid #ffffff30;background:#ffffff10;color:#ddd;cursor:pointer}
-.vptabs button.on{background:linear-gradient(180deg,#ffe58a,#c99a2e);color:#2a1a00;border-color:#ffe58a}
-.vpbox{background:radial-gradient(120% 90% at 50% 0%,#14315a,#071226);border:1px solid #e8c46a55;border-radius:14px;padding:10px 10px 8px;box-shadow:inset 0 0 30px #0008}
-.vpbox.won{box-shadow:inset 0 0 30px #0008,0 0 22px #ffd76a66}
-.vppay{display:grid;grid-template-columns:1fr auto 1fr auto;gap:1px 10px;font:700 11.5px Inter,sans-serif;color:#ffe58a;margin-bottom:10px}
-.vppay span{color:#cfd6e4}.vppay b{text-align:right}
-.vppay .hit{color:#201400;background:#ffe14a;border-radius:4px;padding:0 4px}
-.vpcards{display:flex;justify-content:center;gap:8px;margin:6px 0 10px}
-.vpslot{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:default;transition:transform .15s}
-.vpslot.can{cursor:pointer}.vpslot.can:hover{transform:translateY(-3px)}
-.vpslot.held{transform:translateY(-6px)}
-.vpslot.held .card{box-shadow:0 0 0 3px #ffe14a,0 0 18px #ffe14a99}
-.vpslot i{font:800 10.5px Inter,sans-serif;font-style:normal;color:#9fb0c8;min-height:13px;letter-spacing:.04em}
-.vpslot.held i{color:#ffe14a}
-@media (max-width:520px){.vpcards{gap:4px}.vppay{font-size:10.5px}}

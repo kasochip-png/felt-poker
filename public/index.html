@@ -1271,23 +1271,6 @@ html.look3d body::after{content:'Drag or move the mouse to look · Scroll to pul
 .czbigshare{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:12px;background:#e8c46a14;border:1px solid #e8c46a40;margin-bottom:10px}
 .czbigshare>div{flex:1}.czbigshare b{display:block;color:#f5e3b0}.czbigshare small{color:#b9b2a2;font-size:12.5px}
 @media (max-width:600px){.czbigcols{grid-template-columns:1fr}.czbigbody h2{font-size:24px}.czbigshare{flex-direction:column;align-items:stretch}}
-/* video poker */
-.vptabs{display:flex;gap:6px;margin:0 0 8px}
-.vptabs button{font:800 12px Inter,sans-serif;padding:6px 14px;border-radius:16px;border:1px solid #ffffff30;background:#ffffff10;color:#ddd;cursor:pointer}
-.vptabs button.on{background:linear-gradient(180deg,#ffe58a,#c99a2e);color:#2a1a00;border-color:#ffe58a}
-.vpbox{background:radial-gradient(120% 90% at 50% 0%,#14315a,#071226);border:1px solid #e8c46a55;border-radius:14px;padding:10px 10px 8px;box-shadow:inset 0 0 30px #0008}
-.vpbox.won{box-shadow:inset 0 0 30px #0008,0 0 22px #ffd76a66}
-.vppay{display:grid;grid-template-columns:1fr auto 1fr auto;gap:1px 10px;font:700 11.5px Inter,sans-serif;color:#ffe58a;margin-bottom:10px}
-.vppay span{color:#cfd6e4}.vppay b{text-align:right}
-.vppay .hit{color:#201400;background:#ffe14a;border-radius:4px;padding:0 4px}
-.vpcards{display:flex;justify-content:center;gap:8px;margin:6px 0 10px}
-.vpslot{display:flex;flex-direction:column;align-items:center;gap:4px;cursor:default;transition:transform .15s}
-.vpslot.can{cursor:pointer}.vpslot.can:hover{transform:translateY(-3px)}
-.vpslot.held{transform:translateY(-6px)}
-.vpslot.held .card{box-shadow:0 0 0 3px #ffe14a,0 0 18px #ffe14a99}
-.vpslot i{font:800 10.5px Inter,sans-serif;font-style:normal;color:#9fb0c8;min-height:13px;letter-spacing:.04em}
-.vpslot.held i{color:#ffe14a}
-@media (max-width:520px){.vpcards{gap:4px}.vppay{font-size:10.5px}}
 #netbar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:999;background:#3a2a0a;border:1px solid #e9bd55;color:#ffe7a8;font:700 13px Inter,system-ui,sans-serif;padding:6px 14px;border-radius:20px;box-shadow:0 6px 20px #000a}
 .namegate{display:flex;align-items:center;justify-content:center}
 .namegate input{font-size:18px;text-align:center}
@@ -1455,82 +1438,6 @@ html.look3d body::after{content:'Drag or move the mouse to look · Scroll to pul
   function onTable(st) { var t = 0; for (var i = 0; i < LINE.length; i++) t += (st && st[LINE[i]]) || 0; return t; }
   var api = { KINDS: KINDS, LINE: LINE, ONE: ONE, HARD: HARD, MIN: MIN, MAX: MAX, blank: blank, clean: clean, roll: roll, onTable: onTable };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_CRAPS = api;
-})(this);
-</script>
-<script>
-// FELT video poker (Jacks or Better, 8/5 pay table), shared by the server (real bank) and the browser (fun chips).
-// Deal 5, hold any, draw once. Pays (times your bet): Royal 250 (800 on a 5x max bet is not used: one bet size),
-// straight flush 50, four of a kind 25, full house 8, flush 5, straight 4, three of a kind 3, two pair 2,
-// a pair of jacks or better 1 (your bet back). With good play this returns about 97% (a 3% house edge).
-(function (root) {
-  var R = '23456789TJQKA', S = 'shdc';
-  var PAY = [
-    ['royal', 'Royal flush', 250], ['sf', 'Straight flush', 50], ['quads', 'Four of a kind', 25], ['full', 'Full house', 8],
-    ['flush', 'Flush', 5], ['straight', 'Straight', 4], ['trips', 'Three of a kind', 3], ['two', 'Two pair', 2], ['jacks', 'Jacks or better', 1]
-  ];
-  var BETS = [10, 25, 50, 100, 250, 500, 1000];
-  function deck() { var d = []; for (var i = 0; i < 13; i++) for (var j = 0; j < 4; j++) d.push(R[i] + S[j]); return d; }
-  function rank(c) { return R.indexOf(c[0]); }
-  // returns [multiplier, name, key]
-  function pay(h) {
-    var rs = h.map(rank).sort(function (a, b) { return a - b; }), cnt = {}, k;
-    for (k = 0; k < 5; k++) cnt[rs[k]] = (cnt[rs[k]] || 0) + 1;
-    var groups = Object.keys(cnt).map(function (x) { return [cnt[x], +x]; }).sort(function (a, b) { return b[0] - a[0] || b[1] - a[1]; });
-    var flush = h.every(function (c) { return c[1] === h[0][1]; });
-    var uniq = groups.length === 5, wheel = uniq && rs[4] === 12 && rs[3] === 3;
-    var straight = uniq && (rs[4] - rs[0] === 4 || wheel);
-    var key = null;
-    if (straight && flush) key = rs[0] === 8 ? 'royal' : 'sf';
-    else if (groups[0][0] === 4) key = 'quads';
-    else if (groups[0][0] === 3 && groups[1][0] === 2) key = 'full';
-    else if (flush) key = 'flush';
-    else if (straight) key = 'straight';
-    else if (groups[0][0] === 3) key = 'trips';
-    else if (groups[0][0] === 2 && groups[1][0] === 2) key = 'two';
-    else if (groups[0][0] === 2 && groups[0][1] >= 9) key = 'jacks';
-    for (k = 0; k < PAY.length; k++) if (PAY[k][0] === key) return [PAY[k][2], PAY[k][1], key];
-    return [0, 'No win', null];
-  }
-  function valid(h) {
-    if (!Array.isArray(h) || h.length !== 5) return false;
-    var seen = {};
-    for (var i = 0; i < 5; i++) { var c = h[i]; if (typeof c !== 'string' || c.length !== 2 || R.indexOf(c[0]) < 0 || S.indexOf(c[1]) < 0 || seen[c]) return false; seen[c] = 1; }
-    return true;
-  }
-  // draw: replace every card not held with cards from the 47 not dealt. rnd(n) returns an integer 0..n-1.
-  function draw(h, hold, rnd) {
-    var rest = deck().filter(function (c) { return h.indexOf(c) < 0; }), out = h.slice();
-    for (var i = 0; i < 5; i++) if (!(hold && hold[i])) { var j = rnd(rest.length); out[i] = rest[j]; rest.splice(j, 1); }
-    return out;
-  }
-  function deal(rnd) { var d = deck(), out = []; for (var i = 0; i < 5; i++) { var j = rnd(d.length); out.push(d[j]); d.splice(j, 1); } return out; }
-  // simple "hint" strategy (good, not perfect): what most players should hold
-  function hint(h) {
-    var p = pay(h), rs = h.map(rank), suits = h.map(function (c) { return c[1]; }), i, s;
-    var all = [1, 1, 1, 1, 1], none = [0, 0, 0, 0, 0];
-    if (p[0] >= 4 && p[2] !== 'trips' && p[2] !== 'two') return all;     // straight or better: keep it
-    function heldBy(f) { return h.map(function (c, i) { return f(c, i) ? 1 : 0; }); }
-    var cnt = {}; rs.forEach(function (r) { cnt[r] = (cnt[r] || 0) + 1; });
-    // four to a royal
-    for (s = 0; s < 4; s++) { var roy = heldBy(function (c) { return c[1] === S[s] && rank(c) >= 8; }); if (roy.reduce(function (a, b) { return a + b; }) >= 4) return roy; }
-    if (p[2] === 'trips' || p[2] === 'two' || p[2] === 'quads' || p[2] === 'full') return heldBy(function (c) { return cnt[rank(c)] >= 2; });
-    // four to a straight flush / four to a flush
-    for (s = 0; s < 4; s++) { var fl = heldBy(function (c) { return c[1] === S[s]; }); if (fl.reduce(function (a, b) { return a + b; }) === 4) return fl; }
-    if (p[2] === 'jacks') return heldBy(function (c) { return cnt[rank(c)] === 2; });
-    for (s = 0; s < 4; s++) { var r3 = heldBy(function (c) { return c[1] === S[s] && rank(c) >= 8; }); if (r3.reduce(function (a, b) { return a + b; }) === 3) return r3; }
-    // low pair
-    for (i = 0; i < 5; i++) if (cnt[rs[i]] === 2) return heldBy(function (c) { return cnt[rank(c)] === 2; });
-    // four to an open straight
-    var u = Object.keys(cnt).map(Number).sort(function (a, b) { return a - b; });
-    for (var a = 0; a + 3 < u.length; a++) if (u[a + 3] - u[a] === 3 && u[a + 3] < 12) { var lo = u[a], used = {}; return heldBy(function (c) { var r = rank(c); if (r >= lo && r <= lo + 3 && !used[r]) { used[r] = 1; return true; } return false; }); }
-    // high cards (jack or better), at most two, prefer suited
-    var hi = []; for (i = 0; i < 5; i++) if (rs[i] >= 9) hi.push(i);
-    if (hi.length > 2) { hi.sort(function (x, y) { return rs[x] - rs[y]; }); hi = hi.slice(0, 2); }
-    if (hi.length) return h.map(function (c, i) { return hi.indexOf(i) >= 0 ? 1 : 0; });
-    return none;
-  }
-  var api = { PAY: PAY, BETS: BETS, deck: deck, pay: pay, valid: valid, draw: draw, deal: deal, hint: hint };
-  if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_VP = api;
 })(this);
 </script>
 <script>
@@ -3111,7 +3018,7 @@ function mono(name, key){
 }
 window.__felt = { get L(){ return L; }, get me(){ return MY_ID; }, get player(){ return typeof CP!=="undefined" && CP.me ? CP.me.player : null; }, cinema:function(a,b,c){ cinema(a,b,c); }, pick:function(u){ czPick(u); }, get cp(){ return CP; }, home:function(){ CZ.sheet=null; czRender(); var C=window.FELT_CASINO; if(C) C.goHome(); },
   // house-game internals for e2e/games-audit.js (checks the reels, wheel and dice you SEE match the server)
-  get games(){ return {SL:SL, RLT:RLT, CRP:CRP, slotPull:slotPull, rlSpin:rlSpin, crRoll:crRoll, crState:crState, SL_SYM:SL_SYM, slPay:slPay, rlWin:rlWin, RL_ORDER:RL_ORDER, render:cRenderModal, VPK:VPK, vpGo:vpGo}; } };   // read-only hook for the automated tests
+  get games(){ return {SL:SL, RLT:RLT, CRP:CRP, slotPull:slotPull, rlSpin:rlSpin, crRoll:crRoll, crState:crState, SL_SYM:SL_SYM, slPay:slPay, rlWin:rlWin, RL_ORDER:RL_ORDER, render:cRenderModal}; } };   // read-only hook for the automated tests
 function isComp(r){ return !!(r && r.settings && r.settings.comp); }
 function genCode(){ var ch='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s=''; for(var i=0;i<4;i++) s+=ch[Math.floor(Math.random()*ch.length)]; return s; }
 
@@ -5363,8 +5270,6 @@ document.addEventListener('click', function(e){
   if(c==='invite'){ CP.modal='invite'; cRenderModal(); return; }
   if(c==='slots'){ SL.fun=false; if(!CP.me){ CP.modal='auth'; CP.next='slots'; cRenderModal(); return; } CP.modal='slots'; CP.err=''; cRenderModal(); return; }
   if(c==='pull'){ slotPull(); return; }
-  if(c==='vpdeal'){ vpGo(); return; }
-  if(c==='vptab'){ VPK.fun = SL.fun; CP.modal = t.getAttribute('data-to'); CP.err=''; cRenderModal(); return; }
   if(c==='copyinv'){ var lk=cInviteLink(); (navigator.share ? navigator.share({title:'FELT', text:'Play poker with me on FELT (chips only, just for fun)', url:lk}) : navigator.clipboard.writeText(lk)).then(function(){ if(!navigator.share) toast('Invite link copied'); }).catch(function(){ var i=$('cInvLink'); if(i){ i.select(); } }); return; }
   if(c==='solo'){ cCreate(true); return; }
   if(c==='close'){ CP.modal=null; cRenderModal(); return; }
@@ -5479,7 +5384,7 @@ function cRenderModal(){
     else h += '<p class="hint" style="text-align:center">One free spin every 4 hours, and any time you’re broke.</p>';
     h += '<div class="cbtns">'+(!(sp && sp.going) && !(sp && sp.done) && ns<=0 ? '<button class="btn gold" data-c="spin">Spin!</button>' : '')+'<button class="btn ghost" data-c="close">'+(sp && sp.done ? 'Nice' : 'Close')+'</button></div>';
   } else if(m==='slots'){
-    h += vpTabs('slots')+'<h3>Felt Slots'+(SL.fun?' <small class="dim">· fun chips</small>':'')+'</h3>'+err;
+    h += '<h3>Felt Slots'+(SL.fun?' <small class="dim">· fun chips</small>':'')+'</h3>'+err;
     if(!SL.fun && luckyOn()) h += '<div class="slucky"><b>LUCKY 10</b> 7s land more often right now · '+luckyLeft()+'</div>';
     else if(!SL.fun && LUCKY.nextAt > Date.now()) h += '<div class="slucky off">Lucky 10 starts in '+Math.max(1, Math.ceil((LUCKY.nextAt - Date.now())/60000))+' min: 7s land more often for 10 minutes every hour</div>';
     var won = SL.res && SL.res.mult>1;   // a single 7 only gives your bet back, so it doesn't light up like a win
@@ -5492,8 +5397,6 @@ function cRenderModal(){
     h += '<div class="cbtns"><button class="btn gold" data-c="pull"'+(SL.spinning||slBank()<SL.bet?' disabled':'')+'>Spin · '+fmt(SL.bet)+'</button><button class="btn ghost" data-c="close">Done</button></div>';
     h += '<details class="spay"><summary>Payouts (times your bet)</summary><div class="spgrid"><span>'+SL_SYM['7']+SL_SYM['7']+SL_SYM['7']+'</span><b>200×</b><span>'+SL_SYM.B+SL_SYM.B+SL_SYM.B+'</span><b>50×</b><span>Any two '+SL_SYM['7']+'</span><b>12×</b><span>Three of one suit</span><b>8×</b><span>Any two '+SL_SYM.B+'</span><b>3×</b><span>All red or all black</span><b>2×</b><span>One '+SL_SYM['7']+'</span><b>Bet back</b></div></details>';
     h += '<p class="fine">'+(SL.fun?'Fun chips '+fmt(slBank())+(slBank()<10?' · <a href="#" data-c="funrefill">get 5,000 more</a>':'')+'. Nothing real to win or lose.':'Chips only, just for fun. Press Space to spin.')+'</p>';
-  } else if(m==='vpoker'){
-    h += vpHTML(err);
   } else if(m==='invite'){
     var R = (CP.me && CP.me.refer) || {bonus:2500, welcome:1500, hands:5, count:0, earned:0, max:50};
     var MI = (window.FELT_SHOP && FELT_SHOP.REF_MILES) || [], nx = MI.filter(function(x){ return x.n > R.count; })[0];
@@ -5698,55 +5601,6 @@ function slotPull(){
       if(!SL.fun) cCall('comp.me').then(cGotMe).catch(function(){});
     }, 900+2*450+120);
   }).catch(function(e){ SL.spinning=false; CP.err=(e&&e.message)||'Couldn’t spin.'; cRenderModal(); });
-}
-
-/* ---------- video poker (Jacks or Better), at the slot machines ---------- */
-var VPK = {bet:10, hand:null, hold:[0,0,0,0,0], res:null, busy:false, fun:false, dealt:false};
-function vpTabs(on){ return '<div class="vptabs"><button class="'+(on==='slots'?'on':'')+'" data-c="vptab" data-to="slots">Slots</button><button class="'+(on==='vpoker'?'on':'')+'" data-c="vptab" data-to="vpoker">Video Poker</button></div>'; }
-function vpCard(c){ return {r:'23456789TJQKA'.indexOf(c[0])+2, s:c[1]}; }
-function vpBank(){ return VPK.fun ? funBank() : cBank(); }
-function vpHTML(err){
-  var V = window.FELT_VP, h = vpTabs('vpoker')+'<h3>Jacks or Better'+(VPK.fun?' <small class="dim">· fun chips</small>':'')+'</h3>'+err, R = VPK.res;
-  var best = R && R.key;
-  h += '<div class="vpbox'+(R&&R.mult>1?' won':'')+'"><div class="vppay">'+V.PAY.map(function(p){ return '<span class="'+(best===p[0]?'hit':'')+'">'+p[1]+'</span><b class="'+(best===p[0]?'hit':'')+'">'+fmt(p[2]*VPK.bet)+'</b>'; }).join('')+'</div>';
-  h += '<div class="vpcards">';
-  for(var i=0;i<5;i++){ var c = VPK.hand && VPK.hand[i], held = VPK.dealt && VPK.hold[i];
-    h += '<div class="vpslot'+(held?' held':'')+(VPK.dealt?' can':'')+'" data-vphold="'+i+'">'+(c ? card(vpCard(c), {size:'lg'}) : card(null, {size:'lg', down:true}))+'<i>'+(held?'HELD':VPK.dealt?'tap to hold':'')+'</i></div>'; }
-  h += '</div>';
-  h += '<div class="smeters"><div><small>BANK</small><b>'+fmt(vpBank())+'</b></div><div><small>BET</small><b>'+fmt(VPK.bet)+'</b></div><div class="'+(R&&R.mult>1?'hot':'')+'"><small>WIN</small><b>'+(R&&R.win?fmt(R.win):'0')+'</b></div></div></div>';
-  h += '<div class="sres">'+(VPK.busy ? 'Dealing…' : VPK.dealt ? 'Tap the cards you want to keep, then Draw.' : R ? (R.mult>1 ? '<b class="cgold">'+esc(R.name)+'</b> pays '+fmt(R.win) : R.mult===1 ? '<b>'+esc(R.name)+'</b> · your bet back' : 'No win. Deal again?') : 'Deal five cards, keep the good ones, draw once. A pair of jacks or better pays.')+'</div>';
-  if(!VPK.dealt) h += '<div class="sbets">'+V.BETS.map(function(b){ return '<button class="sbet'+(VPK.bet===b?' on':'')+'" data-vpbet="'+b+'"'+(b>vpBank()||VPK.busy?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
-  h += '<div class="cbtns"><button class="btn gold" data-c="vpdeal"'+(VPK.busy||(!VPK.dealt&&vpBank()<VPK.bet)?' disabled':'')+'>'+(VPK.dealt?'Draw':'Deal · '+fmt(VPK.bet))+'</button>'+(VPK.dealt?'':'<button class="btn ghost" data-c="close">Done</button>')+'</div>';
-  h += '<p class="fine">'+(VPK.fun?'Fun chips. Nothing real to win or lose.':'Pays times your bet: royal 250, straight flush 50, four of a kind 25, full house 8, flush 5, straight 4, three of a kind 3, two pair 2, jacks or better 1. Chips only. Space deals and draws.')+'</p>';
-  return h;
-}
-document.addEventListener('click', function(e){
-  var t = e.target.closest && e.target.closest('[data-vpbet]'); if(t && !VPK.busy && !VPK.dealt){ VPK.bet = +t.getAttribute('data-vpbet'); cRenderModal(); return; }
-  t = e.target.closest && e.target.closest('[data-vphold]'); if(t && VPK.dealt && !VPK.busy){ var i = +t.getAttribute('data-vphold'); VPK.hold[i] = VPK.hold[i] ? 0 : 1; sound('chip'); cRenderModal(); }
-});
-document.addEventListener('keydown', function(e){
-  if(CP.modal!=='vpoker' || /INPUT|TEXTAREA/.test((e.target||{}).tagName||'')) return;
-  if(e.code==='Space'){ e.preventDefault(); vpGo(); }
-  else if(VPK.dealt && /^Digit[1-5]$/.test(e.code)){ var i = +e.code.slice(5)-1; VPK.hold[i] = VPK.hold[i] ? 0 : 1; cRenderModal(); }
-});
-function vpGo(){
-  var V = window.FELT_VP; if(VPK.busy) return;
-  var rnd = function(n){ var a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
-  if(!VPK.dealt && vpBank() < VPK.bet) return;
-  VPK.busy = true; CP.err=''; cRenderModal();
-  var p;
-  if(VPK.fun) p = Promise.resolve(VPK.dealt ? (function(){ var hand = V.draw(VPK.hand, VPK.hold, rnd), pr = V.pay(hand), win = VPK.bet*pr[0]; funBank(funBank()+win); return {hand:hand, win:win, mult:pr[0], name:pr[1], key:pr[2]}; })()
-                                      : (function(){ funBank(funBank()-VPK.bet); return {hand:V.deal(rnd), bet:VPK.bet}; })());
-  else p = cCall('comp.vp', VPK.dealt ? {draw:true, hold:VPK.hold} : {bet:VPK.bet});
-  p.then(function(res){
-    VPK.busy = false;
-    if(CP.me && res.bank!=null) CP.me.player.bank = res.bank;
-    if(VPK.dealt){ VPK.hand = res.hand; VPK.res = res; VPK.dealt = false; sound('card');
-      if(res.mult>1){ sound('win'); if(res.mult>=25 && typeof cinema==='function') cinema(res.name, '+'+fmt(res.win)+' chips', 3); }
-      if(!VPK.fun) cCall('comp.me').then(cGotMe).catch(function(){});
-    } else { VPK.hand = res.hand; VPK.bet = res.bet || VPK.bet; VPK.res = null; VPK.dealt = true; VPK.hold = V.hint ? [0,0,0,0,0] : VPK.hold; sound('card'); }
-    cRenderModal();
-  }).catch(function(e){ VPK.busy=false; CP.err=(e&&e.message)||'Couldn’t deal.'; cRenderModal(); });
 }
 
 /* ================= 3D CASINO LOBBY (first screen) =================

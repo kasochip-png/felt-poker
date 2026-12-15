@@ -136,8 +136,6 @@ document.addEventListener('click', function(e){
   if(c==='invite'){ CP.modal='invite'; cRenderModal(); return; }
   if(c==='slots'){ SL.fun=false; if(!CP.me){ CP.modal='auth'; CP.next='slots'; cRenderModal(); return; } CP.modal='slots'; CP.err=''; cRenderModal(); return; }
   if(c==='pull'){ slotPull(); return; }
-  if(c==='vpdeal'){ vpGo(); return; }
-  if(c==='vptab'){ VPK.fun = SL.fun; CP.modal = t.getAttribute('data-to'); CP.err=''; cRenderModal(); return; }
   if(c==='copyinv'){ var lk=cInviteLink(); (navigator.share ? navigator.share({title:'FELT', text:'Play poker with me on FELT (chips only, just for fun)', url:lk}) : navigator.clipboard.writeText(lk)).then(function(){ if(!navigator.share) toast('Invite link copied'); }).catch(function(){ var i=$('cInvLink'); if(i){ i.select(); } }); return; }
   if(c==='solo'){ cCreate(true); return; }
   if(c==='close'){ CP.modal=null; cRenderModal(); return; }
@@ -252,7 +250,7 @@ function cRenderModal(){
     else h += '<p class="hint" style="text-align:center">One free spin every 4 hours, and any time you’re broke.</p>';
     h += '<div class="cbtns">'+(!(sp && sp.going) && !(sp && sp.done) && ns<=0 ? '<button class="btn gold" data-c="spin">Spin!</button>' : '')+'<button class="btn ghost" data-c="close">'+(sp && sp.done ? 'Nice' : 'Close')+'</button></div>';
   } else if(m==='slots'){
-    h += vpTabs('slots')+'<h3>Felt Slots'+(SL.fun?' <small class="dim">· fun chips</small>':'')+'</h3>'+err;
+    h += '<h3>Felt Slots'+(SL.fun?' <small class="dim">· fun chips</small>':'')+'</h3>'+err;
     if(!SL.fun && luckyOn()) h += '<div class="slucky"><b>LUCKY 10</b> 7s land more often right now · '+luckyLeft()+'</div>';
     else if(!SL.fun && LUCKY.nextAt > Date.now()) h += '<div class="slucky off">Lucky 10 starts in '+Math.max(1, Math.ceil((LUCKY.nextAt - Date.now())/60000))+' min: 7s land more often for 10 minutes every hour</div>';
     var won = SL.res && SL.res.mult>1;   // a single 7 only gives your bet back, so it doesn't light up like a win
@@ -265,8 +263,6 @@ function cRenderModal(){
     h += '<div class="cbtns"><button class="btn gold" data-c="pull"'+(SL.spinning||slBank()<SL.bet?' disabled':'')+'>Spin · '+fmt(SL.bet)+'</button><button class="btn ghost" data-c="close">Done</button></div>';
     h += '<details class="spay"><summary>Payouts (times your bet)</summary><div class="spgrid"><span>'+SL_SYM['7']+SL_SYM['7']+SL_SYM['7']+'</span><b>200×</b><span>'+SL_SYM.B+SL_SYM.B+SL_SYM.B+'</span><b>50×</b><span>Any two '+SL_SYM['7']+'</span><b>12×</b><span>Three of one suit</span><b>8×</b><span>Any two '+SL_SYM.B+'</span><b>3×</b><span>All red or all black</span><b>2×</b><span>One '+SL_SYM['7']+'</span><b>Bet back</b></div></details>';
     h += '<p class="fine">'+(SL.fun?'Fun chips '+fmt(slBank())+(slBank()<10?' · <a href="#" data-c="funrefill">get 5,000 more</a>':'')+'. Nothing real to win or lose.':'Chips only, just for fun. Press Space to spin.')+'</p>';
-  } else if(m==='vpoker'){
-    h += vpHTML(err);
   } else if(m==='invite'){
     var R = (CP.me && CP.me.refer) || {bonus:2500, welcome:1500, hands:5, count:0, earned:0, max:50};
     var MI = (window.FELT_SHOP && FELT_SHOP.REF_MILES) || [], nx = MI.filter(function(x){ return x.n > R.count; })[0];
@@ -471,53 +467,4 @@ function slotPull(){
       if(!SL.fun) cCall('comp.me').then(cGotMe).catch(function(){});
     }, 900+2*450+120);
   }).catch(function(e){ SL.spinning=false; CP.err=(e&&e.message)||'Couldn’t spin.'; cRenderModal(); });
-}
-
-/* ---------- video poker (Jacks or Better), at the slot machines ---------- */
-var VPK = {bet:10, hand:null, hold:[0,0,0,0,0], res:null, busy:false, fun:false, dealt:false};
-function vpTabs(on){ return '<div class="vptabs"><button class="'+(on==='slots'?'on':'')+'" data-c="vptab" data-to="slots">Slots</button><button class="'+(on==='vpoker'?'on':'')+'" data-c="vptab" data-to="vpoker">Video Poker</button></div>'; }
-function vpCard(c){ return {r:'23456789TJQKA'.indexOf(c[0])+2, s:c[1]}; }
-function vpBank(){ return VPK.fun ? funBank() : cBank(); }
-function vpHTML(err){
-  var V = window.FELT_VP, h = vpTabs('vpoker')+'<h3>Jacks or Better'+(VPK.fun?' <small class="dim">· fun chips</small>':'')+'</h3>'+err, R = VPK.res;
-  var best = R && R.key;
-  h += '<div class="vpbox'+(R&&R.mult>1?' won':'')+'"><div class="vppay">'+V.PAY.map(function(p){ return '<span class="'+(best===p[0]?'hit':'')+'">'+p[1]+'</span><b class="'+(best===p[0]?'hit':'')+'">'+fmt(p[2]*VPK.bet)+'</b>'; }).join('')+'</div>';
-  h += '<div class="vpcards">';
-  for(var i=0;i<5;i++){ var c = VPK.hand && VPK.hand[i], held = VPK.dealt && VPK.hold[i];
-    h += '<div class="vpslot'+(held?' held':'')+(VPK.dealt?' can':'')+'" data-vphold="'+i+'">'+(c ? card(vpCard(c), {size:'lg'}) : card(null, {size:'lg', down:true}))+'<i>'+(held?'HELD':VPK.dealt?'tap to hold':'')+'</i></div>'; }
-  h += '</div>';
-  h += '<div class="smeters"><div><small>BANK</small><b>'+fmt(vpBank())+'</b></div><div><small>BET</small><b>'+fmt(VPK.bet)+'</b></div><div class="'+(R&&R.mult>1?'hot':'')+'"><small>WIN</small><b>'+(R&&R.win?fmt(R.win):'0')+'</b></div></div></div>';
-  h += '<div class="sres">'+(VPK.busy ? 'Dealing…' : VPK.dealt ? 'Tap the cards you want to keep, then Draw.' : R ? (R.mult>1 ? '<b class="cgold">'+esc(R.name)+'</b> pays '+fmt(R.win) : R.mult===1 ? '<b>'+esc(R.name)+'</b> · your bet back' : 'No win. Deal again?') : 'Deal five cards, keep the good ones, draw once. A pair of jacks or better pays.')+'</div>';
-  if(!VPK.dealt) h += '<div class="sbets">'+V.BETS.map(function(b){ return '<button class="sbet'+(VPK.bet===b?' on':'')+'" data-vpbet="'+b+'"'+(b>vpBank()||VPK.busy?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
-  h += '<div class="cbtns"><button class="btn gold" data-c="vpdeal"'+(VPK.busy||(!VPK.dealt&&vpBank()<VPK.bet)?' disabled':'')+'>'+(VPK.dealt?'Draw':'Deal · '+fmt(VPK.bet))+'</button>'+(VPK.dealt?'':'<button class="btn ghost" data-c="close">Done</button>')+'</div>';
-  h += '<p class="fine">'+(VPK.fun?'Fun chips. Nothing real to win or lose.':'Pays times your bet: royal 250, straight flush 50, four of a kind 25, full house 8, flush 5, straight 4, three of a kind 3, two pair 2, jacks or better 1. Chips only. Space deals and draws.')+'</p>';
-  return h;
-}
-document.addEventListener('click', function(e){
-  var t = e.target.closest && e.target.closest('[data-vpbet]'); if(t && !VPK.busy && !VPK.dealt){ VPK.bet = +t.getAttribute('data-vpbet'); cRenderModal(); return; }
-  t = e.target.closest && e.target.closest('[data-vphold]'); if(t && VPK.dealt && !VPK.busy){ var i = +t.getAttribute('data-vphold'); VPK.hold[i] = VPK.hold[i] ? 0 : 1; sound('chip'); cRenderModal(); }
-});
-document.addEventListener('keydown', function(e){
-  if(CP.modal!=='vpoker' || /INPUT|TEXTAREA/.test((e.target||{}).tagName||'')) return;
-  if(e.code==='Space'){ e.preventDefault(); vpGo(); }
-  else if(VPK.dealt && /^Digit[1-5]$/.test(e.code)){ var i = +e.code.slice(5)-1; VPK.hold[i] = VPK.hold[i] ? 0 : 1; cRenderModal(); }
-});
-function vpGo(){
-  var V = window.FELT_VP; if(VPK.busy) return;
-  var rnd = function(n){ var a = new Uint32Array(1); crypto.getRandomValues(a); return a[0] % n; };
-  if(!VPK.dealt && vpBank() < VPK.bet) return;
-  VPK.busy = true; CP.err=''; cRenderModal();
-  var p;
-  if(VPK.fun) p = Promise.resolve(VPK.dealt ? (function(){ var hand = V.draw(VPK.hand, VPK.hold, rnd), pr = V.pay(hand), win = VPK.bet*pr[0]; funBank(funBank()+win); return {hand:hand, win:win, mult:pr[0], name:pr[1], key:pr[2]}; })()
-                                      : (function(){ funBank(funBank()-VPK.bet); return {hand:V.deal(rnd), bet:VPK.bet}; })());
-  else p = cCall('comp.vp', VPK.dealt ? {draw:true, hold:VPK.hold} : {bet:VPK.bet});
-  p.then(function(res){
-    VPK.busy = false;
-    if(CP.me && res.bank!=null) CP.me.player.bank = res.bank;
-    if(VPK.dealt){ VPK.hand = res.hand; VPK.res = res; VPK.dealt = false; sound('card');
-      if(res.mult>1){ sound('win'); if(res.mult>=25 && typeof cinema==='function') cinema(res.name, '+'+fmt(res.win)+' chips', 3); }
-      if(!VPK.fun) cCall('comp.me').then(cGotMe).catch(function(){});
-    } else { VPK.hand = res.hand; VPK.bet = res.bet || VPK.bet; VPK.res = null; VPK.dealt = true; VPK.hold = V.hint ? [0,0,0,0,0] : VPK.hold; sound('card'); }
-    cRenderModal();
-  }).catch(function(e){ VPK.busy=false; CP.err=(e&&e.message)||'Couldn’t deal.'; cRenderModal(); });
 }

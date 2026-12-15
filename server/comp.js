@@ -6,7 +6,6 @@ const crypto = require("crypto");
 const FE = require('../src/engine.js');
 const SHOP = require('../src/shop.js');
 const CRAPS = require('../src/craps.js');
-const VP = require('../src/vpoker.js');
 const STIMULUS = 10000;   // one-time chips for players who started before the 3D casino
 // Roulette (single zero). Bets: n (one number, 35 to 1), red/black/odd/even/low/high (1 to 1), d1-d3 dozens and c1-c3 columns (2 to 1).
 const RL_RED = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36];
@@ -384,7 +383,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   const sign = body => crypto.createHmac('sha256', SNAP_KEY).update(body).digest('base64url');
   async function snapOf(pid, p, onTables) {
     const r = await store.raw(pid); if (!r) return null;
-    const body = JSON.stringify({ v: 1, id: r.id, name: r.name, pin_hash: r.pin_hash, bank: Number(p.bank) + (onTables || 0), created_at: Number(r.created_at || 0), last_spin: Number(r.last_spin || 0), stats: Object.assign({}, r.stats || {}, { craps: undefined, vp: undefined }), t: Date.now() });
+    const body = JSON.stringify({ v: 1, id: r.id, name: r.name, pin_hash: r.pin_hash, bank: Number(p.bank) + (onTables || 0), created_at: Number(r.created_at || 0), last_spin: Number(r.last_spin || 0), stats: Object.assign({}, r.stats || {}, { craps: undefined }), t: Date.now() });
     return body + '.' + sign(body);
   }
   function readSnap(snap) {
@@ -395,7 +394,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   }
   async function meOf(pid) {
     const p = await store.get(pid); if (!p) return null;
-    const onTables = (await store.onTables(pid)) + CRAPS.onTable(CRAPS.clean(((p.stats) || {}).craps)) + ((((p.stats) || {}).vp || {}).bet || 0);
+    const onTables = (await store.onTables(pid)) + CRAPS.onTable(CRAPS.clean(((p.stats) || {}).craps));
     const broke = p.bank + onTables < BROKE;
     const st = p.stats || {};
     let invitedBy = null; if (st.ref && !st.refPaid) { const r = await store.get(st.ref); invitedBy = r && r.name; }
@@ -469,30 +468,6 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       await store.stat(socket.pid, { slots: (st.slots || 0) + 1, slotBest: Math.max(st.slotBest || 0, win) }); addXP(socket.pid, PASS.xp.slot, true);
       if (x >= JACKPOT_SLOT_X && p) jackpot(socket, { name: p.name, game: 'slots', what: name, win });
       cb && cb({ reels, win, mult: x, name, bank, lucky: lk });
-    }));
-    // video poker: deal takes the bet and keeps the hand on the account (so a refresh or restart can't lose it); draw settles it
-    const vpBusy = new Set(), rnd = n => crypto.randomInt(n);
-    socket.on('comp.vp', wrap(async (m, cb) => {
-      if (!socket.pid) return fail(cb, 'signed_out');
-      const pid = socket.pid; if (vpBusy.has(pid)) return fail(cb, 'One hand at a time.'); vpBusy.add(pid);
-      try {
-        const p = await store.get(pid), st = (p && p.stats) || {}, cur = st.vp;
-        if (m.draw) {
-          if (!cur || !VP.valid(cur.hand)) return fail(cb, 'Deal a hand first.');
-          const hold = [0, 1, 2, 3, 4].map(i => !!(m.hold && m.hold[i]));
-          const hand = VP.draw(cur.hand, hold, rnd), [x, name, key] = VP.pay(hand), win = cur.bet * x;
-          const bank = win ? await store.add(pid, win) : await store.add(pid, 0);
-          await store.stat(pid, { vp: null, vpHands: (st.vpHands || 0) + 1, vpBest: Math.max(st.vpBest || 0, win) }); addXP(pid, PASS.xp.slot, true);
-          if (x >= 25 && p) jackpot(socket, { name: p.name, game: 'video poker', what: name, win });
-          return cb && cb({ hand, hold, win, mult: x, name, key, bet: cur.bet, bank });
-        }
-        if (cur && VP.valid(cur.hand)) return cb && cb({ hand: cur.hand, bet: cur.bet, bank: await store.add(pid, 0), resumed: true });
-        const bet = VP.BETS.includes(+m.bet) ? +m.bet : VP.BETS[0];
-        const bank = await store.add(pid, -bet); if (bank == null) return fail(cb, 'Not enough chips in your bank.');
-        const hand = VP.deal(rnd);
-        await store.stat(pid, { vp: { bet, hand } });
-        cb && cb({ hand, bet, bank });
-      } finally { vpBusy.delete(pid); }
     }));
     const shopBusy = new Set();
     socket.on('comp.gift', wrap(async (m, cb) => {
