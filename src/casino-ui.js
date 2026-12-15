@@ -274,6 +274,7 @@ function czWhat(ud){
   if(ud.game==='slots') return 'Slots';
   if(ud.game==='roulette') return 'Roulette';
   if(ud.game==='craps') return 'Craps';
+  if(ud.kind==='ng' && typeof NG_NAMES!=='undefined') return NG_NAMES[ud.game]+' · '+NG_BLURB[ud.game];
   var n = CZ_NAMES[ud.game]||'Table';
   return ud.code ? n+' · live table · tap to join' : n+' · tap to play';
 }
@@ -282,7 +283,7 @@ function czRoam(on){ if(on===false){ CZ.roam=false; czHint(); return; } if(CZ.sh
 function czNear(ud){
   CZ.near = ud; var el = $('czNear'); if(!el) return;
   if(!ud || CZ.sheet || CP.modal){ el.className='cznear'; return; }
-  var GG = CP.me && CP.me.gifts, what = ud.kind==='invite' ? 'Invite friends · +'+fmt(((CP.me&&CP.me.refer)||{}).bonus||2500)+' each' : ud.kind==='gifts' ? (GG && GG.day<0 ? 'Holiday gifts unlock Monday' : 'Open a holiday gift') : ud.kind==='wheel' ? 'Spin the Grand Wheel' : ud.kind==='shop' ? 'Open the Shop' : ud.kind==='classic' ? 'Go to Classic FELT' : ud.kind==='door'||ud.kind==='private' ? 'Enter '+(ud.label||'the room') : 'Play '+(CZ_NAMES[ud.game]||(ud.game==='roulette'?'Roulette':ud.game==='slots'?'Slots':'here'));
+  var GG = CP.me && CP.me.gifts, what = ud.kind==='invite' ? 'Invite friends · +'+fmt(((CP.me&&CP.me.refer)||{}).bonus||2500)+' each' : ud.kind==='gifts' ? (GG && GG.day<0 ? 'Holiday gifts unlock Monday' : 'Open a holiday gift') : ud.kind==='wheel' ? 'Spin the Grand Wheel' : ud.kind==='shop' ? 'Open the Shop' : ud.kind==='classic' ? 'Go to Classic FELT' : ud.kind==='door'||ud.kind==='private' ? 'Enter '+(ud.label||'the room') : ud.kind==='ng' && typeof NG_NAMES!=='undefined' ? 'Play '+NG_NAMES[ud.game] : 'Play '+(CZ_NAMES[ud.game]||(ud.game==='roulette'?'Roulette':ud.game==='slots'?'Slots':'here'));
   el.innerHTML = (czTouch()?'':'<kbd>E</kbd>')+esc(what); el.className='cznear on';
 }
 function czStickInit(){
@@ -349,6 +350,7 @@ function czPick(ud){
   if(ud.kind==='shop'){ czShop(); return; }
   if(ud.game==='slots'){ CZ.sheet=null; SL.fun=false; SL.res=null; CP.modal='slots'; CP.err=''; cRenderModal(); czHint(); return; }
   if(ud.game==='craps'){ CZ.sheet=null; crOpen(false); czHint(); return; }
+  if(ud.kind==='ng'){ ngOpen(ud.game); return; }
   if(ud.game==='roulette'){ CZ.sheet=null; RLT.fun=false; RLT.res=null; CP.modal='roulette'; CP.err=''; cRenderModal(); czHint(); return; }
   CF.game = ud.game; CF.buyin = 0; if(ud.code && ud.stakes!=null) CF.stakes = ud.stakes; else if(CF.stakes==null) CF.stakes = 0;
   CZ.sheet = 'game'; CP.err=''; czRender();

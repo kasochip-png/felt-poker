@@ -440,6 +440,8 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   let lastJack = 0;
   function jackpot(socket, j) { const t = Date.now(); if (t - lastJack < JACKPOT_GAP) return; lastJack = t; socket.broadcast.emit('felt.jackpot', j); }
   // tell everyone when Lucky 10 starts and stops
+  // the new casino games (baccarat, Sic Bo, video poker, keno, Hi-Lo, Plinko, money wheel, scratch-offs, crash, spin packs)
+  const GAMES = require('./games.js')({ io, store, addXP, meOf, PASS, jackpot, luckyAt });
   let luckyWas = luckyAt(Date.now()).on;
   setInterval(() => { const lk = luckyAt(Date.now()); if (lk.on !== luckyWas) { luckyWas = lk.on; io.emit('felt.lucky', Object.assign({ change: true }, lk)); } }, 5000).unref();
   const bugBusy = new Map();
@@ -447,6 +449,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     if (NOTICE) socket.emit('felt.notice', NOTICE);
     socket.on('felt.getnotice', (m, cb) => { if (typeof cb === 'function') cb(NOTICE || {}); });
     socket.emit('felt.lucky', luckyAt(Date.now()));
+    GAMES.attach(socket);
     const fail = (cb, msg) => cb && cb({ error: msg });
     const wrap = fn => async (m, cb) => { try { await ready; await fn(m || {}, cb); } catch (e) { console.error('comp', e); fail(cb, 'Server problem, try again.'); } };
     async function auth(tok) {

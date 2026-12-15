@@ -20,6 +20,7 @@ cat <<'H'
 <style>
 H
 cat src/style.css
+cat src/games.css
 cat <<'H'
 #netbar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:999;background:#3a2a0a;border:1px solid #e9bd55;color:#ffe7a8;font:700 13px Inter,system-ui,sans-serif;padding:6px 14px;border-radius:20px;box-shadow:0 6px 20px #000a}
 .namegate{display:flex;align-items:center;justify-content:center}
@@ -33,13 +34,14 @@ echo '<script type="importmap">{"imports":{"three":"/vendor/three.module.min.js"
 echo '<script src="/socket.io/socket.io.js"></script>'
 echo '<script>'; cat src/shop.js; echo '</script>'
 echo '<script>'; cat src/craps.js; echo '</script>'
+echo '<script>'; cat src/games.js; echo '</script>'
 echo '<script>'; cat src/net.js; echo '</script>'
 echo '<script>'; cat src/engine.js; echo '</script>'
-echo '<script>'; sed -e '/\/\*@COMP@\*\//r src/comp-ui.js' -e '/\/\*@COMP@\*\//r src/casino-ui.js' src/ui.js; echo '</script>'
+echo '<script>'; sed -e '/\/\*@COMP@\*\//r src/comp-ui.js' -e '/\/\*@COMP@\*\//r src/casino-ui.js' -e '/\/\*@COMP@\*\//r src/games-ui.js' src/ui.js; echo '</script>'
 echo '</body>'
 echo '</html>'
 } > public/index.html
-awk '/^window.FELT_CASINO = /{ while ((getline l < "src/people.js") > 0) print l; while ((getline l < "src/casino5.js") > 0) print l; while ((getline l < "src/parkour5.js") > 0) print l } { print }' src/casino.js > public/casino.js
+awk '/^window.FELT_CASINO = /{ while ((getline l < "src/people.js") > 0) print l; while ((getline l < "src/casino5.js") > 0) print l; while ((getline l < "src/parkour5.js") > 0) print l; while ((getline l < "src/games3d.js") > 0) print l } { print }' src/casino.js > public/casino.js
 # stamp the casino module URL with its content hash so browsers never run a stale copy
 CZV=$(md5sum public/casino.js | cut -c1-10)
 sed -i "s/__CZV__/$CZV/g" public/index.html
