@@ -50,7 +50,9 @@ function mono(name, key){
   var hue = 0; String(key||name).split('').forEach(function(c){ hue = (hue*31 + c.charCodeAt(0)) % 360; });
   return '<span class="mono" style="--h:'+hue+'">'+esc(ini.toUpperCase())+'</span>';
 }
-window.__felt = { get L(){ return L; }, get me(){ return MY_ID; }, get player(){ return typeof CP!=="undefined" && CP.me ? CP.me.player : null; }, cinema:function(a,b,c){ cinema(a,b,c); }, pick:function(u){ czPick(u); }, get cp(){ return CP; }, home:function(){ CZ.sheet=null; czRender(); var C=window.FELT_CASINO; if(C) C.goHome(); } };   // read-only hook for the automated tests
+window.__felt = { get L(){ return L; }, get me(){ return MY_ID; }, get player(){ return typeof CP!=="undefined" && CP.me ? CP.me.player : null; }, cinema:function(a,b,c){ cinema(a,b,c); }, pick:function(u){ czPick(u); }, get cp(){ return CP; }, home:function(){ CZ.sheet=null; czRender(); var C=window.FELT_CASINO; if(C) C.goHome(); },
+  // house-game internals for e2e/games-audit.js (checks the reels, wheel and dice you SEE match the server)
+  get games(){ return {SL:SL, RLT:RLT, CRP:CRP, slotPull:slotPull, rlSpin:rlSpin, crRoll:crRoll, crState:crState, SL_SYM:SL_SYM, slPay:slPay, rlWin:rlWin, RL_ORDER:RL_ORDER, render:cRenderModal}; } };   // read-only hook for the automated tests
 function isComp(r){ return !!(r && r.settings && r.settings.comp); }
 function genCode(){ var ch='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s=''; for(var i=0;i<4;i++) s+=ch[Math.floor(Math.random()*ch.length)]; return s; }
 
@@ -121,7 +123,7 @@ var DB=null, USER=null, MY_ID=null, HOLDER='', LOCK_OK=true, CAN_WRITE=true;
 var PROF = {};
 var L = {view:(/[?&]ref=/.test(location.search) && !/#room-/.test(location.hash) ? 'comp' : 'home'), screen:'boot', code:'', room:null, unsub:null, punsub:null, presence:{}, err:'', toast:null, tab:'players',
   modal:null, raise:0, pre:null, preKey:'', preDone:-1, joining:false, createGame:PREF.game||'poker', autoSeatTried:false, loadTimer:null, stale:false};
-var FORM = {code:'', stack:1000, sb:5, bb:10, minBet:10, maxBet:500, ante:10, bots:3, skill:'mixed', listed:true, rebuys:true};
+var FORM = {code:'', stack:1000, sb:5, bb:10, minBet:10, maxBet:500, ante:10, bots:3, skill:'mixed', listed:true, rebuys:true, h17:false, charlie:false, mercy:false};
 
 function nameOf(id){ var p=PROF[id]; return (p && p.name) || 'Player'; }
 function seatLabel(s){ return !s ? '' : (s.bot ? s.botName : nameOf(s.id)); }
@@ -143,6 +145,8 @@ function wantProfiles(ids){
   }).catch(function(){ setTimeout(again, 2000); });
 }
 function hue(id){ var h=0; id=String(id||''); for(var i=0;i<id.length;i++) h=(h*31+id.charCodeAt(i))%360; return h; }
+// a casual bot's body-language tell, for a few seconds after it bets (see botTell in the engine)
+function tellCls(s){ return s && s.bot && s.tell && !s.folded && Math.abs(Date.now()-s.tell.t) < 12000 ? (s.tell.k==='bluff' ? 'tellb' : 'tells') : ''; }
 function avatar(s, extra){
   if(!s) return '';
   var h = hue(s.bot ? s.botName : s.id);
@@ -304,6 +308,11 @@ function confetti(){
 }
 
 /* ---------- cards & chips ---------- */
+// blackjack chip buttons sized to the table: the smallest chip is always the minimum bet (10 min: 10, 25, 100, 500)
+function bjChips(mn){
+  var cols = [{c:'var(--chip-r)',e:'#8c1f18'},{c:'var(--chip-g)',e:'#0f5c32'},{c:'var(--chip-k)',e:'#000'},{c:'var(--chip-p)',e:'#4a2280'}];
+  return [1, 2.5, 10, 50].map(function(m, i){ return {v:Math.round(mn*m), c:cols[i].c, e:cols[i].e}; });
+}
 function card(c, o){
   o = o || {};
   var red = c && (c.s==='h'||c.s==='d');
@@ -311,7 +320,8 @@ function card(c, o){
   return '<div class="card '+(o.size||'')+(red?' red':'')+(c?' s-'+c.s:'')+((o.down||!c)?' down':'')+(o.cls||'')+'" style="'+(o.style||'')+'">'+face+'<div class="b"></div></div>';
 }
 function ghost(size){ return '<div class="card ghost '+(size||'')+'"></div>'; }
-var DENOMS = [{v:1000,c:'o'},{v:500,c:'p'},{v:100,c:'k'},{v:25,c:'g'},{v:10,c:'b'},{v:5,c:'r'},{v:1,c:'w'}];
+var DENOMS = [{v:100000,c:'v'},{v:25000,c:'x'},{v:5000,c:'y'},{v:1000,c:'o'},{v:500,c:'p'},{v:100,c:'k'},{v:25,c:'g'},{v:10,c:'b'},{v:5,c:'r'},{v:1,c:'w'}];   // real casino colour tiers up to 100K plaques
+var DPREV = {}, SHOEMAX = {};   // last dealer-button spot per room, for the slide
 function chipsHTML(amount, cw, maxStacks){
   amount = Math.round(amount||0); if(amount<=0) return '';
   var cols = [], left = amount;
@@ -334,7 +344,10 @@ function pokerSeatPos(v, n){
 }
 var BJ_POS = [{x:13,y:54},{x:31,y:73},{x:50,y:80},{x:69,y:73},{x:87,y:54}];
 var BJ_POS_TALL = [{x:17,y:45},{x:27,y:68},{x:50,y:88},{x:73,y:68},{x:83,y:45}];
-function bjSeatPos(i){ return (isTall()?BJ_POS_TALL:BJ_POS)[i]; }
+// blackjack seats on screen: you always sit in the middle spot right in front of the camera (where the 3D view puts you),
+// the others keep their order around the half-moon
+function bjSeatPos(i, room){ var me = room ? mySeat(room) : -1, N = BJ_SEATS_N; var v = me>=0 ? (i - me + 2 + N*2) % N : i; return (isTall()?BJ_POS_TALL:BJ_POS)[v]; }
+var BJ_SEATS_N = 5;
 // stage % -> plane % (plane inset differs wide/tall)
 function toPlane(p){
   var t = isTall();
@@ -549,10 +562,10 @@ function createRoom(tries){
     settings = {startingStack:stack, smallBlind:sb, bigBlind:bb, turnSeconds:30, autoDeal:true, botLevel:FORM.skill||'mixed', botRebuy:FORM.rebuys!==false, rebuys:FORM.rebuys!==false, listed:!!FORM.listed};
   } else if(g==='inbetween'){
     var an = FE.clamp(parseInt(FORM.ante,10)||10, 1, 100000);
-    settings = {startingStack:stack, ante:an, turnSeconds:30, autoDeal:true, botLevel:FORM.skill||'mixed', botRebuy:FORM.rebuys!==false, rebuys:FORM.rebuys!==false, listed:!!FORM.listed};
+    settings = {startingStack:stack, ante:an, turnSeconds:30, autoDeal:true, botLevel:FORM.skill||'mixed', botRebuy:FORM.rebuys!==false, rebuys:FORM.rebuys!==false, listed:!!FORM.listed, mercy:!!FORM.mercy};
   } else {
     var mn = FE.clamp(parseInt(FORM.minBet,10)||10, 1, 100000), mx = FE.clamp(parseInt(FORM.maxBet,10)||500, mn, 1000000);
-    settings = {startingStack:stack, minBet:mn, maxBet:mx, decks:6, turnSeconds:30, autoDeal:true, botLevel:FORM.skill||'mixed', botRebuy:FORM.rebuys!==false, rebuys:FORM.rebuys!==false, listed:!!FORM.listed};
+    settings = {startingStack:stack, minBet:mn, maxBet:mx, decks:6, turnSeconds:30, autoDeal:true, botLevel:FORM.skill||'mixed', botRebuy:FORM.rebuys!==false, rebuys:FORM.rebuys!==false, listed:!!FORM.listed, h17:!!FORM.h17, charlie:!!FORM.charlie};
   }
   var code = genCode();
   // on the web the server deals, runs bots and timers, so a table keeps going when the host's phone locks
@@ -602,8 +615,9 @@ function bjDo(type){
 var BD = {round:-1, amt:0, t:null};
 function myBet(room){ var s = room.seats[mySeat(room)]; return (BD.round===room.round && BD.t) ? BD.amt : (s ? s.bjBet||0 : 0); }
 function bjChip(v){
-  var room = L.room, s = room.seats[mySeat(room)]; if(!s) return;
+  var room = L.room, s = room.seats[mySeat(room)]; if(!s || room.phase!=='betting') return;   // audit #22
   var mx = Math.min(room.settings.maxBet, s.stack), base = myBet(room);
+  if(mx < room.settings.minBet){ toast('Not enough chips at the table for the '+fmt(room.settings.minBet)+' minimum.'); return; }
   var amt = Math.min(mx, base + v);
   BD.round = room.round; BD.amt = amt;
   clearTimeout(BD.t); BD.t = setTimeout(function(){ BD.t = null; bjSetBet(BD.amt, false); }, 350);
@@ -628,13 +642,24 @@ var BASIC = [
   {key:'expert', name:'Expert', tag:'Tough, adapts to you', how:'Tracks how everyone plays, bluffs at the right times and value-bets thin. Never sees your cards.'},
   {key:'random', name:'Surprise me', tag:'Any style', how:'A random bot with a random personality.'}];
 function pips(n){ if(!n) return ''; var h='<span class="pips" title="Difficulty '+n+' of 5">'; for(var k=1;k<=5;k++) h+='<i'+(k<=n?' class="on"':'')+'></i>'; return h+'</span>'; }
+// Build your own bot: a name and three dials, remembered for next time
+function customBotDefaults(){ try{ var c = JSON.parse(localStorage.getItem('felt.custombot')||'null'); if(c) return c; }catch(e){} return {name:'', tight:50, aggr:50, bluff:30, skill:'regular', banter:'chatty'}; }
+function customBotForm(){
+  var c = customBotDefaults(), dial = function(k, label, lo, hi){ return '<label class="cbdial"><span>'+label+'</span><input type="range" min="0" max="100" step="5" id="cb_'+k+'" value="'+(+c[k]||0)+'"><em><i>'+lo+'</i><i>'+hi+'</i></em></label>'; };
+  var opt = function(id, cur, list){ return '<select id="'+id+'">'+list.map(function(o){ return '<option value="'+o[0]+'"'+(o[0]===cur?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select>'; };
+  return '<div class="cbform"><label class="cbname"><span>Name</span><input id="cb_name" maxlength="18" placeholder="e.g. Uncle Ray" value="'+esc(c.name||'')+'"></label>'+
+    dial('tight','Hands it plays','Plays lots','Only good ones')+dial('aggr','Betting','Checks and calls','Bets and raises')+dial('bluff','Bluffing','Never','All the time')+
+    '<div class="cbrow"><label><span>Skill</span>'+opt('cb_skill', c.skill, [['beginner','Beginner'],['regular','Regular'],['expert','Expert']])+'</label><label><span>Table talk</span>'+opt('cb_banter', c.banter, [['chatty','Friendly'],['spicy','Trash talk'],['quiet','Silent']])+'</label></div>'+
+    '<button class="btn gold wide" data-pick="custom">Seat this bot</button></div>';
+}
 function botPicker(room){
   var poker = room.game==='poker';
   var tab = poker ? (L.pickTab || 'pros') : 'basic';
-  var list = tab==='basic' ? BASIC : FE.PROS.filter(function(p){ return tab==='chars' ? p.group==='character' : p.group!=='character'; });
+  var list = tab==='custom' ? [] : tab==='basic' ? BASIC : FE.PROS.filter(function(p){ return tab==='chars' ? p.group==='character' : p.group!=='character'; });
   var sel = list.filter(function(p){ return p.key===L.pickSel; })[0] || list[0];
   var h = '<div class="modal" data-a="close"><div class="box botpick" data-stop="1"><h3>Who sits down?</h3>';
-  if(poker) h += '<div class="ptabs">'+[['pros','Pro parodies'],['chars','Characters'],['basic','Basic bots']].map(function(t){ return '<button class="ptab'+(tab===t[0]?' on':'')+'" data-ptab="'+t[0]+'">'+t[1]+'</button>'; }).join('')+'</div>';
+  if(poker) h += '<div class="ptabs">'+[['pros','Pro parodies'],['chars','Characters'],['basic','Basic bots'],['custom','Build your own']].map(function(t){ return '<button class="ptab'+(tab===t[0]?' on':'')+'" data-ptab="'+t[0]+'">'+t[1]+'</button>'; }).join('')+'</div>';
+  if(tab==='custom') return h + customBotForm() + '<button class="btn ghost wide" style="margin-top:10px" data-a="close">Cancel</button></div></div>';
   h += '<div class="pgrid">';
   list.forEach(function(p){
     var seated = room.seats.some(function(x){ return x && x.pro===p.key; });
@@ -664,7 +689,13 @@ function proInfo(room, i){
 }
 document.addEventListener('click', function(e){
   var pk = e.target.closest && e.target.closest('[data-pick]'); if(!pk) return;
-  var v = pk.getAttribute('data-pick'); L.modal=null; renderModal(L.room);
+  var v = pk.getAttribute('data-pick');
+  if(v==='custom'){ var g = function(k){ var el = $('cb_'+k); return el ? el.value : null; }, c = {name:g('name'), tight:+g('tight'), aggr:+g('aggr'), bluff:+g('bluff'), skill:g('skill'), banter:g('banter')};
+    try{ localStorage.setItem('felt.custombot', JSON.stringify(c)); }catch(e){}
+    L.modal=null; renderModal(L.room); var at = L.pickAt;
+    act(function(cur, t){ var e = (at!=null && !cur.seats[at]) ? at : FE.spreadEmpty(cur); if(e<0) return {error:'The table is full.'}; cur.seats[e] = FE.makeCustomBot(cur, t, c); FE.logMsg(cur, cur.seats[e].botName+' (custom bot) sat down.'); return cur; });
+    return; }
+  L.modal=null; renderModal(L.room);
   if(v.indexOf('pro:')===0) addBot(L.pickAt, null, v.slice(4)); else addBot(L.pickAt, v==='random'?null:v);
 });
 function addBot(at, skill, pro){
@@ -935,10 +966,12 @@ function renderLanding(){
       h += '<details class="more"'+(L.moreOpen?' open':'')+'><summary>Chips, blinds and re-buys</summary><div class="grid3">';
       h += fld('Buy-in','stack',FORM.stack);
       if(g==='poker'){ h += fld('Small blind','sb',FORM.sb) + fld('Big blind','bb',FORM.bb); }
-      else if(g==='inbetween'){ h += fld('Ante','ante',FORM.ante||10); }
+      else if(g==='inbetween'){ h += fld('Minimum bet','ante',FORM.ante||10); }
       else { h += fld('Min bet','minBet',FORM.minBet) + fld('Max bet','maxBet',FORM.maxBet); }
       h += '</div>';
       if(window.FELT_WEB) h += '<div class="togs"><label><input type="checkbox" id="rebuysIn"'+(FORM.rebuys?' checked':'')+'> <b>Allow re-buys</b><span>Off = last one standing wins</span></label></div>';
+      if(g==='blackjack') h += '<div class="togs"><label><input type="checkbox" data-tog="h17"'+(FORM.h17?' checked':'')+'> <b>Dealer hits soft 17</b><span>Vegas Strip rule. Off = dealer stands on all 17s</span></label><label><input type="checkbox" data-tog="charlie"'+(FORM.charlie?' checked':'')+'> <b>6-Card Charlie</b><span>Six cards without busting wins</span></label></div>';
+      if(g==='inbetween') h += '<div class="togs"><label><input type="checkbox" data-tog="mercy"'+(FORM.mercy?' checked':'')+'> <b>Mercy rule</b><span>Hitting a post costs your bet, not double</span></label></div>';
       h += '</details>';
       h += '<button class="btn gold wide" id="createBtn" '+(L.joining?'disabled':'')+'>'+(L.joining?'Opening…':'Open the table')+'</button>';
     }
@@ -965,6 +998,7 @@ function renderLanding(){
     $('skillIn').addEventListener('change', function(e){ FORM.skill = e.target.value; });
     if($('listedIn')) $('listedIn').addEventListener('change', function(e){ FORM.listed = e.target.checked; });
     if($('rebuysIn')) $('rebuysIn').addEventListener('change', function(e){ FORM.rebuys = e.target.checked; });
+    document.querySelectorAll('[data-tog]').forEach(function(el){ el.addEventListener('change', function(){ FORM[el.getAttribute('data-tog')] = el.checked; }); });
     var md = document.querySelector('details.more'); if(md) md.addEventListener('toggle', function(){ L.moreOpen = md.open; });
     document.querySelectorAll('[data-g]').forEach(function(el){ el.addEventListener('click', function(){ L.createGame = el.getAttribute('data-g'); PREF.game=L.createGame; savePref(); if(L.createGame==='blackjack' && +FORM.bots>4) FORM.bots=2; if(L.createGame==='inbetween' && +FORM.bots>5) FORM.bots=3; renderLanding(); }); });
     $('createBtn').addEventListener('click', createRoom);
@@ -1034,7 +1068,7 @@ function renderHeader(room){
   h += '<button class="code" data-a="copy" title="Copy invite link">#'+esc(L.code)+'</button>';
   if(room && isComp(room)) h += compHeaderPill(room);
   var tnum = room && window.FELT_CASINO && FELT_CASINO.tableNum ? FELT_CASINO.tableNum(room.code) : null;
-  if(room) h += '<span class="game">'+(tnum ? '<b class="tnum">Table '+tnum+'</b> · ' : '')+(room.game==='poker'?'Hold’em · '+fmt(room.settings.smallBlind)+'/'+fmt(room.settings.bigBlind):room.game==='inbetween'?'In-Between · ante '+fmt(room.settings.ante):'Blackjack · '+fmt(room.settings.minBet)+'–'+fmt(room.settings.maxBet))+'</span>';
+  if(room) h += '<span class="game">'+(tnum ? '<b class="tnum">Table '+tnum+'</b> · ' : '')+(room.game==='poker'?'Hold’em · '+fmt(room.settings.smallBlind)+'/'+fmt(room.settings.bigBlind):room.game==='inbetween'?'In-Between · min bet '+fmt(room.settings.ante):'Blackjack · '+fmt(room.settings.minBet)+'–'+fmt(room.settings.maxBet))+'</span>';
   h += '<div class="sp"></div>';
   h += '<div class="faces" title="'+ids.length+' here now">'+faces+(ids.length>5?'<span class="more">+'+(ids.length-5)+'</span>':'')+'</div>';
   if(room && room.game==='poker') h += '<button class="ibtn" data-a="ranks" title="Hand rankings">Hands</button>';
@@ -1058,6 +1092,7 @@ function cinema(title, sub, tier){
   host.innerHTML = '<div class="cine t'+tier+'"><div class="cv"></div><div class="rays"></div><canvas id="cineCv"></canvas><div class="ct"><div class="cl">'+esc(title)+'</div>'+(sub?'<div class="cs">'+esc(sub)+'</div>':'')+'</div></div>';
   if(!lite()) sparks($('cineCv'), tier);
   if(tier>=3) setTimeout(confetti, 350);
+  if(window.__feltCheer) try{ window.__feltCheer(tier); }catch(e){}   // guests nearby cheer too
   sound('win', 120);
   CINE_T = setTimeout(function(){ host.innerHTML=''; }, tier>=3 ? 3600 : 2700);
 }
@@ -1129,7 +1164,7 @@ var THROWS = [['rose','🌹'],['tomato','🍅'],['chip','🪙'],['beer','🍺'],
 function seatScreen(room, i){
   var me = mySeat(room), N = room.seats.length;
   if(room.game!=='blackjack'){ var v = me>=0 ? (i-me+N)%N : i; return pokerSeatPos(v, N); }
-  return bjSeatPos(i);
+  return bjSeatPos(i, room);
 }
 function fxLayer(room){
   var fx = room.fx||[], h = '', t = now();
@@ -1211,7 +1246,7 @@ function pokerStage(room){
   var collected = room.phase==='hand' ? room.pot - betsOut : 0;
   var potP = {x:50, y:24};
   if(room.phase==='hand' && room.pot>0){
-    h += '<div class="pot">'+chipsHTML(collected, 32, 4)+'<div class="lbl">Pot '+fmt(room.pot)+'</div></div>';
+    h += '<div class="pot">'+chipsHTML(collected, 32, 4)+'<div class="lbl">Jackpot '+fmt(room.pot)+'</div></div>';
   }
   // board
   h += '<div class="board">';
@@ -1242,7 +1277,8 @@ function pokerStage(room){
       var key = 'bet-'+room.code+'-'+handNo+'-'+room.bettingRound+'-'+idx+'-'+s.bet;
       var aa = anim(key, 'a-chipin', 0, 450, 'chip');
       var fx = (sp.x-bp.x)/100, fy = (sp.y-bp.y)/100;
-      h += '<div class="betspot'+aa.c+'" style="left:'+bp.x+'%;top:'+bp.y+'%;--fx:'+fx+';--fy:'+fy+';'+aa.s+'">'+chipsHTML(s.bet, 30, 3)+'<div class="amt">'+fmt(s.bet)+'</div></div>';
+      if(s.allIn && aa.c) aa.c = ' a-push';   // all-in: the whole tower slides across the line
+      h += '<div class="betspot'+aa.c+(s.allIn?' allin':'')+'" style="left:'+bp.x+'%;top:'+bp.y+'%;--fx:'+fx+';--fy:'+fy+';'+aa.s+'">'+chipsHTML(s.bet, 30, s.allIn?4:3)+'<div class="amt">'+(s.allIn?'ALL IN · ':'')+fmt(s.bet)+'</div></div>';
     }
     if(idx===room.dealerSeat && room.phase!=='lobby'){ dPos = toward(sp, {x:50,y:45}, 0.24); dPos.x += 6; }
     // chips collected into the pot
@@ -1266,7 +1302,13 @@ function pokerStage(room){
       }
     }
   }
-  if(dPos){ var da = anim('dbtn-'+room.code+'-'+room.handNumber, 'a-dspin', 0, 900); h += '<div class="dbtn'+da.c+'" style="left:'+dPos.x+'%;top:'+dPos.y+'%;'+da.s+'">D</div>'; }
+  if(dPos){
+    // the button glides from last hand's dealer to this one (spins in only on the first hand we see)
+    var dp = DPREV[room.code]; if(!dp || dp.hand!==room.handNumber){ DPREV[room.code] = {hand:room.handNumber, pos:{x:dPos.x,y:dPos.y}, from: dp && dp.pos}; dp = DPREV[room.code]; }
+    var slide = dp.from && (Math.abs(dp.from.x-dPos.x)+Math.abs(dp.from.y-dPos.y))>0.5;
+    var da = anim('dbtn-'+room.code+'-'+room.handNumber, slide?'a-dslide':'a-dspin', 0, 900);
+    h += '<div class="dbtn'+da.c+'" style="left:'+dPos.x+'%;top:'+dPos.y+'%;'+(slide?'--fx:'+((dp.from.x-dPos.x)/100)+';--fy:'+((dp.from.y-dPos.y)/100)+';':'')+da.s+'">D</div>';
+  }
   h += '</div>'; // plane
 
   // seats (flat overlay)
@@ -1304,11 +1346,16 @@ function pokerStage(room){
         if(R && R.revealed && R.revealed.length && faceUp && !R.uncontested) cls += bestHas(R, s2.cards[ci]) && isWin ? ' hl' : (isWin?'':' dim');
         h += card(faceUp ? s2.cards[ci] : null, {down:!faceUp, cls:cls, style:sty});
       }
+    } else if(s2.cards && s2.folded && room.phase==='hand'){
+      // folded cards slide and spin into the muck instead of vanishing
+      var mk = anim('muck-'+room.code+'-'+handNo+'-'+i2, 'a-muck', 0, 650);
+      if(mk.c) for(var mc=0; mc<2; mc++) h += card(null, {down:true, cls:mk.c, style:'--fx:'+((center.x-p.x)/100)+';--fy:'+((center.y-p.y)/100)+';--mr:'+(mc?150:-130)+'deg;'+mk.s});
     }
     h += '</div>';
-    h += '<div class="pod">'+(i2===chipLeader(room)?'<span class="crown" title="Chip leader">'+ICO.crown+'</span>':'')+avatar(s2)+'<div class="who"><div class="nm">'+(isMe?'You':esc(seatLabel(s2)))+'</div><div class="stk">'+fmt(s2.stack)+'</div></div>'+skillBadge(room, s2, i2);
+    h += '<div class="pod">'+(i2===chipLeader(room)?'<span class="crown" title="Chip leader">'+ICO.crown+'</span>':'')+avatar(s2, tellCls(s2))+'<div class="who"><div class="nm">'+(isMe?'You':esc(seatLabel(s2)))+'</div><div class="stk">'+fmt(s2.stack)+'</div></div>'+skillBadge(room, s2, i2);
     if(turn){ var te = turnElapsed(room), tot=turnTotal(room); if(!(s2.bot||s2.away)) h += '<div class="tbar"><i style="animation-duration:'+tot+'ms;animation-delay:'+Math.round(-te)+'ms"></i></div>'; }
     h += '</div>';
+    if(isWin){ var wnA = R.winners.filter(function(w){ return w.seat===i2; }).reduce(function(a,w){ return a+(w.amount||0); }, 0), dl8 = anim('delta-'+room.code+'-'+handNo+'-'+i2, 'a-delta', 700, 2000); if(dl8.c && wnA>0) h += '<div class="delta'+dl8.c+'" style="'+dl8.s+'">+'+fmt(wnA)+'</div>'; }
     var tag = seatTag(room, s2, i2);
     if(tag) h += '<div class="tag">'+esc(tag)+'</div>';
     if(room.runout && room.runoutEq && room.runoutEq[i2]!=null) h += '<div class="eq"><i style="width:'+room.runoutEq[i2]+'%"></i><b>'+room.runoutEq[i2]+'%</b></div>';
@@ -1335,6 +1382,7 @@ function seatTag(room, s, i){
     if(s.stack<=0 && !s.inHand) return 'Busted';
     if(room.phase==='hand' && room.sbSeat===i) return 'SB';
     if(room.phase==='hand' && room.bbSeat===i) return 'BB';
+    if(room.phase==='hand'){ var ps = posLabel(room, i); if(ps) return ps; }
   } else {
     if((room.phase==='playing'||room.phase==='dealer') && !(s.hands&&s.hands.length)) return 'Next round';
     if(room.phase==='betting' && s.ready) return 'Ready';
@@ -1343,13 +1391,38 @@ function seatTag(room, s, i){
   return '';
 }
 
+// idea #58: stack-to-pot ratio after the flop, for you only: your effective stack (smaller of yours and the biggest live opponent's) over the pot
+function sprTag(room){
+  var me = mySeat(room), s = me>=0 && room.seats[me];
+  if(!s || !s.inHand || s.folded || s.allIn || room.bettingRound==='preflop' || !(room.pot>0)) return '';
+  var opp = 0; room.seats.forEach(function(z, j){ if(z && j!==me && z.inHand && !z.folded) opp = Math.max(opp, z.stack); });
+  if(!opp) return '';
+  var r = Math.min(s.stack, opp) / room.pot;
+  return ' <span class="spr" title="Stack-to-pot ratio: your effective stack divided by the pot">· SPR '+(r>=10?Math.round(r):r.toFixed(1))+'</span>';
+}
+// table position for the current hand (idea #60): UTG, UTG+1, MP, HJ, CO, BTN. SB and BB are labelled above.
+function posLabel(room, i){
+  var n = room.seats.length, order = [];
+  if(!(room.dealerSeat>=0)) return '';
+  for(var k=1; k<=n; k++){ var j = (room.dealerSeat+k)%n, z = room.seats[j]; if(z && z.inHand) order.push(j); }   // SB, BB, UTG … BTN last
+  var m = order.length, idx = order.indexOf(i);
+  if(idx<0 || m<3) return '';
+  if(idx===m-1) return 'BTN';
+  if(idx<2) return '';
+  var fromBtn = m-1-idx;
+  if(fromBtn===1) return 'CO';
+  if(fromBtn===2 && m>=6) return 'HJ';
+  if(idx===2) return 'UTG';
+  if(idx===3 && m>=8) return 'UTG+1';
+  return 'MP';
+}
 function bjStage(room){
   var me = mySeat(room), rd = room.round, R = room.result;
   var h = '<div class="plane"><div class="rail"></div><div class="felt bj"><div class="bjarc"></div><div class="mark">BLACKJACK PAYS 3 TO 2 · DEALER STANDS ON ALL 17s</div></div>';
   // bets on the felt
   room.seats.forEach(function(s, i){
     if(!s) return;
-    var sp = toPlane(bjSeatPos(i)), bp = toward(sp, {x:50,y:30}, 0.33);
+    var sp = toPlane(bjSeatPos(i, room)), bp = toward(sp, {x:50,y:30}, 0.33);
     var amt = room.phase==='betting' ? (s.id===MY_ID && !s.bot ? myBet(room) : s.bjBet) : (s.hands||[]).reduce(function(a,hh){ return a + (room.phase==='settled'?0:hh.bet); },0);
     if(amt>0){
       var aa = anim('bjbet-'+room.code+'-'+rd+'-'+i+'-'+amt, 'a-chipin', 0, 450, 'chip');
@@ -1366,7 +1439,10 @@ function bjStage(room){
   h += '</div>';
   h += '<div class="overlay">';
   // shoe
-  h += '<div class="shoe" title="Cards left in the shoe">'+(room.shoe?room.shoe.length:0)+'</div>';
+  var shoeN = room.shoe?room.shoe.length:0; SHOEMAX[room.code] = Math.max(SHOEMAX[room.code]||0, shoeN);
+  h += '<div class="shoe" title="Cards left in the shoe"><i style="--f:'+(SHOEMAX[room.code]?shoeN/SHOEMAX[room.code]:1).toFixed(2)+'"></i><b>'+shoeN+'</b></div>';
+  // discard tray: the used cards pile up as the shoe empties
+  h += '<div class="discard" title="Discard tray"><i style="--f:'+(SHOEMAX[room.code]?1-shoeN/SHOEMAX[room.code]:0).toFixed(2)+'"></i></div>';
   // dealer
   var players = room.seats.map(function(s,i){ return s && s.hands && s.hands.length ? i : -1; }).filter(function(i){ return i>=0; });
   var np = players.length;
@@ -1389,16 +1465,16 @@ function bjStage(room){
     h += '<div class="total'+cls2+'">Dealer '+(cls2===' bj'?'Blackjack':dv.total>21?'busts '+dv.total:(dv.soft&&dv.total<21?(dv.total-10)+'/'+dv.total:dv.total))+'</div>';
   } else h += '<div class="total">Dealer</div>';
   h += '</div>';
-  if(room.phase==='betting'){ h += '<div class="banner" style="top:46%;animation:none">Place your bets</div>'; }
+  if(room.phase==='betting'){ h += '<div class="banner" style="top:38%;animation:none">Place your bets</div>'; }
   if(room.phase==='settled' && R){
     var mine = R.summary.filter(function(x){ return x.seat===me; })[0];
     var bt = R.dealerBJ ? 'Dealer has Blackjack' : (R.dealer>21 ? 'Dealer busts!' : 'Dealer stands on '+R.dealer);
     if(mine) bt += mine.net>0 ? ' · You win '+fmt(mine.net) : mine.net<0 ? ' · You lose '+fmt(-mine.net) : ' · Push';
-    h += '<div class="banner" style="top:46%">'+esc(bt)+'</div>';
+    h += '<div class="banner" style="top:38%">'+esc(bt)+'</div>';
   }
   // seats
   room.seats.forEach(function(s, i){
-    var p = bjSeatPos(i);
+    var p = bjSeatPos(i, room);
     if(!s){
       h += '<div class="seat" style="left:'+p.x+'%;top:'+p.y+'%">';
       if(me<0 && CAN_WRITE) h += '<div class="empty" data-a="sit" data-i="'+i+'">Sit here</div>';
@@ -1555,7 +1631,8 @@ function utilRow(room, me){
     else h += '<button class="btn gold" data-a="rebuy">Re-buy '+fmt(room.settings.startingStack)+'</button>';
   }
   var alive = room.seats.filter(function(x){ return x && x.stack >= (room.game==='poker'?1:room.game==='inbetween'?room.settings.ante:room.settings.minBet); });
-  if(room.settings.rebuys===false && !isComp(room) && alive.length===1 && room.phase!=='hand' && room.phase!=='playing'){
+  var seated = room.seats.filter(function(x){ return x; }).length;
+  if(room.settings.rebuys===false && !isComp(room) && seated>=2 && alive.length===1 && room.phase!=='hand' && room.phase!=='playing'){
     h += '<span class="outmsg win">🏆 '+esc(alive[0].id===MY_ID?'You win the table!':seatLabel(alive[0])+' wins the table!')+'</span>';
     if(room.hostId===MY_ID && !isComp(room)) h += '<button class="btn gold" data-a="restack">New game</button>';
   }
@@ -1650,7 +1727,7 @@ function actionBar(room, me){
   h += '</div>';
   if((s.tbank==null?40:s.tbank) >= 10 && !(room.turnExtra && room.turnExtra.id===room.turnId)) h += '<button class="tbk" data-a="tbank" id="tbkBtn" hidden>+'+Math.min(20, s.tbank==null?40:s.tbank)+'s time bank</button>';
   if(Lg.canRaise && Lg.maxTo>Lg.minTo){
-    h += '<div class="slider"><input type="range" id="raiseSl" min="'+Lg.minTo+'" max="'+Lg.maxTo+'" step="'+(room.settings.bigBlind>=10?Math.max(1,Math.round(room.settings.smallBlind)):1)+'" value="'+L.raise+'" aria-label="Raise amount"><div class="v" id="raiseV">'+fmt(L.raise)+'</div></div>';
+    h += '<div class="slider"><input type="range" id="raiseSl" min="'+Lg.minTo+'" max="'+Lg.maxTo+'" step="1" value="'+L.raise+'" aria-label="Raise amount"><div class="v" id="raiseV">'+fmt(L.raise)+'</div></div>';
     h += '<div class="quick"><button data-q="min">Min</button><button data-q="half">½ Pot</button><button data-q="3q">¾ Pot</button><button data-q="pot">Pot</button><button data-q="max">All-in</button></div>';
   }
   h += '</div>';
@@ -1698,12 +1775,13 @@ function bjDock(room){
   if(room.phase==='betting'){
     var bet = myBet(room), mn = room.settings.minBet, mx = Math.min(room.settings.maxBet, s.stack);
     h += '<div class="acts">';
-    h += '<div class="wait" style="min-height:0">'+(s.ready ? 'Bet locked in. Waiting for the others…' : 'Your bet: <b style="color:var(--gold2);margin-left:6px;font-size:18px">'+fmt(bet)+'</b>')+'<span style="margin-left:8px;color:var(--mute)">Dealing in <span data-key="bet-'+esc(room.code)+'-'+room.round+'" data-until="20000">20</span>s</span></div>';
+    h += '<div class="wait" style="min-height:0">'+(s.ready ? 'Bet locked in. Waiting for the others…' : 'Your bet: <b style="color:var(--gold2);margin-left:6px;font-size:18px">'+fmt(bet)+'</b>')+(room.seats.some(function(x){ return x && x.ready; }) ? '<span style="margin-left:8px;color:var(--mute)">Dealing in <span data-key="bet-'+esc(room.code)+'-'+room.round+'" data-until="20000">20</span>s</span>' : '<span style="margin-left:8px;color:var(--mute)">The dealer waits for the first bet</span>')+'</div>';
     if(!s.ready){
-      h += '<div class="chipbar">'+[{v:5,c:'var(--chip-r)',e:'#8c1f18'},{v:25,c:'var(--chip-g)',e:'#0f5c32'},{v:100,c:'var(--chip-k)',e:'#000'},{v:500,c:'var(--chip-p)',e:'#4a2280'}].map(function(cb){
+      h += '<div class="chipbar">'+bjChips(mn).map(function(cb){
         return '<button class="chipbtn" style="--c:'+cb.c+';--edge:'+cb.e+'" data-chip="'+cb.v+'" '+(bet+cb.v>mx?'disabled':'')+'>'+cb.v+'</button>'; }).join('')+'</div>';
       h += '<div class="row"><button class="btn ghost" data-a="bjclear">Clear</button>';
       if(s.lastBet && s.lastBet<=mx) h += '<button class="btn ghost" data-a="bjrebet">Rebet '+fmt(s.lastBet)+'</button>';
+      if(mx>=mn && bet<mx) h += '<button class="btn ghost" data-a="bjmax">Max '+fmt(mx)+'</button>';
       h += '<button class="btn gold" data-a="bjready" '+(bet<mn?'disabled':'')+'>Deal me in</button></div>';
       if(bet<mn) h += '<div class="wait" style="min-height:0;font-size:12.5px">Minimum bet '+fmt(mn)+'</div>';
     } else h += '<div class="row"><button class="btn ghost" data-a="bjunready">Change bet</button></div>';
@@ -1747,18 +1825,19 @@ function bjDock(room){
 function ibOutcomeText(room){
   var ib = room.ib; if(!ib) return '';
   var who = room.seats[ib.seat], nm = who ? (ib.seat===mySeat(room) ? 'You' : seatLabel(who)) : 'Player';
-  if(ib.outcome==='pair') return nm+' got a pair · +'+fmt(ib.paid);
+  if(ib.outcome==='jackpot') return 'JACKPOT! '+nm+(nm==='You'?' win ':' wins ')+fmt(ib.paid);
+  if(ib.outcome==='pair') return 'Pair · no three of a kind, no jackpot';
   if(ib.outcome==='close') return 'No gap · turn passes';
   if(ib.outcome==='pass') return nm+(nm==='You'?' pass':' passes');
   if(ib.outcome==='win') return nm+(nm==='You'?' win ':' wins ')+fmt(ib.paid)+'!';
-  if(ib.outcome==='post') return 'Hit the post! '+nm+(nm==='You'?' pay ':' pays ')+fmt(-ib.paid);
+  if(ib.outcome==='post') return 'Hit the post! '+nm+(nm==='You'?' lose ':' loses ')+fmt(-ib.paid)+' (half to the jackpot)';
   if(ib.outcome==='lose') return nm+(nm==='You'?' lose ':' loses ')+fmt(-ib.paid);
   return '';
 }
 function ibStage(room){
   var N = room.seats.length, me = mySeat(room), ib = room.ib, hn = room.handNumber;
   var h = '<div class="plane"><div class="rail"></div><div class="felt ibfelt"><div class="mark">IN-BETWEEN</div></div>';
-  if(room.pot>0 || room.phase!=='lobby') h += '<div class="pot" style="top:22%">'+chipsHTML(room.pot, 32, 4)+'<div class="lbl">Pot '+fmt(room.pot)+'</div></div>';
+  if(room.pot>0 || room.phase!=='lobby') h += '<div class="pot" style="top:22%">'+chipsHTML(room.pot, 32, 4)+'<div class="lbl">Jackpot '+fmt(room.pot)+'</div></div>';
   if(ib && ib.bet>0){
     var sp = toPlane(pokerSeatPos(me>=0 ? (ib.seat-me+N)%N : ib.seat, N)), bp = toward(sp, {x:50,y:45}, 0.42);
     var aa = anim('ibbet-'+room.code+'-'+hn, 'a-chipin', 0, 450, 'chip');
@@ -1771,13 +1850,13 @@ function ibStage(room){
     var a1 = anim('ibl-'+room.code+'-'+hn, 'a-deal', 0, 550, 'card'), a2 = anim('ibh-'+room.code+'-'+hn, 'a-deal', 180, 550);
     h += '<div class="ibpost">'+card(ib.lo, {size:'md', cls:a1.c, style:'--fx:0;--fy:-0.2;'+a1.s})+'</div>';
     if(ib.mid){ var a3 = anim('ibm-'+room.code+'-'+hn, 'a-flip', 0, 600, 'flip'); h += '<div class="ibmid '+(ib.outcome||'')+'">'+card(ib.mid, {size:'md', cls:a3.c, style:a3.s})+'</div>'; }
-    else h += '<div class="ibmid">'+ghost('md')+'</div>';
+    else { var gap = Math.max(0, Math.abs(ib.hi.r - ib.lo.r) - 1); h += '<div class="ibmid">'+ghost('md')+'<span class="ibgap'+(gap===0?' none':'')+'">'+(gap===0?'NO GAP':'GAP '+gap)+'</span></div>'; }
     h += '<div class="ibpost">'+card(ib.hi, {size:'md', cls:a2.c, style:'--fx:0;--fy:-0.2;'+a2.s})+'</div>';
     h += '</div>';
     if(room.phase==='reveal') h += '<div class="banner ib '+(ib.outcome||'')+'" style="top:66%">'+esc(ibOutcomeText(room))+'</div>';
     else if(who) h += '<div class="street" style="top:66%">'+(ib.seat===me ? 'Your call' : esc(seatLabel(who))+' is deciding')+'</div>';
     var ck = 'ibcele-'+room.code+'-'+hn;
-    if(room.phase==='reveal' && ib.seat===me && SEEN[ck]===undefined){ since(ck); if(ib.outcome==='win' || ib.outcome==='pair'){ sound('win', 200); if(ib.paid >= room.settings.ante*10) setTimeout(confetti, 250); } else if(ib.outcome==='post' || ib.outcome==='lose') sound('lose', 200); }
+    if(room.phase==='reveal' && ib.seat===me && SEEN[ck]===undefined){ since(ck); if(ib.outcome==='win' || ib.outcome==='jackpot'){ sound('win', 200); if(ib.outcome==='jackpot') setTimeout(confetti, 250); if(ib.paid >= room.settings.ante*10) setTimeout(confetti, 250); } else if(ib.outcome==='post' || ib.outcome==='lose') sound('lose', 200); }
   }
   for(var v=0; v<N; v++){
     var i = me>=0 ? (me+v)%N : v, s = room.seats[i], p = pokerSeatPos(v, N);
@@ -1788,7 +1867,7 @@ function ibStage(room){
       else h += '<div class="empty" style="cursor:default">Open seat</div>';
       h += '</div>'; continue;
     }
-    var turn = ib && ib.seat===i && room.phase==='turn', won = ib && ib.seat===i && room.phase==='reveal' && (ib.outcome==='win'||ib.outcome==='pair');
+    var turn = ib && ib.seat===i && room.phase==='turn', won = ib && ib.seat===i && room.phase==='reveal' && (ib.outcome==='win'||ib.outcome==='jackpot');
     h += '<div data-si="'+i+'" class="seat'+(turn?' turn':'')+(won?' win':'')+(s.sittingOut?' out':'')+'" style="left:'+p.x+'%;top:'+p.y+'%">';
     h += seatBubbles(room, s, i);
     h += '<div class="pod">'+avatar(s)+'<div class="who"><div class="nm">'+(i===me?'You':esc(seatLabel(s)))+'</div><div class="stk">'+fmt(s.stack)+'</div></div>'+skillBadge(room, s, i);
@@ -1824,12 +1903,12 @@ function ibDock(room){
     IBB.amt = Math.max(Lg.min, Math.min(Lg.max, IBB.amt));
     anim('myturn-'+room.code+'-'+room.turnId, 'x', 0, 10, 'turn');
     h += '<div class="acts">';
-    h += '<div class="wait" style="min-height:0">Between <b class="ibk">'+FE.RANK_LABEL[ib.lo.r]+'</b> and <b class="ibk">'+FE.RANK_LABEL[ib.hi.r]+'</b> · win '+Math.round(o.win*100)+'% · post '+Math.round(o.post*100)+'%</div>';
+    h += '<div class="wait" style="min-height:0">Between <b class="ibk">'+FE.RANK_LABEL[ib.lo.r]+'</b> and <b class="ibk">'+FE.RANK_LABEL[ib.hi.r]+'</b> · pays <b class="ibk">'+o.pays+' to 1</b> · win '+Math.round(o.win*100)+'% · post '+Math.round(o.post*100)+'%</div>';
     if(Lg.canBet){
       h += '<div class="ibslide"><input id="ibAmt" type="range" min="'+Lg.min+'" max="'+Lg.max+'" step="'+Math.max(1, Math.round(room.settings.ante/2))+'" value="'+IBB.amt+'"><b id="ibAmtV">'+fmt(IBB.amt)+'</b></div>';
-      h += '<div class="row"><button class="btn ghost" data-ibq="min">Ante</button><button class="btn ghost" data-ibq="half">Half pot</button><button class="btn ghost" data-ibq="max">'+(Lg.max>=room.pot?'Pot':'All in')+'</button></div>';
+      h += '<div class="row"><button class="btn ghost" data-ibq="min">Min '+fmt(Lg.min)+'</button><button class="btn ghost" data-ibq="x5">'+fmt(Math.min(Lg.max, room.settings.ante*5))+'</button><button class="btn ghost" data-ibq="x20">'+fmt(Math.min(Lg.max, room.settings.ante*20))+'</button><button class="btn ghost" data-ibq="max">Max '+fmt(Lg.max)+'</button></div>';
     }
-    h += '<div class="row"><button class="btn b-fold" data-a="ibpass">Pass<span class="kbd">P</span></button>'+(Lg.canBet?'<button class="btn gold" data-a="ibbet">Bet <span id="ibBetV">'+fmt(IBB.amt)+'</span><span class="kbd">B</span></button>':'')+'</div>';
+    h += '<div class="row"><button class="btn b-fold" data-a="ibpass">Pass<span class="kbd">P</span></button>'+(Lg.canBet?'<button class="btn gold" data-a="ibbet">Bet <span id="ibBetV">'+fmt(IBB.amt)+'</span> · win <span id="ibWinV">'+fmt(Math.floor(IBB.amt*Lg.pays))+'</span><span class="kbd">B</span></button>':'')+'</div>';
     h += '</div>';
   } else if(room.phase==='turn'){
     var who = room.seats[room.ib.seat];
@@ -1845,7 +1924,7 @@ function ibDo(type){
   var tid = room.turnId, amt = IBB.amt;
   act(function(cur, t){ if(cur.turnId!==tid) return null; return FE.ibAct(cur, i, type, amt, t); });
 }
-function ibSetAmt(v){ IBB.amt = v; var a=$('ibAmt'), b=$('ibAmtV'), c=$('ibBetV'); if(a) a.value=v; if(b) b.textContent=fmt(v); if(c) c.textContent=fmt(v); }
+function ibSetAmt(v){ IBB.amt = v; var a=$('ibAmt'), b=$('ibAmtV'), c=$('ibBetV'), w=$('ibWinV'), Li = L.room && FE.ibLegal(L.room, mySeat(L.room)); if(a) a.value=v; if(b) b.textContent=fmt(v); if(c) c.textContent=fmt(v); if(w && Li) w.textContent=fmt(Math.floor(v*Li.pays)); }
 function ibDriver(room){
   var ts = room.settings.turnSeconds||30;
   if(room.phase==='turn' && room.ib){
@@ -1929,17 +2008,15 @@ function renderModal(room){
     h += '<p class="fine">Best five cards from your two plus the five on the board. Suits never break ties; identical hands split the pot, and the odd chip goes to the first winner left of the button. Side pots form automatically when someone is all-in.</p><button class="btn ghost wide" data-a="close">Close</button></div></div>';
   } else if(m==='rules' && room.game==='inbetween'){
     h = '<div class="modal" data-a="close"><div class="box" data-stop="1"><h3>How In-Between works</h3><ol class="ibrules">';
-    h += '<li>Everyone puts in the <b>ante</b> ('+fmt(room.settings.ante)+') to build the pot. When the pot runs dry, everyone antes again.</li>';
-    h += '<li>On your turn you get two face-up cards, the <b>posts</b>.</li>';
-    h += '<li>Bet any amount from the ante up to the whole pot, or pass for free.</li>';
-    h += '<li>Next card <b>strictly between</b> the posts: you take your bet from the pot. Outside: your bet goes into the pot.</li>';
-    h += '<li>Card <b>matches a post</b>: you pay double your bet into the pot.</li>';
-    h += '<li>A <b>pair</b> of posts pays you two antes. Posts right next to each other (like 6 and 7) mean no card can win, so the turn passes.</li>';
-    h += '<li>Aces are always high. The win and post odds on your turn count the cards already used from the deck.</li></ol>';
+    h += '<li>On your turn you get two face-up cards, the <b>posts</b>. Bet anything from '+fmt(room.settings.ante)+' up to your whole stack that the next card lands <b>strictly between</b> them, or pass for free.</li>';
+    h += '<li>The house pays the <b>odds shown</b>: a tight gap like 7 and 9 pays big, a wide gap like 2 and King pays small. Odds count the cards already used from this deck and are fair odds less 5%, up to 15 to 1.</li>';
+    h += '<li>Card outside the posts: you lose your bet. Card <b>matches a post</b>: you lose your bet and pay the same again into the jackpot.</li>';
+    h += '<li><b>Jackpot:</b> a pair of posts deals a free third card. Make three of a kind and the whole jackpot is yours. Everyone antes '+fmt(room.settings.ante)+' into it once a round, and the house tops it up to at least '+fmt(room.settings.ante*20)+'.</li>';
+    h += '<li>Posts right next to each other (like 6 and 7) mean no card can win, so the turn passes. Aces are always high.</li></ol>';
     h += '<button class="btn ghost wide" data-a="close">Close</button></div></div>';
   } else if(m==='rules'){
     h = '<div class="modal" data-a="close"><div class="box" data-stop="1"><h3>Blackjack rules at this table</h3>';
-    h += '<div class="fine" style="color:var(--dim);font-size:14px;margin:0">Six-deck shoe, reshuffled when three quarters are used. Blackjack pays 3 to 2. Dealer stands on all 17s and peeks for blackjack with an Ace or ten showing. Double on any first two cards, including after a split. Split up to four hands; split Aces get one card each. A 21 after a split is not a blackjack.</div>';
+    h += '<div class="fine" style="color:var(--dim);font-size:14px;margin:0">Six-deck shoe, reshuffled when three quarters are used. Blackjack pays 3 to 2. '+(room.settings.h17?'Dealer hits soft 17 and stands on hard 17.':'Dealer stands on all 17s.')+' Dealer peeks for blackjack with an Ace or ten showing.'+(room.settings.charlie?' 6-Card Charlie: six cards without busting wins, unless the dealer has blackjack.':'')+' Double on any first two cards, including after a split. Split up to four hands; split Aces get one card each. A 21 after a split is not a blackjack.</div>';
     h += '<p class="fine">Turn on strategy hints in settings to see what perfect basic strategy would do on every hand, and the card counter to practise the Hi-Lo count.</p><button class="btn ghost wide" data-a="close">Close</button></div></div>';
   } else if(m==='leave'){
     var i = mySeat(room);
@@ -1971,7 +2048,7 @@ function renderModal(room){
       h += '<div style="font-size:13px;color:var(--dim);margin:6px 0 8px">Table settings (you’re the host). Changes apply from the next hand.</div><div class="grid3">';
       h += sfld('Starting chips','startingStack',st.startingStack);
       if(room.game==='poker'){ h += sfld('Small blind','smallBlind',st.smallBlind) + sfld('Big blind','bigBlind',st.bigBlind); }
-      else if(room.game==='inbetween'){ h += sfld('Ante','ante',st.ante); }
+      else if(room.game==='inbetween'){ h += sfld('Minimum bet','ante',st.ante); }
       else { h += sfld('Min bet','minBet',st.minBet) + sfld('Max bet','maxBet',st.maxBet); }
       h += sfld('Turn timer (s)','turnSeconds',st.turnSeconds||30);
       h += '<div class="fld"><label for="s_botLevel">New bots’ skill</label><select id="s_botLevel" data-s="botLevel">'+skillOpts(st.botLevel)+'</select></div>';
@@ -2002,7 +2079,7 @@ function onClick(e){
   var sy = t.closest('[data-say]'); if(sy){ say(sy.getAttribute('data-say')); return; }
   var chip = t.closest('[data-chip]'); if(chip){ bjChip(+chip.getAttribute('data-chip')); sound('chip'); return; }
   var q = t.closest('[data-q]'); if(q){ quickRaise(q.getAttribute('data-q')); return; }
-  var iq = t.closest('[data-ibq]'); if(iq && L.room){ var Li = FE.ibLegal(L.room, mySeat(L.room)); if(Li){ var k2=iq.getAttribute('data-ibq'); ibSetAmt(k2==='min'?Li.min:k2==='max'?Li.max:Math.max(Li.min, Math.min(Li.max, Math.round(L.room.pot/2)))); } return; }
+  var iq = t.closest('[data-ibq]'); if(iq && L.room){ var Li = FE.ibLegal(L.room, mySeat(L.room)); if(Li){ var k2=iq.getAttribute('data-ibq'); var an2 = L.room.settings.ante||10; ibSetAmt(k2==='min'?Li.min:k2==='max'?Li.max:Math.max(Li.min, Math.min(Li.max, an2*(k2==='x5'?5:20)))); } return; }
   var el = t.closest('[data-a]'); if(!el) return;
   var a = el.getAttribute('data-a'), i = +el.getAttribute('data-i');
   var room = L.room;
@@ -2034,7 +2111,8 @@ function onClick(e){
     case 'tbank': useTimeBank(); break;
     case 'ibbet': ibDo('bet'); break;
     case 'bjclear': bjSetBet(0, false); break;
-    case 'bjrebet': { var s1=room.seats[mySeat(room)]; bjSetBet(s1.lastBet, true); break; }
+    case 'bjrebet': { var s1=room.seats[mySeat(room)]; if(s1 && s1.lastBet && s1.lastBet<=Math.min(room.settings.maxBet, s1.stack)) bjSetBet(s1.lastBet, true); break; }   // audit #23
+    case 'bjmax': { var s2=room.seats[mySeat(room)]; if(!s2 || room.phase!=='betting') break; var mx2 = Math.min(room.settings.maxBet, s2.stack); if(mx2>=room.settings.minBet){ BD.round = room.round; BD.amt = mx2; bjSetBet(mx2, false); renderDock(room); renderStage(); } break; }
     case 'bjready': { bjSetBet(myBet(room), true); break; }
     case 'bjunready': { bjSetBet(myBet(room), false); break; }
     case 'sitout': toggleSitOut(); break;
@@ -2087,6 +2165,9 @@ function copyLink(){
 document.addEventListener('keydown', function(e){
   if(e.key==='Escape'){ if(L.modal){ L.modal=null; render(); return; } if(typeof CP!=='undefined' && CP.modal && !(CP.spin && CP.spin.going) && !(typeof SL!=='undefined' && SL.spinning)){ CP.modal=null; cRenderModal(); return; } }
   if(L.screen!=='room' || !L.room || L.modal) return;
+  // table hotkeys only when nothing is open on top of the table, and never on Ctrl/Cmd/Alt combos (Ctrl+C must not Call)
+  if(e.ctrlKey || e.metaKey || e.altKey || e.repeat) return;
+  if(typeof CP!=='undefined' && CP.modal) return;
   var tg = e.target.tagName; if(tg==='INPUT' || tg==='TEXTAREA' || tg==='SELECT') { if(e.target.type!=='range') return; }
   var room=L.room, me=mySeat(room), k=e.key.toLowerCase();
   if(room.game==='poker' && room.phase==='hand' && room.turnSeat===me){
