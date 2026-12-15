@@ -1193,6 +1193,31 @@ button.crx:active:not(:disabled){transform:scale(.97)}
 .cznotice .livedot{flex:none;background:#e8c46a;box-shadow:0 0 0 3px #e8c46a33}
 .cznotice button{flex:none;margin-left:4px;height:28px;padding:0 12px;border-radius:8px;border:1px solid #e8c46a66;background:#e8c46a1a;color:#f3e6c4;font:inherit;font-weight:700;cursor:pointer}
 .cznotice button:hover{background:#e8c46a33}
+
+/* ---- table polish (graphics pass) ---- */
+/* high-value chip tiers: 5K yellow, 25K teal, 100K plaque-grey */
+.chip.y{--c:#f2c21b;--edge:#9a7808}.chip.x{--c:#18b3a8;--edge:#0b6660}.chip.v{--c:#c9ccd6;--edge:#6d7280}
+/* showdown: losing cards fade back hard so the winning five pop */
+.card.dim .f{filter:brightness(.38) saturate(.35) grayscale(.3)}
+.card.hl .f{box-shadow:0 0 0 2px var(--gold2),0 0 26px #ffdf8acc,0 0 60px #ffd76e55,0 10px 20px #000a}
+/* dealer button glides to the next dealer */
+.a-dslide{animation:dslide .85s cubic-bezier(.3,.7,.2,1) both}
+@keyframes dslide{from{transform:translate(calc(-50% + var(--fx)*var(--pw)),calc(-50% + var(--fy)*var(--ph))) scale(1.15)}60%{transform:translate(-50%,-50%) scale(1.1)}to{transform:translate(-50%,-50%) scale(1)}}
+/* folded cards slide and spin to the muck */
+.a-muck{animation:muck .65s cubic-bezier(.4,0,.6,1) both;position:relative}
+@keyframes muck{from{transform:translate(0,0) rotate(0) scale(1);opacity:1}to{transform:translate(calc(var(--fx)*var(--tw)*.85),calc(var(--fy)*var(--th)*.85)) rotate(var(--mr)) scale(.55);opacity:0}}
+/* +chips popup over a winner */
+.seat .delta{position:absolute;left:50%;top:-14px;transform:translateX(-50%);font:900 20px Inter,system-ui,sans-serif;color:#7dffb4;text-shadow:0 0 12px #2fdc8a99,0 2px 4px #000c;white-space:nowrap;pointer-events:none;z-index:6}
+.a-delta{animation:delta 2s cubic-bezier(.2,.8,.2,1) both}
+@keyframes delta{0%{opacity:0;transform:translate(-50%,10px) scale(.6)}15%{opacity:1;transform:translate(-50%,-6px) scale(1.15)}30%{transform:translate(-50%,-10px) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-34px) scale(.95)}}
+/* turn timer: green, then amber, then pulsing red for the last seconds */
+.seat .tbar i{background:#66f0a8;animation-name:tbar,tcol;animation-timing-function:linear,linear;animation-fill-mode:both,both}
+@keyframes tcol{0%{background:#66f0a8}60%{background:#66f0a8}75%{background:#ffd166}86%{background:#ff6b5b;opacity:1}90%{opacity:.45}93%{opacity:1}96%{opacity:.45}100%{background:#ff3b3b;opacity:1}}
+.seat.turn .pod{transition:box-shadow .3s}
+html.lite .a-muck{animation-duration:.4s}
+.ibmid{position:relative}
+.ibgap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:4px 9px;border-radius:999px;background:#0b101acc;border:1px solid #e9bd5599;color:#ffe7a8;font:900 12px Inter,system-ui,sans-serif;letter-spacing:.08em;white-space:nowrap;box-shadow:0 4px 14px #000a}
+.ibgap.none{color:#ffb0a0;border-color:#ff6b5b99}
 #netbar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:999;background:#3a2a0a;border:1px solid #e9bd55;color:#ffe7a8;font:700 13px Inter,system-ui,sans-serif;padding:6px 14px;border-radius:20px;box-shadow:0 6px 20px #000a}
 .namegate{display:flex;align-items:center;justify-content:center}
 .namegate input{font-size:18px;text-align:center}
@@ -3091,7 +3116,8 @@ function card(c, o){
   return '<div class="card '+(o.size||'')+(red?' red':'')+(c?' s-'+c.s:'')+((o.down||!c)?' down':'')+(o.cls||'')+'" style="'+(o.style||'')+'">'+face+'<div class="b"></div></div>';
 }
 function ghost(size){ return '<div class="card ghost '+(size||'')+'"></div>'; }
-var DENOMS = [{v:1000,c:'o'},{v:500,c:'p'},{v:100,c:'k'},{v:25,c:'g'},{v:10,c:'b'},{v:5,c:'r'},{v:1,c:'w'}];
+var DENOMS = [{v:100000,c:'v'},{v:25000,c:'x'},{v:5000,c:'y'},{v:1000,c:'o'},{v:500,c:'p'},{v:100,c:'k'},{v:25,c:'g'},{v:10,c:'b'},{v:5,c:'r'},{v:1,c:'w'}];   // real casino colour tiers up to 100K plaques
+var DPREV = {};   // last dealer-button spot per room, for the slide
 function chipsHTML(amount, cw, maxStacks){
   amount = Math.round(amount||0); if(amount<=0) return '';
   var cols = [], left = amount;
@@ -4015,7 +4041,13 @@ function pokerStage(room){
       }
     }
   }
-  if(dPos){ var da = anim('dbtn-'+room.code+'-'+room.handNumber, 'a-dspin', 0, 900); h += '<div class="dbtn'+da.c+'" style="left:'+dPos.x+'%;top:'+dPos.y+'%;'+da.s+'">D</div>'; }
+  if(dPos){
+    // the button glides from last hand's dealer to this one (spins in only on the first hand we see)
+    var dp = DPREV[room.code]; if(!dp || dp.hand!==room.handNumber){ DPREV[room.code] = {hand:room.handNumber, pos:{x:dPos.x,y:dPos.y}, from: dp && dp.pos}; dp = DPREV[room.code]; }
+    var slide = dp.from && (Math.abs(dp.from.x-dPos.x)+Math.abs(dp.from.y-dPos.y))>0.5;
+    var da = anim('dbtn-'+room.code+'-'+room.handNumber, slide?'a-dslide':'a-dspin', 0, 900);
+    h += '<div class="dbtn'+da.c+'" style="left:'+dPos.x+'%;top:'+dPos.y+'%;'+(slide?'--fx:'+((dp.from.x-dPos.x)/100)+';--fy:'+((dp.from.y-dPos.y)/100)+';':'')+da.s+'">D</div>';
+  }
   h += '</div>'; // plane
 
   // seats (flat overlay)
@@ -4053,11 +4085,16 @@ function pokerStage(room){
         if(R && R.revealed && R.revealed.length && faceUp && !R.uncontested) cls += bestHas(R, s2.cards[ci]) && isWin ? ' hl' : (isWin?'':' dim');
         h += card(faceUp ? s2.cards[ci] : null, {down:!faceUp, cls:cls, style:sty});
       }
+    } else if(s2.cards && s2.folded && room.phase==='hand'){
+      // folded cards slide and spin into the muck instead of vanishing
+      var mk = anim('muck-'+room.code+'-'+handNo+'-'+i2, 'a-muck', 0, 650);
+      if(mk.c) for(var mc=0; mc<2; mc++) h += card(null, {down:true, cls:mk.c, style:'--fx:'+((center.x-p.x)/100)+';--fy:'+((center.y-p.y)/100)+';--mr:'+(mc?150:-130)+'deg;'+mk.s});
     }
     h += '</div>';
     h += '<div class="pod">'+(i2===chipLeader(room)?'<span class="crown" title="Chip leader">'+ICO.crown+'</span>':'')+avatar(s2)+'<div class="who"><div class="nm">'+(isMe?'You':esc(seatLabel(s2)))+'</div><div class="stk">'+fmt(s2.stack)+'</div></div>'+skillBadge(room, s2, i2);
     if(turn){ var te = turnElapsed(room), tot=turnTotal(room); if(!(s2.bot||s2.away)) h += '<div class="tbar"><i style="animation-duration:'+tot+'ms;animation-delay:'+Math.round(-te)+'ms"></i></div>'; }
     h += '</div>';
+    if(isWin){ var wnA = R.winners.filter(function(w){ return w.seat===i2; }).reduce(function(a,w){ return a+(w.amount||0); }, 0), dl8 = anim('delta-'+room.code+'-'+handNo+'-'+i2, 'a-delta', 700, 2000); if(dl8.c && wnA>0) h += '<div class="delta'+dl8.c+'" style="'+dl8.s+'">+'+fmt(wnA)+'</div>'; }
     var tag = seatTag(room, s2, i2);
     if(tag) h += '<div class="tag">'+esc(tag)+'</div>';
     if(room.runout && room.runoutEq && room.runoutEq[i2]!=null) h += '<div class="eq"><i style="width:'+room.runoutEq[i2]+'%"></i><b>'+room.runoutEq[i2]+'%</b></div>';
@@ -4520,7 +4557,7 @@ function ibStage(room){
     var a1 = anim('ibl-'+room.code+'-'+hn, 'a-deal', 0, 550, 'card'), a2 = anim('ibh-'+room.code+'-'+hn, 'a-deal', 180, 550);
     h += '<div class="ibpost">'+card(ib.lo, {size:'md', cls:a1.c, style:'--fx:0;--fy:-0.2;'+a1.s})+'</div>';
     if(ib.mid){ var a3 = anim('ibm-'+room.code+'-'+hn, 'a-flip', 0, 600, 'flip'); h += '<div class="ibmid '+(ib.outcome||'')+'">'+card(ib.mid, {size:'md', cls:a3.c, style:a3.s})+'</div>'; }
-    else h += '<div class="ibmid">'+ghost('md')+'</div>';
+    else { var gap = Math.max(0, Math.abs(ib.hi.r - ib.lo.r) - 1); h += '<div class="ibmid">'+ghost('md')+'<span class="ibgap'+(gap===0?' none':'')+'">'+(gap===0?'NO GAP':'GAP '+gap)+'</span></div>'; }
     h += '<div class="ibpost">'+card(ib.hi, {size:'md', cls:a2.c, style:'--fx:0;--fy:-0.2;'+a2.s})+'</div>';
     h += '</div>';
     if(room.phase==='reveal') h += '<div class="banner ib '+(ib.outcome||'')+'" style="top:66%">'+esc(ibOutcomeText(room))+'</div>';

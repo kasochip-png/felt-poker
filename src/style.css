@@ -1179,3 +1179,28 @@ button.crx:active:not(:disabled){transform:scale(.97)}
 .cznotice .livedot{flex:none;background:#e8c46a;box-shadow:0 0 0 3px #e8c46a33}
 .cznotice button{flex:none;margin-left:4px;height:28px;padding:0 12px;border-radius:8px;border:1px solid #e8c46a66;background:#e8c46a1a;color:#f3e6c4;font:inherit;font-weight:700;cursor:pointer}
 .cznotice button:hover{background:#e8c46a33}
+
+/* ---- table polish (graphics pass) ---- */
+/* high-value chip tiers: 5K yellow, 25K teal, 100K plaque-grey */
+.chip.y{--c:#f2c21b;--edge:#9a7808}.chip.x{--c:#18b3a8;--edge:#0b6660}.chip.v{--c:#c9ccd6;--edge:#6d7280}
+/* showdown: losing cards fade back hard so the winning five pop */
+.card.dim .f{filter:brightness(.38) saturate(.35) grayscale(.3)}
+.card.hl .f{box-shadow:0 0 0 2px var(--gold2),0 0 26px #ffdf8acc,0 0 60px #ffd76e55,0 10px 20px #000a}
+/* dealer button glides to the next dealer */
+.a-dslide{animation:dslide .85s cubic-bezier(.3,.7,.2,1) both}
+@keyframes dslide{from{transform:translate(calc(-50% + var(--fx)*var(--pw)),calc(-50% + var(--fy)*var(--ph))) scale(1.15)}60%{transform:translate(-50%,-50%) scale(1.1)}to{transform:translate(-50%,-50%) scale(1)}}
+/* folded cards slide and spin to the muck */
+.a-muck{animation:muck .65s cubic-bezier(.4,0,.6,1) both;position:relative}
+@keyframes muck{from{transform:translate(0,0) rotate(0) scale(1);opacity:1}to{transform:translate(calc(var(--fx)*var(--tw)*.85),calc(var(--fy)*var(--th)*.85)) rotate(var(--mr)) scale(.55);opacity:0}}
+/* +chips popup over a winner */
+.seat .delta{position:absolute;left:50%;top:-14px;transform:translateX(-50%);font:900 20px Inter,system-ui,sans-serif;color:#7dffb4;text-shadow:0 0 12px #2fdc8a99,0 2px 4px #000c;white-space:nowrap;pointer-events:none;z-index:6}
+.a-delta{animation:delta 2s cubic-bezier(.2,.8,.2,1) both}
+@keyframes delta{0%{opacity:0;transform:translate(-50%,10px) scale(.6)}15%{opacity:1;transform:translate(-50%,-6px) scale(1.15)}30%{transform:translate(-50%,-10px) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-34px) scale(.95)}}
+/* turn timer: green, then amber, then pulsing red for the last seconds */
+.seat .tbar i{background:#66f0a8;animation-name:tbar,tcol;animation-timing-function:linear,linear;animation-fill-mode:both,both}
+@keyframes tcol{0%{background:#66f0a8}60%{background:#66f0a8}75%{background:#ffd166}86%{background:#ff6b5b;opacity:1}90%{opacity:.45}93%{opacity:1}96%{opacity:.45}100%{background:#ff3b3b;opacity:1}}
+.seat.turn .pod{transition:box-shadow .3s}
+html.lite .a-muck{animation-duration:.4s}
+.ibmid{position:relative}
+.ibgap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:4px 9px;border-radius:999px;background:#0b101acc;border:1px solid #e9bd5599;color:#ffe7a8;font:900 12px Inter,system-ui,sans-serif;letter-spacing:.08em;white-space:nowrap;box-shadow:0 4px 14px #000a}
+.ibgap.none{color:#ffb0a0;border-color:#ff6b5b99}
