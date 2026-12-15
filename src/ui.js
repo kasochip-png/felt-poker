@@ -1690,6 +1690,12 @@ function utilRow(room, me){
   }
   if(isComp(room) && !low && s.stack < room.settings.maxBuy && !(room.game==='poker' && room.phase==='hand' && s.inHand)) h += '<button class="ibtn" data-a="topup">+ Chips</button>';
   h += '<button class="ibtn" data-a="sitout">'+(s.sittingOut?'Sit back in':'Sit out')+'</button>';
+  if(!isComp(room)){   // idea #188: table votes
+    var pl = FE.pollOpen(room, now()), humans = room.seats.filter(function(x){ return x && !x.bot; }).length;
+    if(pl){ var mine = pl.yes.indexOf(MY_ID)>=0 ? 'y' : pl.no.indexOf(MY_ID)>=0 ? 'n' : '';
+      h += '<span class="pollrow"><b>'+esc(pl.q)+'</b> '+pl.yes.length+' yes · '+pl.no.length+' no of '+humans+' <button class="ibtn'+(mine==='y'?' on':'')+'" data-a="pollyes">Yes</button><button class="ibtn'+(mine==='n'?' on':'')+'" data-a="pollno">No</button></span>'; }
+    else if(humans>=2) h += '<button class="ibtn" data-a="pollmenu">Start a vote</button>';
+  }
   var hp = typeof CP!=='undefined' && CP.me && CP.me.look && CP.me.look.hand, hit = hp && window.FELT_SHOP && FELT_SHOP.BY[hp];
   h += '<div class="reacts">'+(hit?'<button class="rx rxprop" data-prop="'+esc(hp)+'" title="'+esc(hit.verb||hit.name)+'" aria-label="'+esc(hit.verb||hit.name)+'">'+ICO.s_hand+'</button>':'')+REACTS.map(function(r){ return '<button class="rx" data-rx="'+r+'" aria-label="React '+r+'">'+r+'</button>'; }).join('')+'</div>';
   h += '</div>';
@@ -2108,6 +2114,10 @@ function renderModal(room){
       h += '<div style="display:flex;flex-direction:column;gap:8px"><button class="btn gold" data-a="leavebot">Leave · a bot takes my seat</button><button class="btn ghost" data-a="leavefree">Leave and free the seat</button><button class="btn ghost" data-a="close">Stay</button></div>';
     } else h += '<div style="display:flex;flex-direction:column;gap:8px"><button class="btn gold" data-a="leavefree">Leave</button><button class="btn ghost" data-a="close">Stay</button></div>';
     h += '</div></div>';
+  } else if(m==='poll'){
+    h = '<div class="modal" data-a="close"><div class="box" data-stop="1"><h3>Start a vote</h3><p class="fine">Everyone seated gets '+FE.POLL_SECS+' seconds. More than half saying yes makes it happen.</p><div class="cbtns" style="flex-direction:column">';
+    Object.keys(FE.POLLS).forEach(function(k){ var P = FE.POLLS[k]; if(P.games.indexOf(room.game)<0) return; if(k==='bomb' && room.settings.bombEvery) return; if(k==='rebuys' && room.settings.rebuys===false) return; h += '<button class="btn ghost" data-a="pollgo" data-k="'+k+'">'+esc(P.q)+'</button>'; });
+    h += '<button class="btn ghost" data-a="close">Cancel</button></div></div></div>';
   } else if(m==='botpick'){
     h = botPicker(room);
   } else if(m==='proinfo'){
@@ -2195,6 +2205,9 @@ function onClick(e){
     case 'check': pokerDo('check'); break;
     case 'call': pokerDo('call'); break;
     case 'aofshove': pokerDo('allin'); break;
+    case 'pollmenu': L.modal='poll'; renderModal(room); break;
+    case 'pollyes': case 'pollno': { var yv = a==='pollyes'; act(function(cur, t){ return FE.pollVote(cur, MY_ID, yv, t); }); break; }
+    case 'pollgo': { var pk = el.getAttribute('data-k'); L.modal=null; renderModal(room); act(function(cur, t){ return FE.pollStart(cur, MY_ID, pk, t); }); break; }
     case 'cohost': { var cid = el.getAttribute('data-id'); act(function(cur){ if(cur.hostId!==MY_ID || isComp(cur)) return {error:'Only the host can pick co-hosts.'}; var C2 = (cur.cohosts||[]).slice(), ci = C2.indexOf(cid);
       if(ci>=0) C2.splice(ci,1); else { if(C2.length>=3) return {error:'Up to 3 co-hosts.'}; C2.push(cid); }
       cur.cohosts = C2; FE.logMsg(cur, '⁣'+cid+'⁣ '+(ci>=0?'is no longer a co-host.':'is now a co-host.')); return cur; }); break; }

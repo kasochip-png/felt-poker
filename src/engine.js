@@ -421,6 +421,42 @@ function applySeatChanges(st, now){
 }
 
 /* ================= ROOMS ================= */
+// idea #188: table votes. Any seated player can put a house rule to a vote; more than half of the seated people saying yes applies it.
+var POLL_SECS = 60, POLLS = {
+  blinds: {q:'Double the blinds?', games:['poker']},
+  bomb:   {q:'Turn bomb pots on (every 10th hand)?', games:['poker']},
+  bot:    {q:'Add a bot?', games:['poker','blackjack','inbetween']},
+  rebuys: {q:'Turn re-buys off (last one standing wins)?', games:['poker','blackjack','inbetween']}
+};
+function pollVoters(st){ return st.seats.filter(function(z){ return z && !z.bot; }).map(function(z){ return z.id; }); }
+function pollOpen(st, now){ return st.poll && !st.poll.done && (now - st.poll.at) < POLL_SECS*1000 ? st.poll : null; }
+function pollStart(st, id, kind, now){
+  if(st.settings.comp) return {error:'Votes are for casual tables.'};
+  var P = POLLS[kind]; if(!P || P.games.indexOf(st.game)<0) return {error:'That vote isn’t available here.'};
+  if(pollVoters(st).indexOf(id)<0) return {error:'Take a seat to start a vote.'};
+  if(pollOpen(st, now)) return {error:'A vote is already running.'};
+  if(kind==='bot' && firstEmpty(st)<0) return {error:'The table is full.'};
+  st.poll = {id:(st.poll ? st.poll.id : 0)+1, kind:kind, q:P.q, by:id, at:now, yes:[], no:[], done:false};
+  logMsg(st, seatName(st, findSeatOf(st, id))+' starts a vote: '+P.q);
+  return pollVote(st, id, true, now);
+}
+function pollVote(st, id, yes, now){
+  var p = pollOpen(st, now); if(!p) return {error:'No vote is running.'};
+  var V = pollVoters(st); if(V.indexOf(id)<0) return {error:'Only seated players vote.'};
+  p.yes = p.yes.filter(function(x){ return x!==id; }); p.no = p.no.filter(function(x){ return x!==id; });
+  (yes ? p.yes : p.no).push(id);
+  var need = Math.floor(V.length/2)+1;
+  if(p.yes.length >= need){ p.done = true; p.passed = true; pollApply(st, p.kind, now); logMsg(st, 'Vote passed ('+p.yes.length+' of '+V.length+'): '+p.q.replace(/\?$/,'')+'.'); }
+  else if(p.no.length > V.length - need){ p.done = true; p.passed = false; logMsg(st, 'Vote failed: '+p.q); }
+  return {state:st};
+}
+function pollApply(st, kind, now){
+  var S = st.settings;
+  if(kind==='blinds'){ S.smallBlind = Math.min(100000, (S.smallBlind||1)*2); S.bigBlind = Math.min(200000, (S.bigBlind||2)*2); }
+  else if(kind==='bomb') S.bombEvery = 10;
+  else if(kind==='rebuys'){ S.rebuys = false; S.botRebuy = false; }
+  else if(kind==='bot'){ var e = firstEmpty(st); if(e>=0){ var b = makeBot(st, now); if(st.game!=='poker') b.stack = S.startingStack||b.stack; st.seats[e] = b; } }
+}
 function freshRoom(game, code, host, hostName, settings, now){
   var st = {
     v:2, game:game, code:code, createdAt:now, updatedAt:now, hostId:host, phase:'lobby',
@@ -1576,7 +1612,7 @@ function ibBotDecide(st, i, rnd){
 }
 
 return {
-  RAISE_CAP:RAISE_CAP, IB_SEATS:IB_SEATS, ibStart:ibStart, ibTurn:ibTurn, ibOdds:ibOdds, ibLegal:ibLegal, ibAct:ibAct, ibNext:ibNext, ibTimeout:ibTimeout, ibDouble:ibDouble, isBomb:isBomb, capOf:capOf, aofOn:aofOn, BOMB_X:BOMB_X, ibDoubleOk:ibDoubleOk, ibAnteNow:ibAnteNow, ibAnte:ibAnte, IB_ANTE_EVERY:IB_ANTE_EVERY, ibBotDecide:ibBotDecide, ibActive:ibActive,
+  RAISE_CAP:RAISE_CAP, IB_SEATS:IB_SEATS, ibStart:ibStart, ibTurn:ibTurn, ibOdds:ibOdds, ibLegal:ibLegal, ibAct:ibAct, ibNext:ibNext, ibTimeout:ibTimeout, ibDouble:ibDouble, pollStart:pollStart, pollVote:pollVote, pollOpen:pollOpen, POLLS:POLLS, POLL_SECS:POLL_SECS, isBomb:isBomb, capOf:capOf, aofOn:aofOn, BOMB_X:BOMB_X, ibDoubleOk:ibDoubleOk, ibAnteNow:ibAnteNow, ibAnte:ibAnte, IB_ANTE_EVERY:IB_ANTE_EVERY, ibBotDecide:ibBotDecide, ibActive:ibActive,
   PROS:PROS, proOf:proOf, SKILLS:SKILLS, SKILL_P:SKILL_P, prePct:prePct, equityVsRanges:equityVsRanges, drawOuts:drawOuts, outsHelp:outsHelp, readOf:readOf, skillOf:skillOf, pickSkill:pickSkill, cycleSkill:cycleSkill, normLevel:normLevel, randInt:randInt, rand:rand, bjBotMove:bjBotMove,
   SUITS:SUITS, SUIT_SYMBOL:SUIT_SYMBOL, RANK_LABEL:RANK_LABEL, CATS:CATS, BOT_STYLES:BOT_STYLES,
   POKER_SEATS:POKER_SEATS, BJ_SEATS:BJ_SEATS,
