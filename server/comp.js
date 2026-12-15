@@ -12,6 +12,7 @@ const SCRATCH = require('../src/scratch.js');
 const REDDOG = require('../src/reddog.js');
 const PLINKO = require('../src/plinko.js');
 const VPOKER = require('../src/vpoker.js');
+const BACC = require('../src/baccarat.js');
 const STIMULUS = 10000;   // one-time chips for players who started before the 3D casino
 // Roulette (single zero). Bets: n (one number, 35 to 1), red/black/odd/even/low/high (1 to 1), d1-d3 dozens and c1-c3 columns (2 to 1).
 const RL_RED = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36];
@@ -632,6 +633,20 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       let bank; if (h.back) bank = await store.add(h.pid, h.back); else { const p = await store.get(h.pid); bank = p ? p.bank : null; }
       if (h.back - h.bet >= JACKPOT_RL) { const p = await store.get(h.pid); if (p) jackpot(socket, { name: p.name, game: 'vpoker', what: 'a ' + h.result.name + ' on video poker', win: h.back }); }
       cb && cb(vpView(h, { bank }));
+    }));
+    // Baccarat (idea #77): one coup per call; the server deals and settles at once
+    let lastBa = 0;
+    socket.on('comp.baccarat', wrap(async (m, cb) => {
+      if (!socket.pid) return fail(cb, 'signed_out');
+      const t = Date.now(); if (t - lastBa < 700) return fail(cb, 'One at a time.'); lastBa = t;
+      const bets = {}; let tot = 0;
+      for (const k of BACC.KINDS) { const v = Math.floor(+((m && m.bets && m.bets[k]) || 0)); if (!(v >= 0) || v > BACC.MAX) return fail(cb, 'Bad bet.'); if (v) { bets[k] = v; tot += v; } }
+      if (tot < BACC.MIN) return fail(cb, 'The minimum is ' + BACC.MIN + ' chips.'); if (tot > BACC.MAX) return fail(cb, 'The table limit is 10,000 a hand.');
+      const b0 = await store.add(socket.pid, -tot); if (b0 == null) return fail(cb, 'Not enough chips in your bank.');
+      const r = BACC.coup(n => crypto.randomInt(0, n)), back = BACC.settle(bets, r);
+      const bank = back ? await store.add(socket.pid, back) : b0;
+      if (back - tot >= JACKPOT_RL) { const p = await store.get(socket.pid); if (p) jackpot(socket, { name: p.name, game: 'baccarat', what: 'a ' + r.win + ' win at baccarat', win: back }); }
+      cb && cb({ player: r.player, banker: r.banker, pt: r.pt, bt: r.bt, win: r.win, bets, bet: tot, back, bank });
     }));
     // Scratch-off tickets (idea #113): the server draws the ticket and pays any win at once; the window just reveals it
     let lastSc = 0;

@@ -437,6 +437,7 @@ function czSheet(){
     h += '<button data-cz="updates">'+ICO.book+'<b>Update log</b><small>v'+CZ_VER+' · '+esc((CZ_V5?CZ_UPDATES[0]:CZ_UPDATES[1])[2])+(czUpdNew()?' <i class="czdot in"></i>':'')+'</small></button>';
     h += '<button data-cz="sound">'+ICO.bolt+'<b>Sound</b><small>'+(PREF.sound?'On':'Off')+'</small></button>';
     if(CP.me) h += '<button data-c="hilo">'+ICO.cards+'<b>Hi-Lo</b><small>Higher or lower · cash out any time</small></button>';
+    if(CP.me) h += '<button data-c="baccarat">'+ICO.cards+'<b>Baccarat</b><small>Player, Banker or Tie</small></button>';
     if(CP.me) h += '<button data-c="vpoker">'+ICO.cards+'<b>Video Poker</b><small>Jacks or Better · hold and draw</small></button>';
     if(CP.me) h += '<button data-c="reddog">'+ICO.cards+'<b>Red Dog</b><small>Will the next card land in between?</small></button>';
     if(CP.me) h += '<button data-c="plinko">'+ICO.cards+'<b>Plinko</b><small>Drop a chip · up to 290×</small></button>';
@@ -1428,6 +1429,48 @@ document.addEventListener('click', function(e){
   var t = e.target.closest('[data-vphold]'); if(t){ if(VP.busy || !VP.st || VP.st.done) return; var i = +t.getAttribute('data-vphold'); VP.holds[i] = !VP.holds[i]; sound('chip'); cRenderModal(); return; }
   t = e.target.closest('[data-vpbet]'); if(!t || VP.busy || (VP.st && !VP.st.done)) return;
   VP.bet = +t.getAttribute('data-vpbet'); cRenderModal();
+});
+
+/* ---------- Baccarat, Punto Banco (idea #77) ---------- */
+var BA = { chip:25, bets:{}, res:null, busy:false, shown:0, road:[] };
+function baTotal(){ var t=0; for(var k in BA.bets) t += BA.bets[k]||0; return t; }
+function baSpot(k, label, sub){ var a = BA.bets[k]||0, win = BA.res && BA.shown>=9 && BA.res.win===k; return '<button class="baspot ba-'+k+(win?' win':'')+'" data-ba="'+k+'"'+(BA.busy?' disabled':'')+'><b>'+label+'</b><small>'+sub+'</small>'+(a?rlChip(a):'')+'</button>'; }
+function baHand(cards, n){ var h = '<div class="rdpair">'; for(var i=0;i<3;i++){ if(i<cards.length && i<n) h += card(cards[i]); else if(i<2) h += card(null); } return h+'</div>'; }
+function baccaratHTML(err){
+  var bank = CP.me ? CP.me.player.bank : 0, R = BA.res, tot = baTotal();
+  var h = '<h3>Baccarat</h3><p class="hint">Bet on the hand that ends closest to 9: Player, Banker, or a Tie. The dealer follows the drawing rules for you.</p>'+err;
+  if(R){
+    var pn = Math.min(R.player.length, BA.shown<=4 ? Math.ceil(BA.shown/2) : 2 + (BA.shown>=5 && R.player.length>2 ? 1 : 0));
+    var bn = Math.min(R.banker.length, BA.shown<=4 ? Math.floor(BA.shown/2) : 2 + (BA.shown>=6 && R.banker.length>2 ? 1 : 0));
+    h += '<div class="warrow"><div><small>Player'+(BA.shown>=9?' · '+R.pt:'')+'</small>'+baHand(R.player, pn)+'</div><div><small>Banker'+(BA.shown>=9?' · '+R.bt:'')+'</small>'+baHand(R.banker, bn)+'</div></div>';
+    if(BA.shown>=9) h += '<div class="warmsg">'+(R.win==='tie' ? 'Tie, '+R.pt+' all.' : (R.win==='player'?'Player':'Banker')+' wins, '+Math.max(R.pt,R.bt)+' to '+Math.min(R.pt,R.bt)+'.')+' '+(R.back ? 'Paid '+fmt(R.back)+'.' : 'No win.')+'</div>';
+  }
+  h += '<div class="baspots">'+baSpot('player','PLAYER','1 to 1')+baSpot('tie','TIE','8 to 1')+baSpot('banker','BANKER','0.95 to 1')+'</div>';
+  if(BA.road.length) h += '<div class="rllast baroad">'+BA.road.slice(0,24).map(function(w){ return '<i class="br-'+w+'">'+w.charAt(0).toUpperCase()+'</i>'; }).join('')+'</div>';
+  h += '<div class="rlchips">'+[10,25,100,500,1000].map(function(v){ return '<button class="rlpick'+(BA.chip===v?' on':'')+'" data-bachip="'+v+'"'+(v>bank?' disabled':'')+'>'+rlChip(v)+'</button>'; }).join('')+'</div>';
+  h += '<div class="cbtns"><button class="btn gold" data-c="badeal"'+(BA.busy||tot<10||tot>bank?' disabled':'')+'>'+(tot?'Deal · '+fmt(tot):'Place a bet')+'</button><button class="btn ghost" data-c="baclear"'+(BA.busy||!tot?' disabled':'')+'>Clear</button><button class="btn ghost" data-c="close">Close</button></div>';
+  h += '<p class="fine">Bank '+fmt(bank)+'. Fresh 8-deck shoe each hand. Banker wins pay 5% commission. On a tie, Player and Banker bets come back. Your bets stay down for the next hand. Table limit 10,000.</p>';
+  return h;
+}
+function baDeal(){
+  var tot = baTotal(); if(BA.busy || tot < 10) return;
+  BA.busy = true; BA.res = null; BA.shown = 0; CP.err=''; cRenderModal();
+  cCall('comp.baccarat', {bets:BA.bets}).then(function(r){
+    if(CP.me) CP.me.player.bank = r.bank - r.back; BA.res = r;
+    var steps = [1,2,3,4]; if(r.player.length>2) steps.push(5); if(r.banker.length>2) steps.push(6); steps.push(9);
+    var i = 0; (function nx(){ BA.shown = steps[i++]; sound(BA.shown>=9 ? (r.back>r.bet ? 'win' : r.back ? 'chip' : 'lose') : 'flip');
+      if(BA.shown>=9){ BA.busy = false; if(CP.me) CP.me.player.bank = r.bank; BA.road.unshift(r.win); if(BA.road.length>60) BA.road.pop(); if(baTotal() > r.bank) BA.bets = {}; }
+      if(CP.modal==='baccarat') cRenderModal(); if(i < steps.length) setTimeout(nx, 420); })();
+  }).catch(function(e){ BA.busy=false; CP.err=(e&&e.message)||'Couldn’t deal.'; cRenderModal(); });
+}
+document.addEventListener('click', function(e){
+  if(!e.target.closest || BA.busy) return;
+  var t = e.target.closest('[data-bachip]'); if(t){ BA.chip = +t.getAttribute('data-bachip'); cRenderModal(); return; }
+  t = e.target.closest('[data-ba]'); if(!t) return;
+  var k = t.getAttribute('data-ba'), bank = CP.me ? CP.me.player.bank : 0;
+  if(baTotal() + BA.chip > bank){ CP.err='Not enough chips for that.'; cRenderModal(); return; }
+  if(baTotal() + BA.chip > 10000){ CP.err='The table limit is 10,000 a hand.'; cRenderModal(); return; }
+  BA.bets[k] = (BA.bets[k]||0) + BA.chip; CP.err=''; sound('chip'); cRenderModal();
 });
 
 /* ---------- Practice (ideas #76 and #70): card-counting trainer and a "who wins?" quiz. Free, no chips, this device only ---------- */

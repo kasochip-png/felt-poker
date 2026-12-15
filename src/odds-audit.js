@@ -94,6 +94,13 @@ console.log('VIDEO POKER, Jacks or Better 8/5 (hand names checked, simple strate
     V.draw(h, hold); bet += 10; back += h.back; }
   ok(back / bet > 0.90 && back / bet < 0.985, 'simple strategy pays back 90 to 98.5%: ' + (back / bet * 100).toFixed(2) + '%'); }
 
+console.log('BACCARAT (8 decks, standard drawing rules)');
+{ const B = require('./baccarat.js'); let P = 0, Bk = 0, T = 0, n = { player: 0, banker: 0, tie: 0 }; const M = 600000;
+  for (let i = 0; i < M; i++) { const r = B.coup(k => ri(k)); n[r.win]++; P += B.settle({ player: 100 }, r); Bk += B.settle({ banker: 100 }, r); T += B.settle({ tie: 100 }, r); }
+  near(n.banker / M, 0.4586, 0.003, 'Banker wins'); near(n.player / M, 0.4462, 0.003, 'Player wins'); near(n.tie / M, 0.0952, 0.002, 'ties');
+  near(1 - P / M / 100, 0.0124, 0.004, 'Player edge'); near(1 - Bk / M / 100, 0.0106, 0.004, 'Banker edge (5% commission)'); near(1 - T / M / 100, 0.1436, 0.02, 'Tie edge');
+  ok(B.bankerDraws(3, 8) === false && B.bankerDraws(6, 6) === true && B.bankerDraws(6, -1) === false && B.bankerDraws(5, -1) === true && B.bankerDraws(4, 1) === false, 'banker tableau spot checks'); }
+
 console.log('SCRATCH-OFFS (nine panels, three of a kind wins)');
 { const SC = require('./scratch.js'); let paid = 0, back = 0, wins = 0, bad = 0; const M = 400000;
   for (let n = 0; n < M; n++) { const t = SC.ticket(100, k => ri(k)); paid += 100; back += t.win; if (t.win) wins++;
