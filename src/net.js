@@ -29,7 +29,7 @@
   function note(ms){
     rtts.push(ms); if(rtts.length>4) rtts.shift(); rtt = ms;
     var worst = Math.max.apply(null, rtts), med = rtts.slice().sort(function(a,b){ return a-b; })[rtts.length>>1];
-    var el = document.getElementById('netSlow'), bad = rtts.length >= 2 && (med > 280 || worst > 2500);
+    var el = document.getElementById('netSlow'), bad = rtts.length >= 3 && (med > 450 || worst > 3000);
     if(bad && !el){ el = document.createElement('div'); el.id = 'netSlow'; el.className = 'net-slow'; document.body.appendChild(el); }
     if(el){ if(!bad) el.remove(); else el.textContent = 'Slow connection · '+(med>=9999?'no reply':med+' ms'); }
   }
