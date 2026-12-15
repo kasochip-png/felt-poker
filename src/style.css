@@ -1325,6 +1325,12 @@ html.cs-drama .a-deal,html.cs-drama .a-dealdown{animation-duration:.94s}html.cs-
 html.hidecards .seat.myseat .hole,html.hidecards .me .myhand{filter:blur(9px) brightness(.6)}
 [data-bg=oled] body{background:#000}
 .czlimnow{text-align:center;margin:6px 0 10px}.czlimrow{display:flex;gap:8px;margin:6px 0 10px}.czlimrow input{flex:1;min-width:0}
+/* Pai Gow Poker */
+.pgcards{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:4px 0 8px}
+.pgpick .pgc{background:none;border:0;padding:0;cursor:pointer;border-radius:8px;transition:transform .12s}
+.pgpick .pgc.on{transform:translateY(-10px);box-shadow:0 0 0 2px var(--gold,#e6c15a);border-radius:8px}
+.pgsplit{margin:4px 0}.pgsplit small{display:block;text-align:center;opacity:.8}
+.card.s-j .f{color:#7a3fd0}.card.s-j .s{font-size:9px;letter-spacing:1px}
 .rlfavs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
 .rlfav{display:inline-flex;align-items:center;gap:2px}
 .rlfavx{background:none;border:0;color:var(--dim);font-size:16px;cursor:pointer;padding:0 4px}

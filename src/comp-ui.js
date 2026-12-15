@@ -161,6 +161,10 @@ document.addEventListener('click', function(e){
   if(c==='tcp'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; CP.err=''; CP.modal='tcp'; cRenderModal(); return; }
   if(c==='tcdeal'){ tcGo('deal'); return; }
   if(c==='tcplay'){ tcGo('play'); return; }
+  if(c==='paigow'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; CP.err=''; CP.modal='paigow'; cRenderModal(); return; }
+  if(c==='pgdeal'){ pgGo('deal'); return; }
+  if(c==='pgplay'){ pgGo('set'); return; }
+  if(c==='pghouse'){ pgGo('house'); return; }
   if(c==='tcfold'){ tcGo('fold'); return; }
   if(c==='crash'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; CP.err=''; CP.modal='crash'; cRenderModal(); return; }
   if(c==='chgo'){ chGo(); return; }
@@ -366,6 +370,8 @@ function cRenderModal(){
     h += gamesHTML();
   } else if(m==='sicbo'){
     h += sicboHTML(err);
+  } else if(m==='paigow'){
+    h += paigowHTML(err);
   } else if(m==='tcp'){
     h += tcpHTML(err);
   } else if(m==='crash'){

@@ -280,4 +280,16 @@ console.log('IN-BETWEEN MERCY RULE (a post costs the bet once, so the odds shown
   near(lower / k, 1, 0, 'mercy odds never pay more than the normal odds');
   near(edgeM / k, 0.07, 0.03, 'house edge with the mercy rule (5% plus rounding down)'); near(edgeN / k, 0.07, 0.03, 'house edge with the normal rule');
   near(cost, 10 * Math.round(cost / 10), 0, 'a mercy post costs exactly the bet'); }
+console.log('PAI GOW POKER (house way vs house way, ties to the dealer, 5% commission)');
+{ const P = require('./paigow.js'); let net = 0, w = 0, l = 0, bad = 0, n = 0; const M = 20000, rnd = k => ri(k);
+  for (let t = 0; t < M; t++) { const d = P.deal(rnd), y = P.houseWay(d.you), dl = P.houseWay(d.dealer);
+    if (!y.ok || !dl.ok) bad++; const r = P.settle(y, dl, 20); net += r.back - 20; if (r.outcome === 'win') w++; if (r.outcome === 'lose') l++; n++; }
+  ok(bad === 0, 'the house way always sets a legal hand (' + bad + ' bad)');
+  near(-net / (20 * n), 0.0266, 0.012, 'house edge playing the house way'); console.log('  win ' + (w / n * 100).toFixed(1) + '%, lose ' + (l / n * 100).toFixed(1) + '%');
+  const A = s => ({ r: 14, s }), five = P.eval5([A('s'), A('h'), A('d'), A('c'), { r: 0, s: 'j' }]), sf = P.eval5([{ r: 14, s: 's' }, { r: 13, s: 's' }, { r: 12, s: 's' }, { r: 11, s: 's' }, { r: 10, s: 's' }]);
+  ok(five > sf, 'Five Aces beats a royal flush');
+  const wheel = P.eval5([{ r: 14, s: 's' }, { r: 2, s: 'h' }, { r: 3, s: 'd' }, { r: 4, s: 'c' }, { r: 5, s: 's' }]), six = P.eval5([{ r: 2, s: 's' }, { r: 3, s: 'h' }, { r: 4, s: 'd' }, { r: 5, s: 'c' }, { r: 6, s: 's' }]);
+  ok(wheel < six, 'A-2-3-4-5 is the lowest straight');
+  ok(P.settle({ hv: 5, lv: 5 }, { hv: 5, lv: 5 }, 20).outcome === 'lose', 'copies go to the dealer');
+  ok(P.settle({ hv: 9, lv: 9 }, { hv: 5, lv: 5 }, 100).back === 195, 'a 100 win pays 95 after commission'); }
 console.log(fails ? '\n' + fails + ' FAILED' : '\nALL CHECKS PASSED'); process.exit(fails ? 1 : 0);

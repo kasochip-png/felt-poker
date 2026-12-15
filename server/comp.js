@@ -16,6 +16,7 @@ const BACC = require('../src/baccarat.js');
 const SICBO = require('../src/sicbo.js');
 const KENO = require('../src/keno.js');
 const TCP = require('../src/tcp.js');
+const PAIGOW = require('../src/paigow.js');
 const LIR = require('../src/letitride.js');
 const UTH = require('../src/uth.js');
 const CRASH = require('../src/crash.js');
@@ -468,7 +469,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   }
   // which events stake new chips (string = only that act starts a new hand; 'bets' = only when new craps bets go down)
   const WAGER = { slot: 1, roulette: 1, plinko: 1, baccarat: 1, sicbo: 1, keno: 1, scratch: 1, buyin: 1, topup: 1, quick: 1, create: 1,
-    war: 'deal', hilo: 'start', reddog: 'deal', vpoker: 'deal', tcp: 'deal', lir: 'deal', uth: 'deal', crash: 'start', craps: 'bets' };
+    war: 'deal', hilo: 'start', reddog: 'deal', vpoker: 'deal', tcp: 'deal', lir: 'deal', uth: 'deal', crash: 'start', craps: 'bets', paigow: 'deal' };
   function isWager(ev, m) {
     if (!ev.startsWith('comp.')) return false;
     const g = ev.slice(5), w = WAGER[g]; if (!w) return false;
@@ -838,6 +839,36 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const h = ch, out = await chSettle(r);
       if (out.win - h.bet >= JACKPOT_RL) { const p = await store.get(socket.pid); if (p) jackpot(socket, { name: p.name, game: 'crash', what: out.m.toFixed(2) + 'x at Crash', win: out.win }); }
       cb && cb(out);
+    }));
+    // Pai Gow Poker (idea #78): seven cards each; you split yours into High (5) and Low (2), the dealer sets by the house way
+    let lastPg = 0, pg = null;
+    const pgView = s => ({ hi: s.hi, lo: s.lo, low: s.low, hiName: PAIGOW.name5(s.hv), loName: PAIGOW.name2(s.lv) });
+    const pgEnd = async (h, you) => {
+      pg = null; const dl = PAIGOW.houseWay(h.dealer), r = PAIGOW.settle(you, dl, h.bet);
+      const bank = await store.add(h.pid, r.back);
+      return Object.assign(r, { bet: h.bet, you: pgView(you), dealer: Object.assign(pgView(dl), { seven: h.dealer }), bank });
+    };
+    socket.on('disconnect', () => { if (pg) { const h = pg; pg = null; pgEnd(h, PAIGOW.houseWay(h.you)).catch(() => {}); } });
+    socket.on('comp.paigow', wrap(async (m, cb) => {
+      if (!socket.pid) return fail(cb, 'signed_out');
+      const act = String((m && m.act) || ''), t = Date.now();
+      if (t - lastPg < 400) return fail(cb, 'One at a time.'); lastPg = t;
+      if (act === 'deal') {
+        if (pg) return fail(cb, 'Set this hand first.');
+        const bet = PAIGOW.BETS.includes(+m.bet) ? +m.bet : 0; if (!bet) return fail(cb, 'Pick a bet.');
+        const b0 = await store.add(socket.pid, -bet); if (b0 == null) return fail(cb, 'Not enough chips in your bank.');
+        const d = PAIGOW.deal(n => crypto.randomInt(0, n)); pg = { pid: socket.pid, bet, you: d.you, dealer: d.dealer };
+        return cb && cb({ you: d.you, house: PAIGOW.houseWay(d.you).low, bet, bank: b0 });
+      }
+      if (!pg) return fail(cb, 'Deal a hand first.');
+      if (act !== 'set') return fail(cb, 'Unknown move.');
+      const lo = Array.isArray(m.low) ? m.low.map(x => x | 0) : [];
+      if (lo.length !== 2 || lo[0] === lo[1] || lo.some(x => x < 0 || x > 6)) return fail(cb, 'Pick two cards for your Low hand.');
+      const you = PAIGOW.split(pg.you, lo.sort((a, b) => a - b));
+      if (!you.ok) return fail(cb, 'Your High hand has to beat your Low hand. Try another pair, or tap House way.');
+      const r = await pgEnd(pg, you);
+      if (r.back - r.bet >= JACKPOT_RL) { const p = await store.get(socket.pid); if (p) jackpot(socket, { name: p.name, game: 'paigow', what: 'a Pai Gow win', win: r.back }); }
+      cb && cb(r);
     }));
     // Scratch-off tickets (idea #113): the server draws the ticket and pays any win at once; the window just reveals it
     let lastSc = 0;

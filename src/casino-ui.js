@@ -1593,6 +1593,54 @@ document.addEventListener('click', function(e){
   t = e.target.closest('[data-tcpp]'); if(t){ TC.pp = +t.getAttribute('data-tcpp'); cRenderModal(); }
 });
 
+/* ---------- Pai Gow Poker (idea #78, solo): split seven cards into High (5) and Low (2) ---------- */
+var PG = { bet:20, hand:null, low:[], res:null, busy:false };
+function pgCard(c, o){
+  o = o || {};
+  if(c && c.r === 0) return '<div class="card '+(o.size||'md')+' s-j pgjoker'+(o.cls||'')+'"><div class="f"><div class="r">★</div><div class="s">JOKER</div><div class="big">★</div></div><div class="b"></div></div>';
+  return card(c, o);
+}
+function pgRow(cs){ return '<div class="pgcards">'+(cs||[]).map(function(c){ return pgCard(c, {size:'md'}); }).join('')+'</div>'; }
+function paigowHTML(err){
+  var bank = CP.me ? CP.me.player.bank : 0, H = PG.hand, R = PG.res, P = window.FELT_PAIGOW, BETS = P ? P.BETS : [20,40,100,200,500,1000];
+  var h = '<h3>Pai Gow Poker</h3><p class="hint">Split seven cards into a five-card High hand and a two-card Low hand. Beat the dealer with both to win.</p>'+err;
+  if(R){
+    h += '<div class="pgsplit"><small>Dealer · High: '+esc(R.dealer.hiName)+'</small>'+pgRow(R.dealer.hi)+'<small>Dealer · Low: '+esc(R.dealer.loName)+'</small>'+pgRow(R.dealer.lo)+'</div>';
+    h += '<div class="pgsplit"><small>You · High: '+esc(R.you.hiName)+(R.high==='you'?' ✓':'')+'</small>'+pgRow(R.you.hi)+'<small>You · Low: '+esc(R.you.loName)+(R.low==='you'?' ✓':'')+'</small>'+pgRow(R.you.lo)+'</div>';
+    var net = R.back - R.bet, M = {win:'You won both hands.', push:'You won one hand each. Push.', lose:'The dealer won both hands.'};
+    h += '<div class="warmsg">'+M[R.outcome]+' '+(net>0?'+'+fmt(net):net<0?'−'+fmt(-net):'Even.')+'</div>';
+  }
+  if(H){
+    var lowSet = PG.low.length===2, ok = true, hiN = '', loN = '';
+    if(P && lowSet){ var s = P.split(H.you, PG.low.slice().sort(function(a,b){return a-b;})); ok = s.ok; hiN = P.name5(s.hv); loN = P.name2(s.lv); }
+    h += '<small>Your seven cards. Tap two for your Low hand.</small><div class="pgcards pgpick">'+H.you.map(function(c,i){ var on = PG.low.indexOf(i)>=0; return '<button class="pgc'+(on?' on':'')+'" data-pgi="'+i+'">'+pgCard(c, {size:'md'})+'</button>'; }).join('')+'</div>';
+    h += '<p class="fine">'+(lowSet ? 'High: '+esc(hiN)+' · Low: '+esc(loN)+(ok?'':' · High has to beat Low') : 'Pick '+(2-PG.low.length)+' more for Low.')+'</p>';
+    h += '<div class="cbtns"><button class="btn gold" data-c="pgplay"'+(PG.busy||!lowSet||!ok?' disabled':'')+'>Play</button><button class="btn ghost" data-c="pghouse"'+(PG.busy?' disabled':'')+'>House way</button></div>';
+  } else {
+    h += '<div class="tclbl">Bet</div><div class="sbets">'+BETS.map(function(b){ return '<button class="sbet'+(PG.bet===b?' on':'')+'" data-pgbet="'+b+'"'+(b>bank||PG.busy?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
+    h += '<div class="cbtns"><button class="btn gold" data-c="pgdeal"'+(PG.busy||PG.bet>bank?' disabled':'')+'>Deal · '+fmt(PG.bet)+'</button><button class="btn ghost" data-c="close">Close</button></div>';
+  }
+  h += '<p class="fine">Bank '+fmt(bank)+'. Win both hands: paid 1 to 1 less 5%. Win one: push. Ties go to the dealer. The joker is an Ace, or fills a straight or flush. If you close mid-hand, it sets your hand the house way.</p>';
+  return h;
+}
+function pgGo(act){
+  if(PG.busy) return;
+  if(act==='house'){ if(PG.hand){ PG.low = PG.hand.house.slice(); cRenderModal(); } return; }
+  PG.busy = true; CP.err=''; cRenderModal();
+  cCall('comp.paigow', act==='deal' ? {act:'deal', bet:PG.bet} : {act:'set', low:PG.low}).then(function(r){
+    PG.busy = false; if(CP.me) CP.me.player.bank = r.bank;
+    if(act==='deal'){ PG.hand = r; PG.low = []; PG.res = null; sound('chip'); }
+    else { PG.hand = null; PG.low = []; PG.res = r; sound(r.outcome==='win' ? 'win' : 'chip'); }
+    cRenderModal();
+  }).catch(function(e){ PG.busy=false; CP.err=(e&&e.message)||'Couldn’t deal.'; cRenderModal(); });
+}
+document.addEventListener('click', function(e){
+  if(!e.target.closest || PG.busy) return;
+  var t = e.target.closest('[data-pgbet]'); if(t){ PG.bet = +t.getAttribute('data-pgbet'); cRenderModal(); return; }
+  t = e.target.closest('[data-pgi]'); if(t && PG.hand){ var i = +t.getAttribute('data-pgi'), k = PG.low.indexOf(i);
+    if(k>=0) PG.low.splice(k,1); else { if(PG.low.length>=2) PG.low.shift(); PG.low.push(i); } cRenderModal(); }
+});
+
 /* ---------- Crash (idea #116, solo): cash out before the multiplier crashes ---------- */
 var CH = { bet:10, auto:0, run:null, res:null, busy:false, tick:null, poll:null, hist:[] };
 function chM(){ if(!CH.run) return 1; return window.FELT_CRASH ? FELT_CRASH.multAt(Date.now() - CH.run.at) : 1; }
@@ -1747,6 +1795,7 @@ function gmTiles(){ return [
   ['plinko', '<button data-c="plinko">'+ICO.cards+'<b>Plinko</b><small>Drop a chip · up to 290×</small></button>'],
   ['scratch', '<button data-c="scratch">'+ICO.cards+'<b>Scratch-offs</b><small>Match three · up to 500×</small></button>'],
   ['sicbo', '<button data-c="sicbo">'+ICO.cards+'<b>Sic Bo</b><small>Three dice · Big, Small, totals</small></button>'],
+  ['paigow', '<button data-c="paigow">'+ICO.cards+'<b>Pai Gow Poker</b><small>Split seven cards into High and Low</small></button>'],
   ['tcp', '<button data-c="tcp">'+ICO.cards+'<b>Three Card Poker</b><small>Beat the dealer’s three cards · Pair Plus</small></button>'],
   ['crash', '<button data-c="crash">'+ICO.cards+'<b>Crash</b><small>Cash out before the rocket crashes</small></button>'],
   ['uth', '<button data-c="uth">'+ICO.cards+'<b>Ultimate Hold’em</b><small>Hold’em against the dealer · Trips</small></button>'],
