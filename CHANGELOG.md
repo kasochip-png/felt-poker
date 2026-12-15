@@ -8,6 +8,7 @@ The same notes appear in the game under **Menu → Update log**.
 - Report a bug: Menu → Report a bug (signed in or guest, 5 per hour). Saved to felt_bugs (Postgres) or the bank file, logged as BUG REPORT, readable at /bugs?key=ADMIN_KEY when ADMIN_KEY is set.
 - e2e/live-server.js checks all of this with no browser.
 - New games: Casino War, Hi-Lo, Red Dog, Baccarat, Sic Bo, Keno, Three Card Poker, Let It Ride, Ultimate Texas Hold'em, Crash, Video Poker (Jacks or Better), Plinko and Scratch-offs (Menu → More games, real bank).
+- Blackjack: three wins in a row lights up your seat with a 🔥 streak count.
 - Boutique: a wish list that tells you when you can afford an item.
 - Settings: choose a sound pack (Classic, Arcade, Minimal or Wood and clay).
 - Practice: an Opening chart of hands to raise from each seat.

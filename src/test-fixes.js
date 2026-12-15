@@ -75,6 +75,14 @@ if(ch.phase==='playing'){
   ch.seats.forEach(function(z,zi){ if(z && z.hands) z.hands.forEach(function(hh){ hh.done=true; }); });
   FE.bjSettle(ch, 0); ok(th.result==='win' && ch.seats[ts].stack===st0+20, 'Charlie beats a dealer 19 even though 16 < 19');
 }
+// idea #92: winning rounds in a row at blackjack (win adds one, push keeps it, loss ends it)
+(function(){
+  function round(b, mine, dealer){ b.seats.forEach(function(z){ if(z){ z.hands=[{cards:mine.slice(), bet:10, done:true, bj:false, result:null}]; } }); b.dealer.cards = dealer.slice(); FE.bjSettle(b, 0); return b.seats[0].stats.streak; }
+  var b = bjRoom(2); b = FE.bjStartBetting(b,0).state;
+  var w = [C(10),C(9,'h')], d18 = [C(10,'d'),C(8,'c')], d19 = [C(10,'d'),C(9,'c')], d20 = [C(10,'d'),C(10,'c')];
+  var a1 = round(b, w, d18), a2 = round(b, w, d18), a3 = round(b, w, d18), a4 = round(b, w, d19), a5 = round(b, w, d20);
+  ok(a1===1 && a2===2 && a3===3 && a4===3 && a5===0, 'blackjack win streak counts wins, keeps on a push and resets on a loss: '+[a1,a2,a3,a4,a5].join());
+})();
 function ibPost(mercy){
   var M = FE.freshRoom('inbetween','IB','h0','P0',{startingStack:1000, ante:10, mercy:mercy},0);
   M.seats[1]=FE.newSeat({id:'h1',name:'P1',stack:1000}); FE.ibStart(M,0);

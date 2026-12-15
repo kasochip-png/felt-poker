@@ -1495,8 +1495,10 @@ function bjStage(room){
     }
     var isMe = i===me, turn = room.phase==='playing' && room.turn.seat===i;
     var won = room.phase==='settled' && R && R.summary.some(function(x){ return x.seat===i && x.net>0; });
-    h += '<div data-si="'+i+'" class="seat'+(turn?' turn':'')+(won?' win':'')+(s.sittingOut?' out':'')+'" style="left:'+p.x+'%;top:'+p.y+'%">';
+    var hot = s.stats && s.stats.streak>=3;   // idea #92: gold flame after 3 winning rounds in a row
+    h += '<div data-si="'+i+'" class="seat'+(turn?' turn':'')+(won?' win':'')+(hot?' hot':'')+(s.sittingOut?' out':'')+'" style="left:'+p.x+'%;top:'+p.y+'%"'+(hot?' title="'+s.stats.streak+' wins in a row"':'')+'>';
     h += seatBubbles(room, s, i);
+    if(hot) h += '<div class="hotbadge">🔥 '+s.stats.streak+'</div>';
     if(s.hands && s.hands.length && room.phase!=='betting'){
       var pi = players.indexOf(i);
       h += '<div class="bjhands">';

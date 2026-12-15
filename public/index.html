@@ -1311,6 +1311,10 @@ html.legible body,html.legible button,html.legible input,html.legible select,htm
 .chbox.boom .chm{color:#ff8a7a}
 .chbox.won .chm{color:#8fe3a8}
 .chsub{margin-top:6px;color:var(--dim);font-size:12.5px}
+.seat.hot::before{content:'';position:absolute;left:50%;top:50%;width:120px;height:120px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(255,170,40,.35),rgba(255,120,20,0) 65%);animation:hotpulse 1.6s ease-in-out infinite;pointer-events:none;z-index:-1}
+@keyframes hotpulse{0%,100%{opacity:.6;transform:translate(-50%,-50%) scale(.92)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}}
+html.lite .seat.hot::before{animation:none}
+.hotbadge{position:absolute;left:50%;top:-14px;transform:translateX(-50%);font:800 10px/1 Inter,system-ui,sans-serif;color:#ffd27a;background:#2a1606;border:1px solid #ff9a2a;border-radius:9px;padding:3px 6px;white-space:nowrap;z-index:4}
 .rlfavs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
 .rlfav{display:inline-flex;align-items:center;gap:2px}
 .rlfavx{background:none;border:0;color:var(--dim);font-size:16px;cursor:pointer;padding:0 4px}
@@ -3068,6 +3072,8 @@ function bjSettle(st, now){
       s.stack += h.payout; net += h.payout - h.bet;
     });
     if(net>0){ s.stats.won++; s.stats.best=Math.max(s.stats.best, net); }
+    // idea #92: winning rounds in a row (a push keeps the streak, a loss ends it)
+    s.stats.streak = net>0 ? (s.stats.streak||0)+1 : net<0 ? 0 : (s.stats.streak||0);
     summary.push({seat:i, net:net});
     logMsg(st, seatName(st,i)+(net>0?' wins '+fmt(net):net<0?' loses '+fmt(-net):' pushes')+'.');
   });
@@ -4785,8 +4791,10 @@ function bjStage(room){
     }
     var isMe = i===me, turn = room.phase==='playing' && room.turn.seat===i;
     var won = room.phase==='settled' && R && R.summary.some(function(x){ return x.seat===i && x.net>0; });
-    h += '<div data-si="'+i+'" class="seat'+(turn?' turn':'')+(won?' win':'')+(s.sittingOut?' out':'')+'" style="left:'+p.x+'%;top:'+p.y+'%">';
+    var hot = s.stats && s.stats.streak>=3;   // idea #92: gold flame after 3 winning rounds in a row
+    h += '<div data-si="'+i+'" class="seat'+(turn?' turn':'')+(won?' win':'')+(hot?' hot':'')+(s.sittingOut?' out':'')+'" style="left:'+p.x+'%;top:'+p.y+'%"'+(hot?' title="'+s.stats.streak+' wins in a row"':'')+'>';
     h += seatBubbles(room, s, i);
+    if(hot) h += '<div class="hotbadge">🔥 '+s.stats.streak+'</div>';
     if(s.hands && s.hands.length && room.phase!=='betting'){
       var pi = players.indexOf(i);
       h += '<div class="bjhands">';
