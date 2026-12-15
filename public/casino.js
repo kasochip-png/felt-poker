@@ -1984,11 +1984,11 @@ function backdrop(game, code) {
   if (t) t.traverse(o => { if (o.userData.prop && o.visible) { o.visible = false; bd.hidden.push(o); } });
   camAnim = null; cam.position.copy(pos); cam.fov = tall ? 62 : 46; applyInset(); bdAim(1);
   // back the camera off until the whole table (chairs included) fits above the controls at the bottom
-  if (t) { const back = pos.clone().sub(aim).normalize().multiplyScalar(0.2), v = new THREE.Vector3(), pts = (t.userData.seats || []).map(([sx, sz]) => { const w = new THREE.Vector3(sx, 0, sz).applyMatrix4(t.userData.P); return [w.x, w.z]; });
+  if (t) { const back = pos.clone().sub(aim).normalize().multiplyScalar(0.2), v = new THREE.Vector3(), pts = (t.userData.seats || []).map(([sx, sz]) => { const w = new THREE.Vector3(sx, 0, sz).applyMatrix4(t.userData.P); return [w.x, w.z]; }).sort((a, b) => a[1] - b[1]).slice(0, -1);   // your own seat (the nearest) may sit under the controls; framing it pushed the camera far back
     // keep every seat above the controls docked at the bottom (about 300px on a desktop screen)
     const lim = tall ? 56 : Math.max(48, Math.min(64, 100 * (1 - 250 / Math.max(500, innerHeight)) - 2));
     for (let k = 0; k < 70; k++) { cam.updateMatrixWorld(); let ok = true;
-      for (const [x, z] of pts) { v.set(x, 1, z).project(cam); const sx = (v.x + 1) * 50, sy = (1 - v.y) * 50; if (sx < (tall ? 1 : 6) || sx > (tall ? 99 : 94) || sy < 12 || sy > lim) ok = false; }
+      for (const [x, z] of pts) { v.set(x, 1, z).project(cam); const sx = (v.x + 1) * 50, sy = (1 - v.y) * 50; if (sx < (tall ? 1 : 3) || sx > (tall ? 99 : 97) || sy < 13 || sy > lim) ok = false; }
       if (ok) break; pos.add(back); bdAim(1); } }
   camHeld = true; shadowDirty = 2;
 }

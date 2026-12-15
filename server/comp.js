@@ -571,6 +571,18 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       out.sort((a, b) => (b.friend - a.friend) || (!!b.at - !!a.at) || a.name.localeCompare(b.name));
       cb && cb({ players: out, total: onlineP.size });
     }));
+    // a public player card: what anyone can see when they click a name (no PIN, no tokens, nothing private)
+    socket.on('comp.profile', wrap(async (m, cb) => {
+      if (!socket.pid) return fail(cb, 'signed_out');
+      const p = m.id ? await store.get(String(m.id)) : (m.name && NAME_RE.test(String(m.name)) ? await store.byName(String(m.name)) : null);
+      if (!p) return fail(cb, 'That player isn’t around anymore.');
+      const st = p.stats || {}, me = await store.get(socket.pid), ms = (me && me.stats) || {};
+      const onT = await store.onTables(p.id), ps = passOf(st);
+      cb && cb({ id: p.id, name: p.name, total: p.bank + onT, since: p.createdAt, hands: st.hands || 0, slots: st.slots || 0, rolls: st.rolls || 0,
+        level: SHOP.passLevel(ps.xp || 0) + 1, streak: st.streak || 0, invited: st.refCount || 0, darts: st.dartsBest || 0, axe: st.axeBest || 0, arch: st.archBest || 0,
+        look: looks.get(p.id) || SHOP.cleanLook(st.look, st.owned, p.id), online: (onlineP.get(p.id) || 0) > 0, at: tableOf(p.id),
+        me: p.id === socket.pid, friend: (ms.friends || []).includes(p.id), asked: (st.freq || []).includes(socket.pid), wants: (ms.freq || []).includes(p.id) });
+    }));
     socket.on('comp.friends', wrap(async (m, cb) => { if (!socket.pid) return fail(cb, 'signed_out'); cb && cb(await friendsOf(socket.pid)); }));
     socket.on('comp.friend', wrap(async (m, cb) => {
       if (!socket.pid) return fail(cb, 'signed_out');
@@ -681,7 +693,9 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const name = String(m.name || '').trim(), pin = String(m.pin || '');
       if (!NAME_RE.test(name)) return fail(cb, 'Pick a name with 2 to 16 letters or numbers.');
       if (!/^\d{4,6}$/.test(pin)) return fail(cb, 'Your PIN should be 4 to 6 digits.');
-      const ref = m.ref && NAME_RE.test(String(m.ref)) ? await store.byName(String(m.ref)) : null;
+      const ref = m.ref && NAME_RE.test(String(m.ref).trim()) ? await store.byName(String(m.ref).trim()) : null;
+      // a code typed by hand that matches nobody: say so instead of quietly dropping it
+      if (m.refTyped && String(m.ref || '').trim() && !ref) return fail(cb, 'No player has the invite code “' + String(m.ref).trim().slice(0, 16) + '”. Check the spelling, or leave it empty.');
       const r = await store.create(name, pin);
       if (r.error) return fail(cb, 'That name is taken. If it’s you, sign in instead.');
       await store.stat(r.player.id, { stimulus: true });   // new players already start with the big stack

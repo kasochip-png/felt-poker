@@ -57,7 +57,7 @@ function isComp(r){ return !!(r && r.settings && r.settings.comp); }
 function genCode(){ var ch='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s=''; for(var i=0;i<4;i++) s+=ch[Math.floor(Math.random()*ch.length)]; return s; }
 
 /* ---------- prefs (this browser only) ---------- */
-var PREF = {sound:true, odds:true, hints:false, count:false, game:'poker'};
+var PREF = {sound:true, odds:true, hints:false, count:false, game:'poker', sideOff:true};
 try{ var sp = JSON.parse(localStorage.getItem('felt-prefs')||'{}'); for(var k in sp) PREF[k]=sp[k]; }catch(e){}
 function savePref(){ try{ localStorage.setItem('felt-prefs', JSON.stringify(PREF)); }catch(e){} applyLook(); }
 /* ---------- personal look (this device only; never synced to others) ---------- */
@@ -1059,6 +1059,8 @@ function renderRoom(){
   if(L.look3d && room.phase==='playing' && room.turn && room.turn.seat===mySeat(room)){ look3d(false); renderHeader(room); }
 }
 
+// the table menu closes when you click anywhere else
+document.addEventListener('pointerdown', function(e){ if(L.more && !(e.target.closest && e.target.closest('.hmore'))){ L.more=false; if(L.room) renderHeader(L.room); } });
 function renderHeader(room){
   var ids = presentIds();
   var faces = ids.slice(0,5).map(function(id){ return avatar({id:id}); }).join('');
@@ -1069,14 +1071,22 @@ function renderHeader(room){
   if(room) h += '<span class="game">'+(tnum ? '<b class="tnum">Table '+tnum+'</b> · ' : '')+(room.game==='poker'?'Hold’em · '+fmt(room.settings.smallBlind)+'/'+fmt(room.settings.bigBlind):room.game==='inbetween'?'In-Between · min bet '+fmt(room.settings.ante):'Blackjack · '+fmt(room.settings.minBet)+'–'+fmt(room.settings.maxBet))+'</span>';
   h += '<div class="sp"></div>';
   h += '<div class="faces" title="'+ids.length+' here now">'+faces+(ids.length>5?'<span class="more">+'+(ids.length-5)+'</span>':'')+'</div>';
-  if(room && room.game==='poker') h += '<button class="ibtn" data-a="ranks" title="Hand rankings">Hands</button>';
-  if(room && room.game!=='poker') h += '<button class="ibtn" data-a="rules" title="Rules and strategy">Rules</button>';
-  h += '<button class="ibtn'+(PREF.sound?' on':'')+'" data-a="sound" title="Sound" aria-label="Toggle sound">'+(PREF.sound?'Sound on':'Muted')+'</button>';
   if(document.documentElement.classList.contains('in3d')) h += '<button class="ibtn'+(L.look3d?' on':'')+'" data-a="look3d" title="Look around the casino with your mouse (Esc to come back)">'+ICO.eye+'<span>'+(L.look3d?'Back to table':'Look around')+'</span></button>';
-  h += '<button class="ibtn" data-a="look" aria-label="Customize my table" title="Customize my table">'+ICO.brush+'</button>';
-  h += '<button class="ibtn" data-a="settings" aria-label="Settings">⚙</button>';
-  h += '<button class="ibtn'+(PREF.sideOff?'':' on')+'" data-a="side" title="'+(PREF.sideOff?'Show':'Hide')+' players, history and chat" aria-label="Toggle side panel">'+(PREF.sideOff?'☰ Panel':'☰')+'</button>';
-  h += '<button class="ibtn" data-a="leave">Leave</button>';
+  h += '<div class="hmore'+(L.more?' open':'')+'"><button class="ibtn hmore-b'+(L.more?' on':'')+'" data-a="more" aria-label="Table menu" aria-expanded="'+(L.more?'true':'false')+'">'+ICO.menu+'<span>Menu</span></button>';
+  if(L.more){
+    var it = function(a, ico, t, v){ return '<button class="hm-i" data-a="'+a+'"><span class="hm-ic">'+ico+'</span><span class="hm-t">'+t+'</span>'+(v||'')+'</button>'; };
+    h += '<div class="hm-pop" role="menu">';
+    h += it('copy', ICO.users, 'Invite to this table', '<small class="hm-v">#'+esc(L.code)+'</small>');
+    h += it('side', ICO.list, 'Players, history and chat', '<i class="lx-sw'+(PREF.sideOff?'':' on')+'"></i>');
+    h += it('sound', ICO.bolt, 'Sound', '<i class="lx-sw'+(PREF.sound?' on':'')+'"></i>');
+    if(room && room.game==='poker') h += it('ranks', ICO.crown, 'Hand rankings');
+    if(room && room.game!=='poker') h += it('rules', ICO.book, 'Rules and strategy');
+    h += it('look', ICO.brush, 'Customize my table');
+    h += it('settings', ICO.eye, 'Settings');
+    h += '</div>';
+  }
+  h += '</div>';
+  h += '<button class="ibtn hleave" data-a="leave">Leave</button>';
   setHTML('hdr', h);
 }
 
@@ -1202,7 +1212,7 @@ function propResult(id){
 }
 function fxOk(){ var t = Date.now(); if(t-lastFx < 1200){ toast('Easy there!'); return false; } lastFx = t; return true; }
 document.addEventListener('click', function(e){
-  var rx = e.target.closest && e.target.closest('[data-rx]'); if(rx){ if(fxOk()) pushFx({kind:'rx', e:rx.getAttribute('data-rx')}); return; }
+  var rx = e.target.closest && e.target.closest('[data-rx]'); if(rx){ if(fxOk()) pushFx({kind:'rx', e:rx.getAttribute('data-rx')}); if(L.rxOpen && L.room){ L.rxOpen=false; renderDock(L.room); } return; }
   var pr = e.target.closest && e.target.closest('[data-prop]'); if(pr){ if(fxOk()) pushFx({kind:'prop', p:pr.getAttribute('data-prop'), r:propResult(pr.getAttribute('data-prop'))}); return; }
   var th = e.target.closest && e.target.closest('[data-throw]'); if(th){ var tgt=+th.getAttribute('data-to'); closeThrow(); if(fxOk()) pushFx({kind:'throw', e:th.getAttribute('data-throw'), to:tgt}); return; }
   var av = e.target.closest && e.target.closest('.overlay .seat .av');
@@ -1637,7 +1647,7 @@ function utilRow(room, me){
   if(isComp(room) && !low && s.stack < room.settings.maxBuy && !(room.game==='poker' && room.phase==='hand' && s.inHand)) h += '<button class="ibtn" data-a="topup">+ Chips</button>';
   h += '<button class="ibtn" data-a="sitout">'+(s.sittingOut?'Sit back in':'Sit out')+'</button>';
   var hp = typeof CP!=='undefined' && CP.me && CP.me.look && CP.me.look.hand, hit = hp && window.FELT_SHOP && FELT_SHOP.BY[hp];
-  h += '<div class="reacts">'+(hit?'<button class="rx rxprop" data-prop="'+esc(hp)+'" title="'+esc(hit.verb||hit.name)+'" aria-label="'+esc(hit.verb||hit.name)+'">'+ICO.s_hand+'</button>':'')+REACTS.map(function(r){ return '<button class="rx" data-rx="'+r+'" aria-label="React '+r+'">'+r+'</button>'; }).join('')+'</div>';
+  h += '<div class="reacts'+(L.rxOpen?' open':'')+'"><button class="rx rxtog" data-a="rxtog" aria-expanded="'+(L.rxOpen?'true':'false')+'">'+(L.rxOpen?'Close':'React')+'</button>'+(hit?'<button class="rx rxprop" data-prop="'+esc(hp)+'" title="'+esc(hit.verb||hit.name)+'" aria-label="'+esc(hit.verb||hit.name)+'">'+ICO.s_hand+'</button>':'')+REACTS.map(function(r){ return '<button class="rx" data-rx="'+r+'" aria-label="React '+r+'">'+r+'</button>'; }).join('')+'</div>';
   h += '</div>';
   return h;
 }
@@ -2081,9 +2091,12 @@ function onClick(e){
   var el = t.closest('[data-a]'); if(!el) return;
   var a = el.getAttribute('data-a'), i = +el.getAttribute('data-i');
   var room = L.room;
+  if(L.more && a!=='more' && a!=='side' && a!=='sound' && room){ L.more=false; renderHeader(room); }
   switch(a){
-    case 'copy': copyLink(); break;
-    case 'side': PREF.sideOff = !PREF.sideOff; savePref(); applySide(); renderHeader(room); break;
+    case 'more': L.more = !L.more; renderHeader(room); return;
+    case 'rxtog': L.rxOpen = !L.rxOpen; renderDock(room); return;
+    case 'copy': L.more = false; renderHeader(room); copyLink(); break;
+    case 'side': PREF.sideOff = !PREF.sideOff; savePref(); applySide(); renderHeader(room); return;
     case 'start': doStart(); break;
     case 'fill': fillBots(); break;
     case 'addbot': L.pickAt = i; L.modal='botpick'; renderModal(room); break;
@@ -2120,7 +2133,7 @@ function onClick(e){
     case 'show': showCards(); break;
     case 'look3d': look3d(!L.look3d); renderHeader(room); break;
     case 'sound': PREF.sound=!PREF.sound; savePref(); if(PREF.sound){ audio(); sound('chip'); } renderHeader(room); break;
-    case 'ranks': case 'rules': case 'settings': case 'leave': L.modal=a; renderModal(room); break;
+    case 'ranks': case 'rules': case 'settings': case 'leave': if(L.more){ L.more=false; renderHeader(room); } L.modal=a; renderModal(room); break;
     case 'close': if(e.target===el || el.tagName==='BUTTON'){ L.modal=null; renderModal(room); } break;
     case 'leavebot': leave('bot'); break;
     case 'leavefree': leave('free'); break;
@@ -2178,6 +2191,12 @@ document.addEventListener('keydown', function(e){
     if(k==='h') bjDo('hit'); else if(k==='s') bjDo('stand'); else if(k==='d' && B.double) bjDo('double'); else if(k==='p' && B.split) bjDo('split');
   }
 });
+// sliders always reach their top value, even when the range isn't a whole number of steps
+document.addEventListener('input', function(e){ var el = e.target; if(!el || el.type!=='range') return;
+  var st = +(el.getAttribute('data-step') || el.step) || 1, mx = +el.max, v = +el.value;
+  if(v + st > mx){ if(v !== mx){ if(!el.getAttribute('data-step')) el.setAttribute('data-step', el.step); el.step = 'any'; el.value = mx; } }
+  else if(el.getAttribute('data-step')){ el.step = el.getAttribute('data-step'); el.removeAttribute('data-step'); el.value = Math.round(v); }
+}, true);
 // keep animations honest: re-render the stage a few times a second while something is moving
 setInterval(function(){ if(animLive && L.screen==='room' && L.room && document.visibilityState==='visible') renderStage(); }, 1200);
 

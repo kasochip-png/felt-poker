@@ -266,7 +266,7 @@ function cRenderModal(){
   } else if(m==='invite'){
     var R = (CP.me && CP.me.refer) || {bonus:2500, welcome:1500, hands:5, count:0, earned:0, max:50};
     var MI = (window.FELT_SHOP && FELT_SHOP.REF_MILES) || [], nx = MI.filter(function(x){ return x.n > R.count; })[0];
-    h += '<div class="inv-hero"><div class="czkick">Invite friends</div><h3>You get <b class="cgold">+'+fmt(R.bonus)+'</b> for every friend</h3><p class="hint">Your friend gets <b class="cgold">+'+fmt(R.welcome)+'</b> too, once they play '+R.hands+' hands. Bring more friends to unlock rewards nobody can buy.</p></div>';
+    h += '<div class="inv-hero"><div class="czkick">Invite friends</div><h3>You get <b class="cgold">+'+fmt(R.bonus)+'</b> for every friend</h3><p class="hint">Your friend gets <b class="cgold">+'+fmt(R.welcome)+'</b> too, once they play '+R.hands+' hands. Bring more friends to unlock rewards nobody can buy.</p></div>'+(typeof czCodeCard==='function' && CP.me ? czCodeCard(true) : '');
     // the reward track
     var top = MI.length ? MI[MI.length-1].n : 10, pct = Math.min(100, R.count/top*100);
     h += '<div class="inv-track"><div class="inv-bar"><i style="width:'+pct.toFixed(1)+'%"></i></div>';
@@ -274,9 +274,10 @@ function cRenderModal(){
       h += '<div class="inv-node'+(got?' got':'')+'" style="left:'+(x.n/top*100).toFixed(1)+'%"><span class="inv-dot">'+(it ? czSwatchSafe(it) : '<i class="gp-chip">'+ICO.chip+'</i>')+'</span><b>'+x.n+' friend'+(x.n>1?'s':'')+'</b><small>'+(x.chips?'+'+fmt(x.chips):'+'+fmt(R.bonus))+(it?' · '+esc(it.name):'')+'</small></div>'; });
     h += '</div>';
     h += '<div class="cstat"><div><b>'+R.count+'</b><small>friends joined</small></div><div><b class="cgold">'+fmt(R.earned)+'</b><small>chips earned</small></div><div><b>'+(nx ? (nx.n - R.count) : 0)+'</b><small>'+(nx ? 'to the next reward' : 'all rewards unlocked')+'</small></div></div>';
-    h += '<div class="inv-link"><input id="cInvLink" class="cinvlink" readonly value="'+esc(cInviteLink())+'" onfocus="this.select()"><button class="btn gold" data-c="copyinv">'+(navigator.share?'Share link':'Copy link')+'</button></div>';
-    h += '<div class="cbtns"><button class="btn ghost" data-c="close">Done</button></div>';
+    h += '<div class="inv-link"><input id="cInvLink" class="cinvlink" readonly value="'+esc(cInviteLink())+'" onfocus="this.select()"></div>';
     h += '<p class="fine">Up to '+R.max+' friends. Chips only, nothing to buy or cash out.</p>';
+  } else if(m==='profile'){
+    h += (typeof czProfileHTML==='function' ? czProfileHTML(err) : '');
   } else if(m==='roulette'){
     h += rlHTML(err);
   } else if(m==='craps'){
@@ -293,7 +294,7 @@ function cRenderModal(){
     h += '<h3>Leaderboard</h3><p class="hint">Total chips: bank plus chips on tables. Players under 5,000 chips aren’t listed.</p>';
     if(!CP.leaders) h += '<div class="loading" style="padding:20px"><div class="spin"></div></div>';
     else if(!CP.leaders.length) h += '<p class="hint">No players yet. Be the first!</p>';
-    else { h += '<ol class="lead">'; CP.leaders.forEach(function(x, i){ var me = CP.me && CP.me.player.id===x.id; h += '<li class="'+(me?'me':'')+'"><span class="lr">'+(i===0?ICO.crown:(i+1))+'</span><span class="ln">'+esc(x.name)+'</span><span class="lt">'+fmt(x.total)+'</span></li>'; }); h += '</ol>'; }
+    else { h += '<ol class="lead">'; CP.leaders.forEach(function(x, i){ var me = CP.me && CP.me.player.id===x.id; h += '<li class="'+(me?'me':'')+'" data-cz="prof" data-id="'+esc(x.id)+'" role="button"><span class="lr">'+(i===0?ICO.crown:(i+1))+'</span><span class="ln">'+esc(x.name)+'</span><span class="lt">'+fmt(x.total)+'</span></li>'; }); h += '</ol>'; }
     h += '<div class="cbtns"><button class="btn ghost" data-c="close">Close</button></div>';
   }
   h += '</div></div>';
