@@ -138,6 +138,14 @@ document.addEventListener('click', function(e){
   if(c==='rdstand'){ rdGo('stand'); return; }
   if(c==='plinko'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; CP.err=''; CP.modal='plinko'; cRenderModal(); return; }
   if(c==='pldrop'){ plDrop(); return; }
+  if(c==='train'){ CZ.sheet=null; CP.err=''; CP.modal='train'; cRenderModal(); return; }
+  if(c==='trcount'){ TR.mode='count'; CP.err=''; cRenderModal(); return; }
+  if(c==='trquiz'){ TR.mode='quiz'; CP.err=''; cRenderModal(); return; }
+  if(c==='trnext'){ trNext(); return; }
+  if(c==='trshoe'){ trNewShoe(); cRenderModal(); return; }
+  if(c==='trcheck'){ trCheck(); return; }
+  if(c==='tra'||c==='trb'||c==='trsplit'){ trAnswer(c==='tra'?'a':c==='trb'?'b':'split'); return; }
+  if(c==='trnew'){ trQuiz(); return; }
   if(c==='scratch'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; if(scDone()){ SC.t=null; } CP.err=''; CP.modal='scratch'; cRenderModal(); return; }
   if(c==='scbuy'){ scBuy(); return; }
   if(c==='scall'){ scReveal(null); return; }
@@ -312,6 +320,8 @@ function cRenderModal(){
     h += rdHTML(err);
   } else if(m==='plinko'){
     h += plinkoHTML(err);
+  } else if(m==='train'){
+    h += trainHTML(err);
   } else if(m==='scratch'){
     h += scratchHTML(err);
   } else if(m==='gifts'){

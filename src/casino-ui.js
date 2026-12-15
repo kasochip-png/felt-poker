@@ -441,6 +441,7 @@ function czSheet(){
     if(CP.me) h += '<button data-c="plinko">'+ICO.cards+'<b>Plinko</b><small>Drop a chip · up to 290×</small></button>';
     if(CP.me) h += '<button data-c="scratch">'+ICO.cards+'<b>Scratch-offs</b><small>Match three · up to 500×</small></button>';
     if(CP.me) h += '<button data-c="war">'+ICO.cards+'<b>Casino War</b><small>High card wins · chips from your bank</small></button>';
+    h += '<button data-c="train">'+ICO.book+'<b>Practice</b><small>Card counting · who wins?</small></button>';
     h += '<button data-cz="bug">'+ICO.book+'<b>Report a bug</b><small>Tell us what broke</small></button>';
     if(CP.me) h += '<button data-cz="logout">'+ICO.lock+'<b>Sign out</b><small>'+esc(CP.me.player.name)+'</small></button>';
     else h += '<button data-cz="signin">'+ICO.lock+'<b>Sign in</b><small>Save your chips</small></button>';
@@ -1393,6 +1394,69 @@ document.addEventListener('click', function(e){
   t = e.target.closest('[data-plrows]'); if(t){ PL.rows = +t.getAttribute('data-plrows'); PL.last=null; PL.step=-1; PL.msg=''; cRenderModal(); return; }
   t = e.target.closest('[data-plrisk]'); if(t){ PL.risk = t.getAttribute('data-plrisk'); PL.last=null; PL.step=-1; PL.msg=''; cRenderModal(); return; }
 });
+
+/* ---------- Practice (ideas #76 and #70): card-counting trainer and a "who wins?" quiz. Free, no chips, this device only ---------- */
+var TR = { mode:'count', shoe:[], cur:null, rc:0, n:0, ask:false, msg:'', q:null, pick:'' };
+function trStats(){ PREF.train = PREF.train || {cRight:0, cTries:0, qRight:0, qTries:0, qStreak:0, qBest:0}; return PREF.train; }
+function trNewShoe(){ var d = FE.buildDeck(6); FE.shuffle(d); TR.shoe = d; TR.rc = 0; TR.n = 0; TR.cur = null; TR.ask = false; TR.msg = ''; }
+function trHiLo(c){ return c.r<=6 ? 1 : c.r>=10 ? -1 : 0; }
+function trDecksLeft(){ return Math.max(0.5, Math.round(TR.shoe.length/26)/2); }
+function trNext(){
+  if(TR.ask) return; if(TR.shoe.length < 20) trNewShoe();
+  TR.cur = TR.shoe.pop(); TR.rc += trHiLo(TR.cur); TR.n++; TR.msg = '';
+  if(TR.n % 10 === 0) TR.ask = true; sound('flip'); cRenderModal();
+  if(TR.ask) setTimeout(function(){ var el = $('trRc'); if(el) el.focus(); }, 30);
+}
+function trCheck(){
+  var a = $('trRc'), b = $('trTc'); if(!a) return; var g = parseInt(a.value, 10), gt = b && b.value!=='' ? parseInt(b.value, 10) : null;
+  if(isNaN(g)){ CP.err='Type the running count first.'; cRenderModal(); return; }
+  var S = trStats(), tc = TR.rc / trDecksLeft(), tcOk = gt===null || gt===Math.round(tc) || gt===Math.trunc(tc);
+  S.cTries++; var ok = g===TR.rc && tcOk; if(ok) S.cRight++; savePref();
+  TR.msg = (ok ? 'Right! ' : 'Not quite. ')+'Running count '+(TR.rc>0?'+':'')+TR.rc+', about '+trDecksLeft()+' decks left, true count '+(tc>=0?'+':'')+(Math.round(tc*10)/10)+'.';
+  TR.ask = false; CP.err=''; sound(ok?'win':'lose'); cRenderModal();
+}
+function trQuiz(){
+  var d = FE.buildDeck(1); FE.shuffle(d);
+  var a = [d.pop(), d.pop()], b = [d.pop(), d.pop()], board = [d.pop(), d.pop(), d.pop(), d.pop(), d.pop()];
+  var x = FE.eval7(a.concat(board)), y = FE.eval7(b.concat(board));
+  TR.q = {a:a, b:b, board:board, x:x, y:y, ans: x>y ? 'a' : y>x ? 'b' : 'split'}; TR.pick = ''; cRenderModal();
+}
+function trAnswer(p){
+  var Q = TR.q; if(!Q || TR.pick) return; TR.pick = p; var S = trStats(); S.qTries++;
+  if(p===Q.ans){ S.qRight++; S.qStreak++; S.qBest = Math.max(S.qBest, S.qStreak); sound('win'); } else { S.qStreak = 0; sound('lose'); }
+  savePref(); cRenderModal();
+}
+function trainHTML(err){
+  var S = trStats(), h = '<h3>Practice</h3><div class="plopts"><button class="sbet'+(TR.mode==='count'?' on':'')+'" data-c="trcount">Card counting</button><button class="sbet'+(TR.mode==='quiz'?' on':'')+'" data-c="trquiz">Who wins?</button></div>'+err;
+  if(TR.mode==='count'){
+    if(!TR.shoe.length) trNewShoe();
+    h += '<p class="hint">Keep the Hi-Lo running count: 2 to 6 is +1, 7 to 9 is 0, tens, faces and aces are −1. Every 10 cards you’ll be asked for the count. Six decks.</p>';
+    h += '<div class="warrow"><div><small>Card '+TR.n+'</small>'+card(TR.cur, {size:'lg'})+'</div></div>';
+    if(TR.ask){
+      h += '<div class="trask"><label>Running count <input id="trRc" type="number" inputmode="numeric" step="1"></label><label>True count <small>(optional)</small> <input id="trTc" type="number" inputmode="numeric" step="1"></label></div>';
+      h += '<div class="cbtns"><button class="btn gold" data-c="trcheck">Check</button></div>';
+    } else {
+      if(TR.msg) h += '<div class="warmsg">'+esc(TR.msg)+'</div>';
+      h += '<div class="cbtns"><button class="btn gold" data-c="trnext">'+(TR.n?'Next card':'Deal')+'</button><button class="btn ghost" data-c="trshoe">New shoe</button></div>';
+    }
+    h += '<p class="fine">Checks right: '+S.cRight+' of '+S.cTries+'. True count = running count ÷ decks left; we accept it rounded or cut to a whole number.</p>';
+  } else {
+    if(!TR.q) trQuiz();
+    var Q = TR.q, show = !!TR.pick;
+    h += '<p class="hint">Same board, two hands. Who wins at showdown?</p>';
+    h += '<div class="trboard">'+Q.board.map(function(c){ return card(c, {size:'sm'}); }).join('')+'</div>';
+    h += '<div class="warrow"><div><small>Player A</small><div class="rdpair">'+card(Q.a[0])+card(Q.a[1])+'</div>'+(show?'<small>'+esc(FE.handName(Q.x))+'</small>':'')+'</div><div><small>Player B</small><div class="rdpair">'+card(Q.b[0])+card(Q.b[1])+'</div>'+(show?'<small>'+esc(FE.handName(Q.y))+'</small>':'')+'</div></div>';
+    if(!show) h += '<div class="cbtns"><button class="btn gold" data-c="tra">Player A</button><button class="btn gold" data-c="trb">Player B</button><button class="btn ghost" data-c="trsplit">Split pot</button></div>';
+    else {
+      var why = Q.ans==='split' ? 'Same best five cards, so they split.' : (FE.whyWins(Math.max(Q.x,Q.y), Math.min(Q.x,Q.y)) || 'Player '+Q.ans.toUpperCase()+' has the better five cards.');
+      h += '<div class="warmsg">'+(TR.pick===Q.ans?'Right! ':'Not this time. ')+esc(Q.ans==='split'?'Split pot.':'Player '+Q.ans.toUpperCase()+' wins.')+' '+esc(why)+'</div>';
+      h += '<div class="cbtns"><button class="btn gold" data-c="trnew">Next hand</button></div>';
+    }
+    h += '<p class="fine">Right: '+S.qRight+' of '+S.qTries+' · streak '+S.qStreak+' · best '+S.qBest+'.</p>';
+  }
+  return h + '<div class="cbtns"><button class="btn ghost" data-c="close">Close</button></div>';
+}
+document.addEventListener('keydown', function(e){ if(e.key==='Enter' && CP.modal==='train' && TR.ask && e.target && (e.target.id==='trRc' || e.target.id==='trTc')){ e.preventDefault(); trCheck(); } });
 
 /* ---------- Scratch-offs (idea #113): nine panels, match three amounts to win that amount ---------- */
 var SC_PRICES = [100,500,1000];

@@ -55,6 +55,7 @@ Kason's top complaints were done first. "#N" below is the bug number in the game
 - List #98 (roulette favorites): "Save this layout" under the roulette chips keeps up to 4 layouts on this device (`PREF.rlFav`, named Favorite 1 to 4); one click puts a layout down when the felt is empty and it fits the bank and the 10,000 limit; × deletes one. Browser-side only.
 - List #57 (outs helper): `FE.outsHelp(hole, board)` counts exact outs to a straight or flush on the flop and turn (only cards that improve your own hand, combo draws counted once) and the chance to hit by the river. Shown under the win odds when "Show my win odds" is on. Tests in test-fixes.js.
 - List #54 (player notes): a "Note…" menu next to Mute in the Players tab tags another player as Calling station, Maniac, Nit, Shark or Fish. Kept on this device only (`PREF.ptags`, by player id) and shown as a small coloured label under their name at the table. Worth checking in a browser that the menu stays open while the table updates.
+- List #76 and #70 (Practice): Menu → Practice, free and open to guests. Card counting deals a 6-deck shoe one card at a time and asks for the Hi-Lo running count (and optionally the true count) every 10 cards. "Who wins?" deals a board and two hands and asks A, B or split, then explains with the why-it-won line. Scores kept on this device (`PREF.train`).
 - Still to do from the list: the rest, and a real browser pass on everything above.
 
 ## What's left for the Poker threads
