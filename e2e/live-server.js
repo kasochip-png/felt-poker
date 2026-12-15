@@ -60,6 +60,11 @@ function sio() {
       const before = wr.bank; r = await b.call('comp.war', { act: 'surrender' }); ok(r && r.bank === before + 12, 'surrender gives half back: ' + JSON.stringify(r));
     }
     r = await b.call('comp.war', { act: 'war' }); ok(r && r.error, 'war with no tie is refused');
+    await sleep(400); r = await b.call('comp.hilo', { act: 'start', bet: 50 }); ok(r && r.card >= 2 && r.card <= 14 && r.value === 50 && !r.done, 'Hi-Lo starts: ' + JSON.stringify(r));
+    const hb = r.bank; await sleep(400); r = await b.call('comp.hilo', { act: 'cash' }); ok(r && r.error, 'no cash out before a right guess');
+    await sleep(400); r = await b.call('comp.hilo', { act: r && r.card >= 8 ? 'lo' : 'hi' });
+    ok(r && typeof r.right === 'boolean', 'Hi-Lo guess resolves: ' + JSON.stringify(r));
+    if (r && r.right && !r.done) { const v = r.value; await sleep(400); r = await b.call('comp.hilo', { act: 'cash' }); ok(r && r.cashed === v && r.bank === hb + v, 'cash out pays what you hold'); }
     b.close(); g.close();
     a.close();
   } catch (e) { ok(false, 'threw ' + e.message); }

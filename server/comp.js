@@ -7,6 +7,7 @@ const FE = require('../src/engine.js');
 const SHOP = require('../src/shop.js');
 const CRAPS = require('../src/craps.js');
 const WAR = require('../src/war.js');
+const HILO = require('../src/hilo.js');
 const STIMULUS = 10000;   // one-time chips for players who started before the 3D casino
 // Roulette (single zero). Bets: n (one number, 35 to 1), red/black/odd/even/low/high (1 to 1), d1-d3 dozens and c1-c3 columns (2 to 1).
 const RL_RED = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36];
@@ -536,6 +537,36 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const b1 = await store.add(h.pid, -h.bet); if (b1 == null) return fail(cb, 'You need ' + h.bet + ' more chips to go to war. You can surrender instead.');
       warHand = null; const r = WAR.war(h), bank = r.back ? await store.add(h.pid, r.back) : b1;
       cb && cb(Object.assign(r, { bet: h.bet, bank }));
+    }));
+    // Hi-Lo (idea #114): one streak at a time per connection; leaving mid-streak cashes out what you hold
+    let lastHl = 0, hl = null;
+    const hlView = (h, extra) => Object.assign({ card: h.card, prev: h.prev || 0, x: +h.x.toFixed(4), steps: h.steps, bet: h.bet, value: HILO.value(h), done: h.done, hiX: +HILO.mult(h.card, 'hi').toFixed(4), loX: +HILO.mult(h.card, 'lo').toFixed(4) }, extra || {});
+    socket.on('disconnect', () => { if (hl && !hl.done) { const h = hl; hl = null; store.add(h.pid, HILO.value(h)).catch(() => {}); } });
+    socket.on('comp.hilo', wrap(async (m, cb) => {
+      if (!socket.pid) return fail(cb, 'signed_out');
+      const act = String((m && m.act) || ''), t = Date.now();
+      if (t - lastHl < 350) return fail(cb, 'One at a time.'); lastHl = t;
+      if (act === 'start') {
+        if (hl && !hl.done) return fail(cb, 'Finish this streak first.');
+        const bet = HILO.BETS.includes(+m.bet) ? +m.bet : 0; if (!bet) return fail(cb, 'Pick a bet.');
+        const b0 = await store.add(socket.pid, -bet); if (b0 == null) return fail(cb, 'Not enough chips in your bank.');
+        hl = HILO.start(bet, n => crypto.randomInt(0, n)); hl.pid = socket.pid;
+        return cb && cb(hlView(hl, { bank: b0 }));
+      }
+      if (!hl || hl.done) return fail(cb, 'Start a new streak.');
+      const h = hl;
+      if (act === 'cash') {
+        if (!h.steps) return fail(cb, 'Make one right guess before cashing out.');
+        h.done = true; hl = null; const v = HILO.value(h), bank = await store.add(h.pid, v);
+        return cb && cb(hlView(h, { cashed: v, bank }));
+      }
+      if (act !== 'hi' && act !== 'lo') return fail(cb, 'Unknown move.');
+      const g = HILO.guess(h, act, n => crypto.randomInt(0, n)); if (g.error) return fail(cb, g.error);
+      let bank = null, cashed = 0;
+      if (g.right && h.done) { cashed = HILO.value(h); bank = await store.add(h.pid, cashed); hl = null; }
+      else if (!g.right) { hl = null; const p = await store.get(h.pid); bank = p ? p.bank : null; }
+      if (cashed && cashed - h.bet >= JACKPOT_RL) { const p = await store.get(h.pid); if (p) jackpot(socket, { name: p.name, game: 'hilo', what: 'Hi-Lo ' + h.steps + ' in a row', win: cashed }); }
+      cb && cb(hlView(h, { right: g.right, cashed, bank }));
     }));
     let lastCr = 0;
     socket.on('comp.craps', wrap(async (m, cb) => {

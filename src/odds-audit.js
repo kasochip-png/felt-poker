@@ -59,6 +59,13 @@ console.log('CASINO WAR (always go to war on a tie)');
   for (let n = 0; n < M; n++) { const h = WAR.deal(10, k => ri(k)); bet += 10; back += h.back; if (h.outcome === 'tie') { ties++; const w = WAR.war(h); bet += 10; back += w.back; } }
   near((bet - back) / (M * 10), 0.0288, 0.004, 'house edge per first bet (about 2.9%)'); near(ties / M, 0.0741, 0.003, 'tie rate with 6 decks'); }
 
+console.log('HI-LO (always take the likelier side, cash out after 3 right)');
+{ const HL = require('./hilo.js'); let bet = 0, back = 0; const M = 300000;
+  for (let n = 0; n < M; n++) { const h = HL.start(10, k => ri(k)); bet += 10;
+    while (!h.done && h.steps < 3) { const dir = h.card >= 8 ? 'lo' : 'hi'; const g = HL.guess(h, dir, k => ri(k)); if (!g.right) break; }
+    if (h.x > 0) back += h.bet * h.x; }
+  near((bet - back) / bet, 1 - 0.97 ** 3, 0.006, 'house edge after three guesses (3% each)'); }
+
 console.log('POKER hand ranking (checked against a slow reference ranker)');
 { const deck = FE.buildDeck(1);
   function ref5(c) { const r = c.map(x => x.r).sort((a, b) => b - a), fl = c.every(x => x.s === c[0].s);

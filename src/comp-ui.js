@@ -131,6 +131,11 @@ document.addEventListener('click', function(e){
   if(c==='logout'){ cCall('comp.logout').catch(function(){}); cSetTok(null); try{ localStorage.removeItem('felt.snap'+(C_SFX?'.'+C_SFX:'')); }catch(e){} CP.me=null; renderLanding(); return; }
   if(c==='war'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; if(!WR.tie) WR.res=null; CP.err=''; CP.modal='war'; cRenderModal(); return; }
   if(c==='wardeal'){ warGo('deal'); return; }
+  if(c==='hilo'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; if(!(HL.st && !HL.st.done)){ HL.st=null; HL.msg=''; } CP.err=''; CP.modal='hilo'; cRenderModal(); return; }
+  if(c==='hlstart'){ hiloGo('start'); return; }
+  if(c==='hlhi'){ hiloGo('hi'); return; }
+  if(c==='hllo'){ hiloGo('lo'); return; }
+  if(c==='hlcash'){ hiloGo('cash'); return; }
   if(c==='warwar'){ warGo('war'); return; }
   if(c==='warsur'){ warGo('surrender'); return; }
   if(c==='wheel'){ CP.modal='wheel'; CP.spin=null; cRenderModal(); return; }
@@ -287,6 +292,8 @@ function cRenderModal(){
     h += crHTML(err);
   } else if(m==='war'){
     h += warHTML(err);
+  } else if(m==='hilo'){
+    h += hiloHTML(err);
   } else if(m==='gifts'){
     h += giftsHTML();
   } else if(m==='stimulus'){

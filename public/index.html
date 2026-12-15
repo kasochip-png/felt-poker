@@ -5229,6 +5229,11 @@ document.addEventListener('click', function(e){
   if(c==='logout'){ cCall('comp.logout').catch(function(){}); cSetTok(null); try{ localStorage.removeItem('felt.snap'+(C_SFX?'.'+C_SFX:'')); }catch(e){} CP.me=null; renderLanding(); return; }
   if(c==='war'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; if(!WR.tie) WR.res=null; CP.err=''; CP.modal='war'; cRenderModal(); return; }
   if(c==='wardeal'){ warGo('deal'); return; }
+  if(c==='hilo'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; if(!(HL.st && !HL.st.done)){ HL.st=null; HL.msg=''; } CP.err=''; CP.modal='hilo'; cRenderModal(); return; }
+  if(c==='hlstart'){ hiloGo('start'); return; }
+  if(c==='hlhi'){ hiloGo('hi'); return; }
+  if(c==='hllo'){ hiloGo('lo'); return; }
+  if(c==='hlcash'){ hiloGo('cash'); return; }
   if(c==='warwar'){ warGo('war'); return; }
   if(c==='warsur'){ warGo('surrender'); return; }
   if(c==='wheel'){ CP.modal='wheel'; CP.spin=null; cRenderModal(); return; }
@@ -5385,6 +5390,8 @@ function cRenderModal(){
     h += crHTML(err);
   } else if(m==='war'){
     h += warHTML(err);
+  } else if(m==='hilo'){
+    h += hiloHTML(err);
   } else if(m==='gifts'){
     h += giftsHTML();
   } else if(m==='stimulus'){
@@ -6010,6 +6017,7 @@ function czSheet(){
     h += '<button data-cz="classic">'+ICO.cards+'<b>Classic FELT</b><small>Casual tables, free chips, room codes</small></button>';
     h += '<button data-cz="updates">'+ICO.book+'<b>Update log</b><small>v'+CZ_VER+' · '+esc((CZ_V5?CZ_UPDATES[0]:CZ_UPDATES[1])[2])+(czUpdNew()?' <i class="czdot in"></i>':'')+'</small></button>';
     h += '<button data-cz="sound">'+ICO.bolt+'<b>Sound</b><small>'+(PREF.sound?'On':'Off')+'</small></button>';
+    if(CP.me) h += '<button data-c="hilo">'+ICO.cards+'<b>Hi-Lo</b><small>Higher or lower · cash out any time</small></button>';
     if(CP.me) h += '<button data-c="war">'+ICO.cards+'<b>Casino War</b><small>High card wins · chips from your bank</small></button>';
     h += '<button data-cz="bug">'+ICO.book+'<b>Report a bug</b><small>Tell us what broke</small></button>';
     if(CP.me) h += '<button data-cz="logout">'+ICO.lock+'<b>Sign out</b><small>'+esc(CP.me.player.name)+'</small></button>';
@@ -6803,6 +6811,42 @@ function warGo(act){
 document.addEventListener('click', function(e){
   var t = e.target.closest && e.target.closest('[data-warbet]'); if(!t || WR.busy || WR.tie) return;
   WR.bet = +t.getAttribute('data-warbet'); cRenderModal();
+});
+
+/* ---------- Hi-Lo (idea #114): guess higher or lower, the multiplier grows with each right guess ---------- */
+var HL = { bet:10, st:null, busy:false, msg:'' };
+function hlX(x){ return (Math.round(x*100)/100).toFixed(2)+'×'; }
+function hiloHTML(err){
+  var bank = CP.me ? CP.me.player.bank : 0, S = HL.st, live = S && !S.done;
+  var h = '<h3>Hi-Lo</h3><p class="hint">Higher or lower than this card? Each right guess grows what you hold. The same rank loses. Aces are high.</p>'+err;
+  h += '<div class="warrow"><div><small>'+(live?'Now':'Card')+'</small>'+wrCard(S && S.card, S ? S.steps : 0)+'</div>'+(S && S.prev ? '<div><small>Before</small>'+wrCard(S.prev, (S.steps||0)+5)+'</div>' : '')+'</div>';
+  if(live) h += '<div class="warmsg">Holding '+fmt(S.value)+' · '+hlX(S.x)+(S.steps?' · '+S.steps+' right':'')+'</div>';
+  else if(HL.msg) h += '<div class="warmsg">'+esc(HL.msg)+'</div>';
+  if(live){
+    h += '<div class="cbtns"><button class="btn gold" data-c="hlhi"'+(HL.busy||!S.hiX?' disabled':'')+'>Higher'+(S.hiX?' · '+hlX(S.hiX):'')+'</button><button class="btn gold" data-c="hllo"'+(HL.busy||!S.loX?' disabled':'')+'>Lower'+(S.loX?' · '+hlX(S.loX):'')+'</button></div>';
+    h += '<div class="cbtns"><button class="btn ghost" data-c="hlcash"'+(HL.busy||!S.steps?' disabled':'')+'>Cash out '+fmt(S.value)+'</button></div>';
+  } else {
+    h += '<div class="sbets">'+WR_BETS.map(function(b){ return '<button class="sbet'+(HL.bet===b?' on':'')+'" data-hlbet="'+b+'"'+(b>bank||HL.busy?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
+    h += '<div class="cbtns"><button class="btn gold" data-c="hlstart"'+(HL.busy||HL.bet>bank?' disabled':'')+'>Start · '+fmt(HL.bet)+'</button><button class="btn ghost" data-c="close">Close</button></div>';
+  }
+  h += '<p class="fine">Bank '+fmt(bank)+'. The multiplier shown on each button is what that guess pays if it’s right. Ten right guesses or 100× cashes out for you. Closing the game keeps your streak; leaving the casino cashes it out.</p>';
+  return h;
+}
+function hiloGo(act){
+  if(HL.busy) return; HL.busy = true; CP.err=''; cRenderModal();
+  cCall('comp.hilo', act==='start' ? {act:'start', bet:HL.bet} : {act:act}).then(function(r){
+    HL.busy = false; HL.st = r;
+    if(r.bank!=null && CP.me) CP.me.player.bank = r.bank;
+    if(act==='cash') { HL.msg = 'Cashed out '+fmt(r.cashed)+'.'; sound('win'); }
+    else if(r.right===false){ HL.msg = (r.card===r.prev ? 'Same rank. ' : 'Wrong way. ')+'The streak is over.'; sound('lose'); }
+    else if(r.cashed){ HL.msg = 'Streak complete! Paid '+fmt(r.cashed)+'.'; sound('win'); }
+    else { HL.msg = ''; sound('chip'); }
+    cRenderModal();
+  }).catch(function(e){ HL.busy=false; CP.err=(e&&e.message)||'Couldn’t do that.'; cRenderModal(); });
+}
+document.addEventListener('click', function(e){
+  var t = e.target.closest && e.target.closest('[data-hlbet]'); if(!t || HL.busy || (HL.st && !HL.st.done)) return;
+  HL.bet = +t.getAttribute('data-hlbet'); cRenderModal();
 });
 /* ---------- boot ---------- */
 window.addEventListener('hashchange', function(){ var c=parseHash(); if(c && DB && c!==L.code) enterRoom(c); else if(!c && L.screen==='room' && L.code && !/#/.test(location.hash||'')) goLanding(); });
