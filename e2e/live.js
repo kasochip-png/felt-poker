@@ -13,7 +13,7 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
   const shot = async name => { await sleep(200); await p.screenshot({ path: out + '/' + String(++n).padStart(2, '0') + '-' + name + '.png' }); };
   const closeAll = async () => { for (let i = 0; i < 4; i++) { const x = await p.$('[data-grand="go"], #cmodal [data-c="close"], .czs [data-cz="back"], .czx'); if (!x) break; await x.click().catch(() => {}); await sleep(700); } };
   await p.goto(URL0);
-  await p.waitForSelector('#czLoad.gone', { timeout: 60000 });
+  await p.waitForSelector('#czLoad.gone', { timeout: 60000, state: 'attached' });
   await p.waitForSelector('.m-whatsnew', { timeout: 5000 }).catch(() => {});
   await closeAll();
   await p.evaluate(() => document.querySelector('[data-cz="signin"]').click()); await sleep(500);
@@ -35,6 +35,9 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
   await p.keyboard.press('Escape'); await sleep(300); ok(!(await p.$('#lvOv')), 'Esc closes the panel');
   await p.click('.lvgoal'); await sleep(700); await p.fill('#lvFind', name); await p.keyboard.press('Enter'); await sleep(1200);
   const pt = await p.textContent('.lvcard'); ok(pt.includes(name) && /This is you/.test(pt) && /hands played/.test(pt), 'player lookup opens your profile card'); await shot('profile');
+  ok(await p.evaluate(() => FELT_LIVE.card()) > 5000, 'player card renders a PNG');
+  await p.click('[data-lv="stream"]'); await sleep(300); ok(await p.evaluate(() => document.body.classList.contains('lvstream')), 'streamer mode turns on'); await shot('profile-stream');
+  await p.click('[data-lv="stream"]'); await sleep(200);
   await p.click('[data-lv="back"]'); await sleep(500); ok(/PLAYERS/.test(await p.textContent('.lvcard')), 'Back returns to the panel');
   await p.keyboard.press('Escape'); await sleep(300);
   ok(await p.evaluate(() => FELT_CASINO.fireworks(6)), 'fireworks start');

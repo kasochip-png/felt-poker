@@ -27,6 +27,8 @@ function lvTime(ms){ var s = ms/1000, m = Math.floor(s/60); return (m ? m+':'+St
   '.lvbtns{display:flex;gap:8px;margin-top:16px;flex-wrap:wrap}.lvbtn{height:36px;padding:0 16px;border-radius:10px;border:1px solid #e8c46a66;background:linear-gradient(180deg,#e8c46a,#c9a24a);color:#1a1206;font:800 13px Inter,sans-serif;cursor:pointer}.lvbtn.ghost{background:#ffffff0a;color:#f3e6c4}.lvbtn.warn{background:#ffffff0a;color:#ff9a8a;border-color:#ff9a8a55}.lvbtn:disabled{opacity:.55;cursor:default}'+
   '.lvrow[data-lv-p]{cursor:pointer}.lvrow[data-lv-p]:hover{background:#ffffff12}.lvname{cursor:pointer;text-decoration:underline dotted #e8c46a88;text-underline-offset:3px}'+
   '.lvfind{display:flex;gap:8px;margin-bottom:8px}.lvfind input{flex:1;height:36px;border-radius:10px;border:1px solid #e8c46a44;background:#0008;color:#fff;padding:0 12px;font:600 14px Inter,sans-serif}'+
+  'body.lvstream .cinvlink,body.lvstream .inv-link,body.lvstream .code,body.lvstream .lvfriendname{filter:blur(7px);transition:filter .2s}body.lvstream .cinvlink:hover,body.lvstream .inv-link:hover,body.lvstream .code:hover{filter:none}'+
+  '.lvstreamtag{position:fixed;right:14px;bottom:14px;z-index:12;padding:5px 10px;border-radius:8px;background:#b3202ccc;color:#fff;font:800 11px Inter,sans-serif;letter-spacing:.12em;pointer-events:none;display:none}body.lvstream .lvstreamtag{display:block}'+
   '@media (max-width:640px){.lvgoal{top:calc(60px + env(safe-area-inset-top,0px));left:8px;padding:6px 9px}.lvbar{width:84px}.lvbig b{font-size:38px}}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 })();
@@ -88,6 +90,7 @@ function lvPaintProfile(){
       h += '<button class="lvbtn warn" data-lv="block">Block</button>'; }
     h += '</div>';
   }
+  if(p.me) h += '<div class="lvbtns"><button class="lvbtn" data-lv="card">Save player card</button><button class="lvbtn ghost" data-lv="stream">'+(document.body.classList.contains('lvstream')?'Streamer mode: on':'Streamer mode: off')+'</button></div><div class="sub" style="margin-top:8px">Streamer mode blurs invite links and room codes. Press H at a table to hide or show your cards.</div>';
   if(p.me && LV.social && LV.social.blocked && LV.social.blocked.length){ h += '<h3>BLOCKED</h3>'; LV.social.blocked.forEach(function(b){ h += '<div class="lvrow" data-lv-p="'+esc(b.id)+'"><span>'+esc(b.name)+'</span><i>View</i></div>'; }); }
   ov.innerHTML = h + '</div>';
 }
@@ -129,3 +132,32 @@ setInterval(function(){
   if(holiday && d.getMinutes()===0 && d.getSeconds()<5 && LV.fwHour!==d.getHours()){ LV.fwHour = d.getHours(); var C = window.FELT_CASINO; if(C && C.fireworks && czIsOn()){ C.fireworks(24); toast('It’s '+(d.getHours()%12||12)+' o’clock: fireworks over the Grand Wheel!'); } }
 }, 1000);
 window.FELT_LIVE = { load: function(){ LV.at = 0; lvLoad(); }, big: lvBig, open: lvOpen, profile: lvProfile, blocked: lvBlocked, social: lvSocial, get state(){ return LV.state; } };
+
+/* ---------- creators: streamer mode, H hides your cards, a shareable player card ---------- */
+function lvStream(on){ try{ if(on==null) on = localStorage.getItem('felt.stream')==='1'; else localStorage.setItem('felt.stream', on?'1':'0'); }catch(e){}
+  document.body.classList.toggle('lvstream', !!on);
+  if(!document.querySelector('.lvstreamtag')){ var t = document.createElement('div'); t.className = 'lvstreamtag'; t.textContent = 'STREAMER MODE'; document.body.appendChild(t); }
+  return !!on; }
+setTimeout(function(){ lvStream(); }, 0);
+document.addEventListener('keydown', function(e){
+  var tg = e.target; if(tg && (tg.tagName==='INPUT' || tg.tagName==='TEXTAREA' || tg.isContentEditable)) return;
+  if((e.key==='h' || e.key==='H') && !e.repeat){ var b = document.querySelector('[data-a="peek"]'); if(b){ b.click(); e.preventDefault(); } }
+});
+function lvCard(p){
+  var c = document.createElement('canvas'); c.width = 1200; c.height = 630; var g = c.getContext('2d');
+  var bg = g.createLinearGradient(0,0,1200,630); bg.addColorStop(0,'#1d150b'); bg.addColorStop(1,'#07060a'); g.fillStyle = bg; g.fillRect(0,0,1200,630);
+  g.strokeStyle = '#e8c46a'; g.lineWidth = 6; g.strokeRect(24,24,1152,582); g.globalAlpha = .35; g.lineWidth = 2; g.strokeRect(40,40,1120,550); g.globalAlpha = 1;
+  g.fillStyle = lvColor(p.name); g.beginPath(); g.arc(180,200,92,0,Math.PI*2); g.fill(); g.fillStyle = '#fff'; g.font = '800 96px Inter, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(p.name.charAt(0).toUpperCase(),180,206);
+  g.textAlign = 'left'; g.fillStyle = '#e8c46a'; g.font = '800 26px Inter, Arial'; g.fillText('F E L T   ·   P L A Y E R   C A R D', 310, 140);
+  g.fillStyle = '#ffe9a8'; g.font = '700 84px Georgia, serif'; g.fillText(p.name, 306, 222);
+  var stats = [[lvN(p.hands),'hands played'],[p.best.skyrun?lvTime(p.best.skyrun):'—','Sky Run best'],[p.best.darts||'—','darts best'],[p.best.slot?lvN(p.best.slot):'—','biggest slot win']];
+  stats.forEach(function(s2,i){ var x = 80 + i*270; g.fillStyle = '#ffffff10'; g.fillRect(x,330,250,120); g.fillStyle = '#fff'; g.font = '800 46px Inter, Arial'; g.fillText(String(s2[0]),x+20,378); g.fillStyle = '#c9bb98'; g.font = '600 22px Inter, Arial'; g.fillText(s2[1],x+20,424); });
+  var tags = (p.records||[]).concat(p.milestones||[]).slice(0,4); g.font = '700 22px Inter, Arial'; var tx = 80;
+  tags.forEach(function(t){ var w = g.measureText(t).width + 30; if(tx + w > 1120) return; g.strokeStyle = '#e8c46a88'; g.lineWidth = 2; g.strokeRect(tx,488,w,44); g.fillStyle = '#ffe2a0'; g.fillText(t, tx+15, 518); tx += w + 12; });
+  g.fillStyle = '#8a7f66'; g.font = '600 20px Inter, Arial'; g.textAlign = 'right'; g.fillText(location.host, 1140, 580);
+  return c;
+}
+function lvSaveCard(){ var p = LV.pdata; if(!p) return; var c = lvCard(p), a = document.createElement('a'); a.download = 'felt-' + p.name.replace(/[^A-Za-z0-9_-]/g,'') + '.png'; a.href = c.toDataURL('image/png'); document.body.appendChild(a); a.click(); a.remove(); toast('Player card saved. Share it anywhere!'); }
+document.addEventListener('click', function(e){ var t = e.target.closest && e.target.closest('[data-lv]'); if(!t) return; var k = t.getAttribute('data-lv');
+  if(k==='card') lvSaveCard(); if(k==='stream'){ var on = lvStream(!document.body.classList.contains('lvstream')); toast(on ? 'Streamer mode on: invite links and codes are blurred (hover to see), H hides your cards.' : 'Streamer mode off.'); if(LV.pdata) lvPaintProfile(); } });
+window.FELT_LIVE.stream = lvStream; window.FELT_LIVE.card = function(){ return LV.pdata ? lvCard(LV.pdata).toDataURL('image/png').length : 0; };
