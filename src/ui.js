@@ -1737,7 +1737,7 @@ function actionBar(room, me){
   h += '</div>';
   if((s.tbank==null?40:s.tbank) >= 10 && !(room.turnExtra && room.turnExtra.id===room.turnId)) h += '<button class="tbk" data-a="tbank" id="tbkBtn" hidden>+'+Math.min(20, s.tbank==null?40:s.tbank)+'s time bank</button>';
   if(Lg.canRaise && Lg.maxTo>Lg.minTo){
-    h += '<div class="slider"><input type="range" id="raiseSl" min="'+Lg.minTo+'" max="'+Lg.maxTo+'" step="1" value="'+L.raise+'" aria-label="Raise amount"><div class="v" id="raiseV">'+fmt(L.raise)+'</div></div>';
+    h += '<div class="slider"><input type="range" id="raiseSl" min="'+Lg.minTo+'" max="'+Lg.maxTo+'" step="1" value="'+L.raise+'" aria-label="Raise amount"><div class="v" id="raiseV">'+fmt(L.raise)+'</div>'+grabHTML('raise')+'</div>';
     h += '<div class="quick"><button data-q="min">Min</button><button data-q="half">½ Pot</button><button data-q="3q">¾ Pot</button><button data-q="pot">Pot</button><button data-q="max">All-in</button></div>';
   }
   h += '</div>';
@@ -1915,7 +1915,7 @@ function ibDock(room){
     h += '<div class="acts">';
     h += '<div class="wait" style="min-height:0">Between <b class="ibk">'+FE.RANK_LABEL[ib.lo.r]+'</b> and <b class="ibk">'+FE.RANK_LABEL[ib.hi.r]+'</b> · pays <b class="ibk">'+o.pays+' to 1</b> · win '+Math.round(o.win*100)+'% · post '+Math.round(o.post*100)+'%</div>';
     if(Lg.canBet){
-      h += '<div class="ibslide"><input id="ibAmt" type="range" min="'+Lg.min+'" max="'+Lg.max+'" step="'+Math.max(1, Math.round(room.settings.ante/2))+'" value="'+IBB.amt+'"><b id="ibAmtV">'+fmt(IBB.amt)+'</b></div>';
+      h += '<div class="ibslide"><input id="ibAmt" type="range" min="'+Lg.min+'" max="'+Lg.max+'" step="'+Math.max(1, Math.round(room.settings.ante/2))+'" value="'+IBB.amt+'"><b id="ibAmtV">'+fmt(IBB.amt)+'</b>'+grabHTML('ib')+'</div>';
       h += '<div class="row"><button class="btn ghost" data-ibq="min">Min '+fmt(Lg.min)+'</button><button class="btn ghost" data-ibq="x5">'+fmt(Math.min(Lg.max, room.settings.ante*5))+'</button><button class="btn ghost" data-ibq="x20">'+fmt(Math.min(Lg.max, room.settings.ante*20))+'</button><button class="btn ghost" data-ibq="max">Max '+fmt(Lg.max)+'</button></div>';
     }
     h += '<div class="row"><button class="btn b-fold" data-a="ibpass">Pass<span class="kbd">P</span></button>'+(Lg.canBet?'<button class="btn gold" data-a="ibbet">Bet <span id="ibBetV">'+fmt(IBB.amt)+'</span> · win <span id="ibWinV">'+fmt(Math.floor(IBB.amt*Lg.pays))+'</span><span class="kbd">B</span></button>':'')+'</div>';
@@ -2228,4 +2228,45 @@ async function boot(){
 }
 window.addEventListener('beforeunload', function(){ if(DB && L.code && MY_ID) try{ DB.doc('rooms/'+L.code+'/presence/'+MY_ID).delete(); }catch(e){} });
 if(document.readyState==='loading') document.addEventListener('DOMContentLoaded', boot); else boot();
+/* ---------- hands-on chips: drag chips onto the table instead of pressing buttons ----------
+   Blackjack: drag any chip from the chip bar up onto the felt to add it to your bet (a tap still works).
+   Hold'em raise and In-Between bet: grab your stack and push it up onto the table; how far you push sets the amount,
+   let go over the table to bet it, drop it back on the controls to change your mind. */
+function grabHTML(kind){ return '<div class="chipgrab" data-grab="'+kind+'" title="Drag your chips up onto the table"><i></i><i></i><i></i><i></i><span>Drag</span></div>'; }
+var GRAB = null;
+function grabGhost(n){ var g = document.createElement('div'); g.className = 'chipghost'; for(var k=0;k<n;k++){ var c = document.createElement('i'); c.style.setProperty('--k', k); g.appendChild(c); } var b = document.createElement('b'); g.appendChild(b); document.body.appendChild(g); return g; }
+function grabSet(n){ var g = GRAB && GRAB.ghost; if(!g) return; var have = g.querySelectorAll('i').length; while(have < n){ var c = document.createElement('i'); c.style.setProperty('--k', have); g.insertBefore(c, g.querySelector('b')); have++; } while(have > n){ g.removeChild(g.querySelectorAll('i')[have-1]); have--; } }
+document.addEventListener('pointerdown', function(e){
+  var t = e.target.closest && e.target.closest('[data-grab], .chipbtn[data-chip]'); if(!t || t.disabled || e.button > 0) return;
+  var kind = t.getAttribute('data-grab') || 'chip', box = (t.closest('.acts') || t).getBoundingClientRect();
+  GRAB = { kind: kind, el: t, x0: e.clientX, y0: e.clientY, top: box.top, moved: false, ghost: null, col: kind==='chip' ? getComputedStyle(t).getPropertyValue('--c') : '' };
+  if(kind !== 'chip') e.preventDefault();
+}, true);
+document.addEventListener('pointermove', function(e){
+  var G = GRAB; if(!G) return;
+  if(!G.moved){ if(Math.hypot(e.clientX-G.x0, e.clientY-G.y0) < 8) return; G.moved = true; G.ghost = grabGhost(G.kind==='chip' ? 1 : 2); if(G.col) G.ghost.style.setProperty('--c', G.col); document.documentElement.classList.add('grabbing'); try{ sound('chip'); }catch(er){} }
+  e.preventDefault();
+  G.ghost.style.transform = 'translate('+(e.clientX-28)+'px,'+(e.clientY-40)+'px)';
+  var over = e.clientY < G.top - 30; G.ghost.classList.toggle('over', over);
+  var lab = G.ghost.querySelector('b');
+  if(G.kind === 'chip'){ lab.textContent = over ? '+'+fmt(+G.el.getAttribute('data-chip')) : ''; return; }
+  var sl = $(G.kind==='raise' ? 'raiseSl' : 'ibAmt'); if(!sl) return;
+  var mn = +sl.min, mx = +sl.max, st = +sl.step || 1, f = Math.max(0, Math.min(1, (G.y0 - e.clientY - 20) / Math.max(200, innerHeight*0.42)));
+  var v = Math.round((mn + (mx-mn)*Math.pow(f, 1.6)) / st) * st; v = Math.max(mn, Math.min(mx, v));
+  if(+sl.value !== v){ sl.value = v; sl.dispatchEvent(new Event('input', {bubbles:true})); if(Math.random() < 0.35) try{ sound('chip'); }catch(er){} }
+  grabSet(2 + Math.round(f*8)); lab.textContent = (v >= mx ? 'ALL-IN ' : '')+fmt(v);
+}, {passive:false});
+function grabEnd(e){
+  var G = GRAB; GRAB = null; document.documentElement.classList.remove('grabbing'); if(!G || !G.moved) return;
+  var over = e && e.clientY < G.top - 30, g = G.ghost;
+  if(over){
+    g.classList.add('drop');
+    if(G.kind === 'chip'){ if(!G.el.disabled && document.body.contains(G.el)) G.el.click(); else { var same = document.querySelector('.chipbtn[data-chip="'+G.el.getAttribute('data-chip')+'"]'); if(same && !same.disabled) same.click(); } }
+    else { var b = G.kind==='raise' ? $('raiseBtn') : document.querySelector('[data-a="ibbet"]'); if(b && !b.disabled) b.click(); }
+  } else g.classList.add('back');
+  setTimeout(function(){ g.remove(); }, 420);
+}
+document.addEventListener('pointerup', grabEnd, true);
+document.addEventListener('pointercancel', function(){ grabEnd(null); }, true);
 })();
+

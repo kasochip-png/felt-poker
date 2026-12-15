@@ -1322,3 +1322,20 @@ html.lite .a-muck{animation-duration:.4s}
 .czjack span{color:#e8d6a6;font-size:13px;font-weight:600}
 @keyframes czjin{from{opacity:0;transform:translateY(-40px) scale(.85)}}
 @keyframes czjshine{to{left:120%}}
+
+/* hands-on chips (drag to bet) */
+.chipbtn,.chipgrab{touch-action:none;user-select:none;-webkit-user-select:none}
+.chipgrab{display:inline-flex;align-items:flex-end;justify-content:center;position:relative;width:54px;height:46px;margin-left:8px;cursor:grab;flex:none;vertical-align:middle}
+.chipgrab i{position:absolute;left:9px;width:36px;height:12px;border-radius:50%;background:radial-gradient(circle at 50% 40%,#e9483f 55%,#fff 56% 62%,#b8261e 63%);box-shadow:0 2px 0 #6a120e,0 3px 6px #0008}
+.chipgrab i:nth-child(1){bottom:14px}.chipgrab i:nth-child(2){bottom:19px}.chipgrab i:nth-child(3){bottom:24px}.chipgrab i:nth-child(4){bottom:29px;animation:grabnudge 2.4s ease-in-out infinite}
+.chipgrab span{font:700 9.5px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#e9c98a;opacity:.85}
+@keyframes grabnudge{0%,70%,100%{transform:none}80%{transform:translateY(-5px)}}
+html.grabbing,html.grabbing *{cursor:grabbing!important;user-select:none}
+.chipghost{position:fixed;left:0;top:0;z-index:9999;width:56px;height:80px;pointer-events:none;--c:#e9483f;transition:opacity .2s}
+.chipghost i{position:absolute;left:0;bottom:calc(var(--k)*5px);width:56px;height:20px;border-radius:50%;background:radial-gradient(circle at 50% 42%,var(--c) 52%,#fff 53% 60%,var(--c) 61%);box-shadow:0 3px 0 #0006,0 6px 12px #000a;filter:brightness(1.05)}
+.chipghost b{position:absolute;left:50%;top:-30px;transform:translateX(-50%);white-space:nowrap;padding:3px 10px;border-radius:12px;background:#0b1018ee;border:1px solid #e9c98a88;color:#ffe3a1;font:800 14px Inter,sans-serif}
+.chipghost b:empty{display:none}
+.chipghost.over i{box-shadow:0 3px 0 #0006,0 0 18px #ffd66baa}
+.chipghost.drop{animation:grabdrop .4s ease-in forwards}
+.chipghost.back{opacity:0}
+@keyframes grabdrop{to{opacity:0;margin-top:-60px;transform-origin:center;scale:.6}}
