@@ -766,18 +766,19 @@ function crHTML(err){
   h += '</div></div>';
   h += '<div class="crboard"><div class="crnums">'+[4,5,6,8,9,10].map(function(n){
     var on = st.p===n ? '<i class="crpk">ON</i>' : '';
-    return n===6||n===8 ? '<button class="crx crn" data-cr="place'+n+'"'+(CRP.rolling?' disabled':'')+'><b>'+(n===6?'SIX':'EIGHT')+'</b><small>place · 7 to 6</small>'+on+(crAmt('place'+n)?rlChip(crAmt('place'+n)):'')+'</button>' : '<div class="crx crn off"><b>'+n+'</b>'+on+'</div>';
+    return n===6||n===8 ? '<button class="crx crn" data-cr="place'+n+'"'+(CRP.rolling?' disabled':'')+'><b>'+(n===6?'SIX':'EIGHT')+'</b><small>place · 7 to 6</small>'+on+(crAmt('place'+n)?rlChip(crAmt('place'+n)):'')+'</button>' : n===4||n===10 ? '<button class="crx crn" data-cr="buy'+n+'"'+(CRP.rolling?' disabled':'')+'><b>'+(n===4?'FOUR':'TEN')+'</b><small>buy · 2 to 1 less 5%</small>'+on+(crAmt('buy'+n)?rlChip(crAmt('buy'+n)):'')+'</button>' : '<div class="crx crn off"><b>'+n+'</b>'+on+'</div>';
   }).join('')+'</div>';
   h += crSpot('field','FIELD','3 · 4 · 9 · 10 · 11 pay 1 to 1 · 2 pays 2 to 1 · 12 pays 3 to 1','crfield');
   h += '<div class="crprops">'+crSpot('any7','ANY 7','4 to 1','crprop')+crSpot('craps','ANY CRAPS','2 · 3 · 12 · 7 to 1','crprop')+crSpot('horn','HORN','2 · 3 · 11 · 12 · one roll','crprop')+'</div>';
   h += '<div class="crprops crhard">'+[4,6,8,10].map(function(x){ return crSpot('hard'+x, 'HARD '+x, (x/2)+' + '+(x/2)+' · '+(x===4||x===10?'7':'9')+' to 1', 'crprop'); }).join('')+'</div>';
+  h += '<div class="crprops crlay">'+crSpot('lay4','LAY 4','wins on a 7 · 1 to 2 less 5%','crprop')+crSpot('lay10','LAY 10','wins on a 7 · 1 to 2 less 5%','crprop')+'</div>';
   h += crSpot('dont','DON’T PASS BAR','12 is a push','crdont')+crSpot('pass','PASS LINE','1 to 1','crpass')+'</div>';
   var bank = crBank(), pend = crPending(), up = FELT_CRAPS.onTable(st);
   // idea #120: Press doubles a place or hard bet that just hit; Same Bets puts last roll's chips back down
   if(res && !CRP.rolling){ var pr = crPresses(); if(pr.length || crSameOk()) h += '<div class="cbtns crquick">'+pr.map(function(k){ return '<button class="btn ghost" data-c="crpress" data-k="'+k+'">Press '+(k.indexOf('hard')===0?'hard ':'')+k.replace(/\D/g,'')+' · +'+fmt(st[k])+'</button>'; }).join('')+(crSameOk()?'<button class="btn ghost" data-c="crsame">Same bets · '+fmt(crLastTotal())+'</button>':'')+'</div>'; }
   h += '<div class="rlchips">'+[10,25,100,500,1000].map(function(v){ return '<button class="rlpick'+(CRP.chip===v?' on':'')+'" data-crchip="'+v+'"'+(v>bank?' disabled':'')+'>'+rlChip(v)+'</button>'; }).join('')+'</div>';
   h += '<div class="cbtns"><button class="btn gold" data-c="crroll"'+(CRP.rolling||(!pend&&!up)||pend>bank?' disabled':'')+'>'+(pend?'Roll · '+fmt(pend):up?'Roll':'Place a bet')+'</button><button class="btn ghost" data-c="crclear"'+(CRP.rolling||!pend?' disabled':'')+'>Clear</button></div>';
-  h += '<p class="fine">'+(CRP.fun?'Fun chips: '+fmt(bank)+(bank<10?' · <a href="#" data-c="funrefill">get 5,000 more</a>':'')+'. Nothing to win or lose for real.':'Bank '+fmt(bank)+(up?' · '+fmt(up)+' riding on the table':'')+'. Pass, Don’t Pass, Place and Hard bets stay up until they win or lose. Field, Any 7, Any Craps and Horn are for one roll and stay on the board for the next one. Table limit 10,000.')+'</p>';
+  h += '<p class="fine">'+(CRP.fun?'Fun chips: '+fmt(bank)+(bank<10?' · <a href="#" data-c="funrefill">get 5,000 more</a>':'')+'. Nothing to win or lose for real.':'Bank '+fmt(bank)+(up?' · '+fmt(up)+' riding on the table':'')+'. Pass, Don’t Pass, Place, Buy, Lay and Hard bets stay up until they win or lose. Buy and Lay pay true odds less a 5% commission. Field, Any 7, Any Craps and Horn are for one roll and stay on the board for the next one. Table limit 10,000.')+'</p>';
   return h;
 }
 function crPresses(){

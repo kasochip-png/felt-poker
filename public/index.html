@@ -1431,11 +1431,14 @@ button.sccell:hover{filter:brightness(1.08)}
 //              they lose on a 7 or on the same number rolled the easy way, and stay up otherwise (always working).
 //   Horn (one roll): the bet is split four ways on 2, 3, 11 and 12. 2 or 12 pays 30 to 1 on its quarter, 3 or 11 pays 15 to 1,
 //              the other three quarters lose: net 27 to 4 on 2/12 and 3 to 1 on 3/11.
+//   Buy 4 / Buy 10 (idea #102): true odds 2 to 1 when that number rolls, less a 5% commission on the bet (pays 1.95 to 1),
+//              lose on a 7. Lay 4 / Lay 10: the opposite, win 1 to 2 on a 7 less 5% of the win (pays 0.475 to 1), lose on that number.
+//              Like place bets they stay up and are off on the come-out.
 (function (root) {
-  var KINDS = ['pass', 'dont', 'place6', 'place8', 'hard4', 'hard6', 'hard8', 'hard10', 'field', 'any7', 'craps', 'horn'];
-  var LINE = ['pass', 'dont', 'place6', 'place8', 'hard4', 'hard6', 'hard8', 'hard10'];   // bets that stay on the table between rolls
+  var KINDS = ['pass', 'dont', 'place6', 'place8', 'hard4', 'hard6', 'hard8', 'hard10', 'buy4', 'buy10', 'lay4', 'lay10', 'field', 'any7', 'craps', 'horn'];
+  var LINE = ['pass', 'dont', 'place6', 'place8', 'hard4', 'hard6', 'hard8', 'hard10', 'buy4', 'buy10', 'lay4', 'lay10'];   // bets that stay on the table between rolls
   var MIN = 10, MAX = 10000;
-  function blank() { return { p: 0, pass: 0, dont: 0, place6: 0, place8: 0, hard4: 0, hard6: 0, hard8: 0, hard10: 0 }; }
+  function blank() { return { p: 0, pass: 0, dont: 0, place6: 0, place8: 0, hard4: 0, hard6: 0, hard8: 0, hard10: 0, buy4: 0, buy10: 0, lay4: 0, lay10: 0 }; }
   var HARD = { 4: 7, 6: 9, 8: 9, 10: 7 };
   function clean(s) { var o = blank(); if (s) { o.p = [4, 5, 6, 8, 9, 10].indexOf(+s.p) >= 0 ? +s.p : 0; for (var i = 0; i < LINE.length; i++) o[LINE[i]] = Math.max(0, Math.round(+s[LINE[i]] || 0)); } return o; }
   // st: table state {p, pass, dont, place6, place8} (already includes any new line chips); one: {field, any7, craps}; d: [d1, d2]
@@ -1452,16 +1455,19 @@ button.sccell:hover{filter:brightness(1.08)}
       else if (s === 7 || s === x) { res(k, n[k], -1); n[k] = 0; } });
     if (n.p) {
       [6, 8].forEach(function (x) { var k = 'place' + x; if (!n[k]) return; if (s === x) { var w = Math.floor(n[k] * 7 / 6); back += w; lines.push({ k: k, amt: n[k], won: w, stay: true }); } else if (s === 7) { res(k, n[k], -1); n[k] = 0; } });
+      [4, 10].forEach(function (x) { var k = 'buy' + x, l = 'lay' + x, w;
+        if (n[k]) { if (s === x) { w = Math.floor(n[k] * 1.95); back += w; lines.push({ k: k, amt: n[k], won: w, stay: true }); } else if (s === 7) { res(k, n[k], -1); n[k] = 0; } }
+        if (n[l]) { if (s === 7) { w = Math.floor(n[l] * 0.475); back += w; lines.push({ k: l, amt: n[l], won: w, stay: true }); } else if (s === x) { res(l, n[l], -1); n[l] = 0; } } });
       if (s === n.p) { res('pass', n.pass, 1); res('dont', n.dont, -1); n.pass = n.dont = 0; n.p = 0; }
       else if (s === 7) { res('pass', n.pass, -1); res('dont', n.dont, 1); n.pass = n.dont = 0; n.p = 0; }
     } else {
       if (s === 7 || s === 11) { res('pass', n.pass, 1); res('dont', n.dont, -1); n.pass = n.dont = 0; }
       else if (s === 2 || s === 3) { res('pass', n.pass, -1); res('dont', n.dont, 1); n.pass = n.dont = 0; }
       else if (s === 12) { res('pass', n.pass, -1); res('dont', n.dont, 0); n.pass = n.dont = 0; }
-      else if (n.pass || n.dont || n.place6 || n.place8) n.p = s;
+      else if (n.pass || n.dont || n.place6 || n.place8 || n.buy4 || n.buy10 || n.lay4 || n.lay10) n.p = s;
     }
     // with no point, place bets just wait (they are off on the come-out); with no line or place bets left, the puck goes off
-    if (!n.pass && !n.dont && !n.place6 && !n.place8) n.p = 0;
+    if (!n.pass && !n.dont && !n.place6 && !n.place8 && !n.buy4 && !n.buy10 && !n.lay4 && !n.lay10) n.p = 0;
     return { back: back, st: n, lines: lines, sum: s };
   }
   function onTable(st) { var t = 0; for (var i = 0; i < LINE.length; i++) t += (st && st[LINE[i]]) || 0; return t; }
@@ -6631,18 +6637,19 @@ function crHTML(err){
   h += '</div></div>';
   h += '<div class="crboard"><div class="crnums">'+[4,5,6,8,9,10].map(function(n){
     var on = st.p===n ? '<i class="crpk">ON</i>' : '';
-    return n===6||n===8 ? '<button class="crx crn" data-cr="place'+n+'"'+(CRP.rolling?' disabled':'')+'><b>'+(n===6?'SIX':'EIGHT')+'</b><small>place · 7 to 6</small>'+on+(crAmt('place'+n)?rlChip(crAmt('place'+n)):'')+'</button>' : '<div class="crx crn off"><b>'+n+'</b>'+on+'</div>';
+    return n===6||n===8 ? '<button class="crx crn" data-cr="place'+n+'"'+(CRP.rolling?' disabled':'')+'><b>'+(n===6?'SIX':'EIGHT')+'</b><small>place · 7 to 6</small>'+on+(crAmt('place'+n)?rlChip(crAmt('place'+n)):'')+'</button>' : n===4||n===10 ? '<button class="crx crn" data-cr="buy'+n+'"'+(CRP.rolling?' disabled':'')+'><b>'+(n===4?'FOUR':'TEN')+'</b><small>buy · 2 to 1 less 5%</small>'+on+(crAmt('buy'+n)?rlChip(crAmt('buy'+n)):'')+'</button>' : '<div class="crx crn off"><b>'+n+'</b>'+on+'</div>';
   }).join('')+'</div>';
   h += crSpot('field','FIELD','3 · 4 · 9 · 10 · 11 pay 1 to 1 · 2 pays 2 to 1 · 12 pays 3 to 1','crfield');
   h += '<div class="crprops">'+crSpot('any7','ANY 7','4 to 1','crprop')+crSpot('craps','ANY CRAPS','2 · 3 · 12 · 7 to 1','crprop')+crSpot('horn','HORN','2 · 3 · 11 · 12 · one roll','crprop')+'</div>';
   h += '<div class="crprops crhard">'+[4,6,8,10].map(function(x){ return crSpot('hard'+x, 'HARD '+x, (x/2)+' + '+(x/2)+' · '+(x===4||x===10?'7':'9')+' to 1', 'crprop'); }).join('')+'</div>';
+  h += '<div class="crprops crlay">'+crSpot('lay4','LAY 4','wins on a 7 · 1 to 2 less 5%','crprop')+crSpot('lay10','LAY 10','wins on a 7 · 1 to 2 less 5%','crprop')+'</div>';
   h += crSpot('dont','DON’T PASS BAR','12 is a push','crdont')+crSpot('pass','PASS LINE','1 to 1','crpass')+'</div>';
   var bank = crBank(), pend = crPending(), up = FELT_CRAPS.onTable(st);
   // idea #120: Press doubles a place or hard bet that just hit; Same Bets puts last roll's chips back down
   if(res && !CRP.rolling){ var pr = crPresses(); if(pr.length || crSameOk()) h += '<div class="cbtns crquick">'+pr.map(function(k){ return '<button class="btn ghost" data-c="crpress" data-k="'+k+'">Press '+(k.indexOf('hard')===0?'hard ':'')+k.replace(/\D/g,'')+' · +'+fmt(st[k])+'</button>'; }).join('')+(crSameOk()?'<button class="btn ghost" data-c="crsame">Same bets · '+fmt(crLastTotal())+'</button>':'')+'</div>'; }
   h += '<div class="rlchips">'+[10,25,100,500,1000].map(function(v){ return '<button class="rlpick'+(CRP.chip===v?' on':'')+'" data-crchip="'+v+'"'+(v>bank?' disabled':'')+'>'+rlChip(v)+'</button>'; }).join('')+'</div>';
   h += '<div class="cbtns"><button class="btn gold" data-c="crroll"'+(CRP.rolling||(!pend&&!up)||pend>bank?' disabled':'')+'>'+(pend?'Roll · '+fmt(pend):up?'Roll':'Place a bet')+'</button><button class="btn ghost" data-c="crclear"'+(CRP.rolling||!pend?' disabled':'')+'>Clear</button></div>';
-  h += '<p class="fine">'+(CRP.fun?'Fun chips: '+fmt(bank)+(bank<10?' · <a href="#" data-c="funrefill">get 5,000 more</a>':'')+'. Nothing to win or lose for real.':'Bank '+fmt(bank)+(up?' · '+fmt(up)+' riding on the table':'')+'. Pass, Don’t Pass, Place and Hard bets stay up until they win or lose. Field, Any 7, Any Craps and Horn are for one roll and stay on the board for the next one. Table limit 10,000.')+'</p>';
+  h += '<p class="fine">'+(CRP.fun?'Fun chips: '+fmt(bank)+(bank<10?' · <a href="#" data-c="funrefill">get 5,000 more</a>':'')+'. Nothing to win or lose for real.':'Bank '+fmt(bank)+(up?' · '+fmt(up)+' riding on the table':'')+'. Pass, Don’t Pass, Place, Buy, Lay and Hard bets stay up until they win or lose. Buy and Lay pay true odds less a 5% commission. Field, Any 7, Any Craps and Horn are for one roll and stay on the board for the next one. Table limit 10,000.')+'</p>';
   return h;
 }
 function crPresses(){
