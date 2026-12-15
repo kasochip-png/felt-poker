@@ -1151,10 +1151,13 @@ function seatScreen(room, i){
   if(room.game!=='blackjack'){ var v = me>=0 ? (i-me+N)%N : i; return pokerSeatPos(v, N); }
   return bjSeatPos(i);
 }
+// idea #187: players you mute (just for you, saved on this device): their chat, speech bubbles, reactions and throws are hidden
+function isMuted(id){ return !!(id && PREF.muted && PREF.muted[id]); }
 function fxLayer(room){
   var fx = room.fx||[], h = '', t = now();
   fx.forEach(function(f){
     if(Math.abs(t - f.at) > 20000) return;
+    var fs = room.seats[f.from]; if(fs && isMuted(fs.id)) return;
     var from = seatScreen(room, f.from); if(!from) return;
     if(f.kind==='prop'){
       var ap = anim('fx-'+room.code+'-'+f.n, 'a-prop', 0, 2600);
@@ -1215,7 +1218,7 @@ function seatBubbles(room, s, idx){
     if(a.c) h += '<div class="bubble" style="'+a.s+'">'+esc(la.text)+'</div>';
   }
   var sy = s.say;
-  if(sy && Math.abs(now()-sy.at) < 30000){
+  if(sy && Math.abs(now()-sy.at) < 30000 && !isMuted(s.id)){
     var b = anim('say-'+room.code+'-'+sy.n, 'x', 0, 2600);
     if(b.c) h += '<div class="bubble say" style="'+b.s+'">'+esc(sy.text)+'</div>';
   }
@@ -1926,6 +1929,7 @@ function renderSide(room){
     seated.forEach(function(o){
       var s=o.s, net=s.stack-s.buyIn, here = s.bot || isPresent(s.id);
       h += '<div class="p'+(s.id===MY_ID?' you':'')+'">'+avatar(s)+'<div class="info"><div class="nm">'+esc(seatLabel(s))+(s.id===MY_ID?' (you)':'')+(room.hostId===s.id&&!s.bot?' · host':'')+'</div><div class="sub">'+(s.bot&&FE.proOf(s)?'Signature pro':s.bot?({beginner:'Beginner',regular:'Regular',expert:'Expert'}[FE.skillOf(room,s)])+' · '+(FE.BOT_STYLES.filter(function(x){return x.key===s.style;})[0]||{label:'Bot'}).label.toLowerCase()+' bot':(here?'Here now':'Away'))+' · '+fmt(s.stack)+' chips · won '+s.stats.won+'/'+s.stats.hands+'</div></div>';
+      if(!s.bot && s.id!==MY_ID) h += '<button class="ibtn mutebtn" data-a="mute" data-id="'+esc(s.id)+'" title="'+(isMuted(s.id)?'Show their chat and throws again':'Hide their chat, reactions and throws (just for you)')+'">'+(isMuted(s.id)?'Unmute':'Mute')+'</button>';
       h += '<span class="dot'+(here?'':' off')+'"></span><span class="net '+(net>0?'up':net<0?'dn':'')+'">'+(net>0?'+':net<0?'−':'')+fmt(Math.abs(net))+'</span></div>';
     });
     var watchers = presentIds().filter(function(id){ return FE.findSeatOf(room, id)<0; });
@@ -1948,7 +1952,7 @@ function renderSide(room){
     h += '</div>';
   } else {
     h += '<div class="log">';
-    (room.chat||[]).slice().reverse().forEach(function(m){ h += '<div><b style="color:var(--ink)">'+esc(m.name||nameOf(m.id))+':</b> '+esc(m.text)+'</div>'; });
+    (room.chat||[]).slice().reverse().forEach(function(m){ if(isMuted(m.id)) return; h += '<div><b style="color:var(--ink)">'+esc(m.name||nameOf(m.id))+':</b> '+esc(m.text)+'</div>'; });
     if(!(room.chat||[]).length) h += '<div>No messages yet. Say hi!</div>';
     h += '</div>';
   }
@@ -2060,6 +2064,7 @@ function onClick(e){
   var room = L.room;
   switch(a){
     case 'copy': copyLink(); break;
+    case 'mute': { var mid = el.getAttribute('data-id'); if(!mid) break; PREF.muted = PREF.muted || {}; if(PREF.muted[mid]) delete PREF.muted[mid]; else PREF.muted[mid] = 1; savePref(); toast(PREF.muted[mid] ? 'Muted. You won’t see their chat or throws.' : 'Unmuted.'); render(); break; }
     case 'side': PREF.sideOff = !PREF.sideOff; savePref(); applySide(); renderHeader(room); break;
     case 'start': doStart(); break;
     case 'fill': fillBots(); break;
