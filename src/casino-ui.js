@@ -211,6 +211,7 @@ function czMe(force){
   var key = JSON.stringify(look)+'|'+name+'|'+C.theme;
   var G = CP.me && CP.me.gifts; if(C.setGifts) C.setGifts({opened: G ? G.opened : [], today: G ? !G.canOpen : true, live: !!(G && G.day>=0)});
   if(C.setTreasure) C.setTreasure(CP.me && CP.me.treasure);
+  if(C.setWins && CP.me && CP.me.wins) C.setWins(CP.me.wins);
   if(!force && key===CZ.meKey) return; CZ.meKey = key; C.setMe(look, name);
 }
 // live tables: real players sitting at competitive tables right now, and private rooms
@@ -1219,6 +1220,7 @@ function czNoticePaint(){ var el = $('czNotice'); if(!el) return; if(!CZN && CP.
 if(window.FELT_NET) window.FELT_NET.on('felt.notice', function(n){ CZN = n; czNoticePaint(); });
 document.addEventListener('click', function(e){ var t = e.target.closest && e.target.closest('[data-cz="noticex"]'); if(t && CZN){ try{ localStorage.setItem('felt.notice', CZN.id); }catch(_){} var bg=$('czBig'); if(bg) bg.remove(); czNoticePaint(); } });
 // someone else hit something big: tell the room
+if(window.FELT_NET) window.FELT_NET.on('felt.wins', function(l){ var C = window.FELT_CASINO; if(C && C.setWins) C.setWins(l); });
 if(window.FELT_NET) window.FELT_NET.on('felt.jackpot', function(j){ if(!j || !j.name) return; czJackpot(j); });
 // a jackpot moment the whole casino sees: a gold banner across the top and a coin shower over the winner
 function czJackpot(j){

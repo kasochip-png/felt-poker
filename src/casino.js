@@ -684,9 +684,49 @@ function slotMaterials() {
   };
   return slotMats;
 }
+// themed banks: every pod of slots has its own look (cabinet finish, trim, light colour and a marquee with its own art)
+const SLOT_THEMES = [
+  { name: 'FELT 777', sub: 'Classic reels', cab: 0x17181c, trim: 0xc9a45a, glow: 0xffc25a, bg: ['#1a1410', '#070605'], ink: '#ffe3a1', art: 'sevens' },
+  { name: 'NEON NIGHTS', sub: 'Pay the strip', cab: 0x2a0a3a, trim: 0x4fe8ff, glow: 0xff4fd8, bg: ['#2a0a4a', '#0a0420'], ink: '#ffffff', art: 'neon' },
+  { name: 'DRAGON FORTUNE', sub: 'Lucky 8s', cab: 0x5a0a0e, trim: 0xe0b54a, glow: 0xff5a2a, bg: ['#7a0c12', '#2a0306'], ink: '#ffd66b', art: 'scales' },
+  { name: 'OCEAN TREASURE', sub: 'Sunken gold', cab: 0x0a3a4a, trim: 0xc0d6e0, glow: 0x3fe0ff, bg: ['#0c4a6a', '#031a2a'], ink: '#d8fbff', art: 'waves' },
+  { name: 'WILD MUSTANG', sub: 'Race to the jackpot', cab: 0x3a2412, trim: 0xd9a35a, glow: 0xffa040, bg: ['#5a3418', '#1a0e06'], ink: '#ffe0b0', art: 'horse' },
+  { name: 'DIAMOND DELUXE', sub: 'Brilliant wins', cab: 0xd8d4cc, trim: 0xb8c4d0, glow: 0x9fd8ff, bg: ['#20283a', '#0a0e18'], ink: '#eaf6ff', art: 'gems' },
+  { name: 'COSMIC CASH', sub: 'Out of this world', cab: 0x14123a, trim: 0xb38cff, glow: 0x7a5cff, bg: ['#1a1450', '#04031a'], ink: '#e6dcff', art: 'stars' },
+  { name: 'GOLD RUSH', sub: 'Strike it rich', cab: 0x2a2216, trim: 0xf2c230, glow: 0xffd040, bg: ['#3a2a10', '#120c04'], ink: '#ffe58a', art: 'nuggets' }
+];
+const slotThemeCache = new Map();
+function slotTheme(k) {
+  k = ((k % SLOT_THEMES.length) + SLOT_THEMES.length) % SLOT_THEMES.length; if (slotThemeCache.has(k)) return slotThemeCache.get(k);
+  const th = SLOT_THEMES[k], gl = '#' + th.glow.toString(16).padStart(6, '0'), tr = '#' + th.trim.toString(16).padStart(6, '0');
+  const mq = canvasTex(512, 200, (g, w, h) => {
+    const grd = g.createLinearGradient(0, 0, 0, h); grd.addColorStop(0, th.bg[0]); grd.addColorStop(1, th.bg[1]); g.fillStyle = grd; g.fillRect(0, 0, w, h);
+    const r = (() => { let s2 = k * 99 + 7; return () => (s2 = (s2 * 16807) % 2147483647) / 2147483647; })();
+    g.save(); g.globalAlpha = 0.35;
+    if (th.art === 'neon' || th.art === 'stars') { for (let i = 0; i < 60; i++) { g.fillStyle = i % 3 ? gl : '#ffffff'; g.beginPath(); g.arc(r() * w, r() * h, r() * 2.4 + 0.6, 0, 7); g.fill(); } }
+    if (th.art === 'neon') { g.strokeStyle = gl; g.lineWidth = 3; for (let i = 0; i < 5; i++) { g.beginPath(); g.moveTo(0, 40 + i * 32); g.lineTo(w, 20 + i * 32); g.stroke(); } }
+    if (th.art === 'scales') { g.strokeStyle = gl; g.lineWidth = 2; for (let y = 10; y < h; y += 22) for (let x = (y / 22 % 2) * 14; x < w; x += 28) { g.beginPath(); g.arc(x, y, 14, 0, Math.PI); g.stroke(); } }
+    if (th.art === 'waves') { g.strokeStyle = gl; g.lineWidth = 3; for (let y = 20; y < h; y += 26) { g.beginPath(); for (let x = 0; x <= w; x += 8) g.lineTo(x, y + Math.sin(x * 0.05 + y) * 6); g.stroke(); } }
+    if (th.art === 'horse') { g.fillStyle = gl; for (let i = 0; i < 6; i++) { const x = 40 + i * 86, y = h - 40; g.beginPath(); g.ellipse(x, y, 26, 10, 0, 0, 7); g.fill(); g.fillRect(x + 16, y - 22, 8, 22); g.beginPath(); g.ellipse(x + 26, y - 24, 12, 6, -0.5, 0, 7); g.fill(); for (const lx of [-18, -8, 10, 20]) g.fillRect(x + lx, y + 4, 3, 16); } }
+    if (th.art === 'gems' || th.art === 'nuggets') { for (let i = 0; i < 26; i++) { const x = r() * w, y = r() * h, s2 = 6 + r() * 10; g.fillStyle = th.art === 'gems' ? (i % 2 ? gl : '#ffffff') : tr; g.beginPath(); g.moveTo(x, y - s2); g.lineTo(x + s2, y); g.lineTo(x, y + s2); g.lineTo(x - s2, y); g.closePath(); g.fill(); } }
+    if (th.art === 'sevens') { g.fillStyle = '#c3101c'; g.font = '900 60px Georgia'; for (let i = 0; i < 8; i++) g.fillText('7', 20 + i * 64, 180); }
+    g.restore();
+    g.strokeStyle = tr; g.lineWidth = 6; g.strokeRect(10, 10, w - 20, h - 20); g.lineWidth = 1.5; g.strokeRect(22, 22, w - 44, h - 44);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = gl; g.shadowBlur = 22; g.fillStyle = th.ink;
+    g.font = '700 ' + (th.name.length > 11 ? 46 : 58) + 'px Cinzel, Georgia, serif'; g.fillText(th.name, w / 2, h / 2 - 8);
+    g.shadowBlur = 0; g.font = '700 22px Inter, Arial'; g.fillStyle = gl; g.fillText(th.sub.toUpperCase(), w / 2, h / 2 + 46);
+  });
+  const out = {
+    cab: new THREE.MeshPhysicalMaterial({ color: th.cab, roughness: 0.3, metalness: 0.35, clearcoat: 1, clearcoatRoughness: 0.15 }),
+    trim: new THREE.MeshStandardMaterial({ color: th.trim, metalness: 1, roughness: 0.28 }),
+    glow: new THREE.MeshBasicMaterial({ color: th.glow, toneMapped: false }),
+    mq: new THREE.MeshBasicMaterial({ toneMapped: false, map: mq }), name: th.name
+  };
+  slotThemeCache.set(k, out); return out;
+}
 function slotBank(x, z, n, info, ry) {
   const g = tableGroup(x, z, info); g.rotation.y = ry || 0; g.updateMatrixWorld(); const P = g.matrixWorld.clone();
-  const S = slotMaterials(), x0 = -(n - 1) * 1.45 / 2, box = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 3, r || 0.04);
+  const S0 = slotMaterials(), TH = slotTheme(G5ON ? Math.floor((info.slot || 0) / 2) : (info.slot || 0)), S = Object.assign({}, S0, { cab: TH.cab, trim: TH.trim, btn: TH.glow }), x0 = -(n - 1) * 1.45 / 2, box = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 3, r || 0.04);
   const reels = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.3, 0.3, 0.27, 40, 1, true), S.reel, n * 3); reels.userData.dyn = true; g.add(reels);
   const ang = new Float32Array(n * 3), from = new Float32Array(n * 3), to = new Float32Array(n * 3), t0 = new Float32Array(n), next = new Float32Array(n);
   const step = Math.PI * 2 / 8, setReel = (k, a) => { const m = Math.floor(k / 3), r = k % 3; reels.setMatrixAt(k, M4(x0 + m * 1.45 + (r - 1) * 0.31, 1.69, 0.13, a, 0, Math.PI / 2)); };
@@ -705,7 +745,8 @@ function slotBank(x, z, n, info, ry) {
     for (const sx of [-1, 1]) part(new THREE.BoxGeometry(0.025, 2.1, 0.025), S.trim, sx * 0.61, 1.17, 0.45); // brass edge lines
     part(box(1.2, 0.26, 0.9), S.cab, 0, 2.21, 0);                   // header
     part(box(1.16, 0.52, 0.4, 0.05), S.cab, 0, 2.62, -0.12);          // topper
-    const mq = part(new THREE.PlaneGeometry(1.06, 0.42), S.marquee[i % 4], 0, 2.62, 0.085); mq.renderOrder = 0;
+    const mq = part(new THREE.PlaneGeometry(1.06, 0.42), TH.mq, 0, 2.62, 0.085); mq.renderOrder = 0;
+    part(new THREE.CircleGeometry(0.3, 24, 0, Math.PI), TH.glow, 0, 2.86, -0.1);   // lit crown on top, in the theme's colour
     part(new THREE.BoxGeometry(1.1, 0.03, 0.03), S.btn, 0, 2.355, 0.08);  // warm light line under the marquee
     part(new THREE.CylinderGeometry(0.026, 0.026, 0.62, 10), S.trim, 0.68, 1.85, 0.05);  // lever
     part(new THREE.SphereGeometry(0.075, 18, 12), S.knob, 0.68, 2.18, 0.05);
@@ -1673,7 +1714,7 @@ function build() {
   G5ON = !!T.grand && v5Wanted(); setBounds5(G5ON); NAV = null; NAV1 = null; meY = 0; for (const e of peers.values()) dropPeer(e); peers.clear(); C5 = null; mat5.m = null; barSeats5 = [];
   shadowDirty = 3; ceilHidden = false; crowd = []; crowdGroup = null; obst = null; roam = null; nearObj = null; xtags = []; solids = [];
   if (scene) scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
-  picks = []; anim = []; liveGroup = null; INST = new Map(); cardCache = new Map(); avMats.clear(); tableObjs = {}; me = null; meTag = null; wheelSpin = null; slotMats = null; dieMats = null; cardDS = null; pfx = [];
+  picks = []; anim = []; liveGroup = null; INST = new Map(); cardCache = new Map(); avMats.clear(); slotThemeCache.clear(); tableObjs = {}; me = null; meTag = null; wheelSpin = null; slotMats = null; dieMats = null; cardDS = null; pfx = [];
   scene = new THREE.Scene(); scene.background = new THREE.Color(T.bg); scene.fog = new THREE.Fog(T.fog[0], T.fog[1], T.fog[2]);
   if (!envTex) { pmrem = new THREE.PMREMGenerator(R); envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; }
   scene.environment = envTex; scene.environmentIntensity = T.env;
@@ -2302,6 +2343,7 @@ window.FELT_CASINO = { coinShower, fireworks(n) { return fireworks5(n); }, pkSet
     const d = standPoint(o); meY = d.y; d.y = 0; mePos.copy(d); me.position.set(d.x, meY, d.z); unstick();
     const w = new THREE.Vector3(); o.getWorldPosition(w); roamYaw = Math.atan2(-(w.x - mePos.x), -(w.z - mePos.z)); walk = null; shadowDirty = 2; needs = true; return true;
   },
+  setWins(l) { setWins5(l); }, get wins() { return mq5 ? mq5.wins.length : -1; },
   setTreasure(st) { setTreasure5(st); }, treasureTaken(i, okk) { treasureTaken5(i, okk); }, get treasure() { return tr5 ? tr5.list.map(e => ({ i: e.i, x: e.x, y: e.y, z: e.z })) : []; },
   useProp() { const r = useProp(); if (r && opts.onProp) opts.onProp(r); return r; }, get prop() { return (me && me.userData.prop) || null; }, THEMES: Object.keys(THEMES).map(k => ({ key: k, name: THEMES[k].name })), get quality() { return { dpr: Q.dpr, bloom: Q.bloom && !!composer, shadows: !!(R && R.shadowMap.enabled), step: Q.step }; }, get roaming() { return !!roam; }, get mouseLook() { return locked(); }, get pos() { return me ? { x: +mePos.x.toFixed(2), y: +meY.toFixed(2), z: +mePos.z.toFixed(2), yaw: +roamYaw.toFixed(3), roam: !!roam, held: camHeld, bd: !!bd, walk: !!walk, anim: !!camAnim, shop: shopFocus, seated } : null; }, set yaw(v) { roamYaw = +v || 0; }, setLeaders(l) { leadersDraw(l); }, get fly() { return flyOn; }, set fly(v) { flyOn = !!v; if (!flyOn) { keys[' '] = keys.shift = false; unstick(); } }, pathDebug(kind, game) { const o = picks.find(p => p.userData.kind === kind && (!game || p.userData.game === game)); if (!o) return null; return pathTo(standPoint(o)).map(v => [+v.x.toFixed(1), +v.y.toFixed(1), +v.z.toFixed(1)]); }, teleport(x, z, y) { meY = y || 0; mePos.set(x, 0, z); if (me) me.position.set(x, meY, z); unstick(); }, standAt(kind, game) { const o = picks.find(p => p.userData.kind === kind && (!game || p.userData.game === game)); if (!o) return null; const d = standPoint(o); meY = d.y; d.y = 0; mePos.copy(d); if (me) me.position.set(d.x, meY, d.z); unstick(); const w = new THREE.Vector3(); o.getWorldPosition(w); roamYaw = Math.atan2(-(w.x - mePos.x), -(w.z - mePos.z)); return { x: mePos.x, z: mePos.z }; }, get obstacles() { return obstacles().map(o => o.box ? { x: +o.x.toFixed(2), z: +o.z.toFixed(2), rx: +o.rx.toFixed(2), rz: +o.rz.toFixed(2), lvl: o.lvl || 0 } : { x: +o.x.toFixed(2), z: +o.z.toFixed(2), r: +o.r.toFixed(2), lvl: o.lvl || 0 }); }, navReach() { return G5ON ? navReach5() : null; }, get bounds() { return { WALL_X, WALL_Z, FRONT_Z }; }, setGifts, giftArt,  backdrop, lookAround, seatPeople, tableToScreen, tableBox, setInset, tableNum(code) { const o = code && picks.find(p => p.userData.kind === 'table' && p.userData.code === code); return o ? o.userData.num || null : null; }, get mountedOn() { return mounted; }, setStick, useNear, get meshes() { const m = {}; scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isSprite || o.isLine) && o.visible) { let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; const k = (top.userData.kind || top.userData.inst || top.type) + ":" + (o.geometry ? o.geometry.type : o.type); m[k] = (m[k] || 0) + 1; } }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 40); }, get stats() { if (R) { R.info.autoReset = false; R.info.reset(); R.render(scene, cam); R.info.autoReset = true; } return R ? { calls: R.info.render.calls, tris: R.info.render.triangles, geos: R.info.memory.geometries, tex: R.info.memory.textures, progs: R.info.programs ? R.info.programs.length : 0, lights: (() => { let n = 0; scene.traverse(o => { if (o.isLight) n++; }); return n; })(), shadowLights: (() => { let n = 0; scene.traverse(o => { if (o.isLight && o.castShadow) n++; }); return n; })() } : null; }, debugCam(p, l, f) { if (roam) endRoam(); camAnim = null; camHeld = true; cam.position.set(p[0], p[1], p[2]); lookNow.set(l[0], l[1], l[2]); cam.fov = f || 55; cam.updateProjectionMatrix(); cam.lookAt(lookNow); needs = true; }, get bdInfo() { return bd && { pos: bd.pos.toArray().map(n => +n.toFixed(2)), yaw: bd.yaw, pitch: bd.pitch, fp: bd.fp, inset: viewInset, cam: cam.position.toArray().map(n => +n.toFixed(2)), seats: (bd.table.userData.seats || []).length, tp: new THREE.Vector3().setFromMatrixPosition(bd.table.userData.P).toArray() }; }, get busy() { return !!camAnim || !!walk || !!wheelSpin; }, get theme() { return themeKey; } };
 Object.defineProperties(window.FELT_CASINO, Object.getOwnPropertyDescriptors(funApi()));

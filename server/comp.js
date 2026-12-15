@@ -622,7 +622,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       missions: { ids: MW.mis.ids, prog: MW.mis.prog, done: MW.mis.done, rr: !!MW.mis.rr, week: { id: MW.wk.id, prog: MW.wk.prog || 0, done: !!MW.wk.done }, resetIn: (dayNo() + 1) * 86400e3 + 6 * 3600e3 - Date.now() }, best: st.dartsBest || 0, bestAxe: st.axeBest || 0, bestArch: st.archBest || 0 };
     const comeback = comebackOf(st, broke);
     const titles = SHOP.titlesOf(st), title = titles.indexOf(st.title) >= 0 ? st.title : null;
-    return { admin: isAdmin(p) || undefined, comeback, pass, ammo: SHOP.ammoOf(st), pranksOff: !!st.noPranks, titles, title, outfits: st.outfits || [], earned: st.earned || [], boxN: st.boxN || 0, stat: { hands: st.hands || 0, pranks: st.pranks || 0, spent: st.spent || 0, refCount: st.refCount || 0, streak: st.streak || 0 }, snap, treasure: treasureOf(st, Date.now()), gifts: giftsOf(st, Date.now()), player: p, onTables, nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
+    return { admin: isAdmin(p) || undefined, comeback, pass, ammo: SHOP.ammoOf(st), pranksOff: !!st.noPranks, titles, title, outfits: st.outfits || [], earned: st.earned || [], boxN: st.boxN || 0, stat: { hands: st.hands || 0, pranks: st.pranks || 0, spent: st.spent || 0, refCount: st.refCount || 0, streak: st.streak || 0 }, snap, wins: WINS, treasure: treasureOf(st, Date.now()), gifts: giftsOf(st, Date.now()), player: p, onTables, nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
   }
 
   // ---------- the shared lobby: everyone signed in sees everyone else walking the casino floor ----------
@@ -656,7 +656,10 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     next: ['Sky Run parkour and jumping', 'A real-casino lobby with high-limit and chill rooms upstairs', 'New games, a bigger battle pass and lots more to buy', 'Jackpot moments the whole casino sees']
   };
   let lastJack = 0;
-  function jackpot(socket, j) { const t = Date.now(); if (t - lastJack < JACKPOT_GAP) return; lastJack = t; io.emit('felt.jackpot', j); }
+  // the big-win marquee over the pit: the last few big wins, newest first, sent to everyone as they happen
+  const WINS = [];
+  function bigWin(j) { WINS.unshift({ name: j.name, game: j.game, what: j.what || '', win: j.win, t: Date.now() }); WINS.length = Math.min(WINS.length, 8); io.emit('felt.wins', WINS); }
+  function jackpot(socket, j) { bigWin(j); const t = Date.now(); if (t - lastJack < JACKPOT_GAP) return; lastJack = t; io.emit('felt.jackpot', j); }
   // tell everyone when Lucky 10 starts and stops
   // the new casino games (baccarat, Sic Bo, video poker, keno, Hi-Lo, Plinko, money wheel, scratch-offs, crash, spin packs)
   const GAMES = require('./games.js')({ io, store, addXP, meOf, PASS, jackpot, luckyAt });
@@ -1079,6 +1082,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const bank = await store.spin(socket.pid, WHEEL[w], Date.now(), SPIN_COOLDOWN, BROKE);
       if (bank == null) return fail(cb, 'The wheel is still recharging.');
       await xpNow(socket.pid, PASS.xp.wheel, true); await missionTick(socket.pid, 'wheel', 1);
+      if (WHEEL[w] >= 1000) { const p = await store.get(socket.pid); if (p) bigWin({ name: p.name, game: 'wheel', what: 'Grand Wheel', win: WHEEL[w] }); }
       cb && cb(Object.assign({ wedge: w, prize: WHEEL[w], wheel: WHEEL }, await meOf(socket.pid)));
     }));
     socket.on('comp.pass', wrapP(async (m, cb) => {
