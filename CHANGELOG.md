@@ -13,7 +13,7 @@ The same notes appear in the game under **Menu → Update log**.
 - Blackjack: bets can't be NaN or negative, changed bets need Ready again, un-readied bets are still dealt, no duplicate cards when the shoe runs out, Max bet button; host options for dealer hits soft 17 and 6-Card Charlie.
 - In-Between: sliders reach the top bet, ante refunds when players drop, optional mercy rule (a post costs 1x).
 - Hold'em: position tags (UTG … BTN), SPR after the flop, outs to a straight or flush with the odds of hitting, a "why it won" line at showdown, Copy hand as text, expert bots never bet when raising is closed.
-- Tables: hotkeys don't fire behind menus or on Ctrl/Cmd combos, no false "You win the table!" when alone, host welcome note, Mute a player.
+- Tables: hotkeys don't fire behind menus or on Ctrl/Cmd combos, no false "You win the table!" when alone, host welcome note, Mute a player, private player notes (Calling station, Maniac, Nit, Shark, Fish).
 - Casino: Online now list (hover the online count, or Friends), leaderboard shows 5,000+ chips only, 1,000-chip slot bet, Boutique "Surprise me".
 
 ## v5.0.1 · Roulette, made clearer (Dec 14, 2026)
