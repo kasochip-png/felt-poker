@@ -1470,6 +1470,96 @@ details.lx-refd[open] summary{margin-bottom:8px}
   .inv-node small{display:none}
   .inv-node b{font-size:11px}
 }
+
+/* =====================================================================
+   Seated at a table: header, table menu, action bar, hand box, side panel
+   ===================================================================== */
+.hdr{background:linear-gradient(180deg,rgba(8,6,5,.86),rgba(8,6,5,.55));border-bottom:1px solid var(--lx-line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);gap:12px}
+.hdr .logo{font-family:Cinzel,Georgia,serif;letter-spacing:.32em;background:linear-gradient(180deg,#fbeec9,#d9b46a 60%,#a98040);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hdr .code{background:transparent;border:1px solid var(--lx-line);color:var(--lx-dim);font-weight:600;letter-spacing:.18em;font-size:12px}
+.hdr .game{color:var(--lx-dim);font-size:12.5px;letter-spacing:.02em}
+.hdr .game .tnum{font:600 17px/1 var(--lx-serif);color:var(--lx-ink);letter-spacing:.01em}
+.ibtn{height:38px;border-radius:10px;border:1px solid var(--lx-line);background:rgba(18,15,11,.6);color:var(--lx-ink);font:600 13px/1 Inter,sans-serif;letter-spacing:.01em;transition:background .18s,border-color .18s}
+.ibtn:hover{background:rgba(217,180,106,.08);border-color:var(--lx-line2)}
+.ibtn.on{border-color:var(--lx-line2);color:var(--lx-gold2);background:rgba(217,180,106,.08)}
+.ibtn .ico{width:16px;height:16px;stroke-width:1.7}
+.hleave{color:var(--lx-dim)}
+.hleave:hover{color:#ffb3a8;border-color:rgba(255,122,107,.4)}
+.hmore{position:relative}
+.hm-pop{position:absolute;right:0;top:calc(100% + 8px);z-index:60;min-width:270px;padding:6px;border-radius:14px;background:var(--lx-panel);border:1px solid var(--lx-line);box-shadow:var(--lx-shadow);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);animation:hmIn .18s var(--ease) both}
+@keyframes hmIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.hm-i{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:10px;width:100%;padding:9px 10px;border:0;border-radius:9px;background:transparent;color:var(--lx-ink);font:500 13.5px/1.2 Inter,sans-serif;text-align:left;cursor:pointer}
+.hm-i:hover{background:rgba(217,180,106,.08)}
+.hm-ic{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--lx-line);color:var(--lx-gold)}
+.hm-ic .ico{width:15px;height:15px;stroke-width:1.6}
+.hm-v{color:var(--lx-mute);font-size:11.5px;letter-spacing:.14em}
+.faces .av,.faces .mono{box-shadow:0 0 0 2px #120f0b}
+
+/* action bar */
+.acts{background:var(--lx-panel);border:1px solid var(--lx-line);border-radius:16px;box-shadow:var(--lx-shadow);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+.acts .btn{border-radius:11px;font:600 15px/1 Inter,sans-serif;letter-spacing:.02em;min-height:50px}
+.b-fold{background:linear-gradient(180deg,#3a1d18,#24110e);border-color:rgba(200,80,60,.45);color:#f3c2b8}
+.b-fold:hover:not(:disabled){border-color:rgba(230,110,90,.7)}
+.b-check,.b-call{background:linear-gradient(180deg,#183a2a,#0f2519);border-color:rgba(110,200,150,.4);color:#d5f2e0}
+.b-check:hover:not(:disabled),.b-call:hover:not(:disabled){border-color:rgba(130,220,170,.7)}
+.b-raise{background:linear-gradient(180deg,#f6e2ad 0%,#ddb76a 48%,#b88c42 100%);border-color:#f8e7ba;color:#1c1408;box-shadow:inset 0 1px 0 rgba(255,255,255,.5),0 10px 24px -12px rgba(217,180,106,.8)}
+.kbd{border:1px solid currentColor;opacity:.45;border-radius:5px;font-size:10px;padding:2px 5px;margin-left:8px;font-weight:600}
+.acts input[type=range]{accent-color:var(--lx-gold)}
+.acts .q,.acts [data-q]{background:rgba(0,0,0,.25)!important;border:1px solid var(--lx-line)!important;color:var(--lx-dim)!important;border-radius:9px!important;font-weight:500!important}
+.acts [data-q]:hover{color:var(--lx-ink)!important;border-color:var(--lx-line2)!important}
+.slider .v{color:var(--lx-gold2);font-weight:600}
+
+/* your hand box */
+html.in3d .dock > .me{background:var(--lx-panel)!important;border:1px solid var(--lx-line)!important;border-radius:16px!important;box-shadow:var(--lx-shadow)}
+.me .myhand{padding-bottom:26px}
+.peekbtn{bottom:-2px;background:rgba(14,11,8,.92);border:1px solid var(--lx-line2);color:var(--lx-gold2);font:600 11.5px/1 Inter,sans-serif;letter-spacing:.04em;padding:6px 12px}
+.meter .row{color:var(--lx-dim)}
+.meter .row b{color:var(--lx-ink);font-weight:600}
+.meter .bar{height:4px;background:rgba(255,255,255,.07)}
+.meter .bar i{background:linear-gradient(90deg,#9c3b2e,#d9b46a 50%,#5fc28b)}
+.resbox,.wait{color:var(--lx-dim)}
+.resbox{background:var(--lx-panel)!important;border:1px solid var(--lx-line)!important;border-radius:16px!important}
+.resbox h3{font:600 22px/1.1 var(--lx-serif)!important;color:var(--lx-ink)!important}
+
+/* reactions live behind one button */
+.reacts{align-items:center}
+.reacts .rx:not(.rxtog){display:none}
+.reacts.open .rx{display:inline-block;animation:hmIn .16s var(--ease) both}
+.rx{background:rgba(18,15,11,.7);border:1px solid var(--lx-line);border-radius:10px}
+.rx.rxtog{font:600 12.5px/1 Inter,sans-serif;color:var(--lx-dim);padding:9px 14px;letter-spacing:.02em}
+.rx.rxtog:hover{color:var(--lx-ink);transform:none}
+
+/* side panel */
+.side{background:linear-gradient(180deg,rgba(18,15,11,.9),rgba(10,8,6,.92));border-left:1px solid var(--lx-line);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.tabs{border-bottom:1px solid var(--lx-line)}
+.tabs button{color:var(--lx-mute);font:600 12.5px/1 Inter,sans-serif;letter-spacing:.04em}
+.tabs button.on{color:var(--lx-gold2);border-bottom-color:var(--lx-gold)}
+.pl-row,.plist .p,.side .card-row{border-color:var(--lx-line)!important}
+
+/* seat name plates */
+.pod{background:rgba(14,11,8,.86)!important;border:1px solid var(--lx-line)!important;backdrop-filter:blur(6px)}
+.seat.turn .pod{border-color:var(--lx-gold)!important;box-shadow:0 0 0 1px var(--lx-gold),0 0 26px -4px rgba(217,180,106,.6)!important}
+.pod .stk{color:var(--lx-gold2)!important;font-weight:700}
+
+/* ---------- player card ---------- */
+.czpf{display:flex;align-items:center;gap:10px;flex:1;min-width:0;padding:0;border:0;background:transparent;color:inherit;text-align:left;cursor:pointer}
+.czpf:hover .czfi b{color:var(--lx-gold2)}
+.lead li[data-cz="prof"]{cursor:pointer}.lead li[data-cz="prof"]:hover{background:rgba(217,180,106,.06)!important}
+.m-profile .box{max-width:440px}
+.pf-head{display:flex;align-items:center;gap:16px;margin-bottom:16px}
+.pf-av{width:72px!important;height:72px!important;font:600 30px/1 var(--lx-serif)!important;flex:none;position:relative;box-shadow:0 0 0 1px rgba(255,240,200,.35),0 0 0 5px rgba(217,180,106,.10)}
+.pf-av.on::after{content:'';position:absolute;right:2px;bottom:2px;width:14px;height:14px;border-radius:50%;background:#4fd08a;box-shadow:0 0 0 3px #17130e}
+.pf-id h3{margin:2px 0 2px!important}
+.pf-id small{color:var(--lx-mute);font-size:12.5px}.pf-id small.pf-on{color:#8fd8ad}
+.pf-stats{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--lx-line);border-radius:14px;overflow:hidden;margin-bottom:8px}
+.pf-stats>div{padding:13px 10px;text-align:center;border-left:1px solid rgba(217,180,106,.10);border-top:1px solid rgba(217,180,106,.10);background:rgba(0,0,0,.18)}
+.pf-stats>div:nth-child(3n+1){border-left:0}.pf-stats>div:nth-child(-n+3){border-top:0}
+.pf-stats b{display:block;font:700 18px/1.1 Inter,sans-serif;color:var(--lx-ink);font-variant-numeric:tabular-nums}
+.pf-stats small{display:block;margin-top:4px;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--lx-mute)}
+/* big update card from the server */
+.czbigcard{background:var(--lx-panel)!important;border:1px solid var(--lx-line)!important;box-shadow:var(--lx-shadow)!important}
+.czbigbody h2{font-family:var(--lx-serif)!important;font-weight:600!important;letter-spacing:.005em!important;font-variant:normal!important;text-transform:none!important}
+.czbigshare{background:rgba(217,180,106,.07)!important;border:1px solid var(--lx-line2)!important}
 #netbar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:999;background:#3a2a0a;border:1px solid #e9bd55;color:#ffe7a8;font:700 13px Inter,system-ui,sans-serif;padding:6px 14px;border-radius:20px;box-shadow:0 6px 20px #000a}
 .namegate{display:flex;align-items:center;justify-content:center}
 .namegate input{font-size:18px;text-align:center}
@@ -3115,7 +3205,7 @@ function isComp(r){ return !!(r && r.settings && r.settings.comp); }
 function genCode(){ var ch='ABCDEFGHJKLMNPQRSTUVWXYZ23456789', s=''; for(var i=0;i<4;i++) s+=ch[Math.floor(Math.random()*ch.length)]; return s; }
 
 /* ---------- prefs (this browser only) ---------- */
-var PREF = {sound:true, odds:true, hints:false, count:false, game:'poker'};
+var PREF = {sound:true, odds:true, hints:false, count:false, game:'poker', sideOff:true};
 try{ var sp = JSON.parse(localStorage.getItem('felt-prefs')||'{}'); for(var k in sp) PREF[k]=sp[k]; }catch(e){}
 function savePref(){ try{ localStorage.setItem('felt-prefs', JSON.stringify(PREF)); }catch(e){} applyLook(); }
 /* ---------- personal look (this device only; never synced to others) ---------- */
@@ -4053,6 +4143,8 @@ function renderRoom(){
   if(L.look3d && room.phase==='playing' && room.turn && room.turn.seat===mySeat(room)){ look3d(false); renderHeader(room); }
 }
 
+// the table menu closes when you click anywhere else
+document.addEventListener('pointerdown', function(e){ if(L.more && !(e.target.closest && e.target.closest('.hmore'))){ L.more=false; if(L.room) renderHeader(L.room); } });
 function renderHeader(room){
   var ids = presentIds();
   var faces = ids.slice(0,5).map(function(id){ return avatar({id:id}); }).join('');
@@ -4063,14 +4155,22 @@ function renderHeader(room){
   if(room) h += '<span class="game">'+(tnum ? '<b class="tnum">Table '+tnum+'</b> · ' : '')+(room.game==='poker'?'Hold’em · '+fmt(room.settings.smallBlind)+'/'+fmt(room.settings.bigBlind):room.game==='inbetween'?'In-Between · ante '+fmt(room.settings.ante):'Blackjack · '+fmt(room.settings.minBet)+'–'+fmt(room.settings.maxBet))+'</span>';
   h += '<div class="sp"></div>';
   h += '<div class="faces" title="'+ids.length+' here now">'+faces+(ids.length>5?'<span class="more">+'+(ids.length-5)+'</span>':'')+'</div>';
-  if(room && room.game==='poker') h += '<button class="ibtn" data-a="ranks" title="Hand rankings">Hands</button>';
-  if(room && room.game!=='poker') h += '<button class="ibtn" data-a="rules" title="Rules and strategy">Rules</button>';
-  h += '<button class="ibtn'+(PREF.sound?' on':'')+'" data-a="sound" title="Sound" aria-label="Toggle sound">'+(PREF.sound?'Sound on':'Muted')+'</button>';
   if(document.documentElement.classList.contains('in3d')) h += '<button class="ibtn'+(L.look3d?' on':'')+'" data-a="look3d" title="Look around the casino with your mouse (Esc to come back)">'+ICO.eye+'<span>'+(L.look3d?'Back to table':'Look around')+'</span></button>';
-  h += '<button class="ibtn" data-a="look" aria-label="Customize my table" title="Customize my table">'+ICO.brush+'</button>';
-  h += '<button class="ibtn" data-a="settings" aria-label="Settings">⚙</button>';
-  h += '<button class="ibtn'+(PREF.sideOff?'':' on')+'" data-a="side" title="'+(PREF.sideOff?'Show':'Hide')+' players, history and chat" aria-label="Toggle side panel">'+(PREF.sideOff?'☰ Panel':'☰')+'</button>';
-  h += '<button class="ibtn" data-a="leave">Leave</button>';
+  h += '<div class="hmore'+(L.more?' open':'')+'"><button class="ibtn hmore-b'+(L.more?' on':'')+'" data-a="more" aria-label="Table menu" aria-expanded="'+(L.more?'true':'false')+'">'+ICO.menu+'<span>Menu</span></button>';
+  if(L.more){
+    var it = function(a, ico, t, v){ return '<button class="hm-i" data-a="'+a+'"><span class="hm-ic">'+ico+'</span><span class="hm-t">'+t+'</span>'+(v||'')+'</button>'; };
+    h += '<div class="hm-pop" role="menu">';
+    h += it('copy', ICO.users, 'Invite to this table', '<small class="hm-v">#'+esc(L.code)+'</small>');
+    h += it('side', ICO.list, 'Players, history and chat', '<i class="lx-sw'+(PREF.sideOff?'':' on')+'"></i>');
+    h += it('sound', ICO.bolt, 'Sound', '<i class="lx-sw'+(PREF.sound?' on':'')+'"></i>');
+    if(room && room.game==='poker') h += it('ranks', ICO.crown, 'Hand rankings');
+    if(room && room.game!=='poker') h += it('rules', ICO.book, 'Rules and strategy');
+    h += it('look', ICO.brush, 'Customize my table');
+    h += it('settings', ICO.eye, 'Settings');
+    h += '</div>';
+  }
+  h += '</div>';
+  h += '<button class="ibtn hleave" data-a="leave">Leave</button>';
   setHTML('hdr', h);
 }
 
@@ -4195,7 +4295,7 @@ function propResult(id){
 }
 function fxOk(){ var t = Date.now(); if(t-lastFx < 1200){ toast('Easy there!'); return false; } lastFx = t; return true; }
 document.addEventListener('click', function(e){
-  var rx = e.target.closest && e.target.closest('[data-rx]'); if(rx){ if(fxOk()) pushFx({kind:'rx', e:rx.getAttribute('data-rx')}); return; }
+  var rx = e.target.closest && e.target.closest('[data-rx]'); if(rx){ if(fxOk()) pushFx({kind:'rx', e:rx.getAttribute('data-rx')}); if(L.rxOpen && L.room){ L.rxOpen=false; renderDock(L.room); } return; }
   var pr = e.target.closest && e.target.closest('[data-prop]'); if(pr){ if(fxOk()) pushFx({kind:'prop', p:pr.getAttribute('data-prop'), r:propResult(pr.getAttribute('data-prop'))}); return; }
   var th = e.target.closest && e.target.closest('[data-throw]'); if(th){ var tgt=+th.getAttribute('data-to'); closeThrow(); if(fxOk()) pushFx({kind:'throw', e:th.getAttribute('data-throw'), to:tgt}); return; }
   var av = e.target.closest && e.target.closest('.overlay .seat .av');
@@ -4588,7 +4688,7 @@ function utilRow(room, me){
   if(isComp(room) && !low && s.stack < room.settings.maxBuy && !(room.game==='poker' && room.phase==='hand' && s.inHand)) h += '<button class="ibtn" data-a="topup">+ Chips</button>';
   h += '<button class="ibtn" data-a="sitout">'+(s.sittingOut?'Sit back in':'Sit out')+'</button>';
   var hp = typeof CP!=='undefined' && CP.me && CP.me.look && CP.me.look.hand, hit = hp && window.FELT_SHOP && FELT_SHOP.BY[hp];
-  h += '<div class="reacts">'+(hit?'<button class="rx rxprop" data-prop="'+esc(hp)+'" title="'+esc(hit.verb||hit.name)+'" aria-label="'+esc(hit.verb||hit.name)+'">'+ICO.s_hand+'</button>':'')+REACTS.map(function(r){ return '<button class="rx" data-rx="'+r+'" aria-label="React '+r+'">'+r+'</button>'; }).join('')+'</div>';
+  h += '<div class="reacts'+(L.rxOpen?' open':'')+'"><button class="rx rxtog" data-a="rxtog" aria-expanded="'+(L.rxOpen?'true':'false')+'">'+(L.rxOpen?'Close':'React')+'</button>'+(hit?'<button class="rx rxprop" data-prop="'+esc(hp)+'" title="'+esc(hit.verb||hit.name)+'" aria-label="'+esc(hit.verb||hit.name)+'">'+ICO.s_hand+'</button>':'')+REACTS.map(function(r){ return '<button class="rx" data-rx="'+r+'" aria-label="React '+r+'">'+r+'</button>'; }).join('')+'</div>';
   h += '</div>';
   return h;
 }
@@ -5032,9 +5132,12 @@ function onClick(e){
   var el = t.closest('[data-a]'); if(!el) return;
   var a = el.getAttribute('data-a'), i = +el.getAttribute('data-i');
   var room = L.room;
+  if(L.more && a!=='more' && a!=='side' && a!=='sound' && room){ L.more=false; renderHeader(room); }
   switch(a){
-    case 'copy': copyLink(); break;
-    case 'side': PREF.sideOff = !PREF.sideOff; savePref(); applySide(); renderHeader(room); break;
+    case 'more': L.more = !L.more; renderHeader(room); return;
+    case 'rxtog': L.rxOpen = !L.rxOpen; renderDock(room); return;
+    case 'copy': L.more = false; renderHeader(room); copyLink(); break;
+    case 'side': PREF.sideOff = !PREF.sideOff; savePref(); applySide(); renderHeader(room); return;
     case 'start': doStart(); break;
     case 'fill': fillBots(); break;
     case 'addbot': L.pickAt = i; L.modal='botpick'; renderModal(room); break;
@@ -5070,7 +5173,7 @@ function onClick(e){
     case 'show': showCards(); break;
     case 'look3d': look3d(!L.look3d); renderHeader(room); break;
     case 'sound': PREF.sound=!PREF.sound; savePref(); if(PREF.sound){ audio(); sound('chip'); } renderHeader(room); break;
-    case 'ranks': case 'rules': case 'settings': case 'leave': L.modal=a; renderModal(room); break;
+    case 'ranks': case 'rules': case 'settings': case 'leave': if(L.more){ L.more=false; renderHeader(room); } L.modal=a; renderModal(room); break;
     case 'close': if(e.target===el || el.tagName==='BUTTON'){ L.modal=null; renderModal(room); } break;
     case 'leavebot': leave('bot'); break;
     case 'leavefree': leave('free'); break;
@@ -5112,7 +5215,7 @@ function copyLink(){
 }
 document.addEventListener('keydown', function(e){
   if(e.key==='Escape'){ if(L.modal){ L.modal=null; render(); return; } if(typeof CP!=='undefined' && CP.modal && !(CP.spin && CP.spin.going) && !(typeof SL!=='undefined' && SL.spinning)){ CP.modal=null; cRenderModal(); return; } }
-  if(L.screen!=='room' || !L.room || L.modal) return;
+  if(L.screen!=='room' || !L.room || L.modal || (typeof CP!=='undefined' && CP.modal) || e.ctrlKey || e.metaKey || e.altKey) return;   // no table moves behind an open menu or with shortcuts
   var tg = e.target.tagName; if(tg==='INPUT' || tg==='TEXTAREA' || tg==='SELECT') { if(e.target.type!=='range') return; }
   var room=L.room, me=mySeat(room), k=e.key.toLowerCase();
   if(room.game==='poker' && room.phase==='hand' && room.turnSeat===me){
@@ -5125,6 +5228,12 @@ document.addEventListener('keydown', function(e){
     if(k==='h') bjDo('hit'); else if(k==='s') bjDo('stand'); else if(k==='d' && B.double) bjDo('double'); else if(k==='p' && B.split) bjDo('split');
   }
 });
+// sliders always reach their top value, even when the range isn't a whole number of steps
+document.addEventListener('input', function(e){ var el = e.target; if(!el || el.type!=='range') return;
+  var st = +(el.getAttribute('data-step') || el.step) || 1, mx = +el.max, v = +el.value;
+  if(v + st > mx){ if(v !== mx){ if(!el.getAttribute('data-step')) el.setAttribute('data-step', el.step); el.step = 'any'; el.value = mx; } }
+  else if(el.getAttribute('data-step')){ el.step = el.getAttribute('data-step'); el.removeAttribute('data-step'); el.value = Math.round(v); }
+}, true);
 // keep animations honest: re-render the stage a few times a second while something is moving
 setInterval(function(){ if(animLive && L.screen==='room' && L.room && document.visibilityState==='visible') renderStage(); }, 1200);
 
@@ -5399,6 +5508,8 @@ function cRenderModal(){
     h += '<div class="cstat"><div><b>'+R.count+'</b><small>friends joined</small></div><div><b class="cgold">'+fmt(R.earned)+'</b><small>chips earned</small></div><div><b>'+(nx ? (nx.n - R.count) : 0)+'</b><small>'+(nx ? 'to the next reward' : 'all rewards unlocked')+'</small></div></div>';
     h += '<div class="inv-link"><input id="cInvLink" class="cinvlink" readonly value="'+esc(cInviteLink())+'" onfocus="this.select()"></div>';
     h += '<p class="fine">Up to '+R.max+' friends. Chips only, nothing to buy or cash out.</p>';
+  } else if(m==='profile'){
+    h += (typeof czProfileHTML==='function' ? czProfileHTML(err) : '');
   } else if(m==='roulette'){
     h += rlHTML(err);
   } else if(m==='craps'){
@@ -5413,7 +5524,7 @@ function cRenderModal(){
     h += '<h3>Leaderboard</h3><p class="hint">Total chips: bank plus chips on tables.</p>';
     if(!CP.leaders) h += '<div class="loading" style="padding:20px"><div class="spin"></div></div>';
     else if(!CP.leaders.length) h += '<p class="hint">No players yet. Be the first!</p>';
-    else { h += '<ol class="lead">'; CP.leaders.forEach(function(x, i){ var me = CP.me && CP.me.player.id===x.id; h += '<li class="'+(me?'me':'')+'"><span class="lr">'+(i===0?ICO.crown:(i+1))+'</span><span class="ln">'+esc(x.name)+'</span><span class="lt">'+fmt(x.total)+'</span></li>'; }); h += '</ol>'; }
+    else { h += '<ol class="lead">'; CP.leaders.forEach(function(x, i){ var me = CP.me && CP.me.player.id===x.id; h += '<li class="'+(me?'me':'')+'" data-cz="prof" data-id="'+esc(x.id)+'" role="button"><span class="lr">'+(i===0?ICO.crown:(i+1))+'</span><span class="ln">'+esc(x.name)+'</span><span class="lt">'+fmt(x.total)+'</span></li>'; }); h += '</ol>'; }
     h += '<div class="cbtns"><button class="btn ghost" data-c="close">Close</button></div>';
   }
   h += '</div></div>';
@@ -5628,7 +5739,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('/casino.js?v=47afe3f67c').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('/casino.js?v=f1fd17d1ba').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -5643,7 +5754,7 @@ function room3d(room){
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
     try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: !czLite(), onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=47afe3f67c').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=f1fd17d1ba').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 // Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
 function room3dLive(room){
@@ -6055,6 +6166,26 @@ function czMenuHTML(){
   h += '<div class="lx-foot">Chips only · never real money</div>';
   return h;
 }
+/* ---------- player card: click any name to see who they are ---------- */
+function czProfile(id){ if(!CP.me) return; CZ.prof = null; CZ.profId = id; CP.err=''; CP.modal='profile'; cRenderModal(); czHint();
+  cCall('comp.profile', {id:id}).then(function(r){ if(CZ.profId!==id) return; CZ.prof = r; if(CP.modal==='profile') cRenderModal(); }).catch(function(e){ CP.err=(e&&e.message)||'Couldn’t load that player.'; if(CP.modal==='profile') cRenderModal(); }); }
+function czProfileHTML(err){
+  var P = CZ.prof; if(!P) return err || '<div class="loading" style="padding:30px"><div class="spin"></div></div>';
+  var since = P.since ? new Date(P.since).toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'}) : '', where = czWhere(P.at) || (P.online ? 'In the casino' : 'Offline');
+  var h = '<div class="pf-head">'+mono(P.name, P.id).replace('class="mono"','class="mono pf-av'+(P.online?' on':'')+'"')+'<div class="pf-id"><div class="czkick">'+(P.me?'Your card':P.friend?'Friend':'Player')+'</div><h3>'+esc(P.name)+'</h3><small class="'+(P.online?'pf-on':'')+'">'+esc(where)+'</small></div></div>'+err;
+  var st = [['Total chips', fmt(P.total)], ['Pass level', P.level], ['Hands played', fmt(P.hands)], ['Login streak', P.streak ? P.streak+(P.streak>1?' days':' day') : '–'], ['Friends invited', P.invited], ['Best darts', P.darts || '–']];
+  h += '<div class="pf-stats">'+st.map(function(x){ return '<div><b>'+x[1]+'</b><small>'+x[0]+'</small></div>'; }).join('')+'</div>';
+  if(since) h += '<p class="fine" style="text-align:center;margin:4px 0 0">Playing since '+esc(since)+'</p>';
+  var b = '';
+  if(!P.me){
+    if(P.at && !P.at.solo) b += '<button class="btn gold" data-cz="pjoin">Join their table</button>';
+    if(P.friend) b += '<button class="btn ghost" disabled>Friends</button>';
+    else if(P.wants) b += '<button class="btn gold" data-cz="padd">Accept friend request</button>';
+    else if(P.asked) b += '<button class="btn ghost" disabled>Request sent</button>';
+    else b += '<button class="btn '+(P.at && !P.at.solo?'ghost':'gold')+'" data-cz="padd">Add friend</button>';
+  } else b += '<button class="btn gold" data-c="invite">Invite friends</button>';
+  return h + '<div class="cbtns">'+b+'</div>';
+}
 function czThemeGrid(){
   var cur = czTheme(), h = '<div class="czthemes">';
   CZ_THEMES.forEach(function(t){ var ok = czReady(t[0]); h += '<button class="czth'+(t[0]===cur?' on':'')+(ok?'':' soon')+'"'+(ok?' data-czt="'+t[0]+'"':' disabled')+'><img src="/img/casino-'+t[0]+'.jpg" alt="" loading="lazy"><b>'+t[1]+'</b><small>'+(ok?t[2]:'Coming soon')+'</small></button>'; });
@@ -6187,6 +6318,9 @@ document.addEventListener('click', function(e){
   if(c==='facc' || c==='fdec' || c==='frem'){ czFriendAct({act:c==='facc'?'accept':c==='fdec'?'decline':'remove', id:t.getAttribute('data-id')}); return; }
   if(c==='fjoin'){ var f = (CZ.friends && CZ.friends.friends || []).filter(function(x){ return x.id===t.getAttribute('data-id'); })[0]; if(f && f.at){ CF.game=f.at.game; CF.stakes=f.at.stakes; CF.buyin=0; CZ.sel={kind:'table', game:f.at.game, code:f.at.code, stakes:f.at.stakes, host:f.name}; CZ.sheet='game'; CP.err=''; czRender(); } return; }
   if(c==='finvite'){ CP.modal='invite'; cRenderModal(); return; }
+  if(c==='prof'){ czProfile(t.getAttribute('data-id')); return; }
+  if(c==='padd'){ var P0 = CZ.prof; if(!P0) return; cCall('comp.friend', P0.wants ? {act:'accept', id:P0.id} : {act:'add', name:P0.name}).then(function(r){ if(r.note) toast(r.note); CZ.friends = r; czProfile(P0.id); }).catch(function(e){ CP.err=(e&&e.message)||'Couldn’t do that.'; cRenderModal(); }); return; }
+  if(c==='pjoin'){ var P1 = CZ.prof; if(!P1 || !P1.at) return; CP.modal=null; cRenderModal(); CF.game=P1.at.game; CF.stakes=P1.at.stakes; CF.buyin=0; CZ.sel={kind:'table', game:P1.at.game, code:P1.at.code, stakes:P1.at.stakes, host:P1.name}; CZ.sheet='game'; CP.err=''; czRender(); return; }
   if(c==='ptab'){ CZ.ptab = t.getAttribute('data-t'); CP.err=''; czSheet(); if(CZ.ptab==='online') czOnlineLoad(); else czFriendsLoad(); return; }
   if(c==='oadd'){ czFriendAct({act:'add', name:t.getAttribute('data-n')}); setTimeout(czOnlineLoad, 600); return; }
   if(c==='ojoin'){ var o = (CZ.onlineList && CZ.onlineList.players || []).filter(function(x){ return x.id===t.getAttribute('data-id'); })[0]; if(o && o.at){ CF.game=o.at.game; CF.stakes=o.at.stakes; CF.buyin=0; CZ.sel={kind:'table', game:o.at.game, code:o.at.code, stakes:o.at.stakes, host:o.name}; CZ.sheet='game'; CP.err=''; czRender(); } return; }
@@ -6595,7 +6729,7 @@ function czFriendsHTML(err){
     h += '<div class="czfl">';
     O.players.forEach(function(p){
       var st = czWhere(p.at) || (p.lobby ? 'Walking the casino floor' : 'In the casino');
-      h += '<div class="czfr on">'+mono(p.name, p.id)+'<div class="czfi"><b>'+esc(p.name)+'</b><small>'+esc(st)+'</small></div>';
+      h += '<div class="czfr on"><button class="czpf" data-cz="prof" data-id="'+esc(p.id)+'" aria-label="View '+esc(p.name)+'">'+mono(p.name, p.id)+'<div class="czfi"><b>'+esc(p.name)+'</b><small>'+esc(st)+'</small></div></button>';
       if(p.at && !p.at.solo) h += '<button class="btn gold sm" data-cz="ojoin" data-id="'+esc(p.id)+'">Join</button>';
       if(p.friend) h += '<span class="lx-tag fr">Friend</span>';
       else if(p.asked) h += '<span class="lx-tag">Requested</span>';
@@ -6619,7 +6753,7 @@ function czFriendsHTML(err){
     h += '<div class="czfl">';
     F.friends.forEach(function(f){
       var st = czWhere(f.at) || (f.online ? 'In the casino' : 'Offline');
-      h += '<div class="czfr'+(f.online?' on':'')+'">'+mono(f.name, f.id)+'<div class="czfi"><b>'+esc(f.name)+'</b><small>'+esc(st)+'</small></div>';
+      h += '<div class="czfr'+(f.online?' on':'')+'"><button class="czpf" data-cz="prof" data-id="'+esc(f.id)+'" aria-label="View '+esc(f.name)+'">'+mono(f.name, f.id)+'<div class="czfi"><b>'+esc(f.name)+'</b><small>'+esc(st)+'</small></div></button>';
       if(f.at && !f.at.solo) h += '<button class="btn gold sm" data-cz="fjoin" data-id="'+esc(f.id)+'">Join</button>';
       h += '<button class="czfx" data-cz="frem" data-id="'+esc(f.id)+'" title="Remove friend" aria-label="Remove '+esc(f.name)+'">✕</button></div>';
     });

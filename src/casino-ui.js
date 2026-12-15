@@ -463,6 +463,26 @@ function czMenuHTML(){
   h += '<div class="lx-foot">Chips only · never real money</div>';
   return h;
 }
+/* ---------- player card: click any name to see who they are ---------- */
+function czProfile(id){ if(!CP.me) return; CZ.prof = null; CZ.profId = id; CP.err=''; CP.modal='profile'; cRenderModal(); czHint();
+  cCall('comp.profile', {id:id}).then(function(r){ if(CZ.profId!==id) return; CZ.prof = r; if(CP.modal==='profile') cRenderModal(); }).catch(function(e){ CP.err=(e&&e.message)||'Couldn’t load that player.'; if(CP.modal==='profile') cRenderModal(); }); }
+function czProfileHTML(err){
+  var P = CZ.prof; if(!P) return err || '<div class="loading" style="padding:30px"><div class="spin"></div></div>';
+  var since = P.since ? new Date(P.since).toLocaleDateString(undefined, {month:'short', day:'numeric', year:'numeric'}) : '', where = czWhere(P.at) || (P.online ? 'In the casino' : 'Offline');
+  var h = '<div class="pf-head">'+mono(P.name, P.id).replace('class="mono"','class="mono pf-av'+(P.online?' on':'')+'"')+'<div class="pf-id"><div class="czkick">'+(P.me?'Your card':P.friend?'Friend':'Player')+'</div><h3>'+esc(P.name)+'</h3><small class="'+(P.online?'pf-on':'')+'">'+esc(where)+'</small></div></div>'+err;
+  var st = [['Total chips', fmt(P.total)], ['Pass level', P.level], ['Hands played', fmt(P.hands)], ['Login streak', P.streak ? P.streak+(P.streak>1?' days':' day') : '–'], ['Friends invited', P.invited], ['Best darts', P.darts || '–']];
+  h += '<div class="pf-stats">'+st.map(function(x){ return '<div><b>'+x[1]+'</b><small>'+x[0]+'</small></div>'; }).join('')+'</div>';
+  if(since) h += '<p class="fine" style="text-align:center;margin:4px 0 0">Playing since '+esc(since)+'</p>';
+  var b = '';
+  if(!P.me){
+    if(P.at && !P.at.solo) b += '<button class="btn gold" data-cz="pjoin">Join their table</button>';
+    if(P.friend) b += '<button class="btn ghost" disabled>Friends</button>';
+    else if(P.wants) b += '<button class="btn gold" data-cz="padd">Accept friend request</button>';
+    else if(P.asked) b += '<button class="btn ghost" disabled>Request sent</button>';
+    else b += '<button class="btn '+(P.at && !P.at.solo?'ghost':'gold')+'" data-cz="padd">Add friend</button>';
+  } else b += '<button class="btn gold" data-c="invite">Invite friends</button>';
+  return h + '<div class="cbtns">'+b+'</div>';
+}
 function czThemeGrid(){
   var cur = czTheme(), h = '<div class="czthemes">';
   CZ_THEMES.forEach(function(t){ var ok = czReady(t[0]); h += '<button class="czth'+(t[0]===cur?' on':'')+(ok?'':' soon')+'"'+(ok?' data-czt="'+t[0]+'"':' disabled')+'><img src="/img/casino-'+t[0]+'.jpg" alt="" loading="lazy"><b>'+t[1]+'</b><small>'+(ok?t[2]:'Coming soon')+'</small></button>'; });
@@ -595,6 +615,9 @@ document.addEventListener('click', function(e){
   if(c==='facc' || c==='fdec' || c==='frem'){ czFriendAct({act:c==='facc'?'accept':c==='fdec'?'decline':'remove', id:t.getAttribute('data-id')}); return; }
   if(c==='fjoin'){ var f = (CZ.friends && CZ.friends.friends || []).filter(function(x){ return x.id===t.getAttribute('data-id'); })[0]; if(f && f.at){ CF.game=f.at.game; CF.stakes=f.at.stakes; CF.buyin=0; CZ.sel={kind:'table', game:f.at.game, code:f.at.code, stakes:f.at.stakes, host:f.name}; CZ.sheet='game'; CP.err=''; czRender(); } return; }
   if(c==='finvite'){ CP.modal='invite'; cRenderModal(); return; }
+  if(c==='prof'){ czProfile(t.getAttribute('data-id')); return; }
+  if(c==='padd'){ var P0 = CZ.prof; if(!P0) return; cCall('comp.friend', P0.wants ? {act:'accept', id:P0.id} : {act:'add', name:P0.name}).then(function(r){ if(r.note) toast(r.note); CZ.friends = r; czProfile(P0.id); }).catch(function(e){ CP.err=(e&&e.message)||'Couldn’t do that.'; cRenderModal(); }); return; }
+  if(c==='pjoin'){ var P1 = CZ.prof; if(!P1 || !P1.at) return; CP.modal=null; cRenderModal(); CF.game=P1.at.game; CF.stakes=P1.at.stakes; CF.buyin=0; CZ.sel={kind:'table', game:P1.at.game, code:P1.at.code, stakes:P1.at.stakes, host:P1.name}; CZ.sheet='game'; CP.err=''; czRender(); return; }
   if(c==='ptab'){ CZ.ptab = t.getAttribute('data-t'); CP.err=''; czSheet(); if(CZ.ptab==='online') czOnlineLoad(); else czFriendsLoad(); return; }
   if(c==='oadd'){ czFriendAct({act:'add', name:t.getAttribute('data-n')}); setTimeout(czOnlineLoad, 600); return; }
   if(c==='ojoin'){ var o = (CZ.onlineList && CZ.onlineList.players || []).filter(function(x){ return x.id===t.getAttribute('data-id'); })[0]; if(o && o.at){ CF.game=o.at.game; CF.stakes=o.at.stakes; CF.buyin=0; CZ.sel={kind:'table', game:o.at.game, code:o.at.code, stakes:o.at.stakes, host:o.name}; CZ.sheet='game'; CP.err=''; czRender(); } return; }
@@ -1003,7 +1026,7 @@ function czFriendsHTML(err){
     h += '<div class="czfl">';
     O.players.forEach(function(p){
       var st = czWhere(p.at) || (p.lobby ? 'Walking the casino floor' : 'In the casino');
-      h += '<div class="czfr on">'+mono(p.name, p.id)+'<div class="czfi"><b>'+esc(p.name)+'</b><small>'+esc(st)+'</small></div>';
+      h += '<div class="czfr on"><button class="czpf" data-cz="prof" data-id="'+esc(p.id)+'" aria-label="View '+esc(p.name)+'">'+mono(p.name, p.id)+'<div class="czfi"><b>'+esc(p.name)+'</b><small>'+esc(st)+'</small></div></button>';
       if(p.at && !p.at.solo) h += '<button class="btn gold sm" data-cz="ojoin" data-id="'+esc(p.id)+'">Join</button>';
       if(p.friend) h += '<span class="lx-tag fr">Friend</span>';
       else if(p.asked) h += '<span class="lx-tag">Requested</span>';
@@ -1027,7 +1050,7 @@ function czFriendsHTML(err){
     h += '<div class="czfl">';
     F.friends.forEach(function(f){
       var st = czWhere(f.at) || (f.online ? 'In the casino' : 'Offline');
-      h += '<div class="czfr'+(f.online?' on':'')+'">'+mono(f.name, f.id)+'<div class="czfi"><b>'+esc(f.name)+'</b><small>'+esc(st)+'</small></div>';
+      h += '<div class="czfr'+(f.online?' on':'')+'"><button class="czpf" data-cz="prof" data-id="'+esc(f.id)+'" aria-label="View '+esc(f.name)+'">'+mono(f.name, f.id)+'<div class="czfi"><b>'+esc(f.name)+'</b><small>'+esc(st)+'</small></div></button>';
       if(f.at && !f.at.solo) h += '<button class="btn gold sm" data-cz="fjoin" data-id="'+esc(f.id)+'">Join</button>';
       h += '<button class="czfx" data-cz="frem" data-id="'+esc(f.id)+'" title="Remove friend" aria-label="Remove '+esc(f.name)+'">✕</button></div>';
     });
