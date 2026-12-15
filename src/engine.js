@@ -308,6 +308,18 @@ function makeBot(st, now, skill, pro){
   var style = BOT_STYLES[randInt(BOT_STYLES.length)].key;
   return newSeat({id:'bot_'+rand().toString(36).slice(2,9), bot:true, botName:name, style:style, skill:skill||pickSkill(st), stack:st.settings.startingStack, now:now});
 }
+/* a bot the host built: tight 0-100 (100 = plays only good hands), aggr 0-100, bluff 0-100, banter quiet|chatty|spicy */
+function customStyle(c){ var n = function(v){ v = +v; return isFinite(v) ? Math.max(0, Math.min(100, v)) / 100 : 0.5; };
+  return { key:'custom', label:'Custom', loose: 0.12 - n(c.tight)*0.22, aggr: 0.1 + n(c.aggr)*0.85, bluff: n(c.bluff)*0.25 }; }
+function makeCustomBot(st, now, c){
+  c = c || {}; var name = String(c.name||'').replace(/[^\w '’.\-]/g,'').trim().slice(0,18) || 'Custom bot';
+  var taken = st.seats.some(function(x){ return x && x.bot && x.botName===name; });
+  var skill = {beginner:1, regular:1, expert:1}[c.skill] ? c.skill : 'regular';
+  var cst = customStyle(c), style = cst.aggr > 0.7 ? 'maniac' : cst.loose < -0.04 ? 'rock' : cst.loose > 0.06 ? 'station' : 'shark';
+  var b = newSeat({id:'bot_'+rand().toString(36).slice(2,9), bot:true, botName: taken ? name+' II' : name, style:style, skill:skill, stack:st.settings.startingStack, now:now});
+  b.custom = { tight:+c.tight||50, aggr:+c.aggr||50, bluff:+c.bluff||30, banter: {quiet:1, chatty:1, spicy:1}[c.banter] ? c.banter : 'chatty' };
+  return b;
+}
 function cycleSkill(s){
   var order = ['beginner','regular','expert'], k = order.indexOf(s.skill||'regular');
   s.skill = order[(k+1)%3]; return s.skill;
@@ -330,14 +342,14 @@ function seatBusy(st, i){
   return st.phase==='hand' && s.inHand && !s.folded;
 }
 function toHuman(s, id, name){
-  s.id = id; s.name = null; s.bot = false; s.botName = null; s.style = null; s.skill = null; s.pro = null;
+  s.id = id; s.name = null; s.bot = false; s.botName = null; s.style = null; s.skill = null; s.pro = null; s.custom = null; delete s.tell;
   s.away = false; s.timeouts = 0; s.claimBy = null; s.claimName = null; s.sittingOut = false;
   s.stats = {hands:0, won:0, best:0}; s.buyIn = s.stack;
 }
 function toBot(st, s){
   var b = makeBot(st);
   var prev = '\u2063'+s.id+'\u2063';
-  s.bot = true; s.botName = b.botName; s.style = b.style; s.skill = b.skill; s.pro = null; s.id = b.id; s.away=false; s.timeouts=0; s.sittingOut=false;
+  s.bot = true; s.botName = b.botName; s.style = b.style; s.skill = b.skill; s.pro = null; s.custom = null; delete s.tell; s.id = b.id; s.away=false; s.timeouts=0; s.sittingOut=false;
   return prev;
 }
 /* applied between hands/rounds */
@@ -751,6 +763,9 @@ var PROS = [
 ];
 /* table talk for the parody/character bots: short, original lines in each character's voice */
 var BANTER = {
+  // lines for bots hosts build themselves (Build your own): friendly table talk, or cheeky trash talk that stays clean
+  _chatty:{big:['Feeling good about this one.','Let’s see who’s brave.','I’ll put a few more in.'], call:['I’ll take a look.','Sure, why not.'], fold:['Not this time.','You can have it.'], win:['Ooh, that’s nice!','My lucky night.'], lose:['Well played!','Good hand, friend.']},
+  _spicy:{big:['You sure you want to keep going?','Pay up or go home.','I can smell fear.'], call:['I don’t believe you.','Nice try.'], fold:['Enjoy your tiny pot.','Saving my chips for a real hand.'], win:['Thanks for the donation!','Too easy.','Ship it!'], lose:['Lucky river…','Enjoy it while it lasts.']},
   showman:{big:['Let’s make it interesting.','I have a feeling about this one.','Big pot, big fun.'], win:['Thanks for the chips.','Variance is my friend.'], lose:['Nice hand. I’ll get it back.']},
   grinder:{big:['I can dodge bullets all day.'], fold:['I know you have it. Great laydown by me.'], win:['White magic, baby.','I read you like a book.'], lose:['How do you even call there?!','If there were no luck in poker, I’d win every hand.','Unbelievable. UN-BE-LIEVABLE.']},
   maniac:{big:['Any two cards can win!','Raise. Obviously.','Seven-deuce is a monster.'], win:['Told you.'], lose:['Worth it.']},
@@ -766,8 +781,8 @@ var BANTER = {
 };
 function botSay(st, i, kind, now, rnd){
   rnd = rnd || Math.random;
-  var s = st.seats[i]; if(!s || !s.bot || !s.pro) return false;
-  var B = BANTER[s.pro], lines = B && B[kind]; if(!lines || !lines.length) return false;
+  var s = st.seats[i]; if(!s || !s.bot || (!s.pro && !s.custom)) return false;
+  var B = BANTER[s.pro] || (s.custom && s.custom.banter && s.custom.banter!=='quiet' ? BANTER['_'+s.custom.banter] : null), lines = B && B[kind]; if(!lines || !lines.length) return false;
   if(s.saidHand && (st.handNumber||0) - s.saidHand < 2) return false;
   var chance = kind==='win' || kind==='lose' ? 0.55 : 0.3;
   if(rnd() > chance) return false;
@@ -778,8 +793,21 @@ function botSay(st, i, kind, now, rnd){
   return true;
 }
 /* after a bot acts: maybe say something about it, or about how the hand ended */
+/* tells (casual tables only): beginner bots, and now and then regular ones, give away a bluff or a monster with
+   body language at the 3D table: fidgeting and tapping chips on a bluff, sitting up and leaning in with a big hand.
+   Not every time, so it's a read, not a sure thing. Expert bots (and every competitive table) never give tells. */
+function botTell(st, i, type, now, rnd){
+  rnd = rnd || Math.random; var s = st.seats[i]; if(!s || !s.bot || !s.cards || st.game==='blackjack' || st.game==='inbetween') return;
+  if(st.comp || (st.settings && st.settings.comp)) return;
+  var sk = skillOf(st, s), p = sk==='beginner' ? 0.75 : sk==='regular' ? 0.3 : 0; if(!p || rnd() > p) return;
+  if(type!=='raise' && type!=='bet' && type!=='allin' && type!=='call') return;
+  var nOpp = Math.max(1, Math.min(4, liveIdx(st).length-1)), eq = equityVsRandom(s.cards, st.community || [], nOpp, 120);
+  var k = (type!=='call' && eq < 0.32) ? 'bluff' : eq > 0.72 ? 'strong' : null;
+  if(k) s.tell = { k: k, t: now || Date.now() }; else delete s.tell;
+}
 function botBanter(st, i, type, before, now, rnd){
   var bb = (st.settings && st.settings.bigBlind) || 10;
+  try{ botTell(st, i, type, now, rnd); }catch(e){}
   if(type==='raise' || type==='bet' || type==='allin') botSay(st, i, 'big', now, rnd);
   else if(type==='call') botSay(st, i, 'call', now, rnd);
   else if(type==='fold') botSay(st, i, 'fold', now, rnd);
@@ -876,7 +904,7 @@ function botDecide(st, i, rnd){
   rnd = rnd || Math.random;
   var s = st.seats[i], L = legal(st,i); if(!L) return null;
   if(skillOf(st, s)==='expert' && st.bettingRound!=='preflop' && s.cards) return expertDecide(st, i, rnd);
-  var style = BOT_STYLES.filter(function(x){ return x.key===s.style; })[0] || BOT_STYLES[1];
+  var style = s.custom ? customStyle(s.custom) : BOT_STYLES.filter(function(x){ return x.key===s.style; })[0] || BOT_STYLES[1];
   var sk = skillOf(st, s), P = SKILL_P[sk] || SKILL_P.regular;
   var nLive = Math.max(1, liveIdx(st).length-1);
   // beginners think every pot is heads-up; others count the whole field
@@ -1336,7 +1364,7 @@ return {
   newSeat:newSeat, makeBot:makeBot, firstEmpty:firstEmpty, spreadEmpty:spreadEmpty, findSeatOf:findSeatOf, seatBusy:seatBusy,
   toHuman:toHuman, toBot:toBot, applySeatChanges:applySeatChanges, freshRoom:freshRoom,
   pokerStart:pokerStart, pokerAct:pokerAct, legal:legal, liveIdx:liveIdx, actIdx:actIdx, buildPots:buildPots,
-  runoutStep:runoutStep, pokerTimeout:pokerTimeout, botDecide:botDecide, markAction:markAction,
+  runoutStep:runoutStep, makeCustomBot:makeCustomBot, customStyle:customStyle, pokerTimeout:pokerTimeout, botDecide:botDecide, markAction:markAction,
   botBanter:botBanter, botSay:botSay, rotateBot:rotateBot, bjValue:bjValue, isBJ:isBJ, cardVal:cardVal, bjStartBetting:bjStartBetting, bjBet:bjBet, bjReady:bjReady,
   bjAllReady:bjAllReady, bjDeal:bjDeal, bjAct:bjAct, bjLegal:bjLegal, bjDealerStep:bjDealerStep,
   bjSettle:bjSettle, bjTimeout:bjTimeout, bjBotBet:bjBotBet, bjBasic:bjBasic, bjShuffle:bjShuffle
