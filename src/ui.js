@@ -1065,7 +1065,7 @@ function renderHeader(room){
   h += '<button class="code" data-a="copy" title="Copy invite link">#'+esc(L.code)+'</button>';
   if(room && isComp(room)) h += compHeaderPill(room);
   var tnum = room && window.FELT_CASINO && FELT_CASINO.tableNum ? FELT_CASINO.tableNum(room.code) : null;
-  if(room) h += '<span class="game">'+(tnum ? '<b class="tnum">Table '+tnum+'</b> · ' : '')+(room.game==='poker'?'Hold’em · '+fmt(room.settings.smallBlind)+'/'+fmt(room.settings.bigBlind):room.game==='inbetween'?'In-Between · bets '+fmt(room.settings.ante)+'–'+fmt(room.settings.ante*50):'Blackjack · '+fmt(room.settings.minBet)+'–'+fmt(room.settings.maxBet))+'</span>';
+  if(room) h += '<span class="game">'+(tnum ? '<b class="tnum">Table '+tnum+'</b> · ' : '')+(room.game==='poker'?'Hold’em · '+fmt(room.settings.smallBlind)+'/'+fmt(room.settings.bigBlind):room.game==='inbetween'?'In-Between · min bet '+fmt(room.settings.ante):'Blackjack · '+fmt(room.settings.minBet)+'–'+fmt(room.settings.maxBet))+'</span>';
   h += '<div class="sp"></div>';
   h += '<div class="faces" title="'+ids.length+' here now">'+faces+(ids.length>5?'<span class="more">+'+(ids.length-5)+'</span>':'')+'</div>';
   if(room && room.game==='poker') h += '<button class="ibtn" data-a="ranks" title="Hand rankings">Hands</button>';
@@ -1990,7 +1990,7 @@ function renderModal(room){
     h += '<p class="fine">Best five cards from your two plus the five on the board. Suits never break ties; identical hands split the pot, and the odd chip goes to the first winner left of the button. Side pots form automatically when someone is all-in.</p><button class="btn ghost wide" data-a="close">Close</button></div></div>';
   } else if(m==='rules' && room.game==='inbetween'){
     h = '<div class="modal" data-a="close"><div class="box" data-stop="1"><h3>How In-Between works</h3><ol class="ibrules">';
-    h += '<li>On your turn you get two face-up cards, the <b>posts</b>. Bet '+fmt(room.settings.ante)+' to '+fmt(room.settings.ante*50)+' that the next card lands <b>strictly between</b> them, or pass for free.</li>';
+    h += '<li>On your turn you get two face-up cards, the <b>posts</b>. Bet anything from '+fmt(room.settings.ante)+' up to your whole stack that the next card lands <b>strictly between</b> them, or pass for free.</li>';
     h += '<li>The house pays the <b>odds shown</b>: a tight gap like 7 and 9 pays big, a wide gap like 2 and King pays small. Odds count the cards already used from this deck and are fair odds less 5%, up to 15 to 1.</li>';
     h += '<li>Card outside the posts: you lose your bet. Card <b>matches a post</b>: you lose your bet and pay the same again into the jackpot.</li>';
     h += '<li><b>Jackpot:</b> a pair of posts deals a free third card. Make three of a kind and the whole jackpot is yours. Everyone antes '+fmt(room.settings.ante)+' into it once a round, and the house tops it up to at least '+fmt(room.settings.ante*20)+'.</li>';

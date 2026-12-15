@@ -22,8 +22,13 @@ function rlWins(b, n) {
   }
   return -1;
 }
+// Lightning roulette: before the ball drops, 1 to 5 numbers are struck with a 50x-500x multiplier. Straight-up bets then
+// pay 29 to 1 (a struck number pays its multiplier instead); every other bet pays as usual. House edge stays about 2.7%.
+const LT_K = [[1, 30], [2, 30], [3, 20], [4, 12], [5, 8]], LT_M = [[50, 40], [100, 25], [150, 15], [200, 10], [300, 6], [500, 4]];
+function wpick(t) { let x = crypto.randomInt(t.reduce((a, b) => a + b[1], 0)); for (const [v, w] of t) { if (x < w) return v; x -= w; } return t[0][0]; }
+function lightning() { const k = wpick(LT_K), out = [], used = new Set(); while (out.length < k) { const n = crypto.randomInt(37); if (used.has(n)) continue; used.add(n); out.push({ n, x: wpick(LT_M) }); } return out; }
 const RL_KINDS = ['n', 'red', 'black', 'odd', 'even', 'low', 'high', 'd1', 'd2', 'd3', 'c1', 'c2', 'c3'];
-const RL_MIN = 10, RL_MAX = 10000;
+const RL_MIN = 10, RL_MAX = 1e9;   // no table maximum (Kason: no max bets); your bank is the limit
 
 const POKER_STAKES = [[5, 10], [10, 20], [25, 50], [50, 100], [100, 200], [250, 500], [1000, 2000]];
 const BJ_STAKES = [10, 25, 50, 100, 250, 500, 2000];
@@ -61,7 +66,7 @@ const IB_STAKES = [5, 10, 25, 50, 100, 250];
 function stakesOf(game, k) {
   if (game === 'inbetween') {
     const a = IB_STAKES[k] || IB_STAKES[0];
-    return { ante: a, minBuy: a * 20, maxBuy: a * 100, botStack: a * 100, label: a + '–' + (a * 50) + ' bets' };
+    return { ante: a, minBuy: a * 20, maxBuy: a * 100, botStack: a * 100, label: a + ' min bet' };
   }
   if (game === 'blackjack') {
     const mn = BJ_STAKES[k] || BJ_STAKES[0];
@@ -220,8 +225,8 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
         let cap;
         if (next.game === 'blackjack') cap = Math.ceil(2.5 * (a.s.hands || []).reduce((t, h) => t + (h.bet || 0), 0));
         else if (next.game === 'inbetween') { const an = prev.settings.ante || 10;
-          // house-backed: a win pays at most 15 to 1 on a bet of at most 50 antes; a jackpot is the pot plus this round's antes and the house seed
-          cap = (prev.pot || 0) + an * (prev.seats.length + 20) + 15 * Math.min(a.s.stack || 0, an * 50); }
+          // house-backed: a win pays at most 15 to 1 on at most your whole stack; a jackpot is the pot plus this round's antes and the house seed
+          cap = (prev.pot || 0) + an * (prev.seats.length + 20) + 15 * (a.s.stack || 0); }
         else cap = prev.pot || 0;
         if (gain > cap) { console.log('comp gain', next.game, prev.phase, '->', next.phase, 'gain', gain, 'cap', cap, 'pot', prev.pot, JSON.stringify((a.s.hands||[]).map(h=>h.bet)), 'bjBet', a.s.bjBet); return 'That chip count doesn’t add up.'; }
       }
@@ -513,13 +518,14 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const total = bets.reduce((a, b) => a + b.amt, 0);
       if (total > RL_MAX) return fail(cb, 'The table limit is ' + RL_MAX.toLocaleString('en-US') + ' a spin.');
       const b0 = await store.add(socket.pid, -total); if (b0 == null) return fail(cb, 'Not enough chips in your bank.');
+      const lt = m.lightning ? lightning() : null;
       const n = require('crypto').randomInt(37);
-      let back = 0; for (const b of bets) { const x = rlWins(b, n); if (x > 0) back += b.amt * (x + 1); }
+      let back = 0; for (const b of bets) { let x = rlWins(b, n); if (lt && b.k === 'n' && x > 0) { const hit = lt.find(q => q.n === n); x = hit ? hit.x : 29; } if (x > 0) back += b.amt * (x + 1); }
       const bank = back ? await store.add(socket.pid, back) : b0;
       const p = await store.get(socket.pid), st = (p && p.stats) || {};
       await store.stat(socket.pid, { spins: (st.spins || 0) + 1, rlBest: Math.max(st.rlBest || 0, back - total) }); addXP(socket.pid, PASS.xp.spin, true);
       if (back - total >= JACKPOT_RL && p) jackpot(socket, { name: p.name, game: 'roulette', what: 'Roulette on ' + n, win: back - total });
-      cb && cb({ n, win: back, bet: total, bank });
+      cb && cb({ n, win: back, bet: total, bank, lightning: lt });
     }));
     let lastCr = 0;
     socket.on('comp.craps', wrap(async (m, cb) => {
@@ -540,7 +546,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       if (total) { bank = await store.add(socket.pid, -total); if (bank == null) return fail(cb, 'Not enough chips in your bank.'); }
       for (const k of CRAPS.LINE) cs[k] += b[k];
       const d = [crypto.randomInt(1, 7), crypto.randomInt(1, 7)];
-      const r = CRAPS.roll(cs, { field: b.field, any7: b.any7, craps: b.craps }, d);
+      const one = {}; CRAPS.ONE.forEach(k => { one[k] = b[k]; }); const r = CRAPS.roll(cs, one, d);
       if (r.back) bank = await store.add(socket.pid, r.back);
       const p = await store.get(socket.pid), st = (p && p.stats) || {};
       await store.stat(socket.pid, { craps: r.st, rolls: (st.rolls || 0) + 1, crBest: Math.max(st.crBest || 0, r.back - total) }); addXP(socket.pid, PASS.xp.roll, true);
@@ -833,5 +839,5 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     }));
   }
 
-  return { check, after, closing, attach, lookOf, onlineCount: () => onlineP.size, rlWins, RL_RED, REF_HANDS, IB_STAKES, slotPay, SLOT_SYM, SLOT_W, SLOT_W_LUCKY, luckyAt, bugs: n => store.bugs ? store.bugs(n) : Promise.resolve([]), stakesOf, POKER_STAKES, BJ_STAKES, WHEEL, isComp };
+  return { lightning, LT_K, LT_M, check, after, closing, attach, lookOf, onlineCount: () => onlineP.size, rlWins, RL_RED, REF_HANDS, IB_STAKES, slotPay, SLOT_SYM, SLOT_W, SLOT_W_LUCKY, luckyAt, bugs: n => store.bugs ? store.bugs(n) : Promise.resolve([]), stakesOf, POKER_STAKES, BJ_STAKES, WHEEL, isComp };
 };

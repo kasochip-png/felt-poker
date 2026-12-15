@@ -50,6 +50,13 @@ console.log('CRAPS (simulated through the shared rules)');
     let bet = 0, back = 0; for (let n = 0; n < N; n++) { const r = CRAPS.roll(CRAPS.blank(), { [k]: 100 }, [ri(6) + 1, ri(6) + 1]); bet += 100; back += r.back; }
     near((bet - back) / bet, edge, edge > 0.1 ? 0.004 : 0.003, k + ' house edge'); } }
 
+{ // exact one-roll props and simulated hardways
+  for (const [k, e] of [['yo', 0.1111], ['horn', 0.125], ['ce', 0.1111]]) { let ev = 0; for (let x = 1; x <= 6; x++) for (let y = 1; y <= 6; y++) ev += (CRAPS.roll(CRAPS.blank(), { [k]: 400 }, [x, y]).back - 400) / 36; near(-ev / 400, e, 0.0005, k + ' house edge (exact)'); }
+  for (const [k, e] of [['hard4', 0.1111], ['hard6', 0.0909]]) { let bet = 0, back = 0;
+    for (let i = 0; i < 300000 * SC; i++) { let cur = CRAPS.blank(); cur[k] = 100; bet += 100;
+      for (let g = 0; g < 500 && cur[k]; g++) { const r = CRAPS.roll(cur, {}, [ri(6) + 1, ri(6) + 1]); back += r.back; if (r.lines.some(l => l.k === k && l.won > 0)) { back += cur[k]; break; } cur = r.st; } }
+    near((bet - back) / bet, e, 0.012, k + ' house edge'); } }
+
 console.log('POKER hand ranking (checked against a slow reference ranker)');
 { const deck = FE.buildDeck(1);
   function ref5(c) { const r = c.map(x => x.r).sort((a, b) => b - a), fl = c.every(x => x.s === c[0].s);
@@ -152,7 +159,7 @@ console.log('IN-BETWEEN (house-backed: pays the odds shown, posts pay double int
   ok(leak === 0, turns + ' turns, every chip accounted for between players, the jackpot and the house (' + leak + ' leaks)');
   ok(wrong === 0, 'every win/lose/post paid exactly what the odds said (' + wrong + ' wrong)');
   ok(oddsBad === 0, 'the odds shown always come from the deck the next card is drawn from');
-  ok(maxBetSeen >= 500, 'you can bet up to 50x the minimum (max seen ' + maxBetSeen + ' at a 10 table)');
+  ok(maxBetSeen >= 1000, 'no table maximum: you can bet your whole stack (max seen ' + maxBetSeen + ' at a 10 table)');
   console.log('  ' + pairs + ' pairs, ' + jackpots + ' jackpots (' + (jackpots / Math.max(1, turns) * 100).toFixed(2) + '% of turns)');
   near(-netSum / betSum, 0.06, 0.03, 'house edge on random bets (5% priced in, plus rounding and the 15-to-1 cap)'); }
 { // exact: for a fresh deck, expected return of every gap at the posted price
