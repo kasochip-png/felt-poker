@@ -106,6 +106,15 @@ console.log('SIC BO (every bet checked over all 216 rolls, plus one in play)');
     const e = 1 - r / 216; ok(e > 0.02 && e < 0.17, k + ' house edge ' + (e * 100).toFixed(2) + '% (between 2% and 17%)'); }
   let bet = 0, back = 0; const M = 300000; for (let i = 0; i < M; i++) { back += S.settle({ big: 10 }, S.roll(k => ri(k))); bet += 10; } near((bet - back) / bet, 0.0278, 0.006, 'Big in play'); }
 
+console.log('THREE CARD POKER (Pair Plus exact, Ante with Q-6-4 in play)');
+{ const T = require('./tcp.js'); const d = []; 'shdc'.split('').forEach(s => { for (let r = 2; r <= 14; r++) d.push({ r, s }); });
+  let n = 0, ev = 0; const cats = [0, 0, 0, 0, 0, 0];
+  for (let i = 0; i < 52; i++) for (let j = i + 1; j < 52; j++) for (let k = j + 1; k < 52; k++) { const c = T.rank([d[i], d[j], d[k]])[0]; cats[c]++; n++; ev += T.PP[c] ? T.PP[c] + 1 : 0; }
+  ok(cats.join() === '16440,3744,1096,720,52,48', 'hand counts match the textbook: ' + cats.join());
+  near(1 - ev / n, 0.0232, 0.001, 'Pair Plus house edge');
+  let net = 0; const M = 400000; for (let i = 0; i < M; i++) { const h = T.deal(k => ri(k)); const s = T.settle(h, 10, 0, T.shouldPlay(h.you)); net += s.back - s.staked; } near(-net / M / 10, 0.0337, 0.01, 'Ante and Play edge per ante');
+  const R = (r, s) => ({ r, s }); ok(T.cmp(T.rank([R(14,'s'),R(2,'h'),R(3,'d')]), T.rank([R(14,'s'),R(13,'h'),R(12,'d')])) < 0 && T.rank([R(14,'c'),R(13,'c'),R(12,'c')])[0] === 5, 'A-2-3 is the lowest straight, A-K-Q suited a straight flush'); }
+
 console.log('KENO (every pay table exact, plus one in play)');
 { const K = require('./keno.js'); const C = (n, k) => { if (k < 0 || k > n) return 0; let r = 1; for (let i = 0; i < k; i++) r = r * (n - i) / (i + 1); return r; };
   for (let k = 1; k <= 10; k++) { let rtp = 0; for (let h = 0; h <= k; h++) rtp += C(20, h) * C(60, k - h) / C(80, k) * (K.PAY[k][h] || 0); near(1 - rtp, 0.085, 0.02, 'pick ' + k + ' house edge (7 to 10%)'); }

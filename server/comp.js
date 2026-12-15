@@ -15,6 +15,7 @@ const VPOKER = require('../src/vpoker.js');
 const BACC = require('../src/baccarat.js');
 const SICBO = require('../src/sicbo.js');
 const KENO = require('../src/keno.js');
+const TCP = require('../src/tcp.js');
 const STIMULUS = 10000;   // one-time chips for players who started before the 3D casino
 // Roulette (single zero). Bets: n (one number, 35 to 1), red/black/odd/even/low/high (1 to 1), d1-d3 dozens and c1-c3 columns (2 to 1).
 const RL_RED = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36];
@@ -676,6 +677,30 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const bank = r.win ? await store.add(socket.pid, r.win) : b0;
       if (r.win - bet >= JACKPOT_RL) { const p = await store.get(socket.pid); if (p) jackpot(socket, { name: p.name, game: 'keno', what: r.hits.length + ' of ' + picks.length + ' at Keno', win: r.win }); }
       cb && cb(Object.assign(r, { bank }));
+    }));
+    // Three Card Poker (idea #8): deal, then play or fold; leaving mid-hand plays if the bank covers it, else folds
+    let lastTc = 0, tc = null;
+    const tcEnd = async (h, play) => { tc = null; const r = TCP.settle(h, h.ante, h.pp, play); const bank = r.back ? await store.add(h.pid, r.back) : await store.add(h.pid, 0); return Object.assign(r, { ante: h.ante, pp: h.pp, bank }); };
+    socket.on('disconnect', () => { if (tc) { const h = tc; tc = null; store.add(h.pid, -h.ante).then(b => tcEnd(h, b != null)).catch(() => {}); } });
+    socket.on('comp.tcp', wrap(async (m, cb) => {
+      if (!socket.pid) return fail(cb, 'signed_out');
+      const act = String((m && m.act) || ''), t = Date.now();
+      if (t - lastTc < 400) return fail(cb, 'One at a time.'); lastTc = t;
+      if (act === 'deal') {
+        if (tc) return fail(cb, 'Play or fold this hand first.');
+        const ante = TCP.BETS.includes(+m.ante) ? +m.ante : 0; if (!ante) return fail(cb, 'Pick an ante.');
+        const pp = +m.pp ? (TCP.BETS.includes(+m.pp) ? +m.pp : -1) : 0; if (pp < 0) return fail(cb, 'Pick a Pair Plus bet or none.');
+        const b0 = await store.add(socket.pid, -(ante + pp)); if (b0 == null) return fail(cb, 'Not enough chips in your bank.');
+        const d = TCP.deal(n => crypto.randomInt(0, n)); tc = { pid: socket.pid, ante, pp, you: d.you, dealer: d.dealer };
+        return cb && cb({ you: d.you, yourHand: TCP.NAMES[TCP.rank(d.you)[0]], ante, pp, bank: b0 });
+      }
+      if (!tc) return fail(cb, 'Deal a hand first.');
+      if (act === 'fold') { const r = await tcEnd(tc, false); return cb && cb(r); }
+      if (act !== 'play') return fail(cb, 'Unknown move.');
+      const b1 = await store.add(tc.pid, -tc.ante); if (b1 == null) return fail(cb, 'You need ' + tc.ante + ' more chips to play. You can fold instead.');
+      const r = await tcEnd(tc, true);
+      if (r.back - r.staked >= JACKPOT_RL) { const p = await store.get(socket.pid); if (p) jackpot(socket, { name: p.name, game: 'tcp', what: r.yourHand + ' at Three Card Poker', win: r.back }); }
+      cb && cb(r);
     }));
     // Scratch-off tickets (idea #113): the server draws the ticket and pays any win at once; the window just reveals it
     let lastSc = 0;

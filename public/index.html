@@ -1289,6 +1289,10 @@ html.streamer .hdr .code,html.streamer .resbox .wait b,html.streamer .czfi b,htm
 html.streamer .hdr .code:hover,html.streamer .resbox .wait b:hover,html.streamer .czfr:hover .czfi b,html.streamer #czOnPop span:hover,html.streamer .seat.myseat:hover .hole,html.streamer .me .myhand:hover{filter:none}
 html.legible body,html.legible button,html.legible input,html.legible select,html.legible textarea{font-family:'Atkinson Hyperlegible',Verdana,Tahoma,sans-serif;letter-spacing:.015em}
 .rlheatbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0;font-size:11.5px}
+.tcrow{display:flex;flex-direction:column;gap:10px;align-items:center;margin:8px 0}
+.tcrow small{display:block;text-align:center;color:var(--dim);margin-bottom:4px}
+.tccards{display:flex;gap:6px;justify-content:center}
+.tclbl{text-align:center;font-size:11.5px;color:var(--dim);margin-top:6px}
 .rlfavs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
 .rlfav{display:inline-flex;align-items:center;gap:2px}
 .rlfavx{background:none;border:0;color:var(--dim);font-size:16px;cursor:pointer;padding:0 4px}
@@ -1532,6 +1536,58 @@ button.sccell:hover{filter:brightness(1.08)}
   }
   var api = { BETS: BETS, PAY: PAY, clean: clean, draw: draw, play: play };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_KENO = api;
+})(this);
+</script>
+<script>
+// FELT Three Card Poker (idea #8), shared by the server (real bank), the page and the odds audit.
+// One 52-card deck. You put up an Ante and, if you like, a Pair Plus bet, and get three cards.
+//   Play (add a bet equal to the Ante) or fold (lose the Ante; Pair Plus is still paid).
+//   The dealer needs Queen-high or better to qualify. No qualify: Ante pays 1 to 1, Play pushes.
+//   Qualify: better hand wins Ante and Play 1 to 1, worse loses both, equal pushes.
+//   Ante bonus, win or lose: straight 1, three of a kind 4, straight flush 5 (to 1).
+//   Pair Plus on your hand alone: pair 1, flush 4, straight 6, three of a kind 30, straight flush 40 (to 1).
+// Three-card order: straight flush, trips, straight, flush, pair, high card. A-2-3 is the lowest straight.
+(function (root) {
+  var BETS = [10, 25, 50, 100, 250, 500];
+  var NAMES = ['High card', 'Pair', 'Flush', 'Straight', 'Three of a kind', 'Straight flush'];
+  var PP = { 1: 1, 2: 4, 3: 6, 4: 30, 5: 40 };
+  var BONUS = { 3: 1, 4: 4, 5: 5 };
+  // cards are {r: 2..14, s: 's'|'h'|'d'|'c'}; returns [category, tiebreak...] to compare left to right
+  function rank(c) {
+    var r = c.map(function (x) { return x.r; }).sort(function (a, b) { return b - a; });
+    var fl = c[0].s === c[1].s && c[1].s === c[2].s;
+    var top = 0;
+    if (r[0] - r[1] === 1 && r[1] - r[2] === 1) top = r[0];
+    else if (r[0] === 14 && r[1] === 3 && r[2] === 2) top = 3;
+    if (r[0] === r[1] && r[1] === r[2]) return [4, r[0]];
+    if (top) return [fl ? 5 : 3, top];
+    if (fl) return [2, r[0], r[1], r[2]];
+    if (r[0] === r[1]) return [1, r[0], r[2]];
+    if (r[1] === r[2]) return [1, r[1], r[0]];
+    return [0, r[0], r[1], r[2]];
+  }
+  function cmp(a, b) { for (var i = 0; i < Math.max(a.length, b.length); i++) { var d = (a[i] || 0) - (b[i] || 0); if (d) return d > 0 ? 1 : -1; } return 0; }
+  function qualifies(k) { return k[0] > 0 || k[1] >= 12; }
+  // rnd(n) -> integer 0..n-1
+  function deal(rnd) {
+    var d = []; 'shdc'.split('').forEach(function (s) { for (var r = 2; r <= 14; r++) d.push({ r: r, s: s }); });
+    for (var i = 0; i < 6; i++) { var j = i + rnd(d.length - i), t = d[i]; d[i] = d[j]; d[j] = t; }
+    return { you: d.slice(0, 3), dealer: d.slice(3, 6) };
+  }
+  // what comes back to you (stakes included) for ante a, pair plus p, and whether you played
+  function settle(h, ante, pp, play) {
+    var yk = rank(h.you), dk = rank(h.dealer), back = 0, out;
+    var ppWin = pp && PP[yk[0]] ? pp * (PP[yk[0]] + 1) : 0;
+    var bonus = play && BONUS[yk[0]] ? ante * BONUS[yk[0]] : 0;
+    if (!play) out = 'fold';
+    else if (!qualifies(dk)) { out = 'noqual'; back = ante * 2 + ante; }
+    else { var c = cmp(yk, dk); out = c > 0 ? 'win' : c < 0 ? 'lose' : 'push'; back = c > 0 ? ante * 4 : c === 0 ? ante * 2 : 0; }
+    return { outcome: out, you: h.you, dealer: h.dealer, yourHand: NAMES[yk[0]], dealerHand: NAMES[dk[0]], qualified: qualifies(dk), ppWin: ppWin, bonus: bonus, back: back + bonus + ppWin, staked: ante + pp + (play ? ante : 0) };
+  }
+  // the usual simple strategy: play Queen-6-4 or better
+  function shouldPlay(cards) { return cmp(rank(cards), [0, 12, 6, 4]) >= 0; }
+  var api = { BETS: BETS, NAMES: NAMES, PP: PP, BONUS: BONUS, rank: rank, cmp: cmp, qualifies: qualifies, deal: deal, settle: settle, shouldPlay: shouldPlay };
+  if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_TCP = api;
 })(this);
 </script>
 <script>
@@ -5421,6 +5477,10 @@ document.addEventListener('click', function(e){
   if(c==='sicbo'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; CP.err=''; CP.modal='sicbo'; cRenderModal(); return; }
   if(c==='sbroll'){ sbRoll(); return; }
   if(c==='sbclear'){ if(!SB.busy){ SB.bets={}; CP.err=''; cRenderModal(); } return; }
+  if(c==='tcp'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; CP.err=''; CP.modal='tcp'; cRenderModal(); return; }
+  if(c==='tcdeal'){ tcGo('deal'); return; }
+  if(c==='tcplay'){ tcGo('play'); return; }
+  if(c==='tcfold'){ tcGo('fold'); return; }
   if(c==='keno'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; CP.err=''; CP.modal='keno'; cRenderModal(); return; }
   if(c==='knplay'){ knPlay(); return; }
   if(c==='knquick'){ knQuick(); return; }
@@ -5610,6 +5670,8 @@ function cRenderModal(){
     h += gamesHTML();
   } else if(m==='sicbo'){
     h += sicboHTML(err);
+  } else if(m==='tcp'){
+    h += tcpHTML(err);
   } else if(m==='keno'){
     h += kenoHTML(err);
   } else if(m==='scratch'){
@@ -7318,6 +7380,42 @@ document.addEventListener('click', function(e){
   SB.bets[k] = (SB.bets[k]||0) + SB.chip; CP.err=''; sound('chip'); cRenderModal();
 });
 
+/* ---------- Three Card Poker (idea #8): ante and Pair Plus, then play or fold ---------- */
+var TC = { ante:10, pp:0, hand:null, res:null, busy:false };
+function tcCards(cs, down){ var h = ''; for(var i=0;i<3;i++) h += (cs && cs[i] && !down) ? card(cs[i], {size:'md'}) : card(null, {size:'md', down:true}); return '<div class="tccards">'+h+'</div>'; }
+function tcpHTML(err){
+  var bank = CP.me ? CP.me.player.bank : 0, H = TC.hand, R = TC.res, BETS = window.FELT_TCP ? FELT_TCP.BETS : [10,25,50,100,250,500];
+  var h = '<h3>Three Card Poker</h3><p class="hint">Three cards each. Play if you think you beat the dealer, who needs Queen-high or better to qualify.</p>'+err;
+  h += '<div class="tcrow"><div><small>Dealer'+(R?' · '+esc(R.dealerHand)+(R.qualified?'':' (doesn’t qualify)'):'')+'</small>'+tcCards(R && R.dealer, !R)+'</div>';
+  h += '<div><small>You'+(H||R?' · '+esc((R||H).yourHand):'')+'</small>'+tcCards((R||H) && (R||H).you, !(R||H))+'</div></div>';
+  if(R){ var net = R.back - R.staked, M = {win:'You beat the dealer.', lose:'The dealer wins.', push:'Same hand. Ante and Play push.', noqual:'The dealer doesn’t qualify. Your Ante wins and Play pushes.', fold:'You folded.'};
+    h += '<div class="warmsg">'+M[R.outcome]+(R.bonus?' Ante bonus +'+fmt(R.bonus)+'.':'')+(R.pp?(R.ppWin?' Pair Plus pays '+fmt(R.ppWin)+'.':' Pair Plus loses.'):'')+' '+(net>0?'+'+fmt(net):net<0?'−'+fmt(-net):'Even.')+'</div>'; }
+  if(H){
+    h += '<div class="cbtns"><button class="btn gold" data-c="tcplay"'+(TC.busy||bank<H.ante?' disabled':'')+'>Play · '+fmt(H.ante)+' more</button><button class="btn ghost" data-c="tcfold"'+(TC.busy?' disabled':'')+'>Fold</button></div>';
+    if(window.FELT_TCP) h += '<p class="fine">'+(FELT_TCP.shouldPlay(H.you)?'Most players would play this hand.':'Most players fold below Queen-6-4.')+'</p>';
+  } else {
+    h += '<div class="tclbl">Ante</div><div class="sbets">'+BETS.map(function(b){ return '<button class="sbet'+(TC.ante===b?' on':'')+'" data-tcante="'+b+'"'+(b*2+TC.pp>bank||TC.busy?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
+    h += '<div class="tclbl">Pair Plus</div><div class="sbets"><button class="sbet'+(!TC.pp?' on':'')+'" data-tcpp="0">None</button>'+BETS.map(function(b){ return '<button class="sbet'+(TC.pp===b?' on':'')+'" data-tcpp="'+b+'"'+(TC.ante*2+b>bank||TC.busy?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
+    h += '<div class="cbtns"><button class="btn gold" data-c="tcdeal"'+(TC.busy||TC.ante+TC.pp>bank?' disabled':'')+'>Deal · '+fmt(TC.ante+TC.pp)+'</button><button class="btn ghost" data-c="close">Close</button></div>';
+  }
+  h += '<p class="fine">Bank '+fmt(bank)+'. Ante bonus: straight 1, three of a kind 4, straight flush 5 to 1. Pair Plus: pair 1, flush 4, straight 6, three of a kind 30, straight flush 40 to 1, paid even if you fold. If you close mid-hand, it plays for you when your bank covers it.</p>';
+  return h;
+}
+function tcGo(act){
+  if(TC.busy) return; TC.busy = true; CP.err=''; cRenderModal();
+  cCall('comp.tcp', act==='deal' ? {act:'deal', ante:TC.ante, pp:TC.pp} : {act:act}).then(function(r){
+    TC.busy = false; if(CP.me) CP.me.player.bank = r.bank;
+    if(act==='deal'){ TC.hand = r; TC.res = null; sound('chip'); }
+    else { TC.hand = null; TC.res = r; sound(r.back > r.staked ? 'win' : 'chip'); }
+    cRenderModal();
+  }).catch(function(e){ TC.busy=false; CP.err=(e&&e.message)||'Couldn’t deal.'; cRenderModal(); });
+}
+document.addEventListener('click', function(e){
+  if(!e.target.closest || TC.busy) return;
+  var t = e.target.closest('[data-tcante]'); if(t){ TC.ante = +t.getAttribute('data-tcante'); cRenderModal(); return; }
+  t = e.target.closest('[data-tcpp]'); if(t){ TC.pp = +t.getAttribute('data-tcpp'); cRenderModal(); }
+});
+
 /* ---------- Keno (idea #88): pick up to 10 numbers, 20 are drawn ---------- */
 var KN = { bet:10, picks:[], res:null, busy:false, shown:0 };
 function knPay(){ return window.FELT_KENO ? (FELT_KENO.PAY[KN.picks.length] || {}) : {}; }
@@ -7361,6 +7459,7 @@ function gamesHTML(){
   h += '<button data-c="plinko">'+ICO.cards+'<b>Plinko</b><small>Drop a chip · up to 290×</small></button>';
   h += '<button data-c="scratch">'+ICO.cards+'<b>Scratch-offs</b><small>Match three · up to 500×</small></button>';
   h += '<button data-c="sicbo">'+ICO.cards+'<b>Sic Bo</b><small>Three dice · Big, Small, totals</small></button>';
+  h += '<button data-c="tcp">'+ICO.cards+'<b>Three Card Poker</b><small>Beat the dealer’s three cards · Pair Plus</small></button>';
   h += '<button data-c="keno">'+ICO.cards+'<b>Keno</b><small>Pick up to 10 of 80 · 20 drawn</small></button>';
   h += '<button data-c="war">'+ICO.cards+'<b>Casino War</b><small>High card wins · chips from your bank</small></button>';
   return h + '</div><div class="cbtns"><button class="btn ghost" data-c="close">Close</button></div>';

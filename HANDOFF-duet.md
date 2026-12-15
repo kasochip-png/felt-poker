@@ -64,6 +64,7 @@ Kason's top complaints were done first. "#N" below is the bug number in the game
 - The rare live-server failure is fixed: the Hi-Lo check guessed from the wrong reply, so it sometimes guessed higher on an Ace. It now guesses from the dealt card.
 - Streamer mode (#192) and Easy-read font (#234): two new boxes in table Settings. Streamer mode blurs the room code, the code in the lobby, names in the Online list and your own hole cards until you hover. Easy-read switches to Atkinson Hyperlegible (loaded with the other Google fonts) with Verdana as the fallback. Poker hole cards only; blackjack hands aren't blurred.
 - Roulette hot and cold (#119): a "Show hot and cold" button under the roulette board tints each number red (came up more) or blue (less) from your last 100 real-bank spins, kept on this device in PREF.rlHist. Fun-chip spins aren't counted. Hover a number for its count.
+- Three Card Poker (#8): Menu → More games. Ante 10 to 500 plus optional Pair Plus; play (match the ante) or fold. Dealer qualifies with Queen-high. Ante bonus 1/4/5, Pair Plus 1/4/6/30/40. src/tcp.js, server comp.tcp (one hand per connection; closing mid-hand plays if the bank covers it, otherwise folds). Audit: textbook hand counts, Pair Plus edge 2.32%, Ante edge about 3.4%. A hint line says whether the hand is Queen-6-4 or better.
 - Still to do from the list: the rest, and a real browser pass on everything above.
 
 ## What's left for the Poker threads
