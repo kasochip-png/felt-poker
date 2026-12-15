@@ -1839,13 +1839,18 @@ function roamStep(t, dt) {
   const d = inputDir();
   if (d.l < 0.01 && Math.abs(d.tx) < 0.01 && !roam && !pkJump) return false;
   if (!me || bd || shopFocus || (camAnim && !camAnim.home) || walk || wheelSpin || camHeld) return false;
-  if (!roam) { roam = { cam: cam.position.clone(), look: lookNow.clone() }; if (seated) { standUp(); if (lastStand) { mePos.copy(lastStand); } } camAnim = null; unstick(); }
-  const sec = Math.min(0.05, dt / 1000), sp = 7.5 * sec;
-  // W / S walk, A / D step sideways, the mouse (or arrow keys) turns you
-  if (Math.abs(d.tx) > 0.01) roamYaw -= d.tx * 2.4 * sec;
-  if (d.l > 0.01) {
-    const cy = Math.cos(roamYaw), sy = Math.sin(roamYaw);
-    const vx = (d.z * sy + d.x * cy) * sp, vz = (d.z * cy - d.x * sy) * sp;
+  if (!roam) { roam = { cam: cam.position.clone(), look: lookNow.clone() }; MV.cy = null; MV.vx = MV.vz = 0; if (seated) { standUp(); if (lastStand) { mePos.copy(lastStand); } } camAnim = null; unstick(); }
+  const sec = Math.min(0.05, dt / 1000);
+  // W / S walk, A / D step sideways, the mouse (or arrow keys) turns you.
+  // Speed eases in (~0.1s) and out (~0.08s) instead of snapping, so starts, stops and direction changes feel smooth.
+  MV.turn += (d.tx * 2.4 - MV.turn) * (1 - Math.exp(-dt / (Math.abs(d.tx) > 0.01 ? 90 : 60)));
+  if (Math.abs(MV.turn) > 0.001) roamYaw -= MV.turn * sec;
+  { const cy = Math.cos(roamYaw), sy = Math.sin(roamYaw), tvx = (d.z * sy + d.x * cy) * 7.5, tvz = (d.z * cy - d.x * sy) * 7.5;
+    const k = 1 - Math.exp(-dt / (d.l > 0.01 ? 105 : 80)); MV.vx += (tvx - MV.vx) * k; MV.vz += (tvz - MV.vz) * k;
+    if (d.l < 0.01 && MV.vx * MV.vx + MV.vz * MV.vz < 0.01) MV.vx = MV.vz = 0; }
+  const spd = Math.hypot(MV.vx, MV.vz);
+  if (spd > 0.05) {
+    const vx = MV.vx * sec, vz = MV.vz * sec;
     let [nx, nz] = resolve(mePos.x + vx, mePos.z + vz, lvl5(meY), true);
     if (G5ON && pkWant(nx, nz)) [nx, nz] = pkMove(nx, nz, sec);   // jumping, falling, or on the Sky Run
     else if (G5ON) {   // stairs and the balcony: only move where there's a floor within a step of where you are
@@ -1853,9 +1858,13 @@ function roamStep(t, dt) {
       if (y == null) { y = surf5(nx, mePos.z, meY); if (y != null) nz = mePos.z; else { y = surf5(mePos.x, nz, meY); if (y != null) nx = mePos.x; else { nx = mePos.x; nz = mePos.z; y = meY; } } }
       meY = y;
     }
-    mePos.set(nx, 0, nz);
-    me.position.set(mePos.x, meY + (pkAir ? 0 : Math.abs(Math.sin(t * 0.018)) * 0.16 * d.l), mePos.z);
-    roam.face = d.z > 0.3 ? null : Math.atan2(vx, vz);
+    // blocked by a wall or table: drop the speed into it so you don't keep pushing at full speed when it ends
+    if (Math.abs(nx - mePos.x) < Math.abs(vx) * 0.3) MV.vx *= 0.5; if (Math.abs(nz - mePos.z) < Math.abs(vz) * 0.3) MV.vz *= 0.5;
+    const moved = Math.hypot(nx - mePos.x, nz - mePos.z); mePos.set(nx, 0, nz);
+    // a gentle step bob that follows how far you actually walked, not the clock
+    MV.stride += moved * 2.3; const bob = Math.abs(Math.sin(MV.stride)) * 0.1 * Math.min(1, spd / 7.5);
+    me.position.set(mePos.x, meY + (pkAir ? 0 : bob), mePos.z);
+    roam.face = d.z > 0.3 || (d.l < 0.01 && spd < 2) ? null : Math.atan2(MV.vx, MV.vz);
   } else if (G5ON && pkWant(mePos.x, mePos.z)) { pkMove(mePos.x, mePos.z, sec); me.position.set(mePos.x, meY, mePos.z); roam.face = null; }
   else { me.position.y = meY + (me.position.y - meY) * 0.8; roam.face = null; }
   { let dr = (roam && roam.face != null ? roam.face : roamYaw + Math.PI) - me.rotation.y; while (dr > Math.PI) dr -= Math.PI * 2; while (dr < -Math.PI) dr += Math.PI * 2; me.rotation.y += dr * (1 - Math.exp(-dt / 60)); }
@@ -1865,12 +1874,18 @@ function roamStep(t, dt) {
   // close over-the-shoulder framing (Kason: the old 6.6m follow view was way too zoomed out); scroll still pulls back
   const tall = innerWidth / Math.max(1, innerHeight) < 0.8, dist = (tall ? 5.4 : 4.4) * roamZoom, fov = tall ? 68 : 58;
   const el = 0.36 + roamPitch, hgt = 1.4 + Math.sin(el) * dist, flat = Math.cos(el) * dist;
-  const off = new THREE.Vector3(Math.sin(roamYaw) * flat, hgt + meY, Math.cos(roamYaw) * flat), want = mePos.clone().add(off);
+  // the camera swings around a smoothed point at your feet with a smoothed yaw: turning orbits cleanly instead of the
+  // camera cutting across the circle, and walking doesn't jolt it
+  if (MV.cy == null) { MV.cy = roamYaw; MV.px = mePos.x; MV.pz = mePos.z; MV.py = meY; }
+  { let dy = roamYaw - MV.cy; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); MV.cy += dy * (1 - Math.exp(-dt / (locked() ? 22 : 45)));
+    const kp = 1 - Math.exp(-dt / 70); MV.px += (mePos.x - MV.px) * kp; MV.pz += (mePos.z - MV.pz) * kp; MV.py += (meY - MV.py) * (1 - Math.exp(-dt / 120));
+    if ((mePos.x - MV.px) ** 2 + (mePos.z - MV.pz) ** 2 > 36) { MV.px = mePos.x; MV.pz = mePos.z; MV.py = meY; } }
+  const cyaw = MV.cy, off = new THREE.Vector3(Math.sin(cyaw) * flat, hgt + MV.py, Math.cos(cyaw) * flat), want = new THREE.Vector3(MV.px, 0, MV.pz).add(off);
   // never let the follow camera leave the room (that's how you'd see through a wall)
   want.x = Math.max(-WALL_X + 0.5, Math.min(WALL_X - 0.5, want.x)); want.z = Math.max(WALL_Z + 0.5, Math.min(FRONT_Z + 0.2, want.z)); want.y = Math.min(ceilH() - 1.1, want.y);
   if (G5ON && inMezz5(want.x, want.z)) { if (meY < UP5 - 0.6) want.y = Math.min(want.y, UP5 - 0.9); else want.y = Math.max(want.y, UP5 + 1.0); }
-  const kc = 1 - Math.exp(-dt / 55);
-  cam.position.lerp(want, kc); lookNow.lerp(new THREE.Vector3(mePos.x - Math.sin(roamYaw) * 4, meY + 1.6 + roamPitch * 1.5, mePos.z - Math.cos(roamYaw) * 4), kc);
+  const kc = 1 - Math.exp(-dt / 55), kw = 1 - Math.exp(-dt / 30);   // walls/ceiling clamps can jump, so keep a light smoothing on top
+  cam.position.lerp(want, kw); lookNow.set(MV.px - Math.sin(cyaw) * 4, MV.py + 1.6 + roamPitch * 1.5, MV.pz - Math.cos(cyaw) * 4);
   if (Math.abs(cam.fov - fov) > 0.1) { cam.fov += (fov - cam.fov) * kc; cam.updateProjectionMatrix(); }
   cam.lookAt(lookNow);
   // what's close enough to play?
@@ -1889,7 +1904,8 @@ function roamStep(t, dt) {
   return true;
 }
 function unstick() { if (!me) return; if (G5ON && pkHold()) return; if (G5ON && surf5(mePos.x, mePos.z, meY) == null) meY = 0; let [x, z] = resolve(mePos.x, mePos.z, lvl5(meY)); if (G5ON && surf5(x, z, meY) == null) { meY = 0; [x, z] = resolve(mePos.x, mePos.z, 0); } if (G5ON) meY = surf5(x, z, meY) || 0; mePos.set(x, 0, z); me.position.x = x; me.position.z = z; me.position.y = meY; }
-function startRoam() { if (roam || !me) return; roam = { t: performance.now() }; unstick(); me.rotation.y = roamYaw + Math.PI; if (opts.onRoam) opts.onRoam(true); }
+const MV = { vx: 0, vz: 0, turn: 0, stride: 0, cy: null, px: 0, pz: 0, py: 0 };   // smoothed walking and camera state
+function startRoam() { if (roam || !me) return; MV.vx = MV.vz = MV.turn = 0; MV.cy = null; roam = { t: performance.now() }; unstick(); me.rotation.y = roamYaw + Math.PI; if (opts.onRoam) opts.onRoam(true); }
 function useNear() { if (roam && nearObj && !walk && !camAnim) { const o = nearObj; endRoam(); travel(o); return true; } return false; }
 function endRoam() { unlockMouse(); const was = !!roam; roam = null; if (nearObj) { nearObj = null; if (opts.onNear) opts.onNear(null); } if (was && opts.onRoam) opts.onRoam(false); }
 function onKey(e) {
