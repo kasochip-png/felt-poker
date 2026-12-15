@@ -17,6 +17,7 @@ The same notes appear in the game under **Menu → Update log**.
 - Report a bug: Menu → Report a bug (signed in or guest, 5 per hour). Saved to felt_bugs (Postgres) or the bank file, logged as BUG REPORT, readable at /bugs?key=ADMIN_KEY when ADMIN_KEY is set.
 - e2e/live-server.js checks all of this with no browser.
 - New games: Casino War, Hi-Lo, Red Dog, Baccarat, Sic Bo, Keno, Three Card Poker, Let It Ride, Ultimate Texas Hold'em, Crash, Video Poker (Jacks or Better), Plinko and Scratch-offs (Menu → More games, real bank).
+- Blackjack: optional resplit aces (host rule).
 - Hold'em: optional cap-limit tables (host rule).
 - Hold'em: optional bomb pots and an ante-only mode (host rules).
 - In-Between: optional rising ante that doubles every 10 rounds (host rule).
