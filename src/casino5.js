@@ -289,6 +289,41 @@ function envCapture5() {
   } catch (e) { console.warn('env capture', e); }
 }
 
+// finishing touches after the floor is built (graphics pass): a lit coffered ceiling and soft light shafts over the tables
+function cofferTex5() {
+  const S = lite ? 256 : 512;
+  return canvasTex(S, S, (g, w, h) => {
+    const gr = g.createRadialGradient(w / 2, h / 2, w * 0.05, w / 2, h / 2, w * 0.62); gr.addColorStop(0, '#f3e2bd'); gr.addColorStop(0.55, '#c9a46a'); gr.addColorStop(1, '#5a3c1e'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    const u = w / 512;
+    // stepped frame of the recess: dark shadow line, then gilded mouldings
+    const frame = (inset, col, lw) => { g.strokeStyle = col; g.lineWidth = lw * u; g.strokeRect(inset * u, inset * u, w - inset * 2 * u, h - inset * 2 * u); };
+    frame(10, 'rgba(30,18,8,.85)', 20); frame(26, '#d8b26a', 5); frame(36, 'rgba(60,36,14,.6)', 6); frame(48, '#e9c98a', 3); frame(70, 'rgba(120,84,40,.35)', 2);
+    // a gilt rosette around the downlight
+    g.save(); g.translate(w / 2, h / 2); for (let k = 0; k < 16; k++) { g.rotate(Math.PI / 8); g.fillStyle = k % 2 ? 'rgba(214,170,90,.75)' : 'rgba(250,226,170,.7)'; g.beginPath(); g.ellipse(58 * u, 0, 30 * u, 9 * u, 0, 0, Math.PI * 2); g.fill(); }
+    g.strokeStyle = '#e9c98a'; g.lineWidth = 3 * u; g.beginPath(); g.arc(0, 0, 96 * u, 0, Math.PI * 2); g.stroke(); g.restore();
+    noise(g, w, h, 4000 * u, 0.04);
+  });
+}
+function gfxPost5() {
+  try {
+    const CH = ceilH();
+    // the ceiling slab's underside becomes a gilded coffer grid, one coffer per 4 m bay between the beams
+    for (const o of scene.children) {
+      if (!o.isMesh || !o.userData.ceil || !o.geometry || o.geometry.type !== 'BoxGeometry' || o.geometry.parameters.width < 40) continue;
+      const t = cofferTex5(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(o.geometry.parameters.width / 4, o.geometry.parameters.depth / 4); t.offset.set(-0.125, -0.125);
+      const under = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffe0b0, emissiveIntensity: 0.32, roughness: 0.5, metalness: 0.25 });
+      o.material = [o.material, o.material, o.material, under, o.material, o.material];
+    }
+    // soft shafts of light falling onto every live table (the card-room look); full detail only
+    if (!lite) {
+      const shaft = new THREE.MeshBasicMaterial({ map: canvasTex(4, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.25, 'rgba(255,255,255,.55)'); gr.addColorStop(0.85, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }),
+        color: 0xffd9a0, transparent: true, opacity: 0.045, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false, fog: false });
+      for (const L of LAYOUT) { if (L.game === 'slots') continue; const top = inMezz5(L.x, L.z) ? UP5 - 0.3 : Math.min(CH - 1, 9);
+        inst('shaft5', () => new THREE.CylinderGeometry(0.45, 1, 1, 24, 1, true), shaft, M4(L.x, (top + 1.0) / 2, L.z, 0, 0, 0, L.game === 'poker' ? 2.4 : 2.0, top - 1.0, L.game === 'poker' ? 1.6 : 1.5), { noShadow: true }); }
+    }
+  } catch (e) { console.warn('gfxPost5', e); }
+}
+
 // casino carpet: the woven pattern above, keyed by its three colours
 function carpet5(base, a, b) { return carpetPro5(base, a, b, (parseInt(base.slice(1), 16) % 97) + 1); }
 // marble: the racetrack gets warm Crema, the 'light' stone is Calacatta
@@ -327,7 +362,10 @@ function shell5() {
   const st = new THREE.Mesh(new THREE.ShapeGeometry(star), new THREE.MeshBasicMaterial({ color: T.trim, transparent: true, opacity: 0.55 })); st.rotation.x = -Math.PI / 2; st.position.set(0, 0.031, 29.5); add(st);
   // walls: walnut panels with a dark base; the front wall has the glass doors
   const wallTex = wallPro5(T.wall, T.trim);
-  const wm = (len) => { const rp = src => { const t = src.clone(); t.needsUpdate = true; t.wrapS = THREE.RepeatWrapping; t.repeat.set(len / 12, 1); return t; }, nm = (GFX5.aux.get(wallTex) || {}).normal; return new THREE.MeshStandardMaterial(Object.assign({ map: rp(wallTex), roughness: 0.55, metalness: 0.05 }, nm ? { normalMap: rp(nm), normalScale: new THREE.Vector2(0.8, 0.8) } : {})); };
+  // two panel heights per wall (one per story), and a warm wash of light from the cove that fades down the wall (no extra lights)
+  const washT = canvasTex(4, 256, (g, ww, hh) => { const gr = g.createLinearGradient(0, 0, 0, hh); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.12, '#b8b8b8'); gr.addColorStop(0.45, '#3a3a3a'); gr.addColorStop(1, '#141414'); g.fillStyle = gr; g.fillRect(0, 0, ww, hh); });
+  const wm = (len) => { const vy = Math.max(1, Math.round(CH / 7.5)), rp = (src, ry) => { const t = src.clone(); t.needsUpdate = true; t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; t.repeat.set(ry ? 1 : len / 12, ry || vy); return t; }, nm = (GFX5.aux.get(wallTex) || {}).normal;
+    return new THREE.MeshStandardMaterial(Object.assign({ map: rp(wallTex), roughness: 0.55, metalness: 0.05, emissive: 0x9a6a3c, emissiveIntensity: 0.55, emissiveMap: rp(washT, vy) }, nm ? { normalMap: rp(nm), normalScale: new THREE.Vector2(0.8, 0.8) } : {})); };
   // walls are boxes (not planes) so the camera never sees through them, even pressed right up against one
   const wall = (x, z, lx, lz) => { const b = new THREE.Mesh(new THREE.BoxGeometry(lx, CH, lz), wm(Math.max(lx, lz))); b.position.set(x, CH / 2, z); add(b); };
   wall(0, Z0 - 0.3, W * 2 + 1.2, 0.6); wall(-W - 0.3, cz, 0.6, D + 1.2); wall(W + 0.3, cz, 0.6, D + 1.2);
@@ -690,6 +728,7 @@ function build5() {
   if (!lite) for (const [x, z, ang, pw] of [[-12.2, -4.5, 0.6, 700], [12.2, -4.5, 0.6, 700], [-35.7, -14, 0.75, 900], [36, -14, 0.75, 700], [0, 11, 0.45, 700], [0, -21.2, 0.6, 500], [SHOP_X, 15.5, 0.4, 260], [40, 16, 0.45, 260]]) {
     const sp = new THREE.SpotLight(T.pool, pw * 0.55, 0, ang, 0.6, 2); sp.position.set(x, ceilH() - 0.4, z + 1.5); sp.target.position.set(x, 0, z); scene.add(sp, sp.target);
   }
+  gfxPost5();   // graphics pass: coffered ceiling, light shafts
 }
 function setBounds5(on) {
   if (on) { WALL_X = 48; WALL_Z = -40; FRONT_Z = 35.4; BACK_Z = -39.6; DOOR_X = [17, 20.6, 24.2]; CLASSIC_X = -34; SHOP_X = 30; LAYOUT = LAYOUT5; STAND.gifts = [7.2, -0.5]; }
