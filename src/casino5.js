@@ -1166,6 +1166,29 @@ function race5(now) {
   const st = RACE5.st, rt = (t - RACE5.POST) / 1000;
   return { st, t, phase: t < RACE5.POST ? 'post' : rt < st.order[st.order.length - 1].fin + 4 ? 'race' : 'done', rt };
 }
+
+// what the track and the jumbotron show: the casino's shared race (server, g.race via games-ui's FELT_RACE) when we have it,
+// otherwise a local clock race so the window is never empty. Same shape either way.
+function raceView5() {
+  const now = Date.now(), FR = window.FELT_RACE, GM = window.FELT_GAMES;
+  // the lobby counts as watching, so races keep running while anyone is in the casino (re-said every minute: reconnects drop the room)
+  const NET = window.FELT_NET;
+  if (NET && now - (RACE5.asked || 0) > 60000) { RACE5.asked = now;
+    const got = st => { if (st && st.field) window.FELT_RACE = Object.assign({}, window.FELT_RACE, { st, off: st.now - Date.now() }); };
+    if (!RACE5.on && NET.on) { RACE5.on = true; NET.on('g.race', got); }
+    if (!FR) NET.call('g.race.state', {}).then(got).catch(() => {}); NET.call('g.race.watch', { on: true }).catch(() => {}); }
+  if (FR && FR.st && GM && GM.raceAt) {
+    const st = FR.st, t = now + (FR.off || 0), names = st.field.map(h => h.name), silks = st.field.map(h => h.silk), N = names.length, no = st.id;
+    if (st.phase === 'bet' || ((st.phase === 'run') && t < st.t0)) return { ext: true, no, N, names, silks, odds: st.field.map(h => h.odds), phase: 'post', left: st.phase === 'bet' ? Math.max(0, Math.ceil((st.t0 + st.betMs - t) / 1000)) : 0, prog: st.phase === 'bet' ? Math.min(1, (t - st.t0) / st.betMs) : 1 };
+    const ms = st.phase === 'run' ? t - st.t0 : st.ms + (t - st.t0) + 800, fr = st.field.map((h, i) => GM.raceAt(st.plan[i], Math.min(ms, st.ms)));
+    const over = ms - st.ms, order = st.order || fr.map((f, i) => i).sort((a, b) => fr[b] - fr[a]);
+    return { ext: true, no, N, names, silks, phase: st.phase === 'run' && over < 0 ? 'race' : 'done', fr, over: Math.max(0, over) / 1000, order, nextIn: st.phase === 'end' ? Math.max(0, Math.ceil((st.t0 + st.endMs - t) / 1000)) + 30 : null };
+  }
+  const L = race5(now), st = L.st, names = st.H.map(h => h.name), silks = SILKS5.slice(0, st.H.length);
+  if (L.phase === 'post') return { no: st.no, N: st.H.length, names, silks, phase: 'post', left: Math.ceil((RACE5.POST - L.t) / 1000), prog: L.t / RACE5.POST };
+  const fr = st.H.map(h => Math.min(1, raceD5(h, Math.max(0, Math.min(L.rt, h.fin))) / st.P)), last = st.order[st.order.length - 1].fin;
+  return { no: st.no, N: st.H.length, names, silks, phase: L.phase === 'race' ? 'race' : 'done', fr, over: Math.max(0, L.rt - last), order: st.order.map(h => st.H.indexOf(h)), nextIn: Math.ceil((RACE5.MS - L.t + RACE5.POST) / 1000) };
+}
 function raceD5(h, s) { return h.vb * s + h.A * (Math.sin(h.w * s + h.ph) - Math.sin(h.ph)); }
 function horseGeo5() {
   // a racehorse from simple parts (about 2.6m nose to tail), facing +z; and the jockey crouched on top
@@ -1249,16 +1272,19 @@ function track5() {
   for (let i = 0; i < RACE5.N; i++) { hm.setColorAt(i, new THREE.Color(coats[i])); jm.setColorAt(i, new THREE.Color(SILKS5[i])); }
   hm.frustumCulled = jm.frustumCulled = false; out.add(hm, jm); RACE5.hm = hm; RACE5.jm = jm;
   const mm = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(1.15, 1.15, 1.15), pv = new THREE.Vector3();
+  const P0 = 4 * TRACK5.L + 2 * Math.PI * (TRACK5.R + 4.5), zero = new THREE.Matrix4().makeScale(0, 0, 0); let silkKey = '';
   anim.push(tt => {
-    const R = race5(Date.now()), { st } = R;
-    st.H.forEach((h, i) => {
-      let d, gait;
-      if (R.phase === 'post') { d = -12 - i * 0.2 + Math.min(1, R.t / RACE5.POST) * 10; gait = 0.3; }       // walking up to the start behind the line
-      else { const s = Math.min(R.rt, h.fin); d = raceD5(h, Math.max(0, s)); if (R.rt > h.fin) d = st.P + (R.rt - h.fin) * 5 * Math.max(0, 1 - (R.rt - h.fin) / 6) ; gait = R.rt > h.fin ? 0.4 : 1; }
-      const p = trackAt5(d, h.lane), bob = Math.abs(Math.sin(tt * 0.012 * (0.6 + gait) + i)) * 0.18 * gait;
+    const V = raceView5();
+    if (V.silks.join() !== silkKey) { silkKey = V.silks.join(); V.silks.forEach((c, i) => { if (i < RACE5.N) jm.setColorAt(i, new THREE.Color(c)); }); jm.instanceColor.needsUpdate = true; }
+    for (let i = 0; i < RACE5.N; i++) {
+      if (i >= V.N) { hm.setMatrixAt(i, zero); jm.setMatrixAt(i, zero); continue; }
+      const lane = 1.4 + i * (8 / Math.max(1, V.N - 1)) * 0.95; let d, gait;
+      if (V.phase === 'post') { d = -14 + V.prog * 11 - (i % 2) * 0.6; gait = 0.3; }        // walking up behind the start
+      else { d = V.fr[i] * P0; gait = 1; if (V.phase === 'done') { const k = V.over; d = P0 + Math.min(k, 6) * 5 * (1 - Math.min(k, 6) / 12) + (1 - V.fr[i]) * -4; gait = Math.max(0.25, 1 - k / 4); } }
+      const p = trackAt5(d, lane), bob = Math.abs(Math.sin(tt * 0.012 * (0.6 + gait) + i)) * 0.18 * gait;
       e.set(Math.sin(tt * 0.012 + i) * 0.05 * gait, p.h, 0); q.setFromEuler(e); pv.set(p.x, -0.35 + bob, p.z); mm.compose(pv, q, sc);
       hm.setMatrixAt(i, mm); jm.setMatrixAt(i, mm);
-    });
+    }
     hm.instanceMatrix.needsUpdate = jm.instanceMatrix.needsUpdate = true;
   });
 }
@@ -1278,7 +1304,7 @@ function turfWall5() {
   for (const y of [UP5 - 0.3, CH - 0.95]) inst('win5mul', () => new THREE.BoxGeometry(1, 1, 1), brass, M4(W + 0.12, y, zc, 0, 0, 0, 0.16, 0.16, zl), { noShadow: true });
   solids.push({ x: W - 0.1, z: zc, rx: 0.3, rz: zl / 2, lvl: 2 });
   // a lit sign over the window, inside
-  const s = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.6), new THREE.MeshBasicMaterial({ map: signTex('THE TURF CLUB', '#e9c98a', 'Live racing every two minutes'), transparent: true, toneMapped: false }));
+  const s = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.6), new THREE.MeshBasicMaterial({ map: signTex('THE TURF CLUB', '#e9c98a', 'Live racing · bet at the Race Book'), transparent: true, toneMapped: false }));
   s.position.set(W - 0.2, CH - 2.2, zc); s.rotation.y = -Math.PI / 2; add(s);
 }
 // the VIP overlook: a balcony along the window above the track lounge, sofas facing the races, a private bar
@@ -1319,13 +1345,13 @@ function jumbo5(x, z) {
   }
   marquee5(x, z, y - H / 2 - 0.75, S, 0.85);
   J5.k = 0; J5.at = 0; jumboDraw5();
-  anim.push(tt => { const R = race5(Date.now()); if (tt - J5.at > (R.phase === 'race' ? 250 : 10000)) { if (tt - J5.rot > 10000 || !J5.rot) { J5.k++; J5.rot = tt; } J5.at = tt; jumboDraw5(); } });
+  anim.push(tt => { const R = raceView5(); if (tt - J5.at > (R.phase === 'race' ? 250 : 10000)) { if (tt - J5.rot > 10000 || !J5.rot) { J5.k++; J5.rot = tt; } J5.at = tt; jumboDraw5(); } });
 }
 const J5_PANELS = ['race', 'hot', 'top', 'now'];
 function jumboDraw5() {
-  const R = race5(Date.now());
-  J5.faces.forEach((f, i) => { const kind = J5_PANELS[(i + J5.k) % 4]; if (R.phase !== 'race' && kind === 'race' && f.kind === 'race' && f.drawnPhase === R.phase && f.drawnN === R.st.n) return;
-    f.kind = kind; f.drawnPhase = R.phase; f.drawnN = R.st.n; jumboPanel5(f.c, kind, R); f.t.needsUpdate = true; });
+  const R = raceView5();
+  J5.faces.forEach((f, i) => { const kind = J5_PANELS[(i + J5.k) % 4]; if (R.phase !== 'race' && kind === 'race' && f.kind === 'race' && f.drawnPhase === R.phase && f.drawnN === R.no && R.phase !== 'post') return;
+    f.kind = kind; f.drawnPhase = R.phase; f.drawnN = R.no; jumboPanel5(f.c, kind, R); f.t.needsUpdate = true; });
   if (RACE5.tote) { if (!RACE5.toteC) { RACE5.toteC = document.createElement('canvas'); RACE5.toteC.width = 1024; RACE5.toteC.height = 448; RACE5.toteT = new THREE.CanvasTexture(RACE5.toteC); RACE5.toteT.colorSpace = THREE.SRGBColorSpace; RACE5.tote.material.map = RACE5.toteT; RACE5.tote.material.needsUpdate = true; }
     jumboPanel5(RACE5.toteC, 'race', R); RACE5.toteT.needsUpdate = true; }
   needs = true;
@@ -1338,18 +1364,20 @@ function jumboPanel5(c, kind, R) {
   const row = (y, a, b, c2, hl) => { if (hl) { g.fillStyle = '#ffffff10'; g.fillRect(24, y - 34, W - 48, 68); } g.textAlign = 'left'; g.font = '800 44px Inter, Arial'; g.fillStyle = '#f4efe6'; g.fillText(a, 44, y);
     g.textAlign = 'right'; g.font = '800 44px Inter, Arial'; g.fillStyle = c2 || '#3ddc84'; g.fillText(b, W - 44, y); };
   if (kind === 'race') {
-    const { st, phase, rt } = R; head('LIVE FROM THE TRACK', '#5fe6d6');
-    g.textAlign = 'right'; g.fillStyle = '#0a0a10'; g.font = '800 40px Inter, Arial'; g.fillText('RACE ' + st.no, W - 36, 50);
-    if (phase === 'post') { const s = Math.ceil((RACE5.POST - R.t) / 1000); g.textAlign = 'center'; g.fillStyle = '#ffd66b'; g.font = '900 64px Inter, Arial'; g.fillText('POST TIME IN 0:' + String(s).padStart(2, '0'), W / 2, 150);
-      st.H.slice(0, 8).forEach((h, i) => { const col = i < 4 ? 0 : 1, y = 230 + (i % 4) * 78, x0 = 40 + col * W / 2; g.fillStyle = SILKS5[i]; g.fillRect(x0, y - 26, 52, 52); g.fillStyle = i === 1 || i === 3 ? '#111' : '#fff'; g.font = '900 34px Inter'; g.textAlign = 'center'; g.fillText(h.no, x0 + 26, y + 2);
-        g.textAlign = 'left'; g.fillStyle = '#f4efe6'; g.font = '700 36px Inter, Arial'; g.fillText(h.name, x0 + 70, y); }); return; }
-    const pos = st.H.map(h => ({ h, d: R.rt >= h.fin ? 1e6 - h.fin : raceD5(h, Math.max(0, rt)) })).sort((a, b) => b.d - a.d);
-    if (phase === 'done') { const w = st.order[0]; g.textAlign = 'center'; g.fillStyle = '#ffd66b'; g.font = '900 72px Inter, Arial'; g.fillText('WINNER: ' + w.name.toUpperCase(), W / 2, 160);
-      st.order.slice(0, 3).forEach((h, i) => row(250 + i * 86, (i + 1) + '.  #' + h.no + '  ' + h.name, (h.fin).toFixed(2) + 's', i ? '#cfc8b8' : '#ffd66b', !i));
-      g.textAlign = 'center'; g.fillStyle = '#8f98a8'; g.font = '600 32px Inter, Arial'; g.fillText('Next race in ' + Math.ceil((RACE5.MS - R.t) / 1000) + 's · watch from the Turf Club window', W / 2, H - 40); return; }
+    const V = R; head('LIVE FROM THE TRACK', '#5fe6d6');
+    g.textAlign = 'right'; g.fillStyle = '#0a0a10'; g.font = '800 40px Inter, Arial'; g.fillText('RACE ' + V.no, W - 36, 50);
+    const chip = (i, x, y, s2) => { g.fillStyle = V.silks[i]; g.fillRect(x, y - s2 / 2, s2, s2); g.fillStyle = '#ffffff'; g.font = '900 ' + Math.round(s2 * 0.62) + 'px Inter'; g.textAlign = 'center'; g.strokeStyle = '#0008'; g.lineWidth = 4; g.strokeText(i + 1, x + s2 / 2, y + 2); g.fillText(i + 1, x + s2 / 2, y + 2); };
+    if (V.phase === 'post') { g.textAlign = 'center'; g.fillStyle = '#ffd66b'; g.font = '900 60px Inter, Arial'; g.fillText(V.left ? 'BETS CLOSE IN 0:' + String(V.left).padStart(2, '0') : 'BETTING OPEN', W / 2, 146);
+      V.names.forEach((nm, i) => { const col = i < Math.ceil(V.N / 2) ? 0 : 1, y = 222 + (i % Math.ceil(V.N / 2)) * 76, x0 = 40 + col * W / 2; chip(i, x0, y, 52);
+        g.textAlign = 'left'; g.fillStyle = '#f4efe6'; g.font = '700 34px Inter, Arial'; g.fillText(nm, x0 + 68, y); if (V.odds) { g.textAlign = 'right'; g.fillStyle = '#3ddc84'; g.fillText(V.odds[i] + 'x', x0 + W / 2 - 60, y); } });
+      g.textAlign = 'center'; g.fillStyle = '#8f98a8'; g.font = '600 28px Inter, Arial'; g.fillText(V.ext ? 'Bet at the Race Book · watch from the Turf Club window' : 'Watch from the Turf Club window', W / 2, H - 32); return; }
+    if (V.phase === 'done') { const w = V.order[0]; g.textAlign = 'center'; g.fillStyle = '#ffd66b'; g.font = '900 66px Inter, Arial'; g.fillText('WINNER: ' + V.names[w].toUpperCase(), W / 2, 156);
+      V.order.slice(0, 3).forEach((i, k) => { const y = 250 + k * 86; if (!k) { g.fillStyle = '#ffffff10'; g.fillRect(24, y - 34, W - 48, 68); } chip(i, 44, y, 50); g.textAlign = 'left'; g.fillStyle = k ? '#cfc8b8' : '#ffd66b'; g.font = '800 44px Inter, Arial'; g.fillText((k + 1) + '.  ' + V.names[i], 112, y); });
+      return; }
     g.textAlign = 'center'; g.fillStyle = '#ffd66b'; g.font = '900 48px Inter, Arial'; g.fillText("AND THEY'RE OFF!", W / 2, 140);
-    pos.slice(0, 5).forEach((p, i) => { const y = 215 + i * 70; g.fillStyle = SILKS5[p.h.no - 1]; g.fillRect(40, y - 24, 48, 48); g.textAlign = 'left'; g.fillStyle = '#f4efe6'; g.font = '800 40px Inter, Arial'; g.fillText((i + 1) + '.  ' + p.h.name, 110, y);
-      const f = Math.min(1, p.d / st.P); g.fillStyle = '#ffffff18'; g.fillRect(W * 0.6, y - 10, W * 0.36, 20); g.fillStyle = SILKS5[p.h.no - 1]; g.fillRect(W * 0.6, y - 10, W * 0.36 * f, 20); });
+    const ord = V.fr.map((f, i) => i).sort((a, b) => V.fr[b] - V.fr[a]);
+    ord.slice(0, 6).forEach((i, k) => { const y = 205 + k * 60; chip(i, 40, y, 44); g.textAlign = 'left'; g.fillStyle = '#f4efe6'; g.font = '800 36px Inter, Arial'; g.fillText((k + 1) + '.  ' + V.names[i], 100, y);
+      g.fillStyle = '#ffffff18'; g.fillRect(W * 0.6, y - 9, W * 0.36, 18); g.fillStyle = V.silks[i]; g.fillRect(W * 0.6, y - 9, W * 0.36 * Math.min(1, V.fr[i]), 18); });
     return;
   }
   if (kind === 'hot') {
@@ -1370,7 +1398,7 @@ function jumboPanel5(c, kind, R) {
   const items = [];
   try { if (typeof LUCKY !== 'undefined' && LUCKY.on && Date.now() < LUCKY.endAt) items.push(['LUCKY 10 is ON', Math.max(1, Math.ceil((LUCKY.endAt - Date.now()) / 60000)) + ' min left', '#ffd66b']); else if (typeof LUCKY !== 'undefined' && LUCKY.nextAt) items.push(['Next Lucky 10', 'in ' + Math.max(1, Math.ceil((LUCKY.nextAt - Date.now()) / 60000)) + ' min', '#cfc8b8']); } catch (e) {}
   const LS = window.LV && LV.state; if (LS && LS.goal) items.push(['Community goal', fmtN(LS.goal.n) + ' / ' + fmtN(LS.goal.target), '#5fe6d6']);
-  items.push(['Next race', R.phase === 'post' ? 'in ' + Math.ceil((RACE5.POST - R.t) / 1000) + 's' : R.phase === 'race' ? 'running now' : 'in ' + Math.ceil((RACE5.MS - R.t + RACE5.POST) / 1000) + 's', '#5fe6d6']);
+  items.push(['Horse racing', R.phase === 'post' ? (R.left ? 'bets close in ' + R.left + 's' : 'betting open') : R.phase === 'race' ? 'running now' : 'next race soon', '#5fe6d6']);
   try { if (typeof CZ !== 'undefined' && CZ.online) items.push(['Players online', fmtN(CZ.online), '#3ddc84']); } catch (e) {}
   items.push(['Golden chips', '3 hidden today', '#ffd66b']);
   items.push(['High Limit', 'upstairs, left', gold]);
