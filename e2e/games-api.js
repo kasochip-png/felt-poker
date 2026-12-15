@@ -36,6 +36,10 @@ function client() { const s = io(URL0, { transports: ['websocket'] }); s.call = 
   { const r = await s.call('g.six', { bets: { 1: 100, 20: 10, star: 10 } }); ok(r.sym === G.SIX.STOPS[r.stop], 'money wheel: stop ' + r.stop + ' = ' + r.sym); chk(r, 'money wheel'); }
   // scratch
   { const r = await s.call('g.scratch', { id: 'lucky' }); ok(r.cells && r.cells.length === 9 && r.back === r.prize, 'scratch: prize ' + r.prize); chk(r, 'scratch'); }
+  // 5-reel slots + megapot
+  { const pot0 = (await s.call('g.megapot')).pot, r = await s.call('g.vslot', { bet: 100 }); ok(r.spins && r.spins[0].grid.length === 5 && r.pot >= pot0 + 1, 'video slots: ' + r.spins.length + ' spin(s), pot ' + pot0 + ' -> ' + r.pot); chk(r, 'video slots');
+    ok(r.spins.reduce((a, x) => a + x.win, 0) === r.back, 'video slots: wins add up to ' + r.back); await sleep(950); }
+  ok((await s.call('g.vslot', { bet: 7 })).error, 'video slots: refuses an odd bet');
   // spin packs
   { const before = (await s.call('comp.me')).pass.spins, r = await s.call('g.buyspins', { n: 5 }); ok(r.spins === before + 5 && r.bank === bank - 1950, 'buy spins: 5 for 1,950 (' + before + ' -> ' + r.spins + ')'); bank = r.bank;
     const sp = await s.call('comp.spin', { free: true }); ok(sp.free && sp.player.bank === bank + sp.prize, 'grand wheel: a bought spin paid ' + sp.prize); bank = sp.player.bank; }

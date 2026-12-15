@@ -19,7 +19,7 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
     await store.stat(pid, Object.assign({ games: gs }, extra || {}));
   }
   // big wins go out to the whole casino the same way slot and roulette jackpots do ('felt.jackpot')
-  const GAME_NAME = { baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Video Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Crash' };
+  const GAME_NAME = { baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Video Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Crash', vslot: 'Video Slots' };
   async function announce(socket, pid, game, net, text) {
     if (net < BIG_WIN) return;
     const p = await store.get(pid); if (!p) return;
@@ -80,6 +80,17 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
     }
     if (CR.phase === 'end' && t - CR.t0 > 3500) crashNew();
   }, 50).unref();
+
+
+  /* ---------------- 5-reel slots and the casino-wide megapot ---------------- */
+  const MP = { pot: G.VS.SEED, frac: 0, dirty: false, last: null };
+  if (store.kvGet) store.kvGet('megapot').then(v => { if (v && v.pot >= G.VS.SEED) { MP.pot = v.pot; MP.last = v.last || null; } }).catch(() => {});
+  let mpSent = 0;
+  setInterval(() => {
+    if (!MP.dirty) return; MP.dirty = false;
+    if (store.kvSet) store.kvSet('megapot', { pot: MP.pot, last: MP.last }).catch(e => console.error('megapot save', e.message));
+    if (Date.now() - mpSent > 2500) { mpSent = Date.now(); io.emit('g.megapot', { pot: MP.pot }); }
+  }, 3000).unref();
 
   function attach(socket) {
     const fail = (cb, msg) => cb && cb({ error: msg });
@@ -197,6 +208,26 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
       await store.stat(socket.pid, { freeSpins: (st.freeSpins || 0) + pack[0], boughtSpins: (st.boughtSpins || 0) + pack[0] });
       cb && cb(Object.assign({ spins: (st.freeSpins || 0) + pack[0], bank }, meOf ? await meOf(socket.pid) : {}));
     })));
+
+
+    socket.on('g.megapot', (m, cb) => { cb && cb({ pot: MP.pot, last: MP.last }); });
+    socket.on('g.vslot', wrap(async (m, cb) => {
+      if (!ok('vs', 900)) return fail(cb, 'The reels are still spinning.');
+      const bet = +m.bet; if (!G.VS.BETS.includes(bet)) return fail(cb, 'Pick a bet.');
+      const pid = socket.pid, b0 = await store.add(pid, -bet); if (b0 == null) return fail(cb, 'Not enough chips in your bank.');
+      MP.frac += bet * G.VS.CUT; const inc = Math.floor(MP.frac); MP.frac -= inc; MP.pot += inc; MP.dirty = true;
+      const r = G.vsPlay(bet, rnd);
+      let back = r.back; const bx = boost('vslot'); if (bx > 1 && back > bet) back = bet + Math.floor((back - bet) * bx);
+      let mega = 0;
+      if (r.mega) { mega = Math.floor(MP.pot * G.vsMegaShare(bet)); MP.pot = Math.max(G.VS.SEED, MP.pot - mega); MP.dirty = true; }
+      const p = await store.get(pid);
+      if (mega) { MP.last = { name: p ? p.name : 'Player', win: mega, at: Date.now() }; io.emit('g.megapot', { pot: MP.pot, hit: MP.last }); mpSent = Date.now();
+        const j = { name: MP.last.name, game: 'megapot', what: 'the MEGAPOT', win: mega }; if (jackpot) jackpot(socket, j); }
+      const bank = back + mega ? await store.add(pid, back + mega) : b0;
+      await stat(pid, 'vslot', back + mega - bet); xp(pid, 3);
+      if (!mega) announce(socket, pid, 'vslot', back - bet, r.spins.length > 1 ? (r.spins.length - 1) + ' free spins' : '').catch(() => {});
+      cb && cb({ spins: r.spins, back, mega, bet, bank, pot: MP.pot, boost: bx > 1 ? bx : 0 });
+    }));
 
     socket.on('g.crash.watch', (m, cb) => { const on = !!(m && m.on); if (on && !socket._crw) { socket._crw = true; watchers++; socket.join('g:crash'); } if (!on && socket._crw) { socket._crw = false; watchers--; socket.leave('g:crash'); } cb && cb(crashPublic()); });
     socket.on('disconnect', () => { if (socket._crw) { socket._crw = false; watchers--; } });

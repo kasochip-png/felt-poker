@@ -4051,7 +4051,7 @@ const NG5 = [
 ];
 const NG5_SIGNS = [['BACCARAT  ·  SIC BO', -14.0, 12.4, '#ff9f6b'], ['ARCADE  ·  NEW GAMES', 10.4, 11.6, '#7fd6ff']];
 STAND.ng = [0, 2.1];
-const NG_TITLE = { baccarat: 'BACCARAT', sicbo: 'SIC BO', plinko: 'PLINKO', crash: 'CRASH', hilo: 'HI-LO', keno: 'KENO', scratch: 'SCRATCH-OFFS', vpoker: 'VIDEO POKER', six: 'MONEY WHEEL' };
+const NG_TITLE = { baccarat: 'BACCARAT', sicbo: 'SIC BO', plinko: 'PLINKO', crash: 'CRASH', hilo: 'HI-LO', keno: 'KENO', scratch: 'SCRATCH-OFFS', vpoker: 'VIDEO POKER', six: 'MONEY WHEEL', vslot: 'VIDEO SLOTS' };
 const NG_COL = { plinko: '#ff6b9d', crash: '#ffb02e', hilo: '#3ddc84', keno: '#5fb0ff', scratch: '#c38cff', vpoker: '#ffe46b' };
 function ngGroup(L) { const g = tableGroup(L.x, L.z, { kind: 'ng', game: L.game, label: NG_TITLE[L.game] }); return g; }
 function ngLabel(txt, col, w, h, sub) {
@@ -4297,12 +4297,84 @@ function ngSix(L) {
   hoverRing(g, 1.7, 1.4); decal(M.pool, L.x, L.z, 6, 5, 0.005);
   shadowy(g); return g;
 }
+// ---------- MEGAPOT bank: four themed 5-reel machines by the front doors under one live casino-wide jackpot board ----------
+const VS5 = { x: -13.7, z: 28.7, gap: 1.6, face: 0 };   // move the whole bank here (center of the row; machines face +z, the doors)
+const VS5_THEMES = [
+  ['pharaoh', 'GOLDEN PHARAOH', '#f4c95d', ['☥', '▲', '☼', '✶'], '#2a1a06'],
+  ['neon', 'NEON NIGHTS', '#ff4fb3', ['♛', '◆', '★', '●'], '#1a0626'],
+  ['pirate', "PIRATE'S FELT", '#ffb36b', ['⚓', '✦', '⛵', '◈'], '#1a1208'],
+  ['classic', 'DIAMOND CLASSIC', '#9fe7ff', ['◆', 'BAR', '♣', '♥'], '#06182a']];
+function vsReelDraw(th) {
+  const glyphs = th[3].concat(['7', 'A', 'K', 'Q', 'WILD']);
+  return (c, t) => {
+    const W = 256, H = 192, n = Math.floor(t / 4200), u = (t % 4200) / 4200;
+    c.fillStyle = th[4]; c.fillRect(0, 0, W, H); c.textAlign = 'center'; c.textBaseline = 'middle';
+    for (let r = 0; r < 5; r++) {
+      const x = 8 + r * 48, spin = u < 0.18 + r * 0.06;
+      c.fillStyle = '#05070c'; c.fillRect(x, 26, 44, 140);
+      for (let w = 0; w < 3; w++) {
+        const g = glyphs[(n * 7 + r * 3 + w * 5 + (spin ? Math.floor(t / 60) : 0)) % glyphs.length];
+        c.globalAlpha = spin ? 0.45 : 1; c.fillStyle = g === '7' ? '#ff3b3b' : g === 'WILD' ? '#ffe39a' : th[2];
+        c.font = (g.length > 2 ? '900 12px' : '900 26px') + ' Georgia'; c.fillText(g, x + 22, 50 + w * 46 + (spin ? (t / 4) % 46 - 23 : 0));
+      }
+      c.globalAlpha = 1;
+    }
+    c.fillStyle = th[2]; c.font = '900 13px Inter, Arial'; c.fillText(th[1], W / 2, 13); c.fillStyle = '#fff'; c.font = '700 11px Inter, Arial'; c.fillText('20 LINES · FREE SPINS', W / 2, 180);
+  };
+}
+function ngVSlot(L, th) {
+  const g = ngGroup(L), cab = slotMaterials().cab, trim = slotMaterials().trim, Wd = 1.36, col = th[2];
+  g.userData.theme = th[0];
+  decal(M.contact, L.x, L.z, 1.9, 2.0);
+  const part = (geo, mat, x, y, z, rx) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); if (rx) o.rotation.x = rx; g.add(o); return o; };
+  part(new RoundedBoxGeometry(Wd + 0.06, 0.18, 1.0, 3, 0.04), slotMaterials().well, 0, 0.09, 0);
+  part(new RoundedBoxGeometry(Wd, 1.0, 0.86, 3, 0.05), cab, 0, 0.68, -0.02);
+  part(new RoundedBoxGeometry(Wd - 0.06, 0.1, 0.42, 2, 0.03), cab, 0, 1.22, 0.32, 0.3);
+  for (let i = 0; i < 3; i++) part(new THREE.CylinderGeometry(0.06, 0.06, 0.04, 20), glowM(i === 2 ? col : '#ffe7b0'), -0.3 + i * 0.3, 1.29, 0.36, 0.3);
+  // tall curved-look head: screen, then a topper with the theme name
+  part(new RoundedBoxGeometry(Wd, 1.5, 0.6, 3, 0.06), cab, 0, 1.98, -0.15);
+  part(new THREE.PlaneGeometry(Wd - 0.14, 1.0), ngScreen('vs' + th[0], vsReelDraw(th), 10), 0, 1.92, 0.16);
+  part(new THREE.PlaneGeometry(Wd - 0.08, 0.36), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel(th[1], col, 512, 140, 'MEGAPOT') }), 0, 2.94, 0.0);
+  part(new RoundedBoxGeometry(Wd, 0.46, 0.4, 3, 0.05), cab, 0, 2.94, -0.22);
+  for (const sx of [-1, 1]) part(new THREE.BoxGeometry(0.03, 2.9, 0.03), glowM(col), sx * (Wd / 2 + 0.005), 1.7, 0.42);
+  part(new THREE.BoxGeometry(Wd - 0.04, 0.03, 0.03), trim, 0, 1.24, 0.53);
+  const stool = new THREE.Group(); stool.position.set(0, 0, 1.0); g.add(stool);
+  [[new THREE.CylinderGeometry(0.26, 0.24, 0.1, 24), M.chair, 0.74], [new THREE.CylinderGeometry(0.04, 0.04, 0.68, 10), M.metal, 0.36], [new THREE.CylinderGeometry(0.22, 0.26, 0.04, 24), M.metal, 0.02]].forEach(([geo, m, y]) => { const o = new THREE.Mesh(geo, m); o.position.y = y; stool.add(o); });
+  g.userData.seats = [[0, 1.0]];
+  hoverRing(g, 1.0, 1.3); shadowy(g); return g;
+}
+// the live board: reads window.FELT_MEGAPOT (set by games-ui.js from the server's g.megapot events)
+function vsMegaBoard() {
+  const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 256; const c = cv.getContext('2d'), tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
+  let shown = 0, drawn = -1;
+  const draw = t => {
+    const tgt = window.FELT_MEGAPOT || 250000; shown = shown ? shown + (tgt - shown) * 0.08 : tgt; if (Math.abs(tgt - shown) < 1) shown = tgt;
+    const v = Math.floor(shown), blink = Math.floor(t / 600) % 2; if (v === drawn && t % 1200 > 100) return false; drawn = v;
+    const gr = c.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#2a0838'); gr.addColorStop(1, '#0c0312'); c.fillStyle = gr; c.fillRect(0, 0, 1024, 256);
+    c.strokeStyle = '#ffcf5a'; c.lineWidth = 8; c.strokeRect(8, 8, 1008, 240);
+    for (let i = 0; i < 40; i++) { c.fillStyle = (i + blink) % 2 ? '#ffe9a6' : '#7a4a12'; c.beginPath(); c.arc(24 + i * 25.4, 22, 5, 0, 7); c.fill(); c.beginPath(); c.arc(24 + i * 25.4, 234, 5, 0, 7); c.fill(); }
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowColor = '#ff4fd8'; c.shadowBlur = 24; c.fillStyle = '#ffd6f6'; c.font = '900 44px Inter, Arial'; c.fillText('M E G A P O T', 512, 66);
+    c.shadowColor = '#ffb000'; c.fillStyle = '#ffe08a'; c.font = '900 104px Georgia'; c.fillText(v.toLocaleString('en-US'), 512, 160); c.shadowBlur = 0;
+    c.fillStyle = '#d9b8ff'; c.font = '700 22px Inter, Arial'; c.fillText('FIVE 7s ON A LINE · ANY MACHINE BELOW', 512, 214); return true;
+  };
+  draw(0); tex.needsUpdate = true;
+  anim.push(t => { if (draw(t)) tex.needsUpdate = true; });
+  return new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
+}
+function vsBank5() {
+  const n = VS5_THEMES.length;
+  VS5_THEMES.forEach((th, i) => ngVSlot({ game: 'vslot', x: VS5.x + (i - (n - 1) / 2) * VS5.gap, z: VS5.z }, th));
+  const bw = n * VS5.gap + 0.4, board = new THREE.Mesh(new THREE.PlaneGeometry(bw, bw / 4), vsMegaBoard()); board.position.set(VS5.x, 4.25, VS5.z - 0.45); add(board);
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.16, bw / 4 + 0.16, 0.12), slotMaterials().cab); frame.position.set(VS5.x, 4.25, VS5.z - 0.53); add(frame);
+  for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 6), M.metal), y0 = 4.25 + bw / 8, y1 = typeof ceilH === 'function' ? ceilH() : 11; p.scale.y = y1 - y0; p.position.set(VS5.x + sx * bw * 0.4, (y0 + y1) / 2, VS5.z - 0.53); add(p); }
+}
 function ngFloor5() {
   if (!window.FELT_GAMES) return;
   for (const L of NG5) {
     const o = L.game === 'baccarat' ? ngBaccarat(L) : L.game === 'sicbo' ? ngSicbo(L) : L.game === 'vpoker' ? ngVideoPoker(L) : L.game === 'six' ? ngSix(L) : ngCabinet(L);
     if (o.userData.dealer) { const [dx, dz] = o.userData.dealer, w = new THREE.Vector3(dx, 0, dz).applyMatrix4(o.userData.P), d = avatar({ body: 'b_tux' }, { dealer: true }); d.position.set(w.x, 0, w.z); d.scale.setScalar(1.05); add(d); }
   }
+  vsBank5();
   for (const [txt, x, z, col] of NG5_SIGNS) { const m = new THREE.Mesh(new THREE.PlaneGeometry(6, 0.9), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel(txt, col, 1024, 154) })); m.position.set(x, 4.6, z); add(m); const bk = m.clone(); bk.rotation.y = Math.PI; bk.position.z -= 0.02; add(bk); }
 }
 /* ---------- fireworks under the glass dome over the Grand Wheel (top of the hour in the holidays, big moments) ---------- */

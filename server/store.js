@@ -44,7 +44,11 @@ function pgStore(url) {
       await q(`create table if not exists felt_kv(k text primary key, v jsonb not null)`);
       await q(`create table if not exists felt_escrow(code text not null, uid text not null, player_id text not null, amount bigint not null, at bigint not null, primary key(code, uid))`);
       await q(`create table if not exists felt_bugs(id bigserial primary key, at bigint not null, data jsonb not null)`);
+      await q(`create table if not exists felt_kv(k text primary key, v jsonb not null)`);
     },
+    // small shared values (the slots megapot)
+    async kvGet(k) { const r = await q('select v from felt_kv where k=$1', [k]); return r.rows[0] ? r.rows[0].v : null; },
+    async kvSet(k, v) { await q('insert into felt_kv(k, v) values($1, $2::jsonb) on conflict (k) do update set v = excluded.v', [k, JSON.stringify(v)]); },
     async bug(rec) { await q('insert into felt_bugs(at,data) values($1,$2)', [rec.at, rec]); },
     async bugs(n) { const r = await q('select data from felt_bugs order by id desc limit $1', [n]); return r.rows.map(x => x.data); },
     async create(name, pin) {
@@ -135,6 +139,8 @@ function fileStore(file) {
   return {
     kind: 'file',
     async init() {},
+    async kvGet(k) { return (D.kv || {})[k] == null ? null : D.kv[k]; },
+    async kvSet(k, v) { D.kv = D.kv || {}; D.kv[k] = v; save(); },
     async bug(rec) { (D.bugs = D.bugs || []).push(rec); if (D.bugs.length > 500) D.bugs.splice(0, D.bugs.length - 500); save(); },
     async bugs(n) { return (D.bugs || []).slice(-n).reverse(); },
     async create(name, pin) {
