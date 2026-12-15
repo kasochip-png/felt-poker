@@ -321,6 +321,12 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     return { ok: true, seat: i, bank };
   }
 
+  // idea #210: double XP on Saturdays and Sundays, Central time (XP_WEEKEND=on/off forces it, for tests)
+  const chiParts = t => { const o = {}; new Intl.DateTimeFormat('en-US', { timeZone: 'America/Chicago', weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(new Date(t)).forEach(x => { o[x.type] = x.value; }); return o; };
+  function xpWeekend(t) { const f = process.env.XP_WEEKEND; if (f === 'on') return true; if (f === 'off') return false; const w = chiParts(t).weekday; return w === 'Sat' || w === 'Sun'; }
+  // idea #198: a gift on the day your account turns a year older (Central time)
+  function annivOf(created, t) { if (!created) return 0; const a = chiParts(created), b = chiParts(t); return a.month === b.month && a.day === b.day && +b.year > +a.year ? +b.year - +a.year : 0; }
+  const ANNIV_CHIPS = 2500;
   const dailyBusy = new Set();
   async function daily(pid) {
     if (dailyBusy.has(pid)) return; dailyBusy.add(pid);
@@ -332,10 +338,16 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       await store.stat(pid, { lastDaily: today, streak });
       const bank = await store.add(pid, bonus); addXP(pid, PASS.xp.daily, true);
       io.to('p:' + pid).emit('comp.bank', { bank, note: 'Daily bonus: +' + bonus + ' chips' + (streak > 1 ? ' (' + streak + '-day streak)' : '') + '. Come back tomorrow for more!' });
+      const yrs = annivOf(p.createdAt, Date.now()), y = new Date().getUTCFullYear();
+      if (yrs && st.anniv !== y) {
+        await store.stat(pid, { anniv: y, boxes: (st.boxes || 0) + 1 });
+        const b2 = await store.add(pid, ANNIV_CHIPS);
+        io.to('p:' + pid).emit('comp.bank', { bank: b2, note: 'Happy FELT anniversary! ' + yrs + ' year' + (yrs === 1 ? '' : 's') + ' at the tables: +' + ANNIV_CHIPS.toLocaleString('en-US') + ' chips and a lucky box.', anniv: yrs });
+      }
     } finally { dailyBusy.delete(pid); }
   }
   // ---------- FELT Pass: XP from playing fills tiers; tiers give chips, free wheel spins, lucky boxes and looks ----------
-  const PASS = SHOP.PASS, passBusy = new Map();
+  const PASS = SHOP.PASS, passBusy = new Map(), PASS_BONUS_XP = 1000;
   function passOf(st) { const p = (st && st.pass) || {}; return p.season === SEASON ? p : { season: SEASON, xp: 0, claimed: [] }; }
   async function addXP(pid, n, quiet) {
     if (!pid || !(n > 0)) return;
@@ -343,10 +355,14 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     const prev = passBusy.get(pid) || Promise.resolve();
     const job = prev.then(async () => {
       const p = await store.get(pid); if (!p) return;
-      const ps = passOf(p.stats), l0 = SHOP.passLevel(ps.xp); ps.xp = (ps.xp || 0) + Math.round(n);
-      await store.stat(pid, { pass: ps });
+      const mult = xpWeekend(Date.now()) ? 2 : 1, gain = Math.round(n * mult);
+      const ps = passOf(p.stats), l0 = SHOP.passLevel(ps.xp); ps.xp = (ps.xp || 0) + gain;
+      // idea #209: past the last tier, every 1,000 XP drops a lucky box into your pass
+      const bonus = Math.max(0, Math.floor((ps.xp - PASS.per * PASS.tiers.length) / PASS_BONUS_XP)), newBoxes = bonus - (ps.bonus || 0);
+      const upd = { pass: ps }; if (newBoxes > 0) { ps.bonus = bonus; upd.boxes = ((p.stats || {}).boxes || 0) + newBoxes; }
+      await store.stat(pid, upd);
       const l1 = SHOP.passLevel(ps.xp);
-      io.to('p:' + pid).emit('comp.xp', { xp: ps.xp, level: l1, gain: Math.round(n), up: l1 > l0, quiet: !!quiet });
+      io.to('p:' + pid).emit('comp.xp', { xp: ps.xp, level: l1, gain, mult, up: l1 > l0, quiet: !!quiet, bonusBox: newBoxes > 0 ? newBoxes : 0 });
     }).catch(e => console.error('xp', e));
     passBusy.set(pid, job); job.then(() => { if (passBusy.get(pid) === job) passBusy.delete(pid); });
     return job;
@@ -422,7 +438,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     const streak = st.streak || 0, owned = st.owned || [], look = SHOP.cleanLook(st.look, owned, p.id);
     looks.set(p.id, look);
     const snap = await snapOf(pid, p, onTables).catch(() => null);
-    const ps = passOf(st), pass = { xp: ps.xp || 0, level: SHOP.passLevel(ps.xp), claimed: ps.claimed || [], spins: st.freeSpins || 0, boxes: st.boxes || 0, pity: Math.max(1, PITY - (st.boxPity || 0)), per: PASS.per, best: st.dartsBest || 0, bestAxe: st.axeBest || 0, bestArch: st.archBest || 0 };
+    const ps = passOf(st), pass = { xp: ps.xp || 0, level: SHOP.passLevel(ps.xp), claimed: ps.claimed || [], spins: st.freeSpins || 0, boxes: st.boxes || 0, pity: Math.max(1, PITY - (st.boxPity || 0)), per: PASS.per, best: st.dartsBest || 0, bestAxe: st.axeBest || 0, bestArch: st.archBest || 0, xp2: xpWeekend(Date.now()), bonusXp: PASS_BONUS_XP, bonusIn: ps.xp >= PASS.per * PASS.tiers.length ? PASS_BONUS_XP - ((ps.xp - PASS.per * PASS.tiers.length) % PASS_BONUS_XP) : 0 };
     return { pass, snap, gifts: giftsOf(st, Date.now()), player: p, onTables, nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, superIn: 5 - ((st.wheelSpins || 0) % 5), refer, streak, look, owned, looks: savedLooks(st, owned, p.id), freq: (st.freq || []).length, nfriends: (st.friends || []).length };
   }
 

@@ -17,7 +17,7 @@ function sio() {
 }
 (async () => {
   // Lucky 10 always on for this run (window = whole hour), so a spin reports it
-  const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'index.js')], { env: Object.assign({}, process.env, { PORT, BANK_FILE: BANK, ADMIN_KEY: KEY, LUCKY_MIN: '60', NOTICE: 'off' }), stdio: ['ignore', 'pipe', 'inherit'] });
+  const srv = spawn(process.execPath, [path.join(__dirname, '..', 'server', 'index.js')], { env: Object.assign({}, process.env, { PORT, BANK_FILE: BANK, ADMIN_KEY: KEY, LUCKY_MIN: '60', NOTICE: 'off', XP_WEEKEND: 'on' }), stdio: ['ignore', 'pipe', 'inherit'] });
   let log = ''; srv.stdout.on('data', d => { log += d; });
   for (let i = 0; i < 50 && !/listening/.test(log); i++) await sleep(100);
   try {
@@ -108,6 +108,8 @@ function sio() {
     r = await b.call('comp.looks', { act: 'save', name: 'Fancy <b>', look: { body: 'b_sky' } }); ok(r && r.looks && r.looks.length === 1 && r.looks[0].name === 'Fancy b' && r.looks[0].look.body === 'b_sky', 'saves an outfit: ' + JSON.stringify(r && r.looks));
     r = await b.call('comp.looks', { act: 'save', look: { body: 'b_neon' } }); ok(r && r.looks.length === 2 && r.looks[1].look.body !== 'b_neon', 'a saved outfit can’t include items you don’t own');
     r = await b.call('comp.looks', { act: 'del', i: 0 }); ok(r && r.looks.length === 1, 'deletes an outfit');
+    r = await b.call('comp.me', {}); ok(r && r.pass && r.pass.xp2 === true && r.pass.bonusXp === 1000, '2x XP weekend shows on the pass');
+    { const x0 = r.pass.xp; b.evs.length = 0; await b.call('comp.darts', { game: 'darts', score: 60 }); await sleep(300); const xe = b.evs.filter(e => e[0] === 'comp.xp').pop(); ok(xe && xe[1].mult === 2 && xe[1].gain === 30 && xe[1].xp === x0 + 30, 'darts XP doubles on a 2x weekend: ' + JSON.stringify(xe && xe[1])); }
     await sleep(650); r = await b.call('comp.pulltab', { price: 7 }); ok(r && r.error, 'pull tabs refuse a price that isn’t on the list');
     await sleep(1600); r = await b.call('comp.roulette', { bets: [{ k: 'n', n: 37, amt: 10 }, { k: 'red', amt: 10 }], wheel: 'us' }); ok(r && r.wheel === 'us' && r.n >= 0 && r.n <= 37, 'American roulette takes a bet on 00: ' + JSON.stringify(r && { n: r.n, w: r.win }));
     await sleep(1600); r = await b.call('comp.roulette', { bets: [{ k: 'n', n: 37, amt: 10 }], wheel: 'eu' }); ok(r && r.error, 'European roulette refuses 00');

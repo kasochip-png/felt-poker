@@ -1372,6 +1372,7 @@ html.hidecards .seat.myseat .hole,html.hidecards .me .myhand{filter:blur(9px) br
 .rlx.lit{box-shadow:0 0 0 2px #ffe066,0 0 12px #ffcc00;animation:rlzap .5s ease-in-out 3}.rlm{position:absolute;left:1px;top:1px;font-style:normal;font-size:8.5px;color:#ffe066}
 @keyframes rlzap{50%{filter:brightness(1.8)}}
 .czlooks{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:4px 0 6px}.czlooks>span:first-child{font-size:12px;font-weight:700;opacity:.75;margin-right:2px}.czlook{display:inline-flex;align-items:center}
+.psx2{margin:4px 0 8px;padding:6px 10px;border-radius:10px;background:linear-gradient(90deg,#7a3fd033,#e9bd5533);font-size:12.5px;font-weight:700;color:var(--gold2)}
 .rlfavs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
 .rlfav{display:inline-flex;align-items:center;gap:2px}
 .rlfavx{background:none;border:0;color:var(--dim);font-size:16px;cursor:pointer;padding:0 4px}
@@ -7711,7 +7712,8 @@ function czPassHTML(err){
   var h = '<div class="czkick">Season 1 · Grand Update</div><h3>FELT Pass</h3>'+err;
   h += '<div class="pshead"><b>'+(lv>=T.length?'Max level':'Level '+(lv+1))+'</b><span>'+fmt(PS.xp)+' XP</span></div>';
   h += '<div class="psxp"><i style="width:'+(lv>=T.length?100:Math.round(into/PS.per*100))+'%"></i></div>';
-  h += '<p class="hint">'+(lv>=T.length?'You finished the pass. Legend.':fmt(PS.per-into)+' XP to the next reward.')+' Play hands, spin, roll, throw darts and log in daily to earn XP.</p>';
+  h += '<p class="hint">'+(lv>=T.length?'You finished the pass. Every '+fmt(PS.bonusXp||1000)+' XP now drops a bonus lucky box'+(PS.bonusIn?' (next in '+fmt(PS.bonusIn)+' XP)':'')+'.':fmt(PS.per-into)+' XP to the next reward.')+' Play hands, spin, roll, throw darts and log in daily to earn XP.</p>';
+  if(PS.xp2) h += '<div class="psx2">2× XP weekend: everything you do earns double XP until Sunday midnight Central time.</div>';
   if(PS.boxes || PS.spins){ h += '<div class="psinv">';
     if(PS.boxes) h += '<button class="btn gold" data-cz="pbox"'+(CP.busy?' disabled':'')+'>Open a lucky box ('+PS.boxes+')</button>';
     if(PS.boxes && PS.pity) h += '<small class="dim pspity">'+(PS.pity===1 ? 'Your next box is a guaranteed new item.' : 'A new item is guaranteed within '+PS.pity+' boxes.')+'</small>';
@@ -7748,7 +7750,8 @@ function czReveal(p, title){
 if(window.FELT_NET) window.FELT_NET.on('comp.xp', function(d){
   if(!CP.me || !d) return; var PS = CP.me.pass = CP.me.pass || {claimed:[], spins:0, boxes:0, per:400}; PS.xp = d.xp; PS.level = d.level; czTop();
   if(d.up) { toast('FELT Pass level '+(d.level+1)+'! A reward is waiting.'); sound('win'); }
-  else if(!d.quiet) toast('+'+d.gain+' XP');
+  else if(!d.quiet) toast('+'+d.gain+' XP'+(d.mult>1?' (2× weekend)':''));
+  if(d.bonusBox){ PS.boxes = (PS.boxes||0) + d.bonusBox; toast('Bonus lucky box for '+fmt(1000)+' more XP past the last tier!'); sound('win'); }
   if(CZ.sheet==='pass') czSheet();
 });
 

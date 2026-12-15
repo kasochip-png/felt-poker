@@ -17,6 +17,7 @@ The same notes appear in the game under **Menu → Update log**.
 - Report a bug: Menu → Report a bug (signed in or guest, 5 per hour). Saved to felt_bugs (Postgres) or the bank file, logged as BUG REPORT, readable at /bugs?key=ADMIN_KEY when ADMIN_KEY is set.
 - e2e/live-server.js checks all of this with no browser.
 - New games: Casino War, Hi-Lo, Red Dog, Baccarat, Sic Bo, Keno, Three Card Poker, Let It Ride, Ultimate Texas Hold'em, Crash, Video Poker (Jacks or Better), Plinko and Scratch-offs (Menu → More games, real bank).
+- FELT Pass: double XP every weekend, and a bonus lucky box for every 1,000 XP after the last tier. Your account anniversary now brings a gift.
 - Boutique: save up to 5 outfits and switch between them.
 - Lucky boxes: every fifth box without a new item now guarantees one.
 - Roulette: pick a European, French, American or Lightning wheel.
