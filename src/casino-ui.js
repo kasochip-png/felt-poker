@@ -1793,6 +1793,7 @@ function gmTiles(){ return [
   ['vpoker', '<button data-c="vpoker">'+ICO.cards+'<b>Video Poker</b><small>Jacks or Better · hold and draw</small></button>'],
   ['reddog', '<button data-c="reddog">'+ICO.cards+'<b>Red Dog</b><small>Will the next card land in between?</small></button>'],
   ['plinko', '<button data-c="plinko">'+ICO.cards+'<b>Plinko</b><small>Drop a chip · up to 290×</small></button>'],
+  ['pulltab', '<button data-c="pulltab">'+ICO.cards+'<b>Pull Tabs</b><small>Tear five tabs · up to 500×</small></button>'],
   ['scratch', '<button data-c="scratch">'+ICO.cards+'<b>Scratch-offs</b><small>Match three · up to 500×</small></button>'],
   ['sicbo', '<button data-c="sicbo">'+ICO.cards+'<b>Sic Bo</b><small>Three dice · Big, Small, totals</small></button>'],
   ['paigow', '<button data-c="paigow">'+ICO.cards+'<b>Pai Gow Poker</b><small>Split seven cards into High and Low</small></button>'],
@@ -1912,6 +1913,57 @@ function trainHTML(err){
   return h + '<div class="cbtns"><button class="btn ghost" data-c="close">Close</button></div>';
 }
 document.addEventListener('keydown', function(e){ if(e.key==='Enter' && CP.modal==='train' && TR.ask && e.target && (e.target.id==='trRc' || e.target.id==='trTc')){ e.preventDefault(); trCheck(); } });
+
+/* ---------- Pull tabs: five perforated windows, tear each tab to see three symbols ---------- */
+var PT = { price:10, t:null, open:[], busy:false };
+var PT_SYM = { clover:'🍀', lemon:'🍋', cherry:'🍒', bell:'🔔', star:'⭐', gem:'💎', seven:'<b class="pt7">7</b>' };
+function ptDone(){ return PT.t && PT.open.every(function(o){ return o; }); }
+function ptSym(k){ var P = window.FELT_PULLTAB; return P ? PT_SYM[P.SYMS[k]] : '?'; }
+function pulltabHTML(err){
+  var bank = CP.me ? CP.me.player.bank : 0, T = PT.t, done = ptDone(), P = window.FELT_PULLTAB;
+  var h = '<h3>Pull Tabs</h3><p class="hint">Tear open all five tabs. Three of a kind across one window wins that prize.</p>'+err;
+  if(T){
+    h += '<div class="ptticket"><div class="pthead">FELT <span>PULL TABS</span><i>'+fmt(T.price)+'</i></div><div class="ptwins">';
+    h += T.rows.map(function(r,i){
+      var won = done && T.line===i;
+      return '<div class="ptwin'+(won?' win':'')+'"><div class="ptsyms">'+r.map(function(k){ return '<span>'+ptSym(k)+'</span>'; }).join('')+'</div>'+
+        (PT.open[i] ? '' : '<button class="ptflap" data-pt="'+i+'" aria-label="Tear tab '+(i+1)+'"><span class="ptperf"></span><em>PULL</em></button>')+'</div>';
+    }).join('');
+    h += '</div>';
+    if(P) h += '<div class="ptpay">'+P.SYMS.map(function(s,k){ return '<span>'+PT_SYM[s]+PT_SYM[s]+PT_SYM[s]+' '+fmt(P.MULTS[k]*T.price)+'</span>'; }).reverse().join('')+'</div>';
+    h += '</div>';
+    h += '<div class="warmsg">'+(done ? (T.win ? 'Winner! Paid '+fmt(T.win)+'.' : 'No winner this time.') : 'Tap a tab to tear it open.')+'</div>';
+  }
+  if(T && !done){
+    h += '<div class="cbtns"><button class="btn gold" data-c="ptall">Open all</button></div>';
+  } else {
+    var PR = P ? P.PRICES : [10,25,100,500];
+    h += '<div class="sbets">'+PR.map(function(b){ return '<button class="sbet'+(PT.price===b?' on':'')+'" data-ptprice="'+b+'"'+(b>bank||PT.busy?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
+    h += '<div class="cbtns"><button class="btn gold" data-c="ptbuy"'+(PT.busy||PT.price>bank?' disabled':'')+'>Buy a ticket · '+fmt(PT.price)+'</button><button class="btn ghost" data-c="close">Close</button></div>';
+  }
+  h += '<p class="fine">Bank '+fmt(bank)+'. The ticket is drawn and any win is paid the moment you buy it, so closing the window loses nothing. About 1 ticket in 3 wins something, and about 91 chips of every 100 come back over time.</p>';
+  return h;
+}
+function ptTear(i){
+  if(!PT.t) return;
+  var all = i==null;
+  PT.t.rows.forEach(function(r,k){ if(all || k===i){ if(!PT.open[k]){ var el = document.querySelector('[data-pt="'+k+'"]'); if(el) el.classList.add('torn'); } PT.open[k] = true; } });
+  sound('chip');
+  if(ptDone()) setTimeout(function(){ sound(PT.t && PT.t.win ? 'win' : 'lose'); cRenderModal(); }, 650);
+}
+function ptBuy(){
+  if(PT.busy) return; PT.busy = true; CP.err=''; cRenderModal();
+  cCall('comp.pulltab', {price:PT.price}).then(function(r){
+    PT.busy = false; PT.t = r; PT.open = r.rows.map(function(){ return false; });
+    if(r.bank!=null && CP.me) CP.me.player.bank = r.bank;
+    sound('chip'); cRenderModal();
+  }).catch(function(e){ PT.busy=false; CP.err=(e&&e.message)||'Couldn’t buy a ticket.'; cRenderModal(); });
+}
+document.addEventListener('click', function(e){
+  var t = e.target.closest && e.target.closest('[data-pt]'); if(t){ if(!t.classList.contains('torn')) ptTear(+t.getAttribute('data-pt')); return; }
+  t = e.target.closest && e.target.closest('[data-ptprice]'); if(!t || PT.busy || (PT.t && !ptDone())) return;
+  PT.price = +t.getAttribute('data-ptprice'); cRenderModal();
+});
 
 /* ---------- Scratch-offs (idea #113): nine panels, match three amounts to win that amount ---------- */
 var SC_PRICES = [100,500,1000];

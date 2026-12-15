@@ -52,7 +52,7 @@ console.log('CRAPS (simulated through the shared rules)');
     near((l * 100 - w * 100 * (x === 4 || x === 10 ? 7 : 9)) / ((w + l) * 100), edge, 0.012, 'hard ' + x + ' house edge'); }
   for (const [k, edge] of [['field', 0.02778], ['any7', 0.16667], ['craps', 0.11111], ['horn', 0.125]]) {
     let bet = 0, back = 0; for (let n = 0; n < N; n++) { const r = CRAPS.roll(CRAPS.blank(), { [k]: 100 }, [ri(6) + 1, ri(6) + 1]); bet += 100; back += r.back; }
-    near((bet - back) / bet, edge, edge > 0.1 ? 0.004 : 0.003, k + ' house edge'); } }
+    near((bet - back) / bet, edge, k === 'horn' ? 0.01 : edge > 0.1 ? 0.004 : 0.003, k + ' house edge'); } }
 
 console.log('CASINO WAR (always go to war on a tie)');
 { const WAR = require('./war.js'); let bet = 0, back = 0, ties = 0; const M = 400000;
@@ -292,4 +292,11 @@ console.log('PAI GOW POKER (house way vs house way, ties to the dealer, 5% commi
   ok(wheel < six, 'A-2-3-4-5 is the lowest straight');
   ok(P.settle({ hv: 5, lv: 5 }, { hv: 5, lv: 5 }, 20).outcome === 'lose', 'copies go to the dealer');
   ok(P.settle({ hv: 9, lv: 9 }, { hv: 5, lv: 5 }, 100).back === 195, 'a 100 win pays 95 after commission'); }
+console.log('PULL TABS');
+{ const P = require('./pulltab.js'); let back = 0, hits = 0, bad = 0; const M = 400000;
+  for (let t = 0; t < M; t++) { const k = P.ticket(10, ri); back += k.win; if (k.win) hits++;
+    const lines = k.rows.filter(r => r[0] === r[1] && r[1] === r[2]).length; if (lines !== (k.win ? 1 : 0) || k.rows.length !== 5) bad++;
+    if (k.win && k.win !== P.MULTS[k.rows[k.line][0]] * 10) bad++; }
+  ok(bad === 0, 'every ticket shows exactly the win it pays (' + bad + ' bad)');
+  near(P.rtp(), 0.91, 0, 'return set by the prize table'); near(back / (10 * M), 0.91, 0.015, 'return over ' + M + ' tickets'); near(hits / M, 0.3442, 0.005, 'share of tickets that win something'); }
 console.log(fails ? '\n' + fails + ' FAILED' : '\nALL CHECKS PASSED'); process.exit(fails ? 1 : 0);

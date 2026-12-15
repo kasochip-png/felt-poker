@@ -9,6 +9,7 @@ const CRAPS = require('../src/craps.js');
 const WAR = require('../src/war.js');
 const HILO = require('../src/hilo.js');
 const SCRATCH = require('../src/scratch.js');
+const PULLTAB = require('../src/pulltab.js');
 const REDDOG = require('../src/reddog.js');
 const PLINKO = require('../src/plinko.js');
 const VPOKER = require('../src/vpoker.js');
@@ -469,7 +470,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   }
   // which events stake new chips (string = only that act starts a new hand; 'bets' = only when new craps bets go down)
   const WAGER = { slot: 1, roulette: 1, plinko: 1, baccarat: 1, sicbo: 1, keno: 1, scratch: 1, buyin: 1, topup: 1, quick: 1, create: 1,
-    war: 'deal', hilo: 'start', reddog: 'deal', vpoker: 'deal', tcp: 'deal', lir: 'deal', uth: 'deal', crash: 'start', craps: 'bets', paigow: 'deal' };
+    war: 'deal', hilo: 'start', reddog: 'deal', vpoker: 'deal', tcp: 'deal', lir: 'deal', uth: 'deal', crash: 'start', craps: 'bets', paigow: 'deal', pulltab: 1 };
   function isWager(ev, m) {
     if (!ev.startsWith('comp.')) return false;
     const g = ev.slice(5), w = WAGER[g]; if (!w) return false;
@@ -881,6 +882,18 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const bank = tk.win ? await store.add(socket.pid, tk.win) : b0;
       if (tk.win - price >= JACKPOT_RL) { const p = await store.get(socket.pid); if (p) jackpot(socket, { name: p.name, game: 'scratch', what: 'a scratch-off ticket', win: tk.win }); }
       cb && cb({ cells: tk.cells, win: tk.win, price, bank });
+    }));
+    // Pull tabs: the server draws the ticket and pays any win at once; the page tears the tabs open
+    let lastPt = 0;
+    socket.on('comp.pulltab', wrap(async (m, cb) => {
+      if (!socket.pid) return fail(cb, 'signed_out');
+      const t = Date.now(); if (t - lastPt < 600) return fail(cb, 'One at a time.'); lastPt = t;
+      const price = PULLTAB.PRICES.includes(+(m && m.price)) ? +m.price : 0; if (!price) return fail(cb, 'Pick a ticket.');
+      const b0 = await store.add(socket.pid, -price); if (b0 == null) return fail(cb, 'Not enough chips in your bank.');
+      const tk = PULLTAB.ticket(price, n => crypto.randomInt(0, n));
+      const bank = tk.win ? await store.add(socket.pid, tk.win) : b0;
+      if (tk.win - price >= JACKPOT_RL) { const p = await store.get(socket.pid); if (p) jackpot(socket, { name: p.name, game: 'pulltab', what: 'a pull tab', win: tk.win }); }
+      cb && cb({ rows: tk.rows, line: tk.line, win: tk.win, price, bank });
     }));
     let lastCr = 0;
     socket.on('comp.craps', wrap(async (m, cb) => {
