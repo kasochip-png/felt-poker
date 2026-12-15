@@ -83,9 +83,12 @@ function sio() {
     await sleep(400); r = await b.call('comp.vpoker', { act: 'draw', holds: [true, true, true, true, true] });
     ok(r && r.done && JSON.stringify(r.hand) === JSON.stringify(vp1.hand) && r.back === 25 * r.result.mult && r.bank === vp1.bank + r.back, 'holding all five keeps the hand and pays the table: ' + JSON.stringify(r));
     await sleep(750); let ba1 = await b.call('comp.baccarat', { bets: { banker: 100, tie: 10 } });
-    ok(ba1 && ba1.player && ba1.banker && ba1.bet === 110 && ba1.back === (ba1.win === 'tie' ? 200 : ba1.win === 'banker' ? 195 : 0), 'baccarat deals and settles: ' + JSON.stringify(ba1 && { win: ba1.win, back: ba1.back }));
+    ok(ba1 && ba1.player && ba1.banker && ba1.bet === 110 && ba1.back === (ba1.win === 'tie' ? 190 : ba1.win === 'banker' ? 195 : 0), 'baccarat deals and settles: ' + JSON.stringify(ba1 && { win: ba1.win, back: ba1.back }));
     await sleep(750); let ba2 = await b.call('comp.baccarat', { bets: { player: 25 } }); ok(ba1 && ba2 && ba2.bank === ba1.bank - 25 + ba2.back, 'baccarat charges and pays at once');
     await sleep(750); r = await b.call('comp.baccarat', { bets: { player: 5 } }); ok(r && r.error, 'baccarat minimum enforced');
+    await sleep(750); let sb1 = await b.call('comp.sicbo', { bets: { big: 50, n6: 10 } });
+    ok(sb1 && sb1.d && sb1.d.length === 3 && sb1.bet === 60 && sb1.back === require('../src/sicbo.js').settle({ big: 50, n6: 10 }, sb1.d), 'Sic Bo rolls and settles: ' + JSON.stringify(sb1 && { d: sb1.d, back: sb1.back }));
+    await sleep(750); r = await b.call('comp.sicbo', { bets: { nope: 50 } }); ok(r && r.error, 'unknown Sic Bo bet refused');
     b.close(); g.close();
     a.close();
   } catch (e) { ok(false, 'threw ' + e.message); }

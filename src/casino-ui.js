@@ -1467,6 +1467,46 @@ document.addEventListener('click', function(e){
   BA.bets[k] = (BA.bets[k]||0) + BA.chip; CP.err=''; sound('chip'); cRenderModal();
 });
 
+/* ---------- Sic Bo (idea #84): three dice; bets stay down between rolls ---------- */
+var SB = { chip:25, bets:{}, res:null, busy:false, last:[] };
+var SB_FACE = ['','⚀','⚁','⚂','⚃','⚄','⚅'];
+function sbTotal(){ var t=0; for(var k in SB.bets) t += SB.bets[k]||0; return t; }
+function sbCell(k, label, sub, cls){ var a = SB.bets[k]||0, win = SB.res && !SB.busy && window.FELT_SICBO && FELT_SICBO.mult(k, SB.res.d) >= 0; return '<button class="sbx '+(cls||'')+(win?' win':'')+'" data-sb="'+k+'"'+(SB.busy?' disabled':'')+'><b>'+label+'</b>'+(sub?'<small>'+sub+'</small>':'')+(a?rlChip(a):'')+'</button>'; }
+function sicboHTML(err){
+  var bank = CP.me ? CP.me.player.bank : 0, R = SB.res, tot = sbTotal(), T = window.FELT_SICBO ? FELT_SICBO.TOT : {};
+  var h = '<h3>Sic Bo</h3><p class="hint">Bet on what three dice will show. Big and Small lose on any triple.</p>'+err;
+  h += '<div class="sbdice'+(SB.busy?' rolling':'')+'">'+(R ? R.d : [1,2,3]).map(function(v){ return '<span>'+SB_FACE[v]+'</span>'; }).join('')+(R && !SB.busy ? '<b>'+R.sum+'</b>' : '')+'</div>';
+  if(R && !SB.busy) h += '<div class="warmsg">'+(R.back ? 'Paid '+fmt(R.back)+'.' : 'No win this roll.')+'</div>';
+  h += '<div class="sbboard"><div class="sbrow3">'+sbCell('small','SMALL','4 to 10 · 1 to 1')+sbCell('triple','ANY TRIPLE','30 to 1','sbtri')+sbCell('big','BIG','11 to 17 · 1 to 1')+'</div>';
+  h += '<div class="sbrow7">'; for(var t=4;t<=17;t++) h += sbCell('t'+t, String(t), T[t]+' to 1', 'sbt'); h += '</div>';
+  h += '<div class="sbrow6">'; for(var n=1;n<=6;n++) h += sbCell('n'+n, SB_FACE[n], '1 to 3', 'sbn'); h += '</div></div>';
+  if(SB.last.length) h += '<div class="rllast">'+SB.last.slice(0,12).map(function(x){ return '<i class="c-k">'+x+'</i>'; }).join('')+'</div>';
+  h += '<div class="rlchips">'+[10,25,100,500,1000].map(function(v){ return '<button class="rlpick'+(SB.chip===v?' on':'')+'" data-sbchip="'+v+'"'+(v>bank?' disabled':'')+'>'+rlChip(v)+'</button>'; }).join('')+'</div>';
+  h += '<div class="cbtns"><button class="btn gold" data-c="sbroll"'+(SB.busy||tot<10||tot>bank?' disabled':'')+'>'+(tot?'Roll · '+fmt(tot):'Place a bet')+'</button><button class="btn ghost" data-c="sbclear"'+(SB.busy||!tot?' disabled':'')+'>Clear</button><button class="btn ghost" data-c="close">Close</button></div>';
+  h += '<p class="fine">Bank '+fmt(bank)+'. A number bet pays 1 to 1 for each die that shows it. Your bets stay down for the next roll. Table limit 10,000.</p>';
+  return h;
+}
+function sbRoll(){
+  var tot = sbTotal(); if(SB.busy || tot < 10) return;
+  SB.busy = true; CP.err=''; cRenderModal(); sound('chips');
+  var spin = setInterval(function(){ var el = document.querySelector('.sbdice'); if(!el) return; el.querySelectorAll('span').forEach(function(x){ x.textContent = SB_FACE[1+Math.floor(Math.random()*6)]; }); }, 90);
+  cCall('comp.sicbo', {bets:SB.bets}).then(function(r){
+    if(CP.me) CP.me.player.bank = r.bank - r.back;
+    setTimeout(function(){ clearInterval(spin); SB.busy = false; SB.res = r; SB.last.unshift(r.sum); if(SB.last.length>30) SB.last.pop();
+      if(CP.me) CP.me.player.bank = r.bank; if(sbTotal() > r.bank) SB.bets = {};
+      sound(r.back > r.bet ? 'win' : r.back ? 'chip' : 'lose'); if(CP.modal==='sicbo') cRenderModal(); }, 900);
+  }).catch(function(e){ clearInterval(spin); SB.busy=false; CP.err=(e&&e.message)||'Couldn’t roll.'; cRenderModal(); });
+}
+document.addEventListener('click', function(e){
+  if(!e.target.closest || SB.busy) return;
+  var t = e.target.closest('[data-sbchip]'); if(t){ SB.chip = +t.getAttribute('data-sbchip'); cRenderModal(); return; }
+  t = e.target.closest('[data-sb]'); if(!t) return;
+  var k = t.getAttribute('data-sb'), bank = CP.me ? CP.me.player.bank : 0;
+  if(sbTotal() + SB.chip > bank){ CP.err='Not enough chips for that.'; cRenderModal(); return; }
+  if(sbTotal() + SB.chip > 10000){ CP.err='The table limit is 10,000 a roll.'; cRenderModal(); return; }
+  SB.bets[k] = (SB.bets[k]||0) + SB.chip; CP.err=''; sound('chip'); cRenderModal();
+});
+
 /* ---------- More games: one menu tile for the quick bank games, so the Menu stays short ---------- */
 function gamesHTML(){
   var h = '<h3>More games</h3><p class="hint">Quick games against the house, played with chips from your bank.</p><div class="czmenu tiles">';
@@ -1476,6 +1516,7 @@ function gamesHTML(){
   h += '<button data-c="reddog">'+ICO.cards+'<b>Red Dog</b><small>Will the next card land in between?</small></button>';
   h += '<button data-c="plinko">'+ICO.cards+'<b>Plinko</b><small>Drop a chip · up to 290×</small></button>';
   h += '<button data-c="scratch">'+ICO.cards+'<b>Scratch-offs</b><small>Match three · up to 500×</small></button>';
+  h += '<button data-c="sicbo">'+ICO.cards+'<b>Sic Bo</b><small>Three dice · Big, Small, totals</small></button>';
   h += '<button data-c="war">'+ICO.cards+'<b>Casino War</b><small>High card wins · chips from your bank</small></button>';
   return h + '</div><div class="cbtns"><button class="btn ghost" data-c="close">Close</button></div>';
 }

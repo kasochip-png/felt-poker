@@ -101,6 +101,11 @@ console.log('BACCARAT (8 decks, standard drawing rules)');
   near(1 - P / M / 100, 0.0124, 0.004, 'Player edge'); near(1 - Bk / M / 100, 0.0106, 0.004, 'Banker edge (5% commission)'); near(1 - T / M / 100, 0.1436, 0.02, 'Tie edge');
   ok(B.bankerDraws(3, 8) === false && B.bankerDraws(6, 6) === true && B.bankerDraws(6, -1) === false && B.bankerDraws(5, -1) === true && B.bankerDraws(4, 1) === false, 'banker tableau spot checks'); }
 
+console.log('SIC BO (every bet checked over all 216 rolls, plus one in play)');
+{ const S = require('./sicbo.js'); for (const k of S.KEYS) { let r = 0; for (let a = 1; a <= 6; a++) for (let b = 1; b <= 6; b++) for (let c = 1; c <= 6; c++) r += S.settle({ [k]: 1 }, [a, b, c]);
+    const e = 1 - r / 216; ok(e > 0.02 && e < 0.17, k + ' house edge ' + (e * 100).toFixed(2) + '% (between 2% and 17%)'); }
+  let bet = 0, back = 0; const M = 300000; for (let i = 0; i < M; i++) { back += S.settle({ big: 10 }, S.roll(k => ri(k))); bet += 10; } near((bet - back) / bet, 0.0278, 0.006, 'Big in play'); }
+
 console.log('SCRATCH-OFFS (nine panels, three of a kind wins)');
 { const SC = require('./scratch.js'); let paid = 0, back = 0, wins = 0, bad = 0; const M = 400000;
   for (let n = 0; n < M; n++) { const t = SC.ticket(100, k => ri(k)); paid += 100; back += t.win; if (t.win) wins++;

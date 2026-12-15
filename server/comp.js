@@ -13,6 +13,7 @@ const REDDOG = require('../src/reddog.js');
 const PLINKO = require('../src/plinko.js');
 const VPOKER = require('../src/vpoker.js');
 const BACC = require('../src/baccarat.js');
+const SICBO = require('../src/sicbo.js');
 const STIMULUS = 10000;   // one-time chips for players who started before the 3D casino
 // Roulette (single zero). Bets: n (one number, 35 to 1), red/black/odd/even/low/high (1 to 1), d1-d3 dozens and c1-c3 columns (2 to 1).
 const RL_RED = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36];
@@ -647,6 +648,20 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const bank = back ? await store.add(socket.pid, back) : b0;
       if (back - tot >= JACKPOT_RL) { const p = await store.get(socket.pid); if (p) jackpot(socket, { name: p.name, game: 'baccarat', what: 'a ' + r.win + ' win at baccarat', win: back }); }
       cb && cb({ player: r.player, banker: r.banker, pt: r.pt, bt: r.bt, win: r.win, bets, bet: tot, back, bank });
+    }));
+    // Sic Bo (idea #84): three dice, settled in one call
+    let lastSb = 0;
+    socket.on('comp.sicbo', wrap(async (m, cb) => {
+      if (!socket.pid) return fail(cb, 'signed_out');
+      const t = Date.now(); if (t - lastSb < 700) return fail(cb, 'One at a time.'); lastSb = t;
+      const bets = {}; let tot = 0; const src = (m && m.bets) || {};
+      for (const k of Object.keys(src)) { if (!SICBO.KEYS.includes(k)) return fail(cb, 'Unknown bet.'); const v = Math.floor(+src[k] || 0); if (!(v >= 0) || v > SICBO.MAX) return fail(cb, 'Bad bet.'); if (v) { bets[k] = v; tot += v; } }
+      if (tot < SICBO.MIN) return fail(cb, 'The minimum is ' + SICBO.MIN + ' chips.'); if (tot > SICBO.MAX) return fail(cb, 'The table limit is 10,000 a roll.');
+      const b0 = await store.add(socket.pid, -tot); if (b0 == null) return fail(cb, 'Not enough chips in your bank.');
+      const d = SICBO.roll(n => crypto.randomInt(0, n)), back = SICBO.settle(bets, d);
+      const bank = back ? await store.add(socket.pid, back) : b0;
+      if (back - tot >= JACKPOT_RL) { const p = await store.get(socket.pid); if (p) jackpot(socket, { name: p.name, game: 'sicbo', what: d.join('-') + ' at Sic Bo', win: back }); }
+      cb && cb({ d, sum: d[0] + d[1] + d[2], bets, bet: tot, back, bank });
     }));
     // Scratch-off tickets (idea #113): the server draws the ticket and pays any win at once; the window just reveals it
     let lastSc = 0;

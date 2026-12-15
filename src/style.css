@@ -1252,6 +1252,17 @@ html.look3d body::after{content:'Drag or move the mouse to look · Scroll to pul
 .baspot.win{outline:2px solid #e8c45e;box-shadow:0 0 14px rgba(232,196,94,.5)}
 .baroad i{width:20px;height:20px;line-height:20px;font-size:10px}
 .baroad i.br-player{background:#2f7fd1}.baroad i.br-banker{background:#d64545}.baroad i.br-tie{background:#22a06b}
+.sbdice{display:flex;gap:10px;justify-content:center;align-items:center;font-size:52px;line-height:1;margin:6px 0}
+.sbdice b{font-size:26px;color:var(--gold2);margin-left:8px}
+.sbdice.rolling span{opacity:.75}
+.sbboard{display:flex;flex-direction:column;gap:6px;margin:8px 0}
+.sbrow3{display:grid;grid-template-columns:1fr .9fr 1fr;gap:6px}
+.sbrow7{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.sbrow6{display:grid;grid-template-columns:repeat(6,1fr);gap:4px}
+.sbx{position:relative;border-radius:10px;padding:8px 2px;display:flex;flex-direction:column;align-items:center;gap:2px;border:1px solid rgba(255,255,255,.16);background:rgba(15,106,72,.35);color:#fff;cursor:pointer}
+.sbx small{font-size:9.5px;color:rgba(255,255,255,.7)}
+.sbx.sbn b{font-size:24px;line-height:1}
+.sbx.win{outline:2px solid #e8c45e;box-shadow:0 0 10px rgba(232,196,94,.45)}
 .rlfavs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
 .rlfav{display:inline-flex;align-items:center;gap:2px}
 .rlfavx{background:none;border:0;color:var(--dim);font-size:16px;cursor:pointer;padding:0 4px}
