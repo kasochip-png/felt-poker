@@ -660,7 +660,9 @@ setInterval(function(){ if(czIsOn() && CP.me){ czTop(); if(CZ.sheet==='wheel' &&
 
 /* ================= ROULETTE (single zero) =================
    In the casino it uses your saved bank (the server spins). From classic FELT it uses free fun chips on this device. */
-var RLT = {chip:25, bets:{}, spinning:false, res:null, fun:false, deg:0, ball:0, last:[], heat:false};
+var RLT = {chip:25, bets:{}, spinning:false, res:null, fun:false, deg:0, ball:0, last:[], heat:false, mode:null};
+function rlMode(){ if(!RLT.mode) RLT.mode = (window.FELT_RL ? FELT_RL.mode(PREF.rlMode) : 'eu'); return RLT.mode; }
+function rlLab(n){ return n===37 ? '00' : String(n); }
 var RL_ORDER = [0,32,15,19,4,21,2,25,17,34,6,27,13,36,11,30,8,23,10,5,24,16,33,1,20,14,31,9,22,18,29,7,28,12,35,3,26];
 var RL_RED = [1,3,5,7,9,12,14,16,18,19,21,23,25,27,30,32,34,36];
 var RL_OUT = [['d1','1st 12'],['d2','2nd 12'],['d3','3rd 12'],['low','1–18'],['even','Even'],['red','Red'],['black','Black'],['odd','Odd'],['high','19–36']];
@@ -674,15 +676,15 @@ function rlWin(k, n){
     case 'd1': case 'd2': case 'd3': return Math.ceil(n/12)===+k[1]?2:-1; case 'c1': case 'c2': case 'c3': return ((n-1)%3)+1===+k[1]?2:-1; }
   return -1;
 }
-function rlCol(n){ return n===0 ? 'g' : RL_RED.indexOf(n)>=0 ? 'r' : 'k'; }
+function rlCol(n){ return n===0 || n===37 ? 'g' : RL_RED.indexOf(n)>=0 ? 'r' : 'k'; }
 function rlWheelSVG(){
-  var n = 37, R = 100, h = '<svg viewBox="-104 -104 208 208">';
+  var ORD = window.FELT_RL ? FELT_RL.order(rlMode()) : RL_ORDER, n = ORD.length, R = 100, h = '<svg viewBox="-104 -104 208 208">';
   h += '<circle r="103" fill="#4a2a12"/><circle r="99" fill="#2a1608"/>';
   for(var i=0;i<n;i++){
-    var a0 = (i/n)*2*Math.PI - Math.PI/2 - Math.PI/n, a1 = ((i+1)/n)*2*Math.PI - Math.PI/2 - Math.PI/n, num = RL_ORDER[i];
+    var a0 = (i/n)*2*Math.PI - Math.PI/2 - Math.PI/n, a1 = ((i+1)/n)*2*Math.PI - Math.PI/2 - Math.PI/n, num = ORD[i];
     var p = function(r,a){ return (r*Math.cos(a)).toFixed(2)+' '+(r*Math.sin(a)).toFixed(2); };
-    h += '<path d="M'+p(58,a0)+' L'+p(96,a0)+' A96 96 0 0 1 '+p(96,a1)+' L'+p(58,a1)+' A58 58 0 0 0 '+p(58,a0)+' Z" fill="'+(num===0?'#0a8a4a':rlCol(num)==='r'?'#b3121f':'#151515')+'" stroke="#d9b35a" stroke-width=".8"/>';
-    h += '<text transform="rotate('+(i*360/n)+') translate(0 -86)" text-anchor="middle" dominant-baseline="middle" fill="#fff" font-size="8.5" font-weight="800" font-family="Inter,sans-serif">'+num+'</text>';
+    h += '<path d="M'+p(58,a0)+' L'+p(96,a0)+' A96 96 0 0 1 '+p(96,a1)+' L'+p(58,a1)+' A58 58 0 0 0 '+p(58,a0)+' Z" fill="'+(rlCol(num)==='g'?'#0a8a4a':rlCol(num)==='r'?'#b3121f':'#151515')+'" stroke="#d9b35a" stroke-width=".8"/>';
+    h += '<text transform="rotate('+(i*360/n)+') translate(0 -86)" text-anchor="middle" dominant-baseline="middle" fill="#fff" font-size="8.5" font-weight="800" font-family="Inter,sans-serif">'+rlLab(num)+'</text>';
   }
   h += '<circle r="58" fill="#5a3216"/><circle r="50" fill="#7a4a22" stroke="#d9b35a" stroke-width="2"/><circle r="14" fill="#d9b35a"/>';
   h += '<path d="M0 -44V44M-44 0H44" stroke="#d9b35a" stroke-width="4" stroke-linecap="round"/><circle r="7" fill="#f6d77e"/></svg>';
@@ -695,20 +697,23 @@ function rlHeat(){ var H = rlHist(), c = {}; H.forEach(function(n){ c[n] = (c[n]
 function rlHeatStyle(n, HT){ var k = HT.c[n]||0, exp = HT.n/37, d = exp ? Math.max(-1, Math.min(1, (k-exp)/Math.max(1.5, exp))) : 0;
   var col = d>=0 ? '232,70,50' : '60,130,235'; return ' style="box-shadow:inset 0 0 0 40px rgba('+col+','+(0.12+Math.abs(d)*0.55).toFixed(2)+')" title="'+n+' came up '+k+' time'+(k===1?'':'s')+' in your last '+HT.n+' spins"'; }
 function rlCell(k, label, cls){ var b = RLT.bets[k], st = '';
+  if(RLT.res && RLT.res.lit && k.indexOf('n:')===0){ var L1 = RLT.res.lit.filter(function(x){ return x.n===+k.slice(2); })[0]; if(L1){ cls = (cls||'')+' lit'; label = label+'<em class="rlm">'+L1.m+'×</em>'; } }
   if(RLT.heat && k.indexOf('n:')===0){ var HT = rlHeat(); if(HT.n) st = rlHeatStyle(+k.slice(2), HT); }
   return '<button class="rlx '+(cls||'')+'" data-rl="'+k+'"'+st+(RLT.spinning?' disabled':'')+'>'+label+(b?rlChip(b):'')+'</button>'; }
 function rlHTML(err){
   var h = '<h3>Roulette'+(RLT.fun?' <small class="dim">· fun chips</small>':'')+'</h3>'+err;
-  var res = RLT.res;
+  var res = RLT.res, MODE = rlMode(), FR = window.FELT_RL;
+  if(FR) h += '<div class="rlmodes">'+FR.MODES.map(function(m){ return '<button class="sbet'+(MODE===m?' on':'')+'" data-rlmode="'+m+'"'+(RLT.spinning?' disabled':'')+'>'+(m==='lightning'?'⚡ ':'')+FR.NAMES[m]+'</button>'; }).join('')+'</div>';
   h += '<div class="rltop"><div class="rlwheel"><div class="rldisc" style="transform:rotate('+RLT.deg+'deg)">'+rlWheelSVG()+'</div><div class="rlballw" style="transform:rotate('+RLT.ball+'deg)"><i class="rlball"></i></div><i class="rlptr"></i></div>';
   h += '<div class="rlinfo">';
   if(RLT.spinning) h += '<div class="rlnum">…</div><div class="hint">No more bets</div>';
-  else if(res) h += '<div class="rlnum c-'+rlCol(res.n)+'">'+res.n+'</div><div class="dim">'+(res.n===0?'Green zero':rlCol(res.n)==='r'?'Red':'Black')+(res.n?' · '+(res.n%2?'Odd':'Even'):'')+'</div><div class="'+(res.win?'cgold':'dim')+'"><b>'+(res.win?'You win '+fmt(res.win):'No win this time')+'</b></div>';
+  else if(res) h += '<div class="rlnum c-'+rlCol(res.n)+'">'+rlLab(res.n)+'</div><div class="dim">'+(res.n===37?'Double zero':res.n===0?'Green zero':rlCol(res.n)==='r'?'Red':'Black')+(res.n && res.n!==37?' · '+(res.n%2?'Odd':'Even'):'')+'</div><div class="'+(res.win?'cgold':'dim')+'"><b>'+(res.win?'You win '+fmt(res.win):'No win this time')+'</b></div>';
   else h += '<div class="rlnum dim">?</div><div class="hint">Tap the board to bet</div>';
-  if(RLT.last.length) h += '<div class="rllast">'+RLT.last.slice(0,8).map(function(n){ return '<i class="c-'+rlCol(n)+'">'+n+'</i>'; }).join('')+'</div>';
+  if(RLT.last.length) h += '<div class="rllast">'+RLT.last.slice(0,8).map(function(n){ return '<i class="c-'+rlCol(n)+'">'+rlLab(n)+'</i>'; }).join('')+'</div>';
+  if(MODE==='lightning') h += '<div class="rllit">'+(res && res.lit ? '⚡ '+res.lit.map(function(x){ return rlLab(x.n)+' ×'+x.m; }).join(' · ') : '⚡ 1 to 5 numbers get struck each spin')+'</div>';
   h += '</div></div>';
-  // the board: zero, 12 columns x 3 rows, column bets, then dozens and even-money bets
-  h += '<div class="rlboard">'+rlCell('n:0','0','z');
+  // the board: zero (and double zero), 12 columns x 3 rows, column bets, then dozens and even-money bets
+  h += '<div class="rlboard'+(MODE==='us'?' us':'')+'">'+(MODE==='us' ? rlCell('n:0','0','z z0')+rlCell('n:37','00','z z00') : rlCell('n:0','0','z'));
   for(var r=0;r<3;r++) for(var c=0;c<12;c++){ var n = c*3 + 3 - r; h += rlCell('n:'+n, n, 'c-'+rlCol(n)+' r'+(r+1)); }
   for(var q=0;q<3;q++) h += rlCell('c'+(3-q), '2:1', 'col r'+(q+1));
   h += '</div><div class="rlout">'+RL_OUT.map(function(o,i){ return rlCell(o[0], o[1], (i<3?'dz':'em')+(o[0]==='red'?' c-r':o[0]==='black'?' c-k':'')); }).join('')+'</div>';
@@ -717,7 +722,7 @@ function rlHTML(err){
   h += '<div class="cbtns"><button class="btn gold" data-c="rlspin"'+(RLT.spinning||!tot||tot>bank?' disabled':'')+'>'+(tot?'Spin · '+fmt(tot):'Place a bet')+'</button><button class="btn ghost" data-c="rlclear"'+(RLT.spinning||!tot?' disabled':'')+'>Clear</button></div>';
   var HT = rlHeat(); h += '<div class="rlheatbar"><button class="sbet'+(RLT.heat?' on':'')+'" data-c="rlheat"'+(HT.n?'':' disabled')+'>'+(RLT.heat?'Hide hot and cold':'Show hot and cold')+'</button><small class="dim">'+(HT.n ? (RLT.heat ? 'Red came up more than usual and blue less, over your last '+HT.n+' spin'+(HT.n===1?'':'s')+'. Every spin is still fresh, so this is for fun.' : 'From your last '+HT.n+' spin'+(HT.n===1?'':'s')+' on this device') : 'Spin a few times to see hot and cold numbers')+'</small></div>';
   h += rlFavHTML(tot, bank);
-  h += '<p class="fine">'+(RLT.fun?'Fun chips: '+fmt(bank)+(bank<10?' · <a href="#" data-c="funrefill">get 5,000 more</a>':'')+'. Nothing to win or lose for real.':'Bank '+fmt(bank)+'. Single zero. Numbers pay 35 to 1, dozens and columns 2 to 1, the rest 1 to 1. Table limit 10,000 a spin.')+'</p>';
+  h += '<p class="fine">'+(RLT.fun?'Fun chips: '+fmt(bank)+(bank<10?' · <a href="#" data-c="funrefill">get 5,000 more</a>':'')+'. Nothing to win or lose for real.':'Bank '+fmt(bank)+'. ')+({eu:'European: single zero. Numbers pay 35 to 1, dozens and columns 2 to 1, the rest 1 to 1. About 97.3 of every 100 comes back.', fr:'French: single zero, La Partage. If the ball lands on 0, even-money bets get half back. About 98.6 of every 100 comes back on those bets.', us:'American: 0 and 00. Same pays, so about 94.7 of every 100 comes back. Some players like the extra number.', lightning:'Lightning: 1 to 5 numbers get struck with 50× to 500× each spin. A straight bet on a struck number pays that; any other straight win pays 29 to 1. Outside bets pay as usual. Up to 1,000 on each number.'})[MODE]+(RLT.fun?'':' Table limit 10,000 a spin.')+'</p>';
   return h;
 }
 /* idea #98: save up to 4 bet layouts on this device and put one down with a click */
@@ -737,13 +742,16 @@ function rlSpin(){
   var tot = rlTotal(), bank = rlBank(); if(!tot) return;
   if(tot>bank){ CP.err='Not enough chips for those bets.'; cRenderModal(); return; }
   if(tot>10000){ CP.err='The table limit is 10,000 a spin.'; cRenderModal(); return; }
-  var bets = Object.keys(RLT.bets).map(function(k){ return k.indexOf('n:')===0 ? {k:'n', n:+k.slice(2), amt:RLT.bets[k]} : {k:k, amt:RLT.bets[k]}; });
+  var bets = Object.keys(RLT.bets).map(function(k){ return k.indexOf('n:')===0 ? {k:'n', n:+k.slice(2), amt:RLT.bets[k]} : {k:k, amt:RLT.bets[k]}; }), MODE = rlMode(), FR = window.FELT_RL;
+  if(MODE==='lightning' && bets.some(function(b){ return b.k==='n' && b.amt>1000; })){ CP.err='Lightning takes up to 1,000 on each number.'; cRenderModal(); return; }
   RLT.spinning = true; RLT.res = null; CP.err=''; cRenderModal(); sound('chips');
-  var go = RLT.fun ? Promise.resolve((function(){ var n = (crypto.getRandomValues(new Uint32Array(1))[0]) % 37, back = 0; for(var k in RLT.bets){ var x = rlWin(k, n); if(x>0) back += RLT.bets[k]*(x+1); } funBank(funBank() - tot + back); return {n:n, win:back, bet:tot, bank:funBank()}; })())
-    : cCall('comp.roulette', {bets:bets});
+  var rr = function(k){ return (crypto.getRandomValues(new Uint32Array(1))[0]) % k; };
+  var go = RLT.fun ? Promise.resolve((function(){ var lit = MODE==='lightning' ? FR.strike(rr) : null, n = rr(FR.pockets(MODE)), back = FR.settle(bets, n, MODE, lit); funBank(funBank() - tot + back); return {n:n, win:back, bet:tot, bank:funBank(), wheel:MODE, lit:lit}; })())
+    : cCall('comp.roulette', {bets:bets, wheel:MODE});
   go.then(function(res){
     if(!RLT.fun && CP.me) CP.me.player.bank = res.bank - res.win;
-    var idx = RL_ORDER.indexOf(res.n), step = 360/37;
+    var ORD = FR ? FR.order(MODE) : RL_ORDER, idx = ORD.indexOf(res.n), step = 360/ORD.length;
+    if(res.lit){ var lt = document.querySelector('.rllit'); if(lt) lt.innerHTML = '⚡ '+res.lit.map(function(x){ return rlLab(x.n)+' ×'+x.m; }).join(' · '); }
     // the wheel stops with the winning pocket at the top, under the marker, and the ball drops into that same pocket
     var base = Math.ceil(RLT.deg/360)*360, want = ((-idx*step) % 360 + 360) % 360;
     RLT.deg = base + 360*3 + want;
@@ -762,7 +770,8 @@ function rlSpin(){
   }).catch(function(e){ RLT.spinning=false; CP.err=(e&&e.message)||'Couldn’t spin.'; cRenderModal(); });
 }
 document.addEventListener('click', function(e){
-  var t = e.target.closest && e.target.closest('[data-rl],[data-rlchip]'); if(!t || RLT.spinning) return;
+  var t = e.target.closest && e.target.closest('[data-rl],[data-rlchip],[data-rlmode]'); if(!t || RLT.spinning) return;
+  if(t.hasAttribute('data-rlmode')){ var nm = t.getAttribute('data-rlmode'); if(nm!==rlMode()){ RLT.mode = nm; PREF.rlMode = nm; savePref(); RLT.bets = {}; RLT.res = null; RLT.last = []; RLT.deg = 0; CP.err=''; } cRenderModal(); return; }
   if(t.hasAttribute('data-rlchip')){ RLT.chip = +t.getAttribute('data-rlchip'); cRenderModal(); return; }
   var k = t.getAttribute('data-rl'), nx = (RLT.bets[k]||0) + RLT.chip;
   if(rlTotal() + RLT.chip > Math.min(10000, rlBank())){ CP.err = rlBank() < rlTotal()+RLT.chip ? 'Not enough chips for that.' : 'The table limit is 10,000 a spin.'; cRenderModal(); return; }
@@ -913,7 +922,7 @@ var CZ_ODDS = [
   ['Ultimate Hold’em', '97.8', 'best play · Trips 98.1'],
   ['Plinko', '97.5', 'every row count and risk'],
   ['Pai Gow Poker', '97.3', 'house way'],
-  ['Roulette', '97.3', 'single zero, every bet'],
+  ['Roulette', '97.3', 'European · French 98.6 on even money · Lightning 96.8 on numbers · American 94.7'],
   ['Video Poker', '97.3', 'Jacks or Better 8/5, best play'],
   ['Red Dog', '97.2', 'raise on a spread of 7 or more'],
   ['Sic Bo', '97.2', 'Small and Big · others 83 to 92'],

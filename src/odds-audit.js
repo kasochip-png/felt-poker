@@ -308,4 +308,15 @@ for (const h17 of [false, true]) { let shoe = [], net = 0; const M = 300000, roo
     for (;;) { const v = FE.bjValue(cs); if (v.total < 17 || (h17 && v.total === 17 && v.soft)) cs.push(shoe.pop()); else break; }
     const m = FE.bjValue(cs).total > 21 ? FE.bustMult(room, cs.length) : 0; net += m ? m : -1; }
   near(-net / M, h17 ? 0.066 : 0.061, 0.015, 'Bust bonus house edge, dealer ' + (h17 ? 'hits' : 'stands on') + ' soft 17'); }
+console.log('ROULETTE WHEELS (#97 European, French, American; #99 Lightning)');
+{ const R = require('./roulette.js'), kinds = [['n', 17], ['red'], ['black'], ['odd'], ['even'], ['low'], ['high'], ['d1'], ['d2'], ['d3'], ['c1'], ['c2'], ['c3']];
+  const exp = { eu: () => 1 / 37, fr: k => (['red', 'black', 'odd', 'even', 'low', 'high'].includes(k) ? 0.5 / 37 : 1 / 37), us: () => 2 / 38 };
+  for (const m of ['eu', 'fr', 'us']) for (const [k, n] of kinds) { let ev = 0; const P = R.pockets(m); for (let r = 0; r < P; r++) ev += R.back(k, n, r, m, null) / P; near(1 - ev, exp[m](k), 1e-9, R.NAMES[m] + ' ' + k + ' edge'); }
+  near(R.back('n', 37, 37, 'us'), 36, 0, 'American 00 straight pays 35 to 1'); ok(R.order('us').length === 38 && new Set(R.order('us')).size === 38, 'American wheel has 38 different pockets');
+  ok(R.order('eu').length === 37 && new Set(R.order('eu')).size === 37, 'European wheel has 37 different pockets');
+  let ex = 0; R.LMULT.forEach((x, i) => ex += x * R.LWT[i] / 1000); const p = 3 / 37;
+  near(1 - ((1 - p) * 30 + p * (ex + 1)) / 37, 0.0325, 0.001, 'Lightning straight-up edge (exact from the strike table)');
+  let bet = 0, back = 0, M = 400000; for (let t = 0; t < M; t++) { const lit = R.strike(ri), n = ri(37); bet += 1; back += R.back('n', 17, n, 'lightning', lit); }
+  near(1 - back / bet, 0.0325, 0.03, 'Lightning straight-up edge in play (wide: 500x strikes are rare)');
+  let bad = 0; for (let t = 0; t < 20000; t++) { const L = R.strike(ri); if (L.length < 1 || L.length > 5 || new Set(L.map(x => x.n)).size !== L.length || L.some(x => !R.LMULT.includes(x.m))) bad++; } ok(bad === 0, '1 to 5 different numbers struck, each with a listed multiplier'); }
 console.log(fails ? '\n' + fails + ' FAILED' : '\nALL CHECKS PASSED'); process.exit(fails ? 1 : 0);

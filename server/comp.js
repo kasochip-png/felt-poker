@@ -10,6 +10,7 @@ const WAR = require('../src/war.js');
 const HILO = require('../src/hilo.js');
 const SCRATCH = require('../src/scratch.js');
 const PULLTAB = require('../src/pulltab.js');
+const RLW = require('../src/roulette.js');
 const REDDOG = require('../src/reddog.js');
 const PLINKO = require('../src/plinko.js');
 const VPOKER = require('../src/vpoker.js');
@@ -570,20 +571,23 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const t = Date.now(); if (t - lastRl < 1500) return fail(cb, 'The ball is still rolling.'); lastRl = t;
       const bets = (Array.isArray(m.bets) ? m.bets : []).slice(0, 40).map(b => ({ k: String(b && b.k), n: b && +b.n, amt: Math.round(+(b && b.amt) || 0) }));
       if (!bets.length) return fail(cb, 'Place a bet first.');
+      const wheel = RLW.mode(m.wheel), top = wheel === 'us' ? 37 : 36;   // idea #97: European, French, American; #99 Lightning
       for (const b of bets) {
         if (!RL_KINDS.includes(b.k) || !(b.amt >= RL_MIN)) return fail(cb, 'Bets start at ' + RL_MIN + '.');
-        if (b.k === 'n' && !(Number.isInteger(b.n) && b.n >= 0 && b.n <= 36)) return fail(cb, 'Pick a number from 0 to 36.');
+        if (b.k === 'n' && !(Number.isInteger(b.n) && b.n >= 0 && b.n <= top)) return fail(cb, 'Pick a number on this wheel.');
+        if (wheel === 'lightning' && b.k === 'n' && b.amt > 1000) return fail(cb, 'Lightning takes up to 1,000 on each number.');
       }
       const total = bets.reduce((a, b) => a + b.amt, 0);
       if (total > RL_MAX) return fail(cb, 'The table limit is ' + RL_MAX.toLocaleString('en-US') + ' a spin.');
       const b0 = await store.add(socket.pid, -total); if (b0 == null) return fail(cb, 'Not enough chips in your bank.');
-      const n = require('crypto').randomInt(37);
-      let back = 0; for (const b of bets) { const x = rlWins(b, n); if (x > 0) back += b.amt * (x + 1); }
+      const rnd = k => require('crypto').randomInt(k), lit = wheel === 'lightning' ? RLW.strike(rnd) : null;
+      const n = rnd(RLW.pockets(wheel));
+      const back = RLW.settle(bets, n, wheel, lit);
       const bank = back ? await store.add(socket.pid, back) : b0;
       const p = await store.get(socket.pid), st = (p && p.stats) || {};
       await store.stat(socket.pid, { spins: (st.spins || 0) + 1, rlBest: Math.max(st.rlBest || 0, back - total) }); addXP(socket.pid, PASS.xp.spin, true);
-      if (back - total >= JACKPOT_RL && p) jackpot(socket, { name: p.name, game: 'roulette', what: 'Roulette on ' + n, win: back - total });
-      cb && cb({ n, win: back, bet: total, bank });
+      if (back - total >= JACKPOT_RL && p) jackpot(socket, { name: p.name, game: 'roulette', what: RLW.NAMES[wheel] + ' roulette on ' + RLW.label(n), win: back - total });
+      cb && cb({ n, win: back, bet: total, bank, wheel, lit });
     }));
     // Casino War (idea #85): one hand at a time per connection; a tie waits for War or Surrender
     let lastWar = 0, warHand = null;
