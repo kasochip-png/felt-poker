@@ -12,6 +12,11 @@ cat <<'H'
 <title>FELT — Poker Night</title>
 <meta name="description" content="Multiplayer Texas Hold'em and Blackjack with friends and bots. Room codes, no sign-up, chips only.">
 <meta name="theme-color" content="#0b101a">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/img/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta property="og:title" content="FELT — Poker Night">
 <meta property="og:description" content="Pull up a chair: Hold'em and Blackjack with friends and bots.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%99%A0%3C/text%3E%3C/svg%3E">
@@ -30,6 +35,8 @@ echo '</head>'
 echo '<body>'
 echo '<div id="app"></div>'
 echo '<script type="importmap">{"imports":{"three":"/vendor/three.module.min.js","three/addons/":"/vendor/addons/"}}</script>'
+# fetch the 3D casino and its three.js pieces in parallel with the page instead of one after another
+for m in '/casino.js?v=__CZV__' /vendor/three.module.min.js /vendor/addons/environments/RoomEnvironment.js /vendor/addons/geometries/RoundedBoxGeometry.js /vendor/addons/postprocessing/EffectComposer.js /vendor/addons/postprocessing/RenderPass.js /vendor/addons/postprocessing/UnrealBloomPass.js /vendor/addons/postprocessing/OutputPass.js /vendor/addons/postprocessing/ShaderPass.js /vendor/addons/postprocessing/MaskPass.js /vendor/addons/postprocessing/Pass.js /vendor/addons/shaders/CopyShader.js /vendor/addons/shaders/LuminosityHighPassShader.js /vendor/addons/shaders/OutputShader.js; do echo "<link rel=\"modulepreload\" href=\"$m\">"; done
 echo '<script src="/socket.io/socket.io.js"></script>'
 echo '<script>'; cat src/shop.js; echo '</script>'
 echo '<script>'; cat src/craps.js; echo '</script>'

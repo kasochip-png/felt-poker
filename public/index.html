@@ -6,6 +6,11 @@
 <title>FELT — Poker Night</title>
 <meta name="description" content="Multiplayer Texas Hold'em and Blackjack with friends and bots. Room codes, no sign-up, chips only.">
 <meta name="theme-color" content="#0b101a">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/img/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta property="og:title" content="FELT — Poker Night">
 <meta property="og:description" content="Pull up a chair: Hold'em and Blackjack with friends and bots.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%99%A0%3C/text%3E%3C/svg%3E">
@@ -1207,6 +1212,20 @@ html.look3d body::after{content:'Drag or move the mouse to look · Scroll to pul
 <body>
 <div id="app"></div>
 <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js","three/addons/":"/vendor/addons/"}}</script>
+<link rel="modulepreload" href="/casino.js?v=3abd4f5a15">
+<link rel="modulepreload" href="/vendor/three.module.min.js">
+<link rel="modulepreload" href="/vendor/addons/environments/RoomEnvironment.js">
+<link rel="modulepreload" href="/vendor/addons/geometries/RoundedBoxGeometry.js">
+<link rel="modulepreload" href="/vendor/addons/postprocessing/EffectComposer.js">
+<link rel="modulepreload" href="/vendor/addons/postprocessing/RenderPass.js">
+<link rel="modulepreload" href="/vendor/addons/postprocessing/UnrealBloomPass.js">
+<link rel="modulepreload" href="/vendor/addons/postprocessing/OutputPass.js">
+<link rel="modulepreload" href="/vendor/addons/postprocessing/ShaderPass.js">
+<link rel="modulepreload" href="/vendor/addons/postprocessing/MaskPass.js">
+<link rel="modulepreload" href="/vendor/addons/postprocessing/Pass.js">
+<link rel="modulepreload" href="/vendor/addons/shaders/CopyShader.js">
+<link rel="modulepreload" href="/vendor/addons/shaders/LuminosityHighPassShader.js">
+<link rel="modulepreload" href="/vendor/addons/shaders/OutputShader.js">
 <script src="/socket.io/socket.io.js"></script>
 <script>
 // FELT character shop: looks and props players buy with chips they won (chips only, nothing costs real money).
@@ -1359,6 +1378,8 @@ html.look3d body::after{content:'Drag or move the mouse to look · Scroll to pul
 /* FELT web: provides the same small db/user API the game used inside Claude, backed by our Socket.IO server. */
 (function(){
   window.FELT_WEB = true;
+  // installable app + fast repeat loads (see /sw.js; ?nosw skips it)
+  if('serviceWorker' in navigator && location.protocol!=='file:' && !/[?&]nosw\b/.test(location.search)) window.addEventListener('load', function(){ navigator.serviceWorker.register('/sw.js').catch(function(){}); });
   // ?as=2 lets a second player share this device (separate identity + name), handy for testing
   var asP = (location.search.match(/[?&]as=([A-Za-z0-9]{1,8})/)||[])[1];
   var base = window.localStorage, sfx = asP ? '.'+asP : '';
@@ -5426,7 +5447,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('/casino.js?v=e5f05b0465').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('/casino.js?v=3abd4f5a15').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -5441,7 +5462,7 @@ function room3d(room){
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
     try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: !czLite(), onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=e5f05b0465').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=3abd4f5a15').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 // Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
 function room3dLive(room){
