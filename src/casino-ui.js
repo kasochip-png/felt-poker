@@ -436,6 +436,7 @@ function czSheet(){
     h += '<button data-cz="classic">'+ICO.cards+'<b>Classic FELT</b><small>Casual tables, free chips, room codes</small></button>';
     h += '<button data-cz="updates">'+ICO.book+'<b>Update log</b><small>v'+CZ_VER+' · '+esc((CZ_V5?CZ_UPDATES[0]:CZ_UPDATES[1])[2])+(czUpdNew()?' <i class="czdot in"></i>':'')+'</small></button>';
     h += '<button data-cz="sound">'+ICO.bolt+'<b>Sound</b><small>'+(PREF.sound?'On':'Off')+'</small></button>';
+    if(CP.me) h += '<button data-c="war">'+ICO.cards+'<b>Casino War</b><small>High card wins · chips from your bank</small></button>';
     h += '<button data-cz="bug">'+ICO.book+'<b>Report a bug</b><small>Tell us what broke</small></button>';
     if(CP.me) h += '<button data-cz="logout">'+ICO.lock+'<b>Sign out</b><small>'+esc(CP.me.player.name)+'</small></button>';
     else h += '<button data-cz="signin">'+ICO.lock+'<b>Sign in</b><small>Save your chips</small></button>';
@@ -1184,3 +1185,48 @@ function czDartsInit(){
 function czLeadScreen(list){ var C = window.FELT_CASINO; if(C && C.v5 && C.setLeaders) C.setLeaders(list); }
 function czLeadTick(){ var C = window.FELT_CASINO; if(!C || !C.v5 || typeof cCall!=='function' || document.hidden) return; cCall('comp.leaders').then(function(r){ czLeadScreen(r.leaders||[]); }).catch(function(){}); }
 setInterval(czLeadTick, 60000); setTimeout(czLeadTick, 4000); setTimeout(czLeadTick, 12000);
+
+/* ---------- Casino War (idea #85): one card each, high card wins; a tie means war or surrender ---------- */
+var WR = { bet:10, res:null, busy:false, tie:false };
+var WR_BETS = [10,25,50,100,250,500,1000];
+function wrCard(r, salt){ if(!r) return card(null, {size:'lg'}); var su = 'shdc'[(r*7 + (salt||0)) % 4]; return card({r:r, s:su}, {size:'lg'}); }
+function warHTML(err){
+  var bank = CP.me ? CP.me.player.bank : 0, R = WR.res;
+  var h = '<h3>Casino War</h3><p class="hint">Your card against the dealer’s. Higher card wins even money; aces are high.</p>'+err;
+  h += '<div class="warrow"><div><small>You</small>'+wrCard(R && R.you, 1)+(R && R.you2 ? wrCard(R.you2, 3) : '')+'</div><div><small>Dealer</small>'+wrCard(R && R.dealer, 2)+(R && R.dealer2 ? wrCard(R.dealer2, 4) : '')+'</div></div>';
+  if(R) h += '<div class="warmsg">'+esc(R.msg)+'</div>';
+  if(WR.tie){
+    h += '<div class="cbtns"><button class="btn gold" data-c="warwar"'+(WR.busy||bank<WR.res.bet?' disabled':'')+'>Go to war · '+fmt(WR.res.bet)+' more</button><button class="btn ghost" data-c="warsur"'+(WR.busy?' disabled':'')+'>Surrender · get '+fmt(Math.floor(WR.res.bet/2))+' back</button></div>';
+  } else {
+    h += '<div class="sbets">'+WR_BETS.map(function(b){ return '<button class="sbet'+(WR.bet===b?' on':'')+'" data-warbet="'+b+'"'+(b>bank||WR.busy?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
+    h += '<div class="cbtns"><button class="btn gold" data-c="wardeal"'+(WR.busy||WR.bet>bank?' disabled':'')+'>Deal · '+fmt(WR.bet)+'</button><button class="btn ghost" data-c="close">Close</button></div>';
+  }
+  h += '<p class="fine">Bank '+fmt(bank)+'. On a tie you can go to war: add the same bet, three cards are burned and you each get one more. Win or tie the war and your first bet pays even money; lose it and both bets go. Surrender gives back half.</p>';
+  return h;
+}
+function warMsg(r){
+  var RW = {14:'Ace',13:'King',12:'Queen',11:'Jack'}; function nm(x){ return RW[x] || String(x); }
+  if(r.outcome==='win') return 'Your '+nm(r.you)+' beats the '+nm(r.dealer)+'. +'+fmt(r.bet);
+  if(r.outcome==='lose') return 'The dealer’s '+nm(r.dealer)+' beats your '+nm(r.you)+'.';
+  if(r.outcome==='tie') return 'Tie on '+nm(r.you)+'s! Go to war or surrender.';
+  if(r.outcome==='warwin') return 'War won: '+nm(r.you2)+' against '+nm(r.dealer2)+'. +'+fmt(r.bet);
+  if(r.outcome==='warlose') return 'War lost: '+nm(r.you2)+' against '+nm(r.dealer2)+'. −'+fmt(r.bet*2);
+  if(r.outcome==='surrender') return 'You surrendered and got '+fmt(r.back)+' back.';
+  return '';
+}
+function warGo(act){
+  if(WR.busy) return; WR.busy = true; CP.err=''; cRenderModal();
+  var prev = WR.res;
+  cCall('comp.war', act==='deal' ? {act:'deal', bet:WR.bet} : {act:act}).then(function(r){
+    WR.busy = false;
+    if(act!=='deal' && prev){ r.you = prev.you; r.dealer = prev.dealer; }
+    r.msg = warMsg(r); WR.res = r; WR.tie = r.outcome==='tie';
+    if(CP.me) CP.me.player.bank = r.bank;
+    if(r.outcome==='win' || r.outcome==='warwin') sound('win'); else sound('chip');
+    cRenderModal();
+  }).catch(function(e){ WR.busy=false; CP.err=(e&&e.message)||'Couldn’t deal.'; cRenderModal(); });
+}
+document.addEventListener('click', function(e){
+  var t = e.target.closest && e.target.closest('[data-warbet]'); if(!t || WR.busy || WR.tie) return;
+  WR.bet = +t.getAttribute('data-warbet'); cRenderModal();
+});

@@ -129,6 +129,10 @@ document.addEventListener('click', function(e){
   if(c==='signup' || c==='login'){ e.preventDefault(); if(t.closest('#cmodal')) cModalAuth(c); else cAuthGo(c); return; }
   e.preventDefault();
   if(c==='logout'){ cCall('comp.logout').catch(function(){}); cSetTok(null); try{ localStorage.removeItem('felt.snap'+(C_SFX?'.'+C_SFX:'')); }catch(e){} CP.me=null; renderLanding(); return; }
+  if(c==='war'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; if(!WR.tie) WR.res=null; CP.err=''; CP.modal='war'; cRenderModal(); return; }
+  if(c==='wardeal'){ warGo('deal'); return; }
+  if(c==='warwar'){ warGo('war'); return; }
+  if(c==='warsur'){ warGo('surrender'); return; }
   if(c==='wheel'){ CP.modal='wheel'; CP.spin=null; cRenderModal(); return; }
   if(c==='leaders'){ CP.modal='leaders'; CP.leaders=null; cRenderModal(); cCall('comp.leaders').then(function(r){ CP.leaders=r.leaders||[]; cRenderModal(); }).catch(function(){ CP.leaders=[]; cRenderModal(); }); return; }
   if(c==='host'){ cCreate(false); return; }
@@ -281,6 +285,8 @@ function cRenderModal(){
     h += rlHTML(err);
   } else if(m==='craps'){
     h += crHTML(err);
+  } else if(m==='war'){
+    h += warHTML(err);
   } else if(m==='gifts'){
     h += giftsHTML();
   } else if(m==='stimulus'){

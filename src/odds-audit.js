@@ -54,6 +54,11 @@ console.log('CRAPS (simulated through the shared rules)');
     let bet = 0, back = 0; for (let n = 0; n < N; n++) { const r = CRAPS.roll(CRAPS.blank(), { [k]: 100 }, [ri(6) + 1, ri(6) + 1]); bet += 100; back += r.back; }
     near((bet - back) / bet, edge, edge > 0.1 ? 0.004 : 0.003, k + ' house edge'); } }
 
+console.log('CASINO WAR (always go to war on a tie)');
+{ const WAR = require('./war.js'); let bet = 0, back = 0, ties = 0; const M = 400000;
+  for (let n = 0; n < M; n++) { const h = WAR.deal(10, k => ri(k)); bet += 10; back += h.back; if (h.outcome === 'tie') { ties++; const w = WAR.war(h); bet += 10; back += w.back; } }
+  near((bet - back) / (M * 10), 0.0288, 0.004, 'house edge per first bet (about 2.9%)'); near(ties / M, 0.0741, 0.003, 'tie rate with 6 decks'); }
+
 console.log('POKER hand ranking (checked against a slow reference ranker)');
 { const deck = FE.buildDeck(1);
   function ref5(c) { const r = c.map(x => x.r).sort((a, b) => b - a), fl = c.every(x => x.s === c[0].s);

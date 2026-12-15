@@ -45,6 +45,7 @@ Kason's top complaints were done first. "#N" below is the bug number in the game
 - Note: `npm test`'s sim step ("experts beat beginners" at 1,500 hands) failed once in about ten runs; it's a small-sample check, not a code fault. Raise the hand count if it keeps flaking.
 - List #187 (ignore list, local version): Mute / Unmute button per human player in the table's Players tab. Muted players' chat, speech bubbles, reactions and throws are hidden for you only (saved in this browser's prefs as `PREF.muted`). No server-side block or friend-request block yet.
 - List #67 (hand export, simple): "Copy hand as text" under the last-hand recap in the History tab copies hand number, blinds, pot, board, shown hands and winners. Only the last hand (that's all `room.lastHand` keeps); no street-by-street actions.
+- List #85 (Casino War): new real-bank game. Rules in `src/war.js` (shared), server `comp.war` with acts deal / war / surrender (bets 10 to 1,000; a tie holds the hand until War or Surrender; disconnecting on a tie surrenders), window opened from Menu → Casino War (signed-in players). Odds audit: house edge about 2.6 to 2.9% always going to war, tie rate 7.4%. No 3D casino hotspot or fun-chip version yet.
 - Still to do from the list: the rest, and a real browser pass on everything above.
 
 ## What's left for the Poker threads

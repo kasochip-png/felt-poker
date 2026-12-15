@@ -1215,3 +1215,8 @@ html.look3d body::after{content:'Drag or move the mouse to look · Scroll to pul
 .crprops.crhard{margin-top:4px}.crprops.crhard .crx b{font-size:12px}
 .banner .why{display:block;font-size:.72em;font-weight:600;opacity:.8;margin-top:2px}
 .plist .mutebtn{margin-left:auto;margin-right:6px;padding:2px 8px;font-size:11px}
+.warrow{display:flex;justify-content:center;gap:34px;margin:8px 0 10px}
+.warrow>div{display:flex;flex-direction:column;align-items:center;gap:6px}
+.warrow>div small{color:var(--dim);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.warrow .card+.card{margin-top:-30px;transform:translateX(18px)}
+.warmsg{text-align:center;font-weight:700;margin:4px 0 10px}
