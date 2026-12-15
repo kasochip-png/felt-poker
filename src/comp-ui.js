@@ -140,6 +140,7 @@ document.addEventListener('click', function(e){
   if(c==='pldrop'){ plDrop(); return; }
   if(c==='train'){ CZ.sheet=null; CP.err=''; CP.modal='train'; cRenderModal(); return; }
   if(c==='trcount'){ TR.mode='count'; CP.err=''; cRenderModal(); return; }
+  if(c==='trchart'){ TR.mode='chart'; CP.err=''; cRenderModal(); return; }
   if(c==='trquiz'){ TR.mode='quiz'; CP.err=''; cRenderModal(); return; }
   if(c==='trnext'){ trNext(); return; }
   if(c==='trshoe'){ trNewShoe(); cRenderModal(); return; }

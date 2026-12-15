@@ -1677,6 +1677,38 @@ function gamesHTML(){
 }
 
 /* ---------- Practice (ideas #76 and #70): card-counting trainer and a "who wins?" quiz. Free, no chips, this device only ---------- */
+/* idea #56: a starting-hand chart for opening raises at a 6-handed table, by seat */
+var TR_RK = 'AKQJT98765432';
+var TR_OPEN = {
+  UTG:'77+ ATs+ A5s KTs+ QTs+ JTs T9s AJo+ KQo',
+  HJ:'66+ A8s+ A5s A4s KTs+ QTs+ JTs T9s 98s ATo+ KJo+ QJo',
+  CO:'44+ A2s+ K8s+ Q9s+ J9s+ T8s+ 98s 87s 76s A9o+ KTo+ QTo+ JTo',
+  BTN:'22+ A2s+ K2s+ Q5s+ J7s+ T7s+ 96s+ 86s+ 75s+ 65s 54s A2o+ K8o+ Q9o+ J9o+ T9o 98o',
+  SB:'22+ A2s+ K5s+ Q8s+ J8s+ T8s+ 97s+ 86s+ 76s 65s A5o+ K9o+ QTo+ JTo'
+};
+function trRange(str){
+  var set = {}, R = TR_RK;
+  str.split(' ').forEach(function(t){
+    var a = t[0], b = t[1], plus = t[t.length-1]==='+', ia = R.indexOf(a), ib = R.indexOf(b);
+    if(a===b){ for(var i=plus?0:ia; i<=ia; i++) set[R[i]+R[i]] = 1; return; }
+    var k = t[2]; for(var j = plus ? ia+1 : ib; j<=ib; j++) set[a+R[j]+k] = 1;
+  });
+  return set;
+}
+function trChartHTML(){
+  var pos = TR.pos || 'BTN', set = trRange(TR_OPEN[pos]), n = 0, h = '';
+  h += '<p class="hint">Hands worth opening with a raise when everyone before you folded. Top right is suited, bottom left is offsuit, the diagonal is pairs.</p>';
+  h += '<div class="plopts">'+Object.keys(TR_OPEN).map(function(p){ return '<button class="sbet'+(p===pos?' on':'')+'" data-trpos="'+p+'">'+p+'</button>'; }).join('')+'</div>';
+  h += '<div class="trchart">';
+  for(var i=0;i<13;i++) for(var j=0;j<13;j++){
+    var hi = TR_RK[Math.min(i,j)], lo = TR_RK[Math.max(i,j)], key = i===j ? hi+lo : hi+lo+(j>i?'s':'o'), on = !!set[key];
+    if(on) n += i===j ? 6 : j>i ? 4 : 12;
+    h += '<span class="trc'+(on?' on':'')+(i===j?' pr':'')+'">'+(i===j?hi+lo:hi+lo+(j>i?'s':'o'))+'</span>';
+  }
+  h += '</div><p class="fine">'+pos+' opens about '+Math.round(n/1326*100)+'% of hands. UTG is first to act, then HJ (hijack), CO (cutoff), BTN (button) and SB (small blind). A common starting point, not the only right answer.</p>';
+  return h;
+}
+document.addEventListener('click', function(e){ var t = e.target.closest && e.target.closest('[data-trpos]'); if(t){ TR.pos = t.getAttribute('data-trpos'); cRenderModal(); } });
 var TR = { mode:'count', shoe:[], cur:null, rc:0, n:0, ask:false, msg:'', q:null, pick:'' };
 function trStats(){ PREF.train = PREF.train || {cRight:0, cTries:0, qRight:0, qTries:0, qStreak:0, qBest:0}; return PREF.train; }
 function trNewShoe(){ var d = FE.buildDeck(6); FE.shuffle(d); TR.shoe = d; TR.rc = 0; TR.n = 0; TR.cur = null; TR.ask = false; TR.msg = ''; }
@@ -1708,7 +1740,7 @@ function trAnswer(p){
   savePref(); cRenderModal();
 }
 function trainHTML(err){
-  var S = trStats(), h = '<h3>Practice</h3><div class="plopts"><button class="sbet'+(TR.mode==='count'?' on':'')+'" data-c="trcount">Card counting</button><button class="sbet'+(TR.mode==='quiz'?' on':'')+'" data-c="trquiz">Who wins?</button></div>'+err;
+  var S = trStats(), h = '<h3>Practice</h3><div class="plopts"><button class="sbet'+(TR.mode==='count'?' on':'')+'" data-c="trcount">Card counting</button><button class="sbet'+(TR.mode==='quiz'?' on':'')+'" data-c="trquiz">Who wins?</button><button class="sbet'+(TR.mode==='chart'?' on':'')+'" data-c="trchart">Opening chart</button></div>'+err;
   if(TR.mode==='count'){
     if(!TR.shoe.length) trNewShoe();
     h += '<p class="hint">Keep the Hi-Lo running count: 2 to 6 is +1, 7 to 9 is 0, tens, faces and aces are −1. Every 10 cards you’ll be asked for the count. Six decks.</p>';
@@ -1721,6 +1753,8 @@ function trainHTML(err){
       h += '<div class="cbtns"><button class="btn gold" data-c="trnext">'+(TR.n?'Next card':'Deal')+'</button><button class="btn ghost" data-c="trshoe">New shoe</button></div>';
     }
     h += '<p class="fine">Checks right: '+S.cRight+' of '+S.cTries+'. True count = running count ÷ decks left; we accept it rounded or cut to a whole number.</p>';
+  } else if(TR.mode==='chart'){
+    h += trChartHTML();
   } else {
     if(!TR.q) trQuiz();
     var Q = TR.q, show = !!TR.pick;
