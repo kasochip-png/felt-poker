@@ -536,6 +536,10 @@ function czShopHTML(err){
   var h = '<div class="czkick">Boutique</div><h3>Your character</h3>'+err;
   var mine = SH.ITEMS.filter(function(it){ return owned[it.id]; });
   h += '<div class="seg czshoptabs">'+(mine.length?'<button data-czs="mine" class="'+(tab==='mine'?'on':'')+'">Mine · '+mine.length+'</button>':'')+SH.SLOTS.map(function(sl){ return '<button data-czs="'+sl.key+'" class="'+(tab===sl.key?'on':'')+'">'+sl.name+'</button>'; }).join('')+'</div>';
+  // idea #151: saved outfits (kept with your account)
+  var LK = me.looks || [], pvClean = JSON.stringify(SH.cleanLook(pv, me.owned, me.player.id));
+  h += '<div class="czlooks"><span>Outfits</span>'+LK.map(function(o, i){ var on = JSON.stringify(o.look)===pvClean; return '<span class="czlook"><button class="sbet'+(on?' on':'')+'" data-cz="lookuse" data-i="'+i+'">'+esc(o.name)+'</button><button class="rlfavx" data-cz="lookdel" data-i="'+i+'" aria-label="Delete '+esc(o.name)+'">×</button></span>'; }).join('')+
+    (LK.length<5 ? '<button class="sbet" data-cz="looksave"'+(CP.busy?' disabled':'')+' title="Save what you are previewing as an outfit">+ Save this look</button>' : '')+'</div>';
   h += '<div class="czitems">';
   if(tab!=='body' && tab!=='mine') h += '<button class="czit'+(!pv[tab]?' on':'')+'" data-czi=""><i class="czsw none"></i><b>None</b><small>&nbsp;</small></button>';
   if(tab==='mine' && !mine.length) h += '<p class="hint">Things you buy or get from gifts show up here.</p>';
@@ -616,6 +620,12 @@ document.addEventListener('click', function(e){
   if(c==='fnx'){ CZFN = null; czFnPaint(); return; }
   if(c==='menu'){ if(CZ.sheet==='shop') czBack(); CZ.sheet = CZ.sheet==='menu' ? null : 'menu'; czRender(); return; }
   if(c==='theme'){ CZ.sheet='theme'; czRender(); return; }
+  if(c==='lookuse' || c==='lookdel' || c==='looksave'){ var li = +(t.getAttribute('data-i')||-1), LK2 = (CP.me && CP.me.looks) || [];
+    if(c==='lookuse'){ if(LK2[li]){ CZ.preview = JSON.parse(JSON.stringify(LK2[li].look)); sound('flip'); czSheet(); czMe(); } return; }
+    CP.busy = true; czSheet();
+    cCall('comp.looks', c==='lookdel' ? {act:'del', i:li} : {act:'save', look:CZ.preview}).then(function(r){ CP.busy=false; cGotMe(r); if(c==='looksave') toast('Saved as '+((r.looks||[]).slice(-1)[0]||{}).name+'.'); czSheet(); })
+      .catch(function(e){ CP.busy=false; CP.err=(e&&e.message)||'Couldn’t save that.'; czSheet(); });
+    return; }
   if(c==='odds'){ CZ.sheet='odds'; CP.err=''; czRender(); return; }
   if(c==='limit'){ CZ.sheet='limit'; CP.err=''; czRender(); cCall('comp.limit', {}).then(function(r){ CZ.lim = r; czSheet(); }).catch(function(){}); return; }
   if(c==='limitsave' || c==='limitoff'){ var lv = c==='limitoff' ? 0 : Math.round(+(($('czLim')||{}).value||0)); if(c==='limitsave' && !lv){ CP.err='Type a number of chips, or press Turn off.'; czSheet(); return; }

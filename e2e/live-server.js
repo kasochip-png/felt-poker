@@ -105,6 +105,9 @@ function sio() {
     await sleep(450); r = await b.call('comp.paigow', { act: 'deal', bet: 25 }); ok(r && r.error, 'Pai Gow refuses a bet that isn’t on the list');
     await sleep(650); r = await b.call('comp.pulltab', { price: 10 }); ok(r && r.rows && r.rows.length === 5 && r.price === 10 && typeof r.win === 'number', 'pull tab sells a five-window ticket: ' + JSON.stringify(r && { w: r.win, l: r.line }));
     r = await b.call('comp.me', {}); ok(r && r.pass && r.pass.pity === 5, 'lucky box pity counter starts at 5: ' + JSON.stringify(r && r.pass && r.pass.pity));
+    r = await b.call('comp.looks', { act: 'save', name: 'Fancy <b>', look: { body: 'b_sky' } }); ok(r && r.looks && r.looks.length === 1 && r.looks[0].name === 'Fancy b' && r.looks[0].look.body === 'b_sky', 'saves an outfit: ' + JSON.stringify(r && r.looks));
+    r = await b.call('comp.looks', { act: 'save', look: { body: 'b_neon' } }); ok(r && r.looks.length === 2 && r.looks[1].look.body !== 'b_neon', 'a saved outfit can’t include items you don’t own');
+    r = await b.call('comp.looks', { act: 'del', i: 0 }); ok(r && r.looks.length === 1, 'deletes an outfit');
     await sleep(650); r = await b.call('comp.pulltab', { price: 7 }); ok(r && r.error, 'pull tabs refuse a price that isn’t on the list');
     await sleep(1600); r = await b.call('comp.roulette', { bets: [{ k: 'n', n: 37, amt: 10 }, { k: 'red', amt: 10 }], wheel: 'us' }); ok(r && r.wheel === 'us' && r.n >= 0 && r.n <= 37, 'American roulette takes a bet on 00: ' + JSON.stringify(r && { n: r.n, w: r.win }));
     await sleep(1600); r = await b.call('comp.roulette', { bets: [{ k: 'n', n: 37, amt: 10 }], wheel: 'eu' }); ok(r && r.error, 'European roulette refuses 00');

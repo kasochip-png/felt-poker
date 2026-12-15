@@ -423,7 +423,13 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     looks.set(p.id, look);
     const snap = await snapOf(pid, p, onTables).catch(() => null);
     const ps = passOf(st), pass = { xp: ps.xp || 0, level: SHOP.passLevel(ps.xp), claimed: ps.claimed || [], spins: st.freeSpins || 0, boxes: st.boxes || 0, pity: Math.max(1, PITY - (st.boxPity || 0)), per: PASS.per, best: st.dartsBest || 0, bestAxe: st.axeBest || 0, bestArch: st.archBest || 0 };
-    return { pass, snap, gifts: giftsOf(st, Date.now()), player: p, onTables, nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, superIn: 5 - ((st.wheelSpins || 0) % 5), refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
+    return { pass, snap, gifts: giftsOf(st, Date.now()), player: p, onTables, nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, superIn: 5 - ((st.wheelSpins || 0) % 5), refer, streak, look, owned, looks: savedLooks(st, owned, p.id), freq: (st.freq || []).length, nfriends: (st.friends || []).length };
+  }
+
+  // idea #151: up to 5 saved outfits per player, kept with the account so they work on any device
+  const LOOK_SLOTS = 5;
+  function savedLooks(st, owned, id) {
+    return (Array.isArray(st.looks) ? st.looks : []).slice(0, LOOK_SLOTS).map(x => x && ({ name: String(x.name || 'Outfit').slice(0, 20), look: SHOP.cleanLook(x.look, owned, id) }));
   }
 
   // ---------- the shared lobby: everyone signed in sees everyone else walking the casino floor ----------
@@ -566,6 +572,19 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
         await store.stat(pid, { owned: owned2, look, spent: (st.spent || 0) + it.price });
         cb && cb(await meOf(pid));
       } finally { shopBusy.delete(pid); }
+    }));
+    socket.on('comp.looks', wrap(async (m, cb) => {
+      if (!socket.pid) return fail(cb, 'signed_out');
+      const p = await store.get(socket.pid), st = (p && p.stats) || {}, L = (Array.isArray(st.looks) ? st.looks : []).slice(0, LOOK_SLOTS);
+      const i = m && Number.isInteger(m.i) ? m.i : -1;
+      if (m && m.act === 'save') {
+        const name = String(m.name || '').replace(/[<>]/g, '').trim().slice(0, 20) || ('Outfit ' + (i >= 0 ? i + 1 : L.length + 1));
+        const look = SHOP.cleanLook(m.look || st.look, st.owned || [], socket.pid);
+        if (i >= 0 && i < L.length) L[i] = { name, look }; else if (L.length < LOOK_SLOTS) L.push({ name, look }); else return fail(cb, 'You can save ' + LOOK_SLOTS + ' outfits. Replace or delete one first.');
+      } else if (m && m.act === 'del') { if (i < 0 || i >= L.length) return fail(cb, 'No such outfit.'); L.splice(i, 1); }
+      else return fail(cb, 'Unknown.');
+      await store.stat(socket.pid, { looks: L });
+      cb && cb(await meOf(socket.pid));
     }));
     socket.on('comp.equip', wrap(async (m, cb) => {
       if (!socket.pid) return fail(cb, 'signed_out');
