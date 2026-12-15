@@ -44,6 +44,7 @@ Kason's top complaints were done first. "#N" below is the bug number in the game
 - List #197 (table welcome note): host sets an optional note (120 chars) on Host a table or in table Settings (`settings.welcome`); everyone else sees "Host name: note" for 6 seconds when they open the table, once per visit.
 - Note: `npm test`'s sim step ("experts beat beginners" at 1,500 hands) failed once in about ten runs; it's a small-sample check, not a code fault. Raise the hand count if it keeps flaking.
 - List #187 (ignore list, local version): Mute / Unmute button per human player in the table's Players tab. Muted players' chat, speech bubbles, reactions and throws are hidden for you only (saved in this browser's prefs as `PREF.muted`). No server-side block or friend-request block yet.
+- List #67 (hand export, simple): "Copy hand as text" under the last-hand recap in the History tab copies hand number, blinds, pot, board, shown hands and winners. Only the last hand (that's all `room.lastHand` keeps); no street-by-street actions.
 - Still to do from the list: the rest, and a real browser pass on everything above.
 
 ## What's left for the Poker threads
