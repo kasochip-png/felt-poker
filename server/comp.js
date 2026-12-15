@@ -1056,6 +1056,12 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const me = socket.pid && await store.get(socket.pid); if (!isAdmin(me)) return fail(cb, 'Moderators only.');
       const act = String(m.act || '');
       if (act === 'online') { const out = []; for (const id of onlineP.keys()) { const p = await store.get(id); if (p) out.push({ name: p.name, bank: p.bank, banned: !!(p.stats || {}).banned }); } return cb && cb({ ok: true, list: out }); }
+      if (act === 'reports' || act === 'report' || act === 'review') {
+        const all = store.bugs ? await store.bugs(200) : [], st = (await store.kvGet('report_status')) || {};
+        if (act === 'review') { const id = String(m.id || ''), v = ['approved', 'rejected', 'done', 'new'].includes(m.status) ? m.status : null; if (!id || !v) return fail(cb, 'Pick a report.'); st[id] = { s: v, by: me.name, at: Date.now() }; await store.kvSet('report_status', st); return cb && cb({ ok: true, msg: 'Marked ' + v + '.' }); }
+        if (act === 'report') { const r = all.find(x => x.id === String(m.id || '')); return r ? cb && cb({ ok: true, report: Object.assign({}, r, { status: (st[r.id] || {}).s || 'new' }) }) : fail(cb, 'Not found.'); }
+        return cb && cb({ ok: true, reports: all.filter(x => x.id).slice(0, 60).map(x => ({ id: x.id, at: x.at, kind: x.kind || 'bug', name: x.name, text: x.text.slice(0, 300), nimg: (x.imgs || []).length, status: (st[x.id] || {}).s || 'new' })) });
+      }
       const nm = String(m.name || '').trim(), p = nm && await store.byName(nm); if (!p) return fail(cb, 'No player called ' + nm + '.');
       const why = String(m.why || '').slice(0, 120);
       console.log('MOD', me.name, act, p.name, m.amount || '', why);
@@ -1184,8 +1190,11 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const recent = last.filter(x => t - x < 3600e3); if (recent.length >= 5) return fail(cb, 'Thanks! That is plenty of reports for this hour.');
       recent.push(t); bugBusy.set(k, recent); if (bugBusy.size > 2000) bugBusy.clear();
       const p = socket.pid ? await store.get(socket.pid) : null;
-      const rec = { at: t, pid: socket.pid || null, name: (p && p.name) || String(m.name || '').slice(0, 24) || null, text, where: String(m.where || '').slice(0, 200), ua: String(socket.handshake.headers['user-agent'] || '').slice(0, 200) };
-      console.log('BUG REPORT', JSON.stringify(rec));
+      // up to 2 pictures (the game screenshot and/or one the player picked), small JPEG/PNG/WebP data URLs only
+      const imgs = (Array.isArray(m.imgs) ? m.imgs : []).filter(x => typeof x === 'string' && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(x) && x.length < 240000).slice(0, 2);
+      const kind = m.kind === 'idea' ? 'idea' : 'bug';
+      const rec = { id: require('crypto').randomBytes(5).toString('hex'), at: t, kind, pid: socket.pid || null, name: (p && p.name) || String(m.name || '').slice(0, 24) || null, text, where: String(m.where || '').slice(0, 200), ua: String(socket.handshake.headers['user-agent'] || '').slice(0, 200), imgs };
+      console.log(kind === 'idea' ? 'SUGGESTION' : 'BUG REPORT', JSON.stringify(Object.assign({}, rec, { imgs: imgs.length })));
       if (store.bug) await store.bug(rec);
       cb && cb({ ok: true });
     }));
@@ -1268,5 +1277,5 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     }));
   }
 
-  return { redact, newDevCookie, cookieDev, lightning, LT_K, LT_M, check, after, closing, attach, lookOf, onlineCount: () => onlineP.size, rlWins, RL_RED, REF_HANDS, IB_STAKES, slotPay, SLOT_SYM, SLOT_W, SLOT_W_LUCKY, luckyAt, bugs: n => store.bugs ? store.bugs(n) : Promise.resolve([]), stakesOf, POKER_STAKES, BJ_STAKES, WHEEL, isComp };
+  return { redact, newDevCookie, cookieDev, lightning, LT_K, LT_M, check, after, closing, attach, lookOf, onlineCount: () => onlineP.size, rlWins, RL_RED, REF_HANDS, IB_STAKES, slotPay, SLOT_SYM, SLOT_W, SLOT_W_LUCKY, luckyAt, bugImg: async (id, n) => { const r = (store.bugs ? await store.bugs(500) : []).find(x => x.id === id); return r && (r.imgs || [])[n | 0]; }, bugs: async n => { const st = (await store.kvGet('report_status')) || {}; return (store.bugs ? await store.bugs(n) : []).map(x => Object.assign({}, x, { imgs: (x.imgs || []).length, status: (st[x.id] || {}).s || 'new' })); }, stakesOf, POKER_STAKES, BJ_STAKES, WHEEL, isComp };
 };

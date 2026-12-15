@@ -10,12 +10,23 @@ function modPaint(){
     '<label>Reason (optional)<input id="modWhy" maxlength="120"></label>'+
     '<div class="mod-row"><button data-mod="look">Look up</button><button data-mod="give">Give chips</button><button data-mod="take">Take chips</button></div>'+
     '<div class="mod-row"><button data-mod="ban" class="mod-red">Ban</button><button data-mod="unban">Unban</button><button data-mod="remove" class="mod-red">Remove account</button></div>'+
-    '<div class="mod-row"><button data-mod="online">Who’s online</button><button data-mod="fly" class="'+(MOD.fly?'mod-on':'')+'">Fly: '+(MOD.fly?'on':'off')+'</button></div>'+
+    '<div class="mod-row"><button data-mod="reports">Reports &amp; ideas</button><button data-mod="online">Who’s online</button><button data-mod="fly" class="'+(MOD.fly?'mod-on':'')+'">Fly: '+(MOD.fly?'on':'off')+'</button></div>'+
     '<div class="mod-out" id="modOut">Fly: Space goes up, Shift goes down, and you pass through walls.</div></div>';
+}
+function modReports(r){
+  var o = document.getElementById('modOut'); if(!o) return; var L = (r && r.reports) || [];
+  if(!L.length){ o.textContent = 'No reports yet.'; return; }
+  o.innerHTML = L.map(function(x){ return '<div class="mod-rep mod-'+x.status+'"><div><b>'+(x.kind==='idea'?'Idea':'Bug')+'</b> · '+esc(x.name||'guest')+' · '+new Date(x.at).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })+' · <i>'+x.status+'</i></div><div>'+esc(x.text)+'</div><div class="mod-row">'+
+    (x.nimg ? '<button data-mod="see:'+x.id+'">Screenshot'+(x.nimg>1?'s':'')+'</button>' : '')+'<button data-mod="rv:'+x.id+':approved">Approve</button><button data-mod="rv:'+x.id+':rejected">Reject</button><button data-mod="rv:'+x.id+':done">Done</button></div></div>'; }).join('');
 }
 function modOut(t){ var o = document.getElementById('modOut'); if(o) o.textContent = t; }
 function modAct(a){
   if(a==='x'){ MOD.open = false; modPaint(); return; }
+  if(a==='reports'){ modOut('…'); cCall('mod', { act: 'reports' }).then(modReports).catch(function(e){ modOut((e && e.message) || String(e)); }); return; }
+  if(a.indexOf('rv:')===0){ var q = a.split(':'); cCall('mod', { act: 'review', id: q[1], status: q[2] }).then(function(){ return cCall('mod', { act: 'reports' }); }).then(modReports).catch(function(e){ modOut(String(e && e.message || e)); }); return; }
+  if(a.indexOf('see:')===0){ cCall('mod', { act: 'report', id: a.slice(4) }).then(function(r){ var w = document.createElement('div'); w.id = 'modShot'; w.setAttribute('data-mod', 'shotx');
+    w.innerHTML = '<div>'+(r.report.imgs||[]).map(function(d){ return '<img src="'+d+'" alt="">'; }).join('')+'<p>'+esc(r.report.text)+'</p><small>'+esc(r.report.where||'')+' · click to close</small></div>'; document.body.appendChild(w); }).catch(function(){}); return; }
+  if(a==='shotx'){ var w = document.getElementById('modShot'); if(w) w.remove(); return; }
   if(a==='fly'){ MOD.fly = !MOD.fly; if(window.FELT_CASINO) window.FELT_CASINO.fly = MOD.fly; modPaint(); return; }
   var v = function(id){ var e = document.getElementById(id); return e ? e.value.trim() : ''; };
   var arg = { act: a, name: v('modName'), amount: +v('modAmt').replace(/[^\d]/g,'') || 0, why: v('modWhy') };
@@ -41,11 +52,13 @@ if(window.FELT_NET) window.FELT_NET.on('comp.banned', function(d){
   CP.me = null; toast((d && d.msg) || 'Signed out.'); setTimeout(function(){ location.reload(); }, 2500);
 });
 (function(){ var s = document.createElement('style'); s.textContent =
-  '#modPanel{position:fixed;right:18px;top:70px;z-index:900;width:320px;background:rgba(14,16,20,.96);color:#eee;border:1px solid rgba(212,175,95,.5);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.5);font:14px/1.35 system-ui,sans-serif}'+
+  '#modPanel{position:fixed;right:18px;top:70px;z-index:900;width:360px;background:rgba(14,16,20,.96);color:#eee;border:1px solid rgba(212,175,95,.5);border-radius:12px;box-shadow:0 12px 40px rgba(0,0,0,.5);font:14px/1.35 system-ui,sans-serif}'+
   '#modPanel .mod-in{padding:14px}#modPanel .mod-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;color:#d4af5f;font-size:15px}'+
   '#modPanel .mod-h button{background:none;border:0;color:#aaa;font-size:20px;cursor:pointer}#modPanel label{display:block;font-size:12px;color:#aaa;margin:6px 0}'+
   '#modPanel input{display:block;width:100%;box-sizing:border-box;margin-top:3px;padding:7px 9px;border-radius:7px;border:1px solid #333;background:#1b1e24;color:#fff;font:inherit}'+
   '#modPanel .mod-row{display:flex;gap:6px;margin-top:8px}#modPanel .mod-row button{flex:1;padding:8px 4px;border-radius:7px;border:1px solid #3a3f48;background:#232730;color:#eee;cursor:pointer;font:600 12px system-ui}'+
   '#modPanel .mod-row button:hover{background:#2d323c}#modPanel .mod-red{border-color:#7a3030!important;color:#ff9b9b!important}#modPanel .mod-on{background:#5a4a20!important;border-color:#d4af5f!important}'+
-  '#modPanel .mod-out{margin-top:10px;font-size:12px;color:#cfcfcf;min-height:2.6em;max-height:140px;overflow:auto}';
+  '#modPanel .mod-out{margin-top:10px;font-size:12px;color:#cfcfcf;min-height:2.6em;max-height:46vh;overflow:auto}'+
+  '#modPanel .mod-rep{border-top:1px solid #2a2e36;padding:8px 0}#modPanel .mod-rep .mod-row{margin-top:5px}#modPanel .mod-approved i{color:#8fd18f}#modPanel .mod-rejected i{color:#ff9b9b}#modPanel .mod-done i{color:#9bb7ff}'+
+  '#modShot{position:fixed;inset:0;z-index:950;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;cursor:pointer}#modShot>div{max-width:90vw;max-height:90vh;overflow:auto;color:#eee;font:14px system-ui;text-align:center}#modShot img{max-width:88vw;max-height:70vh;display:block;margin:0 auto 10px;border-radius:8px}';
   document.head.appendChild(s); })();

@@ -59,6 +59,13 @@ app.get('/bugs', async (req, res) => {
   if (!ok || !COMP) return res.status(404).send('Not found');
   try { res.set('Cache-Control', 'no-store').json(await COMP.bugs(Math.min(500, +req.query.n || 100))); } catch (e) { res.status(500).send('error'); }
 });
+// a screenshot attached to a report: /bugs/img?key=ADMIN_KEY&id=REPORT_ID&n=0
+app.get('/bugs/img', async (req, res) => {
+  const want = process.env.ADMIN_KEY, got = String(req.query.key || '');
+  const ok = want && got.length === want.length && require('crypto').timingSafeEqual(Buffer.from(got), Buffer.from(want));
+  if (!ok || !COMP) return res.status(404).send('Not found');
+  try { const d = await COMP.bugImg(String(req.query.id || ''), +req.query.n || 0); const m = d && /^data:(image\/[a-z]+);base64,(.*)$/.exec(d); if (!m) return res.status(404).send('Not found'); res.set('Content-Type', m[1]).send(Buffer.from(m[2], 'base64')); } catch (e) { res.status(500).send('error'); }
+});
 app.get('/stats', (req, res) => {
   const rooms = [...docs.keys()].filter(k => /^rooms\/[A-Z0-9]+$/.test(k)).length;
   res.json({ online: io.engine.clientsCount, peak: stats.peak, rooms, connects: stats.connects, writes: stats.writes, upMinutes: Math.round((Date.now() - stats.started) / 60000) });
@@ -67,7 +74,7 @@ app.get('/stats', (req, res) => {
 const server = http.createServer(app);
 // Build id: changes on every deploy, so open games know to reload themselves
 const BUILD = (() => { try { const h = require('crypto').createHash('sha1'); for (const f of ['index.html', 'casino.js']) h.update(require('fs').readFileSync(path.join(__dirname, '..', 'public', f))); return h.digest('hex').slice(0, 10); } catch (e) { return String(Date.now()); } })();
-const io = new Server(server, { pingInterval: 20000, pingTimeout: 25000, maxHttpBufferSize: 256 * 1024 });
+const io = new Server(server, { pingInterval: 20000, pingTimeout: 25000, maxHttpBufferSize: 640 * 1024 });
 
 // Only these paths may be read or written.
 const ROOM = /^rooms\/[A-Z0-9]{3,8}$/;

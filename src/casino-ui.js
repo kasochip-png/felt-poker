@@ -524,7 +524,7 @@ function czMenuHTML(){
   h += lxRow('data-cz="sound"', ICO.bolt, 'Sound', null, '<span class="lx-val"><i class="lx-sw'+(PREF.sound?' on':'')+'"></i></span>');
   h += lxRow('data-cz="board"', ICO.book, 'Notice board', 'v'+CZ_VER+' · '+esc((CZ_V5?CZ_UPDATES[0]:CZ_UPDATES[1])[2]), czUpdNew()?'<span class="lx-val"><i class="czdot in"></i>'+LX_CHEV+'</span>':null);
   h += lxRow('data-cz="classic"', ICO.cards, 'Classic FELT', 'Casual tables with free chips and room codes');
-  h += lxRow('data-cz="bug"', ICO.book, 'Report a bug', 'Tell us what broke');
+  h += lxRow('data-fb="open"', ICO.book, 'Report a bug or suggest a change', 'Add a screenshot so we can see it');
   h += '</div>';
   h += '<div class="lx-list">'+(CP.me ? lxRow('data-cz="logout"', ICO.lock, 'Sign out', null, '', 'lx-quiet') : lxRow('data-cz="signin"', ICO.lock, 'Sign in', 'Save your chips'))+'</div>';
   h += '<div class="lx-foot">Chips only · never real money</div>';

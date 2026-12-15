@@ -34,6 +34,11 @@ function sio() {
   const kb = await a.call('mod', { act: 'ban', name: 'Kason' }); ok(kb.error, 'cannot ban a moderator');
   const ub = await a.call('mod', { act: 'unban', name: 'Bobby22' }); ok(ub.ok, 'unban'); const li2 = await d.call('comp.login', { name: 'Bobby22', pin: '4321' }); ok(li2 && li2.token, 'unbanned player signs in');
   const rm = await a.call('mod', { act: 'remove', name: 'Bobby22' }); ok(rm.ok, 'remove: ' + rm.msg); const lk2 = await a.call('mod', { act: 'look', name: 'Bobby22' }); ok(lk2.error, 'removed account is gone');
+  const png = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
+  const fb = await c.call('comp.bug', { kind: 'idea', text: 'Bigger chip buttons at roulette please', imgs: [png, 'data:text/html;base64,AAAA'] }); ok(fb && fb.ok, 'guest suggestion with a screenshot is accepted');
+  const rl = await a.call('mod', { act: 'reports' }); const R = rl.reports && rl.reports[0]; ok(R && R.kind === 'idea' && R.nimg === 1 && R.status === 'new', 'moderator sees it (1 picture, bad one dropped): ' + JSON.stringify(R && { kind: R.kind, nimg: R.nimg }));
+  const rv = await a.call('mod', { act: 'review', id: R.id, status: 'approved' }); const one = await a.call('mod', { act: 'report', id: R.id }); ok(rv.ok && one.report.status === 'approved' && one.report.imgs[0] === png, 'approve it and open the screenshot');
+  const nb = await c.call('mod', { act: 'reports' }); ok(nb.error, 'guests cannot read reports');
   for (const s of [a, b, c, d]) s.close(); srv.kill(); try { fs.unlinkSync(BANK); } catch (e) {}
   console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.log('CRASH', e); process.exit(1); });
