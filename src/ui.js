@@ -539,13 +539,13 @@ function skillBadge(room, s, i){
   if(!s.bot) return '';
   var PR = FE.proOf(s);
   if(PR) return '<button class="sk sk-pro'+(PR.group==='character'?' sk-char':'')+'" data-a="proinfo" data-i="'+i+'" title="'+esc(PR.how)+'">'+(PR.group==='character' ? ({mason:'BLUFFER', arthur:'ROOKIE', shaun:'FIGHTER'}[PR.key]||'CHARACTER') : 'PRO')+'</button>';
-  var k = FE.skillOf(room, s), host = room.hostId===MY_ID && mySeat(room)>=0 && !isComp(room);
+  var k = FE.skillOf(room, s), host = canHost(room, MY_ID) && mySeat(room)>=0 && !isComp(room);
   var lbl = k==='beginner'?'Beginner':k==='expert'?'Expert':'Regular';
   return '<button class="sk sk-'+k+'"'+(host?' data-a="skill" data-i="'+i+'" title="Tap to change this bot’s skill"':' tabindex="-1" disabled')+'>'+lbl+'</button>';
 }
 function setSkill(i){
   act(function(cur){
-    if(cur.hostId!==MY_ID) return {error:'Only the host can change bot skill.'};
+    if(!canHost(cur, MY_ID)) return {error:'Only the host can change bot skill.'};
     var s = cur.seats[i]; if(!s || !s.bot) return null;
     if(!s.skill) s.skill = FE.skillOf(cur, s);
     FE.cycleSkill(s);
@@ -555,7 +555,7 @@ function setSkill(i){
 }
 function setAllSkill(level){
   act(function(cur){
-    if(cur.hostId!==MY_ID) return {error:'Only the host can change bot skill.'};
+    if(!canHost(cur, MY_ID)) return {error:'Only the host can change bot skill.'};
     cur.settings.botLevel = level;
     cur.seats.forEach(function(s){ if(s && s.bot) s.skill = FE.pickSkill(cur); });
     FE.logMsg(cur, 'All bots set to '+(level==='mixed'?'mixed skill':level)+'.');
@@ -652,6 +652,8 @@ function bjDo(type){
   var tid = room.turnId;
   act(function(cur, t){ if(cur.turnId!==tid) return null; return FE.bjAct(cur, i, type, t); });
 }
+// idea #196: the host can make trusted friends co-hosts, who can change settings and manage bots like the host
+function canHost(room, id){ return !!room && (room.hostId===id || (!isComp(room) && (room.cohosts||[]).indexOf(id)>=0)); }
 var BD = {round:-1, amt:0, t:null};
 function myBet(room){ var s = room.seats[mySeat(room)]; return (BD.round===room.round && BD.t) ? BD.amt : (s ? s.bjBet||0 : 0); }
 function bjChip(v){
@@ -804,8 +806,9 @@ function leave(mode){
       else { FE.logMsg(cur, '⁣'+MY_ID+'⁣ left the table.'); cur.seats[i]=null; }
     }
     if(cur.hostId===MY_ID){
-      var h = cur.seats.filter(function(x){ return x && !x.bot && x.id!==MY_ID; })[0];
-      if(h) cur.hostId=h.id;
+      var co = (cur.cohosts||[]).filter(function(id){ return id!==MY_ID && cur.seats.some(function(x){ return x && !x.bot && x.id===id; }); })[0];
+      var h = co ? {id:co} : cur.seats.filter(function(x){ return x && !x.bot && x.id!==MY_ID; })[0];
+      if(h){ cur.hostId=h.id; cur.cohosts = (cur.cohosts||[]).filter(function(id){ return id!==h.id; }); }
       else { var spec = Object.keys(L.presence||{}).filter(function(id){ return id!==MY_ID; })[0]; cur.hostId = spec || null; }
     }
     return cur;
@@ -827,7 +830,7 @@ function say(text){
 }
 function saveSettings(vals){
   act(function(cur){
-    if(cur.hostId!==MY_ID) return {error:'Only the host can change table settings.'};
+    if(!canHost(cur, MY_ID)) return {error:'Only the host or a co-host can change table settings.'};
     var NUM = {startingStack:[50,1000000], smallBlind:[1,100000], bigBlind:[1,200000], ante:[1,100000], minBet:[1,100000], maxBet:[1,1000000], turnSeconds:[10,600], decks:[1,8], bombEvery:[0,50], capBB:[0,500]},
         BOOL = {autoDeal:1, listed:1, rebuys:1, botRebuy:1, h17:1, charlie:1, rsa:1, prog:1, multiBox:1, bustBonus:1, mercy:1, doubleUp:1, anteUp:1, anteOnly:1, aof:1, sevenDeuce:1}, LEVELS = ['beginner','regular','expert','mixed','pros'];
     for(var k in vals){
@@ -1403,7 +1406,7 @@ function pokerStage(room){
     if(tag) h += '<div class="tag">'+esc(tag)+'</div>';
     if(room.runout && room.runoutEq && room.runoutEq[i2]!=null) h += '<div class="eq"><i style="width:'+room.runoutEq[i2]+'%"></i><b>'+room.runoutEq[i2]+'%</b></div>';
     if(s2.bot && me<0 && CAN_WRITE && !isComp(room) && !s2.claimBy && !room.seats.some(function(x){ return x && x.claimBy===MY_ID; })) h += '<button class="claim" data-a="take" data-i="'+i2+'">Take this seat</button>';
-    if(s2.bot && me>=0 && room.hostId===MY_ID && room.phase!=='hand' && !isComp(room)) h += '<button class="claim" data-a="rmbot" data-i="'+i2+'" style="opacity:.75">Remove</button>';
+    if(s2.bot && me>=0 && canHost(room, MY_ID) && room.phase!=='hand' && !isComp(room)) h += '<button class="claim" data-a="rmbot" data-i="'+i2+'" style="opacity:.75">Remove</button>';
     h += '</div>';
   }
   h += '</div>';
@@ -1562,7 +1565,7 @@ function bjStage(room){
     h += '</div>';
     var tag = seatTag(room, s, i); if(tag) h += '<div class="tag">'+esc(tag)+'</div>';
     if(s.bot && me<0 && CAN_WRITE && !isComp(room) && !s.claimBy && !room.seats.some(function(x){ return x && x.claimBy===MY_ID; })) h += '<button class="claim" data-a="take" data-i="'+i+'">Take this seat</button>';
-    if(s.bot && me>=0 && room.hostId===MY_ID && !isComp(room) && (room.phase==='betting'||room.phase==='settled'||room.phase==='lobby')) h += '<button class="claim" data-a="rmbot" data-i="'+i+'" style="opacity:.75">Remove</button>';
+    if(s.bot && me>=0 && canHost(room, MY_ID) && !isComp(room) && (room.phase==='betting'||room.phase==='settled'||room.phase==='lobby')) h += '<button class="claim" data-a="rmbot" data-i="'+i+'" style="opacity:.75">Remove</button>';
     h += '</div>';
   });
   h += '</div>';
@@ -1683,7 +1686,7 @@ function utilRow(room, me){
   var seated = room.seats.filter(function(x){ return x; }).length;
   if(room.settings.rebuys===false && !isComp(room) && seated>=2 && alive.length===1 && room.phase!=='hand' && room.phase!=='playing'){
     h += '<span class="outmsg win">🏆 '+esc(alive[0].id===MY_ID?'You win the table!':seatLabel(alive[0])+' wins the table!')+'</span>';
-    if(room.hostId===MY_ID && !isComp(room)) h += '<button class="btn gold" data-a="restack">New game</button>';
+    if(canHost(room, MY_ID) && !isComp(room)) h += '<button class="btn gold" data-a="restack">New game</button>';
   }
   if(isComp(room) && !low && s.stack < room.settings.maxBuy && !(room.game==='poker' && room.phase==='hand' && s.inHand)) h += '<button class="ibtn" data-a="topup">+ Chips</button>';
   h += '<button class="ibtn" data-a="sitout">'+(s.sittingOut?'Sit back in':'Sit out')+'</button>';
@@ -1944,7 +1947,7 @@ function ibStage(room){
     h += '</div>';
     var tag = seatTag(room, s, i); if(tag) h += '<div class="tag">'+esc(tag)+'</div>';
     if(s.bot && me<0 && CAN_WRITE && !isComp(room) && !s.claimBy && !room.seats.some(function(x){ return x && x.claimBy===MY_ID; })) h += '<button class="claim" data-a="take" data-i="'+i+'">Take this seat</button>';
-    if(s.bot && me>=0 && room.hostId===MY_ID && !isComp(room) && room.phase!=='turn') h += '<button class="claim" data-a="rmbot" data-i="'+i+'" style="opacity:.75">Remove</button>';
+    if(s.bot && me>=0 && canHost(room, MY_ID) && !isComp(room) && room.phase!=='turn') h += '<button class="claim" data-a="rmbot" data-i="'+i+'" style="opacity:.75">Remove</button>';
     h += '</div>';
   }
   h += '</div>';
@@ -2028,8 +2031,9 @@ function renderSide(room){
     h += '<div class="plist">';
     seated.forEach(function(o){
       var s=o.s, net=s.stack-s.buyIn, here = s.bot || isPresent(s.id);
-      h += '<div class="p'+(s.id===MY_ID?' you':'')+'">'+avatar(s)+'<div class="info"><div class="nm">'+esc(seatLabel(s))+(s.id===MY_ID?' (you)':'')+(room.hostId===s.id&&!s.bot?' · host':'')+'</div><div class="sub">'+(s.bot&&FE.proOf(s)?'Signature pro':s.bot?({beginner:'Beginner',regular:'Regular',expert:'Expert'}[FE.skillOf(room,s)])+' · '+(FE.BOT_STYLES.filter(function(x){return x.key===s.style;})[0]||{label:'Bot'}).label.toLowerCase()+' bot':(here?'Here now':'Away'))+' · '+fmt(s.stack)+' chips · won '+s.stats.won+'/'+s.stats.hands+'</div></div>';
+      h += '<div class="p'+(s.id===MY_ID?' you':'')+'">'+avatar(s)+'<div class="info"><div class="nm">'+esc(seatLabel(s))+(s.id===MY_ID?' (you)':'')+(room.hostId===s.id&&!s.bot?' · host':(room.cohosts||[]).indexOf(s.id)>=0&&!isComp(room)?' · co-host':'')+'</div><div class="sub">'+(s.bot&&FE.proOf(s)?'Signature pro':s.bot?({beginner:'Beginner',regular:'Regular',expert:'Expert'}[FE.skillOf(room,s)])+' · '+(FE.BOT_STYLES.filter(function(x){return x.key===s.style;})[0]||{label:'Bot'}).label.toLowerCase()+' bot':(here?'Here now':'Away'))+' · '+fmt(s.stack)+' chips · won '+s.stats.won+'/'+s.stats.hands+'</div></div>';
       if(!s.bot && s.id!==MY_ID){ var pt = pTagOf(s.id); h += '<select class="ptagsel" data-ptag="'+esc(s.id)+'" title="Private note, only you see it"><option value="">Note…</option>'+PTAGS.map(function(t){ return '<option value="'+t[0]+'"'+(pt&&pt[0]===t[0]?' selected':'')+'>'+t[1]+'</option>'; }).join('')+'</select>'; }
+      if(!s.bot && s.id!==MY_ID && room.hostId===MY_ID && !isComp(room)) h += '<button class="ibtn mutebtn" data-a="cohost" data-id="'+esc(s.id)+'" title="Co-hosts can change settings and manage bots">'+((room.cohosts||[]).indexOf(s.id)>=0?'Remove co-host':'Make co-host')+'</button>';
       if(!s.bot && s.id!==MY_ID) h += '<button class="ibtn mutebtn" data-a="mute" data-id="'+esc(s.id)+'" title="'+(isMuted(s.id)?'Show their chat and throws again':'Hide their chat, reactions and throws (just for you)')+'">'+(isMuted(s.id)?'Unmute':'Mute')+'</button>';
       h += '<span class="dot'+(here?'':' off')+'"></span><span class="net '+(net>0?'up':net<0?'dn':'')+'">'+(net>0?'+':net<0?'−':'')+fmt(Math.abs(net))+'</span></div>';
     });
@@ -2111,7 +2115,7 @@ function renderModal(room){
   } else if(m==='look'){
     h = lookModal();
   } else if(m==='settings'){
-    var st = room.settings, host = room.hostId===MY_ID;
+    var st = room.settings, host = canHost(room, MY_ID);
     h = '<div class="modal" data-a="close"><div class="box" data-stop="1"><h3>Settings</h3>';
     h += '<div class="pre" style="justify-content:flex-start;margin-bottom:12px">';
     h += prefBox('sound','Sound effects') + (room.game==='poker' ? prefBox('odds','Show my win odds') : prefBox('hints','Strategy hints') + prefBox('count','Card counter')) + '<label><input type="checkbox" data-pref="smooth"'+((PREF.smooth===true || (PREF.smooth!==false && AUTO_LITE))?' checked':'')+'> Smooth mode (lighter effects, faster)</label>' + prefBox('lefty','Left-handed (flip the action buttons)') + prefBox('streamer','Streamer mode (blur the room code, names and my cards until I hover)') + prefBox('legible','Easy-read font') + '<label>Sounds <select data-spack>'+[['classic','Classic card room'],['arcade','Arcade synth'],['minimal','Minimal clicks'],['wood','Wood and clay']].map(function(o){ return '<option value="'+o[0]+'"'+((PREF.spack||'classic')===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></label>'+'<label>Card dealing <select data-cspeed>'+[['fast','Crisp (fast)'],['normal','Standard'],['drama','Dramatic (slow)']].map(function(o){ return '<option value="'+o[0]+'"'+((PREF.cardSpeed||'normal')===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></label>'+'<label>Size <select data-uiscale>'+[[85,'Smaller'],[100,'Normal'],[115,'Bigger'],[130,'Biggest']].map(function(o){ return '<option value="'+o[0]+'"'+((+PREF.uiScale||100)===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></label>';
@@ -2191,6 +2195,9 @@ function onClick(e){
     case 'check': pokerDo('check'); break;
     case 'call': pokerDo('call'); break;
     case 'aofshove': pokerDo('allin'); break;
+    case 'cohost': { var cid = el.getAttribute('data-id'); act(function(cur){ if(cur.hostId!==MY_ID || isComp(cur)) return {error:'Only the host can pick co-hosts.'}; var C2 = (cur.cohosts||[]).slice(), ci = C2.indexOf(cid);
+      if(ci>=0) C2.splice(ci,1); else { if(C2.length>=3) return {error:'Up to 3 co-hosts.'}; C2.push(cid); }
+      cur.cohosts = C2; FE.logMsg(cur, '⁣'+cid+'⁣ '+(ci>=0?'is no longer a co-host.':'is now a co-host.')); return cur; }); break; }
     case 'raise': { var Lg = FE.legal(room, mySeat(room)); if(Lg) pokerDo(L.raise>=Lg.maxTo?'allin':(Lg.isBet?'bet':'raise'), L.raise); break; }
     case 'hit': case 'stand': case 'double': case 'split': bjDo(a); break;
     case 'ibpass': ibDo('pass'); break;
@@ -2207,7 +2214,7 @@ function onClick(e){
     case 'sitout': toggleSitOut(); break;
     case 'back': imBack(); break;
     case 'rebuy': rebuy(); break;
-    case 'restack': act(function(cur){ if(cur.hostId!==MY_ID) return null; cur.seats.forEach(function(x){ if(x){ x.stack = cur.settings.startingStack; x.buyIn = x.stack; x.sittingOut=false; } }); FE.logMsg(cur, 'New game: everyone is back to '+fmt(cur.settings.startingStack)+'.'); return cur; }); break;
+    case 'restack': act(function(cur){ if(!canHost(cur, MY_ID)) return null; cur.seats.forEach(function(x){ if(x){ x.stack = cur.settings.startingStack; x.buyIn = x.stack; x.sittingOut=false; } }); FE.logMsg(cur, 'New game: everyone is back to '+fmt(cur.settings.startingStack)+'.'); return cur; }); break;
     case 'show': showCards(); break;
     case 'look3d': look3d(!L.look3d); renderHeader(room); break;
     case 'sound': PREF.sound=!PREF.sound; savePref(); if(PREF.sound){ audio(); sound('chip'); } renderHeader(room); break;

@@ -167,6 +167,13 @@ ok(pn===null || pn===20, 'normal rule: hitting a post costs double ('+pn+')');
   var c = bjRoom(1); c = FE.bjStartBetting(c,0).state; ok(FE.bjBoxes(c, 0, 2).error && FE.boxesOf(c, c.seats[0])===1, 'one box unless the host allows more');
   var d = bjRoom(1); d.settings.multiBox = true; d.settings.comp = true; d = FE.bjStartBetting(d,0).state; d.seats[0].boxes = 3; ok(FE.boxesOf(d, d.seats[0])===1, 'one box on competitive tables');
 })();
+// idea #196: a co-host takes over when the host leaves
+(function(){
+  var R = FE.freshRoom('poker','CO','h0','P0',{startingStack:1000, smallBlind:5, bigBlind:10},0);
+  R.seats[1]=FE.newSeat({id:'h1',name:'P1',stack:1000}); R.seats[2]=FE.newSeat({id:'h2',name:'P2',stack:1000});
+  R.cohosts = ['h2']; R.seats[0] = null; FE.applySeatChanges(R, 0);
+  ok(R.hostId==='h2' && R.cohosts.length===0, 'the co-host becomes host when the host leaves ('+R.hostId+')');
+})();
 // idea #81: In-Between double or nothing
 (function(){
   function ibWin(opts){
