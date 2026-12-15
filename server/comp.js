@@ -318,6 +318,63 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     seatsOf.delete(code);
   }
 
+  // ---------- server-run moves: on competitive tables the server applies every move itself ----------
+  // Clients send what they want to do (fold, hit, bet 50...) and never write the table directly, so nobody can edit chips or cards.
+  const sanitizeFx = f => { const o = {}; if (!f || typeof f !== 'object') return null;
+    for (const k of ['kind', 'e', 'p', 'to']) if (f[k] != null) o[k] = k === 'to' ? (f[k] | 0) : String(f[k]).slice(0, 24);
+    if (o.kind === 'prop') {   // the server rolls the dice and flips the coin
+      const R = n => crypto.randomInt(n);
+      o.r = o.p === 'p_coin' ? 'Coin flip: ' + (R(2) ? 'Tails' : 'Heads') : o.p === 'p_dice' ? (() => { const x = 1 + R(6), y = 1 + R(6); return 'Rolled ' + (x + y) + ' (' + x + ' and ' + y + ')'; })()
+        : ({ p_balloon: 'Pop!', p_popper: 'Pop! Party time', p_fan: 'Fans the cards', p_sparkler: 'Sparkle', p_trophy: 'Champion!' })[o.p] || '';
+    }
+    return o; };
+  const MOVES = {
+    back(cur, i) { if (i < 0) return null; const s = cur.seats[i]; if (!s.away && !s.leaveAfter) return null; s.away = false; s.timeouts = 0; s.leaveAfter = null; FE.logMsg(cur, '⁣' + s.id + '⁣ is back.'); return cur; },
+    start(cur, i, a, t) { if (i < 0) return null; if (cur.game === 'poker') return FE.pokerStart(cur, t); if (cur.game === 'inbetween') return cur.phase === 'lobby' ? FE.ibStart(cur, t) : null; if (cur.phase === 'lobby' || cur.phase === 'settled') return FE.bjStartBetting(cur, t); return null; },
+    poker(cur, i, a, t) { if (i < 0 || cur.game !== 'poker' || cur.turnId !== a.tid) return null; return FE.pokerAct(cur, i, String(a.type), Math.max(0, Math.round(+a.amount || 0)), t); },
+    bj(cur, i, a, t) { if (i < 0 || cur.game !== 'blackjack' || cur.turnId !== a.tid) return null; return FE.bjAct(cur, i, String(a.type), t); },
+    bjbet(cur, i, a) { if (i < 0 || cur.game !== 'blackjack') return null; if (cur.phase !== 'betting') return { error: 'Betting is closed for this round.' };
+      const r = FE.bjBet(cur, i, Math.max(0, Math.round(+a.amount || 0))); if (r.error) return r; if (a.ready) return FE.bjReady(cur, i); cur.seats[i].ready = false; return cur; },
+    ib(cur, i, a, t) { if (i < 0 || cur.game !== 'inbetween' || cur.turnId !== a.tid) return null; return FE.ibAct(cur, i, String(a.type), Math.max(0, Math.round(+a.amount || 0)), t); },
+    sitout(cur, i) { if (i < 0) return null; const s = cur.seats[i]; s.sittingOut = !s.sittingOut; s.away = false; FE.logMsg(cur, '⁣' + s.id + '⁣ ' + (s.sittingOut ? 'is sitting out.' : 'is back in.')); return cur; },
+    show(cur, i, a, t) { if (i < 0 || cur.game !== 'poker' || cur.phase !== 'between') return null; const s = cur.seats[i]; if (!s.cards || s.shown) return null;
+      s.shown = true; FE.markAction(cur, i, 'Shows ' + s.cards.map(FE.cardStr).join(' '), t); FE.logMsg(cur, '⁣' + s.id + '⁣ shows ' + s.cards.map(FE.cardStr).join(' ') + '.'); return cur; },
+    leave(cur, i, a, t, uid) { cur.seats.forEach(s => { if (s && s.claimBy === uid) s.claimBy = null; }); if (i < 0) return cur; const s = cur.seats[i];
+      if (FE.seatBusy(cur, i)) { s.leaveAfter = 'remove'; s.away = true; FE.logMsg(cur, '⁣' + uid + '⁣ is leaving after this hand.'); } else { FE.logMsg(cur, '⁣' + uid + '⁣ left the table.'); cur.seats[i] = null; }
+      if (cur.hostId === uid) { const h = cur.seats.filter(x => x && !x.bot)[0]; if (h) cur.hostId = h.id; } return cur; },
+    say(cur, i, a, t, uid) { const text = String(a.text || '').replace(/[\u0000-\u001f⁣<>]/g, '').trim().slice(0, 80); if (!text) return null;
+      cur.chat = (cur.chat || []).concat({ id: uid, text, at: t }).slice(-40); if (i >= 0) cur.seats[i].say = { text, at: t, n: (cur.actionSeq = (cur.actionSeq || 0) + 1) }; return cur; },
+    fx(cur, i, a, t) { if (i < 0) return { error: 'Sit down to join the fun.' }; const f = sanitizeFx(a.f); if (!f) return null;
+      f.from = i; f.at = t; f.n = (cur.actionSeq = (cur.actionSeq || 0) + 1); cur.fx = (cur.fx || []).filter(x => t - x.at < 20000).slice(-10); cur.fx.push(f); return cur; },
+    tbank(cur, i, a) { if (i < 0 || cur.turnId !== a.tid || cur.turnSeat !== i) return null; const s = cur.seats[i], have = s.tbank == null ? 40 : s.tbank, add = Math.min(20, have);
+      if (add < 10 || (cur.turnExtra && cur.turnExtra.id === a.tid)) return null; s.tbank = have - add; cur.turnExtra = { id: a.tid, ms: add * 1000 }; FE.logMsg(cur, FE.seatName(cur, i) + ' uses the time bank (+' + add + 's).'); return cur; }
+  };
+  function applyMove(code, uid, name, a) {
+    const path = roomPath(code), e = docs.get(path); if (!e || !e.data) return { error: 'This table no longer exists.' };
+    const cur = e.data; if (!isComp(cur)) return { error: 'Not a competitive table.' };
+    const fn = MOVES[name]; if (!fn) return { error: 'Unknown move.' };
+    const t = Date.now(), work = JSON.parse(JSON.stringify(cur)), i = FE.findSeatOf(work, uid);
+    let res; try { res = fn(work, i, a || {}, t, uid); } catch (err) { console.log('move error', name, err && err.message); return { error: 'That move didn’t work. Try again.' }; }
+    if (!res) return { ok: true, noop: true };
+    if (res.error) return { error: res.error };
+    const next = res.state || res; next.updatedAt = t; next.rev = (cur.rev || 0) + 1;
+    const bad = check(path, cur, next); if (bad) { console.log('move refused', name, bad); return { error: bad }; }
+    docs.set(path, { data: next, at: t }); after(path, cur, next); pushDoc(path);
+    return { ok: true, rev: next.rev };
+  }
+  // What one player may see of a competitive table: their own cards, the board, and cards that were shown. Never the deck.
+  function redact(room, uid) {
+    if (!room || !isComp(room)) return room;
+    const r = Object.assign({}, room);
+    if (r.game === 'poker') {
+      r.deck = r.phase === 'between' ? (room.deck || []).slice(-8) : [];   // after the hand: just enough for the rabbit hunt
+      r.seats = room.seats.map(s => (!s || s.id === uid || s.shown || !s.cards) ? s : Object.assign({}, s, { cards: s.cards.map(() => null) }));
+    } else if (r.game === 'blackjack') {
+      r.shoe = (room.shoe || []).map(() => null);
+      if (room.dealer && room.dealer.hole && room.dealer.cards && room.dealer.cards.length > 1) r.dealer = Object.assign({}, room.dealer, { cards: room.dealer.cards.map((c, k) => k === 1 ? null : c) });
+    } else if (r.game === 'inbetween') r.deck = (room.deck || []).map(() => null);
+    return r;
+  }
   function serverWrite(code, data) {
     data.updatedAt = Date.now(); data.rev = (data.rev || 0) + 1;
     docs.set(roomPath(code), { data, at: Date.now() });
@@ -919,6 +976,13 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const res = await seatPlayer(code, uid, socket.pid, m.amount, m.seat);
       if (res.error) return fail(cb, res.error); cb && cb(res);
     }));
+    // a move at a competitive table (the server runs it; at most 20 a second per connection)
+    socket.on('comp.move', (m, cb) => {
+      const uid = getUid(); if (!uid || !m) return cb && cb({ error: 'Not connected.' });
+      const t = Date.now(); socket._mv = (socket._mv || []).filter(x => t - x < 1000); if (socket._mv.length >= 20) return cb && cb({ error: 'Slow down a little.' }); socket._mv.push(t);
+      const code = String(m.code || '').toUpperCase(); if (!/^[A-Z0-9]{3,8}$/.test(code)) return cb && cb({ error: 'invalid_argument' });
+      cb && cb(applyMove(code, uid, String(m.mv || ''), m.a));
+    });
     socket.on('comp.topup', wrap(async (m, cb) => {
       if (!socket.pid) return fail(cb, 'signed_out');
       const code = String(m.code || '').toUpperCase(), uid = getUid();
@@ -938,5 +1002,5 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     }));
   }
 
-  return { newDevCookie, cookieDev, check, after, closing, attach, lookOf, onlineCount: () => onlineP.size, rlWins, RL_RED, REF_HANDS, IB_STAKES, slotPay, SLOT_SYM, SLOT_W, stakesOf, POKER_STAKES, BJ_STAKES, WHEEL, isComp };
+  return { redact, newDevCookie, cookieDev, check, after, closing, attach, lookOf, onlineCount: () => onlineP.size, rlWins, RL_RED, REF_HANDS, IB_STAKES, slotPay, SLOT_SYM, SLOT_W, stakesOf, POKER_STAKES, BJ_STAKES, WHEEL, isComp };
 };

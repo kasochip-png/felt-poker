@@ -55,12 +55,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const d = await window.FELT_NET.call('get', 'rooms/' + code); const r = d.data; const i = r.seats.findIndex(s => s && !s.bot);
     r.seats[i].stack += 5000; r.rev = r.rev; try { await window.FELT_NET.call('cas', { path: 'rooms/' + code, data: r, expect: r.rev }); return 'accepted'; } catch (e) { return e.message; }
   }, created.code);
-  ok(/add up/.test(forged), 'forged chips refused: ' + forged);
+  ok(/add up|only change through moves/.test(forged), 'forged chips refused: ' + forged);
   const forged2 = await B.evaluate(async (code) => {
     const d = await window.FELT_NET.call('get', 'rooms/' + code); const r = d.data; const i = r.seats.findIndex(s => s && s.bot);
     r.seats[i].stack = 99999999; try { await window.FELT_NET.call('cas', { path: 'rooms/' + code, data: r, expect: r.rev }); return 'accepted'; } catch (e) { return e.message; }
   }, created.code);
-  ok(/add up/.test(forged2), 'giant bot stack refused: ' + forged2);
+  ok(/add up|only change through moves/.test(forged2), 'giant bot stack refused: ' + forged2);
 
   // many tabs at once: open 6 tabs signed in as Fresh1 and fire the same reward from all of them together
   const tabs = [B]; for (let i = 0; i < 5; i++) { const t = await page(ctx2); tabs.push(t); }

@@ -75,8 +75,14 @@ function children(col) {
   for (const [k, v] of docs) if (k.startsWith(pre) && k.indexOf('/', pre.length) < 0) out.push({ path: k, data: v.data });
   return out;
 }
+// what this connection may see of a doc (competitive tables hide other players' cards and the deck)
+const view = (p, data, uid) => (COMP && data && ROOM.test(p) && COMP.isComp(data)) ? COMP.redact(data, uid) : data;
 function pushDoc(p) {
-  io.to('d:' + p).emit('doc', { path: p, data: docs.has(p) ? docs.get(p).data : null });
+  const data = docs.has(p) ? docs.get(p).data : null;
+  if (data && ROOM.test(p) && COMP && COMP.isComp(data)) {
+    const ids = io.sockets.adapter.rooms.get('d:' + p);
+    if (ids) for (const id of ids) { const sk = io.sockets.sockets.get(id); if (sk) sk.emit('doc', { path: p, data: COMP.redact(data, sk.data.uid) }); }
+  } else io.to('d:' + p).emit('doc', { path: p, data });
   const col = p.slice(0, p.lastIndexOf('/'));
   if (okCol(col)) io.to('c:' + col).emit('col', { path: col, docs: children(col) });
 }
@@ -93,7 +99,7 @@ io.on('connection', socket => {
   const presence = new Set();
   socket.on('hello', (m, cb) => {
     if (!m || !okId(m.id)) return cb && cb({ error: 'bad id' });
-    uid = m.id;
+    uid = m.id; socket.data.uid = uid;
     const name = String(m.name || '').replace(/[\u0000-\u001f⁣<>]/g, '').trim().slice(0, 20) || 'Player';
     profiles.set(uid, { id: uid, name, avatarUrl: '', color: '' });
     cb && cb({ ok: true });
@@ -104,7 +110,7 @@ io.on('connection', socket => {
     (Array.isArray(ids) ? ids.slice(0, 50) : []).forEach(id => { const p = profiles.get(id); o[id] = p || { id, name: '', avatarUrl: '', color: '' }; });
     cb && cb(o);
   });
-  socket.on('get', (p, cb) => { if (!okDoc(p)) return cb && cb({ error: 'invalid_argument' }); cb && cb({ data: docs.has(p) ? docs.get(p).data : null }); });
+  socket.on('get', (p, cb) => { if (!okDoc(p)) return cb && cb({ error: 'invalid_argument' }); cb && cb({ data: view(p, docs.has(p) ? docs.get(p).data : null, uid) }); });
   socket.on('set', (m, cb) => {
     if (!uid || !m || !okDoc(m.path)) return cb && cb({ error: 'invalid_argument' });
     if (PRES.test(m.path) && !m.path.endsWith('/' + uid)) return cb && cb({ error: 'invalid_argument' });
@@ -123,12 +129,14 @@ io.on('connection', socket => {
   socket.on('cas', (m, cb) => {
     if (!uid || !m || !ROOM.test(m.path)) return cb && cb({ error: 'invalid_argument' });
     const curD = docs.has(m.path) ? docs.get(m.path).data : null, curRev = curD ? (curD.rev || 0) : 0;
-    if ((curD ? curRev : -1) !== m.expect) return cb && cb({ conflict: true, data: curD });
+    // competitive tables only change through server-run moves (comp.move), so nobody can write chips or cards
+    if (COMP.isComp(curD) || (m.data && COMP.isComp(m.data))) return cb && cb({ error: 'refused', message: 'Competitive tables only change through moves.', data: view(m.path, curD, uid) });
+    if ((curD ? curRev : -1) !== m.expect) return cb && cb({ conflict: true, data: view(m.path, curD, uid) });
     let s;
     try { s = JSON.stringify(m.data); } catch (e) { return cb && cb({ error: 'invalid_argument' }); }
     if (!s || s.length > MAX_DOC) return cb && cb({ error: 'invalid_argument' });
     const nextCas = JSON.parse(s), bad = COMP.check(m.path, curD, nextCas);
-    if (bad) { console.log('comp refused', m.path, bad); return cb && cb({ error: 'refused', message: bad, data: curD }); }
+    if (bad) { console.log('comp refused', m.path, bad); return cb && cb({ error: 'refused', message: bad, data: view(m.path, curD, uid) }); }
     docs.set(m.path, { data: nextCas, at: Date.now() });
     if (process.env.DEBUG_ROOMS) console.log('W', uid.slice(0, 5), m.path, nextCas.rev, nextCas.handNumber, nextCas.phase, nextCas.pot, JSON.stringify((nextCas.seats || []).map(x => x && (x.bot ? 'b' : 'h') + x.stack + (x.allIn ? 'A' : '') + (x.folded ? 'F' : ''))));
     COMP.after(m.path, curD, nextCas);
@@ -139,6 +147,7 @@ io.on('connection', socket => {
   socket.on('del', (p, cb) => {
     if (!uid || !okDoc(p)) return cb && cb({ error: 'invalid_argument' });
     if (PRES.test(p) && !p.endsWith('/' + uid)) return cb && cb({ error: 'invalid_argument' });
+    if (ROOM.test(p) && docs.has(p) && COMP.isComp(docs.get(p).data)) return cb && cb({ error: 'invalid_argument' });   // competitive tables close on their own
     if (ROOM.test(p) && docs.has(p)) COMP.closing(p.slice(6), docs.get(p).data);
     docs.delete(p); presence.delete(p); pushDoc(p);
     cb && cb({ ok: true });
@@ -153,7 +162,7 @@ io.on('connection', socket => {
     cb && cb({ acquired: false, expiresAt: new Date(l.exp).toISOString() });
   });
   socket.on('sub', p => {
-    if (okDoc(p)) { socket.join('d:' + p); socket.emit('doc', { path: p, data: docs.has(p) ? docs.get(p).data : null }); }
+    if (okDoc(p)) { socket.join('d:' + p); socket.emit('doc', { path: p, data: view(p, docs.has(p) ? docs.get(p).data : null, uid) }); }
     else if (okCol(p)) { socket.join('c:' + p); socket.emit('col', { path: p, docs: children(p) }); }
   });
   socket.on('unsub', p => { if (typeof p === 'string') { socket.leave('d:' + p); socket.leave('c:' + p); } });
