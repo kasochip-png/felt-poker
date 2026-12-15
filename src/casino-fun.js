@@ -48,6 +48,8 @@ function funLook(g, look, bodyM, H, top) {
   if (face === 'f_goldshades') { const gs = std('#e9bd55', 0.08, { metalness: 1 }); for (const sx of [-0.16, 0.16]) H(new RoundedBoxGeometry(0.24, 0.12, 0.05, 2, 0.04), gs, sx, 0.99, 0.45); H(new THREE.BoxGeometry(0.12, 0.025, 0.03), gs, 0, 1.01, 0.46); }
   if (hat === 'h_jester') { const cs = ['#7b2ff7', '#ffd23f', '#e8121c']; H(new THREE.TorusGeometry(0.42, 0.06, 8, 28), std('#7b2ff7', 0.6), 0, top - 0.18, 0, Math.PI / 2); for (let k = 0; k < 3; k++) { const a = (k - 1) * 0.9; const c = H(new THREE.ConeGeometry(0.13, 0.55, 14), std(cs[k], 0.6), Math.sin(a) * 0.32, top + 0.12, 0, 0, 0, -a * 0.9); c.userData.x = 1; H(new THREE.SphereGeometry(0.065, 12, 10), std('#ffd23f', 0.2, { metalness: 0.9 }), Math.sin(a) * 0.62, top + 0.3 - Math.abs(a) * 0.1, 0); } }
   if (ex === 'x_guitar') { const gt = new THREE.Group(); gt.position.set(0, 0.62, -0.5); gt.rotation.set(0, 0, 0.6); g.add(gt); const bm = std('#c8202f', 0.3, { metalness: 0.2 }); const b1 = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.08, 24), bm); b1.rotation.x = Math.PI / 2; b1.position.y = -0.1; gt.add(b1); const b2 = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, 0.08, 24), bm); b2.rotation.x = Math.PI / 2; b2.position.y = 0.12; gt.add(b2); const nk = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.6, 0.03), std('#5a3a1a', 0.5)); nk.position.y = 0.5; gt.add(nk); const hd = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.14, 0.03), std('#111', 0.4)); hd.position.y = 0.86; gt.add(hd); const st2 = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.03, 0.09), std('#111', 0.4)); st2.position.set(0, -0.12, 0); gt.add(st2); }
+  if (look.expr) funExpr(g, look.expr, H);
+  if (look.suit && SHOP.BY[look.suit]) funSuit(g, look.suit, H, top);
   if (look.trail && SHOP.BY[look.trail]) g.userData.trail = look.trail;
 }
 
@@ -204,6 +206,7 @@ function stepLookParts(av, t) {
     else if (f.k === 'flapw') f.o.rotation.x = Math.sin(t * 0.02) * 0.7;
     else if (f.k === 'orbit') { f.o.rotation.y = t * 0.0012; f.o.position.y = 1.05 + Math.sin(t * 0.0025) * 0.1; }
     else if (f.k === 'flame') { const s = moving ? 1 + Math.random() * 0.5 : 0.25 + Math.random() * 0.1; f.o.scale.set(1, s, 1); f.o.position.y = -0.4 - s * 0.12; }
+    else if (f.k === 'zz') { f.o.position.y = 1.32 + ((t * 0.0004) % 1) * 0.3; f.o.material.opacity = 1 - ((t * 0.0004) % 1); f.o.lookAt(cam.position); }
     else if (f.k === 'glint' && Math.random() < 0.02) { const p = av.position.clone(); p.y += f.y * av.scale.y + (Math.random() - 0.5) * 0.2; p.x += (Math.random() - 0.5) * 0.6; p.z += (Math.random() - 0.5) * 0.6; trEmit('star', p, new THREE.Vector3(0, 0.1, 0), '#d8f6ff', 500, 0.14, 0, { sp: 2 }); }
   }
 }
@@ -352,5 +355,49 @@ function stepFun(t, dt) {
   stepTrails(dt);
 }
 function funApi() {
-  return { playProp, prankHit, prankTarget, get funInfo() { const pools = {}; for (const k in TR.pools) pools[k] = TR.pools[k].list.length; return { pranks: pranks.map(e => ({ kind: e.kind, me: !!e.T.me, guest: e.T.g ? e.T.g.name : null })), pools, pfx: pfx.length, shrunk: !!(me && me.userData.shrinkUntil > performance.now()), meScale: me ? +me.scale.x.toFixed(3) : 0, myTrail: me ? me.userData.trail || null : null }; } };
+  return { playCele, get myCele() { return (me && me.userData.cele) || null; }, playProp, prankHit, prankTarget, get funInfo() { const pools = {}; for (const k in TR.pools) pools[k] = TR.pools[k].list.length; return { pranks: pranks.map(e => ({ kind: e.kind, me: !!e.T.me, guest: e.T.g ? e.T.g.name : null })), pools, pfx: pfx.length, shrunk: !!(me && me.userData.shrinkUntil > performance.now()), meScale: me ? +me.scale.x.toFixed(3) : 0, myTrail: me ? me.userData.trail || null : null }; } };
+}
+
+/* ---------- expressions: swap the eyes and mouth ---------- */
+function funExpr(g, id, H) {
+  const pups = g.children.filter(o => o.name === 'pup'), eyes = g.children.filter(o => o.name === 'eye'), smile = g.children.find(o => o.name === 'smile');
+  const blk = std('#121212', 0.2), lid = n => H(new THREE.SphereGeometry(0.104, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), std('#f0c9a8', 0.6), eyes[n].position.x, 0.985, 0.37, 0.25, 0, 0, 1, 1, 0.62);
+  const mouth = (geo, x, y, z, rz, sx) => { if (smile) smile.visible = false; return H(geo, blk, x, y, z, 0, 0, rz || 0, sx || 1, 1, 1); };
+  if (id === 'ex_smirk') { if (smile) { smile.rotation.z = Math.PI + 0.35; smile.position.x = 0.04; smile.scale.set(0.9, 0.7, 1); } pups.forEach(p => { p.position.x += 0.02; }); }
+  if (id === 'ex_cool') { [0, 1].forEach(n => { const l = lid(n); const bc = g.children[0].material.color ? '#' + g.children[0].material.color.getHexString() : '#ffffff'; l.material = std(bc, 0.4); l.rotation.x = 0.55; }); if (smile) { smile.scale.set(0.8, 0.5, 1); smile.rotation.z = Math.PI + 0.15; } }
+  if (id === 'ex_sleepy') { pups.forEach(p => { p.visible = false; }); eyes.forEach(e => { e.scale.set(1, 0.18, 0.6); e.material = blk; e.position.y = 0.96; }); mouth(new THREE.TorusGeometry(0.04, 0.014, 6, 14), 0, 0.83, 0.43); const z = H(fg('zz', () => new THREE.PlaneGeometry(0.18, 0.18)), new THREE.MeshBasicMaterial({ map: symbolTex('z', '#cfe6ff'), transparent: true, depthWrite: false }), 0.32, 1.32, 0.2); g.userData.fun.push({ o: z, k: 'zz' }); }
+  if (id === 'ex_wink') { const r = eyes.find(e => e.position.x > 0), rp = pups.find(p => p.position.x > 0); if (r && rp) { rp.visible = false; r.scale.set(1, 0.16, 0.6); r.material = blk; r.position.y = 0.97; } if (smile) smile.rotation.z = Math.PI + 0.2; }
+  if (id === 'ex_hyped') { pups.forEach(p => p.scale.setScalar(1.3)); const m = mouth(new THREE.SphereGeometry(0.08, 16, 12, 0, Math.PI * 2, Math.PI / 2, Math.PI / 2), 0, 0.85, 0.42); m.scale.set(1.1, 1, 0.5); H(new THREE.CircleGeometry(0.035, 12), std('#ff5a6e', 0.5), 0, 0.81, 0.455); }
+  if (id === 'ex_stars') { pups.forEach(p => { p.visible = false; H(fg('star5e', () => new THREE.ExtrudeGeometry(starShape(0.07, 0.03, 5), { depth: 0.01, bevelEnabled: false })), std('#ffd23f', 0.3, { emissive: '#7a5a00' }), p.position.x, 0.975, 0.43); }); if (smile) smile.scale.set(1.3, 1.3, 1); }
+  if (id === 'ex_grumpy') { for (const sx of [-1, 1]) H(new THREE.BoxGeometry(0.14, 0.025, 0.02), blk, sx * 0.16, 1.1, 0.43, 0, 0, sx * 0.35); if (smile) { smile.rotation.z = 0; smile.position.y = 0.8; smile.scale.set(0.8, 0.6, 1); } }
+}
+/* ---------- suits: a shell that hugs the body below the face ---------- */
+function bodyShell(y0, y1, k) { const pts = []; for (let i = 0; i <= 16; i++) { const y = y0 + (y1 - y0) * i / 16, r = y >= 0.47 && y <= 0.97 ? 0.46 : y < 0.47 ? Math.sqrt(Math.max(0, 0.2116 - (0.47 - y) ** 2)) : Math.sqrt(Math.max(0, 0.2116 - (y - 0.97) ** 2)); pts.push(new THREE.Vector2(r * k + 0.005, y)); } return new THREE.LatheGeometry(pts, 36); }
+function funSuit(g, id, H, top) {
+  const it = SHOP.BY[id], col = it.col, cm = id === 's_gold' ? std(col, 0.18, { metalness: 1 }) : std(col, id === 's_puffer' ? 0.35 : 0.75, { side: THREE.DoubleSide });
+  const sh = H(fg('shell' + id, () => bodyShell(0.12, 0.79, 1.045)), cm, 0, 0, 0, 0, 0, 0, 1, 1, 0.92);
+  const gold = M.gold || std('#e9bd55', 0.2, { metalness: 1 }), white = std('#f4f1e8', 0.6);
+  if (id === 's_hoodie') { H(new THREE.TorusGeometry(0.4, 0.07, 10, 28, Math.PI * 1.2), cm, 0, 0.98, -0.05, Math.PI / 2 - 0.3, 0, Math.PI * 0.9 + Math.PI, 1, 1, 0.9); H(new THREE.SphereGeometry(0.44, 20, 12, 0, Math.PI * 2, 0, Math.PI / 2.2), cm, 0, 1.0, -0.12, -0.5, 0, 0, 1.03, 1, 1); for (const sx of [-0.06, 0.06]) H(new THREE.CylinderGeometry(0.008, 0.008, 0.18, 5), white, sx, 0.66, 0.465); H(new THREE.BoxGeometry(0.34, 0.14, 0.03), cm, 0, 0.42, 0.44, -0.15); }
+  if (id === 's_letter') { for (const sx of [-1, 1]) H(new THREE.BoxGeometry(0.05, 0.62, 0.02), white, sx * 0.03, 0.47, 0.465, 0, 0, 0); H(new THREE.TorusGeometry(0.44, 0.03, 6, 30), white, 0, 0.18, 0, Math.PI / 2, 0, 0, 1, 1, 0.9); H(fg('L', () => new THREE.ExtrudeGeometry((() => { const q = new THREE.Shape(); q.moveTo(0, 0); q.lineTo(0.12, 0); q.lineTo(0.12, 0.04); q.lineTo(0.04, 0.04); q.lineTo(0.04, 0.16); q.lineTo(0, 0.16); return q; })(), { depth: 0.01, bevelEnabled: false })), std('#ffd23f', 0.5), -0.3, 0.5, 0.39, 0, -0.5, 0); }
+  if (id === 's_puffer') { for (let k = 0; k < 5; k++) H(new THREE.TorusGeometry(k === 0 ? 0.37 : 0.485, 0.04, 8, 36), cm, 0, 0.22 + k * 0.13, 0, Math.PI / 2, 0, 0, 1, 1, 0.92); H(new THREE.BoxGeometry(0.02, 0.62, 0.02), std('#222', 0.4), 0, 0.47, 0.48); }
+  if (id === 's_tux' || id === 's_gold') { const lap = id === 's_tux' ? std('#2a2b31', 0.35) : std('#fff3c4', 0.25, { metalness: 0.6 }); H(new THREE.SphereGeometry(0.3, 20, 14), white, 0, 0.6, 0.27, 0, 0, 0, 0.75, 1.15, 0.55); for (const sx of [-1, 1]) H(new THREE.BoxGeometry(0.09, 0.42, 0.02), lap, sx * 0.14, 0.62, 0.43, 0, sx * -0.35, sx * 0.3); for (const y of [0.42, 0.53]) H(new THREE.SphereGeometry(0.02, 8, 6), id === 's_tux' ? gold : std('#111', 0.3), 0, y, 0.47); H(new THREE.ConeGeometry(0.07, 0.14, 4), std('#111', 0.4), -0.06, 0.76, 0.44, 0, 0, Math.PI / 2); H(new THREE.ConeGeometry(0.07, 0.14, 4), std('#111', 0.4), 0.06, 0.76, 0.44, 0, 0, -Math.PI / 2);
+    if (id === 's_tux') for (const sx of [-1, 1]) H(new THREE.BoxGeometry(0.14, 0.42, 0.03), cm, sx * 0.1, 0.05, -0.43, 0.25, 0, sx * 0.12); }
+  if (id === 's_robe') { H(new THREE.CylinderGeometry(0.49, 0.62, 0.55, 30, 1, true), cm, 0, 0.12, 0, 0, 0, 0, 1, 1, 0.92); H(new THREE.TorusGeometry(0.48, 0.03, 6, 30), gold, 0, 0.42, 0, Math.PI / 2, 0, 0, 1, 1, 0.92); for (let k = 0; k < 6; k++) { const a = k * 1.05 + 0.3; H(fg('star5', () => new THREE.ExtrudeGeometry(starShape(0.05, 0.022, 5), { depth: 0.01, bevelEnabled: false })), funGlowM('#ffd84f'), Math.sin(a) * 0.5, 0.2 + (k % 3) * 0.16, Math.cos(a) * 0.47, 0, a, 0); } }
+  return sh;
+}
+/* ---------- celebrations (V): everyone nearby sees them ---------- */
+function playCele(who, id) {
+  const av = who === 'me' ? me : (peers.get(who) || {}).av; if (!av || !av.visible || av.userData.celeOn) return null;
+  const bean = av.userData.bean || av, t0 = performance.now(), flY = av.position.y, by = bean.position.y, done = () => { av.userData.celeOn = false; bean.rotation.set(0, 0, 0); bean.position.y = by; };
+  av.userData.celeOn = true;
+  if (id === 'c_dance') { sfx('beat', av.position); pfx.push({ t0, dur: 3200, f: k => { bean.rotation.y = Math.sin(k * Math.PI * 8) * 0.6; bean.rotation.z = Math.sin(k * Math.PI * 16) * 0.15; bean.position.y = by + Math.abs(Math.sin(k * Math.PI * 16)) * 0.12; if (Math.random() < 0.05) { const p = av.position.clone(); p.y += 2; floatSprite(p, '♪', ['#ffd84f', '#7af0ff', '#ff4fa3'][Math.floor(Math.random() * 3)], 1400, 1.2, 0.32); } }, end: done }); return 'Victory dance!'; }
+  if (id === 'c_flip') { sfx('whoosh', av.position); pfx.push({ t0, dur: 1100, f: k => { const e = k < 0.5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; bean.rotation.x = -e * Math.PI * 2; bean.position.y = by + Math.sin(k * Math.PI) * 1.3; }, end: () => { done(); const p = av.position.clone(); p.y += 0.1; burst(p, 30, ['#ffffff', '#dfe4ea'], 1.4, 700, 2, 0.05, false, flY); } }); return 'Backflip!'; }
+  if (id === 'c_mic') {
+    const mic = new THREE.Group(); mic.add(new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.022, 0.22, 10), std('#222', 0.3))); const hd = new THREE.Mesh(new THREE.SphereGeometry(0.055, 14, 10), std('#b8bec8', 0.25, { metalness: 0.9 })); hd.position.y = 0.13; mic.add(hd); scene.add(mic);
+    const p0 = av.position.clone().add(new THREE.Vector3(Math.sin(av.rotation.y) * 0.6, 1.4, Math.cos(av.rotation.y) * 0.6));
+    pfx.push({ t0, dur: 1600, f: k => { const h = k < 0.35 ? 0 : Math.min(1, (k - 0.35) / 0.35); mic.position.set(p0.x, p0.y - h * h * (p0.y - flY - 0.05), p0.z); mic.rotation.z = h * 1.5; bean.rotation.x = k < 0.35 ? -0.15 : 0; }, end: () => { sfx('boom', p0); ringPulse(new THREE.Vector3(p0.x, flY + 0.05, p0.z), '#ffd84f', 2.2, 700, true); setTimeout(() => { scene.remove(mic); dropGeo(mic); }, 1800); done(); } });
+    return 'MIC DROP.';
+  }
+  if (id === 'c_rain') { sfx('cash', av.position); pfx.push({ t0, dur: 2600, f: k => { if (k < 0.85) for (let i = 0; i < 2; i++) { const p = av.position.clone(); p.x += (Math.random() - 0.5) * 2.4; p.z += (Math.random() - 0.5) * 2.4; p.y += 3.4; trEmit('chip', p, new THREE.Vector3(0, -1, 0), CHIP_COLS[Math.floor(Math.random() * CHIP_COLS.length)], 2200, 1, flY); } bean.rotation.y = k * Math.PI * 4; }, end: done }); return 'Chip shower!'; }
+  av.userData.celeOn = false; return null;
 }

@@ -85,6 +85,26 @@
     { id: 't_fire', slot: 'trail', name: 'Fire', price: 45000, cols: ['#ffb020', '#ff5a1f', '#ffe08a'] },
     { id: 't_chips', slot: 'trail', name: 'Chip trail', price: 100000, cols: ['#e9bd55', '#d62839', '#1f75fe', '#1b1d22'] },
     { id: 't_rainbow', slot: 'trail', name: 'Rainbow', price: 200000, cols: ['#ff3b30', '#ff9500', '#ffcc00', '#34c759', '#007aff', '#af52de'] },
+    // expressions: change your eyes and mouth
+    { id: 'ex_smirk', slot: 'expr', name: 'Smirk', price: 1500 },
+    { id: 'ex_cool', slot: 'expr', name: 'Cool', price: 3000 },
+    { id: 'ex_sleepy', slot: 'expr', name: 'Sleepy', price: 3000 },
+    { id: 'ex_wink', slot: 'expr', name: 'Wink', price: 4000 },
+    { id: 'ex_hyped', slot: 'expr', name: 'Hyped', price: 6000 },
+    { id: 'ex_stars', slot: 'expr', name: 'Starstruck', price: 12000 },
+    { id: 'ex_grumpy', slot: 'expr', name: 'Grumpy', price: 5000 },
+    // suits: real jackets and robes over your body
+    { id: 's_hoodie', slot: 'suit', name: 'Hoodie', price: 6000, col: '#3b4a6b' },
+    { id: 's_letter', slot: 'suit', name: 'Letterman jacket', price: 15000, col: '#9b1b30' },
+    { id: 's_puffer', slot: 'suit', name: 'Puffer jacket', price: 18000, col: '#ff8a1a' },
+    { id: 's_tux', slot: 'suit', name: 'Tux with tails', price: 40000, col: '#15161a' },
+    { id: 's_robe', slot: 'suit', name: 'Wizard robe', price: 55000, col: '#33206b' },
+    { id: 's_gold', slot: 'suit', name: 'Gold suit', price: 150000, col: '#e9bd55' },
+    // celebrations: press V on the floor and everyone nearby sees it
+    { id: 'c_dance', slot: 'cele', name: 'Victory dance', price: 5000, verb: 'Dance' },
+    { id: 'c_flip', slot: 'cele', name: 'Backflip', price: 12000, verb: 'Backflip' },
+    { id: 'c_mic', slot: 'cele', name: 'Mic drop', price: 20000, verb: 'Mic drop' },
+    { id: 'c_rain', slot: 'cele', name: 'Chip shower', price: 60000, verb: 'Chip shower' },
     // prestige gear: can't be bought, only earned by playing (unlocked automatically)
     { id: 'h_laurel', slot: 'hat', name: 'Laurel wreath', price: 0, gift: true, ach: { k: 'hands', n: 500, label: 'Play 500 hands' } },
     { id: 't_cards', slot: 'trail', name: 'Card suits', price: 0, gift: true, ach: { k: 'hands', n: 250, label: 'Play 250 hands' }, cols: ['#f4f4f4', '#e0303f'] },
@@ -194,7 +214,7 @@
   function passBonus(xp) { return Math.max(0, Math.floor(((xp || 0) - PASS.tiers.length * PASS.per) / PASS.bonusPer)); }
   var SLOTS = [
     { key: 'body', name: 'Color' }, { key: 'hat', name: 'Hats' }, { key: 'ears', name: 'Ears' },
-    { key: 'face', name: 'Face' }, { key: 'extra', name: 'Extras' }, { key: 'trail', name: 'Trails' }, { key: 'hand', name: 'Props' }
+    { key: 'face', name: 'Face' }, { key: 'extra', name: 'Extras' }, { key: 'expr', name: 'Expressions' }, { key: 'suit', name: 'Suits' }, { key: 'trail', name: 'Trails' }, { key: 'hand', name: 'Props' }, { key: 'cele', name: 'Celebrate' }
   ];
   // everyone starts with a few free snowballs so they find out pranks exist
   var START_AMMO = { k_snow: 5 };
@@ -204,7 +224,7 @@
   // a free look picked from the player's id, so new players don't all look the same
   function defaultLook(seed) {
     var h = 0, s = String(seed || ''); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-    return { body: BODIES[h % BODIES.length].id, hat: null, ears: null, face: null, extra: null, trail: null, hand: null };
+    return { body: BODIES[h % BODIES.length].id, hat: null, ears: null, face: null, extra: null, trail: null, hand: null, expr: null, suit: null, cele: null };
   }
   // keep only items the player owns (free ones always count) in the right slots
   function cleanLook(look, owned, seed) {

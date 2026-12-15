@@ -1369,3 +1369,5 @@ html.lite .a-muck{animation-duration:.4s}
 .czjack span{color:#e8d6a6;font-size:13px;font-weight:600}
 @keyframes czjin{from{opacity:0;transform:translateY(-40px) scale(.85)}}
 @keyframes czjshine{to{left:120%}}
+.czlbl{font:700 12px Inter,sans-serif;color:#ffd34a;margin-right:4px}
+.czcele{bottom:110px}

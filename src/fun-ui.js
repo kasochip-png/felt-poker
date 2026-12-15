@@ -33,6 +33,7 @@ function funEmote(d){
     var r = C.playProp(d.id, d.prop, d.r); if(r && r.text) setTimeout(function(){ C.peerSay(d.id, r.text); }, r.delay||0);
     return;
   }
+  if(d.kind==='cele'){ var x = C.playCele(mine ? 'me' : d.id, d.cele); if(x && !mine) C.peerSay(d.id, x); else if(x) toast(x); return; }
   if(d.kind==='prank'){
     var toMe = d.to === myId;
     C.prankHit(mine ? 'me' : d.id, toMe ? 'me' : d.to, d.prank);
@@ -57,7 +58,18 @@ function funThrowAt(sel, tg){
   }).catch(function(err){ FUN.busy = false; toast((err&&err.message)||'Couldn’t do that.'); });
 }
 function funMeetBtn(){ return funSel() ? '<button data-fun="meet">Prank</button>' : ''; }
+function funCele(){
+  var id = CP.me && CP.me.look && CP.me.look.cele; if(!id){ if(CP.me){ CZ.shopTab='cele'; czShop(); } return; }
+  cCall('lobby.act', {kind:'cele', id:id}).catch(function(err){ var m = (err&&err.message)||''; if(/first/.test(m)){ var C = window.FELT_CASINO, x = C && C.playCele('me', id); if(x) toast(x); } else toast(m||'Couldn’t do that.'); });
+}
+function funCelePaint(){
+  var el = $('czCele'); if(!el) return; var id = CP.me && CP.me.look && CP.me.look.cele, it = id && window.FELT_SHOP.BY[id];
+  if(!it || CZ.sheet || CP.modal){ el.className = 'czprop czcele'; return; }
+  var h = (czTouch()?'':'<kbd>V</kbd>')+'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(PROP_SVG[id]||'')+'</svg><span>'+esc(it.verb||it.name)+'</span>';
+  if(el._h!==h){ el._h = h; el.innerHTML = h; } el.className = 'czprop czcele on';
+}
 function funPrankPaint(){
+  funCelePaint();
   var el = $('czPrank'); if(!el) return;
   var sel = CP.me && funSel(), it = sel && window.FELT_SHOP.BY[sel];
   if(!it || CZ.sheet || CP.modal){ el.className = 'czprop czprank'; return; }
@@ -80,6 +92,7 @@ document.addEventListener('click', function(e){
   var t = e.target.closest && e.target.closest('[data-fun]'); if(!t) return;
   var k = t.getAttribute('data-fun');
   if(k==='throw'){ e.preventDefault(); funThrow(); return; }
+  if(k==='cele'){ e.preventDefault(); funCele(); return; }
   if(k==='meet'){ e.preventDefault(); if(MEET.id) funThrowAt(funSel(), {to:MEET.id, name:MEET.name}); return; }
   if(k==='buy'){ e.preventDefault(); var id = t.getAttribute('data-id'); CP.busy = true; CP.err = ''; czSheet();
     cCall('comp.buy', {id:id}).then(function(r){ CP.busy = false; cGotMe(r); FUN.sel = id; try{ localStorage.setItem('felt.prank', id); }catch(e2){} sound('win'); var it = window.FELT_SHOP.BY[id]; toast('+'+it.pack+' '+it.name.toLowerCase()+'. Press G near someone!'); czSheet(); czPropPaint(); })
@@ -153,15 +166,15 @@ function funWeekHead(WK){ return '<p class="czweek"><b>This week:</b> '+WK.off+'
 function funWantBtns(it){
   var h = '<button class="btn ghost czstar'+(FUNW.has(it.id)?' on':'')+'" data-fun="wish" data-id="'+it.id+'" title="Wish list">'+(FUNW.has(it.id)?'★':'☆')+'</button>';
   var fr = (CZ.friends && CZ.friends.friends) || [];
-  if(fr.length && !it.pack){
-    if(FUN.giftFor===it.id) h += '</div><div class="cbtns czgiftto"><span>Gift to</span>'+fr.slice(0,8).map(function(f){ return '<button class="btn ghost" data-fun="giftto" data-id="'+it.id+'" data-to="'+esc(f.id)+'">'+esc(f.name)+'</button>'; }).join('');
+  if(!it.pack){
+    if(FUN.giftFor===it.id && fr.length) h += '</div><div class="cbtns czgiftto"><span>Gift to</span>'+fr.slice(0,8).map(function(f){ return '<button class="btn ghost" data-fun="giftto" data-id="'+it.id+'" data-to="'+esc(f.id)+'">'+esc(f.name)+'</button>'; }).join('');
     else h += '<button class="btn ghost" data-fun="giftpick" data-id="'+it.id+'">Gift</button>';
   }
   return h;
 }
 function funMineTools(){
   var me = CP.me, SH = window.FELT_SHOP, outs = me.outfits || [], h = '<div class="czmine">';
-  h += '<div class="czrow"><button class="btn ghost" data-fun="surprise">Surprise me</button>';
+  h += '<div class="czrow"><span class="czlbl">Outfits</span>';
   for(var i=0;i<3;i++){ var o = outs[i]; h += '<span class="czout">'+(o?'<button class="btn ghost" data-fun="owear" data-i="'+i+'">'+esc(o.name)+'</button>':'<i>Empty</i>')+'<button class="btn ghost sm" data-fun="osave" data-i="'+i+'" title="Save the look you have on here">Save</button></span>'; }
   h += '</div>';
   var ts = me.titles || [], n = (me.owned||[]).length, total = SH.ITEMS.filter(function(it){ return !it.pack && (it.price>0 || it.gift); }).length;
@@ -175,7 +188,7 @@ document.addEventListener('click', function(e){
   var t = e.target.closest && e.target.closest('[data-fun]'); if(!t) return;
   var k = t.getAttribute('data-fun'), id = t.getAttribute('data-id'), SH = window.FELT_SHOP;
   if(k==='wish'){ e.preventDefault(); if(FUNW.has(id)) FUNW.delete(id); else { FUNW.add(id); toast('Added to your wish list. We’ll tell you when you can afford it.'); } funWishSave(); czSheet(); return; }
-  if(k==='giftpick'){ e.preventDefault(); FUN.giftFor = id; czSheet(); return; }
+  if(k==='giftpick'){ e.preventDefault(); FUN.giftFor = id; cCall('comp.friends').then(function(r){ CZ.friends = r; if(!(r.friends||[]).length) toast('Add a friend first, then you can send them presents.'); czSheet(); }).catch(function(){}); return; }
   if(k==='giftto'){ e.preventDefault(); var to = t.getAttribute('data-to'), it = SH.BY[id], fn = t.textContent; FUN.giftFor = null; funStyle({act:'gift', id:id, to:to}, 'You sent '+fn+' a '+it.name+'!'); return; }
   if(k==='surprise'){ e.preventDefault(); var own = {}; (CP.me.owned||[]).forEach(function(x){ own[x]=1; }); var pv = {};
     SH.SLOTS.forEach(function(sl){ var c = SH.ITEMS.filter(function(it){ return it.slot===sl.key && ((!it.price && !it.gift) || own[it.id]); }); pv[sl.key] = c.length && (sl.key==='body' || Math.random()<0.75) ? c[Math.floor(Math.random()*c.length)].id : (sl.key==='body' ? CP.me.look.body : null); });
@@ -194,3 +207,10 @@ setInterval(function(){
   // prestige gear you just earned
   (CP.me.earned||[]).forEach(function(id){ var k = 'felt.earned.'+id; try{ if(localStorage.getItem(k)) return; localStorage.setItem(k, '1'); }catch(e){ return; } var it = FELT_SHOP.BY[id]; if(it) toast('Unlocked: '+it.name+'! It’s in your Boutique.'); });
 }, 3000);
+(function(){ var face = '<circle cx="12" cy="12" r="9"/>', ic = {
+  ex_smirk: face+'<path d="M9 10h.01M15 10h.01M9 15c2 1 4 1 6-1"/>', ex_cool: face+'<path d="M7 9h4v2H7zM13 9h4v2h-4zM9 15h6"/>', ex_sleepy: face+'<path d="M8 10h3M13 10h3M11 15h2"/>',
+  ex_wink: face+'<path d="M9 10h.01M14 10h3M9 15c2 2 4 2 6 0"/>', ex_hyped: face+'<path d="M9 9h.01M15 9h.01M8 13h8a4 4 0 0 1-8 0z"/>', ex_stars: face+'<path d="M9 8l.7 1.5 1.5.3-1.1 1 .3 1.6L9 11.6l-1.4.8.3-1.6-1.1-1 1.5-.3zM15 8l.7 1.5 1.5.3-1.1 1 .3 1.6-1.4-.8-1.4.8.3-1.6-1.1-1 1.5-.3zM9 15c2 2 4 2 6 0"/>',
+  ex_grumpy: face+'<path d="M7 8l3 1.5M17 8l-3 1.5M9 16c2-1.5 4-1.5 6 0"/>',
+  c_dance: '<circle cx="12" cy="5" r="2"/><path d="M12 7v6l-3 7M12 13l4 7M8 10l4-1 4-3"/>', c_flip: '<path d="M4 12a8 8 0 1 1 8 8"/><path d="M12 20l-3-2 3-2"/>', c_mic: '<rect x="9" y="3" width="6" height="10" rx="3"/><path d="M6 11a6 6 0 0 0 12 0M12 17v4M9 21h6"/>', c_rain: '<ellipse cx="12" cy="6" rx="6" ry="2.5"/><path d="M7 12v.01M12 14v.01M17 12v.01M9 18v.01M15 19v.01"/>'
+}; var suit = '<path d="M8 3l4 3 4-3 4 4-3 3v11H7V10L4 7z"/>';
+window.FELT_SHOP.ITEMS.forEach(function(it){ if(it.slot==='suit') ic[it.id] = suit; }); Object.assign(PROP_SVG, ic); })();
