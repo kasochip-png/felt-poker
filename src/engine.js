@@ -1335,8 +1335,13 @@ function ibFresh(st){ st.deck = shuffle(buildDeck(1)); logMsg(st, 'Fresh deck sh
 // the deck is only ever reshuffled before the two posts are dealt, so the middle card always comes from the same deck the odds were shown for
 function ibDraw(st){ if(!st.deck || !st.deck.length) ibFresh(st); return st.deck.pop(); }
 function ibSeed(st){ var a = st.settings.ante||10; if((st.pot||0) < a*IB_SEEDX){ st.house = (st.house||0) - (a*IB_SEEDX - (st.pot||0)); st.pot = a*IB_SEEDX; } }
+// idea #83: host rule anteUp doubles the ante every 10 rounds, up to 8 times the starting ante (casual tables only)
+var IB_ANTE_EVERY = 10, IB_ANTE_CAPX = 8;
+function ibAnteNow(st){ var a = st.settings.ante||10; if(!st.settings.anteUp || st.settings.comp) return a; return a*Math.min(IB_ANTE_CAPX, Math.pow(2, Math.floor(Math.max(0,(st.round||1)-1)/IB_ANTE_EVERY))); }
 function ibAnte(st){
-  var a = st.settings.ante||10, n=0, paid=[];
+  var a = ibAnteNow(st), n=0, paid=[];
+  if(a !== (st.ibAnteWas||st.settings.ante||10) && st.settings.anteUp) logMsg(st, 'Round '+(st.round||1)+': the ante goes up to '+fmt(a)+'.');
+  st.ibAnteWas = a;
   st.seats.forEach(function(s, i){
     if(!s || s.sittingOut) return;
     if(s.stack < a){ if(!s.bot){ s.sittingOut = true; logMsg(st, seatName(st,i)+' is out of chips for the ante.'); } return; }
@@ -1353,7 +1358,7 @@ function ibStart(st, now){
   if(st.phase!=='lobby') return {error:'Already started.'};
   applySeatChanges(st, now);
   if(ibActive(st).length<2) return {error:'In-Between needs at least two players.'};
-  st.pot = st.pot||0; st.round = 1; st.handNumber = 0; st.dealerSeat = -1;
+  st.pot = st.pot||0; st.round = 1; st.handNumber = 0; st.dealerSeat = -1; st.ibAnteWas = 0;
   ibSeed(st); ibAnte(st);
   ibTurn(st, ibActive(st)[0], now);
   return {state:st};
@@ -1480,7 +1485,7 @@ function ibBotDecide(st, i, rnd){
 }
 
 return {
-  RAISE_CAP:RAISE_CAP, IB_SEATS:IB_SEATS, ibStart:ibStart, ibTurn:ibTurn, ibOdds:ibOdds, ibLegal:ibLegal, ibAct:ibAct, ibNext:ibNext, ibTimeout:ibTimeout, ibDouble:ibDouble, ibDoubleOk:ibDoubleOk, ibBotDecide:ibBotDecide, ibActive:ibActive,
+  RAISE_CAP:RAISE_CAP, IB_SEATS:IB_SEATS, ibStart:ibStart, ibTurn:ibTurn, ibOdds:ibOdds, ibLegal:ibLegal, ibAct:ibAct, ibNext:ibNext, ibTimeout:ibTimeout, ibDouble:ibDouble, ibDoubleOk:ibDoubleOk, ibAnteNow:ibAnteNow, ibAnte:ibAnte, IB_ANTE_EVERY:IB_ANTE_EVERY, ibBotDecide:ibBotDecide, ibActive:ibActive,
   PROS:PROS, proOf:proOf, SKILLS:SKILLS, SKILL_P:SKILL_P, prePct:prePct, equityVsRanges:equityVsRanges, drawOuts:drawOuts, outsHelp:outsHelp, readOf:readOf, skillOf:skillOf, pickSkill:pickSkill, cycleSkill:cycleSkill, normLevel:normLevel, randInt:randInt, rand:rand, bjBotMove:bjBotMove,
   SUITS:SUITS, SUIT_SYMBOL:SUIT_SYMBOL, RANK_LABEL:RANK_LABEL, CATS:CATS, BOT_STYLES:BOT_STYLES,
   POKER_SEATS:POKER_SEATS, BJ_SEATS:BJ_SEATS,
