@@ -299,4 +299,13 @@ console.log('PULL TABS');
     if (k.win && k.win !== P.MULTS[k.rows[k.line][0]] * 10) bad++; }
   ok(bad === 0, 'every ticket shows exactly the win it pays (' + bad + ' bad)');
   near(P.rtp(), 0.91, 0, 'return set by the prize table'); near(back / (10 * M), 0.91, 0.015, 'return over ' + M + ' tickets'); near(hits / M, 0.3442, 0.005, 'share of tickets that win something'); }
+console.log('BLACKJACK BUST BONUS (side bet that the dealer busts, paid by the number of dealer cards)');
+for (const h17 of [false, true]) { let shoe = [], net = 0; const M = 300000, room = { settings: { h17 } };
+  const fresh = () => { shoe = FE.buildDeck(6); for (let i = shoe.length - 1; i > 0; i--) { const j = ri(i + 1); [shoe[i], shoe[j]] = [shoe[j], shoe[i]]; } };
+  fresh();
+  for (let t = 0; t < M; t++) { if (shoe.length < 80) fresh(); const cs = [shoe.pop(), shoe.pop()];
+    if (FE.bjValue(cs).total === 21) { net -= 1; continue; }
+    for (;;) { const v = FE.bjValue(cs); if (v.total < 17 || (h17 && v.total === 17 && v.soft)) cs.push(shoe.pop()); else break; }
+    const m = FE.bjValue(cs).total > 21 ? FE.bustMult(room, cs.length) : 0; net += m ? m : -1; }
+  near(-net / M, h17 ? 0.066 : 0.061, 0.015, 'Bust bonus house edge, dealer ' + (h17 ? 'hits' : 'stands on') + ' soft 17'); }
 console.log(fails ? '\n' + fails + ' FAILED' : '\nALL CHECKS PASSED'); process.exit(fails ? 1 : 0);

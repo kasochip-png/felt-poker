@@ -86,6 +86,24 @@ if(ch.phase==='playing'){
   var a1 = round(b, w, d18), a2 = round(b, w, d18), a3 = round(b, w, d18), a4 = round(b, w, d19), a5 = round(b, w, d20);
   ok(a1===1 && a2===2 && a3===3 && a4===3 && a5===0, 'blackjack win streak counts wins, keeps on a push and resets on a loss: '+[a1,a2,a3,a4,a5].join());
 })();
+// idea #91: Bust bonus side bet (casual tables only, paid by the number of cards in the dealer's bust hand)
+(function(){
+  var b = bjRoom(2); b.settings.bustBonus = true; b = FE.bjStartBetting(b,0).state;
+  ok(FE.bjSide(b, 0, 10).error, 'Bust bonus needs a main bet first');
+  FE.bjBet(b, 0, 20); ok(!FE.bjSide(b, 0, 20).error && b.seats[0].bjSide===20, 'Bust bonus up to the main bet');
+  ok(FE.bjSide(b, 0, 30).error, 'Bust bonus can’t be more than the main bet');
+  FE.bjReady(b, 0); var s0 = b.seats[0].stack; FE.bjDeal(b, 0);
+  if(b.phase==='playing' || b.phase==='dealer'){
+    ok(b.seats[0].stack===s0-40 && b.seats[0].bust && b.seats[0].bust.bet===20, 'deal takes the main bet and the Bust bonus');
+    b.seats.forEach(function(z){ if(z && z.hands) z.hands.forEach(function(hh){ hh.done=true; hh.result='bust'; hh.bj=false; }); });
+    b.dealer.cards = [C(10), C(6,'h'), C(2,'d'), C(3,'c'), C(9,'s')]; b.phase='dealer';
+    var before = b.seats[0].stack; FE.bjDealerStep(b, 0);
+    ok(b.phase==='settled' && b.seats[0].bust.mult===9 && b.seats[0].stack===before+200, 'dealer busts with 5 cards: Bust bonus pays 9 to 1 even when every player busted ('+b.seats[0].bust.mult+')');
+  }
+  var c = bjRoom(2); c = FE.bjStartBetting(c,0).state; FE.bjBet(c, 0, 20); ok(FE.bjSide(c, 0, 10).error, 'no Bust bonus unless the host turns it on');
+  var d = bjRoom(2); d.settings.bustBonus = true; d.settings.comp = true; d = FE.bjStartBetting(d,0).state; FE.bjBet(d, 0, 20); ok(FE.bjSide(d, 0, 10).error, 'no Bust bonus on competitive tables');
+  ok(FE.bustMult({settings:{h17:false}}, 9)===250 && FE.bustMult({settings:{h17:true}}, 6)===40, 'Bust bonus pay tables (stands 17 and hits soft 17)');
+})();
 function ibPost(mercy){
   var M = FE.freshRoom('inbetween','IB','h0','P0',{startingStack:1000, ante:10, mercy:mercy},0);
   M.seats[1]=FE.newSeat({id:'h1',name:'P1',stack:1000}); FE.ibStart(M,0);
