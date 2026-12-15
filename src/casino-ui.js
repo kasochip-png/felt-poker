@@ -1709,23 +1709,34 @@ document.addEventListener('click', function(e){
 });
 
 /* ---------- More games: one menu tile for the quick bank games, so the Menu stays short ---------- */
+/* idea #194: the games you played last show first */
+function gmTiles(){ return [
+  ['hilo', '<button data-c="hilo">'+ICO.cards+'<b>Hi-Lo</b><small>Higher or lower · cash out any time</small></button>'],
+  ['baccarat', '<button data-c="baccarat">'+ICO.cards+'<b>Baccarat</b><small>Player, Banker or Tie</small></button>'],
+  ['vpoker', '<button data-c="vpoker">'+ICO.cards+'<b>Video Poker</b><small>Jacks or Better · hold and draw</small></button>'],
+  ['reddog', '<button data-c="reddog">'+ICO.cards+'<b>Red Dog</b><small>Will the next card land in between?</small></button>'],
+  ['plinko', '<button data-c="plinko">'+ICO.cards+'<b>Plinko</b><small>Drop a chip · up to 290×</small></button>'],
+  ['scratch', '<button data-c="scratch">'+ICO.cards+'<b>Scratch-offs</b><small>Match three · up to 500×</small></button>'],
+  ['sicbo', '<button data-c="sicbo">'+ICO.cards+'<b>Sic Bo</b><small>Three dice · Big, Small, totals</small></button>'],
+  ['tcp', '<button data-c="tcp">'+ICO.cards+'<b>Three Card Poker</b><small>Beat the dealer’s three cards · Pair Plus</small></button>'],
+  ['crash', '<button data-c="crash">'+ICO.cards+'<b>Crash</b><small>Cash out before the rocket crashes</small></button>'],
+  ['uth', '<button data-c="uth">'+ICO.cards+'<b>Ultimate Hold’em</b><small>Hold’em against the dealer · Trips</small></button>'],
+  ['lir', '<button data-c="lir">'+ICO.cards+'<b>Let It Ride</b><small>Three bets · pull two back or ride</small></button>'],
+  ['keno', '<button data-c="keno">'+ICO.cards+'<b>Keno</b><small>Pick up to 10 of 80 · 20 drawn</small></button>'],
+  ['war', '<button data-c="war">'+ICO.cards+'<b>Casino War</b><small>High card wins · chips from your bank</small></button>']
+]; }
 function gamesHTML(){
-  var h = '<h3>More games</h3><p class="hint">Quick games against the house, played with chips from your bank.</p><div class="czmenu tiles">';
-  h += '<button data-c="hilo">'+ICO.cards+'<b>Hi-Lo</b><small>Higher or lower · cash out any time</small></button>';
-  h += '<button data-c="baccarat">'+ICO.cards+'<b>Baccarat</b><small>Player, Banker or Tie</small></button>';
-  h += '<button data-c="vpoker">'+ICO.cards+'<b>Video Poker</b><small>Jacks or Better · hold and draw</small></button>';
-  h += '<button data-c="reddog">'+ICO.cards+'<b>Red Dog</b><small>Will the next card land in between?</small></button>';
-  h += '<button data-c="plinko">'+ICO.cards+'<b>Plinko</b><small>Drop a chip · up to 290×</small></button>';
-  h += '<button data-c="scratch">'+ICO.cards+'<b>Scratch-offs</b><small>Match three · up to 500×</small></button>';
-  h += '<button data-c="sicbo">'+ICO.cards+'<b>Sic Bo</b><small>Three dice · Big, Small, totals</small></button>';
-  h += '<button data-c="tcp">'+ICO.cards+'<b>Three Card Poker</b><small>Beat the dealer’s three cards · Pair Plus</small></button>';
-  h += '<button data-c="crash">'+ICO.cards+'<b>Crash</b><small>Cash out before the rocket crashes</small></button>';
-  h += '<button data-c="uth">'+ICO.cards+'<b>Ultimate Hold’em</b><small>Hold’em against the dealer · Trips</small></button>';
-  h += '<button data-c="lir">'+ICO.cards+'<b>Let It Ride</b><small>Three bets · pull two back or ride</small></button>';
-  h += '<button data-c="keno">'+ICO.cards+'<b>Keno</b><small>Pick up to 10 of 80 · 20 drawn</small></button>';
-  h += '<button data-c="war">'+ICO.cards+'<b>Casino War</b><small>High card wins · chips from your bank</small></button>';
+  var rec = (PREF.recentGames||[]).filter(function(c){ return gmTiles().some(function(t){ return t[0]===c; }); }).slice(0,3);
+  var order = rec.map(function(c){ return gmTiles().filter(function(t){ return t[0]===c; })[0]; }).concat(gmTiles().filter(function(t){ return rec.indexOf(t[0])<0; }));
+  var h = '<h3>More games</h3><p class="hint">Quick games against the house, played with chips from your bank.'+(rec.length?' Your recent games are first.':'')+'</p><div class="czmenu tiles">';
+  order.forEach(function(t, k){ h += k<rec.length ? t[1].replace('<button ', '<button class="gmrecent" ') : t[1]; });
   return h + '</div><div class="cbtns"><button class="btn ghost" data-c="close">Close</button></div>';
 }
+document.addEventListener('click', function(e){
+  var b = e.target && e.target.closest && e.target.closest('.czmenu.tiles button[data-c]'); if(!b) return;
+  var c = b.getAttribute('data-c'); if(!gmTiles().some(function(t){ return t[0]===c; })) return;
+  PREF.recentGames = [c].concat((PREF.recentGames||[]).filter(function(x){ return x!==c; })).slice(0,5); savePref();
+}, true);
 
 /* ---------- Practice (ideas #76 and #70): card-counting trainer and a "who wins?" quiz. Free, no chips, this device only ---------- */
 /* idea #56: a starting-hand chart for opening raises at a 6-handed table, by seat */

@@ -76,6 +76,7 @@ Kason's top complaints were done first. "#N" below is the bug number in the game
 - Boutique wish list (#175): when you preview an item you don't own, a ☆ Wish list button sits next to Buy; wished items show a ★ by their price. When your bank first covers a wished item you get one toast (again only if you dip below and climb back). Kept on this device in PREF.wish; friends can't see it yet, which the idea also asked for.
 - Blackjack hot streak (#92): after 3 winning hands in a row a seat glows and shows a 🔥 count. A push keeps the streak, a loss ends it (engine.js bjSettle sets stats.streak; test in test-fixes.js). No glow animation in lite mode.
 - UI size (#233): Settings > Size picks Smaller, Normal, Bigger or Biggest (CSS zoom on the page, saved in PREF.uiScale). Normal changes nothing. Needs a browser check at the other sizes: the 3D casino clicks, the joystick and the popover placed from getBoundingClientRect (casino-ui.js around line 1085) may land off with zoom on.
+- Recently played (#194): the More games menu puts your last 3 games first with a gold outline (PREF.recentGames, this device only). Tiles now live in gmTiles() in casino-ui.js, so add new games there.
 - Still to do from the list: the rest, and a real browser pass on everything above.
 
 ## What's left for the Poker threads
