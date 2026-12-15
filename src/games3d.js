@@ -6,8 +6,8 @@
    Move a piece by editing NG5 below: x, z are its center; everything faces the front doors (+z).
    ===================================================================================================== */
 const NG5 = [
-  { game: 'baccarat', x: -11.2, z: 9.0 },
-  { game: 'sicbo', x: -11.2, z: 15.6 },
+  { game: 'baccarat', x: -14.0, z: 9.0 },
+  { game: 'sicbo', x: -14.0, z: 15.6 },
   { game: 'plinko', x: 6.6, z: 7.6 },
   { game: 'crash', x: 8.4, z: 7.6 },
   { game: 'hilo', x: 10.2, z: 7.6 },
@@ -16,7 +16,7 @@ const NG5 = [
   { game: 'vpoker', x: 6.4, z: 15.4, n: 0 }, { game: 'vpoker', x: 7.9, z: 15.4, n: 1 }, { game: 'vpoker', x: 9.4, z: 15.4, n: 2 }, { game: 'vpoker', x: 10.9, z: 15.4, n: 3 },
   { game: 'six', x: 14.6, z: 15.0 }
 ];
-const NG5_SIGNS = [['BACCARAT  ·  SIC BO', -11.2, 12.4, '#ff9f6b'], ['ARCADE  ·  NEW GAMES', 10.4, 11.6, '#7fd6ff']];
+const NG5_SIGNS = [['BACCARAT  ·  SIC BO', -14.0, 12.4, '#ff9f6b'], ['ARCADE  ·  NEW GAMES', 10.4, 11.6, '#7fd6ff']];
 STAND.ng = [0, 2.1];
 const NG_TITLE = { baccarat: 'BACCARAT', sicbo: 'SIC BO', plinko: 'PLINKO', crash: 'CRASH', hilo: 'HI-LO', keno: 'KENO', scratch: 'SCRATCH-OFFS', vpoker: 'VIDEO POKER', six: 'MONEY WHEEL' };
 const NG_COL = { plinko: '#ff6b9d', crash: '#ffb02e', hilo: '#3ddc84', keno: '#5fb0ff', scratch: '#c38cff', vpoker: '#ffe46b' };
@@ -48,7 +48,7 @@ function bacLayoutTex() {
   });
 }
 function ngBaccarat(L) {
-  const g = ngGroup(L), P = g.userData.P, W = 4.8, D = 2.5;
+  const g = ngGroup(L), P = g.userData.P, W = 4.3, D = 2.4;
   decal(M.contact, L.x, L.z, W + 2.2, D + 2.2);
   const shape = new THREE.Shape(); shape.moveTo(-W / 2, -D / 2 + 0.3); shape.lineTo(W / 2, -D / 2 + 0.3); shape.absarc(0, -D / 2 + 0.3 - 0.0, W / 2, 0, Math.PI, false);
   // a D-shaped (half-moon) top: straight dealer edge at the back, the round edge toward the players
@@ -100,7 +100,7 @@ function sbLayoutTex() {
   });
 }
 function ngSicbo(L) {
-  const g = ngGroup(L), P = g.userData.P, W = 3.8, D = 2.0;
+  const g = ngGroup(L), P = g.userData.P, W = 3.6, D = 2.0;
   decal(M.contact, L.x, L.z, W + 2, D + 2);
   const body = new THREE.Mesh(new RoundedBoxGeometry(W, 0.8, D, 4, 0.12), M.wood); body.position.y = 0.5; g.add(body);
   const cloth = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.3, D - 0.5), new THREE.MeshStandardMaterial({ roughness: 0.9, map: sbLayoutTex() })); cloth.rotation.x = -Math.PI / 2; cloth.position.set(0, 0.905, 0.1); g.add(cloth);
@@ -120,7 +120,7 @@ function ngSicbo(L) {
   });
   chipStack(P, -1.2, 0.35, 5, 3, 0.92); chipStack(P, 1.0, 0.5, 3, 4, 0.92); chipStack(P, 0.2, 0.6, 4, 1, 0.92);
   g.userData.seats = []; g.userData.dealer = [0, -1.5];
-  for (let i = 0; i < 4; i++) { const cx = -1.35 + i * 0.9; chair(P, cx, 1.55, Math.PI); g.userData.seats.push([cx, 1.55]); }
+  for (let i = 0; i < 4; i++) { const cx = -1.3 + i * 0.87; chair(P, cx, 1.55, Math.PI); g.userData.seats.push([cx, 1.55]); }
   hoverRing(g, W / 2 + 1.0, D / 2 + 1.2); decal(M.pool, L.x, L.z, 7, 5, 0.005);
   shadowy(g); return g;
 }
@@ -270,5 +270,5 @@ function ngFloor5() {
     const o = L.game === 'baccarat' ? ngBaccarat(L) : L.game === 'sicbo' ? ngSicbo(L) : L.game === 'vpoker' ? ngVideoPoker(L) : L.game === 'six' ? ngSix(L) : ngCabinet(L);
     if (o.userData.dealer) { const [dx, dz] = o.userData.dealer, w = new THREE.Vector3(dx, 0, dz).applyMatrix4(o.userData.P), d = avatar({ body: 'b_tux' }, { dealer: true }); d.position.set(w.x, 0, w.z); d.scale.setScalar(1.05); add(d); }
   }
-  for (const [txt, x, z, col] of NG5_SIGNS) sign(txt, x, 5.4, z, col, 8.4, 0);
+  for (const [txt, x, z, col] of NG5_SIGNS) { const m = new THREE.Mesh(new THREE.PlaneGeometry(6, 0.9), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel(txt, col, 1024, 154) })); m.position.set(x, 4.6, z); add(m); const bk = m.clone(); bk.rotation.y = Math.PI; bk.position.z -= 0.02; add(bk); }
 }
