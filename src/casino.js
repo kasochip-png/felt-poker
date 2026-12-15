@@ -182,6 +182,7 @@ function mats() {
   M.chips = cc.map(c => [new THREE.MeshStandardMaterial({ map: chipSideTex(c), roughness: 0.45 }), new THREE.MeshStandardMaterial({ map: chipFaceTex(c), roughness: 0.4 }), new THREE.MeshStandardMaterial({ map: chipFaceTex(c), roughness: 0.4 })]);
   M.cardBack = new THREE.MeshStandardMaterial({ map: canvasTex(128, 180, (g, w, h) => { g.fillStyle = '#fbfaf6'; g.fillRect(0, 0, w, h); g.fillStyle = '#8e1b22'; g.fillRect(8, 8, w - 16, h - 16); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2; for (let i = -h; i < w + h; i += 10) { g.beginPath(); g.moveTo(i, 8); g.lineTo(i + h, h); g.stroke(); } }), roughness: 0.5 });
   M.cardGeo = new RoundedBoxGeometry(0.25, 0.006, 0.35, 2, 0.02);
+  furnish5(M);   // graphics pass: leather grain, cloth weave, wood grain
 }
 const add = (o, parent) => { (parent || scene).add(o); return o; };
 function shadowy(o) { if (!lite) o.traverse(x => { if (x.isMesh) { x.castShadow = true; x.receiveShadow = true; } }); return o; }
@@ -233,6 +234,7 @@ function card(parent, x, z, ry, faceUp, y) {
   c.position.set(x, (y || 1.0) + 0.006, z); c.rotation.y = ry; c.userData.prop = true; pg.add(c); return c;
 }
 function chair(P, x, z, ry) {
+  return chair5(P, x, z, ry);   // graphics pass: the detailed swivel chair (instanced, so it costs about the same)
   const C = P.clone().multiply(M4(x, 0, z, 0, ry, 0));
   const part = (k, geo, mat, m) => inst(k, geo, mat, C.clone().multiply(m));
   part('chSeat', () => new THREE.CylinderGeometry(0.42, 0.38, 0.2, 28), M.chair, M4(0, 0.82, 0));
@@ -1664,6 +1666,7 @@ function build() {
   // the room itself (walls, floor trim, pillars, lamps, decals) never moves: fold its loose parts into a few big meshes
   { const st = new THREE.Group(); st.userData.statics = true; const loose = scene.children.filter(o => o.isMesh && !o.isInstancedMesh && !o.userData.dyn && !o.renderOrder && o !== me && !Array.isArray(o.material) && !picks.includes(o));
     for (const o of loose) { scene.remove(o); st.add(o); } scene.add(st); mergeStatic(st); }
+  if (G5ON) envCapture5();   // the casino reflects itself (graphics pass)
   home = homePose(); cam.fov = home.fov; cam.updateProjectionMatrix(); cam.position.copy(home.pos); lookNow.copy(home.look); cam.lookAt(lookNow);
   if (!lite) { composer = new EffectComposer(R); composer.addPass(new RenderPass(scene, cam)); bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), T.bloom[0], T.bloom[1], T.bloom[2]); composer.addPass(bloom); composer.addPass(new OutputPass()); }
   else composer = null;

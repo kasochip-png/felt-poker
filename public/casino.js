@@ -182,6 +182,7 @@ function mats() {
   M.chips = cc.map(c => [new THREE.MeshStandardMaterial({ map: chipSideTex(c), roughness: 0.45 }), new THREE.MeshStandardMaterial({ map: chipFaceTex(c), roughness: 0.4 }), new THREE.MeshStandardMaterial({ map: chipFaceTex(c), roughness: 0.4 })]);
   M.cardBack = new THREE.MeshStandardMaterial({ map: canvasTex(128, 180, (g, w, h) => { g.fillStyle = '#fbfaf6'; g.fillRect(0, 0, w, h); g.fillStyle = '#8e1b22'; g.fillRect(8, 8, w - 16, h - 16); g.strokeStyle = 'rgba(255,255,255,.35)'; g.lineWidth = 2; for (let i = -h; i < w + h; i += 10) { g.beginPath(); g.moveTo(i, 8); g.lineTo(i + h, h); g.stroke(); } }), roughness: 0.5 });
   M.cardGeo = new RoundedBoxGeometry(0.25, 0.006, 0.35, 2, 0.02);
+  furnish5(M);   // graphics pass: leather grain, cloth weave, wood grain
 }
 const add = (o, parent) => { (parent || scene).add(o); return o; };
 function shadowy(o) { if (!lite) o.traverse(x => { if (x.isMesh) { x.castShadow = true; x.receiveShadow = true; } }); return o; }
@@ -233,6 +234,7 @@ function card(parent, x, z, ry, faceUp, y) {
   c.position.set(x, (y || 1.0) + 0.006, z); c.rotation.y = ry; c.userData.prop = true; pg.add(c); return c;
 }
 function chair(P, x, z, ry) {
+  return chair5(P, x, z, ry);   // graphics pass: the detailed swivel chair (instanced, so it costs about the same)
   const C = P.clone().multiply(M4(x, 0, z, 0, ry, 0));
   const part = (k, geo, mat, m) => inst(k, geo, mat, C.clone().multiply(m));
   part('chSeat', () => new THREE.CylinderGeometry(0.42, 0.38, 0.2, 28), M.chair, M4(0, 0.82, 0));
@@ -1664,6 +1666,7 @@ function build() {
   // the room itself (walls, floor trim, pillars, lamps, decals) never moves: fold its loose parts into a few big meshes
   { const st = new THREE.Group(); st.userData.statics = true; const loose = scene.children.filter(o => o.isMesh && !o.isInstancedMesh && !o.userData.dyn && !o.renderOrder && o !== me && !Array.isArray(o.material) && !picks.includes(o));
     for (const o of loose) { scene.remove(o); st.add(o); } scene.add(st); mergeStatic(st); }
+  if (G5ON) envCapture5();   // the casino reflects itself (graphics pass)
   home = homePose(); cam.fov = home.fov; cam.updateProjectionMatrix(); cam.position.copy(home.pos); lookNow.copy(home.look); cam.lookAt(lookNow);
   if (!lite) { composer = new EffectComposer(R); composer.addPass(new RenderPass(scene, cam)); bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), T.bloom[0], T.bloom[1], T.bloom[2]); composer.addPass(bloom); composer.addPass(new OutputPass()); }
   else composer = null;
@@ -2449,33 +2452,256 @@ function mat5() {
 }
 const floorTexs = [];
 function floorTexOf(draw, rep, size) { const t = canvasTex(size || 512, size || 512, draw, rep); t.anisotropy = lite ? 4 : 16; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; floorTexs.push(t); return t; }
-// a classic patterned casino carpet: a repeating medallion on a rich ground (low contrast so it doesn't shimmer)
-function carpet5(base, a, b, rep) {
-  return floorTexOf((g, w, h) => {
-    g.fillStyle = base; g.fillRect(0, 0, w, h);
-    const s = w / 2;
-    for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) {
-      const cx = i * s + s / 2, cy = j * s + s / 2;
-      g.strokeStyle = a; g.lineWidth = 7; g.beginPath(); g.arc(cx, cy, s * 0.34, 0, Math.PI * 2); g.stroke();
-      g.lineWidth = 3; g.beginPath(); g.arc(cx, cy, s * 0.22, 0, Math.PI * 2); g.stroke();
-      g.fillStyle = b; for (let k = 0; k < 8; k++) { const an = k / 8 * Math.PI * 2; g.beginPath(); g.ellipse(cx + Math.cos(an) * s * 0.28, cy + Math.sin(an) * s * 0.28, s * 0.07, s * 0.035, an, 0, Math.PI * 2); g.fill(); }
-      g.fillStyle = a; g.beginPath(); g.arc(cx, cy, s * 0.06, 0, Math.PI * 2); g.fill();
-      g.strokeStyle = b; g.lineWidth = 2; g.beginPath(); g.moveTo(i * s, j * s + s / 2); g.lineTo(i * s + s / 2, j * s); g.lineTo(i * s + s, j * s + s / 2); g.lineTo(i * s + s / 2, j * s + s); g.closePath(); g.stroke();
-    }
-    noise(g, w, h, 9000, 0.05);
-  }, rep);
+// ---------- procedural surfaces (graphics pass): tileable noise, real veined marble, woven carpet, wood grain, normal maps ----------
+// Full detail on capable machines; light mode (Chromebooks) gets half-size maps and no normal maps, so it costs the same as before.
+const GFX5 = { cache: new Map(), aux: new WeakMap() };   // aux: texture -> { normal, rough } (kept off userData: clone() deep-copies that as JSON)
+const aux5 = t => { let a = GFX5.aux.get(t); if (!a) GFX5.aux.set(t, a = {}); return a; };
+function rng5(seed) { let s = (seed >>> 0) || 1; return () => (s = (Math.imul(s, 1664525) + 1013904223) >>> 0) / 4294967296; }
+// tileable value noise on an N x N lattice; returns f(u, v) for u, v in [0, 1)
+function vnoise5(N, seed) {
+  const r = rng5(seed), g = new Float32Array(N * N); for (let i = 0; i < g.length; i++) g[i] = r();
+  return (u, v) => {
+    const x = u * N, y = v * N, xi = Math.floor(x), yi = Math.floor(y); let fx = x - xi, fy = y - yi; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy);
+    const x0 = ((xi % N) + N) % N, y0 = ((yi % N) + N) % N, x1 = (x0 + 1) % N, y1 = (y0 + 1) % N;
+    const a = g[y0 * N + x0], b = g[y0 * N + x1], c = g[y1 * N + x0], d = g[y1 * N + x1];
+    return a + (b - a) * fx + ((c + (d - c) * fx) - (a + (b - a) * fx)) * fy;
+  };
 }
-function marble5(rep, light) {
-  return floorTexOf((g, w, h) => {
-    const gr = g.createLinearGradient(0, 0, w, h); gr.addColorStop(0, light ? '#d9d2c4' : '#7d7468'); gr.addColorStop(1, light ? '#c4bba9' : '#5e574d'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 50; i++) { g.strokeStyle = Math.random() < 0.3 ? `rgba(214,178,110,${0.12 + Math.random() * 0.15})` : `rgba(${light ? '120,110,96' : '230,224,210'},${0.05 + Math.random() * 0.1})`; g.lineWidth = 0.5 + Math.random() * 2; g.beginPath(); let x = Math.random() * w, y = Math.random() * h; g.moveTo(x, y); for (let k = 0; k < 6; k++) { x += (Math.random() - 0.4) * 90; y += (Math.random() - 0.5) * 60; g.lineTo(x, y); } g.stroke(); }
-    g.strokeStyle = light ? 'rgba(90,80,64,.35)' : 'rgba(40,34,28,.5)'; g.lineWidth = 2; g.strokeRect(1, 1, w - 2, h - 2);
-    noise(g, w, h, 8000, 0.03);
-  }, rep);
+function fbm5(seed, base, oct) { const ns = []; for (let o = 0; o < oct; o++) ns.push(vnoise5(base << o, seed + o * 977)); return (u, v) => { let s = 0, a = 0.5, t = 0; for (const n of ns) { s += n(u, v) * a; t += a; a *= 0.5; } return s / t; }; }
+const clamp01 = x => x < 0 ? 0 : x > 1 ? 1 : x;
+const hexRGB = h => { const n = typeof h === 'number' ? h : parseInt(String(h).replace('#', ''), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };   // sRGB bytes, as drawn on a canvas
+// turn a height field into a tangent-space normal map (wraps at the edges so it tiles)
+function normalTex5(H, w, h, strength) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), im = g.createImageData(w, h), d = im.data;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const l = H[y * w + (x - 1 + w) % w], r = H[y * w + (x + 1) % w], u = H[((y - 1 + h) % h) * w + x], dn = H[((y + 1) % h) * w + x];
+    let nx = (l - r) * strength, ny = (u - dn) * strength, nz = 1; const k = 1 / Math.hypot(nx, ny, nz); nx *= k; ny *= k; nz *= k;
+    const i = (y * w + x) * 4; d[i] = (nx * 0.5 + 0.5) * 255; d[i + 1] = (ny * 0.5 + 0.5) * 255; d[i + 2] = (nz * 0.5 + 0.5) * 255; d[i + 3] = 255;
+  }
+  g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t;
 }
+function greyTex5(V, w, h) {
+  const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'), im = g.createImageData(w, h), d = im.data;
+  for (let i = 0; i < w * h; i++) { const v = clamp01(V[i]) * 255; d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255; }
+  g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; return t;
+}
+function finishTex5(t) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = lite ? 4 : 16; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; floorTexs.push(t); return t; }
+// draw a motif at (x, y) and at its wrapped copies so the pattern tiles seamlessly
+function wrapAt5(w, h, x, y, fn) { for (const dx of [-w, 0, w]) for (const dy of [-h, 0, h]) fn(x + dx, y + dy); }
+
+// a woven casino carpet: scrolling vines, layered rosettes and a fine lattice on a mottled ground, with tufted pile
+function carpetPro5(base, a, b, seed) {
+  const key = 'c' + base + a + b + lite; if (GFX5.cache.has(key)) return GFX5.cache.get(key);
+  const S = lite ? 512 : 1024, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d');
+  const ca = new THREE.Color(a), cb = new THREE.Color(b), cbase = new THREE.Color(base);
+  const mix = (p, q, t) => '#' + p.clone().lerp(q, t).getHexString();
+  const dark = '#' + cbase.clone().multiplyScalar(0.62).getHexString(), mid = mix(cbase, cb, 0.55), gold = '#' + ca.getHexString(), goldDim = mix(ca, cbase, 0.45), soft = mix(cb, ca, 0.3);
+  g.fillStyle = base; g.fillRect(0, 0, S, S);
+  const u = S / 1024;
+  // background lattice of small diamonds
+  g.fillStyle = mix(cbase, cb, 0.35); for (let y = 0; y < S; y += 32 * u) for (let x = (y / (32 * u)) % 2 ? 16 * u : 0; x < S; x += 32 * u) { g.beginPath(); g.moveTo(x, y - 4 * u); g.lineTo(x + 4 * u, y); g.lineTo(x, y + 4 * u); g.lineTo(x - 4 * u, y); g.fill(); }
+  // big ogee frame: curved diamonds linking the rosettes
+  g.lineCap = 'round';
+  const ogee = (x, y, R, col, lw) => { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.moveTo(x, y - R); g.bezierCurveTo(x + R * 0.15, y - R * 0.45, x + R * 0.55, y - R * 0.15, x + R, y); g.bezierCurveTo(x + R * 0.55, y + R * 0.15, x + R * 0.15, y + R * 0.45, x, y + R); g.bezierCurveTo(x - R * 0.15, y + R * 0.45, x - R * 0.55, y + R * 0.15, x - R, y); g.bezierCurveTo(x - R * 0.55, y - R * 0.15, x - R * 0.15, y - R * 0.45, x, y - R); g.stroke(); };
+  wrapAt5(S, S, S / 2, S / 2, (x, y) => { ogee(x, y, S / 2, dark, 26 * u); ogee(x, y, S / 2, goldDim, 5 * u); });
+  // acanthus leaves: a curled leaf shape, filled then veined
+  const leaf = (x, y, ang, L, col, vein) => { g.save(); g.translate(x, y); g.rotate(ang); g.fillStyle = col; g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(L * 0.25, -L * 0.32, L * 0.75, -L * 0.36, L, -L * 0.05); g.bezierCurveTo(L * 0.8, L * 0.02, L * 0.92, L * 0.18, L * 0.7, L * 0.16); g.bezierCurveTo(L * 0.5, L * 0.22, L * 0.25, L * 0.16, 0, 0); g.fill(); g.strokeStyle = vein; g.lineWidth = 2 * u; g.beginPath(); g.moveTo(L * 0.05, -L * 0.02); g.quadraticCurveTo(L * 0.5, -L * 0.16, L * 0.95, -L * 0.06); g.stroke(); g.restore(); };
+  const rosette = (x, y, R) => {
+    for (let k = 0; k < 8; k++) leaf(x, y, k / 8 * Math.PI * 2 + 0.2, R * 1.5, mid, goldDim);
+    for (let ring = 0; ring < 3; ring++) { const rr = R * (0.85 - ring * 0.25), n = 10 - ring * 2; g.fillStyle = ring === 1 ? soft : ring === 2 ? gold : goldDim;
+      for (let k = 0; k < n; k++) { const an = (k + ring * 0.5) / n * Math.PI * 2; g.beginPath(); g.ellipse(x + Math.cos(an) * rr * 0.55, y + Math.sin(an) * rr * 0.55, rr * 0.42, rr * 0.2, an, 0, Math.PI * 2); g.fill(); } }
+    g.fillStyle = dark; g.beginPath(); g.arc(x, y, R * 0.18, 0, Math.PI * 2); g.fill(); g.fillStyle = gold; g.beginPath(); g.arc(x, y, R * 0.1, 0, Math.PI * 2); g.fill();
+  };
+  // tone-on-tone damask under everything: big soft leaves radiating from each medallion
+  const tone = mix(cbase, cb, 0.3), tone2 = mix(cbase, cb, 0.18);
+  for (const [cx, cy, L] of [[0, 0, 250], [S / 2, S / 2, 210]]) wrapAt5(S, S, cx, cy, (x, y) => { for (let k = 0; k < 8; k++) leaf(x, y, k / 8 * Math.PI * 2 + Math.PI / 8, L * u, k % 2 ? tone : tone2, tone); });
+  for (const [cx, cy] of [[S / 2, 0], [0, S / 2]]) wrapAt5(S, S, cx, cy, (x, y) => { for (let k = 0; k < 4; k++) leaf(x, y, k * Math.PI / 2, 120 * u, tone2, tone); });
+  wrapAt5(S, S, S / 2, S / 2, (x, y) => { ogee(x, y, S / 2, dark, 22 * u); ogee(x, y, S / 2, goldDim, 5 * u); });
+  wrapAt5(S, S, 0, 0, (x, y) => rosette(x, y, 120 * u)); wrapAt5(S, S, S / 2, S / 2, (x, y) => rosette(x, y, 92 * u));
+  // scrolling vines with small blossoms between the rosettes
+  const r = rng5(seed || 7);
+  for (const [cx, cy] of [[S / 2, 0], [0, S / 2]]) wrapAt5(S, S, cx, cy, (x, y) => {
+    g.strokeStyle = goldDim; g.lineWidth = 4 * u;
+    for (let k = 0; k < 4; k++) { const an = k * Math.PI / 2 + Math.PI / 4; g.beginPath(); g.moveTo(x, y); const ex = x + Math.cos(an) * 150 * u, ey = y + Math.sin(an) * 150 * u; g.bezierCurveTo(x + Math.cos(an + 0.9) * 80 * u, y + Math.sin(an + 0.9) * 80 * u, ex + Math.cos(an - 1.4) * 60 * u, ey + Math.sin(an - 1.4) * 60 * u, ex, ey); g.stroke();
+      leaf(ex, ey, an + 2.2, 46 * u, mid, gold); leaf(x + Math.cos(an) * 70 * u, y + Math.sin(an) * 70 * u, an - 1.1, 38 * u, mid, goldDim);
+      g.fillStyle = gold; for (let j = 0; j < 5; j++) { const t = j / 5 * Math.PI * 2; g.beginPath(); g.arc(ex + Math.cos(t) * 9 * u, ey + Math.sin(t) * 9 * u, 5 * u, 0, Math.PI * 2); g.fill(); } }
+    g.fillStyle = soft; g.beginPath(); g.arc(x, y, 18 * u, 0, Math.PI * 2); g.fill(); g.fillStyle = dark; g.beginPath(); g.arc(x, y, 8 * u, 0, Math.PI * 2); g.fill();
+  });
+  void r;
+  // mottle and tufted pile, per pixel; the pile also becomes a soft normal map
+  const im = g.getImageData(0, 0, S, S), d = im.data, mot = fbm5(seed || 3, 4, 4), H = lite ? null : new Float32Array(S * S), rr = rng5((seed || 3) * 31);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const i = y * S + x, m = 0.86 + mot(x / S, y / S) * 0.28, tuft = ((x >> 1) + (y >> 1)) & 1 ? 1.0 : 0.94, f = m * tuft * (0.93 + rr() * 0.14), o = i * 4;
+    const lum = (d[o] + d[o + 1] + d[o + 2]) / 765;
+    d[o] = Math.min(255, d[o] * f); d[o + 1] = Math.min(255, d[o + 1] * f); d[o + 2] = Math.min(255, d[o + 2] * f);
+    if (H) H[i] = tuft * 0.6 + rr() * 0.4 + lum * 0.8;
+  }
+  g.putImageData(im, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; finishTex5(t);
+  if (H) aux5(t).normal = normalTex5(H, S, S, 1.2);
+  aux5(t).tile = 0.62;   // a real casino carpet repeats about every 2 m
+  GFX5.cache.set(key, t); return t;
+}
+
+// polished marble tiles: cloudy stone with sparse branching veins (ridged noise), every tile cut from a different part of the block, fine grout
+// kind: 'crema' (warm cream, the racetrack), 'calacatta' (bright white, gold-grey veins), 'nero' (black, white veins)
+function marblePro5(kind, tiles) {
+  const key = 'm' + kind + tiles + lite; if (GFX5.cache.has(key)) return GFX5.cache.get(key);
+  const S = lite ? 512 : 1024, N = tiles || 2, ts = S / N, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), im = g.createImageData(S, S), d = im.data;
+  const P = { crema: { a: '#c9b494', b: '#e4d6bd', v: '#9c7f58', v2: '#f7efe0' }, calacatta: { a: '#e6e1d8', b: '#f7f4ee', v: '#8d8376', v2: '#c9a66a' }, nero: { a: '#141416', b: '#25252b', v: '#e8e4dc', v2: '#8a7a5a' } }[kind] || {};
+  const A = hexRGB(P.a), B = hexRGB(P.b), V = hexRGB(P.v), V2 = hexRGB(P.v2);
+  const warp = fbm5(11, 3, 4), ridge = fbm5(17, 2, 5), ridge2 = fbm5(29, 3, 5), cloud = fbm5(23, 3, 5), mask = fbm5(37, 2, 3), mask2 = fbm5(43, 2, 3);
+  const H = lite ? null : new Float32Array(S * S), Rg = lite ? null : new Float32Array(S * S), grout = Math.max(1.5, S / 512 * 1.6);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const tx = Math.floor(x / ts), ty = Math.floor(y / ts), lx = (x - tx * ts) / ts, ly = (y - ty * ts) / ts, ti = tx * 7 + ty * 13;
+    // each tile samples its own window of the block, stretched along a vein direction
+    let u = (lx * 0.42 + ti * 0.173) % 1, v = (ly * 0.42 + ti * 0.311) % 1;
+    const w = warp(u, v); u = (u + w * 0.18) % 1; v = (v + w * 0.12) % 1;
+    const r1 = 1 - Math.abs(ridge(u, v * 0.6) * 2 - 1), r2 = 1 - Math.abs(ridge2(v, u) * 2 - 1);
+    const m = mask(u, v), vein = Math.pow(r1, 22) * clamp01((m - 0.3) * 3), vein2 = Math.pow(r2, 45) * clamp01((mask2(u, v) - 0.38) * 3) * 0.6;
+    const base = cloud(u, v), o = (y * S + x) * 4;
+    let rr = A[0] + (B[0] - A[0]) * base, gg = A[1] + (B[1] - A[1]) * base, bb = A[2] + (B[2] - A[2]) * base;
+    const k1 = clamp01(vein * 0.85), k2 = clamp01(vein2);
+    rr += (V[0] - rr) * k1; gg += (V[1] - gg) * k1; bb += (V[2] - bb) * k1; rr += (V2[0] - rr) * k2; gg += (V2[1] - gg) * k2; bb += (V2[2] - bb) * k2;
+    const ex = Math.min(x - tx * ts, (tx + 1) * ts - 1 - x, y - ty * ts, (ty + 1) * ts - 1 - y), inG = ex < grout;
+    if (inG) { rr *= 0.6; gg *= 0.58; bb *= 0.55; }
+    d[o] = rr; d[o + 1] = gg; d[o + 2] = bb; d[o + 3] = 255;
+    if (H) { const i = y * S + x; H[i] = inG ? 0 : Math.min(1, ex / (grout * 2)); Rg[i] = inG ? 0.9 : 0.1 + (1 - base) * 0.1 + k1 * 0.08; }
+  }
+  g.putImageData(im, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; finishTex5(t);
+  if (H) { aux5(t).normal = normalTex5(H, S, S, 2.5); aux5(t).rough = greyTex5(Rg, S, S); }
+  GFX5.cache.set(key, t); return t;
+}
+
+// walnut wall panels: book-matched grain in raised panels with a moulded frame, dado rail and dark base
+function wallPro5(col, trim) {
+  const key = 'w' + col + trim + lite; if (GFX5.cache.has(key)) return GFX5.cache.get(key);
+  const W = lite ? 512 : 1024, Hh = W / 2, c = document.createElement('canvas'); c.width = W; c.height = Hh; const g = c.getContext('2d'), im = g.createImageData(W, Hh), d = im.data;
+  const C = hexRGB(col), T2 = hexRGB('#' + new THREE.Color(trim).getHexString()), grain = fbm5(5, 4, 5), ring = fbm5(9, 8, 3);
+  const H = lite ? null : new Float32Array(W * Hh), pw = W / 4;   // four panels across
+  const dado = 0.8, base = 0.86, top = 0.06;
+  for (let y = 0; y < Hh; y++) for (let x = 0; x < W; x++) {
+    const fy = y / Hh, px = Math.floor(x / pw), lx = (x - px * pw) / pw, mx = px % 2 ? 1 - lx : lx;   // mirrored (book-matched)
+    const gr = grain(mx * 0.25, fy * 0.06 + px * 0.21), rg = Math.sin((mx * 30 + gr * 18 + ring(mx * 0.3, fy * 0.3) * 6) * Math.PI);
+    let f = 0.78 + gr * 0.35 + rg * 0.06; let h = 0.5;
+    // panel frame: inset rectangle with a bevel
+    const inP = fy > top + 0.04 && fy < dado - 0.05, ex = Math.min(lx - 0.07, 0.93 - lx) * pw, ey = Math.min((fy - top - 0.06) * Hh, (dado - 0.07 - fy) * Hh), e = Math.min(ex, ey);
+    if (inP && e > 0) { h = 0.5 + Math.min(1, e / 10) * 0.35; if (e < 3) f *= 1.18; }
+    else if (inP && e > -5) { h = 0.3; f *= 0.6; }
+    if (lx < 0.008 || lx > 0.992) { f *= 0.45; h = 0.1; }
+    let rr = C[0] * f, gg = C[1] * f, bb = C[2] * f;
+    if (fy > base) { rr *= 0.42; gg *= 0.42; bb *= 0.42; h = 0.6; }
+    if (Math.abs(fy - base) < 0.008 || Math.abs(fy - dado) < 0.006 || Math.abs(fy - top) < 0.005) { rr = T2[0] * 0.9; gg = T2[1] * 0.9; bb = T2[2] * 0.9; h = 0.9; }
+    const o = (y * W + x) * 4; d[o] = Math.min(255, rr); d[o + 1] = Math.min(255, gg); d[o + 2] = Math.min(255, bb); d[o + 3] = 255; if (H) H[y * W + x] = h + gr * 0.04;
+  }
+  g.putImageData(im, 0, 0);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = lite ? 2 : 8;
+  if (H) { aux5(t).normal = normalTex5(H, W, Hh, 3); aux5(t).normal.wrapT = THREE.ClampToEdgeWrapping; }
+  GFX5.cache.set(key, t); return t;
+}
+// material from a library texture, carrying its normal and roughness maps at the same tiling (Standard unless clearcoat is asked for)
+function surfMat5(tex, w, d, tile, opt) {
+  tile *= (GFX5.aux.get(tex) || {}).tile || 1;
+  const rep = (src) => { if (!src) return null; const t = src.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(w / tile, d / tile); return t; };
+  const o = Object.assign({ map: rep(tex), roughness: 0.9 }, opt || {}), a = GFX5.aux.get(tex) || {}, nm = rep(a.normal), rm = rep(a.rough);
+  if (nm) { o.normalMap = nm; o.normalScale = new THREE.Vector2(o.nScale || 0.6, o.nScale || 0.6); }
+  if (rm) { o.roughnessMap = rm; o.roughness = 1; }
+  delete o.nScale;
+  return (o.clearcoat && !lite) ? new THREE.MeshPhysicalMaterial(o) : (delete o.clearcoat, delete o.clearcoatRoughness, new THREE.MeshStandardMaterial(o));
+}
+
+// shared fine-surface maps for furniture: leather grain, wood grain, cloth weave (normal maps only on full detail)
+function leatherNormal5() {
+  if (lite) return null; if (GFX5.leather) return GFX5.leather;
+  const S = 512, H = new Float32Array(S * S), n1 = vnoise5(96, 3), n2 = fbm5(5, 24, 3);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const u = x / S, v = y / S, a = n1(u, v); H[y * S + x] = Math.pow(a, 0.6) * 0.7 + n2(u, v) * 0.3; }
+  return (GFX5.leather = normalTex5(H, S, S, 1.6));
+}
+function clothNormal5() {
+  if (lite) return null; if (GFX5.cloth) return GFX5.cloth;
+  const S = 256, H = new Float32Array(S * S), n = vnoise5(64, 8);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) { const wv = ((x >> 1) + (y >> 1)) & 1 ? Math.sin(x * 0.785) : Math.sin(y * 0.785); H[y * S + x] = wv * 0.25 + n(x / S, y / S) * 0.5; }
+  return (GFX5.cloth = normalTex5(H, S, S, 0.9));
+}
+// light-grey grain that multiplies a material's own colour, so every theme keeps its wood tone
+function woodGrain5() {
+  if (GFX5.wood) return GFX5.wood;
+  const S = lite ? 256 : 512, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), im = g.createImageData(S, S), d = im.data;
+  const gr = fbm5(13, 4, 5), rg = fbm5(19, 6, 3), H = lite ? null : new Float32Array(S * S);
+  for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
+    const u = x / S, v = y / S, w = gr(u * 0.5, v * 2) , ring = Math.sin((u * 24 + w * 10 + rg(u, v) * 3) * Math.PI);
+    const f = 0.72 + w * 0.3 + ring * 0.08, o = (y * S + x) * 4, val = Math.min(255, f * 255); d[o] = val; d[o + 1] = val * 0.97; d[o + 2] = val * 0.93; d[o + 3] = 255; if (H) H[y * S + x] = ring * 0.15 + w * 0.2;
+  }
+  g.putImageData(im, 0, 0); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = lite ? 2 : 8;
+  if (H) aux5(t).normal = normalTex5(H, S, S, 1.2);
+  return (GFX5.wood = t);
+}
+// upgrade the shared furniture materials in place: grain, weave and stitching detail without new draw calls
+function furnish5(M) {
+  try {
+    const ln = leatherNormal5(), cn = clothNormal5(), wg = woodGrain5(), wn = (GFX5.aux.get(wg) || {}).normal;
+    const set = (m, o) => { if (m) { Object.assign(m, o); m.needsUpdate = true; } };
+    const rep = (t, n) => { if (!t) return null; const c = t.clone(); c.needsUpdate = true; c.wrapS = c.wrapT = THREE.RepeatWrapping; c.repeat.set(n, n); return c; };
+    if (ln) { set(M.leather, { normalMap: rep(ln, 3), normalScale: new THREE.Vector2(0.35, 0.35) }); set(M.chair, { normalMap: rep(ln, 2), normalScale: new THREE.Vector2(0.45, 0.45) }); }
+    if (cn && M.felt) set(M.felt, { normalMap: rep(cn, 18), normalScale: new THREE.Vector2(0.25, 0.25) });
+    set(M.wood, Object.assign({ map: rep(wg, 1.5) }, wn ? { normalMap: rep(wn, 1.5), normalScale: new THREE.Vector2(0.2, 0.2) } : {}));
+  } catch (e) { console.warn('furnish', e); }
+}
+// merge several geometries (each with its own placement) into one, so a many-part model is still one instanced draw
+function mergeGeo5(parts) {
+  const pos = [], nor = [], uv = [];
+  for (const [g0, m] of parts) {
+    const g = (g0.index ? g0.toNonIndexed() : g0.clone()); if (m) g.applyMatrix4(m);
+    const P = g.attributes.position.array, N = g.attributes.normal.array, U = g.attributes.uv ? g.attributes.uv.array : new Float32Array(P.length / 3 * 2);
+    for (let i = 0; i < P.length; i++) { pos.push(P[i]); nor.push(N[i]); } for (let i = 0; i < U.length; i++) uv.push(U[i]);
+  }
+  const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); out.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return out;
+}
+// a real casino swivel chair: padded seat on a wooden frame, curved tufted back with a wood cap, armrests, a five-star base on casters
+const CHAIR5 = {
+  seat: () => new RoundedBoxGeometry(0.66, 0.16, 0.6, 2, 0.075),
+  frame: () => mergeGeo5([[new RoundedBoxGeometry(0.7, 0.07, 0.64, 1, 0.025), M4(0, 0, 0)], [new THREE.BoxGeometry(0.07, 0.06, 0.52), M4(-0.36, 0.25, -0.02)], [new THREE.BoxGeometry(0.07, 0.06, 0.52), M4(0.36, 0.25, -0.02)],
+    [new THREE.CylinderGeometry(0.022, 0.022, 0.25, 6, 1, true), M4(-0.36, 0.13, 0.18)], [new THREE.CylinderGeometry(0.022, 0.022, 0.25, 6, 1, true), M4(0.36, 0.13, 0.18)]]),
+  back: () => { const s = new THREE.Shape(), r0 = 0.44, r1 = 0.52, a = 0.95; s.absarc(0, 0, r1, -Math.PI / 2 - a, -Math.PI / 2 + a, false); s.absarc(0, 0, r0, -Math.PI / 2 + a, -Math.PI / 2 - a, true);
+    const g = new THREE.ExtrudeGeometry(s, { depth: 0.5, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.035, bevelSegments: 2, curveSegments: 12 }); g.rotateX(Math.PI / 2); g.translate(0, 0.25, 0.1); return g; },
+  cap: () => { const g = new THREE.TorusGeometry(0.48, 0.045, 6, 16, 1.9); g.rotateZ(-Math.PI / 2 - 0.95); g.rotateX(Math.PI / 2); g.translate(0, 0, 0.1); return g; },
+  stem: () => new THREE.CylinderGeometry(0.045, 0.06, 0.62, 12),
+  star: () => { const parts = []; for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; if (lite) return new THREE.CylinderGeometry(0.3, 0.34, 0.05, 16).translate(0, 0.03, 0); parts.push([new THREE.BoxGeometry(0.34, 0.045, 0.07), M4(Math.cos(a) * 0.17, 0.09, Math.sin(a) * 0.17, 0, -a, -0.12)], [new THREE.SphereGeometry(0.035, 6, 4), M4(Math.cos(a) * 0.33, 0.035, Math.sin(a) * 0.33)]); } return mergeGeo5(parts); },
+};
+function chair5(P, x, z, ry) {
+  const C = P.clone().multiply(M4(x, 0, z, 0, ry, 0)), part = (k, geo, mat, m) => inst(k, geo, mat, C.clone().multiply(m));
+  part('ch5Seat', CHAIR5.seat, M.chair, M4(0, 0.86, 0.02));
+  part('ch5Frame', CHAIR5.frame, M.wood, M4(0, 0.75, 0.02));
+  part('ch5Back', CHAIR5.back, M.chair, M4(0, 1.27, 0, 0.08));
+  part('ch5Cap', CHAIR5.cap, M.wood, M4(0, 1.54, 0, 0.08));
+  part('ch5Stem', CHAIR5.stem, M.metal, M4(0, 0.42, 0));
+  part('ch5Star', CHAIR5.star, M.metal, M4(0, 0, 0));
+}
+
+// reflections of the casino itself: after the floor is built, photograph it once from the middle of the room (a cube map) and use that
+// as the light every shiny surface reflects (brass, marble, glass, lacquer). One-time cost at load; nothing extra per frame.
+let envRT5 = null;
+function envCapture5() {
+  try {
+    const size = lite ? 128 : 256, rt = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: false });
+    const cc = new THREE.CubeCamera(0.3, 160, rt); cc.position.set(0, 3.0, 9); scene.add(cc);
+    const keepE = scene.environment, keepI = scene.environmentIntensity; scene.environment = envTex; scene.environmentIntensity = T.env;
+    const bg = scene.background; cc.update(R, scene); scene.background = bg; scene.remove(cc);
+    if (!pmrem) pmrem = new THREE.PMREMGenerator(R);
+    const pm = pmrem.fromCubemap(rt.texture); rt.dispose();
+    if (envRT5) envRT5.dispose(); envRT5 = pm;
+    scene.environment = pm.texture; scene.environmentIntensity = keepI * 1.25; void keepE;
+  } catch (e) { console.warn('env capture', e); }
+}
+
+// casino carpet: the woven pattern above, keyed by its three colours
+function carpet5(base, a, b) { return carpetPro5(base, a, b, (parseInt(base.slice(1), 16) % 97) + 1); }
+// marble: the racetrack gets warm Crema, the 'light' stone is Calacatta
+function marble5(rep, light) { return marblePro5(light ? 'calacatta' : 'crema', 2); }
 // a flat floor piece; layers stack at clearly separate heights so nothing flickers
 function slab(x, z, w, d, material, y) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), material); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = !lite; add(m); return m; }
-const repMat = (tex, w, d, tile, opt) => { const t = tex.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(w / tile, d / tile); return new THREE.MeshPhysicalMaterial(Object.assign({ map: t, roughness: 0.9 }, opt || {})); };
+const repMat = (tex, w, d, tile, opt) => surfMat5(tex, w, d, tile, opt);
 
 // ---------- the room ----------
 function shell5() {
@@ -2485,7 +2711,7 @@ function shell5() {
   const baseC = carpet5('#3a0f16', '#b88a4a', '#6b1a24');
   slab(0, cz, W * 2, D, repMat(baseC, W * 2, D, 3.2), 0);
   const pitC = carpet5('#1c1a3a', '#c8a062', '#2e2a5a');
-  slab(0, (LOOP.z0 + LOOP.w + LOOP.z1 - LOOP.w) / 2, (LOOP.x1 - LOOP.w) * 2, (LOOP.z1 - LOOP.z0) - LOOP.w * 2, repMat(pitC, 1, 1, 3.6 / 34), 0.01).material.map.repeat.set(34 / 3.6, 44 / 3.6);
+  slab(0, (LOOP.z0 + LOOP.w + LOOP.z1 - LOOP.w) / 2, (LOOP.x1 - LOOP.w) * 2, (LOOP.z1 - LOOP.z0) - LOOP.w * 2, repMat(pitC, (LOOP.x1 - LOOP.w) * 2, (LOOP.z1 - LOOP.z0) - LOOP.w * 2, 3.6), 0.01);
   const pokC = carpet5('#0d2a2c', '#c8a062', '#14444a');
   slab((PR5.x0 + PR5.x1) / 2, (PR5.z0 + PR5.z1) / 2, PR5.x1 - PR5.x0, PR5.z1 - PR5.z0, repMat(pokC, PR5.x1 - PR5.x0, PR5.z1 - PR5.z0, 3.4), 0.01);
   const stoneT = marble5(null, true);
@@ -2506,14 +2732,8 @@ function shell5() {
   const star = new THREE.Shape(); for (let k = 0; k < 16; k++) { const r = k % 2 ? 0.6 : 2.4, a = k / 16 * Math.PI * 2; k ? star.lineTo(Math.cos(a) * r, Math.sin(a) * r) : star.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
   const st = new THREE.Mesh(new THREE.ShapeGeometry(star), new THREE.MeshBasicMaterial({ color: T.trim, transparent: true, opacity: 0.55 })); st.rotation.x = -Math.PI / 2; st.position.set(0, 0.031, 29.5); add(st);
   // walls: walnut panels with a dark base; the front wall has the glass doors
-  const wallTex = canvasTex(1024, 512, (g, ww, hh) => {
-    for (let i = 0; i < 32; i++) { const x = i * 32, c = new THREE.Color(T.wall).offsetHSL(0, 0, (Math.random() - 0.5) * 0.04); g.fillStyle = '#' + c.getHexString(); g.fillRect(x, 0, 32, hh);
-      for (let k = 0; k < 6; k++) { g.strokeStyle = `rgba(20,10,4,${0.08 + Math.random() * 0.1})`; g.lineWidth = 1; g.beginPath(); const xx = x + Math.random() * 30; g.moveTo(xx, 0); g.bezierCurveTo(xx + 4, hh / 3, xx - 4, 2 * hh / 3, xx + 2, hh); g.stroke(); }
-      g.fillStyle = 'rgba(0,0,0,.45)'; g.fillRect(x + 30, 0, 2, hh); }
-    g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, hh * 0.82, ww, hh * 0.18);
-    g.fillStyle = '#' + new THREE.Color(T.trim).getHexString(); g.fillRect(0, hh * 0.815, ww, 4); g.globalAlpha = 0.5; g.fillRect(0, hh * 0.06, ww, 3); g.globalAlpha = 1;
-  });
-  const wm = (len) => { const t = wallTex.clone(); t.needsUpdate = true; t.wrapS = THREE.RepeatWrapping; t.repeat.set(len / 12, 1); return new THREE.MeshStandardMaterial({ map: t, roughness: 0.8 }); };
+  const wallTex = wallPro5(T.wall, T.trim);
+  const wm = (len) => { const rp = src => { const t = src.clone(); t.needsUpdate = true; t.wrapS = THREE.RepeatWrapping; t.repeat.set(len / 12, 1); return t; }, nm = (GFX5.aux.get(wallTex) || {}).normal; return new THREE.MeshStandardMaterial(Object.assign({ map: rp(wallTex), roughness: 0.55, metalness: 0.05 }, nm ? { normalMap: rp(nm), normalScale: new THREE.Vector2(0.8, 0.8) } : {})); };
   // walls are boxes (not planes) so the camera never sees through them, even pressed right up against one
   const wall = (x, z, lx, lz) => { const b = new THREE.Mesh(new THREE.BoxGeometry(lx, CH, lz), wm(Math.max(lx, lz))); b.position.set(x, CH / 2, z); add(b); };
   wall(0, Z0 - 0.3, W * 2 + 1.2, 0.6); wall(-W - 0.3, cz, 0.6, D + 1.2); wall(W + 0.3, cz, 0.6, D + 1.2);
