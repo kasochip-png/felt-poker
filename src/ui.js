@@ -96,12 +96,27 @@ var AUTO_LITE = !!(window.matchMedia && matchMedia("(pointer:coarse)").matches);
   requestAnimationFrame(f);
 })();
 applyLook();
+// idea #236: a short code for the whole look, to share with friends: FELT-<one digit per setting>-<name on the felt>
+var LOOK_KEYS = ['felt','rail','back','deck','chips','bg'];
+function lookCode(){
+  var dg = LOOK_KEYS.map(function(k){ var i = LOOKS[k].map(function(o){ return o[0]; }).indexOf(look(k)); return Math.max(0,i).toString(36); }).join('');
+  var mk = String(look('mark')).replace(/[^A-Za-z0-9 ]/g,'').trim().replace(/ /g,'_').slice(0,14);
+  return 'FELT-'+dg+(mk && mk!=='FELT' ? '-'+mk : '');
+}
+function lookFromCode(str){
+  var m = /^\s*FELT-([0-9a-z]{6})(?:-([A-Za-z0-9_]{1,14}))?\s*$/i.exec(String(str||'')); if(!m) return null;
+  var o = {}, dg = m[1].toLowerCase();
+  for(var i=0;i<LOOK_KEYS.length;i++){ var n = parseInt(dg[i],36), opt = LOOKS[LOOK_KEYS[i]][n]; if(!opt) return null; o[LOOK_KEYS[i]] = opt[0]; }
+  o.mark = m[2] ? m[2].replace(/_/g,' ') : 'FELT';
+  return o;
+}
 function lookModal(){
   var h = '<div class="modal" data-a="close"><div class="box look" data-stop="1"><h3>Make it yours</h3><p class="fine" style="margin:-6px 0 12px">Only you see this look. Your friends keep their own.</p>';
   h += '<div class="lookprev"><div class="lp-felt"><div class="lp-mark">'+esc(look('mark'))+'</div>'+card({r:14,s:'s'},{size:'md'})+card({r:13,s:'h'},{size:'md'})+card({r:12,s:'d'},{size:'md'})+card({r:11,s:'c'},{size:'md'})+card(null,{size:'md',down:true})+'<div class="lp-chips">'+chipsHTML(1260, 30, 4)+'</div></div></div>';
   function row(k, label, sw){ return '<div class="lrow"><div class="ll">'+label+'</div><div class="lsw">'+LOOKS[k].map(function(o){ return '<button class="sw'+(look(k)===o[0]?' on':'')+'" data-look="'+k+'" data-v="'+o[0]+'" title="'+esc(o[1])+'">'+(sw&&o[2]?'<i style="background:'+o[2]+'"></i>':'')+'<span>'+esc(o[1])+'</span></button>'; }).join('')+'</div></div>'; }
   h += row('felt','Table felt',true) + row('rail','Table rail',true) + row('back','Card backs',true) + row('deck','Card faces') + row('chips','Chips') + row('bg','Room');
   h += '<div class="lrow"><div class="ll">Name on the felt</div><input id="lookMark" maxlength="14" value="'+esc(look('mark'))+'" style="width:100%"></div>';
+  h += '<div class="lrow"><div class="ll">Share this look</div><div class="lookcode"><input readonly value="'+esc(lookCode())+'" aria-label="Your look code"><button class="btn ghost sm" data-a="lookcopy">Copy</button></div><div class="lookcode"><input id="lookPaste" placeholder="Paste a friend’s code" maxlength="40"><button class="btn ghost sm" data-a="lookapply">Use it</button></div></div>';
   h += '<div style="display:flex;gap:8px;margin-top:12px"><button class="btn ghost" data-a="lookreset">Reset</button><button class="btn gold" style="flex:1" data-a="close">Done</button></div></div></div>';
   return h;
 }
@@ -110,6 +125,10 @@ document.addEventListener('click', function(e){
   if(b){ PREF.look = PREF.look || {}; PREF.look[b.getAttribute('data-look')] = b.getAttribute('data-v'); savePref(); sound('chip'); rerenderLook(); return; }
   var r = e.target.closest && e.target.closest('[data-a="lookreset"]');
   if(r){ PREF.look = {}; savePref(); rerenderLook(); return; }
+  var lc = e.target.closest && e.target.closest('[data-a="lookcopy"]');
+  if(lc){ var code = lookCode(); try{ navigator.clipboard.writeText(code).then(function(){ toast('Look code copied: '+code); }, function(){ toast(code); }); }catch(x){ toast(code); } return; }
+  var la = e.target.closest && e.target.closest('[data-a="lookapply"]');
+  if(la){ var inp = document.getElementById('lookPaste'), lk = lookFromCode(inp && inp.value); if(!lk){ toast('That isn’t a look code. It starts with FELT-.'); return; } PREF.look = lk; savePref(); sound('chips'); rerenderLook(); toast('Look applied.'); return; }
   var o = e.target.closest && e.target.closest('[data-a="look"]');
   if(o){ e.preventDefault(); L.modal='look'; if(L.screen==='room' && L.room) renderModal(L.room); else { var m=document.getElementById('lookmodal')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'lookmodal'})); m.innerHTML=lookModal(); } }
 });
