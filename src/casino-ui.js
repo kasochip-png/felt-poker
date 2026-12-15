@@ -355,6 +355,7 @@ function czShop(){ CZ.sheet='shop'; CZ.preview = JSON.parse(JSON.stringify(CP.me
 function czSheet(){
   var el = $('czSheet'); if(!el) return;
   var s = CZ.sheet;
+  var czr = $('cz'); if(czr) czr.classList.toggle('sheet-open', !!s);
   if(!s){ el.className='czsheet'; el.innerHTML=''; el._h=''; czHint(); return; }
   var err = CP.err ? '<div class="err">'+esc(CP.err)+'</div>' : '';
   var h = '<button class="czx" data-cz="back" aria-label="Close">✕</button>';
@@ -367,6 +368,7 @@ function czSheet(){
     if(cRef()) h += '<div class="cinv">'+ICO.gift+'<span><b>'+esc(cRef())+'</b> invited you. Play 10 hands to get a <b>+500</b> chip bonus.</span></div>';
     h += '<form id="czAuth" class="cauth"><div class="fld"><label for="cName">Player name</label><input id="cName" maxlength="16" autocomplete="'+(back?'off':'username')+'" autocapitalize="off" value="'+esc(czLastName()||(back?'':(USER&&USER.name&&USER.name())||''))+'">'+(back?'<div class="cnames" id="cNames"></div>':'')+'</div>';
     h += '<div class="fld"><label for="cPin">4-digit code</label><input id="cPin" type="password" inputmode="numeric" maxlength="6" autocomplete="'+(back?'current-password':'new-password')+'"></div>';
+    if(!back && !cRef()) h += '<details class="lx-refd"><summary class="lx-ref">Got an invite code from a friend? <b>Add it</b></summary><div class="fld"><label for="cRef">Invite code (your friend’s player name)</label><input id="cRef" maxlength="16" autocomplete="off" autocapitalize="off" placeholder="Optional"></div></details>';
     h += '<div class="cbtns"><button class="btn gold" data-cz="'+(back?'login':'signup')+'" type="submit"'+(CP.busy?' disabled':'')+'>'+(CP.busy?'One sec…':back?'Sign in':'Create player')+'</button></div></form>';
     h += '<p class="fine">Just for fun: chips can’t be bought, sold or cashed out. Don’t reuse a code from anything important.</p>';
   } else if(s==='pass'){
@@ -414,18 +416,7 @@ function czSheet(){
   } else if(s==='shop'){
     h += czShopHTML(err);
   } else if(s==='menu'){
-    h += '<h3>Menu</h3>';
-    if(CP.me){ var PSm = (CP.me.pass||{}), lv = Math.min(30, (PSm.level||0)+1); h += '<div class="czprof"><span class="czav">'+esc(CP.me.player.name.slice(0,1).toUpperCase())+'</span><span><b>'+esc(CP.me.player.name)+'</b><small>'+fmt(CP.me.player.bank)+' chips · Pass level '+lv+'</small></span><button class="btn ghost sm" data-cz="pass">Pass</button></div>'; }
-    h += '<div class="czmenu tiles">';
-    h += '<button data-cz="theme">'+ICO.brush+'<b>Casino theme</b><small>'+esc((CZ_THEMES.filter(function(t){ return t[0]===czTheme(); })[0]||CZ_THEMES[0])[1])+'</small></button>';
-    if(CP.me){ h += '<button data-c="leaders">'+ICO.list+'<b>Leaderboard</b><small>Top players</small></button>';
-      h += '<button data-c="invite">'+ICO.gift+'<b>Invite friends</b><small>+'+fmt((CP.me.refer||{}).bonus||1000)+' chips each</small></button>'; }
-    h += '<button data-cz="classic">'+ICO.cards+'<b>Classic FELT</b><small>Casual tables, free chips, room codes</small></button>';
-    h += '<button data-cz="updates">'+ICO.book+'<b>Update log</b><small>v'+CZ_VER+' · '+esc((CZ_V5?CZ_UPDATES[0]:CZ_UPDATES[1])[2])+(czUpdNew()?' <i class="czdot in"></i>':'')+'</small></button>';
-    h += '<button data-cz="sound">'+ICO.bolt+'<b>Sound</b><small>'+(PREF.sound?'On':'Off')+'</small></button>';
-    if(CP.me) h += '<button data-cz="logout">'+ICO.lock+'<b>Sign out</b><small>'+esc(CP.me.player.name)+'</small></button>';
-    else h += '<button data-cz="signin">'+ICO.lock+'<b>Sign in</b><small>Save your chips</small></button>';
-    h += '</div>';
+    h += czMenuHTML();
   } else if(s==='friends'){
     h += czFriendsHTML(err);
   } else if(s==='updates'){
@@ -435,7 +426,7 @@ function czSheet(){
   }
   var cls = 'czsheet on czs-'+s+(s==='auth' && CZ.gate ? ' gate' : '');
   if(el._h===h && el.className===cls) return;   // nothing changed: keep what the person is typing
-  var keep = {}; ['czFriend','cName','cPin'].forEach(function(id){ var x=$(id); if(x) keep[id] = {v:x.value, f:document.activeElement===x}; });
+  var keep = {}; ['czFriend','cName','cPin','cRef'].forEach(function(id){ var x=$(id); if(x) keep[id] = {v:x.value, f:document.activeElement===x}; });
   el._h = h; el.innerHTML = h; el.className = cls;
   Object.keys(keep).forEach(function(id){ var x=$(id); if(x && keep[id].v){ x.value = keep[id].v; } if(x && keep[id].f) x.focus(); });
   czHint(); czHover(null);
@@ -446,6 +437,31 @@ function czSheet(){
     nm.addEventListener('input', look); look(); }
   var st = $('czStakes'); if(st) st.addEventListener('change', function(){ CF.stakes = +st.value; CF.buyin = 0; czSheet(); });
   var by = $('czBuy'); if(by) by.addEventListener('input', function(){ CF.buyin = +by.value; var v=$('czBuyV'); if(v) v.textContent = fmt(CF.buyin); });
+}
+var LX_CHEV = '<svg class="lx-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>';
+function lxRow(attr, ico, title, sub, right, cls){ return '<button class="lx-row'+(cls?' '+cls:'')+'" '+attr+'><span class="lx-ic">'+(ico||'')+'</span><span class="lx-t"><b>'+title+'</b>'+(sub?'<small>'+sub+'</small>':'')+'</span>'+(right==null?LX_CHEV:right)+'</button>'; }
+function czCode(){ return CP.me ? CP.me.player.name : ''; }
+function czMenuHTML(){
+  var h = '<div class="czkick">FELT</div><h3>Menu</h3>';
+  if(CP.me){
+    var P = CP.me.player, PS = CP.me.pass||{}, lv = Math.min(30, (PS.level||0)+1), pc = PS.per ? (PS.level>=30?100:Math.round(((PS.xp % PS.per)/PS.per)*100)) : 0, R = CP.me.refer||{};
+    h += '<div class="lx-prof"><span class="lx-av">'+esc(P.name.slice(0,1).toUpperCase())+'</span><span style="min-width:0"><div class="lx-pname">'+esc(P.name)+'</div><div class="lx-pmeta"><span><b>'+fmt(P.bank)+'</b> chips</span><span>Pass <b>'+lv+'</b></span>'+(CP.me.streak>1?'<span><b>'+CP.me.streak+'</b>-day streak</span>':'')+'</div></span><i class="lx-pbar"><i style="width:'+pc+'%"></i></i></div>';
+    h += '<div class="lx-list">';
+    h += lxRow('data-c="invite"', ICO.gift, 'Invite friends', 'Your code <b class="cgold">'+esc(czCode())+'</b> · +'+fmt(R.bonus||2500)+' chips each', null, 'lx-hot');
+    h += lxRow('data-cz="friends"', ICO.users, 'Players online', fmt(CZ.online||1)+' in the casino now'+((CP.me.freq||0)?' · '+CP.me.freq+' friend request'+(CP.me.freq>1?'s':''):''));
+    h += lxRow('data-c="leaders"', ICO.crown, 'Leaderboard', 'Top players by total chips');
+    h += lxRow('data-cz="pass"', ICO.trophy, 'FELT Pass', 'Level '+lv+' of 30');
+    h += '</div>';
+  }
+  h += '<div class="lx-list">';
+  h += lxRow('data-cz="theme"', ICO.brush, 'Casino theme', esc((CZ_THEMES.filter(function(t){ return t[0]===czTheme(); })[0]||CZ_THEMES[0])[1]));
+  h += lxRow('data-cz="sound"', ICO.bolt, 'Sound', null, '<span class="lx-val"><i class="lx-sw'+(PREF.sound?' on':'')+'"></i></span>');
+  h += lxRow('data-cz="updates"', ICO.book, 'What’s new', 'v'+CZ_VER+' · '+esc((CZ_V5?CZ_UPDATES[0]:CZ_UPDATES[1])[2]), czUpdNew()?'<span class="lx-val"><i class="czdot in"></i>'+LX_CHEV+'</span>':null);
+  h += lxRow('data-cz="classic"', ICO.cards, 'Classic FELT', 'Casual tables with free chips and room codes');
+  h += '</div>';
+  h += '<div class="lx-list">'+(CP.me ? lxRow('data-cz="logout"', ICO.lock, 'Sign out', null, '', 'lx-quiet') : lxRow('data-cz="signin"', ICO.lock, 'Sign in', 'Save your chips'))+'</div>';
+  h += '<div class="lx-foot">Chips only · never real money</div>';
+  return h;
 }
 function czThemeGrid(){
   var cur = czTheme(), h = '<div class="czthemes">';
@@ -465,15 +481,15 @@ function czLastName(){ try{ return localStorage.getItem('felt.player')||''; }cat
 function czAuthMode(){ return CZ.authMode || (czLastName() ? 'back' : 'new'); }
 function czAuth(kind){
   var n=$('cName'), p=$('cPin'); if(!n||!p) return;
-  var name = n.value, pin = p.value; CP.busy=true; CP.err=''; czSheet();
-  cCall(kind==='login'?'comp.login':'comp.signup', {name:name, pin:pin, ref:cRef()}).then(function(r){
+  var name = n.value, pin = p.value, rf = $('cRef'), typed = rf ? rf.value.trim() : ''; CP.busy=true; CP.err=''; czSheet();
+  cCall(kind==='login'?'comp.login':'comp.signup', {name:name, pin:pin, ref:typed||cRef(), refTyped:!!typed}).then(function(r){
     CP.busy=false; cGotMe(r); try{ localStorage.setItem('felt.player', r.player.name); }catch(e){}
     if(kind==='signup'){ CZ.sheet=null; CP.modal='stimulus'; CP.stim={amount:r.player.bank, welcome:true}; cRenderModal(); czRender(); return; }
     toast('Welcome back, '+r.player.name+'!');
     var sel = CZ.sel; CZ.sheet=null; if(sel) czPick(sel); else czRender();
   }).catch(function(e){ CP.busy=false; var m=(e&&e.message)||'Something went wrong.';
     if(kind==='signup' && /taken/.test(m)){ CZ.authMode='back'; m='That name already has a player. If it’s yours, enter your PIN to sign in.'; }
-    CP.err=m; czSheet(); var n2=$('cName'); if(n2) n2.value=name; });
+    CP.err=m; czSheet(); var n2=$('cName'); if(n2) n2.value=name; var r2=$('cRef'); if(r2 && typed){ r2.value=typed; var d2=r2.closest('details'); if(d2) d2.open=true; } });
 }
 function czSpin(free){
   if(!CP.me || (CP.spin && CP.spin.going)) return;
@@ -574,11 +590,14 @@ document.addEventListener('click', function(e){
   if(c==='pbox'){ czPassAct({act:'box'}); return; }
   if(c==='pwheel'){ CZ.sheet='wheel'; CP.spin=null; czRender(); return; }
   if(c==='darts'){ czDarts(t.getAttribute('data-m')); return; }
-  if(c==='friends'){ if(CZ.sheet==='shop') czBack(); if(!CP.me){ CZ.sel=null; CZ.sheet='auth'; CP.err=''; czRender(); return; } CZ.sheet = CZ.sheet==='friends' ? null : 'friends'; CP.err=''; czRender(); if(CZ.sheet) czFriendsLoad(); return; }
+  if(c==='friends'){ if(CZ.sheet==='shop') czBack(); if(!CP.me){ CZ.sel=null; CZ.sheet='auth'; CP.err=''; czRender(); return; } CZ.sheet = CZ.sheet==='friends' ? null : 'friends'; CP.err=''; czRender(); if(CZ.sheet){ czFriendsLoad(); czOnlineLoad(); } return; }
   if(c==='fadd'){ var fi=$('czFriend'); if(fi && fi.value.trim()) czFriendAct({act:'add', name:fi.value.trim()}); return; }
   if(c==='facc' || c==='fdec' || c==='frem'){ czFriendAct({act:c==='facc'?'accept':c==='fdec'?'decline':'remove', id:t.getAttribute('data-id')}); return; }
   if(c==='fjoin'){ var f = (CZ.friends && CZ.friends.friends || []).filter(function(x){ return x.id===t.getAttribute('data-id'); })[0]; if(f && f.at){ CF.game=f.at.game; CF.stakes=f.at.stakes; CF.buyin=0; CZ.sel={kind:'table', game:f.at.game, code:f.at.code, stakes:f.at.stakes, host:f.name}; CZ.sheet='game'; CP.err=''; czRender(); } return; }
   if(c==='finvite'){ CP.modal='invite'; cRenderModal(); return; }
+  if(c==='ptab'){ CZ.ptab = t.getAttribute('data-t'); CP.err=''; czSheet(); if(CZ.ptab==='online') czOnlineLoad(); else czFriendsLoad(); return; }
+  if(c==='oadd'){ czFriendAct({act:'add', name:t.getAttribute('data-n')}); setTimeout(czOnlineLoad, 600); return; }
+  if(c==='ojoin'){ var o = (CZ.onlineList && CZ.onlineList.players || []).filter(function(x){ return x.id===t.getAttribute('data-id'); })[0]; if(o && o.at){ CF.game=o.at.game; CF.stakes=o.at.stakes; CF.buyin=0; CZ.sel={kind:'table', game:o.at.game, code:o.at.code, stakes:o.at.stakes, host:o.name}; CZ.sheet='game'; CP.err=''; czRender(); } return; }
   if(c==='play'){ cQuick(); return; }
   if(c==='solo'){ cCreate(true); return; }
   if(c==='sit'){ czSit(); return; }
@@ -969,29 +988,51 @@ function czFriendAct(m){
   cCall('comp.friend', m).then(function(r){ CP.busy=false; CZ.friends = r; if(r.note) toast(r.note); if(m.act==='add'){ var fi=$('czFriend'); if(fi) fi.value=''; } czSheet(); cCall('comp.me').then(cGotMe).catch(function(){}); })
     .catch(function(e){ CP.busy=false; CP.err=(e&&e.message)||'Couldn’t do that.'; czSheet(); });
 }
+function czOnlineLoad(){ cCall('comp.online').then(function(r){ CZ.onlineList = r; if(r && r.total) CZ.online = r.total; if(CZ.sheet==='friends') czSheet(); }).catch(function(){}); }
+function czWhere(at){ if(!at) return null; if(at.solo) return 'Playing solo'; var tn = window.FELT_CASINO && FELT_CASINO.tableNum ? FELT_CASINO.tableNum(at.code) : null; return (tn ? 'Table '+tn+' · ' : 'Playing ')+(CZ_NAMES[at.game]||at.game)+(cStakes(at.game, at.stakes)?' · '+cStakes(at.game, at.stakes).label:''); }
+function czCodeCard(big){ var R = (CP.me && CP.me.refer) || {bonus:2500, welcome:1500, hands:5};
+  return '<div class="lx-code'+(big?' big':'')+'"><div style="min-width:0;position:relative;z-index:1"><small>Your invite code</small><div class="lx-cv">'+esc(czCode())+'</div></div><button class="btn gold sm" data-c="copyinv">'+(navigator.share?'Share':'Copy link')+'</button><div class="lx-cs">Friends type it when they sign up, or use your link. You get <b>+'+fmt(R.bonus)+'</b>, they get <b>+'+fmt(R.welcome)+'</b> after '+R.hands+' hands.</div></div>'; }
 function czFriendsHTML(err){
-  var F = CZ.friends, h = '<div class="czkick"><span class="livedot"></span> '+fmt(CZ.online||0)+' online now</div><h3>Friends</h3>'+err;
+  var F = CZ.friends, O = CZ.onlineList, tab = CZ.ptab || 'online', nfr = F ? F.friends.length : 0, req = F ? F.requests.length : 0;
+  var h = '<div class="czkick"><span class="livedot"></span> Live now</div><h3>Players</h3>'+err;
+  h += czCodeCard(false);
+  h += '<div class="cztabs lx-seg" role="tablist"><button type="button" class="'+(tab==='online'?'on':'')+'" data-cz="ptab" data-t="online">Online · '+fmt((O&&O.total)||CZ.online||1)+'</button><button type="button" class="'+(tab==='friends'?'on':'')+'" data-cz="ptab" data-t="friends">Friends'+(nfr?' · '+nfr:'')+(req?' <i class="czdot in"></i>':'')+'</button></div>';
+  if(tab==='online'){
+    if(!O) return h + '<div class="loading" style="padding:18px"><div class="spin"></div></div>';
+    if(!O.players.length) return h + '<div class="lx-empty">You’re the only one here right now.<br>Share your code and bring a friend in.</div>';
+    h += '<div class="czfl">';
+    O.players.forEach(function(p){
+      var st = czWhere(p.at) || (p.lobby ? 'Walking the casino floor' : 'In the casino');
+      h += '<div class="czfr on">'+mono(p.name, p.id)+'<div class="czfi"><b>'+esc(p.name)+'</b><small>'+esc(st)+'</small></div>';
+      if(p.at && !p.at.solo) h += '<button class="btn gold sm" data-cz="ojoin" data-id="'+esc(p.id)+'">Join</button>';
+      if(p.friend) h += '<span class="lx-tag fr">Friend</span>';
+      else if(p.asked) h += '<span class="lx-tag">Requested</span>';
+      else h += '<button class="btn ghost sm" data-cz="oadd" data-n="'+esc(p.name)+'">Add</button>';
+      h += '</div>';
+    });
+    h += '</div>';
+    if(O.total > O.players.length + 1) h += '<p class="fine" style="text-align:center">Showing '+O.players.length+' of '+fmt(O.total-1)+' players.</p>';
+    return h;
+  }
   h += '<form class="czfadd" onsubmit="return false"><input id="czFriend" maxlength="16" placeholder="Add a friend by player name" autocomplete="off" autocapitalize="off"><button class="btn gold" data-cz="fadd"'+(CP.busy?' disabled':'')+'>Add</button></form>';
   if(!F) return h + '<div class="loading" style="padding:18px"><div class="spin"></div></div>';
   if(F.requests.length){
     h += '<div class="ltitle">Requests</div><div class="czfl">';
-    F.requests.forEach(function(r){ h += '<div class="czfr">'+mono(r.name, r.id)+'<div class="czfi"><b>'+esc(r.name)+'</b><small>wants to be friends</small></div><button class="btn gold sm" data-cz="facc" data-id="'+esc(r.id)+'">Accept</button><button class="btn ghost sm" data-cz="fdec" data-id="'+esc(r.id)+'" aria-label="Decline">✕</button></div>'; });
+    F.requests.forEach(function(r){ h += '<div class="czfr">'+mono(r.name, r.id)+'<div class="czfi"><b>'+esc(r.name)+'</b><small>wants to be friends</small></div><button class="btn gold sm" data-cz="facc" data-id="'+esc(r.id)+'">Accept</button><button class="czfx" data-cz="fdec" data-id="'+esc(r.id)+'" aria-label="Decline">✕</button></div>'; });
     h += '</div>';
   }
   h += '<div class="ltitle">Your friends'+(F.friends.length?' · '+F.friends.filter(function(f){ return f.online; }).length+' online':'')+'</div>';
-  if(!F.friends.length) h += '<p class="hint">No friends yet. Add someone by their player name, or send an invite link: you both get bonus chips when they play.</p>';
+  if(!F.friends.length) h += '<div class="lx-empty">No friends yet. Add someone by name, or find them in the Online tab.</div>';
   else {
     h += '<div class="czfl">';
     F.friends.forEach(function(f){
-      var tn = f.at && !f.at.solo && window.FELT_CASINO && FELT_CASINO.tableNum ? FELT_CASINO.tableNum(f.at.code) : null;
-      var st = f.at ? (f.at.solo ? 'Playing solo' : (tn ? 'Table '+tn+' · ' : 'Playing ')+(CZ_NAMES[f.at.game]||f.at.game)+' · '+cStakes(f.at.game, f.at.stakes).label) : f.online ? 'In the casino' : 'Offline';
+      var st = czWhere(f.at) || (f.online ? 'In the casino' : 'Offline');
       h += '<div class="czfr'+(f.online?' on':'')+'">'+mono(f.name, f.id)+'<div class="czfi"><b>'+esc(f.name)+'</b><small>'+esc(st)+'</small></div>';
       if(f.at && !f.at.solo) h += '<button class="btn gold sm" data-cz="fjoin" data-id="'+esc(f.id)+'">Join</button>';
       h += '<button class="czfx" data-cz="frem" data-id="'+esc(f.id)+'" title="Remove friend" aria-label="Remove '+esc(f.name)+'">✕</button></div>';
     });
     h += '</div>';
   }
-  h += '<div class="cbtns"><button class="btn ghost" data-cz="finvite">'+ICO.gift+'Invite a friend</button></div>';
   return h;
 }
 // community notice from the server: a slim strip under the top bar, dismissible per notice
@@ -1001,7 +1042,7 @@ function czNoticePaint(){ var el = $('czNotice'); if(!el) return; var show = CZN
 if(window.FELT_NET) window.FELT_NET.on('felt.notice', function(n){ CZN = n; czNoticePaint(); });
 document.addEventListener('click', function(e){ var t = e.target.closest && e.target.closest('[data-cz="noticex"]'); if(t && CZN){ try{ localStorage.setItem('felt.notice', CZN.id); }catch(_){} czNoticePaint(); } });
 if(window.FELT_NET) window.FELT_NET.on('comp.friends', function(d){ if(d && d.note) toast(d.note); cCall('comp.me').then(cGotMe).catch(function(){}); if(CZ.sheet==='friends') czFriendsLoad(); });
-setInterval(function(){ if(czIsOn() && CZ.sheet==='friends') czFriendsLoad(); }, 10000);
+setInterval(function(){ if(czIsOn() && CZ.sheet==='friends'){ czFriendsLoad(); czOnlineLoad(); } }, 10000);
 
 /* ---------- FELT Pass ---------- */
 function czPrizeLabel(p){ if(!p) return ''; if(p.chips) return fmt(p.chips)+' chips'; if(p.spin) return p.spin+' free spin'+(p.spin>1?'s':''); if(p.box) return p.box+' lucky box'+(p.box>1?'es':''); var it = FELT_SHOP.BY[p.item]; return it ? it.name+(p.also&&FELT_SHOP.BY[p.also]?' + '+FELT_SHOP.BY[p.also].name:'') : ''; }
