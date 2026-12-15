@@ -558,6 +558,11 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     if (sig.length !== want.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(want))) return null;
     try { const x = JSON.parse(body); return x && x.v === 1 && x.id && NAME_RE.test(x.name) && x.pin_hash ? x : null; } catch (e) { return null; }
   }
+  // ---------- golden chips: 3 hidden around the casino each day (Central time), +250 chips each ----------
+  const TREASURE_N = 24, TREASURE_PAY = 250, TREASURE_PER = 3;
+  const tDay = t => Math.floor((t - 6 * 3600e3) / 864e5);
+  function treasureSpots(day) { const out = []; let h = (day * 2654435761) >>> 0; while (out.length < TREASURE_PER) { h = (h * 1103515245 + 12345) >>> 0; const i = (h >>> 8) % TREASURE_N; if (!out.includes(i)) out.push(i); } return out; }
+  function treasureOf(st, t) { const day = tDay(t); return { day, spots: treasureSpots(day), found: st.trDay === day ? (st.trFound || []) : [], pay: TREASURE_PAY }; }
   // Comeback quest: broke players earn a fresh stack by playing a few free skill rounds (call inside withP)
   function comebackOf(st, broke) {
     const c = st.comeback || {}, wait = Math.max(0, (c.last || 0) + COMEBACK.every - Date.now());
@@ -592,7 +597,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       missions: { ids: MW.mis.ids, prog: MW.mis.prog, done: MW.mis.done, rr: !!MW.mis.rr, week: { id: MW.wk.id, prog: MW.wk.prog || 0, done: !!MW.wk.done }, resetIn: (dayNo() + 1) * 86400e3 + 6 * 3600e3 - Date.now() }, best: st.dartsBest || 0, bestAxe: st.axeBest || 0, bestArch: st.archBest || 0 };
     const comeback = comebackOf(st, broke);
     const titles = SHOP.titlesOf(st), title = titles.indexOf(st.title) >= 0 ? st.title : null;
-    return { comeback, pass, ammo: SHOP.ammoOf(st), pranksOff: !!st.noPranks, titles, title, outfits: st.outfits || [], earned: st.earned || [], boxN: st.boxN || 0, stat: { hands: st.hands || 0, pranks: st.pranks || 0, spent: st.spent || 0, refCount: st.refCount || 0, streak: st.streak || 0 }, snap, gifts: giftsOf(st, Date.now()), player: p, onTables, nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
+    return { comeback, pass, ammo: SHOP.ammoOf(st), pranksOff: !!st.noPranks, titles, title, outfits: st.outfits || [], earned: st.earned || [], boxN: st.boxN || 0, stat: { hands: st.hands || 0, pranks: st.pranks || 0, spent: st.spent || 0, refCount: st.refCount || 0, streak: st.streak || 0 }, snap, treasure: treasureOf(st, Date.now()), gifts: giftsOf(st, Date.now()), player: p, onTables, nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
   }
 
   // ---------- the shared lobby: everyone signed in sees everyone else walking the casino floor ----------
@@ -660,6 +665,17 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       await store.stat(socket.pid, { slots: (st.slots || 0) + 1, slotBest: Math.max(st.slotBest || 0, win) }); if (p) LIVE.record('slot', p.name, win); await xpNow(socket.pid, PASS.xp.slot, true); await missionTick(socket.pid, 'slot', 1);
       if (x >= JACKPOT_SLOT_X && p) jackpot(socket, { name: p.name, game: 'slots', what: name, win });
       cb && cb({ reels, win, mult: x, name, bank, lucky: lk });
+    }));
+    socket.on('comp.treasure', wrap(async (m, cb) => {
+      if (!socket.pid) return fail(cb, 'signed_out');
+      const pid = socket.pid, i = m.i | 0, p0 = await store.get(pid); if (!p0) return fail(cb, 'signed_out');
+      const tr = treasureOf(p0.stats || {}, Date.now());
+      if (!tr.spots.includes(i)) return fail(cb, 'That golden chip is gone. New ones hide at midnight.');
+      if (tr.found.includes(i)) return fail(cb, 'You already found this one.');
+      const found = tr.found.concat(i);
+      await store.stat(pid, { trDay: tr.day, trFound: found });
+      const bank = await store.add(pid, TREASURE_PAY); addXP(pid, 40, true);
+      cb && cb({ ok: true, bank, pay: TREASURE_PAY, found: found.length, of: TREASURE_PER });
     }));
     const shopBusy = new Set();
     socket.on('comp.gift', wrapP(async (m, cb) => {

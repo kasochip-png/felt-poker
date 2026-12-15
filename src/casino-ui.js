@@ -25,7 +25,7 @@ function czRender(){
   if(!$('cz')){
     app.innerHTML = '<div class="cz" id="cz"><div class="czc" id="czc"></div>'+
       '<div class="czload" id="czLoad"><div class="czlogo big">FELT</div><div class="czbar"><i></i></div><small>Opening the casino doors…</small></div>'+
-      '<header class="czt" id="czTop"></header><div class="cznotice" id="czNotice" style="display:none"></div><div class="czhov" id="czHov"></div><div class="czhint" id="czHint"></div><div class="czfn" id="czFn"></div><button class="cznear" id="czNear" data-cz="near"></button><button class="czprop" id="czProp" data-cz="prop"></button><button class="czprop czprank" id="czPrank" data-fun="throw"></button><div class="czmeet" id="czMeet"></div>'+(czTouch()?'<div class="czstick" id="czStick"><i></i></div>':'')+
+      '<header class="czt" id="czTop"></header><div class="cznotice" id="czNotice" style="display:none"></div><div class="czhov" id="czHov"></div><div class="czhint" id="czHint"></div><div class="czfn" id="czFn"></div><button class="cznear" id="czNear" data-cz="near"></button><button class="czprop" id="czProp" data-cz="prop"></button><button class="czprop czprank" id="czPrank" data-fun="throw"></button><button class="czgo" id="czGo" data-cz="go"><kbd>T</kbd><span>Go to</span></button><div class="czgomenu" id="czGoMenu"></div><div class="czmeet" id="czMeet"></div>'+(czTouch()?'<div class="czstick" id="czStick"><i></i></div>':'')+
       '<aside class="czsheet" id="czSheet"></aside><div id="toast"></div><div id="fx"></div></div>';
     czBoot();
   }
@@ -136,7 +136,7 @@ function czFail(){ CZ.failed = true; if(czIsOn()){ L.view = 'home'; renderLandin
 function czMount(){
   var host = $('czc'), C = window.FELT_CASINO; if(!host || !C) return;
   try{
-    C.mount(host, { theme: czTheme(), lite: czLite(), aa: !czLite(), thirdPerson: true, onPick: czPick, onHover: czHover, onTick: czTick, onNear: czNear, onRoam: czRoam, onLock: function(on){ CZ.locked = on; czHint(); }, onProp: function(r){ if(r && r.text) setTimeout(function(){ toast(r.text); }, r.delay||0); }, onParkour: czParkour, onPropUse: funPropUse, onPrankKey: funThrow });
+    C.mount(host, { theme: czTheme(), lite: czLite(), aa: !czLite(), thirdPerson: true, onPick: czPick, onTreasure: czTreasure, onHover: czHover, onTick: czTick, onNear: czNear, onRoam: czRoam, onLock: function(on){ CZ.locked = on; czHint(); }, onProp: function(r){ if(r && r.text) setTimeout(function(){ toast(r.text); }, r.delay||0); }, onParkour: czParkour, onPropUse: funPropUse, onPrankKey: funThrow });
     setTimeout(czGiftArt, 4000);
     czStickInit();
   }catch(e){ console.error(e); czFail(); return; }
@@ -210,6 +210,7 @@ function czMe(force){
   var name = CP.me ? CP.me.player.name : ((USER && USER.name && USER.name()) || 'You');
   var key = JSON.stringify(look)+'|'+name+'|'+C.theme;
   var G = CP.me && CP.me.gifts; if(C.setGifts) C.setGifts({opened: G ? G.opened : [], today: G ? !G.canOpen : true, live: !!(G && G.day>=0)});
+  if(C.setTreasure) C.setTreasure(CP.me && CP.me.treasure);
   if(!force && key===CZ.meKey) return; CZ.meKey = key; C.setMe(look, name);
 }
 // live tables: real players sitting at competitive tables right now, and private rooms
@@ -270,6 +271,7 @@ function czWhat(ud){
   if(ud.kind==='darts') return 'Darts · free, earns Pass XP';
   if(ud.kind==='leaders') return 'Top players this season';
   if(ud.kind==='bar') return 'The bar · drinks on the house';
+  if(ud.kind==='seat') return 'Sofa · sit down and hang out';
   if(ud.kind==='tree'||ud.kind==='gifts') return 'Holiday tree · open today’s present';
   if(ud.kind==='lounge') return 'The lounge';
   if(ud.kind==='pass') return 'FELT Pass';
@@ -277,15 +279,21 @@ function czWhat(ud){
   if(ud.game==='roulette') return 'Roulette';
   if(ud.game==='craps') return 'Craps';
   if(ud.kind==='ng' && typeof NG_NAMES!=='undefined') return NG_NAMES[ud.game]+' · '+NG_BLURB[ud.game];
-  var n = CZ_NAMES[ud.game]||'Table';
-  return ud.code ? n+' · live table · tap to join' : n+' · tap to play';
+  var n = CZ_NAMES[ud.game]||'Table', t = (ud.num ? 'Table '+ud.num+' · ' : '')+(ud.hi ? 'High Limit ' : '')+n;
+  // a live table: its stakes, how full it is and which friends are sitting there
+  if(ud.code){
+    var S = ud.stakes!=null && (ud.game==='poker'||ud.game==='blackjack'||ud.game==='inbetween') ? cStakes(ud.game, ud.stakes).label : '';
+    var fr = ((CZ.friends && CZ.friends.friends) || []).filter(function(f){ return f.at && f.at.code===ud.code; }).map(function(f){ return f.name; });
+    return t+(S?' · '+S:'')+(ud.nseat ? ' · '+(ud.taken||0)+' of '+ud.nseat+' seated' : '')+(fr.length ? ' · '+fr.slice(0,2).join(' & ')+(fr.length>2?' +'+(fr.length-2):'')+' here' : '')+' · tap to join';
+  }
+  return t+(ud.hi ? (ud.game==='blackjack' ? ' · 250 min bet and up' : ' · blinds 100/200 and up') : '')+' · tap to play';
 }
 // open-world walking: the casino tells us when we start walking and what we're standing next to
 function czRoam(on){ if(on===false){ CZ.roam=false; czHint(); return; } if(CZ.sheet && CZ.sheet!=='auth'){ czBack(); } CZ.roam = true; czHint(); }
 function czNear(ud){
   CZ.near = ud; var el = $('czNear'); if(!el) return;
   if(!ud || CZ.sheet || CP.modal){ el.className='cznear'; return; }
-  var GG = CP.me && CP.me.gifts, what = ud.kind==='invite' ? 'Invite friends · +'+fmt(((CP.me&&CP.me.refer)||{}).bonus||2500)+' each' : ud.kind==='gifts' ? (GG && GG.day<0 ? 'Holiday gifts unlock Monday' : 'Open a holiday gift') : ud.kind==='wheel' ? 'Spin the Grand Wheel' : ud.kind==='shop' ? 'Open the Shop' : ud.kind==='classic' ? 'Go to Classic FELT' : ud.kind==='door'||ud.kind==='private' ? 'Enter '+(ud.label||'the room') : ud.kind==='ng' && typeof NG_NAMES!=='undefined' ? 'Play '+NG_NAMES[ud.game] : 'Play '+(CZ_NAMES[ud.game]||(ud.game==='roulette'?'Roulette':ud.game==='slots'?'Slots':'here'));
+  var GG = CP.me && CP.me.gifts, what = ud.kind==='seat' ? 'Sit down' : ud.kind==='invite' ? 'Invite friends · +'+fmt(((CP.me&&CP.me.refer)||{}).bonus||2500)+' each' : ud.kind==='gifts' ? (GG && GG.day<0 ? 'Holiday gifts unlock Monday' : 'Open a holiday gift') : ud.kind==='wheel' ? 'Spin the Grand Wheel' : ud.kind==='shop' ? 'Open the Shop' : ud.kind==='classic' ? 'Go to Classic FELT' : ud.kind==='door'||ud.kind==='private' ? 'Enter '+(ud.label||'the room') : ud.kind==='ng' && typeof NG_NAMES!=='undefined' ? 'Play '+NG_NAMES[ud.game] : 'Play '+(CZ_NAMES[ud.game]||(ud.game==='roulette'?'Roulette':ud.game==='slots'?'Slots':'here'));
   el.innerHTML = (czTouch()?'':'<kbd>E</kbd>')+esc(what); el.className='cznear on';
 }
 function czStickInit(){
@@ -297,7 +305,29 @@ function czStickInit(){
   function up(e){ if(e.pointerId!==id) return; id = null; knob.style.transform = ''; C.setStick(0, 0); }
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
 }
+// golden chips hidden around the casino: walking into one picks it up
+function czTreasure(i){
+  var C = window.FELT_CASINO; if(!CP.me){ if(C) C.treasureTaken(i, false); return; }
+  cCall('comp.treasure', {i:i}).then(function(r){
+    if(C) C.treasureTaken(i, true); sound('win');
+    if(CP.me){ CP.me.player.bank = r.bank; var T = CP.me.treasure; if(T){ T.found = (T.found||[]).concat(i); } }
+    toast('Golden chip! +'+fmt(r.pay)+' chips · '+r.found+' of '+r.of+' found today'); czTop();
+  }).catch(function(){ if(C) C.treasureTaken(i, true); });
+}
+// quick travel: a short list of places; picking one puts you right there
+var CZ_GO = [['holdem',"Hold'em"],['blackjack','Blackjack'],['inbetween','In-Between'],['highlimit','High Limit'],['slots','Slots'],['roulette','Roulette'],['craps','Craps'],['wheel','Grand Wheel'],['bar','The bar'],['chill','Chill Rooms'],['darts','Darts'],['shop','Shop'],['lounge','Lounge'],['tree','Holiday tree']];
+function czGoMenu(open){
+  var m = $('czGoMenu'); if(!m) return; var on = open==null ? !m.classList.contains('on') : open;
+  if(on){ m.innerHTML = '<b>Go to</b>'+CZ_GO.map(function(g){ return '<button data-cz="goto" data-k="'+g[0]+'">'+esc(g[1])+'</button>'; }).join(''); }
+  m.className = 'czgomenu'+(on?' on':'');
+}
+function czGoTo(k){
+  var C = window.FELT_CASINO; czGoMenu(false); if(!C || !C.goTo) return;
+  if(C.goTo(k)){ var f = $('czFlash'); if(!f){ f = document.createElement('div'); f.id='czFlash'; f.className='czflash'; document.body.appendChild(f); } f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); sound('flip'); czHint(); }
+}
+function czGoPaint(){ var el = $('czGo'); if(!el) return; var on = !(CZ.sheet || CP.modal) && !!(window.FELT_CASINO && window.FELT_CASINO.v5); el.className = 'czgo'+(on?' on':''); if(!on) czGoMenu(false); }
 function czPropPaint(){
+  czGoPaint();
   var el = $('czProp'); if(!el) return;
   var id = CP.me && CP.me.look && CP.me.look.hand, it = id && window.FELT_SHOP.BY[id];
   funPrankPaint();
@@ -337,6 +367,7 @@ function czTop(){
 // guests on the floor: a busy casino when only a few friends are on, thinning out as real players fill it (about 120 down to 30)
 function czCrowdFor(n){ n = Math.max(1, n||1); var c = Math.max(10, Math.min(110, 115 - n*5)); return czLite() ? Math.min(c, 35) : c; }   // 1 online: 110 guests, 10: 65, 20: 15, 21+: 10
 function czPick(ud){
+  if(ud.kind==='seat'){ czHover(null); czHint(); return; }   // sitting on a sofa: nothing to open, move to get up
   CZ.sel = ud; czHover(null);
   var C = window.FELT_CASINO; if(C) C.hold();
   if(ud.kind==='classic'){ czClassic(); return; }
@@ -410,14 +441,18 @@ function czSheet(){
     h += '</div><div class="cbtns"><button class="btn ghost" data-cz="back">Back to the floor</button></div>';
   } else if(s==='game'){
     var ud = CZ.sel||{}, g = CF.game, p = CP.me.player, n = g==='poker' ? C_POKER.length : g==='inbetween' ? C_IB.length : C_BJ.length; if(CF.stakes>=n) CF.stakes=0;
+    // the High Limit salon upstairs plays poker at 100/200 and up and blackjack at 250 and up; the floor tables play below that
+    var HIK = (g==='poker'||g==='blackjack') && window.FELT_CASINO && window.FELT_CASINO.v5 ? 4 : 0, k0 = 0, k1 = n;
+    if(HIK && !ud.code){ if(ud.hi){ k0 = Math.min(HIK, n-1); } else { k1 = Math.min(HIK, n); } if(CF.stakes<k0) CF.stakes=k0; if(CF.stakes>=k1) CF.stakes=k1-1; }
     var S = cStakes(g, CF.stakes);
     if(!CF.buyin || CF.buyin<S.minBuy || CF.buyin>S.maxBuy) CF.buyin = Math.min(S.def, Math.max(S.minBuy, Math.min(S.maxBuy, p.bank)));
     h += '<div class="czkick">'+(ud.code?'<span class="livedot"></span> Live table':'Competitive')+'</div><h3>'+CZ_NAMES[g]+'</h3>'+err;
     if(ud.code) h += '<p class="hint">Sit with '+esc(ud.host||'the players')+' at <b>'+esc(S.label)+'</b>. Whatever you have when you leave goes back to your bank.</p>';
     else {
       h += '<div class="fld"><label for="czStakes">Stakes</label><select id="czStakes">';
-      for(var k=0;k<n;k++){ var Sk = cStakes(g,k); h += '<option value="'+k+'"'+(k===CF.stakes?' selected':'')+(Sk.minBuy>p.bank?' disabled':'')+'>'+Sk.label+'</option>'; }
+      for(var k=k0;k<k1;k++){ var Sk = cStakes(g,k); h += '<option value="'+k+'"'+(k===CF.stakes?' selected':'')+(Sk.minBuy>p.bank?' disabled':'')+'>'+Sk.label+'</option>'; }
       h += '</select></div>';
+      if(HIK) h += '<p class="hint">'+(ud.hi ? 'High Limit salon: executive tables for the biggest stakes in the house.' : 'Want bigger stakes? The High Limit salon is upstairs on the left.')+'</p>';
     }
     var can = p.bank >= S.minBuy;
     h += '<div class="fld"><label for="czBuy">Bring <b class="cgold" id="czBuyV">'+fmt(CF.buyin)+'</b> <span class="dim">of '+fmt(S.minBuy)+'–'+fmt(S.maxBuy)+'</span></label><input id="czBuy" type="range" min="'+S.minBuy+'" max="'+Math.max(S.minBuy, Math.min(S.maxBuy, p.bank))+'" step="'+(S.minBuy/20)+'" value="'+CF.buyin+'"'+(can?'':' disabled')+'></div>';
@@ -651,6 +686,8 @@ document.addEventListener('click', function(e){
   if(c==='drink'){ var Cd = window.FELT_CASINO, nm = Cd && Cd.orderDrink(t.getAttribute('data-d')); if(nm){ toast('Cheers! One '+nm+', on the house.'); sound('chip'); } CZ.sheet=null; czRender(); var Cg = window.FELT_CASINO; if(Cg) Cg.goHome(); return; }
   if(c==='near'){ var C0 = window.FELT_CASINO; if(C0) C0.useNear(); return; }
   if(c==='fnjoin'){ czFnJoin(); return; }
+  if(c==='go'){ czGoMenu(); return; }
+  if(c==='goto'){ czGoTo(t.getAttribute('data-k')); return; }
   if(c==='prop'){ var Cp = window.FELT_CASINO; if(!(CP.me && CP.me.look && CP.me.look.hand)){ if(CP.me){ CZ.shopTab='hand'; czShop(); } return; } if(Cp && Cp.useProp) Cp.useProp(); return; }
   if(c==='fnx'){ CZFN = null; czFnPaint(); return; }
   if(c==='menu'){ if(CZ.sheet==='shop') czBack(); CZ.sheet = CZ.sheet==='menu' ? null : 'menu'; czRender(); return; }
@@ -700,6 +737,11 @@ document.addEventListener('click', function(e){
   if(c==='shuffle'){ CZ.preview = czRandomLook(); sound('chip'); czSheet(); return; }
 });
 document.addEventListener('keydown', function(e){ if(e.key==='Escape' && czIsOn() && CZ.sheet && !CP.modal) czBack(); });
+document.addEventListener('keydown', function(e){
+  if(!czIsOn() || CZ.sheet || CP.modal || e.ctrlKey || e.metaKey || e.altKey) return; var tg = e.target && e.target.tagName; if(tg==='INPUT' || tg==='TEXTAREA' || tg==='SELECT') return;
+  var m = $('czGoMenu'); if((e.key==='t'||e.key==='T') && window.FELT_CASINO && window.FELT_CASINO.v5){ czGoMenu(); e.preventDefault(); return; }
+  if(m && m.classList.contains('on') && e.key==='Escape') czGoMenu(false);
+});
 setInterval(function(){ if(czIsOn() && CP.me){ czTop(); if(CZ.sheet==='wheel' && !(CP.spin && CP.spin.going)) czSheet(); } }, 30000);
 
 /* ================= ROULETTE (single zero) =================
