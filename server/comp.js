@@ -450,13 +450,62 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   // tell everyone when Lucky 10 starts and stops
   let luckyWas = luckyAt(Date.now()).on;
   setInterval(() => { const lk = luckyAt(Date.now()); if (lk.on !== luckyWas) { luckyWas = lk.on; io.emit('felt.lucky', Object.assign({ change: true }, lk)); } }, 5000).unref();
+  // idea #208: a daily loss limit each player can set for themselves. Lowering it works at once; raising or removing it waits 24 hours.
+  const LIMIT_WAIT = 24 * 3600e3;
+  const chicagoDay = t => new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Chicago', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date(t));
+  function limitOf(st, t) {
+    const L = (st && st.lossLim) || {};
+    let n = +L.n || 0, pend = L.pend && +L.pend.at ? { n: +L.pend.n || 0, at: +L.pend.at } : null;
+    if (pend && t >= pend.at) { n = pend.n; pend = null; }
+    return { n, pend };
+  }
+  async function lossLeft(pid) {   // null = no limit; otherwise chips you can still lose today (0 = stop)
+    const p = await store.get(pid); if (!p) return null;
+    const st = p.stats || {}, t = Date.now(), lim = limitOf(st, t); if (!lim.n) return null;
+    const total = p.bank + (await store.onTables(pid)) + CRAPS.onTable(CRAPS.clean(st.craps)), day = chicagoDay(t);
+    let d = st.lossDay; if (!d || d.d !== day) { d = { d: day, start: total }; await store.stat(pid, { lossDay: d }); }
+    return { left: Math.max(0, lim.n - (d.start - total)), n: lim.n, down: Math.max(0, d.start - total) };
+  }
+  // which events stake new chips (string = only that act starts a new hand; 'bets' = only when new craps bets go down)
+  const WAGER = { slot: 1, roulette: 1, plinko: 1, baccarat: 1, sicbo: 1, keno: 1, scratch: 1, buyin: 1, topup: 1, quick: 1, create: 1,
+    war: 'deal', hilo: 'start', reddog: 'deal', vpoker: 'deal', tcp: 'deal', lir: 'deal', uth: 'deal', crash: 'start', craps: 'bets' };
+  function isWager(ev, m) {
+    if (!ev.startsWith('comp.')) return false;
+    const g = ev.slice(5), w = WAGER[g]; if (!w) return false;
+    m = m || {}; if (m.peek) return false;
+    if (w === 'bets') return Object.values(m.bets || {}).some(v => +v > 0);
+    if (typeof w === 'string') return String(m.act || (g === 'war' ? 'deal' : '')) === w;
+    return true;
+  }
   const bugBusy = new Map();
   function attach(socket, getUid) {
+    socket.setMaxListeners(40);   // each house game settles an open hand on disconnect, so a socket has many 'disconnect' listeners
     if (NOTICE) socket.emit('felt.notice', NOTICE);
     socket.on('felt.getnotice', (m, cb) => { if (typeof cb === 'function') cb(NOTICE || {}); });
     socket.emit('felt.lucky', luckyAt(Date.now()));
     const fail = (cb, msg) => cb && cb({ error: msg });
     const wrap = fn => async (m, cb) => { try { await ready; await fn(m || {}, cb); } catch (e) { console.error('comp', e); fail(cb, 'Server problem, try again.'); } };
+    socket.use((pk, next) => {
+      const ev = String(pk[0] || ''); if (!socket.pid || !isWager(ev, pk[1])) return next();
+      lossLeft(socket.pid).then(L => {
+        if (!L || L.left > 0) return next();
+        const cb = pk[pk.length - 1]; if (typeof cb === 'function') cb({ error: 'You’ve reached the daily loss limit you set (' + L.n.toLocaleString('en-US') + ' chips). It resets at midnight Central time.', limit: true });
+      }).catch(() => next());
+    });
+    socket.on('comp.limit', wrap(async (m, cb) => {
+      if (!socket.pid) return fail(cb, 'signed_out');
+      const p = await store.get(socket.pid), st = (p && p.stats) || {}, t = Date.now(), cur = limitOf(st, t);
+      if (m.set !== undefined) {
+        const n = Math.max(0, Math.round(+m.set || 0)); if (n && (n < 100 || n > 1e9)) return fail(cb, 'Pick a limit from 100 chips up.');
+        let lim;
+        if (n && (!cur.n || n <= cur.n)) lim = { n, pend: null };                  // a new or lower limit starts now
+        else if (n === cur.n) lim = { n: cur.n, pend: null };                      // same as now: cancel any pending change
+        else lim = { n: cur.n, pend: { n, at: t + LIMIT_WAIT } };                   // higher or off: waits a day so it can't be raised on tilt
+        await store.stat(socket.pid, { lossLim: lim });
+      }
+      const p2 = await store.get(socket.pid), now = limitOf((p2 && p2.stats) || {}, Date.now()), L = await lossLeft(socket.pid);
+      cb && cb({ n: now.n, pend: now.pend, left: L ? L.left : null, down: L ? L.down : 0 });
+    }));
     async function auth(tok) {
       const p = tok ? await store.byToken(tok) : null;
       if (p && socket.pid !== p.id) { if (socket.pid) { const n = (onlineP.get(socket.pid) || 1) - 1; if (n > 0) onlineP.set(socket.pid, n); else onlineP.delete(socket.pid); } onlineP.set(p.id, (onlineP.get(p.id) || 0) + 1); }

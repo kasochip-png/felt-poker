@@ -113,6 +113,16 @@ function sio() {
     await sleep(250); let ch1 = await b.call('comp.crash', { act: 'start', bet: 10, auto: 0 }); ok(ch1 && ch1.state === 'flight' && ch1.bet === 10, 'Crash launches');
     await sleep(250); r = await b.call('comp.crash', { act: 'start', bet: 10 }); ok(r && (r.error || r.state), 'Crash refuses a second launch mid-flight or the first already crashed');
     await sleep(250); r = await b.call('comp.crash', { act: 'cash' }); ok(r && (r.state === 'cashed' && r.win === Math.floor(10 * r.m) && r.bank === ch1.bank + r.win || r.state === 'crashed' || r.error), 'Crash cash-out pays bet times the multiplier: ' + JSON.stringify(r && { s: r.state, m: r.m }));
+    // idea #208: daily loss limit (set, raise waits a day, lower is instant, then roulette stops once you're down that much)
+    r = await b.call('comp.limit', { set: 1000 }); ok(r && r.n === 1000 && !r.pend, 'loss limit set at once: ' + JSON.stringify(r));
+    r = await b.call('comp.limit', { set: 5000 }); ok(r && r.n === 1000 && r.pend && r.pend.n === 5000, 'raising the loss limit waits 24 hours');
+    r = await b.call('comp.limit', { set: 100 }); ok(r && r.n === 100 && !r.pend, 'lowering the loss limit works at once and cancels the raise');
+    { let stopped = null, down = 0;
+      for (let k = 0; k < 12 && !stopped; k++) { await sleep(1600); const x = await b.call('comp.roulette', { bets: [{ k: 'n', n: 17, amt: 100 }] }); if (x && x.limit) stopped = x; }
+      ok(stopped && /daily loss limit/.test(stopped.error), 'roulette stops at the daily loss limit: ' + JSON.stringify(stopped && stopped.error));
+      r = await b.call('comp.limit', {}); ok(r && r.left === 0 && r.down >= 100, 'limit shows nothing left today: ' + JSON.stringify(r));
+      await sleep(450); const w = await b.call('comp.war', { act: 'deal', bet: 10 }); ok(w && w.limit, 'other games stop too');
+      r = await b.call('comp.limit', { set: 0 }); ok(r && r.n === 100 && r.pend && r.pend.n === 0, 'turning the limit off waits 24 hours'); }
     b.close(); g.close();
     a.close();
   } catch (e) { ok(false, 'threw ' + e.message); }
