@@ -6,11 +6,16 @@
 //   Place 6 / Place 8: win 7 to 6 when that number rolls, lose on a 7, stay up otherwise (not working on the come-out).
 //   Field: 3, 4, 9, 10, 11 pay 1 to 1; 2 pays 2 to 1, 12 pays 3 to 1; 5, 6, 7, 8 lose.
 //   Any 7 pays 4 to 1. Any Craps (2, 3, 12) pays 7 to 1.
+//   Hardways (idea #101): Hard 4 / Hard 10 pay 7 to 1, Hard 6 / Hard 8 pay 9 to 1 when the number rolls as a pair;
+//              they lose on a 7 or on the same number rolled the easy way, and stay up otherwise (always working).
+//   Horn (one roll): the bet is split four ways on 2, 3, 11 and 12. 2 or 12 pays 30 to 1 on its quarter, 3 or 11 pays 15 to 1,
+//              the other three quarters lose: net 27 to 4 on 2/12 and 3 to 1 on 3/11.
 (function (root) {
-  var KINDS = ['pass', 'dont', 'place6', 'place8', 'field', 'any7', 'craps'];
-  var LINE = ['pass', 'dont', 'place6', 'place8'];   // bets that stay on the table between rolls
+  var KINDS = ['pass', 'dont', 'place6', 'place8', 'hard4', 'hard6', 'hard8', 'hard10', 'field', 'any7', 'craps', 'horn'];
+  var LINE = ['pass', 'dont', 'place6', 'place8', 'hard4', 'hard6', 'hard8', 'hard10'];   // bets that stay on the table between rolls
   var MIN = 10, MAX = 10000;
-  function blank() { return { p: 0, pass: 0, dont: 0, place6: 0, place8: 0 }; }
+  function blank() { return { p: 0, pass: 0, dont: 0, place6: 0, place8: 0, hard4: 0, hard6: 0, hard8: 0, hard10: 0 }; }
+  var HARD = { 4: 7, 6: 9, 8: 9, 10: 7 };
   function clean(s) { var o = blank(); if (s) { o.p = [4, 5, 6, 8, 9, 10].indexOf(+s.p) >= 0 ? +s.p : 0; for (var i = 0; i < LINE.length; i++) o[LINE[i]] = Math.max(0, Math.round(+s[LINE[i]] || 0)); } return o; }
   // st: table state {p, pass, dont, place6, place8} (already includes any new line chips); one: {field, any7, craps}; d: [d1, d2]
   // returns {back: chips paid back (stake + winnings), st: new state, lines: [{k, won, amt}]}
@@ -20,6 +25,10 @@
     if (one.field) res('field', one.field, s === 2 ? 2 : s === 12 ? 3 : [3, 4, 9, 10, 11].indexOf(s) >= 0 ? 1 : -1);
     if (one.any7) res('any7', one.any7, s === 7 ? 4 : -1);
     if (one.craps) res('craps', one.craps, s === 2 || s === 3 || s === 12 ? 7 : -1);
+    if (one.horn) res('horn', one.horn, s === 2 || s === 12 ? 6.75 : s === 3 || s === 11 ? 3 : -1);
+    [4, 6, 8, 10].forEach(function (x) { var k = 'hard' + x; if (!n[k]) return;
+      if (s === x && d[0] === d[1]) { var w = n[k] * HARD[x]; back += w; lines.push({ k: k, amt: n[k], won: w, stay: true }); }
+      else if (s === 7 || s === x) { res(k, n[k], -1); n[k] = 0; } });
     if (n.p) {
       [6, 8].forEach(function (x) { var k = 'place' + x; if (!n[k]) return; if (s === x) { var w = Math.floor(n[k] * 7 / 6); back += w; lines.push({ k: k, amt: n[k], won: w, stay: true }); } else if (s === 7) { res(k, n[k], -1); n[k] = 0; } });
       if (s === n.p) { res('pass', n.pass, 1); res('dont', n.dont, -1); n.pass = n.dont = 0; n.p = 0; }

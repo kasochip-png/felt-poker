@@ -531,7 +531,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       if (total) { bank = await store.add(socket.pid, -total); if (bank == null) return fail(cb, 'Not enough chips in your bank.'); }
       for (const k of CRAPS.LINE) cs[k] += b[k];
       const d = [crypto.randomInt(1, 7), crypto.randomInt(1, 7)];
-      const r = CRAPS.roll(cs, { field: b.field, any7: b.any7, craps: b.craps }, d);
+      const r = CRAPS.roll(cs, { field: b.field, any7: b.any7, craps: b.craps, horn: b.horn }, d);
       if (r.back) bank = await store.add(socket.pid, r.back);
       const p = await store.get(socket.pid), st = (p && p.stats) || {};
       await store.stat(socket.pid, { craps: r.st, rolls: (st.rolls || 0) + 1, crBest: Math.max(st.crBest || 0, r.back - total) }); addXP(socket.pid, PASS.xp.roll, true);

@@ -746,12 +746,13 @@ function crHTML(err){
     return n===6||n===8 ? '<button class="crx crn" data-cr="place'+n+'"'+(CRP.rolling?' disabled':'')+'><b>'+(n===6?'SIX':'EIGHT')+'</b><small>place · 7 to 6</small>'+on+(crAmt('place'+n)?rlChip(crAmt('place'+n)):'')+'</button>' : '<div class="crx crn off"><b>'+n+'</b>'+on+'</div>';
   }).join('')+'</div>';
   h += crSpot('field','FIELD','3 · 4 · 9 · 10 · 11 pay 1 to 1 · 2 pays 2 to 1 · 12 pays 3 to 1','crfield');
-  h += '<div class="crprops">'+crSpot('any7','ANY 7','4 to 1','crprop')+crSpot('craps','ANY CRAPS','2 · 3 · 12 · 7 to 1','crprop')+'</div>';
+  h += '<div class="crprops">'+crSpot('any7','ANY 7','4 to 1','crprop')+crSpot('craps','ANY CRAPS','2 · 3 · 12 · 7 to 1','crprop')+crSpot('horn','HORN','2 · 3 · 11 · 12 · one roll','crprop')+'</div>';
+  h += '<div class="crprops crhard">'+[4,6,8,10].map(function(x){ return crSpot('hard'+x, 'HARD '+x, (x/2)+' + '+(x/2)+' · '+(x===4||x===10?'7':'9')+' to 1', 'crprop'); }).join('')+'</div>';
   h += crSpot('dont','DON’T PASS BAR','12 is a push','crdont')+crSpot('pass','PASS LINE','1 to 1','crpass')+'</div>';
   var bank = crBank(), pend = crPending(), up = FELT_CRAPS.onTable(st);
   h += '<div class="rlchips">'+[10,25,100,500,1000].map(function(v){ return '<button class="rlpick'+(CRP.chip===v?' on':'')+'" data-crchip="'+v+'"'+(v>bank?' disabled':'')+'>'+rlChip(v)+'</button>'; }).join('')+'</div>';
   h += '<div class="cbtns"><button class="btn gold" data-c="crroll"'+(CRP.rolling||(!pend&&!up)||pend>bank?' disabled':'')+'>'+(pend?'Roll · '+fmt(pend):up?'Roll':'Place a bet')+'</button><button class="btn ghost" data-c="crclear"'+(CRP.rolling||!pend?' disabled':'')+'>Clear</button></div>';
-  h += '<p class="fine">'+(CRP.fun?'Fun chips: '+fmt(bank)+(bank<10?' · <a href="#" data-c="funrefill">get 5,000 more</a>':'')+'. Nothing to win or lose for real.':'Bank '+fmt(bank)+(up?' · '+fmt(up)+' riding on the table':'')+'. Pass, Don’t Pass and Place bets stay up until they win or lose. Field and the center bets are for one roll and stay on the board for the next one. Table limit 10,000.')+'</p>';
+  h += '<p class="fine">'+(CRP.fun?'Fun chips: '+fmt(bank)+(bank<10?' · <a href="#" data-c="funrefill">get 5,000 more</a>':'')+'. Nothing to win or lose for real.':'Bank '+fmt(bank)+(up?' · '+fmt(up)+' riding on the table':'')+'. Pass, Don’t Pass, Place and Hard bets stay up until they win or lose. Field, Any 7, Any Craps and Horn are for one roll and stay on the board for the next one. Table limit 10,000.')+'</p>';
   return h;
 }
 function crOpen(fun){
@@ -777,7 +778,7 @@ function crRoll(){
   if(CRP.fun){
     var st = FELT_CRAPS.clean(before); FELT_CRAPS.LINE.forEach(function(k){ st[k] += bets[k]||0; });
     var rnd = crypto.getRandomValues(new Uint32Array(2)), d = [1 + rnd[0]%6, 1 + rnd[1]%6];
-    var r = FELT_CRAPS.roll(st, {field:bets.field||0, any7:bets.any7||0, craps:bets.craps||0}, d);
+    var r = FELT_CRAPS.roll(st, {field:bets.field||0, any7:bets.any7||0, craps:bets.craps||0, horn:bets.horn||0}, d);
     funBank(funBank() - pend + r.back); CRP.fst = r.st;
     go = Promise.resolve({d:d, sum:r.sum, back:r.back, bet:pend, bank:funBank(), state:r.st});
   } else go = cCall('comp.craps', {bets:bets});
@@ -792,7 +793,7 @@ function crRoll(){
       CRP.rolling = false; if(!CRP.fun) CRP.st = res.state;
       res.msg = crMsg(before, res); CRP.res = res; CRP.last.unshift(res.sum); if(CRP.last.length>14) CRP.last.pop();
       // line chips are now on the table; one-roll bets stay on the board for the next roll if you can still cover them
-      var keep = {}; ['field','any7','craps'].forEach(function(k){ if(bets[k]) keep[k] = bets[k]; });
+      var keep = {}; ['field','any7','craps','horn'].forEach(function(k){ if(bets[k]) keep[k] = bets[k]; });
       var kt = 0; for(var k in keep) kt += keep[k]; CRP.bets = kt <= (CRP.fun ? funBank() : res.bank) ? keep : {};
       if(!CRP.fun && CP.me) CP.me.player.bank = res.bank;
       if(res.back){ sound('win'); if(res.back - res.bet >= 3500 && typeof cinema==='function') cinema('Craps', res.sum+' · +'+fmt(res.back), res.back - res.bet >= 10000 ? 3 : 2); } else if(res.sum===7 && before.p) sound('lose');

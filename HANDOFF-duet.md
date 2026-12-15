@@ -38,6 +38,7 @@ Kason's top complaints were done first. "#N" below is the bug number in the game
 - Tests for all of the above are in `src/test-fixes.js` (H17 on/off, Charlie, mercy on/off).
 - List #152 (outfit randomizer): "Surprise me" button in the Boutique mixes owned and free items into a preview; "Wear this look" saves it (server `comp.equip` cleans it as usual).
 - List #58 (SPR): after the flop the pot label shows "· SPR 2.5" for you while you're in the hand and not all-in.
+- List #101 (craps Hardways and Horn): src/craps.js (shared by server and fun chips) adds Hard 4/6/8/10 (stay up, always working; 7 to 1 / 9 to 1; lose on 7 or the easy way) and Horn (one roll, split four ways; net 27 to 4 on 2/12, 3 to 1 on 3/11). Server `comp.craps`, the craps board (new HORN spot and a Hard row) and `src/odds-audit.js` (house edges 11.1% / 9.1% / 12.5% confirmed by simulation). C&E not added.
 - Still to do from the list: the rest, and a real browser pass on everything above.
 
 ## What's left for the Poker threads

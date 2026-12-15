@@ -1211,3 +1211,5 @@ html.look3d body::after{content:'Drag or move the mouse to look · Scroll to pul
 .czonpop em{font-style:normal;color:#9aa;margin-left:auto;padding-left:8px;font-size:12px}
 .czonpop small{color:#9aa;margin-top:2px}
 .pot .lbl .spr{opacity:.7;font-weight:600}
+.crprops{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
+.crprops.crhard{margin-top:4px}.crprops.crhard .crx b{font-size:12px}

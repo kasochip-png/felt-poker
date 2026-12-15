@@ -51,6 +51,8 @@ function sio() {
     r = await b.call('comp.online', {}); ok(r.players.find(p => p.name === name).asked === true, 'Online now marks a request you already sent');
     const g = sio(); await g.ready; r = await g.call('comp.online', {}); ok(r && r.error, 'signed-out guest gets no list');
     r = await a.call('comp.leaders', {}); ok(r && r.leaders.length >= 2 && r.leaders.every(x => x.total >= 5000), 'leaderboard lists only players with 5,000+ chips');
+    r = await b.call('comp.craps', { bets: { hard8: 20, horn: 40 } });
+    ok(r && r.bet === 60 && Array.isArray(r.d) && (r.state.hard8 === 20 || r.state.hard8 === 0), 'craps takes Hard 8 and Horn bets: ' + JSON.stringify(r && { d: r.d, back: r.back, st: r.state }));
     b.close(); g.close();
     a.close();
   } catch (e) { ok(false, 'threw ' + e.message); }

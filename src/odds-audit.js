@@ -46,7 +46,11 @@ console.log('CRAPS (simulated through the shared rules)');
       const d = [ri(6) + 1, ri(6) + 1], s = d[0] + d[1], had = st.p && st.place6; const r = CRAPS.roll(st, {}, d);
       if (had && s === 6) { pw++; } if (had && s === 7) { pl++; } st = r.st; n++; }
     const ev = (pw * 70 - pl * 60) / ((pw + pl) * 60); near(-ev, 0.01515, 0.006, 'place 6 house edge (pays 7 to 6)'); }
-  for (const [k, edge] of [['field', 0.02778], ['any7', 0.16667], ['craps', 0.11111]]) {
+  // hardways: count resolved decisions only (they stay up on other numbers)
+  for (const [x, edge] of [[4, 0.11111], [6, 0.09091], [8, 0.09091], [10, 0.11111]]) {
+    let w = 0, l = 0; for (let n = 0; n < N; n++) { const st = CRAPS.blank(); st['hard' + x] = 100; const r = CRAPS.roll(st, {}, [ri(6) + 1, ri(6) + 1]); if (r.back) w++; else if (!r.st['hard' + x]) l++; }
+    near((l * 100 - w * 100 * (x === 4 || x === 10 ? 7 : 9)) / ((w + l) * 100), edge, 0.012, 'hard ' + x + ' house edge'); }
+  for (const [k, edge] of [['field', 0.02778], ['any7', 0.16667], ['craps', 0.11111], ['horn', 0.125]]) {
     let bet = 0, back = 0; for (let n = 0; n < N; n++) { const r = CRAPS.roll(CRAPS.blank(), { [k]: 100 }, [ri(6) + 1, ri(6) + 1]); bet += 100; back += r.back; }
     near((bet - back) / bet, edge, edge > 0.1 ? 0.004 : 0.003, k + ' house edge'); } }
 
