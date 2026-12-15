@@ -438,6 +438,7 @@ function czSheet(){
     h += '<button data-cz="sound">'+ICO.bolt+'<b>Sound</b><small>'+(PREF.sound?'On':'Off')+'</small></button>';
     if(CP.me) h += '<button data-c="hilo">'+ICO.cards+'<b>Hi-Lo</b><small>Higher or lower · cash out any time</small></button>';
     if(CP.me) h += '<button data-c="reddog">'+ICO.cards+'<b>Red Dog</b><small>Will the next card land in between?</small></button>';
+    if(CP.me) h += '<button data-c="plinko">'+ICO.cards+'<b>Plinko</b><small>Drop a chip · up to 290×</small></button>';
     if(CP.me) h += '<button data-c="scratch">'+ICO.cards+'<b>Scratch-offs</b><small>Match three · up to 500×</small></button>';
     if(CP.me) h += '<button data-c="war">'+ICO.cards+'<b>Casino War</b><small>High card wins · chips from your bank</small></button>';
     h += '<button data-cz="bug">'+ICO.book+'<b>Report a bug</b><small>Tell us what broke</small></button>';
@@ -1307,6 +1308,58 @@ function rdGo(act){
 document.addEventListener('click', function(e){
   var t = e.target.closest && e.target.closest('[data-rdbet]'); if(!t || RD.busy || (RD.st && !RD.st.done)) return;
   RD.bet = +t.getAttribute('data-rdbet'); cRenderModal();
+});
+
+/* ---------- Plinko (idea #115): drop a chip through the pegs; pick rows and risk ---------- */
+var PL = { bet:10, rows:8, risk:'low', busy:false, last:null, step:-1, msg:'' };
+function plX(m){ return (m>=10 ? Math.round(m) : m) + '×'; }
+function plGeom(){ var n = PL.rows, W = 300, dx = W/(n+2), dy = Math.min(22, 230/(n+1)); return {n:n, W:W, dx:dx, dy:dy, cx:W/2, H:(n+1)*dy+34}; }
+function plBallPos(){
+  var g = plGeom(), L = PL.last; if(!L || PL.step<0) return {x:g.cx, y:-4};
+  var i = Math.min(PL.step, L.path.length), s = 0; for(var k=0;k<i;k++) s += L.path[k];
+  return {x: g.cx + (s - i/2)*g.dx, y: i*g.dy + (i>=L.path.length ? 14 : 0)};
+}
+function plBoardHTML(){
+  var g = plGeom(), T = window.FELT_PLINKO ? FELT_PLINKO.TABLE[g.n][PL.risk] : [], h = '<div class="plboard" style="width:'+g.W+'px;height:'+g.H+'px">';
+  for(var i=0;i<g.n;i++) for(var j=0;j<=i+1;j++) h += '<i class="plpeg" style="left:'+(g.cx + (j - (i+1)/2)*g.dx)+'px;top:'+((i+0.5)*g.dy)+'px"></i>';
+  for(var k=0;k<=g.n;k++){ var m = T[k], hot = PL.last && PL.step>=PL.last.path.length && PL.last.slot===k;
+    h += '<b class="plslot'+(m>=1?' up':'')+(hot?' hot':'')+'" style="left:'+(g.cx + (k - g.n/2)*g.dx)+'px;top:'+(g.n*g.dy+4)+'px;width:'+(g.dx-2)+'px">'+plX(m)+'</b>'; }
+  var b = plBallPos(); h += '<i class="plball" id="plBall" style="left:'+b.x+'px;top:'+b.y+'px"></i></div>';
+  return h;
+}
+function plinkoHTML(err){
+  var bank = CP.me ? CP.me.player.bank : 0;
+  var h = '<h3>Plinko</h3><p class="hint">Drop a chip. It bounces left or right at every peg and pays the slot it lands in.</p>'+err;
+  h += '<div class="plopts">'+[8,12,16].map(function(n){ return '<button class="sbet'+(PL.rows===n?' on':'')+'" data-plrows="'+n+'"'+(PL.busy?' disabled':'')+'>'+n+' rows</button>'; }).join('')+'</div>';
+  h += '<div class="plopts">'+['low','medium','high'].map(function(r){ return '<button class="sbet'+(PL.risk===r?' on':'')+'" data-plrisk="'+r+'"'+(PL.busy?' disabled':'')+'>'+r.charAt(0).toUpperCase()+r.slice(1)+' risk</button>'; }).join('')+'</div>';
+  h += plBoardHTML();
+  h += '<div class="warmsg">'+esc(PL.msg || ' ')+'</div>';
+  h += '<div class="sbets">'+WR_BETS.map(function(b){ return '<button class="sbet'+(PL.bet===b?' on':'')+'" data-plbet="'+b+'"'+(b>bank||PL.busy?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
+  h += '<div class="cbtns"><button class="btn gold" data-c="pldrop"'+(PL.busy||PL.bet>bank?' disabled':'')+'>Drop · '+fmt(PL.bet)+'</button><button class="btn ghost" data-c="close">Close</button></div>';
+  h += '<p class="fine">Bank '+fmt(bank)+'. Every bounce is a coin flip, so the middle slots come up most. Higher risk makes the edges pay more and the middle pay less. About 97 chips of every 100 come back over time. The result is decided the moment you drop.</p>';
+  return h;
+}
+function plDrop(){
+  if(PL.busy) return; PL.busy = true; PL.msg=''; CP.err=''; cRenderModal();
+  cCall('comp.plinko', {bet:PL.bet, rows:PL.rows, risk:PL.risk}).then(function(r){
+    PL.last = r; PL.step = 0; cRenderModal();
+    var tick = setInterval(function(){
+      PL.step++; var el = document.getElementById('plBall'), b = plBallPos();
+      if(el){ el.style.left = b.x+'px'; el.style.top = b.y+'px'; } sound('chip');
+      if(PL.step >= r.path.length){
+        clearInterval(tick); PL.busy = false;
+        if(r.bank!=null && CP.me) CP.me.player.bank = r.bank;
+        PL.msg = plX(r.mult)+(r.win ? ' · paid '+fmt(r.win) : ' · nothing back'); if(r.win > r.bet) sound('win');
+        if(CP.modal==='plinko') cRenderModal();
+      }
+    }, 110);
+  }).catch(function(e){ PL.busy=false; CP.err=(e&&e.message)||'Couldn’t drop.'; cRenderModal(); });
+}
+document.addEventListener('click', function(e){
+  if(PL.busy || !e.target.closest) return;
+  var t = e.target.closest('[data-plbet]'); if(t){ PL.bet = +t.getAttribute('data-plbet'); cRenderModal(); return; }
+  t = e.target.closest('[data-plrows]'); if(t){ PL.rows = +t.getAttribute('data-plrows'); PL.last=null; PL.step=-1; PL.msg=''; cRenderModal(); return; }
+  t = e.target.closest('[data-plrisk]'); if(t){ PL.risk = t.getAttribute('data-plrisk'); PL.last=null; PL.step=-1; PL.msg=''; cRenderModal(); return; }
 });
 
 /* ---------- Scratch-offs (idea #113): nine panels, match three amounts to win that amount ---------- */

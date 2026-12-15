@@ -75,6 +75,9 @@ function sio() {
     if (rdh && !rdh.done) { await sleep(450); r = await b.call('comp.reddog', { act: 'deal', bet: 10 }); ok(r && r.error, 'no new Red Dog deal mid-hand');
       await sleep(450); r = await b.call('comp.reddog', { act: 'raise' }); ok(r && r.done && r.stake === 20 && r.bank === rdh.bank - 10 + r.back, 'Red Dog raise doubles the bet and settles: ' + JSON.stringify(r)); }
     await sleep(450); r = await b.call('comp.reddog', { act: 'stand' }); ok(r && r.error, 'stand with no hand is refused');
+    await sleep(350); let pl1 = await b.call('comp.plinko', { bet: 10, rows: 12, risk: 'high' }); ok(pl1 && pl1.path && pl1.path.length === 12 && pl1.slot === pl1.path.reduce((x, y) => x + y, 0), 'Plinko drop follows its path: ' + JSON.stringify(pl1));
+    await sleep(350); let pl2 = await b.call('comp.plinko', { bet: 10, rows: 8, risk: 'low' }); ok(pl1 && pl2 && pl2.bank === pl1.bank - 10 + pl2.win, 'Plinko charges the bet and pays the slot at once');
+    await sleep(350); r = await b.call('comp.plinko', { bet: 10, rows: 9, risk: 'low' }); ok(r && r.error, 'odd Plinko row count refused');
     b.close(); g.close();
     a.close();
   } catch (e) { ok(false, 'threw ' + e.message); }

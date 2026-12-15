@@ -136,6 +136,8 @@ document.addEventListener('click', function(e){
   if(c==='rddeal'){ rdGo('deal'); return; }
   if(c==='rdraise'){ rdGo('raise'); return; }
   if(c==='rdstand'){ rdGo('stand'); return; }
+  if(c==='plinko'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; CP.err=''; CP.modal='plinko'; cRenderModal(); return; }
+  if(c==='pldrop'){ plDrop(); return; }
   if(c==='scratch'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; if(scDone()){ SC.t=null; } CP.err=''; CP.modal='scratch'; cRenderModal(); return; }
   if(c==='scbuy'){ scBuy(); return; }
   if(c==='scall'){ scReveal(null); return; }
@@ -303,6 +305,8 @@ function cRenderModal(){
     h += hiloHTML(err);
   } else if(m==='reddog'){
     h += rdHTML(err);
+  } else if(m==='plinko'){
+    h += plinkoHTML(err);
   } else if(m==='scratch'){
     h += scratchHTML(err);
   } else if(m==='gifts'){

@@ -10,6 +10,7 @@ const WAR = require('../src/war.js');
 const HILO = require('../src/hilo.js');
 const SCRATCH = require('../src/scratch.js');
 const REDDOG = require('../src/reddog.js');
+const PLINKO = require('../src/plinko.js');
 const STIMULUS = 10000;   // one-time chips for players who started before the 3D casino
 // Roulette (single zero). Bets: n (one number, 35 to 1), red/black/odd/even/low/high (1 to 1), d1-d3 dozens and c1-c3 columns (2 to 1).
 const RL_RED = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36];
@@ -593,6 +594,19 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       rd = null; REDDOG.finish(h, act === 'raise');
       let bank; if (h.back) bank = await store.add(h.pid, h.back); else { const p = await store.get(h.pid); bank = p ? p.bank : null; }
       cb && cb(rdView(h, { bank }));
+    }));
+    // Plinko (idea #115): the server picks the bounces and pays at once; the window animates the drop
+    let lastPl = 0;
+    socket.on('comp.plinko', wrap(async (m, cb) => {
+      if (!socket.pid) return fail(cb, 'signed_out');
+      const t = Date.now(); if (t - lastPl < 300) return fail(cb, 'One at a time.'); lastPl = t;
+      const bet = PLINKO.BETS.includes(+(m && m.bet)) ? +m.bet : 0; if (!bet) return fail(cb, 'Pick a bet.');
+      const rows = PLINKO.ROWS.includes(+m.rows) ? +m.rows : 0, risk = PLINKO.RISKS.includes(m.risk) ? m.risk : ''; if (!rows || !risk) return fail(cb, 'Pick rows and risk.');
+      const b0 = await store.add(socket.pid, -bet); if (b0 == null) return fail(cb, 'Not enough chips in your bank.');
+      const d = PLINKO.drop(bet, rows, risk, n => crypto.randomInt(0, n));
+      const bank = d.win ? await store.add(socket.pid, d.win) : b0;
+      if (d.win - bet >= JACKPOT_RL) { const p = await store.get(socket.pid); if (p) jackpot(socket, { name: p.name, game: 'plinko', what: d.mult + '× on Plinko', win: d.win }); }
+      cb && cb(Object.assign(d, { bank }));
     }));
     // Scratch-off tickets (idea #113): the server draws the ticket and pays any win at once; the window just reveals it
     let lastSc = 0;

@@ -71,6 +71,13 @@ console.log('RED DOG (raise on a spread of 7 or more)');
   for (let n = 0; n < M; n++) { const h = R.deal(10, k => ri(k)); if (!h.done) R.finish(h, h.spread >= 7); first += 10; net += h.stake - h.back; if (h.outcome === 'push') pushes++; }
   near(net / first, 0.0278, 0.004, 'house edge per first bet (about 2.8%)'); near(pushes / M, 0.2110, 0.003, 'pushes (next-door cards or an unmatched pair)'); }
 
+console.log('PLINKO (every rows and risk table, exact and in play)');
+{ const P = require('./plinko.js'); const C = (n, k) => { let r = 1; for (let i = 0; i < k; i++) r = r * (n - i) / (i + 1); return r; };
+  for (const n of P.ROWS) for (const r of P.RISKS) { const t = P.TABLE[n][r]; ok(t.length === n + 1, n + ' rows ' + r + ' has ' + (n + 1) + ' slots');
+    const rtp = t.reduce((a, m, k) => a + m * C(n, k) / 2 ** n, 0); near(1 - rtp, 0.025, 0.006, n + ' rows ' + r + ' risk house edge (2 to 3%)'); }
+  let bet = 0, back = 0; const M = 400000; for (let i = 0; i < M; i++) { const d = P.drop(100, 12, 'low', k => ri(k)); bet += 100; back += d.win; }
+  near((bet - back) / bet, 0.0204, 0.004, '12 rows low risk in play'); }
+
 console.log('SCRATCH-OFFS (nine panels, three of a kind wins)');
 { const SC = require('./scratch.js'); let paid = 0, back = 0, wins = 0, bad = 0; const M = 400000;
   for (let n = 0; n < M; n++) { const t = SC.ticket(100, k => ri(k)); paid += 100; back += t.win; if (t.win) wins++;

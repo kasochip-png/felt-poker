@@ -50,6 +50,7 @@ Kason's top complaints were done first. "#N" below is the bug number in the game
 - List #113 (scratch-offs): new real-bank game. Rules in `src/scratch.js` (tickets 100 / 500 / 1,000; nine panels; three of a kind wins 1x to 500x; prize table pays back 93%), server `comp.scratch` draws and pays at purchase, window from Menu → Scratch-offs with tap-to-scratch panels and Scratch all. Odds audit checks the prize table and that every ticket shows exactly the win it pays.
 - List #239 (left-handed dock): new checkbox in table Settings, "Left-handed (flip the action buttons)". Saved per device as `PREF.lefty`; adds `html.lefty`, which mirrors the action rows and the raise slider.
 - List #86 (Red Dog): new real-bank game. Rules in `src/reddog.js` (fresh 6-deck shoe; next-door cards push; a pair deals a third card, trips pay 11:1; otherwise raise or stand, then spread 1/2/3/4+ pays 5/4/2/1 to 1), server `comp.reddog` with acts deal / raise / stand, window from Menu → Red Dog. Leaving mid-hand stands for you. Odds audit confirms about 2.8% edge per first bet.
+- List #115 (Plinko): new real-bank game. Rules and the nine payout tables in `src/plinko.js` (8 / 12 / 16 rows × low / medium / high risk, each paying back 97 to 98%), also loaded in the page so the window can show the slots. Server `comp.plinko` picks the bounces and pays at once; the window animates the chip down its path. Odds audit checks every table exactly plus one in play.
 - Still to do from the list: the rest, and a real browser pass on everything above.
 
 ## What's left for the Poker threads
