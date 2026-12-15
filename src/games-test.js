@@ -78,4 +78,20 @@ const N = +process.argv[2] || 400000;
   ok(Math.abs(G.crashAt(G.crashMs(2)) - 2) <= 0.01, 'crash: timing curve inverts');
   console.log('     crashes under 1.01x: ' + pct(inst / M) + ', 2x after ' + (G.crashMs(2) / 1000).toFixed(1) + 's, 10x after ' + (G.crashMs(10) / 1000).toFixed(1) + 's');
 }
+// ---- 5-reel slots: line evaluation, then the return over a big run
+{
+  const g = (rows) => [0, 1, 2, 3, 4].map(i => [rows[0][i], rows[1][i], rows[2][i]]);
+  let e = G.vsEval(g([['10', 'J', 'Q', 'K', 'A'], ['H1', 'H1', 'W', 'H1', 'Q'], ['J', 'K', 'Q', '10', 'A']]));
+  ok(e.lines.some(l => l.i === 0 && l.sym === 'H1' && l.n === 4), 'video slots: wild completes 4 x H1 on the middle line');
+  e = G.vsEval(g([['W', 'W', 'W', 'K', 'A'], ['Q', 'J', 'Q', 'K', 'A'], ['J', 'K', 'Q', '10', 'A']]));
+  ok(e.lines.some(l => l.i === 1 && l.pay >= G.VS.PAY.W[0]), 'video slots: three wilds pay at least the wild pay');
+  e = G.vsEval(g([['7', '7', '7', '7', '7'], ['Q', 'J', 'Q', 'K', 'A'], ['J', 'K', 'Q', '10', 'A']]));
+  ok(e.mega, 'video slots: five 7s hit the megapot');
+  e = G.vsEval(g([['7', 'W', '7', '7', 'A'], ['Q', 'J', 'Q', 'K', 'A'], ['J', 'K', 'Q', '10', 'A']]));
+  ok(!e.lines.some(l => l.sym === '7' && l.n > 1 && l.i === 1), 'video slots: wilds do not stand in for 7s');
+  e = G.vsEval(g([['B', 'J', 'B', 'K', 'B'], ['Q', 'J', 'Q', 'K', 'A'], ['J', 'K', 'Q', '10', 'A']]));
+  ok(e.scat === 3 && e.free === 8 && e.scatPay === 2, 'video slots: 3 bonus symbols = 2x and 8 free spins');
+  let back = 0, mega = 0, M = Math.min(N, 300000); for (let i = 0; i < M; i++) { const r = G.vsPlay(20, rnd); back += r.back; if (r.mega) mega++; }
+  ok(back / M / 20 > 0.89 && back / M / 20 < 0.96, 'video slots: returns ' + pct(back / M / 20) + ' plus the megapot (1% of every bet goes back to winners)');
+}
 console.log(fails ? fails + ' FAILED' : 'all good'); process.exit(fails ? 1 : 0);
