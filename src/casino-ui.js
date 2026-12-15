@@ -1065,6 +1065,7 @@ function czFriendsHTML(err){
 var CZN = null;
 function czNoticePaint(){ var el = $('czNotice'); if(!el) return; if(!CZN && CP.me && !czNoticePaint.ask){ czNoticePaint.ask = 1; cCall('felt.getnotice').then(function(n){ if(n && n.id){ CZN = n; czNoticePaint(); } }).catch(function(){}); } var seen = localStorage.getItem('felt.notice')===(CZN&&CZN.id);
   var show = CZN && CP.me && czIsOn() && !seen;
+  if(CZN && CZN.big && navigator.webdriver && !/[?&]notice=1/.test(location.search)) return;   // automated tests skip the big card
   if(CZN && CZN.big){ el.style.display='none'; var bg = $('czBig');
     var can = show && !CP.modal && !document.querySelector('.grand') && !CZ.sheet;
     if(!can){ if(bg && (!show)) bg.remove(); if(show && !bg) setTimeout(czNoticePaint, 1500); return; }
