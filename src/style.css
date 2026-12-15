@@ -1182,3 +1182,22 @@ button.crx:active:not(:disabled){transform:scale(.97)}
 .czprank{bottom:64px}
 .czpk{display:flex;align-items:center;gap:8px;margin:10px 2px 0;font:600 13px Inter,sans-serif;color:#e8e1cf;cursor:pointer}
 .czpk input{width:18px;height:18px;accent-color:#e9bd55}
+.czit{position:relative}
+.czit em{position:absolute;top:6px;right:6px;font:800 10px Inter,sans-serif;font-style:normal;padding:2px 6px;border-radius:8px;letter-spacing:.3px}
+.czit .czsale{background:#3ddc84;color:#06240f}
+.czit .czdrop{background:#c86bff;color:#fff}
+.czit.wish::after{content:'★';position:absolute;top:6px;left:8px;color:#ffd34a;font-size:12px}
+.czit small s{opacity:.55;margin-right:2px}
+.czweek{font:500 13px Inter,sans-serif;color:#d9d2bf;margin:6px 2px 10px}
+.czweek b{color:#ffd34a}
+.czmine{margin:4px 0 8px}
+.czrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.czout{display:inline-flex;gap:2px;align-items:center}
+.czout i{font:500 12px Inter,sans-serif;color:#8c8778;padding:0 8px}
+.btn.sm{padding:6px 9px;font-size:12px}
+.czttl span,.czgiftto span{font:700 12px Inter,sans-serif;color:#ffd34a;margin-right:4px}
+.czttl .czchip{font:600 12px Inter,sans-serif;color:#f4efe6;background:#ffffff10;border:1px solid #ffffff22;border-radius:12px;padding:5px 10px;cursor:pointer}
+.czttl .czchip.on{border-color:#ffd34a;color:#ffd34a}
+.czttl .czchip.lock{opacity:.4;cursor:default}
+.czstar.on{color:#ffd34a;border-color:#ffd34a88}
+.czgiftto{flex-wrap:wrap;align-items:center}

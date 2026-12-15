@@ -325,10 +325,12 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     return job;
   }
   async function grantFree(pid, kind, n) { const p = await store.get(pid); if (!p) return; const st = p.stats || {}; await store.stat(pid, { [kind]: Math.max(0, (st[kind] || 0) + n) }); }
-  function luckyPrize(owned) {
+  function luckyPrize(owned, pity) {
+    // every 5th box is guaranteed to be a look you don't have yet
+    if (pity) { const pool = SHOP.ITEMS.filter(it => it.price > 0 && it.price <= 25000 && !it.gift && !it.pack && !it.drop && owned.indexOf(it.id) < 0); if (pool.length) return { item: pool[Math.floor(Math.random() * pool.length)].id }; }
     const r = Math.random();
     if (r < 0.2) return { spin: 1 };
-    if (r < 0.45) { const pool = SHOP.ITEMS.filter(it => it.price > 0 && it.price <= 9000 && !it.gift && !it.pack && owned.indexOf(it.id) < 0); if (pool.length) return { item: pool[Math.floor(Math.random() * pool.length)].id }; }
+    if (r < 0.45) { const pool = SHOP.ITEMS.filter(it => it.price > 0 && it.price <= 9000 && !it.gift && !it.pack && !it.drop && owned.indexOf(it.id) < 0); if (pool.length) return { item: pool[Math.floor(Math.random() * pool.length)].id }; }
     const c = [500, 750, 1000, 1500, 2000, 3000, 5000], w = [22, 20, 18, 14, 11, 9, 6]; let x = Math.random() * w.reduce((a, b) => a + b, 0), i = 0; while (x >= w[i]) { x -= w[i]; i++; }
     return { chips: c[i] };
   }
@@ -377,7 +379,8 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     try { const x = JSON.parse(body); return x && x.v === 1 && x.id && NAME_RE.test(x.name) && x.pin_hash ? x : null; } catch (e) { return null; }
   }
   async function meOf(pid) {
-    const p = await store.get(pid); if (!p) return null;
+    let p = await store.get(pid); if (!p) return null;
+    const due = SHOP.achDue(p.stats); if (due.length) { await store.stat(pid, { owned: ((p.stats || {}).owned || []).concat(due), earned: due }); p = await store.get(pid); }
     const onTables = (await store.onTables(pid)) + CRAPS.onTable(CRAPS.clean(((p.stats) || {}).craps));
     const broke = p.bank + onTables < BROKE;
     const st = p.stats || {};
@@ -388,7 +391,8 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     looks.set(p.id, look);
     const snap = await snapOf(pid, p, onTables).catch(() => null);
     const ps = passOf(st), pass = { xp: ps.xp || 0, level: SHOP.passLevel(ps.xp), claimed: ps.claimed || [], spins: st.freeSpins || 0, boxes: st.boxes || 0, per: PASS.per, best: st.dartsBest || 0, bestAxe: st.axeBest || 0, bestArch: st.archBest || 0 };
-    return { pass, ammo: SHOP.ammoOf(st), pranksOff: !!st.noPranks, snap, gifts: giftsOf(st, Date.now()), player: p, onTables, nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
+    const titles = SHOP.titlesOf(st), title = titles.indexOf(st.title) >= 0 ? st.title : null;
+    return { pass, ammo: SHOP.ammoOf(st), pranksOff: !!st.noPranks, titles, title, outfits: st.outfits || [], earned: st.earned || [], boxN: st.boxN || 0, stat: { hands: st.hands || 0, pranks: st.pranks || 0, spent: st.spent || 0, refCount: st.refCount || 0, streak: st.streak || 0 }, snap, gifts: giftsOf(st, Date.now()), player: p, onTables, nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
   }
 
   // ---------- the shared lobby: everyone signed in sees everyone else walking the casino floor ----------
@@ -397,7 +401,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   const num = (v, lo, hi) => { v = +v; return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : 0; };
   setInterval(() => {
     const t = Date.now(), list = [];
-    for (const [pid, e] of LOBBY) { if (t - e.t > 15000) { LOBBY.delete(pid); continue; } list.push({ id: e.id, name: e.name, look: looks.get(pid) || e.look, x: e.x, y: e.y, z: e.z, yaw: e.yaw, sit: e.sit }); }
+    for (const [pid, e] of LOBBY) { if (t - e.t > 15000) { LOBBY.delete(pid); continue; } list.push({ id: e.id, name: e.name, title: e.title || null, look: looks.get(pid) || e.look, x: e.x, y: e.y, z: e.z, yaw: e.yaw, sit: e.sit }); }
     if (list.length || lobbyWas) io.to('lobby').volatile.emit('lobby.peers', list); lobbyWas = list.length > 0;
   }, 250).unref();
   // community notice shown to every player (env NOTICE overrides; NOTICE=off hides it). Change id when the text changes.
@@ -443,7 +447,8 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     }));
     socket.on('comp.buy', wrap(async (m, cb) => {
       if (!socket.pid) return fail(cb, 'signed_out');
-      const it = SHOP.BY[m.id]; if (!it || !it.price || it.gift) return fail(cb, 'That item isn’t for sale.');
+      const it = SHOP.BY[m.id]; if (!SHOP.forSale(it)) return fail(cb, it && it.drop ? 'That limited drop isn’t on the shelf this week.' : 'That item isn’t for sale.');
+      const price = SHOP.priceOf(it);
       const pid = socket.pid; if (shopBusy.has(pid)) return fail(cb, 'One thing at a time.'); shopBusy.add(pid);
       try {
         const p = await store.get(pid), st = (p && p.stats) || {}, owned = st.owned || [];
@@ -455,11 +460,45 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
           return cb && cb(await meOf(pid));
         }
         if (owned.includes(it.id)) return fail(cb, 'You already own that.');
-        const bank = await store.add(pid, -it.price); if (bank == null) return fail(cb, 'Not enough chips in your bank.');
+        const bank = await store.add(pid, -price); if (bank == null) return fail(cb, 'Not enough chips in your bank.');
         const owned2 = owned.concat(it.id), look = Object.assign({}, SHOP.cleanLook(st.look, owned2, pid), { [it.slot]: it.id });
-        await store.stat(pid, { owned: owned2, look, spent: (st.spent || 0) + it.price });
+        await store.stat(pid, { owned: owned2, look, spent: (st.spent || 0) + price });
         cb && cb(await meOf(pid));
       } finally { shopBusy.delete(pid); }
+    }));
+    // saved outfits (3 slots), titles, and buying a look as a present for a friend
+    socket.on('comp.style', wrap(async (m, cb) => {
+      if (!socket.pid) return fail(cb, 'signed_out');
+      const pid = socket.pid, p = await store.get(pid), st = (p && p.stats) || {};
+      if (m.act === 'save') {
+        const i = Math.max(0, Math.min(2, m.slot | 0)), outfits = (st.outfits || []).slice(0, 3); while (outfits.length < 3) outfits.push(null);
+        outfits[i] = { name: String(m.name || ['Outfit 1', 'Outfit 2', 'Outfit 3'][i]).replace(/[^\w '!-]/g, '').slice(0, 16) || 'Outfit', look: SHOP.cleanLook(m.look || st.look, st.owned || [], pid) };
+        await store.stat(pid, { outfits }); return cb && cb(await meOf(pid));
+      }
+      if (m.act === 'wear') {
+        const o = (st.outfits || [])[m.slot | 0]; if (!o) return fail(cb, 'Nothing saved there yet.');
+        await store.stat(pid, { look: SHOP.cleanLook(o.look, st.owned || [], pid) }); return cb && cb(await meOf(pid));
+      }
+      if (m.act === 'title') {
+        const id = m.title ? String(m.title) : null; if (id && SHOP.titlesOf(st).indexOf(id) < 0) return fail(cb, 'You haven’t earned that title yet.');
+        await store.stat(pid, { title: id }); const e = LOBBY.get(pid); if (e) e.title = id ? (SHOP.TITLES.find(x => x.id === id) || {}).name : null;
+        return cb && cb(await meOf(pid));
+      }
+      if (m.act === 'gift') {
+        const it = SHOP.BY[String(m.id || '')]; if (!SHOP.forSale(it) || it.pack) return fail(cb, 'That can’t be gifted.');
+        const to = String(m.to || ''); if ((st.friends || []).indexOf(to) < 0) return fail(cb, 'You can only gift to friends.');
+        if (shopBusy.has(pid)) return fail(cb, 'One thing at a time.'); shopBusy.add(pid);
+        try {
+          const f = await store.get(to); if (!f) return fail(cb, 'Couldn’t find them.');
+          const fo = (f.stats || {}).owned || []; if (fo.indexOf(it.id) >= 0) return fail(cb, f.name + ' already has that.');
+          const price = SHOP.priceOf(it), bank = await store.add(pid, -price); if (bank == null) return fail(cb, 'Not enough chips in your bank.');
+          await store.stat(to, { owned: fo.concat(it.id), gifted: ((f.stats || {}).gifted || []).concat({ id: it.id, from: p.name }).slice(-20) });
+          await store.stat(pid, { spent: (st.spent || 0) + price, gave: (st.gave || 0) + 1 });
+          io.to('p:' + to).emit('comp.bank', { bank: f.bank, note: p.name + ' sent you a present: ' + it.name + '! It’s in your Boutique.' });
+          return cb && cb(await meOf(pid));
+        } finally { shopBusy.delete(pid); }
+      }
+      fail(cb, 'Unknown.');
     }));
     socket.on('comp.equip', wrap(async (m, cb) => {
       if (!socket.pid) return fail(cb, 'signed_out');
@@ -565,7 +604,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       let e = LOBBY.get(socket.pid);
       if (!e || e.id !== socket.pid) {
         const p = await store.get(socket.pid); if (!p) return;
-        e = { id: p.id, name: p.name, look: looks.get(p.id) || SHOP.cleanLook((p.stats || {}).look, (p.stats || {}).owned, p.id), noPranks: !!(p.stats || {}).noPranks };
+        e = { id: p.id, name: p.name, look: looks.get(p.id) || SHOP.cleanLook((p.stats || {}).look, (p.stats || {}).owned, p.id), noPranks: !!(p.stats || {}).noPranks, title: ((SHOP.TITLES.find(x => x.id === (p.stats || {}).title && SHOP.titlesOf(p.stats).indexOf(x.id) >= 0)) || {}).name || null };
         socket.join('lobby');
       }
       Object.assign(e, { x: +num(m.x, -80, 80).toFixed(2), y: +num(m.y, 0, 12).toFixed(2), z: +num(m.z, -80, 80).toFixed(2), yaw: +num(m.yaw, -1e3, 1e3).toFixed(3), sit: m.sit ? String(m.sit).slice(0, 20) : null, t, sid: socket.id });
@@ -712,8 +751,8 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       }
       if (m.act === 'box') {
         if (!(st.boxes > 0)) return fail(cb, 'No lucky boxes left.');
-        await store.stat(pid, { boxes: st.boxes - 1 });
-        const prize = await givePrize(pid, luckyPrize(st.owned || []));
+        const boxN = (st.boxN || 0) + 1; await store.stat(pid, { boxes: st.boxes - 1, boxN });
+        const prize = await givePrize(pid, luckyPrize(st.owned || [], boxN % 5 === 0));
         return cb && cb(Object.assign({ prize }, await meOf(pid)));
       }
       return fail(cb, 'Unknown.');

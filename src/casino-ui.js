@@ -3,7 +3,7 @@
    The casino scene itself is an ES module (/casino.js, three.js) loaded on demand.
    Everything in the casino is competitive: chips come from your saved bank.
    Classic FELT (casual tables, room codes) is a door in the back of the casino. */
-var CZ = { online:0, friends:null, ready:false, failed:false, loading:false, sheet:null, sel:null, liveT:null, preview:null, shopTab:'hat', meKey:'', tickAt:0, inited:false, intro:false };
+var CZ = { online:0, friends:null, ready:false, failed:false, loading:false, sheet:null, sel:null, liveT:null, preview:null, shopTab:'week', meKey:'', tickAt:0, inited:false, intro:false };
 var CZ_THEMES = [['lux','Modern Luxury','Dark marble, walnut and warm light'],['vegas','Vegas Floor','Red carpet, gold and chandeliers'],['lounge','Modern Lounge','Bright marble, clean and calm'],['roller','High-Roller Room','Dark wood and brass'],['neon','Neon Night','Glowing lights after dark'],['resort','Sunset Rooftop','Open air, palms and sunset']];
 var CZ_NAMES = {poker:'Texas Hold’em', blackjack:'Blackjack', inbetween:'In-Between'};
 var _czGL = null;
@@ -500,14 +500,17 @@ function czShopHTML(err){
   (me.owned||[]).forEach(function(id){ owned[id]=1; });
   var h = '<div class="czkick">Boutique</div><h3>Your character</h3>'+err;
   var mine = SH.ITEMS.filter(function(it){ return owned[it.id]; });
-  h += '<div class="seg czshoptabs">'+(mine.length?'<button data-czs="mine" class="'+(tab==='mine'?'on':'')+'">Mine · '+mine.length+'</button>':'')+SH.SLOTS.map(function(sl){ return '<button data-czs="'+sl.key+'" class="'+(tab===sl.key?'on':'')+'">'+sl.name+'</button>'; }).join('')+'<button data-czs="prank" class="'+(tab==='prank'?'on':'')+'">Pranks</button></div>';
+  h += '<div class="seg czshoptabs"><button data-czs="week" class="'+(tab==='week'?'on':'')+'">Featured</button>'+(mine.length?'<button data-czs="mine" class="'+(tab==='mine'?'on':'')+'">Mine · '+mine.length+'</button>':'')+SH.SLOTS.map(function(sl){ return '<button data-czs="'+sl.key+'" class="'+(tab===sl.key?'on':'')+'">'+sl.name+'</button>'; }).join('')+'<button data-czs="prank" class="'+(tab==='prank'?'on':'')+'">Pranks</button></div>';
   if(tab==='prank') return h + funPrankShop();
+  var WK = SH.weekly(), wkIds = WK.sale.concat(WK.drop ? [WK.drop] : []);
+  if(tab==='week') h += funWeekHead(WK);
+  if(tab==='mine') h += funMineTools();
   h += '<div class="czitems">';
-  if(tab!=='body' && tab!=='mine') h += '<button class="czit'+(!pv[tab]?' on':'')+'" data-czi=""><i class="czsw none"></i><b>None</b><small>&nbsp;</small></button>';
+  if(tab!=='body' && tab!=='mine' && tab!=='week') h += '<button class="czit'+(!pv[tab]?' on':'')+'" data-czi=""><i class="czsw none"></i><b>None</b><small>&nbsp;</small></button>';
   if(tab==='mine' && !mine.length) h += '<p class="hint">Things you buy or get from gifts show up here.</p>';
-  SH.ITEMS.filter(function(it){ return tab==='mine' ? owned[it.id] : it.slot===tab && (!it.gift || owned[it.id]); }).forEach(function(it){
-    var sl = it.slot, have = (!it.price && !it.gift) || owned[it.id], wearing = me.look && me.look[sl]===it.id;
-    h += '<button class="czit'+(pv[sl]===it.id?' on':'')+(have?'':' lock')+'" data-czi="'+it.id+'">'+czSwatch(it)+'<b>'+esc(it.name)+'</b><small>'+(wearing?(sl==='hand'?'In hand':'Wearing'):it.gift?'Holiday gift':have?(it.price?'Owned':'Free'):ICO.chip+fmt(it.price))+'</small></button>';
+  SH.ITEMS.filter(function(it){ return tab==='mine' ? owned[it.id] : tab==='week' ? wkIds.indexOf(it.id)>=0 : it.slot===tab && (!it.gift || owned[it.id] || it.ach) && (!it.drop || owned[it.id]); }).forEach(function(it){
+    var sl = it.slot, have = (!it.price && !it.gift) || owned[it.id], wearing = me.look && me.look[sl]===it.id, pr = SH.priceOf(it);
+    h += '<button class="czit'+(pv[sl]===it.id?' on':'')+(have?'':' lock')+(FUNW.has(it.id)?' wish':'')+'" data-czi="'+it.id+'">'+czSwatch(it)+(it.drop&&!have?'<em class="czdrop">Limited</em>':pr<it.price&&!have?'<em class="czsale">-'+WK.off+'%</em>':'')+'<b>'+esc(it.name)+'</b><small>'+(wearing?(sl==='hand'?'In hand':'Wearing'):it.ach?(have?'Earned':esc(it.ach.label)):it.gift?'Holiday gift':have?(it.price?'Owned':'Free'):ICO.chip+(pr<it.price?'<s>'+fmt(it.price)+'</s> ':'')+fmt(pr))+'</small></button>';
   });
   h += '</div>';
   if(tab==='hand') h += '<p class="fine">Hold a prop and use it in the casino with F or the button at the bottom, or at a table with the spark button. Everyone nearby sees it.</p>';
@@ -516,7 +519,8 @@ function czShopHTML(err){
   var want = null; SH.SLOTS.forEach(function(sl){ var id = pv[sl.key]; if(id && SH.BY[id] && SH.BY[id].price && !owned[id]) want = SH.BY[id]; });
   var changed = JSON.stringify(SH.cleanLook(pv, me.owned, me.player.id)) !== JSON.stringify(me.look);
   h += '<div class="cbtns czshopbar">';
-  if(want) h += '<button class="btn gold" data-cz="buy" data-id="'+want.id+'"'+(me.player.bank<want.price||CP.busy?' disabled':'')+'>Buy '+esc(want.name)+' · '+fmt(want.price)+'</button>';
+  if(want && !SH.forSale(want)) want = null;
+  if(want) h += '<button class="btn gold" data-cz="buy" data-id="'+want.id+'"'+(me.player.bank<SH.priceOf(want)||CP.busy?' disabled':'')+'>Buy '+esc(want.name)+' · '+fmt(SH.priceOf(want))+'</button>'+funWantBtns(want);
   else if(changed) h += '<button class="btn gold" data-cz="wear"'+(CP.busy?' disabled':'')+'>Wear this look</button>';
   h += '<button class="btn ghost" data-cz="back">Done</button></div>';
   h += '<p class="fine">Bank '+fmt(me.player.bank)+'. Paid with chips you win, never real money.</p>';

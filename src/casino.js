@@ -1481,14 +1481,14 @@ function setPeers(list) {
   const seen = new Set();
   for (const p of list || []) {
     seen.add(p.id); let e = peers.get(p.id); const lk = JSON.stringify(p.look || null);
-    if (!e || e.lk !== lk || e.name !== p.name || e.av.parent !== scene) {
+    if (!e || e.lk !== lk || e.name !== p.name || e.title !== (p.title || null) || e.av.parent !== scene) {
       if (e) dropPeer(e);
       const av = avatar(p.look, { seed: p.name }); av.scale.setScalar(1.25); av.position.set(p.x, p.y || 0, p.z); av.rotation.y = p.yaw || 0; av.traverse(o => { o.castShadow = false; }); scene.add(av);
       // real players stand out from the floor guests: a gold name tag that says PLAYER and a glowing ring at their feet
       if (!peerRingM) peerRingM = new THREE.MeshBasicMaterial({ color: 0xffd34a, toneMapped: false, transparent: true, opacity: 0.85 });
       const ring = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.05, 8, 40), peerRingM); ring.rotation.x = Math.PI / 2; ring.position.set(p.x, (p.y || 0) + 0.04, p.z); scene.add(ring);
-      const tag = nameTag(scene, p.name, p.x, 2.6 + (p.y || 0), p.z, '#ffd34a', 'PLAYER'); tag.scale.set(2.4, 0.7, 1);
-      e = { av, tag, ring, lk, name: p.name }; peers.set(p.id, e);
+      const tag = nameTag(scene, p.name, p.x, 2.6 + (p.y || 0), p.z, '#ffd34a', p.title ? String(p.title).toUpperCase() : 'PLAYER'); tag.scale.set(2.4, 0.7, 1);
+      e = { av, tag, ring, lk, name: p.name, title: p.title || null }; peers.set(p.id, e);
     }
     e.tx = p.x; e.ty = p.y || 0; e.tz = p.z; e.tyaw = p.yaw || 0; e.sit = p.sit;
   }

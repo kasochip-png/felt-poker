@@ -1196,6 +1196,25 @@ button.crx:active:not(:disabled){transform:scale(.97)}
 .czprank{bottom:64px}
 .czpk{display:flex;align-items:center;gap:8px;margin:10px 2px 0;font:600 13px Inter,sans-serif;color:#e8e1cf;cursor:pointer}
 .czpk input{width:18px;height:18px;accent-color:#e9bd55}
+.czit{position:relative}
+.czit em{position:absolute;top:6px;right:6px;font:800 10px Inter,sans-serif;font-style:normal;padding:2px 6px;border-radius:8px;letter-spacing:.3px}
+.czit .czsale{background:#3ddc84;color:#06240f}
+.czit .czdrop{background:#c86bff;color:#fff}
+.czit.wish::after{content:'★';position:absolute;top:6px;left:8px;color:#ffd34a;font-size:12px}
+.czit small s{opacity:.55;margin-right:2px}
+.czweek{font:500 13px Inter,sans-serif;color:#d9d2bf;margin:6px 2px 10px}
+.czweek b{color:#ffd34a}
+.czmine{margin:4px 0 8px}
+.czrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.czout{display:inline-flex;gap:2px;align-items:center}
+.czout i{font:500 12px Inter,sans-serif;color:#8c8778;padding:0 8px}
+.btn.sm{padding:6px 9px;font-size:12px}
+.czttl span,.czgiftto span{font:700 12px Inter,sans-serif;color:#ffd34a;margin-right:4px}
+.czttl .czchip{font:600 12px Inter,sans-serif;color:#f4efe6;background:#ffffff10;border:1px solid #ffffff22;border-radius:12px;padding:5px 10px;cursor:pointer}
+.czttl .czchip.on{border-color:#ffd34a;color:#ffd34a}
+.czttl .czchip.lock{opacity:.4;cursor:default}
+.czstar.on{color:#ffd34a;border-color:#ffd34a88}
+.czgiftto{flex-wrap:wrap;align-items:center}
 #netbar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:999;background:#3a2a0a;border:1px solid #e9bd55;color:#ffe7a8;font:700 13px Inter,system-ui,sans-serif;padding:6px 14px;border-radius:20px;box-shadow:0 6px 20px #000a}
 .namegate{display:flex;align-items:center;justify-content:center}
 .namegate input{font-size:18px;text-align:center}
@@ -1293,6 +1312,14 @@ button.crx:active:not(:disabled){transform:scale(.97)}
     { id: 't_fire', slot: 'trail', name: 'Fire', price: 45000, cols: ['#ffb020', '#ff5a1f', '#ffe08a'] },
     { id: 't_chips', slot: 'trail', name: 'Chip trail', price: 100000, cols: ['#e9bd55', '#d62839', '#1f75fe', '#1b1d22'] },
     { id: 't_rainbow', slot: 'trail', name: 'Rainbow', price: 200000, cols: ['#ff3b30', '#ff9500', '#ffcc00', '#34c759', '#007aff', '#af52de'] },
+    // prestige gear: can't be bought, only earned by playing (unlocked automatically)
+    { id: 'h_laurel', slot: 'hat', name: 'Laurel wreath', price: 0, gift: true, ach: { k: 'hands', n: 500, label: 'Play 500 hands' } },
+    { id: 't_cards', slot: 'trail', name: 'Card suits', price: 0, gift: true, ach: { k: 'hands', n: 250, label: 'Play 250 hands' }, cols: ['#f4f4f4', '#e0303f'] },
+    { id: 'b_holo', slot: 'body', name: 'Hologram', price: 0, gift: true, ach: { k: 'pranks', n: 50, label: 'Pull 50 pranks' }, col: '#5ff2ff', glow: true },
+    { id: 'f_goldshades', slot: 'face', name: 'Gold shades', price: 0, gift: true, ach: { k: 'owned', n: 30, label: 'Own 30 items' } },
+    // limited drops: only on the Featured shelf the week they rotate in
+    { id: 'h_jester', slot: 'hat', name: 'Jester hat', price: 14000, drop: true },
+    { id: 'x_guitar', slot: 'extra', name: 'Rock guitar', price: 26000, drop: true },
     // pranks: harmless fun you throw at someone nearby (G in the casino). Sold in packs; they get used up.
     { id: 'k_snow', slot: 'prank', name: 'Snowballs', price: 1000, pack: 10, secs: 4, verb: 'threw a snowball at {n}' },
     { id: 'k_water', slot: 'prank', name: 'Water balloons', price: 1500, pack: 5, secs: 7, verb: 'soaked {n} with a water balloon' },
@@ -1332,6 +1359,28 @@ button.crx:active:not(:disabled){transform:scale(.97)}
     { box: 1 }, { item: 'x_bow' }, { spin: 1 }, { chips: 5000 }, { item: 'h_cowboy' }, { box: 2 }, { item: 'e_horns' }, { spin: 1 }, { chips: 7500 }, { item: 'b_sunset' },
     { box: 1 }, { item: 'x_chain' }, { spin: 2 }, { chips: 10000 }, { item: 'h_top' }, { box: 2 }, { item: 'x_cape' }, { spin: 2 }, { chips: 20000 }, { item: 'h_crown', also: 'b_onyx' }
   ], xp: { hand: 15, win: 15, round: 10, slot: 3, spin: 5, roll: 5, daily: 150, gift: 50, darts: 1 } };
+  // the Featured shelf: a new set every Monday (UTC), 30% off, plus one limited drop
+  var WEEK0 = Date.UTC(2026, 11, 14), WEEK = 604800000;
+  function weekNo(t) { return Math.floor(((t || Date.now()) - WEEK0) / WEEK); }
+  function weekly(t) {
+    var w = weekNo(t), pool = ITEMS.filter(function (it) { return it.price >= 2000 && !it.gift && !it.pack && !it.drop; }).map(function (it) { return it.id; });
+    var seed = (w * 2654435761 + 12345) >>> 0, rnd = function () { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    for (var i = pool.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), x = pool[i]; pool[i] = pool[j]; pool[j] = x; }
+    var drops = ITEMS.filter(function (it) { return it.drop; });
+    return { week: w, ends: WEEK0 + (w + 1) * WEEK, sale: pool.slice(0, 5), drop: drops.length ? drops[((w % drops.length) + drops.length) % drops.length].id : null, off: 30 };
+  }
+  function priceOf(it, t) { if (!it) return 0; var wk = weekly(t); return wk.sale.indexOf(it.id) >= 0 ? Math.round(it.price * (100 - wk.off) / 100 / 100) * 100 : it.price; }
+  function forSale(it, t) { return !!it && it.price > 0 && !it.gift && (!it.drop || weekly(t).drop === it.id); }
+  // titles shown under your name, earned from what you've done
+  var TITLES = [
+    { id: 'rookie', name: 'Rookie', k: 'hands', n: 0 }, { id: 'regular', name: 'Regular', k: 'hands', n: 100 }, { id: 'grinder', name: 'Grinder', k: 'hands', n: 1000 },
+    { id: 'prankster', name: 'Prankster', k: 'pranks', n: 25 }, { id: 'fashion', name: 'Fashionista', k: 'owned', n: 20 }, { id: 'vault', name: 'Vault Keeper', k: 'owned', n: 50 },
+    { id: 'spender', name: 'Big Spender', k: 'spent', n: 250000 }, { id: 'recruiter', name: 'Recruiter', k: 'refCount', n: 3 }, { id: 'streak', name: 'Daily Devotee', k: 'streak', n: 7 },
+    { id: 'collector', name: 'Completionist', k: 'owned', n: 90 }
+  ];
+  function statOf(st, k) { st = st || {}; return k === 'owned' ? (st.owned || []).length : k === 'pranks' ? st.pranks || 0 : st[k] || 0; }
+  function titlesOf(st) { return TITLES.filter(function (x) { return statOf(st, x.k) >= x.n; }).map(function (x) { return x.id; }); }
+  function achDue(st) { var own = (st && st.owned) || []; return ITEMS.filter(function (it) { return it.ach && own.indexOf(it.id) < 0 && statOf(st, it.ach.k) >= it.ach.n; }).map(function (it) { return it.id; }); }
   function passLevel(xp) { return Math.min(PASS.tiers.length, Math.floor((xp || 0) / PASS.per)); }
   var SLOTS = [
     { key: 'body', name: 'Color' }, { key: 'hat', name: 'Hats' }, { key: 'ears', name: 'Ears' },
@@ -1357,7 +1406,7 @@ button.crx:active:not(:disabled){transform:scale(.97)}
     });
     return out;
   }
-  var api = { ammoOf: ammoOf, START_AMMO: START_AMMO, PASS: PASS, passLevel: passLevel, ITEMS: ITEMS, SLOTS: SLOTS, BY: BY, GIFTS: GIFTS, REF_MILES: REF_MILES, defaultLook: defaultLook, cleanLook: cleanLook };
+  var api = { weekly: weekly, priceOf: priceOf, forSale: forSale, TITLES: TITLES, titlesOf: titlesOf, achDue: achDue, statOf: statOf, ammoOf: ammoOf, START_AMMO: START_AMMO, PASS: PASS, passLevel: passLevel, ITEMS: ITEMS, SLOTS: SLOTS, BY: BY, GIFTS: GIFTS, REF_MILES: REF_MILES, defaultLook: defaultLook, cleanLook: cleanLook };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_SHOP = api;
 })(this);
 </script>
@@ -5373,7 +5422,7 @@ function slotPull(){
    The casino scene itself is an ES module (/casino.js, three.js) loaded on demand.
    Everything in the casino is competitive: chips come from your saved bank.
    Classic FELT (casual tables, room codes) is a door in the back of the casino. */
-var CZ = { online:0, friends:null, ready:false, failed:false, loading:false, sheet:null, sel:null, liveT:null, preview:null, shopTab:'hat', meKey:'', tickAt:0, inited:false, intro:false };
+var CZ = { online:0, friends:null, ready:false, failed:false, loading:false, sheet:null, sel:null, liveT:null, preview:null, shopTab:'week', meKey:'', tickAt:0, inited:false, intro:false };
 var CZ_THEMES = [['lux','Modern Luxury','Dark marble, walnut and warm light'],['vegas','Vegas Floor','Red carpet, gold and chandeliers'],['lounge','Modern Lounge','Bright marble, clean and calm'],['roller','High-Roller Room','Dark wood and brass'],['neon','Neon Night','Glowing lights after dark'],['resort','Sunset Rooftop','Open air, palms and sunset']];
 var CZ_NAMES = {poker:'Texas Hold’em', blackjack:'Blackjack', inbetween:'In-Between'};
 var _czGL = null;
@@ -5406,7 +5455,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('/casino.js?v=4d5e81b823').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('/casino.js?v=89e9116478').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -5421,7 +5470,7 @@ function room3d(room){
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
     try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: !czLite(), onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=4d5e81b823').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=89e9116478').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 // Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
 function room3dLive(room){
@@ -5870,14 +5919,17 @@ function czShopHTML(err){
   (me.owned||[]).forEach(function(id){ owned[id]=1; });
   var h = '<div class="czkick">Boutique</div><h3>Your character</h3>'+err;
   var mine = SH.ITEMS.filter(function(it){ return owned[it.id]; });
-  h += '<div class="seg czshoptabs">'+(mine.length?'<button data-czs="mine" class="'+(tab==='mine'?'on':'')+'">Mine · '+mine.length+'</button>':'')+SH.SLOTS.map(function(sl){ return '<button data-czs="'+sl.key+'" class="'+(tab===sl.key?'on':'')+'">'+sl.name+'</button>'; }).join('')+'<button data-czs="prank" class="'+(tab==='prank'?'on':'')+'">Pranks</button></div>';
+  h += '<div class="seg czshoptabs"><button data-czs="week" class="'+(tab==='week'?'on':'')+'">Featured</button>'+(mine.length?'<button data-czs="mine" class="'+(tab==='mine'?'on':'')+'">Mine · '+mine.length+'</button>':'')+SH.SLOTS.map(function(sl){ return '<button data-czs="'+sl.key+'" class="'+(tab===sl.key?'on':'')+'">'+sl.name+'</button>'; }).join('')+'<button data-czs="prank" class="'+(tab==='prank'?'on':'')+'">Pranks</button></div>';
   if(tab==='prank') return h + funPrankShop();
+  var WK = SH.weekly(), wkIds = WK.sale.concat(WK.drop ? [WK.drop] : []);
+  if(tab==='week') h += funWeekHead(WK);
+  if(tab==='mine') h += funMineTools();
   h += '<div class="czitems">';
-  if(tab!=='body' && tab!=='mine') h += '<button class="czit'+(!pv[tab]?' on':'')+'" data-czi=""><i class="czsw none"></i><b>None</b><small>&nbsp;</small></button>';
+  if(tab!=='body' && tab!=='mine' && tab!=='week') h += '<button class="czit'+(!pv[tab]?' on':'')+'" data-czi=""><i class="czsw none"></i><b>None</b><small>&nbsp;</small></button>';
   if(tab==='mine' && !mine.length) h += '<p class="hint">Things you buy or get from gifts show up here.</p>';
-  SH.ITEMS.filter(function(it){ return tab==='mine' ? owned[it.id] : it.slot===tab && (!it.gift || owned[it.id]); }).forEach(function(it){
-    var sl = it.slot, have = (!it.price && !it.gift) || owned[it.id], wearing = me.look && me.look[sl]===it.id;
-    h += '<button class="czit'+(pv[sl]===it.id?' on':'')+(have?'':' lock')+'" data-czi="'+it.id+'">'+czSwatch(it)+'<b>'+esc(it.name)+'</b><small>'+(wearing?(sl==='hand'?'In hand':'Wearing'):it.gift?'Holiday gift':have?(it.price?'Owned':'Free'):ICO.chip+fmt(it.price))+'</small></button>';
+  SH.ITEMS.filter(function(it){ return tab==='mine' ? owned[it.id] : tab==='week' ? wkIds.indexOf(it.id)>=0 : it.slot===tab && (!it.gift || owned[it.id] || it.ach) && (!it.drop || owned[it.id]); }).forEach(function(it){
+    var sl = it.slot, have = (!it.price && !it.gift) || owned[it.id], wearing = me.look && me.look[sl]===it.id, pr = SH.priceOf(it);
+    h += '<button class="czit'+(pv[sl]===it.id?' on':'')+(have?'':' lock')+(FUNW.has(it.id)?' wish':'')+'" data-czi="'+it.id+'">'+czSwatch(it)+(it.drop&&!have?'<em class="czdrop">Limited</em>':pr<it.price&&!have?'<em class="czsale">-'+WK.off+'%</em>':'')+'<b>'+esc(it.name)+'</b><small>'+(wearing?(sl==='hand'?'In hand':'Wearing'):it.ach?(have?'Earned':esc(it.ach.label)):it.gift?'Holiday gift':have?(it.price?'Owned':'Free'):ICO.chip+(pr<it.price?'<s>'+fmt(it.price)+'</s> ':'')+fmt(pr))+'</small></button>';
   });
   h += '</div>';
   if(tab==='hand') h += '<p class="fine">Hold a prop and use it in the casino with F or the button at the bottom, or at a table with the spark button. Everyone nearby sees it.</p>';
@@ -5886,7 +5938,8 @@ function czShopHTML(err){
   var want = null; SH.SLOTS.forEach(function(sl){ var id = pv[sl.key]; if(id && SH.BY[id] && SH.BY[id].price && !owned[id]) want = SH.BY[id]; });
   var changed = JSON.stringify(SH.cleanLook(pv, me.owned, me.player.id)) !== JSON.stringify(me.look);
   h += '<div class="cbtns czshopbar">';
-  if(want) h += '<button class="btn gold" data-cz="buy" data-id="'+want.id+'"'+(me.player.bank<want.price||CP.busy?' disabled':'')+'>Buy '+esc(want.name)+' · '+fmt(want.price)+'</button>';
+  if(want && !SH.forSale(want)) want = null;
+  if(want) h += '<button class="btn gold" data-cz="buy" data-id="'+want.id+'"'+(me.player.bank<SH.priceOf(want)||CP.busy?' disabled':'')+'>Buy '+esc(want.name)+' · '+fmt(SH.priceOf(want))+'</button>'+funWantBtns(want);
   else if(changed) h += '<button class="btn gold" data-cz="wear"'+(CP.busy?' disabled':'')+'>Wear this look</button>';
   h += '<button class="btn ghost" data-cz="back">Done</button></div>';
   h += '<p class="fine">Bank '+fmt(me.player.bank)+'. Paid with chips you win, never real money.</p>';
@@ -6636,6 +6689,55 @@ Object.assign(PROP_SVG, {
   k_chicken:'<path d="M8 20c-3-2-4-5-3-8 1-4 4-6 7-6 0-2 2-3 3-2 1 0 1 2 0 2l3 2-3 1c1 3 0 7-3 10z"/><path d="M13 4l1-2 1 2"/>'
 });
 window.__feltFun = { get sel(){ return FUN.sel; }, set sel(v){ FUN.sel = v; czPropPaint(); }, throwAt: funThrowAt, call: function(n, a){ return cCall(n, a); } };   // read-only-ish hook for the automated tests
+// ---------- Boutique extras: Featured shelf, outfits, Surprise me, titles, wish list, gifting ----------
+var FUNW = new Set(); try{ (JSON.parse(localStorage.getItem('felt.wish')||'[]')||[]).forEach(function(id){ FUNW.add(id); }); }catch(e){}
+function funWishSave(){ try{ localStorage.setItem('felt.wish', JSON.stringify(Array.from(FUNW))); }catch(e){} }
+function funLeft(ms){ var h = Math.max(0, Math.floor(ms/3600000)), d = Math.floor(h/24); return d ? d+'d '+(h%24)+'h' : h ? h+'h '+Math.floor(ms/60000)%60+'m' : Math.max(1, Math.floor(ms/60000))+'m'; }
+function funWeekHead(WK){ return '<p class="czweek"><b>This week:</b> '+WK.off+'% off five looks, plus a limited drop that vaults when the shelf changes. New shelf in '+funLeft(WK.ends-Date.now())+'.</p>'; }
+function funWantBtns(it){
+  var h = '<button class="btn ghost czstar'+(FUNW.has(it.id)?' on':'')+'" data-fun="wish" data-id="'+it.id+'" title="Wish list">'+(FUNW.has(it.id)?'★':'☆')+'</button>';
+  var fr = (CZ.friends && CZ.friends.friends) || [];
+  if(fr.length && !it.pack){
+    if(FUN.giftFor===it.id) h += '</div><div class="cbtns czgiftto"><span>Gift to</span>'+fr.slice(0,8).map(function(f){ return '<button class="btn ghost" data-fun="giftto" data-id="'+it.id+'" data-to="'+esc(f.id)+'">'+esc(f.name)+'</button>'; }).join('');
+    else h += '<button class="btn ghost" data-fun="giftpick" data-id="'+it.id+'">Gift</button>';
+  }
+  return h;
+}
+function funMineTools(){
+  var me = CP.me, SH = window.FELT_SHOP, outs = me.outfits || [], h = '<div class="czmine">';
+  h += '<div class="czrow"><button class="btn ghost" data-fun="surprise">Surprise me</button>';
+  for(var i=0;i<3;i++){ var o = outs[i]; h += '<span class="czout">'+(o?'<button class="btn ghost" data-fun="owear" data-i="'+i+'">'+esc(o.name)+'</button>':'<i>Empty</i>')+'<button class="btn ghost sm" data-fun="osave" data-i="'+i+'" title="Save the look you have on here">Save</button></span>'; }
+  h += '</div>';
+  var ts = me.titles || [], n = (me.owned||[]).length, total = SH.ITEMS.filter(function(it){ return !it.pack && (it.price>0 || it.gift); }).length;
+  h += '<div class="czrow czttl"><span>Title</span><button class="czchip'+(!me.title?' on':'')+'" data-fun="title" data-t="">None</button>'+SH.TITLES.map(function(t){ var got = ts.indexOf(t.id)>=0; return '<button class="czchip'+(me.title===t.id?' on':'')+(got?'':' lock')+'" data-fun="title" data-t="'+t.id+'"'+(got?'':' disabled title="'+esc(funNeed(t))+'"')+'>'+esc(t.name)+'</button>'; }).join('')+'</div>';
+  h += '<p class="fine">Collection '+n+' / '+total+' ('+Math.round(n*100/Math.max(1,total))+'%). Titles show under your name on the floor.</p></div>';
+  return h;
+}
+function funNeed(t){ var w = {hands:'Play '+t.n+' hands', pranks:'Pull '+t.n+' pranks', owned:'Own '+t.n+' items', spent:'Spend '+fmt(t.n)+' chips in the Boutique', refCount:'Bring '+t.n+' friends', streak:t.n+'-day streak'}; return w[t.k]||''; }
+function funStyle(arg, msg){ CP.busy = true; czSheet(); return cCall('comp.style', arg).then(function(r){ CP.busy = false; cGotMe(r); if(arg.act==='wear'){ CZ.preview = JSON.parse(JSON.stringify(r.look)); czMe(true); } if(msg) toast(msg); czSheet(); }).catch(function(err){ CP.busy = false; toast((err&&err.message)||'Couldn’t do that.'); czSheet(); }); }
+document.addEventListener('click', function(e){
+  var t = e.target.closest && e.target.closest('[data-fun]'); if(!t) return;
+  var k = t.getAttribute('data-fun'), id = t.getAttribute('data-id'), SH = window.FELT_SHOP;
+  if(k==='wish'){ e.preventDefault(); if(FUNW.has(id)) FUNW.delete(id); else { FUNW.add(id); toast('Added to your wish list. We’ll tell you when you can afford it.'); } funWishSave(); czSheet(); return; }
+  if(k==='giftpick'){ e.preventDefault(); FUN.giftFor = id; czSheet(); return; }
+  if(k==='giftto'){ e.preventDefault(); var to = t.getAttribute('data-to'), it = SH.BY[id], fn = t.textContent; FUN.giftFor = null; funStyle({act:'gift', id:id, to:to}, 'You sent '+fn+' a '+it.name+'!'); return; }
+  if(k==='surprise'){ e.preventDefault(); var own = {}; (CP.me.owned||[]).forEach(function(x){ own[x]=1; }); var pv = {};
+    SH.SLOTS.forEach(function(sl){ var c = SH.ITEMS.filter(function(it){ return it.slot===sl.key && ((!it.price && !it.gift) || own[it.id]); }); pv[sl.key] = c.length && (sl.key==='body' || Math.random()<0.75) ? c[Math.floor(Math.random()*c.length)].id : (sl.key==='body' ? CP.me.look.body : null); });
+    CZ.preview = pv; sound('flip'); czSheet(); czMe(); return; }
+  if(k==='osave'){ e.preventDefault(); var i = +t.getAttribute('data-i'); funStyle({act:'save', slot:i, look:CZ.preview||CP.me.look, name:'Outfit '+(i+1)}, 'Outfit '+(i+1)+' saved.'); return; }
+  if(k==='owear'){ e.preventDefault(); funStyle({act:'wear', slot:+t.getAttribute('data-i')}, 'Outfit on.'); return; }
+  if(k==='title'){ e.preventDefault(); funStyle({act:'title', title:t.getAttribute('data-t')||null}, 'Title updated.'); return; }
+});
+// gift needs your friends list; load it when the Boutique opens
+var _funShopWas = false;
+setInterval(function(){
+  var open = typeof CZ!=='undefined' && CZ.sheet==='shop'; if(open && !_funShopWas && CP.me && typeof czFriendsLoad==='function') czFriendsLoad(); _funShopWas = open;
+  if(!CP.me || !window.FELT_SHOP) return; var bank = CP.me.player.bank, own = {}; (CP.me.owned||[]).forEach(function(x){ own[x]=1; });
+  // wish list: a nudge once when you can afford something you starred
+  FUNW.forEach(function(id){ var it = FELT_SHOP.BY[id]; if(!it || own[id]){ FUNW.delete(id); funWishSave(); return; } var k = 'felt.wishOk.'+id; if(bank >= FELT_SHOP.priceOf(it) && !sessionStorage.getItem(k)){ sessionStorage.setItem(k, '1'); toast('You can afford '+it.name+' from your wish list!'); } });
+  // prestige gear you just earned
+  (CP.me.earned||[]).forEach(function(id){ var k = 'felt.earned.'+id; try{ if(localStorage.getItem(k)) return; localStorage.setItem(k, '1'); }catch(e){ return; } var it = FELT_SHOP.BY[id]; if(it) toast('Unlocked: '+it.name+'! It’s in your Boutique.'); });
+}, 3000);
 /* ---------- boot ---------- */
 window.addEventListener('hashchange', function(){ var c=parseHash(); if(c && DB && c!==L.code) enterRoom(c); });
 async function boot(){

@@ -85,6 +85,14 @@
     { id: 't_fire', slot: 'trail', name: 'Fire', price: 45000, cols: ['#ffb020', '#ff5a1f', '#ffe08a'] },
     { id: 't_chips', slot: 'trail', name: 'Chip trail', price: 100000, cols: ['#e9bd55', '#d62839', '#1f75fe', '#1b1d22'] },
     { id: 't_rainbow', slot: 'trail', name: 'Rainbow', price: 200000, cols: ['#ff3b30', '#ff9500', '#ffcc00', '#34c759', '#007aff', '#af52de'] },
+    // prestige gear: can't be bought, only earned by playing (unlocked automatically)
+    { id: 'h_laurel', slot: 'hat', name: 'Laurel wreath', price: 0, gift: true, ach: { k: 'hands', n: 500, label: 'Play 500 hands' } },
+    { id: 't_cards', slot: 'trail', name: 'Card suits', price: 0, gift: true, ach: { k: 'hands', n: 250, label: 'Play 250 hands' }, cols: ['#f4f4f4', '#e0303f'] },
+    { id: 'b_holo', slot: 'body', name: 'Hologram', price: 0, gift: true, ach: { k: 'pranks', n: 50, label: 'Pull 50 pranks' }, col: '#5ff2ff', glow: true },
+    { id: 'f_goldshades', slot: 'face', name: 'Gold shades', price: 0, gift: true, ach: { k: 'owned', n: 30, label: 'Own 30 items' } },
+    // limited drops: only on the Featured shelf the week they rotate in
+    { id: 'h_jester', slot: 'hat', name: 'Jester hat', price: 14000, drop: true },
+    { id: 'x_guitar', slot: 'extra', name: 'Rock guitar', price: 26000, drop: true },
     // pranks: harmless fun you throw at someone nearby (G in the casino). Sold in packs; they get used up.
     { id: 'k_snow', slot: 'prank', name: 'Snowballs', price: 1000, pack: 10, secs: 4, verb: 'threw a snowball at {n}' },
     { id: 'k_water', slot: 'prank', name: 'Water balloons', price: 1500, pack: 5, secs: 7, verb: 'soaked {n} with a water balloon' },
@@ -124,6 +132,28 @@
     { box: 1 }, { item: 'x_bow' }, { spin: 1 }, { chips: 5000 }, { item: 'h_cowboy' }, { box: 2 }, { item: 'e_horns' }, { spin: 1 }, { chips: 7500 }, { item: 'b_sunset' },
     { box: 1 }, { item: 'x_chain' }, { spin: 2 }, { chips: 10000 }, { item: 'h_top' }, { box: 2 }, { item: 'x_cape' }, { spin: 2 }, { chips: 20000 }, { item: 'h_crown', also: 'b_onyx' }
   ], xp: { hand: 15, win: 15, round: 10, slot: 3, spin: 5, roll: 5, daily: 150, gift: 50, darts: 1 } };
+  // the Featured shelf: a new set every Monday (UTC), 30% off, plus one limited drop
+  var WEEK0 = Date.UTC(2026, 11, 14), WEEK = 604800000;
+  function weekNo(t) { return Math.floor(((t || Date.now()) - WEEK0) / WEEK); }
+  function weekly(t) {
+    var w = weekNo(t), pool = ITEMS.filter(function (it) { return it.price >= 2000 && !it.gift && !it.pack && !it.drop; }).map(function (it) { return it.id; });
+    var seed = (w * 2654435761 + 12345) >>> 0, rnd = function () { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    for (var i = pool.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), x = pool[i]; pool[i] = pool[j]; pool[j] = x; }
+    var drops = ITEMS.filter(function (it) { return it.drop; });
+    return { week: w, ends: WEEK0 + (w + 1) * WEEK, sale: pool.slice(0, 5), drop: drops.length ? drops[((w % drops.length) + drops.length) % drops.length].id : null, off: 30 };
+  }
+  function priceOf(it, t) { if (!it) return 0; var wk = weekly(t); return wk.sale.indexOf(it.id) >= 0 ? Math.round(it.price * (100 - wk.off) / 100 / 100) * 100 : it.price; }
+  function forSale(it, t) { return !!it && it.price > 0 && !it.gift && (!it.drop || weekly(t).drop === it.id); }
+  // titles shown under your name, earned from what you've done
+  var TITLES = [
+    { id: 'rookie', name: 'Rookie', k: 'hands', n: 0 }, { id: 'regular', name: 'Regular', k: 'hands', n: 100 }, { id: 'grinder', name: 'Grinder', k: 'hands', n: 1000 },
+    { id: 'prankster', name: 'Prankster', k: 'pranks', n: 25 }, { id: 'fashion', name: 'Fashionista', k: 'owned', n: 20 }, { id: 'vault', name: 'Vault Keeper', k: 'owned', n: 50 },
+    { id: 'spender', name: 'Big Spender', k: 'spent', n: 250000 }, { id: 'recruiter', name: 'Recruiter', k: 'refCount', n: 3 }, { id: 'streak', name: 'Daily Devotee', k: 'streak', n: 7 },
+    { id: 'collector', name: 'Completionist', k: 'owned', n: 90 }
+  ];
+  function statOf(st, k) { st = st || {}; return k === 'owned' ? (st.owned || []).length : k === 'pranks' ? st.pranks || 0 : st[k] || 0; }
+  function titlesOf(st) { return TITLES.filter(function (x) { return statOf(st, x.k) >= x.n; }).map(function (x) { return x.id; }); }
+  function achDue(st) { var own = (st && st.owned) || []; return ITEMS.filter(function (it) { return it.ach && own.indexOf(it.id) < 0 && statOf(st, it.ach.k) >= it.ach.n; }).map(function (it) { return it.id; }); }
   function passLevel(xp) { return Math.min(PASS.tiers.length, Math.floor((xp || 0) / PASS.per)); }
   var SLOTS = [
     { key: 'body', name: 'Color' }, { key: 'hat', name: 'Hats' }, { key: 'ears', name: 'Ears' },
@@ -149,6 +179,6 @@
     });
     return out;
   }
-  var api = { ammoOf: ammoOf, START_AMMO: START_AMMO, PASS: PASS, passLevel: passLevel, ITEMS: ITEMS, SLOTS: SLOTS, BY: BY, GIFTS: GIFTS, REF_MILES: REF_MILES, defaultLook: defaultLook, cleanLook: cleanLook };
+  var api = { weekly: weekly, priceOf: priceOf, forSale: forSale, TITLES: TITLES, titlesOf: titlesOf, achDue: achDue, statOf: statOf, ammoOf: ammoOf, START_AMMO: START_AMMO, PASS: PASS, passLevel: passLevel, ITEMS: ITEMS, SLOTS: SLOTS, BY: BY, GIFTS: GIFTS, REF_MILES: REF_MILES, defaultLook: defaultLook, cleanLook: cleanLook };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_SHOP = api;
 })(this);

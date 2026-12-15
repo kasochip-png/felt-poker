@@ -145,3 +145,52 @@ Object.assign(PROP_SVG, {
   k_chicken:'<path d="M8 20c-3-2-4-5-3-8 1-4 4-6 7-6 0-2 2-3 3-2 1 0 1 2 0 2l3 2-3 1c1 3 0 7-3 10z"/><path d="M13 4l1-2 1 2"/>'
 });
 window.__feltFun = { get sel(){ return FUN.sel; }, set sel(v){ FUN.sel = v; czPropPaint(); }, throwAt: funThrowAt, call: function(n, a){ return cCall(n, a); } };   // read-only-ish hook for the automated tests
+// ---------- Boutique extras: Featured shelf, outfits, Surprise me, titles, wish list, gifting ----------
+var FUNW = new Set(); try{ (JSON.parse(localStorage.getItem('felt.wish')||'[]')||[]).forEach(function(id){ FUNW.add(id); }); }catch(e){}
+function funWishSave(){ try{ localStorage.setItem('felt.wish', JSON.stringify(Array.from(FUNW))); }catch(e){} }
+function funLeft(ms){ var h = Math.max(0, Math.floor(ms/3600000)), d = Math.floor(h/24); return d ? d+'d '+(h%24)+'h' : h ? h+'h '+Math.floor(ms/60000)%60+'m' : Math.max(1, Math.floor(ms/60000))+'m'; }
+function funWeekHead(WK){ return '<p class="czweek"><b>This week:</b> '+WK.off+'% off five looks, plus a limited drop that vaults when the shelf changes. New shelf in '+funLeft(WK.ends-Date.now())+'.</p>'; }
+function funWantBtns(it){
+  var h = '<button class="btn ghost czstar'+(FUNW.has(it.id)?' on':'')+'" data-fun="wish" data-id="'+it.id+'" title="Wish list">'+(FUNW.has(it.id)?'★':'☆')+'</button>';
+  var fr = (CZ.friends && CZ.friends.friends) || [];
+  if(fr.length && !it.pack){
+    if(FUN.giftFor===it.id) h += '</div><div class="cbtns czgiftto"><span>Gift to</span>'+fr.slice(0,8).map(function(f){ return '<button class="btn ghost" data-fun="giftto" data-id="'+it.id+'" data-to="'+esc(f.id)+'">'+esc(f.name)+'</button>'; }).join('');
+    else h += '<button class="btn ghost" data-fun="giftpick" data-id="'+it.id+'">Gift</button>';
+  }
+  return h;
+}
+function funMineTools(){
+  var me = CP.me, SH = window.FELT_SHOP, outs = me.outfits || [], h = '<div class="czmine">';
+  h += '<div class="czrow"><button class="btn ghost" data-fun="surprise">Surprise me</button>';
+  for(var i=0;i<3;i++){ var o = outs[i]; h += '<span class="czout">'+(o?'<button class="btn ghost" data-fun="owear" data-i="'+i+'">'+esc(o.name)+'</button>':'<i>Empty</i>')+'<button class="btn ghost sm" data-fun="osave" data-i="'+i+'" title="Save the look you have on here">Save</button></span>'; }
+  h += '</div>';
+  var ts = me.titles || [], n = (me.owned||[]).length, total = SH.ITEMS.filter(function(it){ return !it.pack && (it.price>0 || it.gift); }).length;
+  h += '<div class="czrow czttl"><span>Title</span><button class="czchip'+(!me.title?' on':'')+'" data-fun="title" data-t="">None</button>'+SH.TITLES.map(function(t){ var got = ts.indexOf(t.id)>=0; return '<button class="czchip'+(me.title===t.id?' on':'')+(got?'':' lock')+'" data-fun="title" data-t="'+t.id+'"'+(got?'':' disabled title="'+esc(funNeed(t))+'"')+'>'+esc(t.name)+'</button>'; }).join('')+'</div>';
+  h += '<p class="fine">Collection '+n+' / '+total+' ('+Math.round(n*100/Math.max(1,total))+'%). Titles show under your name on the floor.</p></div>';
+  return h;
+}
+function funNeed(t){ var w = {hands:'Play '+t.n+' hands', pranks:'Pull '+t.n+' pranks', owned:'Own '+t.n+' items', spent:'Spend '+fmt(t.n)+' chips in the Boutique', refCount:'Bring '+t.n+' friends', streak:t.n+'-day streak'}; return w[t.k]||''; }
+function funStyle(arg, msg){ CP.busy = true; czSheet(); return cCall('comp.style', arg).then(function(r){ CP.busy = false; cGotMe(r); if(arg.act==='wear'){ CZ.preview = JSON.parse(JSON.stringify(r.look)); czMe(true); } if(msg) toast(msg); czSheet(); }).catch(function(err){ CP.busy = false; toast((err&&err.message)||'Couldn’t do that.'); czSheet(); }); }
+document.addEventListener('click', function(e){
+  var t = e.target.closest && e.target.closest('[data-fun]'); if(!t) return;
+  var k = t.getAttribute('data-fun'), id = t.getAttribute('data-id'), SH = window.FELT_SHOP;
+  if(k==='wish'){ e.preventDefault(); if(FUNW.has(id)) FUNW.delete(id); else { FUNW.add(id); toast('Added to your wish list. We’ll tell you when you can afford it.'); } funWishSave(); czSheet(); return; }
+  if(k==='giftpick'){ e.preventDefault(); FUN.giftFor = id; czSheet(); return; }
+  if(k==='giftto'){ e.preventDefault(); var to = t.getAttribute('data-to'), it = SH.BY[id], fn = t.textContent; FUN.giftFor = null; funStyle({act:'gift', id:id, to:to}, 'You sent '+fn+' a '+it.name+'!'); return; }
+  if(k==='surprise'){ e.preventDefault(); var own = {}; (CP.me.owned||[]).forEach(function(x){ own[x]=1; }); var pv = {};
+    SH.SLOTS.forEach(function(sl){ var c = SH.ITEMS.filter(function(it){ return it.slot===sl.key && ((!it.price && !it.gift) || own[it.id]); }); pv[sl.key] = c.length && (sl.key==='body' || Math.random()<0.75) ? c[Math.floor(Math.random()*c.length)].id : (sl.key==='body' ? CP.me.look.body : null); });
+    CZ.preview = pv; sound('flip'); czSheet(); czMe(); return; }
+  if(k==='osave'){ e.preventDefault(); var i = +t.getAttribute('data-i'); funStyle({act:'save', slot:i, look:CZ.preview||CP.me.look, name:'Outfit '+(i+1)}, 'Outfit '+(i+1)+' saved.'); return; }
+  if(k==='owear'){ e.preventDefault(); funStyle({act:'wear', slot:+t.getAttribute('data-i')}, 'Outfit on.'); return; }
+  if(k==='title'){ e.preventDefault(); funStyle({act:'title', title:t.getAttribute('data-t')||null}, 'Title updated.'); return; }
+});
+// gift needs your friends list; load it when the Boutique opens
+var _funShopWas = false;
+setInterval(function(){
+  var open = typeof CZ!=='undefined' && CZ.sheet==='shop'; if(open && !_funShopWas && CP.me && typeof czFriendsLoad==='function') czFriendsLoad(); _funShopWas = open;
+  if(!CP.me || !window.FELT_SHOP) return; var bank = CP.me.player.bank, own = {}; (CP.me.owned||[]).forEach(function(x){ own[x]=1; });
+  // wish list: a nudge once when you can afford something you starred
+  FUNW.forEach(function(id){ var it = FELT_SHOP.BY[id]; if(!it || own[id]){ FUNW.delete(id); funWishSave(); return; } var k = 'felt.wishOk.'+id; if(bank >= FELT_SHOP.priceOf(it) && !sessionStorage.getItem(k)){ sessionStorage.setItem(k, '1'); toast('You can afford '+it.name+' from your wish list!'); } });
+  // prestige gear you just earned
+  (CP.me.earned||[]).forEach(function(id){ var k = 'felt.earned.'+id; try{ if(localStorage.getItem(k)) return; localStorage.setItem(k, '1'); }catch(e){ return; } var it = FELT_SHOP.BY[id]; if(it) toast('Unlocked: '+it.name+'! It’s in your Boutique.'); });
+}, 3000);
