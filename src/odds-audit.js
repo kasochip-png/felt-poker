@@ -78,6 +78,22 @@ console.log('PLINKO (every rows and risk table, exact and in play)');
   let bet = 0, back = 0; const M = 400000; for (let i = 0; i < M; i++) { const d = P.drop(100, 12, 'low', k => ri(k)); bet += 100; back += d.win; }
   near((bet - back) / bet, 0.0204, 0.004, '12 rows low risk in play'); }
 
+console.log('VIDEO POKER, Jacks or Better 8/5 (hand names checked, simple strategy in play)');
+{ const V = require('./vpoker.js'); const map = { 9: 'royal', 8: 'sflush', 7: 'quads', 6: 'full', 5: 'flush', 4: 'straight', 3: 'trips', 2: 'twopair' };
+  let bad = 0; for (let i = 0; i < 100000; i++) { const h = V.deal(1, k => ri(k)).hand, cat = FE.handCategory(FE.eval7(h)); let want = map[cat] || '';
+    if (cat === 1) want = FE.decode(FE.eval7(h)).ks[0] >= 11 ? 'jacks' : ''; if (V.classify(h).key !== want) bad++; }
+  near(bad, 0, 0, 'every hand named the same as the poker evaluator');
+  // a simple keeper: stand on straights or better, keep pairs/trips/quads, four to a flush, else up to two high cards
+  let bet = 0, back = 0; const M = 300000;
+  for (let n = 0; n < M; n++) { const h = V.deal(10, k => ri(k)), c = h.hand, cl = V.classify(c), cnt = {}, su = {}; c.forEach(x => { cnt[x.r] = (cnt[x.r] || 0) + 1; su[x.s] = (su[x.s] || 0) + 1; });
+    let hold = [0, 0, 0, 0, 0];
+    if (cl.mult >= 4) hold = [1, 1, 1, 1, 1];
+    else if (Object.values(cnt).some(v => v >= 2)) hold = c.map(x => cnt[x.r] >= 2 ? 1 : 0);
+    else if (Object.values(su).some(v => v === 4)) { const s4 = Object.keys(su).find(k => su[k] === 4); hold = c.map(x => x.s === s4 ? 1 : 0); }
+    else { let k = 0; hold = c.map(x => (x.r >= 11 && k < 2) ? (k++, 1) : 0); }
+    V.draw(h, hold); bet += 10; back += h.back; }
+  ok(back / bet > 0.90 && back / bet < 0.985, 'simple strategy pays back 90 to 98.5%: ' + (back / bet * 100).toFixed(2) + '%'); }
+
 console.log('SCRATCH-OFFS (nine panels, three of a kind wins)');
 { const SC = require('./scratch.js'); let paid = 0, back = 0, wins = 0, bad = 0; const M = 400000;
   for (let n = 0; n < M; n++) { const t = SC.ticket(100, k => ri(k)); paid += 100; back += t.win; if (t.win) wins++;

@@ -146,6 +146,9 @@ document.addEventListener('click', function(e){
   if(c==='trcheck'){ trCheck(); return; }
   if(c==='tra'||c==='trb'||c==='trsplit'){ trAnswer(c==='tra'?'a':c==='trb'?'b':'split'); return; }
   if(c==='trnew'){ trQuiz(); return; }
+  if(c==='vpoker'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; if(!(VP.st && !VP.st.done)){ VP.st=null; } CP.err=''; CP.modal='vpoker'; cRenderModal(); return; }
+  if(c==='vpdeal'){ vpGo('deal'); return; }
+  if(c==='vpdraw'){ vpGo('draw'); return; }
   if(c==='scratch'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; if(scDone()){ SC.t=null; } CP.err=''; CP.modal='scratch'; cRenderModal(); return; }
   if(c==='scbuy'){ scBuy(); return; }
   if(c==='scall'){ scReveal(null); return; }
@@ -322,6 +325,8 @@ function cRenderModal(){
     h += plinkoHTML(err);
   } else if(m==='train'){
     h += trainHTML(err);
+  } else if(m==='vpoker'){
+    h += vpHTML(err);
   } else if(m==='scratch'){
     h += scratchHTML(err);
   } else if(m==='gifts'){

@@ -78,6 +78,10 @@ function sio() {
     await sleep(350); let pl1 = await b.call('comp.plinko', { bet: 10, rows: 12, risk: 'high' }); ok(pl1 && pl1.path && pl1.path.length === 12 && pl1.slot === pl1.path.reduce((x, y) => x + y, 0), 'Plinko drop follows its path: ' + JSON.stringify(pl1));
     await sleep(350); let pl2 = await b.call('comp.plinko', { bet: 10, rows: 8, risk: 'low' }); ok(pl1 && pl2 && pl2.bank === pl1.bank - 10 + pl2.win, 'Plinko charges the bet and pays the slot at once');
     await sleep(350); r = await b.call('comp.plinko', { bet: 10, rows: 9, risk: 'low' }); ok(r && r.error, 'odd Plinko row count refused');
+    await sleep(400); let vp1 = await b.call('comp.vpoker', { act: 'deal', bet: 25 }); ok(vp1 && vp1.hand && vp1.hand.length === 5 && !vp1.done, 'video poker deals five: ' + JSON.stringify(vp1));
+    await sleep(400); r = await b.call('comp.vpoker', { act: 'deal', bet: 25 }); ok(r && r.error, 'no new video poker deal before the draw');
+    await sleep(400); r = await b.call('comp.vpoker', { act: 'draw', holds: [true, true, true, true, true] });
+    ok(r && r.done && JSON.stringify(r.hand) === JSON.stringify(vp1.hand) && r.back === 25 * r.result.mult && r.bank === vp1.bank + r.back, 'holding all five keeps the hand and pays the table: ' + JSON.stringify(r));
     b.close(); g.close();
     a.close();
   } catch (e) { ok(false, 'threw ' + e.message); }

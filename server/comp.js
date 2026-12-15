@@ -11,6 +11,7 @@ const HILO = require('../src/hilo.js');
 const SCRATCH = require('../src/scratch.js');
 const REDDOG = require('../src/reddog.js');
 const PLINKO = require('../src/plinko.js');
+const VPOKER = require('../src/vpoker.js');
 const STIMULUS = 10000;   // one-time chips for players who started before the 3D casino
 // Roulette (single zero). Bets: n (one number, 35 to 1), red/black/odd/even/low/high (1 to 1), d1-d3 dozens and c1-c3 columns (2 to 1).
 const RL_RED = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36];
@@ -607,6 +608,30 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const bank = d.win ? await store.add(socket.pid, d.win) : b0;
       if (d.win - bet >= JACKPOT_RL) { const p = await store.get(socket.pid); if (p) jackpot(socket, { name: p.name, game: 'plinko', what: d.mult + '× on Plinko', win: d.win }); }
       cb && cb(Object.assign(d, { bank }));
+    }));
+    // Video poker, Jacks or Better (idea #87): one hand at a time per connection; leaving mid-hand stands pat on the five cards dealt
+    let lastVp = 0, vp = null;
+    const vpView = (h, extra) => Object.assign({ hand: h.hand.map(c => ({ r: c.r, s: c.s })), bet: h.bet, done: h.done, result: h.done ? h.result : VPOKER.classify(h.hand), back: h.back || 0 }, extra || {});
+    socket.on('disconnect', () => { if (vp && !vp.done) { const h = vp; vp = null; VPOKER.draw(h, [1, 1, 1, 1, 1]); if (h.back) store.add(h.pid, h.back).catch(() => {}); } });
+    socket.on('comp.vpoker', wrap(async (m, cb) => {
+      if (!socket.pid) return fail(cb, 'signed_out');
+      const act = String((m && m.act) || ''), t = Date.now();
+      if (t - lastVp < 350) return fail(cb, 'One at a time.'); lastVp = t;
+      if (act === 'deal') {
+        if (vp && !vp.done) return fail(cb, 'Draw first.');
+        const bet = VPOKER.BETS.includes(+m.bet) ? +m.bet : 0; if (!bet) return fail(cb, 'Pick a bet.');
+        const b0 = await store.add(socket.pid, -bet); if (b0 == null) return fail(cb, 'Not enough chips in your bank.');
+        vp = VPOKER.deal(bet, n => crypto.randomInt(0, n)); vp.pid = socket.pid;
+        return cb && cb(vpView(vp, { bank: b0 }));
+      }
+      if (act !== 'draw') return fail(cb, 'Unknown move.');
+      if (!vp || vp.done) return fail(cb, 'Deal a new hand.');
+      const h = vp; vp = null;
+      const holds = Array.isArray(m.holds) ? [0, 1, 2, 3, 4].map(i => !!m.holds[i]) : [false, false, false, false, false];
+      VPOKER.draw(h, holds);
+      let bank; if (h.back) bank = await store.add(h.pid, h.back); else { const p = await store.get(h.pid); bank = p ? p.bank : null; }
+      if (h.back - h.bet >= JACKPOT_RL) { const p = await store.get(h.pid); if (p) jackpot(socket, { name: p.name, game: 'vpoker', what: 'a ' + h.result.name + ' on video poker', win: h.back }); }
+      cb && cb(vpView(h, { bank }));
     }));
     // Scratch-off tickets (idea #113): the server draws the ticket and pays any win at once; the window just reveals it
     let lastSc = 0;

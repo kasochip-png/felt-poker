@@ -1247,6 +1247,16 @@ html.look3d body::after{content:'Drag or move the mouse to look · Scroll to pul
 .trask{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin:6px 0}
 .trask input{width:80px;margin-left:6px}
 .trboard{display:flex;gap:4px;justify-content:center;margin:6px 0 10px}
+.vppay{display:grid;grid-template-columns:1fr 1fr 1fr;gap:2px 10px;font-size:11.5px;margin:6px 0 10px;padding:8px 10px;border-radius:10px;background:rgba(0,0,0,.25)}
+.vppay div{display:flex;justify-content:space-between;gap:6px;color:var(--dim)}
+.vppay div b{color:var(--gold2)}
+.vppay div.on{color:#fff}
+.vppay div.on b{color:#fff}
+.vprow{display:flex;gap:6px;justify-content:center;margin:6px 0}
+.vpcard{background:none;border:2px solid transparent;border-radius:12px;padding:3px;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer}
+.vpcard small{font-size:10px;font-weight:800;color:var(--dim);min-height:12px}
+.vpcard.held{border-color:#e8c45e}
+.vpcard.held small{color:#ffe9a8}
 .rlfavs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
 .rlfav{display:inline-flex;align-items:center;gap:2px}
 .rlfavx{background:none;border:0;color:var(--dim);font-size:16px;cursor:pointer;padding:0 4px}
@@ -5317,6 +5327,9 @@ document.addEventListener('click', function(e){
   if(c==='trcheck'){ trCheck(); return; }
   if(c==='tra'||c==='trb'||c==='trsplit'){ trAnswer(c==='tra'?'a':c==='trb'?'b':'split'); return; }
   if(c==='trnew'){ trQuiz(); return; }
+  if(c==='vpoker'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; if(!(VP.st && !VP.st.done)){ VP.st=null; } CP.err=''; CP.modal='vpoker'; cRenderModal(); return; }
+  if(c==='vpdeal'){ vpGo('deal'); return; }
+  if(c==='vpdraw'){ vpGo('draw'); return; }
   if(c==='scratch'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; if(scDone()){ SC.t=null; } CP.err=''; CP.modal='scratch'; cRenderModal(); return; }
   if(c==='scbuy'){ scBuy(); return; }
   if(c==='scall'){ scReveal(null); return; }
@@ -5493,6 +5506,8 @@ function cRenderModal(){
     h += plinkoHTML(err);
   } else if(m==='train'){
     h += trainHTML(err);
+  } else if(m==='vpoker'){
+    h += vpHTML(err);
   } else if(m==='scratch'){
     h += scratchHTML(err);
   } else if(m==='gifts'){
@@ -6121,6 +6136,7 @@ function czSheet(){
     h += '<button data-cz="updates">'+ICO.book+'<b>Update log</b><small>v'+CZ_VER+' · '+esc((CZ_V5?CZ_UPDATES[0]:CZ_UPDATES[1])[2])+(czUpdNew()?' <i class="czdot in"></i>':'')+'</small></button>';
     h += '<button data-cz="sound">'+ICO.bolt+'<b>Sound</b><small>'+(PREF.sound?'On':'Off')+'</small></button>';
     if(CP.me) h += '<button data-c="hilo">'+ICO.cards+'<b>Hi-Lo</b><small>Higher or lower · cash out any time</small></button>';
+    if(CP.me) h += '<button data-c="vpoker">'+ICO.cards+'<b>Video Poker</b><small>Jacks or Better · hold and draw</small></button>';
     if(CP.me) h += '<button data-c="reddog">'+ICO.cards+'<b>Red Dog</b><small>Will the next card land in between?</small></button>';
     if(CP.me) h += '<button data-c="plinko">'+ICO.cards+'<b>Plinko</b><small>Drop a chip · up to 290×</small></button>';
     if(CP.me) h += '<button data-c="scratch">'+ICO.cards+'<b>Scratch-offs</b><small>Match three · up to 500×</small></button>';
@@ -7077,6 +7093,40 @@ document.addEventListener('click', function(e){
   var t = e.target.closest('[data-plbet]'); if(t){ PL.bet = +t.getAttribute('data-plbet'); cRenderModal(); return; }
   t = e.target.closest('[data-plrows]'); if(t){ PL.rows = +t.getAttribute('data-plrows'); PL.last=null; PL.step=-1; PL.msg=''; cRenderModal(); return; }
   t = e.target.closest('[data-plrisk]'); if(t){ PL.risk = t.getAttribute('data-plrisk'); PL.last=null; PL.step=-1; PL.msg=''; cRenderModal(); return; }
+});
+
+/* ---------- Video Poker, Jacks or Better 8/5 (idea #87) ---------- */
+var VP = { bet:10, st:null, holds:[false,false,false,false,false], busy:false };
+var VP_PAY = [['Royal Flush',800],['Straight Flush',50],['Four of a Kind',25],['Full House',8],['Flush',5],['Straight',4],['Three of a Kind',3],['Two Pair',2],['Jacks or Better',1]];
+function vpHTML(err){
+  var bank = CP.me ? CP.me.player.bank : 0, S = VP.st, live = S && !S.done, res = S && S.result;
+  var h = '<h3>Video Poker</h3><p class="hint">Jacks or Better. Hold the cards you want to keep, then draw once.</p>'+err;
+  h += '<div class="vppay">'+VP_PAY.map(function(p){ var on = res && res.name===p[0] && (S.done || res.mult); return '<div class="'+(on?'on':'')+'"><span>'+p[0]+'</span><b>'+fmt(p[1]*(S?S.bet:VP.bet))+'</b></div>'; }).join('')+'</div>';
+  h += '<div class="vprow">'+[0,1,2,3,4].map(function(i){ var c = S ? S.hand[i] : null;
+    return '<button class="vpcard'+(VP.holds[i]&&live?' held':'')+'" data-vphold="'+i+'"'+(live&&!VP.busy?'':' disabled')+'>'+card(c, {size:'lg'})+'<small>'+(live ? (VP.holds[i]?'HELD':'tap to hold') : ' ')+'</small></button>'; }).join('')+'</div>';
+  if(S) h += '<div class="warmsg">'+(live ? (res.mult ? 'You have '+esc(res.name)+'.' : 'Pick the cards to hold.') : (S.back ? esc(res.name)+'! Paid '+fmt(S.back)+'.' : 'No win this time.'))+'</div>';
+  if(live) h += '<div class="cbtns"><button class="btn gold" data-c="vpdraw"'+(VP.busy?' disabled':'')+'>Draw</button></div>';
+  else {
+    h += '<div class="sbets">'+WR_BETS.map(function(b){ return '<button class="sbet'+(VP.bet===b?' on':'')+'" data-vpbet="'+b+'"'+(b>bank||VP.busy?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
+    h += '<div class="cbtns"><button class="btn gold" data-c="vpdeal"'+(VP.busy||VP.bet>bank?' disabled':'')+'>Deal · '+fmt(VP.bet)+'</button><button class="btn ghost" data-c="close">Close</button></div>';
+  }
+  h += '<p class="fine">Bank '+fmt(bank)+'. Wins are shown for your bet, bet included. A pair must be Jacks or higher. With perfect play about 97 chips of every 100 come back. Leaving mid-hand keeps the five cards you were dealt.</p>';
+  return h;
+}
+function vpGo(act){
+  if(VP.busy) return; VP.busy = true; CP.err=''; cRenderModal();
+  cCall('comp.vpoker', act==='deal' ? {act:'deal', bet:VP.bet} : {act:'draw', holds:VP.holds}).then(function(r){
+    VP.busy = false; VP.st = r; if(act==='deal') VP.holds = [false,false,false,false,false];
+    if(r.bank!=null && CP.me) CP.me.player.bank = r.bank;
+    if(act==='draw') sound(r.back ? 'win' : 'lose'); else sound('flip');
+    cRenderModal();
+  }).catch(function(e){ VP.busy=false; CP.err=(e&&e.message)||'Couldn’t do that.'; cRenderModal(); });
+}
+document.addEventListener('click', function(e){
+  if(!e.target.closest) return;
+  var t = e.target.closest('[data-vphold]'); if(t){ if(VP.busy || !VP.st || VP.st.done) return; var i = +t.getAttribute('data-vphold'); VP.holds[i] = !VP.holds[i]; sound('chip'); cRenderModal(); return; }
+  t = e.target.closest('[data-vpbet]'); if(!t || VP.busy || (VP.st && !VP.st.done)) return;
+  VP.bet = +t.getAttribute('data-vpbet'); cRenderModal();
 });
 
 /* ---------- Practice (ideas #76 and #70): card-counting trainer and a "who wins?" quiz. Free, no chips, this device only ---------- */
