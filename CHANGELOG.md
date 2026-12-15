@@ -2,6 +2,21 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.1 · Jump, climb and play together (Dec 14, 2026)
+- Space jumps; Sky Run parkour course around the Grand Wheel with checkpoints (C), timer and a server top-10 (comp.parkour).
+- Stairs: landings at the top of both staircases; you stay between the rails; bots path via the landing.
+- People: arms and legs for every character (src/people.js); guests sit and play at every table type; poker room stays busy; a guest takes the chair when a bot joins your table; bot tells at casual tables; build-your-own bot.
+- Perf: lighter Chromebook mode (fewer polygons, Lambert shading), pixel-ratio bug fixed, decorative cards in an atlas, shader precompile; smoother remote players; reconnect/rejoin, slow-connection note, battery saver.
+- Graphics: procedural surface library for carpet, marble, walls; new chairs; environment reflections.
+- Games audit: In-Between min-to-50x bets with posted odds and jackpot, blackjack seat/chip fixes, slot payout wording; multiplayer sync fixes.
+- Seated Look around: scroll pulls the camera back over the floor.
+
+### Lucky 10, jackpots, bug reports
+- Lucky 10: the first 10 minutes of every hour, 7s land more often on the slots (reel weights SLOT_W_LUCKY, about 101% back instead of 93%). Server sends felt.lucky on connect and when it starts/stops; slots sheet shows the strip and a countdown; LUCKY_EVERY_MIN / LUCKY_MIN env for tests.
+- Jackpot broadcasts: Triple BAR or better on slots, or a roulette profit of 10,000+, is announced to everyone else online (felt.jackpot toast, at most one per 4 s).
+- Report a bug: Menu → Report a bug (signed in or guest, 5 per hour). Saved to felt_bugs (Postgres) or the bank file, logged as BUG REPORT, readable at /bugs?key=ADMIN_KEY when ADMIN_KEY is set.
+- e2e/live-server.js checks all of this with no browser.
+
 ## v5.0.1 · Roulette, made clearer (Dec 14, 2026)
 - Roulette wheel stops with the winning number under the marker and the ball in that pocket (the marker used to point at a random pocket).
 - Result shows Red/Black and Odd/Even.

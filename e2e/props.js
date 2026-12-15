@@ -12,7 +12,7 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
   const p = await (await b.newContext({ viewport: { width: 1280, height: 800 } })).newPage(); const errs = [];
   p.on('pageerror', e => { errs.push(e.message); console.log('PAGEERROR', e.message); });
   const shot = async name => { await sleep(120); await p.screenshot({ path: out + '/' + String(++n).padStart(2, '0') + '-' + name + '.png' }); };
-  await p.goto(URL0); await p.waitForSelector('#czLoad.gone', { timeout: 60000 });
+  await p.goto(URL0); await p.waitForSelector('#czLoad.gone', { timeout: 60000, state: 'attached' });
   await p.click('#cmodal [data-c="close"]').catch(() => {}); await sleep(600);
   await p.click('[data-cz="signin"]'); await p.fill('#cName', 'Prop' + Math.floor(Math.random() * 999)); await p.fill('#cPin', '1234'); await p.click('[data-cz="signup"]');
   await p.waitForSelector('.m-stimulus', { timeout: 8000 }); await p.click('#cmodal [data-c="close"]'); await sleep(800);
