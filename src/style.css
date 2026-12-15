@@ -989,7 +989,8 @@ button.crx:active:not(:disabled){transform:scale(.97)}
 .crx.lock{opacity:.6;cursor:not-allowed}
 .crpk{position:absolute;left:4px;top:4px;font:900 8.5px Inter,sans-serif;font-style:normal;background:#f3f3f3;color:#111;border-radius:10px;padding:2px 5px}
 .crx.crfield b{color:#ffe08a}
-.crprops{display:grid;grid-template-columns:1fr 1fr;gap:4px}
+.crprops{display:grid;grid-template-columns:repeat(auto-fit,minmax(96px,1fr));gap:4px}
+.crhard .crx.crprop{background:#1d3f7a55}
 .crx.crprop{background:#7a121b55}
 .crx.crpass{min-height:48px;border-color:#fff}
 .crx.crpass b{font-size:15px}
@@ -1181,3 +1182,12 @@ button.crx:active:not(:disabled){transform:scale(.97)}
 .cznotice .livedot{flex:none;background:#e8c46a;box-shadow:0 0 0 3px #e8c46a33}
 .cznotice button{flex:none;margin-left:4px;height:28px;padding:0 12px;border-radius:8px;border:1px solid #e8c46a66;background:#e8c46a1a;color:#f3e6c4;font:inherit;font-weight:700;cursor:pointer}
 .cznotice button:hover{background:#e8c46a33}
+/* roulette: Classic / Lightning switch and struck numbers */
+.rlmode{display:flex;align-items:center;gap:6px;margin:0 0 8px;flex-wrap:wrap}
+.rlmode button{font:800 12px Inter,sans-serif;padding:6px 12px;border-radius:16px;border:1px solid #ffffff30;background:#ffffff10;color:#ddd;cursor:pointer}
+.rlmode button.on{background:linear-gradient(180deg,#ffe58a,#c99a2e);color:#2a1a00;border-color:#ffe58a}
+.rlmode span{font-size:11.5px}
+.rlx.lit{box-shadow:0 0 0 2px #ffe14a inset,0 0 16px #ffe14acc;animation:rllit .9s ease-in-out infinite alternate}
+.rlx-x{position:absolute;top:-7px;right:-4px;font:900 9.5px Inter,sans-serif;font-style:normal;background:#ffe14a;color:#201400;border-radius:8px;padding:1px 4px;z-index:2}
+@keyframes rllit{to{box-shadow:0 0 0 2px #fff6b0 inset,0 0 26px #ffe14a}}
+.rlbolt{font:900 13px Inter,sans-serif;color:#201400;background:#ffe14a;border-radius:10px;padding:2px 9px;margin-bottom:4px;box-shadow:0 0 18px #ffe14a}

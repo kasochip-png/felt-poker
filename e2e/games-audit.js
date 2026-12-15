@@ -55,6 +55,22 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
     if (k < 2) await p.screenshot({ path: OUT + '/roulette-' + k + '.png' });
   }
   ok(!rlBad, 'roulette: the pocket under the marker was the winning number on ' + N + ' spins'); ok(!ballBad, 'roulette: the ball sat in the winning pocket');
+  // Lightning mode: struck numbers light up, straight-ups pay 29 to 1 or the multiplier
+  let ltBad = 0, ltSeen = 0;
+  await p.evaluate(() => { G.RLT.mode = 'lightning'; G.render(); });
+  for (let k = 0; k < Math.max(4, N / 2); k++) {
+    await p.evaluate(() => { const b = {}; for (let n = 0; n <= 36; n += 3) b['n:' + n] = 10; G.RLT.bets = b; G.render(); });
+    const b0 = await bank(); await p.evaluate(() => G.rlSpin()); await sleep(1200);
+    const litShown = await p.evaluate(() => document.querySelectorAll('.rlx.lit').length);
+    await sleep(3300); await p.waitForFunction(() => G.RLT.res && !G.RLT.spinning, null, { timeout: 8000 }).catch(() => {});
+    const x = await last('comp.roulette'), lt = x.r.lightning || []; ltSeen += lt.length;
+    if (litShown !== lt.filter(q => q.n % 3 === 0 || true).length) { ltBad++; console.log('  lit on board', litShown, 'server', JSON.stringify(lt)); }
+    let want = 0; if (x.r.n % 3 === 0) { const hit = lt.find(q => q.n === x.r.n); want = 10 * ((hit ? hit.x : 29) + 1); }
+    const b1 = await bank(); if (x.r.win !== want || b1 !== b0 - 130 + want) { ltBad++; console.log('  lightning pay', JSON.stringify(x.r), 'want', want, b0, b1); }
+    if (k === 0) await p.screenshot({ path: OUT + '/roulette-lightning.png' });
+  }
+  ok(!ltBad && ltSeen > 0, 'roulette lightning: ' + ltSeen + ' struck numbers lit on the board and every straight-up paid 29 to 1 or its multiplier');
+  await p.evaluate(() => { G.RLT.mode = 'classic'; G.RLT.lit = null; });
   ok(!txtBad, 'roulette: the big number shown was the winning number'); ok(!rlMath, 'roulette: payouts and bank changes matched');
   await close(); await sleep(400);
 
@@ -63,7 +79,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
   let dieBad = 0, crMath = 0, sumBad = 0;
   for (let k = 0; k < N * 2; k++) {
     const before = await p.evaluate(() => JSON.parse(JSON.stringify(G.crState())));
-    const bets = before.p ? { field: 10, place6: before.place6 ? 0 : 12 } : { pass: 10, field: 10 };
+    const bets = before.p ? { field: 10, place6: before.place6 ? 0 : 12, horn: k % 3 === 0 ? 20 : 0 } : { pass: 10, field: 10, hard6: before.hard6 ? 0 : 10, yo: 10, ce: k % 2 ? 10 : 0 };
     await p.evaluate(bt => { G.CRP.bets = {}; for (const k in bt) if (bt[k]) G.CRP.bets[k] = bt[k]; G.render(); }, bets);
     const b0 = await bank(); await p.evaluate(() => G.crRoll()); await sleep(1400); await p.waitForFunction(() => G.CRP.res && !G.CRP.rolling, null, { timeout: 8000 }).catch(() => {});
     const x = await last('comp.craps');
@@ -72,7 +88,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
       return best.querySelectorAll('b').length; }));
     if (faces.join() !== x.r.d.join()) { dieBad++; console.log('  dice show', faces, 'server', x.r.d); }
     const shown = await p.evaluate(() => (document.querySelector('.crsum') || {}).textContent); if (+shown !== x.r.d[0] + x.r.d[1]) sumBad++;
-    const want = await p.evaluate(([before, bets, d]) => { const st = FELT_CRAPS.clean(before); FELT_CRAPS.LINE.forEach(k => st[k] += bets[k] || 0); return FELT_CRAPS.roll(st, { field: bets.field || 0, any7: 0, craps: 0 }, d).back; }, [before, bets, x.r.d]);
+    const want = await p.evaluate(([before, bets, d]) => { const st = FELT_CRAPS.clean(before); FELT_CRAPS.LINE.forEach(k => st[k] += bets[k] || 0); const one = {}; FELT_CRAPS.ONE.forEach(k => one[k] = bets[k] || 0); return FELT_CRAPS.roll(st, one, d).back; }, [before, bets, x.r.d]);
     const tot = Object.values(bets).reduce((a, c) => a + c, 0), b1 = await bank();
     if (want !== x.r.back || b1 !== b0 - tot + x.r.back) { crMath++; console.log('  craps bank', b0, b1, want, JSON.stringify(x.r)); }
     if (k < 2) await p.screenshot({ path: OUT + '/craps-' + k + '.png' });

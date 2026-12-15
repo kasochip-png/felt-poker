@@ -1197,7 +1197,7 @@ function bjBotMove(st, i, rnd){
 }
 
 /* ================= IN-BETWEEN (Acey Deucey), house-backed =================
-   On your turn you get two face-up "posts". Bet from the table minimum up to 50 times it that the next card lands
+   On your turn you get two face-up "posts". Bet anything from the table minimum up to your whole stack that the next card lands
    strictly between them. The house pays the odds shown, worked out from the cards left in the deck (fair odds less 5%,
    at most 15 to 1), so a tight gap pays big and a wide gap pays small. Outside: you lose the bet.
    Hit a post: you lose the bet and pay the same again into the JACKPOT.
@@ -1266,7 +1266,7 @@ function ibOdds(st){
 function ibLegal(st, i){
   if(st.phase!=='turn' || !st.ib || st.ib.seat!==i) return null;
   var s = st.seats[i], a = st.settings.ante||10, o = ibOdds(st);
-  var max = Math.min(s.stack, a*IB_MAXX);
+  var max = s.stack;   // no table maximum (Kason: no max bets); the house edge is priced into every bet
   return {min:Math.min(a, max), max:max, canBet:max>0 && o.pays>0, pays:o.pays};
 }
 function ibAct(st, i, type, amount, now){
