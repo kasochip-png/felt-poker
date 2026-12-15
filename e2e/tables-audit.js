@@ -54,7 +54,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
         for (const h of v.settle.hands) { const pv = val(h.cards), bj = h.bj && !h.split;
           const want = pv > 21 ? 0 : bj && !dbj ? h.bet + Math.floor(h.bet * 1.5) : bj && dbj ? h.bet : dbj ? 0 : (dv > 21 || pv > dv) ? h.bet * 2 : pv === dv ? h.bet : 0;
           if (want !== h.payout) { ruleBad++; console.log('  bj payout', JSON.stringify(h), 'dealer', dv, 'want', want); } } } }
-      if (v.ib && v.ib.mid) { const key = 'ib' + v.hn; if (!seenOut.has(key)) { seenOut.add(key); const ib = v.ib, m = ib.mid.r;
+      if (v.ib && v.ib.mid && v.ib.bet) { const key = 'ib' + v.hn; if (!seenOut.has(key)) { seenOut.add(key); const ib = v.ib, m = ib.mid.r;
         const want = m > ib.lo.r && m < ib.hi.r ? 'win' : (m === ib.lo.r || m === ib.hi.r) ? 'post' : 'lose'; if (want !== ib.outcome) { ruleBad++; console.log('  ib outcome', JSON.stringify(ib)); } } }
       // play
       try {

@@ -53,7 +53,7 @@ const IB_STAKES = [5, 10, 25, 50, 100, 250];
 function stakesOf(game, k) {
   if (game === 'inbetween') {
     const a = IB_STAKES[k] || IB_STAKES[0];
-    return { ante: a, minBuy: a * 20, maxBuy: a * 100, botStack: a * 100, label: 'ante ' + a };
+    return { ante: a, minBuy: a * 20, maxBuy: a * 100, botStack: a * 100, label: a + '–' + (a * 50) + ' bets' };
   }
   if (game === 'blackjack') {
     const mn = BJ_STAKES[k] || BJ_STAKES[0];
@@ -211,6 +211,9 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       if (gain > 0) {
         let cap;
         if (next.game === 'blackjack') cap = Math.ceil(2.5 * (a.s.hands || []).reduce((t, h) => t + (h.bet || 0), 0));
+        else if (next.game === 'inbetween') { const an = prev.settings.ante || 10;
+          // house-backed: a win pays at most 15 to 1 on a bet of at most 50 antes; a jackpot is the pot plus this round's antes and the house seed
+          cap = (prev.pot || 0) + an * (prev.seats.length + 20) + 15 * Math.min(a.s.stack || 0, an * 50); }
         else cap = prev.pot || 0;
         if (gain > cap) { console.log('comp gain', next.game, prev.phase, '->', next.phase, 'gain', gain, 'cap', cap, 'pot', prev.pot, JSON.stringify((a.s.hands||[]).map(h=>h.bet)), 'bjBet', a.s.bjBet); return 'That chip count doesn’t add up.'; }
       }

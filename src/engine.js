@@ -1224,16 +1224,20 @@ function bjBotMove(st, i, rnd){
   return best;
 }
 
-/* ================= IN-BETWEEN (Acey Deucey) =================
-   Everyone antes into a shared pot. On your turn you get two face-up "posts". Bet any amount up to the pot
-   that the next card lands strictly between them. Between: take that much from the pot. Outside: your bet goes in.
-   Hit a post: you pay double. A pair of posts pays you two antes; touching posts (like 6-7) pass. Aces are high.
-   When the pot is empty, everyone antes again. */
-var IB_SEATS = 6;
+/* ================= IN-BETWEEN (Acey Deucey), house-backed =================
+   On your turn you get two face-up "posts". Bet from the table minimum up to 50 times it that the next card lands
+   strictly between them. The house pays the odds shown, worked out from the cards left in the deck (fair odds less 5%,
+   at most 15 to 1), so a tight gap pays big and a wide gap pays small. Outside: you lose the bet.
+   Hit a post: you lose the bet and pay the same again into the JACKPOT.
+   A pair of posts deals a free third card: make three of a kind and you win the whole jackpot.
+   Posts right next to each other (like 6-7) can't win, so the turn passes. Everyone antes into the jackpot once a round.
+   Aces are high. One deck, reshuffled only before the posts are dealt. */
+var IB_SEATS = 6, IB_EDGE = 0.05, IB_CAP = 15, IB_MAXX = 50, IB_SEEDX = 20;
 function ibActive(st){ return idxs(st).filter(function(i){ var s=st.seats[i]; return s && !s.sittingOut && !s.away && s.stack>0; }); }
 function ibFresh(st){ st.deck = shuffle(buildDeck(1)); logMsg(st, 'Fresh deck shuffled.'); }
 // the deck is only ever reshuffled before the two posts are dealt, so the middle card always comes from the same deck the odds were shown for
 function ibDraw(st){ if(!st.deck || !st.deck.length) ibFresh(st); return st.deck.pop(); }
+function ibSeed(st){ var a = st.settings.ante||10; if((st.pot||0) < a*IB_SEEDX){ st.house = (st.house||0) - (a*IB_SEEDX - (st.pot||0)); st.pot = a*IB_SEEDX; } }
 function ibAnte(st){
   var a = st.settings.ante||10, n=0;
   st.seats.forEach(function(s, i){
@@ -1242,15 +1246,15 @@ function ibAnte(st){
     s.stack -= a; st.pot += a; n++; markAction(st, i, 'Ante '+fmt(a));
   });
   st.anteRound = (st.anteRound||0)+1;
-  logMsg(st, 'Everyone antes '+fmt(a)+'. Pot '+fmt(st.pot)+'.');
+  logMsg(st, 'Everyone antes '+fmt(a)+' into the jackpot. Jackpot '+fmt(st.pot)+'.');
   return n;
 }
 function ibStart(st, now){
   if(st.phase!=='lobby') return {error:'Already started.'};
   applySeatChanges(st, now);
   if(ibActive(st).length<2) return {error:'In-Between needs at least two players.'};
-  st.pot = 0; st.round = 1; st.handNumber = 0; st.dealerSeat = -1;
-  ibAnte(st);
+  st.pot = st.pot||0; st.round = 1; st.handNumber = 0; st.dealerSeat = -1;
+  ibSeed(st); ibAnte(st);
   ibTurn(st, ibActive(st)[0], now);
   return {state:st};
 }
@@ -1264,27 +1268,34 @@ function ibTurn(st, i, now){
   st.phase = 'turn';
   s.stats.hands++;
   if(a.r===b.r){
-    var pay = Math.min(st.pot, 2*(st.settings.ante||10));
-    st.pot -= pay; s.stack += pay; st.ib.outcome='pair'; st.ib.paid=pay; st.phase='reveal';
-    markAction(st, i, 'Pair +'+fmt(pay), now); logMsg(st, seatName(st,i)+' gets a pair of '+RANK_LABEL[a.r]+'s and collects '+fmt(pay)+'.');
+    // free shot at the jackpot: the third card has to make three of a kind
+    var c = ibDraw(st); st.ib.mid = c; st.phase='reveal';
+    if(c.r===a.r){
+      var jp = st.pot; s.stack += jp; st.pot = 0; st.ib.outcome='jackpot'; st.ib.paid=jp; s.stats.won++; s.stats.best=Math.max(s.stats.best, jp);
+      st.lastJackpot = {n:st.handNumber, seat:i, amount:jp, at:now};
+      markAction(st, i, 'JACKPOT +'+fmt(jp), now); logMsg(st, seatName(st,i)+' makes three '+RANK_LABEL[a.r]+'s and wins the '+fmt(jp)+' JACKPOT!');
+      ibSeed(st);
+    } else { st.ib.outcome='pair'; markAction(st, i, 'Pair', now); logMsg(st, seatName(st,i)+' gets a pair of '+RANK_LABEL[a.r]+'s, draws '+cardStr(c)+': no jackpot this time.'); }
   } else if(b.r - a.r === 1){
     st.ib.outcome='close'; st.phase='reveal';
     markAction(st, i, 'No gap', now); logMsg(st, seatName(st,i)+' gets '+cardStr(a)+' and '+cardStr(b)+': no card fits between, turn passes.');
   }
 }
 function ibOdds(st){
-  // chances for the third card given what is left in the deck (a player could count it, so this is fair)
+  // chances for the third card given what is left in the deck (a player could count it, so this is fair), and what a win pays
   var ib = st.ib; if(!ib) return null;
-  var left = (st.deck||[]).slice(), n = left.length || 1, win=0, post=0;
+  var left = (st.deck||[]), n = left.length, win=0, post=0;
   left.forEach(function(c){ if(c.r>ib.lo.r && c.r<ib.hi.r) win++; else if(c.r===ib.lo.r || c.r===ib.hi.r) post++; });
-  if(!st.deck || st.deck.length<1){ var gap = ib.hi.r-ib.lo.r-1; win = gap*4; post = 6; n = 50; }
-  return {win:win/n, post:post/n, lose:(n-win-post)/n};
+  if(!n){ var gap = ib.hi.r-ib.lo.r-1; win = gap*4; post = 6; n = 50; }
+  var fair = win ? (n - win + post)/win : 0;   // pays this many to 1 for an even game (a post costs double)
+  var pays = win ? Math.max(0.1, Math.min(IB_CAP, Math.floor(fair*(1-IB_EDGE)*20)/20)) : 0;
+  return {win:win/n, post:post/n, lose:(n-win-post)/n, pays:pays};
 }
 function ibLegal(st, i){
   if(st.phase!=='turn' || !st.ib || st.ib.seat!==i) return null;
-  var s = st.seats[i], a = st.settings.ante||10;
-  var max = Math.min(st.pot, s.stack);
-  return {min:Math.min(a, max), max:max, canBet:max>0};
+  var s = st.seats[i], a = st.settings.ante||10, o = ibOdds(st);
+  var max = Math.min(s.stack, a*IB_MAXX);
+  return {min:Math.min(a, max), max:max, canBet:max>0 && o.pays>0, pays:o.pays};
 }
 function ibAct(st, i, type, amount, now){
   var Lg = ibLegal(st, i); if(!Lg) return {error:'Not your turn.'};
@@ -1297,17 +1308,18 @@ function ibAct(st, i, type, amount, now){
   amount = Math.round(+amount||0);
   if(amount < Lg.min) return {error:'Minimum bet is '+fmt(Lg.min)+'.'};
   if(amount > Lg.max) return {error:'You can bet up to '+fmt(Lg.max)+'.'};
-  ib.bet = amount; s.stack -= amount;
+  ib.bet = amount; ib.pays = Lg.pays; s.stack -= amount;
   var c = ibDraw(st); ib.mid = c; ib.at = now; st.phase='reveal';
   if(c.r>ib.lo.r && c.r<ib.hi.r){
-    st.pot -= amount; s.stack += amount*2; ib.outcome='win'; ib.paid=amount;
-    s.stats.won++; s.stats.best=Math.max(s.stats.best, amount);
-    markAction(st, i, 'Win +'+fmt(amount), now); logMsg(st, seatName(st,i)+' bets '+fmt(amount)+', draws '+cardStr(c)+' and wins '+fmt(amount)+'.');
+    var w = Math.floor(amount*Lg.pays);
+    s.stack += amount + w; st.house = (st.house||0) - w; ib.outcome='win'; ib.paid=w;
+    s.stats.won++; s.stats.best=Math.max(s.stats.best, w);
+    markAction(st, i, 'Win +'+fmt(w), now); logMsg(st, seatName(st,i)+' bets '+fmt(amount)+' at '+Lg.pays+' to 1, draws '+cardStr(c)+' and wins '+fmt(w)+'.');
   } else if(c.r===ib.lo.r || c.r===ib.hi.r){
-    var extra = Math.min(amount, s.stack); s.stack -= extra; st.pot += amount+extra; ib.outcome='post'; ib.paid=-(amount+extra);
-    markAction(st, i, 'Post −'+fmt(amount+extra), now); logMsg(st, seatName(st,i)+' bets '+fmt(amount)+', hits the post with '+cardStr(c)+' and pays '+fmt(amount+extra)+'.');
+    var extra = Math.min(amount, s.stack); s.stack -= extra; st.house = (st.house||0) + amount; st.pot += extra; ib.outcome='post'; ib.paid=-(amount+extra);
+    markAction(st, i, 'Post −'+fmt(amount+extra), now); logMsg(st, seatName(st,i)+' bets '+fmt(amount)+', hits the post with '+cardStr(c)+' and pays '+fmt(extra)+' more into the jackpot.');
   } else {
-    st.pot += amount; ib.outcome='lose'; ib.paid=-amount;
+    st.house = (st.house||0) + amount; ib.outcome='lose'; ib.paid=-amount;
     markAction(st, i, 'Lose −'+fmt(amount), now); logMsg(st, seatName(st,i)+' bets '+fmt(amount)+', draws '+cardStr(c)+' and loses.');
   }
   return {state:st};
@@ -1318,9 +1330,9 @@ function ibNext(st, now){
   applySeatChanges(st, now);
   var act = ibActive(st);
   if(act.length<2){ st.phase='lobby'; st.ib=null; logMsg(st, 'Waiting for more players.'); return st; }
-  if(st.pot<=0){ st.pot=0; ibAnte(st); act = ibActive(st); }
   var nxt = act.filter(function(i){ return i>from; })[0];
-  if(nxt==null){ nxt = act[0]; st.round = (st.round||0)+1; }
+  if(nxt==null){ nxt = act[0]; st.round = (st.round||0)+1; ibAnte(st); act = ibActive(st); if(act.indexOf(nxt)<0){ if(act.length<2){ st.phase='lobby'; st.ib=null; return st; } nxt = act[0]; } }
+  ibSeed(st);
   ibTurn(st, nxt, now);
   return st;
 }
@@ -1332,25 +1344,18 @@ function ibTimeout(st, now){
   if(tc>=2 && !s.bot){ s.away=true; logMsg(st, seatName(st,i)+' looks away.'); } else s.timeouts = tc;
   return st;
 }
-/* bots: bet when the odds favor it. Experts size by edge; characters keep their personality. */
+/* bots: the house has a small edge on every bet, so bots play like people do: they like wide gaps and the odd long shot,
+   size up when they feel good, and pass most tight gaps. Gamblers take more long shots. */
 function ibBotDecide(st, i, rnd){
   rnd = rnd || Math.random;
   var Lg = ibLegal(st, i); if(!Lg || !Lg.canBet) return {type:'pass'};
   var s = st.seats[i], P = proOf(s), sk = skillOf(st, s), o = ibOdds(st);
-  var ev = o.win - o.lose - 2*o.post;           // per chip bet
-  var wild = P ? ((P.x && P.x.bluff) || 1) : 1, oops = (P && P.x && P.x.oops) || 1;
-  if(sk==='beginner' || (oops>1 && rnd()<0.3)){
-    if(o.win < 0.3 && rnd()<0.6) return {type:'pass'};
-    return {type:'bet', amount: Math.max(Lg.min, Math.min(Lg.max, Math.round(Lg.min*(1+rnd()*4))))};
-  }
-  var need = sk==='expert' ? 0.02 : -0.05;
-  if(wild>1.5) need -= 0.12*(wild-1.5);         // gamblers take thinner spots
-  if(ev < need) return (Lg.min>0 && rnd() < 0.08*wild) ? {type:'bet', amount:Lg.min} : {type:'pass'};
-  var f = Math.min(1, Math.max(0, ev)*1.6 + (wild>1.5 ? 0.15 : 0));
-  if(ev>0.45) f = 1;
-  var amt = Math.round(Math.max(Lg.min, Math.min(Lg.max, Lg.max*f)));
-  var unit = Math.max(1, st.settings.ante||10); amt = Math.max(Lg.min, Math.min(Lg.max, Math.round(amt/unit)*unit || Lg.min));
-  return {type:'bet', amount:amt};
+  var wild = P ? ((P.x && P.x.bluff) || 1) : 1, unit = Math.max(1, st.settings.ante||10);
+  var r = function(x){ return Math.max(Lg.min, Math.min(Lg.max, Math.round(x/unit)*unit || Lg.min)); };
+  if(o.win >= 0.6) return {type:'bet', amount:r(unit*(2 + rnd()*6*(sk==='expert'?1.5:1)))};
+  if(o.win >= 0.4) return rnd() < 0.75 ? {type:'bet', amount:r(unit*(1 + rnd()*3))} : {type:'pass'};
+  if(rnd() < 0.12*wild + (sk==='beginner'?0.1:0)) return {type:'bet', amount:r(unit*(1 + rnd()*2))};   // a long shot for fun
+  return {type:'pass'};
 }
 
 return {
