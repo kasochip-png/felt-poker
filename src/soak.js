@@ -55,11 +55,11 @@ function ibTable(t) {
   st.seats[0] = null; for (let i = 0; i < 2 + t % 5; i++) st.seats[i] = FE.makeBot(st, 0);
   const r = FE.ibStart(st, now++); if (r.error) { err('ibstart', r.error); return; }
   for (let k = 0; k < HANDS * 3; k++) {
-    const before = st.seats.reduce((a, s) => a + (s ? s.stack : 0), 0) + st.pot;
+    const before = st.seats.reduce((a, s) => a + (s ? s.stack : 0), 0) + st.pot + (st.house || 0);   // the house banks In-Between bets now
     if (st.phase === 'turn') { const i = st.ib.seat, d = FE.ibBotDecide(st, i), x = FE.ibAct(st, i, d.type, d.amount, now++); if (x.error) err('ibillegal', x.error); stats.ibTurns++; }
     else if (st.phase === 'reveal') FE.ibNext(st, now++);
     else { err('ibphase', st.phase); return; }
-    const after = st.seats.reduce((a, s) => a + (s ? s.stack : 0), 0) + st.pot;
+    const after = st.seats.reduce((a, s) => a + (s ? s.stack : 0), 0) + st.pot + (st.house || 0);
     if (after !== before && !/re-buys/.test(st.log[st.log.length - 1] + st.log[st.log.length - 2] + st.log[st.log.length - 3])) err('ibchips', before + ' ' + after);
     if (st.pot < 0 || st.seats.some(s => s && s.stack < 0)) err('ibneg', '');
   }

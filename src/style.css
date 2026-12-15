@@ -606,6 +606,8 @@ html.sideoff .side{display:none}
 .ibmid.win{box-shadow:0 0 0 3px #3ddc84,0 0 28px #3ddc8466}
 .ibmid.post{box-shadow:0 0 0 3px #ff5a4e,0 0 28px #ff5a4e66}
 .ibmid.lose{box-shadow:0 0 0 3px #ffffff40}
+.ibmid.jackpot{box-shadow:0 0 0 3px #ffd34a,0 0 40px #ffd34aaa}
+.banner.ib.jackpot{background:linear-gradient(180deg,#ffe58a,#c99a2e);color:#2a1a00}
 .ibpost{filter:drop-shadow(0 6px 10px #0008)}
 .banner.ib.post{color:#ffb0a8}.banner.ib.win,.banner.ib.pair{color:#9ff0c2}
 .ibk{display:inline-block;min-width:22px;padding:1px 6px;margin:0 3px;border-radius:6px;background:#fff;color:#111;font-weight:800;text-align:center}
