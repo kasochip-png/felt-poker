@@ -33,7 +33,6 @@ var ICO = (function(){
     dice: svg('<rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="8" cy="8" r="1.3"/><circle cx="16" cy="16" r="1.3"/><circle cx="12" cy="12" r="1.3"/>'),
     seven: svg('<rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 9h6l-3.5 7"/>'),
     brush: svg('<circle cx="12" cy="12" r="9"/><circle cx="8" cy="10" r="1.2"/><circle cx="12" cy="7.5" r="1.2"/><circle cx="16" cy="10" r="1.2"/><path d="M12 21a2.5 2.5 0 0 1 0-5h1.5a2 2 0 0 0 2-2"/>'),
-    eye: svg('<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
     menu: svg('<path d="M4 7h16M4 12h16M4 17h16"/>'),
     users: svg('<circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.5-4 3.2-6 6.5-6s6 2 6.5 6"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18 14c2 .6 3.3 2.6 3.5 6"/>'),
     hanger: svg('<path d="M12 7a2 2 0 1 1 2-2c0 1-2 1.5-2 3l9 6.5a1 1 0 0 1-.6 1.8H3.6a1 1 0 0 1-.6-1.8L12 8"/>'),
@@ -126,7 +125,7 @@ var L = {view:(/[?&]ref=/.test(location.search) && !/#room-/.test(location.hash)
 var FORM = {code:'', stack:1000, sb:5, bb:10, minBet:10, maxBet:500, ante:10, bots:3, skill:'mixed', listed:true, rebuys:true, h17:false, charlie:false, mercy:false};
 
 function nameOf(id){ var p=PROF[id]; return (p && p.name) || 'Player'; }
-function seatLabel(s){ return !s ? '' : (s.bot ? s.botName : nameOf(s.id)); }
+function seatLabel(s){ return !s ? 'A player who left' : (s.bot ? s.botName : nameOf(s.id)); }
 function detok(text){ return String(text||'').replace(/⁣([^⁣]+)⁣/g, function(_, id){ return nameOf(id); }); }
 var profPending = false, profQueue = [];
 function wantProfiles(ids){
@@ -250,7 +249,7 @@ function refetch(){ if(!DB || !L.code) return; var c=L.code; roomRef(c).get().th
 var SEEN = {}, SEEN_N = 0, SFX_ON_SEEN = {};
 function since(key, sfx, sfxDelay){
   var t = SEEN[key];
-  if(t===undefined){ t = SEEN[key] = pnow(); SEEN_N++; if(sfx) sound(sfx, sfxDelay||0); if(SEEN_N>1500){ SEEN={}; SEEN_N=0; SEEN[key]=t; } }
+  if(t===undefined){ t = SEEN[key] = pnow(); SEEN_N++; if(sfx) sound(sfx, sfxDelay||0); if(SEEN_N>1500){ var cut = t - 60000, keep = {}, k2, c2 = 0; for(k2 in SEEN) if(SEEN[k2] > cut){ keep[k2] = SEEN[k2]; c2++; } SEEN = keep; SEEN_N = c2; } }   // prune old keys only, so nothing on screen replays
   return pnow()-t;
 }
 var animLive = false;
@@ -284,7 +283,7 @@ function sound(type, delay){
   }
   if(type==='card') noise(0.07, 2400, 0.35, 0.8);
   else if(type==='flip') noise(0.05, 3200, 0.25, 1.2);
-  else if(type==='chip'){ noise(0.035, 5200, 0.5, 4); setTimeout(function(){}, 0); tone(2600,0.05,0.05,0.03,'triangle'); noise(0.03, 4600, 0.35, 5); }
+  else if(type==='chip'){ noise(0.035, 5200, 0.5, 4); tone(2600,0.05,0.05,0.03,'triangle'); noise(0.03, 4600, 0.35, 5); }
   else if(type==='chips'){ for(var i=0;i<5;i++){ (function(k){ var o=t0+k*0.045; var len=Math.floor(ac.sampleRate*0.03), b=ac.createBuffer(1,len,ac.sampleRate), dd=b.getChannelData(0); for(var j=0;j<len;j++) dd[j]=(Math.random()*2-1)*Math.pow(1-j/len,4); var s=ac.createBufferSource(); s.buffer=b; var f=ac.createBiquadFilter(); f.type='bandpass'; f.frequency.value=4200+k*300; f.Q.value=4; var g=ac.createGain(); g.gain.value=0.4; s.connect(f); f.connect(g); g.connect(ac.destination); s.start(o); })(i); } }
   else if(type==='splat'){ setTimeout(function(){ if(AC) { noise(0.12, 600, 0.6, 0.7); } }, 1500); }
   else if(type==='knock'){ tone(180,0.09,0.25,0,'sine'); tone(140,0.09,0.2,0.11,'sine'); }
@@ -304,7 +303,7 @@ function confetti(){
     h += '<i style="left:'+(Math.random()*100)+'%;background:'+cols[i%cols.length]+';--dx:'+((Math.random()-.5)*300)+'px;--rot:'+(Math.random()*900-450)+'deg;animation-delay:'+(Math.random()*400)+'ms;animation-duration:'+(1800+Math.random()*1400)+'ms"></i>';
   }
   el.innerHTML = '<div class="confetti">'+h+'</div>';
-  setTimeout(function(){ el.innerHTML=''; }, 3600);
+  clearTimeout(confetti.t); confetti.t = setTimeout(function(){ el.innerHTML=''; }, 3600);
 }
 
 /* ---------- cards & chips ---------- */
@@ -1642,7 +1641,7 @@ function utilRow(room, me){
   }
   var alive = room.seats.filter(function(x){ return x && x.stack >= (room.game==='poker'?1:room.game==='inbetween'?room.settings.ante:room.settings.minBet); });
   var seated = room.seats.filter(function(x){ return x; }).length;
-  if(room.settings.rebuys===false && !isComp(room) && seated>=2 && alive.length===1 && room.phase!=='hand' && room.phase!=='playing'){
+  if(room.settings.rebuys===false && !isComp(room) && seated>=2 && alive.length===1 && ['hand','playing','dealer','turn','reveal'].indexOf(room.phase)<0){
     h += '<span class="outmsg win">🏆 '+esc(alive[0].id===MY_ID?'You win the table!':seatLabel(alive[0])+' wins the table!')+'</span>';
     if(room.hostId===MY_ID && !isComp(room)) h += '<button class="btn gold" data-a="restack">New game</button>';
   }
