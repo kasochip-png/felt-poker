@@ -1502,6 +1502,8 @@ function bjStage(room){
 
 /* ---------- dock ---------- */
 var eqCache = {key:'', val:null};
+var outsCache = {key:'', val:null};
+function myOuts(room, i){ var s = room.seats[i]; if(!s.cards || !FE.outsHelp) return null; var key = room.handNumber+'|'+room.community.map(FE.cardStr).join()+'|'+s.cards.map(FE.cardStr).join(); if(outsCache.key!==key) outsCache = {key:key, val:FE.outsHelp(s.cards, room.community)}; return outsCache.val; }
 function myEquity(room, i){
   var s = room.seats[i]; if(!s.cards) return null;
   var nOpp = FE.liveIdx(room).length - 1; if(nOpp<1) return null;
@@ -1653,6 +1655,7 @@ function pokerDock(room){
         if(eq!=null){
           var nOpp = FE.liveIdx(room).length-1;
           h += '<div class="bar" title="Chance to win against '+nOpp+' random hand'+(nOpp>1?'s':'')+'"><i style="width:'+Math.round(eq*100)+'%"></i></div><div class="row" style="margin-top:4px"><span>Win odds vs '+nOpp+' opponent'+(nOpp>1?'s':'')+'</span><b>'+Math.round(eq*100)+'%</b></div>';
+          var oh = myOuts(room, me); if(oh) h += '<div class="row" title="Cards left that give you '+oh.kind+' (not counting ones that only help the board)"><span>Outs to '+oh.kind+': '+oh.outs+'</span><b>'+Math.round(oh.pct*100)+'% by the river</b></div>';
           if(room.turnSeat===me){ var Lg=FE.legal(room, me); if(Lg && Lg.toCall>0){ var po = Lg.toCall/(room.pot+Lg.toCall); h += '<div class="row"><span>Pot odds to call</span><b>'+Math.round(po*100)+'%</b></div>'; } }
         }
       }

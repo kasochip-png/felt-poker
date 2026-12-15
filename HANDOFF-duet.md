@@ -53,6 +53,7 @@ Kason's top complaints were done first. "#N" below is the bug number in the game
 - List #115 (Plinko): new real-bank game. Rules and the nine payout tables in `src/plinko.js` (8 / 12 / 16 rows × low / medium / high risk, each paying back 97 to 98%), also loaded in the page so the window can show the slots. Server `comp.plinko` picks the bounces and pays at once; the window animates the chip down its path. Odds audit checks every table exactly plus one in play.
 - List #120 (craps Press / Same Bet): after a Place 6/8 or a Hardway hits and stays up, a "Press" button adds the same amount again. "Same bets" puts last roll's chips back down when nothing is pending (Pass and Don't Pass are skipped while a point is on). Both respect the bank and the 10,000 table limit. Browser-side only (`crPresses`, `crSame` in casino-ui.js); works for real and fun chips.
 - List #98 (roulette favorites): "Save this layout" under the roulette chips keeps up to 4 layouts on this device (`PREF.rlFav`, named Favorite 1 to 4); one click puts a layout down when the felt is empty and it fits the bank and the 10,000 limit; × deletes one. Browser-side only.
+- List #57 (outs helper): `FE.outsHelp(hole, board)` counts exact outs to a straight or flush on the flop and turn (only cards that improve your own hand, combo draws counted once) and the chance to hit by the river. Shown under the win odds when "Show my win odds" is on. Tests in test-fixes.js.
 - Still to do from the list: the rest, and a real browser pass on everything above.
 
 ## What's left for the Poker threads
