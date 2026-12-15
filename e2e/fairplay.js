@@ -33,8 +33,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   let last = null; for (let i = 0; i < 3; i++) { if (i) await sleep(4100); last = await call(A, 'comp.darts', { score: 60, game: 'darts' }); }
   ok(last.quest && last.quest.paid === 2500 && last.player.bank >= 2500, 'comeback quest pays 2,500 after 3 rounds: ' + JSON.stringify(last.quest) + ' bank ' + (last.player && last.player.bank));
 
-  // a new browser (another person on the same network) still gets the full stack
-  const ctx2 = await browser.newContext(), B = await page(ctx2);
+  // the same browser in a fresh profile (incognito) on the same network while the other account is low: no fresh stack
+  const ctxI = await browser.newContext(), I = await page(ctxI);
+  const inc = await call(I, 'comp.signup', { name: 'Incog1', pin: '1234' });
+  ok(inc.player && inc.player.bank === 0, 'incognito account while a linked account is low starts at 0: ' + (inc.player && inc.player.bank));
+  // a different device (another person on the same network) still gets the full stack
+  const ctx2 = await browser.newContext({ viewport: { width: 1366, height: 700 }, screen: { width: 1366, height: 768 }, userAgent: 'Mozilla/5.0 (X11; CrOS x86_64) other-device' }), B = await page(ctx2);
   const fresh = await call(B, 'comp.signup', { name: 'Fresh1', pin: '1234' });
   ok(fresh.player && fresh.player.bank === 10000, 'a different browser still gets 10,000: ' + (fresh.player && fresh.player.bank));
 
@@ -79,7 +83,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const after = (await call(B, 'comp.me', {})).player.bank;
     console.log('     bank', before, '->', after);
   }
-  const C = await page(await browser.newContext()); await call(C, 'comp.signup', { name: 'Rich1', pin: '1234' });
+  const C = await page(await browser.newContext({ userAgent: 'Mozilla/5.0 third-device' })); await call(C, 'comp.signup', { name: 'Rich1', pin: '1234' });
   // roulette: no table limit
   const rl = await call(C, 'comp.roulette', { bets: [{ k: 'red', amt: 5005 }, { k: 'black', amt: 5005 }, { k: 'n', n: 0, amt: 10 }] });
   ok(!rl.error, 'roulette takes 10,020 in one spin (old limit was 10,000): ' + (rl.error || 'bank ' + rl.bank));

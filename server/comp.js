@@ -1024,7 +1024,10 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       // (or on the same device and network as an account that just went broke) starts at 0 and earns its way back.
       const K = devKeys(socket, m), strong = await store.linked('devs', K.strong);
       let weakBroke = [];
-      for (const o of await store.linked('fps', K.weak)) if (o.bank + (await store.onTables(o.id)) < BROKE) weakBroke.push(o);
+      // same browser fingerprint on the same network (incognito, a second browser): no fresh stack if that account is
+      // low on chips (under half the starting stack). Moderators can give chips if this catches a real new player.
+      const half = require('./store').START_BANK / 2;
+      for (const o of await store.linked('fps', K.weak)) if (o.bank + (await store.onTables(o.id)) < Math.max(BROKE, half)) weakBroke.push(o);
       const linked = strong.concat(weakBroke.filter(o => !strong.some(x => x.id === o.id)));
       if (ref && (linked.some(o => o.id === ref.id) || strong.length)) ref = null;   // no invite bonus for inviting yourself
       const r = await store.create(name, pin);

@@ -2,6 +2,10 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.5 · Fits every screen (Dec 15, 2026)
+- cFitModal (comp-ui.js): the game modal zooms to fit the window height (min 0.55) instead of scrolling; phones under 560px keep scrolling. Checked all 9 new games at 1366x640.
+- Fair play: weak device link (fingerprint + IP) now blocks a fresh stack when the linked account is under half the starting stack (was: under BROKE). e2e/fairplay.js covers incognito vs. another device.
+
 ## v5.4 · Tell us anything (Dec 15, 2026)
 - Feedback panel (src/feedback-ui.js): bottom-left button everywhere, bug or suggestion, auto game screenshot (renderer capture), own picture or paste, up to 2 JPEGs per report. comp.bug kind/imgs; socket buffer 640 KB.
 - Moderators: Reports & ideas list in the Moderator panel with Approve / Reject / Done and screenshot viewer (felt_kv report_status). /bugs?key= lists them (image counts), /bugs/img?key=&id=&n= serves a screenshot.
