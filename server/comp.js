@@ -438,7 +438,6 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   let luckyWas = luckyAt(Date.now()).on;
   setInterval(() => { const lk = luckyAt(Date.now()); if (lk.on !== luckyWas) { luckyWas = lk.on; io.emit('felt.lucky', Object.assign({ change: true }, lk)); } }, 5000).unref();
   const bugBusy = new Map();
-    socket.emit('felt.lucky', luckyAt(Date.now()));
   function attach(socket, getUid) {
     if (NOTICE) socket.emit('felt.notice', NOTICE);
     socket.on('felt.getnotice', (m, cb) => { if (typeof cb === 'function') cb(NOTICE || {}); });
