@@ -2,6 +2,11 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.5.1 · Alt accounts can't feed a main (Dec 15, 2026)
+- Invite bonus (both sides) is skipped when the invited account shares a device or a browser fingerprint on the same network with the inviter.
+- Two accounts from the same device or fingerprint+network can't sit at the same competitive table (no chip dumping).
+- Gifts already require: sender account 24h old with 25 hands, only chips above 10,000, not same device or network, 250k/day out and in.
+
 ## v5.5 · Fits every screen (Dec 15, 2026)
 - cFitModal (comp-ui.js): the game modal zooms to fit the window height (min 0.55) instead of scrolling; phones under 560px keep scrolling. Checked all 9 new games at 1366x640.
 - Fair play: weak device link (fingerprint + IP) now blocks a fresh stack when the linked account is under half the starting stack (was: under BROKE). e2e/fairplay.js covers incognito vs. another device.

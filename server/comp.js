@@ -137,7 +137,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   async function sameDevice(a, b) {
     const A = await store.get(a), B = await store.get(b); if (!A || !B) return false;
     const sa = A.stats || {}, sb = B.stats || {}, has = (x, y) => (x || []).some(k => (y || []).includes(k));
-    return { strong: has(sa.devs, sb.devs), ip: has(sa.ips, sb.ips) };
+    return { strong: has(sa.devs, sb.devs), ip: has(sa.ips, sb.ips), fp: has(sa.fps, sb.fps) };   // fp = same browser fingerprint on the same network
   }
   function tooSoon(pid, kind, ms) { const k = pid + '|' + kind, t = Date.now(); if (t - (lastAt.get(k) || 0) < ms) return true; lastAt.set(k, t); if (lastAt.size > 20000) lastAt.clear(); return false; }
   // which competitive table a player is sitting at right now (if any)
@@ -179,6 +179,9 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     if (!st.ref || st.refPaid || hands < REF_HANDS) return;
     await store.stat(pid, { refPaid: true });
     const ref = await store.get(st.ref);
+    // no invite bonus for an account made on the inviter's own device (other browser, private window)
+    const sd = ref ? await sameDevice(pid, ref.id) : null;
+    if (ref && (sd.strong || sd.fp)) { console.log('comp: referral skipped (same device)', p.name, '->', ref.name); return; }
     const b1 = await store.add(pid, REF_WELCOME);
     io.to('p:' + pid).emit('comp.bank', { bank: b1, note: 'Invite bonus: +' + REF_WELCOME + ' chips for playing ' + REF_HANDS + ' hands!' });
     if (ref) await withP(ref.id, async () => {
@@ -437,7 +440,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     if (FE.findSeatOf(r, uid) >= 0) return { error: 'You already have a seat here.' };
     for (const [u, p] of own(code)) if (p === pid && u !== uid) return { error: 'You’re already sitting at this table on another device.' };
     // fair play: two accounts from the same browser can't sit at one table (stops chip dumping between your own accounts)
-    if (!r.settings.solo) for (const [, p] of own(code)) if (p !== pid && (await sameDevice(p, pid)).strong) return { error: 'Another account from this device is already at this table.' };
+    if (!r.settings.solo) for (const [, p] of own(code)) if (p !== pid) { const sd = await sameDevice(p, pid); if (sd.strong || sd.fp) return { error: 'Another account from this device is already at this table.' }; }
     amount = Math.round(+amount || 0);
     if (amount < r.settings.minBuy || amount > r.settings.maxBuy) return { error: 'Buy-in must be between ' + r.settings.minBuy + ' and ' + r.settings.maxBuy + '.' };
     let i = (at != null && at >= 0 && at < r.seats.length && (!r.seats[at] || (r.seats[at].bot && !FE.seatBusy(r, at)))) ? at : FE.spreadEmpty(r);
