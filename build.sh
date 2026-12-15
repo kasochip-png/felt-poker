@@ -37,11 +37,19 @@ echo '<script>'; cat src/craps.js; echo '</script>'
 echo '<script>'; cat src/games.js; echo '</script>'
 echo '<script>'; cat src/net.js; echo '</script>'
 echo '<script>'; cat src/engine.js; echo '</script>'
+<<<<<<< HEAD
 echo '<script>'; sed -e '/\/\*@COMP@\*\//r src/comp-ui.js' -e '/\/\*@COMP@\*\//r src/casino-ui.js' -e '/\/\*@COMP@\*\//r src/games-ui.js' src/ui.js; echo '</script>'
 echo '</body>'
 echo '</html>'
 } > public/index.html
 awk '/^window.FELT_CASINO = /{ while ((getline l < "src/people.js") > 0) print l; while ((getline l < "src/casino5.js") > 0) print l; while ((getline l < "src/parkour5.js") > 0) print l; while ((getline l < "src/games3d.js") > 0) print l } { print }' src/casino.js > public/casino.js
+=======
+echo '<script>'; sed -e '/\/\*@COMP@\*\//r src/comp-ui.js' -e '/\/\*@COMP@\*\//r src/casino-ui.js' -e '/\/\*@COMP@\*\//r src/live-ui.js' src/ui.js; echo '</script>'
+echo '</body>'
+echo '</html>'
+} > public/index.html
+awk '/^window.FELT_CASINO = /{ while ((getline l < "src/people.js") > 0) print l; while ((getline l < "src/casino5.js") > 0) print l; while ((getline l < "src/parkour5.js") > 0) print l; while ((getline l < "src/live5.js") > 0) print l } { print }' src/casino.js > public/casino.js
+>>>>>>> origin/claude/project-thread-uewxef
 # stamp the casino module URL with its content hash so browsers never run a stale copy
 CZV=$(md5sum public/casino.js | cut -c1-10)
 sed -i "s/__CZV__/$CZV/g" public/index.html
