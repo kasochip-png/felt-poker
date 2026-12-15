@@ -45,13 +45,16 @@ ok(turn>=0, 'poker hand started'); if(turn>=0){ var pot0 = P.pot; var rr = FE.po
 var I = FE.freshRoom('inbetween','IB','h0','P0',{startingStack:1000, ante:10},0);
 I.seats[1]=FE.newSeat({id:'h1',name:'P1',stack:5});   // can't cover the ante
 I.seats[0].stack = 1000;
-var ir = FE.ibStart(I,0); ok(ir.error, 'In-Between refuses to start when only one player can ante');
-ok(I.pot===0 && I.seats[0].stack===1000, 'ante handed back');
+// after the In-Between rework (house-seeded jackpot pot) a short stack just sits out; nobody's chips go missing
+var ir = FE.ibStart(I,0);
+ok(ir.error || (I.seats[1].sittingOut && I.seats[1].stack===5), 'In-Between: a player who cannot cover the ante sits out with their chips');
+var I1 = FE.freshRoom('inbetween','IB','h0','P0',{startingStack:1000, ante:10},0); I1.seats[0].stack = 1000;
+ok(FE.ibStart(I1,0).error, 'In-Between refuses to start with one player');
 var J = FE.freshRoom('inbetween','IB','h0','P0',{startingStack:1000, ante:10},0);
 J.seats[1]=FE.newSeat({id:'h1',name:'P1',stack:1000});
 ok(!FE.ibStart(J,0).error, 'two players start');
-J.pot = 0; J.seats[1].stack = 5; J.phase='reveal';
-FE.ibNext(J,0); ok(J.phase==='lobby' && J.ib===null, 'refill ante that leaves one player goes back to waiting');
+J.pot = 0; J.seats[1].stack = 0; J.phase='reveal';
+FE.ibNext(J,0); ok(J.phase==='lobby' && J.ib===null, 'a turn change that leaves one player with chips goes back to waiting');
 // In-Between NaN bet
 var K = FE.freshRoom('inbetween','IB','h0','P0',{startingStack:1000, ante:10},0);
 K.seats[1]=FE.newSeat({id:'h1',name:'P1',stack:1000}); FE.ibStart(K,0);

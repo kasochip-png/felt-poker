@@ -607,6 +607,8 @@ html.sideoff .side{display:none}
 .ibmid.win{box-shadow:0 0 0 3px #3ddc84,0 0 28px #3ddc8466}
 .ibmid.post{box-shadow:0 0 0 3px #ff5a4e,0 0 28px #ff5a4e66}
 .ibmid.lose{box-shadow:0 0 0 3px #ffffff40}
+.ibmid.jackpot{box-shadow:0 0 0 3px #ffd34a,0 0 40px #ffd34aaa}
+.banner.ib.jackpot{background:linear-gradient(180deg,#ffe58a,#c99a2e);color:#2a1a00}
 .ibpost{filter:drop-shadow(0 6px 10px #0008)}
 .banner.ib.post{color:#ffb0a8}.banner.ib.win,.banner.ib.pair{color:#9ff0c2}
 .ibk{display:inline-block;min-width:22px;padding:1px 6px;margin:0 3px;border-radius:6px;background:#fff;color:#111;font-weight:800;text-align:center}
@@ -1200,6 +1202,22 @@ button.crx:active:not(:disabled){transform:scale(.97)}
 .pktoast{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);z-index:13;padding:12px 26px;border-radius:16px;background:#0b1416e8;border:1px solid #5fe6d6aa;color:#fff;font:900 26px Inter,system-ui,sans-serif;letter-spacing:.02em;text-shadow:0 0 18px #5fe6d6aa;pointer-events:none;animation:pkpop 2.2s ease forwards}
 @keyframes pkpop{0%{opacity:0;transform:translate(-50%,-30%) scale(.8)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}20%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-70%)}}
 html.look3d body::after{content:'Drag or move the mouse to look · Scroll to pull back over the whole floor · Esc to return to the table';position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:50;padding:8px 14px;border-radius:999px;background:#0b0f18d0;border:1px solid #ffffff22;color:#e8e2d4;font:600 12.5px Inter,system-ui,sans-serif;pointer-events:none;white-space:nowrap}
+/* bot tells (casual tables): a nervous fidget on a bluff, a pleased little lift with a big hand */
+.av.tellb{animation:tellb .32s ease-in-out infinite}
+.av.tells{animation:tells 1.4s ease-in-out infinite}
+@keyframes tellb{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(-1.5px) rotate(-3deg)}75%{transform:translateX(1.5px) rotate(3deg)}}
+@keyframes tells{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-2px) scale(1.05)}}
+@media (prefers-reduced-motion:reduce){.av.tellb,.av.tells{animation:none}}
+
+/* Build your own bot */
+.cbform{display:flex;flex-direction:column;gap:12px;margin-top:6px}
+.cbform label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--dim)}
+.cbform label>span{font-weight:700;color:var(--ink,#f3efe6)}
+.cbform input[type=range]{width:100%;accent-color:#e9bd55}
+.cbform .cbdial em{display:flex;justify-content:space-between;font-style:normal;font-size:11px;opacity:.75}
+.cbform .cbdial em i{font-style:normal}
+.cbform .cbrow{display:flex;gap:10px}.cbform .cbrow label{flex:1}
+.cbform select,.cbform .cbname input{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:inherit;border-radius:10px;padding:9px 10px;font:inherit}
 /* Lucky 10 strip, bug report box */
 .slucky{margin:0 0 10px;padding:7px 12px;border-radius:10px;background:linear-gradient(90deg,#3a2a06,#1c1405);border:1px solid #ffd34a88;color:#ffe7a8;font:600 13px Inter,system-ui,sans-serif;text-align:center}
 .slucky b{color:#ffd34a;letter-spacing:.08em;margin-right:6px}
@@ -1313,3 +1331,21 @@ button.sccell{background:linear-gradient(135deg,#b9b9c2,#8d8d99);color:#3a3a44;b
 button.sccell:hover{filter:brightness(1.08)}
 .sccell.open{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
 .sccell.win{background:rgba(232,196,94,.22);border-color:#e8c45e;color:#ffe9a8}
+.czbig{position:fixed;inset:0;z-index:410;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at center,#000a,#000d);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:fadein .4s;overflow:auto}
+.czbigcard{width:min(760px,100%);border-radius:18px;overflow:hidden;background:linear-gradient(180deg,#141821,#0c0f15);border:1px solid #e8c46a44;box-shadow:0 30px 90px #000c,0 0 0 1px #ffffff0a inset;animation:czbigin .55s cubic-bezier(.2,.9,.25,1.1)}
+@keyframes czbigin{from{transform:translateY(24px) scale(.96);opacity:0}}
+.czbigimg{position:relative;height:min(300px,34vh);background:#000 center/cover no-repeat}
+.czbigimg::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,#141821)}
+.czbigimg span{position:absolute;left:18px;top:16px;z-index:1;padding:5px 11px;border-radius:999px;background:#e8c46a;color:#1a1206;font:800 11px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;box-shadow:0 4px 14px #0008}
+.czbigbody{padding:4px 26px 22px}
+.czbigbody h2{margin:0 0 6px;font:700 30px Cinzel,Georgia,serif;color:#f5e3b0;letter-spacing:.02em}
+.czbigbody>p{margin:0 0 14px;color:#cfc8b8;font-size:14px;line-height:1.5}
+.czbigcols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.czbigcols b{display:block;margin-bottom:6px;color:#e8c46a;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase}
+.czbigcols ul{margin:0;padding:0;list-style:none}
+.czbigcols li{position:relative;padding:4px 0 4px 18px;color:#e6e1d6;font-size:13.5px;line-height:1.35}
+.czbigcols li::before{content:'';position:absolute;left:2px;top:10px;width:7px;height:7px;border-radius:50%;background:#7d8aa3}
+.czbigcols li.ok::before{background:#3ddc84;box-shadow:0 0 8px #3ddc84}
+.czbigshare{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:12px;background:#e8c46a14;border:1px solid #e8c46a40;margin-bottom:10px}
+.czbigshare>div{flex:1}.czbigshare b{display:block;color:#f5e3b0}.czbigshare small{color:#b9b2a2;font-size:12.5px}
+@media (max-width:600px){.czbigcols{grid-template-columns:1fr}.czbigbody h2{font-size:24px}.czbigshare{flex-direction:column;align-items:stretch}}

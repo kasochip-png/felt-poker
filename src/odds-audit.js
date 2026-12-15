@@ -144,7 +144,7 @@ console.log('THREE CARD POKER (Pair Plus exact, Ante with Q-6-4 in play)');
 console.log('KENO (every pay table exact, plus one in play)');
 { const K = require('./keno.js'); const C = (n, k) => { if (k < 0 || k > n) return 0; let r = 1; for (let i = 0; i < k; i++) r = r * (n - i) / (i + 1); return r; };
   for (let k = 1; k <= 10; k++) { let rtp = 0; for (let h = 0; h <= k; h++) rtp += C(20, h) * C(60, k - h) / C(80, k) * (K.PAY[k][h] || 0); near(1 - rtp, 0.085, 0.02, 'pick ' + k + ' house edge (7 to 10%)'); }
-  let bet = 0, back = 0; const M = 300000; for (let i = 0; i < M; i++) { const r = K.play(10, [3, 17, 42, 66], k => ri(k)); bet += 10; back += r.win; } near((bet - back) / bet, 0.0846, 0.02, 'pick 4 in play');
+  let bet = 0, back = 0; const M = 300000; for (let i = 0; i < M; i++) { const r = K.play(10, [3, 17, 42, 66], k => ri(k)); bet += 10; back += r.win; } near((bet - back) / bet, 0.0846, 0.035, 'pick 4 in play (wide range: 4 of 4 pays big and is rare)');
   ok(K.clean([1, 1]) === null && K.clean([0]) === null && K.clean([81]) === null && K.clean([]) === null && K.clean([1,2,3,4,5,6,7,8,9,10,11]) === null && K.clean([9, 2]).join() === '2,9', 'bad picks refused'); }
 
 console.log('SCRATCH-OFFS (nine panels, three of a kind wins)');
@@ -230,26 +230,54 @@ console.log('BLACKJACK (6 decks, dealer stands on soft 17, 3:2, double after spl
   console.log('  player blackjack ' + (bjN / N * 100).toFixed(2) + '% of rounds, dealer blackjack ' + (dbj / N * 100).toFixed(2) + '%');
   near(edge, 0.0045, 0.006 / Math.sqrt(SC), 'house edge per starting bet with basic strategy'); ok(bad === 0, 'no illegal moves and the dealer never stopped under 17 (' + bad + ')'); }
 
-console.log('IN-BETWEEN');
-{ let leak = 0, turns = 0, wrong = 0, oddsBad = 0;
+console.log('IN-BETWEEN (house-backed: pays the odds shown, posts pay double into the jackpot, trips on a pair wins it)');
+{ let leak = 0, turns = 0, wrong = 0, oddsBad = 0, bets = 0, betSum = 0, netSum = 0, jackpots = 0, pairs = 0, maxBetSeen = 0;
   for (let t = 0; t < 300 * SC; t++) {
     const st = FE.freshRoom('inbetween', 'IB' + t, 'h', null, { startingStack: 1000, ante: 10 }, 0);
     const n = 2 + (t % 5); for (let i = 0; i < n; i++) st.seats[i] = FE.makeBot(st, 0, ['beginner', 'regular', 'expert'][i % 3]);
     let now = 1; FE.ibStart(st, now++);
-    const tot = () => st.seats.reduce((a, s) => a + (s ? s.stack - (s.buyIn || 0) : 0), 0) + st.pot; const T0 = tot();   // a broke bot buying back in adds to buyIn
+    // chips only move between players, the jackpot and the house (st.house counts what the house won or paid); bot re-buys add to buyIn
+    const tot = () => st.seats.reduce((a, s) => a + (s ? s.stack - (s.buyIn || 0) : 0), 0) + st.pot + (st.house || 0); const T0 = tot();
     for (let k = 0; k < 200; k++) {
-      if (st.phase === 'turn') { const o = FE.ibOdds(st), ib = st.ib, left = st.deck.length;
-        // the shown odds must come from the same deck the middle card is drawn from
+      if (st.phase === 'turn') { const ib = st.ib, left = st.deck.length, o = FE.ibOdds(st);
         if (left < 1) oddsBad++;   // the middle card must come from this same deck (it used to reshuffle a fresh deck under 3 cards)
-        const d = FE.ibBotDecide(st, st.ib.seat); const before = st.seats[ib.seat].stack; FE.ibAct(st, ib.seat, d.type, d.amount, now++);
-        if (ib.mid) { const m = ib.mid.r, inside = m > ib.lo.r && m < ib.hi.r, post = m === ib.lo.r || m === ib.hi.r;
-          const got = st.seats[ib.seat].stack - before;
-          if (inside && got !== ib.bet) wrong++; if (!inside && !post && got !== -ib.bet) wrong++; if (post && got !== -Math.min(2 * ib.bet, before)) wrong++; }
+        const i = ib.seat, s = st.seats[i];
+        // test player: always bets a random amount up to the max, so every gap gets priced
+        const L = FE.ibLegal(st, i); const amt = L.canBet ? L.min + ri(L.max - L.min + 1) : 0; maxBetSeen = Math.max(maxBetSeen, L.max);
+        const before = s.stack; FE.ibAct(st, i, L.canBet ? 'bet' : 'pass', amt, now++);
+        if (ib.mid && ib.bet) { const m = ib.mid.r, inside = m > ib.lo.r && m < ib.hi.r, post = m === ib.lo.r || m === ib.hi.r, got = s.stack - before;
+          if (inside && got !== Math.floor(amt * o.pays)) wrong++; if (!inside && !post && got !== -amt) wrong++; if (post && got !== -amt - Math.min(amt, before - amt)) wrong++;
+          bets++; betSum += amt; netSum += got;
+          // exact expected value of this bet from the cards left, to compare with the advertised 5% edge
+        }
         turns++; }
-      if (st.phase === 'reveal') FE.ibNext(st, now++); if (st.phase === 'lobby') break;
+      if (st.phase === 'reveal') { if (st.ib.outcome === 'jackpot') jackpots++; if (st.ib.outcome === 'pair' || st.ib.outcome === 'jackpot') pairs++; FE.ibNext(st, now++); }
+      if (st.phase === 'lobby') break;
       if (tot() !== T0) { leak++; break; } } }
-  ok(leak === 0, turns + ' turns, chips conserved between players and the pot (' + leak + ' leaks)');
-  ok(wrong === 0, 'every win/lose/post paid the right amount (' + wrong + ' wrong)');
-  ok(oddsBad === 0, 'the odds shown always come from the deck the next card is drawn from (' + oddsBad + ' times the deck was about to be reshuffled)'); }
+  ok(leak === 0, turns + ' turns, every chip accounted for between players, the jackpot and the house (' + leak + ' leaks)');
+  ok(wrong === 0, 'every win/lose/post paid exactly what the odds said (' + wrong + ' wrong)');
+  ok(oddsBad === 0, 'the odds shown always come from the deck the next card is drawn from');
+  ok(maxBetSeen >= 500, 'you can bet up to 50x the minimum (max seen ' + maxBetSeen + ' at a 10 table)');
+  console.log('  ' + pairs + ' pairs, ' + jackpots + ' jackpots (' + (jackpots / Math.max(1, turns) * 100).toFixed(2) + '% of turns)');
+  near(-netSum / betSum, 0.06, 0.03, 'house edge on random bets (5% priced in, plus rounding and the 15-to-1 cap)'); }
+{ // exact: for a fresh deck, expected return of every gap at the posted price
+  let worst = 0, best = -1; for (let lo = 2; lo <= 14; lo++) for (let hi = lo + 2; hi <= 14; hi++) {
+    const st = { ib: { lo: { r: lo }, hi: { r: hi } }, deck: FE.buildDeck(1).filter((c, k) => !(c.r === lo && c.s === 's') && !(c.r === hi && c.s === 'h')) };
+    const o = FE.ibOdds(st), ev = o.win * o.pays - o.lose - 2 * o.post; worst = Math.min(worst, ev); best = Math.max(best, ev); }
+  ok(best < 0 && best > -0.08, 'every gap on a fresh deck is slightly in the house’s favor (best ' + (best * 100).toFixed(1) + '%, worst ' + (worst * 100).toFixed(1) + '%)'); }
 
+console.log('IN-BETWEEN MERCY RULE (a post costs the bet once, so the odds shown are lower)');
+{ let edgeM = 0, edgeN = 0, k = 0, lower = 0, cost = 0;
+  for (let t = 0; t < 4000; t++) {
+    const mk = (mercy) => { const st = FE.freshRoom('inbetween', 'M' + t, 'h', null, { startingStack: 100000, ante: 10, mercy }, 0); st.seats[1] = FE.newSeat({ id: 'x', name: 'X', stack: 100000 }); FE.ibStart(st, 1); return st; };
+    const a = mk(true); if (a.phase !== 'turn') continue;
+    const o = FE.ibOdds(a); if (!o.pays) continue;
+    a.settings.mercy = false; const on = FE.ibOdds(a); a.settings.mercy = true;
+    if (o.pays <= on.pays) lower++;
+    edgeM += -(o.win * o.pays - o.lose - o.post); edgeN += -(on.win * on.pays - on.lose - 2 * on.post); k++;
+    const i = a.ib.seat, before = a.seats[i].stack; a.deck.push({ r: a.ib.lo.r, s: 'x' }); FE.ibAct(a, i, 'bet', 10, 2); if (a.ib.outcome === 'post') cost += before - a.seats[i].stack;
+  }
+  near(lower / k, 1, 0, 'mercy odds never pay more than the normal odds');
+  near(edgeM / k, 0.07, 0.03, 'house edge with the mercy rule (5% plus rounding down)'); near(edgeN / k, 0.07, 0.03, 'house edge with the normal rule');
+  near(cost, 10 * Math.round(cost / 10), 0, 'a mercy post costs exactly the bet'); }
 console.log(fails ? '\n' + fails + ' FAILED' : '\nALL CHECKS PASSED'); process.exit(fails ? 1 : 0);
