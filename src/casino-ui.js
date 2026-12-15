@@ -25,7 +25,7 @@ function czRender(){
   if(!$('cz')){
     app.innerHTML = '<div class="cz" id="cz"><div class="czc" id="czc"></div>'+
       '<div class="czload" id="czLoad"><div class="czlogo big">FELT</div><div class="czbar"><i></i></div><small>Opening the casino doors…</small></div>'+
-      '<header class="czt" id="czTop"></header><div class="cznotice" id="czNotice" style="display:none"></div><div class="czhov" id="czHov"></div><div class="czhint" id="czHint"></div><div class="czfn" id="czFn"></div><button class="cznear" id="czNear" data-cz="near"></button><button class="czprop" id="czProp" data-cz="prop"></button><button class="czprop czprank" id="czPrank" data-fun="throw"></button><div class="czmeet" id="czMeet"></div>'+(czTouch()?'<div class="czstick" id="czStick"><i></i></div>':'')+
+      '<header class="czt" id="czTop"></header><div class="cznotice" id="czNotice" style="display:none"></div><div class="czhov" id="czHov"></div><div class="czhint" id="czHint"></div><div class="czfn" id="czFn"></div><button class="cznear" id="czNear" data-cz="near"></button><button class="czprop" id="czProp" data-cz="prop"></button><button class="czprop czprank" id="czPrank" data-fun="throw"></button><button class="czprop czcele" id="czCele" data-fun="cele"></button><div class="czmeet" id="czMeet"></div>'+(czTouch()?'<div class="czstick" id="czStick"><i></i></div>':'')+
       '<aside class="czsheet" id="czSheet"></aside><div id="toast"></div><div id="fx"></div></div>';
     czBoot();
   }
@@ -136,7 +136,7 @@ function czFail(){ CZ.failed = true; if(czIsOn()){ L.view = 'home'; renderLandin
 function czMount(){
   var host = $('czc'), C = window.FELT_CASINO; if(!host || !C) return;
   try{
-    C.mount(host, { theme: czTheme(), lite: czLite(), aa: !czLite(), thirdPerson: true, onPick: czPick, onHover: czHover, onTick: czTick, onNear: czNear, onRoam: czRoam, onLock: function(on){ CZ.locked = on; czHint(); }, onProp: function(r){ if(r && r.text) setTimeout(function(){ toast(r.text); }, r.delay||0); }, onParkour: czParkour, onPropUse: funPropUse, onPrankKey: funThrow });
+    C.mount(host, { theme: czTheme(), lite: czLite(), aa: !czLite(), thirdPerson: true, onPick: czPick, onHover: czHover, onTick: czTick, onNear: czNear, onRoam: czRoam, onLock: function(on){ CZ.locked = on; czHint(); }, onProp: function(r){ if(r && r.text) setTimeout(function(){ toast(r.text); }, r.delay||0); }, onParkour: czParkour, onPropUse: funPropUse, onPrankKey: funThrow, onCeleKey: funCele });
     setTimeout(czGiftArt, 4000);
     czStickInit();
   }catch(e){ console.error(e); czFail(); return; }
@@ -158,7 +158,7 @@ function czLobbyInit(){
   });
   FELT_NET.on('lobby.emote', function(d){
     var C = window.FELT_CASINO; if(!C || !d || !czIsOn()) return;
-    if(d.kind==='prop' || d.kind==='prank'){ funEmote(d); return; }
+    if(d.kind==='prop' || d.kind==='prank' || d.kind==='cele'){ funEmote(d); return; }
     var myId = CP.me && CP.me.player && CP.me.player.id, mine = d.id === myId;
     if(!mine && window.FELT_LIVE && FELT_LIVE.blocked(d.id)) return;   // blocked players' waves, words and gifts stay hidden
     C.peerSay(mine ? 'me' : d.id, d.kind==='wave' ? '\u{1F44B} '+(mine?'You wave':d.name+' waves') : d.text, d.kind==='wave');

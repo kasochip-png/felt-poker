@@ -702,6 +702,13 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
         io.to('lobby').emit('lobby.emote', { id: me.id, name: me.name, kind: 'prop', prop: id, r });
         return cb && cb({ ok: true, r });
       }
+      if (kind === 'cele') {   // a celebration you own (V): everyone nearby sees it
+        const look = looks.get(me.id) || me.look || {}, id = String(m.id || '');
+        if (!id || look.cele !== id || !SHOP.BY[id]) return fail(cb, 'Pick a celebration in the Boutique first.');
+        if (t - (socket._lce || 0) < 3500) return fail(cb, 'One at a time.'); socket._lce = t;
+        io.to('lobby').emit('lobby.emote', { id: me.id, name: me.name, kind: 'cele', cele: id });
+        return cb && cb({ ok: true });
+      }
       if (kind === 'pranks') {   // let people prank me, or not
         const off = !!m.off; me.noPranks = off; await store.stat(me.id, { noPranks: off });
         return cb && cb(await meOf(me.id));

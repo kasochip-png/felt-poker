@@ -61,6 +61,18 @@ const me = p => p.evaluate(() => __felt.cp.me);
   // wish list star
   await A.click('[data-czi="h_crown"]'); await sleep(300); await A.click('[data-fun="wish"]'); await sleep(400);
   ok(!!(await A.$('.czit.wish[data-czi="h_crown"]')), 'crown starred on the wish list');
+  // celebrations: buy the dance, press V, the other player sees it
+  await A.click('#czSheet [data-cz="back"]').catch(() => {}); await sleep(600);
+  const rb = await A.evaluate(() => __feltFun.call('comp.buy', { id: 'c_dance' }).then(r => r.look.cele).catch(e => e.message)); ok(rb === 'c_dance', 'bought and wearing the victory dance: ' + rb);
+  await A.evaluate(() => __felt.cp.me && __feltFun.call('comp.me').then(r => { __felt.cp.me = r; })).catch(() => {}); await A.evaluate(() => FELT_CASINO.setMe(__felt.cp.me.look, 'Cleo'));
+  const pa = await A.evaluate(() => FELT_CASINO.pos); await B.evaluate(([x, z]) => FELT_CASINO.teleport(x, z), [pa.x + 2.2, pa.z]); await A.evaluate(() => FELT_CASINO.teleport(FELT_CASINO.pos.x + 0.01, FELT_CASINO.pos.z)); await sleep(2500);
+  await A.keyboard.press('v');
+  ok(await B.waitForFunction(() => FELT_CASINO.funInfo.pfx > 0, null, { timeout: 4000 }).then(() => true).catch(() => false), 'B sees A celebrate');
+  // expressions and suits render (close-up shots for review)
+  await A.addStyleTag({ content: '#cmodal,#czSheet,.czsheet,#czNotice,.czt{display:none!important}' });
+  const sets = [['ex_cool', 's_tux'], ['ex_hyped', 's_hoodie'], ['ex_sleepy', 's_robe'], ['ex_wink', 's_letter'], ['ex_stars', 's_puffer'], ['ex_grumpy', 's_gold']];
+  for (let i = 0; i < sets.length; i++) { await A.evaluate(([e, su]) => { FELT_CASINO.setMe({ body: 'b_sky', expr: e, suit: su }, 'Cleo'); const q = FELT_CASINO.pos; FELT_CASINO.debugCam([q.x, 1.5, q.z + 3.2], [q.x, 1.0, q.z], 45); }, sets[i]); await sleep(500); await A.screenshot({ path: OUT + '/10-look-' + i + '.png', clip: { x: 390, y: 140, width: 400, height: 460 } }); }
+  for (const c of ['c_flip', 'c_mic', 'c_rain']) { await A.evaluate(c => FELT_CASINO.setMe({ body: 'b_sky', cele: c }, 'Cleo'), c); await sleep(200); ok(!!(await A.evaluate(c => FELT_CASINO.playCele('me', c), c)), 'celebration ' + c + ' plays'); await sleep(2800); }
   ok(errs.length === 0, 'no page errors (' + errs.length + ')');
   console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); await b.close(); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });
