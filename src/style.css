@@ -1229,3 +1229,21 @@ html.look3d body::after{content:'Drag or move the mouse to look · Scroll to pul
 .czonpop em{font-style:normal;color:#9aa;margin-left:auto;padding-left:8px;font-size:12px}
 .czonpop small{color:#9aa;margin-top:2px}
 .pot .lbl .spr{opacity:.7;font-weight:600}
+.czbig{position:fixed;inset:0;z-index:410;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at center,#000a,#000d);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:fadein .4s;overflow:auto}
+.czbigcard{width:min(760px,100%);border-radius:18px;overflow:hidden;background:linear-gradient(180deg,#141821,#0c0f15);border:1px solid #e8c46a44;box-shadow:0 30px 90px #000c,0 0 0 1px #ffffff0a inset;animation:czbigin .55s cubic-bezier(.2,.9,.25,1.1)}
+@keyframes czbigin{from{transform:translateY(24px) scale(.96);opacity:0}}
+.czbigimg{position:relative;height:min(300px,34vh);background:#000 center/cover no-repeat}
+.czbigimg::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,#141821)}
+.czbigimg span{position:absolute;left:18px;top:16px;z-index:1;padding:5px 11px;border-radius:999px;background:#e8c46a;color:#1a1206;font:800 11px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;box-shadow:0 4px 14px #0008}
+.czbigbody{padding:4px 26px 22px}
+.czbigbody h2{margin:0 0 6px;font:700 30px Cinzel,Georgia,serif;color:#f5e3b0;letter-spacing:.02em}
+.czbigbody>p{margin:0 0 14px;color:#cfc8b8;font-size:14px;line-height:1.5}
+.czbigcols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.czbigcols b{display:block;margin-bottom:6px;color:#e8c46a;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase}
+.czbigcols ul{margin:0;padding:0;list-style:none}
+.czbigcols li{position:relative;padding:4px 0 4px 18px;color:#e6e1d6;font-size:13.5px;line-height:1.35}
+.czbigcols li::before{content:'';position:absolute;left:2px;top:10px;width:7px;height:7px;border-radius:50%;background:#7d8aa3}
+.czbigcols li.ok::before{background:#3ddc84;box-shadow:0 0 8px #3ddc84}
+.czbigshare{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:12px;background:#e8c46a14;border:1px solid #e8c46a40;margin-bottom:10px}
+.czbigshare>div{flex:1}.czbigshare b{display:block;color:#f5e3b0}.czbigshare small{color:#b9b2a2;font-size:12.5px}
+@media (max-width:600px){.czbigcols{grid-template-columns:1fr}.czbigbody h2{font-size:24px}.czbigshare{flex-direction:column;align-items:stretch}}

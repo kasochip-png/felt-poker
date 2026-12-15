@@ -426,15 +426,22 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     if (list.length || lobbyWas) io.to('lobby').volatile.emit('lobby.peers', list); lobbyWas = list.length > 0;
   }, 100).unref();
   // community notice shown to every player (env NOTICE overrides; NOTICE=off hides it). Change id when the text changes.
-  const NOTICE = process.env.NOTICE === 'off' ? null : { id: 'n20261214a', text: process.env.NOTICE || 'Heads up: FELT may restart a few times today while we update the engine. Keep playing! Everything should be smooth and fully working by 4th period. Until then, a restart can kick you back to the lobby.' };
+  const NOTICE = process.env.NOTICE === 'off' ? null : process.env.NOTICE ? { id: 'env' + process.env.NOTICE.length, text: process.env.NOTICE } : {
+    id: 'n20261214big', big: true, img: '/img/update-teaser.jpg', kick: 'Live update', title: 'Big updates are underway',
+    text: 'A whole team is rebuilding FELT today. The game may restart now and then while new parts go live. Your chips and account are safe.',
+    fixed: ['Friends see each other walking the lobby', 'Wave, say hi and give chips to anyone nearby', 'Roulette reworked with fair, checked odds', 'Bots sit down and really play', 'Smoother on Chromebooks'],
+    next: ['Sky Run parkour and jumping', 'A real-casino lobby with high-limit and chill rooms upstairs', 'New games, a bigger battle pass and lots more to buy', 'Jackpot moments the whole casino sees']
+  };
   let lastJack = 0;
   function jackpot(socket, j) { const t = Date.now(); if (t - lastJack < JACKPOT_GAP) return; lastJack = t; socket.broadcast.emit('felt.jackpot', j); }
   // tell everyone when Lucky 10 starts and stops
   let luckyWas = luckyAt(Date.now()).on;
   setInterval(() => { const lk = luckyAt(Date.now()); if (lk.on !== luckyWas) { luckyWas = lk.on; io.emit('felt.lucky', Object.assign({ change: true }, lk)); } }, 5000).unref();
   const bugBusy = new Map();
+    socket.emit('felt.lucky', luckyAt(Date.now()));
   function attach(socket, getUid) {
     if (NOTICE) socket.emit('felt.notice', NOTICE);
+    socket.on('felt.getnotice', (m, cb) => { if (typeof cb === 'function') cb(NOTICE || {}); });
     socket.emit('felt.lucky', luckyAt(Date.now()));
     const fail = (cb, msg) => cb && cb({ error: msg });
     const wrap = fn => async (m, cb) => { try { await ready; await fn(m || {}, cb); } catch (e) { console.error('comp', e); fail(cb, 'Server problem, try again.'); } };
