@@ -96,6 +96,20 @@ function ibPost(mercy){
 var pm = ibPost(true), pn = ibPost(false); ok(pm!==null && pn!==null, 'mercy test tables started');
 ok(pm===null || pm===10, 'mercy rule: hitting a post costs the bet once ('+pm+')');
 ok(pn===null || pn===20, 'normal rule: hitting a post costs double ('+pn+')');
+// idea #17: the 7-2 game bounty
+function play72(on){
+  var R = FE.freshRoom('poker','SD','h0','P0',{startingStack:1000, smallBlind:5, bigBlind:10, sevenDeuce:on},0);
+  R.seats[1]=FE.newSeat({id:'h1',name:'P1',stack:1000}); R.seats[2]=FE.newSeat({id:'h2',name:'P2',stack:1000});
+  var r = FE.pokerStart(R,0); R = (r && r.state) || R; if(R.phase!=='hand') return null;
+  var X = R.turnSeat; R.seats[X].cards = [C(7,'c'), C(2,'d')];
+  for(var k=0;k<20 && R.phase==='hand';k++){ var i = R.turnSeat; if(i<0) break; var L = FE.legal(R,i);
+    if(i===X) FE.pokerAct(R, i, L.canCheck?'check':'call', 0, k+1); else FE.pokerAct(R, i, 'fold', 0, k+1); }
+  return {R:R, X:X};
+}
+var g1 = play72(true), g0 = play72(false);
+ok(g1 && g1.R.result && g1.R.result.sevenDeuce && g1.R.result.sevenDeuce.amount===20 && g1.R.result.sevenDeuce.seat===g1.X, '7-2 game: winning with 7-2 offsuit collects one big blind from each other player');
+ok(g1 && g1.R.seats.reduce(function(a,s){ return a+(s?s.stack:0); },0)===3000, '7-2 game: no chips appear or vanish');
+ok(g0 && g0.R.result && !g0.R.result.sevenDeuce, '7-2 game off: no bounty');
 // #59 why the winning hand won
 function H(str){ return str.split(' ').map(function(t){ return {r:{A:14,K:13,Q:12,J:11,T:10}[t[0]]||+t[0], s:t[1]}; }); }
 function why(board, a, b){ var x = FE.eval7(H(board+' '+a)), y = FE.eval7(H(board+' '+b)); return x>y ? FE.whyWins(x,y) : FE.whyWins(y,x); }

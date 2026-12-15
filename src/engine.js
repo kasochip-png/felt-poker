@@ -587,6 +587,20 @@ function collectBets(st){
   st.collect = {id:(st.collect?st.collect.id:0)+1, from:c};
 }
 
+// idea #17: host's "7-2 game" rule. Win a pot holding 7-2 offsuit and everyone else dealt in pays you one big blind.
+function is72(c){ return c && c.length===2 && c[0].s!==c[1].s && ((c[0].r===7 && c[1].r===2) || (c[0].r===2 && c[1].r===7)); }
+function sevenDeuce(st, w, now){
+  if(!st.settings.sevenDeuce) return 0;
+  var s = st.seats[w]; if(!s || !is72(s.cards)) return 0;
+  var bb = st.settings.bigBlind||10, got = 0;
+  st.seats.forEach(function(o, j){ if(!o || j===w || !o.inHand) return; var a = Math.min(bb, Math.max(0, o.stack)); if(a>0){ o.stack -= a; got += a; } });
+  if(!got) return 0;
+  s.stack += got; s.shown = true;
+  if(st.result) st.result.sevenDeuce = {seat:w, amount:got};
+  markAction(st, w, '7-2 bounty +'+fmt(got), now);
+  logMsg(st, seatName(st,w)+' wins with 7-2 offsuit and collects a '+fmt(got)+' bounty from the table!');
+  return got;
+}
 function winByFold(st, w, now){
   collectBets(st);
   var s = st.seats[w], amt = st.pot;
@@ -594,6 +608,7 @@ function winByFold(st, w, now){
   s.stack += amt; s.stats.won++; s.stats.best = Math.max(s.stats.best, amt);
   st.result = {id:st.handNumber, winners:[{seat:w, amount:amt, handName:'Everyone folded'}], revealed:[], pots:[{amount:amt, winners:[w], label:'Pot', handName:'Uncontested'}], potTotal:amt, uncontested:true};
   logMsg(st, seatName(st,w)+' wins '+fmt(amt)+' uncontested.');
+  sevenDeuce(st, w, now);
   finishHand(st, now);
   return st;
 }
@@ -704,6 +719,7 @@ function showdown(st, now){
   st.lastHand = {n:st.handNumber, board:st.community.slice(), pot:st.pot,
     shown:revealed.map(function(r){ return {name:seatName(st,r.seat), cards:r.cards, hand:r.handName}; }),
     won:winners.map(function(w){ return {name:seatName(st,w.seat), amount:w.amount, hand:w.handName}; })};
+  winners.forEach(function(w){ if(out.some(function(p){ return p.label!=='Returned' && p.winners.indexOf(w.seat)>=0; })) sevenDeuce(st, w.seat, now); });
   finishHand(st, now);
   return st;
 }
