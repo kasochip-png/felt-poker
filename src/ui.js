@@ -309,7 +309,7 @@ function card(c, o){
 }
 function ghost(size){ return '<div class="card ghost '+(size||'')+'"></div>'; }
 var DENOMS = [{v:100000,c:'v'},{v:25000,c:'x'},{v:5000,c:'y'},{v:1000,c:'o'},{v:500,c:'p'},{v:100,c:'k'},{v:25,c:'g'},{v:10,c:'b'},{v:5,c:'r'},{v:1,c:'w'}];   // real casino colour tiers up to 100K plaques
-var DPREV = {};   // last dealer-button spot per room, for the slide
+var DPREV = {}, SHOEMAX = {};   // last dealer-button spot per room, for the slide
 function chipsHTML(amount, cw, maxStacks){
   amount = Math.round(amount||0); if(amount<=0) return '';
   var cols = [], left = amount;
@@ -1209,7 +1209,8 @@ function pokerStage(room){
       var key = 'bet-'+room.code+'-'+handNo+'-'+room.bettingRound+'-'+idx+'-'+s.bet;
       var aa = anim(key, 'a-chipin', 0, 450, 'chip');
       var fx = (sp.x-bp.x)/100, fy = (sp.y-bp.y)/100;
-      h += '<div class="betspot'+aa.c+'" style="left:'+bp.x+'%;top:'+bp.y+'%;--fx:'+fx+';--fy:'+fy+';'+aa.s+'">'+chipsHTML(s.bet, 30, 3)+'<div class="amt">'+fmt(s.bet)+'</div></div>';
+      if(s.allIn && aa.c) aa.c = ' a-push';   // all-in: the whole tower slides across the line
+      h += '<div class="betspot'+aa.c+(s.allIn?' allin':'')+'" style="left:'+bp.x+'%;top:'+bp.y+'%;--fx:'+fx+';--fy:'+fy+';'+aa.s+'">'+chipsHTML(s.bet, 30, s.allIn?4:3)+'<div class="amt">'+(s.allIn?'ALL IN · ':'')+fmt(s.bet)+'</div></div>';
     }
     if(idx===room.dealerSeat && room.phase!=='lobby'){ dPos = toward(sp, {x:50,y:45}, 0.24); dPos.x += 6; }
     // chips collected into the pot
@@ -1344,7 +1345,10 @@ function bjStage(room){
   h += '</div>';
   h += '<div class="overlay">';
   // shoe
-  h += '<div class="shoe" title="Cards left in the shoe">'+(room.shoe?room.shoe.length:0)+'</div>';
+  var shoeN = room.shoe?room.shoe.length:0; SHOEMAX[room.code] = Math.max(SHOEMAX[room.code]||0, shoeN);
+  h += '<div class="shoe" title="Cards left in the shoe"><i style="--f:'+(SHOEMAX[room.code]?shoeN/SHOEMAX[room.code]:1).toFixed(2)+'"></i><b>'+shoeN+'</b></div>';
+  // discard tray: the used cards pile up as the shoe empties
+  h += '<div class="discard" title="Discard tray"><i style="--f:'+(SHOEMAX[room.code]?1-shoeN/SHOEMAX[room.code]:0).toFixed(2)+'"></i></div>';
   // dealer
   var players = room.seats.map(function(s,i){ return s && s.hands && s.hands.length ? i : -1; }).filter(function(i){ return i>=0; });
   var np = players.length;

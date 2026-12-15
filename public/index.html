@@ -1218,6 +1218,23 @@ html.lite .a-muck{animation-duration:.4s}
 .ibmid{position:relative}
 .ibgap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:4px 9px;border-radius:999px;background:#0b101acc;border:1px solid #e9bd5599;color:#ffe7a8;font:900 12px Inter,system-ui,sans-serif;letter-spacing:.08em;white-space:nowrap;box-shadow:0 4px 14px #000a}
 .ibgap.none{color:#ffb0a0;border-color:#ff6b5b99}
+/* chips are tossed: a short low arc onto the bet spot with a small settle (kept quick and calm) */
+.a-chipin{animation:chipin .38s cubic-bezier(.25,.6,.3,1) both}
+@keyframes chipin{0%{transform:translate(calc(var(--fx)*var(--pw)),calc(var(--fy)*var(--ph))) scale(.85) rotate(-8deg);opacity:0}15%{opacity:1}55%{transform:translate(calc(var(--fx)*var(--pw)*.4),calc(var(--fy)*var(--ph)*.4 - 14px)) scale(1.08) rotate(4deg)}82%{transform:translate(0,1px) scale(.98) rotate(-1deg)}100%{transform:none}}
+/* all-in: the stack slides flat across the felt, heavier and slower */
+.a-push{animation:push .7s cubic-bezier(.5,0,.2,1) both}
+@keyframes push{0%{transform:translate(calc(var(--fx)*var(--pw)),calc(var(--fy)*var(--ph))) scale(1.1);opacity:0}12%{opacity:1}85%{transform:translate(0,0) scale(1.02)}100%{transform:none}}
+.betspot.allin .amt{color:#ffb08a;font-weight:900}
+.betspot.allin .chips{filter:drop-shadow(0 0 8px #ff6b4a66)}
+/* a real dealing shoe: smoked acrylic wedge, the next card showing at the mouth, cards-left gauge */
+.shoe{width:64px;height:46px;border-radius:6px 14px 6px 6px;background:linear-gradient(160deg,#3a3f4c 0,#1a1d25 55%,#0c0e13 100%);border:1px solid #ffffff1c;overflow:visible}
+.shoe::before{left:6px;right:auto;width:34px;top:auto;bottom:6px;height:28px;border-radius:3px;background:repeating-linear-gradient(45deg,#8d1f22 0 3px,#a8272b 3px 6px);box-shadow:inset 0 0 0 2px #f6eedb,0 2px 4px #0008;transform:skewX(-8deg)}
+.shoe::after{content:'';position:absolute;right:-6px;bottom:4px;width:14px;height:22px;border-radius:2px 6px 6px 2px;background:linear-gradient(90deg,#c9a062,#7a5a2a);box-shadow:0 2px 4px #0008}
+.shoe i{position:absolute;left:6px;right:20px;top:5px;height:3px;border-radius:2px;background:#ffffff18;overflow:hidden}
+.shoe i::after{content:'';position:absolute;left:0;top:0;bottom:0;width:calc(var(--f)*100%);background:var(--gold2)}
+.shoe b{position:absolute;right:20px;bottom:6px;font-size:10px;color:#f4efe6cc}
+.discard{position:absolute;left:6%;top:12%;transform:translate(-50%,-50%) rotate(10deg);width:46px;height:40px;border-radius:6px;background:linear-gradient(180deg,#2a1a10,#140c07);border:1px solid #c9a06255;box-shadow:0 8px 16px #000a;overflow:hidden}
+.discard i{position:absolute;left:5px;right:5px;bottom:4px;height:calc(var(--f)*30px + 1px);border-radius:2px;background:repeating-linear-gradient(0deg,#f6eedb 0 1px,#8d1f22 1px 3px);box-shadow:0 0 0 1px #0006}
 #netbar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:999;background:#3a2a0a;border:1px solid #e9bd55;color:#ffe7a8;font:700 13px Inter,system-ui,sans-serif;padding:6px 14px;border-radius:20px;box-shadow:0 6px 20px #000a}
 .namegate{display:flex;align-items:center;justify-content:center}
 .namegate input{font-size:18px;text-align:center}
@@ -3117,7 +3134,7 @@ function card(c, o){
 }
 function ghost(size){ return '<div class="card ghost '+(size||'')+'"></div>'; }
 var DENOMS = [{v:100000,c:'v'},{v:25000,c:'x'},{v:5000,c:'y'},{v:1000,c:'o'},{v:500,c:'p'},{v:100,c:'k'},{v:25,c:'g'},{v:10,c:'b'},{v:5,c:'r'},{v:1,c:'w'}];   // real casino colour tiers up to 100K plaques
-var DPREV = {};   // last dealer-button spot per room, for the slide
+var DPREV = {}, SHOEMAX = {};   // last dealer-button spot per room, for the slide
 function chipsHTML(amount, cw, maxStacks){
   amount = Math.round(amount||0); if(amount<=0) return '';
   var cols = [], left = amount;
@@ -4017,7 +4034,8 @@ function pokerStage(room){
       var key = 'bet-'+room.code+'-'+handNo+'-'+room.bettingRound+'-'+idx+'-'+s.bet;
       var aa = anim(key, 'a-chipin', 0, 450, 'chip');
       var fx = (sp.x-bp.x)/100, fy = (sp.y-bp.y)/100;
-      h += '<div class="betspot'+aa.c+'" style="left:'+bp.x+'%;top:'+bp.y+'%;--fx:'+fx+';--fy:'+fy+';'+aa.s+'">'+chipsHTML(s.bet, 30, 3)+'<div class="amt">'+fmt(s.bet)+'</div></div>';
+      if(s.allIn && aa.c) aa.c = ' a-push';   // all-in: the whole tower slides across the line
+      h += '<div class="betspot'+aa.c+(s.allIn?' allin':'')+'" style="left:'+bp.x+'%;top:'+bp.y+'%;--fx:'+fx+';--fy:'+fy+';'+aa.s+'">'+chipsHTML(s.bet, 30, s.allIn?4:3)+'<div class="amt">'+(s.allIn?'ALL IN · ':'')+fmt(s.bet)+'</div></div>';
     }
     if(idx===room.dealerSeat && room.phase!=='lobby'){ dPos = toward(sp, {x:50,y:45}, 0.24); dPos.x += 6; }
     // chips collected into the pot
@@ -4152,7 +4170,10 @@ function bjStage(room){
   h += '</div>';
   h += '<div class="overlay">';
   // shoe
-  h += '<div class="shoe" title="Cards left in the shoe">'+(room.shoe?room.shoe.length:0)+'</div>';
+  var shoeN = room.shoe?room.shoe.length:0; SHOEMAX[room.code] = Math.max(SHOEMAX[room.code]||0, shoeN);
+  h += '<div class="shoe" title="Cards left in the shoe"><i style="--f:'+(SHOEMAX[room.code]?shoeN/SHOEMAX[room.code]:1).toFixed(2)+'"></i><b>'+shoeN+'</b></div>';
+  // discard tray: the used cards pile up as the shoe empties
+  h += '<div class="discard" title="Discard tray"><i style="--f:'+(SHOEMAX[room.code]?1-shoeN/SHOEMAX[room.code]:0).toFixed(2)+'"></i></div>';
   // dealer
   var players = room.seats.map(function(s,i){ return s && s.hands && s.hands.length ? i : -1; }).filter(function(i){ return i>=0; });
   var np = players.length;

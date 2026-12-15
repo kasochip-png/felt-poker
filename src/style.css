@@ -1204,3 +1204,20 @@ html.lite .a-muck{animation-duration:.4s}
 .ibmid{position:relative}
 .ibgap{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:4px 9px;border-radius:999px;background:#0b101acc;border:1px solid #e9bd5599;color:#ffe7a8;font:900 12px Inter,system-ui,sans-serif;letter-spacing:.08em;white-space:nowrap;box-shadow:0 4px 14px #000a}
 .ibgap.none{color:#ffb0a0;border-color:#ff6b5b99}
+/* chips are tossed: a short low arc onto the bet spot with a small settle (kept quick and calm) */
+.a-chipin{animation:chipin .38s cubic-bezier(.25,.6,.3,1) both}
+@keyframes chipin{0%{transform:translate(calc(var(--fx)*var(--pw)),calc(var(--fy)*var(--ph))) scale(.85) rotate(-8deg);opacity:0}15%{opacity:1}55%{transform:translate(calc(var(--fx)*var(--pw)*.4),calc(var(--fy)*var(--ph)*.4 - 14px)) scale(1.08) rotate(4deg)}82%{transform:translate(0,1px) scale(.98) rotate(-1deg)}100%{transform:none}}
+/* all-in: the stack slides flat across the felt, heavier and slower */
+.a-push{animation:push .7s cubic-bezier(.5,0,.2,1) both}
+@keyframes push{0%{transform:translate(calc(var(--fx)*var(--pw)),calc(var(--fy)*var(--ph))) scale(1.1);opacity:0}12%{opacity:1}85%{transform:translate(0,0) scale(1.02)}100%{transform:none}}
+.betspot.allin .amt{color:#ffb08a;font-weight:900}
+.betspot.allin .chips{filter:drop-shadow(0 0 8px #ff6b4a66)}
+/* a real dealing shoe: smoked acrylic wedge, the next card showing at the mouth, cards-left gauge */
+.shoe{width:64px;height:46px;border-radius:6px 14px 6px 6px;background:linear-gradient(160deg,#3a3f4c 0,#1a1d25 55%,#0c0e13 100%);border:1px solid #ffffff1c;overflow:visible}
+.shoe::before{left:6px;right:auto;width:34px;top:auto;bottom:6px;height:28px;border-radius:3px;background:repeating-linear-gradient(45deg,#8d1f22 0 3px,#a8272b 3px 6px);box-shadow:inset 0 0 0 2px #f6eedb,0 2px 4px #0008;transform:skewX(-8deg)}
+.shoe::after{content:'';position:absolute;right:-6px;bottom:4px;width:14px;height:22px;border-radius:2px 6px 6px 2px;background:linear-gradient(90deg,#c9a062,#7a5a2a);box-shadow:0 2px 4px #0008}
+.shoe i{position:absolute;left:6px;right:20px;top:5px;height:3px;border-radius:2px;background:#ffffff18;overflow:hidden}
+.shoe i::after{content:'';position:absolute;left:0;top:0;bottom:0;width:calc(var(--f)*100%);background:var(--gold2)}
+.shoe b{position:absolute;right:20px;bottom:6px;font-size:10px;color:#f4efe6cc}
+.discard{position:absolute;left:6%;top:12%;transform:translate(-50%,-50%) rotate(10deg);width:46px;height:40px;border-radius:6px;background:linear-gradient(180deg,#2a1a10,#140c07);border:1px solid #c9a06255;box-shadow:0 8px 16px #000a;overflow:hidden}
+.discard i{position:absolute;left:5px;right:5px;bottom:4px;height:calc(var(--f)*30px + 1px);border-radius:2px;background:repeating-linear-gradient(0deg,#f6eedb 0 1px,#8d1f22 1px 3px);box-shadow:0 0 0 1px #0006}
