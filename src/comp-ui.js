@@ -3,8 +3,8 @@
    You bring a buy-in to a table, and whatever you have when you leave goes back to the bank. */
 var CP = { me:null, at:0, err:'', busy:false, modal:null, leaders:null, buyAt:-1, amt:0, spin:null };
 var CF = { game:'poker', stakes:0, bots:0, listed:true, buyin:0 };
-var C_POKER = [[5,10],[10,20],[25,50],[50,100],[100,200],[250,500],[1000,2000]];
-var C_BJ = [10,25,50,100,250,500,2000];
+var C_POKER = [[5,10],[10,20],[25,50],[50,100],[100,200],[250,500],[1000,2000],[2500,5000],[5000,10000]];
+var C_BJ = [10,25,50,100,250,500,2000,5000,10000];
 var C_IB = [5,10,25,50,100,250];
 var C_WHEEL = [100,150,200,250,300,400,500,750,1000,2500];
 var C_WHEEL_COL = ['#c0392b','#1d4f9c','#11663f','#b8892f','#5b2a9a','#c0392b','#1d4f9c','#11663f','#e67e22','#e9bd55'];
