@@ -1553,6 +1553,45 @@ document.addEventListener('click', function(e){
   t = e.target.closest('[data-tcpp]'); if(t){ TC.pp = +t.getAttribute('data-tcpp'); cRenderModal(); }
 });
 
+/* ---------- Crash (idea #116, solo): cash out before the multiplier crashes ---------- */
+var CH = { bet:10, auto:0, run:null, res:null, busy:false, tick:null, poll:null, hist:[] };
+function chM(){ if(!CH.run) return 1; return window.FELT_CRASH ? FELT_CRASH.multAt(Date.now() - CH.run.at) : 1; }
+function crashHTML(err){
+  var bank = CP.me ? CP.me.player.bank : 0, R = CH.res, run = CH.run, C = window.FELT_CRASH;
+  var h = '<h3>Crash</h3><p class="hint">The multiplier climbs until the rocket crashes. Cash out first to win your bet times the multiplier.</p>'+err;
+  var m = run ? chM() : R ? R.m : 1, cls = run ? 'fly' : R ? (R.state==='crashed' ? 'boom' : 'won') : '';
+  h += '<div class="chbox '+cls+'"><div class="chm" id="chM">'+m.toFixed(2)+'x</div><div class="chsub">'+(run ? (run.auto ? 'Auto cash-out at '+run.auto+'x' : 'Flying') : R ? (R.state==='crashed' ? 'Crashed at '+R.x.toFixed(2)+'x' : 'Cashed out at '+R.m.toFixed(2)+'x · +'+fmt(R.win)) : 'Ready')+'</div></div>';
+  if(CH.hist.length) h += '<div class="rllast">'+CH.hist.slice(0,10).map(function(x){ return '<i class="'+(x>=2?'c-k':'c-r')+'">'+x.toFixed(2)+'</i>'; }).join('')+'</div>';
+  if(run) h += '<div class="cbtns"><button class="btn gold" data-c="chcash"'+(CH.busy?' disabled':'')+'>Cash out · '+fmt(Math.floor(run.bet*m))+'</button></div>';
+  else {
+    h += '<div class="tclbl">Bet</div><div class="sbets">'+(C?C.BETS:[10]).map(function(b){ return '<button class="sbet'+(CH.bet===b?' on':'')+'" data-chbet="'+b+'"'+(b>bank||CH.busy?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
+    h += '<div class="tclbl">Auto cash-out</div><div class="sbets">'+(C?C.AUTOS:[0]).map(function(a){ return '<button class="sbet'+(CH.auto===a?' on':'')+'" data-chauto="'+a+'">'+(a?a+'x':'Off')+'</button>'; }).join('')+'</div>';
+    h += '<div class="cbtns"><button class="btn gold" data-c="chgo"'+(CH.busy||CH.bet>bank?' disabled':'')+'>Launch · '+fmt(CH.bet)+'</button><button class="btn ghost" data-c="close">Close</button></div>';
+  }
+  h += '<p class="fine">Bank '+fmt(bank)+'. The crash point is set when you launch; the chance it reaches x or more is 97 in 100 divided by x, so about 3 rounds in 100 crash at 1.00x. If you close this window or leave mid-flight, you’re cashed out at that moment.</p>';
+  return h;
+}
+function chStop(){ clearInterval(CH.tick); clearInterval(CH.poll); CH.tick = CH.poll = null; }
+function chDone(r){ chStop(); CH.run = null; CH.busy = false; CH.res = r; CH.hist.unshift(r.x || r.m); if(CH.hist.length>20) CH.hist.pop(); if(CP.me) CP.me.player.bank = r.bank; sound(r.state==='crashed' ? 'lose' : 'win'); if(CP.modal==='crash') cRenderModal(); }
+function chGo(){
+  if(CH.busy || CH.run) return; CH.busy = true; CH.res = null; CP.err=''; cRenderModal();
+  cCall('comp.crash', {act:'start', bet:CH.bet, auto:CH.auto}).then(function(r){
+    CH.busy = false; if(CP.me) CP.me.player.bank = r.bank; CH.run = {bet:r.bet, auto:r.auto, at:Date.now()}; sound('chip'); cRenderModal();
+    CH.tick = setInterval(function(){ var el = document.getElementById('chM'); if(el && CH.run) el.textContent = chM().toFixed(2)+'x'; var b = document.querySelector('[data-c="chcash"]'); if(b && CH.run) b.textContent = 'Cash out · '+fmt(Math.floor(CH.run.bet*chM())); }, 60);
+    CH.poll = setInterval(function(){ if(!CH.run || CH.busy) return; cCall('comp.crash', {act:'state'}).then(function(s){ if(s.state!=='flight') chDone(s); else if(CH.run && s.el!=null) CH.run.at = Date.now() - s.el; }).catch(function(){}); }, 450);
+  }).catch(function(e){ CH.busy=false; CP.err=(e&&e.message)||'Couldn’t launch.'; cRenderModal(); });
+}
+function chCash(){
+  if(!CH.run || CH.busy) return; CH.busy = true;
+  cCall('comp.crash', {act:'cash'}).then(function(r){ if(r.state==='flight'){ CH.busy=false; return; } chDone(r); })
+    .catch(function(e){ CH.busy=false; CP.err=(e&&e.message)||'Couldn’t cash out.'; cRenderModal(); });
+}
+document.addEventListener('click', function(e){
+  if(!e.target.closest || CH.busy || CH.run) return;
+  var t = e.target.closest('[data-chbet]'); if(t){ CH.bet = +t.getAttribute('data-chbet'); cRenderModal(); return; }
+  t = e.target.closest('[data-chauto]'); if(t){ CH.auto = +t.getAttribute('data-chauto'); cRenderModal(); }
+});
+
 /* ---------- Ultimate Texas Hold'em (idea #9) ---------- */
 var UT = { ante:10, trips:0, h:null, busy:false };
 function utRow(cs, n){ var h = ''; for(var i=0;i<n;i++) h += cs && cs[i] ? card(cs[i],{size:'md'}) : card(null,{size:'md',down:true}); return '<div class="tccards">'+h+'</div>'; }
@@ -1669,6 +1708,7 @@ function gamesHTML(){
   h += '<button data-c="scratch">'+ICO.cards+'<b>Scratch-offs</b><small>Match three · up to 500×</small></button>';
   h += '<button data-c="sicbo">'+ICO.cards+'<b>Sic Bo</b><small>Three dice · Big, Small, totals</small></button>';
   h += '<button data-c="tcp">'+ICO.cards+'<b>Three Card Poker</b><small>Beat the dealer’s three cards · Pair Plus</small></button>';
+  h += '<button data-c="crash">'+ICO.cards+'<b>Crash</b><small>Cash out before the rocket crashes</small></button>';
   h += '<button data-c="uth">'+ICO.cards+'<b>Ultimate Hold’em</b><small>Hold’em against the dealer · Trips</small></button>';
   h += '<button data-c="lir">'+ICO.cards+'<b>Let It Ride</b><small>Three bets · pull two back or ride</small></button>';
   h += '<button data-c="keno">'+ICO.cards+'<b>Keno</b><small>Pick up to 10 of 80 · 20 drawn</small></button>';

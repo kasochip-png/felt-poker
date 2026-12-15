@@ -110,6 +110,9 @@ function sio() {
     { const me0 = await b.call('comp.me', {}); r = await b.call('comp.spin', {});
       if (r && !r.error) ok(r.prize === r.base * r.super && r.super >= 1 && r.super <= 5 && r.superIn === (me0.superIn === 1 ? 5 : me0.superIn - 1), 'wheel spin counts toward the Super Spin: ' + JSON.stringify({ was: me0.superIn, now: r.superIn, x: r.super }));
       else ok(r && /recharging/.test(r.error), 'wheel refuses while recharging'); }
+    await sleep(250); let ch1 = await b.call('comp.crash', { act: 'start', bet: 10, auto: 0 }); ok(ch1 && ch1.state === 'flight' && ch1.bet === 10, 'Crash launches');
+    await sleep(250); r = await b.call('comp.crash', { act: 'start', bet: 10 }); ok(r && (r.error || r.state), 'Crash refuses a second launch mid-flight or the first already crashed');
+    await sleep(250); r = await b.call('comp.crash', { act: 'cash' }); ok(r && (r.state === 'cashed' && r.win === Math.floor(10 * r.m) && r.bank === ch1.bank + r.win || r.state === 'crashed' || r.error), 'Crash cash-out pays bet times the multiplier: ' + JSON.stringify(r && { s: r.state, m: r.m }));
     b.close(); g.close();
     a.close();
   } catch (e) { ok(false, 'threw ' + e.message); }

@@ -18,6 +18,7 @@ const KENO = require('../src/keno.js');
 const TCP = require('../src/tcp.js');
 const LIR = require('../src/letitride.js');
 const UTH = require('../src/uth.js');
+const CRASH = require('../src/crash.js');
 const STIMULUS = 10000;   // one-time chips for players who started before the 3D casino
 // Roulette (single zero). Bets: n (one number, 35 to 1), red/black/odd/even/low/high (1 to 1), d1-d3 dozens and c1-c3 columns (2 to 1).
 const RL_RED = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36];
@@ -756,6 +757,29 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const r = await utEnd(h, x * h.ante);
       if (r.back - r.staked >= JACKPOT_RL) { const p = await store.get(socket.pid); if (p) jackpot(socket, { name: p.name, game: 'uth', what: r.yourHand + ' at Ultimate Hold’em', win: r.back }); }
       cb && cb(r);
+    }));
+    // Crash (idea #116, solo): one round per connection; the server keeps the clock and the crash point
+    let lastCh = 0, ch = null;
+    const chSettle = async (r) => { const h = ch; ch = null; const bank = r.win ? await store.add(h.pid, r.win) : (await store.get(h.pid)).bank; return Object.assign(r, { bet: h.bet, bank }); };
+    socket.on('disconnect', () => { if (ch) { const h = ch, r = CRASH.resolve(h, Date.now(), true); ch = null; if (r.win) store.add(h.pid, r.win).catch(() => {}); } });
+    socket.on('comp.crash', wrap(async (m, cb) => {
+      if (!socket.pid) return fail(cb, 'signed_out');
+      const act = String((m && m.act) || ''), t = Date.now();
+      if (t - lastCh < 200) return fail(cb, 'One at a time.'); lastCh = t;
+      if (act === 'start') {
+        if (ch) { const r0 = CRASH.resolve(ch, t, false); if (r0.state === 'flight') return fail(cb, 'This round is still flying.'); await chSettle(r0); }
+        const bet = CRASH.BETS.includes(+(m && m.bet)) ? +m.bet : 0; if (!bet) return fail(cb, 'Pick a bet.');
+        const auto = CRASH.AUTOS.includes(+(m && m.auto)) ? +m.auto : 0;
+        const b0 = await store.add(socket.pid, -bet); if (b0 == null) return fail(cb, 'Not enough chips in your bank.');
+        ch = { pid: socket.pid, bet, auto, x: CRASH.point(crypto.randomInt(0, 2 ** 32) / 2 ** 32), t0: t };
+        return cb && cb({ state: 'flight', m: 1, bet, auto, bank: b0 });
+      }
+      if (!ch) return fail(cb, 'No round running.');
+      const r = CRASH.resolve(ch, t, act === 'cash');
+      if (r.state === 'flight') return cb && cb({ state: 'flight', m: r.m, el: t - ch.t0 });
+      const h = ch, out = await chSettle(r);
+      if (out.win - h.bet >= JACKPOT_RL) { const p = await store.get(socket.pid); if (p) jackpot(socket, { name: p.name, game: 'crash', what: out.m.toFixed(2) + 'x at Crash', win: out.win }); }
+      cb && cb(out);
     }));
     // Scratch-off tickets (idea #113): the server draws the ticket and pays any win at once; the window just reveals it
     let lastSc = 0;

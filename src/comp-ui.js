@@ -161,6 +161,9 @@ document.addEventListener('click', function(e){
   if(c==='tcdeal'){ tcGo('deal'); return; }
   if(c==='tcplay'){ tcGo('play'); return; }
   if(c==='tcfold'){ tcGo('fold'); return; }
+  if(c==='crash'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; CP.err=''; CP.modal='crash'; cRenderModal(); return; }
+  if(c==='chgo'){ chGo(); return; }
+  if(c==='chcash'){ chCash(); return; }
   if(c==='uth'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; CP.err=''; if(UT.h && UT.h.done) UT.h=null; CP.modal='uth'; cRenderModal(); return; }
   if(c==='utdeal'){ utGo('deal'); return; }
   if(c==='utp4'){ utGo('play4'); return; }
@@ -195,7 +198,7 @@ document.addEventListener('click', function(e){
   if(c==='pull'){ slotPull(); return; }
   if(c==='copyinv'){ var lk=cInviteLink(); (navigator.share ? navigator.share({title:'FELT', text:'Play poker with me on FELT (chips only, just for fun)', url:lk}) : navigator.clipboard.writeText(lk)).then(function(){ if(!navigator.share) toast('Invite link copied'); }).catch(function(){ var i=$('cInvLink'); if(i){ i.select(); } }); return; }
   if(c==='solo'){ cCreate(true); return; }
-  if(c==='close'){ CP.modal=null; cRenderModal(); return; }
+  if(c==='close'){ if(CH.run) chCash(); CP.modal=null; cRenderModal(); return; }
   if(c==='spin'){ cSpin(); return; }
   if(c==='rlspin'){ rlSpin(); return; }
   if(c==='crroll'){ crRoll(); return; }
@@ -364,6 +367,8 @@ function cRenderModal(){
     h += sicboHTML(err);
   } else if(m==='tcp'){
     h += tcpHTML(err);
+  } else if(m==='crash'){
+    h += crashHTML(err);
   } else if(m==='uth'){
     h += uthHTML(err);
   } else if(m==='lir'){
@@ -391,7 +396,7 @@ function cRenderModal(){
   var a = $('cAmt'); if(a) a.addEventListener('input', function(){ CP.amt = +a.value; var v=$('cAmtV'); if(v) v.textContent = fmt(CP.amt); });
   var f = $('cAuthM'); if(f) f.addEventListener('submit', function(e){ e.preventDefault(); cModalAuth('signup'); });
 }
-document.addEventListener('click', function(e){ if(e.target && e.target.getAttribute && e.target.getAttribute('data-cbg') && !(CP.spin && CP.spin.going) && !RLT.spinning && !SL.spinning){ CP.modal=null; cRenderModal(); } });
+document.addEventListener('click', function(e){ if(e.target && e.target.getAttribute && e.target.getAttribute('data-cbg') && !(CP.spin && CP.spin.going) && !RLT.spinning && !SL.spinning){ if(CH.run) chCash(); CP.modal=null; cRenderModal(); } });
 setInterval(function(){ if(CP.me && CP.modal==='wheel' && !(CP.spin && CP.spin.going)) cRenderModal(); }, 30000);
 
 /* ---------- live chip leaders ---------- */

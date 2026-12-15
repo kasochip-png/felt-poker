@@ -112,6 +112,11 @@ console.log('CRAPS BUY AND LAY (#102)');
       for (;;) { const d = [ri(6) + 1, ri(6) + 1], r = C.roll(st, {}, d), L = r.lines.find(x => x.k === k); if (L) { net += L.won > 0 ? L.won : -100; break; } st = r.st; } }
     near(-net / staked, k[0] === 'l' ? 0.02 : 0.0167, 0.006, k + ' house edge (lay rounds the win down)'); } }
 
+console.log('CRASH (#116)');
+{ const C = require('./crash.js'); const M = 400000;
+  for (const tgt of [1.5, 2, 5]) { let ret = 0; for (let i = 0; i < M; i++) { const x = C.point(Math.random()); ret += tgt < x ? tgt : 0; } near(1 - ret / M, 0.035, 0.015, 'cash out at ' + tgt + 'x house edge'); }
+  const h = { bet: 10, x: 3, auto: 2, t0: 0 }; ok(C.resolve(h, C.timeOf(2) + 5, false).win === 20 && C.resolve({ bet: 10, x: 1.5, auto: 2, t0: 0 }, C.timeOf(1.5) + 5, false).state === 'crashed' && C.resolve({ bet: 10, x: 1, auto: 0, t0: 0 }, 0, true).state === 'crashed', 'auto cash-out pays, a crash before it loses, 1.00x crashes at once'); }
+
 console.log('ULTIMATE TEXAS HOLD\'EM');
 { const U = require('./uth.js'); let tn = 0; const M = 300000; for (let i = 0; i < M; i++) { const h = U.deal(k => ri(k)); tn += U.settle(h, 10, 10, 0).tripsWin - 10; }
   near(-tn / M / 10, 0.019, 0.015, 'Trips house edge');
