@@ -1226,6 +1226,42 @@ button.crx:active:not(:disabled){transform:scale(.97)}
 .pst.bonus{grid-column:1/-1;flex-direction:row;justify-content:center;gap:12px;background:linear-gradient(90deg,#7fe0d614,#e9c98a14)}
 .pst em.lk{color:#9d978b;font-weight:600}
 .psrates{margin-top:12px;font-size:12px;color:#cfc8b8}.psrates summary{cursor:pointer;color:#ffe2a0;font-weight:700}.psrates p{margin:6px 0 0;line-height:1.5}
+.czprank{bottom:64px}
+.czpk{display:flex;align-items:center;gap:8px;margin:10px 2px 0;font:600 13px Inter,sans-serif;color:#e8e1cf;cursor:pointer}
+.czpk input{width:18px;height:18px;accent-color:#e9bd55}
+.czit{position:relative}
+.czit em{position:absolute;top:6px;right:6px;font:800 10px Inter,sans-serif;font-style:normal;padding:2px 6px;border-radius:8px;letter-spacing:.3px}
+.czit .czsale{background:#3ddc84;color:#06240f}
+.czit .czdrop{background:#c86bff;color:#fff}
+.czit.wish::after{content:'★';position:absolute;top:6px;left:8px;color:#ffd34a;font-size:12px}
+.czit small s{opacity:.55;margin-right:2px}
+.czweek{font:500 13px Inter,sans-serif;color:#d9d2bf;margin:6px 2px 10px}
+.czweek b{color:#ffd34a}
+.czmine{margin:4px 0 8px}
+.czrow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin:6px 0}
+.czout{display:inline-flex;gap:2px;align-items:center}
+.czout i{font:500 12px Inter,sans-serif;color:#8c8778;padding:0 8px}
+.btn.sm{padding:6px 9px;font-size:12px}
+.czttl span,.czgiftto span{font:700 12px Inter,sans-serif;color:#ffd34a;margin-right:4px}
+.czttl .czchip{font:600 12px Inter,sans-serif;color:#f4efe6;background:#ffffff10;border:1px solid #ffffff22;border-radius:12px;padding:5px 10px;cursor:pointer}
+.czttl .czchip.on{border-color:#ffd34a;color:#ffd34a}
+.czttl .czchip.lock{opacity:.4;cursor:default}
+.czstar.on{color:#ffd34a;border-color:#ffd34a88}
+.czgiftto{flex-wrap:wrap;align-items:center}
+
+/* quick travel */
+.czgo{position:fixed;left:18px;bottom:64px;z-index:30;display:flex;align-items:center;gap:8px;padding:8px 14px 8px 10px;border-radius:24px;border:1px solid #e9bd5555;background:#0e131be6;color:#f3e6c4;font:700 13px Inter,sans-serif;cursor:pointer;opacity:0;transform:translateY(6px);pointer-events:none;transition:.2s}
+.czgo.on{opacity:1;transform:none;pointer-events:auto}
+.czgo:hover{border-color:var(--gold2)}
+.czgo kbd{font:700 11px Inter,sans-serif;background:#ffffff14;border:1px solid #ffffff22;border-radius:5px;padding:1px 6px}
+.czgomenu{position:fixed;left:18px;bottom:108px;z-index:31;display:none;grid-template-columns:1fr 1fr;gap:6px;padding:12px;width:290px;border-radius:16px;border:1px solid #e9bd5544;background:#0b1018f2;box-shadow:0 18px 40px #000a}
+.czgomenu.on{display:grid}
+.czgomenu b{grid-column:1/-1;font:700 12px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#c8a062;margin:0 2px 4px}
+.czgomenu button{padding:8px 10px;border-radius:10px;border:1px solid #ffffff14;background:#ffffff08;color:#f3e6c4;font:600 13px Inter,sans-serif;text-align:left;cursor:pointer}
+.czgomenu button:hover{background:#e9bd5522;border-color:#e9bd5566}
+.czflash{position:fixed;inset:0;z-index:29;pointer-events:none;background:#000;opacity:0}
+.czflash.on{animation:czflash .45s ease-out}
+@keyframes czflash{0%{opacity:.85}100%{opacity:0}}
 /* roulette: Classic / Lightning switch and struck numbers */
 .rlmode{display:flex;align-items:center;gap:6px;margin:0 0 8px;flex-wrap:wrap}
 .rlmode button{font:800 12px Inter,sans-serif;padding:6px 12px;border-radius:16px;border:1px solid #ffffff30;background:#ffffff10;color:#ddd;cursor:pointer}
@@ -1528,6 +1564,50 @@ html.lite .a-muck{animation-duration:.4s}
 }
 .plopts .seg{display:flex;flex-wrap:nowrap;gap:2px}.plopts .seg button{white-space:nowrap}
 .sbx .pp{font-size:24px}
+/* ---- video slots ---- */
+.vstabs{display:flex;gap:6px;justify-content:center;margin:4px 0 10px;flex-wrap:wrap}
+.vstabs button{background:#121b29;border:1px solid #2a3a52;color:#b9c6d8;border-radius:999px;padding:5px 12px;font:600 12px/1 inherit;cursor:pointer}
+.vstabs button.on{background:linear-gradient(#f3d27a,#b8862b);color:#1d1406;border-color:#f3d27a}
+.vsmega{text-align:center;margin:0 auto 10px;padding:8px 12px;border-radius:12px;background:linear-gradient(90deg,#2a0d3d,#4a1650 50%,#2a0d3d);border:1px solid #c58cff66;box-shadow:0 0 24px #b04cff33 inset}
+.vsmega small{display:block;letter-spacing:.2em;font-size:10px;color:#e6c8ff}
+.vsmega b{display:block;font:800 30px/1.1 'Cormorant Garamond',Georgia,serif;color:#ffe08a;text-shadow:0 0 14px #ffbf3a88;font-variant-numeric:tabular-nums}
+.vsmega span{font-size:11px;color:#cdb6e6}
+.vsreels{position:relative;display:grid;grid-template-columns:repeat(5,1fr);gap:6px;padding:10px;border-radius:14px;background:linear-gradient(#0a0f18,#101827);border:2px solid #c9a24a;box-shadow:0 0 0 4px #2b1f08,0 10px 30px #0008 inset}
+.vsreels.th-neon{border-color:#ff4fb3;box-shadow:0 0 0 4px #2a0820,0 0 26px #ff4fb355}
+.vsreels.th-pirate{border-color:#b98a4a;background:linear-gradient(#141008,#1f1a10)}
+.vsreels.th-classic{border-color:#9fe7ff;box-shadow:0 0 0 4px #0c2a3a}
+.vsreels.free{box-shadow:0 0 0 4px #2b1f08,0 0 30px #ffd86b88}
+.vsr{display:grid;grid-template-rows:repeat(3,1fr);gap:6px;height:282px;overflow:hidden;border-radius:8px;background:#05080e}
+.vsr.spin{display:block}
+.vsstrip{display:grid;gap:6px;animation:vsroll .28s linear infinite;filter:blur(2px)}
+@keyframes vsroll{from{transform:translateY(-50%)}to{transform:translateY(0)}}
+.vst{height:90px;border-radius:8px;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(circle at 50% 35%,#1d2738,#0b111b);border:1px solid #ffffff14;animation:vsland .25s ease-out}
+@keyframes vsland{from{transform:translateY(-12px)}to{transform:none}}
+.vst b{font:800 34px/1 Georgia,serif;color:var(--c,#fff);text-shadow:0 2px 0 #0008}
+.vst b.word{font:800 20px/1 inherit;letter-spacing:.04em}
+.vst small{font-size:9px;letter-spacing:.12em;text-transform:uppercase;color:#ffffff99;margin-top:4px}
+.vst.hi{background:radial-gradient(circle at 50% 35%,var(--d),#0b111b 80%)}
+.vst.roy b{font-size:30px}
+.vst.s7{background:radial-gradient(circle at 50% 35%,#7a0d14,#1a0406 80%)}
+.vst.s7 b{font-size:46px;color:#ff3b3b;text-shadow:0 0 12px #ff3b3b,0 2px 0 #fff3}
+.vst.s7 small{color:#ffd86b}
+.vst.sW{border-color:#ffe39a88}
+.vst.hit{box-shadow:0 0 0 2px #ffd86b,0 0 18px #ffd86b88;animation:vshit .6s ease-in-out infinite alternate}
+@keyframes vshit{to{transform:scale(1.05)}}
+.vst.dim{opacity:.38}
+.vst.sm{height:34px;width:46px;flex:none}.vst.sm b{font-size:15px}.vst.sm b.word{font-size:10px}.vst.sm small{display:none}
+.vslines{position:absolute;inset:10px;width:calc(100% - 20px);height:calc(100% - 20px);pointer-events:none}
+.vslines polyline{fill:none;stroke:#ffd86b;stroke-width:4;stroke-linejoin:round;opacity:0;filter:drop-shadow(0 0 4px #ffb000);animation:vsline 1.2s ease-out forwards}
+@keyframes vsline{0%{opacity:0}30%{opacity:.95}100%{opacity:.55}}
+.vsmsg{text-align:center;min-height:24px;margin:10px 0 6px;font-size:15px;color:#c9d4e4}
+.vsmsg .g{color:#ffd86b;font-size:18px}
+.vsbets{display:flex;gap:5px;justify-content:center;flex-wrap:wrap;margin-bottom:8px}
+.vsbets button{background:#121b29;border:1px solid #2a3a52;color:#dfe7f2;border-radius:8px;padding:6px 10px;font:700 12px/1 inherit;cursor:pointer;min-width:46px}
+.vsbets button.on{border-color:#f3d27a;color:#f3d27a;background:#2a2210}
+.vsbets button:disabled{opacity:.35}
+.vspays{margin-top:10px;padding:10px;border-radius:10px;background:#0a101a;border:1px solid #233149;max-height:260px;overflow:auto}
+.vsprow{display:flex;align-items:center;gap:10px;font-size:12px;color:#c9d4e4;margin:4px 0}
+@media (max-width:640px){.vsr{height:198px}.vst{height:62px}.vst b{font-size:24px}.vst b.word{font-size:13px}.vst.s7 b{font-size:32px}}
 /* =====================================================================
    FELT premium UI layer (menus, sheets, modals, top bar, sign-in).
    Loaded after style.css so it restyles the shared classes in one place.
@@ -1892,7 +1972,7 @@ html.in3d .dock > .me{background:var(--lx-panel)!important;border:1px solid var(
 <body>
 <div id="app"></div>
 <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js","three/addons/":"/vendor/addons/"}}</script>
-<link rel="modulepreload" href="/casino.js?v=aafd6bdc03">
+<link rel="modulepreload" href="/casino.js?v=2708835ae5">
 <link rel="modulepreload" href="/vendor/three.module.min.js">
 <link rel="modulepreload" href="/vendor/addons/environments/RoomEnvironment.js">
 <link rel="modulepreload" href="/vendor/addons/geometries/RoundedBoxGeometry.js">
@@ -1957,6 +2037,62 @@ html.in3d .dock > .me{background:var(--lx-panel)!important;border:1px solid var(
     { id: 'p_fan', slot: 'hand', name: 'Card fan', price: 5000, verb: 'Fan the cards' },
     { id: 'p_sparkler', slot: 'hand', name: 'Sparkler', price: 6000, verb: 'Light it' },
     { id: 'p_trophy', slot: 'hand', name: 'Mini trophy', price: 25000, verb: 'Raise the trophy' },
+    { id: 'p_rose', slot: 'hand', name: 'Red rose', price: 2000, verb: 'Toss the rose' },
+    { id: 'p_foam', slot: 'hand', name: 'Foam finger', price: 3000, verb: 'We’re number one' },
+    { id: 'p_chicken', slot: 'hand', name: 'Rubber chicken', price: 3500, verb: 'Squeeze it' },
+    { id: 'p_horn', slot: 'hand', name: 'Air horn', price: 5000, verb: 'Honk' },
+    { id: 'p_bubbles', slot: 'hand', name: 'Bubble wand', price: 6500, verb: 'Blow bubbles' },
+    { id: 'p_wand', slot: 'hand', name: 'Magic wand', price: 18000, verb: 'Cast a spell' },
+    { id: 'p_boombox', slot: 'hand', name: 'Boombox', price: 24000, verb: 'Drop the beat' },
+    { id: 'p_rocket', slot: 'hand', name: 'Firework', price: 35000, verb: 'Launch it' },
+    { id: 'p_moneygun', slot: 'hand', name: 'Money gun', price: 150000, verb: 'Make it rain' },
+    // more looks
+    { id: 'b_lava', slot: 'body', name: 'Lava', price: 18000, col: '#ff5a1f', glow: true },
+    { id: 'b_chrome', slot: 'body', name: 'Chrome', price: 60000, col: '#dfe5ee', metal: true },
+    { id: 'b_galaxy', slot: 'body', name: 'Galaxy', price: 120000, col: '#6a3cff', glow: true },
+    { id: 'b_rainbow', slot: 'body', name: 'Rainbow', price: 250000, col: '#ff4fa3', glow: true, rainbow: true },
+    { id: 'h_chef', slot: 'hat', name: 'Chef hat', price: 5000 },
+    { id: 'h_pirate', slot: 'hat', name: 'Pirate hat', price: 9000 },
+    { id: 'h_prop', slot: 'hat', name: 'Propeller cap', price: 11000 },
+    { id: 'h_wizard', slot: 'hat', name: 'Wizard hat', price: 16000 },
+    { id: 'h_halo', slot: 'hat', name: 'Halo', price: 35000 },
+    { id: 'h_dcrown', slot: 'hat', name: 'Diamond crown', price: 300000 },
+    { id: 'e_fox', slot: 'ears', name: 'Fox ears', price: 3500 },
+    { id: 'e_unicorn', slot: 'ears', name: 'Unicorn horn', price: 22000 },
+    { id: 'f_clown', slot: 'face', name: 'Clown nose', price: 1000 },
+    { id: 'f_heart', slot: 'face', name: 'Heart glasses', price: 4500 },
+    { id: 'f_pixel', slot: 'face', name: 'Pixel shades', price: 14000 },
+    { id: 'f_mask', slot: 'face', name: 'Masquerade mask', price: 20000 },
+    { id: 'x_lei', slot: 'extra', name: 'Flower lei', price: 3500 },
+    { id: 'x_cat', slot: 'extra', name: 'Cat buddy', price: 28000 },
+    { id: 'x_wings', slot: 'extra', name: 'Angel wings', price: 45000 },
+    { id: 'x_jetpack', slot: 'extra', name: 'Jetpack', price: 90000 },
+    { id: 'x_dragon', slot: 'extra', name: 'Baby dragon', price: 180000 },
+    // trails: a little effect that follows you while you walk
+    { id: 't_sparkle', slot: 'trail', name: 'Sparkles', price: 7500, cols: ['#fff3c4', '#ffd27a', '#ffffff'] },
+    { id: 't_hearts', slot: 'trail', name: 'Hearts', price: 12000, cols: ['#ff4f7b', '#ff8fa0', '#ff2d55'] },
+    { id: 't_bubbles', slot: 'trail', name: 'Bubbles', price: 15000, cols: ['#bfefff', '#e8fbff', '#9fe8ff'] },
+    { id: 't_fire', slot: 'trail', name: 'Fire', price: 45000, cols: ['#ffb020', '#ff5a1f', '#ffe08a'] },
+    { id: 't_chips', slot: 'trail', name: 'Chip trail', price: 100000, cols: ['#e9bd55', '#d62839', '#1f75fe', '#1b1d22'] },
+    { id: 't_rainbow', slot: 'trail', name: 'Rainbow', price: 200000, cols: ['#ff3b30', '#ff9500', '#ffcc00', '#34c759', '#007aff', '#af52de'] },
+    // prestige gear: can't be bought, only earned by playing (unlocked automatically)
+    { id: 'h_laurel', slot: 'hat', name: 'Laurel wreath', price: 0, gift: true, ach: { k: 'hands', n: 500, label: 'Play 500 hands' } },
+    { id: 't_cards', slot: 'trail', name: 'Card suits', price: 0, gift: true, ach: { k: 'hands', n: 250, label: 'Play 250 hands' }, cols: ['#f4f4f4', '#e0303f'] },
+    { id: 'b_holo', slot: 'body', name: 'Hologram', price: 0, gift: true, ach: { k: 'pranks', n: 50, label: 'Pull 50 pranks' }, col: '#5ff2ff', glow: true },
+    { id: 'f_goldshades', slot: 'face', name: 'Gold shades', price: 0, gift: true, ach: { k: 'owned', n: 30, label: 'Own 30 items' } },
+    // limited drops: only on the Featured shelf the week they rotate in
+    { id: 'h_jester', slot: 'hat', name: 'Jester hat', price: 14000, drop: true },
+    { id: 'x_guitar', slot: 'extra', name: 'Rock guitar', price: 26000, drop: true },
+    // pranks: harmless fun you throw at someone nearby (G in the casino). Sold in packs; they get used up.
+    { id: 'k_snow', slot: 'prank', name: 'Snowballs', price: 1000, pack: 10, secs: 4, verb: 'threw a snowball at {n}' },
+    { id: 'k_water', slot: 'prank', name: 'Water balloons', price: 1500, pack: 5, secs: 7, verb: 'soaked {n} with a water balloon' },
+    { id: 'k_pie', slot: 'prank', name: 'Cream pies', price: 2500, pack: 5, secs: 12, verb: 'hit {n} with a cream pie' },
+    { id: 'k_whoopee', slot: 'prank', name: 'Whoopee cushions', price: 2500, pack: 5, secs: 4, verb: 'slid a whoopee cushion under {n}' },
+    { id: 'k_stink', slot: 'prank', name: 'Stink bombs', price: 3000, pack: 3, secs: 12, verb: 'stink-bombed {n}' },
+    { id: 'k_glitter', slot: 'prank', name: 'Glitter bombs', price: 4000, pack: 3, secs: 25, verb: 'glitter-bombed {n}' },
+    { id: 'k_clown', slot: 'prank', name: 'Clown makeover', price: 6000, pack: 3, secs: 40, verb: 'turned {n} into a clown' },
+    { id: 'k_shrink', slot: 'prank', name: 'Shrink ray', price: 8000, pack: 3, secs: 20, verb: 'shrank {n}' },
+    { id: 'k_chicken', slot: 'prank', name: 'Chicken suit', price: 10000, pack: 2, secs: 30, verb: 'put {n} in a chicken suit' },
     // holiday gifts: only from the presents under the tree, never sold
     { id: 'b_frost', slot: 'body', name: 'Frosty', price: 0, gift: true, col: '#cdeeff' },
     { id: 'b_ruby', slot: 'body', name: 'Ruby', price: 0, gift: true, ref: 3, col: '#c4122f', metal: true },
@@ -2021,19 +2157,44 @@ html.in3d .dock > .me{background:var(--lx-panel)!important;border:1px solid var(
     while (out.length < k && pool.length) { h = (h * 1103515245 + 12345) >>> 0; out.push(pool.splice(h % pool.length, 1)[0].id); }
     return out;
   }
+  // the Featured shelf: a new set every Monday (UTC), 30% off, plus one limited drop
+  var WEEK0 = Date.UTC(2026, 11, 14), WEEK = 604800000;
+  function weekNo(t) { return Math.floor(((t || Date.now()) - WEEK0) / WEEK); }
+  function weekly(t) {
+    var w = weekNo(t), pool = ITEMS.filter(function (it) { return it.price >= 2000 && !it.gift && !it.pack && !it.drop; }).map(function (it) { return it.id; });
+    var seed = (w * 2654435761 + 12345) >>> 0, rnd = function () { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+    for (var i = pool.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), x = pool[i]; pool[i] = pool[j]; pool[j] = x; }
+    var drops = ITEMS.filter(function (it) { return it.drop; });
+    return { week: w, ends: WEEK0 + (w + 1) * WEEK, sale: pool.slice(0, 5), drop: drops.length ? drops[((w % drops.length) + drops.length) % drops.length].id : null, off: 30 };
+  }
+  function priceOf(it, t) { if (!it) return 0; var wk = weekly(t); return wk.sale.indexOf(it.id) >= 0 ? Math.round(it.price * (100 - wk.off) / 100 / 100) * 100 : it.price; }
+  function forSale(it, t) { return !!it && it.price > 0 && !it.gift && (!it.drop || weekly(t).drop === it.id); }
+  // titles shown under your name, earned from what you've done
+  var TITLES = [
+    { id: 'rookie', name: 'Rookie', k: 'hands', n: 0 }, { id: 'regular', name: 'Regular', k: 'hands', n: 100 }, { id: 'grinder', name: 'Grinder', k: 'hands', n: 1000 },
+    { id: 'prankster', name: 'Prankster', k: 'pranks', n: 25 }, { id: 'fashion', name: 'Fashionista', k: 'owned', n: 20 }, { id: 'vault', name: 'Vault Keeper', k: 'owned', n: 50 },
+    { id: 'spender', name: 'Big Spender', k: 'spent', n: 250000 }, { id: 'recruiter', name: 'Recruiter', k: 'refCount', n: 3 }, { id: 'streak', name: 'Daily Devotee', k: 'streak', n: 7 },
+    { id: 'collector', name: 'Completionist', k: 'owned', n: 90 }
+  ];
+  function statOf(st, k) { st = st || {}; return k === 'owned' ? (st.owned || []).length : k === 'pranks' ? st.pranks || 0 : st[k] || 0; }
+  function titlesOf(st) { return TITLES.filter(function (x) { return statOf(st, x.k) >= x.n; }).map(function (x) { return x.id; }); }
+  function achDue(st) { var own = (st && st.owned) || []; return ITEMS.filter(function (it) { return it.ach && own.indexOf(it.id) < 0 && statOf(st, it.ach.k) >= it.ach.n; }).map(function (it) { return it.id; }); }
   function passLevel(xp) { return Math.min(PASS.tiers.length, Math.floor((xp || 0) / PASS.per)); }
   // bonus boxes earned past the last tier
   function passBonus(xp) { return Math.max(0, Math.floor(((xp || 0) - PASS.tiers.length * PASS.per) / PASS.bonusPer)); }
   var SLOTS = [
     { key: 'body', name: 'Color' }, { key: 'hat', name: 'Hats' }, { key: 'ears', name: 'Ears' },
-    { key: 'face', name: 'Face' }, { key: 'extra', name: 'Extras' }, { key: 'hand', name: 'Props' }
+    { key: 'face', name: 'Face' }, { key: 'extra', name: 'Extras' }, { key: 'trail', name: 'Trails' }, { key: 'hand', name: 'Props' }
   ];
+  // everyone starts with a few free snowballs so they find out pranks exist
+  var START_AMMO = { k_snow: 5 };
+  function ammoOf(st) { return (st && st.ammo) || Object.assign({}, START_AMMO); }
   var BY = {}; ITEMS.forEach(function (it) { BY[it.id] = it; });
   var BODIES = ITEMS.filter(function (it) { return it.slot === 'body' && !it.price && !it.gift; });
   // a free look picked from the player's id, so new players don't all look the same
   function defaultLook(seed) {
     var h = 0, s = String(seed || ''); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
-    return { body: BODIES[h % BODIES.length].id, hat: null, ears: null, face: null, extra: null, hand: null };
+    return { body: BODIES[h % BODIES.length].id, hat: null, ears: null, face: null, extra: null, trail: null, hand: null };
   }
   // keep only items the player owns (free ones always count) in the right slots
   function cleanLook(look, owned, seed) {
@@ -2045,7 +2206,7 @@ html.in3d .dock > .me{background:var(--lx-panel)!important;border:1px solid var(
     });
     return out;
   }
-  var api = { PASS: PASS, passLevel: passLevel, passBonus: passBonus, MISSIONS: MISSIONS, WEEKLY: WEEKLY, seedPick: seedPick, ITEMS: ITEMS, SLOTS: SLOTS, BY: BY, GIFTS: GIFTS, REF_MILES: REF_MILES, defaultLook: defaultLook, cleanLook: cleanLook };
+  var api = { weekly: weekly, priceOf: priceOf, forSale: forSale, TITLES: TITLES, titlesOf: titlesOf, achDue: achDue, statOf: statOf, ammoOf: ammoOf, START_AMMO: START_AMMO, PASS: PASS, passLevel: passLevel, passBonus: passBonus, MISSIONS: MISSIONS, WEEKLY: WEEKLY, seedPick: seedPick, ITEMS: ITEMS, SLOTS: SLOTS, BY: BY, GIFTS: GIFTS, REF_MILES: REF_MILES, defaultLook: defaultLook, cleanLook: cleanLook };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_SHOP = api;
 })(this);
 </script>
@@ -2289,6 +2450,58 @@ html.in3d .dock > .me{background:var(--lx-panel)!important;border:1px solid var(
   function crashAt(ms) { return Math.floor(Math.exp(CRASH.GROW * Math.max(0, ms)) * 100) / 100; }   // multiplier after ms
   function crashMs(x) { return Math.log(x) / CRASH.GROW; }   // ms until the multiplier reaches x
 
+
+  /* ===================== 5-REEL VIDEO SLOTS (20 lines) + MEGAPOT =====================
+     Five reels, three rows, 20 fixed lines paid left to right. W (wild) stands in for any symbol except B (bonus) and 7.
+     Three or more B anywhere pay the total bet x2 / x10 / x50 and start 8 / 12 / 20 free spins (same bet, can retrigger, max 50).
+     Five 7s on a line win the MEGAPOT (the full pot at a total bet of 1,000 or more, a share of it below that).
+     Every spin adds 1% of the bet to the pot. The machines share the math; themes only change the art. */
+  var VS = { BETS: [20, 50, 100, 200, 500, 1000, 2500, 10000, 50000], SEED: 250000, CUT: 0.01, FULL: 1000, MAXFREE: 50,
+    SYMS: ['10', 'J', 'Q', 'K', 'A', 'H4', 'H3', 'H2', 'H1', 'W', 'B', '7'],
+    // pays per line, as a multiple of the line bet (bet / 20), for 3, 4, 5 in a row
+    PAY: { '10': [20, 62, 200], J: [20, 62, 200], Q: [22, 78, 280], K: [34, 100, 400], A: [34, 100, 400], H4: [40, 156, 600], H3: [62, 200, 800], H2: [80, 325, 1250], H1: [100, 400, 2000], W: [100, 400, 2000], '7': [200, 800, 0] },
+    SCAT: { 3: [2, 8], 4: [10, 12], 5: [50, 20] },   // [x total bet, free spins]
+    LINES: [[1,1,1,1,1],[0,0,0,0,0],[2,2,2,2,2],[0,1,2,1,0],[2,1,0,1,2],[0,0,1,2,2],[2,2,1,0,0],[1,0,0,0,1],[1,2,2,2,1],[0,1,1,1,0],[2,1,1,1,2],[1,0,1,2,1],[1,2,1,0,1],[0,1,0,1,0],[2,1,2,1,2],[1,1,0,1,1],[1,1,2,1,1],[0,2,0,2,0],[2,0,2,0,2],[0,2,2,2,0]] };
+  // reel strips: how many of each symbol sit on each reel (wilds only on the middle three reels)
+  VS.REELS = [0, 1, 2, 3, 4].map(function (i) {
+    var n = { '10': 9, J: 9, Q: 8, K: 7, A: 7, H4: 5, H3: 4, H2: 4, H1: 3, W: (i >= 1 && i <= 3) ? 2 : 0, B: 2, '7': 3 }, strip = [], k;
+    // spread the symbols round the reel in a fixed order (a simple deterministic shuffle) so it looks like a real strip
+    for (k in n) for (var j = 0; j < n[k]; j++) strip.push(k);
+    var seed = 7 + i * 13; for (var a = strip.length - 1; a > 0; a--) { seed = (seed * 9301 + 49297) % 233280; var b = Math.floor(seed / 233280 * (a + 1)), t = strip[a]; strip[a] = strip[b]; strip[b] = t; }
+    return strip;
+  });
+  function vsSpin(rnd) { var stops = [], grid = []; for (var i = 0; i < 5; i++) { var R = VS.REELS[i], s = rnd(R.length); stops.push(s); grid.push([R[s], R[(s + 1) % R.length], R[(s + 2) % R.length]]); } return { stops: stops, grid: grid }; }
+  // grid[reel][row]; returns {lines:[{i, sym, n, pay}], line: total line pay in units of the line bet, scat, free, scatPay (x total bet), mega}
+  function vsEval(grid) {
+    var out = [], tot = 0, mega = false;
+    for (var li = 0; li < VS.LINES.length; li++) {
+      var L = VS.LINES[li], seq = L.map(function (r, i) { return grid[i][r]; }), best = null;
+      // try every symbol the line could be (wilds stand in) and keep the best pay
+      var cands = {}; for (var i = 0; i < 5; i++) if (seq[i] !== 'W') { cands[seq[i]] = 1; break; } cands.W = 1;
+      for (var sym in cands) {
+        if (sym === 'B') continue;
+        var n = 0; for (i = 0; i < 5; i++) { var c = seq[i]; if (c === sym || (c === 'W' && sym !== '7')) n++; else break; }
+        if (n < 3) continue;
+        if (sym === '7' && n === 5) { mega = true; best = { i: li, sym: '7', n: 5, pay: 0, mega: true }; break; }
+        var p = VS.PAY[sym][n - 3]; if (!best || p > best.pay) best = { i: li, sym: sym, n: n, pay: p };
+      }
+      if (best) { out.push(best); tot += best.pay; }
+    }
+    var sc = 0; for (var r = 0; r < 5; r++) for (var w = 0; w < 3; w++) if (grid[r][w] === 'B') sc++;
+    var S = VS.SCAT[Math.min(5, sc)] || null;
+    return { lines: out, line: tot, scat: sc, scatPay: S ? S[0] : 0, free: S ? S[1] : 0, mega: mega };
+  }
+  function vsMegaShare(bet) { return Math.min(1, bet / VS.FULL); }
+  // a whole paid spin plus any free spins it earns. Chips paid (not counting the megapot) = back.
+  function vsPlay(bet, rnd) {
+    var lineBet = bet / 20, spins = [], back = 0, freeLeft = 0, megaHit = false, total = 0;
+    function one(free) { var s = vsSpin(rnd), e = vsEval(s.grid), win = Math.floor(e.line * lineBet + e.scatPay * bet); back += win; if (e.mega) megaHit = true;
+      spins.push({ grid: s.grid, stops: s.stops, lines: e.lines, scat: e.scat, win: win, free: free, add: e.free }); if (e.free) freeLeft = Math.min(VS.MAXFREE - total, freeLeft + e.free); }
+    one(false);
+    while (freeLeft > 0 && total < VS.MAXFREE) { freeLeft--; total++; one(true); }
+    return { spins: spins, back: back, mega: megaHit };
+  }
+
   var api = { SUITS: SUITS, draw: draw, clampBet: clampBet,
     BAC: BAC, bacVal: bacVal, bacTotal: bacTotal, bankerDraws: bankerDraws, bacDeal: bacDeal, bacSettle: bacSettle,
     SICBO: SICBO, sbValid: sbValid, sbWins: sbWins, sbRoll: sbRoll, sbSettle: sbSettle,
@@ -2298,7 +2511,8 @@ html.in3d .dock > .me{background:var(--lx-panel)!important;border:1px solid var(
     PLINKO: PLINKO, plinkoDrop: plinkoDrop,
     SIX: SIX, sixSpin: sixSpin,
     SCRATCH: SCRATCH, scratchBuy: scratchBuy,
-    CRASH: CRASH, crashPoint: crashPoint, crashAt: crashAt, crashMs: crashMs };
+    CRASH: CRASH, crashPoint: crashPoint, crashAt: crashAt, crashMs: crashMs,
+    VS: VS, vsSpin: vsSpin, vsEval: vsEval, vsPlay: vsPlay, vsMegaShare: vsMegaShare };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_GAMES = api;
 })(this);
 </script>
@@ -5055,7 +5269,7 @@ function propResult(id){
   var r = function(n){ return crypto.getRandomValues(new Uint32Array(1))[0] % n; };
   if(id==='p_coin') return 'Coin flip: '+(r(2)?'Tails':'Heads');
   if(id==='p_dice') { var a = 1+r(6), b = 1+r(6); return 'Rolled '+(a+b)+' ('+a+' and '+b+')'; }
-  return {p_balloon:'Pop!', p_popper:'Pop! Party time', p_fan:'Fans the cards', p_sparkler:'Sparkle', p_trophy:'Champion!'}[id] || '';
+  return {p_balloon:'Pop!', p_popper:'Pop! Party time', p_fan:'Fans the cards', p_sparkler:'Sparkle', p_trophy:'Champion!', p_rose:'A rose for you', p_foam:'We’re number one!', p_chicken:'SQUEEEAK', p_horn:'HONK!', p_bubbles:'Bubbles!', p_wand:'Abracadabra!', p_boombox:'Drop the beat!', p_rocket:'Boom!', p_moneygun:'Making it rain!'}[id] || '';
 }
 function fxOk(){ var t = Date.now(); if(t-lastFx < 1200){ toast('Easy there!'); return false; } lastFx = t; return true; }
 document.addEventListener('click', function(e){
@@ -6541,7 +6755,7 @@ function slotPull(){
    The casino scene itself is an ES module (/casino.js, three.js) loaded on demand.
    Everything in the casino is competitive: chips come from your saved bank.
    Classic FELT (casual tables, room codes) is a door in the back of the casino. */
-var CZ = { online:0, friends:null, ready:false, failed:false, loading:false, sheet:null, sel:null, liveT:null, preview:null, shopTab:'hat', meKey:'', tickAt:0, inited:false, intro:false };
+var CZ = { online:0, friends:null, ready:false, failed:false, loading:false, sheet:null, sel:null, liveT:null, preview:null, shopTab:'week', meKey:'', tickAt:0, inited:false, intro:false };
 var CZ_THEMES = [['lux','Modern Luxury','Dark marble, walnut and warm light'],['vegas','Vegas Floor','Red carpet, gold and chandeliers'],['lounge','Modern Lounge','Bright marble, clean and calm'],['roller','High-Roller Room','Dark wood and brass'],['neon','Neon Night','Glowing lights after dark'],['resort','Sunset Rooftop','Open air, palms and sunset']];
 var CZ_NAMES = {poker:'Texas Hold’em', blackjack:'Blackjack', inbetween:'In-Between'};
 var _czGL = null;
@@ -6563,7 +6777,7 @@ function czRender(){
   if(!$('cz')){
     app.innerHTML = '<div class="cz" id="cz"><div class="czc" id="czc"></div>'+
       '<div class="czload" id="czLoad"><div class="czlogo big">FELT</div><div class="czbar"><i></i></div><small>Opening the casino doors…</small></div>'+
-      '<header class="czt" id="czTop"></header><div class="cznotice" id="czNotice" style="display:none"></div><div class="czhov" id="czHov"></div><div class="czhint" id="czHint"></div><div class="czfn" id="czFn"></div><button class="cznear" id="czNear" data-cz="near"></button><button class="czprop" id="czProp" data-cz="prop"></button><div class="czmeet" id="czMeet"></div>'+(czTouch()?'<div class="czstick" id="czStick"><i></i></div>':'')+
+      '<header class="czt" id="czTop"></header><div class="cznotice" id="czNotice" style="display:none"></div><div class="czhov" id="czHov"></div><div class="czhint" id="czHint"></div><div class="czfn" id="czFn"></div><button class="cznear" id="czNear" data-cz="near"></button><button class="czprop" id="czProp" data-cz="prop"></button><button class="czprop czprank" id="czPrank" data-fun="throw"></button><button class="czgo" id="czGo" data-cz="go"><kbd>T</kbd><span>Go to</span></button><div class="czgomenu" id="czGoMenu"></div><div class="czmeet" id="czMeet"></div>'+(czTouch()?'<div class="czstick" id="czStick"><i></i></div>':'')+
       '<aside class="czsheet" id="czSheet"></aside><div id="toast"></div><div id="fx"></div></div>';
     czBoot();
   }
@@ -6574,7 +6788,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('/casino.js?v=aafd6bdc03').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('/casino.js?v=2708835ae5').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -6589,7 +6803,7 @@ function room3d(room){
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
     try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: !czLite(), onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=aafd6bdc03').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=2708835ae5').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 // Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
 function room3dLive(room){
@@ -6674,7 +6888,7 @@ function czFail(){ CZ.failed = true; if(czIsOn()){ L.view = 'home'; renderLandin
 function czMount(){
   var host = $('czc'), C = window.FELT_CASINO; if(!host || !C) return;
   try{
-    C.mount(host, { theme: czTheme(), lite: czLite(), aa: !czLite(), thirdPerson: true, onPick: czPick, onHover: czHover, onTick: czTick, onNear: czNear, onRoam: czRoam, onLock: function(on){ CZ.locked = on; czHint(); }, onProp: function(r){ if(r && r.text) setTimeout(function(){ toast(r.text); }, r.delay||0); }, onParkour: czParkour });
+    C.mount(host, { theme: czTheme(), lite: czLite(), aa: !czLite(), thirdPerson: true, onPick: czPick, onTreasure: czTreasure, onHover: czHover, onTick: czTick, onNear: czNear, onRoam: czRoam, onLock: function(on){ CZ.locked = on; czHint(); }, onProp: function(r){ if(r && r.text) setTimeout(function(){ toast(r.text); }, r.delay||0); }, onParkour: czParkour, onPropUse: funPropUse, onPrankKey: funThrow });
     setTimeout(czGiftArt, 4000);
     czStickInit();
   }catch(e){ console.error(e); czFail(); return; }
@@ -6696,6 +6910,7 @@ function czLobbyInit(){
   });
   FELT_NET.on('lobby.emote', function(d){
     var C = window.FELT_CASINO; if(!C || !d || !czIsOn()) return;
+    if(d.kind==='prop' || d.kind==='prank'){ funEmote(d); return; }
     var myId = CP.me && CP.me.player && CP.me.player.id, mine = d.id === myId;
     if(!mine && window.FELT_LIVE && FELT_LIVE.blocked(d.id)) return;   // blocked players' waves, words and gifts stay hidden
     C.peerSay(mine ? 'me' : d.id, d.kind==='wave' ? '\u{1F44B} '+(mine?'You wave':d.name+' waves') : d.text, d.kind==='wave');
@@ -6728,7 +6943,7 @@ function czMeetPaint(){
   var h = '<b>'+esc(MEET.name)+'</b>';
   if(MEET.open==='say') h += MEET_SAYS.map(function(x){ return '<button data-meet="say" data-v="'+x[0]+'">'+esc(x[1])+'</button>'; }).join('')+'<button class="ghost" data-meet="back">Back</button>';
   else if(MEET.open==='give') h += [100,1000,10000,50000].map(function(v){ return '<button data-meet="give" data-v="'+v+'"'+(v>cBank()?' disabled':'')+'>'+fmt(v)+'</button>'; }).join('')+'<button class="ghost" data-meet="back">Back</button>';
-  else h += '<button data-meet="wave">Wave</button><button data-meet="sayo">Say…</button><button data-meet="giveo">Give chips</button>';
+  else h += '<button data-meet="wave">Wave</button><button data-meet="sayo">Say…</button><button data-meet="giveo">Give chips</button>'+funMeetBtn();
   el.innerHTML = h; el.className = 'czmeet on';
 }
 document.addEventListener('click', function(e){
@@ -6747,6 +6962,7 @@ function czMe(force){
   var name = CP.me ? CP.me.player.name : ((USER && USER.name && USER.name()) || 'You');
   var key = JSON.stringify(look)+'|'+name+'|'+C.theme;
   var G = CP.me && CP.me.gifts; if(C.setGifts) C.setGifts({opened: G ? G.opened : [], today: G ? !G.canOpen : true, live: !!(G && G.day>=0)});
+  if(C.setTreasure) C.setTreasure(CP.me && CP.me.treasure);
   if(!force && key===CZ.meKey) return; CZ.meKey = key; C.setMe(look, name);
 }
 // live tables: real players sitting at competitive tables right now, and private rooms
@@ -6807,6 +7023,7 @@ function czWhat(ud){
   if(ud.kind==='darts') return 'Darts · free, earns Pass XP';
   if(ud.kind==='leaders') return 'Top players this season';
   if(ud.kind==='bar') return 'The bar · drinks on the house';
+  if(ud.kind==='seat') return 'Sofa · sit down and hang out';
   if(ud.kind==='tree'||ud.kind==='gifts') return 'Holiday tree · open today’s present';
   if(ud.kind==='lounge') return 'The lounge';
   if(ud.kind==='pass') return 'FELT Pass';
@@ -6814,15 +7031,21 @@ function czWhat(ud){
   if(ud.game==='roulette') return 'Roulette';
   if(ud.game==='craps') return 'Craps';
   if(ud.kind==='ng' && typeof NG_NAMES!=='undefined') return NG_NAMES[ud.game]+' · '+NG_BLURB[ud.game];
-  var n = CZ_NAMES[ud.game]||'Table';
-  return ud.code ? n+' · live table · tap to join' : n+' · tap to play';
+  var n = CZ_NAMES[ud.game]||'Table', t = (ud.num ? 'Table '+ud.num+' · ' : '')+(ud.hi ? 'High Limit ' : '')+n;
+  // a live table: its stakes, how full it is and which friends are sitting there
+  if(ud.code){
+    var S = ud.stakes!=null && (ud.game==='poker'||ud.game==='blackjack'||ud.game==='inbetween') ? cStakes(ud.game, ud.stakes).label : '';
+    var fr = ((CZ.friends && CZ.friends.friends) || []).filter(function(f){ return f.at && f.at.code===ud.code; }).map(function(f){ return f.name; });
+    return t+(S?' · '+S:'')+(ud.nseat ? ' · '+(ud.taken||0)+' of '+ud.nseat+' seated' : '')+(fr.length ? ' · '+fr.slice(0,2).join(' & ')+(fr.length>2?' +'+(fr.length-2):'')+' here' : '')+' · tap to join';
+  }
+  return t+(ud.hi ? (ud.game==='blackjack' ? ' · 250 min bet and up' : ' · blinds 100/200 and up') : '')+' · tap to play';
 }
 // open-world walking: the casino tells us when we start walking and what we're standing next to
 function czRoam(on){ if(on===false){ CZ.roam=false; czHint(); return; } if(CZ.sheet && CZ.sheet!=='auth'){ czBack(); } CZ.roam = true; czHint(); }
 function czNear(ud){
   CZ.near = ud; var el = $('czNear'); if(!el) return;
   if(!ud || CZ.sheet || CP.modal){ el.className='cznear'; return; }
-  var GG = CP.me && CP.me.gifts, what = ud.kind==='invite' ? 'Invite friends · +'+fmt(((CP.me&&CP.me.refer)||{}).bonus||2500)+' each' : ud.kind==='gifts' ? (GG && GG.day<0 ? 'Holiday gifts unlock Monday' : 'Open a holiday gift') : ud.kind==='wheel' ? 'Spin the Grand Wheel' : ud.kind==='shop' ? 'Open the Shop' : ud.kind==='classic' ? 'Go to Classic FELT' : ud.kind==='door'||ud.kind==='private' ? 'Enter '+(ud.label||'the room') : ud.kind==='ng' && typeof NG_NAMES!=='undefined' ? 'Play '+NG_NAMES[ud.game] : 'Play '+(CZ_NAMES[ud.game]||(ud.game==='roulette'?'Roulette':ud.game==='slots'?'Slots':'here'));
+  var GG = CP.me && CP.me.gifts, what = ud.kind==='seat' ? 'Sit down' : ud.kind==='invite' ? 'Invite friends · +'+fmt(((CP.me&&CP.me.refer)||{}).bonus||2500)+' each' : ud.kind==='gifts' ? (GG && GG.day<0 ? 'Holiday gifts unlock Monday' : 'Open a holiday gift') : ud.kind==='wheel' ? 'Spin the Grand Wheel' : ud.kind==='shop' ? 'Open the Shop' : ud.kind==='classic' ? 'Go to Classic FELT' : ud.kind==='door'||ud.kind==='private' ? 'Enter '+(ud.label||'the room') : ud.kind==='ng' && typeof NG_NAMES!=='undefined' ? 'Play '+NG_NAMES[ud.game] : 'Play '+(CZ_NAMES[ud.game]||(ud.game==='roulette'?'Roulette':ud.game==='slots'?'Slots':'here'));
   el.innerHTML = (czTouch()?'':'<kbd>E</kbd>')+esc(what); el.className='cznear on';
 }
 function czStickInit(){
@@ -6834,9 +7057,32 @@ function czStickInit(){
   function up(e){ if(e.pointerId!==id) return; id = null; knob.style.transform = ''; C.setStick(0, 0); }
   el.addEventListener('pointerup', up); el.addEventListener('pointercancel', up);
 }
+// golden chips hidden around the casino: walking into one picks it up
+function czTreasure(i){
+  var C = window.FELT_CASINO; if(!CP.me){ if(C) C.treasureTaken(i, false); return; }
+  cCall('comp.treasure', {i:i}).then(function(r){
+    if(C) C.treasureTaken(i, true); sound('win');
+    if(CP.me){ CP.me.player.bank = r.bank; var T = CP.me.treasure; if(T){ T.found = (T.found||[]).concat(i); } }
+    toast('Golden chip! +'+fmt(r.pay)+' chips · '+r.found+' of '+r.of+' found today'); czTop();
+  }).catch(function(){ if(C) C.treasureTaken(i, true); });
+}
+// quick travel: a short list of places; picking one puts you right there
+var CZ_GO = [['holdem',"Hold'em"],['blackjack','Blackjack'],['inbetween','In-Between'],['highlimit','High Limit'],['slots','Slots'],['roulette','Roulette'],['craps','Craps'],['wheel','Grand Wheel'],['bar','The bar'],['chill','Chill Rooms'],['darts','Darts'],['shop','Shop'],['lounge','Lounge'],['tree','Holiday tree']];
+function czGoMenu(open){
+  var m = $('czGoMenu'); if(!m) return; var on = open==null ? !m.classList.contains('on') : open;
+  if(on){ m.innerHTML = '<b>Go to</b>'+CZ_GO.map(function(g){ return '<button data-cz="goto" data-k="'+g[0]+'">'+esc(g[1])+'</button>'; }).join(''); }
+  m.className = 'czgomenu'+(on?' on':'');
+}
+function czGoTo(k){
+  var C = window.FELT_CASINO; czGoMenu(false); if(!C || !C.goTo) return;
+  if(C.goTo(k)){ var f = $('czFlash'); if(!f){ f = document.createElement('div'); f.id='czFlash'; f.className='czflash'; document.body.appendChild(f); } f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); sound('flip'); czHint(); }
+}
+function czGoPaint(){ var el = $('czGo'); if(!el) return; var on = !(CZ.sheet || CP.modal) && !!(window.FELT_CASINO && window.FELT_CASINO.v5); el.className = 'czgo'+(on?' on':''); if(!on) czGoMenu(false); }
 function czPropPaint(){
+  czGoPaint();
   var el = $('czProp'); if(!el) return;
   var id = CP.me && CP.me.look && CP.me.look.hand, it = id && window.FELT_SHOP.BY[id];
+  funPrankPaint();
   if(CZ.sheet || CP.modal || !CP.me){ el.className = 'czprop'; return; }
   if(!it){ var g = ICO.s_hand+'<span>Get props</span>'; if(el._h!==g){ el._h = g; el.innerHTML = g; } el.className = 'czprop on get'; return; }
   var h = (czTouch()?'':'<kbd>F</kbd>')+ICO.s_hand+'<span>'+esc(it.verb||'Use')+'</span>';
@@ -6873,6 +7119,7 @@ function czTop(){
 // guests on the floor: a busy casino when only a few friends are on, thinning out as real players fill it (about 120 down to 30)
 function czCrowdFor(n){ n = Math.max(1, n||1); var c = Math.max(10, Math.min(110, 115 - n*5)); return czLite() ? Math.min(c, 35) : c; }   // 1 online: 110 guests, 10: 65, 20: 15, 21+: 10
 function czPick(ud){
+  if(ud.kind==='seat'){ czHover(null); czHint(); return; }   // sitting on a sofa: nothing to open, move to get up
   CZ.sel = ud; czHover(null);
   var C = window.FELT_CASINO; if(C) C.hold();
   if(ud.kind==='classic'){ czClassic(); return; }
@@ -6891,7 +7138,7 @@ function czPick(ud){
   if(ud.kind==='shop'){ czShop(); return; }
   if(ud.game==='slots'){ CZ.sheet=null; SL.fun=false; SL.res=null; CP.modal='slots'; CP.err=''; cRenderModal(); czHint(); return; }
   if(ud.game==='craps'){ CZ.sheet=null; crOpen(false); czHint(); return; }
-  if(ud.kind==='ng'){ ngOpen(ud.game); return; }
+  if(ud.kind==='ng'){ ngOpen(ud.game, ud.theme); return; }
   if(ud.game==='roulette'){ CZ.sheet=null; RLT.fun=false; RLT.res=null; CP.modal='roulette'; CP.err=''; cRenderModal(); czHint(); return; }
   CF.game = ud.game; CF.buyin = 0; if(ud.code && ud.stakes!=null) CF.stakes = ud.stakes; else if(CF.stakes==null) CF.stakes = 0;
   CZ.sheet = 'game'; CP.err=''; czRender();
@@ -6946,14 +7193,18 @@ function czSheet(){
     h += '</div><div class="cbtns"><button class="btn ghost" data-cz="back">Back to the floor</button></div>';
   } else if(s==='game'){
     var ud = CZ.sel||{}, g = CF.game, p = CP.me.player, n = g==='poker' ? C_POKER.length : g==='inbetween' ? C_IB.length : C_BJ.length; if(CF.stakes>=n) CF.stakes=0;
+    // the High Limit salon upstairs plays poker at 100/200 and up and blackjack at 250 and up; the floor tables play below that
+    var HIK = (g==='poker'||g==='blackjack') && window.FELT_CASINO && window.FELT_CASINO.v5 ? 4 : 0, k0 = 0, k1 = n;
+    if(HIK && !ud.code){ if(ud.hi){ k0 = Math.min(HIK, n-1); } else { k1 = Math.min(HIK, n); } if(CF.stakes<k0) CF.stakes=k0; if(CF.stakes>=k1) CF.stakes=k1-1; }
     var S = cStakes(g, CF.stakes);
     if(!CF.buyin || CF.buyin<S.minBuy || CF.buyin>S.maxBuy) CF.buyin = Math.min(S.def, Math.max(S.minBuy, Math.min(S.maxBuy, p.bank)));
     h += '<div class="czkick">'+(ud.code?'<span class="livedot"></span> Live table':'Competitive')+'</div><h3>'+CZ_NAMES[g]+'</h3>'+err;
     if(ud.code) h += '<p class="hint">Sit with '+esc(ud.host||'the players')+' at <b>'+esc(S.label)+'</b>. Whatever you have when you leave goes back to your bank.</p>';
     else {
       h += '<div class="fld"><label for="czStakes">Stakes</label><select id="czStakes">';
-      for(var k=0;k<n;k++){ var Sk = cStakes(g,k); h += '<option value="'+k+'"'+(k===CF.stakes?' selected':'')+(Sk.minBuy>p.bank?' disabled':'')+'>'+Sk.label+'</option>'; }
+      for(var k=k0;k<k1;k++){ var Sk = cStakes(g,k); h += '<option value="'+k+'"'+(k===CF.stakes?' selected':'')+(Sk.minBuy>p.bank?' disabled':'')+'>'+Sk.label+'</option>'; }
       h += '</select></div>';
+      if(HIK) h += '<p class="hint">'+(ud.hi ? 'High Limit salon: executive tables for the biggest stakes in the house.' : 'Want bigger stakes? The High Limit salon is upstairs on the left.')+'</p>';
     }
     var can = p.bank >= S.minBuy;
     h += '<div class="fld"><label for="czBuy">Bring <b class="cgold" id="czBuyV">'+fmt(CF.buyin)+'</b> <span class="dim">of '+fmt(S.minBuy)+'–'+fmt(S.maxBuy)+'</span></label><input id="czBuy" type="range" min="'+S.minBuy+'" max="'+Math.max(S.minBuy, Math.min(S.maxBuy, p.bank))+'" step="'+(S.minBuy/20)+'" value="'+CF.buyin+'"'+(can?'':' disabled')+'></div>';
@@ -7114,21 +7365,27 @@ function czShopHTML(err){
   (me.owned||[]).forEach(function(id){ owned[id]=1; });
   var h = '<div class="czkick">Boutique</div><h3>Your character</h3>'+err;
   var mine = SH.ITEMS.filter(function(it){ return owned[it.id]; });
-  h += '<div class="seg czshoptabs">'+(mine.length?'<button data-czs="mine" class="'+(tab==='mine'?'on':'')+'">Mine · '+mine.length+'</button>':'')+SH.SLOTS.map(function(sl){ return '<button data-czs="'+sl.key+'" class="'+(tab===sl.key?'on':'')+'">'+sl.name+'</button>'; }).join('')+'</div>';
+  h += '<div class="seg czshoptabs"><button data-czs="week" class="'+(tab==='week'?'on':'')+'">Featured</button>'+(mine.length?'<button data-czs="mine" class="'+(tab==='mine'?'on':'')+'">Mine · '+mine.length+'</button>':'')+SH.SLOTS.map(function(sl){ return '<button data-czs="'+sl.key+'" class="'+(tab===sl.key?'on':'')+'">'+sl.name+'</button>'; }).join('')+'<button data-czs="prank" class="'+(tab==='prank'?'on':'')+'">Pranks</button></div>';
+  if(tab==='prank') return h + funPrankShop();
+  var WK = SH.weekly(), wkIds = WK.sale.concat(WK.drop ? [WK.drop] : []);
+  if(tab==='week') h += funWeekHead(WK);
+  if(tab==='mine') h += funMineTools();
   h += '<div class="czitems">';
-  if(tab!=='body' && tab!=='mine') h += '<button class="czit'+(!pv[tab]?' on':'')+'" data-czi=""><i class="czsw none"></i><b>None</b><small>&nbsp;</small></button>';
+  if(tab!=='body' && tab!=='mine' && tab!=='week') h += '<button class="czit'+(!pv[tab]?' on':'')+'" data-czi=""><i class="czsw none"></i><b>None</b><small>&nbsp;</small></button>';
   if(tab==='mine' && !mine.length) h += '<p class="hint">Things you buy or get from gifts show up here.</p>';
-  SH.ITEMS.filter(function(it){ return tab==='mine' ? owned[it.id] : it.slot===tab && (!it.gift || owned[it.id]); }).forEach(function(it){
-    var sl = it.slot, have = (!it.price && !it.gift) || owned[it.id], wearing = me.look && me.look[sl]===it.id;
-    h += '<button class="czit'+(pv[sl]===it.id?' on':'')+(have?'':' lock')+'" data-czi="'+it.id+'">'+czSwatch(it)+'<b>'+esc(it.name)+'</b><small>'+(wearing?(sl==='hand'?'In hand':'Wearing'):it.gift?'Holiday gift':have?(it.price?'Owned':'Free'):ICO.chip+fmt(it.price))+'</small></button>';
+  SH.ITEMS.filter(function(it){ return tab==='mine' ? owned[it.id] : tab==='week' ? wkIds.indexOf(it.id)>=0 : it.slot===tab && (!it.gift || owned[it.id] || it.ach) && (!it.drop || owned[it.id]); }).forEach(function(it){
+    var sl = it.slot, have = (!it.price && !it.gift) || owned[it.id], wearing = me.look && me.look[sl]===it.id, pr = SH.priceOf(it);
+    h += '<button class="czit'+(pv[sl]===it.id?' on':'')+(have?'':' lock')+(FUNW.has(it.id)?' wish':'')+'" data-czi="'+it.id+'">'+czSwatch(it)+(it.drop&&!have?'<em class="czdrop">Limited</em>':pr<it.price&&!have?'<em class="czsale">-'+WK.off+'%</em>':'')+'<b>'+esc(it.name)+'</b><small>'+(wearing?(sl==='hand'?'In hand':'Wearing'):it.ach?(have?'Earned':esc(it.ach.label)):it.gift?'Holiday gift':have?(it.price?'Owned':'Free'):ICO.chip+(pr<it.price?'<s>'+fmt(it.price)+'</s> ':'')+fmt(pr))+'</small></button>';
   });
   h += '</div>';
-  if(tab==='hand') h += '<p class="fine">Hold a prop and use it in the casino with F or the button at the bottom, or at a table with the spark button.</p>';
+  if(tab==='hand') h += '<p class="fine">Hold a prop and use it in the casino with F or the button at the bottom, or at a table with the spark button. Everyone nearby sees it.</p>';
+  if(tab==='trail') h += '<p class="fine">A trail follows you while you walk the casino floor. Everyone sees it.</p>';
   // what the main button does depends on what you're previewing
   var want = null; SH.SLOTS.forEach(function(sl){ var id = pv[sl.key]; if(id && SH.BY[id] && SH.BY[id].price && !owned[id]) want = SH.BY[id]; });
   var changed = JSON.stringify(SH.cleanLook(pv, me.owned, me.player.id)) !== JSON.stringify(me.look);
   h += '<div class="cbtns czshopbar">';
-  if(want) h += '<button class="btn gold" data-cz="buy" data-id="'+want.id+'"'+(me.player.bank<want.price||CP.busy?' disabled':'')+'>Buy '+esc(want.name)+' · '+fmt(want.price)+'</button>';
+  if(want && !SH.forSale(want)) want = null;
+  if(want) h += '<button class="btn gold" data-cz="buy" data-id="'+want.id+'"'+(me.player.bank<SH.priceOf(want)||CP.busy?' disabled':'')+'>Buy '+esc(want.name)+' · '+fmt(SH.priceOf(want))+'</button>'+funWantBtns(want);
   else if(changed) h += '<button class="btn gold" data-cz="wear"'+(CP.busy?' disabled':'')+'>Wear this look</button>';
   h += '<button class="btn ghost" data-cz="shuffle" title="Mix things you own into a random look">'+ICO.dice+'Surprise me</button>';
   h += '<button class="btn ghost" data-cz="back">Done</button></div>';
@@ -7146,7 +7403,7 @@ var PROP_SVG = {
 };
 function czSwatch(it){
   if(it.slot==='body') return '<i class="czsw" style="background:'+it.col+(it.metal?';background:linear-gradient(135deg,#fff3c4,#e9bd55 45%,#8a6420)':'')+(it.glow?';box-shadow:0 0 12px '+it.col:'')+'"></i>';
-  if(it.slot==='hand' && PROP_SVG[it.id]) return '<i class="czsw ic-hand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+PROP_SVG[it.id]+'</svg></i>';
+  if(PROP_SVG[it.id]) return '<i class="czsw ic-hand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+PROP_SVG[it.id]+'</svg></i>';
   return '<i class="czsw ic-'+it.slot+'">'+(ICO['s_'+it.slot]||'')+'</i>';
 }
 function czBuy(id){
@@ -7175,12 +7432,14 @@ document.addEventListener('click', function(e){
   var t = e.target.closest && e.target.closest('[data-cz],[data-czt],[data-czs],[data-czi]'); if(!t) return;
   if(t.hasAttribute('data-czt')){ var k = t.getAttribute('data-czt'); czSetTheme(k); if(CP.modal==='whatsnew'){ CP.modal=null; cRenderModal(); toast(CZ_THEMES.filter(function(x){ return x[0]===k; })[0][1]+'. You can change it in the menu.'); } else czSheet(); return; }
   if(t.hasAttribute('data-czs')){ CZ.shopTab = t.getAttribute('data-czs'); czSheet(); return; }
-  if(t.hasAttribute('data-czi')){ var id = t.getAttribute('data-czi') || null; if(!CZ.preview) CZ.preview = {}; var slot = id ? (window.FELT_SHOP.BY[id]||{}).slot : CZ.shopTab; if(CZ.shopTab==='mine' && id && CZ.preview[slot]===id && slot!=='body'){ CZ.preview[slot] = null; sound('flip'); czSheet(); czMe(); return; } CZ.preview[slot] = id; if(slot==='body' && !id) return; sound('flip'); czSheet(); czMe(); return; }
+  if(t.hasAttribute('data-czi')){ var id = t.getAttribute('data-czi') || null; if(id && (window.FELT_SHOP.BY[id]||{}).slot==='prank'){ FUN.sel = id; sound('flip'); czSheet(); return; } if(!CZ.preview) CZ.preview = {}; var slot = id ? (window.FELT_SHOP.BY[id]||{}).slot : CZ.shopTab; if(CZ.shopTab==='mine' && id && CZ.preview[slot]===id && slot!=='body'){ CZ.preview[slot] = null; sound('flip'); czSheet(); czMe(); return; } CZ.preview[slot] = id; if(slot==='body' && !id) return; sound('flip'); czSheet(); czMe(); return; }
   var c = t.getAttribute('data-cz'); e.preventDefault();
   if(c==='back'){ czBack(); return; }
   if(c==='drink'){ var Cd = window.FELT_CASINO, nm = Cd && Cd.orderDrink(t.getAttribute('data-d')); if(nm){ toast('Cheers! One '+nm+', on the house.'); sound('chip'); } CZ.sheet=null; czRender(); var Cg = window.FELT_CASINO; if(Cg) Cg.goHome(); return; }
   if(c==='near'){ var C0 = window.FELT_CASINO; if(C0) C0.useNear(); return; }
   if(c==='fnjoin'){ czFnJoin(); return; }
+  if(c==='go'){ czGoMenu(); return; }
+  if(c==='goto'){ czGoTo(t.getAttribute('data-k')); return; }
   if(c==='prop'){ var Cp = window.FELT_CASINO; if(!(CP.me && CP.me.look && CP.me.look.hand)){ if(CP.me){ CZ.shopTab='hand'; czShop(); } return; } if(Cp && Cp.useProp) Cp.useProp(); return; }
   if(c==='fnx'){ CZFN = null; czFnPaint(); return; }
   if(c==='menu'){ if(CZ.sheet==='shop') czBack(); CZ.sheet = CZ.sheet==='menu' ? null : 'menu'; czRender(); return; }
@@ -7230,6 +7489,11 @@ document.addEventListener('click', function(e){
   if(c==='shuffle'){ CZ.preview = czRandomLook(); sound('chip'); czSheet(); return; }
 });
 document.addEventListener('keydown', function(e){ if(e.key==='Escape' && czIsOn() && CZ.sheet && !CP.modal) czBack(); });
+document.addEventListener('keydown', function(e){
+  if(!czIsOn() || CZ.sheet || CP.modal || e.ctrlKey || e.metaKey || e.altKey) return; var tg = e.target && e.target.tagName; if(tg==='INPUT' || tg==='TEXTAREA' || tg==='SELECT') return;
+  var m = $('czGoMenu'); if((e.key==='t'||e.key==='T') && window.FELT_CASINO && window.FELT_CASINO.v5){ czGoMenu(); e.preventDefault(); return; }
+  if(m && m.classList.contains('on') && e.key==='Escape') czGoMenu(false);
+});
 setInterval(function(){ if(czIsOn() && CP.me){ czTop(); if(CZ.sheet==='wheel' && !(CP.spin && CP.spin.going)) czSheet(); } }, 30000);
 
 /* ================= ROULETTE (single zero) =================
@@ -7859,15 +8123,15 @@ var NG = { game: null, busy: false, chip: 100, stake: 100, err: '',
   sc: { id: 'lucky', t: null, left: 9, done: false },
   cr: { st: null, off: 0, amt: 100, auto: 2, mine: null, paid: null } };
 window.NG = NG;   // read-only test hook
-var NG_NAMES = { baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Video Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Crash' };
-var NG_BLURB = { baccarat: 'Player, Banker or Tie · 8 decks', sicbo: 'Three dice · Big, Small, totals and triples', vpoker: 'Jacks or Better · full-pay 9/6', keno: 'Pick up to 10 of 80 · 20 balls drawn', hilo: 'Higher or lower · cash out any time', plinko: 'Drop chips down the pegs', six: 'Pay to spin · Big Six wheel', scratch: 'Instant scratch tickets', crash: 'Cash out before it crashes · everyone plays the same round' };
+var NG_NAMES = { baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Video Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Crash', vslot: 'Video Slots' };
+var NG_BLURB = { baccarat: 'Player, Banker or Tie · 8 decks', sicbo: 'Three dice · Big, Small, totals and triples', vpoker: 'Jacks or Better · full-pay 9/6', keno: 'Pick up to 10 of 80 · 20 balls drawn', hilo: 'Higher or lower · cash out any time', plinko: 'Drop chips down the pegs', six: 'Pay to spin · Big Six wheel', scratch: 'Instant scratch tickets', crash: 'Cash out before it crashes · everyone plays the same round', vslot: '5 reels · 20 lines · free spins · casino-wide megapot' };
 function ngBank(){ return CP.me ? CP.me.player.bank : 0; }
 function ngSetBank(b){ if(CP.me && b!=null){ CP.me.player.bank = b; if(typeof czTop==='function') czTop(); } }
 function ngRefresh(){ cCall('comp.me').then(cGotMe).catch(function(){}); }
 function ngK(v){ return v>=1e9 ? (v/1e9).toFixed(v%1e9?1:0)+'B' : v>=1e6 ? (v/1e6).toFixed(v%1e6?1:0)+'M' : v>=1000 ? (v/1000)+'K' : String(v); }
-function ngOpen(game){
+function ngOpen(game, theme){
   if(!CP.me){ if(typeof CZ!=='undefined'){ CZ.sheet='auth'; CP.err=''; czRender(); } return; }
-  NG.game = game; NG.err = ''; NG.busy = false; CP.err=''; CP.modal = 'ng';
+  NG.game = game; NG.err = ''; if(game==='vslot' && theme && VS_THEMES[theme]) NG.vs.theme = theme; NG.busy = false; CP.err=''; CP.modal = 'ng';
   if(typeof CZ!=='undefined') CZ.sheet = null;
   cRenderModal(); if(typeof czHint==='function') czHint();
   if(game==='vpoker') cCall('g.vpoker', {act:'peek'}).then(function(r){ if(r.hand){ NG.vp.hand = r.hand; NG.vp.bet = r.bet; NG.vp.phase = 'draw'; NG.vp.hold=[0,0,0,0,0]; NG.vp.res=null; ngR(); } }).catch(function(){});
@@ -7896,7 +8160,7 @@ function ngCelebrate(net, title, sub){ if(net <= 0) return; sound('win'); if(net
 function ngHTML(err){
   var g = NG.game, h = '<div class="ngtop"><div><div class="ngkick">FELT CASINO</div><h3>'+NG_NAMES[g]+'</h3><div class="ngsub">'+NG_BLURB[g]+'</div></div><div class="ngbank"><small>BANK</small><b>'+fmt(ngBank())+'</b></div></div>';
   if(NG.err) h += '<div class="err">'+esc(NG.err)+'</div>'; else if(err) h += err;
-  h += ({ baccarat: bacHTML, sicbo: sbHTML, vpoker: vpHTML, keno: kenoHTML, hilo: hiloHTML, plinko: plHTML, six: sixHTML, scratch: scHTML, crash: crHTML2 })[g]();
+  h += ({ baccarat: bacHTML, sicbo: sbHTML, vpoker: vpHTML, keno: kenoHTML, hilo: hiloHTML, plinko: plHTML, six: sixHTML, scratch: scHTML, crash: crHTML2, vslot: vsHTML })[g]();
   return h;
 }
 
@@ -8234,12 +8498,68 @@ function crPaid(r){ var C = NG.cr; if(C.paid && C.paid.id === (C.st && C.st.id))
     if(N.onConnect) N.onConnect(function(){ if(NG.watching) setTimeout(function(){ ngCrashWatch(true); }, 400); }); })();
 })();
 
+/* ---------------- Video slots (4 themes, same fair maths) + casino-wide MEGAPOT ---------------- */
+var VS_THEMES = {
+  pharaoh: { name: 'Golden Pharaoh', sym: { H1: ['☥','Ankh','#f4c95d','#7a4b0c'], H2: ['▲','Pyramid','#e7b562','#6b3d10'], H3: ['☼','Sun Disc','#ffd27a','#8a5208'], H4: ['✶','Scarab','#4fd1b5','#0d4f45'], W: ['WILD','Pharaoh','#ffe39a','#8b6510'], B: ['BONUS','Tomb','#c6a1ff','#3f2477'] } },
+  neon: { name: 'Neon Nights', sym: { H1: ['♛','Crown','#ff7ad9','#5d0f4a'], H2: ['◆','Diamond','#7af0ff','#0b4a5a'], H3: ['★','Star','#ffe66b','#5c4a08'], H4: ['●','Disco','#9b8cff','#2c2470'], W: ['WILD','Neon','#ff4fb3','#4d0835'], B: ['BONUS','Club','#57ffa6','#0c4f2b'] } },
+  pirate: { name: "Pirate's Felt", sym: { H1: ['⚓','Anchor','#ffd36b','#5a3a0a'], H2: ['✦','Compass','#7fd6ff','#0e3d5c'], H3: ['⛵','Ship','#f1e3c0','#5a4a2a'], H4: ['◈','Doubloon','#f6b04a','#5c3305'], W: ['WILD','Captain','#ff8f6b','#5a1d0c'], B: ['BONUS','Map','#e8d39a','#5c4a18'] } },
+  classic: { name: 'Diamond Classic', sym: { H1: ['◆','Diamond','#9fe7ff','#123f5a'], H2: ['BAR','Triple','#ff6b6b','#5a1010'], H3: ['♣','Club','#7dff9e','#0f4a22'], H4: ['♥','Heart','#ff8fb1','#5a1030'], W: ['WILD','Wild','#ffd86b','#6b4a08'], B: ['BONUS','Bell','#ffbf5e','#5c3405'] } } };
+var VS_ROYAL = { '10': '#7aa7ff', J: '#7affc8', Q: '#ff9ad5', K: '#ffd36b', A: '#ff8a6b' };
+NG.vs = { theme: 'pharaoh', bet: 100, res: null, i: 0, stopped: 5, total: 0, pot: 0, potShow: 0, last: null, timers: [] };
+function vsTile(s, cls){ var T = VS_THEMES[NG.vs.theme].sym;
+  if(s==='7') return '<div class="vst s7 '+(cls||'')+'"><b>7</b><small>MEGA</small></div>';
+  if(VS_ROYAL[s]) return '<div class="vst roy '+(cls||'')+'" style="--c:'+VS_ROYAL[s]+'"><b>'+s+'</b></div>';
+  var d = T[s]; return '<div class="vst hi s'+s+' '+(cls||'')+'" style="--c:'+d[2]+';--d:'+d[3]+'"><b'+(d[0].length>2?' class="word"':'')+'>'+d[0]+'</b><small>'+d[1]+'</small></div>'; }
+function vsRand(){ var S = GM.VS.SYMS; return S[Math.floor(Math.random()*S.length)]; }
+function vsHTML(){
+  var V = NG.vs, sp = V.res ? V.res.spins[V.i] : null, h = '';
+  h += '<div class="vstabs">'+Object.keys(VS_THEMES).map(function(k){ return '<button class="'+(V.theme===k?'on':'')+'" data-ngvt="'+k+'"'+(NG.busy?' disabled':'')+'>'+VS_THEMES[k].name+'</button>'; }).join('')+'</div>';
+  h += '<div class="vsmega"><small>CASINO-WIDE MEGAPOT</small><b id="vsPot">'+fmt(Math.floor(V.potShow||V.pot))+'</b><span>Five 7s on a line wins it · bet '+fmt(GM.VS.FULL)+'+ for the whole pot</span></div>';
+  var hits = {}; if(sp && V.stopped>=5) sp.lines.forEach(function(l){ var L = GM.VS.LINES[l.i]; for(var r=0;r<l.n;r++) hits[r+'_'+L[r]] = 1; });
+  h += '<div class="vsreels th-'+V.theme+(sp&&sp.free?' free':'')+'">';
+  for(var r=0;r<5;r++){ h += '<div class="vsr'+(r>=V.stopped?' spin':'')+'">';
+    if(r>=V.stopped){ h += '<div class="vsstrip">'; for(var k=0;k<9;k++) h += vsTile(vsRand()); h += '</div>'; }
+    else for(var w=0;w<3;w++){ var s = sp ? sp.grid[r][w] : ['A','H1','K','W','Q'][(r+w)%5]; h += vsTile(s, hits[r+'_'+w]?'hit':(sp&&V.stopped>=5&&sp.lines.length?'dim':'')); }
+    h += '</div>'; }
+  if(sp && V.stopped>=5 && sp.lines.length){ h += '<svg class="vslines" viewBox="0 0 500 300" preserveAspectRatio="none">'+sp.lines.map(function(l, n){ var L = GM.VS.LINES[l.i]; return '<polyline style="animation-delay:'+(n*0.35)+'s" points="'+L.slice(0, l.n).map(function(row, c){ return (c*100+50)+','+(row*100+50); }).join(' ')+'"/>'; }).join('')+'</svg>'; }
+  h += '</div>';
+  var msg = '';
+  if(V.res){ var R = V.res, nf = R.spins.length - 1;
+    if(V.stopped<5) msg = sp.free ? 'Free spin '+V.i+' of '+nf : 'Spinning…';
+    else if(V.i < R.spins.length-1) msg = sp.add ? '<b class="g">'+sp.scat+' BONUS · '+sp.add+' free spins!</b>' : (sp.win ? '+'+fmt(sp.win) : '&nbsp;');
+    else { var net = R.back + R.mega - R.bet;
+      msg = R.mega ? '<b class="g">MEGAPOT! +'+fmt(R.mega)+'</b>' : R.back ? '<b class="g">Won '+fmt(R.back)+'</b>'+(nf?' · '+nf+' free spins':'')+(R.boost?' · Lucky 10 ×'+R.boost:'') : 'No win. Spin again.'; } }
+  h += '<div class="vsmsg">'+(msg||'20 lines · 3+ BONUS anywhere = free spins · WILD on reels 1-3')+'</div>';
+  h += '<div class="vsbets">'+GM.VS.BETS.map(function(b){ return '<button class="'+(V.bet===b?'on':'')+'" data-ngvsb="'+b+'"'+(NG.busy||b>ngBank()?' disabled':'')+'>'+ngK(b)+'</button>'; }).join('')+'</div>';
+  h += '<div class="cbtns"><button class="btn gold" data-ng="vsspin"'+(NG.busy||V.bet>ngBank()?' disabled':'')+'>Spin · '+fmt(V.bet)+'</button><button class="btn ghost" data-ng="vspay"'+(NG.busy?' disabled':'')+'>Pays</button></div>';
+  if(V.pays) h += vsPays();
+  if(V.last) h += '<div class="fine">Last MEGAPOT: '+esc(V.last.name)+' won '+fmt(V.last.win)+'</div>';
+  return h;
+}
+function vsPays(){ var P = GM.VS.PAY, lb = NG.vs.bet/20, row = function(s){ return '<div class="vsprow">'+vsTile(s,'sm')+'<span>'+P[s].map(function(x, i){ return (i+3)+'× '+fmt(Math.floor(x*lb)); }).join(' · ')+'</span></div>'; };
+  return '<div class="vspays">'+['W','H1','H2','H3','H4','A','K','Q','J','10'].map(row).join('')+'<div class="vsprow">'+vsTile('B','sm')+'<span>3 = '+fmt(NG.vs.bet*2)+' + 8 free · 4 = '+fmt(NG.vs.bet*10)+' + 12 free · 5 = '+fmt(NG.vs.bet*50)+' + 20 free</span></div><div class="vsprow">'+vsTile('7','sm')+'<span>3× '+fmt(Math.floor(P['7'][0]*lb))+' · 4× '+fmt(Math.floor(P['7'][1]*lb))+' · 5× = the MEGAPOT ('+Math.round(GM.vsMegaShare(NG.vs.bet)*100)+'% at this bet)</span></div><div class="fine">Wins pay left to right on 20 lines. Line wins are per line bet ('+fmt(lb)+'). About 93% back plus the megapot.</div></div>'; }
+function vsSpin(){ var V = NG.vs; if(NG.busy) return; NG.busy = true; NG.err = ''; V.res = null; V.i = 0; V.stopped = 0; V.pays = false; ngR(); sound('chips');
+  cCall('g.vslot', {bet:V.bet}).then(function(r){ V.res = r; V.pot = r.pot; ngSetBank(r.bank - r.back - r.mega); vsRun(0); }).catch(function(e){ V.stopped = 5; ngFail(e); }); }
+function vsRun(i){ var V = NG.vs, R = V.res; V.i = i; V.stopped = 0; ngR();
+  var delay = i ? 320 : 520; for(var r=0;r<5;r++) (function(r){ setTimeout(function(){ if(V.res!==R) return; V.stopped = r+1; sound('turn'); ngR(); if(r===4) vsLanded(i); }, delay + r*(i?150:230)); })(r); }
+function vsLanded(i){ var V = NG.vs, R = V.res, sp = R.spins[i];
+  if(sp.win) sound(sp.win >= R.bet*5 ? 'win' : 'chip');
+  if(i < R.spins.length-1){ setTimeout(function(){ if(V.res===R) vsRun(i+1); }, sp.add ? 1900 : sp.win ? 1100 : 600); return; }
+  NG.busy = false; ngSetBank(R.bank); ngR(); ngRefresh();
+  if(R.mega) ngCelebrate(R.mega, 'MEGAPOT', '+'+fmt(R.mega)); else ngCelebrate(R.back - R.bet, VS_THEMES[V.theme].name, '+'+fmt(R.back - R.bet)); }
+(function vsTicker(){ var V = NG.vs; if(V.potShow < V.pot) V.potShow = Math.min(V.pot, V.potShow + Math.max(1, (V.pot - V.potShow)/20)); else V.potShow = V.pot;
+  var el = document.getElementById('vsPot'); if(el) el.textContent = fmt(Math.floor(V.potShow)); setTimeout(vsTicker, 60); })();
+(function vsHook(){ var tries = 0; (function hook(){ var N = window.FELT_NET; if(!N || !N.on){ if(++tries < 200) setTimeout(hook, 250); return; }
+  N.on('g.megapot', function(m){ if(!m) return; NG.vs.pot = m.pot; if(!NG.vs.potShow) NG.vs.potShow = m.pot; if(m.hit) NG.vs.last = m.hit; window.FELT_MEGAPOT = NG.vs.pot; });
+  var get = function(){ cCall('g.megapot').then(function(m){ NG.vs.pot = m.pot; NG.vs.potShow = NG.vs.potShow || m.pot; NG.vs.last = m.last; window.FELT_MEGAPOT = m.pot; }).catch(function(){}); };
+  if(N.onConnect) N.onConnect(function(){ setTimeout(get, 300); }); setTimeout(get, 1500); })(); })();
+
 /* ---------------- one animation loop for the canvas games ---------------- */
 (function ngLoop(){ try{ if(CP.modal==='ng'){ if(NG.game==='plinko') plDraw(); else if(NG.game==='crash') crDraw(); } }catch(e){} requestAnimationFrame(ngLoop); })();
 
 /* ---------------- input ---------------- */
 document.addEventListener('click', function(e){
-  var t = e.target.closest && e.target.closest('[data-ng],[data-ngchip],[data-ngb],[data-ngs],[data-ngh],[data-ngvb],[data-ngk],[data-ngpr],[data-ngpk],[data-ngw],[data-ngsc],[data-ngbuy],[data-ngst]'); if(!t || CP.modal!=='ng' || t.disabled) return;
+  var t = e.target.closest && e.target.closest('[data-ng],[data-ngchip],[data-ngb],[data-ngs],[data-ngh],[data-ngvb],[data-ngk],[data-ngpr],[data-ngpk],[data-ngw],[data-ngsc],[data-ngbuy],[data-ngst],[data-ngvt],[data-ngvsb]'); if(!t || CP.modal!=='ng' || t.disabled) return;
   e.preventDefault(); NG.err = '';
   var a = function(n){ return t.getAttribute(n); };
   if(t.hasAttribute('data-ngchip')){ NG.chip = +a('data-ngchip'); ngR(); return; }
@@ -8254,6 +8574,8 @@ document.addEventListener('click', function(e){
   if(t.hasAttribute('data-ngpr')){ NG.pl.rows = +a('data-ngpr'); ngR(); return; }
   if(t.hasAttribute('data-ngpk')){ NG.pl.risk = a('data-ngpk'); ngR(); return; }
   if(t.hasAttribute('data-ngsc')){ NG.sc.id = a('data-ngsc'); NG.sc.t = null; NG.sc.done = false; ngR(); return; }
+  if(t.hasAttribute('data-ngvt')){ NG.vs.theme = a('data-ngvt'); sound('chip'); ngR(); return; }
+  if(t.hasAttribute('data-ngvsb')){ NG.vs.bet = +a('data-ngvsb'); ngR(); return; }
   if(t.hasAttribute('data-ngbuy')){ sixBuy(+a('data-ngbuy')); return; }
   var c = a('data-ng');
   if(c==='bacdeal') bacDeal(); else if(c==='bacclear'){ NG.bac.bets = {}; ngR(); }
@@ -8266,6 +8588,7 @@ document.addEventListener('click', function(e){
   else if(c==='sixspin') sixSpin(); else if(c==='sixclear'){ NG.six.bets = {}; ngR(); }
   else if(c==='sixgrand'){ CP.modal = null; cRenderModal(); if(typeof czPick==='function' && typeof CZ!=='undefined'){ CZ.sheet='wheel'; CP.spin=null; czRender(); } else { CP.modal='wheel'; CP.spin=null; cRenderModal(); } }
   else if(c==='scbuy') scBuy(); else if(c==='screveal'){ document.querySelectorAll('.scfoil').forEach(function(cv){ cv.style.transition='opacity .4s'; cv.style.opacity='0'; }); setTimeout(scDone, 420); }
+  else if(c==='vsspin') vsSpin(); else if(c==='vspay'){ NG.vs.pays = !NG.vs.pays; ngR(); }
   else if(c==='crbet') crBet(); else if(c==='crout') crOut();
 });
 document.addEventListener('change', function(e){ var t = e.target; if(!t || CP.modal!=='ng') return;
@@ -8277,6 +8600,7 @@ document.addEventListener('keydown', function(e){
   if(e.code==='Space'){ e.preventDefault();
     if(g==='vpoker'){ if(NG.busy) return; if(NG.vp.phase==='draw') vpDraw(); else if(NG.vp.bet<=ngBank()) vpDeal(); }
     else if(g==='plinko') plDrop();
+    else if(g==='vslot'){ if(!NG.busy && NG.vs.bet<=ngBank()) vsSpin(); }
     else if(g==='crash'){ var b = document.querySelector('[data-ng="crout"],[data-ng="crbet"]'); if(b && !b.disabled) b.click(); } }
   if(g==='vpoker' && NG.vp.phase==='draw' && !NG.busy && /^Digit[1-5]$/.test(e.code)){ var i = +e.code.slice(5) - 1; NG.vp.hold[i] = NG.vp.hold[i]?0:1; sound('chip'); ngR(); }
 });
@@ -8443,6 +8767,202 @@ function lvSaveCard(){ var p = LV.pdata; if(!p) return; var c = lvCard(p), a = d
 document.addEventListener('click', function(e){ var t = e.target.closest && e.target.closest('[data-lv]'); if(!t) return; var k = t.getAttribute('data-lv');
   if(k==='card') lvSaveCard(); if(k==='stream'){ var on = lvStream(!document.body.classList.contains('lvstream')); toast(on ? 'Streamer mode on: invite links and codes are blurred (hover to see), H hides your cards.' : 'Streamer mode off.'); if(LV.pdata) lvPaintProfile(); } });
 window.FELT_LIVE.stream = lvStream; window.FELT_LIVE.card = function(){ return LV.pdata ? lvCard(LV.pdata).toDataURL('image/png').length : 0; };
+
+// ---------- props everyone sees, trails, and pranks (the 3D side lives in casino-fun.js) ----------
+var FUN = { sel:null, pend:null, busy:false };
+try{ FUN.sel = localStorage.getItem('felt.prank'); }catch(e){}
+var PRANK_DESC = {
+  k_snow:'A quick snowball to the head. Everyone starts with 5 free.', k_water:'Splash! They drip for a few seconds.',
+  k_pie:'A cream pie right in the face. It slides off after a bit.', k_whoopee:'Slides under their feet. Pffft.',
+  k_stink:'A little green cloud and some flies follow them around.', k_glitter:'They sparkle for 25 seconds.',
+  k_clown:'Red nose, rainbow wig, big smile. Lasts 40 seconds.', k_shrink:'Zap! They walk around tiny for 20 seconds.',
+  k_chicken:'Comb, beak, wings and a lot of clucking for 30 seconds.'
+};
+function funAmmo(){ return (CP.me && CP.me.ammo) || {}; }
+function funSel(){
+  var a = funAmmo(), SH = window.FELT_SHOP; if(!SH) return null;
+  if(FUN.sel && SH.BY[FUN.sel] && a[FUN.sel]>0) return FUN.sel;
+  var ids = SH.ITEMS.filter(function(it){ return it.slot==='prank' && a[it.id]>0; });
+  return ids.length ? ids[0].id : null;
+}
+function funVerb(id, n){ var it = window.FELT_SHOP.BY[id]; return ((it && it.verb) || 'pranked {n}').replace('{n}', n); }
+// prop use goes through the server so everyone nearby sees the same coin flip
+function funPlayMine(id, r){ var C = window.FELT_CASINO; if(!C) return; var x = C.playProp('me', id, r); if(x && x.text) setTimeout(function(){ toast(x.text); }, x.delay||0); }
+function funPropUse(id){
+  if(!CP.me || !window.FELT_NET) return false;
+  if(FUN.pend) return true;
+  FUN.pend = { id:id, t:setTimeout(function(){ var p = FUN.pend; FUN.pend = null; if(p) funPlayMine(p.id, null); }, 1500) };
+  cCall('lobby.act', {kind:'prop', id:id}).catch(function(){ var p = FUN.pend; if(!p) return; clearTimeout(p.t); FUN.pend = null; funPlayMine(p.id, null); });
+  return true;
+}
+function funEmote(d){
+  var C = window.FELT_CASINO, myId = CP.me && CP.me.player && CP.me.player.id, mine = d.id === myId; if(!C) return;
+  if(d.kind==='prop'){
+    if(mine){ if(FUN.pend){ clearTimeout(FUN.pend.t); FUN.pend = null; } funPlayMine(d.prop, d.r); return; }
+    var r = C.playProp(d.id, d.prop, d.r); if(r && r.text) setTimeout(function(){ C.peerSay(d.id, r.text); }, r.delay||0);
+    return;
+  }
+  if(d.kind==='prank'){
+    var toMe = d.to === myId;
+    C.prankHit(mine ? 'me' : d.id, toMe ? 'me' : d.to, d.prank);
+    if(toMe) toast(d.name+' '+funVerb(d.prank, 'you')+'!');
+  }
+}
+// throwing: G, the Throw button, or Prank in the meet bar
+function funThrow(){
+  if(!CP.me) return; var C = window.FELT_CASINO; if(!C) return;
+  var sel = funSel(); if(!sel){ CZ.shopTab='prank'; czShop(); return; }
+  var tg = C.prankTarget(); if(!tg){ toast('Nobody close enough. Walk up to someone first.'); return; }
+  funThrowAt(sel, tg);
+}
+function funThrowAt(sel, tg){
+  if(FUN.busy || !sel || !tg) return; FUN.busy = true;
+  cCall('lobby.act', {kind:'prank', prank:sel, to:tg.to||null, guest:tg.guest||null}).then(function(r){
+    FUN.busy = false; if(CP.me && r && r.ammo) CP.me.ammo = r.ammo;
+    var C = window.FELT_CASINO, left = (r && r.ammo && r.ammo[sel]) || 0;
+    if(tg.guest && C) C.prankHit('me', {guest:tg.guest}, sel);
+    toast('You '+funVerb(sel, tg.name)+'! '+(left ? left+' left' : 'That was your last one'));
+    czPropPaint(); if(MEET.id) czMeetPaint();
+  }).catch(function(err){ FUN.busy = false; toast((err&&err.message)||'Couldn’t do that.'); });
+}
+function funMeetBtn(){ return funSel() ? '<button data-fun="meet">Prank</button>' : ''; }
+function funPrankPaint(){
+  var el = $('czPrank'); if(!el) return;
+  var sel = CP.me && funSel(), it = sel && window.FELT_SHOP.BY[sel];
+  if(!it || CZ.sheet || CP.modal){ el.className = 'czprop czprank'; return; }
+  var h = (czTouch()?'':'<kbd>G</kbd>')+'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+(PROP_SVG[sel]||'')+'</svg><span>'+esc(it.name)+' · '+funAmmo()[sel]+'</span>';
+  if(el._h!==h){ el._h = h; el.innerHTML = h; } el.className = 'czprop czprank on';
+}
+function funPrankShop(){
+  var SH = window.FELT_SHOP, a = funAmmo(), me = CP.me, sel = FUN.sel && SH.BY[FUN.sel] ? FUN.sel : (funSel() || 'k_snow'), it = SH.BY[sel];
+  var h = '<div class="czitems">';
+  SH.ITEMS.filter(function(x){ return x.slot==='prank'; }).forEach(function(x){
+    h += '<button class="czit'+(sel===x.id?' on':'')+'" data-czi="'+x.id+'">'+czSwatch(x)+'<b>'+esc(x.name)+'</b><small>'+(a[x.id] ? 'You have '+a[x.id] : x.pack+' for '+ICO.chip+fmt(x.price))+'</small></button>';
+  });
+  h += '</div><p class="fine"><b>'+esc(it.name)+'.</b> '+esc(PRANK_DESC[sel]||'')+' Walk up to someone and press G or tap Throw. Floor guests count too.</p>';
+  h += '<div class="cbtns czshopbar"><button class="btn gold" data-fun="buy" data-id="'+sel+'"'+(me.player.bank<it.price||CP.busy?' disabled':'')+'>Buy '+it.pack+' · '+fmt(it.price)+'</button><button class="btn ghost" data-cz="back">Done</button></div>';
+  h += '<label class="czpk"><input type="checkbox" data-fun="optin"'+(me.pranksOff?'':' checked')+'> Let other players prank me</label>';
+  h += '<p class="fine">Bank '+fmt(me.player.bank)+'. Pranks are harmless and wear off in seconds.</p>';
+  return h;
+}
+document.addEventListener('click', function(e){
+  var t = e.target.closest && e.target.closest('[data-fun]'); if(!t) return;
+  var k = t.getAttribute('data-fun');
+  if(k==='throw'){ e.preventDefault(); funThrow(); return; }
+  if(k==='meet'){ e.preventDefault(); if(MEET.id) funThrowAt(funSel(), {to:MEET.id, name:MEET.name}); return; }
+  if(k==='buy'){ e.preventDefault(); var id = t.getAttribute('data-id'); CP.busy = true; CP.err = ''; czSheet();
+    cCall('comp.buy', {id:id}).then(function(r){ CP.busy = false; cGotMe(r); FUN.sel = id; try{ localStorage.setItem('felt.prank', id); }catch(e2){} sound('win'); var it = window.FELT_SHOP.BY[id]; toast('+'+it.pack+' '+it.name.toLowerCase()+'. Press G near someone!'); czSheet(); czPropPaint(); })
+      .catch(function(err){ CP.busy = false; CP.err = (err&&err.message)||'Couldn’t buy that.'; czSheet(); });
+    return; }
+});
+document.addEventListener('change', function(e){
+  var t = e.target; if(!t || t.getAttribute('data-fun')!=='optin') return;
+  cCall('lobby.act', {kind:'pranks', off:!t.checked}).then(function(r){ cGotMe(r); toast(t.checked ? 'Pranks are on. Have fun!' : 'Nobody can prank you now.'); })
+    .catch(function(err){ t.checked = !t.checked; toast((err&&err.message)||'Walk into the casino first.'); });
+});
+// remember which prank you picked in the Boutique
+var _funSelSave = setInterval(function(){ if(FUN.sel){ try{ if(localStorage.getItem('felt.prank')!==FUN.sel) localStorage.setItem('felt.prank', FUN.sel); }catch(e){} } }, 2000);
+// sounds for props and pranks, quieter the further away they happen
+window.feltSfx = function(type, dist){
+  if(!PREF.sound) return; var ac = AC; if(!ac || ac.state!=='running') return;
+  var vol = Math.max(0.15, 1 - (dist||0)/20), t0 = ac.currentTime;
+  function env(g, at, a, peak, dur){ g.gain.setValueAtTime(0.0001, t0+at); g.gain.exponentialRampToValueAtTime(Math.max(0.0002, peak*vol), t0+at+a); g.gain.exponentialRampToValueAtTime(0.0001, t0+at+dur); }
+  function osc(type2, f0, f1, at, dur, peak, a){ var o = ac.createOscillator(), g = ac.createGain(); o.type = type2; o.frequency.setValueAtTime(f0, t0+at); if(f1) o.frequency.exponentialRampToValueAtTime(f1, t0+at+dur); env(g, at, a||0.01, peak, dur); o.connect(g); g.connect(ac.destination); o.start(t0+at); o.stop(t0+at+dur+0.05); return o; }
+  function nz(at, dur, f, q, peak, f1, type2){ var len = Math.floor(ac.sampleRate*dur), b = ac.createBuffer(1, len, ac.sampleRate), d = b.getChannelData(0); for(var i=0;i<len;i++) d[i] = Math.random()*2-1; var s = ac.createBufferSource(); s.buffer = b; var fl = ac.createBiquadFilter(); fl.type = type2||'bandpass'; fl.frequency.setValueAtTime(f, t0+at); if(f1) fl.frequency.exponentialRampToValueAtTime(f1, t0+at+dur); fl.Q.value = q||1; var g = ac.createGain(); env(g, at, 0.01, peak, dur); s.connect(fl); fl.connect(g); g.connect(ac.destination); s.start(t0+at); }
+  if(type==='whoosh') nz(0, 0.35, 600, 1.2, 0.25, 2600);
+  else if(type==='squeak'){ osc('square', 900, 1700, 0, 0.12, 0.05); osc('square', 1600, 800, 0.13, 0.25, 0.05); }
+  else if(type==='honk'){ osc('sawtooth', 233, 0, 0, 0.55, 0.12, 0.02); osc('sawtooth', 311, 0, 0, 0.55, 0.09, 0.02); osc('sawtooth', 466, 0, 0, 0.55, 0.05, 0.02); }
+  else if(type==='pop'){ osc('sine', 700, 1400, 0, 0.06, 0.12); osc('sine', 900, 1800, 0.25, 0.06, 0.1); osc('sine', 600, 1200, 0.5, 0.06, 0.1); }
+  else if(type==='magic'){ [1319,1568,1760,2093,2637].forEach(function(f,i){ osc('triangle', f, 0, i*0.07, 0.4, 0.05); }); }
+  else if(type==='beat'){ for(var i=0;i<8;i++){ osc('sine', 120, 45, i*0.4, 0.2, 0.25); if(i%2) nz(i*0.4, 0.12, 2500, 0.8, 0.15); nz(i*0.4+0.2, 0.04, 8000, 1, 0.06, 0, 'highpass'); } }
+  else if(type==='boom'){ nz(0, 1.2, 300, 0.6, 0.5, 60, 'lowpass'); osc('sine', 90, 30, 0, 0.8, 0.3); for(var j=0;j<10;j++) nz(0.3+Math.random()*0.8, 0.05, 5000, 2, 0.08); }
+  else if(type==='cash'){ for(var c=0;c<14;c++) nz(c*0.16, 0.04, 4200+Math.random()*1200, 4, 0.18); osc('triangle', 2093, 0, 0, 0.3, 0.05); osc('triangle', 2637, 0, 0.08, 0.4, 0.05); }
+  else if(type==='cheer') nz(0, 1.0, 1200, 0.4, 0.15, 800);
+  else if(type==='splat'){ nz(0, 0.25, 500, 0.7, 0.45, 150); osc('sine', 160, 60, 0, 0.2, 0.15); }
+  else if(type==='splash'){ nz(0, 0.5, 1800, 0.6, 0.35, 500); }
+  else if(type==='puff') nz(0, 0.3, 900, 0.5, 0.25, 300);
+  else if(type==='pfft'){ var o = osc('sawtooth', 95, 70, 0.05, 0.9, 0.12, 0.03); var l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = 23; lg.gain.value = 30; l.connect(lg); lg.connect(o.frequency); l.start(t0); l.stop(t0+1); nz(0.05, 0.9, 200, 0.8, 0.15); }
+  else if(type==='zap'){ osc('sawtooth', 2000, 200, 0, 0.35, 0.07); osc('square', 1200, 300, 0, 0.35, 0.03); }
+  else if(type==='shrink'){ osc('sine', 1200, 2400, 0, 0.5, 0.08); osc('triangle', 600, 1200, 0.05, 0.45, 0.05); }
+  else if(type==='cluck'){ for(var q=0;q<3;q++){ osc('square', 520, 380, q*0.16, 0.09, 0.06); nz(q*0.16, 0.07, 1400, 3, 0.08); } }
+};
+// icons for the new props, pranks, trails and looks
+Object.assign(PROP_SVG, {
+  p_rose:'<path d="M12 22V11"/><path d="M12 11c-3 0-5-2-5-5 2 0 3 1 3 1s0-3 2-4c2 1 2 4 2 4s1-1 3-1c0 3-2 5-5 5z"/><path d="M12 17c-2 0-4-1-4-3 2 0 4 1 4 3z"/>',
+  p_foam:'<path d="M9 21v-6l-2-2V9h8v4l-2 2v6zM11 9V3h2v6"/>',
+  p_chicken:'<path d="M6 20c4-2 6-6 6-10 0-3 1-6 4-6 1 0 2 1 2 2l2 1-2 1c0 4-3 6-6 8l-6 4z"/><path d="M16 3l1-1"/>',
+  p_horn:'<rect x="4" y="10" width="6" height="10" rx="2"/><path d="M10 13l9-6v12l-9-6"/><path d="M6 10V7h2v3"/>',
+  p_bubbles:'<circle cx="15" cy="7" r="4"/><circle cx="7" cy="9" r="2"/><circle cx="18" cy="15" r="2"/><path d="M13 10L5 21"/>',
+  p_wand:'<path d="M4 20L15 9"/><path d="M17 3l1 2.5L20.5 6 18 7l-1 2.5L16 7l-2.5-1L16 5z"/>',
+  p_boombox:'<rect x="3" y="8" width="18" height="12" rx="2"/><circle cx="8" cy="14" r="3"/><circle cx="16" cy="14" r="3"/><path d="M7 8V5h10v3"/>',
+  p_rocket:'<path d="M12 2c3 3 3 8 0 13-3-5-3-10 0-13z"/><path d="M9 12l-2 3h3M15 12l2 3h-3M12 15v7"/>',
+  p_moneygun:'<path d="M3 8h14v5H9l-1 6H5l1-6H3z"/><path d="M17 9h4M19 6l2-2M19 12l2 2"/>',
+  t_sparkle:'<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',
+  t_hearts:'<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
+  t_bubbles:'<circle cx="9" cy="14" r="5"/><circle cx="17" cy="7" r="3"/><circle cx="18" cy="17" r="2"/>',
+  t_fire:'<path d="M12 22c4 0 7-3 7-7 0-5-5-7-5-12-3 2-5 5-4 9-2-1-3-3-3-3s-2 2-2 6c0 4 3 7 7 7z"/>',
+  t_chips:'<ellipse cx="12" cy="8" rx="7" ry="3"/><path d="M5 8v4c0 1.7 3 3 7 3s7-1.3 7-3V8M5 12v4c0 1.7 3 3 7 3s7-1.3 7-3v-4"/>',
+  t_rainbow:'<path d="M3 18a9 9 0 0 1 18 0"/><path d="M6.5 18a5.5 5.5 0 0 1 11 0"/><path d="M10 18a2 2 0 0 1 4 0"/>',
+  k_snow:'<circle cx="12" cy="12" r="7"/><path d="M9 10h.01M14 9h.01M12 14h.01"/>',
+  k_water:'<path d="M12 3c4 5 6 8 6 11a6 6 0 0 1-12 0c0-3 2-6 6-11z"/>',
+  k_pie:'<path d="M3 13h18l-2 5H5z"/><path d="M4 13c1-4 4-6 8-6s7 2 8 6"/><circle cx="12" cy="6" r="1.5"/>',
+  k_whoopee:'<ellipse cx="11" cy="14" rx="8" ry="4"/><path d="M19 14h3M20 11l2-1M20 17l2 1"/>',
+  k_stink:'<path d="M8 20h8l-1-9H9z"/><path d="M10 11V8h4v3"/><path d="M7 6c1-2 3-2 3-4M14 5c1-2 3-2 3-3"/>',
+  k_glitter:'<path d="M12 3l1.5 4.5L18 9l-4.5 1.5L12 15l-1.5-4.5L6 9l4.5-1.5z"/><path d="M18 15l.8 2.2L21 18l-2.2.8L18 21l-.8-2.2L15 18l2.2-.8z"/><path d="M5 16l.6 1.4L7 18l-1.4.6L5 20l-.6-1.4L3 18l1.4-.6z"/>',
+  k_clown:'<circle cx="12" cy="13" r="2.5"/><path d="M5 9a4 4 0 0 1 4-5 4 4 0 0 1 6 0 4 4 0 0 1 4 5"/><path d="M8 17c2 2 6 2 8 0"/>',
+  k_shrink:'<path d="M3 12h9"/><path d="M12 8l4 4-4 4"/><circle cx="19" cy="12" r="2"/>',
+  k_chicken:'<path d="M8 20c-3-2-4-5-3-8 1-4 4-6 7-6 0-2 2-3 3-2 1 0 1 2 0 2l3 2-3 1c1 3 0 7-3 10z"/><path d="M13 4l1-2 1 2"/>'
+});
+window.__feltFun = { get sel(){ return FUN.sel; }, set sel(v){ FUN.sel = v; czPropPaint(); }, throwAt: funThrowAt, call: function(n, a){ return cCall(n, a); } };   // read-only-ish hook for the automated tests
+// ---------- Boutique extras: Featured shelf, outfits, Surprise me, titles, wish list, gifting ----------
+var FUNW = new Set(); try{ (JSON.parse(localStorage.getItem('felt.wish')||'[]')||[]).forEach(function(id){ FUNW.add(id); }); }catch(e){}
+function funWishSave(){ try{ localStorage.setItem('felt.wish', JSON.stringify(Array.from(FUNW))); }catch(e){} }
+function funLeft(ms){ var h = Math.max(0, Math.floor(ms/3600000)), d = Math.floor(h/24); return d ? d+'d '+(h%24)+'h' : h ? h+'h '+Math.floor(ms/60000)%60+'m' : Math.max(1, Math.floor(ms/60000))+'m'; }
+function funWeekHead(WK){ return '<p class="czweek"><b>This week:</b> '+WK.off+'% off five looks, plus a limited drop that vaults when the shelf changes. New shelf in '+funLeft(WK.ends-Date.now())+'.</p>'; }
+function funWantBtns(it){
+  var h = '<button class="btn ghost czstar'+(FUNW.has(it.id)?' on':'')+'" data-fun="wish" data-id="'+it.id+'" title="Wish list">'+(FUNW.has(it.id)?'★':'☆')+'</button>';
+  var fr = (CZ.friends && CZ.friends.friends) || [];
+  if(fr.length && !it.pack){
+    if(FUN.giftFor===it.id) h += '</div><div class="cbtns czgiftto"><span>Gift to</span>'+fr.slice(0,8).map(function(f){ return '<button class="btn ghost" data-fun="giftto" data-id="'+it.id+'" data-to="'+esc(f.id)+'">'+esc(f.name)+'</button>'; }).join('');
+    else h += '<button class="btn ghost" data-fun="giftpick" data-id="'+it.id+'">Gift</button>';
+  }
+  return h;
+}
+function funMineTools(){
+  var me = CP.me, SH = window.FELT_SHOP, outs = me.outfits || [], h = '<div class="czmine">';
+  h += '<div class="czrow"><button class="btn ghost" data-fun="surprise">Surprise me</button>';
+  for(var i=0;i<3;i++){ var o = outs[i]; h += '<span class="czout">'+(o?'<button class="btn ghost" data-fun="owear" data-i="'+i+'">'+esc(o.name)+'</button>':'<i>Empty</i>')+'<button class="btn ghost sm" data-fun="osave" data-i="'+i+'" title="Save the look you have on here">Save</button></span>'; }
+  h += '</div>';
+  var ts = me.titles || [], n = (me.owned||[]).length, total = SH.ITEMS.filter(function(it){ return !it.pack && (it.price>0 || it.gift); }).length;
+  h += '<div class="czrow czttl"><span>Title</span><button class="czchip'+(!me.title?' on':'')+'" data-fun="title" data-t="">None</button>'+SH.TITLES.map(function(t){ var got = ts.indexOf(t.id)>=0; return '<button class="czchip'+(me.title===t.id?' on':'')+(got?'':' lock')+'" data-fun="title" data-t="'+t.id+'"'+(got?'':' disabled title="'+esc(funNeed(t))+'"')+'>'+esc(t.name)+'</button>'; }).join('')+'</div>';
+  h += '<p class="fine">Collection '+n+' / '+total+' ('+Math.round(n*100/Math.max(1,total))+'%). Titles show under your name on the floor.</p></div>';
+  return h;
+}
+function funNeed(t){ var w = {hands:'Play '+t.n+' hands', pranks:'Pull '+t.n+' pranks', owned:'Own '+t.n+' items', spent:'Spend '+fmt(t.n)+' chips in the Boutique', refCount:'Bring '+t.n+' friends', streak:t.n+'-day streak'}; return w[t.k]||''; }
+function funStyle(arg, msg){ CP.busy = true; czSheet(); return cCall('comp.style', arg).then(function(r){ CP.busy = false; cGotMe(r); if(arg.act==='wear'){ CZ.preview = JSON.parse(JSON.stringify(r.look)); czMe(true); } if(msg) toast(msg); czSheet(); }).catch(function(err){ CP.busy = false; toast((err&&err.message)||'Couldn’t do that.'); czSheet(); }); }
+document.addEventListener('click', function(e){
+  var t = e.target.closest && e.target.closest('[data-fun]'); if(!t) return;
+  var k = t.getAttribute('data-fun'), id = t.getAttribute('data-id'), SH = window.FELT_SHOP;
+  if(k==='wish'){ e.preventDefault(); if(FUNW.has(id)) FUNW.delete(id); else { FUNW.add(id); toast('Added to your wish list. We’ll tell you when you can afford it.'); } funWishSave(); czSheet(); return; }
+  if(k==='giftpick'){ e.preventDefault(); FUN.giftFor = id; czSheet(); return; }
+  if(k==='giftto'){ e.preventDefault(); var to = t.getAttribute('data-to'), it = SH.BY[id], fn = t.textContent; FUN.giftFor = null; funStyle({act:'gift', id:id, to:to}, 'You sent '+fn+' a '+it.name+'!'); return; }
+  if(k==='surprise'){ e.preventDefault(); var own = {}; (CP.me.owned||[]).forEach(function(x){ own[x]=1; }); var pv = {};
+    SH.SLOTS.forEach(function(sl){ var c = SH.ITEMS.filter(function(it){ return it.slot===sl.key && ((!it.price && !it.gift) || own[it.id]); }); pv[sl.key] = c.length && (sl.key==='body' || Math.random()<0.75) ? c[Math.floor(Math.random()*c.length)].id : (sl.key==='body' ? CP.me.look.body : null); });
+    CZ.preview = pv; sound('flip'); czSheet(); czMe(); return; }
+  if(k==='osave'){ e.preventDefault(); var i = +t.getAttribute('data-i'); funStyle({act:'save', slot:i, look:CZ.preview||CP.me.look, name:'Outfit '+(i+1)}, 'Outfit '+(i+1)+' saved.'); return; }
+  if(k==='owear'){ e.preventDefault(); funStyle({act:'wear', slot:+t.getAttribute('data-i')}, 'Outfit on.'); return; }
+  if(k==='title'){ e.preventDefault(); funStyle({act:'title', title:t.getAttribute('data-t')||null}, 'Title updated.'); return; }
+});
+// gift needs your friends list; load it when the Boutique opens
+var _funShopWas = false;
+setInterval(function(){
+  var open = typeof CZ!=='undefined' && CZ.sheet==='shop'; if(open && !_funShopWas && CP.me && typeof czFriendsLoad==='function') czFriendsLoad(); _funShopWas = open;
+  if(!CP.me || !window.FELT_SHOP) return; var bank = CP.me.player.bank, own = {}; (CP.me.owned||[]).forEach(function(x){ own[x]=1; });
+  // wish list: a nudge once when you can afford something you starred
+  FUNW.forEach(function(id){ var it = FELT_SHOP.BY[id]; if(!it || own[id]){ FUNW.delete(id); funWishSave(); return; } var k = 'felt.wishOk.'+id; if(bank >= FELT_SHOP.priceOf(it) && !sessionStorage.getItem(k)){ sessionStorage.setItem(k, '1'); toast('You can afford '+it.name+' from your wish list!'); } });
+  // prestige gear you just earned
+  (CP.me.earned||[]).forEach(function(id){ var k = 'felt.earned.'+id; try{ if(localStorage.getItem(k)) return; localStorage.setItem(k, '1'); }catch(e){ return; } var it = FELT_SHOP.BY[id]; if(it) toast('Unlocked: '+it.name+'! It’s in your Boutique.'); });
+}, 3000);
 /* ---------- boot ---------- */
 window.addEventListener('hashchange', function(){ var c=parseHash(); if(c && DB && c!==L.code) enterRoom(c); else if(!c && L.screen==='room' && L.code && !/#/.test(location.hash||'')) goLanding(); });
 async function boot(){
