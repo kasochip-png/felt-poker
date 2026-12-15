@@ -319,4 +319,12 @@ console.log('ROULETTE WHEELS (#97 European, French, American; #99 Lightning)');
   let bet = 0, back = 0, M = 400000; for (let t = 0; t < M; t++) { const lit = R.strike(ri), n = ri(37); bet += 1; back += R.back('n', 17, n, 'lightning', lit); }
   near(1 - back / bet, 0.0325, 0.03, 'Lightning straight-up edge in play (wide: 500x strikes are rare)');
   let bad = 0; for (let t = 0; t < 20000; t++) { const L = R.strike(ri); if (L.length < 1 || L.length > 5 || new Set(L.map(x => x.n)).size !== L.length || L.some(x => !R.LMULT.includes(x.m))) bad++; } ok(bad === 0, '1 to 5 different numbers struck, each with a listed multiplier'); }
+console.log('BLACKJACK TABLE PROGRESSIVE (#73)');
+{ let shoe = [], pot = FE.PROG_SEED, bet = 0, back = 0, full = 0; const M = 2000000;
+  const fresh = () => { shoe = FE.buildDeck(6); for (let i = shoe.length - 1; i > 0; i--) { const j = ri(i + 1); [shoe[i], shoe[j]] = [shoe[j], shoe[i]]; } };
+  fresh();
+  for (let t = 0; t < M; t++) { if (shoe.length < 80) fresh(); if (pot < FE.PROG_SEED) pot = FE.PROG_SEED; bet += 1; pot += FE.PROG_CUT; const h = FE.progHit([shoe.pop(), shoe.pop()]); if (h) { const p = pot * h.share; pot -= p; back += p; if (h.share === 1) full++; } }
+  near(back / bet, 0.873, 0.06, 'progressive return per price, house seeding included (wide: the top prize is rare)');
+  near(full / M, 2 * 6 * 6 / (312 * 311), 0.00015, 'A♠ J♠ comes about once in 1,350 rounds');
+  ok(FE.progHit([{ r: 14, s: 's' }, { r: 11, s: 's' }]).share === 1 && FE.progHit([{ r: 11, s: 'h' }, { r: 14, s: 'h' }]).share === 0.1 && FE.progHit([{ r: 7, s: 's' }, { r: 7, s: 's' }]).share === 0.25 && FE.progHit([{ r: 14, s: 's' }, { r: 11, s: 'h' }]) === null, 'progressive hands'); }
 console.log(fails ? '\n' + fails + ' FAILED' : '\nALL CHECKS PASSED'); process.exit(fails ? 1 : 0);
