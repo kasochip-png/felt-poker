@@ -412,7 +412,7 @@ function vsHTML(){
     if(r>=V.stopped){ h += '<div class="vsstrip">'; for(var k=0;k<9;k++) h += vsTile(vsRand()); h += '</div>'; }
     else for(var w=0;w<3;w++){ var s = sp ? sp.grid[r][w] : ['A','H1','K','W','Q'][(r+w)%5]; h += vsTile(s, hits[r+'_'+w]?'hit':(sp&&V.stopped>=5&&sp.lines.length?'dim':'')); }
     h += '</div>'; }
-  if(sp && V.stopped>=5 && sp.lines.length){ h += '<svg class="vslines" viewBox="0 0 500 300" preserveAspectRatio="none">'+sp.lines.map(function(l, n){ var L = GM.VS.LINES[l.i]; return '<polyline style="animation-delay:'+(n*0.35)+'s" points="'+L.map(function(row, c){ return (c*100+50)+','+(row*100+50); }).join(' ')+'"/>'; }).join('')+'</svg>'; }
+  if(sp && V.stopped>=5 && sp.lines.length){ h += '<svg class="vslines" viewBox="0 0 500 300" preserveAspectRatio="none">'+sp.lines.map(function(l, n){ var L = GM.VS.LINES[l.i]; return '<polyline style="animation-delay:'+(n*0.35)+'s" points="'+L.slice(0, l.n).map(function(row, c){ return (c*100+50)+','+(row*100+50); }).join(' ')+'"/>'; }).join('')+'</svg>'; }
   h += '</div>';
   var msg = '';
   if(V.res){ var R = V.res, nf = R.spins.length - 1;
