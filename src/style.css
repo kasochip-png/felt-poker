@@ -797,7 +797,7 @@ html.lite .pod.gain,html.lite .pod.loss{animation:none}
 .rlout .em{min-height:36px}
 @media(min-width:560px){.rlout{grid-template-columns:repeat(12,1fr)}.rlout .dz{grid-column:span 4}.rlout .em{grid-column:span 2}}
 .rlc{position:absolute;right:-4px;top:-6px;z-index:2;min-width:22px;height:22px;padding:0 3px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:900 9.5px Inter,sans-serif;color:#1a1205;background:radial-gradient(circle,#ffe9a8 0 45%,#e9bd55 46% 62%,#fff 63% 70%,#b8892f 71%);box-shadow:0 2px 5px #000b}
-.rlchips{display:flex;gap:8px;justify-content:center;margin:4px 0 6px}
+.rlchips{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin:4px 0 6px}
 .rlpick{width:46px;height:46px;border-radius:50%;border:2px solid transparent;background:transparent;cursor:pointer;position:relative;padding:0}
 .rlpick .rlc{position:static;width:40px;height:40px;font-size:12px;margin:auto}
 .rlpick.on{border-color:var(--gold2);box-shadow:0 0 14px #e9bd5577}
@@ -856,6 +856,7 @@ html.lite .pod.gain,html.lite .pod.loss{animation:none}
 .cztabs button.on{background:#e9bd55;color:#1b1406}
 .czbtn.inv{border-color:#e9bd5570;background:linear-gradient(180deg,#3a2c0ccc,#1d1606cc);color:#ffd77a}
 .czbtn.inv .ico{color:#ffd77a}
+.czbtn.cmb{border-color:#4fd1a580;background:linear-gradient(180deg,#0d3a2bcc,#06201799);color:#8ff0c8;animation:cmbP 2.4s ease-in-out infinite}.czbtn.cmb .ico{color:#8ff0c8}@keyframes cmbP{50%{box-shadow:0 0 14px #4fd1a566}}
 @media (max-width:520px){.czbtn.inv{padding:0 10px;gap:4px;font-size:12.5px}.czbtn[data-cz="shop"] span{display:none}.czbtn[data-cz="shop"]{width:40px;padding:0;justify-content:center}.czlogo{display:none}}
 .cznear{position:absolute;left:50%;bottom:92px;transform:translate(-50%,12px);opacity:0;pointer-events:none;z-index:6;display:inline-flex;align-items:center;gap:10px;padding:12px 20px;border-radius:999px;border:1px solid #e9bd5590;background:linear-gradient(180deg,#2a1f08ee,#120d04ee);color:#ffe2a0;font:700 15px/1 inherit;cursor:pointer;box-shadow:0 10px 30px #0008;transition:opacity .2s,transform .2s var(--ease)}
 .cznear.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}

@@ -304,6 +304,7 @@ function czTop(){
   if(CP.me){
     var ns = cNextSpin();
     h += '<button class="czpill" data-cz="wheel" title="Your bank">'+ICO.chip+'<b>'+fmt(CP.me.player.bank)+'</b>'+(ns<=0?'<i class="czdot" title="Free spin ready"></i>':'')+'</button>';
+    var CB = CP.me.comeback; if(CB && CB.active) h += '<button class="czbtn cmb" data-cz="darts" data-m="darts" title="Out of chips? Play '+CB.need+' free rounds of darts, axes or archery for '+fmt(CB.chips)+' chips">'+ICO.chip+'<span>Comeback '+CB.n+'/'+CB.need+'</span></button>';
     h += '<button class="czbtn inv" data-c="invite" title="Invite friends for bonus chips">'+ICO.gift+'<span>+'+fmt(((CP.me.refer||{}).bonus)||2500)+'</span></button>';
     var PS = CP.me.pass; if(PS){ var claimable = 0; for(var k=0;k<PS.level;k++) if(PS.claimed.indexOf(k)<0) claimable++; var pc = Math.round(((PS.xp % PS.per)/PS.per)*100);
       h += '<button class="czbtn pass" data-cz="pass" title="FELT Pass: play to level up and unlock rewards"><span class="pslv">'+(PS.level>=30?'MAX':'Lv '+(PS.level+1))+'</span><i class="psbar"><i style="width:'+(PS.level>=30?100:pc)+'%"></i></i>'+((claimable||PS.boxes||PS.spins)?'<i class="czdot"></i>':'')+'</button>'; }
@@ -636,16 +637,15 @@ function rlHTML(err){
   for(var q=0;q<3;q++) h += rlCell('c'+(3-q), '2:1', 'col r'+(q+1));
   h += '</div><div class="rlout">'+RL_OUT.map(function(o,i){ return rlCell(o[0], o[1], (i<3?'dz':'em')+(o[0]==='red'?' c-r':o[0]==='black'?' c-k':'')); }).join('')+'</div>';
   var bank = rlBank(), tot = rlTotal();
-  h += '<div class="rlchips">'+[10,25,100,500,1000].map(function(v){ return '<button class="rlpick'+(RLT.chip===v?' on':'')+'" data-rlchip="'+v+'"'+(v>bank?' disabled':'')+'>'+rlChip(v)+'</button>'; }).join('')+'</div>';
+  h += '<div class="rlchips">'+[10,25,100,500,1000,5000,25000].map(function(v){ return '<button class="rlpick'+(RLT.chip===v?' on':'')+'" data-rlchip="'+v+'"'+(v>bank?' disabled':'')+'>'+rlChip(v)+'</button>'; }).join('')+'</div>';
   h += '<div class="cbtns"><button class="btn gold" data-c="rlspin"'+(RLT.spinning||!tot||tot>bank?' disabled':'')+'>'+(tot?'Spin · '+fmt(tot):'Place a bet')+'</button><button class="btn ghost" data-c="rlclear"'+(RLT.spinning||!tot?' disabled':'')+'>Clear</button></div>';
-  h += '<p class="fine">'+(RLT.fun?'Fun chips: '+fmt(bank)+(bank<10?' · <a href="#" data-c="funrefill">get 5,000 more</a>':'')+'. Nothing to win or lose for real.':'Bank '+fmt(bank)+'. Single zero. Numbers pay 35 to 1, dozens and columns 2 to 1, the rest 1 to 1. Table limit 10,000 a spin.')+'</p>';
+  h += '<p class="fine">'+(RLT.fun?'Fun chips: '+fmt(bank)+(bank<10?' · <a href="#" data-c="funrefill">get 5,000 more</a>':'')+'. Nothing to win or lose for real.':'Bank '+fmt(bank)+'. Single zero. Numbers pay 35 to 1, dozens and columns 2 to 1, the rest 1 to 1. No table limit.')+'</p>';
   return h;
 }
 function rlSpin(){
   if(RLT.spinning) return;
   var tot = rlTotal(), bank = rlBank(); if(!tot) return;
   if(tot>bank){ CP.err='Not enough chips for those bets.'; cRenderModal(); return; }
-  if(tot>10000){ CP.err='The table limit is 10,000 a spin.'; cRenderModal(); return; }
   var bets = Object.keys(RLT.bets).map(function(k){ return k.indexOf('n:')===0 ? {k:'n', n:+k.slice(2), amt:RLT.bets[k]} : {k:k, amt:RLT.bets[k]}; });
   RLT.spinning = true; RLT.res = null; CP.err=''; cRenderModal(); sound('chips');
   var go = RLT.fun ? Promise.resolve((function(){ var n = (crypto.getRandomValues(new Uint32Array(1))[0]) % 37, back = 0; for(var k in RLT.bets){ var x = rlWin(k, n); if(x>0) back += RLT.bets[k]*(x+1); } funBank(funBank() - tot + back); return {n:n, win:back, bet:tot, bank:funBank()}; })())
@@ -674,7 +674,7 @@ document.addEventListener('click', function(e){
   var t = e.target.closest && e.target.closest('[data-rl],[data-rlchip]'); if(!t || RLT.spinning) return;
   if(t.hasAttribute('data-rlchip')){ RLT.chip = +t.getAttribute('data-rlchip'); cRenderModal(); return; }
   var k = t.getAttribute('data-rl'), nx = (RLT.bets[k]||0) + RLT.chip;
-  if(rlTotal() + RLT.chip > Math.min(10000, rlBank())){ CP.err = rlBank() < rlTotal()+RLT.chip ? 'Not enough chips for that.' : 'The table limit is 10,000 a spin.'; cRenderModal(); return; }
+  if(rlTotal() + RLT.chip > rlBank()){ CP.err = 'Not enough chips for that.'; cRenderModal(); return; }
   RLT.bets[k] = nx; CP.err=''; sound('chip'); cRenderModal();
 });
 /* ---------- craps ---------- */
@@ -713,9 +713,9 @@ function crHTML(err){
   h += '<div class="crprops">'+crSpot('any7','ANY 7','4 to 1','crprop')+crSpot('craps','ANY CRAPS','2 · 3 · 12 · 7 to 1','crprop')+'</div>';
   h += crSpot('dont','DON’T PASS BAR','12 is a push','crdont')+crSpot('pass','PASS LINE','1 to 1','crpass')+'</div>';
   var bank = crBank(), pend = crPending(), up = FELT_CRAPS.onTable(st);
-  h += '<div class="rlchips">'+[10,25,100,500,1000].map(function(v){ return '<button class="rlpick'+(CRP.chip===v?' on':'')+'" data-crchip="'+v+'"'+(v>bank?' disabled':'')+'>'+rlChip(v)+'</button>'; }).join('')+'</div>';
+  h += '<div class="rlchips">'+[10,25,100,500,1000,5000,25000].map(function(v){ return '<button class="rlpick'+(CRP.chip===v?' on':'')+'" data-crchip="'+v+'"'+(v>bank?' disabled':'')+'>'+rlChip(v)+'</button>'; }).join('')+'</div>';
   h += '<div class="cbtns"><button class="btn gold" data-c="crroll"'+(CRP.rolling||(!pend&&!up)||pend>bank?' disabled':'')+'>'+(pend?'Roll · '+fmt(pend):up?'Roll':'Place a bet')+'</button><button class="btn ghost" data-c="crclear"'+(CRP.rolling||!pend?' disabled':'')+'>Clear</button></div>';
-  h += '<p class="fine">'+(CRP.fun?'Fun chips: '+fmt(bank)+(bank<10?' · <a href="#" data-c="funrefill">get 5,000 more</a>':'')+'. Nothing to win or lose for real.':'Bank '+fmt(bank)+(up?' · '+fmt(up)+' riding on the table':'')+'. Pass, Don’t Pass and Place bets stay up until they win or lose. Field and the center bets are for one roll and stay on the board for the next one. Table limit 10,000.')+'</p>';
+  h += '<p class="fine">'+(CRP.fun?'Fun chips: '+fmt(bank)+(bank<10?' · <a href="#" data-c="funrefill">get 5,000 more</a>':'')+'. Nothing to win or lose for real.':'Bank '+fmt(bank)+(up?' · '+fmt(up)+' riding on the table':'')+'. Pass, Don’t Pass and Place bets stay up until they win or lose. Field and the center bets are for one roll and stay on the board for the next one. No table limit.')+'</p>';
   return h;
 }
 function crOpen(fun){
@@ -733,7 +733,6 @@ function crRoll(){
   var pend = crPending(), bank = crBank(), before = crState(), up = FELT_CRAPS.onTable(before);
   if(!pend && !up) return;
   if(pend > bank){ CP.err='Not enough chips for those bets.'; cRenderModal(); return; }
-  if(pend + up > FELT_CRAPS.MAX){ CP.err='The table limit is 10,000 in bets.'; cRenderModal(); return; }
   var bets = {}; for(var k in CRP.bets) if(CRP.bets[k]) bets[k] = CRP.bets[k];
   before = JSON.parse(JSON.stringify(before));
   CRP.rolling = true; CRP.res = null; CP.err=''; sound('chips'); cRenderModal();
@@ -770,7 +769,6 @@ document.addEventListener('click', function(e){
   var k = t.getAttribute('data-cr'), st = crState();
   if((k==='pass'||k==='dont') && st.p){ CP.err='Pass and Don’t Pass go down before the point is set.'; cRenderModal(); return; }
   if(crPending() + CRP.chip > crBank()){ CP.err='Not enough chips for that.'; cRenderModal(); return; }
-  if(crPending() + FELT_CRAPS.onTable(st) + CRP.chip > FELT_CRAPS.MAX){ CP.err='The table limit is 10,000 in bets.'; cRenderModal(); return; }
   CRP.bets[k] = (CRP.bets[k]||0) + CRP.chip; CP.err=''; sound('chip'); cRenderModal();
 });
 function stimHTML(){
@@ -1105,7 +1103,7 @@ function czDartsInit(){
     DARTS.darts.push({x:x, y:y, s:sc}); DARTS.score += sc; sound('chip');
     var l = $('dLeft'), sEl = $('dScore'); if(l) l.textContent = 3-DARTS.darts.length; if(sEl) sEl.textContent = DARTS.score;
     if(DARTS.darts.length===3){ DARTS.busy = true;
-      cCall('comp.darts', {score:DARTS.score, game:DARTS.mode}).then(function(r){ DARTS.busy=false; DARTS.last = {score:r.score, newBest:r.newBest, xp:r.xp || (Math.min(30, Math.round(r.score/6))+5)}; cGotMe(r); if(r.newBest) { sound('win'); confetti(); } czSheet(); setTimeout(czDartsInit, 30); })
+      cCall('comp.darts', {score:DARTS.score, game:DARTS.mode}).then(function(r){ DARTS.busy=false; DARTS.last = {score:r.score, newBest:r.newBest, xp:r.xp || (Math.min(30, Math.round(r.score/6))+5)}; cGotMe(r); if(r.quest){ if(r.quest.paid){ sound('win'); confetti(); } else toast('Comeback quest: '+r.quest.n+' of '+r.quest.need+' rounds done'); } if(r.newBest) { sound('win'); confetti(); } czSheet(); setTimeout(czDartsInit, 30); })
         .catch(function(e){ DARTS.busy=false; CP.err=(e&&e.message)||'Couldn’t score that.'; czSheet(); setTimeout(czDartsInit, 30); });
     }
   };

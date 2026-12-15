@@ -9,7 +9,7 @@
 (function (root) {
   var KINDS = ['pass', 'dont', 'place6', 'place8', 'field', 'any7', 'craps'];
   var LINE = ['pass', 'dont', 'place6', 'place8'];   // bets that stay on the table between rolls
-  var MIN = 10, MAX = 10000;
+  var MIN = 10, MAX = Infinity;   // no table limit: your bank is the limit
   function blank() { return { p: 0, pass: 0, dont: 0, place6: 0, place8: 0 }; }
   function clean(s) { var o = blank(); if (s) { o.p = [4, 5, 6, 8, 9, 10].indexOf(+s.p) >= 0 ? +s.p : 0; for (var i = 0; i < LINE.length; i++) o[LINE[i]] = Math.max(0, Math.round(+s[LINE[i]] || 0)); } return o; }
   // st: table state {p, pass, dont, place6, place8} (already includes any new line chips); one: {field, any7, craps}; d: [d1, d2]

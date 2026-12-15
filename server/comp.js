@@ -23,7 +23,7 @@ function rlWins(b, n) {
   return -1;
 }
 const RL_KINDS = ['n', 'red', 'black', 'odd', 'even', 'low', 'high', 'd1', 'd2', 'd3', 'c1', 'c2', 'c3'];
-const RL_MIN = 10, RL_MAX = 10000;
+const RL_MIN = 10, RL_MAX = Infinity;   // no table limit: your bank is the limit
 
 const POKER_STAKES = [[5, 10], [10, 20], [25, 50], [50, 100], [100, 200], [250, 500], [1000, 2000]];
 const BJ_STAKES = [10, 25, 50, 100, 250, 500, 2000];
@@ -32,7 +32,7 @@ const WHEEL_W = [14, 14, 14, 12, 12, 10, 9, 7, 5, 3];
 const SPIN_COOLDOWN = 4 * 3600e3;
 const BROKE = 200;
 // Slots (chips only). Reels show card suits, BAR and 7. Returns about 93% of chips bet over time.
-const SLOT_SYM = ['S', 'H', 'D', 'C', 'B', '7'], SLOT_W = [4, 4, 4, 4, 2, 1], SLOT_BETS = [10, 25, 50, 100, 250, 500];
+const SLOT_SYM = ['S', 'H', 'D', 'C', 'B', '7'], SLOT_W = [4, 4, 4, 4, 2, 1], SLOT_BETS = [10, 25, 50, 100, 250, 500, 1000, 2500, 5000, 10000];
 function slotPay(a) {
   const n7 = a.filter(x => x === '7').length, nB = a.filter(x => x === 'B').length;
   if (n7 === 3) return [200, 'Triple 7s'];
@@ -48,6 +48,23 @@ function slotPay(a) {
 function slotReel() { const t = SLOT_W.reduce((a, b) => a + b, 0); let x = require('crypto').randomInt(t), i = 0; while (x >= SLOT_W[i]) { x -= SLOT_W[i]; i++; } return SLOT_SYM[i]; }
 const DAILY = [100, 150, 200, 250, 300, 400, 500];   // day 1..7+ of a login streak
 const NAME_RE = /^[A-Za-z0-9][A-Za-z0-9 _.-]{1,15}$/;
+// ---- fair play: spotting several accounts made on one device ----
+// Strong signals (one browser): a signed cookie the server sets, and a random id the page keeps in localStorage.
+// Weak signals (many school laptops look identical): the device shape plus the network address.
+const DEV_KEY = crypto.createHash('sha256').update('felt-dev|' + (process.env.SNAP_SECRET || process.env.RENDER_SERVICE_ID || process.env.DATABASE_URL || 'dev')).digest();
+const devSig = id => crypto.createHmac('sha256', DEV_KEY).update(id).digest('base64url').slice(0, 16);
+function newDevCookie() { const id = crypto.randomBytes(12).toString('base64url'); return id + '.' + devSig(id); }
+function cookieDev(header) {
+  const m = /(?:^|;\s*)fdv=([A-Za-z0-9_-]{8,40})\.([A-Za-z0-9_-]{16})/.exec(String(header || ''));
+  return m && devSig(m[1]) === m[2] ? m[1] : null;
+}
+function ipOf(socket) {
+  const h = socket.handshake || {}, xf = String((h.headers || {})['x-forwarded-for'] || '').split(',')[0].trim();
+  return (xf || h.address || '').replace(/^::ffff:/, '').slice(0, 64);
+}
+const STARTER_GIFT_FLOOR = 10000;   // you can only give away chips above the starting stack
+const GIFT_MIN_AGE = 24 * 3600e3, GIFT_MIN_HANDS = 25, GIFT_DAY_OUT = 250000, GIFT_DAY_IN = 250000;
+const COMEBACK = { rounds: 3, chips: 2500, every: 6 * 3600e3 };   // broke? play 3 rounds of darts, axes or archery
 
 const IB_STAKES = [5, 10, 25, 50, 100, 250];
 function stakesOf(game, k) {
@@ -57,7 +74,7 @@ function stakesOf(game, k) {
   }
   if (game === 'blackjack') {
     const mn = BJ_STAKES[k] || BJ_STAKES[0];
-    return { minBet: mn, maxBet: mn * 50, minBuy: mn * 10, maxBuy: mn * 100, botStack: mn * 100, label: mn + ' min bet' };
+    return { minBet: mn, maxBet: 1e12, minBuy: mn * 10, maxBuy: mn * 1000, botStack: mn * 100, label: mn + ' min bet' };   // no max bet: bet up to your whole stack
   }
   const s = POKER_STAKES[k] || POKER_STAKES[0];
   return { smallBlind: s[0], bigBlind: s[1], minBuy: s[1] * 20, maxBuy: s[1] * 100, botStack: s[1] * 100, label: s[0] + '/' + s[1] };
@@ -80,6 +97,36 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   const joinedAt = new Map();  // code|uid -> hand/round number when the seat was bought
   const looks = new Map();     // playerId -> character look (for the 3D casino)
   const onlineP = new Map();   // playerId -> number of open connections
+  // One bank/stats change at a time per player, across every tab and device they have open.
+  // Without this, two quick clicks (or two tabs) could both read "1 free spin left" and both get paid.
+  const pLock = new Map();
+  function withP(pid, fn) {
+    const prev = pLock.get(pid) || Promise.resolve();
+    const job = prev.then(fn), tail = job.catch(() => {});
+    pLock.set(pid, tail); tail.then(() => { if (pLock.get(pid) === tail) pLock.delete(pid); });
+    return job;
+  }
+  const lastAt = new Map();   // pid|kind -> time of the last action (rate limits that hold across tabs)
+  // all the device keys this connection carries: strong (this browser) and weak (device shape + network)
+  function devKeys(socket, m) {
+    const c = cookieDev((socket.handshake.headers || {}).cookie), l = m && /^[A-Za-z0-9_-]{16,40}$/.test(String(m.dev || '')) ? String(m.dev) : null;
+    const fp = m && /^[a-z0-9]{3,16}$/.test(String(m.fp || '')) ? String(m.fp) : null, ip = ipOf(socket);
+    return { strong: [c && 'c:' + c, l && 'l:' + l].filter(Boolean), weak: fp && ip ? ['f:' + fp + '|' + ip] : [], ip: ip ? 'i:' + ip : null };
+  }
+  const addKeys = (old, add, n) => { const o = (old || []).filter(k => !add.includes(k)); return o.concat(add).slice(-n); };
+  // remember which devices this player uses (call inside withP)
+  async function rememberDev(pid, K) {
+    const p = await store.get(pid); if (!p) return; const st = p.stats || {};
+    const devs = addKeys(st.devs, K.strong, 16), fps = addKeys(st.fps, K.weak, 8), ips = addKeys(st.ips, K.ip ? [K.ip] : [], 8);
+    if (JSON.stringify([devs, fps, ips]) !== JSON.stringify([st.devs || [], st.fps || [], st.ips || []])) await store.stat(pid, { devs, fps, ips });
+  }
+  // are these two players on the same browser (strong) or the same network (ip)?
+  async function sameDevice(a, b) {
+    const A = await store.get(a), B = await store.get(b); if (!A || !B) return false;
+    const sa = A.stats || {}, sb = B.stats || {}, has = (x, y) => (x || []).some(k => (y || []).includes(k));
+    return { strong: has(sa.devs, sb.devs), ip: has(sa.ips, sb.ips) };
+  }
+  function tooSoon(pid, kind, ms) { const k = pid + '|' + kind, t = Date.now(); if (t - (lastAt.get(k) || 0) < ms) return true; lastAt.set(k, t); if (lastAt.size > 20000) lastAt.clear(); return false; }
   // which competitive table a player is sitting at right now (if any)
   function tableOf(pid) {
     for (const [code, m] of seatsOf) for (const [, p] of m) if (p === pid) {
@@ -111,7 +158,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   // Refer a friend: both players get chips once the invited friend has really played (REF_HANDS hands on competitive tables).
   const REF_HANDS = 5, REF_BONUS = 2500, REF_WELCOME = 1500, REF_MAX = 50;
   const handNo = r => (r && (r.game === 'poker' ? r.handNumber : r.round)) || 0;
-  async function countHands(pid, n) {
+  async function countHands(pid, n) {   // call inside withP(pid)
     if (!(n > 0)) return;
     const p = await store.get(pid); if (!p) return;
     const st = p.stats || {}, hands = (st.hands || 0) + n;
@@ -121,8 +168,9 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     const ref = await store.get(st.ref);
     const b1 = await store.add(pid, REF_WELCOME);
     io.to('p:' + pid).emit('comp.bank', { bank: b1, note: 'Invite bonus: +' + REF_WELCOME + ' chips for playing ' + REF_HANDS + ' hands!' });
-    if (ref) {
-      const rs = ref.stats || {};
+    if (ref) await withP(ref.id, async () => {
+      const ref2 = await store.get(ref.id); if (!ref2) return;
+      const rs = ref2.stats || {};
       if ((rs.refCount || 0) >= REF_MAX) return;
       const cnt = (rs.refCount || 0) + 1, mile = SHOP.REF_MILES.find(x => x.n === cnt), extra = (mile && mile.chips) || 0;
       const upd = { refCount: cnt, refEarned: (rs.refEarned || 0) + REF_BONUS + extra };
@@ -130,7 +178,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       await store.stat(ref.id, upd);
       const b2 = await store.add(ref.id, REF_BONUS + extra);
       io.to('p:' + ref.id).emit('comp.bank', { bank: b2, note: p.name + ' joined from your invite: +' + (REF_BONUS + extra).toLocaleString('en-US') + ' chips!' + (mile && mile.item ? ' You unlocked ' + SHOP.BY[mile.item].name + '!' : '') });
-    }
+    });
   }
   // Monday grand update: one fresh start for everyone who joined before RESET_AT (runs once; players get a season stamp).
   const RESET_AT = +process.env.RESET_AT_MS || Date.parse('2026-12-14T06:00:00Z');
@@ -178,11 +226,14 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     if (!pid) return;
     m.delete(uid);
     const j = joinedAt.get(code + '|' + uid); joinedAt.delete(code + '|' + uid);
-    if (j != null && room) await countHands(pid, handNo(room) - j);
-    if (amount > 0) await store.add(pid, amount);
-    await store.escrowDel(code, uid);
-    const p = await store.get(pid);
-    if (p) { const st = p.stats || {}; await store.stat(pid, { out: (st.out || 0) + Math.max(0, amount), tables: (st.tables || 0) + 1 }); }
+    const p = await withP(pid, async () => {
+      if (j != null && room) await countHands(pid, handNo(room) - j);
+      if (amount > 0) await store.add(pid, amount);
+      await store.escrowDel(code, uid);
+      const p = await store.get(pid);
+      if (p) { const st = p.stats || {}; await store.stat(pid, { out: (st.out || 0) + Math.max(0, amount), tables: (st.tables || 0) + 1 }); }
+      return p;
+    });
     io.to('p:' + pid).emit('comp.bank', { bank: p && p.bank, note: amount > 0 ? '+' + amount + ' chips back to your bank' + (why ? ' (' + why + ')' : '') : null });
   }
   function saveEscrowSoon(code) {
@@ -204,17 +255,33 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     for (const k of LOCKED) if (JSON.stringify(prev.settings[k]) !== JSON.stringify(next.settings[k])) return 'Competitive table stakes can’t be changed.';
     for (const b of next.seats) if (b && b.bot && (b.skill !== 'expert' || b.pro === 'arthur')) return 'Competitive tables only use Expert bots.';
     const A = humansOf(prev), B = humansOf(next);
+    // Chips never appear out of nowhere. At poker and In-Between, whatever real players gain has to come out of
+    // the pot or the bots' stacks in the same move. At blackjack, a player's stack only grows when their own bets settle.
+    let humanGain = 0;
     for (const [uid, x] of B) {
       const a = A.get(uid);
       if (!a) return 'Take a seat with a buy-in from your bank.';
       const gain = (x.s.stack || 0) - (a.s.stack || 0);
-      if (gain > 0) {
-        let cap;
-        if (next.game === 'blackjack') cap = Math.ceil(2.5 * (a.s.hands || []).reduce((t, h) => t + (h.bet || 0), 0));
-        else cap = prev.pot || 0;
-        if (gain > cap) { console.log('comp gain', next.game, prev.phase, '->', next.phase, 'gain', gain, 'cap', cap, 'pot', prev.pot, JSON.stringify((a.s.hands||[]).map(h=>h.bet)), 'bjBet', a.s.bjBet); return 'That chip count doesn’t add up.'; }
-      }
+      if (next.game === 'blackjack') {
+        if (gain > 0) {
+          const settling = prev.phase !== 'settled' && next.phase === 'settled';
+          const cap = settling ? Math.ceil(2.5 * (a.s.hands || []).reduce((t, h) => t + (h.bet || 0), 0)) : 0;
+          if (gain > cap) { console.log('comp gain', next.game, prev.phase, '->', next.phase, 'gain', gain, 'cap', cap); return 'That chip count doesn’t add up.'; }
+        }
+      } else humanGain += gain;
     }
+    if (next.game !== 'blackjack' && humanGain > 0) {
+      let fromBots = 0;
+      (prev.seats || []).forEach((b0, i) => { const b1 = next.seats[i]; if (b0 && b0.bot && b1 && b1.bot && b0.botName === b1.botName && (b0.stack || 0) > 0) fromBots += (b0.stack || 0) - (b1.stack || 0); });
+      const cap = (prev.pot || 0) - (next.pot || 0) + fromBots;
+      if (humanGain > cap) { console.log('comp gain', next.game, prev.phase, '->', next.phase, 'humans', humanGain, 'cap', cap, 'pot', prev.pot, next.pot); return 'That chip count doesn’t add up.'; }
+    }
+    // a bot can't sit down (or come back) with more than a normal table stack
+    for (let i = 0; i < (next.seats || []).length; i++) { const b1 = next.seats[i], b0 = prev.seats && prev.seats[i];
+      if (!b1 || !b1.bot) continue;
+      const base = Math.max(next.settings.maxBuy || 0, next.settings.startingStack || 0), same = b0 && b0.bot && b0.botName === b1.botName;
+      const lim = same ? (b0.stack || 0) + (prev.pot || 0) + base : base;
+      if ((b1.stack || 0) > lim) return 'That chip count doesn’t add up.'; }
     for (const [uid, a] of A) {
       if (B.has(uid)) continue;
       const ns = next.seats[a.i];
@@ -265,6 +332,8 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     if (!isComp(r)) return { error: 'Not a competitive table.' };
     if (FE.findSeatOf(r, uid) >= 0) return { error: 'You already have a seat here.' };
     for (const [u, p] of own(code)) if (p === pid && u !== uid) return { error: 'You’re already sitting at this table on another device.' };
+    // fair play: two accounts from the same browser can't sit at one table (stops chip dumping between your own accounts)
+    if (!r.settings.solo) for (const [, p] of own(code)) if (p !== pid && (await sameDevice(p, pid)).strong) return { error: 'Another account from this device is already at this table.' };
     amount = Math.round(+amount || 0);
     if (amount < r.settings.minBuy || amount > r.settings.maxBuy) return { error: 'Buy-in must be between ' + r.settings.minBuy + ' and ' + r.settings.maxBuy + '.' };
     let i = (at != null && at >= 0 && at < r.seats.length && (!r.seats[at] || (r.seats[at].bot && !FE.seatBusy(r, at)))) ? at : FE.spreadEmpty(r);
@@ -289,42 +358,37 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     joinedAt.set(code + '|' + uid, handNo(r2) + ((r2.game === 'poker' ? r2.phase === 'hand' : r2.game === 'inbetween' ? r2.phase !== 'lobby' : r2.phase !== 'betting' && r2.phase !== 'lobby') ? 1 : 0));
     serverWrite(code, r2);
     await store.escrowSet(code, uid, pid, amount);
-    const st = (p && p.stats) || {}; await store.stat(pid, { in: (st.in || 0) + amount });
+    await withP(pid, async () => { const p1 = await store.get(pid), st = (p1 && p1.stats) || {}; await store.stat(pid, { in: (st.in || 0) + amount }); });
     if (!r2.settings.solo) satAlert(pid, p && p.name, code, r2);
     return { ok: true, seat: i, bank };
   }
 
-  const dailyBusy = new Set();
-  async function daily(pid) {
-    if (dailyBusy.has(pid)) return; dailyBusy.add(pid);
-    try {
+  function daily(pid) { return withP(pid, () => dailyNow(pid)); }
+  async function dailyNow(pid) {
+    {
       const p = await store.get(pid); if (!p) return;
       const st = p.stats || {}, today = Math.floor(Date.now() / 86400e3);
       if (st.lastDaily === today) return;
       const streak = st.lastDaily === today - 1 ? (st.streak || 0) + 1 : 1, bonus = DAILY[Math.min(streak, DAILY.length) - 1];
       await store.stat(pid, { lastDaily: today, streak });
-      const bank = await store.add(pid, bonus); addXP(pid, PASS.xp.daily, true);
+      const bank = await store.add(pid, bonus); await xpNow(pid, PASS.xp.daily, true);
       io.to('p:' + pid).emit('comp.bank', { bank, note: 'Daily bonus: +' + bonus + ' chips' + (streak > 1 ? ' (' + streak + '-day streak)' : '') + '. Come back tomorrow for more!' });
-    } finally { dailyBusy.delete(pid); }
+    }
   }
   // ---------- FELT Pass: XP from playing fills tiers; tiers give chips, free wheel spins, lucky boxes and looks ----------
-  const PASS = SHOP.PASS, passBusy = new Map();
+  const PASS = SHOP.PASS;
   function passOf(st) { const p = (st && st.pass) || {}; return p.season === SEASON ? p : { season: SEASON, xp: 0, claimed: [] }; }
-  async function addXP(pid, n, quiet) {
+  // XP: addXP queues behind the player's lock (use it from outside a locked handler); xpNow is for code already holding the lock
+  function addXP(pid, n, quiet) { if (!pid || !(n > 0)) return Promise.resolve(); return withP(pid, () => xpNow(pid, n, quiet)).catch(e => console.error('xp', e)); }
+  async function xpNow(pid, n, quiet) {
     if (!pid || !(n > 0)) return;
-    // one at a time per player, so two quick wins don't overwrite each other
-    const prev = passBusy.get(pid) || Promise.resolve();
-    const job = prev.then(async () => {
-      const p = await store.get(pid); if (!p) return;
-      const ps = passOf(p.stats), l0 = SHOP.passLevel(ps.xp); ps.xp = (ps.xp || 0) + Math.round(n);
-      await store.stat(pid, { pass: ps });
-      const l1 = SHOP.passLevel(ps.xp);
-      io.to('p:' + pid).emit('comp.xp', { xp: ps.xp, level: l1, gain: Math.round(n), up: l1 > l0, quiet: !!quiet });
-    }).catch(e => console.error('xp', e));
-    passBusy.set(pid, job); job.then(() => { if (passBusy.get(pid) === job) passBusy.delete(pid); });
-    return job;
+    const p = await store.get(pid); if (!p) return;
+    const ps = passOf(p.stats), l0 = SHOP.passLevel(ps.xp); ps.xp = (ps.xp || 0) + Math.round(n);
+    await store.stat(pid, { pass: ps });
+    const l1 = SHOP.passLevel(ps.xp);
+    io.to('p:' + pid).emit('comp.xp', { xp: ps.xp, level: l1, gain: Math.round(n), up: l1 > l0, quiet: !!quiet });
   }
-  async function grantFree(pid, kind, n) { const p = await store.get(pid); if (!p) return; const st = p.stats || {}; await store.stat(pid, { [kind]: Math.max(0, (st[kind] || 0) + n) }); }
+  function grantFree(pid, kind, n) { return withP(pid, async () => { const p = await store.get(pid); if (!p) return; const st = p.stats || {}; await store.stat(pid, { [kind]: Math.max(0, (st[kind] || 0) + n) }); }); }
   function luckyPrize(owned) {
     const r = Math.random();
     if (r < 0.2) return { spin: 1 };
@@ -343,16 +407,14 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     return prize;
   }
   // players who started before the casino opened get a one-time stimulus check
-  const stimBusy = new Set();
-  async function stimulus(pid) {
-    if (stimBusy.has(pid)) return; stimBusy.add(pid);
-    try {
+  function stimulus(pid) { return withP(pid, async () => {
+    {
       const p = await store.get(pid); if (!p || (p.stats || {}).stimulus) return;
       await store.stat(pid, { stimulus: true });
       const bank = await store.add(pid, STIMULUS);
       io.to('p:' + pid).emit('comp.bank', { bank, stimulus: STIMULUS, note: 'Stimulus check: +' + STIMULUS.toLocaleString('en-US') + ' chips to celebrate the new casino!' });
-    } finally { stimBusy.delete(pid); }
-  }
+    }
+  }); }
   // Holiday gifts: nine presents, the same for everyone, one opened per day (days roll over at midnight Central)
   const GIFT_START = +process.env.GIFT_START_MS || Date.parse('2026-12-14T06:00:00Z');
   function giftsOf(st, t) {
@@ -376,6 +438,22 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     if (sig.length !== want.length || !crypto.timingSafeEqual(Buffer.from(sig), Buffer.from(want))) return null;
     try { const x = JSON.parse(body); return x && x.v === 1 && x.id && NAME_RE.test(x.name) && x.pin_hash ? x : null; } catch (e) { return null; }
   }
+  // Comeback quest: broke players earn a fresh stack by playing a few free skill rounds (call inside withP)
+  function comebackOf(st, broke) {
+    const c = st.comeback || {}, wait = Math.max(0, (c.last || 0) + COMEBACK.every - Date.now());
+    return { need: COMEBACK.rounds, n: broke && !wait ? Math.min(COMEBACK.rounds, c.n || 0) : 0, chips: COMEBACK.chips, active: broke && !wait, wait: broke ? wait : 0 };
+  }
+  async function comebackRound(pid) {
+    const p = await store.get(pid); if (!p) return null;
+    const st = p.stats || {}, broke = p.bank + (await store.onTables(pid)) + CRAPS.onTable(CRAPS.clean(st.craps)) < BROKE, c = comebackOf(st, broke);
+    if (!c.active) return null;
+    const n = c.n + 1;
+    if (n < COMEBACK.rounds) { await store.stat(pid, { comeback: { n, last: (st.comeback || {}).last || 0 } }); return { n, need: COMEBACK.rounds }; }
+    await store.stat(pid, { comeback: { n: 0, last: Date.now() } });
+    const bank = await store.add(pid, COMEBACK.chips);
+    io.to('p:' + pid).emit('comp.bank', { bank, note: 'Comeback complete: +' + COMEBACK.chips.toLocaleString('en-US') + ' chips. Go get ’em!' });
+    return { n, need: COMEBACK.rounds, paid: COMEBACK.chips };
+  }
   async function meOf(pid) {
     const p = await store.get(pid); if (!p) return null;
     const onTables = (await store.onTables(pid)) + CRAPS.onTable(CRAPS.clean(((p.stats) || {}).craps));
@@ -388,7 +466,8 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     looks.set(p.id, look);
     const snap = await snapOf(pid, p, onTables).catch(() => null);
     const ps = passOf(st), pass = { xp: ps.xp || 0, level: SHOP.passLevel(ps.xp), claimed: ps.claimed || [], spins: st.freeSpins || 0, boxes: st.boxes || 0, per: PASS.per, best: st.dartsBest || 0, bestAxe: st.axeBest || 0, bestArch: st.archBest || 0 };
-    return { pass, snap, gifts: giftsOf(st, Date.now()), player: p, onTables, nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
+    const comeback = comebackOf(st, broke);
+    return { comeback, pass, snap, gifts: giftsOf(st, Date.now()), player: p, onTables, nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
   }
 
   // ---------- the shared lobby: everyone signed in sees everyone else walking the casino floor ----------
@@ -406,16 +485,16 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     if (NOTICE) socket.emit('felt.notice', NOTICE);
     const fail = (cb, msg) => cb && cb({ error: msg });
     const wrap = fn => async (m, cb) => { try { await ready; await fn(m || {}, cb); } catch (e) { console.error('comp', e); fail(cb, 'Server problem, try again.'); } };
-    async function auth(tok) {
+    // signed-in actions that touch the bank or saved stats run one at a time per player (across all their tabs)
+    const wrapP = fn => wrap(async (m, cb) => { if (!socket.pid) return fail(cb, 'signed_out'); const pid = socket.pid; await withP(pid, () => fn(m, cb, pid)); });
+    async function auth(tok, m) {
       const p = tok ? await store.byToken(tok) : null;
       if (p && socket.pid !== p.id) { if (socket.pid) { const n = (onlineP.get(socket.pid) || 1) - 1; if (n > 0) onlineP.set(socket.pid, n); else onlineP.delete(socket.pid); } onlineP.set(p.id, (onlineP.get(p.id) || 0) + 1); }
-      if (p) { socket.pid = p.id; socket.join('p:' + p.id); stimulus(p.id).then(() => daily(p.id)).catch(e => console.error('daily', e)); }
+      if (p) { socket.pid = p.id; socket.join('p:' + p.id); const K = devKeys(socket, m); withP(p.id, () => rememberDev(p.id, K)).catch(e => console.error('dev', e)); stimulus(p.id).then(() => daily(p.id)).catch(e => console.error('daily', e)); }
       return p;
     }
-    let lastSlot = 0;
-    socket.on('comp.slot', wrap(async (m, cb) => {
-      if (!socket.pid) return fail(cb, 'signed_out');
-      const t = Date.now(); if (t - lastSlot < 650) return fail(cb, 'Easy there, the reels are still spinning.'); lastSlot = t;
+    socket.on('comp.slot', wrapP(async (m, cb) => {
+      if (tooSoon(socket.pid, 'slot', 650)) return fail(cb, 'Easy there, the reels are still spinning.');
       const bet = SLOT_BETS.includes(+m.bet) ? +m.bet : SLOT_BETS[0];
       const b0 = await store.add(socket.pid, -bet); if (b0 == null) return fail(cb, 'Not enough chips in your bank.');
       const reels = [slotReel(), slotReel(), slotReel()], [x, name] = slotPay(reels), win = bet * x;
@@ -425,8 +504,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       cb && cb({ reels, win, mult: x, name, bank });
     }));
     const shopBusy = new Set();
-    socket.on('comp.gift', wrap(async (m, cb) => {
-      if (!socket.pid) return fail(cb, 'signed_out');
+    socket.on('comp.gift', wrapP(async (m, cb) => {
       const pid = socket.pid, i = m.i | 0; if (i < 0 || i >= SHOP.GIFTS.length) return fail(cb, 'Pick a gift.');
       if (shopBusy.has(pid)) return fail(cb, 'One thing at a time.'); shopBusy.add(pid);
       try {
@@ -437,12 +515,11 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
         const prize = SHOP.GIFTS[i], upd = { gifts: { opened: G.opened.concat(i), last: G.day, got: Object.assign({}, G.got, { [i]: prize }) } };
         if (prize.chips) await store.add(pid, prize.chips);
         if (prize.item && !(st.owned || []).includes(prize.item)) upd.owned = (st.owned || []).concat(prize.item);
-        await store.stat(pid, upd); await addXP(pid, PASS.xp.gift, true);
+        await store.stat(pid, upd); await xpNow(pid, PASS.xp.gift, true);
         cb && cb(Object.assign({ prize, i }, await meOf(pid)));
       } finally { shopBusy.delete(pid); }
     }));
-    socket.on('comp.buy', wrap(async (m, cb) => {
-      if (!socket.pid) return fail(cb, 'signed_out');
+    socket.on('comp.buy', wrapP(async (m, cb) => {
       const it = SHOP.BY[m.id]; if (!it || !it.price || it.gift) return fail(cb, 'That item isn’t for sale.');
       const pid = socket.pid; if (shopBusy.has(pid)) return fail(cb, 'One thing at a time.'); shopBusy.add(pid);
       try {
@@ -454,16 +531,13 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
         cb && cb(await meOf(pid));
       } finally { shopBusy.delete(pid); }
     }));
-    socket.on('comp.equip', wrap(async (m, cb) => {
-      if (!socket.pid) return fail(cb, 'signed_out');
+    socket.on('comp.equip', wrapP(async (m, cb) => {
       const p = await store.get(socket.pid), st = (p && p.stats) || {};
       await store.stat(socket.pid, { look: SHOP.cleanLook(m.look, st.owned || [], socket.pid) });
       cb && cb(await meOf(socket.pid));
     }));
-    let lastRl = 0;
-    socket.on('comp.roulette', wrap(async (m, cb) => {
-      if (!socket.pid) return fail(cb, 'signed_out');
-      const t = Date.now(); if (t - lastRl < 1500) return fail(cb, 'The ball is still rolling.'); lastRl = t;
+    socket.on('comp.roulette', wrapP(async (m, cb) => {
+      if (tooSoon(socket.pid, 'rl', 1500)) return fail(cb, 'The ball is still rolling.');
       const bets = (Array.isArray(m.bets) ? m.bets : []).slice(0, 40).map(b => ({ k: String(b && b.k), n: b && +b.n, amt: Math.round(+(b && b.amt) || 0) }));
       if (!bets.length) return fail(cb, 'Place a bet first.');
       for (const b of bets) {
@@ -471,7 +545,6 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
         if (b.k === 'n' && !(Number.isInteger(b.n) && b.n >= 0 && b.n <= 36)) return fail(cb, 'Pick a number from 0 to 36.');
       }
       const total = bets.reduce((a, b) => a + b.amt, 0);
-      if (total > RL_MAX) return fail(cb, 'The table limit is ' + RL_MAX.toLocaleString('en-US') + ' a spin.');
       const b0 = await store.add(socket.pid, -total); if (b0 == null) return fail(cb, 'Not enough chips in your bank.');
       const n = require('crypto').randomInt(37);
       let back = 0; for (const b of bets) { const x = rlWins(b, n); if (x > 0) back += b.amt * (x + 1); }
@@ -480,12 +553,10 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       await store.stat(socket.pid, { spins: (st.spins || 0) + 1, rlBest: Math.max(st.rlBest || 0, back - total) }); addXP(socket.pid, PASS.xp.spin, true);
       cb && cb({ n, win: back, bet: total, bank });
     }));
-    let lastCr = 0;
-    socket.on('comp.craps', wrap(async (m, cb) => {
-      if (!socket.pid) return fail(cb, 'signed_out');
+    socket.on('comp.craps', wrapP(async (m, cb) => {
       const p0 = await store.get(socket.pid), st0 = (p0 && p0.stats) || {}, cs = CRAPS.clean(st0.craps);
       if (m && m.peek) return cb && cb({ state: cs, bank: p0.bank });
-      const t = Date.now(); if (t - lastCr < 1100) return fail(cb, 'The dice are still rolling.'); lastCr = t;
+      if (tooSoon(socket.pid, 'cr', 1100)) return fail(cb, 'The dice are still rolling.');
       const b = {}; let total = 0;
       for (const k of CRAPS.KINDS) {
         const a = Math.round(+((m && m.bets) || {})[k] || 0);
@@ -581,11 +652,30 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
         if (!to || to.id === me.id) return fail(cb, 'They walked away.');
         if (Math.hypot(to.x - me.x, to.z - me.z) > 6 || Math.abs((to.y || 0) - (me.y || 0)) > 2) return fail(cb, 'Walk up to them first.');
         if (!(amt >= 10 && amt <= 100000)) return fail(cb, 'Gifts are 10 to 100,000 chips.');
-        const p = await store.get(me.id), st = (p && p.stats) || {}, day = Math.floor(t / 86400000), g = st.giftDay === day ? (st.giftOut || 0) : 0;
-        if (g + amt > 250000) return fail(cb, 'You can give up to 250,000 chips a day.');
-        const b = await store.add(me.id, -amt); if (b == null) return fail(cb, 'Not enough chips in your bank.');
-        const b2 = await store.add(to.id, amt);
-        await store.stat(me.id, { giftDay: day, giftOut: g + amt });
+        // fair play: gifts come from chips you won, from an account that has really played, to someone on another device
+        const res = await withP(me.id, async () => {
+          const p = await store.get(me.id), st = (p && p.stats) || {}, day = Math.floor(t / 86400000), g = st.giftDay === day ? (st.giftOut || 0) : 0;
+          if (!p) return 'signed_out';
+          if (t - (p.createdAt || 0) < GIFT_MIN_AGE || (st.hands || 0) < GIFT_MIN_HANDS) return 'You can give chips once your account is a day old and you’ve played ' + GIFT_MIN_HANDS + ' hands.';
+          const same = await sameDevice(me.id, to.id);
+          if (same.strong || same.ip) return 'You can’t give chips to an account on the same device or network.';
+          if (g + amt > GIFT_DAY_OUT) return 'You can give up to ' + GIFT_DAY_OUT.toLocaleString('en-US') + ' chips a day.';
+          if (p.bank - amt < STARTER_GIFT_FLOOR) return 'You can only give chips you’ve won (keep at least ' + STARTER_GIFT_FLOOR.toLocaleString('en-US') + ' in your bank).';
+          const ok = await (async () => {   // (not under their lock: two people gifting each other at once must not wait on each other)
+            const q = await store.get(to.id), qs = (q && q.stats) || {}, gi = qs.giftInDay === day ? (qs.giftIn || 0) : 0;
+            if (!q) return 'They walked away.';
+            if (gi + amt > GIFT_DAY_IN) return to.name + ' can’t take more gifts today.';
+            const b = await store.add(me.id, -amt); if (b == null) return 'Not enough chips in your bank.';
+            const b2 = await store.add(to.id, amt);
+            await store.stat(to.id, { giftInDay: day, giftIn: gi + amt });
+            return { b, b2 };
+          })();
+          if (typeof ok === 'string') return ok;
+          await store.stat(me.id, { giftDay: day, giftOut: g + amt });
+          return ok;
+        });
+        if (typeof res === 'string') return fail(cb, res);
+        const b = res.b, b2 = res.b2;
         io.to('p:' + to.id).emit('comp.bank', { bank: b2, note: me.name + ' gave you ' + amt.toLocaleString('en-US') + ' chips!' });
         io.to('lobby').emit('lobby.emote', { id: me.id, name: me.name, kind: 'give', text: '+' + amt.toLocaleString('en-US') + ' chips for ' + to.name, to: to.id });
         return cb && cb({ ok: true, bank: b });
@@ -597,7 +687,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     socket.on('disconnect', () => { if (socket.pid) { const e = LOBBY.get(socket.pid); if (e && e.sid === socket.id) LOBBY.delete(socket.pid); } });
     socket.on('disconnect', () => { if (socket.pid) { const n = (onlineP.get(socket.pid) || 1) - 1; if (n > 0) onlineP.set(socket.pid, n); else onlineP.delete(socket.pid); } });
     socket.on('comp.auth', wrap(async (m, cb) => {
-      let p = await auth(m.token);
+      let p = await auth(m.token, m);
       if (p) return cb && cb(await meOf(p.id));
       // the server lost this account (wiped on restart): bring it back from the device's signed backup
       const x = readSnap(m.snap);
@@ -607,7 +697,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       }
       if (x && !(await store.get(x.id))) {
         const r = await store.restore(x);
-        if (!r.error) { console.log('restored account', x.name); p = await auth(r.token); if (p) return cb && cb(Object.assign({ token: r.token, restored: true }, await meOf(p.id))); }
+        if (!r.error) { console.log('restored account', x.name); p = await auth(r.token, m); if (p) return cb && cb(Object.assign({ token: r.token, restored: true }, await meOf(p.id))); }
       }
       return fail(cb, 'signed_out');
     }));
@@ -622,12 +712,26 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const name = String(m.name || '').trim(), pin = String(m.pin || '');
       if (!NAME_RE.test(name)) return fail(cb, 'Pick a name with 2 to 16 letters or numbers.');
       if (!/^\d{4,6}$/.test(pin)) return fail(cb, 'Your PIN should be 4 to 6 digits.');
-      const ref = m.ref && NAME_RE.test(String(m.ref)) ? await store.byName(String(m.ref)) : null;
+      let ref = m.ref && NAME_RE.test(String(m.ref)) ? await store.byName(String(m.ref)) : null;
+      // Fair play: the starting stack is for your FIRST account. A new account on a browser that already has one
+      // (or on the same device and network as an account that just went broke) starts at 0 and earns its way back.
+      const K = devKeys(socket, m), strong = await store.linked('devs', K.strong);
+      let weakBroke = [];
+      for (const o of await store.linked('fps', K.weak)) if (o.bank + (await store.onTables(o.id)) < BROKE) weakBroke.push(o);
+      const linked = strong.concat(weakBroke.filter(o => !strong.some(x => x.id === o.id)));
+      if (ref && (linked.some(o => o.id === ref.id) || strong.length)) ref = null;   // no invite bonus for inviting yourself
       const r = await store.create(name, pin);
       if (r.error) return fail(cb, 'That name is taken. If it’s you, sign in instead.');
-      await store.stat(r.player.id, { stimulus: true });   // new players already start with the big stack
-      if (ref && ref.id !== r.player.id) await store.stat(r.player.id, { ref: ref.id });
-      await auth(r.token); cb && cb(Object.assign({ token: r.token }, await meOf(r.player.id)));
+      const pid = r.player.id;
+      await withP(pid, async () => {
+        await store.stat(pid, { stimulus: true, starter: linked.length ? 0 : require('./store').START_BANK });   // new players already start with the big stack
+        if (linked.length) { await store.add(pid, -require('./store').START_BANK); await store.stat(pid, { linked: linked.slice(0, 10).map(o => o.id) }); console.log('comp: linked signup', name, '->', linked.map(o => o.name).join(',')); }
+        if (ref && ref.id !== pid) await store.stat(pid, { ref: ref.id });
+        await rememberDev(pid, K);
+      });
+      await auth(r.token, m);
+      const note = linked.length ? 'This device already has a FELT account (' + linked[0].name + '), so this one starts at 0 chips. Finish a comeback quest upstairs (3 rounds of darts, axes or archery) for ' + COMEBACK.chips.toLocaleString('en-US') + ' chips, or spin the Grand Wheel.' : null;
+      cb && cb(Object.assign({ token: r.token, note }, await meOf(pid)));
     }));
     socket.on('comp.login', wrap(async (m, cb) => {
       const name = String(m.name || '').trim(), pin = String(m.pin || ''), k = name.toLowerCase(), t = Date.now();
@@ -637,12 +741,11 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const r = await store.login(name, pin);
       if (r.error) { tr.n++; tries.set(k, tr); return fail(cb, 'Wrong name or PIN.'); }
       tries.delete(k);
-      await auth(r.token); cb && cb(Object.assign({ token: r.token }, await meOf(r.player.id)));
+      await auth(r.token, m); cb && cb(Object.assign({ token: r.token }, await meOf(r.player.id)));
     }));
     socket.on('comp.logout', wrap(async (m, cb) => { if (socket.pid) { socket.leave('p:' + socket.pid); const n = (onlineP.get(socket.pid) || 1) - 1; if (n > 0) onlineP.set(socket.pid, n); else onlineP.delete(socket.pid); } socket.pid = null; cb && cb({ ok: true }); }));
     socket.on('comp.me', wrap(async (m, cb) => { if (!socket.pid) return fail(cb, 'signed_out'); cb && cb(await meOf(socket.pid)); }));
-    socket.on('comp.spin', wrap(async (m, cb) => {
-      if (!socket.pid) return fail(cb, 'signed_out');
+    socket.on('comp.spin', wrapP(async (m, cb) => {
       let x = Math.random() * WHEEL_W.reduce((a, b) => a + b, 0), w = 0;
       while (x >= WHEEL_W[w]) { x -= WHEEL_W[w]; w++; }
       if (m.free) {
@@ -655,8 +758,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       if (bank == null) return fail(cb, 'The wheel is still recharging.');
       cb && cb(Object.assign({ wedge: w, prize: WHEEL[w], wheel: WHEEL }, await meOf(socket.pid)));
     }));
-    socket.on('comp.pass', wrap(async (m, cb) => {
-      if (!socket.pid) return fail(cb, 'signed_out');
+    socket.on('comp.pass', wrapP(async (m, cb) => {
       const pid = socket.pid, p = await store.get(pid); if (!p) return fail(cb, 'signed_out');
       const st = p.stats || {}, ps = passOf(st);
       if (m.act === 'claim') {
@@ -677,17 +779,21 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       return fail(cb, 'Unknown.');
     }));
     // darts: a free skill game. Three darts a round; the score turns into XP (no chips are bet or won).
-    let lastDarts = 0;
-    socket.on('comp.darts', wrap(async (m, cb) => {
-      if (!socket.pid) return fail(cb, 'signed_out');
-      const t = Date.now(); if (t - lastDarts < 4000) return fail(cb, 'Easy, grab your darts first.'); lastDarts = t;
+    socket.on('comp.darts', wrapP(async (m, cb) => {
+      if (tooSoon(socket.pid, 'darts', 4000)) return fail(cb, 'Easy, grab your darts first.');
       const game = m.game === 'axe' ? 'axe' : m.game === 'archery' ? 'archery' : 'darts', key = { darts: 'dartsBest', axe: 'axeBest', archery: 'archBest' }[game];
       const score = Math.max(0, Math.min(game === 'darts' ? 180 : 30, m.score | 0));
       const p = await store.get(socket.pid), st = (p && p.stats) || {}, best = Math.max(st[key] || 0, score);
       await store.stat(socket.pid, { [key]: best, darts: (st.darts || 0) + 1 });
       const xp = game === 'darts' ? Math.min(30, Math.round(score / 6)) + 5 : Math.min(30, score) + 5;
-      await addXP(socket.pid, xp);
-      cb && cb(Object.assign({ score, best, xp, newBest: score > (st[key] || 0) }, await meOf(socket.pid)));
+      await xpNow(socket.pid, xp);
+      const cbk = await comebackRound(socket.pid);
+      cb && cb(Object.assign({ score, best, xp, newBest: score > (st[key] || 0) }, await meOf(socket.pid), { quest: cbk }));
+    }));
+    // test-only (env FAIRPLAY_TEST=1, never set on the live server): give yourself spins/boxes/XP to test reward races
+    if (process.env.FAIRPLAY_TEST === '1') socket.on('test.grant', wrapP(async (m, cb, pid) => {
+      const p = await store.get(pid), st = p.stats || {}, ps = passOf(st); ps.xp = (ps.xp || 0) + (m.xp | 0);
+      await store.stat(pid, { freeSpins: (st.freeSpins || 0) + (m.freeSpins | 0), boxes: (st.boxes || 0) + (m.boxes | 0), pass: ps }); cb && cb({ ok: true });
     }));
     socket.on('comp.leaders', wrap(async (m, cb) => { cb && cb({ leaders: await store.leaderboard(25) }); }));
     socket.on('comp.create', wrap(async (m, cb) => {
@@ -761,5 +867,5 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     }));
   }
 
-  return { check, after, closing, attach, lookOf, onlineCount: () => onlineP.size, rlWins, RL_RED, REF_HANDS, IB_STAKES, slotPay, SLOT_SYM, SLOT_W, stakesOf, POKER_STAKES, BJ_STAKES, WHEEL, isComp };
+  return { newDevCookie, cookieDev, check, after, closing, attach, lookOf, onlineCount: () => onlineP.size, rlWins, RL_RED, REF_HANDS, IB_STAKES, slotPay, SLOT_SYM, SLOT_W, stakesOf, POKER_STAKES, BJ_STAKES, WHEEL, isComp };
 };

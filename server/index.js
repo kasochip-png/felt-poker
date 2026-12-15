@@ -13,6 +13,12 @@ app.disable('x-powered-by');
 app.use(compression());
 // The page and game code always revalidate (cheap 304s), so an update reaches everyone on the next load.
 // Versioned files (?v=...) and the 3D library can be cached for a long time.
+// fair play: a signed per-browser cookie, so the server can tell when one device makes lots of accounts
+app.use((req, res, next) => {
+  if ((req.path === '/' || req.path.endsWith('.html')) && COMP && !COMP.cookieDev(req.headers.cookie))
+    res.append('Set-Cookie', 'fdv=' + COMP.newDevCookie() + '; Path=/; Max-Age=63072000; HttpOnly; SameSite=Lax' + (req.secure || req.headers['x-forwarded-proto'] === 'https' ? '; Secure' : ''));
+  next();
+});
 app.use(express.static(path.join(__dirname, '..', 'public'), { index: 'index.html', setHeaders(res, file) {
   if (/[\\/]vendor[\\/]|[\\/]img[\\/]/.test(file)) res.setHeader('Cache-Control', 'public, max-age=604800');
   else res.setHeader('Cache-Control', 'no-cache');
