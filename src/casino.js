@@ -2007,25 +2007,38 @@ function backdrop(game, code) {
   const x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
   const fp = t ? { x: c.x + (x0 + x1) / 2, z: c.z + (z0 + z1) / 2, rx: (x1 - x0) / 2 + 0.5, rz: (z1 - z0) / 2 + 0.5 } : { x: 0, z: 0, rx: 3, rz: 2 };
   // you sit at the front of the real table and look down at it; the cards and chips are drawn right on it
-  const pos = t ? new THREE.Vector3(fp.x, tall ? 7 : 4.4, fp.z + fp.rz + (tall ? 3 : 1.3)) : new THREE.Vector3(0, 3.6, 14.2);
-  const aim = new THREE.Vector3(fp.x, 0.4, fp.z + (tall ? 0.6 : 0.45)), dir = aim.clone().sub(pos);
+  // Seated view: just behind and above your own chair (your character sits in it, lower middle of the screen),
+  // looking across the table, instead of the old high camera that backed far off over the table.
+  let pos = t ? new THREE.Vector3(fp.x, tall ? 7 : 4.4, fp.z + fp.rz + (tall ? 3 : 1.3)) : new THREE.Vector3(0, 3.6, 14.2);
+  let aim = new THREE.Vector3(fp.x, 0.4, fp.z + (tall ? 0.6 : 0.45));
+  if (t && (t.userData.seats || []).length) {
+    const sw = t.userData.seats.map(([sx, sz]) => new THREE.Vector3(sx, 0, sz).applyMatrix4(t.userData.P)), my = sw.reduce((a, b) => (b.z > a.z ? b : a), sw[0]);
+    const out = new THREE.Vector3(my.x - fp.x, 0, my.z - fp.z).normalize();
+    // just behind and above your chair, looking toward the far side: your character's head and shoulders sit at the
+    // bottom of the view and the board stays clear
+    const bk = tall ? 1.8 : 1.3;
+    pos = new THREE.Vector3(my.x + out.x * bk, tall ? 4.2 : 3.5, my.z + out.z * bk);
+    aim = new THREE.Vector3(fp.x - out.x * 1.0, 0.5, fp.z - out.z * 1.0);
+    bdMySeat = my;
+  } else bdMySeat = null;
+  const dir = aim.clone().sub(pos);
   const base = Math.atan2(dir.y, Math.hypot(dir.x, dir.z));
   if (liveGroup) liveGroup.visible = false;
   bd = { hidden: [], table: t, fp, pos, yaw: 0, pitch: base, ty: 0, tp: base, base, rel: 0 };
   // the real game's cards are drawn on this table now, so the decorative cards come off it (no fake cards next to your real ones)
   if (t) t.traverse(o => { if (o.userData.prop && o.visible) { o.visible = false; bd.hidden.push(o); } });
-  camAnim = null; cam.position.copy(pos); cam.fov = tall ? 62 : 46; applyInset(); bdAim(1);
+  camAnim = null; cam.position.copy(pos); cam.fov = tall ? 66 : (bdMySeat ? 52 : 46); applyInset(); bdAim(1);
   // back the camera off until the whole table (chairs included) fits above the controls at the bottom
   if (t) { const back = pos.clone().sub(aim).normalize().multiplyScalar(0.2), v = new THREE.Vector3(), pts = (t.userData.seats || []).map(([sx, sz]) => { const w = new THREE.Vector3(sx, 0, sz).applyMatrix4(t.userData.P); return [w.x, w.z]; }).sort((a, b) => a[1] - b[1]).slice(0, -1);   // your own seat (the nearest) may sit under the controls; framing it pushed the camera far back
     // keep every seat above the controls docked at the bottom (about 300px on a desktop screen)
     const lim = tall ? 56 : Math.max(48, Math.min(64, 100 * (1 - 250 / Math.max(500, innerHeight)) - 2));
     for (let k = 0; k < 70; k++) { cam.updateMatrixWorld(); let ok = true;
       for (const [x, z] of pts) { v.set(x, 1, z).project(cam); const sx = (v.x + 1) * 50, sy = (1 - v.y) * 50; if (sx < (tall ? 1 : 3) || sx > (tall ? 99 : 97) || sy < 13 || sy > lim) ok = false; }
-      if (ok) break; pos.add(back); bdAim(1); } }
+      if (ok || k > (bdMySeat ? 6 : 24)) break; pos.add(back); bdAim(1); } }   // the seat view backs off at most ~1.2m   // at most ~5m back, so you stay at your seat
   camHeld = true; shadowDirty = 2;
 }
 // the other players at your table, as 3D characters in the seats around you (you're the front seat)
-let bdPeople = null, bdKey = '';
+let bdPeople = null, bdKey = '', bdMySeat = null;
 let bdNames = null;
 function seatPeople(list) {
   // tells change often; they're applied to the people already seated instead of rebuilding everyone
@@ -2037,7 +2050,8 @@ function seatPeople(list) {
   if (list[0] && list[0].sx != null) {   // the table screen told us exactly where each player sits
     bdPeople = new THREE.Group(); add(bdPeople);
     const prev = bdNames, center = new THREE.Vector3().setFromMatrixPosition(P); bdNames = new Set(list.map(p => p.name));
-    list.forEach(p => { const a = avatar(p.look || dressFor(p.name), { seed: p.name }), w = new THREE.Vector3(p.sx, 0, p.sz).applyMatrix4(P); a.position.set(w.x, 0.98, w.z); a.rotation.y = Math.atan2(-p.sx, -p.sz) + (p.ry || 0); a.scale.setScalar(0.95); rigSet(a, 'cards'); a.userData.who = p.name; tellOn(a, p.tell); bdPeople.add(a);
+    list.forEach(p => { const a = avatar(p.look || dressFor(p.name), { seed: p.name }), w = p.me && bdMySeat ? bdMySeat.clone() : new THREE.Vector3(p.sx, 0, p.sz).applyMatrix4(P);
+      if (p.me) { a.position.set(w.x, 0.98, w.z); a.rotation.y = Math.atan2(center.x - w.x, center.z - w.z); a.scale.setScalar(0.95); rigSet(a, 'cards'); a.userData.who = p.name; a.userData.me = true; bdPeople.add(a); return; } a.position.set(w.x, 0.98, w.z); a.rotation.y = Math.atan2(-p.sx, -p.sz) + (p.ry || 0); a.scale.setScalar(0.95); rigSet(a, 'cards'); a.userData.who = p.name; tellOn(a, p.tell); bdPeople.add(a);
       if ((prev && !prev.has(p.name)) || (C5 && C5.joining.has(p.name))) joinIn(p.name, a, w, center); });
     shadowDirty = 2; needs = true; return;
   }

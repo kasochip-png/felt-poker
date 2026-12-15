@@ -112,6 +112,8 @@ function room3dPeople(C, room){
       if(room.game!=='poker'){ var cx = box.cx, cz = box.cz; lc.x = cx+(lc.x-cx)*1.15; lc.z = cz+(lc.z-cz)*1.15; }
       o.sx = lc.x; o.sz = lc.z; }
     list.push(o); });
+  // you, in your own chair (the camera sits just behind it)
+  if(mi>=0 && list.length && list[0].sx!=null) list.push({ name: seatLabel(room.seats[mi]), me: true, look: (CP.me && CP.me.look) || null, sx: 0, sz: 0 });
   C.seatPeople(list);
 }
 function room3dOff(){
