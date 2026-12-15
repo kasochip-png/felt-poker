@@ -1507,6 +1507,39 @@ document.addEventListener('click', function(e){
   SB.bets[k] = (SB.bets[k]||0) + SB.chip; CP.err=''; sound('chip'); cRenderModal();
 });
 
+/* ---------- Keno (idea #88): pick up to 10 numbers, 20 are drawn ---------- */
+var KN = { bet:10, picks:[], res:null, busy:false, shown:0 };
+function knPay(){ return window.FELT_KENO ? (FELT_KENO.PAY[KN.picks.length] || {}) : {}; }
+function kenoHTML(err){
+  var bank = CP.me ? CP.me.player.bank : 0, R = KN.res, drawn = R ? R.drawn.slice(0, KN.shown) : [];
+  var h = '<h3>Keno</h3><p class="hint">Pick 1 to 10 numbers. Twenty balls are drawn; the more of yours come up, the more you win.</p>'+err;
+  h += '<div class="kngrid">'; for(var n=1;n<=80;n++){ var mine = KN.picks.indexOf(n)>=0, hit = drawn.indexOf(n)>=0;
+    h += '<button class="knn'+(mine?' mine':'')+(hit?' drawn':'')+(mine&&hit?' hit':'')+'" data-kn="'+n+'"'+(KN.busy?' disabled':'')+'>'+n+'</button>'; } h += '</div>';
+  var P = knPay(), ks = Object.keys(P).sort(function(a,b){ return b-a; });
+  if(KN.picks.length) h += '<div class="knpay"><b>'+KN.picks.length+' picked</b>'+ks.map(function(k){ var on = R && KN.shown>=20 && R.hits.length===+k && R.picks.length===KN.picks.length; return '<span class="'+(on?'on':'')+'">'+k+' hit'+(k==='1'?'':'s')+' · '+fmt(Math.floor(P[k]*KN.bet))+'</span>'; }).join('')+'</div>';
+  if(R && KN.shown>=20) h += '<div class="warmsg">'+R.hits.length+' of '+R.picks.length+' hit. '+(R.win ? 'Paid '+fmt(R.win)+'.' : 'No win this draw.')+'</div>';
+  h += '<div class="sbets">'+(window.FELT_KENO?FELT_KENO.BETS:[10,25,50,100]).map(function(b){ return '<button class="sbet'+(KN.bet===b?' on':'')+'" data-knbet="'+b+'"'+(b>bank||KN.busy?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
+  h += '<div class="cbtns"><button class="btn gold" data-c="knplay"'+(KN.busy||!KN.picks.length||KN.bet>bank?' disabled':'')+'>'+(KN.picks.length?'Play · '+fmt(KN.bet):'Pick numbers')+'</button><button class="btn ghost" data-c="knquick"'+(KN.busy?' disabled':'')+'>Quick pick</button><button class="btn ghost" data-c="knclear"'+(KN.busy||!KN.picks.length?' disabled':'')+'>Clear</button><button class="btn ghost" data-c="close">Close</button></div>';
+  h += '<p class="fine">Bank '+fmt(bank)+'. Your numbers stay picked for the next draw. Each pay table returns about 90 to 93 chips of every 100 over time.</p>';
+  return h;
+}
+function knPlay(){
+  if(KN.busy || !KN.picks.length) return; KN.busy = true; KN.res = null; KN.shown = 0; CP.err=''; cRenderModal();
+  cCall('comp.keno', {bet:KN.bet, picks:KN.picks}).then(function(r){
+    if(CP.me) CP.me.player.bank = r.bank - r.win; KN.res = r;
+    var tick = setInterval(function(){ KN.shown++; if(KN.shown>=20){ clearInterval(tick); KN.busy = false; if(CP.me) CP.me.player.bank = r.bank; sound(r.win > r.bet ? 'win' : r.win ? 'chip' : 'lose'); } else sound(r.picks.indexOf(r.drawn[KN.shown-1])>=0 ? 'chips' : 'chip'); if(CP.modal==='keno') cRenderModal(); }, 140);
+  }).catch(function(e){ KN.busy=false; CP.err=(e&&e.message)||'Couldn’t draw.'; cRenderModal(); });
+}
+function knQuick(){ if(KN.busy) return; var n = KN.picks.length || 6, a = []; while(a.length < n){ var x = 1 + Math.floor(Math.random()*80); if(a.indexOf(x)<0) a.push(x); } KN.picks = a.sort(function(x,y){ return x-y; }); KN.res = null; sound('chip'); cRenderModal(); }
+document.addEventListener('click', function(e){
+  if(!e.target.closest || KN.busy) return;
+  var t = e.target.closest('[data-knbet]'); if(t){ KN.bet = +t.getAttribute('data-knbet'); cRenderModal(); return; }
+  t = e.target.closest('[data-kn]'); if(!t) return;
+  var n = +t.getAttribute('data-kn'), i = KN.picks.indexOf(n);
+  if(i>=0) KN.picks.splice(i,1); else if(KN.picks.length >= 10){ CP.err='Ten numbers at most.'; cRenderModal(); return; } else KN.picks.push(n);
+  KN.picks.sort(function(x,y){ return x-y; }); KN.res = null; CP.err=''; sound('chip'); cRenderModal();
+});
+
 /* ---------- More games: one menu tile for the quick bank games, so the Menu stays short ---------- */
 function gamesHTML(){
   var h = '<h3>More games</h3><p class="hint">Quick games against the house, played with chips from your bank.</p><div class="czmenu tiles">';
@@ -1517,6 +1550,7 @@ function gamesHTML(){
   h += '<button data-c="plinko">'+ICO.cards+'<b>Plinko</b><small>Drop a chip · up to 290×</small></button>';
   h += '<button data-c="scratch">'+ICO.cards+'<b>Scratch-offs</b><small>Match three · up to 500×</small></button>';
   h += '<button data-c="sicbo">'+ICO.cards+'<b>Sic Bo</b><small>Three dice · Big, Small, totals</small></button>';
+  h += '<button data-c="keno">'+ICO.cards+'<b>Keno</b><small>Pick up to 10 of 80 · 20 drawn</small></button>';
   h += '<button data-c="war">'+ICO.cards+'<b>Casino War</b><small>High card wins · chips from your bank</small></button>';
   return h + '</div><div class="cbtns"><button class="btn ghost" data-c="close">Close</button></div>';
 }

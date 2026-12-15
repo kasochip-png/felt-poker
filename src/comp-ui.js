@@ -156,6 +156,10 @@ document.addEventListener('click', function(e){
   if(c==='sicbo'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; CP.err=''; CP.modal='sicbo'; cRenderModal(); return; }
   if(c==='sbroll'){ sbRoll(); return; }
   if(c==='sbclear'){ if(!SB.busy){ SB.bets={}; CP.err=''; cRenderModal(); } return; }
+  if(c==='keno'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; CP.err=''; CP.modal='keno'; cRenderModal(); return; }
+  if(c==='knplay'){ knPlay(); return; }
+  if(c==='knquick'){ knQuick(); return; }
+  if(c==='knclear'){ if(!KN.busy){ KN.picks=[]; KN.res=null; CP.err=''; cRenderModal(); } return; }
   if(c==='scratch'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; if(scDone()){ SC.t=null; } CP.err=''; CP.modal='scratch'; cRenderModal(); return; }
   if(c==='scbuy'){ scBuy(); return; }
   if(c==='scall'){ scReveal(null); return; }
@@ -340,6 +344,8 @@ function cRenderModal(){
     h += gamesHTML();
   } else if(m==='sicbo'){
     h += sicboHTML(err);
+  } else if(m==='keno'){
+    h += kenoHTML(err);
   } else if(m==='scratch'){
     h += scratchHTML(err);
   } else if(m==='gifts'){

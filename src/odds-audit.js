@@ -106,6 +106,12 @@ console.log('SIC BO (every bet checked over all 216 rolls, plus one in play)');
     const e = 1 - r / 216; ok(e > 0.02 && e < 0.17, k + ' house edge ' + (e * 100).toFixed(2) + '% (between 2% and 17%)'); }
   let bet = 0, back = 0; const M = 300000; for (let i = 0; i < M; i++) { back += S.settle({ big: 10 }, S.roll(k => ri(k))); bet += 10; } near((bet - back) / bet, 0.0278, 0.006, 'Big in play'); }
 
+console.log('KENO (every pay table exact, plus one in play)');
+{ const K = require('./keno.js'); const C = (n, k) => { if (k < 0 || k > n) return 0; let r = 1; for (let i = 0; i < k; i++) r = r * (n - i) / (i + 1); return r; };
+  for (let k = 1; k <= 10; k++) { let rtp = 0; for (let h = 0; h <= k; h++) rtp += C(20, h) * C(60, k - h) / C(80, k) * (K.PAY[k][h] || 0); near(1 - rtp, 0.085, 0.02, 'pick ' + k + ' house edge (7 to 10%)'); }
+  let bet = 0, back = 0; const M = 300000; for (let i = 0; i < M; i++) { const r = K.play(10, [3, 17, 42, 66], k => ri(k)); bet += 10; back += r.win; } near((bet - back) / bet, 0.0846, 0.02, 'pick 4 in play');
+  ok(K.clean([1, 1]) === null && K.clean([0]) === null && K.clean([81]) === null && K.clean([]) === null && K.clean([1,2,3,4,5,6,7,8,9,10,11]) === null && K.clean([9, 2]).join() === '2,9', 'bad picks refused'); }
+
 console.log('SCRATCH-OFFS (nine panels, three of a kind wins)');
 { const SC = require('./scratch.js'); let paid = 0, back = 0, wins = 0, bad = 0; const M = 400000;
   for (let n = 0; n < M; n++) { const t = SC.ticket(100, k => ri(k)); paid += 100; back += t.win; if (t.win) wins++;

@@ -14,6 +14,7 @@ const PLINKO = require('../src/plinko.js');
 const VPOKER = require('../src/vpoker.js');
 const BACC = require('../src/baccarat.js');
 const SICBO = require('../src/sicbo.js');
+const KENO = require('../src/keno.js');
 const STIMULUS = 10000;   // one-time chips for players who started before the 3D casino
 // Roulette (single zero). Bets: n (one number, 35 to 1), red/black/odd/even/low/high (1 to 1), d1-d3 dozens and c1-c3 columns (2 to 1).
 const RL_RED = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36];
@@ -662,6 +663,19 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const bank = back ? await store.add(socket.pid, back) : b0;
       if (back - tot >= JACKPOT_RL) { const p = await store.get(socket.pid); if (p) jackpot(socket, { name: p.name, game: 'sicbo', what: d.join('-') + ' at Sic Bo', win: back }); }
       cb && cb({ d, sum: d[0] + d[1] + d[2], bets, bet: tot, back, bank });
+    }));
+    // Keno (idea #88): pick 1 to 10 numbers, 20 are drawn, settled in one call
+    let lastKn = 0;
+    socket.on('comp.keno', wrap(async (m, cb) => {
+      if (!socket.pid) return fail(cb, 'signed_out');
+      const t = Date.now(); if (t - lastKn < 600) return fail(cb, 'One at a time.'); lastKn = t;
+      const bet = KENO.BETS.includes(+(m && m.bet)) ? +m.bet : 0; if (!bet) return fail(cb, 'Pick a bet.');
+      const picks = KENO.clean(m.picks); if (!picks) return fail(cb, 'Pick 1 to 10 different numbers from 1 to 80.');
+      const b0 = await store.add(socket.pid, -bet); if (b0 == null) return fail(cb, 'Not enough chips in your bank.');
+      const r = KENO.play(bet, picks, n => crypto.randomInt(0, n));
+      const bank = r.win ? await store.add(socket.pid, r.win) : b0;
+      if (r.win - bet >= JACKPOT_RL) { const p = await store.get(socket.pid); if (p) jackpot(socket, { name: p.name, game: 'keno', what: r.hits.length + ' of ' + picks.length + ' at Keno', win: r.win }); }
+      cb && cb(Object.assign(r, { bank }));
     }));
     // Scratch-off tickets (idea #113): the server draws the ticket and pays any win at once; the window just reveals it
     let lastSc = 0;

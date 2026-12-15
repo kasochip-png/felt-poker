@@ -61,8 +61,8 @@ function sio() {
     }
     r = await b.call('comp.war', { act: 'war' }); ok(r && r.error, 'war with no tie is refused');
     await sleep(400); r = await b.call('comp.hilo', { act: 'start', bet: 50 }); ok(r && r.card >= 2 && r.card <= 14 && r.value === 50 && !r.done, 'Hi-Lo starts: ' + JSON.stringify(r));
-    const hb = r.bank; await sleep(400); r = await b.call('comp.hilo', { act: 'cash' }); ok(r && r.error, 'no cash out before a right guess');
-    await sleep(400); r = await b.call('comp.hilo', { act: r && r.card >= 8 ? 'lo' : 'hi' });
+    const hb = r.bank, hcard = r.card; await sleep(400); r = await b.call('comp.hilo', { act: 'cash' }); ok(r && r.error, 'no cash out before a right guess');
+    await sleep(400); r = await b.call('comp.hilo', { act: hcard >= 8 ? 'lo' : 'hi' });
     ok(r && typeof r.right === 'boolean', 'Hi-Lo guess resolves: ' + JSON.stringify(r));
     if (r && r.right && !r.done) { const v = r.value; await sleep(400); r = await b.call('comp.hilo', { act: 'cash' }); ok(r && r.cashed === v && r.bank === hb + v, 'cash out pays what you hold'); }
     await sleep(700); let sc1 = await b.call('comp.scratch', { price: 100 }); ok(sc1 && sc1.cells && sc1.cells.length === 9 && sc1.price === 100, 'scratch-off ticket bought: ' + JSON.stringify(sc1));
@@ -89,6 +89,9 @@ function sio() {
     await sleep(750); let sb1 = await b.call('comp.sicbo', { bets: { big: 50, n6: 10 } });
     ok(sb1 && sb1.d && sb1.d.length === 3 && sb1.bet === 60 && sb1.back === require('../src/sicbo.js').settle({ big: 50, n6: 10 }, sb1.d), 'Sic Bo rolls and settles: ' + JSON.stringify(sb1 && { d: sb1.d, back: sb1.back }));
     await sleep(750); r = await b.call('comp.sicbo', { bets: { nope: 50 } }); ok(r && r.error, 'unknown Sic Bo bet refused');
+    await sleep(650); let kn1 = await b.call('comp.keno', { bet: 10, picks: [1, 2, 3, 4, 5] });
+    ok(kn1 && kn1.drawn && kn1.drawn.length === 20 && new Set(kn1.drawn).size === 20 && kn1.hits.every(n => kn1.drawn.includes(n)) && kn1.win === Math.floor(10 * kn1.mult), 'Keno draws 20 and pays the table: ' + JSON.stringify(kn1 && { hits: kn1.hits, win: kn1.win }));
+    await sleep(650); r = await b.call('comp.keno', { bet: 10, picks: [1, 1] }); ok(r && r.error, 'Keno refuses repeated numbers');
     b.close(); g.close();
     a.close();
   } catch (e) { ok(false, 'threw ' + e.message); }

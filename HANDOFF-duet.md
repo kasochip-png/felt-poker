@@ -61,6 +61,8 @@ Kason's top complaints were done first. "#N" below is the bug number in the game
 - Menu tidy: the seven quick bank games (Hi-Lo, Baccarat, Video Poker, Red Dog, Plinko, Scratch-offs, Casino War) now sit behind one "More games" tile (`gamesHTML`, modal `games`) so the Menu stays short. Practice keeps its own tile.
 - List #84 (Sic Bo): three-dice real-bank game. Rules in `src/sicbo.js` (Small / Big 1:1 losing on triples, Any Triple 30:1, totals 4 to 17 at 60 / 30 / 17 / 12 / 8 / 7 / 6 to 1, single numbers 1 to 3 to 1), also loaded in the page. Server `comp.sicbo` rolls and settles in one call; window under More games with a betting board, chip picker and recent totals. Bets stay down. Odds audit checks every bet over all 216 rolls (edges 2.8% to 16.7%).
 - Test note: one run of `e2e/live-server.js` reported a single failure that didn't repeat in the next four runs; some checks depend on random deals, so rerun once before digging in.
+- Keno (#88): Menu → More games → Keno. Pick 1 to 10 of 80, 20 drawn, bets 10/25/50/100, pay tables return 90 to 93%. src/keno.js, server comp.keno, exact odds checked in odds-audit.
+- The rare live-server failure is fixed: the Hi-Lo check guessed from the wrong reply, so it sometimes guessed higher on an Ace. It now guesses from the dealt card.
 - Still to do from the list: the rest, and a real browser pass on everything above.
 
 ## What's left for the Poker threads

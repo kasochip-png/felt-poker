@@ -1263,6 +1263,14 @@ html.look3d body::after{content:'Drag or move the mouse to look · Scroll to pul
 .sbx small{font-size:9.5px;color:rgba(255,255,255,.7)}
 .sbx.sbn b{font-size:24px;line-height:1}
 .sbx.win{outline:2px solid #e8c45e;box-shadow:0 0 10px rgba(232,196,94,.45)}
+.kngrid{display:grid;grid-template-columns:repeat(10,1fr);gap:3px;margin:8px 0}
+.knn{aspect-ratio:1;border-radius:7px;border:1px solid rgba(255,255,255,.12);background:rgba(255,255,255,.05);color:var(--ink);font-size:11.5px;font-weight:700;cursor:pointer;padding:0}
+.knn.mine{background:rgba(47,127,209,.45);border-color:#6fb0f0}
+.knn.drawn{background:rgba(232,196,94,.25);border-color:#e8c45e}
+.knn.hit{background:#e8c45e;color:#2a1f05}
+.knpay{display:flex;flex-wrap:wrap;gap:4px 10px;justify-content:center;font-size:11.5px;color:var(--dim);margin:4px 0}
+.knpay b{color:var(--ink)}
+.knpay span.on{color:#ffe9a8;font-weight:800}
 .rlfavs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
 .rlfav{display:inline-flex;align-items:center;gap:2px}
 .rlfavx{background:none;border:0;color:var(--dim);font-size:16px;cursor:pointer;padding:0 4px}
