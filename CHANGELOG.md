@@ -2,6 +2,11 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.6 · Real high stakes (Dec 15, 2026)
+- POKER_STAKES + [2500,5000], [5000,10000]; BJ_STAKES + 5000, 10000; stakes index 7+ = High Limit salon only (HI_STAKES/HIK 7).
+- High Limit luck corner (money wheel, crash, plinko, keno, scratch cabinets at y 6) replaces table 12.
+- Calmer floor: crowd cap 60 (was 110), roaming table labels within ~19m.
+
 ## v5.5.1 · Alt accounts can't feed a main (Dec 15, 2026)
 - Invite bonus (both sides) is skipped when the invited account shares a device or a browser fingerprint on the same network with the inviter.
 - Two accounts from the same device or fingerprint+network can't sit at the same competitive table (no chip dumping).
