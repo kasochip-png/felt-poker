@@ -1191,3 +1191,69 @@ button.crx:active:not(:disabled){transform:scale(.97)}
 .rlx-x{position:absolute;top:-7px;right:-4px;font:900 9.5px Inter,sans-serif;font-style:normal;background:#ffe14a;color:#201400;border-radius:8px;padding:1px 4px;z-index:2}
 @keyframes rllit{to{box-shadow:0 0 0 2px #fff6b0 inset,0 0 26px #ffe14a}}
 .rlbolt{font:900 13px Inter,sans-serif;color:#201400;background:#ffe14a;border-radius:10px;padding:2px 9px;margin-bottom:4px;box-shadow:0 0 18px #ffe14a}
+
+.rejoin-bar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:950;display:flex;align-items:center;gap:12px;background:rgba(14,16,22,.94);border:1px solid rgba(233,189,85,.55);color:#f3ead6;font:600 14px Inter,system-ui,sans-serif;padding:8px 10px 8px 16px;border-radius:14px;box-shadow:0 10px 30px #000a;backdrop-filter:blur(8px)}
+.rejoin-bar .btn{padding:7px 14px;font-size:13px}
+.rejoin-bar .rj-x{background:none;border:0;color:#aaa;font-size:20px;cursor:pointer;padding:0 4px}
+.net-slow{position:fixed;right:12px;bottom:12px;z-index:940;background:rgba(40,28,8,.92);border:1px solid #e9bd55;color:#ffe7a8;font:700 12px Inter,system-ui,sans-serif;padding:5px 10px;border-radius:12px;pointer-events:none}
+/* Sky Run (parkour) timer and checkpoint toasts */
+.pkhud{position:absolute;right:14px;top:calc(64px + var(--safe-top,0px));z-index:12;min-width:150px;padding:10px 14px 11px;border-radius:14px;border:1px solid #5fe6d655;background:linear-gradient(180deg,#0c1a1cee,#070d0fee);box-shadow:0 10px 30px #0009,inset 0 1px 0 #ffffff12;color:#e6fbf8;font-family:Inter,system-ui,sans-serif;text-align:right;pointer-events:none;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.pkhud small{display:block;font-size:10px;font-weight:800;letter-spacing:.16em;color:#5fe6d6}
+.pkhud b{display:block;font-size:30px;font-weight:900;font-variant-numeric:tabular-nums;line-height:1.1;margin:2px 0}
+.pkhud em{display:block;margin-top:6px;font-style:normal;font-size:12px;font-weight:700;color:#ffd34a}
+.pkhud kbd{display:inline-block;padding:0 5px;border-radius:4px;border:1px solid #ffd34a88;font:800 11px Inter,sans-serif}
+.pkhud ol{margin:8px 0 0;padding:6px 0 0;border-top:1px solid #5fe6d633;list-style:none;counter-reset:pk;text-align:left;font-size:12px}
+.pkhud li{display:flex;gap:8px;padding:1px 0;counter-increment:pk}
+.pkhud li:before{content:counter(pk);width:14px;color:#5fe6d6;font-weight:800}
+.pkhud li span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:120px}
+.pkhud li i{font-style:normal;font-variant-numeric:tabular-nums;color:#cfe}
+.pkhud li.me{color:#ffd34a}
+.pktoast{position:absolute;left:50%;top:32%;transform:translate(-50%,-50%);z-index:13;padding:12px 26px;border-radius:16px;background:#0b1416e8;border:1px solid #5fe6d6aa;color:#fff;font:900 26px Inter,system-ui,sans-serif;letter-spacing:.02em;text-shadow:0 0 18px #5fe6d6aa;pointer-events:none;animation:pkpop 2.2s ease forwards}
+@keyframes pkpop{0%{opacity:0;transform:translate(-50%,-30%) scale(.8)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.05)}20%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-70%)}}
+html.look3d body::after{content:'Drag or move the mouse to look · Scroll to pull back over the whole floor · Esc to return to the table';position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:50;padding:8px 14px;border-radius:999px;background:#0b0f18d0;border:1px solid #ffffff22;color:#e8e2d4;font:600 12.5px Inter,system-ui,sans-serif;pointer-events:none;white-space:nowrap}
+/* bot tells (casual tables): a nervous fidget on a bluff, a pleased little lift with a big hand */
+.av.tellb{animation:tellb .32s ease-in-out infinite}
+.av.tells{animation:tells 1.4s ease-in-out infinite}
+@keyframes tellb{0%,100%{transform:translateX(0) rotate(0)}25%{transform:translateX(-1.5px) rotate(-3deg)}75%{transform:translateX(1.5px) rotate(3deg)}}
+@keyframes tells{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-2px) scale(1.05)}}
+@media (prefers-reduced-motion:reduce){.av.tellb,.av.tells{animation:none}}
+
+/* Build your own bot */
+.cbform{display:flex;flex-direction:column;gap:12px;margin-top:6px}
+.cbform label{display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--dim)}
+.cbform label>span{font-weight:700;color:var(--ink,#f3efe6)}
+.cbform input[type=range]{width:100%;accent-color:#e9bd55}
+.cbform .cbdial em{display:flex;justify-content:space-between;font-style:normal;font-size:11px;opacity:.75}
+.cbform .cbdial em i{font-style:normal}
+.cbform .cbrow{display:flex;gap:10px}.cbform .cbrow label{flex:1}
+.cbform select,.cbform .cbname input{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:inherit;border-radius:10px;padding:9px 10px;font:inherit}
+/* Lucky 10 strip, bug report box */
+.slucky{margin:0 0 10px;padding:7px 12px;border-radius:10px;background:linear-gradient(90deg,#3a2a06,#1c1405);border:1px solid #ffd34a88;color:#ffe7a8;font:600 13px Inter,system-ui,sans-serif;text-align:center}
+.slucky b{color:#ffd34a;letter-spacing:.08em;margin-right:6px}
+.slucky.off{background:none;border-color:#ffffff1a;color:#aab;font-weight:500}
+.czbug{width:100%;box-sizing:border-box;min-height:120px;margin:6px 0 4px;padding:10px 12px;border-radius:10px;border:1px solid #ffffff2a;background:#0b0f18;color:#eee;font:14px/1.4 Inter,system-ui,sans-serif;resize:vertical}
+.czonpop{position:fixed;z-index:970;min-width:200px;max-width:280px;padding:10px 12px;border-radius:12px;background:rgba(12,15,22,.96);border:1px solid #ffffff22;box-shadow:0 12px 30px #000b;color:#eee;font:13px Inter,system-ui,sans-serif;pointer-events:none;display:flex;flex-direction:column;gap:4px}
+.czonpop>b{font-size:13px;color:#fff;margin-bottom:2px}
+.czonpop span{display:flex;align-items:center;gap:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.czonpop span .livedot{flex:none;width:6px;height:6px}
+.czonpop em{font-style:normal;color:#9aa;margin-left:auto;padding-left:8px;font-size:12px}
+.czonpop small{color:#9aa;margin-top:2px}
+.pot .lbl .spr{opacity:.7;font-weight:600}
+.czbig{position:fixed;inset:0;z-index:410;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at center,#000a,#000d);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);animation:fadein .4s;overflow:auto}
+.czbigcard{width:min(760px,100%);border-radius:18px;overflow:hidden;background:linear-gradient(180deg,#141821,#0c0f15);border:1px solid #e8c46a44;box-shadow:0 30px 90px #000c,0 0 0 1px #ffffff0a inset;animation:czbigin .55s cubic-bezier(.2,.9,.25,1.1)}
+@keyframes czbigin{from{transform:translateY(24px) scale(.96);opacity:0}}
+.czbigimg{position:relative;height:min(300px,34vh);background:#000 center/cover no-repeat}
+.czbigimg::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,#141821)}
+.czbigimg span{position:absolute;left:18px;top:16px;z-index:1;padding:5px 11px;border-radius:999px;background:#e8c46a;color:#1a1206;font:800 11px Inter,sans-serif;letter-spacing:.12em;text-transform:uppercase;box-shadow:0 4px 14px #0008}
+.czbigbody{padding:4px 26px 22px}
+.czbigbody h2{margin:0 0 6px;font:700 30px Cinzel,Georgia,serif;color:#f5e3b0;letter-spacing:.02em}
+.czbigbody>p{margin:0 0 14px;color:#cfc8b8;font-size:14px;line-height:1.5}
+.czbigcols{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:14px}
+.czbigcols b{display:block;margin-bottom:6px;color:#e8c46a;font-size:11.5px;letter-spacing:.1em;text-transform:uppercase}
+.czbigcols ul{margin:0;padding:0;list-style:none}
+.czbigcols li{position:relative;padding:4px 0 4px 18px;color:#e6e1d6;font-size:13.5px;line-height:1.35}
+.czbigcols li::before{content:'';position:absolute;left:2px;top:10px;width:7px;height:7px;border-radius:50%;background:#7d8aa3}
+.czbigcols li.ok::before{background:#3ddc84;box-shadow:0 0 8px #3ddc84}
+.czbigshare{display:flex;align-items:center;gap:14px;padding:12px 14px;border-radius:12px;background:#e8c46a14;border:1px solid #e8c46a40;margin-bottom:10px}
+.czbigshare>div{flex:1}.czbigshare b{display:block;color:#f5e3b0}.czbigshare small{color:#b9b2a2;font-size:12.5px}
+@media (max-width:600px){.czbigcols{grid-template-columns:1fr}.czbigbody h2{font-size:24px}.czbigshare{flex-direction:column;align-items:stretch}}

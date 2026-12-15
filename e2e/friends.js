@@ -11,7 +11,7 @@ async function player(b, name, w, h) {
   const ctx = await b.newContext({ viewport: { width: w || 1280, height: h || 800 } }); const p = await ctx.newPage(); p.errs = [];
   p.on('pageerror', e => { p.errs.push(e.message); console.log('[' + name + '] PAGEERROR', e.message); });
   await p.addInitScript(() => localStorage.setItem('felt.czTheme', 'vegas'));
-  await p.goto(URL0); await p.waitForSelector('#czLoad.gone', { timeout: 60000 }); await sleep(500);
+  await p.goto(URL0); await p.waitForSelector('#czLoad.gone', { timeout: 60000, state: 'attached' }); await sleep(500);
   await p.click('[data-cz="signin"]'); await p.fill('#cName', name); await p.fill('#cPin', '1234'); await p.click('[data-cz="signup"]');
   await p.waitForSelector('.m-stimulus', { timeout: 8000 }); await p.click('#cmodal [data-c="close"]'); await sleep(600);
   return p;
@@ -46,7 +46,7 @@ async function player(b, name, w, h) {
   const r = await A.evaluate(() => __felt.L.room); ok(r.seats.filter(x => x && !x.bot).length === 2, 'two real players at the table');
   await A.screenshot({ path: out + '/06-together.png' });
   // a third person sees them live in the casino
-  const C = await b.newPage(); await C.addInitScript(() => localStorage.setItem('felt.czTheme', 'vegas')); await C.goto(URL0); await C.waitForSelector('#czLoad.gone', { timeout: 120000 }).catch(() => console.log('(third viewer: 3D still loading, checking the API only)')); await sleep(3000);
+  const C = await b.newPage(); await C.addInitScript(() => localStorage.setItem('felt.czTheme', 'vegas')); await C.goto(URL0); await C.waitForSelector('#czLoad.gone', { timeout: 120000, state: 'attached' }).catch(() => console.log('(third viewer: 3D still loading, checking the API only)')); await sleep(3000);
   const api = await C.evaluate(() => fetch('/api/tables').then(r => r.json()));
   const t = api.tables.find(x => x.code === code); ok(t && t.people.length === 2 && t.people.every(p => p.look && p.look.body), 'live API lists both players with their looks');
   await C.screenshot({ path: out + '/07-live-in-casino.png' });
