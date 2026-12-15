@@ -1227,6 +1227,7 @@ html.look3d body::after{content:'Drag or move the mouse to look · Scroll to pul
 .pot .lbl .spr{opacity:.7;font-weight:600}
 .crprops{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
 .crprops.crhard{margin-top:4px}.crprops.crhard .crx b{font-size:12px}
+.banner .why{display:block;font-size:.72em;font-weight:600;opacity:.8;margin-top:2px}
 #netbar{position:fixed;left:50%;top:10px;transform:translateX(-50%);z-index:999;background:#3a2a0a;border:1px solid #e9bd55;color:#ffe7a8;font:700 13px Inter,system-ui,sans-serif;padding:6px 14px;border-radius:20px;box-shadow:0 6px 20px #000a}
 .namegate{display:flex;align-items:center;justify-content:center}
 .namegate input{font-size:18px;text-align:center}
@@ -1676,6 +1677,22 @@ function handName(score){
     case 1: return 'Pair of '+RANK_PL[k[0]];
     default: return RANK_WORD[k[0]]+'-high';
   }
+}
+/* idea #59: one plain line on why the winning hand beat the best losing hand */
+var CAT_NAME = ['High card','Pair','Two Pair','Three of a Kind','Straight','Flush','Full House','Four of a Kind','Straight Flush'];
+function whyWins(w, l){
+  if(!(w>l)) return '';
+  var a = decode(w), b = decode(l), A = a.ks, B = b.ks, i = 0;
+  if(a.cat!==b.cat) return (handCategory(w)===9?'Royal Flush':CAT_NAME[a.cat])+' beats '+(handCategory(l)===9?'Royal Flush':CAT_NAME[b.cat]);
+  while(i<5 && A[i]===B[i]) i++;
+  if(i>=5) return '';
+  var c = a.cat, wd = RANK_WORD[A[i]], ld = RANK_WORD[B[i]], wp = RANK_PL[A[i]], lp = RANK_PL[B[i]];
+  if(c===8 || c===4 || c===5) return wd+'-high '+CAT_NAME[c]+' beats '+ld+'-high '+CAT_NAME[c];
+  if(c===6) return i===0 ? wp+' full beats '+lp+' full' : 'Both '+RANK_PL[A[0]]+' full: '+wp+' beat '+lp;
+  if(i===0 && c>0) return CAT_NAME[c]+': '+wp+' beat '+lp;
+  if(c===2 && i===1) return 'Both have '+RANK_PL[A[0]]+' up: second pair '+wp+' beat '+lp;
+  if(c===0) return i===0 ? wd+'-high beats '+ld+'-high' : 'Same high cards until '+wd+' beats '+ld;
+  return 'Same '+CAT_NAME[c].toLowerCase()+': '+wd+' kicker beats '+ld;
 }
 /* the five cards that make the best hand (for highlighting) */
 function best5(cards){
@@ -2166,7 +2183,13 @@ function showdown(st, now){
     if(real){ s.stats.won++; s.stats.best=Math.max(s.stats.best, w.amount); }
     logMsg(st, seatName(st,w.seat)+' wins '+fmt(w.amount)+' with '+w.handName+'.');
   });
-  st.result = {id:st.handNumber, winners:winners, revealed:revealed, pots:out, potTotal:st.pot};
+  var why = '';
+  if(winners.length===1 && revealed.length>1){
+    var ws0 = scores[winners[0].seat], next = -1;
+    revealed.forEach(function(r){ if(r.seat!==winners[0].seat && r.score>next) next = r.score; });
+    if(next>=0) why = whyWins(ws0, next);
+  }
+  st.result = {id:st.handNumber, winners:winners, revealed:revealed, pots:out, potTotal:st.pot, why:why};
   st.lastHand = {n:st.handNumber, board:st.community.slice(), pot:st.pot,
     shown:revealed.map(function(r){ return {name:seatName(st,r.seat), cards:r.cards, hand:r.handName}; }),
     won:winners.map(function(w){ return {name:seatName(st,w.seat), amount:w.amount, hand:w.handName}; })};
@@ -2870,7 +2893,7 @@ return {
   SUITS:SUITS, SUIT_SYMBOL:SUIT_SYMBOL, RANK_LABEL:RANK_LABEL, CATS:CATS, BOT_STYLES:BOT_STYLES,
   POKER_SEATS:POKER_SEATS, BJ_SEATS:BJ_SEATS,
   clamp:clamp, fmt:fmt, cardStr:cardStr, buildDeck:buildDeck, shuffle:shuffle, logMsg:logMsg, seatName:seatName,
-  eval7:eval7, decode:decode, handName:handName, handCategory:handCategory, best5:best5, sameCard:sameCard,
+  eval7:eval7, decode:decode, handName:handName, whyWins:whyWins, handCategory:handCategory, best5:best5, sameCard:sameCard,
   equityVsRandom:equityVsRandom, equityKnown:equityKnown,
   newSeat:newSeat, makeBot:makeBot, firstEmpty:firstEmpty, spreadEmpty:spreadEmpty, findSeatOf:findSeatOf, seatBusy:seatBusy,
   toHuman:toHuman, toBot:toBot, applySeatChanges:applySeatChanges, freshRoom:freshRoom,
@@ -3650,7 +3673,7 @@ function saveSettings(vals){
   act(function(cur){
     if(cur.hostId!==MY_ID) return {error:'Only the host can change table settings.'};
     var NUM = {startingStack:[50,1000000], smallBlind:[1,100000], bigBlind:[1,200000], ante:[1,100000], minBet:[1,100000], maxBet:[1,1000000], turnSeconds:[10,600], decks:[1,8]},
-        BOOL = {autoDeal:1, listed:1, rebuys:1, botRebuy:1}, LEVELS = ['beginner','regular','expert','mixed','pros'];
+        BOOL = {autoDeal:1, listed:1, rebuys:1, botRebuy:1, h17:1, charlie:1, mercy:1}, LEVELS = ['beginner','regular','expert','mixed','pros'];
     for(var k in vals){
       var v = vals[k];
       if(NUM[k]){ v = parseInt(v,10); if(!isFinite(v)) continue; cur.settings[k] = FE.clamp(v, NUM[k][0], NUM[k][1]); }
@@ -4127,7 +4150,7 @@ function pokerStage(room){
   if(R && room.phase==='between'){
     var w0 = R.winners[0];
     var txt = R.winners.length>1 ? 'Split pot · '+R.winners.map(function(w){ return seatLabel(room.seats[w.seat]); }).join(' & ') : (seatLabel(room.seats[w0.seat])+' wins '+fmt(w0.amount)+(R.uncontested?'':' · '+w0.handName));
-    h += '<div class="banner">'+esc(txt)+'</div>';
+    h += '<div class="banner">'+esc(txt)+(R.why?'<small class="why">'+esc(R.why)+'</small>':'')+'</div>';
   }
   // bets, dealer button, flying chips (all on the plane)
   var dPos = null;
@@ -4902,6 +4925,9 @@ function renderModal(room){
       if(window.FELT_WEB) h += '<div class="fld"><label for="s_listed">Open invite</label><select id="s_listed" data-s="listed"><option value="1"'+(st.listed?' selected':'')+'>On: in public lobby</option><option value="0"'+(!st.listed?' selected':'')+'>Off: code only</option></select></div>';
       h += '<div class="fld"><label for="s_rebuys">Re-buys</label><select id="s_rebuys" data-s="rebuys"><option value="1"'+(st.rebuys!==false?' selected':'')+'>Allowed</option><option value="0"'+(st.rebuys===false?' selected':'')+'>Off (last one standing)</option></select></div>';
       h += '<div class="fld"><label for="s_autoDeal">Auto-deal</label><select id="s_autoDeal" data-s="autoDeal"><option value="1"'+(st.autoDeal!==false?' selected':'')+'>On</option><option value="0"'+(st.autoDeal===false?' selected':'')+'>Off</option></select></div>';
+      function onoff(k, label, on, off){ return '<div class="fld"><label for="s_'+k+'">'+label+'</label><select id="s_'+k+'" data-s="'+k+'"><option value="1"'+(st[k]?' selected':'')+'>'+on+'</option><option value="0"'+(!st[k]?' selected':'')+'>'+off+'</option></select></div>'; }
+      if(room.game==='blackjack') h += onoff('h17','Soft 17','Dealer hits','Dealer stands') + onoff('charlie','6-Card Charlie','On','Off');
+      if(room.game==='inbetween') h += onoff('mercy','Hitting a post','Costs your bet','Costs double');
       h += '</div><button class="btn gold wide" data-a="savesettings">Save table settings</button>';
       h += '<div style="font-size:13px;color:var(--dim);margin:12px 0 6px">Set every bot at the table to one level now (or tap a bot’s skill badge to change just that bot):</div><div class="skrow">'+['beginner','regular','expert','mixed'].map(function(k){ return '<button class="btn ghost" data-a="allskill" data-k="'+k+'">'+(k==='mixed'?'Mixed':SKILL_TXT[k])+'</button>'; }).join('')+'</div>';
     } else h += '<p class="fine">Only the host can change blinds and table settings.</p>';
@@ -4975,7 +5001,7 @@ function onClick(e){
     case 'leavefree': leave('free'); break;
     case 'savesettings': {
       var vals = {};
-      document.querySelectorAll('[data-s]').forEach(function(x){ var k=x.getAttribute('data-s'); if(k==='botLevel') vals[k]=x.value; else if(k==='autoDeal'||k==='listed'||k==='rebuys') vals[k]=x.value==='1'; else if(String(x.value).trim()!=='') vals[k]=parseInt(x.value,10); });   // an empty box keeps the old value
+      document.querySelectorAll('[data-s]').forEach(function(x){ var k=x.getAttribute('data-s'); if(k==='botLevel') vals[k]=x.value; else if(k==='autoDeal'||k==='listed'||k==='rebuys'||k==='h17'||k==='charlie'||k==='mercy') vals[k]=x.value==='1'; else if(String(x.value).trim()!=='') vals[k]=parseInt(x.value,10); });   // an empty box keeps the old value
       saveSettings(vals); break;
     }
   }

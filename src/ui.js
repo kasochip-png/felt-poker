@@ -764,7 +764,7 @@ function saveSettings(vals){
   act(function(cur){
     if(cur.hostId!==MY_ID) return {error:'Only the host can change table settings.'};
     var NUM = {startingStack:[50,1000000], smallBlind:[1,100000], bigBlind:[1,200000], ante:[1,100000], minBet:[1,100000], maxBet:[1,1000000], turnSeconds:[10,600], decks:[1,8]},
-        BOOL = {autoDeal:1, listed:1, rebuys:1, botRebuy:1}, LEVELS = ['beginner','regular','expert','mixed','pros'];
+        BOOL = {autoDeal:1, listed:1, rebuys:1, botRebuy:1, h17:1, charlie:1, mercy:1}, LEVELS = ['beginner','regular','expert','mixed','pros'];
     for(var k in vals){
       var v = vals[k];
       if(NUM[k]){ v = parseInt(v,10); if(!isFinite(v)) continue; cur.settings[k] = FE.clamp(v, NUM[k][0], NUM[k][1]); }
@@ -1241,7 +1241,7 @@ function pokerStage(room){
   if(R && room.phase==='between'){
     var w0 = R.winners[0];
     var txt = R.winners.length>1 ? 'Split pot · '+R.winners.map(function(w){ return seatLabel(room.seats[w.seat]); }).join(' & ') : (seatLabel(room.seats[w0.seat])+' wins '+fmt(w0.amount)+(R.uncontested?'':' · '+w0.handName));
-    h += '<div class="banner">'+esc(txt)+'</div>';
+    h += '<div class="banner">'+esc(txt)+(R.why?'<small class="why">'+esc(R.why)+'</small>':'')+'</div>';
   }
   // bets, dealer button, flying chips (all on the plane)
   var dPos = null;
@@ -2016,6 +2016,9 @@ function renderModal(room){
       if(window.FELT_WEB) h += '<div class="fld"><label for="s_listed">Open invite</label><select id="s_listed" data-s="listed"><option value="1"'+(st.listed?' selected':'')+'>On: in public lobby</option><option value="0"'+(!st.listed?' selected':'')+'>Off: code only</option></select></div>';
       h += '<div class="fld"><label for="s_rebuys">Re-buys</label><select id="s_rebuys" data-s="rebuys"><option value="1"'+(st.rebuys!==false?' selected':'')+'>Allowed</option><option value="0"'+(st.rebuys===false?' selected':'')+'>Off (last one standing)</option></select></div>';
       h += '<div class="fld"><label for="s_autoDeal">Auto-deal</label><select id="s_autoDeal" data-s="autoDeal"><option value="1"'+(st.autoDeal!==false?' selected':'')+'>On</option><option value="0"'+(st.autoDeal===false?' selected':'')+'>Off</option></select></div>';
+      function onoff(k, label, on, off){ return '<div class="fld"><label for="s_'+k+'">'+label+'</label><select id="s_'+k+'" data-s="'+k+'"><option value="1"'+(st[k]?' selected':'')+'>'+on+'</option><option value="0"'+(!st[k]?' selected':'')+'>'+off+'</option></select></div>'; }
+      if(room.game==='blackjack') h += onoff('h17','Soft 17','Dealer hits','Dealer stands') + onoff('charlie','6-Card Charlie','On','Off');
+      if(room.game==='inbetween') h += onoff('mercy','Hitting a post','Costs your bet','Costs double');
       h += '</div><button class="btn gold wide" data-a="savesettings">Save table settings</button>';
       h += '<div style="font-size:13px;color:var(--dim);margin:12px 0 6px">Set every bot at the table to one level now (or tap a bot’s skill badge to change just that bot):</div><div class="skrow">'+['beginner','regular','expert','mixed'].map(function(k){ return '<button class="btn ghost" data-a="allskill" data-k="'+k+'">'+(k==='mixed'?'Mixed':SKILL_TXT[k])+'</button>'; }).join('')+'</div>';
     } else h += '<p class="fine">Only the host can change blinds and table settings.</p>';
@@ -2089,7 +2092,7 @@ function onClick(e){
     case 'leavefree': leave('free'); break;
     case 'savesettings': {
       var vals = {};
-      document.querySelectorAll('[data-s]').forEach(function(x){ var k=x.getAttribute('data-s'); if(k==='botLevel') vals[k]=x.value; else if(k==='autoDeal'||k==='listed'||k==='rebuys') vals[k]=x.value==='1'; else if(String(x.value).trim()!=='') vals[k]=parseInt(x.value,10); });   // an empty box keeps the old value
+      document.querySelectorAll('[data-s]').forEach(function(x){ var k=x.getAttribute('data-s'); if(k==='botLevel') vals[k]=x.value; else if(k==='autoDeal'||k==='listed'||k==='rebuys'||k==='h17'||k==='charlie'||k==='mercy') vals[k]=x.value==='1'; else if(String(x.value).trim()!=='') vals[k]=parseInt(x.value,10); });   // an empty box keeps the old value
       saveSettings(vals); break;
     }
   }

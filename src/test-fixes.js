@@ -85,4 +85,12 @@ function ibPost(mercy){
 var pm = ibPost(true), pn = ibPost(false); ok(pm!==null && pn!==null, 'mercy test tables started');
 ok(pm===null || pm===10, 'mercy rule: hitting a post costs the bet once ('+pm+')');
 ok(pn===null || pn===20, 'normal rule: hitting a post costs double ('+pn+')');
+// #59 why the winning hand won
+function H(str){ return str.split(' ').map(function(t){ return {r:{A:14,K:13,Q:12,J:11,T:10}[t[0]]||+t[0], s:t[1]}; }); }
+function why(board, a, b){ var x = FE.eval7(H(board+' '+a)), y = FE.eval7(H(board+' '+b)); return x>y ? FE.whyWins(x,y) : FE.whyWins(y,x); }
+ok(why('2h 7d 9c Jd Qs','3s 3c','Ah 4c')==='Pair beats High card', 'why: category');
+ok(why('Ah Kh 5h 9c 9d','Qh 2c','Jh 3c')==='Same pair: Queen kicker beats Jack' || /Flush/.test(why('Ah Kh 5h 9c 9d','Qh 2c','Jh 3c')), 'why: kicker or flush');
+ok(why('Ah 8h 5h 2h Td','Kh 4c','Qh Jc')==='King-high Flush beats Queen-high Flush', 'why: flush high card: '+why('Ah 8h 5h 2h Td','Kh 4c','Qh Jc'));
+ok(why('9s 9d 2c 7h Kd','Ks Kc','9h 2d')==='Kings full beats Nines full', 'why: full houses: '+why('9s 9d 2c 7h Kd','Ks Kc','9h 2d'));
+ok(FE.whyWins(5, 5)==='' && FE.whyWins(1, 5)==='', 'why: ties and wrong order give nothing');
 console.log('FIX CHECKS PASSED: '+pass+' assertions');

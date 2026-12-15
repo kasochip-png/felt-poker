@@ -1213,3 +1213,4 @@ html.look3d body::after{content:'Drag or move the mouse to look · Scroll to pul
 .pot .lbl .spr{opacity:.7;font-weight:600}
 .crprops{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:1fr}
 .crprops.crhard{margin-top:4px}.crprops.crhard .crx b{font-size:12px}
+.banner .why{display:block;font-size:.72em;font-weight:600;opacity:.8;margin-top:2px}
