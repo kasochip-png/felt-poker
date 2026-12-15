@@ -128,7 +128,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     if (!(n > 0)) return;
     const p = await store.get(pid); if (!p) return;
     const st = p.stats || {}, hands = (st.hands || 0) + n;
-    await store.stat(pid, { hands });
+    await store.stat(pid, { hands }); LIVE.onHands(pid, n, hands).catch(e => console.error('live', e));
     if (!st.ref || st.refPaid || hands < REF_HANDS) return;
     await store.stat(pid, { refPaid: true });
     const ref = await store.get(st.ref);
@@ -182,6 +182,8 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     await seasonReset(); await grants().catch(e => console.error('grants', e));
     console.log('comp: bank storage =', store.kind);
   })().catch(e => { console.error('comp init failed', e); });
+  const LIVE = require('./live')({ io, store, givePrize, grantFree, seatsOf, onlineP, ready });
+  const msT = new Map();   // last bank-milestone check per player
 
   const roomPath = c => 'rooms/' + c;
   const own = code => { if (!seatsOf.has(code)) seatsOf.set(code, new Map()); return seatsOf.get(code); };
@@ -251,6 +253,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     const m = seatsOf.get(code); if (!m) return;
     if (next.game === 'poker') {
       const r = next.result; if (!r || (prev.result && prev.result.id === r.id)) return;
+      LIVE.onPokerResult(code, r, next);
       const bb = (next.settings && next.settings.bigBlind) || 10;
       next.seats.forEach((s, i) => { if (!s || s.bot) return; const pid = m.get(s.id); if (!pid) return; const w = (r.winners || []).find(x => x.seat === i);
         addXP(pid, PASS.xp.hand + (w ? PASS.xp.win : 0), true);
@@ -317,6 +320,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const p = await store.get(pid); if (!p) return;
       const st = p.stats || {}, today = Math.floor(Date.now() / 86400e3);
       if (st.lastDaily === today) return;
+      await LIVE.onDaily(pid, p, st, today).catch(e => console.error('welcome back', e));
       const streak = st.lastDaily === today - 1 ? (st.streak || 0) + 1 : 1, bonus = DAILY[Math.min(streak, DAILY.length) - 1];
       await store.stat(pid, { lastDaily: today, streak });
       const bank = await store.add(pid, bonus); addXP(pid, PASS.xp.daily, true);
@@ -403,6 +407,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     const streak = st.streak || 0, owned = st.owned || [], look = SHOP.cleanLook(st.look, owned, p.id);
     looks.set(p.id, look);
     const snap = await snapOf(pid, p, onTables).catch(() => null);
+    if (!(Date.now() - (msT.get(pid) || 0) < 20000)) { msT.set(pid, Date.now()); LIVE.milestone(pid, { bank: p.bank + onTables }).catch(() => {}); }
     const ps = passOf(st), pass = { xp: ps.xp || 0, level: SHOP.passLevel(ps.xp), claimed: ps.claimed || [], spins: st.freeSpins || 0, boxes: st.boxes || 0, per: PASS.per, best: st.dartsBest || 0, bestAxe: st.axeBest || 0, bestArch: st.archBest || 0 };
     return { pass, snap, gifts: giftsOf(st, Date.now()), player: p, onTables, nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
   }
@@ -438,15 +443,19 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     next: ['Sky Run parkour and jumping', 'A real-casino lobby with high-limit and chill rooms upstairs', 'New games, a bigger battle pass and lots more to buy', 'Jackpot moments the whole casino sees']
   };
   let lastJack = 0;
-  function jackpot(socket, j) { const t = Date.now(); if (t - lastJack < JACKPOT_GAP) return; lastJack = t; socket.broadcast.emit('felt.jackpot', j); }
+  function jackpot(socket, j) { const t = Date.now(); if (t - lastJack < JACKPOT_GAP) return; lastJack = t; io.emit('felt.jackpot', j); }
   // tell everyone when Lucky 10 starts and stops
+  // the new casino games (baccarat, Sic Bo, video poker, keno, Hi-Lo, Plinko, money wheel, scratch-offs, crash, spin packs)
+  const GAMES = require('./games.js')({ io, store, addXP, meOf, PASS, jackpot, luckyAt });
   let luckyWas = luckyAt(Date.now()).on;
   setInterval(() => { const lk = luckyAt(Date.now()); if (lk.on !== luckyWas) { luckyWas = lk.on; io.emit('felt.lucky', Object.assign({ change: true }, lk)); } }, 5000).unref();
   const bugBusy = new Map();
   function attach(socket, getUid) {
     if (NOTICE) socket.emit('felt.notice', NOTICE);
+    LIVE.attach(socket);
     socket.on('felt.getnotice', (m, cb) => { if (typeof cb === 'function') cb(NOTICE || {}); });
     socket.emit('felt.lucky', luckyAt(Date.now()));
+    GAMES.attach(socket);
     const fail = (cb, msg) => cb && cb({ error: msg });
     const wrap = fn => async (m, cb) => { try { await ready; await fn(m || {}, cb); } catch (e) { console.error('comp', e); fail(cb, 'Server problem, try again.'); } };
     async function auth(tok) {
@@ -465,7 +474,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const reels = [slotReel(W), slotReel(W), slotReel(W)], [x, name] = slotPay(reels), win = bet * x;
       const bank = win ? await store.add(socket.pid, win) : b0;
       const p = await store.get(socket.pid), st = (p && p.stats) || {};
-      await store.stat(socket.pid, { slots: (st.slots || 0) + 1, slotBest: Math.max(st.slotBest || 0, win) }); addXP(socket.pid, PASS.xp.slot, true);
+      await store.stat(socket.pid, { slots: (st.slots || 0) + 1, slotBest: Math.max(st.slotBest || 0, win) }); if (p) LIVE.record('slot', p.name, win); addXP(socket.pid, PASS.xp.slot, true);
       if (x >= JACKPOT_SLOT_X && p) jackpot(socket, { name: p.name, game: 'slots', what: name, win });
       cb && cb({ reels, win, mult: x, name, bank, lucky: lk });
     }));
@@ -523,7 +532,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       let back = 0; for (const b of bets) { let x = rlWins(b, n); if (lt && b.k === 'n' && x > 0) { const hit = lt.find(q => q.n === n); x = hit ? hit.x : 29; } if (x > 0) back += b.amt * (x + 1); }
       const bank = back ? await store.add(socket.pid, back) : b0;
       const p = await store.get(socket.pid), st = (p && p.stats) || {};
-      await store.stat(socket.pid, { spins: (st.spins || 0) + 1, rlBest: Math.max(st.rlBest || 0, back - total) }); addXP(socket.pid, PASS.xp.spin, true);
+      await store.stat(socket.pid, { spins: (st.spins || 0) + 1, rlBest: Math.max(st.rlBest || 0, back - total) }); if (p) LIVE.record('roulette', p.name, back - total); addXP(socket.pid, PASS.xp.spin, true);
       if (back - total >= JACKPOT_RL && p) jackpot(socket, { name: p.name, game: 'roulette', what: 'Roulette on ' + n, win: back - total });
       cb && cb({ n, win: back, bet: total, bank, lightning: lt });
     }));
@@ -549,7 +558,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const one = {}; CRAPS.ONE.forEach(k => { one[k] = b[k]; }); const r = CRAPS.roll(cs, one, d);
       if (r.back) bank = await store.add(socket.pid, r.back);
       const p = await store.get(socket.pid), st = (p && p.stats) || {};
-      await store.stat(socket.pid, { craps: r.st, rolls: (st.rolls || 0) + 1, crBest: Math.max(st.crBest || 0, r.back - total) }); addXP(socket.pid, PASS.xp.roll, true);
+      await store.stat(socket.pid, { craps: r.st, rolls: (st.rolls || 0) + 1, crBest: Math.max(st.crBest || 0, r.back - total) }); if (p) LIVE.record('craps', p.name, r.back - total); addXP(socket.pid, PASS.xp.roll, true);
       cb && cb({ d, sum: r.sum, back: r.back, bet: total, bank, state: r.st, lines: r.lines });
     }));
     // everyone signed in right now (for the "Online now" list): name, where they are, and whether they're already a friend
@@ -561,6 +570,18 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
         out.push({ id, name: p.name, at: tableOf(id), friend: fr.has(id), asked: (ps.freq || []).includes(socket.pid), wants: (ms.freq || []).includes(id), lobby: LOBBY.has(id) }); }
       out.sort((a, b) => (b.friend - a.friend) || (!!b.at - !!a.at) || a.name.localeCompare(b.name));
       cb && cb({ players: out, total: onlineP.size });
+    }));
+    // a public player card: what anyone can see when they click a name (no PIN, no tokens, nothing private)
+    socket.on('comp.profile', wrap(async (m, cb) => {
+      if (!socket.pid) return fail(cb, 'signed_out');
+      const p = m.id ? await store.get(String(m.id)) : (m.name && NAME_RE.test(String(m.name)) ? await store.byName(String(m.name)) : null);
+      if (!p) return fail(cb, 'That player isn’t around anymore.');
+      const st = p.stats || {}, me = await store.get(socket.pid), ms = (me && me.stats) || {};
+      const onT = await store.onTables(p.id), ps = passOf(st);
+      cb && cb({ id: p.id, name: p.name, total: p.bank + onT, since: p.createdAt, hands: st.hands || 0, slots: st.slots || 0, rolls: st.rolls || 0,
+        level: SHOP.passLevel(ps.xp || 0) + 1, streak: st.streak || 0, invited: st.refCount || 0, darts: st.dartsBest || 0, axe: st.axeBest || 0, arch: st.archBest || 0,
+        look: looks.get(p.id) || SHOP.cleanLook(st.look, st.owned, p.id), online: (onlineP.get(p.id) || 0) > 0, at: tableOf(p.id),
+        me: p.id === socket.pid, friend: (ms.friends || []).includes(p.id), asked: (st.freq || []).includes(socket.pid), wants: (ms.freq || []).includes(p.id) });
     }));
     socket.on('comp.friends', wrap(async (m, cb) => { if (!socket.pid) return fail(cb, 'signed_out'); cb && cb(await friendsOf(socket.pid)); }));
     socket.on('comp.friend', wrap(async (m, cb) => {
@@ -579,6 +600,8 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
           ping(other.id, me.name + ' accepted your friend request.');
           return cb && cb(Object.assign({ note: 'You and ' + other.name + ' are friends now.' }, await friendsOf(me.id)));
         }
+        if ((os.blocked || []).includes(me.id)) return fail(cb, 'You can’t send ' + other.name + ' a request.');
+        if ((ms.blocked || []).includes(other.id)) return fail(cb, 'Unblock ' + other.name + ' first.');
         if (oR.includes(me.id)) return fail(cb, 'Request already sent. Waiting on ' + other.name + '.');
         if (oR.length >= REQ_MAX) return fail(cb, other.name + ' has too many requests right now.');
         await store.stat(other.id, { freq: oR.concat(me.id) });
@@ -628,6 +651,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
         if (!to || to.id === me.id) return fail(cb, 'They walked away.');
         if (Math.hypot(to.x - me.x, to.z - me.z) > 6 || Math.abs((to.y || 0) - (me.y || 0)) > 2) return fail(cb, 'Walk up to them first.');
         if (!(amt >= 10 && amt <= 100000)) return fail(cb, 'Gifts are 10 to 100,000 chips.');
+        { const tp = await store.get(to.id); if ((((tp && tp.stats) || {}).blocked || []).includes(me.id)) return fail(cb, 'They aren’t taking gifts right now.'); }
         const p = await store.get(me.id), st = (p && p.stats) || {}, day = Math.floor(t / 86400000), g = st.giftDay === day ? (st.giftOut || 0) : 0;
         if (g + amt > 250000) return fail(cb, 'You can give up to 250,000 chips a day.');
         const b = await store.add(me.id, -amt); if (b == null) return fail(cb, 'Not enough chips in your bank.');
@@ -669,7 +693,9 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const name = String(m.name || '').trim(), pin = String(m.pin || '');
       if (!NAME_RE.test(name)) return fail(cb, 'Pick a name with 2 to 16 letters or numbers.');
       if (!/^\d{4,6}$/.test(pin)) return fail(cb, 'Your PIN should be 4 to 6 digits.');
-      const ref = m.ref && NAME_RE.test(String(m.ref)) ? await store.byName(String(m.ref)) : null;
+      const ref = m.ref && NAME_RE.test(String(m.ref).trim()) ? await store.byName(String(m.ref).trim()) : null;
+      // a code typed by hand that matches nobody: say so instead of quietly dropping it
+      if (m.refTyped && String(m.ref || '').trim() && !ref) return fail(cb, 'No player has the invite code “' + String(m.ref).trim().slice(0, 16) + '”. Check the spelling, or leave it empty.');
       const r = await store.create(name, pin);
       if (r.error) return fail(cb, 'That name is taken. If it’s you, sign in instead.');
       await store.stat(r.player.id, { stimulus: true });   // new players already start with the big stack
@@ -731,7 +757,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const game = m.game === 'axe' ? 'axe' : m.game === 'archery' ? 'archery' : 'darts', key = { darts: 'dartsBest', axe: 'axeBest', archery: 'archBest' }[game];
       const score = Math.max(0, Math.min(game === 'darts' ? 180 : 30, m.score | 0));
       const p = await store.get(socket.pid), st = (p && p.stats) || {}, best = Math.max(st[key] || 0, score);
-      await store.stat(socket.pid, { [key]: best, darts: (st.darts || 0) + 1 });
+      await store.stat(socket.pid, { [key]: best, darts: (st.darts || 0) + 1 }); if (game === 'darts' && p) LIVE.record('darts', p.name, score);
       const xp = game === 'darts' ? Math.min(30, Math.round(score / 6)) + 5 : Math.min(30, score) + 5;
       await addXP(socket.pid, xp);
       cb && cb(Object.assign({ score, best, xp, newBest: score > (st[key] || 0) }, await meOf(socket.pid)));
@@ -750,7 +776,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       let ms = Math.round(+m.ms || 0); if (ms < srv - 2500) ms = srv - 1500;   // network delay is fine, a made-up time isn't
       if (ms < 8000 || ms > 30 * 60000) return fail(cb, 'Run not timed.');
       const p = await store.get(socket.pid), st = (p && p.stats) || {}, old = st.pkBest || 0, best = old ? Math.min(old, ms) : ms, runs = (st.pkRuns || 0) + 1;
-      await store.stat(socket.pid, { pkBest: best, pkRuns: runs });
+      await store.stat(socket.pid, { pkBest: best, pkRuns: runs }); if (p) LIVE.record('skyrun', p.name, ms);
       const xp = runs <= 3 ? 40 : 15; await addXP(socket.pid, xp);
       cb && cb(Object.assign({ ms, best, newBest: !old || ms < old, xp, top: await top() }, await meOf(socket.pid)));
     }));

@@ -41,6 +41,7 @@ function pgStore(url) {
       await q(`create table if not exists felt_players(id text primary key, name text not null, name_key text unique not null, pin_hash text not null,
         bank bigint not null default 0, created_at bigint not null, last_spin bigint not null default 0, stats jsonb not null default '{}'::jsonb)`);
       await q(`create table if not exists felt_tokens(token text primary key, player_id text not null, created_at bigint not null)`);
+      await q(`create table if not exists felt_kv(k text primary key, v jsonb not null)`);
       await q(`create table if not exists felt_escrow(code text not null, uid text not null, player_id text not null, amount bigint not null, at bigint not null, primary key(code, uid))`);
       await q(`create table if not exists felt_bugs(id bigserial primary key, at bigint not null, data jsonb not null)`);
     },
@@ -102,6 +103,8 @@ function pgStore(url) {
       for (const x of r.rows) await q('update felt_players set bank=$2, last_spin=0, stats=$3 where id=$1', [x.id, START_BANK, JSON.stringify(seasonStats(x.stats, season, mode))]);
       await q('delete from felt_escrow'); return r.rows.length;
     },
+    async kvGet(k) { const r = await q('select v from felt_kv where k=$1', [k]); return r.rows[0] ? r.rows[0].v : null; },
+    async kvSet(k, v) { await q('insert into felt_kv values($1,$2) on conflict(k) do update set v=$2', [k, JSON.stringify(v)]); },
     // fastest (smallest) saved stat, e.g. Sky Run best times
     async statTop(key, n) {
       const r = await q(`select id, name, (stats->>$1)::bigint v from felt_players where (stats->>$1) is not null and (stats->>$1)::bigint > 0 order by v asc limit $2`, [key, n]);
@@ -171,6 +174,8 @@ function fileStore(file) {
       if (mode === 'all') for (const t of Object.keys(D.tokens)) if (!D.players[D.tokens[t]]) delete D.tokens[t];
       D.escrow = {}; save(); return n;
     },
+    async kvGet(k) { return (D.kv || {})[k] || null; },
+    async kvSet(k, v) { D.kv = D.kv || {}; D.kv[k] = JSON.parse(JSON.stringify(v)); save(); },
     async statTop(key, n) {
       return Object.values(D.players).filter(p => p.stats && p.stats[key] > 0).map(p => ({ id: p.id, name: p.name, v: p.stats[key] })).sort((a, b) => a.v - b.v).slice(0, n);
     },
