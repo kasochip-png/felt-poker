@@ -320,9 +320,10 @@ function czTop(){
   if(CP.me){
     var ns = cNextSpin();
     h += '<button class="czpill" data-cz="wheel" title="Your bank">'+ICO.chip+'<b>'+fmt(CP.me.player.bank)+'</b>'+(ns<=0?'<i class="czdot" title="Free spin ready"></i>':'')+'</button>';
+    var CB = CP.me.comeback; if(CB && CB.active) h += '<button class="czbtn cmb" data-cz="darts" data-m="darts" title="Out of chips? Play '+CB.need+' free rounds of darts, axes or archery for '+fmt(CB.chips)+' chips">'+ICO.chip+'<span>Comeback '+CB.n+'/'+CB.need+'</span></button>';
     h += '<button class="czbtn inv" data-c="invite" title="Invite friends for bonus chips">'+ICO.gift+'<span>+'+fmt(((CP.me.refer||{}).bonus)||2500)+'</span></button>';
     var PS = CP.me.pass; if(PS){ var claimable = 0; for(var k=0;k<PS.level;k++) if(PS.claimed.indexOf(k)<0) claimable++; var pc = Math.round(((PS.xp % PS.per)/PS.per)*100);
-      h += '<button class="czbtn pass" data-cz="pass" title="FELT Pass: play to level up and unlock rewards"><span class="pslv">'+(PS.level>=30?'MAX':'Lv '+(PS.level+1))+'</span><i class="psbar"><i style="width:'+(PS.level>=30?100:pc)+'%"></i></i>'+((claimable||PS.boxes||PS.spins)?'<i class="czdot"></i>':'')+'</button>'; }
+      h += '<button class="czbtn pass" data-cz="pass" title="FELT Pass: play to level up and unlock rewards"><span class="pslv">'+(PS.level>=(PS.tiers||50)?'MAX':'Lv '+(PS.level+1))+'</span><i class="psbar"><i style="width:'+(PS.level>=(PS.tiers||50)?100:pc)+'%"></i></i>'+((claimable||PS.boxes||PS.spins||PS.bonus)?'<i class="czdot"></i>':'')+'</button>'; }
     h += '<button class="czbtn" data-cz="shop" title="Shop: props, outfits and hats">'+ICO.hanger+'<span>Shop</span></button>';
   } else h += '<button class="czbtn gold" data-cz="signin">Sign in</button>';
   h += '<button class="czbtn ic" data-cz="menu" aria-label="Menu">'+ICO.menu+(czUpdNew()?'<i class="czdot"></i>':'')+'</button>';
@@ -665,6 +666,9 @@ document.addEventListener('click', function(e){
   if(c==='pass'){ if(!CP.me){ CZ.sheet='auth'; czRender(); return; } CZ.sheet='pass'; CP.err=''; czRender(); return; }
   if(c==='pclaim'){ czPassAct({act:'claim', tier:+t.getAttribute('data-k')}); return; }
   if(c==='pbox'){ czPassAct({act:'box'}); return; }
+  if(c==='pall'){ czPassAct({act:'all'}); return; }
+  if(c==='pbonus'){ czPassAct({act:'bonus'}); return; }
+  if(c==='preroll'){ czPassAct({act:'reroll', id:t.getAttribute('data-id')}); return; }
   if(c==='pwheel'){ CZ.sheet='wheel'; CP.spin=null; czRender(); return; }
   if(c==='darts'){ czDarts(t.getAttribute('data-m')); return; }
   if(c==='friends'){ CZ.onPop = false; var op=$('czOnPop'); if(op) op.style.display='none'; if(CZ.sheet==='shop') czBack(); if(!CP.me){ CZ.sel=null; CZ.sheet='auth'; CP.err=''; czRender(); return; } CZ.sheet = CZ.sheet==='friends' ? null : 'friends'; CP.err=''; czRender(); if(CZ.sheet){ czFriendsLoad(); czOnlineLoad(); } return; }
@@ -954,7 +958,7 @@ var GRAND = { ver:'5.0', title:'The Grand Update', date:'Monday, Dec 14',
   items: [
     ['lock','Accounts, rebuilt','A brand new sign-in, saved for good. This device remembers you, and your name plus 4-digit code works anywhere.'],
     ['building','A whole new casino','A resort-style floor: a walkway around the main pit, a walled poker room, slot pods, a bar, a lounge and a conservatory.'],
-    ['trophy','The FELT Pass','Play to earn XP and unlock 30 tiers of chips, hats, badges, free wheel spins and lucky boxes. Win big, spin free.'],
+    ['trophy','The FELT Pass','Play to earn XP and unlock 50 tiers of chips, looks, free wheel spins and lucky boxes, with daily missions and double XP weekends. Win big, spin free.'],
     ['gift','Nine holiday presents','Walk up to the tree and pick a present. One a day, starting today.'],
     ['users','Tables come alive','Sit down and other players drift over and join you over the next few minutes. Darts and the bar are free.'],
     ['chip','A fresh start','Everyone starts again at 10,000 chips. The leaderboard in the lounge is wide open.']
@@ -1178,49 +1182,61 @@ if(window.FELT_NET) window.FELT_NET.on('comp.friends', function(d){ if(d && d.no
 setInterval(function(){ if(czIsOn() && CZ.sheet==='friends'){ czFriendsLoad(); czOnlineLoad(); } }, 10000);
 
 /* ---------- FELT Pass ---------- */
-function czPrizeLabel(p){ if(!p) return ''; if(p.chips) return fmt(p.chips)+' chips'; if(p.spin) return p.spin+' free spin'+(p.spin>1?'s':''); if(p.box) return p.box+' lucky box'+(p.box>1?'es':''); var it = FELT_SHOP.BY[p.item]; return it ? it.name+(p.also&&FELT_SHOP.BY[p.also]?' + '+FELT_SHOP.BY[p.also].name:'') : ''; }
-function czPrizeIcon(p){ if(!p) return ''; if(p.chips) return '<i class="gp-chip">'+ICO.chip+'</i>'; if(p.spin) return '<i class="ps-ic spin"></i>'; if(p.box) return '<i class="ps-ic box"></i>'; var it = FELT_SHOP.BY[p.item]; return it ? czSwatch(it) : ''; }
+function czPrizeLabel(p){ if(!p) return ''; if(p.multi){ var bits=[]; if(p.chips) bits.push(fmt(p.chips)+' chips'); if(p.dupChips) bits.push(fmt(p.dupChips)+' chips for repeats'); if(p.spin) bits.push(p.spin+' free spin'+(p.spin>1?'s':'')); if(p.box) bits.push(p.box+' lucky box'+(p.box>1?'es':'')); (p.items||[]).forEach(function(id){ var it=FELT_SHOP.BY[id]; if(it) bits.push(it.name); }); return bits.join(' · '); }
+  if(p.chips) return fmt(p.chips)+' chips'; if(p.spin) return p.spin+' free spin'+(p.spin>1?'s':''); if(p.box) return p.box+' lucky box'+(p.box>1?'es':''); var it = FELT_SHOP.BY[p.item]; return it ? it.name+(p.also&&FELT_SHOP.BY[p.also]?' + '+FELT_SHOP.BY[p.also].name:'')+(p.dupChips?' (already yours: +'+fmt(p.dupChips)+' chips)':'') : ''; }
+function czPrizeIcon(p){ if(!p) return ''; if(p.multi){ var id=(p.items||[])[0]; if(id && FELT_SHOP.BY[id]) return czSwatch(FELT_SHOP.BY[id]); if(p.box) return '<i class="ps-ic box"></i>'; if(p.spin) return '<i class="ps-ic spin"></i>'; return '<i class="gp-chip">'+ICO.chip+'</i>'; }
+  if(p.chips) return '<i class="gp-chip">'+ICO.chip+'</i>'; if(p.spin) return '<i class="ps-ic spin"></i>'; if(p.box) return '<i class="ps-ic box"></i>'; var it = FELT_SHOP.BY[p.item]; return it ? czSwatch(it) : ''; }
+// FELT Pass screen: level ring, missions, the 50-tier track (every 5th tier is a big one), and bonus boxes after the end
 function czPassHTML(err){
-  var PS = CP.me.pass || {xp:0, level:0, claimed:[], spins:0, boxes:0, per:400}, T = FELT_SHOP.PASS.tiers, lv = PS.level, into = PS.xp % PS.per;
-  var h = '<div class="czkick">Season 1 · Grand Update</div><h3>FELT Pass</h3>'+err;
-  h += '<div class="pshead"><b>'+(lv>=T.length?'Max level':'Level '+(lv+1))+'</b><span>'+fmt(PS.xp)+' XP</span></div>';
-  h += '<div class="psxp"><i style="width:'+(lv>=T.length?100:Math.round(into/PS.per*100))+'%"></i></div>';
-  h += '<p class="hint">'+(lv>=T.length?'You finished the pass. Legend.':fmt(PS.per-into)+' XP to the next reward.')+' Play hands, spin, roll, throw darts and log in daily to earn XP.</p>';
-  if(PS.boxes || PS.spins){ h += '<div class="psinv">';
-    if(PS.boxes) h += '<button class="btn gold" data-cz="pbox"'+(CP.busy?' disabled':'')+'>Open a lucky box ('+PS.boxes+')</button>';
-    if(PS.spins) h += '<button class="btn ghost" data-cz="pwheel">Free wheel spins ('+PS.spins+')</button>';
-    h += '</div>'; }
-  h += '<div class="pstrack">';
-  for(var k=0;k<T.length;k++){
-    var got = PS.claimed.indexOf(k)>=0, can = k<lv && !got, lock = k>=lv;
-    h += '<div class="pst'+(got?' got':'')+(can?' can':'')+(lock?' lock':'')+(k===lv?' next':'')+'"><span class="pstn">'+(k+1)+'</span><span class="pstp">'+czPrizeIcon(T[k])+'</span><small>'+esc(czPrizeLabel(T[k]))+'</small>'+(can?'<button class="btn gold sm" data-cz="pclaim" data-k="'+k+'"'+(CP.busy?' disabled':'')+'>Claim</button>':got?'<em>Claimed</em>':'')+'</div>';
+  var PS = CP.me.pass || {xp:0, level:0, claimed:[], spins:0, boxes:0, per:500}, T = FELT_SHOP.PASS.tiers, N = T.length, lv = PS.level, per = PS.per||500, into = PS.xp % per, done = lv>=N, BP = PS.bonusPer||1000;
+  var claimable = 0; for(var k=0;k<lv;k++) if(PS.claimed.indexOf(k)<0) claimable++; claimable += PS.bonus||0;
+  var pct = done ? Math.round(((PS.xp - N*per) % BP) / BP * 100) : Math.round(into/per*100);
+  var h = '<div class="pshero"><div class="psring" style="--p:'+pct+'"><b>'+(done?'★':lv+1)+'</b><small>'+(done?'bonus':'level')+'</small></div><div class="pshtx"><div class="czkick">Season 1 · Grand Update'+(PS.double?' <span class="ps2x">2× XP weekend</span>':'')+'</div><h3>FELT Pass</h3>';
+  h += '<div class="psxp"><i style="width:'+pct+'%"></i></div><p class="hint">'+fmt(PS.xp)+' XP · '+(done?fmt(BP - ((PS.xp - N*per) % BP))+' XP to the next bonus box':fmt(per-into)+' XP to level '+Math.min(N, lv+2))+'</p></div></div>'+err;
+  h += '<div class="psinv">'+(claimable?'<button class="btn gold" data-cz="pall"'+(CP.busy?' disabled':'')+'>Claim all ('+claimable+')</button>':'')+(PS.boxes?'<button class="btn ghost" data-cz="pbox"'+(CP.busy?' disabled':'')+'>Open a lucky box ('+PS.boxes+')</button>':'')+(PS.spins?'<button class="btn ghost" data-cz="pwheel">Free wheel spins ('+PS.spins+')</button>':'')+'</div>';
+  var MI = PS.missions;
+  if(MI){
+    var row = function(M, prog, isDone, canSwap){ var n = Math.min(M.n, prog||0); return '<div class="psm'+(isDone?' done':'')+'"><div class="psmt"><b>'+esc(M.text)+'</b><span>'+(isDone?'Done':n+' / '+M.n)+'</span></div><div class="psmb"><i style="width:'+Math.round(n/M.n*100)+'%"></i></div><div class="psmx"><em>+'+fmt(M.xp*(PS.double?2:1))+' XP</em>'+(canSwap?'<button class="lnk" data-cz="preroll" data-id="'+M.id+'">Swap</button>':'')+'</div></div>'; };
+    h += '<div class="psh2"><b>Today’s missions</b><small>New ones in '+cDur(Math.max(0, MI.resetIn - (Date.now()-CP.at)))+'</small></div><div class="psms">';
+    MI.ids.forEach(function(id){ var M = FELT_SHOP.MISSIONS.filter(function(x){ return x.id===id; })[0]; if(M) h += row(M, MI.prog[id], MI.done.indexOf(id)>=0, !MI.rr && MI.done.indexOf(id)<0); });
+    var W = FELT_SHOP.WEEKLY.filter(function(x){ return x.id===MI.week.id; })[0]; if(W) h += row(W, MI.week.prog, MI.week.done, false).replace('class="psm','class="psm wk');
+    h += '</div>';
   }
+  h += '<div class="psh2"><b>Rewards</b><small>'+(lv>=N?'All '+N+' tiers unlocked':'Tier '+(lv+1)+' of '+N)+'</small></div><div class="pstrack" id="psTrack">';
+  for(var k=0;k<N;k++){
+    var got = PS.claimed.indexOf(k)>=0, can = k<lv && !got, lock = k>=lv, big = (k+1)%5===0;
+    h += '<div class="pst'+(got?' got':'')+(can?' can':'')+(lock?' lock':'')+(k===lv?' next':'')+(big?' big':'')+'"><span class="pstn">'+(k+1)+'</span><span class="pstp">'+czPrizeIcon(T[k])+'</span><small>'+esc(czPrizeLabel(T[k]))+'</small>'+(can?'<button class="btn gold sm" data-cz="pclaim" data-k="'+k+'"'+(CP.busy?' disabled':'')+'>Claim</button>':got?'<em>Claimed</em>':lock?'<em class="lk">'+fmt((k+1)*per)+' XP</em>':'')+'</div>';
+  }
+  h += '<div class="pst bonus'+(PS.bonus?' can':'')+'"><span class="pstn">'+N+'+</span><span class="pstp"><i class="ps-ic box"></i></span><small>A lucky box every '+fmt(BP)+' XP after tier '+N+'</small>'+(PS.bonus?'<button class="btn gold sm" data-cz="pbonus"'+(CP.busy?' disabled':'')+'>Claim '+PS.bonus+'</button>':'')+'</div>';
   h += '</div>';
+  var R = PS.rates || FELT_SHOP.PASS.xp;
+  h += '<details class="psrates"><summary>How to earn XP</summary><p>Hold’em hand +'+R.hand+' (win +'+R.win+' more) · blackjack or In-Between round +'+R.round+' · slot spin +'+R.slot+' · roulette spin +'+R.spin+' · craps roll +'+R.roll+' · Grand Wheel +'+(R.wheel||20)+' · darts, axes, archery up to +35 · daily login +'+R.daily+' · holiday present +'+R.gift+' · missions +100 to +1,500. Weekends earn double.</p></details>';
   return h;
 }
 function czPassAct(m){
   if(CP.busy) return; CP.busy = true; CP.err=''; czSheet();
-  cCall('comp.pass', m).then(function(r){ CP.busy=false; cGotMe(r); czReveal(r.prize, m.act==='box' ? 'Lucky box' : 'Tier '+(m.tier+1)+' reward'); czSheet(); czTop(); })
+  cCall('comp.pass', m).then(function(r){ CP.busy=false; cGotMe(r); if(r.prize) czReveal(r.prize, m.act==='box' ? 'Lucky box' : m.act==='all' ? (r.prize.multi>1 ? r.prize.multi+' rewards' : 'Pass reward') : m.act==='bonus' ? 'Bonus box' : 'Tier '+(m.tier+1)+' reward'); czSheet(); czTop(); })
     .catch(function(e){ CP.busy=false; CP.err=(e&&e.message)||'Couldn’t do that.'; czSheet(); });
 }
 // the same burst-and-reveal show as the holiday gifts, for pass rewards and lucky boxes
 function czReveal(p, title){
   if(!p) return;
-  var r = p.chips ? (p.chips>=5000?'legendary':p.chips>=2000?'epic':'rare') : p.item ? 'epic' : 'rare';
+  var r = p.multi ? ((p.items||[]).length || p.chips>=10000 ? 'legendary' : 'epic') : p.chips ? (p.chips>=5000?'legendary':p.chips>=2000?'epic':'rare') : p.item ? 'epic' : 'rare';
   var fx = document.createElement('div'); fx.id = 'gfx'; fx.className = 'gfx s-drop r-'+r;
   var sparks = ''; for(var k=0;k<28;k++){ var an = (k/28)*360 + Math.random()*10, d = 140+Math.random()*220; sparks += '<i style="--a:'+an.toFixed(0)+'deg;--d:'+d.toFixed(0)+'px;--t:'+(0.5+Math.random()*0.5).toFixed(2)+'s"></i>'; }
   fx.innerHTML = '<div class="gfx-bg"></div><div class="gfx-rays"></div><div class="gfx-glow"></div><div class="gfx-beam"></div><div class="gfx-box"><span class="gfb css" style="--w:#1a1330;--r:#e9c98a"></span><span class="gfl css" style="--w:#1a1330;--r:#e9c98a"></span><span class="gfx-sh"></span></div><div class="gfx-sparks">'+sparks+'</div><div class="gfx-flash"></div><div class="gfx-card"></div>';
   document.body.appendChild(fx);
   var timers = [], at = function(ms,f){ timers.push(setTimeout(f, ms)); };
   var it = p.item && FELT_SHOP.BY[p.item];
-  function show(){ fx.classList.add('s-reveal'); fx.querySelector('.gfx-card').innerHTML = '<div class="gfx-rar">'+esc(title)+'</div><div class="gfx-icon">'+czPrizeIcon(p)+'</div><b class="gfx-name">'+esc(czPrizeLabel(p))+'</b><small>'+(p.chips?'Added to your bank':p.spin?'Use it at the Grand Wheel':it?'Wear it from the Shop':'')+'</small><div class="cbtns gfx-btns"><button class="btn gold" data-gfx="ok">Nice!</button></div>'; }
+  function show(){ fx.classList.add('s-reveal'); fx.querySelector('.gfx-card').innerHTML = '<div class="gfx-rar">'+esc(title)+'</div><div class="gfx-icon">'+czPrizeIcon(p)+'</div><b class="gfx-name">'+esc(czPrizeLabel(p))+'</b><small>'+(p.multi?'All yours':p.chips?'Added to your bank':p.spin?'Use it at the Grand Wheel':it?'Wear it from the Shop':'')+'</small><div class="cbtns gfx-btns"><button class="btn gold" data-gfx="ok">Nice!</button></div>'; }
   at(300, function(){ fx.classList.add('s-shake'); sound('flip'); }); at(1000, function(){ fx.classList.add('s-hard'); });
   at(1700, function(){ fx.classList.add('s-burst'); sound('win'); try{ confetti(); }catch(x){} }); at(2100, show); at(3000, function(){ fx.classList.add('s-done'); });
   fx.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-gfx]'); if(b){ timers.forEach(clearTimeout); fx.classList.add('s-out'); setTimeout(function(){ fx.remove(); }, 300); return; } timers.forEach(clearTimeout); fx.classList.add('s-burst'); show(); fx.classList.add('s-done'); });
 }
+if(window.FELT_NET) window.FELT_NET.on('comp.mission', function(d){ if(!d || !d.done) return; toast('Mission complete: '+d.done[0]+' · +'+fmt(d.xp)+' XP'); sound('win'); cCall('comp.me').then(cGotMe).then(function(){ if(CZ.sheet==='pass') czSheet(); }).catch(function(){}); });
 if(window.FELT_NET) window.FELT_NET.on('comp.xp', function(d){
-  if(!CP.me || !d) return; var PS = CP.me.pass = CP.me.pass || {claimed:[], spins:0, boxes:0, per:400}; PS.xp = d.xp; PS.level = d.level; czTop();
-  if(d.up) { toast('FELT Pass level '+(d.level+1)+'! A reward is waiting.'); sound('win'); }
+  if(!CP.me || !d) return; var PS = CP.me.pass = CP.me.pass || {claimed:[], spins:0, boxes:0, per:500}; PS.xp = d.xp; PS.level = d.level; czTop();
+  if(d.up) { toast(d.level>=(PS.tiers||50) ? 'Bonus lucky box unlocked in the FELT Pass!' : 'FELT Pass level '+(d.level+1)+'! A reward is waiting.'); sound('win'); cCall('comp.me').then(cGotMe).catch(function(){}); }
   else if(!d.quiet) toast('+'+d.gain+' XP');
   if(CZ.sheet==='pass') czSheet();
 });
@@ -1279,7 +1295,7 @@ function czDartsInit(){
     DARTS.darts.push({x:x, y:y, s:sc}); DARTS.score += sc; sound('chip');
     var l = $('dLeft'), sEl = $('dScore'); if(l) l.textContent = 3-DARTS.darts.length; if(sEl) sEl.textContent = DARTS.score;
     if(DARTS.darts.length===3){ DARTS.busy = true;
-      cCall('comp.darts', {score:DARTS.score, game:DARTS.mode}).then(function(r){ DARTS.busy=false; DARTS.last = {score:r.score, newBest:r.newBest, xp:r.xp || (Math.min(30, Math.round(r.score/6))+5)}; cGotMe(r); if(r.newBest) { sound('win'); confetti(); } czSheet(); setTimeout(czDartsInit, 30); })
+      cCall('comp.darts', {score:DARTS.score, game:DARTS.mode}).then(function(r){ DARTS.busy=false; DARTS.last = {score:r.score, newBest:r.newBest, xp:r.xp || (Math.min(30, Math.round(r.score/6))+5)}; cGotMe(r); if(r.quest){ if(r.quest.paid){ sound('win'); confetti(); } else toast('Comeback quest: '+r.quest.n+' of '+r.quest.need+' rounds done'); } if(r.newBest) { sound('win'); confetti(); } czSheet(); setTimeout(czDartsInit, 30); })
         .catch(function(e){ DARTS.busy=false; CP.err=(e&&e.message)||'Couldn’t score that.'; czSheet(); setTimeout(czDartsInit, 30); });
     }
   };

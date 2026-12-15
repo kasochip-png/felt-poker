@@ -24,17 +24,32 @@ function cStakes(game, k){
 function cRef(){ try{ return localStorage.getItem('felt.ref')||''; }catch(e){ return ''; } }
 function cInviteLink(){ return location.origin + '/?ref=' + encodeURIComponent(CP.me ? CP.me.player.name : ''); }
 function cBank(){ return CP.me ? CP.me.player.bank : 0; }
+// this browser's own id (fair play: lets the server spot several accounts made on one device). Not personal: just random letters.
+function cDev(){
+  var k='felt.dev', v=null; try{ v=localStorage.getItem(k); if(!v || !/^[A-Za-z0-9_-]{16,40}$/.test(v)){ var a=new Uint8Array(15); crypto.getRandomValues(a); v=Array.prototype.map.call(a,function(x){ return 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-_'[x&63]; }).join(''); localStorage.setItem(k,v); } }catch(e){}
+  return v;
+}
+// a rough device shape (screen, time zone, language, graphics chip). Many identical school laptops share one, so the server only uses it as a weak hint.
+function cFp(){
+  if(cFp.v) return cFp.v; var parts=[navigator.userAgent, navigator.language, screen.width+'x'+screen.height+'x'+screen.colorDepth, (window.devicePixelRatio||1), navigator.hardwareConcurrency||0, (Intl.DateTimeFormat().resolvedOptions().timeZone||'')];
+  try{ var c=document.createElement('canvas'), g=c.getContext('webgl'); var ex=g&&g.getExtension('WEBGL_debug_renderer_info'); if(ex) parts.push(g.getParameter(ex.UNMASKED_RENDERER_WEBGL)); }catch(e){}
+  var s=parts.join('|'), h=2166136261; for(var i=0;i<s.length;i++){ h^=s.charCodeAt(i); h=Math.imul(h,16777619)>>>0; } return (cFp.v = h.toString(36));
+}
+function cCall(ev, arg){
+  if(/^comp\.(signup|login|auth)$/.test(ev) && arg && typeof arg==='object'){ arg.dev = cDev(); arg.fp = cFp(); }
+  return window.FELT_NET ? window.FELT_NET.call(ev, arg) : Promise.reject(new Error('offline'));
+}
 // Lucky 10 (server-run): the first 10 minutes of each hour, 7s land more often on the slots
 var LUCKY = { on:false, endAt:0, nextAt:0 };
 function luckySet(lk){ if(!lk) return; var off = Date.now() - (lk.now||Date.now()); LUCKY = { on:!!lk.on, endAt:(lk.ends||0)+off, nextAt:(lk.next||0)+off }; }
 function luckyOn(){ return LUCKY.on && Date.now() < LUCKY.endAt; }
 function luckyLeft(){ var m = Math.max(1, Math.ceil((LUCKY.endAt - Date.now())/60000)); return m+' min left'; }
 if(window.FELT_NET) window.FELT_NET.on('felt.lucky', function(lk){ luckySet(lk); if(lk && lk.change && lk.on && CP.me) toast('Lucky 10 is on! 7s land more often on the slots for the next 10 minutes.'); if(CP.modal==='slots' && !SL.spinning) cRenderModal(); });
-function cCall(ev, arg){ return window.FELT_NET ? window.FELT_NET.call(ev, arg) : Promise.reject(new Error('offline')); }
 function cGotMe(r){
   if(!r || !r.player) return;
   CP.me = r; CP.at = Date.now(); if(typeof CZ!=='undefined') CZ.gate = false;
   if(r.token) cSetTok(r.token); if(r.snap) cSetSnap(r.snap);
+  if(r.note) setTimeout(function(){ toast(r.note); clearTimeout(toastT); toastT = setTimeout(function(){ L.toast=null; paintToast(); }, 9000); }, 900);
   try{ localStorage.setItem('felt.player', r.player.name); }catch(e){}
   try{ if(USER && USER.setName && USER.name()!==r.player.name){ USER.setName(r.player.name); if(MY_ID){ PROF[MY_ID]=null; wantProfiles([MY_ID]); } } }catch(e){}
   cRefresh();
@@ -259,7 +274,7 @@ function cRenderModal(){
     h += '<i class="sline"></i></div>';
     h += '<div class="smeters"><div><small>BANK</small><b>'+fmt(slBank())+'</b></div><div><small>BET</small><b>'+fmt(SL.bet)+'</b></div><div class="'+(won?'hot':'')+'"><small>WIN</small><b id="swin">'+(SL.res&&SL.res.win?fmt(SL.res.win):'0')+'</b></div></div></div>';
     h += '<div class="sres" id="sres">'+(SL.spinning ? 'Good luck' : SL.res ? (SL.res.mult>1 ? '<b class="cgold">'+esc(SL.res.name)+'</b> pays '+SL.res.mult+'× your bet' : SL.res.mult===1 ? '<b>'+esc(SL.res.name)+'</b> · your bet back' : 'No win. Spin again?') : 'Line up 7s, BARs and suits on the center line.')+'</div>';
-    h += '<div class="sbets">'+[10,25,50,100,250,500,1000].map(function(b){ return '<button class="sbet'+(SL.bet===b?' on':'')+'" data-sbet="'+b+'"'+(b>slBank()||SL.spinning?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
+    h += '<div class="sbets">'+[10,50,100,500,1000,5000,10000].map(function(b){ return '<button class="sbet'+(SL.bet===b?' on':'')+'" data-sbet="'+b+'"'+(b>slBank()||SL.spinning?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
     h += '<div class="cbtns"><button class="btn gold" data-c="pull"'+(SL.spinning||slBank()<SL.bet?' disabled':'')+'>Spin · '+fmt(SL.bet)+'</button><button class="btn ghost" data-c="close">Done</button></div>';
     h += '<details class="spay"><summary>Payouts (times your bet)</summary><div class="spgrid"><span>'+SL_SYM['7']+SL_SYM['7']+SL_SYM['7']+'</span><b>200×</b><span>'+SL_SYM.B+SL_SYM.B+SL_SYM.B+'</span><b>50×</b><span>Any two '+SL_SYM['7']+'</span><b>12×</b><span>Three of one suit</span><b>8×</b><span>Any two '+SL_SYM.B+'</span><b>3×</b><span>All red or all black</span><b>2×</b><span>One '+SL_SYM['7']+'</span><b>Bet back</b></div></details>';
     h += '<p class="fine">'+(SL.fun?'Fun chips '+fmt(slBank())+(slBank()<10?' · <a href="#" data-c="funrefill">get 5,000 more</a>':'')+'. Nothing real to win or lose.':'Chips only, just for fun. Press Space to spin.')+'</p>';

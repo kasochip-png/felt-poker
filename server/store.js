@@ -87,6 +87,12 @@ function pgStore(url) {
       return r.rows[0] ? Number(r.rows[0].bank) : null;
     },
     async stat(id, patch) { await q(`update felt_players set stats = stats || $2::jsonb where id=$1`, [id, JSON.stringify(patch)]); },
+    // players whose saved device keys (stats.devs) or device+network keys (stats.fps) share any of these
+    async linked(field, keys) {
+      if (!keys.length) return [];
+      const r = await q(`select * from felt_players where coalesce(stats->$1, '[]'::jsonb) ?| $2::text[] limit 50`, [field, keys]);
+      return r.rows.map(pub);
+    },
     async escrowSet(code, uid, pid, amount) {
       await q('insert into felt_escrow values($1,$2,$3,$4,$5) on conflict(code,uid) do update set amount=$4, player_id=$3, at=$5', [code, uid, pid, Math.round(amount), Date.now()]);
     },
@@ -159,6 +165,7 @@ function fileStore(file) {
       p.bank += prize; p.last_spin = now; save(); return p.bank;
     },
     async stat(id, patch) { const p = D.players[id]; if (p) { p.stats = Object.assign({}, p.stats, patch); save(); } },
+    async linked(field, keys) { return Object.values(D.players).filter(p => ((p.stats || {})[field] || []).some(k => keys.includes(k))).slice(0, 50).map(pub); },
     async escrowSet(code, uid, pid, amount) { D.escrow[ek(code, uid)] = { code, uid, playerId: pid, amount: Math.round(amount) }; save(); },
     async escrowDel(code, uid) { delete D.escrow[ek(code, uid)]; save(); },
     async escrowAll() { return Object.values(D.escrow); },

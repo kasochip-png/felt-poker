@@ -50,7 +50,7 @@ function mono(name, key){
   var hue = 0; String(key||name).split('').forEach(function(c){ hue = (hue*31 + c.charCodeAt(0)) % 360; });
   return '<span class="mono" style="--h:'+hue+'">'+esc(ini.toUpperCase())+'</span>';
 }
-window.__felt = { get L(){ return L; }, get me(){ return MY_ID; }, get player(){ return typeof CP!=="undefined" && CP.me ? CP.me.player : null; }, cinema:function(a,b,c){ cinema(a,b,c); }, pick:function(u){ czPick(u); }, get cp(){ return CP; }, home:function(){ CZ.sheet=null; czRender(); var C=window.FELT_CASINO; if(C) C.goHome(); },
+window.__felt = { get L(){ return L; }, call:function(ev, a){ return cCall(ev, a); }, got:function(r){ cGotMe(r); if(typeof czTop==="function") czTop(); }, get me(){ return MY_ID; }, get player(){ return typeof CP!=="undefined" && CP.me ? CP.me.player : null; }, cinema:function(a,b,c){ cinema(a,b,c); }, pick:function(u){ czPick(u); }, get cp(){ return CP; }, home:function(){ CZ.sheet=null; czRender(); var C=window.FELT_CASINO; if(C) C.goHome(); },
   // house-game internals for e2e/games-audit.js (checks the reels, wheel and dice you SEE match the server)
   get games(){ return {SL:SL, RLT:RLT, CRP:CRP, slotPull:slotPull, rlSpin:rlSpin, crRoll:crRoll, crState:crState, SL_SYM:SL_SYM, slPay:slPay, rlWin:rlWin, RL_ORDER:RL_ORDER, render:cRenderModal}; } };   // read-only hook for the automated tests
 function isComp(r){ return !!(r && r.settings && r.settings.comp); }
@@ -223,7 +223,22 @@ async function doMutate(fn){
     return {ok:false, error:'Connection hiccup — try again.'};
   }
 }
-function act(fn){
+// a card the server hid from us (the deck, other hands, the dealer's hole card) shows up as null; a guess built on it is no good
+function hiddenCardsUsed(st){
+  var bad = function(a){ return a && a.some(function(c){ return !c; }); };
+  if(bad(st.community)) return true;
+  if(st.dealer && st.dealer.cards && st.dealer.cards.some(function(c, k){ return !c && !(k===1 && st.dealer.hole); })) return true;
+  if(st.ib && st.ib.mid===null && st.ib.outcome) return true;
+  return (st.seats||[]).some(function(s){ return s && s.hands && s.hands.some(function(h){ return bad(h.cards); }); });
+}
+function act(fn, mv){
+  // competitive tables: the server runs the move (mv = [name, args]); we still show the obvious result right away when we can
+  if(mv && L.room && isComp(L.room) && window.FELT_WEB){
+    try{ var o = fn(clone(L.room), now()), nx0 = o && !o.error ? (o.state || o) : null; if(nx0 && nx0.seats && !hiddenCardsUsed(nx0)){ L.room = nx0; render(); } }catch(e){}
+    var code = L.code;
+    return cCall('comp.move', {code:code, mv:mv[0], a:mv[1]||{}}).then(function(r){ if(r && r.error){ toast(r.error); refetch(); return {ok:false, error:r.error}; } return {ok:true}; },
+      function(e){ toast((e && e.message) || 'Connection hiccup — try again.'); refetch(); return {ok:false}; });
+  }
   // show the result instantly on this screen; the shared write follows (and wins if anything differs)
   try{
     if(L.room && L.code){ var opt = fn(clone(L.room), now()); var nx = opt && !opt.error ? (opt.state || opt) : null; if(nx && nx.seats){ L.room = nx; render(); } }
@@ -458,7 +473,7 @@ function onRoom(){
   var mine = FE.findSeatOf(room, MY_ID);
   if(mine>=0 && room.seats[mine].away && !L.backSent){
     L.backSent = true;
-    act(function(cur){ var i=FE.findSeatOf(cur, MY_ID); if(i<0 || !cur.seats[i].away) return null; cur.seats[i].away=false; cur.seats[i].timeouts=0; FE.logMsg(cur, '⁣'+MY_ID+'⁣ is back.'); return cur; })
+    act(function(cur){ var i=FE.findSeatOf(cur, MY_ID); if(i<0 || !cur.seats[i].away) return null; cur.seats[i].away=false; cur.seats[i].timeouts=0; FE.logMsg(cur, '⁣'+MY_ID+'⁣ is back.'); return cur; }, ['back'])
       .then(function(){ L.backSent=false; }, function(){ L.backSent=false; });
   }
   if(!L.autoSeatTried && CAN_WRITE){
@@ -532,7 +547,7 @@ function lobbyHTML(){
   L2 = L2.slice(0, 6);
   h += '<div class="pl-list">';
   L2.forEach(function(t){
-    h += '<div class="pl-row"><div class="pl-ic">'+(t.game==='poker'?'♠':t.game==='inbetween'?'⇿':'♣')+'</div><div class="pl-info"><b>'+(t.comp?'<span class="cbadge">🏆 Competitive</span> ':'')+esc(t.host||'Someone')+'’s table</b><span>'+(t.game==='poker'?'Hold’em '+fmt(t.sb)+'/'+fmt(t.bb):'Blackjack '+fmt(t.minBet)+'–'+fmt(t.maxBet))+' · '+t.humans+' player'+(t.humans===1?'':'s')+(t.bots?' + '+t.bots+' bot'+(t.bots>1?'s':''):'')+(t.comp?' · buy-in '+fmt(t.minBuy)+'–'+fmt(t.maxBuy):(t.rebuys===false?' · no re-buys':''))+' · '+(t.phase==='lobby'?'waiting':'playing')+'</span></div><button class="btn gold" data-join="'+esc(t.code)+'">'+(t.open>0||(!t.comp&&t.bots>0)?'Join':'Watch')+'</button></div>';
+    h += '<div class="pl-row"><div class="pl-ic">'+(t.game==='poker'?'♠':t.game==='inbetween'?'⇿':'♣')+'</div><div class="pl-info"><b>'+(t.comp?'<span class="cbadge">🏆 Competitive</span> ':'')+esc(t.host||'Someone')+'’s table</b><span>'+(t.game==='poker'?'Hold’em '+fmt(t.sb)+'/'+fmt(t.bb):'Blackjack '+fmt(t.minBet)+(t.maxBet>=1e9?'+ · no max':'–'+fmt(t.maxBet)))+' · '+t.humans+' player'+(t.humans===1?'':'s')+(t.bots?' + '+t.bots+' bot'+(t.bots>1?'s':''):'')+(t.comp?' · buy-in '+fmt(t.minBuy)+'–'+fmt(t.maxBuy):(t.rebuys===false?' · no re-buys':''))+' · '+(t.phase==='lobby'?'waiting':'playing')+'</span></div><button class="btn gold" data-join="'+esc(t.code)+'">'+(t.open>0||(!t.comp&&t.bots>0)?'Join':'Watch')+'</button></div>';
   });
   return h + '</div>';
 }
@@ -600,17 +615,17 @@ function doStart(){
     if(cur.game==='inbetween') return cur.phase==='lobby' ? FE.ibStart(cur, t) : null;
     if(cur.phase==='lobby' || cur.phase==='settled') return FE.bjStartBetting(cur, t);
     return null;
-  });
+  }, ['start']);
 }
 function pokerDo(type, amount){
   var room = L.room, i = mySeat(room); if(i<0) return;
   var tid = room.turnId;
-  act(function(cur, t){ if(cur.turnId!==tid) return null; return FE.pokerAct(cur, i, type, amount, t); });
+  act(function(cur, t){ if(cur.turnId!==tid) return null; return FE.pokerAct(cur, i, type, amount, t); }, ['poker', {tid:tid, type:type, amount:amount}]);
 }
 function bjDo(type){
   var room = L.room, i = mySeat(room); if(i<0) return;
   var tid = room.turnId;
-  act(function(cur, t){ if(cur.turnId!==tid) return null; return FE.bjAct(cur, i, type, t); });
+  act(function(cur, t){ if(cur.turnId!==tid) return null; return FE.bjAct(cur, i, type, t); }, ['bj', {tid:tid, type:type}]);
 }
 var BD = {round:-1, amt:0, t:null};
 function myBet(room){ var s = room.seats[mySeat(room)]; return (BD.round===room.round && BD.t) ? BD.amt : (s ? s.bjBet||0 : 0); }
@@ -632,7 +647,7 @@ function bjSetBet(amount, ready){
     if(ready) return FE.bjReady(cur, i);
     cur.seats[i].ready = false;
     return cur;
-  });
+  }, ['bjbet', {amount:amount, ready:!!ready}]);
 }
 var BOT_ICON = {showman:'🎩', grinder:'🧱', maniac:'🔥', professor:'🎓', trapper:'🪤', sheriff:'⭐', highroller:'💎', wizard:'🧙', bully:'🦍', mason:'🃏', arthur:'🐣', beginner:'🙂', regular:'😐', expert:'😎', random:'🎲'};
 var BOT_LVL = {showman:4, grinder:3, maniac:3, professor:5, trapper:4, sheriff:3, highroller:3, wizard:5, bully:4, mason:3, arthur:1, beginner:1, regular:2, expert:4, random:0};
@@ -726,8 +741,8 @@ function removeBot(i){
 }
 function sitHere(i){ act(function(cur, t){ if(FE.findSeatOf(cur, MY_ID)>=0) return {error:'You already have a seat.'}; if(cur.seats[i]) return {error:'That seat was just taken.'}; sitAt(cur, i, t); return cur; }); }
 function takeBot(i){ act(function(cur){ if(FE.findSeatOf(cur, MY_ID)>=0) return {error:'You already have a seat.'}; if(!cur.seats[i] || !cur.seats[i].bot) return {error:'That seat changed.'}; cur.seats.forEach(function(s){ if(s && s.claimBy===MY_ID) s.claimBy=null; }); claim(cur, i); return cur; }); }
-function toggleSitOut(){ act(function(cur){ var i=FE.findSeatOf(cur, MY_ID); if(i<0) return null; var s=cur.seats[i]; s.sittingOut=!s.sittingOut; s.away=false; FE.logMsg(cur, '⁣'+MY_ID+'⁣ '+(s.sittingOut?'is sitting out.':'is back in.')); return cur; }); }
-function imBack(){ act(function(cur){ var i=FE.findSeatOf(cur, MY_ID); if(i<0) return null; cur.seats[i].away=false; cur.seats[i].timeouts=0; cur.seats[i].leaveAfter=null; FE.logMsg(cur, '⁣'+MY_ID+'⁣ is back.'); return cur; }); }
+function toggleSitOut(){ act(function(cur){ var i=FE.findSeatOf(cur, MY_ID); if(i<0) return null; var s=cur.seats[i]; s.sittingOut=!s.sittingOut; s.away=false; FE.logMsg(cur, '⁣'+MY_ID+'⁣ '+(s.sittingOut?'is sitting out.':'is back in.')); return cur; }, ['sitout']); }
+function imBack(){ act(function(cur){ var i=FE.findSeatOf(cur, MY_ID); if(i<0) return null; cur.seats[i].away=false; cur.seats[i].timeouts=0; cur.seats[i].leaveAfter=null; FE.logMsg(cur, '⁣'+MY_ID+'⁣ is back.'); return cur; }, ['back']); }
 function rebuy(){
   if(L.room && L.room.settings.rebuys===false){ toast('Re-buys are off at this table.'); return; }
   act(function(cur){
@@ -747,7 +762,7 @@ function showCards(){
     s.shown = true; FE.markAction(cur, i, 'Shows '+s.cards.map(FE.cardStr).join(' '), now());
     FE.logMsg(cur, '⁣'+MY_ID+'⁣ shows '+s.cards.map(FE.cardStr).join(' ')+'.');
     return cur;
-  });
+  }, ['show']);
 }
 function leave(mode){
   var code = L.code;
@@ -769,7 +784,7 @@ function leave(mode){
       else { var spec = Object.keys(L.presence||{}).filter(function(id){ return id!==MY_ID; })[0]; cur.hostId = spec || null; }
     }
     return cur;
-  }).then(function(){
+  }, mode==='bot' ? null : ['leave']).then(function(){
     if(DB && MY_ID) DB.doc('rooms/'+code+'/presence/'+MY_ID).delete().catch(function(){});
     L.modal=null; goLanding();
   });
@@ -783,7 +798,7 @@ function say(text){
     var i = FE.findSeatOf(cur, MY_ID);
     if(i>=0) cur.seats[i].say = {text:text, at:t, n:(cur.actionSeq=(cur.actionSeq||0)+1)};
     return cur;
-  });
+  }, ['say', {text:text}]);
 }
 function saveSettings(vals){
   act(function(cur){
@@ -898,7 +913,7 @@ function myPreAction(room){
 }
 function useTimeBank(){
   var room = L.room, i = mySeat(room); if(i<0) return; var tid = room.turnId;
-  act(function(cur){ if(cur.turnId!==tid || cur.turnSeat!==i) return null; var s=cur.seats[i], have = s.tbank==null?40:s.tbank, add = Math.min(20, have); if(add<10 || (cur.turnExtra && cur.turnExtra.id===tid)) return null; s.tbank = have-add; cur.turnExtra = {id:tid, ms:add*1000}; FE.logMsg(cur, FE.seatName(cur,i)+' uses the time bank (+'+add+'s).'); return cur; });
+  act(function(cur){ if(cur.turnId!==tid || cur.turnSeat!==i) return null; var s=cur.seats[i], have = s.tbank==null?40:s.tbank, add = Math.min(20, have); if(add<10 || (cur.turnExtra && cur.turnExtra.id===tid)) return null; s.tbank = have-add; cur.turnExtra = {id:tid, ms:add*1000}; FE.logMsg(cur, FE.seatName(cur,i)+' uses the time bank (+'+add+'s).'); return cur; }, ['tbank', {tid:tid}]);
 }
 function updateCountdowns(){
   var tb = $('tbkBtn'); if(tb && L.room && L.room.game==='poker'){ var left = turnTotal(L.room) - turnElapsed(L.room); tb.hidden = left > 12000; }
@@ -1070,7 +1085,7 @@ function renderHeader(room){
   h += '<button class="code" data-a="copy" title="Copy invite link">#'+esc(L.code)+'</button>';
   if(room && isComp(room)) h += compHeaderPill(room);
   var tnum = room && window.FELT_CASINO && FELT_CASINO.tableNum ? FELT_CASINO.tableNum(room.code) : null;
-  if(room) h += '<span class="game">'+(tnum ? '<b class="tnum">Table '+tnum+'</b> · ' : '')+(room.game==='poker'?'Hold’em · '+fmt(room.settings.smallBlind)+'/'+fmt(room.settings.bigBlind):room.game==='inbetween'?'In-Between · min bet '+fmt(room.settings.ante):'Blackjack · '+fmt(room.settings.minBet)+'–'+fmt(room.settings.maxBet))+'</span>';
+  if(room) h += '<span class="game">'+(tnum ? '<b class="tnum">Table '+tnum+'</b> · ' : '')+(room.game==='poker'?'Hold’em · '+fmt(room.settings.smallBlind)+'/'+fmt(room.settings.bigBlind):room.game==='inbetween'?'In-Between · min bet '+fmt(room.settings.ante):'Blackjack · '+fmt(room.settings.minBet)+(room.settings.maxBet>=1e9?'+ · no max':'–'+fmt(room.settings.maxBet)))+'</span>';
   h += '<div class="sp"></div>';
   h += '<div class="faces" title="'+ids.length+' here now">'+faces+(ids.length>5?'<span class="more">+'+(ids.length-5)+'</span>':'')+'</div>';
   if(document.documentElement.classList.contains('in3d')) h += '<button class="ibtn'+(L.look3d?' on':'')+'" data-a="look3d" title="Look around the casino with your mouse (Esc to come back)">'+ICO.eye+'<span>'+(L.look3d?'Back to table':'Look around')+'</span></button>';
@@ -1202,7 +1217,7 @@ function pushFx(f){
     f.from = i; f.at = t; f.n = (cur.actionSeq = (cur.actionSeq||0)+1);
     cur.fx = (cur.fx||[]).filter(function(x){ return t - x.at < 20000; }).slice(-10); cur.fx.push(f);
     return cur;
-  });
+  }, ['fx', {f:{kind:f.kind, e:f.e, p:f.p, to:f.to}}]);
 }
 var lastFx = 0;
 // what a prop does at a table, shown in a bubble over your seat for everyone
@@ -1932,7 +1947,7 @@ function ibDock(room){
 function ibDo(type){
   var room = L.room, i = mySeat(room); if(i<0) return;
   var tid = room.turnId, amt = IBB.amt;
-  act(function(cur, t){ if(cur.turnId!==tid) return null; return FE.ibAct(cur, i, type, amt, t); });
+  act(function(cur, t){ if(cur.turnId!==tid) return null; return FE.ibAct(cur, i, type, amt, t); }, ['ib', {tid:tid, type:type, amount:amt}]);
 }
 function ibSetAmt(v){ IBB.amt = v; var a=$('ibAmt'), b=$('ibAmtV'), c=$('ibBetV'), w=$('ibWinV'), Li = L.room && FE.ibLegal(L.room, mySeat(L.room)); if(a) a.value=v; if(b) b.textContent=fmt(v); if(c) c.textContent=fmt(v); if(w && Li) w.textContent=fmt(Math.floor(v*Li.pays)); }
 function ibDriver(room){

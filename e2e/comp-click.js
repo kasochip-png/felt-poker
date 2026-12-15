@@ -21,7 +21,7 @@ const closeModal = async p => { const c = await p.$('#cmodal [data-c="close"], #
   await click(A, '[data-c="wheel"]', 'wheel'); await click(A, '[data-c="spin"]', 'spin'); await sleep(5200);
   ok(/\+/.test(await A.textContent('#cmodal')), 'wheel paid out'); await closeModal(A);
   await click(A, '[data-c="slots"]', 'slots'); await click(A, '[data-c="pull"]', 'pull'); await sleep(2400);
-  ok(await A.$('#sres') !== null, 'slots spun'); await click(A, '[data-sbet="25"]', 'slot bet 25'); await closeModal(A);
+  ok(await A.$('#sres') !== null, 'slots spun'); await click(A, '[data-sbet="50"]', 'slot bet 50'); await closeModal(A);
   await click(A, '[data-c="leaders"]', 'leaders'); await A.waitForSelector('ol.lead, #cmodal .hint'); await closeModal(A);
   await click(A, '[data-c="invite"]', 'invite'); ok(await A.$('#cInvLink') !== null, 'invite modal'); await closeModal(A);
   for (const g of ['blackjack', 'inbetween', 'poker']) { await click(A, '[data-cg="' + g + '"]', 'game ' + g); ok((await A.$$('#cStakes option')).length >= 6, g + ' stakes list'); }

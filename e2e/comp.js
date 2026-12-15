@@ -35,7 +35,7 @@ function autoplay(p) { return p.evaluate(() => { window.__ap = setInterval(() =>
   ok(await A.$('[data-a="leave"]') !== null, 'leave button is there');
   // cheat attempt: lower a bot's skill through a raw write
   const cheat = await A.evaluate(async () => { const r = JSON.parse(JSON.stringify(__felt.L.srv || __felt.L.room)); const i = r.seats.findIndex(s => s && s.bot); r.seats[i].skill = 'beginner'; try { await window.FELT_NET.call('cas', { path: 'rooms/' + r.code, data: r, expect: r.rev }); return 'accepted'; } catch (e) { return e.message; } });
-  ok(/Expert/.test(cheat), 'server refuses beginner bots: ' + cheat);
+  ok(/Expert|only change through moves/.test(cheat), 'server refuses beginner bots: ' + cheat);
   await autoplay(A);
   const B = await player(browser, 'Pal1', '&ref=Host1', '#room-' + code);
   await B.waitForSelector('[data-a="compsit"]', { timeout: 15000 }); await B.click('[data-a="compsit"]');
