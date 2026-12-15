@@ -7,7 +7,7 @@ The same notes appear in the game under **Menu → Update log**.
 - Jackpot broadcasts: Triple BAR or better on slots, or a roulette profit of 10,000+, is announced to everyone else online (felt.jackpot toast, at most one per 4 s).
 - Report a bug: Menu → Report a bug (signed in or guest, 5 per hour). Saved to felt_bugs (Postgres) or the bank file, logged as BUG REPORT, readable at /bugs?key=ADMIN_KEY when ADMIN_KEY is set.
 - e2e/live-server.js checks all of this with no browser.
-- New games: Casino War and Hi-Lo (Menu, real bank). Craps adds Hard 4/6/8/10 and Horn.
+- New games: Casino War, Hi-Lo and Scratch-offs (Menu, real bank). Craps adds Hard 4/6/8/10 and Horn.
 - Blackjack: bets can't be NaN or negative, changed bets need Ready again, un-readied bets are still dealt, no duplicate cards when the shoe runs out, Max bet button; host options for dealer hits soft 17 and 6-Card Charlie.
 - In-Between: sliders reach the top bet, ante refunds when players drop, optional mercy rule (a post costs 1x).
 - Hold'em: position tags (UTG … BTN), SPR after the flop, a "why it won" line at showdown, Copy hand as text, expert bots never bet when raising is closed.

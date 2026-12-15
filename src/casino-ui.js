@@ -437,6 +437,7 @@ function czSheet(){
     h += '<button data-cz="updates">'+ICO.book+'<b>Update log</b><small>v'+CZ_VER+' · '+esc((CZ_V5?CZ_UPDATES[0]:CZ_UPDATES[1])[2])+(czUpdNew()?' <i class="czdot in"></i>':'')+'</small></button>';
     h += '<button data-cz="sound">'+ICO.bolt+'<b>Sound</b><small>'+(PREF.sound?'On':'Off')+'</small></button>';
     if(CP.me) h += '<button data-c="hilo">'+ICO.cards+'<b>Hi-Lo</b><small>Higher or lower · cash out any time</small></button>';
+    if(CP.me) h += '<button data-c="scratch">'+ICO.cards+'<b>Scratch-offs</b><small>Match three · up to 500×</small></button>';
     if(CP.me) h += '<button data-c="war">'+ICO.cards+'<b>Casino War</b><small>High card wins · chips from your bank</small></button>';
     h += '<button data-cz="bug">'+ICO.book+'<b>Report a bug</b><small>Tell us what broke</small></button>';
     if(CP.me) h += '<button data-cz="logout">'+ICO.lock+'<b>Sign out</b><small>'+esc(CP.me.player.name)+'</small></button>';
@@ -1266,4 +1267,47 @@ function hiloGo(act){
 document.addEventListener('click', function(e){
   var t = e.target.closest && e.target.closest('[data-hlbet]'); if(!t || HL.busy || (HL.st && !HL.st.done)) return;
   HL.bet = +t.getAttribute('data-hlbet'); cRenderModal();
+});
+
+/* ---------- Scratch-offs (idea #113): nine panels, match three amounts to win that amount ---------- */
+var SC_PRICES = [100,500,1000];
+var SC = { price:100, t:null, open:[], busy:false };
+function scDone(){ return SC.t && SC.open.every(function(o){ return o; }); }
+function scratchHTML(err){
+  var bank = CP.me ? CP.me.player.bank : 0, T = SC.t, done = scDone();
+  var h = '<h3>Scratch-offs</h3><p class="hint">Scratch all nine panels. Three of the same amount wins that amount. Top prize is 500 times the ticket.</p>'+err;
+  if(T){
+    h += '<div class="scgrid">'+T.cells.map(function(v,i){
+      var win = done && T.win && v===T.win;
+      return SC.open[i] ? '<div class="sccell open'+(win?' win':'')+'">'+fmt(v)+'</div>' : '<button class="sccell" data-scr="'+i+'" aria-label="Scratch panel '+(i+1)+'">?</button>';
+    }).join('')+'</div>';
+    h += '<div class="warmsg">'+(done ? (T.win ? 'Winner! Paid '+fmt(T.win)+'.' : 'No match this time.') : 'Tap a panel to scratch it.')+'</div>';
+  }
+  if(T && !done){
+    h += '<div class="cbtns"><button class="btn gold" data-c="scall">Scratch all</button></div>';
+  } else {
+    h += '<div class="sbets">'+SC_PRICES.map(function(b){ return '<button class="sbet'+(SC.price===b?' on':'')+'" data-scprice="'+b+'"'+(b>bank||SC.busy?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
+    h += '<div class="cbtns"><button class="btn gold" data-c="scbuy"'+(SC.busy||SC.price>bank?' disabled':'')+'>Buy a ticket · '+fmt(SC.price)+'</button><button class="btn ghost" data-c="close">Close</button></div>';
+  }
+  h += '<p class="fine">Bank '+fmt(bank)+'. The ticket is drawn and any win is paid the moment you buy it, so closing the window loses nothing. About 93 chips of every 100 come back over time.</p>';
+  return h;
+}
+function scReveal(i){
+  if(!SC.t) return;
+  if(i==null) SC.open = SC.open.map(function(){ return true; }); else SC.open[i] = true;
+  if(scDone()) sound(SC.t.win ? 'win' : 'lose'); else sound('chip');
+  cRenderModal();
+}
+function scBuy(){
+  if(SC.busy) return; SC.busy = true; CP.err=''; cRenderModal();
+  cCall('comp.scratch', {price:SC.price}).then(function(r){
+    SC.busy = false; SC.t = r; SC.open = r.cells.map(function(){ return false; });
+    if(r.bank!=null && CP.me) CP.me.player.bank = r.bank;
+    sound('chip'); cRenderModal();
+  }).catch(function(e){ SC.busy=false; CP.err=(e&&e.message)||'Couldn’t buy a ticket.'; cRenderModal(); });
+}
+document.addEventListener('click', function(e){
+  var t = e.target.closest && e.target.closest('[data-scr]'); if(t){ scReveal(+t.getAttribute('data-scr')); return; }
+  t = e.target.closest && e.target.closest('[data-scprice]'); if(!t || SC.busy || (SC.t && !scDone())) return;
+  SC.price = +t.getAttribute('data-scprice'); cRenderModal();
 });

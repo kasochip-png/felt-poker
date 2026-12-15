@@ -66,6 +66,14 @@ console.log('HI-LO (always take the likelier side, cash out after 3 right)');
     if (h.x > 0) back += h.bet * h.x; }
   near((bet - back) / bet, 1 - 0.97 ** 3, 0.006, 'house edge after three guesses (3% each)'); }
 
+console.log('SCRATCH-OFFS (nine panels, three of a kind wins)');
+{ const SC = require('./scratch.js'); let paid = 0, back = 0, wins = 0, bad = 0; const M = 400000;
+  for (let n = 0; n < M; n++) { const t = SC.ticket(100, k => ri(k)); paid += 100; back += t.win; if (t.win) wins++;
+    const c = {}; t.cells.forEach(x => { c[x] = (c[x] || 0) + 1; }); const three = Object.keys(c).filter(k => c[k] >= 3);
+    if (t.cells.length !== 9 || (t.win ? !(three.length === 1 && +three[0] === t.win) : three.length)) bad++; }
+  const rtp = SC.ODDS.reduce((a, o, i) => a + o * SC.MULTS[i], 0) / 10000;
+  near(1 - rtp, 0.07, 0.0001, 'house edge by the prize table (7%)'); near((paid - back) / paid, 0.07, 0.03, 'house edge in play (wide range: the 500x prize is rare)'); near(wins / M, 0.4021, 0.004, 'about 40% of tickets win something'); near(bad, 0, 0, 'every ticket shows exactly the win it pays'); }
+
 console.log('POKER hand ranking (checked against a slow reference ranker)');
 { const deck = FE.buildDeck(1);
   function ref5(c) { const r = c.map(x => x.r).sort((a, b) => b - a), fl = c.every(x => x.s === c[0].s);

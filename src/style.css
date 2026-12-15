@@ -1220,3 +1220,9 @@ html.look3d body::after{content:'Drag or move the mouse to look · Scroll to pul
 .warrow>div small{color:var(--dim);font-weight:700;letter-spacing:.06em;text-transform:uppercase}
 .warrow .card+.card{margin-top:-30px;transform:translateX(18px)}
 .warmsg{text-align:center;font-weight:700;margin:4px 0 10px}
+.scgrid{display:grid;grid-template-columns:repeat(3,84px);gap:8px;justify-content:center;margin:8px 0 10px}
+.sccell{height:58px;border-radius:10px;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:15px}
+button.sccell{background:linear-gradient(135deg,#b9b9c2,#8d8d99);color:#3a3a44;border:0;cursor:pointer;font-size:22px}
+button.sccell:hover{filter:brightness(1.08)}
+.sccell.open{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12)}
+.sccell.win{background:rgba(232,196,94,.22);border-color:#e8c45e;color:#ffe9a8}

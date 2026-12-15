@@ -8,6 +8,7 @@ const SHOP = require('../src/shop.js');
 const CRAPS = require('../src/craps.js');
 const WAR = require('../src/war.js');
 const HILO = require('../src/hilo.js');
+const SCRATCH = require('../src/scratch.js');
 const STIMULUS = 10000;   // one-time chips for players who started before the 3D casino
 // Roulette (single zero). Bets: n (one number, 35 to 1), red/black/odd/even/low/high (1 to 1), d1-d3 dozens and c1-c3 columns (2 to 1).
 const RL_RED = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36];
@@ -567,6 +568,18 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       else if (!g.right) { hl = null; const p = await store.get(h.pid); bank = p ? p.bank : null; }
       if (cashed && cashed - h.bet >= JACKPOT_RL) { const p = await store.get(h.pid); if (p) jackpot(socket, { name: p.name, game: 'hilo', what: 'Hi-Lo ' + h.steps + ' in a row', win: cashed }); }
       cb && cb(hlView(h, { right: g.right, cashed, bank }));
+    }));
+    // Scratch-off tickets (idea #113): the server draws the ticket and pays any win at once; the window just reveals it
+    let lastSc = 0;
+    socket.on('comp.scratch', wrap(async (m, cb) => {
+      if (!socket.pid) return fail(cb, 'signed_out');
+      const t = Date.now(); if (t - lastSc < 600) return fail(cb, 'One at a time.'); lastSc = t;
+      const price = SCRATCH.PRICES.includes(+(m && m.price)) ? +m.price : 0; if (!price) return fail(cb, 'Pick a ticket.');
+      const b0 = await store.add(socket.pid, -price); if (b0 == null) return fail(cb, 'Not enough chips in your bank.');
+      const tk = SCRATCH.ticket(price, n => crypto.randomInt(0, n));
+      const bank = tk.win ? await store.add(socket.pid, tk.win) : b0;
+      if (tk.win - price >= JACKPOT_RL) { const p = await store.get(socket.pid); if (p) jackpot(socket, { name: p.name, game: 'scratch', what: 'a scratch-off ticket', win: tk.win }); }
+      cb && cb({ cells: tk.cells, win: tk.win, price, bank });
     }));
     let lastCr = 0;
     socket.on('comp.craps', wrap(async (m, cb) => {

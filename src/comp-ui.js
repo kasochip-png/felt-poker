@@ -132,6 +132,9 @@ document.addEventListener('click', function(e){
   if(c==='war'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; if(!WR.tie) WR.res=null; CP.err=''; CP.modal='war'; cRenderModal(); return; }
   if(c==='wardeal'){ warGo('deal'); return; }
   if(c==='hilo'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; if(!(HL.st && !HL.st.done)){ HL.st=null; HL.msg=''; } CP.err=''; CP.modal='hilo'; cRenderModal(); return; }
+  if(c==='scratch'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; if(scDone()){ SC.t=null; } CP.err=''; CP.modal='scratch'; cRenderModal(); return; }
+  if(c==='scbuy'){ scBuy(); return; }
+  if(c==='scall'){ scReveal(null); return; }
   if(c==='hlstart'){ hiloGo('start'); return; }
   if(c==='hlhi'){ hiloGo('hi'); return; }
   if(c==='hllo'){ hiloGo('lo'); return; }
@@ -294,6 +297,8 @@ function cRenderModal(){
     h += warHTML(err);
   } else if(m==='hilo'){
     h += hiloHTML(err);
+  } else if(m==='scratch'){
+    h += scratchHTML(err);
   } else if(m==='gifts'){
     h += giftsHTML();
   } else if(m==='stimulus'){

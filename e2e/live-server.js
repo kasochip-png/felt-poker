@@ -65,6 +65,11 @@ function sio() {
     await sleep(400); r = await b.call('comp.hilo', { act: r && r.card >= 8 ? 'lo' : 'hi' });
     ok(r && typeof r.right === 'boolean', 'Hi-Lo guess resolves: ' + JSON.stringify(r));
     if (r && r.right && !r.done) { const v = r.value; await sleep(400); r = await b.call('comp.hilo', { act: 'cash' }); ok(r && r.cashed === v && r.bank === hb + v, 'cash out pays what you hold'); }
+    await sleep(700); let sc1 = await b.call('comp.scratch', { price: 100 }); ok(sc1 && sc1.cells && sc1.cells.length === 9 && sc1.price === 100, 'scratch-off ticket bought: ' + JSON.stringify(sc1));
+    await sleep(700); let sc2 = await b.call('comp.scratch', { price: 100 }); ok(sc1 && sc2 && sc2.bank === sc1.bank - 100 + sc2.win, 'scratch-off charges the ticket and pays the win at once');
+    r = await b.call('comp.scratch', { price: 100 }); ok(r && r.error, 'scratch-offs are rate limited');
+    await sleep(700); r = await b.call('comp.scratch', { price: 7 }); ok(r && r.error, 'odd ticket price refused');
+    r = await g.call('comp.scratch', { price: 100 }); ok(r && r.error, 'guests cannot buy scratch-offs');
     b.close(); g.close();
     a.close();
   } catch (e) { ok(false, 'threw ' + e.message); }
