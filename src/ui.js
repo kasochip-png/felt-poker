@@ -320,7 +320,8 @@ function card(c, o){
   return '<div class="card '+(o.size||'')+(red?' red':'')+(c?' s-'+c.s:'')+((o.down||!c)?' down':'')+(o.cls||'')+'" style="'+(o.style||'')+'">'+face+'<div class="b"></div></div>';
 }
 function ghost(size){ return '<div class="card ghost '+(size||'')+'"></div>'; }
-var DENOMS = [{v:1000,c:'o'},{v:500,c:'p'},{v:100,c:'k'},{v:25,c:'g'},{v:10,c:'b'},{v:5,c:'r'},{v:1,c:'w'}];
+var DENOMS = [{v:100000,c:'v'},{v:25000,c:'x'},{v:5000,c:'y'},{v:1000,c:'o'},{v:500,c:'p'},{v:100,c:'k'},{v:25,c:'g'},{v:10,c:'b'},{v:5,c:'r'},{v:1,c:'w'}];   // real casino colour tiers up to 100K plaques
+var DPREV = {}, SHOEMAX = {};   // last dealer-button spot per room, for the slide
 function chipsHTML(amount, cw, maxStacks){
   amount = Math.round(amount||0); if(amount<=0) return '';
   var cols = [], left = amount;
@@ -1274,7 +1275,8 @@ function pokerStage(room){
       var key = 'bet-'+room.code+'-'+handNo+'-'+room.bettingRound+'-'+idx+'-'+s.bet;
       var aa = anim(key, 'a-chipin', 0, 450, 'chip');
       var fx = (sp.x-bp.x)/100, fy = (sp.y-bp.y)/100;
-      h += '<div class="betspot'+aa.c+'" style="left:'+bp.x+'%;top:'+bp.y+'%;--fx:'+fx+';--fy:'+fy+';'+aa.s+'">'+chipsHTML(s.bet, 30, 3)+'<div class="amt">'+fmt(s.bet)+'</div></div>';
+      if(s.allIn && aa.c) aa.c = ' a-push';   // all-in: the whole tower slides across the line
+      h += '<div class="betspot'+aa.c+(s.allIn?' allin':'')+'" style="left:'+bp.x+'%;top:'+bp.y+'%;--fx:'+fx+';--fy:'+fy+';'+aa.s+'">'+chipsHTML(s.bet, 30, s.allIn?4:3)+'<div class="amt">'+(s.allIn?'ALL IN · ':'')+fmt(s.bet)+'</div></div>';
     }
     if(idx===room.dealerSeat && room.phase!=='lobby'){ dPos = toward(sp, {x:50,y:45}, 0.24); dPos.x += 6; }
     // chips collected into the pot
@@ -1298,7 +1300,13 @@ function pokerStage(room){
       }
     }
   }
-  if(dPos){ var da = anim('dbtn-'+room.code+'-'+room.handNumber, 'a-dspin', 0, 900); h += '<div class="dbtn'+da.c+'" style="left:'+dPos.x+'%;top:'+dPos.y+'%;'+da.s+'">D</div>'; }
+  if(dPos){
+    // the button glides from last hand's dealer to this one (spins in only on the first hand we see)
+    var dp = DPREV[room.code]; if(!dp || dp.hand!==room.handNumber){ DPREV[room.code] = {hand:room.handNumber, pos:{x:dPos.x,y:dPos.y}, from: dp && dp.pos}; dp = DPREV[room.code]; }
+    var slide = dp.from && (Math.abs(dp.from.x-dPos.x)+Math.abs(dp.from.y-dPos.y))>0.5;
+    var da = anim('dbtn-'+room.code+'-'+room.handNumber, slide?'a-dslide':'a-dspin', 0, 900);
+    h += '<div class="dbtn'+da.c+'" style="left:'+dPos.x+'%;top:'+dPos.y+'%;'+(slide?'--fx:'+((dp.from.x-dPos.x)/100)+';--fy:'+((dp.from.y-dPos.y)/100)+';':'')+da.s+'">D</div>';
+  }
   h += '</div>'; // plane
 
   // seats (flat overlay)
@@ -1336,11 +1344,16 @@ function pokerStage(room){
         if(R && R.revealed && R.revealed.length && faceUp && !R.uncontested) cls += bestHas(R, s2.cards[ci]) && isWin ? ' hl' : (isWin?'':' dim');
         h += card(faceUp ? s2.cards[ci] : null, {down:!faceUp, cls:cls, style:sty});
       }
+    } else if(s2.cards && s2.folded && room.phase==='hand'){
+      // folded cards slide and spin into the muck instead of vanishing
+      var mk = anim('muck-'+room.code+'-'+handNo+'-'+i2, 'a-muck', 0, 650);
+      if(mk.c) for(var mc=0; mc<2; mc++) h += card(null, {down:true, cls:mk.c, style:'--fx:'+((center.x-p.x)/100)+';--fy:'+((center.y-p.y)/100)+';--mr:'+(mc?150:-130)+'deg;'+mk.s});
     }
     h += '</div>';
     h += '<div class="pod">'+(i2===chipLeader(room)?'<span class="crown" title="Chip leader">'+ICO.crown+'</span>':'')+avatar(s2, tellCls(s2))+'<div class="who"><div class="nm">'+(isMe?'You':esc(seatLabel(s2)))+'</div><div class="stk">'+fmt(s2.stack)+'</div></div>'+skillBadge(room, s2, i2);
     if(turn){ var te = turnElapsed(room), tot=turnTotal(room); if(!(s2.bot||s2.away)) h += '<div class="tbar"><i style="animation-duration:'+tot+'ms;animation-delay:'+Math.round(-te)+'ms"></i></div>'; }
     h += '</div>';
+    if(isWin){ var wnA = R.winners.filter(function(w){ return w.seat===i2; }).reduce(function(a,w){ return a+(w.amount||0); }, 0), dl8 = anim('delta-'+room.code+'-'+handNo+'-'+i2, 'a-delta', 700, 2000); if(dl8.c && wnA>0) h += '<div class="delta'+dl8.c+'" style="'+dl8.s+'">+'+fmt(wnA)+'</div>'; }
     var tag = seatTag(room, s2, i2);
     if(tag) h += '<div class="tag">'+esc(tag)+'</div>';
     if(room.runout && room.runoutEq && room.runoutEq[i2]!=null) h += '<div class="eq"><i style="width:'+room.runoutEq[i2]+'%"></i><b>'+room.runoutEq[i2]+'%</b></div>';
@@ -1424,7 +1437,10 @@ function bjStage(room){
   h += '</div>';
   h += '<div class="overlay">';
   // shoe
-  h += '<div class="shoe" title="Cards left in the shoe">'+(room.shoe?room.shoe.length:0)+'</div>';
+  var shoeN = room.shoe?room.shoe.length:0; SHOEMAX[room.code] = Math.max(SHOEMAX[room.code]||0, shoeN);
+  h += '<div class="shoe" title="Cards left in the shoe"><i style="--f:'+(SHOEMAX[room.code]?shoeN/SHOEMAX[room.code]:1).toFixed(2)+'"></i><b>'+shoeN+'</b></div>';
+  // discard tray: the used cards pile up as the shoe empties
+  h += '<div class="discard" title="Discard tray"><i style="--f:'+(SHOEMAX[room.code]?1-shoeN/SHOEMAX[room.code]:0).toFixed(2)+'"></i></div>';
   // dealer
   var players = room.seats.map(function(s,i){ return s && s.hands && s.hands.length ? i : -1; }).filter(function(i){ return i>=0; });
   var np = players.length;
@@ -1832,7 +1848,7 @@ function ibStage(room){
     var a1 = anim('ibl-'+room.code+'-'+hn, 'a-deal', 0, 550, 'card'), a2 = anim('ibh-'+room.code+'-'+hn, 'a-deal', 180, 550);
     h += '<div class="ibpost">'+card(ib.lo, {size:'md', cls:a1.c, style:'--fx:0;--fy:-0.2;'+a1.s})+'</div>';
     if(ib.mid){ var a3 = anim('ibm-'+room.code+'-'+hn, 'a-flip', 0, 600, 'flip'); h += '<div class="ibmid '+(ib.outcome||'')+'">'+card(ib.mid, {size:'md', cls:a3.c, style:a3.s})+'</div>'; }
-    else h += '<div class="ibmid">'+ghost('md')+'</div>';
+    else { var gap = Math.max(0, Math.abs(ib.hi.r - ib.lo.r) - 1); h += '<div class="ibmid">'+ghost('md')+'<span class="ibgap'+(gap===0?' none':'')+'">'+(gap===0?'NO GAP':'GAP '+gap)+'</span></div>'; }
     h += '<div class="ibpost">'+card(ib.hi, {size:'md', cls:a2.c, style:'--fx:0;--fy:-0.2;'+a2.s})+'</div>';
     h += '</div>';
     if(room.phase==='reveal') h += '<div class="banner ib '+(ib.outcome||'')+'" style="top:66%">'+esc(ibOutcomeText(room))+'</div>';
