@@ -342,6 +342,7 @@ function czPick(ud){
   if(ud.kind==='invite'){ CP.modal='invite'; CP.err=''; cRenderModal(); czHint(); return; }
   if(ud.kind==='gifts' && C && C.v5){ CZ.gift = null; CP.err=''; C.treeFocus(true); czGiftArt(); CZ.sheet='tree'; czRender(); return; }
   if(ud.kind==='gift'){ czTreeGift(ud.i); return; }
+  if(ud.kind==='board'){ czBoard(); return; }
   if(ud.kind==='bar'){ CZ.sheet='bar'; CP.err=''; czRender(); return; }
   if(ud.kind==='darts'||ud.kind==='axe'||ud.kind==='archery'){ czDarts(ud.kind); return; }
   if(ud.kind==='gifts'){ CZ.gift = null; CP.err=''; CP.modal='gifts'; cRenderModal(); czHint(); czGiftArt(); return; }
@@ -433,6 +434,8 @@ function czSheet(){
     h += czMenuHTML();
   } else if(s==='friends'){
     h += czFriendsHTML(err);
+  } else if(s==='board'){
+    h += czBoardHTML();
   } else if(s==='updates'){
     h += czUpdatesHTML()+'<div class="cbtns"><button class="btn ghost" data-cz="menu">Back to menu</button></div>';
   } else if(s==='bug'){
@@ -474,7 +477,7 @@ function czMenuHTML(){
   h += '<div class="lx-list">';
   h += lxRow('data-cz="theme"', ICO.brush, 'Casino theme', esc((CZ_THEMES.filter(function(t){ return t[0]===czTheme(); })[0]||CZ_THEMES[0])[1]));
   h += lxRow('data-cz="sound"', ICO.bolt, 'Sound', null, '<span class="lx-val"><i class="lx-sw'+(PREF.sound?' on':'')+'"></i></span>');
-  h += lxRow('data-cz="updates"', ICO.book, 'What’s new', 'v'+CZ_VER+' · '+esc((CZ_V5?CZ_UPDATES[0]:CZ_UPDATES[1])[2]), czUpdNew()?'<span class="lx-val"><i class="czdot in"></i>'+LX_CHEV+'</span>':null);
+  h += lxRow('data-cz="board"', ICO.book, 'Notice board', 'v'+CZ_VER+' · '+esc((CZ_V5?CZ_UPDATES[0]:CZ_UPDATES[1])[2]), czUpdNew()?'<span class="lx-val"><i class="czdot in"></i>'+LX_CHEV+'</span>':null);
   h += lxRow('data-cz="classic"', ICO.cards, 'Classic FELT', 'Casual tables with free chips and room codes');
   h += lxRow('data-cz="bug"', ICO.book, 'Report a bug', 'Tell us what broke');
   h += '</div>';
@@ -501,6 +504,22 @@ function czProfileHTML(err){
     else b += '<button class="btn '+(P.at && !P.at.solo?'ghost':'gold')+'" data-cz="padd">Add friend</button>';
   } else b += '<button class="btn gold" data-c="invite">Invite friends</button>';
   return h + '<div class="cbtns">'+b+'</div>';
+}
+/* ---------- notice board: latest update, top players, community news (menu row, or a kiosk with kind 'board') ---------- */
+function czBoard(){ if(!CP.me){ CZ.sheet='auth'; czRender(); return; } CZ.sheet='board'; CP.err=''; czUpdSeen(); czRender();
+  cCall('comp.leaders').then(function(r){ CZ.boardLead = (r.leaders||[]).slice(0,5); if(CZ.sheet==='board') czSheet(); }).catch(function(){}); }
+function czBoardHTML(){
+  var u = CZ_UPDATES.filter(function(x){ return CZ_V5 || x[0]!=='5.0'; })[0], h = '<div class="czkick">The lobby board</div><h3>Notice board</h3>';
+  if(CZN && (CZN.text || CZN.title)) h += '<div class="nb-news"><i class="livedot"></i><span>'+esc(CZN.title || CZN.text)+'</span></div>';
+  if(u){ h += '<div class="ltitle">Latest update · v'+esc(u[0])+'</div><section class="czupv cur"><div class="czuph"><b>'+esc(u[2])+'</b><small>'+esc(u[1])+'</small></div><ul>'+u[3].slice(0,4).map(function(x){ return '<li>'+esc(x)+'</li>'; }).join('')+'</ul></section>';
+    h += '<button class="nb-more" data-cz="updates">Full patch notes'+LX_CHEV+'</button>'; }
+  h += '<div class="ltitle">Top players</div>';
+  var Lb = CZ.boardLead;
+  if(!Lb) h += '<div class="loading" style="padding:14px"><div class="spin"></div></div>';
+  else if(!Lb.length) h += '<div class="lx-empty">No one on the board yet.</div>';
+  else { h += '<ol class="lead">'; Lb.forEach(function(x, i){ var me = CP.me && CP.me.player.id===x.id; h += '<li class="'+(me?'me':'')+'" data-cz="prof" data-id="'+esc(x.id)+'" role="button"><span class="lr">'+(i===0?ICO.crown:(i+1))+'</span><span class="ln">'+esc(x.name)+'</span><span class="lt">'+fmt(x.total)+'</span></li>'; }); h += '</ol>'; }
+  h += '<div class="ltitle">Bring your friends</div>'+czCodeCard(false);
+  return h;
 }
 function czThemeGrid(){
   var cur = czTheme(), h = '<div class="czthemes">';
@@ -654,6 +673,7 @@ document.addEventListener('click', function(e){
   if(c==='prof'){ czProfile(t.getAttribute('data-id')); return; }
   if(c==='padd'){ var P0 = CZ.prof; if(!P0) return; cCall('comp.friend', P0.wants ? {act:'accept', id:P0.id} : {act:'add', name:P0.name}).then(function(r){ if(r.note) toast(r.note); CZ.friends = r; czProfile(P0.id); }).catch(function(e){ CP.err=(e&&e.message)||'Couldn’t do that.'; cRenderModal(); }); return; }
   if(c==='pjoin'){ var P1 = CZ.prof; if(!P1 || !P1.at) return; CP.modal=null; cRenderModal(); CF.game=P1.at.game; CF.stakes=P1.at.stakes; CF.buyin=0; CZ.sel={kind:'table', game:P1.at.game, code:P1.at.code, stakes:P1.at.stakes, host:P1.name}; CZ.sheet='game'; CP.err=''; czRender(); return; }
+  if(c==='board'){ czBoard(); return; }
   if(c==='ptab'){ CZ.ptab = t.getAttribute('data-t'); CP.err=''; czSheet(); if(CZ.ptab==='online') czOnlineLoad(); else czFriendsLoad(); return; }
   if(c==='oadd'){ czFriendAct({act:'add', name:t.getAttribute('data-n')}); setTimeout(czOnlineLoad, 600); return; }
   if(c==='ojoin'){ var o = (CZ.onlineList && CZ.onlineList.players || []).filter(function(x){ return x.id===t.getAttribute('data-id'); })[0]; if(o && o.at){ CF.game=o.at.game; CF.stakes=o.at.stakes; CF.buyin=0; CZ.sel={kind:'table', game:o.at.game, code:o.at.code, stakes:o.at.stakes, host:o.name}; CZ.sheet='game'; CP.err=''; czRender(); } return; }

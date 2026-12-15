@@ -347,3 +347,10 @@ html.in3d .dock > .me{background:var(--lx-panel)!important;border:1px solid var(
 .czbigcard{background:var(--lx-panel)!important;border:1px solid var(--lx-line)!important;box-shadow:var(--lx-shadow)!important}
 .czbigbody h2{font-family:var(--lx-serif)!important;font-weight:600!important;letter-spacing:.005em!important;font-variant:normal!important;text-transform:none!important}
 .czbigshare{background:rgba(217,180,106,.07)!important;border:1px solid var(--lx-line2)!important}
+/* notice board */
+.nb-news{display:flex;align-items:center;gap:10px;padding:11px 14px;border-radius:12px;border:1px solid var(--lx-line2);background:rgba(217,180,106,.07);color:var(--lx-ink);font-size:13px;line-height:1.45;margin:4px 0 2px}
+.nb-news .livedot{flex:none}
+.nb-more{display:flex;align-items:center;justify-content:flex-end;gap:4px;width:100%;margin:6px 0 0;padding:4px 2px;border:0;background:none;color:var(--lx-gold);font:600 12.5px/1 Inter,sans-serif;cursor:pointer}
+.nb-more:hover{color:var(--lx-gold2)}.nb-more .lx-chev{width:14px;height:14px;color:currentColor}
+.czs-board .czupv ul{margin-top:2px}
+.lr{font:600 14px/1 Inter,sans-serif!important}
