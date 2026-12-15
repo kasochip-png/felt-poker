@@ -5,12 +5,18 @@
 //   Don't pass: the opposite, with 12 on the come-out a push (bar 12).
 //   Place 6 / Place 8: win 7 to 6 when that number rolls, lose on a 7, stay up otherwise (not working on the come-out).
 //   Field: 3, 4, 9, 10, 11 pay 1 to 1; 2 pays 2 to 1, 12 pays 3 to 1; 5, 6, 7, 8 lose.
-//   Any 7 pays 4 to 1. Any Craps (2, 3, 12) pays 7 to 1.
+//   Any 7 pays 4 to 1. Any Craps (2, 3, 12) pays 7 to 1. Yo (11) pays 15 to 1.
+//   Horn (one roll, split four ways on 2, 3, 11, 12): 2 or 12 pays 27 to 4 on the whole bet, 3 or 11 pays 3 to 1.
+//   C&E (one roll, half on Any Craps, half on 11): craps pays 3 to 1, 11 pays 7 to 1.
+//   Hardways stay up until they win or lose: Hard 4 / Hard 10 pay 7 to 1, Hard 6 / Hard 8 pay 9 to 1 when rolled as a pair;
+//   they lose on a 7 or when the number rolls the easy way. They're always working.
 (function (root) {
-  var KINDS = ['pass', 'dont', 'place6', 'place8', 'field', 'any7', 'craps'];
-  var LINE = ['pass', 'dont', 'place6', 'place8'];   // bets that stay on the table between rolls
-  var MIN = 10, MAX = 10000;
-  function blank() { return { p: 0, pass: 0, dont: 0, place6: 0, place8: 0 }; }
+  var KINDS = ['pass', 'dont', 'place6', 'place8', 'field', 'any7', 'craps', 'yo', 'horn', 'ce', 'hard4', 'hard6', 'hard8', 'hard10'];
+  var LINE = ['pass', 'dont', 'place6', 'place8', 'hard4', 'hard6', 'hard8', 'hard10'];   // bets that stay on the table between rolls
+  var ONE = ['field', 'any7', 'craps', 'yo', 'horn', 'ce'];   // one-roll bets
+  var HARD = { hard4: [7, 4], hard10: [7, 10], hard6: [9, 6], hard8: [9, 8] };   // [pays to 1, number]
+  var MIN = 10, MAX = 1e9;   // no table maximum (Kason: no max bets); your bank is the limit
+  function blank() { return { p: 0, pass: 0, dont: 0, place6: 0, place8: 0, hard4: 0, hard6: 0, hard8: 0, hard10: 0 }; }
   function clean(s) { var o = blank(); if (s) { o.p = [4, 5, 6, 8, 9, 10].indexOf(+s.p) >= 0 ? +s.p : 0; for (var i = 0; i < LINE.length; i++) o[LINE[i]] = Math.max(0, Math.round(+s[LINE[i]] || 0)); } return o; }
   // st: table state {p, pass, dont, place6, place8} (already includes any new line chips); one: {field, any7, craps}; d: [d1, d2]
   // returns {back: chips paid back (stake + winnings), st: new state, lines: [{k, won, amt}]}
@@ -20,6 +26,13 @@
     if (one.field) res('field', one.field, s === 2 ? 2 : s === 12 ? 3 : [3, 4, 9, 10, 11].indexOf(s) >= 0 ? 1 : -1);
     if (one.any7) res('any7', one.any7, s === 7 ? 4 : -1);
     if (one.craps) res('craps', one.craps, s === 2 || s === 3 || s === 12 ? 7 : -1);
+    if (one.yo) res('yo', one.yo, s === 11 ? 15 : -1);
+    if (one.horn) res('horn', one.horn, s === 2 || s === 12 ? 27 / 4 : s === 3 || s === 11 ? 3 : -1);
+    if (one.ce) res('ce', one.ce, s === 2 || s === 3 || s === 12 ? 3 : s === 11 ? 7 : -1);
+    // hardways: win on the pair, lose on 7 or the easy way, otherwise stay up
+    Object.keys(HARD).forEach(function (k) { if (!n[k]) return; var pay = HARD[k][0], num = HARD[k][1];
+      if (s === num && d[0] === d[1]) { var w = n[k] * pay; back += w; lines.push({ k: k, amt: n[k], won: w, stay: true }); }
+      else if (s === 7 || s === num) { res(k, n[k], -1); n[k] = 0; } });
     if (n.p) {
       [6, 8].forEach(function (x) { var k = 'place' + x; if (!n[k]) return; if (s === x) { var w = Math.floor(n[k] * 7 / 6); back += w; lines.push({ k: k, amt: n[k], won: w, stay: true }); } else if (s === 7) { res(k, n[k], -1); n[k] = 0; } });
       if (s === n.p) { res('pass', n.pass, 1); res('dont', n.dont, -1); n.pass = n.dont = 0; n.p = 0; }
@@ -31,10 +44,10 @@
       else if (n.pass || n.dont || n.place6 || n.place8) n.p = s;
     }
     // with no point, place bets just wait (they are off on the come-out); with no line or place bets left, the puck goes off
-    if (!n.pass && !n.dont && !n.place6 && !n.place8) n.p = 0;
+    if (!n.pass && !n.dont && !n.place6 && !n.place8) n.p = 0;   // hardways don't hold the puck
     return { back: back, st: n, lines: lines, sum: s };
   }
   function onTable(st) { var t = 0; for (var i = 0; i < LINE.length; i++) t += (st && st[LINE[i]]) || 0; return t; }
-  var api = { KINDS: KINDS, LINE: LINE, MIN: MIN, MAX: MAX, blank: blank, clean: clean, roll: roll, onTable: onTable };
+  var api = { KINDS: KINDS, LINE: LINE, ONE: ONE, HARD: HARD, MIN: MIN, MAX: MAX, blank: blank, clean: clean, roll: roll, onTable: onTable };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_CRAPS = api;
 })(this);

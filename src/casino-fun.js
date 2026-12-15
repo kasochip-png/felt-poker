@@ -330,7 +330,7 @@ function stepPranks(t, dt) {
     const e = pranks[i], k = (performance.now() - e.t0) / e.ms, T = e.T;
     const gone = T.av ? !T.av.parent : (typeof C5 === 'undefined' || !C5 || !C5.list.includes(T.g));
     if (k >= 1 || gone) { scene.remove(e.grp); dropGeo(e.grp); pranks.splice(i, 1); continue; }
-    tgtPos(T, e.grp.position); e.grp.rotation.y = tgtYaw(T); const s = tgtScale(T) * (T.av ? T.av.scale.x / (T.av.userData.base || T.av.scale.x) : 1); e.grp.scale.setScalar(s * (k > 0.92 ? Math.max(0.01, (1 - k) / 0.08) : 1));
+    tgtPos(T, e.grp.position); e.grp.rotation.y = tgtYaw(T); const s = tgtScale(T) * (T.av ? T.av.scale.x / (T.av.userData.base || T.av.scale.x) : 1), rig = typeof RIG !== 'undefined' ? RIG : { up: 1, legH: 0 }; e.grp.position.y += rig.legH * s; e.grp.scale.setScalar(s * rig.up * (k > 0.92 ? Math.max(0.01, (1 - k) / 0.08) : 1));
     e.grp.visible = T.av ? T.av.visible : true;
     if (e.tick) e.tick(k, dt, t);
   }

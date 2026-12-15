@@ -26,7 +26,7 @@ const watchToasts = p => p.evaluate(() => { window.__toasts = []; new MutationOb
   ok((await A.evaluate(() => __felt.cp.me.ammo.k_snow)) === 5, 'new players start with 5 free snowballs');
   // shop: the new tabs and items are there
   await A.click('[data-cz="shop"]'); await sleep(1400);
-  await A.click('[data-czs="trail"]'); await sleep(300); ok((await A.$$('.czitems [data-czi^="t_"]')).length === 6, 'six trails for sale');
+  await A.click('[data-czs="trail"]'); await sleep(300); ok((await A.$$('.czitems [data-czi^="t_"]')).length === 7, 'six trails for sale plus the earnable card-suit trail');
   await A.click('[data-czs="hand"]'); await sleep(300); ok((await A.$$('.czitems [data-czi^="p_"]')).length === 16, 'sixteen props for sale');
   await A.click('[data-czs="prank"]'); await sleep(300); await A.screenshot({ path: OUT + '/01-prank-shop.png' });
   ok((await A.$$('.czitems [data-czi^="k_"]')).length === 9, 'nine pranks for sale');
