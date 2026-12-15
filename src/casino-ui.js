@@ -525,7 +525,7 @@ function czShopHTML(err){
   if(tab==='mine' && !mine.length) h += '<p class="hint">Things you buy or get from gifts show up here.</p>';
   SH.ITEMS.filter(function(it){ return tab==='mine' ? owned[it.id] : it.slot===tab && (!it.gift || owned[it.id]); }).forEach(function(it){
     var sl = it.slot, have = (!it.price && !it.gift) || owned[it.id], wearing = me.look && me.look[sl]===it.id;
-    h += '<button class="czit'+(pv[sl]===it.id?' on':'')+(have?'':' lock')+'" data-czi="'+it.id+'">'+czSwatch(it)+'<b>'+esc(it.name)+'</b><small>'+(wearing?(sl==='hand'?'In hand':'Wearing'):it.gift?'Holiday gift':have?(it.price?'Owned':'Free'):ICO.chip+fmt(it.price))+'</small></button>';
+    h += '<button class="czit'+(pv[sl]===it.id?' on':'')+(have?'':' lock')+'" data-czi="'+it.id+'">'+czSwatch(it)+'<b>'+esc(it.name)+'</b><small>'+(wearing?(sl==='hand'?'In hand':'Wearing'):it.gift?'Holiday gift':have?(it.price?'Owned':'Free'):(czWish().indexOf(it.id)>=0?'★ ':'')+ICO.chip+fmt(it.price))+'</small></button>';
   });
   h += '</div>';
   if(tab==='hand') h += '<p class="fine">Hold a prop and use it in the casino with F or the button at the bottom, or at a table with the spark button.</p>';
@@ -534,6 +534,7 @@ function czShopHTML(err){
   var changed = JSON.stringify(SH.cleanLook(pv, me.owned, me.player.id)) !== JSON.stringify(me.look);
   h += '<div class="cbtns czshopbar">';
   if(want) h += '<button class="btn gold" data-cz="buy" data-id="'+want.id+'"'+(me.player.bank<want.price||CP.busy?' disabled':'')+'>Buy '+esc(want.name)+' · '+fmt(want.price)+'</button>';
+  if(want) h += '<button class="btn ghost" data-cz="wish" data-id="'+want.id+'">'+(czWish().indexOf(want.id)>=0?'★ On wish list':'☆ Wish list')+'</button>';
   else if(changed) h += '<button class="btn gold" data-cz="wear"'+(CP.busy?' disabled':'')+'>Wear this look</button>';
   h += '<button class="btn ghost" data-cz="shuffle" title="Mix things you own into a random look">'+ICO.dice+'Surprise me</button>';
   h += '<button class="btn ghost" data-cz="back">Done</button></div>';
@@ -549,6 +550,15 @@ var PROP_SVG = {
   p_sparkler:'<path d="M6 20L15 9"/><path d="M17 3v3M20 7h-3M19 4l-2 2M14 5l1 2M21 10l-2-1"/>',
   p_trophy:'<path d="M8 4h8v5a4 4 0 0 1-8 0zM8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8 20h8M10 17h4"/>'
 };
+/* idea #175: a wish list of Boutique items, with a heads-up once your bank covers one */
+function czWish(){ return Array.isArray(PREF.wish) ? PREF.wish.filter(function(id){ return window.FELT_SHOP && FELT_SHOP.BY[id]; }) : []; }
+function czWishCheck(me){
+  if(!me || !window.FELT_SHOP) return; var owned = {}, told = PREF.wishTold || {}, hit = null, ch = false;
+  (me.owned||[]).forEach(function(id){ owned[id]=1; });
+  czWish().forEach(function(id){ var it = FELT_SHOP.BY[id]; if(owned[id]) return; if(me.player.bank >= it.price){ if(!told[id] && !hit){ hit = it; told[id] = 1; ch = true; } } else if(told[id]){ delete told[id]; ch = true; } });
+  if(ch){ PREF.wishTold = told; savePref(); }
+  if(hit) setTimeout(function(){ toast('You have enough chips for '+hit.name+' from your wish list.'); }, 1200);
+}
 function czSwatch(it){
   if(it.slot==='body') return '<i class="czsw" style="background:'+it.col+(it.metal?';background:linear-gradient(135deg,#fff3c4,#e9bd55 45%,#8a6420)':'')+(it.glow?';box-shadow:0 0 12px '+it.col:'')+'"></i>';
   if(it.slot==='hand' && PROP_SVG[it.id]) return '<i class="czsw ic-hand"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">'+PROP_SVG[it.id]+'</svg></i>';
@@ -623,6 +633,7 @@ document.addEventListener('click', function(e){
   if(c==='buy'){ czBuy(t.getAttribute('data-id')); return; }
   if(c==='wear'){ czWear(); return; }
   if(c==='shuffle'){ CZ.preview = czRandomLook(); sound('chip'); czSheet(); return; }
+  if(c==='wish'){ var wid = t.getAttribute('data-id'), W = czWish(), wi = W.indexOf(wid); if(wi>=0) W.splice(wi,1); else { W.push(wid); toast('Added to your wish list. I’ll tell you when you have enough chips.'); } PREF.wish = W; PREF.wishTold = PREF.wishTold||{}; delete PREF.wishTold[wid]; savePref(); czSheet(); return; }
 });
 document.addEventListener('keydown', function(e){ if(e.key==='Escape' && czIsOn() && CZ.sheet && !CP.modal) czBack(); });
 setInterval(function(){ if(czIsOn() && CP.me){ czTop(); if(CZ.sheet==='wheel' && !(CP.spin && CP.spin.going)) czSheet(); } }, 30000);

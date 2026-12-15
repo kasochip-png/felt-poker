@@ -36,6 +36,7 @@ function cGotMe(r){
   CP.me = r; CP.at = Date.now(); if(typeof CZ!=='undefined') CZ.gate = false;
   if(r.token) cSetTok(r.token); if(r.snap) cSetSnap(r.snap);
   try{ localStorage.setItem('felt.player', r.player.name); }catch(e){}
+  try{ if(typeof czWishCheck==='function') czWishCheck(r); }catch(e){}
   try{ if(USER && USER.setName && USER.name()!==r.player.name){ USER.setName(r.player.name); if(MY_ID){ PROF[MY_ID]=null; wantProfiles([MY_ID]); } } }catch(e){}
   cRefresh();
 }
