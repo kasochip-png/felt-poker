@@ -466,6 +466,7 @@ function build5() {
   }
   grandWheel(0, 11);
   waterWall(); pokerRoom5(); bar5(BAR5.x, BAR5.z); conservatory5(); darts5(); lounge5(); mezz5(); range5('axe'); range5('archery'); overlook5(); decor5(); promenade5(); signs5();
+  if (typeof ngFloor5 === 'function') ngFloor5();   // new games corners (src/games3d.js)
   cashier(36, 31.5); inviteKiosk(8.5, 30); boutique(SHOP_X, 15.5);
   pitPodium(0, -21.2);
   doorway(scene, CLASSIC_X, BACK_Z, { kind: 'classic' }, 'CLASSIC FELT', 'Casual · free chips · room codes', '#4fe08a', 'classic');

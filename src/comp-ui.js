@@ -212,7 +212,7 @@ function cSpin(){
 function cRenderModal(){
   var host = document.getElementById('cmodal');
   if(!host){ host = document.createElement('div'); host.id='cmodal'; document.body.appendChild(host); }
-  var m = CP.modal; if(!m){ host.innerHTML=''; if(typeof czModalClosed==='function') czModalClosed(); return; }
+  var m = CP.modal; if(m!=='ng' && typeof ngClosed==='function') ngClosed(); if(!m){ host.innerHTML=''; if(typeof czModalClosed==='function') czModalClosed(); return; }
   var h = '<div class="modal cmod m-'+m+'" data-cbg="1"><div class="box">';
   var err = CP.err ? '<div class="err">'+esc(CP.err)+'</div>' : '';
   if(m==='auth'){
@@ -273,6 +273,8 @@ function cRenderModal(){
     h += rlHTML(err);
   } else if(m==='craps'){
     h += crHTML(err);
+  } else if(m==='ng'){
+    h += ngHTML(err);
   } else if(m==='gifts'){
     h += giftsHTML();
   } else if(m==='stimulus'){
@@ -292,7 +294,7 @@ function cRenderModal(){
   var a = $('cAmt'); if(a) a.addEventListener('input', function(){ CP.amt = +a.value; var v=$('cAmtV'); if(v) v.textContent = fmt(CP.amt); });
   var f = $('cAuthM'); if(f) f.addEventListener('submit', function(e){ e.preventDefault(); cModalAuth('signup'); });
 }
-document.addEventListener('click', function(e){ if(e.target && e.target.getAttribute && e.target.getAttribute('data-cbg') && !(CP.spin && CP.spin.going) && !RLT.spinning && !SL.spinning){ CP.modal=null; cRenderModal(); } });
+document.addEventListener('click', function(e){ if(e.target && e.target.getAttribute && e.target.getAttribute('data-cbg') && !(CP.spin && CP.spin.going) && !RLT.spinning && !SL.spinning && !(CP.modal==='ng' && NG.busy)){ CP.modal=null; cRenderModal(); } });
 setInterval(function(){ if(CP.me && CP.modal==='wheel' && !(CP.spin && CP.spin.going)) cRenderModal(); }, 30000);
 
 /* ---------- live chip leaders ---------- */
