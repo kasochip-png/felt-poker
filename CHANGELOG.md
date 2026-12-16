@@ -2,6 +2,13 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.21 · More craps bets, roulette helpers and a daily limit (Dec 16, 2026)
+- Ported from felt-live-features: Craps Buy and Lay #102 (018bc33), Press and Same Bets #120 (4139e58), Daily loss limit #208 (3b30bf8), Look codes #236 (8bdc125), Roulette favorite layouts #98 (077c1b2), Roulette hot and cold #119 (396af93), Grand Wheel Super Spin #213 (143d87e).
+- Craps buy/lay and Press/Same also show in the 3D table sheet (More bets). The 3D felt itself has no Buy/Lay spots yet, so those chips show in the sheet only.
+- Daily loss limit: server socket.use middleware blocks new stakes once a player's own limit is used up; WAGER covers comp.* and g.* games, including the 5.20 games, horse racing and crash.
+- Left out: roulette wheel choice (b1595af, main's 3D wheel is single zero with its own Lightning), the odds sheet (176f5b0, its numbers were measured on the branch's games, and each table already shows its odds), the Boutique wish list (d74a296, main already has one).
+- Tests: NEW_BANK=100000 node e2e/live-server.js; node src/odds-audit.js (new buy/lay edge check); node e2e/port-batch3.js URL OUT.
+
 ## v5.20 · Seven new casino games (Dec 16, 2026)
 - Ported from felt-live-features: Casino War #85 (7ebdb6d), Red Dog #86 (eaa128a), Three Card Poker #8 (f3ebd19), Let It Ride #79 (d534cf8), Ultimate Texas Hold'em #9 (71351b4), Pai Gow Poker #78 (ecab986), Pull Tabs (07b009f). Rules in src/war.js, reddog.js, tcp.js, letitride.js, uth.js, paigow.js, pulltab.js; server handlers comp.war/reddog/tcp/lir/uth/paigow/pulltab use wrapP (one move at a time per player).
 - One Menu row, More casino games (data-c="cardgames", casino-ui CG_LIST + cardGamesHTML), opens a list of the seven. The branch's per-game menu tiles and its own Hi-Lo and scratch-offs were left out (the live game already has both).

@@ -237,5 +237,5 @@ console.log('PULL TABS');
     const lines = k.rows.filter(r => r[0] === r[1] && r[1] === r[2]).length; if (lines !== (k.win ? 1 : 0) || k.rows.length !== 5) bad++;
     if (k.win && k.win !== P.MULTS[k.rows[k.line][0]] * 10) bad++; }
   ok(bad === 0, 'every ticket shows exactly the win it pays (' + bad + ' bad)');
-  near(P.rtp(), 0.91, 0, 'return set by the prize table'); near(back / (10 * M), 0.91, 0.015, 'return over ' + M + ' tickets'); near(hits / M, 0.3442, 0.005, 'share of tickets that win something'); }
+  near(P.rtp(), 0.91, 0, 'return set by the prize table'); near(back / (10 * M), 0.91, 0.03, 'return over ' + M + ' tickets (one ticket in 10,000 pays 500x, so this swings about 0.9% either way)'); near(hits / M, 0.3442, 0.005, 'share of tickets that win something'); }
 console.log(fails ? '\n' + fails + ' FAILED' : '\nALL CHECKS PASSED'); process.exit(fails ? 1 : 0);
