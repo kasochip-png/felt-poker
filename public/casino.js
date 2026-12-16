@@ -576,7 +576,7 @@ function bjTable(x, z, info) {
   const shoe = new THREE.Mesh(new RoundedBoxGeometry(0.4, 0.22, 0.6, 3, 0.04), M.dark); shoe.position.set(1.4, 1.08, -0.1); g.add(shoe);
   g.userData.seats = []; g.userData.dealer = [0, -0.9];
   for (let i = 0; i < 5; i++) { const a = (i + 0.5) / 5 * Math.PI; const cx = Math.cos(a) * (R0 + 0.95), cz = Math.sin(a) * (R0 + 0.95); chair(P, cx, cz, Math.atan2(cx, cz) + Math.PI); g.userData.seats.push([cx, cz]);
-    card(g, Math.cos(a) * 1.45 - 0.07, Math.sin(a) * 1.3, a, true, 0.98); card(g, Math.cos(a) * 1.45 + 0.07, Math.sin(a) * 1.3 + 0.04, a + 0.1, true, 0.985); chipStack(P, Math.cos(a) * 1.85, Math.sin(a) * 1.7, 3 + i % 3, i, 0.98); }
+    card(g, Math.cos(a) * 1.45 - 0.07, Math.sin(a) * 1.3, a, true, 0.98); card(g, Math.cos(a) * 1.45 + 0.07, Math.sin(a) * 1.3 + 0.04, a + 0.1, true, 0.985); }   // (no decorative chips in the betting circles: real bets go there)
   { const pts = []; for (let i = 0; i <= 80; i++) { const a = i / 80 * Math.PI; pts.push(new THREE.Vector3(Math.cos(a) * (R0 - 0.08), 0, Math.sin(a) * (R0 - 0.08))); }
     trimAlong(g, pts, false, [], 1.02); }
   hoverRing(g, R0 + 1.7, R0 + 1.6); lamp(g, 0, 0.6, 1.4); decal(M.pool, x, z + 0.5, 8, 6, 0.005);
@@ -707,6 +707,16 @@ function rlFocus(on) {
   if (typeof C5 !== 'undefined' && C5) { const me0 = rlWorld(0.15, 0, 2.05); C5.acts.filter(q => q.kind === 'chair' && q.o && q.o.userData.game === 'roulette').sort((u, v) => Math.hypot(u.x - me0.x, u.z - me0.z) - Math.hypot(v.x - me0.x, v.z - me0.z)).slice(0, 2).forEach(q => { const gst = q.by && q.by !== 'me' ? q.by : null; q.by = 'me'; rlMine.push(q); if (gst) { gst.act = null; gst.wait = 0; gst.x += 1.2; } }); }
   if (typeof crowd5FillTable === 'function') crowd5FillTable('roulette', 3);
   return true;
+}
+// blackjack in the seated view: your table stack in front of you, drag chips into your betting circle
+function bjChips3D(cb) {
+  if (!bd || !bd.table || !bdMySeat || bd.table.userData.game !== 'blackjack') return false;
+  const t = bd.table, Pi = t.userData.P.clone().invert(), my = bdMySeat.clone().applyMatrix4(Pi), a = Math.atan2(my.z, my.x);
+  const cx = Math.cos(a) * 1.887, cz = Math.sin(a) * 1.887, r = 0.2;
+  const ok = tbOpen('blackjack', cb, { obj: t, y: 1.052, dealer: new THREE.Vector3(0, 1.0, -0.6),
+    cells: [{ key: 'bet', x0: cx - r, x1: cx + r, z0: cz - r, z1: cz + r, cx, cz }],
+    home: { at: (i, n) => { const b = a + (i % 2 ? 1 : -1) * (0.17 + Math.floor(i / 2) * 0.1); return { x: Math.cos(b) * 1.98, z: Math.sin(b) * 1.98 }; } } });
+  return ok;
 }
 function rlSpin3D(n, ms) { return RLW ? RLW.spinTo(n, ms) : Promise.resolve(); }
 function rrShape(W, D, r) { const s = new THREE.Shape(), x = -W / 2, y = -D / 2; s.moveTo(x + r, y); s.lineTo(x + W - r, y); s.quadraticCurveTo(x + W, y, x + W, y + r); s.lineTo(x + W, y + D - r); s.quadraticCurveTo(x + W, y + D, x + W - r, y + D); s.lineTo(x + r, y + D); s.quadraticCurveTo(x, y + D, x, y + D - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s; }
@@ -2208,6 +2218,7 @@ function stepCrowd(t, dt) {
 /* ---------------- seated: the casino behind a table you're playing at ---------------- */
 // bd declared at top;   // { o, hidden: [...] }
 function backdropOff() {
+  if (typeof TB !== 'undefined' && TB.on && TB.game === 'blackjack') tbClose();
   bdNames = null; if (!bd) return; for (const x of bd.hidden) x.visible = true; bd = null; if (cam) { cam.clearViewOffset(); cam.updateProjectionMatrix(); } if (liveGroup) liveGroup.visible = true; if (bdPeople) { scene.remove(bdPeople); bdPeople = null; } bdKey = ''; if (me) me.visible = true; if (meTag) meTag.visible = true;
 }
 function backdrop(game, code) {
@@ -2350,9 +2361,9 @@ function lockMouse() { if (!R || locked() || !roam || bd || !R.domElement.reques
 function unlockMouse() { if (locked()) try { document.exitPointerLock(); } catch (e) {} }
 let unlockedAt = 0;
 document.addEventListener('pointerlockchange', () => { if (!locked()) { unlockedAt = performance.now(); if (bd && bd.look && opts.onLookEnd) opts.onLookEnd(); } if (opts && opts.onLock) opts.onLock(locked()); if (!locked()) for (const k in keys) keys[k] = keys[k] && document.hasFocus(); });
-function onDown(e) { if (typeof TB !== 'undefined' && TB.on && !locked() && tbDown(e)) { down = null; return; } if (locked()) { down = null; if (bd) { unlockMouse(); return; } if (e.button === 0) useNear(); return; } down = { x: e.clientX, y: e.clientY, pan: panTarget, yaw: roamYaw, pitch: roamPitch, by: bd ? bd.ty : 0, bp: bd ? bd.tp : 0 }; moved = 0; }
+function onDown(e) { if (e.__tb) { down = null; return; } if (locked()) { down = null; if (bd) { unlockMouse(); return; } if (e.button === 0) useNear(); return; } down = { x: e.clientX, y: e.clientY, pan: panTarget, yaw: roamYaw, pitch: roamPitch, by: bd ? bd.ty : 0, bp: bd ? bd.tp : 0 }; moved = 0; }
 function onMove(e) {
-  if (typeof TB !== 'undefined' && TB.on && !locked() && tbMove(e)) return;
+  if (e.__tb) return;
   if (locked() && bd) { bd.ty -= (e.movementX || 0) * 0.0026; bd.tp = Math.max(-1.35, Math.min(0.75, bd.tp - (e.movementY || 0) * 0.0022)); bd.rel = 0; return; }
   if (locked()) { if (roam) { roamYaw -= (e.movementX || 0) * 0.0026; roamPitch = Math.max(-0.42, Math.min(0.7, roamPitch + (e.movementY || 0) * 0.0022)); } return; }
   if (bd) { if (down) { const dx = e.clientX - down.x, dy = e.clientY - down.y; moved = Math.max(moved, Math.abs(dx) + Math.abs(dy)); bd.ty = down.by - dx * 0.005; bd.tp = Math.max(-1.2, Math.min(0.45, down.bp + dy * 0.004)); } return; }
@@ -2364,7 +2375,7 @@ function onMove(e) {
 }
 function onUp(e) {
   if (locked()) return;
-  if (typeof TB !== 'undefined' && TB.on && tbUp(e)) return;
+  if (e.__tb) return;
   if (bd) { down = null; bd.rel = performance.now(); return; }
   const wasTap = down && moved < 8; down = null; if (!R) return; R.domElement.style.cursor = hoverObj ? 'pointer' : 'grab';
   // a tap still works while the camera glides home; only a walk or the boutique close-up blocks it
@@ -5797,8 +5808,8 @@ function tbLocalAt(cx, cy, y) {
 }
 function tbCellAt(p) { if (!p) return null; for (const c of TB.cells) if (p.x >= c.x0 && p.x <= c.x1 && p.z >= c.z0 && p.z <= c.z1) return c; return null; }
 // ---- set up / tear down for a table ----
-function tbOpen(game, cb) {
-  const o = picks.find(p => p.userData.kind === 'table' && p.userData.game === game); if (!o) return false;
+function tbOpen(game, cb, spec) {
+  const o = spec && spec.obj ? spec.obj : picks.find(p => p.userData.kind === 'table' && p.userData.game === game); if (!o) return false;
   tbClose();
   TB.on = true; TB.game = game; TB.cb = cb || {}; TB.P = o.userData.P; TB.Pi = TB.P.clone().invert();
   TB.g = new THREE.Group(); TB.g.userData.dyn = true; scene.add(TB.g);
@@ -5811,6 +5822,7 @@ function tbOpen(game, cb) {
     ['low', 'even', 'red', 'black', 'odd', 'high'].forEach((k, i) => cell(k, 84 + i * 152, 380, 148, 110));
     TB.y = 0.915; TB.home = { x: -0.2, z: 1.08, dx: 0.3 }; TB.dealer = new THREE.Vector3(-1.9, 1.0, -1.0);
   }
+  if (spec && spec.cells) { TB.cells = spec.cells; TB.y = spec.y; TB.home = spec.home; TB.dealer = spec.dealer; }
   // a soft glow that shows where a chip will land
   TB.hl = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.35, depthWrite: false, toneMapped: false }));
   TB.hl.rotation.x = -Math.PI / 2; TB.hl.visible = false; TB.hl.renderOrder = 3; TB.g.add(TB.hl);
@@ -5829,8 +5841,8 @@ function tbStacks(avail) {
   const dens = TB_DEN.filter(d => d[0] <= TB.avail).slice(-6), H = TB.home;
   if (dens.length && !dens.some(d => d[0] === TB.sel)) TB.sel = dens[Math.min(1, dens.length - 1)][0];
   dens.forEach((d, i) => {
-    const v = d[0], n = Math.max(1, Math.min(14, Math.floor(TB.avail / v))), grp = new THREE.Group(), x = H.x + i * H.dx;
-    grp.position.copy(tbW(x, TB.y, H.z)); grp.quaternion.setFromRotationMatrix(TB.P);
+    const v = d[0], n = Math.max(1, Math.min(14, Math.floor(TB.avail / v))), grp = new THREE.Group(), hp = H.at ? H.at(i, dens.length) : { x: H.x + i * H.dx, z: H.z }, x = hp.x;
+    grp.position.copy(tbW(hp.x, TB.y, hp.z)); grp.quaternion.setFromRotationMatrix(TB.P);
     for (let k = 0; k < n; k++) { const c = tbChip(v); c.position.set((Math.random() - 0.5) * 0.008, TB_H / 2 + k * TB_H, (Math.random() - 0.5) * 0.008); c.rotation.y = Math.random() * 6; grp.add(c); }
     // an invisible, easy-to-grab handle around the stack
     const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, Math.max(0.15, n * TB_H + 0.05), 10), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = n * TB_H / 2; hit.userData.stack = v; grp.add(hit);
@@ -5880,6 +5892,7 @@ function tbMove(e) {
   if (!TB.drag) { // hover: show where a chip would go, and a grab hand over your stacks
     if (e.target !== R.domElement || e.pointerType === 'touch') return false;
     const v = tbHitStack(e.clientX, e.clientY), c = v ? null : tbCellAt(tbLocalAt(e.clientX, e.clientY));
+    if (down) return false;   // a drag that started off the chips turns the view (seated look-around)
     R.domElement.style.cursor = v ? 'grab' : c ? 'pointer' : 'default'; tbGlow(c); return true;
   }
   const d = TB.drag; d.moved = Math.max(d.moved, Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y));
@@ -5913,7 +5926,7 @@ function tbGlow(c) { if (!TB.hl) return; if (!c) { if (TB.hl.visible) { TB.hl.vi
 function tbResolve(pay, ms) {
   // pay: { key: amount returned (stake + winnings), 0 for a losing bet }
   return new Promise(res => {
-    if (!TB.on) return res(); TB.busy = true; const D = tbW(TB.dealer.x, TB.dealer.y, TB.dealer.z), home = tbW(TB.home.x + 1, TB.y + 0.05, TB.home.z);
+    if (!TB.on) return res(); TB.busy = true; const D = tbW(TB.dealer.x, TB.dealer.y, TB.dealer.z), hm = TB.home.at ? TB.home.at(2, 6) : { x: TB.home.x + 1, z: TB.home.z }, home = tbW(hm.x, TB.y + 0.05, hm.z);
     let wait = 0;
     for (const k in TB.betObjs) {
       const list = TB.betObjs[k], back = pay[k] || 0;
@@ -5930,11 +5943,19 @@ function tbResolve(pay, ms) {
     }, wait + 500);
   });
 }
-const tbApi = { open: tbOpen, close: tbClose, stacks: tbStacks, bets: tbSetBets, resolve: tbResolve, get on() { return TB.on; }, get sel() { return TB.sel; }, set sel(v) { TB.sel = v; tbStacks(TB.avail); },
+const tbApi = { open: tbOpen, close: tbClose, stacks: tbStacks, bets: tbSetBets, resolve: tbResolve, get on() { return TB.on; }, get game() { return TB.game; }, get info() { const n = {}; for (const k in TB.betObjs) n[k] = TB.betObjs[k].length; return { bets: TB.bets, objs: n, stacks: TB.stacks.length }; }, get sel() { return TB.sel; }, set sel(v) { TB.sel = v; tbStacks(TB.avail); },
   // test hook: drop a chip of value v on a cell without a mouse
   place(key, v) { if (!TB.on) return false; return tbBet(key, v || TB.sel) && (tbSetBets(TB.bets), true); },
   screenOf(key) { const c = TB.cells.find(q => q.key === key); if (!c) return null; const p = tbW(c.cx, TB.y, c.cz).project(cam), r = R.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; },
   stackScreen(v) { const s = TB.stacks.find(q => q.v === v); if (!s) return null; const p = s.grp.position.clone().add(new THREE.Vector3(0, s.n * TB_H, 0)).project(cam), r = R.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; } };
+
+// Grab chips through anything drawn over the table (the seated card overlay covers the canvas), but never steal
+// a press on real controls. Runs before the page's own handlers; a handled event is marked so the camera ignores it.
+const TB_SKIP = 'button, input, select, textarea, a, label, [data-a], [data-c], [data-cz], [data-chip], #dock, .modal .box, #czSheet, #fbPanel, .chipgrab';
+function tbOverControl(e) { const t = e.target; return !!(t && t.closest && t.closest(TB_SKIP)); }
+addEventListener('pointerdown', e => { if (!TB.on || !R || (typeof locked === 'function' && locked()) || tbOverControl(e)) return; if (tbDown(e)) { e.__tb = true; e.preventDefault(); } }, true);
+addEventListener('pointermove', e => { if (!TB.on || !R) return; if (TB.drag) { tbMove(e); e.__tb = true; return; } if (!tbOverControl(e) && tbMove(e)) e.__tb = true; }, true);
+addEventListener('pointerup', e => { if (!TB.on || !R || !TB.drag) return; tbUp(e); e.__tb = true; }, true);
 window.FELT_CASINO = { coinShower, fireworks(n) { return fireworks5(n); }, pkSet(best, top) { PK5.best = best || 0; PK5.top = top || []; pkHud(); }, get pk() { return G5ON ? { list: PK5.list.map(p => ({ x: +p.x.toFixed(2), z: +p.z.toFixed(2), top: p.top, r: p.r || 0, rx: p.rx || 0, rz: p.rz || 0, ry: p.ry || 0, kind: p.kind })), stand: pkStand ? PK5.list.indexOf(pkStand) : -1, air: pkAir, y: +meY.toFixed(2), run: PK5.run ? { cp: PK5.run.cp ? PK5.run.cp.n : 0, done: PK5.run.done == null ? null : Math.round(PK5.run.done), fell: PK5.run.fell } : null, best: PK5.best } : null; }, pkJump() { pkJumpNow(); if (opts.onRoam && !roam) opts.onRoam(true); }, pkBack, get perf() { const n = PF.n || 1, r = { build: PF.build, frames: PF.n, jsMs: +(PF.js / n).toFixed(2), renderMs: +(PF.gl / n).toFixed(2) }; PF.js = PF.gl = PF.n = 0; return r; }, get _dbg() { return { R, scene, cam, THREE, Q }; }, peerSay, triDebug() { const out = {}; scene.traverse(o => { if (!o.isMesh || !o.geometry) return; let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); const k = (top.userData.kind || top.userData.inst || top.name || top.type) + '/' + (g.type) + (o.isInstancedMesh ? '*' + o.count : ''); out[k] = (out[k] || 0) + n; }); return JSON.stringify(Object.entries(out).sort((a, b) => b[1] - a[1]).slice(0, 30).map(([k, v]) => [k, Math.round(v)])); }, topDebug() { const out = {}; for (const o of scene.children) { let n = 0; o.traverse(x => { if ((x.isMesh || x.isSprite) && x.visible) n++; }); const k = (picks.includes(o) ? 'pick:' + o.userData.kind : o.type + (o.userData.dyn ? ':dyn' : '') + (o.userData.statics ? ':statics' : '')) + (o.isMesh ? ':' + (o.isInstancedMesh ? 'inst' : 'mesh') : ''); out[k] = (out[k] || 0) + n; } return JSON.stringify(Object.entries(out).sort((a, b) => b[1] - a[1])); }, setPeers, get myPose() { return myPose(); }, get peers() { return [...peers.entries()].map(([id, e]) => ({ id, name: e.name, x: +e.av.position.x.toFixed(2), y: +e.av.position.y.toFixed(2), z: +e.av.position.z.toFixed(2), vis: e.av.visible })); }, treeFocus, orderDrink, get v5() { return G5ON; }, get atBar() { return !!barMine; }, get crowd5() { return C5 ? C5.list.map(g => ({ name: g.name, x: +g.x.toFixed(2), y: +(g.y || 0).toFixed(2), wait: Math.round(g.wait || 0), h: +(g.h || 0).toFixed(2), z: +g.z.toFixed(2), act: g.act ? g.act.kind : null, walking: !!g.path })) : []; }, setCrowd, get crowd() { return crowd.map(c => ({ name: c.name, sit: !!c.sit, x: +c.pos.x.toFixed(2), z: +c.pos.z.toFixed(2), walking: !!c.path })); }, mount, unmount, setTheme, setLive, setMe, goHome, hold, focusShop, spinWheel, snapshot, avatar, screenOf, pan: x => { panTarget = Math.max(-16, Math.min(16, x)); },
   goTo(key) {
     // quick travel: step straight to a spot instead of walking across the floor
@@ -5945,7 +5966,7 @@ window.FELT_CASINO = { coinShower, fireworks(n) { return fireworks5(n); }, pkSet
     const d = standPoint(o); meY = d.y; d.y = 0; mePos.copy(d); me.position.set(d.x, meY, d.z); unstick();
     const w = new THREE.Vector3(); o.getWorldPosition(w); roamYaw = Math.atan2(-(w.x - mePos.x), -(w.z - mePos.z)); walk = null; shadowDirty = 2; needs = true; return true;
   },
-  rlFocus, rlSpin: rlSpin3D, chips: tbApi, rlBall() { if (!RLW || RLW.spin || RLW.rest.track) return null; const k = ((Math.round(RLW.rest.psi / RLW.step) % 37) + 37) % 37; return RLW_ORDER[k]; }, get rlUd() { const o = picks.find(q => q.userData.game === 'roulette'); return o ? o.userData : null; }, get rlReady() { return !!RLW && G5ON; },
+  rlFocus, rlSpin: rlSpin3D, chips: tbApi, bjChips: bjChips3D, get inBoard() { return !!bd && !!bd.table; }, rlBall() { if (!RLW || RLW.spin || RLW.rest.track) return null; const k = ((Math.round(RLW.rest.psi / RLW.step) % 37) + 37) % 37; return RLW_ORDER[k]; }, get rlUd() { const o = picks.find(q => q.userData.game === 'roulette'); return o ? o.userData : null; }, get rlReady() { return !!RLW && G5ON; },
   setWins(l) { setWins5(l); }, get wins() { return mq5 ? mq5.wins.length : -1; },
   setTreasure(st) { setTreasure5(st); }, treasureTaken(i, okk) { treasureTaken5(i, okk); }, get treasure() { return tr5 ? tr5.list.map(e => ({ i: e.i, x: e.x, y: e.y, z: e.z })) : []; },
   useProp() { const r = useProp(); if (r && opts.onProp) opts.onProp(r); return r; }, get prop() { return (me && me.userData.prop) || null; }, THEMES: Object.keys(THEMES).map(k => ({ key: k, name: THEMES[k].name })), get quality() { return { dpr: Q.dpr, bloom: Q.bloom && !!composer, shadows: !!(R && R.shadowMap.enabled), step: Q.step }; }, get roaming() { return !!roam; }, get mouseLook() { return locked(); }, get pos() { return me ? { x: +mePos.x.toFixed(2), y: +meY.toFixed(2), z: +mePos.z.toFixed(2), yaw: +roamYaw.toFixed(3), roam: !!roam, held: camHeld, bd: !!bd, walk: !!walk, anim: !!camAnim, shop: shopFocus, seated } : null; }, set yaw(v) { roamYaw = +v || 0; }, setLeaders(l) { leadersDraw(l); }, get fly() { return flyOn; }, set fly(v) { flyOn = !!v; if (!flyOn) { keys[' '] = keys.shift = false; unstick(); } }, pathDebug(kind, game) { const o = picks.find(p => p.userData.kind === kind && (!game || p.userData.game === game)); if (!o) return null; return pathTo(standPoint(o)).map(v => [+v.x.toFixed(1), +v.y.toFixed(1), +v.z.toFixed(1)]); }, teleport(x, z, y) { meY = y || 0; mePos.set(x, 0, z); if (me) me.position.set(x, meY, z); unstick(); }, standAt(kind, game) { const o = picks.find(p => p.userData.kind === kind && (!game || p.userData.game === game)); if (!o) return null; const d = standPoint(o); meY = d.y; d.y = 0; mePos.copy(d); if (me) me.position.set(d.x, meY, d.z); unstick(); const w = new THREE.Vector3(); o.getWorldPosition(w); roamYaw = Math.atan2(-(w.x - mePos.x), -(w.z - mePos.z)); return { x: mePos.x, z: mePos.z }; }, get obstacles() { return obstacles().map(o => o.box ? { x: +o.x.toFixed(2), z: +o.z.toFixed(2), rx: +o.rx.toFixed(2), rz: +o.rz.toFixed(2), lvl: o.lvl || 0 } : { x: +o.x.toFixed(2), z: +o.z.toFixed(2), r: +o.r.toFixed(2), lvl: o.lvl || 0 }); }, navReach() { return G5ON ? navReach5() : null; }, get bounds() { return { WALL_X, WALL_Z, FRONT_Z }; }, setGifts, giftArt,  backdrop, lookAround, seatPeople, tableToScreen, tableBox, setInset, tableNum(code) { const o = code && picks.find(p => p.userData.kind === 'table' && p.userData.code === code); return o ? o.userData.num || null : null; }, get mountedOn() { return mounted; }, setStick, useNear, get meshes() { const m = {}; scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isSprite || o.isLine) && o.visible) { let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; const k = (top.userData.kind || top.userData.inst || top.type) + ":" + (o.geometry ? o.geometry.type : o.type); m[k] = (m[k] || 0) + 1; } }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 40); }, get stats() { if (R) { R.info.autoReset = false; R.info.reset(); R.render(scene, cam); R.info.autoReset = true; } return R ? { calls: R.info.render.calls, tris: R.info.render.triangles, geos: R.info.memory.geometries, tex: R.info.memory.textures, progs: R.info.programs ? R.info.programs.length : 0, lights: (() => { let n = 0; scene.traverse(o => { if (o.isLight) n++; }); return n; })(), shadowLights: (() => { let n = 0; scene.traverse(o => { if (o.isLight && o.castShadow) n++; }); return n; })() } : null; }, debugCam(p, l, f) { if (roam) endRoam(); camAnim = null; camHeld = true; cam.position.set(p[0], p[1], p[2]); lookNow.set(l[0], l[1], l[2]); cam.fov = f || 55; cam.updateProjectionMatrix(); cam.lookAt(lookNow); needs = true; }, get bdInfo() { return bd && { pos: bd.pos.toArray().map(n => +n.toFixed(2)), yaw: bd.yaw, pitch: bd.pitch, fp: bd.fp, inset: viewInset, cam: cam.position.toArray().map(n => +n.toFixed(2)), seats: (bd.table.userData.seats || []).length, tp: new THREE.Vector3().setFromMatrixPosition(bd.table.userData.P).toArray() }; }, get busy() { return !!camAnim || !!walk || !!wheelSpin; }, get theme() { return themeKey; } };

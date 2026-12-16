@@ -1060,8 +1060,9 @@ function whatsNewHTML(){
 /* ---------- update log ("update book") ---------- */
 // 5.0 lands with the Grand Update at midnight CT (06:00 UTC, Monday Dec 14); before that the log still shows 4.11
 var CZ_V5 = Date.now() >= Date.parse('2026-12-14T06:00:00Z') || /[?&]v5=1/.test(location.search);
-var CZ_VER = CZ_V5 ? '5.11' : '4.11';
+var CZ_VER = CZ_V5 ? '5.12' : '4.11';
 var CZ_UPDATES = [
+  ['5.12','Dec 16, 2026','Blackjack with real chips',['At a blackjack table your chips now sit in front of you as 3D stacks. Drag a chip into your betting circle to bet, or tap a stack and then tap the circle. Grab a chip out of the circle to take it back.','Your bet stays on the felt in front of you while the hand plays out.']],
   ['5.11','Dec 16, 2026','Roulette with real chips',['Roulette is played on the table now, not in a menu. Sit down and your chips are stacked in front of you by value. Grab a chip and drag it onto a number or a box on the felt, or tap a stack and then tap a spot. Grab a chip off the felt to take it back.','When the ball lands, the dealer sweeps the losing chips away, pays the winners right next to your bet, and slides everything back to your stacks.','Dozens, columns and the odds are one tap away under More bets.']],
   ['5.10','Dec 16, 2026','Make your character',['A free character creator: Menu → Your character (or the Create tab in the Boutique). Pick a skin color, body shape, hairstyle and hair color, eyes, brows, a top, pants and shoes. Everything there is free.','Your character turns and faces the way you walk, backwards and sideways too, instead of sliding backwards while facing forward.']],
   ['5.9','Dec 16, 2026','Earn your stack',['New accounts now start with 0 chips. Everyone earns their first stack, so making a new account gets you nothing.','How to get chips with none: daily challenges (6,000 to 10,000 each, Menu → Daily challenges), the comeback quest (3 rounds of darts, axes or archery upstairs pay 2,500), golden chips hidden on the floor, and the free Grand Wheel spin. Then take your stack to the tables.','Players who already have an account keep their chips.']],

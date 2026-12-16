@@ -2,6 +2,9 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.12 · Blackjack with real chips (Dec 16, 2026)
+- casino.js bjChips3D: TB chips on the blackjack table (bet circle cell at your seat angle, home stacks flanking it, chip height 1.052 on the rail-level felt). ui.js BJ3 state: drag sets your bet through bjSetBet during betting; HTML bet spot hidden for you. chips3d.js document capture-phase pointer handling so stage overlays don't block drags; look-around drag still works. Test: node e2e/bjchips3d.js (server NEW_BANK=10000).
+
 ## v5.11 · Roulette with real chips (Dec 16, 2026)
 - src/chips3d.js (inlined into casino.js by build.sh): TB table-chip module. Your bank as 3D stacks by value in front of your seat (table-local, follows userData.P), drag or tap-to-place onto layout cells (canvas boxes mapped to table space), pick chips back up, glow under the target, sweep/pay/slide-home animation (tbResolve). FELT_CASINO.chips API (open/close/stacks/bets/resolve/place/screenOf/stackScreen).
 - Roulette panel slims to a right-side card (rl3dHTML) when docked; full board behind "More bets". Camera at the rail sees wheel, layout and your chips. Decorative chip stacks moved off the layout. Test: node e2e/chips3d.js (server NEW_BANK=10000).
