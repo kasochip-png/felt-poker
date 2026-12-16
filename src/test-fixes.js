@@ -169,6 +169,21 @@ ok(pn===null || pn===20, 'normal rule: hitting a post costs double ('+pn+')');
   var c = run({bombEvery:5, comp:true, stakes:0, maxBuy:1000}, 20); ok(c.bombs===0, 'no bomb pots on competitive tables');
   var e = run({anteOnly:true}, 60); ok(e.antes>0 && e.firstLeft===e.antes, 'ante-only: no blinds, betting opens at zero ('+e.antes+')');
   var n = run({}, 10); ok(n.bombs===0, 'no bomb pots unless the host turns them on');
+  // idea #13: cap-limit
+  var st = FE.freshRoom('poker','CL','h',null,{startingStack:1000, smallBlind:5, bigBlind:10, botLevel:'mixed', botRebuy:false, capBB:20},0), now=1, maxIn=0, cappedHands=0;
+  st.seats[0]=null; for(var i=0;i<4;i++) st.seats[i]=FE.makeBot(st,0,['beginner','regular','expert'][i%3]);
+  for(var h=0;h<80;h++){
+    var before = st.seats.reduce(function(a,z){ return a+(z?z.stack:0); },0);
+    if(FE.pokerStart(st, now++).error) break;
+    var g=0, sawCap=false; while(st.phase==='hand'){ if(++g>400){ ok(false,'cap hand stuck'); break; } if(st.runout){ FE.runoutStep(st, now++); continue; }
+      var j=st.turnSeat, Lg=FE.legal(st,j); ok(Lg.maxTo - st.seats[j].bet <= 200 - (st.seats[j].contributed - st.seats[j].bet), 'cap: nobody may put in more than 20 big blinds');
+      var x=FE.pokerAct(st,j,h%3===0?'allin':FE.botDecide(st,j).type,FE.botDecide(st,j).amount,now++); if(x.error) FE.pokerAct(st,j,Lg.canCheck?'check':'call',0,now++);
+      st.seats.forEach(function(z){ if(z){ maxIn=Math.max(maxIn, z.contributed||0); if((z.contributed||0)===200) sawCap=true; } }); }
+    if(sawCap) cappedHands++;
+    var after = st.seats.reduce(function(a,z){ return a+(z?z.stack:0); },0); ok(after===before, 'cap: chips conserved');
+  }
+  ok(maxIn===200 && cappedHands>5, 'cap-limit: hands reach the 200 cap and stop there ('+maxIn+', '+cappedHands+' capped hands)');
+  var cc = FE.freshRoom('poker','CC','h',null,{bigBlind:10, capBB:20, comp:true},0); ok(FE.capOf(cc)===Infinity, 'no cap on competitive tables');
 })();
 // idea #17: the 7-2 game bounty
 function play72(on){

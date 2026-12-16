@@ -513,13 +513,18 @@ function post(st, i, amt, label, now){
   if(s.stack===0) s.allIn=true;
   markAction(st, i, label+' '+fmt(a), now);
 }
+// idea #13: cap-limit hold'em. capBB big blinds is the most anyone can put in during one hand; reaching it is like being all-in.
+function capOf(st){ var c = +st.settings.capBB||0; return (c>0 && !st.settings.comp) ? c*(st.settings.bigBlind||1) : Infinity; }
+function capLeft(st, s){ return Math.max(0, capOf(st) - (s.contributed||0)); }
+function capped(st, s){ return capOf(st)!==Infinity && (s.contributed||0) >= capOf(st); }
 function setTurn(st, i, now){ st.turnSeat=i; st.turnStartedAt=now; st.turnId=(st.turnId||0)+1; }
 
 function legal(st, i){
   var s = st.seats[i];
   if(!s || st.phase!=='hand' || st.turnSeat!==i || !canAct(st,i)) return null;
-  var toCall = Math.max(0, st.currentBet - s.bet);
-  var maxTo = s.bet + s.stack;
+  var room = capLeft(st, s);   // cap-limit tables (idea #13): nobody puts in more than the cap in one hand
+  var toCall = Math.min(Math.max(0, st.currentBet - s.bet), room);
+  var maxTo = s.bet + Math.min(s.stack, room);
   var others = idxs(st).filter(function(j){ return j!==i && canAct(st,j); }).length;
   // one raise per player per street, and at most RAISE_CAP bets/raises per street, so betting can't circle forever
   var canRaise = !s.raiseLocked && !s.raisedSt && (st.raises||0) < RAISE_CAP && maxTo > st.currentBet && (others>0 || toCall===0 && false);
@@ -565,8 +570,8 @@ function pokerAct(st, i, type, amount, now){
     if(L.canCheck){ s.acted=true; markAction(st,i,'Check',now); logMsg(st, seatName(st,i)+' checks.'); }
     else {
       var c = L.toCall;
-      s.stack-=c; s.bet+=c; s.contributed+=c; st.pot+=c; if(s.stack===0) s.allIn=true; s.acted=true;
-      markAction(st,i,(s.allIn?'All-in ':'Call ')+fmt(c),now); logMsg(st, seatName(st,i)+' calls '+fmt(c)+(s.allIn?' (all-in)':'')+'.');
+      s.stack-=c; s.bet+=c; s.contributed+=c; st.pot+=c; if(s.stack===0) s.allIn=true; var cp = !s.allIn && capped(st, s); if(cp) s.allIn=true; s.acted=true;
+      markAction(st,i,(cp?'Capped ':s.allIn?'All-in ':'Call ')+fmt(c),now); logMsg(st, seatName(st,i)+' calls '+fmt(c)+(cp?' (capped)':s.allIn?' (all-in)':'')+'.');
     }
   } else if(type==='raise' || type==='bet' || type==='allin'){
     if(!L.canRaise) return {error:'You can only call or fold here.'};
@@ -578,7 +583,7 @@ function pokerAct(st, i, type, amount, now){
     if(target < st.currentBet+st.minRaise && !isAll) return {error:'Minimum is '+fmt(st.currentBet+st.minRaise)+'.'};
     var delta = target - s.bet, size = target - st.currentBet, full = size >= st.minRaise;
     var wasBet = st.currentBet===0;
-    s.stack-=delta; s.bet=target; s.contributed+=delta; st.pot+=delta; if(s.stack===0) s.allIn=true;
+    s.stack-=delta; s.bet=target; s.contributed+=delta; st.pot+=delta; if(s.stack===0) s.allIn=true; var cpR = !s.allIn && capped(st, s); if(cpR) s.allIn=true;
     if(full){
       st.minRaise = size;
       idxs(st).forEach(function(j){ if(j!==i && canAct(st,j)){ st.seats[j].acted=false; st.seats[j].raiseLocked=false; } });
@@ -587,9 +592,9 @@ function pokerAct(st, i, type, amount, now){
       idxs(st).forEach(function(j){ if(j!==i && canAct(st,j) && st.seats[j].acted){ st.seats[j].acted=false; st.seats[j].raiseLocked=true; } });
     }
     st.currentBet = target; s.acted=true; s.raisedSt=true; st.raises=(st.raises||0)+1;
-    var word = s.allIn ? 'All-in ' : (wasBet ? 'Bet ' : 'Raise to ');
+    var word = cpR ? 'Capped at ' : s.allIn ? 'All-in ' : (wasBet ? 'Bet ' : 'Raise to ');
     markAction(st,i,word+fmt(target),now);
-    logMsg(st, seatName(st,i)+(s.allIn?' goes all-in for ':(wasBet?' bets ':' raises to '))+fmt(target)+'.');
+    logMsg(st, seatName(st,i)+(cpR?' raises to the cap, ':s.allIn?' goes all-in for ':(wasBet?' bets ':' raises to '))+fmt(target)+'.');
   } else return {error:'Unknown action.'};
   s.timeouts = 0;
 
@@ -1504,7 +1509,7 @@ function ibBotDecide(st, i, rnd){
 }
 
 return {
-  RAISE_CAP:RAISE_CAP, IB_SEATS:IB_SEATS, ibStart:ibStart, ibTurn:ibTurn, ibOdds:ibOdds, ibLegal:ibLegal, ibAct:ibAct, ibNext:ibNext, ibTimeout:ibTimeout, ibDouble:ibDouble, isBomb:isBomb, BOMB_X:BOMB_X, ibDoubleOk:ibDoubleOk, ibAnteNow:ibAnteNow, ibAnte:ibAnte, IB_ANTE_EVERY:IB_ANTE_EVERY, ibBotDecide:ibBotDecide, ibActive:ibActive,
+  RAISE_CAP:RAISE_CAP, IB_SEATS:IB_SEATS, ibStart:ibStart, ibTurn:ibTurn, ibOdds:ibOdds, ibLegal:ibLegal, ibAct:ibAct, ibNext:ibNext, ibTimeout:ibTimeout, ibDouble:ibDouble, isBomb:isBomb, capOf:capOf, BOMB_X:BOMB_X, ibDoubleOk:ibDoubleOk, ibAnteNow:ibAnteNow, ibAnte:ibAnte, IB_ANTE_EVERY:IB_ANTE_EVERY, ibBotDecide:ibBotDecide, ibActive:ibActive,
   PROS:PROS, proOf:proOf, SKILLS:SKILLS, SKILL_P:SKILL_P, prePct:prePct, equityVsRanges:equityVsRanges, drawOuts:drawOuts, outsHelp:outsHelp, readOf:readOf, skillOf:skillOf, pickSkill:pickSkill, cycleSkill:cycleSkill, normLevel:normLevel, randInt:randInt, rand:rand, bjBotMove:bjBotMove,
   SUITS:SUITS, SUIT_SYMBOL:SUIT_SYMBOL, RANK_LABEL:RANK_LABEL, CATS:CATS, BOT_STYLES:BOT_STYLES,
   POKER_SEATS:POKER_SEATS, BJ_SEATS:BJ_SEATS,
