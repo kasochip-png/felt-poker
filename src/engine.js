@@ -262,6 +262,22 @@ function drawOuts(hole, board){
   return outs;
 }
 
+/* idea #57: exact outs to a straight or better on the flop or turn, counting only cards that improve your hand
+   (not ones that make the same hand for everyone on the board), with the chance to hit by the river */
+function outsHelp(hole, board){
+  if(!hole || hole.length!==2 || (board.length!==3 && board.length!==4)) return null;
+  var mine = hole.concat(board); if(decode(eval7(mine)).cat >= 4) return null;
+  var left = remainingDeck(mine), outs = 0, fl = 0, st = 0;
+  left.forEach(function(c){
+    var cat = decode(eval7(mine.concat([c]))).cat; if(cat < 4) return;
+    var bc = board.length + 1 >= 5 ? decode(eval7(board.concat([c]))).cat : -1; if(bc >= cat) return;
+    outs++; if(cat===5 || cat===8) fl++; else st++;
+  });
+  if(!outs) return null;
+  var n = left.length, pct = board.length===3 ? 1 - ((n-outs)*(n-outs-1))/(n*(n-1)) : outs/n;
+  return { outs:outs, flush:fl, straight:st, pct:pct, kind: fl && st ? 'a straight or flush' : fl ? 'a flush' : st ? 'a straight' : 'a big hand' };
+}
+
 /* exact (or sampled preflop) equity for known hands — used for all-in runouts */
 function equityKnown(hands, board){
   var known = board.slice(); hands.forEach(function(h){ known = known.concat(h); });
@@ -1401,7 +1417,7 @@ function ibBotDecide(st, i, rnd){
 
 return {
   RAISE_CAP:RAISE_CAP, IB_SEATS:IB_SEATS, ibStart:ibStart, ibTurn:ibTurn, ibOdds:ibOdds, ibLegal:ibLegal, ibAct:ibAct, ibNext:ibNext, ibTimeout:ibTimeout, ibBotDecide:ibBotDecide, ibActive:ibActive,
-  PROS:PROS, proOf:proOf, SKILLS:SKILLS, SKILL_P:SKILL_P, prePct:prePct, equityVsRanges:equityVsRanges, drawOuts:drawOuts, readOf:readOf, skillOf:skillOf, pickSkill:pickSkill, cycleSkill:cycleSkill, normLevel:normLevel, randInt:randInt, rand:rand, bjBotMove:bjBotMove,
+  PROS:PROS, proOf:proOf, SKILLS:SKILLS, SKILL_P:SKILL_P, prePct:prePct, equityVsRanges:equityVsRanges, drawOuts:drawOuts, outsHelp:outsHelp, readOf:readOf, skillOf:skillOf, pickSkill:pickSkill, cycleSkill:cycleSkill, normLevel:normLevel, randInt:randInt, rand:rand, bjBotMove:bjBotMove,
   SUITS:SUITS, SUIT_SYMBOL:SUIT_SYMBOL, RANK_LABEL:RANK_LABEL, CATS:CATS, BOT_STYLES:BOT_STYLES,
   POKER_SEATS:POKER_SEATS, BJ_SEATS:BJ_SEATS,
   clamp:clamp, fmt:fmt, cardStr:cardStr, buildDeck:buildDeck, shuffle:shuffle, logMsg:logMsg, seatName:seatName,

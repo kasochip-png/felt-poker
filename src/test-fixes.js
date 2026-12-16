@@ -93,4 +93,14 @@ ok(why('Ah Kh 5h 9c 9d','Qh 2c','Jh 3c')==='Same pair: Queen kicker beats Jack' 
 ok(why('Ah 8h 5h 2h Td','Kh 4c','Qh Jc')==='King-high Flush beats Queen-high Flush', 'why: flush high card: '+why('Ah 8h 5h 2h Td','Kh 4c','Qh Jc'));
 ok(why('9s 9d 2c 7h Kd','Ks Kc','9h 2d')==='Kings full beats Nines full', 'why: full houses: '+why('9s 9d 2c 7h Kd','Ks Kc','9h 2d'));
 ok(FE.whyWins(5, 5)==='' && FE.whyWins(1, 5)==='', 'why: ties and wrong order give nothing');
+// idea #57: outs helper
+(function(){ var o;
+  o = FE.outsHelp(H('Ah Kh'), H('2h 7h Qc')); ok(o && o.outs===9 && o.kind==='a flush' && Math.abs(o.pct-0.3497)<0.001, 'outs: nut flush draw is 9 outs, 35% by the river');
+  o = FE.outsHelp(H('9c 8d'), H('7h 6s 2c')); ok(o && o.outs===8 && o.kind==='a straight', 'outs: open-ended straight draw is 8');
+  o = FE.outsHelp(H('9h 8h'), H('7h 6s 2h')); ok(o && o.outs===15 && o.flush===9 && o.straight===6, 'outs: combo draw is 15, cards counted once');
+  o = FE.outsHelp(H('9h 8h'), H('7h 6s 2h Kc')); ok(o && o.outs===15 && Math.abs(o.pct-15/46)<1e-9, 'outs: turn uses one card left');
+  ok(FE.outsHelp(H('Ac 2d'), H('5h 6h 9s'))===null, 'outs: no draw shows nothing');
+  ok(FE.outsHelp(H('Ah Kh'), H('2h 7h Qh'))===null, 'outs: a made flush shows nothing');
+  ok(FE.outsHelp(H('2c 3d'), H('Kh Qh Jh Ts'))===null || FE.outsHelp(H('2c 3d'), H('Kh Qh Jh Ts')).outs===0, 'outs: board-only straights do not count');
+  ok(FE.outsHelp(H('Ah Kh'), H('2h 7h Qc 5d 9s'))===null, 'outs: nothing on the river'); })();
 console.log('FIX CHECKS PASSED: '+pass+' assertions');
