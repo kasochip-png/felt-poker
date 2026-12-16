@@ -123,7 +123,7 @@ var DB=null, USER=null, MY_ID=null, HOLDER='', LOCK_OK=true, CAN_WRITE=true;
 var PROF = {};
 var L = {view:(/[?&]ref=/.test(location.search) && !/#room-/.test(location.hash) ? 'comp' : 'home'), screen:'boot', code:'', room:null, unsub:null, punsub:null, presence:{}, err:'', toast:null, tab:'players',
   modal:null, raise:0, pre:null, preKey:'', preDone:-1, joining:false, createGame:PREF.game||'poker', autoSeatTried:false, loadTimer:null, stale:false};
-var FORM = {welcome:'', code:'', stack:1000, sb:5, bb:10, minBet:10, maxBet:500, ante:10, bots:3, skill:'mixed', listed:true, rebuys:true, h17:false, charlie:false, mercy:false};
+var FORM = {welcome:'', code:'', stack:1000, sb:5, bb:10, minBet:10, maxBet:500, ante:10, bots:3, skill:'mixed', listed:true, rebuys:true, h17:false, charlie:false, mercy:false, sevenDeuce:false};
 
 function nameOf(id){ var p=PROF[id]; return (p && p.name) || 'Player'; }
 function seatLabel(s){ return !s ? 'A player who left' : (s.bot ? s.botName : nameOf(s.id)); }
@@ -582,7 +582,7 @@ function createRoom(tries){
   var settings;
   if(g==='poker'){
     var sb = FE.clamp(parseInt(FORM.sb,10)||5, 1, 100000), bb = FE.clamp(parseInt(FORM.bb,10)||10, sb, 200000);
-    settings = {startingStack:stack, smallBlind:sb, bigBlind:bb, turnSeconds:30, autoDeal:true, botLevel:FORM.skill||'mixed', botRebuy:FORM.rebuys!==false, rebuys:FORM.rebuys!==false, listed:!!FORM.listed, welcome:String(FORM.welcome||'').trim().slice(0,120)};
+    settings = {startingStack:stack, smallBlind:sb, bigBlind:bb, turnSeconds:30, autoDeal:true, botLevel:FORM.skill||'mixed', botRebuy:FORM.rebuys!==false, rebuys:FORM.rebuys!==false, listed:!!FORM.listed, sevenDeuce:!!FORM.sevenDeuce, welcome:String(FORM.welcome||'').trim().slice(0,120)};
   } else if(g==='inbetween'){
     var an = FE.clamp(parseInt(FORM.ante,10)||10, 1, 100000);
     settings = {startingStack:stack, ante:an, turnSeconds:30, autoDeal:true, botLevel:FORM.skill||'mixed', botRebuy:FORM.rebuys!==false, rebuys:FORM.rebuys!==false, listed:!!FORM.listed, mercy:!!FORM.mercy, welcome:String(FORM.welcome||'').trim().slice(0,120)};
@@ -902,7 +902,7 @@ function saveSettings(vals){
   act(function(cur){
     if(cur.hostId!==MY_ID) return {error:'Only the host can change table settings.'};
     var NUM = {startingStack:[50,1000000], smallBlind:[1,100000], bigBlind:[1,200000], ante:[1,100000], minBet:[1,100000], maxBet:[1,1000000], turnSeconds:[10,600], decks:[1,8]},
-        BOOL = {autoDeal:1, listed:1, rebuys:1, botRebuy:1, h17:1, charlie:1}, LEVELS = ['beginner','regular','expert','mixed','pros'];
+        BOOL = {autoDeal:1, listed:1, rebuys:1, botRebuy:1, h17:1, charlie:1, sevenDeuce:1}, LEVELS = ['beginner','regular','expert','mixed','pros'];
     for(var k in vals){
       var v = vals[k];
       if(NUM[k]){ v = parseInt(v,10); if(!isFinite(v)) continue; cur.settings[k] = FE.clamp(v, NUM[k][0], NUM[k][1]); }
@@ -1085,6 +1085,7 @@ function renderLanding(){
       h += '</div>';
       if(window.FELT_WEB) h += '<div class="togs"><label><input type="checkbox" id="rebuysIn"'+(FORM.rebuys?' checked':'')+'> <b>Allow re-buys</b><span>Off = last one standing wins</span></label></div>';
       if(g==='blackjack') h += '<div class="togs"><label><input type="checkbox" data-tog="h17"'+(FORM.h17?' checked':'')+'> <b>Dealer hits soft 17</b><span>Vegas Strip rule. Off = dealer stands on all 17s</span></label><label><input type="checkbox" data-tog="charlie"'+(FORM.charlie?' checked':'')+'> <b>6-Card Charlie</b><span>Six cards without busting wins</span></label></div>';
+      if(g==='poker') h += '<div class="togs"><label><input type="checkbox" data-tog="sevenDeuce"'+(FORM.sevenDeuce?' checked':'')+'> <b>7-2 game</b><span>Win a pot with 7-2 offsuit and everyone else in the hand pays you one big blind</span></label></div>';
       if(g==='inbetween') h += '<div class="togs"><label><input type="checkbox" data-tog="mercy"'+(FORM.mercy?' checked':'')+'> <b>Mercy rule</b><span>Hitting a post costs your bet, not double</span></label></div>';
       h += '<div class="fld"><label for="f_welcome">Welcome note (optional)</label><input id="f_welcome" data-f="welcome" maxlength="120" placeholder="Friendly game, no slow rolls" value="'+esc(FORM.welcome||'')+'"></div>';
       h += '</details>';
@@ -2200,6 +2201,7 @@ function renderModal(room){
       h += '<div class="fld"><label for="s_autoDeal">Auto-deal</label><select id="s_autoDeal" data-s="autoDeal"><option value="1"'+(st.autoDeal!==false?' selected':'')+'>On</option><option value="0"'+(st.autoDeal===false?' selected':'')+'>Off</option></select></div>';
       function onoff(k, label, on, off){ return '<div class="fld"><label for="s_'+k+'">'+label+'</label><select id="s_'+k+'" data-s="'+k+'"><option value="1"'+(st[k]?' selected':'')+'>'+on+'</option><option value="0"'+(!st[k]?' selected':'')+'>'+off+'</option></select></div>'; }
       if(room.game==='blackjack') h += onoff('h17','Soft 17','Dealer hits','Dealer stands') + onoff('charlie','6-Card Charlie','On','Off');
+      if(room.game==='poker') h += onoff('sevenDeuce','7-2 game','On','Off');
       h += '<div class="fld" style="grid-column:1/-1"><label for="s_welcome">Welcome note</label><input id="s_welcome" data-s="welcome" maxlength="120" placeholder="Shown to friends when they join" value="'+esc(st.welcome||'')+'"></div>';
       h += '</div><button class="btn gold wide" data-a="savesettings">Save table settings</button>';
       h += '<div style="font-size:13px;color:var(--dim);margin:12px 0 6px">Set every bot at the table to one level now (or tap a bot’s skill badge to change just that bot):</div><div class="skrow">'+['beginner','regular','expert','mixed'].map(function(k){ return '<button class="btn ghost" data-a="allskill" data-k="'+k+'">'+(k==='mixed'?'Mixed':SKILL_TXT[k])+'</button>'; }).join('')+'</div>';
@@ -2279,7 +2281,7 @@ function onClick(e){
     case 'leavefree': leave('free'); break;
     case 'savesettings': {
       var vals = {};
-      document.querySelectorAll('[data-s]').forEach(function(x){ var k=x.getAttribute('data-s'); if(k==='botLevel'||k==='welcome') vals[k]=x.value; else if(k==='autoDeal'||k==='listed'||k==='rebuys'||k==='h17'||k==='charlie') vals[k]=x.value==='1'; else if(String(x.value).trim()!=='') vals[k]=parseInt(x.value,10); });   // an empty box keeps the old value
+      document.querySelectorAll('[data-s]').forEach(function(x){ var k=x.getAttribute('data-s'); if(k==='botLevel'||k==='welcome') vals[k]=x.value; else if(k==='autoDeal'||k==='listed'||k==='rebuys'||k==='h17'||k==='charlie'||k==='sevenDeuce') vals[k]=x.value==='1'; else if(String(x.value).trim()!=='') vals[k]=parseInt(x.value,10); });   // an empty box keeps the old value
       saveSettings(vals); break;
     }
   }
