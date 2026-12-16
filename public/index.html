@@ -1474,6 +1474,9 @@ html.grabbing,html.grabbing *{cursor:grabbing!important;user-select:none}
 
 /* with 3D chips on the table you size bets by pushing chips; the slider goes away (quick buttons stay) */
 html.chips3d #dock .slider, html.chips3d #dock .ibslide{display:none}
+.modal.m-slots:has(.rl3d){pointer-events:none;background:none!important;backdrop-filter:none;-webkit-backdrop-filter:none;animation:none;justify-content:flex-end;align-items:flex-end}
+.modal.m-slots:has(.rl3d) .box{pointer-events:auto;width:min(330px,34vw)!important;max-width:min(330px,34vw)!important;margin:0 12px 12px 0;padding:14px 16px;background:rgba(14,12,10,.9)}
+.modal.m-slots:has(.rl3d) .sbets{flex-wrap:wrap}
 /* ===== new casino games (games-ui.js) ===== */
 .m-ng .box{max-width:780px;padding:18px 20px 16px;background:radial-gradient(120% 70% at 50% 0%,#1b2638 0%,#0d1420 55%,#080c13 100%)}
 .ngtop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 30px 12px 0}
@@ -2073,7 +2076,7 @@ html.in3d .dock > .me{background:var(--lx-panel)!important;border:1px solid var(
 <body>
 <div id="app"></div>
 <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js","three/addons/":"/vendor/addons/"}}</script>
-<link rel="modulepreload" href="/casino.js?v=e203098f78">
+<link rel="modulepreload" href="/casino.js?v=4a53fa847a">
 <link rel="modulepreload" href="/vendor/three.module.min.js">
 <link rel="modulepreload" href="/vendor/addons/environments/RoomEnvironment.js">
 <link rel="modulepreload" href="/vendor/addons/geometries/RoundedBoxGeometry.js">
@@ -6834,6 +6837,15 @@ function cRenderModal(){
     if(!SL.fun && luckyOn()) h += '<div class="slucky"><b>LUCKY 10</b> 7s land more often right now · '+luckyLeft()+'</div>';
     else if(!SL.fun && LUCKY.nextAt > Date.now()) h += '<div class="slucky off">Lucky 10 starts in '+Math.max(1, Math.ceil((LUCKY.nextAt - Date.now())/60000))+' min: 7s land more often for 10 minutes every hour</div>';
     var won = SL.res && SL.res.mult>1;   // a single 7 only gives your bet back, so it doesn't light up like a win
+    if(SL.d3){
+      // sitting at the real machine: the reels on the cabinet are the game, this is just the bet card
+      h += '<i class="rldock rl3d"></i>';
+      h += '<div class="rl3bet"><span>Bet <b>'+fmt(SL.bet)+'</b></span><span class="'+(won?'cgold':'')+'">Win <b id="swin">'+(SL.res&&SL.res.win?fmt(SL.res.win):'0')+'</b></span><span>Bank <b>'+fmt(slBank())+'</b></span></div>';
+      h += '<div class="sres" id="sres">'+(SL.spinning ? 'Good luck' : SL.res ? (SL.res.mult>1 ? '<b class="cgold">'+esc(SL.res.name)+'</b> pays '+SL.res.mult+'× your bet' : SL.res.mult===1 ? '<b>'+esc(SL.res.name)+'</b> · your bet back' : 'No win. Pull again?') : 'Pull the lever or press Space. Line up 7s, BARs and suits on the center line.')+'</div>';
+      h += '<div class="sbets">'+[10,50,100,500,1000,5000,10000].map(function(b){ return '<button class="sbet'+(SL.bet===b?' on':'')+'" data-sbet="'+b+'"'+(b>slBank()||SL.spinning?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
+      h += '<div class="cbtns"><button class="btn gold" data-c="pull"'+(SL.spinning||slBank()<SL.bet?' disabled':'')+'>Spin · '+fmt(SL.bet)+'</button><button class="btn ghost" data-c="close">Done</button></div>';
+      h += '<details class="spay"><summary>Payouts (times your bet)</summary><div class="spgrid"><span>'+SL_SYM['7']+SL_SYM['7']+SL_SYM['7']+'</span><b>200×</b><span>'+SL_SYM.B+SL_SYM.B+SL_SYM.B+'</span><b>50×</b><span>Any two '+SL_SYM['7']+'</span><b>12×</b><span>Three of one suit</span><b>8×</b><span>Any two '+SL_SYM.B+'</span><b>3×</b><span>All red or all black</span><b>2×</b><span>One '+SL_SYM['7']+'</span><b>Bet back</b></div></details>';
+    } else {
     h += '<div class="slot'+(SL.spinning?' spinning':'')+(won?' won':'')+'"><div class="smarq">FELT <i>·</i> CLASSIC <i>·</i> 777</div><div class="sreels">';
     for(var r=0;r<3;r++) h += '<div class="sreel" id="sreel'+r+'"><div class="sstrip">'+slotStrip(r)+'</div><i class="sglass"></i></div>';
     h += '<i class="sline"></i></div>';
@@ -6843,6 +6855,7 @@ function cRenderModal(){
     h += '<div class="cbtns"><button class="btn gold" data-c="pull"'+(SL.spinning||slBank()<SL.bet?' disabled':'')+'>Spin · '+fmt(SL.bet)+'</button><button class="btn ghost" data-c="close">Done</button></div>';
     h += '<details class="spay"><summary>Payouts (times your bet)</summary><div class="spgrid"><span>'+SL_SYM['7']+SL_SYM['7']+SL_SYM['7']+'</span><b>200×</b><span>'+SL_SYM.B+SL_SYM.B+SL_SYM.B+'</span><b>50×</b><span>Any two '+SL_SYM['7']+'</span><b>12×</b><span>Three of one suit</span><b>8×</b><span>Any two '+SL_SYM.B+'</span><b>3×</b><span>All red or all black</span><b>2×</b><span>One '+SL_SYM['7']+'</span><b>Bet back</b></div></details>';
     h += '<p class="fine">'+(SL.fun?'Fun chips '+fmt(slBank())+(slBank()<10?' · <a href="#" data-c="funrefill">get 5,000 more</a>':'')+'. Nothing real to win or lose.':'Chips only, just for fun. Press Space to spin.')+'</p>';
+    }
   } else if(m==='invite'){
     var R = (CP.me && CP.me.refer) || {bonus:2500, welcome:1500, hands:5, count:0, earned:0, max:50};
     var MI = (window.FELT_SHOP && FELT_SHOP.REF_MILES) || [], nx = MI.filter(function(x){ return x.n > R.count; })[0];
@@ -7034,6 +7047,7 @@ function slCount(v){
   (function f(t){ var k = Math.min(1, (t-t0)/d); el.textContent = fmt(Math.round(v*(1-Math.pow(1-k,3)))); if(k<1 && document.body.contains(el)) requestAnimationFrame(f); })(t0);
 }
 document.addEventListener('keydown', function(e){ if(e.code==='Space' && CP.modal==='slots' && !SL.spinning && !/INPUT|TEXTAREA/.test((e.target||{}).tagName||'')){ e.preventDefault(); slotPull(); } });
+addEventListener('felt:lever', function(){ if(CP.modal==='slots' && SL.d3 && !SL.spinning) slotPull(); });
 function slotPull(){
   if(SL.spinning || slBank()<SL.bet) return;
   SL.spinning = true; SL.res = null; CP.err=''; cRenderModal();
@@ -7043,6 +7057,15 @@ function slotPull(){
   sound('chip');
   (SL.fun ? Promise.resolve((function(){ if(funBank()<SL.bet) throw new Error('Not enough fun chips.'); var reels=[slReel(),slReel(),slReel()], pr=slPay(reels), win=SL.bet*pr[0]; funBank(funBank()-SL.bet+win); return {reels:reels, win:win, mult:pr[0], name:pr[1], bank:funBank()}; })()) : cCall('comp.slot', {bet:SL.bet})).then(function(res){
     if(CP.me) CP.me.player.bank = res.bank - res.win;
+    var fin = function(){
+      SL.spinning = false; SL.cur = res.reels; SL.res = res; if(res.lucky) luckySet(res.lucky);
+      if(CP.me) CP.me.player.bank = res.bank;
+      cRenderModal();
+      if(res.mult>1){ sound('win'); slCount(res.win); if(res.mult>=50 && typeof cinema==='function') cinema(res.name, '+'+fmt(res.win)+' chips', 3); }
+      if(!SL.fun) cCall('comp.me').then(cGotMe).catch(function(){});
+    };
+    var C3 = window.FELT_CASINO;
+    if(SL.d3 && C3 && C3.slotSpin){ var tk = 0, ti = setInterval(function(){ sound('card'); if(++tk>=3) clearInterval(ti); }, 700); C3.slotSpin(res.reels).then(fin, fin); return; }
     strips.forEach(function(el, r){
       if(!el) return;
       var n = (lite ? 8 : 18) + r*(lite ? 3 : 7), h = '';
@@ -7103,7 +7126,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('/casino.js?v=e203098f78').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('/casino.js?v=4a53fa847a').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -7118,7 +7141,7 @@ function room3d(room){
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
     try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: !czLite(), onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=e203098f78').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=4a53fa847a').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 // Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
 function room3dLive(room){
@@ -7454,7 +7477,7 @@ function czPick(ud){
   if(ud.kind==='gifts'){ CZ.gift = null; CP.err=''; CP.modal='gifts'; cRenderModal(); czHint(); czGiftArt(); return; }
   if(ud.kind==='wheel'){ CZ.sheet='wheel'; CP.spin=null; czRender(); return; }
   if(ud.kind==='shop'){ czShop(); return; }
-  if(ud.game==='slots'){ CZ.sheet=null; SL.fun=false; SL.res=null; CP.modal='slots'; CP.err=''; cRenderModal(); czHint(); return; }
+  if(ud.game==='slots'){ CZ.sheet=null; SL.fun=false; SL.res=null; var Cs = window.FELT_CASINO; SL.d3 = !!(Cs && Cs.slotFocus && Cs.slotFocus(ud)); CP.modal='slots'; CP.err=''; cRenderModal(); czHint(); return; }
   if(ud.game==='craps'){ CZ.sheet=null; crOpen(false); czHint(); return; }
   if(ud.kind==='ng'){ ngOpen(ud.game, ud.theme); return; }
   if(ud.game==='roulette'){ CZ.sheet=null; RLT.fun=false; RLT.res=null; var C3 = window.FELT_CASINO; RLT.dock = !!(C3 && C3.rlReady && C3.rlFocus(true)); RLT.d3 = !!(RLT.dock && C3.chips && C3.chips.open('roulette', {onBet: rl3dBet, sound: sound})); RLT.board = false; CP.modal='roulette'; CP.err=''; cRenderModal(); czHint(); return; }
@@ -7469,7 +7492,7 @@ function czBack(){
   czRender();
 }
 // cRenderModal calls this when a modal closes while the casino is showing
-function czModalClosed(){ if(CRP.d3){ var Cr = window.FELT_CASINO; if(Cr && Cr.crFocus) Cr.crFocus(false); CRP.d3 = false; } if(RLT.d3){ var Cx = window.FELT_CASINO; if(Cx && Cx.chips) Cx.chips.close(); if(Cx && Cx.rlFocus) Cx.rlFocus(false); } RLT.d3 = false; RLT.dock = false; if(czIsOn() && !CZ.sheet){ var C = window.FELT_CASINO; if(C) C.goHome(); czHint(); } }
+function czModalClosed(){ if(SL.d3){ var Csl = window.FELT_CASINO; if(Csl && Csl.slotFocus) Csl.slotFocus(null); SL.d3 = false; } if(CRP.d3){ var Cr = window.FELT_CASINO; if(Cr && Cr.crFocus) Cr.crFocus(false); CRP.d3 = false; } if(RLT.d3){ var Cx = window.FELT_CASINO; if(Cx && Cx.chips) Cx.chips.close(); if(Cx && Cx.rlFocus) Cx.rlFocus(false); } RLT.d3 = false; RLT.dock = false; if(czIsOn() && !CZ.sheet){ var C = window.FELT_CASINO; if(C) C.goHome(); czHint(); } }
 function czClassic(){ CZ.sheet=null; L.view='home'; var C = window.FELT_CASINO; if(C) C.unmount(); clearTimeout(CZ.liveT); renderLanding(); window.scrollTo(0,0); }
 function czShop(){ CZ.sheet='shop'; CZ.preview = JSON.parse(JSON.stringify(CP.me.look||{})); var C = window.FELT_CASINO; if(C) C.focusShop(true); czRender(); }
 
@@ -8173,8 +8196,9 @@ function whatsNewHTML(){
 /* ---------- update log ("update book") ---------- */
 // 5.0 lands with the Grand Update at midnight CT (06:00 UTC, Monday Dec 14); before that the log still shows 4.11
 var CZ_V5 = Date.now() >= Date.parse('2026-12-14T06:00:00Z') || /[?&]v5=1/.test(location.search);
-var CZ_VER = CZ_V5 ? '5.14' : '4.11';
+var CZ_VER = CZ_V5 ? '5.15' : '4.11';
 var CZ_UPDATES = [
+  ['5.15','Dec 16, 2026','Slots at the real machine',['Walk up to a slot machine and you sit down right at it. The reels on the cabinet are the game now: your spin lands on the real 3D reels.','Grab the red lever to spin (or press Space). The bet card is small and tucked in the corner.','Table name tags hide while you play a game so they don’t hang over the view.']],
   ['5.14','Dec 16, 2026','More natural walking',['Characters now shift their weight from foot to foot as they walk and lean into turns, so walking, backing up and strafing look smoother.','Arms and legs are a little sturdier.','Hold’em and In-Between drop the bet slider: push chips onto the felt, or tap a quick bet like Half pot and watch those chips slide out in front of you.']],
   ['5.13','Dec 16, 2026','A casino that makes sense',['The floor is laid out like a real resort casino now: the poker pit sits around the bar in the middle, blackjack, roulette and craps share the Table Games room on the left, slots fill the right side, and baccarat and sic bo are in the Luck Room.','Wooden archways name every room, and a glowing amber river runs overhead along the main walkway, so you can follow it around the floor.','The race track is rebuilt and closer to the window: galloping horses with jockeys, a packed grandstand, a FELT DOWNS flower garden, a starting gate and a winner\'s circle. Press R (or the button) during a race to watch from the rail.','The Sky Run is rebuilt: climb chip towers, cross a bridge of sliding cards, ride spinning roulette wheels and floating dice to the summit. A gold marker shows your next jump, and the summit sets off fireworks.']],
   ['5.12','Dec 16, 2026','Every table game with real chips',['At a blackjack table your chips now sit in front of you as 3D stacks. Drag a chip into your betting circle to bet, or tap a stack and then tap the circle. Grab a chip out of the circle to take it back.','In Hold’em your stack sits along the rail. On your turn, push chips forward onto the felt to size your bet or raise, then press Bet or Raise and they slide into the pot.','In-Between works the same way: push chips toward the cards to size your bet. Win and the dealer pays you right beside it. Side seats now face the table properly.','Craps too: walk up to the craps table and the camera leans over the layout. Your stacks sit on the rail. Drag chips onto the Pass Line, the Field, Six, Eight, the hardways or the center bets, roll, and watch the dealer sweep or pay each bet. Yo, Horn and C & E are under More bets.','Your bet stays on the felt in front of you while the hand plays out.']],

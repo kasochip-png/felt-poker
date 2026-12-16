@@ -271,6 +271,15 @@ function cRenderModal(){
     if(!SL.fun && luckyOn()) h += '<div class="slucky"><b>LUCKY 10</b> 7s land more often right now · '+luckyLeft()+'</div>';
     else if(!SL.fun && LUCKY.nextAt > Date.now()) h += '<div class="slucky off">Lucky 10 starts in '+Math.max(1, Math.ceil((LUCKY.nextAt - Date.now())/60000))+' min: 7s land more often for 10 minutes every hour</div>';
     var won = SL.res && SL.res.mult>1;   // a single 7 only gives your bet back, so it doesn't light up like a win
+    if(SL.d3){
+      // sitting at the real machine: the reels on the cabinet are the game, this is just the bet card
+      h += '<i class="rldock rl3d"></i>';
+      h += '<div class="rl3bet"><span>Bet <b>'+fmt(SL.bet)+'</b></span><span class="'+(won?'cgold':'')+'">Win <b id="swin">'+(SL.res&&SL.res.win?fmt(SL.res.win):'0')+'</b></span><span>Bank <b>'+fmt(slBank())+'</b></span></div>';
+      h += '<div class="sres" id="sres">'+(SL.spinning ? 'Good luck' : SL.res ? (SL.res.mult>1 ? '<b class="cgold">'+esc(SL.res.name)+'</b> pays '+SL.res.mult+'× your bet' : SL.res.mult===1 ? '<b>'+esc(SL.res.name)+'</b> · your bet back' : 'No win. Pull again?') : 'Pull the lever or press Space. Line up 7s, BARs and suits on the center line.')+'</div>';
+      h += '<div class="sbets">'+[10,50,100,500,1000,5000,10000].map(function(b){ return '<button class="sbet'+(SL.bet===b?' on':'')+'" data-sbet="'+b+'"'+(b>slBank()||SL.spinning?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
+      h += '<div class="cbtns"><button class="btn gold" data-c="pull"'+(SL.spinning||slBank()<SL.bet?' disabled':'')+'>Spin · '+fmt(SL.bet)+'</button><button class="btn ghost" data-c="close">Done</button></div>';
+      h += '<details class="spay"><summary>Payouts (times your bet)</summary><div class="spgrid"><span>'+SL_SYM['7']+SL_SYM['7']+SL_SYM['7']+'</span><b>200×</b><span>'+SL_SYM.B+SL_SYM.B+SL_SYM.B+'</span><b>50×</b><span>Any two '+SL_SYM['7']+'</span><b>12×</b><span>Three of one suit</span><b>8×</b><span>Any two '+SL_SYM.B+'</span><b>3×</b><span>All red or all black</span><b>2×</b><span>One '+SL_SYM['7']+'</span><b>Bet back</b></div></details>';
+    } else {
     h += '<div class="slot'+(SL.spinning?' spinning':'')+(won?' won':'')+'"><div class="smarq">FELT <i>·</i> CLASSIC <i>·</i> 777</div><div class="sreels">';
     for(var r=0;r<3;r++) h += '<div class="sreel" id="sreel'+r+'"><div class="sstrip">'+slotStrip(r)+'</div><i class="sglass"></i></div>';
     h += '<i class="sline"></i></div>';
@@ -280,6 +289,7 @@ function cRenderModal(){
     h += '<div class="cbtns"><button class="btn gold" data-c="pull"'+(SL.spinning||slBank()<SL.bet?' disabled':'')+'>Spin · '+fmt(SL.bet)+'</button><button class="btn ghost" data-c="close">Done</button></div>';
     h += '<details class="spay"><summary>Payouts (times your bet)</summary><div class="spgrid"><span>'+SL_SYM['7']+SL_SYM['7']+SL_SYM['7']+'</span><b>200×</b><span>'+SL_SYM.B+SL_SYM.B+SL_SYM.B+'</span><b>50×</b><span>Any two '+SL_SYM['7']+'</span><b>12×</b><span>Three of one suit</span><b>8×</b><span>Any two '+SL_SYM.B+'</span><b>3×</b><span>All red or all black</span><b>2×</b><span>One '+SL_SYM['7']+'</span><b>Bet back</b></div></details>';
     h += '<p class="fine">'+(SL.fun?'Fun chips '+fmt(slBank())+(slBank()<10?' · <a href="#" data-c="funrefill">get 5,000 more</a>':'')+'. Nothing real to win or lose.':'Chips only, just for fun. Press Space to spin.')+'</p>';
+    }
   } else if(m==='invite'){
     var R = (CP.me && CP.me.refer) || {bonus:2500, welcome:1500, hands:5, count:0, earned:0, max:50};
     var MI = (window.FELT_SHOP && FELT_SHOP.REF_MILES) || [], nx = MI.filter(function(x){ return x.n > R.count; })[0];
@@ -471,6 +481,7 @@ function slCount(v){
   (function f(t){ var k = Math.min(1, (t-t0)/d); el.textContent = fmt(Math.round(v*(1-Math.pow(1-k,3)))); if(k<1 && document.body.contains(el)) requestAnimationFrame(f); })(t0);
 }
 document.addEventListener('keydown', function(e){ if(e.code==='Space' && CP.modal==='slots' && !SL.spinning && !/INPUT|TEXTAREA/.test((e.target||{}).tagName||'')){ e.preventDefault(); slotPull(); } });
+addEventListener('felt:lever', function(){ if(CP.modal==='slots' && SL.d3 && !SL.spinning) slotPull(); });
 function slotPull(){
   if(SL.spinning || slBank()<SL.bet) return;
   SL.spinning = true; SL.res = null; CP.err=''; cRenderModal();
@@ -480,6 +491,15 @@ function slotPull(){
   sound('chip');
   (SL.fun ? Promise.resolve((function(){ if(funBank()<SL.bet) throw new Error('Not enough fun chips.'); var reels=[slReel(),slReel(),slReel()], pr=slPay(reels), win=SL.bet*pr[0]; funBank(funBank()-SL.bet+win); return {reels:reels, win:win, mult:pr[0], name:pr[1], bank:funBank()}; })()) : cCall('comp.slot', {bet:SL.bet})).then(function(res){
     if(CP.me) CP.me.player.bank = res.bank - res.win;
+    var fin = function(){
+      SL.spinning = false; SL.cur = res.reels; SL.res = res; if(res.lucky) luckySet(res.lucky);
+      if(CP.me) CP.me.player.bank = res.bank;
+      cRenderModal();
+      if(res.mult>1){ sound('win'); slCount(res.win); if(res.mult>=50 && typeof cinema==='function') cinema(res.name, '+'+fmt(res.win)+' chips', 3); }
+      if(!SL.fun) cCall('comp.me').then(cGotMe).catch(function(){});
+    };
+    var C3 = window.FELT_CASINO;
+    if(SL.d3 && C3 && C3.slotSpin){ var tk = 0, ti = setInterval(function(){ sound('card'); if(++tk>=3) clearInterval(ti); }, 700); C3.slotSpin(res.reels).then(fin, fin); return; }
     strips.forEach(function(el, r){
       if(!el) return;
       var n = (lite ? 8 : 18) + r*(lite ? 3 : 7), h = '';

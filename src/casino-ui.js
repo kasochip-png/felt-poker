@@ -387,7 +387,7 @@ function czPick(ud){
   if(ud.kind==='gifts'){ CZ.gift = null; CP.err=''; CP.modal='gifts'; cRenderModal(); czHint(); czGiftArt(); return; }
   if(ud.kind==='wheel'){ CZ.sheet='wheel'; CP.spin=null; czRender(); return; }
   if(ud.kind==='shop'){ czShop(); return; }
-  if(ud.game==='slots'){ CZ.sheet=null; SL.fun=false; SL.res=null; CP.modal='slots'; CP.err=''; cRenderModal(); czHint(); return; }
+  if(ud.game==='slots'){ CZ.sheet=null; SL.fun=false; SL.res=null; var Cs = window.FELT_CASINO; SL.d3 = !!(Cs && Cs.slotFocus && Cs.slotFocus(ud)); CP.modal='slots'; CP.err=''; cRenderModal(); czHint(); return; }
   if(ud.game==='craps'){ CZ.sheet=null; crOpen(false); czHint(); return; }
   if(ud.kind==='ng'){ ngOpen(ud.game, ud.theme); return; }
   if(ud.game==='roulette'){ CZ.sheet=null; RLT.fun=false; RLT.res=null; var C3 = window.FELT_CASINO; RLT.dock = !!(C3 && C3.rlReady && C3.rlFocus(true)); RLT.d3 = !!(RLT.dock && C3.chips && C3.chips.open('roulette', {onBet: rl3dBet, sound: sound})); RLT.board = false; CP.modal='roulette'; CP.err=''; cRenderModal(); czHint(); return; }
@@ -402,7 +402,7 @@ function czBack(){
   czRender();
 }
 // cRenderModal calls this when a modal closes while the casino is showing
-function czModalClosed(){ if(CRP.d3){ var Cr = window.FELT_CASINO; if(Cr && Cr.crFocus) Cr.crFocus(false); CRP.d3 = false; } if(RLT.d3){ var Cx = window.FELT_CASINO; if(Cx && Cx.chips) Cx.chips.close(); if(Cx && Cx.rlFocus) Cx.rlFocus(false); } RLT.d3 = false; RLT.dock = false; if(czIsOn() && !CZ.sheet){ var C = window.FELT_CASINO; if(C) C.goHome(); czHint(); } }
+function czModalClosed(){ if(SL.d3){ var Csl = window.FELT_CASINO; if(Csl && Csl.slotFocus) Csl.slotFocus(null); SL.d3 = false; } if(CRP.d3){ var Cr = window.FELT_CASINO; if(Cr && Cr.crFocus) Cr.crFocus(false); CRP.d3 = false; } if(RLT.d3){ var Cx = window.FELT_CASINO; if(Cx && Cx.chips) Cx.chips.close(); if(Cx && Cx.rlFocus) Cx.rlFocus(false); } RLT.d3 = false; RLT.dock = false; if(czIsOn() && !CZ.sheet){ var C = window.FELT_CASINO; if(C) C.goHome(); czHint(); } }
 function czClassic(){ CZ.sheet=null; L.view='home'; var C = window.FELT_CASINO; if(C) C.unmount(); clearTimeout(CZ.liveT); renderLanding(); window.scrollTo(0,0); }
 function czShop(){ CZ.sheet='shop'; CZ.preview = JSON.parse(JSON.stringify(CP.me.look||{})); var C = window.FELT_CASINO; if(C) C.focusShop(true); czRender(); }
 
@@ -1106,8 +1106,9 @@ function whatsNewHTML(){
 /* ---------- update log ("update book") ---------- */
 // 5.0 lands with the Grand Update at midnight CT (06:00 UTC, Monday Dec 14); before that the log still shows 4.11
 var CZ_V5 = Date.now() >= Date.parse('2026-12-14T06:00:00Z') || /[?&]v5=1/.test(location.search);
-var CZ_VER = CZ_V5 ? '5.14' : '4.11';
+var CZ_VER = CZ_V5 ? '5.15' : '4.11';
 var CZ_UPDATES = [
+  ['5.15','Dec 16, 2026','Slots at the real machine',['Walk up to a slot machine and you sit down right at it. The reels on the cabinet are the game now: your spin lands on the real 3D reels.','Grab the red lever to spin (or press Space). The bet card is small and tucked in the corner.','Table name tags hide while you play a game so they don’t hang over the view.']],
   ['5.14','Dec 16, 2026','More natural walking',['Characters now shift their weight from foot to foot as they walk and lean into turns, so walking, backing up and strafing look smoother.','Arms and legs are a little sturdier.','Hold’em and In-Between drop the bet slider: push chips onto the felt, or tap a quick bet like Half pot and watch those chips slide out in front of you.']],
   ['5.13','Dec 16, 2026','A casino that makes sense',['The floor is laid out like a real resort casino now: the poker pit sits around the bar in the middle, blackjack, roulette and craps share the Table Games room on the left, slots fill the right side, and baccarat and sic bo are in the Luck Room.','Wooden archways name every room, and a glowing amber river runs overhead along the main walkway, so you can follow it around the floor.','The race track is rebuilt and closer to the window: galloping horses with jockeys, a packed grandstand, a FELT DOWNS flower garden, a starting gate and a winner\'s circle. Press R (or the button) during a race to watch from the rail.','The Sky Run is rebuilt: climb chip towers, cross a bridge of sliding cards, ride spinning roulette wheels and floating dice to the summit. A gold marker shows your next jump, and the summit sets off fireworks.']],
   ['5.12','Dec 16, 2026','Every table game with real chips',['At a blackjack table your chips now sit in front of you as 3D stacks. Drag a chip into your betting circle to bet, or tap a stack and then tap the circle. Grab a chip out of the circle to take it back.','In Hold’em your stack sits along the rail. On your turn, push chips forward onto the felt to size your bet or raise, then press Bet or Raise and they slide into the pot.','In-Between works the same way: push chips toward the cards to size your bet. Win and the dealer pays you right beside it. Side seats now face the table properly.','Craps too: walk up to the craps table and the camera leans over the layout. Your stacks sit on the rail. Drag chips onto the Pass Line, the Field, Six, Eight, the hardways or the center bets, roll, and watch the dealer sweep or pay each bet. Yo, Horn and C & E are under More bets.','Your bet stays on the felt in front of you while the hand plays out.']],

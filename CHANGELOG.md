@@ -2,6 +2,9 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.15 · Slots at the real machine (Dec 16, 2026)
+- casino.js slotFocus(ud)/slotSpin3D: camera at the nearest machine of the picked bank, attract mode held; slotBank exposes userData.slot3d {hold, spin(i, ks, cb), pull, lever}; symbols map S/H/D/C/B/7 to strip slots (k centred at (k + .5) * step). Lever is a dyn pivot group (red knob), click it to spin (felt:lever event). comp-ui SL.d3 slim bet card. focusTags hides table name tags during roulette/craps/slots focus. Test: node e2e/slots3d.js.
+
 ## v5.14 · More natural walking (Dec 16, 2026)
 - people.js stepPeople: side-to-side weight shift over the planted foot (body roll + pelvis counter-roll) and a lean into turns from the yaw rate, both faded by the walk blend; RIG legR 0.095, armR 0.076.
 - html.chips3d hides the poker/IB slider while 3D chips are on; quick-bet buttons place the chips on the felt (ui.js chips3dShow).
