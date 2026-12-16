@@ -1537,3 +1537,5 @@ html.lite .seat.hot::before{animation:none}
 @keyframes ptpeel{0%{transform:none}30%{transform:rotate(-2deg) translateX(4%) scaleY(1.04)}100%{transform:translate(115%,-30%) rotate(18deg);opacity:0}}
 .ptpay{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;margin-top:8px;font-size:11px;font-weight:700}
 .czlimnow{text-align:center;margin:6px 0 10px}.czlimrow{display:flex;gap:8px;margin:6px 0 10px}.czlimrow input{flex:1;min-width:0}
+.lookcode{display:flex;gap:6px;margin-top:6px}
+.lookcode input{flex:1;min-width:0;letter-spacing:.06em}
