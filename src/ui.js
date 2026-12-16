@@ -1292,6 +1292,15 @@ function seatScreen(room, i){
   return bjSeatPos(i, room);
 }
 // idea #187: players you mute (just for you, saved on this device): their chat, speech bubbles, reactions and throws are hidden
+/* idea #54: private colour tags on other players, kept on this device only */
+var PTAGS = [['station','Calling station','#2f7fd1'],['maniac','Maniac','#d64545'],['nit','Nit','#6f7680'],['shark','Shark','#8a4fd6'],['fish','Fish','#22a06b']];
+function pTagOf(id){ var k = id && PREF.ptags && PREF.ptags[id]; return k ? PTAGS.filter(function(t){ return t[0]===k; })[0] || null : null; }
+function pTagHTML(s){ if(!s || s.bot || s.id===MY_ID) return ''; var t = pTagOf(s.id); return t ? '<i class="ptag" style="background:'+t[2]+'" title="Your private note">'+t[1]+'</i>' : ''; }
+document.addEventListener('change', function(e){
+  var el = e.target; if(!el || !el.getAttribute || !el.hasAttribute('data-ptag')) return;
+  var id = el.getAttribute('data-ptag'), v = el.value; PREF.ptags = PREF.ptags || {};
+  if(v) PREF.ptags[id] = v; else delete PREF.ptags[id]; savePref(); render();
+});
 function isMuted(id){ return !!(id && PREF.muted && PREF.muted[id]); }
 function fxLayer(room){
   var fx = room.fx||[], h = '', t = now();
@@ -1642,7 +1651,7 @@ function bjStage(room){
       });
       h += '</div>';
     }
-    h += '<div class="pod">'+avatar(s)+'<div class="who"><div class="nm">'+(isMe?'You':esc(seatLabel(s)))+'</div><div class="stk">'+fmt(s.stack)+'</div></div>'+skillBadge(room, s, i);
+    h += '<div class="pod">'+avatar(s)+'<div class="who"><div class="nm">'+(isMe?'You':esc(seatLabel(s)))+'</div>'+pTagHTML(s)+'<div class="stk">'+fmt(s.stack)+'</div></div>'+skillBadge(room, s, i);
     if(turn && !(s.bot||s.away)){ var te=turnElapsed(room), tot=(room.settings.turnSeconds||30)*1000; h += '<div class="tbar"><i style="animation-duration:'+tot+'ms;animation-delay:'+Math.round(-te)+'ms"></i></div>'; }
     h += '</div>';
     var tag = seatTag(room, s, i); if(tag) h += '<div class="tag">'+esc(tag)+'</div>';
@@ -2001,7 +2010,7 @@ function ibStage(room){
     var turn = ib && ib.seat===i && room.phase==='turn', won = ib && ib.seat===i && room.phase==='reveal' && (ib.outcome==='win'||ib.outcome==='jackpot');
     h += '<div data-si="'+i+'" class="seat'+(turn?' turn':'')+(won?' win':'')+(s.sittingOut?' out':'')+'" style="left:'+p.x+'%;top:'+p.y+'%">';
     h += seatBubbles(room, s, i);
-    h += '<div class="pod">'+avatar(s)+'<div class="who"><div class="nm">'+(i===me?'You':esc(seatLabel(s)))+'</div><div class="stk">'+fmt(s.stack)+'</div></div>'+skillBadge(room, s, i);
+    h += '<div class="pod">'+avatar(s)+'<div class="who"><div class="nm">'+(i===me?'You':esc(seatLabel(s)))+'</div>'+pTagHTML(s)+'<div class="stk">'+fmt(s.stack)+'</div></div>'+skillBadge(room, s, i);
     if(turn && !(s.bot||s.away)){ var te=turnElapsed(room), tot=(room.settings.turnSeconds||30)*1000; h += '<div class="tbar"><i style="animation-duration:'+tot+'ms;animation-delay:'+Math.round(-te)+'ms"></i></div>'; }
     h += '</div>';
     var tag = seatTag(room, s, i); if(tag) h += '<div class="tag">'+esc(tag)+'</div>';
@@ -2088,6 +2097,7 @@ function renderSide(room){
     seated.forEach(function(o){
       var s=o.s, net=s.stack-s.buyIn, here = s.bot || isPresent(s.id);
       h += '<div class="p'+(s.id===MY_ID?' you':'')+'">'+avatar(s)+'<div class="info"><div class="nm">'+esc(seatLabel(s))+(s.id===MY_ID?' (you)':'')+(room.hostId===s.id&&!s.bot?' · host':'')+'</div><div class="sub">'+(s.bot&&FE.proOf(s)?'Signature pro':s.bot?({beginner:'Beginner',regular:'Regular',expert:'Expert'}[FE.skillOf(room,s)])+' · '+(FE.BOT_STYLES.filter(function(x){return x.key===s.style;})[0]||{label:'Bot'}).label.toLowerCase()+' bot':(here?'Here now':'Away'))+' · '+fmt(s.stack)+' chips · won '+s.stats.won+'/'+s.stats.hands+'</div></div>';
+      if(!s.bot && s.id!==MY_ID){ var pt = pTagOf(s.id); h += '<select class="ptagsel" data-ptag="'+esc(s.id)+'" title="Private note, only you see it"><option value="">Note…</option>'+PTAGS.map(function(t){ return '<option value="'+t[0]+'"'+(pt&&pt[0]===t[0]?' selected':'')+'>'+t[1]+'</option>'; }).join('')+'</select>'; }
       if(!s.bot && s.id!==MY_ID) h += '<button class="ibtn mutebtn" data-a="mute" data-id="'+esc(s.id)+'" title="'+(isMuted(s.id)?'Show their chat and throws again':'Hide their chat, reactions and throws (just for you)')+'">'+(isMuted(s.id)?'Unmute':'Mute')+'</button>';
       h += '<span class="dot'+(here?'':' off')+'"></span><span class="net '+(net>0?'up':net<0?'dn':'')+'">'+(net>0?'+':net<0?'−':'')+fmt(Math.abs(net))+'</span></div>';
     });
