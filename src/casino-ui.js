@@ -526,6 +526,14 @@ function czSheet(){
     h += '<h3>Report a bug</h3><p class="hint">What happened, and what were you doing? We read every report.</p>'+err;
     h += '<textarea id="czBug" class="czbug" maxlength="1500" rows="6" placeholder="Example: I sat at blackjack table 3 and my cards never showed up."></textarea>';
     h += '<div class="cbtns"><button class="btn gold" data-cz="bugsend"'+(CZ.bugBusy?' disabled':'')+'>'+(CZ.bugBusy?'Sending…':'Send report')+'</button><button class="btn ghost" data-cz="menu">Back to menu</button></div>';
+  } else if(s==='limit'){   // idea #208: self-set daily loss limit (server enforced)
+    var LM = CZ.lim || {}, pendTxt = LM.pend ? (LM.pend.n ? 'Changes to '+fmt(LM.pend.n) : 'Turns off')+' on '+new Date(LM.pend.at).toLocaleString([], {weekday:'short', hour:'numeric', minute:'2-digit'})+'.' : '';
+    h += '<h3>Daily loss limit</h3><p class="hint">Stop yourself from losing more than this many chips in one day (midnight to midnight, Central time). Lowering it works right away. Raising it or turning it off takes 24 hours, so a bad night can’t talk you out of it.</p>'+err;
+    if(LM.n) h += '<p class="czlimnow">Your limit: <b>'+fmt(LM.n)+'</b> · down today: <b>'+fmt(LM.down||0)+'</b> · left today: <b>'+fmt(LM.left==null?LM.n:LM.left)+'</b></p>';
+    else if(CZ.lim) h += '<p class="czlimnow">No limit set.</p>';
+    if(pendTxt) h += '<p class="hint">'+esc(pendTxt)+'</p>';
+    h += '<div class="czlimrow"><input id="czLim" type="number" min="100" step="100" inputmode="numeric" placeholder="e.g. 5000" value="'+(LM.n||'')+'"><button class="btn gold" data-cz="limitsave">Save</button></div>';
+    h += '<div class="cbtns">'+(LM.n?'<button class="btn ghost" data-cz="limitoff">Turn off</button>':'')+'<button class="btn ghost" data-cz="menu">Back to menu</button></div>';
   } else if(s==='theme'){
     h += '<h3>Casino theme</h3><p class="hint">Only changes how the casino looks for you.</p>'+czThemeGrid();
   }
@@ -568,6 +576,7 @@ function czMenuHTML(){
   h += lxRow('data-cz="sound"', ICO.bolt, 'Sound', null, '<span class="lx-val"><i class="lx-sw'+(PREF.sound?' on':'')+'"></i></span>');
   h += lxRow('data-cz="board"', ICO.book, 'Notice board', 'v'+CZ_VER+' · '+esc((CZ_V5?CZ_UPDATES[0]:CZ_UPDATES[1])[2]), czUpdNew()?'<span class="lx-val"><i class="czdot in"></i>'+LX_CHEV+'</span>':null);
   h += lxRow('data-c="cardgames"', ICO.cards, 'More casino games', 'Casino War, Red Dog, Three Card Poker, Pai Gow and more', null, 'lx-hot');
+  if(CP.me) h += lxRow('data-cz="limit"', ICO.lock, 'Daily loss limit', CZ.lim && CZ.lim.n ? fmt(CZ.lim.n)+' chips a day' : 'Stop yourself after losing a set amount');
   h += lxRow('data-c="train"', ICO.cards, 'Practice', 'Card counting, who wins, opening chart · free');
   h += lxRow('data-cz="classic"', ICO.cards, 'Classic FELT', 'Casual tables with free chips and room codes');
   h += lxRow('data-fb="open"', ICO.book, 'Report a bug or suggest a change', 'Add a screenshot so we can see it');
@@ -774,6 +783,9 @@ document.addEventListener('click', function(e){
   if(c==='fnx'){ CZFN = null; czFnPaint(); return; }
   if(c==='menu'){ if(CZ.sheet==='shop') czBack(); CZ.sheet = CZ.sheet==='menu' ? null : 'menu'; czRender(); return; }
   if(c==='theme'){ CZ.sheet='theme'; czRender(); return; }
+  if(c==='limit'){ CZ.sheet='limit'; CP.err=''; czRender(); cCall('comp.limit', {}).then(function(r){ CZ.lim = r; czSheet(); }).catch(function(){}); return; }
+  if(c==='limitsave' || c==='limitoff'){ var lv = c==='limitoff' ? 0 : Math.round(+(($('czLim')||{}).value||0)); if(c==='limitsave' && !lv){ CP.err='Type a number of chips, or press Turn off.'; czSheet(); return; }
+    cCall('comp.limit', {set:lv}).then(function(r){ var was = CZ.lim; CZ.lim = r; CP.err=''; czSheet(); toast(r.pend ? 'Saved. That change starts in 24 hours.' : (r.n ? 'Daily limit set to '+fmt(r.n)+' chips.' : 'No daily limit.')); }).catch(function(er){ CP.err = (er && er.message) || 'Could not save. Try again.'; czSheet(); }); return; }
   if(c==='bug'){ CZ.sheet='bug'; CP.err=''; CZ.bugText=''; czRender(); var bt=$('czBug'); if(bt) bt.focus(); return; }
   if(c==='bugsend'){ var bx=$('czBug'), txt = bx ? bx.value : ''; CZ.bugText = txt; if(CZ.bugBusy) return; CZ.bugBusy = true; CP.err=''; czSheet(); var b2=$('czBug'); if(b2) b2.value = txt;
     cCall('comp.bug', { text: txt, where: (location.search||'')+' '+innerWidth+'x'+innerHeight+(CP.modal?' modal:'+CP.modal:''), name: CP.me && CP.me.player ? CP.me.player.name : '' }).then(function(){ CZ.bugBusy=false; CZ.bugText=''; CZ.sheet=null; czRender(); toast('Thanks! Your report was sent.'); })

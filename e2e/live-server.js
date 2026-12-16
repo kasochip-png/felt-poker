@@ -71,7 +71,6 @@ function sio() {
     await sleep(450); r = await b.call('comp.tcp', { act: 'fold' }); ok(r && r.outcome === 'fold' && r.dealer.length === 3 && r.bank === tc1.bank + r.ppWin, 'fold loses the ante and still pays Pair Plus: ' + JSON.stringify(r && { pp: r.ppWin, bank: r.bank }));
     await sleep(450); tc1 = await b.call('comp.tcp', { act: 'deal', ante: 10 }); await sleep(450); r = await b.call('comp.tcp', { act: 'play' });
     ok(r && ['win', 'lose', 'push', 'noqual'].includes(r.outcome) && r.bank === tc1.bank - 10 + r.back, 'play settles Ante and Play: ' + JSON.stringify(r && { o: r.outcome, back: r.back }));
-<<<<<<< HEAD
     await sleep(450); let lr1 = await b.call('comp.lir', { act: 'deal', bet: 10 }); ok(lr1 && lr1.you.length === 3 && lr1.board.length === 0 && lr1.up.join() === 'true,true,true', 'Let It Ride deals three and hides the shared cards');
     await sleep(450); r = await b.call('comp.lir', { act: 'pull' }); ok(r && r.step === 2 && r.board.length === 1 && r.up[0] === false && r.bank === lr1.bank + 10, 'pulling bet 1 gives it back and shows a shared card');
     await sleep(450); r = await b.call('comp.lir', { act: 'ride' }); ok(r && r.done && r.board.length === 2 && r.riding === 2 && r.bank === lr1.bank + 10 + r.back && r.back === (r.mult ? 2 * 10 * (r.mult + 1) : 0), 'riding bets 2 and 3 settle by the pay table: ' + JSON.stringify(r && { n: r.name, back: r.back }));
@@ -87,9 +86,17 @@ function sio() {
     await sleep(450); r = await b.call('comp.paigow', { act: 'deal', bet: 25 }); ok(r && r.error, 'Pai Gow refuses a bet that isn’t on the list');
     await sleep(650); r = await b.call('comp.pulltab', { price: 10 }); ok(r && r.rows && r.rows.length === 5 && r.price === 10 && typeof r.win === 'number', 'pull tab sells a five-window ticket: ' + JSON.stringify(r && { w: r.win, l: r.line }));
     await sleep(650); r = await b.call('comp.pulltab', { price: 7 }); ok(r && r.error, 'pull tabs refuse a price that isn’t on the list');
-=======
     await sleep(1200); r = await b.call('comp.craps', { bets: { buy4: 10, lay10: 20 } }); ok(r && r.state && r.bet === 30 && 'buy4' in r.state && 'lay10' in r.state, 'craps takes Buy and Lay bets: ' + JSON.stringify(r && { s: r.sum, st: r.state && { p: r.state.p, b4: r.state.buy4, l10: r.state.lay10 } }));
->>>>>>> 018bc33 (Craps Buy and Lay bets (#102))
+    // idea #208: daily loss limit (set, raise waits a day, lower is instant, then roulette stops once you're down that much)
+    r = await b.call('comp.limit', { set: 1000 }); ok(r && r.n === 1000 && !r.pend, 'loss limit set at once: ' + JSON.stringify(r));
+    r = await b.call('comp.limit', { set: 5000 }); ok(r && r.n === 1000 && r.pend && r.pend.n === 5000, 'raising the loss limit waits 24 hours');
+    r = await b.call('comp.limit', { set: 100 }); ok(r && r.n === 100 && !r.pend, 'lowering the loss limit works at once and cancels the raise');
+    { let stopped = null, down = 0;
+      for (let k = 0; k < 12 && !stopped; k++) { await sleep(1600); const x = await b.call('comp.roulette', { bets: [{ k: 'n', n: 17, amt: 100 }] }); if (x && x.limit) stopped = x; }
+      ok(stopped && /daily loss limit/.test(stopped.error), 'roulette stops at the daily loss limit: ' + JSON.stringify(stopped && stopped.error));
+      r = await b.call('comp.limit', {}); ok(r && r.left === 0 && r.down >= 100, 'limit shows nothing left today: ' + JSON.stringify(r));
+      await sleep(450); const w = await b.call('comp.war', { act: 'deal', bet: 10 }); ok(w && w.limit, 'other games stop too');
+      r = await b.call('comp.limit', { set: 0 }); ok(r && r.n === 100 && r.pend && r.pend.n === 0, 'turning the limit off waits 24 hours'); }
     b.close(); g.close();
     a.close();
   } catch (e) { ok(false, 'threw ' + e.message); }
