@@ -171,6 +171,21 @@ ok(pn===null || pn===20, 'normal rule: hitting a post costs double ('+pn+')');
   R.cohosts = ['h2']; R.seats[0] = null; FE.applySeatChanges(R, 0);
   ok(R.hostId==='h2' && R.cohosts.length===0, 'the co-host becomes host when the host leaves ('+R.hostId+')');
 })();
+// idea #188: table votes
+(function(){
+  var R = FE.freshRoom('poker','VO','h0','P0',{startingStack:1000, smallBlind:5, bigBlind:10},0);
+  R.seats[1]=FE.newSeat({id:'h1',name:'P1',stack:1000}); R.seats[2]=FE.newSeat({id:'h2',name:'P2',stack:1000}); R.seats[3]=FE.makeBot(R,0);
+  ok(FE.pollStart(R, 'h9', 'blinds', 0).error, 'only seated players start a vote');
+  ok(!FE.pollStart(R, 'h0', 'blinds', 0).error && R.poll.yes.length===1 && !R.poll.done, 'a vote starts with the starter saying yes');
+  ok(FE.pollStart(R, 'h1', 'bot', 10).error, 'one vote at a time');
+  ok(FE.pollVote(R, R.seats[3].id, true, 20).error, 'bots don’t vote');
+  FE.pollVote(R, 'h1', true, 30); ok(R.poll.done && R.poll.passed && R.settings.bigBlind===20 && R.settings.smallBlind===10, '2 of 3 yes doubles the blinds');
+  FE.pollStart(R, 'h2', 'bomb', 100); FE.pollVote(R, 'h0', false, 110); FE.pollVote(R, 'h1', false, 120); ok(R.poll.done && !R.poll.passed && !R.settings.bombEvery, 'two no votes sink it');
+  FE.pollStart(R, 'h2', 'bot', 200); ok(FE.pollVote(R, 'h0', true, 200 + FE.POLL_SECS*1000).error, 'a vote runs out after '+FE.POLL_SECS+' seconds');
+  var n0 = R.seats.filter(Boolean).length; FE.pollStart(R, 'h2', 'bot', 999999); FE.pollVote(R, 'h1', true, 999999); ok(R.seats.filter(Boolean).length===n0+1, 'a passed bot vote adds a bot');
+  var C2 = FE.freshRoom('poker','VC','h0','P0',{comp:true},0); ok(FE.pollStart(C2, 'h0', 'blinds', 0).error, 'no votes on competitive tables');
+  var B = FE.freshRoom('blackjack','VB','h0','P0',{minBet:10,maxBet:500},0); ok(FE.pollStart(B, 'h0', 'blinds', 0).error, 'no blinds vote at blackjack');
+})();
 // idea #81: In-Between double or nothing
 (function(){
   function ibWin(opts){

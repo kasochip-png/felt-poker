@@ -1494,3 +1494,4 @@ html.hidecards .seat.myseat .hole,html.hidecards .me .myhand{filter:blur(9px) br
 .bustrow{display:flex;align-items:center;gap:6px;justify-content:center;flex-wrap:wrap;margin-top:6px}.bustrow>span{font-size:12.5px;font-weight:700;color:var(--gold2)}
 .ibdbl{margin-top:6px}.ibdbl .btn.red{background:#b3261e;color:#fff;border-color:#d84a3f}.ibdbl .btn.blk{background:#1b1b1f;color:#fff;border-color:#55555c}
 .pot.bomb .lbl{background:#7a1d12;color:#ffd9a0;border-color:#e0703a}
+.pollrow{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;padding:4px 8px;border-radius:10px;background:rgba(255,215,120,.12)}.pollrow .ibtn.on{outline:2px solid var(--gold2)}
