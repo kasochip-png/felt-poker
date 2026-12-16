@@ -1148,8 +1148,18 @@ function bjBet(st, i, amount){
   if(amount!==s.bjBet && !s.bot) s.ready=false;   // a changed bet needs Ready again (audit #18)
   if(amount<st.settings.minBet) return {error:'Minimum bet is '+fmt(st.settings.minBet)+'.'};
   if(amount>st.settings.maxBet) return {error:'Maximum bet is '+fmt(st.settings.maxBet)+'.'};
-  if(amount>s.stack) return {error:'Not enough chips.'};
+  if(amount*boxesOf(st, s)>s.stack) return {error:'Not enough chips'+(boxesOf(st, s)>1?' for '+boxesOf(st, s)+' boxes':'')+'.'};
   s.bjBet = amount; return {state:st};
+}
+// idea #72: play up to 3 boxes at once (host rule multiBox, casual tables only). bjBet is the bet on each box.
+function boxesOf(st, s){ return (st.settings && st.settings.multiBox && !st.settings.comp && s && !s.bot) ? Math.max(1, Math.min(3, Math.floor(+s.boxes||1))) : 1; }
+function bjBoxes(st, i, n){
+  if(st.phase!=='betting') return {error:'Betting is closed.'};
+  if(!st.settings.multiBox || st.settings.comp) return {error:'This table plays one box each.'};
+  var s = st.seats[i]; if(!s) return {error:'No seat.'};
+  n = Math.floor(+n); if(!(n>=1 && n<=3)) return {error:'Pick 1 to 3 boxes.'};
+  if(s.bjBet && s.bjBet*n + (s.bjSide||0) > s.stack) return {error:'Not enough chips for '+n+' boxes.'};
+  s.boxes = n; if(!s.bot) s.ready = false; return {state:st};
 }
 // idea #91, Bust bonus: a side bet that the dealer busts, paid by how many cards the dealer's bust hand has.
 // Host option on casual tables only. A dealer Blackjack loses it. With a side bet down, the dealer always plays out.
@@ -1165,7 +1175,7 @@ function bjSide(st, i, amount){
   if(amount===0){ s.bjSide=0; return {state:st}; }
   if(amount<st.settings.minBet) return {error:'The Bust bonus starts at '+fmt(st.settings.minBet)+'.'};
   if(amount>s.bjBet) return {error:'The Bust bonus can’t be more than your main bet.'};
-  if(s.bjBet+amount>s.stack) return {error:'Not enough chips.'};
+  if(s.bjBet*boxesOf(st, s)+amount>s.stack) return {error:'Not enough chips.'};
   s.bjSide = amount; return {state:st};
 }
 // idea #73: table progressive. Host rule prog (casual tables only). Players opt in for a fixed price each round (the table minimum).
@@ -1201,27 +1211,27 @@ function bjAllReady(st){
 function bjDeal(st, now){
   if(st.phase!=='betting') return {error:'Not betting.'};
   // chips on the box count as a bet even if Ready wasn't pressed before the timer ran out (audit #21)
-  var players = idxs(st).filter(function(i){ var s=st.seats[i]; return s && !s.sittingOut && s.bjBet>=st.settings.minBet && s.bjBet<=s.stack && s.bjBet<=st.settings.maxBet; });
+  var players = idxs(st).filter(function(i){ var s=st.seats[i]; return s && !s.sittingOut && s.bjBet>=st.settings.minBet && s.bjBet*boxesOf(st, s)<=s.stack && s.bjBet<=st.settings.maxBet; });
   if(!players.length) return {error:'Nobody has bet yet.'};
   // enough cards for a long round (splits and hits) so the shoe never runs dry mid-round (audit #16)
   if(!st.shoe || st.shoe.length < players.length*8 + 8) bjShuffle(st);
   st.seats.forEach(function(s,i){
     if(!s) return;
     if(players.indexOf(i)<0){ s.hands=[]; return; }
-    s.stack -= s.bjBet; s.lastBet = s.bjBet; s.stats.hands++;
+    var nb = boxesOf(st, s); s.stack -= s.bjBet*nb; s.lastBet = s.bjBet; s.stats.hands++;
     s.bust = null;
     if(s.bjSide>0 && st.settings.bustBonus && !st.settings.comp && s.bjSide<=s.bjBet && s.bjSide<=s.stack){ s.stack -= s.bjSide; s.bust = {bet:s.bjSide}; }
     s.bjSide = 0;
     s.prog = null;
     if(s.progOn && progOk(st) && s.stack>=progPrice(st)){ var pp = progPrice(st); s.stack -= pp; progSeed(st); var add = Math.floor(pp*PROG_CUT); st.progPot += add; st.house = (st.house||0) + (pp - add); s.prog = {bet:pp, pay:0}; }
-    s.hands=[{cards:[], bet:s.bjBet, done:false, doubled:false, split:false, result:null, payout:0}];
+    s.hands=[]; for(var bx=0; bx<nb; bx++) s.hands.push({cards:[], bet:s.bjBet, done:false, doubled:false, split:false, result:null, payout:0, box:bx});
   });
   st.dealer={cards:[], hole:true};
   for(var r=0;r<2;r++){
-    players.forEach(function(i){ st.seats[i].hands[0].cards.push(bjDraw(st)); });
+    players.forEach(function(i){ st.seats[i].hands.forEach(function(hb){ hb.cards.push(bjDraw(st)); }); });
     st.dealer.cards.push(bjDraw(st, r===0));
   }
-  players.forEach(function(i){ var h=st.seats[i].hands[0]; if(isBJ(h.cards)){ h.done=true; h.bj=true; } });
+  players.forEach(function(i){ st.seats[i].hands.forEach(function(h){ if(isBJ(h.cards)){ h.done=true; h.bj=true; } }); });
   players.forEach(function(i){ var z = st.seats[i]; if(!z.prog) return; var hit = progHit(z.hands[0].cards); if(!hit) return;
     var pay = Math.floor((st.progPot||0)*hit.share); st.progPot -= pay; z.stack += pay; z.prog.pay = pay; z.prog.kind = hit.kind; z.stats.best = Math.max(z.stats.best, pay);
     st.lastProg = {round:st.round, seat:i, amount:pay, kind:hit.kind, at:now};
@@ -1249,16 +1259,17 @@ function bjNextTurn(st, fromSeat, now){
   st.phase='dealer'; st.dealer.hole=false; st.rc += hiLo(st.dealer.cards[1]); st.dealerStepAt=now;
   logMsg(st, 'Dealer turns over '+cardStr(st.dealer.cards[1])+' ('+bjValue(st.dealer.cards).total+').');
 }
+function boxHands(s, h){ var b = h.box||0; return s.hands.filter(function(x){ return (x.box||0)===b; }).length; }
 function bjLegal(st, i){
   if(st.phase!=='playing' || st.turn.seat!==i) return null;
   var s = st.seats[i], h = s.hands[st.turn.hand]; if(!h || h.done) return null;
   var two = h.cards.length===2;
   // idea #90: with the host's resplit-aces rule, a split ace that catches another ace may split again (up to 4 hands); it can't be hit
-  if(h.rsaOpen) return {hit:false, stand:true, double:false, split: s.hands.length<4 && s.stack>=h.bet};
+  if(h.rsaOpen) return {hit:false, stand:true, double:false, split: boxHands(s, h)<4 && s.stack>=h.bet};
   return {
     hit:true, stand:true,
     double: two && s.stack>=h.bet && !h.splitAces,
-    split: two && cardVal(h.cards[0])===cardVal(h.cards[1]) && s.hands.length<4 && s.stack>=h.bet && !h.splitAces
+    split: two && cardVal(h.cards[0])===cardVal(h.cards[1]) && boxHands(s, h)<4 && s.stack>=h.bet && !h.splitAces
   };
 }
 function bjAct(st, i, type, now){
@@ -1283,13 +1294,13 @@ function bjAct(st, i, type, now){
     if(!L.split) return {error:'Can’t split now.'};
     s.stack -= h.bet;
     var aces = h.cards[0].r===14;
-    var nh = {cards:[h.cards.pop()], bet:h.bet, done:false, doubled:false, split:true, result:null, payout:0};
+    var nh = {cards:[h.cards.pop()], bet:h.bet, done:false, doubled:false, split:true, result:null, payout:0, box:h.box||0};
     h.split = true;
     h.cards.push(bjDraw(st)); nh.cards.push(bjDraw(st));
     s.hands.splice(hi+1, 0, nh);
     if(h.rsaOpen){ h.rsaOpen=false; }
     if(aces){ h.splitAces=nh.splitAces=true; h.done=nh.done=true;
-      if(st.settings.rsa && !st.settings.comp) [h,nh].forEach(function(x){ if(x.cards[1].r===14 && s.hands.length<4){ x.done=false; x.rsaOpen=true; } }); }
+      if(st.settings.rsa && !st.settings.comp) [h,nh].forEach(function(x){ if(x.cards[1].r===14 && boxHands(s, x)<4){ x.done=false; x.rsaOpen=true; } }); }
     [h,nh].forEach(function(x){ if(!x.done && bjValue(x.cards).total===21) x.done=true; });
     markAction(st,i,'Split',now); logMsg(st, seatName(st,i)+' splits.');
   } else return {error:'Unknown action.'};
@@ -1571,7 +1582,7 @@ return {
   runoutStep:runoutStep, makeCustomBot:makeCustomBot, customStyle:customStyle, pokerTimeout:pokerTimeout, botDecide:botDecide, markAction:markAction,
   botBanter:botBanter, botSay:botSay, rotateBot:rotateBot, bjValue:bjValue, isBJ:isBJ, cardVal:cardVal, bjStartBetting:bjStartBetting, bjBet:bjBet, bjReady:bjReady,
   bjAllReady:bjAllReady, bjDeal:bjDeal, bjAct:bjAct, bjLegal:bjLegal, bjDealerStep:bjDealerStep,
-  bjSettle:bjSettle, bjSide:bjSide, bjProg:bjProg, progHit:progHit, progPrice:progPrice, PROG_SEED:PROG_SEED, PROG_CUT:PROG_CUT, bustMult:bustMult, BUST_PAY_S17:BUST_PAY_S17, BUST_PAY_H17:BUST_PAY_H17, bjTimeout:bjTimeout, bjBotBet:bjBotBet, bjBasic:bjBasic, bjShuffle:bjShuffle
+  bjSettle:bjSettle, bjSide:bjSide, bjProg:bjProg, bjBoxes:bjBoxes, boxesOf:boxesOf, progHit:progHit, progPrice:progPrice, PROG_SEED:PROG_SEED, PROG_CUT:PROG_CUT, bustMult:bustMult, BUST_PAY_S17:BUST_PAY_S17, BUST_PAY_H17:BUST_PAY_H17, bjTimeout:bjTimeout, bjBotBet:bjBotBet, bjBasic:bjBasic, bjShuffle:bjShuffle
 };
 })();
 if(typeof module!=='undefined') module.exports = FE;
