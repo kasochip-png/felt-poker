@@ -23,18 +23,18 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
 
   const ctx1 = await browser.newContext(), A = await page(ctx1);
   const main = await call(A, 'comp.signup', { name: 'Main1', pin: '1234' });
-  ok(main.player && main.player.bank === 10000, 'first account gets 10,000: ' + (main.player && main.player.bank));
+  ok(main.player && main.player.bank === 0, 'first account starts at 0: ' + (main.player && main.player.bank));
   await call(A, 'comp.logout', {});
   const alt = await call(A, 'comp.signup', { name: 'Alt1', pin: '1234' });
-  ok(alt.player && alt.player.bank === 10000, 'second account in the same browser also gets 10,000 (5.7): ' + (alt.player && alt.player.bank));
+  ok(alt.player && alt.player.bank === 0, 'second account starts at 0 too: ' + (alt.player && alt.player.bank));
   // the same browser in a fresh profile (incognito) on the same network while the other account is low: no fresh stack
   const ctxI = await browser.newContext(), I = await page(ctxI);
   const inc = await call(I, 'comp.signup', { name: 'Incog1', pin: '1234' });
-  ok(inc.player && inc.player.bank === 10000, 'incognito account gets 10,000 too: ' + (inc.player && inc.player.bank));
+  ok(inc.player && inc.player.bank === 0, 'incognito account starts at 0: ' + (inc.player && inc.player.bank));
   // a different device (another person on the same network) still gets the full stack
   const ctx2 = await browser.newContext({ viewport: { width: 1366, height: 700 }, screen: { width: 1366, height: 768 }, userAgent: 'Mozilla/5.0 (X11; CrOS x86_64) other-device' }), B = await page(ctx2);
   const fresh = await call(B, 'comp.signup', { name: 'Fresh1', pin: '1234' });
-  ok(fresh.player && fresh.player.bank === 10000, 'a different browser still gets 10,000: ' + (fresh.player && fresh.player.bank));
+  ok(fresh.player && fresh.player.bank === 0, 'a different browser starts at 0: ' + (fresh.player && fresh.player.bank));
 
   // gifts from a brand-new account are refused
   await call(A, 'comp.logout', {}); await call(A, 'comp.login', { name: 'Main1', pin: '1234' });

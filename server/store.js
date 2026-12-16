@@ -4,7 +4,10 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 
-const START_BANK = 10000;   // every new player starts with a big 'stimulus' stack
+const START_BANK = 10000;   // season resets refill to this
+// new accounts start at 0 (Kason, Dec 16): you earn your first chips from daily challenges, the comeback quest,
+// golden chips and the Grand Wheel, so a fresh account is never worth making just for its chips
+const NEW_BANK = Math.max(0, +(process.env.NEW_BANK || 0));
 
 function hashPin(pin, salt) {
   salt = salt || crypto.randomBytes(12).toString('hex');
@@ -54,7 +57,7 @@ function pgStore(url) {
     async create(name, pin) {
       const id = newId(), t = Date.now();
       try {
-        const r = await q('insert into felt_players(id,name,name_key,pin_hash,bank,created_at) values($1,$2,$3,$4,$5,$6) returning *', [id, name, keyOf(name), hashPin(pin), START_BANK, t]);
+        const r = await q('insert into felt_players(id,name,name_key,pin_hash,bank,created_at) values($1,$2,$3,$4,$5,$6) returning *', [id, name, keyOf(name), hashPin(pin), NEW_BANK, t]);
         const tok = newToken(); await q('insert into felt_tokens values($1,$2,$3)', [tok, id, t]);
         return { player: pub(r.rows[0]), token: tok };
       } catch (e) { if (e.code === '23505') return { error: 'taken' }; throw e; }
@@ -147,7 +150,7 @@ function fileStore(file) {
     async bugs(n) { return (D.bugs || []).slice(-n).reverse(); },
     async create(name, pin) {
       if (Object.values(D.players).some(p => p.name_key === keyOf(name))) return { error: 'taken' };
-      const p = { id: newId(), name, name_key: keyOf(name), pin_hash: hashPin(pin), bank: START_BANK, created_at: Date.now(), last_spin: 0, stats: {} };
+      const p = { id: newId(), name, name_key: keyOf(name), pin_hash: hashPin(pin), bank: NEW_BANK, created_at: Date.now(), last_spin: 0, stats: {} };
       D.players[p.id] = p; const tok = newToken(); D.tokens[tok] = p.id; save();
       return { player: pub(p), token: tok };
     },
@@ -208,4 +211,5 @@ module.exports = function makeStore() {
   return fileStore(process.env.BANK_FILE || path.join(__dirname, '..', 'data', 'bank.json'));
 };
 module.exports.START_BANK = START_BANK;
+module.exports.NEW_BANK = NEW_BANK;
 module.exports.seasonStats = seasonStats;

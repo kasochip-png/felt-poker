@@ -80,7 +80,7 @@ function compPanelHTML(){
   if(!window.FELT_WEB) return '<p class="hint">Competitive mode needs the online version.</p>';
   if(CP.err) h += '<div class="err">'+esc(CP.err)+'</div>';
   if(!CP.me){
-    h += '<h2>Competitive</h2><p class="hint">Chips you win stay with you from table to table, so every pot counts. Make a player with a name and PIN to sign in on any device. You start with <b>10,000 chips</b>, and the Grand Wheel gives you more.</p>';
+    h += '<h2>Competitive</h2><p class="hint">Chips you win stay with you from table to table, so every pot counts. Make a player with a name and PIN to sign in on any device. You start at 0 and earn your stack from daily challenges, free mini-games and the Grand Wheel.</p>';
     if(cRef()) h += '<div class="cinv">'+ICO.gift+'<span><b>'+esc(cRef())+'</b> invited you. Create a player and play 10 hands to get a <b>+500</b> chip bonus.</span></div>';
     h += '<form id="cAuth" class="cauth"><div class="fld"><label for="cName">Player name</label><input id="cName" maxlength="16" autocomplete="username" value="'+esc((USER&&USER.name&&USER.name())||'')+'"></div>';
     h += '<div class="fld"><label for="cPin">PIN (4–6 digits)</label><input id="cPin" type="password" inputmode="numeric" maxlength="6" autocomplete="current-password"></div>';
@@ -237,7 +237,7 @@ function cRenderModal(){
   var h = '<div class="modal cmod m-'+m+'" data-cbg="1"><div class="box">';
   var err = CP.err ? '<div class="err">'+esc(CP.err)+'</div>' : '';
   if(m==='auth'){
-    h += '<h3>Sign in to play for keeps</h3><p class="hint">Competitive tables use chips from your saved bank. New players start with 10,000.</p>'+err;
+    h += '<h3>Sign in to play for keeps</h3><p class="hint">Competitive tables use chips from your saved bank. New players start at 0 and earn chips from daily challenges and free mini-games.</p>'+err;
     h += '<form id="cAuthM" class="cauth"><div class="fld"><label for="cName">Player name</label><input id="cName" maxlength="16" value="'+esc((USER&&USER.name&&USER.name())||'')+'"></div><div class="fld"><label for="cPin">PIN (4–6 digits)</label><input id="cPin" type="password" inputmode="numeric" maxlength="6"></div>';
     h += '<div class="cbtns"><button class="btn gold" data-c="signup"'+(CP.busy?' disabled':'')+'>Create player</button><button class="btn ghost" data-c="login" type="button"'+(CP.busy?' disabled':'')+'>Sign in</button></div></form>';
   } else if(m==='buyin' || m==='topup'){

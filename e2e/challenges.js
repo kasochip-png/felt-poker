@@ -19,7 +19,7 @@ function sio() {
   for (let i = 0; i < 60 && !/listening/.test(log); i++) await sleep(100); await sleep(500);
   const a = sio(); await a.ready;
   const r = await a.call('comp.signup', { name: 'Chaser1', pin: '4321', fp: 'abc123' });
-  ok(r.player && r.player.bank === 10000, 'new account starts with 10,000');
+  ok(r.player && r.player.bank === 0, 'new account starts at 0');
   const CH = r.challenges; ok(CH && CH.ids.length === 3, 'three challenges today: ' + (CH && CH.ids.join(',')));
   const L = CH.ids.map(id => SHOP.CHALLENGES.find(c => c.id === id));
   ok(L[0].g === 0 && L[1].g === 1 && L[2].g === 2, 'one skill, one table, one big');
@@ -42,6 +42,6 @@ function sio() {
   await sleep(1500); const m2 = await a.call('comp.me', {}); ok(m2.rank === 1, 'rank #1 on an empty board: ' + m2.rank);
   // a second account on the same device still gets the full stack, but can't send item gifts to the first
   await a.call('comp.logout', {}); const alt = await a.call('comp.signup', { name: 'Chaser2', pin: '4321', fp: 'abc123' });
-  ok(alt.player && alt.player.bank === 10000, 'second account on the same device also starts with 10,000');
+  ok(alt.player && alt.player.bank === 0, 'second account starts at 0 too');
   console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); srv.kill(); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

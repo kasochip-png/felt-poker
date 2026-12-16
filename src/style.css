@@ -1426,3 +1426,5 @@ html.grabbing,html.grabbing *{cursor:grabbing!important;user-select:none}
 .skstat small{display:block;font-size:10px;letter-spacing:.12em;color:#9a937f}.skstat b{font-size:26px;color:#f1d27f}
 .skmsg{min-height:22px;font-size:14px}
 @media(max-width:560px){.skwrap{grid-template-columns:1fr}.skcv{width:100%}}
+
+.chstart{margin:6px 0 10px;padding:10px 12px;border-radius:10px;background:#e9c98a18;border:1px solid #e9c98a55;font-size:13px;line-height:1.45}

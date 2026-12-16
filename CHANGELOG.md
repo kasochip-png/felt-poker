@@ -2,6 +2,10 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.9 · Earn your stack (Dec 16, 2026)
+- New accounts start at 0 (store NEW_BANK, env NEW_BANK overrides; START_BANK still used for season resets). Kason: the point is something to grind for, so alts are worthless.
+- After sign-up the Daily challenges sheet opens with a "start at 0" guide (comeback quest 2,500, golden chips, free wheel). Sign-up/hint texts updated. Notice n20261216v59.
+
 ## v5.8 · A real roulette wheel (Dec 16, 2026)
 - Lobby thread batch (claude/lobby-redesign 9410f1c): real 3D roulette wheel (camera to the wheel, docked bet panel, ball lands on the server number, idle spins with seated guests); odds/payout bars for roulette, craps, baccarat, sic bo; stadium jumbotron with LIVE TABLES panel; Sky Run hidden until you approach START; Chip Stacker and Chip Shuffle arcade games (comp.darts game stacker/toss, stackBest/tossBest); bottom-left button stack fixed. Tests: walk, lobby, parkour, roulette3d, skill.
 - Notice n20261216v58 covers 5.7 and 5.8.
