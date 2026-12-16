@@ -719,7 +719,7 @@ function signs5() {
 const ARCH5 = [
   [-24.5, -10, Math.PI / 2, 8.4, 'TABLE GAMES', 'Blackjack · In-Between · Roulette · Craps', '#7fe0d6'],
   [-24.5, 14, Math.PI / 2, 9, 'LUCK ROOM', 'Baccarat · Sic Bo · Money Wheel · Video Poker', '#ffb36b'],
-  [24.5, -7, Math.PI / 2, 9, 'SLOTS', 'Eight themes · Megapot', '#ff8a7a'],
+  [24.5, -7, Math.PI / 2, 9, 'SLOTS', 'Six themes · Megapot', '#ff8a7a'],
   [24.5, 17.5, Math.PI / 2, 8.4, 'ARCADE & RACE BOOK', 'Skill games · Turf Club window', '#8fd0ff']
 ];
 // a curved walnut arch on two posts, a soft amber line inside the curve, and the section name hung under it

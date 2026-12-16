@@ -339,6 +339,17 @@ function sound(type, delay){
   else if(type==='turn'){ tone(880,0.18,0.08,0); tone(1320,0.22,0.06,0.09); }
   else if(type==='win'){ [523,659,784,1047].forEach(function(f,i){ tone(f,0.35,0.09,i*0.09,'triangle'); }); }
   else if(type==='lose'){ tone(330,0.3,0.06,0,'triangle'); tone(247,0.4,0.06,0.15,'triangle'); }
+  // themed slot wins (5.22): each machine theme rings its own way
+  else if(type==='slwin:bells'){ for(var bi=0;bi<10;bi++){ tone(bi%2?2093:1568,0.16,0.07,bi*0.085,'sine'); tone(bi%2?4186:3136,0.08,0.02,bi*0.085,'sine'); } }
+  else if(type==='slwin:sweep'){ [392,494,587,740,880,1175,1480,1760].forEach(function(f,i){ tone(f,0.4,0.06,i*0.06,'sine'); tone(f*1.5,0.3,0.02,i*0.06+0.03,'sine'); }); }
+  else if(type==='slwin:chime'){ [784,988,1175,1568,1976,2349].forEach(function(f,i){ tone(f,0.6,0.07,i*0.08,'triangle'); }); [2637,3136,3520].forEach(function(f,i){ tone(f,0.25,0.03,0.55+i*0.07,'sine'); }); }
+  else if(type==='slwin:arcade'){ [523,659,784,1047,784,1047,1319].forEach(function(f,i){ tone(f,0.11,0.05,i*0.08,'square'); }); }
+  else if(type==='slwin:bubbles'){ for(var bb=0;bb<9;bb++) tone(500+Math.random()*900,0.09,0.07,bb*0.07+Math.random()*0.03,'sine'); [659,880,1175].forEach(function(f,i){ tone(f,0.5,0.06,0.7+i*0.1,'triangle'); }); }
+  // Blast Off (5.22)
+  else if(type==='launch'){ noise(1.6, 180, 0.5, 0.6); noise(1.1, 420, 0.25, 0.8); tone(90,1.2,0.08,0,'sawtooth'); }
+  else if(type==='boom'){ noise(0.9, 120, 0.9, 0.5); noise(0.5, 700, 0.5, 0.7); tone(60,0.6,0.15,0,'sine'); }
+  else if(type==='cashout'){ [1319,1568,2093].forEach(function(f,i){ tone(f,0.2,0.07,i*0.06,'triangle'); }); noise(0.04, 5200, 0.4, 4); }
+  else if(type==='tick'){ tone(1200,0.04,0.04,0,'square'); }
 }
 
 /* ---------- toast & confetti ---------- */

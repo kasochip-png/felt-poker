@@ -40,6 +40,7 @@ echo '<script type="importmap">{"imports":{"three":"/vendor/three.module.min.js"
 # fetch the 3D casino and its three.js pieces in parallel with the page instead of one after another
 for m in '/casino.js?v=__CZV__' /vendor/three.module.min.js /vendor/addons/environments/RoomEnvironment.js /vendor/addons/geometries/RoundedBoxGeometry.js /vendor/addons/postprocessing/EffectComposer.js /vendor/addons/postprocessing/RenderPass.js /vendor/addons/postprocessing/UnrealBloomPass.js /vendor/addons/postprocessing/OutputPass.js /vendor/addons/postprocessing/ShaderPass.js /vendor/addons/postprocessing/MaskPass.js /vendor/addons/postprocessing/Pass.js /vendor/addons/shaders/CopyShader.js /vendor/addons/shaders/LuminosityHighPassShader.js /vendor/addons/shaders/OutputShader.js; do echo "<link rel=\"modulepreload\" href=\"$m\">"; done
 echo '<script src="/socket.io/socket.io.js"></script>'
+echo '<script>'; cat src/slotskins.js; echo '</script>'
 echo '<script>'; cat src/shop.js; echo '</script>'
 echo '<script>'; cat src/craps.js; echo '</script>'
 echo '<script>'; cat src/games.js; echo '</script>'

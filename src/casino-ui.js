@@ -422,7 +422,7 @@ function czPick(ud){
   if(ud.kind==='gifts'){ CZ.gift = null; CP.err=''; CP.modal='gifts'; cRenderModal(); czHint(); czGiftArt(); return; }
   if(ud.kind==='wheel'){ CZ.sheet='wheel'; CP.spin=null; czRender(); return; }
   if(ud.kind==='shop'){ czShop(); return; }
-  if(ud.game==='slots'){ CZ.sheet=null; SL.fun=false; SL.res=null; var Cs = window.FELT_CASINO; SL.d3 = !!(Cs && Cs.slotFocus && Cs.slotFocus(ud)); CP.modal='slots'; CP.err=''; cRenderModal(); czHint(); return; }
+  if(ud.game==='slots'){ CZ.sheet=null; SL.fun=false; SL.res=null; var Cs = window.FELT_CASINO; SL.d3 = !!(Cs && Cs.slotFocus && Cs.slotFocus(ud)); if(SL.d3 && Cs.slotTheme) SL.theme = Cs.slotTheme(ud) || SL.theme; CP.modal='slots'; CP.err=''; cRenderModal(); czHint(); return; }
   if(ud.game==='craps'){ CZ.sheet=null; crOpen(false); czHint(); return; }
   if(ud.kind==='ng'){ ngOpen(ud.game, ud.theme); return; }
   if(ud.game==='roulette'){ CZ.sheet=null; RLT.fun=false; RLT.res=null; var C3 = window.FELT_CASINO; RLT.dock = !!(C3 && C3.rlReady && C3.rlFocus(true)); RLT.d3 = !!(RLT.dock && C3.chips && C3.chips.open('roulette', {onBet: rl3dBet, sound: sound})); RLT.board = false; CP.modal='roulette'; CP.err=''; cRenderModal(); czHint(); return; }

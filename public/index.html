@@ -685,6 +685,13 @@ html.lite .pod.gain,html.lite .pod.loss{animation:none}
 .cacts{grid-template-columns:repeat(4,1fr)}
 @media (max-width:420px){.cact small{display:none}.cact{padding:10px 4px}}
 .slot{position:relative;margin:8px 0 10px;padding:12px 14px 12px;border-radius:20px;background:linear-gradient(180deg,#1d1f24,#0d0e11 60%,#16171b);box-shadow:inset 0 0 0 1px #ffffff14,inset 0 1px 0 #ffffff22,0 0 0 2px #6b5426,0 0 0 4px #1a1408,0 18px 40px #000b}
+.slot[style]{background:radial-gradient(120% 80% at 50% 0,var(--sbg1),var(--sbg2) 75%)}
+.slot[style] .smarq{color:var(--sink);text-shadow:0 0 12px currentColor}
+.slot[style] .sreel{background:linear-gradient(180deg,var(--sr2) 0,var(--sr1) 30%,var(--sr1) 70%,var(--sr2) 100%)}
+.slot.dark .sline{background:#ffffff66}
+.sthemes{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:none}.sthemes::-webkit-scrollbar{display:none}
+.sthm{flex:none;display:flex;align-items:center;gap:5px;padding:4px 10px 4px 6px;border-radius:16px;border:1px solid #ffffff22;background:#ffffff0a;color:inherit;font:700 12px Inter,sans-serif;cursor:pointer;white-space:nowrap}
+.sthm .sy{height:20px}.sthm.on{border-color:var(--gold2);background:#e9bd5522;color:var(--gold2)}
 .smarq{text-align:center;font:700 12px Cinzel,Georgia,serif;letter-spacing:.32em;color:#e9c98a;padding:2px 0 10px;text-shadow:0 0 12px #e9bd5555}
 .smarq i{font-style:normal;color:#e9bd5577;padding:0 4px}
 .sreels{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px;border-radius:12px;background:linear-gradient(180deg,#8a6a2e,#e9c98a 20%,#8a6a2e 50%,#e9c98a 80%,#6b5426);box-shadow:inset 0 2px 6px #0009}
@@ -2162,7 +2169,7 @@ html.in3d .dock > .me{background:var(--lx-panel)!important;border:1px solid var(
 <body>
 <div id="app"></div>
 <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js","three/addons/":"/vendor/addons/"}}</script>
-<link rel="modulepreload" href="/casino.js?v=c0e3ecf0e8">
+<link rel="modulepreload" href="/casino.js?v=40f2d31e99">
 <link rel="modulepreload" href="/vendor/three.module.min.js">
 <link rel="modulepreload" href="/vendor/addons/environments/RoomEnvironment.js">
 <link rel="modulepreload" href="/vendor/addons/geometries/RoundedBoxGeometry.js">
@@ -2177,6 +2184,104 @@ html.in3d .dock > .me{background:var(--lx-panel)!important;border:1px solid var(
 <link rel="modulepreload" href="/vendor/addons/shaders/LuminosityHighPassShader.js">
 <link rel="modulepreload" href="/vendor/addons/shaders/OutputShader.js">
 <script src="/socket.io/socket.io.js"></script>
+<script>
+/* =====================================================================================================
+   Themed slot machines (5.22). Every bank of 3-reel slots has a theme: its own reel art, symbol names,
+   cabinet colours, marquee and win sound. Only the look changes: every theme draws the same six reel
+   symbols the server pays on (7, B, S, H, D, C in server/comp.js), so the odds and payouts are identical.
+   Shared by the 3D casino (reel strips, marquees) and the slots sheet (symbol pictures, win names).
+   ===================================================================================================== */
+(function () {
+  // sym: [glyph, name, plural]. Glyph '7' and 'BAR' are drawn by hand; anything else is a picture (emoji).
+  // red = all three from H/D (pays 2x), black = all three from S/C (pays 2x).
+  var THEMES = [
+    { key: 'vegas', title: 'Vegas Classic', name: 'VEGAS CLASSIC', sub: 'Real Las Vegas reels', cab: 0xb9bdc6, trim: 0xd8202c, glow: 0xffd040, bg: ['#7a0a10', '#2a0306'], ink: '#fff4c8', art: 'bulbs', reel: ['#fffdf6', '#e8e0cc'], dark: false,
+      seven: { fill: ['#ff5a4d', '#d0121e', '#7a0610'], edge: '#1f4fd0' }, bar: { plates: 3, fill: '#15171b', ink: '#ffffff' },
+      sym: { '7': ['7', 'Red 7', 'Red 7s'], B: ['BAR', 'Triple BAR', 'Triple BARs'], S: ['🔔', 'Bell', 'Bells'], C: ['🍋', 'Lemon', 'Lemons'], H: ['🍒', 'Cherries', 'Cherries'], D: ['🍉', 'Watermelon', 'Watermelons'] },
+      red: 'Cherries and melons', black: 'Bells and lemons', win: 'bells' },
+    { key: 'galaxy', title: 'Galaxy', name: 'GALAXY', sub: 'Spin among the stars', cab: 0x15103a, trim: 0x9fb4ff, glow: 0x8a6cff, bg: ['#1c1458', '#04031a'], ink: '#efe8ff', art: 'galaxy', reel: ['#1b1650', '#06041c'], dark: true,
+      seven: { fill: ['#bff6ff', '#4fd0ff', '#6a3cff'], edge: '#ffffff', glow: '#7fd8ff' }, bar: null,
+      sym: { '7': ['7', 'Supernova 7', 'Supernova 7s'], B: ['🪐', 'Ringed Planet', 'Ringed Planets'], S: ['🚀', 'Rocket', 'Rockets'], C: ['🛸', 'UFO', 'UFOs'], H: ['☄️', 'Comet', 'Comets'], D: ['🌙', 'Moon', 'Moons'] },
+      red: 'Comets and moons', black: 'Rockets and UFOs', win: 'sweep' },
+    { key: 'rainbow', title: 'Rainbow Riches', name: 'RAINBOW RICHES', sub: 'Gold at the end of the rainbow', cab: 0x0f5a32, trim: 0xffd040, glow: 0xff7ad9, bg: ['#0f6a3a', '#03200f'], ink: '#fff6c8', art: 'rainbow', reel: ['#fffdf2', '#f1ead2'], dark: false,
+      seven: { emoji: '💰', halo: '#ffd040' }, bar: null,
+      sym: { '7': ['💰', 'Pot of Gold', 'Pots of Gold'], B: ['🌈', 'Rainbow', 'Rainbows'], S: ['🍀', 'Clover', 'Clovers'], C: ['💵', 'Cash Stack', 'Cash Stacks'], H: ['🪙', 'Gold Coin', 'Gold Coins'], D: ['💎', 'Gem', 'Gems'] },
+      red: 'Coins and gems', black: 'Clovers and cash', win: 'chime' },
+    { key: 'sevens', title: 'Lucky Sevens', name: 'LUCKY SEVENS', sub: 'Hot 7s pay 200x', cab: 0x6a0810, trim: 0xe9e9f0, glow: 0xff3a48, bg: ['#5a0610', '#160204'], ink: '#ffeeb8', art: 'sevens', reel: ['#fffaf0', '#ecdfc4'], dark: false,
+      seven: { fill: ['#ffe27a', '#ff9a1f', '#d0121e'], edge: '#7a0610', flame: true }, bar: { plates: 1, fill: '#c99a2e', ink: '#2a1a04', label: '777' },
+      sym: { '7': ['7', 'Blazing 7', 'Blazing 7s'], B: ['BAR', 'Gold 777 BAR', 'Gold 777 BARs'], S: ['⭐', 'Star', 'Stars'], C: ['🔔', 'Bell', 'Bells'], H: ['🍒', 'Cherries', 'Cherries'], D: ['🍀', 'Clover', 'Clovers'] },
+      red: 'Cherries and clovers', black: 'Stars and bells', win: 'bells' },
+    { key: 'neon', title: 'Neon Nights', name: 'NEON NIGHTS', sub: 'The party never stops', cab: 0x2a0a3a, trim: 0x4fe8ff, glow: 0xff4fd8, bg: ['#2a0a4a', '#0a0420'], ink: '#ffffff', art: 'neon', reel: ['#1e0a36', '#090312'], dark: true,
+      seven: { fill: ['#ffd0f4', '#ff4fd8', '#a01880'], edge: '#4fe8ff', glow: '#ff4fd8' }, bar: null,
+      sym: { '7': ['7', 'Neon 7', 'Neon 7s'], B: ['👑', 'Crown', 'Crowns'], S: ['🎵', 'Note', 'Notes'], C: ['🍸', 'Cocktail', 'Cocktails'], H: ['💖', 'Heart', 'Hearts'], D: ['💎', 'Diamond', 'Diamonds'] },
+      red: 'Hearts and diamonds', black: 'Notes and cocktails', win: 'arcade' },
+    { key: 'ocean', title: 'Ocean Treasure', name: 'OCEAN TREASURE', sub: 'Sunken gold', cab: 0x0a3a4a, trim: 0xc0d6e0, glow: 0x3fe0ff, bg: ['#0c4a6a', '#031a2a'], ink: '#d8fbff', art: 'waves', reel: ['#e9fbff', '#bfe6f0'], dark: false,
+      seven: { fill: ['#fff2a8', '#f2b520', '#8a5a08'], edge: '#0a3a4a' }, bar: null,
+      sym: { '7': ['7', 'Treasure 7', 'Treasure 7s'], B: ['⚓', 'Anchor', 'Anchors'], S: ['🐬', 'Dolphin', 'Dolphins'], C: ['🐠', 'Fish', 'Fish'], H: ['🦀', 'Crab', 'Crabs'], D: ['🐙', 'Octopus', 'Octopuses'] },
+      red: 'Crabs and octopuses', black: 'Dolphins and fish', win: 'bubbles' }
+  ];
+  var BY = {}; THEMES.forEach(function (t, i) { t.i = i; BY[t.key] = t; });
+  var EMOJI = '"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji","Segoe UI Symbol",sans-serif';
+  // does this device draw colour emoji? (if not, pictures fall back to a coloured badge with the symbol's name)
+  var emojiOK = null;
+  function canEmoji() {
+    if (emojiOK !== null) return emojiOK;
+    try { var c = document.createElement('canvas'); c.width = c.height = 32; var g = c.getContext('2d'); g.font = '24px ' + EMOJI; g.textBaseline = 'middle'; g.fillText('🍒', 2, 16);
+      var d = g.getImageData(0, 0, 32, 32).data; emojiOK = false; for (var i = 0; i < d.length; i += 4) if (d[i + 3] > 100 && Math.abs(d[i] - d[i + 1]) > 40) { emojiOK = true; break; }
+    } catch (e) { emojiOK = false; }
+    return emojiOK;
+  }
+  function theme(k) { if (k && typeof k === 'object' && k.sym) return k; return typeof k === 'number' ? THEMES[((k % THEMES.length) + THEMES.length) % THEMES.length] : (BY[k] || THEMES[0]); }
+  var BADGE = { S: '#4f7cff', C: '#3ddc84', H: '#ff4f6a', D: '#ffb02e', B: '#c38cff', '7': '#ff3b3b' };
+  // draw symbol s of theme th centred at (x, y) in a cell of size z (canvas 2D)
+  function draw(g, th, s, x, y, z) {
+    th = theme(th); var sp = th.sym[s] || th.sym.S, gl = sp[0];
+    g.save(); g.translate(x, y); g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (gl === '7') {
+      var S7 = th.seven, f = Math.round(z * 0.86);
+      if (S7.glow) { g.shadowColor = S7.glow; g.shadowBlur = z * 0.22; }
+      if (S7.flame) { var fl = g.createRadialGradient(0, z * 0.2, z * 0.05, 0, 0, z * 0.55); fl.addColorStop(0, 'rgba(255,190,60,.75)'); fl.addColorStop(1, 'rgba(255,90,0,0)'); g.fillStyle = fl; g.beginPath(); g.ellipse(0, 0, z * 0.42, z * 0.5, 0, 0, 7); g.fill(); }
+      g.font = '900 ' + f + 'px Georgia, "Times New Roman", serif';
+      var gr = g.createLinearGradient(0, -f / 2, 0, f / 2); gr.addColorStop(0, S7.fill[0]); gr.addColorStop(0.55, S7.fill[1]); gr.addColorStop(1, S7.fill[2]);
+      g.lineJoin = 'round'; g.lineWidth = Math.max(2, z * 0.075); g.strokeStyle = S7.edge; g.strokeText('7', 0, z * 0.04); g.shadowBlur = 0; g.fillStyle = gr; g.fillText('7', 0, z * 0.04);
+    } else if (gl === 'BAR' && th.bar) {
+      var B = th.bar, n = B.plates, w = z * 0.84, h = n === 1 ? z * 0.4 : z * 0.2, gap = z * 0.05, y0 = -(n * h + (n - 1) * gap) / 2;
+      for (var k = 0; k < n; k++) { var yy = y0 + k * (h + gap), bg = g.createLinearGradient(0, yy, 0, yy + h); bg.addColorStop(0, B.fill === '#15171b' ? '#4b4f57' : '#ffe08a'); bg.addColorStop(0.5, B.fill); bg.addColorStop(1, B.fill === '#15171b' ? '#2c2f35' : '#8a6420');
+        g.fillStyle = bg; g.beginPath(); if (g.roundRect) g.roundRect(-w / 2, yy, w, h, h * 0.22); else g.rect(-w / 2, yy, w, h); g.fill(); g.lineWidth = Math.max(1, z * 0.02); g.strokeStyle = '#000'; g.stroke();
+        g.fillStyle = B.ink; g.font = '900 ' + Math.round(h * 0.7) + 'px Inter, Arial, sans-serif'; g.fillText(B.label || 'BAR', 0, yy + h / 2 + h * 0.04); }
+    } else {
+      if (th.dark || (s === '7' && th.seven.halo)) { var hc = s === '7' && th.seven.halo ? th.seven.halo : '#' + th.glow.toString(16).padStart(6, '0'), hg = g.createRadialGradient(0, 0, z * 0.05, 0, 0, z * 0.5); hg.addColorStop(0, hc + '88'); hg.addColorStop(1, hc + '00'); g.fillStyle = hg; g.beginPath(); g.arc(0, 0, z * 0.5, 0, 7); g.fill(); }
+      if (canEmoji()) { g.globalAlpha = 1; g.fillStyle = '#000'; g.font = Math.round(z * 0.7) + 'px ' + EMOJI; g.fillText(gl, 0, z * 0.05); }
+      else { var bc = BADGE[s] || '#888'; g.fillStyle = bc; g.beginPath(); g.arc(0, 0, z * 0.36, 0, 7); g.fill(); g.lineWidth = z * 0.04; g.strokeStyle = '#fff'; g.stroke();
+        g.fillStyle = '#fff'; g.font = '900 ' + Math.round(z * 0.15) + 'px Inter, Arial'; var nm = sp[1].toUpperCase(); g.fillText(nm.length > 8 ? nm.split(' ').pop().slice(0, 8) : nm, 0, z * 0.02); }
+    }
+    g.restore();
+  }
+  // a picture of one symbol for the slots sheet (cached data URL)
+  var pics = {};
+  function pic(th, s, px) {
+    th = theme(th); px = px || 96; var k = th.key + s + px; if (pics[k]) return pics[k];
+    var c = document.createElement('canvas'); c.width = c.height = px; var g = c.getContext('2d');
+    if (th.dark) { var gr = g.createRadialGradient(px / 2, px / 2, 2, px / 2, px / 2, px * 0.7); gr.addColorStop(0, th.reel[0]); gr.addColorStop(1, th.reel[1]); g.fillStyle = gr; g.beginPath(); if (g.roundRect) g.roundRect(0, 0, px, px, px * 0.18); else g.rect(0, 0, px, px); g.fill(); }
+    draw(g, th, s, px / 2, px / 2, px * 0.92); pics[k] = c.toDataURL(); return pics[k];
+  }
+  function img(th, s, cls) { return '<img class="sy ' + (cls || '') + '" alt="' + theme(th).sym[s][1] + '" src="' + pic(th, s) + '">'; }
+  // the theme's own name for a result (same rules and order as slotPay on the server)
+  function winName(th, a, mult) {
+    th = theme(th); var S = th.sym, n7 = a.filter(function (x) { return x === '7'; }).length, nB = a.filter(function (x) { return x === 'B'; }).length;
+    if (!mult) return '';
+    if (n7 === 3) return 'Three ' + S['7'][2]; if (nB === 3) return 'Three ' + S.B[2]; if (n7 === 2) return 'Two ' + S['7'][2];
+    if (a[0] === a[1] && a[1] === a[2]) return 'Three ' + S[a[0]][2];
+    if (a.every(function (x) { return x === 'H' || x === 'D'; })) return th.red;
+    if (a.every(function (x) { return x === 'S' || x === 'C'; })) return th.black;
+    if (nB === 2) return 'Two ' + S.B[2]; if (n7 === 1) return 'One ' + S['7'][1];
+    return '';
+  }
+  // which theme a bank of machines on the casino floor has (G5 floors theme per pod of two back-to-back banks)
+  function bankTheme(slot, pods) { return theme(pods ? Math.floor((slot || 0) / 2) : (slot || 0)); }
+  window.FELT_SLOTSKINS = { THEMES: THEMES, BY: BY, theme: theme, draw: draw, pic: pic, img: img, winName: winName, bankTheme: bankTheme, canEmoji: canEmoji };
+})();
+</script>
 <script>
 // FELT character shop: looks and props players buy with chips they won (chips only, nothing costs real money).
 // Shared by the server (checks prices and ownership) and the browser (shop screen and the 3D casino).
@@ -5285,6 +5390,17 @@ function sound(type, delay){
   else if(type==='turn'){ tone(880,0.18,0.08,0); tone(1320,0.22,0.06,0.09); }
   else if(type==='win'){ [523,659,784,1047].forEach(function(f,i){ tone(f,0.35,0.09,i*0.09,'triangle'); }); }
   else if(type==='lose'){ tone(330,0.3,0.06,0,'triangle'); tone(247,0.4,0.06,0.15,'triangle'); }
+  // themed slot wins (5.22): each machine theme rings its own way
+  else if(type==='slwin:bells'){ for(var bi=0;bi<10;bi++){ tone(bi%2?2093:1568,0.16,0.07,bi*0.085,'sine'); tone(bi%2?4186:3136,0.08,0.02,bi*0.085,'sine'); } }
+  else if(type==='slwin:sweep'){ [392,494,587,740,880,1175,1480,1760].forEach(function(f,i){ tone(f,0.4,0.06,i*0.06,'sine'); tone(f*1.5,0.3,0.02,i*0.06+0.03,'sine'); }); }
+  else if(type==='slwin:chime'){ [784,988,1175,1568,1976,2349].forEach(function(f,i){ tone(f,0.6,0.07,i*0.08,'triangle'); }); [2637,3136,3520].forEach(function(f,i){ tone(f,0.25,0.03,0.55+i*0.07,'sine'); }); }
+  else if(type==='slwin:arcade'){ [523,659,784,1047,784,1047,1319].forEach(function(f,i){ tone(f,0.11,0.05,i*0.08,'square'); }); }
+  else if(type==='slwin:bubbles'){ for(var bb=0;bb<9;bb++) tone(500+Math.random()*900,0.09,0.07,bb*0.07+Math.random()*0.03,'sine'); [659,880,1175].forEach(function(f,i){ tone(f,0.5,0.06,0.7+i*0.1,'triangle'); }); }
+  // Blast Off (5.22)
+  else if(type==='launch'){ noise(1.6, 180, 0.5, 0.6); noise(1.1, 420, 0.25, 0.8); tone(90,1.2,0.08,0,'sawtooth'); }
+  else if(type==='boom'){ noise(0.9, 120, 0.9, 0.5); noise(0.5, 700, 0.5, 0.7); tone(60,0.6,0.15,0,'sine'); }
+  else if(type==='cashout'){ [1319,1568,2093].forEach(function(f,i){ tone(f,0.2,0.07,i*0.06,'triangle'); }); noise(0.04, 5200, 0.4, 4); }
+  else if(type==='tick'){ tone(1200,0.04,0.04,0,'square'); }
 }
 
 /* ---------- toast & confetti ---------- */
@@ -7732,7 +7848,9 @@ function cRenderModal(){
     else h += '<p class="hint" style="text-align:center">One free spin every 4 hours, and any time you’re broke.</p>';
     h += '<div class="cbtns">'+(!(sp && sp.going) && !(sp && sp.done) && ns<=0 ? '<button class="btn gold" data-c="spin">Spin!</button>' : '')+'<button class="btn ghost" data-c="close">'+(sp && sp.done ? 'Nice' : 'Close')+'</button></div>';
   } else if(m==='slots'){
-    h += '<h3>Felt Slots'+(SL.fun?' <small class="dim">· fun chips</small>':'')+'</h3>'+err;
+    var slT = slTh();
+    h += '<h3>'+(slT ? esc(slT.title)+' <small class="dim">· '+esc(slT.sub)+'</small>' : 'Felt Slots')+(SL.fun?' <small class="dim">· fun chips</small>':'')+'</h3>'+err;
+    if(!SL.d3 && slT && window.FELT_SLOTSKINS) h += '<div class="sthemes">'+window.FELT_SLOTSKINS.THEMES.map(function(t){ return '<button class="sthm'+(t.key===slT.key?' on':'')+'" data-sltheme="'+t.key+'"'+(SL.spinning?' disabled':'')+'>'+window.FELT_SLOTSKINS.img(t,'7')+esc(t.title)+'</button>'; }).join('')+'</div>';
     if(!SL.fun && luckyOn()) h += '<div class="slucky"><b>LUCKY 10</b> 7s land more often right now · '+luckyLeft()+'</div>';
     else if(!SL.fun && LUCKY.nextAt > Date.now()) h += '<div class="slucky off">Lucky 10 starts in '+Math.max(1, Math.ceil((LUCKY.nextAt - Date.now())/60000))+' min: 7s land more often for 10 minutes every hour</div>';
     var won = SL.res && SL.res.mult>1;   // a single 7 only gives your bet back, so it doesn't light up like a win
@@ -7740,19 +7858,19 @@ function cRenderModal(){
       // sitting at the real machine: the reels on the cabinet are the game, this is just the bet card
       h += '<i class="rldock rl3d"></i>';
       h += '<div class="rl3bet"><span>Bet <b>'+fmt(SL.bet)+'</b></span><span class="'+(won?'cgold':'')+'">Win <b id="swin">'+(SL.res&&SL.res.win?fmt(SL.res.win):'0')+'</b></span><span>Bank <b>'+fmt(slBank())+'</b></span></div>';
-      h += '<div class="sres" id="sres">'+(SL.spinning ? 'Good luck' : SL.res ? (SL.res.mult>1 ? '<b class="cgold">'+esc(SL.res.name)+'</b> pays '+SL.res.mult+'× your bet' : SL.res.mult===1 ? '<b>'+esc(SL.res.name)+'</b> · your bet back' : 'No win. Pull again?') : 'Pull the lever or press Space. Line up 7s, BARs and suits on the center line.')+'</div>';
+      h += '<div class="sres" id="sres">'+(SL.spinning ? 'Good luck' : SL.res ? (SL.res.mult>1 ? '<b class="cgold">'+esc(slName(SL.res))+'</b> pays '+SL.res.mult+'× your bet' : SL.res.mult===1 ? '<b>'+esc(slName(SL.res))+'</b> · your bet back' : 'No win. Pull again?') : 'Pull the lever or press Space. Line up 7s and matching symbols on the center line.')+'</div>';
       h += '<div class="sbets">'+[10,50,100,500,1000,5000,10000].map(function(b){ return '<button class="sbet'+(SL.bet===b?' on':'')+'" data-sbet="'+b+'"'+(b>slBank()||SL.spinning?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
       h += '<div class="cbtns"><button class="btn gold" data-c="pull"'+(SL.spinning||slBank()<SL.bet?' disabled':'')+'>Spin · '+fmt(SL.bet)+'</button><button class="btn ghost" data-c="close">Done</button></div>';
-      h += '<details class="spay"><summary>Payouts (times your bet)</summary><div class="spgrid"><span>'+SL_SYM['7']+SL_SYM['7']+SL_SYM['7']+'</span><b>200×</b><span>'+SL_SYM.B+SL_SYM.B+SL_SYM.B+'</span><b>50×</b><span>Any two '+SL_SYM['7']+'</span><b>12×</b><span>Three of one suit</span><b>8×</b><span>Any two '+SL_SYM.B+'</span><b>3×</b><span>All red or all black</span><b>2×</b><span>One '+SL_SYM['7']+'</span><b>Bet back</b></div></details>';
+      h += slPayHTML();
     } else {
-    h += '<div class="slot'+(SL.spinning?' spinning':'')+(won?' won':'')+'"><div class="smarq">FELT <i>·</i> CLASSIC <i>·</i> 777</div><div class="sreels">';
+    h += '<div class="slot'+(SL.spinning?' spinning':'')+(won?' won':'')+(slT&&slT.dark?' dark':'')+'"'+(slT?' style="--sbg1:'+slT.bg[0]+';--sbg2:'+slT.bg[1]+';--sink:'+slT.ink+';--sr1:'+slT.reel[0]+';--sr2:'+slT.reel[1]+'"':'')+'><div class="smarq">'+(slT ? esc(slT.name).split(' ').join(' <i>·</i> ') : 'FELT <i>·</i> CLASSIC <i>·</i> 777')+'</div><div class="sreels">';
     for(var r=0;r<3;r++) h += '<div class="sreel" id="sreel'+r+'"><div class="sstrip">'+slotStrip(r)+'</div><i class="sglass"></i></div>';
     h += '<i class="sline"></i></div>';
     h += '<div class="smeters"><div><small>BANK</small><b>'+fmt(slBank())+'</b></div><div><small>BET</small><b>'+fmt(SL.bet)+'</b></div><div class="'+(won?'hot':'')+'"><small>WIN</small><b id="swin">'+(SL.res&&SL.res.win?fmt(SL.res.win):'0')+'</b></div></div></div>';
-    h += '<div class="sres" id="sres">'+(SL.spinning ? 'Good luck' : SL.res ? (SL.res.mult>1 ? '<b class="cgold">'+esc(SL.res.name)+'</b> pays '+SL.res.mult+'× your bet' : SL.res.mult===1 ? '<b>'+esc(SL.res.name)+'</b> · your bet back' : 'No win. Spin again?') : 'Line up 7s, BARs and suits on the center line.')+'</div>';
+    h += '<div class="sres" id="sres">'+(SL.spinning ? 'Good luck' : SL.res ? (SL.res.mult>1 ? '<b class="cgold">'+esc(slName(SL.res))+'</b> pays '+SL.res.mult+'× your bet' : SL.res.mult===1 ? '<b>'+esc(slName(SL.res))+'</b> · your bet back' : 'No win. Spin again?') : 'Line up 7s and matching symbols on the center line.')+'</div>';
     h += '<div class="sbets">'+[10,50,100,500,1000,5000,10000].map(function(b){ return '<button class="sbet'+(SL.bet===b?' on':'')+'" data-sbet="'+b+'"'+(b>slBank()||SL.spinning?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
     h += '<div class="cbtns"><button class="btn gold" data-c="pull"'+(SL.spinning||slBank()<SL.bet?' disabled':'')+'>Spin · '+fmt(SL.bet)+'</button><button class="btn ghost" data-c="close">Done</button></div>';
-    h += '<details class="spay"><summary>Payouts (times your bet)</summary><div class="spgrid"><span>'+SL_SYM['7']+SL_SYM['7']+SL_SYM['7']+'</span><b>200×</b><span>'+SL_SYM.B+SL_SYM.B+SL_SYM.B+'</span><b>50×</b><span>Any two '+SL_SYM['7']+'</span><b>12×</b><span>Three of one suit</span><b>8×</b><span>Any two '+SL_SYM.B+'</span><b>3×</b><span>All red or all black</span><b>2×</b><span>One '+SL_SYM['7']+'</span><b>Bet back</b></div></details>';
+    h += slPayHTML();
     h += '<p class="fine">'+(SL.fun?'Fun chips '+fmt(slBank())+(slBank()<10?' · <a href="#" data-c="funrefill">get 5,000 more</a>':'')+'. Nothing real to win or lose.':'Chips only, just for fun. Press Space to spin.')+'</p>';
     }
   } else if(m==='invite'){
@@ -7936,7 +8054,18 @@ document.addEventListener('click', function(e){
 });
 
 /* ---------- slots ---------- */
-var SL = {bet:10, spinning:false, res:null, cur:['7','B','S'], fun:false};
+var SL = {bet:10, spinning:false, res:null, cur:['7','B','S'], fun:false, theme:'vegas'};
+// themed machines (5.22): same symbols and payouts, each theme just draws and names them its own way
+function slTh(){ var K = window.FELT_SLOTSKINS; return K ? K.theme(SL.theme) : null; }
+function slSym(s){ var K = window.FELT_SLOTSKINS, T = slTh(); return T ? K.img(T, s) : SL_SYM[s]; }
+function slName(res){ var K = window.FELT_SLOTSKINS, T = slTh(); return (T && res && res.mult && K.winName(T, res.reels, res.mult)) || (res && res.name) || ''; }
+function slPayHTML(){ var T = slTh(), S = T ? T.sym : null, n = function(k,i){ return S ? S[k][i] : (k==='7'?'7':'BAR'); };
+  return '<details class="spay"><summary>Payouts (times your bet)</summary><div class="spgrid">'+
+    '<span>'+slSym('7')+slSym('7')+slSym('7')+'</span><b>200×</b><span>'+slSym('B')+slSym('B')+slSym('B')+'</span><b>50×</b>'+
+    '<span>Any two '+slSym('7')+'</span><b>12×</b><span>Three of a kind: '+['S','H','D','C'].map(slSym).join('')+'</span><b>8×</b>'+
+    '<span>Any two '+slSym('B')+'</span><b>3×</b><span>'+(T ? esc(T.red)+' '+slSym('H')+slSym('D')+' or '+esc(T.black)+' '+slSym('S')+slSym('C') : 'All red or all black')+'</span><b>2×</b>'+
+    '<span>One '+slSym('7')+'</span><b>Bet back</b></div></details>'; }
+function slWinSound(){ var T = slTh(); if(typeof sound==='function') sound('slwin:'+((T&&T.win)||'bells')); }
 function slBank(){ return SL.fun ? funBank() : cBank(); }
 // same reels and payouts as the server, for fun chips in classic FELT
 var SL_W = {S:4,H:4,D:4,C:4,B:2,'7':1};
@@ -7957,7 +8086,9 @@ var SL_SYM = (function(){
   d.innerHTML = '<svg><defs><linearGradient id="sgk" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3f48"/><stop offset="1" stop-color="#07080a"/></linearGradient><linearGradient id="sgr" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e8323f"/><stop offset="1" stop-color="#8e0b16"/></linearGradient><linearGradient id="sg7" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4d4d"/><stop offset=".55" stop-color="#c3101c"/><stop offset="1" stop-color="#7a0610"/></linearGradient><linearGradient id="sgb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4b4f57"/><stop offset=".5" stop-color="#16181c"/><stop offset="1" stop-color="#2c2f35"/></linearGradient></defs></svg>';
   (document.body ? document.body.appendChild(d) : document.addEventListener('DOMContentLoaded', function(){ document.body.appendChild(d); })); })();
 var SL_ORDER = ['S','H','7','C','D','B','H','S','D','C'];
-function slotStrip(r){ var h=''; for(var k=0;k<3;k++) h += '<div class="scell">'+SL_SYM[k===1 ? SL.cur[r] : SL_ORDER[(r*3+k)%SL_ORDER.length]]+'</div>'; return h; }
+function slotStrip(r){ var h=''; for(var k=0;k<3;k++) h += '<div class="scell">'+slSym(k===1 ? SL.cur[r] : SL_ORDER[(r*3+k)%SL_ORDER.length])+'</div>'; return h; }
+document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-sltheme]'); if(b && !SL.spinning){ SL.theme = b.getAttribute('data-sltheme'); SL.res = null; try{ localStorage.setItem('felt.sltheme', SL.theme); }catch(_){} cRenderModal(); } });
+try{ var _slt = localStorage.getItem('felt.sltheme'); if(_slt) SL.theme = _slt; }catch(_){}
 document.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-sbet]'); if(b && !SL.spinning){ SL.bet = +b.getAttribute('data-sbet'); cRenderModal(); } });
 function slCount(v){
   var el = $('swin'); if(!el) return; var t0 = performance.now(), d = Math.min(1600, 500 + v/4);
@@ -7978,7 +8109,7 @@ function slotPull(){
       SL.spinning = false; SL.cur = res.reels; SL.res = res; if(res.lucky) luckySet(res.lucky);
       if(CP.me) CP.me.player.bank = res.bank;
       cRenderModal();
-      if(res.mult>1){ sound('win'); slCount(res.win); if(res.mult>=50 && typeof cinema==='function') cinema(res.name, '+'+fmt(res.win)+' chips', 3); }
+      if(res.mult>1){ slWinSound(); slCount(res.win); if(window.FELT_CASINO && SL.d3 && FELT_CASINO.slotWin) FELT_CASINO.slotWin(res.mult); if(res.mult>=50 && typeof cinema==='function') cinema(slName(res), '+'+fmt(res.win)+' chips', 3); }
       if(!SL.fun) cCall('comp.me').then(cGotMe).catch(function(){});
     };
     var C3 = window.FELT_CASINO;
@@ -7986,8 +8117,8 @@ function slotPull(){
     strips.forEach(function(el, r){
       if(!el) return;
       var n = (lite ? 8 : 18) + r*(lite ? 3 : 7), h = '';
-      for(var k=0;k<n;k++) h += '<div class="scell">'+SL_SYM[SL_ORDER[(k*7+r*3)%SL_ORDER.length]]+'</div>';
-      h += '<div class="scell">'+SL_SYM[SL_ORDER[(r+5)%SL_ORDER.length]]+'</div><div class="scell">'+SL_SYM[res.reels[r]]+'</div><div class="scell">'+SL_SYM[SL_ORDER[(r+2)%SL_ORDER.length]]+'</div>';
+      for(var k=0;k<n;k++) h += '<div class="scell">'+slSym(SL_ORDER[(k*7+r*3)%SL_ORDER.length])+'</div>';
+      h += '<div class="scell">'+slSym(SL_ORDER[(r+5)%SL_ORDER.length])+'</div><div class="scell">'+slSym(res.reels[r])+'</div><div class="scell">'+slSym(SL_ORDER[(r+2)%SL_ORDER.length])+'</div>';
       el.innerHTML = h; el.style.transition='none'; el.style.transform='translateY(0)';
       void el.offsetHeight;
       var cell = el.firstChild ? el.firstChild.offsetHeight : 60;
@@ -8000,7 +8131,7 @@ function slotPull(){
       SL.spinning = false; SL.cur = res.reels; SL.res = res; if(res.lucky) luckySet(res.lucky);
       if(CP.me) CP.me.player.bank = res.bank;
       cRenderModal();
-      if(res.mult>1){ sound('win'); slCount(res.win); if(res.mult>=50 && typeof cinema==='function') cinema(res.name, '+'+fmt(res.win)+' chips', 3); }
+      if(res.mult>1){ slWinSound(); slCount(res.win); if(window.FELT_CASINO && SL.d3 && FELT_CASINO.slotWin) FELT_CASINO.slotWin(res.mult); if(res.mult>=50 && typeof cinema==='function') cinema(slName(res), '+'+fmt(res.win)+' chips', 3); }
       if(!SL.fun) cCall('comp.me').then(cGotMe).catch(function(){});
     }, 900+2*450+120);
   }).catch(function(e){ SL.spinning=false; CP.err=(e&&e.message)||'Couldn’t spin.'; cRenderModal(); });
@@ -8043,7 +8174,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('/casino.js?v=c0e3ecf0e8').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('/casino.js?v=40f2d31e99').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -8058,7 +8189,7 @@ function room3d(room){
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
     try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: !czLite(), onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=c0e3ecf0e8').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=40f2d31e99').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 // Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
 function room3dLive(room){
@@ -8429,7 +8560,7 @@ function czPick(ud){
   if(ud.kind==='gifts'){ CZ.gift = null; CP.err=''; CP.modal='gifts'; cRenderModal(); czHint(); czGiftArt(); return; }
   if(ud.kind==='wheel'){ CZ.sheet='wheel'; CP.spin=null; czRender(); return; }
   if(ud.kind==='shop'){ czShop(); return; }
-  if(ud.game==='slots'){ CZ.sheet=null; SL.fun=false; SL.res=null; var Cs = window.FELT_CASINO; SL.d3 = !!(Cs && Cs.slotFocus && Cs.slotFocus(ud)); CP.modal='slots'; CP.err=''; cRenderModal(); czHint(); return; }
+  if(ud.game==='slots'){ CZ.sheet=null; SL.fun=false; SL.res=null; var Cs = window.FELT_CASINO; SL.d3 = !!(Cs && Cs.slotFocus && Cs.slotFocus(ud)); if(SL.d3 && Cs.slotTheme) SL.theme = Cs.slotTheme(ud) || SL.theme; CP.modal='slots'; CP.err=''; cRenderModal(); czHint(); return; }
   if(ud.game==='craps'){ CZ.sheet=null; crOpen(false); czHint(); return; }
   if(ud.kind==='ng'){ ngOpen(ud.game, ud.theme); return; }
   if(ud.game==='roulette'){ CZ.sheet=null; RLT.fun=false; RLT.res=null; var C3 = window.FELT_CASINO; RLT.dock = !!(C3 && C3.rlReady && C3.rlFocus(true)); RLT.d3 = !!(RLT.dock && C3.chips && C3.chips.open('roulette', {onBet: rl3dBet, sound: sound})); RLT.board = false; CP.modal='roulette'; CP.err=''; cRenderModal(); czHint(); return; }
