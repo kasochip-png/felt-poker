@@ -698,31 +698,53 @@ function rlWorld(lx, ly, lz) { const o = picks.find(p => p.userData.kind === 'ta
 let rlFocusOn = false, rlMine = [];
 function rlFocus(on) {
   if (!cam || !RLW) return false; on = !!on;
-  if (!on) { rlMine.forEach(q => { if (q.by === 'me') q.by = null; }); rlMine = []; if (rlFocusOn) { rlFocusOn = false; tbClose(); focusTags(false); goHome(); } return true; }
+  if (!on) { rlMine.forEach(q => { if (q.by === 'me') q.by = null; }); rlMine = []; if (rlFocusOn) { rlFocusOn = false; tbClose(); focusTags(false); focusView(null); goHome(); } return true; }
   rlFocusOn = true; focusTags(true); if (roam) endRoam(); treeFocus(false); camHeld = true;
-  // seated at the rail: the wheel on the left, the layout in front, your chips right below
-  const p = rlWorld(0.15, 2.75, 2.85), l = rlWorld(0.0, 0.85, 0.15); if (!p) return false;
-  camAnim = { t0: performance.now(), dur: 1000, fromP: cam.position.clone(), toP: p, fromL: lookNow.clone(), toL: l, fromF: cam.fov, toF: 50, done: null };
-  // keep the two chairs right in front of the camera for you: a guest sitting there would block the view
-  if (typeof C5 !== 'undefined' && C5) { const me0 = rlWorld(0.15, 0, 2.05); C5.acts.filter(q => q.kind === 'chair' && q.o && q.o.userData.game === 'roulette').sort((u, v) => Math.hypot(u.x - me0.x, u.z - me0.z) - Math.hypot(v.x - me0.x, v.z - me0.z)).slice(0, 2).forEach(q => { const gst = q.by && q.by !== 'me' ? q.by : null; q.by = 'me'; rlMine.push(q); if (gst) { gst.act = null; gst.wait = 0; gst.x += 1.2; } }); }
+  // standing over the rail, a little back and high: the whole wheel on the left, the whole layout beside it, your
+  // chips along the near edge. The picture is centred in the space left of the bet panel, and your own character
+  // (and anyone standing between you and the table) steps out of the shot.
+  const p = rlWorld(-0.7, 4.75, 3.3), l = rlWorld(-0.5, 0.9, 0.15); if (!p) return false;
+  focusView(p, [rlWorld(-1.9, 1, 0), rlWorld(-2.6, 1, 0.4), rlWorld(0.85, 1, 0), rlWorld(0.5, 1, 1.1), rlWorld(2.4, 1, 0), rlWorld(2.4, 1, 1.0)]);
+  camAnim = { t0: performance.now(), dur: 1000, fromP: cam.position.clone(), toP: p, fromL: lookNow.clone(), toL: l, fromF: cam.fov, toF: 46, done: null };
+  // keep the three chairs right in front of the camera for you: a guest sitting there would block the view
+  if (typeof C5 !== 'undefined' && C5) { const me0 = rlWorld(-0.2, 0, 2.05); C5.acts.filter(q => q.kind === 'chair' && q.o && q.o.userData.game === 'roulette').sort((u, v) => Math.hypot(u.x - me0.x, u.z - me0.z) - Math.hypot(v.x - me0.x, v.z - me0.z)).slice(0, 3).forEach(q => { const gst = q.by && q.by !== 'me' ? q.by : null; q.by = 'me'; rlMine.push(q); if (gst) { gst.act = null; gst.wait = 0; gst.x += 1.2; } }); }
   if (typeof crowd5FillTable === 'function') crowd5FillTable('roulette', 3);
   return true;
 }
 // table name tags float over the floor; hide them while you're sat at a game so they don't hang over the view
 function focusTags(on) { if (liveGroup) liveGroup.visible = !on && !bd; needs = true; }
+// While you play roulette, craps or slots from the rail the camera stands where your character is, so your character
+// (and its name tag) would sit right in front of the game. Hide it, hide anyone else standing in the shot, and keep the
+// picture centred in the space left of the docked bet panel. focusView(null) puts everything back.
+let FV = null;
+function focusView(camP, targets) {
+  if (!camP) { if (FV) { FV = null; if (me) me.visible = !bd; if (meTag) meTag.visible = !bd; applyInset(); } needs = true; return; }
+  FV = { p: camP.clone(), t: (targets || []).filter(Boolean).map(v => v.clone()) };
+  if (me) me.visible = false; if (meTag) meTag.visible = false; applyInset(); needs = true;
+  // the bet panel renders right after this call: centre the picture once it's there
+  setTimeout(() => { if (FV) { applyInset(); needs = true; } }, 60); setTimeout(() => { if (FV) { applyInset(); needs = true; } }, 450);
+}
+// is a point on the floor between the focus camera and what it looks at?
+function fvBlocks(x, z) {
+  if (!FV) return false;
+  for (const t of FV.t) { const ax = FV.p.x, az = FV.p.z, bx = t.x - ax, bz = t.z - az, L = bx * bx + bz * bz || 1, u = Math.max(0, Math.min(1, ((x - ax) * bx + (z - az) * bz) / L)), dx = x - (ax + bx * u), dz = z - (az + bz * u); if (dx * dx + dz * dz < 1.0) return true; }
+  return false;
+}
+// the docked panel on the right takes this many pixels; the 3D picture is centred in what's left
+function fvInset(w) { const el = document.querySelector('.modal.m-roulette .box, .modal.m-craps .box'); if (!el || w < 700) return 0; const r = el.getBoundingClientRect(); return r.width > 0 && r.left > w * 0.45 ? Math.round(w - r.left) : 0; }
 // Slots: the camera sits you down at the machine you walked up to; your spin lands on the real 3D reels.
 let SLF = null;
 const SL_K = { S: [1], H: [3], D: [6], C: [4], B: [2, 7], '7': [0, 5] };
 function slotFocus(ud) {
   if (!cam) return false;
-  if (!ud) { if (SLF) { SLF.g.userData.slot3d.hold(SLF.i, false); SLF = null; focusTags(false); goHome(); } return true; }
+  if (!ud) { if (SLF) { SLF.g.userData.slot3d.hold(SLF.i, false); SLF = null; focusTags(false); focusView(null); goHome(); } return true; }
   const g = picks.find(p => p.userData === ud && p.userData.slot3d) || picks.find(p => p.userData.slot3d && p.userData.game === 'slots'); if (!g) return false;
   const S3 = g.userData.slot3d, from = (me && me.visible ? me.position : cam.position);
   let best = 0, bd2 = 1e9; for (let i = 0; i < S3.n; i++) { const w = g.localToWorld(new THREE.Vector3(S3.x0 + i * 1.45, 0, 0)), d = w.distanceToSquared(from); if (d < bd2) { bd2 = d; best = i; } }
   if (SLF && SLF.g !== g) SLF.g.userData.slot3d.hold(SLF.i, false);
   SLF = { g, i: best }; S3.hold(best, true); focusTags(true);
   const mx = S3.x0 + best * 1.45, p = g.localToWorld(new THREE.Vector3(mx, 2.05, 2.6)), l = g.localToWorld(new THREE.Vector3(mx + 0.25, 1.85, 0.1));
-  if (roam) endRoam(); treeFocus(false); camHeld = true;
+  if (roam) endRoam(); treeFocus(false); camHeld = true; focusView(p, [l]);
   camAnim = { t0: performance.now(), dur: 900, fromP: cam.position.clone(), toP: p, fromL: lookNow.clone(), toL: l, fromF: cam.fov, toF: 44, done: null };
   return true;
 }
@@ -739,9 +761,10 @@ function crWorld(lx, ly, lz) { const o = picks.find(p => p.userData.kind === 'ta
 let crFocusOn = false;
 function crFocus(on) {
   if (!cam) return false; on = !!on;
-  if (!on) { if (crFocusOn) { crFocusOn = false; tbClose(); focusTags(false); goHome(); } return true; }
+  if (!on) { if (crFocusOn) { crFocusOn = false; tbClose(); focusTags(false); focusView(null); goHome(); } return true; }
   const p = crWorld(1.9, 4.7, 3.4), l = crWorld(1.9, 0.8, 0.1); if (!p) return false;
   crFocusOn = true; focusTags(true); if (roam) endRoam(); treeFocus(false); camHeld = true;
+  focusView(p, [crWorld(0.5, 1, 0), crWorld(1.9, 1, 0), crWorld(3.3, 1, 0)]);
   camAnim = { t0: performance.now(), dur: 1000, fromP: cam.position.clone(), toP: p, fromL: lookNow.clone(), toL: l, fromF: cam.fov, toF: 50, done: null };
   if (typeof crowd5FillTable === 'function') crowd5FillTable('craps', 3);
   return true;
@@ -1895,7 +1918,7 @@ function stepPeers(dt) {
   if (!peers.size) return;
   const k = 1 - Math.exp(-dt / 120), kq = 1 - Math.exp(-dt / 45), rt = PEER_CLK.off === null ? 0 : Date.now() - PEER_CLK.off - PEER_DELAY;
   for (const e of peers.values()) {
-    const v = !e.sit; e.av.visible = v; e.tag.visible = v && !bd; e.ring.visible = v; if (!v) continue;
+    const v = !e.sit, hid = v && FV && fvBlocks(e.av.position.x, e.av.position.z); e.av.visible = v && !hid; e.tag.visible = v && !bd && !hid; e.ring.visible = v && !hid; if (!v) continue;
     const a = e.av.position, q = rt && peerPose(e, rt);
     if (q) {
       // a short smoothing on top hides the small jumps when the clock estimate shifts
@@ -1954,7 +1977,7 @@ function build() {
   shadowDirty = 3; ceilHidden = false; crowd = []; crowdGroup = null; obst = null; roam = null; nearObj = null; xtags = []; solids = [];
   if (scene) scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
   if (typeof TB !== 'undefined') { TB.on = false; TB.g = null; TB.tw = []; }
-  picks = []; anim = []; RLW = null; rlFocusOn = false; liveGroup = null; INST = new Map(); cardCache = new Map(); avMats.clear(); slotThemeCache.clear(); tableObjs = {}; me = null; meTag = null; wheelSpin = null; slotMats = null; dieMats = null; cardDS = null; pfx = [];
+  picks = []; anim = []; RLW = null; rlFocusOn = false; FV = null; liveGroup = null; INST = new Map(); cardCache = new Map(); avMats.clear(); slotThemeCache.clear(); tableObjs = {}; me = null; meTag = null; wheelSpin = null; slotMats = null; dieMats = null; cardDS = null; pfx = [];
   scene = new THREE.Scene(); scene.background = new THREE.Color(T.bg); scene.fog = new THREE.Fog(T.fog[0], T.fog[1], T.fog[2]);
   if (!envTex) { pmrem = new THREE.PMREMGenerator(R); envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; }
   scene.environment = envTex; scene.environmentIntensity = T.env;
@@ -2411,7 +2434,7 @@ function bdAim(k) {
 // keep the table centred in the part of the screen the side panel doesn't cover
 let viewInset = 0;
 function setInset(px) { px = Math.max(0, Math.round(px || 0)); if (px === viewInset || !cam || !R) return; viewInset = px; applyInset(); if (bd) bdAim(1); }
-function applyInset() { if (!cam || !R) return; const w = R.domElement.clientWidth || innerWidth, h = R.domElement.clientHeight || innerHeight; if (bd && viewInset > 0) cam.setViewOffset(w + viewInset, h, viewInset, 0, w, h); else cam.clearViewOffset(); cam.updateProjectionMatrix(); }
+function applyInset() { if (!cam || !R) return; const w = R.domElement.clientWidth || innerWidth, h = R.domElement.clientHeight || innerHeight, fi = FV && !bd ? (FV.inset = fvInset(w)) : 0; if (bd && viewInset > 0) cam.setViewOffset(w + viewInset, h, viewInset, 0, w, h); else if (fi > 0) cam.setViewOffset(w + fi, h, fi, 0, w, h); else cam.clearViewOffset(); cam.updateProjectionMatrix(); }
 // where a point on your table (table-local coords) is on screen, in % of the view
 const _tp = new THREE.Vector3();
 function tableToScreen(lx, ly, lz) {
@@ -3938,7 +3961,9 @@ function stepCrowd5(t, dt) {
   const n = C5.list.length; let nh = 0, nc = 0, nk = 0;
   for (let i = 0; i < n; i++) {
     const g = C5.list[i];
-    _q4.setFromAxisAngle(_y, g.ry); _v4.set(g.x, (g.h || 0) + g.y, g.z); _s4.set(C5_S, C5_S, C5_S); _m4.compose(_v4, _q4, _s4);
+    // a guest standing or sitting between you and the game you're playing at the rail steps out of the shot
+    const gs = typeof fvBlocks === 'function' && fvBlocks(g.x, g.z) ? 1e-4 : C5_S;
+    _q4.setFromAxisAngle(_y, g.ry); _v4.set(g.x, (g.h || 0) + g.y, g.z); _s4.set(gs, gs, gs); _m4.compose(_v4, _q4, _s4);
     const up = rigInstances(_m4, g.P, i, C5);
     const put = (mesh, idx, x, y, z, sx, sy, sz, rot) => { _rr.copy(up); tr(_rr, x, y, z); if (rot) rx(_rr, rot); if (sx) _rr.multiply(_rt.makeScale(sx, sy, sz)); mesh.setMatrixAt(idx, _rr); };
     put(C5.body, i, 0, 0.72, 0, 1, 1, 0.92);
@@ -6156,7 +6181,7 @@ function tbStacks(avail) {
   const dens = TB_DEN.filter(d => d[0] <= TB.avail).slice(-6), H = TB.home;
   if (dens.length && !dens.some(d => d[0] === TB.sel)) TB.sel = dens[Math.min(1, dens.length - 1)][0];
   dens.forEach((d, i) => {
-    const v = d[0], n = Math.max(1, Math.min(14, Math.floor(TB.avail / v))), grp = new THREE.Group(), hp = H.at ? H.at(i, dens.length) : { x: H.x + i * H.dx, z: H.z }, x = hp.x;
+    const v = d[0], n = Math.max(1, Math.min(TB.game === "roulette" ? 9 : 14, Math.floor(TB.avail / v))), grp = new THREE.Group(), hp = H.at ? H.at(i, dens.length) : { x: H.x + i * H.dx, z: H.z }, x = hp.x;
     grp.position.copy(tbW(hp.x, H.y != null ? H.y : TB.y, hp.z)); grp.quaternion.setFromRotationMatrix(TB.P);
     for (let k = 0; k < n; k++) { const c = tbChip(v); c.position.set((Math.random() - 0.5) * 0.008, TB_H / 2 + k * TB_H, (Math.random() - 0.5) * 0.008); c.rotation.y = Math.random() * 6; grp.add(c); }
     // an invisible, easy-to-grab handle around the stack

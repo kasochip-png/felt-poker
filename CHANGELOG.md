@@ -2,6 +2,10 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.16 · See the whole roulette wheel (Dec 16, 2026)
+- casino.js focusView(camP, targets)/fvBlocks/fvInset: while roulette, craps or slots focus is on, your character and name tag are hidden, peers and crowd guests standing between the camera and the game are hidden (casino5 scales them to 0), and the picture is centred left of the docked panel (setViewOffset, desktop only). Restored on leave.
+- Roulette camera rlWorld(-0.7, 4.75, 3.3) looking at (-0.5, 0.9, 0.15), fov 46: whole wheel + layout + chips in view; three chairs in front reserved; roulette chip stacks capped at 9 chips.
+
 ## v5.15 · Slots at the real machine (Dec 16, 2026)
 - casino.js slotFocus(ud)/slotSpin3D: camera at the nearest machine of the picked bank, attract mode held; slotBank exposes userData.slot3d {hold, spin(i, ks, cb), pull, lever}; symbols map S/H/D/C/B/7 to strip slots (k centred at (k + .5) * step). Lever is a dyn pivot group (red knob), click it to spin (felt:lever event). comp-ui SL.d3 slim bet card. focusTags hides table name tags during roulette/craps/slots focus. Test: node e2e/slots3d.js.
 

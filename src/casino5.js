@@ -1125,7 +1125,9 @@ function stepCrowd5(t, dt) {
   const n = C5.list.length; let nh = 0, nc = 0, nk = 0;
   for (let i = 0; i < n; i++) {
     const g = C5.list[i];
-    _q4.setFromAxisAngle(_y, g.ry); _v4.set(g.x, (g.h || 0) + g.y, g.z); _s4.set(C5_S, C5_S, C5_S); _m4.compose(_v4, _q4, _s4);
+    // a guest standing or sitting between you and the game you're playing at the rail steps out of the shot
+    const gs = typeof fvBlocks === 'function' && fvBlocks(g.x, g.z) ? 1e-4 : C5_S;
+    _q4.setFromAxisAngle(_y, g.ry); _v4.set(g.x, (g.h || 0) + g.y, g.z); _s4.set(gs, gs, gs); _m4.compose(_v4, _q4, _s4);
     const up = rigInstances(_m4, g.P, i, C5);
     const put = (mesh, idx, x, y, z, sx, sy, sz, rot) => { _rr.copy(up); tr(_rr, x, y, z); if (rot) rx(_rr, rot); if (sx) _rr.multiply(_rt.makeScale(sx, sy, sz)); mesh.setMatrixAt(idx, _rr); };
     put(C5.body, i, 0, 0.72, 0, 1, 1, 0.92);

@@ -2076,7 +2076,7 @@ html.in3d .dock > .me{background:var(--lx-panel)!important;border:1px solid var(
 <body>
 <div id="app"></div>
 <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js","three/addons/":"/vendor/addons/"}}</script>
-<link rel="modulepreload" href="/casino.js?v=4a53fa847a">
+<link rel="modulepreload" href="/casino.js?v=a42ac9a560">
 <link rel="modulepreload" href="/vendor/three.module.min.js">
 <link rel="modulepreload" href="/vendor/addons/environments/RoomEnvironment.js">
 <link rel="modulepreload" href="/vendor/addons/geometries/RoundedBoxGeometry.js">
@@ -7126,7 +7126,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('/casino.js?v=4a53fa847a').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('/casino.js?v=a42ac9a560').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -7141,7 +7141,7 @@ function room3d(room){
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
     try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: !czLite(), onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=4a53fa847a').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=a42ac9a560').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 // Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
 function room3dLive(room){
@@ -8196,8 +8196,9 @@ function whatsNewHTML(){
 /* ---------- update log ("update book") ---------- */
 // 5.0 lands with the Grand Update at midnight CT (06:00 UTC, Monday Dec 14); before that the log still shows 4.11
 var CZ_V5 = Date.now() >= Date.parse('2026-12-14T06:00:00Z') || /[?&]v5=1/.test(location.search);
-var CZ_VER = CZ_V5 ? '5.15' : '4.11';
+var CZ_VER = CZ_V5 ? '5.16' : '4.11';
 var CZ_UPDATES = [
+  ['5.16','Dec 16, 2026','See the whole roulette wheel',['Your own character no longer stands in front of the roulette wheel. When you play roulette, craps or slots at the table, your character and anyone standing in the way step out of the shot.','The roulette camera sits higher and further back, so the whole wheel, the whole layout and your chips are all in view, centered next to the bet panel. Your chip stacks are shorter so they no longer cover the outside bets.']],
   ['5.15','Dec 16, 2026','Slots at the real machine',['Walk up to a slot machine and you sit down right at it. The reels on the cabinet are the game now: your spin lands on the real 3D reels.','Grab the red lever to spin (or press Space). The bet card is small and tucked in the corner.','Table name tags hide while you play a game so they don’t hang over the view.']],
   ['5.14','Dec 16, 2026','More natural walking',['Characters now shift their weight from foot to foot as they walk and lean into turns, so walking, backing up and strafing look smoother.','Arms and legs are a little sturdier.','Hold’em and In-Between drop the bet slider: push chips onto the felt, or tap a quick bet like Half pot and watch those chips slide out in front of you.']],
   ['5.13','Dec 16, 2026','A casino that makes sense',['The floor is laid out like a real resort casino now: the poker pit sits around the bar in the middle, blackjack, roulette and craps share the Table Games room on the left, slots fill the right side, and baccarat and sic bo are in the Luck Room.','Wooden archways name every room, and a glowing amber river runs overhead along the main walkway, so you can follow it around the floor.','The race track is rebuilt and closer to the window: galloping horses with jockeys, a packed grandstand, a FELT DOWNS flower garden, a starting gate and a winner\'s circle. Press R (or the button) during a race to watch from the rail.','The Sky Run is rebuilt: climb chip towers, cross a bridge of sliding cards, ride spinning roulette wheels and floating dice to the summit. A gold marker shows your next jump, and the summit sets off fireworks.']],
