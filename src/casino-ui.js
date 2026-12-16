@@ -1691,7 +1691,7 @@ var WR = { bet:10, res:null, busy:false, tie:false };
 var WR_BETS = [10,25,50,100,250,500,1000];
 function wrCard(r, salt){ if(!r) return card(null, {size:'lg'}); var su = 'shdc'[(r*7 + (salt||0)) % 4]; return card({r:r, s:su}, {size:'lg'}); }
 /* ---------- Card games hub: the quick bank-chip card games ported from the Dec 15 batch ---------- */
-var CG_LIST = [['war','Casino War','Your card against the dealer’s. High card wins']];
+var CG_LIST = [['war','Casino War','Your card against the dealer’s. High card wins'],['reddog','Red Dog','Will the third card land between the first two?']];
 function cardGamesHTML(err){
   var h = '<h3>Card games</h3><p class="hint">Quick hands against the dealer with chips from your bank. Each one shows what it pays before you bet.</p>'+(err||'');
   h += '<div class="lx-list">'+CG_LIST.map(function(g){ return lxRow('data-c="'+g[0]+'"', ICO.cards, g[1], g[2]); }).join('')+'</div>';
@@ -1737,3 +1737,42 @@ document.addEventListener('click', function(e){
   var t = e.target.closest && e.target.closest('[data-warbet]'); if(!t || WR.busy || WR.tie) return;
   WR.bet = +t.getAttribute('data-warbet'); cRenderModal();
 });
+/* ---------- Red Dog (idea #86): casino In-Between with a raise and spread-based payouts ---------- */
+var RD = { bet:10, st:null, busy:false };
+function rdName(x){ return ({14:'Ace',13:'King',12:'Queen',11:'Jack'})[x] || String(x); }
+function rdMsg(r){
+  if(!r) return '';
+  if(!r.done) return 'Spread of '+r.spread+': pays '+(r.spread===1?'5':r.spread===2?'4':r.spread===3?'2':'1')+' to 1. Raise or stand?';
+  if(r.outcome==='trips') return 'Three '+rdName(r.c1)+'s! Paid 11 to 1: +'+fmt(r.back-r.stake);
+  if(r.outcome==='push') return r.c3 ? 'A pair, then a '+rdName(r.c3)+'. Push, your bet comes back.' : 'Cards next to each other. Push, your bet comes back.';
+  if(r.outcome==='win') return 'The '+rdName(r.c3)+' lands in between! Paid '+r.pay+' to 1: +'+fmt(r.back-r.stake);
+  return 'The '+rdName(r.c3)+' misses. −'+fmt(r.stake);
+}
+function rdHTML(err){
+  var bank = CP.me ? CP.me.player.bank : 0, S = RD.st, live = S && !S.done;
+  var h = '<h3>Red Dog</h3><p class="hint">Two cards are dealt. Bet that the third lands between them. The smaller the gap, the bigger the pay.</p>'+err;
+  h += '<div class="warrow"><div><small>Low / High</small><div class="rdpair">'+wrCard(S && S.c1, 1)+wrCard(S && S.c2, 2)+'</div></div><div><small>Third card</small>'+wrCard(S && S.c3, 3)+'</div></div>';
+  if(S) h += '<div class="warmsg">'+esc(rdMsg(S))+'</div>';
+  if(live){
+    h += '<div class="cbtns"><button class="btn gold" data-c="rdraise"'+(RD.busy||bank<S.bet?' disabled':'')+'>Raise · '+fmt(S.bet)+' more</button><button class="btn ghost" data-c="rdstand"'+(RD.busy?' disabled':'')+'>Stand</button></div>';
+  } else {
+    h += '<div class="sbets">'+WR_BETS.map(function(b){ return '<button class="sbet'+(RD.bet===b?' on':'')+'" data-rdbet="'+b+'"'+(b>bank||RD.busy?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
+    h += '<div class="cbtns"><button class="btn gold" data-c="rddeal"'+(RD.busy||RD.bet>bank?' disabled':'')+'>Deal · '+fmt(RD.bet)+'</button><button class="btn ghost" data-c="close">Close</button></div>';
+  }
+  h += '<p class="fine">Bank '+fmt(bank)+'. Gap of 1 pays 5 to 1, 2 pays 4 to 1, 3 pays 2 to 1, 4 or more pays even money. Cards next to each other push. A pair deals a third card: three of a kind pays 11 to 1. Raising doubles your bet; it’s worth it on a gap of 7 or more. Leaving mid-hand stands for you.</p>';
+  return h;
+}
+function rdGo(act){
+  if(RD.busy) return; RD.busy = true; CP.err=''; cRenderModal();
+  cCall('comp.reddog', act==='deal' ? {act:'deal', bet:RD.bet} : {act:act}).then(function(r){
+    RD.busy = false; RD.st = r;
+    if(r.bank!=null && CP.me) CP.me.player.bank = r.bank;
+    if(!r.done) sound('chip'); else if(r.outcome==='win' || r.outcome==='trips') sound('win'); else if(r.outcome==='lose') sound('lose'); else sound('chip');
+    cRenderModal();
+  }).catch(function(e){ RD.busy=false; CP.err=(e&&e.message)||'Couldn’t do that.'; cRenderModal(); });
+}
+document.addEventListener('click', function(e){
+  var t = e.target.closest && e.target.closest('[data-rdbet]'); if(!t || RD.busy || (RD.st && !RD.st.done)) return;
+  RD.bet = +t.getAttribute('data-rdbet'); cRenderModal();
+});
+

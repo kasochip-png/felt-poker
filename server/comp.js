@@ -7,6 +7,7 @@ const FE = require('../src/engine.js');
 const SHOP = require('../src/shop.js');
 const CRAPS = require('../src/craps.js');
 const WAR = require('../src/war.js');
+const REDDOG = require('../src/reddog.js');
 const STIMULUS = 10000;   // one-time chips for players who started before the 3D casino
 // Roulette (single zero). Bets: n (one number, 35 to 1), red/black/odd/even/low/high (1 to 1), d1-d3 dozens and c1-c3 columns (2 to 1).
 const RL_RED = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36];
@@ -855,6 +856,29 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const b1 = await store.add(h.pid, -h.bet); if (b1 == null) return fail(cb, 'You need ' + h.bet + ' more chips to go to war. You can surrender instead.');
       warHand = null; const r = WAR.war(h), bank = r.back ? await store.add(h.pid, r.back) : b1;
       cb && cb(Object.assign(r, { bet: h.bet, bank }));
+    }));
+    // Red Dog (idea #86): one hand at a time per connection; leaving while a hand waits stands without a raise
+    let lastRd = 0, rd = null;
+    const rdView = (h, extra) => Object.assign({ c1: h.c1, c2: h.c2, c3: h.c3 || 0, spread: h.spread, bet: h.bet, done: h.done, outcome: h.outcome || '', back: h.back || 0, stake: h.stake || h.bet, raised: !!h.raised, pay: h.pay || 0 }, extra || {});
+    socket.on('disconnect', () => { if (rd && !rd.done) { const h = rd; rd = null; REDDOG.finish(h, false); if (h.back) store.add(h.pid, h.back).catch(() => {}); } });
+    socket.on('comp.reddog', wrapP(async (m, cb) => {
+      const act = String((m && m.act) || ''), t = Date.now();
+      if (t - lastRd < 400) return fail(cb, 'One at a time.'); lastRd = t;
+      if (act === 'deal') {
+        if (rd && !rd.done) return fail(cb, 'Finish this hand first.');
+        const bet = REDDOG.BETS.includes(+m.bet) ? +m.bet : 0; if (!bet) return fail(cb, 'Pick a bet.');
+        const b0 = await store.add(socket.pid, -bet); if (b0 == null) return fail(cb, 'Not enough chips in your bank.');
+        const h = REDDOG.deal(bet, n => crypto.randomInt(0, n)); h.pid = socket.pid;
+        let bank = b0; if (h.done) { if (h.back) bank = await store.add(h.pid, h.back); } else rd = h;
+        return cb && cb(rdView(h, { bank }));
+      }
+      if (act !== 'raise' && act !== 'stand') return fail(cb, 'Unknown move.');
+      if (!rd || rd.done) return fail(cb, 'Deal a new hand.');
+      const h = rd;
+      if (act === 'raise') { const b1 = await store.add(h.pid, -h.bet); if (b1 == null) return fail(cb, 'You need ' + h.bet + ' more chips to raise. You can stand instead.'); }
+      rd = null; REDDOG.finish(h, act === 'raise');
+      let bank; if (h.back) bank = await store.add(h.pid, h.back); else { const p = await store.get(h.pid); bank = p ? p.bank : null; }
+      cb && cb(rdView(h, { bank }));
     }));
     socket.on('comp.craps', wrapP(async (m, cb) => {
       const p0 = await store.get(socket.pid), st0 = (p0 && p0.stats) || {}, cs = CRAPS.clean(st0.craps);

@@ -61,6 +61,10 @@ console.log('CASINO WAR (always go to war on a tie)');
   for (let n = 0; n < M; n++) { const h = WAR.deal(10, k => ri(k)); bet += 10; back += h.back; if (h.outcome === 'tie') { ties++; const w = WAR.war(h); bet += 10; back += w.back; } }
   near((bet - back) / (M * 10), 0.0288, 0.004, 'house edge per first bet (about 2.9%)'); near(ties / M, 0.0741, 0.003, 'tie rate with 6 decks'); }
 
+console.log('RED DOG (raise on a spread of 7 or more)');
+{ const R = require('./reddog.js'); let first = 0, net = 0, pushes = 0; const M = 600000;
+  for (let n = 0; n < M; n++) { const h = R.deal(10, k => ri(k)); if (!h.done) R.finish(h, h.spread >= 7); first += 10; net += h.stake - h.back; if (h.outcome === 'push') pushes++; }
+  near(net / first, 0.0278, 0.004, 'house edge per first bet (about 2.8%)'); near(pushes / M, 0.2110, 0.003, 'pushes (next-door cards or an unmatched pair)'); }
 console.log('POKER hand ranking (checked against a slow reference ranker)');
 { const deck = FE.buildDeck(1);
   function ref5(c) { const r = c.map(x => x.r).sort((a, b) => b - a), fl = c.every(x => x.s === c[0].s);

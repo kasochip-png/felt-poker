@@ -156,6 +156,10 @@ document.addEventListener('click', function(e){
   if(c==='cardgames'){ CZ.sheet=null; CP.err=''; CP.modal='cardgames'; cRenderModal(); return; }
   if(c==='war'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; if(!WR.tie) WR.res=null; CP.err=''; CP.modal='war'; cRenderModal(); return; }
   if(c==='wardeal'){ warGo('deal'); return; }
+  if(c==='reddog'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; if(!(RD.st && !RD.st.done)) RD.st=null; CP.err=''; CP.modal='reddog'; cRenderModal(); return; }
+  if(c==='rddeal'){ rdGo('deal'); return; }
+  if(c==='rdraise'){ rdGo('raise'); return; }
+  if(c==='rdstand'){ rdGo('stand'); return; }
   if(c==='warwar'){ warGo('war'); return; }
   if(c==='warsur'){ warGo('surrender'); return; }
   if(c==='wheel'){ CP.modal='wheel'; CP.spin=null; cRenderModal(); return; }
@@ -331,6 +335,8 @@ function cRenderModal(){
     h += cardGamesHTML(err);
   } else if(m==='war'){
     h += warHTML(err);
+  } else if(m==='reddog'){
+    h += rdHTML(err);
   } else if(m==='gifts'){
     h += giftsHTML();
   } else if(m==='stimulus'){
