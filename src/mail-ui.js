@@ -9,7 +9,11 @@ function mailLS(k, v){ try{ if(v === undefined) return localStorage.getItem(k); 
 function mailSS(k, v){ try{ if(v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); }catch(e){ return null; } }
 function mailJoined(){ return !!mailLS('felt.mail.on'); }
 function mailPushOn(){ return MAIL.until > 0 && Date.now() + MAIL.off < MAIL.until; }
-function mailInGame(){ return typeof czIsOn === 'function' && czIsOn() && typeof CZ !== 'undefined' && CZ.ready && CZ.sheet !== 'auth' && typeof CP !== 'undefined' && !!CP.me; }   // signed in and on the casino floor
+function mailInGame(){
+  if(typeof L === 'undefined' || L.screen !== 'landing') return false;
+  if(L.view === 'home') return true;   // classic FELT front page (browsers without 3D)
+  return typeof czIsOn === 'function' && czIsOn() && typeof CZ !== 'undefined' && CZ.ready && CZ.sheet !== 'auth' && typeof CP !== 'undefined' && !!CP.me;   // signed in and on the casino floor
+}
 function mailName(){ return typeof CP !== 'undefined' && CP.me && CP.me.player ? CP.me.player.name : ''; }
 function mailPaint(){
   // the reminder button, next to Feedback, while the reminder runs and this player isn't on the list
@@ -77,7 +81,7 @@ function mailSend(remove){
 function mailMaybePop(){
   if(MAIL.open || !mailPushOn() || mailJoined() || mailSS('felt.mail.x') || !mailInGame()) return;
   if(navigator.webdriver && !/[?&]mail=1/.test(location.search)) return;   // automated tests opt in
-  if(CZ.sheet || CP.modal) return; if(document.getElementById('fbPanel') || document.getElementById('czBig')) return;
+  if((typeof CZ !== 'undefined' && CZ.sheet) || (typeof CP !== 'undefined' && CP.modal)) return; if(document.getElementById('fbPanel') || document.getElementById('czBig')) return;
   var day = new Date().toDateString(), log = {}; try{ log = JSON.parse(mailLS('felt.mail.pop') || '{}'); }catch(e){}
   if(log.d !== day) log = { d: day, n: 0, t: 0 };
   if(log.n >= 2 || Date.now() - (log.t || 0) < 4 * 3600e3) return;
