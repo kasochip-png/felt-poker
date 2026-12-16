@@ -2558,7 +2558,7 @@ function snapshot() { if (composer) composer.render(); else R.render(scene, cam)
    Players, guests, dealers and bartenders share one simple rig: the bean (head + body, with all its hats and faces)
    rides on two legs, with two arms at its sides. A pose is a short list of joint angles, so the same poses drive the
    full avatars (real meshes) and the big floor crowd (instanced meshes), and blending between two poses is a lerp. */
-const RIG = { up: 0.86, legH: 0.5, hipY: 0.16, hipX: 0.16, thigh: 0.3, shin: 0.28, legR: 0.085, shY: 0.6, shX: 0.43, upper: 0.24, fore: 0.22, armR: 0.068, handR: 0.085 };
+const RIG = { up: 0.86, legH: 0.5, hipY: 0.16, hipX: 0.16, thigh: 0.3, shin: 0.28, legR: 0.095, shY: 0.6, shX: 0.43, upper: 0.24, fore: 0.22, armR: 0.076, handR: 0.085 };
 // pose slots: 0 body height, 1 body tilt, 2 hips forward, 3/4 left hip/knee, 5/6 right hip/knee, 7/8 left shoulder/elbow, 9/10 right shoulder/elbow, 11/12 left/right arm out
 const PN = 13;
 const PANTS = ['#26324a', '#1d1e23', '#3d3126', '#bfa77c', '#34443a', '#545a66', '#2b2b45', '#6b2e2e'];
@@ -2727,6 +2727,11 @@ function stepPeople(t, dt) {
     if (r.gw > 0.01 && canWalk) { poseOf('walk', r.phase, r.ph, _rw, runOf(r.v, sc)); if (st === 'hold') { _rw[9] = P[9]; _rw[10] = P[10]; } poseMix(P, _rw, r.gw, P); }
     if (r.k < 1) { r.k = Math.min(1, r.k + dt / 450); poseMix(r.from, P, r.k * r.k * (3 - 2 * r.k), r.P); } else r.P.set(P);
     rigApply(av, r.P);
+    // weight shifts side to side over each planted foot, and the body leans into turns like a real walker
+    { let dy = av.rotation.y - (r.lyaw == null ? av.rotation.y : r.lyaw); while (dy > Math.PI) dy -= Math.PI * 2; while (dy < -Math.PI) dy += Math.PI * 2; r.lyaw = av.rotation.y;
+      const rate = dy / Math.max(1, dt) * 1000; r.bk = (r.bk || 0) + (Math.max(-0.16, Math.min(0.16, -rate * 0.05)) - (r.bk || 0)) * Math.min(1, dt / 120);
+      const w = canWalk ? r.gw : 0, sw = Math.sin(r.phase || 0) * 0.05 * w;
+      r.g.rotation.z = r.bk * w + sw; r.g.position.x = sw * 0.3; if (r.pelvis) { r.pelvis.rotation.z = -sw * 0.6; r.pelvis.position.x = sw * 0.25; } }
     if (av.userData.sweat && av.userData.sweat.visible) av.userData.sweat.position.y = 1.16 - ((t * 0.00045 + r.ph) % 1) * 0.32;
     if (r.fan) { const fl = st === 'deal' ? win(t, r.ph + 0.5, 17, 2.4) : -1, on = fl >= 0; r.fan.visible = r.chip.visible = on; if (on) { const k = Math.sin(fl * Math.PI); r.fan.children.forEach(c => { c.rotation.z = (c.userData.k - 2) * 0.34 * k; }); r.chip.rotation.z = t * 0.02; } }
   }

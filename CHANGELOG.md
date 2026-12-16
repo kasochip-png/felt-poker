@@ -2,6 +2,9 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.14 · More natural walking (Dec 16, 2026)
+- people.js stepPeople: side-to-side weight shift over the planted foot (body roll + pelvis counter-roll) and a lean into turns from the yaw rate, both faded by the walk blend; RIG legR 0.095, armR 0.076.
+
 ## v5.13 · A casino that makes sense (Dec 16, 2026)
 - Map redo modeled on a real resort casino layout: LAYOUT5 re-zoned (poker 1-4 around the center bar; BJ/IB/craps/roulette in the left Table Games room; slot pods right; baccarat and sic bo in the Luck Room; arcade row by the Race Book). Wooden section archways (arch5), ember river wayfinding ribbon (river5), lake-blue carpets.
 - Race track: closer to the window (TRACK5.cx 94), new horse model with two-frame gallop and jockeys, stepped grandstand with crowd, infield FELT DOWNS garden, hedge, furlong poles, starting gate, winner's circle, full sky. Watch-from-the-rail race camera (#raceCamBtn, R key).
