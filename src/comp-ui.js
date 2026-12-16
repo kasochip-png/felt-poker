@@ -144,6 +144,14 @@ document.addEventListener('click', function(e){
   if(c==='signup' || c==='login'){ e.preventDefault(); if(t.closest('#cmodal')) cModalAuth(c); else cAuthGo(c); return; }
   e.preventDefault();
   if(c==='logout'){ cCall('comp.logout').catch(function(){}); cSetTok(null); try{ localStorage.removeItem('felt.snap'+(C_SFX?'.'+C_SFX:'')); }catch(e){} CP.me=null; renderLanding(); return; }
+  if(c==='train'){ CZ.sheet=null; CP.err=''; CP.modal='train'; cRenderModal(); return; }
+  if(c==='trcount'){ TR.mode='count'; CP.err=''; cRenderModal(); return; }
+  if(c==='trquiz'){ TR.mode='quiz'; CP.err=''; cRenderModal(); return; }
+  if(c==='trnext'){ trNext(); return; }
+  if(c==='trshoe'){ trNewShoe(); cRenderModal(); return; }
+  if(c==='trcheck'){ trCheck(); return; }
+  if(c==='tra'||c==='trb'||c==='trsplit'){ trAnswer(c==='tra'?'a':c==='trb'?'b':'split'); return; }
+  if(c==='trnew'){ trQuiz(); return; }
   if(c==='wheel'){ CP.modal='wheel'; CP.spin=null; cRenderModal(); return; }
   if(c==='leaders'){ CP.modal='leaders'; CP.leaders=null; cRenderModal(); cCall('comp.leaders').then(function(r){ CP.leaders=r.leaders||[]; cRenderModal(); }).catch(function(){ CP.leaders=[]; cRenderModal(); }); return; }
   if(c==='host'){ cCreate(false); return; }
@@ -311,6 +319,8 @@ function cRenderModal(){
     h += crHTML(err);
   } else if(m==='ng'){
     h += ngHTML(err);
+  } else if(m==='train'){
+    h += trainHTML(err);
   } else if(m==='gifts'){
     h += giftsHTML();
   } else if(m==='stimulus'){
