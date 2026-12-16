@@ -10,13 +10,16 @@
 //   C&E (one roll, half on Any Craps, half on 11): craps pays 3 to 1, 11 pays 7 to 1.
 //   Hardways stay up until they win or lose: Hard 4 / Hard 10 pay 7 to 1, Hard 6 / Hard 8 pay 9 to 1 when rolled as a pair;
 //   they lose on a 7 or when the number rolls the easy way. They're always working.
+//   Buy 4 / Buy 10: true odds 2 to 1 when that number rolls, less a 5% commission on the bet (pays 1.95 to 1), lose on a 7.
+//   Lay 4 / Lay 10: the opposite, win 1 to 2 on a 7 less 5% of the win (pays 0.475 to 1), lose on that number.
+//   Like place bets they stay up and are off on the come-out.
 (function (root) {
-  var KINDS = ['pass', 'dont', 'place6', 'place8', 'field', 'any7', 'craps', 'yo', 'horn', 'ce', 'hard4', 'hard6', 'hard8', 'hard10'];
-  var LINE = ['pass', 'dont', 'place6', 'place8', 'hard4', 'hard6', 'hard8', 'hard10'];   // bets that stay on the table between rolls
+  var KINDS = ['pass', 'dont', 'place6', 'place8', 'field', 'any7', 'craps', 'yo', 'horn', 'ce', 'hard4', 'hard6', 'hard8', 'hard10', 'buy4', 'buy10', 'lay4', 'lay10'];
+  var LINE = ['pass', 'dont', 'place6', 'place8', 'hard4', 'hard6', 'hard8', 'hard10', 'buy4', 'buy10', 'lay4', 'lay10'];   // bets that stay on the table between rolls
   var ONE = ['field', 'any7', 'craps', 'yo', 'horn', 'ce'];   // one-roll bets
   var HARD = { hard4: [7, 4], hard10: [7, 10], hard6: [9, 6], hard8: [9, 8] };   // [pays to 1, number]
   var MIN = 10, MAX = 1e9;   // no table maximum (Kason: no max bets); your bank is the limit
-  function blank() { return { p: 0, pass: 0, dont: 0, place6: 0, place8: 0, hard4: 0, hard6: 0, hard8: 0, hard10: 0 }; }
+  function blank() { return { p: 0, pass: 0, dont: 0, place6: 0, place8: 0, hard4: 0, hard6: 0, hard8: 0, hard10: 0, buy4: 0, buy10: 0, lay4: 0, lay10: 0 }; }
   function clean(s) { var o = blank(); if (s) { o.p = [4, 5, 6, 8, 9, 10].indexOf(+s.p) >= 0 ? +s.p : 0; for (var i = 0; i < LINE.length; i++) o[LINE[i]] = Math.max(0, Math.round(+s[LINE[i]] || 0)); } return o; }
   // st: table state {p, pass, dont, place6, place8} (already includes any new line chips); one: {field, any7, craps}; d: [d1, d2]
   // returns {back: chips paid back (stake + winnings), st: new state, lines: [{k, won, amt}]}
@@ -35,16 +38,19 @@
       else if (s === 7 || s === num) { res(k, n[k], -1); n[k] = 0; } });
     if (n.p) {
       [6, 8].forEach(function (x) { var k = 'place' + x; if (!n[k]) return; if (s === x) { var w = Math.floor(n[k] * 7 / 6); back += w; lines.push({ k: k, amt: n[k], won: w, stay: true }); } else if (s === 7) { res(k, n[k], -1); n[k] = 0; } });
+      [4, 10].forEach(function (x) { var k = 'buy' + x, l = 'lay' + x, w;
+        if (n[k]) { if (s === x) { w = Math.floor(n[k] * 1.95); back += w; lines.push({ k: k, amt: n[k], won: w, stay: true }); } else if (s === 7) { res(k, n[k], -1); n[k] = 0; } }
+        if (n[l]) { if (s === 7) { w = Math.floor(n[l] * 0.475); back += w; lines.push({ k: l, amt: n[l], won: w, stay: true }); } else if (s === x) { res(l, n[l], -1); n[l] = 0; } } });
       if (s === n.p) { res('pass', n.pass, 1); res('dont', n.dont, -1); n.pass = n.dont = 0; n.p = 0; }
       else if (s === 7) { res('pass', n.pass, -1); res('dont', n.dont, 1); n.pass = n.dont = 0; n.p = 0; }
     } else {
       if (s === 7 || s === 11) { res('pass', n.pass, 1); res('dont', n.dont, -1); n.pass = n.dont = 0; }
       else if (s === 2 || s === 3) { res('pass', n.pass, -1); res('dont', n.dont, 1); n.pass = n.dont = 0; }
       else if (s === 12) { res('pass', n.pass, -1); res('dont', n.dont, 0); n.pass = n.dont = 0; }
-      else if (n.pass || n.dont || n.place6 || n.place8) n.p = s;
+      else if (n.pass || n.dont || n.place6 || n.place8 || n.buy4 || n.buy10 || n.lay4 || n.lay10) n.p = s;
     }
     // with no point, place bets just wait (they are off on the come-out); with no line or place bets left, the puck goes off
-    if (!n.pass && !n.dont && !n.place6 && !n.place8) n.p = 0;   // hardways don't hold the puck
+    if (!n.pass && !n.dont && !n.place6 && !n.place8 && !n.buy4 && !n.buy10 && !n.lay4 && !n.lay10) n.p = 0;   // hardways don't hold the puck
     return { back: back, st: n, lines: lines, sum: s };
   }
   function onTable(st) { var t = 0; for (var i = 0; i < LINE.length; i++) t += (st && st[LINE[i]]) || 0; return t; }
