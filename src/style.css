@@ -1539,3 +1539,6 @@ html.lite .seat.hot::before{animation:none}
 .czlimnow{text-align:center;margin:6px 0 10px}.czlimrow{display:flex;gap:8px;margin:6px 0 10px}.czlimrow input{flex:1;min-width:0}
 .lookcode{display:flex;gap:6px;margin-top:6px}
 .lookcode input{flex:1;min-width:0;letter-spacing:.06em}
+.rlfavs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
+.rlfav{display:inline-flex;align-items:center;gap:2px}
+.rlfavx{background:none;border:0;color:var(--dim);font-size:16px;cursor:pointer;padding:0 4px}
