@@ -1517,7 +1517,8 @@ function ibOdds(st){
   var left = (st.deck||[]).filter(function(c){ return c && c.r; }), n = left.length, win=0, post=0;
   left.forEach(function(c){ if(c.r>ib.lo.r && c.r<ib.hi.r) win++; else if(c.r===ib.lo.r || c.r===ib.hi.r) post++; });
   if(!n){ var gap = ib.hi.r-ib.lo.r-1; win = gap*4; post = 6; n = 50; }
-  var fair = win ? (n - win + post)/win : 0;   // pays this many to 1 for an even game (a post costs double)
+  var mercy = !!(st.settings && st.settings.mercy);   // host's mercy rule: a post costs the bet once, so the odds are a little lower
+  var fair = win ? (n - win + (mercy ? 0 : post))/win : 0;   // pays this many to 1 for an even game (a post costs double unless mercy)
   var pays = win ? Math.max(0.1, Math.min(IB_CAP, Math.floor(fair*(1-IB_EDGE)*20)/20)) : 0;
   return {win:win/n, post:post/n, lose:(n-win-post)/n, pays:pays};
 }
@@ -1546,8 +1547,8 @@ function ibAct(st, i, type, amount, now){
     s.stats.won++; s.stats.best=Math.max(s.stats.best, w);
     markAction(st, i, 'Win +'+fmt(w), now); logMsg(st, seatName(st,i)+' bets '+fmt(amount)+' at '+Lg.pays+' to 1, draws '+cardStr(c)+' and wins '+fmt(w)+'.');
   } else if(c.r===ib.lo.r || c.r===ib.hi.r){
-    var extra = Math.min(amount, s.stack); s.stack -= extra; st.house = (st.house||0) + amount; st.pot += extra; ib.outcome='post'; ib.paid=-(amount+extra);
-    markAction(st, i, 'Post −'+fmt(amount+extra), now); logMsg(st, seatName(st,i)+' bets '+fmt(amount)+', hits the post with '+cardStr(c)+' and pays '+fmt(extra)+' more into the jackpot.');
+    var extra = (st.settings && st.settings.mercy) ? 0 : Math.min(amount, s.stack); s.stack -= extra; st.house = (st.house||0) + amount; st.pot += extra; ib.outcome='post'; ib.paid=-(amount+extra);
+    markAction(st, i, 'Post −'+fmt(amount+extra), now); logMsg(st, seatName(st,i)+' bets '+fmt(amount)+', hits the post with '+cardStr(c)+(extra ? ' and pays '+fmt(extra)+' more into the jackpot.' : ' (mercy rule: no extra).'));
   } else {
     st.house = (st.house||0) + amount; ib.outcome='lose'; ib.paid=-amount;
     markAction(st, i, 'Lose −'+fmt(amount), now); logMsg(st, seatName(st,i)+' bets '+fmt(amount)+', draws '+cardStr(c)+' and loses.');
