@@ -18,23 +18,23 @@ const DARTS5 = { x: 47.2, z: -12 };   // under the right wing (the wall further 
 const PR5 = { x0: -48, x1: -24.5, z0: -30, z1: 2, door0: -14, door1: -6 };   // poker room walls and its doorway
 const LAYOUT5 = [
   // Hold'em is the heart of the house: tables 1-4 sit in the center pit around the bar, where everyone walks past
-  { kind: 'table', game: 'poker', slot: 0, num: 1, x: -12.2, z: 1, label: "HOLD'EM" },
-  { kind: 'table', game: 'poker', slot: 1, num: 2, x: -12.2, z: -10.5, label: "HOLD'EM" },
-  { kind: 'table', game: 'poker', slot: 2, num: 3, x: -8.6, z: -21.2, label: "HOLD'EM" },
-  { kind: 'table', game: 'poker', slot: 3, num: 4, x: 8.6, z: -21.2, label: "HOLD'EM" },
+  { kind: 'table', game: 'poker', slot: 0, num: 1, x: -12.2, z: -1.5, label: "HOLD'EM" },
+  { kind: 'table', game: 'poker', slot: 1, num: 2, x: 12.2, z: -1.5, label: "HOLD'EM" },
+  { kind: 'table', game: 'poker', slot: 2, num: 3, x: -12.2, z: -13.5, label: "HOLD'EM" },
+  { kind: 'table', game: 'poker', slot: 3, num: 4, x: 12.2, z: -13.5, label: "HOLD'EM" },
   // blackjack and In-Between have the walled table-games room on the left
-  { kind: 'table', game: 'blackjack', slot: 0, num: 5, x: -30.4, z: -7.5, label: 'BLACKJACK' },
-  { kind: 'table', game: 'blackjack', slot: 1, num: 6, x: -30.4, z: -21, label: 'BLACKJACK' },
-  { kind: 'table', game: 'inbetween', slot: 0, num: 7, x: -41, z: -7.5, label: 'IN-BETWEEN' },
-  { kind: 'table', game: 'inbetween', slot: 1, num: 8, x: -41, z: -21, label: 'IN-BETWEEN' },
-  { kind: 'table', game: 'craps', slot: 0, num: 9, x: 12.2, z: 1.6, label: 'CRAPS' },
-  { kind: 'table', game: 'roulette', slot: 0, num: 10, x: 12.2, z: -10.5, label: 'ROULETTE' },
+  { kind: 'table', game: 'blackjack', slot: 0, num: 5, x: -30.4, z: -3, label: 'BLACKJACK' },
+  { kind: 'table', game: 'blackjack', slot: 1, num: 6, x: -30.4, z: -25, label: 'BLACKJACK' },
+  { kind: 'table', game: 'inbetween', slot: 0, num: 7, x: -41, z: -3, label: 'IN-BETWEEN' },
+  { kind: 'table', game: 'inbetween', slot: 1, num: 8, x: -41, z: -25, label: 'IN-BETWEEN' },
+  { kind: 'table', game: 'craps', slot: 0, num: 9, x: -41, z: -14, label: 'CRAPS' },
+  { kind: 'table', game: 'roulette', slot: 0, num: 10, x: -30.4, z: -14, label: 'ROULETTE' },
   // upstairs in the High Limit salon: executive tables for 100/200 blinds and up (the server's high stakes land here)
   { kind: 'table', game: 'poker', slot: 4, hslot: 0, hi: true, num: 11, x: -42.5, z: -27.5, y: 6, lvl: 1, label: "HIGH LIMIT HOLD'EM" },
   { kind: 'table', game: 'blackjack', slot: 2, hslot: 0, hi: true, num: 13, x: -42.5, z: -6.5, y: 6, lvl: 1, label: 'HIGH LIMIT BLACKJACK' }
 ];
 // slot pods: two banks back to back, machines facing out on both sides (how real floors cluster slots)
-for (const [c, z] of [[30.5, -21], [41.5, -21], [30.5, -7], [30.5, 6.5], [41.5, 6.5]]) {
+for (const [c, z] of [[30.5, -21], [41.5, -21], [30.5, -7], [30.5, 6.5], [41.5, 6.5], [30.5, -14], [30.5, 0], [41.5, 0]]) {
   const k = LAYOUT5.filter(l => l.game === 'slots').length;
   LAYOUT5.push({ kind: 'table', game: 'slots', slot: k, x: c + 0.5, z, ry: Math.PI / 2, label: 'SLOTS', tx: c, tz: z });
   LAYOUT5.push({ kind: 'table', game: 'slots', slot: k + 1, x: c - 0.5, z, ry: -Math.PI / 2, label: 'SLOTS', notag: true });
@@ -344,9 +344,9 @@ function shell5() {
   const { brass, stone } = mat5(), CH = ceilH(), W = WALL_X, Z0 = WALL_Z, Z1 = FRONT_Z + 0.6;
   const D = Z1 - Z0, cz = (Z0 + Z1) / 2;
   // floor layers: 0 = base carpet, 0.01 = zone carpets / stone, 0.02 = marble aisles, 0.03 = brass inlays
-  const baseC = carpet5('#3a0f16', '#b88a4a', '#6b1a24');
+  const baseC = carpet5('#0f2236', '#c99a52', '#1d3d5c');
   slab(0, cz, W * 2, D, repMat(baseC, W * 2, D, 3.2), 0);
-  const pitC = carpet5('#1c1a3a', '#c8a062', '#2e2a5a');
+  const pitC = carpet5('#22160e', '#d1a55c', '#3c2a1a');
   slab(0, (LOOP.z0 + LOOP.w + LOOP.z1 - LOOP.w) / 2, (LOOP.x1 - LOOP.w) * 2, (LOOP.z1 - LOOP.z0) - LOOP.w * 2, repMat(pitC, (LOOP.x1 - LOOP.w) * 2, (LOOP.z1 - LOOP.z0) - LOOP.w * 2, 3.6), 0.01);
   const pokC = carpet5('#0d2a2c', '#c8a062', '#14444a');
   slab((PR5.x0 + PR5.x1) / 2, (PR5.z0 + PR5.z1) / 2, PR5.x1 - PR5.x0, PR5.z1 - PR5.z0, repMat(pokC, PR5.x1 - PR5.x0, PR5.z1 - PR5.z0, 3.4), 0.01);
@@ -706,17 +706,64 @@ function promenade5() {
 
 // ---------- wayfinding signs hanging over the racetrack ----------
 function signs5() {
-  const wood = M.wood, { brass } = mat5(), CH = ceilH();
-  for (const [x, z, txt, col, ry] of [[-19.5, 14, '← TABLE GAMES · CONSERVATORY', '#7fe0d6', 0], [19.5, 14, 'SLOTS · SHOP · DARTS →', '#e9c98a', 0], [0, -29.2, 'UPSTAIRS · HIGH LIMIT · CHILL ROOMS · AXES · ARCHERY', '#e9c98a', Math.PI]]) {
-    // the back sign is fixed to the bridge fascia (no hanging rods through the overlook)
-    const onBridge = z < -20, W = onBridge ? 9 : 6.4, Y = onBridge ? UP5 - 1.05 : 6.4;
-    const bar = new THREE.Mesh(new THREE.BoxGeometry(W + 0.2, 0.9, 0.25), wood); bar.position.set(x, Y, z); bar.rotation.y = ry; add(bar);
-    if (!onBridge) for (const sx of [-1, 1]) { const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, CH - Y - 0.4, 6), brass); rod.position.set(x + sx * (W / 2 - 0.3) * Math.cos(ry), (CH + Y + 0.4) / 2, z); add(rod); }
-    const t = canvasTex(Math.round(96 * W / 0.86), 96, (g, w, h) => { g.fillStyle = '#0a0d14'; g.fillRect(0, 0, w, h); let fs = 50; g.font = '700 ' + fs + 'px Inter, Arial, sans-serif'; while (g.measureText(txt).width > w - 40 && fs > 24) { fs -= 2; g.font = '700 ' + fs + 'px Inter, Arial, sans-serif'; } g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillStyle = col; g.fillText(txt, w / 2, h / 2 + 2); });
-    for (const sd of [1, -1]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(W, 0.86), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); f.position.set(x, Y, z + 0.13 * sd); if (sd < 0) f.rotation.y = Math.PI; add(f); }
+  const wood = M.wood, CH = ceilH();
+  // the only hanging board left: the bridge fascia sign pointing upstairs
+  { const x = 0, z = -29.2, W = 9, Y = UP5 - 1.05, txt = 'UPSTAIRS · HIGH LIMIT · CHILL ROOMS · AXES · ARCHERY', col = '#e9c98a';
+    const bar = new THREE.Mesh(new THREE.BoxGeometry(W + 0.2, 0.9, 0.25), wood); bar.position.set(x, Y, z); add(bar);
+    const t = canvasTex(Math.round(96 * W / 0.86), 96, (g, w, h) => { g.fillStyle = '#0a0d14'; g.fillRect(0, 0, w, h); let fs = 50; g.font = '700 ' + fs + 'px Inter, Arial, sans-serif'; while (g.measureText(txt).width > w - 40 && fs > 20) { fs -= 2; g.font = '700 ' + fs + 'px Inter, Arial, sans-serif'; } g.fillStyle = col; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(txt, w / 2, h / 2 + 2); });
+    const f = new THREE.Mesh(new THREE.PlaneGeometry(W, 0.86), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); f.position.set(x, Y, z + 0.13); add(f); }
+  // one wooden archway with one clear name at the mouth of every section (the way big regional casinos mark their areas)
+  for (const [x, z, ry, span, txt, sub, col] of ARCH5) arch5(x, z, ry, span, txt, sub, col);
+  river5();
+}
+const ARCH5 = [
+  [-24.5, -10, Math.PI / 2, 8.4, 'TABLE GAMES', 'Blackjack · In-Between · Roulette · Craps', '#7fe0d6'],
+  [-24.5, 14, Math.PI / 2, 9, 'LUCK ROOM', 'Baccarat · Sic Bo · Money Wheel · Video Poker', '#ffb36b'],
+  [24.5, -7, Math.PI / 2, 9, 'SLOTS', 'Eight themes · Megapot', '#ff8a7a'],
+  [24.5, 17.5, Math.PI / 2, 8.4, 'ARCADE & RACE BOOK', 'Skill games · Turf Club window', '#8fd0ff']
+];
+// a curved walnut arch on two posts, a soft amber line inside the curve, and the section name hung under it
+function arch5(x, z, ry, span, txt, sub, col) {
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; add(g);
+  const r = span / 2, post = 4.6, woodD = M.wood;
+  for (const sd of [-1, 1]) {
+    const p = new THREE.Mesh(new RoundedBoxGeometry(0.55, post, 0.7, 2, 0.08), woodD); p.position.set(sd * r, post / 2, 0); g.add(p);
+    const base = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.3, 0.95), mat5().brass); base.position.set(sd * r, 0.15, 0); g.add(base);
+    const w = new THREE.Vector3(sd * r, 0, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), ry); solids.push({ x: x + w.x, z: z + w.z, r: 0.55 });
   }
-  // a lit SLOTS header over the slot pods
-  sign('SLOTS', 30, 7.4, -27, '#ff7a6b', 7, 0);
+  const arc = new THREE.Mesh(new THREE.TorusGeometry(r, 0.3, 12, 64, Math.PI), woodD); arc.scale.z = 1.2; arc.position.y = post; g.add(arc);
+  const glowArc = new THREE.Mesh(new THREE.TorusGeometry(r - 0.42, 0.05, 6, 64, Math.PI), new THREE.MeshBasicMaterial({ color: 0xffb35a, toneMapped: false })); glowArc.position.y = post; g.add(glowArc);
+  const W = Math.min(span - 1.4, 6.8), H = W * 0.24;
+  const t = canvasTex(1024, Math.round(1024 * 0.24), (c, w, h) => {
+    const gr = c.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#120e0a'); gr.addColorStop(1, '#070504'); c.fillStyle = gr; c.fillRect(0, 0, w, h);
+    c.strokeStyle = col; c.globalAlpha = 0.7; c.lineWidth = 4; c.strokeRect(8, 8, w - 16, h - 16); c.globalAlpha = 1;
+    c.textAlign = 'center'; c.textBaseline = 'middle'; c.shadowColor = col; c.shadowBlur = 18; c.fillStyle = '#fff';
+    let fs = 120; c.font = '600 ' + fs + 'px Cinzel, Georgia, serif'; while (c.measureText(txt).width > w - 80 && fs > 40) { fs -= 4; c.font = '600 ' + fs + 'px Cinzel, Georgia, serif'; }
+    c.fillText(txt, w / 2, h * 0.42); c.shadowBlur = 0; c.fillStyle = col; c.font = '600 34px Inter, Arial'; c.fillText(sub, w / 2, h * 0.8);
+  });
+  for (const sd of [1, -1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(W, H), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); m.position.set(0, post - 0.15, sd * 0.42); if (sd < 0) m.rotation.y = Math.PI; g.add(m); }
+  const board = new THREE.Mesh(new THREE.BoxGeometry(W + 0.16, H + 0.16, 0.7), woodD); board.position.set(0, post - 0.15, 0); g.add(board);
+  for (const sd of [-1, 1]) { const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.8, 6), mat5().brass); rod.position.set(sd * (W / 2 - 0.4), post + 0.4 + H / 2 - 0.4, 0); g.add(rod); }
+  mergeStatic(g);
+}
+// The river: a ribbon of ember light hung under the ceiling that follows the main aisle all the way round the floor,
+// with a branch from the front doors. Follow it and you pass every section. A thin amber inlay runs under it in the marble.
+function river5() {
+  const L = LOOP, cx0 = L.x0 + L.w / 2, cx1 = L.x1 - L.w / 2, cz0 = L.z0 + L.w / 2, cz1 = L.z1 - L.w / 2, y = 9.4;
+  const pts = [], rc = 4, seg = (ax, az, bx, bz, n) => { for (let k = 0; k < n; k++) { const u = k / n, px = ax + (bx - ax) * u, pz = az + (bz - az) * u, len = Math.hypot(bx - ax, bz - az), nx = -(bz - az) / len, nz = (bx - ax) / len, wob = Math.sin(u * len / 6) * 0.55; pts.push(new THREE.Vector3(px + nx * wob, 0, pz + nz * wob)); } };
+  seg(cx0 + rc, cz1, cx1 - rc, cz1, 14); seg(cx1, cz1 - rc, cx1, cz0 + rc, 16); seg(cx1 - rc, cz0, cx0 + rc, cz0, 14); seg(cx0, cz0 + rc, cx0, cz1 - rc, 16);
+  const loop = new THREE.CatmullRomCurve3(pts, true, 'catmullrom', 0.5);
+  const spurPts = []; for (let k = 0; k <= 6; k++) { const u = k / 6, zz = FRONT_Z - 1.5 + (cz1 - FRONT_Z + 1.5) * u; spurPts.push(new THREE.Vector3(Math.sin(u * 3) * 0.5, 0, zz)); }
+  const spur = new THREE.CatmullRomCurve3(spurPts);
+  const flowT = canvasTex(512, 32, (c, w, h) => { const gr = c.createLinearGradient(0, 0, w, 0); for (let k = 0; k <= 8; k++) gr.addColorStop(k / 8, k % 2 ? '#ffcf7a' : '#ff7a1e'); c.fillStyle = gr; c.fillRect(0, 0, w, h); c.fillStyle = '#fff3'; for (let k = 0; k < 18; k++) c.fillRect((k * 61) % w, (k * 7) % h, 24, 3); });
+  flowT.wrapS = THREE.RepeatWrapping;
+  const mk = (curve, len, yy, rad, sy, op) => { const geo = new THREE.TubeGeometry(curve, Math.round(len * 2), rad, 8, curve.closed); const mt = new THREE.MeshBasicMaterial({ map: flowT.clone(), toneMapped: false, transparent: op < 1, opacity: op }); mt.map.needsUpdate = true; mt.map.wrapS = THREE.RepeatWrapping; mt.map.repeat.set(len / 6, 1); const m = new THREE.Mesh(geo, mt); m.position.y = yy; m.scale.y = sy; m.userData.dyn = true; add(m); return mt; };
+  const lenL = loop.getLength(), lenS = spur.getLength();
+  const mats = [mk(loop, lenL, y, 0.32, 0.22, 1), mk(spur, lenS, y, 0.32, 0.22, 1), mk(loop, lenL, 0.045, 0.09, 0.03, 0.55), mk(spur, lenS, 0.045, 0.09, 0.03, 0.55)];
+  // the floor inlay copies sit just above the marble (scale y flattens the tube, so its centre height is divided back out)
+  // hang the ribbon from the ceiling on thin cables
+  const CH = ceilH(); for (let k = 0; k < 24; k++) { const p = loop.getPointAt(k / 24); inst('rv5cab', () => new THREE.CylinderGeometry(0.012, 0.012, 1, 5), mat5().brass, M4(p.x, (y + CH) / 2, p.z, 0, 0, 0, 1, CH - y, 1), { noShadow: true }); }
+  anim.push(t => { const o = (t * 0.00006) % 1; for (const m of mats) m.map.offset.x = -o; });
 }
 
 // ---------- the whole floor ----------
@@ -1586,7 +1633,7 @@ function mezz5() {
   const { brass, glass } = mat5(), CH = ceilH();
   const fasciaM = new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 0.45, metalness: 0.2 });
   const underM = new THREE.MeshStandardMaterial({ color: 0x1b140f, roughness: 0.9 });
-  const galC = carpet5('#24122a', '#c8a062', '#3c1f46');
+  const galC = carpet5('#14263a', '#c8a062', '#24405c');
   const glow = mat5().glow;
   MEZZ5.forEach((m, mi) => {
     // the pieces overlap at the corners; nudge each one a hair so overlapping faces never flicker against each other
