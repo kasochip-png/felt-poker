@@ -81,8 +81,13 @@ function poseMix(a, b, k, o) { for (let i = 0; i < PN; i++) o[i] = a[i] + (b[i] 
 function rigBuild(root, g, bodyM, look, opt) {
   const h = hashStr(opt.seed || JSON.stringify(look || {})), tux = look && look.body === 'b_tux';
   const it = (look && SHOP.BY[look.body]) || {}, robot = it.metal || it.glow;
-  const legM = robot ? bodyM : avMat('pants' + (tux ? '#141418' : PANTS[h % PANTS.length]), () => new THREE.MeshPhysicalMaterial({ color: tux ? '#141418' : PANTS[h % PANTS.length], roughness: 0.72, sheen: 0.6, sheenRoughness: 0.6 }));
-  const shoeM = avMat('shoe' + (tux ? '#0b0b0b' : SHOES[(h >>> 4) % SHOES.length]), () => new THREE.MeshPhysicalMaterial({ color: tux ? '#0b0b0b' : SHOES[(h >>> 4) % SHOES.length], roughness: 0.35, clearcoat: 0.6 }));
+  const cc = look && look.cc, CCs = typeof SHOP !== 'undefined' && SHOP.CC;
+  const pc = tux ? '#141418' : cc && cc.p != null && CCs ? CCs.pants[cc.p] : PANTS[h % PANTS.length];
+  const scol = tux ? '#0b0b0b' : cc && cc.sh != null && CCs ? CCs.shoes[cc.sh] : SHOES[(h >>> 4) % SHOES.length];
+  const legM = robot ? bodyM : avMat('pants' + pc, () => new THREE.MeshPhysicalMaterial({ color: pc, roughness: 0.72, sheen: 0.6, sheenRoughness: 0.6 }));
+  const shoeM = avMat('shoe' + scol, () => new THREE.MeshPhysicalMaterial({ color: scol, roughness: 0.35, clearcoat: 0.6 }));
+  // a creator top puts sleeves on the upper arms (long sleeves and sweaters cover the forearms too)
+  const sleeveM = g.userData.sleeve || bodyM, foreM = g.userData.longSleeve ? sleeveM : bodyM;
   const handM = opt.dealer ? avMat('glove', () => new THREE.MeshStandardMaterial({ color: 0xf6f3ee, roughness: 0.6 })) : bodyM;
   const G = RIGG();
   const mk = (geo, mat, y, parent) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; parent.add(m); return m; };
@@ -99,9 +104,9 @@ function rigBuild(root, g, bodyM, look, opt) {
   });
   const arms = [-1, 1].map(sx => {
     const sh = new THREE.Group(); sh.position.x = sx * RIG.shX * RIG.up; root.add(sh);
-    mk(G.upper, bodyM, -RIG.upper / 2, sh);
+    mk(G.upper, sleeveM, -RIG.upper / 2, sh);
     const el = new THREE.Group(); el.position.y = -RIG.upper; sh.add(el);
-    mk(G.fore, bodyM, -RIG.fore / 2, el);
+    mk(G.fore, foreM, -RIG.fore / 2, el);
     const hand = new THREE.Group(); hand.position.y = -RIG.fore - 0.02; el.add(hand);
     mk(G.hand, handM, 0, hand);
     return { sh, el, hand, sx };
@@ -128,7 +133,7 @@ function RIGG() {
 function rigApply(av, P) {
   const r = av.userData.rig; if (!r) return;
   r.g.position.set(0, P[0], P[2] * 0.8); r.g.rotation.x = P[1];
-  const hy = P[0] + RIG.hipY * RIG.up, sy = P[0] + RIG.shY * RIG.up;
+  const hy = P[0] + RIG.hipY * RIG.up, sy = P[0] + RIG.shY * RIG.up * (r.shape ? r.shape[1] : 1);
   if (r.pelvis) { r.pelvis.position.set(0, hy + 0.02, P[2] * 1.2); r.pelvis.rotation.x = P[1] * 0.5; }
   for (let i = 0; i < 2; i++) {
     const L = r.legs[i]; L.hip.position.y = hy; L.hip.position.z = P[2] * 1.5; L.hip.rotation.x = P[3 + i * 2]; L.knee.rotation.x = P[4 + i * 2]; L.foot.rotation.x = -(P[3 + i * 2] + P[4 + i * 2]);

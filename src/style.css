@@ -1426,3 +1426,15 @@ html.grabbing,html.grabbing *{cursor:grabbing!important;user-select:none}
 .skstat small{display:block;font-size:10px;letter-spacing:.12em;color:#9a937f}.skstat b{font-size:26px;color:#f1d27f}
 .skmsg{min-height:22px;font-size:14px}
 @media(max-width:560px){.skwrap{grid-template-columns:1fr}.skcv{width:100%}}
+
+.chstart{margin:6px 0 10px;padding:10px 12px;border-radius:10px;background:#e9c98a18;border:1px solid #e9c98a55;font-size:13px;line-height:1.45}
+
+/* character creator (5.10) */
+.ccwrap{display:grid;gap:10px;margin:6px 0 4px}
+.ccrow{display:grid;gap:5px}.ccrow>b{font:700 12px Inter,sans-serif;letter-spacing:.08em;text-transform:uppercase;color:#cfc6b4}.ccrow small{color:#9d978b;font-size:11px}
+.ccsw{display:flex;flex-wrap:wrap;gap:6px}
+.ccc{width:26px;height:26px;border-radius:50%;background:var(--c);border:2px solid #ffffff22;cursor:pointer;padding:0}
+.ccc.on{border-color:#ffe2a0;box-shadow:0 0 0 2px #e9c98a66}
+.ccch{display:flex;flex-wrap:wrap;gap:5px}
+.ccch button{padding:5px 10px;border-radius:8px;background:#ffffff0c;border:1px solid #ffffff1a;color:#eee;font-size:12px;cursor:pointer}
+.ccch button.on{background:#e9c98a26;border-color:#e9c98a;color:#ffe2a0}

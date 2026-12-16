@@ -679,9 +679,9 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   }, 100).unref();
   // community notice shown to every player (env NOTICE overrides; NOTICE=off hides it). Change id when the text changes.
   const NOTICE = process.env.NOTICE === 'off' ? null : process.env.NOTICE ? { id: 'env' + process.env.NOTICE.length, text: process.env.NOTICE } : {
-    id: 'n20261216v58', big: true, img: '/img/update-teaser.jpg', kick: 'Update 5.7 + 5.8', title: 'New: daily challenges that pay chips',
-    text: 'FELT now gives you something to chase every day. Here is how the game works now.',
-    fixed: ['Daily challenges: 3 a day, the same for everyone, worth 6,000 to 10,000 chips each, plus 5,000 for clearing all three. Open Menu → Daily challenges.', 'Leaderboard name tags: the top 10 wear a colored tag on the floor. Gold crown for #1, silver for #2, bronze for #3.', 'Screen pranks in the Boutique: slime turns their screen green, ink splats it, dizzy potion spins it, confetti cannon. Press G near someone.', 'Every new account starts with 10,000 chips again. Chips can’t move between accounts on one device.', 'Poker and blackjack fit the screen again, and bots never freeze a table.'],
+    id: 'n20261216v59', big: true, img: '/img/update-teaser.jpg', kick: 'Update 5.7 + 5.8', title: 'New accounts start at 0. Earn your stack.',
+    text: 'FELT is a grind now. New players start with 0 chips and earn their first stack from challenges and free mini-games, then take it to the tables.',
+    fixed: ['Daily challenges: 3 a day, the same for everyone, worth 6,000 to 10,000 chips each, plus 5,000 for clearing all three. Open Menu → Daily challenges.', 'Leaderboard name tags: the top 10 wear a colored tag on the floor. Gold crown for #1, silver for #2, bronze for #3.', 'Screen pranks in the Boutique: slime turns their screen green, ink splats it, dizzy potion spins it, confetti cannon. Press G near someone.', 'New here? Start with Menu → Daily challenges, the comeback quest upstairs (3 rounds of darts, axes or archery = 2,500 chips), golden chips hidden on the floor, and the free Grand Wheel. No chips needed for any of them.', 'Poker and blackjack fit the screen again, and bots never freeze a table.'],
     next: ['Also new: a real roulette wheel with a ball you can watch, odds and payouts on every bet, a stadium jumbotron, and Chip Stacker and Chip Shuffle arcade games', 'Coming next: a bigger map redo']
   };
   let lastJack = 0;
@@ -1050,8 +1050,8 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       let ref = m.ref && NAME_RE.test(String(m.ref).trim()) ? await store.byName(String(m.ref).trim()) : null;
       // a code typed by hand that matches nobody: say so instead of quietly dropping it
       if (m.refTyped && String(m.ref || '').trim() && !ref) return fail(cb, 'No player has the invite code “' + String(m.ref).trim().slice(0, 16) + '”. Check the spelling, or leave it empty.');
-      // Fair play: every new account gets the full starting stack. Chips can't move between accounts on one device
-      // (no gifts, no item gifts, no invite bonus, no shared table), so a second account is just a second account.
+      // Fair play: new accounts start at 0, and chips can't move between accounts on one device
+      // (no gifts, no item gifts, no invite bonus, no shared table), so a second account gains nothing.
       const K = devKeys(socket, m), strong = await store.linked('devs', K.strong);
       const linked = strong.concat((await store.linked('fps', K.weak)).filter(o => !strong.some(x => x.id === o.id)));
       if (ref && (linked.some(o => o.id === ref.id) || strong.length)) ref = null;   // no invite bonus for inviting yourself
@@ -1059,7 +1059,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       if (r.error) return fail(cb, 'That name is taken. If it’s you, sign in instead.');
       const pid = r.player.id;
       await withP(pid, async () => {
-        await store.stat(pid, { stimulus: true, starter: require('./store').START_BANK });   // new players already start with the big stack
+        await store.stat(pid, { stimulus: true, starter: require('./store').NEW_BANK });   // new players start at 0 and earn their first chips
         if (linked.length) { await store.stat(pid, { linked: linked.slice(0, 10).map(o => o.id) }); console.log('comp: linked signup', name, '->', linked.map(o => o.name).join(',')); }
         if (ref && ref.id !== pid) await store.stat(pid, { ref: ref.id });
         await rememberDev(pid, K);

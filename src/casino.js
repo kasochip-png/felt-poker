@@ -381,7 +381,11 @@ function avatar(look, opt) {
   opt = opt || {};
   look = look || SHOP.defaultLook(opt.seed || 'x');
   // the bean (body + face + everything you wear) rides on legs, with arms at its sides: see people.js
-  const root = new THREE.Group(), g = new THREE.Group(), it = SHOP.BY[look.body] || { col: '#5aa9ff' }; root.userData.look = look; g.scale.setScalar(RIG.up); g.position.y = RIG.legH; root.add(g);
+  const cc = look.cc || null, CCs = SHOP.CC;
+  let it = SHOP.BY[look.body] || { col: '#5aa9ff' };
+  // the free character creator picks any plain body color (paid finishes like gold or neon keep their own)
+  if (cc && cc.c != null && CCs && !it.price && !it.gift && !it.metal && !it.glow) it = Object.assign({}, it, { col: CCs.colors[cc.c] });
+  const root = new THREE.Group(), g = new THREE.Group(); root.userData.look = look; g.scale.setScalar(RIG.up); g.position.y = RIG.legH; root.add(g);
   const bodyM = it.rainbow ? rainbowMat() : it.metal ? std(it.col, 0.18, { metalness: 1 }) : it.glow ? std(it.col, 0.3, { emissive: it.col, emissiveIntensity: 0.7 }) : avMat('body' + it.col, () => new THREE.MeshPhysicalMaterial({ color: it.col, roughness: 0.38, clearcoat: 0.5, clearcoatRoughness: 0.35 }));
   const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.46, 0.5, 8, 20), bodyM); body.position.y = 0.72; body.scale.set(1, 1, 0.92); g.add(body);
   if (look.body === 'b_tux') { const shirt = new THREE.Mesh(new THREE.SphereGeometry(0.3, 20, 14), std('#ffffff', 0.4)); shirt.scale.set(0.9, 1.25, 0.5); shirt.position.set(0, 0.6, 0.3); g.add(shirt); }
@@ -431,6 +435,7 @@ function avatar(look, opt) {
   if (ears === 'e_antlers') { const am = std('#7a5232', 0.7); for (const sx of [-1, 1]) { H(new THREE.CylinderGeometry(0.035, 0.045, 0.46, 8), am, sx * 0.24, top + 0.14, 0, 0, 0, -sx * 0.35); H(new THREE.CylinderGeometry(0.03, 0.035, 0.22, 8), am, sx * 0.4, top + 0.27, 0, 0, 0, -sx * 1.1); H(new THREE.CylinderGeometry(0.03, 0.035, 0.2, 8), am, sx * 0.2, top + 0.4, 0, 0, 0, sx * 0.4); } H(new THREE.SphereGeometry(0.07, 12, 10), std('#e0182c', 0.3), 0, 0.9, 0.46); }
   if (ex === 'x_xscarf') { H(new THREE.TorusGeometry(0.4, 0.08, 10, 28), std('#f4efe6', 0.8), 0, 0.62, 0, Math.PI / 2, 0, 0, 1, 1, 0.9); for (let k = 0; k < 6; k++) H(new THREE.TorusGeometry(0.4, 0.083, 6, 6, 0.35), std('#c8202f', 0.8), 0, 0.62, 0, Math.PI / 2, 0, k * 1.05, 1, 1, 0.9); H(new THREE.BoxGeometry(0.14, 0.4, 0.06), std('#c8202f', 0.8), 0.2, 0.42, 0.38, 0.2); }
   if (ex === 'x_penguin') { const pm = std('#16181d', 0.5), wm2 = std('#f4f4f4', 0.5); H(new THREE.CapsuleGeometry(0.13, 0.16, 4, 12), pm, 0.62, 0.25, 0.2); H(new THREE.SphereGeometry(0.1, 12, 10), wm2, 0.62, 0.24, 0.29, 0, 0, 0, 1, 1.3, 0.6); H(new THREE.ConeGeometry(0.035, 0.09, 8), std('#ff9a1a', 0.4), 0.62, 0.38, 0.33, Math.PI / 2); for (const sx of [-0.05, 0.05]) H(new THREE.SphereGeometry(0.02, 8, 6), std('#111', 0.2), 0.62 + sx, 0.44, 0.3); }
+  if (cc && CCs) ccLook(g, look, cc, H, top, bodyM);   // the free character creator: hair, brows, eyes, top
   funLook(g, look, bodyM, H, top);   // newer shop looks live in casino-fun.js
   root.userData.fun = g.userData.fun; if (g.userData.trail) root.userData.trail = g.userData.trail; root.userData.cele = look.cele || null; root.userData.bean = g;
   // a prop in a little floating hand on your right
@@ -438,8 +443,58 @@ function avatar(look, opt) {
   // a prop in your right hand
   if (look.hand && SHOP.BY[look.hand]) { const hold = new THREE.Group(), hand = new THREE.Group(); hold.rotation.x = 1.55; hold.position.y = -0.05; hand.scale.setScalar(RIG.up); hold.add(hand); palm.add(hold); root.userData.hand = hand; root.userData.prop = look.hand; propModel(look.hand, hand); }
   if (opt.dealer) { H(new THREE.TorusGeometry(0.42, 0.03, 6, 28), std('#222', 0.5), 0, top - 0.25, 0, Math.PI / 2); for (const sx of [-1, 1]) H(new THREE.ConeGeometry(0.08, 0.14, 4), std('#111', 0.5), sx * 0.07, 0.6, 0.45, 0, 0, sx * Math.PI / 2); }
+  // creator body shape: taller, shorter, rounder or broader (arms and shoulders follow)
+  const SH = cc && cc.s ? [null, [0.97, 1.13], [1.06, 0.88], [1.16, 0.96], [1.13, 1.0]][cc.s] : null;
+  if (SH) { g.scale.set(RIG.up * SH[0], RIG.up * SH[1], RIG.up * SH[0]); const r = root.userData.rig; if (r) { r.shape = SH; for (const A of r.arms) A.sh.position.x = A.sx * RIG.shX * RIG.up * SH[0]; rigApply(root, r.P); } }
   shadowy(root);
   return root;
+}
+// Character creator parts. Everything sits on the bean in its own units (head top at y 1.38, face toward +z).
+const CC_GEO = {};
+const ccG = (k, f) => CC_GEO[k] || (CC_GEO[k] = f());
+function ccLook(g, look, cc, H, top, bodyM) {
+  const C = SHOP.CC, hc = C.hairCol[cc.hc || 0];
+  const hm = avMat('hair' + hc, () => new THREE.MeshStandardMaterial({ color: hc, roughness: 0.62 }));
+  // eyes: size and lids (expressions from the Boutique can still change them later)
+  const ey = cc.ey || 0;
+  if (ey) g.children.forEach(o => {
+    if (o.name !== 'eye' && o.name !== 'pup') return;
+    if (ey === 1) o.scale.multiplyScalar(1.22); else if (ey === 2) o.scale.multiplyScalar(0.78);
+    else if (ey === 4 && o.name === 'eye') o.scale.y *= 0.55;
+  });
+  if (ey === 3) for (const sx of [-0.16, 0.16]) for (let k = -1; k <= 1; k++) H(ccG('lash', () => new THREE.CapsuleGeometry(0.009, 0.05, 2, 4)), std('#121212', 0.3), sx + k * 0.045 + (sx > 0 ? 0.03 : -0.03), 1.08, 0.4, 0.4, 0, -k * 0.45 + (sx > 0 ? -0.35 : 0.35));
+  if (ey === 4) for (const sx of [-0.16, 0.16]) H(ccG('lid', () => new THREE.SphereGeometry(0.102, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2)), bodyM, sx, 0.985, 0.37, 0.25, 0, 0, 1, 1, 0.62);
+  // brows
+  const br = cc.br || 0;
+  if (br) for (const sx of [-1, 1]) {
+    const tilt = br === 3 ? -0.35 : br === 4 ? 0.32 : 0.06, thick = br === 2 ? 0.026 : 0.017;
+    H(ccG('brow' + br, () => new THREE.CapsuleGeometry(thick, 0.11, 3, 6)), hm, sx * 0.16, 1.115 + (br === 4 ? 0.01 : 0), 0.4, 0.35, 0, Math.PI / 2 + sx * tilt);
+  }
+  // hair (a hat covers it, so only the parts that would show under a hat are drawn then)
+  const hr = cc.hr || 0, hat = !!look.hat || !!look.suit;
+  const cap = (a) => H(ccG('cap' + a, () => new THREE.SphereGeometry(0.478, 28, 14, 0, Math.PI * 2, 0, Math.PI * a)), hm, 0, 0.97, -0.01, -0.22, 0, 0, 1, 1, 0.93);
+  if (hr && !hat) {
+    if (hr === 8) cap(0.33);                                  // buzz
+    else cap(hr === 3 ? 0.47 : 0.4);
+    if (hr === 2) for (let k = 0; k < 9; k++) { const a = k / 9 * Math.PI * 2, r = k % 2 ? 0.22 : 0.12; H(ccG('spike', () => new THREE.ConeGeometry(0.07, 0.2, 8)), hm, Math.cos(a) * r, top + 0.02, Math.sin(a) * r - 0.03, Math.sin(a) * 0.5, 0, -Math.cos(a) * 0.5); }
+    if (hr === 3) H(ccG('long', () => new THREE.CylinderGeometry(0.49, 0.5, 0.55, 26, 1, true, Math.PI * 0.42, Math.PI * 1.16)), hm, 0, 0.8, -0.01, 0, 0, 0, 1, 1, 0.94);
+    if (hr === 4) for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2; H(ccG('curl', () => new THREE.SphereGeometry(0.11, 10, 8)), hm, Math.cos(a) * 0.36, 1.18 + (k % 2) * 0.05, Math.sin(a) * 0.33 - 0.03); }
+    if (hr === 4) H(ccG('curlT', () => new THREE.SphereGeometry(0.3, 16, 10)), hm, 0, top - 0.04, -0.03, 0, 0, 0, 1, 0.55, 1);
+    if (hr === 5) for (let k = 0; k < 6; k++) H(ccG('mo', () => new THREE.BoxGeometry(0.07, 0.2, 0.1)), hm, 0, top + 0.02 - Math.abs(k - 2.5) * 0.02, 0.3 - k * 0.13, -0.25 + k * 0.1);
+    if (hr === 6) H(ccG('bun', () => new THREE.SphereGeometry(0.15, 14, 10)), hm, 0, top + 0.06, -0.18);
+    if (hr === 7) H(ccG('swoop', () => new THREE.CapsuleGeometry(0.1, 0.4, 4, 10)), hm, 0.05, 1.27, 0.25, 0, 0.2, Math.PI / 2 - 0.35, 1, 1, 0.8);
+  } else if (hr === 3 && hat) H(ccG('long', () => new THREE.CylinderGeometry(0.49, 0.5, 0.55, 26, 1, true, Math.PI * 0.42, Math.PI * 1.16)), hm, 0, 0.8, -0.01, 0, 0, 0, 1, 1, 0.94);
+  // a top over the lower body (a Boutique suit or the tuxedo replaces it)
+  const tp = cc.tp || 0;
+  if (tp && !look.suit && look.body !== 'b_tux' && typeof bodyShell === 'function') {
+    const tc = C.topCol[cc.tc || 0], tm = avMat('top' + tc, () => new THREE.MeshStandardMaterial({ color: tc, roughness: 0.8, side: THREE.DoubleSide }));
+    const y1 = tp === 3 ? 0.7 : 0.76;
+    H(ccG('top' + y1, () => bodyShell(0.1, y1, 1.035)), tm, 0, 0, 0, 0, 0, 0, 1, 1, 0.92);
+    if (tp === 4) { H(ccG('band', () => new THREE.TorusGeometry(0.47, 0.035, 8, 32)), tm, 0, 0.16, 0, Math.PI / 2, 0, 0, 1, 1, 0.92); H(ccG('band2', () => new THREE.TorusGeometry(0.47, 0.03, 8, 32)), tm, 0, y1, 0, Math.PI / 2, 0, 0, 1, 1, 0.92); }
+    if (tp === 5) for (const sx of [-1, 1]) H(ccG('collar', () => new THREE.BoxGeometry(0.16, 0.035, 0.1)), tm, sx * 0.1, y1 - 0.02, 0.4, 0.4, sx * 0.5, sx * 0.4);
+    if (tp === 3) for (const sx of [-1, 1]) H(ccG('strap', () => new THREE.BoxGeometry(0.08, 0.12, 0.03)), tm, sx * 0.22, y1 + 0.03, 0.36, -0.3);
+    g.userData.sleeve = tp === 3 ? null : tm; g.userData.longSleeve = tp === 2 || tp === 4;
+  }
 }
 function nameTag(parent, text, x, y, z, col, sub) {
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagTex(text, col || '#3ddc84', sub), depthTest: false, toneMapped: false, transparent: true }));
@@ -2020,7 +2075,7 @@ function roamStep(t, dt) {
     if (Math.abs(nx - mePos.x) < Math.abs(vx) * 0.3) MV.vx *= 0.5; if (Math.abs(nz - mePos.z) < Math.abs(vz) * 0.3) MV.vz *= 0.5;
     const moved = Math.hypot(nx - mePos.x, nz - mePos.z); mePos.set(nx, 0, nz);
     void moved; me.position.set(mePos.x, meY, mePos.z);   // the walk cycle in people.js does the bobbing
-    roam.face = d.z > 0.3 || (d.l < 0.01 && spd < 2) ? null : Math.atan2(MV.vx, MV.vz);
+    roam.face = d.l < 0.01 && spd < 2 ? null : Math.atan2(MV.vx, MV.vz);   // face where you walk, backwards and sideways too (Kason: backpedaling looked wrong)
   } else if (!flyOn && G5ON && pkWant(mePos.x, mePos.z)) { pkMove(mePos.x, mePos.z, sec); me.position.set(mePos.x, meY, mePos.z); roam.face = null; }
   else { me.position.y = meY + (me.position.y - meY) * 0.8; roam.face = null; }
   { let dr = (roam && roam.face != null ? roam.face : roamYaw + Math.PI) - me.rotation.y; while (dr > Math.PI) dr -= Math.PI * 2; while (dr < -Math.PI) dr += Math.PI * 2; me.rotation.y += dr * (1 - Math.exp(-dt / 60)); }

@@ -251,6 +251,27 @@
     var h = 0, s = String(seed || ''); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
     return { body: BODIES[h % BODIES.length].id, hat: null, ears: null, face: null, extra: null, trail: null, hand: null, expr: null, suit: null, cele: null };
   }
+  // Character creator (free for everyone): body color, shape, hair, brows, eyes, top, pants and shoes. Stored as
+  // look.cc = small numbers that index these lists, so a look stays tiny on the wire. Paid finishes (gold, neon...)
+  // and suits still come from the Boutique and sit on top of this.
+  var CC = {
+    colors: ['#f2c8a0', '#e0a77e', '#c68655', '#9a6440', '#6e4630', '#4a2f22', '#ffb3c1', '#ff7a6b', '#ffc94a', '#4fd1a5', '#5aa9ff', '#9b7bff', '#dfe4ea', '#7ed957', '#ff9f43', '#3ec1d3', '#e85d9b', '#8d99ae'],
+    shapes: ['Regular', 'Tall', 'Short', 'Round', 'Broad'],
+    hair: ['None', 'Short', 'Spiky', 'Long', 'Curly', 'Mohawk', 'Bun', 'Swoop', 'Buzz'],
+    hairCol: ['#1b1510', '#3b2414', '#6b4423', '#a8743a', '#e3c27a', '#f0e6d2', '#b83a2a', '#e8559c', '#4a7bff', '#7ad36b'],
+    brows: ['None', 'Soft', 'Bold', 'Angry', 'Worried'],
+    eyes: ['Round', 'Big', 'Small', 'Lashes', 'Sleepy'],
+    tops: ['None', 'T-shirt', 'Long sleeve', 'Tank top', 'Sweater', 'Polo'],
+    topCol: ['#f4f4f4', '#1d1e23', '#c8202f', '#2f6df6', '#1f9d55', '#ffd23f', '#ff8a3d', '#8e44ad', '#ff7ab6', '#5f6b7a', '#7a5232', '#20c5c5'],
+    pants: ['#26324a', '#1d1e23', '#3d3126', '#bfa77c', '#34443a', '#545a66', '#6b2e2e', '#d9d9d9', '#3a6ea5', '#7a5c99'],
+    shoes: ['#121212', '#eeeeee', '#3a2416', '#c8202f', '#2f6df6', '#ffd23f', '#5b3a22', '#1f9d55']
+  };
+  var CC_KEYS = { c: 'colors', s: 'shapes', hr: 'hair', hc: 'hairCol', br: 'brows', ey: 'eyes', tp: 'tops', tc: 'topCol', p: 'pants', sh: 'shoes' };
+  function cleanCC(cc) {
+    if (!cc || typeof cc !== 'object') return null; var out = {}, any = false;
+    for (var k in CC_KEYS) { var v = cc[k]; if (typeof v === 'number' && v >= 0 && v < CC[CC_KEYS[k]].length && Math.floor(v) === v) { out[k] = v; any = true; } }
+    return any ? out : null;
+  }
   // keep only items the player owns (free ones always count) in the right slots
   function cleanLook(look, owned, seed) {
     var out = defaultLook(seed), has = {};
@@ -259,8 +280,9 @@
       var id = look[sl.key]; if (id == null) { if (sl.key !== 'body') out[sl.key] = null; return; }
       var it = BY[id]; if (it && it.slot === sl.key && ((!it.price && !it.gift) || has[id])) out[sl.key] = id;
     });
+    var cc = look && cleanCC(look.cc); if (cc) out.cc = cc;
     return out;
   }
-  var api = { CHALLENGES: CHALLENGES, CH_SWEEP: CH_SWEEP, challengesFor: challengesFor, weekly: weekly, priceOf: priceOf, forSale: forSale, TITLES: TITLES, titlesOf: titlesOf, achDue: achDue, statOf: statOf, ammoOf: ammoOf, START_AMMO: START_AMMO, PASS: PASS, passLevel: passLevel, passBonus: passBonus, MISSIONS: MISSIONS, WEEKLY: WEEKLY, seedPick: seedPick, ITEMS: ITEMS, SLOTS: SLOTS, BY: BY, GIFTS: GIFTS, REF_MILES: REF_MILES, defaultLook: defaultLook, cleanLook: cleanLook };
+  var api = { CC: CC, CC_KEYS: CC_KEYS, cleanCC: cleanCC, CHALLENGES: CHALLENGES, CH_SWEEP: CH_SWEEP, challengesFor: challengesFor, weekly: weekly, priceOf: priceOf, forSale: forSale, TITLES: TITLES, titlesOf: titlesOf, achDue: achDue, statOf: statOf, ammoOf: ammoOf, START_AMMO: START_AMMO, PASS: PASS, passLevel: passLevel, passBonus: passBonus, MISSIONS: MISSIONS, WEEKLY: WEEKLY, seedPick: seedPick, ITEMS: ITEMS, SLOTS: SLOTS, BY: BY, GIFTS: GIFTS, REF_MILES: REF_MILES, defaultLook: defaultLook, cleanLook: cleanLook };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_SHOP = api;
 })(this);

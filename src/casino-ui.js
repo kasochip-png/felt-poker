@@ -345,7 +345,7 @@ function czHint(){
   if(CZ.sheet || CP.modal){ el.className='czhint'; return; }
   el.className='czhint on';
   if(CZ.roam){ if(czTouch() || !CP.me){ el.className='czhint'; return; } el.innerHTML = CZ.locked ? '<b>W A S D</b> move · <b>Space</b> jump · mouse looks · <b>E</b> or click to play · <b>Esc</b> frees the mouse' : 'Click the floor to look around with the mouse · <b>W A S D</b> to move · <b>Space</b> jumps'; el.className='czhint on'+(CZ.locked?' dim':''); return; }
-  el.innerHTML = CP.me ? (czTouch()?'Tap a table or use the stick to walk':'Tap a table, or walk with <b>W A S D</b>') : 'Tap anywhere to play · new players start with <b>10,000</b> chips';
+  el.innerHTML = CP.me ? (czTouch()?'Tap a table or use the stick to walk':'Tap a table, or walk with <b>W A S D</b>') : 'Tap anywhere to play · earn chips with daily challenges and free mini-games';
 }
 function czTop(){
   czPropPaint(); czNoticePaint();
@@ -419,7 +419,7 @@ function czSheet(){
     if(CZ.gate) h += '<div class="gate-logo">FELT</div><div class="gate-kick">New accounts · Season 1</div><div class="gate-new"><b>Accounts are rebuilt from the ground up.</b> Players are now saved for good, this device signs you in by itself, and your name plus 4-digit code works on any device.</div>';
     h += '<h3>'+(back?'Welcome back':'Who’s playing?')+'</h3>';
     h += '<div class="cztabs" role="tablist"><button type="button" class="'+(back?'':'on')+'" data-cz="amode" data-m="new">New player</button><button type="button" class="'+(back?'on':'')+'" data-cz="amode" data-m="back">I have a player</button></div>';
-    h += '<p class="hint">'+(back?'Start typing your name and tap it, then enter your 4-digit code. This device remembers you after that.':'Pick a name everyone at the table will see, and a 4-digit code for signing in on another device. This device remembers you, so you only do this once. You start with <b class="cgold">10,000 chips</b>.')+'</p>'+err;
+    h += '<p class="hint">'+(back?'Start typing your name and tap it, then enter your 4-digit code. This device remembers you after that.':'Pick a name everyone at the table will see, and a 4-digit code for signing in on another device. This device remembers you, so you only do this once. You start with 0 chips and earn your stack: daily challenges, free mini-games upstairs and golden chips all pay.')+'</p>'+err;
     if(cRef()) h += '<div class="cinv">'+ICO.gift+'<span><b>'+esc(cRef())+'</b> invited you. Play 10 hands to get a <b>+500</b> chip bonus.</span></div>';
     h += '<form id="czAuth" class="cauth"><div class="fld"><label for="cName">Player name</label><input id="cName" maxlength="16" autocomplete="'+(back?'off':'username')+'" autocapitalize="off" value="'+esc(czLastName()||(back?'':(USER&&USER.name&&USER.name())||''))+'">'+(back?'<div class="cnames" id="cNames"></div>':'')+'</div>';
     h += '<div class="fld"><label for="cPin">4-digit code</label><input id="cPin" type="password" inputmode="numeric" maxlength="6" autocomplete="'+(back?'current-password':'new-password')+'"></div>';
@@ -515,6 +515,7 @@ function czMenuHTML(){
     var P = CP.me.player, PS = CP.me.pass||{}, lv = Math.min(30, (PS.level||0)+1), pc = PS.per ? (PS.level>=30?100:Math.round(((PS.xp % PS.per)/PS.per)*100)) : 0, R = CP.me.refer||{};
     h += '<div class="lx-prof"><span class="lx-av">'+esc(P.name.slice(0,1).toUpperCase())+'</span><span style="min-width:0"><div class="lx-pname">'+esc(P.name)+'</div><div class="lx-pmeta"><span><b>'+fmt(P.bank)+'</b> chips</span><span>Pass <b>'+lv+'</b></span>'+(CP.me.streak>1?'<span><b>'+CP.me.streak+'</b>-day streak</span>':'')+'</div></span><i class="lx-pbar"><i style="width:'+pc+'%"></i></i></div>';
     h += '<div class="lx-list">';
+    h += lxRow('data-cz="cc"', ICO.brush, 'Your character', 'Skin, hair, eyes, clothes · all free');
     h += lxRow('data-c="invite"', ICO.gift, 'Invite friends', 'Your code <b class="cgold">'+esc(czCode())+'</b> · +'+fmt(R.bonus||2500)+' chips each', null, 'lx-hot');
     h += lxRow('data-cz="friends"', ICO.users, 'Players online', fmt(CZ.online||1)+' in the casino now'+((CP.me.freq||0)?' · '+CP.me.freq+' friend request'+(CP.me.freq>1?'s':''):''));
     var CHm = CP.me.challenges; if(CHm){ var left = CHm.ids.length - CHm.done.length; h += lxRow('data-cz="chal"', ICO.bolt, 'Daily challenges', left ? left+' left today · up to '+fmt(czChalLeft())+' chips' : 'All done today · new ones at midnight', left?'<span class="lx-val"><i class="czdot in"></i>'+LX_CHEV+'</span>':null, left?'lx-hot':null); }
@@ -591,7 +592,7 @@ function czAuth(kind){
   var name = n.value, pin = p.value, rf = $('cRef'), typed = rf ? rf.value.trim() : ''; CP.busy=true; CP.err=''; czSheet();
   cCall(kind==='login'?'comp.login':'comp.signup', {name:name, pin:pin, ref:typed||cRef(), refTyped:!!typed}).then(function(r){
     CP.busy=false; cGotMe(r); try{ localStorage.setItem('felt.player', r.player.name); }catch(e){}
-    if(kind==='signup'){ CZ.sheet=null; CP.modal='stimulus'; CP.stim={amount:r.player.bank, welcome:true}; cRenderModal(); czRender(); return; }
+    if(kind==='signup'){ if(r.player.bank>0){ CZ.sheet=null; CP.modal='stimulus'; CP.stim={amount:r.player.bank, welcome:true}; cRenderModal(); czRender(); return; } CZ.sheet='chal'; CP.err=''; czRender(); return; }
     toast('Welcome back, '+r.player.name+'!');
     var sel = CZ.sel; CZ.sheet=null; if(sel) czPick(sel); else czRender();
   }).catch(function(e){ CP.busy=false; var m=(e&&e.message)||'Something went wrong.';
@@ -616,13 +617,42 @@ function czSit(){
 }
 
 /* ---------- boutique ---------- */
+// the free character creator: every option is free, changes preview on your character right away
+function czCreatorHTML(pv){
+  var C = FELT_SHOP.CC, cc = pv.cc || {}, me = CP.me;
+  var sw = function(k, list){ return '<div class="ccsw">'+list.map(function(col, i){ return '<button class="ccc'+((cc[k]||0)===i?' on':'')+'" data-cc="'+k+'" data-v="'+i+'" style="--c:'+col+'" aria-label="Color '+(i+1)+'"></button>'; }).join('')+'</div>'; };
+  var ch = function(k, list){ return '<div class="ccch">'+list.map(function(n, i){ return '<button class="'+((cc[k]||0)===i?'on':'')+'" data-cc="'+k+'" data-v="'+i+'">'+esc(n)+'</button>'; }).join('')+'</div>'; };
+  var it = FELT_SHOP.BY[pv.body] || {}, fancy = it.price || it.gift;
+  var h = '<div class="ccwrap">';
+  h += '<div class="ccrow"><b>Skin</b>'+sw('c', C.colors)+(fancy?'<small>Your '+esc(it.name)+' finish is on. Pick a color here to switch back to a plain color.</small>':'')+'</div>';
+  h += '<div class="ccrow"><b>Shape</b>'+ch('s', C.shapes)+'</div>';
+  h += '<div class="ccrow"><b>Hair</b>'+ch('hr', C.hair)+sw('hc', C.hairCol)+(pv.hat?'<small>Your hat covers most of your hair.</small>':'')+'</div>';
+  h += '<div class="ccrow"><b>Eyes</b>'+ch('ey', C.eyes)+'</div>';
+  h += '<div class="ccrow"><b>Brows</b>'+ch('br', C.brows)+'</div>';
+  h += '<div class="ccrow"><b>Top</b>'+ch('tp', C.tops)+sw('tc', C.topCol)+(pv.suit?'<small>Your suit is on top of this.</small>':'')+'</div>';
+  h += '<div class="ccrow"><b>Pants</b>'+sw('p', C.pants)+'</div>';
+  h += '<div class="ccrow"><b>Shoes</b>'+sw('sh', C.shoes)+'</div>';
+  h += '</div>';
+  var changed = JSON.stringify(FELT_SHOP.cleanLook(pv, me.owned, me.player.id)) !== JSON.stringify(me.look);
+  h += '<div class="cbtns czshopbar">'+(changed?'<button class="btn gold" data-cz="wear"'+(CP.busy?' disabled':'')+'>Save my character</button>':'')+'<button class="btn ghost" data-cz="ccrand">'+ICO.dice+'Random</button><button class="btn ghost" data-cz="back">Done</button></div>';
+  h += '<p class="fine">Everything here is free. Hats, glasses, suits and special finishes are in the other tabs.</p>';
+  return h;
+}
+document.addEventListener('click', function(e){
+  var t = e.target.closest && e.target.closest('[data-cc]'); if(!t || !CZ.preview) return;
+  var k = t.getAttribute('data-cc'), v = +t.getAttribute('data-v'); CZ.preview.cc = Object.assign({}, CZ.preview.cc||{}); CZ.preview.cc[k] = v;
+  // picking a skin color takes off a paid finish so the color shows
+  if(k==='c'){ var it = FELT_SHOP.BY[CZ.preview.body] || {}; if(it.price || it.gift) CZ.preview.body = 'b_sky'; }
+  sound('flip'); czMe(); czSheet();
+});
 function czShopHTML(err){
   var SH = window.FELT_SHOP, me = CP.me, owned = {}, tab = CZ.shopTab, pv = CZ.preview||{};
   (me.owned||[]).forEach(function(id){ owned[id]=1; });
   var h = '<div class="czkick">Boutique</div><h3>Your character</h3>'+err;
   var mine = SH.ITEMS.filter(function(it){ return owned[it.id]; });
-  h += '<div class="seg czshoptabs"><button data-czs="week" class="'+(tab==='week'?'on':'')+'">Featured</button>'+(mine.length?'<button data-czs="mine" class="'+(tab==='mine'?'on':'')+'">Mine · '+mine.length+'</button>':'')+SH.SLOTS.map(function(sl){ return '<button data-czs="'+sl.key+'" class="'+(tab===sl.key?'on':'')+'">'+sl.name+'</button>'; }).join('')+'<button data-czs="prank" class="'+(tab==='prank'?'on':'')+'">Pranks</button></div>';
+  h += '<div class="seg czshoptabs"><button data-czs="cc" class="'+(tab==='cc'?'on':'')+'">Create</button><button data-czs="week" class="'+(tab==='week'?'on':'')+'">Featured</button>'+(mine.length?'<button data-czs="mine" class="'+(tab==='mine'?'on':'')+'">Mine · '+mine.length+'</button>':'')+SH.SLOTS.map(function(sl){ return '<button data-czs="'+sl.key+'" class="'+(tab===sl.key?'on':'')+'">'+sl.name+'</button>'; }).join('')+'<button data-czs="prank" class="'+(tab==='prank'?'on':'')+'">Pranks</button></div>';
   if(tab==='prank') return h + funPrankShop();
+  if(tab==='cc') return h + czCreatorHTML(pv);
   var WK = SH.weekly(), wkIds = WK.sale.concat(WK.drop ? [WK.drop] : []);
   if(tab==='week') h += funWeekHead(WK);
   if(tab==='mine') h += funMineTools();
@@ -713,6 +743,7 @@ document.addEventListener('click', function(e){
   if(c==='pickname'){ var nn=$('cName'); if(nn) nn.value = t.getAttribute('data-n'); var nl2=$('cNames'); if(nl2) nl2.innerHTML=''; var pn2=$('cPin'); if(pn2) pn2.focus(); return; }
   if(c==='amode'){ CZ.authMode = t.getAttribute('data-m'); CP.err=''; czSheet(); var pn=$('cPin'); if(pn) pn.value=''; return; }
   if(c==='wheel'){ var C = window.FELT_CASINO; if(CZ.sheet==='shop' && C) C.focusShop(false); CZ.sel={kind:'wheel'}; CZ.sheet='wheel'; CP.spin=null; if(C) C.goHome(); czRender(); return; }
+  if(c==='cc'){ if(!CP.me){ CZ.sheet='auth'; czRender(); return; } CZ.shopTab='cc'; czShop(); return; }
   if(c==='shop'){ if(!CP.me){ CZ.sel={kind:'shop'}; CZ.sheet='auth'; czRender(); return; } czShop(); return; }
   if(c==='spin'){ czSpin(); return; }
   if(c==='fspin'){ czSpin(true); return; }
@@ -743,6 +774,7 @@ document.addEventListener('click', function(e){
   if(c==='sit'){ czSit(); return; }
   if(c==='buy'){ czBuy(t.getAttribute('data-id')); return; }
   if(c==='wear'){ czWear(); return; }
+  if(c==='ccrand'){ var CC = FELT_SHOP.CC, R = function(n){ return Math.floor(Math.random()*n); }; CZ.preview.cc = {c:R(CC.colors.length), s:R(CC.shapes.length), hr:R(CC.hair.length), hc:R(CC.hairCol.length), ey:R(CC.eyes.length), br:R(CC.brows.length), tp:R(CC.tops.length), tc:R(CC.topCol.length), p:R(CC.pants.length), sh:R(CC.shoes.length)}; sound('flip'); czMe(); czSheet(); return; }
   if(c==='shuffle'){ CZ.preview = czRandomLook(); sound('chip'); czSheet(); return; }
 });
 document.addEventListener('keydown', function(e){ if(e.key==='Escape' && czIsOn() && CZ.sheet && !CP.modal) czBack(); });
@@ -977,7 +1009,7 @@ function stimHTML(){
 }
 function whatsNewHTML(){
   var h = '<div class="czkick">What’s new</div><h3>Welcome to the FELT casino</h3>';
-  h += '<ul class="wn"><li><b>Walk the floor.</b> Tap any table and your character walks over and sits down.</li><li><b>Everyone starts rich.</b> '+(CP.me?'Your stimulus check: <b class="cgold">+10,000 chips</b>.':'New players start with <b class="cgold">10,000 chips</b>.')+'</li><li><b>Grand Wheel.</b> Free spins every 4 hours, plus a daily bonus.</li><li><b>Boutique.</b> Spend winnings on hats, glasses and funny props.</li></ul>';
+  h += '<ul class="wn"><li><b>Walk the floor.</b> Tap any table and your character walks over and sits down.</li><li><b>Earn your stack.</b> New players start at 0. Daily challenges pay 6,000 to 10,000 chips each, and darts, axes, archery, golden chips and the Grand Wheel are free.</li><li><b>Grand Wheel.</b> Free spins every 4 hours, plus a daily bonus.</li><li><b>Boutique.</b> Spend winnings on hats, glasses and funny props.</li></ul>';
   if(CZ_READY.length>1) h += '<p class="hint"><b>Pick your casino.</b> You can change it any time in the menu.</p>'+czThemeGrid();
   else h += '<p class="hint">More casino looks are on the way. Check <b>Menu → Update log</b> to see what’s new.</p><div class="cbtns"><button class="btn gold" data-c="close">Let’s go</button></div>';
   return h;
@@ -986,10 +1018,12 @@ function whatsNewHTML(){
 /* ---------- update log ("update book") ---------- */
 // 5.0 lands with the Grand Update at midnight CT (06:00 UTC, Monday Dec 14); before that the log still shows 4.11
 var CZ_V5 = Date.now() >= Date.parse('2026-12-14T06:00:00Z') || /[?&]v5=1/.test(location.search);
-var CZ_VER = CZ_V5 ? '5.8' : '4.11';
+var CZ_VER = CZ_V5 ? '5.10' : '4.11';
 var CZ_UPDATES = [
+  ['5.10','Dec 16, 2026','Make your character',['A free character creator: Menu → Your character (or the Create tab in the Boutique). Pick a skin color, body shape, hairstyle and hair color, eyes, brows, a top, pants and shoes. Everything there is free.','Your character turns and faces the way you walk, backwards and sideways too, instead of sliding backwards while facing forward.']],
+  ['5.9','Dec 16, 2026','Earn your stack',['New accounts now start with 0 chips. Everyone earns their first stack, so making a new account gets you nothing.','How to get chips with none: daily challenges (6,000 to 10,000 each, Menu → Daily challenges), the comeback quest (3 rounds of darts, axes or archery upstairs pay 2,500), golden chips hidden on the floor, and the free Grand Wheel spin. Then take your stack to the tables.','Players who already have an account keep their chips.']],
   ['5.8','Dec 16, 2026','A real roulette wheel',['Roulette has a real 3D wheel now. Open it and the camera moves to the wheel, the ball rolls the track, rattles and drops into the winning pocket. When nobody is playing, the wheel spins on its own and guests sit down to watch.','Odds and payouts on every bet for roulette, craps, baccarat and sic bo, so you always know what a bet pays and how likely it is.','A giant stadium jumbotron over the floor: live tables, big wins and who is hot right now.','Two new free arcade games: Chip Stacker and Chip Shuffle. Your best scores are saved and earn Pass XP.','The Sky Run course stays out of the way until you walk up to its START pad.']],
-  ['5.7','Dec 16, 2026','Daily challenges',['Daily challenges: three a day, the same for everyone, paid in chips. One skill game (darts, axes or archery), one table game, and one big one (the Sky Run or golden chips). 6,000 to 10,000 chips each, plus 5,000 for clearing all three. Menu → Daily challenges.','The leaderboard matters now: the top 10 wear a colored name tag on the casino floor. #1 gets a gold crown tag that says #1 RICHEST, #2 silver, #3 bronze. Ranks update every minute.','Screen pranks in the Boutique: Slime bucket turns their whole screen green, Ink splat blacks it out, Dizzy potion spins it, Confetti cannon fills it. Press G near someone. They can click to wipe it off.','Every new account starts with 10,000 chips again. To stop alt accounts, chips can’t move between accounts on the same device: no gifts, no item gifts, no invite bonus, and no sitting at the same table.','Poker and blackjack: your own character no longer blocks the cards, the camera keeps your cards above the buttons, and blackjack results take less room. Bots can never freeze a table now: a stuck bot turn is played for it after a few seconds.']],
+  ['5.7','Dec 16, 2026','Daily challenges',['Daily challenges: three a day, the same for everyone, paid in chips. One skill game (darts, axes or archery), one table game, and one big one (the Sky Run or golden chips). 6,000 to 10,000 chips each, plus 5,000 for clearing all three. Menu → Daily challenges.','The leaderboard matters now: the top 10 wear a colored name tag on the casino floor. #1 gets a gold crown tag that says #1 RICHEST, #2 silver, #3 bronze. Ranks update every minute.','Screen pranks in the Boutique: Slime bucket turns their whole screen green, Ink splat blacks it out, Dizzy potion spins it, Confetti cannon fills it. Press G near someone. They can click to wipe it off.','To stop alt accounts, chips can’t move between accounts on the same device: no gifts, no item gifts, no invite bonus, and no sitting at the same table.','Poker and blackjack: your own character no longer blocks the cards, the camera keeps your cards above the buttons, and blackjack results take less room. Bots can never freeze a table now: a stuck bot turn is played for it after a few seconds.']],
   ['5.6','Dec 15, 2026','Real high stakes',['High Limit now has 2,500/5,000 and 5,000/10,000 poker, and blackjack at 5,000 and 10,000. The biggest tables are only in the High Limit salon upstairs.','A luck corner in High Limit with the money wheel, crash, plinko, keno and scratch-offs.','A calmer floor: fewer guests wandering around, and table labels only show up close.']],
   ['5.5','Dec 15, 2026','Fits every screen',['Every table game now fits on shorter screens like Chromebooks and laptops, so the bet buttons are always visible.','Fair play: a new account made in another browser or a private window on the same device, while your other account is low on chips, starts at 0. Finish the comeback quest upstairs to earn a fresh stack.']],
   ['5.4','Dec 15, 2026','Tell us anything',['A Feedback button sits in the corner everywhere in the game. Report a bug or suggest a change, and a screenshot of the game is attached for you. You can add your own picture or paste one too.','Drag your chips onto the table to bet and raise.']],
@@ -1281,7 +1315,7 @@ var CZ_CH_WHERE = {darts:'Upstairs, left gallery', axe:'Upstairs, left gallery',
 function czChalHTML(full){
   var CH = CP.me && CP.me.challenges; if(!CH || !window.FELT_SHOP || !FELT_SHOP.CHALLENGES) return '';
   var h = '<div class="psh2 chh"><b>Daily challenges</b><small>New ones in '+cDur(Math.max(0, CH.resetIn - (Date.now()-CP.at)))+'</small></div>';
-  if(full) h = '<div class="czkick">Paid in chips</div><h3>Daily challenges</h3><p class="hint">Three new challenges every day, the same for everyone. Each one pays chips the moment you finish it. Clear all three for a '+fmt(CH.bonus||0)+' chip bonus.</p>' + h;
+  if(full) h = '<div class="czkick">Paid in chips</div><h3>Daily challenges</h3>'+(CP.me && CP.me.player.bank<200 ? '<p class="chstart"><b>New players start at 0 chips.</b> Earn your first stack here: the skill and big challenges are free to play. Low on chips? 3 rounds of darts, axes or archery upstairs pay a 2,500 comeback bonus, and the Grand Wheel spin is free.</p>' : '')+'<p class="hint">Three new challenges every day, the same for everyone. Each one pays chips the moment you finish it. Clear all three for a '+fmt(CH.bonus||0)+' chip bonus.</p>' + h;
   h += '<div class="psms">';
   CH.ids.forEach(function(id){ var C = FELT_SHOP.CHALLENGES.filter(function(x){ return x.id===id; })[0]; if(!C) return; var d = CH.done.indexOf(id)>=0, n = Math.min(C.n, (CH.prog||{})[id]||0);
     h += '<div class="psm ch'+(d?' done':'')+'"><div class="psmt"><b>'+esc(C.text)+'</b><span>'+(d?'Paid':n+' / '+C.n)+'</span></div><div class="psmb"><i style="width:'+Math.round((d?1:n/C.n)*100)+'%"></i></div><div class="psmx"><em class="chpay">'+fmt(C.chips)+' chips</em><small>'+esc(CZ_CH_WHERE[C.kind]||'')+'</small></div></div>'; });
