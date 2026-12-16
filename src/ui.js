@@ -637,6 +637,26 @@ function bjChip(v){
   clearTimeout(BD.t); BD.t = setTimeout(function(){ BD.t = null; bjSetBet(BD.amt, false); }, 350);
   renderDock(room); renderStage();
 }
+// blackjack with 3D chips (seated in the casino): your stack sits in front of you, drag chips into your circle
+var BJ3 = {on:false, code:null, from3d:false};
+function bj3dBet(key, v){
+  var room = L.room, i = mySeat(room), s = room && room.seats[i]; if(!s || room.phase!=='betting' || s.ready) return false;
+  var mx = Math.min(room.settings.maxBet, s.stack), nx = myBet(room) + v;
+  if(nx < 0) return false;
+  if(v>0 && nx > mx){ toast(mx < room.settings.minBet ? 'Not enough chips at the table.' : 'Table max is '+fmt(mx)+'.'); return false; }
+  BD.round = room.round; BD.amt = nx; clearTimeout(BD.t); BD.t = setTimeout(function(){ BD.t = null; bjSetBet(BD.amt, false); }, 350);
+  BJ3.from3d = true; renderDock(room); renderStage(); BJ3.from3d = false; return true;
+}
+function bj3dSync(room){
+  var C = window.FELT_CASINO; if(!C || !C.bjChips || !C.chips) return;
+  var me = room ? mySeat(room) : -1, want = room && room.game==='blackjack' && me>=0 && !!C.inBoard;
+  if(!want){ if(BJ3.on && C.chips.on && C.chips.game==='blackjack') C.chips.close(); BJ3.on = false; return; }
+  if(!C.chips.on || C.chips.game!=='blackjack' || BJ3.code!==room.code){ BJ3.on = C.bjChips({onBet: bj3dBet, sound: sound}); BJ3.code = room.code; }
+  if(!BJ3.on) return;
+  var s = room.seats[me], bet = room.phase==='betting' ? myBet(room) : room.phase==='settled' ? 0 : (s.hands||[]).reduce(function(a,hh){ return a+hh.bet; },0);
+  C.chips.stacks(Math.max(0, s.stack - (room.phase==='betting' ? bet : 0)));
+  if(!BJ3.from3d) C.chips.bets(bet ? {bet:bet} : {});
+}
 function bjSetBet(amount, ready){
   clearTimeout(BD.t); BD.t = null;
   var i = mySeat(L.room); if(i<0) return;
@@ -1179,7 +1199,7 @@ function renderStage(){
   var html = (room.game==='poker' ? pokerStage(room) : room.game==='inbetween' ? ibStage(room) : bjStage(room)) + fxLayer(room);
   setHTML('stage', html);
   var stg = $('stage'); if(stg) stg.classList.toggle('spot', room.game==='poker' && room.phase==='hand' && !!room.runout);
-  rollStacks(); bigMoments(room);
+  rollStacks(); bigMoments(room); try{ bj3dSync(room); }catch(e3){}
   if(typeof hud3d==='function') hud3d();
 }
 
@@ -1448,7 +1468,7 @@ function bjStage(room){
     if(!s) return;
     var sp = toPlane(bjSeatPos(i, room)), bp = toward(sp, {x:50,y:30}, 0.33);
     var amt = room.phase==='betting' ? (s.id===MY_ID && !s.bot ? myBet(room) : s.bjBet) : (s.hands||[]).reduce(function(a,hh){ return a + (room.phase==='settled'?0:hh.bet); },0);
-    if(amt>0){
+    if(amt>0 && !(BJ3.on && i===me)){
       var aa = anim('bjbet-'+room.code+'-'+rd+'-'+i+'-'+amt, 'a-chipin', 0, 450, 'chip');
       h += '<div class="betspot'+aa.c+'" style="left:'+bp.x+'%;top:'+bp.y+'%;--fx:'+((sp.x-bp.x)/100)+';--fy:'+((sp.y-bp.y)/100)+';'+aa.s+'">'+chipsHTML(amt, 32, 3)+'<div class="amt">'+fmt(amt)+'</div></div>';
     }

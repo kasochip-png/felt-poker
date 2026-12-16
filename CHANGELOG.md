@@ -2,6 +2,19 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.13 · A casino that makes sense (Dec 16, 2026)
+- Map redo modeled on a real resort casino layout: LAYOUT5 re-zoned (poker 1-4 around the center bar; BJ/IB/craps/roulette in the left Table Games room; slot pods right; baccarat and sic bo in the Luck Room; arcade row by the Race Book). Wooden section archways (arch5), ember river wayfinding ribbon (river5), lake-blue carpets.
+- Race track: closer to the window (TRACK5.cx 94), new horse model with two-frame gallop and jockeys, stepped grandstand with crowd, infield FELT DOWNS garden, hedge, furlong poles, starting gate, winner's circle, full sky. Watch-from-the-rail race camera (#raceCamBtn, R key).
+- Sky Run (parkour5.js) rebuilt: chip towers, sliding cards, spinning roulette discs, bobbing dice (PK5.movers carry you), next-piece marker, landing puff, coyote time + jump buffer, summit fireworks, trophy fixed. FELT_CASINO.pkForce(v) test hook. e2e/parkour.js reads live platform positions.
+- e2e/walk.js skips disabled Play now buttons (accounts start at 0).
+
+## v5.12 · Blackjack with real chips (Dec 16, 2026)
+- casino.js bjChips3D: TB chips on the blackjack table (bet circle cell at your seat angle, home stacks flanking it, chip height 1.052 on the rail-level felt). ui.js BJ3 state: drag sets your bet through bjSetBet during betting; HTML bet spot hidden for you. chips3d.js document capture-phase pointer handling so stage overlays don't block drags; look-around drag still works. Test: node e2e/bjchips3d.js (server NEW_BANK=10000).
+
+## v5.11 · Roulette with real chips (Dec 16, 2026)
+- src/chips3d.js (inlined into casino.js by build.sh): TB table-chip module. Your bank as 3D stacks by value in front of your seat (table-local, follows userData.P), drag or tap-to-place onto layout cells (canvas boxes mapped to table space), pick chips back up, glow under the target, sweep/pay/slide-home animation (tbResolve). FELT_CASINO.chips API (open/close/stacks/bets/resolve/place/screenOf/stackScreen).
+- Roulette panel slims to a right-side card (rl3dHTML) when docked; full board behind "More bets". Camera at the rail sees wheel, layout and your chips. Decorative chip stacks moved off the layout. Test: node e2e/chips3d.js (server NEW_BANK=10000).
+
 ## v5.10 · Make your character (Dec 16, 2026)
 - Free character creator: look.cc (shop.js CC lists, cleanCC validated in cleanLook): skin color (plain bodies only), shape (scales the bean + shoulders), hair 8 styles + 10 colors (hidden under hats/suits), eyes, brows, tops (sleeves on the arms), pants, shoes (people.js rigBuild). UI: Boutique "Create" tab, Menu → Your character, Random.
 - Walking backwards/sideways: own character turns to face its movement (roam.face) instead of backpedaling.

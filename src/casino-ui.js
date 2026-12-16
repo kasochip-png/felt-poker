@@ -390,7 +390,7 @@ function czPick(ud){
   if(ud.game==='slots'){ CZ.sheet=null; SL.fun=false; SL.res=null; CP.modal='slots'; CP.err=''; cRenderModal(); czHint(); return; }
   if(ud.game==='craps'){ CZ.sheet=null; crOpen(false); czHint(); return; }
   if(ud.kind==='ng'){ ngOpen(ud.game, ud.theme); return; }
-  if(ud.game==='roulette'){ CZ.sheet=null; RLT.fun=false; RLT.res=null; var C3 = window.FELT_CASINO; RLT.dock = !!(C3 && C3.rlReady && C3.rlFocus(true)); CP.modal='roulette'; CP.err=''; cRenderModal(); czHint(); return; }
+  if(ud.game==='roulette'){ CZ.sheet=null; RLT.fun=false; RLT.res=null; var C3 = window.FELT_CASINO; RLT.dock = !!(C3 && C3.rlReady && C3.rlFocus(true)); RLT.d3 = !!(RLT.dock && C3.chips && C3.chips.open('roulette', {onBet: rl3dBet, sound: sound})); RLT.board = false; CP.modal='roulette'; CP.err=''; cRenderModal(); czHint(); return; }
   CF.game = ud.game; CF.buyin = 0; if(ud.code && ud.stakes!=null) CF.stakes = ud.stakes; else if(CF.stakes==null) CF.stakes = 0;
   CZ.sheet = 'game'; CP.err=''; czRender();
 }
@@ -402,7 +402,7 @@ function czBack(){
   czRender();
 }
 // cRenderModal calls this when a modal closes while the casino is showing
-function czModalClosed(){ RLT.dock = false; if(czIsOn() && !CZ.sheet){ var C = window.FELT_CASINO; if(C) C.goHome(); czHint(); } }
+function czModalClosed(){ if(RLT.d3){ var Cx = window.FELT_CASINO; if(Cx && Cx.chips) Cx.chips.close(); if(Cx && Cx.rlFocus) Cx.rlFocus(false); } RLT.d3 = false; RLT.dock = false; if(czIsOn() && !CZ.sheet){ var C = window.FELT_CASINO; if(C) C.goHome(); czHint(); } }
 function czClassic(){ CZ.sheet=null; L.view='home'; var C = window.FELT_CASINO; if(C) C.unmount(); clearTimeout(CZ.liveT); renderLanding(); window.scrollTo(0,0); }
 function czShop(){ CZ.sheet='shop'; CZ.preview = JSON.parse(JSON.stringify(CP.me.look||{})); var C = window.FELT_CASINO; if(C) C.focusShop(true); czRender(); }
 
@@ -838,7 +838,44 @@ function rlWheelSVG(){
 }
 function rlChip(v){ return '<span class="rlc">'+(v>=1000?(v/1000)+'K':v)+'</span>'; }
 function rlCell(k, label, cls){ var b = RLT.bets[k], lt = RLT.lit && k.indexOf('n:')===0 ? RLT.lit.filter(function(q){ return 'n:'+q.n===k; })[0] : null; var od = rlOdds(k); return '<button class="rlx '+(cls||'')+(lt?' lit':'')+'" data-rl="'+k+'" title="Pays '+od[0]+' · hits '+(od[1]/37*100).toFixed(1)+'% of spins"'+(RLT.spinning?' disabled':'')+'>'+label+(lt?'<i class="rlx-x">'+lt.x+'×</i>':'')+(b?rlChip(b):'')+'</button>'; }
+// roulette at the 3D table: the chips in front of you are the bet controls (drag them onto the layout)
+function rl3dBet(key, v){
+  if(RLT.spinning) return false;
+  if(v>0 && rlTotal()+v > rlBank()){ toast('Not enough chips for that.'); return false; }
+  var nx = (RLT.bets[key]||0) + v; if(nx<=0) delete RLT.bets[key]; else RLT.bets[key] = nx;
+  RLT.res = null; CP.err=''; sound('chip'); RLT.from3d = true; cRenderModal(); RLT.from3d = false; return true;
+}
+function rl3dSync(){
+  var C = window.FELT_CASINO; if(!RLT.d3 || !C || !C.chips || !C.chips.on) return;
+  C.chips.stacks(Math.max(0, rlBank() - rlTotal()));
+  if(!RLT.from3d && !RLT.spinning) C.chips.bets(RLT.bets);
+}
+function rl3dHTML(err){
+  var res = RLT.res, tot = rlTotal(), bank = rlBank();
+  var h = '<i class="rldock rl3d"></i><div class="rl3top"><h3>Roulette</h3><span class="dim">Single zero · numbers pay 35 to 1</span></div>'+err;
+  h += '<div class="rl3info">';
+  if(RLT.spinning) h += '<div class="rlnum">…</div><div class="hint">Ball’s rolling. Watch the wheel.</div>';
+  else if(res) h += '<div class="rlnum c-'+rlCol(res.n)+'">'+res.n+'</div><div class="'+(res.win?'cgold':'dim')+'">'+(res.win?'You won '+fmt(res.win):'No win this time')+'</div>';
+  else h += '<div class="hint"><b>Drag chips</b> from your stacks onto the table. Or tap a stack to pick a chip, then tap a spot. Grab a chip off the layout to take it back.</div>';
+  if(RLT.last.length) h += '<div class="rllast">'+RLT.last.slice(0,8).map(function(n){ return '<i class="c-'+rlCol(n)+'">'+n+'</i>'; }).join('')+'</div>';
+  h += '</div>';
+  h += '<div class="rl3bet"><span>On the table <b>'+fmt(tot)+'</b></span><span>Bank <b>'+fmt(bank - (RLT.spinning?0:tot))+'</b></span></div>';
+  h += '<div class="cbtns"><button class="btn gold" data-c="rlspin"'+(RLT.spinning||!tot||tot>bank?' disabled':'')+'>'+(tot?'Spin · '+fmt(tot):'Place a bet')+'</button><button class="btn ghost" data-c="rlclear"'+(RLT.spinning||!tot?' disabled':'')+'>Clear</button></div>';
+  h += '<button class="rl3board" data-c="rlboard">'+(RLT.board?'Hide the bet board':'More bets: dozens, columns, odds')+'</button>';
+  if(RLT.board) h += rlBoardHTML();
+  return h;
+}
+function rlBoardHTML(){
+  var h = '<div class="rlboard">'+rlCell('n:0','0','z');
+  for(var r=0;r<3;r++) for(var c=0;c<12;c++){ var n = c*3 + 3 - r; h += rlCell('n:'+n, n, 'c-'+rlCol(n)+' r'+(r+1)); }
+  for(var q=0;q<3;q++) h += rlCell('c'+(3-q), '2:1', 'col r'+(q+1));
+  h += '</div><div class="rlout">'+RL_OUT.map(function(o,i){ return rlCell(o[0], o[1], (i<3?'dz':'em')+(o[0]==='red'?' c-r':o[0]==='black'?' c-k':'')); }).join('')+'</div>';
+  var bank = rlBank();
+  h += '<div class="rlchips">'+[10,25,100,500,1000,5000,25000].map(function(v){ return '<button class="rlpick'+(RLT.chip===v?' on':'')+'" data-rlchip="'+v+'"'+(v>bank?' disabled':'')+'>'+rlChip(v)+'</button>'; }).join('')+'</div>';
+  return h + rlOddsBar();
+}
 function rlHTML(err){
+  if(RLT.d3){ setTimeout(rl3dSync, 0); return rl3dHTML(err); }
   var h = '<h3>Roulette'+(RLT.fun?' <small class="dim">· fun chips</small>':'')+'</h3>'+err;
   h += '<div class="rlmode">'+[['classic','Classic'],['lightning','Lightning']].map(function(m){ return '<button data-rlmode="'+m[0]+'" class="'+(RLT.mode===m[0]?'on':'')+'"'+(RLT.spinning?' disabled':'')+'>'+m[1]+'</button>'; }).join('')+'<span class="dim">'+(RLT.mode==='lightning'?'1 to 5 numbers get struck with 50× to 500× before each spin. Other straight-up numbers pay 29 to 1.':'Single zero. Numbers pay 35 to 1.')+'</span></div>';
   var res = RLT.res;
@@ -886,6 +923,11 @@ function rlSpin(){
     var C3 = window.FELT_CASINO, d3 = RLT.dock && C3 && C3.rlSpin; if(d3) dur = lite ? 5200 : 7400;
     var tk = 0, ti = setInterval(function(){ if(++tk>(d3?8:12)){ clearInterval(ti); return; } sound('chip'); }, d3 ? 700 : 260);
     var done = function(){
+      if(RLT.d3 && C3 && C3.chips && C3.chips.on && !done.swept){
+        // sweep the losers and pay the winners in 3D first, then show the result
+        var pay = {}; for(var k in RLT.bets){ var x = rlWin(k, res.n); if(LT && k.indexOf('n:')===0 && x>0){ var hit = (res.lightning||[]).filter(function(q){ return q.n===res.n; })[0]; x = hit ? hit.x : 29; } pay[k] = x>0 ? RLT.bets[k]*(x+1) : 0; }
+        done.swept = true; C3.chips.resolve(pay).then(done, done); return;
+      }
       RLT.spinning = false; RLT.res = res; RLT.last.unshift(res.n); if(RLT.last.length>12) RLT.last.pop();
       if(!RLT.fun && CP.me) CP.me.player.bank = res.bank;
       if(res.win){ sound('win'); if(res.win - res.bet >= 3500 && typeof cinema==='function') cinema('Roulette', res.n+' · +'+fmt(res.win), res.win - res.bet >= 10000 ? 3 : 2); } else sound('lose');
@@ -1018,8 +1060,11 @@ function whatsNewHTML(){
 /* ---------- update log ("update book") ---------- */
 // 5.0 lands with the Grand Update at midnight CT (06:00 UTC, Monday Dec 14); before that the log still shows 4.11
 var CZ_V5 = Date.now() >= Date.parse('2026-12-14T06:00:00Z') || /[?&]v5=1/.test(location.search);
-var CZ_VER = CZ_V5 ? '5.10' : '4.11';
+var CZ_VER = CZ_V5 ? '5.13' : '4.11';
 var CZ_UPDATES = [
+  ['5.13','Dec 16, 2026','A casino that makes sense',['The floor is laid out like a real resort casino now: the poker pit sits around the bar in the middle, blackjack, roulette and craps share the Table Games room on the left, slots fill the right side, and baccarat and sic bo are in the Luck Room.','Wooden archways name every room, and a glowing amber river runs overhead along the main walkway, so you can follow it around the floor.','The race track is rebuilt and closer to the window: galloping horses with jockeys, a packed grandstand, a FELT DOWNS flower garden, a starting gate and a winner\'s circle. Press R (or the button) during a race to watch from the rail.','The Sky Run is rebuilt: climb chip towers, cross a bridge of sliding cards, ride spinning roulette wheels and floating dice to the summit. A gold marker shows your next jump, and the summit sets off fireworks.']],
+  ['5.12','Dec 16, 2026','Blackjack with real chips',['At a blackjack table your chips now sit in front of you as 3D stacks. Drag a chip into your betting circle to bet, or tap a stack and then tap the circle. Grab a chip out of the circle to take it back.','Your bet stays on the felt in front of you while the hand plays out.']],
+  ['5.11','Dec 16, 2026','Roulette with real chips',['Roulette is played on the table now, not in a menu. Sit down and your chips are stacked in front of you by value. Grab a chip and drag it onto a number or a box on the felt, or tap a stack and then tap a spot. Grab a chip off the felt to take it back.','When the ball lands, the dealer sweeps the losing chips away, pays the winners right next to your bet, and slides everything back to your stacks.','Dozens, columns and the odds are one tap away under More bets.']],
   ['5.10','Dec 16, 2026','Make your character',['A free character creator: Menu → Your character (or the Create tab in the Boutique). Pick a skin color, body shape, hairstyle and hair color, eyes, brows, a top, pants and shoes. Everything there is free.','Your character turns and faces the way you walk, backwards and sideways too, instead of sliding backwards while facing forward.']],
   ['5.9','Dec 16, 2026','Earn your stack',['New accounts now start with 0 chips. Everyone earns their first stack, so making a new account gets you nothing.','How to get chips with none: daily challenges (6,000 to 10,000 each, Menu → Daily challenges), the comeback quest (3 rounds of darts, axes or archery upstairs pay 2,500), golden chips hidden on the floor, and the free Grand Wheel spin. Then take your stack to the tables.','Players who already have an account keep their chips.']],
   ['5.8','Dec 16, 2026','A real roulette wheel',['Roulette has a real 3D wheel now. Open it and the camera moves to the wheel, the ball rolls the track, rattles and drops into the winning pocket. When nobody is playing, the wheel spins on its own and guests sit down to watch.','Odds and payouts on every bet for roulette, craps, baccarat and sic bo, so you always know what a bet pays and how likely it is.','A giant stadium jumbotron over the floor: live tables, big wins and who is hot right now.','Two new free arcade games: Chip Stacker and Chip Shuffle. Your best scores are saved and earn Pass XP.','The Sky Run course stays out of the way until you walk up to its START pad.']],
