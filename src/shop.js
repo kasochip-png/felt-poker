@@ -123,6 +123,11 @@
     { id: 'k_clown', slot: 'prank', name: 'Clown makeover', price: 6000, pack: 3, secs: 40, verb: 'turned {n} into a clown' },
     { id: 'k_shrink', slot: 'prank', name: 'Shrink ray', price: 8000, pack: 3, secs: 20, verb: 'shrank {n}' },
     { id: 'k_chicken', slot: 'prank', name: 'Chicken suit', price: 10000, pack: 2, secs: 30, verb: 'put {n} in a chicken suit' },
+    // these hit the other player's SCREEN, not just their character
+    { id: 'k_slime', slot: 'prank', name: 'Slime bucket', price: 5000, pack: 3, secs: 6, screen: 'slime', verb: 'slimed {n}' },
+    { id: 'k_ink', slot: 'prank', name: 'Ink splat', price: 4000, pack: 3, secs: 5, screen: 'ink', verb: 'splatted ink on {n}' },
+    { id: 'k_dizzy', slot: 'prank', name: 'Dizzy potion', price: 7500, pack: 2, secs: 6, screen: 'dizzy', verb: 'made {n} dizzy' },
+    { id: 'k_party', slot: 'prank', name: 'Confetti cannon', price: 3000, pack: 5, secs: 5, screen: 'party', verb: 'blasted {n} with confetti' },
     // holiday gifts: only from the presents under the tree, never sold
     { id: 'b_frost', slot: 'body', name: 'Frosty', price: 0, gift: true, col: '#cdeeff' },
     { id: 'b_ruby', slot: 'body', name: 'Ruby', price: 0, gift: true, ref: 3, col: '#c4122f', metal: true },
@@ -181,6 +186,26 @@
     { id: 'w_pwin', kind: 'pwin', n: 25, xp: 1500, text: 'Win 25 Hold’em pots' },
     { id: 'w_skill', kind: 'skill', n: 15, xp: 1200, text: 'Play 15 rounds of darts, axes or archery' }
   ];
+  // Daily challenges: the same three for everyone each day (one skill game, one table game, one big one), paid in
+  // chips the moment you finish. Clear all three for a bonus. Scores are checked on the server.
+  var CHALLENGES = [
+    { id: 'c_darts', g: 0, kind: 'darts', min: 75, n: 1, chips: 6000, text: 'Score 75+ in one round of darts' },
+    { id: 'c_axe', g: 0, kind: 'axe', min: 18, n: 1, chips: 6000, text: 'Score 18+ in one round of axe throwing' },
+    { id: 'c_arch', g: 0, kind: 'archery', min: 18, n: 1, chips: 6000, text: 'Score 18+ in one round of archery' },
+    { id: 'c_skill', g: 0, kind: 'skill', n: 5, chips: 6000, text: 'Play 5 rounds of darts, axes or archery' },
+    { id: 'c_pwin', g: 1, kind: 'pwin', n: 5, chips: 7500, text: 'Win 5 Hold’em pots' },
+    { id: 'c_hands', g: 1, kind: 'hand', n: 25, chips: 7500, text: 'Play 25 hands of Hold’em' },
+    { id: 'c_bj', g: 1, kind: 'bj', n: 15, chips: 7500, text: 'Play 15 rounds of blackjack' },
+    { id: 'c_ib', g: 1, kind: 'ib', n: 10, chips: 7500, text: 'Play 10 rounds of In-Between' },
+    { id: 'c_sky', g: 2, kind: 'sky', n: 1, chips: 10000, text: 'Finish the Sky Run (the parkour course)' },
+    { id: 'c_skyfast', g: 2, kind: 'sky', max: 180000, n: 1, chips: 10000, text: 'Finish the Sky Run in under 3 minutes' },
+    { id: 'c_sky2', g: 2, kind: 'sky', n: 2, chips: 10000, text: 'Finish the Sky Run twice' },
+    { id: 'c_gold', g: 2, kind: 'gold', n: 2, chips: 10000, text: 'Find 2 golden chips hidden on the floor' }
+  ], CH_SWEEP = 5000;
+  function challengesFor(day) {
+    var out = []; for (var g = 0; g < 3; g++) { var id = seedPick('ch|' + day + '|' + g, CHALLENGES.filter(function (c) { return c.g === g; }), 1)[0]; out.push(CHALLENGES.filter(function (c) { return c.id === id; })[0]); }
+    return out;
+  }
   function seedPick(seed, list, k, skip) {
     var h = 0, s = String(seed); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
     var pool = list.filter(function (m) { return !skip || skip.indexOf(m.id) < 0; }), out = [];
@@ -236,6 +261,6 @@
     });
     return out;
   }
-  var api = { weekly: weekly, priceOf: priceOf, forSale: forSale, TITLES: TITLES, titlesOf: titlesOf, achDue: achDue, statOf: statOf, ammoOf: ammoOf, START_AMMO: START_AMMO, PASS: PASS, passLevel: passLevel, passBonus: passBonus, MISSIONS: MISSIONS, WEEKLY: WEEKLY, seedPick: seedPick, ITEMS: ITEMS, SLOTS: SLOTS, BY: BY, GIFTS: GIFTS, REF_MILES: REF_MILES, defaultLook: defaultLook, cleanLook: cleanLook };
+  var api = { CHALLENGES: CHALLENGES, CH_SWEEP: CH_SWEEP, challengesFor: challengesFor, weekly: weekly, priceOf: priceOf, forSale: forSale, TITLES: TITLES, titlesOf: titlesOf, achDue: achDue, statOf: statOf, ammoOf: ammoOf, START_AMMO: START_AMMO, PASS: PASS, passLevel: passLevel, passBonus: passBonus, MISSIONS: MISSIONS, WEEKLY: WEEKLY, seedPick: seedPick, ITEMS: ITEMS, SLOTS: SLOTS, BY: BY, GIFTS: GIFTS, REF_MILES: REF_MILES, defaultLook: defaultLook, cleanLook: cleanLook };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_SHOP = api;
 })(this);

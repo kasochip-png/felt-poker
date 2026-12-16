@@ -1834,7 +1834,7 @@ function bjDock(room){
     h += '<div class="wait">Dealer plays…</div>';
   } else if(room.phase==='settled' && room.result){
     var mine = room.result.summary.filter(function(x){ return x.seat===me; })[0];
-    h += '<div class="resbox"><h3>Round '+room.round+'</h3>';
+    h += '<div class="resbox rcompact"><h3>Round '+room.round+'</h3>';
     room.result.summary.forEach(function(x){ var ss=room.seats[x.seat]; if(!ss) return; h += '<div class="resrow"><span>'+esc(seatLabel(ss))+'</span><span class="'+(x.net>0?'plus':x.net<0?'minus':'')+'">'+(x.net>0?'+'+fmt(x.net):x.net<0?'−'+fmt(-x.net):'Push')+'</span></div>'; });
     var auto = room.settings.autoDeal!==false && humansAround(room);
     h += '<button class="btn gold wide" style="margin-top:10px" data-a="start">Next round'+(auto?' · <span data-key="set-'+esc(room.code)+'-'+room.round+'" data-until="5500">5</span>s':'')+'</button></div>';

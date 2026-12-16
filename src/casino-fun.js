@@ -265,6 +265,10 @@ function projectile(kind) {
   else if (kind === 'k_glitter') { add(new THREE.SphereGeometry(0.12, 14, 10), std('#c86bff', 0.2, { metalness: 0.8 })); add(new THREE.TorusGeometry(0.04, 0.012, 6, 12), M.gold || std('#e9bd55', 0.2, { metalness: 1 }), 0, 0.12, 0); }
   else if (kind === 'k_clown') { const cs = ['#e8121c', '#ffd23f', '#1f75fe', '#2fa84f']; for (let k = 0; k < 5; k++) add(new THREE.SphereGeometry(0.06, 10, 8), std(cs[k % 4], 0.4), Math.cos(k) * 0.07, Math.sin(k * 2) * 0.07, Math.sin(k) * 0.07); }
   else if (kind === 'k_chicken') { add(new THREE.SphereGeometry(0.1, 14, 10), std('#fdfdf8', 0.7), 0, 0, 0, 1, 1.3, 1); }
+  else if (kind === 'k_slime') add(new THREE.SphereGeometry(0.15, 14, 10), std('#4fe03a', 0.15));
+  else if (kind === 'k_ink') add(new THREE.SphereGeometry(0.12, 14, 10), std('#111118', 0.2));
+  else if (kind === 'k_dizzy') { add(new THREE.CylinderGeometry(0.05, 0.08, 0.2, 12), std('#c86bff', 0.1, { metalness: 0.3 })); add(new THREE.SphereGeometry(0.035, 8, 6), std('#ffe680', 0.4), 0, 0.12, 0); }
+  else if (kind === 'k_party') { add(new THREE.ConeGeometry(0.09, 0.24, 12), std('#ffd23f', 0.4), 0, 0, 0, 1, 1, 1); }
   else add(new THREE.SphereGeometry(0.1, 12, 10), std('#ffffff', 0.5));
   return g;
 }
@@ -313,6 +317,11 @@ function prankStick(T, kind, ms) {
     if (T.av) { const u = T.av.userData; if (!u.base) u.base = T.av.scale.x; u.shrinkUntil = performance.now() + ms; }
     else { e.label = true; }
     say(T.av ? 'Hey! Tiny me!' : 'Hey!');
+  } else if (kind === 'k_slime' || kind === 'k_ink' || kind === 'k_dizzy' || kind === 'k_party') {
+    const C2 = { k_slime: ['#6dff4a', '#2fbf1a', '#b6ff9a'], k_ink: ['#111111', '#26262e', '#000000'], k_dizzy: ['#c86bff', '#7a3cff', '#ffb3ff'], k_party: ['#ff4d6d', '#ffd23f', '#3ec1ff', '#7cf06b'] }[kind];
+    burst(head(), 70, C2, 2.2, 1100, 5, 0.05, false, flY); sfx(kind === 'k_party' ? 'puff' : 'splat', head());
+    if (kind === 'k_slime') { const sm = std('#4fe03a', 0.15, { transparent: true, opacity: 0.85 }); for (let k = 0; k < 6; k++) add(new THREE.SphereGeometry(0.1 + Math.random() * 0.06, 10, 8), sm, (Math.random() - 0.5) * 0.6, 0.9 + Math.random() * 0.5, 0.35 + Math.random() * 0.1); }
+    say({ k_slime: 'Slimed!', k_ink: 'Ink!', k_dizzy: 'Whoaaa...', k_party: 'Party!' }[kind]);
   } else if (kind === 'k_chicken') {
     poof(head(), flY); sfx('cluck', head());
     for (let i = 0; i < 20; i++) { const p = head(); trEmit('puff', p, new THREE.Vector3((Math.random() - 0.5) * 2, Math.random() * 1.5, (Math.random() - 0.5) * 2), '#ffffff', 1200, 0.16, flY, { grav: 1, sp: 4 }); }

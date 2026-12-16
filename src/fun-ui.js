@@ -7,8 +7,39 @@ var PRANK_DESC = {
   k_pie:'A cream pie right in the face. It slides off after a bit.', k_whoopee:'Slides under their feet. Pffft.',
   k_stink:'A little green cloud and some flies follow them around.', k_glitter:'They sparkle for 25 seconds.',
   k_clown:'Red nose, rainbow wig, big smile. Lasts 40 seconds.', k_shrink:'Zap! They walk around tiny for 20 seconds.',
-  k_chicken:'Comb, beak, wings and a lot of clucking for 30 seconds.'
+  k_chicken:'Comb, beak, wings and a lot of clucking for 30 seconds.',
+  k_slime:'Hits their SCREEN: it goes green and slimy for 6 seconds.', k_ink:'Hits their SCREEN: big black ink splats for 5 seconds.',
+  k_dizzy:'Hits their SCREEN: everything wobbles and swirls for 6 seconds.', k_party:'Hits their SCREEN: a burst of confetti for 5 seconds.'
 };
+// screen pranks: what the person who got hit sees (click to wipe it off early)
+function funScreenFx(kind, secs, from){
+  var old = document.getElementById('fxScreen'); if(old) old.remove();
+  var host = document.querySelector('#czHost canvas, canvas'); var el = document.createElement('div'); el.id = 'fxScreen'; el.className = 'fx-'+kind; el.title = 'Click to wipe it off';
+  var h = '';
+  if(kind==='slime'){ for(var i=0;i<14;i++) h += '<i style="left:'+(Math.random()*100).toFixed(1)+'%;width:'+(30+Math.random()*70|0)+'px;animation-delay:'+(Math.random()*0.8).toFixed(2)+'s;animation-duration:'+(2.5+Math.random()*3).toFixed(2)+'s"></i>'; }
+  if(kind==='ink'){ for(var j=0;j<6;j++) h += '<b style="left:'+(5+Math.random()*80).toFixed(1)+'%;top:'+(5+Math.random()*75).toFixed(1)+'%;width:'+(120+Math.random()*220|0)+'px;transform:rotate('+(Math.random()*360|0)+'deg)"></b>'; }
+  if(kind==='party'){ var cs=['#ff4d6d','#ffd23f','#3ec1ff','#7cf06b','#c86bff']; for(var k=0;k<90;k++) h += '<u style="left:'+(Math.random()*100).toFixed(1)+'%;background:'+cs[k%5]+';animation-delay:'+(Math.random()*1.5).toFixed(2)+'s;animation-duration:'+(2+Math.random()*2.5).toFixed(2)+'s"></u>'; }
+  el.innerHTML = h+'<span class="fx-who">'+esc(from||'Someone')+' got you!</span>';
+  document.body.appendChild(el);
+  if(kind==='dizzy' && host){ host.classList.add('fx-dizzy'); }
+  var end = function(){ el.classList.add('out'); if(host) host.classList.remove('fx-dizzy'); setTimeout(function(){ el.remove(); }, 600); };
+  var t = setTimeout(end, (secs||5)*1000); el.addEventListener('click', function(){ clearTimeout(t); end(); });
+  sound(kind==='party' ? 'win' : 'chip');
+}
+(function(){ var s = document.createElement('style'); s.textContent =
+  '#fxScreen{position:fixed;inset:0;z-index:860;pointer-events:auto;overflow:hidden;cursor:pointer;transition:opacity .6s}#fxScreen.out{opacity:0}'+
+  '#fxScreen .fx-who{position:absolute;left:50%;top:18%;transform:translateX(-50%);font:800 22px system-ui;color:#fff;text-shadow:0 2px 8px #000;letter-spacing:.5px}'+
+  '.fx-slime{background:radial-gradient(ellipse at 50% 0%,rgba(120,255,80,.72),rgba(40,170,30,.55) 60%,rgba(20,110,20,.62));backdrop-filter:blur(2px)}'+
+  '.fx-slime i{position:absolute;top:-30px;height:70vh;border-radius:0 0 50px 50px;background:linear-gradient(#6dff4a,#2fbf1a);box-shadow:inset -6px 0 10px rgba(0,0,0,.2),0 0 12px rgba(120,255,80,.6);animation:fxdrip ease-in forwards}'+
+  '@keyframes fxdrip{from{transform:translateY(-70vh)}to{transform:translateY(40vh)}}'+
+  '.fx-ink b{position:absolute;height:0;padding-bottom:0;aspect-ratio:1;border-radius:46% 54% 41% 59%/55% 43% 57% 45%;background:radial-gradient(circle at 40% 40%,#1a1a22,#000 70%);box-shadow:30px 20px 0 -18px #000,-40px 30px 0 -24px #000,10px -46px 0 -26px #000;animation:fxink .25s ease-out both}'+
+  '@keyframes fxink{from{transform:scale(.2)}}'+
+  '.fx-party{background:rgba(255,255,255,.05)}.fx-party u{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:fxconf linear forwards}'+
+  '@keyframes fxconf{from{transform:translateY(0) rotate(0)}to{transform:translateY(110vh) rotate(720deg)}}'+
+  '.fx-dizzy{animation:fxdizzy 1.6s ease-in-out infinite;filter:hue-rotate(90deg) saturate(1.8) blur(1.5px)}'+
+  '@keyframes fxdizzy{0%,100%{transform:rotate(-4deg) scale(1.06)}50%{transform:rotate(4deg) scale(1.1) skewX(4deg)}}'+
+  '.fx-dizzy-fs{background:radial-gradient(circle,rgba(200,100,255,.15),rgba(80,0,140,.3))}';
+  document.head.appendChild(s); })();
 function funAmmo(){ return (CP.me && CP.me.ammo) || {}; }
 function funSel(){
   var a = funAmmo(), SH = window.FELT_SHOP; if(!SH) return null;
@@ -37,6 +68,8 @@ function funEmote(d){
   if(d.kind==='prank'){
     var toMe = d.to === myId;
     C.prankHit(mine ? 'me' : d.id, toMe ? 'me' : d.to, d.prank);
+    var PI = window.FELT_SHOP && FELT_SHOP.BY ? FELT_SHOP.BY[d.prank] : null;
+    if(toMe && PI && PI.screen) funScreenFx(PI.screen, PI.secs, d.name);
     if(toMe) toast(d.name+' '+funVerb(d.prank, 'you')+'!');
   }
 }
@@ -132,6 +165,10 @@ window.feltSfx = function(type, dist){
 };
 // icons for the new props, pranks, trails and looks
 Object.assign(PROP_SVG, {
+  k_slime:'<path d="M5 4h14l-2 6c0 2 1 3 1 5a6 6 0 0 1-12 0c0-2 1-3 1-5z"/><path d="M9 15v3M14 14v5"/>',
+  k_ink:'<path d="M12 3c3 0 4 3 6 4s3 4 1 6-1 5-4 6-5 1-7-1-4-3-3-6 2-4 3-6 2-3 4-3z"/>',
+  k_dizzy:'<path d="M9 3h6M10 3v5l-4 9a3 3 0 0 0 3 4h6a3 3 0 0 0 3-4l-4-9V3"/><path d="M8 15h8"/>',
+  k_party:'<path d="M4 20l5-14 9 9z"/><path d="M14 4l1-2M18 8l2-1M16 5l2-2"/>',
   p_rose:'<path d="M12 22V11"/><path d="M12 11c-3 0-5-2-5-5 2 0 3 1 3 1s0-3 2-4c2 1 2 4 2 4s1-1 3-1c0 3-2 5-5 5z"/><path d="M12 17c-2 0-4-1-4-3 2 0 4 1 4 3z"/>',
   p_foam:'<path d="M9 21v-6l-2-2V9h8v4l-2 2v6zM11 9V3h2v6"/>',
   p_chicken:'<path d="M6 20c4-2 6-6 6-10 0-3 1-6 4-6 1 0 2 1 2 2l2 1-2 1c0 4-3 6-6 8l-6 4z"/><path d="M16 3l1-1"/>',
