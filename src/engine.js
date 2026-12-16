@@ -161,6 +161,22 @@ function handName(score){
     default: return RANK_WORD[k[0]]+'-high';
   }
 }
+/* idea #59: one plain line on why the winning hand beat the best losing hand */
+var CAT_NAME = ['High card','Pair','Two Pair','Three of a Kind','Straight','Flush','Full House','Four of a Kind','Straight Flush'];
+function whyWins(w, l){
+  if(!(w>l)) return '';
+  var a = decode(w), b = decode(l), A = a.ks, B = b.ks, i = 0;
+  if(a.cat!==b.cat) return (handCategory(w)===9?'Royal Flush':CAT_NAME[a.cat])+' beats '+(handCategory(l)===9?'Royal Flush':CAT_NAME[b.cat]);
+  while(i<5 && A[i]===B[i]) i++;
+  if(i>=5) return '';
+  var c = a.cat, wd = RANK_WORD[A[i]], ld = RANK_WORD[B[i]], wp = RANK_PL[A[i]], lp = RANK_PL[B[i]];
+  if(c===8 || c===4 || c===5) return wd+'-high '+CAT_NAME[c]+' beats '+ld+'-high '+CAT_NAME[c];
+  if(c===6) return i===0 ? wp+' full beats '+lp+' full' : 'Both '+RANK_PL[A[0]]+' full: '+wp+' beat '+lp;
+  if(i===0 && c>0) return CAT_NAME[c]+': '+wp+' beat '+lp;
+  if(c===2 && i===1) return 'Both have '+RANK_PL[A[0]]+' up: second pair '+wp+' beat '+lp;
+  if(c===0) return i===0 ? wd+'-high beats '+ld+'-high' : 'Same high cards until '+wd+' beats '+ld;
+  return 'Same '+CAT_NAME[c].toLowerCase()+': '+wd+' kicker beats '+ld;
+}
 /* the five cards that make the best hand (for highlighting) */
 function best5(cards){
   var target = eval7(cards), n=cards.length;
@@ -662,7 +678,13 @@ function showdown(st, now){
     if(real){ s.stats.won++; s.stats.best=Math.max(s.stats.best, w.amount); }
     logMsg(st, seatName(st,w.seat)+' wins '+fmt(w.amount)+' with '+w.handName+'.');
   });
-  st.result = {id:st.handNumber, winners:winners, revealed:revealed, pots:out, potTotal:st.pot};
+  var why = '';
+  if(winners.length===1 && revealed.length>1){
+    var ws0 = scores[winners[0].seat], next = -1;
+    revealed.forEach(function(r){ if(r.seat!==winners[0].seat && r.score>next) next = r.score; });
+    if(next>=0) why = whyWins(ws0, next);
+  }
+  st.result = {id:st.handNumber, winners:winners, revealed:revealed, pots:out, potTotal:st.pot, why:why};
   st.lastHand = {n:st.handNumber, board:st.community.slice(), pot:st.pot,
     shown:revealed.map(function(r){ return {name:seatName(st,r.seat), cards:r.cards, hand:r.handName}; }),
     won:winners.map(function(w){ return {name:seatName(st,w.seat), amount:w.amount, hand:w.handName}; })};
@@ -1383,7 +1405,7 @@ return {
   SUITS:SUITS, SUIT_SYMBOL:SUIT_SYMBOL, RANK_LABEL:RANK_LABEL, CATS:CATS, BOT_STYLES:BOT_STYLES,
   POKER_SEATS:POKER_SEATS, BJ_SEATS:BJ_SEATS,
   clamp:clamp, fmt:fmt, cardStr:cardStr, buildDeck:buildDeck, shuffle:shuffle, logMsg:logMsg, seatName:seatName,
-  eval7:eval7, decode:decode, handName:handName, handCategory:handCategory, best5:best5, sameCard:sameCard,
+  eval7:eval7, decode:decode, handName:handName, whyWins:whyWins, handCategory:handCategory, best5:best5, sameCard:sameCard,
   equityVsRandom:equityVsRandom, equityKnown:equityKnown,
   newSeat:newSeat, makeBot:makeBot, firstEmpty:firstEmpty, spreadEmpty:spreadEmpty, findSeatOf:findSeatOf, seatBusy:seatBusy,
   toHuman:toHuman, toBot:toBot, applySeatChanges:applySeatChanges, freshRoom:freshRoom,

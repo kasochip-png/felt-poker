@@ -1468,3 +1468,4 @@ html.chips3d #dock .slider, html.chips3d #dock .ibslide{display:none}
 .err .lnk{margin-left:4px}
 /* 5.17: phone top bar fits the bank, Earn and level without squashing */
 @media (max-width:430px){.czt{gap:5px}.czt>.czpill,.czt>.czbtn{flex-shrink:0}.czt>.czpill{padding:0 10px;gap:5px}.czt>.czbtn.ic,.czt>.czbtn.earn,.czt>.czbtn[data-cz="shop"]{width:36px}.czt>.czbtn.inv{display:none}.czbtn.pass{min-width:0;padding:0 10px}.czbtn.pass .psbar{width:24px}}
+.banner .why{display:block;font-size:.72em;font-weight:600;opacity:.8;margin-top:2px}
