@@ -163,6 +163,7 @@ document.addEventListener('click', function(e){
   if(c==='gwear'){ giftWear(); return; }
   if(c==='gdone'){ CZ.gift=null; cRenderModal(); return; }
   if(c==='rlclear'){ RLT.bets={}; RLT.res=null; CP.err=''; cRenderModal(); return; }
+  if(c==='rlboard'){ RLT.board = !RLT.board; cRenderModal(); return; }
   if(c==='funrefill'){ funBank(funBank()+5000); cRenderModal(); toast('+5,000 fun chips'); return; }
   if(c==='funslots'){ SL.fun=true; SL.res=null; CP.err=''; CP.modal='slots'; cRenderModal(); return; }
   if(c==='funroulette'){ RLT.fun=true; RLT.res=null; RLT.bets={}; CP.err=''; CP.modal='roulette'; cRenderModal(); return; }

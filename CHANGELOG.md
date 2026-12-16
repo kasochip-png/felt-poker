@@ -2,6 +2,10 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.11 · Roulette with real chips (Dec 16, 2026)
+- src/chips3d.js (inlined into casino.js by build.sh): TB table-chip module. Your bank as 3D stacks by value in front of your seat (table-local, follows userData.P), drag or tap-to-place onto layout cells (canvas boxes mapped to table space), pick chips back up, glow under the target, sweep/pay/slide-home animation (tbResolve). FELT_CASINO.chips API (open/close/stacks/bets/resolve/place/screenOf/stackScreen).
+- Roulette panel slims to a right-side card (rl3dHTML) when docked; full board behind "More bets". Camera at the rail sees wheel, layout and your chips. Decorative chip stacks moved off the layout. Test: node e2e/chips3d.js (server NEW_BANK=10000).
+
 ## v5.10 · Make your character (Dec 16, 2026)
 - Free character creator: look.cc (shop.js CC lists, cleanCC validated in cleanLook): skin color (plain bodies only), shape (scales the bean + shoulders), hair 8 styles + 10 colors (hidden under hats/suits), eyes, brows, tops (sleeves on the arms), pants, shoes (people.js rigBuild). UI: Boutique "Create" tab, Menu → Your character, Random.
 - Walking backwards/sideways: own character turns to face its movement (roam.face) instead of backpedaling.

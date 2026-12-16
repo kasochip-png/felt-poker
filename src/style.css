@@ -1438,3 +1438,12 @@ html.grabbing,html.grabbing *{cursor:grabbing!important;user-select:none}
 .ccch{display:flex;flex-wrap:wrap;gap:5px}
 .ccch button{padding:5px 10px;border-radius:8px;background:#ffffff0c;border:1px solid #ffffff1a;color:#eee;font-size:12px;cursor:pointer}
 .ccch button.on{background:#e9c98a26;border-color:#e9c98a;color:#ffe2a0}
+
+/* roulette at the 3D table (5.12): the table is the board, a slim panel on the right */
+.modal.m-roulette:has(.rl3d){pointer-events:none;background:none!important;justify-content:flex-end;align-items:flex-start}
+.modal.m-roulette:has(.rl3d) .box{pointer-events:auto;width:min(330px,34vw)!important;max-width:min(330px,34vw)!important;margin:12px 12px 0 0;padding:14px 16px}
+.rl3top{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}.rl3top h3{margin:0}
+.rl3info{margin:8px 0;display:grid;gap:4px}.rl3info .rlnum{font-size:34px}
+.rl3bet{display:flex;justify-content:space-between;font-size:13px;padding:8px 10px;border-radius:10px;background:#ffffff0c;margin-bottom:8px}
+.rl3board{display:block;width:100%;margin-top:8px;background:none;border:0;color:#cfc6b4;text-decoration:underline;font-size:12px;cursor:pointer}
+.modal.m-roulette:has(.rl3d) .rlboard{margin-top:8px}
