@@ -3895,7 +3895,7 @@ let tr5 = null;
 // Races run on a fixed clock (same race for everyone), the jumbotron over the pit shows the call live.
 // =====================================================================================================
 const WIN5 = { z0: 4.5, z1: 33.5 };                      // the window opening in the right wall
-const TRACK5 = { cx: 106, cz: 19, R: 27, L: 42, w: 10 };  // stadium oval: two straights along z, bends at either end
+const TRACK5 = { cx: 94, cz: 19, R: 27, L: 42, w: 10 };  // stadium oval: two straights along z, bends at either end
 const RACE5 = { MS: 120000, POST: 30000, N: 8, horses: null, st: null };
 const HORSE_NAMES5 = ['Midnight Ace', 'Royal Flush', 'Lucky Seven', 'Golden Chip', 'High Roller', 'Velvet Rope', 'Wild Card', 'Neon Dancer', 'River Queen', 'Full House', 'Silver Dealer', 'Blue Felt', 'Jackpot Jo', 'Pocket Rockets', 'Desert Storm', 'Night Owl'];
 const SILKS5 = ['#d63a3a', '#ffffff', '#2f6fe0', '#f2c230', '#2fae5a', '#1a1a1a', '#ff8a1c', '#c03fd0'];
@@ -3949,14 +3949,104 @@ function raceView5() {
 }
 function raceD5(h, s) { return h.vb * s + h.A * (Math.sin(h.w * s + h.ph) - Math.sin(h.ph)); }
 function horseGeo5() {
-  // a racehorse from simple parts (about 2.6m nose to tail), facing +z; and the jockey crouched on top
-  const B = (w, h, d, x, y, z, rx) => [new THREE.BoxGeometry(w, h, d), M4(x, y, z, rx || 0)];
-  const C = (r0, r1, l, x, y, z, rx) => [new THREE.CylinderGeometry(r0, r1, l, 6), M4(x, y, z, rx || 0)];
-  const horse = mergeGeo5([B(0.55, 0.62, 1.5, 0, 1.45, 0), C(0.16, 0.22, 0.85, 0, 1.85, 0.85, 0.75), B(0.24, 0.26, 0.62, 0, 2.15, 1.28, 0.35),
-    C(0.07, 0.06, 1.15, -0.17, 0.72, 0.55, 0.35), C(0.07, 0.06, 1.15, 0.17, 0.72, 0.55, -0.3), C(0.08, 0.06, 1.15, -0.17, 0.72, -0.6, -0.35), C(0.08, 0.06, 1.15, 0.17, 0.72, -0.6, 0.3),
-    C(0.05, 0.12, 0.8, 0, 1.45, -1.05, -0.9)]);
-  const jockey = mergeGeo5([B(0.36, 0.42, 0.5, 0, 2.0, 0.1, 0.5), [new THREE.SphereGeometry(0.15, 8, 6), M4(0, 2.3, 0.38)]]);
-  return { horse, jockey };
+  // a racehorse (about 2.6m nose to tail) facing +z, its legs in two gallop frames (stretched out / gathered under),
+  // and the jockey crouched forward over the withers
+  const S = (rx, ry, rz, x, y, z, ax) => { const g = new THREE.SphereGeometry(1, 14, 10); return [g, new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(ax || 0, 0, 0)), new THREE.Vector3(rx, ry, rz))]; };
+  const C = (r0, r1, l, x, y, z, rx) => [new THREE.CylinderGeometry(r0, r1, l, 8), M4(x, y, z, rx || 0)];
+  const body = mergeGeo5([S(0.3, 0.34, 0.82, 0, 1.45, 0), S(0.27, 0.3, 0.3, 0, 1.5, 0.55), S(0.28, 0.3, 0.32, 0, 1.47, -0.6),
+    C(0.13, 0.22, 0.9, 0, 1.88, 0.9, 0.8), S(0.12, 0.14, 0.34, 0, 2.18, 1.32, 0.5), S(0.09, 0.1, 0.2, 0, 2.08, 1.58, 0.7),
+    C(0.04, 0.03, 0.14, -0.07, 2.36, 1.2), C(0.04, 0.03, 0.14, 0.07, 2.36, 1.2), C(0.03, 0.13, 0.85, 0, 1.4, -1.1, -1.05)]);
+  const leg = (x, z, a, k) => { const top = new THREE.Vector3(x, 1.25, z), d1 = new THREE.Vector3(0, -Math.cos(a), Math.sin(a)).multiplyScalar(0.48), knee = top.clone().add(d1), a2 = a + k, d2 = new THREE.Vector3(0, -Math.cos(a2), Math.sin(a2)).multiplyScalar(0.5), hoof = knee.clone().add(d2);
+    const seg = (p, q, r0, r1) => { const m = p.clone().add(q).multiplyScalar(0.5), dir = q.clone().sub(p), len = dir.length(); const g = new THREE.CylinderGeometry(r0, r1, len, 6); return [g, new THREE.Matrix4().compose(m, new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize()), new THREE.Vector3(1, 1, 1))]; };
+    return [seg(top, knee, 0.09, 0.065), seg(knee, hoof, 0.05, 0.045)]; };
+  const frame = (fa, fb, ra, rb) => mergeGeo5([...leg(-0.16, 0.55, fa, 0.2), ...leg(0.16, 0.55, fb, -0.6), ...leg(-0.16, -0.6, ra, 0.5), ...leg(0.16, -0.6, rb, -0.2)]);
+  const legsA = frame(0.75, 0.45, -0.7, -0.45), legsB = frame(-0.15, 0.1, 0.25, 0.05);
+  const jockey = mergeGeo5([S(0.17, 0.22, 0.26, 0, 2.02, 0.12, 0.9), S(0.13, 0.13, 0.13, 0, 2.3, 0.42), C(0.05, 0.05, 0.42, -0.16, 1.88, 0.28, 0.4), C(0.05, 0.05, 0.42, 0.16, 1.88, 0.28, 0.4)]);
+  const cap = mergeGeo5([S(0.14, 0.09, 0.15, 0, 2.38, 0.43)]);
+  return { horse: body, legsA, legsB, jockey, cap };
+}
+// the dressing that makes the track read as a real racecourse from the window: a hedge and flower beds in the infield
+// with the track's name, furlong poles, a starting gate that's wheeled away once the field breaks, the winner's circle,
+// a tiered grandstand with lit boxes, and lights strung along the rail
+function trackDecor5(out, bm) {
+  const T5 = TRACK5, P = r => 4 * T5.L + 2 * Math.PI * (T5.R + r);
+  // inner hedge just inside the rail
+  { const pts = []; for (let d = 0; d <= P(-0.9) + 0.1; d += 2.5) { const p = trackAt5(d, -0.9); pts.push(new THREE.Vector3(p.x, 0, p.z)); }
+    const curve = new THREE.CatmullRomCurve3(pts, true), n = 200, hg = new THREE.BoxGeometry(1, 1, 1), im = new THREE.InstancedMesh(hg, bm(0x1f4a24), n);
+    for (let k = 0; k < n; k++) { const a = curve.getPointAt(k / n), b = curve.getPointAt(((k + 1) % n) / n); im.setMatrixAt(k, M4((a.x + b.x) / 2, 0.15, (a.z + b.z) / 2, 0, Math.atan2(b.x - a.x, b.z - a.z), 0, 0.8, 0.9, a.distanceTo(b) + 0.05)); }
+    out.add(im); }
+  // the infield garden: the track's name spelled out in flowers, facing the casino
+  { const t = canvasTex(1024, 256, (g, w, h) => { g.fillStyle = '#2a6030'; g.fillRect(0, 0, w, h); const r = rng5(4); for (let i = 0; i < 1600; i++) { g.fillStyle = ['#e94a6a', '#ffd24a', '#ffffff', '#c06cf0'][i % 4]; g.globalAlpha = 0.5; g.fillRect(r() * w, r() * h, 3, 3); } g.globalAlpha = 1;
+      g.font = '900 150px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 16; g.strokeStyle = '#1d4a22'; g.strokeText('FELT DOWNS', w / 2, h / 2 + 6); g.fillStyle = '#ffe9a8'; g.fillText('FELT DOWNS', w / 2, h / 2 + 6); });
+    const bed = new THREE.Mesh(new THREE.PlaneGeometry(36, 9), bm(0xffffff, { map: t })); bed.rotation.set(-Math.PI / 2, 0, -Math.PI / 2); bed.position.set(T5.cx - T5.R + 6, -0.24, T5.cz); out.add(bed);
+    // flower borders round the lake
+    const fl = new THREE.InstancedMesh(new THREE.SphereGeometry(0.35, 6, 4), bm(0xffffff), 120), r = rng5(12), cols = [0xe94a6a, 0xffd24a, 0xffffff, 0xc06cf0];
+    for (let k = 0; k < 120; k++) { const a = k / 120 * Math.PI * 2; fl.setMatrixAt(k, M4(T5.cx + 3 + Math.cos(a) * 12.8, -0.1, T5.cz + 4 + Math.sin(a) * 31, 0, 0, 0, 1, 0.6 + r() * 0.4, 1)); fl.setColorAt(k, new THREE.Color(cols[k % 4])); }
+    out.add(fl);
+    // a fountain in the lake
+    const fT = canvasTex(64, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(220,240,255,0)'); gr.addColorStop(0.3, 'rgba(220,240,255,0.8)'); gr.addColorStop(1, 'rgba(220,240,255,0.2)'); g.fillStyle = gr; g.beginPath(); g.moveTo(w / 2 - 4, 0); g.lineTo(w / 2 + 4, 0); g.lineTo(w, h); g.lineTo(0, h); g.fill(); });
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: fT, transparent: true, depthWrite: false, fog: false })); sp.scale.set(3, 7, 1); sp.position.set(T5.cx + 3, 3.2, T5.cz + 4); out.add(sp); }
+  // furlong poles on the inner rail, striped like the real ones
+  { const n = Math.floor(P(0) / 50), im = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.08, 0.08, 2.6, 6), bm(0xffffff), n), cap = new THREE.InstancedMesh(new THREE.BoxGeometry(0.7, 0.35, 0.12), bm(0xd63a3a), n);
+    for (let k = 0; k < n; k++) { const p = trackAt5(k * 50, -0.45); im.setMatrixAt(k, M4(p.x, 1, p.z)); cap.setMatrixAt(k, M4(p.x, 2.35, p.z, 0, p.h, 0)); cap.setColorAt(k, new THREE.Color(k % 2 ? 0x2f6fe0 : 0xd63a3a)); }
+    out.add(im, cap); }
+  // lights strung along the outer rail
+  { const n = 160, im = new THREE.InstancedMesh(new THREE.SphereGeometry(0.12, 6, 4), bm(0xffe2a0, { toneMapped: false }), n);
+    for (let k = 0; k < n; k++) { const p = trackAt5(k / n * P(T5.w + 0.6), T5.w + 0.6); im.setMatrixAt(k, M4(p.x, 1.35, p.z)); } out.add(im); }
+  // starting gate: eight green stalls across the track at the start, pulled clear once the race is off
+  { const gate = new THREE.Group(), gm = bm(0x1f6b3a), wm = bm(0xe8e2d0), st = trackAt5(-1.2, 0);
+    for (let k = 0; k <= 8; k++) { const x = k * 1.25; const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 3.2, 1.6), gm); post.position.set(x, 1.3, 0); gate.add(post); }
+    const top = new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.5, 1.8), gm); top.position.set(5, 3.05, 0); gate.add(top);
+    const sign = new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.4, 1.82), wm); sign.position.set(5, 2.6, 0); gate.add(sign);
+    for (const sx of [-0.6, 10.6]) { const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.3, 12), bm(0x222222)); wh.rotation.x = Math.PI / 2; wh.position.set(sx, 0.2, 0); gate.add(wh); }
+    gate.position.set(st.x + 0.4, -0.35, st.z); out.add(gate);
+    anim.push(() => { const V = raceView5(); const k = V.phase === 'post' ? 0 : V.phase === 'race' ? Math.min(1, Math.max(...V.fr) * 25) : 1; gate.position.x = st.x + 0.4 - k * 16; gate.visible = k < 1; }); }
+  // winner's circle by the finish, right outside the window
+  { const fin = trackAt5(0, T5.w + 4); const ring = new THREE.Mesh(new THREE.RingGeometry(3, 3.4, 40), bm(0xffffff)); ring.rotation.x = -Math.PI / 2; ring.position.set(fin.x - 3, -0.2, fin.z); out.add(ring);
+    const grass = new THREE.Mesh(new THREE.CircleGeometry(3, 40), bm(0x2f7a38)); grass.rotation.x = -Math.PI / 2; grass.position.set(fin.x - 3, -0.21, fin.z); out.add(grass);
+    const fl = new THREE.InstancedMesh(new THREE.SphereGeometry(0.28, 6, 4), bm(0xffffff), 40); for (let k = 0; k < 40; k++) { const a = k / 40 * Math.PI * 2; fl.setMatrixAt(k, M4(fin.x - 3 + Math.cos(a) * 3.2, -0.05, fin.z + Math.sin(a) * 3.2)); fl.setColorAt(k, new THREE.Color(k % 2 ? 0xe94a6a : 0xffd24a)); } out.add(fl); }
+  // the grandstand: stepped tiers of spectators, a lit club level and a cantilevered roof with lights underneath
+  { const gx = T5.cx + T5.R + T5.w + 6, len = 2 * T5.L + 20, cT = canvasTex(1024, 64, (g, w, h) => { g.fillStyle = '#2a2430'; g.fillRect(0, 0, w, h); const r = rng5(31), cols = ['#e8d6c0', '#d63a3a', '#2f6fe0', '#f2c230', '#ffffff', '#2fae5a'];
+      for (let x = 2; x < w; x += 6) if (r() < 0.85) { g.fillStyle = cols[Math.floor(r() * cols.length)]; g.fillRect(x, 26 + r() * 6, 4, 22); g.fillStyle = '#e0b898'; g.fillRect(x + 0.5, 16 + r() * 6, 3, 8); } });
+    cT.wrapS = THREE.RepeatWrapping; cT.repeat.set(5, 1);
+    for (let k = 0; k < 9; k++) { const tier = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1, len), [bm(0x3a3440), bm(0x3a3440), bm(0x4a4450), bm(0x3a3440), bm(0x3a3440), bm(0xffffff, { map: cT })]);
+      // face -x toward the track: BoxGeometry material order is +x,-x,+y,-y,+z,-z; the crowd goes on -x (index 1)
+      tier.material[1] = bm(0xffffff, { map: cT }); tier.material[5] = bm(0x3a3440);
+      tier.position.set(gx + k * 1.6, 0.5 + k * 0.9, T5.cz); tier.scale.y = 1 + k * 0.9 / 1; tier.position.y = (1 + k * 0.9) / 2; out.add(tier); }
+    const club = new THREE.Mesh(new THREE.BoxGeometry(0.3, 2.4, len), bm(0xffd98a, { toneMapped: false })); club.position.set(gx + 15, 10.8, T5.cz); out.add(club);
+    const clubF = new THREE.Mesh(new THREE.BoxGeometry(2, 4, len + 2), bm(0x22202a)); clubF.position.set(gx + 16.3, 11, T5.cz); out.add(clubF);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(20, 0.5, len + 6), bm(0x1a1820)); roof.position.set(gx + 9, 15.5, T5.cz); roof.rotation.z = -0.08; out.add(roof);
+    const rl = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.12, 0.5), bm(0xfff4d6, { toneMapped: false }), 30); for (let k = 0; k < 30; k++) rl.setMatrixAt(k, M4(gx + 1, 14.6, T5.cz - len / 2 + (k + 0.5) * len / 30)); out.add(rl);
+    const fas = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.4, len + 6), bm(0xe8d6b0)); fas.position.set(gx - 0.8, 15.2, T5.cz); out.add(fas); }
+}
+// Watch from the rail: while a race is running, a button (or R) flies the camera trackside and follows the leaders
+// like a TV broadcast, holds on the winner, then brings you back to the casino.
+const RC5 = { on: false, el: null, end: 0, p: new THREE.Vector3(), l: new THREE.Vector3() };
+function raceCamUI5() {
+  if (RC5.el || typeof document === 'undefined') return;
+  const b = document.createElement('button'); b.id = 'raceCamBtn'; b.type = 'button';
+  b.style.cssText = 'position:fixed;left:50%;bottom:72px;transform:translateX(-50%);z-index:40;display:none;padding:10px 18px;border-radius:999px;border:1px solid #5fe6d6aa;background:#0a1a1ce6;color:#e8fffb;font:700 14px Inter,system-ui,sans-serif;cursor:pointer;box-shadow:0 6px 24px #0008;backdrop-filter:blur(6px)';
+  b.addEventListener('click', () => raceCam5(!RC5.on)); document.body.appendChild(b); RC5.el = b;
+  addEventListener('keydown', e => { if ((e.key === 'r' || e.key === 'R') && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) && (RC5.on || b.style.display !== 'none')) raceCam5(!RC5.on); });
+}
+function raceCam5(on) {
+  if (on === RC5.on || !cam) return; RC5.on = on; RC5.end = 0;
+  if (on) { if (roam) endRoam(); camAnim = null; camHeld = true; RC5.p.copy(cam.position); RC5.l.copy(lookNow); }
+  else { camHeld = false; goHome(); }
+}
+function raceCamStep5(t) {
+  const V = raceView5(), b = RC5.el, busy = !!bd || (typeof document !== 'undefined' && !!(document.querySelector('#cmodal .modal') || document.getElementById('cName')));
+  if (b) { const show = RC5.on || (V.phase === 'race' && !busy); b.style.display = show ? 'block' : 'none'; const txt = RC5.on ? 'Back to the casino  (R)' : 'Watch the race from the rail  (R)'; if (b.textContent !== txt) b.textContent = txt; }
+  if (!RC5.on) return;
+  if (busy) { RC5.on = false; camHeld = false; return; }
+  const P0 = 4 * TRACK5.L + 2 * Math.PI * (TRACK5.R + 4.5);
+  let d;
+  if (V.phase === 'race') { let lead = 0; V.fr.forEach((f, i) => { if (f > V.fr[lead]) lead = i; }); d = V.fr[lead] * P0; }
+  else if (V.phase === 'done') { d = P0 + 4; if (!RC5.end) RC5.end = t + 6000; else if (t > RC5.end) { raceCam5(false); return; } }
+  else d = -10;
+  const cp = trackAt5(d + 4, 13), lp = trackAt5(d - 1, 4);
+  RC5.p.lerp(new THREE.Vector3(cp.x, 2.4, cp.z), 0.08); RC5.l.lerp(new THREE.Vector3(lp.x, 1.2, lp.z), 0.14);
+  cam.position.copy(RC5.p); lookNow.copy(RC5.l); cam.lookAt(lookNow); if (cam.fov !== 50) { cam.fov = 50; cam.updateProjectionMatrix(); }
 }
 function track5() {
   const W = WALL_X, CH = ceilH(), { brass } = mat5(), T5 = TRACK5;
@@ -3972,8 +4062,8 @@ function track5() {
       g.fillStyle = '#ffd98a'; for (let yy = h * 0.9 - bh + 5; yy < h * 0.9; yy += 7) for (let xx = x + 3; xx < x + bw - 3; xx += 6) if (r() < 0.32) { g.globalAlpha = 0.4 + r() * 0.6; g.fillRect(xx, yy, 2.5, 3); } g.globalAlpha = 1; x += bw + r() * 10; }
   });
   skyT.wrapS = THREE.RepeatWrapping;
-  const sky = new THREE.Mesh(new THREE.CylinderGeometry(175, 175, 150, 48, 1, true, 0, Math.PI), bm(0xffffff, { map: skyT, side: THREE.BackSide, toneMapped: false }));
-  sky.position.set(70, 52, T5.cz); out.add(sky);
+  const sky = new THREE.Mesh(new THREE.CylinderGeometry(175, 175, 150, 64, 1, true), bm(0xffffff, { map: skyT, side: THREE.BackSide, toneMapped: false }));
+  skyT.repeat.set(2, 1); sky.position.set(T5.cx, 52, T5.cz); out.add(sky);
   // the ground: dark grass under the lights, the dirt track, the infield turf and a lake
   const grassT = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#1d3a1e'; g.fillRect(0, 0, w, h); const r = rng5(5); for (let i = 0; i < 5000; i++) { g.fillStyle = r() < 0.5 ? '#25472a' : '#173219'; g.fillRect(r() * w, r() * h, 2, 2); } });
   grassT.wrapS = grassT.wrapT = THREE.RepeatWrapping; grassT.repeat.set(40, 40);
@@ -3998,15 +4088,6 @@ function track5() {
   }
   const fin = trackAt5(0, 0); { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 4, 8), bm(0xffffff)); post.position.set(fin.x - 0.6, 1.6, fin.z); out.add(post);
     const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.08, 24), bm(0xd63a3a)); disc.rotation.z = Math.PI / 2; disc.position.set(fin.x - 0.6, 3.7, fin.z); out.add(disc); }
-  // grandstand across the track, with a roof and rows of tiny lit spectators
-  const gx = T5.cx + T5.R + T5.w + 8;
-  const crowdT = canvasTex(1024, 256, (g, w, h) => { g.fillStyle = '#2a2430'; g.fillRect(0, 0, w, h); const r = rng5(21); const cols = ['#e8d6c0', '#d63a3a', '#2f6fe0', '#f2c230', '#ffffff', '#8a5a3a', '#2fae5a'];
-    for (let row = 0; row < 12; row++) { g.fillStyle = row % 2 ? '#3a3340' : '#332c39'; g.fillRect(0, row * 21, w, 21); for (let x = 4; x < w; x += 7) if (r() < 0.8) { g.fillStyle = cols[Math.floor(r() * cols.length)]; g.fillRect(x, row * 21 + 6, 4, 8); g.fillStyle = '#d9b394'; g.fillRect(x + 0.5, row * 21 + 2, 3, 4); } } });
-  crowdT.repeat.set(3, 1); crowdT.wrapS = THREE.RepeatWrapping;
-  const stand = new THREE.Mesh(new THREE.PlaneGeometry(2 * T5.L + 30, 14), bm(0xffffff, { map: crowdT, side: THREE.DoubleSide })); stand.position.set(gx + 7, 6.5, T5.cz); stand.rotation.set(0, -Math.PI / 2, 0); stand.rotateX(-0.5); out.add(stand);
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(12, 0.6, 2 * T5.L + 32), bm(0x1a1820)); roof.position.set(gx + 9, 15, T5.cz); roof.rotation.z = 0.12; out.add(roof);
-  const fascia = new THREE.Mesh(new THREE.BoxGeometry(0.4, 1.2, 2 * T5.L + 32), bm(0xe8d6b0)); fascia.position.set(gx + 3.2, 14.4, T5.cz); out.add(fascia);
-  for (let z = T5.cz - T5.L - 14; z <= T5.cz + T5.L + 14; z += 12) { const c = new THREE.Mesh(new THREE.BoxGeometry(0.4, 15, 0.4), bm(0x2a2830)); c.position.set(gx + 3.4, 7, z); out.add(c); }
   // floodlight towers with glowing lamp banks, and a big glow under each
   const lampM = bm(0xfff4d6, { toneMapped: false }), glowT = canvasTex(128, 128, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,240,200,0.9)'); gr.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
   for (const [x, z] of [[T5.cx - T5.R - T5.w - 6, T5.cz - T5.L - 20], [T5.cx - T5.R - T5.w - 6, T5.cz + T5.L + 20], [T5.cx + 18, T5.cz - T5.L - 34], [T5.cx + 18, T5.cz + T5.L + 34]]) {
@@ -4022,28 +4103,37 @@ function track5() {
   const toteF = new THREE.Mesh(new THREE.BoxGeometry(0.6, 7.6, 16.6), bm(0x14121a)); toteF.position.set(T5.cx - 11.6, 6, T5.cz); out.add(toteF);
   const toteLeg = new THREE.Mesh(new THREE.BoxGeometry(0.5, 3, 0.5), bm(0x14121a)); toteLeg.position.set(T5.cx - 11.6, 1, T5.cz); out.add(toteLeg);
   RACE5.tote = tote;
+  raceCamUI5(); RC5.on = false; anim.push(raceCamStep5);
+  trackDecor5(out, bm);
   // the horses and jockeys: one instanced mesh each (two draw calls for the whole field)
-  const { horse, jockey } = horseGeo5();
-  const hm = new THREE.InstancedMesh(horse, new THREE.MeshLambertMaterial({ color: 0x5a3420, emissive: 0x2a160c, fog: false }), RACE5.N);
+  const { horse, jockey, legsA, legsB, cap } = horseGeo5();
+  const hmat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x3a2214, fog: false });
+  const hm = new THREE.InstancedMesh(horse, hmat, RACE5.N), la = new THREE.InstancedMesh(legsA, hmat, RACE5.N), lb = new THREE.InstancedMesh(legsB, hmat, RACE5.N);
+  const cm = new THREE.InstancedMesh(cap, new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }), RACE5.N);
+  const shT = canvasTex(64, 64, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(0,0,0,0.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  const shm = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: shT, transparent: true, depthWrite: false, fog: false }), RACE5.N);
   const jm = new THREE.InstancedMesh(jockey, new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x333333, fog: false }), RACE5.N);
   const coats = [0x5a3420, 0x3a2216, 0x7a4a2a, 0x2a1a12, 0x8a5a36, 0x4a2c1a, 0x1c1410, 0x6a3c22];
-  for (let i = 0; i < RACE5.N; i++) { hm.setColorAt(i, new THREE.Color(coats[i])); jm.setColorAt(i, new THREE.Color(SILKS5[i])); }
-  hm.frustumCulled = jm.frustumCulled = false; out.add(hm, jm); RACE5.hm = hm; RACE5.jm = jm;
-  const mm = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(1.15, 1.15, 1.15), pv = new THREE.Vector3();
-  const P0 = 4 * TRACK5.L + 2 * Math.PI * (TRACK5.R + 4.5), zero = new THREE.Matrix4().makeScale(0, 0, 0); let silkKey = '';
+  for (let i = 0; i < RACE5.N; i++) { for (const m of [hm, la, lb]) m.setColorAt(i, new THREE.Color(coats[i])); jm.setColorAt(i, new THREE.Color(SILKS5[i])); cm.setColorAt(i, new THREE.Color(SILKS5[(i + 3) % 8])); }
+  hm.frustumCulled = jm.frustumCulled = la.frustumCulled = lb.frustumCulled = cm.frustumCulled = shm.frustumCulled = false; out.add(hm, jm, la, lb, cm, shm); RACE5.hm = hm; RACE5.jm = jm;
+  const mm = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(1.45, 1.45, 1.45), sm = new THREE.Matrix4(), pv = new THREE.Vector3();
+  const pv2 = new THREE.Vector3(); const P0 = 4 * TRACK5.L + 2 * Math.PI * (TRACK5.R + 4.5), zero = new THREE.Matrix4().makeScale(0, 0, 0); let silkKey = '';
   anim.push(tt => {
     const V = raceView5();
     if (V.silks.join() !== silkKey) { silkKey = V.silks.join(); V.silks.forEach((c, i) => { if (i < RACE5.N) jm.setColorAt(i, new THREE.Color(c)); }); jm.instanceColor.needsUpdate = true; }
     for (let i = 0; i < RACE5.N; i++) {
-      if (i >= V.N) { hm.setMatrixAt(i, zero); jm.setMatrixAt(i, zero); continue; }
+      if (i >= V.N) { for (const m of [hm, jm, la, lb, cm, shm]) m.setMatrixAt(i, zero); continue; }
       const lane = 1.4 + i * (8 / Math.max(1, V.N - 1)) * 0.95; let d, gait;
       if (V.phase === 'post') { d = -14 + V.prog * 11 - (i % 2) * 0.6; gait = 0.3; }        // walking up behind the start
       else { d = V.fr[i] * P0; gait = 1; if (V.phase === 'done') { const k = V.over; d = P0 + Math.min(k, 6) * 5 * (1 - Math.min(k, 6) / 12) + (1 - V.fr[i]) * -4; gait = Math.max(0.25, 1 - k / 4); } }
       const p = trackAt5(d, lane), bob = Math.abs(Math.sin(tt * 0.012 * (0.6 + gait) + i)) * 0.18 * gait;
-      e.set(Math.sin(tt * 0.012 + i) * 0.05 * gait, p.h, 0); q.setFromEuler(e); pv.set(p.x, -0.35 + bob, p.z); mm.compose(pv, q, sc);
-      hm.setMatrixAt(i, mm); jm.setMatrixAt(i, mm);
+      e.set(Math.sin(tt * 0.012 + i) * 0.05 * gait, p.h, 0); q.setFromEuler(e); pv.set(p.x, -0.75 + bob, p.z); mm.compose(pv, q, sc);
+      hm.setMatrixAt(i, mm); jm.setMatrixAt(i, mm); cm.setMatrixAt(i, mm);
+      // gallop: swap between the two leg frames; walking horses change frame slower
+      const fA = Math.sin(tt * (gait > 0.5 ? 0.024 : 0.009) + i * 1.7) > 0; la.setMatrixAt(i, fA ? mm : zero); lb.setMatrixAt(i, fA ? zero : mm);
+      sm.compose(pv.set(p.x, -0.28, p.z), q.setFromEuler(e.set(0, p.h, 0)), pv2.set(1.6, 1, 3.6)); shm.setMatrixAt(i, sm);
     }
-    hm.instanceMatrix.needsUpdate = jm.instanceMatrix.needsUpdate = true;
+    for (const m of [hm, jm, la, lb, cm, shm]) m.instanceMatrix.needsUpdate = true;
   });
 }
 // the right wall with the window cut in: solid pieces either side, a sill and a header, glass with brass mullions

@@ -64,7 +64,7 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
     const opened = await p.evaluate(() => !!(document.querySelector('#cmodal .cm, #cmodal > *') || document.querySelector('.czs.on, .czs-game, .czs-shop, .czs-wheel')));
     ok(opened, label + ': opens with E');
     // tables: play now and leave like a player would
-    if (await p.$('[data-cz="play"]')) {
+    if (await p.$('[data-cz="play"]:not([disabled])')) {
       await p.click('[data-cz="play"]');
       const sat = await p.waitForFunction(() => /#room-/.test(location.hash), null, { timeout: 15000 }).then(() => true).catch(() => false);
       ok(sat, label + ': Play now seats me'); await sleep(2500); await shot(label + '-seated');
