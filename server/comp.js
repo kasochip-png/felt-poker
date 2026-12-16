@@ -6,6 +6,7 @@ const crypto = require("crypto");
 const FE = require('../src/engine.js');
 const SHOP = require('../src/shop.js');
 const CRAPS = require('../src/craps.js');
+const WAR = require('../src/war.js');
 const STIMULUS = 10000;   // one-time chips for players who started before the 3D casino
 // Roulette (single zero). Bets: n (one number, 35 to 1), red/black/odd/even/low/high (1 to 1), d1-d3 dozens and c1-c3 columns (2 to 1).
 const RL_RED = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36];
@@ -831,6 +832,29 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       await store.stat(socket.pid, { spins: (st.spins || 0) + 1, rlBest: Math.max(st.rlBest || 0, back - total) }); if (p) LIVE.record('roulette', p.name, back - total); await xpNow(socket.pid, PASS.xp.spin, true); await missionTick(socket.pid, 'rl', 1);
       if (back - total >= JACKPOT_RL && p) jackpot(socket, { name: p.name, game: 'roulette', what: 'Roulette on ' + n, win: back - total });
       cb && cb({ n, win: back, bet: total, bank, lightning: lt });
+    }));
+    // Casino War (idea #85): one hand at a time per connection; a tie waits for War or Surrender
+    let lastWar = 0, warHand = null;
+    socket.on('disconnect', () => { if (warHand && socket.pid) { const h = warHand; warHand = null; store.add(h.pid, WAR.surrender(h).back).catch(() => {}); } });   // leaving on a tie surrenders
+    socket.on('comp.war', wrapP(async (m, cb) => {
+      const act = String((m && m.act) || 'deal'), t = Date.now();
+      if (act === 'deal') {
+        if (warHand) return fail(cb, 'Finish the tie first: go to war or surrender.');
+        if (t - lastWar < 700) return fail(cb, 'One hand at a time.'); lastWar = t;
+        const bet = WAR.BETS.includes(+m.bet) ? +m.bet : 0; if (!bet) return fail(cb, 'Pick a bet.');
+        const b0 = await store.add(socket.pid, -bet); if (b0 == null) return fail(cb, 'Not enough chips in your bank.');
+        const h = WAR.deal(bet, n => crypto.randomInt(0, n)); h.pid = socket.pid;
+        const bank = h.back ? await store.add(socket.pid, h.back) : b0;
+        if (h.outcome === 'tie') warHand = h;
+        return cb && cb({ you: h.you, dealer: h.dealer, outcome: h.outcome, bet, back: h.back, bank });
+      }
+      if (!warHand) return fail(cb, 'No tie to settle.');
+      const h = warHand;
+      if (act === 'surrender') { warHand = null; const r = WAR.surrender(h), bank = await store.add(h.pid, r.back); return cb && cb(Object.assign(r, { bet: h.bet, bank })); }
+      if (act !== 'war') return fail(cb, 'Unknown move.');
+      const b1 = await store.add(h.pid, -h.bet); if (b1 == null) return fail(cb, 'You need ' + h.bet + ' more chips to go to war. You can surrender instead.');
+      warHand = null; const r = WAR.war(h), bank = r.back ? await store.add(h.pid, r.back) : b1;
+      cb && cb(Object.assign(r, { bet: h.bet, bank }));
     }));
     socket.on('comp.craps', wrapP(async (m, cb) => {
       const p0 = await store.get(socket.pid), st0 = (p0 && p0.stats) || {}, cs = CRAPS.clean(st0.craps);

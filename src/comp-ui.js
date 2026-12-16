@@ -153,6 +153,11 @@ document.addEventListener('click', function(e){
   if(c==='trcheck'){ trCheck(); return; }
   if(c==='tra'||c==='trb'||c==='trsplit'){ trAnswer(c==='tra'?'a':c==='trb'?'b':'split'); return; }
   if(c==='trnew'){ trQuiz(); return; }
+  if(c==='cardgames'){ CZ.sheet=null; CP.err=''; CP.modal='cardgames'; cRenderModal(); return; }
+  if(c==='war'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; if(!WR.tie) WR.res=null; CP.err=''; CP.modal='war'; cRenderModal(); return; }
+  if(c==='wardeal'){ warGo('deal'); return; }
+  if(c==='warwar'){ warGo('war'); return; }
+  if(c==='warsur'){ warGo('surrender'); return; }
   if(c==='wheel'){ CP.modal='wheel'; CP.spin=null; cRenderModal(); return; }
   if(c==='leaders'){ CP.modal='leaders'; CP.leaders=null; cRenderModal(); cCall('comp.leaders').then(function(r){ CP.leaders=r.leaders||[]; cRenderModal(); }).catch(function(){ CP.leaders=[]; cRenderModal(); }); return; }
   if(c==='host'){ cCreate(false); return; }
@@ -322,6 +327,10 @@ function cRenderModal(){
     h += ngHTML(err);
   } else if(m==='train'){
     h += trainHTML(err);
+  } else if(m==='cardgames'){
+    h += cardGamesHTML(err);
+  } else if(m==='war'){
+    h += warHTML(err);
   } else if(m==='gifts'){
     h += giftsHTML();
   } else if(m==='stimulus'){

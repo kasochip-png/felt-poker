@@ -51,6 +51,15 @@ function sio() {
     r = await b.call('comp.online', {}); ok(r.players.find(p => p.name === name).asked === true, 'Online now marks a request you already sent');
     const g = sio(); await g.ready; r = await g.call('comp.online', {}); ok(r && r.error, 'signed-out guest gets no list');
     r = await a.call('comp.leaders', {}); ok(r && r.leaders.length >= 2 && r.leaders.every(x => x.total >= 5000), 'leaderboard lists only players with 5,000+ chips');
+    r = await b.call('comp.craps', { bets: { hard8: 20, horn: 40 } });
+    ok(r && r.bet === 60 && Array.isArray(r.d) && (r.state.hard8 === 20 || r.state.hard8 === 0), 'craps takes Hard 8 and Horn bets: ' + JSON.stringify(r && { d: r.d, back: r.back, st: r.state }));
+    let wr = null; for (let i = 0; i < 40; i++) { await sleep(720); wr = await b.call('comp.war', { act: 'deal', bet: 25 }); if (wr && wr.outcome === 'tie') break; }
+    ok(wr && ['win', 'lose', 'tie'].includes(wr.outcome) && wr.you >= 2 && wr.dealer <= 14, 'Casino War deals: ' + JSON.stringify(wr));
+    if (wr && wr.outcome === 'tie') {
+      r = await b.call('comp.war', { act: 'deal', bet: 25 }); ok(r && r.error, 'no new deal while a tie is waiting');
+      const before = wr.bank; r = await b.call('comp.war', { act: 'surrender' }); ok(r && r.bank === before + 12, 'surrender gives half back: ' + JSON.stringify(r));
+    }
+    r = await b.call('comp.war', { act: 'war' }); ok(r && r.error, 'war with no tie is refused');
     b.close(); g.close();
     a.close();
   } catch (e) { ok(false, 'threw ' + e.message); }
