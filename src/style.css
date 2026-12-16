@@ -1487,3 +1487,7 @@ html.chips3d #dock .slider, html.chips3d #dock .ibslide{display:none}
 .trc.on{background:rgba(47,160,90,.55);color:#fff}
 .trc.pr{outline:1px solid rgba(255,255,255,.12)}
 html.legible body,html.legible button,html.legible input,html.legible select,html.legible textarea{font-family:'Atkinson Hyperlegible',Verdana,Tahoma,sans-serif;letter-spacing:.015em}
+html.cs-fast .a-deal,html.cs-fast .a-dealdown{animation-duration:.19s}html.cs-fast .a-flip{animation-duration:.21s}
+html.cs-drama .a-deal,html.cs-drama .a-dealdown{animation-duration:.94s}html.cs-drama .a-flip{animation-duration:1.02s}
+html.hidecards .seat.myseat .hole,html.hidecards .me .myhand{filter:blur(9px) brightness(.6)}
+[data-bg=oled] body{background:#000}

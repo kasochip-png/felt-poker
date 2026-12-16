@@ -66,7 +66,7 @@ var LOOKS = {
   back:[['red','Classic red','#8d1f1f'],['blue','Navy','#1d3f8d'],['black','Onyx','#1a1a1f'],['green','Emerald','#11663f'],['purple','Amethyst','#5b2a9a'],['gold','Gilded','#b8892f']],
   deck:[['classic','Classic'],['four','Four-color'],['jumbo','Jumbo index'],['dark','Dark cards']],
   chips:[['casino','Casino'],['pastel','Pastel'],['mono','Monochrome'],['neon','Neon']],
-  bg:[['night','Night'],['lounge','Lounge'],['vegas','Vegas'],['penthouse','Penthouse'],['sunset','Beach sunset'],['space','Deep space'],['forest','Forest cabin'],['arcade','Neon arcade'],['plain','Plain']]
+  bg:[['night','Night'],['lounge','Lounge'],['vegas','Vegas'],['penthouse','Penthouse'],['sunset','Beach sunset'],['space','Deep space'],['forest','Forest cabin'],['arcade','Neon arcade'],['plain','Plain'],['oled','Pure black (OLED)']]
 };
 var LOOK_DEF = {felt:'classic', rail:'walnut', back:'red', deck:'classic', chips:'casino', bg:'night', mark:'FELT'};
 function look(k){ return (PREF.look && PREF.look[k]) || LOOK_DEF[k]; }
@@ -75,6 +75,8 @@ function applyLook(){
   d.classList.toggle('lite', PREF.smooth===true || (PREF.smooth!==false && AUTO_LITE));
   d.classList.toggle('lefty', !!PREF.lefty);   // idea #239: mirror the action bar for left thumbs
   d.classList.toggle('legible', !!PREF.legible);   // idea #234: easier-to-read font
+  d.classList.toggle('cs-fast', PREF.cardSpeed==='fast'); d.classList.toggle('cs-drama', PREF.cardSpeed==='drama');
+  d.classList.toggle('hidecards', !!(typeof L!=='undefined' && L && L.hideCards));   // idea #334: X hides my cards
   var zs = +PREF.uiScale || 100; d.style.zoom = zs===100 ? '' : String(zs/100);   // idea #233: make everything bigger or smaller
 }
 var AUTO_LITE = !!(window.matchMedia && matchMedia("(pointer:coarse)").matches);   // phones start in smooth mode
@@ -112,6 +114,7 @@ document.addEventListener('click', function(e){
   var o = e.target.closest && e.target.closest('[data-a="look"]');
   if(o){ e.preventDefault(); L.modal='look'; if(L.screen==='room' && L.room) renderModal(L.room); else { var m=document.getElementById('lookmodal')||document.body.appendChild(Object.assign(document.createElement('div'),{id:'lookmodal'})); m.innerHTML=lookModal(); } }
 });
+document.addEventListener('change', function(e){ if(e.target && e.target.hasAttribute && e.target.hasAttribute('data-cspeed')){ PREF.cardSpeed = e.target.value; savePref(); applyLook(); } });
 document.addEventListener('change', function(e){ if(e.target && e.target.hasAttribute && e.target.hasAttribute('data-uiscale')){ PREF.uiScale = +e.target.value || 100; savePref(); applyLook(); } });
 document.addEventListener('change', function(e){ if(e.target && e.target.hasAttribute && e.target.hasAttribute('data-spack')){ PREF.spack = e.target.value; savePref(); sound('chips'); sound('win', 350); } });
 document.addEventListener('input', function(e){ if(e.target && e.target.id==='lookMark'){ PREF.look = PREF.look || {}; PREF.look.mark = e.target.value.slice(0,14) || 'FELT'; savePref(); var m=document.querySelector('.lp-mark'); if(m) m.textContent=PREF.look.mark; document.querySelectorAll('.felt:not(.bj) .mark').forEach(function(x){ x.textContent=PREF.look.mark; }); } });
@@ -273,7 +276,9 @@ function since(key, sfx, sfxDelay){
   return pnow()-t;
 }
 var animLive = false;
+var CSPD = {fast:.35, normal:1, drama:1.7};   // idea #280: card dealing speed
 function anim(key, cls, delay, dur, sfx){
+  if(/a-deal|a-flip/.test(cls)){ var cf = CSPD[PREF.cardSpeed]||1; delay*=cf; dur*=cf; }
   var el = since(key, sfx, delay);
   if(el > delay+dur+80) return {c:'', s:''};
   animLive = true;
@@ -2192,7 +2197,7 @@ function renderModal(room){
     var st = room.settings, host = room.hostId===MY_ID;
     h = '<div class="modal" data-a="close"><div class="box" data-stop="1"><h3>Settings</h3>';
     h += '<div class="pre" style="justify-content:flex-start;margin-bottom:12px">';
-    h += prefBox('sound','Sound effects') + (room.game==='poker' ? prefBox('odds','Show my win odds') : prefBox('hints','Strategy hints') + prefBox('count','Card counter')) + '<label><input type="checkbox" data-pref="smooth"'+((PREF.smooth===true || (PREF.smooth!==false && AUTO_LITE))?' checked':'')+'> Smooth mode (lighter effects, faster)</label>' + prefBox('lefty','Left-handed (flip the action buttons)') + prefBox('legible','Easy-read font') + '<label>Sounds <select data-spack>'+[['classic','Classic card room'],['arcade','Arcade synth'],['minimal','Minimal clicks'],['wood','Wood and clay']].map(function(o){ return '<option value="'+o[0]+'"'+((PREF.spack||'classic')===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></label>'+'<label>Size <select data-uiscale>'+[[85,'Smaller'],[100,'Normal'],[115,'Bigger'],[130,'Biggest']].map(function(o){ return '<option value="'+o[0]+'"'+((+PREF.uiScale||100)===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></label>';
+    h += prefBox('sound','Sound effects') + (room.game==='poker' ? prefBox('odds','Show my win odds') : prefBox('hints','Strategy hints') + prefBox('count','Card counter')) + '<label><input type="checkbox" data-pref="smooth"'+((PREF.smooth===true || (PREF.smooth!==false && AUTO_LITE))?' checked':'')+'> Smooth mode (lighter effects, faster)</label>' + prefBox('lefty','Left-handed (flip the action buttons)') + prefBox('legible','Easy-read font') + '<label>Sounds <select data-spack>'+[['classic','Classic card room'],['arcade','Arcade synth'],['minimal','Minimal clicks'],['wood','Wood and clay']].map(function(o){ return '<option value="'+o[0]+'"'+((PREF.spack||'classic')===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></label>'+'<label>Card dealing <select data-cspeed>'+[['fast','Crisp (fast)'],['normal','Standard'],['drama','Dramatic (slow)']].map(function(o){ return '<option value="'+o[0]+'"'+((PREF.cardSpeed||'normal')===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></label>'+'<label>Size <select data-uiscale>'+[[85,'Smaller'],[100,'Normal'],[115,'Bigger'],[130,'Biggest']].map(function(o){ return '<option value="'+o[0]+'"'+((+PREF.uiScale||100)===o[0]?' selected':'')+'>'+o[1]+'</option>'; }).join('')+'</select></label>';
     h += '</div>';
     if(window.FELT_WEB) h += '<p class="fine" style="margin:-4px 0 12px">Playing as <b>'+esc(nameOf(MY_ID))+'</b> · <a href="#" data-a="rename" style="color:var(--gold2)">change name</a></p>';
     if(host && isComp(room)){
@@ -2348,6 +2353,7 @@ document.addEventListener('keydown', function(e){
   if(typeof CP!=='undefined' && CP.modal) return;
   var tg = e.target.tagName; if(tg==='INPUT' || tg==='TEXTAREA' || tg==='SELECT') { if(e.target.type!=='range') return; }
   var room=L.room, me=mySeat(room), k=e.key.toLowerCase();
+  if(k==='x'){ L.hideCards = !L.hideCards; applyLook(); toast(L.hideCards ? 'Your cards are hidden. Press X to show them.' : 'Your cards are showing again.'); return; }   // idea #334: panic-hide for streamers
   if(room.game==='poker' && room.phase==='hand' && room.turnSeat===me){
     var Lg=FE.legal(room, me); if(!Lg) return;
     if(k==='f') pokerDo('fold'); else if(k==='c') pokerDo(Lg.canCheck?'check':'call'); else if(k==='r' && Lg.canRaise) pokerDo(L.raise>=Lg.maxTo?'allin':(Lg.isBet?'bet':'raise'), L.raise);
