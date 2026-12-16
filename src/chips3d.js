@@ -173,7 +173,7 @@ function tbResolve(pay, ms) {
     }, wait + 500);
   });
 }
-const tbApi = { open: tbOpen, close: tbClose, stacks: tbStacks, bets: tbSetBets, resolve: tbResolve, get on() { return TB.on; }, get game() { return TB.game; }, get info() { const n = {}; for (const k in TB.betObjs) n[k] = TB.betObjs[k].length; return { bets: TB.bets, objs: n, stacks: TB.stacks.length }; }, get sel() { return TB.sel; }, set sel(v) { TB.sel = v; tbStacks(TB.avail); },
+const tbApi = { open: tbOpen, close: tbClose, stacks: tbStacks, bets: tbSetBets, resolve: tbResolve, get on() { return TB.on; }, get busy() { return !!TB.busy; }, get game() { return TB.game; }, get info() { const n = {}; for (const k in TB.betObjs) n[k] = TB.betObjs[k].length; return { bets: TB.bets, objs: n, stacks: TB.stacks.length }; }, get sel() { return TB.sel; }, set sel(v) { TB.sel = v; tbStacks(TB.avail); },
   // test hook: drop a chip of value v on a cell without a mouse
   place(key, v) { if (!TB.on) return false; return tbBet(key, v || TB.sel) && (tbSetBets(TB.bets), true); },
   screenOf(key) { const c = TB.cells.find(q => q.key === key); if (!c) return null; const p = tbW(c.cx, TB.y, c.cz).project(cam), r = R.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; },

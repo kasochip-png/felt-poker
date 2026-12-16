@@ -657,6 +657,42 @@ function bj3dSync(room){
   C.chips.stacks(Math.max(0, s.stack - (room.phase==='betting' ? bet : 0)));
   if(!BJ3.from3d) C.chips.bets(bet ? {bet:bet} : {});
 }
+/* Hold'em with 3D chips: drag chips over your betting line on your turn; that sets the Bet / Raise amount. */
+var P3 = {on:false, code:null, tid:null, amt:0, base:0};
+function pk3dRaiseUI(room, Lg){
+  var sl=$('raiseSl'); if(sl) sl.value=L.raise;
+  var v=$('raiseV'); if(v) v.textContent=fmt(L.raise);
+  var b=$('raiseBtn'); if(b) b.innerHTML = raiseLabel(room, Lg)+'<span class="kbd">R</span>';
+}
+function pk3dBet(key, v){
+  var room = L.room, i = mySeat(room), s = room && room.seats[i], Lg = room && FE.legal(room, i);
+  if(!s || !Lg){ toast('Wait for your turn to bet.'); return false; }
+  if(!Lg.canRaise){ toast(Lg.toCall ? 'You can call or fold this one.' : 'No more raises this round.'); return false; }
+  var nx = P3.amt + v, mx = Lg.maxTo - s.bet;
+  if(nx < 0) return false;
+  if(v>0 && nx > mx){ toast('That’s all your chips.'); return false; }
+  P3.amt = nx; P3.tid = room.turnId;
+  L.raise = FE.clamp(s.bet + nx, Lg.minTo, Lg.maxTo); L.raiseTurn = room.turnId;
+  pk3dRaiseUI(room, Lg);
+  var C = window.FELT_CASINO; if(C && C.chips) C.chips.stacks(Math.max(0, s.stack - nx));
+  return true;
+}
+function pk3dSync(room){
+  var C = window.FELT_CASINO; if(!C || !C.pkChips || !C.chips) return;
+  var me = room ? mySeat(room) : -1, want = room && room.game==='poker' && me>=0 && !!C.inBoard;
+  if(!want){ if(P3.on && C.chips.on && C.chips.game==='poker') C.chips.close(); P3.on = false; return; }
+  if(!C.chips.on || C.chips.game!=='poker' || P3.code!==room.code){ P3.on = C.pkChips({onBet: pk3dBet, sound: sound}); P3.code = room.code; P3.tid = null; P3.amt = 0; }
+  if(!P3.on) return;
+  var s = room.seats[me], mine = room.phase==='hand' && room.turnSeat===me;
+  if(P3.amt && (!mine || room.turnId!==P3.tid)){
+    // the action went through: chips you pushed out slide into the pot; otherwise they come back
+    var pushed = (s.bet||0) > P3.base || room.phase!=='hand';
+    P3.amt = 0; P3.tid = null;
+    if(pushed) C.chips.resolve({}); else C.chips.bets({});
+  }
+  if(mine && P3.tid!==room.turnId && !P3.amt){ P3.base = s.bet||0; }
+  if(!P3.amt && !C.chips.busy) C.chips.stacks(Math.max(0, s.stack));
+}
 function bjSetBet(amount, ready){
   clearTimeout(BD.t); BD.t = null;
   var i = mySeat(L.room); if(i<0) return;
@@ -1199,7 +1235,7 @@ function renderStage(){
   var html = (room.game==='poker' ? pokerStage(room) : room.game==='inbetween' ? ibStage(room) : bjStage(room)) + fxLayer(room);
   setHTML('stage', html);
   var stg = $('stage'); if(stg) stg.classList.toggle('spot', room.game==='poker' && room.phase==='hand' && !!room.runout);
-  rollStacks(); bigMoments(room); try{ bj3dSync(room); }catch(e3){}
+  rollStacks(); bigMoments(room); try{ bj3dSync(room); pk3dSync(room); }catch(e3){}
   if(typeof hud3d==='function') hud3d();
 }
 

@@ -2,7 +2,8 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
-## v5.12 · Blackjack with real chips (Dec 16, 2026)
+## v5.12 · Blackjack and Hold'em with real chips (Dec 16, 2026)
+- casino.js pokerChips3D + ui.js P3/pk3dBet/pk3dSync: your poker stack as 3D chips along the rail; on your turn chips pushed onto the betting line set L.raise (slider and Raise button follow); after the action they sweep into the pot (or come back). Test: node e2e/pkchips3d.js (NEW_BANK=10000).
 - casino.js bjChips3D: TB chips on the blackjack table (bet circle cell at your seat angle, home stacks flanking it, chip height 1.052 on the rail-level felt). ui.js BJ3 state: drag sets your bet through bjSetBet during betting; HTML bet spot hidden for you. chips3d.js document capture-phase pointer handling so stage overlays don't block drags; look-around drag still works. Test: node e2e/bjchips3d.js (server NEW_BANK=10000).
 
 ## v5.11 · Roulette with real chips (Dec 16, 2026)
