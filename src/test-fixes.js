@@ -130,6 +130,22 @@ ok(pn===null || pn===20, 'normal rule: hitting a post costs double ('+pn+')');
   }
   var n = aceSplit(false, [C(14,'d'), C(5)]); if(n) ok(n.seats[0].hands.every(function(h){ return h.done && !h.rsaOpen; }), 'no resplit unless the host allows it');
 })();
+// idea #73: blackjack table progressive
+(function(){
+  function deal(prog, on, cards, pot){
+    var b = bjRoom(1); b.settings.prog = prog; b = FE.bjStartBetting(b,0).state; FE.bjBet(b, 0, 20);
+    var pr = FE.bjProg(b, 0, on); FE.bjReady(b, 0); b.progPot = pot||0;
+    b.shoe = FE.buildDeck(6); b.shoe.push(C(5,'d'), cards[1], C(9,'c'), cards[0]);
+    var s0 = b.seats[0].stack; FE.bjDeal(b, 0); return {b:b, s0:s0, err:pr.error};
+  }
+  var r = deal(true, true, [C(14,'s'), C(11,'s')], 5000), z = r.b.seats[0];
+  ok(z.prog && z.prog.kind==='A♠ J♠' && z.prog.pay===5008 && z.stack===r.s0-20-10+5008, 'A♠ J♠ takes the whole progressive ('+(z.prog&&z.prog.pay)+')');
+  ok(r.b.progPot===FE.progPrice(r.b)*FE.PROG_SEED, 'the house reseeds the progressive after a full hit');
+  var q = deal(true, true, [C(11,'h'), C(14,'h')], 5000); ok(q.b.seats[0].prog.pay===500, 'suited A-J takes a tenth ('+q.b.seats[0].prog.pay+')');
+  var m = deal(true, true, [C(9,'h'), C(4,'h')], 5000); ok(m.b.seats[0].prog.pay===0 && m.b.progPot===5008, 'a miss grows the progressive by 80% of the price');
+  var o = deal(true, false, [C(14,'s'), C(11,'s')], 5000); ok(!o.b.seats[0].prog && o.b.progPot===5000, 'no progressive unless you opt in');
+  var n = deal(false, true, [C(14,'s'), C(11,'s')], 5000); ok(n.err && !n.b.seats[0].prog, 'no progressive unless the host turns it on');
+})();
 // idea #81: In-Between double or nothing
 (function(){
   function ibWin(opts){

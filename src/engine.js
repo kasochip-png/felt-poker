@@ -1150,6 +1150,26 @@ function bjSide(st, i, amount){
   if(s.bjBet+amount>s.stack) return {error:'Not enough chips.'};
   s.bjSide = amount; return {state:st};
 }
+// idea #73: table progressive. Host rule prog (casual tables only). Players opt in for a fixed price each round (the table minimum).
+// 80% of each price grows the jackpot, which the house seeds at PROG_SEED prices. Judged on your first two cards:
+// A♠ J♠ takes the whole jackpot, two 7♠ take a quarter, any other suited A-J takes a tenth.
+var PROG_CUT = 0.8, PROG_SEED = 100;
+function progPrice(st){ return st.settings.minBet||10; }
+function progOk(st){ return !!(st.settings && st.settings.prog && !st.settings.comp); }
+function progSeed(st){ var m = progPrice(st)*PROG_SEED; if((st.progPot||0) < m){ st.house = (st.house||0) - (m - (st.progPot||0)); st.progPot = m; } }
+function progHit(cards){
+  var a = cards[0], b = cards[1]; if(!a || !b) return null;
+  var rs = [a.r, b.r].sort(function(x,y){ return x-y; }).join();
+  if(rs==='11,14' && a.s===b.s) return a.s==='s' ? {kind:'A♠ J♠', share:1} : {kind:'Suited A-J', share:0.1};
+  if(rs==='7,7' && a.s==='s' && b.s==='s') return {kind:'Two 7♠', share:0.25};
+  return null;
+}
+function bjProg(st, i, on){
+  if(st.phase!=='betting') return {error:'Betting is closed.'};
+  if(!progOk(st)) return {error:'This table has no progressive.'};
+  var s = st.seats[i]; if(!s) return {error:'No seat.'};
+  s.progOn = !!on; return {state:st};
+}
 function bjReady(st, i){
   var s=st.seats[i]; if(!s || st.phase!=='betting') return {error:'Betting is closed.'};
   if(s.bjBet<st.settings.minBet) return {error:'Place a bet first.'};
@@ -1174,6 +1194,8 @@ function bjDeal(st, now){
     s.bust = null;
     if(s.bjSide>0 && st.settings.bustBonus && !st.settings.comp && s.bjSide<=s.bjBet && s.bjSide<=s.stack){ s.stack -= s.bjSide; s.bust = {bet:s.bjSide}; }
     s.bjSide = 0;
+    s.prog = null;
+    if(s.progOn && progOk(st) && s.stack>=progPrice(st)){ var pp = progPrice(st); s.stack -= pp; progSeed(st); var add = Math.floor(pp*PROG_CUT); st.progPot += add; st.house = (st.house||0) + (pp - add); s.prog = {bet:pp, pay:0}; }
     s.hands=[{cards:[], bet:s.bjBet, done:false, doubled:false, split:false, result:null, payout:0}];
   });
   st.dealer={cards:[], hole:true};
@@ -1182,6 +1204,10 @@ function bjDeal(st, now){
     st.dealer.cards.push(bjDraw(st, r===0));
   }
   players.forEach(function(i){ var h=st.seats[i].hands[0]; if(isBJ(h.cards)){ h.done=true; h.bj=true; } });
+  players.forEach(function(i){ var z = st.seats[i]; if(!z.prog) return; var hit = progHit(z.hands[0].cards); if(!hit) return;
+    var pay = Math.floor((st.progPot||0)*hit.share); st.progPot -= pay; z.stack += pay; z.prog.pay = pay; z.prog.kind = hit.kind; z.stats.best = Math.max(z.stats.best, pay);
+    st.lastProg = {round:st.round, seat:i, amount:pay, kind:hit.kind, at:now};
+    logMsg(st, seatName(st,i)+' hits the progressive with '+hit.kind+' and wins '+fmt(pay)+'!'); progSeed(st); });
   st.phase='playing'; st.dealtAt=now;
   logMsg(st, 'Round '+st.round+': dealer shows '+cardStr(st.dealer.cards[0])+'.');
   var up = cardVal(st.dealer.cards[0]);
@@ -1527,7 +1553,7 @@ return {
   runoutStep:runoutStep, makeCustomBot:makeCustomBot, customStyle:customStyle, pokerTimeout:pokerTimeout, botDecide:botDecide, markAction:markAction,
   botBanter:botBanter, botSay:botSay, rotateBot:rotateBot, bjValue:bjValue, isBJ:isBJ, cardVal:cardVal, bjStartBetting:bjStartBetting, bjBet:bjBet, bjReady:bjReady,
   bjAllReady:bjAllReady, bjDeal:bjDeal, bjAct:bjAct, bjLegal:bjLegal, bjDealerStep:bjDealerStep,
-  bjSettle:bjSettle, bjSide:bjSide, bustMult:bustMult, BUST_PAY_S17:BUST_PAY_S17, BUST_PAY_H17:BUST_PAY_H17, bjTimeout:bjTimeout, bjBotBet:bjBotBet, bjBasic:bjBasic, bjShuffle:bjShuffle
+  bjSettle:bjSettle, bjSide:bjSide, bjProg:bjProg, progHit:progHit, progPrice:progPrice, PROG_SEED:PROG_SEED, PROG_CUT:PROG_CUT, bustMult:bustMult, BUST_PAY_S17:BUST_PAY_S17, BUST_PAY_H17:BUST_PAY_H17, bjTimeout:bjTimeout, bjBotBet:bjBotBet, bjBasic:bjBasic, bjShuffle:bjShuffle
 };
 })();
 if(typeof module!=='undefined') module.exports = FE;
