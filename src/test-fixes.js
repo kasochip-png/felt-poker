@@ -223,6 +223,34 @@ ok(pn===null || pn===20, 'normal rule: hitting a post costs double ('+pn+')');
   var B = FE.freshRoom('inbetween','IB2','h0','P0',{ante:10},0); B.round=40; ok(FE.ibAnteNow(B)===10, 'no rising ante unless the host turns it on');
   var D = FE.freshRoom('inbetween','IB3','h0','P0',{ante:10, anteUp:true, comp:true},0); D.round=40; ok(FE.ibAnteNow(D)===10, 'no rising ante on competitive tables');
 })();
+// idea #80: In-Between survival, played out to the last one standing
+(function(){
+  var done = 0, pots = 0;
+  for(var g=0; g<25; g++){
+    var st = FE.freshRoom('inbetween','SV'+g,'h0','P0',{startingStack:500, ante:10, anteUp:true, rebuys:false, botRebuy:false, survival:true},0), now = 1;
+    st.seats[0].stack = 500; st.seats[1]=FE.newSeat({id:'h1',name:'P1',stack:500}); st.seats[2]=FE.newSeat({id:'h2',name:'P2',stack:500});
+    var start = 1500; FE.ibStart(st, now);
+    for(var k=0; k<60000 && st.phase!=='lobby'; k++){
+      now += 1000;
+      if(st.phase==='turn'){ var i = st.ib.seat, d = FE.ibBotDecide(st, i); FE.ibAct(st, i, d.type, d.amount, now); }
+      else if(st.phase==='reveal') FE.ibNext(st, now);
+      else break;
+    }
+    var sum = st.seats.reduce(function(a,x){ return a + (x?x.stack:0); }, 0);
+    ok(sum + (st.pot||0) + (st.house||0) === start, 'survival: no chips appear or vanish (game '+g+')');
+    if(st.phase==='lobby'){ done++;
+      var alive = st.seats.filter(function(x){ return x && x.stack >= FE.ibAnteNow(st); });
+      if(!alive.length){ var top = Math.max.apply(null, st.seats.filter(Boolean).map(function(x){ return x.stack; })); alive = st.seats.filter(function(x){ return x && x.stack>=top-st.pot; }); }
+      ok(alive.length>=1 && st.survivor && st.survivor.ids.indexOf(alive[0].id)>=0 && st.pot===0, 'survival: the last one standing takes the jackpot (game '+g+')');
+      if(st.survivor.won>0) pots++;
+    }
+  }
+  ok(done>=20, 'survival games finish ('+done+'/25)');
+  var N = FE.freshRoom('inbetween','SVN','h0','P0',{ante:10},0); N.seats[1]=FE.newSeat({id:'h1',name:'P1',stack:0}); N.pot = 300;
+  ok(FE.ibSurvive(N)===null && N.pot===300, 'no survival payout while re-buys are on');
+  var C = FE.freshRoom('inbetween','SVC','h0','P0',{ante:10, rebuys:false, comp:true},0); C.seats[1]=FE.newSeat({id:'h1',name:'P1',stack:0}); C.pot = 300;
+  ok(FE.ibSurvive(C)===null, 'no survival payout on competitive tables');
+})();
 // ideas #5 and #16: bomb pots and ante-only hold'em, played through by bots
 (function(){
   function run(settings, hands){
