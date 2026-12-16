@@ -561,22 +561,96 @@ function rouletteTable(x, z, info) {
     ['1-18', 'EVEN', 'RED', 'BLACK', 'ODD', '19-36'].forEach((t, k) => { gg.fillStyle = t === 'RED' ? '#b3121f' : t === 'BLACK' ? '#151515' : 'rgba(255,255,255,.08)'; gg.fillRect(84 + k * 152, 380, 148, 110); gg.fillStyle = '#fff'; gg.font = 'bold 36px Georgia'; gg.fillText(t, 158 + k * 152, 436); });
     gg.strokeStyle = 'rgba(255,255,255,.7)'; gg.lineWidth = 3; gg.strokeRect(84, 16, 912, 354); }) }));
   lay.rotation.x = -Math.PI / 2; lay.position.set(0.85, 0.915, 0); g.add(lay);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.98, 0.09, 12, 64), M.wood); rim.rotation.x = Math.PI / 2; rim.position.set(-1.9, 1.05, 0); g.add(rim);
-  const wheel = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.05, 74), [new THREE.MeshStandardMaterial({ color: 0x3a2412 }), new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.2, map: canvasTex(512, 512, (gg, w, h) => {
-    const n = 37; for (let k = 0; k < n; k++) { gg.beginPath(); gg.moveTo(w / 2, h / 2); gg.arc(w / 2, h / 2, w / 2, k / n * Math.PI * 2, (k + 1) / n * Math.PI * 2); gg.closePath(); gg.fillStyle = k === 0 ? '#0a8a4a' : k % 2 ? '#b3121f' : '#151515'; gg.fill(); gg.strokeStyle = '#d9b35a'; gg.lineWidth = 2; gg.stroke(); }
-    gg.beginPath(); gg.arc(w / 2, h / 2, w * 0.34, 0, 7); gg.fillStyle = '#5a3216'; gg.fill(); gg.beginPath(); gg.arc(w / 2, h / 2, w * 0.3, 0, 7); gg.fillStyle = '#d9b35a'; gg.fill(); }) }), new THREE.MeshStandardMaterial({ color: 0x3a2412 })]);
-  wheel.position.set(-1.9, 1.04, 0); g.add(wheel);
-  const turret = new THREE.Group(); const cone = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.3, 16), M.metal); cone.position.y = 0.15; turret.add(cone);
-  for (let k = 0; k < 4; k++) { const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.5, 8), M.metal); arm.rotation.z = Math.PI / 2; arm.rotation.y = k * Math.PI / 2; arm.position.y = 0.16; turret.add(arm); }
-  turret.position.set(-1.9, 1.07, 0); turret.userData.dyn = true; g.add(turret);
-  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.035, 16, 10), M.white); ball.userData.dyn = true; g.add(ball);
-  anim.push(t => { wheel.rotation.y = t * 0.0006; turret.rotation.y = t * 0.0006; const a = -t * 0.0014; ball.position.set(-1.9 + Math.cos(a) * 0.86, 1.1, Math.sin(a) * 0.86); });
+  RLW = rouletteWheel3D(g, -1.9, 0);
   g.userData.seats = []; g.userData.dealer = [-1.9, -1.75];
   for (let i = 0; i < 5; i++) { chair(P, -0.6 + i * 0.95, 2.05, Math.PI); g.userData.seats.push([-0.6 + i * 0.95, 2.05]); }
   chipStack(P, 0.4, 0.3, 6, 0, 0.92); chipStack(P, 1.3, -0.25, 4, 3, 0.92); chipStack(P, 2.0, 0.4, 5, 1, 0.92);
   hoverRing(g, 3.9, 2.6); lamp(g, -0.4, 0, 1.6); decal(M.pool, x, z, 9, 6, 0.005);
   shadowy(g); return g;
 }
+
+// ---------- a real roulette wheel: wooden bowl, sloped ball track with diamonds, a spinning rotor with 37 numbered pockets
+// and frets, and a ball that rides the track, drops, bounces off the diamonds, hops pocket to pocket and settles on the result ----------
+let RLW = null;
+const RLW_ORDER = [0, 32, 15, 19, 4, 21, 2, 25, 17, 34, 6, 27, 13, 36, 11, 30, 8, 23, 10, 5, 24, 16, 33, 1, 20, 14, 31, 9, 22, 18, 29, 7, 28, 12, 35, 3, 26];
+const RLW_RED = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36];
+function rouletteWheel3D(g, cx, cz) {
+  const N = 37, step = Math.PI * 2 / N, R_TRACK = 0.875, R_POCKET = 0.63, Y_TRACK = 1.085, Y_POCKET = 1.0;
+  const woodDark = new THREE.MeshPhysicalMaterial({ color: 0x3a1f0e, roughness: 0.28, clearcoat: 1, clearcoatRoughness: 0.12 });
+  const trackM = new THREE.MeshPhysicalMaterial({ color: 0x5a3418, roughness: 0.22, clearcoat: 1, clearcoatRoughness: 0.08 });
+  // the bowl and its sloped ball track (lathe profiles: [radius, height])
+  const lathe = (pts, mat, seg) => { const m = new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), seg || 72), mat); m.position.set(cx, 0, cz); g.add(m); return m; };
+  lathe([[1.06, 0.9], [1.07, 1.1], [1.03, 1.135], [0.97, 1.13], [0.95, 1.12]], woodDark);
+  lathe([[0.95, 1.12], [0.9, 1.095], [0.86, 1.08], [0.8, 1.05], [0.775, 1.015], [0.77, 0.99]], trackM);
+  // eight brass diamonds (deflectors) on the slope
+  for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2 + 0.2, d = new THREE.Mesh(new THREE.OctahedronGeometry(0.03), M.gold); d.scale.set(1, 0.45, 2.2); d.position.set(cx + Math.cos(a) * 0.81, 1.062, cz + Math.sin(a) * 0.81); d.rotation.y = -a; g.add(d); }
+  // the rotor: the numbered pocket ring, brass frets, a polished cone and the turret, all turning together
+  const rotor = new THREE.Group(); rotor.position.set(cx, 0, cz); rotor.userData.dyn = true; g.add(rotor);
+  const tex = canvasTex(1024, 1024, (c, w, h) => {
+    const cxp = w / 2, cyp = h / 2, ro = w / 2, ri = ro * 0.5 / 0.765;
+    c.fillStyle = '#2a170a'; c.fillRect(0, 0, w, h);
+    for (let k = 0; k < N; k++) { const a0 = (k - 0.5) * step, a1 = (k + 0.5) * step, n = RLW_ORDER[k];
+      c.beginPath(); c.arc(cxp, cyp, ro, a0, a1); c.arc(cxp, cyp, ri, a1, a0, true); c.closePath(); c.fillStyle = n === 0 ? '#0b8a4c' : RLW_RED.includes(n) ? '#b3121f' : '#141414'; c.fill();
+      // the number on the outer band, reading outward
+      c.save(); c.translate(cxp + Math.cos(k * step) * ro * 0.9, cyp + Math.sin(k * step) * ro * 0.9); c.rotate(k * step + Math.PI / 2); c.fillStyle = '#fff'; c.font = '800 38px Inter, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(String(n), 0, 0); c.restore(); }
+    // a gold band between the numbers and the pockets
+    c.strokeStyle = '#d9b35a'; c.lineWidth = 5; c.beginPath(); c.arc(cxp, cyp, ro * 0.8, 0, 7); c.stroke(); c.beginPath(); c.arc(cxp, cyp, ri + 2, 0, 7); c.stroke();
+  });
+  const ring = new THREE.Mesh(new THREE.RingGeometry(0.5, 0.765, 111, 1), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.35, metalness: 0.1 }));
+  ring.rotation.x = -Math.PI / 2; ring.position.y = Y_POCKET - 0.01; rotor.add(ring);
+  // RingGeometry's uv is planar, so canvas angle a lands at local angle a (atan2(z, x)) once the ring is laid flat
+  const fretGeo = mergeGeo5(Array.from({ length: N }, (_, k) => { const a = (k + 0.5) * step; return [new THREE.BoxGeometry(0.13, 0.022, 0.006), new THREE.Matrix4().makeRotationY(-a).setPosition(Math.cos(a) * 0.585, Y_POCKET + 0.01, Math.sin(a) * 0.6)]; }));
+  rotor.add(new THREE.Mesh(fretGeo, M.gold));
+  const sep = new THREE.Mesh(new THREE.TorusGeometry(0.69, 0.006, 6, 111), M.gold); sep.rotation.x = Math.PI / 2; sep.position.y = Y_POCKET + 0.02; rotor.add(sep);
+  const cone = new THREE.Mesh(new THREE.LatheGeometry([[0.5, Y_POCKET], [0.46, Y_POCKET + 0.02], [0.3, Y_POCKET + 0.06], [0.14, Y_POCKET + 0.1], [0.06, Y_POCKET + 0.12], [0, Y_POCKET + 0.125]].map(([r, y]) => new THREE.Vector2(r, y)), 64), woodDark); rotor.add(cone);
+  const tur = new THREE.Group(); tur.position.y = Y_POCKET + 0.12; rotor.add(tur);
+  const knob = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.05, 0.14, 20), M.gold); knob.position.y = 0.07; tur.add(knob);
+  for (let k = 0; k < 4; k++) { const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.36, 10), M.gold); arm.rotation.z = Math.PI / 2; arm.rotation.y = k * Math.PI / 2; arm.position.y = 0.05; tur.add(arm);
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(0.022, 12, 8), M.gold); tip.position.set(Math.cos(k * Math.PI / 2) * 0.18, 0.05, -Math.sin(k * Math.PI / 2) * 0.18); tur.add(tip); }
+  const ball = new THREE.Mesh(new THREE.SphereGeometry(0.022, 20, 14), new THREE.MeshPhysicalMaterial({ color: 0xfaf8f2, roughness: 0.15, clearcoat: 1 })); ball.userData.dyn = true; g.add(ball);
+  const W = { rotor, ball, ang: 0, w: 0.55, spin: null, rest: null, cx, cz, step, N };
+  // where the ball sits when it's resting in pocket k (follows the rotor)
+  const place = (beta, r, y) => ball.position.set(cx + Math.cos(beta) * r, y, cz + Math.sin(beta) * r);
+  W.rest = { psi: Math.floor(Math.random() * N) * step, track: false }; W.nextAuto = 0;
+  let last = 0;
+  anim.push(t => {
+    const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t;
+    // the dealer keeps the game going for the guests at the table: a spin every half minute or so when you're not playing it
+    if (!W.spin && !rlFocusOn) { if (!W.nextAuto) W.nextAuto = t + 8000 + Math.random() * 20000; else if (t > W.nextAuto) { W.nextAuto = t + 26000 + Math.random() * 22000; W.spinTo(RLW_ORDER[Math.floor(Math.random() * N)], 7000); } }
+    const S = W.spin;
+    if (S) { const u = Math.min(1, (t - S.t0) / S.dur); W.w = 0.9 + (S.w0 - 0.9) * Math.pow(1 - u, 1.4); }
+    else W.w += (0.55 - W.w) * Math.min(1, dt * 0.5);
+    W.ang += W.w * dt; rotor.rotation.y = W.ang;
+    if (S) {
+      const u = Math.min(1, (t - S.t0) / S.dur), f = Math.pow(1 - u, 2.6);
+      let psi = S.psiT - S.K * f, r = R_TRACK, y = Y_TRACK + 0.022;
+      if (u > 0.55) { const k = Math.min(1, (u - 0.55) / 0.13), e = k * k * (3 - 2 * k); r = R_TRACK + (R_POCKET - R_TRACK) * e; y = Y_TRACK + 0.022 + (Y_POCKET + 0.022 - Y_TRACK - 0.022) * e;
+        if (u > 0.58 && u < 0.64) y += Math.sin((u - 0.58) / 0.06 * Math.PI) * 0.06; }                 // clips a diamond and pops up
+      if (u > 0.68) { const k = (u - 0.68) / 0.32, dec = Math.exp(-k * 4.5); psi += S.hop * step * 1.6 * dec * Math.sin(k * Math.PI * 5); y += Math.abs(Math.sin(k * Math.PI * 5)) * 0.045 * dec; }   // rattles pocket to pocket
+      place(psi - W.ang, r, y);
+      if (!S.ticked && u > 0.68) { S.ticked = true; if (typeof window.__rlTick === 'function') window.__rlTick(); }
+      if (u >= 1) { W.spin = null; W.rest = { psi: S.psiT, track: false }; S.done && S.done(); }
+    } else if (W.rest.track) { W.rest.psi += (2.4 + W.w) * dt; place(W.rest.psi - W.ang, R_TRACK, Y_TRACK + 0.022); }
+    else place(W.rest.psi - W.ang, R_POCKET, Y_POCKET + 0.022);
+  });
+  W.spinTo = (n, ms) => new Promise(res => { const k = RLW_ORDER.indexOf(n); if (k < 0) return res();
+    W.spin = { t0: performance.now(), dur: ms || 7000, w0: 3.0, psiT: k * step, K: Math.PI * 2 * (9 + Math.floor(Math.random() * 3)) + Math.random() * 0.5, hop: Math.random() < 0.5 ? 1 : -1, done: res };
+    needs = true; });
+  return W;
+}
+function rlWorld(lx, ly, lz) { const o = picks.find(p => p.userData.kind === 'table' && p.userData.game === 'roulette'); return o ? new THREE.Vector3(lx, ly, lz).applyMatrix4(o.userData.P) : null; }
+// sit the camera at the roulette table, looking down over the wheel and the layout (the betting panel docks on the right)
+let rlFocusOn = false;
+function rlFocus(on) {
+  if (!cam || !RLW) return false; on = !!on;
+  if (!on) { if (rlFocusOn) { rlFocusOn = false; goHome(); } return true; }
+  rlFocusOn = true; if (roam) endRoam(); treeFocus(false); camHeld = true;
+  const p = rlWorld(-0.35, 3.05, 2.55), l = rlWorld(-1.25, 0.95, -0.15); if (!p) return false;
+  camAnim = { t0: performance.now(), dur: 1000, fromP: cam.position.clone(), toP: p, fromL: lookNow.clone(), toL: l, fromF: cam.fov, toF: 44, done: null };
+  if (typeof crowd5FillTable === 'function') crowd5FillTable('roulette', 3);
+  return true;
+}
+function rlSpin3D(n, ms) { return RLW ? RLW.spinTo(n, ms) : Promise.resolve(); }
 function rrShape(W, D, r) { const s = new THREE.Shape(), x = -W / 2, y = -D / 2; s.moveTo(x + r, y); s.lineTo(x + W - r, y); s.quadraticCurveTo(x + W, y, x + W, y + r); s.lineTo(x + W, y + D - r); s.quadraticCurveTo(x + W, y + D, x + W - r, y + D); s.lineTo(x + r, y + D); s.quadraticCurveTo(x, y + D, x, y + D - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s; }
 function crapsLayoutTex() {
   return canvasTex(2048, 920, (g, w, h) => {
@@ -1731,7 +1805,7 @@ function build() {
   G5ON = !!T.grand && v5Wanted(); setBounds5(G5ON); NAV = null; NAV1 = null; meY = 0; for (const e of peers.values()) dropPeer(e); peers.clear(); C5 = null; mat5.m = null; barSeats5 = [];
   shadowDirty = 3; ceilHidden = false; crowd = []; crowdGroup = null; obst = null; roam = null; nearObj = null; xtags = []; solids = [];
   if (scene) scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
-  picks = []; anim = []; liveGroup = null; INST = new Map(); cardCache = new Map(); avMats.clear(); slotThemeCache.clear(); tableObjs = {}; me = null; meTag = null; wheelSpin = null; slotMats = null; dieMats = null; cardDS = null; pfx = [];
+  picks = []; anim = []; RLW = null; rlFocusOn = false; liveGroup = null; INST = new Map(); cardCache = new Map(); avMats.clear(); slotThemeCache.clear(); tableObjs = {}; me = null; meTag = null; wheelSpin = null; slotMats = null; dieMats = null; cardDS = null; pfx = [];
   scene = new THREE.Scene(); scene.background = new THREE.Color(T.bg); scene.fog = new THREE.Fog(T.fog[0], T.fog[1], T.fog[2]);
   if (!envTex) { pmrem = new THREE.PMREMGenerator(R); envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; }
   scene.environment = envTex; scene.environmentIntensity = T.env;
@@ -2373,6 +2447,7 @@ window.FELT_CASINO = { coinShower, fireworks(n) { return fireworks5(n); }, pkSet
     const d = standPoint(o); meY = d.y; d.y = 0; mePos.copy(d); me.position.set(d.x, meY, d.z); unstick();
     const w = new THREE.Vector3(); o.getWorldPosition(w); roamYaw = Math.atan2(-(w.x - mePos.x), -(w.z - mePos.z)); walk = null; shadowDirty = 2; needs = true; return true;
   },
+  rlFocus, rlSpin: rlSpin3D, rlBall() { if (!RLW || RLW.spin || RLW.rest.track) return null; const k = ((Math.round(RLW.rest.psi / RLW.step) % 37) + 37) % 37; return RLW_ORDER[k]; }, get rlUd() { const o = picks.find(q => q.userData.game === 'roulette'); return o ? o.userData : null; }, get rlReady() { return !!RLW && G5ON; },
   setWins(l) { setWins5(l); }, get wins() { return mq5 ? mq5.wins.length : -1; },
   setTreasure(st) { setTreasure5(st); }, treasureTaken(i, okk) { treasureTaken5(i, okk); }, get treasure() { return tr5 ? tr5.list.map(e => ({ i: e.i, x: e.x, y: e.y, z: e.z })) : []; },
   useProp() { const r = useProp(); if (r && opts.onProp) opts.onProp(r); return r; }, get prop() { return (me && me.userData.prop) || null; }, THEMES: Object.keys(THEMES).map(k => ({ key: k, name: THEMES[k].name })), get quality() { return { dpr: Q.dpr, bloom: Q.bloom && !!composer, shadows: !!(R && R.shadowMap.enabled), step: Q.step }; }, get roaming() { return !!roam; }, get mouseLook() { return locked(); }, get pos() { return me ? { x: +mePos.x.toFixed(2), y: +meY.toFixed(2), z: +mePos.z.toFixed(2), yaw: +roamYaw.toFixed(3), roam: !!roam, held: camHeld, bd: !!bd, walk: !!walk, anim: !!camAnim, shop: shopFocus, seated } : null; }, set yaw(v) { roamYaw = +v || 0; }, setLeaders(l) { leadersDraw(l); }, get fly() { return flyOn; }, set fly(v) { flyOn = !!v; if (!flyOn) { keys[' '] = keys.shift = false; unstick(); } }, pathDebug(kind, game) { const o = picks.find(p => p.userData.kind === kind && (!game || p.userData.game === game)); if (!o) return null; return pathTo(standPoint(o)).map(v => [+v.x.toFixed(1), +v.y.toFixed(1), +v.z.toFixed(1)]); }, teleport(x, z, y) { meY = y || 0; mePos.set(x, 0, z); if (me) me.position.set(x, meY, z); unstick(); }, standAt(kind, game) { const o = picks.find(p => p.userData.kind === kind && (!game || p.userData.game === game)); if (!o) return null; const d = standPoint(o); meY = d.y; d.y = 0; mePos.copy(d); if (me) me.position.set(d.x, meY, d.z); unstick(); const w = new THREE.Vector3(); o.getWorldPosition(w); roamYaw = Math.atan2(-(w.x - mePos.x), -(w.z - mePos.z)); return { x: mePos.x, z: mePos.z }; }, get obstacles() { return obstacles().map(o => o.box ? { x: +o.x.toFixed(2), z: +o.z.toFixed(2), rx: +o.rx.toFixed(2), rz: +o.rz.toFixed(2), lvl: o.lvl || 0 } : { x: +o.x.toFixed(2), z: +o.z.toFixed(2), r: +o.r.toFixed(2), lvl: o.lvl || 0 }); }, navReach() { return G5ON ? navReach5() : null; }, get bounds() { return { WALL_X, WALL_Z, FRONT_Z }; }, setGifts, giftArt,  backdrop, lookAround, seatPeople, tableToScreen, tableBox, setInset, tableNum(code) { const o = code && picks.find(p => p.userData.kind === 'table' && p.userData.code === code); return o ? o.userData.num || null : null; }, get mountedOn() { return mounted; }, setStick, useNear, get meshes() { const m = {}; scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isSprite || o.isLine) && o.visible) { let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; const k = (top.userData.kind || top.userData.inst || top.type) + ":" + (o.geometry ? o.geometry.type : o.type); m[k] = (m[k] || 0) + 1; } }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 40); }, get stats() { if (R) { R.info.autoReset = false; R.info.reset(); R.render(scene, cam); R.info.autoReset = true; } return R ? { calls: R.info.render.calls, tris: R.info.render.triangles, geos: R.info.memory.geometries, tex: R.info.memory.textures, progs: R.info.programs ? R.info.programs.length : 0, lights: (() => { let n = 0; scene.traverse(o => { if (o.isLight) n++; }); return n; })(), shadowLights: (() => { let n = 0; scene.traverse(o => { if (o.isLight && o.castShadow) n++; }); return n; })() } : null; }, debugCam(p, l, f) { if (roam) endRoam(); camAnim = null; camHeld = true; cam.position.set(p[0], p[1], p[2]); lookNow.set(l[0], l[1], l[2]); cam.fov = f || 55; cam.updateProjectionMatrix(); cam.lookAt(lookNow); needs = true; }, get bdInfo() { return bd && { pos: bd.pos.toArray().map(n => +n.toFixed(2)), yaw: bd.yaw, pitch: bd.pitch, fp: bd.fp, inset: viewInset, cam: cam.position.toArray().map(n => +n.toFixed(2)), seats: (bd.table.userData.seats || []).length, tp: new THREE.Vector3().setFromMatrixPosition(bd.table.userData.P).toArray() }; }, get busy() { return !!camAnim || !!walk || !!wheelSpin; }, get theme() { return themeKey; } };

@@ -24,7 +24,7 @@ const pub = p => p && ({ id: p.id, name: p.name, bank: Number(p.bank), lastSpin:
 
 /* ---------------- Postgres ---------------- */
 // Season reset (Monday grand update): which saved stats survive. Game counters go, cosmetics/friends/invites stay.
-const GAME_STATS = ['in', 'out', 'tables', 'slots', 'slotBest', 'spins', 'rlBest', 'craps', 'rolls', 'crBest', 'pass', 'freeSpins', 'boxes', 'darts', 'dartsBest', 'axeBest', 'archBest', 'pkBest', 'pkRuns'];
+const GAME_STATS = ['in', 'out', 'tables', 'slots', 'slotBest', 'spins', 'rlBest', 'craps', 'rolls', 'crBest', 'pass', 'freeSpins', 'boxes', 'darts', 'dartsBest', 'axeBest', 'archBest', 'pkBest', 'pkRuns', 'stackBest', 'tossBest'];
 function seasonStats(st, season, mode) {
   const o = Object.assign({}, st || {});
   GAME_STATS.forEach(k => delete o[k]);

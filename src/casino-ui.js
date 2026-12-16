@@ -390,7 +390,7 @@ function czPick(ud){
   if(ud.game==='slots'){ CZ.sheet=null; SL.fun=false; SL.res=null; CP.modal='slots'; CP.err=''; cRenderModal(); czHint(); return; }
   if(ud.game==='craps'){ CZ.sheet=null; crOpen(false); czHint(); return; }
   if(ud.kind==='ng'){ ngOpen(ud.game, ud.theme); return; }
-  if(ud.game==='roulette'){ CZ.sheet=null; RLT.fun=false; RLT.res=null; CP.modal='roulette'; CP.err=''; cRenderModal(); czHint(); return; }
+  if(ud.game==='roulette'){ CZ.sheet=null; RLT.fun=false; RLT.res=null; var C3 = window.FELT_CASINO; RLT.dock = !!(C3 && C3.rlReady && C3.rlFocus(true)); CP.modal='roulette'; CP.err=''; cRenderModal(); czHint(); return; }
   CF.game = ud.game; CF.buyin = 0; if(ud.code && ud.stakes!=null) CF.stakes = ud.stakes; else if(CF.stakes==null) CF.stakes = 0;
   CZ.sheet = 'game'; CP.err=''; czRender();
 }
@@ -402,7 +402,7 @@ function czBack(){
   czRender();
 }
 // cRenderModal calls this when a modal closes while the casino is showing
-function czModalClosed(){ if(czIsOn() && !CZ.sheet){ var C = window.FELT_CASINO; if(C) C.goHome(); czHint(); } }
+function czModalClosed(){ RLT.dock = false; if(czIsOn() && !CZ.sheet){ var C = window.FELT_CASINO; if(C) C.goHome(); czHint(); } }
 function czClassic(){ CZ.sheet=null; L.view='home'; var C = window.FELT_CASINO; if(C) C.unmount(); clearTimeout(CZ.liveT); renderLanding(); window.scrollTo(0,0); }
 function czShop(){ CZ.sheet='shop'; CZ.preview = JSON.parse(JSON.stringify(CP.me.look||{})); var C = window.FELT_CASINO; if(C) C.focusShop(true); czRender(); }
 
@@ -755,7 +755,24 @@ setInterval(function(){ if(czIsOn() && CP.me){ czTop(); if(CZ.sheet==='wheel' &&
 
 /* ================= ROULETTE (single zero) =================
    In the casino it uses your saved bank (the server spins). From classic FELT it uses free fun chips on this device. */
-var RLT = {chip:25, bets:{}, spinning:false, res:null, fun:false, deg:0, ball:0, last:[], mode:'classic', lit:null};
+var RLT = {chip:25, bets:{}, spinning:false, res:null, fun:false, deg:0, ball:0, last:[], mode:'classic', lit:null, dock:false};
+// what every bet pays and how often it hits (single zero: 37 pockets)
+function rlOdds(k){ var LT = RLT.mode==='lightning';
+  if(k.indexOf('n:')===0) return [LT?'29 to 1':'35 to 1', 1];
+  if(/^[dc][123]$/.test(k)) return ['2 to 1', 12];
+  return ['1 to 1', 18]; }
+// a strip under each table game: what every bet pays and how often it wins. rows: [name, pays, chance %]
+function oddsBar(rows, edge){ return '<div class="oddsbar">'+rows.map(function(r){ return '<span><b>'+r[0]+'</b><i>'+r[1]+'</i><em>'+(typeof r[2]==='number'?r[2].toFixed(1)+'%':r[2])+'</em></span>'; }).join('')+(edge?'<span class="edge"><b>House edge</b><i>'+edge[0]+'</i><em>'+edge[1]+'</em></span>':'')+'</div>'; }
+var ODDS = {
+  craps: [['Pass line','1:1',49.3],['Don’t pass','1:1',47.9],['Place 6 · 8','7:6',45.5],['Field','1:1 · 2×/3×',44.4],['Any 7','4:1',16.7],['Any craps','7:1',11.1],['Yo 11','15:1',5.6],['Hard 6 · 8','9:1',9.1],['Hard 4 · 10','7:1',11.1]],
+  bac: [['Player','1:1',44.6],['Banker','0.95:1',45.9],['Tie','8:1',9.5],['Either pair','11:1',7.5]],
+  sicbo: [['Small · Big','1:1',48.6],['Odd · Even','1:1',48.6],['Any triple','30:1',2.8],['Double','11:1',7.4],['Exact triple','180:1',0.5],['One number','1:1 per die',42.1]]
+};
+function rlOddsBar(){
+  var LT = RLT.mode==='lightning', rows = [['Number', LT?'29:1':'35:1', 1], ['Dozen · Column', '2:1', 12], ['Red · Black', '1:1', 18], ['Odd · Even', '1:1', 18], ['1–18 · 19–36', '1:1', 18]];
+  if(LT) rows.splice(1,0,['Struck number','50–500×',1]);
+  return '<div class="oddsbar">'+rows.map(function(r){ return '<span><b>'+r[0]+'</b><i>'+r[1]+'</i><em>'+(r[2]/37*100).toFixed(1)+'%</em></span>'; }).join('')+'<span class="edge"><b>House edge</b><i>2.7%</i><em>green 0</em></span></div>';
+}
 // Lightning mode, same odds as the server: 1-5 numbers struck at 50x-500x, straight-ups pay 29 to 1 otherwise
 var LT_K = [[1,30],[2,30],[3,20],[4,12],[5,8]], LT_M = [[50,40],[100,25],[150,15],[200,10],[300,6],[500,4]];
 function ltPick(t){ var tot=0; t.forEach(function(x){ tot+=x[1]; }); var r = crypto.getRandomValues(new Uint32Array(1))[0] % tot; for(var i=0;i<t.length;i++){ if(r<t[i][1]) return t[i][0]; r-=t[i][1]; } return t[0][0]; }
@@ -788,14 +805,15 @@ function rlWheelSVG(){
   return h;
 }
 function rlChip(v){ return '<span class="rlc">'+(v>=1000?(v/1000)+'K':v)+'</span>'; }
-function rlCell(k, label, cls){ var b = RLT.bets[k], lt = RLT.lit && k.indexOf('n:')===0 ? RLT.lit.filter(function(q){ return 'n:'+q.n===k; })[0] : null; return '<button class="rlx '+(cls||'')+(lt?' lit':'')+'" data-rl="'+k+'"'+(RLT.spinning?' disabled':'')+'>'+label+(lt?'<i class="rlx-x">'+lt.x+'×</i>':'')+(b?rlChip(b):'')+'</button>'; }
+function rlCell(k, label, cls){ var b = RLT.bets[k], lt = RLT.lit && k.indexOf('n:')===0 ? RLT.lit.filter(function(q){ return 'n:'+q.n===k; })[0] : null; var od = rlOdds(k); return '<button class="rlx '+(cls||'')+(lt?' lit':'')+'" data-rl="'+k+'" title="Pays '+od[0]+' · hits '+(od[1]/37*100).toFixed(1)+'% of spins"'+(RLT.spinning?' disabled':'')+'>'+label+(lt?'<i class="rlx-x">'+lt.x+'×</i>':'')+(b?rlChip(b):'')+'</button>'; }
 function rlHTML(err){
   var h = '<h3>Roulette'+(RLT.fun?' <small class="dim">· fun chips</small>':'')+'</h3>'+err;
   h += '<div class="rlmode">'+[['classic','Classic'],['lightning','Lightning']].map(function(m){ return '<button data-rlmode="'+m[0]+'" class="'+(RLT.mode===m[0]?'on':'')+'"'+(RLT.spinning?' disabled':'')+'>'+m[1]+'</button>'; }).join('')+'<span class="dim">'+(RLT.mode==='lightning'?'1 to 5 numbers get struck with 50× to 500× before each spin. Other straight-up numbers pay 29 to 1.':'Single zero. Numbers pay 35 to 1.')+'</span></div>';
   var res = RLT.res;
-  h += '<div class="rltop"><div class="rlwheel"><div class="rldisc" style="transform:rotate('+RLT.deg+'deg)">'+rlWheelSVG()+'</div><div class="rlballw" style="transform:rotate('+RLT.ball+'deg)"><i class="rlball"></i></div><i class="rlptr"></i></div>';
+  if(RLT.dock) h += '<i class="rldock"></i>';
+  h += '<div class="rltop">'+(RLT.dock ? '' : '<div class="rlwheel"><div class="rldisc" style="transform:rotate('+RLT.deg+'deg)">'+rlWheelSVG()+'</div><div class="rlballw" style="transform:rotate('+RLT.ball+'deg)"><i class="rlball"></i></div><i class="rlptr"></i></div>');
   h += '<div class="rlinfo">';
-  if(RLT.spinning) h += '<div class="rlnum">…</div><div class="hint">No more bets</div>';
+  if(RLT.spinning) h += '<div class="rlnum">…</div><div class="hint">'+(RLT.dock?'Ball’s rolling. Watch the wheel.':'No more bets')+'</div>';
   else if(res) h += (res.lightning && res.lightning.some(function(q){ return q.n===res.n; }) ? '<div class="rlbolt">Struck '+res.lightning.filter(function(q){ return q.n===res.n; })[0].x+'×</div>' : '')+'<div class="rlnum c-'+rlCol(res.n)+'">'+res.n+'</div><div class="dim">'+(res.n===0?'Green zero':rlCol(res.n)==='r'?'Red':'Black')+(res.n?' · '+(res.n%2?'Odd':'Even'):'')+'</div><div class="'+(res.win?'cgold':'dim')+'"><b>'+(res.win?'You win '+fmt(res.win):'No win this time')+'</b></div>';
   else h += '<div class="rlnum dim">?</div><div class="hint">Tap the board to bet</div>';
   if(RLT.last.length) h += '<div class="rllast">'+RLT.last.slice(0,8).map(function(n){ return '<i class="c-'+rlCol(n)+'">'+n+'</i>'; }).join('')+'</div>';
@@ -807,6 +825,7 @@ function rlHTML(err){
   h += '</div><div class="rlout">'+RL_OUT.map(function(o,i){ return rlCell(o[0], o[1], (i<3?'dz':'em')+(o[0]==='red'?' c-r':o[0]==='black'?' c-k':'')); }).join('')+'</div>';
   var bank = rlBank(), tot = rlTotal();
   h += '<div class="rlchips">'+[10,25,100,500,1000,5000,25000].map(function(v){ return '<button class="rlpick'+(RLT.chip===v?' on':'')+'" data-rlchip="'+v+'"'+(v>bank?' disabled':'')+'>'+rlChip(v)+'</button>'; }).join('')+'</div>';
+  h += rlOddsBar();
   h += '<div class="cbtns"><button class="btn gold" data-c="rlspin"'+(RLT.spinning||!tot||tot>bank?' disabled':'')+'>'+(tot?'Spin · '+fmt(tot):'Place a bet')+'</button><button class="btn ghost" data-c="rlclear"'+(RLT.spinning||!tot?' disabled':'')+'>Clear</button></div>';
   h += '<p class="fine">'+(RLT.fun?'Fun chips: '+fmt(bank)+(bank<10?' · <a href="#" data-c="funrefill">get 5,000 more</a>':'')+'. Nothing to win or lose for real.':'Bank '+fmt(bank)+'. Single zero. Numbers pay '+(RLT.mode==='lightning'?'29 to 1 (struck numbers pay their multiplier)':'35 to 1')+', dozens and columns 2 to 1, the rest 1 to 1. No table limit.')+'</p>';
   return h;
@@ -832,13 +851,15 @@ function rlSpin(){
     var lite = document.documentElement.classList.contains('lite'), dur = lite ? 2600 : 4200;
     if(disc){ disc.style.transition='transform '+dur+'ms cubic-bezier(.12,.6,.15,1)'; disc.style.transform='rotate('+RLT.deg+'deg)'; }
     if(bw){ bw.style.transition='transform '+dur+'ms cubic-bezier(.2,.55,.2,1)'; bw.style.transform='rotate('+RLT.ball+'deg)'; }
-    var tk = 0, ti = setInterval(function(){ if(++tk>12){ clearInterval(ti); return; } sound('chip'); }, 260);
-    setTimeout(function(){
+    var C3 = window.FELT_CASINO, d3 = RLT.dock && C3 && C3.rlSpin; if(d3) dur = lite ? 5200 : 7400;
+    var tk = 0, ti = setInterval(function(){ if(++tk>(d3?8:12)){ clearInterval(ti); return; } sound('chip'); }, d3 ? 700 : 260);
+    var done = function(){
       RLT.spinning = false; RLT.res = res; RLT.last.unshift(res.n); if(RLT.last.length>12) RLT.last.pop();
       if(!RLT.fun && CP.me) CP.me.player.bank = res.bank;
       if(res.win){ sound('win'); if(res.win - res.bet >= 3500 && typeof cinema==='function') cinema('Roulette', res.n+' · +'+fmt(res.win), res.win - res.bet >= 10000 ? 3 : 2); } else sound('lose');
       cRenderModal(); if(!RLT.fun) cCall('comp.me').then(cGotMe).catch(function(){});
-    }, dur + 120);
+    };
+    if(d3) C3.rlSpin(res.n, dur).then(function(){ setTimeout(done, 350); }); else setTimeout(done, dur + 120);
   }).catch(function(e){ RLT.spinning=false; CP.err=(e&&e.message)||'Couldn’t spin.'; cRenderModal(); });
 }
 document.addEventListener('click', function(e){
@@ -887,6 +908,7 @@ function crHTML(err){
   h += crSpot('dont','DON’T PASS BAR','12 is a push','crdont')+crSpot('pass','PASS LINE','1 to 1','crpass')+'</div>';
   var bank = crBank(), pend = crPending(), up = FELT_CRAPS.onTable(st);
   h += '<div class="rlchips">'+[10,25,100,500,1000,5000,25000].map(function(v){ return '<button class="rlpick'+(CRP.chip===v?' on':'')+'" data-crchip="'+v+'"'+(v>bank?' disabled':'')+'>'+rlChip(v)+'</button>'; }).join('')+'</div>';
+  h += oddsBar(ODDS.craps, ['1.4%','pass line']);
   h += '<div class="cbtns"><button class="btn gold" data-c="crroll"'+(CRP.rolling||(!pend&&!up)||pend>bank?' disabled':'')+'>'+(pend?'Roll · '+fmt(pend):up?'Roll':'Place a bet')+'</button><button class="btn ghost" data-c="crclear"'+(CRP.rolling||!pend?' disabled':'')+'>Clear</button></div>';
   h += '<p class="fine">'+(CRP.fun?'Fun chips: '+fmt(bank)+(bank<10?' · <a href="#" data-c="funrefill">get 5,000 more</a>':'')+'. Nothing to win or lose for real.':'Bank '+fmt(bank)+(up?' · '+fmt(up)+' riding on the table':'')+'. Pass, Don’t Pass, Place and Hardway bets stay up until they win or lose (hardways lose on a 7 or the easy way). Field and the center bets are for one roll and stay on the board for the next one. No table limit.')+'</p>';
   return h;
@@ -964,8 +986,9 @@ function whatsNewHTML(){
 /* ---------- update log ("update book") ---------- */
 // 5.0 lands with the Grand Update at midnight CT (06:00 UTC, Monday Dec 14); before that the log still shows 4.11
 var CZ_V5 = Date.now() >= Date.parse('2026-12-14T06:00:00Z') || /[?&]v5=1/.test(location.search);
-var CZ_VER = CZ_V5 ? '5.7' : '4.11';
+var CZ_VER = CZ_V5 ? '5.8' : '4.11';
 var CZ_UPDATES = [
+  ['5.8','Dec 16, 2026','A real roulette wheel',['Roulette has a real 3D wheel now. Open it and the camera moves to the wheel, the ball rolls the track, rattles and drops into the winning pocket. When nobody is playing, the wheel spins on its own and guests sit down to watch.','Odds and payouts on every bet for roulette, craps, baccarat and sic bo, so you always know what a bet pays and how likely it is.','A giant stadium jumbotron over the floor: live tables, big wins and who is hot right now.','Two new free arcade games: Chip Stacker and Chip Shuffle. Your best scores are saved and earn Pass XP.','The Sky Run course stays out of the way until you walk up to its START pad.']],
   ['5.7','Dec 16, 2026','Daily challenges',['Daily challenges: three a day, the same for everyone, paid in chips. One skill game (darts, axes or archery), one table game, and one big one (the Sky Run or golden chips). 6,000 to 10,000 chips each, plus 5,000 for clearing all three. Menu → Daily challenges.','The leaderboard matters now: the top 10 wear a colored name tag on the casino floor. #1 gets a gold crown tag that says #1 RICHEST, #2 silver, #3 bronze. Ranks update every minute.','Screen pranks in the Boutique: Slime bucket turns their whole screen green, Ink splat blacks it out, Dizzy potion spins it, Confetti cannon fills it. Press G near someone. They can click to wipe it off.','Every new account starts with 10,000 chips again. To stop alt accounts, chips can’t move between accounts on the same device: no gifts, no item gifts, no invite bonus, and no sitting at the same table.','Poker and blackjack: your own character no longer blocks the cards, the camera keeps your cards above the buttons, and blackjack results take less room. Bots can never freeze a table now: a stuck bot turn is played for it after a few seconds.']],
   ['5.6','Dec 15, 2026','Real high stakes',['High Limit now has 2,500/5,000 and 5,000/10,000 poker, and blackjack at 5,000 and 10,000. The biggest tables are only in the High Limit salon upstairs.','A luck corner in High Limit with the money wheel, crash, plinko, keno and scratch-offs.','A calmer floor: fewer guests wandering around, and table labels only show up close.']],
   ['5.5','Dec 15, 2026','Fits every screen',['Every table game now fits on shorter screens like Chromebooks and laptops, so the bet buttons are always visible.','Fair play: a new account made in another browser or a private window on the same device, while your other account is low on chips, starts at 0. Finish the comeback quest upstairs to earn a fresh stack.']],

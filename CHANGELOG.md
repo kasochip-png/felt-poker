@@ -2,6 +2,10 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.8 · A real roulette wheel (Dec 16, 2026)
+- Lobby thread batch (claude/lobby-redesign 9410f1c): real 3D roulette wheel (camera to the wheel, docked bet panel, ball lands on the server number, idle spins with seated guests); odds/payout bars for roulette, craps, baccarat, sic bo; stadium jumbotron with LIVE TABLES panel; Sky Run hidden until you approach START; Chip Stacker and Chip Shuffle arcade games (comp.darts game stacker/toss, stackBest/tossBest); bottom-left button stack fixed. Tests: walk, lobby, parkour, roulette3d, skill.
+- Notice n20261216v58 covers 5.7 and 5.8.
+
 ## v5.7 · Daily challenges (Dec 16, 2026)
 - Daily challenges (SHOP.CHALLENGES, challengesFor(day)): 3 a day, same for everyone (one skill, one table, one big), 6k/7.5k/10k chips + 5k sweep. Server comp.js challengeTick from poker results, BJ/IB rounds, comp.darts (score checked against min), comp.parkour (server-timed, max ms), comp.treasure. meOf.challenges; client Menu → Daily challenges, Pass screen, comp.challenge toast + coin shower.
 - Rank name tags: server RANK map (leaderboard top 25, refreshed every 60s); lobby peers carry rk (1-10); casino.js rankTag (gold #1 RICHEST, silver, bronze, violet top 10) and matching floor ring. Leaderboard modal shows rank colors and how far you are from the next spot. meOf.rank.

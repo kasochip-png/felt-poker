@@ -34,10 +34,11 @@ function pkIn(p, x, z, m) {
   return Math.abs(lx) <= p.rx + m && Math.abs(lz) <= p.rz + m;
 }
 // the highest platform top at (x, z) between lo and hi
-function pkTopAt(x, z, lo, hi) { let b = null, bp = null; for (const p of PK5.list) if (p.top >= lo && p.top <= hi && pkIn(p, x, z, 0.12) && (b == null || p.top > b)) { b = p.top; bp = p; } return bp; }
+function pkTopAt(x, z, lo, hi) { let b = null, bp = null; for (const p of PK5.list) if ((PK5.a > 0.5 || p.kind === 'start') && p.top >= lo && p.top <= hi && pkIn(p, x, z, 0.12) && (b == null || p.top > b)) { b = p.top; bp = p; } return bp; }
 // push a body at height y out of the side of any platform it would walk into
 function pkBlock(nx, nz, y) {
   for (const p of PK5.list) {
+    if (PK5.a <= 0.5 && p.kind !== 'start') continue;
     if (y >= p.top - PK_STEP || y + 1.6 <= p.top - p.th) continue;
     if (p.r) { const dx = nx - p.x, dz = nz - p.z, d = Math.hypot(dx, dz), rr = p.r + ME_R * 0.8; if (d < rr) { nx = p.x + dx / (d || 1) * rr; nz = p.z + (d ? dz / d : 1) * rr; } continue; }
     const c = Math.cos(p.ry), s = Math.sin(p.ry), dx = nx - p.x, dz = nz - p.z; let lx = dx * c - dz * s, lz = dx * s + dz * c;
@@ -122,7 +123,24 @@ function pkHud() {
     (R.done != null && PK5.top.length ? '<ol>' + PK5.top.slice(0, 5).map(x => '<li' + (x.me ? ' class="me"' : '') + '><span>' + String(x.name).replace(/[<>&"]/g, '') + '</span><i>' + pkFmt(x.ms) + '</i></li>').join('') + '</ol>' : '');
 }
 function pkToast(t) { if (!mounted) return; const d = document.createElement('div'); d.className = 'pktoast'; d.textContent = t; mounted.appendChild(d); setTimeout(() => d.remove(), 2200); }
-function stepPk(t) { if (PK5.spin) PK5.spin(t); if (PK5.run && PK5.run.done == null && PK5.el) { const b = PK5.el.querySelector('b'); if (b) b.textContent = pkFmt(performance.now() - PK5.run.t0); } }
+// Calm floor: the course stays tucked away (only the START pad and its arch show) until you walk up to START,
+// start a run, or are up on it. Then it fades in, and fades back out once you've walked away.
+function pkFade(t) {
+  if (!PK5.fadeObjs) {
+    PK5.fadeObjs = []; PK5.fadeMats = new Set();
+    for (const [k, e] of INST) if (e.mesh && k.startsWith('pk5') && !['pk5chipstart', 'pk5post', 'pk5postb'].includes(k)) PK5.fadeObjs.push(e.mesh);
+    PK5.fadeObjs.push(...PK5.extra);
+    for (const o of PK5.fadeObjs) o.traverse(c => { if (c.material) [].concat(c.material).forEach(m => { if (m.userData.pkBase == null) { m.userData.pkBase = m.opacity; m.userData.pkDW = m.depthWrite; } m.transparent = true; PK5.fadeMats.add(m); }); });
+    PK5.at = t; PK5.apply = -1;
+  }
+  const P0 = PK5.list[0], near = Math.hypot(mePos.x - P0.x, mePos.z - P0.z) < 7.5, onIt = meY > 0.3 && Math.hypot(mePos.x - PK5.cx, mePos.z - PK5.cz) < 13;
+  const want = (PK5.run && PK5.run.done == null) || near || onIt || PK5.force ? 1 : 0, dt = Math.min(0.1, (t - PK5.at) / 1000); PK5.at = t;
+  PK5.a = want ? Math.min(1, PK5.a + dt * 1.6) : Math.max(0, PK5.a - dt * 0.9);
+  if (Math.abs(PK5.a - PK5.apply) < 0.004) return; PK5.apply = PK5.a;
+  const vis = PK5.a > 0.01; for (const o of PK5.fadeObjs) o.visible = vis;
+  for (const m of PK5.fadeMats) { m.opacity = m.userData.pkBase * PK5.a; m.depthWrite = m.userData.pkDW && PK5.a > 0.6; }
+}
+function stepPk(t) { if (PK5.spin) PK5.spin(t); if (PK5.list.length) pkFade(t); if (PK5.run && PK5.run.done == null && PK5.el) { const b = PK5.el.querySelector('b'); if (b) b.textContent = pkFmt(performance.now() - PK5.run.t0); } }
 
 /* ---------- building it: giant casino pieces (cards, chips, dice, gold bars) ---------- */
 // a big poker-chip face: coloured disc, white edge inserts, a gold inner ring and a label
@@ -150,18 +168,18 @@ function pkCardFace(rank, suit) {
   return new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.18, roughness: 0.45 });
 }
 function parkour5() {
-  PK5.list = pkLayout(); pkStand = null; pkAir = false; pkVy = 0; pkJump = false; PK5.run = null;
+  PK5.list = pkLayout(); PK5.fadeObjs = null; PK5.extra = []; PK5.a = 0; pkStand = null; pkAir = false; pkVy = 0; pkJump = false; PK5.run = null;
   const CH = ceilH(), { brass } = mat5();
   const edgeM = new THREE.MeshBasicMaterial({ color: 0x5fe6d6, toneMapped: false });
   const goldM = new THREE.MeshStandardMaterial({ color: 0xf0c85a, metalness: 1, roughness: 0.2, emissive: 0x4a3000, emissiveIntensity: 0.5 });
   const cardEdge = new THREE.MeshStandardMaterial({ color: 0xf4efe2, roughness: 0.5 });
-  const back = M.cardBack || cardEdge;
+  const back = M.cardBack ? M.cardBack.clone() : cardEdge, cabM = brass.clone();
   const faces = [['A', '♠'], ['K', '♥'], ['Q', '♦'], ['J', '♣']].map(([r, su]) => pkCardFace(r, su));
   const chipSet = { start: ['#b3202c', 'START', 'SKY RUN'], cp1: ['#1d58b8', 'CHECKPOINT', '1'], cp2: ['#1d58b8', 'CHECKPOINT', '2'], summit: ['#c99a2e', 'SUMMIT', 'SKY RUN'] };
   const chipM = {}; for (const k in chipSet) { const [c, a, b] = chipSet[k], side = pkChipSide(c); chipM[k] = [side, pkChipTop(c, a, b), side]; }
   const stackM = [['#141414'], ['#6a2aa0'], ['#11663f']].map(([c]) => { const side = pkChipSide(c), top = new THREE.MeshStandardMaterial({ color: c, roughness: 0.4 }); return [side, top, top]; });
   if (!dieMats) dieMats = dieTex();
-  const dieM = [dieMats[2], dieMats[3], dieMats[4], dieMats[1], dieMats[0], dieMats[5]];
+  const dieM = [dieMats[2], dieMats[3], dieMats[4], dieMats[1], dieMats[0], dieMats[5]].map(m => m.clone());
   let cardN = 0, cpN = 0, rnd = 11; const rr = () => { rnd = (rnd * 16807) % 2147483647; return rnd / 2147483647; };
   for (const p of PK5.list) {
     const y = p.top - p.th / 2, bot = p.top - p.th;
@@ -171,7 +189,7 @@ function parkour5() {
       inst('pk5glowr', () => new THREE.TorusGeometry(1, 0.03, 4, 64), edgeM, M4(p.x, bot + 0.02, p.z, Math.PI / 2, 0, 0, p.r * 0.97, p.r * 0.97, 1), { noShadow: true });
       if (p.kind === 'cp') {   // a soft column of light marks each checkpoint
         const beam = new THREE.Mesh(new THREE.CylinderGeometry(p.r * 0.85, p.r * 0.95, 3.2, 40, 1, true), new THREE.MeshBasicMaterial({ color: 0x5fe6d6, transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false }));
-        beam.position.set(p.x, p.top + 1.6, p.z); beam.userData.dyn = true; add(beam);
+        beam.position.set(p.x, p.top + 1.6, p.z); beam.userData.dyn = true; add(beam); PK5.extra.push(beam);
       }
     } else if (p.kind === 'step') {   // a giant playing card lying on the air
       const k = cardN++ % 4;
@@ -193,13 +211,13 @@ function parkour5() {
     } else {
       const c = Math.cos(p.ry || 0), s2 = Math.sin(p.ry || 0), w = (p.r || p.rx) * 0.82, len = CH - p.top;
       for (const sd of [-1, 1]) { const ox = c * w * sd, oz = -s2 * w * sd;
-        inst('pk5cab', () => new THREE.CylinderGeometry(0.018, 0.018, 1, 6), brass, M4(p.x + ox, p.top + len / 2, p.z + oz, 0, 0, 0, 1, len, 1), { noShadow: true }); }
+        inst('pk5cab', () => new THREE.CylinderGeometry(0.018, 0.018, 1, 6), cabM, M4(p.x + ox, p.top + len / 2, p.z + oz, 0, 0, 0, 1, len, 1), { noShadow: true }); }
     }
     if (bot < 2.3) solids.push({ x: p.x, z: p.z, r: (p.r || Math.max(p.rx, p.rz)) + 0.1, pk: true });
   }
   // the summit: a spinning gold trophy and a lit sign
   const S = PK5.list[PK5.list.length - 1];
-  const cup = new THREE.Group(), toC = Math.atan2(PK5.cx - S.x, PK5.cz - S.z); cup.position.set(S.x + Math.sin(toC) * 1.25, S.top, S.z + Math.cos(toC) * 1.25);   // at the edge, so you land beside it cup.userData.dyn = true; add(cup);
+  const cup = new THREE.Group(), toC = Math.atan2(PK5.cx - S.x, PK5.cz - S.z); cup.position.set(S.x + Math.sin(toC) * 1.25, S.top, S.z + Math.cos(toC) * 1.25);   // at the edge, so you land beside it cup.userData.dyn = true; add(cup); PK5.extra.push(cup);
   const colM = new THREE.MeshStandardMaterial({ color: 0x15171d, roughness: 0.3, metalness: 0.4 });
   const base = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.48, 0.3, 32), colM); base.position.y = 0.15; cup.add(base);
   const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.12, 0.6, 16), goldM); stem.position.y = 0.6; cup.add(stem);
@@ -208,7 +226,7 @@ function parkour5() {
   for (const sd of [-1, 1]) { const hh = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.03, 8, 24, Math.PI), goldM); hh.position.set(sd * 0.44, 1.12, 0); hh.rotation.z = sd * Math.PI / 2; cup.add(hh); }
   solids.push({ x: S.x, z: S.z, r: 0.5, lvl: 9 });
   PK5.cup = cup;
-  sign('SUMMIT', S.x, S.top + 3.0, S.z, '#ffd34a', 3.2, Math.atan2(PK5.cx - S.x, PK5.cz - S.z) + Math.PI);
+  PK5.extra.push(sign('SUMMIT', S.x, S.top + 3.0, S.z, '#ffd34a', 3.2, Math.atan2(PK5.cx - S.x, PK5.cz - S.z) + Math.PI));
   // the START arch: two gold posts you walk between, the sign up high
   const P0 = PK5.list[0], face = Math.atan2(P0.x - PK5.cx, P0.z - PK5.cz);
   const ax = P0.x + Math.sin(face) * 1.75, az = P0.z + Math.cos(face) * 1.75;

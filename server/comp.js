@@ -679,10 +679,10 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   }, 100).unref();
   // community notice shown to every player (env NOTICE overrides; NOTICE=off hides it). Change id when the text changes.
   const NOTICE = process.env.NOTICE === 'off' ? null : process.env.NOTICE ? { id: 'env' + process.env.NOTICE.length, text: process.env.NOTICE } : {
-    id: 'n20261216v57', big: true, img: '/img/update-teaser.jpg', kick: 'Update 5.7', title: 'New: daily challenges that pay chips',
+    id: 'n20261216v58', big: true, img: '/img/update-teaser.jpg', kick: 'Update 5.7 + 5.8', title: 'New: daily challenges that pay chips',
     text: 'FELT now gives you something to chase every day. Here is how the game works now.',
     fixed: ['Daily challenges: 3 a day, the same for everyone, worth 6,000 to 10,000 chips each, plus 5,000 for clearing all three. Open Menu → Daily challenges.', 'Leaderboard name tags: the top 10 wear a colored tag on the floor. Gold crown for #1, silver for #2, bronze for #3.', 'Screen pranks in the Boutique: slime turns their screen green, ink splats it, dizzy potion spins it, confetti cannon. Press G near someone.', 'Every new account starts with 10,000 chips again. Chips can’t move between accounts on one device.', 'Poker and blackjack fit the screen again, and bots never freeze a table.'],
-    next: ['A real roulette wheel with a ball you can watch', 'A giant jumbotron and more skill games', 'A bigger map redo']
+    next: ['Also new: a real roulette wheel with a ball you can watch, odds and payouts on every bet, a stadium jumbotron, and Chip Stacker and Chip Shuffle arcade games', 'Coming next: a bigger map redo']
   };
   let lastJack = 0;
   // the big-win marquee over the pit: the last few big wins, newest first, sent to everyone as they happen
@@ -1178,11 +1178,11 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     // darts: a free skill game. Three darts a round; the score turns into XP (no chips are bet or won).
     socket.on('comp.darts', wrapP(async (m, cb) => {
       if (tooSoon(socket.pid, 'darts', 4000)) return fail(cb, 'Easy, grab your darts first.');
-      const game = m.game === 'axe' ? 'axe' : m.game === 'archery' ? 'archery' : 'darts', key = { darts: 'dartsBest', axe: 'axeBest', archery: 'archBest' }[game];
-      const score = Math.max(0, Math.min(game === 'darts' ? 180 : 30, m.score | 0));
+      const game = ['axe', 'archery', 'stacker', 'toss'].includes(m.game) ? m.game : 'darts', key = { darts: 'dartsBest', axe: 'axeBest', archery: 'archBest', stacker: 'stackBest', toss: 'tossBest' }[game];
+      const score = Math.max(0, Math.min({ darts: 180, stacker: 250, toss: 500 }[game] || 30, m.score | 0));
       const p = await store.get(socket.pid), st = (p && p.stats) || {}, best = Math.max(st[key] || 0, score);
       await store.stat(socket.pid, { [key]: best, darts: (st.darts || 0) + 1 }); if (game === 'darts' && p) LIVE.record('darts', p.name, score);
-      const xp = game === 'darts' ? Math.min(30, Math.round(score / 6)) + 5 : Math.min(30, score) + 5;
+      const xp = game === 'darts' ? Math.min(30, Math.round(score / 6)) + 5 : game === 'stacker' ? Math.min(30, score) + 5 : game === 'toss' ? Math.min(30, Math.round(score / 10)) + 5 : Math.min(30, score) + 5;
       await xpNow(socket.pid, xp); await missionTick(socket.pid, 'skill', 1); await challengeTick(socket.pid, 'skill', 1); await challengeTick(socket.pid, game, score);
       const cbk = await comebackRound(socket.pid);
       cb && cb(Object.assign({ score, best, xp, newBest: score > (st[key] || 0) }, await meOf(socket.pid), { quest: cbk }));

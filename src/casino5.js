@@ -938,6 +938,13 @@ function crowd5Add() {
   C5.list.push(gst); crowd5Settle(gst, start);
 }
 // put a guest straight into a spot (no walking): used at the start and when someone has to make room
+// put a few guests straight into the chairs at a table (when you sit down to play it, so it's not empty)
+function crowd5FillTable(game, n) {
+  if (!C5) return; let k = 0;
+  const free = C5.acts.filter(a => a.kind === 'chair' && a.o && a.o.userData.game === game && !a.by);
+  for (const a of free) { if (k >= n) break; const g = C5.list.find(q => !q.path && (!q.act || q.act.kind === 'stroll' || q.act.kind === 'look' || q.act.kind === 'watch') && Math.hypot(q.x - a.x, q.z - a.z) > 4);
+    if (!g) break; if (!crowd5Go(g, a)) crowd5Settle(g, a); k++; }
+}
 function crowd5Settle(g, a) {
   if (g.act && g.act.by === g) g.act.by = null;
   g.act = a; g.path = null; g.x = a.x; g.z = a.z; g.h = a.h || 0; if (a.face != null) g.ry = a.face; if (!a.many) a.by = g;
@@ -1328,29 +1335,50 @@ function vipOverlook5() {
 }
 // ---------- the jumbotron: a four-sided stadium screen hung over the pit, cycling who's hot, top players, what's on and the race ----------
 const J5 = { faces: [], leaders: [], k: 0, at: 0 };
+// ---------- the stadium jumbotron: a big four-sided screen hung over the middle of the floor. Two long main screens
+// (each shows two panels side by side), two end screens, LED ribbons above and below, rows of lights round the rims ----------
 function jumbo5(x, z) {
-  const { brass } = mat5(), CH = ceilH(), S = 8.4, H = 4.6, y = CH - 1.1 - H / 2;
+  const { brass } = mat5(), CH = ceilH(), H = 4.6, PW = H * 1024 / 560, WX = PW * 2 + 0.5, WZ = PW + 0.3, y = CH - 1.6 - H / 2;
   const g = new THREE.Group(); g.position.set(x, y, z); add(g);
-  const body = new THREE.Mesh(new THREE.BoxGeometry(S, H + 0.3, S), new THREE.MeshStandardMaterial({ color: 0x0b0b10, roughness: 0.5, metalness: 0.4 })); g.add(body);
-  for (const dy of [H / 2 + 0.2, -H / 2 - 0.2]) { const b = new THREE.Mesh(new THREE.BoxGeometry(S + 0.16, 0.12, S + 0.16), brass); b.position.y = dy; g.add(b); }
-  for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, CH - y - H / 2, 6), brass); rod.position.set(dx * (S / 2 - 0.4), (CH - y + H / 2) / 2, dz * (S / 2 - 0.4)); g.add(rod); }
+  const dark = new THREE.MeshStandardMaterial({ color: 0x0b0b10, roughness: 0.45, metalness: 0.5 });
+  const body = new THREE.Mesh(new RoundedBoxGeometry(WX, H + 0.5, WZ, 3, 0.12), dark); g.add(body);
+  // a chamfered crown on top and a tapered skirt underneath, like an arena scoreboard
+  const crown = new THREE.Mesh(new THREE.BoxGeometry(WX - 1.2, 0.6, WZ - 1.2), dark); crown.position.y = H / 2 + 0.55; g.add(crown);
+  const skirt = new THREE.Mesh(new THREE.BoxGeometry(WX - 2.2, 0.5, WZ - 2.2), dark); skirt.position.y = -H / 2 - 0.5; g.add(skirt);
+  for (const dy of [H / 2 + 0.27, -H / 2 - 0.27]) { const b = new THREE.Mesh(new THREE.BoxGeometry(WX + 0.14, 0.1, WZ + 0.14), brass); b.position.y = dy; g.add(b); }
+  for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, CH - y - H / 2, 6), brass); rod.position.set(dx * (WX / 2 - 1), (CH - y + H / 2) / 2, dz * (WZ / 2 - 1)); g.add(rod); }
   mergeStatic(g);
+  // rows of small lights along the top and bottom of every face (one instanced mesh)
+  { const pts = []; const per = (w, d, yy) => { for (let k = -w / 2 + 0.25; k <= w / 2 - 0.25; k += 0.5) { pts.push([x + k, y + yy, z + d / 2 + 0.03], [x + k, y + yy, z - d / 2 - 0.03]); } for (let k = -d / 2 + 0.25; k <= d / 2 - 0.25; k += 0.5) { pts.push([x + w / 2 + 0.03, y + yy, z + k], [x - w / 2 - 0.03, y + yy, z + k]); } };
+    per(WX, WZ, H / 2 + 0.14); per(WX, WZ, -H / 2 - 0.14);
+    const im = new THREE.InstancedMesh(new THREE.SphereGeometry(0.045, 8, 6), new THREE.MeshBasicMaterial({ color: 0xffe2a0, toneMapped: false }), pts.length), m4 = new THREE.Matrix4();
+    pts.forEach((q, k) => { m4.makeTranslation(q[0], q[1], q[2]); im.setMatrixAt(k, m4); }); add(im); }
   J5.faces = [];
   for (let i = 0; i < 4; i++) {
-    const c = document.createElement('canvas'); c.width = 1024; c.height = 560; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(S - 0.3, H), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); const a = i * Math.PI / 2;
-    m.position.set(x + Math.sin(a) * (S / 2 + 0.01), y, z + Math.cos(a) * (S / 2 + 0.01)); m.rotation.y = a; add(m);
-    J5.faces.push({ c, t, panel: i });
+    const wide = i % 2 === 0, c = document.createElement('canvas'); c.width = wide ? 2048 : 1024; c.height = 560; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+    const a = i * Math.PI / 2, half = wide ? WZ / 2 : WX / 2, m = new THREE.Mesh(new THREE.PlaneGeometry(wide ? WX - 0.3 : WZ - 0.3, H), new THREE.MeshBasicMaterial({ map: t, toneMapped: false }));
+    m.position.set(x + Math.sin(a) * (half + 0.02), y, z + Math.cos(a) * (half + 0.02)); m.rotation.y = a; add(m);
+    J5.faces.push({ c, t, wide, i });
   }
-  marquee5(x, z, y - H / 2 - 0.75, S, 0.85);
+  J5.off = document.createElement('canvas'); J5.off.width = 1024; J5.off.height = 560;
+  marquee5(x, z, y - H / 2 - 1.25, WX - 2.2, 0.8, WZ - 2.2);
   J5.k = 0; J5.at = 0; jumboDraw5();
-  anim.push(tt => { const R = raceView5(); if (tt - J5.at > (R.phase === 'race' ? 250 : 10000)) { if (tt - J5.rot > 10000 || !J5.rot) { J5.k++; J5.rot = tt; } J5.at = tt; jumboDraw5(); } });
+  anim.push(tt => { const R = raceView5(); if (tt - J5.at > (R.phase === 'race' ? 400 : 10000)) { if (tt - J5.rot > 12000 || !J5.rot) { J5.k++; J5.rot = tt; } J5.at = tt; jumboDraw5(); } });
 }
-const J5_PANELS = ['race', 'hot', 'top', 'now'];
+const J5_PANELS = ['race', 'hot', 'top', 'tables', 'now'];
 function jumboDraw5() {
-  const R = raceView5();
-  J5.faces.forEach((f, i) => { const kind = J5_PANELS[(i + J5.k) % 4]; if (R.phase !== 'race' && kind === 'race' && f.kind === 'race' && f.drawnPhase === R.phase && f.drawnN === R.no && R.phase !== 'post') return;
-    f.kind = kind; f.drawnPhase = R.phase; f.drawnN = R.no; jumboPanel5(f.c, kind, R); f.t.needsUpdate = true; });
+  const R = raceView5(), P = J5_PANELS, n = P.length, live = R.phase === 'race';
+  J5.faces.forEach((f, i) => {
+    if (f.wide) {
+      // left: the race while it runs (or the next panel in turn), right: something else that's going on
+      const a = live ? 'race' : P[(J5.k + i) % n]; let b = P[(J5.k + i + 2) % n]; if (b === a) b = P[(J5.k + i + 3) % n];
+      const g = f.c.getContext('2d');
+      jumboPanel5(J5.off, a, R); g.drawImage(J5.off, 0, 0);
+      jumboPanel5(J5.off, b, R); g.drawImage(J5.off, 1024, 0);
+      g.fillStyle = '#e9c98a'; g.fillRect(1022, 0, 4, 560);
+    } else jumboPanel5(f.c, live ? 'race' : P[(J5.k + i + 1) % n], R);
+    f.t.needsUpdate = true;
+  });
   if (RACE5.tote) { if (!RACE5.toteC) { RACE5.toteC = document.createElement('canvas'); RACE5.toteC.width = 1024; RACE5.toteC.height = 448; RACE5.toteT = new THREE.CanvasTexture(RACE5.toteC); RACE5.toteT.colorSpace = THREE.SRGBColorSpace; RACE5.tote.material.map = RACE5.toteT; RACE5.tote.material.needsUpdate = true; }
     jumboPanel5(RACE5.toteC, 'race', R); RACE5.toteT.needsUpdate = true; }
   needs = true;
@@ -1392,6 +1420,15 @@ function jumboPanel5(c, kind, R) {
     if (!L.length) { g.textAlign = 'center'; g.fillStyle = '#cfc8b8'; g.font = '700 40px Inter, Arial'; g.fillText('Play a hand to get on the board', W / 2, H / 2); return; }
     L.forEach((r, i) => row(140 + i * 70, (i + 1) + '.  ' + String(r.name || '').slice(0, 16), fmtN(r.total), i === 0 ? '#ffd66b' : gold, !i)); return;
   }
+  if (kind === 'tables') {
+    head('LIVE TABLES', '#3ddc84');
+    const GN = { poker: "Hold'em", blackjack: 'Blackjack', ib: 'In-Between' };
+    const T5 = ((typeof liveData !== 'undefined' && liveData && liveData.tables) || []).filter(t => t.comp && (t.people || []).length).sort((p, q) => q.people.length - p.people.length);
+    if (!T5.length) { g.textAlign = 'center'; g.fillStyle = '#cfc8b8'; g.font = '700 40px Inter, Arial'; g.fillText('Tables are open. Grab a seat!', W / 2, H / 2); return; }
+    T5.slice(0, 6).forEach((t, i) => { const o = picks.find(q => q.userData.kind === 'table' && q.userData.code === t.code), num = o && o.userData.num;
+      row(140 + i * 70, (num ? 'Table ' + num + '  ·  ' : '') + (GN[t.game] || t.game) + (t.label ? '  ' + t.label : ''), t.people.length + (t.people.length === 1 ? ' player' : ' players'), '#3ddc84', !i); });
+    return;
+  }
   // what's happening right now
   head("WHAT'S ON", '#b38cff');
   const items = [];
@@ -1406,8 +1443,9 @@ function jumboPanel5(c, kind, R) {
 // ---------- the big-win marquee: a four-sided LED ticker hung over the pit, showing real big wins as they happen ----------
 let mq5 = null;
 const MQ5_NAMES = { slots: 'Slots', roulette: 'Roulette', wheel: 'Grand Wheel', poker: "Hold'em", blackjack: 'Blackjack' };
-function marquee5(x, z, y, W, H) {
+function marquee5(x, z, y, W, H, D) {
   const { brass } = mat5(), CH = ceilH(); W = W || 5.2; H = H || 1.05;
+  if (D) return marqueeRect5(x, z, y, W, H, D);
   const c = document.createElement('canvas'); c.width = 2048; c.height = 104;
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4;
   // a square tube: four faces, one continuous strip wrapping round it so the text runs from face to face
@@ -1419,6 +1457,25 @@ function marquee5(x, z, y, W, H) {
   const lin = new THREE.Mesh(new THREE.CylinderGeometry(W / Math.SQRT2 - 0.02, W / Math.SQRT2 - 0.02, H + 0.2, 4, 1, true), new THREE.MeshBasicMaterial({ color: 0x050403, side: THREE.BackSide })); lin.rotation.y = Math.PI / 4; g.add(lin);
   for (const [dx, dz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, CH - y - H / 2, 6), brass); rod.position.set(dx * (W / 2 - 0.3), (CH - y + H / 2) / 2, dz * (W / 2 - 0.3)); g.add(rod); }
   mergeStatic(g);
+  mq5 = { c, t, wins: [], top: 0, flash: 0 };
+  marqueeDraw5();
+  anim.push(tt => { t.offset.x = (tt * 0.000028) % 1; if (mq5.flash && tt > mq5.flash) { mq5.flash = 0; marqueeDraw5(); } needs = true; });
+}
+// a rectangular ribbon (for the long jumbotron): one strip runs round all four sides, scaled so the text keeps its shape
+function marqueeRect5(x, z, y, W, H, D) {
+  const { brass } = mat5();
+  const c = document.createElement('canvas'); c.width = 2048; c.height = 104;
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4;
+  const per = 2 * (W + D), reps = Math.max(1, Math.round(per / (H * 2048 / 104))), P = [], U = [], I = [];
+  const corners = [[-W / 2, D / 2], [W / 2, D / 2], [W / 2, -D / 2], [-W / 2, -D / 2], [-W / 2, D / 2]]; let run = 0;
+  for (let k = 0; k < 4; k++) { const [ax, az] = corners[k], [bx, bz] = corners[k + 1], len = Math.hypot(bx - ax, bz - az), u0 = run / per * reps, u1 = (run + len) / per * reps, b = P.length / 3;
+    P.push(ax, -H / 2, az, bx, -H / 2, bz, bx, H / 2, bz, ax, H / 2, az); U.push(u0, 0, u1, 0, u1, 1, u0, 1); I.push(b, b + 1, b + 2, b, b + 2, b + 3); run += len; }
+  const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); geo.setIndex(I);
+  const tube = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); tube.position.set(x, y, z); add(tube);
+  const gg = new THREE.Group(); gg.position.set(x, y, z); add(gg);
+  for (const dy of [-H / 2 - 0.06, H / 2 + 0.06]) { const r = new THREE.Mesh(new THREE.BoxGeometry(W + 0.1, 0.12, D + 0.1), brass); r.position.y = dy; gg.add(r); }
+  const lin = new THREE.Mesh(new THREE.BoxGeometry(W - 0.04, H, D - 0.04), new THREE.MeshBasicMaterial({ color: 0x050403 })); gg.add(lin);
+  mergeStatic(gg);
   mq5 = { c, t, wins: [], top: 0, flash: 0 };
   marqueeDraw5();
   anim.push(tt => { t.offset.x = (tt * 0.000028) % 1; if (mq5.flash && tt > mq5.flash) { mq5.flash = 0; marqueeDraw5(); } needs = true; });
