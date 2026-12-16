@@ -135,6 +135,19 @@ ok(pn===null || pn===20, 'normal rule: hitting a post costs double ('+pn+')');
   var n = 0, won = 0; for(var r=0;r<20000;r++){ var R2 = ibWin({doubleUp:true}); if(!R2) continue; FE.ibDouble(R2, R2.ib.seat, r%2?'red':'black', 0); n++; if(R2.ib.dbl.won) won++; }
   ok(Math.abs(won/n-0.5) < 0.02, 'double or nothing is a fair 50/50 ('+(won/n).toFixed(3)+')');
 })();
+// idea #83: rising ante
+(function(){
+  var A = FE.freshRoom('inbetween','IA','h0','P0',{startingStack:5000, ante:10, anteUp:true},0);
+  A.seats[1]=FE.newSeat({id:'h1',name:'P1',stack:5000});
+  A.round=1; ok(FE.ibAnteNow(A)===10, 'rising ante: round 1 is the base ante');
+  A.round=10; ok(FE.ibAnteNow(A)===10, 'rising ante: still the base at round 10');
+  A.round=11; ok(FE.ibAnteNow(A)===20, 'rising ante: doubles at round 11');
+  A.round=31; ok(FE.ibAnteNow(A)===80, 'rising ante: 8x at round 31');
+  A.round=99; ok(FE.ibAnteNow(A)===80, 'rising ante: capped at 8x');
+  A.round=11; var p0=A.pot||0, s0=A.seats[0].stack; FE.ibAnte(A); ok(A.seats[0].stack===s0-20 && A.pot===p0+40, 'rising ante: the higher ante is collected');
+  var B = FE.freshRoom('inbetween','IB2','h0','P0',{ante:10},0); B.round=40; ok(FE.ibAnteNow(B)===10, 'no rising ante unless the host turns it on');
+  var D = FE.freshRoom('inbetween','IB3','h0','P0',{ante:10, anteUp:true, comp:true},0); D.round=40; ok(FE.ibAnteNow(D)===10, 'no rising ante on competitive tables');
+})();
 // idea #17: the 7-2 game bounty
 function play72(on){
   var R = FE.freshRoom('poker','SD','h0','P0',{startingStack:1000, smallBlind:5, bigBlind:10, sevenDeuce:on},0);
