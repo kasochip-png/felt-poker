@@ -1083,7 +1083,7 @@ function bjStartBetting(st, now){
   st.dealer={cards:[], hole:true}; st.turn={seat:-1,hand:0}; st.result=null;
   st.seats.forEach(function(s){
     if(!s) return;
-    s.hands=[]; s.bjBet=0; s.ready=false;
+    s.hands=[]; s.bjBet=0; s.ready=false; s.bjSide=0; s.bust=null;
     if(s.bot && !s.sittingOut) bjBotBet(st, s);
   });
   return {state:st};
@@ -1106,6 +1106,23 @@ function bjBet(st, i, amount){
   if(amount>s.stack) return {error:'Not enough chips.'};
   s.bjBet = amount; return {state:st};
 }
+// idea #91, Bust bonus: a side bet that the dealer busts, paid by how many cards the dealer's bust hand has.
+// Host option on casual tables only. A dealer Blackjack loses it. With a side bet down, the dealer always plays out.
+var BUST_PAY_S17 = {3:1, 4:2, 5:9, 6:50, 7:100, 8:250}, BUST_PAY_H17 = {3:1, 4:2, 5:8, 6:40, 7:100, 8:250};
+function bustPays(st){ return st.settings && st.settings.h17 ? BUST_PAY_H17 : BUST_PAY_S17; }
+function bustMult(st, n){ var P = bustPays(st); return P[Math.min(8, n)] || 0; }
+function bjSide(st, i, amount){
+  if(st.phase!=='betting') return {error:'Betting is closed.'};
+  if(!st.settings.bustBonus || st.settings.comp) return {error:'This table has no Bust bonus.'};
+  var s = st.seats[i]; if(!s) return {error:'No seat.'};
+  amount = Math.round(+amount);
+  if(!isFinite(amount) || amount<0) return {error:'Enter a bet.'};
+  if(amount===0){ s.bjSide=0; return {state:st}; }
+  if(amount<st.settings.minBet) return {error:'The Bust bonus starts at '+fmt(st.settings.minBet)+'.'};
+  if(amount>s.bjBet) return {error:'The Bust bonus can’t be more than your main bet.'};
+  if(s.bjBet+amount>s.stack) return {error:'Not enough chips.'};
+  s.bjSide = amount; return {state:st};
+}
 function bjReady(st, i){
   var s=st.seats[i]; if(!s || st.phase!=='betting') return {error:'Betting is closed.'};
   if(s.bjBet<st.settings.minBet) return {error:'Place a bet first.'};
@@ -1127,6 +1144,9 @@ function bjDeal(st, now){
     if(!s) return;
     if(players.indexOf(i)<0){ s.hands=[]; return; }
     s.stack -= s.bjBet; s.lastBet = s.bjBet; s.stats.hands++;
+    s.bust = null;
+    if(s.bjSide>0 && st.settings.bustBonus && !st.settings.comp && s.bjSide<=s.bjBet && s.bjSide<=s.stack){ s.stack -= s.bjSide; s.bust = {bet:s.bjSide}; }
+    s.bjSide = 0;
     s.hands=[{cards:[], bet:s.bjBet, done:false, doubled:false, split:false, result:null, payout:0}];
   });
   st.dealer={cards:[], hole:true};
@@ -1203,7 +1223,7 @@ function bjAct(st, i, type, now){
 }
 function bjDealerStep(st, now){
   if(st.phase!=='dealer') return null;
-  var anyLive = st.seats.some(function(s){ return s && s.hands && s.hands.some(function(h){ return h.result!=='bust' && !(h.bj); }); });
+  var anyLive = st.seats.some(function(s){ return s && ((s.hands && s.hands.some(function(h){ return h.result!=='bust' && !(h.bj); })) || (s.bust && s.bust.bet>0)); });
   var v = bjValue(st.dealer.cards);
   if(anyLive && (v.total<17 || (st.settings.h17 && v.total===17 && v.soft))){
     st.dealer.cards.push(bjDraw(st)); st.dealerStepAt=now;
@@ -1229,6 +1249,11 @@ function bjSettle(st, now){
       else { h.result='lose'; h.payout=0; }
       s.stack += h.payout; net += h.payout - h.bet;
     });
+    if(s.bust && s.bust.bet>0){
+      var bn = st.dealer.cards.length, bm = (!dbj && d>21) ? bustMult(st, bn) : 0, bp = bm ? s.bust.bet*(1+bm) : 0;
+      s.bust.cards = bn; s.bust.mult = bm; s.bust.pay = bp; s.stack += bp; net += bp - s.bust.bet;
+      if(bm) logMsg(st, seatName(st,i)+'’s Bust bonus pays '+bm+' to 1 (dealer busts with '+bn+' cards).');
+    }
     if(net>0){ s.stats.won++; s.stats.best=Math.max(s.stats.best, net); }
     summary.push({seat:i, net:net});
     logMsg(st, seatName(st,i)+(net>0?' wins '+fmt(net):net<0?' loses '+fmt(-net):' pushes')+'.');
@@ -1445,7 +1470,7 @@ return {
   runoutStep:runoutStep, makeCustomBot:makeCustomBot, customStyle:customStyle, pokerTimeout:pokerTimeout, botDecide:botDecide, markAction:markAction,
   botBanter:botBanter, botSay:botSay, rotateBot:rotateBot, bjValue:bjValue, isBJ:isBJ, cardVal:cardVal, bjStartBetting:bjStartBetting, bjBet:bjBet, bjReady:bjReady,
   bjAllReady:bjAllReady, bjDeal:bjDeal, bjAct:bjAct, bjLegal:bjLegal, bjDealerStep:bjDealerStep,
-  bjSettle:bjSettle, bjTimeout:bjTimeout, bjBotBet:bjBotBet, bjBasic:bjBasic, bjShuffle:bjShuffle
+  bjSettle:bjSettle, bjSide:bjSide, bustMult:bustMult, BUST_PAY_S17:BUST_PAY_S17, BUST_PAY_H17:BUST_PAY_H17, bjTimeout:bjTimeout, bjBotBet:bjBotBet, bjBasic:bjBasic, bjShuffle:bjShuffle
 };
 })();
 if(typeof module!=='undefined') module.exports = FE;
