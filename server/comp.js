@@ -679,10 +679,10 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   }, 100).unref();
   // community notice shown to every player (env NOTICE overrides; NOTICE=off hides it). Change id when the text changes.
   const NOTICE = process.env.NOTICE === 'off' ? null : process.env.NOTICE ? { id: 'env' + process.env.NOTICE.length, text: process.env.NOTICE } : {
-    id: 'n20261216v57', big: true, img: '/img/update-teaser.jpg', kick: 'Update 5.7', title: 'New: daily challenges that pay chips',
+    id: 'n20261216v58', big: true, img: '/img/update-teaser.jpg', kick: 'Update 5.7 + 5.8', title: 'New: daily challenges that pay chips',
     text: 'FELT now gives you something to chase every day. Here is how the game works now.',
     fixed: ['Daily challenges: 3 a day, the same for everyone, worth 6,000 to 10,000 chips each, plus 5,000 for clearing all three. Open Menu → Daily challenges.', 'Leaderboard name tags: the top 10 wear a colored tag on the floor. Gold crown for #1, silver for #2, bronze for #3.', 'Screen pranks in the Boutique: slime turns their screen green, ink splats it, dizzy potion spins it, confetti cannon. Press G near someone.', 'Every new account starts with 10,000 chips again. Chips can’t move between accounts on one device.', 'Poker and blackjack fit the screen again, and bots never freeze a table.'],
-    next: ['A real roulette wheel with a ball you can watch', 'A giant jumbotron and more skill games', 'A bigger map redo']
+    next: ['Also new: a real roulette wheel with a ball you can watch, odds and payouts on every bet, a stadium jumbotron, and Chip Stacker and Chip Shuffle arcade games', 'Coming next: a bigger map redo']
   };
   let lastJack = 0;
   // the big-win marquee over the pit: the last few big wins, newest first, sent to everyone as they happen
