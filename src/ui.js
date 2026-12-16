@@ -2100,6 +2100,7 @@ function renderSide(room){
       if(LH.board && LH.board.length) h += '<div class="rcb">'+LH.board.map(function(c){ return card(c, {style:'--w:30px'}); }).join('')+'</div>';
       (LH.shown||[]).forEach(function(x){ h += '<div class="rcr"><span class="rcc">'+x.cards.map(function(c){ return card(c, {style:'--w:24px'}); }).join('')+'</span><span>'+esc(detok(x.name))+'</span><small>'+esc(x.hand)+'</small></div>'; });
       (LH.won||[]).forEach(function(w){ h += '<div class="rcw">'+esc(detok(w.name))+' won '+fmt(w.amount)+(w.hand?' · '+esc(w.hand):'')+'</div>'; });
+      h += '<button class="ibtn" data-a="copyhand" style="margin-top:6px">Copy hand as text</button>';
       h += '</div>';
     }
     h += '<div class="log">';
@@ -2220,6 +2221,7 @@ function onClick(e){
     case 'rxtog': L.rxOpen = !L.rxOpen; renderDock(room); return;
     case 'copy': L.more = false; renderHeader(room); copyLink(); break;
     case 'side': PREF.sideOff = !PREF.sideOff; savePref(); applySide(); renderHeader(room); return;
+    case 'copyhand': copyHand(); break;
     case 'mute': { var mid = el.getAttribute('data-id'); if(!mid) break; PREF.muted = PREF.muted || {}; if(PREF.muted[mid]) delete PREF.muted[mid]; else PREF.muted[mid] = 1; savePref(); toast(PREF.muted[mid] ? 'Muted. You won’t see their chat or throws.' : 'Unmuted.'); render(); break; }
     case 'start': doStart(); break;
     case 'fill': fillBots(); break;
@@ -2293,6 +2295,21 @@ document.addEventListener('click', function(e){
   e.preventDefault();
   var n = window.prompt('Your name at the table:', USER.name()||''); if(n && n.trim()){ USER.setName(n); PROF[MY_ID]=null; wantProfiles([MY_ID]); setTimeout(render, 300); }
 });
+// idea #67: the last hand as plain text to paste anywhere
+function handText(room){
+  var LH = room && room.lastHand; if(!LH) return '';
+  function cs(cs0){ return (cs0||[]).map(function(c){ return ({14:'A',13:'K',12:'Q',11:'J',10:'T'}[c.r]||c.r)+c.s; }).join(' '); }
+  var out = ['FELT Hold’em · Hand #'+LH.n+' · blinds '+fmt(room.settings.smallBlind)+'/'+fmt(room.settings.bigBlind)+' · pot '+fmt(LH.pot)];
+  if(LH.board && LH.board.length) out.push('Board: ['+cs(LH.board)+']');
+  (LH.shown||[]).forEach(function(x){ out.push(detok(x.name)+' shows ['+cs(x.cards)+'] '+x.hand); });
+  (LH.won||[]).forEach(function(w){ out.push(detok(w.name)+' won '+fmt(w.amount)+(w.hand?' with '+w.hand:'')); });
+  return out.join('\n');
+}
+function copyHand(){
+  var txt = handText(L.room); if(!txt) return;
+  if(navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(function(){ toast('Hand copied.'); }, function(){ toast('Couldn’t copy. Your browser blocked it.'); });
+  else toast('Copying isn’t available in this browser.');
+}
 function copyLink(){
   var url = location.origin+location.pathname+'#room-'+L.code;
   if(navigator.clipboard && navigator.clipboard.writeText){ navigator.clipboard.writeText(url).then(function(){ toast('Invite link copied. Code: '+L.code); }, function(){ toast('Room code: '+L.code); }); }
