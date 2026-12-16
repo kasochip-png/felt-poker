@@ -73,6 +73,7 @@ function look(k){ return (PREF.look && PREF.look[k]) || LOOK_DEF[k]; }
 function applyLook(){
   var d = document.documentElement; ['felt','rail','back','deck','chips','bg'].forEach(function(k){ d.setAttribute('data-'+k, look(k)); });
   d.classList.toggle('lite', PREF.smooth===true || (PREF.smooth!==false && AUTO_LITE));
+  d.classList.toggle('lefty', !!PREF.lefty);   // idea #239: mirror the action bar for left thumbs
 }
 var AUTO_LITE = !!(window.matchMedia && matchMedia("(pointer:coarse)").matches);   // phones start in smooth mode
 // watch the frame rate; if this device is struggling, switch to smooth mode automatically (can be turned off in ⚙)
@@ -2168,7 +2169,7 @@ function renderModal(room){
     var st = room.settings, host = room.hostId===MY_ID;
     h = '<div class="modal" data-a="close"><div class="box" data-stop="1"><h3>Settings</h3>';
     h += '<div class="pre" style="justify-content:flex-start;margin-bottom:12px">';
-    h += prefBox('sound','Sound effects') + (room.game==='poker' ? prefBox('odds','Show my win odds') : prefBox('hints','Strategy hints') + prefBox('count','Card counter')) + '<label><input type="checkbox" data-pref="smooth"'+((PREF.smooth===true || (PREF.smooth!==false && AUTO_LITE))?' checked':'')+'> Smooth mode (lighter effects, faster)</label>';
+    h += prefBox('sound','Sound effects') + (room.game==='poker' ? prefBox('odds','Show my win odds') : prefBox('hints','Strategy hints') + prefBox('count','Card counter')) + '<label><input type="checkbox" data-pref="smooth"'+((PREF.smooth===true || (PREF.smooth!==false && AUTO_LITE))?' checked':'')+'> Smooth mode (lighter effects, faster)</label>' + prefBox('lefty','Left-handed (flip the action buttons)');
     h += '</div>';
     if(window.FELT_WEB) h += '<p class="fine" style="margin:-4px 0 12px">Playing as <b>'+esc(nameOf(MY_ID))+'</b> · <a href="#" data-a="rename" style="color:var(--gold2)">change name</a></p>';
     if(host && isComp(room)){
