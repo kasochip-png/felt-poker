@@ -693,6 +693,33 @@ function pk3dSync(room){
   if(mine && P3.tid!==room.turnId && !P3.amt){ P3.base = s.bet||0; }
   if(!P3.amt && !C.chips.busy) C.chips.stacks(Math.max(0, s.stack));
 }
+/* In-Between with 3D chips: on your turn push chips toward the cards; that sets the bet. */
+var I3 = {on:false, code:null, tid:null, amt:0};
+function ib3dBet(key, v){
+  var room = L.room, i = mySeat(room), Lg = room && FE.ibLegal(room, i);
+  if(!Lg || !Lg.canBet){ toast('Wait for your turn to bet.'); return false; }
+  var nx = I3.amt + v; if(nx < 0) return false;
+  if(v>0 && nx > Lg.max){ toast('That’s all your chips.'); return false; }
+  I3.amt = nx; I3.tid = room.turnId;
+  ibSetAmt(Math.max(Lg.min, Math.min(Lg.max, nx)));
+  var C = window.FELT_CASINO; if(C && C.chips) C.chips.stacks(Math.max(0, room.seats[i].stack - nx));
+  return true;
+}
+function ib3dSync(room){
+  var C = window.FELT_CASINO; if(!C || !C.ibChips || !C.chips) return;
+  var me = room ? mySeat(room) : -1, want = room && room.game==='inbetween' && me>=0 && !!C.inBoard;
+  if(!want){ if(I3.on && C.chips.on && C.chips.game==='inbetween') C.chips.close(); I3.on = false; return; }
+  if(!C.chips.on || C.chips.game!=='inbetween' || I3.code!==room.code){ I3.on = C.ibChips({onBet: ib3dBet, sound: sound}); I3.code = room.code; I3.tid = null; I3.amt = 0; }
+  if(!I3.on) return;
+  var s = room.seats[me];
+  if(I3.amt && room.turnId!==I3.tid || I3.amt && room.phase!=='turn'){
+    var ib = room.ib || {}, out = ib.outcome;
+    if(!out || room.phase==='turn' && room.turnId!==I3.tid && ib.seat!==me) out = 'pass';
+    I3.amt = 0; I3.tid = null;
+    if(out==='win') C.chips.resolve({bet: Math.max(0, IBB.amt + (ib.paid||0))}); else if(out==='pass') C.chips.bets({}); else C.chips.resolve({});
+  }
+  if(!I3.amt && !C.chips.busy) C.chips.stacks(Math.max(0, s.stack));
+}
 function bjSetBet(amount, ready){
   clearTimeout(BD.t); BD.t = null;
   var i = mySeat(L.room); if(i<0) return;
@@ -1235,7 +1262,7 @@ function renderStage(){
   var html = (room.game==='poker' ? pokerStage(room) : room.game==='inbetween' ? ibStage(room) : bjStage(room)) + fxLayer(room);
   setHTML('stage', html);
   var stg = $('stage'); if(stg) stg.classList.toggle('spot', room.game==='poker' && room.phase==='hand' && !!room.runout);
-  rollStacks(); bigMoments(room); try{ bj3dSync(room); pk3dSync(room); }catch(e3){}
+  rollStacks(); bigMoments(room); try{ bj3dSync(room); pk3dSync(room); ib3dSync(room); }catch(e3){}
   if(typeof hud3d==='function') hud3d();
 }
 

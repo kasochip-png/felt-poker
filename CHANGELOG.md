@@ -2,7 +2,8 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
-## v5.12 · Blackjack and Hold'em with real chips (Dec 16, 2026)
+## v5.12 · Blackjack, Hold'em and In-Between with real chips (Dec 16, 2026)
+- In-Between: casino.js ibChips3D + ui.js I3/ib3dBet/ib3dSync (pushed chips set IBB.amt; win pays beside the bet, loss/post sweeps). Seated camera now turns to face the table (bd.y0 yaw) so off-center seats (In-Between) no longer look past the table. Test: node e2e/ibchips3d.js.
 - casino.js pokerChips3D + ui.js P3/pk3dBet/pk3dSync: your poker stack as 3D chips along the rail; on your turn chips pushed onto the betting line set L.raise (slider and Raise button follow); after the action they sweep into the pot (or come back). Test: node e2e/pkchips3d.js (NEW_BANK=10000).
 - casino.js bjChips3D: TB chips on the blackjack table (bet circle cell at your seat angle, home stacks flanking it, chip height 1.052 on the rail-level felt). ui.js BJ3 state: drag sets your bet through bjSetBet during betting; HTML bet spot hidden for you. chips3d.js document capture-phase pointer handling so stage overlays don't block drags; look-around drag still works. Test: node e2e/bjchips3d.js (server NEW_BANK=10000).
 
