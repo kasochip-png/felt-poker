@@ -37,7 +37,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); 
   ok(info.bets.bet > 0, 'chips over the line: ' + JSON.stringify(info.bets) + ' button: ' + lab);
   await p.click('[data-a="ibbet"]'); await sleep(2500);
   const after = await p.evaluate(() => { const R = __felt.L.room, me = R.seats.findIndex(s => s && s.id === __felt.me); return { stack: R.seats[me].stack, ph: R.phase, out: R.ib && R.ib.outcome, paid: R.ib && R.ib.paid, log: (R.log || []).slice(-2) }; });
-  ok(after.out && after.out !== 'pass' && Math.abs(after.paid) >= info.bets.bet, 'bet went in at the pushed size ' + JSON.stringify([before, after]));
+  ok(after.out && after.out !== 'pass' && after.log.some(l => l.indexOf('bets ' + info.bets.bet) >= 0), 'bet went in at the pushed size ' + JSON.stringify([before, after]));
   await p.screenshot({ path: OUT + '/3-after.png' });
   console.log(fails ? fails + ' FAILED' : 'ALL PASSED'); await b.close(); process.exit(fails ? 1 : 0);
 })();

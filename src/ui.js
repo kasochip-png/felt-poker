@@ -657,6 +657,13 @@ function bj3dSync(room){
   C.chips.stacks(Math.max(0, s.stack - (room.phase==='betting' ? bet : 0)));
   if(!BJ3.from3d) C.chips.bets(bet ? {bet:bet} : {});
 }
+// a quick-bet button puts that many chips on the felt in front of you (the 3D table follows the buttons)
+function chips3dShow(amt, S){
+  var C = window.FELT_CASINO, room = L.room; if(!S || !S.on || !C || !C.chips || !C.chips.on || !room) return;
+  var s = room.seats[mySeat(room)]; if(!s) return;
+  S.amt = Math.max(0, amt|0); S.tid = room.turnId; C.chips.bets(S.amt ? {bet:S.amt} : {}); C.chips.stacks(Math.max(0, s.stack - S.amt));
+}
+function chips3dClass(){ document.documentElement.classList.toggle('chips3d', !!(P3.on || I3.on)); }
 /* Hold'em with 3D chips: drag chips over your betting line on your turn; that sets the Bet / Raise amount. */
 var P3 = {on:false, code:null, tid:null, amt:0, base:0};
 function pk3dRaiseUI(room, Lg){
@@ -1262,7 +1269,7 @@ function renderStage(){
   var html = (room.game==='poker' ? pokerStage(room) : room.game==='inbetween' ? ibStage(room) : bjStage(room)) + fxLayer(room);
   setHTML('stage', html);
   var stg = $('stage'); if(stg) stg.classList.toggle('spot', room.game==='poker' && room.phase==='hand' && !!room.runout);
-  rollStacks(); bigMoments(room); try{ bj3dSync(room); pk3dSync(room); ib3dSync(room); }catch(e3){}
+  rollStacks(); bigMoments(room); try{ bj3dSync(room); pk3dSync(room); ib3dSync(room); chips3dClass(); }catch(e3){}
   if(typeof hud3d==='function') hud3d();
 }
 
@@ -2186,7 +2193,7 @@ function onClick(e){
   var sy = t.closest('[data-say]'); if(sy){ say(sy.getAttribute('data-say')); return; }
   var chip = t.closest('[data-chip]'); if(chip){ bjChip(+chip.getAttribute('data-chip')); sound('chip'); return; }
   var q = t.closest('[data-q]'); if(q){ quickRaise(q.getAttribute('data-q')); return; }
-  var iq = t.closest('[data-ibq]'); if(iq && L.room){ var Li = FE.ibLegal(L.room, mySeat(L.room)); if(Li){ var k2=iq.getAttribute('data-ibq'); var an2 = L.room.settings.ante||10; ibSetAmt(k2==='min'?Li.min:k2==='max'?Li.max:Math.max(Li.min, Math.min(Li.max, an2*(k2==='x5'?5:20)))); } return; }
+  var iq = t.closest('[data-ibq]'); if(iq && L.room){ var Li = FE.ibLegal(L.room, mySeat(L.room)); if(Li){ var k2=iq.getAttribute('data-ibq'); var an2 = L.room.settings.ante||10; ibSetAmt(k2==='min'?Li.min:k2==='max'?Li.max:Math.max(Li.min, Math.min(Li.max, an2*(k2==='x5'?5:20)))); chips3dShow(IBB.amt, I3); } return; }
   var el = t.closest('[data-a]'); if(!el) return;
   var a = el.getAttribute('data-a'), i = +el.getAttribute('data-i');
   var room = L.room;
@@ -2261,6 +2268,7 @@ function quickRaise(kind){
   var sl=$('raiseSl'); if(sl) sl.value=L.raise;
   var v=$('raiseV'); if(v) v.textContent=fmt(L.raise);
   var b=$('raiseBtn'); if(b) b.innerHTML = raiseLabel(room, Lg)+'<span class="kbd">R</span>';
+  chips3dShow(L.raise - (s.bet||0), P3);
 }
 document.addEventListener('click', function(e){
   var r = e.target.closest && e.target.closest('[data-a="rename"]'); if(!r || !USER || !USER.setName) return;

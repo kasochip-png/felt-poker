@@ -1471,6 +1471,9 @@ html.grabbing,html.grabbing *{cursor:grabbing!important;user-select:none}
 .modal.m-craps:has(.rl3d){pointer-events:none;background:none!important;backdrop-filter:none;-webkit-backdrop-filter:none;animation:none;justify-content:flex-end;align-items:flex-start}
 .modal.m-craps:has(.rl3d) .box{pointer-events:auto;width:min(330px,34vw)!important;max-width:min(330px,34vw)!important;margin:12px 12px 0 0;padding:14px 16px;max-height:calc(100vh - 24px);overflow:auto;background:rgba(14,12,10,.9)}
 .modal.m-craps:has(.rl3d) .crtop{grid-template-columns:auto 1fr}
+
+/* with 3D chips on the table you size bets by pushing chips; the slider goes away (quick buttons stay) */
+html.chips3d #dock .slider, html.chips3d #dock .ibslide{display:none}
 /* ===== new casino games (games-ui.js) ===== */
 .m-ng .box{max-width:780px;padding:18px 20px 16px;background:radial-gradient(120% 70% at 50% 0%,#1b2638 0%,#0d1420 55%,#080c13 100%)}
 .ngtop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 30px 12px 0}
@@ -4907,6 +4910,13 @@ function bj3dSync(room){
   C.chips.stacks(Math.max(0, s.stack - (room.phase==='betting' ? bet : 0)));
   if(!BJ3.from3d) C.chips.bets(bet ? {bet:bet} : {});
 }
+// a quick-bet button puts that many chips on the felt in front of you (the 3D table follows the buttons)
+function chips3dShow(amt, S){
+  var C = window.FELT_CASINO, room = L.room; if(!S || !S.on || !C || !C.chips || !C.chips.on || !room) return;
+  var s = room.seats[mySeat(room)]; if(!s) return;
+  S.amt = Math.max(0, amt|0); S.tid = room.turnId; C.chips.bets(S.amt ? {bet:S.amt} : {}); C.chips.stacks(Math.max(0, s.stack - S.amt));
+}
+function chips3dClass(){ document.documentElement.classList.toggle('chips3d', !!(P3.on || I3.on)); }
 /* Hold'em with 3D chips: drag chips over your betting line on your turn; that sets the Bet / Raise amount. */
 var P3 = {on:false, code:null, tid:null, amt:0, base:0};
 function pk3dRaiseUI(room, Lg){
@@ -5512,7 +5522,7 @@ function renderStage(){
   var html = (room.game==='poker' ? pokerStage(room) : room.game==='inbetween' ? ibStage(room) : bjStage(room)) + fxLayer(room);
   setHTML('stage', html);
   var stg = $('stage'); if(stg) stg.classList.toggle('spot', room.game==='poker' && room.phase==='hand' && !!room.runout);
-  rollStacks(); bigMoments(room); try{ bj3dSync(room); pk3dSync(room); ib3dSync(room); }catch(e3){}
+  rollStacks(); bigMoments(room); try{ bj3dSync(room); pk3dSync(room); ib3dSync(room); chips3dClass(); }catch(e3){}
   if(typeof hud3d==='function') hud3d();
 }
 
@@ -6436,7 +6446,7 @@ function onClick(e){
   var sy = t.closest('[data-say]'); if(sy){ say(sy.getAttribute('data-say')); return; }
   var chip = t.closest('[data-chip]'); if(chip){ bjChip(+chip.getAttribute('data-chip')); sound('chip'); return; }
   var q = t.closest('[data-q]'); if(q){ quickRaise(q.getAttribute('data-q')); return; }
-  var iq = t.closest('[data-ibq]'); if(iq && L.room){ var Li = FE.ibLegal(L.room, mySeat(L.room)); if(Li){ var k2=iq.getAttribute('data-ibq'); var an2 = L.room.settings.ante||10; ibSetAmt(k2==='min'?Li.min:k2==='max'?Li.max:Math.max(Li.min, Math.min(Li.max, an2*(k2==='x5'?5:20)))); } return; }
+  var iq = t.closest('[data-ibq]'); if(iq && L.room){ var Li = FE.ibLegal(L.room, mySeat(L.room)); if(Li){ var k2=iq.getAttribute('data-ibq'); var an2 = L.room.settings.ante||10; ibSetAmt(k2==='min'?Li.min:k2==='max'?Li.max:Math.max(Li.min, Math.min(Li.max, an2*(k2==='x5'?5:20)))); chips3dShow(IBB.amt, I3); } return; }
   var el = t.closest('[data-a]'); if(!el) return;
   var a = el.getAttribute('data-a'), i = +el.getAttribute('data-i');
   var room = L.room;
@@ -6511,6 +6521,7 @@ function quickRaise(kind){
   var sl=$('raiseSl'); if(sl) sl.value=L.raise;
   var v=$('raiseV'); if(v) v.textContent=fmt(L.raise);
   var b=$('raiseBtn'); if(b) b.innerHTML = raiseLabel(room, Lg)+'<span class="kbd">R</span>';
+  chips3dShow(L.raise - (s.bet||0), P3);
 }
 document.addEventListener('click', function(e){
   var r = e.target.closest && e.target.closest('[data-a="rename"]'); if(!r || !USER || !USER.setName) return;
@@ -8164,7 +8175,7 @@ function whatsNewHTML(){
 var CZ_V5 = Date.now() >= Date.parse('2026-12-14T06:00:00Z') || /[?&]v5=1/.test(location.search);
 var CZ_VER = CZ_V5 ? '5.14' : '4.11';
 var CZ_UPDATES = [
-  ['5.14','Dec 16, 2026','More natural walking',['Characters now shift their weight from foot to foot as they walk and lean into turns, so walking, backing up and strafing look smoother.','Arms and legs are a little sturdier.']],
+  ['5.14','Dec 16, 2026','More natural walking',['Characters now shift their weight from foot to foot as they walk and lean into turns, so walking, backing up and strafing look smoother.','Arms and legs are a little sturdier.','Hold’em and In-Between drop the bet slider: push chips onto the felt, or tap a quick bet like Half pot and watch those chips slide out in front of you.']],
   ['5.13','Dec 16, 2026','A casino that makes sense',['The floor is laid out like a real resort casino now: the poker pit sits around the bar in the middle, blackjack, roulette and craps share the Table Games room on the left, slots fill the right side, and baccarat and sic bo are in the Luck Room.','Wooden archways name every room, and a glowing amber river runs overhead along the main walkway, so you can follow it around the floor.','The race track is rebuilt and closer to the window: galloping horses with jockeys, a packed grandstand, a FELT DOWNS flower garden, a starting gate and a winner\'s circle. Press R (or the button) during a race to watch from the rail.','The Sky Run is rebuilt: climb chip towers, cross a bridge of sliding cards, ride spinning roulette wheels and floating dice to the summit. A gold marker shows your next jump, and the summit sets off fireworks.']],
   ['5.12','Dec 16, 2026','Every table game with real chips',['At a blackjack table your chips now sit in front of you as 3D stacks. Drag a chip into your betting circle to bet, or tap a stack and then tap the circle. Grab a chip out of the circle to take it back.','In Hold’em your stack sits along the rail. On your turn, push chips forward onto the felt to size your bet or raise, then press Bet or Raise and they slide into the pot.','In-Between works the same way: push chips toward the cards to size your bet. Win and the dealer pays you right beside it. Side seats now face the table properly.','Craps too: walk up to the craps table and the camera leans over the layout. Your stacks sit on the rail. Drag chips onto the Pass Line, the Field, Six, Eight, the hardways or the center bets, roll, and watch the dealer sweep or pay each bet. Yo, Horn and C & E are under More bets.','Your bet stays on the felt in front of you while the hand plays out.']],
   ['5.11','Dec 16, 2026','Roulette with real chips',['Roulette is played on the table now, not in a menu. Sit down and your chips are stacked in front of you by value. Grab a chip and drag it onto a number or a box on the felt, or tap a stack and then tap a spot. Grab a chip off the felt to take it back.','When the ball lands, the dealer sweeps the losing chips away, pays the winners right next to your bet, and slides everything back to your stacks.','Dozens, columns and the odds are one tap away under More bets.']],
