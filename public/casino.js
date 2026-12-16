@@ -4635,10 +4635,11 @@ function pkIn(p, x, z, m) {
   return Math.abs(lx) <= p.rx + m && Math.abs(lz) <= p.rz + m;
 }
 // the highest platform top at (x, z) between lo and hi
-function pkTopAt(x, z, lo, hi) { let b = null, bp = null; for (const p of PK5.list) if (p.top >= lo && p.top <= hi && pkIn(p, x, z, 0.12) && (b == null || p.top > b)) { b = p.top; bp = p; } return bp; }
+function pkTopAt(x, z, lo, hi) { let b = null, bp = null; for (const p of PK5.list) if ((PK5.a > 0.5 || p.kind === 'start') && p.top >= lo && p.top <= hi && pkIn(p, x, z, 0.12) && (b == null || p.top > b)) { b = p.top; bp = p; } return bp; }
 // push a body at height y out of the side of any platform it would walk into
 function pkBlock(nx, nz, y) {
   for (const p of PK5.list) {
+    if (PK5.a <= 0.5 && p.kind !== 'start') continue;
     if (y >= p.top - PK_STEP || y + 1.6 <= p.top - p.th) continue;
     if (p.r) { const dx = nx - p.x, dz = nz - p.z, d = Math.hypot(dx, dz), rr = p.r + ME_R * 0.8; if (d < rr) { nx = p.x + dx / (d || 1) * rr; nz = p.z + (d ? dz / d : 1) * rr; } continue; }
     const c = Math.cos(p.ry), s = Math.sin(p.ry), dx = nx - p.x, dz = nz - p.z; let lx = dx * c - dz * s, lz = dx * s + dz * c;
@@ -4723,7 +4724,24 @@ function pkHud() {
     (R.done != null && PK5.top.length ? '<ol>' + PK5.top.slice(0, 5).map(x => '<li' + (x.me ? ' class="me"' : '') + '><span>' + String(x.name).replace(/[<>&"]/g, '') + '</span><i>' + pkFmt(x.ms) + '</i></li>').join('') + '</ol>' : '');
 }
 function pkToast(t) { if (!mounted) return; const d = document.createElement('div'); d.className = 'pktoast'; d.textContent = t; mounted.appendChild(d); setTimeout(() => d.remove(), 2200); }
-function stepPk(t) { if (PK5.spin) PK5.spin(t); if (PK5.run && PK5.run.done == null && PK5.el) { const b = PK5.el.querySelector('b'); if (b) b.textContent = pkFmt(performance.now() - PK5.run.t0); } }
+// Calm floor: the course stays tucked away (only the START pad and its arch show) until you walk up to START,
+// start a run, or are up on it. Then it fades in, and fades back out once you've walked away.
+function pkFade(t) {
+  if (!PK5.fadeObjs) {
+    PK5.fadeObjs = []; PK5.fadeMats = new Set();
+    for (const [k, e] of INST) if (e.mesh && k.startsWith('pk5') && !['pk5chipstart', 'pk5post', 'pk5postb'].includes(k)) PK5.fadeObjs.push(e.mesh);
+    PK5.fadeObjs.push(...PK5.extra);
+    for (const o of PK5.fadeObjs) o.traverse(c => { if (c.material) [].concat(c.material).forEach(m => { if (m.userData.pkBase == null) { m.userData.pkBase = m.opacity; m.userData.pkDW = m.depthWrite; } m.transparent = true; PK5.fadeMats.add(m); }); });
+    PK5.at = t; PK5.apply = -1;
+  }
+  const P0 = PK5.list[0], near = Math.hypot(mePos.x - P0.x, mePos.z - P0.z) < 7.5, onIt = meY > 0.3 && Math.hypot(mePos.x - PK5.cx, mePos.z - PK5.cz) < 13;
+  const want = (PK5.run && PK5.run.done == null) || near || onIt || PK5.force ? 1 : 0, dt = Math.min(0.1, (t - PK5.at) / 1000); PK5.at = t;
+  PK5.a = want ? Math.min(1, PK5.a + dt * 1.6) : Math.max(0, PK5.a - dt * 0.9);
+  if (Math.abs(PK5.a - PK5.apply) < 0.004) return; PK5.apply = PK5.a;
+  const vis = PK5.a > 0.01; for (const o of PK5.fadeObjs) o.visible = vis;
+  for (const m of PK5.fadeMats) { m.opacity = m.userData.pkBase * PK5.a; m.depthWrite = m.userData.pkDW && PK5.a > 0.6; }
+}
+function stepPk(t) { if (PK5.spin) PK5.spin(t); if (PK5.list.length) pkFade(t); if (PK5.run && PK5.run.done == null && PK5.el) { const b = PK5.el.querySelector('b'); if (b) b.textContent = pkFmt(performance.now() - PK5.run.t0); } }
 
 /* ---------- building it: giant casino pieces (cards, chips, dice, gold bars) ---------- */
 // a big poker-chip face: coloured disc, white edge inserts, a gold inner ring and a label
@@ -4751,18 +4769,18 @@ function pkCardFace(rank, suit) {
   return new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.18, roughness: 0.45 });
 }
 function parkour5() {
-  PK5.list = pkLayout(); pkStand = null; pkAir = false; pkVy = 0; pkJump = false; PK5.run = null;
+  PK5.list = pkLayout(); PK5.fadeObjs = null; PK5.extra = []; PK5.a = 0; pkStand = null; pkAir = false; pkVy = 0; pkJump = false; PK5.run = null;
   const CH = ceilH(), { brass } = mat5();
   const edgeM = new THREE.MeshBasicMaterial({ color: 0x5fe6d6, toneMapped: false });
   const goldM = new THREE.MeshStandardMaterial({ color: 0xf0c85a, metalness: 1, roughness: 0.2, emissive: 0x4a3000, emissiveIntensity: 0.5 });
   const cardEdge = new THREE.MeshStandardMaterial({ color: 0xf4efe2, roughness: 0.5 });
-  const back = M.cardBack || cardEdge;
+  const back = M.cardBack ? M.cardBack.clone() : cardEdge, cabM = brass.clone();
   const faces = [['A', '♠'], ['K', '♥'], ['Q', '♦'], ['J', '♣']].map(([r, su]) => pkCardFace(r, su));
   const chipSet = { start: ['#b3202c', 'START', 'SKY RUN'], cp1: ['#1d58b8', 'CHECKPOINT', '1'], cp2: ['#1d58b8', 'CHECKPOINT', '2'], summit: ['#c99a2e', 'SUMMIT', 'SKY RUN'] };
   const chipM = {}; for (const k in chipSet) { const [c, a, b] = chipSet[k], side = pkChipSide(c); chipM[k] = [side, pkChipTop(c, a, b), side]; }
   const stackM = [['#141414'], ['#6a2aa0'], ['#11663f']].map(([c]) => { const side = pkChipSide(c), top = new THREE.MeshStandardMaterial({ color: c, roughness: 0.4 }); return [side, top, top]; });
   if (!dieMats) dieMats = dieTex();
-  const dieM = [dieMats[2], dieMats[3], dieMats[4], dieMats[1], dieMats[0], dieMats[5]];
+  const dieM = [dieMats[2], dieMats[3], dieMats[4], dieMats[1], dieMats[0], dieMats[5]].map(m => m.clone());
   let cardN = 0, cpN = 0, rnd = 11; const rr = () => { rnd = (rnd * 16807) % 2147483647; return rnd / 2147483647; };
   for (const p of PK5.list) {
     const y = p.top - p.th / 2, bot = p.top - p.th;
@@ -4772,7 +4790,7 @@ function parkour5() {
       inst('pk5glowr', () => new THREE.TorusGeometry(1, 0.03, 4, 64), edgeM, M4(p.x, bot + 0.02, p.z, Math.PI / 2, 0, 0, p.r * 0.97, p.r * 0.97, 1), { noShadow: true });
       if (p.kind === 'cp') {   // a soft column of light marks each checkpoint
         const beam = new THREE.Mesh(new THREE.CylinderGeometry(p.r * 0.85, p.r * 0.95, 3.2, 40, 1, true), new THREE.MeshBasicMaterial({ color: 0x5fe6d6, transparent: true, opacity: 0.13, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, toneMapped: false }));
-        beam.position.set(p.x, p.top + 1.6, p.z); beam.userData.dyn = true; add(beam);
+        beam.position.set(p.x, p.top + 1.6, p.z); beam.userData.dyn = true; add(beam); PK5.extra.push(beam);
       }
     } else if (p.kind === 'step') {   // a giant playing card lying on the air
       const k = cardN++ % 4;
@@ -4794,13 +4812,13 @@ function parkour5() {
     } else {
       const c = Math.cos(p.ry || 0), s2 = Math.sin(p.ry || 0), w = (p.r || p.rx) * 0.82, len = CH - p.top;
       for (const sd of [-1, 1]) { const ox = c * w * sd, oz = -s2 * w * sd;
-        inst('pk5cab', () => new THREE.CylinderGeometry(0.018, 0.018, 1, 6), brass, M4(p.x + ox, p.top + len / 2, p.z + oz, 0, 0, 0, 1, len, 1), { noShadow: true }); }
+        inst('pk5cab', () => new THREE.CylinderGeometry(0.018, 0.018, 1, 6), cabM, M4(p.x + ox, p.top + len / 2, p.z + oz, 0, 0, 0, 1, len, 1), { noShadow: true }); }
     }
     if (bot < 2.3) solids.push({ x: p.x, z: p.z, r: (p.r || Math.max(p.rx, p.rz)) + 0.1, pk: true });
   }
   // the summit: a spinning gold trophy and a lit sign
   const S = PK5.list[PK5.list.length - 1];
-  const cup = new THREE.Group(), toC = Math.atan2(PK5.cx - S.x, PK5.cz - S.z); cup.position.set(S.x + Math.sin(toC) * 1.25, S.top, S.z + Math.cos(toC) * 1.25);   // at the edge, so you land beside it cup.userData.dyn = true; add(cup);
+  const cup = new THREE.Group(), toC = Math.atan2(PK5.cx - S.x, PK5.cz - S.z); cup.position.set(S.x + Math.sin(toC) * 1.25, S.top, S.z + Math.cos(toC) * 1.25);   // at the edge, so you land beside it cup.userData.dyn = true; add(cup); PK5.extra.push(cup);
   const colM = new THREE.MeshStandardMaterial({ color: 0x15171d, roughness: 0.3, metalness: 0.4 });
   const base = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.48, 0.3, 32), colM); base.position.y = 0.15; cup.add(base);
   const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.12, 0.6, 16), goldM); stem.position.y = 0.6; cup.add(stem);
@@ -4809,7 +4827,7 @@ function parkour5() {
   for (const sd of [-1, 1]) { const hh = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.03, 8, 24, Math.PI), goldM); hh.position.set(sd * 0.44, 1.12, 0); hh.rotation.z = sd * Math.PI / 2; cup.add(hh); }
   solids.push({ x: S.x, z: S.z, r: 0.5, lvl: 9 });
   PK5.cup = cup;
-  sign('SUMMIT', S.x, S.top + 3.0, S.z, '#ffd34a', 3.2, Math.atan2(PK5.cx - S.x, PK5.cz - S.z) + Math.PI);
+  PK5.extra.push(sign('SUMMIT', S.x, S.top + 3.0, S.z, '#ffd34a', 3.2, Math.atan2(PK5.cx - S.x, PK5.cz - S.z) + Math.PI));
   // the START arch: two gold posts you walk between, the sign up high
   const P0 = PK5.list[0], face = Math.atan2(P0.x - PK5.cx, P0.z - PK5.cz);
   const ax = P0.x + Math.sin(face) * 1.75, az = P0.z + Math.cos(face) * 1.75;
@@ -4832,17 +4850,18 @@ const NG5 = [
   { game: 'baccarat', x: -14.0, z: 9.0 },
   { game: 'sicbo', x: -14.0, z: 15.6 },
   { game: 'plinko', x: 6.6, z: 7.6 },
-  { game: 'crash', x: 8.4, z: 7.6 },
-  { game: 'hilo', x: 10.2, z: 7.6 },
-  { game: 'keno', x: 12.0, z: 7.6 },
-  { game: 'scratch', x: 14.2, z: 7.6 },
+  { game: 'crash', x: 8.15, z: 7.6 },
+  { game: 'hilo', x: 9.7, z: 7.6 },
+  { game: 'keno', x: 11.25, z: 7.6 },
+  { game: 'scratch', x: 12.8, z: 7.6 },
+  { game: 'stacker', x: 14.35, z: 7.6 }, { game: 'toss', x: 15.9, z: 7.6 },
   { game: 'vpoker', x: 6.4, z: 15.4, n: 0 }, { game: 'vpoker', x: 7.9, z: 15.4, n: 1 }, { game: 'vpoker', x: 9.4, z: 15.4, n: 2 }, { game: 'vpoker', x: 10.9, z: 15.4, n: 3 },
   { game: 'six', x: 14.6, z: 15.0 }
 ];
-const NG5_SIGNS = [['BACCARAT  ·  SIC BO', -14.0, 12.4, '#ff9f6b'], ['ARCADE  ·  NEW GAMES', 10.4, 11.6, '#7fd6ff']];
+const NG5_SIGNS = [['BACCARAT  ·  SIC BO', -14.0, 12.4, '#ff9f6b'], ['ARCADE  ·  SKILL GAMES', 11.25, 11.6, '#7fd6ff']];
 STAND.ng = [0, 2.1];
-const NG_TITLE = { baccarat: 'BACCARAT', sicbo: 'SIC BO', plinko: 'PLINKO', crash: 'CRASH', hilo: 'HI-LO', keno: 'KENO', scratch: 'SCRATCH-OFFS', vpoker: 'VIDEO POKER', six: 'MONEY WHEEL', vslot: 'VIDEO SLOTS', race: 'RACE BOOK' };
-const NG_COL = { plinko: '#ff6b9d', crash: '#ffb02e', hilo: '#3ddc84', keno: '#5fb0ff', scratch: '#c38cff', vpoker: '#ffe46b' };
+const NG_TITLE = { baccarat: 'BACCARAT', sicbo: 'SIC BO', plinko: 'PLINKO', crash: 'CRASH', hilo: 'HI-LO', keno: 'KENO', scratch: 'SCRATCH-OFFS', vpoker: 'VIDEO POKER', six: 'MONEY WHEEL', vslot: 'VIDEO SLOTS', race: 'RACE BOOK', stacker: 'CHIP STACKER', toss: 'CHIP SHUFFLE' };
+const NG_COL = { plinko: '#ff6b9d', crash: '#ffb02e', hilo: '#3ddc84', keno: '#5fb0ff', scratch: '#c38cff', vpoker: '#ffe46b', stacker: '#5fe6d6', toss: '#ff9f3d' };
 function ngGroup(L) { const g = tableGroup(L.x, L.z, { kind: 'ng', game: L.game, label: NG_TITLE[L.game], y: L.y || 0, lvl: L.lvl || 0 }); return g; }
 function ngLabel(txt, col, w, h, sub) {
   return canvasTex(w || 512, h || 128, (g, W, H) => {
@@ -4969,6 +4988,23 @@ function hiloDraw(c, t) {
   c.fillStyle = '#fbf6ea'; c.beginPath(); c.roundRect(88, 28, 80, 112, 8); c.fill(); c.fillStyle = s === '♥' || s === '♦' ? '#c3101c' : '#15171b'; c.font = '900 40px Georgia'; c.textAlign = 'center'; c.fillText(r, 128, 78); c.font = '900 30px Georgia'; c.fillText(s, 128, 116);
   c.fillStyle = '#3ddc84'; c.font = '900 22px Inter'; c.fillText('▲ HIGHER', 128, 20 + 0 * H); c.fillStyle = '#ff6b5f'; c.fillText('▼ LOWER', 128, 172);
 }
+// attract screens for the skill cabinets
+function stackDraw(c, t) {
+  const W = 256, H = 192, cyc = 9000, u = (t % cyc) / cyc, n = Math.floor(u * 14), cols = ['#b3202c', '#1d58b8', '#11663f', '#c99a2e', '#6a2aa0', '#e8e1d0'];
+  c.fillStyle = '#0b1424'; c.fillRect(0, 0, W, H);
+  let w = 120, x = W / 2;
+  for (let i = 0; i <= n; i++) { const y = H - 20 - i * 9, off = i ? ((i * 37) % 9 - 4) : 0; if (i) { w = Math.max(40, w - Math.abs(off)); x += off / 2; }
+    c.fillStyle = cols[i % 6]; c.beginPath(); c.ellipse(x, y, w / 2, 8, 0, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#fff8'; c.lineWidth = 1.5; c.stroke(); }
+  const sx = W / 2 + Math.sin(t / 260) * 80; c.fillStyle = cols[(n + 1) % 6]; c.beginPath(); c.ellipse(sx, H - 44 - n * 9, w / 2, 8, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#5fe6d6'; c.font = '900 22px Inter, Arial'; c.textAlign = 'center'; c.fillText('STACK IT!', W / 2, 26); c.fillStyle = '#cfc8b8'; c.font = '700 12px Inter, Arial'; c.fillText('FREE · SKILL', W / 2, 44);
+}
+function tossDraw(c, t) {
+  const W = 256, H = 192, u = (t % 3000) / 3000; c.fillStyle = '#2a1608'; c.fillRect(0, 0, W, H); c.fillStyle = '#0f5a43'; c.fillRect(40, 8, W - 80, H - 12);
+  [['#e8e1d0', 40], ['#1d58b8', 30], ['#b3202c', 20], ['#c99a2e', 10]].forEach(([col, r]) => { c.fillStyle = col; c.beginPath(); c.arc(W / 2, 46, r, 0, 7); c.fill(); });
+  const e = 1 - Math.pow(1 - Math.min(1, u * 1.4), 2), y = H - 24 - e * (H - 24 - 50), x = W / 2 + Math.sin(u * 3) * 10;
+  c.fillStyle = '#6a2aa0'; c.beginPath(); c.arc(x, y, 9, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke();
+  c.fillStyle = '#ff9f3d'; c.font = '900 20px Inter, Arial'; c.textAlign = 'center'; c.fillText('SLIDE IT!', W / 2, H - 6);
+}
 function kenoDraw(c, t) {
   const W = 256, H = 192, n = Math.floor(t / 400) % 24, seed = Math.floor(t / 9600);
   c.fillStyle = '#081226'; c.fillRect(0, 0, W, H); c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -5015,8 +5051,8 @@ function ngCabinet(L) {
     for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { part(new THREE.BoxGeometry(0.34, 0.24, 0.02), new THREE.MeshStandardMaterial({ color: cols[i], roughness: 0.4, emissive: new THREE.Color(cols[i]), emissiveIntensity: 0.25 }), -0.42 + i * 0.42, 2.12 - j * 0.32, 0.17); }
     part(new THREE.PlaneGeometry(Wd - 0.2, 0.3), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel('INSTANT WIN', '#c38cff', 512, 110, 'up to 5,000,000') }), 0, 1.45, 0.16);
   } else {
-    const draw = L.game === 'crash' ? crashDraw : L.game === 'hilo' ? hiloDraw : kenoDraw;
-    part(new THREE.PlaneGeometry(Wd - 0.16, 0.92), ngScreen(L.game, draw, L.game === 'crash' ? 12 : 4), 0, 1.86, 0.16);
+    const draw = L.game === 'crash' ? crashDraw : L.game === 'hilo' ? hiloDraw : L.game === 'stacker' ? stackDraw : L.game === 'toss' ? tossDraw : kenoDraw;
+    part(new THREE.PlaneGeometry(Wd - 0.16, 0.92), ngScreen(L.game, draw, L.game === 'crash' || L.game === 'stacker' || L.game === 'toss' ? 12 : 4), 0, 1.86, 0.16);
   }
   const stool = new THREE.Group(); stool.position.set(0, 0, 1.0); g.add(stool);
   [[new THREE.CylinderGeometry(0.26, 0.24, 0.1, 24), M.chair, 0.74], [new THREE.CylinderGeometry(0.04, 0.04, 0.68, 10), M.metal, 0.36], [new THREE.CylinderGeometry(0.22, 0.26, 0.04, 24), M.metal, 0.02]].forEach(([geo, m, y]) => { const o = new THREE.Mesh(geo, m); o.position.y = y; stool.add(o); });

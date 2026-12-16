@@ -9,17 +9,18 @@ const NG5 = [
   { game: 'baccarat', x: -14.0, z: 9.0 },
   { game: 'sicbo', x: -14.0, z: 15.6 },
   { game: 'plinko', x: 6.6, z: 7.6 },
-  { game: 'crash', x: 8.4, z: 7.6 },
-  { game: 'hilo', x: 10.2, z: 7.6 },
-  { game: 'keno', x: 12.0, z: 7.6 },
-  { game: 'scratch', x: 14.2, z: 7.6 },
+  { game: 'crash', x: 8.15, z: 7.6 },
+  { game: 'hilo', x: 9.7, z: 7.6 },
+  { game: 'keno', x: 11.25, z: 7.6 },
+  { game: 'scratch', x: 12.8, z: 7.6 },
+  { game: 'stacker', x: 14.35, z: 7.6 }, { game: 'toss', x: 15.9, z: 7.6 },
   { game: 'vpoker', x: 6.4, z: 15.4, n: 0 }, { game: 'vpoker', x: 7.9, z: 15.4, n: 1 }, { game: 'vpoker', x: 9.4, z: 15.4, n: 2 }, { game: 'vpoker', x: 10.9, z: 15.4, n: 3 },
   { game: 'six', x: 14.6, z: 15.0 }
 ];
-const NG5_SIGNS = [['BACCARAT  ·  SIC BO', -14.0, 12.4, '#ff9f6b'], ['ARCADE  ·  NEW GAMES', 10.4, 11.6, '#7fd6ff']];
+const NG5_SIGNS = [['BACCARAT  ·  SIC BO', -14.0, 12.4, '#ff9f6b'], ['ARCADE  ·  SKILL GAMES', 11.25, 11.6, '#7fd6ff']];
 STAND.ng = [0, 2.1];
-const NG_TITLE = { baccarat: 'BACCARAT', sicbo: 'SIC BO', plinko: 'PLINKO', crash: 'CRASH', hilo: 'HI-LO', keno: 'KENO', scratch: 'SCRATCH-OFFS', vpoker: 'VIDEO POKER', six: 'MONEY WHEEL', vslot: 'VIDEO SLOTS', race: 'RACE BOOK' };
-const NG_COL = { plinko: '#ff6b9d', crash: '#ffb02e', hilo: '#3ddc84', keno: '#5fb0ff', scratch: '#c38cff', vpoker: '#ffe46b' };
+const NG_TITLE = { baccarat: 'BACCARAT', sicbo: 'SIC BO', plinko: 'PLINKO', crash: 'CRASH', hilo: 'HI-LO', keno: 'KENO', scratch: 'SCRATCH-OFFS', vpoker: 'VIDEO POKER', six: 'MONEY WHEEL', vslot: 'VIDEO SLOTS', race: 'RACE BOOK', stacker: 'CHIP STACKER', toss: 'CHIP SHUFFLE' };
+const NG_COL = { plinko: '#ff6b9d', crash: '#ffb02e', hilo: '#3ddc84', keno: '#5fb0ff', scratch: '#c38cff', vpoker: '#ffe46b', stacker: '#5fe6d6', toss: '#ff9f3d' };
 function ngGroup(L) { const g = tableGroup(L.x, L.z, { kind: 'ng', game: L.game, label: NG_TITLE[L.game], y: L.y || 0, lvl: L.lvl || 0 }); return g; }
 function ngLabel(txt, col, w, h, sub) {
   return canvasTex(w || 512, h || 128, (g, W, H) => {
@@ -146,6 +147,23 @@ function hiloDraw(c, t) {
   c.fillStyle = '#fbf6ea'; c.beginPath(); c.roundRect(88, 28, 80, 112, 8); c.fill(); c.fillStyle = s === '♥' || s === '♦' ? '#c3101c' : '#15171b'; c.font = '900 40px Georgia'; c.textAlign = 'center'; c.fillText(r, 128, 78); c.font = '900 30px Georgia'; c.fillText(s, 128, 116);
   c.fillStyle = '#3ddc84'; c.font = '900 22px Inter'; c.fillText('▲ HIGHER', 128, 20 + 0 * H); c.fillStyle = '#ff6b5f'; c.fillText('▼ LOWER', 128, 172);
 }
+// attract screens for the skill cabinets
+function stackDraw(c, t) {
+  const W = 256, H = 192, cyc = 9000, u = (t % cyc) / cyc, n = Math.floor(u * 14), cols = ['#b3202c', '#1d58b8', '#11663f', '#c99a2e', '#6a2aa0', '#e8e1d0'];
+  c.fillStyle = '#0b1424'; c.fillRect(0, 0, W, H);
+  let w = 120, x = W / 2;
+  for (let i = 0; i <= n; i++) { const y = H - 20 - i * 9, off = i ? ((i * 37) % 9 - 4) : 0; if (i) { w = Math.max(40, w - Math.abs(off)); x += off / 2; }
+    c.fillStyle = cols[i % 6]; c.beginPath(); c.ellipse(x, y, w / 2, 8, 0, 0, Math.PI * 2); c.fill(); c.strokeStyle = '#fff8'; c.lineWidth = 1.5; c.stroke(); }
+  const sx = W / 2 + Math.sin(t / 260) * 80; c.fillStyle = cols[(n + 1) % 6]; c.beginPath(); c.ellipse(sx, H - 44 - n * 9, w / 2, 8, 0, 0, Math.PI * 2); c.fill();
+  c.fillStyle = '#5fe6d6'; c.font = '900 22px Inter, Arial'; c.textAlign = 'center'; c.fillText('STACK IT!', W / 2, 26); c.fillStyle = '#cfc8b8'; c.font = '700 12px Inter, Arial'; c.fillText('FREE · SKILL', W / 2, 44);
+}
+function tossDraw(c, t) {
+  const W = 256, H = 192, u = (t % 3000) / 3000; c.fillStyle = '#2a1608'; c.fillRect(0, 0, W, H); c.fillStyle = '#0f5a43'; c.fillRect(40, 8, W - 80, H - 12);
+  [['#e8e1d0', 40], ['#1d58b8', 30], ['#b3202c', 20], ['#c99a2e', 10]].forEach(([col, r]) => { c.fillStyle = col; c.beginPath(); c.arc(W / 2, 46, r, 0, 7); c.fill(); });
+  const e = 1 - Math.pow(1 - Math.min(1, u * 1.4), 2), y = H - 24 - e * (H - 24 - 50), x = W / 2 + Math.sin(u * 3) * 10;
+  c.fillStyle = '#6a2aa0'; c.beginPath(); c.arc(x, y, 9, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke();
+  c.fillStyle = '#ff9f3d'; c.font = '900 20px Inter, Arial'; c.textAlign = 'center'; c.fillText('SLIDE IT!', W / 2, H - 6);
+}
 function kenoDraw(c, t) {
   const W = 256, H = 192, n = Math.floor(t / 400) % 24, seed = Math.floor(t / 9600);
   c.fillStyle = '#081226'; c.fillRect(0, 0, W, H); c.textAlign = 'center'; c.textBaseline = 'middle';
@@ -192,8 +210,8 @@ function ngCabinet(L) {
     for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) { part(new THREE.BoxGeometry(0.34, 0.24, 0.02), new THREE.MeshStandardMaterial({ color: cols[i], roughness: 0.4, emissive: new THREE.Color(cols[i]), emissiveIntensity: 0.25 }), -0.42 + i * 0.42, 2.12 - j * 0.32, 0.17); }
     part(new THREE.PlaneGeometry(Wd - 0.2, 0.3), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel('INSTANT WIN', '#c38cff', 512, 110, 'up to 5,000,000') }), 0, 1.45, 0.16);
   } else {
-    const draw = L.game === 'crash' ? crashDraw : L.game === 'hilo' ? hiloDraw : kenoDraw;
-    part(new THREE.PlaneGeometry(Wd - 0.16, 0.92), ngScreen(L.game, draw, L.game === 'crash' ? 12 : 4), 0, 1.86, 0.16);
+    const draw = L.game === 'crash' ? crashDraw : L.game === 'hilo' ? hiloDraw : L.game === 'stacker' ? stackDraw : L.game === 'toss' ? tossDraw : kenoDraw;
+    part(new THREE.PlaneGeometry(Wd - 0.16, 0.92), ngScreen(L.game, draw, L.game === 'crash' || L.game === 'stacker' || L.game === 'toss' ? 12 : 4), 0, 1.86, 0.16);
   }
   const stool = new THREE.Group(); stool.position.set(0, 0, 1.0); g.add(stool);
   [[new THREE.CylinderGeometry(0.26, 0.24, 0.1, 24), M.chair, 0.74], [new THREE.CylinderGeometry(0.04, 0.04, 0.68, 10), M.metal, 0.36], [new THREE.CylinderGeometry(0.22, 0.26, 0.04, 24), M.metal, 0.02]].forEach(([geo, m, y]) => { const o = new THREE.Mesh(geo, m); o.position.y = y; stool.add(o); });
