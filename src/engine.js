@@ -413,7 +413,11 @@ function applySeatChanges(st, now){
     }
   }
   var humans = st.seats.filter(function(s){ return s && !s.bot; });
-  if(!humans.some(function(s){ return s.id===st.hostId; })) st.hostId = humans.length ? humans[0].id : st.hostId;
+  if(!humans.some(function(s){ return s.id===st.hostId; })){
+    var co = (st.cohosts||[]).filter(function(id){ return humans.some(function(s){ return s.id===id; }); })[0];   // a co-host takes over first (#196)
+    st.hostId = co || (humans.length ? humans[0].id : st.hostId);
+  }
+  if(st.cohosts) st.cohosts = st.cohosts.filter(function(id){ return id!==st.hostId; });
 }
 
 /* ================= ROOMS ================= */
