@@ -1458,3 +1458,13 @@ html.chips3d #dock .slider, html.chips3d #dock .ibslide{display:none}
 .modal.m-slots:has(.rl3d){pointer-events:none;background:none!important;backdrop-filter:none;-webkit-backdrop-filter:none;animation:none;justify-content:flex-end;align-items:flex-end}
 .modal.m-slots:has(.rl3d) .box{pointer-events:auto;width:min(330px,34vw)!important;max-width:min(330px,34vw)!important;margin:0 12px 12px 0;padding:14px 16px;background:rgba(14,12,10,.9)}
 .modal.m-slots:has(.rl3d) .sbets{flex-wrap:wrap}
+/* 5.17: earn chips + horse racing are one tap away */
+.czbtn.earn{border-color:#4fd1a580;background:linear-gradient(180deg,#0d3a2bcc,#06201799);color:#8ff0c8}
+.czbtn.earn .ico{color:#8ff0c8}
+@media (max-width:520px){.czbtn.earn span{display:none}.czbtn.earn{width:40px;padding:0;justify-content:center}}
+.czgo.czrace{bottom:190px;border-color:#3ddc8466;color:#c9f7dc}
+.czgo.czrace .ico{width:16px;height:16px;color:#3ddc84}
+.lnk{background:none;border:0;padding:0;color:#ffd77a;font:inherit;font-weight:700;text-decoration:underline;cursor:pointer}
+.err .lnk{margin-left:4px}
+/* 5.17: phone top bar fits the bank, Earn and level without squashing */
+@media (max-width:430px){.czt{gap:5px}.czt>.czpill,.czt>.czbtn{flex-shrink:0}.czt>.czpill{padding:0 10px;gap:5px}.czt>.czbtn.ic,.czt>.czbtn.earn,.czt>.czbtn[data-cz="shop"]{width:36px}.czt>.czbtn.inv{display:none}.czbtn.pass{min-width:0;padding:0 10px}.czbtn.pass .psbar{width:24px}}

@@ -49,7 +49,7 @@ function mono(name, key){
   var hue = 0; String(key||name).split('').forEach(function(c){ hue = (hue*31 + c.charCodeAt(0)) % 360; });
   return '<span class="mono" style="--h:'+hue+'">'+esc(ini.toUpperCase())+'</span>';
 }
-window.__felt = { get L(){ return L; }, call:function(ev, a){ return cCall(ev, a); }, got:function(r){ cGotMe(r); if(typeof czTop==="function") czTop(); }, get me(){ return MY_ID; }, get player(){ return typeof CP!=="undefined" && CP.me ? CP.me.player : null; }, cinema:function(a,b,c){ cinema(a,b,c); }, pick:function(u){ czPick(u); }, get cp(){ return CP; }, home:function(){ CZ.sheet=null; czRender(); var C=window.FELT_CASINO; if(C) C.goHome(); },
+window.__felt = { get L(){ return L; }, call:function(ev, a){ return cCall(ev, a); }, got:function(r){ cGotMe(r); if(typeof czTop==="function") czTop(); }, get me(){ return MY_ID; }, get player(){ return typeof CP!=="undefined" && CP.me ? CP.me.player : null; }, cinema:function(a,b,c){ cinema(a,b,c); }, pick:function(u){ czPick(u); }, get cp(){ return CP; }, get cz(){ return typeof CZ!=="undefined" ? CZ : null; }, render:function(){ czRender(); }, home:function(){ CZ.sheet=null; czRender(); var C=window.FELT_CASINO; if(C) C.goHome(); },
   // house-game internals for e2e/games-audit.js (checks the reels, wheel and dice you SEE match the server)
   get games(){ return {SL:SL, RLT:RLT, CRP:CRP, slotPull:slotPull, rlSpin:rlSpin, crRoll:crRoll, crState:crState, SL_SYM:SL_SYM, slPay:slPay, rlWin:rlWin, RL_ORDER:RL_ORDER, render:cRenderModal}; } };   // read-only hook for the automated tests
 function isComp(r){ return !!(r && r.settings && r.settings.comp); }

@@ -78,7 +78,7 @@ function cDur(ms){ var m = Math.ceil(ms/60000), h = Math.floor(m/60); return h ?
 function compPanelHTML(){
   var h = '';
   if(!window.FELT_WEB) return '<p class="hint">Competitive mode needs the online version.</p>';
-  if(CP.err) h += '<div class="err">'+esc(CP.err)+'</div>';
+  if(CP.err) h += (typeof czErrHTML==='function' ? czErrHTML(CP.err) : '<div class="err">'+esc(CP.err)+'</div>');
   if(!CP.me){
     h += '<h2>Competitive</h2><p class="hint">Chips you win stay with you from table to table, so every pot counts. Make a player with a name and PIN to sign in on any device. You start at 0 and earn your stack from daily challenges, free mini-games and the Grand Wheel.</p>';
     if(cRef()) h += '<div class="cinv">'+ICO.gift+'<span><b>'+esc(cRef())+'</b> invited you. Create a player and play 10 hands to get a <b>+500</b> chip bonus.</span></div>';
@@ -237,7 +237,7 @@ function cRenderModal(){
   if(!host){ host = document.createElement('div'); host.id='cmodal'; document.body.appendChild(host); }
   var m = CP.modal; if(m!=='ng' && typeof ngClosed==='function') ngClosed(); if(!m){ host.innerHTML=''; if(typeof czModalClosed==='function') czModalClosed(); return; }
   var h = '<div class="modal cmod m-'+m+'" data-cbg="1"><div class="box">';
-  var err = CP.err ? '<div class="err">'+esc(CP.err)+'</div>' : '';
+  var err = CP.err ? (typeof czErrHTML==='function' ? czErrHTML(CP.err) : '<div class="err">'+esc(CP.err)+'</div>') : '';
   if(m==='auth'){
     h += '<h3>Sign in to play for keeps</h3><p class="hint">Competitive tables use chips from your saved bank. New players start at 0 and earn chips from daily challenges and free mini-games.</p>'+err;
     h += '<form id="cAuthM" class="cauth"><div class="fld"><label for="cName">Player name</label><input id="cName" maxlength="16" value="'+esc((USER&&USER.name&&USER.name())||'')+'"></div><div class="fld"><label for="cPin">PIN (4–6 digits)</label><input id="cPin" type="password" inputmode="numeric" maxlength="6"></div>';

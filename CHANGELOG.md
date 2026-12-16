@@ -2,6 +2,13 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.17 · Free chips and horse racing, one tap away (Dec 16, 2026)
+- casino-ui czEarn/czEarnHTML: new 'earn' sheet listing challenges, Grand Wheel, comeback quest, golden chips, Pass rewards, invites, arcade and horse racing, each row opens its place. Top bar 'Earn chips' button (.czbtn.earn), menu rows 'Earn free chips' and 'Bet on horse racing'.
+- #czRace HUD button above Go to opens the race screen (ngOpen('race')) from anywhere. goTo keys race/arcade added; Go-to list gains Horse racing, Arcade games, Axe throwing, Archery.
+- czErrHTML: any 'Not enough chips' error (sheet, modal, new games) gets an 'Earn free chips' link.
+- Fix: tapping the bank pill (or the Grand Wheel row) opened the wheel sheet and closed it at once, because goHome restarts roaming; the sheet now opens after goHome.
+- Phone top bar (<=430px): bank, Earn, level, shop and menu no longer squash each other; the invite button hides there (Invite friends stays in Earn chips and the menu). Test: node e2e/earn.js URL OUT [W H].
+
 ## v5.16 · See the whole roulette wheel (Dec 16, 2026)
 - casino.js focusView(camP, targets)/fvBlocks/fvInset: while roulette, craps or slots focus is on, your character and name tag are hidden, peers and crowd guests standing between the camera and the game are hidden (casino5 scales them to 0), and the picture is centred left of the docked panel (setViewOffset, desktop only). Restored on leave.
 - Roulette camera rlWorld(-0.7, 4.75, 3.3) looking at (-0.5, 0.9, 0.15), fov 46: whole wheel + layout + chips in view; three chairs in front reserved; roulette chip stacks capped at 9 chips.
