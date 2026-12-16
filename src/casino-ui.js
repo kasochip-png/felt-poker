@@ -567,7 +567,7 @@ function czMenuHTML(){
   h += lxRow('data-cz="theme"', ICO.brush, 'Casino theme', esc((CZ_THEMES.filter(function(t){ return t[0]===czTheme(); })[0]||CZ_THEMES[0])[1]));
   h += lxRow('data-cz="sound"', ICO.bolt, 'Sound', null, '<span class="lx-val"><i class="lx-sw'+(PREF.sound?' on':'')+'"></i></span>');
   h += lxRow('data-cz="board"', ICO.book, 'Notice board', 'v'+CZ_VER+' · '+esc((CZ_V5?CZ_UPDATES[0]:CZ_UPDATES[1])[2]), czUpdNew()?'<span class="lx-val"><i class="czdot in"></i>'+LX_CHEV+'</span>':null);
-  h += lxRow('data-c="cardgames"', ICO.cards, 'Card games', 'Casino War, Red Dog, Three Card Poker and more', null, 'lx-hot');
+  h += lxRow('data-c="cardgames"', ICO.cards, 'More casino games', 'Casino War, Red Dog, Three Card Poker, Pai Gow and more', null, 'lx-hot');
   h += lxRow('data-c="train"', ICO.cards, 'Practice', 'Card counting, who wins, opening chart · free');
   h += lxRow('data-cz="classic"', ICO.cards, 'Classic FELT', 'Casual tables with free chips and room codes');
   h += lxRow('data-fb="open"', ICO.book, 'Report a bug or suggest a change', 'Add a screenshot so we can see it');
@@ -1691,9 +1691,9 @@ var WR = { bet:10, res:null, busy:false, tie:false };
 var WR_BETS = [10,25,50,100,250,500,1000];
 function wrCard(r, salt){ if(!r) return card(null, {size:'lg'}); var su = 'shdc'[(r*7 + (salt||0)) % 4]; return card({r:r, s:su}, {size:'lg'}); }
 /* ---------- Card games hub: the quick bank-chip card games ported from the Dec 15 batch ---------- */
-var CG_LIST = [['war','Casino War','Your card against the dealer’s. High card wins'],['reddog','Red Dog','Will the third card land between the first two?'],['tcp','Three Card Poker','Beat the dealer’s three cards, plus the Pair Plus side bet'],['lir','Let It Ride','Three bets on one poker hand. Pull two back or let them ride'],['uth','Ultimate Texas Hold’em','Hold’em against the dealer, with the Trips side bet'],['paigow','Pai Gow Poker','Split seven cards into a High and a Low hand']];
+var CG_LIST = [['war','Casino War','Your card against the dealer’s. High card wins'],['reddog','Red Dog','Will the third card land between the first two?'],['tcp','Three Card Poker','Beat the dealer’s three cards, plus the Pair Plus side bet'],['lir','Let It Ride','Three bets on one poker hand. Pull two back or let them ride'],['uth','Ultimate Texas Hold’em','Hold’em against the dealer, with the Trips side bet'],['paigow','Pai Gow Poker','Split seven cards into a High and a Low hand'],['pulltab','Pull Tabs','Tear five tabs open. Three in a row wins']];
 function cardGamesHTML(err){
-  var h = '<h3>Card games</h3><p class="hint">Quick hands against the dealer with chips from your bank. Each one shows what it pays before you bet.</p>'+(err||'');
+  var h = '<h3>More casino games</h3><p class="hint">Quick games against the dealer with chips from your bank. Each one shows what it pays before you bet.</p>'+(err||'');
   h += '<div class="lx-list">'+CG_LIST.map(function(g){ return lxRow('data-c="'+g[0]+'"', ICO.cards, g[1], g[2]); }).join('')+'</div>';
   return h;
 }
@@ -1927,5 +1927,54 @@ function pgGo(act){
   var t = e.target.closest('[data-pgbet]'); if(t){ PG.bet = +t.getAttribute('data-pgbet'); cRenderModal(); return; }
   t = e.target.closest('[data-pgi]'); if(t && PG.hand){ var i = +t.getAttribute('data-pgi'), k = PG.low.indexOf(i);
     if(k>=0) PG.low.splice(k,1); else { if(PG.low.length>=2) PG.low.shift(); PG.low.push(i); } cRenderModal(); }
+});
+
+/* ---------- Pull tabs: five perforated windows, tear each tab to see three symbols ---------- */
+var PT = { price:10, t:null, open:[], busy:false };
+var PT_SYM = { clover:'🍀', lemon:'🍋', cherry:'🍒', bell:'🔔', star:'⭐', gem:'💎', seven:'<b class="pt7">7</b>' };
+function ptDone(){ return PT.t && PT.open.every(function(o){ return o; }); }
+function ptSym(k){ var P = window.FELT_PULLTAB; return P ? PT_SYM[P.SYMS[k]] : '?'; }
+function pulltabHTML(err){
+  var bank = CP.me ? CP.me.player.bank : 0, T = PT.t, done = ptDone(), P = window.FELT_PULLTAB;
+  var h = '<h3>Pull Tabs</h3><p class="hint">Tear open all five tabs. Three of a kind across one window wins that prize.</p>'+err;
+  if(T){
+    h += '<div class="ptticket"><div class="pthead">FELT <span>PULL TABS</span><i>'+fmt(T.price)+'</i></div><div class="ptwins">';
+    h += T.rows.map(function(r,i){
+      var won = done && T.line===i;
+      return '<div class="ptwin'+(won?' win':'')+'"><div class="ptsyms">'+r.map(function(k){ return '<span>'+ptSym(k)+'</span>'; }).join('')+'</div>'+
+        (PT.open[i] ? '' : '<button class="ptflap" data-pt="'+i+'" aria-label="Tear tab '+(i+1)+'"><span class="ptperf"></span><em>PULL</em></button>')+'</div>';
+    }).join('');
+    h += '</div>';
+    if(P) h += '<div class="ptpay">'+P.SYMS.map(function(s,k){ return '<span>'+PT_SYM[s]+PT_SYM[s]+PT_SYM[s]+' '+fmt(P.MULTS[k]*T.price)+'</span>'; }).reverse().join('')+'</div>';
+    h += '</div>';
+    h += '<div class="warmsg">'+(done ? (T.win ? 'Winner! Paid '+fmt(T.win)+'.' : 'No winner this time.') : 'Tap a tab to tear it open.')+'</div>';
+  }
+  if(T && !done){
+    h += '<div class="cbtns"><button class="btn gold" data-c="ptall">Open all</button></div>';
+  } else {
+    var PR = P ? P.PRICES : [10,25,100,500];
+    h += '<div class="sbets">'+PR.map(function(b){ return '<button class="sbet'+(PT.price===b?' on':'')+'" data-ptprice="'+b+'"'+(b>bank||PT.busy?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
+    h += '<div class="cbtns"><button class="btn gold" data-c="ptbuy"'+(PT.busy||PT.price>bank?' disabled':'')+'>Buy a ticket · '+fmt(PT.price)+'</button><button class="btn ghost" data-c="close">Close</button></div>';
+  }
+  h += '<p class="fine">Bank '+fmt(bank)+'. The ticket is drawn and any win is paid the moment you buy it, so closing the window loses nothing. About 1 ticket in 3 wins something, and about 91 chips of every 100 come back over time.</p>';
+  return h;
+}
+function ptTear(i){
+  if(!PT.t) return;
+  var all = i==null;
+  PT.t.rows.forEach(function(r,k){ if(all || k===i){ if(!PT.open[k]){ var el = document.querySelector('[data-pt="'+k+'"]'); if(el) el.classList.add('torn'); } PT.open[k] = true; } });
+  sound('chip');
+  if(ptDone()) setTimeout(function(){ sound(PT.t && PT.t.win ? 'win' : 'lose'); cRenderModal(); }, 650);
+}
+function ptBuy(){
+  if(PT.busy) return; PT.busy = true; CP.err=''; cRenderModal();
+  cCall('comp.pulltab', {price:PT.price}).then(function(r){
+    PT.busy = false; PT.t = r; PT.open = r.rows.map(function(){ return false; });
+    sound('chip'); cRenderModal();
+  }).catch(function(e){ PT.busy=false; CP.err=(e&&e.message)||'Couldn’t buy a ticket.'; cRenderModal(); });
+}
+  var t = e.target.closest && e.target.closest('[data-pt]'); if(t){ if(!t.classList.contains('torn')) ptTear(+t.getAttribute('data-pt')); return; }
+  t = e.target.closest && e.target.closest('[data-ptprice]'); if(!t || PT.busy || (PT.t && !ptDone())) return;
+  PT.price = +t.getAttribute('data-ptprice'); cRenderModal();
 });
 

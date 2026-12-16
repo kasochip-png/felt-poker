@@ -159,6 +159,9 @@ document.addEventListener('click', function(e){
   if(c==='tcplay'){ tcGo('play'); return; }
   if(c==='paigow'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; CP.err=''; CP.modal='paigow'; cRenderModal(); return; }
   if(c==='pgdeal'){ pgGo('deal'); return; }
+  if(c==='pulltab'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; CP.err=''; CP.modal='pulltab'; cRenderModal(); return; }
+  if(c==='ptbuy'){ ptBuy(); return; }
+  if(c==='ptall'){ ptTear(null); return; }
   if(c==='pgplay'){ pgGo('set'); return; }
   if(c==='pghouse'){ pgGo('house'); return; }
   if(c==='tcfold'){ tcGo('fold'); return; }
@@ -361,6 +364,8 @@ function cRenderModal(){
     h += lirHTML(err);
   } else if(m==='paigow'){
     h += paigowHTML(err);
+  } else if(m==='pulltab'){
+    h += pulltabHTML(err);
   } else if(m==='war'){
     h += warHTML(err);
   } else if(m==='reddog'){

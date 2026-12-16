@@ -84,6 +84,8 @@ function sio() {
     await sleep(450); r = await b.call('comp.paigow', { act: 'set', low: pg1.house }); ok(r && ['win', 'lose', 'push'].includes(r.outcome) && r.bank === pg1.bank + r.back && r.dealer.hi.length === 5 && r.you.lo.length === 2, 'Pai Gow settles the house-way split: ' + JSON.stringify(r && { o: r.outcome, back: r.back }));
     await sleep(450); r = await b.call('comp.paigow', { act: 'set', low: [0, 1] }); ok(r && r.error, 'Pai Gow refuses a set with no hand dealt');
     await sleep(450); r = await b.call('comp.paigow', { act: 'deal', bet: 25 }); ok(r && r.error, 'Pai Gow refuses a bet that isn’t on the list');
+    await sleep(650); r = await b.call('comp.pulltab', { price: 10 }); ok(r && r.rows && r.rows.length === 5 && r.price === 10 && typeof r.win === 'number', 'pull tab sells a five-window ticket: ' + JSON.stringify(r && { w: r.win, l: r.line }));
+    await sleep(650); r = await b.call('comp.pulltab', { price: 7 }); ok(r && r.error, 'pull tabs refuse a price that isn’t on the list');
     b.close(); g.close();
     a.close();
   } catch (e) { ok(false, 'threw ' + e.message); }

@@ -1516,3 +1516,22 @@ html.lite .seat.hot::before{animation:none}
 .pgpick .pgc.on{transform:translateY(-10px);box-shadow:0 0 0 2px var(--gold,#e6c15a);border-radius:8px}
 .pgsplit{margin:4px 0}.pgsplit small{display:block;text-align:center;opacity:.8}
 .card.s-j .f{color:#7a3fd0}.card.s-j .s{font-size:9px;letter-spacing:1px}
+/* Pull tabs: a cardstock ticket with perforated tabs that peel away */
+.ptticket{margin:6px auto 8px;max-width:300px;border-radius:6px;padding:8px 10px 10px;color:#3a1d05;
+  background:linear-gradient(135deg,rgba(255,255,255,.18) 0 2px,transparent 2px 6px) 0 0/6px 6px,linear-gradient(#f7d24a,#efb92e);
+  box-shadow:0 6px 18px rgba(0,0,0,.45),inset 0 0 0 2px rgba(120,60,0,.35)}
+.pthead{display:flex;align-items:baseline;gap:6px;font-weight:900;letter-spacing:1px;color:#b3170f;border-bottom:2px dashed rgba(120,60,0,.5);padding-bottom:4px;margin-bottom:6px}
+.pthead span{color:#3a1d05;font-size:12px}.pthead i{margin-left:auto;font-style:normal;background:#b3170f;color:#fff;border-radius:10px;padding:0 8px;font-size:12px}
+.ptwins{display:flex;flex-direction:column;gap:5px}
+.ptwin{position:relative;height:40px;border-radius:3px;background:#fffaf0;box-shadow:inset 0 2px 4px rgba(0,0,0,.35);overflow:visible}
+.ptsyms{display:flex;justify-content:space-around;align-items:center;height:100%;font-size:24px}
+.ptwin.win{box-shadow:0 0 0 2px #b3170f,0 0 14px #ffd84a;animation:ptglow 1s ease-in-out infinite alternate}
+@keyframes ptglow{to{box-shadow:0 0 0 2px #b3170f,0 0 22px #fff3a0}}
+.pt7{color:#c8102e;font-size:26px;font-weight:900;font-family:Georgia,serif}
+.ptflap{position:absolute;inset:-1px;border:0;padding:0;cursor:pointer;border-radius:3px;transform-origin:left center;
+  background:repeating-linear-gradient(90deg,#d23a1f 0 14px,#c22f16 14px 28px);box-shadow:0 2px 3px rgba(0,0,0,.35);color:#ffe9a8}
+.ptflap em{position:absolute;right:8px;top:50%;transform:translateY(-50%);font-style:normal;font-weight:900;font-size:11px;letter-spacing:2px}
+.ptperf{position:absolute;left:6px;top:4px;bottom:4px;border-left:2px dotted rgba(255,240,200,.8)}
+.ptflap.torn{animation:ptpeel .6s cubic-bezier(.3,.6,.4,1) forwards;pointer-events:none}
+@keyframes ptpeel{0%{transform:none}30%{transform:rotate(-2deg) translateX(4%) scaleY(1.04)}100%{transform:translate(115%,-30%) rotate(18deg);opacity:0}}
+.ptpay{display:grid;grid-template-columns:1fr 1fr;gap:2px 8px;margin-top:8px;font-size:11px;font-weight:700}
