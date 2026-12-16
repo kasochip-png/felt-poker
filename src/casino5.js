@@ -717,7 +717,7 @@ function signs5() {
   river5();
 }
 const ARCH5 = [
-  [-24.5, -10, Math.PI / 2, 8.4, 'TABLE GAMES', 'Blackjack · In-Between · Roulette · Craps', '#7fe0d6'],
+  [-24.5, -10, Math.PI / 2, 8.4, 'TABLE GAMES', 'Blackjack · Roulette · Craps · Lift to High Limit', '#7fe0d6'],
   [-24.5, 14, Math.PI / 2, 9, 'LUCK ROOM', 'Baccarat · Sic Bo · Money Wheel · Video Poker', '#ffb36b'],
   [24.5, -7, Math.PI / 2, 9, 'SLOTS', 'Eight themes · Megapot', '#ff8a7a'],
   [24.5, 17.5, Math.PI / 2, 8.4, 'ARCADE & RACE BOOK', 'Skill games · Turf Club window', '#8fd0ff']
@@ -1333,7 +1333,7 @@ function raceCam5(on) {
 }
 function raceCamStep5(t) {
   const V = raceView5(), b = RC5.el, busy = !!bd || (typeof document !== 'undefined' && !!(document.querySelector('#cmodal .modal') || document.getElementById('cName')));
-  if (b) { const show = RC5.on || (V.phase === 'race' && !busy); b.style.display = show ? 'block' : 'none'; const txt = RC5.on ? 'Back to the casino  (R)' : 'Watch the race from the rail  (R)'; if (b.textContent !== txt) b.textContent = txt; }
+  if (b) { const show = RC5.on || ((V.phase === 'race' || V.phase === 'post') && !busy); b.style.display = show ? 'block' : 'none'; const txt = RC5.on ? 'Back to the casino  (R)' : V.phase === 'post' ? 'Watch the horses at the gate  (R)' : 'Watch the race from the rail  (R)'; if (b.textContent !== txt) b.textContent = txt; }
   if (!RC5.on) return;
   if (busy) { RC5.on = false; camHeld = false; return; }
   const P0 = 4 * TRACK5.L + 2 * Math.PI * (TRACK5.R + 4.5);

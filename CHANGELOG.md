@@ -2,6 +2,11 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.22 · Easier to get around (Dec 16, 2026)
+- High Limit express lift (parkour5.js liftHL5): glass elevator at (-35.5, 0.45) in the Table Games room up to the left wing walkway. Mover type 'lift' (rides when someone stands on it, called from upstairs, returns after 6 s empty); PK5.all includes it so it works with the Sky Run hidden. FELT_CASINO.lift debug getter. Test: node e2e/lift.js.
+- Go to 'track' (Race track window, 44.5, 15 facing the glass). Rail race camera button also shows during the betting phase ("Watch the horses at the gate").
+- Kason (Dec 16): horse racing and High Limit felt out of the way.
+
 ## v5.21 · More craps bets, roulette helpers and a daily limit (Dec 16, 2026)
 - Ported from felt-live-features: Craps Buy and Lay #102 (018bc33), Press and Same Bets #120 (4139e58), Daily loss limit #208 (3b30bf8), Look codes #236 (8bdc125), Roulette favorite layouts #98 (077c1b2), Roulette hot and cold #119 (396af93), Grand Wheel Super Spin #213 (143d87e).
 - Craps buy/lay and Press/Same also show in the 3D table sheet (More bets). The 3D felt itself has no Buy/Lay spots yet, so those chips show in the sheet only.
