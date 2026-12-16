@@ -2,6 +2,14 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.8 · Real roulette and a stadium screen (Dec 16, 2026)
+- 3D roulette wheel (casino.js rouletteWheel3D: lathe bowl/track, diamonds, rotor with 37-pocket ring, frets, turret; ball path track, drop, diamond pop, pocket rattle; lands on the server result). FELT_CASINO.rlFocus/rlSpin/rlBall. Roulette modal docks right (.rldock) while the camera sits at the wheel; the wheel spins on its own when idle; crowd5FillTable seats guests.
+- Odds/payout bars (oddsBar, ODDS) for roulette, craps, baccarat and sic bo; roulette cells show pays + hit chance on hover.
+- Stadium jumbotron (jumbo5): two long screens with two panels each, two end screens, LIVE TABLES panel, light rims, rectangular big-wins ribbon (marqueeRect5).
+- Sky Run course fades in only near START, during a run or when on it (pkFade); hidden pieces aren't solid.
+- Skill games src/skill-ui.js: Chip Stacker, Chip Shuffle (arcade cabinets); comp.darts game stacker/toss (stackBest/tossBest).
+- Bottom-left buttons no longer overlap (Feedback, props, prank, Go to).
+
 ## v5.7 · Daily challenges (Dec 16, 2026)
 - Daily challenges (SHOP.CHALLENGES, challengesFor(day)): 3 a day, same for everyone (one skill, one table, one big), 6k/7.5k/10k chips + 5k sweep. Server comp.js challengeTick from poker results, BJ/IB rounds, comp.darts (score checked against min), comp.parkour (server-timed, max ms), comp.treasure. meOf.challenges; client Menu → Daily challenges, Pass screen, comp.challenge toast + coin shower.
 - Rank name tags: server RANK map (leaderboard top 25, refreshed every 60s); lobby peers carry rk (1-10); casino.js rankTag (gold #1 RICHEST, silver, bronze, violet top 10) and matching floor ring. Leaderboard modal shows rank colors and how far you are from the next spot. meOf.rank.
