@@ -1422,6 +1422,26 @@ function ibAct(st, i, type, amount, now){
   }
   return {state:st};
 }
+// idea #81: after a between-card win, the winner may risk the winnings on a red/black flip from a fresh deck (exactly 50/50).
+// Host rule doubleUp, casual tables only. pick is 'red', 'black' or 'keep'. One flip per win.
+function ibDoubleOk(st, i){
+  var ib = st.ib; if(st.phase!=='reveal' || !ib || ib.seat!==i || ib.outcome!=='win' || ib.dbl) return false;
+  if(!st.settings || !st.settings.doubleUp || st.settings.comp) return false;
+  var s = st.seats[i]; return !!(s && ib.paid>0 && s.stack>=ib.paid);
+}
+function ibDouble(st, i, pick, now, rnd){
+  if(!ibDoubleOk(st, i)) return {error:'Double or nothing is not open right now.'};
+  if(pick!=='red' && pick!=='black' && pick!=='keep') return {error:'Pick red or black.'};
+  var ib = st.ib, s = st.seats[i], w = ib.paid;
+  if(pick==='keep'){ ib.dbl = {pick:'keep'}; logMsg(st, seatName(st,i)+' keeps the '+fmt(w)+'.'); return {state:st}; }
+  rnd = rnd || Math.random;
+  var c = {r:2+Math.floor(rnd()*13), s:SUITS[Math.floor(rnd()*4)]}, red = (c.s==='h' || c.s==='d'), won = (pick==='red')===red;
+  if(won){ s.stack += w; st.house = (st.house||0) - w; ib.paid = w*2; s.stats.best = Math.max(s.stats.best, ib.paid); markAction(st, i, 'Double +'+fmt(w*2), now); }
+  else { s.stack -= w; st.house = (st.house||0) + w; ib.paid = 0; markAction(st, i, 'Double lost', now); }
+  ib.dbl = {pick:pick, card:c, won:won, amt:w, at:now};
+  logMsg(st, seatName(st,i)+' risks '+fmt(w)+' on '+pick+', flips '+cardStr(c)+(won ? ' and doubles it to '+fmt(w*2)+'.' : ' and loses it.'));
+  return {state:st};
+}
 function ibNext(st, now){
   if(st.phase!=='reveal') return null;
   var from = st.ib ? st.ib.seat : -1;
@@ -1457,7 +1477,7 @@ function ibBotDecide(st, i, rnd){
 }
 
 return {
-  RAISE_CAP:RAISE_CAP, IB_SEATS:IB_SEATS, ibStart:ibStart, ibTurn:ibTurn, ibOdds:ibOdds, ibLegal:ibLegal, ibAct:ibAct, ibNext:ibNext, ibTimeout:ibTimeout, ibBotDecide:ibBotDecide, ibActive:ibActive,
+  RAISE_CAP:RAISE_CAP, IB_SEATS:IB_SEATS, ibStart:ibStart, ibTurn:ibTurn, ibOdds:ibOdds, ibLegal:ibLegal, ibAct:ibAct, ibNext:ibNext, ibTimeout:ibTimeout, ibDouble:ibDouble, ibDoubleOk:ibDoubleOk, ibBotDecide:ibBotDecide, ibActive:ibActive,
   PROS:PROS, proOf:proOf, SKILLS:SKILLS, SKILL_P:SKILL_P, prePct:prePct, equityVsRanges:equityVsRanges, drawOuts:drawOuts, outsHelp:outsHelp, readOf:readOf, skillOf:skillOf, pickSkill:pickSkill, cycleSkill:cycleSkill, normLevel:normLevel, randInt:randInt, rand:rand, bjBotMove:bjBotMove,
   SUITS:SUITS, SUIT_SYMBOL:SUIT_SYMBOL, RANK_LABEL:RANK_LABEL, CATS:CATS, BOT_STYLES:BOT_STYLES,
   POKER_SEATS:POKER_SEATS, BJ_SEATS:BJ_SEATS,

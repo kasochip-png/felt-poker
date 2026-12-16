@@ -111,6 +111,30 @@ function ibPost(mercy){
 var pm = ibPost(true), pn = ibPost(false); ok(pm!==null && pn!==null, 'mercy test tables started');
 ok(pm===null || pm===10, 'mercy rule: hitting a post costs the bet once ('+pm+')');
 ok(pn===null || pn===20, 'normal rule: hitting a post costs double ('+pn+')');
+// idea #81: In-Between double or nothing
+(function(){
+  function ibWin(opts){
+    var M = FE.freshRoom('inbetween','IB','h0','P0',Object.assign({startingStack:1000, ante:10}, opts||{}),0);
+    M.seats[1]=FE.newSeat({id:'h1',name:'P1',stack:1000}); FE.ibStart(M,0); if(!M.ib) return null;
+    M.phase='turn'; M.ib.outcome=null; M.ib.paid=0; M.ib.lo=C(4); M.ib.hi=C(10,'h'); M.deck.push(C(7,'d'));
+    FE.ibAct(M, M.ib.seat, 'bet', 20, 0); return M;
+  }
+  var W = ibWin({doubleUp:true}); ok(W && W.ib.outcome==='win' && W.ib.paid>0, 'double test: a win');
+  var i = W.ib.seat, w = W.ib.paid, st0 = W.seats[i].stack, h0 = W.house||0;
+  ok(FE.ibDoubleOk(W, i) && !FE.ibDoubleOk(W, 1-i), 'only the winner may double');
+  ok(FE.ibDouble(W, i, 'green', 0).error, 'a color other than red or black is refused');
+  FE.ibDouble(W, i, 'red', 0, function(){ return 0.3; });   // second draw picks suit index 1 = hearts
+  ok(W.ib.dbl.won && W.seats[i].stack===st0+w && W.ib.paid===w*2 && (W.house||0)===h0-w, 'red on a heart doubles the win');
+  ok(FE.ibDouble(W, i, 'red', 0).error, 'one flip per win');
+  var X = ibWin({doubleUp:true}), j = X.ib.seat, wx = X.ib.paid, sx = X.seats[j].stack;
+  FE.ibDouble(X, j, 'red', 0, function(){ return 0.9; });   // clubs
+  ok(!X.ib.dbl.won && X.seats[j].stack===sx-wx && X.ib.paid===0, 'red on a club loses the win, not the bet');
+  var Y = ibWin({doubleUp:true}), k = Y.ib.seat, sy = Y.seats[k].stack; FE.ibDouble(Y, k, 'keep', 0); ok(Y.seats[k].stack===sy && Y.ib.dbl.pick==='keep' && !FE.ibDoubleOk(Y, k), 'keep ends the offer');
+  var Z = ibWin({}); ok(!FE.ibDoubleOk(Z, Z.ib.seat), 'no double unless the host turns it on');
+  var Q = ibWin({doubleUp:true, comp:true}); ok(!FE.ibDoubleOk(Q, Q.ib.seat), 'no double on competitive tables');
+  var n = 0, won = 0; for(var r=0;r<20000;r++){ var R2 = ibWin({doubleUp:true}); if(!R2) continue; FE.ibDouble(R2, R2.ib.seat, r%2?'red':'black', 0); n++; if(R2.ib.dbl.won) won++; }
+  ok(Math.abs(won/n-0.5) < 0.02, 'double or nothing is a fair 50/50 ('+(won/n).toFixed(3)+')');
+})();
 // idea #17: the 7-2 game bounty
 function play72(on){
   var R = FE.freshRoom('poker','SD','h0','P0',{startingStack:1000, smallBlind:5, bigBlind:10, sevenDeuce:on},0);
