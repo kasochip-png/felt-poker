@@ -205,6 +205,26 @@ ok(pn===null || pn===20, 'normal rule: hitting a post costs double ('+pn+')');
   var c = run({bombEvery:5, comp:true, stakes:0, maxBuy:1000}, 20); ok(c.bombs===0, 'no bomb pots on competitive tables');
   var e = run({anteOnly:true}, 60); ok(e.antes>0 && e.firstLeft===e.antes, 'ante-only: no blinds, betting opens at zero ('+e.antes+')');
   var n = run({}, 10); ok(n.bombs===0, 'no bomb pots unless the host turns them on');
+  // idea #11: all-in or fold
+  (function(){
+    var st = FE.freshRoom('poker','AF','h',null,{startingStack:1000, smallBlind:5, bigBlind:10, botLevel:'mixed', botRebuy:false, aof:true, bombEvery:5, anteOnly:true},0), now=1, errs=0, limps=0, shoves=0, hands=0;
+    st.seats[0]=null; for(var i=0;i<5;i++) st.seats[i]=FE.makeBot(st,0,['beginner','regular','expert'][i%3]);
+    for(var h=0;h<150;h++){
+      st.seats.forEach(function(z){ if(z && z.stack<200){ z.stack = 1000; z.sittingOut = false; } });
+      var before = st.seats.reduce(function(a,z){ return a+(z?z.stack:0); },0);
+      if(FE.pokerStart(st, now++).error) break; hands++; ok(!st.bomb && st.currentBet===10, 'all-in or fold plays with blinds, no bomb or ante hands');
+      var g=0; while(st.phase==='hand'){ if(++g>400){ ok(false,'aof hand stuck'); break; } if(st.runout){ FE.runoutStep(st, now++); continue; }
+        var j=st.turnSeat, d=FE.botDecide(st,j), x=FE.pokerAct(st,j,d.type,d.amount,now++); if(x.error){ errs++; FE.pokerAct(st,j,'fold',0,now++); }
+        var z=st.seats[j]; if(d.type==='allin') shoves++; if(z && !z.folded && !z.allIn && z.bet>10 && st.bettingRound==='preflop' && !st.seats.some(function(y){ return y && y.allIn && y.bet>=z.bet; })) limps++; }
+      var after = st.seats.reduce(function(a,z){ return a+(z?z.stack:0); },0); ok(after===before, 'all-in or fold: chips conserved');
+    }
+    ok(errs===0, 'all-in or fold: bots only make legal moves ('+errs+' refused)');
+    ok(limps===0 && shoves>20, 'all-in or fold: nobody bets less than all-in ('+shoves+' shoves in '+hands+' hands)');
+    var A = FE.freshRoom('poker','AF2','h0','P0',{startingStack:1000, smallBlind:5, bigBlind:10, aof:true},0); A.seats[1]=FE.newSeat({id:'h1',name:'P1',stack:1000}); A.seats[2]=FE.newSeat({id:'h2',name:'P2',stack:1000}); FE.pokerStart(A,0);
+    var t0 = A.turnSeat; ok(FE.pokerAct(A, t0, 'call', 0, 1).error, 'all-in or fold: no limping');
+    FE.pokerAct(A, t0, 'raise', 30, 1); ok(A.seats[t0].allIn && A.currentBet===1000, 'all-in or fold: a raise becomes all-in');
+    var t1 = A.turnSeat, L1 = FE.legal(A, t1); ok(L1.canCall && L1.minTo===L1.maxTo, 'all-in or fold: you may call a shove');
+  })();
   // idea #13: cap-limit
   var st = FE.freshRoom('poker','CL','h',null,{startingStack:1000, smallBlind:5, bigBlind:10, botLevel:'mixed', botRebuy:false, capBB:20},0), now=1, maxIn=0, cappedHands=0;
   st.seats[0]=null; for(var i=0;i<4;i++) st.seats[i]=FE.makeBot(st,0,['beginner','regular','expert'][i%3]);
