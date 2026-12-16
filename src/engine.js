@@ -1382,6 +1382,8 @@ function bjSettle(st, now){
       if(bm) logMsg(st, seatName(st,i)+'’s Bust bonus pays '+bm+' to 1 (dealer busts with '+bn+' cards).');
     }
     if(net>0){ s.stats.won++; s.stats.best=Math.max(s.stats.best, net); }
+    // idea #92: winning rounds in a row (a push keeps the streak, a loss ends it)
+    s.stats.streak = net>0 ? (s.stats.streak||0)+1 : net<0 ? 0 : (s.stats.streak||0);
     summary.push({seat:i, net:net});
     logMsg(st, seatName(st,i)+(net>0?' wins '+fmt(net):net<0?' loses '+fmt(-net):' pushes')+'.');
   });

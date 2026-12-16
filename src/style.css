@@ -1496,3 +1496,7 @@ html.hidecards .seat.myseat .hole,html.hidecards .me .myhand{filter:blur(9px) br
 .pot.bomb .lbl{background:#7a1d12;color:#ffd9a0;border-color:#e0703a}
 .pollrow{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font-size:12.5px;padding:4px 8px;border-radius:10px;background:rgba(255,215,120,.12)}.pollrow .ibtn.on{outline:2px solid var(--gold2)}
 .rival{display:block;font-size:11px;color:var(--mut,#aab);margin-top:2px}.rival b.up{color:#7fe08a}.rival b.dn{color:#ff8a80}
+.seat.hot::before{content:'';position:absolute;left:50%;top:50%;width:120px;height:120px;transform:translate(-50%,-50%);border-radius:50%;background:radial-gradient(circle,rgba(255,170,40,.35),rgba(255,120,20,0) 65%);animation:hotpulse 1.6s ease-in-out infinite;pointer-events:none;z-index:-1}
+@keyframes hotpulse{0%,100%{opacity:.6;transform:translate(-50%,-50%) scale(.92)}50%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}}
+html.lite .seat.hot::before{animation:none}
+.hotbadge{position:absolute;left:50%;top:-14px;transform:translateX(-50%);font:800 10px/1 Inter,system-ui,sans-serif;color:#ffd27a;background:#2a1606;border:1px solid #ff9a2a;border-radius:9px;padding:3px 6px;white-space:nowrap;z-index:4}
