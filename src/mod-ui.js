@@ -11,6 +11,7 @@ function modPaint(){
     '<div class="mod-row"><button data-mod="look">Look up</button><button data-mod="give">Give chips</button><button data-mod="take">Take chips</button></div>'+
     '<div class="mod-row"><button data-mod="ban" class="mod-red">Ban</button><button data-mod="unban">Unban</button><button data-mod="remove" class="mod-red">Remove account</button></div>'+
     '<div class="mod-row"><button data-mod="reports">Reports &amp; ideas</button><button data-mod="online">Who’s online</button><button data-mod="fly" class="'+(MOD.fly?'mod-on':'')+'">Fly: '+(MOD.fly?'on':'off')+'</button></div>'+
+    '<div class="mod-row"><button data-mod="mails">Email list (download)</button></div>'+
     '<div class="mod-out" id="modOut">Fly: Space goes up, Shift goes down, and you pass through walls.</div></div>';
 }
 function modReports(r){
@@ -22,6 +23,10 @@ function modReports(r){
 function modOut(t){ var o = document.getElementById('modOut'); if(o) o.textContent = t; }
 function modAct(a){
   if(a==='x'){ MOD.open = false; modPaint(); return; }
+  if(a==='mails'){ modOut('…'); cCall('mail.export').then(function(r){
+    var blob = new Blob([r.csv], { type: 'text/csv' }), u = URL.createObjectURL(blob), l = document.createElement('a'), d = new Date();
+    l.href = u; l.download = 'felt-emails-'+d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')+'.csv'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(function(){ URL.revokeObjectURL(u); }, 5000);
+    modOut(r.count+' email'+(r.count===1?'':'s')+' on the list. Saved as '+l.download+'.'); }).catch(function(e){ modOut((e && e.message) || String(e)); }); return; }
   if(a==='reports'){ modOut('…'); cCall('mod', { act: 'reports' }).then(modReports).catch(function(e){ modOut((e && e.message) || String(e)); }); return; }
   if(a.indexOf('rv:')===0){ var q = a.split(':'); cCall('mod', { act: 'review', id: q[1], status: q[2] }).then(function(){ return cCall('mod', { act: 'reports' }); }).then(modReports).catch(function(e){ modOut(String(e && e.message || e)); }); return; }
   if(a.indexOf('see:')===0){ cCall('mod', { act: 'report', id: a.slice(4) }).then(function(r){ var w = document.createElement('div'); w.id = 'modShot'; w.setAttribute('data-mod', 'shotx');

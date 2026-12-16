@@ -2,6 +2,12 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.18 · If FELT moves, we'll email you (Dec 16, 2026)
+- Optional "If FELT moves" email list (server/mail.js, src/mail-ui.js). Players who choose to leave an email get the new link if the game is blocked or moves. Never needed to play.
+- Reminder: a card pops up (signed-in players on the floor only) at most twice a day, 4 h apart; Not now hides it for that visit; a "Get the new link" button sits next to Feedback. Runs until MAIL_PUSH_UNTIL (default Dec 18, 11 PM Central; 'off' stops it). Anyone on the list is never asked again (localStorage felt.mail.on, account stats.mailOn).
+- Saved in Postgres table felt_mail (email_key, email, name, at), or the bank file without DATABASE_URL. Only email, display name and signup time. Remove my email in the card and Menu → If FELT moves, email me.
+- Export: Moderator panel → Email list (download) saves felt-emails-DATE.csv. With ADMIN_KEY set: /signups.csv?key=ADMIN_KEY. Test: node e2e/mail.js URL OUT (server with ADMIN_BEFORE_MS in the future so a new Kason account is a moderator).
+
 ## v5.17 · Free chips and horse racing, one tap away (Dec 16, 2026)
 - casino-ui czEarn/czEarnHTML: new 'earn' sheet listing challenges, Grand Wheel, comeback quest, golden chips, Pass rewards, invites, arcade and horse racing, each row opens its place. Top bar 'Earn chips' button (.czbtn.earn), menu rows 'Earn free chips' and 'Bet on horse racing'.
 - #czRace HUD button above Go to opens the race screen (ngOpen('race')) from anywhere. goTo keys race/arcade added; Go-to list gains Horse racing, Arcade games, Axe throwing, Archery.

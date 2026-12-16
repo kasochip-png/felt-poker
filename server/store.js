@@ -47,6 +47,7 @@ function pgStore(url) {
       await q(`create table if not exists felt_kv(k text primary key, v jsonb not null)`);
       await q(`create table if not exists felt_escrow(code text not null, uid text not null, player_id text not null, amount bigint not null, at bigint not null, primary key(code, uid))`);
       await q(`create table if not exists felt_bugs(id bigserial primary key, at bigint not null, data jsonb not null)`);
+      await q(`create table if not exists felt_mail(email_key text primary key, email text not null, name text not null default '', at bigint not null)`);
       await q(`create table if not exists felt_kv(k text primary key, v jsonb not null)`);
     },
     // small shared values (the slots megapot)
@@ -54,6 +55,12 @@ function pgStore(url) {
     async kvSet(k, v) { await q('insert into felt_kv(k, v) values($1, $2::jsonb) on conflict (k) do update set v = excluded.v', [k, JSON.stringify(v)]); },
     async bug(rec) { await q('insert into felt_bugs(at,data) values($1,$2)', [rec.at, rec]); },
     async bugs(n) { const r = await q('select data from felt_bugs order by id desc limit $1', [n]); return r.rows.map(x => x.data); },
+    // "if FELT moves" email list: email, display name, signup time only
+    async mailAdd(k, email, name, at) { await q('insert into felt_mail(email_key,email,name,at) values($1,$2,$3,$4) on conflict (email_key) do update set email=excluded.email, name=excluded.name', [k, email, name || '', at]); },
+    async mailDel(k) { await q('delete from felt_mail where email_key=$1', [k]); },
+    async mailHas(k) { const r = await q('select 1 from felt_mail where email_key=$1', [k]); return r.rows.length > 0; },
+    async mailCount() { const r = await q('select count(*)::int n from felt_mail'); return r.rows[0].n; },
+    async mailAll() { const r = await q('select email, name, at from felt_mail order by at'); return r.rows.map(x => ({ email: x.email, name: x.name, at: Number(x.at) })); },
     async create(name, pin) {
       const id = newId(), t = Date.now();
       try {
@@ -148,6 +155,11 @@ function fileStore(file) {
     async kvSet(k, v) { D.kv = D.kv || {}; D.kv[k] = v; save(); },
     async bug(rec) { (D.bugs = D.bugs || []).push(rec); if (D.bugs.length > 500) D.bugs.splice(0, D.bugs.length - 500); save(); },
     async bugs(n) { return (D.bugs || []).slice(-n).reverse(); },
+    async mailAdd(k, email, name, at) { D.mail = D.mail || {}; const o = D.mail[k]; D.mail[k] = { email, name: name || '', at: o ? o.at : at }; save(); },
+    async mailDel(k) { if (D.mail && D.mail[k]) { delete D.mail[k]; save(); } },
+    async mailHas(k) { return !!(D.mail && D.mail[k]); },
+    async mailCount() { return Object.keys(D.mail || {}).length; },
+    async mailAll() { return Object.values(D.mail || {}).sort((a, b) => a.at - b.at).map(x => ({ email: x.email, name: x.name, at: x.at })); },
     async create(name, pin) {
       if (Object.values(D.players).some(p => p.name_key === keyOf(name))) return { error: 'taken' };
       const p = { id: newId(), name, name_key: keyOf(name), pin_hash: hashPin(pin), bank: NEW_BANK, created_at: Date.now(), last_spin: 0, stats: {} };

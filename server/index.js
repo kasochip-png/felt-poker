@@ -66,6 +66,13 @@ app.get('/bugs/img', async (req, res) => {
   if (!ok || !COMP) return res.status(404).send('Not found');
   try { const d = await COMP.bugImg(String(req.query.id || ''), +req.query.n || 0); const m = d && /^data:(image\/[a-z]+);base64,(.*)$/.exec(d); if (!m) return res.status(404).send('Not found'); res.set('Content-Type', m[1]).send(Buffer.from(m[2], 'base64')); } catch (e) { res.status(500).send('error'); }
 });
+// the "if FELT moves" email list as a spreadsheet: /signups.csv?key=ADMIN_KEY (404 unless ADMIN_KEY is set)
+app.get('/signups.csv', async (req, res) => {
+  const want = process.env.ADMIN_KEY, got = String(req.query.key || '');
+  const ok = want && got.length === want.length && require('crypto').timingSafeEqual(Buffer.from(got), Buffer.from(want));
+  if (!ok || !COMP) return res.status(404).send('Not found');
+  try { res.set({ 'Cache-Control': 'no-store', 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="felt-emails.csv"' }).send(await COMP.mailCsv()); } catch (e) { res.status(500).send('error'); }
+});
 app.get('/stats', (req, res) => {
   const rooms = [...docs.keys()].filter(k => /^rooms\/[A-Z0-9]+$/.test(k)).length;
   res.json({ online: io.engine.clientsCount, peak: stats.peak, rooms, connects: stats.connects, writes: stats.writes, upMinutes: Math.round((Date.now() - stats.started) / 60000) });
