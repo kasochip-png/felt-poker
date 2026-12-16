@@ -402,7 +402,7 @@ function czBack(){
   czRender();
 }
 // cRenderModal calls this when a modal closes while the casino is showing
-function czModalClosed(){ if(RLT.d3){ var Cx = window.FELT_CASINO; if(Cx && Cx.chips) Cx.chips.close(); if(Cx && Cx.rlFocus) Cx.rlFocus(false); } RLT.d3 = false; RLT.dock = false; if(czIsOn() && !CZ.sheet){ var C = window.FELT_CASINO; if(C) C.goHome(); czHint(); } }
+function czModalClosed(){ if(CRP.d3){ var Cr = window.FELT_CASINO; if(Cr && Cr.crFocus) Cr.crFocus(false); CRP.d3 = false; } if(RLT.d3){ var Cx = window.FELT_CASINO; if(Cx && Cx.chips) Cx.chips.close(); if(Cx && Cx.rlFocus) Cx.rlFocus(false); } RLT.d3 = false; RLT.dock = false; if(czIsOn() && !CZ.sheet){ var C = window.FELT_CASINO; if(C) C.goHome(); czHint(); } }
 function czClassic(){ CZ.sheet=null; L.view='home'; var C = window.FELT_CASINO; if(C) C.unmount(); clearTimeout(CZ.liveT); renderLanding(); window.scrollTo(0,0); }
 function czShop(){ CZ.sheet='shop'; CZ.preview = JSON.parse(JSON.stringify(CP.me.look||{})); var C = window.FELT_CASINO; if(C) C.focusShop(true); czRender(); }
 
@@ -962,7 +962,43 @@ function crSpot(k, label, sub, cls){
   var a = crAmt(k), st = crState(), lock = (k==='pass'||k==='dont') && st.p;
   return '<button class="crx '+(cls||'')+(lock?' lock':'')+'" data-cr="'+k+'"'+(CRP.rolling||lock?' disabled':'')+'><b>'+label+'</b>'+(sub?'<small>'+sub+'</small>':'')+(a?rlChip(a):'')+'</button>';
 }
+var CR3_KEYS = ['pass','dont','field','place6','place8','any7','craps','hard4','hard6','hard8','hard10'];
+function cr3dBet(key, v){
+  if(CRP.rolling || CRP.resolving) return false;
+  var st = crState();
+  if(v>0 && (key==='pass'||key==='dont') && st.p){ toast('Pass and Don’t Pass go down before the point is set.'); return false; }
+  if(v>0 && crPending() + v > crBank()){ toast('Not enough chips for that.'); return false; }
+  var nx = (CRP.bets[key]||0) + v;
+  if(nx < 0){ toast('That bet stays up until it wins or loses.'); return false; }
+  if(nx) CRP.bets[key] = nx; else delete CRP.bets[key];
+  CRP.res = null; CP.err=''; sound('chip'); CRP.from3d = true; cRenderModal(); CRP.from3d = false; return true;
+}
+function cr3dSync(){
+  var C = window.FELT_CASINO; if(!CRP.d3 || !C || !C.chips || !C.chips.on || C.chips.game!=='craps') return;
+  if(!C.chips.busy) C.chips.stacks(Math.max(0, crBank() - crPending()));
+  if(!CRP.from3d && !CRP.rolling && !CRP.resolving){ var b = {}; CR3_KEYS.forEach(function(k){ var a = crAmt(k); if(a) b[k] = a; }); C.chips.bets(b); }
+}
+function cr3dHTML(err){
+  var st = crState(), res = CRP.res, bank = crBank(), pend = crPending(), up = FELT_CRAPS.onTable(st);
+  var h = '<i class="rldock rl3d"></i><div class="rl3top"><h3>Craps</h3><span class="dim">'+(st.p?'The point is <b>'+st.p+'</b>':'Come-out roll')+'</span></div>'+err;
+  h += '<div class="crtop"><div class="crtray'+(CRP.rolling?' rolling':'')+'">'+crDie(CRP.d[0],0)+crDie(CRP.d[1],1)+'</div><div class="crinfo">';
+  if(CRP.rolling) h += '<div class="hint">Dice are out</div>';
+  else if(res) h += '<div class="crsum">'+res.sum+'</div><div class="'+(res.back?'cgold':'dim')+'">'+esc(res.msg)+(res.back?' · back '+fmt(res.back):'')+'</div>';
+  else h += '<div class="hint"><b>Drag chips</b> onto the Pass Line, the Field, Six, Eight or the center bets. Tap a stack to pick a chip, then tap a spot.</div>';
+  h += '</div></div>';
+  if(CRP.last.length) h += '<div class="rllast crlast">'+CRP.last.slice(0,8).map(function(n){ return '<i class="'+(n===7?'c-r':'c-k')+'">'+n+'</i>'; }).join('')+'</div>';
+  h += '<div class="rl3bet"><span>New bets <b>'+fmt(pend)+'</b>'+(up?' · riding <b>'+fmt(up)+'</b>':'')+'</span><span>Bank <b>'+fmt(bank - pend)+'</b></span></div>';
+  h += '<div class="cbtns"><button class="btn gold" data-c="crroll"'+(CRP.rolling||CRP.resolving||(!pend&&!up)||pend>bank?' disabled':'')+'>'+(pend?'Roll · '+fmt(pend):up?'Roll':'Place a bet')+'</button><button class="btn ghost" data-c="crclear"'+(CRP.rolling||!pend?' disabled':'')+'>Clear</button></div>';
+  h += '<button class="rl3board" data-c="crboard">'+(CRP.board?'Hide the extra bets':'More bets: Yo, Horn, C & E')+'</button>';
+  if(CRP.board){
+    h += '<div class="crprops">'+crSpot('yo','YO 11','15 to 1','crprop')+crSpot('horn','HORN','2 · 3 · 11 · 12','crprop')+crSpot('ce','C & E','craps 3:1 · 11 7:1','crprop')+'</div>';
+    h += '<div class="rlchips">'+[10,25,100,500,1000,5000,25000].map(function(v){ return '<button class="rlpick'+(CRP.chip===v?' on':'')+'" data-crchip="'+v+'"'+(v>bank?' disabled':'')+'>'+rlChip(v)+'</button>'; }).join('')+'</div>';
+    h += oddsBar(ODDS.craps, ['1.4%','pass line']);
+  }
+  return h;
+}
 function crHTML(err){
+  if(CRP.d3){ setTimeout(cr3dSync, 0); return cr3dHTML(err); }
   var st = crState(), res = CRP.res;
   var h = '<h3>Craps'+(CRP.fun?' <small class="dim">· fun chips</small>':'')+'</h3>'+err;
   h += '<div class="crtop"><div class="crtray'+(CRP.rolling?' rolling':'')+'">'+crDie(CRP.d[0],0)+crDie(CRP.d[1],1)+'</div><div class="crinfo">';
@@ -988,7 +1024,9 @@ function crHTML(err){
   return h;
 }
 function crOpen(fun){
-  CRP.fun = !!fun; CRP.res = null; CRP.bets = {}; CRP.rolling = false; CP.err=''; CP.modal='craps'; cRenderModal();
+  CRP.fun = !!fun; CRP.res = null; CRP.bets = {}; CRP.rolling = false; CRP.board = false; CP.err='';
+  var C3 = window.FELT_CASINO; CRP.d3 = !fun && !!(C3 && C3.crFocus && C3.crFocus(true) && C3.crChips({onBet: cr3dBet, sound: sound}));
+  CP.modal='craps'; cRenderModal();
   if(!fun) cCall('comp.craps', {peek:true}).then(function(r){ if(r && r.state){ CRP.st = r.state; if(CP.modal==='craps') cRenderModal(); } }).catch(function(){});
 }
 function crMsg(before, r){
@@ -1028,6 +1066,14 @@ function crRoll(){
       var kt = 0; for(var k in keep) kt += keep[k]; CRP.bets = kt <= (CRP.fun ? funBank() : res.bank) ? keep : {};
       if(!CRP.fun && CP.me) CP.me.player.bank = res.bank;
       if(res.back){ sound('win'); if(res.back - res.bet >= 3500 && typeof cinema==='function') cinema('Craps', res.sum+' · +'+fmt(res.back), res.back - res.bet >= 10000 ? 3 : 2); } else if(res.sum===7 && before.p) sound('lose');
+      var C3 = window.FELT_CASINO;
+      if(CRP.d3 && C3 && C3.chips && C3.chips.on){
+        // sweep the losers and pay the winners on the real layout, then redraw what rides
+        var st0 = FELT_CRAPS.clean(before); FELT_CRAPS.LINE.forEach(function(k){ st0[k] += bets[k]||0; });
+        var one0 = {}; FELT_CRAPS.ONE.forEach(function(k){ one0[k] = bets[k]||0; });
+        var pay = {}; (FELT_CRAPS.roll(st0, one0, res.d).lines||[]).forEach(function(l){ if(l.stay || CR3_KEYS.indexOf(l.k)<0) return; pay[l.k] = l.won >= 0 ? l.amt + l.won : 0; });
+        if(Object.keys(pay).length){ CRP.resolving = true; var fin = function(){ CRP.resolving = false; cRenderModal(); }; C3.chips.resolve(pay, 0, true).then(fin, fin); }
+      }
       cRenderModal(); if(!CRP.fun) cCall('comp.me').then(cGotMe).catch(function(){});
     }, dur + 80);
   }).catch(function(e){ CRP.rolling=false; CP.err=(e&&e.message)||'Couldn’t roll.'; cRenderModal(); });
@@ -1062,7 +1108,7 @@ function whatsNewHTML(){
 var CZ_V5 = Date.now() >= Date.parse('2026-12-14T06:00:00Z') || /[?&]v5=1/.test(location.search);
 var CZ_VER = CZ_V5 ? '5.12' : '4.11';
 var CZ_UPDATES = [
-  ['5.12','Dec 16, 2026','Blackjack, Hold’em and In-Between with real chips',['At a blackjack table your chips now sit in front of you as 3D stacks. Drag a chip into your betting circle to bet, or tap a stack and then tap the circle. Grab a chip out of the circle to take it back.','In Hold’em your stack sits along the rail. On your turn, push chips forward onto the felt to size your bet or raise, then press Bet or Raise and they slide into the pot.','In-Between works the same way: push chips toward the cards to size your bet. Win and the dealer pays you right beside it. Side seats now face the table properly.','Your bet stays on the felt in front of you while the hand plays out.']],
+  ['5.12','Dec 16, 2026','Every table game with real chips',['At a blackjack table your chips now sit in front of you as 3D stacks. Drag a chip into your betting circle to bet, or tap a stack and then tap the circle. Grab a chip out of the circle to take it back.','In Hold’em your stack sits along the rail. On your turn, push chips forward onto the felt to size your bet or raise, then press Bet or Raise and they slide into the pot.','In-Between works the same way: push chips toward the cards to size your bet. Win and the dealer pays you right beside it. Side seats now face the table properly.','Craps too: walk up to the craps table and the camera leans over the layout. Your stacks sit on the rail. Drag chips onto the Pass Line, the Field, Six, Eight, the hardways or the center bets, roll, and watch the dealer sweep or pay each bet. Yo, Horn and C & E are under More bets.','Your bet stays on the felt in front of you while the hand plays out.']],
   ['5.11','Dec 16, 2026','Roulette with real chips',['Roulette is played on the table now, not in a menu. Sit down and your chips are stacked in front of you by value. Grab a chip and drag it onto a number or a box on the felt, or tap a stack and then tap a spot. Grab a chip off the felt to take it back.','When the ball lands, the dealer sweeps the losing chips away, pays the winners right next to your bet, and slides everything back to your stacks.','Dozens, columns and the odds are one tap away under More bets.']],
   ['5.10','Dec 16, 2026','Make your character',['A free character creator: Menu → Your character (or the Create tab in the Boutique). Pick a skin color, body shape, hairstyle and hair color, eyes, brows, a top, pants and shoes. Everything there is free.','Your character turns and faces the way you walk, backwards and sideways too, instead of sliding backwards while facing forward.']],
   ['5.9','Dec 16, 2026','Earn your stack',['New accounts now start with 0 chips. Everyone earns their first stack, so making a new account gets you nothing.','How to get chips with none: daily challenges (6,000 to 10,000 each, Menu → Daily challenges), the comeback quest (3 rounds of darts, axes or archery upstairs pay 2,500), golden chips hidden on the floor, and the free Grand Wheel spin. Then take your stack to the tables.','Players who already have an account keep their chips.']],

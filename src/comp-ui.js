@@ -157,6 +157,7 @@ document.addEventListener('click', function(e){
   if(c==='spin'){ cSpin(); return; }
   if(c==='rlspin'){ rlSpin(); return; }
   if(c==='crroll'){ crRoll(); return; }
+  if(c==='crboard'){ CRP.board = !CRP.board; cRenderModal(); return; }
   if(c==='crclear'){ CRP.bets={}; CP.err=''; cRenderModal(); return; }
   if(c==='funcraps'){ crOpen(true); return; }
   if(c==='gopen'){ giftOpen(+t.getAttribute('data-i')); return; }

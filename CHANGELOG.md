@@ -2,7 +2,8 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
-## v5.12 · Blackjack, Hold'em and In-Between with real chips (Dec 16, 2026)
+## v5.12 · Every table game with real chips (Dec 16, 2026)
+- Craps: casino.js crFocus/crChips3D (camera over the near half of the layout; cells mapped from the 2048x920 layout canvas; stacks on the padded rail via home.y), casino-ui cr3dBet/cr3dSync/cr3dHTML slim panel, per-bet sweep/pay from FELT_CRAPS.roll lines (tbResolve(pay, ms, only) leaves riding bets). Hardway pay labels on the printed layout fixed (6/8 pay 9 to 1, 4/10 pay 7 to 1). Test: node e2e/crchips3d.js.
 - In-Between: casino.js ibChips3D + ui.js I3/ib3dBet/ib3dSync (pushed chips set IBB.amt; win pays beside the bet, loss/post sweeps). Seated camera now turns to face the table (bd.y0 yaw) so off-center seats (In-Between) no longer look past the table. Test: node e2e/ibchips3d.js.
 - casino.js pokerChips3D + ui.js P3/pk3dBet/pk3dSync: your poker stack as 3D chips along the rail; on your turn chips pushed onto the betting line set L.raise (slider and Raise button follow); after the action they sweep into the pot (or come back). Test: node e2e/pkchips3d.js (NEW_BANK=10000).
 - casino.js bjChips3D: TB chips on the blackjack table (bet circle cell at your seat angle, home stacks flanking it, chip height 1.052 on the rail-level felt). ui.js BJ3 state: drag sets your bet through bjSetBet during betting; HTML bet spot hidden for you. chips3d.js document capture-phase pointer handling so stage overlays don't block drags; look-around drag still works. Test: node e2e/bjchips3d.js (server NEW_BANK=10000).

@@ -1447,3 +1447,8 @@ html.grabbing,html.grabbing *{cursor:grabbing!important;user-select:none}
 .rl3bet{display:flex;justify-content:space-between;font-size:13px;padding:8px 10px;border-radius:10px;background:#ffffff0c;margin-bottom:8px}
 .rl3board{display:block;width:100%;margin-top:8px;background:none;border:0;color:#cfc6b4;text-decoration:underline;font-size:12px;cursor:pointer}
 .modal.m-roulette:has(.rl3d) .rlboard{margin-top:8px}
+
+/* craps at the rail with 3D chips: same slim docked card as roulette */
+.modal.m-craps:has(.rl3d){pointer-events:none;background:none!important;backdrop-filter:none;-webkit-backdrop-filter:none;animation:none;justify-content:flex-end;align-items:flex-start}
+.modal.m-craps:has(.rl3d) .box{pointer-events:auto;width:min(330px,34vw)!important;max-width:min(330px,34vw)!important;margin:12px 12px 0 0;padding:14px 16px;max-height:calc(100vh - 24px);overflow:auto;background:rgba(14,12,10,.9)}
+.modal.m-craps:has(.rl3d) .crtop{grid-template-columns:auto 1fr}

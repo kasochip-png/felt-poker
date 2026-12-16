@@ -72,7 +72,7 @@ function tbStacks(avail) {
   if (dens.length && !dens.some(d => d[0] === TB.sel)) TB.sel = dens[Math.min(1, dens.length - 1)][0];
   dens.forEach((d, i) => {
     const v = d[0], n = Math.max(1, Math.min(14, Math.floor(TB.avail / v))), grp = new THREE.Group(), hp = H.at ? H.at(i, dens.length) : { x: H.x + i * H.dx, z: H.z }, x = hp.x;
-    grp.position.copy(tbW(hp.x, TB.y, hp.z)); grp.quaternion.setFromRotationMatrix(TB.P);
+    grp.position.copy(tbW(hp.x, H.y != null ? H.y : TB.y, hp.z)); grp.quaternion.setFromRotationMatrix(TB.P);
     for (let k = 0; k < n; k++) { const c = tbChip(v); c.position.set((Math.random() - 0.5) * 0.008, TB_H / 2 + k * TB_H, (Math.random() - 0.5) * 0.008); c.rotation.y = Math.random() * 6; grp.add(c); }
     // an invisible, easy-to-grab handle around the stack
     const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, Math.max(0.15, n * TB_H + 0.05), 10), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = n * TB_H / 2; hit.userData.stack = v; grp.add(hit);
@@ -153,12 +153,14 @@ function tbBet(key, v) {
 }
 function tbGlow(c) { if (!TB.hl) return; if (!c) { if (TB.hl.visible) { TB.hl.visible = false; needs = true; } return; } TB.hl.visible = true; TB.hl.position.copy(tbW(c.cx, TB.y + 0.004, c.cz)); TB.hl.scale.set(c.x1 - c.x0, c.z1 - c.z0, 1); TB.hl.quaternion.setFromRotationMatrix(TB.P).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0))); needs = true; }
 // ---- the result: sweep the losers, pay the winners, everything comes home ----
-function tbResolve(pay, ms) {
+function tbResolve(pay, ms, only) {
+  // only: leave bets that aren't named in pay where they are (craps bets that ride)
   // pay: { key: amount returned (stake + winnings), 0 for a losing bet }
   return new Promise(res => {
-    if (!TB.on) return res(); TB.busy = true; const D = tbW(TB.dealer.x, TB.dealer.y, TB.dealer.z), hm = TB.home.at ? TB.home.at(2, 6) : { x: TB.home.x + 1, z: TB.home.z }, home = tbW(hm.x, TB.y + 0.05, hm.z);
+    if (!TB.on) return res(); TB.busy = true; const D = tbW(TB.dealer.x, TB.dealer.y, TB.dealer.z), hm = TB.home.at ? TB.home.at(2, 6) : { x: TB.home.x + 1, z: TB.home.z }, home = tbW(hm.x, (TB.home.y != null ? TB.home.y : TB.y) + 0.05, hm.z);
     let wait = 0;
     for (const k in TB.betObjs) {
+      if (only && !(k in pay)) continue;
       const list = TB.betObjs[k], back = pay[k] || 0;
       if (!back) list.forEach((m, i) => setTimeout(() => tbFly(m, D.clone().add(new THREE.Vector3((Math.random() - .5) * 0.3, 0, (Math.random() - .5) * 0.3)), 650, 0.12, () => TB.g && TB.g.remove(m)), i * 30));
       else {
@@ -169,7 +171,7 @@ function tbResolve(pay, ms) {
     }
     setTimeout(() => {
       for (const k in TB.betObjs) if (pay[k]) TB.betObjs[k].forEach((m, i) => setTimeout(() => tbFly(m, home.clone().add(new THREE.Vector3((Math.random() - .5) * 0.5, 0, 0)), 600, 0.25, () => TB.g && TB.g.remove(m)), i * 25));
-      setTimeout(() => { TB.betObjs = {}; TB.bets = {}; TB.busy = false; res(); }, 900);
+      setTimeout(() => { if (only) { for (const k in pay) { delete TB.betObjs[k]; delete TB.bets[k]; } } else { TB.betObjs = {}; TB.bets = {}; } TB.busy = false; res(); }, 900);
     }, wait + 500);
   });
 }
