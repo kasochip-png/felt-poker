@@ -7,6 +7,7 @@ const FE = require('../src/engine.js');
 const SHOP = require('../src/shop.js');
 const CRAPS = require('../src/craps.js');
 const WAR = require('../src/war.js');
+const UTH = require('../src/uth.js');
 const LIR = require('../src/letitride.js');
 const TCP = require('../src/tcp.js');
 const REDDOG = require('../src/reddog.js');
@@ -926,6 +927,32 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       bank = await store.add(h.pid, s.back);
       if (s.back - riding * h.bet >= JACKPOT_RL) { const p = await store.get(socket.pid); if (p) jackpot(socket, { name: p.name, game: 'lir', what: s.name + ' at Let It Ride', win: s.back }); }
       cb && cb(Object.assign(lrView(h), { board: h.board, step: 3, done: true, name: s.name, mult: s.mult, riding, back: s.back, bank }));
+    }));
+    // Ultimate Texas Hold'em (idea #9): check or Play 4x/3x preflop, 2x on the flop, 1x or fold on the river
+    let lastUt = 0, ut = null;
+    const utBoard = h => h.step === 0 ? [] : h.step === 1 ? h.board.slice(0, 3) : h.board;
+    const utEnd = async (h, play) => { ut = null; const r = UTH.settle(h, h.ante, h.trips, play); const bank = await store.add(h.pid, r.back); return Object.assign(r, { ante: h.ante, trips: h.trips, play, done: true, bank }); };
+    socket.on('disconnect', () => { if (ut) { const h = ut; ut = null; store.add(h.pid, -h.ante).then(b => utEnd(h, b != null ? h.ante : 0)).catch(() => {}); } });
+    socket.on('comp.uth', wrapP(async (m, cb) => {
+      if (t - lastUt < 400) return fail(cb, 'One at a time.'); lastUt = t;
+      if (act === 'deal') {
+        if (ut) return fail(cb, 'Finish this hand first.');
+        const ante = UTH.BETS.includes(+(m && m.ante)) ? +m.ante : 0; if (!ante) return fail(cb, 'Pick an ante.');
+        const trips = +m.trips ? (UTH.BETS.includes(+m.trips) ? +m.trips : -1) : 0; if (trips < 0) return fail(cb, 'Pick a Trips bet or none.');
+        const b0 = await store.add(socket.pid, -(2 * ante + trips)); if (b0 == null) return fail(cb, 'Not enough chips for the Ante, Blind' + (trips ? ' and Trips.' : '.'));
+        const d = UTH.deal(n => crypto.randomInt(0, n)); ut = { pid: socket.pid, ante, trips, you: d.you, dealer: d.dealer, board: d.board, step: 0 };
+        return cb && cb({ you: d.you, board: [], step: 0, ante, trips, bank: b0 });
+      }
+      if (!ut) return fail(cb, 'Deal a hand first.');
+      const h = ut;
+      if (act === 'check') { if (h.step >= 2) return fail(cb, 'On the river you play or fold.'); h.step++; return cb && cb({ you: h.you, board: utBoard(h), step: h.step, ante: h.ante, trips: h.trips, bank: (await store.get(socket.pid)).bank }); }
+      if (act === 'fold') { if (h.step < 2) return fail(cb, 'You can only fold on the river.'); const r = await utEnd(h, 0); return cb && cb(r); }
+      const x = act === 'play4' && h.step === 0 ? 4 : act === 'play3' && h.step === 0 ? 3 : act === 'play2' && h.step === 1 ? 2 : act === 'play1' && h.step === 2 ? 1 : 0;
+      if (!x) return fail(cb, 'That move isn’t open now.');
+      const b1 = await store.add(h.pid, -x * h.ante); if (b1 == null) return fail(cb, 'You need ' + (x * h.ante) + ' more chips to play that.' + (h.step < 2 ? ' You can check instead.' : ' You can fold instead.'));
+      const r = await utEnd(h, x * h.ante);
+      if (r.back - r.staked >= JACKPOT_RL) { const p = await store.get(socket.pid); if (p) jackpot(socket, { name: p.name, game: 'uth', what: r.yourHand + ' at Ultimate Hold’em', win: r.back }); }
+      cb && cb(r);
     }));
     socket.on('comp.craps', wrapP(async (m, cb) => {
       const p0 = await store.get(socket.pid), st0 = (p0 && p0.stats) || {}, cs = CRAPS.clean(st0.craps);

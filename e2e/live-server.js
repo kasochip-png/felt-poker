@@ -74,6 +74,11 @@ function sio() {
     await sleep(450); let lr1 = await b.call('comp.lir', { act: 'deal', bet: 10 }); ok(lr1 && lr1.you.length === 3 && lr1.board.length === 0 && lr1.up.join() === 'true,true,true', 'Let It Ride deals three and hides the shared cards');
     await sleep(450); r = await b.call('comp.lir', { act: 'pull' }); ok(r && r.step === 2 && r.board.length === 1 && r.up[0] === false && r.bank === lr1.bank + 10, 'pulling bet 1 gives it back and shows a shared card');
     await sleep(450); r = await b.call('comp.lir', { act: 'ride' }); ok(r && r.done && r.board.length === 2 && r.riding === 2 && r.bank === lr1.bank + 10 + r.back && r.back === (r.mult ? 2 * 10 * (r.mult + 1) : 0), 'riding bets 2 and 3 settle by the pay table: ' + JSON.stringify(r && { n: r.name, back: r.back }));
+    await sleep(450); let ut1 = await b.call('comp.uth', { act: 'deal', ante: 10 }); ok(ut1 && ut1.you.length === 2 && ut1.board.length === 0 && !ut1.dealer, 'Ultimate Hold\'em deals two and hides the dealer');
+    await sleep(450); r = await b.call('comp.uth', { act: 'fold' }); ok(r && r.error, 'no folding before the river');
+    await sleep(450); r = await b.call('comp.uth', { act: 'check' }); ok(r && r.step === 1 && r.board.length === 3, 'check shows the flop');
+    await sleep(450); r = await b.call('comp.uth', { act: 'play4' }); ok(r && r.error, '4x is only before the flop');
+    await sleep(450); r = await b.call('comp.uth', { act: 'play2' }); ok(r && r.done && r.board.length === 5 && r.dealer.length === 2 && r.bank === ut1.bank - 20 + r.back, 'Play 2x settles the hand: ' + JSON.stringify(r && { o: r.outcome, back: r.back }));
     b.close(); g.close();
     a.close();
   } catch (e) { ok(false, 'threw ' + e.message); }

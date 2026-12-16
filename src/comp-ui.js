@@ -158,6 +158,14 @@ document.addEventListener('click', function(e){
   if(c==='tcdeal'){ tcGo('deal'); return; }
   if(c==='tcplay'){ tcGo('play'); return; }
   if(c==='tcfold'){ tcGo('fold'); return; }
+  if(c==='uth'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; CP.err=''; if(UT.h && UT.h.done) UT.h=null; CP.modal='uth'; cRenderModal(); return; }
+  if(c==='utdeal'){ utGo('deal'); return; }
+  if(c==='utp4'){ utGo('play4'); return; }
+  if(c==='utp3'){ utGo('play3'); return; }
+  if(c==='utp2'){ utGo('play2'); return; }
+  if(c==='utp1'){ utGo('play1'); return; }
+  if(c==='utck'){ utGo('check'); return; }
+  if(c==='utfold'){ utGo('fold'); return; }
   if(c==='lir'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; CP.err=''; if(LR.h && LR.h.done) LR.h=null; CP.modal='lir'; cRenderModal(); return; }
   if(c==='lrdeal'){ lrGo('deal'); return; }
   if(c==='lrride'){ lrGo('ride'); return; }
@@ -343,6 +351,8 @@ function cRenderModal(){
     h += cardGamesHTML(err);
   } else if(m==='tcp'){
     h += tcpHTML(err);
+  } else if(m==='uth'){
+    h += uthHTML(err);
   } else if(m==='lir'){
     h += lirHTML(err);
   } else if(m==='war'){

@@ -1691,7 +1691,7 @@ var WR = { bet:10, res:null, busy:false, tie:false };
 var WR_BETS = [10,25,50,100,250,500,1000];
 function wrCard(r, salt){ if(!r) return card(null, {size:'lg'}); var su = 'shdc'[(r*7 + (salt||0)) % 4]; return card({r:r, s:su}, {size:'lg'}); }
 /* ---------- Card games hub: the quick bank-chip card games ported from the Dec 15 batch ---------- */
-var CG_LIST = [['war','Casino War','Your card against the dealer’s. High card wins'],['reddog','Red Dog','Will the third card land between the first two?'],['tcp','Three Card Poker','Beat the dealer’s three cards, plus the Pair Plus side bet'],['lir','Let It Ride','Three bets on one poker hand. Pull two back or let them ride']];
+var CG_LIST = [['war','Casino War','Your card against the dealer’s. High card wins'],['reddog','Red Dog','Will the third card land between the first two?'],['tcp','Three Card Poker','Beat the dealer’s three cards, plus the Pair Plus side bet'],['lir','Let It Ride','Three bets on one poker hand. Pull two back or let them ride'],['uth','Ultimate Texas Hold’em','Hold’em against the dealer, with the Trips side bet']];
 function cardGamesHTML(err){
   var h = '<h3>Card games</h3><p class="hint">Quick hands against the dealer with chips from your bank. Each one shows what it pays before you bet.</p>'+(err||'');
   h += '<div class="lx-list">'+CG_LIST.map(function(g){ return lxRow('data-c="'+g[0]+'"', ICO.cards, g[1], g[2]); }).join('')+'</div>';
@@ -1809,6 +1809,45 @@ function tcGo(act){
   if(!e.target.closest || TC.busy) return;
   var t = e.target.closest('[data-tcante]'); if(t){ TC.ante = +t.getAttribute('data-tcante'); cRenderModal(); return; }
   t = e.target.closest('[data-tcpp]'); if(t){ TC.pp = +t.getAttribute('data-tcpp'); cRenderModal(); }
+});
+
+/* ---------- Ultimate Texas Hold'em (idea #9) ---------- */
+var UT = { ante:10, trips:0, h:null, busy:false };
+function utRow(cs, n){ var h = ''; for(var i=0;i<n;i++) h += cs && cs[i] ? card(cs[i],{size:'md'}) : card(null,{size:'md',down:true}); return '<div class="tccards">'+h+'</div>'; }
+function uthHTML(err){
+  var bank = CP.me ? CP.me.player.bank : 0, H = UT.h, BETS = window.FELT_UTH ? FELT_UTH.BETS : [10,25,50,100,250];
+  var h = '<h3>Ultimate Texas Hold’em</h3><p class="hint">Your two cards against the dealer’s, five shared. Play big early, or check and wait.</p>'+err;
+  h += '<div class="tcrow"><div><small>Dealer'+(H&&H.done?' · '+esc(H.dealerHand)+(H.opens?'':' (doesn’t open)'):'')+'</small>'+utRow(H&&H.done?H.dealer:null,2)+'</div>';
+  h += '<div><small>Board</small>'+utRow(H?H.board:null,5)+'</div>';
+  h += '<div><small>You'+(H&&H.done?' · '+esc(H.yourHand):'')+'</small>'+utRow(H?H.you:null,2)+'</div></div>';
+  if(H && H.done){ var net = H.back - H.staked, M = {win:'You beat the dealer.', lose:'The dealer wins.', push:'Same hand. Everything pushes.', fold:'You folded.'};
+    h += '<div class="warmsg">'+M[H.outcome]+(H.trips?(H.tripsWin?' Trips pays '+fmt(H.tripsWin)+'.':' Trips loses.'):'')+' '+(net>0?'+'+fmt(net):net<0?'−'+fmt(-net):'Even.')+'</div>'; }
+  if(H && !H.done){
+    var a = H.ante, b = UT.busy, sug = window.FELT_UTH ? FELT_UTH.hint(H.you, H.board) : 0;
+    h += '<div class="cbtns">';
+    if(H.step===0) h += '<button class="btn gold" data-c="utp4"'+(b||bank<4*a?' disabled':'')+'>Play 4x · '+fmt(4*a)+'</button><button class="btn ghost" data-c="utp3"'+(b||bank<3*a?' disabled':'')+'>Play 3x</button><button class="btn ghost" data-c="utck"'+(b?' disabled':'')+'>Check</button>';
+    else if(H.step===1) h += '<button class="btn gold" data-c="utp2"'+(b||bank<2*a?' disabled':'')+'>Play 2x · '+fmt(2*a)+'</button><button class="btn ghost" data-c="utck"'+(b?' disabled':'')+'>Check</button>';
+    else h += '<button class="btn gold" data-c="utp1"'+(b||bank<a?' disabled':'')+'>Play 1x · '+fmt(a)+'</button><button class="btn ghost" data-c="utfold"'+(b?' disabled':'')+'>Fold</button>';
+    h += '</div><p class="fine">'+(sug?'Most players would play here.':H.step<2?'Most players would check here.':'Most players would fold here.')+'</p>';
+  } else {
+    h += '<div class="tclbl">Ante (the Blind matches it)</div><div class="sbets">'+BETS.map(function(v){ return '<button class="sbet'+(UT.ante===v?' on':'')+'" data-utante="'+v+'"'+(v*6+UT.trips>bank||UT.busy?' disabled':'')+'>'+fmt(v)+'</button>'; }).join('')+'</div>';
+    h += '<div class="tclbl">Trips</div><div class="sbets"><button class="sbet'+(!UT.trips?' on':'')+'" data-uttrips="0">None</button>'+BETS.map(function(v){ return '<button class="sbet'+(UT.trips===v?' on':'')+'" data-uttrips="'+v+'"'+(UT.ante*2+v>bank||UT.busy?' disabled':'')+'>'+fmt(v)+'</button>'; }).join('')+'</div>';
+    h += '<div class="cbtns"><button class="btn gold" data-c="utdeal"'+(UT.busy||UT.ante*2+UT.trips>bank?' disabled':'')+'>Deal · '+fmt(UT.ante*2+UT.trips)+'</button><button class="btn ghost" data-c="close">Close</button></div>';
+  }
+  h += '<p class="fine">Bank '+fmt(bank)+'. The dealer needs a pair to open, or your Ante pushes. The Blind pays on a winning straight 1, flush 3 to 2, full house 3, quads 10, straight flush 50, royal 500 to 1. Trips: three of a kind 3, straight 5, flush 6, full house 8, quads 30, straight flush 40, royal 50 to 1. If you close mid-hand, it plays 1x on the river for you when your bank covers it.</p>';
+  return h;
+}
+function utGo(act){
+  if(UT.busy) return; UT.busy = true; CP.err=''; cRenderModal();
+  cCall('comp.uth', act==='deal' ? {act:'deal', ante:UT.ante, trips:UT.trips} : {act:act}).then(function(r){
+    UT.busy = false; UT.h = r; if(CP.me) CP.me.player.bank = r.bank;
+    sound(r.done ? (r.back > r.staked ? 'win' : 'chip') : 'chip'); cRenderModal();
+  }).catch(function(e){ UT.busy=false; CP.err=(e&&e.message)||'Couldn’t deal.'; cRenderModal(); });
+}
+document.addEventListener('click', function(e){
+  if(!e.target.closest || UT.busy) return;
+  var t = e.target.closest('[data-utante]'); if(t){ UT.ante = +t.getAttribute('data-utante'); cRenderModal(); return; }
+  t = e.target.closest('[data-uttrips]'); if(t){ UT.trips = +t.getAttribute('data-uttrips'); cRenderModal(); }
 });
 
 /* ---------- Let It Ride (idea #79): three bets, pull back two of them or let them ride ---------- */
