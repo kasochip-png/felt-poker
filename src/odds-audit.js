@@ -65,6 +65,12 @@ console.log('RED DOG (raise on a spread of 7 or more)');
 { const R = require('./reddog.js'); let first = 0, net = 0, pushes = 0; const M = 600000;
   for (let n = 0; n < M; n++) { const h = R.deal(10, k => ri(k)); if (!h.done) R.finish(h, h.spread >= 7); first += 10; net += h.stake - h.back; if (h.outcome === 'push') pushes++; }
   near(net / first, 0.0278, 0.004, 'house edge per first bet (about 2.8%)'); near(pushes / M, 0.2110, 0.003, 'pushes (next-door cards or an unmatched pair)'); }
+console.log('LET IT RIDE (hand counts exact, simple strategy in play)');
+{ const L = require('./letitride.js'), d = []; for (const s of 'shdc') for (let r = 2; r <= 14; r++) d.push({ r, s }); const c = {};
+  for (let a = 0; a < 52; a++) for (let b = a + 1; b < 52; b++) for (let e = b + 1; e < 52; e++) for (let f = e + 1; f < 52; f++) for (let g = f + 1; g < 52; g++) { const k = L.classify([d[a], d[b], d[e], d[f], d[g]]).key; c[k] = (c[k] || 0) + 1; }
+  ok(c.royal === 4 && c.sflush === 36 && c.quads === 624 && c.full === 3744 && c.flush === 5108 && c.straight === 10200 && c.trips === 54912 && c.twopair === 123552 && c.tens === 422400, 'five-card hand counts match the textbook');
+  let net = 0; const M = 600000; for (let i = 0; i < M; i++) { const h = L.deal(k => ri(k)); let rid = 1; if (L.hint(h.you)) rid++; if (L.hint(h.you.concat(h.board[0]))) rid++; net += L.settle(h.you, h.board, 10, rid).back - rid * 10; }
+  near(-net / M / 10, 0.04, 0.025, 'edge per base bet with the hint strategy (best play is 3.51%; rare royals make this noisy)'); }
 console.log('THREE CARD POKER (Pair Plus exact, Ante with Q-6-4 in play)');
 { const T = require('./tcp.js'); const d = []; 'shdc'.split('').forEach(s => { for (let r = 2; r <= 14; r++) d.push({ r, s }); });
   let n = 0, ev = 0; const cats = [0, 0, 0, 0, 0, 0];

@@ -1691,7 +1691,7 @@ var WR = { bet:10, res:null, busy:false, tie:false };
 var WR_BETS = [10,25,50,100,250,500,1000];
 function wrCard(r, salt){ if(!r) return card(null, {size:'lg'}); var su = 'shdc'[(r*7 + (salt||0)) % 4]; return card({r:r, s:su}, {size:'lg'}); }
 /* ---------- Card games hub: the quick bank-chip card games ported from the Dec 15 batch ---------- */
-var CG_LIST = [['war','Casino War','Your card against the dealer’s. High card wins'],['reddog','Red Dog','Will the third card land between the first two?'],['tcp','Three Card Poker','Beat the dealer’s three cards, plus the Pair Plus side bet']];
+var CG_LIST = [['war','Casino War','Your card against the dealer’s. High card wins'],['reddog','Red Dog','Will the third card land between the first two?'],['tcp','Three Card Poker','Beat the dealer’s three cards, plus the Pair Plus side bet'],['lir','Let It Ride','Three bets on one poker hand. Pull two back or let them ride']];
 function cardGamesHTML(err){
   var h = '<h3>Card games</h3><p class="hint">Quick hands against the dealer with chips from your bank. Each one shows what it pays before you bet.</p>'+(err||'');
   h += '<div class="lx-list">'+CG_LIST.map(function(g){ return lxRow('data-c="'+g[0]+'"', ICO.cards, g[1], g[2]); }).join('')+'</div>';
@@ -1809,5 +1809,37 @@ function tcGo(act){
   if(!e.target.closest || TC.busy) return;
   var t = e.target.closest('[data-tcante]'); if(t){ TC.ante = +t.getAttribute('data-tcante'); cRenderModal(); return; }
   t = e.target.closest('[data-tcpp]'); if(t){ TC.pp = +t.getAttribute('data-tcpp'); cRenderModal(); }
+});
+
+/* ---------- Let It Ride (idea #79): three bets, pull back two of them or let them ride ---------- */
+var LR = { bet:10, h:null, busy:false };
+function lirHTML(err){
+  var bank = CP.me ? CP.me.player.bank : 0, H = LR.h, BETS = window.FELT_LIR ? FELT_LIR.BETS : [10,25,50,100,250,500];
+  var h = '<h3>Let It Ride</h3><p class="hint">Three equal bets and three cards. Pull back up to two bets as the two shared cards turn over, or let them ride.</p>'+err;
+  var you = H ? H.you.map(function(c){ return card(c,{size:'md'}); }).join('') : card(null,{size:'md',down:true})+card(null,{size:'md',down:true})+card(null,{size:'md',down:true});
+  var bd = ''; for(var i=0;i<2;i++) bd += H && H.board[i] ? card(H.board[i],{size:'md'}) : card(null,{size:'md',down:true});
+  h += '<div class="tcrow"><div><small>Your cards</small><div class="tccards">'+you+'</div></div><div><small>Shared cards</small><div class="tccards">'+bd+'</div></div></div>';
+  if(H){ h += '<div class="lrbets">'+['1','2','$'].map(function(l,i){ return '<span class="lrb'+(H.up[i]?' up':'')+'"><b>'+l+'</b>'+(H.up[i]?fmt(H.bet):'pulled')+'</span>'; }).join('')+'</div>'; }
+  if(H && H.done){ h += '<div class="warmsg">'+(H.mult ? esc(H.name)+' pays '+H.mult+' to 1 on '+H.riding+' bet'+(H.riding===1?'':'s')+': '+fmt(H.back)+' back.' : 'No pair of tens or better. The '+H.riding+' riding bet'+(H.riding===1?' loses':'s lose')+'.')+'</div>'; }
+  if(H && !H.done){
+    var all = H.you.concat(H.board), ride = window.FELT_LIR && FELT_LIR.hint(all);
+    h += '<div class="cbtns"><button class="btn gold" data-c="lrride"'+(LR.busy?' disabled':'')+'>Let it ride</button><button class="btn ghost" data-c="lrpull"'+(LR.busy?' disabled':'')+'>Pull back bet '+H.step+' · '+fmt(H.bet)+'</button></div>';
+    if(window.FELT_LIR) h += '<p class="fine">'+(ride?'Most players would let this ride.':'Most players would pull this bet back.')+'</p>';
+  } else {
+    h += '<div class="tclbl">Each bet</div><div class="sbets">'+BETS.map(function(b){ return '<button class="sbet'+(LR.bet===b?' on':'')+'" data-lrbet="'+b+'"'+(b*3>bank||LR.busy?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
+    h += '<div class="cbtns"><button class="btn gold" data-c="lrdeal"'+(LR.busy||LR.bet*3>bank?' disabled':'')+'>Deal · '+fmt(LR.bet*3)+'</button><button class="btn ghost" data-c="close">Close</button></div>';
+  }
+  h += '<p class="fine">Bank '+fmt(bank)+'. Pays on every bet still up: tens or better 1, two pair 2, three of a kind 3, straight 5, flush 8, full house 11, four of a kind 50, straight flush 200, royal flush 1,000 to 1. If you close mid-hand, the bets you can still pull come back to you.</p>';
+  return h;
+}
+function lrGo(act){
+  if(LR.busy) return; LR.busy = true; CP.err=''; cRenderModal();
+  cCall('comp.lir', act==='deal' ? {act:'deal', bet:LR.bet} : {act:act}).then(function(r){
+    LR.busy = false; LR.h = r; if(CP.me) CP.me.player.bank = r.bank;
+    sound(r.done ? (r.mult ? 'win' : 'chip') : 'chip'); cRenderModal();
+  }).catch(function(e){ LR.busy=false; CP.err=(e&&e.message)||'Couldn’t deal.'; cRenderModal(); });
+}
+  if(!e.target.closest || LR.busy) return;
+  var t = e.target.closest('[data-lrbet]'); if(t){ LR.bet = +t.getAttribute('data-lrbet'); cRenderModal(); }
 });
 
