@@ -2,6 +2,10 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.10 · Make your character (Dec 16, 2026)
+- Free character creator: look.cc (shop.js CC lists, cleanCC validated in cleanLook): skin color (plain bodies only), shape (scales the bean + shoulders), hair 8 styles + 10 colors (hidden under hats/suits), eyes, brows, tops (sleeves on the arms), pants, shoes (people.js rigBuild). UI: Boutique "Create" tab, Menu → Your character, Random.
+- Walking backwards/sideways: own character turns to face its movement (roam.face) instead of backpedaling.
+
 ## v5.9 · Earn your stack (Dec 16, 2026)
 - New accounts start at 0 (store NEW_BANK, env NEW_BANK overrides; START_BANK still used for season resets). Kason: the point is something to grind for, so alts are worthless.
 - After sign-up the Daily challenges sheet opens with a "start at 0" guide (comeback quest 2,500, golden chips, free wheel). Sign-up/hint texts updated. Notice n20261216v59.
