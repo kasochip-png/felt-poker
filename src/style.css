@@ -1539,6 +1539,7 @@ html.lite .seat.hot::before{animation:none}
 .czlimnow{text-align:center;margin:6px 0 10px}.czlimrow{display:flex;gap:8px;margin:6px 0 10px}.czlimrow input{flex:1;min-width:0}
 .lookcode{display:flex;gap:6px;margin-top:6px}
 .lookcode input{flex:1;min-width:0;letter-spacing:.06em}
+.czsuper{text-align:center;font-weight:900;color:#ffe9a8;letter-spacing:.03em;margin:4px 0;text-shadow:0 0 12px rgba(232,196,94,.6)}
 .rlfavs{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
 .rlfav{display:inline-flex;align-items:center;gap:2px}
 .rlfavx{background:none;border:0;color:var(--dim);font-size:16px;cursor:pointer;padding:0 4px}

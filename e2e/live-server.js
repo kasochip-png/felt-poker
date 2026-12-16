@@ -87,6 +87,9 @@ function sio() {
     await sleep(650); r = await b.call('comp.pulltab', { price: 10 }); ok(r && r.rows && r.rows.length === 5 && r.price === 10 && typeof r.win === 'number', 'pull tab sells a five-window ticket: ' + JSON.stringify(r && { w: r.win, l: r.line }));
     await sleep(650); r = await b.call('comp.pulltab', { price: 7 }); ok(r && r.error, 'pull tabs refuse a price that isn’t on the list');
     await sleep(1200); r = await b.call('comp.craps', { bets: { buy4: 10, lay10: 20 } }); ok(r && r.state && r.bet === 30 && 'buy4' in r.state && 'lay10' in r.state, 'craps takes Buy and Lay bets: ' + JSON.stringify(r && { s: r.sum, st: r.state && { p: r.state.p, b4: r.state.buy4, l10: r.state.lay10 } }));
+    { const me0 = await b.call('comp.me', {}); r = await b.call('comp.spin', {});
+      if (r && !r.error) ok(r.prize === r.base * r.super && r.super >= 1 && r.super <= 5 && r.superIn === (me0.superIn === 1 ? 5 : me0.superIn - 1), 'wheel spin counts toward the Super Spin: ' + JSON.stringify({ was: me0.superIn, now: r.superIn, x: r.super }));
+      else ok(r && /recharging/.test(r.error), 'wheel refuses while recharging'); }
     // idea #208: daily loss limit (set, raise waits a day, lower is instant, then roulette stops once you're down that much)
     r = await b.call('comp.limit', { set: 1000 }); ok(r && r.n === 1000 && !r.pend, 'loss limit set at once: ' + JSON.stringify(r));
     r = await b.call('comp.limit', { set: 5000 }); ok(r && r.n === 1000 && r.pend && r.pend.n === 5000, 'raising the loss limit waits 24 hours');

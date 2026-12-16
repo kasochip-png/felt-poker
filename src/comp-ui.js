@@ -275,7 +275,7 @@ function cSpin(){
     var disc = document.querySelector('.wdisc'); if(disc){ disc.style.transition='transform 4.6s cubic-bezier(.12,.72,.1,1)'; disc.style.transform='rotate('+deg+'deg)'; }
     var ticks = 0, tk = setInterval(function(){ if(++ticks>18){ clearInterval(tk); return; } sound('chip'); }, 230);
     setTimeout(function(){
-      CP.spin = {done:true, prize:r.prize, deg:deg}; cGotMe(r);
+      CP.spin = {done:true, prize:r.prize, deg:deg, sup:r.super||1, base:r.base}; cGotMe(r);
       sound('win'); try{ confetti(); }catch(e){}
     }, 4800);
   }).catch(function(e){ CP.spin=null; CP.err=(e&&e.message)||'The wheel is stuck. Try again.'; cRenderModal(); });
@@ -311,7 +311,7 @@ function cRenderModal(){
     var ns = cNextSpin(), sp = CP.spin;
     h += '<h3>Lucky wheel</h3>'+err;
     h += '<div class="wheel"><div class="wptr"></div><div class="wdisc" style="'+(sp && sp.deg ? 'transform:rotate('+sp.deg+'deg)' : '')+'">'+wheelSVG()+'</div></div>';
-    if(sp && sp.done) h += '<div class="cbig cgold">+'+fmt(sp.prize)+' chips!</div><p class="hint" style="text-align:center">Bank: '+fmt(cBank())+'</p>';
+    if(sp && sp.done) h += (sp.sup>1?'<div class="czsuper">Super Spin ×'+sp.sup+'! '+fmt(sp.base)+' became '+fmt(sp.prize)+'.</div>':'')+'<div class="cbig cgold">+'+fmt(sp.prize)+' chips!</div><p class="hint" style="text-align:center">Bank: '+fmt(cBank())+'</p>';
     else if(sp && sp.going) h += '<p class="hint" style="text-align:center">Spinning…</p>';
     else if(ns>0) h += '<p class="hint" style="text-align:center">Next free spin in <b>'+cDur(ns)+'</b>. If you ever go broke, the wheel is ready right away.</p>';
     else h += '<p class="hint" style="text-align:center">One free spin every 4 hours, and any time you’re broke.</p>';

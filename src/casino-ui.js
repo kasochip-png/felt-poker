@@ -505,10 +505,11 @@ function czSheet(){
   } else if(s==='wheel'){
     var ns = cNextSpin(), sp = CP.spin;
     h += '<div class="czkick">Daily bonus</div><h3>Grand Wheel</h3>'+err;
-    if(sp && sp.done) h += '<div class="cbig cgold">+'+fmt(sp.prize)+' chips!</div><p class="hint" style="text-align:center">Bank: '+fmt(cBank())+'</p>';
+    if(sp && sp.done) h += (sp.sup>1?'<div class="czsuper">Super Spin ×'+sp.sup+'! '+fmt(sp.base)+' became '+fmt(sp.prize)+'.</div>':'')+'<div class="cbig cgold">+'+fmt(sp.prize)+' chips!</div><p class="hint" style="text-align:center">Bank: '+fmt(cBank())+'</p>';
     else if(sp && sp.going) h += '<p class="hint czspin">Spinning…</p>';
     else if(ns>0) h += '<p class="hint">Next free spin in <b>'+cDur(ns)+'</b>. If you ever go broke, the wheel is ready right away.</p>';
     else h += '<p class="hint">Free spin ready. One spin every 4 hours, plus a daily login bonus that grows with your streak'+(CP.me.streak>1?' (you’re on a <b>'+CP.me.streak+'-day</b> streak)':'')+'.</p>';
+    if(!(sp && sp.going) && CP.me.superIn) h += '<p class="hint">'+(CP.me.superIn===1?'Your next timed spin is a <b>Super Spin</b>: the prize is multiplied 2x to 5x.':'Every 5th timed spin is a Super Spin (2x to 5x). '+CP.me.superIn+' to go.')+'</p>';
     var fsp = (CP.me.pass && CP.me.pass.spins) || 0;
     if(fsp && !(sp && sp.going)) h += '<p class="hint">You have <b>'+fsp+' free spin'+(fsp>1?'s':'')+'</b> from the FELT Pass. Use them any time.</p>';
     h += '<div class="cbtns">'+(!(sp && (sp.going||sp.done)) && ns<=0 ? '<button class="btn gold" data-cz="spin">Spin the wheel</button>' : '')+(!(sp && sp.going) && fsp && (ns>0 || (sp && sp.done)) ? '<button class="btn gold" data-cz="fspin">Use a free spin ('+fsp+')</button>' : '')+(sp && sp.going ? '' : '<button class="btn ghost" data-cz="back">'+(sp && sp.done ? 'Nice!' : 'Close')+'</button>')+'</div>';
@@ -656,7 +657,7 @@ function czSpin(free){
   var C = window.FELT_CASINO;
   if(C && CZ.sel && CZ.sel.kind!=='wheel'){ /* opened from the bank pill: walk over to the wheel first */ }
   cCall('comp.spin', free ? {free:true} : {}).then(function(r){
-    var finish = function(){ CP.spin = {done:true, prize:r.prize}; cGotMe(r); sound('win'); confetti(); if(r.prize>=1000 && typeof cinema==='function') cinema('Grand Wheel', '+'+fmt(r.prize)+' chips', r.prize>=2500?3:2); czSheet(); };
+    var finish = function(){ CP.spin = {done:true, prize:r.prize, sup:r.super||1, base:r.base}; cGotMe(r); sound('win'); confetti(); if(r.prize>=1000 && typeof cinema==='function') cinema('Grand Wheel', '+'+fmt(r.prize)+' chips', r.prize>=2500?3:2); czSheet(); };
     if(C && czIsOn()) C.spinWheel(r.wedge, finish); else setTimeout(finish, 600);
   }).catch(function(e){ CP.spin=null; CP.err=(e&&e.message)||'The wheel is stuck. Try again.'; czSheet(); });
 }
