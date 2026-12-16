@@ -1033,9 +1033,11 @@ function cr3dHTML(err){
   if(CRP.last.length) h += '<div class="rllast crlast">'+CRP.last.slice(0,8).map(function(n){ return '<i class="'+(n===7?'c-r':'c-k')+'">'+n+'</i>'; }).join('')+'</div>';
   h += '<div class="rl3bet"><span>New bets <b>'+fmt(pend)+'</b>'+(up?' · riding <b>'+fmt(up)+'</b>':'')+'</span><span>Bank <b>'+fmt(bank - pend)+'</b></span></div>';
   h += '<div class="cbtns"><button class="btn gold" data-c="crroll"'+(CRP.rolling||CRP.resolving||(!pend&&!up)||pend>bank?' disabled':'')+'>'+(pend?'Roll · '+fmt(pend):up?'Roll':'Place a bet')+'</button><button class="btn ghost" data-c="crclear"'+(CRP.rolling||!pend?' disabled':'')+'>Clear</button></div>';
-  h += '<button class="rl3board" data-c="crboard">'+(CRP.board?'Hide the extra bets':'More bets: Yo, Horn, C & E')+'</button>';
+  if(res && !CRP.rolling){ var pr = crPresses(); if(pr.length || crSameOk()) h += '<div class="cbtns crquick">'+pr.map(function(k){ return '<button class="btn ghost" data-c="crpress" data-k="'+k+'">Press '+(k.indexOf('hard')===0?'hard ':'')+k.replace(/\D/g,'')+' · +'+fmt(st[k])+'</button>'; }).join('')+(crSameOk()?'<button class="btn ghost" data-c="crsame">Same bets · '+fmt(crLastTotal())+'</button>':'')+'</div>'; }
+  h += '<button class="rl3board" data-c="crboard">'+(CRP.board?'Hide the extra bets':'More bets: Yo, Horn, C & E, Buy, Lay')+'</button>';
   if(CRP.board){
     h += '<div class="crprops">'+crSpot('yo','YO 11','15 to 1','crprop')+crSpot('horn','HORN','2 · 3 · 11 · 12','crprop')+crSpot('ce','C & E','craps 3:1 · 11 7:1','crprop')+'</div>';
+    h += '<div class="crprops crlay">'+crSpot('buy4','BUY 4','2 to 1 less 5%','crprop')+crSpot('buy10','BUY 10','2 to 1 less 5%','crprop')+crSpot('lay4','LAY 4','wins on a 7 · 1 to 2 less 5%','crprop')+crSpot('lay10','LAY 10','wins on a 7 · 1 to 2 less 5%','crprop')+'</div>';
     h += '<div class="rlchips">'+[10,25,100,500,1000,5000,25000].map(function(v){ return '<button class="rlpick'+(CRP.chip===v?' on':'')+'" data-crchip="'+v+'"'+(v>bank?' disabled':'')+'>'+rlChip(v)+'</button>'; }).join('')+'</div>';
     h += oddsBar(ODDS.craps, ['1.4%','pass line']);
   }
@@ -1062,12 +1064,30 @@ function crHTML(err){
   h += '<div class="crprops crlay">'+crSpot('lay4','LAY 4','wins on a 7 · 1 to 2 less 5%','crprop')+crSpot('lay10','LAY 10','wins on a 7 · 1 to 2 less 5%','crprop')+'</div>';
   h += crSpot('dont','DON’T PASS BAR','12 is a push','crdont')+crSpot('pass','PASS LINE','1 to 1','crpass')+'</div>';
   var bank = crBank(), pend = crPending(), up = FELT_CRAPS.onTable(st);
+  // idea #120: Press doubles a place or hard bet that just hit; Same Bets puts last roll's chips back down
+  if(res && !CRP.rolling){ var pr = crPresses(); if(pr.length || crSameOk()) h += '<div class="cbtns crquick">'+pr.map(function(k){ return '<button class="btn ghost" data-c="crpress" data-k="'+k+'">Press '+(k.indexOf('hard')===0?'hard ':'')+k.replace(/\D/g,'')+' · +'+fmt(st[k])+'</button>'; }).join('')+(crSameOk()?'<button class="btn ghost" data-c="crsame">Same bets · '+fmt(crLastTotal())+'</button>':'')+'</div>'; }
   h += '<div class="rlchips">'+[10,25,100,500,1000,5000,25000].map(function(v){ return '<button class="rlpick'+(CRP.chip===v?' on':'')+'" data-crchip="'+v+'"'+(v>bank?' disabled':'')+'>'+rlChip(v)+'</button>'; }).join('')+'</div>';
   h += oddsBar(ODDS.craps, ['1.4%','pass line']);
   h += '<div class="cbtns"><button class="btn gold" data-c="crroll"'+(CRP.rolling||(!pend&&!up)||pend>bank?' disabled':'')+'>'+(pend?'Roll · '+fmt(pend):up?'Roll':'Place a bet')+'</button><button class="btn ghost" data-c="crclear"'+(CRP.rolling||!pend?' disabled':'')+'>Clear</button></div>';
   h += '<p class="fine">'+(CRP.fun?'Fun chips: '+fmt(bank)+(bank<10?' · <a href="#" data-c="funrefill">get 5,000 more</a>':'')+'. Nothing to win or lose for real.':'Bank '+fmt(bank)+(up?' · '+fmt(up)+' riding on the table':'')+'. Pass, Don’t Pass, Place, Buy, Lay and Hardway bets stay up until they win or lose (hardways lose on a 7 or the easy way). Field and the center bets are for one roll and stay on the board for the next one. Buy and Lay pay true odds less a 5% commission. No table limit.')+'</p>';
   return h;
 }
+function crPresses(){
+  var res = CRP.res, st = crState(); if(!res || !res.d) return [];
+  return ['place6','place8','hard4','hard6','hard8','hard10'].filter(function(k){
+    var n = +k.replace(/\D/g,''); if(res.sum!==n || !st[k] || CRP.bets[k]) return false;
+    return k.indexOf('hard')===0 ? res.d[0]===res.d[1] : true; });
+}
+function crLastTotal(){ var t=0, L = CRP.lastBets||{}, st = crState(); for(var k in L) if(!((k==='pass'||k==='dont') && st.p)) t += L[k]; return t; }
+function crSameOk(){ return !crPending() && crLastTotal() > 0 && crLastTotal() <= crBank(); }
+function crAddBets(add){
+  var st = crState(), t = 0; for(var k in add) t += add[k];
+  if(crPending() + t > crBank()){ CP.err='Not enough chips for that.'; cRenderModal(); return; }
+  if(crPending() + FELT_CRAPS.onTable(st) + t > FELT_CRAPS.MAX){ CP.err='That is over the table limit.'; cRenderModal(); return; }
+  for(var k in add) CRP.bets[k] = (CRP.bets[k]||0) + add[k]; CP.err=''; sound('chip'); cRenderModal();
+}
+function crPress(k){ if(CRP.rolling || crPresses().indexOf(k)<0) return; var o = {}; o[k] = crState()[k]; crAddBets(o); }
+function crSame(){ if(CRP.rolling || !crSameOk()) return; var o = {}, L = CRP.lastBets, st = crState(); for(var k in L) if(!((k==='pass'||k==='dont') && st.p)) o[k] = L[k]; crAddBets(o); }
 function crOpen(fun){
   CRP.fun = !!fun; CRP.res = null; CRP.bets = {}; CRP.rolling = false; CRP.board = false; CP.err='';
   var C3 = window.FELT_CASINO; CRP.d3 = !fun && !!(C3 && C3.crFocus && C3.crFocus(true) && C3.crChips({onBet: cr3dBet, sound: sound}));
@@ -1086,6 +1106,7 @@ function crRoll(){
   if(!pend && !up) return;
   if(pend > bank){ CP.err='Not enough chips for those bets.'; cRenderModal(); return; }
     var bets = {}; for(var k in CRP.bets) if(CRP.bets[k]) bets[k] = CRP.bets[k];
+  CRP.lastBets = JSON.parse(JSON.stringify(bets));   // for Same Bets (idea #120)
   before = JSON.parse(JSON.stringify(before));
   CRP.rolling = true; CRP.res = null; CP.err=''; sound('chips'); cRenderModal();
   var go;
