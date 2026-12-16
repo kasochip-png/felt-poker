@@ -26,17 +26,11 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok(main.player && main.player.bank === 10000, 'first account gets 10,000: ' + (main.player && main.player.bank));
   await call(A, 'comp.logout', {});
   const alt = await call(A, 'comp.signup', { name: 'Alt1', pin: '1234' });
-  ok(alt.player && alt.player.bank === 0, 'second account in the same browser starts at 0: ' + (alt.player && alt.player.bank));
-  ok(alt.comeback && alt.comeback.active, 'and gets a comeback quest');
-  ok(/already has a FELT account/.test(alt.note || ''), 'with a clear note');
-  // the comeback quest pays after 3 rounds
-  let last = null; for (let i = 0; i < 3; i++) { if (i) await sleep(4100); last = await call(A, 'comp.darts', { score: 60, game: 'darts' }); }
-  ok(last.quest && last.quest.paid === 2500 && last.player.bank >= 2500, 'comeback quest pays 2,500 after 3 rounds: ' + JSON.stringify(last.quest) + ' bank ' + (last.player && last.player.bank));
-
+  ok(alt.player && alt.player.bank === 10000, 'second account in the same browser also gets 10,000 (5.7): ' + (alt.player && alt.player.bank));
   // the same browser in a fresh profile (incognito) on the same network while the other account is low: no fresh stack
   const ctxI = await browser.newContext(), I = await page(ctxI);
   const inc = await call(I, 'comp.signup', { name: 'Incog1', pin: '1234' });
-  ok(inc.player && inc.player.bank === 0, 'incognito account while a linked account is low starts at 0: ' + (inc.player && inc.player.bank));
+  ok(inc.player && inc.player.bank === 10000, 'incognito account gets 10,000 too: ' + (inc.player && inc.player.bank));
   // a different device (another person on the same network) still gets the full stack
   const ctx2 = await browser.newContext({ viewport: { width: 1366, height: 700 }, screen: { width: 1366, height: 768 }, userAgent: 'Mozilla/5.0 (X11; CrOS x86_64) other-device' }), B = await page(ctx2);
   const fresh = await call(B, 'comp.signup', { name: 'Fresh1', pin: '1234' });

@@ -426,6 +426,9 @@ function czSheet(){
     if(!back && !cRef()) h += '<details class="lx-refd"><summary class="lx-ref">Got an invite code from a friend? <b>Add it</b></summary><div class="fld"><label for="cRef">Invite code (your friend’s player name)</label><input id="cRef" maxlength="16" autocomplete="off" autocapitalize="off" placeholder="Optional"></div></details>';
     h += '<div class="cbtns"><button class="btn gold" data-cz="'+(back?'login':'signup')+'" type="submit"'+(CP.busy?' disabled':'')+'>'+(CP.busy?'One sec…':back?'Sign in':'Create player')+'</button></div></form>';
     h += '<p class="fine">Just for fun: chips can’t be bought, sold or cashed out. Don’t reuse a code from anything important.</p>';
+  } else if(s==='chal'){
+    h += czChalHTML(true);
+    h += '<div class="cbtns"><button class="btn ghost" data-cz="back">Done</button></div>';
   } else if(s==='pass'){
     h += czPassHTML(err);
   } else if(s==='darts'){
@@ -514,7 +517,8 @@ function czMenuHTML(){
     h += '<div class="lx-list">';
     h += lxRow('data-c="invite"', ICO.gift, 'Invite friends', 'Your code <b class="cgold">'+esc(czCode())+'</b> · +'+fmt(R.bonus||2500)+' chips each', null, 'lx-hot');
     h += lxRow('data-cz="friends"', ICO.users, 'Players online', fmt(CZ.online||1)+' in the casino now'+((CP.me.freq||0)?' · '+CP.me.freq+' friend request'+(CP.me.freq>1?'s':''):''));
-    h += lxRow('data-c="leaders"', ICO.crown, 'Leaderboard', 'Top players by total chips');
+    var CHm = CP.me.challenges; if(CHm){ var left = CHm.ids.length - CHm.done.length; h += lxRow('data-cz="chal"', ICO.bolt, 'Daily challenges', left ? left+' left today · up to '+fmt(czChalLeft())+' chips' : 'All done today · new ones at midnight', left?'<span class="lx-val"><i class="czdot in"></i>'+LX_CHEV+'</span>':null, left?'lx-hot':null); }
+    h += lxRow('data-c="leaders"', ICO.crown, 'Leaderboard', CP.me.rank ? 'You’re #'+CP.me.rank+(CP.me.rank<=10?' · your name tag shows it':' · top 10 get colored name tags') : 'Top 10 get colored name tags, #1 wears the crown');
     h += lxRow('data-cz="pass"', ICO.trophy, 'FELT Pass', 'Level '+Math.min(PS.tiers||50,(PS.level||0)+1)+' of '+(PS.tiers||50));
     if(CP.me.admin) h += lxRow('data-mod="open"', ICO.crown, 'Moderator', 'Chips, bans, accounts, fly');
     h += '</div>';
@@ -712,6 +716,7 @@ document.addEventListener('click', function(e){
   if(c==='shop'){ if(!CP.me){ CZ.sel={kind:'shop'}; CZ.sheet='auth'; czRender(); return; } czShop(); return; }
   if(c==='spin'){ czSpin(); return; }
   if(c==='fspin'){ czSpin(true); return; }
+  if(c==='chal'){ if(!CP.me){ CZ.sheet='auth'; czRender(); return; } CZ.sheet='chal'; CP.err=''; czRender(); return; }
   if(c==='pass'){ if(!CP.me){ CZ.sheet='auth'; czRender(); return; } CZ.sheet='pass'; CP.err=''; czRender(); return; }
   if(c==='pclaim'){ czPassAct({act:'claim', tier:+t.getAttribute('data-k')}); return; }
   if(c==='pbox'){ czPassAct({act:'box'}); return; }
@@ -959,8 +964,9 @@ function whatsNewHTML(){
 /* ---------- update log ("update book") ---------- */
 // 5.0 lands with the Grand Update at midnight CT (06:00 UTC, Monday Dec 14); before that the log still shows 4.11
 var CZ_V5 = Date.now() >= Date.parse('2026-12-14T06:00:00Z') || /[?&]v5=1/.test(location.search);
-var CZ_VER = CZ_V5 ? '5.6' : '4.11';
+var CZ_VER = CZ_V5 ? '5.7' : '4.11';
 var CZ_UPDATES = [
+  ['5.7','Dec 16, 2026','Daily challenges',['Daily challenges: three a day, the same for everyone, paid in chips. One skill game (darts, axes or archery), one table game, and one big one (the Sky Run or golden chips). 6,000 to 10,000 chips each, plus 5,000 for clearing all three. Menu → Daily challenges.','The leaderboard matters now: the top 10 wear a colored name tag on the casino floor. #1 gets a gold crown tag that says #1 RICHEST, #2 silver, #3 bronze. Ranks update every minute.','Screen pranks in the Boutique: Slime bucket turns their whole screen green, Ink splat blacks it out, Dizzy potion spins it, Confetti cannon fills it. Press G near someone. They can click to wipe it off.','Every new account starts with 10,000 chips again. To stop alt accounts, chips can’t move between accounts on the same device: no gifts, no item gifts, no invite bonus, and no sitting at the same table.','Poker and blackjack: your own character no longer blocks the cards, the camera keeps your cards above the buttons, and blackjack results take less room. Bots can never freeze a table now: a stuck bot turn is played for it after a few seconds.']],
   ['5.6','Dec 15, 2026','Real high stakes',['High Limit now has 2,500/5,000 and 5,000/10,000 poker, and blackjack at 5,000 and 10,000. The biggest tables are only in the High Limit salon upstairs.','A luck corner in High Limit with the money wheel, crash, plinko, keno and scratch-offs.','A calmer floor: fewer guests wandering around, and table labels only show up close.']],
   ['5.5','Dec 15, 2026','Fits every screen',['Every table game now fits on shorter screens like Chromebooks and laptops, so the bet buttons are always visible.','Fair play: a new account made in another browser or a private window on the same device, while your other account is low on chips, starts at 0. Finish the comeback quest upstairs to earn a fresh stack.']],
   ['5.4','Dec 15, 2026','Tell us anything',['A Feedback button sits in the corner everywhere in the game. Report a bug or suggest a change, and a screenshot of the game is attached for you. You can add your own picture or paste one too.','Drag your chips onto the table to bet and raise.']],
@@ -1246,6 +1252,25 @@ function czPrizeLabel(p){ if(!p) return ''; if(p.multi){ var bits=[]; if(p.chips
   if(p.chips) return fmt(p.chips)+' chips'; if(p.spin) return p.spin+' free spin'+(p.spin>1?'s':''); if(p.box) return p.box+' lucky box'+(p.box>1?'es':''); var it = FELT_SHOP.BY[p.item]; return it ? it.name+(p.also&&FELT_SHOP.BY[p.also]?' + '+FELT_SHOP.BY[p.also].name:'')+(p.dupChips?' (already yours: +'+fmt(p.dupChips)+' chips)':'') : ''; }
 function czPrizeIcon(p){ if(!p) return ''; if(p.multi){ var id=(p.items||[])[0]; if(id && FELT_SHOP.BY[id]) return czSwatch(FELT_SHOP.BY[id]); if(p.box) return '<i class="ps-ic box"></i>'; if(p.spin) return '<i class="ps-ic spin"></i>'; return '<i class="gp-chip">'+ICO.chip+'</i>'; }
   if(p.chips) return '<i class="gp-chip">'+ICO.chip+'</i>'; if(p.spin) return '<i class="ps-ic spin"></i>'; if(p.box) return '<i class="ps-ic box"></i>'; var it = FELT_SHOP.BY[p.item]; return it ? czSwatch(it) : ''; }
+// Daily challenges: three a day, the same for everyone, paid in chips (not XP) the moment you finish
+function czChalLeft(){ var CH = CP.me && CP.me.challenges; if(!CH) return 0; var t = 0; CH.ids.forEach(function(id){ var C = FELT_SHOP.CHALLENGES.filter(function(x){ return x.id===id; })[0]; if(C && CH.done.indexOf(id)<0) t += C.chips; }); return t + (CH.sweep ? 0 : (CH.bonus||0)); }
+var CZ_CH_WHERE = {darts:'Upstairs, left gallery', axe:'Upstairs, left gallery', archery:'Upstairs, right gallery', skill:'Upstairs galleries', pwin:'Poker, center of the floor', hand:'Poker, center of the floor', bj:'Table Games room', ib:'Table Games room', sky:'Around the Grand Wheel (Space to jump)', gold:'Hidden around the floor, 3 a day'};
+function czChalHTML(full){
+  var CH = CP.me && CP.me.challenges; if(!CH || !window.FELT_SHOP || !FELT_SHOP.CHALLENGES) return '';
+  var h = '<div class="psh2 chh"><b>Daily challenges</b><small>New ones in '+cDur(Math.max(0, CH.resetIn - (Date.now()-CP.at)))+'</small></div>';
+  if(full) h = '<div class="czkick">Paid in chips</div><h3>Daily challenges</h3><p class="hint">Three new challenges every day, the same for everyone. Each one pays chips the moment you finish it. Clear all three for a '+fmt(CH.bonus||0)+' chip bonus.</p>' + h;
+  h += '<div class="psms">';
+  CH.ids.forEach(function(id){ var C = FELT_SHOP.CHALLENGES.filter(function(x){ return x.id===id; })[0]; if(!C) return; var d = CH.done.indexOf(id)>=0, n = Math.min(C.n, (CH.prog||{})[id]||0);
+    h += '<div class="psm ch'+(d?' done':'')+'"><div class="psmt"><b>'+esc(C.text)+'</b><span>'+(d?'Paid':n+' / '+C.n)+'</span></div><div class="psmb"><i style="width:'+Math.round((d?1:n/C.n)*100)+'%"></i></div><div class="psmx"><em class="chpay">'+fmt(C.chips)+' chips</em><small>'+esc(CZ_CH_WHERE[C.kind]||'')+'</small></div></div>'; });
+  h += '<div class="psm ch sweep'+(CH.sweep?' done':'')+'"><div class="psmt"><b>Clear all three</b><span>'+(CH.sweep?'Paid':CH.done.length+' / '+CH.ids.length)+'</span></div><div class="psmx"><em class="chpay">+'+fmt(CH.bonus||0)+' bonus</em></div></div>';
+  return h + '</div>';
+}
+if(window.FELT_NET) window.FELT_NET.on('comp.challenge', function(d){
+  if(!d || !d.done) return; var C = window.FELT_CASINO;
+  toast('Challenge complete: '+d.done[0]+' · +'+fmt(d.chips)+' chips'+(d.sweep?' (and +'+fmt(d.sweep)+' for clearing all three!)':''), 6000); sound('win');
+  if(C && C.coinShower && czIsOn() && CP.me) try{ C.coinShower(CP.me.player.name); }catch(e){}
+  cCall('comp.me').then(cGotMe).then(function(){ czTop(); if(CZ.sheet==='pass' || CZ.sheet==='chal' || CZ.sheet==='menu') czSheet(); }).catch(function(){});
+});
 // FELT Pass screen: level ring, missions, the 50-tier track (every 5th tier is a big one), and bonus boxes after the end
 function czPassHTML(err){
   var PS = CP.me.pass || {xp:0, level:0, claimed:[], spins:0, boxes:0, per:500}, T = FELT_SHOP.PASS.tiers, N = T.length, lv = PS.level, per = PS.per||500, into = PS.xp % per, done = lv>=N, BP = PS.bonusPer||1000;
@@ -1254,6 +1279,7 @@ function czPassHTML(err){
   var h = '<div class="pshero"><div class="psring" style="--p:'+pct+'"><b>'+(done?'★':lv+1)+'</b><small>'+(done?'bonus':'level')+'</small></div><div class="pshtx"><div class="czkick">Season 1 · Grand Update'+(PS.double?' <span class="ps2x">2× XP weekend</span>':'')+'</div><h3>FELT Pass</h3>';
   h += '<div class="psxp"><i style="width:'+pct+'%"></i></div><p class="hint">'+fmt(PS.xp)+' XP · '+(done?fmt(BP - ((PS.xp - N*per) % BP))+' XP to the next bonus box':fmt(per-into)+' XP to level '+Math.min(N, lv+2))+'</p></div></div>'+err;
   h += '<div class="psinv">'+(claimable?'<button class="btn gold" data-cz="pall"'+(CP.busy?' disabled':'')+'>Claim all ('+claimable+')</button>':'')+(PS.boxes?'<button class="btn ghost" data-cz="pbox"'+(CP.busy?' disabled':'')+'>Open a lucky box ('+PS.boxes+')</button>':'')+(PS.spins?'<button class="btn ghost" data-cz="pwheel">Free wheel spins ('+PS.spins+')</button>':'')+'</div>';
+  h += czChalHTML(false);
   var MI = PS.missions;
   if(MI){
     var row = function(M, prog, isDone, canSwap){ var n = Math.min(M.n, prog||0); return '<div class="psm'+(isDone?' done':'')+'"><div class="psmt"><b>'+esc(M.text)+'</b><span>'+(isDone?'Done':n+' / '+M.n)+'</span></div><div class="psmb"><i style="width:'+Math.round(n/M.n*100)+'%"></i></div><div class="psmx"><em>+'+fmt(M.xp*(PS.double?2:1))+' XP</em>'+(canSwap?'<button class="lnk" data-cz="preroll" data-id="'+M.id+'">Swap</button>':'')+'</div></div>'; };

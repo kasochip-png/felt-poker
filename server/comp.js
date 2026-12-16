@@ -353,12 +353,12 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       LIVE.onPokerResult(code, r, next);
       const bb = (next.settings && next.settings.bigBlind) || 10;
       next.seats.forEach((s, i) => { if (!s || s.bot) return; const pid = m.get(s.id); if (!pid) return; const w = (r.winners || []).find(x => x.seat === i);
-        withP(pid, async () => { await xpNow(pid, PASS.xp.hand + (w ? PASS.xp.win : 0), true); await missionTick(pid, 'hand', 1); if (w) await missionTick(pid, 'pwin', 1); }).catch(e => console.error('xp', e));
+        withP(pid, async () => { await xpNow(pid, PASS.xp.hand + (w ? PASS.xp.win : 0), true); await missionTick(pid, 'hand', 1); if (w) await missionTick(pid, 'pwin', 1); await challengeTick(pid, 'hand', 1); if (w) await challengeTick(pid, 'pwin', 1); }).catch(e => console.error('xp', e));
         if (w && w.amount >= bb * 25) { grantFree(pid, 'freeSpins', 1).then(() => io.to('p:' + pid).emit('comp.bank', { note: 'Big win! You earned a free Grand Wheel spin.' })).catch(() => {}); } });
       return;
     }
     const kind = next.game === 'blackjack' ? 'bj' : 'ib';
-    if (handNo(next) > handNo(prev)) next.seats.forEach(s => { if (!s || s.bot) return; const pid = m.get(s.id); if (pid) withP(pid, async () => { await xpNow(pid, PASS.xp.round, true); await missionTick(pid, kind, 1); }).catch(e => console.error('xp', e)); });
+    if (handNo(next) > handNo(prev)) next.seats.forEach(s => { if (!s || s.bot) return; const pid = m.get(s.id); if (pid) withP(pid, async () => { await xpNow(pid, PASS.xp.round, true); await missionTick(pid, kind, 1); await challengeTick(pid, kind, 1); }).catch(e => console.error('xp', e)); });
   }
   // A whole table is going away (idle cleanup or delete): everyone gets their chips back.
   function closing(code, data) {
@@ -520,6 +520,27 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     await store.stat(pid, { mis, wk });
     if (gain) { await xpNow(pid, gain, true); io.to('p:' + pid).emit('comp.mission', { done, xp: gain }); }
   }
+  // ---- daily challenges: three a day (same for everyone), paid in chips the moment you finish (call inside withP) ----
+  function challengesOf(st) {
+    const d = dayNo(), c0 = st.ch || {};
+    return c0.day === d ? c0 : { day: d, prog: {}, done: [], sweep: false };
+  }
+  async function challengeTick(pid, kind, v) {
+    const p = await store.get(pid); if (!p) return;
+    const st = p.stats || {}, ch = challengesOf(st), list = SHOP.challengesFor(ch.day); let pay = 0; const done = [];
+    for (const C of list) {
+      if (!C || C.kind !== kind || ch.done.includes(C.id)) continue;
+      if (C.min != null && !(v >= C.min)) continue;
+      if (C.max != null && !(v > 0 && v <= C.max)) continue;
+      ch.prog[C.id] = Math.min(C.n, (ch.prog[C.id] || 0) + 1);
+      if (ch.prog[C.id] >= C.n) { ch.done.push(C.id); pay += C.chips; done.push(C.text); }
+    }
+    if (!done.length) { if (list.some(C => C && C.kind === kind && !ch.done.includes(C.id))) await store.stat(pid, { ch }); return; }
+    let sweep = 0; if (!ch.sweep && list.every(C => C && ch.done.includes(C.id))) { ch.sweep = true; sweep = SHOP.CH_SWEEP; }
+    await store.stat(pid, { ch, chDone: (st.chDone || 0) + done.length });
+    const bank = await store.add(pid, pay + sweep);
+    io.to('p:' + pid).emit('comp.challenge', { done, chips: pay, sweep, bank });
+  }
   // XP: addXP queues behind the player's lock (use it from outside a locked handler); xpNow is for code already holding the lock
   function addXP(pid, n, quiet) { if (!pid || !(n > 0)) return Promise.resolve(); return withP(pid, () => xpNow(pid, n, quiet)).catch(e => console.error('xp', e)); }
   async function xpNow(pid, n, quiet) {
@@ -625,10 +646,15 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       missions: { ids: MW.mis.ids, prog: MW.mis.prog, done: MW.mis.done, rr: !!MW.mis.rr, week: { id: MW.wk.id, prog: MW.wk.prog || 0, done: !!MW.wk.done }, resetIn: (dayNo() + 1) * 86400e3 + 6 * 3600e3 - Date.now() }, best: st.dartsBest || 0, bestAxe: st.axeBest || 0, bestArch: st.archBest || 0 };
     const comeback = comebackOf(st, broke);
     const titles = SHOP.titlesOf(st), title = titles.indexOf(st.title) >= 0 ? st.title : null;
-    return { admin: isAdmin(p) || undefined, comeback, pass, ammo: SHOP.ammoOf(st), pranksOff: !!st.noPranks, titles, title, outfits: st.outfits || [], earned: st.earned || [], boxN: st.boxN || 0, stat: { hands: st.hands || 0, pranks: st.pranks || 0, spent: st.spent || 0, refCount: st.refCount || 0, streak: st.streak || 0 }, snap, wins: WINS, treasure: treasureOf(st, Date.now()), gifts: giftsOf(st, Date.now()), player: p, onTables, nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
+    const CH = challengesOf(st);
+    return { rank: RANK.get(pid) || 0, challenges: { ids: SHOP.challengesFor(CH.day).map(c => c.id), prog: CH.prog, done: CH.done, sweep: !!CH.sweep, bonus: SHOP.CH_SWEEP, resetIn: (dayNo() + 1) * 86400e3 + 6 * 3600e3 - Date.now() }, admin: isAdmin(p) || undefined, comeback, pass, ammo: SHOP.ammoOf(st), pranksOff: !!st.noPranks, titles, title, outfits: st.outfits || [], earned: st.earned || [], boxN: st.boxN || 0, stat: { hands: st.hands || 0, pranks: st.pranks || 0, spent: st.spent || 0, refCount: st.refCount || 0, streak: st.streak || 0 }, snap, wins: WINS, treasure: treasureOf(st, Date.now()), gifts: giftsOf(st, Date.now()), player: p, onTables, nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
   }
 
   // ---------- the shared lobby: everyone signed in sees everyone else walking the casino floor ----------
+  // leaderboard ranks, refreshed every minute: the top 10 get colored name tags on the floor (gold crown for #1)
+  let RANK = new Map();
+  async function rankRefresh() { try { const L = (await store.leaderboard(60)).filter(x => x.total >= LEAD_MIN).slice(0, 25); RANK = new Map(L.map((x, i) => [x.id, i + 1])); } catch (e) { console.error('rank', e.message); } }
+  rankRefresh(); setInterval(rankRefresh, +process.env.RANK_EVERY_MS || 60e3).unref();
   let lobbyWas = false;
   const LOBBY = new Map();   // playerId -> {id, name, look, x, y, z, yaw, sit, t, sid}
   const num = (v, lo, hi) => { v = +v; return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : 0; };
@@ -640,7 +666,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     const list = [];
     for (const [pid, e] of LOBBY) {
       if (t - e.t > 15000) { LOBBY.delete(pid); continue; }
-      const look = looks.get(pid) || e.look, lk = JSON.stringify(look || null), o = { id: e.id, name: e.name, title: e.title || null, x: e.x, y: e.y, z: e.z, yaw: e.yaw, sit: e.sit, t: e.t, n: t };
+      const look = looks.get(pid) || e.look, lk = JSON.stringify(look || null), rk = RANK.get(pid) || 0, o = { id: e.id, name: e.name, title: e.title || null, rk: rk <= 10 ? rk : 0, x: e.x, y: e.y, z: e.z, yaw: e.yaw, sit: e.sit, t: e.t, n: t };
       if (full || e.lk !== lk) { o.look = look; if (!full) e.lk = lk; }
       list.push(o);
     }
@@ -653,10 +679,10 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   }, 100).unref();
   // community notice shown to every player (env NOTICE overrides; NOTICE=off hides it). Change id when the text changes.
   const NOTICE = process.env.NOTICE === 'off' ? null : process.env.NOTICE ? { id: 'env' + process.env.NOTICE.length, text: process.env.NOTICE } : {
-    id: 'n20261214big', big: true, img: '/img/update-teaser.jpg', kick: 'Live update', title: 'Big updates are underway',
-    text: 'A whole team is rebuilding FELT today. The game may restart now and then while new parts go live. Your chips and account are safe.',
-    fixed: ['Friends see each other walking the lobby', 'Wave, say hi and give chips to anyone nearby', 'Roulette reworked with fair, checked odds', 'Bots sit down and really play', 'Smoother on Chromebooks'],
-    next: ['Sky Run parkour and jumping', 'A real-casino lobby with high-limit and chill rooms upstairs', 'New games, a bigger battle pass and lots more to buy', 'Jackpot moments the whole casino sees']
+    id: 'n20261216v57', big: true, img: '/img/update-teaser.jpg', kick: 'Update 5.7', title: 'New: daily challenges that pay chips',
+    text: 'FELT now gives you something to chase every day. Here is how the game works now.',
+    fixed: ['Daily challenges: 3 a day, the same for everyone, worth 6,000 to 10,000 chips each, plus 5,000 for clearing all three. Open Menu → Daily challenges.', 'Leaderboard name tags: the top 10 wear a colored tag on the floor. Gold crown for #1, silver for #2, bronze for #3.', 'Screen pranks in the Boutique: slime turns their screen green, ink splats it, dizzy potion spins it, confetti cannon. Press G near someone.', 'Every new account starts with 10,000 chips again. Chips can’t move between accounts on one device.', 'Poker and blackjack fit the screen again, and bots never freeze a table.'],
+    next: ['A real roulette wheel with a ball you can watch', 'A giant jumbotron and more skill games', 'A bigger map redo']
   };
   let lastJack = 0;
   // the big-win marquee over the pit: the last few big wins, newest first, sent to everyone as they happen
@@ -706,7 +732,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       if (tr.found.includes(i)) return fail(cb, 'You already found this one.');
       const found = tr.found.concat(i);
       await store.stat(pid, { trDay: tr.day, trFound: found });
-      const bank = await store.add(pid, TREASURE_PAY); addXP(pid, 40, true);
+      const bank = await store.add(pid, TREASURE_PAY); addXP(pid, 40, true); withP(pid, () => challengeTick(pid, 'gold', 1)).catch(e => console.error('ch', e));
       cb && cb({ ok: true, bank, pay: TREASURE_PAY, found: found.length, of: TREASURE_PER });
     }));
     const shopBusy = new Set();
@@ -766,6 +792,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       if (m.act === 'gift') {
         const it = SHOP.BY[String(m.id || '')]; if (!SHOP.forSale(it) || it.pack) return fail(cb, 'That can’t be gifted.');
         const to = String(m.to || ''); if ((st.friends || []).indexOf(to) < 0) return fail(cb, 'You can only gift to friends.');
+        { const sd = await sameDevice(pid, to); if (sd.strong || sd.fp || sd.ip) return fail(cb, 'You can’t gift to an account on the same device or network.'); }
         if (shopBusy.has(pid)) return fail(cb, 'One thing at a time.'); shopBusy.add(pid);
         try {
           const f = await store.get(to); if (!f) return fail(cb, 'Couldn’t find them.');
@@ -1023,27 +1050,22 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       let ref = m.ref && NAME_RE.test(String(m.ref).trim()) ? await store.byName(String(m.ref).trim()) : null;
       // a code typed by hand that matches nobody: say so instead of quietly dropping it
       if (m.refTyped && String(m.ref || '').trim() && !ref) return fail(cb, 'No player has the invite code “' + String(m.ref).trim().slice(0, 16) + '”. Check the spelling, or leave it empty.');
-      // Fair play: the starting stack is for your FIRST account. A new account on a browser that already has one
-      // (or on the same device and network as an account that just went broke) starts at 0 and earns its way back.
+      // Fair play: every new account gets the full starting stack. Chips can't move between accounts on one device
+      // (no gifts, no item gifts, no invite bonus, no shared table), so a second account is just a second account.
       const K = devKeys(socket, m), strong = await store.linked('devs', K.strong);
-      let weakBroke = [];
-      // same browser fingerprint on the same network (incognito, a second browser): no fresh stack if that account is
-      // low on chips (under half the starting stack). Moderators can give chips if this catches a real new player.
-      const half = require('./store').START_BANK / 2;
-      for (const o of await store.linked('fps', K.weak)) if (o.bank + (await store.onTables(o.id)) < Math.max(BROKE, half)) weakBroke.push(o);
-      const linked = strong.concat(weakBroke.filter(o => !strong.some(x => x.id === o.id)));
+      const linked = strong.concat((await store.linked('fps', K.weak)).filter(o => !strong.some(x => x.id === o.id)));
       if (ref && (linked.some(o => o.id === ref.id) || strong.length)) ref = null;   // no invite bonus for inviting yourself
       const r = await store.create(name, pin);
       if (r.error) return fail(cb, 'That name is taken. If it’s you, sign in instead.');
       const pid = r.player.id;
       await withP(pid, async () => {
-        await store.stat(pid, { stimulus: true, starter: linked.length ? 0 : require('./store').START_BANK });   // new players already start with the big stack
-        if (linked.length) { await store.add(pid, -require('./store').START_BANK); await store.stat(pid, { linked: linked.slice(0, 10).map(o => o.id) }); console.log('comp: linked signup', name, '->', linked.map(o => o.name).join(',')); }
+        await store.stat(pid, { stimulus: true, starter: require('./store').START_BANK });   // new players already start with the big stack
+        if (linked.length) { await store.stat(pid, { linked: linked.slice(0, 10).map(o => o.id) }); console.log('comp: linked signup', name, '->', linked.map(o => o.name).join(',')); }
         if (ref && ref.id !== pid) await store.stat(pid, { ref: ref.id });
         await rememberDev(pid, K);
       });
       await auth(r.token, m);
-      const note = linked.length ? 'This device already has a FELT account (' + linked[0].name + '), so this one starts at 0 chips. Finish a comeback quest upstairs (3 rounds of darts, axes or archery) for ' + COMEBACK.chips.toLocaleString('en-US') + ' chips, or spin the Grand Wheel.' : null;
+      const note = '';
       cb && cb(Object.assign({ token: r.token, note }, await meOf(pid)));
     }));
     socket.on('comp.login', wrap(async (m, cb) => {
@@ -1161,7 +1183,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const p = await store.get(socket.pid), st = (p && p.stats) || {}, best = Math.max(st[key] || 0, score);
       await store.stat(socket.pid, { [key]: best, darts: (st.darts || 0) + 1 }); if (game === 'darts' && p) LIVE.record('darts', p.name, score);
       const xp = game === 'darts' ? Math.min(30, Math.round(score / 6)) + 5 : Math.min(30, score) + 5;
-      await xpNow(socket.pid, xp); await missionTick(socket.pid, 'skill', 1);
+      await xpNow(socket.pid, xp); await missionTick(socket.pid, 'skill', 1); await challengeTick(socket.pid, 'skill', 1); await challengeTick(socket.pid, game, score);
       const cbk = await comebackRound(socket.pid);
       cb && cb(Object.assign({ score, best, xp, newBest: score > (st[key] || 0) }, await meOf(socket.pid), { quest: cbk }));
     }));
@@ -1185,6 +1207,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       if (ms < 8000 || ms > 30 * 60000) return fail(cb, 'Run not timed.');
       const p = await store.get(socket.pid), st = (p && p.stats) || {}, old = st.pkBest || 0, best = old ? Math.min(old, ms) : ms, runs = (st.pkRuns || 0) + 1;
       await store.stat(socket.pid, { pkBest: best, pkRuns: runs }); if (p) LIVE.record('skyrun', p.name, ms);
+      await withP(socket.pid, () => challengeTick(socket.pid, 'sky', ms)).catch(e => console.error('ch', e));
       const xp = runs <= 3 ? 40 : 15; await addXP(socket.pid, xp);
       cb && cb(Object.assign({ ms, best, newBest: !old || ms < old, xp, top: await top() }, await meOf(socket.pid)));
     }));

@@ -306,10 +306,12 @@ function cRenderModal(){
   } else if(m==='whatsnew'){
     h += whatsNewHTML();
   } else if(m==='leaders'){
-    h += '<h3>Leaderboard</h3><p class="hint">Total chips: bank plus chips on tables. Players under 5,000 chips aren’t listed.</p>';
+    h += '<h3>Leaderboard</h3><p class="hint">Total chips, bank plus chips on tables. The top 10 wear a colored name tag on the casino floor that everyone sees: gold crown for #1, silver for #2, bronze for #3. Ranks update every minute.</p>';
+    if(CP.leaders && CP.me){ var mi = -1; CP.leaders.forEach(function(x, i){ if(x.id===CP.me.player.id) mi = i; }); var t10 = CP.leaders[9];
+      h += '<div class="leadme">'+(mi>=0 ? 'You’re <b>#'+(mi+1)+'</b>.'+(mi>0 ? ' '+fmt(CP.leaders[mi-1].total - CP.leaders[mi].total + 1)+' chips to pass '+esc(CP.leaders[mi-1].name)+'.' : ' You wear the crown.') : t10 ? 'You need '+fmt(Math.max(1, t10.total - ((CP.me.player.bank||0)) + 1))+' more chips to make the top 10.' : 'Get to 5,000 chips to show up here.')+'</div>'; }
     if(!CP.leaders) h += '<div class="loading" style="padding:20px"><div class="spin"></div></div>';
     else if(!CP.leaders.length) h += '<p class="hint">No players yet. Be the first!</p>';
-    else { h += '<ol class="lead">'; CP.leaders.forEach(function(x, i){ var me = CP.me && CP.me.player.id===x.id; h += '<li class="'+(me?'me':'')+'" data-cz="prof" data-id="'+esc(x.id)+'" role="button"><span class="lr">'+(i===0?ICO.crown:(i+1))+'</span><span class="ln">'+esc(x.name)+'</span><span class="lt">'+fmt(x.total)+'</span></li>'; }); h += '</ol>'; }
+    else { h += '<ol class="lead">'; CP.leaders.forEach(function(x, i){ var me = CP.me && CP.me.player.id===x.id; var rc = i===0?'r1':i===1?'r2':i===2?'r3':i<10?'rt':'', tg = i===0?'#1 RICHEST':i<3?'#'+(i+1):i<10?'TOP 10':''; h += '<li class="'+(me?'me ':'')+rc+'" data-cz="prof" data-id="'+esc(x.id)+'" role="button"><span class="lr">'+(i===0?ICO.crown:(i+1))+'</span><span class="ln">'+esc(x.name)+(tg?'<span class="ltag">'+tg+'</span>':'')+'</span><span class="lt">'+fmt(x.total)+'</span></li>'; }); h += '</ol>'; }
     h += '<div class="cbtns"><button class="btn ghost" data-c="close">Close</button></div>';
   }
   h += '</div></div>';

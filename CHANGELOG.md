@@ -2,6 +2,14 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.7 · Daily challenges (Dec 16, 2026)
+- Daily challenges (SHOP.CHALLENGES, challengesFor(day)): 3 a day, same for everyone (one skill, one table, one big), 6k/7.5k/10k chips + 5k sweep. Server comp.js challengeTick from poker results, BJ/IB rounds, comp.darts (score checked against min), comp.parkour (server-timed, max ms), comp.treasure. meOf.challenges; client Menu → Daily challenges, Pass screen, comp.challenge toast + coin shower.
+- Rank name tags: server RANK map (leaderboard top 25, refreshed every 60s); lobby peers carry rk (1-10); casino.js rankTag (gold #1 RICHEST, silver, bronze, violet top 10) and matching floor ring. Leaderboard modal shows rank colors and how far you are from the next spot. meOf.rank.
+- Screen pranks: k_slime, k_ink, k_dizzy, k_party (shop.js screen/secs); fun-ui funScreenFx overlay on the target's screen (click to wipe); 3D projectiles and hit effects in casino-fun.js.
+- New accounts always start with START_BANK (linked accounts are only recorded). Item gifts to friends now refuse same device/fingerprint/network, like chip gifts.
+- Seated view: own avatar hidden, camera aim keeps cards above the controls, compact BJ result box; driver.js safety net plays a stuck bot turn after think+6s (poker), 7s (BJ), 9s (IB).
+- In-game notice n20261216v57 explains the new design.
+
 ## v5.6 · Real high stakes (Dec 15, 2026)
 - POKER_STAKES + [2500,5000], [5000,10000]; BJ_STAKES + 5000, 10000; stakes index 7+ = High Limit salon only (HI_STAKES/HIK 7).
 - High Limit luck corner (money wheel, crash, plinko, keno, scratch cabinets at y 6) replaces table 12.

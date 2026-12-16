@@ -1412,6 +1412,20 @@ html.grabbing,html.grabbing *{cursor:grabbing!important;user-select:none}
 .resbox.rcompact h3{display:none}
 .resbox.rcompact .resrow{display:inline-flex;gap:8px;margin:0 12px 0 0;padding:2px 0;border:0;font-size:13px}
 .resbox.rcompact .btn.wide{margin-top:6px!important;padding:8px 12px;font-size:14px}
+
+/* daily challenges (5.7) */
+.psm.ch{border-color:#e9c98a44;background:linear-gradient(90deg,#e9c98a14,#ffffff06)}
+.psm.ch .psmx{display:flex;justify-content:space-between;align-items:center;gap:8px}.psm.ch .psmx small{color:#9d978b;font-size:11px}
+.chpay{font-style:normal;font-weight:800;color:#ffd86b}
+.psm.ch.sweep{border-style:dashed}
+/* leaderboard ranks (5.7) */
+.lead li.r1 .lr{color:#ffcf3a}.lead li.r1{background:linear-gradient(90deg,#ffcf3a26,transparent);border-left:3px solid #ffcf3a}
+.lead li.r2{background:linear-gradient(90deg,#dfe7f21c,transparent);border-left:3px solid #dfe7f2}.lead li.r2 .lr{color:#dfe7f2}
+.lead li.r3{background:linear-gradient(90deg,#e0915a1f,transparent);border-left:3px solid #e0915a}.lead li.r3 .lr{color:#e0915a}
+.lead li.rt{border-left:3px solid #b48cff}.lead li.rt .lr{color:#b48cff}
+.lead .ltag{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:8px;font-size:10px;font-weight:800;letter-spacing:.06em;vertical-align:1px}
+.lead li.r1 .ltag{background:#ffcf3a;color:#2a1c00}.lead li.r2 .ltag{background:#dfe7f2;color:#1a1f28}.lead li.r3 .ltag{background:#e0915a;color:#2a1406}.lead li.rt .ltag{background:#b48cff33;color:#d9c6ff}
+.leadme{margin:8px 0 10px;padding:8px 12px;border-radius:10px;background:#ffffff0c;font-size:13px}
 /* ===== new casino games (games-ui.js) ===== */
 .m-ng .box{max-width:780px;padding:18px 20px 16px;background:radial-gradient(120% 70% at 50% 0%,#1b2638 0%,#0d1420 55%,#080c13 100%)}
 .ngtop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 30px 12px 0}
@@ -2011,7 +2025,7 @@ html.in3d .dock > .me{background:var(--lx-panel)!important;border:1px solid var(
 <body>
 <div id="app"></div>
 <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js","three/addons/":"/vendor/addons/"}}</script>
-<link rel="modulepreload" href="/casino.js?v=dde627d15e">
+<link rel="modulepreload" href="/casino.js?v=5614b83142">
 <link rel="modulepreload" href="/vendor/three.module.min.js">
 <link rel="modulepreload" href="/vendor/addons/environments/RoomEnvironment.js">
 <link rel="modulepreload" href="/vendor/addons/geometries/RoundedBoxGeometry.js">
@@ -2152,6 +2166,11 @@ html.in3d .dock > .me{background:var(--lx-panel)!important;border:1px solid var(
     { id: 'k_clown', slot: 'prank', name: 'Clown makeover', price: 6000, pack: 3, secs: 40, verb: 'turned {n} into a clown' },
     { id: 'k_shrink', slot: 'prank', name: 'Shrink ray', price: 8000, pack: 3, secs: 20, verb: 'shrank {n}' },
     { id: 'k_chicken', slot: 'prank', name: 'Chicken suit', price: 10000, pack: 2, secs: 30, verb: 'put {n} in a chicken suit' },
+    // these hit the other player's SCREEN, not just their character
+    { id: 'k_slime', slot: 'prank', name: 'Slime bucket', price: 5000, pack: 3, secs: 6, screen: 'slime', verb: 'slimed {n}' },
+    { id: 'k_ink', slot: 'prank', name: 'Ink splat', price: 4000, pack: 3, secs: 5, screen: 'ink', verb: 'splatted ink on {n}' },
+    { id: 'k_dizzy', slot: 'prank', name: 'Dizzy potion', price: 7500, pack: 2, secs: 6, screen: 'dizzy', verb: 'made {n} dizzy' },
+    { id: 'k_party', slot: 'prank', name: 'Confetti cannon', price: 3000, pack: 5, secs: 5, screen: 'party', verb: 'blasted {n} with confetti' },
     // holiday gifts: only from the presents under the tree, never sold
     { id: 'b_frost', slot: 'body', name: 'Frosty', price: 0, gift: true, col: '#cdeeff' },
     { id: 'b_ruby', slot: 'body', name: 'Ruby', price: 0, gift: true, ref: 3, col: '#c4122f', metal: true },
@@ -2210,6 +2229,26 @@ html.in3d .dock > .me{background:var(--lx-panel)!important;border:1px solid var(
     { id: 'w_pwin', kind: 'pwin', n: 25, xp: 1500, text: 'Win 25 Hold’em pots' },
     { id: 'w_skill', kind: 'skill', n: 15, xp: 1200, text: 'Play 15 rounds of darts, axes or archery' }
   ];
+  // Daily challenges: the same three for everyone each day (one skill game, one table game, one big one), paid in
+  // chips the moment you finish. Clear all three for a bonus. Scores are checked on the server.
+  var CHALLENGES = [
+    { id: 'c_darts', g: 0, kind: 'darts', min: 75, n: 1, chips: 6000, text: 'Score 75+ in one round of darts' },
+    { id: 'c_axe', g: 0, kind: 'axe', min: 18, n: 1, chips: 6000, text: 'Score 18+ in one round of axe throwing' },
+    { id: 'c_arch', g: 0, kind: 'archery', min: 18, n: 1, chips: 6000, text: 'Score 18+ in one round of archery' },
+    { id: 'c_skill', g: 0, kind: 'skill', n: 5, chips: 6000, text: 'Play 5 rounds of darts, axes or archery' },
+    { id: 'c_pwin', g: 1, kind: 'pwin', n: 5, chips: 7500, text: 'Win 5 Hold’em pots' },
+    { id: 'c_hands', g: 1, kind: 'hand', n: 25, chips: 7500, text: 'Play 25 hands of Hold’em' },
+    { id: 'c_bj', g: 1, kind: 'bj', n: 15, chips: 7500, text: 'Play 15 rounds of blackjack' },
+    { id: 'c_ib', g: 1, kind: 'ib', n: 10, chips: 7500, text: 'Play 10 rounds of In-Between' },
+    { id: 'c_sky', g: 2, kind: 'sky', n: 1, chips: 10000, text: 'Finish the Sky Run (the parkour course)' },
+    { id: 'c_skyfast', g: 2, kind: 'sky', max: 180000, n: 1, chips: 10000, text: 'Finish the Sky Run in under 3 minutes' },
+    { id: 'c_sky2', g: 2, kind: 'sky', n: 2, chips: 10000, text: 'Finish the Sky Run twice' },
+    { id: 'c_gold', g: 2, kind: 'gold', n: 2, chips: 10000, text: 'Find 2 golden chips hidden on the floor' }
+  ], CH_SWEEP = 5000;
+  function challengesFor(day) {
+    var out = []; for (var g = 0; g < 3; g++) { var id = seedPick('ch|' + day + '|' + g, CHALLENGES.filter(function (c) { return c.g === g; }), 1)[0]; out.push(CHALLENGES.filter(function (c) { return c.id === id; })[0]); }
+    return out;
+  }
   function seedPick(seed, list, k, skip) {
     var h = 0, s = String(seed); for (var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0;
     var pool = list.filter(function (m) { return !skip || skip.indexOf(m.id) < 0; }), out = [];
@@ -2265,7 +2304,7 @@ html.in3d .dock > .me{background:var(--lx-panel)!important;border:1px solid var(
     });
     return out;
   }
-  var api = { weekly: weekly, priceOf: priceOf, forSale: forSale, TITLES: TITLES, titlesOf: titlesOf, achDue: achDue, statOf: statOf, ammoOf: ammoOf, START_AMMO: START_AMMO, PASS: PASS, passLevel: passLevel, passBonus: passBonus, MISSIONS: MISSIONS, WEEKLY: WEEKLY, seedPick: seedPick, ITEMS: ITEMS, SLOTS: SLOTS, BY: BY, GIFTS: GIFTS, REF_MILES: REF_MILES, defaultLook: defaultLook, cleanLook: cleanLook };
+  var api = { CHALLENGES: CHALLENGES, CH_SWEEP: CH_SWEEP, challengesFor: challengesFor, weekly: weekly, priceOf: priceOf, forSale: forSale, TITLES: TITLES, titlesOf: titlesOf, achDue: achDue, statOf: statOf, ammoOf: ammoOf, START_AMMO: START_AMMO, PASS: PASS, passLevel: passLevel, passBonus: passBonus, MISSIONS: MISSIONS, WEEKLY: WEEKLY, seedPick: seedPick, ITEMS: ITEMS, SLOTS: SLOTS, BY: BY, GIFTS: GIFTS, REF_MILES: REF_MILES, defaultLook: defaultLook, cleanLook: cleanLook };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_SHOP = api;
 })(this);
 </script>
@@ -6669,10 +6708,12 @@ function cRenderModal(){
   } else if(m==='whatsnew'){
     h += whatsNewHTML();
   } else if(m==='leaders'){
-    h += '<h3>Leaderboard</h3><p class="hint">Total chips: bank plus chips on tables. Players under 5,000 chips aren’t listed.</p>';
+    h += '<h3>Leaderboard</h3><p class="hint">Total chips, bank plus chips on tables. The top 10 wear a colored name tag on the casino floor that everyone sees: gold crown for #1, silver for #2, bronze for #3. Ranks update every minute.</p>';
+    if(CP.leaders && CP.me){ var mi = -1; CP.leaders.forEach(function(x, i){ if(x.id===CP.me.player.id) mi = i; }); var t10 = CP.leaders[9];
+      h += '<div class="leadme">'+(mi>=0 ? 'You’re <b>#'+(mi+1)+'</b>.'+(mi>0 ? ' '+fmt(CP.leaders[mi-1].total - CP.leaders[mi].total + 1)+' chips to pass '+esc(CP.leaders[mi-1].name)+'.' : ' You wear the crown.') : t10 ? 'You need '+fmt(Math.max(1, t10.total - ((CP.me.player.bank||0)) + 1))+' more chips to make the top 10.' : 'Get to 5,000 chips to show up here.')+'</div>'; }
     if(!CP.leaders) h += '<div class="loading" style="padding:20px"><div class="spin"></div></div>';
     else if(!CP.leaders.length) h += '<p class="hint">No players yet. Be the first!</p>';
-    else { h += '<ol class="lead">'; CP.leaders.forEach(function(x, i){ var me = CP.me && CP.me.player.id===x.id; h += '<li class="'+(me?'me':'')+'" data-cz="prof" data-id="'+esc(x.id)+'" role="button"><span class="lr">'+(i===0?ICO.crown:(i+1))+'</span><span class="ln">'+esc(x.name)+'</span><span class="lt">'+fmt(x.total)+'</span></li>'; }); h += '</ol>'; }
+    else { h += '<ol class="lead">'; CP.leaders.forEach(function(x, i){ var me = CP.me && CP.me.player.id===x.id; var rc = i===0?'r1':i===1?'r2':i===2?'r3':i<10?'rt':'', tg = i===0?'#1 RICHEST':i<3?'#'+(i+1):i<10?'TOP 10':''; h += '<li class="'+(me?'me ':'')+rc+'" data-cz="prof" data-id="'+esc(x.id)+'" role="button"><span class="lr">'+(i===0?ICO.crown:(i+1))+'</span><span class="ln">'+esc(x.name)+(tg?'<span class="ltag">'+tg+'</span>':'')+'</span><span class="lt">'+fmt(x.total)+'</span></li>'; }); h += '</ol>'; }
     h += '<div class="cbtns"><button class="btn ghost" data-c="close">Close</button></div>';
   }
   h += '</div></div>';
@@ -6899,7 +6940,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('/casino.js?v=dde627d15e').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('/casino.js?v=5614b83142').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -6914,7 +6955,7 @@ function room3d(room){
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
     try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: !czLite(), onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=dde627d15e').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=5614b83142').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 // Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
 function room3dLive(room){
@@ -7289,6 +7330,9 @@ function czSheet(){
     if(!back && !cRef()) h += '<details class="lx-refd"><summary class="lx-ref">Got an invite code from a friend? <b>Add it</b></summary><div class="fld"><label for="cRef">Invite code (your friend’s player name)</label><input id="cRef" maxlength="16" autocomplete="off" autocapitalize="off" placeholder="Optional"></div></details>';
     h += '<div class="cbtns"><button class="btn gold" data-cz="'+(back?'login':'signup')+'" type="submit"'+(CP.busy?' disabled':'')+'>'+(CP.busy?'One sec…':back?'Sign in':'Create player')+'</button></div></form>';
     h += '<p class="fine">Just for fun: chips can’t be bought, sold or cashed out. Don’t reuse a code from anything important.</p>';
+  } else if(s==='chal'){
+    h += czChalHTML(true);
+    h += '<div class="cbtns"><button class="btn ghost" data-cz="back">Done</button></div>';
   } else if(s==='pass'){
     h += czPassHTML(err);
   } else if(s==='darts'){
@@ -7377,7 +7421,8 @@ function czMenuHTML(){
     h += '<div class="lx-list">';
     h += lxRow('data-c="invite"', ICO.gift, 'Invite friends', 'Your code <b class="cgold">'+esc(czCode())+'</b> · +'+fmt(R.bonus||2500)+' chips each', null, 'lx-hot');
     h += lxRow('data-cz="friends"', ICO.users, 'Players online', fmt(CZ.online||1)+' in the casino now'+((CP.me.freq||0)?' · '+CP.me.freq+' friend request'+(CP.me.freq>1?'s':''):''));
-    h += lxRow('data-c="leaders"', ICO.crown, 'Leaderboard', 'Top players by total chips');
+    var CHm = CP.me.challenges; if(CHm){ var left = CHm.ids.length - CHm.done.length; h += lxRow('data-cz="chal"', ICO.bolt, 'Daily challenges', left ? left+' left today · up to '+fmt(czChalLeft())+' chips' : 'All done today · new ones at midnight', left?'<span class="lx-val"><i class="czdot in"></i>'+LX_CHEV+'</span>':null, left?'lx-hot':null); }
+    h += lxRow('data-c="leaders"', ICO.crown, 'Leaderboard', CP.me.rank ? 'You’re #'+CP.me.rank+(CP.me.rank<=10?' · your name tag shows it':' · top 10 get colored name tags') : 'Top 10 get colored name tags, #1 wears the crown');
     h += lxRow('data-cz="pass"', ICO.trophy, 'FELT Pass', 'Level '+Math.min(PS.tiers||50,(PS.level||0)+1)+' of '+(PS.tiers||50));
     if(CP.me.admin) h += lxRow('data-mod="open"', ICO.crown, 'Moderator', 'Chips, bans, accounts, fly');
     h += '</div>';
@@ -7575,6 +7620,7 @@ document.addEventListener('click', function(e){
   if(c==='shop'){ if(!CP.me){ CZ.sel={kind:'shop'}; CZ.sheet='auth'; czRender(); return; } czShop(); return; }
   if(c==='spin'){ czSpin(); return; }
   if(c==='fspin'){ czSpin(true); return; }
+  if(c==='chal'){ if(!CP.me){ CZ.sheet='auth'; czRender(); return; } CZ.sheet='chal'; CP.err=''; czRender(); return; }
   if(c==='pass'){ if(!CP.me){ CZ.sheet='auth'; czRender(); return; } CZ.sheet='pass'; CP.err=''; czRender(); return; }
   if(c==='pclaim'){ czPassAct({act:'claim', tier:+t.getAttribute('data-k')}); return; }
   if(c==='pbox'){ czPassAct({act:'box'}); return; }
@@ -7822,8 +7868,9 @@ function whatsNewHTML(){
 /* ---------- update log ("update book") ---------- */
 // 5.0 lands with the Grand Update at midnight CT (06:00 UTC, Monday Dec 14); before that the log still shows 4.11
 var CZ_V5 = Date.now() >= Date.parse('2026-12-14T06:00:00Z') || /[?&]v5=1/.test(location.search);
-var CZ_VER = CZ_V5 ? '5.6' : '4.11';
+var CZ_VER = CZ_V5 ? '5.7' : '4.11';
 var CZ_UPDATES = [
+  ['5.7','Dec 16, 2026','Daily challenges',['Daily challenges: three a day, the same for everyone, paid in chips. One skill game (darts, axes or archery), one table game, and one big one (the Sky Run or golden chips). 6,000 to 10,000 chips each, plus 5,000 for clearing all three. Menu → Daily challenges.','The leaderboard matters now: the top 10 wear a colored name tag on the casino floor. #1 gets a gold crown tag that says #1 RICHEST, #2 silver, #3 bronze. Ranks update every minute.','Screen pranks in the Boutique: Slime bucket turns their whole screen green, Ink splat blacks it out, Dizzy potion spins it, Confetti cannon fills it. Press G near someone. They can click to wipe it off.','Every new account starts with 10,000 chips again. To stop alt accounts, chips can’t move between accounts on the same device: no gifts, no item gifts, no invite bonus, and no sitting at the same table.','Poker and blackjack: your own character no longer blocks the cards, the camera keeps your cards above the buttons, and blackjack results take less room. Bots can never freeze a table now: a stuck bot turn is played for it after a few seconds.']],
   ['5.6','Dec 15, 2026','Real high stakes',['High Limit now has 2,500/5,000 and 5,000/10,000 poker, and blackjack at 5,000 and 10,000. The biggest tables are only in the High Limit salon upstairs.','A luck corner in High Limit with the money wheel, crash, plinko, keno and scratch-offs.','A calmer floor: fewer guests wandering around, and table labels only show up close.']],
   ['5.5','Dec 15, 2026','Fits every screen',['Every table game now fits on shorter screens like Chromebooks and laptops, so the bet buttons are always visible.','Fair play: a new account made in another browser or a private window on the same device, while your other account is low on chips, starts at 0. Finish the comeback quest upstairs to earn a fresh stack.']],
   ['5.4','Dec 15, 2026','Tell us anything',['A Feedback button sits in the corner everywhere in the game. Report a bug or suggest a change, and a screenshot of the game is attached for you. You can add your own picture or paste one too.','Drag your chips onto the table to bet and raise.']],
@@ -8109,6 +8156,25 @@ function czPrizeLabel(p){ if(!p) return ''; if(p.multi){ var bits=[]; if(p.chips
   if(p.chips) return fmt(p.chips)+' chips'; if(p.spin) return p.spin+' free spin'+(p.spin>1?'s':''); if(p.box) return p.box+' lucky box'+(p.box>1?'es':''); var it = FELT_SHOP.BY[p.item]; return it ? it.name+(p.also&&FELT_SHOP.BY[p.also]?' + '+FELT_SHOP.BY[p.also].name:'')+(p.dupChips?' (already yours: +'+fmt(p.dupChips)+' chips)':'') : ''; }
 function czPrizeIcon(p){ if(!p) return ''; if(p.multi){ var id=(p.items||[])[0]; if(id && FELT_SHOP.BY[id]) return czSwatch(FELT_SHOP.BY[id]); if(p.box) return '<i class="ps-ic box"></i>'; if(p.spin) return '<i class="ps-ic spin"></i>'; return '<i class="gp-chip">'+ICO.chip+'</i>'; }
   if(p.chips) return '<i class="gp-chip">'+ICO.chip+'</i>'; if(p.spin) return '<i class="ps-ic spin"></i>'; if(p.box) return '<i class="ps-ic box"></i>'; var it = FELT_SHOP.BY[p.item]; return it ? czSwatch(it) : ''; }
+// Daily challenges: three a day, the same for everyone, paid in chips (not XP) the moment you finish
+function czChalLeft(){ var CH = CP.me && CP.me.challenges; if(!CH) return 0; var t = 0; CH.ids.forEach(function(id){ var C = FELT_SHOP.CHALLENGES.filter(function(x){ return x.id===id; })[0]; if(C && CH.done.indexOf(id)<0) t += C.chips; }); return t + (CH.sweep ? 0 : (CH.bonus||0)); }
+var CZ_CH_WHERE = {darts:'Upstairs, left gallery', axe:'Upstairs, left gallery', archery:'Upstairs, right gallery', skill:'Upstairs galleries', pwin:'Poker, center of the floor', hand:'Poker, center of the floor', bj:'Table Games room', ib:'Table Games room', sky:'Around the Grand Wheel (Space to jump)', gold:'Hidden around the floor, 3 a day'};
+function czChalHTML(full){
+  var CH = CP.me && CP.me.challenges; if(!CH || !window.FELT_SHOP || !FELT_SHOP.CHALLENGES) return '';
+  var h = '<div class="psh2 chh"><b>Daily challenges</b><small>New ones in '+cDur(Math.max(0, CH.resetIn - (Date.now()-CP.at)))+'</small></div>';
+  if(full) h = '<div class="czkick">Paid in chips</div><h3>Daily challenges</h3><p class="hint">Three new challenges every day, the same for everyone. Each one pays chips the moment you finish it. Clear all three for a '+fmt(CH.bonus||0)+' chip bonus.</p>' + h;
+  h += '<div class="psms">';
+  CH.ids.forEach(function(id){ var C = FELT_SHOP.CHALLENGES.filter(function(x){ return x.id===id; })[0]; if(!C) return; var d = CH.done.indexOf(id)>=0, n = Math.min(C.n, (CH.prog||{})[id]||0);
+    h += '<div class="psm ch'+(d?' done':'')+'"><div class="psmt"><b>'+esc(C.text)+'</b><span>'+(d?'Paid':n+' / '+C.n)+'</span></div><div class="psmb"><i style="width:'+Math.round((d?1:n/C.n)*100)+'%"></i></div><div class="psmx"><em class="chpay">'+fmt(C.chips)+' chips</em><small>'+esc(CZ_CH_WHERE[C.kind]||'')+'</small></div></div>'; });
+  h += '<div class="psm ch sweep'+(CH.sweep?' done':'')+'"><div class="psmt"><b>Clear all three</b><span>'+(CH.sweep?'Paid':CH.done.length+' / '+CH.ids.length)+'</span></div><div class="psmx"><em class="chpay">+'+fmt(CH.bonus||0)+' bonus</em></div></div>';
+  return h + '</div>';
+}
+if(window.FELT_NET) window.FELT_NET.on('comp.challenge', function(d){
+  if(!d || !d.done) return; var C = window.FELT_CASINO;
+  toast('Challenge complete: '+d.done[0]+' · +'+fmt(d.chips)+' chips'+(d.sweep?' (and +'+fmt(d.sweep)+' for clearing all three!)':''), 6000); sound('win');
+  if(C && C.coinShower && czIsOn() && CP.me) try{ C.coinShower(CP.me.player.name); }catch(e){}
+  cCall('comp.me').then(cGotMe).then(function(){ czTop(); if(CZ.sheet==='pass' || CZ.sheet==='chal' || CZ.sheet==='menu') czSheet(); }).catch(function(){});
+});
 // FELT Pass screen: level ring, missions, the 50-tier track (every 5th tier is a big one), and bonus boxes after the end
 function czPassHTML(err){
   var PS = CP.me.pass || {xp:0, level:0, claimed:[], spins:0, boxes:0, per:500}, T = FELT_SHOP.PASS.tiers, N = T.length, lv = PS.level, per = PS.per||500, into = PS.xp % per, done = lv>=N, BP = PS.bonusPer||1000;
@@ -8117,6 +8183,7 @@ function czPassHTML(err){
   var h = '<div class="pshero"><div class="psring" style="--p:'+pct+'"><b>'+(done?'★':lv+1)+'</b><small>'+(done?'bonus':'level')+'</small></div><div class="pshtx"><div class="czkick">Season 1 · Grand Update'+(PS.double?' <span class="ps2x">2× XP weekend</span>':'')+'</div><h3>FELT Pass</h3>';
   h += '<div class="psxp"><i style="width:'+pct+'%"></i></div><p class="hint">'+fmt(PS.xp)+' XP · '+(done?fmt(BP - ((PS.xp - N*per) % BP))+' XP to the next bonus box':fmt(per-into)+' XP to level '+Math.min(N, lv+2))+'</p></div></div>'+err;
   h += '<div class="psinv">'+(claimable?'<button class="btn gold" data-cz="pall"'+(CP.busy?' disabled':'')+'>Claim all ('+claimable+')</button>':'')+(PS.boxes?'<button class="btn ghost" data-cz="pbox"'+(CP.busy?' disabled':'')+'>Open a lucky box ('+PS.boxes+')</button>':'')+(PS.spins?'<button class="btn ghost" data-cz="pwheel">Free wheel spins ('+PS.spins+')</button>':'')+'</div>';
+  h += czChalHTML(false);
   var MI = PS.missions;
   if(MI){
     var row = function(M, prog, isDone, canSwap){ var n = Math.min(M.n, prog||0); return '<div class="psm'+(isDone?' done':'')+'"><div class="psmt"><b>'+esc(M.text)+'</b><span>'+(isDone?'Done':n+' / '+M.n)+'</span></div><div class="psmb"><i style="width:'+Math.round(n/M.n*100)+'%"></i></div><div class="psmx"><em>+'+fmt(M.xp*(PS.double?2:1))+' XP</em>'+(canSwap?'<button class="lnk" data-cz="preroll" data-id="'+M.id+'">Swap</button>':'')+'</div></div>'; };
@@ -8961,8 +9028,39 @@ var PRANK_DESC = {
   k_pie:'A cream pie right in the face. It slides off after a bit.', k_whoopee:'Slides under their feet. Pffft.',
   k_stink:'A little green cloud and some flies follow them around.', k_glitter:'They sparkle for 25 seconds.',
   k_clown:'Red nose, rainbow wig, big smile. Lasts 40 seconds.', k_shrink:'Zap! They walk around tiny for 20 seconds.',
-  k_chicken:'Comb, beak, wings and a lot of clucking for 30 seconds.'
+  k_chicken:'Comb, beak, wings and a lot of clucking for 30 seconds.',
+  k_slime:'Hits their SCREEN: it goes green and slimy for 6 seconds.', k_ink:'Hits their SCREEN: big black ink splats for 5 seconds.',
+  k_dizzy:'Hits their SCREEN: everything wobbles and swirls for 6 seconds.', k_party:'Hits their SCREEN: a burst of confetti for 5 seconds.'
 };
+// screen pranks: what the person who got hit sees (click to wipe it off early)
+function funScreenFx(kind, secs, from){
+  var old = document.getElementById('fxScreen'); if(old) old.remove();
+  var host = document.querySelector('#czHost canvas, canvas'); var el = document.createElement('div'); el.id = 'fxScreen'; el.className = 'fx-'+kind; el.title = 'Click to wipe it off';
+  var h = '';
+  if(kind==='slime'){ for(var i=0;i<14;i++) h += '<i style="left:'+(Math.random()*100).toFixed(1)+'%;width:'+(30+Math.random()*70|0)+'px;animation-delay:'+(Math.random()*0.8).toFixed(2)+'s;animation-duration:'+(2.5+Math.random()*3).toFixed(2)+'s"></i>'; }
+  if(kind==='ink'){ for(var j=0;j<6;j++) h += '<b style="left:'+(5+Math.random()*80).toFixed(1)+'%;top:'+(5+Math.random()*75).toFixed(1)+'%;width:'+(120+Math.random()*220|0)+'px;transform:rotate('+(Math.random()*360|0)+'deg)"></b>'; }
+  if(kind==='party'){ var cs=['#ff4d6d','#ffd23f','#3ec1ff','#7cf06b','#c86bff']; for(var k=0;k<90;k++) h += '<u style="left:'+(Math.random()*100).toFixed(1)+'%;background:'+cs[k%5]+';animation-delay:'+(Math.random()*1.5).toFixed(2)+'s;animation-duration:'+(2+Math.random()*2.5).toFixed(2)+'s"></u>'; }
+  el.innerHTML = h+'<span class="fx-who">'+esc(from||'Someone')+' got you!</span>';
+  document.body.appendChild(el);
+  if(kind==='dizzy' && host){ host.classList.add('fx-dizzy'); }
+  var end = function(){ el.classList.add('out'); if(host) host.classList.remove('fx-dizzy'); setTimeout(function(){ el.remove(); }, 600); };
+  var t = setTimeout(end, (secs||5)*1000); el.addEventListener('click', function(){ clearTimeout(t); end(); });
+  sound(kind==='party' ? 'win' : 'chip');
+}
+(function(){ var s = document.createElement('style'); s.textContent =
+  '#fxScreen{position:fixed;inset:0;z-index:860;pointer-events:auto;overflow:hidden;cursor:pointer;transition:opacity .6s}#fxScreen.out{opacity:0}'+
+  '#fxScreen .fx-who{position:absolute;left:50%;top:18%;transform:translateX(-50%);font:800 22px system-ui;color:#fff;text-shadow:0 2px 8px #000;letter-spacing:.5px}'+
+  '.fx-slime{background:radial-gradient(ellipse at 50% 0%,rgba(120,255,80,.72),rgba(40,170,30,.55) 60%,rgba(20,110,20,.62));backdrop-filter:blur(2px)}'+
+  '.fx-slime i{position:absolute;top:-30px;height:70vh;border-radius:0 0 50px 50px;background:linear-gradient(#6dff4a,#2fbf1a);box-shadow:inset -6px 0 10px rgba(0,0,0,.2),0 0 12px rgba(120,255,80,.6);animation:fxdrip ease-in forwards}'+
+  '@keyframes fxdrip{from{transform:translateY(-70vh)}to{transform:translateY(40vh)}}'+
+  '.fx-ink b{position:absolute;height:0;padding-bottom:0;aspect-ratio:1;border-radius:46% 54% 41% 59%/55% 43% 57% 45%;background:radial-gradient(circle at 40% 40%,#1a1a22,#000 70%);box-shadow:30px 20px 0 -18px #000,-40px 30px 0 -24px #000,10px -46px 0 -26px #000;animation:fxink .25s ease-out both}'+
+  '@keyframes fxink{from{transform:scale(.2)}}'+
+  '.fx-party{background:rgba(255,255,255,.05)}.fx-party u{position:absolute;top:-20px;width:10px;height:16px;border-radius:2px;animation:fxconf linear forwards}'+
+  '@keyframes fxconf{from{transform:translateY(0) rotate(0)}to{transform:translateY(110vh) rotate(720deg)}}'+
+  '.fx-dizzy{animation:fxdizzy 1.6s ease-in-out infinite;filter:hue-rotate(90deg) saturate(1.8) blur(1.5px)}'+
+  '@keyframes fxdizzy{0%,100%{transform:rotate(-4deg) scale(1.06)}50%{transform:rotate(4deg) scale(1.1) skewX(4deg)}}'+
+  '.fx-dizzy-fs{background:radial-gradient(circle,rgba(200,100,255,.15),rgba(80,0,140,.3))}';
+  document.head.appendChild(s); })();
 function funAmmo(){ return (CP.me && CP.me.ammo) || {}; }
 function funSel(){
   var a = funAmmo(), SH = window.FELT_SHOP; if(!SH) return null;
@@ -8991,6 +9089,8 @@ function funEmote(d){
   if(d.kind==='prank'){
     var toMe = d.to === myId;
     C.prankHit(mine ? 'me' : d.id, toMe ? 'me' : d.to, d.prank);
+    var PI = window.FELT_SHOP && FELT_SHOP.BY ? FELT_SHOP.BY[d.prank] : null;
+    if(toMe && PI && PI.screen) funScreenFx(PI.screen, PI.secs, d.name);
     if(toMe) toast(d.name+' '+funVerb(d.prank, 'you')+'!');
   }
 }
@@ -9086,6 +9186,10 @@ window.feltSfx = function(type, dist){
 };
 // icons for the new props, pranks, trails and looks
 Object.assign(PROP_SVG, {
+  k_slime:'<path d="M5 4h14l-2 6c0 2 1 3 1 5a6 6 0 0 1-12 0c0-2 1-3 1-5z"/><path d="M9 15v3M14 14v5"/>',
+  k_ink:'<path d="M12 3c3 0 4 3 6 4s3 4 1 6-1 5-4 6-5 1-7-1-4-3-3-6 2-4 3-6 2-3 4-3z"/>',
+  k_dizzy:'<path d="M9 3h6M10 3v5l-4 9a3 3 0 0 0 3 4h6a3 3 0 0 0 3-4l-4-9V3"/><path d="M8 15h8"/>',
+  k_party:'<path d="M4 20l5-14 9 9z"/><path d="M14 4l1-2M18 8l2-1M16 5l2-2"/>',
   p_rose:'<path d="M12 22V11"/><path d="M12 11c-3 0-5-2-5-5 2 0 3 1 3 1s0-3 2-4c2 1 2 4 2 4s1-1 3-1c0 3-2 5-5 5z"/><path d="M12 17c-2 0-4-1-4-3 2 0 4 1 4 3z"/>',
   p_foam:'<path d="M9 21v-6l-2-2V9h8v4l-2 2v6zM11 9V3h2v6"/>',
   p_chicken:'<path d="M6 20c4-2 6-6 6-10 0-3 1-6 4-6 1 0 2 1 2 2l2 1-2 1c0 4-3 6-6 8l-6 4z"/><path d="M16 3l1-1"/>',

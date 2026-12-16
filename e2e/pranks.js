@@ -29,7 +29,7 @@ const watchToasts = p => p.evaluate(() => { window.__toasts = []; new MutationOb
   await A.click('[data-czs="trail"]'); await sleep(300); ok((await A.$$('.czitems [data-czi^="t_"]')).length === 7, 'six trails for sale plus the earnable card-suit trail');
   await A.click('[data-czs="hand"]'); await sleep(300); ok((await A.$$('.czitems [data-czi^="p_"]')).length === 16, 'sixteen props for sale');
   await A.click('[data-czs="prank"]'); await sleep(300); await A.screenshot({ path: OUT + '/01-prank-shop.png' });
-  ok((await A.$$('.czitems [data-czi^="k_"]')).length === 9, 'nine pranks for sale');
+  ok((await A.$$('.czitems [data-czi^="k_"]')).length === 13, 'thirteen pranks for sale');
   await A.click('[data-czi="k_pie"]'); await sleep(200); await A.click('[data-fun="buy"]'); await sleep(1500);
   ok((await A.evaluate(() => __felt.cp.me.ammo.k_pie)) === 5, 'bought 5 cream pies');
   await A.click('[data-czs="hand"]'); await sleep(300); await A.click('[data-czi="p_horn"]'); await sleep(300); await A.click('[data-cz="buy"]'); await sleep(1500);
@@ -55,6 +55,13 @@ const watchToasts = p => p.evaluate(() => { window.__toasts = []; new MutationOb
   await sleep(300); await B.screenshot({ path: OUT + '/03-pied.png' }); await A.screenshot({ path: OUT + '/03b-pied-from-A.png' });
   ok((await A.evaluate(() => __felt.cp.me.ammo.k_pie)) === 4, 'one pie used');
   // too soon on the same person
+  // screen pranks: B slimes A, A's screen goes green
+  await B.evaluate(() => __feltFun.call('comp.buy', { id: 'k_slime' })); await sleep(800);
+  const aid = await A.evaluate(() => __felt.cp.me.player.id), aname = await A.evaluate(() => __felt.cp.me.player.name); await sleep(2500);
+  await B.evaluate(([id, n]) => __feltFun.throwAt('k_slime', { to: id, name: n }), [aid, aname]);
+  const slimed = await A.waitForFunction(() => { const f = document.getElementById('fxScreen'); return f && f.className.indexOf('slime') >= 0 && getComputedStyle(f).display !== 'none'; }, null, { timeout: 5000 }).then(() => true).catch(() => false);
+  await sleep(400); await A.screenshot({ path: OUT + '/03c-slimed-screen.png' });
+  ok(slimed, 'A sees green slime on their screen');
   // B turns pranks off
   await B.evaluate(() => __feltFun.call('lobby.act', { kind: 'pranks', off: true })); await sleep(3500);
   await A.keyboard.press('g'); await sleep(900); ok(/turned pranks off/.test(await toastOf(A)), 'opt-out respected: ' + await toastOf(A));
@@ -63,7 +70,7 @@ const watchToasts = p => p.evaluate(() => { window.__toasts = []; new MutationOb
   await A.evaluate(n => __feltFun.throwAt('k_snow', { guest: n, name: n }), gname); await sleep(2200);
   ok(await A.evaluate(n => FELT_CASINO.funInfo.pranks.some(x => x.guest === n), gname), 'snowball hit floor guest ' + gname + ' (' + await toastOf(A) + ')');
   // every prank and prop plays without errors (on yourself, locally)
-  for (const k of ['k_snow', 'k_water', 'k_whoopee', 'k_stink', 'k_glitter', 'k_clown', 'k_shrink', 'k_chicken']) { await A.evaluate(k => FELT_CASINO.prankHit(null, 'me', k), k); await sleep(500); }
+  for (const k of ['k_snow', 'k_water', 'k_whoopee', 'k_stink', 'k_glitter', 'k_clown', 'k_shrink', 'k_chicken', 'k_slime', 'k_ink', 'k_dizzy', 'k_party']) { await A.evaluate(k => FELT_CASINO.prankHit(null, 'me', k), k); await sleep(500); }
   await sleep(600); await A.screenshot({ path: OUT + '/04-all-pranks-on-me.png' });
   ok(await A.evaluate(() => FELT_CASINO.funInfo.shrunk && FELT_CASINO.funInfo.meScale < 1), 'shrink ray makes you small');
   const looks = [{ hat: 'h_prop', face: 'f_pixel', extra: 'x_jetpack', trail: 't_fire', hand: 'p_boombox', body: 'b_rainbow' }, { hat: 'h_wizard', face: 'f_heart', extra: 'x_wings', trail: 't_hearts', hand: 'p_wand', ears: 'e_fox', body: 'b_galaxy' }, { hat: 'h_dcrown', face: 'f_mask', extra: 'x_dragon', trail: 't_chips', hand: 'p_moneygun', ears: 'e_unicorn', body: 'b_chrome' }, { hat: 'h_halo', face: 'f_clown', extra: 'x_cat', trail: 't_rainbow', hand: 'p_rocket', body: 'b_lava' }, { hat: 'h_pirate', extra: 'x_lei', trail: 't_bubbles', hand: 'p_bubbles' }, { hat: 'h_chef', trail: 't_sparkle', hand: 'p_chicken' }];

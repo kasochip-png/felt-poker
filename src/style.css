@@ -1393,3 +1393,17 @@ html.grabbing,html.grabbing *{cursor:grabbing!important;user-select:none}
 .resbox.rcompact h3{display:none}
 .resbox.rcompact .resrow{display:inline-flex;gap:8px;margin:0 12px 0 0;padding:2px 0;border:0;font-size:13px}
 .resbox.rcompact .btn.wide{margin-top:6px!important;padding:8px 12px;font-size:14px}
+
+/* daily challenges (5.7) */
+.psm.ch{border-color:#e9c98a44;background:linear-gradient(90deg,#e9c98a14,#ffffff06)}
+.psm.ch .psmx{display:flex;justify-content:space-between;align-items:center;gap:8px}.psm.ch .psmx small{color:#9d978b;font-size:11px}
+.chpay{font-style:normal;font-weight:800;color:#ffd86b}
+.psm.ch.sweep{border-style:dashed}
+/* leaderboard ranks (5.7) */
+.lead li.r1 .lr{color:#ffcf3a}.lead li.r1{background:linear-gradient(90deg,#ffcf3a26,transparent);border-left:3px solid #ffcf3a}
+.lead li.r2{background:linear-gradient(90deg,#dfe7f21c,transparent);border-left:3px solid #dfe7f2}.lead li.r2 .lr{color:#dfe7f2}
+.lead li.r3{background:linear-gradient(90deg,#e0915a1f,transparent);border-left:3px solid #e0915a}.lead li.r3 .lr{color:#e0915a}
+.lead li.rt{border-left:3px solid #b48cff}.lead li.rt .lr{color:#b48cff}
+.lead .ltag{display:inline-block;margin-left:8px;padding:1px 7px;border-radius:8px;font-size:10px;font-weight:800;letter-spacing:.06em;vertical-align:1px}
+.lead li.r1 .ltag{background:#ffcf3a;color:#2a1c00}.lead li.r2 .ltag{background:#dfe7f2;color:#1a1f28}.lead li.r3 .ltag{background:#e0915a;color:#2a1406}.lead li.rt .ltag{background:#b48cff33;color:#d9c6ff}
+.leadme{margin:8px 0 10px;padding:8px 12px;border-radius:10px;background:#ffffff0c;font-size:13px}
