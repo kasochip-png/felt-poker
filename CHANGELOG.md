@@ -2,6 +2,13 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.19 · New table rules and a Practice room (Dec 16, 2026)
+Ported from the older felt-live-features branch (ideas #5, #11, #13, #16, #17, #54, #56, #57, #58, #59, #67, #70, #72, #73, #76, #80, #81, #83, #90, #91, #92, #181, #187, #188, #196, #197, #233, #234, #237, #239, #249, #280, #334), one commit per idea, keeping the live version wherever both built the same thing.
+- Left out because the live game already has its own: streamer mode (#192, live has lvStream), the duplicate quick games (Hi-Lo, Scratch, Plinko, Video Poker, Baccarat, Sic Bo, Keno, Crash), saved outfits, the lucky box pity timer, 2x XP weekends.
+- In-Between mercy rule: the create-table toggle was already live but the engine ignored it; engine.ibOdds and ibAct now honour settings.mercy (test-fixes mercy check passes).
+- Practice lives in the casino Menu (data-c="train", comp-ui modal 'train').
+- Test: node e2e/port-tables.js URL OUT (classic table options, mute, X hides cards, Practice).
+
 ## v5.18 · If FELT moves, we'll email you (Dec 16, 2026)
 - Optional "If FELT moves" email list (server/mail.js, src/mail-ui.js). Players who choose to leave an email get the new link if the game is blocked or moves. Never needed to play.
 - Reminder: a card pops up (signed-in players on the casino floor, or anyone on the classic FELT front page) at most twice a day, 4 h apart; Not now hides it for that visit; a "Get the new link" button sits next to Feedback. Runs until MAIL_PUSH_UNTIL (default Dec 18, 11 PM Central; 'off' stops it). Anyone on the list is never asked again (localStorage felt.mail.on, account stats.mailOn).
