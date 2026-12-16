@@ -57,6 +57,8 @@ module.exports = function ({ docs, pushDoc, COMP, children }) {
           if (!r.error && cur.seats[who] && cur.seats[who].bot) { try { FE.botBanter(r.state || r, who, d.type, before, t); } catch (e) {} }
           return r;
         });
+        // safety net: if the bot's move was refused or it couldn't decide, time the turn out instead of freezing the table
+        if (el > think + 6000) run(path, (cur, t) => cur.turnId !== tid ? null : FE.pokerTimeout(cur, t));
         return;
       }
       if (!pres.has(s.id) && el > 8000) { run(path, cur => { if (cur.turnId !== tid) return null; const x = cur.seats[cur.turnSeat]; if (!x || x.bot) return null; x.away = true; FE.logMsg(cur, '⁣' + x.id + '⁣ disconnected. A bot is covering their seat.'); return cur; }); return; }
@@ -83,6 +85,7 @@ module.exports = function ({ docs, pushDoc, COMP, children }) {
       if (s.away && !s.bot && COMP.isComp(room)) { if (e2 > 1500) run(path, (cur, t) => cur.turnId !== tid ? null : FE.bjTimeout(cur, t)); return; }
       if (s.bot || s.away) {
         if (e2 > 800 + (tid * 7919 % 500)) run(path, (cur, t) => { if (cur.turnId !== tid) return null; const i = cur.turn.seat, Lg = FE.bjLegal(cur, i); if (!Lg) return null; const x = cur.seats[i], h = x.hands[cur.turn.hand]; return FE.bjAct(cur, i, (x.bot ? FE.bjBotMove(cur, i) : FE.bjBasic(h.cards, cur.dealer.cards[0], Lg.double, Lg.split)) || 'stand', t); });
+        if (e2 > 7000) run(path, (cur, t) => cur.turnId !== tid ? null : FE.bjTimeout(cur, t));   // safety net: never let a bot freeze the table
         return;
       }
       if (!pres.has(s.id) && e2 > 8000) { run(path, cur => { if (cur.turnId !== tid) return null; const x = cur.seats[cur.turn.seat]; if (!x || x.bot) return null; x.away = true; FE.logMsg(cur, '⁣' + x.id + '⁣ disconnected. A bot is covering their seat.'); return cur; }); return; }
@@ -108,6 +111,7 @@ module.exports = function ({ docs, pushDoc, COMP, children }) {
       const tid = room.turnId, el = since(code + '-turn-' + tid);
       if (el < 1100) return;
       if (s.away && !s.bot && COMP.isComp(room)) { run(path, (cur, t) => cur.turnId !== tid ? null : FE.ibTimeout(cur, t)); return; }
+      if ((s.bot || s.away) && el > 9000) { run(path, (cur, t) => cur.turnId !== tid ? null : FE.ibTimeout(cur, t)); return; }   // safety net
       if (s.bot || s.away) { if (el > 1500 + (tid * 7919 % 900)) run(path, (cur, t) => { if (cur.turnId !== tid) return null; const i = cur.ib.seat, d = FE.ibBotDecide(cur, i); return FE.ibAct(cur, i, d.type, d.amount, t); }); return; }
       if (!pres.has(s.id) && el > 8000) { run(path, cur => { if (cur.turnId !== tid) return null; const x = cur.seats[cur.ib.seat]; if (!x || x.bot) return null; x.away = true; FE.logMsg(cur, '⁣' + x.id + '⁣ disconnected.'); return cur; }); return; }
       if (el > ts * 1000) run(path, (cur, t) => cur.turnId !== tid ? null : FE.ibTimeout(cur, t));

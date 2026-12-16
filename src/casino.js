@@ -2087,7 +2087,7 @@ function backdrop(game, code) {
     // bottom of the view and the board stays clear
     const bk = tall ? 1.8 : 1.3;
     pos = new THREE.Vector3(my.x + out.x * bk, my.y + (tall ? 4.2 : 3.5), my.z + out.z * bk);
-    aim = new THREE.Vector3(fp.x - out.x * 1.0, my.y + 0.5, fp.z - out.z * 1.0);
+    aim = new THREE.Vector3(fp.x - out.x * 0.35, my.y + 0.3, fp.z - out.z * 0.35);   // aimed a little nearer so your own cards sit above the controls
     bdMySeat = my;
   } else bdMySeat = null;
   const dir = aim.clone().sub(pos);
@@ -2120,7 +2120,7 @@ function seatPeople(list) {
     bdPeople = new THREE.Group(); add(bdPeople);
     const prev = bdNames, center = new THREE.Vector3().setFromMatrixPosition(P); bdNames = new Set(list.map(p => p.name));
     list.forEach(p => { const a = avatar(p.look || dressFor(p.name), { seed: p.name }), w = p.me && bdMySeat ? bdMySeat.clone() : new THREE.Vector3(p.sx, 0, p.sz).applyMatrix4(P);
-      if (p.me) { a.position.set(w.x, w.y + 0.98, w.z); a.rotation.y = Math.atan2(center.x - w.x, center.z - w.z); a.scale.setScalar(0.95); rigSet(a, 'cards'); a.userData.who = p.name; a.userData.me = true; bdPeople.add(a); return; } a.position.set(w.x, w.y + 0.98, w.z); a.rotation.y = Math.atan2(-p.sx, -p.sz) + (p.ry || 0); a.scale.setScalar(0.95); rigSet(a, 'cards'); a.userData.who = p.name; tellOn(a, p.tell); bdPeople.add(a);
+      if (p.me) { a.visible = false; a.position.set(w.x, w.y + 0.98, w.z); a.rotation.y = Math.atan2(center.x - w.x, center.z - w.z); a.scale.setScalar(0.95); rigSet(a, 'cards'); a.userData.who = p.name; a.userData.me = true; bdPeople.add(a); return; } a.position.set(w.x, w.y + 0.98, w.z); a.rotation.y = Math.atan2(-p.sx, -p.sz) + (p.ry || 0); a.scale.setScalar(0.95); rigSet(a, 'cards'); a.userData.who = p.name; tellOn(a, p.tell); bdPeople.add(a);
       if ((prev && !prev.has(p.name)) || (C5 && C5.joining.has(p.name))) joinIn(p.name, a, w, center); });
     shadowDirty = 2; needs = true; return;
   }

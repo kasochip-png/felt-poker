@@ -1388,3 +1388,8 @@ html.grabbing,html.grabbing *{cursor:grabbing!important;user-select:none}
 .chipghost.drop{animation:grabdrop .4s ease-in forwards}
 .chipghost.back{opacity:0}
 @keyframes grabdrop{to{opacity:0;margin-top:-60px;transform-origin:center;scale:.6}}
+/* blackjack round results: one compact strip so the table (and your cards) stay visible */
+.resbox.rcompact{padding:8px 12px;max-width:520px;margin:0 auto}
+.resbox.rcompact h3{display:none}
+.resbox.rcompact .resrow{display:inline-flex;gap:8px;margin:0 12px 0 0;padding:2px 0;border:0;font-size:13px}
+.resbox.rcompact .btn.wide{margin-top:6px!important;padding:8px 12px;font-size:14px}
