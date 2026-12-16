@@ -79,6 +79,11 @@ function sio() {
     await sleep(450); r = await b.call('comp.uth', { act: 'check' }); ok(r && r.step === 1 && r.board.length === 3, 'check shows the flop');
     await sleep(450); r = await b.call('comp.uth', { act: 'play4' }); ok(r && r.error, '4x is only before the flop');
     await sleep(450); r = await b.call('comp.uth', { act: 'play2' }); ok(r && r.done && r.board.length === 5 && r.dealer.length === 2 && r.bank === ut1.bank - 20 + r.back, 'Play 2x settles the hand: ' + JSON.stringify(r && { o: r.outcome, back: r.back }));
+    await sleep(450); let pg1 = await b.call('comp.paigow', { act: 'deal', bet: 20 }); ok(pg1 && pg1.you && pg1.you.length === 7 && pg1.house.length === 2, 'Pai Gow deals seven cards with a house-way split: ' + JSON.stringify(pg1 && { n: pg1.you && pg1.you.length, h: pg1.house }));
+    await sleep(450); r = await b.call('comp.paigow', { act: 'deal', bet: 20 }); ok(r && r.error, 'Pai Gow refuses a second deal mid-hand');
+    await sleep(450); r = await b.call('comp.paigow', { act: 'set', low: pg1.house }); ok(r && ['win', 'lose', 'push'].includes(r.outcome) && r.bank === pg1.bank + r.back && r.dealer.hi.length === 5 && r.you.lo.length === 2, 'Pai Gow settles the house-way split: ' + JSON.stringify(r && { o: r.outcome, back: r.back }));
+    await sleep(450); r = await b.call('comp.paigow', { act: 'set', low: [0, 1] }); ok(r && r.error, 'Pai Gow refuses a set with no hand dealt');
+    await sleep(450); r = await b.call('comp.paigow', { act: 'deal', bet: 25 }); ok(r && r.error, 'Pai Gow refuses a bet that isn’t on the list');
     b.close(); g.close();
     a.close();
   } catch (e) { ok(false, 'threw ' + e.message); }

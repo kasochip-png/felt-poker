@@ -1510,3 +1510,9 @@ html.lite .seat.hot::before{animation:none}
 .lrb{display:flex;flex-direction:column;align-items:center;min-width:62px;padding:6px 8px;border-radius:30px;border:1px dashed #ffffff30;color:var(--dim);font-size:11px}
 .lrb b{font-size:15px}
 .lrb.up{border-style:solid;border-color:#e8c45e;color:#ffe9a8;background:rgba(232,196,94,.12)}
+/* Pai Gow Poker */
+.pgcards{display:flex;flex-wrap:wrap;gap:4px;justify-content:center;margin:4px 0 8px}
+.pgpick .pgc{background:none;border:0;padding:0;cursor:pointer;border-radius:8px;transition:transform .12s}
+.pgpick .pgc.on{transform:translateY(-10px);box-shadow:0 0 0 2px var(--gold,#e6c15a);border-radius:8px}
+.pgsplit{margin:4px 0}.pgsplit small{display:block;text-align:center;opacity:.8}
+.card.s-j .f{color:#7a3fd0}.card.s-j .s{font-size:9px;letter-spacing:1px}
