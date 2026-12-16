@@ -1209,6 +1209,8 @@ function bjLegal(st, i){
   if(st.phase!=='playing' || st.turn.seat!==i) return null;
   var s = st.seats[i], h = s.hands[st.turn.hand]; if(!h || h.done) return null;
   var two = h.cards.length===2;
+  // idea #90: with the host's resplit-aces rule, a split ace that catches another ace may split again (up to 4 hands); it can't be hit
+  if(h.rsaOpen) return {hit:false, stand:true, double:false, split: s.hands.length<4 && s.stack>=h.bet};
   return {
     hit:true, stand:true,
     double: two && s.stack>=h.bet && !h.splitAces,
@@ -1218,6 +1220,7 @@ function bjLegal(st, i){
 function bjAct(st, i, type, now){
   var L = bjLegal(st, i); if(!L) return {error:'Not your turn.'};
   var s = st.seats[i], hi = st.turn.hand, h = s.hands[hi];
+  if(h.rsaOpen && type!=='split'){ h.rsaOpen=false; h.done=true; markAction(st,i,'Stand '+bjValue(h.cards).total,now); s.timeouts=0; bjNextTurn(st, i, now); return {state:st}; }
   if(type==='hit'){
     h.cards.push(bjDraw(st));
     var v = bjValue(h.cards).total;
@@ -1240,7 +1243,9 @@ function bjAct(st, i, type, now){
     h.split = true;
     h.cards.push(bjDraw(st)); nh.cards.push(bjDraw(st));
     s.hands.splice(hi+1, 0, nh);
-    if(aces){ h.splitAces=nh.splitAces=true; h.done=nh.done=true; }
+    if(h.rsaOpen){ h.rsaOpen=false; }
+    if(aces){ h.splitAces=nh.splitAces=true; h.done=nh.done=true;
+      if(st.settings.rsa && !st.settings.comp) [h,nh].forEach(function(x){ if(x.cards[1].r===14 && s.hands.length<4){ x.done=false; x.rsaOpen=true; } }); }
     [h,nh].forEach(function(x){ if(!x.done && bjValue(x.cards).total===21) x.done=true; });
     markAction(st,i,'Split',now); logMsg(st, seatName(st,i)+' splits.');
   } else return {error:'Unknown action.'};

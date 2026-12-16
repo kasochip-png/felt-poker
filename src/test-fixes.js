@@ -111,6 +111,25 @@ function ibPost(mercy){
 var pm = ibPost(true), pn = ibPost(false); ok(pm!==null && pn!==null, 'mercy test tables started');
 ok(pm===null || pm===10, 'mercy rule: hitting a post costs the bet once ('+pm+')');
 ok(pn===null || pn===20, 'normal rule: hitting a post costs double ('+pn+')');
+// idea #90: resplit aces
+(function(){
+  function aceSplit(rsa, draws){
+    var b = bjRoom(1); b.settings.rsa = rsa; b = FE.bjStartBetting(b,0).state; FE.bjBet(b, 0, 20); FE.bjReady(b, 0); FE.bjDeal(b, 0);
+    if(b.phase!=='playing') return null;
+    var z = b.seats[0]; z.hands = [{cards:[C(14),C(14,'h')], bet:20, done:false, doubled:false, split:false, result:null, payout:0}]; b.turn = {seat:0, hand:0};
+    draws.slice().reverse().forEach(function(c){ b.shoe.push(c); });
+    FE.bjAct(b, 0, 'split', 0); return b;
+  }
+  var r = aceSplit(true, [C(14,'d'), C(5)]);
+  if(r){ var z = r.seats[0], L0 = FE.bjLegal(r, 0);
+    ok(z.hands.length===2 && z.hands[0].rsaOpen && !z.hands[1].rsaOpen && z.hands[1].done, 'resplit aces: the hand that caught an ace stays open');
+    ok(L0 && !L0.hit && L0.split && !L0.double, 'resplit aces: split or stand only');
+    r.shoe.push(C(9,'c')); r.shoe.push(C(8,'c')); FE.bjAct(r, 0, 'split', 0);
+    ok(z.hands.length===3 && z.hands.every(function(h){ return h.done && h.cards.length===2; }), 'resplit aces: a second split makes three one-card hands');
+    var q = aceSplit(true, [C(14,'d'), C(14,'c')]); if(q){ FE.bjAct(q, 0, 'hit', 0); ok(q.seats[0].hands[0].done && q.seats[0].hands[0].cards.length===2, 'resplit aces: hit on an open ace hand stands it'); }
+  }
+  var n = aceSplit(false, [C(14,'d'), C(5)]); if(n) ok(n.seats[0].hands.every(function(h){ return h.done && !h.rsaOpen; }), 'no resplit unless the host allows it');
+})();
 // idea #81: In-Between double or nothing
 (function(){
   function ibWin(opts){
@@ -154,6 +173,7 @@ ok(pn===null || pn===20, 'normal rule: hitting a post costs double ('+pn+')');
     var st = FE.freshRoom('poker','BP','h',null,Object.assign({startingStack:1000, smallBlind:5, bigBlind:10, botLevel:'mixed', botRebuy:false}, settings),0), now=1, out={bombs:0, flopStarts:0, antes:0, firstLeft:0, hands:0};
     st.seats[0]=null; for(var i=0;i<5;i++) st.seats[i]=FE.makeBot(st,0,['beginner','regular','expert'][i%3]);
     for(var h=0;h<hands;h++){
+      st.seats.forEach(function(z){ if(z && z.stack<200){ z.stack = 1000; z.sittingOut = false; } });   // keep the table going
       var before = st.seats.reduce(function(a,z){ return a+(z?z.stack:0); },0);
       var r = FE.pokerStart(st, now++); if(r.error) break; out.hands++;
       if(st.bomb){ out.bombs++; if((st.community||[]).length>=3) out.flopStarts++; }
@@ -165,7 +185,7 @@ ok(pn===null || pn===20, 'normal rule: hitting a post costs double ('+pn+')');
     }
     return out;
   }
-  var b = run({bombEvery:5}, 60); ok(b.bombs>=8 && b.bombs===b.flopStarts, 'bomb pots come every 5th hand and start on the flop ('+b.bombs+'/'+b.hands+')');
+  var b = run({bombEvery:5}, 60); ok(b.bombs===Math.floor(b.hands/5) && b.hands===60 && b.bombs===b.flopStarts, 'bomb pots come every 5th hand and start on the flop ('+b.bombs+'/'+b.hands+')');
   var c = run({bombEvery:5, comp:true, stakes:0, maxBuy:1000}, 20); ok(c.bombs===0, 'no bomb pots on competitive tables');
   var e = run({anteOnly:true}, 60); ok(e.antes>0 && e.firstLeft===e.antes, 'ante-only: no blinds, betting opens at zero ('+e.antes+')');
   var n = run({}, 10); ok(n.bombs===0, 'no bomb pots unless the host turns them on');
