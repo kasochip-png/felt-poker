@@ -6,18 +6,18 @@
    Move a piece by editing NG5 below: x, z are its center; everything faces the front doors (+z).
    ===================================================================================================== */
 const NG5 = [
-  { game: 'baccarat', x: -14.0, z: 9.0 },
-  { game: 'sicbo', x: -14.0, z: 15.6 },
-  { game: 'plinko', x: 6.6, z: 7.6 },
-  { game: 'crash', x: 8.15, z: 7.6 },
-  { game: 'hilo', x: 9.7, z: 7.6 },
-  { game: 'keno', x: 11.25, z: 7.6 },
-  { game: 'scratch', x: 12.8, z: 7.6 },
-  { game: 'stacker', x: 14.35, z: 7.6 }, { game: 'toss', x: 15.9, z: 7.6 },
-  { game: 'vpoker', x: 6.4, z: 15.4, n: 0 }, { game: 'vpoker', x: 7.9, z: 15.4, n: 1 }, { game: 'vpoker', x: 9.4, z: 15.4, n: 2 }, { game: 'vpoker', x: 10.9, z: 15.4, n: 3 },
-  { game: 'six', x: 14.6, z: 15.0 }
+  { game: 'baccarat', x: -42.5, z: 10.5 },
+  { game: 'sicbo', x: -30, z: 10.5 },
+  { game: 'plinko', x: 25.6, z: 22.5 },
+  { game: 'crash', x: 27.15, z: 22.5 },
+  { game: 'hilo', x: 28.7, z: 22.5 },
+  { game: 'keno', x: 30.25, z: 22.5 },
+  { game: 'scratch', x: 31.8, z: 22.5 },
+  { game: 'stacker', x: 33.35, z: 22.5 }, { game: 'toss', x: 34.9, z: 22.5 },
+  { game: 'vpoker', x: -45.2, z: 29.5, n: 0 }, { game: 'vpoker', x: -43.7, z: 29.5, n: 1 }, { game: 'vpoker', x: -42.2, z: 29.5, n: 2 }, { game: 'vpoker', x: -40.7, z: 29.5, n: 3 },
+  { game: 'six', x: -29.5, z: 27.5 }
 ];
-const NG5_SIGNS = [['BACCARAT  ·  SIC BO', -14.0, 12.4, '#ff9f6b'], ['ARCADE  ·  SKILL GAMES', 11.25, 11.6, '#7fd6ff']];
+const NG5_SIGNS = [['ARCADE  ·  SKILL GAMES', 30.25, 22.2, '#7fd6ff']];
 STAND.ng = [0, 2.1];
 const NG_TITLE = { baccarat: 'BACCARAT', sicbo: 'SIC BO', plinko: 'PLINKO', crash: 'CRASH', hilo: 'HI-LO', keno: 'KENO', scratch: 'SCRATCH-OFFS', vpoker: 'VIDEO POKER', six: 'MONEY WHEEL', vslot: 'VIDEO SLOTS', race: 'RACE BOOK', stacker: 'CHIP STACKER', toss: 'CHIP SHUFFLE' };
 const NG_COL = { plinko: '#ff6b9d', crash: '#ffb02e', hilo: '#3ddc84', keno: '#5fb0ff', scratch: '#c38cff', vpoker: '#ffe46b', stacker: '#5fe6d6', toss: '#ff9f3d' };

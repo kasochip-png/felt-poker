@@ -2,6 +2,12 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.13 · A casino that makes sense (Dec 16, 2026)
+- Map redo modeled on a real resort casino layout: LAYOUT5 re-zoned (poker 1-4 around the center bar; BJ/IB/craps/roulette in the left Table Games room; slot pods right; baccarat and sic bo in the Luck Room; arcade row by the Race Book). Wooden section archways (arch5), ember river wayfinding ribbon (river5), lake-blue carpets.
+- Race track: closer to the window (TRACK5.cx 94), new horse model with two-frame gallop and jockeys, stepped grandstand with crowd, infield FELT DOWNS garden, hedge, furlong poles, starting gate, winner's circle, full sky. Watch-from-the-rail race camera (#raceCamBtn, R key).
+- Sky Run (parkour5.js) rebuilt: chip towers, sliding cards, spinning roulette discs, bobbing dice (PK5.movers carry you), next-piece marker, landing puff, coyote time + jump buffer, summit fireworks, trophy fixed. FELT_CASINO.pkForce(v) test hook. e2e/parkour.js reads live platform positions.
+- e2e/walk.js skips disabled Play now buttons (accounts start at 0).
+
 ## v5.12 · Every table game with real chips (Dec 16, 2026)
 - Craps: casino.js crFocus/crChips3D (camera over the near half of the layout; cells mapped from the 2048x920 layout canvas; stacks on the padded rail via home.y), casino-ui cr3dBet/cr3dSync/cr3dHTML slim panel, per-bet sweep/pay from FELT_CRAPS.roll lines (tbResolve(pay, ms, only) leaves riding bets). Hardway pay labels on the printed layout fixed (6/8 pay 9 to 1, 4/10 pay 7 to 1). Test: node e2e/crchips3d.js.
 - In-Between: casino.js ibChips3D + ui.js I3/ib3dBet/ib3dSync (pushed chips set IBB.amt; win pays beside the bet, loss/post sweeps). Seated camera now turns to face the table (bd.y0 yaw) so off-center seats (In-Between) no longer look past the table. Test: node e2e/ibchips3d.js.

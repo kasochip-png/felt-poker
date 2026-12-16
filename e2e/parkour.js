@@ -48,16 +48,16 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
   await shot('start');
   let reached = 0, falls = 0;
   // each hop runs inside the page on animation frames: face the next piece, hold W, tap Space, let go of W over its middle
-  const hop = T => p.evaluate(T => new Promise(res => {
+  const hop = (T, i) => p.evaluate(([T, i]) => new Promise(res => {
     const C = FELT_CASINO, kd = k => dispatchEvent(new KeyboardEvent('keydown', { key: k })), ku = k => dispatchEvent(new KeyboardEvent('keyup', { key: k }));
     let held = true, n = 0; kd('w'); kd(' '); ku(' ');
-    const f = () => { const q = C.pos, d = Math.hypot(q.x - T.x, q.z - T.z); n++;
+    const f = () => { T = C.pk.list[i]; const q = C.pos, d = Math.hypot(q.x - T.x, q.z - T.z); n++;
       if (held) { C.yaw = Math.atan2(-(T.x - q.x), -(T.z - q.z)); if (d < 0.25) { ku('w'); held = false; } }
       if ((n > 4 && !C.pk.air) || n > 600) { if (held) ku('w'); return res(C.pk); } requestAnimationFrame(f); };
     requestAnimationFrame(f);
-  }), T);
+  }), [T, i]);
   for (let i = 1; i < course.length && falls < 6; i++) {
-    const T = course[i]; await sleep(60); st = await hop(T);
+    const T = course[i]; await sleep(60); st = await hop(T, i);
     if (st.stand === i) { reached = i; if (i === 8 || i === 15 || i === course.length - 1) await shot('pad-' + i); }
     else { falls++; console.log('  missed platform ' + i + ' (' + T.kind + ' top ' + T.top + ') stand ' + st.stand + ' y ' + st.y + ' run ' + JSON.stringify(st.run)); await p.keyboard.press('c'); await sleep(300); st = await pk(); i = Math.max(0, st.stand); }
   }
