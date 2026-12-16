@@ -890,6 +890,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     const tcEnd = async (h, play) => { tc = null; const r = TCP.settle(h, h.ante, h.pp, play); const bank = r.back ? await store.add(h.pid, r.back) : await store.add(h.pid, 0); return Object.assign(r, { ante: h.ante, pp: h.pp, bank }); };
     socket.on('disconnect', () => { if (tc) { const h = tc; tc = null; store.add(h.pid, -h.ante).then(b => tcEnd(h, b != null)).catch(() => {}); } });
     socket.on('comp.tcp', wrapP(async (m, cb) => {
+      const act = String((m && m.act) || ''), t = Date.now();
       if (t - lastTc < 400) return fail(cb, 'One at a time.'); lastTc = t;
       if (act === 'deal') {
         if (tc) return fail(cb, 'Play or fold this hand first.');
@@ -912,6 +913,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     const lrView = (h, extra) => Object.assign({ you: h.you, board: h.board.slice(0, h.step - 1), step: h.step, bet: h.bet, up: h.up.slice() }, extra || {});
     socket.on('disconnect', () => { if (lr) { const h = lr; lr = null; const back = h.up.slice(0, 2).filter((u, i) => u && i >= h.step - 1).length * h.bet; const s = LIR.settle(h.you, h.board, h.bet, h.up.filter(Boolean).length - back / h.bet); store.add(h.pid, back + s.back).catch(() => {}); } });
     socket.on('comp.lir', wrapP(async (m, cb) => {
+      const act = String((m && m.act) || ''), t = Date.now();
       if (t - lastLr < 400) return fail(cb, 'One at a time.'); lastLr = t;
       if (act === 'deal') {
         if (lr) return fail(cb, 'Finish this hand first.');
@@ -936,6 +938,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     const utEnd = async (h, play) => { ut = null; const r = UTH.settle(h, h.ante, h.trips, play); const bank = await store.add(h.pid, r.back); return Object.assign(r, { ante: h.ante, trips: h.trips, play, done: true, bank }); };
     socket.on('disconnect', () => { if (ut) { const h = ut; ut = null; store.add(h.pid, -h.ante).then(b => utEnd(h, b != null ? h.ante : 0)).catch(() => {}); } });
     socket.on('comp.uth', wrapP(async (m, cb) => {
+      const act = String((m && m.act) || ''), t = Date.now();
       if (t - lastUt < 400) return fail(cb, 'One at a time.'); lastUt = t;
       if (act === 'deal') {
         if (ut) return fail(cb, 'Finish this hand first.');
@@ -966,10 +969,12 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     };
     socket.on('disconnect', () => { if (pg) { const h = pg; pg = null; pgEnd(h, PAIGOW.houseWay(h.you)).catch(() => {}); } });
     socket.on('comp.paigow', wrapP(async (m, cb) => {
+      const act = String((m && m.act) || ''), t = Date.now();
       if (t - lastPg < 400) return fail(cb, 'One at a time.'); lastPg = t;
       if (act === 'deal') {
         if (pg) return fail(cb, 'Set this hand first.');
         const bet = PAIGOW.BETS.includes(+m.bet) ? +m.bet : 0; if (!bet) return fail(cb, 'Pick a bet.');
+        const b0 = await store.add(socket.pid, -bet); if (b0 == null) return fail(cb, 'Not enough chips in your bank.');
         const d = PAIGOW.deal(n => crypto.randomInt(0, n)); pg = { pid: socket.pid, bet, you: d.you, dealer: d.dealer };
         return cb && cb({ you: d.you, house: PAIGOW.houseWay(d.you).low, bet, bank: b0 });
       }

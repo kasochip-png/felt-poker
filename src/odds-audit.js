@@ -68,8 +68,8 @@ console.log('RED DOG (raise on a spread of 7 or more)');
 console.log('ULTIMATE TEXAS HOLD\'EM');
 { const U = require('./uth.js'); let tn = 0; const M = 300000; for (let i = 0; i < M; i++) { const h = U.deal(k => ri(k)); tn += U.settle(h, 10, 10, 0).tripsWin - 10; }
   near(-tn / M / 10, 0.019, 0.015, 'Trips house edge');
-  let net = 0; const N = 30000; for (let i = 0; i < N; i++) { const h = U.deal(k => ri(k)); let p = U.hint(h.you, []) ? 40 : 0; if (!p && U.hint(h.you, h.board.slice(0, 3))) p = 20; if (!p && U.hint(h.you, h.board)) p = 10; const s = U.settle(h, 10, 0, p); net += s.back - s.staked; }
-  near(-net / N / 10, 0.022, 0.035, 'Ante edge with the hint strategy (best play is 2.19%; small sample)');
+  let net = 0; const N = 150000; for (let i = 0; i < N; i++) { const h = U.deal(k => ri(k)); let p = U.hint(h.you, []) ? 40 : 0; if (!p && U.hint(h.you, h.board.slice(0, 3))) p = 20; if (!p && U.hint(h.you, h.board)) p = 10; const s = U.settle(h, 10, 0, p); net += s.back - s.staked; }
+  near(-net / N / 10, 0.022, 0.02, 'Ante edge with the hint strategy (best play is 2.19%)');
   const C = (r, s) => ({ r, s }); const h = { you: [C(14, 's'), C(13, 's')], dealer: [C(2, 'h'), C(7, 'd')], board: [C(12, 's'), C(11, 's'), C(10, 's'), C(3, 'c'), C(4, 'h')] };
   const r = U.settle(h, 10, 10, 40); ok(r.outcome === 'win' && r.back === 10 + 80 + 5010 + 510 && !r.opens, 'royal flush pays Blind 500 to 1 and Trips 50 to 1, Ante pushes when the dealer doesn\'t open: ' + r.back); }
 console.log('LET IT RIDE (hand counts exact, simple strategy in play)');

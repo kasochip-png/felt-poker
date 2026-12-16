@@ -157,8 +157,11 @@ document.addEventListener('click', function(e){
   if(c==='tcp'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; CP.err=''; CP.modal='tcp'; cRenderModal(); return; }
   if(c==='tcdeal'){ tcGo('deal'); return; }
   if(c==='tcplay'){ tcGo('play'); return; }
+  if(c==='tcfold'){ tcGo('fold'); return; }
   if(c==='paigow'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; CP.err=''; CP.modal='paigow'; cRenderModal(); return; }
   if(c==='pgdeal'){ pgGo('deal'); return; }
+  if(c==='pgplay'){ pgGo('set'); return; }
+  if(c==='pghouse'){ pgGo('house'); return; }
   if(c==='pulltab'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; CP.err=''; CP.modal='pulltab'; cRenderModal(); return; }
   if(c==='ptbuy'){ ptBuy(); return; }
   if(c==='ptall'){ ptTear(null); return; }

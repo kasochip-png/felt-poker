@@ -2,6 +2,13 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.20 · Seven new casino games (Dec 16, 2026)
+- Ported from felt-live-features: Casino War #85 (7ebdb6d), Red Dog #86 (eaa128a), Three Card Poker #8 (f3ebd19), Let It Ride #79 (d534cf8), Ultimate Texas Hold'em #9 (71351b4), Pai Gow Poker #78 (ecab986), Pull Tabs (07b009f). Rules in src/war.js, reddog.js, tcp.js, letitride.js, uth.js, paigow.js, pulltab.js; server handlers comp.war/reddog/tcp/lir/uth/paigow/pulltab use wrapP (one move at a time per player).
+- One Menu row, More casino games (data-c="cardgames", casino-ui CG_LIST + cardGamesHTML), opens a list of the seven. The branch's per-game menu tiles and its own Hi-Lo and scratch-offs were left out (the live game already has both).
+- build.sh loads the new rule files after engine.js (uth.js and friends read FE when they load).
+- odds-audit: UTH ante-edge check now uses 150,000 hands (30,000 was too noisy and failed by chance).
+- Tests: node src/odds-audit.js; NEW_BANK=100000 node e2e/live-server.js (45 checks; with the default bank the test account runs out of chips); node e2e/port-games.js URL OUT (plays each game in the browser, checks the bank and page errors).
+
 ## v5.19 · New table rules and a Practice room (Dec 16, 2026)
 Ported from the older felt-live-features branch (ideas #5, #11, #13, #16, #17, #54, #56, #57, #58, #59, #67, #70, #72, #73, #76, #80, #81, #83, #90, #91, #92, #181, #187, #188, #196, #197, #233, #234, #237, #239, #249, #280, #334), one commit per idea, keeping the live version wherever both built the same thing.
 - Left out because the live game already has its own: streamer mode (#192, live has lvStream), the duplicate quick games (Hi-Lo, Scratch, Plinko, Video Poker, Baccarat, Sic Bo, Keno, Crash), saved outfits, the lucky box pity timer, 2x XP weekends.

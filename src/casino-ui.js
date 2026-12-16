@@ -1150,8 +1150,9 @@ function whatsNewHTML(){
 /* ---------- update log ("update book") ---------- */
 // 5.0 lands with the Grand Update at midnight CT (06:00 UTC, Monday Dec 14); before that the log still shows 4.11
 var CZ_V5 = Date.now() >= Date.parse('2026-12-14T06:00:00Z') || /[?&]v5=1/.test(location.search);
-var CZ_VER = CZ_V5 ? '5.19' : '4.11';
+var CZ_VER = CZ_V5 ? '5.20' : '4.11';
 var CZ_UPDATES = [
+  ['5.20','Dec 16, 2026','Seven new casino games',['Open the Menu and tap More casino games: Casino War, Red Dog, Three Card Poker, Let It Ride, Ultimate Texas Hold’em, Pai Gow Poker and Pull Tabs.','Each one plays with chips from your bank and shows what every bet pays before you place it. The payouts are the real casino ones.','Three Card Poker, Let It Ride and Ultimate Hold’em tell you what most players would do with your hand, so you can learn as you play.']],
   ['5.19','Dec 16, 2026','New table rules and a Practice room',['Hosts of friends’ tables (Classic FELT) get new rules in table settings. Hold’em: bomb pots, antes only, a cap on bets, all-in or fold, the 7-2 game. Blackjack: Bust bonus side bet, resplit aces, a table progressive, up to 3 boxes. In-Between: the mercy rule now really works, plus double or nothing after a win, a rising ante and a Survival mode.','At showdown a short line now says why the winning hand won, poker tables show your SPR, and you can copy the last hand as text.','Hosts can leave a welcome note, add co-hosts and start table votes. Anyone can mute a player for themselves, keep private notes on players and see head-to-head records.','Practice in the Menu: a card-counting trainer, a who-wins quiz and an opening-hands chart. Free, no chips.','Table settings also have sound packs, card dealing speed, a size setting, an easy-read font, a left-handed layout and a pure black room. Press X at a table to hide your cards.']],
   ['5.17','Dec 16, 2026','Free chips and horse racing, one tap away',['A new Earn chips button sits next to your bank. It lists every free way to get chips in one place: daily challenges, the Grand Wheel, the comeback quest, golden chips, FELT Pass rewards, inviting friends, the free arcade games and horse racing. Tap any of them to go straight there.','Bet on horse racing from anywhere: a Bet on horse racing button sits above Go to, and it is in the menu too. A new race runs every minute.','Go to (T) now also takes you to the Race Book, the arcade, axe throwing and archery.','When you don’t have enough chips for something, the message now links to the ways to earn more.','Tapping your chip count opens the Grand Wheel again (it used to close right away), and the top bar fits on phones.']],
   ['5.16','Dec 16, 2026','See the whole roulette wheel',['Your own character no longer stands in front of the roulette wheel. When you play roulette, craps or slots at the table, your character and anyone standing in the way step out of the shot.','The roulette camera sits higher and further back, so the whole wheel, the whole layout and your chips are all in view, centered next to the bet panel. Your chip stacks are shorter so they no longer cover the outside bets.']],
@@ -1806,6 +1807,7 @@ function tcGo(act){
     cRenderModal();
   }).catch(function(e){ TC.busy=false; CP.err=(e&&e.message)||'Couldn’t deal.'; cRenderModal(); });
 }
+document.addEventListener('click', function(e){
   if(!e.target.closest || TC.busy) return;
   var t = e.target.closest('[data-tcante]'); if(t){ TC.ante = +t.getAttribute('data-tcante'); cRenderModal(); return; }
   t = e.target.closest('[data-tcpp]'); if(t){ TC.pp = +t.getAttribute('data-tcpp'); cRenderModal(); }
@@ -1878,6 +1880,7 @@ function lrGo(act){
     sound(r.done ? (r.mult ? 'win' : 'chip') : 'chip'); cRenderModal();
   }).catch(function(e){ LR.busy=false; CP.err=(e&&e.message)||'Couldn’t deal.'; cRenderModal(); });
 }
+document.addEventListener('click', function(e){
   if(!e.target.closest || LR.busy) return;
   var t = e.target.closest('[data-lrbet]'); if(t){ LR.bet = +t.getAttribute('data-lrbet'); cRenderModal(); }
 });
@@ -1923,6 +1926,7 @@ function pgGo(act){
     cRenderModal();
   }).catch(function(e){ PG.busy=false; CP.err=(e&&e.message)||'Couldn’t deal.'; cRenderModal(); });
 }
+document.addEventListener('click', function(e){
   if(!e.target.closest || PG.busy) return;
   var t = e.target.closest('[data-pgbet]'); if(t){ PG.bet = +t.getAttribute('data-pgbet'); cRenderModal(); return; }
   t = e.target.closest('[data-pgi]'); if(t && PG.hand){ var i = +t.getAttribute('data-pgi'), k = PG.low.indexOf(i);
@@ -1970,9 +1974,11 @@ function ptBuy(){
   if(PT.busy) return; PT.busy = true; CP.err=''; cRenderModal();
   cCall('comp.pulltab', {price:PT.price}).then(function(r){
     PT.busy = false; PT.t = r; PT.open = r.rows.map(function(){ return false; });
+    if(r.bank!=null && CP.me) CP.me.player.bank = r.bank;
     sound('chip'); cRenderModal();
   }).catch(function(e){ PT.busy=false; CP.err=(e&&e.message)||'Couldn’t buy a ticket.'; cRenderModal(); });
 }
+document.addEventListener('click', function(e){
   var t = e.target.closest && e.target.closest('[data-pt]'); if(t){ if(!t.classList.contains('torn')) ptTear(+t.getAttribute('data-pt')); return; }
   t = e.target.closest && e.target.closest('[data-ptprice]'); if(!t || PT.busy || (PT.t && !ptDone())) return;
   PT.price = +t.getAttribute('data-ptprice'); cRenderModal();
