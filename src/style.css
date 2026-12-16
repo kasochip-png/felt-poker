@@ -1388,3 +1388,13 @@ html.grabbing,html.grabbing *{cursor:grabbing!important;user-select:none}
 .chipghost.drop{animation:grabdrop .4s ease-in forwards}
 .chipghost.back{opacity:0}
 @keyframes grabdrop{to{opacity:0;margin-top:-60px;transform-origin:center;scale:.6}}
+/* roulette at the real 3D table: the wheel is the scene, the betting panel docks to the right */
+.modal.m-roulette:has(.rldock){animation:none;background:linear-gradient(90deg,transparent 0 50%,rgba(6,8,12,.35));backdrop-filter:none;-webkit-backdrop-filter:none;justify-content:flex-end;align-items:stretch;padding:12px}
+.modal.m-roulette:has(.rldock) .box{max-width:min(470px,46vw);width:min(470px,46vw);max-height:calc(100vh - 24px);overflow:auto;margin:0;background:rgba(14,12,10,.9)}
+.m-roulette:has(.rldock) .rltop{grid-template-columns:1fr}
+.oddsbar{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 2px;font-size:11px}
+.oddsbar span{display:grid;grid-template-columns:auto auto;column-gap:6px;padding:4px 7px;border-radius:7px;background:rgba(255,255,255,.05);border:1px solid rgba(217,179,90,.22);flex:1 1 auto;min-width:92px}
+.oddsbar b{grid-column:1/3;font-weight:600;color:#cfc6b4;font-size:10px;letter-spacing:.02em}
+.oddsbar i{font-style:normal;font-weight:800;color:#f1d27f}
+.oddsbar em{font-style:normal;color:#9a937f;text-align:right}
+.oddsbar .edge{border-color:rgba(10,138,74,.4)}

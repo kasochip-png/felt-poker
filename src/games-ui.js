@@ -70,7 +70,7 @@ function bacHTML(){
   var h = '<div class="bactable">'+bacHand(P, 'p', done?d.pt:(P&&P.length?GM.bacTotal(P):null), done && d.win==='player')+'<div class="bacmid">'+(done ? (d.win==='tie'?'<b class="t">TIE</b>':'<b class="'+(d.win==='player'?'p':'b')+'">'+(d.win==='player'?'PLAYER':'BANKER')+' WINS</b>') : NG.busy ? '<span>Dealing…</span>' : '<span>Place your bets</span>')+'</div>'+bacHand(Bk, 'b', done?d.bt:(Bk&&Bk.length?GM.bacTotal(Bk):null), done && d.win==='banker')+'</div>';
   if(done) h += ngWinLine(r.back, r.bet, (d.ppair?'Player pair · ':'')+(d.bpair?'Banker pair · ':'')+(r.back>r.bet?'paid '+fmt(r.back):''));
   h += '<div class="bacbets">'+bacSpot('ppair','P PAIR','11 to 1','pp')+bacSpot('player','PLAYER','1 to 1','pl')+bacSpot('tie','TIE','8 to 1','ti')+bacSpot('banker','BANKER','0.95 to 1','bk')+bacSpot('bpair','B PAIR','11 to 1','bp')+'</div>';
-  h += ngChips();
+  h += ngChips() + oddsBar(ODDS.bac, ['1.1%','banker']);
   var t = ngTotal(B.bets);
   h += '<div class="cbtns"><button class="btn gold" data-ng="bacdeal"'+(NG.busy||!t||t>ngBank()?' disabled':'')+'>'+(t?'Deal · '+fmt(t):'Place a bet')+'</button><button class="btn ghost" data-ng="bacclear"'+(NG.busy||!t?' disabled':'')+'>Clear</button></div>';
   h += '<div class="bead">'+B.road.slice(-60).map(function(x){ return '<i class="'+x+'">'+(x==='p'?'P':x==='b'?'B':'T')+'</i>'; }).join('')+'</div>';
@@ -109,7 +109,7 @@ function sbHTML(){
   h += '<div class="sbrow six"><span class="sblbl">Doubles · 11 to 1</span>'; for(var i=1;i<=6;i++) h += sbX('d'+i, '<i class="pp">'+SB_PIP[i]+SB_PIP[i]+'</i>', ''); h += '</div>';
   h += '<div class="sbrow six"><span class="sblbl">Triples · 180 to 1</span>'; for(i=1;i<=6;i++) h += sbX('r'+i, '<i class="pp">'+SB_PIP[i]+SB_PIP[i]+SB_PIP[i]+'</i>', ''); h += '</div>';
   h += '<div class="sbrow six"><span class="sblbl">Single number · 1 to 1 per die (3 to 1 for all three)</span>'; for(i=1;i<=6;i++) h += sbX('n'+i, '<i class="pp big">'+SB_PIP[i]+'</i>', ''); h += '</div>';
-  h += '</div>'+ngChips();
+  h += '</div>'+ngChips() + oddsBar(ODDS.sicbo, ['2.8%','small · big']);
   var tt = ngTotal(S.bets);
   h += '<div class="cbtns"><button class="btn gold" data-ng="sbroll"'+(NG.busy||!tt||tt>ngBank()?' disabled':'')+'>'+(tt?'Roll · '+fmt(tt):'Place a bet')+'</button><button class="btn ghost" data-ng="sbclear"'+(NG.busy||!tt?' disabled':'')+'>Clear</button></div>';
   h += '<p class="fine">Small and Big, Odd and Even lose on any triple. Bets start at 10, no table maximum. Your bets stay on the board for the next roll.</p>';
