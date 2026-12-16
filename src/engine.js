@@ -475,16 +475,38 @@ function pokerStart(st, now){
   var sb, bb;
   if(inHand.length===2){ sb = st.dealerSeat; bb = inHand[0]===st.dealerSeat ? inHand[1] : inHand[0]; }
   else { sb = inHand[0]; bb = inHand[1]; }
-  st.sbSeat=sb; st.bbSeat=bb;
+  st.sbSeat=sb; st.bbSeat=bb; st.bomb = false;
+  logMsg(st, '— Hand #'+st.handNumber+' — '+seatName(st,st.dealerSeat)+' has the button.');
+  var casualRule = !st.settings.comp;
+  if(casualRule && isBomb(st)){
+    // idea #5: bomb pot. Everyone puts in BOMB_X big blinds, there is no preflop betting, and action starts on the flop.
+    var bx = st.settings.bigBlind*BOMB_X; st.bomb = true;
+    inHand.forEach(function(i){ post(st, i, bx, 'Bomb', now); });
+    logMsg(st, 'BOMB POT! Everyone puts in '+fmt(bx)+' and the flop comes right away.');
+    st.currentBet = bx;
+    return {state:progress(st, now)};
+  }
+  if(casualRule && st.settings.anteOnly){
+    // idea #16: ante-only. Everyone antes the small blind as dead money, no blinds, and the player left of the button acts first.
+    var an = st.settings.smallBlind||1;
+    inHand.forEach(function(i){ var z = st.seats[i], a = Math.min(z.stack, an); z.stack -= a; z.contributed += a; st.pot += a; if(z.stack===0) z.allIn = true; markAction(st, i, 'Ante '+fmt(a), now); });
+    logMsg(st, 'Everyone antes '+fmt(an)+'.');
+    st.currentBet = 0;
+    var firstA = after(st, st.dealerSeat, function(i){ return canAct(st,i); });
+    setTurn(st, firstA.length?firstA[0]:-1, now);
+    if(actIdx(st).length<=1) return {state:progress(st, now)};
+    return {state:st};
+  }
   post(st, sb, st.settings.smallBlind, 'SB', now);
   post(st, bb, st.settings.bigBlind, 'BB', now);
   st.currentBet = st.settings.bigBlind;
-  logMsg(st, '— Hand #'+st.handNumber+' — '+seatName(st,st.dealerSeat)+' has the button.');
   var first = after(st, bb, function(i){ return canAct(st,i); });
   setTurn(st, first.length?first[0]:-1, now);
   if(actIdx(st).length===0 || (actIdx(st).length===1 && st.seats[actIdx(st)[0]].bet>=st.currentBet)) return {state:progress(st, now)};
   return {state:st};
 }
+var BOMB_X = 5;
+function isBomb(st){ var n = +st.settings.bombEvery||0; return n>=2 && !st.settings.comp && (st.handNumber||0) % n === 0; }
 function post(st, i, amt, label, now){
   var s = st.seats[i], a = Math.min(s.stack, amt);
   s.stack-=a; s.bet+=a; s.contributed+=a; st.pot+=a;
@@ -1482,7 +1504,7 @@ function ibBotDecide(st, i, rnd){
 }
 
 return {
-  RAISE_CAP:RAISE_CAP, IB_SEATS:IB_SEATS, ibStart:ibStart, ibTurn:ibTurn, ibOdds:ibOdds, ibLegal:ibLegal, ibAct:ibAct, ibNext:ibNext, ibTimeout:ibTimeout, ibDouble:ibDouble, ibDoubleOk:ibDoubleOk, ibAnteNow:ibAnteNow, ibAnte:ibAnte, IB_ANTE_EVERY:IB_ANTE_EVERY, ibBotDecide:ibBotDecide, ibActive:ibActive,
+  RAISE_CAP:RAISE_CAP, IB_SEATS:IB_SEATS, ibStart:ibStart, ibTurn:ibTurn, ibOdds:ibOdds, ibLegal:ibLegal, ibAct:ibAct, ibNext:ibNext, ibTimeout:ibTimeout, ibDouble:ibDouble, isBomb:isBomb, BOMB_X:BOMB_X, ibDoubleOk:ibDoubleOk, ibAnteNow:ibAnteNow, ibAnte:ibAnte, IB_ANTE_EVERY:IB_ANTE_EVERY, ibBotDecide:ibBotDecide, ibActive:ibActive,
   PROS:PROS, proOf:proOf, SKILLS:SKILLS, SKILL_P:SKILL_P, prePct:prePct, equityVsRanges:equityVsRanges, drawOuts:drawOuts, outsHelp:outsHelp, readOf:readOf, skillOf:skillOf, pickSkill:pickSkill, cycleSkill:cycleSkill, normLevel:normLevel, randInt:randInt, rand:rand, bjBotMove:bjBotMove,
   SUITS:SUITS, SUIT_SYMBOL:SUIT_SYMBOL, RANK_LABEL:RANK_LABEL, CATS:CATS, BOT_STYLES:BOT_STYLES,
   POKER_SEATS:POKER_SEATS, BJ_SEATS:BJ_SEATS,
