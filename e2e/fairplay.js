@@ -1,5 +1,6 @@
 // Fair play / economy exploits. Usage: node e2e/fairplay.js URL
-// Run against a fresh server (fresh BANK_FILE). Checks:
+// Run against a fresh server (fresh BANK_FILE, ADMIN_BEFORE_MS=9e12 so the test's moderator can fund a player now that
+// new accounts start at 0). Checks:
 //  - a second account made in the same browser starts at 0 chips with a comeback quest
 //  - a fresh browser still gets the full starting stack
 //  - spamming a reward from many tabs at once only pays once (free spin, pass claim, lucky box)
@@ -45,6 +46,12 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   ok(give.error && /day old/.test(give.error), 'new account cannot give chips: ' + give.error);
 
 
+  // accounts start at 0, so a moderator funds the other player for the table checks below
+  const ctxM = await browser.newContext(), Mo = await page(ctxM);
+  await call(Mo, 'comp.signup', { name: 'Kason', pin: '1234' });
+  const fund = await call(Mo, 'mod', { act: 'give', name: 'Fresh1', amount: 30000, why: 'test' });
+  ok(fund.ok, 'moderator funded the test player ' + (fund.error || ''));
+
   // forged table write: try to add chips to your own stack while the pot stays the same
   const created = await call(B, 'comp.create', { game: 'poker', stakes: 0, buyin: 500, solo: true });
   ok(created.ok, 'created a competitive table ' + (created.code || created.error));
@@ -77,7 +84,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const after = (await call(B, 'comp.me', {})).player.bank;
     console.log('     bank', before, '->', after);
   }
-  const C = await page(await browser.newContext({ userAgent: 'Mozilla/5.0 third-device' })); await call(C, 'comp.signup', { name: 'Rich1', pin: '1234' });
+  const C = await page(await browser.newContext({ userAgent: 'Mozilla/5.0 third-device' })); await call(C, 'comp.signup', { name: 'Rich1', pin: '1234' }); await call(Mo, 'mod', { act: 'give', name: 'Rich1', amount: 20000, why: 'test' });
   // roulette: no table limit
   const rl = await call(C, 'comp.roulette', { bets: [{ k: 'red', amt: 5005 }, { k: 'black', amt: 5005 }, { k: 'n', n: 0, amt: 10 }] });
   ok(!rl.error, 'roulette takes 10,020 in one spin (old limit was 10,000): ' + (rl.error || 'bank ' + rl.bank));
