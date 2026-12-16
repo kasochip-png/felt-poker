@@ -65,6 +65,12 @@ function sio() {
     if (rdh && !rdh.done) { await sleep(450); r = await b.call('comp.reddog', { act: 'deal', bet: 10 }); ok(r && r.error, 'no new Red Dog deal mid-hand');
       await sleep(450); r = await b.call('comp.reddog', { act: 'raise' }); ok(r && r.done && r.stake === 20 && r.bank === rdh.bank - 10 + r.back, 'Red Dog raise doubles the bet and settles: ' + JSON.stringify(r)); }
     await sleep(450); r = await b.call('comp.reddog', { act: 'stand' }); ok(r && r.error, 'stand with no hand is refused');
+    await sleep(450); let tc1 = await b.call('comp.tcp', { act: 'deal', ante: 10, pp: 10 });
+    ok(tc1 && tc1.you && tc1.you.length === 3 && !tc1.dealer, 'Three Card Poker deals your three and hides the dealer: ' + JSON.stringify(tc1 && tc1.yourHand));
+    await sleep(450); r = await b.call('comp.tcp', { act: 'deal', ante: 10 }); ok(r && r.error, 'Three Card Poker refuses a second deal mid-hand');
+    await sleep(450); r = await b.call('comp.tcp', { act: 'fold' }); ok(r && r.outcome === 'fold' && r.dealer.length === 3 && r.bank === tc1.bank + r.ppWin, 'fold loses the ante and still pays Pair Plus: ' + JSON.stringify(r && { pp: r.ppWin, bank: r.bank }));
+    await sleep(450); tc1 = await b.call('comp.tcp', { act: 'deal', ante: 10 }); await sleep(450); r = await b.call('comp.tcp', { act: 'play' });
+    ok(r && ['win', 'lose', 'push', 'noqual'].includes(r.outcome) && r.bank === tc1.bank - 10 + r.back, 'play settles Ante and Play: ' + JSON.stringify(r && { o: r.outcome, back: r.back }));
     b.close(); g.close();
     a.close();
   } catch (e) { ok(false, 'threw ' + e.message); }

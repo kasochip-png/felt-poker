@@ -65,6 +65,14 @@ console.log('RED DOG (raise on a spread of 7 or more)');
 { const R = require('./reddog.js'); let first = 0, net = 0, pushes = 0; const M = 600000;
   for (let n = 0; n < M; n++) { const h = R.deal(10, k => ri(k)); if (!h.done) R.finish(h, h.spread >= 7); first += 10; net += h.stake - h.back; if (h.outcome === 'push') pushes++; }
   near(net / first, 0.0278, 0.004, 'house edge per first bet (about 2.8%)'); near(pushes / M, 0.2110, 0.003, 'pushes (next-door cards or an unmatched pair)'); }
+console.log('THREE CARD POKER (Pair Plus exact, Ante with Q-6-4 in play)');
+{ const T = require('./tcp.js'); const d = []; 'shdc'.split('').forEach(s => { for (let r = 2; r <= 14; r++) d.push({ r, s }); });
+  let n = 0, ev = 0; const cats = [0, 0, 0, 0, 0, 0];
+  for (let i = 0; i < 52; i++) for (let j = i + 1; j < 52; j++) for (let k = j + 1; k < 52; k++) { const c = T.rank([d[i], d[j], d[k]])[0]; cats[c]++; n++; ev += T.PP[c] ? T.PP[c] + 1 : 0; }
+  ok(cats.join() === '16440,3744,1096,720,52,48', 'hand counts match the textbook: ' + cats.join());
+  near(1 - ev / n, 0.0232, 0.001, 'Pair Plus house edge');
+  let net = 0; const M = 400000; for (let i = 0; i < M; i++) { const h = T.deal(k => ri(k)); const s = T.settle(h, 10, 0, T.shouldPlay(h.you)); net += s.back - s.staked; } near(-net / M / 10, 0.0337, 0.01, 'Ante and Play edge per ante');
+  const R = (r, s) => ({ r, s }); ok(T.cmp(T.rank([R(14,'s'),R(2,'h'),R(3,'d')]), T.rank([R(14,'s'),R(13,'h'),R(12,'d')])) < 0 && T.rank([R(14,'c'),R(13,'c'),R(12,'c')])[0] === 5, 'A-2-3 is the lowest straight, A-K-Q suited a straight flush'); }
 console.log('POKER hand ranking (checked against a slow reference ranker)');
 { const deck = FE.buildDeck(1);
   function ref5(c) { const r = c.map(x => x.r).sort((a, b) => b - a), fl = c.every(x => x.s === c[0].s);

@@ -1502,3 +1502,7 @@ html.hidecards .seat.myseat .hole,html.hidecards .me .myhand{filter:blur(9px) br
 html.lite .seat.hot::before{animation:none}
 .hotbadge{position:absolute;left:50%;top:-14px;transform:translateX(-50%);font:800 10px/1 Inter,system-ui,sans-serif;color:#ffd27a;background:#2a1606;border:1px solid #ff9a2a;border-radius:9px;padding:3px 6px;white-space:nowrap;z-index:4}
 .warrow .rdpair .card+.card{margin-top:0;transform:none}
+.tcrow{display:flex;flex-direction:column;gap:10px;align-items:center;margin:8px 0}
+.tcrow small{display:block;text-align:center;color:var(--dim);margin-bottom:4px}
+.tccards{display:flex;gap:6px;justify-content:center}
+.tclbl{text-align:center;font-size:11.5px;color:var(--dim);margin-top:6px}

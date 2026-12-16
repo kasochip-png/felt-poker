@@ -154,6 +154,10 @@ document.addEventListener('click', function(e){
   if(c==='tra'||c==='trb'||c==='trsplit'){ trAnswer(c==='tra'?'a':c==='trb'?'b':'split'); return; }
   if(c==='trnew'){ trQuiz(); return; }
   if(c==='cardgames'){ CZ.sheet=null; CP.err=''; CP.modal='cardgames'; cRenderModal(); return; }
+  if(c==='tcp'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; CP.err=''; CP.modal='tcp'; cRenderModal(); return; }
+  if(c==='tcdeal'){ tcGo('deal'); return; }
+  if(c==='tcplay'){ tcGo('play'); return; }
+  if(c==='tcfold'){ tcGo('fold'); return; }
   if(c==='war'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; if(!WR.tie) WR.res=null; CP.err=''; CP.modal='war'; cRenderModal(); return; }
   if(c==='wardeal'){ warGo('deal'); return; }
   if(c==='reddog'){ if(!CP.me){ CP.modal='auth'; cRenderModal(); return; } CZ.sheet=null; if(!(RD.st && !RD.st.done)) RD.st=null; CP.err=''; CP.modal='reddog'; cRenderModal(); return; }
@@ -333,6 +337,8 @@ function cRenderModal(){
     h += trainHTML(err);
   } else if(m==='cardgames'){
     h += cardGamesHTML(err);
+  } else if(m==='tcp'){
+    h += tcpHTML(err);
   } else if(m==='war'){
     h += warHTML(err);
   } else if(m==='reddog'){
