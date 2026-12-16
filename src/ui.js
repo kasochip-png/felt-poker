@@ -1263,6 +1263,21 @@ function handTier(name){
   if(/^Royal/.test(name)) k = 9;
   return k>=8 ? 3 : k>=6 ? 2 : k>=4 ? 1 : 0;
 }
+// idea #181: lifetime head-to-head records against the people you play, kept on this device
+var RIVALS_LAST = '', RIVALS = (function(){ try{ return JSON.parse(localStorage.getItem('felt.rivals')||'{}')||{}; }catch(e){ return {}; } })();
+function rivalTrack(room){
+  if(room.game!=='poker' || room.phase!=='between' || !room.result) return;
+  var me = mySeat(room); if(me<0) return;
+  var ck = room.code+'-'+room.result.id; if(RIVALS_LAST===ck) return; RIVALS_LAST = ck;
+  var d = FE.h2hDelta(room, me); if(!d) return;
+  Object.keys(d).forEach(function(id){ var r = RIVALS[id] || (RIVALS[id] = {h:0, net:0}); r.h++; r.net += d[id].net; r.n = d[id].name; r.t = Date.now(); });
+  var ids = Object.keys(RIVALS); if(ids.length>200){ ids.sort(function(a,b){ return (RIVALS[a].t||0)-(RIVALS[b].t||0); }); ids.slice(0, ids.length-200).forEach(function(id){ delete RIVALS[id]; }); }
+  try{ localStorage.setItem('felt.rivals', JSON.stringify(RIVALS)); }catch(e){}
+}
+function rivalLine(id){
+  var r = RIVALS[id]; if(!r || !r.h) return '';
+  return '<span class="rival" title="Your all-time record against them, on this device">You vs them: <b class="'+(r.net>0?'up':r.net<0?'dn':'')+'">'+(r.net>0?'+':r.net<0?'−':'')+fmt(Math.abs(r.net))+'</b> over '+fmt(r.h)+' hand'+(r.h===1?'':'s')+'</span>';
+}
 function bigMoments(room){
   if(room.game!=='poker' || room.phase!=='between' || !room.result || room.result.uncontested) return;
   var R = room.result, ck = 'cine-'+room.code+'-'+R.id; if(SEEN[ck]!==undefined) return;
@@ -1299,7 +1314,7 @@ function renderStage(){
   var html = (room.game==='poker' ? pokerStage(room) : room.game==='inbetween' ? ibStage(room) : bjStage(room)) + fxLayer(room);
   setHTML('stage', html);
   var stg = $('stage'); if(stg) stg.classList.toggle('spot', room.game==='poker' && room.phase==='hand' && !!room.runout);
-  rollStacks(); bigMoments(room); try{ bj3dSync(room); pk3dSync(room); ib3dSync(room); chips3dClass(); }catch(e3){}
+  rollStacks(); bigMoments(room); rivalTrack(room); try{ bj3dSync(room); pk3dSync(room); ib3dSync(room); chips3dClass(); }catch(e3){}
   if(typeof hud3d==='function') hud3d();
 }
 
@@ -2149,6 +2164,7 @@ function renderSide(room){
     seated.forEach(function(o){
       var s=o.s, net=s.stack-s.buyIn, here = s.bot || isPresent(s.id);
       h += '<div class="p'+(s.id===MY_ID?' you':'')+'">'+avatar(s)+'<div class="info"><div class="nm">'+esc(seatLabel(s))+(s.id===MY_ID?' (you)':'')+(room.hostId===s.id&&!s.bot?' · host':(room.cohosts||[]).indexOf(s.id)>=0&&!isComp(room)?' · co-host':'')+'</div><div class="sub">'+(s.bot&&FE.proOf(s)?'Signature pro':s.bot?({beginner:'Beginner',regular:'Regular',expert:'Expert'}[FE.skillOf(room,s)])+' · '+(FE.BOT_STYLES.filter(function(x){return x.key===s.style;})[0]||{label:'Bot'}).label.toLowerCase()+' bot':(here?'Here now':'Away'))+' · '+fmt(s.stack)+' chips · won '+s.stats.won+'/'+s.stats.hands+'</div></div>';
+      if(!s.bot && s.id!==MY_ID && room.game==='poker') h += rivalLine(s.id);
       if(!s.bot && s.id!==MY_ID){ var pt = pTagOf(s.id); h += '<select class="ptagsel" data-ptag="'+esc(s.id)+'" title="Private note, only you see it"><option value="">Note…</option>'+PTAGS.map(function(t){ return '<option value="'+t[0]+'"'+(pt&&pt[0]===t[0]?' selected':'')+'>'+t[1]+'</option>'; }).join('')+'</select>'; }
       if(!s.bot && s.id!==MY_ID && room.hostId===MY_ID && !isComp(room)) h += '<button class="ibtn mutebtn" data-a="cohost" data-id="'+esc(s.id)+'" title="Co-hosts can change settings and manage bots">'+((room.cohosts||[]).indexOf(s.id)>=0?'Remove co-host':'Make co-host')+'</button>';
       if(!s.bot && s.id!==MY_ID) h += '<button class="ibtn mutebtn" data-a="mute" data-id="'+esc(s.id)+'" title="'+(isMuted(s.id)?'Show their chat and throws again':'Hide their chat, reactions and throws (just for you)')+'">'+(isMuted(s.id)?'Unmute':'Mute')+'</button>';
