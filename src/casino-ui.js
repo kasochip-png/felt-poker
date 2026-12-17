@@ -182,7 +182,7 @@ var MEET = {id:null, name:'', open:null, busy:false};
 var MEET_SAYS = [['hi','Hi!'],['gl','Good luck!'],['gg','Good game!'],['nice','Nice!'],['ty','Thanks!'],['join','Want to play?']];
 function czMeetTick(C, me){
   var best = null, bd = 4.2;
-  if(!me.sit && !CZ.sheet && !CP.modal) (C.peers||[]).forEach(function(p){ if(!p.vis || Math.abs((p.y||0)-(me.y||0)) > 1.5) return; var d = Math.hypot(p.x-me.x, p.z-me.z); if(d < bd){ bd = d; best = p; } });
+  if(!me.sit && !CZ.sheet && !CP.modal && !PREF.dnd) (C.peers||[]).forEach(function(p){ if(!p.vis || Math.abs((p.y||0)-(me.y||0)) > 1.5) return; var d = Math.hypot(p.x-me.x, p.z-me.z); if(d < bd){ bd = d; best = p; } });
   var id = best ? best.id : null;
   if(id === MEET.id) return;
   MEET.id = id; MEET.name = best ? best.name : ''; MEET.open = null; czMeetPaint();
@@ -365,8 +365,23 @@ function czEarnHTML(){
 var CZ_GO = [['holdem',"Hold'em"],['blackjack','Blackjack'],['inbetween','In-Between'],['highlimit','High Limit'],['slots','Slots'],['roulette','Roulette'],['craps','Craps'],['wheel','Grand Wheel'],['bar','The bar'],['chill','Chill Rooms'],['race','Horse racing'],['blastoff','Blast Off'],['arcade','Arcade games'],['darts','Darts'],['axe','Axe throwing'],['archery','Archery'],['shop','Shop'],['lounge','Lounge'],['tree','Holiday tree'],['track','Race track window']];
 function czGoMenu(open){
   var m = $('czGoMenu'); if(!m) return; var on = open==null ? !m.classList.contains('on') : open;
-  if(on){ m.innerHTML = '<b>Go to</b>'+CZ_GO.map(function(g){ return '<button data-cz="goto" data-k="'+g[0]+'">'+esc(g[1])+'</button>'; }).join(''); }
+  if(on){ m.innerHTML = '<b>Map</b><canvas id="czMapCv" width="520" height="400" title="Tap a room to go there"></canvas><div class="czmapkey"><i class="me"></i>You<i class="fr"></i>Friends<i class="pl"></i>Players</div><b>Go to</b>'+CZ_GO.map(function(g){ return '<button data-cz="goto" data-k="'+g[0]+'">'+esc(g[1])+'</button>'; }).join(''); czMapDraw(); clearInterval(CZ.mapT); CZ.mapT = setInterval(czMapDraw, 600);
+    var cv = $('czMapCv'); if(cv) cv.addEventListener('click', function(e){ var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 96 - 48, z = (e.clientY - r.top) / r.height * 75.4 - 40; var hit = CZ_ZONES.filter(function(q){ return q[5] && x>=q[0] && x<=q[1] && z>=q[2] && z<=q[3]; })[0]; if(hit) czGoTo(hit[5]); }); }
+  else clearInterval(CZ.mapT);
   m.className = 'czgomenu'+(on?' on':'');
+}
+// the floor plan for the map: [x0, x1, z0, z1, name, Go-to key, color]
+var CZ_ZONES = [[-48,-24.5,-30,2,'TABLE GAMES','blackjack','#2f7f78'],[-48,-24.5,2,26,'LUCK ROOM','','#6b4f8a'],[-16,16,-22,4,'POKER · BAR','holdem','#2f6b3f'],[-6,6,5,17,'WHEEL','wheel','#8a6a22'],[24.5,48,-30,12,'SLOTS','slots','#8a3040'],[24.5,48,12,35,'ARCADE · RACES','race','#2a5a8a'],[-48,-26,-39,-31,'HIGH LIMIT ↑','highlimit','#a8862e'],[26,48,-39,-31,'CHILL ROOMS ↑','chill','#3a6a6a'],[-16,16,-39,-31,'AXES · ARCHERY ↑','axe','#5a4a3a'],[-10,10,26,35.4,'ENTRANCE','', '#3a3a3a']];
+function czMapDraw(){
+  var cv = $('czMapCv'), C = window.FELT_CASINO; if(!cv || !C){ clearInterval(CZ.mapT); return; }
+  var g = cv.getContext('2d'), W = cv.width, H = cv.height, X = function(x){ return (x+48)/96*W; }, Z = function(z){ return (z+40)/75.4*H; };
+  g.fillStyle = '#0a1018'; g.fillRect(0,0,W,H); g.strokeStyle = '#e9bd5533'; g.lineWidth = 1; g.strokeRect(1,1,W-2,H-2);
+  CZ_ZONES.forEach(function(q){ g.fillStyle = q[6]+'55'; g.fillRect(X(q[0]), Z(q[2]), X(q[1])-X(q[0]), Z(q[3])-Z(q[2])); g.strokeStyle = q[6]; g.strokeRect(X(q[0])+.5, Z(q[2])+.5, X(q[1])-X(q[0])-1, Z(q[3])-Z(q[2])-1);
+    g.fillStyle = '#f3e6c4'; g.font = '700 12px Inter, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(q[4], (X(q[0])+X(q[1]))/2, (Z(q[2])+Z(q[3]))/2); });
+  g.fillStyle = '#3ddc8455'; g.fillRect(W-5, Z(4.5), 5, Z(33.5)-Z(4.5));   // the Turf Club window
+  var fr = {}; ((CZ.friends && CZ.friends.friends) || []).forEach(function(f){ fr[f.name] = 1; });
+  (C.peers||[]).forEach(function(p){ if(!p.vis) return; var f = fr[p.name]; g.fillStyle = f ? '#5fe6d6' : '#c9c2b0'; g.beginPath(); g.arc(X(p.x), Z(p.z), f ? 6 : 4, 0, 7); g.fill(); if(f){ g.fillStyle = '#5fe6d6'; g.font = '700 11px Inter, sans-serif'; g.fillText(p.name, X(p.x), Z(p.z)-11); } });
+  var me = C.pos; if(me){ var t = Date.now()/300; g.fillStyle = '#ffd34a'; g.beginPath(); g.arc(X(me.x), Z(me.z), 6, 0, 7); g.fill(); g.strokeStyle = '#ffd34a'; g.globalAlpha = .5 + .5*Math.sin(t); g.beginPath(); g.arc(X(me.x), Z(me.z), 11, 0, 7); g.stroke(); g.globalAlpha = 1; }
 }
 function czGoTo(k){
   var C = window.FELT_CASINO; czGoMenu(false); if(!C || !C.goTo) return;
@@ -595,7 +610,8 @@ function czMenuHTML(){
   }
   h += '<div class="lx-list">';
   h += lxRow('data-cz="theme"', ICO.brush, 'Casino theme', esc((CZ_THEMES.filter(function(t){ return t[0]===czTheme(); })[0]||CZ_THEMES[0])[1]));
-  h += lxRow('data-cz="sound"', ICO.bolt, 'Sound', null, '<span class="lx-val"><i class="lx-sw'+(PREF.sound?' on':'')+'"></i></span>');
+  h += lxRow('data-cz="sound"', ICO.bolt, 'Sound', 'Game sounds and the casino around you', '<span class="lx-val"><i class="lx-sw'+(PREF.sound?' on':'')+'"></i></span>');
+  h += lxRow('data-cz="dnd"', ICO.lock, 'Do not disturb', 'Hide the wave / say / give bar when players walk by', '<span class="lx-val"><i class="lx-sw'+(PREF.dnd?' on':'')+'"></i></span>');
   h += lxRow('data-cz="board"', ICO.book, 'Notice board', 'v'+CZ_VER+' · '+esc((CZ_V5?CZ_UPDATES[0]:CZ_UPDATES[1])[2]), czUpdNew()?'<span class="lx-val"><i class="czdot in"></i>'+LX_CHEV+'</span>':null);
   h += lxRow('data-c="cardgames"', ICO.cards, 'More casino games', 'Casino War, Red Dog, Three Card Poker, Pai Gow and more', null, 'lx-hot');
   if(CP.me) h += lxRow('data-cz="limit"', ICO.lock, 'Daily loss limit', CZ.lim && CZ.lim.n ? fmt(CZ.lim.n)+' chips a day' : 'Stop yourself after losing a set amount');
@@ -815,6 +831,7 @@ document.addEventListener('click', function(e){
   if(c==='updates'){ CZ.sheet='updates'; czUpdSeen(); czRender(); return; }
   if(c==='classic'){ czClassic(); return; }
   if(c==='sound'){ PREF.sound=!PREF.sound; savePref(); czSheet(); return; }
+  if(c==='dnd'){ PREF.dnd=!PREF.dnd; savePref(); czSheet(); return; }
   if(c==='logout'){ cCall('comp.logout').catch(function(){}); cSetTok(null); try{ localStorage.removeItem('felt.snap'+(C_SFX?'.'+C_SFX:'')); }catch(e){} CP.me=null; CZ.sheet=null; czRender(); czMe(true); czNeedName(); return; }
   if(c==='signin'){ CZ.sel=null; CZ.sheet='auth'; CP.err=''; czRender(); return; }
   if(c==='signup' || c==='login'){ czAuth(c); return; }
@@ -858,7 +875,7 @@ document.addEventListener('click', function(e){
 document.addEventListener('keydown', function(e){ if(e.key==='Escape' && czIsOn() && CZ.sheet && !CP.modal) czBack(); });
 document.addEventListener('keydown', function(e){
   if(!czIsOn() || CZ.sheet || CP.modal || e.ctrlKey || e.metaKey || e.altKey) return; var tg = e.target && e.target.tagName; if(tg==='INPUT' || tg==='TEXTAREA' || tg==='SELECT') return;
-  var m = $('czGoMenu'); if((e.key==='t'||e.key==='T') && window.FELT_CASINO && window.FELT_CASINO.v5){ czGoMenu(); e.preventDefault(); return; }
+  var m = $('czGoMenu'); if((e.key==='t'||e.key==='T'||e.key==='m'||e.key==='M') && window.FELT_CASINO && window.FELT_CASINO.v5){ czGoMenu(); e.preventDefault(); return; }
   if(m && m.classList.contains('on') && e.key==='Escape') czGoMenu(false);
 });
 setInterval(function(){ if(czIsOn() && CP.me){ czTop(); if(CZ.sheet==='wheel' && !(CP.spin && CP.spin.going)) czSheet(); } }, 30000);
@@ -1227,8 +1244,9 @@ function whatsNewHTML(){
 /* ---------- update log ("update book") ---------- */
 // 5.0 lands with the Grand Update at midnight CT (06:00 UTC, Monday Dec 14); before that the log still shows 4.11
 var CZ_V5 = Date.now() >= Date.parse('2026-12-14T06:00:00Z') || /[?&]v5=1/.test(location.search);
-var CZ_VER = CZ_V5 ? '5.26' : '4.11';
+var CZ_VER = CZ_V5 ? '5.27' : '4.11';
 var CZ_UPDATES = [
+  ['5.27','Dec 17, 2026','See the whole floor',['Busy tables glow: a warm pool of light under any table with players, and a small light behind every chair, green for an open seat and amber for a taken one.','The map (M, T or the map icon) is a floor plan now. It shows where you are, where your friends are and everyone else on the floor. Tap a room to jump there.','The casino sounds alive: a quiet crowd murmur that changes room by room, soft chimes by the slots, chip clicks in the table pit, and a hush around the poker tables. Menus muffle it. Turn it off with Sound in the menu.','New in the menu: Do not disturb hides the wave / say / give bar when players walk past.']],
   ['5.26','Dec 17, 2026','A calmer casino floor',['The screen is mostly casino now. Your chips and level sit top left. Top right has four small icons: friends, the map (or press T), the shop and the menu.','Props, horse racing, the community goal, feedback and the rest live in the menu. A gold dot on the menu means something new is waiting.','Walk up to a card table and a small card shows the table, its stakes and how many seats are open, with a Sit down button.','Table labels only show up close, so the floor isn’t a wall of name tags. Brass arrows set into the marble at the entrance point to every room.']],
   ['5.25','Dec 17, 2026','Real cards on the felt',['Hold’em cards are real 3D cards now. The dealer slides two to each player, the flop, turn and river land on the felt and flip over, and folded hands slide into the muck.','Your two cards sit face up in front of you. Hide cards turns them face down on the table; other players’ cards flip over when they’re shown.','Fixes: fun-chip slots no longer change your real chip count on screen, pressing Space without enough chips now says so, and craps ignores bad dice or bet amounts.']],
   ['5.24','Dec 17, 2026','Easier to get around',['High Limit has its own glass lift now. It\'s in the Table Games room: step on and it carries you up to the High Limit balcony, and it brings you back down the same way.','Go to (T) has a new Race track window stop that drops you right at the Turf Club glass.','The "watch from the rail" button now shows while bets are open too, so you can see the horses at the gate from anywhere. Press R.']],
@@ -2067,3 +2085,39 @@ document.addEventListener('click', function(e){
   PT.price = +t.getAttribute('data-ptprice'); cRenderModal();
 });
 
+
+/* ---------- room sound (Dec 17 spec): a quiet ambient bed that changes as you walk ----------
+   murmur everywhere (louder in the table pit and by the track window, a hush in the poker pit), soft slot chimes
+   near the slots, chip clicks in the pit. Ducks and muffles while a menu or game is open; silent when Sound is off. */
+var AMB = { on: false };
+function ambZone(p){
+  if(!p) return 'none'; if(p.y > 3) return 'up';
+  if(p.x > 24.5) return p.z > 12 ? 'races' : 'slots';
+  if(p.x < -24.5) return p.z > 2 ? 'luck' : 'pit';
+  if(Math.abs(p.x) < 16 && p.z > -22 && p.z < 4) return 'poker';
+  return 'atrium';
+}
+var AMB_MIX = { atrium:[0.05,0,0.2], pit:[0.06,0,1], luck:[0.04,0,0.4], poker:[0.022,0,0.25], slots:[0.035,1,0.1], races:[0.07,0.15,0.1], up:[0.03,0,0.2], none:[0,0,0] };   // [murmur, chimes, chip clicks]
+function ambStart(){
+  var ac = AC; if(!ac || ac.state!=='running' || AMB.on) return; AMB.on = true;
+  var len = ac.sampleRate*4, buf = ac.createBuffer(2, len, ac.sampleRate);
+  for(var ch=0; ch<2; ch++){ var d = buf.getChannelData(ch), last = 0; for(var i=0;i<len;i++){ last = (last + 0.02*(Math.random()*2-1))/1.02; d[i] = last*3.2; } }
+  var src = ac.createBufferSource(); src.buffer = buf; src.loop = true;
+  var bp = ac.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 420; bp.Q.value = 0.6;
+  AMB.mur = ac.createGain(); AMB.mur.gain.value = 0; AMB.lp = ac.createBiquadFilter(); AMB.lp.type = 'lowpass'; AMB.lp.frequency.value = 18000;
+  AMB.out = ac.createGain(); AMB.out.gain.value = 1;
+  src.connect(bp); bp.connect(AMB.mur); AMB.mur.connect(AMB.lp); AMB.lp.connect(AMB.out); AMB.out.connect(ac.destination); src.start();
+  AMB.fx = ac.createGain(); AMB.fx.gain.value = 1; AMB.fx.connect(AMB.lp); AMB.mix = [0,0,0];
+}
+function ambPing(f, g, dur){ var ac = AC, t = ac.currentTime, o = ac.createOscillator(), a = ac.createGain(); o.type = 'sine'; o.frequency.value = f; a.gain.setValueAtTime(0, t); a.gain.linearRampToValueAtTime(g, t+0.01); a.gain.exponentialRampToValueAtTime(0.0001, t+dur); o.connect(a); a.connect(AMB.fx); o.start(t); o.stop(t+dur+0.05); }
+function ambClick(g){ var ac = AC, t = ac.currentTime, n = Math.floor(ac.sampleRate*0.03), b = ac.createBuffer(1, n, ac.sampleRate), d = b.getChannelData(0); for(var i=0;i<n;i++) d[i] = (Math.random()*2-1)*Math.pow(1-i/n, 6); var s = ac.createBufferSource(), f = ac.createBiquadFilter(), a = ac.createGain(); s.buffer = b; f.type = 'bandpass'; f.frequency.value = 3200 + Math.random()*1800; f.Q.value = 4; a.gain.value = g; s.connect(f); f.connect(a); a.connect(AMB.fx); s.start(t); }
+setInterval(function(){
+  var C = window.FELT_CASINO, live = PREF.sound && czIsOn() && C && C.v5 && AC && AC.state==='running' && !document.hidden;
+  if(!live){ if(AMB.on){ AMB.mur.gain.setTargetAtTime(0, AC.currentTime, 0.3); AMB.mix = [0,0,0]; } return; }
+  ambStart(); if(!AMB.on) return;
+  var p = C.pos, z = p && !p.seated ? ambZone(p) : 'none', m = AMB_MIX[z] || AMB_MIX.none, ac = AC, now = ac.currentTime, busy = !!(CZ.sheet || CP.modal);
+  AMB.mix = m; AMB.mur.gain.setTargetAtTime(m[0], now, 0.3);
+  AMB.out.gain.setTargetAtTime(busy ? 0.5 : 1, now, 0.15); AMB.lp.frequency.setTargetAtTime(busy ? 1200 : 18000, now, 0.15);   // -6 dB and a muffle under menus
+  if(m[1] && Math.random() < 0.35*m[1]){ var sc = [523.25, 587.33, 659.25, 783.99, 880, 1046.5]; ambPing(sc[Math.floor(Math.random()*sc.length)], 0.012*m[1], 0.9); if(Math.random()<0.4) setTimeout(function(){ if(AMB.on) ambPing(sc[Math.floor(Math.random()*sc.length)], 0.009*m[1], 0.7); }, 140); }
+  if(m[2] && Math.random() < 0.3*m[2]){ var k = 1 + Math.floor(Math.random()*3); for(var j=0;j<k;j++) setTimeout(function(){ if(AMB.on) ambClick(0.05*m[2]); }, j*55); }
+}, 300);

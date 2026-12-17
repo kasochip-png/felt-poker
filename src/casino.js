@@ -513,6 +513,23 @@ function addModBadge(tag) {
   sp.scale.set(bw / sx, bh / sy, 1); sp.position.set(0, (sy / 2 + bh / 2 + 0.05) / sy, 0); sp.renderOrder = 6; sp.userData.keepMap = true;
   tag.add(sp); tag.userData.mod = sp; return sp;
 }
+// busy tables you can read from across the room (Dec 17 spec): a warm pool of light on the floor under a table with
+// people at it, a dim one under an empty table, and a small light behind every chair: emerald = open seat, amber = taken
+function occupancy5(list) {
+  const poolGeo = new THREE.CircleGeometry(1, 48), pipGeo = new THREE.CircleGeometry(0.16, 20), n = list.reduce((a, [o]) => a + o.userData.seats.length, 0);
+  const pm = new THREE.MeshBasicMaterial({ transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, vertexColors: false });
+  const pools = new THREE.InstancedMesh(poolGeo, pm, list.length), pips = new THREE.InstancedMesh(pipGeo, new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.9, depthWrite: false }), n);
+  pools.userData.dyn = pips.userData.dyn = true; pools.renderOrder = pips.renderOrder = 1;
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)), c = new THREE.Color(), warm = new THREE.Color(0x9a6a22), dim = new THREE.Color(0x0a0c0e), open = new THREE.Color(0x3ddc84), taken = new THREE.Color(0xffb547);
+  let k = 0;
+  list.forEach(([o, busy], i) => {
+    const P = o.userData.P, ctr = new THREE.Vector3().setFromMatrixPosition(P), seats = o.userData.seats; let r = 0;
+    seats.forEach(([sx, sz], j) => { const d = Math.hypot(sx, sz); r = Math.max(r, d); const w = new THREE.Vector3(sx * (1 + 0.55 / (d || 1)), 0, sz * (1 + 0.55 / (d || 1))).applyMatrix4(P);
+      m.compose(new THREE.Vector3(w.x, ctr.y + 0.045, w.z), q, new THREE.Vector3(1, 1, 1)); pips.setMatrixAt(k, m); pips.setColorAt(k++, j < busy ? taken : open); });
+    m.compose(new THREE.Vector3(ctr.x, ctr.y + 0.04, ctr.z), q, new THREE.Vector3(r + 0.7, r + 0.7, 1)); pools.setMatrixAt(i, m); pools.setColorAt(i, busy ? warm : dim);
+  });
+  pools.instanceMatrix.needsUpdate = pips.instanceMatrix.needsUpdate = true; liveGroup.add(pools, pips);
+}
 // calm floor (Dec 17 spec): table pills and seated players' names only show up close, no wall of labels across the room
 let tagFadeN = 0;
 function tagFade5() { const c = cam.position; for (const o of liveGroup.children) if (o.isSprite) { const d = Math.hypot(o.position.x - c.x, o.position.z - c.z); o.visible = d < 16; } }
@@ -1913,13 +1930,14 @@ function setLive(data) {
   if (!scene) { pendingLive = liveData; return; }
   if (liveGroup) { scene.remove(liveGroup); liveGroup.traverse(o => { if (o.material && o.material.map && o.isSprite && !o.userData.keepMap) { o.material.map.dispose(); o.material.dispose(); } }); picks = picks.filter(p => !p.userData.live); }
   liveGroup = new THREE.Group(); add(liveGroup); if (bd || SLF || rlFocusOn || crFocusOn) liveGroup.visible = false;
-  const tables = (liveData.tables || []).filter(t => t.comp);
+  const tables = (liveData.tables || []).filter(t => t.comp), occ5 = [];
   // tables at high stakes (100/200 poker, 250 blackjack and up) sit in the High Limit salon upstairs; the rest on the floor
   const byGame = {}; tables.forEach(t => { const k = t.game + (isHi(t.game, t.stakes) && LAYOUT.some(l => l.hi && l.game === t.game) ? '+hi' : ''); (byGame[k] = byGame[k] || []).push(t); });
   for (const L of LAYOUT) {
     const o = tableObjs[L.game + L.slot]; if (!o) continue;
     const t = L.game === 'slots' || L.game === 'roulette' || L.game === 'craps' ? null : L.hi ? (byGame[L.game + '+hi'] || [])[L.hslot] || null : (byGame[L.game] || [])[L.slot] || null, ly = L.y || 0;
     o.userData.taken = 0; o.userData.code = t ? t.code : null; o.userData.stakes = t ? t.stakes : null; o.userData.host = t ? t.host : null;
+    if (G5ON && o.userData.seats && o.userData.P) occ5.push([o, t ? Math.min((t.people || []).length, o.userData.seats.length) : 0]);
     if (!t && (L.notag || (L.grand && (L.slot === 6 || L.slot === 8)))) continue;
     if (!t) { const pill = nameTag(liveGroup, L.num ? 'TABLE ' + L.num : L.label, L.tx != null ? L.tx : L.grand ? Math.sign(L.x) * 16.1 : L.x, (L.game === 'slots' ? 4.3 : 3.4) + ly, (L.tz != null ? L.tz : L.z) - 0.3, T.sign[LAYOUT.indexOf(L) % 4] || '#e9bd55', L.num ? L.label.charAt(0) + L.label.slice(1).toLowerCase() + ' · tap to play' : 'Tap to play'); pill.scale.set(3.1, 0.92, 1); continue; }
     const people = (t.people || []).slice(0, o.userData.seats.length), P = o.userData.P; o.userData.taken = people.length;
@@ -1930,6 +1948,7 @@ function setLive(data) {
     });
     const b = nameTag(liveGroup, (L.num ? 'TABLE ' + L.num : L.label) + '  ● LIVE', L.x, 3.6 + ly, L.z - 0.3, '#3ddc84', L.label.charAt(0) + L.label.slice(1).toLowerCase() + ' · ' + (t.people || []).length + ' playing'); b.scale.set(3.5, 1.03, 1);
   }
+  if (occ5.length) occupancy5(occ5);
   // private rooms people are playing in right now, as doors on the back wall
   const rooms = (liveData.rooms || []).slice(0, 2);
   rooms.forEach((r, k) => doorway(liveGroup, DOOR_X[k], BACK_Z, { kind: 'door', code: r.code, live: true }, (r.host || 'Private') + '’s room', (r.people || 1) + ' playing · ' + (r.label || ''), '#3ddc84'));

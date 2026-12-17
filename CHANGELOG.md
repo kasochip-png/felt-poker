@@ -2,6 +2,12 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.27 · See the whole floor (Dec 17, 2026)
+- casino.js occupancy5(list): per live render, one InstancedMesh of additive floor pools (warm under tables with people, near-black otherwise) and one of seat pips behind each chair (amber taken / emerald open), for every LAYOUT object with userData.seats.
+- Map: czGoMenu now opens with a floor-plan canvas (#czMapCv, CZ_ZONES) drawing you (gold), friends (teal + name, from CZ.friends) and other peers; click a zone to czGoTo its key. M also opens it. Go-to buttons stay below.
+- Room sound: AMB ambient bed in casino-ui.js (looped brown-noise murmur through a bandpass, slot chime pings, chip clicks), mixed per ambZone(pos) every 300 ms; -6 dB + 1.2 kHz low-pass while a sheet/modal is open; off with PREF.sound, when seated or hidden.
+- PREF.dnd (menu: Do not disturb) suppresses the #czMeet bar.
+
 ## v5.26 · A calmer casino floor (Dec 17, 2026)
 - Kason's Dec 17 lobby spec, first pass. czTop: identity (chips + Pass level) top left; right side = Comeback/Earn, Friends (online count badge #czOnline), Map (#czMap, opens czGoMenu, now top right), Shop icon, Menu (dot for updates/friend requests). Invite pill removed (menu). lux.css hides #czGo, #czRace, "Get props" (.czprop.get) and .lvgoal; menu gained Shop, Props and Community goal rows.
 - Quick Sit card: czNear for poker/blackjack/In-Between tables shows table, stakes, open seats and a Sit down button (.qscard). czHover hides while a near card shows (one prompt at a time). Generic walk hint hides after 20 s.
