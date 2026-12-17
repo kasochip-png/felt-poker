@@ -239,6 +239,10 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   const ADMIN_IDS = String(process.env.ADMIN_IDS || '').split(',').map(x => x.trim()).filter(Boolean);
   const ADMIN_NAME = 'kason', ADMIN_BEFORE = +process.env.ADMIN_BEFORE_MS || Date.parse('2026-12-15T21:00:00Z');
   const isAdmin = p => !!p && (ADMIN_IDS.includes(p.id) || (String(p.name).toLowerCase() === ADMIN_NAME && (p.createdAt || 0) < ADMIN_BEFORE));
+  // which signed-in sockets belong to a moderator right now, so other players see a MOD / OWNER tag over that name
+  // (by account id on the casino floor, by device id at the tables; set only by a real sign-in, never by the client)
+  const modPids = new Set(), modUids = new Map();
+  const isModUid = uid => !!uid && modUids.has(uid);
   let gone = new Set();   // removed accounts: a device backup must not bring them back
   async function nameSweep() {
     gone = new Set((await store.kvGet('removed_ids')) || []);
@@ -673,7 +677,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     const list = [];
     for (const [pid, e] of LOBBY) {
       if (t - e.t > 15000) { LOBBY.delete(pid); continue; }
-      const look = looks.get(pid) || e.look, lk = JSON.stringify(look || null), rk = RANK.get(pid) || 0, o = { id: e.id, name: e.name, title: e.title || null, rk: rk <= 10 ? rk : 0, x: e.x, y: e.y, z: e.z, yaw: e.yaw, sit: e.sit, t: e.t, n: t };
+      const look = looks.get(pid) || e.look, lk = JSON.stringify(look || null), rk = RANK.get(pid) || 0, o = { id: e.id, name: e.name, title: e.title || null, rk: rk <= 10 ? rk : 0, mod: modPids.has(pid) || undefined, x: e.x, y: e.y, z: e.z, yaw: e.yaw, sit: e.sit, t: e.t, n: t };
       if (full || e.lk !== lk) { o.look = look; if (!full) e.lk = lk; }
       list.push(o);
     }
@@ -731,7 +735,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     return true;
   }
   const bugBusy = new Map();
-  const MAIL = require('./mail.js')({ store, isAdmin, ready });
+  const MAIL = require('./mail.js')({ store, isAdmin, ready, withP, io });
   function attach(socket, getUid) {
     socket.setMaxListeners(40);   // each house game settles an open hand on disconnect, so a socket has many 'disconnect' listeners
     if (NOTICE) socket.emit('felt.notice', NOTICE);
@@ -768,6 +772,8 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       let p = tok ? await store.byToken(tok) : null;
       if (p && (p.stats || {}).banned) { socket.emit('comp.banned', { msg: 'This account is banned.' }); p = null; }
       if (p && socket.pid !== p.id) { if (socket.pid) { const n = (onlineP.get(socket.pid) || 1) - 1; if (n > 0) onlineP.set(socket.pid, n); else onlineP.delete(socket.pid); } onlineP.set(p.id, (onlineP.get(p.id) || 0) + 1); }
+      if (p && isAdmin(p)) { modPids.add(p.id); const u = getUid(); if (u) modUids.set(u, p.id); }
+      else { const u = getUid(); if (u && modUids.has(u) && (!p || modUids.get(u) !== p.id)) modUids.delete(u); }
       if (p) { socket.pid = p.id; socket.join('p:' + p.id); const K = devKeys(socket, m); withP(p.id, () => rememberDev(p.id, K)).catch(e => console.error('dev', e)); stimulus(p.id).then(() => daily(p.id)).catch(e => console.error('daily', e)); }
       return p;
     }
@@ -1203,21 +1209,23 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
         const to = LOBBY.get(String(m.to || '')), amt = Math.round(+m.amount || 0);
         if (!to || to.id === me.id) return fail(cb, 'They walked away.');
         if (Math.hypot(to.x - me.x, to.z - me.z) > 6 || Math.abs((to.y || 0) - (me.y || 0)) > 2) return fail(cb, 'Walk up to them first.');
-        if (!(amt >= 10 && amt <= 100000)) return fail(cb, 'Gifts are 10 to 100,000 chips.');
+        // the owner (Kason, Dec 17) can give any amount with no daily cap; everyone else keeps the limits below
+        const owner = isAdmin(await store.get(me.id));
+        if (!(amt >= 10 && (owner || amt <= 100000))) return fail(cb, 'Gifts are 10 to 100,000 chips.');
         { const tp = await store.get(to.id); if ((((tp && tp.stats) || {}).blocked || []).includes(me.id)) return fail(cb, 'They aren’t taking gifts right now.'); }
         // fair play: gifts come from chips you won, from an account that has really played, to someone on another device
         const res = await withP(me.id, async () => {
           const p = await store.get(me.id), st = (p && p.stats) || {}, day = Math.floor(t / 86400000), g = st.giftDay === day ? (st.giftOut || 0) : 0;
           if (!p) return 'signed_out';
-          if (t - (p.createdAt || 0) < GIFT_MIN_AGE || (st.hands || 0) < GIFT_MIN_HANDS) return 'You can give chips once your account is a day old and you’ve played ' + GIFT_MIN_HANDS + ' hands.';
+          if (!owner && (t - (p.createdAt || 0) < GIFT_MIN_AGE || (st.hands || 0) < GIFT_MIN_HANDS)) return 'You can give chips once your account is a day old and you’ve played ' + GIFT_MIN_HANDS + ' hands.';
           const same = await sameDevice(me.id, to.id);
           if (same.strong || same.ip) return 'You can’t give chips to an account on the same device or network.';
-          if (g + amt > GIFT_DAY_OUT) return 'You can give up to ' + GIFT_DAY_OUT.toLocaleString('en-US') + ' chips a day.';
-          if (p.bank - amt < STARTER_GIFT_FLOOR) return 'You can only give chips you’ve won (keep at least ' + STARTER_GIFT_FLOOR.toLocaleString('en-US') + ' in your bank).';
+          if (!owner && g + amt > GIFT_DAY_OUT) return 'You can give up to ' + GIFT_DAY_OUT.toLocaleString('en-US') + ' chips a day.';
+          if (!owner && p.bank - amt < STARTER_GIFT_FLOOR) return 'You can only give chips you’ve won (keep at least ' + STARTER_GIFT_FLOOR.toLocaleString('en-US') + ' in your bank).';
           const ok = await (async () => {   // (not under their lock: two people gifting each other at once must not wait on each other)
             const q = await store.get(to.id), qs = (q && q.stats) || {}, gi = qs.giftInDay === day ? (qs.giftIn || 0) : 0;
             if (!q) return 'They walked away.';
-            if (gi + amt > GIFT_DAY_IN) return to.name + ' can’t take more gifts today.';
+            if (!owner && gi + amt > GIFT_DAY_IN) return to.name + ' can’t take more gifts today.';
             const b = await store.add(me.id, -amt); if (b == null) return 'Not enough chips in your bank.';
             const b2 = await store.add(to.id, amt);
             await store.stat(to.id, { giftInDay: day, giftIn: gi + amt });
@@ -1328,7 +1336,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       if (act === 'remove') { if (isAdmin(p)) return fail(cb, 'You can’t remove a moderator.'); await removeAccount(p.id, 'removed by ' + me.name + (why ? ': ' + why : '')); return cb && cb({ ok: true, msg: p.name + ' was removed.' }); }
       fail(cb, 'Unknown.');
     }));
-    socket.on('comp.logout', wrap(async (m, cb) => { if (socket.pid) { socket.leave('p:' + socket.pid); const n = (onlineP.get(socket.pid) || 1) - 1; if (n > 0) onlineP.set(socket.pid, n); else onlineP.delete(socket.pid); } socket.pid = null; cb && cb({ ok: true }); }));
+    socket.on('comp.logout', wrap(async (m, cb) => { { const u = getUid(); if (u && modUids.get(u) === socket.pid) modUids.delete(u); } if (socket.pid) { socket.leave('p:' + socket.pid); const n = (onlineP.get(socket.pid) || 1) - 1; if (n > 0) onlineP.set(socket.pid, n); else onlineP.delete(socket.pid); } socket.pid = null; cb && cb({ ok: true }); }));
     socket.on('comp.me', wrap(async (m, cb) => { if (!socket.pid) return fail(cb, 'signed_out'); cb && cb(await meOf(socket.pid)); }));
     socket.on('comp.spin', wrapP(async (m, cb) => {
       let x = Math.random() * WHEEL_W.reduce((a, b) => a + b, 0), w = 0;
@@ -1528,5 +1536,5 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     }));
   }
 
-  return { mailCsv: () => MAIL.csv(), redact, newDevCookie, cookieDev, lightning, LT_K, LT_M, check, after, closing, attach, lookOf, onlineCount: () => onlineP.size, rlWins, RL_RED, REF_HANDS, IB_STAKES, slotPay, SLOT_SYM, SLOT_W, SLOT_W_LUCKY, luckyAt, bugImg: async (id, n) => { const r = (store.bugs ? await store.bugs(500) : []).find(x => x.id === id); return r && (r.imgs || [])[n | 0]; }, bugs: async n => { const st = (await store.kvGet('report_status')) || {}; return (store.bugs ? await store.bugs(n) : []).map(x => Object.assign({}, x, { imgs: (x.imgs || []).length, status: (st[x.id] || {}).s || 'new' })); }, stakesOf, POKER_STAKES, BJ_STAKES, WHEEL, isComp };
+  return { isModUid, mailCsv: () => MAIL.csv(), redact, newDevCookie, cookieDev, lightning, LT_K, LT_M, check, after, closing, attach, lookOf, onlineCount: () => onlineP.size, rlWins, RL_RED, REF_HANDS, IB_STAKES, slotPay, SLOT_SYM, SLOT_W, SLOT_W_LUCKY, luckyAt, bugImg: async (id, n) => { const r = (store.bugs ? await store.bugs(500) : []).find(x => x.id === id); return r && (r.imgs || [])[n | 0]; }, bugs: async n => { const st = (await store.kvGet('report_status')) || {}; return (store.bugs ? await store.bugs(n) : []).map(x => Object.assign({}, x, { imgs: (x.imgs || []).length, status: (st[x.id] || {}).s || 'new' })); }, stakesOf, POKER_STAKES, BJ_STAKES, WHEEL, isComp };
 };

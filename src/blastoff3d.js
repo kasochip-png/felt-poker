@@ -118,7 +118,7 @@ function blastOff5() {
   for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, cl = new THREE.Group(); cl.position.set(Math.cos(a) * 0.75, PADY, Math.sin(a) * 0.75); cl.rotation.y = -a; root.add(cl);
     const arm = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 0.16), steel); arm.position.x = -0.12; arm.position.y = 0.08; cl.add(arm); clamps.push(cl); }
   // gantry tower out on the open side of the ring, with a swing arm to the rocket and a blinking beacon
-  const GA = -Math.PI / 3, gx = Math.cos(GA) * 1.85, gz = Math.sin(GA) * 1.85, gH = 4.6, tower = new THREE.Group(); tower.position.set(gx, 0, gz); tower.rotation.y = -GA; root.add(tower);
+  const GA = Math.PI / 2, gx = Math.cos(GA) * 1.85, gz = Math.sin(GA) * 1.85, gH = 4.6, tower = new THREE.Group(); tower.position.set(gx, 0, gz); tower.rotation.y = -GA; root.add(tower);
   const red = new THREE.MeshStandardMaterial({ color: 0xb82a22, metalness: 0.6, roughness: 0.45 });
   for (const [px, pz] of [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.07, gH, 0.07), red); p.position.set(px, gH / 2, pz); tower.add(p); }
   const brace = new THREE.InstancedMesh(new THREE.BoxGeometry(0.04, 0.86, 0.04), red, 40); let nb = 0;
@@ -139,7 +139,7 @@ function blastOff5() {
   const collar = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 0.5, 64, 1, true), new THREE.MeshStandardMaterial({ color: 0x2a2d35, metalness: 0.7, roughness: 0.4, side: THREE.DoubleSide })); collar.position.set(0, HATCH - 0.25, 0); collar.userData.ceil = true; root.add(collar);
   const crim = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.06, 8, 72), new THREE.MeshBasicMaterial({ color: 0xff7a2e, toneMapped: false })); crim.rotation.x = Math.PI / 2; crim.position.set(0, HATCH - 0.5, 0); crim.userData.ceil = true; root.add(crim);
   // effects: smoke puffs, a fireball and debris
-  const NS = lite ? 16 : 34, smoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5, 1), new THREE.MeshStandardMaterial({ color: 0xd8d4cc, roughness: 1, transparent: true, opacity: 0.5, depthWrite: false }), NS);
+  const NS = lite ? 16 : 34, smoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5, 2), new THREE.MeshStandardMaterial({ color: 0xd8d4cc, roughness: 1, transparent: true, opacity: 0.38, depthWrite: false }), NS);
   smoke.frustumCulled = false; smoke.count = 0; root.add(smoke);
   const fireball = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: 0xff9a2a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); fireball.visible = false; root.add(fireball);
   const core = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: 0xfff4d0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); core.visible = false; root.add(core);

@@ -239,3 +239,4 @@
 .crg.crdock{height:118px;background:radial-gradient(ellipse at 50% 120%,#5a2a10,#0a0c18 75%)}
 .crg.crdock .crx2{top:42%;font-size:58px}.crg.crdock .crph{top:76%}
 #crCv{display:block;width:100%;height:auto}
+.crg:not(.crdock) .crx2{top:16%}.crg:not(.crdock) .crph{top:30%}
