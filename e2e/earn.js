@@ -27,15 +27,15 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); let fails = 0; const ok
   ok(await p.evaluate(() => __felt.cp.modal === 'ng' && NG.game === 'race' && !__felt.cz.sheet), 'horse racing row opens the race screen');
   await shot('2-race-from-earn');
   await p.evaluate(() => document.querySelector('#cmodal [data-c="close"]').click()); await sleep(1200);
-  await p.click('#czRace'); await sleep(1500);
-  ok(await p.evaluate(() => __felt.cp.modal === 'ng' && NG.game === 'race'), 'Bet on horse racing button opens the race screen');
+  await p.click('#czTop [data-cz="menu"]'); await sleep(600); await p.click('#czSheet [data-cz="race"]'); await sleep(1500);
+  ok(await p.evaluate(() => __felt.cp.modal === 'ng' && NG.game === 'race'), 'Bet on horse racing in the menu opens the race screen');
   await p.evaluate(() => document.querySelector('#cmodal [data-c="close"]').click()); await sleep(1200);
-  await p.click('#czGo'); await sleep(500);
+  await p.click('#czMap'); await sleep(500);
   const go = await p.$$eval('#czGoMenu button', l => l.map(x => x.textContent));
   ok(['Horse racing', 'Arcade games', 'Axe throwing', 'Archery'].every(k => go.includes(k)), 'Go to list: ' + go.join(', '));
   await shot('3-goto');
   for (const [k, x, z] of [['race', 13.7, 29], ['arcade', 33.35, 22.5]]) {
-    await p.evaluate(k => { const m = document.getElementById('czGoMenu'); if (!m.classList.contains('on')) document.getElementById('czGo').click(); document.querySelector('#czGoMenu [data-k="' + k + '"]').click(); }, k); await sleep(1200);
+    await p.evaluate(k => { const m = document.getElementById('czGoMenu'); if (!m.classList.contains('on')) document.getElementById('czMap').click(); document.querySelector('#czGoMenu [data-k="' + k + '"]').click(); }, k); await sleep(1200);
     const pos = await p.evaluate(() => FELT_CASINO.pos); const d = Math.hypot(pos.x - x, pos.z - z);
     ok(d < 4, 'Go to ' + k + ' lands nearby (' + d.toFixed(1) + 'm)'); await shot('4-goto-' + k);
   }

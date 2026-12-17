@@ -367,6 +367,12 @@ function shell5() {
   const med = new THREE.Mesh(new THREE.RingGeometry(2.6, 2.8, 96), new THREE.MeshBasicMaterial({ color: T.trim })); med.rotation.x = -Math.PI / 2; med.position.set(0, 0.03, 29.5); add(med);
   const star = new THREE.Shape(); for (let k = 0; k < 16; k++) { const r = k % 2 ? 0.6 : 2.4, a = k / 16 * Math.PI * 2; k ? star.lineTo(Math.cos(a) * r, Math.sin(a) * r) : star.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
   const st = new THREE.Mesh(new THREE.ShapeGeometry(star), new THREE.MeshBasicMaterial({ color: T.trim, transparent: true, opacity: 0.55 })); st.rotation.x = -Math.PI / 2; st.position.set(0, 0.031, 29.5); add(st);
+  // brass wayfinding inlays around the medallion, readable from where you arrive (Dec 17 spec: floor medallions with arrows)
+  { const inlay = (txt, x, z, w) => { const t = canvasTex(1024, 160, (g, W, H) => { g.clearRect(0, 0, W, H); g.font = '800 80px Cinzel, Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 6; g.strokeStyle = '#3a240a'; g.strokeText(txt, W / 2, H / 2); g.fillStyle = '#9c6a22'; g.fillText(txt, W / 2, H / 2); });
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 160 / 1024), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, opacity: 1, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.034, z); add(m); };
+    inlay('\u25B2  WHEEL \u00B7 POKER \u00B7 BAR', 0, 24.6, 5.6);
+    inlay('\u25C0  TABLE GAMES \u00B7 LUCK ROOM', -4.3, 27.6, 4.6);
+    inlay('SLOTS \u00B7 RACE BOOK  \u25B6', 4.3, 27.6, 4.2); }
   // walls: walnut panels with a dark base; the front wall has the glass doors
   const wallTex = wallPro5(T.wall, T.trim);
   // two panel heights per wall (one per story), and a warm wash of light from the cove that fades down the wall (no extra lights)
@@ -694,7 +700,7 @@ function plant5(x, y, z, seed) {
 // ---------- back promenade: benches and planters ----------
 function promenade5() {
   const pot = new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.35, metalness: 0.3 }), leaf = new THREE.MeshStandardMaterial({ color: 0x2f6e45, roughness: 0.8 }), { brass } = mat5();
-  for (const [x, z] of [[-13, -33], [13, -33], [-3.4, 27], [3.4, 27], [-3.4, 33], [3.4, 33], [-17.5, 26.5], [17.5, 26.5]]) {
+  for (const [x, z] of [[-13, -33], [13, -33], [-3.4, 27], [3.4, 27], [-3.4, 33], [3.4, 33], [-20.6, 24.6], [17.5, 26.5]]) {
     inst('apot', () => new THREE.CylinderGeometry(0.75, 0.55, 1.1, 24), pot, M4(x, 0.55, z));
     inst('aring', () => new THREE.TorusGeometry(0.76, 0.04, 6, 32), brass, M4(x, 1.1, z, Math.PI / 2), { noShadow: true });
     plant5(x, 1.0, z, x * 7 + z);
@@ -717,9 +723,9 @@ function signs5() {
   river5();
 }
 const ARCH5 = [
-  [-24.5, -10, Math.PI / 2, 8.4, 'TABLE GAMES', 'Blackjack · In-Between · Roulette · Craps', '#7fe0d6'],
+  [-24.5, -10, Math.PI / 2, 8.4, 'TABLE GAMES', 'Blackjack · Roulette · Craps · Lift to High Limit', '#7fe0d6'],
   [-24.5, 14, Math.PI / 2, 9, 'LUCK ROOM', 'Baccarat · Sic Bo · Money Wheel · Video Poker', '#ffb36b'],
-  [24.5, -7, Math.PI / 2, 9, 'SLOTS', 'Eight themes · Megapot', '#ff8a7a'],
+  [24.5, -7, Math.PI / 2, 9, 'SLOTS', 'Six themes · Megapot', '#ff8a7a'],
   [24.5, 17.5, Math.PI / 2, 8.4, 'ARCADE & RACE BOOK', 'Skill games · Turf Club window', '#8fd0ff']
 ];
 // a curved walnut arch on two posts, a soft amber line inside the curve, and the section name hung under it
@@ -1334,7 +1340,7 @@ function raceCam5(on) {
 }
 function raceCamStep5(t) {
   const V = raceView5(), b = RC5.el, busy = !!bd || (typeof document !== 'undefined' && !!(document.querySelector('#cmodal .modal') || document.getElementById('cName')));
-  if (b) { const show = RC5.on || (V.phase === 'race' && !busy); b.style.display = show ? 'block' : 'none'; const txt = RC5.on ? 'Back to the casino  (R)' : 'Watch the race from the rail  (R)'; if (b.textContent !== txt) b.textContent = txt; }
+  if (b) { const byTrack = mePos.x > 28 || Math.hypot(mePos.x - 13.7, mePos.z - 28.7) < 8, show = RC5.on || ((V.phase === 'race' || (V.phase === 'post' && byTrack)) && !busy); b.style.display = show ? 'block' : 'none'; const txt = RC5.on ? 'Back to the casino  (R)' : V.phase === 'post' ? 'Watch the horses at the gate  (R)' : 'Watch the race from the rail  (R)'; if (b.textContent !== txt) b.textContent = txt; }
   if (!RC5.on) return;
   if (busy) { RC5.on = false; camHeld = false; return; }
   const P0 = 4 * TRACK5.L + 2 * Math.PI * (TRACK5.R + 4.5);

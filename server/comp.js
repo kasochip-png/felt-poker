@@ -690,10 +690,10 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   }, 100).unref();
   // community notice shown to every player (env NOTICE overrides; NOTICE=off hides it). Change id when the text changes.
   const NOTICE = process.env.NOTICE === 'off' ? null : process.env.NOTICE ? { id: 'env' + process.env.NOTICE.length, text: process.env.NOTICE } : {
-    id: 'n20261216v59', big: true, img: '/img/update-teaser.jpg', kick: 'Update 5.7 + 5.8', title: 'New accounts start at 0. Earn your stack.',
-    text: 'FELT is a grind now. New players start with 0 chips and earn their first stack from challenges and free mini-games, then take it to the tables.',
-    fixed: ['Daily challenges: 3 a day, the same for everyone, worth 6,000 to 10,000 chips each, plus 5,000 for clearing all three. Open Menu → Daily challenges.', 'Leaderboard name tags: the top 10 wear a colored tag on the floor. Gold crown for #1, silver for #2, bronze for #3.', 'Screen pranks in the Boutique: slime turns their screen green, ink splats it, dizzy potion spins it, confetti cannon. Press G near someone.', 'New here? Start with Menu → Daily challenges, the comeback quest upstairs (3 rounds of darts, axes or archery = 2,500 chips), golden chips hidden on the floor, and the free Grand Wheel. No chips needed for any of them.', 'Poker and blackjack fit the screen again, and bots never freeze a table.'],
-    next: ['Also new: a real roulette wheel with a ball you can watch, odds and payouts on every bet, a stadium jumbotron, and Chip Stacker and Chip Shuffle arcade games', 'Coming next: a bigger map redo']
+    id: 'n20261217v523', big: true, img: '/img/blastoff.jpg', kick: 'Update 5.23', title: 'Blast Off is here, and the slots got themes',
+    text: 'A real rocket now stands on its launch pad by the front doors. Everyone bets on the same launch, the multiplier climbs as it flies, and you cash out before it blows up. Sometimes it blows up right on the pad.',
+    fixed: ['Blast Off: sit at one of the five screens around the pad and the camera follows the rocket up through the sky window. Bet before launch, cash out any time. Menu → Go to → Blast Off.', 'Themed slot machines: Vegas Classic (real cherries, bells and BARs), Galaxy, Rainbow Riches, Lucky Sevens, Neon Nights and Ocean Treasure, each with its own reels, marquee, names and win sounds. Same fair payouts as before.', 'The MEGAPOT video slots moved to the wall next to the launch pad.'],
+    next: ['Your ideas keep landing: tap Feedback any time to send one']
   };
   let lastJack = 0;
   // the big-win marquee over the pit: the last few big wins, newest first, sent to everyone as they happen

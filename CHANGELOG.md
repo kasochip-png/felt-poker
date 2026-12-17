@@ -2,6 +2,39 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.28 · The Chess Lounge (Dec 17, 2026)
+- Chess Lounge (Kason's Dec 17 spec): src/chess.js (FIDE rules, SAN, PGN, Elo, pari-mutuel math, bots; perft-verified), src/lounge-config.js (all tunables, CHESS_BOARDS_COUNT 4), server/lounge.js (server-authoritative boards, escrow journal in felt_kv with refunds on restart, clocks with lag allowance, 20 s first-move abort, untimed abandonment claims, spectator pool locked after move 5 / 60 s untimed, pair daily cap, same-device block, idempotent actions), src/chess3d.js (lounge at x -19..-9, z 7..21: Staunton pieces as instanced meshes, clocks, status wall, VIP dais), src/chess-ui.js + src/chess.css (dock, plates, flat 2D board, phone layout).
+- Give Me Money Please board (beg.* events, same server file): 80-char pleas with tags and goal, 24 h, 2 h cooldown, tips 10..5,000, 10k/day received, 50k/day given, no self or same-device tips, laugh/heart, report/mute, funded stamp, Big Hearts plaque, say thanks.
+- Go to / map stops 'chess' and 'beg'. The lounge swallows letter keys while a board is open (V used to fire the celebration emote).
+- Tests: node scripts/chess_beg_sim.js (rules + 500-match server stress + money conservation), node e2e/chess-ui.js URL?v5=1 OUT (server NEW_BANK=50000 TIP_MIN_HANDS=0 TIP_MIN_AGE_MS=0). Docs: docs/CHESS_AND_BOARD.md.
+
+## v5.27 · See the whole floor (Dec 17, 2026)
+- casino.js occupancy5(list): per live render, one InstancedMesh of additive floor pools (warm under tables with people, near-black otherwise) and one of seat pips behind each chair (amber taken / emerald open), for every LAYOUT object with userData.seats.
+- Map: czGoMenu now opens with a floor-plan canvas (#czMapCv, CZ_ZONES) drawing you (gold), friends (teal + name, from CZ.friends) and other peers; click a zone to czGoTo its key. M also opens it. Go-to buttons stay below.
+- Room sound: AMB ambient bed in casino-ui.js (looped brown-noise murmur through a bandpass, slot chime pings, chip clicks), mixed per ambZone(pos) every 300 ms; -6 dB + 1.2 kHz low-pass while a sheet/modal is open; off with PREF.sound, when seated or hidden.
+- PREF.dnd (menu: Do not disturb) suppresses the #czMeet bar.
+
+## v5.26 · A calmer casino floor (Dec 17, 2026)
+- Kason's Dec 17 lobby spec, first pass. czTop: identity (chips + Pass level) top left; right side = Comeback/Earn, Friends (online count badge #czOnline), Map (#czMap, opens czGoMenu, now top right), Shop icon, Menu (dot for updates/friend requests). Invite pill removed (menu). lux.css hides #czGo, #czRace, "Get props" (.czprop.get) and .lvgoal; menu gained Shop, Props and Community goal rows.
+- Quick Sit card: czNear for poker/blackjack/In-Between tables shows table, stakes, open seats and a Sit down button (.qscard). czHover hides while a near card shows (one prompt at a time). Generic walk hint hides after 20 s.
+- Rail race button during betting only near the window (x > 28) or the Race Book. Table pills and seated names in liveGroup only draw within 16 m of the camera (tagFade5). Brass floor inlays around the entrance medallion point to the wings.
+- Tests updated: lobby.js (#czMap), earn.js (race via menu, #czMap), walk.js (props via menu). e2e/props.js is stale (no Sign in button on the new gate).
+
+## v5.25 · Real cards on the felt (Dec 17, 2026)
+- casino.js pkCards(list)/pkcTick: Hold'em cards as meshes on the seated table (shared card body + atlas face), dealt from the dealer spot, flip on up/down change, muck on removal; ui.js pk3dCards builds the list (board, each seat's two cards by seat angle; yours face up unless PREF.hidecards). html.cards3d hides the flat board and seat cards. Poker chip stacks moved out a little to clear your cards. Test: node e2e/pkcards3d.js.
+- Phase 0 fixes: craps.js roll() rejects anything but two whole dice 1..6 and cleans one-roll stakes (NaN/negative = 0); comp-ui slotPull no longer writes fun-chip results into CP.me.player.bank and shows an error instead of silently ignoring Space when the bet is over the bank.
+
+## v5.24 · Easier to get around (Dec 17, 2026)
+- High Limit express lift (parkour5.js liftHL5): glass elevator at (-35.5, 0.45) in the Table Games room up to the left wing walkway. Mover type 'lift' (rides when someone stands on it, called from upstairs, returns after 6 s empty); PK5.all includes it so it works with the Sky Run hidden. FELT_CASINO.lift debug getter. Test: node e2e/lift.js.
+- Go to 'track' (Race track window, 44.5, 15 facing the glass). Rail race camera button also shows during the betting phase ("Watch the horses at the gate").
+- Kason (Dec 16): horse racing and High Limit felt out of the way.
+## v5.23 · Blast Off and themed slot machines (Dec 17, 2026)
+- Blast Off (src/blastoff3d.js, inlined after games3d.js): the shared crash round (server g.crash.*, unchanged math 0.99/(1-u)) drives a 3D rocket on a pad at BO5 (-15.2, 29.8): five stands (picks kind 'ng', game 'crash', ud.boA) in a ring, gantry, smoke, fireball and debris, a sky window in the ceiling (rocket clipped there; hatch shows the flight past it), a board on the front wall and a hanging sign. Sitting at a stand calls FELT_BO.focus: camera behind your seat follows the rocket; the sheet docks right (.bodock).
+- games-ui: Crash renamed Blast Off; the round is watched all the time (window.FELT_CRASH) so the floor rocket always flies the live round; the sheet draws a 2D rocket view when not docked. Arcade Crash cabinet removed; Go to has 'blastoff'. pub() passes boA/term.
+- Themed slots (src/slotskins.js, from Duet's commit b12c7ee): six themes over the same six server symbols, so odds are unchanged.
+- MEGAPOT bank (VS5) turned to face the pad along the left wall (ngGroup takes L.ry; standing spot turns with it). Planter moved to (-20.6, 24.6).
+- Tests: node e2e/blastoff.js URL?v5=1 OUT and node e2e/slotthemes.js URL?v5=1 OUT (server NEW_BANK=10000).
+
 ## v5.22 · Free chips for your email, and a tag for the owner (Dec 17, 2026)
 - Email list pushed again: the card and button now offer a one-time 10,000 to 25,000 chips (steps of 500) for adding an email while signed in. Paid by the server once per account and once per email (`mail_bonus_keys` in felt_kv); players who joined earlier get it on their next sign-in (`mail.status`). Reminder runs to Dec 21, 11 PM Central; pop-up counters start over.
 - Owner gifting: moderators (Kason) can give any amount with no daily cap, no 100,000 per-gift cap and no 10,000 bank floor; the walk-up Give chips row has an any-amount box for them. Everyone else keeps the old limits (server-checked).

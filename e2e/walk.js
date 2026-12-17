@@ -48,8 +48,8 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
   ok(await p.evaluate(() => window.__plReq > 0), 'clicking the floor turns on mouse look');
   ok(/look around with the mouse/i.test(await p.textContent('#czHint')), 'hint tells you to click to look around');
   // get-props button when you hold nothing
-  ok(/Get props/.test(await p.textContent('#czProp')), 'a "Get props" button shows');
-  await p.click('#czProp'); await sleep(900);
+  ok(!(await p.isVisible('#czProp')), 'no "Get props" button cluttering the floor');
+  await p.click('#czTop [data-cz="menu"]'); await sleep(600); await p.click('#czSheet [data-cz="prop"]'); await sleep(900);
   ok(!!(await p.$('.czs-shop')) && /Props/i.test(await p.textContent('#czSheet, .czs').catch(() => '')), 'Get props opens the shop on Props'); await shot('get-props');
   await closeAll(); await sleep(1200); await canMove('after the shop');
   const games = [['table', 'slots'], ['table', 'roulette'], ['table', 'craps'], ['wheel'], ['shop'], ['table', 'blackjack'], ['table', 'inbetween'], ['table', 'poker']];

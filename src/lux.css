@@ -354,3 +354,23 @@ html.in3d .dock > .me{background:var(--lx-panel)!important;border:1px solid var(
 .nb-more:hover{color:var(--lx-gold2)}.nb-more .lx-chev{width:14px;height:14px;color:currentColor}
 .czs-board .czupv ul{margin-top:2px}
 .lr{font:600 14px/1 Inter,sans-serif!important}
+
+/* ---------- calm HUD (Dec 17 spec): at least 85% of the screen is the casino ---------- */
+#czGo,.czgo.czrace,.czprop.get,.lvgoal{display:none!important}
+.czgomenu{left:auto;right:14px;bottom:auto;top:calc(64px + var(--safe-top,0px))}
+.czprank{bottom:52px}.czcele{bottom:98px}
+.czprop:not(.czprank):not(.czcele).on{bottom:144px}
+.czt .czbtn.ic{position:relative}
+.czt .czcount{position:absolute;right:-4px;bottom:-4px;min-width:16px;padding:0 4px;border-radius:9px;background:#0b1018;border:1px solid #e9bd5566;color:#f3e6c4;font:800 9px/14px Inter,sans-serif;font-style:normal;text-align:center}
+.czt .czcount:empty{display:none}
+.cznear.qscard{gap:16px;padding:10px 12px 10px 18px;border-radius:16px;text-align:left}
+.cznear.qscard .qs{display:flex;flex-direction:column;gap:2px;min-width:0}
+.cznear.qscard .qs b{font:700 14px Inter,sans-serif;color:#f6e7c1;white-space:nowrap}
+.cznear.qscard .qs small{font:500 12px Inter,sans-serif;color:#cdbf9f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:340px}
+.cznear.qscard .qsgo{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:linear-gradient(180deg,#f6e2ad,#c99c4f);color:#1c1408;font:800 13px Inter,sans-serif}
+.cznear.qscard .qsgo kbd{background:#1c1408;color:#f6e2ad;box-shadow:none}
+.czgomenu{width:min(560px,calc(100vw - 28px))!important;grid-template-columns:repeat(4,1fr)!important;max-height:calc(100vh - 90px);overflow:auto}
+.czgomenu>b{grid-column:1/-1}
+#czMapCv{grid-column:1/-1;width:100%;height:auto;border-radius:10px;cursor:pointer;display:block}
+.czmapkey{grid-column:1/-1;display:flex;gap:6px;align-items:center;font:600 11px Inter,sans-serif;color:#cdbf9f;margin:-2px 0 4px}
+.czmapkey i{width:9px;height:9px;border-radius:50%;display:inline-block;margin-left:8px}.czmapkey i.me{background:#ffd34a;margin-left:0}.czmapkey i.fr{background:#5fe6d6}.czmapkey i.pl{background:#c9c2b0}
