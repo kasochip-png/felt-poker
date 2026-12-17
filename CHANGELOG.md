@@ -10,6 +10,7 @@ The same notes appear in the game under **Menu → Update log**.
 
 ## v5.25 · Real cards on the felt (Dec 17, 2026)
 - casino.js pkCards(list)/pkcTick: Hold'em cards as meshes on the seated table (shared card body + atlas face), dealt from the dealer spot, flip on up/down change, muck on removal; ui.js pk3dCards builds the list (board, each seat's two cards by seat angle; yours face up unless PREF.hidecards). html.cards3d hides the flat board and seat cards. Poker chip stacks moved out a little to clear your cards. Test: node e2e/pkcards3d.js.
+- Phase 0 fixes: craps.js roll() rejects anything but two whole dice 1..6 and cleans one-roll stakes (NaN/negative = 0); comp-ui slotPull no longer writes fun-chip results into CP.me.player.bank and shows an error instead of silently ignoring Space when the bet is over the bank.
 
 ## v5.24 · Easier to get around (Dec 17, 2026)
 - High Limit express lift (parkour5.js liftHL5): glass elevator at (-35.5, 0.45) in the Table Games room up to the left wing walkway. Mover type 'lift' (rides when someone stands on it, called from upstairs, returns after 6 s empty); PK5.all includes it so it works with the Sky Run hidden. FELT_CASINO.lift debug getter. Test: node e2e/lift.js.

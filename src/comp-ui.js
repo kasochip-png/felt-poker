@@ -566,17 +566,18 @@ function slCount(v){
 document.addEventListener('keydown', function(e){ if(e.code==='Space' && CP.modal==='slots' && !SL.spinning && !/INPUT|TEXTAREA/.test((e.target||{}).tagName||'')){ e.preventDefault(); slotPull(); } });
 addEventListener('felt:lever', function(){ if(CP.modal==='slots' && SL.d3 && !SL.spinning) slotPull(); });
 function slotPull(){
-  if(SL.spinning || slBank()<SL.bet) return;
+  if(SL.spinning) return;
+  if(slBank()<SL.bet){ CP.err = SL.fun ? 'Not enough fun chips for this bet.' : 'Not enough chips for this bet. Pick a smaller one.'; cRenderModal(); return; }
   SL.spinning = true; SL.res = null; CP.err=''; cRenderModal();
   var lite = document.documentElement.classList.contains('lite');
   // build long strips that will roll and land on the result
   var strips = [0,1,2].map(function(r){ var el = document.querySelector('#sreel'+r+' .sstrip'); return el; });
   sound('chip');
   (SL.fun ? Promise.resolve((function(){ if(funBank()<SL.bet) throw new Error('Not enough fun chips.'); var reels=[slReel(),slReel(),slReel()], pr=slPay(reels), win=SL.bet*pr[0]; funBank(funBank()-SL.bet+win); return {reels:reels, win:win, mult:pr[0], name:pr[1], bank:funBank()}; })()) : cCall('comp.slot', {bet:SL.bet})).then(function(res){
-    if(CP.me) CP.me.player.bank = res.bank - res.win;
+    if(CP.me && !SL.fun) CP.me.player.bank = res.bank - res.win;
     var fin = function(){
       SL.spinning = false; SL.cur = res.reels; SL.res = res; if(res.lucky) luckySet(res.lucky);
-      if(CP.me) CP.me.player.bank = res.bank;
+      if(CP.me && !SL.fun) CP.me.player.bank = res.bank;
       cRenderModal();
       if(res.mult>1){ slWinSound(); slCount(res.win); if(window.FELT_CASINO && SL.d3 && FELT_CASINO.slotWin) FELT_CASINO.slotWin(res.mult); if(res.mult>=50 && typeof cinema==='function') cinema(slName(res), '+'+fmt(res.win)+' chips', 3); }
       if(!SL.fun) cCall('comp.me').then(cGotMe).catch(function(){});
@@ -598,7 +599,7 @@ function slotPull(){
     });
     setTimeout(function(){
       SL.spinning = false; SL.cur = res.reels; SL.res = res; if(res.lucky) luckySet(res.lucky);
-      if(CP.me) CP.me.player.bank = res.bank;
+      if(CP.me && !SL.fun) CP.me.player.bank = res.bank;
       cRenderModal();
       if(res.mult>1){ slWinSound(); slCount(res.win); if(window.FELT_CASINO && SL.d3 && FELT_CASINO.slotWin) FELT_CASINO.slotWin(res.mult); if(res.mult>=50 && typeof cinema==='function') cinema(slName(res), '+'+fmt(res.win)+' chips', 3); }
       if(!SL.fun) cCall('comp.me').then(cGotMe).catch(function(){});
