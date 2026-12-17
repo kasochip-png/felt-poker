@@ -3,7 +3,7 @@
 // Against a server:    node scripts/chess_beg_sim.js http://localhost:3392 [matches]
 // Start the server for it with:
 //   PORT=3392 BANK_FILE=/tmp/chess-bank.json NEW_BANK=100000 TIP_MIN_HANDS=0 TIP_MIN_AGE_MS=0 CHESS_ABORT_MS=1500 \
-//   CHESS_ABANDON_MS=1200 CHESS_GRACE_MS=1200 CHESS_BOT_MS=30 QUIET_LOUNGE=1 node server/index.js
+//   CHESS_ABANDON_MS=1200 CHESS_GRACE_MS=1200 CHESS_BOT_MS=30 CHESS_TC_SCALE=0.02 QUIET_LOUNGE=1 node server/index.js
 const C = require('../src/chess.js');
 const CFG = require('../src/lounge-config.js');
 let fails = 0, passes = 0; const ok = (c, m) => { if (c) passes++; else { fails++; console.log('FAIL ' + m); } if (process.env.VERBOSE || !c) return; };

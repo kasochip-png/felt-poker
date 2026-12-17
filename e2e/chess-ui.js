@@ -29,10 +29,10 @@ const click = (p, sq) => p.click('#chUI .ch2d [data-sq="' + sq + '"]');
   await A.evaluate(() => FELT_CASINO.debugCam([-6.5, 4.2, 22], [-14, 0.6, 12.5], 55)); await sleep(1500); await A.screenshot({ path: out + '/1-lounge.png' });
   await A.evaluate(() => FELT_CASINO.debugCam([-14.2, 2.0, 24.5], [-14.2, 1.7, 19.4], 55)); await sleep(1200); await A.screenshot({ path: out + '/2-tipboard-empty.png' });
   // A sits at board 1
-  await A.evaluate(() => __felt.pick({ kind: 'chess', board: 1 })); await sleep(1200);
+  await A.evaluate(() => __felt.pick({ kind: 'chess', board: 1 })); await A.waitForSelector('#chUI.on [data-ch="sit"]', { timeout: 15000 }).catch(() => {});
   ok(await A.$('#chUI.on') != null, 'board 1 opens');
   await A.click('#chUI [data-ch="sit"]'); await sleep(800);
-  await B.evaluate(() => __felt.pick({ kind: 'chess', board: 1 })); await sleep(1000);
+  await B.evaluate(() => __felt.pick({ kind: 'chess', board: 1 })); await B.waitForSelector('#chUI.on [data-ch="sit"]', { timeout: 15000 }).catch(() => {});
   await B.click('#chUI [data-ch="sit"]'); await sleep(900);
   const cA = await A.evaluate(() => { const s = __chess.CHS.st, me = __chess.me().id; return s.seats.w && s.seats.w.pid === me ? 'w' : 'b'; });
   const W = cA === 'w' ? A : B, Bk = cA === 'w' ? B : A;
@@ -76,7 +76,7 @@ const click = (p, sq) => p.click('#chUI .ch2d [data-sq="' + sq + '"]');
   // a couple more moves, then resign; spectator wins the pool
   await W.keyboard.press('v'); await W.keyboard.press('v'); await sleep(300);
   // reload mid-game: you land back at your board
-  await Bk.reload({ timeout: 180000 }); await Bk.waitForSelector('#czLoad.gone', { timeout: 120000, state: 'attached' }); await sleep(4000); await Bk.closeAll(); await sleep(1500);
+  await Bk.reload({ timeout: 180000 }); await Bk.waitForSelector('#czLoad.gone', { timeout: 120000, state: 'attached' }); await sleep(4000); await Bk.closeAll(); await Bk.waitForFunction(() => __chess.CHS.open && __chess.CHS.st && __chess.CHS.st.moves.length === 4, null, { timeout: 30000 }).catch(() => {});
   ok(await Bk.evaluate(() => __chess.CHS.open && __chess.CHS.st && __chess.CHS.st.moves.length === 4), 'reloading puts Black straight back at the game');
   await Bk.click('#chUI [data-ch="resign"]'); await sleep(200); await Bk.click('#chUI [data-ch="resign"]'); await sleep(1500);
   ok(await W.evaluate(() => __chess.CHS.st.phase === 'over' && __chess.CHS.st.result.reason === 'resign'), 'resignation ends it');
