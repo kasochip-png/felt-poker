@@ -8,8 +8,7 @@
 const NG5 = [
   { game: 'baccarat', x: -42.5, z: 10.5 },
   { game: 'sicbo', x: -30, z: 10.5 },
-  { game: 'plinko', x: 25.6, z: 22.5 },
-  { game: 'crash', x: 27.15, z: 22.5 },
+  { game: 'plinko', x: 27.15, z: 22.5 },
   { game: 'hilo', x: 28.7, z: 22.5 },
   { game: 'keno', x: 30.25, z: 22.5 },
   { game: 'scratch', x: 31.8, z: 22.5 },
@@ -19,9 +18,14 @@ const NG5 = [
 ];
 const NG5_SIGNS = [['ARCADE  ·  SKILL GAMES', 30.25, 22.2, '#7fd6ff']];
 STAND.ng = [0, 2.1];
-const NG_TITLE = { baccarat: 'BACCARAT', sicbo: 'SIC BO', plinko: 'PLINKO', crash: 'CRASH', hilo: 'HI-LO', keno: 'KENO', scratch: 'SCRATCH-OFFS', vpoker: 'VIDEO POKER', six: 'MONEY WHEEL', vslot: 'VIDEO SLOTS', race: 'RACE BOOK', stacker: 'CHIP STACKER', toss: 'CHIP SHUFFLE' };
+const NG_TITLE = { baccarat: 'BACCARAT', sicbo: 'SIC BO', plinko: 'PLINKO', crash: 'BLAST OFF', hilo: 'HI-LO', keno: 'KENO', scratch: 'SCRATCH-OFFS', vpoker: 'VIDEO POKER', six: 'MONEY WHEEL', vslot: 'VIDEO SLOTS', race: 'RACE BOOK', stacker: 'CHIP STACKER', toss: 'CHIP SHUFFLE' };
 const NG_COL = { plinko: '#ff6b9d', crash: '#ffb02e', hilo: '#3ddc84', keno: '#5fb0ff', scratch: '#c38cff', vpoker: '#ffe46b', stacker: '#5fe6d6', toss: '#ff9f3d' };
-function ngGroup(L) { const g = tableGroup(L.x, L.z, { kind: 'ng', game: L.game, label: NG_TITLE[L.game], y: L.y || 0, lvl: L.lvl || 0 }); return g; }
+function ngGroup(L) {
+  const g = tableGroup(L.x, L.z, { kind: 'ng', game: L.game, label: NG_TITLE[L.game], y: L.y || 0, lvl: L.lvl || 0 });
+  // turned pieces (L.ry): seats and the spot you walk to turn with them
+  if (L.ry) { const a = L.ry, s = STAND.ng; g.rotation.y = a; g.updateMatrixWorld(); g.userData.P = g.matrixWorld.clone(); g.userData.stand = [s[0] * Math.cos(a) + s[1] * Math.sin(a), -s[0] * Math.sin(a) + s[1] * Math.cos(a)]; }
+  return g;
+}
 function ngLabel(txt, col, w, h, sub) {
   return canvasTex(w || 512, h || 128, (g, W, H) => {
     const gr = g.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, '#15101c'); gr.addColorStop(1, '#07060a'); g.fillStyle = gr; g.fillRect(0, 0, W, H);
@@ -283,7 +287,7 @@ function ngSix(L) {
   shadowy(g); return g;
 }
 // ---------- MEGAPOT bank: four themed 5-reel machines by the front doors under one live casino-wide jackpot board ----------
-const VS5 = { x: -13.7, z: 28.7, gap: 1.6, face: 0 };   // move the whole bank here (center of the row; machines face +z, the doors)
+const VS5 = { x: -22.4, z: 29.8, gap: 1.6, ry: Math.PI / 2 };   // center of the row; ry turns the bank (pi/2: along the left wall, facing the Blast Off pad)
 const VS5_THEMES = [
   ['pharaoh', 'GOLDEN PHARAOH', '#f4c95d', ['☥', '▲', '☼', '✶'], '#2a1a06'],
   ['neon', 'NEON NIGHTS', '#ff4fb3', ['♛', '◆', '★', '●'], '#1a0626'],
@@ -348,10 +352,11 @@ function vsMegaBoard() {
 }
 function vsBank5() {
   const n = VS5_THEMES.length;
-  VS5_THEMES.forEach((th, i) => ngVSlot({ game: 'vslot', x: VS5.x + (i - (n - 1) / 2) * VS5.gap, z: VS5.z }, th));
-  const bw = n * VS5.gap + 0.4, board = new THREE.Mesh(new THREE.PlaneGeometry(bw, bw / 4), vsMegaBoard()); board.position.set(VS5.x, 4.25, VS5.z - 0.45); add(board);
-  const frame = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.16, bw / 4 + 0.16, 0.12), slotMaterials().cab); frame.position.set(VS5.x, 4.25, VS5.z - 0.53); add(frame);
-  for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 6), M.metal), y0 = 4.25 + bw / 8, y1 = typeof ceilH === 'function' ? ceilH() : 11; p.scale.y = y1 - y0; p.position.set(VS5.x + sx * bw * 0.4, (y0 + y1) / 2, VS5.z - 0.53); add(p); }
+  const ry = VS5.ry || 0, at = (lx, lz) => [VS5.x + lx * Math.cos(ry) + lz * Math.sin(ry), VS5.z - lx * Math.sin(ry) + lz * Math.cos(ry)];
+  VS5_THEMES.forEach((th, i) => { const [x, z] = at((i - (n - 1) / 2) * VS5.gap, 0); ngVSlot({ game: 'vslot', x, z, ry }, th); });
+  const bw = n * VS5.gap + 0.4, board = new THREE.Mesh(new THREE.PlaneGeometry(bw, bw / 4), vsMegaBoard()); { const [bx, bz] = at(0, -0.45); board.position.set(bx, 4.25, bz); } board.rotation.y = ry; add(board);
+  const frame = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.16, bw / 4 + 0.16, 0.12), slotMaterials().cab); { const [fx, fz] = at(0, -0.53); frame.position.set(fx, 4.25, fz); } frame.rotation.y = ry; add(frame);
+  for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 6), M.metal), y0 = 4.25 + bw / 8, y1 = typeof ceilH === 'function' ? ceilH() : 11, [px, pz] = at(sx * bw * 0.4, -0.53); p.scale.y = y1 - y0; p.position.set(px, (y0 + y1) / 2, pz); add(p); }
 }
 // ---------- Race book: a big live screen showing the casino's shared horse race, with betting terminals under it ----------
 const RB5 = { x: 13.7, z: 28.7 };   // center of the row; faces +z like the megapot bank across the foyer
@@ -392,6 +397,6 @@ function ngFloor5() {
     const o = L.game === 'baccarat' ? ngBaccarat(L) : L.game === 'sicbo' ? ngSicbo(L) : L.game === 'vpoker' ? ngVideoPoker(L) : L.game === 'six' ? ngSix(L) : ngCabinet(L);
     if (o.userData.dealer) { const [dx, dz] = o.userData.dealer, w = new THREE.Vector3(dx, 0, dz).applyMatrix4(o.userData.P), d = avatar({ body: 'b_tux' }, { dealer: true }); d.position.set(w.x, 0, w.z); d.scale.setScalar(1.05); add(d); }
   }
-  vsBank5(); raceBook5();
+  vsBank5(); raceBook5(); if (typeof blastOff5 === 'function') blastOff5();
   for (const [txt, x, z, col] of NG5_SIGNS) { const m = new THREE.Mesh(new THREE.PlaneGeometry(6, 0.9), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel(txt, col, 1024, 154) })); m.position.set(x, 4.6, z); add(m); const bk = m.clone(); bk.rotation.y = Math.PI; bk.position.z -= 0.02; add(bk); }
 }

@@ -14,24 +14,24 @@ var NG = { game: null, busy: false, chip: 100, stake: 100, err: '',
   sc: { id: 'lucky', t: null, left: 9, done: false },
   cr: { st: null, off: 0, amt: 100, auto: 2, mine: null, paid: null } };
 window.NG = NG;   // read-only test hook
-var NG_NAMES = { baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Video Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Crash', vslot: 'Video Slots', race: 'Horse Racing', stacker: 'Chip Stacker', toss: 'Chip Shuffle' };
-var NG_BLURB = { baccarat: 'Player, Banker or Tie · 8 decks', sicbo: 'Three dice · Big, Small, totals and triples', vpoker: 'Jacks or Better · full-pay 9/6', keno: 'Pick up to 10 of 80 · 20 balls drawn', hilo: 'Higher or lower · cash out any time', plinko: 'Drop chips down the pegs', six: 'Pay to spin · Big Six wheel', scratch: 'Instant scratch tickets', crash: 'Cash out before it crashes · everyone plays the same round', vslot: '5 reels · 20 lines · free spins · casino-wide megapot', race: 'Six runners · one race for the whole casino · every minute', stacker: 'Skill game · free · stack as high as you can', toss: 'Skill game · free · slide chips into the rings' };
+var NG_NAMES = { baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Video Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Blast Off', vslot: 'Video Slots', race: 'Horse Racing', stacker: 'Chip Stacker', toss: 'Chip Shuffle' };
+var NG_BLURB = { baccarat: 'Player, Banker or Tie · 8 decks', sicbo: 'Three dice · Big, Small, totals and triples', vpoker: 'Jacks or Better · full-pay 9/6', keno: 'Pick up to 10 of 80 · 20 balls drawn', hilo: 'Higher or lower · cash out any time', plinko: 'Drop chips down the pegs', six: 'Pay to spin · Big Six wheel', scratch: 'Instant scratch tickets', crash: 'Ride the rocket · cash out before it blows · everyone rides the same one', vslot: '5 reels · 20 lines · free spins · casino-wide megapot', race: 'Six runners · one race for the whole casino · every minute', stacker: 'Skill game · free · stack as high as you can', toss: 'Skill game · free · slide chips into the rings' };
 function ngBank(){ return CP.me ? CP.me.player.bank : 0; }
 function ngSetBank(b){ if(CP.me && b!=null){ CP.me.player.bank = b; if(typeof czTop==='function') czTop(); } }
 function ngRefresh(){ cCall('comp.me').then(cGotMe).catch(function(){}); }
 function ngK(v){ return v>=1e9 ? (v/1e9).toFixed(v%1e9?1:0)+'B' : v>=1e6 ? (v/1e6).toFixed(v%1e6?1:0)+'M' : v>=1000 ? (v/1000)+'K' : String(v); }
-function ngOpen(game, theme){
+function ngOpen(game, theme, ud){
   if(!CP.me){ if(typeof CZ!=='undefined'){ CZ.sheet='auth'; CP.err=''; czRender(); } return; }
   NG.game = game; NG.err = ''; if(game==='vslot' && theme && VS_THEMES[theme]) NG.vs.theme = theme; NG.busy = false; CP.err=''; CP.modal = 'ng';
   if(typeof CZ!=='undefined') CZ.sheet = null;
   cRenderModal(); if(typeof czHint==='function') czHint();
   if(game==='vpoker') cCall('g.vpoker', {act:'peek'}).then(function(r){ if(r.hand){ NG.vp.hand = r.hand; NG.vp.bet = r.bet; NG.vp.phase = 'draw'; NG.vp.hold=[0,0,0,0,0]; NG.vp.res=null; ngR(); } }).catch(function(){});
   if(game==='hilo') cCall('g.hilo', {act:'peek'}).then(function(r){ NG.hilo.run = r.run; NG.hilo.res = null; ngR(); }).catch(function(){});
-  if(game==='crash') ngCrashWatch(true);
+  if(game==='crash'){ NG.cr.dock = !!(ud && ud.boA != null && window.FELT_BO && FELT_BO.ready && FELT_BO.focus(true, ud)); ngCrashWatch(true); if(NG.cr.dock) ngR(); }
   if(game==='race') rcWatch(true);
 }
 function ngR(){ if(CP.modal==='ng') cRenderModal(); }
-function ngClosed(){ if(NG.watching){ if(NG.game==='race') rcWatch(false); else ngCrashWatch(false); } NG.busy = false; }
+function ngClosed(){ if(NG.watching && NG.game==='race') rcWatch(false); if(NG.cr.dock){ NG.cr.dock = false; if(window.FELT_BO) FELT_BO.focus(false); } NG.busy = false; }
 function ngFail(e){ NG.busy = false; NG.err = (e && e.message) || 'Something went wrong. Try again.'; ngR(); }
 var NG_CHIPS = [10, 100, 1000, 10000, 100000, 1000000];
 function ngChips(){ var b = ngBank(); return '<div class="ngchips">'+NG_CHIPS.map(function(v){ return '<button class="ngchip c'+String(v).length+(NG.chip===v?' on':'')+'" data-ngchip="'+v+'"'+(v>b?' disabled':'')+'><span>'+ngK(v)+'</span></button>'; }).join('')+'</div>'; }
@@ -336,45 +336,64 @@ function scFoils(){
 function scDone(){ var S = NG.sc, t = S.t; if(!t || S.done) return; S.done = true; ngSetBank(t.bank); var T = GM.SCRATCH.BY[t.id];
   ngCelebrate(t.prize - T.price, 'Scratch-Off', T.name+' · +'+fmt(t.prize - T.price)); if(!t.prize) sound('lose'); ngR(); ngRefresh(); }
 
-/* ---------------- Crash (one shared round for everyone) ---------------- */
-function ngCrashWatch(on){ var C = NG.cr; NG.watching = on; cCall('g.crash.watch', {on:on}).then(function(st){ if(on) ngCrashState(st); }).catch(function(){}); }
+/* ---------------- Blast Off (the crash game: one shared rocket for everyone) ----------------
+   The round is watched all the time (not just while the sheet is open) so the rocket on the casino floor
+   (src/blastoff3d.js, via window.FELT_CRASH) always flies the real round. */
+function ngCrashWatch(on){ cCall('g.crash.watch', {on:true}).then(function(st){ ngCrashState(st); }).catch(function(){}); }
+window.FELT_CRASH = NG.cr;
 function ngCrashState(st){ var C = NG.cr, was = C.st; C.st = st; C.off = st.now - Date.now();
   if(was && was.id !== st.id){ C.mine = null; C.paid = null; }
-  if(st.phase === 'end' && was && was.phase === 'run' && C.mine && !C.paid) sound('lose');
+  if(st.phase === 'end' && was && was.phase === 'run' && C.mine && !C.paid) sound(C.dock ? 'lose' : 'boom');
+  if(st.phase === 'run' && was && was.phase === 'bet' && CP.modal==='ng' && NG.game==='crash' && !C.dock) sound('launch');
   if(CP.modal==='ng' && NG.game==='crash'){ if(!was || was.phase !== st.phase || was.id !== st.id) ngR(); else crList(); } }
 function crNow(){ var C = NG.cr, st = C.st; if(!st) return 1; if(st.phase==='end') return st.point; if(st.phase!=='run') return 1; return GM.crashAt(Date.now() + C.off - st.t0); }
 function crList(){ var el = document.getElementById('crList'); if(!el || !NG.cr.st) return; el.innerHTML = crListHTML(); }
-function crListHTML(){ var st = NG.cr.st; return st.players.map(function(p){ return '<div class="'+(p.out?'out':st.phase==='end'?'bust':'')+'"><span>'+esc(p.name)+'</span><span>'+fmt(p.amt)+'</span><b>'+(p.out?p.out.toFixed(2)+'× · +'+fmt(Math.floor(p.amt*p.out)-p.amt):st.phase==='end'?'bust':'…')+'</b></div>'; }).join('') || '<div class="dim">No bets yet this round</div>'; }
+function crListHTML(){ var st = NG.cr.st; return st.players.map(function(p){ return '<div class="'+(p.out?'out':st.phase==='end'?'bust':'')+'"><span>'+esc(p.name)+'</span><span>'+fmt(p.amt)+'</span><b>'+(p.out?p.out.toFixed(2)+'× · +'+fmt(Math.floor(p.amt*p.out)-p.amt):st.phase==='end'?'bust':'…')+'</b></div>'; }).join('') || '<div class="dim">Nobody in yet this round</div>'; }
 function crHTML2(){
-  var C = NG.cr, st = C.st, h = '<div class="crg"><canvas id="crCv" width="720" height="340"></canvas><div class="crx2" id="crX"></div><div class="crph" id="crPh"></div></div>';
+  var C = NG.cr, st = C.st, h = C.dock ? '<i class="bodock"></i><div class="crg crdock"><div class="crx2" id="crX"></div><div class="crph" id="crPh"></div></div>' : '<div class="crg"><canvas id="crCv" width="720" height="380"></canvas><div class="crx2" id="crX"></div><div class="crph" id="crPh"></div></div>';
   if(st) h += '<div class="crhist">'+st.hist.map(function(x){ return '<i class="'+(x>=10?'hi':x>=2?'md':'lo')+'">'+x.toFixed(2)+'×</i>'; }).join('')+'</div>';
   var inR = C.mine && st && C.mine.id === st.id, out = C.paid && st && C.paid.id === st.id;
   h += '<div class="crctl"><div class="ngstake"><label>Bet</label><button data-ngst="half" data-k="cr">½</button><input id="ngStake" data-k="cr" inputmode="numeric" value="'+fmt(C.amt)+'"><button data-ngst="dbl" data-k="cr">2×</button></div><div class="ngstake"><label>Auto cash-out</label><input id="crAuto" inputmode="decimal" value="'+(C.auto?C.auto.toFixed(2):'')+'" placeholder="off"><span class="dim">×</span></div></div>';
   var btn;
   if(st && st.phase==='run' && inR && !out) btn = '<button class="btn gold crbig" data-ng="crout" id="crOut">Cash out</button>';
-  else if(st && st.phase==='bet' && !inR) btn = '<button class="btn gold crbig" data-ng="crbet"'+(NG.busy||C.amt>ngBank()?' disabled':'')+'>Bet '+fmt(C.amt)+'</button>';
-  else btn = '<button class="btn ghost crbig" disabled>'+(out?'Cashed out at '+C.paid.at.toFixed(2)+'× · +'+fmt(C.paid.back - C.mine.amt):inR?(st.phase==='bet'?'You’re in · starting soon':'Busted'):'Next round soon')+'</button>';
+  else if(st && st.phase==='bet' && !inR) btn = '<button class="btn gold crbig" data-ng="crbet"'+(NG.busy||C.amt>ngBank()?' disabled':'')+'>Get on board · '+fmt(C.amt)+'</button>';
+  else btn = '<button class="btn ghost crbig" disabled>'+(out?'Cashed out at '+C.paid.at.toFixed(2)+'× · +'+fmt(C.paid.back - C.mine.amt):inR?(st.phase==='bet'?'You’re on board · launching soon':'Boom! The rocket blew up'):'Next launch soon')+'</button>';
   h += '<div class="cbtns">'+btn+'</div><div class="crlist" id="crList">'+(st?crListHTML():'')+'</div>';
-  h += '<p class="fine">Everyone in the casino plays the same round. The crash point is set before bets close: cashing out at 2× works 49.5% of the time, at 10× about 9.9% (99% return). Rounds start every few seconds.</p>';
+  h += '<p class="fine">Everyone in the casino rides the same rocket. Bet before launch, then cash out any time while it climbs. Where it blows up is set before launch, and about 1 launch in 50 blows up right on the pad. Cashing out at 2× works 49.5% of the time, at 10× about 9.9% (99% return).</p>';
   return h;
 }
+// the rocket view for the sheet (phones and the 2D table view): sky darkens and stars stream past as it climbs
+var CRV = { stars: null };
 function crDraw(){
-  var cv = document.getElementById('crCv'), C = NG.cr, st = C.st; if(!cv || !st) return;
-  var c = cv.getContext('2d'), W = cv.width, H = cv.height, x = crNow(), ms = st.phase==='run' ? Date.now() + C.off - st.t0 : st.phase==='end' ? GM.crashMs(st.point) : 0;
-  c.clearRect(0, 0, W, H);
-  var tMax = Math.max(8000, ms * 1.15), xMax = Math.max(2, x * 1.2), px = function(t){ return 40 + (W - 60) * t / tMax; }, py = function(m){ return H - 30 - (H - 50) * (m - 1) / (xMax - 1); };
-  c.strokeStyle = 'rgba(255,255,255,.07)'; c.lineWidth = 1; c.fillStyle = 'rgba(255,255,255,.35)'; c.font = '600 12px Inter'; c.textAlign = 'right';
-  var stepM = xMax > 20 ? 10 : xMax > 6 ? 2 : xMax > 3 ? 0.5 : 0.25; for(var m=1; m<=xMax; m+=stepM){ var yy = py(m); c.beginPath(); c.moveTo(40, yy); c.lineTo(W-10, yy); c.stroke(); c.fillText(m.toFixed(m<10?2:0)+'×', 36, yy+4); }
-  if(st.phase !== 'bet'){
-    c.beginPath(); c.moveTo(px(0), py(1)); for(var t=0;t<=ms;t+=Math.max(30, ms/120)) c.lineTo(px(t), py(GM.crashAt(t))); c.lineTo(px(ms), py(x));
-    var dead = st.phase==='end'; c.strokeStyle = dead ? '#e9483f' : '#ffd75e'; c.lineWidth = 4; c.shadowColor = c.strokeStyle; c.shadowBlur = 14; c.stroke(); c.shadowBlur = 0;
-    c.lineTo(px(ms), py(1)); c.closePath(); var gr = c.createLinearGradient(0, 0, 0, H); gr.addColorStop(0, dead ? 'rgba(233,72,63,.25)' : 'rgba(255,215,94,.25)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = gr; c.fill();
-    if(!dead){ c.save(); c.translate(px(ms), py(x)); c.rotate(-0.5); c.font = '28px serif'; c.textAlign = 'center'; c.fillText('🚀', 0, 8); c.restore(); }
-  }
+  var C = NG.cr, st = C.st; if(!st) return;
+  var x = crNow(), ms = st.phase==='run' ? Date.now() + C.off - st.t0 : st.phase==='end' ? GM.crashMs(st.point) : 0, dead = st.phase==='end';
   var xe = document.getElementById('crX'), pe = document.getElementById('crPh');
-  if(xe){ xe.textContent = st.phase==='bet' ? '' : x.toFixed(2)+'×'; xe.className = 'crx2'+(st.phase==='end'?' dead':''); }
-  if(pe){ pe.textContent = st.phase==='bet' ? 'Next round in '+Math.max(0, (st.betMs - (Date.now() + C.off - st.t0))/1000).toFixed(1)+'s' : st.phase==='end' ? 'Crashed at '+st.point.toFixed(2)+'×' : ''; }
+  if(xe){ xe.textContent = st.phase==='bet' ? '' : x.toFixed(2)+'×'; xe.className = 'crx2'+(dead?' dead':''); }
+  if(pe){ pe.textContent = st.phase==='bet' ? 'Launch in '+Math.max(0, (st.betMs - (Date.now() + C.off - st.t0))/1000).toFixed(1)+'s' : dead ? (st.point <= 1.0001 ? 'Blew up on the pad!' : 'Boom at '+st.point.toFixed(2)+'×') : ''; }
   var ob = document.getElementById('crOut'); if(ob && C.mine) ob.textContent = 'Cash out · '+fmt(Math.floor(C.mine.amt * x));
+  var cv = document.getElementById('crCv'); if(!cv) return;
+  var c = cv.getContext('2d'), W = cv.width, H = cv.height, alt = st.phase==='bet' ? 0 : Math.max(0, (ms - 700)/1000), k = Math.min(1, alt / 25), now = Date.now();
+  if(!CRV.stars){ CRV.stars = []; for(var i=0;i<90;i++) CRV.stars.push([Math.random()*W, Math.random()*H, 0.5+Math.random()*1.6]); }
+  var g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, 'rgb('+Math.round(40*(1-k))+','+Math.round(70*(1-k)+8)+','+Math.round(130*(1-k)+30)+')'); g.addColorStop(1, 'rgb('+Math.round(255*(1-k)*0.5+14)+','+Math.round(120*(1-k)+10)+','+Math.round(90*(1-k)+40)+')'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  var sp = st.phase==='run' ? Math.min(14, 1 + alt * 0.7) : 0.2;
+  CRV.stars.forEach(function(s){ s[1] += sp * s[2] * 0.6; if(s[1] > H){ s[1] -= H; s[0] = Math.random()*W; } c.fillStyle = 'rgba(255,255,255,'+(0.25 + 0.55*k + 0.2*(s[2]-0.5))+')'; c.fillRect(s[0], s[1], s[2]*1.6, s[2]*(1.6 + sp*0.6)); });
+  // the launch pad slides away as you climb
+  var padY = H - 46 + Math.min(H, alt * alt * 9);
+  if(padY < H + 40){ c.fillStyle = '#2a2e36'; c.fillRect(W/2 - 120, padY, 240, 20); c.fillStyle = '#f2c21b'; for(var j=0;j<12;j++) if(j%2) c.fillRect(W/2 - 120 + j*20, padY, 20, 6); c.fillStyle = '#b82a22'; c.fillRect(W/2 + 80, padY - 150, 10, 150); }
+  var ry = st.phase==='bet' ? padY - 4 : Math.max(H*0.45, padY - 4 - Math.min(H*0.5, alt*alt*30)), rx = W/2 + (st.phase==='run' && ms < 1400 ? (Math.random()-0.5)*4 : Math.sin(now/600)*2);
+  if(!(dead && st.point > 0)){ crRocket(c, rx, ry, st.phase==='run' ? 1 : (st.phase==='bet' && st.betMs - (now + C.off - st.t0) < 1200 ? 0.35 : 0), now); }
+  if(dead){ var since = now - (st.t0 - C.off), r = Math.min(1, since/450); c.save(); c.globalCompositeOperation = 'lighter'; var fb = c.createRadialGradient(rx, ry - 60, 0, rx, ry - 60, 40 + 120*r); fb.addColorStop(0, 'rgba(255,250,220,'+(1 - r*0.6)+')'); fb.addColorStop(0.4, 'rgba(255,150,40,'+(0.9 - r*0.5)+')'); fb.addColorStop(1, 'rgba(255,60,0,0)'); c.fillStyle = fb; c.beginPath(); c.arc(rx, ry - 60, 40 + 120*r, 0, 7); c.fill(); c.restore();
+    for(var d=0; d<14; d++){ var a = d*0.45, dd = r*140 + d*4; c.fillStyle = d%2 ? '#d8202c' : '#eeeeee'; c.fillRect(rx + Math.cos(a)*dd, ry - 60 + Math.sin(a)*dd + r*r*60, 8, 5); } }
+}
+function crRocket(c, x, y, fire, t){
+  c.save(); c.translate(x, y);
+  if(fire > 0){ var fl = (60 + Math.random()*24) * fire; c.globalCompositeOperation = 'lighter'; var fg = c.createLinearGradient(0, 0, 0, fl); fg.addColorStop(0, '#fff6d8'); fg.addColorStop(0.35, '#ffb03a'); fg.addColorStop(1, 'rgba(255,60,0,0)'); c.fillStyle = fg; c.beginPath(); c.moveTo(-14, 0); c.quadraticCurveTo(0, fl*1.2, 14, 0); c.fill(); c.globalCompositeOperation = 'source-over'; }
+  c.fillStyle = '#d8202c'; c.beginPath(); c.moveTo(-18, -8); c.lineTo(-34, 8); c.lineTo(-34, -22); c.lineTo(-18, -46); c.fill(); c.beginPath(); c.moveTo(18, -8); c.lineTo(34, 8); c.lineTo(34, -22); c.lineTo(18, -46); c.fill();
+  var bg = c.createLinearGradient(-20, 0, 20, 0); bg.addColorStop(0, '#c9c6c0'); bg.addColorStop(0.45, '#ffffff'); bg.addColorStop(1, '#b8b4ad'); c.fillStyle = bg; c.beginPath(); c.moveTo(-20, 0); c.lineTo(-20, -96); c.quadraticCurveTo(-18, -128, 0, -150); c.quadraticCurveTo(18, -128, 20, -96); c.lineTo(20, 0); c.closePath(); c.fill();
+  c.fillStyle = '#d8202c'; c.beginPath(); c.moveTo(-17, -118); c.quadraticCurveTo(-12, -136, 0, -150); c.quadraticCurveTo(12, -136, 17, -118); c.closePath(); c.fill(); c.fillRect(-20, -20, 40, 8);
+  c.fillStyle = '#7fd8ff'; c.beginPath(); c.arc(0, -84, 9, 0, 7); c.fill(); c.strokeStyle = '#888'; c.lineWidth = 3; c.stroke();
+  c.fillStyle = '#c3101c'; c.font = '900 12px Inter, Arial'; c.textAlign = 'center'; c.fillText('FELT', 0, -50);
+  c.restore();
 }
 function crBet(){
   var C = NG.cr, a = document.getElementById('crAuto'), av = a ? parseFloat(a.value) : 0; C.auto = av >= 1.01 ? av : 0;
@@ -383,11 +402,11 @@ function crBet(){
 }
 function crOut(){ var C = NG.cr; cCall('g.crash.out', {}).then(function(r){ crPaid(r); }).catch(function(e){ NG.err = e.message; ngR(); }); }
 function crPaid(r){ var C = NG.cr; if(C.paid && C.paid.id === (C.st && C.st.id)) return; C.paid = { id: C.st ? C.st.id : 0, at: r.at, back: r.back }; ngSetBank(r.bank);
-  var net = r.back - (C.mine ? C.mine.amt : 0); ngCelebrate(net, 'Crash', r.at.toFixed(2)+'× · +'+fmt(net)); sound('win'); ngR(); ngRefresh(); }
+  var net = r.back - (C.mine ? C.mine.amt : 0); ngCelebrate(net, 'Blast Off', r.at.toFixed(2)+'× · +'+fmt(net)); sound('win'); ngR(); ngRefresh(); }
 (function ngNetHooks(){
   var tries = 0; (function hook(){ var N = window.FELT_NET; if(!N || !N.on){ if(++tries < 200) setTimeout(hook, 250); return; }
     N.on('g.crash', ngCrashState); N.on('g.crash.paid', function(r){ if(NG.cr.mine && r.id === NG.cr.mine.id) crPaid(r); });
-    if(N.onConnect) N.onConnect(function(){ if(NG.watching) setTimeout(function(){ ngCrashWatch(true); }, 400); }); })();
+    ngCrashWatch(true); if(N.onConnect) N.onConnect(function(){ setTimeout(function(){ ngCrashWatch(true); }, 400); }); })();
 })();
 
 /* ---------------- Video slots (4 themes, same fair maths) + casino-wide MEGAPOT ---------------- */
