@@ -2,7 +2,14 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
-## v5.22 · Free chips for your email, and a tag for the owner (Dec 17, 2026)
+## v5.23 · Blast Off and themed slot machines (Dec 17, 2026)
+- Blast Off (src/blastoff3d.js, inlined after games3d.js): the shared crash round (server g.crash.*, unchanged math 0.99/(1-u)) drives a 3D rocket on a pad at BO5 (-15.2, 29.8): five stands (picks kind 'ng', game 'crash', ud.boA) in a ring, gantry, smoke, fireball and debris, a sky window in the ceiling (rocket clipped there; hatch shows the flight past it), a board on the front wall and a hanging sign. Sitting at a stand calls FELT_BO.focus: camera behind your seat follows the rocket; the sheet docks right (.bodock).
+- games-ui: Crash renamed Blast Off; the round is watched all the time (window.FELT_CRASH) so the floor rocket always flies the live round; the sheet draws a 2D rocket view when not docked. Arcade Crash cabinet removed; Go to has 'blastoff'. pub() passes boA/term.
+- Themed slots (src/slotskins.js, from Duet's commit b12c7ee): six themes over the same six server symbols, so odds are unchanged.
+- MEGAPOT bank (VS5) turned to face the pad along the left wall (ngGroup takes L.ry; standing spot turns with it). Planter moved to (-20.6, 24.6).
+- Tests: node e2e/blastoff.js URL?v5=1 OUT and node e2e/slotthemes.js URL?v5=1 OUT (server NEW_BANK=10000).
+
+ · Free chips for your email, and a tag for the owner (Dec 17, 2026)
 - Email list pushed again: the card and button now offer a one-time 10,000 to 25,000 chips (steps of 500) for adding an email while signed in. Paid by the server once per account and once per email (`mail_bonus_keys` in felt_kv); players who joined earlier get it on their next sign-in (`mail.status`). Reminder runs to Dec 21, 11 PM Central; pop-up counters start over.
 - Owner gifting: moderators (Kason) can give any amount with no daily cap, no 100,000 per-gift cap and no 10,000 bank floor; the walk-up Give chips row has an any-amount box for them. Everyone else keeps the old limits (server-checked).
 - MOD / OWNER: rainbow badge over a moderator's name tag on the casino floor, at live tables, over your own tag, and at the 2D tables. The server marks only a socket that really signed in to a moderator account.
