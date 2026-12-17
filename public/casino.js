@@ -810,13 +810,59 @@ function bjChips3D(cb) {
 }
 // Hold'em: your stack sits along the rail in front of you; push chips over the betting line to set your bet or raise.
 // Chips you commit slide into the pot when the action is made.
+// Hold'em cards on the real felt: dealt from the dealer's spot, sliding to each seat and onto the board, flipping over
+// when they're turned up. ui.js sends the full list every render (id, card, table-local spot, face up or down).
+const PKC = { g: null, t: null, map: new Map(), animRef: null };
+const PKC_SU = { s: '♠', h: '♥', d: '♦', c: '♣' }, PKC_RK = { 14: 'A', 13: 'K', 12: 'Q', 11: 'J' };
+function pkcMesh(c) {
+  if (!M.cardBody) card(new THREE.Group(), 0, 0, 0, false);   // builds the shared card body, faces atlas and materials
+  const key = c ? (PKC_RK[c.r] || String(c.r)) + PKC_SU[c.s] : 'A♠';
+  const m = new THREE.Mesh(M.cardBody, M.cardBack); m.add(new THREE.Mesh(M.cardTops[M.cardTopIx.get(key) || 0], M.cardFaceMat)); return m;
+}
+function pkCards(list) {
+  if (!list || !bd || !bd.table) { if (PKC.g) { scene.remove(PKC.g); PKC.g = null; PKC.map.clear(); needs = true; } return; }
+  const t = bd.table;
+  if (PKC.t !== t || !PKC.g) { if (PKC.g) scene.remove(PKC.g); PKC.map.clear(); PKC.t = t; PKC.g = new THREE.Group(); PKC.g.userData.dyn = true; PKC.g.matrixAutoUpdate = false; PKC.g.matrix.copy(t.userData.P); scene.add(PKC.g); }
+  if (PKC.animRef !== anim) { PKC.animRef = anim; anim.push(pkcTick); }
+  const now = performance.now(), seen = new Set(), Y = 1.058;
+  for (const q of list) {
+    seen.add(q.id); let e = PKC.map.get(q.id);
+    if (e && q.c && !e.c) { PKC.g.remove(e.m); PKC.map.delete(q.id); e = null; }   // the card's face became known: swap in the real one
+    if (!e) {
+      const m = pkcMesh(q.c); m.scale.setScalar(q.s || 1); PKC.g.add(m);
+      e = { m, c: q.c, up: false, x: q.x, z: q.z, ry: q.ry || 0, t0: now + (q.d || 0), fx: 0, fz: -1.0, dealt: !q.deal };
+      if (!q.deal) { e.t0 = now - 1000; e.up = !!q.up; }
+      m.position.set(e.dealt ? q.x : e.fx, Y + (e.dealt ? 0 : 0.12), e.dealt ? q.z : e.fz); m.rotation.set(0, e.ry, e.up ? 0 : Math.PI); m.visible = e.dealt || now >= e.t0;
+      e.flip0 = e.up ? -1 : 0; PKC.map.set(q.id, e);
+    }
+    e.x = q.x; e.z = q.z; e.ry = q.ry || 0;
+    if (!!q.up !== e.up) { e.up = !!q.up; e.flipT = Math.max(now, e.t0 + 460); }
+  }
+  for (const [id, e] of PKC.map) if (!seen.has(id) && !e.gone) { e.gone = now; }   // folded or swept: slide to the muck and fade
+  needs = true;
+}
+function pkcTick(t) {
+  if (!PKC.g) return; let busy = false; const Y = 1.058;
+  for (const [id, e] of PKC.map) {
+    const m = e.m;
+    if (e.gone) { const u = Math.min(1, (t - e.gone) / 420); m.position.x += (0 - m.position.x) * u * 0.3; m.position.z += (-0.6 - m.position.z) * u * 0.3; m.position.y = Y + 0.03; if (u >= 1) { PKC.g.remove(m); PKC.map.delete(id); } busy = true; continue; }
+    if (t < e.t0) { m.visible = false; busy = true; continue; } m.visible = true;
+    const u = Math.min(1, (t - e.t0) / 450), k = 1 - Math.pow(1 - u, 3);
+    m.position.x = e.fx + (e.x - e.fx) * k; m.position.z = e.fz + (e.z - e.fz) * k; m.position.y = Y + Math.sin(u * Math.PI) * 0.12;
+    let rz = e.up ? 0 : Math.PI;
+    if (e.flipT) { const f = Math.min(1, (t - e.flipT) / 380); if (f >= 0) { rz = e.up ? Math.PI * (1 - f) : Math.PI * f; m.position.y += Math.sin(Math.max(0, f) * Math.PI) * 0.09; if (f >= 1) e.flipT = 0; } else rz = e.up ? Math.PI : 0; busy = true; }
+    m.rotation.set(0, e.ry * k + (e.ry0 || 0) * (1 - k), rz);
+    if (u < 1) busy = true; else { e.fx = e.x; e.fz = e.z; }
+  }
+  if (busy) needs = true;
+}
 function pokerChips3D(cb) {
   if (!bd || !bd.table || !bdMySeat || bd.table.userData.game !== 'poker') return false;
   const t = bd.table, Pi = t.userData.P.clone().invert(), my = bdMySeat.clone().applyMatrix4(Pi), a = Math.atan2(my.z / 2.1, my.x / 3.25);
   const cx = Math.cos(a) * 1.05, cz = Math.sin(a) * 0.36, hw = 0.4, hd = 0.17;
   return tbOpen('poker', cb, { obj: t, y: 1.052, dealer: new THREE.Vector3(0, 1.0, 0.15),
     cells: [{ key: 'bet', x0: cx - hw, x1: cx + hw, z0: cz - hd, z1: cz + hd, cx, cz }],
-    home: { at: (i, n) => { const b = a + (i % 2 ? 1 : -1) * (0.17 + Math.floor(i / 2) * 0.12); return { x: Math.cos(b) * 2.0, z: Math.sin(b) * 1.0 }; } } });
+    home: { at: (i, n) => { const b = a + (i % 2 ? 1 : -1) * (0.25 + Math.floor(i / 2) * 0.12); return { x: Math.cos(b) * 2.0, z: Math.sin(b) * 1.0 }; } } });
 }
 // In-Between: your chips sit by the rail; push chips toward the cards to size your bet.
 function ibChips3D(cb) {
@@ -2339,6 +2385,7 @@ function stepCrowd(t, dt) {
 /* ---------------- seated: the casino behind a table you're playing at ---------------- */
 // bd declared at top;   // { o, hidden: [...] }
 function backdropOff() {
+  pkCards(null);
   if (typeof TB !== 'undefined' && TB.on && (TB.game === 'blackjack' || TB.game === 'poker' || TB.game === 'inbetween')) tbClose();
   bdNames = null; if (!bd) return; for (const x of bd.hidden) x.visible = true; bd = null; if (cam) { cam.clearViewOffset(); cam.updateProjectionMatrix(); } if (liveGroup) liveGroup.visible = true; if (bdPeople) { scene.remove(bdPeople); bdPeople = null; } bdKey = ''; if (me) me.visible = true; if (meTag) meTag.visible = true;
 }
@@ -3571,7 +3618,7 @@ function signs5() {
   river5();
 }
 const ARCH5 = [
-  [-24.5, -10, Math.PI / 2, 8.4, 'TABLE GAMES', 'Blackjack · In-Between · Roulette · Craps', '#7fe0d6'],
+  [-24.5, -10, Math.PI / 2, 8.4, 'TABLE GAMES', 'Blackjack · Roulette · Craps · Lift to High Limit', '#7fe0d6'],
   [-24.5, 14, Math.PI / 2, 9, 'LUCK ROOM', 'Baccarat · Sic Bo · Money Wheel · Video Poker', '#ffb36b'],
   [24.5, -7, Math.PI / 2, 9, 'SLOTS', 'Eight themes · Megapot', '#ff8a7a'],
   [24.5, 17.5, Math.PI / 2, 8.4, 'ARCADE & RACE BOOK', 'Skill games · Turf Club window', '#8fd0ff']
@@ -4187,7 +4234,7 @@ function raceCam5(on) {
 }
 function raceCamStep5(t) {
   const V = raceView5(), b = RC5.el, busy = !!bd || (typeof document !== 'undefined' && !!(document.querySelector('#cmodal .modal') || document.getElementById('cName')));
-  if (b) { const show = RC5.on || (V.phase === 'race' && !busy); b.style.display = show ? 'block' : 'none'; const txt = RC5.on ? 'Back to the casino  (R)' : 'Watch the race from the rail  (R)'; if (b.textContent !== txt) b.textContent = txt; }
+  if (b) { const show = RC5.on || ((V.phase === 'race' || V.phase === 'post') && !busy); b.style.display = show ? 'block' : 'none'; const txt = RC5.on ? 'Back to the casino  (R)' : V.phase === 'post' ? 'Watch the horses at the gate  (R)' : 'Watch the race from the rail  (R)'; if (b.textContent !== txt) b.textContent = txt; }
   if (!RC5.on) return;
   if (busy) { RC5.on = false; camHeld = false; return; }
   const P0 = 4 * TRACK5.L + 2 * Math.PI * (TRACK5.R + 4.5);
@@ -5006,11 +5053,11 @@ function pkIn(p, x, z, m) {
   return Math.abs(lx) <= p.rx + m && Math.abs(lz) <= p.rz + m;
 }
 // the highest platform top at (x, z) between lo and hi
-function pkTopAt(x, z, lo, hi) { let b = null, bp = null; for (const p of PK5.list) if ((PK5.a > 0.5 || p.kind === 'start') && p.top >= lo && p.top <= hi && pkIn(p, x, z, 0.12) && (b == null || p.top > b)) { b = p.top; bp = p; } return bp; }
+function pkTopAt(x, z, lo, hi) { let b = null, bp = null; for (const p of PK5.all || PK5.list) if ((PK5.a > 0.5 || p.kind === 'start' || p.kind === 'lift') && p.top >= lo && p.top <= hi && pkIn(p, x, z, 0.12) && (b == null || p.top > b)) { b = p.top; bp = p; } return bp; }
 // push a body at height y out of the side of any platform it would walk into
 function pkBlock(nx, nz, y) {
-  for (const p of PK5.list) {
-    if (PK5.a <= 0.5 && p.kind !== 'start') continue;
+  for (const p of PK5.all || PK5.list) {
+    if (PK5.a <= 0.5 && p.kind !== 'start' && p.kind !== 'lift') continue;
     if (y >= p.top - PK_STEP || y + 1.6 <= p.top - p.th) continue;
     if (p.r) { const dx = nx - p.x, dz = nz - p.z, d = Math.hypot(dx, dz), rr = p.r + ME_R * 0.8; if (d < rr) { nx = p.x + dx / (d || 1) * rr; nz = p.z + (d ? dz / d : 1) * rr; } continue; }
     const c = Math.cos(p.ry), s = Math.sin(p.ry), dx = nx - p.x, dz = nz - p.z; let lx = dx * c - dz * s, lz = dx * s + dz * c;
@@ -5050,7 +5097,7 @@ function pkMove(nx, nz, sec) {
   const sw = (x, z) => { const st = stairAt5(x, z); return st && stairH5(st, x) > meY + PK_STEP; };
   if (sw(nx, nz)) { if (!sw(nx, mePos.z)) nz = mePos.z; else if (!sw(mePos.x, nz)) nx = mePos.x; else { nx = mePos.x; nz = mePos.z; } }
   pkVy -= PK_G * sec; let ny = meY + pkVy * sec;
-  if (pkVy > 0) for (const p of PK5.list) { const b = p.top - p.th; if (meY + 1.6 <= b + 0.01 && ny + 1.6 > b && pkIn(p, nx, nz, -0.1)) { ny = b - 1.6; pkVy = 0; } }
+  if (pkVy > 0) for (const p of PK5.all || PK5.list) { const b = p.top - p.th; if (meY + 1.6 <= b + 0.01 && ny + 1.6 > b && pkIn(p, nx, nz, -0.1)) { ny = b - 1.6; pkVy = 0; } }
   if (pkVy <= 0) {
     const l = pkLandAt(nx, nz, meY + 0.02, ny);
     if (l) { meY = l.y; pkAir = false; pkVy = 0; pkCoy = 0; pkStand = l.p; pkLand = performance.now(); if (pkBuf && pkLand - pkBuf < 160) pkJump = true; pkBuf = 0; if (l.p) pkOnPad(l.p); else pkFell(); return [nx, nz]; }
@@ -5121,6 +5168,15 @@ function pkMovers(t) {
     if (m.type === 'slide') { const o = Math.sin((s / m.per) * Math.PI * 2 + m.ph) * m.amp; p.x = p.bx + m.dx * o; p.z = p.bz + m.dz * o; }
     else if (m.type === 'bob') p.top = p.btop + Math.sin((s / m.per) * Math.PI * 2 + m.ph) * m.amp;
     else if (m.type === 'spin') p.ang += m.w * dt;
+    else if (m.type === 'lift') {   // an elevator: rides up when someone stands on it at the bottom, back down when someone steps on at the top or it sits empty
+      const on = pkStand === p && !pkAir, atLo = p.top <= m.lo + 0.001, atHi = p.top >= m.hi - 0.001;
+      if (!on) m.fresh = false;   // a rider who just arrived has to step off before stepping on counts again
+      m.wait = on && !m.fresh ? m.wait + dt : 0; m.idle = on ? 0 : (m.idle || 0) + dt;
+      const call = !on && me && meY > UP5 - 0.5 && pkIn(p, mePos.x, mePos.z, 0.3);   // someone waiting upstairs calls it
+      if (m.dir === 0 && atLo && ((on && m.wait > 0.5) || call)) { m.dir = 1; m.rider = on; }
+      else if (m.dir === 0 && atHi && ((on && m.wait > 0.5) || m.idle > 6)) { m.dir = -1; m.rider = on; }
+      if (m.dir) { m.u = Math.max(0, Math.min(1, m.u + m.dir * dt / m.dur)); const e = m.u * m.u * (3 - 2 * m.u); p.top = m.lo + (m.hi - m.lo) * e; if (m.u === 0 || m.u === 1) { m.dir = 0; m.fresh = !!m.rider; m.rider = false; m.wait = 0; } }
+    }
     if (p.obj) { p.obj.position.set(p.x, p.top, p.z); if (m.type === 'spin') p.disc.rotation.y = p.ang; }
     if (pkStand === p && !pkAir && me) {
       let x = mePos.x + (p.x - ox), z = mePos.z + (p.z - oz);
@@ -5289,7 +5345,34 @@ function parkour5() {
     solids.push({ x: px, z: pz, r: 0.28 }); }
   sign('SKY RUN  ·  SPACE TO JUMP', ax, 3.0, az, '#5fe6d6', 3.4, face);
   { const s3 = sign('SKY RUN  ·  SPACE TO JUMP', ax, 3.0, az, '#5fe6d6', 3.4, face + Math.PI); void s3; }
+  liftHL5();
   PK5.spin = t => { if (PK5.cup) PK5.cup.rotation.y = t * 0.0006; };
+}
+
+/* ---------- the High Limit express lift: a glass elevator from the Table Games room up to the High Limit balcony ---------- */
+function liftHL5() {
+  const x = -35.5, z = 0.45, hw = 1.1, Y = UP5, { brass } = mat5();
+  const p = { x, z, bx: x, bz: z, rx: hw, rz: hw, ry: 0, top: 0.12, btop: 0.12, th: 0.2, kind: 'lift', ang: 0, mv: { type: 'lift', lo: 0.12, hi: Y + 0.02, dur: 3.2, fresh: false, u: 0, dir: 0, wait: 0 } };
+  const goldM = new THREE.MeshStandardMaterial({ color: 0xf0c85a, metalness: 1, roughness: 0.22, emissive: 0x3a2600, emissiveIntensity: 0.5 });
+  const g = new THREE.Group(); g.position.set(x, p.top, z); g.userData.dyn = true; add(g); p.obj = g;
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(hw * 2, 0.2, hw * 2), new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 0.35, metalness: 0.2 })); floor.position.y = -0.1; g.add(floor);
+  const inlay = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.7, 40), new THREE.MeshBasicMaterial({ color: 0xffd66b, toneMapped: false })); inlay.rotation.x = -Math.PI / 2; inlay.position.y = 0.006; g.add(inlay);
+  const trim = new THREE.Mesh(new THREE.BoxGeometry(hw * 2 + 0.06, 0.05, hw * 2 + 0.06), goldM); trim.position.y = -0.02; g.add(trim);
+  // the shaft: gold posts, glass on three sides (open toward -z), a lit crown and a sign
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0xdfeef2, roughness: 0.05, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide });
+  const H = Y + 3.2;
+  for (const [px, pz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) inst('hl5post', () => new THREE.CylinderGeometry(0.05, 0.05, 1, 10), goldM, M4(x + px * (hw + 0.08), H / 2, z + pz * (hw + 0.08), 0, 0, 0, 1, H, 1));
+  for (const [ox, oz, w, ry] of [[-(hw + 0.08), 0, hw * 2, Math.PI / 2], [hw + 0.08, 0, hw * 2, Math.PI / 2], [0, hw + 0.08, hw * 2, 0]]) {
+    for (const [y0, y1] of [[0, Y - 0.25], [Y + 0.15, H]]) { const pn = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.16, y1 - y0), glass); pn.position.set(x + ox, (y0 + y1) / 2, z + oz); pn.rotation.y = ry; pn.renderOrder = 1; add(pn); }
+    for (const yy of [0.04, Y - 0.25, Y + 0.15, H]) inst('hl5band', () => new THREE.BoxGeometry(1, 1, 1), goldM, M4(x + ox, yy, z + oz, 0, ry, 0, w + 0.2, 0.06, 0.06), { noShadow: true });
+  }
+  inst('hl5crown', () => new THREE.BoxGeometry(1, 1, 1), goldM, M4(x, H, z, 0, 0, 0, hw * 2 + 0.3, 0.12, hw * 2 + 0.3), { noShadow: true });
+  solids.push({ x: x - hw - 0.08, z, rx: 0.08, rz: hw + 0.1, lvl: 0 }, { x: x + hw + 0.08, z, rx: 0.08, rz: hw + 0.1, lvl: 0 }, { x, z: z + hw + 0.08, rx: hw + 0.1, rz: 0.08, lvl: 0 });
+  const face = Math.PI;   // signs face -z, into the Table Games room and along the balcony
+  sign('HIGH LIMIT LIFT', x, 3.1, z - hw - 0.15, '#ffd66b', 2.4, face);
+  sign('STEP ON TO RIDE UP', x, 2.5, z - hw - 0.15, '#e9c98a', 2.0, face);
+  sign('LIFT  ·  STEP ON TO GO DOWN', x, Y + 2.7, z - hw - 0.15, '#e9c98a', 2.2, face);
+  PK5.movers.push(p); PK5.lift = p; PK5.all = PK5.list.concat([p]);
 }
 /* =====================================================================================================
    FELT new games on the floor (3D). Two "New Games" corners either side of the Grand Wheel:
@@ -6316,8 +6399,9 @@ function tbOverControl(e) { const t = e.target; return !!(t && t.closest && t.cl
 addEventListener('pointerdown', e => { if (!TB.on || !R || (typeof locked === 'function' && locked()) || tbOverControl(e)) return; if (tbDown(e)) { e.__tb = true; e.preventDefault(); } }, true);
 addEventListener('pointermove', e => { if (!TB.on || !R) return; if (TB.drag) { tbMove(e); e.__tb = true; return; } if (!tbOverControl(e) && tbMove(e)) e.__tb = true; }, true);
 addEventListener('pointerup', e => { if (!TB.on || !R || !TB.drag) return; tbUp(e); e.__tb = true; }, true);
-window.FELT_CASINO = { coinShower, fireworks(n) { return fireworks5(n); }, pkSet(best, top) { PK5.best = best || 0; PK5.top = top || []; pkHud(); }, get pk() { return G5ON ? { list: PK5.list.map(p => ({ x: +p.x.toFixed(2), z: +p.z.toFixed(2), top: p.top, r: p.r || 0, rx: p.rx || 0, rz: p.rz || 0, ry: p.ry || 0, kind: p.kind })), stand: pkStand ? PK5.list.indexOf(pkStand) : -1, air: pkAir, y: +meY.toFixed(2), run: PK5.run ? { cp: PK5.run.cp ? PK5.run.cp.n : 0, done: PK5.run.done == null ? null : Math.round(PK5.run.done), fell: PK5.run.fell } : null, best: PK5.best } : null; }, pkForce(v) { PK5.force = !!v; }, pkJump() { pkJumpNow(); if (opts.onRoam && !roam) opts.onRoam(true); }, pkBack, get perf() { const n = PF.n || 1, r = { build: PF.build, frames: PF.n, jsMs: +(PF.js / n).toFixed(2), renderMs: +(PF.gl / n).toFixed(2) }; PF.js = PF.gl = PF.n = 0; return r; }, get _dbg() { return { R, scene, cam, THREE, Q }; }, peerSay, triDebug() { const out = {}; scene.traverse(o => { if (!o.isMesh || !o.geometry) return; let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); const k = (top.userData.kind || top.userData.inst || top.name || top.type) + '/' + (g.type) + (o.isInstancedMesh ? '*' + o.count : ''); out[k] = (out[k] || 0) + n; }); return JSON.stringify(Object.entries(out).sort((a, b) => b[1] - a[1]).slice(0, 30).map(([k, v]) => [k, Math.round(v)])); }, topDebug() { const out = {}; for (const o of scene.children) { let n = 0; o.traverse(x => { if ((x.isMesh || x.isSprite) && x.visible) n++; }); const k = (picks.includes(o) ? 'pick:' + o.userData.kind : o.type + (o.userData.dyn ? ':dyn' : '') + (o.userData.statics ? ':statics' : '')) + (o.isMesh ? ':' + (o.isInstancedMesh ? 'inst' : 'mesh') : ''); out[k] = (out[k] || 0) + n; } return JSON.stringify(Object.entries(out).sort((a, b) => b[1] - a[1])); }, setPeers, get meMod() { return !!(meTag && meTag.userData.mod); }, get liveMods() { const out = []; if (liveGroup) liveGroup.traverse(o => { if (o.userData && o.userData.mod) out.push(o.position.toArray().map(v => +v.toFixed(2))); }); return out; }, get myPose() { return myPose(); }, get peers() { return [...peers.entries()].map(([id, e]) => ({ id, name: e.name, mod: !!e.mod, x: +e.av.position.x.toFixed(2), y: +e.av.position.y.toFixed(2), z: +e.av.position.z.toFixed(2), vis: e.av.visible })); }, treeFocus, orderDrink, get v5() { return G5ON; }, get atBar() { return !!barMine; }, get crowd5() { return C5 ? C5.list.map(g => ({ name: g.name, x: +g.x.toFixed(2), y: +(g.y || 0).toFixed(2), wait: Math.round(g.wait || 0), h: +(g.h || 0).toFixed(2), z: +g.z.toFixed(2), act: g.act ? g.act.kind : null, walking: !!g.path })) : []; }, setCrowd, get crowd() { return crowd.map(c => ({ name: c.name, sit: !!c.sit, x: +c.pos.x.toFixed(2), z: +c.pos.z.toFixed(2), walking: !!c.path })); }, mount, unmount, setTheme, setLive, setMe, goHome, hold, focusShop, spinWheel, snapshot, avatar, screenOf, pan: x => { panTarget = Math.max(-16, Math.min(16, x)); },
+window.FELT_CASINO = { coinShower, fireworks(n) { return fireworks5(n); }, pkSet(best, top) { PK5.best = best || 0; PK5.top = top || []; pkHud(); }, get pk() { return G5ON ? { list: PK5.list.map(p => ({ x: +p.x.toFixed(2), z: +p.z.toFixed(2), top: p.top, r: p.r || 0, rx: p.rx || 0, rz: p.rz || 0, ry: p.ry || 0, kind: p.kind })), stand: pkStand ? PK5.list.indexOf(pkStand) : -1, air: pkAir, y: +meY.toFixed(2), run: PK5.run ? { cp: PK5.run.cp ? PK5.run.cp.n : 0, done: PK5.run.done == null ? null : Math.round(PK5.run.done), fell: PK5.run.fell } : null, best: PK5.best } : null; }, pkForce(v) { PK5.force = !!v; }, pkJump() { pkJumpNow(); if (opts.onRoam && !roam) opts.onRoam(true); }, pkBack, get lift() { const p = PK5.lift; return p ? { top: +p.top.toFixed(2), dir: p.mv.dir, u: +p.mv.u.toFixed(2), fresh: !!p.mv.fresh, wait: +p.mv.wait.toFixed(2), idle: +(p.mv.idle || 0).toFixed(1), on: pkStand === p } : null; }, get perf() { const n = PF.n || 1, r = { build: PF.build, frames: PF.n, jsMs: +(PF.js / n).toFixed(2), renderMs: +(PF.gl / n).toFixed(2) }; PF.js = PF.gl = PF.n = 0; return r; }, get _dbg() { return { R, scene, cam, THREE, Q }; }, peerSay, triDebug() { const out = {}; scene.traverse(o => { if (!o.isMesh || !o.geometry) return; let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); const k = (top.userData.kind || top.userData.inst || top.name || top.type) + '/' + (g.type) + (o.isInstancedMesh ? '*' + o.count : ''); out[k] = (out[k] || 0) + n; }); return JSON.stringify(Object.entries(out).sort((a, b) => b[1] - a[1]).slice(0, 30).map(([k, v]) => [k, Math.round(v)])); }, topDebug() { const out = {}; for (const o of scene.children) { let n = 0; o.traverse(x => { if ((x.isMesh || x.isSprite) && x.visible) n++; }); const k = (picks.includes(o) ? 'pick:' + o.userData.kind : o.type + (o.userData.dyn ? ':dyn' : '') + (o.userData.statics ? ':statics' : '')) + (o.isMesh ? ':' + (o.isInstancedMesh ? 'inst' : 'mesh') : ''); out[k] = (out[k] || 0) + n; } return JSON.stringify(Object.entries(out).sort((a, b) => b[1] - a[1])); }, setPeers, get meMod() { return !!(meTag && meTag.userData.mod); }, get liveMods() { const out = []; if (liveGroup) liveGroup.traverse(o => { if (o.userData && o.userData.mod) out.push(o.position.toArray().map(v => +v.toFixed(2))); }); return out; }, get myPose() { return myPose(); }, get peers() { return [...peers.entries()].map(([id, e]) => ({ id, name: e.name, mod: !!e.mod, x: +e.av.position.x.toFixed(2), y: +e.av.position.y.toFixed(2), z: +e.av.position.z.toFixed(2), vis: e.av.visible })); }, treeFocus, orderDrink, get v5() { return G5ON; }, get atBar() { return !!barMine; }, get crowd5() { return C5 ? C5.list.map(g => ({ name: g.name, x: +g.x.toFixed(2), y: +(g.y || 0).toFixed(2), wait: Math.round(g.wait || 0), h: +(g.h || 0).toFixed(2), z: +g.z.toFixed(2), act: g.act ? g.act.kind : null, walking: !!g.path })) : []; }, setCrowd, get crowd() { return crowd.map(c => ({ name: c.name, sit: !!c.sit, x: +c.pos.x.toFixed(2), z: +c.pos.z.toFixed(2), walking: !!c.path })); }, mount, unmount, setTheme, setLive, setMe, goHome, hold, focusShop, spinWheel, snapshot, avatar, screenOf, pan: x => { panTarget = Math.max(-16, Math.min(16, x)); },
   goTo(key) {
+    if (key === 'track' && G5ON && me && !bd) { meY = 0; mePos.set(44.5, 0, 15); me.position.set(44.5, 0, 15); unstick(); roamYaw = -Math.PI / 2; walk = null; shadowDirty = 2; needs = true; return true; }   // the Turf Club window, looking out at the track
     // quick travel: step straight to a spot instead of walking across the floor
     const F = { holdem: u => u.game === 'poker' && !u.hi, highlimit: u => u.game === 'poker' && u.hi, blackjack: u => u.game === 'blackjack' && !u.hi, inbetween: u => u.game === 'inbetween', slots: u => u.game === 'slots', roulette: u => u.game === 'roulette', craps: u => u.game === 'craps', wheel: u => u.kind === 'wheel', shop: u => u.kind === 'shop', bar: u => u.kind === 'bar', darts: u => u.kind === 'darts' && !u.lvl, chill: u => u.kind === 'private' && u.lvl, tree: u => u.kind === 'gifts', lounge: u => u.kind === 'leaders', axe: u => u.kind === 'axe', archery: u => u.kind === 'archery', race: u => u.kind === 'ng' && u.game === 'race', arcade: u => u.kind === 'ng' && u.game === 'stacker' }[key];
     const list = F ? picks.filter(p => F(p.userData)) : []; if (!list.length || bd || !me) return false;
@@ -6326,7 +6410,7 @@ window.FELT_CASINO = { coinShower, fireworks(n) { return fireworks5(n); }, pkSet
     const d = standPoint(o); meY = d.y; d.y = 0; mePos.copy(d); me.position.set(d.x, meY, d.z); unstick();
     const w = new THREE.Vector3(); o.getWorldPosition(w); roamYaw = Math.atan2(-(w.x - mePos.x), -(w.z - mePos.z)); walk = null; shadowDirty = 2; needs = true; return true;
   },
-  rlFocus, rlSpin: rlSpin3D, chips: tbApi, bjChips: bjChips3D, pkChips: pokerChips3D, ibChips: ibChips3D, slotFocus, slotSpin: slotSpin3D, get slotOn() { return !!SLF; }, leverScreen() { if (!SLF) return null; const p = SLF.g.userData.slot3d.lever(SLF.i).localToWorld(new THREE.Vector3(0, 0.5, 0)).project(cam), r = R.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; }, crFocus, crChips: crChips3D, get inBoard() { return !!bd && !!bd.table; }, rlBall() { if (!RLW || RLW.spin || RLW.rest.track) return null; const k = ((Math.round(RLW.rest.psi / RLW.step) % 37) + 37) % 37; return RLW_ORDER[k]; }, get rlUd() { const o = picks.find(q => q.userData.game === 'roulette'); return o ? o.userData : null; }, get rlReady() { return !!RLW && G5ON; },
+  rlFocus, rlSpin: rlSpin3D, chips: tbApi, bjChips: bjChips3D, pkChips: pokerChips3D, pkCards, get pkCardsN() { return PKC.map.size; }, ibChips: ibChips3D, slotFocus, slotSpin: slotSpin3D, get slotOn() { return !!SLF; }, leverScreen() { if (!SLF) return null; const p = SLF.g.userData.slot3d.lever(SLF.i).localToWorld(new THREE.Vector3(0, 0.5, 0)).project(cam), r = R.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; }, crFocus, crChips: crChips3D, get inBoard() { return !!bd && !!bd.table; }, rlBall() { if (!RLW || RLW.spin || RLW.rest.track) return null; const k = ((Math.round(RLW.rest.psi / RLW.step) % 37) + 37) % 37; return RLW_ORDER[k]; }, get rlUd() { const o = picks.find(q => q.userData.game === 'roulette'); return o ? o.userData : null; }, get rlReady() { return !!RLW && G5ON; },
   setWins(l) { setWins5(l); }, get wins() { return mq5 ? mq5.wins.length : -1; },
   setTreasure(st) { setTreasure5(st); }, treasureTaken(i, okk) { treasureTaken5(i, okk); }, get treasure() { return tr5 ? tr5.list.map(e => ({ i: e.i, x: e.x, y: e.y, z: e.z })) : []; },
   useProp() { const r = useProp(); if (r && opts.onProp) opts.onProp(r); return r; }, get prop() { return (me && me.userData.prop) || null; }, THEMES: Object.keys(THEMES).map(k => ({ key: k, name: THEMES[k].name })), get quality() { return { dpr: Q.dpr, bloom: Q.bloom && !!composer, shadows: !!(R && R.shadowMap.enabled), step: Q.step }; }, get roaming() { return !!roam; }, get mouseLook() { return locked(); }, get pos() { return me ? { x: +mePos.x.toFixed(2), y: +meY.toFixed(2), z: +mePos.z.toFixed(2), yaw: +roamYaw.toFixed(3), roam: !!roam, held: camHeld, bd: !!bd, walk: !!walk, anim: !!camAnim, shop: shopFocus, seated } : null; }, set yaw(v) { roamYaw = +v || 0; }, setLeaders(l) { leadersDraw(l); }, get fly() { return flyOn; }, set fly(v) { flyOn = !!v; if (!flyOn) { keys[' '] = keys.shift = false; unstick(); } }, pathDebug(kind, game) { const o = picks.find(p => p.userData.kind === kind && (!game || p.userData.game === game)); if (!o) return null; return pathTo(standPoint(o)).map(v => [+v.x.toFixed(1), +v.y.toFixed(1), +v.z.toFixed(1)]); }, teleport(x, z, y) { meY = y || 0; mePos.set(x, 0, z); if (me) me.position.set(x, meY, z); unstick(); }, standAt(kind, game) { const o = picks.find(p => p.userData.kind === kind && (!game || p.userData.game === game)); if (!o) return null; const d = standPoint(o); meY = d.y; d.y = 0; mePos.copy(d); if (me) me.position.set(d.x, meY, d.z); unstick(); const w = new THREE.Vector3(); o.getWorldPosition(w); roamYaw = Math.atan2(-(w.x - mePos.x), -(w.z - mePos.z)); return { x: mePos.x, z: mePos.z }; }, get obstacles() { return obstacles().map(o => o.box ? { x: +o.x.toFixed(2), z: +o.z.toFixed(2), rx: +o.rx.toFixed(2), rz: +o.rz.toFixed(2), lvl: o.lvl || 0 } : { x: +o.x.toFixed(2), z: +o.z.toFixed(2), r: +o.r.toFixed(2), lvl: o.lvl || 0 }); }, navReach() { return G5ON ? navReach5() : null; }, get bounds() { return { WALL_X, WALL_Z, FRONT_Z }; }, setGifts, giftArt,  backdrop, lookAround, seatPeople, tableToScreen, tableBox, setInset, tableNum(code) { const o = code && picks.find(p => p.userData.kind === 'table' && p.userData.code === code); return o ? o.userData.num || null : null; }, get mountedOn() { return mounted; }, setStick, useNear, get meshes() { const m = {}; scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isSprite || o.isLine) && o.visible) { let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; const k = (top.userData.kind || top.userData.inst || top.type) + ":" + (o.geometry ? o.geometry.type : o.type); m[k] = (m[k] || 0) + 1; } }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 40); }, get stats() { if (R) { R.info.autoReset = false; R.info.reset(); R.render(scene, cam); R.info.autoReset = true; } return R ? { calls: R.info.render.calls, tris: R.info.render.triangles, geos: R.info.memory.geometries, tex: R.info.memory.textures, progs: R.info.programs ? R.info.programs.length : 0, lights: (() => { let n = 0; scene.traverse(o => { if (o.isLight) n++; }); return n; })(), shadowLights: (() => { let n = 0; scene.traverse(o => { if (o.isLight && o.castShadow) n++; }); return n; })() } : null; }, debugCam(p, l, f) { if (roam) endRoam(); camAnim = null; camHeld = true; cam.position.set(p[0], p[1], p[2]); lookNow.set(l[0], l[1], l[2]); cam.fov = f || 55; cam.updateProjectionMatrix(); cam.lookAt(lookNow); needs = true; }, get bdInfo() { return bd && { pos: bd.pos.toArray().map(n => +n.toFixed(2)), yaw: bd.yaw, pitch: bd.pitch, fp: bd.fp, inset: viewInset, cam: cam.position.toArray().map(n => +n.toFixed(2)), seats: (bd.table.userData.seats || []).length, tp: new THREE.Vector3().setFromMatrixPosition(bd.table.userData.P).toArray() }; }, get busy() { return !!camAnim || !!walk || !!wheelSpin; }, get theme() { return themeKey; } };

@@ -1564,6 +1564,8 @@ html.lite .seat.hot::before{animation:none}
 .rlfavx{background:none;border:0;color:var(--dim);font-size:16px;cursor:pointer;padding:0 4px}
 .rlheatbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0;font-size:11.5px}
 
+/* Hold'em cards are real 3D cards on the felt: the flat board and seat cards step aside */
+html.cards3d #stage .board, html.cards3d #stage .seat .hole{visibility:hidden}
 /* MOD / OWNER tag over a moderator's name at the tables (Kason, Dec 17) */
 .modtag{display:block;width:max-content;max-width:100%;font:900 9.5px/1.2 Inter,system-ui,sans-serif;letter-spacing:.06em;font-style:normal;padding:1px 6px;margin:0 0 1px;border-radius:999px;background:rgba(8,10,16,.85);border:1px solid rgba(255,255,255,.25);
   color:#fff;background-image:linear-gradient(90deg,#ff3b3b,#ff9a1f,#ffe14a,#3ddc84,#38b6ff,#7a5cff,#e04dff,#ff3b3b);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:modRb 3s linear infinite;text-shadow:none}
@@ -2168,7 +2170,7 @@ html.in3d .dock > .me{background:var(--lx-panel)!important;border:1px solid var(
 <body>
 <div id="app"></div>
 <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js","three/addons/":"/vendor/addons/"}}</script>
-<link rel="modulepreload" href="/casino.js?v=3c1f80efff">
+<link rel="modulepreload" href="/casino.js?v=31c92d80ed">
 <link rel="modulepreload" href="/vendor/three.module.min.js">
 <link rel="modulepreload" href="/vendor/addons/environments/RoomEnvironment.js">
 <link rel="modulepreload" href="/vendor/addons/geometries/RoundedBoxGeometry.js">
@@ -5661,6 +5663,27 @@ function chips3dShow(amt, S){
   S.amt = Math.max(0, amt|0); S.tid = room.turnId; C.chips.bets(S.amt ? {bet:S.amt} : {}); C.chips.stacks(Math.max(0, s.stack - S.amt));
 }
 function chips3dClass(){ document.documentElement.classList.toggle('chips3d', !!(P3.on || I3.on)); }
+/* Hold'em cards on the real felt (3D): board in the middle, two cards in front of every player in the hand.
+   Your own cards face up unless you hide them; others stay face down until they're shown. */
+function pk3dCards(room){
+  var C = window.FELT_CASINO; if(!C || !C.pkCards) return;
+  if(!room || room.game!=='poker' || !C.inBoard || room.phase==='lobby'){ C.pkCards(null); document.documentElement.classList.remove('cards3d'); return; }
+  document.documentElement.classList.add('cards3d');
+  var me = mySeat(room), N = room.seats.length, hn = room.handNumber, R = room.result, list = [], fresh = room.phase==='hand';
+  for(var c=0;c<5;c++){ var bc = room.community && room.community[c]; if(bc && (room.phase==='hand' || R)) list.push({id:'b'+hn+'-'+c, c:bc, x:-0.82+c*0.41, z:-0.08, up:true, s:1.15, deal:fresh, d:(c<3?c*130:0)}); }
+  var order = 0;
+  for(var v=0; v<N; v++){
+    var i = me>=0 ? (me+v)%N : v, s = room.seats[i]; if(!s) continue;
+    if(!(s.cards && s.inHand && !s.folded && (room.phase==='hand' || room.phase==='between'))) continue;
+    var a = Math.PI/2 + v*2*Math.PI/N, isMe = i===me, rx = isMe ? 0 : 2.0, rz = isMe ? 0.74 : 0.9;
+    var cx = Math.cos(a)*rx, cz = Math.sin(a)*rz, tx = -Math.sin(a), tz = Math.cos(a), sp = isMe ? 0.17 : 0.12;
+    var up = isMe ? !PREF.hidecards : !!s.shown || !!(R && room.phase==='between' && (R.revealed||[]).some(function(x){ return x.seat===i; }));
+    for(var k=0;k<2;k++){ var o = k ? 1 : -1, cc = s.cards[k] && s.cards[k].r ? s.cards[k] : null;
+      list.push({id:'h'+hn+'-'+i+'-'+k, c:(isMe||up)?cc:null, x:cx+tx*sp*o, z:cz+tz*sp*o, ry:Math.PI/2 - a + o*0.06, up:up && !!cc, s:isMe?1.25:1, deal:fresh, d:(order*2+k)*110}); }
+    order++;
+  }
+  C.pkCards(list);
+}
 /* Hold'em with 3D chips: drag chips over your betting line on your turn; that sets the Bet / Raise amount. */
 var P3 = {on:false, code:null, tid:null, amt:0, base:0};
 function pk3dRaiseUI(room, Lg){
@@ -6285,7 +6308,7 @@ function renderStage(){
   var html = (room.game==='poker' ? pokerStage(room) : room.game==='inbetween' ? ibStage(room) : bjStage(room)) + fxLayer(room);
   setHTML('stage', html);
   var stg = $('stage'); if(stg) stg.classList.toggle('spot', room.game==='poker' && room.phase==='hand' && !!room.runout);
-  rollStacks(); bigMoments(room); rivalTrack(room); try{ bj3dSync(room); pk3dSync(room); ib3dSync(room); chips3dClass(); }catch(e3){}
+  rollStacks(); bigMoments(room); rivalTrack(room); try{ bj3dSync(room); pk3dSync(room); ib3dSync(room); chips3dClass(); pk3dCards(room); }catch(e3){}
   if(typeof hud3d==='function') hud3d();
 }
 
@@ -8051,7 +8074,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('/casino.js?v=3c1f80efff').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('/casino.js?v=31c92d80ed').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -8066,7 +8089,7 @@ function room3d(room){
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
     try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: !czLite(), onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=3c1f80efff').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=31c92d80ed').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 // Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
 function room3dLive(room){
@@ -8371,7 +8394,7 @@ function czEarnHTML(){
   return h + '<div class="lx-list">'+rows+'</div><div class="cbtns"><button class="btn ghost" data-cz="back">Back to the floor</button></div>';
 }
 // quick travel: a short list of places; picking one puts you right there
-var CZ_GO = [['holdem',"Hold'em"],['blackjack','Blackjack'],['inbetween','In-Between'],['highlimit','High Limit'],['slots','Slots'],['roulette','Roulette'],['craps','Craps'],['wheel','Grand Wheel'],['bar','The bar'],['chill','Chill Rooms'],['race','Horse racing'],['arcade','Arcade games'],['darts','Darts'],['axe','Axe throwing'],['archery','Archery'],['shop','Shop'],['lounge','Lounge'],['tree','Holiday tree']];
+var CZ_GO = [['holdem',"Hold'em"],['blackjack','Blackjack'],['inbetween','In-Between'],['highlimit','High Limit'],['slots','Slots'],['roulette','Roulette'],['craps','Craps'],['wheel','Grand Wheel'],['bar','The bar'],['chill','Chill Rooms'],['race','Horse racing'],['track','Race track window'],['arcade','Arcade games'],['darts','Darts'],['axe','Axe throwing'],['archery','Archery'],['shop','Shop'],['lounge','Lounge'],['tree','Holiday tree']];
 function czGoMenu(open){
   var m = $('czGoMenu'); if(!m) return; var on = open==null ? !m.classList.contains('on') : open;
   if(on){ m.innerHTML = '<b>Go to</b>'+CZ_GO.map(function(g){ return '<button data-cz="goto" data-k="'+g[0]+'">'+esc(g[1])+'</button>'; }).join(''); }
@@ -9225,8 +9248,10 @@ function whatsNewHTML(){
 /* ---------- update log ("update book") ---------- */
 // 5.0 lands with the Grand Update at midnight CT (06:00 UTC, Monday Dec 14); before that the log still shows 4.11
 var CZ_V5 = Date.now() >= Date.parse('2026-12-14T06:00:00Z') || /[?&]v5=1/.test(location.search);
-var CZ_VER = CZ_V5 ? '5.22' : '4.11';
+var CZ_VER = CZ_V5 ? '5.24' : '4.11';
 var CZ_UPDATES = [
+  ['5.24','Dec 17, 2026','Real cards on the felt',['Hold’em cards are real 3D cards now. The dealer slides two to each player, the flop, turn and river land on the felt and flip over, and folded hands slide into the muck.','Your two cards sit face up in front of you. Hide cards turns them face down on the table; other players’ cards flip over when they’re shown.']],
+  ['5.23','Dec 17, 2026','Easier to get around',['High Limit has its own glass lift now. It\'s in the Table Games room: step on and it carries you up to the High Limit balcony, and it brings you back down the same way.','Go to (T) has a new Race track window stop that drops you right at the Turf Club glass.','The "watch from the rail" button now shows while bets are open too, so you can see the horses at the gate from anywhere. Press R.']],
   ['5.22','Dec 17, 2026','Free chips for your email, and a tag for the owner',['Add your email (Menu → If FELT moves, email me) and get 10,000 to 25,000 free chips, one time per account. Already on the list? Your chips are added the next time you sign in.','The email is only used to send you the new link if FELT gets blocked or moves. You can remove it any time.','Kason, the owner, now has a rainbow MOD / OWNER tag over his name.']],
   ['5.21','Dec 16, 2026','More craps bets, roulette helpers and a daily limit',['Craps: Buy 4 and Buy 10 pay true odds less 5%, and Lay 4 and Lay 10 win on a 7. At the 3D table they are under More bets. After a hit, Press doubles that bet with one tap, and Same bets puts last roll’s chips back down.','Roulette: save up to 4 bet layouts and put one down with a tap. Show hot and cold shades the numbers that came up more or less than usual in your last 100 spins (just for fun, every spin is still random).','Grand Wheel: every 5th timed spin is a Super Spin that multiplies the prize 2x to 5x.','Menu → Daily loss limit: pick how many chips you can lose in a day. Lowering it works at once, raising it or turning it off takes 24 hours.','Classic FELT look settings now give you a look code to share, and you can paste a friend’s code to wear their look.']],
   ['5.20','Dec 16, 2026','Seven new casino games',['Open the Menu and tap More casino games: Casino War, Red Dog, Three Card Poker, Let It Ride, Ultimate Texas Hold’em, Pai Gow Poker and Pull Tabs.','Each one plays with chips from your bank and shows what every bet pays before you place it. The payouts are the real casino ones.','Three Card Poker, Let It Ride and Ultimate Hold’em tell you what most players would do with your hand, so you can learn as you play.']],
