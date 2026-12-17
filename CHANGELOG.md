@@ -2,6 +2,10 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.28 · Find your friends (Dec 17, 2026)
+- casino.js friendNames (FELT_CASINO.setFriends / .friends): peers who are friends get a teal ring (scale 1.25) and a FRIEND tag sub; casino-ui refreshes comp.friends every 60 s on the floor and passes names in; the map uses them too.
+- pitBoss5 (casino5.js): a tux NPC strolling the Table Games aisle (x -35.7) with stops facing each table.
+
 ## v5.27 · See the whole floor (Dec 17, 2026)
 - casino.js occupancy5(list): per live render, one InstancedMesh of additive floor pools (warm under tables with people, near-black otherwise) and one of seat pips behind each chair (amber taken / emerald open), for every LAYOUT object with userData.seats.
 - Map: czGoMenu now opens with a floor-plan canvas (#czMapCv, CZ_ZONES) drawing you (gold), friends (teal + name, from CZ.friends) and other peers; click a zone to czGoTo its key. M also opens it. Go-to buttons stay below.
