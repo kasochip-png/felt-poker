@@ -40,11 +40,11 @@ function pkIn(p, x, z, m) {
   return Math.abs(lx) <= p.rx + m && Math.abs(lz) <= p.rz + m;
 }
 // the highest platform top at (x, z) between lo and hi
-function pkTopAt(x, z, lo, hi) { let b = null, bp = null; for (const p of PK5.list) if ((PK5.a > 0.5 || p.kind === 'start') && p.top >= lo && p.top <= hi && pkIn(p, x, z, 0.12) && (b == null || p.top > b)) { b = p.top; bp = p; } return bp; }
+function pkTopAt(x, z, lo, hi) { let b = null, bp = null; for (const p of PK5.all || PK5.list) if ((PK5.a > 0.5 || p.kind === 'start' || p.kind === 'lift') && p.top >= lo && p.top <= hi && pkIn(p, x, z, 0.12) && (b == null || p.top > b)) { b = p.top; bp = p; } return bp; }
 // push a body at height y out of the side of any platform it would walk into
 function pkBlock(nx, nz, y) {
-  for (const p of PK5.list) {
-    if (PK5.a <= 0.5 && p.kind !== 'start') continue;
+  for (const p of PK5.all || PK5.list) {
+    if (PK5.a <= 0.5 && p.kind !== 'start' && p.kind !== 'lift') continue;
     if (y >= p.top - PK_STEP || y + 1.6 <= p.top - p.th) continue;
     if (p.r) { const dx = nx - p.x, dz = nz - p.z, d = Math.hypot(dx, dz), rr = p.r + ME_R * 0.8; if (d < rr) { nx = p.x + dx / (d || 1) * rr; nz = p.z + (d ? dz / d : 1) * rr; } continue; }
     const c = Math.cos(p.ry), s = Math.sin(p.ry), dx = nx - p.x, dz = nz - p.z; let lx = dx * c - dz * s, lz = dx * s + dz * c;
@@ -84,7 +84,7 @@ function pkMove(nx, nz, sec) {
   const sw = (x, z) => { const st = stairAt5(x, z); return st && stairH5(st, x) > meY + PK_STEP; };
   if (sw(nx, nz)) { if (!sw(nx, mePos.z)) nz = mePos.z; else if (!sw(mePos.x, nz)) nx = mePos.x; else { nx = mePos.x; nz = mePos.z; } }
   pkVy -= PK_G * sec; let ny = meY + pkVy * sec;
-  if (pkVy > 0) for (const p of PK5.list) { const b = p.top - p.th; if (meY + 1.6 <= b + 0.01 && ny + 1.6 > b && pkIn(p, nx, nz, -0.1)) { ny = b - 1.6; pkVy = 0; } }
+  if (pkVy > 0) for (const p of PK5.all || PK5.list) { const b = p.top - p.th; if (meY + 1.6 <= b + 0.01 && ny + 1.6 > b && pkIn(p, nx, nz, -0.1)) { ny = b - 1.6; pkVy = 0; } }
   if (pkVy <= 0) {
     const l = pkLandAt(nx, nz, meY + 0.02, ny);
     if (l) { meY = l.y; pkAir = false; pkVy = 0; pkCoy = 0; pkStand = l.p; pkLand = performance.now(); if (pkBuf && pkLand - pkBuf < 160) pkJump = true; pkBuf = 0; if (l.p) pkOnPad(l.p); else pkFell(); return [nx, nz]; }
@@ -155,6 +155,15 @@ function pkMovers(t) {
     if (m.type === 'slide') { const o = Math.sin((s / m.per) * Math.PI * 2 + m.ph) * m.amp; p.x = p.bx + m.dx * o; p.z = p.bz + m.dz * o; }
     else if (m.type === 'bob') p.top = p.btop + Math.sin((s / m.per) * Math.PI * 2 + m.ph) * m.amp;
     else if (m.type === 'spin') p.ang += m.w * dt;
+    else if (m.type === 'lift') {   // an elevator: rides up when someone stands on it at the bottom, back down when someone steps on at the top or it sits empty
+      const on = pkStand === p && !pkAir, atLo = p.top <= m.lo + 0.001, atHi = p.top >= m.hi - 0.001;
+      if (!on) m.fresh = false;   // a rider who just arrived has to step off before stepping on counts again
+      m.wait = on && !m.fresh ? m.wait + dt : 0; m.idle = on ? 0 : (m.idle || 0) + dt;
+      const call = !on && me && meY > UP5 - 0.5 && pkIn(p, mePos.x, mePos.z, 0.3);   // someone waiting upstairs calls it
+      if (m.dir === 0 && atLo && ((on && m.wait > 0.5) || call)) { m.dir = 1; m.rider = on; }
+      else if (m.dir === 0 && atHi && ((on && m.wait > 0.5) || m.idle > 6)) { m.dir = -1; m.rider = on; }
+      if (m.dir) { m.u = Math.max(0, Math.min(1, m.u + m.dir * dt / m.dur)); const e = m.u * m.u * (3 - 2 * m.u); p.top = m.lo + (m.hi - m.lo) * e; if (m.u === 0 || m.u === 1) { m.dir = 0; m.fresh = !!m.rider; m.rider = false; m.wait = 0; } }
+    }
     if (p.obj) { p.obj.position.set(p.x, p.top, p.z); if (m.type === 'spin') p.disc.rotation.y = p.ang; }
     if (pkStand === p && !pkAir && me) {
       let x = mePos.x + (p.x - ox), z = mePos.z + (p.z - oz);
@@ -323,5 +332,32 @@ function parkour5() {
     solids.push({ x: px, z: pz, r: 0.28 }); }
   sign('SKY RUN  ·  SPACE TO JUMP', ax, 3.0, az, '#5fe6d6', 3.4, face);
   { const s3 = sign('SKY RUN  ·  SPACE TO JUMP', ax, 3.0, az, '#5fe6d6', 3.4, face + Math.PI); void s3; }
+  liftHL5();
   PK5.spin = t => { if (PK5.cup) PK5.cup.rotation.y = t * 0.0006; };
+}
+
+/* ---------- the High Limit express lift: a glass elevator from the Table Games room up to the High Limit balcony ---------- */
+function liftHL5() {
+  const x = -35.5, z = 0.45, hw = 1.1, Y = UP5, { brass } = mat5();
+  const p = { x, z, bx: x, bz: z, rx: hw, rz: hw, ry: 0, top: 0.12, btop: 0.12, th: 0.2, kind: 'lift', ang: 0, mv: { type: 'lift', lo: 0.12, hi: Y + 0.02, dur: 3.2, fresh: false, u: 0, dir: 0, wait: 0 } };
+  const goldM = new THREE.MeshStandardMaterial({ color: 0xf0c85a, metalness: 1, roughness: 0.22, emissive: 0x3a2600, emissiveIntensity: 0.5 });
+  const g = new THREE.Group(); g.position.set(x, p.top, z); g.userData.dyn = true; add(g); p.obj = g;
+  const floor = new THREE.Mesh(new THREE.BoxGeometry(hw * 2, 0.2, hw * 2), new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 0.35, metalness: 0.2 })); floor.position.y = -0.1; g.add(floor);
+  const inlay = new THREE.Mesh(new THREE.RingGeometry(0.55, 0.7, 40), new THREE.MeshBasicMaterial({ color: 0xffd66b, toneMapped: false })); inlay.rotation.x = -Math.PI / 2; inlay.position.y = 0.006; g.add(inlay);
+  const trim = new THREE.Mesh(new THREE.BoxGeometry(hw * 2 + 0.06, 0.05, hw * 2 + 0.06), goldM); trim.position.y = -0.02; g.add(trim);
+  // the shaft: gold posts, glass on three sides (open toward -z), a lit crown and a sign
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0xdfeef2, roughness: 0.05, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide });
+  const H = Y + 3.2;
+  for (const [px, pz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) inst('hl5post', () => new THREE.CylinderGeometry(0.05, 0.05, 1, 10), goldM, M4(x + px * (hw + 0.08), H / 2, z + pz * (hw + 0.08), 0, 0, 0, 1, H, 1));
+  for (const [ox, oz, w, ry] of [[-(hw + 0.08), 0, hw * 2, Math.PI / 2], [hw + 0.08, 0, hw * 2, Math.PI / 2], [0, hw + 0.08, hw * 2, 0]]) {
+    for (const [y0, y1] of [[0, Y - 0.25], [Y + 0.15, H]]) { const pn = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.16, y1 - y0), glass); pn.position.set(x + ox, (y0 + y1) / 2, z + oz); pn.rotation.y = ry; pn.renderOrder = 1; add(pn); }
+    for (const yy of [0.04, Y - 0.25, Y + 0.15, H]) inst('hl5band', () => new THREE.BoxGeometry(1, 1, 1), goldM, M4(x + ox, yy, z + oz, 0, ry, 0, w + 0.2, 0.06, 0.06), { noShadow: true });
+  }
+  inst('hl5crown', () => new THREE.BoxGeometry(1, 1, 1), goldM, M4(x, H, z, 0, 0, 0, hw * 2 + 0.3, 0.12, hw * 2 + 0.3), { noShadow: true });
+  solids.push({ x: x - hw - 0.08, z, rx: 0.08, rz: hw + 0.1, lvl: 0 }, { x: x + hw + 0.08, z, rx: 0.08, rz: hw + 0.1, lvl: 0 }, { x, z: z + hw + 0.08, rx: hw + 0.1, rz: 0.08, lvl: 0 });
+  const face = Math.PI;   // signs face -z, into the Table Games room and along the balcony
+  sign('HIGH LIMIT LIFT', x, 3.1, z - hw - 0.15, '#ffd66b', 2.4, face);
+  sign('STEP ON TO RIDE UP', x, 2.5, z - hw - 0.15, '#e9c98a', 2.0, face);
+  sign('LIFT  ·  STEP ON TO GO DOWN', x, Y + 2.7, z - hw - 0.15, '#e9c98a', 2.2, face);
+  PK5.movers.push(p); PK5.lift = p; PK5.all = PK5.list.concat([p]);
 }
