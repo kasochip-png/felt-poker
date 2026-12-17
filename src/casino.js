@@ -513,6 +513,9 @@ function addModBadge(tag) {
   sp.scale.set(bw / sx, bh / sy, 1); sp.position.set(0, (sy / 2 + bh / 2 + 0.05) / sy, 0); sp.renderOrder = 6; sp.userData.keepMap = true;
   tag.add(sp); tag.userData.mod = sp; return sp;
 }
+// calm floor (Dec 17 spec): table pills and seated players' names only show up close, no wall of labels across the room
+let tagFadeN = 0;
+function tagFade5() { const c = cam.position; for (const o of liveGroup.children) if (o.isSprite) { const d = Math.hypot(o.position.x - c.x, o.position.z - c.z); o.visible = d < 16; } }
 function nameTag(parent, text, x, y, z, col, sub) {
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagTex(text, col || '#3ddc84', sub), depthTest: false, toneMapped: false, transparent: true }));
   sp.scale.set(2.1, sub ? 0.62 : 0.46, 1); sp.position.set(x, y, z); sp.renderOrder = 5; parent.add(sp); return sp;
@@ -2541,7 +2544,7 @@ function frame(t) {
   if (me && !walk && !seated && !roam) me.rotation.y += ((shopFocus ? 0.35 : 0) - me.rotation.y) * 0.08;
   if (T.grand) { const over = cam.position.y > ceilH() - 0.2; if (over !== ceilHidden) { ceilHidden = over; scene.traverse(o => { if (o.userData.ceil) o.visible = !over; }); } }
   if (C5) stepCrowd5(t, dt); else stepCrowd(t, dt);
-  stepPeers(dt); if (bubbles.length) stepBubbles(); stepPeople(t, dt); if (G5ON) stepPk(t);
+  stepPeers(dt); if (bubbles.length) stepBubbles(); stepPeople(t, dt); if (G5ON) stepPk(t); if (G5ON && liveGroup && (++tagFadeN % 8 === 0)) tagFade5();
   for (const f of anim) f(t);
   stepProps(); stepFun(t, dt);
   fadeTags();

@@ -18,7 +18,7 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
   await p.fill('#cName', 'Lobby' + Math.floor(Math.random() * 999)); await p.fill('#cPin', '1234'); await p.click('[data-cz="signup"]');
   await sleep(2500); await closeAll(); await sleep(1500); await closeAll();
   // quick travel
-  ok(await p.isVisible('#czGo'), 'Go to button shows on the floor');
+  ok(await p.isVisible('#czMap'), 'Map button shows on the floor');
   await p.keyboard.press('t'); await sleep(300);
   ok(await p.isVisible('#czGoMenu'), 'G opens the Go to menu');
   const n = await p.$$eval('#czGoMenu [data-cz="goto"]', l => l.length); ok(n >= 12, 'menu lists ' + n + ' places');
