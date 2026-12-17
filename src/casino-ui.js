@@ -352,7 +352,7 @@ function czEarnHTML(){
   return h + '<div class="lx-list">'+rows+'</div><div class="cbtns"><button class="btn ghost" data-cz="back">Back to the floor</button></div>';
 }
 // quick travel: a short list of places; picking one puts you right there
-var CZ_GO = [['holdem',"Hold'em"],['blackjack','Blackjack'],['inbetween','In-Between'],['highlimit','High Limit'],['slots','Slots'],['roulette','Roulette'],['craps','Craps'],['wheel','Grand Wheel'],['bar','The bar'],['chill','Chill Rooms'],['race','Horse racing'],['arcade','Arcade games'],['darts','Darts'],['axe','Axe throwing'],['archery','Archery'],['shop','Shop'],['lounge','Lounge'],['tree','Holiday tree']];
+var CZ_GO = [['holdem',"Hold'em"],['blackjack','Blackjack'],['inbetween','In-Between'],['highlimit','High Limit'],['slots','Slots'],['roulette','Roulette'],['craps','Craps'],['wheel','Grand Wheel'],['bar','The bar'],['chill','Chill Rooms'],['race','Horse racing'],['blastoff','Blast Off'],['arcade','Arcade games'],['darts','Darts'],['axe','Axe throwing'],['archery','Archery'],['shop','Shop'],['lounge','Lounge'],['tree','Holiday tree']];
 function czGoMenu(open){
   var m = $('czGoMenu'); if(!m) return; var on = open==null ? !m.classList.contains('on') : open;
   if(on){ m.innerHTML = '<b>Go to</b>'+CZ_GO.map(function(g){ return '<button data-cz="goto" data-k="'+g[0]+'">'+esc(g[1])+'</button>'; }).join(''); }
@@ -424,7 +424,7 @@ function czPick(ud){
   if(ud.kind==='shop'){ czShop(); return; }
   if(ud.game==='slots'){ CZ.sheet=null; SL.fun=false; SL.res=null; var Cs = window.FELT_CASINO; SL.d3 = !!(Cs && Cs.slotFocus && Cs.slotFocus(ud)); if(SL.d3 && Cs.slotTheme) SL.theme = Cs.slotTheme(ud) || SL.theme; CP.modal='slots'; CP.err=''; cRenderModal(); czHint(); return; }
   if(ud.game==='craps'){ CZ.sheet=null; crOpen(false); czHint(); return; }
-  if(ud.kind==='ng'){ ngOpen(ud.game, ud.theme); return; }
+  if(ud.kind==='ng'){ ngOpen(ud.game, ud.theme, ud); return; }
   if(ud.game==='roulette'){ CZ.sheet=null; RLT.fun=false; RLT.res=null; var C3 = window.FELT_CASINO; RLT.dock = !!(C3 && C3.rlReady && C3.rlFocus(true)); RLT.d3 = !!(RLT.dock && C3.chips && C3.chips.open('roulette', {onBet: rl3dBet, sound: sound})); RLT.board = false; CP.modal='roulette'; CP.err=''; cRenderModal(); czHint(); return; }
   CF.game = ud.game; CF.buyin = 0; if(ud.code && ud.stakes!=null) CF.stakes = ud.stakes; else if(CF.stakes==null) CF.stakes = 0;
   CZ.sheet = 'game'; CP.err=''; czRender();

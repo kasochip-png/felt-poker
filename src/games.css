@@ -233,3 +233,9 @@
 .rch.win{background:#2a2210;border-color:#ffd86b;box-shadow:0 0 14px #ffd86b55}
 .rch:disabled{cursor:default;opacity:.85}
 @media (max-width:640px){.rcfield{grid-template-columns:1fr}}
+/* Blast Off: sitting at a stand on the floor docks the sheet to the right so the rocket stays in view */
+.modal.m-ng:has(.bodock){animation:none;background:linear-gradient(90deg,transparent 0 50%,rgba(6,8,12,.35));backdrop-filter:none;-webkit-backdrop-filter:none;justify-content:flex-end;align-items:stretch;padding:12px}
+.modal.m-ng:has(.bodock) .box{max-width:min(440px,44vw);width:min(440px,44vw);max-height:calc(100vh - 24px);overflow:auto;margin:0;background:rgba(14,12,10,.88)}
+.crg.crdock{height:118px;background:radial-gradient(ellipse at 50% 120%,#5a2a10,#0a0c18 75%)}
+.crg.crdock .crx2{top:42%;font-size:58px}.crg.crdock .crph{top:76%}
+#crCv{display:block;width:100%;height:auto}
