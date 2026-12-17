@@ -77,6 +77,8 @@ function chSync(){
   cCall('beg.list').then(function(r){ if(!r || !r.cards) return; BEG.cards = r.cards; BEG.hearts = r.hearts||[]; BEG.week = r.week||0; if(window.FELT_CL3) window.FELT_CL3.setBeg({ cards: BEG.cards, hearts: BEG.hearts, week: BEG.week }); }).catch(function(){});
 }
 (function wait(){ var C3 = window.FELT_CL3; if(C3){ C3.onBuilt = chSync; if(C3.ready) chSync(); return; } setTimeout(wait, 500); })();
+// sign-in finishes after the lounge is built on a reload: sync again once we know who you are
+(function(){ var was = null; setInterval(function(){ var me = chMe(), id = me ? me.id : null, C3 = window.FELT_CL3; if(id && id!==was && C3 && C3.ready){ was = id; chSync(); } else if(!id) was = null; }, 1000); })();
 
 /* ---------- opening a board ---------- */
 function chOpen(id){
@@ -148,7 +150,7 @@ function chPaint3D(){
     if(!CHS.open) { if(BEG.open && e.key==='Escape'){ begClose(); e.preventDefault(); } return; }
     var tg = e.target && e.target.tagName; if(tg==='INPUT' || tg==='TEXTAREA' || tg==='SELECT') return;
     var k = (e.key||'').toLowerCase();
-    if(['w','a','s','d','arrowup','arrowdown','arrowleft','arrowright',' ','t','g','r'].indexOf(k)>=0){ e.stopImmediatePropagation(); }
+    if(k.length===1 || /^arrow/.test(k)){ e.stopImmediatePropagation(); }   // the lounge owns the keyboard while a board is open (V would also fire your celebration)
     if(k==='escape'){ e.preventDefault(); e.stopImmediatePropagation(); if(CHS.promo){ CHS.promo = null; chRender(); return; } if(CHS.pre || CHS.sel){ CHS.pre = null; CHS.sel = null; CHS.dots = []; chPaint3D(); chRender(); return; } chClose(); }
     else if(k==='v'){ chView(); }
     else if(k==='f' && !chMyColor()){ CHS.specFlip = !CHS.specFlip; chFocus(); chRender(); }
@@ -218,7 +220,7 @@ function chRender(){
   h += '<div class="chdock" role="dialog" aria-label="Chess board '+st.id+'">';
   h += '<div class="chhd"><div><b>Board '+st.id+(st.vip?' · VIP':'')+'</b><small>'+esc(tc.label)+(st.setup.rated?' · Rated':' · Unrated')+'</small></div>';
   h += '<div class="chtools"><button data-ch="view" title="Camera (V)" aria-label="Change view">'+({table:'3D',tactical:'Top',flat:'2D'}[CHS.view])+'</button>'+(c?'':'<button data-ch="flip" title="Flip side (F)" aria-label="Flip side">⇅</button>')+'<button data-ch="mute" aria-label="Sound">'+(CHS.mute?'🔇':'🔊')+'</button><button class="chx" data-ch="close" aria-label="Close">✕</button></div></div>';
-  if(st.pot) h += '<div class="chpot">POT: '+fmt(st.pot)+' CHIPS</div>';
+  if(st.pot && st.phase==='active') h += '<div class="chpot">POT: '+fmt(st.pot)+' CHIPS</div>';
   if(CHS.err) h += '<div class="cherr">'+esc(CHS.err)+'</div>';
   if(st.phase==='open' || st.phase==='setup') h += chSetupCard(st, c);
   if(st.phase==='active') h += chActive(st, c);

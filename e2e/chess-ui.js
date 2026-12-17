@@ -22,6 +22,7 @@ const click = (p, sq) => p.click('#chUI .ch2d [data-sq="' + sq + '"]');
   const b = await chromium.launch({ args: GL });
   const tag = Math.floor(Math.random() * 900 + 100);
   const A = await player(b, 'Maya' + tag), B = await player(b, 'Alex' + tag);
+  const S = await player(b, 'Rail' + tag, { width: 1366, height: 768 });
   ok(await A.evaluate(() => window.FELT_CL3 && FELT_CL3.ready && FELT_CL3.pieceCount >= 128), 'lounge built: ' + await A.evaluate(() => FELT_CL3.pieceCount) + ' pieces on the boards');
   ok(await A.evaluate(() => !!FELT_CASINO.pathDebug('chess') && !!FELT_CASINO.pathDebug('beg')), 'the boards and the tip board are reachable on foot');
   // overview shot of the lounge
@@ -38,14 +39,14 @@ const click = (p, sq) => p.click('#chUI .ch2d [data-sq="' + sq + '"]');
   await A.click('#chUI [data-ch="tc"][data-v="rapid_10"]'); await sleep(400);
   await A.click('#chUI [data-ch="wager"][data-v="500"]'); await sleep(700);
   await A.screenshot({ path: out + '/3-setup-card.png' });
+  await S.evaluate(() => __felt.pick({ kind: 'chess', board: 1 })); await sleep(1500);
   await B.click('#chUI [data-ch="ready"]'); await sleep(500);
   await A.click('#chUI [data-ch="wager"][data-v="1000"]'); await sleep(800);
   ok(await B.evaluate(() => !__chess.CHS.st.ready[__chess.CHS.st.seats.w.pid === __chess.me().id ? 'w' : 'b']), 'raising the wager clears the other player’s Lock');
   await A.click('#chUI [data-ch="ready"]'); await sleep(400); await B.click('#chUI [data-ch="ready"]'); await sleep(1200);
   ok(await A.evaluate(() => __chess.CHS.st.phase === 'active' && __chess.CHS.st.pot === 2000), 'match on, pot 2,000');
   // spectator joins and bets
-  const S = await player(b, 'Rail' + tag, { width: 1366, height: 768 });
-  await S.evaluate(() => __felt.pick({ kind: 'chess', board: 1 })); await sleep(1200);
+  await S.waitForSelector('#chBetAmt', { timeout: 30000 }).catch(() => {}); await S.screenshot({ path: out + '/7a-spec-open.png' });
   await S.fill('#chBetAmt', '250'); await S.click('#chUI [data-ch="bet"][data-v="w"]'); await sleep(800);
   ok(await S.evaluate(() => __chess.CHS.bet && __chess.CHS.bet.amount === 250), 'spectator side bet placed');
   // White plays e4 on the 2D board
@@ -75,7 +76,7 @@ const click = (p, sq) => p.click('#chUI .ch2d [data-sq="' + sq + '"]');
   // a couple more moves, then resign; spectator wins the pool
   await W.keyboard.press('v'); await W.keyboard.press('v'); await sleep(300);
   // reload mid-game: you land back at your board
-  await Bk.reload(); await Bk.waitForSelector('#czLoad.gone', { timeout: 120000, state: 'attached' }); await sleep(4000); await Bk.closeAll(); await sleep(1500);
+  await Bk.reload({ timeout: 180000 }); await Bk.waitForSelector('#czLoad.gone', { timeout: 120000, state: 'attached' }); await sleep(4000); await Bk.closeAll(); await sleep(1500);
   ok(await Bk.evaluate(() => __chess.CHS.open && __chess.CHS.st && __chess.CHS.st.moves.length === 4), 'reloading puts Black straight back at the game');
   await Bk.click('#chUI [data-ch="resign"]'); await sleep(200); await Bk.click('#chUI [data-ch="resign"]'); await sleep(1500);
   ok(await W.evaluate(() => __chess.CHS.st.phase === 'over' && __chess.CHS.st.result.reason === 'resign'), 'resignation ends it');
@@ -92,7 +93,8 @@ const click = (p, sq) => p.click('#chUI .ch2d [data-sq="' + sq + '"]');
   ok(await A.evaluate(() => __chess.BEG.cards.some(c => c.raised === 250)), 'the tip shows up live for the author');
   await S.click('[data-beg="close"]'); await sleep(500);
   await S.evaluate(() => FELT_CASINO.debugCam([-14.2, 2.0, 24.2], [-14.2, 1.75, 19.4], 52)); await sleep(1500); await S.screenshot({ path: out + '/10-tipboard-3d.png' });
-  // phone portrait
+  // phone portrait (close the desktop pages first: four software-GL pages at once starve the machine)
+  for (const pg of [A, B, S]) await pg.close().catch(() => {});
   const ph = await player(b, 'Phone' + tag, { width: 390, height: 844 });
   await ph.evaluate(() => __felt.pick({ kind: 'chess', board: 2 })); await sleep(1200); await ph.click('#chUI [data-ch="sit"]'); await sleep(600); await ph.click('#chUI [data-ch="bot"][data-v="easy"]'); await sleep(600); await ph.click('#chUI [data-ch="ready"]'); await sleep(1500);
   ok(await ph.$('#chUI .ch2d') != null, 'phone portrait defaults to the 2D board');
