@@ -339,6 +339,17 @@ function sound(type, delay){
   else if(type==='turn'){ tone(880,0.18,0.08,0); tone(1320,0.22,0.06,0.09); }
   else if(type==='win'){ [523,659,784,1047].forEach(function(f,i){ tone(f,0.35,0.09,i*0.09,'triangle'); }); }
   else if(type==='lose'){ tone(330,0.3,0.06,0,'triangle'); tone(247,0.4,0.06,0.15,'triangle'); }
+  // themed slot wins (5.22): each machine theme rings its own way
+  else if(type==='slwin:bells'){ for(var bi=0;bi<10;bi++){ tone(bi%2?2093:1568,0.16,0.07,bi*0.085,'sine'); tone(bi%2?4186:3136,0.08,0.02,bi*0.085,'sine'); } }
+  else if(type==='slwin:sweep'){ [392,494,587,740,880,1175,1480,1760].forEach(function(f,i){ tone(f,0.4,0.06,i*0.06,'sine'); tone(f*1.5,0.3,0.02,i*0.06+0.03,'sine'); }); }
+  else if(type==='slwin:chime'){ [784,988,1175,1568,1976,2349].forEach(function(f,i){ tone(f,0.6,0.07,i*0.08,'triangle'); }); [2637,3136,3520].forEach(function(f,i){ tone(f,0.25,0.03,0.55+i*0.07,'sine'); }); }
+  else if(type==='slwin:arcade'){ [523,659,784,1047,784,1047,1319].forEach(function(f,i){ tone(f,0.11,0.05,i*0.08,'square'); }); }
+  else if(type==='slwin:bubbles'){ for(var bb=0;bb<9;bb++) tone(500+Math.random()*900,0.09,0.07,bb*0.07+Math.random()*0.03,'sine'); [659,880,1175].forEach(function(f,i){ tone(f,0.5,0.06,0.7+i*0.1,'triangle'); }); }
+  // Blast Off (5.22)
+  else if(type==='launch'){ noise(1.6, 180, 0.5, 0.6); noise(1.1, 420, 0.25, 0.8); tone(90,1.2,0.08,0,'sawtooth'); }
+  else if(type==='boom'){ noise(0.9, 120, 0.9, 0.5); noise(0.5, 700, 0.5, 0.7); tone(60,0.6,0.15,0,'sine'); }
+  else if(type==='cashout'){ [1319,1568,2093].forEach(function(f,i){ tone(f,0.2,0.07,i*0.06,'triangle'); }); noise(0.04, 5200, 0.4, 4); }
+  else if(type==='tick'){ tone(1200,0.04,0.04,0,'square'); }
 }
 
 /* ---------- toast & confetti ---------- */
@@ -709,6 +720,27 @@ function chips3dShow(amt, S){
   S.amt = Math.max(0, amt|0); S.tid = room.turnId; C.chips.bets(S.amt ? {bet:S.amt} : {}); C.chips.stacks(Math.max(0, s.stack - S.amt));
 }
 function chips3dClass(){ document.documentElement.classList.toggle('chips3d', !!(P3.on || I3.on)); }
+/* Hold'em cards on the real felt (3D): board in the middle, two cards in front of every player in the hand.
+   Your own cards face up unless you hide them; others stay face down until they're shown. */
+function pk3dCards(room){
+  var C = window.FELT_CASINO; if(!C || !C.pkCards) return;
+  if(!room || room.game!=='poker' || !C.inBoard || room.phase==='lobby'){ C.pkCards(null); document.documentElement.classList.remove('cards3d'); return; }
+  document.documentElement.classList.add('cards3d');
+  var me = mySeat(room), N = room.seats.length, hn = room.handNumber, R = room.result, list = [], fresh = room.phase==='hand';
+  for(var c=0;c<5;c++){ var bc = room.community && room.community[c]; if(bc && (room.phase==='hand' || R)) list.push({id:'b'+hn+'-'+c, c:bc, x:-0.82+c*0.41, z:-0.08, up:true, s:1.15, deal:fresh, d:(c<3?c*130:0)}); }
+  var order = 0;
+  for(var v=0; v<N; v++){
+    var i = me>=0 ? (me+v)%N : v, s = room.seats[i]; if(!s) continue;
+    if(!(s.cards && s.inHand && !s.folded && (room.phase==='hand' || room.phase==='between'))) continue;
+    var a = Math.PI/2 + v*2*Math.PI/N, isMe = i===me, rx = isMe ? 0 : 2.0, rz = isMe ? 0.74 : 0.9;
+    var cx = Math.cos(a)*rx, cz = Math.sin(a)*rz, tx = -Math.sin(a), tz = Math.cos(a), sp = isMe ? 0.17 : 0.12;
+    var up = isMe ? !PREF.hidecards : !!s.shown || !!(R && room.phase==='between' && (R.revealed||[]).some(function(x){ return x.seat===i; }));
+    for(var k=0;k<2;k++){ var o = k ? 1 : -1, cc = s.cards[k] && s.cards[k].r ? s.cards[k] : null;
+      list.push({id:'h'+hn+'-'+i+'-'+k, c:(isMe||up)?cc:null, x:cx+tx*sp*o, z:cz+tz*sp*o, ry:Math.PI/2 - a + o*0.06, up:up && !!cc, s:isMe?1.25:1, deal:fresh, d:(order*2+k)*110}); }
+    order++;
+  }
+  C.pkCards(list);
+}
 /* Hold'em with 3D chips: drag chips over your betting line on your turn; that sets the Bet / Raise amount. */
 var P3 = {on:false, code:null, tid:null, amt:0, base:0};
 function pk3dRaiseUI(room, Lg){
@@ -1333,7 +1365,7 @@ function renderStage(){
   var html = (room.game==='poker' ? pokerStage(room) : room.game==='inbetween' ? ibStage(room) : bjStage(room)) + fxLayer(room);
   setHTML('stage', html);
   var stg = $('stage'); if(stg) stg.classList.toggle('spot', room.game==='poker' && room.phase==='hand' && !!room.runout);
-  rollStacks(); bigMoments(room); rivalTrack(room); try{ bj3dSync(room); pk3dSync(room); ib3dSync(room); chips3dClass(); }catch(e3){}
+  rollStacks(); bigMoments(room); rivalTrack(room); try{ bj3dSync(room); pk3dSync(room); ib3dSync(room); chips3dClass(); pk3dCards(room); }catch(e3){}
   if(typeof hud3d==='function') hud3d();
 }
 

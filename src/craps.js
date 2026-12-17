@@ -24,6 +24,10 @@
   // st: table state {p, pass, dont, place6, place8} (already includes any new line chips); one: {field, any7, craps}; d: [d1, d2]
   // returns {back: chips paid back (stake + winnings), st: new state, lines: [{k, won, amt}]}
   function roll(st, one, d) {
+    // dice must be two whole numbers 1..6 (a bad pair like [0, 7] used to resolve as a 7), and one-roll stakes are
+    // cleaned like line bets so NaN or negative amounts can never pay out
+    if (!d || d.length !== 2 || d.some(function (x) { return x !== Math.floor(x) || x < 1 || x > 6; })) return { error: 'Bad dice.', back: 0, st: clean(st), lines: [], sum: 0 };
+    var o1 = {}; for (var q in (one || {})) { var v = Math.round(+one[q]); o1[q] = isFinite(v) && v > 0 ? v : 0; } one = o1;
     var s = d[0] + d[1], back = 0, lines = [], n = clean(st);
     function res(k, amt, mult) { if (!amt) return; var won = mult > 0 ? Math.floor(amt * mult) : mult === 0 ? 0 : -amt; back += mult >= 0 ? amt + (mult > 0 ? Math.floor(amt * mult) : 0) : 0; lines.push({ k: k, amt: amt, won: won }); }
     if (one.field) res('field', one.field, s === 2 ? 2 : s === 12 ? 3 : [3, 4, 9, 10, 11].indexOf(s) >= 0 ? 1 : -1);

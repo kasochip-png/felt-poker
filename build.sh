@@ -40,6 +40,7 @@ echo '<script type="importmap">{"imports":{"three":"/vendor/three.module.min.js"
 # fetch the 3D casino and its three.js pieces in parallel with the page instead of one after another
 for m in '/casino.js?v=__CZV__' /vendor/three.module.min.js /vendor/addons/environments/RoomEnvironment.js /vendor/addons/geometries/RoundedBoxGeometry.js /vendor/addons/postprocessing/EffectComposer.js /vendor/addons/postprocessing/RenderPass.js /vendor/addons/postprocessing/UnrealBloomPass.js /vendor/addons/postprocessing/OutputPass.js /vendor/addons/postprocessing/ShaderPass.js /vendor/addons/postprocessing/MaskPass.js /vendor/addons/postprocessing/Pass.js /vendor/addons/shaders/CopyShader.js /vendor/addons/shaders/LuminosityHighPassShader.js /vendor/addons/shaders/OutputShader.js; do echo "<link rel=\"modulepreload\" href=\"$m\">"; done
 echo '<script src="/socket.io/socket.io.js"></script>'
+echo '<script>'; cat src/slotskins.js; echo '</script>'
 echo '<script>'; cat src/shop.js; echo '</script>'
 echo '<script>'; cat src/craps.js; echo '</script>'
 echo '<script>'; cat src/games.js; echo '</script>'
@@ -54,7 +55,7 @@ echo '<script>'; sed -e '/\/\*@COMP@\*\//r src/comp-ui.js' -e '/\/\*@COMP@\*\//r
 echo '</body>'
 echo '</html>'
 } > public/index.html
-awk '/^window.FELT_CASINO = /{ while ((getline l < "src/people.js") > 0) print l; while ((getline l < "src/casino5.js") > 0) print l; while ((getline l < "src/parkour5.js") > 0) print l; while ((getline l < "src/games3d.js") > 0) print l; while ((getline l < "src/live5.js") > 0) print l; while ((getline l < "src/casino-fun.js") > 0) print l; while ((getline l < "src/chips3d.js") > 0) print l } { print }' src/casino.js > public/casino.js
+awk '/^window.FELT_CASINO = /{ while ((getline l < "src/people.js") > 0) print l; while ((getline l < "src/casino5.js") > 0) print l; while ((getline l < "src/parkour5.js") > 0) print l; while ((getline l < "src/games3d.js") > 0) print l; while ((getline l < "src/blastoff3d.js") > 0) print l; while ((getline l < "src/live5.js") > 0) print l; while ((getline l < "src/casino-fun.js") > 0) print l; while ((getline l < "src/chips3d.js") > 0) print l } { print }' src/casino.js > public/casino.js
 # stamp the casino module URL with its content hash so browsers never run a stale copy
 CZV=$(md5sum public/casino.js | cut -c1-10)
 sed -i "s/__CZV__/$CZV/g" public/index.html
