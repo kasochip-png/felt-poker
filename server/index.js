@@ -46,7 +46,7 @@ app.get('/api/tables', (req, res) => {
     out.push({ code: r.code, game: r.game, phase: r.phase, host: host ? host.name : '', humans: seats.filter(x => x && !x.bot).length, bots: seats.filter(x => x && x.bot).length,
       open: seats.filter(x => !x).length, sb: r.settings.smallBlind, bb: r.settings.bigBlind, minBet: r.settings.minBet, maxBet: r.settings.maxBet, rebuys: r.settings.rebuys !== false, watching: here,
       comp: !!r.settings.comp, minBuy: r.settings.minBuy, maxBuy: r.settings.maxBuy, stakes: r.settings.stakes | 0, solo: !!r.settings.solo,
-      people: seats.filter(x => x && !x.bot).map(x => { const pr = profiles.get(x.id); return { name: pr ? pr.name : 'Player', look: COMP && COMP.lookOf(r.code, x.id) }; }) });
+      people: seats.filter(x => x && !x.bot).map(x => { const pr = profiles.get(x.id); return { name: pr ? pr.name : 'Player', look: COMP && COMP.lookOf(r.code, x.id), mod: (COMP && COMP.isModUid(x.id)) || undefined }; }) });
   }
   out.sort((a, b) => b.humans - a.humans || b.watching - a.watching);
   res.set('Cache-Control', 'no-store').json({ tables: out.slice(0, 40), online: io.engine.clientsCount, players: COMP ? COMP.onlineCount() : 0 });
@@ -130,7 +130,7 @@ io.on('connection', socket => {
   COMP.attach(socket, () => uid);
   socket.on('profiles', (ids, cb) => {
     const o = {};
-    (Array.isArray(ids) ? ids.slice(0, 50) : []).forEach(id => { const p = profiles.get(id); o[id] = p || { id, name: '', avatarUrl: '', color: '' }; });
+    (Array.isArray(ids) ? ids.slice(0, 50) : []).forEach(id => { const p = profiles.get(id); o[id] = p || { id, name: '', avatarUrl: '', color: '' }; if (COMP && COMP.isModUid(id)) o[id] = Object.assign({}, o[id], { mod: true }); });
     cb && cb(o);
   });
   socket.on('get', (p, cb) => { if (!okDoc(p)) return cb && cb({ error: 'invalid_argument' }); cb && cb({ data: view(p, docs.has(p) ? docs.get(p).data : null, uid) }); });

@@ -2,6 +2,11 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.22 · Free chips for your email, and a tag for the owner (Dec 17, 2026)
+- Email list pushed again: the card and button now offer a one-time 10,000 to 25,000 chips (steps of 500) for adding an email while signed in. Paid by the server once per account and once per email (`mail_bonus_keys` in felt_kv); players who joined earlier get it on their next sign-in (`mail.status`). Reminder runs to Dec 21, 11 PM Central; pop-up counters start over.
+- Owner gifting: moderators (Kason) can give any amount with no daily cap, no 100,000 per-gift cap and no 10,000 bank floor; the walk-up Give chips row has an any-amount box for them. Everyone else keeps the old limits (server-checked).
+- MOD / OWNER: rainbow badge over a moderator's name tag on the casino floor, at live tables, over your own tag, and at the 2D tables. The server marks only a socket that really signed in to a moderator account.
+
 ## v5.21 · More craps bets, roulette helpers and a daily limit (Dec 16, 2026)
 - Ported from felt-live-features: Craps Buy and Lay #102 (018bc33), Press and Same Bets #120 (4139e58), Daily loss limit #208 (3b30bf8), Look codes #236 (8bdc125), Roulette favorite layouts #98 (077c1b2), Roulette hot and cold #119 (396af93), Grand Wheel Super Spin #213 (143d87e).
 - Craps buy/lay and Press/Same also show in the 3D table sheet (More bets). The 3D felt itself has no Buy/Lay spots yet, so those chips show in the sheet only.

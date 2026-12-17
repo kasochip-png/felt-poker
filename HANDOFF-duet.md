@@ -1,3 +1,9 @@
+# 5.22 shipped from Claude Duet (Dec 17, 2026) — do not rebuild these
+- Owner gifting: moderators (Kason) give any amount, no 100,000 per-gift cap, no 250,000 daily cap, no 10,000 bank floor, no account-age rule (server/comp.js lobby.act give, `owner` flag). Everyone else unchanged. Walk-up Give chips row has an any-amount box for Kason.
+- MOD / OWNER rainbow badge: server tracks moderator sign-ins (modPids/modUids in comp.js, COMP.isModUid); lobby list `mod`, /api/tables people `mod`, profiles `mod`. Client: addModBadge() in casino.js (own tag, other players, live tables), modTagHTML() in ui.js for 2D seats, .modtag CSS.
+- Email list pushed again with a one-time 10,000–25,000 chip reward (server/mail.js grant(): once per account via stats.mailBonus, once per email via felt_kv mail_bonus_keys; earlier members are paid on next sign-in through mail.status). Reminder now runs to Dec 21 11 PM Central; pop-up counters use new keys (felt.mail.pop2 / felt.mail.x2). No emails were sent to anyone.
+- Tests: e2e/owner-perks.js (server, no browser), e2e/owner-perks-ui.js (browser).
+
 # FELT handoff from Claude Duet (Dec 14, 2026, written while the Poker threads were paused)
 
 Main is untouched (still 1cbaf28). Nothing was put on the live site. Two branches are pushed:

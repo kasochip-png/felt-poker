@@ -192,7 +192,10 @@ function czMeetPaint(){
   if(!MEET.id){ el.className = 'czmeet'; el.innerHTML = ''; return; }
   var h = '<b>'+esc(MEET.name)+'</b>';
   if(MEET.open==='say') h += MEET_SAYS.map(function(x){ return '<button data-meet="say" data-v="'+x[0]+'">'+esc(x[1])+'</button>'; }).join('')+'<button class="ghost" data-meet="back">Back</button>';
-  else if(MEET.open==='give') h += [100,1000,10000,50000].map(function(v){ return '<button data-meet="give" data-v="'+v+'"'+(v>cBank()?' disabled':'')+'>'+fmt(v)+'</button>'; }).join('')+'<button class="ghost" data-meet="back">Back</button>';
+  else if(MEET.open==='give'){ var own = CP.me && CP.me.admin;   // the owner gives any amount, no daily cap (server checks it too)
+    h += (own ? [10000,100000,1000000] : [100,1000,10000,50000]).map(function(v){ return '<button data-meet="give" data-v="'+v+'"'+(v>cBank()?' disabled':'')+'>'+fmt(v)+'</button>'; }).join('')+
+      (own ? '<input id="meetAmt" type="number" min="10" step="1" inputmode="numeric" placeholder="Any amount" style="width:110px;padding:6px 8px;border-radius:8px;border:1px solid #3a3f48;background:#1b1e24;color:#fff;font:600 13px Inter,system-ui"><button data-meet="givec">Give</button>' : '')+
+      '<button class="ghost" data-meet="back">Back</button>'; }
   else h += '<button data-meet="wave">Wave</button><button data-meet="sayo">Say…</button><button data-meet="giveo">Give chips</button>'+funMeetBtn();
   el.innerHTML = h; el.className = 'czmeet on';
 }
@@ -200,6 +203,7 @@ document.addEventListener('click', function(e){
   var b = e.target.closest && e.target.closest('[data-meet]'); if(!b || !MEET.id) return;
   var k = b.getAttribute('data-meet'), v = b.getAttribute('data-v');
   if(k==='sayo'){ MEET.open='say'; czMeetPaint(); return; } if(k==='giveo'){ MEET.open='give'; czMeetPaint(); return; } if(k==='back'){ MEET.open=null; czMeetPaint(); return; }
+  if(k==='givec'){ var ai = $('meetAmt'); v = ai ? String(Math.round(+ai.value||0)) : '0'; if(!(+v >= 10)){ toast('Type how many chips to give.'); return; } if(+v > cBank()){ toast('Not enough chips in your bank.'); return; } k = 'give'; }
   if(MEET.busy) return; MEET.busy = true;
   var arg = k==='wave' ? {kind:'wave', to:MEET.id} : k==='say' ? {kind:'say', say:v, to:MEET.id} : {kind:'give', to:MEET.id, amount:+v};
   cCall('lobby.act', arg).then(function(r){ MEET.busy=false; MEET.open=null; czMeetPaint(); if(k==='give'){ sound('chips'); toast('You gave '+MEET.name+' '+fmt(+v)+' chips'); if(r && r.bank!=null && CP.me){ CP.me.player.bank = r.bank; czTop(); } } })
@@ -210,11 +214,11 @@ function czMe(force){
   var C = window.FELT_CASINO; if(!C || !CZ.ready) return;
   var look = CZ.sheet==='shop' && CZ.preview ? CZ.preview : (CP.me && CP.me.look) || (window.FELT_SHOP ? FELT_SHOP.defaultLook(MY_ID||'me') : null);
   var name = CP.me ? CP.me.player.name : ((USER && USER.name && USER.name()) || 'You');
-  var key = JSON.stringify(look)+'|'+name+'|'+C.theme;
+  var mod = !!(CP.me && CP.me.admin), key = JSON.stringify(look)+'|'+name+'|'+C.theme+'|'+mod;
   var G = CP.me && CP.me.gifts; if(C.setGifts) C.setGifts({opened: G ? G.opened : [], today: G ? !G.canOpen : true, live: !!(G && G.day>=0)});
   if(C.setTreasure) C.setTreasure(CP.me && CP.me.treasure);
   if(C.setWins && CP.me && CP.me.wins) C.setWins(CP.me.wins);
-  if(!force && key===CZ.meKey) return; CZ.meKey = key; C.setMe(look, name);
+  if(!force && key===CZ.meKey) return; CZ.meKey = key; C.setMe(look, name, mod);
 }
 // live tables: real players sitting at competitive tables right now, and private rooms
 function czPoll(now){
@@ -581,7 +585,7 @@ function czMenuHTML(){
   h += lxRow('data-c="train"', ICO.cards, 'Practice', 'Card counting, who wins, opening chart · free');
   h += lxRow('data-cz="classic"', ICO.cards, 'Classic FELT', 'Casual tables with free chips and room codes');
   h += lxRow('data-fb="open"', ICO.book, 'Report a bug or suggest a change', 'Add a screenshot so we can see it');
-  h += lxRow('data-mail="open"', MAIL_ICO, 'If FELT moves, email me', (typeof mailJoined==='function' && mailJoined()) ? 'You’re on the list · tap to remove your email' : 'Get the new link if FELT gets blocked');
+  h += lxRow('data-mail="open"', MAIL_ICO, 'If FELT moves, email me', (typeof mailWants==='function' && !mailWants()) ? 'You’re on the list · tap to remove your email' : 'Free 10,000 to 25,000 chips for adding your email');
   h += '</div>';
   h += '<div class="lx-list">'+(CP.me ? lxRow('data-cz="logout"', ICO.lock, 'Sign out', null, '', 'lx-quiet') : lxRow('data-cz="signin"', ICO.lock, 'Sign in', 'Save your chips'))+'</div>';
   h += '<div class="lx-foot">Chips only · never real money</div>';
@@ -1206,8 +1210,9 @@ function whatsNewHTML(){
 /* ---------- update log ("update book") ---------- */
 // 5.0 lands with the Grand Update at midnight CT (06:00 UTC, Monday Dec 14); before that the log still shows 4.11
 var CZ_V5 = Date.now() >= Date.parse('2026-12-14T06:00:00Z') || /[?&]v5=1/.test(location.search);
-var CZ_VER = CZ_V5 ? '5.21' : '4.11';
+var CZ_VER = CZ_V5 ? '5.22' : '4.11';
 var CZ_UPDATES = [
+  ['5.22','Dec 17, 2026','Free chips for your email, and a tag for the owner',['Add your email (Menu → If FELT moves, email me) and get 10,000 to 25,000 free chips, one time per account. Already on the list? Your chips are added the next time you sign in.','The email is only used to send you the new link if FELT gets blocked or moves. You can remove it any time.','Kason, the owner, now has a rainbow MOD / OWNER tag over his name.']],
   ['5.21','Dec 16, 2026','More craps bets, roulette helpers and a daily limit',['Craps: Buy 4 and Buy 10 pay true odds less 5%, and Lay 4 and Lay 10 win on a 7. At the 3D table they are under More bets. After a hit, Press doubles that bet with one tap, and Same bets puts last roll’s chips back down.','Roulette: save up to 4 bet layouts and put one down with a tap. Show hot and cold shades the numbers that came up more or less than usual in your last 100 spins (just for fun, every spin is still random).','Grand Wheel: every 5th timed spin is a Super Spin that multiplies the prize 2x to 5x.','Menu → Daily loss limit: pick how many chips you can lose in a day. Lowering it works at once, raising it or turning it off takes 24 hours.','Classic FELT look settings now give you a look code to share, and you can paste a friend’s code to wear their look.']],
   ['5.20','Dec 16, 2026','Seven new casino games',['Open the Menu and tap More casino games: Casino War, Red Dog, Three Card Poker, Let It Ride, Ultimate Texas Hold’em, Pai Gow Poker and Pull Tabs.','Each one plays with chips from your bank and shows what every bet pays before you place it. The payouts are the real casino ones.','Three Card Poker, Let It Ride and Ultimate Hold’em tell you what most players would do with your hand, so you can learn as you play.']],
   ['5.19','Dec 16, 2026','New table rules and a Practice room',['Hosts of friends’ tables (Classic FELT) get new rules in table settings. Hold’em: bomb pots, antes only, a cap on bets, all-in or fold, the 7-2 game. Blackjack: Bust bonus side bet, resplit aces, a table progressive, up to 3 boxes. In-Between: the mercy rule now really works, plus double or nothing after a win, a rising ante and a Survival mode.','At showdown a short line now says why the winning hand won, poker tables show your SPR, and you can copy the last hand as text.','Hosts can leave a welcome note, add co-hosts and start table votes. Anyone can mute a player for themselves, keep private notes on players and see head-to-head records.','Practice in the Menu: a card-counting trainer, a who-wins quiz and an opening-hands chart. Free, no chips.','Table settings also have sound packs, card dealing speed, a size setting, an easy-read font, a left-handed layout and a pure black room. Press X at a table to hide your cards.']],

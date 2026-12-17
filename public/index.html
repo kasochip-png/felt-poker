@@ -1563,6 +1563,12 @@ html.lite .seat.hot::before{animation:none}
 .rlfav{display:inline-flex;align-items:center;gap:2px}
 .rlfavx{background:none;border:0;color:var(--dim);font-size:16px;cursor:pointer;padding:0 4px}
 .rlheatbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0;font-size:11.5px}
+
+/* MOD / OWNER tag over a moderator's name at the tables (Kason, Dec 17) */
+.modtag{display:block;width:max-content;max-width:100%;font:900 9.5px/1.2 Inter,system-ui,sans-serif;letter-spacing:.06em;font-style:normal;padding:1px 6px;margin:0 0 1px;border-radius:999px;background:rgba(8,10,16,.85);border:1px solid rgba(255,255,255,.25);
+  color:#fff;background-image:linear-gradient(90deg,#ff3b3b,#ff9a1f,#ffe14a,#3ddc84,#38b6ff,#7a5cff,#e04dff,#ff3b3b);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:modRb 3s linear infinite;text-shadow:none}
+@keyframes modRb{to{background-position:200% 0}}
+@media (prefers-reduced-motion:reduce){.modtag{animation:none}}
 /* ===== new casino games (games-ui.js) ===== */
 .m-ng .box{max-width:780px;padding:18px 20px 16px;background:radial-gradient(120% 70% at 50% 0%,#1b2638 0%,#0d1420 55%,#080c13 100%)}
 .ngtop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 30px 12px 0}
@@ -2162,7 +2168,7 @@ html.in3d .dock > .me{background:var(--lx-panel)!important;border:1px solid var(
 <body>
 <div id="app"></div>
 <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js","three/addons/":"/vendor/addons/"}}</script>
-<link rel="modulepreload" href="/casino.js?v=c0e3ecf0e8">
+<link rel="modulepreload" href="/casino.js?v=3c1f80efff">
 <link rel="modulepreload" href="/vendor/three.module.min.js">
 <link rel="modulepreload" href="/vendor/addons/environments/RoomEnvironment.js">
 <link rel="modulepreload" href="/vendor/addons/geometries/RoundedBoxGeometry.js">
@@ -5111,7 +5117,7 @@ function wantProfiles(ids){
   var again = function(){ profPending = false; var q = profQueue; profQueue = []; if(q.length) wantProfiles(q); };
   USER.profiles(ids).then(function(ps){
     var changed = false;
-    for(var id in ps){ if(!PROF[id] || PROF[id].name!==ps[id].name){ PROF[id]=ps[id]; changed=true; } }
+    for(var id in ps){ if(!PROF[id] || PROF[id].name!==ps[id].name || !!PROF[id].mod!==!!ps[id].mod){ PROF[id]=ps[id]; changed=true; } }
     if(changed) render();
     again();
   }).catch(function(){ setTimeout(again, 2000); });
@@ -6294,6 +6300,8 @@ function seatScreen(room, i){
 /* idea #54: private colour tags on other players, kept on this device only */
 var PTAGS = [['station','Calling station','#2f7fd1'],['maniac','Maniac','#d64545'],['nit','Nit','#6f7680'],['shark','Shark','#8a4fd6'],['fish','Fish','#22a06b']];
 function pTagOf(id){ var k = id && PREF.ptags && PREF.ptags[id]; return k ? PTAGS.filter(function(t){ return t[0]===k; })[0] || null : null; }
+// MOD / OWNER over a moderator's name (Kason, Dec 17); the server only marks a device signed in to a moderator account
+function modTagHTML(s){ return s && !s.bot && PROF[s.id] && PROF[s.id].mod ? '<i class="modtag">MOD / OWNER</i>' : ''; }
 function pTagHTML(s){ if(!s || s.bot || s.id===MY_ID) return ''; var t = pTagOf(s.id); return t ? '<i class="ptag" style="background:'+t[2]+'" title="Your private note">'+t[1]+'</i>' : ''; }
 document.addEventListener('change', function(e){
   var el = e.target; if(!el || !el.getAttribute || !el.hasAttribute('data-ptag')) return;
@@ -6488,7 +6496,7 @@ function pokerStage(room){
       if(mk.c) for(var mc=0; mc<2; mc++) h += card(null, {down:true, cls:mk.c, style:'--fx:'+((center.x-p.x)/100)+';--fy:'+((center.y-p.y)/100)+';--mr:'+(mc?150:-130)+'deg;'+mk.s});
     }
     h += '</div>';
-    h += '<div class="pod">'+(i2===chipLeader(room)?'<span class="crown" title="Chip leader">'+ICO.crown+'</span>':'')+avatar(s2, tellCls(s2))+'<div class="who"><div class="nm">'+(isMe?'You':esc(seatLabel(s2)))+'</div><div class="stk">'+fmt(s2.stack)+'</div></div>'+skillBadge(room, s2, i2);
+    h += '<div class="pod">'+(i2===chipLeader(room)?'<span class="crown" title="Chip leader">'+ICO.crown+'</span>':'')+avatar(s2, tellCls(s2))+'<div class="who">'+modTagHTML(s2)+'<div class="nm">'+(isMe?'You':esc(seatLabel(s2)))+'</div><div class="stk">'+fmt(s2.stack)+'</div></div>'+skillBadge(room, s2, i2);
     if(turn){ var te = turnElapsed(room), tot=turnTotal(room); if(!(s2.bot||s2.away)) h += '<div class="tbar"><i style="animation-duration:'+tot+'ms;animation-delay:'+Math.round(-te)+'ms"></i></div>'; }
     h += '</div>';
     if(isWin){ var wnA = R.winners.filter(function(w){ return w.seat===i2; }).reduce(function(a,w){ return a+(w.amount||0); }, 0), dl8 = anim('delta-'+room.code+'-'+handNo+'-'+i2, 'a-delta', 700, 2000); if(dl8.c && wnA>0) h += '<div class="delta'+dl8.c+'" style="'+dl8.s+'">+'+fmt(wnA)+'</div>'; }
@@ -6653,7 +6661,7 @@ function bjStage(room){
       });
       h += '</div>';
     }
-    h += '<div class="pod">'+avatar(s)+'<div class="who"><div class="nm">'+(isMe?'You':esc(seatLabel(s)))+'</div>'+pTagHTML(s)+'<div class="stk">'+fmt(s.stack)+'</div></div>'+skillBadge(room, s, i);
+    h += '<div class="pod">'+avatar(s)+'<div class="who">'+modTagHTML(s)+'<div class="nm">'+(isMe?'You':esc(seatLabel(s)))+'</div>'+pTagHTML(s)+'<div class="stk">'+fmt(s.stack)+'</div></div>'+skillBadge(room, s, i);
     if(turn && !(s.bot||s.away)){ var te=turnElapsed(room), tot=(room.settings.turnSeconds||30)*1000; h += '<div class="tbar"><i style="animation-duration:'+tot+'ms;animation-delay:'+Math.round(-te)+'ms"></i></div>'; }
     h += '</div>';
     var tag = seatTag(room, s, i); if(tag) h += '<div class="tag">'+esc(tag)+'</div>';
@@ -7041,7 +7049,7 @@ function ibStage(room){
     var turn = ib && ib.seat===i && room.phase==='turn', won = ib && ib.seat===i && room.phase==='reveal' && (ib.outcome==='win'||ib.outcome==='jackpot');
     h += '<div data-si="'+i+'" class="seat'+(turn?' turn':'')+(won?' win':'')+(s.sittingOut?' out':'')+'" style="left:'+p.x+'%;top:'+p.y+'%">';
     h += seatBubbles(room, s, i);
-    h += '<div class="pod">'+avatar(s)+'<div class="who"><div class="nm">'+(i===me?'You':esc(seatLabel(s)))+'</div>'+pTagHTML(s)+'<div class="stk">'+fmt(s.stack)+'</div></div>'+skillBadge(room, s, i);
+    h += '<div class="pod">'+avatar(s)+'<div class="who">'+modTagHTML(s)+'<div class="nm">'+(i===me?'You':esc(seatLabel(s)))+'</div>'+pTagHTML(s)+'<div class="stk">'+fmt(s.stack)+'</div></div>'+skillBadge(room, s, i);
     if(turn && !(s.bot||s.away)){ var te=turnElapsed(room), tot=(room.settings.turnSeconds||30)*1000; h += '<div class="tbar"><i style="animation-duration:'+tot+'ms;animation-delay:'+Math.round(-te)+'ms"></i></div>'; }
     h += '</div>';
     var tag = seatTag(room, s, i); if(tag) h += '<div class="tag">'+esc(tag)+'</div>';
@@ -7130,7 +7138,7 @@ function renderSide(room){
     h += '<div class="plist">';
     seated.forEach(function(o){
       var s=o.s, net=s.stack-s.buyIn, here = s.bot || isPresent(s.id);
-      h += '<div class="p'+(s.id===MY_ID?' you':'')+'">'+avatar(s)+'<div class="info"><div class="nm">'+esc(seatLabel(s))+(s.id===MY_ID?' (you)':'')+(room.hostId===s.id&&!s.bot?' · host':(room.cohosts||[]).indexOf(s.id)>=0&&!isComp(room)?' · co-host':'')+'</div><div class="sub">'+(s.bot&&FE.proOf(s)?'Signature pro':s.bot?({beginner:'Beginner',regular:'Regular',expert:'Expert'}[FE.skillOf(room,s)])+' · '+(FE.BOT_STYLES.filter(function(x){return x.key===s.style;})[0]||{label:'Bot'}).label.toLowerCase()+' bot':(here?'Here now':'Away'))+' · '+fmt(s.stack)+' chips · won '+s.stats.won+'/'+s.stats.hands+'</div></div>';
+      h += '<div class="p'+(s.id===MY_ID?' you':'')+'">'+avatar(s)+'<div class="info">'+modTagHTML(s)+'<div class="nm">'+esc(seatLabel(s))+(s.id===MY_ID?' (you)':'')+(room.hostId===s.id&&!s.bot?' · host':(room.cohosts||[]).indexOf(s.id)>=0&&!isComp(room)?' · co-host':'')+'</div><div class="sub">'+(s.bot&&FE.proOf(s)?'Signature pro':s.bot?({beginner:'Beginner',regular:'Regular',expert:'Expert'}[FE.skillOf(room,s)])+' · '+(FE.BOT_STYLES.filter(function(x){return x.key===s.style;})[0]||{label:'Bot'}).label.toLowerCase()+' bot':(here?'Here now':'Away'))+' · '+fmt(s.stack)+' chips · won '+s.stats.won+'/'+s.stats.hands+'</div></div>';
       if(!s.bot && s.id!==MY_ID && room.game==='poker') h += rivalLine(s.id);
       if(!s.bot && s.id!==MY_ID){ var pt = pTagOf(s.id); h += '<select class="ptagsel" data-ptag="'+esc(s.id)+'" title="Private note, only you see it"><option value="">Note…</option>'+PTAGS.map(function(t){ return '<option value="'+t[0]+'"'+(pt&&pt[0]===t[0]?' selected':'')+'>'+t[1]+'</option>'; }).join('')+'</select>'; }
       if(!s.bot && s.id!==MY_ID && room.hostId===MY_ID && !isComp(room)) h += '<button class="ibtn mutebtn" data-a="cohost" data-id="'+esc(s.id)+'" title="Co-hosts can change settings and manage bots">'+((room.cohosts||[]).indexOf(s.id)>=0?'Remove co-host':'Make co-host')+'</button>';
@@ -8043,7 +8051,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('/casino.js?v=c0e3ecf0e8').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('/casino.js?v=3c1f80efff').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -8058,7 +8066,7 @@ function room3d(room){
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
     try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: !czLite(), onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=c0e3ecf0e8').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=3c1f80efff').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 // Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
 function room3dLive(room){
@@ -8199,7 +8207,10 @@ function czMeetPaint(){
   if(!MEET.id){ el.className = 'czmeet'; el.innerHTML = ''; return; }
   var h = '<b>'+esc(MEET.name)+'</b>';
   if(MEET.open==='say') h += MEET_SAYS.map(function(x){ return '<button data-meet="say" data-v="'+x[0]+'">'+esc(x[1])+'</button>'; }).join('')+'<button class="ghost" data-meet="back">Back</button>';
-  else if(MEET.open==='give') h += [100,1000,10000,50000].map(function(v){ return '<button data-meet="give" data-v="'+v+'"'+(v>cBank()?' disabled':'')+'>'+fmt(v)+'</button>'; }).join('')+'<button class="ghost" data-meet="back">Back</button>';
+  else if(MEET.open==='give'){ var own = CP.me && CP.me.admin;   // the owner gives any amount, no daily cap (server checks it too)
+    h += (own ? [10000,100000,1000000] : [100,1000,10000,50000]).map(function(v){ return '<button data-meet="give" data-v="'+v+'"'+(v>cBank()?' disabled':'')+'>'+fmt(v)+'</button>'; }).join('')+
+      (own ? '<input id="meetAmt" type="number" min="10" step="1" inputmode="numeric" placeholder="Any amount" style="width:110px;padding:6px 8px;border-radius:8px;border:1px solid #3a3f48;background:#1b1e24;color:#fff;font:600 13px Inter,system-ui"><button data-meet="givec">Give</button>' : '')+
+      '<button class="ghost" data-meet="back">Back</button>'; }
   else h += '<button data-meet="wave">Wave</button><button data-meet="sayo">Say…</button><button data-meet="giveo">Give chips</button>'+funMeetBtn();
   el.innerHTML = h; el.className = 'czmeet on';
 }
@@ -8207,6 +8218,7 @@ document.addEventListener('click', function(e){
   var b = e.target.closest && e.target.closest('[data-meet]'); if(!b || !MEET.id) return;
   var k = b.getAttribute('data-meet'), v = b.getAttribute('data-v');
   if(k==='sayo'){ MEET.open='say'; czMeetPaint(); return; } if(k==='giveo'){ MEET.open='give'; czMeetPaint(); return; } if(k==='back'){ MEET.open=null; czMeetPaint(); return; }
+  if(k==='givec'){ var ai = $('meetAmt'); v = ai ? String(Math.round(+ai.value||0)) : '0'; if(!(+v >= 10)){ toast('Type how many chips to give.'); return; } if(+v > cBank()){ toast('Not enough chips in your bank.'); return; } k = 'give'; }
   if(MEET.busy) return; MEET.busy = true;
   var arg = k==='wave' ? {kind:'wave', to:MEET.id} : k==='say' ? {kind:'say', say:v, to:MEET.id} : {kind:'give', to:MEET.id, amount:+v};
   cCall('lobby.act', arg).then(function(r){ MEET.busy=false; MEET.open=null; czMeetPaint(); if(k==='give'){ sound('chips'); toast('You gave '+MEET.name+' '+fmt(+v)+' chips'); if(r && r.bank!=null && CP.me){ CP.me.player.bank = r.bank; czTop(); } } })
@@ -8217,11 +8229,11 @@ function czMe(force){
   var C = window.FELT_CASINO; if(!C || !CZ.ready) return;
   var look = CZ.sheet==='shop' && CZ.preview ? CZ.preview : (CP.me && CP.me.look) || (window.FELT_SHOP ? FELT_SHOP.defaultLook(MY_ID||'me') : null);
   var name = CP.me ? CP.me.player.name : ((USER && USER.name && USER.name()) || 'You');
-  var key = JSON.stringify(look)+'|'+name+'|'+C.theme;
+  var mod = !!(CP.me && CP.me.admin), key = JSON.stringify(look)+'|'+name+'|'+C.theme+'|'+mod;
   var G = CP.me && CP.me.gifts; if(C.setGifts) C.setGifts({opened: G ? G.opened : [], today: G ? !G.canOpen : true, live: !!(G && G.day>=0)});
   if(C.setTreasure) C.setTreasure(CP.me && CP.me.treasure);
   if(C.setWins && CP.me && CP.me.wins) C.setWins(CP.me.wins);
-  if(!force && key===CZ.meKey) return; CZ.meKey = key; C.setMe(look, name);
+  if(!force && key===CZ.meKey) return; CZ.meKey = key; C.setMe(look, name, mod);
 }
 // live tables: real players sitting at competitive tables right now, and private rooms
 function czPoll(now){
@@ -8588,7 +8600,7 @@ function czMenuHTML(){
   h += lxRow('data-c="train"', ICO.cards, 'Practice', 'Card counting, who wins, opening chart · free');
   h += lxRow('data-cz="classic"', ICO.cards, 'Classic FELT', 'Casual tables with free chips and room codes');
   h += lxRow('data-fb="open"', ICO.book, 'Report a bug or suggest a change', 'Add a screenshot so we can see it');
-  h += lxRow('data-mail="open"', MAIL_ICO, 'If FELT moves, email me', (typeof mailJoined==='function' && mailJoined()) ? 'You’re on the list · tap to remove your email' : 'Get the new link if FELT gets blocked');
+  h += lxRow('data-mail="open"', MAIL_ICO, 'If FELT moves, email me', (typeof mailWants==='function' && !mailWants()) ? 'You’re on the list · tap to remove your email' : 'Free 10,000 to 25,000 chips for adding your email');
   h += '</div>';
   h += '<div class="lx-list">'+(CP.me ? lxRow('data-cz="logout"', ICO.lock, 'Sign out', null, '', 'lx-quiet') : lxRow('data-cz="signin"', ICO.lock, 'Sign in', 'Save your chips'))+'</div>';
   h += '<div class="lx-foot">Chips only · never real money</div>';
@@ -9213,8 +9225,9 @@ function whatsNewHTML(){
 /* ---------- update log ("update book") ---------- */
 // 5.0 lands with the Grand Update at midnight CT (06:00 UTC, Monday Dec 14); before that the log still shows 4.11
 var CZ_V5 = Date.now() >= Date.parse('2026-12-14T06:00:00Z') || /[?&]v5=1/.test(location.search);
-var CZ_VER = CZ_V5 ? '5.21' : '4.11';
+var CZ_VER = CZ_V5 ? '5.22' : '4.11';
 var CZ_UPDATES = [
+  ['5.22','Dec 17, 2026','Free chips for your email, and a tag for the owner',['Add your email (Menu → If FELT moves, email me) and get 10,000 to 25,000 free chips, one time per account. Already on the list? Your chips are added the next time you sign in.','The email is only used to send you the new link if FELT gets blocked or moves. You can remove it any time.','Kason, the owner, now has a rainbow MOD / OWNER tag over his name.']],
   ['5.21','Dec 16, 2026','More craps bets, roulette helpers and a daily limit',['Craps: Buy 4 and Buy 10 pay true odds less 5%, and Lay 4 and Lay 10 win on a 7. At the 3D table they are under More bets. After a hit, Press doubles that bet with one tap, and Same bets puts last roll’s chips back down.','Roulette: save up to 4 bet layouts and put one down with a tap. Show hot and cold shades the numbers that came up more or less than usual in your last 100 spins (just for fun, every spin is still random).','Grand Wheel: every 5th timed spin is a Super Spin that multiplies the prize 2x to 5x.','Menu → Daily loss limit: pick how many chips you can lose in a day. Lowering it works at once, raising it or turning it off takes 24 hours.','Classic FELT look settings now give you a look code to share, and you can paste a friend’s code to wear their look.']],
   ['5.20','Dec 16, 2026','Seven new casino games',['Open the Menu and tap More casino games: Casino War, Red Dog, Three Card Poker, Let It Ride, Ultimate Texas Hold’em, Pai Gow Poker and Pull Tabs.','Each one plays with chips from your bank and shows what every bet pays before you place it. The payouts are the real casino ones.','Three Card Poker, Let It Ride and Ultimate Hold’em tell you what most players would do with your hand, so you can learn as you play.']],
   ['5.19','Dec 16, 2026','New table rules and a Practice room',['Hosts of friends’ tables (Classic FELT) get new rules in table settings. Hold’em: bomb pots, antes only, a cap on bets, all-in or fold, the 7-2 game. Blackjack: Bust bonus side bet, resplit aces, a table progressive, up to 3 boxes. In-Between: the mercy rule now really works, plus double or nothing after a win, a rising ante and a Survival mode.','At showdown a short line now says why the winning hand won, poker tables show your SPR, and you can copy the last hand as text.','Hosts can leave a welcome note, add co-hosts and start table votes. Anyone can mute a player for themselves, keep private notes on players and see head-to-head records.','Practice in the Menu: a card-counting trainer, a who-wins quiz and an opening-hands chart. Free, no chips.','Table settings also have sound packs, card dealing speed, a size setting, an easy-read font, a left-handed layout and a pure black room. Press X at a table to hide your cards.']],
@@ -11312,8 +11325,13 @@ if(document.readyState === 'loading') document.addEventListener('DOMContentLoade
    If FELT gets blocked (school networks) or moves to a new address, players who left an email get the new link.
    While the reminder runs (server felt.mailpush.until): a card pops up at most twice a day (closing it hides it for that visit)
    and a "Get the new link" button stays on screen. Anyone already on the list is never asked again.
-   Menu → "If FELT moves, email me" stays after the reminder ends. */
-var MAIL = { open: false, view: 'join', busy: false, msg: '', until: 0, off: 0, pop: false, email: '' };
+   Menu → "If FELT moves, email me" stays after the reminder ends.
+   Dec 17 (Kason): pushed again with a one-time reward of 10,000 to 25,000 chips for signed-in players, paid by the server
+   (mail.add for new sign-ups, mail.status for players who joined before). The pop-up counters start over (…2 keys). */
+var MAIL = { open: false, view: 'join', busy: false, msg: '', until: 0, off: 0, pop: false, email: '', chk: null, bonus: 0, got: 0, taken: false };
+function mailMe(){ return typeof CP !== 'undefined' && CP.me && CP.me.player ? CP.me.player.id : null; }
+// does this player still have something to gain from the card? signed in: until the server says the reward is paid; guests: until they join
+function mailWants(){ var id = mailMe(); if(id) return MAIL.chk === id && !MAIL.bonus; return !mailJoined(); }
 var MAIL_ICO = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';
 function mailLS(k, v){ try{ if(v === undefined) return localStorage.getItem(k); if(v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); }catch(e){ return null; } }
 function mailSS(k, v){ try{ if(v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); }catch(e){ return null; } }
@@ -11327,8 +11345,8 @@ function mailInGame(){
 function mailName(){ return typeof CP !== 'undefined' && CP.me && CP.me.player ? CP.me.player.name : ''; }
 function mailPaint(){
   // the reminder button, next to Feedback, while the reminder runs and this player isn't on the list
-  var b = document.getElementById('mailBtn'), showB = mailPushOn() && !mailJoined() && mailInGame() && !MAIL.open;
-  if(showB && !b){ b = document.createElement('button'); b.id = 'mailBtn'; b.setAttribute('data-mail', 'open'); b.innerHTML = MAIL_ICO + '<span>Get the new link</span>'; b.title = 'If FELT gets blocked or moves, we’ll email you the new link'; document.body.appendChild(b); }
+  var b = document.getElementById('mailBtn'), showB = mailPushOn() && mailWants() && mailInGame() && !MAIL.open;
+  if(showB && !b){ b = document.createElement('button'); b.id = 'mailBtn'; b.setAttribute('data-mail', 'open'); b.innerHTML = MAIL_ICO + '<span>Free chips: add your email</span>'; b.title = 'Add your email once and get 10,000 to 25,000 free chips'; document.body.appendChild(b); }
   if(!showB && b) b.remove();
   var el = document.getElementById('mailCard');
   if(!MAIL.open){ if(el) el.remove(); return; }
@@ -11337,7 +11355,12 @@ function mailPaint(){
   var ev = keepE ? keepE.value : MAIL.email, nv = keepN ? keepN.value : '';
   var me = mailName(), h = '<div class="mail-in"><button class="mail-x" data-mail="x" aria-label="Close">×</button>';
   if(MAIL.view === 'done'){
-    h += '<div class="mail-kick">You’re on the list</div><h3>We’ll find you.</h3>'+
+    h += '<div class="mail-kick">You’re on the list</div>'+
+      (MAIL.got ? '<div class="mail-won">+'+fmtMail(MAIL.got)+' chips</div><h3>Added to your bank. Thanks for joining!</h3>' :
+       MAIL.taken ? '<h3>We’ll find you.</h3><p class="mail-why">That email already got its chips on another account, so no chips this time.</p>' :
+       MAIL.bonus > 0 ? '<h3>We’ll find you.</h3><p class="mail-why">You already got your <b>'+fmtMail(MAIL.bonus)+' chips</b> for joining.</p>' :
+       false ? '<h3>We’ll find you.</h3><p class="mail-why">That email already got its chips on another account, so no chips this time.</p>' :
+       !mailMe() ? '<h3>We’ll find you.</h3><p class="mail-why">Sign in to the casino and add your email there to get <b>10,000 to 25,000 free chips</b>.</p>' : '<h3>We’ll find you.</h3>')+
       '<p>If FELT gets blocked or moves, the new link goes to '+(/@/.test(MAIL.email) ? '<b>'+esc(MAIL.email)+'</b>' : 'the email you gave us')+'. That’s the only email you’ll get from us.</p>'+
       '<button class="mail-go" data-mail="x">Back to the game</button>'+
       '<button class="mail-link" data-mail="rm">Remove my email</button>';
@@ -11352,13 +11375,14 @@ function mailPaint(){
     h += '<div class="mail-kick">Removed</div><h3>You’re off the list.</h3><p>If that email was on it, it’s gone now. You can sign up again any time from the menu.</p>'+
       '<button class="mail-go" data-mail="x">Back to the game</button>';
   } else {
-    h += '<div class="mail-kick">Optional · takes 5 seconds</div><h3>If FELT gets blocked, how do we find you?</h3>'+
+    h += '<div class="mail-kick">Free chips · takes 5 seconds</div><h3>Add your email, get 10,000 to 25,000 free chips</h3>'+
+      '<div class="mail-prize">'+(me ? 'One time per account. The chips go straight into your bank.' : 'Sign in to the casino first: the chips go to your account (one time per account).')+'</div>'+
       '<p class="mail-why">If FELT gets blocked or moves, we’ll email you the new link. <b>That’s all we’ll use it for.</b></p>'+
       '<input id="mailEmail" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="Your email">'+
       '<div class="mail-tip">Use a personal email (like Gmail). School email often blocks outside mail, and it’s the one that would be blocked too.</div>'+
       (me ? '' : '<input id="mailName" maxlength="20" autocomplete="nickname" placeholder="Your name in FELT (optional)">')+
       (MAIL.msg ? '<div class="mail-msg">'+esc(MAIL.msg)+'</div>' : '')+
-      '<button class="mail-go" data-mail="send"'+(MAIL.busy?' disabled':'')+'>'+(MAIL.busy?'Saving…':'Email me the new link')+'</button>'+
+      '<button class="mail-go" data-mail="send"'+(MAIL.busy?' disabled':'')+'>'+(MAIL.busy?'Saving…':(me?'Add my email and get my chips':'Email me the new link'))+'</button>'+
       '<div class="mail-row"><button class="mail-link" data-mail="x">Not now</button><button class="mail-link" data-mail="rm">Remove my email</button></div>'+
       '<div class="mail-fine">You never need this to play. We don’t show your email to other players or share it, and you can remove it any time (Menu → If FELT moves, email me).</div>';
   }
@@ -11366,44 +11390,51 @@ function mailPaint(){
   var e2 = document.getElementById('mailEmail'); if(e2) e2.value = ev || '';
   var n2 = document.getElementById('mailName'); if(n2) n2.value = nv || '';
 }
+function fmtMail(n){ return Number(n||0).toLocaleString('en-US'); }
 function mailOpen(view, popped){
-  MAIL.open = true; MAIL.view = view || (mailJoined() ? 'done' : 'join'); MAIL.msg = ''; MAIL.pop = !!popped;
+  MAIL.open = true; MAIL.view = view || (mailWants() ? 'join' : 'done'); if(MAIL.view === 'join') MAIL.got = 0; MAIL.msg = ''; MAIL.pop = !!popped;
   if(!MAIL.email) MAIL.email = mailLS('felt.mail.on') || '';
   if(typeof CZ !== 'undefined' && CZ.sheet === 'menu'){ CZ.sheet = null; if(typeof czRender === 'function') czRender(); }
   mailPaint(); setTimeout(function(){ var t = document.getElementById('mailEmail'); if(t && !popped) t.focus(); }, 30);
 }
 function mailClose(){
-  if(MAIL.open && MAIL.pop && !mailJoined()) mailSS('felt.mail.x', '1');   // closed the pop-up: not again this visit
+  if(MAIL.open && MAIL.pop && mailWants()) mailSS('felt.mail.x2', '1');   // closed the pop-up: not again this visit
   MAIL.open = false; MAIL.msg = ''; mailPaint();
 }
 function mailSend(remove){
   var e = document.getElementById('mailEmail'), email = e ? e.value.trim() : '', n = document.getElementById('mailName');
   if(!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)){ MAIL.msg = remove ? 'Type the email you signed up with.' : 'Type your email address first.'; mailPaint(); return; }
   MAIL.busy = true; MAIL.msg = ''; MAIL.email = email; mailPaint();
-  cCall(remove ? 'mail.remove' : 'mail.add', { email: email, name: n ? n.value.trim() : '' }).then(function(){
-    MAIL.busy = false;
+  cCall(remove ? 'mail.remove' : 'mail.add', { email: email, name: n ? n.value.trim() : '' }).then(function(r){
+    MAIL.busy = false; r = r || {};
     if(remove){ if((mailLS('felt.mail.on')||'').toLowerCase() === email.toLowerCase()) mailLS('felt.mail.on', null); MAIL.view = 'rmdone'; }
-    else { mailLS('felt.mail.on', email); MAIL.view = 'done'; if(typeof sound === 'function') sound('chip'); }
+    else { mailLS('felt.mail.on', email); MAIL.view = 'done'; MAIL.got = r.got || 0; MAIL.taken = !!r.taken; if(r.bonus) MAIL.bonus = r.bonus; else if(r.signedIn) MAIL.bonus = MAIL.bonus || (r.taken ? -1 : 0);
+      if(typeof sound === 'function') sound(MAIL.got ? 'chips' : 'chip'); if(MAIL.got && window.FELT_CASINO && FELT_CASINO.coinShower) try{ FELT_CASINO.coinShower(); }catch(e){} }
     mailPaint();
   }).catch(function(er){ MAIL.busy = false; MAIL.msg = (er && er.message) || 'Could not save that. Try again.'; mailPaint(); });
 }
 // the pop-up: at most twice a day, at least 4 hours apart, never mid-sheet, never once closed this visit, never for someone on the list
 function mailMaybePop(){
-  if(MAIL.open || !mailPushOn() || mailJoined() || mailSS('felt.mail.x') || !mailInGame()) return;
+  if(MAIL.open || !mailPushOn() || !mailWants() || mailSS('felt.mail.x2') || !mailInGame()) return;
   if(navigator.webdriver && !/[?&]mail=1/.test(location.search)) return;   // automated tests opt in
   if((typeof CZ !== 'undefined' && CZ.sheet) || (typeof CP !== 'undefined' && CP.modal)) return; if(document.getElementById('fbPanel') || document.getElementById('czBig')) return;
-  var day = new Date().toDateString(), log = {}; try{ log = JSON.parse(mailLS('felt.mail.pop') || '{}'); }catch(e){}
+  var day = new Date().toDateString(), log = {}; try{ log = JSON.parse(mailLS('felt.mail.pop2') || '{}'); }catch(e){}
   if(log.d !== day) log = { d: day, n: 0, t: 0 };
   if(log.n >= 2 || Date.now() - (log.t || 0) < 4 * 3600e3) return;
-  log.n++; log.t = Date.now(); mailLS('felt.mail.pop', JSON.stringify(log));
+  log.n++; log.t = Date.now(); mailLS('felt.mail.pop2', JSON.stringify(log));
   mailOpen('join', true);
 }
 if(window.FELT_NET){
   window.FELT_NET.on('felt.mailpush', function(m){ if(!m) return; MAIL.until = +m.until || 0; MAIL.off = (+m.now || Date.now()) - Date.now(); mailPaint(); });
 }
-// a signed-in player who joined on another device: don't ask again here
-function mailCheck(){ if(typeof CP === 'undefined' || !CP.me || mailJoined() || mailCheck.done === CP.me.player.id) return; mailCheck.done = CP.me.player.id;
-  cCall('mail.status').then(function(r){ if(r && r.on){ mailLS('felt.mail.on', mailLS('felt.mail.on') || '1'); if(MAIL.open && MAIL.view === 'join'){ MAIL.open = false; } mailPaint(); } }).catch(function(){}); }
+// signed in: ask the server once whether this account is on the list and got its chips. Joined before the reward
+// (or on another device)? The server pays the chips now and we show it.
+function mailCheck(){ var id = mailMe(); if(!id || mailCheck.done === id) return; mailCheck.done = id;
+  cCall('mail.status').then(function(r){ if(!r || mailMe() !== id) return; MAIL.chk = id; MAIL.bonus = r.bonus || 0;
+    if(r.on) mailLS('felt.mail.on', mailLS('felt.mail.on') || '1');
+    if(r.got){ MAIL.got = r.got; MAIL.taken = false; MAIL.open = true; MAIL.view = 'done'; MAIL.pop = false; if(typeof sound === 'function') sound('chips'); }
+    else if(r.on && MAIL.open && MAIL.view === 'join') MAIL.open = false;
+    mailPaint(); }).catch(function(){ mailCheck.done = null; }); }
 setInterval(function(){ mailCheck(); mailPaint(); }, 3000);
 setTimeout(function tick(){ mailMaybePop(); setTimeout(tick, 15000); }, 25000);   // first look 25 s after load, then every 15 s
 document.addEventListener('click', function(e){
@@ -11413,7 +11444,7 @@ document.addEventListener('click', function(e){
   if(a === 'open'){ mailOpen(); return; }
   if(a === 'x'){ mailClose(); return; }
   if(a === 'rm'){ MAIL.view = 'rm'; MAIL.msg = ''; mailPaint(); return; }
-  if(a === 'back'){ MAIL.view = mailJoined() ? 'done' : 'join'; MAIL.msg = ''; mailPaint(); return; }
+  if(a === 'back'){ MAIL.view = mailJoined() && !mailWants() ? 'done' : 'join'; MAIL.msg = ''; mailPaint(); return; }
   if(a === 'send'){ mailSend(false); return; }
   if(a === 'rmsend'){ mailSend(true); return; }
 }, true);
@@ -11428,6 +11459,8 @@ document.addEventListener('keydown', function(e){ var p = document.getElementByI
   '#mailCard .mail-kick{color:#e9bd55;font:800 11px Inter,system-ui;letter-spacing:.08em;text-transform:uppercase;margin-bottom:4px}'+
   '#mailCard h3{margin:0 0 8px;font:700 19px/1.25 Inter,system-ui;color:#fff;padding-right:18px}#mailCard p{margin:0 0 10px;color:#d8d8d8}#mailCard .mail-why b{color:#ffe7a8}'+
   '#mailCard input{width:100%;box-sizing:border-box;margin:0 0 8px;padding:10px 11px;border-radius:9px;border:1px solid #3a3f48;background:#1b1e24;color:#fff;font:15px Inter,system-ui}#mailCard input:focus{outline:none;border-color:#e9bd55}'+
+  '#mailCard .mail-prize{margin:0 0 10px;padding:8px 10px;border-radius:9px;background:rgba(233,189,85,.14);border:1px solid rgba(233,189,85,.45);color:#ffe7a8;font:700 13px/1.35 Inter,system-ui}'+
+  '#mailCard .mail-won{font:900 34px/1.1 Inter,system-ui;color:#ffd34a;text-shadow:0 0 18px rgba(255,211,74,.5);margin:2px 0 6px}'+
   '#mailCard .mail-tip{font-size:12px;color:#b9b9b9;margin:-2px 0 10px}'+
   '#mailCard .mail-msg{color:#ff9b9b;font-size:12.5px;margin:0 0 8px}'+
   '#mailCard .mail-go{width:100%;padding:11px;border-radius:9px;border:0;background:#e9bd55;color:#1a1408;font:800 15px Inter,system-ui;cursor:pointer}#mailCard .mail-go[disabled]{opacity:.6}'+
@@ -11436,6 +11469,7 @@ document.addEventListener('keydown', function(e){ var p = document.getElementByI
   '@media (max-width:520px){#mailCard{left:12px;right:12px;bottom:12px;width:auto}#mailBtn{left:auto;right:12px;bottom:12px}}';
   document.head.appendChild(s); })();
 window.__feltMail = { get s(){ return MAIL; }, open: function(v){ mailOpen(v); }, close: function(){ mailClose(); }, pop: function(){ mailMaybePop(); } };   // test hook
+window.__feltOwnerT = { get CP(){ return CP; }, get PROF(){ return PROF; }, get MEET(){ return MEET; }, meetPaint: function(){ czMeetPaint(); }, modTagHTML: function(s){ return modTagHTML(s); } };   // test hook (5.22)
 /* ---------- boot ---------- */
 window.addEventListener('hashchange', function(){ var c=parseHash(); if(c && DB && c!==L.code) enterRoom(c); else if(!c && L.screen==='room' && L.code && !/#/.test(location.hash||'')) goLanding(); });
 async function boot(){

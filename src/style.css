@@ -1547,3 +1547,8 @@ html.lite .seat.hot::before{animation:none}
 
 /* Hold'em cards are real 3D cards on the felt: the flat board and seat cards step aside */
 html.cards3d #stage .board, html.cards3d #stage .seat .hole{visibility:hidden}
+/* MOD / OWNER tag over a moderator's name at the tables (Kason, Dec 17) */
+.modtag{display:block;width:max-content;max-width:100%;font:900 9.5px/1.2 Inter,system-ui,sans-serif;letter-spacing:.06em;font-style:normal;padding:1px 6px;margin:0 0 1px;border-radius:999px;background:rgba(8,10,16,.85);border:1px solid rgba(255,255,255,.25);
+  color:#fff;background-image:linear-gradient(90deg,#ff3b3b,#ff9a1f,#ffe14a,#3ddc84,#38b6ff,#7a5cff,#e04dff,#ff3b3b);background-size:200% 100%;-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;animation:modRb 3s linear infinite;text-shadow:none}
+@keyframes modRb{to{background-position:200% 0}}
+@media (prefers-reduced-motion:reduce){.modtag{animation:none}}

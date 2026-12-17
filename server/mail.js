@@ -4,7 +4,12 @@
 // Moderators export it from the Moderator panel; with ADMIN_KEY set on the server it is also at /signups.csv?key=ADMIN_KEY.
 const MAX_LIST = 20000;
 // the in-game reminder (pop-up up to twice a day + a button) runs until this time; MAIL_PUSH_UNTIL (ISO date or 'off') overrides
-const PUSH_UNTIL = process.env.MAIL_PUSH_UNTIL === 'off' ? 0 : Date.parse(process.env.MAIL_PUSH_UNTIL || '2026-12-19T05:00:00Z');   // Dec 18, 11 PM Central
+// (pushed again with the chip reward on Dec 17: now runs to Dec 21, 11 PM Central)
+const PUSH_UNTIL = process.env.MAIL_PUSH_UNTIL === 'off' ? 0 : Date.parse(process.env.MAIL_PUSH_UNTIL || '2026-12-22T05:00:00Z');   // Dec 21, 11 PM Central
+// one-time reward for being on the list (Kason, Dec 17): 10,000 to 25,000 chips (in steps of 500), once per account and
+// once per email address, paid by the server. Players who joined before the reward get it the next time they sign in.
+const BONUS_MIN = 10000, BONUS_MAX = 25000, BONUS_STEP = 500;
+const bonusRoll = () => BONUS_MIN + BONUS_STEP * Math.floor(Math.random() * ((BONUS_MAX - BONUS_MIN) / BONUS_STEP + 1));
 
 const cleanEmail = e => String(e || '').trim().slice(0, 120);
 const keyOf = e => cleanEmail(e).toLowerCase();
@@ -17,7 +22,29 @@ function toCsv(list) {
   return 'email,name,signed_up\n' + list.map(x => [x.email, x.name || '', new Date(x.at).toISOString()].map(cell).join(',')).join('\n') + (list.length ? '\n' : '');
 }
 
-module.exports = function mail({ store, isAdmin, ready }) {
+module.exports = function mail({ store, isAdmin, ready, withP, io }) {
+  const lock = withP || ((id, fn) => fn());
+  let kvChain = Promise.resolve();   // the email → account map is one stored value: change it one at a time
+  const kvOnce = fn => (kvChain = kvChain.then(fn, fn));
+  // pay the reward once. Returns { got } when paid now, { had } when this account already got it, { taken } when another
+  // account already got the reward for this email, or null when the account is gone.
+  const grant = (pid, key) => lock(pid, async () => {
+    const p = await store.get(pid); if (!p) return null;
+    const had = (p.stats || {}).mailBonus; if (had) return { had };
+    if (key) {
+      const r = await kvOnce(async () => {
+        const used = (await store.kvGet('mail_bonus_keys')) || {};
+        if (used[key] && used[key] !== pid) return 'taken';
+        used[key] = pid; await store.kvSet('mail_bonus_keys', used); return 'ok';
+      });
+      if (r === 'taken') return { taken: true };
+    }
+    const amt = bonusRoll(), bank = await store.add(pid, amt); if (bank == null) return null;
+    await store.stat(pid, { mailBonus: amt });
+    console.log('MAIL BONUS', amt);
+    if (io) io.to('p:' + pid).emit('comp.bank', { bank, note: '+' + amt.toLocaleString('en-US') + ' chips for joining the email list!' });
+    return { got: amt, bank };
+  });
   const busy = new Map();   // per player / address: recent list actions, to stop spam
   const tooMany = k => {
     const t = Date.now(), recent = (busy.get(k) || []).filter(x => t - x < 3600e3);
@@ -33,8 +60,10 @@ module.exports = function mail({ store, isAdmin, ready }) {
 
     // is this signed-in player already on the list? (so they are not asked again on a new device)
     on('mail.status', async (m, cb) => {
-      const p = socket.pid ? await store.get(socket.pid) : null;
-      cb && cb({ ok: true, on: !!(p && p.stats && p.stats.mailOn), until: PUSH_UNTIL, now: Date.now() });
+      const p = socket.pid ? await store.get(socket.pid) : null, on = !!(p && p.stats && p.stats.mailOn);
+      // joined before the reward existed: pay it now
+      const g = on ? await grant(p.id, null) : null;
+      cb && cb({ ok: true, on, bonus: g ? (g.got || g.had || 0) : ((p && p.stats && p.stats.mailBonus) || 0), got: (g && g.got) || 0, until: PUSH_UNTIL, now: Date.now(), min: BONUS_MIN, max: BONUS_MAX });
     });
     on('mail.add', async (m, cb) => {
       const email = cleanEmail(m.email);
@@ -46,7 +75,8 @@ module.exports = function mail({ store, isAdmin, ready }) {
       await store.mailAdd(keyOf(email), email, name, Date.now());
       if (p) await store.stat(p.id, { mailOn: 1 });
       console.log('MAIL LIST +1');   // never log the address itself
-      cb && cb({ ok: true, email });
+      const g = p ? await grant(p.id, keyOf(email)) : null;
+      cb && cb({ ok: true, email, got: (g && g.got) || 0, bonus: g ? (g.got || g.had || 0) : 0, taken: !!(g && g.taken), signedIn: !!p });
     });
     // anyone can take an address off the list; the answer is the same whether it was there or not
     on('mail.remove', async (m, cb) => {
@@ -66,7 +96,8 @@ module.exports = function mail({ store, isAdmin, ready }) {
       cb && cb({ ok: true, count: list.length, csv: toCsv(list) });
     });
   }
-  return { attach, csv: async () => toCsv(await store.mailAll()), PUSH_UNTIL };
+  return { attach, csv: async () => toCsv(await store.mailAll()), PUSH_UNTIL, grant };
 };
 module.exports.toCsv = toCsv;
 module.exports.EMAIL = EMAIL;
+module.exports.BONUS = { min: BONUS_MIN, max: BONUS_MAX, step: BONUS_STEP };
