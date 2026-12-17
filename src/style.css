@@ -1544,3 +1544,6 @@ html.lite .seat.hot::before{animation:none}
 .rlfav{display:inline-flex;align-items:center;gap:2px}
 .rlfavx{background:none;border:0;color:var(--dim);font-size:16px;cursor:pointer;padding:0 4px}
 .rlheatbar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:center;margin:6px 0;font-size:11.5px}
+
+/* Hold'em cards are real 3D cards on the felt: the flat board and seat cards step aside */
+html.cards3d #stage .board, html.cards3d #stage .seat .hole{visibility:hidden}
