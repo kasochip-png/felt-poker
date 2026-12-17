@@ -496,6 +496,23 @@ function ccLook(g, look, cc, H, top, bodyM) {
     g.userData.sleeve = tp === 3 ? null : tm; g.userData.longSleeve = tp === 2 || tp === 4;
   }
 }
+// MOD / OWNER: a rainbow badge that floats just above a moderator's name tag (Kason, Dec 17). It is a child of the
+// name tag, so it moves, hides and goes away with it; its scale undoes the tag's own scale.
+let modTex = null;
+function modBadgeTex() {
+  return modTex || (modTex = canvasTex(512, 104, (g, w, h) => {
+    const rb = g.createLinearGradient(20, 0, w - 20, 0); ['#ff3b3b', '#ff9a1f', '#ffe14a', '#3ddc84', '#38b6ff', '#7a5cff', '#e04dff'].forEach((c, i, a) => rb.addColorStop(i / (a.length - 1), c));
+    g.fillStyle = 'rgba(8,10,16,.9)'; g.beginPath(); g.roundRect(5, 5, w - 10, h - 10, 46); g.fill(); g.strokeStyle = rb; g.lineWidth = 7; g.stroke();
+    g.font = '900 56px Inter, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.shadowColor = 'rgba(255,255,255,.55)'; g.shadowBlur = 14; g.fillStyle = rb; g.fillText('MOD / OWNER', w / 2, h / 2 + 3);
+  }));
+}
+function addModBadge(tag) {
+  if (!tag || tag.userData.mod) return;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: modBadgeTex(), depthTest: false, toneMapped: false, transparent: true }));
+  const sx = tag.scale.x || 1, sy = tag.scale.y || 1, bw = 1.75, bh = bw * 104 / 512;
+  sp.scale.set(bw / sx, bh / sy, 1); sp.position.set(0, (sy / 2 + bh / 2 + 0.05) / sy, 0); sp.renderOrder = 6; sp.userData.keepMap = true;
+  tag.add(sp); tag.userData.mod = sp; return sp;
+}
 function nameTag(parent, text, x, y, z, col, sub) {
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagTex(text, col || '#3ddc84', sub), depthTest: false, toneMapped: false, transparent: true }));
   sp.scale.set(2.1, sub ? 0.62 : 0.46, 1); sp.position.set(x, y, z); sp.renderOrder = 5; parent.add(sp); return sp;
@@ -1822,7 +1839,7 @@ function setLive(data) {
   shadowDirty = 2;
   liveData = data || {};
   if (!scene) { pendingLive = liveData; return; }
-  if (liveGroup) { scene.remove(liveGroup); liveGroup.traverse(o => { if (o.material && o.material.map && o.isSprite) { o.material.map.dispose(); o.material.dispose(); } }); picks = picks.filter(p => !p.userData.live); }
+  if (liveGroup) { scene.remove(liveGroup); liveGroup.traverse(o => { if (o.material && o.material.map && o.isSprite && !o.userData.keepMap) { o.material.map.dispose(); o.material.dispose(); } }); picks = picks.filter(p => !p.userData.live); }
   liveGroup = new THREE.Group(); add(liveGroup); if (bd || SLF || rlFocusOn || crFocusOn) liveGroup.visible = false;
   const tables = (liveData.tables || []).filter(t => t.comp);
   // tables at high stakes (100/200 poker, 250 blackjack and up) sit in the High Limit salon upstairs; the rest on the floor
@@ -1837,7 +1854,7 @@ function setLive(data) {
     people.forEach((p, k) => {
       const [sx, sz] = o.userData.seats[k], a = avatar(p.look, { seed: p.name });
       const w = new THREE.Vector3(sx, 0, sz).applyMatrix4(P); a.position.set(w.x, w.y + 0.98, w.z); a.rotation.y = Math.atan2(-sx, -sz); a.scale.setScalar(0.95); rigSet(a, 'cards'); liveGroup.add(a);
-      nameTag(liveGroup, p.name, w.x, w.y + 2.55, w.z, '#3ddc84');
+      const nt = nameTag(liveGroup, p.name, w.x, w.y + 2.55, w.z, '#3ddc84'); if (p.mod) addModBadge(nt);
     });
     const b = nameTag(liveGroup, (L.num ? 'TABLE ' + L.num : L.label) + '  ● LIVE', L.x, 3.6 + ly, L.z - 0.3, '#3ddc84', L.label.charAt(0) + L.label.slice(1).toLowerCase() + ' · ' + (t.people || []).length + ' playing'); b.scale.set(3.5, 1.03, 1);
   }
@@ -1868,7 +1885,7 @@ function setPeers(list) {
   const seen = new Set();
   for (const p of list || []) {
     seen.add(p.id); let e = peers.get(p.id); const lk = p.look === undefined && e ? e.lk : JSON.stringify(p.look || null);
-    if (!e || e.lk !== lk || e.name !== p.name || e.title !== (p.title || null) || e.rk !== (p.rk | 0) || e.av.parent !== scene) {
+    if (!e || e.lk !== lk || e.name !== p.name || e.title !== (p.title || null) || e.rk !== (p.rk | 0) || e.mod !== !!p.mod || e.av.parent !== scene) {
       if (e) dropPeer(e);
       const av = avatar(p.look, { seed: p.name }); av.scale.setScalar(1.25); av.position.set(p.x, p.y || 0, p.z); av.rotation.y = p.yaw || 0; av.traverse(o => { o.castShadow = false; }); scene.add(av);
       // real players stand out from the floor guests: a gold name tag that says PLAYER and a glowing ring at their feet
@@ -1879,8 +1896,8 @@ function setPeers(list) {
       const sub = rk === 1 ? '\u265B #1 RICHEST' : rk ? '#' + rk + ' ON THE BOARD' : p.title ? String(p.title).toUpperCase() : 'PLAYER';
       const tag = rk ? rankTag(p.name, RC, sub, rk) : nameTag(scene, p.name, p.x, 2.6 + (p.y || 0), p.z, '#ffd34a', sub);
       if (rk) { tag.position.set(p.x, 2.6 + (p.y || 0), p.z); scene.add(tag); ring.material = rankRingM(RC); }
-      tag.scale.set(rk === 1 ? 2.9 : 2.4, rk === 1 ? 0.85 : 0.7, 1);
-      e = { av, tag, ring, lk, name: p.name, title: p.title || null, rk }; peers.set(p.id, e);
+      tag.scale.set(rk === 1 ? 2.9 : 2.4, rk === 1 ? 0.85 : 0.7, 1); if (p.mod) addModBadge(tag);
+      e = { av, tag, ring, lk, name: p.name, title: p.title || null, rk, mod: !!p.mod }; peers.set(p.id, e);
     }
     e.tx = p.x; e.ty = p.y || 0; e.tz = p.z; e.tyaw = p.yaw || 0; e.sit = p.sit;
     // timestamped poses: keep a short history and play it back a little behind real time (see stepPeers)
@@ -1959,9 +1976,10 @@ function placeMe() {
   me = avatar(myLook, { seed: myName }); me.scale.setScalar(1.25); me.position.copy(mePos); me.rotation.y = 0; add(me); seated = false;
   // you move every frame, so you get a soft blob shadow instead of redrawing the whole shadow map while you walk
   me.traverse(o => { o.castShadow = false; }); if (meBlob) scene.remove(meBlob); meBlob = decal(M.contact, mePos.x, mePos.z, 1.7, 1.7);
-  meTag = nameTag(scene, myName, mePos.x, 2.5, mePos.z, '#e9bd55');
+  meTag = nameTag(scene, myName, mePos.x, 2.5, mePos.z, '#e9bd55'); if (myMod) addModBadge(meTag);
 }
-function setMe(look, name) { myLook = look || null; myName = name || 'You'; placeMe(); needs = true; }
+let myMod = false;
+function setMe(look, name, mod) { myLook = look || null; myName = name || 'You'; myMod = !!mod; placeMe(); needs = true; }
 
 /* ---------------- build / camera ---------------- */
 function homePose() {
@@ -2618,7 +2636,7 @@ function screenOf(kind, game) {
 }
 function snapshot() { if (composer) composer.render(); else R.render(scene, cam); return R.domElement.toDataURL('image/jpeg', 0.85); }
 
-window.FELT_CASINO = { coinShower, fireworks(n) { return fireworks5(n); }, pkSet(best, top) { PK5.best = best || 0; PK5.top = top || []; pkHud(); }, get pk() { return G5ON ? { list: PK5.list.map(p => ({ x: +p.x.toFixed(2), z: +p.z.toFixed(2), top: p.top, r: p.r || 0, rx: p.rx || 0, rz: p.rz || 0, ry: p.ry || 0, kind: p.kind })), stand: pkStand ? PK5.list.indexOf(pkStand) : -1, air: pkAir, y: +meY.toFixed(2), run: PK5.run ? { cp: PK5.run.cp ? PK5.run.cp.n : 0, done: PK5.run.done == null ? null : Math.round(PK5.run.done), fell: PK5.run.fell } : null, best: PK5.best } : null; }, pkForce(v) { PK5.force = !!v; }, pkJump() { pkJumpNow(); if (opts.onRoam && !roam) opts.onRoam(true); }, pkBack, get perf() { const n = PF.n || 1, r = { build: PF.build, frames: PF.n, jsMs: +(PF.js / n).toFixed(2), renderMs: +(PF.gl / n).toFixed(2) }; PF.js = PF.gl = PF.n = 0; return r; }, get _dbg() { return { R, scene, cam, THREE, Q }; }, peerSay, triDebug() { const out = {}; scene.traverse(o => { if (!o.isMesh || !o.geometry) return; let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); const k = (top.userData.kind || top.userData.inst || top.name || top.type) + '/' + (g.type) + (o.isInstancedMesh ? '*' + o.count : ''); out[k] = (out[k] || 0) + n; }); return JSON.stringify(Object.entries(out).sort((a, b) => b[1] - a[1]).slice(0, 30).map(([k, v]) => [k, Math.round(v)])); }, topDebug() { const out = {}; for (const o of scene.children) { let n = 0; o.traverse(x => { if ((x.isMesh || x.isSprite) && x.visible) n++; }); const k = (picks.includes(o) ? 'pick:' + o.userData.kind : o.type + (o.userData.dyn ? ':dyn' : '') + (o.userData.statics ? ':statics' : '')) + (o.isMesh ? ':' + (o.isInstancedMesh ? 'inst' : 'mesh') : ''); out[k] = (out[k] || 0) + n; } return JSON.stringify(Object.entries(out).sort((a, b) => b[1] - a[1])); }, setPeers, get myPose() { return myPose(); }, get peers() { return [...peers.entries()].map(([id, e]) => ({ id, name: e.name, x: +e.av.position.x.toFixed(2), y: +e.av.position.y.toFixed(2), z: +e.av.position.z.toFixed(2), vis: e.av.visible })); }, treeFocus, orderDrink, get v5() { return G5ON; }, get atBar() { return !!barMine; }, get crowd5() { return C5 ? C5.list.map(g => ({ name: g.name, x: +g.x.toFixed(2), y: +(g.y || 0).toFixed(2), wait: Math.round(g.wait || 0), h: +(g.h || 0).toFixed(2), z: +g.z.toFixed(2), act: g.act ? g.act.kind : null, walking: !!g.path })) : []; }, setCrowd, get crowd() { return crowd.map(c => ({ name: c.name, sit: !!c.sit, x: +c.pos.x.toFixed(2), z: +c.pos.z.toFixed(2), walking: !!c.path })); }, mount, unmount, setTheme, setLive, setMe, goHome, hold, focusShop, spinWheel, snapshot, avatar, screenOf, pan: x => { panTarget = Math.max(-16, Math.min(16, x)); },
+window.FELT_CASINO = { coinShower, fireworks(n) { return fireworks5(n); }, pkSet(best, top) { PK5.best = best || 0; PK5.top = top || []; pkHud(); }, get pk() { return G5ON ? { list: PK5.list.map(p => ({ x: +p.x.toFixed(2), z: +p.z.toFixed(2), top: p.top, r: p.r || 0, rx: p.rx || 0, rz: p.rz || 0, ry: p.ry || 0, kind: p.kind })), stand: pkStand ? PK5.list.indexOf(pkStand) : -1, air: pkAir, y: +meY.toFixed(2), run: PK5.run ? { cp: PK5.run.cp ? PK5.run.cp.n : 0, done: PK5.run.done == null ? null : Math.round(PK5.run.done), fell: PK5.run.fell } : null, best: PK5.best } : null; }, pkForce(v) { PK5.force = !!v; }, pkJump() { pkJumpNow(); if (opts.onRoam && !roam) opts.onRoam(true); }, pkBack, get perf() { const n = PF.n || 1, r = { build: PF.build, frames: PF.n, jsMs: +(PF.js / n).toFixed(2), renderMs: +(PF.gl / n).toFixed(2) }; PF.js = PF.gl = PF.n = 0; return r; }, get _dbg() { return { R, scene, cam, THREE, Q }; }, peerSay, triDebug() { const out = {}; scene.traverse(o => { if (!o.isMesh || !o.geometry) return; let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); const k = (top.userData.kind || top.userData.inst || top.name || top.type) + '/' + (g.type) + (o.isInstancedMesh ? '*' + o.count : ''); out[k] = (out[k] || 0) + n; }); return JSON.stringify(Object.entries(out).sort((a, b) => b[1] - a[1]).slice(0, 30).map(([k, v]) => [k, Math.round(v)])); }, topDebug() { const out = {}; for (const o of scene.children) { let n = 0; o.traverse(x => { if ((x.isMesh || x.isSprite) && x.visible) n++; }); const k = (picks.includes(o) ? 'pick:' + o.userData.kind : o.type + (o.userData.dyn ? ':dyn' : '') + (o.userData.statics ? ':statics' : '')) + (o.isMesh ? ':' + (o.isInstancedMesh ? 'inst' : 'mesh') : ''); out[k] = (out[k] || 0) + n; } return JSON.stringify(Object.entries(out).sort((a, b) => b[1] - a[1])); }, setPeers, get meMod() { return !!(meTag && meTag.userData.mod); }, get liveMods() { const out = []; if (liveGroup) liveGroup.traverse(o => { if (o.userData && o.userData.mod) out.push(o.position.toArray().map(v => +v.toFixed(2))); }); return out; }, get myPose() { return myPose(); }, get peers() { return [...peers.entries()].map(([id, e]) => ({ id, name: e.name, mod: !!e.mod, x: +e.av.position.x.toFixed(2), y: +e.av.position.y.toFixed(2), z: +e.av.position.z.toFixed(2), vis: e.av.visible })); }, treeFocus, orderDrink, get v5() { return G5ON; }, get atBar() { return !!barMine; }, get crowd5() { return C5 ? C5.list.map(g => ({ name: g.name, x: +g.x.toFixed(2), y: +(g.y || 0).toFixed(2), wait: Math.round(g.wait || 0), h: +(g.h || 0).toFixed(2), z: +g.z.toFixed(2), act: g.act ? g.act.kind : null, walking: !!g.path })) : []; }, setCrowd, get crowd() { return crowd.map(c => ({ name: c.name, sit: !!c.sit, x: +c.pos.x.toFixed(2), z: +c.pos.z.toFixed(2), walking: !!c.path })); }, mount, unmount, setTheme, setLive, setMe, goHome, hold, focusShop, spinWheel, snapshot, avatar, screenOf, pan: x => { panTarget = Math.max(-16, Math.min(16, x)); },
   goTo(key) {
     // quick travel: step straight to a spot instead of walking across the floor
     const F = { holdem: u => u.game === 'poker' && !u.hi, highlimit: u => u.game === 'poker' && u.hi, blackjack: u => u.game === 'blackjack' && !u.hi, inbetween: u => u.game === 'inbetween', slots: u => u.game === 'slots', roulette: u => u.game === 'roulette', craps: u => u.game === 'craps', wheel: u => u.kind === 'wheel', shop: u => u.kind === 'shop', bar: u => u.kind === 'bar', darts: u => u.kind === 'darts' && !u.lvl, chill: u => u.kind === 'private' && u.lvl, tree: u => u.kind === 'gifts', lounge: u => u.kind === 'leaders', axe: u => u.kind === 'axe', archery: u => u.kind === 'archery', race: u => u.kind === 'ng' && u.game === 'race', arcade: u => u.kind === 'ng' && u.game === 'stacker' }[key];

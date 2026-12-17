@@ -165,7 +165,7 @@ function wantProfiles(ids){
   var again = function(){ profPending = false; var q = profQueue; profQueue = []; if(q.length) wantProfiles(q); };
   USER.profiles(ids).then(function(ps){
     var changed = false;
-    for(var id in ps){ if(!PROF[id] || PROF[id].name!==ps[id].name){ PROF[id]=ps[id]; changed=true; } }
+    for(var id in ps){ if(!PROF[id] || PROF[id].name!==ps[id].name || !!PROF[id].mod!==!!ps[id].mod){ PROF[id]=ps[id]; changed=true; } }
     if(changed) render();
     again();
   }).catch(function(){ setTimeout(again, 2000); });
@@ -1348,6 +1348,8 @@ function seatScreen(room, i){
 /* idea #54: private colour tags on other players, kept on this device only */
 var PTAGS = [['station','Calling station','#2f7fd1'],['maniac','Maniac','#d64545'],['nit','Nit','#6f7680'],['shark','Shark','#8a4fd6'],['fish','Fish','#22a06b']];
 function pTagOf(id){ var k = id && PREF.ptags && PREF.ptags[id]; return k ? PTAGS.filter(function(t){ return t[0]===k; })[0] || null : null; }
+// MOD / OWNER over a moderator's name (Kason, Dec 17); the server only marks a device signed in to a moderator account
+function modTagHTML(s){ return s && !s.bot && PROF[s.id] && PROF[s.id].mod ? '<i class="modtag">MOD / OWNER</i>' : ''; }
 function pTagHTML(s){ if(!s || s.bot || s.id===MY_ID) return ''; var t = pTagOf(s.id); return t ? '<i class="ptag" style="background:'+t[2]+'" title="Your private note">'+t[1]+'</i>' : ''; }
 document.addEventListener('change', function(e){
   var el = e.target; if(!el || !el.getAttribute || !el.hasAttribute('data-ptag')) return;
@@ -1542,7 +1544,7 @@ function pokerStage(room){
       if(mk.c) for(var mc=0; mc<2; mc++) h += card(null, {down:true, cls:mk.c, style:'--fx:'+((center.x-p.x)/100)+';--fy:'+((center.y-p.y)/100)+';--mr:'+(mc?150:-130)+'deg;'+mk.s});
     }
     h += '</div>';
-    h += '<div class="pod">'+(i2===chipLeader(room)?'<span class="crown" title="Chip leader">'+ICO.crown+'</span>':'')+avatar(s2, tellCls(s2))+'<div class="who"><div class="nm">'+(isMe?'You':esc(seatLabel(s2)))+'</div><div class="stk">'+fmt(s2.stack)+'</div></div>'+skillBadge(room, s2, i2);
+    h += '<div class="pod">'+(i2===chipLeader(room)?'<span class="crown" title="Chip leader">'+ICO.crown+'</span>':'')+avatar(s2, tellCls(s2))+'<div class="who">'+modTagHTML(s2)+'<div class="nm">'+(isMe?'You':esc(seatLabel(s2)))+'</div><div class="stk">'+fmt(s2.stack)+'</div></div>'+skillBadge(room, s2, i2);
     if(turn){ var te = turnElapsed(room), tot=turnTotal(room); if(!(s2.bot||s2.away)) h += '<div class="tbar"><i style="animation-duration:'+tot+'ms;animation-delay:'+Math.round(-te)+'ms"></i></div>'; }
     h += '</div>';
     if(isWin){ var wnA = R.winners.filter(function(w){ return w.seat===i2; }).reduce(function(a,w){ return a+(w.amount||0); }, 0), dl8 = anim('delta-'+room.code+'-'+handNo+'-'+i2, 'a-delta', 700, 2000); if(dl8.c && wnA>0) h += '<div class="delta'+dl8.c+'" style="'+dl8.s+'">+'+fmt(wnA)+'</div>'; }
@@ -1707,7 +1709,7 @@ function bjStage(room){
       });
       h += '</div>';
     }
-    h += '<div class="pod">'+avatar(s)+'<div class="who"><div class="nm">'+(isMe?'You':esc(seatLabel(s)))+'</div>'+pTagHTML(s)+'<div class="stk">'+fmt(s.stack)+'</div></div>'+skillBadge(room, s, i);
+    h += '<div class="pod">'+avatar(s)+'<div class="who">'+modTagHTML(s)+'<div class="nm">'+(isMe?'You':esc(seatLabel(s)))+'</div>'+pTagHTML(s)+'<div class="stk">'+fmt(s.stack)+'</div></div>'+skillBadge(room, s, i);
     if(turn && !(s.bot||s.away)){ var te=turnElapsed(room), tot=(room.settings.turnSeconds||30)*1000; h += '<div class="tbar"><i style="animation-duration:'+tot+'ms;animation-delay:'+Math.round(-te)+'ms"></i></div>'; }
     h += '</div>';
     var tag = seatTag(room, s, i); if(tag) h += '<div class="tag">'+esc(tag)+'</div>';
@@ -2095,7 +2097,7 @@ function ibStage(room){
     var turn = ib && ib.seat===i && room.phase==='turn', won = ib && ib.seat===i && room.phase==='reveal' && (ib.outcome==='win'||ib.outcome==='jackpot');
     h += '<div data-si="'+i+'" class="seat'+(turn?' turn':'')+(won?' win':'')+(s.sittingOut?' out':'')+'" style="left:'+p.x+'%;top:'+p.y+'%">';
     h += seatBubbles(room, s, i);
-    h += '<div class="pod">'+avatar(s)+'<div class="who"><div class="nm">'+(i===me?'You':esc(seatLabel(s)))+'</div>'+pTagHTML(s)+'<div class="stk">'+fmt(s.stack)+'</div></div>'+skillBadge(room, s, i);
+    h += '<div class="pod">'+avatar(s)+'<div class="who">'+modTagHTML(s)+'<div class="nm">'+(i===me?'You':esc(seatLabel(s)))+'</div>'+pTagHTML(s)+'<div class="stk">'+fmt(s.stack)+'</div></div>'+skillBadge(room, s, i);
     if(turn && !(s.bot||s.away)){ var te=turnElapsed(room), tot=(room.settings.turnSeconds||30)*1000; h += '<div class="tbar"><i style="animation-duration:'+tot+'ms;animation-delay:'+Math.round(-te)+'ms"></i></div>'; }
     h += '</div>';
     var tag = seatTag(room, s, i); if(tag) h += '<div class="tag">'+esc(tag)+'</div>';
@@ -2184,7 +2186,7 @@ function renderSide(room){
     h += '<div class="plist">';
     seated.forEach(function(o){
       var s=o.s, net=s.stack-s.buyIn, here = s.bot || isPresent(s.id);
-      h += '<div class="p'+(s.id===MY_ID?' you':'')+'">'+avatar(s)+'<div class="info"><div class="nm">'+esc(seatLabel(s))+(s.id===MY_ID?' (you)':'')+(room.hostId===s.id&&!s.bot?' · host':(room.cohosts||[]).indexOf(s.id)>=0&&!isComp(room)?' · co-host':'')+'</div><div class="sub">'+(s.bot&&FE.proOf(s)?'Signature pro':s.bot?({beginner:'Beginner',regular:'Regular',expert:'Expert'}[FE.skillOf(room,s)])+' · '+(FE.BOT_STYLES.filter(function(x){return x.key===s.style;})[0]||{label:'Bot'}).label.toLowerCase()+' bot':(here?'Here now':'Away'))+' · '+fmt(s.stack)+' chips · won '+s.stats.won+'/'+s.stats.hands+'</div></div>';
+      h += '<div class="p'+(s.id===MY_ID?' you':'')+'">'+avatar(s)+'<div class="info">'+modTagHTML(s)+'<div class="nm">'+esc(seatLabel(s))+(s.id===MY_ID?' (you)':'')+(room.hostId===s.id&&!s.bot?' · host':(room.cohosts||[]).indexOf(s.id)>=0&&!isComp(room)?' · co-host':'')+'</div><div class="sub">'+(s.bot&&FE.proOf(s)?'Signature pro':s.bot?({beginner:'Beginner',regular:'Regular',expert:'Expert'}[FE.skillOf(room,s)])+' · '+(FE.BOT_STYLES.filter(function(x){return x.key===s.style;})[0]||{label:'Bot'}).label.toLowerCase()+' bot':(here?'Here now':'Away'))+' · '+fmt(s.stack)+' chips · won '+s.stats.won+'/'+s.stats.hands+'</div></div>';
       if(!s.bot && s.id!==MY_ID && room.game==='poker') h += rivalLine(s.id);
       if(!s.bot && s.id!==MY_ID){ var pt = pTagOf(s.id); h += '<select class="ptagsel" data-ptag="'+esc(s.id)+'" title="Private note, only you see it"><option value="">Note…</option>'+PTAGS.map(function(t){ return '<option value="'+t[0]+'"'+(pt&&pt[0]===t[0]?' selected':'')+'>'+t[1]+'</option>'; }).join('')+'</select>'; }
       if(!s.bot && s.id!==MY_ID && room.hostId===MY_ID && !isComp(room)) h += '<button class="ibtn mutebtn" data-a="cohost" data-id="'+esc(s.id)+'" title="Co-hosts can change settings and manage bots">'+((room.cohosts||[]).indexOf(s.id)>=0?'Remove co-host':'Make co-host')+'</button>';
