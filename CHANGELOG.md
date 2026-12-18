@@ -10,6 +10,11 @@ The same notes appear in the game under **Menu → Update log**.
 - Moderators: meet bar owner amounts 500/1,000/2,500/5,000 (+ any amount), owner can type a message (lobby.act say + text, server checks isAdmin), the bar holds on the person you walked up to (12 m for the owner, 6-8 m for others). Moderator panel: quick amounts, "Message to everyone online" (mod act announce -> felt.announce banner #feltAnn).
 - Test: node e2e/xmas.js URL OUT (server SANTA_FIRST_MS=600000 ADMIN_BEFORE_MS=9000000000000).
 
+## v5.30 · Blast Off takes center stage (Dec 18, 2026)
+- blastoff3d.js BO5 moved to (0, 11), the old Grand Wheel stage under the dome; betting stands at 30/150/210/270/330 deg so the ring opens toward the doors; gantry at -60 deg; the big board hangs behind the pad (BZ = Z - 5.7) facing the entrance; rocket scale BO_RKS 1.4.
+- grandWheel(x, z, ry) takes a turn; casino5 places it at (-13.8, 29.4, 1.8) and the wheel camera follows its facing. Sky Run (PK5 center 0, 11) now circles the launch pad.
+- Floor inlays, map zones (BLAST OFF center, WHEEL front left) and CZ_GO order (Blast Off, Horse racing first); one-sided HORSE RACES sign (NG5_SIGNS) at (12, 24.2).
+
 ## v5.29 · The Chess Lounge (Dec 17, 2026)
 - Chess Lounge (Kason's Dec 17 spec): src/chess.js (FIDE rules, SAN, PGN, Elo, pari-mutuel math, bots; perft-verified), src/lounge-config.js (all tunables, CHESS_BOARDS_COUNT 4), server/lounge.js (server-authoritative boards, escrow journal in felt_kv with refunds on restart, clocks with lag allowance, 20 s first-move abort, untimed abandonment claims, spectator pool locked after move 5 / 60 s untimed, pair daily cap, same-device block, idempotent actions), src/chess3d.js (lounge at x -19..-9, z 7..21: Staunton pieces as instanced meshes, clocks, status wall, VIP dais), src/chess-ui.js + src/chess.css (dock, plates, flat 2D board, phone layout).
 - Give Me Money Please board (beg.* events, same server file): 80-char pleas with tags and goal, 24 h, 2 h cooldown, tips 10..5,000, 10k/day received, 50k/day given, no self or same-device tips, laugh/heart, report/mute, funded stamp, Big Hearts plaque, say thanks.
