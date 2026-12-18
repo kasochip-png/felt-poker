@@ -1361,6 +1361,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
         console.log('MOD', me.name, 'giveall', amt, 'to', n);
         return cb && cb({ ok: true, msg: 'Gave ' + amt.toLocaleString('en-US') + ' chips to ' + n + ' player' + (n === 1 ? '' : 's') + ' online.' });
       }
+      if (act === 'banreview') { const r = await banReview(); return cb && cb({ ok: true, review: r }); }   // the Dec 18 ban review, owner's panel
       if (act === 'crash11') { const w = GAMES.crashForce(11); console.log('MOD', me.name, 'crash11', w); return cb && cb({ ok: true, msg: w === 'now' ? 'This Blast Off round goes to 11x.' : 'The next Blast Off round goes to 11x.' }); }
       if (act === 'announce') {   // a typed message from the owner to everyone online (only moderators can type freely)
         const text = String(m.text || '').replace(/\s+/g, ' ').trim().slice(0, 160); if (!text) return fail(cb, 'Type a message first.');

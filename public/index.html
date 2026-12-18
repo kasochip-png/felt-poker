@@ -12284,7 +12284,7 @@ function modPaint(){
     '<div class="mod-row"><button data-mod="ban" class="mod-red">Ban</button><button data-mod="unban">Unban</button><button data-mod="remove" class="mod-red">Remove account</button></div>'+
     '<div class="mod-row"><button data-mod="reports">Reports &amp; ideas</button><button data-mod="online">Who’s online</button><button data-mod="fly" class="'+(MOD.fly?'mod-on':'')+'">Fly: '+(MOD.fly?'on':'off')+'</button></div>'+
     '<div class="mod-row"><button data-mod="santa">Send Santa now</button><button data-mod="crash11" title="Owner only">Blast Off: 11x</button></div>'+
-    '<div class="mod-row"><button data-mod="mails">Email list (download)</button></div>'+
+    '<div class="mod-row"><button data-mod="mails">Email list (download)</button><button data-mod="banreview">Ban review</button></div>'+
     '<div class="mod-out" id="modOut">Fly: Space goes up, Shift goes down, and you pass through walls.</div></div>';
 }
 function modReports(r){
@@ -12312,6 +12312,14 @@ function modAct(a){
     if(!(n2 > 0)){ modOut('Type an amount in Chips first (or tap 500, 1,000, 2,500 or 5,000).'); return; }
     if(!window.confirm('Give '+fmt(n2)+' chips to EVERY player online right now?')) return;
     modOut('…'); cCall('mod', { act: 'giveall', amount: n2 }).then(function(r){ modOut((r && r.msg) || 'Done.'); }).catch(function(e){ modOut((e && e.message) || String(e)); }); return; }
+  if(a==='banreview'){ modOut('…'); cCall('mod', { act: 'banreview' }).then(function(r){ var v = (r && r.review) || {}, o = document.getElementById('modOut'); if(!o) return;
+    var t = function(ms){ return new Date(ms).toLocaleString([], { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
+    var row = function(x){ return '<div>'+esc(x.name)+' · '+t(x.at)+' · by '+esc(x.by||'?')+(x.why?' · '+esc(x.why):'')+'</div>'; };
+    var L = v.lifted || [], S = v.stillBanned || [], I = v.ownerSignInsToday || [];
+    o.innerHTML = '<div><b>Bans from Dec 18, now lifted ('+L.length+')</b></div>'+(L.length ? L.map(row).join('') : '<div>None.</div>')+
+      '<div style="margin-top:8px"><b>Still banned ('+S.length+')</b></div>'+(S.length ? S.map(row).join('') : '<div>None.</div>')+
+      '<div style="margin-top:8px"><b>Your sign-ins today: '+I.length+'</b>'+(I.length ? ' ('+I.map(t).join(', ')+')' : '')+'</div>';
+  }).catch(function(e){ modOut((e && e.message) || String(e)); }); return; }
   if(a==='crash11'){ modOut('…'); cCall('mod', { act: 'crash11' }).then(function(r){ modOut((r && r.msg) || 'Done.'); }).catch(function(e){ modOut((e && e.message) || String(e)); }); return; }
   if(a==='santa'){ modOut('…'); cCall('xmas.call').then(function(r){ modOut((r && r.msg) || 'Done.'); }).catch(function(e){ modOut((e && e.message) || String(e)); }); return; }
   if(a==='fly'){ MOD.fly = !MOD.fly; if(window.FELT_CASINO) window.FELT_CASINO.fly = MOD.fly; modPaint(); return; }
