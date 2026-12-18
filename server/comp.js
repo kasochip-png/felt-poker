@@ -630,7 +630,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   }
   async function comebackRound(pid) {
     const p = await store.get(pid); if (!p) return null;
-    const st = p.stats || {}, broke = p.bank + (await store.onTables(pid)) + CRAPS.onTable(CRAPS.clean(st.craps)) < BROKE, c = comebackOf(st, broke);
+    const st = p.stats || {}, broke = p.bank + (await store.onTables(pid)) + CRAPS.onTable(CRAPS.clean(st.craps)) + (+st.held || 0) < BROKE, c = comebackOf(st, broke);
     if (!c.active) return null;
     const n = c.n + 1;
     if (n < COMEBACK.rounds) { await store.stat(pid, { comeback: { n, last: (st.comeback || {}).last || 0 } }); return { n, need: COMEBACK.rounds }; }
@@ -643,8 +643,8 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     let p = await store.get(pid); if (!p) return null;
     const due = SHOP.achDue(p.stats); if (due.length) { await store.stat(pid, { owned: ((p.stats || {}).owned || []).concat(due), earned: due }); p = await store.get(pid); }
     const onTables = (await store.onTables(pid)) + CRAPS.onTable(CRAPS.clean(((p.stats) || {}).craps));
-    const broke = p.bank + onTables < BROKE;
     const st = p.stats || {};
+    const broke = p.bank + onTables + (+st.held || 0) < BROKE;   // chips parked in the Chip Bank or stocks still count
     let invitedBy = null; if (st.ref && !st.refPaid) { const r = await store.get(st.ref); invitedBy = r && r.name; }
     const refer = { count: st.refCount || 0, earned: st.refEarned || 0, bonus: REF_BONUS, welcome: REF_WELCOME, hands: REF_HANDS, max: REF_MAX,
       invitedBy, myHands: Math.min(st.hands || 0, REF_HANDS) };
@@ -705,6 +705,8 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   const GAMES = require('./games.js')({ io, store, addXP, meOf, PASS, jackpot, luckyAt });
   // the Chess Lounge and the Give Me Money Please board (server/lounge.js)
   const LOUNGE = require('./lounge.js')({ io, store, withP, sameDevice, isAdmin, addXP, onlineP, lookOf: pid => looks.get(pid) || null, ready });
+  // the money district: Chip Bank (daily interest), FELT Exchange (play-money stocks), Sportsbook (server/markets.js)
+  const MARKETS = require('./markets.js')({ io, store, withP, addXP, jackpot });
   let luckyWas = luckyAt(Date.now()).on;
   setInterval(() => { const lk = luckyAt(Date.now()); if (lk.on !== luckyWas) { luckyWas = lk.on; io.emit('felt.lucky', Object.assign({ change: true }, lk)); } }, 5000).unref();
   // idea #208: a daily loss limit each player can set for themselves. Lowering it works at once; raising or removing it waits 24 hours.
@@ -719,7 +721,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   async function lossLeft(pid) {   // null = no limit; otherwise chips you can still lose today (0 = stop)
     const p = await store.get(pid); if (!p) return null;
     const st = p.stats || {}, t = Date.now(), lim = limitOf(st, t); if (!lim.n) return null;
-    const total = p.bank + (await store.onTables(pid)) + CRAPS.onTable(CRAPS.clean(st.craps)), day = chicagoDay(t);
+    const total = p.bank + (await store.onTables(pid)) + CRAPS.onTable(CRAPS.clean(st.craps)) + (+st.held || 0), day = chicagoDay(t);
     let d = st.lossDay; if (!d || d.d !== day) { d = { d: day, start: total }; await store.stat(pid, { lossDay: d }); }
     return { left: Math.max(0, lim.n - (d.start - total)), n: lim.n, down: Math.max(0, d.start - total) };
   }
@@ -728,7 +730,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   const WAGER = { 'comp.slot': 1, 'comp.roulette': 1, 'comp.buyin': 1, 'comp.topup': 1, 'comp.quick': 1, 'comp.create': 1, 'comp.pulltab': 1,
     'comp.war': 'deal', 'comp.reddog': 'deal', 'comp.tcp': 'deal', 'comp.lir': 'deal', 'comp.uth': 'deal', 'comp.paigow': 'deal', 'comp.craps': 'bets',
     'g.baccarat': 1, 'g.sicbo': 1, 'g.keno': 1, 'g.plinko': 1, 'g.scratch': 1, 'g.vslot': 1, 'g.buyspins': 1, 'g.six': 1, 'g.race.bet': 1, 'g.crash.bet': 1,
-    'g.vpoker': 'deal', 'g.hilo': 'start', 'chess.ready': 'chess', 'chess.specBet': 1, 'chess.rematch': 'chess' };
+    'g.vpoker': 'deal', 'g.hilo': 'start', 'sb.bet': 1, 'st.trade': 'buy', 'chess.ready': 'chess', 'chess.specBet': 1, 'chess.rematch': 'chess' };
   function isWager(ev, m) {
     const w = WAGER[ev]; if (!w) return false;
     m = m || {}; if (m.peek || m.act === 'peek') return false;
@@ -750,6 +752,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     socket.emit('felt.lucky', luckyAt(Date.now()));
     GAMES.attach(socket);
     LOUNGE.attach(socket);
+    MARKETS.attach(socket);
     const fail = (cb, msg) => cb && cb({ error: msg });
     const wrap = fn => async (m, cb) => { try { await ready; await fn(m || {}, cb); } catch (e) { console.error('comp', e); fail(cb, 'Server problem, try again.'); } };
     // signed-in actions that touch the bank or saved stats run one at a time per player (across all their tabs)
@@ -780,7 +783,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       if (p && socket.pid !== p.id) { if (socket.pid) { const n = (onlineP.get(socket.pid) || 1) - 1; if (n > 0) onlineP.set(socket.pid, n); else onlineP.delete(socket.pid); } onlineP.set(p.id, (onlineP.get(p.id) || 0) + 1); }
       if (p && isAdmin(p)) { modPids.add(p.id); const u = getUid(); if (u) modUids.set(u, p.id); }
       else { const u = getUid(); if (u && modUids.has(u) && (!p || modUids.get(u) !== p.id)) modUids.delete(u); }
-      if (p) { socket.pid = p.id; socket.join('p:' + p.id); const K = devKeys(socket, m); withP(p.id, () => rememberDev(p.id, K)).catch(e => console.error('dev', e)); stimulus(p.id).then(() => daily(p.id)).catch(e => console.error('daily', e)); }
+      if (p) { socket.pid = p.id; socket.join('p:' + p.id); const K = devKeys(socket, m); withP(p.id, () => rememberDev(p.id, K)).catch(e => console.error('dev', e)); stimulus(p.id).then(() => daily(p.id)).then(() => MARKETS.onSignIn(p.id)).catch(e => console.error('daily', e)); }
       return p;
     }
     socket.on('comp.slot', wrapP(async (m, cb) => {
@@ -1435,7 +1438,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     // test-only (env FAIRPLAY_TEST=1, never set on the live server): give yourself spins/boxes/XP to test reward races
     if (process.env.FAIRPLAY_TEST === '1') socket.on('test.grant', wrapP(async (m, cb, pid) => {
       const p = await store.get(pid), st = p.stats || {}, ps = passOf(st); ps.xp = (ps.xp || 0) + (m.xp | 0);
-      await store.stat(pid, { freeSpins: (st.freeSpins || 0) + (m.freeSpins | 0), boxes: (st.boxes || 0) + (m.boxes | 0), pass: ps }); cb && cb({ ok: true });
+      await store.stat(pid, { freeSpins: (st.freeSpins || 0) + (m.freeSpins | 0), boxes: (st.boxes || 0) + (m.boxes | 0), pass: ps }); if (m.chips > 0) await store.add(pid, m.chips | 0); cb && cb({ ok: true });
     }));
     // Sky Run (the parkour course): free, no chips. The server times the run too, so a finish can't claim
     // to be faster than the time that really passed since its start.

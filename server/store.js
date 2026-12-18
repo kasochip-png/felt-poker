@@ -22,12 +22,14 @@ function checkPin(pin, stored) {
 }
 const newId = () => 'p_' + crypto.randomBytes(9).toString('base64url');
 const newToken = () => crypto.randomBytes(24).toString('base64url');
+// chips parked in the Chip Bank vault or in stocks (server/markets.js keeps stats.held up to date)
+const heldOf = p => Math.max(0, +((p && p.stats && p.stats.held) || 0));
 const keyOf = name => String(name).trim().toLowerCase();
 const pub = p => p && ({ id: p.id, name: p.name, bank: Number(p.bank), lastSpin: Number(p.last_spin || 0), createdAt: Number(p.created_at || 0), stats: p.stats || {} });
 
 /* ---------------- Postgres ---------------- */
 // Season reset (Monday grand update): which saved stats survive. Game counters go, cosmetics/friends/invites stay.
-const GAME_STATS = ['in', 'out', 'tables', 'slots', 'slotBest', 'spins', 'rlBest', 'craps', 'rolls', 'crBest', 'pass', 'freeSpins', 'boxes', 'darts', 'dartsBest', 'axeBest', 'archBest', 'pkBest', 'pkRuns', 'stackBest', 'tossBest'];
+const GAME_STATS = ['in', 'out', 'tables', 'slots', 'slotBest', 'spins', 'rlBest', 'craps', 'rolls', 'crBest', 'pass', 'freeSpins', 'boxes', 'darts', 'dartsBest', 'axeBest', 'archBest', 'pkBest', 'pkRuns', 'stackBest', 'tossBest', 'vault', 'stocks', 'held'];
 function seasonStats(st, season, mode) {
   const o = Object.assign({}, st || {});
   GAME_STATS.forEach(k => delete o[k]);
@@ -99,7 +101,7 @@ function pgStore(url) {
     async spin(id, prize, now, cooldownMs, brokeLimit) {
       // only one spin per cooldown, unless the player is broke (bank + chips on tables below the limit)
       const r = await q(`update felt_players p set bank=bank+$2, last_spin=$3 where id=$1 and ($3 - last_spin >= $4 or
-        bank + coalesce((select sum(amount) from felt_escrow e where e.player_id=p.id),0) < $5) returning bank`, [id, prize, now, cooldownMs, brokeLimit]);
+        bank + coalesce((select sum(amount) from felt_escrow e where e.player_id=p.id),0) + coalesce((p.stats->>'held')::bigint,0) < $5) returning bank`, [id, prize, now, cooldownMs, brokeLimit]);
       return r.rows[0] ? Number(r.rows[0].bank) : null;
     },
     async stat(id, patch) { await q(`update felt_players set stats = stats || $2::jsonb where id=$1`, [id, JSON.stringify(patch)]); },
@@ -133,7 +135,7 @@ function pgStore(url) {
       return r.rows.map(x => ({ id: x.id, name: x.name, v: Number(x.v) }));
     },
     async leaderboard(n) {
-      const r = await q(`select p.id, p.name, p.bank + coalesce(sum(e.amount),0) total from felt_players p left join felt_escrow e on e.player_id=p.id
+      const r = await q(`select p.id, p.name, p.bank + coalesce((p.stats->>'held')::bigint,0) + coalesce(sum(e.amount),0) total from felt_players p left join felt_escrow e on e.player_id=p.id
         group by p.id order by total desc limit $1`, [n]);
       return r.rows.map(x => ({ id: x.id, name: x.name, total: Number(x.total) }));
     }
@@ -186,7 +188,7 @@ function fileStore(file) {
     async add(id, delta) { const p = D.players[id]; if (!p || p.bank + delta < 0) return null; p.bank += Math.round(delta); save(); return p.bank; },
     async spin(id, prize, now, cd, broke) {
       const p = D.players[id]; if (!p) return null;
-      if (now - p.last_spin < cd && p.bank + onT(id) >= broke) return null;
+      if (now - p.last_spin < cd && p.bank + onT(id) + heldOf(p) >= broke) return null;
       p.bank += prize; p.last_spin = now; save(); return p.bank;
     },
     async stat(id, patch) { const p = D.players[id]; if (p) { p.stats = Object.assign({}, p.stats, patch); save(); } },
@@ -212,7 +214,7 @@ function fileStore(file) {
       return Object.values(D.players).filter(p => p.stats && p.stats[key] > 0).map(p => ({ id: p.id, name: p.name, v: p.stats[key] })).sort((a, b) => a.v - b.v).slice(0, n);
     },
     async leaderboard(n) {
-      return Object.values(D.players).map(p => ({ id: p.id, name: p.name, total: p.bank + onT(p.id) })).sort((a, b) => b.total - a.total).slice(0, n);
+      return Object.values(D.players).map(p => ({ id: p.id, name: p.name, total: p.bank + onT(p.id) + heldOf(p) })).sort((a, b) => b.total - a.total).slice(0, n);
     }
   };
 }

@@ -1820,6 +1820,57 @@ html.cards3d #stage .board, html.cards3d #stage .seat .hole{visibility:hidden}
 .crg.crdock .crx2{top:42%;font-size:58px}.crg.crdock .crph{top:76%}
 #crCv{display:block;width:100%;height:auto}
 .crg:not(.crdock) .crx2{top:16%}.crg:not(.crdock) .crph{top:30%}
+/* ---------- money district: Chip Bank, FELT Exchange, Sportsbook (markets-ui.js) ---------- */
+.mkload{padding:40px;text-align:center;color:var(--dim);font:600 14px Inter}
+.up{color:#3ddc84}.dn{color:#ff6b6b}
+.mkvault{display:flex;gap:18px;align-items:center;padding:16px 18px;border-radius:16px;background:radial-gradient(120% 140% at 0 0,#2a2210,#0b0d12 70%);border:1px solid #e9bd5544;box-shadow:inset 0 0 40px #e9bd5512}
+.mkvault small{display:block;font:800 10px Inter;letter-spacing:.2em;color:var(--gold3)}
+.mkvault b{display:block;font:900 34px Inter;color:var(--gold2);text-shadow:0 0 24px #ffbf3d55;line-height:1.15}
+.mkvault span{display:block;font:600 13px Inter;color:var(--dim);margin-top:2px}.mkvault em{font-style:normal;color:#fff;font-weight:800}
+.mkvault .mkearned{color:#3ddc84;font-weight:700}
+.mkvdoor{flex:0 0 76px;height:76px;border-radius:50%;background:radial-gradient(circle,#6b5a2e 0 18%,#2b2414 19% 52%,#8c7436 53% 58%,#1b1710 59%);border:3px solid #e9bd55aa;position:relative;box-shadow:0 0 22px #e9bd5533;animation:mkspin 14s linear infinite}
+.mkvdoor i{position:absolute;left:50%;top:50%;width:62px;height:6px;margin:-3px 0 0 -31px;border-radius:3px;background:#d9b25a}.mkvdoor i:nth-child(2){transform:rotate(60deg)}.mkvdoor i:nth-child(3){transform:rotate(120deg)}
+@keyframes mkspin{to{transform:rotate(360deg)}}
+.mkrates{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0 4px}
+.mkrates div{background:#ffffff08;border:1px solid #ffffff12;border-radius:10px;padding:8px;text-align:center}
+.mkrates b{display:block;font:900 18px Inter;color:#fff}.mkrates small{font:700 11px Inter;color:var(--dim)}
+.mkamt input{width:150px}
+.mkex{display:grid;grid-template-columns:260px 1fr;gap:12px}
+.mklist{display:flex;flex-direction:column;gap:4px;max-height:390px;overflow:auto}
+.mkrow{padding:5px 9px!important;display:grid;grid-template-columns:8px 1fr auto;grid-template-rows:auto auto;column-gap:8px;align-items:center;text-align:left;padding:7px 9px;border-radius:10px;border:1px solid #ffffff10;background:#ffffff06;color:var(--ink);cursor:pointer}
+.mkrow.on{border-color:#e9bd5588;background:#e9bd5514}.mkrow:hover{background:#ffffff10}
+.mkrow i{grid-row:1/3;width:8px;height:28px;border-radius:4px}
+.mkrow b{grid-column:2;grid-row:1;font:900 14px Inter}.mkrow em{grid-column:3;grid-row:1;font:800 14px Inter;font-style:normal;text-align:right;border-radius:4px;padding:0 3px}
+.mkrow small{grid-column:2;grid-row:2;font:600 10px Inter;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mkrow span{grid-column:3;grid-row:2;font:700 10px Inter;text-align:right;white-space:nowrap}
+.mkrow em.fu{animation:mkfu .9s}.mkrow em.fd{animation:mkfd .9s}
+@keyframes mkfu{from{background:#3ddc8466}}@keyframes mkfd{from{background:#ff6b6b66}}
+.mkpane{min-width:0}.mkhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;font:600 13px Inter;color:var(--dim)}.mkhead b{font:900 20px Inter}
+.mkbig{font:900 22px Inter;color:#fff}.mkbig span{font-size:13px}
+#mkChart{width:100%;height:auto;border-radius:10px;border:1px solid #ffffff12;margin-top:6px;display:block}
+.mkpos{text-align:center;font:600 13px Inter;color:var(--dim);margin-top:6px}.mkpos b{color:#fff}
+.mkfoot{display:flex;justify-content:space-between;gap:12px;margin-top:10px;align-items:center}
+.mknews{flex:1;font:600 12px Inter;color:var(--dim);min-height:42px}.mknews div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mknews b{margin-right:4px}
+.mkport{font:800 11px Inter;letter-spacing:.14em;color:var(--mute);text-align:right}.mkport b{display:block;font:900 20px Inter;letter-spacing:0;color:var(--gold2)}.mkport span{font:800 12px Inter;letter-spacing:0}
+.mksbbar{text-align:center;font:600 14px Inter;color:var(--dim);padding:8px;border-radius:10px;background:#ffffff08;margin-bottom:10px}.mksbbar b{color:var(--gold2);margin-right:6px}.mksbbar em{font-style:normal;color:#fff;font-weight:800}
+.mksbbar b.live{color:#ff5252;animation:mkblink 1s steps(2) infinite}@keyframes mkblink{50%{opacity:.4}}
+.mkgames{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.mkgame{border-radius:14px;padding:10px;background:linear-gradient(#141a26,#0b0f17);border:1px solid #ffffff14}
+.mkg1{display:flex;justify-content:space-between;font:800 11px Inter;letter-spacing:.08em;color:var(--dim)}.mkg1 em{font-style:normal;color:#ffcf4a}
+.mkteams{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px;margin:10px 0;text-align:center}
+.mkteams b{display:block;font:800 13px Inter;color:#fff;line-height:1.2}.mkteams small{font:700 9px Inter;letter-spacing:.14em;color:var(--mute)}
+.mksc{font:900 26px Inter;color:var(--gold2);min-width:70px}.mksc.pop{animation:ngpop .5s var(--spring) both}
+.mkodds{display:grid;grid-template-columns:repeat(2,1fr);gap:5px}.mkodds.mkw3{grid-template-columns:repeat(3,1fr)}.mkou{margin-top:5px}
+.mkw3 .mkodd{flex-direction:column;gap:0;padding:5px 4px}
+.mklast{text-align:center;margin-top:10px;font:700 14px Inter;color:var(--dim)}
+.mkodd{display:flex;justify-content:space-between;align-items:center;gap:4px;padding:6px 8px;border-radius:8px;border:1px solid #ffffff18;background:#ffffff0a;color:var(--ink);cursor:pointer}
+.mkodd small{font:700 11px Inter;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mkodd b{font:900 14px Inter;color:#ffdf8a}
+.mkodd:hover{background:#ffffff16}.mkodd.on{background:#e9bd55;border-color:#e9bd55}.mkodd.on small,.mkodd.on b{color:#1a1205}
+.mkslip{margin-top:12px;padding:10px;border-radius:12px;background:#e9bd5512;border:1px solid #e9bd5555;text-align:center}
+.mkslip small,.mkmine small,.mkhist small{display:block;font:800 10px Inter;letter-spacing:.18em;color:var(--gold3)}.mkslip b{font:900 18px Inter;color:#fff}.mkslip em{font-style:normal;color:var(--gold2);font-weight:800}
+.mkhint{text-align:center;margin-top:12px;font:600 13px Inter;color:var(--dim)}
+.mkmine{margin-top:10px;font:600 13px Inter;color:var(--ink)}.mkmine span{color:var(--dim)}
+.mkhist{margin-top:10px;display:flex;flex-wrap:wrap;gap:4px 12px;font:600 12px Inter;color:var(--dim)}.mkhist small{width:100%}
+@media (max-width:760px){.mkex{grid-template-columns:1fr}.mklist{max-height:180px}.mkgames{grid-template-columns:1fr}.mkrates{grid-template-columns:repeat(2,1fr)}}
 /* =====================================================================
    FELT premium UI layer (menus, sheets, modals, top bar, sign-in).
    Loaded after style.css so it restyles the shared classes in one place.
@@ -2320,7 +2371,7 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
 <body>
 <div id="app"></div>
 <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js","three/addons/":"/vendor/addons/"}}</script>
-<link rel="modulepreload" href="/casino.js?v=28a294c425">
+<link rel="modulepreload" href="/casino.js?v=8e49751f0b">
 <link rel="modulepreload" href="/vendor/three.module.min.js">
 <link rel="modulepreload" href="/vendor/addons/environments/RoomEnvironment.js">
 <link rel="modulepreload" href="/vendor/addons/geometries/RoundedBoxGeometry.js">
@@ -3078,6 +3129,132 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
     VS: VS, vsSpin: vsSpin, vsEval: vsEval, vsPlay: vsPlay, vsMegaShare: vsMegaShare,
     RACE: RACE, raceField: raceField, raceRun: raceRun, raceAt: raceAt, raceSettle: raceSettle };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_GAMES = api;
+})(this);
+</script>
+<script>
+// FELT money district: shared, pure rules for the Chip Bank (daily interest), the FELT Exchange (play-money stocks)
+// and the Sportsbook (simulated games between made-up teams). Used by the server (real chips) and the browser (display).
+// Every random draw takes rnd(n) -> a uniform whole number from 0 to n-1 (crypto on the server).
+(function (root) {
+  /* ===================== CHIP BANK =====================
+     Interest pays once every 24 hours on the LOWEST balance the vault had during that day, so money has to sit a full day
+     to earn (no depositing a minute before payday). Tiered so it can't snowball the economy:
+       10% on the first 10,000 · 5% on the next 40,000 · 1% on the next 450,000 · nothing above 500,000  => at most 7,500 a day.
+     Interest is added when you visit the bank (or sign in) and keeps up to 3 missed days, so you have to come back for it. */
+  var DAY = 24 * 3600e3;
+  var BANK = { DAY: DAY, TIERS: [[10000, 0.10], [50000, 0.05], [500000, 0.01]], KEEP_DAYS: 3, MIN: 10 };
+  function interestOn(bal) {
+    var i = 0, lo = 0;
+    for (var k = 0; k < BANK.TIERS.length; k++) { var hi = BANK.TIERS[k][0]; if (bal > lo) i += (Math.min(bal, hi) - lo) * BANK.TIERS[k][1]; lo = hi; }
+    return Math.floor(i);
+  }
+  var MAX_DAILY = interestOn(1e15);
+  function vaultClean(v) { v = v || {}; return { bal: Math.max(0, Math.floor(+v.bal || 0)), low: Math.max(0, Math.floor(+v.low || 0)), t: +v.t || 0, earned: Math.max(0, Math.floor(+v.earned || 0)), last: v.last || null }; }
+  // bring a vault up to date: pays every full day since v.t (at most KEEP_DAYS of them). Returns { v, paid, days }
+  function vaultAccrue(v, now) {
+    v = vaultClean(v); var paid = 0, days = 0;
+    if (!v.bal || !v.t) return { v: v, paid: 0, days: 0 };
+    while (now - v.t >= BANK.DAY) {
+      if (days < BANK.KEEP_DAYS) { var i = interestOn(Math.min(v.low, v.bal)); v.bal += i; paid += i; days++; }
+      v.t += BANK.DAY; v.low = v.bal;
+      if (now - v.t > BANK.DAY * 30) { v.t = now; break; }   // long gone: just restart the clock
+    }
+    if (paid) { v.earned += paid; v.last = { amt: paid, at: now, days: days }; }
+    return { v: v, paid: paid, days: days };
+  }
+  function vaultDeposit(v, amt, now) { v = vaultClean(v); if (!v.bal) { v.t = now; v.low = amt; } v.bal += amt; return v; }
+  function vaultWithdraw(v, amt) { v = vaultClean(v); v.bal -= amt; v.low = Math.min(v.low, v.bal); if (!v.bal) { v.t = 0; v.low = 0; } return v; }
+
+  /* ===================== FELT EXCHANGE (play-money stocks) =====================
+     Made-up companies. Prices move every TICK ms as a fair random walk (no drift: on average a share is worth what you paid),
+     with surprise news that jumps one stock up or down. Your trades never move the price. Buying and selling each cost a 0.5% fee. */
+  var STOCKS = [
+    { sym: 'FELT', name: 'FELT Casino Corp', base: 250, vol: 0.0015, col: '#e9bd55' },
+    { sym: 'ROKT', name: 'Blast Off Rocketry', base: 120, vol: 0.003, col: '#ff7a3d' },
+    { sym: 'MOON', name: 'Moonshot Memes', base: 15, vol: 0.005, col: '#c38cff' },
+    { sym: 'TACO', name: 'Taco Tuesday Inc', base: 60, vol: 0.002, col: '#ffcf4a' },
+    { sym: 'PIXL', name: 'Pixel Arcade Holdings', base: 90, vol: 0.002, col: '#5fb0ff' },
+    { sym: 'SNOW', name: 'Snow Day Industries', base: 40, vol: 0.0025, col: '#bfe9ff' },
+    { sym: 'SLCE', name: 'Slice Pizza Co', base: 75, vol: 0.002, col: '#ff6b6b' },
+    { sym: 'BVLT', name: 'Big Vault Bank', base: 500, vol: 0.0008, col: '#3ddc84' }
+  ];
+  var EX = { TICK: 5000, FEE: 0.005, HIST: 240, HIST_MS: 30000, MIN_PRICE: 1 };
+  var BY_SYM = {}; STOCKS.forEach(function (s) { BY_SYM[s.sym] = s; });
+  function gauss(rnd) { var u = (rnd(1e9) + 1) / (1e9 + 1), v = (rnd(1e9) + 1) / (1e9 + 1); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
+  // one tick for one price (prices are kept to the cent; martingale: E[next] = price)
+  function stockStep(p, s, rnd) {
+    var z = gauss(rnd), n = p * Math.exp(s.vol * z - s.vol * s.vol / 2);
+    if (n > s.base * 20) n = p;   // runaway guard
+    return Math.max(EX.MIN_PRICE, Math.round(n * 100) / 100);
+  }
+  // headline news: one stock jumps up or down by the same factor either way on average (u and 2-u)
+  var NEWS_UP = ['{n} smashes its earnings', '{n} signs a mystery deal', 'Kids everywhere want {n}', '{n} goes viral', '{n} beats every forecast'];
+  var NEWS_DN = ['{n} misses its earnings', '{n} recalls a product', '{n} CEO caught napping', 'Analysts downgrade {n}', '{n} warehouse floods'];
+  function stockNews(rnd) {
+    var s = STOCKS[rnd(STOCKS.length)], big = 0.04 + rnd(13) / 100, up = rnd(2) === 1, f = up ? 1 + big : 1 - big;
+    var L = up ? NEWS_UP : NEWS_DN; return { sym: s.sym, f: f, up: up, text: L[rnd(L.length)].replace('{n}', s.name) };
+  }
+  function buyCost(price, n) { var c = price * n; return Math.ceil(c + Math.max(1, c * EX.FEE)); }
+  function sellBack(price, n) { var c = price * n; return Math.max(0, Math.floor(c - Math.max(1, c * EX.FEE))); }
+
+  /* ===================== SPORTSBOOK (simulated games) =====================
+     Every slate has one football, one basketball and one soccer game between made-up teams. Odds come from simulating
+     the same game model thousands of times; the payout keeps a 6% house edge (like a real book's vig).
+     Bets: either team to win (soccer can also end in a draw), or total points over / under the line. */
+  var SPORTS = {
+    football: { name: 'Football', league: 'FFL', teams: ['Iron Bison', 'Lake Loons', 'Desert Coyotes', 'Harbor Krakens', 'Thunder Moose', 'Metro Pigeons', 'Polar Penguins', 'Canyon Rattlers', 'Prairie Dogs', 'Storm Yetis'], draw: false },
+    hoops: { name: 'Basketball', league: 'FBA', teams: ['Sky Hawks', 'Neon Llamas', 'Frost Giants', 'Road Runners', 'Velvet Foxes', 'Rocket Raccoons', 'Night Owls', 'Lava Lizards', 'Cosmic Comets', 'Disco Dolphins'], draw: false },
+    soccer: { name: 'Soccer', league: 'FELT Cup', teams: ['FC Felt', 'Dynamo Dice', 'Real Royal Flush', 'Athletic Aces', 'Sporting Chips', 'Inter Jackpot', 'United Rollers', 'Club Bluff', 'Racing Reds', 'Olympic Blinds'], draw: true }
+  };
+  var SB = { KINDS: ['football', 'hoops', 'soccer'], BET_MS: 90000, LIVE_MS: 60000, END_MS: 12000, EDGE: 0.06, MIN: 10, MAX: 1e12, SIMS: 8000 };
+  function poisson(lam, rnd) { var L = Math.exp(-lam), k = 0, p = 1; do { k++; p *= (rnd(1e9) + 0.5) / 1e9; } while (p > L && k < 60); return k - 1; }
+  // play one game: returns { h, a, ot, ev: [[t, side(0 home / 1 away), pts], ...] } with t in 0..1 (overtime goes past 1)
+  function playGame(kind, rh, ra, rnd, lite) {
+    var ev = [], h = 0, a = 0, ot = false, i;
+    function put(side, pts, t) { if (side) a += pts; else h += pts; if (!lite) ev.push([t, side, pts]); }
+    var T = function () { return rnd(10000) / 10000; };
+    if (kind === 'football') {
+      for (var side = 0; side < 2; side++) { var r = side ? ra : rh, n = poisson(Math.max(0.6, 3.4 + r * 0.9 + (side ? 0 : 0.2)), rnd); for (i = 0; i < n; i++) put(side, rnd(100) < 58 ? 7 : 3, T()); }
+      if (h === a) { ot = true; var ph = 1 / (1 + Math.exp(-(rh - ra) * 0.9)); put(rnd(1000) < ph * 1000 ? 0 : 1, rnd(2) ? 3 : 6, 1.05); }
+    } else if (kind === 'hoops') {
+      for (var s2 = 0; s2 < 2; s2++) { var r2 = s2 ? ra : rh, tot = Math.max(70, Math.round(104 + r2 * 6 + (s2 ? 0 : 1.5) + gauss(rnd) * 10)), got = 0;
+        while (got < tot) { var pts = Math.min(tot - got, [2, 2, 2, 3, 3, 1][rnd(6)]); got += pts; put(s2, pts, T()); } }
+      while (h === a) { ot = true; var ph2 = 1 / (1 + Math.exp(-(rh - ra) * 0.6)), w = rnd(1000) < ph2 * 1000 ? 0 : 1, extra = 6 + rnd(8); put(w, extra + 1 + rnd(5), 1.02 + rnd(8) / 100); put(1 - w, extra, 1.01 + rnd(8) / 100); }
+    } else {
+      var gh = poisson(Math.max(0.3, 1.45 + rh * 0.35), rnd), ga = poisson(Math.max(0.3, 1.2 + ra * 0.35), rnd);
+      for (i = 0; i < gh; i++) put(0, 1, T()); for (i = 0; i < ga; i++) put(1, 1, T());
+    }
+    if (!lite) ev.sort(function (x, y) { return x[0] - y[0]; });
+    return { h: h, a: a, ot: ot, ev: ev };
+  }
+  // the odds only need a fast generator for the thousands of practice games (the real game always uses rnd)
+  function fast(n) { return Math.floor(Math.random() * n); }
+  function oddsOf(p) { if (!(p > 0)) return 0; return Math.max(1.05, Math.floor((1 - SB.EDGE) / p * 100) / 100); }
+  // a new game: random matchup and form, probabilities by simulation, the line, and the odds
+  function sbGame(kind, rnd) {
+    var S = SPORTS[kind], i = rnd(S.teams.length), j = rnd(S.teams.length - 1); if (j >= i) j++;
+    var rh = (rnd(2001) - 1000) / 1000, ra = (rnd(2001) - 1000) / 1000, wh = 0, wa = 0, dr = 0, tots = [];
+    for (var k = 0; k < SB.SIMS; k++) { var g = playGame(kind, rh, ra, fast, true); if (g.h > g.a) wh++; else if (g.a > g.h) wa++; else dr++; tots.push(g.h + g.a); }
+    tots.sort(function (x, y) { return x - y; });
+    var line = tots[Math.floor(tots.length / 2)] + 0.5, over = 0; for (k = 0; k < tots.length; k++) if (tots[k] > line) over++;
+    var po = over / SB.SIMS, odds = { home: oddsOf(wh / SB.SIMS), away: oddsOf(wa / SB.SIMS), over: oddsOf(po), under: oddsOf(1 - po) };
+    if (S.draw) odds.draw = oddsOf(dr / SB.SIMS);
+    return { kind: kind, home: S.teams[i], away: S.teams[j], rh: rh, ra: ra, line: line, odds: odds };
+  }
+  function sbSlate(rnd) { return SB.KINDS.map(function (k) { return sbGame(k, rnd); }); }
+  function sbPicks(g) { return g.kind === 'soccer' ? ['home', 'draw', 'away', 'over', 'under'] : ['home', 'away', 'over', 'under']; }
+  function sbWins(pick, g, res) {
+    var t = res.h + res.a;
+    if (pick === 'home') return res.h > res.a; if (pick === 'away') return res.a > res.h; if (pick === 'draw') return res.h === res.a;
+    if (pick === 'over') return t > g.line; if (pick === 'under') return t < g.line; return false;
+  }
+  // score at time fraction f (0..1, overtime events show once f reaches 1)
+  function sbScoreAt(res, f) { var h = 0, a = 0; for (var i = 0; i < res.ev.length; i++) { var e = res.ev[i]; if (e[0] <= f) { if (e[1]) a += e[2]; else h += e[2]; } } return { h: h, a: a }; }
+
+  var api = { BANK: BANK, interestOn: interestOn, MAX_DAILY: MAX_DAILY, vaultClean: vaultClean, vaultAccrue: vaultAccrue, vaultDeposit: vaultDeposit, vaultWithdraw: vaultWithdraw,
+    STOCKS: STOCKS, BY_SYM: BY_SYM, EX: EX, stockStep: stockStep, stockNews: stockNews, buyCost: buyCost, sellBack: sellBack, gauss: gauss,
+    SPORTS: SPORTS, SB: SB, playGame: playGame, sbGame: sbGame, sbSlate: sbSlate, sbPicks: sbPicks, sbWins: sbWins, sbScoreAt: sbScoreAt, oddsOf: oddsOf };
+  if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_MARKETS = api;
 })(this);
 </script>
 <script>
@@ -8635,7 +8812,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('/casino.js?v=28a294c425').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('/casino.js?v=8e49751f0b').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -8650,7 +8827,7 @@ function room3d(room){
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
     try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: !czLite(), onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=28a294c425').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=8e49751f0b').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 // Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
 function room3dLive(room){
@@ -8904,7 +9081,7 @@ function czRoam(on){ if(on===false){ CZ.roam=false; czHint(); return; } if(CZ.sh
 function czNear(ud){
   CZ.near = ud; if(ud) czHover(null); var el = $('czNear'); if(!el) return;
   if(!ud || CZ.sheet || CP.modal){ el.className='cznear'; return; }
-  var GG = CP.me && CP.me.gifts, what = ud.kind==='seat' ? 'Sit down' : ud.kind==='invite' ? 'Invite friends · +'+fmt(((CP.me&&CP.me.refer)||{}).bonus||2500)+' each' : ud.kind==='gifts' ? (GG && GG.day<0 ? 'Holiday gifts unlock Monday' : 'Open a holiday gift') : ud.kind==='wheel' ? 'Spin the Grand Wheel' : ud.kind==='shop' ? 'Open the Shop' : ud.kind==='classic' ? 'Go to Classic FELT' : ud.kind==='door'||ud.kind==='private' ? 'Enter '+(ud.label||'the room') : ud.kind==='ng' && typeof NG_NAMES!=='undefined' ? 'Play '+NG_NAMES[ud.game] : 'Play '+(CZ_NAMES[ud.game]||(ud.game==='roulette'?'Roulette':ud.game==='slots'?'Slots':'here'));
+  var GG = CP.me && CP.me.gifts, what = ud.kind==='seat' ? 'Sit down' : ud.kind==='invite' ? 'Invite friends · +'+fmt(((CP.me&&CP.me.refer)||{}).bonus||2500)+' each' : ud.kind==='gifts' ? (GG && GG.day<0 ? 'Holiday gifts unlock Monday' : 'Open a holiday gift') : ud.kind==='wheel' ? 'Spin the Grand Wheel' : ud.kind==='shop' ? 'Open the Shop' : ud.kind==='classic' ? 'Go to Classic FELT' : ud.kind==='door'||ud.kind==='private' ? 'Enter '+(ud.label||'the room') : ud.kind==='ng' && ud.game==='bank' ? 'Open the Chip Bank' : ud.kind==='ng' && ud.game==='stocks' ? 'Trade stocks' : ud.kind==='ng' && ud.game==='sports' ? 'Bet on sports' : ud.kind==='ng' && typeof NG_NAMES!=='undefined' ? 'Play '+NG_NAMES[ud.game] : 'Play '+(CZ_NAMES[ud.game]||(ud.game==='roulette'?'Roulette':ud.game==='slots'?'Slots':'here'));
   // Quick Sit card: at a card table, show the table, its stakes and open seats right in the prompt
   if(ud.kind==='table' && /^(poker|blackjack|inbetween)$/.test(ud.game||'')){
     var parts = czWhat(ud).replace(/ · tap to (join|play)$/, '').split(' · '), title = parts.slice(0, 2).join(' · '), sub = parts.slice(2);
@@ -8966,7 +9143,7 @@ function czEarnHTML(){
   return h + '<div class="lx-list">'+rows+'</div><div class="cbtns"><button class="btn ghost" data-cz="back">Back to the floor</button></div>';
 }
 // quick travel: a short list of places; picking one puts you right there
-var CZ_GO = [['blastoff','Blast Off'],['race','Horse racing'],['chess','Chess Lounge'],['beg','Give Me Money board'],['holdem',"Hold'em"],['blackjack','Blackjack'],['inbetween','In-Between'],['highlimit','High Limit'],['slots','Slots'],['roulette','Roulette'],['craps','Craps'],['wheel','Grand Wheel'],['bar','The bar'],['chill','Chill Rooms'],['arcade','Arcade games'],['darts','Darts'],['axe','Axe throwing'],['archery','Archery'],['shop','Shop'],['lounge','Lounge'],['tree','Holiday tree'],['track','Race track window']];
+var CZ_GO = [['blastoff','Blast Off'],['sports','Sportsbook'],['stocks','Stock market'],['bank','Chip Bank'],['race','Horse racing'],['chess','Chess Lounge'],['beg','Give Me Money board'],['holdem',"Hold'em"],['blackjack','Blackjack'],['inbetween','In-Between'],['highlimit','High Limit'],['slots','Slots'],['roulette','Roulette'],['craps','Craps'],['wheel','Grand Wheel'],['bar','The bar'],['chill','Chill Rooms'],['arcade','Arcade games'],['darts','Darts'],['axe','Axe throwing'],['archery','Archery'],['shop','Shop'],['lounge','Lounge'],['tree','Holiday tree'],['track','Race track window']];
 function czGoMenu(open){
   var m = $('czGoMenu'); if(!m) return; var on = open==null ? !m.classList.contains('on') : open;
   if(on){ m.innerHTML = '<b>Map</b><canvas id="czMapCv" width="520" height="400" title="Tap a room to go there"></canvas><div class="czmapkey"><i class="me"></i>You<i class="fr"></i>Friends<i class="pl"></i>Players</div><b>Go to</b>'+CZ_GO.map(function(g){ return '<button data-cz="goto" data-k="'+g[0]+'">'+esc(g[1])+'</button>'; }).join(''); czMapDraw(); clearInterval(CZ.mapT); CZ.mapT = setInterval(czMapDraw, 600);
@@ -8975,7 +9152,7 @@ function czGoMenu(open){
   m.className = 'czgomenu'+(on?' on':'');
 }
 // the floor plan for the map: [x0, x1, z0, z1, name, Go-to key, color]
-var CZ_ZONES = [[-48,-24.5,-30,2,'TABLE GAMES','blackjack','#2f7f78'],[-48,-24.5,2,26,'LUCK ROOM','','#6b4f8a'],[-16,16,-22,4,'POKER · BAR','holdem','#2f6b3f'],[-6,6,5,17,'BLAST OFF','blastoff','#c0561e'],[-19,-8.5,25,35,'WHEEL','wheel','#8a6a22'],[-19.5,-9.5,7.5,21,'CHESS','chess','#7a5a3a'],[24.5,48,-30,12,'SLOTS','slots','#8a3040'],[24.5,48,12,35,'HORSE RACES · ARCADE','race','#2a5a8a'],[-48,-26,-39,-31,'HIGH LIMIT ↑','highlimit','#a8862e'],[26,48,-39,-31,'CHILL ROOMS ↑','chill','#3a6a6a'],[-16,16,-39,-31,'AXES · ARCHERY ↑','axe','#5a4a3a'],[-8,10,26,35.4,'ENTRANCE','', '#3a3a3a']];
+var CZ_ZONES = [[-48,-24.5,-30,2,'TABLE GAMES','blackjack','#2f7f78'],[-48,-24.5,2,26,'LUCK ROOM','','#6b4f8a'],[-16,16,-22,4,'POKER · BAR','holdem','#2f6b3f'],[-6,6,5,17,'BLAST OFF','blastoff','#c0561e'],[-19,-8.5,25,35,'WHEEL','wheel','#8a6a22'],[-19.5,-9.5,7.5,21,'CHESS','chess','#7a5a3a'],[24.5,48,-30,12,'SLOTS','slots','#8a3040'],[24.5,48,12,35,'HORSE RACES · ARCADE','race','#2a5a8a'],[-48,-26,-39,-31,'HIGH LIMIT ↑','highlimit','#a8862e'],[26,48,-39,-31,'CHILL ROOMS ↑','chill','#3a6a6a'],[-16,16,-39,-31,'AXES · ARCHERY ↑','axe','#5a4a3a'],[-8,10,26,35.4,'ENTRANCE','', '#3a3a3a'],[12,17,4,19,'MONEY ROW','sports','#2e7d5b']];
 function czMapDraw(){
   var cv = $('czMapCv'), C = window.FELT_CASINO; if(!cv || !C){ clearInterval(CZ.mapT); return; }
   var g = cv.getContext('2d'), W = cv.width, H = cv.height, X = function(x){ return (x+48)/96*W; }, Z = function(z){ return (z+40)/75.4*H; };
@@ -10765,9 +10942,10 @@ function ngOpen(game, theme, ud){
   if(game==='hilo') cCall('g.hilo', {act:'peek'}).then(function(r){ NG.hilo.run = r.run; NG.hilo.res = null; ngR(); }).catch(function(){});
   if(game==='crash'){ NG.cr.dock = !!(ud && ud.boA != null && window.FELT_BO && FELT_BO.ready && FELT_BO.focus(true, ud)); ngCrashWatch(true); if(NG.cr.dock) ngR(); }
   if(game==='race') rcWatch(true);
+  if(typeof mkIsMine==='function' && mkIsMine(game)) mkOpen(game);
 }
 function ngR(){ if(CP.modal==='ng') cRenderModal(); }
-function ngClosed(){ if(NG.watching && NG.game==='race') rcWatch(false); if(NG.cr.dock){ NG.cr.dock = false; if(window.FELT_BO) FELT_BO.focus(false); } NG.busy = false; }
+function ngClosed(){ if(typeof mkClosed==='function') mkClosed(); if(NG.watching && NG.game==='race') rcWatch(false); if(NG.cr.dock){ NG.cr.dock = false; if(window.FELT_BO) FELT_BO.focus(false); } NG.busy = false; }
 function ngFail(e){ NG.busy = false; NG.err = (e && e.message) || 'Something went wrong. Try again.'; ngR(); }
 var NG_CHIPS = [10, 100, 1000, 10000, 100000, 1000000];
 function ngChips(){ var b = ngBank(); return '<div class="ngchips">'+NG_CHIPS.map(function(v){ return '<button class="ngchip c'+String(v).length+(NG.chip===v?' on':'')+'" data-ngchip="'+v+'"'+(v>b?' disabled':'')+'><span>'+ngK(v)+'</span></button>'; }).join('')+'</div>'; }
@@ -10788,7 +10966,7 @@ function ngCelebrate(net, title, sub){ if(net <= 0) return; sound('win'); if(net
 function ngHTML(err){
   var g = NG.game, h = '<div class="ngtop"><div><div class="ngkick">FELT CASINO</div><h3>'+NG_NAMES[g]+'</h3><div class="ngsub">'+NG_BLURB[g]+'</div></div><div class="ngbank"><small>BANK</small><b>'+fmt(ngBank())+'</b></div></div>';
   if(NG.err) h += (typeof czErrHTML==='function' ? czErrHTML(NG.err) : '<div class="err">'+esc(NG.err)+'</div>'); else if(err) h += err;
-  h += ({ baccarat: bacHTML, sicbo: sbHTML, vpoker: vpHTML, keno: kenoHTML, hilo: hiloHTML, plinko: plHTML, six: sixHTML, scratch: scHTML, crash: crHTML2, vslot: vsHTML, race: rcHTML, stacker: function(){ return skHTML('stacker'); }, toss: function(){ return skHTML('toss'); } })[g]();
+  h += ({ baccarat: bacHTML, sicbo: sbHTML, vpoker: vpHTML, keno: kenoHTML, hilo: hiloHTML, plinko: plHTML, six: sixHTML, scratch: scHTML, crash: crHTML2, vslot: vsHTML, race: rcHTML, stacker: function(){ return skHTML('stacker'); }, toss: function(){ return skHTML('toss'); }, bank: mkBankHTML, stocks: mkStHTML, sports: mkSbHTML })[g]();
   return h;
 }
 
@@ -11453,6 +11631,199 @@ document.addEventListener('pointerup', function(e){ var T = SK.tos; if(!T || !T.
 document.addEventListener('keydown', function(e){ if(e.code==='Space' && CP.modal==='ng' && NG.game==='stacker' && SK.st && !SK.st.over && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))){ e.preventDefault(); e.stopPropagation(); stkDrop(); } }, true);
 document.addEventListener('click', function(e){ var t = e.target.closest && e.target.closest('[data-sk]'); if(!t) return; if(NG.game==='stacker') stkNew(); else { tosNew(); var n = document.getElementById('skNow'); if(n) n.textContent = 0; } var nn = document.getElementById('skNow'); if(nn && NG.game==='stacker') nn.textContent = 0; t.blur(); });
 window.__sk = { get st(){ return SK.st; }, get tos(){ return SK.tos; }, get best(){ return SK.best; }, drop: function(){ stkDrop(); } };   // read-only test hook
+/* =====================================================================================================
+   FELT money district screens: Chip Bank (daily interest), FELT Exchange (play-money stocks), Sportsbook.
+   They live in the shared 'ng' modal (games-ui.js). Rules: src/markets.js. Server: server/markets.js.
+   Live parts (prices, scores, clocks) are patched in place so typing in a box never gets wiped by an update.
+   ===================================================================================================== */
+var MKR = window.FELT_MARKETS;
+var MK = { amt: '', bank: null, st: null, sel: 'FELT', n: '10', sb: null, off: 0, pick: null, stake: '500', paid: null, tmr: 0 };
+window.MK = MK;   // read-only test hook
+NG_NAMES.bank = 'Chip Bank'; NG_NAMES.stocks = 'FELT Exchange'; NG_NAMES.sports = 'Sportsbook';
+NG_BLURB.bank = 'Park chips in the vault · earn interest every day'; NG_BLURB.stocks = 'Play-money stock market · prices move live'; NG_BLURB.sports = 'Football, basketball and soccer · new games every 3 minutes';
+function mkIsMine(g){ return g==='bank' || g==='stocks' || g==='sports'; }
+function mkOpen(g){
+  clearInterval(MK.tmr); MK.tmr = setInterval(mkLive, 250);
+  if(g==='bank') cCall('bank.peek').then(function(r){ MK.bank = r; MK.bankAt = Date.now(); if(r.paid) mkPaidToast(r.paid, r.days); ngSetBank(r.bank); ngR(); }).catch(ngFail);
+  if(g==='stocks') cCall('st.watch', {on:true}).then(function(r){ MK.st = r; MK.off = r.t - Date.now(); ngSetBank(r.bank); ngR(); }).catch(ngFail);
+  if(g==='sports') cCall('sb.watch', {on:true}).then(mkSbState).catch(ngFail);
+}
+function mkClosed(){ if(!MK.tmr) return; clearInterval(MK.tmr); MK.tmr = 0; if(MK.st) cCall('st.watch', {on:false}).catch(function(){}); if(MK.sb) cCall('sb.watch', {on:false}).catch(function(){}); }
+function mkPaidToast(paid, days){ if(typeof toast==='function') toast('Chip Bank paid you +'+fmt(paid)+' interest'+(days>1?' ('+days+' days)':'')); sound('win'); }
+function mkK(v){ return typeof ngK==='function' ? ngK(v) : fmt(v); }
+function mkPx(v){ return v >= 100 ? v.toFixed(0) : v.toFixed(2); }
+function mkDur(ms){ ms = Math.max(0, ms); var h = Math.floor(ms/3600e3), m = Math.floor(ms%3600e3/60e3), s = Math.floor(ms%60e3/1000); return h ? h+'h '+(m<10?'0':'')+m+'m' : m+':'+(s<10?'0':'')+s; }
+function mkAmt(v){ var n = Math.floor(+String(v||'').replace(/[^0-9]/g,'')); return n > 0 ? n : 0; }
+
+/* ---------------- Chip Bank ---------------- */
+function mkBankHTML(){
+  var V = MK.bank; if(!V) return '<div class="mkload">Opening the vault…</div>';
+  var h = '<div class="mkvault"><div class="mkvdoor"><i></i><i></i><i></i></div><div><small>IN THE VAULT</small><b id="mkVal">'+fmt(V.bal)+'</b>'+
+    '<span>'+(V.bal ? 'Next payout <em>+'+fmt(V.nextPay)+'</em> in <em id="mkNext">'+mkDur(V.next - (Date.now() - MK.bankAt))+'</em>' : 'Deposit chips and they earn interest every 24 hours')+'</span>'+
+    (V.earned ? '<span class="mkearned">Earned so far: +'+fmt(V.earned)+'</span>' : '')+'</div></div>';
+  h += '<div class="mkrates">'+MKR.BANK.TIERS.map(function(t, i){ var lo = i ? MKR.BANK.TIERS[i-1][0] : 0; return '<div><b>'+Math.round(t[1]*100)+'%</b><small>'+(i ? 'next '+mkK(t[0]-lo) : 'first '+mkK(t[0]))+'</small></div>'; }).join('')+'<div><b>'+mkK(V.max)+'</b><small>max a day</small></div></div>';
+  h += '<div class="ngstake mkamt"><label>Chips</label><input id="mkAmt" inputmode="numeric" placeholder="Amount" value="'+esc(MK.amt)+'"><button data-mk="q" data-v="1000">1K</button><button data-mk="q" data-v="10000">10K</button><button data-mk="q" data-v="all-in">All bank</button><button data-mk="q" data-v="all-out">All vault</button></div>';
+  var a = mkAmt(MK.amt);
+  h += '<div class="cbtns"><button class="btn gold" data-mk="dep"'+(NG.busy||!a||a>ngBank()?' disabled':'')+'>Deposit'+(a?' '+fmt(a):'')+'</button><button class="btn" data-mk="wd"'+(NG.busy||!a||a>V.bal?' disabled':'')+'>Withdraw'+(a?' '+fmt(a):'')+'</button></div>';
+  h += '<p class="fine">Interest pays every 24 hours on the smallest amount your vault held that day, so new deposits start earning at the next payout. You get it when you visit the bank or sign in, and up to 3 missed days are kept for you. Withdraw any time, no fee. Vault chips still count on the leaderboard.</p>';
+  return h;
+}
+function mkBankMove(dir){
+  var a = mkAmt(MK.amt); if(!a) return; NG.busy = true; NG.err = ''; ngR();
+  cCall('bank.move', {dir:dir, amt:a}).then(function(r){ NG.busy = false; MK.bank = r; MK.bankAt = Date.now(); MK.amt = ''; ngSetBank(r.bank); sound(dir==='in'?'chips':'chip'); if(r.paid) mkPaidToast(r.paid, r.days); ngR(); ngRefresh(); }).catch(ngFail);
+}
+
+/* ---------------- FELT Exchange ---------------- */
+function mkStock(sym){ for(var i=0;i<MKR.STOCKS.length;i++) if(MKR.STOCKS[i].sym===sym) return MKR.STOCKS[i]; return null; }
+function mkChg(sym){ var S = MK.st, p = S.P[sym], o = S.open[sym] || p; return o ? (p - o) / o * 100 : 0; }
+function mkChgHTML(sym){ var c = mkChg(sym); return '<span class="'+(c>=0?'up':'dn')+'">'+(c>=0?'▲ +':'▼ ')+c.toFixed(2)+'%</span>'; }
+function mkStHTML(){
+  var S = MK.st; if(!S) return '<div class="mkload">Opening the trading floor…</div>';
+  var me = S.me || {hold:{}, value:0, cost:0}, sel = MK.sel, s = mkStock(sel), H = me.hold[sel];
+  var h = '<div class="mkex"><div class="mklist">';
+  MKR.STOCKS.forEach(function(x){ var o = me.hold[x.sym];
+    h += '<button class="mkrow'+(x.sym===sel?' on':'')+'" data-mk="sel" data-v="'+x.sym+'"><i style="background:'+x.col+'"></i><b>'+x.sym+'</b><small>'+esc(x.name)+(o?' · you own '+fmt(o.n):'')+'</small><em id="mkP_'+x.sym+'">'+mkPx(S.P[x.sym])+'</em><span id="mkC_'+x.sym+'">'+mkChgHTML(x.sym)+'</span></button>'; });
+  h += '</div><div class="mkpane"><div class="mkhead"><div><b style="color:'+s.col+'">'+sel+'</b> '+esc(s.name)+'</div><div class="mkbig" id="mkBig">'+mkPx(S.P[sel])+' '+mkChgHTML(sel)+'</div></div>';
+  h += '<canvas id="mkChart" width="560" height="190"></canvas>';
+  var n = Math.max(0, Math.floor(+MK.n||0)), cost = n ? MKR.buyCost(S.P[sel], n) : 0, back = n ? MKR.sellBack(S.P[sel], n) : 0;
+  h += '<div class="ngstake"><label>Shares</label><button data-mk="n" data-v="1">1</button><button data-mk="n" data-v="10">10</button><button data-mk="n" data-v="100">100</button><input id="mkN" inputmode="numeric" value="'+esc(MK.n)+'"><button data-mk="n" data-v="max">Max</button></div>';
+  h += '<div class="cbtns"><button class="btn gold" data-mk="buy"'+(NG.busy||!n||cost>ngBank()?' disabled':'')+' id="mkBuy">Buy · '+fmt(cost)+'</button><button class="btn" data-mk="sell"'+(NG.busy||!n||!H||n>H.n?' disabled':'')+' id="mkSell">Sell · '+fmt(back)+'</button></div>';
+  if(H){ var val = MKR.sellBack(S.P[sel], H.n), pl = val - H.cost; h += '<div class="mkpos" id="mkPos">You own <b>'+fmt(H.n)+' '+sel+'</b> · paid '+fmt(H.cost)+' · worth <b>'+fmt(val)+'</b> <span class="'+(pl>=0?'up':'dn')+'">'+(pl>=0?'+':'')+fmt(pl)+'</span></div>'; }
+  h += '</div></div>';
+  var tv = 0, tc = 0; for(var k in me.hold){ tv += MKR.sellBack(S.P[k], me.hold[k].n); tc += me.hold[k].cost; }
+  h += '<div class="mkfoot"><div class="mknews" id="mkNews">'+mkNewsHTML()+'</div><div class="mkport">PORTFOLIO <b id="mkPort">'+fmt(tv)+'</b> <span id="mkPortPl" class="'+(tv-tc>=0?'up':'dn')+'">'+(tc?(tv-tc>=0?'+':'')+fmt(tv-tc):'')+'</span></div></div>';
+  h += '<p class="fine">Made-up companies, play chips only. Prices move every 5 seconds and on surprise news; your trades never move the price, and on average a share keeps its value. Buying and selling each cost 0.5%. Shares you hold count on the leaderboard at what you paid.</p>';
+  return h;
+}
+function mkNewsHTML(){ var N = (MK.st && MK.st.news) || []; if(!N.length) return '<i>Market news shows up here.</i>'; return N.slice(0, 3).map(function(n){ return '<div class="'+(n.up?'up':'dn')+'"><b>'+n.sym+' '+(n.up?'+':'')+n.pct+'%</b> '+esc(n.text)+'</div>'; }).join(''); }
+function mkChart(){
+  var cv = document.getElementById('mkChart'); if(!cv || !MK.st) return; var c = cv.getContext('2d'), W = cv.width, H = cv.height, S = MK.st, s = mkStock(MK.sel);
+  var pts = ((S.hist && S.hist[MK.sel]) || []).concat([S.P[MK.sel]]); if(pts.length < 2) pts = [S.P[MK.sel], S.P[MK.sel]];
+  var lo = Math.min.apply(null, pts), hi = Math.max.apply(null, pts); if(hi - lo < lo * 0.01){ hi += lo * 0.005; lo -= lo * 0.005; }
+  c.clearRect(0, 0, W, H); c.fillStyle = '#0a0e16'; c.fillRect(0, 0, W, H);
+  c.strokeStyle = '#ffffff10'; c.lineWidth = 1; for(var i=1;i<4;i++){ c.beginPath(); c.moveTo(0, H*i/4); c.lineTo(W, H*i/4); c.stroke(); }
+  var X = function(i){ return 8 + i * (W - 60) / (pts.length - 1); }, Y = function(v){ return 10 + (hi - v) / (hi - lo) * (H - 20); };
+  var up = pts[pts.length-1] >= pts[0], col = up ? '#3ddc84' : '#ff6b6b';
+  var g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, col + '55'); g.addColorStop(1, col + '00');
+  c.beginPath(); c.moveTo(X(0), H); pts.forEach(function(v, i){ c.lineTo(X(i), Y(v)); }); c.lineTo(X(pts.length-1), H); c.closePath(); c.fillStyle = g; c.fill();
+  c.beginPath(); pts.forEach(function(v, i){ if(i) c.lineTo(X(i), Y(v)); else c.moveTo(X(i), Y(v)); }); c.strokeStyle = col; c.lineWidth = 2.5; c.stroke();
+  var lx = X(pts.length-1), ly = Y(pts[pts.length-1]); c.fillStyle = col; c.beginPath(); c.arc(lx, ly, 4.5, 0, 7); c.fill();
+  c.fillStyle = '#fff'; c.font = '800 12px Inter, Arial'; c.textAlign = 'left'; c.fillText(mkPx(pts[pts.length-1]), lx + 8, ly + 4);
+  c.fillStyle = '#ffffff66'; c.font = '700 10px Inter, Arial'; c.fillText(mkPx(hi), W - 50, 14); c.fillText(mkPx(lo), W - 50, H - 6); c.fillText('LAST 2 HOURS', 10, 14);
+}
+function mkTick(d){
+  var S = MK.st; if(!S || !d || !d.P) return; S.P = d.P; S.open = d.open || S.open; if(d.news) S.news = d.news;
+  var now = Date.now(); if(!S._h || now - S._h > 30000){ S._h = now; for(var k in S.P){ var hh = (S.hist[k] = S.hist[k] || []); hh.push(S.P[k]); if(hh.length > 240) hh.shift(); } }
+  if(CP.modal!=='ng' || NG.game!=='stocks') return;
+  MKR.STOCKS.forEach(function(x){ var p = document.getElementById('mkP_'+x.sym), c = document.getElementById('mkC_'+x.sym); if(p){ var old = p.textContent; p.textContent = mkPx(S.P[x.sym]); if(old !== p.textContent){ p.classList.remove('fu','fd'); void p.offsetWidth; p.classList.add(+old < S.P[x.sym] ? 'fu' : 'fd'); } } if(c) c.innerHTML = mkChgHTML(x.sym); });
+  var b = document.getElementById('mkBig'); if(b) b.innerHTML = mkPx(S.P[MK.sel])+' '+mkChgHTML(MK.sel);
+  var nw = document.getElementById('mkNews'); if(nw) nw.innerHTML = mkNewsHTML();
+  mkStPatch(); mkChart();
+}
+// the parts of the trade panel that depend on the price
+function mkStPatch(){
+  var S = MK.st; if(!S) return; var me = S.me || {hold:{}}, H = me.hold[MK.sel], n = Math.max(0, Math.floor(+MK.n||0)), cost = n ? MKR.buyCost(S.P[MK.sel], n) : 0, back = n ? MKR.sellBack(S.P[MK.sel], n) : 0;
+  var bb = document.getElementById('mkBuy'), sb = document.getElementById('mkSell');
+  if(bb){ bb.textContent = 'Buy · '+fmt(cost); bb.disabled = NG.busy || !n || cost > ngBank(); }
+  if(sb){ sb.textContent = 'Sell · '+fmt(back); sb.disabled = NG.busy || !n || !H || n > H.n; }
+  var pos = document.getElementById('mkPos'); if(pos && H){ var val = MKR.sellBack(S.P[MK.sel], H.n), pl = val - H.cost; pos.innerHTML = 'You own <b>'+fmt(H.n)+' '+MK.sel+'</b> · paid '+fmt(H.cost)+' · worth <b>'+fmt(val)+'</b> <span class="'+(pl>=0?'up':'dn')+'">'+(pl>=0?'+':'')+fmt(pl)+'</span>'; }
+  var tv = 0, tc = 0; for(var k in me.hold){ tv += MKR.sellBack(S.P[k], me.hold[k].n); tc += me.hold[k].cost; }
+  var pe = document.getElementById('mkPort'), pp = document.getElementById('mkPortPl'); if(pe) pe.textContent = fmt(tv); if(pp){ pp.className = tv-tc>=0?'up':'dn'; pp.textContent = tc ? (tv-tc>=0?'+':'')+fmt(tv-tc) : ''; }
+}
+function mkTrade(act){
+  var n = Math.max(0, Math.floor(+MK.n||0)); if(!n) return; NG.busy = true; NG.err = ''; ngR();
+  cCall('st.trade', {sym:MK.sel, act:act, n:n}).then(function(r){ NG.busy = false; MK.st.me = r.me; ngSetBank(r.bank); sound(act==='buy'?'chips':'win'); if(typeof toast==='function') toast((act==='buy'?'Bought ':'Sold ')+fmt(n)+' '+MK.sel+' at '+mkPx(r.price)); ngR(); }).catch(ngFail);
+}
+
+/* ---------------- Sportsbook ---------------- */
+var MK_ICON = { football: '🏈', hoops: '🏀', soccer: '⚽' };
+var MK_PICK = { home: 'home', away: 'away', draw: 'Draw', over: 'Over', under: 'Under' };
+function mkSbState(st){ if(!st) return; var was = MK.sb && MK.sb.phase, wasId = MK.sb && MK.sb.id; MK.sb = st; MK.off = st.now - Date.now();
+  if(st.id !== wasId){ MK.pick = null; MK.mine = null; } if(st.mine) MK.mine = st.mine;
+  if(CP.modal==='ng' && NG.game==='sports' && (was !== st.phase || !document.getElementById('mkSb'))) ngR(); }
+function mkSbMs(){ var S = MK.sb; return S ? Date.now() + MK.off - S.t0 : 0; }
+function mkClock(kind, f){
+  if(kind==='soccer') return Math.floor(f*90)+1+"'";
+  var Q = 4, per = kind==='football' ? 15 : 12, q = Math.min(Q-1, Math.floor(f*Q)), left = per*60*(1 - (f*Q - q));
+  return 'Q'+(q+1)+' '+Math.floor(left/60)+':'+('0'+Math.floor(left%60)).slice(-2);
+}
+function mkSbHTML(){
+  var S = MK.sb; if(!S) return '<div class="mkload">Opening the sportsbook…</div>';
+  var bet = S.phase==='bet', h = '<div id="mkSb"><div class="mksbbar" id="mkSbBar">'+mkSbBar()+'</div><div class="mkgames">';
+  S.games.forEach(function(g, i){ var SP = MKR.SPORTS[g.kind];
+    h += '<div class="mkgame"><div class="mkg1"><span>'+MK_ICON[g.kind]+' '+SP.league+'</span><em id="mkClk'+i+'"></em></div>';
+    h += '<div class="mkteams"><div><b>'+esc(g.home)+'</b><small>HOME</small></div><div class="mksc" id="mkSc'+i+'">'+(bet?'vs':'0 – 0')+'</div><div><b>'+esc(g.away)+'</b><small>AWAY</small></div></div>';
+    if(bet){ var btn = function(p){ var lab = p==='home'?esc(g.home.split(' ').pop()):p==='away'?esc(g.away.split(' ').pop()):p==='over'?(g.line>=100?'O ':'Over ')+g.line:p==='under'?(g.line>=100?'U ':'Under ')+g.line:'Draw';
+        var on = MK.pick && MK.pick.g===i && MK.pick.p===p; return '<button class="mkodd'+(on?' on':'')+'" data-mk="pick" data-g="'+i+'" data-v="'+p+'"><small>'+lab+'</small><b>'+g.odds[p].toFixed(2)+'</b></button>'; };
+      var win = g.odds.draw ? ['home','draw','away'] : ['home','away'];
+      h += '<div class="mkodds mkw'+win.length+'">'+win.map(btn).join('')+'</div><div class="mkodds mkou">'+['over','under'].map(btn).join('')+'</div>'; }
+    h += '</div>'; });
+  h += '</div>';
+  if(bet && MK.pick){ var g = S.games[MK.pick.g], o = g.odds[MK.pick.p], a = mkAmt(MK.stake), nm = MK.pick.p==='home'?g.home:MK.pick.p==='away'?g.away:MK_PICK[MK.pick.p]+(MK.pick.p==='draw'?'':' '+g.line);
+    h += '<div class="mkslip"><div><small>YOUR PICK</small><b>'+esc(nm)+'</b> <em>@ '+o.toFixed(2)+'</em></div><div class="ngstake"><label>Bet</label><input id="mkStake" inputmode="numeric" value="'+esc(MK.stake)+'"><button data-mk="sq" data-v="100">100</button><button data-mk="sq" data-v="1000">1K</button><button data-mk="sq" data-v="10000">10K</button></div>'+
+      '<div class="cbtns"><button class="btn gold" data-mk="bet" id="mkBetBtn"'+(NG.busy||a<10||a>ngBank()?' disabled':'')+'>Bet '+fmt(a)+' · pays '+fmt(Math.floor(a*o))+'</button></div></div>'; }
+  else if(bet) h += '<div class="mkhint">Tap the odds to pick a winner, or over/under on total points.</div>';
+  var mine = MK.mine || S.mine;
+  if(mine && mine.length) h += '<div class="mkmine"><small>YOUR BETS THIS ROUND</small>'+mine.map(function(x){ var g = S.games[x.g]; return '<div>'+MK_ICON[g.kind]+' '+esc(x.pick==='home'?g.home:x.pick==='away'?g.away:MK_PICK[x.pick]+(x.pick==='draw'?'':' '+g.line))+' · '+fmt(x.amt)+' @ '+x.odds.toFixed(2)+(x.won!=null?(x.won?' <b class="up">won '+fmt(x.won)+'</b>':' <b class="dn">lost</b>'):' <span>to win '+fmt(Math.floor(x.amt*x.odds))+'</span>')+'</div>'; }).join('')+'</div>';
+  if(MK.paid && MK.paid.id === S.id - 1 && S.phase==='bet') h += '<div class="mklast">Last round: '+(MK.paid.back > MK.paid.stake ? '<b class="up">won '+fmt(MK.paid.back - MK.paid.stake)+'</b>' : MK.paid.back ? 'got '+fmt(MK.paid.back)+' back' : '<b class="dn">lost '+fmt(MK.paid.stake)+'</b>')+'</div>';
+  if(MK.paid && MK.paid.id === S.id && S.phase==='final') h += ngWinLine(MK.paid.back, MK.paid.stake, MK.paid.back ? 'paid '+fmt(MK.paid.back) : 'No winners this time');
+  if(S.hist && S.hist.length) h += '<div class="mkhist"><small>LATEST FINALS</small>'+S.hist.slice(0, 2).map(function(r){ return r.games.map(function(g){ return '<span>'+MK_ICON[g.kind]+' '+esc(g.home.split(' ').pop())+' '+g.h+'–'+g.a+' '+esc(g.away.split(' ').pop())+(g.ot?' (OT)':'')+'</span>'; }).join(''); }).join('')+'</div>';
+  h += '<p class="fine">Simulated games between made-up teams, play chips only. Odds come from simulating each matchup thousands of times, with a 6% house edge like a real sportsbook. Betting closes when the games start; winners are paid at the final whistle.</p></div>';
+  return h;
+}
+function mkSbBar(){ var S = MK.sb, ms = mkSbMs();
+  if(S.phase==='bet') return '<b>BETTING OPEN</b> closes in <em>'+mkDur(S.betMs - ms)+'</em>'+(S.count?' · '+S.count+' player'+(S.count>1?'s':'')+' in · '+fmt(S.pool)+' wagered':'');
+  if(S.phase==='live' || S.phase==='settling') return '<b class="live">● LIVE</b> games in progress';
+  return '<b>FINAL</b> next games open in <em>'+mkDur(S.endMs - ms)+'</em>'; }
+function mkSbLive(){
+  var S = MK.sb; if(!S) return; var bar = document.getElementById('mkSbBar'); if(bar) bar.innerHTML = mkSbBar();
+  if(S.phase==='bet' && mkSbMs() > S.betMs + 3000) cCall('sb.watch', {on:true}).then(mkSbState).catch(function(){});
+  var ms = mkSbMs();
+  S.games.forEach(function(g, i){ var sc = document.getElementById('mkSc'+i), ck = document.getElementById('mkClk'+i); if(!g.res){ if(ck) ck.textContent = 'starts in '+mkDur(S.betMs - ms); return; }
+    var f = S.phase==='live' ? Math.min(1.2, ms / S.liveMs * (g.res.ot ? 1.1 : 1)) : 9, s = MKR.sbScoreAt(g.res, f), t = s.h + '–' + s.a;
+    if(sc && sc.textContent !== t){ sc.textContent = t; if(g.kind!=='hoops'){ sc.classList.remove('pop'); void sc.offsetWidth; sc.classList.add('pop'); } }
+    if(ck) ck.textContent = f >= 9 ? 'FINAL'+(g.res.ot?' (OT)':'') : f >= 1 ? 'OVERTIME' : mkClock(g.kind, f); });
+}
+function mkSbBet(){
+  var a = mkAmt(MK.stake), P = MK.pick; if(!P || a < 10) return; NG.busy = true; NG.err = ''; ngR();
+  cCall('sb.bet', {g:P.g, pick:P.p, amt:a}).then(function(r){ NG.busy = false; MK.mine = r.mine; MK.pick = null; ngSetBank(r.bank); sound('chips'); ngR(); }).catch(ngFail);
+}
+
+function mkLive(){
+  if(CP.modal!=='ng' || !mkIsMine(NG.game)) return;
+  if(NG.game==='sports') mkSbLive();
+  if(NG.game==='bank' && MK.bank && MK.bank.bal){ var el = document.getElementById('mkNext'), left = MK.bank.next - (Date.now() - MK.bankAt); if(el) el.textContent = mkDur(left); if(left < -1500 && !MK.bankRe){ MK.bankRe = 1; cCall('bank.peek').then(function(r){ MK.bankRe = 0; MK.bank = r; MK.bankAt = Date.now(); if(r.paid) mkPaidToast(r.paid, r.days); ngSetBank(r.bank); ngR(); }).catch(function(){ MK.bankRe = 0; }); } }
+  if(NG.game==='stocks'){ var cv = document.getElementById('mkChart'); if(cv && !cv._d){ cv._d = 1; mkChart(); } }
+}
+
+document.addEventListener('click', function(e){
+  var t = e.target.closest && e.target.closest('[data-mk]'); if(!t || CP.modal!=='ng' || t.disabled) return;
+  var k = t.getAttribute('data-mk'), v = t.getAttribute('data-v');
+  if(k==='q'){ MK.amt = String(v==='all-in' ? ngBank() : v==='all-out' ? (MK.bank ? MK.bank.bal : 0) : v); ngR(); }
+  else if(k==='dep') mkBankMove('in'); else if(k==='wd') mkBankMove('out');
+  else if(k==='sel'){ MK.sel = v; ngR(); }
+  else if(k==='n'){ if(v==='max'){ var S = MK.st, mx = Math.floor(ngBank() / (S.P[MK.sel] * (1 + MKR.EX.FEE))); while(mx > 0 && MKR.buyCost(S.P[MK.sel], mx) > ngBank()) mx--; MK.n = String(Math.max(1, mx)); } else MK.n = v; ngR(); }
+  else if(k==='buy') mkTrade('buy'); else if(k==='sell') mkTrade('sell');
+  else if(k==='pick'){ MK.pick = { g: +t.getAttribute('data-g'), p: v }; sound('chip'); ngR(); }
+  else if(k==='sq'){ MK.stake = v; ngR(); }
+  else if(k==='bet') mkSbBet();
+});
+document.addEventListener('input', function(e){
+  var t = e.target; if(!t || CP.modal!=='ng') return;
+  if(t.id==='mkAmt'){ MK.amt = t.value; var a = mkAmt(t.value), d = document.querySelector('[data-mk="dep"]'), w = document.querySelector('[data-mk="wd"]');
+    if(d){ d.disabled = NG.busy || !a || a > ngBank(); d.textContent = 'Deposit'+(a?' '+fmt(a):''); } if(w){ w.disabled = NG.busy || !a || !MK.bank || a > MK.bank.bal; w.textContent = 'Withdraw'+(a?' '+fmt(a):''); } }
+  if(t.id==='mkN'){ MK.n = t.value; mkStPatch(); }
+  if(t.id==='mkStake'){ MK.stake = t.value; var b = document.getElementById('mkBetBtn'), S = MK.sb, P = MK.pick; if(b && S && P){ var o = S.games[P.g].odds[P.p], a2 = mkAmt(t.value); b.disabled = NG.busy || a2 < 10 || a2 > ngBank(); b.textContent = 'Bet '+fmt(a2)+' · pays '+fmt(Math.floor(a2*o)); } }
+});
+(function mkHook(){ var tries = 0; (function hook(){ var N = window.FELT_NET; if(!N || !N.on){ if(++tries < 200) setTimeout(hook, 250); return; }
+  N.on('st.tick', mkTick);
+  N.on('st.news', function(n){ if(MK.st){ MK.st.news = [n].concat(MK.st.news || []).slice(0, 6); } });
+  N.on('sb.state', mkSbState);
+  N.on('sb.paid', function(r){ MK.paid = r; MK.mine = r.list; if(r.bank != null) ngSetBank(r.bank); var net = r.back - r.stake;
+    if(r.back) ngCelebrate(net, 'Sportsbook', (net>=0?'+':'')+fmt(net)); else sound('lose');
+    if(CP.modal==='ng' && NG.game==='sports') ngR(); else if(typeof toast==='function') toast(r.back ? 'Sportsbook: you won '+fmt(r.back)+'!' : 'Sportsbook: no luck this round'); ngRefresh(); });
+  N.on('bank.paid', function(r){ mkPaidToast(r.paid, r.days); });
+})(); })();
 /* ---------------- Live ops in the casino: community goal, Hot Seat, Hall of Records, milestones, fireworks ----------------
    Self-contained: its own styles and overlay, so it doesn't touch the shared menus. */
 var LV = { state:null, at:0, el:null, open:false, fwHour:-1 };
