@@ -1339,6 +1339,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
           const bank = await withP(id, () => store.add(id, amt)).catch(() => null); if (bank == null) continue; n++;
           io.to('p:' + id).emit('comp.bank', { bank, note: me.name + ' gave everyone online ' + amt.toLocaleString('en-US') + ' chips!' });
         }
+        io.emit('felt.announce', { name: me.name, text: me.name + ' gave everyone ' + amt.toLocaleString('en-US') + ' chips!', big: true, at: Date.now() });
         console.log('MOD', me.name, 'giveall', amt, 'to', n);
         return cb && cb({ ok: true, msg: 'Gave ' + amt.toLocaleString('en-US') + ' chips to ' + n + ' player' + (n === 1 ? '' : 's') + ' online.' });
       }

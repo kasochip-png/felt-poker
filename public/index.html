@@ -12354,6 +12354,8 @@ function feltAnnounce(d){
     el.style.cssText = 'position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:900;max-width:min(680px,92vw);padding:12px 18px;border-radius:12px;background:rgba(16,18,22,.94);border:1px solid #c9a45c;color:#f4ecd8;font:600 15px Inter,system-ui;box-shadow:0 10px 30px rgba(0,0,0,.45);text-align:center;transition:opacity .4s;cursor:pointer';
     el.onclick = function(){ el.style.opacity = '0'; }; document.body.appendChild(el); }
   el.innerHTML = '<small style="display:block;color:#c9a45c;font-size:11px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:3px">'+esc(d.name||'Moderator')+'</small>'+esc(d.text);
+  el.style.fontSize = d.big ? '30px' : '15px'; el.style.padding = d.big ? '26px 34px' : '12px 18px'; el.style.top = d.big ? '30%' : '64px'; el.style.borderWidth = d.big ? '2px' : '1px';
+  if(d.big && typeof cinema==='function') try{ cinema(d.text, 'Check your bank', 3); }catch(_){}
   el.style.opacity = '1'; clearTimeout(el._t); el._t = setTimeout(function(){ el.style.opacity = '0'; }, 12000);
   if(typeof sound==='function') try{ sound('chip'); }catch(_){}
 }
