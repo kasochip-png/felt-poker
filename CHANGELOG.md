@@ -2,6 +2,9 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.37 · Easier gifts from the owner (Dec 18, 2026)
+- Meet bar for the owner (CP.me.admin) shows +500/+1,000/+2,500/+5,000 one-tap gifts (button.meetgift) plus Other… and Say…. Server lobby.act give: owner may gift from 16 m (others 6 m) and to accounts on the same network (school wifi); others unchanged. Test: e2e/xmas.js owner gift check.
+
 ## v5.36 · A brand-new rocket (Dec 18, 2026)
 - Watch horse races (R) button never shows (raceCamStep5 show = RC5.on).
 - blastoff3d.js boRocket: new body/ogive nose lathes (same 2.96 height so BO_CAP holds), gold/dark bands, tip, three portholes, two strap-on boosters with flame clones in the fire group.

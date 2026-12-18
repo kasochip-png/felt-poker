@@ -1254,8 +1254,9 @@ function whatsNewHTML(){
 /* ---------- update log ("update book") ---------- */
 // 5.0 lands with the Grand Update at midnight CT (06:00 UTC, Monday Dec 14); before that the log still shows 4.11
 var CZ_V5 = Date.now() >= Date.parse('2026-12-14T06:00:00Z') || /[?&]v5=1/.test(location.search);
-var CZ_VER = CZ_V5 ? '5.36' : '4.11';
+var CZ_VER = CZ_V5 ? '5.37' : '4.11';
 var CZ_UPDATES = [
+  ['5.37','Dec 18, 2026','Easier gifts from the owner',['Walk up to anyone and the owner’s bar now has one-tap gift buttons (+500, +1,000, +2,500, +5,000), with Other… for any amount. The bar stays on that player while you stand near them.']],
   ['5.36','Dec 18, 2026','A brand-new rocket',['Blast Off has a new rocket: a sleek pearl body with a long red nose, gold bands, three portholes and two strap-on boosters with their own flames.','The Watch horse races (R) pop-up is gone. The race still runs live outside the Turf Club window.']],
   ['5.35','Dec 18, 2026','A calmer, merrier casino',['The floor got a big clean-up so it feels like a real casino: a darker, quieter ceiling with half the lights, a plain warm dome over Blast Off, and the second giant screen is gone so the Blast Off board stands alone.','New holiday carpet: deep crimson in the center and forest green around it.','Blast Off is back by the front doors on the left, and the rocket now stays in sight for the whole flight instead of vanishing into the ceiling. The Grand Wheel is back on the center stage.','Christmas everywhere: garlands with twinkling lights along the balconies, every archway and the front doors, and wreaths on the columns.','Name tags over tables now show only when you are close, so the room is less busy.','Haven\'t added your email yet? Menu → If FELT moves, email me gets you 25,000 free chips.']],
   ['5.34','Dec 18, 2026','Sky Run start moved',['The Sky Run START is now just behind the Blast Off pad, so it no longer sits in front of the Money Row screens.']],
