@@ -26,7 +26,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); let fails = 0; const ok
   ok(/Type your email/.test(await p.textContent('#mailCard')), 'empty email is refused');
   await p.click('#mailCard .mail-row [data-mail="x"]'); await sleep(400);
   ok(!(await p.$('#mailCard')), 'Not now closes it');
-  ok(await p.evaluate(() => sessionStorage.getItem('felt.mail.x') === '1'), 'closing hides the pop-up for this visit');
+  ok(await p.evaluate(() => sessionStorage.getItem('felt.mail.x2') === '1'), 'closing hides the pop-up for this visit');
   ok(await p.isVisible('#mailBtn'), 'Get the new link button stays after closing'); await shot('1b-button');
   // sign up as a guest through the button
   await p.click('#mailBtn'); await sleep(400);

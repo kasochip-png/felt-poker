@@ -49,16 +49,16 @@ module.exports = function live({ io, store, givePrize, grantFree, seatsOf, onlin
     goal.n += n; goal.who[pid] = (goal.who[pid] || 0) + n; dirty = true;
     milestone(pid, { hands: total });
     if (!goal.done && goal.n >= goal.target) {
-      goal.done = true; dirty = true;
       const lucky = Object.keys(goal.who).filter(id => goal.who[id] >= GOAL_MIN);
-      io.to('lobby').emit('live.goal', Object.assign({ hit: true }, goalPub()));
+      io.to('lobby').emit('live.goal', Object.assign({ hit: true }, goalPub(), { n: goal.target - (goal.from || 0), done: true }));
+      // the next goal starts right away (Kason, Dec 17: the goal was hit and then sat there done): each stage is bigger,
+      // and you need to play GOAL_MIN hands toward the new stage to share its reward. Advance before paying (awaits) so
+      // nothing in between sees a finished goal.
+      goal.stage = (goal.stage || 1) + 1; goal.from = goal.n; goal.target = goal.n + GOAL_TARGET * goal.stage; goal.done = false; goal.who = {}; goal.last = Date.now(); dirty = true;
       for (const id of lucky) {
         await givePrize(id, { spin: 1, box: 1 }).catch(() => {});
         io.to('p:' + id).emit('comp.bank', { note: 'Community goal reached! You helped, so you get a free Grand Wheel spin and a Lucky Box.' });
       }
-      // the next goal starts right away (Kason, Dec 17: the goal was hit and then sat there done): each stage is bigger,
-      // and you need to play GOAL_MIN hands toward the new stage to share its reward
-      goal.stage = (goal.stage || 1) + 1; goal.from = goal.n; goal.target = goal.n + GOAL_TARGET * goal.stage; goal.done = false; goal.who = {}; dirty = true;
       io.to('lobby').emit('live.goal', goalPub());
     } else if (goal.n % 25 < n) io.to('lobby').volatile.emit('live.goal', goalPub());
   }

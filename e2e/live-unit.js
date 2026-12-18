@@ -40,7 +40,7 @@ const L = live({ io, store, givePrize, grantFree, seatsOf, ready: Promise.resolv
   const rb = k => st.records.best.find(x => x.key === k);
   ok(rb('slot').name === 'Bo' && rb('slot').v === 2500, 'biggest slot win kept (Bo 2500)');
   ok(rb('skyrun').name === 'Bo' && rb('skyrun').v === 50000, 'fastest Sky Run keeps the smallest time');
-  ok(st.goal && st.goal.done && st.goal.n === 30, 'state shows the goal done: ' + JSON.stringify(st.goal));
+  ok(st.goal && !st.goal.done && st.goal.stage === 3 && st.goal.target === 90, 'each goal hit starts a bigger one (32 then 112 hands: stage 3 of 90): ' + JSON.stringify(st.goal));
   L.onPokerResult('T1', { potTotal: 9000, winners: [{ seat: 0, amount: 9000, handName: 'Royal Flush' }] }, { seats: [{ id: 'u1' }, { id: 'u2' }] });
   await new Promise(r => setTimeout(r, 30));
   const st2 = await new Promise(r => { const h = {}; L.attach({ on: (ev, f) => { h[ev] = f; } }); h['live.state']({}, r); });
