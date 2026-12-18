@@ -2,11 +2,14 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
-## v5.28 · The Chess Lounge (Dec 17, 2026)
+## v5.29 · The Chess Lounge (Dec 18, 2026)
 - Chess Lounge (Kason's Dec 17 spec): src/chess.js (FIDE rules, SAN, PGN, Elo, pari-mutuel math, bots; perft-verified), src/lounge-config.js (all tunables, CHESS_BOARDS_COUNT 4), server/lounge.js (server-authoritative boards, escrow journal in felt_kv with refunds on restart, clocks with lag allowance, 20 s first-move abort, untimed abandonment claims, spectator pool locked after move 5 / 60 s untimed, pair daily cap, same-device block, idempotent actions), src/chess3d.js (lounge at x -19..-9, z 7..21: Staunton pieces as instanced meshes, clocks, status wall, VIP dais), src/chess-ui.js + src/chess.css (dock, plates, flat 2D board, phone layout).
 - Give Me Money Please board (beg.* events, same server file): 80-char pleas with tags and goal, 24 h, 2 h cooldown, tips 10..5,000, 10k/day received, 50k/day given, no self or same-device tips, laugh/heart, report/mute, funded stamp, Big Hearts plaque, say thanks.
 - Go to / map stops 'chess' and 'beg'. The lounge swallows letter keys while a board is open (V used to fire the celebration emote).
 - Tests: node scripts/chess_beg_sim.js (rules + 500-match server stress + money conservation), node e2e/chess-ui.js URL?v5=1 OUT (server NEW_BANK=50000 TIP_MIN_HANDS=0 TIP_MIN_AGE_MS=0). Docs: docs/CHESS_AND_BOARD.md.
+## v5.28 · Find your friends (Dec 17, 2026)
+- casino.js friendNames (FELT_CASINO.setFriends / .friends): peers who are friends get a teal ring (scale 1.25) and a FRIEND tag sub; casino-ui refreshes comp.friends every 60 s on the floor and passes names in; the map uses them too.
+- pitBoss5 (casino5.js): a tux NPC strolling the Table Games aisle (x -35.7) with stops facing each table.
 
 ## v5.27 · See the whole floor (Dec 17, 2026)
 - casino.js occupancy5(list): per live render, one InstancedMesh of additive floor pools (warm under tables with people, near-black otherwise) and one of seat pips behind each chair (amber taken / emerald open), for every LAYOUT object with userData.seats.

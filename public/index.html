@@ -2242,7 +2242,7 @@ html.in3d .dock > .me{background:var(--lx-panel)!important;border:1px solid var(
 #chUI .chplates{position:absolute;left:max(12px,env(safe-area-inset-left));right:360px;top:64px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:space-between;align-items:center;pointer-events:none}
 #chUI .chplates>*{pointer-events:auto}
 #chUI.v-flat .chplates{justify-content:center;gap:10px;background:radial-gradient(ellipse at center,rgba(6,9,16,.82),rgba(6,9,16,.55));border-radius:18px}
-#chUI .chplate{display:flex;align-items:center;gap:10px;min-width:min(520px,92vw);max-width:94vw;padding:8px 12px;border-radius:14px;background:rgba(12,16,28,.86);border:1px solid rgba(255,255,255,.1)}
+#chUI .chplate{display:flex;align-items:center;gap:10px;min-width:min(520px,100%);max-width:100%;padding:8px 12px;border-radius:14px;background:rgba(12,16,28,.86);border:1px solid rgba(255,255,255,.1)}
 #chUI .chplate.turn{border-color:#e8cd85;box-shadow:0 0 0 1px #e8cd8566}
 #chUI .chav{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:800 16px Inter,sans-serif;flex:none}
 #chUI .chav.cw{background:#efe9da;color:#141a28}#chUI .chav.cb{background:#141a28;color:#efe9da;border:1px solid #555}
@@ -2320,7 +2320,7 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
 <body>
 <div id="app"></div>
 <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js","three/addons/":"/vendor/addons/"}}</script>
-<link rel="modulepreload" href="/casino.js?v=62324aabde">
+<link rel="modulepreload" href="/casino.js?v=83595d8330">
 <link rel="modulepreload" href="/vendor/three.module.min.js">
 <link rel="modulepreload" href="/vendor/addons/environments/RoomEnvironment.js">
 <link rel="modulepreload" href="/vendor/addons/geometries/RoundedBoxGeometry.js">
@@ -8635,7 +8635,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('/casino.js?v=62324aabde').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('/casino.js?v=83595d8330').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -8650,7 +8650,7 @@ function room3d(room){
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
     try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: !czLite(), onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=62324aabde').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=83595d8330').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 // Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
 function room3dLive(room){
@@ -8978,7 +8978,7 @@ function czMapDraw(){
   CZ_ZONES.forEach(function(q){ g.fillStyle = q[6]+'55'; g.fillRect(X(q[0]), Z(q[2]), X(q[1])-X(q[0]), Z(q[3])-Z(q[2])); g.strokeStyle = q[6]; g.strokeRect(X(q[0])+.5, Z(q[2])+.5, X(q[1])-X(q[0])-1, Z(q[3])-Z(q[2])-1);
     g.fillStyle = '#f3e6c4'; g.font = '700 12px Inter, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(q[4], (X(q[0])+X(q[1]))/2, (Z(q[2])+Z(q[3]))/2); });
   g.fillStyle = '#3ddc8455'; g.fillRect(W-5, Z(4.5), 5, Z(33.5)-Z(4.5));   // the Turf Club window
-  var fr = {}; ((CZ.friends && CZ.friends.friends) || []).forEach(function(f){ fr[f.name] = 1; });
+  var fr = {}; ((CZ.friends && CZ.friends.friends) || []).forEach(function(f){ fr[f.name] = 1; }); (C.friends || []).forEach(function(n){ fr[n] = 1; });
   (C.peers||[]).forEach(function(p){ if(!p.vis) return; var f = fr[p.name]; g.fillStyle = f ? '#5fe6d6' : '#c9c2b0'; g.beginPath(); g.arc(X(p.x), Z(p.z), f ? 6 : 4, 0, 7); g.fill(); if(f){ g.fillStyle = '#5fe6d6'; g.font = '700 11px Inter, sans-serif'; g.fillText(p.name, X(p.x), Z(p.z)-11); } });
   var me = C.pos; if(me){ var t = Date.now()/300; g.fillStyle = '#ffd34a'; g.beginPath(); g.arc(X(me.x), Z(me.z), 6, 0, 7); g.fill(); g.strokeStyle = '#ffd34a'; g.globalAlpha = .5 + .5*Math.sin(t); g.beginPath(); g.arc(X(me.x), Z(me.z), 11, 0, 7); g.stroke(); g.globalAlpha = 1; }
 }
@@ -9845,9 +9845,10 @@ function whatsNewHTML(){
 /* ---------- update log ("update book") ---------- */
 // 5.0 lands with the Grand Update at midnight CT (06:00 UTC, Monday Dec 14); before that the log still shows 4.11
 var CZ_V5 = Date.now() >= Date.parse('2026-12-14T06:00:00Z') || /[?&]v5=1/.test(location.search);
-var CZ_VER = CZ_V5 ? '5.28' : '4.11';
+var CZ_VER = CZ_V5 ? '5.29' : '4.11';
 var CZ_UPDATES = [
-  ['5.28','Dec 17, 2026','The Chess Lounge',['A chess lounge left of the Grand Wheel: four walnut and marble boards plus a VIP board on a raised dais. Walk up, sit, pick a time control (Bullet to Classical, or No Time Limit) and a wager, and both players press Lock. Both stakes go into the pot; the winner takes it all, a draw splits it.','Play on the 3D board over the table, or press V for a top-down view and a flat 2D board. Click or drag to move, right-click to cancel a premove, F flips the board when you watch.','Watching a game? Bet on White, Black or a draw until move 5. Everyone who backed the result splits the pool. If nobody did, or the game is called off, every bet comes back.','No opponent? Play a house bot (Easy, Club, Sharp or Master) for free. Rated games change your chess rating; the wall board shows the top players and live games.','Give Me Money Please: a board next to the lounge where you can pin a short, funny plea with a chip goal. Other players tip chips, laugh or heart it, and you can say thanks. Plea text is filtered and you can’t tip yourself.','Map and Go to (T) have Chess Lounge and Give Me Money board stops.']],
+  ['5.29','Dec 18, 2026','The Chess Lounge',['A chess lounge left of the Grand Wheel: four walnut and marble boards plus a VIP board on a raised dais. Walk up, sit, pick a time control (Bullet to Classical, or No Time Limit) and a wager, and both players press Lock. Both stakes go into the pot; the winner takes it all, a draw splits it.','Play on the 3D board over the table, or press V for a top-down view and a flat 2D board. Click or drag to move, right-click to cancel a premove, F flips the board when you watch.','Watching a game? Bet on White, Black or a draw until move 5. Everyone who backed the result splits the pool. If nobody did, or the game is called off, every bet comes back.','No opponent? Play a house bot (Easy, Club, Sharp or Master) for free. Rated games change your chess rating; the wall board shows the top players and live games.','Give Me Money Please: a board next to the lounge where you can pin a short, funny plea with a chip goal. Other players tip chips, laugh or heart it, and you can say thanks. Plea text is filtered and you can’t tip yourself.','Map and Go to (T) have Chess Lounge and Give Me Money board stops.']],
+  ['5.28','Dec 17, 2026','Find your friends',['Friends on the casino floor now get a teal halo at their feet and a FRIEND tag, so you can spot them from across the room. They show up in teal on the map too (M).','A pit boss now walks the Table Games aisle, stopping to watch each game.']],
   ['5.27','Dec 17, 2026','See the whole floor',['Busy tables glow: a warm pool of light under any table with players, and a small light behind every chair, green for an open seat and amber for a taken one.','The map (M, T or the map icon) is a floor plan now. It shows where you are, where your friends are and everyone else on the floor. Tap a room to jump there.','The casino sounds alive: a quiet crowd murmur that changes room by room, soft chimes by the slots, chip clicks in the table pit, and a hush around the poker tables. Menus muffle it. Turn it off with Sound in the menu.','New in the menu: Do not disturb hides the wave / say / give bar when players walk past.']],
   ['5.26','Dec 17, 2026','A calmer casino floor',['The screen is mostly casino now. Your chips and level sit top left. Top right has four small icons: friends, the map (or press T), the shop and the menu.','Props, horse racing, the community goal, feedback and the rest live in the menu. A gold dot on the menu means something new is waiting.','Walk up to a card table and a small card shows the table, its stakes and how many seats are open, with a Sit down button.','Table labels only show up close, so the floor isn’t a wall of name tags. Brass arrows set into the marble at the entrance point to every room.']],
   ['5.25','Dec 17, 2026','Real cards on the felt',['Hold’em cards are real 3D cards now. The dealer slides two to each player, the flop, turn and river land on the felt and flip over, and folded hands slide into the muck.','Your two cards sit face up in front of you. Hide cards turns them face down on the table; other players’ cards flip over when they’re shown.','Fixes: fun-chip slots no longer change your real chip count on screen, pressing Space without enough chips now says so, and craps ignores bad dice or bet amounts.']],
@@ -10042,7 +10043,7 @@ window.CP_bank = function(){ return cBank(); };
 window.__czState = function(){ return CP.me ? {bank:CP.me.player.bank, look:CP.me.look, owned:CP.me.owned||[], sheet:CZ.sheet} : {sheet:CZ.sheet}; };
 
 /* ---------- friends ---------- */
-function czFriendsLoad(){ cCall('comp.friends').then(function(r){ CZ.friends = r; if(CZ.sheet==='friends') czSheet(); }).catch(function(){}); czOnlineLoad(); }
+function czFriendsLoad(){ cCall('comp.friends').then(function(r){ CZ.friends = r; var Cf = window.FELT_CASINO; if(Cf && Cf.setFriends) Cf.setFriends(((r && r.friends) || []).map(function(f){ return f.name; })); if(CZ.sheet==='friends') czSheet(); }).catch(function(){}); czOnlineLoad(); }
 // who's online right now (everyone, not just friends): in the Friends sheet and when you hover the "N online" pill
 CZ.onl = null; CZ.onlAt = 0;
 function czOnPopPaint(){ var el = $('czOnPop'); if(!el || !CZ.onPop) return;
@@ -10723,6 +10724,8 @@ setInterval(function(){
   if(m[1] && Math.random() < 0.35*m[1]){ var sc = [523.25, 587.33, 659.25, 783.99, 880, 1046.5]; ambPing(sc[Math.floor(Math.random()*sc.length)], 0.012*m[1], 0.9); if(Math.random()<0.4) setTimeout(function(){ if(AMB.on) ambPing(sc[Math.floor(Math.random()*sc.length)], 0.009*m[1], 0.7); }, 140); }
   if(m[2] && Math.random() < 0.3*m[2]){ var k = 1 + Math.floor(Math.random()*3); for(var j=0;j<k;j++) setTimeout(function(){ if(AMB.on) ambClick(0.05*m[2]); }, j*55); }
 }, 300);
+// keep the friends list fresh while you're on the floor, so friends get their teal halo and show on the map
+setInterval(function(){ if(czIsOn() && CP.me && Date.now() - (CZ.frAt||0) > 60000){ CZ.frAt = Date.now(); czFriendsLoad(); } }, 5000);
 /* =====================================================================================================
    FELT new casino games: the screens. One modal ('ng') hosts every game; NG.game picks which.
    Results always come from the server (src/games.js rules, server/games.js); this file only shows them.
@@ -12212,7 +12215,7 @@ if(window.FELT_NET){
   window.FELT_NET.on('chess.state', function(st){ chGot(st); });
   window.FELT_NET.on('chess.top', function(t){ CHS.top = t||[]; if(window.FELT_CL3) window.FELT_CL3.setTop(CHS.top); });
   window.FELT_NET.on('chess.emote', function(d){ if(!d || !d.emote) return; if(CHS.open && CHS.id===d.boardId){ CHS.emote = d.emote; chRender(); setTimeout(function(){ if(CHS.emote===d.emote){ CHS.emote=null; chRender(); } }, 3200); } var C = window.FELT_CASINO; if(C && C.peerSay && d.emote.kind==='say') try{ C.peerSay(d.emote.name, d.emote.text); }catch(e){} });
-  window.FELT_NET.on('chess.ping', function(d){ toast(d.text || 'Your chess opponent is claiming the game.'); chSfx('check'); if(!CHS.open || CHS.id!==d.boardId) chOpen(d.boardId); });
+  window.FELT_NET.on('chess.ping', function(d){ toast(d.text || 'Your chess opponent is claiming the game.'); chSfx('check'); if(!CHS.open) chOpen(d.boardId); });   // never yank you off a board you're looking at
   window.FELT_NET.on('chess.note', function(d){ if(d && d.text) toast(d.text); });
   window.FELT_NET.on('beg.update', function(d){ if(!d) return; var C3 = window.FELT_CL3; if(d.card || d.removed){ BEG.cards = BEG.cards.filter(function(c){ return c.id!==d.removed && (!d.card || c.id!==d.card.id); }); if(d.card) BEG.cards.unshift(d.card); if(C3) C3.begCard(d.card, d.removed); }
     if(d.hearts) BEG.hearts = d.hearts; if(d.week!=null) BEG.week = d.week; if(C3) C3.setBeg({ hearts: BEG.hearts, week: BEG.week }); if(BEG.open) begRender(); });
@@ -12239,7 +12242,7 @@ function chOpen(id){
   var narrow = innerWidth < 640 || (innerHeight < 500 && innerWidth > innerHeight);
   CHS.view = narrow ? 'flat' : (CHS.view==='flat' && !CHS.flatPicked ? 'table' : CHS.view);
   if(typeof CZ!=='undefined'){ CZ.sheet = null; }
-  cCall('chess.get', { boardId: CHS.id }).then(function(r){ if(r && r.state){ CHS.bet = r.bet; chGot(r.state, true); CHS.st = r.state; CHS.rx = Date.now(); chFocus(); chRender(); } }).catch(function(){});
+  var want = CHS.id; cCall('chess.get', { boardId: CHS.id }).then(function(r){ if(r && r.state && CHS.open && CHS.id===want && r.state.id===want){ CHS.bet = r.bet; chGot(r.state, true); CHS.st = r.state; CHS.rx = Date.now(); chFocus(); chRender(); } }).catch(function(){});
   chFocus(); chRender();
   clearInterval(CHS.tick); CHS.tick = setInterval(chTick, 200);
   try{ if(C && C.hold) C.hold(); }catch(e){}

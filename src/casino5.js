@@ -783,7 +783,7 @@ function build5() {
     if (L.num) tableSign(o, L.num, L.game);
   }
   grandWheel(0, 11);
-  waterWall(); pokerRoom5(); bar5(BAR5.x, BAR5.z); conservatory5(); darts5(); lounge5(); mezz5(); highLimit5(); chillRooms5(); range5('axe'); range5('archery'); overlook5(); decor5(); promenade5(); signs5(); parkour5(); turfWall5(); track5(); vipOverlook5();;
+  waterWall(); pokerRoom5(); bar5(BAR5.x, BAR5.z); conservatory5(); darts5(); lounge5(); mezz5(); highLimit5(); chillRooms5(); range5('axe'); range5('archery'); overlook5(); decor5(); promenade5(); signs5(); parkour5(); pitBoss5(); turfWall5(); track5(); vipOverlook5();;
   cashier(36, 31.5); inviteKiosk(8.5, 30); boutique(SHOP_X, 15.5);
   pitPodium(0, -21.2);
   jumbo5(0, -18.5);
@@ -2117,3 +2117,19 @@ function navReach5() {
   NAV1 = null; NAV = null; return out;
 }
 function navNearestIn(N, i, j) { if (N.free[j * N.nx + i]) return [i, j]; for (let r = 1; r < 12; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) { const a = i + di, b = j + dj; if (a >= 0 && b >= 0 && a < N.nx && b < N.nz && N.free[b * N.nx + a]) return [a, b]; } return null; }
+
+/* ---------- the pit boss (Dec 17 spec: living casino): strolls the Table Games aisle, stops to watch each game ---------- */
+function pitBoss5() {
+  const a = avatar({ body: 'b_tux' }, { seed: 'pitboss' }); a.scale.setScalar(1.02); add(a); a.userData.dyn = true;
+  const stops = [[-35.7, -6, Math.PI / 2], [-35.7, -14, -Math.PI / 2], [-35.7, -22, Math.PI / 2], [-35.7, -14, Math.PI / 2]];   // face a table at each stop
+  const S = { i: 0, wait: 2500, x: stops[0][0], z: stops[0][1] }; a.position.set(S.x, 0, S.z); rigSet(a, 'look');
+  let last = performance.now();
+  anim.push(t => {
+    const dt = Math.min(100, t - last); last = t; const [tx, tz, face] = stops[S.i];
+    if (S.wait > 0) { S.wait -= dt; a.rotation.y += ((face - a.rotation.y + Math.PI * 3) % (Math.PI * 2) - Math.PI) * 0.05; if (S.wait <= 0) S.i = (S.i + 1) % stops.length; return; }
+    const dx = tx - S.x, dz = tz - S.z, d = Math.hypot(dx, dz), sp = 0.0011 * dt;
+    if (d < sp) { S.x = tx; S.z = tz; S.wait = 3500 + Math.random() * 3000; rigSet(a, 'look'); }
+    else { S.x += dx / d * sp; S.z += dz / d * sp; a.rotation.y = Math.atan2(dx, dz); }
+    a.position.set(S.x, 0, S.z);
+  });
+}
