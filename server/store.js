@@ -93,6 +93,8 @@ function pgStore(url) {
     async byName(name) { const r = await q('select * from felt_players where name_key=$1', [keyOf(name)]); return pub(r.rows[0]); },
     // every account with a ban on it (stats.banned set and not null), for the ban review (Dec 18)
     async bannedAll() { const r = await q("select id, name, stats->'banned' b from felt_players where stats ? 'banned' and jsonb_typeof(stats->'banned') = 'object'"); return r.rows.map(x => ({ id: x.id, name: x.name, ban: x.b })); },
+    // who has received floor gifts on a given UTC day (name and total in), for the ban review (Dec 18)
+    async giftsInDay(day) { const r = await q("select name, (stats->>'giftIn')::bigint n from felt_players where stats->>'giftInDay' = $1 order by 2 desc limit 300", [String(day)]); return r.rows.map(x => ({ name: x.name, chips: Number(x.n || 0) })); },
     // sign-in times for one account (one row per sign-in token)
     async tokenTimes(id) { const r = await q('select created_at from felt_tokens where player_id=$1 order by created_at desc limit 200', [id]); return r.rows.map(x => Number(x.created_at)); },
     async all() { const r = await q('select id, name, created_at from felt_players'); return r.rows.map(x => ({ id: x.id, name: x.name, createdAt: Number(x.created_at || 0) })); },
@@ -188,6 +190,7 @@ function fileStore(file) {
     async names(prefix, n) { const k = keyOf(prefix); return Object.values(D.players).filter(p => p.name_key.startsWith(k)).sort((a, b) => a.name_key < b.name_key ? -1 : 1).slice(0, n).map(p => p.name); },
     async byName(name) { return pub(Object.values(D.players).find(x => x.name_key === keyOf(name))); },
     async bannedAll() { return Object.values(D.players).filter(x => x.stats && x.stats.banned && typeof x.stats.banned === 'object').map(x => ({ id: x.id, name: x.name, ban: x.stats.banned })); },
+    async giftsInDay(day) { return Object.values(D.players).filter(x => x.stats && x.stats.giftInDay === day).map(x => ({ name: x.name, chips: x.stats.giftIn || 0 })); },
     async tokenTimes() { return []; },
     async all() { return Object.values(D.players).map(x => ({ id: x.id, name: x.name, createdAt: Number(x.created_at || 0) })); },
     async remove(id) { delete D.players[id]; for (const t of Object.keys(D.tokens)) if (D.tokens[t] === id) delete D.tokens[t]; save(); },
