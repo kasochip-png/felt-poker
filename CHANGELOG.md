@@ -2,6 +2,11 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.32 · A cleaner front door (Dec 18, 2026)
+- river5 (ember ribbon on the ceiling + floor inlay) no longer built.
+- Foyer planters: the pair at z 27 removed, the door pair moved to (+-5.2, 33.6).
+- parkour5.js PK_A0 = 1.45: the whole Sky Run course rotated so START sits right of the launch pad (about 10, 12) instead of in the front-left walkway.
+
 ## v5.31 · Merry Christmas from FELT (Dec 18, 2026)
 - Christmas: src/xmas5.js (inlined after casino5.js): camera-following indoor snow (Points, 500/1400 flakes, 3 m clear column around the lens), Santa's sleigh (santa5) flying the floor at y 11.6 for 20 s and dropping presents at TREASURE5 spots (+0.9, +0.6); walk into one -> opts.onPresent -> xmas.grab. server/xmas.js: a flight every ~9-11 min (SANTA_EVERY_MS, SANTA_FIRST_MS, SANTA_DROPS 6, SANTA_PAY 100, SANTA_DAY_CAP 15, SANTA_UNTIL Jan 2), one present per player per flight, moderators xmas.call (Moderator panel: Send Santa now). Client src/xmas-ui.js (+ test hook window.__xmas).
 - Crash reminder: xmas-ui crashNote, once a day on the floor ("Take me there" -> czGoTo('blastoff')); tests skip it unless ?crashnote=1.

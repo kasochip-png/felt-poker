@@ -3649,7 +3649,7 @@ function plant5(x, y, z, seed) {
 // ---------- back promenade: benches and planters ----------
 function promenade5() {
   const pot = new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.35, metalness: 0.3 }), leaf = new THREE.MeshStandardMaterial({ color: 0x2f6e45, roughness: 0.8 }), { brass } = mat5();
-  for (const [x, z] of [[-13, -33], [13, -33], [-3.4, 27], [3.4, 27], [-3.4, 33], [3.4, 33], [-20.6, 24.6], [17.5, 26.5]]) {
+  for (const [x, z] of [[-13, -33], [13, -33], [-5.2, 33.6], [5.2, 33.6], [-20.6, 24.6], [17.5, 26.5]]) {
     inst('apot', () => new THREE.CylinderGeometry(0.75, 0.55, 1.1, 24), pot, M4(x, 0.55, z));
     inst('aring', () => new THREE.TorusGeometry(0.76, 0.04, 6, 32), brass, M4(x, 1.1, z, Math.PI / 2), { noShadow: true });
     plant5(x, 1.0, z, x * 7 + z);
@@ -3669,7 +3669,7 @@ function signs5() {
     const f = new THREE.Mesh(new THREE.PlaneGeometry(W, 0.86), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); f.position.set(x, Y, z + 0.13); add(f); }
   // one wooden archway with one clear name at the mouth of every section (the way big regional casinos mark their areas)
   for (const [x, z, ry, span, txt, sub, col] of ARCH5) arch5(x, z, ry, span, txt, sub, col);
-  river5();
+  // (5.32: the ember ribbon, river5, is retired; it read as a stray orange line across the ceiling and the marble)
 }
 const ARCH5 = [
   [-24.5, -10, Math.PI / 2, 8.4, 'TABLE GAMES', 'Blackjack · Roulette · Craps · Lift to High Limit', '#7fe0d6'],
@@ -5213,15 +5213,16 @@ function presentTaken5(k, how) {
 const PK5 = { list: [], cx: 0, cz: 11, cps: [], run: null, best: 0, el: null, top: [], movers: [] };
 let pkVy = 0, pkAir = false, pkJump = false, pkBase = 0, pkStand = null, pkLand = 0, pkCoy = 0, pkBuf = 0;
 const PK_G = 21, PK_V = 7.4, PK_STEP = 0.36;   // gravity, jump speed (about 1.3 m high), how high you can step without jumping
+const PK_A0 = 1.45;   // where START sits around the launch pad (5.32: on the right side, out of the walk in from the doors; was -0.42, front left)
 
 function pkLayout() {
   const L = [], cx = PK5.cx, cz = PK5.cz, at = (th, r) => [cx + Math.sin(th) * r, cz + Math.cos(th) * r];
-  // the START pad sits on the floor at the front left of the wheel
-  { const [x, z] = at(-0.42, 10.2); L.push({ x, z, r: 1.45, top: 0.12, th: 0.12, ry: 0, kind: 'start' }); }
+  // the START pad sits on the floor beside the launch pad (PK_A0)
+  { const [x, z] = at(PK_A0, 10.2); L.push({ x, z, r: 1.45, top: 0.12, th: 0.12, ry: 0, kind: 'start' }); }
   const plan = ['stack', 'stack', 'stack', 'stack', 'stack', 'cp', 'card', 'card', 'card', 'card', 'beam', 'die', 'cp', 'disc', 'disc', 'die', 'disc', 'disc', 'die', 'beam', 'die'];
   const N = plan.length; let cpn = 0;
   plan.forEach((kind, k) => {
-    const i = k + 1, th = -0.42 - i * 0.405, wob = kind === 'stack' || kind === 'card' ? [0, 0.5, -0.4, 0.3, -0.5][i % 5] : 0, [x, z] = at(th, 8.6 + wob);
+    const i = k + 1, th = PK_A0 - i * 0.405, wob = kind === 'stack' || kind === 'card' ? [0, 0.5, -0.4, 0.3, -0.5][i % 5] : 0, [x, z] = at(th, 8.6 + wob);
     const top = 0.12 + i * 0.44, ry = -th + Math.PI / 2, base = { x, z, top, ry, kind, n: i, th0: th };
     if (kind === 'cp') L.push(Object.assign(base, { r: 1.35, th: 0.34, cpn: ++cpn }));
     else if (kind === 'stack') L.push(Object.assign(base, { r: 1.0, th: 0.16 }));
@@ -5231,7 +5232,7 @@ function pkLayout() {
     else if (kind === 'disc') L.push(Object.assign(base, { r: 1.3, th: 0.22, mv: { type: 'spin', w: (i % 2 ? 0.55 : -0.55) } }));
   });
   // the summit: a round gold stage at the back of the dome
-  { const th = -0.42 - (N + 1.25) * 0.405, [x, z] = at(th, 8.2); L.push({ x, z, r: 2.1, top: 0.12 + (N + 1) * 0.44, th: 0.5, ry: 0, kind: 'summit' }); }
+  { const th = PK_A0 - (N + 1.25) * 0.405, [x, z] = at(th, 8.2); L.push({ x, z, r: 2.1, top: 0.12 + (N + 1) * 0.44, th: 0.5, ry: 0, kind: 'summit' }); }
   for (const p of L) { p.bx = p.x; p.bz = p.z; p.btop = p.top; p.ang = 0; }
   return L;
 }
