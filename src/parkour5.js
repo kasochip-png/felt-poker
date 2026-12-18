@@ -11,7 +11,7 @@
 const PK5 = { list: [], cx: 0, cz: 11, cps: [], run: null, best: 0, el: null, top: [], movers: [] };
 let pkVy = 0, pkAir = false, pkJump = false, pkBase = 0, pkStand = null, pkLand = 0, pkCoy = 0, pkBuf = 0;
 const PK_G = 21, PK_V = 7.4, PK_STEP = 0.36;   // gravity, jump speed (about 1.3 m high), how high you can step without jumping
-const PK_A0 = 1.45;   // where START sits around the launch pad (5.32: on the right side, out of the walk in from the doors; was -0.42, front left)
+const PK_A0 = 2.5;   // where START sits around the launch pad (5.34: behind it on the right, clear of the doors walkway and of Money Row; 5.32 had 1.45, 5.30 had -0.42)
 
 function pkLayout() {
   const L = [], cx = PK5.cx, cz = PK5.cz, at = (th, r) => [cx + Math.sin(th) * r, cz + Math.cos(th) * r];

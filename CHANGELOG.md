@@ -2,6 +2,9 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.34 · Sky Run start moved (Dec 18, 2026)
+- parkour5.js PK_A0 = 2.5: START behind the launch pad on the right (about 6, 3), clear of Money Row (markets3d.js, x 13.4) and the walk in from the doors.
+
 ## v5.33 · Money Row (Dec 18, 2026)
 - Sportsbook, FELT Exchange (8 made-up stocks, fair random walk + news), Chip Bank (tiered daily interest on the day's lowest balance, max 7,500/day). Files: src/markets.js, server/markets.js, src/markets-ui.js, src/markets3d.js; details in HANDOFF-markets.md. stats.held (vault + share cost) counts toward the leaderboard and broke checks; open slips are refunded on SIGTERM. Tests: node src/markets-test.js; server FAIRPLAY_TEST=1 MARKETS_FAST=1: e2e/markets.js, e2e/markets-ui.js.
 
