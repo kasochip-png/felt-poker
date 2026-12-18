@@ -1330,6 +1330,18 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
         if (act === 'report') { const r = all.find(x => x.id === String(m.id || '')); return r ? cb && cb({ ok: true, report: Object.assign({}, r, { status: (st[r.id] || {}).s || 'new' }) }) : fail(cb, 'Not found.'); }
         return cb && cb({ ok: true, reports: all.filter(x => x.id).slice(0, 60).map(x => ({ id: x.id, at: x.at, kind: x.kind || 'bug', name: x.name, text: x.text.slice(0, 300), nimg: (x.imgs || []).length, status: (st[x.id] || {}).s || 'new' })) });
       }
+      if (act === 'giveall') {   // the owner gifts every signed-in player online right now (Kason, Dec 18)
+        const amt = Math.round(Math.abs(+m.amount || 0)); if (!(amt > 0) || amt > 100000) return fail(cb, 'Type an amount from 1 to 100,000.');
+        if (Date.now() - (socket._gall || 0) < 10000) return fail(cb, 'Wait a few seconds before the next one.'); socket._gall = Date.now();
+        let n = 0;
+        for (const id of [...onlineP.keys()]) {
+          if (id === me.id) continue;
+          const bank = await withP(id, () => store.add(id, amt)).catch(() => null); if (bank == null) continue; n++;
+          io.to('p:' + id).emit('comp.bank', { bank, note: me.name + ' gave everyone online ' + amt.toLocaleString('en-US') + ' chips!' });
+        }
+        console.log('MOD', me.name, 'giveall', amt, 'to', n);
+        return cb && cb({ ok: true, msg: 'Gave ' + amt.toLocaleString('en-US') + ' chips to ' + n + ' player' + (n === 1 ? '' : 's') + ' online.' });
+      }
       if (act === 'crash11') { const w = GAMES.crashForce(11); console.log('MOD', me.name, 'crash11', w); return cb && cb({ ok: true, msg: w === 'now' ? 'This Blast Off round goes to 11x.' : 'The next Blast Off round goes to 11x.' }); }
       if (act === 'announce') {   // a typed message from the owner to everyone online (only moderators can type freely)
         const text = String(m.text || '').replace(/\s+/g, ' ').trim().slice(0, 160); if (!text) return fail(cb, 'Type a message first.');

@@ -24,6 +24,9 @@ const boot = async () => {
   const a = sio(), b = sio(); await Promise.all([a.ready, b.ready]);
   const ra = await a.call('comp.signup', { name: 'Kason', pin: '4321' }), rb = await b.call('comp.signup', { name: 'Rocketeer', pin: '4321' });
   ok(ra.admin && !rb.admin, 'Kason is the owner, Rocketeer is not');
+  const bb0 = (await b.call('comp.me')).player.bank, ga = await a.call('mod', { act: 'giveall', amount: 750 }), bb1 = (await b.call('comp.me')).player.bank;
+  ok(ga && ga.ok && bb1 === bb0 + 750, 'owner gives everyone online 750 (' + (ga && (ga.msg || ga.error)) + '; ' + bb0 + ' -> ' + bb1 + ')');
+  const gn = await b.call('mod', { act: 'giveall', amount: 750 }); ok(gn && gn.error, 'players cannot give everyone chips');
   const no = await b.call('mod', { act: 'crash11' }); ok(no && no.error, 'players cannot press the 11x button');
   const yes = await a.call('mod', { act: 'crash11' }); ok(yes && yes.ok, 'owner presses Blast Off 11x: ' + (yes && yes.msg));
   await b.call('g.crash.watch', { on: true });

@@ -11,6 +11,7 @@ function modPaint(){
     '<label>Chips<input id="modAmt" inputmode="numeric" placeholder="1000"></label>'+
     '<div class="mod-row">'+[500,1000,2500,5000].map(function(v){ return '<button data-mod="amt:'+v+'">'+fmt(v)+'</button>'; }).join('')+'</div>'+
     '<label>Reason (optional)<input id="modWhy" maxlength="120"></label>'+
+    '<div class="mod-row"><button data-mod="giveall">Give everyone online</button></div>'+
     '<div class="mod-row"><button data-mod="look">Look up</button><button data-mod="give">Give chips</button><button data-mod="take">Take chips</button></div>'+
     '<div class="mod-row"><button data-mod="ban" class="mod-red">Ban</button><button data-mod="unban">Unban</button><button data-mod="remove" class="mod-red">Remove account</button></div>'+
     '<div class="mod-row"><button data-mod="reports">Reports &amp; ideas</button><button data-mod="online">Who’s online</button><button data-mod="fly" class="'+(MOD.fly?'mod-on':'')+'">Fly: '+(MOD.fly?'on':'off')+'</button></div>'+
@@ -39,6 +40,10 @@ function modAct(a){
   if(a.indexOf('amt:')===0){ var ae = document.getElementById('modAmt'); if(ae) ae.value = a.slice(4); return; }
   if(a==='announce'){ var me2 = document.getElementById('modMsg'), tx = me2 ? me2.value.trim() : ''; if(!tx){ modOut('Type a message first.'); return; }
     modOut('…'); cCall('mod', { act: 'announce', text: tx }).then(function(r){ if(me2) me2.value = ''; modOut('Community note sent to everyone online.'); }).catch(function(e){ modOut((e && e.message) || String(e)); }); return; }
+  if(a==='giveall'){ var ae2 = document.getElementById('modAmt'), n2 = ae2 ? +ae2.value.replace(/[^\d]/g,'') : 0;
+    if(!(n2 > 0)){ modOut('Type an amount in Chips first (or tap 500, 1,000, 2,500 or 5,000).'); return; }
+    if(!window.confirm('Give '+fmt(n2)+' chips to EVERY player online right now?')) return;
+    modOut('…'); cCall('mod', { act: 'giveall', amount: n2 }).then(function(r){ modOut((r && r.msg) || 'Done.'); }).catch(function(e){ modOut((e && e.message) || String(e)); }); return; }
   if(a==='crash11'){ modOut('…'); cCall('mod', { act: 'crash11' }).then(function(r){ modOut((r && r.msg) || 'Done.'); }).catch(function(e){ modOut((e && e.message) || String(e)); }); return; }
   if(a==='santa'){ modOut('…'); cCall('xmas.call').then(function(r){ modOut((r && r.msg) || 'Done.'); }).catch(function(e){ modOut((e && e.message) || String(e)); }); return; }
   if(a==='fly'){ MOD.fly = !MOD.fly; if(window.FELT_CASINO) window.FELT_CASINO.fly = MOD.fly; modPaint(); return; }

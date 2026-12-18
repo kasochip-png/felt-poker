@@ -2,6 +2,9 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.40 · Gifts for everyone (Dec 18, 2026)
+- Moderator panel "Give everyone online" (mod act giveall, 1..100,000 per player, confirm dialog, 10 s cooldown): server adds the amount to every online player except the sender and notifies each. Test: node e2e/deploy.js.
+
 ## v5.39 · Every area has its place (Dec 18, 2026)
 - zones5 (casino5.js, ZONES5): bordered rugs at y 0.016 + brass corner posts (visual only, no solids) under the Chess Lounge, Money Row, Race Book and Blast Off/Megapot corner.
 ## v5.38 · Portal to Rarefy, and safer updates (Dec 18, 2026)

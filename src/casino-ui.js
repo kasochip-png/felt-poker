@@ -1259,8 +1259,9 @@ function whatsNewHTML(){
 /* ---------- update log ("update book") ---------- */
 // 5.0 lands with the Grand Update at midnight CT (06:00 UTC, Monday Dec 14); before that the log still shows 4.11
 var CZ_V5 = Date.now() >= Date.parse('2026-12-14T06:00:00Z') || /[?&]v5=1/.test(location.search);
-var CZ_VER = CZ_V5 ? '5.39' : '4.11';
+var CZ_VER = CZ_V5 ? '5.40' : '4.11';
 var CZ_UPDATES = [
+  ['5.40','Dec 18, 2026','Gifts for everyone',['The owner can now send chips to every player online at once. Keep an eye on your bank!']],
   ['5.39','Dec 18, 2026','Every area has its place',['The Chess Lounge, Money Row, the Race Book and the Blast Off corner each sit on their own bordered rug with brass posts at the corners, so the floor reads as clear areas instead of things scattered on the carpet.']],
   ['5.38','Dec 18, 2026','Portal to Rarefy, and safer updates',['A glowing portal to Rarefy now stands by the Classic FELT door.','Updates never cost you chips: when the casino restarts, any Blast Off bet, race ticket or sportsbook slip still open is given back first.']],
   ['5.37','Dec 18, 2026','Easier gifts from the owner',['Walk up to anyone and the owner’s bar now has one-tap gift buttons (+500, +1,000, +2,500, +5,000), with Other… for any amount. The bar stays on that player while you stand near them.']],
