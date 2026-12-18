@@ -362,7 +362,7 @@ function czEarnHTML(){
   return h + '<div class="lx-list">'+rows+'</div><div class="cbtns"><button class="btn ghost" data-cz="back">Back to the floor</button></div>';
 }
 // quick travel: a short list of places; picking one puts you right there
-var CZ_GO = [['holdem',"Hold'em"],['blackjack','Blackjack'],['inbetween','In-Between'],['highlimit','High Limit'],['slots','Slots'],['roulette','Roulette'],['craps','Craps'],['wheel','Grand Wheel'],['bar','The bar'],['chill','Chill Rooms'],['race','Horse racing'],['blastoff','Blast Off'],['arcade','Arcade games'],['darts','Darts'],['axe','Axe throwing'],['archery','Archery'],['shop','Shop'],['lounge','Lounge'],['tree','Holiday tree'],['track','Race track window']];
+var CZ_GO = [['holdem',"Hold'em"],['blackjack','Blackjack'],['inbetween','In-Between'],['highlimit','High Limit'],['slots','Slots'],['roulette','Roulette'],['craps','Craps'],['wheel','Grand Wheel'],['bar','The bar'],['chill','Chill Rooms'],['race','Horse racing'],['blastoff','Blast Off'],['chess','Chess Lounge'],['beg','Give Me Money board'],['arcade','Arcade games'],['darts','Darts'],['axe','Axe throwing'],['archery','Archery'],['shop','Shop'],['lounge','Lounge'],['tree','Holiday tree'],['track','Race track window']];
 function czGoMenu(open){
   var m = $('czGoMenu'); if(!m) return; var on = open==null ? !m.classList.contains('on') : open;
   if(on){ m.innerHTML = '<b>Map</b><canvas id="czMapCv" width="520" height="400" title="Tap a room to go there"></canvas><div class="czmapkey"><i class="me"></i>You<i class="fr"></i>Friends<i class="pl"></i>Players</div><b>Go to</b>'+CZ_GO.map(function(g){ return '<button data-cz="goto" data-k="'+g[0]+'">'+esc(g[1])+'</button>'; }).join(''); czMapDraw(); clearInterval(CZ.mapT); CZ.mapT = setInterval(czMapDraw, 600);
@@ -371,7 +371,7 @@ function czGoMenu(open){
   m.className = 'czgomenu'+(on?' on':'');
 }
 // the floor plan for the map: [x0, x1, z0, z1, name, Go-to key, color]
-var CZ_ZONES = [[-48,-24.5,-30,2,'TABLE GAMES','blackjack','#2f7f78'],[-48,-24.5,2,26,'LUCK ROOM','','#6b4f8a'],[-16,16,-22,4,'POKER · BAR','holdem','#2f6b3f'],[-6,6,5,17,'WHEEL','wheel','#8a6a22'],[24.5,48,-30,12,'SLOTS','slots','#8a3040'],[24.5,48,12,35,'ARCADE · RACES','race','#2a5a8a'],[-48,-26,-39,-31,'HIGH LIMIT ↑','highlimit','#a8862e'],[26,48,-39,-31,'CHILL ROOMS ↑','chill','#3a6a6a'],[-16,16,-39,-31,'AXES · ARCHERY ↑','axe','#5a4a3a'],[-10,10,26,35.4,'ENTRANCE','', '#3a3a3a']];
+var CZ_ZONES = [[-48,-24.5,-30,2,'TABLE GAMES','blackjack','#2f7f78'],[-48,-24.5,2,26,'LUCK ROOM','','#6b4f8a'],[-16,16,-22,4,'POKER · BAR','holdem','#2f6b3f'],[-6,6,5,17,'WHEEL','wheel','#8a6a22'],[-19.5,-9.5,7.5,21,'CHESS','chess','#7a5a3a'],[24.5,48,-30,12,'SLOTS','slots','#8a3040'],[24.5,48,12,35,'ARCADE · RACES','race','#2a5a8a'],[-48,-26,-39,-31,'HIGH LIMIT ↑','highlimit','#a8862e'],[26,48,-39,-31,'CHILL ROOMS ↑','chill','#3a6a6a'],[-16,16,-39,-31,'AXES · ARCHERY ↑','axe','#5a4a3a'],[-10,10,26,35.4,'ENTRANCE','', '#3a3a3a']];
 function czMapDraw(){
   var cv = $('czMapCv'), C = window.FELT_CASINO; if(!cv || !C){ clearInterval(CZ.mapT); return; }
   var g = cv.getContext('2d'), W = cv.width, H = cv.height, X = function(x){ return (x+48)/96*W; }, Z = function(z){ return (z+40)/75.4*H; };
@@ -458,6 +458,8 @@ function czPick(ud){
   if(ud.game==='slots'){ CZ.sheet=null; SL.fun=false; SL.res=null; var Cs = window.FELT_CASINO; SL.d3 = !!(Cs && Cs.slotFocus && Cs.slotFocus(ud)); if(SL.d3 && Cs.slotTheme) SL.theme = Cs.slotTheme(ud) || SL.theme; CP.modal='slots'; CP.err=''; cRenderModal(); czHint(); return; }
   if(ud.game==='craps'){ CZ.sheet=null; crOpen(false); czHint(); return; }
   if(ud.kind==='ng'){ ngOpen(ud.game, ud.theme, ud); return; }
+  if(ud.kind==='chess'){ CZ.sheet=null; czHint(); chOpen(ud.board); return; }
+  if(ud.kind==='beg'){ CZ.sheet=null; czHint(); begOpen(); return; }
   if(ud.game==='roulette'){ CZ.sheet=null; RLT.fun=false; RLT.res=null; var C3 = window.FELT_CASINO; RLT.dock = !!(C3 && C3.rlReady && C3.rlFocus(true)); RLT.d3 = !!(RLT.dock && C3.chips && C3.chips.open('roulette', {onBet: rl3dBet, sound: sound})); RLT.board = false; CP.modal='roulette'; CP.err=''; cRenderModal(); czHint(); return; }
   CF.game = ud.game; CF.buyin = 0; if(ud.code && ud.stakes!=null) CF.stakes = ud.stakes; else if(CF.stakes==null) CF.stakes = 0;
   CZ.sheet = 'game'; CP.err=''; czRender();
@@ -1244,8 +1246,9 @@ function whatsNewHTML(){
 /* ---------- update log ("update book") ---------- */
 // 5.0 lands with the Grand Update at midnight CT (06:00 UTC, Monday Dec 14); before that the log still shows 4.11
 var CZ_V5 = Date.now() >= Date.parse('2026-12-14T06:00:00Z') || /[?&]v5=1/.test(location.search);
-var CZ_VER = CZ_V5 ? '5.28' : '4.11';
+var CZ_VER = CZ_V5 ? '5.29' : '4.11';
 var CZ_UPDATES = [
+  ['5.29','Dec 17, 2026','The Chess Lounge',['A chess lounge left of the Grand Wheel: four walnut and marble boards plus a VIP board on a raised dais. Walk up, sit, pick a time control (Bullet to Classical, or No Time Limit) and a wager, and both players press Lock. Both stakes go into the pot; the winner takes it all, a draw splits it.','Play on the 3D board over the table, or press V for a top-down view and a flat 2D board. Click or drag to move, right-click to cancel a premove, F flips the board when you watch.','Watching a game? Bet on White, Black or a draw until move 5. Everyone who backed the result splits the pool. If nobody did, or the game is called off, every bet comes back.','No opponent? Play a house bot (Easy, Club, Sharp or Master) for free. Rated games change your chess rating; the wall board shows the top players and live games.','Give Me Money Please: a board next to the lounge where you can pin a short, funny plea with a chip goal. Other players tip chips, laugh or heart it, and you can say thanks. Plea text is filtered and you can’t tip yourself.','Map and Go to (T) have Chess Lounge and Give Me Money board stops.']],
   ['5.28','Dec 17, 2026','Find your friends',['Friends on the casino floor now get a teal halo at their feet and a FRIEND tag, so you can spot them from across the room. They show up in teal on the map too (M).','A pit boss now walks the Table Games aisle, stopping to watch each game.']],
   ['5.27','Dec 17, 2026','See the whole floor',['Busy tables glow: a warm pool of light under any table with players, and a small light behind every chair, green for an open seat and amber for a taken one.','The map (M, T or the map icon) is a floor plan now. It shows where you are, where your friends are and everyone else on the floor. Tap a room to jump there.','The casino sounds alive: a quiet crowd murmur that changes room by room, soft chimes by the slots, chip clicks in the table pit, and a hush around the poker tables. Menus muffle it. Turn it off with Sound in the menu.','New in the menu: Do not disturb hides the wave / say / give bar when players walk past.']],
   ['5.26','Dec 17, 2026','A calmer casino floor',['The screen is mostly casino now. Your chips and level sit top left. Top right has four small icons: friends, the map (or press T), the shop and the menu.','Props, horse racing, the community goal, feedback and the rest live in the menu. A gold dot on the menu means something new is waiting.','Walk up to a card table and a small card shows the table, its stakes and how many seats are open, with a Sit down button.','Table labels only show up close, so the floor isn’t a wall of name tags. Brass arrows set into the marble at the entrance point to every room.']],
