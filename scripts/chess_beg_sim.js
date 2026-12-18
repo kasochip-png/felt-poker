@@ -130,7 +130,8 @@ async function server(URL0, matches) {
   ok((await S1.call('chess.specBet', { boardId: 1, side: 'w', amount: 50 })).error === 'Betting locked for this match — enjoy the game!', 'bet after move 5 refused');
   // same-ms race: resign + move
   const [r1, r2] = await Promise.all([Bp.call('chess.resign', { boardId: 1, actionId: 'rs1' }), Bp.call('chess.move', { boardId: 1, from: 'd7', to: 'd6' })]);
-  ok(r1.ok && r2.error, 'resign and a move at once: exactly one wins');
+  // the two packets can reach the board queue in either order: move-then-resign is fine, a move after the resign must be refused
+  { const gs = (await Bp.call('chess.get', { boardId: 1 })).state; ok(r1.ok && gs.result && gs.result.reason === 'resign' && gs.moves.length === (r2.ok ? 10 : 9), 'resign and a move at once: the game ends once, by resignation (move ' + (r2.ok ? 'landed first' : 'refused') + ')'); }
   const r3 = await Bp.call('chess.resign', { boardId: 1, actionId: 'rs1' }); ok(r3.ok, 'duplicate resign actionId replays');
   g = await A.call('chess.get', { boardId: 1 }); ok(g.state.result.result === 'w' && g.state.result.xfer.w === 1000, 'White wins 1,000');
   ok(await total() === t0, 'conserved after a paid match + side bet');
@@ -236,8 +237,9 @@ async function server(URL0, matches) {
   say('Give Me Money: sanitising, cooldown, self-tip, bad amounts, 40 racing tips, goal stamp, conservation, reactions');
   // daily loss limit covers chess side bets (and locking in a wagered board)
   { const Z = specs[23]; await Z.call('comp.limit', { set: 100 });
-    const cz = (await Z.call('beg.list')).cards.find(c => c.name !== Z.name && !c.funded);
-    if (cz) await Z.call('beg.tip', { cardId: cz.id, amount: 100 });
+    await specs[22].call('beg.post', { message: 'Saving up for a chess rematch', tag: 'saving' });
+    const cz = (await Z.call('beg.list')).cards.find(c => c.name === specs[22].name && !c.funded);
+    const tz = cz ? await Z.call('beg.tip', { cardId: cz.id, amount: 100 }) : { error: 'no open plea' }; const lz = await Z.call('comp.limit', {}); if (process.env.DBG) console.log('tip', JSON.stringify(tz), 'limit', JSON.stringify(lz));
     const r = await Z.call('chess.specBet', { boardId: 1, side: 'w', amount: 10 });
     ok(r.limit === true, 'a player past their daily loss limit can’t place a chess side bet (' + (r.error || 'no error') + ')');
     const r2 = await Z.call('chess.sit', { boardId: 1 }); ok(!r2.limit, 'sitting down is not a wager'); if (r2.ok) await Z.call('chess.leave', { boardId: 1 }); }
