@@ -13,7 +13,7 @@ function modPaint(){
     '<div class="mod-row"><button data-mod="ban" class="mod-red">Ban</button><button data-mod="unban">Unban</button><button data-mod="remove" class="mod-red">Remove account</button></div>'+
     '<div class="mod-row"><button data-mod="reports">Reports &amp; ideas</button><button data-mod="online">Who’s online</button><button data-mod="fly" class="'+(MOD.fly?'mod-on':'')+'">Fly: '+(MOD.fly?'on':'off')+'</button></div>'+
     '<label>Message to everyone online<input id="modMsg" maxlength="160" autocomplete="off"></label>'+
-    '<div class="mod-row"><button data-mod="announce">Send message</button><button data-mod="santa">Send Santa now</button></div>'+
+    '<div class="mod-row"><button data-mod="announce">Send message</button><button data-mod="santa">Send Santa now</button><button data-mod="crash11" title="Owner only">Blast Off: 11x</button></div>'+
     '<div class="mod-row"><button data-mod="mails">Email list (download)</button></div>'+
     '<div class="mod-out" id="modOut">Fly: Space goes up, Shift goes down, and you pass through walls.</div></div>';
 }
@@ -38,6 +38,7 @@ function modAct(a){
   if(a.indexOf('amt:')===0){ var ae = document.getElementById('modAmt'); if(ae) ae.value = a.slice(4); return; }
   if(a==='announce'){ var me2 = document.getElementById('modMsg'), tx = me2 ? me2.value.trim() : ''; if(!tx){ modOut('Type a message first.'); return; }
     modOut('…'); cCall('mod', { act: 'announce', text: tx }).then(function(r){ if(me2) me2.value = ''; modOut((r && r.msg) || 'Sent.'); }).catch(function(e){ modOut((e && e.message) || String(e)); }); return; }
+  if(a==='crash11'){ modOut('…'); cCall('mod', { act: 'crash11' }).then(function(r){ modOut((r && r.msg) || 'Done.'); }).catch(function(e){ modOut((e && e.message) || String(e)); }); return; }
   if(a==='santa'){ modOut('…'); cCall('xmas.call').then(function(r){ modOut((r && r.msg) || 'Done.'); }).catch(function(e){ modOut((e && e.message) || String(e)); }); return; }
   if(a==='fly'){ MOD.fly = !MOD.fly; if(window.FELT_CASINO) window.FELT_CASINO.fly = MOD.fly; modPaint(); return; }
   var v = function(id){ var e = document.getElementById(id); return e ? e.value.trim() : ''; };

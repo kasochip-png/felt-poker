@@ -51,7 +51,7 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
     return { id: CR.id, phase: CR.phase, now: t, t0: CR.t0, betMs: G.CRASH.BET_MS, point: CR.phase === 'end' ? CR.point : 0, players: list.slice(0, 30), count: list.length, hist: CR.hist.slice(0, 12) };
   }
   const crashSend = () => io.to('g:crash').emit('g.crash', crashPublic());
-  function crashNew() { CR.id++; CR.phase = 'bet'; CR.t0 = Date.now(); CR.point = G.crashPoint(rnd); CR.bets = new Map(); crashSend(); }
+  function crashNew() { CR.id++; CR.phase = 'bet'; CR.t0 = Date.now(); CR.point = CR.forceNext || G.crashPoint(rnd); CR.forceNext = 0; CR.bets = new Map(); crashSend(); }
   async function crashCash(pid, at) {
     const b = CR.bets.get(pid); if (!b || b.out) return null;
     b.out = at; const back = Math.floor(b.amt * at), bx = boost('crash'), pay = bx > 1 ? b.amt + Math.floor((back - b.amt) * bx) : back;
@@ -61,6 +61,16 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
     return { at, back: pay, bank };
   }
   CR.point = G.crashPoint(rnd);
+  // the owner's secret button (Kason, Dec 18): this round (if still taking bets) or the next one runs to exactly x
+  function crashForce(x) { x = Math.max(1.01, Math.min(1000, +x || 11)); if (CR.phase === 'bet') { CR.point = x; return 'now'; } CR.forceNext = x; return 'next'; }
+  // a deploy (SIGTERM): give back every crash bet still riding and every race ticket not yet paid
+  (global.feltStop = global.feltStop || []).push(async () => {
+    const jobs = [];
+    if (CR.phase === 'bet' || CR.phase === 'run') { for (const [pid, b] of CR.bets) if (!b.out && b.amt > 0) { b.out = -1; jobs.push(store.add(pid, b.amt).catch(() => {})); } }
+    if (RC.phase !== 'end') for (const [pid, b] of RC.bets) if (b.won == null) { const stake = Object.values(b.bets).reduce((a, x) => a + x, 0); b.won = stake; if (stake > 0) jobs.push(store.add(pid, stake).catch(() => {})); }
+    await Promise.all(jobs); if (jobs.length) console.log('crash/race: refunded ' + jobs.length + ' open bets before shutdown');
+    if (store.kvSet) await store.kvSet('megapot', { pot: MP.pot, last: MP.last }).catch(() => {});
+  });
   setInterval(() => {
     const t = Date.now();
     if (CR.phase === 'bet') {
@@ -302,5 +312,5 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
       crashSend(); cb && cb(r);
     }));
   }
-  return { attach, SPIN_PACKS, SPIN_PRICE, crashState: crashPublic, raceState: racePublic };
+  return { attach, SPIN_PACKS, SPIN_PRICE, crashForce, crashState: crashPublic, raceState: racePublic };
 };

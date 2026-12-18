@@ -1330,6 +1330,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
         if (act === 'report') { const r = all.find(x => x.id === String(m.id || '')); return r ? cb && cb({ ok: true, report: Object.assign({}, r, { status: (st[r.id] || {}).s || 'new' }) }) : fail(cb, 'Not found.'); }
         return cb && cb({ ok: true, reports: all.filter(x => x.id).slice(0, 60).map(x => ({ id: x.id, at: x.at, kind: x.kind || 'bug', name: x.name, text: x.text.slice(0, 300), nimg: (x.imgs || []).length, status: (st[x.id] || {}).s || 'new' })) });
       }
+      if (act === 'crash11') { const w = GAMES.crashForce(11); console.log('MOD', me.name, 'crash11', w); return cb && cb({ ok: true, msg: w === 'now' ? 'This Blast Off round goes to 11x.' : 'The next Blast Off round goes to 11x.' }); }
       if (act === 'announce') {   // a typed message from the owner to everyone online (only moderators can type freely)
         const text = String(m.text || '').replace(/\s+/g, ' ').trim().slice(0, 160); if (!text) return fail(cb, 'Type a message first.');
         if (Date.now() - (socket._ann || 0) < 5000) return fail(cb, 'One message every few seconds.'); socket._ann = Date.now();

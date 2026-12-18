@@ -61,11 +61,10 @@ module.exports = function markets({ io, store, withP, addXP, jackpot }) {
   const SBK = { id: 1, phase: 'bet', t0: Date.now(), slate: M.sbSlate(rnd), res: null, bets: new Map(), hist: [] };
   // bets live in memory while a slate runs. When the server is told to stop (a deploy), it refunds every open slip first.
   let closing = false;
-  process.once('SIGTERM', () => {
+  (global.feltStop = global.feltStop || []).push(async () => {
     closing = true; const jobs = [];
     for (const [pid, b] of SBK.bets) { const amt = b.list.reduce((a, x) => a + (x.won == null ? x.amt : 0), 0); if (amt > 0) jobs.push(withP(pid, () => store.add(pid, amt)).catch(() => {})); }
-    SBK.bets.clear();
-    Promise.race([Promise.all(jobs), new Promise(r => setTimeout(r, 8000))]).then(() => { if (jobs.length) console.log('sportsbook: refunded ' + jobs.length + ' open slips before shutdown'); process.exit(0); });
+    SBK.bets.clear(); await Promise.all(jobs); if (jobs.length) console.log('sportsbook: refunded ' + jobs.length + ' open slips before shutdown');
   });
   function sbPublic(pid) {
     const live = SBK.phase !== 'bet', now = Date.now();

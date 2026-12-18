@@ -216,5 +216,20 @@ setInterval(() => {
   for (const [k, l] of leases) if (l.exp < t - 60e3) leases.delete(k);
 }, 30e3).unref();
 
+// Deploys stop the server with SIGTERM. Nobody may lose chips to a restart (Kason, Dec 18): every module that holds bets in
+// memory registers a refund in global.feltStop; then every socket is disconnected so the house games settle open hands
+// (their 'disconnect' handlers), and only then does the process exit. Table chips are escrowed and come back on boot.
+global.feltStop = global.feltStop || [];
+let stopping = false;
+async function feltShutdown(sig) {
+  if (stopping) return; stopping = true; console.log('shutdown (' + sig + '): refunding open bets');
+  const jobs = global.feltStop.map(f => Promise.resolve().then(f).catch(e => console.error('stop hook', e)));
+  try { io.emit('felt.restart', { at: Date.now() }); io.disconnectSockets(true); } catch (e) { console.error('stop sockets', e); }
+  await Promise.race([Promise.all(jobs), new Promise(r => setTimeout(r, 8000))]);
+  await new Promise(r => setTimeout(r, 1500));   // let disconnect handlers finish their bank writes
+  console.log('shutdown done'); process.exit(0);
+}
+process.once('SIGTERM', () => feltShutdown('SIGTERM'));
+process.once('SIGINT', () => feltShutdown('SIGINT'));
 server.listen(PORT, () => console.log('FELT listening on ' + PORT));
 module.exports = { server, io, docs };
