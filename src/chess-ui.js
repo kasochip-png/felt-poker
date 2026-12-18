@@ -59,7 +59,7 @@ if(window.FELT_NET){
   window.FELT_NET.on('chess.state', function(st){ chGot(st); });
   window.FELT_NET.on('chess.top', function(t){ CHS.top = t||[]; if(window.FELT_CL3) window.FELT_CL3.setTop(CHS.top); });
   window.FELT_NET.on('chess.emote', function(d){ if(!d || !d.emote) return; if(CHS.open && CHS.id===d.boardId){ CHS.emote = d.emote; chRender(); setTimeout(function(){ if(CHS.emote===d.emote){ CHS.emote=null; chRender(); } }, 3200); } var C = window.FELT_CASINO; if(C && C.peerSay && d.emote.kind==='say') try{ C.peerSay(d.emote.name, d.emote.text); }catch(e){} });
-  window.FELT_NET.on('chess.ping', function(d){ toast(d.text || 'Your chess opponent is claiming the game.'); chSfx('check'); if(!CHS.open || CHS.id!==d.boardId) chOpen(d.boardId); });
+  window.FELT_NET.on('chess.ping', function(d){ toast(d.text || 'Your chess opponent is claiming the game.'); chSfx('check'); if(!CHS.open || CHS.id!==d.boardId) chOpen(d.boardId); });   // your own game is being claimed: take you there
   window.FELT_NET.on('chess.note', function(d){ if(d && d.text) toast(d.text); });
   window.FELT_NET.on('beg.update', function(d){ if(!d) return; var C3 = window.FELT_CL3; if(d.card || d.removed){ BEG.cards = BEG.cards.filter(function(c){ return c.id!==d.removed && (!d.card || c.id!==d.card.id); }); if(d.card) BEG.cards.unshift(d.card); if(C3) C3.begCard(d.card, d.removed); }
     if(d.hearts) BEG.hearts = d.hearts; if(d.week!=null) BEG.week = d.week; if(C3) C3.setBeg({ hearts: BEG.hearts, week: BEG.week }); if(BEG.open) begRender(); });
@@ -86,7 +86,7 @@ function chOpen(id){
   var narrow = innerWidth < 640 || (innerHeight < 500 && innerWidth > innerHeight);
   CHS.view = narrow ? 'flat' : (CHS.view==='flat' && !CHS.flatPicked ? 'table' : CHS.view);
   if(typeof CZ!=='undefined'){ CZ.sheet = null; }
-  cCall('chess.get', { boardId: CHS.id }).then(function(r){ if(r && r.state){ CHS.bet = r.bet; chGot(r.state, true); CHS.st = r.state; CHS.rx = Date.now(); chFocus(); chRender(); } }).catch(function(){});
+  var want = CHS.id; cCall('chess.get', { boardId: CHS.id }).then(function(r){ if(r && r.state && CHS.open && CHS.id===want && r.state.id===want && !(CHS.st && CHS.st.id===want && (CHS.st.rev||0) > (r.state.rev||0))){ CHS.bet = r.bet; chGot(r.state, true); CHS.st = r.state; CHS.rx = Date.now(); chFocus(); chRender(); } }).catch(function(){});
   chFocus(); chRender();
   clearInterval(CHS.tick); CHS.tick = setInterval(chTick, 200);
   try{ if(C && C.hold) C.hold(); }catch(e){}

@@ -2242,7 +2242,7 @@ html.in3d .dock > .me{background:var(--lx-panel)!important;border:1px solid var(
 #chUI .chplates{position:absolute;left:max(12px,env(safe-area-inset-left));right:360px;top:64px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:space-between;align-items:center;pointer-events:none}
 #chUI .chplates>*{pointer-events:auto}
 #chUI.v-flat .chplates{justify-content:center;gap:10px;background:radial-gradient(ellipse at center,rgba(6,9,16,.82),rgba(6,9,16,.55));border-radius:18px}
-#chUI .chplate{display:flex;align-items:center;gap:10px;min-width:min(520px,92vw);max-width:94vw;padding:8px 12px;border-radius:14px;background:rgba(12,16,28,.86);border:1px solid rgba(255,255,255,.1)}
+#chUI .chplate{display:flex;align-items:center;gap:10px;min-width:min(520px,100%);max-width:100%;padding:8px 12px;border-radius:14px;background:rgba(12,16,28,.86);border:1px solid rgba(255,255,255,.1)}
 #chUI .chplate.turn{border-color:#e8cd85;box-shadow:0 0 0 1px #e8cd8566}
 #chUI .chav{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:800 16px Inter,sans-serif;flex:none}
 #chUI .chav.cw{background:#efe9da;color:#141a28}#chUI .chav.cb{background:#141a28;color:#efe9da;border:1px solid #555}
@@ -2320,7 +2320,7 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
 <body>
 <div id="app"></div>
 <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js","three/addons/":"/vendor/addons/"}}</script>
-<link rel="modulepreload" href="/casino.js?v=2091b4a331">
+<link rel="modulepreload" href="/casino.js?v=8fc493054b">
 <link rel="modulepreload" href="/vendor/three.module.min.js">
 <link rel="modulepreload" href="/vendor/addons/environments/RoomEnvironment.js">
 <link rel="modulepreload" href="/vendor/addons/geometries/RoundedBoxGeometry.js">
@@ -8635,7 +8635,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('/casino.js?v=2091b4a331').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('/casino.js?v=8fc493054b').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -8650,7 +8650,7 @@ function room3d(room){
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
     try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: !czLite(), onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=2091b4a331').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=8fc493054b').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 // Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
 function room3dLive(room){
@@ -12295,7 +12295,7 @@ if(window.FELT_NET){
   window.FELT_NET.on('chess.state', function(st){ chGot(st); });
   window.FELT_NET.on('chess.top', function(t){ CHS.top = t||[]; if(window.FELT_CL3) window.FELT_CL3.setTop(CHS.top); });
   window.FELT_NET.on('chess.emote', function(d){ if(!d || !d.emote) return; if(CHS.open && CHS.id===d.boardId){ CHS.emote = d.emote; chRender(); setTimeout(function(){ if(CHS.emote===d.emote){ CHS.emote=null; chRender(); } }, 3200); } var C = window.FELT_CASINO; if(C && C.peerSay && d.emote.kind==='say') try{ C.peerSay(d.emote.name, d.emote.text); }catch(e){} });
-  window.FELT_NET.on('chess.ping', function(d){ toast(d.text || 'Your chess opponent is claiming the game.'); chSfx('check'); if(!CHS.open || CHS.id!==d.boardId) chOpen(d.boardId); });
+  window.FELT_NET.on('chess.ping', function(d){ toast(d.text || 'Your chess opponent is claiming the game.'); chSfx('check'); if(!CHS.open || CHS.id!==d.boardId) chOpen(d.boardId); });   // your own game is being claimed: take you there
   window.FELT_NET.on('chess.note', function(d){ if(d && d.text) toast(d.text); });
   window.FELT_NET.on('beg.update', function(d){ if(!d) return; var C3 = window.FELT_CL3; if(d.card || d.removed){ BEG.cards = BEG.cards.filter(function(c){ return c.id!==d.removed && (!d.card || c.id!==d.card.id); }); if(d.card) BEG.cards.unshift(d.card); if(C3) C3.begCard(d.card, d.removed); }
     if(d.hearts) BEG.hearts = d.hearts; if(d.week!=null) BEG.week = d.week; if(C3) C3.setBeg({ hearts: BEG.hearts, week: BEG.week }); if(BEG.open) begRender(); });
@@ -12322,7 +12322,7 @@ function chOpen(id){
   var narrow = innerWidth < 640 || (innerHeight < 500 && innerWidth > innerHeight);
   CHS.view = narrow ? 'flat' : (CHS.view==='flat' && !CHS.flatPicked ? 'table' : CHS.view);
   if(typeof CZ!=='undefined'){ CZ.sheet = null; }
-  cCall('chess.get', { boardId: CHS.id }).then(function(r){ if(r && r.state){ CHS.bet = r.bet; chGot(r.state, true); CHS.st = r.state; CHS.rx = Date.now(); chFocus(); chRender(); } }).catch(function(){});
+  var want = CHS.id; cCall('chess.get', { boardId: CHS.id }).then(function(r){ if(r && r.state && CHS.open && CHS.id===want && r.state.id===want && !(CHS.st && CHS.st.id===want && (CHS.st.rev||0) > (r.state.rev||0))){ CHS.bet = r.bet; chGot(r.state, true); CHS.st = r.state; CHS.rx = Date.now(); chFocus(); chRender(); } }).catch(function(){});
   chFocus(); chRender();
   clearInterval(CHS.tick); CHS.tick = setInterval(chTick, 200);
   try{ if(C && C.hold) C.hold(); }catch(e){}

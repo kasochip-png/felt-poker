@@ -7046,7 +7046,7 @@ function clLayoutPieces(B, st, animate) {
   }
   // captured pieces sit in the velvet trays at each player's side, sorted by value
   const M2 = window.FELT_CHESS ? window.FELT_CHESS.material(window.FELT_CHESS.parseFEN(st.fen)) : { tookW: [], tookB: [] };
-  const trayPos = (side, i) => new THREE.Vector3(-0.18 + (i % 10) * 0.045, B.y0 + CL_TOP + 0.018, (side === 'w' ? 1 : -1) * (B.topW / 2 - 0.09 + (i >= 10 ? 0.0 : 0)));
+  const trayPos = (side, i) => new THREE.Vector3(-0.18 + (i % 10) * 0.045, B.y0 + CL_TOP + 0.018, (side === 'w' ? 1 : -1) * (B.topW / 2 - 0.09 + (i >= 10 ? 0.05 : 0)));   // a second row from the 11th capture
   M2.tookW.forEach((t, i) => next.push({ p: t, sq: -1, pos: trayPos('w', i), small: true }));
   M2.tookB.forEach((t, i) => next.push({ p: t.toUpperCase(), sq: -1, pos: trayPos('b', i), small: true }));
   B.pieces = next; CL3.dirty = true;
