@@ -266,9 +266,35 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     for (const e of esc) { await store.add(e.playerId, e.amount); await store.escrowDel(e.code, e.uid); }
     if (esc.length) console.log('comp: returned chips from', esc.length, 'seats after restart');
     await seasonReset(); await grants().catch(e => console.error('grants', e));
+    await security().catch(e => console.error('security', e));
     await nameSweep().catch(e => console.error('name sweep', e));
     console.log('comp: bank storage =', store.kind);
   })().catch(e => { console.error('comp init failed', e); });
+  // ---------- account security (Kason, Dec 18: the moderator account may have been taken over) ----------
+  // SIGNOUT_ALL: every saved sign-in is dropped once per id, so everyone signs in again with name + code.
+  // ADMIN_PIN (set by Kason on Render, never in the repo): new sign-in code for the moderator account; applied once per
+  // value, and it signs that account out everywhere. Only a hash of it is remembered, to know it was applied.
+  const SIGNOUT_ID = process.env.SIGNOUT_ALL || 'dec18-security';
+  async function security() {
+    if (SIGNOUT_ID !== 'off' && (await store.kvGet('signout_done')) !== SIGNOUT_ID) {
+      const n = await store.signOutAll(); await store.kvSet('signout_done', SIGNOUT_ID); console.log('security: signed out', n, 'sessions');
+      await modLog({ by: 'server', act: 'signout-all', n });
+    }
+    const pin = String(process.env.ADMIN_PIN || '');
+    if (pin.length >= 8) {
+      const h = crypto.createHash('sha256').update('felt-admin|' + pin).digest('hex');
+      if ((await store.kvGet('admin_pin_v')) !== h) {
+        const k = await store.byName(ADMIN_NAME);
+        if (k && isAdmin(k)) { await store.setPin(k.id, pin); await store.kvSet('admin_pin_v', h); console.log('security: moderator sign-in code changed'); await modLog({ by: 'server', act: 'admin-pin-changed' }); }
+      }
+    }
+  }
+  // every moderator action is kept in the database (felt_kv 'modlog', newest 3000), not only in the server log
+  let modQ = Promise.resolve();
+  function modLog(rec) {
+    modQ = modQ.then(async () => { const L = (await store.kvGet('modlog')) || []; L.push(Object.assign({ at: Date.now() }, rec)); await store.kvSet('modlog', L.slice(-3000)); }).catch(e => console.error('modlog', e));
+    return modQ;
+  }
   const LIVE = require('./live')({ io, store, givePrize, grantFree, seatsOf, onlineP, ready });
   const msT = new Map();   // last bank-milestone check per player
 
@@ -1323,6 +1349,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     socket.on('mod', wrap(async (m, cb) => {
       const me = socket.pid && await store.get(socket.pid); if (!isAdmin(me)) return fail(cb, 'Moderators only.');
       const act = String(m.act || '');
+      if (act === 'modlog') { const L = (await store.kvGet('modlog')) || []; return cb && cb({ ok: true, log: L.slice(-200).reverse() }); }
       if (act === 'online') { const out = []; for (const id of onlineP.keys()) { const p = await store.get(id); if (p) out.push({ name: p.name, bank: p.bank, banned: !!(p.stats || {}).banned }); } return cb && cb({ ok: true, list: out }); }
       if (act === 'reports' || act === 'report' || act === 'review') {
         const all = store.bugs ? await store.bugs(200) : [], st = (await store.kvGet('report_status')) || {};
@@ -1340,22 +1367,24 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
           io.to('p:' + id).emit('comp.bank', { bank, note: me.name + ' gave everyone online ' + amt.toLocaleString('en-US') + ' chips!' });
         }
         io.emit('felt.announce', { name: me.name, text: me.name + ' gave everyone ' + amt.toLocaleString('en-US') + ' chips!', big: true, at: Date.now() });
-        console.log('MOD', me.name, 'giveall', amt, 'to', n);
+        console.log('MOD', me.name, 'giveall', amt, 'to', n); modLog({ by: me.name, act: 'giveall', amt, n, ip: ipOf(socket) });
         return cb && cb({ ok: true, msg: 'Gave ' + amt.toLocaleString('en-US') + ' chips to ' + n + ' player' + (n === 1 ? '' : 's') + ' online.' });
       }
-      if (act === 'crash11') { const w = GAMES.crashForce(11); console.log('MOD', me.name, 'crash11', w); return cb && cb({ ok: true, msg: w === 'now' ? 'This Blast Off round goes to 11x.' : 'The next Blast Off round goes to 11x.' }); }
+      if (act === 'crash11') { const w = GAMES.crashForce(11); console.log('MOD', me.name, 'crash11', w); modLog({ by: me.name, act: 'crash11', ip: ipOf(socket) }); return cb && cb({ ok: true, msg: w === 'now' ? 'This Blast Off round goes to 11x.' : 'The next Blast Off round goes to 11x.' }); }
       if (act === 'announce') {   // a typed message from the owner to everyone online (only moderators can type freely)
         const text = String(m.text || '').replace(/\s+/g, ' ').trim().slice(0, 160); if (!text) return fail(cb, 'Type a message first.');
         if (Date.now() - (socket._ann || 0) < 5000) return fail(cb, 'One message every few seconds.'); socket._ann = Date.now();
-        console.log('MOD', me.name, 'announce', text); io.emit('felt.announce', { name: me.name, text, at: Date.now() });
+        console.log('MOD', me.name, 'announce', text); modLog({ by: me.name, act: 'announce', text, ip: ipOf(socket) }); io.emit('felt.announce', { name: me.name, text, at: Date.now() });
         return cb && cb({ ok: true, msg: 'Sent to everyone online.' });
       }
       const nm = String(m.name || '').trim(), p = nm && await store.byName(nm); if (!p) return fail(cb, 'No player called ' + nm + '.');
       const why = String(m.why || '').slice(0, 120);
       console.log('MOD', me.name, act, p.name, m.amount || '', why);
+      if (act !== 'look') modLog({ by: me.name, act, to: p.name, toId: p.id, amt: Math.round(Math.abs(+m.amount || 0)) || undefined, why, ip: ipOf(socket) });
       if (act === 'look') return cb && cb({ ok: true, p: { name: p.name, bank: p.bank, onTables: await store.onTables(p.id), banned: !!(p.stats || {}).banned, created: p.createdAt, hands: (p.stats || {}).hands || 0 } });
       if (act === 'give' || act === 'take') {
-        const amt = Math.round(Math.abs(+m.amount || 0)); if (!(amt > 0) || amt > 1e9) return fail(cb, 'Type an amount.');
+        const amt = Math.round(Math.abs(+m.amount || 0)); if (!(amt > 0)) return fail(cb, 'Type an amount.');
+        if (act === 'give' && amt > 1000000) return fail(cb, 'Moderator gifts are at most 1,000,000 chips.');
         const bank = await withP(p.id, async () => { const q = await store.get(p.id); const d = act === 'give' ? amt : -Math.min(amt, q.bank); return store.add(p.id, d); });
         io.to('p:' + p.id).emit('comp.bank', { bank, note: act === 'give' ? 'A moderator sent you ' + amt.toLocaleString('en-US') + ' chips.' : 'A moderator adjusted your chips.' });
         return cb && cb({ ok: true, msg: p.name + ' now has ' + Number(bank).toLocaleString('en-US') + ' chips.' });

@@ -9287,7 +9287,7 @@ function czSheet(){
     h += '<p class="hint">'+(back?'Start typing your name and tap it, then enter your 4-digit code. This device remembers you after that.':'Pick a name everyone at the table will see, and a 4-digit code for signing in on another device. This device remembers you, so you only do this once. You start with 0 chips and earn your stack: daily challenges, free mini-games upstairs and golden chips all pay.')+'</p>'+err;
     if(cRef()) h += '<div class="cinv">'+ICO.gift+'<span><b>'+esc(cRef())+'</b> invited you. Play 10 hands to get a <b>+500</b> chip bonus.</span></div>';
     h += '<form id="czAuth" class="cauth"><div class="fld"><label for="cName">Player name</label><input id="cName" maxlength="16" autocomplete="'+(back?'off':'username')+'" autocapitalize="off" value="'+esc(czLastName()||(back?'':(USER&&USER.name&&USER.name())||''))+'">'+(back?'<div class="cnames" id="cNames"></div>':'')+'</div>';
-    h += '<div class="fld"><label for="cPin">4-digit code</label><input id="cPin" type="password" inputmode="numeric" maxlength="6" autocomplete="'+(back?'current-password':'new-password')+'"></div>';
+    h += '<div class="fld"><label for="cPin">4-digit code</label><input id="cPin" type="password" '+(back?'maxlength="32"':'inputmode="numeric" maxlength="6"')+' autocomplete="'+(back?'current-password':'new-password')+'"></div>';
     if(!back && !cRef()) h += '<details class="lx-refd"><summary class="lx-ref">Got an invite code from a friend? <b>Add it</b></summary><div class="fld"><label for="cRef">Invite code (your friend’s player name)</label><input id="cRef" maxlength="16" autocomplete="off" autocapitalize="off" placeholder="Optional"></div></details>';
     h += '<div class="cbtns"><button class="btn gold" data-cz="'+(back?'login':'signup')+'" type="submit"'+(CP.busy?' disabled':'')+'>'+(CP.busy?'One sec…':back?'Sign in':'Create player')+'</button></div></form>';
     h += '<p class="fine">Just for fun: chips can’t be bought, sold or cashed out. Don’t reuse a code from anything important.</p>';
@@ -10041,8 +10041,9 @@ function whatsNewHTML(){
 /* ---------- update log ("update book") ---------- */
 // 5.0 lands with the Grand Update at midnight CT (06:00 UTC, Monday Dec 14); before that the log still shows 4.11
 var CZ_V5 = Date.now() >= Date.parse('2026-12-14T06:00:00Z') || /[?&]v5=1/.test(location.search);
-var CZ_VER = CZ_V5 ? '5.42' : '4.11';
+var CZ_VER = CZ_V5 ? '5.43' : '4.11';
 var CZ_UPDATES = [
+  ['5.43','Dec 18, 2026','Account security',['Everyone was signed out once for safety. Sign back in with your name and code.','Moderator actions are now recorded, and moderator gifts have a limit.']],
   ['5.42','Dec 18, 2026','Cards fix',['Fixed: at some tables your cards and the board could disappear. Cards now always show; the 3D cards on the felt only replace them when they are really on the table.']],
   ['5.41','Dec 18, 2026','A bigger casino with a grand entrance',['The casino floor is 12 meters bigger. You now arrive in a grand entrance hall, the way the big Vegas resorts greet you: a marble walk lined by two botanical garden beds full of red and white flowers and lit Christmas trees.','Everything you know is still in the same place, just with more room to breathe.']],
   ['5.40','Dec 18, 2026','Gifts for everyone',['The owner can now send chips to every player online at once. Keep an eye on your bank!']],

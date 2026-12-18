@@ -2,6 +2,12 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.43 · Account security (Dec 18, 2026)
+- Boot: every saved sign-in dropped once (SIGNOUT_ALL id, default dec18-security; kv signout_done).
+- ADMIN_PIN env (set on Render by Kason, never in the repo, 8+ chars): new sign-in code for the moderator account, applied once per value; signs it out everywhere.
+- Sign-in field accepts longer codes (sign-up still 4 to 6 digits).
+- Moderator actions saved in felt_kv 'modlog' (mod act 'modlog' reads the last 200). Moderator gifts capped at 1,000,000.
+
 ## v5.42 · Cards fix (Dec 18, 2026)
 - ui.js pk3dCards: html.cards3d (which hides the flat board and seat cards) is set only when casino.js pkCards really drew the 3D cards (now returns true/false). Before, a seated view without a matching 3D table (bd.table missing) hid the flat cards and drew nothing.
 

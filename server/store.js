@@ -91,6 +91,9 @@ function pgStore(url) {
     },
     async names(prefix, n) { const r = await q("select name from felt_players where name_key like $1 order by name_key limit $2", [keyOf(prefix).replace(/[%_\\]/g, '') + '%', n]); return r.rows.map(x => x.name); },
     async byName(name) { const r = await q('select * from felt_players where name_key=$1', [keyOf(name)]); return pub(r.rows[0]); },
+    // security: new sign-in code for one account (signs that account out everywhere), and sign every account out
+    async setPin(id, pin) { await q('update felt_players set pin_hash=$2 where id=$1', [id, hashPin(pin)]); await q('delete from felt_tokens where player_id=$1', [id]); },
+    async signOutAll() { const r = await q('delete from felt_tokens'); return r.rowCount; },
     async all() { const r = await q('select id, name, created_at from felt_players'); return r.rows.map(x => ({ id: x.id, name: x.name, createdAt: Number(x.created_at || 0) })); },
     async remove(id) { await q('delete from felt_tokens where player_id=$1', [id]); await q('delete from felt_escrow where player_id=$1', [id]); await q('delete from felt_players where id=$1', [id]); },
     // add (or take, if negative) chips; never lets the bank go below zero. Returns the new bank, or null if not enough.
@@ -183,6 +186,8 @@ function fileStore(file) {
     },
     async names(prefix, n) { const k = keyOf(prefix); return Object.values(D.players).filter(p => p.name_key.startsWith(k)).sort((a, b) => a.name_key < b.name_key ? -1 : 1).slice(0, n).map(p => p.name); },
     async byName(name) { return pub(Object.values(D.players).find(x => x.name_key === keyOf(name))); },
+    async setPin(id, pin) { const p = D.players[id]; if (!p) return; p.pin_hash = hashPin(pin); for (const t of Object.keys(D.tokens)) if (D.tokens[t] === id) delete D.tokens[t]; save(); },
+    async signOutAll() { const n = Object.keys(D.tokens).length; D.tokens = {}; save(); return n; },
     async all() { return Object.values(D.players).map(x => ({ id: x.id, name: x.name, createdAt: Number(x.created_at || 0) })); },
     async remove(id) { delete D.players[id]; for (const t of Object.keys(D.tokens)) if (D.tokens[t] === id) delete D.tokens[t]; save(); },
     async add(id, delta) { const p = D.players[id]; if (!p || p.bank + delta < 0) return null; p.bank += Math.round(delta); save(); return p.bank; },
