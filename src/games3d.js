@@ -350,6 +350,15 @@ function vsMegaBoard() {
   anim.push(t => { if (draw(t)) tex.needsUpdate = true; });
   return new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
 }
+// the slot hall (5.43): two long back-to-back rows of themed Megapot machines in the new front-right of the floor, the way big resorts line their slots up
+function slotHall5() {
+  if (typeof FRONT_Z !== 'number' || FRONT_Z < 45) return;
+  const n = VS5_THEMES.length, zc = FRONT_Z - 7, x0 = 25.2, gap = 1.6, per = 8;
+  for (const [dz, ry] of [[-0.8, Math.PI], [0.8, 0]]) for (let i = 0; i < per; i++) ngVSlot({ game: 'vslot', x: x0 + i * gap, z: zc + dz, ry }, VS5_THEMES[(i + (dz > 0 ? 2 : 0)) % n]);
+  const cx = x0 + (per - 1) * gap / 2, spine = new THREE.Mesh(new THREE.BoxGeometry(per * gap + 0.3, 1.5, 0.3), slotMaterials().cab); spine.position.set(cx, 0.75, zc); add(spine);
+  for (const sd of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(6, 0.9), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel('SLOT HALL  ·  MEGAPOT', '#f4c95d', 1024, 154) })); m.position.set(cx, 4.4, zc + sd * 0.03); if (sd < 0) m.rotation.y = Math.PI; add(m); }
+  for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 6), M.metal), y0 = 4.85, y1 = typeof ceilH === 'function' ? ceilH() : 11; p.scale.y = y1 - y0; p.position.set(cx + sx * 2.4, (y0 + y1) / 2, zc); add(p); }
+}
 function vsBank5() {
   const n = VS5_THEMES.length;
   const ry = VS5.ry || 0, at = (lx, lz) => [VS5.x + lx * Math.cos(ry) + lz * Math.sin(ry), VS5.z - lx * Math.sin(ry) + lz * Math.cos(ry)];
@@ -397,6 +406,6 @@ function ngFloor5() {
     const o = L.game === 'baccarat' ? ngBaccarat(L) : L.game === 'sicbo' ? ngSicbo(L) : L.game === 'vpoker' ? ngVideoPoker(L) : L.game === 'six' ? ngSix(L) : ngCabinet(L);
     if (o.userData.dealer) { const [dx, dz] = o.userData.dealer, w = new THREE.Vector3(dx, 0, dz).applyMatrix4(o.userData.P), d = avatar({ body: 'b_tux' }, { dealer: true }); d.position.set(w.x, 0, w.z); d.scale.setScalar(1.05); add(d); }
   }
-  vsBank5(); raceBook5(); if (typeof blastOff5 === 'function') blastOff5(); if (typeof money5 === 'function') money5();
+  vsBank5(); slotHall5(); raceBook5(); if (typeof blastOff5 === 'function') blastOff5(); if (typeof money5 === 'function') money5();
   for (const [txt, x, z, col, one] of NG5_SIGNS) { const m = new THREE.Mesh(new THREE.PlaneGeometry(6, 0.9), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel(txt, col, 1024, 154) })); m.position.set(x, 4.6, z); add(m); if (one) continue; const bk = m.clone(); bk.rotation.y = Math.PI; bk.position.z -= 0.02; add(bk); }
 }
