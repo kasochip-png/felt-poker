@@ -1129,8 +1129,9 @@ function slotBank(x, z, n, info, ry) {
 const WHEEL_VALS = [100, 150, 200, 250, 300, 400, 500, 750, 1000, 2500];
 const WHEEL_COL = ['#c0392b', '#1d4f9c', '#11663f', '#b8892f', '#5b2a9a', '#c0392b', '#1d4f9c', '#11663f', '#e67e22', '#e9bd55'];
 let wheelDisc = null, wheelSpin = null, bulbsA = null, bulbsB = null;
-function grandWheel(x, z) {
+function grandWheel(x, z, ry) {
   const g = tableGroup(x, z, { kind: 'wheel' }), R0 = 3.4, cy = 5.6;
+  if (ry) { g.rotation.y = ry; g.updateMatrixWorld(); g.userData.P = g.matrixWorld.clone(); const s = STAND.wheel, c = Math.cos(ry), n = Math.sin(ry); g.userData.stand = [s[0] * c + s[1] * n, -s[0] * n + s[1] * c]; }
   // round stage with two steps and a glowing edge
   const st1 = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.7, 0.3, 72), M.wood); st1.position.y = 0.15;
   const st2 = new THREE.Mesh(new THREE.CylinderGeometry(3.7, 3.8, 0.3, 72), new THREE.MeshPhysicalMaterial({ color: T.dark ? 0x2b2f36 : 0x1a1208, roughness: 0.2, clearcoat: 1 })); st2.position.y = 0.45;
@@ -2200,7 +2201,7 @@ function travel(o) {
   const p = new THREE.Vector3(); o.getWorldPosition(p);
   const isDoor = ud.kind === 'door' || ud.kind === 'private' || ud.kind === 'classic';
   const lookAt = ud.kind === 'wheel' ? new THREE.Vector3(p.x, 5.2, p.z) : isDoor ? new THREE.Vector3(p.x, 2.4, p.z) : new THREE.Vector3(p.x, ud.kind === 'shop' ? 1.8 : 1.0, p.z + 0.2);
-  const toPos = ud.kind === 'wheel' ? new THREE.Vector3(p.x, 5.0, p.z + 14) : isDoor ? new THREE.Vector3(p.x, 3.2, p.z + 8.5) : new THREE.Vector3(lookAt.x, ud.game === 'slots' ? 3.6 : 4.6, lookAt.z + (ud.game === 'slots' ? 7.5 : 7.2));
+  const toPos = ud.kind === 'wheel' ? new THREE.Vector3(p.x + 14 * Math.sin(o.rotation.y), 5.0, p.z + 14 * Math.cos(o.rotation.y)) : isDoor ? new THREE.Vector3(p.x, 3.2, p.z + 8.5) : new THREE.Vector3(lookAt.x, ud.game === 'slots' ? 3.6 : 4.6, lookAt.z + (ud.game === 'slots' ? 7.5 : 7.2));
   if (G5ON && ud.kind === 'gifts') { toPos.set(TREE5.x + 10.5, 4.4, TREE5.z + 1.2); lookAt.set(TREE5.x + 2.8, 2.0, TREE5.z); }
   if (G5ON && (ud.kind === 'axe' || ud.kind === 'archery')) { const lx = p.x + (ud.kind === 'axe' ? -4.75 : 4.75); lookAt.set(lx, UP5 + 1.6, p.z); toPos.set(lx, UP5 + 2.8, p.z + 8.8); }
   if (G5ON && ud.kind === 'leaders') { lookAt.set(LOUNGE5.x - 0.2, 4.1, LOUNGE5.z); toPos.set(LOUNGE5.x - 11.5, 3.4, LOUNGE5.z); }

@@ -370,9 +370,9 @@ function shell5() {
   // brass wayfinding inlays around the medallion, readable from where you arrive (Dec 17 spec: floor medallions with arrows)
   { const inlay = (txt, x, z, w) => { const t = canvasTex(1024, 160, (g, W, H) => { g.clearRect(0, 0, W, H); g.font = '800 80px Cinzel, Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 6; g.strokeStyle = '#3a240a'; g.strokeText(txt, W / 2, H / 2); g.fillStyle = '#9c6a22'; g.fillText(txt, W / 2, H / 2); });
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 160 / 1024), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, opacity: 1, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.034, z); add(m); };
-    inlay('\u25B2  WHEEL \u00B7 POKER \u00B7 BAR', 0, 24.6, 5.6);
-    inlay('\u25C0  TABLE GAMES \u00B7 LUCK ROOM', -4.3, 27.6, 4.6);
-    inlay('SLOTS \u00B7 RACE BOOK  \u25B6', 4.3, 27.6, 4.2); }
+    inlay('\u25B2  BLAST OFF \u00B7 POKER \u00B7 BAR', 0, 24.6, 6.2);
+    inlay('\u25C0  GRAND WHEEL \u00B7 TABLE GAMES', -4.3, 27.6, 4.6);
+    inlay('HORSE RACES \u00B7 SLOTS  \u25B6', 4.3, 27.6, 4.4); }
   // walls: walnut panels with a dark base; the front wall has the glass doors
   const wallTex = wallPro5(T.wall, T.trim);
   // two panel heights per wall (one per story), and a warm wash of light from the cove that fades down the wall (no extra lights)
@@ -782,7 +782,7 @@ function build5() {
     if (o.userData.dealer) { const [dx, dz] = o.userData.dealer, w = new THREE.Vector3(dx, 0, dz).applyMatrix4(o.userData.P), d = avatar({ body: 'b_tux' }, { dealer: true }); d.position.set(w.x, w.y, w.z); d.scale.setScalar(1.05); add(d); }
     if (L.num) tableSign(o, L.num, L.game);
   }
-  grandWheel(0, 11);
+  grandWheel(-13.8, 29.4, 1.8);   // 5.29: the wheel moved to the front left; Blast Off took the center stage (src/blastoff3d.js BO5)
   waterWall(); pokerRoom5(); bar5(BAR5.x, BAR5.z); conservatory5(); darts5(); lounge5(); mezz5(); highLimit5(); chillRooms5(); range5('axe'); range5('archery'); overlook5(); decor5(); promenade5(); signs5(); parkour5(); pitBoss5(); turfWall5(); track5(); vipOverlook5();;
   cashier(36, 31.5); inviteKiosk(8.5, 30); boutique(SHOP_X, 15.5);
   pitPodium(0, -21.2);

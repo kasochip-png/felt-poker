@@ -1129,8 +1129,9 @@ function slotBank(x, z, n, info, ry) {
 const WHEEL_VALS = [100, 150, 200, 250, 300, 400, 500, 750, 1000, 2500];
 const WHEEL_COL = ['#c0392b', '#1d4f9c', '#11663f', '#b8892f', '#5b2a9a', '#c0392b', '#1d4f9c', '#11663f', '#e67e22', '#e9bd55'];
 let wheelDisc = null, wheelSpin = null, bulbsA = null, bulbsB = null;
-function grandWheel(x, z) {
+function grandWheel(x, z, ry) {
   const g = tableGroup(x, z, { kind: 'wheel' }), R0 = 3.4, cy = 5.6;
+  if (ry) { g.rotation.y = ry; g.updateMatrixWorld(); g.userData.P = g.matrixWorld.clone(); const s = STAND.wheel, c = Math.cos(ry), n = Math.sin(ry); g.userData.stand = [s[0] * c + s[1] * n, -s[0] * n + s[1] * c]; }
   // round stage with two steps and a glowing edge
   const st1 = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.7, 0.3, 72), M.wood); st1.position.y = 0.15;
   const st2 = new THREE.Mesh(new THREE.CylinderGeometry(3.7, 3.8, 0.3, 72), new THREE.MeshPhysicalMaterial({ color: T.dark ? 0x2b2f36 : 0x1a1208, roughness: 0.2, clearcoat: 1 })); st2.position.y = 0.45;
@@ -2200,7 +2201,7 @@ function travel(o) {
   const p = new THREE.Vector3(); o.getWorldPosition(p);
   const isDoor = ud.kind === 'door' || ud.kind === 'private' || ud.kind === 'classic';
   const lookAt = ud.kind === 'wheel' ? new THREE.Vector3(p.x, 5.2, p.z) : isDoor ? new THREE.Vector3(p.x, 2.4, p.z) : new THREE.Vector3(p.x, ud.kind === 'shop' ? 1.8 : 1.0, p.z + 0.2);
-  const toPos = ud.kind === 'wheel' ? new THREE.Vector3(p.x, 5.0, p.z + 14) : isDoor ? new THREE.Vector3(p.x, 3.2, p.z + 8.5) : new THREE.Vector3(lookAt.x, ud.game === 'slots' ? 3.6 : 4.6, lookAt.z + (ud.game === 'slots' ? 7.5 : 7.2));
+  const toPos = ud.kind === 'wheel' ? new THREE.Vector3(p.x + 14 * Math.sin(o.rotation.y), 5.0, p.z + 14 * Math.cos(o.rotation.y)) : isDoor ? new THREE.Vector3(p.x, 3.2, p.z + 8.5) : new THREE.Vector3(lookAt.x, ud.game === 'slots' ? 3.6 : 4.6, lookAt.z + (ud.game === 'slots' ? 7.5 : 7.2));
   if (G5ON && ud.kind === 'gifts') { toPos.set(TREE5.x + 10.5, 4.4, TREE5.z + 1.2); lookAt.set(TREE5.x + 2.8, 2.0, TREE5.z); }
   if (G5ON && (ud.kind === 'axe' || ud.kind === 'archery')) { const lx = p.x + (ud.kind === 'axe' ? -4.75 : 4.75); lookAt.set(lx, UP5 + 1.6, p.z); toPos.set(lx, UP5 + 2.8, p.z + 8.8); }
   if (G5ON && ud.kind === 'leaders') { lookAt.set(LOUNGE5.x - 0.2, 4.1, LOUNGE5.z); toPos.set(LOUNGE5.x - 11.5, 3.4, LOUNGE5.z); }
@@ -3318,9 +3319,9 @@ function shell5() {
   // brass wayfinding inlays around the medallion, readable from where you arrive (Dec 17 spec: floor medallions with arrows)
   { const inlay = (txt, x, z, w) => { const t = canvasTex(1024, 160, (g, W, H) => { g.clearRect(0, 0, W, H); g.font = '800 80px Cinzel, Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 6; g.strokeStyle = '#3a240a'; g.strokeText(txt, W / 2, H / 2); g.fillStyle = '#9c6a22'; g.fillText(txt, W / 2, H / 2); });
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 160 / 1024), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, opacity: 1, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.034, z); add(m); };
-    inlay('\u25B2  WHEEL \u00B7 POKER \u00B7 BAR', 0, 24.6, 5.6);
-    inlay('\u25C0  TABLE GAMES \u00B7 LUCK ROOM', -4.3, 27.6, 4.6);
-    inlay('SLOTS \u00B7 RACE BOOK  \u25B6', 4.3, 27.6, 4.2); }
+    inlay('\u25B2  BLAST OFF \u00B7 POKER \u00B7 BAR', 0, 24.6, 6.2);
+    inlay('\u25C0  GRAND WHEEL \u00B7 TABLE GAMES', -4.3, 27.6, 4.6);
+    inlay('HORSE RACES \u00B7 SLOTS  \u25B6', 4.3, 27.6, 4.4); }
   // walls: walnut panels with a dark base; the front wall has the glass doors
   const wallTex = wallPro5(T.wall, T.trim);
   // two panel heights per wall (one per story), and a warm wash of light from the cove that fades down the wall (no extra lights)
@@ -3730,7 +3731,7 @@ function build5() {
     if (o.userData.dealer) { const [dx, dz] = o.userData.dealer, w = new THREE.Vector3(dx, 0, dz).applyMatrix4(o.userData.P), d = avatar({ body: 'b_tux' }, { dealer: true }); d.position.set(w.x, w.y, w.z); d.scale.setScalar(1.05); add(d); }
     if (L.num) tableSign(o, L.num, L.game);
   }
-  grandWheel(0, 11);
+  grandWheel(-13.8, 29.4, 1.8);   // 5.29: the wheel moved to the front left; Blast Off took the center stage (src/blastoff3d.js BO5)
   waterWall(); pokerRoom5(); bar5(BAR5.x, BAR5.z); conservatory5(); darts5(); lounge5(); mezz5(); highLimit5(); chillRooms5(); range5('axe'); range5('archery'); overlook5(); decor5(); promenade5(); signs5(); parkour5(); pitBoss5(); turfWall5(); track5(); vipOverlook5();;
   cashier(36, 31.5); inviteKiosk(8.5, 30); boutique(SHOP_X, 15.5);
   pitPodium(0, -21.2);
@@ -5461,7 +5462,7 @@ const NG5 = [
   { game: 'vpoker', x: -45.2, z: 29.5, n: 0 }, { game: 'vpoker', x: -43.7, z: 29.5, n: 1 }, { game: 'vpoker', x: -42.2, z: 29.5, n: 2 }, { game: 'vpoker', x: -40.7, z: 29.5, n: 3 },
   { game: 'six', x: -29.5, z: 27.5 }
 ];
-const NG5_SIGNS = [['ARCADE  ·  SKILL GAMES', 30.25, 22.2, '#7fd6ff']];
+const NG5_SIGNS = [['ARCADE  ·  SKILL GAMES', 30.25, 22.2, '#7fd6ff'], ['HORSE RACES  ·  TURF CLUB  \u25B6', 12, 24.2, '#3ddc84', 1]];   // [text, x, z, color, one-sided]
 STAND.ng = [0, 2.1];
 const NG_TITLE = { baccarat: 'BACCARAT', sicbo: 'SIC BO', plinko: 'PLINKO', crash: 'BLAST OFF', hilo: 'HI-LO', keno: 'KENO', scratch: 'SCRATCH-OFFS', vpoker: 'VIDEO POKER', six: 'MONEY WHEEL', vslot: 'VIDEO SLOTS', race: 'RACE BOOK', stacker: 'CHIP STACKER', toss: 'CHIP SHUFFLE' };
 const NG_COL = { plinko: '#ff6b9d', crash: '#ffb02e', hilo: '#3ddc84', keno: '#5fb0ff', scratch: '#c38cff', vpoker: '#ffe46b', stacker: '#5fe6d6', toss: '#ff9f3d' };
@@ -5843,7 +5844,7 @@ function ngFloor5() {
     if (o.userData.dealer) { const [dx, dz] = o.userData.dealer, w = new THREE.Vector3(dx, 0, dz).applyMatrix4(o.userData.P), d = avatar({ body: 'b_tux' }, { dealer: true }); d.position.set(w.x, 0, w.z); d.scale.setScalar(1.05); add(d); }
   }
   vsBank5(); raceBook5(); if (typeof blastOff5 === 'function') blastOff5();
-  for (const [txt, x, z, col] of NG5_SIGNS) { const m = new THREE.Mesh(new THREE.PlaneGeometry(6, 0.9), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel(txt, col, 1024, 154) })); m.position.set(x, 4.6, z); add(m); const bk = m.clone(); bk.rotation.y = Math.PI; bk.position.z -= 0.02; add(bk); }
+  for (const [txt, x, z, col, one] of NG5_SIGNS) { const m = new THREE.Mesh(new THREE.PlaneGeometry(6, 0.9), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel(txt, col, 1024, 154) })); m.position.set(x, 4.6, z); add(m); if (one) continue; const bk = m.clone(); bk.rotation.y = Math.PI; bk.position.z -= 0.02; add(bk); }
 }
 /* =====================================================================================================
    Blast Off (5.22): the casino's shared crash round as a real rocket launch on the floor.
@@ -5854,8 +5855,9 @@ function ngFloor5() {
    ceiling, where the hatch keeps showing the flight. Sitting at a screen moves the camera behind your seat
    and it follows the rocket up. Reads the round from window.FELT_CRASH (games-ui.js).
    ===================================================================================================== */
-const BO5 = { x: -15.2, z: 29.8, R: 3.5, ANG: [0, 60, 120, 180, 240] };   // ring center, screen radius, screen angles (deg, 0 = +x)
+const BO5 = { x: 0, z: 11, R: 3.5, ANG: [30, 150, 210, 270, 330] };   // ring center (5.29: the center stage, straight ahead of the doors), screen radius, screen angles (deg, 0 = +x; the gap at 90 faces the entrance)
 let BO = null;
+const BO_RKS = 1.4;   // rocket scale (5.29: bigger now it is the centerpiece)
 function boClock() { const C = window.FELT_CRASH; return C && C.st ? C : null; }
 function boMs(C) { return Date.now() + (C.off || 0) - C.st.t0; }
 function boMult(C) { const st = C.st, GM = window.FELT_GAMES; if (st.phase === 'end') return st.point; if (st.phase !== 'run' || !GM) return 1; return GM.crashAt(boMs(C)); }
@@ -5934,12 +5936,12 @@ function boRocket() {
   fo.rotation.x = Math.PI; fo.position.y = -0.85; fire.add(fo);
   const fi = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.95, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff1c0, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
   fi.rotation.x = Math.PI; fi.position.y = -0.48; fire.add(fi);
-  rk.scale.setScalar(1.15);
+  rk.scale.setScalar(BO_RKS);
   return { rk, fire, mats: [white, red, steel] };
 }
 
 function blastOff5() {
-  const X = BO5.x, Z = BO5.z, PADY = 0.44, REST = PADY + 0.32 * 1.15, HATCH = (typeof ceilH === 'function' ? ceilH() : 15) - 0.75;
+  const X = BO5.x, Z = BO5.z, PADY = 0.44, REST = PADY + 0.32 * BO_RKS, HATCH = (typeof ceilH === 'function' ? ceilH() : 15) - 0.75;
   BO = { focus: null, last: null, boom: null, smoke: [], deb: [], id: -1, phase: '' };
   const root = new THREE.Group(); root.position.set(X, 0, Z); add(root);
   // launch zone on the floor: dark concrete, a hazard ring and the name around the edge
@@ -5965,7 +5967,7 @@ function blastOff5() {
   for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, cl = new THREE.Group(); cl.position.set(Math.cos(a) * 0.75, PADY, Math.sin(a) * 0.75); cl.rotation.y = -a; root.add(cl);
     const arm = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 0.16), steel); arm.position.x = -0.12; arm.position.y = 0.08; cl.add(arm); clamps.push(cl); }
   // gantry tower out on the open side of the ring, with a swing arm to the rocket and a blinking beacon
-  const GA = Math.PI / 2, gx = Math.cos(GA) * 1.85, gz = Math.sin(GA) * 1.85, gH = 4.6, tower = new THREE.Group(); tower.position.set(gx, 0, gz); tower.rotation.y = -GA; root.add(tower);
+  const GA = -Math.PI / 3, gx = Math.cos(GA) * 1.85, gz = Math.sin(GA) * 1.85, gH = 4.6, tower = new THREE.Group(); tower.position.set(gx, 0, gz); tower.rotation.y = -GA; root.add(tower);
   const red = new THREE.MeshStandardMaterial({ color: 0xb82a22, metalness: 0.6, roughness: 0.45 });
   for (const [px, pz] of [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.07, gH, 0.07), red); p.position.set(px, gH / 2, pz); tower.add(p); }
   const brace = new THREE.InstancedMesh(new THREE.BoxGeometry(0.04, 0.86, 0.04), red, 40); let nb = 0;
@@ -6017,9 +6019,9 @@ function blastOff5() {
   });
   // the big board on the front wall
   const board = boScreenTex(1024, 480); boDrawBoard(board.c, 1024, 480, 0); board.tex.needsUpdate = true;
-  const BW = 7.2, BH = BW * 480 / 1024, BY = 5.6, BZ = (typeof FRONT_Z === 'number' ? FRONT_Z : 35.4) - 0.2;
-  const bm = new THREE.Mesh(new THREE.PlaneGeometry(BW, BH), new THREE.MeshBasicMaterial({ map: board.tex, toneMapped: false })); bm.position.set(X, BY, BZ - 0.02); bm.rotation.y = Math.PI; add(bm);
-  const bf = new THREE.Mesh(new THREE.BoxGeometry(BW + 0.3, BH + 0.3, 0.14), bezel); bf.position.set(X, BY, BZ + 0.06); add(bf);
+  const BW = 7.2, BH = BW * 480 / 1024, BY = 6.85, BZ = Z - 5.7;   // hangs behind the pad, facing the doors
+  const bm = new THREE.Mesh(new THREE.PlaneGeometry(BW, BH), new THREE.MeshBasicMaterial({ map: board.tex, toneMapped: false })); bm.position.set(X, BY, BZ + 0.09); add(bm);
+  const bf = new THREE.Mesh(new THREE.BoxGeometry(BW + 0.3, BH + 0.3, 0.14), bezel); bf.position.set(X, BY, BZ); add(bf);
   // a hanging sign over the walkway so you can find it
   const sg = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 0.8), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel('BLAST OFF', '#ff7a2e', 1024, 158, 'RIDE THE ROCKET · CASH OUT BEFORE IT BLOWS') })); sg.position.set(X, 4.5, Z - 5.75); add(sg);
   const sb = sg.clone(); sb.rotation.y = Math.PI; sb.position.z -= 0.02; add(sb);

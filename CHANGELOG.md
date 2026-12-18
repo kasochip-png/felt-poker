@@ -2,6 +2,11 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.29 · Blast Off takes center stage (Dec 18, 2026)
+- blastoff3d.js BO5 moved to (0, 11), the old Grand Wheel stage under the dome; betting stands at 30/150/210/270/330 deg so the ring opens toward the doors; gantry at -60 deg; the big board hangs behind the pad (BZ = Z - 5.7) facing the entrance; rocket scale BO_RKS 1.4.
+- grandWheel(x, z, ry) takes a turn; casino5 places it at (-13.8, 29.4, 1.8) and the wheel camera follows its facing. Sky Run (PK5 center 0, 11) now circles the launch pad.
+- Floor inlays, map zones (BLAST OFF center, WHEEL front left) and CZ_GO order (Blast Off, Horse racing first); one-sided HORSE RACES sign (NG5_SIGNS) at (12, 24.2).
+
 ## v5.28 · Find your friends (Dec 17, 2026)
 - casino.js friendNames (FELT_CASINO.setFriends / .friends): peers who are friends get a teal ring (scale 1.25) and a FRIEND tag sub; casino-ui refreshes comp.friends every 60 s on the floor and passes names in; the map uses them too.
 - pitBoss5 (casino5.js): a tux NPC strolling the Table Games aisle (x -35.7) with stops facing each table.
