@@ -38,9 +38,10 @@ module.exports = function live({ io, store, givePrize, grantFree, seatsOf, onlin
   function rollWeek() {
     const w = weekOf(Date.now());
     if (!goal || goal.week !== w) { goal = { week: w, n: 0, target: GOAL_TARGET, done: false, who: {} }; dirty = true; }
+    else if (goal.done) { goal.stage = (goal.stage || 1) + 1; goal.from = goal.n; goal.target = goal.n + GOAL_TARGET * goal.stage; goal.done = false; goal.who = {}; dirty = true; }   // a goal finished before stages existed
   }
   setInterval(() => { if (!dirty) return; dirty = false; store.kvSet('goal', goal).catch(e => console.error('goal save', e.message)); store.kvSet('records', records).catch(() => {}); }, 15000).unref();
-  const goalPub = () => goal && { n: Math.min(goal.n, goal.target), target: goal.target, done: goal.done, ends: WEEK0 + (goal.week + 1) * WEEK, players: Object.keys(goal.who).length };
+  const goalPub = () => goal && { n: Math.min(goal.n, goal.target) - (goal.from || 0), target: goal.target - (goal.from || 0), stage: goal.stage || 1, done: goal.done, ends: WEEK0 + (goal.week + 1) * WEEK, players: Object.keys(goal.who).length };
 
   // ---------- community goal ----------
   async function onHands(pid, n, total) {
@@ -55,6 +56,10 @@ module.exports = function live({ io, store, givePrize, grantFree, seatsOf, onlin
         await givePrize(id, { spin: 1, box: 1 }).catch(() => {});
         io.to('p:' + id).emit('comp.bank', { note: 'Community goal reached! You helped, so you get a free Grand Wheel spin and a Lucky Box.' });
       }
+      // the next goal starts right away (Kason, Dec 17: the goal was hit and then sat there done): each stage is bigger,
+      // and you need to play GOAL_MIN hands toward the new stage to share its reward
+      goal.stage = (goal.stage || 1) + 1; goal.from = goal.n; goal.target = goal.n + GOAL_TARGET * goal.stage; goal.done = false; goal.who = {}; dirty = true;
+      io.to('lobby').emit('live.goal', goalPub());
     } else if (goal.n % 25 < n) io.to('lobby').volatile.emit('live.goal', goalPub());
   }
 

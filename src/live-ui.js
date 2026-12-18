@@ -37,7 +37,7 @@ function lvPaint(){
   var el = LV.el; if(!el){ el = LV.el = document.createElement('div'); el.className = 'lvgoal'; el.setAttribute('data-lv','open'); document.body.appendChild(el); }
   var g = LV.state && LV.state.goal; if(!g || !lvShown()){ el.classList.remove('on'); return; }
   var pct = Math.min(100, g.n / g.target * 100);
-  var h = '<div><b>'+(g.done ? 'COMMUNITY GOAL REACHED' : 'COMMUNITY GOAL')+'</b>'+lvN(g.n)+' / '+lvN(g.target)+' hands this week<div class="lvbar"><i style="width:'+pct.toFixed(1)+'%"></i></div></div>';
+  var h = '<div><b>'+(g.done ? 'COMMUNITY GOAL REACHED' : 'COMMUNITY GOAL'+(g.stage>1?' '+g.stage:''))+'</b>'+lvN(g.n)+' / '+lvN(g.target)+' hands this week<div class="lvbar"><i style="width:'+pct.toFixed(1)+'%"></i></div></div>';
   if(el._h !== h){ el._h = h; el.innerHTML = h; }
   el.classList.add('on'); el.classList.toggle('done', !!g.done);
 }
@@ -48,7 +48,7 @@ function lvOpen(){
   if(!s){ ov.innerHTML = '<div class="lvcard"><h2>Casino live</h2><div class="sub">Loading…</div></div>'; return; }
   var g = s.goal, h = '<div class="lvcard"><button class="lvx" data-lv="close">Close</button><h2>Casino live</h2><div class="sub">Things the whole casino does together.</div>';
   if(g){ var days = Math.max(0, Math.ceil((g.ends - Date.now())/86400e3));
-    h += '<h3>COMMUNITY GOAL</h3><div class="big">'+lvN(g.n)+' <span class="sub">/ '+lvN(g.target)+' hands</span></div><div class="lvbar" style="width:100%;height:10px"><i style="width:'+Math.min(100,g.n/g.target*100).toFixed(1)+'%"></i></div>'+
+    h += '<h3>COMMUNITY GOAL'+(g.stage>1?' '+g.stage:'')+'</h3><div class="big">'+lvN(g.n)+' <span class="sub">/ '+lvN(g.target)+' hands</span></div><div class="lvbar" style="width:100%;height:10px"><i style="width:'+Math.min(100,g.n/g.target*100).toFixed(1)+'%"></i></div>'+
       '<div class="sub" style="margin-top:6px">'+(g.done ? 'Reached! Everyone who played 5+ competitive hands this week got a free Grand Wheel spin and a Lucky Box.' : 'Every competitive hand anyone plays counts. Hit it together and everyone who played 5+ hands gets a free Grand Wheel spin and a Lucky Box.')+' '+g.players+' players so far · resets in '+days+' day'+(days===1?'':'s')+'.</div>'; }
   var mins = Math.max(1, Math.round((s.next||0)/60000));
   h += '<h3>HOT SEAT</h3><div class="sub">Every '+Math.round((s.hotEvery||1800000)/60000)+' minutes, one player sitting at a competitive table wins a Lucky Box. Next draw in about '+mins+' min.</div>'+(s.hot ? '<div class="lvrow"><span>Last winner</span><b>'+esc(s.hot.name)+'</b></div>' : '');
@@ -118,7 +118,7 @@ document.addEventListener('click', function(e){
 document.addEventListener('keydown', function(e){ if(e.key==='Enter' && e.target && e.target.id==='lvFind' && e.target.value.trim()) lvProfile(e.target.value.trim()); });
 document.addEventListener('keydown', function(e){ if(e.key==='Escape' && LV.open) lvClose(); });
 if(window.FELT_NET){
-  FELT_NET.on('live.goal', function(g){ if(!LV.state) LV.state = {records:{best:[],firsts:[]}}; LV.state.goal = g; lvPaint(); if(g.hit) lvBig('COMMUNITY GOAL', 'Goal reached!', 'Everyone who played this week gets a free spin and a Lucky Box.'); });
+  FELT_NET.on('live.goal', function(g){ if(!LV.state) LV.state = {records:{best:[],firsts:[]}}; LV.state.goal = g; lvPaint(); if(g.hit) lvBig('COMMUNITY GOAL', 'Goal reached!', 'Everyone who helped gets a free spin and a Lucky Box. The next, bigger goal starts now.'); });
   FELT_NET.on('live.hot', function(d){ if(LV.state) LV.state.hot = {name:d.name, at:Date.now()}; if(d.you) lvBig('HOT SEAT', 'You won!', 'A Lucky Box is in your FELT Pass.'); else if(lvShown()) toast('Hot Seat: '+d.name+' just won a Lucky Box!'); });
   FELT_NET.on('live.record', function(d){ toast(d.first ? 'Server first! '+d.name+': '+d.label : 'New record: '+d.name+' · '+d.label); LV.at = 0; });
   FELT_NET.on('live.milestone', function(d){ lvBig('MILESTONE', d.title, d.sub); });

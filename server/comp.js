@@ -738,10 +738,12 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   }
   const bugBusy = new Map();
   const MAIL = require('./mail.js')({ store, isAdmin, ready, withP, io });
+  const XMAS = require('./xmas.js')({ io, store, isAdmin, ready });
   function attach(socket, getUid) {
     socket.setMaxListeners(40);   // each house game settles an open hand on disconnect, so a socket has many 'disconnect' listeners
     if (NOTICE) socket.emit('felt.notice', NOTICE);
     MAIL.attach(socket);
+    XMAS.attach(socket);
     LIVE.attach(socket);
     socket.on('felt.getnotice', (m, cb) => { if (typeof cb === 'function') cb(NOTICE || {}); });
     socket.emit('felt.lucky', luckyAt(Date.now()));
@@ -1162,7 +1164,10 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const me = LOBBY.get(socket.pid), kind = String(m.kind || '');
       if (!me) return fail(cb, 'Walk into the casino first.');
       if (kind === 'wave' || kind === 'say') {
-        const text = kind === 'wave' ? null : SAYS[m.say]; if (kind === 'say' && !text) return fail(cb, 'Pick something to say.');
+        let text = kind === 'wave' ? null : SAYS[m.say];
+        // typed messages are the owner's alone (Kason, Dec 17: open typing for everyone could get out of hand)
+        if (kind === 'say' && m.text && isAdmin(await store.get(me.id))) text = String(m.text).replace(/\s+/g, ' ').trim().slice(0, 120) || null;
+        if (kind === 'say' && !text) return fail(cb, 'Pick something to say.');
         io.to('lobby').emit('lobby.emote', { id: me.id, name: me.name, kind, text, to: m.to || null });
         return cb && cb({ ok: true });
       }
@@ -1319,6 +1324,12 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
         if (act === 'review') { const id = String(m.id || ''), v = ['approved', 'rejected', 'done', 'new'].includes(m.status) ? m.status : null; if (!id || !v) return fail(cb, 'Pick a report.'); st[id] = { s: v, by: me.name, at: Date.now() }; await store.kvSet('report_status', st); return cb && cb({ ok: true, msg: 'Marked ' + v + '.' }); }
         if (act === 'report') { const r = all.find(x => x.id === String(m.id || '')); return r ? cb && cb({ ok: true, report: Object.assign({}, r, { status: (st[r.id] || {}).s || 'new' }) }) : fail(cb, 'Not found.'); }
         return cb && cb({ ok: true, reports: all.filter(x => x.id).slice(0, 60).map(x => ({ id: x.id, at: x.at, kind: x.kind || 'bug', name: x.name, text: x.text.slice(0, 300), nimg: (x.imgs || []).length, status: (st[x.id] || {}).s || 'new' })) });
+      }
+      if (act === 'announce') {   // a typed message from the owner to everyone online (only moderators can type freely)
+        const text = String(m.text || '').replace(/\s+/g, ' ').trim().slice(0, 160); if (!text) return fail(cb, 'Type a message first.');
+        if (Date.now() - (socket._ann || 0) < 5000) return fail(cb, 'One message every few seconds.'); socket._ann = Date.now();
+        console.log('MOD', me.name, 'announce', text); io.emit('felt.announce', { name: me.name, text, at: Date.now() });
+        return cb && cb({ ok: true, msg: 'Sent to everyone online.' });
       }
       const nm = String(m.name || '').trim(), p = nm && await store.byName(nm); if (!p) return fail(cb, 'No player called ' + nm + '.');
       const why = String(m.why || '').slice(0, 120);

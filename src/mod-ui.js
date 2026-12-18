@@ -6,11 +6,14 @@ function modPaint(){
   if(!el){ el = document.createElement('div'); el.id = 'modPanel'; document.body.appendChild(el); }
   el.innerHTML = '<div class="mod-in"><div class="mod-h"><b>Moderator</b><button data-mod="x" aria-label="Close">×</button></div>'+
     '<label>Player name<input id="modName" maxlength="16" autocomplete="off" spellcheck="false"></label>'+
-    '<label>Chips<input id="modAmt" inputmode="numeric" placeholder="10000"></label>'+
+    '<label>Chips<input id="modAmt" inputmode="numeric" placeholder="1000"></label>'+
+    '<div class="mod-row">'+[500,1000,2500,5000].map(function(v){ return '<button data-mod="amt:'+v+'">'+fmt(v)+'</button>'; }).join('')+'</div>'+
     '<label>Reason (optional)<input id="modWhy" maxlength="120"></label>'+
     '<div class="mod-row"><button data-mod="look">Look up</button><button data-mod="give">Give chips</button><button data-mod="take">Take chips</button></div>'+
     '<div class="mod-row"><button data-mod="ban" class="mod-red">Ban</button><button data-mod="unban">Unban</button><button data-mod="remove" class="mod-red">Remove account</button></div>'+
     '<div class="mod-row"><button data-mod="reports">Reports &amp; ideas</button><button data-mod="online">Who’s online</button><button data-mod="fly" class="'+(MOD.fly?'mod-on':'')+'">Fly: '+(MOD.fly?'on':'off')+'</button></div>'+
+    '<label>Message to everyone online<input id="modMsg" maxlength="160" autocomplete="off"></label>'+
+    '<div class="mod-row"><button data-mod="announce">Send message</button><button data-mod="santa">Send Santa now</button></div>'+
     '<div class="mod-row"><button data-mod="mails">Email list (download)</button></div>'+
     '<div class="mod-out" id="modOut">Fly: Space goes up, Shift goes down, and you pass through walls.</div></div>';
 }
@@ -32,6 +35,10 @@ function modAct(a){
   if(a.indexOf('see:')===0){ cCall('mod', { act: 'report', id: a.slice(4) }).then(function(r){ var w = document.createElement('div'); w.id = 'modShot'; w.setAttribute('data-mod', 'shotx');
     w.innerHTML = '<div>'+(r.report.imgs||[]).map(function(d){ return '<img src="'+d+'" alt="">'; }).join('')+'<p>'+esc(r.report.text)+'</p><small>'+esc(r.report.where||'')+' · click to close</small></div>'; document.body.appendChild(w); }).catch(function(){}); return; }
   if(a==='shotx'){ var w = document.getElementById('modShot'); if(w) w.remove(); return; }
+  if(a.indexOf('amt:')===0){ var ae = document.getElementById('modAmt'); if(ae) ae.value = a.slice(4); return; }
+  if(a==='announce'){ var me2 = document.getElementById('modMsg'), tx = me2 ? me2.value.trim() : ''; if(!tx){ modOut('Type a message first.'); return; }
+    modOut('…'); cCall('mod', { act: 'announce', text: tx }).then(function(r){ if(me2) me2.value = ''; modOut((r && r.msg) || 'Sent.'); }).catch(function(e){ modOut((e && e.message) || String(e)); }); return; }
+  if(a==='santa'){ modOut('…'); cCall('xmas.call').then(function(r){ modOut((r && r.msg) || 'Done.'); }).catch(function(e){ modOut((e && e.message) || String(e)); }); return; }
   if(a==='fly'){ MOD.fly = !MOD.fly; if(window.FELT_CASINO) window.FELT_CASINO.fly = MOD.fly; modPaint(); return; }
   var v = function(id){ var e = document.getElementById(id); return e ? e.value.trim() : ''; };
   var arg = { act: a, name: v('modName'), amount: +v('modAmt').replace(/[^\d]/g,'') || 0, why: v('modWhy') };
@@ -67,3 +74,16 @@ if(window.FELT_NET) window.FELT_NET.on('comp.banned', function(d){
   '#modPanel .mod-rep{border-top:1px solid #2a2e36;padding:8px 0}#modPanel .mod-rep .mod-row{margin-top:5px}#modPanel .mod-approved i{color:#8fd18f}#modPanel .mod-rejected i{color:#ff9b9b}#modPanel .mod-done i{color:#9bb7ff}'+
   '#modShot{position:fixed;inset:0;z-index:950;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;cursor:pointer}#modShot>div{max-width:90vw;max-height:90vh;overflow:auto;color:#eee;font:14px system-ui;text-align:center}#modShot img{max-width:88vw;max-height:70vh;display:block;margin:0 auto 10px;border-radius:8px}';
   document.head.appendChild(s); })();
+
+/* the owner's typed messages reach everyone as a banner across the top (5.30) */
+function feltAnnounce(d){
+  if(!d || !d.text) return; var el = document.getElementById('feltAnn');
+  if(!el){ el = document.createElement('div'); el.id = 'feltAnn'; el.setAttribute('role', 'status');
+    el.style.cssText = 'position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:900;max-width:min(680px,92vw);padding:12px 18px;border-radius:12px;background:rgba(16,18,22,.94);border:1px solid #c9a45c;color:#f4ecd8;font:600 15px Inter,system-ui;box-shadow:0 10px 30px rgba(0,0,0,.45);text-align:center;transition:opacity .4s;cursor:pointer';
+    el.onclick = function(){ el.style.opacity = '0'; }; document.body.appendChild(el); }
+  el.innerHTML = '<small style="display:block;color:#c9a45c;font-size:11px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:3px">'+esc(d.name||'Moderator')+'</small>'+esc(d.text);
+  el.style.opacity = '1'; clearTimeout(el._t); el._t = setTimeout(function(){ el.style.opacity = '0'; }, 12000);
+  if(typeof sound==='function') try{ sound('chip'); }catch(_){}
+}
+(function annHook(){ if(window.FELT_NET && FELT_NET.on){ FELT_NET.on('felt.announce', feltAnnounce); } else setTimeout(annHook, 500); })();
+document.addEventListener('keydown', function(e){ var t = e.target; if(!t || (t.id!=='meetSay' && t.id!=='meetAmt')) return; e.stopPropagation(); if(e.key==='Enter'){ var b = document.querySelector(t.id==='meetSay' ? '[data-meet="sayt"]' : '[data-meet="givec"]'); if(b) b.click(); } }, true);

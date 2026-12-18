@@ -2,6 +2,14 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.31 · Merry Christmas from FELT (Dec 18, 2026)
+- Christmas: src/xmas5.js (inlined after casino5.js): camera-following indoor snow (Points, 500/1400 flakes, 3 m clear column around the lens), Santa's sleigh (santa5) flying the floor at y 11.6 for 20 s and dropping presents at TREASURE5 spots (+0.9, +0.6); walk into one -> opts.onPresent -> xmas.grab. server/xmas.js: a flight every ~9-11 min (SANTA_EVERY_MS, SANTA_FIRST_MS, SANTA_DROPS 6, SANTA_PAY 100, SANTA_DAY_CAP 15, SANTA_UNTIL Jan 2), one present per player per flight, moderators xmas.call (Moderator panel: Send Santa now). Client src/xmas-ui.js (+ test hook window.__xmas).
+- Crash reminder: xmas-ui crashNote, once a day on the floor ("Take me there" -> czGoTo('blastoff')); tests skip it unless ?crashnote=1.
+- Email reward: flat 25,000 (mail.js BONUS_MIN = MAX = 25000); also refused when another account on the same browser (stats.devs) already got it.
+- Community goal stages (live.js): when a goal is hit the next stage starts at once (target + GOAL_TARGET x stage, who resets); a goal already done this week rolls to stage 2 on boot. goalPub n/target are per stage, plus stage.
+- Moderators: meet bar owner amounts 500/1,000/2,500/5,000 (+ any amount), owner can type a message (lobby.act say + text, server checks isAdmin), the bar holds on the person you walked up to (12 m for the owner, 6-8 m for others). Moderator panel: quick amounts, "Message to everyone online" (mod act announce -> felt.announce banner #feltAnn).
+- Test: node e2e/xmas.js URL OUT (server SANTA_FIRST_MS=600000 ADMIN_BEFORE_MS=9000000000000).
+
 ## v5.29 · The Chess Lounge (Dec 17, 2026)
 - Chess Lounge (Kason's Dec 17 spec): src/chess.js (FIDE rules, SAN, PGN, Elo, pari-mutuel math, bots; perft-verified), src/lounge-config.js (all tunables, CHESS_BOARDS_COUNT 4), server/lounge.js (server-authoritative boards, escrow journal in felt_kv with refunds on restart, clocks with lag allowance, 20 s first-move abort, untimed abandonment claims, spectator pool locked after move 5 / 60 s untimed, pair daily cap, same-device block, idempotent actions), src/chess3d.js (lounge at x -19..-9, z 7..21: Staunton pieces as instanced meshes, clocks, status wall, VIP dais), src/chess-ui.js + src/chess.css (dock, plates, flat 2D board, phone layout).
 - Give Me Money Please board (beg.* events, same server file): 80-char pleas with tags and goal, 24 h, 2 h cooldown, tips 10..5,000, 10k/day received, 50k/day given, no self or same-device tips, laugh/heart, report/mute, funded stamp, Big Hearts plaque, say thanks.

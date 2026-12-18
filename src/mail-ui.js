@@ -23,7 +23,7 @@ function mailName(){ return typeof CP !== 'undefined' && CP.me && CP.me.player ?
 function mailPaint(){
   // the reminder button, next to Feedback, while the reminder runs and this player isn't on the list
   var b = document.getElementById('mailBtn'), showB = mailPushOn() && mailWants() && mailInGame() && !MAIL.open;
-  if(showB && !b){ b = document.createElement('button'); b.id = 'mailBtn'; b.setAttribute('data-mail', 'open'); b.innerHTML = MAIL_ICO + '<span>Free chips: add your email</span>'; b.title = 'Add your email once and get 10,000 to 25,000 free chips'; document.body.appendChild(b); }
+  if(showB && !b){ b = document.createElement('button'); b.id = 'mailBtn'; b.setAttribute('data-mail', 'open'); b.innerHTML = MAIL_ICO + '<span>Free chips: add your email</span>'; b.title = 'Add your email once and get 25,000 free chips'; document.body.appendChild(b); }
   if(!showB && b) b.remove();
   var el = document.getElementById('mailCard');
   if(!MAIL.open){ if(el) el.remove(); return; }
@@ -34,10 +34,10 @@ function mailPaint(){
   if(MAIL.view === 'done'){
     h += '<div class="mail-kick">You’re on the list</div>'+
       (MAIL.got ? '<div class="mail-won">+'+fmtMail(MAIL.got)+' chips</div><h3>Added to your bank. Thanks for joining!</h3>' :
-       MAIL.taken ? '<h3>We’ll find you.</h3><p class="mail-why">That email already got its chips on another account, so no chips this time.</p>' :
+       MAIL.taken ? '<h3>We’ll find you.</h3><p class="mail-why">That email or this device already got its chips on another account, so no chips this time.</p>' :
        MAIL.bonus > 0 ? '<h3>We’ll find you.</h3><p class="mail-why">You already got your <b>'+fmtMail(MAIL.bonus)+' chips</b> for joining.</p>' :
-       false ? '<h3>We’ll find you.</h3><p class="mail-why">That email already got its chips on another account, so no chips this time.</p>' :
-       !mailMe() ? '<h3>We’ll find you.</h3><p class="mail-why">Sign in to the casino and add your email there to get <b>10,000 to 25,000 free chips</b>.</p>' : '<h3>We’ll find you.</h3>')+
+       false ? '<h3>We’ll find you.</h3><p class="mail-why">That email or this device already got its chips on another account, so no chips this time.</p>' :
+       !mailMe() ? '<h3>We’ll find you.</h3><p class="mail-why">Sign in to the casino and add your email there to get <b>25,000 free chips</b>.</p>' : '<h3>We’ll find you.</h3>')+
       '<p>If FELT gets blocked or moves, the new link goes to '+(/@/.test(MAIL.email) ? '<b>'+esc(MAIL.email)+'</b>' : 'the email you gave us')+'. That’s the only email you’ll get from us.</p>'+
       '<button class="mail-go" data-mail="x">Back to the game</button>'+
       '<button class="mail-link" data-mail="rm">Remove my email</button>';
@@ -52,7 +52,7 @@ function mailPaint(){
     h += '<div class="mail-kick">Removed</div><h3>You’re off the list.</h3><p>If that email was on it, it’s gone now. You can sign up again any time from the menu.</p>'+
       '<button class="mail-go" data-mail="x">Back to the game</button>';
   } else {
-    h += '<div class="mail-kick">Free chips · takes 5 seconds</div><h3>Add your email, get 10,000 to 25,000 free chips</h3>'+
+    h += '<div class="mail-kick">Free chips · takes 5 seconds</div><h3>Add your email, get 25,000 free chips</h3>'+
       '<div class="mail-prize">'+(me ? 'One time per account. The chips go straight into your bank.' : 'Sign in to the casino first: the chips go to your account (one time per account).')+'</div>'+
       '<p class="mail-why">If FELT gets blocked or moves, we’ll email you the new link. <b>That’s all we’ll use it for.</b></p>'+
       '<input id="mailEmail" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="Your email">'+

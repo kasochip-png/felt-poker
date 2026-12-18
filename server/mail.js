@@ -8,7 +8,7 @@ const MAX_LIST = 20000;
 const PUSH_UNTIL = process.env.MAIL_PUSH_UNTIL === 'off' ? 0 : Date.parse(process.env.MAIL_PUSH_UNTIL || '2026-12-22T05:00:00Z');   // Dec 21, 11 PM Central
 // one-time reward for being on the list (Kason, Dec 17): 10,000 to 25,000 chips (in steps of 500), once per account and
 // once per email address, paid by the server. Players who joined before the reward get it the next time they sign in.
-const BONUS_MIN = 10000, BONUS_MAX = 25000, BONUS_STEP = 500;
+const BONUS_MIN = 25000, BONUS_MAX = 25000, BONUS_STEP = 500;
 const bonusRoll = () => BONUS_MIN + BONUS_STEP * Math.floor(Math.random() * ((BONUS_MAX - BONUS_MIN) / BONUS_STEP + 1));
 
 const cleanEmail = e => String(e || '').trim().slice(0, 120);
@@ -31,6 +31,9 @@ module.exports = function mail({ store, isAdmin, ready, withP, io }) {
   const grant = (pid, key) => lock(pid, async () => {
     const p = await store.get(pid); if (!p) return null;
     const had = (p.stats || {}).mailBonus; if (had) return { had };
+    // one reward per browser too: a second account on the same device can't farm it with a new address
+    const devs = (p.stats || {}).devs || [];
+    if (devs.length && store.linked) for (const o of await store.linked('devs', devs)) { if (o.id === pid) continue; const q = await store.get(o.id); if (q && q.stats && q.stats.mailBonus) return { taken: true }; }
     if (key) {
       const r = await kvOnce(async () => {
         const used = (await store.kvGet('mail_bonus_keys')) || {};

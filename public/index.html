@@ -2320,7 +2320,7 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
 <body>
 <div id="app"></div>
 <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js","three/addons/":"/vendor/addons/"}}</script>
-<link rel="modulepreload" href="/casino.js?v=e24a00b13d">
+<link rel="modulepreload" href="/casino.js?v=2091b4a331">
 <link rel="modulepreload" href="/vendor/three.module.min.js">
 <link rel="modulepreload" href="/vendor/addons/environments/RoomEnvironment.js">
 <link rel="modulepreload" href="/vendor/addons/geometries/RoundedBoxGeometry.js">
@@ -8635,7 +8635,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('/casino.js?v=e24a00b13d').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('/casino.js?v=2091b4a331').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -8650,7 +8650,7 @@ function room3d(room){
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
     try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: !czLite(), onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=e24a00b13d').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=2091b4a331').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 // Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
 function room3dLive(room){
@@ -8737,7 +8737,7 @@ function czFail(){ CZ.failed = true; if(czIsOn()){ L.view = 'home'; renderLandin
 function czMount(){
   var host = $('czc'), C = window.FELT_CASINO; if(!host || !C) return;
   try{
-    C.mount(host, { theme: czTheme(), lite: czLite(), aa: !czLite(), thirdPerson: true, onPick: czPick, onTreasure: czTreasure, onCeleKey: funCele, onHover: czHover, onTick: czTick, onNear: czNear, onRoam: czRoam, onLock: function(on){ CZ.locked = on; czHint(); }, onProp: function(r){ if(r && r.text) setTimeout(function(){ toast(r.text); }, r.delay||0); }, onParkour: czParkour, onPropUse: funPropUse, onPrankKey: funThrow });
+    C.mount(host, { theme: czTheme(), lite: czLite(), aa: !czLite(), thirdPerson: true, onPick: czPick, onTreasure: czTreasure, onPresent: function(k){ if(typeof xmGrab==='function') xmGrab(k); }, onCeleKey: funCele, onHover: czHover, onTick: czTick, onNear: czNear, onRoam: czRoam, onLock: function(on){ CZ.locked = on; czHint(); }, onProp: function(r){ if(r && r.text) setTimeout(function(){ toast(r.text); }, r.delay||0); }, onParkour: czParkour, onPropUse: funPropUse, onPrankKey: funThrow });
     setTimeout(czGiftArt, 4000);
     czStickInit();
   }catch(e){ console.error(e); czFail(); return; }
@@ -8782,6 +8782,10 @@ var MEET_SAYS = [['hi','Hi!'],['gl','Good luck!'],['gg','Good game!'],['nice','N
 function czMeetTick(C, me){
   var best = null, bd = 4.2;
   if(!me.sit && !CZ.sheet && !CP.modal && !PREF.dnd) (C.peers||[]).forEach(function(p){ if(!p.vis || Math.abs((p.y||0)-(me.y||0)) > 1.5) return; var d = Math.hypot(p.x-me.x, p.z-me.z); if(d < bd){ bd = d; best = p; } });
+  // stay on the person you walked up to while they're still close (moving players used to flip the bar between people);
+  // the moderator's bar holds on longer so a gift reaches someone who keeps walking
+  if(MEET.id && !me.sit && !CZ.sheet && !CP.modal && !PREF.dnd){ var cur = (C.peers||[]).filter(function(p){ return p.id===MEET.id && p.vis; })[0];
+    if(cur && Math.hypot(cur.x-me.x, cur.z-me.z) < ((CP.me && CP.me.admin) ? 12 : (MEET.open ? 8 : 6)) && Math.abs((cur.y||0)-(me.y||0)) < 2.5) return; }
   var id = best ? best.id : null;
   if(id === MEET.id) return;
   MEET.id = id; MEET.name = best ? best.name : ''; MEET.open = null; czMeetPaint();
@@ -8790,9 +8794,9 @@ function czMeetPaint(){
   var el = $('czMeet'); if(!el) return;
   if(!MEET.id){ el.className = 'czmeet'; el.innerHTML = ''; return; }
   var h = '<b>'+esc(MEET.name)+'</b>';
-  if(MEET.open==='say') h += MEET_SAYS.map(function(x){ return '<button data-meet="say" data-v="'+x[0]+'">'+esc(x[1])+'</button>'; }).join('')+'<button class="ghost" data-meet="back">Back</button>';
+  if(MEET.open==='say') h += ((CP.me && CP.me.admin) ? '<input id="meetSay" maxlength="120" placeholder="Type a message" autocomplete="off" style="width:200px;padding:6px 8px;border-radius:8px;border:1px solid #3a3f48;background:#1b1e24;color:#fff;font:600 13px Inter,system-ui"><button data-meet="sayt">Send</button>' : '')+MEET_SAYS.map(function(x){ return '<button data-meet="say" data-v="'+x[0]+'">'+esc(x[1])+'</button>'; }).join('')+'<button class="ghost" data-meet="back">Back</button>';
   else if(MEET.open==='give'){ var own = CP.me && CP.me.admin;   // the owner gives any amount, no daily cap (server checks it too)
-    h += (own ? [10000,100000,1000000] : [100,1000,10000,50000]).map(function(v){ return '<button data-meet="give" data-v="'+v+'"'+(v>cBank()?' disabled':'')+'>'+fmt(v)+'</button>'; }).join('')+
+    h += (own ? [500,1000,2500,5000] : [100,1000,10000,50000]).map(function(v){ return '<button data-meet="give" data-v="'+v+'"'+(v>cBank()?' disabled':'')+'>'+fmt(v)+'</button>'; }).join('')+
       (own ? '<input id="meetAmt" type="number" min="10" step="1" inputmode="numeric" placeholder="Any amount" style="width:110px;padding:6px 8px;border-radius:8px;border:1px solid #3a3f48;background:#1b1e24;color:#fff;font:600 13px Inter,system-ui"><button data-meet="givec">Give</button>' : '')+
       '<button class="ghost" data-meet="back">Back</button>'; }
   else h += '<button data-meet="wave">Wave</button><button data-meet="sayo">Say…</button><button data-meet="giveo">Give chips</button>'+funMeetBtn();
@@ -8803,8 +8807,9 @@ document.addEventListener('click', function(e){
   var k = b.getAttribute('data-meet'), v = b.getAttribute('data-v');
   if(k==='sayo'){ MEET.open='say'; czMeetPaint(); return; } if(k==='giveo'){ MEET.open='give'; czMeetPaint(); return; } if(k==='back'){ MEET.open=null; czMeetPaint(); return; }
   if(k==='givec'){ var ai = $('meetAmt'); v = ai ? String(Math.round(+ai.value||0)) : '0'; if(!(+v >= 10)){ toast('Type how many chips to give.'); return; } if(+v > cBank()){ toast('Not enough chips in your bank.'); return; } k = 'give'; }
+  var txt = null; if(k==='sayt'){ var si = $('meetSay'); txt = si ? si.value.trim() : ''; if(!txt){ toast('Type a message first.'); return; } k = 'say'; v = ''; }
   if(MEET.busy) return; MEET.busy = true;
-  var arg = k==='wave' ? {kind:'wave', to:MEET.id} : k==='say' ? {kind:'say', say:v, to:MEET.id} : {kind:'give', to:MEET.id, amount:+v};
+  var arg = k==='wave' ? {kind:'wave', to:MEET.id} : k==='say' ? {kind:'say', say:v, text:txt, to:MEET.id} : {kind:'give', to:MEET.id, amount:+v};
   cCall('lobby.act', arg).then(function(r){ MEET.busy=false; MEET.open=null; czMeetPaint(); if(k==='give'){ sound('chips'); toast('You gave '+MEET.name+' '+fmt(+v)+' chips'); if(r && r.bank!=null && CP.me){ CP.me.player.bank = r.bank; czTop(); } } })
     .catch(function(err){ MEET.busy=false; toast((err&&err.message)||'Couldn’t do that.'); });
 });
@@ -9219,7 +9224,7 @@ function czMenuHTML(){
   h += lxRow('data-c="train"', ICO.cards, 'Practice', 'Card counting, who wins, opening chart · free');
   h += lxRow('data-cz="classic"', ICO.cards, 'Classic FELT', 'Casual tables with free chips and room codes');
   h += lxRow('data-fb="open"', ICO.book, 'Report a bug or suggest a change', 'Add a screenshot so we can see it');
-  h += lxRow('data-mail="open"', MAIL_ICO, 'If FELT moves, email me', (typeof mailWants==='function' && !mailWants()) ? 'You’re on the list · tap to remove your email' : 'Free 10,000 to 25,000 chips for adding your email');
+  h += lxRow('data-mail="open"', MAIL_ICO, 'If FELT moves, email me', (typeof mailWants==='function' && !mailWants()) ? 'You’re on the list · tap to remove your email' : 'Free 25,000 chips for adding your email');
   h += '</div>';
   h += '<div class="lx-list">'+(CP.me ? lxRow('data-cz="logout"', ICO.lock, 'Sign out', null, '', 'lx-quiet') : lxRow('data-cz="signin"', ICO.lock, 'Sign in', 'Save your chips'))+'</div>';
   h += '<div class="lx-foot">Chips only · never real money</div>';
@@ -9845,8 +9850,9 @@ function whatsNewHTML(){
 /* ---------- update log ("update book") ---------- */
 // 5.0 lands with the Grand Update at midnight CT (06:00 UTC, Monday Dec 14); before that the log still shows 4.11
 var CZ_V5 = Date.now() >= Date.parse('2026-12-14T06:00:00Z') || /[?&]v5=1/.test(location.search);
-var CZ_VER = CZ_V5 ? '5.29' : '4.11';
+var CZ_VER = CZ_V5 ? '5.31' : '4.11';
 var CZ_UPDATES = [
+  ['5.31','Dec 18, 2026','Merry Christmas from FELT',['Snow is falling inside the casino. Every few minutes Santa’s sleigh flies over the floor and drops presents: walk into one to open it for 100 chips (one per flight, so leave some for everyone).','Blast Off is still here! A card on your first visit of the day takes you straight to the launch pad.','Add your email for a one-time 25,000 chips (once per email and once per device).','The community goal keeps going: when one is reached, a bigger one starts right away.','Moderator tools: smaller gift amounts, the bar stays on the person you walked up to, and only the owner can type messages to everyone.']],
   ['5.29','Dec 17, 2026','The Chess Lounge',['A chess lounge left of the Grand Wheel: four walnut and marble boards plus a VIP board on a raised dais. Walk up, sit, pick a time control (Bullet to Classical, or No Time Limit) and a wager, and both players press Lock. Both stakes go into the pot; the winner takes it all, a draw splits it.','Play on the 3D board over the table, or press V for a top-down view and a flat 2D board. Click or drag to move, right-click to cancel a premove, F flips the board when you watch.','Watching a game? Bet on White, Black or a draw until move 5. Everyone who backed the result splits the pool. If nobody did, or the game is called off, every bet comes back.','No opponent? Play a house bot (Easy, Club, Sharp or Master) for free. Rated games change your chess rating; the wall board shows the top players and live games.','Give Me Money Please: a board next to the lounge where you can pin a short, funny plea with a chip goal. Other players tip chips, laugh or heart it, and you can say thanks. Plea text is filtered and you can’t tip yourself.','Map and Go to (T) have Chess Lounge and Give Me Money board stops.']],
   ['5.28','Dec 17, 2026','Find your friends',['Friends on the casino floor now get a teal halo at their feet and a FRIEND tag, so you can spot them from across the room. They show up in teal on the map too (M).','A pit boss now walks the Table Games aisle, stopping to watch each game.']],
   ['5.27','Dec 17, 2026','See the whole floor',['Busy tables glow: a warm pool of light under any table with players, and a small light behind every chair, green for an open seat and amber for a taken one.','The map (M, T or the map icon) is a floor plan now. It shows where you are, where your friends are and everyone else on the floor. Tap a room to jump there.','The casino sounds alive: a quiet crowd murmur that changes room by room, soft chimes by the slots, chip clicks in the table pit, and a hush around the poker tables. Menus muffle it. Turn it off with Sound in the menu.','New in the menu: Do not disturb hides the wave / say / give bar when players walk past.']],
@@ -9854,7 +9860,7 @@ var CZ_UPDATES = [
   ['5.25','Dec 17, 2026','Real cards on the felt',['Hold’em cards are real 3D cards now. The dealer slides two to each player, the flop, turn and river land on the felt and flip over, and folded hands slide into the muck.','Your two cards sit face up in front of you. Hide cards turns them face down on the table; other players’ cards flip over when they’re shown.','Fixes: fun-chip slots no longer change your real chip count on screen, pressing Space without enough chips now says so, and craps ignores bad dice or bet amounts.']],
   ['5.24','Dec 17, 2026','Easier to get around',['High Limit has its own glass lift now. It\'s in the Table Games room: step on and it carries you up to the High Limit balcony, and it brings you back down the same way.','Go to (T) has a new Race track window stop that drops you right at the Turf Club glass.','The "watch from the rail" button now shows while bets are open too, so you can see the horses at the gate from anywhere. Press R.']],
   ['5.23','Dec 17, 2026','Blast Off and themed slot machines',['Blast Off: a real 3D rocket on a launch pad by the front doors, with five betting screens in a ring around it. Everyone rides the same rocket. Bet before launch, watch the multiplier climb as it flies, and cash out before it blows up. About 1 launch in 50 blows up right on the pad. Sit at a screen and the camera follows the rocket up through the sky window in the ceiling. It replaces the old Crash game (same fair odds, 99% return).','Every bank of slot machines has a theme now: Vegas Classic with real cherries, bells and BARs, Galaxy, Rainbow Riches, Lucky Sevens, Neon Nights and Ocean Treasure. Each has its own reels, marquee, symbol names and win sound. Payouts did not change.','The MEGAPOT video slots moved to the wall beside the launch pad. Go to (T) now has Blast Off.']],
-  ['5.22','Dec 17, 2026','Free chips for your email, and a tag for the owner',['Add your email (Menu → If FELT moves, email me) and get 10,000 to 25,000 free chips, one time per account. Already on the list? Your chips are added the next time you sign in.','The email is only used to send you the new link if FELT gets blocked or moves. You can remove it any time.','Kason, the owner, now has a rainbow MOD / OWNER tag over his name.']],
+  ['5.22','Dec 17, 2026','Free chips for your email, and a tag for the owner',['Add your email (Menu → If FELT moves, email me) and get 25,000 free chips, one time per account. Already on the list? Your chips are added the next time you sign in.','The email is only used to send you the new link if FELT gets blocked or moves. You can remove it any time.','Kason, the owner, now has a rainbow MOD / OWNER tag over his name.']],
   ['5.21','Dec 16, 2026','More craps bets, roulette helpers and a daily limit',['Craps: Buy 4 and Buy 10 pay true odds less 5%, and Lay 4 and Lay 10 win on a 7. At the 3D table they are under More bets. After a hit, Press doubles that bet with one tap, and Same bets puts last roll’s chips back down.','Roulette: save up to 4 bet layouts and put one down with a tap. Show hot and cold shades the numbers that came up more or less than usual in your last 100 spins (just for fun, every spin is still random).','Grand Wheel: every 5th timed spin is a Super Spin that multiplies the prize 2x to 5x.','Menu → Daily loss limit: pick how many chips you can lose in a day. Lowering it works at once, raising it or turning it off takes 24 hours.','Classic FELT look settings now give you a look code to share, and you can paste a friend’s code to wear their look.']],
   ['5.20','Dec 16, 2026','Seven new casino games',['Open the Menu and tap More casino games: Casino War, Red Dog, Three Card Poker, Let It Ride, Ultimate Texas Hold’em, Pai Gow Poker and Pull Tabs.','Each one plays with chips from your bank and shows what every bet pays before you place it. The payouts are the real casino ones.','Three Card Poker, Let It Ride and Ultimate Hold’em tell you what most players would do with your hand, so you can learn as you play.']],
   ['5.19','Dec 16, 2026','New table rules and a Practice room',['Hosts of friends’ tables (Classic FELT) get new rules in table settings. Hold’em: bomb pots, antes only, a cap on bets, all-in or fold, the 7-2 game. Blackjack: Bust bonus side bet, resplit aces, a table progressive, up to 3 boxes. In-Between: the mercy rule now really works, plus double or nothing after a win, a rising ante and a Survival mode.','At showdown a short line now says why the winning hand won, poker tables show your SPR, and you can copy the last hand as text.','Hosts can leave a welcome note, add co-hosts and start table votes. Anyone can mute a player for themselves, keep private notes on players and see head-to-head records.','Practice in the Menu: a card-counting trainer, a who-wins quiz and an opening-hands chart. Free, no chips.','Table settings also have sound packs, card dealing speed, a size setting, an easy-read font, a left-handed layout and a pure black room. Press X at a table to hide your cards.']],
@@ -11484,7 +11490,7 @@ function lvPaint(){
   var el = LV.el; if(!el){ el = LV.el = document.createElement('div'); el.className = 'lvgoal'; el.setAttribute('data-lv','open'); document.body.appendChild(el); }
   var g = LV.state && LV.state.goal; if(!g || !lvShown()){ el.classList.remove('on'); return; }
   var pct = Math.min(100, g.n / g.target * 100);
-  var h = '<div><b>'+(g.done ? 'COMMUNITY GOAL REACHED' : 'COMMUNITY GOAL')+'</b>'+lvN(g.n)+' / '+lvN(g.target)+' hands this week<div class="lvbar"><i style="width:'+pct.toFixed(1)+'%"></i></div></div>';
+  var h = '<div><b>'+(g.done ? 'COMMUNITY GOAL REACHED' : 'COMMUNITY GOAL'+(g.stage>1?' '+g.stage:''))+'</b>'+lvN(g.n)+' / '+lvN(g.target)+' hands this week<div class="lvbar"><i style="width:'+pct.toFixed(1)+'%"></i></div></div>';
   if(el._h !== h){ el._h = h; el.innerHTML = h; }
   el.classList.add('on'); el.classList.toggle('done', !!g.done);
 }
@@ -11495,7 +11501,7 @@ function lvOpen(){
   if(!s){ ov.innerHTML = '<div class="lvcard"><h2>Casino live</h2><div class="sub">Loading…</div></div>'; return; }
   var g = s.goal, h = '<div class="lvcard"><button class="lvx" data-lv="close">Close</button><h2>Casino live</h2><div class="sub">Things the whole casino does together.</div>';
   if(g){ var days = Math.max(0, Math.ceil((g.ends - Date.now())/86400e3));
-    h += '<h3>COMMUNITY GOAL</h3><div class="big">'+lvN(g.n)+' <span class="sub">/ '+lvN(g.target)+' hands</span></div><div class="lvbar" style="width:100%;height:10px"><i style="width:'+Math.min(100,g.n/g.target*100).toFixed(1)+'%"></i></div>'+
+    h += '<h3>COMMUNITY GOAL'+(g.stage>1?' '+g.stage:'')+'</h3><div class="big">'+lvN(g.n)+' <span class="sub">/ '+lvN(g.target)+' hands</span></div><div class="lvbar" style="width:100%;height:10px"><i style="width:'+Math.min(100,g.n/g.target*100).toFixed(1)+'%"></i></div>'+
       '<div class="sub" style="margin-top:6px">'+(g.done ? 'Reached! Everyone who played 5+ competitive hands this week got a free Grand Wheel spin and a Lucky Box.' : 'Every competitive hand anyone plays counts. Hit it together and everyone who played 5+ hands gets a free Grand Wheel spin and a Lucky Box.')+' '+g.players+' players so far · resets in '+days+' day'+(days===1?'':'s')+'.</div>'; }
   var mins = Math.max(1, Math.round((s.next||0)/60000));
   h += '<h3>HOT SEAT</h3><div class="sub">Every '+Math.round((s.hotEvery||1800000)/60000)+' minutes, one player sitting at a competitive table wins a Lucky Box. Next draw in about '+mins+' min.</div>'+(s.hot ? '<div class="lvrow"><span>Last winner</span><b>'+esc(s.hot.name)+'</b></div>' : '');
@@ -11565,7 +11571,7 @@ document.addEventListener('click', function(e){
 document.addEventListener('keydown', function(e){ if(e.key==='Enter' && e.target && e.target.id==='lvFind' && e.target.value.trim()) lvProfile(e.target.value.trim()); });
 document.addEventListener('keydown', function(e){ if(e.key==='Escape' && LV.open) lvClose(); });
 if(window.FELT_NET){
-  FELT_NET.on('live.goal', function(g){ if(!LV.state) LV.state = {records:{best:[],firsts:[]}}; LV.state.goal = g; lvPaint(); if(g.hit) lvBig('COMMUNITY GOAL', 'Goal reached!', 'Everyone who played this week gets a free spin and a Lucky Box.'); });
+  FELT_NET.on('live.goal', function(g){ if(!LV.state) LV.state = {records:{best:[],firsts:[]}}; LV.state.goal = g; lvPaint(); if(g.hit) lvBig('COMMUNITY GOAL', 'Goal reached!', 'Everyone who helped gets a free spin and a Lucky Box. The next, bigger goal starts now.'); });
   FELT_NET.on('live.hot', function(d){ if(LV.state) LV.state.hot = {name:d.name, at:Date.now()}; if(d.you) lvBig('HOT SEAT', 'You won!', 'A Lucky Box is in your FELT Pass.'); else if(lvShown()) toast('Hot Seat: '+d.name+' just won a Lucky Box!'); });
   FELT_NET.on('live.record', function(d){ toast(d.first ? 'Server first! '+d.name+': '+d.label : 'New record: '+d.name+' · '+d.label); LV.at = 0; });
   FELT_NET.on('live.milestone', function(d){ lvBig('MILESTONE', d.title, d.sub); });
@@ -11869,11 +11875,14 @@ function modPaint(){
   if(!el){ el = document.createElement('div'); el.id = 'modPanel'; document.body.appendChild(el); }
   el.innerHTML = '<div class="mod-in"><div class="mod-h"><b>Moderator</b><button data-mod="x" aria-label="Close">×</button></div>'+
     '<label>Player name<input id="modName" maxlength="16" autocomplete="off" spellcheck="false"></label>'+
-    '<label>Chips<input id="modAmt" inputmode="numeric" placeholder="10000"></label>'+
+    '<label>Chips<input id="modAmt" inputmode="numeric" placeholder="1000"></label>'+
+    '<div class="mod-row">'+[500,1000,2500,5000].map(function(v){ return '<button data-mod="amt:'+v+'">'+fmt(v)+'</button>'; }).join('')+'</div>'+
     '<label>Reason (optional)<input id="modWhy" maxlength="120"></label>'+
     '<div class="mod-row"><button data-mod="look">Look up</button><button data-mod="give">Give chips</button><button data-mod="take">Take chips</button></div>'+
     '<div class="mod-row"><button data-mod="ban" class="mod-red">Ban</button><button data-mod="unban">Unban</button><button data-mod="remove" class="mod-red">Remove account</button></div>'+
     '<div class="mod-row"><button data-mod="reports">Reports &amp; ideas</button><button data-mod="online">Who’s online</button><button data-mod="fly" class="'+(MOD.fly?'mod-on':'')+'">Fly: '+(MOD.fly?'on':'off')+'</button></div>'+
+    '<label>Message to everyone online<input id="modMsg" maxlength="160" autocomplete="off"></label>'+
+    '<div class="mod-row"><button data-mod="announce">Send message</button><button data-mod="santa">Send Santa now</button></div>'+
     '<div class="mod-row"><button data-mod="mails">Email list (download)</button></div>'+
     '<div class="mod-out" id="modOut">Fly: Space goes up, Shift goes down, and you pass through walls.</div></div>';
 }
@@ -11895,6 +11904,10 @@ function modAct(a){
   if(a.indexOf('see:')===0){ cCall('mod', { act: 'report', id: a.slice(4) }).then(function(r){ var w = document.createElement('div'); w.id = 'modShot'; w.setAttribute('data-mod', 'shotx');
     w.innerHTML = '<div>'+(r.report.imgs||[]).map(function(d){ return '<img src="'+d+'" alt="">'; }).join('')+'<p>'+esc(r.report.text)+'</p><small>'+esc(r.report.where||'')+' · click to close</small></div>'; document.body.appendChild(w); }).catch(function(){}); return; }
   if(a==='shotx'){ var w = document.getElementById('modShot'); if(w) w.remove(); return; }
+  if(a.indexOf('amt:')===0){ var ae = document.getElementById('modAmt'); if(ae) ae.value = a.slice(4); return; }
+  if(a==='announce'){ var me2 = document.getElementById('modMsg'), tx = me2 ? me2.value.trim() : ''; if(!tx){ modOut('Type a message first.'); return; }
+    modOut('…'); cCall('mod', { act: 'announce', text: tx }).then(function(r){ if(me2) me2.value = ''; modOut((r && r.msg) || 'Sent.'); }).catch(function(e){ modOut((e && e.message) || String(e)); }); return; }
+  if(a==='santa'){ modOut('…'); cCall('xmas.call').then(function(r){ modOut((r && r.msg) || 'Done.'); }).catch(function(e){ modOut((e && e.message) || String(e)); }); return; }
   if(a==='fly'){ MOD.fly = !MOD.fly; if(window.FELT_CASINO) window.FELT_CASINO.fly = MOD.fly; modPaint(); return; }
   var v = function(id){ var e = document.getElementById(id); return e ? e.value.trim() : ''; };
   var arg = { act: a, name: v('modName'), amount: +v('modAmt').replace(/[^\d]/g,'') || 0, why: v('modWhy') };
@@ -11930,6 +11943,73 @@ if(window.FELT_NET) window.FELT_NET.on('comp.banned', function(d){
   '#modPanel .mod-rep{border-top:1px solid #2a2e36;padding:8px 0}#modPanel .mod-rep .mod-row{margin-top:5px}#modPanel .mod-approved i{color:#8fd18f}#modPanel .mod-rejected i{color:#ff9b9b}#modPanel .mod-done i{color:#9bb7ff}'+
   '#modShot{position:fixed;inset:0;z-index:950;background:rgba(0,0,0,.85);display:flex;align-items:center;justify-content:center;cursor:pointer}#modShot>div{max-width:90vw;max-height:90vh;overflow:auto;color:#eee;font:14px system-ui;text-align:center}#modShot img{max-width:88vw;max-height:70vh;display:block;margin:0 auto 10px;border-radius:8px}';
   document.head.appendChild(s); })();
+
+/* the owner's typed messages reach everyone as a banner across the top (5.30) */
+function feltAnnounce(d){
+  if(!d || !d.text) return; var el = document.getElementById('feltAnn');
+  if(!el){ el = document.createElement('div'); el.id = 'feltAnn'; el.setAttribute('role', 'status');
+    el.style.cssText = 'position:fixed;left:50%;top:64px;transform:translateX(-50%);z-index:900;max-width:min(680px,92vw);padding:12px 18px;border-radius:12px;background:rgba(16,18,22,.94);border:1px solid #c9a45c;color:#f4ecd8;font:600 15px Inter,system-ui;box-shadow:0 10px 30px rgba(0,0,0,.45);text-align:center;transition:opacity .4s;cursor:pointer';
+    el.onclick = function(){ el.style.opacity = '0'; }; document.body.appendChild(el); }
+  el.innerHTML = '<small style="display:block;color:#c9a45c;font-size:11px;letter-spacing:.12em;text-transform:uppercase;margin-bottom:3px">'+esc(d.name||'Moderator')+'</small>'+esc(d.text);
+  el.style.opacity = '1'; clearTimeout(el._t); el._t = setTimeout(function(){ el.style.opacity = '0'; }, 12000);
+  if(typeof sound==='function') try{ sound('chip'); }catch(_){}
+}
+(function annHook(){ if(window.FELT_NET && FELT_NET.on){ FELT_NET.on('felt.announce', feltAnnounce); } else setTimeout(annHook, 500); })();
+document.addEventListener('keydown', function(e){ var t = e.target; if(!t || (t.id!=='meetSay' && t.id!=='meetAmt')) return; e.stopPropagation(); if(e.key==='Enter'){ var b = document.querySelector(t.id==='meetSay' ? '[data-meet="sayt"]' : '[data-meet="givec"]'); if(b) b.click(); } }, true);
+/* ---------- Christmas (5.30): Santa's presents on the floor, and a "Crash is still here" welcome card ---------- */
+var XMS = { cur: null, applied: null };
+window.__xmas = XMS;   // test hook
+function xmApply(){
+  var C = window.FELT_CASINO; if(!C || !C.santa || !czIsOn()) return;
+  if(C.xmasOn && XMS.applied === XMS.cur && !(XMS.cur && XMS.cur.fresh && !XMS.flew)) return;
+  if(C.santa(XMS.cur)){ XMS.applied = XMS.cur; if(XMS.cur && XMS.cur.fresh) XMS.flew = true; }
+}
+function xmGrab(k){
+  var C = window.FELT_CASINO, d = XMS.cur; if(!C) return;
+  if(!CP.me || !d){ C.presentTaken(k, 'retry'); return; }
+  cCall('xmas.grab', {id:d.id, k:k}).then(function(r){
+    C.presentTaken(k, 'ok'); sound('win'); if(CP.me){ CP.me.player.bank = r.bank; czTop(); }
+    toast('A present from Santa! +'+fmt(r.pay)+' chips');
+  }).catch(function(e){ var m = (e && e.message) || ''; if(m==='gone'){ C.presentTaken(k, 'gone'); return; }
+    C.presentTaken(k, 'gone'); if(m && m!=='signed_out') toast(m); });
+}
+(function xmHook(){
+  if(!(window.FELT_NET && FELT_NET.on)){ setTimeout(xmHook, 500); return; }
+  FELT_NET.on('xmas.santa', function(d){ XMS.cur = d; XMS.flew = false; XMS.applied = undefined; xmApply();
+    if(d && d.fresh && czIsOn() && !CP.modal) toast('Ho ho ho! Santa is flying over the floor. Grab a present!'); });
+  FELT_NET.on('xmas.taken', function(d){ if(!d || !XMS.cur || d.id !== XMS.cur.id) return; XMS.cur.taken = XMS.cur.taken || {}; XMS.cur.taken[d.k] = d.name;
+    var C = window.FELT_CASINO; if(C && C.presentTaken) C.presentTaken(d.k, 'gone'); });
+  setInterval(xmApply, 2500);
+})();
+/* the welcome card: Blast Off (the crash game everyone loves) is still here, with a button that takes you straight there.
+   Shown once a day, after you're on the floor and nothing else is open. */
+function crashNoteDue(){
+  if(navigator.webdriver && !/[?&]crashnote=1/.test(location.search)) return false;
+  try{ return localStorage.getItem('felt.crashnote') !== new Date().toDateString(); }catch(_){ return false; }
+}
+function crashNote(){
+  if(document.getElementById('crashNote')) return;
+  try{ localStorage.setItem('felt.crashnote', new Date().toDateString()); }catch(_){}
+  var el = document.createElement('div'); el.id = 'crashNote'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Blast Off is still here');
+  el.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);z-index:860;width:min(420px,92vw);padding:22px 22px 18px;border-radius:16px;background:linear-gradient(180deg,#171a20,#0f1115);border:1px solid #c9a45c;color:#f4ecd8;font:500 14px Inter,system-ui;box-shadow:0 24px 60px rgba(0,0,0,.6);text-align:center';
+  el.innerHTML = '<div style="font:700 11px Inter,system-ui;letter-spacing:.16em;color:#c9a45c;text-transform:uppercase">Still here</div>'+
+    '<h3 style="margin:6px 0 6px;font:600 26px \'Cormorant Garamond\',Georgia,serif;color:#fff">Blast Off is waiting</h3>'+
+    '<p style="margin:0 0 14px;color:#cfc6b4;line-height:1.45">The rocket crash game everyone loves is still on the floor. Cash out before it blows. Everything else is still here too: poker, blackjack, slots, chess, horse racing and more.</p>'+
+    '<div style="display:flex;gap:8px;justify-content:center"><button data-crash="go" style="padding:10px 18px;border-radius:10px;border:0;background:#c9a45c;color:#111;font:700 14px Inter,system-ui;cursor:pointer">Take me there</button>'+
+    '<button data-crash="x" style="padding:10px 16px;border-radius:10px;border:1px solid #3a3f48;background:transparent;color:#f4ecd8;font:600 14px Inter,system-ui;cursor:pointer">Maybe later</button></div>';
+  document.body.appendChild(el);
+}
+document.addEventListener('click', function(e){
+  var b = e.target.closest && e.target.closest('[data-crash]'); if(!b) return;
+  var el = document.getElementById('crashNote'); if(el) el.remove();
+  if(b.getAttribute('data-crash')==='go' && typeof czGoTo==='function') czGoTo('blastoff');
+});
+setInterval(function(){
+  if(!crashNoteDue() || !CP.me || !czIsOn() || CP.modal || CZ.sheet || document.getElementById('czGrand') || document.querySelector('.grand.on')) return;
+  var C = window.FELT_CASINO; if(!C || !C.myPose || C.myPose.sit) return;
+  if(!XMS.seenAt) { XMS.seenAt = Date.now(); return; } if(Date.now() - XMS.seenAt < 4000) return;   // let the floor settle first
+  crashNote();
+}, 1500);
 /* ---------- Feedback: report a bug or suggest a change from anywhere, with screenshots ---------- */
 var FB = { open: false, kind: 'bug', shot: null, pic: null, busy: false, msg: '' };
 function fbShrink(src, max, cb){   // any image -> JPEG data URL no wider/taller than max
@@ -12030,7 +12110,7 @@ function mailName(){ return typeof CP !== 'undefined' && CP.me && CP.me.player ?
 function mailPaint(){
   // the reminder button, next to Feedback, while the reminder runs and this player isn't on the list
   var b = document.getElementById('mailBtn'), showB = mailPushOn() && mailWants() && mailInGame() && !MAIL.open;
-  if(showB && !b){ b = document.createElement('button'); b.id = 'mailBtn'; b.setAttribute('data-mail', 'open'); b.innerHTML = MAIL_ICO + '<span>Free chips: add your email</span>'; b.title = 'Add your email once and get 10,000 to 25,000 free chips'; document.body.appendChild(b); }
+  if(showB && !b){ b = document.createElement('button'); b.id = 'mailBtn'; b.setAttribute('data-mail', 'open'); b.innerHTML = MAIL_ICO + '<span>Free chips: add your email</span>'; b.title = 'Add your email once and get 25,000 free chips'; document.body.appendChild(b); }
   if(!showB && b) b.remove();
   var el = document.getElementById('mailCard');
   if(!MAIL.open){ if(el) el.remove(); return; }
@@ -12041,10 +12121,10 @@ function mailPaint(){
   if(MAIL.view === 'done'){
     h += '<div class="mail-kick">You’re on the list</div>'+
       (MAIL.got ? '<div class="mail-won">+'+fmtMail(MAIL.got)+' chips</div><h3>Added to your bank. Thanks for joining!</h3>' :
-       MAIL.taken ? '<h3>We’ll find you.</h3><p class="mail-why">That email already got its chips on another account, so no chips this time.</p>' :
+       MAIL.taken ? '<h3>We’ll find you.</h3><p class="mail-why">That email or this device already got its chips on another account, so no chips this time.</p>' :
        MAIL.bonus > 0 ? '<h3>We’ll find you.</h3><p class="mail-why">You already got your <b>'+fmtMail(MAIL.bonus)+' chips</b> for joining.</p>' :
-       false ? '<h3>We’ll find you.</h3><p class="mail-why">That email already got its chips on another account, so no chips this time.</p>' :
-       !mailMe() ? '<h3>We’ll find you.</h3><p class="mail-why">Sign in to the casino and add your email there to get <b>10,000 to 25,000 free chips</b>.</p>' : '<h3>We’ll find you.</h3>')+
+       false ? '<h3>We’ll find you.</h3><p class="mail-why">That email or this device already got its chips on another account, so no chips this time.</p>' :
+       !mailMe() ? '<h3>We’ll find you.</h3><p class="mail-why">Sign in to the casino and add your email there to get <b>25,000 free chips</b>.</p>' : '<h3>We’ll find you.</h3>')+
       '<p>If FELT gets blocked or moves, the new link goes to '+(/@/.test(MAIL.email) ? '<b>'+esc(MAIL.email)+'</b>' : 'the email you gave us')+'. That’s the only email you’ll get from us.</p>'+
       '<button class="mail-go" data-mail="x">Back to the game</button>'+
       '<button class="mail-link" data-mail="rm">Remove my email</button>';
@@ -12059,7 +12139,7 @@ function mailPaint(){
     h += '<div class="mail-kick">Removed</div><h3>You’re off the list.</h3><p>If that email was on it, it’s gone now. You can sign up again any time from the menu.</p>'+
       '<button class="mail-go" data-mail="x">Back to the game</button>';
   } else {
-    h += '<div class="mail-kick">Free chips · takes 5 seconds</div><h3>Add your email, get 10,000 to 25,000 free chips</h3>'+
+    h += '<div class="mail-kick">Free chips · takes 5 seconds</div><h3>Add your email, get 25,000 free chips</h3>'+
       '<div class="mail-prize">'+(me ? 'One time per account. The chips go straight into your bank.' : 'Sign in to the casino first: the chips go to your account (one time per account).')+'</div>'+
       '<p class="mail-why">If FELT gets blocked or moves, we’ll email you the new link. <b>That’s all we’ll use it for.</b></p>'+
       '<input id="mailEmail" type="email" inputmode="email" autocomplete="email" maxlength="120" placeholder="Your email">'+
