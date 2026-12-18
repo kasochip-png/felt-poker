@@ -65,6 +65,16 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + 
     ok(/Merry Christmas/.test(await p.evaluate(() => (document.getElementById('feltAnn') || {}).textContent || '')), 'other players see the banner');
     await p.screenshot({ path: out + '/announce.png' });
   }
+  if (isAdm) {   // owner one-tap gift from the meet bar, to a player on the same network
+    const pp = await p.evaluate(() => FELT_CASINO.pos); await p.evaluate(() => FELT_CASINO.teleport(0, 24, 0)); await w.evaluate(() => FELT_CASINO.teleport(1.5, 24, 0)); await sleep(2500);
+    await w.evaluate(() => FELT_NET.call('mod', { act: 'give', name: 'Kason', amount: 10000 }).then(() => FELT_NET.call('comp.me')).then(r => { window.__b = r.player.bank; })); await sleep(800); await w.evaluate(() => window.__feltOwnerT && __feltOwnerT.meetPaint()); await sleep(300);
+    const pb0 = await p.evaluate(() => FELT_NET.call('comp.me').then(r => r.player.bank));
+    const gb = await w.$('#czMeet button.meetgift'); ok(!!gb, 'owner sees one-tap gift buttons on the meet bar');
+    if (gb) { await w.click('#czMeet button.meetgift[data-v="500"]'); await sleep(1500); }
+    const pb1 = await p.evaluate(() => FELT_NET.call('comp.me').then(r => r.player.bank));
+    ok(pb1 === pb0 + 500, 'one tap gave 500 chips (' + pb0 + ' -> ' + pb1 + ')');
+    await w.screenshot({ path: out + '/owner-gift.png' });
+  }
   const rp = await p.evaluate(() => FELT_NET.call('mod', { act: 'announce', text: 'hi' }).then(r => r, e => ({ error: e.message })));
   ok(rp && rp.error, 'regular players cannot send typed messages (' + JSON.stringify(rp) + ')');
   const rs = await p.evaluate(() => FELT_NET.call('lobby.act', { kind: 'say', say: '', text: 'free text', to: null }).then(r => r, e => ({ error: e.message })));

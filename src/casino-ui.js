@@ -200,6 +200,9 @@ function czMeetPaint(){
     h += (own ? [500,1000,2500,5000] : [100,1000,10000,50000]).map(function(v){ return '<button data-meet="give" data-v="'+v+'"'+(v>cBank()?' disabled':'')+'>'+fmt(v)+'</button>'; }).join('')+
       (own ? '<input id="meetAmt" type="number" min="10" step="1" inputmode="numeric" placeholder="Any amount" style="width:110px;padding:6px 8px;border-radius:8px;border:1px solid #3a3f48;background:#1b1e24;color:#fff;font:600 13px Inter,system-ui"><button data-meet="givec">Give</button>' : '')+
       '<button class="ghost" data-meet="back">Back</button>'; }
+  else if(CP.me && CP.me.admin){   // the owner: one tap gives chips right from the bar (Kason, Dec 18)
+    h += [500,1000,2500,5000].map(function(v){ return '<button class="meetgift" data-meet="give" data-v="'+v+'"'+(v>cBank()?' disabled':'')+'>+'+fmt(v)+'</button>'; }).join('')+
+      '<button data-meet="giveo">Other…</button><button data-meet="sayo">Say…</button>'; }
   else h += '<button data-meet="wave">Wave</button><button data-meet="sayo">Say…</button><button data-meet="giveo">Give chips</button>'+funMeetBtn();
   el.innerHTML = h; el.className = 'czmeet on';
 }

@@ -1184,6 +1184,7 @@ button.crx:active:not(:disabled){transform:scale(.97)}
 .czmeet b{font:700 13px Inter,sans-serif;color:#ffd34a;margin:0 6px 0 4px}
 .czmeet button{font:600 13px Inter,sans-serif;color:#f4efe6;background:#ffffff12;border:1px solid #ffffff22;border-radius:10px;padding:7px 11px;cursor:pointer}
 .czmeet button:hover{background:#ffd34a22;border-color:#ffd34a77}
+.czmeet button.meetgift{background:#c9a45c22;border-color:#c9a45c88;color:#ffe3a3}
 .czmeet button.ghost{background:transparent;color:#c9c3b4}
 .czmeet button:disabled{opacity:.4;cursor:default}
 

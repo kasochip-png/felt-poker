@@ -1220,9 +1220,10 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       if (kind === 'give') {
         const to = LOBBY.get(String(m.to || '')), amt = Math.round(+m.amount || 0);
         if (!to || to.id === me.id) return fail(cb, 'They walked away.');
-        if (Math.hypot(to.x - me.x, to.z - me.z) > 6 || Math.abs((to.y || 0) - (me.y || 0)) > 2) return fail(cb, 'Walk up to them first.');
-        // the owner (Kason, Dec 17) can give any amount with no daily cap; everyone else keeps the limits below
+        // the owner (Kason, Dec 17) can give any amount with no daily cap, from farther away, and to players on the same
+        // network (school wifi); everyone else keeps the limits below
         const owner = isAdmin(await store.get(me.id));
+        if (Math.hypot(to.x - me.x, to.z - me.z) > (owner ? 16 : 6) || Math.abs((to.y || 0) - (me.y || 0)) > (owner ? 3 : 2)) return fail(cb, 'Walk up to them first.');
         if (!(amt >= 10 && (owner || amt <= 100000))) return fail(cb, 'Gifts are 10 to 100,000 chips.');
         { const tp = await store.get(to.id); if ((((tp && tp.stats) || {}).blocked || []).includes(me.id)) return fail(cb, 'They aren’t taking gifts right now.'); }
         // fair play: gifts come from chips you won, from an account that has really played, to someone on another device
@@ -1231,7 +1232,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
           if (!p) return 'signed_out';
           if (!owner && (t - (p.createdAt || 0) < GIFT_MIN_AGE || (st.hands || 0) < GIFT_MIN_HANDS)) return 'You can give chips once your account is a day old and you’ve played ' + GIFT_MIN_HANDS + ' hands.';
           const same = await sameDevice(me.id, to.id);
-          if (same.strong || same.ip) return 'You can’t give chips to an account on the same device or network.';
+          if (!owner && (same.strong || same.ip)) return 'You can’t give chips to an account on the same device or network.';
           if (!owner && g + amt > GIFT_DAY_OUT) return 'You can give up to ' + GIFT_DAY_OUT.toLocaleString('en-US') + ' chips a day.';
           if (!owner && p.bank - amt < STARTER_GIFT_FLOOR) return 'You can only give chips you’ve won (keep at least ' + STARTER_GIFT_FLOOR.toLocaleString('en-US') + ' in your bank).';
           const ok = await (async () => {   // (not under their lock: two people gifting each other at once must not wait on each other)
