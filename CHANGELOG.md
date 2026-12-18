@@ -2,6 +2,11 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.38 · Portal to Rarefy, and safer updates (Dec 18, 2026)
+- Rarefy portal (thread bvawae): purple doorway beside the Classic FELT door (kind 'classic', ud.portal 'rarefy'), czPortal -> https://rarefy.onrender.com/?from=felt; ?from=rarefy shows a welcome-back toast.
+- Shutdown (server/index.js): SIGTERM/SIGINT runs global.feltStop hooks (games.js: refund crash bets not cashed out and unpaid race tickets, save megapot; markets.js: refund open sportsbook slips), disconnects every socket so house games settle, waits, then exits. Lounge escrow and table escrow already refund on boot.
+- Owner Moderator panel: "Blast Off: 11x" (mod act crash11 -> GAMES.crashForce(11): the current round if still betting, else the next). Test: node e2e/deploy.js.
+
 ## v5.37 · Easier gifts from the owner (Dec 18, 2026)
 - Meet bar for the owner (CP.me.admin) shows +500/+1,000/+2,500/+5,000 one-tap gifts (button.meetgift) plus Other… and Say…. Server lobby.act give: owner may gift from 16 m (others 6 m) and to accounts on the same network (school wifi); others unchanged. Test: e2e/xmas.js owner gift check.
 

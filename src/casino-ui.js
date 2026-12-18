@@ -278,6 +278,7 @@ function czWhat(ud){
   if(ud.kind==='invite') return 'Invite friends · +'+fmt(((CP.me&&CP.me.refer)||{}).bonus||2500)+' chips each';
   if(ud.kind==='wheel') return 'Grand Wheel · free chips every 4 hours';
   if(ud.kind==='shop') return 'Boutique · characters, hats and props';
+  if(ud.kind==='classic' && ud.portal) return 'Portal to Rarefy · the rare-answer trivia game';
   if(ud.kind==='classic') return 'Classic FELT · casual tables and room codes';
   if(ud.kind==='private') return 'Private room · play with friends';
   if(ud.kind==='door') return 'Join this private room';
@@ -308,7 +309,7 @@ function czRoam(on){ if(on===false){ CZ.roam=false; czHint(); return; } if(CZ.sh
 function czNear(ud){
   CZ.near = ud; if(ud) czHover(null); var el = $('czNear'); if(!el) return;
   if(!ud || CZ.sheet || CP.modal){ el.className='cznear'; return; }
-  var GG = CP.me && CP.me.gifts, what = ud.kind==='seat' ? 'Sit down' : ud.kind==='invite' ? 'Invite friends · +'+fmt(((CP.me&&CP.me.refer)||{}).bonus||2500)+' each' : ud.kind==='gifts' ? (GG && GG.day<0 ? 'Holiday gifts unlock Monday' : 'Open a holiday gift') : ud.kind==='wheel' ? 'Spin the Grand Wheel' : ud.kind==='shop' ? 'Open the Shop' : ud.kind==='classic' ? 'Go to Classic FELT' : ud.kind==='door'||ud.kind==='private' ? 'Enter '+(ud.label||'the room') : ud.kind==='ng' && ud.game==='bank' ? 'Open the Chip Bank' : ud.kind==='ng' && ud.game==='stocks' ? 'Trade stocks' : ud.kind==='ng' && ud.game==='sports' ? 'Bet on sports' : ud.kind==='ng' && typeof NG_NAMES!=='undefined' ? 'Play '+NG_NAMES[ud.game] : 'Play '+(CZ_NAMES[ud.game]||(ud.game==='roulette'?'Roulette':ud.game==='slots'?'Slots':'here'));
+  var GG = CP.me && CP.me.gifts, what = ud.kind==='seat' ? 'Sit down' : ud.kind==='invite' ? 'Invite friends · +'+fmt(((CP.me&&CP.me.refer)||{}).bonus||2500)+' each' : ud.kind==='gifts' ? (GG && GG.day<0 ? 'Holiday gifts unlock Monday' : 'Open a holiday gift') : ud.kind==='wheel' ? 'Spin the Grand Wheel' : ud.kind==='shop' ? 'Open the Shop' : ud.kind==='classic' ? (ud.portal ? 'Step through to Rarefy' : 'Go to Classic FELT') : ud.kind==='door'||ud.kind==='private' ? 'Enter '+(ud.label||'the room') : ud.kind==='ng' && ud.game==='bank' ? 'Open the Chip Bank' : ud.kind==='ng' && ud.game==='stocks' ? 'Trade stocks' : ud.kind==='ng' && ud.game==='sports' ? 'Bet on sports' : ud.kind==='ng' && typeof NG_NAMES!=='undefined' ? 'Play '+NG_NAMES[ud.game] : 'Play '+(CZ_NAMES[ud.game]||(ud.game==='roulette'?'Roulette':ud.game==='slots'?'Slots':'here'));
   // Quick Sit card: at a card table, show the table, its stakes and open seats right in the prompt
   if(ud.kind==='table' && /^(poker|blackjack|inbetween)$/.test(ud.game||'')){
     var parts = czWhat(ud).replace(/ · tap to (join|play)$/, '').split(' · '), title = parts.slice(0, 2).join(' · '), sub = parts.slice(2);
@@ -449,6 +450,7 @@ function czPick(ud){
   if(ud.kind==='seat'){ czHover(null); czHint(); return; }   // sitting on a sofa: nothing to open, move to get up
   CZ.sel = ud; czHover(null);
   var C = window.FELT_CASINO; if(C) C.hold();
+  if(ud.kind==='classic' && ud.portal){ czPortal(); return; }
   if(ud.kind==='classic'){ czClassic(); return; }
   if(ud.kind==='door'){ joinRoom(ud.code); return; }
   if(ud.kind==='private'){ L.view='host'; L.createGame = L.createGame||'poker'; FORM.listed=false; renderLanding(); return; }
@@ -481,6 +483,9 @@ function czBack(){
 }
 // cRenderModal calls this when a modal closes while the casino is showing
 function czModalClosed(){ if(SL.d3){ var Csl = window.FELT_CASINO; if(Csl && Csl.slotFocus) Csl.slotFocus(null); SL.d3 = false; } if(CRP.d3){ var Cr = window.FELT_CASINO; if(Cr && Cr.crFocus) Cr.crFocus(false); CRP.d3 = false; } if(RLT.d3){ var Cx = window.FELT_CASINO; if(Cx && Cx.chips) Cx.chips.close(); if(Cx && Cx.rlFocus) Cx.rlFocus(false); } RLT.d3 = false; RLT.dock = false; if(czIsOn() && !CZ.sheet){ var C = window.FELT_CASINO; if(C) C.goHome(); czHint(); } }
+// Dec 18: the portal to Rarefy (Kason's trivia game). Same tab, so it feels like walking through; Rarefy has a portal back.
+var RAREFY_URL = 'https://rarefy.onrender.com/?from=felt';
+function czPortal(){ var C = window.FELT_CASINO; try{ if(C) C.hold(); }catch(e){} var v = document.createElement('div'); v.className='czportal'; document.body.appendChild(v); setTimeout(function(){ location.href = RAREFY_URL; }, 650); }
 function czClassic(){ CZ.sheet=null; L.view='home'; var C = window.FELT_CASINO; if(C) C.unmount(); clearTimeout(CZ.liveT); renderLanding(); window.scrollTo(0,0); }
 function czShop(){ CZ.sheet='shop'; CZ.preview = JSON.parse(JSON.stringify(CP.me.look||{})); var C = window.FELT_CASINO; if(C) C.focusShop(true); czRender(); }
 
@@ -1254,8 +1259,9 @@ function whatsNewHTML(){
 /* ---------- update log ("update book") ---------- */
 // 5.0 lands with the Grand Update at midnight CT (06:00 UTC, Monday Dec 14); before that the log still shows 4.11
 var CZ_V5 = Date.now() >= Date.parse('2026-12-14T06:00:00Z') || /[?&]v5=1/.test(location.search);
-var CZ_VER = CZ_V5 ? '5.37' : '4.11';
+var CZ_VER = CZ_V5 ? '5.38' : '4.11';
 var CZ_UPDATES = [
+  ['5.38','Dec 18, 2026','Portal to Rarefy, and safer updates',['A glowing portal to Rarefy now stands by the Classic FELT door.','Updates never cost you chips: when the casino restarts, any Blast Off bet, race ticket or sportsbook slip still open is given back first.']],
   ['5.37','Dec 18, 2026','Easier gifts from the owner',['Walk up to anyone and the owner’s bar now has one-tap gift buttons (+500, +1,000, +2,500, +5,000), with Other… for any amount. The bar stays on that player while you stand near them.']],
   ['5.36','Dec 18, 2026','A brand-new rocket',['Blast Off has a new rocket: a sleek pearl body with a long red nose, gold bands, three portholes and two strap-on boosters with their own flames.','The Watch horse races (R) pop-up is gone. The race still runs live outside the Turf Club window.']],
   ['5.35','Dec 18, 2026','A calmer, merrier casino',['The floor got a big clean-up so it feels like a real casino: a darker, quieter ceiling with half the lights, a plain warm dome over Blast Off, and the second giant screen is gone so the Blast Off board stands alone.','New holiday carpet: deep crimson in the center and forest green around it.','Blast Off is back by the front doors on the left, and the rocket now stays in sight for the whole flight instead of vanishing into the ceiling. The Grand Wheel is back on the center stage.','Christmas everywhere: garlands with twinkling lights along the balconies, every archway and the front doors, and wreaths on the columns.','Name tags over tables now show only when you are close, so the room is less busy.','Haven\'t added your email yet? Menu → If FELT moves, email me gets you 25,000 free chips.']],
@@ -2143,3 +2149,5 @@ setInterval(function(){
 }, 300);
 // keep the friends list fresh while you're on the floor, so friends get their teal halo and show on the map
 setInterval(function(){ if(czIsOn() && CP.me && Date.now() - (CZ.frAt||0) > 60000){ CZ.frAt = Date.now(); czFriendsLoad(); } }, 5000);
+// Dec 18: coming back through Rarefy's portal
+(function(){ try{ if(/[?&]from=rarefy\b/.test(location.search)){ setTimeout(function(){ if(typeof toast==='function') toast('Welcome back from Rarefy!'); }, 2500); history.replaceState(null,'',location.pathname+location.hash); } }catch(e){} })();
