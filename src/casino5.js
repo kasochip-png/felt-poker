@@ -1342,7 +1342,7 @@ function raceCam5(on) {
 }
 function raceCamStep5(t) {
   const V = raceView5(), b = RC5.el, busy = !!bd || (typeof document !== 'undefined' && !!(document.querySelector('#cmodal .modal') || document.getElementById('cName')));
-  if (b) { const byTrack = mePos.x > 28 || Math.hypot(mePos.x - 13.7, mePos.z - 28.7) < 8, show = RC5.on || ((V.phase === 'race' || (V.phase === 'post' && byTrack)) && !busy); b.style.display = show ? 'block' : 'none'; const txt = RC5.on ? 'Back to the casino  (R)' : V.phase === 'post' ? 'Watch the horses at the gate  (R)' : 'Watch the race from the rail  (R)'; if (b.textContent !== txt) b.textContent = txt; }
+  if (b) { const byTrack = mePos.x > 28 || Math.hypot(mePos.x - 13.7, mePos.z - 28.7) < 8, show = RC5.on; void byTrack; void busy; b.style.display = show ? 'block' : 'none'; const txt = RC5.on ? 'Back to the casino  (R)' : V.phase === 'post' ? 'Watch the horses at the gate  (R)' : 'Watch the race from the rail  (R)'; if (b.textContent !== txt) b.textContent = txt; }
   if (!RC5.on) return;
   if (busy) { RC5.on = false; camHeld = false; return; }
   const P0 = 4 * TRACK5.L + 2 * Math.PI * (TRACK5.R + 4.5);
