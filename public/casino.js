@@ -1215,7 +1215,7 @@ function doorway(parent, x, z, info, title, sub, col, style) {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.userData = info; parent.add(g); picks.push(g);
   const frameM = style === 'classic' ? M.gold : M.metal;
   const frame = new THREE.Mesh(new RoundedBoxGeometry(2.9, 4.4, 0.4, 3, 0.1), frameM); frame.position.y = 2.2; g.add(frame);
-  const leafM = style === 'classic' ? new THREE.MeshPhysicalMaterial({ color: 0x0f6b3a, roughness: 0.4, clearcoat: 0.8 }) : new THREE.MeshPhysicalMaterial({ color: T.dark ? 0x2b2f36 : 0x3a1a0c, roughness: 0.35, clearcoat: 0.8 });
+  const leafM = style === 'portal' ? new THREE.MeshPhysicalMaterial({ color: 0x241046, roughness: 0.3, clearcoat: 0.9, emissive: 0x2a0f5c, emissiveIntensity: 0.6 }) : style === 'classic' ? new THREE.MeshPhysicalMaterial({ color: 0x0f6b3a, roughness: 0.4, clearcoat: 0.8 }) : new THREE.MeshPhysicalMaterial({ color: T.dark ? 0x2b2f36 : 0x3a1a0c, roughness: 0.35, clearcoat: 0.8 });
   for (const sx of [-1, 1]) { const leaf = new THREE.Mesh(new RoundedBoxGeometry(1.15, 3.9, 0.22, 3, 0.04), leafM); leaf.position.set(sx * 0.6, 2.0, 0.14); g.add(leaf);
     const knob = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), M.gold); knob.position.set(sx * 0.16, 2.0, 0.3); g.add(knob);
     const panel = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.025, 6, 4), M.gold); panel.rotation.z = Math.PI / 4; panel.scale.set(1, 2.6, 1); panel.position.set(sx * 0.6, 2.2, 0.26); g.add(panel); }
@@ -2158,7 +2158,7 @@ function setHover(o) {
   if (opts.onHover) opts.onHover(o ? pub(o.userData) : null);
   needs = true;
 }
-const pub = ud => { const o = {}; for (const k of ['kind', 'game', 'slot', 'code', 'stakes', 'host', 'label', 'i', 'hi', 'num', 'taken', 'lvl', 'boA', 'term']) if (ud[k] !== undefined) o[k] = ud[k]; if (ud.seats) o.nseat = ud.seats.length; return o; };
+const pub = ud => { const o = {}; for (const k of ['kind', 'game', 'slot', 'code', 'stakes', 'host', 'label', 'i', 'hi', 'num', 'taken', 'lvl', 'boA', 'term', 'portal']) if (ud[k] !== undefined) o[k] = ud[k]; if (ud.seats) o.nseat = ud.seats.length; return o; };
 // where your character stands to use something, and the path there (along the aisles so it doesn't walk through tables)
 function standPoint(o) {
   const ud = o.userData, p = new THREE.Vector3(); o.getWorldPosition(p);
@@ -3661,6 +3661,20 @@ function promenade5() {
 }
 
 // ---------- wayfinding signs hanging over the racetrack ----------
+// ---------- Rarefy portal (Dec 18): a glowing doorway that opens Rarefy (Kason's trivia game); Rarefy has one back ----------
+// It reuses the 'classic' door kind (walk-up, travel, no collision box) with ud.portal set; casino-ui.js sends you to RAREFY_URL.
+function rarefyPortal5(x, z) {
+  doorway(scene, x, z, { kind: 'classic', portal: 'rarefy', label: 'Rarefy' }, 'RAREFY', 'Trivia party game · step through', '#c39bff', 'portal');
+  const tex = canvasTex(256, 256, (g, w, h) => {
+    const r = g.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w / 2); r.addColorStop(0, 'rgba(255,255,255,.95)'); r.addColorStop(0.18, 'rgba(190,150,255,.9)'); r.addColorStop(0.6, 'rgba(90,60,220,.75)'); r.addColorStop(0.92, 'rgba(40,200,230,.55)'); r.addColorStop(1, 'rgba(40,200,230,0)');
+    g.fillStyle = r; g.fillRect(0, 0, w, h);
+    g.translate(w / 2, h / 2); g.lineWidth = 5; for (let k = 0; k < 5; k++) { g.strokeStyle = `rgba(255,255,255,${0.16 + k * 0.04})`; g.beginPath(); for (let a = 0; a < 7; a += 0.08) { const rr = 6 + a * 16; g.lineTo(Math.cos(a + k * 1.256) * rr, Math.sin(a + k * 1.256) * rr); } g.stroke(); }
+  });
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(1.15, 48), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false, depthWrite: false }));
+  const hold = new THREE.Group(); hold.position.set(x, 2.05, z + 0.38); hold.scale.y = 1.5; hold.add(disc); scene.add(hold);   // stretch the parent so the swirl spins inside an oval
+  anim.push(t => { disc.rotation.z = -t * 0.0009; disc.material.opacity = 0.82 + 0.18 * Math.sin(t * 0.0026); });
+}
+
 function signs5() {
   const wood = M.wood, CH = ceilH();
   // the only hanging board left: the bridge fascia sign pointing upstairs
@@ -3741,6 +3755,7 @@ function build5() {
   if (typeof ngFloor5 === 'function') ngFloor5();   // new games corners (src/games3d.js)
   if (typeof chessLounge5 === 'function') chessLounge5();   // chess lounge + Give Me Money Please board (src/chess3d.js)
   doorway(scene, CLASSIC_X, BACK_Z, { kind: 'classic' }, 'CLASSIC FELT', 'Casual · free chips · room codes', '#4fe08a', 'classic');
+  rarefyPortal5(CLASSIC_X + 4.2, BACK_Z);   // Dec 18: portal to Rarefy, Kason's trivia game, beside the Classic FELT door
   // spotlights: pools of warm light over the pits, the poker room, the slots and the doors
   if (!lite) for (const [x, z, ang, pw] of [[-12.2, -4.5, 0.6, 700], [12.2, -4.5, 0.6, 700], [-30.2, -14, 0.75, 900], [30.5, -14, 0.75, 700], [0, 11, 0.45, 700], [0, -21.2, 0.6, 500], [SHOP_X, 15.5, 0.4, 260], [40, 16, 0.45, 260]]) {
     const sp = new THREE.SpotLight(T.pool, pw * 0.55, 0, ang, 0.6, 2); sp.position.set(x, ceilH() - 0.4, z + 1.5); sp.target.position.set(x, 0, z); scene.add(sp, sp.target);
