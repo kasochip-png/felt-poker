@@ -326,9 +326,9 @@ module.exports = function lounge({ io, store, withP, sameDevice, isAdmin, addXP,
         let c = (m.color === 'w' || m.color === 'b') && free(m.color) ? m.color : free('w') ? 'w' : free('b') ? 'b' : null;
         if (!c) return { error: 'Both seats are taken.' };
         if (bd.phase === 'over') resetToOpen(bd);
-        bd.seats[c] = null;   // challenging a bot: the bot gets up
+        const was = bd.seats[c]; bd.seats[c] = null;   // challenging a bot: the bot gets up
         sitting.set(pid, bd.id);   // claimed now (before the await) so a second board can't seat this account at the same time
-        const S = await seatOf(pid).finally(() => sitting.delete(pid)); if (!S) return { error: 'Sign in first.' };
+        const S = await seatOf(pid).finally(() => sitting.delete(pid)); if (!S) { bd.seats[c] = was; return { error: 'Sign in first.' }; }
         bd.seats[c] = S; bd.phase = 'setup'; bd.ready = { w: false, b: false }; bd.setup.rev++;
         send(bd); return { ok: true, color: c };
       });
