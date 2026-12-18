@@ -2375,7 +2375,7 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
 <body>
 <div id="app"></div>
 <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js","three/addons/":"/vendor/addons/"}}</script>
-<link rel="modulepreload" href="/casino.js?v=4d0df39ab1">
+<link rel="modulepreload" href="/casino.js?v=ea8253837b">
 <link rel="modulepreload" href="/vendor/three.module.min.js">
 <link rel="modulepreload" href="/vendor/addons/environments/RoomEnvironment.js">
 <link rel="modulepreload" href="/vendor/addons/geometries/RoundedBoxGeometry.js">
@@ -6394,7 +6394,6 @@ function chips3dClass(){ document.documentElement.classList.toggle('chips3d', !!
 function pk3dCards(room){
   var C = window.FELT_CASINO; if(!C || !C.pkCards) return;
   if(!room || room.game!=='poker' || !C.inBoard || room.phase==='lobby'){ C.pkCards(null); document.documentElement.classList.remove('cards3d'); return; }
-  document.documentElement.classList.add('cards3d');
   var me = mySeat(room), N = room.seats.length, hn = room.handNumber, R = room.result, list = [], fresh = room.phase==='hand';
   for(var c=0;c<5;c++){ var bc = room.community && room.community[c]; if(bc && (room.phase==='hand' || R)) list.push({id:'b'+hn+'-'+c, c:bc, x:-0.82+c*0.41, z:-0.08, up:true, s:1.15, deal:fresh, d:(c<3?c*130:0)}); }
   var order = 0;
@@ -6408,7 +6407,10 @@ function pk3dCards(room){
       list.push({id:'h'+hn+'-'+i+'-'+k, c:(isMe||up)?cc:null, x:cx+tx*sp*o, z:cz+tz*sp*o, ry:Math.PI/2 - a + o*0.06, up:up && !!cc, s:isMe?1.25:1, deal:fresh, d:(order*2+k)*110}); }
     order++;
   }
-  C.pkCards(list);
+  // only hide the flat cards once the 3D ones are really on the table (5.42: if the 3D table isn't there, e.g. a table the
+  // seated view can't find, players must still see their cards)
+  var drawn = false; try{ drawn = C.pkCards(list) === true; }catch(e){ drawn = false; }
+  document.documentElement.classList.toggle('cards3d', drawn && list.length > 0);
 }
 /* Hold'em with 3D chips: drag chips over your betting line on your turn; that sets the Bet / Raise amount. */
 var P3 = {on:false, code:null, tid:null, amt:0, base:0};
@@ -8816,7 +8818,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('/casino.js?v=4d0df39ab1').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('/casino.js?v=ea8253837b').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -8831,7 +8833,7 @@ function room3d(room){
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
     try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: !czLite(), onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=4d0df39ab1').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=ea8253837b').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 // Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
 function room3dLive(room){
@@ -10039,8 +10041,9 @@ function whatsNewHTML(){
 /* ---------- update log ("update book") ---------- */
 // 5.0 lands with the Grand Update at midnight CT (06:00 UTC, Monday Dec 14); before that the log still shows 4.11
 var CZ_V5 = Date.now() >= Date.parse('2026-12-14T06:00:00Z') || /[?&]v5=1/.test(location.search);
-var CZ_VER = CZ_V5 ? '5.41' : '4.11';
+var CZ_VER = CZ_V5 ? '5.42' : '4.11';
 var CZ_UPDATES = [
+  ['5.42','Dec 18, 2026','Cards fix',['Fixed: at some tables your cards and the board could disappear. Cards now always show; the 3D cards on the felt only replace them when they are really on the table.']],
   ['5.41','Dec 18, 2026','A bigger casino with a grand entrance',['The casino floor is 12 meters bigger. You now arrive in a grand entrance hall, the way the big Vegas resorts greet you: a marble walk lined by two botanical garden beds full of red and white flowers and lit Christmas trees.','Everything you know is still in the same place, just with more room to breathe.']],
   ['5.40','Dec 18, 2026','Gifts for everyone',['The owner can now send chips to every player online at once. Keep an eye on your bank!']],
   ['5.39','Dec 18, 2026','Every area has its place',['The Chess Lounge, Money Row, the Race Book and the Blast Off corner each sit on their own bordered rug with brass posts at the corners, so the floor reads as clear areas instead of things scattered on the carpet.']],

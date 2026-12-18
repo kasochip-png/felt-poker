@@ -2,6 +2,9 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.42 · Cards fix (Dec 18, 2026)
+- ui.js pk3dCards: html.cards3d (which hides the flat board and seat cards) is set only when casino.js pkCards really drew the 3D cards (now returns true/false). Before, a seated view without a matching 3D table (bd.table missing) hid the flat cards and drew nothing.
+
 ## v5.41 · A bigger casino with a grand entrance (Dec 18, 2026)
 - setBounds5 FRONT_Z 35.4 -> 47.4 (walls, ceiling, foyer marble, conservatory, front-wall board follow it); spawn at FRONT_Z - 4.4; medallion, inlays and door planters relative to FRONT_Z; map Z span 87.4.
 - gardens5: two raised walnut garden beds (x 7.2..21 each side, z FRONT_Z-11..-2.2) with flower texture, lit cone Christmas trees; solids around each bed.

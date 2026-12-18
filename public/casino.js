@@ -842,7 +842,7 @@ function pkcMesh(c) {
   const m = new THREE.Mesh(M.cardBody, M.cardBack); m.add(new THREE.Mesh(M.cardTops[M.cardTopIx.get(key) || 0], M.cardFaceMat)); return m;
 }
 function pkCards(list) {
-  if (!list || !bd || !bd.table) { if (PKC.g) { scene.remove(PKC.g); PKC.g = null; PKC.map.clear(); needs = true; } return; }
+  if (!list || !bd || !bd.table) { if (PKC.g) { scene.remove(PKC.g); PKC.g = null; PKC.map.clear(); needs = true; } return false; }
   const t = bd.table;
   if (PKC.t !== t || !PKC.g) { if (PKC.g) scene.remove(PKC.g); PKC.map.clear(); PKC.t = t; PKC.g = new THREE.Group(); PKC.g.userData.dyn = true; PKC.g.matrixAutoUpdate = false; PKC.g.matrix.copy(t.userData.P); scene.add(PKC.g); }
   if (PKC.animRef !== anim) { PKC.animRef = anim; anim.push(pkcTick); }
@@ -861,7 +861,7 @@ function pkCards(list) {
     if (!!q.up !== e.up) { e.up = !!q.up; e.flipT = Math.max(now, e.t0 + 460); }
   }
   for (const [id, e] of PKC.map) if (!seen.has(id) && !e.gone) { e.gone = now; }   // folded or swept: slide to the muck and fade
-  needs = true;
+  needs = true;  return true;
 }
 function pkcTick(t) {
   if (!PKC.g) return; let busy = false; const Y = 1.058;
