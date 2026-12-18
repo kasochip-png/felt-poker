@@ -3750,7 +3750,7 @@ function build5() {
   waterWall(); pokerRoom5(); bar5(BAR5.x, BAR5.z); conservatory5(); darts5(); lounge5(); mezz5(); highLimit5(); chillRooms5(); range5('axe'); range5('archery'); overlook5(); decor5(); promenade5(); signs5(); parkour5(); pitBoss5(); turfWall5(); track5(); vipOverlook5();;
   cashier(36, 31.5); inviteKiosk(8.5, 30); boutique(SHOP_X, 15.5);
   pitPodium(0, -21.2);
-  xmasDecor5();
+  xmasDecor5(); zones5();
   // jumbo5(0, -18.5);   // 5.35: retired; it competed with the Blast Off board straight ahead of the doors
   if (typeof ngFloor5 === 'function') ngFloor5();   // new games corners (src/games3d.js)
   if (typeof chessLounge5 === 'function') chessLounge5();   // chess lounge + Give Me Money Please board (src/chess3d.js)
@@ -5144,6 +5144,34 @@ function xmasDecor5() {
     }
     void CH;
   } catch (e) { console.warn('xmasDecor5', e); }
+}
+
+// ---------- zones (5.37): each feature area sits on its own bordered rug with brass corner posts, so nothing floats loose on the carpet ----------
+const ZONES5 = [
+  [-19.4, -9.6, 7.4, 20.6, '#1a2b22', '#c99a52'],   // Chess Lounge (with the Give Me Money board)
+  [13.75, 16.9, 2.6, 19.6, '#141b2a', '#c99a52'],   // Money Row, in front of the boards
+  [10.6, 16.9, 27.4, 31.6, '#14261b', '#3ddc84'],   // Race Book terminals by the doors
+  [-21.2, -9.2, 24.0, 34.9, '#1b1410', '#ff7a2e']    // Blast Off and the Megapot bank
+];
+function zones5() {
+  try {
+    const { brass } = mat5();
+    for (const [x0, x1, z0, z1, base, edge] of ZONES5) {
+      const w = x1 - x0, d = z1 - z0, px = 64;
+      const t = canvasTex(Math.round(w * px / 2), Math.round(d * px / 2), (g, W, H) => {
+        g.fillStyle = base; g.fillRect(0, 0, W, H);
+        for (let i = 0; i < W * H / 60; i++) { g.fillStyle = 'rgba(255,255,255,' + Math.random() * 0.035 + ')'; g.fillRect(Math.random() * W, Math.random() * H, 2, 2); }
+        g.strokeStyle = edge; g.lineWidth = 6; g.strokeRect(5, 5, W - 10, H - 10); g.globalAlpha = 0.45; g.lineWidth = 2; g.strokeRect(16, 16, W - 32, H - 32); g.globalAlpha = 1;
+      });
+      const rug = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: t, roughness: 0.95 }));
+      rug.rotation.x = -Math.PI / 2; rug.position.set((x0 + x1) / 2, 0.016, (z0 + z1) / 2); rug.receiveShadow = !lite; rug.renderOrder = 1; add(rug);
+      for (const [cx, cz] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) {
+        inst('zn5post', () => new THREE.CylinderGeometry(0.06, 0.08, 1.0, 12), brass, M4(cx, 0.5, cz), { noShadow: true });
+        inst('zn5base', () => new THREE.CylinderGeometry(0.2, 0.22, 0.05, 18), brass, M4(cx, 0.03, cz), { noShadow: true });
+        inst('zn5top', () => new THREE.SphereGeometry(0.09, 12, 8), brass, M4(cx, 1.03, cz), { noShadow: true });
+      }
+    }
+  } catch (e) { console.warn('zones5', e); }
 }
 // =====================================================================================================
 // CHRISTMAS (5.30): soft snow drifting down inside the casino, and Santa's sleigh flying over the floor every so often,

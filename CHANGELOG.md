@@ -2,6 +2,8 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.39 · Every area has its place (Dec 18, 2026)
+- zones5 (casino5.js, ZONES5): bordered rugs at y 0.016 + brass corner posts (visual only, no solids) under the Chess Lounge, Money Row, Race Book and Blast Off/Megapot corner.
 ## v5.38 · Portal to Rarefy, and safer updates (Dec 18, 2026)
 - Rarefy portal (thread bvawae): purple doorway beside the Classic FELT door (kind 'classic', ud.portal 'rarefy'), czPortal -> https://rarefy.onrender.com/?from=felt; ?from=rarefy shows a welcome-back toast.
 - Shutdown (server/index.js): SIGTERM/SIGINT runs global.feltStop hooks (games.js: refund crash bets not cashed out and unpaid race tickets, save megapot; markets.js: refund open sportsbook slips), disconnects every socket so house games settle, waits, then exits. Lounge escrow and table escrow already refund on boot.
