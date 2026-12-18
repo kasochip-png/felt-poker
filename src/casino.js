@@ -2107,7 +2107,7 @@ function build() {
   if (!lite) { key.castShadow = true; const sz = innerWidth < 700 ? 1024 : 2048, E = G5ON ? 56 : 44; key.shadow.mapSize.set(sz, sz); Object.assign(key.shadow.camera, { left: -E, right: E, top: E * 0.8, bottom: -E * 0.8, near: 1, far: 130 }); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.03; }
   scene.add(key);
   mats();
-  if (G5ON) { build5(); mePos.set(0, 0, 31); roamYaw = 0; }
+  if (G5ON) { build5(); mePos.set(0, 0, FRONT_Z - 4.4); roamYaw = 0; }
   else { room();
   for (const L of LAYOUT) {
     if (L.grand && !T.grand) continue;

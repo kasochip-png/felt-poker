@@ -2107,7 +2107,7 @@ function build() {
   if (!lite) { key.castShadow = true; const sz = innerWidth < 700 ? 1024 : 2048, E = G5ON ? 56 : 44; key.shadow.mapSize.set(sz, sz); Object.assign(key.shadow.camera, { left: -E, right: E, top: E * 0.8, bottom: -E * 0.8, near: 1, far: 130 }); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.03; }
   scene.add(key);
   mats();
-  if (G5ON) { build5(); mePos.set(0, 0, 31); roamYaw = 0; }
+  if (G5ON) { build5(); mePos.set(0, 0, FRONT_Z - 4.4); roamYaw = 0; }
   else { room();
   for (const L of LAYOUT) {
     if (L.grand && !T.grand) continue;
@@ -3313,15 +3313,15 @@ function shell5() {
     for (const [ex, ez, ew, ed] of [[x, z - sd / 2, sw, 0.12], [x, z + sd / 2, sw, 0.12], [x - sw / 2, z, 0.12, sd], [x + sw / 2, z, 0.12, sd]]) inst('w5edge', () => new THREE.BoxGeometry(1, 1, 1), brass, M4(ex, 0.03, ez, 0, 0, 0, ew, 0.02, ed), { noShadow: true });
   }
   // a brass compass medallion in the foyer
-  const med = new THREE.Mesh(new THREE.RingGeometry(2.6, 2.8, 96), new THREE.MeshBasicMaterial({ color: T.trim })); med.rotation.x = -Math.PI / 2; med.position.set(0, 0.03, 29.5); add(med);
+  const med = new THREE.Mesh(new THREE.RingGeometry(2.6, 2.8, 96), new THREE.MeshBasicMaterial({ color: T.trim })); med.rotation.x = -Math.PI / 2; med.position.set(0, 0.03, FRONT_Z - 5.9); add(med);
   const star = new THREE.Shape(); for (let k = 0; k < 16; k++) { const r = k % 2 ? 0.6 : 2.4, a = k / 16 * Math.PI * 2; k ? star.lineTo(Math.cos(a) * r, Math.sin(a) * r) : star.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
-  const st = new THREE.Mesh(new THREE.ShapeGeometry(star), new THREE.MeshBasicMaterial({ color: T.trim, transparent: true, opacity: 0.55 })); st.rotation.x = -Math.PI / 2; st.position.set(0, 0.031, 29.5); add(st);
+  const st = new THREE.Mesh(new THREE.ShapeGeometry(star), new THREE.MeshBasicMaterial({ color: T.trim, transparent: true, opacity: 0.55 })); st.rotation.x = -Math.PI / 2; st.position.set(0, 0.031, FRONT_Z - 5.9); add(st);
   // brass wayfinding inlays around the medallion, readable from where you arrive (Dec 17 spec: floor medallions with arrows)
   { const inlay = (txt, x, z, w) => { const t = canvasTex(1024, 160, (g, W, H) => { g.clearRect(0, 0, W, H); g.font = '800 80px Cinzel, Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 6; g.strokeStyle = '#3a240a'; g.strokeText(txt, W / 2, H / 2); g.fillStyle = '#9c6a22'; g.fillText(txt, W / 2, H / 2); });
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 160 / 1024), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, opacity: 1, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.034, z); add(m); };
-    inlay('\u25B2  WHEEL \u00B7 POKER \u00B7 BAR', 0, 24.6, 5.6);
-    inlay('\u25C0  BLAST OFF \u00B7 TABLE GAMES', -4.3, 27.6, 4.6);
-    inlay('HORSE RACES \u00B7 SLOTS  \u25B6', 4.3, 27.6, 4.4); }
+    inlay('\u25B2  WHEEL \u00B7 POKER \u00B7 BAR', 0, FRONT_Z - 10.8, 5.6);
+    inlay('\u25C0  BLAST OFF \u00B7 TABLE GAMES', -4.3, FRONT_Z - 7.8, 4.6);
+    inlay('HORSE RACES \u00B7 SLOTS  \u25B6', 4.3, FRONT_Z - 7.8, 4.4); }
   // walls: walnut panels with a dark base; the front wall has the glass doors
   const wallTex = wallPro5(T.wall, T.trim);
   // two panel heights per wall (one per story), and a warm wash of light from the cove that fades down the wall (no extra lights)
@@ -3650,7 +3650,7 @@ function plant5(x, y, z, seed) {
 // ---------- back promenade: benches and planters ----------
 function promenade5() {
   const pot = new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.35, metalness: 0.3 }), leaf = new THREE.MeshStandardMaterial({ color: 0x2f6e45, roughness: 0.8 }), { brass } = mat5();
-  for (const [x, z] of [[-13, -33], [13, -33], [-5.2, 33.6], [5.2, 33.6], [-20.6, 24.6], [17.5, 26.5]]) {
+  for (const [x, z] of [[-13, -33], [13, -33], [-5.2, FRONT_Z - 1.8], [5.2, FRONT_Z - 1.8], [-20.6, 24.6], [17.5, 26.5]]) {
     inst('apot', () => new THREE.CylinderGeometry(0.75, 0.55, 1.1, 24), pot, M4(x, 0.55, z));
     inst('aring', () => new THREE.TorusGeometry(0.76, 0.04, 6, 32), brass, M4(x, 1.1, z, Math.PI / 2), { noShadow: true });
     plant5(x, 1.0, z, x * 7 + z);
@@ -3750,7 +3750,7 @@ function build5() {
   waterWall(); pokerRoom5(); bar5(BAR5.x, BAR5.z); conservatory5(); darts5(); lounge5(); mezz5(); highLimit5(); chillRooms5(); range5('axe'); range5('archery'); overlook5(); decor5(); promenade5(); signs5(); parkour5(); pitBoss5(); turfWall5(); track5(); vipOverlook5();;
   cashier(36, 31.5); inviteKiosk(8.5, 30); boutique(SHOP_X, 15.5);
   pitPodium(0, -21.2);
-  xmasDecor5(); zones5();
+  xmasDecor5(); zones5(); gardens5();
   // jumbo5(0, -18.5);   // 5.35: retired; it competed with the Blast Off board straight ahead of the doors
   if (typeof ngFloor5 === 'function') ngFloor5();   // new games corners (src/games3d.js)
   if (typeof chessLounge5 === 'function') chessLounge5();   // chess lounge + Give Me Money Please board (src/chess3d.js)
@@ -3763,7 +3763,7 @@ function build5() {
   gfxPost5();   // graphics pass: coffered ceiling, light shafts
 }
 function setBounds5(on) {
-  if (on) { WALL_X = 48; WALL_Z = -40; FRONT_Z = 35.4; BACK_Z = -39.6; DOOR_X = [17, 20.6, 24.2]; CLASSIC_X = -34; SHOP_X = 30; LAYOUT = LAYOUT5; STAND.gifts = [7.2, -0.5]; }
+  if (on) { WALL_X = 48; WALL_Z = -40; FRONT_Z = 47.4; BACK_Z = -39.6; DOOR_X = [17, 20.6, 24.2]; CLASSIC_X = -34; SHOP_X = 30; LAYOUT = LAYOUT5; STAND.gifts = [7.2, -0.5]; }
   else { WALL_X = 34; WALL_Z = -17; FRONT_Z = 23.5; BACK_Z = -16.6; DOOR_X = [13.2, 16.8, 20.4]; CLASSIC_X = -27; SHOP_X = -15.5; LAYOUT = LAYOUT_OLD; STAND.gifts = [-3.4, 4.8]; }
 }
 
@@ -5172,6 +5172,30 @@ function zones5() {
       }
     }
   } catch (e) { console.warn('zones5', e); }
+}
+
+// ---------- the entrance hall (5.40): the floor grew 12 m toward the doors; a botanical garden bed on each side of the marble walk, the way the big Vegas resorts greet you ----------
+function gardens5() {
+  try {
+    const wood = M.wood, { brass } = mat5(), z0 = FRONT_Z - 11, z1 = FRONT_Z - 2.2;
+    const bedT = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#1e3a1c'; g.fillRect(0, 0, w, h);
+      for (let i = 0; i < 2600; i++) { g.fillStyle = ['#2f5a2a', '#24461f', '#3a6b30'][i % 3]; g.beginPath(); g.arc(Math.random() * w, Math.random() * h, 3 + Math.random() * 5, 0, 7); g.fill(); }
+      for (let i = 0; i < 260; i++) { const x = Math.random() * w, y = Math.random() * h, c = ['#c4121f', '#e8e2d0', '#d63a4a', '#f2c94c'][i % 4]; g.fillStyle = c; for (let k = 0; k < 5; k++) { const a = k / 5 * 6.28; g.beginPath(); g.ellipse(x + Math.cos(a) * 5, y + Math.sin(a) * 5, 5, 2.6, a, 0, 7); g.fill(); } } });
+    for (const sd of [-1, 1]) {
+      const xa = sd * 7.2, xb = sd * 21, cx = (xa + xb) / 2, w = Math.abs(xb - xa), d = z1 - z0, cz = (z0 + z1) / 2;
+      const box = new THREE.Mesh(new THREE.BoxGeometry(w, 0.55, d), wood); box.position.set(cx, 0.275, cz); add(box); shadowy(box);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(w + 0.16, 0.06, d + 0.16), brass); cap.position.set(cx, 0.58, cz); add(cap);
+      const soil = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.3, d - 0.3), new THREE.MeshStandardMaterial({ map: bedT, roughness: 1 })); soil.rotation.x = -Math.PI / 2; soil.position.set(cx, 0.62, cz); add(soil);
+      solids.push({ x: cx, z: cz, rx: w / 2 + 0.2, rz: d / 2 + 0.2 });
+      // three little lit Christmas trees and planters in each bed
+      for (const [u, v, hgt] of [[0.22, 0.5, 3.2], [0.55, 0.35, 4.2], [0.82, 0.62, 2.8]]) {
+        const tx = xa + (xb - xa) * u, tz = z0 + d * v;
+        for (let k = 0; k < 3; k++) { const r = (1.25 - k * 0.32) * hgt / 4, hh = hgt * 0.42; inst('gtree5', () => new THREE.ConeGeometry(1, 1, 14), new THREE.MeshStandardMaterial({ color: 0x1d4a2a, roughness: 0.8 }), M4(tx, 0.6 + hgt * 0.12 + k * hgt * 0.24 + hh / 2, tz, 0, 0, 0, r, hh, r)); }
+        inst('gstar5', () => new THREE.OctahedronGeometry(0.16), new THREE.MeshBasicMaterial({ color: 0xffd76a, toneMapped: false }), M4(tx, 0.6 + hgt + 0.1, tz), { noShadow: true });
+        for (let k = 0; k < 14; k++) { const a = k * 2.4, yy = 0.9 + (k / 14) * hgt * 0.8, rr = (1 - k / 14) * hgt * 0.3 + 0.12; inst('gbulb5' + (k % 3), () => new THREE.SphereGeometry(0.06, 8, 6), new THREE.MeshBasicMaterial({ color: [0xff4a4a, 0xffd27a, 0x6af0a0][k % 3], toneMapped: false }), M4(tx + Math.cos(a) * rr, yy, tz + Math.sin(a) * rr), { noShadow: true }); }
+      }
+    }
+  } catch (e) { console.warn('gardens5', e); }
 }
 // =====================================================================================================
 // CHRISTMAS (5.30): soft snow drifting down inside the casino, and Santa's sleigh flying over the floor every so often,

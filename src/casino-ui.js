@@ -375,15 +375,15 @@ var CZ_GO = [['blastoff','Blast Off'],['sports','Sportsbook'],['stocks','Stock m
 function czGoMenu(open){
   var m = $('czGoMenu'); if(!m) return; var on = open==null ? !m.classList.contains('on') : open;
   if(on){ m.innerHTML = '<b>Map</b><canvas id="czMapCv" width="520" height="400" title="Tap a room to go there"></canvas><div class="czmapkey"><i class="me"></i>You<i class="fr"></i>Friends<i class="pl"></i>Players</div><b>Go to</b>'+CZ_GO.map(function(g){ return '<button data-cz="goto" data-k="'+g[0]+'">'+esc(g[1])+'</button>'; }).join(''); czMapDraw(); clearInterval(CZ.mapT); CZ.mapT = setInterval(czMapDraw, 600);
-    var cv = $('czMapCv'); if(cv) cv.addEventListener('click', function(e){ var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 96 - 48, z = (e.clientY - r.top) / r.height * 75.4 - 40; var hit = CZ_ZONES.filter(function(q){ return q[5] && x>=q[0] && x<=q[1] && z>=q[2] && z<=q[3]; })[0]; if(hit) czGoTo(hit[5]); }); }
+    var cv = $('czMapCv'); if(cv) cv.addEventListener('click', function(e){ var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 96 - 48, z = (e.clientY - r.top) / r.height * 87.4 - 40; var hit = CZ_ZONES.filter(function(q){ return q[5] && x>=q[0] && x<=q[1] && z>=q[2] && z<=q[3]; })[0]; if(hit) czGoTo(hit[5]); }); }
   else clearInterval(CZ.mapT);
   m.className = 'czgomenu'+(on?' on':'');
 }
 // the floor plan for the map: [x0, x1, z0, z1, name, Go-to key, color]
-var CZ_ZONES = [[-48,-24.5,-30,2,'TABLE GAMES','blackjack','#2f7f78'],[-48,-24.5,2,26,'LUCK ROOM','','#6b4f8a'],[-16,16,-22,4,'POKER · BAR','holdem','#2f6b3f'],[-6,6,5,17,'WHEEL','wheel','#8a6a22'],[-21,-9.5,24,35,'BLAST OFF','blastoff','#c0561e'],[-19.5,-9.5,7.5,21,'CHESS','chess','#7a5a3a'],[24.5,48,-30,12,'SLOTS','slots','#8a3040'],[24.5,48,12,35,'HORSE RACES · ARCADE','race','#2a5a8a'],[-48,-26,-39,-31,'HIGH LIMIT ↑','highlimit','#a8862e'],[26,48,-39,-31,'CHILL ROOMS ↑','chill','#3a6a6a'],[-16,16,-39,-31,'AXES · ARCHERY ↑','axe','#5a4a3a'],[-8,10,26,35.4,'ENTRANCE','', '#3a3a3a'],[12,17,4,19,'MONEY ROW','sports','#2e7d5b']];
+var CZ_ZONES = [[-48,-24.5,-30,2,'TABLE GAMES','blackjack','#2f7f78'],[-48,-24.5,2,26,'LUCK ROOM','','#6b4f8a'],[-16,16,-22,4,'POKER · BAR','holdem','#2f6b3f'],[-6,6,5,17,'WHEEL','wheel','#8a6a22'],[-21,-9.5,24,35,'BLAST OFF','blastoff','#c0561e'],[-19.5,-9.5,7.5,21,'CHESS','chess','#7a5a3a'],[24.5,48,-30,12,'SLOTS','slots','#8a3040'],[24.5,48,12,35,'HORSE RACES · ARCADE','race','#2a5a8a'],[-48,-26,-39,-31,'HIGH LIMIT ↑','highlimit','#a8862e'],[26,48,-39,-31,'CHILL ROOMS ↑','chill','#3a6a6a'],[-16,16,-39,-31,'AXES · ARCHERY ↑','axe','#5a4a3a'],[-8,10,26,47.4,'ENTRANCE','', '#3a3a3a'],[12,17,4,19,'MONEY ROW','sports','#2e7d5b']];
 function czMapDraw(){
   var cv = $('czMapCv'), C = window.FELT_CASINO; if(!cv || !C){ clearInterval(CZ.mapT); return; }
-  var g = cv.getContext('2d'), W = cv.width, H = cv.height, X = function(x){ return (x+48)/96*W; }, Z = function(z){ return (z+40)/75.4*H; };
+  var g = cv.getContext('2d'), W = cv.width, H = cv.height, X = function(x){ return (x+48)/96*W; }, Z = function(z){ return (z+40)/87.4*H; };
   g.fillStyle = '#0a1018'; g.fillRect(0,0,W,H); g.strokeStyle = '#e9bd5533'; g.lineWidth = 1; g.strokeRect(1,1,W-2,H-2);
   CZ_ZONES.forEach(function(q){ g.fillStyle = q[6]+'55'; g.fillRect(X(q[0]), Z(q[2]), X(q[1])-X(q[0]), Z(q[3])-Z(q[2])); g.strokeStyle = q[6]; g.strokeRect(X(q[0])+.5, Z(q[2])+.5, X(q[1])-X(q[0])-1, Z(q[3])-Z(q[2])-1);
     g.fillStyle = '#f3e6c4'; g.font = '700 12px Inter, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(q[4], (X(q[0])+X(q[1]))/2, (Z(q[2])+Z(q[3]))/2); });
@@ -1259,8 +1259,9 @@ function whatsNewHTML(){
 /* ---------- update log ("update book") ---------- */
 // 5.0 lands with the Grand Update at midnight CT (06:00 UTC, Monday Dec 14); before that the log still shows 4.11
 var CZ_V5 = Date.now() >= Date.parse('2026-12-14T06:00:00Z') || /[?&]v5=1/.test(location.search);
-var CZ_VER = CZ_V5 ? '5.40' : '4.11';
+var CZ_VER = CZ_V5 ? '5.41' : '4.11';
 var CZ_UPDATES = [
+  ['5.41','Dec 18, 2026','A bigger casino with a grand entrance',['The casino floor is 12 meters bigger. You now arrive in a grand entrance hall, the way the big Vegas resorts greet you: a marble walk lined by two botanical garden beds full of red and white flowers and lit Christmas trees.','Everything you know is still in the same place, just with more room to breathe.']],
   ['5.40','Dec 18, 2026','Gifts for everyone',['The owner can now send chips to every player online at once. Keep an eye on your bank!']],
   ['5.39','Dec 18, 2026','Every area has its place',['The Chess Lounge, Money Row, the Race Book and the Blast Off corner each sit on their own bordered rug with brass posts at the corners, so the floor reads as clear areas instead of things scattered on the carpet.']],
   ['5.38','Dec 18, 2026','Portal to Rarefy, and safer updates',['A glowing portal to Rarefy now stands by the Classic FELT door.','Updates never cost you chips: when the casino restarts, any Blast Off bet, race ticket or sportsbook slip still open is given back first.']],

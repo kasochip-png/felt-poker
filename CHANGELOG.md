@@ -2,6 +2,9 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.41 · A bigger casino with a grand entrance (Dec 18, 2026)
+- setBounds5 FRONT_Z 35.4 -> 47.4 (walls, ceiling, foyer marble, conservatory, front-wall board follow it); spawn at FRONT_Z - 4.4; medallion, inlays and door planters relative to FRONT_Z; map Z span 87.4.
+- gardens5: two raised walnut garden beds (x 7.2..21 each side, z FRONT_Z-11..-2.2) with flower texture, lit cone Christmas trees; solids around each bed.
 ## v5.40 · Gifts for everyone (Dec 18, 2026)
 - Moderator panel "Give everyone online" (mod act giveall, 1..100,000 per player, confirm dialog, 10 s cooldown): server adds the amount to every online player except the sender and notifies each. Test: node e2e/deploy.js.
 
