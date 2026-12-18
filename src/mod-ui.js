@@ -5,6 +5,8 @@ function modPaint(){
   if(!MOD.open){ if(el) el.remove(); return; }
   if(!el){ el = document.createElement('div'); el.id = 'modPanel'; document.body.appendChild(el); }
   el.innerHTML = '<div class="mod-in"><div class="mod-h"><b>Moderator</b><button data-mod="x" aria-label="Close">×</button></div>'+
+    '<label><b>Community note</b> (pops up for everyone online)<input id="modMsg" maxlength="160" autocomplete="off" placeholder="Type a note to the whole server"></label>'+
+    '<div class="mod-row"><button data-mod="announce">Send community note</button></div>'+
     '<label>Player name<input id="modName" maxlength="16" autocomplete="off" spellcheck="false"></label>'+
     '<label>Chips<input id="modAmt" inputmode="numeric" placeholder="1000"></label>'+
     '<div class="mod-row">'+[500,1000,2500,5000].map(function(v){ return '<button data-mod="amt:'+v+'">'+fmt(v)+'</button>'; }).join('')+'</div>'+
@@ -12,8 +14,7 @@ function modPaint(){
     '<div class="mod-row"><button data-mod="look">Look up</button><button data-mod="give">Give chips</button><button data-mod="take">Take chips</button></div>'+
     '<div class="mod-row"><button data-mod="ban" class="mod-red">Ban</button><button data-mod="unban">Unban</button><button data-mod="remove" class="mod-red">Remove account</button></div>'+
     '<div class="mod-row"><button data-mod="reports">Reports &amp; ideas</button><button data-mod="online">Who’s online</button><button data-mod="fly" class="'+(MOD.fly?'mod-on':'')+'">Fly: '+(MOD.fly?'on':'off')+'</button></div>'+
-    '<label>Message to everyone online<input id="modMsg" maxlength="160" autocomplete="off"></label>'+
-    '<div class="mod-row"><button data-mod="announce">Send message</button><button data-mod="santa">Send Santa now</button><button data-mod="crash11" title="Owner only">Blast Off: 11x</button></div>'+
+    '<div class="mod-row"><button data-mod="santa">Send Santa now</button><button data-mod="crash11" title="Owner only">Blast Off: 11x</button></div>'+
     '<div class="mod-row"><button data-mod="mails">Email list (download)</button></div>'+
     '<div class="mod-out" id="modOut">Fly: Space goes up, Shift goes down, and you pass through walls.</div></div>';
 }
@@ -37,7 +38,7 @@ function modAct(a){
   if(a==='shotx'){ var w = document.getElementById('modShot'); if(w) w.remove(); return; }
   if(a.indexOf('amt:')===0){ var ae = document.getElementById('modAmt'); if(ae) ae.value = a.slice(4); return; }
   if(a==='announce'){ var me2 = document.getElementById('modMsg'), tx = me2 ? me2.value.trim() : ''; if(!tx){ modOut('Type a message first.'); return; }
-    modOut('…'); cCall('mod', { act: 'announce', text: tx }).then(function(r){ if(me2) me2.value = ''; modOut((r && r.msg) || 'Sent.'); }).catch(function(e){ modOut((e && e.message) || String(e)); }); return; }
+    modOut('…'); cCall('mod', { act: 'announce', text: tx }).then(function(r){ if(me2) me2.value = ''; modOut('Community note sent to everyone online.'); }).catch(function(e){ modOut((e && e.message) || String(e)); }); return; }
   if(a==='crash11'){ modOut('…'); cCall('mod', { act: 'crash11' }).then(function(r){ modOut((r && r.msg) || 'Done.'); }).catch(function(e){ modOut((e && e.message) || String(e)); }); return; }
   if(a==='santa'){ modOut('…'); cCall('xmas.call').then(function(r){ modOut((r && r.msg) || 'Done.'); }).catch(function(e){ modOut((e && e.message) || String(e)); }); return; }
   if(a==='fly'){ MOD.fly = !MOD.fly; if(window.FELT_CASINO) window.FELT_CASINO.fly = MOD.fly; modPaint(); return; }
