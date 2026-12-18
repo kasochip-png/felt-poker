@@ -376,7 +376,7 @@ function czGoMenu(open){
   m.className = 'czgomenu'+(on?' on':'');
 }
 // the floor plan for the map: [x0, x1, z0, z1, name, Go-to key, color]
-var CZ_ZONES = [[-48,-24.5,-30,2,'TABLE GAMES','blackjack','#2f7f78'],[-48,-24.5,2,26,'LUCK ROOM','','#6b4f8a'],[-16,16,-22,4,'POKER · BAR','holdem','#2f6b3f'],[-6,6,5,17,'BLAST OFF','blastoff','#c0561e'],[-19,-8.5,25,35,'WHEEL','wheel','#8a6a22'],[-19.5,-9.5,7.5,21,'CHESS','chess','#7a5a3a'],[24.5,48,-30,12,'SLOTS','slots','#8a3040'],[24.5,48,12,35,'HORSE RACES · ARCADE','race','#2a5a8a'],[-48,-26,-39,-31,'HIGH LIMIT ↑','highlimit','#a8862e'],[26,48,-39,-31,'CHILL ROOMS ↑','chill','#3a6a6a'],[-16,16,-39,-31,'AXES · ARCHERY ↑','axe','#5a4a3a'],[-8,10,26,35.4,'ENTRANCE','', '#3a3a3a'],[12,17,4,19,'MONEY ROW','sports','#2e7d5b']];
+var CZ_ZONES = [[-48,-24.5,-30,2,'TABLE GAMES','blackjack','#2f7f78'],[-48,-24.5,2,26,'LUCK ROOM','','#6b4f8a'],[-16,16,-22,4,'POKER · BAR','holdem','#2f6b3f'],[-6,6,5,17,'WHEEL','wheel','#8a6a22'],[-21,-9.5,24,35,'BLAST OFF','blastoff','#c0561e'],[-19.5,-9.5,7.5,21,'CHESS','chess','#7a5a3a'],[24.5,48,-30,12,'SLOTS','slots','#8a3040'],[24.5,48,12,35,'HORSE RACES · ARCADE','race','#2a5a8a'],[-48,-26,-39,-31,'HIGH LIMIT ↑','highlimit','#a8862e'],[26,48,-39,-31,'CHILL ROOMS ↑','chill','#3a6a6a'],[-16,16,-39,-31,'AXES · ARCHERY ↑','axe','#5a4a3a'],[-8,10,26,35.4,'ENTRANCE','', '#3a3a3a'],[12,17,4,19,'MONEY ROW','sports','#2e7d5b']];
 function czMapDraw(){
   var cv = $('czMapCv'), C = window.FELT_CASINO; if(!cv || !C){ clearInterval(CZ.mapT); return; }
   var g = cv.getContext('2d'), W = cv.width, H = cv.height, X = function(x){ return (x+48)/96*W; }, Z = function(z){ return (z+40)/75.4*H; };
@@ -1251,8 +1251,9 @@ function whatsNewHTML(){
 /* ---------- update log ("update book") ---------- */
 // 5.0 lands with the Grand Update at midnight CT (06:00 UTC, Monday Dec 14); before that the log still shows 4.11
 var CZ_V5 = Date.now() >= Date.parse('2026-12-14T06:00:00Z') || /[?&]v5=1/.test(location.search);
-var CZ_VER = CZ_V5 ? '5.34' : '4.11';
+var CZ_VER = CZ_V5 ? '5.35' : '4.11';
 var CZ_UPDATES = [
+  ['5.35','Dec 18, 2026','A calmer, merrier casino',['The floor got a big clean-up so it feels like a real casino: a darker, quieter ceiling with half the lights, a plain warm dome over Blast Off, and the second giant screen is gone so the Blast Off board stands alone.','New holiday carpet: deep crimson in the center and forest green around it.','Blast Off is back by the front doors on the left, and the rocket now stays in sight for the whole flight instead of vanishing into the ceiling. The Grand Wheel is back on the center stage.','Christmas everywhere: garlands with twinkling lights along the balconies, every archway and the front doors, and wreaths on the columns.','Name tags over tables now show only when you are close, so the room is less busy.','Haven\'t added your email yet? Menu → If FELT moves, email me gets you 25,000 free chips.']],
   ['5.34','Dec 18, 2026','Sky Run start moved',['The Sky Run START is now just behind the Blast Off pad, so it no longer sits in front of the Money Row screens.']],
   ['5.33','Dec 18, 2026','Money Row',['Money Row is open, right next to Blast Off.','Sportsbook: bet on live football, basketball and soccer games between made-up teams every few minutes, and watch the scores on the big board.','FELT Exchange: buy and sell shares in 8 made-up companies whose prices move live. Watch for breaking news!','Chip Bank: park chips in the vault and earn interest every day, 10% on your first 10,000 (up to 7,500 a day). Chips in the bank and in stocks still count on the leaderboard.']],
   ['5.32','Dec 18, 2026','A cleaner front door',['Walking in is cleaner: the plants that blocked the view at the doors moved aside, and the orange ribbon that ran across the ceiling and floor is gone.','The Sky Run START moved to the right side of the Blast Off pad, out of the walkway from the doors.']],

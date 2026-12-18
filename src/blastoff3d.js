@@ -7,14 +7,15 @@
    ceiling, where the hatch keeps showing the flight. Sitting at a screen moves the camera behind your seat
    and it follows the rocket up. Reads the round from window.FELT_CRASH (games-ui.js).
    ===================================================================================================== */
-const BO5 = { x: 0, z: 11, R: 3.5, ANG: [30, 150, 210, 270, 330] };   // ring center (5.29: the center stage, straight ahead of the doors), screen radius, screen angles (deg, 0 = +x; the gap at 90 faces the entrance)
+const BO5 = { x: -15.2, z: 29.8, R: 3.5, ANG: [0, 60, 120, 180, 240] };   // 5.35: back by the front doors (the Grand Wheel has the center stage again);   // ring center (5.29: the center stage, straight ahead of the doors), screen radius, screen angles (deg, 0 = +x; the gap at 90 faces the entrance)
 let BO = null;
 const BO_RKS = 1.4;   // rocket scale (5.29: bigger now it is the centerpiece)
 function boClock() { const C = window.FELT_CRASH; return C && C.st ? C : null; }
 function boMs(C) { return Date.now() + (C.off || 0) - C.st.t0; }
 function boMult(C) { const st = C.st, GM = window.FELT_GAMES; if (st.phase === 'end') return st.point; if (st.phase !== 'run' || !GM) return 1; return GM.crashAt(boMs(C)); }
 // how high the rocket's base is above its resting spot, ms after the round starts (a slow lift-off that keeps accelerating)
-function boAlt(ms) { if (ms < 700) return 0; const u = (ms - 700) / 1000; return 0.14 * u * u + 0.25 * u; }
+let BO_CAP = 1e9;   // 5.35: the climb eases out under the ceiling so the rocket never leaves the room (it used to vanish into the hatch around 7x)
+function boAlt(ms) { if (ms < 700) return 0; const u = (ms - 700) / 1000, raw = 0.14 * u * u + 0.25 * u; return BO_CAP * (1 - Math.exp(-raw / BO_CAP)); }
 const boFmt = n => Math.floor(n).toLocaleString('en-US');
 
 function boScreenTex(w, h) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; return { cv, c: cv.getContext('2d'), tex }; }
@@ -94,6 +95,7 @@ function boRocket() {
 
 function blastOff5() {
   const X = BO5.x, Z = BO5.z, PADY = 0.44, REST = PADY + 0.32 * BO_RKS, HATCH = (typeof ceilH === 'function' ? ceilH() : 15) - 0.75;
+  BO_CAP = Math.max(3, HATCH - 1.4 - REST - 2.96 * BO_RKS);
   BO = { focus: null, last: null, boom: null, smoke: [], deb: [], id: -1, phase: '' };
   const root = new THREE.Group(); root.position.set(X, 0, Z); add(root);
   // launch zone on the floor: dark concrete, a hazard ring and the name around the edge
@@ -119,7 +121,7 @@ function blastOff5() {
   for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, cl = new THREE.Group(); cl.position.set(Math.cos(a) * 0.75, PADY, Math.sin(a) * 0.75); cl.rotation.y = -a; root.add(cl);
     const arm = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 0.16), steel); arm.position.x = -0.12; arm.position.y = 0.08; cl.add(arm); clamps.push(cl); }
   // gantry tower out on the open side of the ring, with a swing arm to the rocket and a blinking beacon
-  const GA = -Math.PI / 3, gx = Math.cos(GA) * 1.85, gz = Math.sin(GA) * 1.85, gH = 4.6, tower = new THREE.Group(); tower.position.set(gx, 0, gz); tower.rotation.y = -GA; root.add(tower);
+  const GA = Math.PI / 2, gx = Math.cos(GA) * 1.85, gz = Math.sin(GA) * 1.85, gH = 4.6, tower = new THREE.Group(); tower.position.set(gx, 0, gz); tower.rotation.y = -GA; root.add(tower);
   const red = new THREE.MeshStandardMaterial({ color: 0xb82a22, metalness: 0.6, roughness: 0.45 });
   for (const [px, pz] of [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.07, gH, 0.07), red); p.position.set(px, gH / 2, pz); tower.add(p); }
   const brace = new THREE.InstancedMesh(new THREE.BoxGeometry(0.04, 0.86, 0.04), red, 40); let nb = 0;
@@ -171,9 +173,9 @@ function blastOff5() {
   });
   // the big board on the front wall
   const board = boScreenTex(1024, 480); boDrawBoard(board.c, 1024, 480, 0); board.tex.needsUpdate = true;
-  const BW = 7.2, BH = BW * 480 / 1024, BY = 6.85, BZ = Z - 5.7;   // hangs behind the pad, facing the doors
-  const bm = new THREE.Mesh(new THREE.PlaneGeometry(BW, BH), new THREE.MeshBasicMaterial({ map: board.tex, toneMapped: false })); bm.position.set(X, BY, BZ + 0.09); add(bm);
-  const bf = new THREE.Mesh(new THREE.BoxGeometry(BW + 0.3, BH + 0.3, 0.14), bezel); bf.position.set(X, BY, BZ); add(bf);
+  const BW = 7.2, BH = BW * 480 / 1024, BY = 5.6, BZ = (typeof FRONT_Z === 'number' ? FRONT_Z : 35.4) - 0.2;   // on the front wall
+  const bm = new THREE.Mesh(new THREE.PlaneGeometry(BW, BH), new THREE.MeshBasicMaterial({ map: board.tex, toneMapped: false })); bm.position.set(X, BY, BZ - 0.02); bm.rotation.y = Math.PI; add(bm);
+  const bf = new THREE.Mesh(new THREE.BoxGeometry(BW + 0.3, BH + 0.3, 0.14), bezel); bf.position.set(X, BY, BZ + 0.06); add(bf);
   // a hanging sign over the walkway so you can find it
   const sg = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 0.8), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel('BLAST OFF', '#ff7a2e', 1024, 158, 'RIDE THE ROCKET · CASH OUT BEFORE IT BLOWS') })); sg.position.set(X, 4.5, Z - 5.75); add(sg);
   const sb = sg.clone(); sb.rotation.y = Math.PI; sb.position.z -= 0.02; add(sb);

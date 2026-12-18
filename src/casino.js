@@ -532,7 +532,7 @@ function occupancy5(list) {
 }
 // calm floor (Dec 17 spec): table pills and seated players' names only show up close, no wall of labels across the room
 let tagFadeN = 0;
-function tagFade5() { const c = cam.position; for (const o of liveGroup.children) if (o.isSprite) { const d = Math.hypot(o.position.x - c.x, o.position.z - c.z); o.visible = d < 16; } }
+function tagFade5() { const c = cam.position; for (const o of liveGroup.children) if (o.isSprite) { const d = Math.hypot(o.position.x - c.x, o.position.z - c.z); o.visible = d < 11; } }
 function nameTag(parent, text, x, y, z, col, sub) {
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagTex(text, col || '#3ddc84', sub), depthTest: false, toneMapped: false, transparent: true }));
   sp.scale.set(2.1, sub ? 0.62 : 0.46, 1); sp.position.set(x, y, z); sp.renderOrder = 5; parent.add(sp); return sp;

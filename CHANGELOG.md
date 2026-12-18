@@ -2,6 +2,13 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.35 · A calmer, merrier casino (Dec 18, 2026)
+- Calm pass (casino5.js): coffer underside darker (color 0x8c7658, emissive 0.1), downlights on a checkerboard (half), dome blossom glass removed (plain warm glow), jumbo5 no longer built, tagFade5 range 16 -> 11 m.
+- Carpets: base forest green #0e2318, center crimson #2a0c10.
+- xmasDecor5: garland swags + two twinkling bulb InstancedMeshes along the balcony edges, the bridge, the front doors and every ARCH5 curve; wreaths on wall/racetrack columns.
+- Wheel back at (0, 11); BO5 back at (-15.2, 29.8) with its board on the front wall; boAlt eases out under BO_CAP (HATCH - 1.4 - REST - rocket height) so the rocket never clips into the ceiling hatch.
+- xmas-ui.js welcome card is now the 5.35 update card (key felt.crashnote535): what changed, Blast Off button, and a Get 25,000 chips button (mailOpen) when mailWants().
+
 ## v5.34 · Sky Run start moved (Dec 18, 2026)
 - parkour5.js PK_A0 = 2.5: START behind the launch pad on the right (about 6, 3), clear of Money Row (markets3d.js, x 13.4) and the walk in from the doors.
 

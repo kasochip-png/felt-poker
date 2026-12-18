@@ -532,7 +532,7 @@ function occupancy5(list) {
 }
 // calm floor (Dec 17 spec): table pills and seated players' names only show up close, no wall of labels across the room
 let tagFadeN = 0;
-function tagFade5() { const c = cam.position; for (const o of liveGroup.children) if (o.isSprite) { const d = Math.hypot(o.position.x - c.x, o.position.z - c.z); o.visible = d < 16; } }
+function tagFade5() { const c = cam.position; for (const o of liveGroup.children) if (o.isSprite) { const d = Math.hypot(o.position.x - c.x, o.position.z - c.z); o.visible = d < 11; } }
 function nameTag(parent, text, x, y, z, col, sub) {
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagTex(text, col || '#3ddc84', sub), depthTest: false, toneMapped: false, transparent: true }));
   sp.scale.set(2.1, sub ? 0.62 : 0.46, 1); sp.position.set(x, y, z); sp.renderOrder = 5; parent.add(sp); return sp;
@@ -3267,7 +3267,7 @@ function gfxPost5() {
     for (const o of scene.children) {
       if (!o.isMesh || !o.userData.ceil || !o.geometry || o.geometry.type !== 'BoxGeometry' || o.geometry.parameters.width < 40) continue;
       const t = cofferTex5(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(o.geometry.parameters.width / 4, o.geometry.parameters.depth / 4); t.offset.set(-0.125, -0.125);
-      const under = new THREE.MeshStandardMaterial({ map: t, emissiveMap: t, emissive: 0xffe0b0, emissiveIntensity: 0.32, roughness: 0.5, metalness: 0.25 });
+      const under = new THREE.MeshStandardMaterial({ map: t, color: 0x8c7658, emissiveMap: t, emissive: 0xffe0b0, emissiveIntensity: 0.1, roughness: 0.6, metalness: 0.2 });   // 5.35: calmer, darker ceiling (it was the brightest, busiest thing in view)
       o.material = [o.material, o.material, o.material, under, o.material, o.material];
     }
     // soft shafts of light falling onto every live table (the card-room look); full detail only
@@ -3293,9 +3293,9 @@ function shell5() {
   const { brass, stone } = mat5(), CH = ceilH(), W = WALL_X, Z0 = WALL_Z, Z1 = FRONT_Z + 0.6;
   const D = Z1 - Z0, cz = (Z0 + Z1) / 2;
   // floor layers: 0 = base carpet, 0.01 = zone carpets / stone, 0.02 = marble aisles, 0.03 = brass inlays
-  const baseC = carpet5('#0f2236', '#c99a52', '#1d3d5c');
+  const baseC = carpet5('#0e2318', '#c99a52', '#1b3a28');   // 5.35: holiday forest green (was midnight blue)
   slab(0, cz, W * 2, D, repMat(baseC, W * 2, D, 3.2), 0);
-  const pitC = carpet5('#22160e', '#d1a55c', '#3c2a1a');
+  const pitC = carpet5('#2a0c10', '#d1a55c', '#46161c');   // 5.35: deep crimson under the center floor
   slab(0, (LOOP.z0 + LOOP.w + LOOP.z1 - LOOP.w) / 2, (LOOP.x1 - LOOP.w) * 2, (LOOP.z1 - LOOP.z0) - LOOP.w * 2, repMat(pitC, (LOOP.x1 - LOOP.w) * 2, (LOOP.z1 - LOOP.z0) - LOOP.w * 2, 3.6), 0.01);
   const pokC = carpet5('#0d2a2c', '#c8a062', '#14444a');
   slab((PR5.x0 + PR5.x1) / 2, (PR5.z0 + PR5.z1) / 2, PR5.x1 - PR5.x0, PR5.z1 - PR5.z0, repMat(pokC, PR5.x1 - PR5.x0, PR5.z1 - PR5.z0, 3.4), 0.01);
@@ -3319,8 +3319,8 @@ function shell5() {
   // brass wayfinding inlays around the medallion, readable from where you arrive (Dec 17 spec: floor medallions with arrows)
   { const inlay = (txt, x, z, w) => { const t = canvasTex(1024, 160, (g, W, H) => { g.clearRect(0, 0, W, H); g.font = '800 80px Cinzel, Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 6; g.strokeStyle = '#3a240a'; g.strokeText(txt, W / 2, H / 2); g.fillStyle = '#9c6a22'; g.fillText(txt, W / 2, H / 2); });
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 160 / 1024), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, opacity: 1, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.034, z); add(m); };
-    inlay('\u25B2  BLAST OFF \u00B7 POKER \u00B7 BAR', 0, 24.6, 6.2);
-    inlay('\u25C0  GRAND WHEEL \u00B7 TABLE GAMES', -4.3, 27.6, 4.6);
+    inlay('\u25B2  WHEEL \u00B7 POKER \u00B7 BAR', 0, 24.6, 5.6);
+    inlay('\u25C0  BLAST OFF \u00B7 TABLE GAMES', -4.3, 27.6, 4.6);
     inlay('HORSE RACES \u00B7 SLOTS  \u25B6', 4.3, 27.6, 4.4); }
   // walls: walnut panels with a dark base; the front wall has the glass doors
   const wallTex = wallPro5(T.wall, T.trim);
@@ -3375,6 +3375,7 @@ function ceiling5(CH) {
   for (let z = Z0 + step; z < Z1; z += step) inst('cb5z', () => new THREE.BoxGeometry(1, 1, 1), beam, M4(0, CH - 0.3, z, 0, 0, 0, W * 2, 0.6, 0.35), { noShadow: true, ceil: true });
   for (let x = -W + step / 2; x < W; x += step) for (let z = Z0 + step / 2; z < Z1; z += step) {
     if (holes.some(([hx, hz, r]) => Math.hypot(x - hx, z - hz) < r) || inSky(x, z)) continue;
+    if ((Math.round((x + W) / step) + Math.round((z - Z0) / step)) % 2) continue;   // 5.35: a quieter checkerboard of downlights
     inst('cdl5', () => new THREE.CylinderGeometry(0.22, 0.22, 0.04, 16), lightM, M4(x, CH - 0.03, z), { noShadow: true, ceil: true });
     inst('cdlr5', () => new THREE.TorusGeometry(0.27, 0.035, 6, 20), brass, M4(x, CH - 0.04, z, Math.PI / 2), { noShadow: true, ceil: true });
   }
@@ -3385,7 +3386,7 @@ function ceiling5(CH) {
       const bg = g.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, w / 2); bg.addColorStop(0, '#fff1cf'); bg.addColorStop(0.6, '#e8c486'); bg.addColorStop(1, '#6b4a22'); g.fillStyle = bg; g.fillRect(0, 0, w, h);
       const cols = ['#ff8a3d', '#ffcf4a', '#e0457b', '#3fa8d8', '#7fe0a0', '#c06bff', '#ff5e5e', '#2fc4b2'];
       let seed = 7; const rnd = () => { seed = (seed * 16807) % 2147483647; return seed / 2147483647; };
-      for (let i = 0; i < 170; i++) {
+      for (let i = 0; i < 0; i++) {   // 5.35: the glass blossoms are gone; a plain warm glow reads calmer
         const a = rnd() * Math.PI * 2, rr = Math.sqrt(rnd()) * w * 0.47, x = w / 2 + Math.cos(a) * rr, y = h / 2 + Math.sin(a) * rr, R = 26 + rnd() * 46, c = cols[i % cols.length], n = 5 + Math.floor(rnd() * 4), rot = rnd() * 6.28;
         g.save(); g.translate(x, y); g.rotate(rot); g.globalAlpha = 0.62;
         for (let k = 0; k < n; k++) { g.rotate(Math.PI * 2 / n); const gr = g.createLinearGradient(0, 0, R, 0); gr.addColorStop(0, '#fff6d8'); gr.addColorStop(0.35, c); gr.addColorStop(1, c + '55'); g.fillStyle = gr; g.beginPath(); g.ellipse(R * 0.5, 0, R * 0.5, R * 0.2, 0, 0, Math.PI * 2); g.fill(); }
@@ -3731,11 +3732,12 @@ function build5() {
     if (o.userData.dealer) { const [dx, dz] = o.userData.dealer, w = new THREE.Vector3(dx, 0, dz).applyMatrix4(o.userData.P), d = avatar({ body: 'b_tux' }, { dealer: true }); d.position.set(w.x, w.y, w.z); d.scale.setScalar(1.05); add(d); }
     if (L.num) tableSign(o, L.num, L.game);
   }
-  grandWheel(-13.8, 29.4, 1.8);   // 5.29: the wheel moved to the front left; Blast Off took the center stage (src/blastoff3d.js BO5)
+  grandWheel(0, 11);   // 5.35: back on the center stage under the dome
   waterWall(); pokerRoom5(); bar5(BAR5.x, BAR5.z); conservatory5(); darts5(); lounge5(); mezz5(); highLimit5(); chillRooms5(); range5('axe'); range5('archery'); overlook5(); decor5(); promenade5(); signs5(); parkour5(); pitBoss5(); turfWall5(); track5(); vipOverlook5();;
   cashier(36, 31.5); inviteKiosk(8.5, 30); boutique(SHOP_X, 15.5);
   pitPodium(0, -21.2);
-  jumbo5(0, -18.5);
+  xmasDecor5();
+  // jumbo5(0, -18.5);   // 5.35: retired; it competed with the Blast Off board straight ahead of the doors
   if (typeof ngFloor5 === 'function') ngFloor5();   // new games corners (src/games3d.js)
   if (typeof chessLounge5 === 'function') chessLounge5();   // chess lounge + Give Me Money Please board (src/chess3d.js)
   doorway(scene, CLASSIC_X, BACK_Z, { kind: 'classic' }, 'CLASSIC FELT', 'Casual · free chips · room codes', '#4fe08a', 'classic');
@@ -5082,6 +5084,52 @@ function pitBoss5() {
     a.position.set(S.x, 0, S.z);
   });
 }
+
+// ---------- Christmas dressing (5.35): garlands with lights along the balconies, the arches and the doors, wreaths on the columns ----------
+function xmasDecor5() {
+  try {
+    const leaf = new THREE.MeshStandardMaterial({ color: 0x1f4a2a, roughness: 0.85 }), leaf2 = new THREE.MeshStandardMaterial({ color: 0x163a20, roughness: 0.9 });
+    const bow = new THREE.MeshStandardMaterial({ color: 0xb3121f, roughness: 0.45, metalness: 0.1 });
+    const swagG = new THREE.Group(), bulbs = [], CH = ceilH();
+    const tube = (pts, rad, m) => { const c = new THREE.CatmullRomCurve3(pts); const me = new THREE.Mesh(new THREE.TubeGeometry(c, Math.max(8, pts.length * 4), rad, 6, false), m); swagG.add(me); return c; };
+    // a run of swags from a to b at height y: each span sags in the middle, with a bulb every half metre and a bow at each hang point
+    const run = (ax, az, bx, bz, y, span) => {
+      const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / (span || 4)));
+      for (let k = 0; k < n; k++) {
+        const pts = []; for (let j = 0; j <= 8; j++) { const u = (k + j / 8) / n, sag = Math.sin(j / 8 * Math.PI) * 0.5; pts.push(new THREE.Vector3(ax + (bx - ax) * u, y - sag, az + (bz - az) * u)); }
+        const c = tube(pts, 0.11, k % 2 ? leaf : leaf2), m = Math.round(L / n / 0.5);
+        for (let j = 1; j < m; j++) bulbs.push(c.getPoint(j / m).add(new THREE.Vector3(0, -0.1, 0)));
+        const hp = pts[0]; const b = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 8), bow); b.position.copy(hp); swagG.add(b);
+      }
+    };
+    const Y = UP5 - 0.45;
+    run(-33.7, -29, -33.7, 2, Y); run(33.7, -29, 33.7, 28, Y); run(-16, -29.2, 16, -29.2, Y);
+    run(-14, FRONT_Z - 0.45, 14, FRONT_Z - 0.45, 6.6, 3.5);
+    // along every section archway's curve
+    for (const [x, z, ry, span] of ARCH5) {
+      const r = span / 2 + 0.38, pts = []; for (let j = 0; j <= 24; j++) { const a = j / 24 * Math.PI; pts.push(new THREE.Vector3(Math.cos(a) * r, 4.6 + Math.sin(a) * r, 0).applyAxisAngle(new THREE.Vector3(0, 1, 0), ry).add(new THREE.Vector3(x, 0, z))); }
+      const c = tube(pts, 0.14, leaf); for (let j = 1; j < 26; j++) bulbs.push(c.getPoint(j / 26));
+    }
+    add(swagG); mergeStatic(swagG);
+    // the lights: four colours split over two sets that twinkle in turn
+    const cols = [0xffd27a, 0xff3b3b, 0x3ddc84, 0xfff3d6], geo = new THREE.SphereGeometry(0.075, 8, 6);
+    const sets = [0, 1].map(() => { const m = new THREE.InstancedMesh(geo, new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), Math.ceil(bulbs.length / 2) + 1); m.count = 0; m.frustumCulled = false; add(m); return m; });
+    bulbs.forEach((p, i) => { const m = sets[i % 2]; m.setMatrixAt(m.count, M4(p.x, p.y, p.z)); m.setColorAt(m.count, new THREE.Color(cols[(i >> 1) % 4])); m.count++; });
+    for (const m of sets) { m.instanceMatrix.needsUpdate = true; if (m.instanceColor) m.instanceColor.needsUpdate = true; }
+    anim.push(t => { const ph = Math.floor(t / 900) % 2; sets[0].material.color.setScalar(ph ? 1 : 0.45); sets[1].material.color.setScalar(ph ? 0.45 : 1); });
+    // wreaths on the room's columns, facing the floor
+    const ring = new THREE.TorusGeometry(0.42, 0.13, 8, 20), knot = new THREE.SphereGeometry(0.11, 8, 6), W = WALL_X;
+    const spots = []; for (const z of [-6, 6, 18, 30]) spots.push([-W + 0.9, z, 1], [W - 0.9, z, -1]);
+    for (const [x, z] of [[LOOP.x0 - 0.9, LOOP.z1 + 0.9], [LOOP.x1 + 0.9, LOOP.z1 + 0.9]]) spots.push([x, z, 0]);
+    for (const [x, z, sd] of spots) {
+      if (Math.abs(x) > 40 && z < 2) continue;
+      const fx = sd ? x + sd * 0.62 : x, fz = sd ? z : z + 0.62, ry = sd ? sd * Math.PI / 2 : 0;
+      inst('xwr5', () => ring, leaf, M4(fx, 4.0, fz, 0, ry, 0), { noShadow: true });
+      inst('xwb5', () => knot, bow, M4(fx, 3.62, fz + (sd ? 0 : 0.08)), { noShadow: true });
+    }
+    void CH;
+  } catch (e) { console.warn('xmasDecor5', e); }
+}
 // =====================================================================================================
 // CHRISTMAS (5.30): soft snow drifting down inside the casino, and Santa's sleigh flying over the floor every so often,
 // dropping presents. Walk into a present to open it (the server pays a few chips to whoever gets there first).
@@ -5975,14 +6023,15 @@ function ngFloor5() {
    ceiling, where the hatch keeps showing the flight. Sitting at a screen moves the camera behind your seat
    and it follows the rocket up. Reads the round from window.FELT_CRASH (games-ui.js).
    ===================================================================================================== */
-const BO5 = { x: 0, z: 11, R: 3.5, ANG: [30, 150, 210, 270, 330] };   // ring center (5.29: the center stage, straight ahead of the doors), screen radius, screen angles (deg, 0 = +x; the gap at 90 faces the entrance)
+const BO5 = { x: -15.2, z: 29.8, R: 3.5, ANG: [0, 60, 120, 180, 240] };   // 5.35: back by the front doors (the Grand Wheel has the center stage again);   // ring center (5.29: the center stage, straight ahead of the doors), screen radius, screen angles (deg, 0 = +x; the gap at 90 faces the entrance)
 let BO = null;
 const BO_RKS = 1.4;   // rocket scale (5.29: bigger now it is the centerpiece)
 function boClock() { const C = window.FELT_CRASH; return C && C.st ? C : null; }
 function boMs(C) { return Date.now() + (C.off || 0) - C.st.t0; }
 function boMult(C) { const st = C.st, GM = window.FELT_GAMES; if (st.phase === 'end') return st.point; if (st.phase !== 'run' || !GM) return 1; return GM.crashAt(boMs(C)); }
 // how high the rocket's base is above its resting spot, ms after the round starts (a slow lift-off that keeps accelerating)
-function boAlt(ms) { if (ms < 700) return 0; const u = (ms - 700) / 1000; return 0.14 * u * u + 0.25 * u; }
+let BO_CAP = 1e9;   // 5.35: the climb eases out under the ceiling so the rocket never leaves the room (it used to vanish into the hatch around 7x)
+function boAlt(ms) { if (ms < 700) return 0; const u = (ms - 700) / 1000, raw = 0.14 * u * u + 0.25 * u; return BO_CAP * (1 - Math.exp(-raw / BO_CAP)); }
 const boFmt = n => Math.floor(n).toLocaleString('en-US');
 
 function boScreenTex(w, h) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; return { cv, c: cv.getContext('2d'), tex }; }
@@ -6062,6 +6111,7 @@ function boRocket() {
 
 function blastOff5() {
   const X = BO5.x, Z = BO5.z, PADY = 0.44, REST = PADY + 0.32 * BO_RKS, HATCH = (typeof ceilH === 'function' ? ceilH() : 15) - 0.75;
+  BO_CAP = Math.max(3, HATCH - 1.4 - REST - 2.96 * BO_RKS);
   BO = { focus: null, last: null, boom: null, smoke: [], deb: [], id: -1, phase: '' };
   const root = new THREE.Group(); root.position.set(X, 0, Z); add(root);
   // launch zone on the floor: dark concrete, a hazard ring and the name around the edge
@@ -6087,7 +6137,7 @@ function blastOff5() {
   for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, cl = new THREE.Group(); cl.position.set(Math.cos(a) * 0.75, PADY, Math.sin(a) * 0.75); cl.rotation.y = -a; root.add(cl);
     const arm = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 0.16), steel); arm.position.x = -0.12; arm.position.y = 0.08; cl.add(arm); clamps.push(cl); }
   // gantry tower out on the open side of the ring, with a swing arm to the rocket and a blinking beacon
-  const GA = -Math.PI / 3, gx = Math.cos(GA) * 1.85, gz = Math.sin(GA) * 1.85, gH = 4.6, tower = new THREE.Group(); tower.position.set(gx, 0, gz); tower.rotation.y = -GA; root.add(tower);
+  const GA = Math.PI / 2, gx = Math.cos(GA) * 1.85, gz = Math.sin(GA) * 1.85, gH = 4.6, tower = new THREE.Group(); tower.position.set(gx, 0, gz); tower.rotation.y = -GA; root.add(tower);
   const red = new THREE.MeshStandardMaterial({ color: 0xb82a22, metalness: 0.6, roughness: 0.45 });
   for (const [px, pz] of [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.07, gH, 0.07), red); p.position.set(px, gH / 2, pz); tower.add(p); }
   const brace = new THREE.InstancedMesh(new THREE.BoxGeometry(0.04, 0.86, 0.04), red, 40); let nb = 0;
@@ -6139,9 +6189,9 @@ function blastOff5() {
   });
   // the big board on the front wall
   const board = boScreenTex(1024, 480); boDrawBoard(board.c, 1024, 480, 0); board.tex.needsUpdate = true;
-  const BW = 7.2, BH = BW * 480 / 1024, BY = 6.85, BZ = Z - 5.7;   // hangs behind the pad, facing the doors
-  const bm = new THREE.Mesh(new THREE.PlaneGeometry(BW, BH), new THREE.MeshBasicMaterial({ map: board.tex, toneMapped: false })); bm.position.set(X, BY, BZ + 0.09); add(bm);
-  const bf = new THREE.Mesh(new THREE.BoxGeometry(BW + 0.3, BH + 0.3, 0.14), bezel); bf.position.set(X, BY, BZ); add(bf);
+  const BW = 7.2, BH = BW * 480 / 1024, BY = 5.6, BZ = (typeof FRONT_Z === 'number' ? FRONT_Z : 35.4) - 0.2;   // on the front wall
+  const bm = new THREE.Mesh(new THREE.PlaneGeometry(BW, BH), new THREE.MeshBasicMaterial({ map: board.tex, toneMapped: false })); bm.position.set(X, BY, BZ - 0.02); bm.rotation.y = Math.PI; add(bm);
+  const bf = new THREE.Mesh(new THREE.BoxGeometry(BW + 0.3, BH + 0.3, 0.14), bezel); bf.position.set(X, BY, BZ + 0.06); add(bf);
   // a hanging sign over the walkway so you can find it
   const sg = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 0.8), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel('BLAST OFF', '#ff7a2e', 1024, 158, 'RIDE THE ROCKET · CASH OUT BEFORE IT BLOWS') })); sg.position.set(X, 4.5, Z - 5.75); add(sg);
   const sb = sg.clone(); sb.rotation.y = Math.PI; sb.position.z -= 0.02; add(sb);
