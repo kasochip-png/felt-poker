@@ -2,6 +2,10 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.36 · A brand-new rocket (Dec 18, 2026)
+- Watch horse races (R) button never shows (raceCamStep5 show = RC5.on).
+- blastoff3d.js boRocket: new body/ogive nose lathes (same 2.96 height so BO_CAP holds), gold/dark bands, tip, three portholes, two strap-on boosters with flame clones in the fire group.
+
 ## v5.35 · A calmer, merrier casino (Dec 18, 2026)
 - Calm pass (casino5.js): coffer underside darker (color 0x8c7658, emissive 0.1), downlights on a checkerboard (half), dome blossom glass removed (plain warm glow), jumbo5 no longer built, tagFade5 range 16 -> 11 m.
 - Carpets: base forest green #0e2318, center crimson #2a0c10.

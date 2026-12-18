@@ -4291,7 +4291,7 @@ function raceCam5(on) {
 }
 function raceCamStep5(t) {
   const V = raceView5(), b = RC5.el, busy = !!bd || (typeof document !== 'undefined' && !!(document.querySelector('#cmodal .modal') || document.getElementById('cName')));
-  if (b) { const byTrack = mePos.x > 28 || Math.hypot(mePos.x - 13.7, mePos.z - 28.7) < 8, show = RC5.on || ((V.phase === 'race' || (V.phase === 'post' && byTrack)) && !busy); b.style.display = show ? 'block' : 'none'; const txt = RC5.on ? 'Back to the casino  (R)' : V.phase === 'post' ? 'Watch the horses at the gate  (R)' : 'Watch the race from the rail  (R)'; if (b.textContent !== txt) b.textContent = txt; }
+  if (b) { const byTrack = mePos.x > 28 || Math.hypot(mePos.x - 13.7, mePos.z - 28.7) < 8, show = RC5.on; void byTrack; void busy; b.style.display = show ? 'block' : 'none'; const txt = RC5.on ? 'Back to the casino  (R)' : V.phase === 'post' ? 'Watch the horses at the gate  (R)' : 'Watch the race from the rail  (R)'; if (b.textContent !== txt) b.textContent = txt; }
   if (!RC5.on) return;
   if (busy) { RC5.on = false; camHeld = false; return; }
   const P0 = 4 * TRACK5.L + 2 * Math.PI * (TRACK5.R + 4.5);
@@ -6089,13 +6089,23 @@ function boDrawSky(c, W, H, t, s) {
 function boRocket() {
   const rk = new THREE.Group(), white = new THREE.MeshPhysicalMaterial({ color: 0xf4f2ee, roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.15 }), red = new THREE.MeshPhysicalMaterial({ color: 0xd8202c, roughness: 0.35, clearcoat: 0.6 }), steel = new THREE.MeshStandardMaterial({ color: 0x9aa0a8, metalness: 1, roughness: 0.3 });
   const lathe = (pts, m) => new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 40), m);
-  rk.add(lathe([[0.0, 0], [0.3, 0.02], [0.36, 0.25], [0.37, 1.2], [0.36, 2.0], [0.31, 2.3]], white));
-  rk.add(lathe([[0.31, 2.3], [0.24, 2.55], [0.14, 2.78], [0.05, 2.92], [0.0, 2.96]], red));
-  for (const y of [0.42, 1.95]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.372, 0.372, 0.09, 40), red); b.position.y = y; rk.add(b); }
-  const port = new THREE.Mesh(new THREE.CircleGeometry(0.12, 28), new THREE.MeshBasicMaterial({ color: 0x7fd8ff, toneMapped: false })); port.position.set(0, 1.55, 0.372); rk.add(port);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.125, 0.022, 8, 28), steel); rim.position.copy(port.position); rk.add(rim);
+  // 5.35 model: a sleeker pearl body with a long ogive nose, gold bands, three portholes and two strap-on boosters
+  const gold = new THREE.MeshStandardMaterial({ color: 0xe0b45a, metalness: 1, roughness: 0.25 }), dark = new THREE.MeshStandardMaterial({ color: 0x1b1e24, metalness: 0.6, roughness: 0.4 });
+  white.color.set(0xf6f4f0); red.color.set(0xc4121f);
+  rk.add(lathe([[0.0, 0], [0.28, 0.02], [0.33, 0.2], [0.34, 1.2], [0.335, 1.85], [0.32, 2.05]], white));
+  rk.add(lathe([[0.32, 2.05], [0.29, 2.3], [0.23, 2.55], [0.15, 2.75], [0.07, 2.9], [0.0, 2.96]], red));
+  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.16, 16), gold); tip.position.y = 2.98; rk.add(tip);
+  for (const [y, h, m] of [[0.3, 0.06, gold], [0.62, 0.16, dark], [1.98, 0.06, gold]]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.342, 0.342, h, 40), m); b.position.y = y; rk.add(b); }
+  const port = new THREE.Mesh(new THREE.CircleGeometry(0.1, 28), new THREE.MeshBasicMaterial({ color: 0x9fe4ff, toneMapped: false })); port.position.set(0, 1.62, 0.343); rk.add(port);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.02, 8, 28), gold); rim.position.copy(port.position); rk.add(rim);
+  for (const yy of [1.4, 1.84]) { const pp = port.clone(); pp.scale.setScalar(0.6); pp.position.y = yy; rk.add(pp); const rr = rim.clone(); rr.scale.setScalar(0.6); rr.position.y = yy; rk.add(rr); }
+  for (const sx of [-1, 1]) { const bs = new THREE.Group(); bs.position.set(sx * 0.47, 0, 0); rk.add(bs);
+    bs.add(lathe([[0, 0.05], [0.12, 0.07], [0.14, 0.3], [0.14, 1.15], [0.1, 1.38], [0.04, 1.5], [0, 1.53]], white));
+    const bb = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.05, 24), red); bb.position.y = 1.05; bs.add(bb);
+    const strut = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.05, 0.05), dark); strut.position.set(-sx * 0.12, 0.9, 0); bs.add(strut);
+    const nz = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 0.14, 16, 1, true), steel); nz.position.y = -0.01; bs.add(nz); }
   const name = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.62), new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false, map: canvasTex(64, 160, (g, w, h) => { g.fillStyle = '#c3101c'; g.font = '900 34px Inter, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; ['F', 'E', 'L', 'T'].forEach((ch, i) => g.fillText(ch, w / 2, 22 + i * 38)); }) }));
-  name.position.set(0, 0.95, 0.375); rk.add(name);
+  name.position.set(0, 0.95, 0.346); rk.add(name);
   const fin = new THREE.Shape(); fin.moveTo(0, 0); fin.lineTo(0.42, -0.18); fin.lineTo(0.42, 0.12); fin.lineTo(0, 0.75); fin.lineTo(0, 0);
   const fg = new THREE.ExtrudeGeometry(fin, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelSegments: 1 }); fg.translate(0, 0, -0.02);
   for (let i = 0; i < 4; i++) { const f = new THREE.Mesh(fg, red), a = i * Math.PI / 2 + Math.PI / 4; f.position.set(Math.cos(a) * 0.33, 0.05, Math.sin(a) * 0.33); f.rotation.y = -a; rk.add(f); }
@@ -6103,6 +6113,7 @@ function boRocket() {
   const fire = new THREE.Group(); fire.position.y = -0.28; rk.add(fire);
   const fo = new THREE.Mesh(new THREE.ConeGeometry(0.25, 1.7, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
   fo.rotation.x = Math.PI; fo.position.y = -0.85; fire.add(fo);
+  for (const sx of [-1, 1]) { const bf = fo.clone(); bf.scale.set(0.5, 0.6, 0.5); bf.position.set(sx * 0.47, -0.25, 0); fire.add(bf); }
   const fi = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.95, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff1c0, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
   fi.rotation.x = Math.PI; fi.position.y = -0.48; fire.add(fi);
   rk.scale.setScalar(BO_RKS);
