@@ -1215,7 +1215,7 @@ function doorway(parent, x, z, info, title, sub, col, style) {
   const g = new THREE.Group(); g.position.set(x, 0, z); g.userData = info; parent.add(g); picks.push(g);
   const frameM = style === 'classic' ? M.gold : M.metal;
   const frame = new THREE.Mesh(new RoundedBoxGeometry(2.9, 4.4, 0.4, 3, 0.1), frameM); frame.position.y = 2.2; g.add(frame);
-  const leafM = style === 'classic' ? new THREE.MeshPhysicalMaterial({ color: 0x0f6b3a, roughness: 0.4, clearcoat: 0.8 }) : new THREE.MeshPhysicalMaterial({ color: T.dark ? 0x2b2f36 : 0x3a1a0c, roughness: 0.35, clearcoat: 0.8 });
+  const leafM = style === 'portal' ? new THREE.MeshPhysicalMaterial({ color: 0x241046, roughness: 0.3, clearcoat: 0.9, emissive: 0x2a0f5c, emissiveIntensity: 0.6 }) : style === 'classic' ? new THREE.MeshPhysicalMaterial({ color: 0x0f6b3a, roughness: 0.4, clearcoat: 0.8 }) : new THREE.MeshPhysicalMaterial({ color: T.dark ? 0x2b2f36 : 0x3a1a0c, roughness: 0.35, clearcoat: 0.8 });
   for (const sx of [-1, 1]) { const leaf = new THREE.Mesh(new RoundedBoxGeometry(1.15, 3.9, 0.22, 3, 0.04), leafM); leaf.position.set(sx * 0.6, 2.0, 0.14); g.add(leaf);
     const knob = new THREE.Mesh(new THREE.SphereGeometry(0.07, 12, 8), M.gold); knob.position.set(sx * 0.16, 2.0, 0.3); g.add(knob);
     const panel = new THREE.Mesh(new THREE.TorusGeometry(0.32, 0.025, 6, 4), M.gold); panel.rotation.z = Math.PI / 4; panel.scale.set(1, 2.6, 1); panel.position.set(sx * 0.6, 2.2, 0.26); g.add(panel); }
@@ -2158,7 +2158,7 @@ function setHover(o) {
   if (opts.onHover) opts.onHover(o ? pub(o.userData) : null);
   needs = true;
 }
-const pub = ud => { const o = {}; for (const k of ['kind', 'game', 'slot', 'code', 'stakes', 'host', 'label', 'i', 'hi', 'num', 'taken', 'lvl', 'boA', 'term']) if (ud[k] !== undefined) o[k] = ud[k]; if (ud.seats) o.nseat = ud.seats.length; return o; };
+const pub = ud => { const o = {}; for (const k of ['kind', 'game', 'slot', 'code', 'stakes', 'host', 'label', 'i', 'hi', 'num', 'taken', 'lvl', 'boA', 'term', 'portal']) if (ud[k] !== undefined) o[k] = ud[k]; if (ud.seats) o.nseat = ud.seats.length; return o; };
 // where your character stands to use something, and the path there (along the aisles so it doesn't walk through tables)
 function standPoint(o) {
   const ud = o.userData, p = new THREE.Vector3(); o.getWorldPosition(p);

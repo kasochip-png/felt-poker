@@ -712,6 +712,20 @@ function promenade5() {
 }
 
 // ---------- wayfinding signs hanging over the racetrack ----------
+// ---------- Rarefy portal (Dec 18): a glowing doorway that opens Rarefy (Kason's trivia game); Rarefy has one back ----------
+// It reuses the 'classic' door kind (walk-up, travel, no collision box) with ud.portal set; casino-ui.js sends you to RAREFY_URL.
+function rarefyPortal5(x, z) {
+  doorway(scene, x, z, { kind: 'classic', portal: 'rarefy', label: 'Rarefy' }, 'RAREFY', 'Trivia party game · step through', '#c39bff', 'portal');
+  const tex = canvasTex(256, 256, (g, w, h) => {
+    const r = g.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w / 2); r.addColorStop(0, 'rgba(255,255,255,.95)'); r.addColorStop(0.18, 'rgba(190,150,255,.9)'); r.addColorStop(0.6, 'rgba(90,60,220,.75)'); r.addColorStop(0.92, 'rgba(40,200,230,.55)'); r.addColorStop(1, 'rgba(40,200,230,0)');
+    g.fillStyle = r; g.fillRect(0, 0, w, h);
+    g.translate(w / 2, h / 2); g.lineWidth = 5; for (let k = 0; k < 5; k++) { g.strokeStyle = `rgba(255,255,255,${0.16 + k * 0.04})`; g.beginPath(); for (let a = 0; a < 7; a += 0.08) { const rr = 6 + a * 16; g.lineTo(Math.cos(a + k * 1.256) * rr, Math.sin(a + k * 1.256) * rr); } g.stroke(); }
+  });
+  const disc = new THREE.Mesh(new THREE.CircleGeometry(1.15, 48), new THREE.MeshBasicMaterial({ map: tex, transparent: true, toneMapped: false, depthWrite: false }));
+  const hold = new THREE.Group(); hold.position.set(x, 2.05, z + 0.38); hold.scale.y = 1.5; hold.add(disc); scene.add(hold);   // stretch the parent so the swirl spins inside an oval
+  anim.push(t => { disc.rotation.z = -t * 0.0009; disc.material.opacity = 0.82 + 0.18 * Math.sin(t * 0.0026); });
+}
+
 function signs5() {
   const wood = M.wood, CH = ceilH();
   // the only hanging board left: the bridge fascia sign pointing upstairs
@@ -792,6 +806,7 @@ function build5() {
   if (typeof ngFloor5 === 'function') ngFloor5();   // new games corners (src/games3d.js)
   if (typeof chessLounge5 === 'function') chessLounge5();   // chess lounge + Give Me Money Please board (src/chess3d.js)
   doorway(scene, CLASSIC_X, BACK_Z, { kind: 'classic' }, 'CLASSIC FELT', 'Casual · free chips · room codes', '#4fe08a', 'classic');
+  rarefyPortal5(CLASSIC_X + 4.2, BACK_Z);   // Dec 18: portal to Rarefy, Kason's trivia game, beside the Classic FELT door
   // spotlights: pools of warm light over the pits, the poker room, the slots and the doors
   if (!lite) for (const [x, z, ang, pw] of [[-12.2, -4.5, 0.6, 700], [12.2, -4.5, 0.6, 700], [-30.2, -14, 0.75, 900], [30.5, -14, 0.75, 700], [0, 11, 0.45, 700], [0, -21.2, 0.6, 500], [SHOP_X, 15.5, 0.4, 260], [40, 16, 0.45, 260]]) {
     const sp = new THREE.SpotLight(T.pool, pw * 0.55, 0, ang, 0.6, 2); sp.position.set(x, ceilH() - 0.4, z + 1.5); sp.target.position.set(x, 0, z); scene.add(sp, sp.target);
