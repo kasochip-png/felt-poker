@@ -44,7 +44,7 @@
 #chUI .chplates{position:absolute;left:max(12px,env(safe-area-inset-left));right:360px;top:64px;bottom:max(12px,env(safe-area-inset-bottom));display:flex;flex-direction:column;justify-content:space-between;align-items:center;pointer-events:none}
 #chUI .chplates>*{pointer-events:auto}
 #chUI.v-flat .chplates{justify-content:center;gap:10px;background:radial-gradient(ellipse at center,rgba(6,9,16,.82),rgba(6,9,16,.55));border-radius:18px}
-#chUI .chplate{display:flex;align-items:center;gap:10px;min-width:min(520px,92vw);max-width:94vw;padding:8px 12px;border-radius:14px;background:rgba(12,16,28,.86);border:1px solid rgba(255,255,255,.1)}
+#chUI .chplate{display:flex;align-items:center;gap:10px;min-width:min(520px,100%);max-width:100%;padding:8px 12px;border-radius:14px;background:rgba(12,16,28,.86);border:1px solid rgba(255,255,255,.1)}
 #chUI .chplate.turn{border-color:#e8cd85;box-shadow:0 0 0 1px #e8cd8566}
 #chUI .chav{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;font:800 16px Inter,sans-serif;flex:none}
 #chUI .chav.cw{background:#efe9da;color:#141a28}#chUI .chav.cb{background:#141a28;color:#efe9da;border:1px solid #555}

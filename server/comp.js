@@ -728,11 +728,12 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   const WAGER = { 'comp.slot': 1, 'comp.roulette': 1, 'comp.buyin': 1, 'comp.topup': 1, 'comp.quick': 1, 'comp.create': 1, 'comp.pulltab': 1,
     'comp.war': 'deal', 'comp.reddog': 'deal', 'comp.tcp': 'deal', 'comp.lir': 'deal', 'comp.uth': 'deal', 'comp.paigow': 'deal', 'comp.craps': 'bets',
     'g.baccarat': 1, 'g.sicbo': 1, 'g.keno': 1, 'g.plinko': 1, 'g.scratch': 1, 'g.vslot': 1, 'g.buyspins': 1, 'g.six': 1, 'g.race.bet': 1, 'g.crash.bet': 1,
-    'g.vpoker': 'deal', 'g.hilo': 'start' };
+    'g.vpoker': 'deal', 'g.hilo': 'start', 'chess.ready': 'chess', 'chess.specBet': 1, 'chess.rematch': 'chess' };
   function isWager(ev, m) {
     const w = WAGER[ev]; if (!w) return false;
     m = m || {}; if (m.peek || m.act === 'peek') return false;
     if (w === 'bets') return Object.values(m.bets || {}).some(v => +v > 0);
+    if (w === 'chess') return LOUNGE.wagerOf(m.boardId) > 0;   // locking in only counts when the board has a chip wager
     if (typeof w === 'string') return String(m.act || (ev === 'comp.war' ? 'deal' : '')) === w;
     return true;
   }

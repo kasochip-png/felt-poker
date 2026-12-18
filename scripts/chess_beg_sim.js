@@ -234,6 +234,18 @@ async function server(URL0, matches) {
   ok((await X.call('beg.react', { cardId: cu.id, emoji: 'laugh' })).ok && (await X.call('beg.react', { cardId: cu.id, emoji: 'laugh' })).error, 'one laugh per card');
   ok(list.hearts.length > 0, 'Big Hearts plaque has givers');
   say('Give Me Money: sanitising, cooldown, self-tip, bad amounts, 40 racing tips, goal stamp, conservation, reactions');
+  // daily loss limit covers chess side bets (and locking in a wagered board)
+  { const Z = specs[23]; await Z.call('comp.limit', { set: 100 });
+    const cz = (await Z.call('beg.list')).cards.find(c => c.name !== Z.name && !c.funded);
+    if (cz) await Z.call('beg.tip', { cardId: cz.id, amount: 100 });
+    const r = await Z.call('chess.specBet', { boardId: 1, side: 'w', amount: 10 });
+    ok(r.limit === true, 'a player past their daily loss limit can’t place a chess side bet (' + (r.error || 'no error') + ')');
+    const r2 = await Z.call('chess.sit', { boardId: 1 }); ok(!r2.limit, 'sitting down is not a wager'); if (r2.ok) await Z.call('chess.leave', { boardId: 1 }); }
+  // one account, two boards, same instant: only one seat
+  { const Y = specs[24]; const rs = await Promise.all([2, 3, 4].map(id => Y.call('chess.sit', { boardId: id })));
+    ok(rs.filter(r => r.ok).length <= 1, 'simultaneous sits on several boards seat the account once (' + rs.map(r => r.ok ? 'ok' : r.error).join(' / ') + ')');
+    for (const id of [2, 3, 4]) await Y.call('chess.leave', { boardId: id }); }
+  say('loss limit covers side bets; no double seats');
   const tEnd = await total(); ok(tEnd === t0, 'final conservation ' + t0 + ' -> ' + tEnd);
   for (const s of all) s.close();
 }

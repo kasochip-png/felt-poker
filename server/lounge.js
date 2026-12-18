@@ -76,11 +76,11 @@ module.exports = function lounge({ io, store, withP, sameDevice, isAdmin, addXP,
   function journal() {
     clearTimeout(journalT);
     journalT = setTimeout(() => {
-      const J = {}; for (const bd of boards) { const e = []; if (bd.stakes) for (const c of ['w', 'b']) if (bd.stakes[c]) e.push([bd.stakes[c].pid, bd.stakes[c].amt]); for (const s of bd.spec) e.push([s.pid, s.amount]); if (e.length) J[bd.id] = e; }
+      const J = {}; for (const bd of boards) { const e = []; if (bd.stakes) for (const c of ['w', 'b']) if (bd.stakes[c]) e.push([bd.stakes[c].pid, bd.stakes[c].amt]); for (const s of bd.spec) e.push([s.pid, s.amount]); for (const o of bd.owed || []) e.push([o[0], o[1]]); if (e.length) J[bd.id] = e; }
       store.kvSet('lounge.escrow', J).catch(e => console.error('lounge journal', e));
     }, 50);
   }
-  async function journalNow() { clearTimeout(journalT); const J = {}; for (const bd of boards) { const e = []; if (bd.stakes) for (const c of ['w', 'b']) if (bd.stakes[c]) e.push([bd.stakes[c].pid, bd.stakes[c].amt]); for (const s of bd.spec) e.push([s.pid, s.amount]); if (e.length) J[bd.id] = e; } await store.kvSet('lounge.escrow', J); }
+  async function journalNow() { clearTimeout(journalT); const J = {}; for (const bd of boards) { const e = []; if (bd.stakes) for (const c of ['w', 'b']) if (bd.stakes[c]) e.push([bd.stakes[c].pid, bd.stakes[c].amt]); for (const s of bd.spec) e.push([s.pid, s.amount]); for (const o of bd.owed || []) e.push([o[0], o[1]]); if (e.length) J[bd.id] = e; } await store.kvSet('lounge.escrow', J); }
   const booted = (async () => {
     await ready;
     const J = (await store.kvGet('lounge.escrow')) || {};
@@ -119,11 +119,13 @@ module.exports = function lounge({ io, store, withP, sameDevice, isAdmin, addXP,
       if (sd && sd.strong) { bd.ready = { w: false, b: false }; return 'Wagered games need two different devices. Play this one for free.'; }
       const day = dayNo(Date.now()), key = [W.pid, B.pid].sort().join('|'), used = (pairDay.d === day ? pairDay.m.get(key) : 0) || 0;
       if (used + amt > CFG.CHESS_DAILY_SAME_PAIR_CAP) { bd.ready = { w: false, b: false }; return 'You two have wagered ' + fmt(used) + ' today. The daily limit for the same two players is ' + fmt(CFG.CHESS_DAILY_SAME_PAIR_CAP) + '.'; }
-      const a = await withP(W.pid, () => store.add(W.pid, -amt));
-      if (a == null) { bd.ready = { w: false, b: false }; return W.name + ' doesn’t have enough chips.'; }
-      const b = await withP(B.pid, () => store.add(B.pid, -amt));
-      if (b == null) { const back = await withP(W.pid, () => store.add(W.pid, amt)); toPid(W.pid, 'comp.bank', { bank: back }); bd.ready = { w: false, b: false }; return B.name + ' doesn’t have enough chips.'; }
+      // reserve the pair's allowance now (no await between the check and this), give it back if the start fails
       if (pairDay.d !== day) { pairDay.d = day; pairDay.m = new Map(); } pairDay.m.set(key, used + amt);
+      const unreserve = () => { if (pairDay.d === day) pairDay.m.set(key, Math.max(0, (pairDay.m.get(key) || 0) - amt)); };
+      const a = await withP(W.pid, () => store.add(W.pid, -amt));
+      if (a == null) { unreserve(); bd.ready = { w: false, b: false }; return W.name + ' doesn’t have enough chips.'; }
+      const b = await withP(B.pid, () => store.add(B.pid, -amt));
+      if (b == null) { unreserve(); const back = await withP(W.pid, () => store.add(W.pid, amt)); toPid(W.pid, 'comp.bank', { bank: back }); bd.ready = { w: false, b: false }; return B.name + ' doesn’t have enough chips.'; }
       bd.stakes = { w: { pid: W.pid, amt }, b: { pid: B.pid, amt } }; bd.pot = amt * 2;
       toPid(W.pid, 'comp.bank', { bank: a }); toPid(B.pid, 'comp.bank', { bank: b });
       await journalNow();
@@ -136,7 +138,8 @@ module.exports = function lounge({ io, store, withP, sameDevice, isAdmin, addXP,
     botTurn(bd);
     return null;
   }
-  const pairDay = { d: -1, m: new Map() };
+  const pairDay = { d: -1, m: new Map() }, sitting = new Map(), recvPend = new Map();
+  const unpend = (pid, n) => { const v = (recvPend.get(pid) || 0) - n; if (v > 0) recvPend.set(pid, v); else recvPend.delete(pid); };
 
   // ---- the one and only payout. result: 'w' | 'b' | 'd' | 'refund' ----
   async function settle(bd, result, reason) {
@@ -144,19 +147,24 @@ module.exports = function lounge({ io, store, withP, sameDevice, isAdmin, addXP,
     bd.settled = true; bd.phase = 'over'; clearTimeout(bd.botT);
     const t = Date.now(), W = bd.seats.w, B = bd.seats.b, st = bd.stakes, amt = st ? st.w.amt : 0, xfer = { w: 0, b: 0 };
     if (bd.clock) { const c = clockNow(bd, t); bd.clock = { w: c.w, b: c.b, run: null }; }
-    // players
-    if (st) {
-      const pay = result === 'w' ? { w: bd.pot, b: 0 } : result === 'b' ? { w: 0, b: bd.pot } : { w: amt, b: amt };
-      for (const c of ['w', 'b']) { xfer[c] = pay[c] - amt; if (pay[c]) { const bank = await withP(st[c].pid, () => store.add(st[c].pid, pay[c])); toPid(st[c].pid, 'comp.bank', { bank }); } }
-    }
-    bd.stakes = null;
-    // spectators
+    // work out every payout first, then journal exactly those (replacing the stakes) before any chips move:
+    // a restart mid-payout pays what's still owed, never the old stakes on top of what was already paid
+    const pay = st ? (result === 'w' ? { w: bd.pot, b: 0 } : result === 'b' ? { w: 0, b: bd.pot } : { w: amt, b: amt }) : null;
     const tickets = bd.spec; bd.spec = [];
     const out = CH.poolPay(tickets, result === 'refund' ? 'refund' : result);
     const won = result !== 'refund' && tickets.some(x => x.side === result);
+    const owed = [];
+    if (st) for (const c of ['w', 'b']) { xfer[c] = pay[c] - amt; if (pay[c]) owed.push([st[c].pid, pay[c]]); }
+    tickets.forEach((s, i) => { if (out[i]) owed.push([s.pid, out[i]]); });
+    bd.stakes = null; bd.owed = owed;
+    await journalNow();
+    const paid = async (pid, n) => { const bank = await withP(pid, () => store.add(pid, n)); const k = bd.owed.findIndex(e => e[0] === pid && e[1] === n); if (k >= 0) bd.owed.splice(k, 1); journal(); return bank; };
+    // players
+    if (st) for (const c of ['w', 'b']) if (pay[c]) { const bank = await paid(st[c].pid, pay[c]); toPid(st[c].pid, 'comp.bank', { bank }); }
+    // spectators
     for (let i = 0; i < tickets.length; i++) {
       const s = tickets[i], p = out[i]; if (!p) { toPid(s.pid, 'chess.note', { text: 'Your side bet on board ' + bd.id + ' lost. Better luck next match!' }); continue; }
-      const bank = await withP(s.pid, () => store.add(s.pid, p));
+      const bank = await paid(s.pid, p);
       toPid(s.pid, 'comp.bank', { bank, note: won ? (p > s.amount ? 'Side bet won: +' + fmt(p - s.amount) + ' chips on board ' + bd.id + '!' : 'Side bet paid back ' + fmt(p) + ' chips.') : 'Nobody picked that result, so your ' + fmt(s.amount) + ' chips came back.' });
     }
     await journalNow();
@@ -310,7 +318,7 @@ module.exports = function lounge({ io, store, withP, sameDevice, isAdmin, addXP,
     socket.on('chess.sit', signed(async (m, cb, pid) => {
       const bd = boardOf(m); if (!bd) return cb({ error: 'No such board.' });
       const r = await bq(bd, async () => {
-        if (boards.some(b => b !== bd && colorOfPid(b, pid))) return { error: 'You’re already sitting at another board.' };
+        if (boards.some(b => b !== bd && colorOfPid(b, pid)) || (sitting.has(pid) && sitting.get(pid) !== bd.id)) return { error: 'You’re already sitting at another board.' };
         if (colorOfPid(bd, pid)) { delete bd.away[pid]; return { ok: true }; }
         if (bd.spec.some(s => s.pid === pid)) return { error: 'You have a side bet on this match, so you can’t play in it.' };
         if (bd.phase === 'active') return { error: 'A match is on. Watch, or wait for the next one.' };
@@ -319,7 +327,8 @@ module.exports = function lounge({ io, store, withP, sameDevice, isAdmin, addXP,
         if (!c) return { error: 'Both seats are taken.' };
         if (bd.phase === 'over') resetToOpen(bd);
         bd.seats[c] = null;   // challenging a bot: the bot gets up
-        const S = await seatOf(pid); if (!S) return { error: 'Sign in first.' };
+        sitting.set(pid, bd.id);   // claimed now (before the await) so a second board can't seat this account at the same time
+        const S = await seatOf(pid).finally(() => sitting.delete(pid)); if (!S) return { error: 'Sign in first.' };
         bd.seats[c] = S; bd.phase = 'setup'; bd.ready = { w: false, b: false }; bd.setup.rev++;
         send(bd); return { ok: true, color: c };
       });
@@ -502,21 +511,25 @@ module.exports = function lounge({ io, store, withP, sameDevice, isAdmin, addXP,
           const gave = st.begGiftDay === day ? (st.begGift || 0) : 0;
           if (!owner && gave + amt > CFG.BEG_DAILY_GIFT_CAP) return 'Daily tip limit reached — come back tomorrow to spread more love!';
           const q = await store.get(c.pid); if (!q) return 'That plea came down.'; const qs = q.stats || {};
-          const got = qs.begRecvDay === day ? (qs.begRecv || 0) : 0;
+          const got = (qs.begRecvDay === day ? (qs.begRecv || 0) : 0) + (recvPend.get(c.pid) || 0);   // tips still landing count too
           let give = amt; if (c.goal) give = Math.min(give, c.goal - c.raised);
           if (!owner) give = Math.min(give, CFG.BEG_DAILY_RECEIVE_CAP - got);
           if (give <= 0) return c.goal && c.raised >= c.goal ? 'That plea is already funded!' : q.name + ' has had all the tips they can take today.';
           if (c.fundedAt || !cards.has(c.id)) return 'That plea is already funded!';
-          const b = await store.add(pid, -give); if (b == null) return 'Not enough chips in your bank.';
-          c.raised += give; c.tips = (c.tips || 0) + 1; if (c.goal && c.raised >= c.goal) c.fundedAt = t;   // claimed synchronously before any await, so two tips can't both overfill it
+          // reserve the goal room and the author's daily room right here, with no await since they were read,
+          // so tips from two different donors at the same moment can't both use the same room
+          c.raised += give; c.tips = (c.tips || 0) + 1; if (c.goal && c.raised >= c.goal) c.fundedAt = t;
+          recvPend.set(c.pid, (recvPend.get(c.pid) || 0) + give);
+          const undo = () => { c.raised -= give; c.tips--; if (c.fundedAt === t) c.fundedAt = 0; unpend(c.pid, give); };
+          const b = await store.add(pid, -give); if (b == null) { undo(); return 'Not enough chips in your bank.'; }
           const b2 = await store.add(c.pid, give);
-          if (b2 == null) { c.raised -= give; c.tips--; if (c.fundedAt === t) c.fundedAt = 0; await store.add(pid, give); return 'That plea came down.'; }
+          if (b2 == null) { undo(); await store.add(pid, give); return 'That plea came down.'; }
           await store.stat(pid, { begGiftDay: day, begGift: gave + give, begGiven: (st.begGiven || 0) + give, begBiggest: Math.max(st.begBiggest || 0, give) });
           return { b, b2, give, donor: p.name };
         });
         if (typeof res === 'string') return { error: res };
         await withP(c.pid, async () => { const q = await store.get(c.pid); const qs = (q && q.stats) || {}; const got = qs.begRecvDay === day ? (qs.begRecv || 0) : 0;
-          await store.stat(c.pid, Object.assign({ begRecvDay: day, begRecv: got + res.give }, c.fundedAt === t ? { begFunded: (qs.begFunded || 0) + 1 } : {})); });
+          await store.stat(c.pid, Object.assign({ begRecvDay: day, begRecv: got + res.give }, c.fundedAt === t ? { begFunded: (qs.begFunded || 0) + 1 } : {})); }).finally(() => unpend(c.pid, res.give));
         if (!c.top || res.give > c.top.n) c.top = { name: res.donor, n: res.give };
         if (week.w !== weekNo(t)) week = { w: weekNo(t), total: 0, given: {} };
         week.total += res.give; const g = week.given[pid] || { name: res.donor, n: 0 }; g.n += res.give; g.name = res.donor; week.given[pid] = g;
@@ -553,5 +566,5 @@ module.exports = function lounge({ io, store, withP, sameDevice, isAdmin, addXP,
 
   // test hooks for the stress suite
   const debug = { boards, cards, settle, pub, escrowTotal: () => boards.reduce((a, b) => a + (b.stakes ? b.stakes.w.amt + b.stakes.b.amt : 0) + b.spec.reduce((x, s) => x + s.amount, 0), 0) };
-  return { attach, booted, debug, where: pid => { for (const bd of boards) { const c = colorOfPid(bd, pid); if (c) { const o = bd.seats[c === 'w' ? 'b' : 'w']; return { board: bd.id, tc: TC(bd.setup.tc).label, vs: o ? o.name : null, phase: bd.phase }; } } return null; } };
+  return { attach, booted, debug, wagerOf: id => { const bd = boards.find(b => b.id === +id); return bd ? (bd.setup.wager | 0) : 0; }, where: pid => { for (const bd of boards) { const c = colorOfPid(bd, pid); if (c) { const o = bd.seats[c === 'w' ? 'b' : 'w']; return { board: bd.id, tc: TC(bd.setup.tc).label, vs: o ? o.name : null, phase: bd.phase }; } } return null; } };
 };
