@@ -13,7 +13,7 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
   const closeAll = async () => { for (let i = 0; i < 4; i++) { const x = await p.$('[data-grand="go"], #cmodal [data-c="close"], .czs [data-cz="back"], .czx'); if (!x) break; await x.click().catch(() => {}); await sleep(600); } };
   const t0 = Date.now();
   await p.goto(URL0 + (URL0.includes('?') ? '&' : '?') + (mode === 'lite' ? 'lite' : 'full'));
-  await p.waitForSelector('#czLoad.gone', { timeout: 90000 });
+  await p.waitForSelector('#czLoad.gone', { timeout: 90000, state: 'attached' });
   const loadMs = Date.now() - t0;
   await closeAll();
   await p.evaluate(() => document.querySelector('[data-cz="signin"]').click()); await sleep(500);

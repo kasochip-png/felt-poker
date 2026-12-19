@@ -381,7 +381,10 @@ function shell5() {
     return new THREE.MeshStandardMaterial(Object.assign({ map: rp(wallTex), roughness: 0.55, metalness: 0.05, emissive: 0x9a6a3c, emissiveIntensity: 0.55, emissiveMap: rp(washT, vy) }, nm ? { normalMap: rp(nm), normalScale: new THREE.Vector2(0.8, 0.8) } : {})); };
   // walls are boxes (not planes) so the camera never sees through them, even pressed right up against one
   const wall = (x, z, lx, lz) => { const b = new THREE.Mesh(new THREE.BoxGeometry(lx, CH, lz), wm(Math.max(lx, lz))); b.position.set(x, CH / 2, z); add(b); };
-  wall(0, Z0 - 0.3, W * 2 + 1.2, 0.6); wall(-W - 0.3, cz, 0.6, D + 1.2);   // (the right wall has the Turf Club window: turfWall5)
+  wall(0, Z0 - 0.3, W * 2 + 1.2, 0.6);
+  if (SKY5.on()) { const d0 = SKY5.door - SKY5.dw / 2, d1 = SKY5.door + SKY5.dw / 2; wall(-W - 0.3, (Z0 - 0.6 + d0) / 2, 0.6, d0 - Z0 + 0.6); wall(-W - 0.3, (d1 + Z1 + 0.6) / 2, 0.6, Z1 + 0.6 - d1);
+    const hd = new THREE.Mesh(new THREE.BoxGeometry(0.6, CH - SKY5.dh, SKY5.dw + 0.2), wm(4)); hd.position.set(-W - 0.3, SKY5.dh + (CH - SKY5.dh) / 2, SKY5.door); add(hd); }
+  else wall(-W - 0.3, cz, 0.6, D + 1.2);   // (the right wall has the Turf Club window: turfWall5)
   wall(-W / 2 - 4, Z1 + 0.3, W - 8, 0.6); wall(W / 2 + 4, Z1 + 0.3, W - 8, 0.6);
   { const hd = new THREE.Mesh(new THREE.BoxGeometry(16, CH - 6.3, 0.6), wm(16)); hd.position.set(0, 6.3 + (CH - 6.3) / 2, Z1 + 0.3); add(hd); }
   entrance5(Z1);
@@ -791,7 +794,9 @@ function river5() {
 
 // ---------- the whole floor ----------
 function build5() {
+  if (SKY5.on()) { PK5.cx = SKY5.cx; PK5.cz = SKY5.cz; PK5.R = 11; PK5.big = true; }
   shell5();
+  if (SKY5.on()) skyTerrace5();
   for (const L of LAYOUT) {
     const info = { kind: 'table', game: L.game, slot: L.slot, label: L.label, num: L.num, hi: !!L.hi, y: L.y || 0, lvl: L.lvl || 0 };
     const o = L.game === 'poker' ? pokerTable(L.x, L.z, Object.assign(info, { label: (L.hi ? 'HIGH LIMIT  ·  ' : 'FELT  ·  ') + L.num })) : L.game === 'blackjack' ? bjTable(L.x, L.z, info) : L.game === 'inbetween' ? ibTable(L.x, L.z, info) : L.game === 'roulette' ? rouletteTable(L.x, L.z, info) : L.game === 'craps' ? crapsTable(L.x, L.z, info) : slotBank(L.x, L.z, 4, info, L.ry || 0);
@@ -2321,7 +2326,7 @@ function grandHall5() {
 }
 // the Card Pit (the big update): the seven quick dealer games, each on its own half-moon table, in two facing rows
 // under one sign, front left of the casino floor. Click a table to play it.
-const CARDPIT5 = { x0: -45, x1: -27, z: 41.2, gap: 6.2, games: [['war', '#7a1e2a', 'CASINO WAR'], ['reddog', '#8a2a1a', 'RED DOG'], ['tcp', '#1e4f7a', 'THREE CARD POKER'], ['lir', '#2a6a3a', 'LET IT RIDE'], ['uth', '#14553f', 'ULTIMATE HOLD\u2019EM'], ['paigow', '#5a2a6a', 'PAI GOW POKER'], ['pulltab', '#8a6a1a', 'PULL TABS']] };
+const CARDPIT5 = { x0: -45, x1: -27, z: 40.4, gap: 6.2, games: [['war', '#7a1e2a', 'CASINO WAR'], ['reddog', '#8a2a1a', 'RED DOG'], ['tcp', '#1e4f7a', 'THREE CARD POKER'], ['lir', '#2a6a3a', 'LET IT RIDE'], ['uth', '#14553f', 'ULTIMATE HOLD\u2019EM'], ['paigow', '#5a2a6a', 'PAI GOW POKER'], ['pulltab', '#8a6a1a', 'PULL TABS']] };
 function cardPit5() {
   try {
     const C = CARDPIT5, { brass } = mat5(), wood = M.wood || new THREE.MeshStandardMaterial({ color: 0x3a2414, roughness: 0.5 });
@@ -2352,6 +2357,37 @@ function cardPit5() {
     for (const sd of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.35), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel('CARD PIT', '#f3d58a', 1024, 154, 'war \u00B7 red dog \u00B7 three card \u00B7 let it ride \u00B7 ultimate \u00B7 pai gow \u00B7 pull tabs') })); m.position.set(cx, 5.2, C.z + sd * 0.03); if (sd < 0) m.rotation.y = Math.PI; add(m); }
     for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 6), M.metal), y0 = 5.85, y1 = ceilH(); p.scale.y = y1 - y0; p.position.set(cx + sx * 3.6, (y0 + y1) / 2, C.z); add(p); }
   } catch (e) { console.warn('card pit', e); }
+}
+/* ---------------- the Sky Run terrace (the big update): an open-air garden terrace off the left wall, through a doorway
+   between the Card Pit and the Exchange. Sky Run moved out here: bigger, taller, and out of everyone's way. ---------------- */
+const SKY5 = { door: 47, dw: 3.4, dh: 4.6, x0: -77, x1: -48.6, z0: 28, z1: 68, cx: -62.5, cz: 48, on: () => G5ON && FRONT_Z > 80 };
+function skyTerrace5() {
+  const S = SKY5, W = WALL_X, { brass } = mat5(), w = S.x1 - S.x0, d = S.z1 - S.z0, cx = (S.x0 + S.x1) / 2, cz = (S.z0 + S.z1) / 2;
+  ANNEX.length = 0;
+  ANNEX.push({ x0: -W - 2.2, x1: -W + 1.2, z0: S.door - S.dw / 2 + 0.45, z1: S.door + S.dw / 2 - 0.45 });   // the doorway
+  ANNEX.push({ x0: S.x0 + 0.7, x1: S.x1 - 0.2, z0: S.z0 + 0.7, z1: S.z1 - 0.7, cam: { x0: S.x0 + 0.4, x1: S.x1 - 0.3, z0: S.z0 + 0.4, z1: S.z1 - 0.4, ceil: 40 } });
+  try {
+    // stone pavers with a brass inlay ring under the course
+    const pav = canvasTex(512, 512, (g, ww, hh) => { g.fillStyle = '#4a4440'; g.fillRect(0, 0, ww, hh); const r = rng5(31); for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { const v = 62 + (r() * 22 | 0); g.fillStyle = 'rgb(' + v + ',' + (v - 4) + ',' + (v - 8) + ')'; g.fillRect(i * 64 + 2, j * 64 + 2, 60, 60); } });
+    pav.wrapS = pav.wrapT = THREE.RepeatWrapping; pav.repeat.set(w / 4, d / 4);
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: pav, roughness: 0.85 })); fl.rotation.x = -Math.PI / 2; fl.position.set(cx, 0.004, cz); fl.receiveShadow = !lite; add(fl);
+    const ring = new THREE.Mesh(new THREE.RingGeometry(13.1, 13.4, 96), new THREE.MeshBasicMaterial({ color: 0xd4a843 })); ring.rotation.x = -Math.PI / 2; ring.position.set(S.cx, 0.012, S.cz); add(ring);
+    // the terrace edge: a stone parapet with a brass rail, lamp posts and planters
+    const stone = new THREE.MeshStandardMaterial({ color: 0x8a8278, roughness: 0.8 });
+    for (const [x, z, lx, lz] of [[cx, S.z0, w, 0.5], [cx, S.z1, w, 0.5], [S.x0, cz, 0.5, d]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(lx, 1.05, lz), stone); b.position.set(x, 0.52, z); add(b); const rl = new THREE.Mesh(new THREE.BoxGeometry(lx + 0.05, 0.08, lz + 0.05), brass); rl.position.set(x, 1.09, z); add(rl); }
+    const lampM = new THREE.MeshBasicMaterial({ color: 0xffe2a8, toneMapped: false });
+    for (let k = 0; k <= 6; k++) for (const [x, z] of [[S.x0 + 0.4, S.z0 + k * d / 6], [S.x0 + k * w / 6, S.z0 + 0.4], [S.x0 + k * w / 6, S.z1 - 0.4]]) { inst('skyLp', () => new THREE.CylinderGeometry(0.06, 0.09, 3.4, 10), M.metal, M4(x, 1.7, z)); inst('skyLb', () => new THREE.SphereGeometry(0.22, 14, 10), lampM, M4(x, 3.5, z), { noShadow: true }); }
+    // string lights from the posts to a mast in the middle of the course
+    const mastH = 22; { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, mastH, 12), brass); m.position.set(S.cx, mastH / 2, S.cz); add(m); solids.push({ x: S.cx, z: S.cz, r: 0.45 }); const top = new THREE.Mesh(new THREE.SphereGeometry(0.5, 20, 14), lampM); top.position.set(S.cx, mastH + 0.3, S.cz); add(top); }
+    for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, ex = S.cx + Math.sin(a) * 14.2, ez = S.cz + Math.cos(a) * 14.2; if (ex > S.x1 - 0.5 || ex < S.x0 + 0.5 || ez < S.z0 + 0.5 || ez > S.z1 - 0.5) continue;
+      for (let q = 1; q < 14; q++) { const u = q / 14, x = S.cx + (ex - S.cx) * u, z = S.cz + (ez - S.cz) * u, y = mastH - (mastH - 3.6) * u - Math.sin(u * Math.PI) * 2.2; inst('skyBulb' + (q % 3), () => new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshBasicMaterial({ color: [0xffd98a, 0xff9a6a, 0x9ad8ff][q % 3], toneMapped: false }), M4(x, y, z), { noShadow: true }); } }
+    // the doorway: a brass frame inside and out, and signs
+    for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.9, S.dh, 0.22), brass); p.position.set(-W - 0.3, S.dh / 2, S.door + sx * (S.dw / 2 + 0.1)); add(p); }
+    const top = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.24, S.dw + 0.4), brass); top.position.set(-W - 0.3, S.dh, S.door); add(top);
+    sign('SKY RUN TERRACE', -W + 0.05, S.dh + 0.9, S.door, '#5fe6d6', 4.4, Math.PI / 2);
+    sign('SKY RUN  \u00B7  OPEN AIR', -W - 0.65, S.dh + 0.9, S.door, '#5fe6d6', 4.4, -Math.PI / 2);
+    const mat = new THREE.Mesh(new THREE.PlaneGeometry(3.2, S.dw), new THREE.MeshStandardMaterial({ color: 0x0f3a36, roughness: 0.9 })); mat.rotation.x = -Math.PI / 2; mat.position.set(-W + 1.2, 0.016, S.door); add(mat);
+  } catch (e) { console.warn('sky terrace', e); }
 }
 function gardens5() {
   try {

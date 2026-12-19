@@ -11,7 +11,7 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
   const p = await (await b.newContext({ viewport: { width: 1400, height: 800 } })).newPage();
   p.on('pageerror', e => { console.log('PAGEERROR', e.message); fails++; });
   const closeAll = async () => { for (let i = 0; i < 4; i++) { const x = await p.$('[data-grand="go"], #cmodal [data-c="close"], .czs [data-cz="back"], .czx'); if (!x) break; await x.click().catch(() => {}); await sleep(700); } };
-  await p.goto(URL0); await p.waitForSelector('#czLoad.gone', { timeout: 90000 }); await sleep(1500); await closeAll();
+  await p.goto(URL0); await p.waitForSelector('#czLoad.gone', { timeout: 90000, state: 'attached' }); await sleep(1500); await closeAll();
   await p.evaluate(() => document.querySelector('[data-cz="signin"]').click()); await sleep(500);
   await p.fill('#cName', 'Skill' + Math.floor(Math.random() * 999)); await p.fill('#cPin', '1234'); await p.click('[data-cz="signup"]');
   await sleep(2500); await closeAll(); await sleep(1500); await closeAll();

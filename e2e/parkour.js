@@ -16,7 +16,7 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
   const pk = () => p.evaluate(() => FELT_CASINO.pk);
   const closeAll = async () => { for (let i = 0; i < 4; i++) { const x = await p.$('[data-grand="go"], #cmodal [data-c="close"], .czs [data-cz="back"], .czx'); if (!x) break; await x.click().catch(() => {}); await sleep(700); } };
   await p.goto(URL0);
-  await p.waitForSelector('#czLoad.gone', { timeout: 60000 });
+  await p.waitForSelector('#czLoad.gone', { timeout: 60000, state: 'attached' });
   await p.waitForSelector('.m-whatsnew', { timeout: 5000 }).catch(() => {});
   await closeAll();
   await p.evaluate(() => document.querySelector('[data-cz="signin"]').click()); await sleep(500);
