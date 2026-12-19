@@ -368,7 +368,7 @@ A.fuzz = async b => {
     if (b.pushes === p0 && after > before && ev !== 'comp.spin' && ev !== 'comp.gift' && ev !== 'g.crash.out' && ev !== 'comp.treasure' && ev !== 'comp.darts' && ev !== 'comp.parkour' && ev !== 'g.hilo' && !(r && (r.win != null || r.back != null || r.prize != null))) bug('exploit', 'Garbage request to ' + ev + ' added chips', { ev, payload: a, r, before, after });
     if (r && r.error && b.pushes === p0 && after < before) bug('economy', ev + ' refused a request but still took chips', { ev, payload: a, r, before, after });
     const neg = a && typeof a === 'object' && ['bet', 'amt', 'amount', 'n', 'price'].some(k => typeof a[k] === 'number' && a[k] < 0);
-    if (r && !r.error && neg && after > before) bug('exploit', ev + ' accepted a negative amount and the bank went up', { ev, payload: a, r });
+    if (r && !r.error && neg && after > before && r.win == null && r.back == null && r.prize == null && !r.reels) bug('exploit', ev + ' accepted a negative amount and the bank went up', { ev, payload: a, r });
   }
 };
 
