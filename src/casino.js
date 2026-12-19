@@ -1917,7 +1917,7 @@ const LAYOUT_OLD = [
   { kind: 'table', game: 'slots', slot: 7, x: 15.6, z: 19.8, ry: -Math.PI / 2, label: 'SLOTS', grand: true },
   { kind: 'table', game: 'slots', slot: 8, x: 16.6, z: 19.8, ry: Math.PI / 2, label: 'SLOTS', grand: true }
 ];
-const STAND = { poker: [0, 3.6], blackjack: [0, 4.2], roulette: [0.4, 3.6], craps: [0, 3.0], inbetween: [0, 3.6], slots: [0, 3.0], wheel: [3.4, 4.4], shop: [0, 3.7], door: [0, 2.6], private: [0, 2.6], classic: [0, 2.6], gifts: [-3.4, 4.8], invite: [-2.3, 0], bar: [0, 6.0], darts: [-6.8, 0], leaders: [-2.6, 0], axe: [0, 5.15], archery: [0, 5.15] };
+const STAND = { poker: [0, 3.6], blackjack: [0, 4.2], roulette: [0.4, 3.6], craps: [0, 3.0], inbetween: [0, 3.6], slots: [0, 3.0], wheel: [3.4, 4.4], shop: [0, 3.7], door: [0, 2.6], private: [0, 2.6], classic: [0, 2.6], gifts: [-3.4, 4.8], invite: [-2.3, 0], bar: [0, 6.0], darts: [-6.8, 0], leaders: [-2.6, 0], axe: [0, 3.4], archery: [0, 3.4] };
 let LAYOUT = LAYOUT_OLD, DOOR_X = [13.2, 16.8, 20.4], CLASSIC_X = -27, SHOP_X = -15.5, BACK_Z = -16.6, WALL_Z = -17, WALL_X = 34, FRONT_Z = 23.5;
 const AISLE = 4.8, BACKWAY = -11.2, WALK_Z = 15.6;
 let tableObjs = {}, me = null, meTag = null, mePos = new THREE.Vector3(0, 0, 18), walk = null, myLook = null, myName = 'You', shopFocus = false;
@@ -2160,6 +2160,21 @@ function setHover(o) {
 }
 const pub = ud => { const o = {}; for (const k of ['kind', 'game', 'slot', 'code', 'stakes', 'host', 'label', 'i', 'hi', 'num', 'taken', 'lvl', 'boA', 'term', 'portal']) if (ud[k] !== undefined) o[k] = ud[k]; if (ud.seats) o.nseat = ud.seats.length; return o; };
 // where your character stands to use something, and the path there (along the aisles so it doesn't walk through tables)
+// quick travel: the usual standing spot, unless it (or the camera 4 m behind it) is boxed in; then try the other three sides
+function goStand(o) {
+  const d0 = standPoint(o); if (!G5ON) return d0;
+  const p = new THREE.Vector3(); o.getWorldPosition(p); const lv = d0.y > 1 ? 1 : 0, ox = d0.x - p.x, oz = d0.z - p.z, L = Math.hypot(ox, oz) || 1;
+  const clear = (x, z) => { const [rx, rz] = resolve(x, z, lv); return Math.hypot(rx - x, rz - z) < 0.02 && x > -WALL_X + 0.8 && x < WALL_X - 0.8 && z > WALL_Z + 0.8 && z < FRONT_Z - 0.6; };
+  const rc = new THREE.Raycaster(), a = new THREE.Vector3(), b = new THREE.Vector3(), mine = o2 => { while (o2) { if (o2 === me || o2 === o) return true; o2 = o2.parent; } return false; };
+  const seen = (x, z, ux, uz) => { // nothing between your head and where the camera will sit, nor right in front of the camera
+    for (const [sd, hy] of [[-0.7, 1.6], [0, 1.6], [0.7, 1.6], [0, 0.9], [-1.2, 2.2], [1.2, 2.2]]) { a.set(x, d0.y + hy, z); b.set(x + ux * 4.1 + uz * sd, d0.y + 3, z + uz * 4.1 - ux * sd); const dir = b.clone().sub(a), len = dir.length() + 1.0; rc.set(a, dir.normalize()); rc.far = len;
+      const hs = []; scene.traverseVisible(q => { if (q.isMesh && !q.isSprite) try { rc.intersectObject(q, false, hs); } catch (e) {} }); const h = hs.find(h => { let q = h.object, v = true; while (q) { if (!q.visible) v = false; q = q.parent; } return v && !h.object.isSprite && !h.object.isPoints && !mine(h.object); }); if (h) return false; }
+    return true; };
+  const cands = []; for (const k of [1, 1.35, 0.8, 1.7]) for (const [cx, cz] of [[ox, oz], [-oz, ox], [oz, -ox], [-ox, -oz]]) cands.push([cx * k, cz * k]);
+  for (const [cx, cz] of cands) { const x = p.x + cx, z = p.z + cz; if (clear(x, z) && seen(x, z, cx / Math.hypot(cx, cz), cz / Math.hypot(cx, cz))) return new THREE.Vector3(x, d0.y, z); }
+  for (const [cx, cz] of cands) { const x = p.x + cx, z = p.z + cz; if (clear(x, z)) return new THREE.Vector3(x, d0.y, z); }
+  return d0;
+}
 function standPoint(o) {
   const ud = o.userData, p = new THREE.Vector3(); o.getWorldPosition(p);
   const k = ud.kind === 'table' ? ud.game : ud.kind, s = ud.stand || STAND[k] || [0, 3];
@@ -2739,7 +2754,7 @@ window.FELT_CASINO = { coinShower, santa: santa5, presentTaken: presentTaken5, g
     const list = F ? picks.filter(p => F(p.userData)) : []; if (!list.length || bd || !me) return false;
     // a live table with people first, then one with a free seat, then the nearest
     const o = list.find(p => p.userData.code && (p.userData.taken || 0) < (p.userData.seats || []).length) || list.slice().sort((a, b) => a.position.distanceTo(mePos) - b.position.distanceTo(mePos))[0];
-    const d = standPoint(o); meY = d.y; d.y = 0; mePos.copy(d); me.position.set(d.x, meY, d.z); unstick();
+    const d = goStand(o); meY = d.y; d.y = 0; mePos.copy(d); me.position.set(d.x, meY, d.z); unstick();
     const w = new THREE.Vector3(); o.getWorldPosition(w); roamYaw = Math.atan2(-(w.x - mePos.x), -(w.z - mePos.z)); walk = null; shadowDirty = 2; needs = true; return true;
   },
   rlFocus, rlSpin: rlSpin3D, chips: tbApi, bjChips: bjChips3D, pkChips: pokerChips3D, pkCards, get pkCardsN() { return PKC.map.size; }, ibChips: ibChips3D, slotFocus, slotSpin: slotSpin3D, slotWin: slotWin3D, slotTheme: slotThemeOf, get slotUds() { return picks.filter(p => p.userData.slot3d && p.userData.game === 'slots').map(p => p.userData); }, get slotOn() { return !!SLF; }, leverScreen() { if (!SLF) return null; const p = SLF.g.userData.slot3d.lever(SLF.i).localToWorld(new THREE.Vector3(0, 0.5, 0)).project(cam), r = R.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; }, crFocus, crChips: crChips3D, get inBoard() { return !!bd && !!bd.table; }, rlBall() { if (!RLW || RLW.spin || RLW.rest.track) return null; const k = ((Math.round(RLW.rest.psi / RLW.step) % 37) + 37) % 37; return RLW_ORDER[k]; }, get rlUd() { const o = picks.find(q => q.userData.game === 'roulette'); return o ? o.userData : null; }, get rlReady() { return !!RLW && G5ON; },
