@@ -2,6 +2,11 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.45 · A brighter Blast Off launch pad (Dec 19, 2026)
+- Kason: the pad looked bad and black. Removed the near-black Blast Off rug from ZONES5 (casino5.js); the launch zone in blastoff3d.js is now light polished concrete with a dark lettering band, two glowing floor rings and four spotlight beams on the rocket.
+- Gantry tower removed (it stood between the seats and the rocket).
+- Test: node e2e/blastoff.js URL?v5=1 OUT.
+
 ## v5.44 · Economy reset (Dec 19, 2026)
 - Boot, once (kv econ_div10_done, backup in kv econ_backup_1219, per-account stats.econ10): every account's bank, Chip Bank vault, stock shares and cost, and craps line bets divided by 10, rounded down; a leftover part-share is paid at the saved stock price. Prices, bets, rewards and limits unchanged.
 - Second step (kv econ_x5_done, backup econ_backup_1219b, per-account stats.econ5): every account that isn't banned gets its current chips x5, so balances end at half of the pre-reset amount; take-backs made in between stay.

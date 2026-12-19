@@ -1261,6 +1261,7 @@ function whatsNewHTML(){
 var CZ_V5 = Date.now() >= Date.parse('2026-12-14T06:00:00Z') || /[?&]v5=1/.test(location.search);
 var CZ_VER = CZ_V5 ? '5.44' : '4.11';
 var CZ_UPDATES = [
+  ['5.45','Dec 19, 2026','A brighter Blast Off launch pad',['The Blast Off pad has a bright polished launch floor with glowing rings and spotlights on the rocket, instead of the dark rug.','The red tower next to the rocket is gone, so nothing blocks your view of the launch from the seats.']],
   ['5.44','Dec 19, 2026','Economy reset and what’s next',['Everyone’s chips are now half of what they were before the break-in on the moderator account (bank, Chip Bank, stocks and craps bets), to rebalance the economy. Your place on the leaderboard stays the same.','The moderator account is locked with a new code, and chips the intruder gave out were taken back where they could be.','FELT is being heavily developed: big things are coming, and it stays free to play.']],
   ['5.43','Dec 18, 2026','Account security',['Everyone was signed out once for safety. Sign back in with your name and code.','Moderator actions are now recorded, and moderator gifts have a limit.']],
   ['5.42','Dec 18, 2026','Cards fix',['Fixed: at some tables your cards and the board could disappear. Cards now always show; the 3D cards on the felt only replace them when they are really on the table.']],

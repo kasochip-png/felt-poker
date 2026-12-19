@@ -5150,8 +5150,7 @@ function xmasDecor5() {
 const ZONES5 = [
   [-19.4, -9.6, 7.4, 20.6, '#1a2b22', '#c99a52'],   // Chess Lounge (with the Give Me Money board)
   [13.75, 16.9, 2.6, 19.6, '#141b2a', '#c99a52'],   // Money Row, in front of the boards
-  [10.6, 16.9, 27.4, 31.6, '#14261b', '#3ddc84'],   // Race Book terminals by the doors
-  [-21.2, -9.2, 24.0, 34.9, '#1b1410', '#ff7a2e']    // Blast Off and the Megapot bank
+  [10.6, 16.9, 27.4, 31.6, '#14261b', '#3ddc84']    // Race Book terminals by the doors (Blast Off has its own lit launch floor)
 ];
 function zones5() {
   try {
@@ -6194,14 +6193,23 @@ function blastOff5() {
   const root = new THREE.Group(); root.position.set(X, 0, Z); add(root);
   // launch zone on the floor: dark concrete, a hazard ring and the name around the edge
   const zone = new THREE.Mesh(new THREE.CircleGeometry(5.4, 72), new THREE.MeshStandardMaterial({ roughness: 0.75, metalness: 0.1, map: canvasTex(1024, 1024, (g, w) => {
-    const cx = w / 2; g.fillStyle = '#15171d'; g.fillRect(0, 0, w, w);
-    for (let i = 0; i < 9000; i++) { g.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '0,0,0' : '255,255,255') + ',' + Math.random() * 0.05 + ')'; g.fillRect(Math.random() * w, Math.random() * w, 2, 2); }
+    const cx = w / 2, bg = g.createRadialGradient(cx, cx, w * 0.08, cx, cx, w * 0.5); bg.addColorStop(0, '#d9dde4'); bg.addColorStop(0.7, '#a9b0bc'); bg.addColorStop(1, '#7d8594'); g.fillStyle = bg; g.fillRect(0, 0, w, w);
+    for (let i = 0; i < 9000; i++) { g.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '0,0,0' : '255,255,255') + ',' + Math.random() * 0.06 + ')'; g.fillRect(Math.random() * w, Math.random() * w, 2, 2); }
+    g.strokeStyle = 'rgba(40,46,58,.25)'; g.lineWidth = 2; for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; g.beginPath(); g.moveTo(cx + Math.cos(a) * w * 0.2, cx + Math.sin(a) * w * 0.2); g.lineTo(cx + Math.cos(a) * w * 0.47, cx + Math.sin(a) * w * 0.47); g.stroke(); }
+    g.fillStyle = '#1d2230'; g.beginPath(); g.arc(cx, cx, w * 0.445, 0, 7); g.arc(cx, cx, w * 0.375, 0, 7, true); g.fill();
     g.lineWidth = 6; g.strokeStyle = '#ff7a2e'; g.beginPath(); g.arc(cx, cx, w * 0.485, 0, 7); g.stroke(); g.strokeStyle = 'rgba(255,122,46,.35)'; g.lineWidth = 2; g.beginPath(); g.arc(cx, cx, w * 0.455, 0, 7); g.stroke();
     for (let i = 0; i < 48; i++) { g.save(); g.translate(cx, cx); g.rotate(i / 48 * Math.PI * 2); g.fillStyle = i % 2 ? '#111' : '#f2c21b'; g.fillRect(-20, w * 0.31, 40, 26); g.restore(); }
-    g.fillStyle = '#ffd2a8'; g.font = '900 46px Inter, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#ffb36b'; g.font = '900 46px Inter, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
     const word = 'BLAST OFF  ·  CASH OUT BEFORE IT BLOWS  ·  '; for (let i = 0; i < word.length; i++) { g.save(); g.translate(cx, cx); g.rotate(i / word.length * Math.PI * 2); g.fillText(word[i], 0, -w * 0.41); g.restore(); }
   }) }));
-  zone.rotation.x = -Math.PI / 2; zone.position.y = 0.012; zone.renderOrder = 1; zone.receiveShadow = !lite; root.add(zone);
+  zone.rotation.x = -Math.PI / 2; zone.position.y = 0.022; zone.renderOrder = 2; zone.receiveShadow = !lite; root.add(zone);
+  // glowing rings set into the floor, and light beams sweeping up the rocket from the edge of the pad
+  const glowRing = (r, c, th) => { const m = new THREE.Mesh(new THREE.RingGeometry(r - th, r, 96), new THREE.MeshBasicMaterial({ color: c, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.position.y = 0.03; root.add(m); return m; };
+  const ringA = glowRing(5.45, 0xff7a2e, 0.09), ringB = glowRing(2.05, 0x4fd8ff, 0.06);
+  const beamM = new THREE.MeshBasicMaterial({ color: 0xffd9a8, transparent: true, opacity: 0.08, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }), beams = [];
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, bm = new THREE.Mesh(new THREE.ConeGeometry(0.9, 7, 20, 1, true), beamM); bm.geometry.translate(0, -3.5, 0); const piv = new THREE.Group(); piv.position.set(Math.cos(a) * 1.75, 6.6, Math.sin(a) * 1.75); piv.add(bm); piv.lookAt(X, 0, Z); root.add(piv); beams.push(piv);
+    const can = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.16, 0.22, 16), new THREE.MeshStandardMaterial({ color: 0x1b1e24, metalness: 0.7, roughness: 0.4 })); can.position.set(Math.cos(a) * 1.5, PADY + 0.11, Math.sin(a) * 1.5); root.add(can);
+    const lens = new THREE.Mesh(new THREE.CircleGeometry(0.11, 16), new THREE.MeshBasicMaterial({ color: 0xfff1d0, toneMapped: false })); lens.rotation.x = -Math.PI / 2; lens.position.set(can.position.x, PADY + 0.225, can.position.z); root.add(lens); }
   // the pad: a stepped concrete plinth with a steel deck, the flame trench, hold-down clamps and a gantry tower
   const conc = new THREE.MeshStandardMaterial({ color: 0x484c55, roughness: 0.85 }), steel = new THREE.MeshStandardMaterial({ color: 0x5c626c, metalness: 0.9, roughness: 0.35 });
   const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.75, 0.3, 48), conc); ped.position.y = 0.15; root.add(ped);
@@ -6214,17 +6222,6 @@ function blastOff5() {
   const clamps = [];
   for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, cl = new THREE.Group(); cl.position.set(Math.cos(a) * 0.75, PADY, Math.sin(a) * 0.75); cl.rotation.y = -a; root.add(cl);
     const arm = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 0.16), steel); arm.position.x = -0.12; arm.position.y = 0.08; cl.add(arm); clamps.push(cl); }
-  // gantry tower out on the open side of the ring, with a swing arm to the rocket and a blinking beacon
-  const GA = Math.PI / 2, gx = Math.cos(GA) * 1.85, gz = Math.sin(GA) * 1.85, gH = 4.6, tower = new THREE.Group(); tower.position.set(gx, 0, gz); tower.rotation.y = -GA; root.add(tower);
-  const red = new THREE.MeshStandardMaterial({ color: 0xb82a22, metalness: 0.6, roughness: 0.45 });
-  for (const [px, pz] of [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.07, gH, 0.07), red); p.position.set(px, gH / 2, pz); tower.add(p); }
-  const brace = new THREE.InstancedMesh(new THREE.BoxGeometry(0.04, 0.86, 0.04), red, 40); let nb = 0;
-  for (let k = 0; k < 5; k++) for (let s = 0; s < 4; s++) { const y = 0.5 + k * 0.85, rot = s * Math.PI / 2, m = new THREE.Matrix4().makeRotationY(rot).multiply(new THREE.Matrix4().makeTranslation(0, y, 0.3)).multiply(new THREE.Matrix4().makeRotationZ(0.78)); brace.setMatrixAt(nb++, m); }
-  brace.count = nb; tower.add(brace);
-  const deckT = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.06, 0.8), steel); deckT.position.y = gH; tower.add(deckT);
-  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8), new THREE.MeshBasicMaterial({ color: 0xff2a1a, toneMapped: false })); beacon.position.y = gH + 0.15; tower.add(beacon);
-  const swing = new THREE.Group(); swing.position.set(-0.3, 2.75, 0); tower.add(swing);
-  const sarm = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.12, 0.14), steel); sarm.position.x = -0.67; swing.add(sarm);
   // the rocket
   const R0 = boRocket(), rk = R0.rk; rk.position.set(0, REST, 0); root.add(rk); shadowy(rk);
   const clip = new THREE.Plane(new THREE.Vector3(0, -1, 0), HATCH);
@@ -6275,7 +6272,7 @@ function blastOff5() {
   const sb = sg.clone(); sb.rotation.y = Math.PI; sb.position.z -= 0.02; add(sb);
   for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 6), M.metal), y0 = 4.9, y1 = typeof ceilH === 'function' ? ceilH() : 15; p.scale.y = y1 - y0; p.position.set(X + sx * 2.1, (y0 + y1) / 2, Z - 5.76); add(p); }
   // you can't walk through the pad or the tower
-  solids.push({ x: X, z: Z, r: 1.85 }); solids.push({ x: X + gx, z: Z + gz, r: 0.55 });
+  solids.push({ x: X, z: Z, r: 1.85 });
 
   const M4b = new THREE.Matrix4(), Qb = new THREE.Quaternion(), Sb = new THREE.Vector3(), Pb = new THREE.Vector3(), Eb = new THREE.Euler();
   const puff = (x, y, z, vx, vy, vz, life, s0) => { if (BO.smoke.length >= NS) BO.smoke.shift(); BO.smoke.push({ x, y, z, vx, vy, vz, age: 0, life, s0 }); };
@@ -6317,8 +6314,7 @@ function blastOff5() {
     rk.position.set((Math.random() - 0.5) * shake, y, (Math.random() - 0.5) * shake);
     R0.fire.visible = fireOn > 0.02 && rk.visible; if (R0.fire.visible) { const f = fireOn * (0.85 + Math.random() * 0.3); R0.fire.scale.set(0.8 + fireOn * 0.3, f, 0.8 + fireOn * 0.3); }
     clamps.forEach(cl => { cl.rotation.z += ((armOpen ? -1.1 : 0) - cl.rotation.z) * 0.12; });
-    swing.rotation.y += ((armOpen ? 1.4 : 0) - swing.rotation.y) * 0.06;
-    beacon.visible = Math.floor(t / 500) % 2 === 0;
+    { const pulse = 0.5 + 0.5 * Math.sin(t / 260); ringB.material.color.setRGB(0.31 + pulse * 0.3, 0.85, 1); beamM.opacity = st && st.phase === 'run' ? 0.12 : 0.07; }
     // smoke
     let n = 0;
     for (let i = BO.smoke.length - 1; i >= 0; i--) { const p = BO.smoke[i]; p.age += dt * 1000; if (p.age > p.life) { BO.smoke.splice(i, 1); continue; } }
