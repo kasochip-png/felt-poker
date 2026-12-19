@@ -370,7 +370,7 @@ function shell5() {
   // brass wayfinding inlays around the medallion, readable from where you arrive (Dec 17 spec: floor medallions with arrows)
   { const inlay = (txt, x, z, w) => { const t = canvasTex(1024, 160, (g, W, H) => { g.clearRect(0, 0, W, H); g.font = '800 80px Cinzel, Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 6; g.strokeStyle = '#3a240a'; g.strokeText(txt, W / 2, H / 2); g.fillStyle = '#9c6a22'; g.fillText(txt, W / 2, H / 2); });
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 160 / 1024), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, opacity: 1, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.034, z); add(m); };
-    inlay('\u25B2  WHEEL \u00B7 POKER \u00B7 BAR', 0, FRONT_Z - 10.8, 5.6);
+    inlay('\u25B2  CHIP BANK \u00B7 CASINO FLOOR', 0, FRONT_Z - 10.8, 5.6);
     inlay('\u25C0  BLAST OFF \u00B7 TABLE GAMES', -4.3, FRONT_Z - 7.8, 4.6);
     inlay('HORSE RACES \u00B7 SLOTS  \u25B6', 4.3, FRONT_Z - 7.8, 4.4); }
   // walls: walnut panels with a dark base; the front wall has the glass doors
@@ -541,7 +541,7 @@ let snow5 = null;
 function conservatory5() {
   const { brass } = mat5(), CH = ceilH();
   // skylight: a night sky through glass panes, held by brass ribs
-  const x0 = -48, x1 = -24.5, z0 = 6.5, z1 = FRONT_Z + 0.6, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
+  const x0 = -48, x1 = -24.5, z0 = 6.5, z1 = 48, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
   const sky = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), new THREE.MeshBasicMaterial({ color: 0x0b1530, toneMapped: false, fog: false, map: canvasTex(512, 512, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w * 0.7); gr.addColorStop(0, '#1d2f5a'); gr.addColorStop(1, '#070b18'); g.fillStyle = gr; g.fillRect(0, 0, w, h); for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * 0.8})`; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); } }) }));
   sky.rotation.x = Math.PI / 2; sky.position.set(cx, CH + 3.4, cz); sky.userData.ceil = true; add(sky);
   for (let x = x0 + 2.35; x < x1; x += 2.35) inst('skyRib', () => new THREE.BoxGeometry(1, 1, 1), brass, M4(x, CH + 3.2, cz, 0, 0, 0, 0.08, 0.12, z1 - z0), { noShadow: true, ceil: true });
@@ -801,7 +801,7 @@ function build5() {
   waterWall(); pokerRoom5(); bar5(BAR5.x, BAR5.z); conservatory5(); darts5(); lounge5(); mezz5(); highLimit5(); chillRooms5(); range5('axe'); range5('archery'); overlook5(); decor5(); promenade5(); signs5(); parkour5(); pitBoss5(); turfWall5(); track5(); vipOverlook5();;
   cashier(36, 31.5); inviteKiosk(8.5, 30); boutique(SHOP_X, 15.5);
   pitPodium(0, -21.2);
-  xmasDecor5(); zones5(); gardens5();
+  xmasDecor5(); zones5(); gardens5(); grandHall5();
   // jumbo5(0, -18.5);   // 5.35: retired; it competed with the Blast Off board straight ahead of the doors
   if (typeof ngFloor5 === 'function') ngFloor5();   // new games corners (src/games3d.js)
   if (typeof chessLounge5 === 'function') chessLounge5();   // chess lounge + Give Me Money Please board (src/chess3d.js)
@@ -814,7 +814,7 @@ function build5() {
   gfxPost5();   // graphics pass: coffered ceiling, light shafts
 }
 function setBounds5(on) {
-  if (on) { WALL_X = 48; WALL_Z = -40; FRONT_Z = 47.4; BACK_Z = -39.6; DOOR_X = [17, 20.6, 24.2]; CLASSIC_X = -34; SHOP_X = 30; LAYOUT = LAYOUT5; STAND.gifts = [7.2, -0.5]; }
+  if (on) { WALL_X = 48; WALL_Z = -40; FRONT_Z = 89.4; BACK_Z = -39.6; DOOR_X = [17, 20.6, 24.2]; CLASSIC_X = -34; SHOP_X = 30; LAYOUT = LAYOUT5; STAND.gifts = [7.2, -0.5]; }
   else { WALL_X = 34; WALL_Z = -17; FRONT_Z = 23.5; BACK_Z = -16.6; DOOR_X = [13.2, 16.8, 20.4]; CLASSIC_X = -27; SHOP_X = -15.5; LAYOUT = LAYOUT_OLD; STAND.gifts = [-3.4, 4.8]; }
 }
 
@@ -2129,6 +2129,7 @@ function navReach5() {
     const q = st ? [st[1] * N.nx + st[0]] : []; if (st) seen[q[0]] = 1;
     while (q.length) { const c = q.pop(); n++; const ci = c % N.nx, cj = (c / N.nx) | 0; for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ii = ci + a, jj = cj + b; if (ii < 0 || jj < 0 || ii >= N.nx || jj >= N.nz) continue; const k = jj * N.nx + ii; if (N.free[k] && !seen[k]) { seen[k] = 1; q.push(k); } } }
     const isl = []; for (let k = 0; k < N.free.length; k++) if (N.free[k]) { tot++; if (!seen[k]) isl.push([+(N.x0 + (k % N.nx + 0.5) * N.cs).toFixed(1), +(N.z0 + (((k / N.nx) | 0) + 0.5) * N.cs).toFixed(1)]); }
+    if (!lv) window.__navCut = isl;
     out[lv ? 'up' : 'floor'] = { free: tot, reach: n, cut: isl.length, sample: isl.slice(0, 8) };
   }
   NAV1 = null; NAV = null; return out;
@@ -2200,7 +2201,6 @@ function xmasDecor5() {
 // ---------- zones (5.37): each feature area sits on its own bordered rug with brass corner posts, so nothing floats loose on the carpet ----------
 const ZONES5 = [
   [-19.4, -9.6, 7.4, 20.6, '#1a2b22', '#c99a52'],   // Chess Lounge (with the Give Me Money board)
-  [13.75, 16.9, 2.6, 19.6, '#141b2a', '#c99a52'],   // Money Row, in front of the boards
   [10.6, 16.9, 27.4, 31.6, '#14261b', '#3ddc84'],   // Race Book terminals by the doors
   [-21.2, -9.2, 24.0, 34.9, '#1b1410', '#ff7a2e']    // Blast Off and the Megapot bank
 ];
@@ -2226,6 +2226,66 @@ function zones5() {
 }
 
 // ---------- the entrance hall (5.40): the floor grew 12 m toward the doors; a botanical garden bed on each side of the marble walk, the way the big Vegas resorts greet you ----------
+/* ---------------- the Grand Promenade (the big update): a new front hall between the doors and the casino floor ----------------
+   You walk in past the gardens to a dancing fountain, with the Chip Bank's columned front straight ahead,
+   the Trading Exchange on the left and the Sportsbook on the right. Aisles either side of the bank lead on to the floor. */
+const PROM5 = { bank: { x: 0, z: 59, w: 26, d: 20, h: 10 }, ex: { x: -36, z: 63, w: 28, d: 24, h: 9.5 }, sb: { x: 35.5, z: 64, w: 30, d: 25, h: 10.5 }, fountain: { x: 0, z: 76.6, r: 3.4 } };
+function grandHall5() {
+  if (typeof bankHall5 !== 'function' || FRONT_Z < 80) return;
+  try {
+    const P = PROM5, { brass } = mat5();
+    exchangeRoom5({ x: P.ex.x, z: P.ex.z, ry: Math.PI / 2, w: P.ex.w, d: P.ex.d, h: P.ex.h, shell: true });
+    sportsRoom5({ x: P.sb.x, z: P.sb.z, ry: -Math.PI / 2, w: P.sb.w, d: P.sb.d, h: P.sb.h, shell: true });
+    bankHall5({ x: P.bank.x, z: P.bank.z, ry: 0, w: P.bank.w, d: P.bank.d, h: P.bank.h, shell: true });
+    const label = (txt, col, w, h, sub) => new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel(txt, col, 1024, Math.round(1024 * h / w), sub) });
+    // a lit marquee over a room's door, on the outside: (x, z) = door centre, ry = which way the door faces
+    const marquee = (x, z, ry, txt, col, sub) => {
+      const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; add(g);
+      const sg = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.7), label(txt, col, 9, 1.7, sub)); sg.position.set(0, 6.1, 0.22); g.add(sg);
+      const fr = new THREE.Mesh(new THREE.BoxGeometry(9.3, 2.0, 0.14), brass); fr.position.set(0, 6.1, 0.12); g.add(fr);
+      for (const sx of [-1, 1]) { const pil = new THREE.Mesh(new THREE.CylinderGeometry(0.26, 0.3, 4.6, 20), brass); pil.position.set(sx * 3.3, 2.3, 0.35); g.add(pil); const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.24, 14, 10), new THREE.MeshBasicMaterial({ color: 0xffe2a8, toneMapped: false })); lamp.position.set(sx * 3.3, 4.85, 0.35); g.add(lamp); }
+      const c = Math.cos(ry), s = Math.sin(ry); for (const sx of [-1, 1]) solids.push({ x: x + sx * 3.3 * c + 0.35 * s, z: z - sx * 3.3 * s + 0.35 * c, r: 0.36 });
+      const rug = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 3.2), new THREE.MeshStandardMaterial({ color: col === '#7fe0a8' ? 0x0f2a1c : 0x10182a, roughness: 0.9 })); rug.rotation.x = -Math.PI / 2; rug.position.set(0, 0.014, 1.8); g.add(rug);
+    };
+    marquee(P.ex.x + P.ex.d / 2, P.ex.z, Math.PI / 2, 'TRADING EXCHANGE', '#7fe0a8', 'stocks  \u00B7  live markets');
+    marquee(P.sb.x - P.sb.d / 2, P.sb.z, -Math.PI / 2, 'SPORTSBOOK', '#8fb8ff', 'every game  \u00B7  live odds');
+    // the Chip Bank: a temple front of tall columns, a pediment and a gold name, facing the doors
+    const B = P.bank, fz = B.z + B.d / 2, marble = new THREE.MeshPhysicalMaterial({ color: 0xece5d6, roughness: 0.3, clearcoat: 0.5 });
+    const colH = 9.2, nC = 8, span = B.w - 1.6;
+    for (let k = 0; k < nC; k++) { if (k === 3 || k === 4) continue; const x = -span / 2 + k * span / (nC - 1);
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.58, colH, 24), marble); shaft.position.set(x, colH / 2 + 0.3, fz + 2.2); add(shadowy(shaft));
+      const base = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.3, 1.5), marble); base.position.set(x, 0.15, fz + 2.2); add(base);
+      const cap = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.35, 1.5), brass); cap.position.set(x, colH + 0.45, fz + 2.2); add(cap);
+      solids.push({ x, z: fz + 2.2, rx: 0.8, rz: 0.8 }); }
+    const ent = new THREE.Mesh(new THREE.BoxGeometry(B.w + 0.8, 1.0, 3.2), marble); ent.position.set(0, colH + 1.1, fz + 1.6); add(ent);
+    const name = new THREE.Mesh(new THREE.PlaneGeometry(14, 1.0), new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, map: canvasTex(1400, 100, (g, W, H) => { g.clearRect(0, 0, W, H); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 74px "Cormorant Garamond", Georgia, serif'; g.shadowColor = '#ffcf6a'; g.shadowBlur = 18; g.fillStyle = '#f6d27a'; g.fillText('F E L T   C H I P   B A N K', W / 2, H / 2 + 4); }) }));
+    name.position.set(0, colH + 1.1, fz + 3.22); add(name);
+    const tri = new THREE.Shape(); tri.moveTo(-(B.w + 0.8) / 2, 0); tri.lineTo((B.w + 0.8) / 2, 0); tri.lineTo(0, 3.0); tri.lineTo(-(B.w + 0.8) / 2, 0);
+    const ped = new THREE.Mesh(new THREE.ExtrudeGeometry(tri, { depth: 3.2, bevelEnabled: false }), marble); ped.position.set(0, colH + 1.6, fz); add(ped);
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.16, 40), brass); disc.rotation.x = Math.PI / 2; disc.position.set(0, colH + 2.6, fz + 3.25); add(disc);
+    const rate = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 1.2), label('YOUR CHIPS GROW HERE', '#f6d27a', 5.4, 1.2, 'deposit  \u00B7  earn interest  \u00B7  withdraw any time')); rate.position.set(0, 5.6, fz + 0.2); add(rate);
+    for (let k = 0; k < 3; k++) { const st = new THREE.Mesh(new THREE.BoxGeometry(B.w + 1.6 - k * 0.8, 0.02, 4.2 - k * 1.1), marble); st.position.set(0, 0.01 + k * 0.012, fz + 2.2); add(st); }
+    // the dancing fountain in front of the bank
+    const F = P.fountain, pool = new THREE.Group(); pool.position.set(F.x, 0, F.z); add(pool);
+    const rim = new THREE.Mesh(new THREE.TorusGeometry(F.r, 0.22, 12, 80), marble); rim.rotation.x = Math.PI / 2; rim.position.y = 0.55; pool.add(rim);
+    const wall = new THREE.Mesh(new THREE.CylinderGeometry(F.r, F.r + 0.1, 0.55, 80, 1, true), marble); wall.position.y = 0.275; pool.add(wall);
+    const water = new THREE.Mesh(new THREE.CircleGeometry(F.r - 0.05, 64), new THREE.MeshPhysicalMaterial({ color: 0x1d5f7a, roughness: 0.05, metalness: 0.1, clearcoat: 1, transparent: true, opacity: 0.85 })); water.rotation.x = -Math.PI / 2; water.position.y = 0.46; pool.add(water);
+    const glowM = new THREE.MeshBasicMaterial({ color: 0x8fe0ff, transparent: true, opacity: 0.25, toneMapped: false }); const glow = new THREE.Mesh(new THREE.CircleGeometry(F.r - 0.2, 48), glowM); glow.rotation.x = -Math.PI / 2; glow.position.y = 0.47; pool.add(glow);
+    const bowl = new THREE.Mesh(new THREE.CylinderGeometry(1.2, 0.3, 0.5, 40), marble); bowl.position.y = 1.6; pool.add(bowl); const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.32, 1.4, 20), marble); stem.position.y = 0.8; pool.add(stem);
+    const NJ = 16, jetM = new THREE.MeshBasicMaterial({ color: 0xd8f4ff, transparent: true, opacity: 0.7, toneMapped: false, depthWrite: false });
+    const jets = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.05, 0.09, 1, 8, 1, true).translate(0, 0.5, 0), jetM, NJ + 1); jets.frustumCulled = false; pool.add(jets);
+    const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(), pos = new THREE.Vector3(), eu = new THREE.Euler();
+    anim.push(t => { const tt = t / 1000; if (!pool.visible) return;
+      for (let k = 0; k < NJ; k++) { const a = k / NJ * Math.PI * 2, wave = 0.5 + 0.5 * Math.sin(tt * 1.6 - k * 0.9 + Math.sin(tt * 0.3) * 3), hgt = 0.6 + 3.4 * wave * wave;
+        pos.set(Math.cos(a) * (F.r - 0.8), 0.46, Math.sin(a) * (F.r - 0.8)); eu.set(Math.sin(a) * 0.18, 0, -Math.cos(a) * 0.18); q.setFromEuler(eu); sc.set(1, hgt, 1); m4.compose(pos, q, sc); jets.setMatrixAt(k, m4); }
+      pos.set(0, 1.85, 0); q.identity(); sc.set(1.6, 2.4 + 1.6 * (0.5 + 0.5 * Math.sin(tt * 0.8)), 1.6); m4.compose(pos, q, sc); jets.setMatrixAt(NJ, m4); jets.instanceMatrix.needsUpdate = true;
+      glowM.opacity = 0.18 + 0.12 * Math.sin(tt * 1.3); });
+    solids.push({ x: F.x, z: F.z, r: F.r + 0.35 });
+    // the promenade floor inlay and the way-finding words
+    const ib = (txt, x, z, w, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 8), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasTex(1024, 128, (g, W, H) => { g.clearRect(0, 0, W, H); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 64px "Cormorant Garamond", Georgia, serif'; g.fillStyle = '#d9b66a'; g.fillText(txt, W / 2, H / 2 + 3); }) })); m.rotation.x = -Math.PI / 2; m.rotation.z = ry || 0; m.position.set(x, 0.02, z); add(m); };
+    ib('\u25C0  TRADING EXCHANGE', -10.5, 74, 7); ib('SPORTSBOOK  \u25B6', 10.5, 74, 6); ib('\u25B2  CASINO FLOOR', -18, 60, 6, Math.PI / 2 * 0); ib('\u25B2  CASINO FLOOR', 17.5, 60, 6);
+  } catch (e) { console.warn('promenade', e); }
+}
 function gardens5() {
   try {
     const wood = M.wood, { brass } = mat5(), z0 = FRONT_Z - 11, z1 = FRONT_Z - 2.2;

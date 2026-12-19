@@ -184,7 +184,7 @@ function blastOff5() {
   });
   // the big board on the front wall
   const board = boScreenTex(1024, 480); boDrawBoard(board.c, 1024, 480, 0); board.tex.needsUpdate = true;
-  const BW = 7.2, BH = BW * 480 / 1024, BY = 5.6, BZ = (typeof FRONT_Z === 'number' ? FRONT_Z : 35.4) - 0.2;   // on the front wall
+  const BW = 7.2, BH = BW * 480 / 1024, BY = 5.6, BZ = 36.2;   // on the front wall
   const bm = new THREE.Mesh(new THREE.PlaneGeometry(BW, BH), new THREE.MeshBasicMaterial({ map: board.tex, toneMapped: false })); bm.position.set(X, BY, BZ - 0.02); bm.rotation.y = Math.PI; add(bm);
   const bf = new THREE.Mesh(new THREE.BoxGeometry(BW + 0.3, BH + 0.3, 0.14), bezel); bf.position.set(X, BY, BZ + 0.06); add(bf);
   // a hanging sign over the walkway so you can find it

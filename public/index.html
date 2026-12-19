@@ -1875,6 +1875,29 @@ html.cards3d #stage .board, html.cards3d #stage .seat .hole{visibility:hidden}
 .mkmine{margin-top:10px;font:600 13px Inter;color:var(--ink)}.mkmine span{color:var(--dim)}
 .mkhist{margin-top:10px;display:flex;flex-wrap:wrap;gap:4px 12px;font:600 12px Inter;color:var(--dim)}.mkhist small{width:100%}
 @media (max-width:760px){.mkex{grid-template-columns:1fr}.mklist{max-height:180px}.mkgames{grid-template-columns:1fr}.mkrates{grid-template-columns:repeat(2,1fr)}}
+/* ---- Exchange v2 + real sportsbook ---- */
+.mksecs{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:6px}.mksecs button{font:800 10px Inter;padding:3px 8px;border-radius:20px;border:1px solid #ffffff1c;background:#ffffff08;color:var(--dim);cursor:pointer}
+.mksecs button[style]{box-shadow:inset 3px 0 0 var(--c)}.mksecs button.on{background:#e9bd55;color:#1a1205;border-color:#e9bd55}
+.mksec{font:800 10px Inter;font-style:normal;padding:2px 7px;border-radius:10px;background:color-mix(in srgb,var(--c) 22%,transparent);color:var(--c);margin-left:6px;vertical-align:2px}
+.mksub2{display:flex;align-items:center;gap:12px;justify-content:space-between;font:600 12px Inter;color:var(--dim);margin:4px 0 6px}.mksub2 b{color:#ffcf4a}
+.mkidx{font:800 11px Inter;letter-spacing:.06em}.mkidx b{color:#fff!important;margin-left:4px}
+.mktf button,.mkot button,.mksbt button{font:800 11px Inter;padding:4px 10px;border:1px solid #ffffff1c;background:#ffffff08;color:var(--dim);cursor:pointer}
+.mktf button:first-child,.mkot button:first-child,.mksbt button:first-child{border-radius:8px 0 0 8px}.mktf button:last-child,.mkot button:last-child,.mksbt button:last-child{border-radius:0 8px 8px 0}
+.mktf button.on,.mkot button.on,.mksbt button.on{background:#e9bd55;color:#1a1205;border-color:#e9bd55}
+.mkot{display:flex;justify-content:center;margin:8px 0 2px}.mksbt{display:flex;justify-content:center;margin:0 0 10px}.mksbt button{font-size:13px;padding:7px 16px}
+.mkpx label{font-size:12px}.mkpx input{width:120px}
+.mkords{margin-top:8px;font:600 12px Inter;color:var(--ink)}.mkords small{display:block;font:800 10px Inter;letter-spacing:.18em;color:var(--gold3)}
+.mkords div{display:flex;align-items:center;gap:6px;padding:3px 0}.mkords span{color:var(--dim)}.mkords button{margin-left:auto;font:800 10px Inter;padding:2px 8px;border-radius:6px;border:1px solid #ff6b6b66;background:transparent;color:#ff9a9a;cursor:pointer}
+.mkreal{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;max-height:430px;overflow:auto;padding-right:4px}
+.mkrg{border-radius:14px;padding:10px;background:linear-gradient(#141a26,#0b0f17);border:1px solid #ffffff14}.mkrg.islive{border-color:#ff525266}
+.mkg1 em.live{color:#ff5252}.mkg1 em.dn{color:#ff9a9a}
+.mkrteams{margin:8px 0}.mkrt{display:grid;grid-template-columns:14px 1fr auto auto;align-items:center;gap:8px;padding:3px 0}
+.mkrt i{width:14px;height:14px;border-radius:4px}.mkrt b{font:800 13px Inter;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.mkrt small{font:600 10px Inter;color:var(--mute)}
+.mkrsc{font:900 18px Inter;color:var(--gold2);min-width:28px;text-align:right}
+.mkrodds{display:flex;flex-direction:column;gap:4px}.mkrodds>div{display:grid;grid-template-columns:52px repeat(auto-fit,minmax(0,1fr));gap:4px;align-items:center}
+.mkrodds>div>small{font:800 9px Inter;letter-spacing:.12em;color:var(--mute)}.mkrodds .mkodd{padding:4px 6px}.mkodd.off{opacity:.45;cursor:default}
+.mknol{font:600 12px Inter;color:var(--mute);text-align:center;padding:6px}
+@media (max-width:760px){.mkreal{grid-template-columns:1fr}}
 /* =====================================================================
    FELT premium UI layer (menus, sheets, modals, top bar, sign-in).
    Loaded after style.css so it restyles the shared classes in one place.
@@ -2375,7 +2398,7 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
 <body>
 <div id="app"></div>
 <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js","three/addons/":"/vendor/addons/"}}</script>
-<link rel="modulepreload" href="/casino.js?v=1616c34e01">
+<link rel="modulepreload" href="/casino.js?v=3a444993ba">
 <link rel="modulepreload" href="/vendor/three.module.min.js">
 <link rel="modulepreload" href="/vendor/addons/environments/RoomEnvironment.js">
 <link rel="modulepreload" href="/vendor/addons/geometries/RoundedBoxGeometry.js">
@@ -3142,64 +3165,189 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
 (function (root) {
   /* ===================== CHIP BANK =====================
      Interest pays once every 24 hours on the LOWEST balance the vault had during that day, so money has to sit a full day
-     to earn (no depositing a minute before payday). Tiered so it can't snowball the economy:
-       10% on the first 10,000 · 5% on the next 40,000 · 1% on the next 450,000 · nothing above 500,000  => at most 7,500 a day.
-     Interest is added when you visit the bank (or sign in) and keeps up to 3 missed days, so you have to come back for it. */
+     to earn (no depositing a minute before payday). The rate comes from one of the PLANS below (server env BANK_PLAN):
+       tiered  10% on the first 10K, 5% on the next 40K, 1% on the next 450K (max 7,500 a day; the Dec 18 Money Row rule)
+       week10  10% a week, compounding every day (1.37% a day, no limit)
+       day10   10% a day, compounding, no limit
+       day10cap 10% a day, compounding, at most 25,000 a day
+     Interest is added when you visit the bank (or sign in); up to KEEP_DAYS missed days are paid (compounded) when you come back. */
   var DAY = 24 * 3600e3;
-  var BANK = { DAY: DAY, TIERS: [[10000, 0.10], [50000, 0.05], [500000, 0.01]], KEEP_DAYS: 3, MIN: 10 };
+  var PLANS = {
+    tiered: { TIERS: [[10000, 0.10], [50000, 0.05], [500000, 0.01]], KEEP_DAYS: 3, label: 'Up to 10% a day' },
+    week10: { RATE: Math.pow(1.1, 1 / 7) - 1, KEEP_DAYS: 30, label: '10% a week, paid daily' },
+    day10: { RATE: 0.10, KEEP_DAYS: 30, label: '10% a day' },
+    day10cap: { RATE: 0.10, CAP: 25000, KEEP_DAYS: 7, label: '10% a day' }
+  };
+  var BANK = { DAY: DAY, MIN: 10, PLAN: 'week10', PLANS: PLANS };
+  function bankPlan(name) {
+    var P = PLANS[name] || PLANS.week10; BANK.PLAN = PLANS[name] ? name : 'week10';
+    BANK.TIERS = P.TIERS || null; BANK.RATE = P.RATE || 0; BANK.CAP = P.CAP || 0; BANK.KEEP_DAYS = P.KEEP_DAYS; BANK.LABEL = P.label;
+    api.MAX_DAILY = MAX_DAILY = BANK.TIERS ? interestOn(1e15) : BANK.CAP || 0;
+    return BANK;
+  }
   function interestOn(bal) {
+    if (!BANK.TIERS) { var x = Math.floor(bal * BANK.RATE); return BANK.CAP ? Math.min(BANK.CAP, x) : x; }
     var i = 0, lo = 0;
     for (var k = 0; k < BANK.TIERS.length; k++) { var hi = BANK.TIERS[k][0]; if (bal > lo) i += (Math.min(bal, hi) - lo) * BANK.TIERS[k][1]; lo = hi; }
     return Math.floor(i);
   }
-  var MAX_DAILY = interestOn(1e15);
+  var MAX_DAILY = 0;
   function vaultClean(v) { v = v || {}; return { bal: Math.max(0, Math.floor(+v.bal || 0)), low: Math.max(0, Math.floor(+v.low || 0)), t: +v.t || 0, earned: Math.max(0, Math.floor(+v.earned || 0)), last: v.last || null }; }
-  // bring a vault up to date: pays every full day since v.t (at most KEEP_DAYS of them). Returns { v, paid, days }
+  // bring a vault up to date: pays every full day since v.t (at most KEEP_DAYS of them, each on the balance after the last). Returns { v, paid, days }
   function vaultAccrue(v, now) {
     v = vaultClean(v); var paid = 0, days = 0;
     if (!v.bal || !v.t) return { v: v, paid: 0, days: 0 };
     while (now - v.t >= BANK.DAY) {
       if (days < BANK.KEEP_DAYS) { var i = interestOn(Math.min(v.low, v.bal)); v.bal += i; paid += i; days++; }
       v.t += BANK.DAY; v.low = v.bal;
-      if (now - v.t > BANK.DAY * 30) { v.t = now; break; }   // long gone: just restart the clock
+      if (now - v.t > BANK.DAY * 60) { v.t = now; break; }   // long gone: just restart the clock
     }
     if (paid) { v.earned += paid; v.last = { amt: paid, at: now, days: days }; }
     return { v: v, paid: paid, days: days };
   }
   function vaultDeposit(v, amt, now) { v = vaultClean(v); if (!v.bal) { v.t = now; v.low = amt; } v.bal += amt; return v; }
   function vaultWithdraw(v, amt) { v = vaultClean(v); v.bal -= amt; v.low = Math.min(v.low, v.bal); if (!v.bal) { v.t = 0; v.low = 0; } return v; }
+  // what a balance grows to after n days of compounding (for the bank's "in 30 days" line)
+  function vaultProject(bal, n) { for (var d = 0; d < n; d++) bal += interestOn(bal); return bal; }
 
   /* ===================== FELT EXCHANGE (play-money stocks) =====================
-     Made-up companies. Prices move every TICK ms as a fair random walk (no drift: on average a share is worth what you paid),
-     with surprise news that jumps one stock up or down. Your trades never move the price. Buying and selling each cost a 0.5% fee. */
+     Made-up companies in sectors. Prices move every TICK like real markets do, but stay fair (a martingale: on average a
+     share keeps its value, so nobody can farm it):
+       return = beta x MARKET + SECTOR + own move, each with its own volatility that clusters (calm stretches, then wild ones,
+       GARCH style), busier near each hourly session's open and close, and fat-tailed overall.
+       Scheduled earnings (announced ahead, the stock gets jumpy before), sector news and market-wide news jump prices.
+       Every jump is mean-neutral (lognormal with the -s^2/2 correction), so up and down are equally likely in value.
+     Your trades never move the price. Buying and selling each cost a 0.5% fee. */
+  var SECTORS = {
+    tech: { name: 'Tech', col: '#5fb0ff' }, space: { name: 'Space', col: '#ff7a3d' }, food: { name: 'Food', col: '#ffcf4a' },
+    fun: { name: 'Media & Fun', col: '#c38cff' }, money: { name: 'Finance', col: '#3ddc84' }, power: { name: 'Energy', col: '#7fe3d6' }, shop: { name: 'Retail', col: '#ff8ab3' }
+  };
+  // dvol = typical daily move (one real day), beta = how much it follows the market, sh = shares out (millions, index weight)
   var STOCKS = [
-    { sym: 'FELT', name: 'FELT Casino Corp', base: 250, vol: 0.0015, col: '#e9bd55' },
-    { sym: 'ROKT', name: 'Blast Off Rocketry', base: 120, vol: 0.003, col: '#ff7a3d' },
-    { sym: 'MOON', name: 'Moonshot Memes', base: 15, vol: 0.005, col: '#c38cff' },
-    { sym: 'TACO', name: 'Taco Tuesday Inc', base: 60, vol: 0.002, col: '#ffcf4a' },
-    { sym: 'PIXL', name: 'Pixel Arcade Holdings', base: 90, vol: 0.002, col: '#5fb0ff' },
-    { sym: 'SNOW', name: 'Snow Day Industries', base: 40, vol: 0.0025, col: '#bfe9ff' },
-    { sym: 'SLCE', name: 'Slice Pizza Co', base: 75, vol: 0.002, col: '#ff6b6b' },
-    { sym: 'BVLT', name: 'Big Vault Bank', base: 500, vol: 0.0008, col: '#3ddc84' }
+    { sym: 'FELT', name: 'FELT Casino Corp', sec: 'money', base: 250, dvol: 0.04, beta: 1.0, sh: 40, col: '#e9bd55' },
+    { sym: 'BVLT', name: 'Big Vault Bank', sec: 'money', base: 500, dvol: 0.025, beta: 0.9, sh: 30, col: '#3ddc84' },
+    { sym: 'ROKT', name: 'Blast Off Rocketry', sec: 'space', base: 120, dvol: 0.09, beta: 1.4, sh: 25, col: '#ff7a3d' },
+    { sym: 'ORBT', name: 'Orbit Taxi', sec: 'space', base: 35, dvol: 0.09, beta: 1.6, sh: 60, col: '#ffa36b' },
+    { sym: 'PIXL', name: 'Pixel Arcade Holdings', sec: 'tech', base: 90, dvol: 0.05, beta: 1.2, sh: 50, col: '#5fb0ff' },
+    { sym: 'BYTE', name: 'Byte Bros Software', sec: 'tech', base: 180, dvol: 0.045, beta: 1.15, sh: 70, col: '#7cc4ff' },
+    { sym: 'CHPZ', name: 'Chipz Semiconductors', sec: 'tech', base: 140, dvol: 0.06, beta: 1.35, sh: 60, col: '#9ad8ff' },
+    { sym: 'MOON', name: 'Moonshot Memes', sec: 'fun', base: 15, dvol: 0.12, beta: 1.8, sh: 120, col: '#c38cff' },
+    { sym: 'GGEZ', name: 'GG Games Studio', sec: 'fun', base: 64, dvol: 0.06, beta: 1.1, sh: 45, col: '#a77bff' },
+    { sym: 'TUNE', name: 'TuneCloud Music', sec: 'fun', base: 28, dvol: 0.07, beta: 1.0, sh: 80, col: '#e19cff' },
+    { sym: 'TACO', name: 'Taco Tuesday Inc', sec: 'food', base: 60, dvol: 0.035, beta: 0.7, sh: 40, col: '#ffcf4a' },
+    { sym: 'SLCE', name: 'Slice Pizza Co', sec: 'food', base: 75, dvol: 0.035, beta: 0.7, sh: 35, col: '#ff6b6b' },
+    { sym: 'BRGR', name: 'Burger Barn', sec: 'food', base: 48, dvol: 0.03, beta: 0.6, sh: 55, col: '#ffb14a' },
+    { sym: 'SNOW', name: 'Snow Day Industries', sec: 'power', base: 40, dvol: 0.06, beta: 0.8, sh: 30, col: '#bfe9ff' },
+    { sym: 'VOLT', name: 'Volt Battery Works', sec: 'power', base: 110, dvol: 0.07, beta: 1.3, sh: 40, col: '#7fe3d6' },
+    { sym: 'KICK', name: 'Kickstep Sneakers', sec: 'shop', base: 95, dvol: 0.045, beta: 1.0, sh: 35, col: '#ff8ab3' }
   ];
-  var EX = { TICK: 5000, FEE: 0.005, HIST: 240, HIST_MS: 30000, MIN_PRICE: 1 };
-  var BY_SYM = {}; STOCKS.forEach(function (s) { BY_SYM[s.sym] = s; });
+  var EX = { TICK: 5000, FEE: 0.005, HIST: 240, HIST_MS: 30000, MIN_PRICE: 1, SESSION: 3600e3, C1: 240, C15: 192, INDEX0: 5000, ORDERS: 10 };
+  var TPD = 24 * 3600e3 / EX.TICK;   // ticks per day
+  var BY_SYM = {}; STOCKS.forEach(function (s) { BY_SYM[s.sym] = s; s.vol = 0.55 * s.dvol / Math.sqrt(TPD); });   // the rest of the daily move comes from news and earnings
   function gauss(rnd) { var u = (rnd(1e9) + 1) / (1e9 + 1), v = (rnd(1e9) + 1) / (1e9 + 1); return Math.sqrt(-2 * Math.log(u)) * Math.cos(2 * Math.PI * v); }
-  // one tick for one price (prices are kept to the cent; martingale: E[next] = price)
-  function stockStep(p, s, rnd) {
-    var z = gauss(rnd), n = p * Math.exp(s.vol * z - s.vol * s.vol / 2);
-    if (n > s.base * 20) n = p;   // runaway guard
-    return Math.max(EX.MIN_PRICE, Math.round(n * 100) / 100);
+  // share of each stock's variance: market / sector / its own
+  var MIX = { mkt: 0.35, sec: 0.25, own: 0.40 };
+  // a fresh (or saved) market: prices, volatility states, candles, the earnings calendar
+  function exInit(saved, now, rnd) {
+    var S = { P: {}, open: {}, hist: {}, news: [], hm: 1, hs: {}, ho: {}, c1: {}, c15: {}, vol: {}, earn: {}, nextSec: 0, nextMac: 0, day: null, idx0: null };
+    saved = saved || {};
+    for (var k in SECTORS) S.hs[k] = (saved.hs || {})[k] || 1;
+    STOCKS.forEach(function (s) {
+      var p = (saved.P || {})[s.sym]; S.P[s.sym] = p > 0 ? p : s.base; S.open[s.sym] = (saved.open || {})[s.sym] || S.P[s.sym];
+      S.hist[s.sym] = ((saved.hist || {})[s.sym] || []).slice(-EX.HIST); S.ho[s.sym] = (saved.ho || {})[s.sym] || 1;
+      S.c1[s.sym] = ((saved.c1 || {})[s.sym] || []).slice(-EX.C1); S.c15[s.sym] = ((saved.c15 || {})[s.sym] || []).slice(-EX.C15); S.vol[s.sym] = 0;
+      var e = (saved.earn || {})[s.sym]; S.earn[s.sym] = e > now ? e : now + 600e3 + rnd(6 * 3600e3);   // first earnings: 10 min to 6 h out
+    });
+    S.hm = saved.hm || 1; S.news = (saved.news || []).slice(0, 12); S.idx0 = saved.idx0 || null; S.day = saved.day || null;
+    S.nextSec = now + 300e3 + rnd(900e3); S.nextMac = now + 900e3 + rnd(1800e3);
+    if (!S.idx0) S.idx0 = exCap(S) / EX.INDEX0;
+    return S;
   }
-  // headline news: one stock jumps up or down by the same factor either way on average (u and 2-u)
-  var NEWS_UP = ['{n} smashes its earnings', '{n} signs a mystery deal', 'Kids everywhere want {n}', '{n} goes viral', '{n} beats every forecast'];
-  var NEWS_DN = ['{n} misses its earnings', '{n} recalls a product', '{n} CEO caught napping', 'Analysts downgrade {n}', '{n} warehouse floods'];
-  function stockNews(rnd) {
-    var s = STOCKS[rnd(STOCKS.length)], big = 0.04 + rnd(13) / 100, up = rnd(2) === 1, f = up ? 1 + big : 1 - big;
-    var L = up ? NEWS_UP : NEWS_DN; return { sym: s.sym, f: f, up: up, text: L[rnd(L.length)].replace('{n}', s.name) };
+  function exCap(S) { var c = 0; STOCKS.forEach(function (s) { c += S.P[s.sym] * s.sh; }); return c; }
+  function exIndex(S) { return Math.round(exCap(S) / S.idx0 * 100) / 100; }
+  // busier near a session's open and close (U shape, averages about 1)
+  function sessionMul(now) { var f = (now % EX.SESSION) / EX.SESSION, x = 2 * f - 1; return 0.75 + 1.25 * x * x * x * x; }
+  function clampH(h, lo, hi) { return h < lo ? lo : h > hi ? hi : h; }
+  function jump(p, sig, rnd) { return p * Math.exp(sig * gauss(rnd) - sig * sig / 2); }   // mean-neutral jump
+  var EARN_UP = ['{n} crushes earnings', '{n} beats every forecast', '{n} raises its outlook', 'Record quarter for {n}', '{n} profits double'];
+  var EARN_DN = ['{n} misses earnings', '{n} cuts its outlook', 'Weak quarter for {n}', '{n} sales slump', '{n} warns on profits'];
+  var CO_UP = ['{n} signs a mystery deal', 'Kids everywhere want {n}', '{n} goes viral', 'Analysts upgrade {n}', '{n} unveils a hit product'];
+  var CO_DN = ['{n} recalls a product', '{n} CEO caught napping', 'Analysts downgrade {n}', '{n} warehouse floods', '{n} app crashes for hours'];
+  var SEC_UP = ['{s} stocks rally on big demand', 'Investors pile into {s}', '{s} sector hits a record'];
+  var SEC_DN = ['{s} stocks slide on new rules', 'Investors dump {s} shares', '{s} sector cools off'];
+  var MAC_UP = ['Markets cheer strong jobs report', 'Interest rates cut, stocks jump', 'Holiday spending beats hopes'];
+  var MAC_DN = ['Recession worries hit markets', 'Rates rise, stocks wobble', 'Global markets in a sell-off'];
+  function pickT(L, rnd) { return L[rnd(L.length)]; }
+  // one tick of the whole market. Mutates S, returns the news that happened (each { sym|sec|mkt, up, pct, text, at, kind })
+  function exStep(S, rnd, now) {
+    var out = [], sm = sessionMul(now), zm = gauss(rnd), zs = {}, k;
+    for (k in SECTORS) zs[k] = gauss(rnd);
+    STOCKS.forEach(function (s) {
+      var p = S.P[s.sym], pre = S.earn[s.sym] - now < 1800e3 ? 1.6 : 1;   // jumpy in the half hour before earnings
+      var vm = s.vol * Math.sqrt(MIX.mkt * S.hm) * sm, vs = s.vol * Math.sqrt(MIX.sec * S.hs[s.sec]) * sm, vo = s.vol * Math.sqrt(MIX.own * S.ho[s.sym]) * sm * pre;
+      var bm = s.beta, zo = gauss(rnd), r = bm * vm * zm + vs * zs[s.sec] + vo * zo, v2 = bm * bm * vm * vm + vs * vs + vo * vo;
+      var n = p * Math.exp(r - v2 / 2);
+      if (n > s.base * 40) n = p;   // runaway guard
+      S.P[s.sym] = Math.max(EX.MIN_PRICE, Math.round(n * 100) / 100);
+      // own volatility clusters (GARCH(1,1) on its own shock)
+      S.ho[s.sym] = clampH(0.004 + 0.012 * zo * zo * S.ho[s.sym] + 0.984 * S.ho[s.sym], 0.35, 5);
+      S.vol[s.sym] = Math.round((S.vol[s.sym] || 0) + s.sh * 40 * (0.4 + Math.abs(r) / Math.sqrt(v2 || 1e-9)) * sm * (0.5 + rnd(100) / 100));
+    });
+    S.hm = clampH(0.004 + 0.012 * zm * zm * S.hm + 0.984 * S.hm, 0.35, 6);
+    for (k in SECTORS) S.hs[k] = clampH(0.004 + 0.012 * zs[k] * zs[k] * S.hs[k] + 0.984 * S.hs[k], 0.35, 5);
+    // scheduled earnings
+    STOCKS.forEach(function (s) {
+      if (now < S.earn[s.sym]) return;
+      S.earn[s.sym] = now + 6 * 3600e3 + rnd(6 * 3600e3);
+      var p = S.P[s.sym], n = jump(p, Math.min(0.08, s.dvol * 0.45), rnd), up = n >= p;
+      S.P[s.sym] = Math.max(EX.MIN_PRICE, Math.round(n * 100) / 100); S.ho[s.sym] = Math.min(5, S.ho[s.sym] * 2.2);
+      out.push({ kind: 'earn', sym: s.sym, up: up, pct: Math.round((n / p - 1) * 1000) / 10, text: pickT(up ? EARN_UP : EARN_DN, rnd).replace('{n}', s.name), at: now });
+    });
+    // company or sector news
+    if (now >= S.nextSec) {
+      S.nextSec = now + 1200e3 + rnd(1800e3);
+      if (rnd(2)) {
+        var s1 = STOCKS[rnd(STOCKS.length)], p1 = S.P[s1.sym], n1 = jump(p1, s1.dvol * 0.4, rnd), u1 = n1 >= p1;
+        S.P[s1.sym] = Math.max(EX.MIN_PRICE, Math.round(n1 * 100) / 100); S.ho[s1.sym] = Math.min(5, S.ho[s1.sym] * 1.6);
+        out.push({ kind: 'co', sym: s1.sym, up: u1, pct: Math.round((n1 / p1 - 1) * 1000) / 10, text: pickT(u1 ? CO_UP : CO_DN, rnd).replace('{n}', s1.name), at: now });
+      } else {
+        var keys = Object.keys(SECTORS), sk = keys[rnd(keys.length)], z = gauss(rnd), sig = 0.025;
+        STOCKS.forEach(function (s) { if (s.sec !== sk) return; var f = Math.exp(sig * z - sig * sig / 2); S.P[s.sym] = Math.max(EX.MIN_PRICE, Math.round(S.P[s.sym] * f * 100) / 100); });
+        S.hs[sk] = Math.min(5, S.hs[sk] * 1.8);
+        out.push({ kind: 'sec', sec: sk, up: z >= 0, pct: Math.round((Math.exp(sig * z - sig * sig / 2) - 1) * 1000) / 10, text: pickT(z >= 0 ? SEC_UP : SEC_DN, rnd).replace('{s}', SECTORS[sk].name), at: now });
+      }
+    }
+    // market-wide news
+    if (now >= S.nextMac) {
+      S.nextMac = now + 3600e3 + rnd(5400e3);
+      var zz = gauss(rnd), sg = 0.015, bf = 0;
+      STOCKS.forEach(function (s) { var sb = sg * s.beta, f = Math.exp(sb * zz - sb * sb / 2); S.P[s.sym] = Math.max(EX.MIN_PRICE, Math.round(S.P[s.sym] * f * 100) / 100); });
+      S.hm = Math.min(6, S.hm * 2);
+      bf = Math.exp(sg * zz - sg * sg / 2);
+      out.push({ kind: 'mkt', up: zz >= 0, pct: Math.round((bf - 1) * 1000) / 10, text: pickT(zz >= 0 ? MAC_UP : MAC_DN, rnd), at: now });
+    }
+    out.forEach(function (n) { S.news.unshift(n); }); if (S.news.length > 12) S.news.length = 12;
+    return out;
+  }
+  // candles: [t, open, high, low, close, volume] per minute (c1) and per 15 minutes (c15)
+  function exCandles(S, now) {
+    var m1 = Math.floor(now / 60e3) * 60e3, m15 = Math.floor(now / 900e3) * 900e3;
+    STOCKS.forEach(function (s) {
+      var p = S.P[s.sym], v = S.vol[s.sym] || 0;
+      [[S.c1[s.sym], m1, EX.C1], [S.c15[s.sym], m15, EX.C15]].forEach(function (x) {
+        var L = x[0], c = L[L.length - 1];
+        if (!c || c[0] !== x[1]) { L.push([x[1], c ? c[4] : p, Math.max(p, c ? c[4] : p), Math.min(p, c ? c[4] : p), p, v]); if (L.length > x[2]) L.shift(); }
+        else { if (p > c[2]) c[2] = p; if (p < c[3]) c[3] = p; c[4] = p; c[5] += v; }
+      });
+      S.vol[s.sym] = 0;
+    });
   }
   function buyCost(price, n) { var c = price * n; return Math.ceil(c + Math.max(1, c * EX.FEE)); }
   function sellBack(price, n) { var c = price * n; return Math.max(0, Math.floor(c - Math.max(1, c * EX.FEE))); }
+  // old single-stock step, kept for the fairness test
+  function stockStep(p, s, rnd) { var z = gauss(rnd), n = p * Math.exp(s.vol * z - s.vol * s.vol / 2); return Math.max(EX.MIN_PRICE, Math.round(n * 100) / 100); }
+  // limit orders: does this order fill at price p? (buy fills when the price falls to the limit, sell at or above, stop when it falls to the stop)
+  function orderHits(o, p) { return o.type === 'buy' ? p <= o.px : o.type === 'sell' ? p >= o.px : o.type === 'stop' ? p <= o.px : false; }
 
   /* ===================== SPORTSBOOK (simulated games) =====================
      Every slate has one football, one basketball and one soccer game between made-up teams. Odds come from simulating
@@ -3255,9 +3403,10 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
   // score at time fraction f (0..1, overtime events show once f reaches 1)
   function sbScoreAt(res, f) { var h = 0, a = 0; for (var i = 0; i < res.ev.length; i++) { var e = res.ev[i]; if (e[0] <= f) { if (e[1]) a += e[2]; else h += e[2]; } } return { h: h, a: a }; }
 
-  var api = { BANK: BANK, interestOn: interestOn, MAX_DAILY: MAX_DAILY, vaultClean: vaultClean, vaultAccrue: vaultAccrue, vaultDeposit: vaultDeposit, vaultWithdraw: vaultWithdraw,
-    STOCKS: STOCKS, BY_SYM: BY_SYM, EX: EX, stockStep: stockStep, stockNews: stockNews, buyCost: buyCost, sellBack: sellBack, gauss: gauss,
+  var api = { BANK: BANK, PLANS: PLANS, bankPlan: bankPlan, interestOn: interestOn, MAX_DAILY: 0, vaultClean: vaultClean, vaultAccrue: vaultAccrue, vaultDeposit: vaultDeposit, vaultWithdraw: vaultWithdraw, vaultProject: vaultProject,
+    STOCKS: STOCKS, SECTORS: SECTORS, BY_SYM: BY_SYM, EX: EX, exInit: exInit, exStep: exStep, exCandles: exCandles, exIndex: exIndex, sessionMul: sessionMul, stockStep: stockStep, orderHits: orderHits, buyCost: buyCost, sellBack: sellBack, gauss: gauss,
     SPORTS: SPORTS, SB: SB, playGame: playGame, sbGame: sbGame, sbSlate: sbSlate, sbPicks: sbPicks, sbWins: sbWins, sbScoreAt: sbScoreAt, oddsOf: oddsOf };
+  bankPlan('week10');
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_MARKETS = api;
 })(this);
 </script>
@@ -8818,7 +8967,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('/casino.js?v=1616c34e01').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('/casino.js?v=3a444993ba').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -8833,7 +8982,7 @@ function room3d(room){
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
     try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: !czLite(), onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=1616c34e01').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=3a444993ba').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 // Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
 function room3dLive(room){
@@ -9156,16 +9305,16 @@ function czEarnHTML(){
 var CZ_GO = [['blastoff','Blast Off'],['sports','Sportsbook'],['stocks','Stock market'],['bank','Chip Bank'],['race','Horse racing'],['chess','Chess Lounge'],['beg','Give Me Money board'],['holdem',"Hold'em"],['blackjack','Blackjack'],['inbetween','In-Between'],['highlimit','High Limit'],['slots','Slots'],['roulette','Roulette'],['craps','Craps'],['wheel','Grand Wheel'],['bar','The bar'],['chill','Chill Rooms'],['arcade','Arcade games'],['darts','Darts'],['axe','Axe throwing'],['archery','Archery'],['shop','Shop'],['lounge','Lounge'],['tree','Holiday tree'],['track','Race track window']];
 function czGoMenu(open){
   var m = $('czGoMenu'); if(!m) return; var on = open==null ? !m.classList.contains('on') : open;
-  if(on){ m.innerHTML = '<b>Map</b><canvas id="czMapCv" width="520" height="400" title="Tap a room to go there"></canvas><div class="czmapkey"><i class="me"></i>You<i class="fr"></i>Friends<i class="pl"></i>Players</div><b>Go to</b>'+CZ_GO.map(function(g){ return '<button data-cz="goto" data-k="'+g[0]+'">'+esc(g[1])+'</button>'; }).join(''); czMapDraw(); clearInterval(CZ.mapT); CZ.mapT = setInterval(czMapDraw, 600);
-    var cv = $('czMapCv'); if(cv) cv.addEventListener('click', function(e){ var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 96 - 48, z = (e.clientY - r.top) / r.height * 87.4 - 40; var hit = CZ_ZONES.filter(function(q){ return q[5] && x>=q[0] && x<=q[1] && z>=q[2] && z<=q[3]; })[0]; if(hit) czGoTo(hit[5]); }); }
+  if(on){ m.innerHTML = '<b>Map</b><canvas id="czMapCv" width="520" height="560" title="Tap a room to go there"></canvas><div class="czmapkey"><i class="me"></i>You<i class="fr"></i>Friends<i class="pl"></i>Players</div><b>Go to</b>'+CZ_GO.map(function(g){ return '<button data-cz="goto" data-k="'+g[0]+'">'+esc(g[1])+'</button>'; }).join(''); czMapDraw(); clearInterval(CZ.mapT); CZ.mapT = setInterval(czMapDraw, 600);
+    var cv = $('czMapCv'); if(cv) cv.addEventListener('click', function(e){ var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 96 - 48, z = (e.clientY - r.top) / r.height * 129.4 - 40; var hit = CZ_ZONES.filter(function(q){ return q[5] && x>=q[0] && x<=q[1] && z>=q[2] && z<=q[3]; })[0]; if(hit) czGoTo(hit[5]); }); }
   else clearInterval(CZ.mapT);
   m.className = 'czgomenu'+(on?' on':'');
 }
 // the floor plan for the map: [x0, x1, z0, z1, name, Go-to key, color]
-var CZ_ZONES = [[-48,-24.5,-30,2,'TABLE GAMES','blackjack','#2f7f78'],[-48,-24.5,2,26,'LUCK ROOM','','#6b4f8a'],[-16,16,-22,4,'POKER · BAR','holdem','#2f6b3f'],[-6,6,5,17,'WHEEL','wheel','#8a6a22'],[-21,-9.5,24,35,'BLAST OFF','blastoff','#c0561e'],[-19.5,-9.5,7.5,21,'CHESS','chess','#7a5a3a'],[24.5,48,-30,12,'SLOTS','slots','#8a3040'],[24.5,48,12,35,'HORSE RACES · ARCADE','race','#2a5a8a'],[-48,-26,-39,-31,'HIGH LIMIT ↑','highlimit','#a8862e'],[26,48,-39,-31,'CHILL ROOMS ↑','chill','#3a6a6a'],[-16,16,-39,-31,'AXES · ARCHERY ↑','axe','#5a4a3a'],[-8,10,26,47.4,'ENTRANCE','', '#3a3a3a'],[23,38.5,36,45,'SLOT HALL','', '#8a3040'],[12,17,4,19,'MONEY ROW','sports','#2e7d5b']];
+var CZ_ZONES = [[-48,-24.5,-30,2,'TABLE GAMES','blackjack','#2f7f78'],[-48,-24.5,2,26,'LUCK ROOM','','#6b4f8a'],[-16,16,-22,4,'POKER · BAR','holdem','#2f6b3f'],[-6,6,5,17,'WHEEL','wheel','#8a6a22'],[-21,-9.5,24,35,'BLAST OFF','blastoff','#c0561e'],[-19.5,-9.5,7.5,21,'CHESS','chess','#7a5a3a'],[24.5,48,-30,12,'SLOTS','slots','#8a3040'],[24.5,48,12,35,'HORSE RACES · ARCADE','race','#2a5a8a'],[-48,-26,-39,-31,'HIGH LIMIT ↑','highlimit','#a8862e'],[26,48,-39,-31,'CHILL ROOMS ↑','chill','#3a6a6a'],[-16,16,-39,-31,'AXES · ARCHERY ↑','axe','#5a4a3a'],[-13,13,49,69,'CHIP BANK','bank','#b8913a'],[-48,-24,49,77,'EXCHANGE','stocks','#2e7d5b'],[23,48,49,79,'SPORTSBOOK','sports','#2a4a8a'],[-21,21,70,89.4,'ENTRANCE','', '#3a3a3a'],[23,38.5,36,45,'SLOT HALL','', '#8a3040']];
 function czMapDraw(){
   var cv = $('czMapCv'), C = window.FELT_CASINO; if(!cv || !C){ clearInterval(CZ.mapT); return; }
-  var g = cv.getContext('2d'), W = cv.width, H = cv.height, X = function(x){ return (x+48)/96*W; }, Z = function(z){ return (z+40)/87.4*H; };
+  var g = cv.getContext('2d'), W = cv.width, H = cv.height, X = function(x){ return (x+48)/96*W; }, Z = function(z){ return (z+40)/129.4*H; };
   g.fillStyle = '#0a1018'; g.fillRect(0,0,W,H); g.strokeStyle = '#e9bd5533'; g.lineWidth = 1; g.strokeRect(1,1,W-2,H-2);
   CZ_ZONES.forEach(function(q){ g.fillStyle = q[6]+'55'; g.fillRect(X(q[0]), Z(q[2]), X(q[1])-X(q[0]), Z(q[3])-Z(q[2])); g.strokeStyle = q[6]; g.strokeRect(X(q[0])+.5, Z(q[2])+.5, X(q[1])-X(q[0])-1, Z(q[3])-Z(q[2])-1);
     g.fillStyle = '#f3e6c4'; g.font = '700 12px Inter, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(q[4], (X(q[0])+X(q[1]))/2, (Z(q[2])+Z(q[3]))/2); });
@@ -11666,15 +11815,15 @@ var MKR = window.FELT_MARKETS;
 var MK = { amt: '', bank: null, st: null, sel: 'FELT', n: '10', sb: null, off: 0, pick: null, stake: '500', paid: null, tmr: 0 };
 window.MK = MK;   // read-only test hook
 NG_NAMES.bank = 'Chip Bank'; NG_NAMES.stocks = 'FELT Exchange'; NG_NAMES.sports = 'Sportsbook';
-NG_BLURB.bank = 'Park chips in the vault · earn interest every day'; NG_BLURB.stocks = 'Play-money stock market · prices move live'; NG_BLURB.sports = 'Football, basketball and soccer · new games every 3 minutes';
+NG_BLURB.bank = 'Park chips in the vault · earn interest every day'; NG_BLURB.stocks = '16 made-up companies · live prices, earnings, news, limit orders'; NG_BLURB.sports = 'Real NFL, NBA, NHL, college and soccer games · plus quick FELT League games every 3 minutes';
 function mkIsMine(g){ return g==='bank' || g==='stocks' || g==='sports'; }
 function mkOpen(g){
   clearInterval(MK.tmr); MK.tmr = setInterval(mkLive, 250);
-  if(g==='bank') cCall('bank.peek').then(function(r){ MK.bank = r; MK.bankAt = Date.now(); if(r.paid) mkPaidToast(r.paid, r.days); ngSetBank(r.bank); ngR(); }).catch(ngFail);
+  if(g==='bank') cCall('bank.peek').then(function(r){ if(r.plan) MKR.bankPlan(r.plan); MK.bank = r; MK.bankAt = Date.now(); if(r.paid) mkPaidToast(r.paid, r.days); ngSetBank(r.bank); ngR(); }).catch(ngFail);
   if(g==='stocks') cCall('st.watch', {on:true}).then(function(r){ MK.st = r; MK.off = r.t - Date.now(); ngSetBank(r.bank); ngR(); }).catch(ngFail);
-  if(g==='sports') cCall('sb.watch', {on:true}).then(mkSbState).catch(ngFail);
+  if(g==='sports'){ cCall('sb.watch', {on:true}).then(mkSbState).catch(ngFail); cCall('sbr.watch', {on:true}).then(mkRealBoard).catch(function(){}); }
 }
-function mkClosed(){ if(!MK.tmr) return; clearInterval(MK.tmr); MK.tmr = 0; if(MK.st) cCall('st.watch', {on:false}).catch(function(){}); if(MK.sb) cCall('sb.watch', {on:false}).catch(function(){}); }
+function mkClosed(){ if(!MK.tmr) return; clearInterval(MK.tmr); MK.tmr = 0; if(MK.st) cCall('st.watch', {on:false}).catch(function(){}); if(MK.sb) cCall('sb.watch', {on:false}).catch(function(){}); if(MK.sbr) cCall('sbr.watch', {on:false}).catch(function(){}); }
 function mkPaidToast(paid, days){ if(typeof toast==='function') toast('Chip Bank paid you +'+fmt(paid)+' interest'+(days>1?' ('+days+' days)':'')); sound('win'); }
 function mkK(v){ return typeof ngK==='function' ? ngK(v) : fmt(v); }
 function mkPx(v){ return v >= 100 ? v.toFixed(0) : v.toFixed(2); }
@@ -11687,11 +11836,13 @@ function mkBankHTML(){
   var h = '<div class="mkvault"><div class="mkvdoor"><i></i><i></i><i></i></div><div><small>IN THE VAULT</small><b id="mkVal">'+fmt(V.bal)+'</b>'+
     '<span>'+(V.bal ? 'Next payout <em>+'+fmt(V.nextPay)+'</em> in <em id="mkNext">'+mkDur(V.next - (Date.now() - MK.bankAt))+'</em>' : 'Deposit chips and they earn interest every 24 hours')+'</span>'+
     (V.earned ? '<span class="mkearned">Earned so far: +'+fmt(V.earned)+'</span>' : '')+'</div></div>';
-  h += '<div class="mkrates">'+MKR.BANK.TIERS.map(function(t, i){ var lo = i ? MKR.BANK.TIERS[i-1][0] : 0; return '<div><b>'+Math.round(t[1]*100)+'%</b><small>'+(i ? 'next '+mkK(t[0]-lo) : 'first '+mkK(t[0]))+'</small></div>'; }).join('')+'<div><b>'+mkK(V.max)+'</b><small>max a day</small></div></div>';
+  if(MKR.BANK.TIERS) h += '<div class="mkrates">'+MKR.BANK.TIERS.map(function(t, i){ var lo = i ? MKR.BANK.TIERS[i-1][0] : 0; return '<div><b>'+Math.round(t[1]*100)+'%</b><small>'+(i ? 'next '+mkK(t[0]-lo) : 'first '+mkK(t[0]))+'</small></div>'; }).join('')+'<div><b>'+mkK(V.max)+'</b><small>max a day</small></div></div>';
+  else { var r7 = MKR.vaultProject(100000, 7), base = V.bal || 100000;
+    h += '<div class="mkrates"><div><b>'+(MKR.BANK.RATE*100).toFixed(MKR.BANK.RATE<0.05?2:0)+'%</b><small>every day</small></div><div><b>+'+Math.round((r7/100000-1)*100)+'%</b><small>a week, compounded</small></div><div><b>'+(MKR.BANK.CAP?mkK(MKR.BANK.CAP):'No')+'</b><small>'+(MKR.BANK.CAP?'max a day':'limit')+'</small></div><div><b>'+mkK(V.in30 || MKR.vaultProject(base, 30))+'</b><small>'+(V.bal?'yours':'100K')+' in 30 days</small></div></div>'; }
   h += '<div class="ngstake mkamt"><label>Chips</label><input id="mkAmt" inputmode="numeric" placeholder="Amount" value="'+esc(MK.amt)+'"><button data-mk="q" data-v="1000">1K</button><button data-mk="q" data-v="10000">10K</button><button data-mk="q" data-v="all-in">All bank</button><button data-mk="q" data-v="all-out">All vault</button></div>';
   var a = mkAmt(MK.amt);
   h += '<div class="cbtns"><button class="btn gold" data-mk="dep"'+(NG.busy||!a||a>ngBank()?' disabled':'')+'>Deposit'+(a?' '+fmt(a):'')+'</button><button class="btn" data-mk="wd"'+(NG.busy||!a||a>V.bal?' disabled':'')+'>Withdraw'+(a?' '+fmt(a):'')+'</button></div>';
-  h += '<p class="fine">Interest pays every 24 hours on the smallest amount your vault held that day, so new deposits start earning at the next payout. You get it when you visit the bank or sign in, and up to 3 missed days are kept for you. Withdraw any time, no fee. Vault chips still count on the leaderboard.</p>';
+  h += '<p class="fine">Interest pays every 24 hours on the smallest amount your vault held that day, so new deposits start earning at the next payout. '+(MKR.BANK.TIERS?'':'Interest compounds: each payout earns interest too. ')+'You get it when you visit the bank or sign in, and up to '+MKR.BANK.KEEP_DAYS+' missed days are kept for you. Withdraw any time, no fee. Vault chips still count on the leaderboard.</p>';
   return h;
 }
 function mkBankMove(dir){
@@ -11703,47 +11854,69 @@ function mkBankMove(dir){
 function mkStock(sym){ for(var i=0;i<MKR.STOCKS.length;i++) if(MKR.STOCKS[i].sym===sym) return MKR.STOCKS[i]; return null; }
 function mkChg(sym){ var S = MK.st, p = S.P[sym], o = S.open[sym] || p; return o ? (p - o) / o * 100 : 0; }
 function mkChgHTML(sym){ var c = mkChg(sym); return '<span class="'+(c>=0?'up':'dn')+'">'+(c>=0?'▲ +':'▼ ')+c.toFixed(2)+'%</span>'; }
+var MK_OT = { mkt: 'Market', buy: 'Limit buy', sell: 'Limit sell', stop: 'Stop-loss' };
+function mkIdxHTML(){ var S = MK.st, o = S.idx0 || S.idx; return '<span class="mkidx">FELT 500 <b id="mkIdx">'+(S.idx||0).toFixed(2)+'</b></span>'; }
 function mkStHTML(){
   var S = MK.st; if(!S) return '<div class="mkload">Opening the trading floor…</div>';
-  var me = S.me || {hold:{}, value:0, cost:0}, sel = MK.sel, s = mkStock(sel), H = me.hold[sel];
-  var h = '<div class="mkex"><div class="mklist">';
-  MKR.STOCKS.forEach(function(x){ var o = me.hold[x.sym];
+  var me = S.me || {hold:{}, value:0, cost:0}, sel = MK.sel, s = mkStock(sel), H = me.hold[sel], SEC = MKR.SECTORS;
+  var h = '<div class="mkex"><div class="mklist"><div class="mksecs">'+['all'].concat(Object.keys(SEC)).map(function(k){ return '<button class="'+((MK.sec||'all')===k?'on':'')+'" data-mk="sec" data-v="'+k+'"'+(k!=='all'?' style="--c:'+SEC[k].col+'"':'')+'>'+(k==='all'?'All':SEC[k].name)+'</button>'; }).join('')+'</div>';
+  MKR.STOCKS.forEach(function(x){ if(MK.sec && MK.sec!=='all' && x.sec!==MK.sec && x.sym!==sel) return; var o = me.hold[x.sym];
     h += '<button class="mkrow'+(x.sym===sel?' on':'')+'" data-mk="sel" data-v="'+x.sym+'"><i style="background:'+x.col+'"></i><b>'+x.sym+'</b><small>'+esc(x.name)+(o?' · you own '+fmt(o.n):'')+'</small><em id="mkP_'+x.sym+'">'+mkPx(S.P[x.sym])+'</em><span id="mkC_'+x.sym+'">'+mkChgHTML(x.sym)+'</span></button>'; });
-  h += '</div><div class="mkpane"><div class="mkhead"><div><b style="color:'+s.col+'">'+sel+'</b> '+esc(s.name)+'</div><div class="mkbig" id="mkBig">'+mkPx(S.P[sel])+' '+mkChgHTML(sel)+'</div></div>';
-  h += '<canvas id="mkChart" width="560" height="190"></canvas>';
-  var n = Math.max(0, Math.floor(+MK.n||0)), cost = n ? MKR.buyCost(S.P[sel], n) : 0, back = n ? MKR.sellBack(S.P[sel], n) : 0;
+  var er = S.earn && S.earn[sel] ? S.earn[sel] - (Date.now() + (MK.off||0)) : 0;
+  h += '</div><div class="mkpane"><div class="mkhead"><div><b style="color:'+s.col+'">'+sel+'</b> '+esc(s.name)+' <i class="mksec" style="--c:'+SEC[s.sec].col+'">'+SEC[s.sec].name+'</i></div><div class="mkbig" id="mkBig">'+mkPx(S.P[sel])+' '+mkChgHTML(sel)+'</div></div>';
+  h += '<div class="mksub2">'+mkIdxHTML()+'<span id="mkEarn">'+(er>0?'Earnings in <b>'+mkDur(er)+'</b>'+(er<1800e3?' · expect big swings':''):'')+'</span><span class="mktf"><button class="'+(MK.tf!=='15m'?'on':'')+'" data-mk="tf" data-v="1m">4H</button><button class="'+(MK.tf==='15m'?'on':'')+'" data-mk="tf" data-v="15m">2D</button></span></div>';
+  h += '<canvas id="mkChart" width="560" height="200"></canvas>';
+  var ot = MK.ot || 'mkt', n = Math.max(0, Math.floor(+MK.n||0)), cost = n ? MKR.buyCost(S.P[sel], n) : 0, back = n ? MKR.sellBack(S.P[sel], n) : 0;
+  h += '<div class="mkot">'+Object.keys(MK_OT).map(function(k){ return '<button class="'+(ot===k?'on':'')+'" data-mk="ot" data-v="'+k+'">'+MK_OT[k]+'</button>'; }).join('')+'</div>';
   h += '<div class="ngstake"><label>Shares</label><button data-mk="n" data-v="1">1</button><button data-mk="n" data-v="10">10</button><button data-mk="n" data-v="100">100</button><input id="mkN" inputmode="numeric" value="'+esc(MK.n)+'"><button data-mk="n" data-v="max">Max</button></div>';
-  h += '<div class="cbtns"><button class="btn gold" data-mk="buy"'+(NG.busy||!n||cost>ngBank()?' disabled':'')+' id="mkBuy">Buy · '+fmt(cost)+'</button><button class="btn" data-mk="sell"'+(NG.busy||!n||!H||n>H.n?' disabled':'')+' id="mkSell">Sell · '+fmt(back)+'</button></div>';
+  if(ot==='mkt') h += '<div class="cbtns"><button class="btn gold" data-mk="buy"'+(NG.busy||!n||cost>ngBank()?' disabled':'')+' id="mkBuy">Buy · '+fmt(cost)+'</button><button class="btn" data-mk="sell"'+(NG.busy||!n||!H||n>H.n?' disabled':'')+' id="mkSell">Sell · '+fmt(back)+'</button></div>';
+  else { var px = +MK.px || 0, hint = ot==='buy' ? 'Buys when the price falls to' : ot==='sell' ? 'Sells when the price rises to' : 'Sells if the price falls to';
+    h += '<div class="ngstake mkpx"><label>'+hint+'</label><input id="mkPx" inputmode="decimal" placeholder="'+mkPx(S.P[sel])+'" value="'+esc(MK.px||'')+'"></div>';
+    h += '<div class="cbtns"><button class="btn gold" data-mk="order" id="mkOrd"'+(NG.busy||!n||!px?' disabled':'')+'>Place '+MK_OT[ot].toLowerCase()+(n&&px?' · '+fmt(n)+' @ '+px:'')+'</button></div>'; }
   if(H){ var val = MKR.sellBack(S.P[sel], H.n), pl = val - H.cost; h += '<div class="mkpos" id="mkPos">You own <b>'+fmt(H.n)+' '+sel+'</b> · paid '+fmt(H.cost)+' · worth <b>'+fmt(val)+'</b> <span class="'+(pl>=0?'up':'dn')+'">'+(pl>=0?'+':'')+fmt(pl)+'</span></div>'; }
+  var O = S.orders || [];
+  if(O.length) h += '<div class="mkords"><small>OPEN ORDERS</small>'+O.map(function(o){ return '<div><b>'+MK_OT[o.type]+'</b> '+fmt(o.n)+' '+o.sym+' @ '+o.px+(o.type==='buy'?' <span>(holds '+fmt(o.esc)+')</span>':'')+'<button data-mk="cancel" data-v="'+o.id+'">Cancel</button></div>'; }).join('')+'</div>';
   h += '</div></div>';
   var tv = 0, tc = 0; for(var k in me.hold){ tv += MKR.sellBack(S.P[k], me.hold[k].n); tc += me.hold[k].cost; }
   h += '<div class="mkfoot"><div class="mknews" id="mkNews">'+mkNewsHTML()+'</div><div class="mkport">PORTFOLIO <b id="mkPort">'+fmt(tv)+'</b> <span id="mkPortPl" class="'+(tv-tc>=0?'up':'dn')+'">'+(tc?(tv-tc>=0?'+':'')+fmt(tv-tc):'')+'</span></div></div>';
-  h += '<p class="fine">Made-up companies, play chips only. Prices move every 5 seconds and on surprise news; your trades never move the price, and on average a share keeps its value. Buying and selling each cost 0.5%. Shares you hold count on the leaderboard at what you paid.</p>';
+  h += '<p class="fine">Made-up companies, play chips only. Prices move like a real market: the whole market, each sector and each company swing together or alone, calm stretches turn wild, and earnings and news make big jumps. It stays fair: your trades never move the price, and on average a share keeps its value. Buying and selling each cost 0.5%. Shares and chips waiting in buy orders count on the leaderboard at what you paid.</p>';
   return h;
 }
-function mkNewsHTML(){ var N = (MK.st && MK.st.news) || []; if(!N.length) return '<i>Market news shows up here.</i>'; return N.slice(0, 3).map(function(n){ return '<div class="'+(n.up?'up':'dn')+'"><b>'+n.sym+' '+(n.up?'+':'')+n.pct+'%</b> '+esc(n.text)+'</div>'; }).join(''); }
+function mkNewsTag(n){ return n.sym || (n.sec ? MKR.SECTORS[n.sec].name.toUpperCase() : 'MARKET'); }
+function mkNewsHTML(){ var N = (MK.st && MK.st.news) || []; if(!N.length) return '<i>Market news shows up here.</i>'; return N.slice(0, 3).map(function(n){ return '<div class="'+(n.up?'up':'dn')+'"><b>'+(n.kind==='earn'?'EARNINGS · ':'')+mkNewsTag(n)+' '+(n.pct>=0?'+':'')+n.pct+'%</b> '+esc(n.text)+'</div>'; }).join(''); }
+function mkLoadChart(){ var sym = MK.sel, tf = MK.tf || '1m'; cCall('st.chart', {sym:sym, tf:tf}).then(function(r){ if(r && r.c){ MK.cnd = { sym: sym, tf: tf, c: r.c }; mkChart(); } }).catch(function(){}); }
 function mkChart(){
-  var cv = document.getElementById('mkChart'); if(!cv || !MK.st) return; var c = cv.getContext('2d'), W = cv.width, H = cv.height, S = MK.st, s = mkStock(MK.sel);
-  var pts = ((S.hist && S.hist[MK.sel]) || []).concat([S.P[MK.sel]]); if(pts.length < 2) pts = [S.P[MK.sel], S.P[MK.sel]];
-  var lo = Math.min.apply(null, pts), hi = Math.max.apply(null, pts); if(hi - lo < lo * 0.01){ hi += lo * 0.005; lo -= lo * 0.005; }
+  var cv = document.getElementById('mkChart'); if(!cv || !MK.st) return; var c = cv.getContext('2d'), W = cv.width, H = cv.height, S = MK.st, tf = MK.tf || '1m';
+  var C = MK.cnd && MK.cnd.sym === MK.sel && MK.cnd.tf === tf ? MK.cnd.c.slice() : null;
   c.clearRect(0, 0, W, H); c.fillStyle = '#0a0e16'; c.fillRect(0, 0, W, H);
-  c.strokeStyle = '#ffffff10'; c.lineWidth = 1; for(var i=1;i<4;i++){ c.beginPath(); c.moveTo(0, H*i/4); c.lineTo(W, H*i/4); c.stroke(); }
-  var X = function(i){ return 8 + i * (W - 60) / (pts.length - 1); }, Y = function(v){ return 10 + (hi - v) / (hi - lo) * (H - 20); };
-  var up = pts[pts.length-1] >= pts[0], col = up ? '#3ddc84' : '#ff6b6b';
-  var g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, col + '55'); g.addColorStop(1, col + '00');
-  c.beginPath(); c.moveTo(X(0), H); pts.forEach(function(v, i){ c.lineTo(X(i), Y(v)); }); c.lineTo(X(pts.length-1), H); c.closePath(); c.fillStyle = g; c.fill();
-  c.beginPath(); pts.forEach(function(v, i){ if(i) c.lineTo(X(i), Y(v)); else c.moveTo(X(i), Y(v)); }); c.strokeStyle = col; c.lineWidth = 2.5; c.stroke();
-  var lx = X(pts.length-1), ly = Y(pts[pts.length-1]); c.fillStyle = col; c.beginPath(); c.arc(lx, ly, 4.5, 0, 7); c.fill();
-  c.fillStyle = '#fff'; c.font = '800 12px Inter, Arial'; c.textAlign = 'left'; c.fillText(mkPx(pts[pts.length-1]), lx + 8, ly + 4);
-  c.fillStyle = '#ffffff66'; c.font = '700 10px Inter, Arial'; c.fillText(mkPx(hi), W - 50, 14); c.fillText(mkPx(lo), W - 50, H - 6); c.fillText('LAST 2 HOURS', 10, 14);
+  if(!C || !C.length){ if(!MK.cndBusy){ MK.cndBusy = 1; setTimeout(function(){ MK.cndBusy = 0; }, 3000); mkLoadChart(); } c.fillStyle = '#ffffff55'; c.font = '700 12px Inter, Arial'; c.textAlign = 'center'; c.fillText('Loading chart…', W/2, H/2); return; }
+  // live price into the last candle
+  var p = S.P[MK.sel], step = tf==='15m' ? 900e3 : 60e3, now = Date.now() + (MK.off||0), t0 = Math.floor(now/step)*step, L = C[C.length-1];
+  if(L[0] === t0){ L = L.slice(); L[2] = Math.max(L[2], p); L[3] = Math.min(L[3], p); L[4] = p; C[C.length-1] = L; } else if(t0 > L[0]) C.push([t0, L[4], Math.max(L[4], p), Math.min(L[4], p), p, 0]);
+  var show = C.slice(-Math.min(C.length, tf==='15m' ? 96 : 90)), lo = Infinity, hi = -Infinity, vmax = 1;
+  show.forEach(function(k){ lo = Math.min(lo, k[3]); hi = Math.max(hi, k[2]); vmax = Math.max(vmax, k[5]); });
+  if(hi - lo < lo * 0.004){ hi += lo * 0.002; lo -= lo * 0.002; }
+  var VH = 34, PH = H - VH - 18, cw = (W - 60) / show.length, Y = function(v){ return 10 + (hi - v) / (hi - lo) * (PH - 10); };
+  c.strokeStyle = '#ffffff10'; c.lineWidth = 1; for(var i=1;i<4;i++){ c.beginPath(); c.moveTo(0, 10 + (PH-10)*i/4); c.lineTo(W-52, 10 + (PH-10)*i/4); c.stroke(); }
+  show.forEach(function(k, i){ var x = 6 + i * cw + cw/2, up = k[4] >= k[1], col = up ? '#3ddc84' : '#ff6b6b';
+    c.strokeStyle = col; c.beginPath(); c.moveTo(x, Y(k[2])); c.lineTo(x, Y(k[3])); c.stroke();
+    var y1 = Y(Math.max(k[1], k[4])), y2 = Y(Math.min(k[1], k[4])); c.fillStyle = col; c.fillRect(x - Math.max(1, cw*0.35), y1, Math.max(2, cw*0.7), Math.max(1, y2 - y1));
+    c.fillStyle = col + '55'; var vh = k[5] / vmax * VH; c.fillRect(x - Math.max(1, cw*0.35), H - 4 - vh, Math.max(2, cw*0.7), vh); });
+  var ly = Y(p); c.setLineDash([4, 4]); c.strokeStyle = '#ffffff55'; c.beginPath(); c.moveTo(0, ly); c.lineTo(W - 52, ly); c.stroke(); c.setLineDash([]);
+  c.fillStyle = (show[show.length-1][4] >= show[0][1]) ? '#3ddc84' : '#ff6b6b'; c.fillRect(W - 52, ly - 9, 52, 18); c.fillStyle = '#04140a'; c.font = '900 11px Inter, Arial'; c.textAlign = 'center'; c.fillText(mkPx(p), W - 26, ly + 4);
+  (S.orders || []).forEach(function(o){ if(o.sym !== MK.sel || o.px < lo || o.px > hi) return; var y = Y(o.px); c.strokeStyle = o.type==='stop' ? '#ff6b6b' : '#ffcf4a'; c.setLineDash([2, 3]); c.beginPath(); c.moveTo(0, y); c.lineTo(W - 52, y); c.stroke(); c.setLineDash([]); c.fillStyle = c.strokeStyle; c.font = '800 10px Inter, Arial'; c.textAlign = 'left'; c.fillText(MK_OT[o.type].toUpperCase()+' '+o.px, 6, y - 3); });
+  c.fillStyle = '#ffffff66'; c.font = '700 10px Inter, Arial'; c.textAlign = 'right'; c.fillText(mkPx(hi), W - 4, 14); c.fillText(mkPx(lo), W - 4, PH);
+  c.textAlign = 'left'; c.fillText(tf==='15m' ? 'LAST 24 HOURS · 15 MIN CANDLES' : 'LAST 90 MINUTES · 1 MIN CANDLES', 8, 14);
 }
 function mkTick(d){
-  var S = MK.st; if(!S || !d || !d.P) return; S.P = d.P; S.open = d.open || S.open; if(d.news) S.news = d.news;
+  var S = MK.st; if(!S || !d || !d.P) return; S.P = d.P; S.open = d.open || S.open; if(d.news) S.news = d.news; if(d.idx) S.idx = d.idx; if(d.earn) S.earn = d.earn; if(MK.cnd && Date.now() - (MK.cndAt||0) > 60000){ MK.cndAt = Date.now(); mkLoadChart(); }
   var now = Date.now(); if(!S._h || now - S._h > 30000){ S._h = now; for(var k in S.P){ var hh = (S.hist[k] = S.hist[k] || []); hh.push(S.P[k]); if(hh.length > 240) hh.shift(); } }
   if(CP.modal!=='ng' || NG.game!=='stocks') return;
   MKR.STOCKS.forEach(function(x){ var p = document.getElementById('mkP_'+x.sym), c = document.getElementById('mkC_'+x.sym); if(p){ var old = p.textContent; p.textContent = mkPx(S.P[x.sym]); if(old !== p.textContent){ p.classList.remove('fu','fd'); void p.offsetWidth; p.classList.add(+old < S.P[x.sym] ? 'fu' : 'fd'); } } if(c) c.innerHTML = mkChgHTML(x.sym); });
   var b = document.getElementById('mkBig'); if(b) b.innerHTML = mkPx(S.P[MK.sel])+' '+mkChgHTML(MK.sel);
   var nw = document.getElementById('mkNews'); if(nw) nw.innerHTML = mkNewsHTML();
+  var ix = document.getElementById('mkIdx'); if(ix) ix.textContent = (S.idx||0).toFixed(2);
+  var er = document.getElementById('mkEarn'), el = S.earn && S.earn[MK.sel] ? S.earn[MK.sel] - (Date.now() + (MK.off||0)) : 0; if(er) er.innerHTML = el > 0 ? 'Earnings in <b>'+mkDur(el)+'</b>'+(el<1800e3?' · expect big swings':'') : '';
   mkStPatch(); mkChart();
 }
 // the parts of the trade panel that depend on the price
@@ -11761,6 +11934,12 @@ function mkTrade(act){
   cCall('st.trade', {sym:MK.sel, act:act, n:n}).then(function(r){ NG.busy = false; MK.st.me = r.me; ngSetBank(r.bank); sound(act==='buy'?'chips':'win'); if(typeof toast==='function') toast((act==='buy'?'Bought ':'Sold ')+fmt(n)+' '+MK.sel+' at '+mkPx(r.price)); ngR(); }).catch(ngFail);
 }
 
+function mkOrder(){
+  var n = Math.max(0, Math.floor(+MK.n||0)), px = +MK.px || 0; if(!n || !px) return; NG.busy = true; NG.err = ''; ngR();
+  cCall('st.order', {sym:MK.sel, type:MK.ot, n:n, px:px}).then(function(r){ NG.busy = false; MK.st.orders = r.orders; ngSetBank(r.bank); MK.px = ''; sound('chip'); if(typeof toast==='function') toast(MK_OT[MK.ot]+' placed: '+fmt(n)+' '+MK.sel+' @ '+px); ngR(); }).catch(ngFail);
+}
+function mkCancel(id){ NG.busy = true; ngR(); cCall('st.cancel', {id:id}).then(function(r){ NG.busy = false; MK.st.orders = r.orders; ngSetBank(r.bank); ngR(); }).catch(ngFail); }
+
 /* ---------------- Sportsbook ---------------- */
 var MK_ICON = { football: '🏈', hoops: '🏀', soccer: '⚽' };
 var MK_PICK = { home: 'home', away: 'away', draw: 'Draw', over: 'Over', under: 'Under' };
@@ -11773,7 +11952,7 @@ function mkClock(kind, f){
   var Q = 4, per = kind==='football' ? 15 : 12, q = Math.min(Q-1, Math.floor(f*Q)), left = per*60*(1 - (f*Q - q));
   return 'Q'+(q+1)+' '+Math.floor(left/60)+':'+('0'+Math.floor(left%60)).slice(-2);
 }
-function mkSbHTML(){
+function mkSbQuickHTML(){
   var S = MK.sb; if(!S) return '<div class="mkload">Opening the sportsbook…</div>';
   var bet = S.phase==='bet', h = '<div id="mkSb"><div class="mksbbar" id="mkSbBar">'+mkSbBar()+'</div><div class="mkgames">';
   S.games.forEach(function(g, i){ var SP = MKR.SPORTS[g.kind];
@@ -11815,6 +11994,58 @@ function mkSbBet(){
   cCall('sb.bet', {g:P.g, pick:P.p, amt:a}).then(function(r){ NG.busy = false; MK.mine = r.mine; MK.pick = null; ngSetBank(r.bank); sound('chips'); ngR(); }).catch(ngFail);
 }
 
+/* ---------------- Sportsbook: real games ---------------- */
+var MKR_PICK = { home: 1, away: 1, draw: 1, sh: 1, sa: 1, over: 1, under: 1 };
+function mkSbHTML(){
+  var R = MK.sbr, real = MK.sbt !== 'quick';
+  var h = '<div class="mksbt"><button class="'+(real?'on':'')+'" data-mk="sbt" data-v="real">🏟️ Real games</button><button class="'+(!real?'on':'')+'" data-mk="sbt" data-v="quick">⚡ FELT League · every 3 min</button></div>';
+  return h + (real ? mkRealHTML() : mkSbQuickHTML());
+}
+function mkTime(t){ var d = new Date(t), now = new Date(), tm = d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}); if(d.toDateString()===now.toDateString()) return 'Today '+tm; var tmr = new Date(now.getTime()+864e5); if(d.toDateString()===tmr.toDateString()) return 'Tomorrow '+tm; return d.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'})+' '+tm; }
+function mkSg(v){ return (v>0?'+':'')+v; }
+function mkRealPickName(e, p){ var o = e.odds || {}; return p==='home'?e.home.name:p==='away'?e.away.name:p==='draw'?'Draw':p==='sh'?e.home.short+' '+mkSg(o.spread):p==='sa'?e.away.short+' '+mkSg(-o.spread):(p==='over'?'Over ':'Under ')+o.total; }
+function mkRealHTML(){
+  var R = MK.sbr; if(!R) return '<div class="mkload">Loading today’s games…</div>';
+  if(!R.on) return '<div class="mkload">Real games are switched off right now. Try the FELT League tab.</div>';
+  if(!R.events.length) return '<div class="mkload">'+(R.ok ? 'No games on the schedule right now. Check back soon, or play the FELT League tab.' : 'Can’t reach the game feed right now. Try again in a minute, or play the FELT League tab.')+'</div>';
+  var have = {}; R.events.forEach(function(e){ have[e.lg] = 1; });
+  var lg = MK.lg && have[MK.lg] ? MK.lg : 'all';
+  var h = '<div class="mksecs mklg"><button class="'+(lg==='all'?'on':'')+'" data-mk="lg" data-v="all">All</button>'+R.leagues.filter(function(l){ return have[l.id]; }).map(function(l){ return '<button class="'+(lg===l.id?'on':'')+'" data-mk="lg" data-v="'+l.id+'">'+l.icon+' '+esc(l.name)+'</button>'; }).join('')+'</div>';
+  var L = {}; R.leagues.forEach(function(l){ L[l.id] = l; });
+  h += '<div class="mkreal">';
+  R.events.filter(function(e){ return lg==='all' || e.lg===lg; }).slice(0, 40).forEach(function(e){
+    var o = e.odds || {}, live = e.state==='in', fin = e.state==='post', sc = live || fin;
+    var stat = e.cancel ? '<em class="dn">'+esc(e.detail||'Postponed')+'</em>' : live ? '<em class="live">● '+esc(e.detail||'LIVE')+'</em>' : fin ? '<em>'+esc(e.detail||'Final')+'</em>' : '<em>'+mkTime(e.t)+'</em>';
+    var btn = function(p, lab){ if(!(o[p] > 1)) return '<span class="mkodd off"><small>'+lab+'</small><b>–</b></span>'; var on = MK.rp && MK.rp.ev===e.id && MK.rp.p===p;
+      return e.open ? '<button class="mkodd'+(on?' on':'')+'" data-mk="rpick" data-g="'+e.id+'" data-v="'+p+'"><small>'+lab+'</small><b>'+o[p].toFixed(2)+'</b></button>' : '<span class="mkodd off"><small>'+lab+'</small><b>'+o[p].toFixed(2)+'</b></span>'; };
+    var team = function(t, side){ return '<div class="mkrt"><i style="background:'+t.col+';box-shadow:inset 0 0 0 2px '+t.alt+'55"></i><b>'+esc(t.name)+'</b><small>'+esc(t.rec||'')+'</small>'+(sc?'<span class="mkrsc">'+(t.sc==null?'':t.sc)+'</span>':'')+'</div>'; };
+    h += '<div class="mkrg'+(live?' islive':'')+'"><div class="mkg1"><span>'+L[e.lg].icon+' '+esc(L[e.lg].name)+'</span>'+stat+'</div>';
+    h += '<div class="mkrgb"><div class="mkrteams">'+team(e.away,'away')+team(e.home,'home')+'</div>';
+    if(e.odds) h += '<div class="mkrodds"><div><small>WIN</small>'+btn('away', esc(e.away.abbr||'Away'))+(L[e.lg].draw?btn('draw','Draw'):'')+btn('home', esc(e.home.abbr||'Home'))+'</div>'+
+      (o.spread!=null?'<div><small>SPREAD</small>'+btn('sa', esc(e.away.abbr)+' '+mkSg(-o.spread))+btn('sh', esc(e.home.abbr)+' '+mkSg(o.spread))+'</div>':'')+
+      (o.total!=null?'<div><small>TOTAL</small>'+btn('over','O '+o.total)+btn('under','U '+o.total)+'</div>':'')+'</div>';
+    else h += '<div class="mkrodds mknol">Odds not posted yet</div>';
+    h += '</div>';
+    if(MK.rp && MK.rp.ev===e.id && e.open){ var od = o[MK.rp.p], a = mkAmt(MK.stake);
+      h += '<div class="mkslip"><div><small>YOUR PICK</small><b>'+esc(mkRealPickName(e, MK.rp.p))+'</b> <em>@ '+od.toFixed(2)+'</em></div><div class="ngstake"><label>Bet</label><input id="mkStake" inputmode="numeric" value="'+esc(MK.stake)+'"><button data-mk="sq" data-v="100">100</button><button data-mk="sq" data-v="1000">1K</button><button data-mk="sq" data-v="10000">10K</button></div>'+
+        '<div class="cbtns"><button class="btn gold" data-mk="rbet" id="mkBetBtn"'+(NG.busy||a<10||a>ngBank()?' disabled':'')+'>Bet '+fmt(a)+' · pays '+fmt(Math.floor(a*od))+'</button></div></div>'; }
+    h += '</div>'; });
+  h += '</div>';
+  var mine = R.mine || [];
+  if(mine.length) h += '<div class="mkmine"><small>YOUR OPEN BETS</small>'+mine.map(function(x){ return '<div>'+esc(x.title)+' <span>· '+esc(x.match)+' · '+fmt(x.amt)+' @ '+x.odds.toFixed(2)+' · pays '+fmt(Math.floor(x.amt*x.odds))+'</span></div>'; }).join('')+'</div>';
+  var done = R.done || [];
+  if(done.length) h += '<div class="mkmine"><small>SETTLED</small>'+done.slice(0, 5).map(function(x){ return '<div>'+esc(x.title)+' <span>· '+esc(x.score)+' · </span>'+(x.res==='win'?'<b class="up">won '+fmt(x.pay)+'</b>':x.res==='push'?'<b>push, '+fmt(x.pay)+' back</b>':'<b class="dn">lost '+fmt(x.amt)+'</b>')+'</div>'; }).join('')+'</div>';
+  h += '<p class="fine">Real teams and real schedules, play chips only. Odds follow the real sportsbook lines with a 6% house edge. Betting on a game closes a minute before it starts, and bets pay when the game goes final (usually a few minutes after). Spread and total bets that land exactly on the line, and postponed games, give your chips back. Open bets count on the leaderboard.</p>';
+  return h;
+}
+function mkRealBoard(r){ if(!r || !r.events) return; MK.sbr = r; if(CP.modal==='ng' && NG.game==='sports' && MK.sbt!=='quick') ngR(); }
+function mkRealBet(){
+  var P = MK.rp, a = mkAmt(MK.stake), R = MK.sbr; if(!P || a < 10 || !R) return; var e = R.events.filter(function(x){ return x.id===P.ev; })[0]; if(!e) return;
+  var line = P.p==='sh'||P.p==='sa' ? e.odds.spread : P.p==='over'||P.p==='under' ? e.odds.total : null;
+  NG.busy = true; NG.err = ''; ngR();
+  cCall('sbr.bet', {ev:P.ev, pick:P.p, amt:a, odds:e.odds[P.p], line:line}).then(function(r){ NG.busy = false; if(r.board){ MK.sbr = r.board; NG.err = r.error; ngR(); return; } R.mine = r.mine; MK.rp = null; ngSetBank(r.bank); sound('chips'); if(typeof toast==='function') toast('Bet placed: '+r.slip.title); ngR(); }).catch(ngFail);
+}
+
 function mkLive(){
   if(CP.modal!=='ng' || !mkIsMine(NG.game)) return;
   if(NG.game==='sports') mkSbLive();
@@ -11827,24 +12058,39 @@ document.addEventListener('click', function(e){
   var k = t.getAttribute('data-mk'), v = t.getAttribute('data-v');
   if(k==='q'){ MK.amt = String(v==='all-in' ? ngBank() : v==='all-out' ? (MK.bank ? MK.bank.bal : 0) : v); ngR(); }
   else if(k==='dep') mkBankMove('in'); else if(k==='wd') mkBankMove('out');
-  else if(k==='sel'){ MK.sel = v; ngR(); }
+  else if(k==='sel'){ MK.sel = v; MK.px = ''; ngR(); mkLoadChart(); }
+  else if(k==='sec'){ MK.sec = v; ngR(); }
+  else if(k==='tf'){ MK.tf = v; ngR(); mkLoadChart(); }
+  else if(k==='ot'){ MK.ot = v; ngR(); }
+  else if(k==='order') mkOrder(); else if(k==='cancel') mkCancel(v);
   else if(k==='n'){ if(v==='max'){ var S = MK.st, mx = Math.floor(ngBank() / (S.P[MK.sel] * (1 + MKR.EX.FEE))); while(mx > 0 && MKR.buyCost(S.P[MK.sel], mx) > ngBank()) mx--; MK.n = String(Math.max(1, mx)); } else MK.n = v; ngR(); }
   else if(k==='buy') mkTrade('buy'); else if(k==='sell') mkTrade('sell');
   else if(k==='pick'){ MK.pick = { g: +t.getAttribute('data-g'), p: v }; sound('chip'); ngR(); }
   else if(k==='sq'){ MK.stake = v; ngR(); }
   else if(k==='bet') mkSbBet();
+  else if(k==='sbt'){ MK.sbt = v; ngR(); }
+  else if(k==='lg'){ MK.lg = v; ngR(); }
+  else if(k==='rpick'){ MK.rp = { ev: t.getAttribute('data-g'), p: v }; sound('chip'); ngR(); }
+  else if(k==='rbet') mkRealBet();
 });
 document.addEventListener('input', function(e){
   var t = e.target; if(!t || CP.modal!=='ng') return;
   if(t.id==='mkAmt'){ MK.amt = t.value; var a = mkAmt(t.value), d = document.querySelector('[data-mk="dep"]'), w = document.querySelector('[data-mk="wd"]');
     if(d){ d.disabled = NG.busy || !a || a > ngBank(); d.textContent = 'Deposit'+(a?' '+fmt(a):''); } if(w){ w.disabled = NG.busy || !a || !MK.bank || a > MK.bank.bal; w.textContent = 'Withdraw'+(a?' '+fmt(a):''); } }
   if(t.id==='mkN'){ MK.n = t.value; mkStPatch(); }
-  if(t.id==='mkStake'){ MK.stake = t.value; var b = document.getElementById('mkBetBtn'), S = MK.sb, P = MK.pick; if(b && S && P){ var o = S.games[P.g].odds[P.p], a2 = mkAmt(t.value); b.disabled = NG.busy || a2 < 10 || a2 > ngBank(); b.textContent = 'Bet '+fmt(a2)+' · pays '+fmt(Math.floor(a2*o)); } }
+  if(t.id==='mkPx'){ MK.px = t.value; var ob = document.getElementById('mkOrd'), nn = Math.max(0, Math.floor(+MK.n||0)), pp = +t.value || 0; if(ob){ ob.disabled = NG.busy || !nn || !pp; ob.textContent = 'Place '+MK_OT[MK.ot||'mkt'].toLowerCase()+(nn&&pp?' · '+fmt(nn)+' @ '+pp:''); } }
+  if(t.id==='mkStake' && MK.sbt!=='quick' && MK.rp && MK.sbr){ MK.stake = t.value; var rb = document.getElementById('mkBetBtn'), re = MK.sbr.events.filter(function(x){ return x.id===MK.rp.ev; })[0], ra = mkAmt(t.value); if(rb && re){ var ro = re.odds[MK.rp.p]; rb.disabled = NG.busy || ra < 10 || ra > ngBank(); rb.textContent = 'Bet '+fmt(ra)+' · pays '+fmt(Math.floor(ra*ro)); } }
+  else if(t.id==='mkStake'){ MK.stake = t.value; var b = document.getElementById('mkBetBtn'), S = MK.sb, P = MK.pick; if(b && S && P){ var o = S.games[P.g].odds[P.p], a2 = mkAmt(t.value); b.disabled = NG.busy || a2 < 10 || a2 > ngBank(); b.textContent = 'Bet '+fmt(a2)+' · pays '+fmt(Math.floor(a2*o)); } }
 });
 (function mkHook(){ var tries = 0; (function hook(){ var N = window.FELT_NET; if(!N || !N.on){ if(++tries < 200) setTimeout(hook, 250); return; }
   N.on('st.tick', mkTick);
   N.on('st.news', function(n){ if(MK.st){ MK.st.news = [n].concat(MK.st.news || []).slice(0, 6); } });
+  N.on('st.filled', function(r){ if(MK.st){ MK.st.me = r.me; MK.st.orders = r.orders; } if(r.bank != null) ngSetBank(r.bank); (r.msgs || []).forEach(function(m){ if(typeof toast==='function') toast('FELT Exchange: '+m); }); sound('win'); if(CP.modal==='ng' && NG.game==='stocks') ngR(); });
   N.on('sb.state', mkSbState);
+  N.on('sbr.board', function(b){ if(MK.sbr){ b.mine = MK.sbr.mine; b.done = MK.sbr.done; } mkRealBoard(b); });
+  N.on('sbr.paid', function(r){ if(r.bank != null) ngSetBank(r.bank); var net = r.back - r.stake; if(MK.sbr){ var ids = {}; r.list.forEach(function(x){ ids[x.id] = 1; }); MK.sbr.mine = (MK.sbr.mine||[]).filter(function(x){ return !ids[x.id]; }); MK.sbr.done = r.list.concat(MK.sbr.done||[]).slice(0, 10); }
+    if(net > 0) ngCelebrate(net, 'Sportsbook', '+'+fmt(net)); if(typeof toast==='function') r.list.forEach(function(x){ toast('Sportsbook: '+x.title+' '+(x.res==='win'?'won '+fmt(x.pay)+'!':x.res==='push'?'push, chips back':'lost')+' ('+x.score+')'); });
+    if(CP.modal==='ng' && NG.game==='sports') ngR(); ngRefresh(); });
   N.on('sb.paid', function(r){ MK.paid = r; MK.mine = r.list; if(r.bank != null) ngSetBank(r.bank); var net = r.back - r.stake;
     if(r.back) ngCelebrate(net, 'Sportsbook', (net>=0?'+':'')+fmt(net)); else sound('lose');
     if(CP.modal==='ng' && NG.game==='sports') ngR(); else if(typeof toast==='function') toast(r.back ? 'Sportsbook: you won '+fmt(r.back)+'!' : 'Sportsbook: no luck this round'); ngRefresh(); });
