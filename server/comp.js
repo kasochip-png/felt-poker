@@ -381,6 +381,30 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       await modLog({ by: 'server', act: 'economy-div10', n: done, sumBefore, sumAfter });
       console.log('economy: divided', done, 'accounts by 10:', sumBefore, '->', sumAfter);
     }
+    // Dec 19 economy, second step (Kason): end at half of the pre-reset chips instead of a tenth, so every account that
+    // isn't banned gets its current chips x5 (bank, Chip Bank vault, stocks, craps bets). Take-backs made since stay in
+    // place. Fresh backup first in felt_kv 'econ_backup_1219b'; each account is marked econ5 in the same write.
+    if ((await store.kvGet('econ_div10_done')) && !(await store.kvGet('econ_x5_done')) && store.allFull) {
+      const all = await store.allFull(), isBan = x => !!((x.stats || {}).banned && typeof x.stats.banned === 'object');
+      if (!(await store.kvGet('econ_backup_1219b'))) await store.kvSet('econ_backup_1219b', { at: Date.now(), players: all.map(x => ({ id: x.id, name: x.name, bank: x.bank, vault: x.stats.vault || null, stocks: x.stats.stocks || null, craps: x.stats.craps || null, held: x.stats.held || 0 })) });
+      let done = 0, sumBefore = 0, sumAfter = 0; const m5 = n => Math.max(0, Math.floor(+n || 0)) * 5;
+      for (const x of all) {
+        if (isBan(x) || (x.stats || {}).econ5) continue;
+        await withP(x.id, async () => {
+          const p = await store.get(x.id); if (!p) return; const st = p.stats || {}; if (st.econ5 || (st.banned && typeof st.banned === 'object')) return;
+          const patch = { econ5: Date.now() }; let held = 0;
+          if (st.vault) { const v = Object.assign({}, st.vault); v.bal = m5(v.bal); v.low = Math.min(m5(v.low), v.bal); v.earned = m5(v.earned); patch.vault = v; held += v.bal; }
+          if (st.stocks) { const S = {}; for (const k in st.stocks) { const h = st.stocks[k] || {}; const n = m5(h.n); if (n > 0) { S[k] = Object.assign({}, h, { n, cost: m5(h.cost) }); held += S[k].cost; } } patch.stocks = S; }
+          if (st.craps) { const c = Object.assign({}, st.craps); CRAPS.LINE.forEach(k => { if (c[k]) c[k] = m5(c[k]); }); patch.craps = c; }
+          patch.held = held; const bank = m5(p.bank);
+          if (await store.econSet5(x.id, bank, patch)) { done++; sumBefore += p.bank + (+st.held || 0); sumAfter += bank + held; }
+        });
+      }
+      const top = (await store.leaderboard(6)).map(t => ({ name: t.name, total: t.total }));
+      await store.kvSet('econ_x5_done', { at: Date.now(), accounts: done, sumBefore, sumAfter, top });
+      await modLog({ by: 'server', act: 'economy-x5', n: done, sumBefore, sumAfter });
+      console.log('economy: x5 for', done, 'accounts:', sumBefore, '->', sumAfter);
+    }
     // Dec 19 (fifth pass): Kason asked to take back Ben Ahrendt's Chip Bank chips (the gift from the hijacked account went
     // into his vault at 3:00 PM Dec 18). Empty the vault and return the chips to the Kason account.
     if (!(await store.kvGet('fix_dec19_e')) && (await store.kvGet('econ_div10_done'))) {
@@ -835,7 +859,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   const DEV_NOTICE_UNTIL = Date.parse('2027-01-05T06:00:00Z');
   const DEV_NOTICE = { id: 'n20261219dev', session: true, big: true, img: '/img/blastoff.jpg', kick: 'Update 5.44', title: 'FELT is being heavily developed',
     text: 'Big things are coming to FELT over the next few weeks. The game stays free to play the whole time, so jump in and play.',
-    fixed: ['Everyone’s chips were divided by 10 to rebalance the economy after a break-in on the moderator account. Your place on the leaderboard stays the same.', 'Everyone was signed out once for safety. Sign back in with your name and code.'],
+    fixed: ['Everyone’s chips are now half of what they were before the break-in on the moderator account, to rebalance the economy. Your place on the leaderboard stays the same.', 'Everyone was signed out once for safety. Sign back in with your name and code.'],
     next: ['New games and bigger updates are on the way', 'Tap Feedback any time to send an idea'] };
   const noticeNow = () => process.env.NOTICE === 'off' ? null : (!process.env.NOTICE && Date.now() < DEV_NOTICE_UNTIL ? DEV_NOTICE : NOTICE);
   const NOTICE = process.env.NOTICE === 'off' ? null : process.env.NOTICE ? { id: 'env' + process.env.NOTICE.length, text: process.env.NOTICE } : {
@@ -1751,7 +1775,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       receivedDec18: store.giftsInDay ? await store.giftsInDay(20805) : [], receivedDec19: store.giftsInDay ? await store.giftsInDay(20806) : [], tipsDec18: store.tipsInDay ? await store.tipsInDay(20805) : [], tipsDec19: store.tipsInDay ? await store.tipsInDay(20806) : [] };
     const c2 = await store.byName('charlie 2');
     const security = { signoutDone: await store.kvGet('signout_done'), adminPinSet: !!(await store.kvGet('admin_pin_v')), charlieFix: await store.kvGet('fix_dec19_charlie'), secondPass: await store.kvGet('fix_dec19_b'), thirdPass: await store.kvGet('fix_dec19_c'),
-      charlieBank: c2 ? c2.bank : null, who: await whoReview(), leaders: (await store.leaderboard(5)).map(x => ({ name: x.name, total: x.total })), fourthPass: await store.kvGet('fix_dec19_d'), economy: await store.kvGet('econ_div10_done'), fifthPass: await store.kvGet('fix_dec19_e'), sixthPass: await store.kvGet('fix_dec19_f'),
+      charlieBank: c2 ? c2.bank : null, who: await whoReview(), leaders: (await store.leaderboard(5)).map(x => ({ name: x.name, total: x.total })), fourthPass: await store.kvGet('fix_dec19_d'), economy: await store.kvGet('econ_div10_done'), economyX5: await store.kvGet('econ_x5_done'), fifthPass: await store.kvGet('fix_dec19_e'), sixthPass: await store.kvGet('fix_dec19_f'),
       watch: await Promise.all(['charlie 1', 'charlie 2', 'Ben Ahrendt', 'justin icker'].map(async nm => { const p = await store.byName(nm); if (!p) return { name: nm, missing: true }; const st = p.stats || {};
         return { name: p.name, bank: p.bank, held: st.held || 0, vault: st.vault || null, stocks: st.stocks || null, giftIn: st.giftIn || 0, giftInDay: st.giftInDay || null, giftOut: st.giftOut || 0, giftDay: st.giftDay || null,
           begRecv: st.begRecv || 0, begRecvDay: st.begRecvDay || null, linked: st.linked || null, created: p.createdAt, hands: st.hands || 0, banned: !!st.banned, out: st.out || 0, in: st.in || 0 }; })), modlog: ((await store.kvGet('modlog')) || []).slice(-200) };

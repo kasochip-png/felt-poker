@@ -100,6 +100,7 @@ function pgStore(url) {
     async tipsInDay(day) { const r = await q("select name, (stats->>'begRecv')::bigint n from felt_players where stats->>'begRecvDay' = $1 order by 2 desc limit 300", [String(day)]); return r.rows.map(x => ({ name: x.name, chips: Number(x.n || 0) })); },
     // the economy rebalance (Dec 19): every account's bank and stats, and an atomic write that runs only once per account
     async allFull() { const r = await q('select id, name, bank, stats from felt_players'); return r.rows.map(x => ({ id: x.id, name: x.name, bank: Number(x.bank), stats: x.stats || {} })); },
+    async econSet5(id, bank, patch) { const r = await q("update felt_players set bank=$2, stats = stats || $3::jsonb where id=$1 and not (stats ? 'econ5')", [id, bank, JSON.stringify(patch)]); return r.rowCount; },
     async econSet(id, bank, patch) { const r = await q("update felt_players set bank=$2, stats = stats || $3::jsonb where id=$1 and not (stats ? 'econ10')", [id, bank, JSON.stringify(patch)]); return r.rowCount; },
     async giftsInDay(day) { const r = await q("select name, (stats->>'giftIn')::bigint n from felt_players where stats->>'giftInDay' = $1 order by 2 desc limit 300", [String(day)]); return r.rows.map(x => ({ name: x.name, chips: Number(x.n || 0) })); },
     // sign-in times for one account (one row per sign-in token)
@@ -201,6 +202,7 @@ function fileStore(file) {
     async signOutAll() { const n = Object.keys(D.tokens).length; D.tokens = {}; save(); return n; },
     async bannedAll() { return Object.values(D.players).filter(x => x.stats && x.stats.banned && typeof x.stats.banned === 'object').map(x => ({ id: x.id, name: x.name, ban: x.stats.banned })); },
     async allFull() { return Object.values(D.players).map(x => ({ id: x.id, name: x.name, bank: Number(x.bank), stats: x.stats || {} })); },
+    async econSet5(id, bank, patch) { const p = D.players[id]; if (!p || (p.stats || {}).econ5) return 0; p.bank = bank; p.stats = Object.assign({}, p.stats, patch); save(); return 1; },
     async econSet(id, bank, patch) { const p = D.players[id]; if (!p || (p.stats || {}).econ10) return 0; p.bank = bank; p.stats = Object.assign({}, p.stats, patch); save(); return 1; },
     async tipsInDay(day) { return Object.values(D.players).filter(x => x.stats && x.stats.begRecvDay === day).map(x => ({ name: x.name, chips: x.stats.begRecv || 0 })); },
     async giftsInDay(day) { return Object.values(D.players).filter(x => x.stats && x.stats.giftInDay === day).map(x => ({ name: x.name, chips: x.stats.giftIn || 0 })); },

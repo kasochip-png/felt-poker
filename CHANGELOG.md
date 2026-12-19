@@ -4,6 +4,7 @@ The same notes appear in the game under **Menu → Update log**.
 
 ## v5.44 · Economy reset (Dec 19, 2026)
 - Boot, once (kv econ_div10_done, backup in kv econ_backup_1219, per-account stats.econ10): every account's bank, Chip Bank vault, stock shares and cost, and craps line bets divided by 10, rounded down; a leftover part-share is paid at the saved stock price. Prices, bets, rewards and limits unchanged.
+- Second step (kv econ_x5_done, backup econ_backup_1219b, per-account stats.econ5): every account that isn't banned gets its current chips x5, so balances end at half of the pre-reset amount; take-backs made in between stay.
 - Dec 19 to Jan 4 (Central): "FELT is being heavily developed" notice, shown once per visit (sessionStorage), then the regular notice returns.
 - Security follow-ups: charlie 1 unbanned then banned at Kason's request; gifts from the hijacked account to charlie 2, Ben Ahrendt and justin icker taken back as far as their banks allowed.
 
