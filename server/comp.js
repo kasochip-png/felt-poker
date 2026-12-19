@@ -904,9 +904,12 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       if (back - total >= JACKPOT_RL && p) jackpot(socket, { name: p.name, game: 'roulette', what: 'Roulette on ' + n, win: back - total });
       cb && cb({ n, win: back, bet: total, bank, lightning: lt });
     }));
+    // a deploy (SIGTERM) disconnects everyone: an open hand is handed back in full instead of being played out for the
+    // player, so nobody loses chips to a restart (Kason, Dec 18). A normal disconnect still settles the hand as before.
+    const refundOpen = (pid, amt, what) => { if (pid && amt > 0) store.add(pid, amt).then(() => console.log('deploy refund', what, amt)).catch(e => console.error('deploy refund', what, e)); };
     // Casino War (idea #85): one hand at a time per connection; a tie waits for War or Surrender
     let lastWar = 0, warHand = null;
-    socket.on('disconnect', () => { if (warHand && socket.pid) { const h = warHand; warHand = null; store.add(h.pid, WAR.surrender(h).back).catch(() => {}); } });   // leaving on a tie surrenders
+    socket.on('disconnect', () => { if (warHand && socket.pid) { const h = warHand; warHand = null; if (global.feltStopping) return refundOpen(h.pid, h.bet, 'war'); store.add(h.pid, WAR.surrender(h).back).catch(() => {}); } });   // leaving on a tie surrenders
     socket.on('comp.war', wrapP(async (m, cb) => {
       const act = String((m && m.act) || 'deal'), t = Date.now();
       if (act === 'deal') {
@@ -930,7 +933,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     // Red Dog (idea #86): one hand at a time per connection; leaving while a hand waits stands without a raise
     let lastRd = 0, rd = null;
     const rdView = (h, extra) => Object.assign({ c1: h.c1, c2: h.c2, c3: h.c3 || 0, spread: h.spread, bet: h.bet, done: h.done, outcome: h.outcome || '', back: h.back || 0, stake: h.stake || h.bet, raised: !!h.raised, pay: h.pay || 0 }, extra || {});
-    socket.on('disconnect', () => { if (rd && !rd.done) { const h = rd; rd = null; REDDOG.finish(h, false); if (h.back) store.add(h.pid, h.back).catch(() => {}); } });
+    socket.on('disconnect', () => { if (rd && !rd.done) { const h = rd; rd = null; if (global.feltStopping) return refundOpen(h.pid, h.bet, 'reddog'); REDDOG.finish(h, false); if (h.back) store.add(h.pid, h.back).catch(() => {}); } });
     socket.on('comp.reddog', wrapP(async (m, cb) => {
       const act = String((m && m.act) || ''), t = Date.now();
       if (t - lastRd < 400) return fail(cb, 'One at a time.'); lastRd = t;
@@ -953,7 +956,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     // Three Card Poker (idea #8): deal, then play or fold; leaving mid-hand plays if the bank covers it, else folds
     let lastTc = 0, tc = null;
     const tcEnd = async (h, play) => { tc = null; const r = TCP.settle(h, h.ante, h.pp, play); const bank = r.back ? await store.add(h.pid, r.back) : await store.add(h.pid, 0); return Object.assign(r, { ante: h.ante, pp: h.pp, bank }); };
-    socket.on('disconnect', () => { if (tc) { const h = tc; tc = null; store.add(h.pid, -h.ante).then(b => tcEnd(h, b != null)).catch(() => {}); } });
+    socket.on('disconnect', () => { if (tc) { const h = tc; tc = null; if (global.feltStopping) return refundOpen(h.pid, h.ante + h.pp, 'tcp'); store.add(h.pid, -h.ante).then(b => tcEnd(h, b != null)).catch(() => {}); } });
     socket.on('comp.tcp', wrapP(async (m, cb) => {
       const act = String((m && m.act) || ''), t = Date.now();
       if (t - lastTc < 400) return fail(cb, 'One at a time.'); lastTc = t;
@@ -976,7 +979,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     // Let It Ride (idea #79): three equal bets; pull back bet 1, then bet 2, or let them ride; leaving mid-hand pulls what it can
     let lastLr = 0, lr = null;
     const lrView = (h, extra) => Object.assign({ you: h.you, board: h.board.slice(0, h.step - 1), step: h.step, bet: h.bet, up: h.up.slice() }, extra || {});
-    socket.on('disconnect', () => { if (lr) { const h = lr; lr = null; const back = h.up.slice(0, 2).filter((u, i) => u && i >= h.step - 1).length * h.bet; const s = LIR.settle(h.you, h.board, h.bet, h.up.filter(Boolean).length - back / h.bet); store.add(h.pid, back + s.back).catch(() => {}); } });
+    socket.on('disconnect', () => { if (lr) { const h = lr; lr = null; if (global.feltStopping) return refundOpen(h.pid, h.up.filter(Boolean).length * h.bet, 'lir'); const back = h.up.slice(0, 2).filter((u, i) => u && i >= h.step - 1).length * h.bet; const s = LIR.settle(h.you, h.board, h.bet, h.up.filter(Boolean).length - back / h.bet); store.add(h.pid, back + s.back).catch(() => {}); } });
     socket.on('comp.lir', wrapP(async (m, cb) => {
       const act = String((m && m.act) || ''), t = Date.now();
       if (t - lastLr < 400) return fail(cb, 'One at a time.'); lastLr = t;
@@ -1001,7 +1004,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     let lastUt = 0, ut = null;
     const utBoard = h => h.step === 0 ? [] : h.step === 1 ? h.board.slice(0, 3) : h.board;
     const utEnd = async (h, play) => { ut = null; const r = UTH.settle(h, h.ante, h.trips, play); const bank = await store.add(h.pid, r.back); return Object.assign(r, { ante: h.ante, trips: h.trips, play, done: true, bank }); };
-    socket.on('disconnect', () => { if (ut) { const h = ut; ut = null; store.add(h.pid, -h.ante).then(b => utEnd(h, b != null ? h.ante : 0)).catch(() => {}); } });
+    socket.on('disconnect', () => { if (ut) { const h = ut; ut = null; if (global.feltStopping) return refundOpen(h.pid, 2 * h.ante + h.trips, 'uth'); store.add(h.pid, -h.ante).then(b => utEnd(h, b != null ? h.ante : 0)).catch(() => {}); } });
     socket.on('comp.uth', wrapP(async (m, cb) => {
       const act = String((m && m.act) || ''), t = Date.now();
       if (t - lastUt < 400) return fail(cb, 'One at a time.'); lastUt = t;
@@ -1032,7 +1035,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const bank = await store.add(h.pid, r.back);
       return Object.assign(r, { bet: h.bet, you: pgView(you), dealer: Object.assign(pgView(dl), { seven: h.dealer }), bank });
     };
-    socket.on('disconnect', () => { if (pg) { const h = pg; pg = null; pgEnd(h, PAIGOW.houseWay(h.you)).catch(() => {}); } });
+    socket.on('disconnect', () => { if (pg) { const h = pg; pg = null; if (global.feltStopping) return refundOpen(h.pid, h.bet, 'paigow'); pgEnd(h, PAIGOW.houseWay(h.you)).catch(() => {}); } });
     socket.on('comp.paigow', wrapP(async (m, cb) => {
       const act = String((m && m.act) || ''), t = Date.now();
       if (t - lastPg < 400) return fail(cb, 'One at a time.'); lastPg = t;
