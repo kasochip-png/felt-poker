@@ -23,6 +23,7 @@ module.exports = function karts({ io, store, withP, sameDevice, addXP, onlineP, 
   const inRace = new Map();    // pid -> race id
   let nextId = 1 + rnd(900);
   let top = [];                // lap records: [{ pid, name, ms, at }] best per player, fastest first
+  let ghost = null;            // the record lap as driven: { name, ms, pts: [x, z, h, ...] every 100 ms }
   const toPid = (pid, ev, d) => { if (pid) io.to('p:' + pid).emit(ev, d); };
 
   /* ---------------- escrow journal ---------------- */
@@ -37,6 +38,7 @@ module.exports = function karts({ io, store, withP, sameDevice, addXP, onlineP, 
     for (const id of Object.keys(J)) for (const [pid, amt] of J[id]) if (amt > 0 && await withP(pid, () => store.add(pid, amt)) != null) { n++; chips += amt; }
     if (store.kvSet) await store.kvSet('kart.escrow', {});
     const t = store.kvGet && await store.kvGet('kart.top'); if (Array.isArray(t)) top = t.slice(0, 10);
+    const gh = store.kvGet && await store.kvGet('kart.ghost'); if (gh && Array.isArray(gh.pts)) ghost = gh;
     if (n) log('restart recovery: refunded ' + n + ' kart stakes (' + fmt(chips) + ' chips)');
   })().catch(e => console.error('kart boot', e));
   // a deploy: give every open stake back before the server stops
@@ -57,10 +59,11 @@ module.exports = function karts({ io, store, withP, sameDevice, addXP, onlineP, 
       botList: r.bots.map(b => ({ name: b.name, color: b.color, slot: b.slot, fac: b.fac, react: b.react, lane: b.lane, fin: r.state === 'done' || (r.t0 && now >= r.t0 + b.fin) ? b.fin : null })),
       results: r.results || null };
   }
+  function liveView() { const out = []; for (const r of races.values()) if (r.mode === 'race' && !r.priv && (r.state === 'count' || r.state === 'run')) out.push({ id: r.id, hostName: (r.members.find(m => m.pid === r.host) || {}).name || '', n: humans(r), laps: r.laps, wager: r.wager, bots: r.bots.length, t0: r.t0 }); return out; }
   function listView() { const out = []; for (const r of races.values()) if (r.mode === 'race' && !r.priv && r.state === 'lobby') out.push({ id: r.id, hostName: (r.members.find(m => m.pid === r.host) || {}).name || '', n: humans(r), laps: r.laps, wager: r.wager, bots: r.nbots, level: r.level }); return out; }
   const send = r => { io.to('kr:' + r.id).emit('kart.state', pub(r)); };
   let listT = null;
-  const sendList = () => { clearTimeout(listT); listT = setTimeout(() => io.to('speedway').emit('kart.list', { races: listView() }), 120); };
+  const sendList = () => { clearTimeout(listT); listT = setTimeout(() => io.to('speedway').emit('kart.list', { races: listView(), live: liveView() }), 120); };
 
   function clean(m) {
     const laps = RACE.LAPS.includes(+m.laps) ? +m.laps : RACE.LAPS_DEF;
@@ -191,7 +194,7 @@ module.exports = function karts({ io, store, withP, sameDevice, addXP, onlineP, 
     const now = Date.now();
     for (const r of [...races.values()]) {
       if (r.state === 'lobby' && now - r.touched > RACE.LOBBY_MS) { for (const m of [...r.members]) { drop(r, m.pid); toPid(m.pid, 'kart.closed', { id: r.id, why: 'The race lobby timed out.' }); } races.delete(r.id); sendList(); continue; }
-      if (r.state === 'count' && now >= r.t0) { r.state = 'run'; send(r); }
+      if (r.state === 'count' && now >= r.t0) { r.state = 'run'; send(r); sendList(); }
       if (r.state === 'run') {
         if (r.mode === 'tt') { if (now - (r.touched || now) > 180000) { for (const m of [...r.members]) drop(r, m.pid); races.delete(r.id); } continue; }
         const botFirst = r.bots.length ? r.t0 + Math.min(...r.bots.map(b => b.fin)) : Infinity;
@@ -218,7 +221,7 @@ module.exports = function karts({ io, store, withP, sameDevice, addXP, onlineP, 
       socket.join('speedway');
       let me = null; if (socket.pid) { const p = await store.get(socket.pid), k = ((p && p.stats) || {}).kart || {}, day = dayNo(Date.now()); me = { best: k.best || 0, races: k.races || 0, wins: k.wins || 0, pods: k.pods || 0, prizeLeft: RACE.PRIZE_RACES_DAY - (k.day && k.day.d === day ? k.day.n : 0) }; }
       const r = socket.pid ? mine(socket.pid) : null; if (r) join(r);
-      cb({ races: listView(), top, me, race: r ? pub(r) : null, ref: K.LAP_REF });
+      cb({ races: listView(), live: liveView(), top, me, race: r ? pub(r) : null, ref: K.LAP_REF, ghost });
     }));
     socket.on('kart.bye', wrap(async (m, cb) => { socket.leave('speedway'); cb({ ok: true }); }));
 
@@ -291,7 +294,8 @@ module.exports = function karts({ io, store, withP, sameDevice, addXP, onlineP, 
         if (!me.started) { me.started = true; me.lapStart = now; }
         else {
           const ms = now - me.lapStart; me.lapStart = now; me.lap++;
-          if (ms >= K.LAP_MIN * SC) await lapDone(r, me, ms); else { me.lapTimes.push(-ms); }
+          if (ms >= K.LAP_MIN * SC) await lapDone(r, me, ms);
+          else { me.lapTimes.push(-ms); if (r.mode === 'race') { me.dnf = true; send(r); return cb({ ok: false, why: 'fast' }); } }
           if (r.mode === 'race' && me.lap >= r.laps) { me.fin = now - r.t0; if (!r.firstFin) r.firstFin = now; }
           if (r.mode === 'tt' && me.lap >= r.laps) { me.lap = 0; }
           send(r);
@@ -307,7 +311,19 @@ module.exports = function karts({ io, store, withP, sameDevice, addXP, onlineP, 
       const n = v => Number.isFinite(+v) ? Math.round(+v * 100) / 100 : 0;
       socket.to('kr:' + r.id).volatile.emit('kart.pos', { pid: socket.pid, x: n(m.x), z: n(m.z), h: n(m.h), v: n(m.v), st: n(m.st), dr: m.dr ? 1 : 0, sl: n(m.sl), t: now });
     });
-    socket.on('kart.spec', wrap(async (m, cb) => { const r = races.get(+m.id); if (!r) return cb({ error: 'That race is gone.' }); join(r); cb({ race: pub(r) }); }));
+    socket.on('kart.spec', wrap(async (m, cb) => { const r = races.get(+m.id); if (!r || r.priv) return cb({ error: 'That race is gone.' }); join(r); cb({ race: pub(r) }); }));
+    socket.on('kart.unspec', wrap(async (m, cb) => { const r = socket.pid ? mine(socket.pid) : null; for (const room of [...socket.rooms]) if (room.startsWith('kr:') && (!r || room !== 'kr:' + r.id)) socket.leave(room); cb({ ok: true }); }));
+    // the record holder's browser uploads the lap as driven, so everyone can chase its ghost in time trial
+    socket.on('kart.ghost', signed(async (m, cb, pid) => {
+      const rec = top[0], ms = +m.ms, pts = Array.isArray(m.pts) ? m.pts : null;
+      if (!rec || rec.pid !== pid || !(Math.abs(rec.ms - ms) <= 600) || !pts) return cb({ ok: false });
+      const n = pts.length / 3; if (n !== Math.floor(n) || n < ms / 100 * 0.6 || n > ms / 100 * 1.4 + 5 || n > 2000) return cb({ ok: false });
+      for (let i = 0; i < pts.length; i++) if (!Number.isFinite(+pts[i])) return cb({ ok: false });
+      for (let i = 0; i < n; i += 5) if (K.nearest(+pts[i * 3], +pts[i * 3 + 1]).d > K.W / 2 + K.RUNOFF + 2) return cb({ ok: false });
+      ghost = { name: rec.name, ms: rec.ms, pts: pts.map(v => Math.round(+v * 100) / 100) };
+      if (store.kvSet) store.kvSet('kart.ghost', ghost).catch(() => {});
+      io.to('speedway').emit('kart.ghost', ghost); cb({ ok: true });
+    }));
     socket.on('disconnect', () => setTimeout(() => {
       const pid = socket.pid; if (!pid || (onlineP && (onlineP.get(pid) || 0) > 0)) return;
       const r = mine(pid); if (!r) return;
