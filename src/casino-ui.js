@@ -505,7 +505,7 @@ function czSheet(){
     h += '<p class="hint">'+(back?'Start typing your name and tap it, then enter your 4-digit code. This device remembers you after that.':'Pick a name everyone at the table will see, and a 4-digit code for signing in on another device. This device remembers you, so you only do this once. You start with 0 chips and earn your stack: daily challenges, free mini-games upstairs and golden chips all pay.')+'</p>'+err;
     if(cRef()) h += '<div class="cinv">'+ICO.gift+'<span><b>'+esc(cRef())+'</b> invited you. Play 10 hands to get a <b>+500</b> chip bonus.</span></div>';
     h += '<form id="czAuth" class="cauth"><div class="fld"><label for="cName">Player name</label><input id="cName" maxlength="16" autocomplete="'+(back?'off':'username')+'" autocapitalize="off" value="'+esc(czLastName()||(back?'':(USER&&USER.name&&USER.name())||''))+'">'+(back?'<div class="cnames" id="cNames"></div>':'')+'</div>';
-    h += '<div class="fld"><label for="cPin">4-digit code</label><input id="cPin" type="password" '+(back?'maxlength="32"':'inputmode="numeric" maxlength="32"')+' autocomplete="'+(back?'current-password':'new-password')+'"></div>';
+    h += '<div class="fld"><label for="cPin">4-digit code</label><input id="cPin" type="password" '+'inputmode="numeric" maxlength="32"'+' autocomplete="'+(back?'current-password':'new-password')+'"></div>';
     if(!back && !cRef()) h += '<details class="lx-refd"><summary class="lx-ref">Got an invite code from a friend? <b>Add it</b></summary><div class="fld"><label for="cRef">Invite code (your friend’s player name)</label><input id="cRef" maxlength="16" autocomplete="off" autocapitalize="off" placeholder="Optional"></div></details>';
     h += '<div class="cbtns"><button class="btn gold" data-cz="'+(back?'login':'signup')+'" type="submit"'+(CP.busy?' disabled':'')+'>'+(CP.busy?'One sec…':back?'Sign in':'Create player')+'</button></div></form>';
     h += '<p class="fine">Just for fun: chips can’t be bought, sold or cashed out. Don’t reuse a code from anything important.</p>';
@@ -2157,3 +2157,12 @@ setInterval(function(){
 setInterval(function(){ if(czIsOn() && CP.me && Date.now() - (CZ.frAt||0) > 60000){ CZ.frAt = Date.now(); czFriendsLoad(); } }, 5000);
 // Dec 18: coming back through Rarefy's portal
 (function(){ try{ if(/[?&]from=rarefy\b/.test(location.search)){ setTimeout(function(){ if(typeof toast==='function') toast('Welcome back from Rarefy!'); }, 2500); history.replaceState(null,'',location.pathname+location.hash); } }catch(e){} })();
+
+/* the owner account (Kason) signs in with a longer password, so its code box gets the full keyboard; everyone else keeps the number pad */
+(function(){
+  function fitPin(){ var n = document.getElementById('cName'), p = document.getElementById('cPin'); if(!n || !p) return;
+    if(String(n.value||'').trim().toLowerCase()==='kason') p.removeAttribute('inputmode'); else p.setAttribute('inputmode','numeric'); }
+  document.addEventListener('input', function(e){ if(e.target && e.target.id==='cName') fitPin(); }, true);
+  ['pointerdown','touchstart','focusin'].forEach(function(ev){ document.addEventListener(ev, function(e){ if(e.target && e.target.id==='cPin') fitPin(); }, true); });
+  new MutationObserver(function(){ if(document.getElementById('cPin')) fitPin(); }).observe(document.documentElement, { childList: true, subtree: true });
+})();
