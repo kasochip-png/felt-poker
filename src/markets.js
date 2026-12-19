@@ -7,7 +7,7 @@
      to earn (no depositing a minute before payday). The rate comes from one of the PLANS below (server env BANK_PLAN):
        tiered  10% on the first 10K, 5% on the next 40K, 1% on the next 450K (max 7,500 a day; the Dec 18 Money Row rule)
        week10  10% a week, compounding every day (1.37% a day, no limit)
-       day10   10% a day, compounding, no limit
+       day10   10% a day, compounding, no limit (the default: Kason's pick, Dec 19)
        day10cap 10% a day, compounding, at most 25,000 a day
      Interest is added when you visit the bank (or sign in); up to KEEP_DAYS missed days are paid (compounded) when you come back. */
   var DAY = 24 * 3600e3;
@@ -17,9 +17,9 @@
     day10: { RATE: 0.10, KEEP_DAYS: 30, label: '10% a day' },
     day10cap: { RATE: 0.10, CAP: 25000, KEEP_DAYS: 7, label: '10% a day' }
   };
-  var BANK = { DAY: DAY, MIN: 10, PLAN: 'week10', PLANS: PLANS };
+  var BANK = { DAY: DAY, MIN: 10, PLAN: 'day10', PLANS: PLANS };
   function bankPlan(name) {
-    var P = PLANS[name] || PLANS.week10; BANK.PLAN = PLANS[name] ? name : 'week10';
+    var P = PLANS[name] || PLANS.day10; BANK.PLAN = PLANS[name] ? name : 'day10';
     BANK.TIERS = P.TIERS || null; BANK.RATE = P.RATE || 0; BANK.CAP = P.CAP || 0; BANK.KEEP_DAYS = P.KEEP_DAYS; BANK.LABEL = P.label;
     api.MAX_DAILY = MAX_DAILY = BANK.TIERS ? interestOn(1e15) : BANK.CAP || 0;
     return BANK;
@@ -245,6 +245,6 @@
   var api = { BANK: BANK, PLANS: PLANS, bankPlan: bankPlan, interestOn: interestOn, MAX_DAILY: 0, vaultClean: vaultClean, vaultAccrue: vaultAccrue, vaultDeposit: vaultDeposit, vaultWithdraw: vaultWithdraw, vaultProject: vaultProject,
     STOCKS: STOCKS, SECTORS: SECTORS, BY_SYM: BY_SYM, EX: EX, exInit: exInit, exStep: exStep, exCandles: exCandles, exIndex: exIndex, sessionMul: sessionMul, stockStep: stockStep, orderHits: orderHits, buyCost: buyCost, sellBack: sellBack, gauss: gauss,
     SPORTS: SPORTS, SB: SB, playGame: playGame, sbGame: sbGame, sbSlate: sbSlate, sbPicks: sbPicks, sbWins: sbWins, sbScoreAt: sbScoreAt, oddsOf: oddsOf };
-  bankPlan('week10');
+  bankPlan('day10');   // Kason, Dec 19: 10% a day, no limit
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_MARKETS = api;
 })(this);

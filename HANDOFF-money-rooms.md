@@ -15,7 +15,7 @@ Branch `claude/project-thread-26vyp4` (from main 5.42). Part of the big update; 
 - The quick FELT League (3-min simulated games) stays as a second tab.
 
 ## Chip Bank plans
-src/markets.js PLANS, server env BANK_PLAN: `tiered` (old), `week10` (default: 10%/week compounded daily, no cap), `day10` (10%/day, no cap), `day10cap` (10%/day, 25K/day cap). Kason is choosing.
+src/markets.js PLANS, server env BANK_PLAN: `day10` (DEFAULT, Kason's pick Dec 19: 10%/day compounded, no cap, up to 30 missed days paid), `week10` (10%/week compounded daily), `day10cap` (10%/day, 25K/day cap), `tiered` (the old Money Row rule).
 
 ## Rooms (src/markets-rooms3d.js, appended to casino.js by build.sh)
 `exchangeRoom5(o)`, `sportsRoom5(o)`, `bankHall5(o)` with o = { x, z, ry, w, d, h, shell }. Entrance on the room's +z wall, big screens on -z. ry in multiples of PI/2 keeps collisions exact. Stations are normal ng picks (Go to works by game name). Preview: `?mkrooms=1` builds all three far east (x 160/200/240) with simple shells.
