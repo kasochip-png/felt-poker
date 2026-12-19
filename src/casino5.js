@@ -580,7 +580,7 @@ function conservatory5() {
       inst('cvF' + c, () => new THREE.SphereGeometry(0.075, 8, 6), new THREE.MeshStandardMaterial({ color: flowers[c], roughness: 0.55 }), M4(fx, 0.94 + Math.random() * 0.04, fz), { noShadow: true }); }
     solids.push({ x, z, rx: w / 2 + 0.05, rz: d / 2 + 0.05 });
   };
-  bedAt(-46.5, 16.5, 2.2, 15, 0); bedAt(-34.5, 34.6, 19, 1.6, 1);   // both stop short of the High Roller doors bedAt(-36, 8, 22, 1.4, 2);
+  bedAt(-46.5, 13, 2.2, 8, 0); bedAt(-36, 34.6, 22, 1.6, 1);   // both stop short of the High Roller doors bedAt(-36, 8, 22, 1.4, 2);
   // poinsettia urns along the racetrack side, with gaps to walk in
   for (const z of [9.5, 16, 26, 32.5]) { inst('cvUrn', () => new THREE.CylinderGeometry(0.75, 0.55, 1.1, 24), pot, M4(-24.8, 0.55, z)); poinsettia5(-24.8, 1.05, z, z); solids.push({ x: -24.8, z, rx: 0.8, rz: 0.8 }); }
   // lantern posts
@@ -2341,7 +2341,7 @@ const CARDPIT5 = { x0: -45, x1: -27, z: 40.4, gap: 6.2, games: [['war', '#7a1e2a
 // ---------- the High Roller entrance: a one-of-one private lift on the left wall, between the Luck Room and the Card Pit ----------
 // Gold doors under a lit crown sign, two giant gold chip-stack columns, and a red carpet with velvet ropes. Stepping in
 // takes you straight up to the High Limit salon.
-const HR5 = { x: -47.72, z: 30.6 };
+const HR5 = { x: -47.72, z: 24 };   // between the wall columns at z 18 and 30
 function hrEntrance5() {
   try {
     const { brass } = mat5(), g = doorway(scene, HR5.x, HR5.z, { kind: 'hrlift', label: 'High Roller lift', stand: [2.9, 0] }, 'HIGH ROLLER', 'Private lift · High Limit salon', '#ffd66b', 'classic');

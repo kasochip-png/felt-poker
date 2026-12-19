@@ -3561,7 +3561,7 @@ function conservatory5() {
       inst('cvF' + c, () => new THREE.SphereGeometry(0.075, 8, 6), new THREE.MeshStandardMaterial({ color: flowers[c], roughness: 0.55 }), M4(fx, 0.94 + Math.random() * 0.04, fz), { noShadow: true }); }
     solids.push({ x, z, rx: w / 2 + 0.05, rz: d / 2 + 0.05 });
   };
-  bedAt(-46.5, 16.5, 2.2, 15, 0); bedAt(-34.5, 34.6, 19, 1.6, 1);   // both stop short of the High Roller doors bedAt(-36, 8, 22, 1.4, 2);
+  bedAt(-46.5, 13, 2.2, 8, 0); bedAt(-36, 34.6, 22, 1.6, 1);   // both stop short of the High Roller doors bedAt(-36, 8, 22, 1.4, 2);
   // poinsettia urns along the racetrack side, with gaps to walk in
   for (const z of [9.5, 16, 26, 32.5]) { inst('cvUrn', () => new THREE.CylinderGeometry(0.75, 0.55, 1.1, 24), pot, M4(-24.8, 0.55, z)); poinsettia5(-24.8, 1.05, z, z); solids.push({ x: -24.8, z, rx: 0.8, rz: 0.8 }); }
   // lantern posts
@@ -5322,7 +5322,7 @@ const CARDPIT5 = { x0: -45, x1: -27, z: 40.4, gap: 6.2, games: [['war', '#7a1e2a
 // ---------- the High Roller entrance: a one-of-one private lift on the left wall, between the Luck Room and the Card Pit ----------
 // Gold doors under a lit crown sign, two giant gold chip-stack columns, and a red carpet with velvet ropes. Stepping in
 // takes you straight up to the High Limit salon.
-const HR5 = { x: -47.72, z: 30.6 };
+const HR5 = { x: -47.72, z: 24 };   // between the wall columns at z 18 and 30
 function hrEntrance5() {
   try {
     const { brass } = mat5(), g = doorway(scene, HR5.x, HR5.z, { kind: 'hrlift', label: 'High Roller lift', stand: [2.9, 0] }, 'HIGH ROLLER', 'Private lift · High Limit salon', '#ffd66b', 'classic');
@@ -7068,16 +7068,7 @@ function sportsRoom5(o) {
     const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.42), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel('WINDOW ' + (i + 1), '#5fb0ff', 512, 128) })); F.put(sg, tl + 0.2, 2.6, lz, Math.PI / 2);
     const glass = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.0), new THREE.MeshPhysicalMaterial({ color: 0xbfe0ff, transparent: true, opacity: 0.15, roughness: 0.05 })); F.put(glass, tl + 0.35, 1.75, lz, Math.PI / 2); }
   // odds towers on the right wall: the FELT League board again, tall
-  { const tw = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.1), side); F.put(tw, w / 2 - 0.3, 3.4, -3, -Math.PI / 2); }
-  // the Race Book corner (front right): the live race on the wall and three race terminals facing it
-  if (typeof rbScreen === 'function' && typeof rbTerminal === 'function') {
-    const rz = d / 2 - 5.2, RWd = 7.2, RH = RWd * 400 / 960, rx = w / 2 - 0.3;
-    const rs = new THREE.Mesh(new THREE.PlaneGeometry(RWd, RH), rbScreen()); F.put(rs, rx, 1.4 + RH / 2, rz, -Math.PI / 2);
-    const rf = new THREE.Mesh(new THREE.BoxGeometry(0.16, RH + 0.3, RWd + 0.3), mrrMat(0x0d2a17, 0.4, 0.4)); F.put(rf, rx + 0.12, 1.4 + RH / 2, rz);
-    const rt = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.55), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel('RACE BOOK', '#3ddc84', 768, 124, 'FELT DOWNS · LIVE HORSE RACES') })); F.put(rt, rx - 0.02, 1.4 + RH + 0.55, rz, -Math.PI / 2);
-    const turf = new THREE.Mesh(new THREE.PlaneGeometry(4.2, RWd), new THREE.MeshStandardMaterial({ color: 0x1f5a2c, roughness: 0.95 })); turf.rotation.x = -Math.PI / 2; F.put(turf, rx - 2.4, 0.02, rz);
-    for (const dz of [-2.0, 0, 2.0]) { const p = F.W(rx - 2.2, rz + dz); rbTerminal({ game: 'race', x: p.x, z: p.z, ry: (o.ry || 0) - Math.PI / 2 }); }
-  }
+  for (const lz of [-2, 4]) { const tw = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.1), side); F.put(tw, w / 2 - 0.3, 3.4, lz, -Math.PI / 2); }
   for (const s of [-1, 1]) F.station('sports', s * 4.2, d / 2 - 1.6, 0, 'BET SPORTS', '#5fb0ff');
   // a long bar rail behind the top row
   const rail = new THREE.Mesh(new RoundedBoxGeometry(RW - 2, 0.08, 0.5, 2, 0.03), mats.wood); F.put(rail, 1.5, rows * 0.42 + 1.05, -d / 2 + 9 + rows * 2.1 - 0.6);
