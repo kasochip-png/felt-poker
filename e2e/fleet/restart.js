@@ -36,7 +36,7 @@ async function worth(a) {   // bank + vault, plus any open hi-lo / video poker s
   // tables
   for (const [k, game, buyin] of [['poker', 'poker', 1000], ['bj', 'blackjack', 500], ['ib', 'inbetween', 500]]) { const c = await A[k].s.call('comp.create', { game, stakes: 0, buyin, solo: true }); A[k].code = c.code; ok(c.ok, game + ' table ' + (c.code || c.error)); }
   // crash: wait for betting, bet, then wait for the run to start
-  { const s = A.crash.s; let st = await s.call('g.crash.watch', { on: true }); s.on('g.crash', x => { st = x; }); for (let i = 0; i < 300 && st.phase !== 'bet'; i++) await sleep(100); const r = await s.call('g.crash.bet', { amt: 5000, auto: 0 }); ok(r.ok, 'crash bet 5,000 ' + (r.error || '')); for (let i = 0; i < 200 && st.phase !== 'run'; i++) await sleep(100); }
+  { const s = A.crash.s; let st = await s.call('g.crash.watch', { on: true }); s.on('g.crash', x => { st = x; A.crash.st = x; }); for (let i = 0; i < 300 && st.phase !== 'bet'; i++) await sleep(100); const r = await s.call('g.crash.bet', { amt: 5000, auto: 0 }); ok(r.ok, 'crash bet 5,000 ' + (r.error || '')); for (let i = 0; i < 200 && st.phase !== 'run'; i++) await sleep(100); }
   { const st = await A.race.s.call('g.race.watch', { on: true }); const r = await A.race.s.call('g.race.bet', { h: 2, amt: 3000 }); ok(r.ok || st.phase !== 'bet', 'race bet 3,000 ' + (r.error || '')); }
   { const st = await A.sports.s.call('sb.watch', { on: true }); const r = st.phase === 'bet' ? await A.sports.s.call('sb.bet', { g: 0, pick: 'home', amt: 2000 }) : { error: 'not betting' }; console.log('     sportsbook: ' + (r.ok ? 'bet 2,000' : r.error)); }
   { const s = A.cards.s; await s.call('comp.tcp', { act: 'deal', ante: 100, pp: 0 }); await sleep(450); await s.call('comp.lir', { act: 'deal', bet: 100 }); await sleep(450); await s.call('comp.uth', { act: 'deal', ante: 100, trips: 0 }); await sleep(450); await s.call('comp.paigow', { act: 'deal', bet: 100 }); await sleep(450); const rd = await s.call('comp.reddog', { act: 'deal', bet: 100 }); console.log('     open hands: tcp lir uth paigow reddog' + (rd.done ? '(settled)' : '')); }
@@ -46,6 +46,7 @@ async function worth(a) {   // bank + vault, plus any open hi-lo / video poker s
   await sleep(1500);
   const before = {}; for (const k in A) before[k] = await worth(A[k]);
   // deploy: SIGTERM, then a fresh process on the same bank file
+  const crashLive = A.crash.st && A.crash.st.phase === 'run';   // a round that already crashed before the deploy is a real loss, not a restart loss
   const t0 = Date.now(); srv.kill('SIGTERM'); await new Promise(r => srv.on('exit', r)); console.log('     server stopped in ' + (Date.now() - t0) + ' ms');
   ok(/refunding open bets/.test(log), 'shutdown ran the refund hooks');
   for (const k in A) A[k].s.close();
@@ -55,6 +56,7 @@ async function worth(a) {   // bank + vault, plus any open hi-lo / video poker s
   for (const k in A) {
     const w = await worth(A[k]), extra = k === 'stock' ? (await A[k].s.call('st.watch', { on: true })).me : null;
     let total = w.bank + w.vault + w.open; if (k === 'stock') { const h = extra && extra.hold && extra.hold.FELT; total += h ? A.stock.cost : 0; ok(h && h.n === 50, 'stocks survive the restart (' + (h ? h.n : 0) + ' FELT)'); }
+    if (k === 'crash' && !crashLive) { console.log('     crash: the round ended before the restart, skipped'); continue; }
     ok(total >= A[k].bank0 - (k === 'vault' ? 0 : 0) && total <= A[k].bank0 + 1e5, k + ': worth ' + total + ' vs ' + A[k].bank0 + ' before betting (bank ' + w.bank + ', vault ' + w.vault + ', open ' + w.open + ')');
   }
   srv.kill('SIGTERM'); await sleep(2500);
