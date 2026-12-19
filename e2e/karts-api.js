@@ -20,6 +20,7 @@ async function lap(s, first, slow) {
   return { ok: true };
 }
 (async () => {
+  { let f = 0; for (let i = 0; i < K.CP_N; i++) f += K.minSegMs(i, (i + 1) % K.CP_N); ok(f >= K.LAP_MIN * 0.95, 'sector floors add up to ' + f + ' ms, close to the ' + K.LAP_MIN + ' ms lap floor (no half-time laps)'); }
   const a = await user('Zip', 50000), b = await user('Zap', 50000);
   const h = await a.call('kart.hello'); ok(Array.isArray(h.races) && h.ref === K.LAP_REF, 'hello: ref lap ' + K.fmtTime(h.ref));
   // ---- a wagered friend race ----
@@ -53,7 +54,7 @@ async function lap(s, first, slow) {
   r = await a.call('kart.create', { laps: 1, wager: 500, bots: 3, level: 'easy' }); ok(r.race, 'solo bot race with a wager set');
   const A1 = await bank(a); r = await a.call('kart.start'); ok(r.race && r.race.pot === 0 && await bank(a) === A1, 'one real player: no stake taken (bots never take chips)');
   await sleep(Math.max(0, r.race.t0 - r.race.now) + 30);
-  ok((await lap(a, true, 1.0)).ok, 'A lap counted');
+  ok((await lap(a, true, 1.1)).ok, 'A lap counted');
   for (let i = 0; i < 80; i++) { await sleep(250); st = (await a.call('kart.hello')).race; if (st && st.state === 'done') break; }
   const me = st.results.find(x => x.name === a.name); ok(me && me.place, 'A placed P' + (me && me.place) + (me && me.prize ? ' prize ' + me.prize : ''));
   if (me && me.place <= 3) ok(await bank(a) === A1 + me.prize, 'prize paid: ' + me.prize);

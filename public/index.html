@@ -3552,10 +3552,16 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
   };
   // where grid slot k sits (distance along the track; negative = behind the line, lateral offset in metres)
   function gridSlot(k) { var row = Math.floor(k / 2); return { s: -(8 + row * RACE.GRID_GAP + (k % 2) * 3.5), off: (k % 2 ? 1 : -1) * RACE.GRID_LANE }; }
-  // shortest time a kart could cover the stretch from checkpoint a to checkpoint b (server sanity check)
+  // shortest time a kart could cover the stretch from checkpoint a to checkpoint b (server sanity check):
+  // 78% of the flawless reference drive over that stretch, so the floors add up to about LAP_MIN
+  var CP_T = (function () {
+    var r = simDrive(1, 2, 0, 0).D, L = TR.L, out = [], k, j = 0, dt = SIM_DT;
+    for (k = 0; k <= CP_N; k++) { var target = L + TR.cps[k % CP_N] * TR.ds + (k === CP_N ? L : 0); while (j < r.length - 1 && r[j + 1] < target) j++; out.push(j * dt); }
+    return out;   // time on a flying lap from the line to checkpoint k (k = CP_N is the full lap)
+  })();
   function minSegMs(a, b) {
-    var ia = TR.cps[a % CP_N], ib = TR.cps[b % CP_N], n = (ib - ia + TR.N) % TR.N || TR.N;
-    return n * TR.ds / (KART.VTOP * (1 + KART.SLIP_BONUS) + 2) * 1000 * 0.8;
+    a %= CP_N; b %= CP_N; var ta = CP_T[a] - CP_T[0], tb = (b === 0 ? CP_T[CP_N] : CP_T[b]) - CP_T[0], d = tb - ta; if (d <= 0) d += CP_T[CP_N] - CP_T[0];
+    return d * 0.78;
   }
 
   /* ===================== WHERE AM I ON THE TRACK ===================== */
