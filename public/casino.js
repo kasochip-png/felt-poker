@@ -6776,7 +6776,9 @@ function exchangeRoom5(o) {
   // a sunken trading pit in the center with a ring of terminals
   const pit = new THREE.Mesh(new THREE.CylinderGeometry(3.0, 3.2, 0.25, 32), mats.dark); F.put(pit, 0, 0.12, -0.1);
   const pitRing = new THREE.Mesh(new THREE.TorusGeometry(3.1, 0.06, 8, 48), mats.brass); pitRing.rotation.x = Math.PI / 2; F.put(pitRing, 0, 0.26, -0.1);
-  for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3 + Math.PI / 6; F.station('stocks', Math.sin(a) * 2.2, -0.1 + Math.cos(a) * 2.2, a + Math.PI, 'TRADE', '#3ddc84'); }
+  // four terminals around a solid brass kiosk in the pit, facing out (players stand around the pit, never inside it)
+  const kiosk = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.2, 1.1, 24), mats.brass); F.put(kiosk, 0, 0.55, -0.1); F.solid(0, -0.1, 1.9, 1.9);
+  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; F.station('stocks', Math.sin(a) * 1.75, -0.1 + Math.cos(a) * 1.75, a, 'TRADE', '#3ddc84'); }
   // trading desks with twin monitors along both side walls (decor)
   const deskGeo = new RoundedBoxGeometry(2.4, 0.08, 0.9, 2, 0.03), legGeo = new THREE.BoxGeometry(0.06, 0.74, 0.8);
   let seed = 0;
@@ -6857,13 +6859,13 @@ function sportsRoom5(o) {
   for (const s of [-1, 1]) { const p = new THREE.Mesh(new THREE.PlaneGeometry(sw, sh), side); F.put(p, s * (cw / 2 + sw / 2 + 0.5), 2.6 + sh / 2, wallZ + 0.9, -s * 0.28); const b = new THREE.Mesh(new THREE.BoxGeometry(sw + 0.3, sh + 0.3, 0.15), mrrMat(0x05070a, 0.3, 0.5)); F.put(b, s * (cw / 2 + sw / 2 + 0.5), 2.6 + sh / 2, wallZ + 0.8, -s * 0.28); }
   const glowBar = new THREE.Mesh(new THREE.BoxGeometry(cw + 0.4, 0.06, 0.06), glowM('#5fb0ff')); F.put(glowBar, 0, 1.6 + chh + 0.35, wallZ);
   // stadium seating: four rising rows facing the wall
-  const rows = 4, seatsPer = Math.floor((w - 8) / 1.15);
+  const rows = 4, RW = w - 11, seatsPer = Math.floor((RW - 2) / 1.15);   // RW: riser width, leaves a wide aisle by the betting windows
   for (let r = 0; r < rows; r++) {
-    const rz = -d / 2 + 9 + r * 2.1, ry0 = r * 0.42, riser = new THREE.Mesh(new THREE.BoxGeometry(w - 6, ry0 + 0.02, 2.1), mats.riser);
-    if (r) { F.put(riser, 0, (ry0 + 0.02) / 2, rz); F.solid(0, rz, (w - 6) / 2, 1.05); }
-    const strip = new THREE.Mesh(new THREE.BoxGeometry(w - 6, 0.03, 0.03), glowM('#5fb0ff')); F.put(strip, 0, ry0 + 0.03, rz - 1.04);
-    for (let i = 0; i < seatsPer; i++) { const x = -((seatsPer - 1) * 1.15) / 2 + i * 1.15; if (Math.abs(x) < 1.0) continue; mrrSeat(F.g, x, ry0, rz, Math.PI, mats.leather, mats.metal); }
-    if (!r) F.solid(0, rz, (w - 6) / 2, 0.5);
+    const rz = -d / 2 + 9 + r * 2.1, ry0 = r * 0.42, riser = new THREE.Mesh(new THREE.BoxGeometry(RW, ry0 + 0.02, 2.1), mats.riser);
+    if (r) { F.put(riser, 1.5, (ry0 + 0.02) / 2, rz); F.solid(1.5, rz, RW / 2, 1.05); }
+    const strip = new THREE.Mesh(new THREE.BoxGeometry(RW, 0.03, 0.03), glowM('#5fb0ff')); F.put(strip, 1.5, ry0 + 0.03, rz - 1.04);
+    for (let i = 0; i < seatsPer; i++) { const x = 1.5 - ((seatsPer - 1) * 1.15) / 2 + i * 1.15; if (Math.abs(x - 1.5) < 1.0) continue; mrrSeat(F.g, x, ry0, rz, Math.PI, mats.leather, mats.metal); }
+    if (!r) F.solid(1.5, rz, RW / 2, 0.5);
   }
   // the hanging arena cube over the seats
   mrrCube(F, h - 2.4, -d / 2 + 16.5, 4.0);
@@ -6877,13 +6879,13 @@ function sportsRoom5(o) {
   for (const lz of [-2, 4]) { const tw = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.1), side); F.put(tw, w / 2 - 0.3, 3.4, lz, -Math.PI / 2); }
   for (const s of [-1, 1]) F.station('sports', s * 4.2, d / 2 - 1.6, 0, 'BET SPORTS', '#5fb0ff');
   // a long bar rail behind the top row
-  const rail = new THREE.Mesh(new RoundedBoxGeometry(w - 8, 0.08, 0.5, 2, 0.03), mats.wood); F.put(rail, 0, rows * 0.42 + 1.05, -d / 2 + 9 + rows * 2.1 - 0.6);
+  const rail = new THREE.Mesh(new RoundedBoxGeometry(RW - 2, 0.08, 0.5, 2, 0.03), mats.wood); F.put(rail, 1.5, rows * 0.42 + 1.05, -d / 2 + 9 + rows * 2.1 - 0.6);
   // pennant banners in team-ish colors (made-up)
   const cols = ['#c8102e', '#1d428a', '#00843d', '#ffb81c', '#552583', '#e31837', '#004c54', '#f26522'];
   cols.forEach((col, i) => { const p = new THREE.Mesh(new THREE.ConeGeometry(0.45, 2.2, 3), new THREE.MeshStandardMaterial({ color: col, roughness: 0.8, side: THREE.DoubleSide })); p.rotation.z = Math.PI; p.scale.z = 0.08; F.put(p, -w / 2 + 3 + i * ((w - 6) / 7), h - 1.8, d / 2 - 1.2); });
   if (!lite) for (const [x, z] of [[-8, 4], [8, 4], [0, -5], [-11, -2]]) { const L2 = new THREE.PointLight(0xdfeaff, 70, 24, 1.4); F.put(L2, x, h - 2, z); }
   // aisle lights on the steps
-  for (let r = 0; r < 4; r++) { const st = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.03, 0.05), glowM('#ffcf4a')); F.put(st, 0, r * 0.42 + 0.03, -d / 2 + 9 + r * 2.1 - 1.04); }
+  for (let r = 0; r < 4; r++) { const st = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.03, 0.05), glowM('#ffcf4a')); F.put(st, 1.5, r * 0.42 + 0.03, -d / 2 + 9 + r * 2.1 - 1.04); }
   return F;
 }
 
