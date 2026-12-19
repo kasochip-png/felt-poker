@@ -190,7 +190,7 @@ function mkSbBet(){
 var MKR_PICK = { home: 1, away: 1, draw: 1, sh: 1, sa: 1, over: 1, under: 1 };
 function mkSbHTML(){
   var R = MK.sbr, real = MK.sbt !== 'quick';
-  var h = '<div class="mksbt"><button class="'+(real?'on':'')+'" data-mk="sbt" data-v="real">🏟️ Real games</button><button class="'+(!real?'on':'')+'" data-mk="sbt" data-v="quick">⚡ FELT League · every 3 min</button></div>';
+  var h = '<div class="mksbt"><button class="'+(real?'on':'')+'" data-mk="sbt" data-v="real">🏟️ Real games</button><button class="'+(!real?'on':'')+'" data-mk="sbt" data-v="quick">⚡ FELT League · every 3 min</button>'+(NG_NAMES.race?'<button data-mk="sbt" data-v="race">🏇 Horse races</button>':'')+'</div>';
   return h + (real ? mkRealHTML() : mkSbQuickHTML());
 }
 function mkTime(t){ var d = new Date(t), now = new Date(), tm = d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}); if(d.toDateString()===now.toDateString()) return 'Today '+tm; var tmr = new Date(now.getTime()+864e5); if(d.toDateString()===tmr.toDateString()) return 'Tomorrow '+tm; return d.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'})+' '+tm; }
@@ -260,7 +260,7 @@ document.addEventListener('click', function(e){
   else if(k==='pick'){ MK.pick = { g: +t.getAttribute('data-g'), p: v }; sound('chip'); ngR(); }
   else if(k==='sq'){ MK.stake = v; ngR(); }
   else if(k==='bet') mkSbBet();
-  else if(k==='sbt'){ MK.sbt = v; ngR(); }
+  else if(k==='sbt'){ if(v==='race'){ CP.modal = null; __felt.pick({ kind: 'ng', game: 'race' }); return; } MK.sbt = v; ngR(); }
   else if(k==='lg'){ MK.lg = v; ngR(); }
   else if(k==='rpick'){ MK.rp = { ev: t.getAttribute('data-g'), p: v }; sound('chip'); ngR(); }
   else if(k==='rbet') mkRealBet();
