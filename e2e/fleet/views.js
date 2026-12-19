@@ -13,7 +13,9 @@ const { chromium } = require('playwright'); const sleep=ms=>new Promise(r=>setTi
   const r=await p.evaluate(()=>{const {scene,cam,THREE}=FELT_CASINO._dbg; const rc=new THREE.Raycaster(); const out=[];
    for(const [sx,sy] of [[0,0],[-.5,0],[.5,0],[0,.4]]){ rc.setFromCamera(new THREE.Vector2(sx,sy),cam); const hits=rc.intersectObjects(scene.children,true).filter(h=>{let o=h.object,v=true;while(o){if(!o.visible)v=false;o=o.parent;} return v && !h.object.isSprite;}); const h=hits[0]; if(!h){out.push('none');continue;} let o=h.object,top=o; while(top.parent&&top.parent!==scene) top=top.parent; out.push(h.distance.toFixed(1)+'m '+(top.userData.kind||top.userData.game||top.name||h.object.name||top.type)); }
    const pos=FELT_CASINO.pos; return {cam:cam.position.toArray().map(v=>+v.toFixed(1)), me:pos&&[+pos.x.toFixed(1),+pos.y.toFixed(1),+pos.z.toFixed(1)], hits:out};});
-  const near = r.hits.filter(h => /^\d/.test(h) && parseFloat(h) < 2.2 && !/^\S+ (ng|table|wheel|bar|shop|gifts|chess|beg|axe|archery|darts)$/.test(h) || /^\d/.test(h) && parseFloat(h) < 1.2).length;
+  const TGT = { holdem: 'table', highlimit: 'table', blackjack: 'table', inbetween: 'table', roulette: 'table', craps: 'table', slots: 'table', chess: 'chess', beg: 'beg', wheel: 'wheel', bar: 'bar', shop: 'shop', tree: 'gifts', axe: 'axe', archery: 'archery', darts: 'darts', arcade: 'ng', blastoff: 'ng', sports: 'ng', stocks: 'ng', bank: 'ng', race: 'ng' }[k] || '-';
+  const hs = r.hits.filter(h => /^\d/.test(h)).map(h => ({ d: parseFloat(h), what: h.split(' ')[1] }));
+  const near = hs.filter(h => (h.d < 2.2 && h.what !== TGT) || h.d < 1.0).length + (hs.length === 4 && hs.every(h => h.d < 5 && h.what !== TGT) ? 1 : 0);
   if (near >= 1) blocked.push(k);
   console.log((near ? 'BLOCKED ' : 'ok      ') + k.padEnd(10), JSON.stringify(r));
   if(process.argv[4]) await p.screenshot({path:process.argv[4]+'/'+k+'.png'});
