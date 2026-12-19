@@ -83,7 +83,7 @@ class Bot {
     return this;
   }
   wire(s) {
-    s.on('comp.bank', () => this.pushes++); s.on('g.crash.paid', () => this.pushes++); s.on('g.race.paid', () => this.pushes++); s.on('sb.paid', () => this.pushes++);
+    s.on('comp.bank', () => this.pushes++); s.on('g.crash.paid', () => this.pushes++); s.on('g.race.paid', () => this.pushes++); s.on('sb.paid', () => this.pushes++); s.on('st.filled', () => this.pushes++);
     s.on('disconnect', r => { if (!stopping && !this.closing && r !== 'io client disconnect') bug('server', 'Bot socket dropped by the server: ' + r, { bot: this.name, during: this.act }); });
   }
   async grant(n) { await this.call('test.grant', { chips: n || 2000000 }); }
@@ -188,6 +188,113 @@ A.sports = async b => {
   const st = await b.call('sb.watch', { on: true }); if (!st.games) return;
   if (st.phase === 'bet') { const g = rint(0, st.games.length - 1), gm = st.games[g]; const picks = Object.keys(gm.odds || {}); const r = await b.call('sb.bet', { g, pick: pick(picks), amt: 50 }); if (r.error && !/closed|locked|started|already/i.test(r.error)) bug('markets', 'sportsbook bet refused: ' + r.error, { g, odds: gm.odds }); }
   await b.call('sb.watch', { on: false });
+};
+/* ---------------- go-karts (Speedway) ---------------- */
+const KT = require('../../src/karts.js');
+const KSC = +process.env.KART_TIME_SCALE || 1;
+const KPACE = (() => { let t = 0; for (let i = 0; i < KT.CP_N; i++) t += KT.minSegMs(i, (i + 1) % KT.CP_N); return Math.max(1, KT.LAP_REF * 1.03 / t); })();   // real karts lap near LAP_REF, not at the anti-cheat floor
+// wait for a kart.state that passes test(), on one socket
+function kartWait(s, test, ms) { return new Promise(res => { const f = st => { if (test(st)) { s.off('kart.state', f); clearTimeout(t); res(st); } }; const t = setTimeout(() => { s.off('kart.state', f); res(null); }, ms); s.on('kart.state', f); }); }
+// drive laps by sending checkpoints at a legal pace (with a little slack); cheat = send some too fast
+async function kartDrive(b, sock, race, laps, opt) {
+  opt = opt || {};
+  const wait = race.t0 - race.now; if (wait > 0) await sleep(wait + 60);
+  let r = await b.call('kart.cp', { cp: 0 }, sock); if (!r.ok) { bug('karts', 'first checkpoint after the green light refused', { r, mode: race.mode }); return null; }
+  let cp = 0, sent = 0;
+  for (let lap = 0; lap < laps; lap++) for (let i = 1; i <= KT.CP_N; i++) {
+    const nx = i % KT.CP_N, min = KT.minSegMs(cp, nx) * KSC * (opt.floor ? 1 : KPACE);
+    if (opt.quitAt && sent >= opt.quitAt) return 'quit';
+    await sleep(Math.ceil(min) + rint(25, 120));
+    r = await b.call('kart.cp', { cp: nx }, sock); sent++;
+    if (!r.ok) { if (r.error === 'No race.') { bug('karts', 'kicked out of a running race (No race.) after a few checkpoints', { mode: race.mode, sent, cp: nx }); return 'gone'; } bug('karts', 'legal-pace checkpoint refused (' + (r.why || r.next) + ')', { cp: nx, r, mode: race.mode }); return null; }
+    if (r.next !== (nx + 1) % KT.CP_N) bug('karts', 'checkpoint answer has the wrong next checkpoint', { nx, r });
+    cp = nx;
+  }
+  return r;
+}
+A.karts = async b => {
+  const hi = await b.call('kart.hello', {}); if (hi.error) return bug('karts', 'kart.hello refused: ' + hi.error);
+  if (hi.race) await b.call('kart.leave', {});
+  const v = Math.random();
+  if (v < 0.25) {   // time trial: one clean lap must count as a lap
+    const c = await b.call('kart.create', { mode: 'tt' }); if (c.error) return bug('karts', 'time trial refused: ' + c.error);
+    const st0 = c.race; const r = await kartDrive(b, b.s, st0, 1); if (!r) return;
+    if (r.lap !== 1) bug('karts', 'time trial lap did not count', { r });
+    const h2 = await b.call('kart.hello', {}); if (h2.me && !(h2.me.best > 0)) bug('karts', 'time trial lap did not set a personal best', { me: h2.me });
+    await b.call('kart.leave', {}); return;
+  }
+  if (v < 0.4) {   // cheats: wrong order, jump start, too fast (3 strikes = DNF)
+    const c = await b.call('kart.create', { mode: 'race', laps: 1, bots: 2, level: 'easy' }); if (c.error) return bug('karts', 'race create refused: ' + c.error);
+    const s = await b.call('kart.start', {}); if (s.error) return bug('karts', 'race start refused: ' + s.error);
+    const j = await b.call('kart.cp', { cp: 0 }); if (j.ok && s.race.t0 - s.race.now > 400) bug('karts', 'jump start before the green light was accepted', { j });
+    await sleep(Math.max(0, s.race.t0 - s.race.now) + 60); await b.call('kart.cp', { cp: 0 });
+    const w = await b.call('kart.cp', { cp: 5 }); if (w.ok) bug('karts', 'skipping checkpoints was accepted (cp 0 -> 5)', { w });
+    const dq = kartWait(b.s, x => x && x.members && x.members.some(m => m.pid === b.pid0 && m.dnf), 2500);
+    let last; for (let k = 0; k < 4; k++) last = await b.call('kart.cp', { cp: 1 });
+    const st = await dq;
+    if (!st) bug('karts', 'three too-fast checkpoints did not DNF the kart', { last });
+    await b.call('kart.leave', {}); return;
+  }
+  if (v < 0.7) {   // a bot race for the small house prize: bank moves only by the prize
+    const level = pick(['easy', 'normal', 'hard']), before = await b.bank(), p0 = b.pushes; let rec = 0; const onLap = x => { if (x && x.pid === b.pid0 && x.rec) rec = KT.RACE.RECORD_BONUS; }; b.s.on('kart.lap', onLap);
+    const c = await b.call('kart.create', { mode: 'race', laps: 1, bots: rint(0, 5), level, wager: 0 }); if (c.error) return bug('karts', 'race create refused: ' + c.error);
+    const s = await b.call('kart.start', {}); if (s.error) return bug('karts', 'race start refused: ' + s.error);
+    const done = kartWait(b.s, x => x && x.id === s.race.id && x.state === 'done', 200000);
+    const leave = Math.random() < 0.15;
+    const r = await kartDrive(b, b.s, s.race, 1, leave ? { quitAt: rint(2, 12) } : null);
+    if (leave) { const l = await b.call('kart.leave', {}); if (!l.dnf) bug('karts', 'leaving mid-race did not mark a DNF', { l }); return; }
+    if (!r) return;
+    const st = await done; if (!st) return bug('karts', 'bot race never finished (no done state within 200 s)', { race: s.race.id, bots: s.race.bots });
+    const me = (st.results || []).find(x => x.pid === b.pid0); if (!me) return bug('karts', 'finished race results are missing the player', { results: st.results });
+    if (me.dnf) bug('karts', 'player who finished every lap is listed as DNF', { me, r });
+    await sleep(300); const after = await b.bank(); b.s.off('kart.lap', onLap);
+    if (b.pushes - p0 <= (me.prize ? 1 : 0) + 1 && after - before !== (me.prize || 0) + rec) bug('economy', 'bot race: bank change is not the prize', { before, after, prize: me.prize, place: me.place, bots: st.botList.length });
+    const L = KT.RACE.LEVELS[level]; if (me.prize && st.botList.length < KT.RACE.PRIZE_MIN_BOTS) bug('karts', 'prize paid with fewer than ' + KT.RACE.PRIZE_MIN_BOTS + ' bots', { me });
+    if (me.prize && me.prize !== L.prize[me.place - 1]) bug('karts', 'wrong prize for the place', { me, level });
+    await b.call('kart.leave', {}); return;
+  }
+  // a wager race against a second account: chips only move between the two players
+  if (!b.kp) { try { b.kp = await new Bot(b.n + 1000, 'kartmate').open(); } catch (e) { return bug('karts', 'kart partner signup failed: ' + e.message); } }
+  const p = b.kp; await p.call('kart.hello', {}); await p.call('kart.leave', {});
+  const wager = pick([10, 100, 2500]); const b0 = await b.bank(), q0 = await p.bank(); let recs = 0; const onRec = x => { if (x && x.rec) recs += KT.RACE.RECORD_BONUS; }; b.s.on('kart.lap', onRec);
+  const c = await b.call('kart.create', { mode: 'race', laps: 1, bots: 0, wager }); if (c.error) return bug('karts', 'wager race create refused: ' + c.error);
+  const j = await p.call('kart.join', { id: c.race.id }); if (j.error) { await b.call('kart.leave', {}); return bug('karts', 'join of an open wager race refused: ' + j.error); }
+  const s = await b.call('kart.start', {}); if (s.error) { await b.call('kart.leave', {}); await p.call('kart.leave', {}); if (/same device/.test(s.error)) return; return bug('karts', 'wager race start refused: ' + s.error); }
+  const mid = await b.bank(); if (mid !== b0 - wager) bug('economy', 'wager race: stake not taken at the start', { b0, mid, wager });
+  const done = kartWait(b.s, x => x && x.id === s.race.id && x.state === 'done', 200000);
+  const quit = Math.random() < 0.3 ? pick(['host', 'mate']) : null;
+  await Promise.all([kartDrive(b, b.s, s.race, 1, quit === 'host' ? { quitAt: 3 } : null), kartDrive(p, p.s, s.race, 1, quit === 'mate' ? { quitAt: 3 } : null)]);
+  if (quit === 'host') await b.call('kart.leave', {}); if (quit === 'mate') await p.call('kart.leave', {});
+  const st = await done; if (!st) return bug('karts', 'wager race never finished', { id: s.race.id, quit });
+  await sleep(400); b.s.off('kart.lap', onRec); const b1 = await b.bank(), q1 = await p.bank();
+  if (b1 + q1 !== b0 + q0 + recs) bug('economy', 'wager race created or lost chips (two players, no bots)', { wager, quit, b0, q0, b1, q1, results: st.results });
+  const w = (st.results || []).find(x => x.won > 0); if (!w) bug('karts', 'wager race paid nobody although someone finished', { results: st.results, quit });
+  else if (w.won !== wager * 2) bug('karts', 'winner got a pot that is not both stakes', { w, wager });
+  await b.call('kart.leave', {}); await p.call('kart.leave', {});
+};
+
+/* ---------------- stock limit orders ---------------- */
+A.orders = async b => {
+  const w = await b.call('st.watch', { on: true }); if (!w.P) return; const sym = pick(Object.keys(w.P)), now = w.P[sym];
+  const n = rint(1, 30), px = Math.max(0.05, Math.round(now * 0.9 * 100) / 100);
+  const before = await b.bank(), p0 = b.pushes;
+  const o = await b.call('st.order', { sym, n, px, type: 'buy' }); if (o.error) { if (!/below now|open orders/.test(o.error)) bug('markets', 'limit buy refused: ' + o.error, { sym, n, px, now }); return; }
+  const esc = require('../../src/markets.js').buyCost(px, n);
+  if (b.pushes === p0 && o.bank !== before - esc) bug('economy', 'limit buy escrow is off', { before, esc, got: o.bank });
+  const id = o.orders[o.orders.length - 1].id;
+  if (Math.random() < 0.5) {   // cancel, twice at once from two tabs: refund once
+    const t2 = await b.second();
+    const [c1, c2] = await Promise.all([b.call('st.cancel', { id }), b.call('st.cancel', { id }, t2)]); t2.close();
+    const oks = [c1, c2].filter(x => x.ok).length; if (oks !== 1) bug('economy', 'one order cancelled ' + oks + ' times', { c1, c2 });
+    await sleep(200); const after = await b.bank(); if (b.pushes === p0 && after !== before) bug('economy', 'cancelled order did not refund the escrow exactly', { before, after, esc });
+  } else {   // let it fill (test price nudge), then sell what it bought
+    const filled = new Promise(res => { const f = m => { b.s.off('st.filled', f); res(m); }; b.s.on('st.filled', f); setTimeout(() => { b.s.off('st.filled', f); res(null); }, 20000); });
+    await b.call('test.px', { sym, px: Math.max(0.05, px - 0.01) });
+    const f = await filled; if (!f) { await b.call('st.cancel', { id }); return bug('markets', 'limit buy did not fill after the price dropped below it', { sym, px }); }
+    const h = (f.me && (f.me.stocks || f.me.pos || f.me)) || {};
+    const s = await b.call('st.trade', { sym, act: 'sell', n }); if (s.error) bug('markets', 'could not sell shares a limit order bought: ' + s.error, { sym, n, me: h });
+  }
+  await b.call('st.watch', { on: false });
 };
 A.shop = async b => {
   const me = await b.call('comp.me'); await b.call('comp.buy', { id: pick(['hat_top', 'cig', 'shades', 'crown', 'x']) });
@@ -351,7 +458,7 @@ A.race2 = async b => {
 };
 
 // fuzz: garbage arguments must never crash a handler, pay chips, or take chips without a game
-const FUZZ_EV = ['comp.slot', 'comp.roulette', 'comp.craps', 'comp.war', 'comp.reddog', 'comp.tcp', 'comp.lir', 'comp.uth', 'comp.paigow', 'comp.pulltab', 'comp.buy', 'comp.gift', 'comp.style', 'comp.equip', 'comp.treasure', 'comp.darts', 'comp.parkour', 'comp.limit', 'comp.friend', 'comp.profile', 'comp.topup', 'comp.buyin', 'comp.move', 'comp.create', 'comp.quick', 'comp.spin', 'comp.pass', 'comp.bug',
+const FUZZ_EV = ['kart.create', 'kart.join', 'kart.set', 'kart.start', 'kart.cp', 'kart.leave', 'kart.spec', 'kart.invite', 'st.order', 'st.cancel', 'st.chart', 'comp.slot', 'comp.roulette', 'comp.craps', 'comp.war', 'comp.reddog', 'comp.tcp', 'comp.lir', 'comp.uth', 'comp.paigow', 'comp.pulltab', 'comp.buy', 'comp.gift', 'comp.style', 'comp.equip', 'comp.treasure', 'comp.darts', 'comp.parkour', 'comp.limit', 'comp.friend', 'comp.profile', 'comp.topup', 'comp.buyin', 'comp.move', 'comp.create', 'comp.quick', 'comp.spin', 'comp.pass', 'comp.bug',
   'g.baccarat', 'g.sicbo', 'g.vpoker', 'g.keno', 'g.hilo', 'g.plinko', 'g.six', 'g.scratch', 'g.buyspins', 'g.vslot', 'g.race.bet', 'g.crash.bet', 'g.crash.out',
   'bank.move', 'st.trade', 'sb.bet', 'chess.sit', 'chess.setup', 'chess.move', 'chess.specBet', 'chess.emote', 'beg.post', 'beg.tip', 'beg.react', 'beg.report', 'beg.delete', 'lobby.act', 'social.profile', 'social.block', 'xmas.grab', 'mod', 'xmas.call'];
 const junk = () => pick([null, undefined, 0, -1, -1e12, 1e308, NaN, 'x', '', [], {}, { bet: -100 }, { bet: 1e15 }, { bet: '100' }, { bet: 0.5 }, { amt: -500, dir: 'out' }, { amt: -500, dir: 'in' }, { amount: -1000, side: 'w', boardId: 0 },
@@ -365,7 +472,7 @@ A.fuzz = async b => {
     const ev = pick(FUZZ_EV), a = junk(); const p0 = b.pushes, before = await b.bank();
     const r = await b.call(ev, a); await sleep(120);
     const after = await b.bank();
-    if (b.pushes === p0 && after > before && ev !== 'comp.spin' && ev !== 'comp.gift' && ev !== 'g.crash.out' && ev !== 'comp.treasure' && ev !== 'comp.darts' && ev !== 'comp.parkour' && ev !== 'g.hilo' && !(r && (r.win != null || r.back != null || r.prize != null))) bug('exploit', 'Garbage request to ' + ev + ' added chips', { ev, payload: a, r, before, after });
+    if (b.pushes === p0 && after > before && ev !== 'comp.spin' && ev !== 'comp.gift' && ev !== 'g.crash.out' && ev !== 'comp.treasure' && ev !== 'comp.darts' && ev !== 'comp.parkour' && ev !== 'g.hilo' && ev !== 'st.cancel' && ev !== 'kart.leave' && !(r && (r.win != null || r.back != null || r.prize != null))) bug('exploit', 'Garbage request to ' + ev + ' added chips', { ev, payload: a, r, before, after });
     if (r && r.error && b.pushes === p0 && after < before) bug('economy', ev + ' refused a request but still took chips', { ev, payload: a, r, before, after });
     const neg = a && typeof a === 'object' && ['bet', 'amt', 'amount', 'n', 'price'].some(k => typeof a[k] === 'number' && a[k] < 0);
     if (r && !r.error && neg && after > before && r.win == null && r.back == null && r.prize == null && !r.reels) bug('exploit', ev + ' accepted a negative amount and the bank went up', { ev, payload: a, r });
@@ -377,12 +484,13 @@ const ROLES = {
   gambler: { slots: 4, roulette: 3, craps: 2, baccarat: 2, sicbo: 2, vpoker: 2, keno: 2, hilo: 2, plinko: 2, six: 2, scratch: 2, vslot: 3, war: 1, reddog: 1, tcp: 1, lir: 1, uth: 1, paigow: 1, pulltab: 2, spins: 1, crash: 2, race: 1, skill: 1, lobby: 1 },
   tables: { poker: 6, blackjack: 3, inbetween: 2, lobby: 1, social: 1 },
   social: { lobby: 4, social: 3, shop: 3, beg: 2, skill: 2, xmas: 1, crash: 1, chess: 2 },
-  markets: { bankvault: 3, stocks: 4, sports: 3, crash: 1, race: 1, slots: 1 },
+  markets: { bankvault: 3, stocks: 4, orders: 3, sports: 3, crash: 1, race: 1, slots: 1 },
   chess: { chess: 6, social: 1, lobby: 1 },
   racer: { race2: 6, hilo: 1, vpoker: 1 },
   fuzz: { fuzz: 6, social: 1 },
+  kart: { karts: 6, orders: 1, lobby: 1 },
 };
-const MIX = ['tables', 'tables', 'tables', 'tables', 'tables', 'tables', 'gambler', 'gambler', 'gambler', 'gambler', 'gambler', 'social', 'social', 'markets', 'markets', 'chess', 'chess', 'racer', 'racer', 'fuzz', 'fuzz', 'gambler', 'tables', 'social'];
+const MIX = ['tables', 'tables', 'tables', 'tables', 'tables', 'tables', 'gambler', 'gambler', 'gambler', 'gambler', 'gambler', 'social', 'social', 'markets', 'markets', 'chess', 'chess', 'racer', 'racer', 'fuzz', 'fuzz', 'gambler', 'tables', 'social', 'kart', 'kart', 'kart'];
 function weighted(w) { const ks = Object.keys(w), tot = ks.reduce((a, k) => a + w[k], 0); let x = Math.random() * tot; for (const k of ks) { x -= w[k]; if (x < 0) return k; } return ks[0]; }
 
 let stopping = false;
