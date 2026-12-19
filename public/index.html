@@ -10041,8 +10041,9 @@ function whatsNewHTML(){
 /* ---------- update log ("update book") ---------- */
 // 5.0 lands with the Grand Update at midnight CT (06:00 UTC, Monday Dec 14); before that the log still shows 4.11
 var CZ_V5 = Date.now() >= Date.parse('2026-12-14T06:00:00Z') || /[?&]v5=1/.test(location.search);
-var CZ_VER = CZ_V5 ? '5.43' : '4.11';
+var CZ_VER = CZ_V5 ? '5.44' : '4.11';
 var CZ_UPDATES = [
+  ['5.44','Dec 19, 2026','Economy reset and what’s next',['Everyone’s chips were divided by 10 (bank, Chip Bank, stocks and craps bets) to rebalance the economy after a break-in on the moderator account. Your place on the leaderboard stays the same.','The moderator account is locked with a new code, and chips the intruder gave out were taken back where they could be.','FELT is being heavily developed: big things are coming, and it stays free to play.']],
   ['5.43','Dec 18, 2026','Account security',['Everyone was signed out once for safety. Sign back in with your name and code.','Moderator actions are now recorded, and moderator gifts have a limit.']],
   ['5.42','Dec 18, 2026','Cards fix',['Fixed: at some tables your cards and the board could disappear. Cards now always show; the 3D cards on the felt only replace them when they are really on the table.']],
   ['5.41','Dec 18, 2026','A bigger casino with a grand entrance',['The casino floor is 12 meters bigger. You now arrive in a grand entrance hall, the way the big Vegas resorts greet you: a marble walk lined by two botanical garden beds full of red and white flowers and lit Christmas trees.','Everything you know is still in the same place, just with more room to breathe.']],
@@ -10324,7 +10325,7 @@ function czFriendsHTML(err){
 }
 // community notice from the server: a slim strip under the top bar, dismissible per notice
 var CZN = null;
-function czNoticePaint(){ var el = $('czNotice'); if(!el) return; if(!CZN && CP.me && !czNoticePaint.ask){ czNoticePaint.ask = 1; cCall('felt.getnotice').then(function(n){ if(n && n.id){ CZN = n; czNoticePaint(); } }).catch(function(){}); } var seen = localStorage.getItem('felt.notice')===(CZN&&CZN.id);
+function czNoticePaint(){ var el = $('czNotice'); if(!el) return; if(!CZN && CP.me && !czNoticePaint.ask){ czNoticePaint.ask = 1; cCall('felt.getnotice').then(function(n){ if(n && n.id){ CZN = n; czNoticePaint(); } }).catch(function(){}); } var seen = (CZN&&CZN.session?sessionStorage:localStorage).getItem('felt.notice')===(CZN&&CZN.id);
   var show = CZN && CP.me && czIsOn() && !seen;
   if(CZN && CZN.big && navigator.webdriver && !/[?&]notice=1/.test(location.search)) return;   // automated tests skip the big card
   if(CZN && CZN.big){ el.style.display='none'; var bg = $('czBig');
@@ -10342,7 +10343,7 @@ function czNoticePaint(){ var el = $('czNotice'); if(!el) return; if(!CZN && CP.
     bg.innerHTML = h; document.body.appendChild(bg); return; }
   el.style.display = show ? '' : 'none'; if(show) el.innerHTML = '<i class="livedot"></i><span>'+esc(CZN.text)+'</span><button data-cz="noticex" aria-label="Dismiss">Got it</button>'; }
 if(window.FELT_NET) window.FELT_NET.on('felt.notice', function(n){ CZN = n; czNoticePaint(); });
-document.addEventListener('click', function(e){ var t = e.target.closest && e.target.closest('[data-cz="noticex"]'); if(t && CZN){ try{ localStorage.setItem('felt.notice', CZN.id); }catch(_){} var bg=$('czBig'); if(bg) bg.remove(); czNoticePaint(); } });
+document.addEventListener('click', function(e){ var t = e.target.closest && e.target.closest('[data-cz="noticex"]'); if(t && CZN){ try{ (CZN.session?sessionStorage:localStorage).setItem('felt.notice', CZN.id); }catch(_){} var bg=$('czBig'); if(bg) bg.remove(); czNoticePaint(); } });
 // someone else hit something big: tell the room
 if(window.FELT_NET) window.FELT_NET.on('felt.wins', function(l){ var C = window.FELT_CASINO; if(C && C.setWins) C.setWins(l); });
 if(window.FELT_NET) window.FELT_NET.on('felt.jackpot', function(j){ if(!j || !j.name) return; czJackpot(j); });

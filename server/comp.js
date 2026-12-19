@@ -353,6 +353,34 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       if (c1) { await withP(c1.id, () => store.stat(c1.id, { banned: { at: Date.now(), by: 'Kason', why: 'banned at the owner\'s request after the account takeover' } })); await modLog({ by: 'server', act: 'ban', to: c1.name, toId: c1.id }); }
       await store.kvSet('fix_dec19_d', { at: Date.now(), banned: c1 ? c1.name : null }); console.log('security: fourth pass, banned', c1 ? c1.name : 'nobody');
     }
+    // Dec 19 economy rebalance (Kason): every account's chips divided by 10, rounded down: bank (table chips were already
+    // returned to the bank above), Chip Bank vault, stocks (shares and cost; a leftover part-share is paid out at today's
+    // price) and craps bets left on the table. A full backup is saved first in felt_kv 'econ_backup_1219', and each account
+    // is marked econ10 in the same write, so a restart part-way can never divide anyone twice.
+    if (!(await store.kvGet('econ_div10_done')) && store.allFull) {
+      const all = await store.allFull(), worth = x => x.bank + (+(x.stats || {}).held || 0);
+      if (!(await store.kvGet('econ_backup_1219'))) await store.kvSet('econ_backup_1219', { at: Date.now(), players: all.map(x => ({ id: x.id, name: x.name, bank: x.bank, vault: x.stats.vault || null, stocks: x.stats.stocks || null, craps: x.stats.craps || null, held: x.stats.held || 0 })) });
+      const top = all.slice().sort((a, b) => worth(b) - worth(a)).slice(0, 8).map(x => ({ name: x.name, before: worth(x) }));
+      const P = ((await store.kvGet('stocks')) || {}).P || {}, d10 = n => Math.max(0, Math.floor((+n || 0) / 10));
+      let done = 0, sumBefore = 0, sumAfter = 0;
+      for (const x of all) {
+        if ((x.stats || {}).econ10) continue;
+        await withP(x.id, async () => {
+          const p = await store.get(x.id); if (!p) return; const st = p.stats || {}; if (st.econ10) return;
+          const patch = { econ10: Date.now() }; let bank = d10(p.bank), held = 0;
+          if (st.vault) { const v = Object.assign({}, st.vault); v.bal = d10(v.bal); v.low = Math.min(d10(v.low), v.bal); v.earned = d10(v.earned); if (!v.bal) { v.t = 0; v.low = 0; } patch.vault = v; held += v.bal; }
+          if (st.stocks) { const S = {}; for (const k in st.stocks) { const h = st.stocks[k] || {}, n = Math.max(0, Math.floor(+h.n || 0)), n2 = Math.floor(n / 10), r = n - n2 * 10;
+              bank += Math.floor((+P[k] || 0) * r / 10); if (n2 > 0) { S[k] = Object.assign({}, h, { n: n2, cost: d10(h.cost) }); held += S[k].cost; } } patch.stocks = S; }
+          if (st.craps) { const c = Object.assign({}, st.craps); CRAPS.LINE.forEach(k => { if (c[k]) c[k] = d10(c[k]); }); patch.craps = c; }
+          patch.held = held;
+          if (await store.econSet(x.id, bank, patch)) { done++; sumBefore += p.bank + (+st.held || 0); sumAfter += bank + held; }
+        });
+      }
+      const after = await Promise.all(top.map(async t => { const q = await store.byName(t.name); return Object.assign(t, { after: q ? q.bank + (+(q.stats || {}).held || 0) : null }); }));
+      await store.kvSet('econ_div10_done', { at: Date.now(), accounts: done, sumBefore, sumAfter, top: after });
+      await modLog({ by: 'server', act: 'economy-div10', n: done, sumBefore, sumAfter });
+      console.log('economy: divided', done, 'accounts by 10:', sumBefore, '->', sumAfter);
+    }
   }
   // every moderator action is kept in the database (felt_kv 'modlog', newest 3000), not only in the server log
   let modQ = Promise.resolve();
@@ -780,6 +808,13 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     if (list.length || lobbyWas) io.to('lobby').volatile.emit('lobby.peers', list); lobbyWas = list.length > 0;
   }, 100).unref();
   // community notice shown to every player (env NOTICE overrides; NOTICE=off hides it). Change id when the text changes.
+  // Dec 19 to Jan 4 (Central): shown once per visit (session) after sign-in, then the regular notice comes back by itself
+  const DEV_NOTICE_UNTIL = Date.parse('2027-01-05T06:00:00Z');
+  const DEV_NOTICE = { id: 'n20261219dev', session: true, big: true, img: '/img/blastoff.jpg', kick: 'Update 5.44', title: 'FELT is being heavily developed',
+    text: 'Big things are coming to FELT over the next few weeks. The game stays free to play the whole time, so jump in and play.',
+    fixed: ['Everyone’s chips were divided by 10 to rebalance the economy after a break-in on the moderator account. Your place on the leaderboard stays the same.', 'Everyone was signed out once for safety. Sign back in with your name and code.'],
+    next: ['New games and bigger updates are on the way', 'Tap Feedback any time to send an idea'] };
+  const noticeNow = () => process.env.NOTICE === 'off' ? null : (!process.env.NOTICE && Date.now() < DEV_NOTICE_UNTIL ? DEV_NOTICE : NOTICE);
   const NOTICE = process.env.NOTICE === 'off' ? null : process.env.NOTICE ? { id: 'env' + process.env.NOTICE.length, text: process.env.NOTICE } : {
     id: 'n20261217v523', big: true, img: '/img/blastoff.jpg', kick: 'Update 5.23', title: 'Blast Off is here, and the slots got themes',
     text: 'A real rocket now stands on its launch pad by the front doors. Everyone bets on the same launch, the multiplier climbs as it flies, and you cash out before it blows up. Sometimes it blows up right on the pad.',
@@ -835,11 +870,11 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   const XMAS = require('./xmas.js')({ io, store, isAdmin, ready });
   function attach(socket, getUid) {
     socket.setMaxListeners(40);   // each house game settles an open hand on disconnect, so a socket has many 'disconnect' listeners
-    if (NOTICE) socket.emit('felt.notice', NOTICE);
+    { const N = noticeNow(); if (N) socket.emit('felt.notice', N); }
     MAIL.attach(socket);
     XMAS.attach(socket);
     LIVE.attach(socket);
-    socket.on('felt.getnotice', (m, cb) => { if (typeof cb === 'function') cb(NOTICE || {}); });
+    socket.on('felt.getnotice', (m, cb) => { if (typeof cb === 'function') cb(noticeNow() || {}); });
     socket.emit('felt.lucky', luckyAt(Date.now()));
     GAMES.attach(socket);
     LOUNGE.attach(socket);
@@ -1676,7 +1711,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       receivedDec18: store.giftsInDay ? await store.giftsInDay(20805) : [], receivedDec19: store.giftsInDay ? await store.giftsInDay(20806) : [], tipsDec18: store.tipsInDay ? await store.tipsInDay(20805) : [], tipsDec19: store.tipsInDay ? await store.tipsInDay(20806) : [] };
     const c2 = await store.byName('charlie 2');
     const security = { signoutDone: await store.kvGet('signout_done'), adminPinSet: !!(await store.kvGet('admin_pin_v')), charlieFix: await store.kvGet('fix_dec19_charlie'), secondPass: await store.kvGet('fix_dec19_b'), thirdPass: await store.kvGet('fix_dec19_c'),
-      charlieBank: c2 ? c2.bank : null, fourthPass: await store.kvGet('fix_dec19_d'),
+      charlieBank: c2 ? c2.bank : null, fourthPass: await store.kvGet('fix_dec19_d'), economy: await store.kvGet('econ_div10_done'),
       watch: await Promise.all(['charlie 1', 'charlie 2', 'Ben Ahrendt', 'justin icker'].map(async nm => { const p = await store.byName(nm); if (!p) return { name: nm, missing: true }; const st = p.stats || {};
         return { name: p.name, bank: p.bank, held: st.held || 0, vault: st.vault || null, stocks: st.stocks || null, giftIn: st.giftIn || 0, giftInDay: st.giftInDay || null, giftOut: st.giftOut || 0, giftDay: st.giftDay || null,
           begRecv: st.begRecv || 0, begRecvDay: st.begRecvDay || null, linked: st.linked || null, created: p.createdAt, hands: st.hands || 0, banned: !!st.banned, out: st.out || 0, in: st.in || 0 }; })), modlog: ((await store.kvGet('modlog')) || []).slice(-200) };

@@ -2,7 +2,12 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
-## v5.43 · Account security (Dec 18, 2026)
+## v5.44 · Economy reset (Dec 19, 2026)
+- Boot, once (kv econ_div10_done, backup in kv econ_backup_1219, per-account stats.econ10): every account's bank, Chip Bank vault, stock shares and cost, and craps line bets divided by 10, rounded down; a leftover part-share is paid at the saved stock price. Prices, bets, rewards and limits unchanged.
+- Dec 19 to Jan 4 (Central): "FELT is being heavily developed" notice, shown once per visit (sessionStorage), then the regular notice returns.
+- Security follow-ups: charlie 1 unbanned then banned at Kason's request; gifts from the hijacked account to charlie 2, Ben Ahrendt and justin icker taken back as far as their banks allowed.
+
+ · Account security (Dec 18, 2026)
 - Boot: every saved sign-in dropped once (SIGNOUT_ALL id, default dec18-security; kv signout_done).
 - ADMIN_PIN env (set on Render by Kason, never in the repo, 8+ chars): new sign-in code for the moderator account, applied once per value; signs it out everywhere.
 - Sign-in field accepts longer codes (sign-up still 4 to 6 digits).
