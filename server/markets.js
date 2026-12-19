@@ -38,7 +38,7 @@ module.exports = function markets({ io, store, withP, addXP, jackpot }) {
     if (od && typeof od === 'object') EX.ord = od;
   }) : Promise.resolve()).catch(e => console.error('stocks load', e.message));
   const chiDay = t => new Date(t).toLocaleDateString('en-US', { timeZone: 'America/Chicago' });
-  const exPublic = full => ({ P: EX.S.P, open: EX.S.open, news: EX.S.news.slice(0, 8), t: Date.now(), idx: M.exIndex(EX.S), earn: EX.S.earn, hist: full ? EX.S.hist : undefined });
+  const exPublic = full => ({ bank: M.BANK.PLAN, P: EX.S.P, open: EX.S.open, news: EX.S.news.slice(0, 8), t: Date.now(), idx: M.exIndex(EX.S), earn: EX.S.earn, hist: full ? EX.S.hist : undefined });
   // limit orders: kept in EX.ord[pid] = [{ id, sym, type: buy|sell|stop, n, px, esc, at }], escrow for buys is out of the bank already
   const ordEsc = list => (list || []).reduce((a, o) => a + (o.type === 'buy' ? o.esc : 0), 0);
   async function fillOrders() {

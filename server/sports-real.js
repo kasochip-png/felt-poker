@@ -159,7 +159,7 @@ function service({ io, store, withP, addXP, jackpot }) {
       for (const e of L) out.push(Object.assign({}, e, { open: canBet(e, now) }));
     }
     const mine = pid ? S.slips.filter(s => s.pid === pid) : null;
-    return { on: ON, ok: S.ok, err: S.err, at: S.at, now, leagues: LEAGUES.map(l => ({ id: l.id, name: l.name, icon: l.icon, draw: !!l.draw })), events: out, mine, done: pid ? (S.done[pid] || []).slice(0, 10) : null };
+    return { on: ON || process.env.FAIRPLAY_TEST === '1', ok: S.ok || Object.keys(S.ev).length > 0, err: S.err, at: S.at, now, leagues: LEAGUES.map(l => ({ id: l.id, name: l.name, icon: l.icon, draw: !!l.draw })), events: out, mine, done: pid ? (S.done[pid] || []).slice(0, 10) : null };
   }
   const canBet = (e, now) => !!(e && e.state === 'pre' && !e.cancel && e.odds && e.t - (now || Date.now()) > R.LOCK_MS);
   function lineOf(e, pick) { const o = e.odds || {}; if (pick === 'sh' || pick === 'sa') return o.spread; if (pick === 'over' || pick === 'under') return o.total; return null; }
@@ -178,6 +178,7 @@ function service({ io, store, withP, addXP, jackpot }) {
       if (ON && Date.now() - S.at > 90e3) refresh();
       cb && cb(board(socket.pid));
     });
+    socket.on('sbr.peek', async (m, cb) => { await S.ready; if (ON && Date.now() - S.at > 90e3) refresh(); cb && cb(board(null)); });
     socket.on('sbr.bet', async (m, cb) => {
       try {
         if (!socket.pid) return fail(cb, 'signed_out'); await S.ready;
