@@ -335,11 +335,15 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const cap = (prev.pot || 0) - (next.pot || 0) + fromBots;
       if (humanGain > cap) { console.log('comp gain', next.game, prev.phase, '->', next.phase, 'humans', humanGain, 'cap', cap, 'pot', prev.pot, next.pot); return 'That chip count doesn’t add up.'; }
     }
-    // a bot can't sit down (or come back) with more than a normal table stack
+    // a bot can't sit down (or come back) with more than a normal table stack. A seated bot can also win whatever the
+    // other seats put in during this same move: a player calling a big river bet goes into the pot and out to the
+    // winner in one move (QA fleet, Dec 19: such calls were refused, so the player couldn't call and the hand hung).
+    let putIn = 0;
+    (prev.seats || []).forEach((s0, j) => { const s1 = next.seats[j]; if (s0 && s1 && s0.id === s1.id && (s0.stack || 0) > (s1.stack || 0)) putIn += (s0.stack || 0) - (s1.stack || 0); });
     for (let i = 0; i < (next.seats || []).length; i++) { const b1 = next.seats[i], b0 = prev.seats && prev.seats[i];
       if (!b1 || !b1.bot) continue;
       const base = Math.max(next.settings.maxBuy || 0, next.settings.startingStack || 0), same = b0 && b0.bot && b0.botName === b1.botName;
-      const lim = same ? (b0.stack || 0) + (prev.pot || 0) + base : base;
+      const lim = same ? (b0.stack || 0) + (prev.pot || 0) + putIn + base : base;
       if ((b1.stack || 0) > lim) return 'That chip count doesn’t add up.'; }
     for (const [uid, a] of A) {
       if (B.has(uid)) continue;
