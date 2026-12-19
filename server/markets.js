@@ -12,52 +12,91 @@ module.exports = function markets({ io, store, withP, addXP, jackpot }) {
   // test-only speedups (never set on the live server)
   if (process.env.MARKETS_FAST === '1') { M.SB.BET_MS = 15000; M.SB.LIVE_MS = 5000; M.SB.END_MS = 2000; M.BANK.DAY = 4000; }
   const xp = (pid, n) => addXP ? addXP(pid, n, true) : null;
-  const heldOf = (vault, stocks) => { let h = M.vaultClean(vault).bal; for (const k in (stocks || {})) h += Math.max(0, Math.round(+stocks[k].cost || 0)); return h; };
+  // everything parked: vault + what you paid for shares + chips waiting in buy orders + open real-sports slips
+  const heldOf = st => { st = st || {}; let h = M.vaultClean(st.vault).bal + Math.max(0, +st.ordEsc || 0) + Math.max(0, +st.sbOpen || 0); for (const k in (st.stocks || {})) h += Math.max(0, Math.round(+st.stocks[k].cost || 0)); return h; };
+  M.bankPlan(process.env.BANK_PLAN || 'week10');
 
   /* ---------------- Chip Bank ---------------- */
   // bring the vault up to date and save any interest (call inside withP)
   async function vaultNow(pid) {
     const p = await store.get(pid); if (!p) return null;
     const st = p.stats || {}, r = M.vaultAccrue(st.vault, Date.now());
-    if (r.paid) await store.stat(pid, { vault: r.v, held: heldOf(r.v, st.stocks) });
+    if (r.paid) await store.stat(pid, { vault: r.v, held: heldOf(Object.assign({}, st, { vault: r.v })) });
     return { p, st, v: r.v, paid: r.paid, days: r.days };
   }
   function vaultView(v, bank) {
     const now = Date.now(), next = v.bal && v.t ? Math.max(0, v.t + M.BANK.DAY - now) : 0;
-    return { bal: v.bal, low: v.low, earned: v.earned, next, nextPay: v.bal ? M.interestOn(Math.min(v.low, v.bal)) : 0, rate: M.BANK.TIERS, max: M.MAX_DAILY, bank };
+    return { bal: v.bal, low: v.low, earned: v.earned, next, nextPay: v.bal ? M.interestOn(Math.min(v.low, v.bal)) : 0, rate: M.BANK.TIERS, plan: M.BANK.PLAN, max: M.MAX_DAILY, in30: v.bal ? M.vaultProject(v.bal, 30) : 0, bank };
   }
 
   /* ---------------- FELT Exchange ---------------- */
-  const EX = { P: {}, open: {}, hist: {}, news: [], lastHist: 0, dirty: false };
-  M.STOCKS.forEach(s => { EX.P[s.sym] = s.base; EX.open[s.sym] = s.base; EX.hist[s.sym] = []; });
-  const exReady = (store.kvGet ? store.kvGet('stocks').then(v => {
-    if (!v || !v.P) return;
-    for (const s of M.STOCKS) if (v.P[s.sym] > 0) { EX.P[s.sym] = v.P[s.sym]; EX.open[s.sym] = (v.open || {})[s.sym] || v.P[s.sym]; EX.hist[s.sym] = ((v.hist || {})[s.sym] || []).slice(-M.EX.HIST); }
-    EX.news = (v.news || []).slice(0, 8);
+  // the whole market (prices, volatility, candles, earnings calendar) lives in EX.S; saved to felt_kv 'stocks2' every few minutes
+  const EX = { S: M.exInit(null, Date.now(), rnd), lastHist: 0, dirty: false, ord: {}, ordDirty: false };
+  const exReady = (store.kvGet ? Promise.all([store.kvGet('stocks2'), store.kvGet('stocks'), store.kvGet('storders')]).then(([v2, v1, od]) => {
+    if (v2 && v2.P) EX.S = M.exInit(v2, Date.now(), rnd);
+    else if (v1 && v1.P) EX.S = M.exInit({ P: v1.P, open: v1.open, hist: v1.hist, news: [] }, Date.now(), rnd);   // carry the old 8 prices over
+    if (od && typeof od === 'object') EX.ord = od;
   }) : Promise.resolve()).catch(e => console.error('stocks load', e.message));
-  const exPublic = full => ({ P: EX.P, open: EX.open, news: EX.news.slice(0, 6), t: Date.now(), hist: full ? EX.hist : undefined });
-  let nextNews = Date.now() + 120e3 + rnd(180e3), exDay = new Date().getUTCDate();
-  setInterval(() => {
-    const t = Date.now();
-    for (const s of M.STOCKS) EX.P[s.sym] = M.stockStep(EX.P[s.sym], s, rnd);
-    if (t >= nextNews) {   // surprise headline: the jump and the headline land at the same moment (nobody can trade ahead of it)
-      nextNews = t + 150e3 + rnd(240e3);
-      const n = M.stockNews(rnd); EX.P[n.sym] = Math.max(M.EX.MIN_PRICE, Math.round(EX.P[n.sym] * n.f * 100) / 100);
-      EX.news.unshift({ sym: n.sym, up: n.up, pct: Math.round((n.f - 1) * 100), text: n.text, at: t }); EX.news.length = Math.min(EX.news.length, 8);
-      io.to('st').emit('st.news', EX.news[0]);
+  const chiDay = t => new Date(t).toLocaleDateString('en-US', { timeZone: 'America/Chicago' });
+  const exPublic = full => ({ P: EX.S.P, open: EX.S.open, news: EX.S.news.slice(0, 8), t: Date.now(), idx: M.exIndex(EX.S), earn: EX.S.earn, hist: full ? EX.S.hist : undefined });
+  // limit orders: kept in EX.ord[pid] = [{ id, sym, type: buy|sell|stop, n, px, esc, at }], escrow for buys is out of the bank already
+  const ordEsc = list => (list || []).reduce((a, o) => a + (o.type === 'buy' ? o.esc : 0), 0);
+  async function fillOrders() {
+    for (const pid of Object.keys(EX.ord)) {
+      const list = EX.ord[pid]; if (!list || !list.length) { delete EX.ord[pid]; continue; }
+      const hits = list.filter(o => orderHitsNow(o)); if (!hits.length) continue;
+      await withP(pid, async () => {
+        const p = await store.get(pid); if (!p) { delete EX.ord[pid]; return; }
+        const st = p.stats || {}, stocks = Object.assign({}, st.stocks || {}); let bank = p.bank, msgs = [];
+        for (const o of hits) {
+          const cur = EX.ord[pid] || []; const i = cur.indexOf(o); if (i < 0) continue; cur.splice(i, 1);
+          const price = EX.S.P[o.sym], h = Object.assign({ n: 0, cost: 0 }, stocks[o.sym] || {});
+          if (o.type === 'buy') {
+            const cost = M.buyCost(price, o.n), back = o.esc - cost; h.n += o.n; h.cost += cost; stocks[o.sym] = h;
+            if (back) bank = await store.add(pid, back); msgs.push('Bought ' + o.n + ' ' + o.sym + ' at ' + price);
+          } else {
+            const n = Math.min(o.n, h.n); if (!n) { msgs.push('Order to sell ' + o.sym + ' cancelled (no shares left)'); continue; }
+            const chips = M.sellBack(price, n), part = Math.round(h.cost * n / h.n); h.cost -= part; h.n -= n; if (h.n > 0) stocks[o.sym] = h; else delete stocks[o.sym];
+            bank = await store.add(pid, chips); msgs.push((o.type === 'stop' ? 'Stop-loss sold ' : 'Sold ') + n + ' ' + o.sym + ' at ' + price);
+          }
+        }
+        if (!EX.ord[pid] || !EX.ord[pid].length) delete EX.ord[pid];
+        await store.stat(pid, { stocks, ordEsc: ordEsc(EX.ord[pid]), held: heldOf(Object.assign({}, st, { stocks, ordEsc: ordEsc(EX.ord[pid]) })) });
+        EX.ordDirty = true;
+        io.to('p:' + pid).emit('st.filled', { msgs, bank, me: portfolio({ stocks }), orders: EX.ord[pid] || [] });
+      }).catch(e => console.error('order fill', e.message));
     }
-    if (t - EX.lastHist >= M.EX.HIST_MS) { EX.lastHist = t; for (const s of M.STOCKS) { const h = EX.hist[s.sym]; h.push(EX.P[s.sym]); if (h.length > M.EX.HIST) h.shift(); } EX.dirty = true; }
-    const d = new Date(t).getUTCDate(); if (d !== exDay) { exDay = d; for (const s of M.STOCKS) EX.open[s.sym] = EX.P[s.sym]; }   // "today" % change resets daily
+  }
+  const orderHitsNow = o => EX.S.P[o.sym] > 0 && M.orderHits(o, EX.S.P[o.sym]);
+  let filling = false;
+  setInterval(() => {
+    const t = Date.now(), S = EX.S, news = M.exStep(S, rnd, t);
+    M.exCandles(S, t);
+    for (const n of news) {
+      io.to('st').emit('st.news', n);
+      if (Math.abs(n.pct) >= 6 && io.emit) io.to('stfloor').emit('st.flash', n);   // big moves also flash in the Exchange room
+    }
+    if (t - EX.lastHist >= M.EX.HIST_MS) { EX.lastHist = t; for (const s of M.STOCKS) { const h = S.hist[s.sym]; h.push(S.P[s.sym]); if (h.length > M.EX.HIST) h.shift(); } EX.dirty = true; }
+    const d = chiDay(t); if (d !== S.day) { S.day = d; for (const s of M.STOCKS) S.open[s.sym] = S.P[s.sym]; }   // "today" % change resets at midnight Chicago time
     io.to('st').emit('st.tick', exPublic(false));
+    if (!filling && Object.keys(EX.ord).length) { filling = true; fillOrders().finally(() => { filling = false; }); }
   }, M.EX.TICK).unref();
-  setInterval(() => { if (!EX.dirty || !store.kvSet) return; EX.dirty = false; store.kvSet('stocks', { P: EX.P, open: EX.open, hist: EX.hist, news: EX.news }).catch(e => console.error('stocks save', e.message)); }, 60e3).unref();
+  setInterval(() => {
+    if (!store.kvSet) return;
+    if (EX.dirty) { EX.dirty = false; const S = EX.S; store.kvSet('stocks2', { P: S.P, open: S.open, hist: S.hist, news: S.news, hm: S.hm, hs: S.hs, ho: S.ho, c1: S.c1, c15: S.c15, earn: S.earn, idx0: S.idx0, day: S.day }).catch(e => console.error('stocks save', e.message)); }
+    if (EX.ordDirty) { EX.ordDirty = false; store.kvSet('storders', EX.ord).catch(e => console.error('orders save', e.message)); }
+  }, 120e3).unref();
+  async function saveOrders() { EX.ordDirty = false; if (store.kvSet) await store.kvSet('storders', EX.ord).catch(e => console.error('orders save', e.message)); }
   function portfolio(st) {
     const out = {}; let value = 0, cost = 0;
-    for (const k in (st.stocks || {})) { const h = st.stocks[k]; if (!h || !(h.n > 0) || !EX.P[k]) continue; const val = M.sellBack(EX.P[k], h.n); out[k] = { n: h.n, cost: h.cost, value: val }; value += val; cost += h.cost; }
+    for (const k in (st.stocks || {})) { const h = st.stocks[k]; if (!h || !(h.n > 0) || !EX.S.P[k]) continue; const val = M.sellBack(EX.S.P[k], h.n); out[k] = { n: h.n, cost: h.cost, value: val }; value += val; cost += h.cost; }
     return { hold: out, value, cost };
   }
 
-  /* ---------------- Sportsbook ---------------- */
+  /* ---------------- Sportsbook: real games (server/sports-real.js) ---------------- */
+  const REAL = require('./sports-real.js').service({ io, store, withP, addXP, jackpot }); REAL.setHeld(heldOf);
+
+  /* ---------------- Sportsbook: quick FELT League games ---------------- */
   const SBK = { id: 1, phase: 'bet', t0: Date.now(), slate: M.sbSlate(rnd), res: null, bets: new Map(), hist: [] };
   // bets live in memory while a slate runs. When the server is told to stop (a deploy), it refunds every open slip first.
   let closing = false;
@@ -102,6 +141,7 @@ module.exports = function markets({ io, store, withP, addXP, jackpot }) {
   }, 250).unref();
 
   function attach(socket) {
+    REAL.attach(socket);
     const fail = (cb, msg) => cb && cb({ error: msg });
     const wrapP = fn => async (m, cb) => {
       try { if (!socket.pid) return fail(cb, 'signed_out'); const pid = socket.pid; await withP(pid, () => fn(m || {}, cb, pid)); }
@@ -126,7 +166,7 @@ module.exports = function markets({ io, store, withP, addXP, jackpot }) {
         if (amt > v.bal) return fail(cb, 'You only have ' + fmt(v.bal) + ' in the vault.');
         v = M.vaultWithdraw(v, amt); bank = await store.add(pid, amt);
       }
-      await store.stat(pid, { vault: v, held: heldOf(v, r.st.stocks) });
+      await store.stat(pid, { vault: v, held: heldOf(Object.assign({}, r.st, { vault: v })) });
       cb && cb(Object.assign(vaultView(v, bank), { paid: r.paid, days: r.days, ok: true }));
     }));
 
@@ -135,14 +175,14 @@ module.exports = function markets({ io, store, withP, addXP, jackpot }) {
       await exReady;
       if (m.on === false) { socket.leave('st'); return cb && cb({ ok: true }); }
       socket.join('st'); const p = await store.get(pid);
-      cb && cb(Object.assign(exPublic(true), { stocks: M.STOCKS, me: portfolio((p && p.stats) || {}), bank: p ? p.bank : 0 }));
+      cb && cb(Object.assign(exPublic(true), { me: portfolio((p && p.stats) || {}), orders: EX.ord[pid] || [], bank: p ? p.bank : 0 }));
     }));
     socket.on('st.trade', wrapP(async (m, cb, pid) => {
       await exReady;
       const s = M.BY_SYM[m.sym], n = Math.floor(+m.n || 0); if (!s) return fail(cb, 'Pick a stock.');
       if (!(n > 0 && n < 1e9)) return fail(cb, 'Enter how many shares.');
       const p = await store.get(pid); if (!p) return fail(cb, 'signed_out');
-      const st = p.stats || {}, stocks = Object.assign({}, st.stocks || {}), price = EX.P[s.sym], h = Object.assign({ n: 0, cost: 0 }, stocks[s.sym] || {});
+      const st = p.stats || {}, stocks = Object.assign({}, st.stocks || {}), price = EX.S.P[s.sym], h = Object.assign({ n: 0, cost: 0 }, stocks[s.sym] || {});
       let bank, chips;
       if (m.act === 'buy') {
         chips = M.buyCost(price, n); bank = await store.add(pid, -chips); if (bank == null) return fail(cb, 'Not enough chips: ' + n + ' ' + s.sym + ' costs ' + fmt(chips) + '.');
@@ -153,10 +193,42 @@ module.exports = function markets({ io, store, withP, addXP, jackpot }) {
         const gain = chips - part; if (gain >= 10000 && jackpot) jackpot(socket, { name: p.name, game: 'stocks', what: 'the FELT Exchange · ' + s.sym, win: gain });
       } else return fail(cb, 'Buy or sell?');
       if (h.n > 0) stocks[s.sym] = h; else delete stocks[s.sym];
-      const vault = st.vault; await store.stat(pid, { stocks, held: heldOf(vault, stocks) });
+      await store.stat(pid, { stocks, held: heldOf(Object.assign({}, st, { stocks })) });
       xp(pid, 2);
       cb && cb({ ok: true, price, chips, bank, me: portfolio({ stocks }) });
     }));
+
+    // candles for one stock: tf '1m' (last 4 hours) or '15m' (last 2 days)
+    socket.on('st.chart', (m, cb) => { exReady.then(() => { const s = M.BY_SYM[m && m.sym]; if (!s) return cb && cb({ error: 'Pick a stock.' }); cb && cb({ sym: s.sym, tf: m.tf === '15m' ? '15m' : '1m', c: (m.tf === '15m' ? EX.S.c15 : EX.S.c1)[s.sym] }); }); });
+    // limit orders: buy when it drops to a price, sell when it rises to a price, or a stop-loss that sells if it falls to a price
+    socket.on('st.order', wrapP(async (m, cb, pid) => {
+      await exReady;
+      const s = M.BY_SYM[m.sym], n = Math.floor(+m.n || 0), px = Math.round(+m.px * 100) / 100, type = m.type; if (!s) return fail(cb, 'Pick a stock.');
+      if (!['buy', 'sell', 'stop'].includes(type)) return fail(cb, 'Pick an order type.');
+      if (!(n > 0 && n < 1e9)) return fail(cb, 'Enter how many shares.');
+      if (!(px >= M.EX.MIN_PRICE && px < 1e9)) return fail(cb, 'Enter a price.');
+      const list = EX.ord[pid] = EX.ord[pid] || []; if (list.length >= M.EX.ORDERS) return fail(cb, 'You can have ' + M.EX.ORDERS + ' open orders at once.');
+      const now = EX.S.P[s.sym];
+      if (type === 'buy' && px >= now) return fail(cb, 'A limit buy needs a price below now (' + now + '). Just buy instead.');
+      if (type === 'sell' && px <= now) return fail(cb, 'A limit sell needs a price above now (' + now + '). Just sell instead.');
+      if (type === 'stop' && px >= now) return fail(cb, 'A stop-loss needs a price below now (' + now + ').');
+      const p = await store.get(pid); if (!p) return fail(cb, 'signed_out');
+      const st = p.stats || {}; let bank = p.bank, esc = 0;
+      if (type !== 'buy') { const h = (st.stocks || {})[s.sym]; const already = list.filter(o => o.sym === s.sym && o.type !== 'buy').reduce((a, o) => a + o.n, 0); if (!h || h.n < n + already) return fail(cb, 'You own ' + (h ? h.n : 0) + ' ' + s.sym + (already ? ' (' + already + ' already in orders)' : '') + '.'); }
+      else { esc = M.buyCost(px, n); bank = await store.add(pid, -esc); if (bank == null) { if (!list.length) delete EX.ord[pid]; return fail(cb, 'Not enough chips: that order holds ' + fmt(esc) + '.'); } }
+      list.push({ id: crypto.randomBytes(4).toString('hex'), sym: s.sym, type, n, px, esc, at: Date.now() });
+      await store.stat(pid, { ordEsc: ordEsc(list), held: heldOf(Object.assign({}, st, { ordEsc: ordEsc(list) })) }); await saveOrders();
+      cb && cb({ ok: true, bank, orders: list });
+    }));
+    socket.on('st.cancel', wrapP(async (m, cb, pid) => {
+      const list = EX.ord[pid] || [], i = list.findIndex(o => o.id === m.id); if (i < 0) return fail(cb, 'That order already filled or was cancelled.');
+      const o = list.splice(i, 1)[0]; const p = await store.get(pid); let bank = p ? p.bank : 0;
+      if (o.type === 'buy' && o.esc) bank = await store.add(pid, o.esc);
+      if (!list.length) delete EX.ord[pid];
+      const st = (p && p.stats) || {}; await store.stat(pid, { ordEsc: ordEsc(list), held: heldOf(Object.assign({}, st, { ordEsc: ordEsc(list) })) }); await saveOrders();
+      cb && cb({ ok: true, bank, orders: list });
+    }));
+    socket.on('st.floor', (m, cb) => { if (m && m.on === false) socket.leave('stfloor'); else socket.join('stfloor'); cb && cb({ ok: true }); });
 
     // ---- the big screens on the casino floor poll these (no sign-in, no subscription) ----
     socket.on('sb.peek', (m, cb) => { cb && cb(sbPublic()); });
@@ -180,5 +252,5 @@ module.exports = function markets({ io, store, withP, addXP, jackpot }) {
   async function onSignIn(pid) {
     const r = await withP(pid, () => vaultNow(pid)); if (r && r.paid) io.to('p:' + pid).emit('bank.paid', { paid: r.paid, days: r.days, bal: r.v.bal });
   }
-  return { attach, onSignIn, sbState: () => sbPublic(), exState: () => exPublic(false) };
+  return { attach, onSignIn, sbState: () => sbPublic(), exState: () => exPublic(false), real: REAL };
 };
