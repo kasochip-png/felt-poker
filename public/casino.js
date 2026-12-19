@@ -3765,7 +3765,7 @@ function build5() {
   waterWall(); pokerRoom5(); bar5(BAR5.x, BAR5.z); conservatory5(); darts5(); lounge5(); mezz5(); highLimit5(); chillRooms5(); range5('axe'); range5('archery'); overlook5(); decor5(); promenade5(); signs5(); parkour5(); pitBoss5(); turfWall5(); track5(); vipOverlook5();;
   cashier(36, 31.5); inviteKiosk(8.5, 30); boutique(SHOP_X, 15.5);
   pitPodium(0, -21.2);
-  xmasDecor5(); zones5(); gardens5(); grandHall5();
+  xmasDecor5(); zones5(); gardens5(); grandHall5(); cardPit5();
   // jumbo5(0, -18.5);   // 5.35: retired; it competed with the Blast Off board straight ahead of the doors
   if (typeof ngFloor5 === 'function') ngFloor5();   // new games corners (src/games3d.js)
   if (typeof chessLounge5 === 'function') chessLounge5();   // chess lounge + Give Me Money Please board (src/chess3d.js)
@@ -5249,6 +5249,40 @@ function grandHall5() {
     const ib = (txt, x, z, w, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 8), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasTex(1024, 128, (g, W, H) => { g.clearRect(0, 0, W, H); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 64px "Cormorant Garamond", Georgia, serif'; g.fillStyle = '#d9b66a'; g.fillText(txt, W / 2, H / 2 + 3); }) })); m.rotation.x = -Math.PI / 2; m.rotation.z = ry || 0; m.position.set(x, 0.02, z); add(m); };
     ib('\u25C0  TRADING EXCHANGE', -10.5, 74, 7); ib('SPORTSBOOK  \u25B6', 10.5, 74, 6); ib('\u25B2  CASINO FLOOR', -18, 60, 6, Math.PI / 2 * 0); ib('\u25B2  CASINO FLOOR', 17.5, 60, 6);
   } catch (e) { console.warn('promenade', e); }
+}
+// the Card Pit (the big update): the seven quick dealer games, each on its own half-moon table, in two facing rows
+// under one sign, front left of the casino floor. Click a table to play it.
+const CARDPIT5 = { x0: -45, x1: -27, z: 41.2, gap: 6.2, games: [['war', '#7a1e2a', 'CASINO WAR'], ['reddog', '#8a2a1a', 'RED DOG'], ['tcp', '#1e4f7a', 'THREE CARD POKER'], ['lir', '#2a6a3a', 'LET IT RIDE'], ['uth', '#14553f', 'ULTIMATE HOLD\u2019EM'], ['paigow', '#5a2a6a', 'PAI GOW POKER'], ['pulltab', '#8a6a1a', 'PULL TABS']] };
+function cardPit5() {
+  try {
+    const C = CARDPIT5, { brass } = mat5(), wood = M.wood || new THREE.MeshStandardMaterial({ color: 0x3a2414, roughness: 0.5 });
+    const cx = (C.x0 + C.x1) / 2;
+    // the pit rug and its brass corner posts
+    const rug = new THREE.Mesh(new THREE.PlaneGeometry(C.x1 - C.x0 + 6, 12), new THREE.MeshStandardMaterial({ map: canvasTex(1024, 512, (g, w, h) => { g.fillStyle = '#2a0c10'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d1a55c'; g.lineWidth = 10; g.strokeRect(14, 14, w - 28, h - 28); g.lineWidth = 3; g.strokeRect(34, 34, w - 68, h - 68); g.fillStyle = '#46161c'; for (let i = 0; i < 26; i++) for (let j = 0; j < 12; j++) { g.save(); g.translate(60 + i * 36, 60 + j * 36); g.rotate(Math.PI / 4); g.fillRect(-6, -6, 12, 12); g.restore(); } }), roughness: 0.95 }));
+    rug.rotation.x = -Math.PI / 2; rug.position.set(cx, 0.017, C.z); add(rug);
+    const n = C.games.length, rowA = Math.ceil(n / 2);
+    C.games.forEach(([key, col, title], i) => {
+      const back = i >= rowA, k = back ? i - rowA : i, cnt = back ? n - rowA : rowA, span = (cnt - 1) * C.gap, x = cx - span / 2 + k * C.gap, z = C.z + (back ? -2.6 : 2.6), face = back ? -1 : 1;
+      const g = tableGroup(x, z, { kind: 'cardgame', game: key, label: title }); g.rotation.y = back ? Math.PI : 0; g.scale.setScalar(1.25); g.updateMatrixWorld(); g.userData.P = g.matrixWorld.clone(); g.userData.stand = [0, 3.3 * face];
+      const felt = new THREE.MeshStandardMaterial({ color: new THREE.Color(col), roughness: 0.85, map: canvasTex(512, 256, (c, w, h) => { c.fillStyle = col; c.fillRect(0, 0, w, h); c.strokeStyle = '#f3d58a'; c.lineWidth = 4; c.beginPath(); c.arc(w / 2, 0, h * 0.78, 0.15, Math.PI - 0.15); c.stroke(); c.fillStyle = '#f3d58a'; c.textAlign = 'center'; c.font = '700 34px Georgia, serif'; c.fillText(title, w / 2, h * 0.52); c.font = '600 18px Inter, Arial'; c.fillStyle = '#f3d58acc'; c.fillText('PAYS AS POSTED', w / 2, h * 0.68); }) });
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.1, 40, 1, false, -Math.PI / 2, Math.PI), felt); top.position.set(0, 0.9, -0.55); g.add(top);
+      const rail = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.09, 8, 40, Math.PI), M.leather || wood); rail.rotation.x = Math.PI / 2; rail.position.set(0, 0.97, -0.55); g.add(rail);
+      const edge = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.16, 0.14), wood); edge.position.set(0, 0.93, -0.55); g.add(edge);
+      const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 0.85, 20), wood); ped.position.set(0, 0.43, 0.0); g.add(ped);
+      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.16, 0.24), new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.3 })); shoe.position.set(0.7, 1.03, -0.35); g.add(shoe);
+      for (let c2 = 0; c2 < 3; c2++) { const card = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.23), new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.6 })); card.rotation.x = -Math.PI / 2; card.position.set(-0.35 + c2 * 0.35, 0.96, 0.25); g.add(card); }
+      // the dealer's podium and a small lit topper with the game's name
+      const pod = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.0, 0.5), wood); pod.position.set(0, 0.5, -1.05); g.add(pod);
+      const top2 = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.42), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel(title, '#f3d58a', 512, 112) })); top2.position.set(0, 2.25, -1.05); g.add(top2);
+      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.1, 8), brass); pole.position.set(0, 1.5, -1.1); g.add(pole);
+      hoverRing(g, 1.7, 1.7);
+      for (const sx of [-0.9, 0, 0.9]) { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.08, 16), M.leather || wood); st.position.set(sx, 0.72, 0.75); g.add(st); const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.7, 8), brass); leg.position.set(sx, 0.35, 0.75); g.add(leg); }
+      solids.push({ x, z: z - 0.2 * face, rx: 2.0, rz: 1.45 });
+    });
+    // the hanging sign over the pit
+    for (const sd of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.35), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel('CARD PIT', '#f3d58a', 1024, 154, 'war \u00B7 red dog \u00B7 three card \u00B7 let it ride \u00B7 ultimate \u00B7 pai gow \u00B7 pull tabs') })); m.position.set(cx, 5.2, C.z + sd * 0.03); if (sd < 0) m.rotation.y = Math.PI; add(m); }
+    for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 6), M.metal), y0 = 5.85, y1 = ceilH(); p.scale.y = y1 - y0; p.position.set(cx + sx * 3.6, (y0 + y1) / 2, C.z); add(p); }
+  } catch (e) { console.warn('card pit', e); }
 }
 function gardens5() {
   try {
@@ -8008,7 +8042,7 @@ window.FELT_CASINO = { coinShower, santa: santa5, presentTaken: presentTaken5, g
   goTo(key) {
     if (key === 'track' && G5ON && me && !bd) { meY = 0; mePos.set(44.5, 0, 15); me.position.set(44.5, 0, 15); unstick(); roamYaw = -Math.PI / 2; walk = null; shadowDirty = 2; needs = true; return true; }   // the Turf Club window, looking out at the track
     // quick travel: step straight to a spot instead of walking across the floor
-    const F = { holdem: u => u.game === 'poker' && !u.hi, highlimit: u => u.game === 'poker' && u.hi, blackjack: u => u.game === 'blackjack' && !u.hi, inbetween: u => u.game === 'inbetween', slots: u => u.game === 'slots', roulette: u => u.game === 'roulette', craps: u => u.game === 'craps', wheel: u => u.kind === 'wheel', shop: u => u.kind === 'shop', bar: u => u.kind === 'bar', darts: u => u.kind === 'darts' && !u.lvl, chill: u => u.kind === 'private' && u.lvl, tree: u => u.kind === 'gifts', lounge: u => u.kind === 'leaders', axe: u => u.kind === 'axe', archery: u => u.kind === 'archery', race: u => u.kind === 'ng' && u.game === 'race', blastoff: u => u.kind === 'ng' && u.game === 'crash', chess: u => u.kind === 'chess' && u.board === 1, beg: u => u.kind === 'beg', arcade: u => u.kind === 'ng' && u.game === 'stacker', bank: u => u.kind === 'ng' && u.game === 'bank', stocks: u => u.kind === 'ng' && u.game === 'stocks', sports: u => u.kind === 'ng' && u.game === 'sports' }[key];
+    const F = { cards: u => u.kind === 'cardgame', holdem: u => u.game === 'poker' && !u.hi, highlimit: u => u.game === 'poker' && u.hi, blackjack: u => u.game === 'blackjack' && !u.hi, inbetween: u => u.game === 'inbetween', slots: u => u.game === 'slots', roulette: u => u.game === 'roulette', craps: u => u.game === 'craps', wheel: u => u.kind === 'wheel', shop: u => u.kind === 'shop', bar: u => u.kind === 'bar', darts: u => u.kind === 'darts' && !u.lvl, chill: u => u.kind === 'private' && u.lvl, tree: u => u.kind === 'gifts', lounge: u => u.kind === 'leaders', axe: u => u.kind === 'axe', archery: u => u.kind === 'archery', race: u => u.kind === 'ng' && u.game === 'race', blastoff: u => u.kind === 'ng' && u.game === 'crash', chess: u => u.kind === 'chess' && u.board === 1, beg: u => u.kind === 'beg', arcade: u => u.kind === 'ng' && u.game === 'stacker', bank: u => u.kind === 'ng' && u.game === 'bank', stocks: u => u.kind === 'ng' && u.game === 'stocks', sports: u => u.kind === 'ng' && u.game === 'sports' }[key];
     const list = F ? picks.filter(p => F(p.userData)) : []; if (!list.length || bd || !me) return false;
     // a live table with people first, then one with a free seat, then the nearest
     const o = list.find(p => p.userData.code && (p.userData.taken || 0) < (p.userData.seats || []).length) || list.slice().sort((a, b) => a.position.distanceTo(mePos) - b.position.distanceTo(mePos))[0];

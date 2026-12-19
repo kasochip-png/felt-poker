@@ -294,6 +294,7 @@ function czWhat(ud){
   if(ud.game==='slots') return 'Slots';
   if(ud.game==='roulette') return 'Roulette';
   if(ud.game==='craps') return 'Craps';
+  if(ud.kind==='cardgame'){ var cg = CG_LIST.filter(function(g){ return g[0]===ud.game; })[0]; return cg ? cg[1]+' · '+cg[2] : 'Card game'; }
   if(ud.kind==='ng' && typeof NG_NAMES!=='undefined') return NG_NAMES[ud.game]+' · '+NG_BLURB[ud.game];
   var n = CZ_NAMES[ud.game]||'Table', t = (ud.num ? 'Table '+ud.num+' · ' : '')+(ud.hi ? 'High Limit ' : '')+n;
   // a live table: its stakes, how full it is and which friends are sitting there
@@ -371,7 +372,7 @@ function czEarnHTML(){
   return h + '<div class="lx-list">'+rows+'</div><div class="cbtns"><button class="btn ghost" data-cz="back">Back to the floor</button></div>';
 }
 // quick travel: a short list of places; picking one puts you right there
-var CZ_GO = [['blastoff','Blast Off'],['sports','Sportsbook'],['stocks','Stock market'],['bank','Chip Bank'],['race','Horse racing'],['chess','Chess Lounge'],['beg','Give Me Money board'],['holdem',"Hold'em"],['blackjack','Blackjack'],['inbetween','In-Between'],['highlimit','High Limit'],['slots','Slots'],['roulette','Roulette'],['craps','Craps'],['wheel','Grand Wheel'],['bar','The bar'],['chill','Chill Rooms'],['arcade','Arcade games'],['darts','Darts'],['axe','Axe throwing'],['archery','Archery'],['shop','Shop'],['lounge','Lounge'],['tree','Holiday tree'],['track','Race track window']];
+var CZ_GO = [['blastoff','Blast Off'],['cards','Card Pit'],['sports','Sportsbook'],['stocks','Stock market'],['bank','Chip Bank'],['race','Horse racing'],['chess','Chess Lounge'],['beg','Give Me Money board'],['holdem',"Hold'em"],['blackjack','Blackjack'],['inbetween','In-Between'],['highlimit','High Limit'],['slots','Slots'],['roulette','Roulette'],['craps','Craps'],['wheel','Grand Wheel'],['bar','The bar'],['chill','Chill Rooms'],['arcade','Arcade games'],['darts','Darts'],['axe','Axe throwing'],['archery','Archery'],['shop','Shop'],['lounge','Lounge'],['tree','Holiday tree'],['track','Race track window']];
 function czGoMenu(open){
   var m = $('czGoMenu'); if(!m) return; var on = open==null ? !m.classList.contains('on') : open;
   if(on){ m.innerHTML = '<b>Map</b><canvas id="czMapCv" width="520" height="560" title="Tap a room to go there"></canvas><div class="czmapkey"><i class="me"></i>You<i class="fr"></i>Friends<i class="pl"></i>Players</div><b>Go to</b>'+CZ_GO.map(function(g){ return '<button data-cz="goto" data-k="'+g[0]+'">'+esc(g[1])+'</button>'; }).join(''); czMapDraw(); clearInterval(CZ.mapT); CZ.mapT = setInterval(czMapDraw, 600);
@@ -380,7 +381,7 @@ function czGoMenu(open){
   m.className = 'czgomenu'+(on?' on':'');
 }
 // the floor plan for the map: [x0, x1, z0, z1, name, Go-to key, color]
-var CZ_ZONES = [[-48,-24.5,-30,2,'TABLE GAMES','blackjack','#2f7f78'],[-48,-24.5,2,26,'LUCK ROOM','','#6b4f8a'],[-16,16,-22,4,'POKER · BAR','holdem','#2f6b3f'],[-6,6,5,17,'WHEEL','wheel','#8a6a22'],[-21,-9.5,24,35,'BLAST OFF','blastoff','#c0561e'],[-19.5,-9.5,7.5,21,'CHESS','chess','#7a5a3a'],[24.5,48,-30,12,'SLOTS','slots','#8a3040'],[24.5,48,12,35,'HORSE RACES · ARCADE','race','#2a5a8a'],[-48,-26,-39,-31,'HIGH LIMIT ↑','highlimit','#a8862e'],[26,48,-39,-31,'CHILL ROOMS ↑','chill','#3a6a6a'],[-16,16,-39,-31,'AXES · ARCHERY ↑','axe','#5a4a3a'],[-13,13,49,69,'CHIP BANK','bank','#b8913a'],[-48,-24,49,77,'EXCHANGE','stocks','#2e7d5b'],[23,48,49,79,'SPORTSBOOK','sports','#2a4a8a'],[-21,21,70,89.4,'ENTRANCE','', '#3a3a3a'],[23,38.5,36,45,'SLOT HALL','', '#8a3040']];
+var CZ_ZONES = [[-48,-24.5,-30,2,'TABLE GAMES','blackjack','#2f7f78'],[-48,-24.5,2,26,'LUCK ROOM','','#6b4f8a'],[-16,16,-22,4,'POKER · BAR','holdem','#2f6b3f'],[-6,6,5,17,'WHEEL','wheel','#8a6a22'],[-21,-9.5,24,35,'BLAST OFF','blastoff','#c0561e'],[-19.5,-9.5,7.5,21,'CHESS','chess','#7a5a3a'],[24.5,48,-30,12,'SLOTS','slots','#8a3040'],[24.5,48,12,35,'HORSE RACES · ARCADE','race','#2a5a8a'],[-48,-26,-39,-31,'HIGH LIMIT ↑','highlimit','#a8862e'],[26,48,-39,-31,'CHILL ROOMS ↑','chill','#3a6a6a'],[-16,16,-39,-31,'AXES · ARCHERY ↑','axe','#5a4a3a'],[-48,-24,34,48,'CARD PIT','cards','#7a1e2a'],[-13,13,49,69,'CHIP BANK','bank','#b8913a'],[-48,-24,49,77,'EXCHANGE','stocks','#2e7d5b'],[23,48,49,79,'SPORTSBOOK','sports','#2a4a8a'],[-21,21,70,89.4,'ENTRANCE','', '#3a3a3a'],[23,38.5,36,45,'SLOT HALL','', '#8a3040']];
 function czMapDraw(){
   var cv = $('czMapCv'), C = window.FELT_CASINO; if(!cv || !C){ clearInterval(CZ.mapT); return; }
   var g = cv.getContext('2d'), W = cv.width, H = cv.height, X = function(x){ return (x+48)/96*W; }, Z = function(z){ return (z+40)/129.4*H; };
@@ -467,6 +468,7 @@ function czPick(ud){
   if(ud.kind==='shop'){ czShop(); return; }
   if(ud.game==='slots'){ CZ.sheet=null; SL.fun=false; SL.res=null; var Cs = window.FELT_CASINO; SL.d3 = !!(Cs && Cs.slotFocus && Cs.slotFocus(ud)); if(SL.d3 && Cs.slotTheme) SL.theme = Cs.slotTheme(ud) || SL.theme; CP.modal='slots'; CP.err=''; cRenderModal(); czHint(); return; }
   if(ud.game==='craps'){ CZ.sheet=null; crOpen(false); czHint(); return; }
+  if(ud.kind==='cardgame'){ CZ.sheet=null; czHint(); var cb = document.createElement('button'); cb.setAttribute('data-c', ud.game); cb.style.display='none'; document.body.appendChild(cb); cb.click(); cb.remove(); return; }
   if(ud.kind==='ng'){ ngOpen(ud.game, ud.theme, ud); return; }
   if(ud.kind==='chess'){ CZ.sheet=null; czHint(); chOpen(ud.board); return; }
   if(ud.kind==='beg'){ CZ.sheet=null; czHint(); begOpen(); return; }
