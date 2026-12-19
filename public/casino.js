@@ -4921,7 +4921,12 @@ function chillRooms5() {
 }
 function highLimit5() {
   const sx = -1;
-  const floorM = repMat(carpet5('#3a0c14', '#d4a55a', '#5a1620'), 9, 35.5, 3.0);
+  // one of one: polished black-and-gold marble instead of carpet (the Chill Rooms keep theirs)
+  const hlT = canvasTex(512, 512, (g, w, h) => { const n = 4, c = w / n; for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { g.fillStyle = (i + j) % 2 ? '#0d0b0a' : '#1c1712'; g.fillRect(i * c, j * c, c, c); }
+    g.globalAlpha = 0.18; for (let k = 0; k < 40; k++) { g.strokeStyle = k % 3 ? '#e8d6b0' : '#6a5a40'; g.lineWidth = 1 + Math.random() * 2; g.beginPath(); let x = Math.random() * w, y = Math.random() * h; g.moveTo(x, y); for (let q = 0; q < 6; q++) { x += (Math.random() - 0.5) * 120; y += (Math.random() - 0.5) * 120; g.lineTo(x, y); } g.stroke(); }
+    g.globalAlpha = 1; g.strokeStyle = '#c9a24a'; g.lineWidth = 3; for (let i = 0; i <= n; i++) { g.beginPath(); g.moveTo(i * c, 0); g.lineTo(i * c, h); g.stroke(); g.beginPath(); g.moveTo(0, i * c); g.lineTo(w, i * c); g.stroke(); } });
+  hlT.wrapS = hlT.wrapT = THREE.RepeatWrapping; hlT.repeat.set(2.75, 8.9);
+  const floorM = new THREE.MeshPhysicalMaterial({ map: hlT, roughness: 0.16, metalness: 0.1, clearcoat: 0.9, clearcoatRoughness: 0.08 });
   const S = wingShell5(sx, HL5.doors, 'HIGH LIMIT', 'Blinds 2.5K/5K and 5K/10K · luck games', '#ffd66b', floorM);
   const { brass, glow } = mat5(), Y = UP5;
   // velvet ropes along the walkway, a host podium by the first door, chandeliers (glow only, no extra lights)
@@ -4945,8 +4950,33 @@ function highLimit5() {
     [['crash', -44.6, -20.7, 0], ['plinko', -42.4, -20.7, 0], ['keno', -44.6, -13.3, Math.PI], ['scratch', -42.4, -13.3, Math.PI]].forEach(([gm, x, z, ry]) => put(ngCabinet({ game: gm, x, z, y: Y, lvl: 1 }), ry, [0, ry ? -2.0 : 2.0]));
     solids.push({ x: -46.8, z: -17, rx: 0.8, rz: 1.4, lvl: 1 }, { x: -43.5, z: -20.8, rx: 1.9, rz: 0.6, lvl: 1 }, { x: -43.5, z: -13.2, rx: 1.9, rz: 0.6, lvl: 1 });
   }
+  hlLux5();
   // spots where guests stand and watch the high-stakes action
   HL5_SPOTS();
+}
+// the salon's signature pieces: a gold-leaf coffered ceiling and a lit vault case of giant gold chips at the far end
+function hlLux5() {
+  try {
+    const { brass } = mat5(), W = WING5, Y = UP5, top = Y + W.roomTop - 0.02, x0 = -W.outer + 0.1, x1 = -W.face - 0.2, xm = (x0 + x1) / 2, dep = x1 - x0, len = W.z1 - W.z0;
+    const leaf = canvasTex(512, 512, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 20, w / 2, h / 2, w * 0.7); gr.addColorStop(0, '#f6d993'); gr.addColorStop(1, '#a87a2c'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+      g.globalAlpha = 0.12; for (let k = 0; k < 220; k++) { g.fillStyle = k % 2 ? '#fff6d8' : '#6a4a14'; g.fillRect(Math.random() * w, Math.random() * h, 18 + Math.random() * 30, 18 + Math.random() * 30); } g.globalAlpha = 1;
+      g.strokeStyle = '#3a2a12'; g.lineWidth = 22; g.strokeRect(0, 0, w, h); g.strokeStyle = '#e8c878'; g.lineWidth = 5; g.strokeRect(30, 30, w - 60, h - 60); });
+    leaf.wrapS = leaf.wrapT = THREE.RepeatWrapping; leaf.repeat.set(3, Math.round(len / 3.6));
+    const cl = new THREE.Mesh(new THREE.PlaneGeometry(dep, len), new THREE.MeshStandardMaterial({ map: leaf, emissiveMap: leaf, emissive: 0xffe0a0, emissiveIntensity: 0.32, roughness: 0.35, metalness: 0.5 }));
+    cl.rotation.x = Math.PI / 2; cl.position.set(xm, top, (W.z0 + W.z1) / 2); cl.userData.ceil = true; add(cl);
+    // the vault case against the far wall: glass box, brass frame, pyramids of giant gold and black chips, lit from inside
+    const z = W.z1 - 0.75, cx = xm, cw = Math.min(6, dep - 1.4), g = new THREE.Group(); g.position.set(cx, Y, z); add(g);
+    const plinth = new THREE.Mesh(new THREE.BoxGeometry(cw, 0.9, 1.0), new THREE.MeshPhysicalMaterial({ color: 0x0c0a09, roughness: 0.2, clearcoat: 1 })); plinth.position.y = 0.45; g.add(plinth);
+    const gl = new THREE.Mesh(new THREE.BoxGeometry(cw - 0.1, 1.9, 0.9), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.02, transparent: true, opacity: 0.12, depthWrite: false })); gl.position.y = 1.9; g.add(gl);
+    for (const [fx, fy, fw, fh] of [[-cw / 2, 1.9, 0.06, 1.95], [cw / 2, 1.9, 0.06, 1.95], [0, 2.87, cw, 0.06], [0, 0.93, cw, 0.06]]) { const f = new THREE.Mesh(new THREE.BoxGeometry(fw, fh, 0.95), brass); f.position.set(fx, fy, 0); g.add(f); }
+    const inner = new THREE.Mesh(new THREE.PlaneGeometry(cw - 0.2, 1.8), new THREE.MeshBasicMaterial({ color: 0x2a1c08, toneMapped: false })); inner.position.set(0, 1.9, -0.43); g.add(inner);
+    const goldC = new THREE.MeshStandardMaterial({ color: 0xe2b64a, metalness: 1, roughness: 0.25, emissive: 0x3a2400, emissiveIntensity: 0.4 }), blackC = new THREE.MeshStandardMaterial({ color: 0x141414, metalness: 0.3, roughness: 0.35 });
+    const chipG = new THREE.CylinderGeometry(0.22, 0.22, 0.07, 28);
+    for (let p = 0; p < 3; p++) { const px = (p - 1) * (cw / 3.2); for (let lay = 0; lay < 4; lay++) for (let c = 0; c <= 3 - lay; c++) { const h = 3 + ((p * 7 + lay * 3 + c) % 5); for (let q = 0; q < h; q++) { const m = new THREE.Mesh(chipG, (q + p) % 3 ? goldC : blackC); m.position.set(px + (c - (3 - lay) / 2) * 0.46, 0.97 + lay * 0.0 + q * 0.072 + lay * 0.55 * 0, -0.15 + lay * 0.12 - 0.2, 0); m.position.z = -0.2 + lay * 0.14; m.position.y = 0.97 + q * 0.072 + (lay ? 0 : 0); g.add(m); } } }
+    const plate = new THREE.Mesh(new THREE.PlaneGeometry(cw * 0.7, 0.32), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel('HIGH LIMIT  ·  ONE OF ONE', '#f3d58a', 1024, 120) })); plate.position.set(0, 0.6, 0.51); g.add(plate);
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(cw - 0.3, 0.05), new THREE.MeshBasicMaterial({ color: 0xffd98a, toneMapped: false })); glow.position.set(0, 2.82, 0.3); glow.rotation.x = Math.PI / 2; g.add(glow);
+    solids.push({ x: cx, z, rx: cw / 2 + 0.1, rz: 0.6, lvl: 1 });
+  } catch (e) { console.warn('hl lux', e); }
 }
 function HL5_SPOTS() { HL_SPOTS5.length = 0; for (const z of [-27.5, -6.5]) for (const [dx, dz, f] of [[3.6, 2.6, -2.2], [3.6, -2.6, -0.9]]) HL_SPOTS5.push({ x: -42.5 + dx, z: z + dz, face: f }); }
 
