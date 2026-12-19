@@ -144,11 +144,12 @@ function pgStore(url) {
     async kvSet(k, v) { await q('insert into felt_kv values($1,$2) on conflict(k) do update set v=$2', [k, JSON.stringify(v)]); },
     // fastest (smallest) saved stat, e.g. Sky Run best times
     async statTop(key, n) {
-      const r = await q(`select id, name, (stats->>$1)::bigint v from felt_players where (stats->>$1) is not null and (stats->>$1)::bigint > 0 order by v asc limit $2`, [key, n]);
+      const r = await q(`select id, name, (stats->>$1)::bigint v from felt_players where (stats->>$1) is not null and (stats->>$1)::bigint > 0 and not (stats ? 'banned' and jsonb_typeof(stats->'banned') = 'object') order by v asc limit $2`, [key, n]);
       return r.rows.map(x => ({ id: x.id, name: x.name, v: Number(x.v) }));
     },
     async leaderboard(n) {
       const r = await q(`select p.id, p.name, p.bank + coalesce((p.stats->>'held')::bigint,0) + coalesce(sum(e.amount),0) total from felt_players p left join felt_escrow e on e.player_id=p.id
+        where not (p.stats ? 'banned' and jsonb_typeof(p.stats->'banned') = 'object')
         group by p.id order by total desc limit $1`, [n]);
       return r.rows.map(x => ({ id: x.id, name: x.name, total: Number(x.total) }));
     }
@@ -232,10 +233,10 @@ function fileStore(file) {
     async kvGet(k) { return (D.kv || {})[k] || null; },
     async kvSet(k, v) { D.kv = D.kv || {}; D.kv[k] = JSON.parse(JSON.stringify(v)); save(); },
     async statTop(key, n) {
-      return Object.values(D.players).filter(p => p.stats && p.stats[key] > 0).map(p => ({ id: p.id, name: p.name, v: p.stats[key] })).sort((a, b) => a.v - b.v).slice(0, n);
+      return Object.values(D.players).filter(p => p.stats && p.stats[key] > 0 && !(p.stats.banned && typeof p.stats.banned === 'object')).map(p => ({ id: p.id, name: p.name, v: p.stats[key] })).sort((a, b) => a.v - b.v).slice(0, n);
     },
     async leaderboard(n) {
-      return Object.values(D.players).map(p => ({ id: p.id, name: p.name, total: p.bank + onT(p.id) + heldOf(p) })).sort((a, b) => b.total - a.total).slice(0, n);
+      return Object.values(D.players).filter(p => !(p.stats && p.stats.banned && typeof p.stats.banned === 'object')).map(p => ({ id: p.id, name: p.name, total: p.bank + onT(p.id) + heldOf(p) })).sort((a, b) => b.total - a.total).slice(0, n);
     }
   };
 }
