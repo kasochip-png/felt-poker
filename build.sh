@@ -46,6 +46,7 @@ echo '<script>'; cat src/shop.js; echo '</script>'
 echo '<script>'; cat src/craps.js; echo '</script>'
 echo '<script>'; cat src/games.js; echo '</script>'
 echo '<script>'; cat src/markets.js; echo '</script>'
+echo '<script>'; cat src/karts.js; echo '</script>'
 echo '<script>'; cat src/lounge-config.js; echo '</script>'
 echo '<script>'; cat src/chess.js; echo '</script>'
 echo '<script>'; cat src/net.js; echo '</script>'
@@ -55,11 +56,11 @@ echo '<script>'; cat src/paigow.js; echo '</script>'
 echo '<script>'; cat src/tcp.js; echo '</script>'
 echo '<script>'; cat src/letitride.js; echo '</script>'
 echo '<script>'; cat src/uth.js; echo '</script>'
-echo '<script>'; sed -e '/\/\*@COMP@\*\//r src/comp-ui.js' -e '/\/\*@COMP@\*\//r src/casino-ui.js' -e '/\/\*@COMP@\*\//r src/games-ui.js' -e '/\/\*@COMP@\*\//r src/skill-ui.js' -e '/\/\*@COMP@\*\//r src/markets-ui.js' -e '/\/\*@COMP@\*\//r src/live-ui.js' -e '/\/\*@COMP@\*\//r src/fun-ui.js' -e '/\/\*@COMP@\*\//r src/mod-ui.js' -e '/\/\*@COMP@\*\//r src/xmas-ui.js' -e '/\/\*@COMP@\*\//r src/feedback-ui.js' -e '/\/\*@COMP@\*\//r src/mail-ui.js' -e '/\/\*@COMP@\*\//r src/chess-ui.js' src/ui.js; echo '</script>'
+echo '<script>'; sed -e '/\/\*@COMP@\*\//r src/comp-ui.js' -e '/\/\*@COMP@\*\//r src/casino-ui.js' -e '/\/\*@COMP@\*\//r src/games-ui.js' -e '/\/\*@COMP@\*\//r src/skill-ui.js' -e '/\/\*@COMP@\*\//r src/markets-ui.js' -e '/\/\*@COMP@\*\//r src/live-ui.js' -e '/\/\*@COMP@\*\//r src/fun-ui.js' -e '/\/\*@COMP@\*\//r src/mod-ui.js' -e '/\/\*@COMP@\*\//r src/xmas-ui.js' -e '/\/\*@COMP@\*\//r src/feedback-ui.js' -e '/\/\*@COMP@\*\//r src/mail-ui.js' -e '/\/\*@COMP@\*\//r src/chess-ui.js' -e '/\/\*@COMP@\*\//r src/kart-ui.js' src/ui.js; echo '</script>'
 echo '</body>'
 echo '</html>'
 } > public/index.html
-awk '/^window.FELT_CASINO = /{ while ((getline l < "src/people.js") > 0) print l; while ((getline l < "src/casino5.js") > 0) print l; while ((getline l < "src/xmas5.js") > 0) print l; while ((getline l < "src/parkour5.js") > 0) print l; while ((getline l < "src/games3d.js") > 0) print l; while ((getline l < "src/blastoff3d.js") > 0) print l; while ((getline l < "src/markets3d.js") > 0) print l; while ((getline l < "src/markets-rooms3d.js") > 0) print l; while ((getline l < "src/live5.js") > 0) print l; while ((getline l < "src/casino-fun.js") > 0) print l; while ((getline l < "src/chips3d.js") > 0) print l; while ((getline l < "src/chess3d.js") > 0) print l } { print }' src/casino.js > public/casino.js
+awk '/^window.FELT_CASINO = /{ while ((getline l < "src/people.js") > 0) print l; while ((getline l < "src/casino5.js") > 0) print l; while ((getline l < "src/xmas5.js") > 0) print l; while ((getline l < "src/parkour5.js") > 0) print l; while ((getline l < "src/games3d.js") > 0) print l; while ((getline l < "src/blastoff3d.js") > 0) print l; while ((getline l < "src/markets3d.js") > 0) print l; while ((getline l < "src/markets-rooms3d.js") > 0) print l; while ((getline l < "src/live5.js") > 0) print l; while ((getline l < "src/casino-fun.js") > 0) print l; while ((getline l < "src/chips3d.js") > 0) print l; while ((getline l < "src/chess3d.js") > 0) print l; while ((getline l < "src/kart3d.js") > 0) print l } { print }' src/casino.js > public/casino.js
 # stamp the casino module URL with its content hash so browsers never run a stale copy
 CZV=$(md5sum public/casino.js | cut -c1-10)
 sed -i "s/__CZV__/$CZV/g" public/index.html
