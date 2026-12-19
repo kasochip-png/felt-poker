@@ -2202,6 +2202,7 @@ function travel(o) {
   const isDoor = ud.kind === 'door' || ud.kind === 'private' || ud.kind === 'classic';
   const lookAt = ud.kind === 'wheel' ? new THREE.Vector3(p.x, 5.2, p.z) : isDoor ? new THREE.Vector3(p.x, 2.4, p.z) : new THREE.Vector3(p.x, ud.kind === 'shop' ? 1.8 : 1.0, p.z + 0.2);
   const toPos = ud.kind === 'wheel' ? new THREE.Vector3(p.x + 14 * Math.sin(o.rotation.y), 5.0, p.z + 14 * Math.cos(o.rotation.y)) : isDoor ? new THREE.Vector3(p.x, 3.2, p.z + 8.5) : new THREE.Vector3(lookAt.x, ud.game === 'slots' ? 3.6 : 4.6, lookAt.z + (ud.game === 'slots' ? 7.5 : 7.2));
+  if (ud.kind === 'kart') { lookAt.set(p.x, 2.4, p.z); toPos.set(p.x + 9, 3.4, p.z + 1.5); }   // the Speedway doors on the side wall
   if (G5ON && ud.kind === 'gifts') { toPos.set(TREE5.x + 10.5, 4.4, TREE5.z + 1.2); lookAt.set(TREE5.x + 2.8, 2.0, TREE5.z); }
   if (G5ON && (ud.kind === 'axe' || ud.kind === 'archery')) { const lx = p.x + (ud.kind === 'axe' ? -4.75 : 4.75); lookAt.set(lx, UP5 + 1.6, p.z); toPos.set(lx, UP5 + 2.8, p.z + 8.8); }
   if (G5ON && ud.kind === 'leaders') { lookAt.set(LOUNGE5.x - 0.2, 4.1, LOUNGE5.z); toPos.set(LOUNGE5.x - 11.5, 3.4, LOUNGE5.z); }
@@ -2241,7 +2242,7 @@ function obstacles() {
   // a box (or a circle for round things) per thing you can bump into, sized tight to its footprint
   if (obst) return obst; obst = [];
   const b = new THREE.Box3(), c = new THREE.Vector3(), sz = new THREE.Vector3();
-  for (const o of picks) { b.setFromObject(o); b.getCenter(c); b.getSize(sz); const k = o.userData.kind; if (k === 'door' || k === 'private' || k === 'classic') continue;
+  for (const o of picks) { b.setFromObject(o); b.getCenter(c); b.getSize(sz); const k = o.userData.kind; if (k === 'door' || k === 'private' || k === 'classic' || k === 'kart') continue;
     if (k === 'gifts' || k === 'darts' || k === 'leaders' || k === 'axe' || k === 'archery' || k === 'seat') continue;
     if (k === 'bar') { obst.push({ x: c.x, z: c.z, r: BAR5.r + 1.15 }); continue; }
     if (k === 'wheel') obst.push({ x: c.x, z: c.z, r: Math.min(5.2, Math.max(sz.x, sz.z) * 0.42) + 0.2 });
@@ -2616,6 +2617,7 @@ function frame(t) {
   const tf = performance.now();
   if (!mounted.isConnected) { unmount(); return; }   // the page moved on to a table
   const dt = lastT ? t - lastT : 16; lastT = t; tune(dt);
+  if (typeof KT3 !== 'undefined' && KT3 && KT3.on) { stepPeople(t, dt); ktFrame(t); ktRender(); return; }   // at the Speedway: only the track scene runs (src/kart3d.js)
   walkStep(t);
   if (roamStep(t, dt)) { /* the follow camera is handled in roamStep */ }
   else if (camAnim) {

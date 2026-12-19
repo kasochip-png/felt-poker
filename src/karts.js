@@ -122,9 +122,9 @@
     LOBBY_MS: 10 * 60000,
     MIN_WAGER: 10,
     LEVELS: {
-      easy: { name: 'Rookie', lo: 0.84, hi: 0.89, prize: [120, 50, 20] },
-      normal: { name: 'Club', lo: 0.9, hi: 0.94, prize: [300, 120, 50] },
-      hard: { name: 'Pro', lo: 0.95, hi: 0.985, prize: [700, 250, 100] }
+      easy: { name: 'Rookie', lo: 0.78, hi: 0.84, prize: [120, 50, 20] },
+      normal: { name: 'Club', lo: 0.86, hi: 0.91, prize: [300, 120, 50] },
+      hard: { name: 'Pro', lo: 0.93, hi: 0.975, prize: [700, 250, 100] }
     },
     PRIZE_RACES_DAY: 8,        // bot-race prizes are paid on your first 8 bot races a day
     PRIZE_MIN_BOTS: 3,         // and only with at least 3 bots in the field
