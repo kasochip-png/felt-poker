@@ -371,8 +371,8 @@ function shell5() {
   { const inlay = (txt, x, z, w) => { const t = canvasTex(1024, 160, (g, W, H) => { g.clearRect(0, 0, W, H); g.font = '800 80px Cinzel, Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 6; g.strokeStyle = '#3a240a'; g.strokeText(txt, W / 2, H / 2); g.fillStyle = '#9c6a22'; g.fillText(txt, W / 2, H / 2); });
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 160 / 1024), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, opacity: 1, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.034, z); add(m); };
     inlay('\u25B2  CHIP BANK \u00B7 CASINO FLOOR', 0, FRONT_Z - 10.8, 5.6);
-    inlay('\u25C0  BLAST OFF \u00B7 TABLE GAMES', -4.3, FRONT_Z - 7.8, 4.6);
-    inlay('HORSE RACES \u00B7 SLOTS  \u25B6', 4.3, FRONT_Z - 7.8, 4.4); }
+    inlay('\u25C0  EXCHANGE \u00B7 CARD PIT', -4.3, FRONT_Z - 7.8, 4.6);
+    inlay('SPORTSBOOK \u00B7 RACES  \u25B6', 4.3, FRONT_Z - 7.8, 4.4); }
   // walls: walnut panels with a dark base; the front wall has the glass doors
   const wallTex = wallPro5(T.wall, T.trim);
   // two panel heights per wall (one per story), and a warm wash of light from the cove that fades down the wall (no extra lights)
@@ -2240,7 +2240,7 @@ const ZONES5 = [
 function zones5() {
   try {
     const { brass } = mat5();
-    for (const [x0, x1, z0, z1, base, edge] of ZONES5) {
+    for (const [x0, x1, z0, z1, base, edge] of ZONES5) { if (FRONT_Z > 80 && x0 === 10.6) continue;   // the Race Book moved into the Sportsbook
       const w = x1 - x0, d = z1 - z0, px = 64;
       const t = canvasTex(Math.round(w * px / 2), Math.round(d * px / 2), (g, W, H) => {
         g.fillStyle = base; g.fillRect(0, 0, W, H);

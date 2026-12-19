@@ -3337,8 +3337,8 @@ function shell5() {
   { const inlay = (txt, x, z, w) => { const t = canvasTex(1024, 160, (g, W, H) => { g.clearRect(0, 0, W, H); g.font = '800 80px Cinzel, Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 6; g.strokeStyle = '#3a240a'; g.strokeText(txt, W / 2, H / 2); g.fillStyle = '#9c6a22'; g.fillText(txt, W / 2, H / 2); });
       const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 160 / 1024), new THREE.MeshBasicMaterial({ map: t, transparent: true, depthWrite: false, opacity: 1, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.034, z); add(m); };
     inlay('\u25B2  CHIP BANK \u00B7 CASINO FLOOR', 0, FRONT_Z - 10.8, 5.6);
-    inlay('\u25C0  BLAST OFF \u00B7 TABLE GAMES', -4.3, FRONT_Z - 7.8, 4.6);
-    inlay('HORSE RACES \u00B7 SLOTS  \u25B6', 4.3, FRONT_Z - 7.8, 4.4); }
+    inlay('\u25C0  EXCHANGE \u00B7 CARD PIT', -4.3, FRONT_Z - 7.8, 4.6);
+    inlay('SPORTSBOOK \u00B7 RACES  \u25B6', 4.3, FRONT_Z - 7.8, 4.4); }
   // walls: walnut panels with a dark base; the front wall has the glass doors
   const wallTex = wallPro5(T.wall, T.trim);
   // two panel heights per wall (one per story), and a warm wash of light from the cove that fades down the wall (no extra lights)
@@ -5206,7 +5206,7 @@ const ZONES5 = [
 function zones5() {
   try {
     const { brass } = mat5();
-    for (const [x0, x1, z0, z1, base, edge] of ZONES5) {
+    for (const [x0, x1, z0, z1, base, edge] of ZONES5) { if (FRONT_Z > 80 && x0 === 10.6) continue;   // the Race Book moved into the Sportsbook
       const w = x1 - x0, d = z1 - z0, px = 64;
       const t = canvasTex(Math.round(w * px / 2), Math.round(d * px / 2), (g, W, H) => {
         g.fillStyle = base; g.fillRect(0, 0, W, H);
@@ -6231,7 +6231,7 @@ function ngFloor5() {
     const o = L.game === 'baccarat' ? ngBaccarat(L) : L.game === 'sicbo' ? ngSicbo(L) : L.game === 'vpoker' ? ngVideoPoker(L) : L.game === 'six' ? ngSix(L) : ngCabinet(L);
     if (o.userData.dealer) { const [dx, dz] = o.userData.dealer, w = new THREE.Vector3(dx, 0, dz).applyMatrix4(o.userData.P), d = avatar({ body: 'b_tux' }, { dealer: true }); d.position.set(w.x, 0, w.z); d.scale.setScalar(1.05); add(d); }
   }
-  vsBank5(); slotHall5(); raceBook5(); if (typeof blastOff5 === 'function') blastOff5(); if (typeof money5 === 'function' && !(typeof PROM5 === 'object' && FRONT_Z > 80)) money5();
+  vsBank5(); slotHall5(); if (!(typeof PROM5 === 'object' && FRONT_Z > 80)) raceBook5();   // with the Grand Promenade the Race Book lives in the Sportsbook if (typeof blastOff5 === 'function') blastOff5(); if (typeof money5 === 'function' && !(typeof PROM5 === 'object' && FRONT_Z > 80)) money5();
   for (const [txt, x, z, col, one] of NG5_SIGNS) { const m = new THREE.Mesh(new THREE.PlaneGeometry(6, 0.9), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel(txt, col, 1024, 154) })); m.position.set(x, 4.6, z); add(m); if (one) continue; const bk = m.clone(); bk.rotation.y = Math.PI; bk.position.z -= 0.02; add(bk); }
 }
 /* =====================================================================================================
@@ -6960,7 +6960,16 @@ function sportsRoom5(o) {
     const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.42), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel('WINDOW ' + (i + 1), '#5fb0ff', 512, 128) })); F.put(sg, tl + 0.2, 2.6, lz, Math.PI / 2);
     const glass = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.0), new THREE.MeshPhysicalMaterial({ color: 0xbfe0ff, transparent: true, opacity: 0.15, roughness: 0.05 })); F.put(glass, tl + 0.35, 1.75, lz, Math.PI / 2); }
   // odds towers on the right wall: the FELT League board again, tall
-  for (const lz of [-2, 4]) { const tw = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.1), side); F.put(tw, w / 2 - 0.3, 3.4, lz, -Math.PI / 2); }
+  { const tw = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.1), side); F.put(tw, w / 2 - 0.3, 3.4, -3, -Math.PI / 2); }
+  // the Race Book corner (front right): the live race on the wall and three race terminals facing it
+  if (typeof rbScreen === 'function' && typeof rbTerminal === 'function') {
+    const rz = d / 2 - 5.2, RWd = 7.2, RH = RWd * 400 / 960, rx = w / 2 - 0.3;
+    const rs = new THREE.Mesh(new THREE.PlaneGeometry(RWd, RH), rbScreen()); F.put(rs, rx, 1.4 + RH / 2, rz, -Math.PI / 2);
+    const rf = new THREE.Mesh(new THREE.BoxGeometry(0.16, RH + 0.3, RWd + 0.3), mrrMat(0x0d2a17, 0.4, 0.4)); F.put(rf, rx + 0.12, 1.4 + RH / 2, rz);
+    const rt = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.55), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel('RACE BOOK', '#3ddc84', 768, 124, 'FELT DOWNS · LIVE HORSE RACES') })); F.put(rt, rx - 0.02, 1.4 + RH + 0.55, rz, -Math.PI / 2);
+    const turf = new THREE.Mesh(new THREE.PlaneGeometry(4.2, RWd), new THREE.MeshStandardMaterial({ color: 0x1f5a2c, roughness: 0.95 })); turf.rotation.x = -Math.PI / 2; F.put(turf, rx - 2.4, 0.02, rz);
+    for (const dz of [-2.0, 0, 2.0]) { const p = F.W(rx - 2.2, rz + dz); rbTerminal({ game: 'race', x: p.x, z: p.z, ry: (o.ry || 0) - Math.PI / 2 }); }
+  }
   for (const s of [-1, 1]) F.station('sports', s * 4.2, d / 2 - 1.6, 0, 'BET SPORTS', '#5fb0ff');
   // a long bar rail behind the top row
   const rail = new THREE.Mesh(new RoundedBoxGeometry(RW - 2, 0.08, 0.5, 2, 0.03), mats.wood); F.put(rail, 1.5, rows * 0.42 + 1.05, -d / 2 + 9 + rows * 2.1 - 0.6);
