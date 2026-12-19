@@ -13,7 +13,7 @@ const NG5 = [
   { game: 'keno', x: 30.25, z: 22.5 },
   { game: 'scratch', x: 31.8, z: 22.5 },
   { game: 'stacker', x: 33.35, z: 22.5 }, { game: 'toss', x: 34.9, z: 22.5 },
-  { game: 'vpoker', x: -45.2, z: 29.5, n: 0 }, { game: 'vpoker', x: -43.7, z: 29.5, n: 1 }, { game: 'vpoker', x: -42.2, z: 29.5, n: 2 }, { game: 'vpoker', x: -40.7, z: 29.5, n: 3 },
+  { game: 'vpoker', x: -37.7, z: 29.5, n: 0 }, { game: 'vpoker', x: -36.2, z: 29.5, n: 1 }, { game: 'vpoker', x: -34.7, z: 29.5, n: 2 }, { game: 'vpoker', x: -33.2, z: 29.5, n: 3 },   // moved right so the High Roller doors stand clear
   { game: 'six', x: -29.5, z: 27.5 }
 ];
 const NG5_SIGNS = [['ARCADE  ·  SKILL GAMES', 30.25, 22.2, '#7fd6ff'], ['HORSE RACES  ·  TURF CLUB  \u25B6', 12, 24.2, '#3ddc84', 1, 'old']];   // [text, x, z, color, one-sided]

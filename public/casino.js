@@ -3561,7 +3561,7 @@ function conservatory5() {
       inst('cvF' + c, () => new THREE.SphereGeometry(0.075, 8, 6), new THREE.MeshStandardMaterial({ color: flowers[c], roughness: 0.55 }), M4(fx, 0.94 + Math.random() * 0.04, fz), { noShadow: true }); }
     solids.push({ x, z, rx: w / 2 + 0.05, rz: d / 2 + 0.05 });
   };
-  bedAt(-46.5, 20, 2.2, 22, 0); bedAt(-36, 34.6, 22, 1.6, 1); bedAt(-36, 8, 22, 1.4, 2);
+  bedAt(-46.5, 16.5, 2.2, 15, 0); bedAt(-34.5, 34.6, 19, 1.6, 1);   // both stop short of the High Roller doors bedAt(-36, 8, 22, 1.4, 2);
   // poinsettia urns along the racetrack side, with gaps to walk in
   for (const z of [9.5, 16, 26, 32.5]) { inst('cvUrn', () => new THREE.CylinderGeometry(0.75, 0.55, 1.1, 24), pot, M4(-24.8, 0.55, z)); poinsettia5(-24.8, 1.05, z, z); solids.push({ x: -24.8, z, rx: 0.8, rz: 0.8 }); }
   // lantern posts
@@ -5322,7 +5322,7 @@ const CARDPIT5 = { x0: -45, x1: -27, z: 40.4, gap: 6.2, games: [['war', '#7a1e2a
 // ---------- the High Roller entrance: a one-of-one private lift on the left wall, between the Luck Room and the Card Pit ----------
 // Gold doors under a lit crown sign, two giant gold chip-stack columns, and a red carpet with velvet ropes. Stepping in
 // takes you straight up to the High Limit salon.
-const HR5 = { x: -47.72, z: 30 };
+const HR5 = { x: -47.72, z: 30.6 };
 function hrEntrance5() {
   try {
     const { brass } = mat5(), g = doorway(scene, HR5.x, HR5.z, { kind: 'hrlift', label: 'High Roller lift', stand: [2.9, 0] }, 'HIGH ROLLER', 'Private lift · High Limit salon', '#ffd66b', 'classic');
@@ -5352,11 +5352,11 @@ function hrEntrance5() {
       const base = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.15, 0.3, 40), brass); base.position.set(w.x, 0.15, w.z); add(base);
       solids.push({ x: w.x, z: w.z, r: 1.15 }); }
     // the red carpet with gold borders, and velvet ropes on brass posts
-    const rug = new THREE.Mesh(new THREE.PlaneGeometry(8.2, 2.6), new THREE.MeshStandardMaterial({ roughness: 0.95, map: canvasTex(512, 160, (x, w, h) => { x.fillStyle = '#7a0c16'; x.fillRect(0, 0, w, h); x.globalAlpha = 0.12; for (let i = 0; i < 4000; i++) { x.fillStyle = i % 2 ? '#000' : '#ff6a6a'; x.fillRect(Math.random() * w, Math.random() * h, 2, 2); } x.globalAlpha = 1; x.strokeStyle = '#e9bd55'; x.lineWidth = 6; x.strokeRect(10, 10, w - 20, h - 20); x.lineWidth = 2; x.strokeRect(22, 22, w - 44, h - 44); }) }));
+    const rug = new THREE.Mesh(new THREE.PlaneGeometry(8.2, 2.2), new THREE.MeshStandardMaterial({ roughness: 0.95, map: canvasTex(512, 160, (x, w, h) => { x.fillStyle = '#7a0c16'; x.fillRect(0, 0, w, h); x.globalAlpha = 0.12; for (let i = 0; i < 4000; i++) { x.fillStyle = i % 2 ? '#000' : '#ff6a6a'; x.fillRect(Math.random() * w, Math.random() * h, 2, 2); } x.globalAlpha = 1; x.strokeStyle = '#e9bd55'; x.lineWidth = 6; x.strokeRect(10, 10, w - 20, h - 20); x.lineWidth = 2; x.strokeRect(22, 22, w - 44, h - 44); }) }));
     rug.rotation.x = -Math.PI / 2; rug.position.set(HR5.x + 4.4, 0.022, HR5.z); add(rug); rug.receiveShadow = true;
     const velvet = new THREE.MeshStandardMaterial({ color: 0x9a0f1e, roughness: 0.7 });
     for (const sd of [-1, 1]) { const pts = [];
-      for (let k = 0; k < 4; k++) { const w = L(sd * 1.75, 0, 2.6 + k * 1.9); const post = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.0, 10), brass); post.position.set(w.x, 0.5, w.z); add(post);
+      for (let k = 0; k < 4; k++) { const w = L(sd * 1.25, 0, 2.6 + k * 1.9); const post = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.0, 10), brass); post.position.set(w.x, 0.5, w.z); add(post);
         const ball = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 8), brass); ball.position.set(w.x, 1.04, w.z); add(ball); const ft = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.05, 16), brass); ft.position.set(w.x, 0.025, w.z); add(ft); pts.push(w); }
       for (let k = 0; k < pts.length - 1; k++) { const a = pts[k], b = pts[k + 1], m = a.clone().add(b).multiplyScalar(0.5); const c = new THREE.QuadraticBezierCurve3(new THREE.Vector3(a.x, 0.95, a.z), new THREE.Vector3(m.x, 0.62, m.z), new THREE.Vector3(b.x, 0.95, b.z));
         add(new THREE.Mesh(new THREE.TubeGeometry(c, 12, 0.03, 6), velvet)); } }
@@ -5946,7 +5946,7 @@ const NG5 = [
   { game: 'keno', x: 30.25, z: 22.5 },
   { game: 'scratch', x: 31.8, z: 22.5 },
   { game: 'stacker', x: 33.35, z: 22.5 }, { game: 'toss', x: 34.9, z: 22.5 },
-  { game: 'vpoker', x: -45.2, z: 29.5, n: 0 }, { game: 'vpoker', x: -43.7, z: 29.5, n: 1 }, { game: 'vpoker', x: -42.2, z: 29.5, n: 2 }, { game: 'vpoker', x: -40.7, z: 29.5, n: 3 },
+  { game: 'vpoker', x: -37.7, z: 29.5, n: 0 }, { game: 'vpoker', x: -36.2, z: 29.5, n: 1 }, { game: 'vpoker', x: -34.7, z: 29.5, n: 2 }, { game: 'vpoker', x: -33.2, z: 29.5, n: 3 },   // moved right so the High Roller doors stand clear
   { game: 'six', x: -29.5, z: 27.5 }
 ];
 const NG5_SIGNS = [['ARCADE  ·  SKILL GAMES', 30.25, 22.2, '#7fd6ff'], ['HORSE RACES  ·  TURF CLUB  \u25B6', 12, 24.2, '#3ddc84', 1, 'old']];   // [text, x, z, color, one-sided]
