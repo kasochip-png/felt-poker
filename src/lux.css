@@ -374,3 +374,16 @@ html.in3d .dock > .me{background:var(--lx-panel)!important;border:1px solid var(
 #czMapCv{grid-column:1/-1;width:100%;height:auto;border-radius:10px;cursor:pointer;display:block}
 .czmapkey{grid-column:1/-1;display:flex;gap:6px;align-items:center;font:600 11px Inter,sans-serif;color:#cdbf9f;margin:-2px 0 4px}
 .czmapkey i{width:9px;height:9px;border-radius:50%;display:inline-block;margin-left:8px}.czmapkey i.me{background:#ffd34a;margin-left:0}.czmapkey i.fr{background:#5fe6d6}.czmapkey i.pl{background:#c9c2b0}
+
+/* ---------- poker, seated in 3D: the board reads first, your own cards live in the hand box ---------- */
+html.in3d #stage .seat.myseat .hole,html.in3d #stage .seat.myseat .pod{display:none}
+html.in3d #stage .board{transform:translate(-50%,-50%) scale(1.45);transform-origin:50% 50%}
+html.in3d #stage .board .card{box-shadow:0 6px 14px rgba(0,0,0,.45)}
+html.in3d #stage .street{opacity:.55}
+.meter .row.mystk b{color:var(--lx-gold2)}
+/* big-hand title sits up top so it never lands on the result box */
+html.in3d .cine{align-items:flex-start;padding-top:9vh}
+html.in3d .cine .cv{background:radial-gradient(ellipse at 50% 18%,rgba(0,0,0,.55) 0,transparent 60%)}
+html.in3d #stage .banner.pkwin{display:none}
+.resbox .rshand{font:600 10.5px/1 Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--lx-mute,#8a8478);margin-bottom:6px}
+.resbox h3{margin-top:0}

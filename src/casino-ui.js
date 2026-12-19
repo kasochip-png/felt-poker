@@ -86,7 +86,7 @@ function hud3d(){
     var el = els[k], d = el.dataset;
     if(d.sx==null){
       var l = parseFloat(el.style.left), t = parseFloat(el.style.top), inPlane = el.parentNode.classList.contains('plane'), cl = el.classList;
-      if(isNaN(l)||isNaN(t)){ if(cl.contains('board')){ l=50; t=47; } else if(cl.contains('pot')){ l=50; t=room.game==='poker'?34:23; } else if(cl.contains('street')){ l=50; t=64; } else if(cl.contains('banner')){ l=50; t=66; } else { d.sx='x'; continue; } }
+      if(isNaN(l)||isNaN(t)){ if(cl.contains('board')){ l=50; t=47; } else if(cl.contains('pot')){ l=50; t=room.game==='poker'?63:23; } else if(cl.contains('street')){ l=50; t=room.game==='poker'?74:64; } else if(cl.contains('banner')){ l=50; t=66; } else { d.sx='x'; continue; } }
       // seat spots are laid out in table-plane %; overlay items are in stage %, so turn those into plane % first
       var sp = inPlane ? {x:l, y:t} : {x:(l-(tall?5:7))*100/(tall?90:86), y:(t-(tall?7:6))*100/(tall?84:85)};
       d.sx = sp.x; d.sy = sp.y; d.hy = inPlane ? 1.0 : 1.05; d.seat = cl.contains('seat') ? 1 : 0;
