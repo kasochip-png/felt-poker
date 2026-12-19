@@ -26,13 +26,13 @@ function ktT(ms){ return window.FELT_KARTS ? window.FELT_KARTS.fmtTime(ms) : '';
   '#ktUI input.num{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #ffffff22;background:#0b101a;color:#fff;font:700 15px Inter;box-sizing:border-box}'+
   '#ktUI .list>div{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:12px;background:#ffffff0a;margin-bottom:6px}#ktUI .list .dot{width:12px;height:12px;border-radius:50%;flex:none}#ktUI .list .nm{flex:1;font-weight:700}#ktUI .list button{padding:6px 12px;border-radius:9px;border:0;background:#2f7bff;color:#fff;font:800 12px Inter;cursor:pointer}'+
   '#ktUI .err{color:#ff9a8f;font-weight:700;margin:6px 0}#ktUI .fine{color:#8394ad;font-size:12px;margin-top:10px}'+
-  '#ktUI table{width:100%;border-collapse:collapse;margin:8px 0}#ktUI td{padding:7px 4px;border-bottom:1px solid #ffffff12}#ktUI td.p{font:900 16px Inter;width:34px}#ktUI tr.me td{color:#ffd24a}'+
+  '#ktUI table{width:100%;border-collapse:collapse;margin:8px 0}#ktUI td{padding:7px 4px;border-bottom:1px solid #ffffff12}#ktUI td.p{font:900 16px Inter;width:34px}#ktUI tr.ktmine td{color:#ffd24a}'+
   '#ktHud{position:fixed;inset:0;z-index:55;pointer-events:none;font-family:Inter,system-ui,sans-serif;color:#fff}'+
   '#ktHud .tl{position:absolute;left:18px;top:calc(16px + env(safe-area-inset-top,0px));background:#080c15cc;border:1px solid #ffffff1c;border-radius:16px;padding:10px 16px;min-width:170px}'+
   '#ktHud .pos{font:900 42px/1 Inter}#ktHud .pos small{font:800 18px Inter;color:#9fb0c9}#ktHud .lap{font:800 15px Inter;margin-top:4px}#ktHud .tm{font:700 14px/1.5 ui-monospace,Menlo,monospace;color:#dfe6f1}'+
   '#ktHud .tr{position:absolute;right:18px;top:calc(16px + env(safe-area-inset-top,0px));display:flex;gap:8px;pointer-events:auto}#ktHud .tr button{padding:9px 14px;border-radius:12px;border:1px solid #ffffff2a;background:#080c15cc;color:#fff;font:800 13px Inter;cursor:pointer}'+
   '#ktHud .spd{position:absolute;right:22px;bottom:calc(22px + env(safe-area-inset-bottom,0px));text-align:right}#ktHud .spd b{font:900 64px/0.9 Inter;letter-spacing:-.02em;text-shadow:0 4px 18px #000a}#ktHud .spd small{display:block;font:800 13px Inter;color:#9fb0c9;letter-spacing:.2em}'+
-  '#ktHud .ord{position:absolute;left:18px;top:calc(150px + env(safe-area-inset-top,0px));font:700 13px Inter}#ktHud .ord div{display:flex;align-items:center;gap:8px;background:#080c15aa;margin-bottom:3px;padding:4px 10px 4px 6px;border-radius:8px;min-width:150px}#ktHud .ord i{width:4px;height:16px;border-radius:2px}#ktHud .ord .me{background:#ff4a3dcc}'+
+  '#ktHud .ord{position:absolute;left:18px;top:calc(150px + env(safe-area-inset-top,0px));font:700 13px Inter}#ktHud .ord div{display:flex;align-items:center;gap:8px;background:#080c15aa;margin-bottom:3px;padding:4px 10px 4px 6px;border-radius:8px;min-width:150px}#ktHud .ord i{width:4px;height:16px;border-radius:2px}#ktHud .ord .ktme{background:#ff4a3dcc}'+
   '#ktHud .msg{position:absolute;left:50%;top:26%;transform:translateX(-50%);font:900 44px Inter;letter-spacing:.04em;text-shadow:0 6px 24px #000c;white-space:nowrap;text-align:center}#ktHud .msg small{display:block;font:800 18px Inter;color:#ffd24a}'+
   '#ktHud .warn{color:#ff6a4d}#ktHud .note{position:absolute;left:50%;bottom:calc(30px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);font:800 14px Inter;background:#080c15cc;padding:8px 14px;border-radius:12px;white-space:nowrap}'+
   '#ktHud .lights{position:absolute;left:50%;top:14%;transform:translateX(-50%);display:flex;gap:12px;background:#0a0a0acc;padding:12px 16px;border-radius:16px}#ktHud .lights i{width:40px;height:40px;border-radius:50%;background:#2a0606;box-shadow:inset 0 -4px 8px #0008}#ktHud .lights i.r{background:#ff2a1a;box-shadow:0 0 22px #ff2a1a}#ktHud .lights.g i{background:#2bff6a;box-shadow:0 0 22px #2bff6a}'+
@@ -178,8 +178,8 @@ function ktRender(){
   }
   else if(KTS.view==='results' && KTS.done){
     var d = KTS.done, mid = me && me.id, mine = (d.results||[]).find(function(x){ return x.pid===mid; });
-    h += '<h2>'+(mine && mine.place===1 ? 'YOU WON!' : 'RESULTS')+'</h2><div class="sub">'+(d.mode==='tt'?'Time trial':d.laps+' laps')+(d.wager && d.members.length>1? ' · pot '+fmt(d.wager*d.members.length):'')+'</div>';
-    h += '<table>'; (d.results||[]).forEach(function(x){ h += '<tr'+(x.pid && x.pid===mid?' class="me"':'')+'><td class="p">'+(x.place||'—')+'</td><td><i class="dot" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+x.color+';margin-right:6px"></i>'+esc(x.name)+(x.human?'':' <small style="color:#8394ad">bot</small>')+'</td><td style="text-align:right">'+(x.dnf?'DNF':ktT(x.fin))+(x.won? '<br><small style="color:#2bd17e">+'+fmt(x.won)+' pot</small>':'')+(x.prize? '<br><small style="color:#2bd17e">+'+fmt(x.prize)+' prize</small>':'')+(x.capped? '<br><small>daily prizes used</small>':'')+'</td></tr>'; }); h += '</table>';
+    h += '<h2>'+(mine && mine.place===1 ? 'YOU WON!' : 'RESULTS')+'</h2><div class="sub">'+(d.mode==='tt'?'Time trial':d.laps+(d.laps===1?' lap':' laps'))+(d.wager && d.members.length>1? ' · pot '+fmt(d.wager*d.members.length):'')+'</div>';
+    h += '<table>'; (d.results||[]).forEach(function(x){ h += '<tr'+(x.pid && x.pid===mid?' class="ktmine"':'')+'><td class="p">'+(x.place||'—')+'</td><td><i class="dot" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+x.color+';margin-right:6px"></i>'+esc(x.name)+(x.human?'':' <small style="color:#8394ad">bot</small>')+'</td><td style="text-align:right">'+(x.dnf?'DNF':ktT(x.fin))+(x.won? '<br><small style="color:#2bd17e">+'+fmt(x.won)+' pot</small>':'')+(x.prize? '<br><small style="color:#2bd17e">+'+fmt(x.prize)+' prize</small>':'')+(x.capped? '<br><small>daily prizes used</small>':'')+'</td></tr>'; }); h += '</table>';
     if(mine && mine.best) h += '<div class="fine">Your best lap: '+ktT(mine.best)+'</div>';
     h += '<button class="go" data-a="again">RACE AGAIN</button><button class="ghost" data-a="v:home">← Speedway menu</button>';
   }
@@ -222,7 +222,7 @@ function ktHudPaint(){
   var q = function(s){ return el.querySelector(s); };
   q('.tl').innerHTML = H.tt ? '<div class="lap">TIME TRIAL</div><div class="tm">Lap '+ktT(H.cur)+'<br>Last '+(H.last?ktT(H.last):'—')+'<br>Best '+(H.best?ktT(H.best):'—')+'</div>'
     : '<div class="pos">'+H.pos+'<small>/'+H.of+'</small></div><div class="lap">LAP '+H.lap+' / '+H.laps+'</div><div class="tm">'+ktT(H.cur)+'<br>Best '+(H.best?ktT(H.best):'—')+'</div>';
-  q('.ord').innerHTML = H.tt ? '' : H.order.map(function(r, i){ return '<div class="'+(r.me?'me':'')+'"><i style="background:'+r.color+'"></i>'+(i+1)+'. '+esc(String(r.name))+'</div>'; }).join('');
+  q('.ord').innerHTML = H.tt ? '' : H.order.map(function(r, i){ return '<div class="'+(r.me?'ktme':'')+'"><i style="background:'+r.color+'"></i>'+(i+1)+'. '+esc(String(r.name))+'</div>'; }).join('');
   q('.spd b').textContent = Math.round(Math.abs(H.v) * 2.237);
   // start lights
   var lw = q('.lightsw');
