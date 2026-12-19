@@ -317,6 +317,20 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
         await store.kvSet('fix_dec19_charlie', { took, want, at: Date.now() });
       } else await store.kvSet('fix_dec19_charlie', { took: 0, want, missing: true, at: Date.now() });
     }
+    // Dec 19 (second pass): Kason says nothing his account did after 2 PM Dec 18 was him. Unban "charlie 1" (banned by the
+    // account at 9:03 PM Dec 18) and take back the 10,000-chip floor gift "charlie 2" got from it on Dec 19, back to Kason.
+    if (!(await store.kvGet('fix_dec19_b'))) {
+      const out = {};
+      const c1 = await store.byName('charlie 1'), b1 = c1 && (c1.stats || {}).banned;
+      if (c1 && b1 && b1.by === 'Kason' && +b1.at >= Date.parse('2026-12-18T20:00:00Z')) { await withP(c1.id, () => store.stat(c1.id, { banned: null })); out.unbanned = c1.name; await modLog({ by: 'server', act: 'unban', to: c1.name, toId: c1.id }); }
+      const c2 = await store.byName('charlie 2'), k = await store.byName(ADMIN_NAME), s2 = (c2 && c2.stats) || {};
+      if (c2 && k && s2.giftInDay === 20806 && (s2.giftIn || 0) > 0) {
+        const want = Math.min(10000, s2.giftIn), took = await withP(c2.id, async () => { const q = await store.get(c2.id); const n = Math.min(want, Math.max(0, q.bank)); if (n) await store.add(c2.id, -n); return n; });
+        if (took) await withP(k.id, () => store.add(k.id, took));
+        out.gift = { took, want }; await modLog({ by: 'server', act: 'reverse-gift', to: c2.name, toId: c2.id, amt: took, want });
+      }
+      await store.kvSet('fix_dec19_b', Object.assign({ at: Date.now() }, out)); console.log('security: second pass', JSON.stringify(out));
+    }
   }
   // every moderator action is kept in the database (felt_kv 'modlog', newest 3000), not only in the server log
   let modQ = Promise.resolve();
@@ -1637,9 +1651,9 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     const signIns = owner && store.tokenTimes ? (await store.tokenTimes(owner.id)).filter(t => t >= dayStart) : [];
     const day = Math.floor(Date.now() / 86400000), ost = (owner && owner.stats) || {};
     const gifts = { utcDay: day, ownerGiftDay: ost.giftDay || null, ownerGiftOut: ost.giftOut || 0, ownerTips: { day: ost.begGiftDay || null, chips: ost.begGift || 0 },
-      receivedDec18: store.giftsInDay ? await store.giftsInDay(20805) : [], receivedDec19: store.giftsInDay ? await store.giftsInDay(20806) : [] };
+      receivedDec18: store.giftsInDay ? await store.giftsInDay(20805) : [], receivedDec19: store.giftsInDay ? await store.giftsInDay(20806) : [], tipsDec18: store.tipsInDay ? await store.tipsInDay(20805) : [], tipsDec19: store.tipsInDay ? await store.tipsInDay(20806) : [] };
     const c2 = await store.byName('charlie 2');
-    const security = { signoutDone: await store.kvGet('signout_done'), adminPinSet: !!(await store.kvGet('admin_pin_v')), charlieFix: await store.kvGet('fix_dec19_charlie'),
+    const security = { signoutDone: await store.kvGet('signout_done'), adminPinSet: !!(await store.kvGet('admin_pin_v')), charlieFix: await store.kvGet('fix_dec19_charlie'), secondPass: await store.kvGet('fix_dec19_b'),
       charlieBank: c2 ? c2.bank : null, modlog: ((await store.kvGet('modlog')) || []).slice(-200) };
     return { lifted: rev.lifted, doneAt: rev.doneAt || null, stillBanned: still, ownerSignInsToday: signIns, ownerBank: owner ? owner.bank : null, gifts, security, storage: store.kind };
   }
