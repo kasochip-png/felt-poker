@@ -1636,9 +1636,12 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     const owner = await store.byName('Kason'), dayStart = LIFT_FROM;
     const signIns = owner && store.tokenTimes ? (await store.tokenTimes(owner.id)).filter(t => t >= dayStart) : [];
     const day = Math.floor(Date.now() / 86400000), ost = (owner && owner.stats) || {};
-    const gifts = { utcDay: day, ownerGaveToday: ost.giftDay === day ? (ost.giftOut || 0) : 0, ownerTippedToday: ost.begGiftDay === day ? (ost.begGift || 0) : 0,
-      receivedToday: store.giftsInDay ? await store.giftsInDay(day) : [] };
-    return { lifted: rev.lifted, doneAt: rev.doneAt || null, stillBanned: still, ownerSignInsToday: signIns, ownerBank: owner ? owner.bank : null, gifts, storage: store.kind };
+    const gifts = { utcDay: day, ownerGiftDay: ost.giftDay || null, ownerGiftOut: ost.giftOut || 0, ownerTips: { day: ost.begGiftDay || null, chips: ost.begGift || 0 },
+      receivedDec18: store.giftsInDay ? await store.giftsInDay(20805) : [], receivedDec19: store.giftsInDay ? await store.giftsInDay(20806) : [] };
+    const c2 = await store.byName('charlie 2');
+    const security = { signoutDone: await store.kvGet('signout_done'), adminPinSet: !!(await store.kvGet('admin_pin_v')), charlieFix: await store.kvGet('fix_dec19_charlie'),
+      charlieBank: c2 ? c2.bank : null, modlog: ((await store.kvGet('modlog')) || []).slice(-200) };
+    return { lifted: rev.lifted, doneAt: rev.doneAt || null, stillBanned: still, ownerSignInsToday: signIns, ownerBank: owner ? owner.bank : null, gifts, security, storage: store.kind };
   }
   return { banReview, isModUid, mailCsv: () => MAIL.csv(), redact, newDevCookie, cookieDev, lightning, LT_K, LT_M, check, after, closing, attach, lookOf, onlineCount: () => onlineP.size, rlWins, RL_RED, REF_HANDS, IB_STAKES, slotPay, SLOT_SYM, SLOT_W, SLOT_W_LUCKY, luckyAt, bugImg: async (id, n) => { const r = (store.bugs ? await store.bugs(500) : []).find(x => x.id === id); return r && (r.imgs || [])[n | 0]; }, bugs: async n => { const st = (await store.kvGet('report_status')) || {}; return (store.bugs ? await store.bugs(n) : []).map(x => Object.assign({}, x, { imgs: (x.imgs || []).length, status: (st[x.id] || {}).s || 'new' })); }, stakesOf, POKER_STAKES, BJ_STAKES, WHEEL, isComp };
 };
