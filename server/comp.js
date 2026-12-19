@@ -275,6 +275,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   // ADMIN_PIN (set by Kason on Render, never in the repo): new sign-in code for the moderator account; applied once per
   // value, and it signs that account out everywhere. Only a hash of it is remembered, to know it was applied.
   const SIGNOUT_ID = process.env.SIGNOUT_ALL || 'dec18-security';
+  let adminPinSet = false;   // until Kason's new code (ADMIN_PIN) is applied, nobody can sign in to the moderator account
   async function security() {
     if (SIGNOUT_ID !== 'off' && (await store.kvGet('signout_done')) !== SIGNOUT_ID) {
       const n = await store.signOutAll(); await store.kvSet('signout_done', SIGNOUT_ID); console.log('security: signed out', n, 'sessions');
@@ -287,6 +288,16 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
         const k = await store.byName(ADMIN_NAME);
         if (k && isAdmin(k)) { await store.setPin(k.id, pin); await store.kvSet('admin_pin_v', h); console.log('security: moderator sign-in code changed'); await modLog({ by: 'server', act: 'admin-pin-changed' }); }
       }
+    }
+    adminPinSet = !!(await store.kvGet('admin_pin_v'));
+    // Dec 19: someone in the moderator account gave "charlie 2" 2 x 500,000 + 6 x 1,000 (Render log, 9:37-10:02 AM CT). Take it back once.
+    if (!(await store.kvGet('fix_dec19_charlie'))) {
+      const c = await store.byName('charlie 2'), want = 1006000;
+      if (c) {
+        const took = await withP(c.id, async () => { const q = await store.get(c.id); const n = Math.min(want, Math.max(0, q.bank)); if (n) await store.add(c.id, -n); return n; });
+        console.log('security: took back', took, 'of', want, 'from charlie 2'); await modLog({ by: 'server', act: 'reverse', to: c.name, toId: c.id, amt: took, want });
+        await store.kvSet('fix_dec19_charlie', { took, want, at: Date.now() });
+      } else await store.kvSet('fix_dec19_charlie', { took: 0, want, missing: true, at: Date.now() });
     }
   }
   // every moderator action is kept in the database (felt_kv 'modlog', newest 3000), not only in the server log
@@ -1339,6 +1350,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const tr = tries.get(k) || { n: 0, t };
       if (t - tr.t > 15 * 60e3) { tr.n = 0; tr.t = t; }
       if (tr.n >= 6) return fail(cb, 'Too many wrong PINs. Try again in 15 minutes.');
+      if (k === ADMIN_NAME && !adminPinSet) { const a = await store.byName(name); if (a && isAdmin(a)) return fail(cb, 'This account is locked until its new code is set.'); }
       const r = await store.login(name, pin);
       if (r.error) { tr.n++; tries.set(k, tr); return fail(cb, 'Wrong name or PIN.'); }
       if ((r.player.stats || {}).banned) return fail(cb, 'This account is banned.');

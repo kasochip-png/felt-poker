@@ -6,6 +6,8 @@ The same notes appear in the game under **Menu → Update log**.
 - Boot: every saved sign-in dropped once (SIGNOUT_ALL id, default dec18-security; kv signout_done).
 - ADMIN_PIN env (set on Render by Kason, never in the repo, 8+ chars): new sign-in code for the moderator account, applied once per value; signs it out everywhere.
 - Sign-in field accepts longer codes (sign-up still 4 to 6 digits).
+- The moderator account can't sign in until ADMIN_PIN has been applied (kv admin_pin_v).
+- One-time reversal (kv fix_dec19_charlie): takes back up to 1,006,000 given to "charlie 2" from the hijacked moderator account on Dec 19.
 - Moderator actions saved in felt_kv 'modlog' (mod act 'modlog' reads the last 200). Moderator gifts capped at 1,000,000.
 
 ## v5.42 · Cards fix (Dec 18, 2026)
