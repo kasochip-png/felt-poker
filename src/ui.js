@@ -1472,7 +1472,7 @@ function pokerStage(room){
   var collected = room.phase==='hand' ? room.pot - betsOut : 0;
   var potP = {x:50, y:24};
   if(room.phase==='hand' && room.pot>0){
-    h += '<div class="pot'+(room.bomb?' bomb':'')+'">'+chipsHTML(collected, 32, 4)+'<div class="lbl">'+(room.bomb?'💣 Bomb pot ':'Jackpot ')+fmt(room.pot)+'</div></div>';
+    h += '<div class="pot'+(room.bomb?' bomb':'')+'">'+chipsHTML(collected, 32, 4)+'<div class="lbl">'+(room.bomb?'💣 Bomb pot ':'Pot ')+fmt(room.pot)+'</div></div>';
   }
   // board
   h += '<div class="board">';
