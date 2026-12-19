@@ -3562,7 +3562,7 @@ function conservatory5() {
     solids.push({ x, z, rx: w / 2 + 0.05, rz: d / 2 + 0.05 });
   };
   // the long beds stop 3 m off the left wall so the aisle along it stays open; the wall bed stops short of the High Roller doors
-  bedAt(-46.5, 13, 2.2, 8, 0); bedAt(-35, 34.6, 20, 1.6, 1); bedAt(-35, 8, 20, 1.4, 2);
+  bedAt(-46.5, 13, 2.2, 8, 0); bedAt(-35, 34.6, 20, 1.6, 1); bedAt(-34, 8, 18, 1.4, 2);
   // poinsettia urns along the racetrack side, with gaps to walk in
   for (const z of [9.5, 16, 26, 32.5]) { inst('cvUrn', () => new THREE.CylinderGeometry(0.75, 0.55, 1.1, 24), pot, M4(-24.8, 0.55, z)); poinsettia5(-24.8, 1.05, z, z); solids.push({ x: -24.8, z, rx: 0.8, rz: 0.8 }); }
   // lantern posts
