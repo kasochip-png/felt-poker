@@ -538,6 +538,8 @@ function bar5(x, z) {
 
 // ---------- the conservatory: a glass-roofed winter garden with the big tree ----------
 let snow5 = null;
+// Christmas decor (garland, bulbs, snow, the little garden trees) comes down by itself after Boxing Day (Dec 27, midnight Central). ?xmas=1 / ?xmas=0 to preview.
+const XMAS5_ON = (() => { const q = /[?&]xmas=([01])/.exec(location.search); return q ? q[1] === '1' : Date.now() < Date.UTC(2026, 11, 27, 6); })();
 function conservatory5() {
   const { brass } = mat5(), CH = ceilH();
   // skylight: a night sky through glass panes, held by brass ribs
@@ -582,8 +584,8 @@ function conservatory5() {
   // lantern posts
   for (const [x, z] of [[-29, 12], [-29, 29], [-43, 12], [-43, 29]]) { inst('cvLp', () => new THREE.CylinderGeometry(0.06, 0.1, 3.2, 10), brass, M4(x, 1.6, z)); inst('cvLg', () => new THREE.SphereGeometry(0.28, 16, 12), mat5().glow, M4(x, 3.35, z), { noShadow: true }); solids.push({ x, z, rx: 0.25, rz: 0.25 }); }
   sign('CONSERVATORY', -24.4, 7.4, 21, '#e9c98a', 6.4, Math.PI / 2);
-  // snow drifting down through the skylight
-  if (!lite) {
+  // snow drifting down through the skylight (Christmas only)
+  if (!lite && XMAS5_ON) {
     const N = 900, pos = new Float32Array(N * 3); for (let i = 0; i < N; i++) { pos[i * 3] = x0 + Math.random() * (x1 - x0); pos[i * 3 + 1] = Math.random() * (CH + 3); pos[i * 3 + 2] = z0 + Math.random() * (z1 - z0); }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     snow5 = new THREE.Points(geo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.09, transparent: true, opacity: 0.85, depthWrite: false })); snow5.userData.dyn = true; add(snow5);
@@ -801,7 +803,7 @@ function build5() {
   waterWall(); pokerRoom5(); bar5(BAR5.x, BAR5.z); conservatory5(); darts5(); lounge5(); mezz5(); highLimit5(); chillRooms5(); range5('axe'); range5('archery'); overlook5(); decor5(); promenade5(); signs5(); parkour5(); pitBoss5(); turfWall5(); track5(); vipOverlook5();;
   cashier(36, 31.5); inviteKiosk(8.5, 30); boutique(SHOP_X, 15.5);
   pitPodium(0, -21.2);
-  xmasDecor5(); zones5(); gardens5(); grandHall5(); cardPit5();
+  if (XMAS5_ON) xmasDecor5(); zones5(); gardens5(); grandHall5(); cardPit5();
   // jumbo5(0, -18.5);   // 5.35: retired; it competed with the Blast Off board straight ahead of the doors
   if (typeof ngFloor5 === 'function') ngFloor5();   // new games corners (src/games3d.js)
   if (typeof chessLounge5 === 'function') chessLounge5();   // chess lounge + Give Me Money Please board (src/chess3d.js)
@@ -2292,7 +2294,7 @@ function grandHall5() {
     name.position.set(0, colH + 1.1, fz + 3.22); add(name);
     const tri = new THREE.Shape(); tri.moveTo(-(B.w + 0.8) / 2, 0); tri.lineTo((B.w + 0.8) / 2, 0); tri.lineTo(0, 3.0); tri.lineTo(-(B.w + 0.8) / 2, 0);
     const ped = new THREE.Mesh(new THREE.ExtrudeGeometry(tri, { depth: 3.2, bevelEnabled: false }), marble); ped.position.set(0, colH + 1.6, fz); add(ped);
-    const disc = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.16, 40), brass); disc.rotation.x = Math.PI / 2; disc.position.set(0, colH + 2.6, fz + 3.25); add(disc);
+    const disc = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.0, 0.16, 40), [new THREE.MeshStandardMaterial({ color: 0xd4a843, metalness: 0.8, roughness: 0.3 }), new THREE.MeshBasicMaterial({ toneMapped: false, map: canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#d9ae4c'; g.beginPath(); g.arc(w / 2, h / 2, w / 2, 0, 7); g.fill(); g.strokeStyle = '#8a6420'; g.lineWidth = 10; for (let k = 0; k < 8; k++) { g.beginPath(); g.arc(w / 2, h / 2, w / 2 - 8, k * Math.PI / 4, k * Math.PI / 4 + 0.3); g.stroke(); } g.beginPath(); g.arc(w / 2, h / 2, w * 0.32, 0, 7); g.lineWidth = 4; g.stroke(); g.fillStyle = '#5a3e10'; g.font = '900 110px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.translate(w, 0); g.scale(-1, 1); g.fillText('F', w / 2, h / 2 + 6); }) }), brass]); disc.rotation.x = Math.PI / 2; disc.position.set(0, colH + 2.6, fz + 3.25); add(disc);
     const rate = new THREE.Mesh(new THREE.PlaneGeometry(5.4, 1.2), label('YOUR CHIPS GROW HERE', '#f6d27a', 5.4, 1.2, 'deposit  \u00B7  earn interest  \u00B7  withdraw any time')); rate.position.set(0, 5.6, fz + 0.2); add(rate);
     for (let k = 0; k < 3; k++) { const st = new THREE.Mesh(new THREE.BoxGeometry(B.w + 1.6 - k * 0.8, 0.02, 4.2 - k * 1.1), marble); st.position.set(0, 0.01 + k * 0.012, fz + 2.2); add(st); }
     // the dancing fountain in front of the bank
@@ -2362,8 +2364,8 @@ function gardens5() {
       const cap = new THREE.Mesh(new THREE.BoxGeometry(w + 0.16, 0.06, d + 0.16), brass); cap.position.set(cx, 0.58, cz); add(cap);
       const soil = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.3, d - 0.3), new THREE.MeshStandardMaterial({ map: bedT, roughness: 1 })); soil.rotation.x = -Math.PI / 2; soil.position.set(cx, 0.62, cz); add(soil);
       solids.push({ x: cx, z: cz, rx: w / 2 + 0.2, rz: d / 2 + 0.2 });
-      // three little lit Christmas trees and planters in each bed
-      for (const [u, v, hgt] of [[0.22, 0.5, 3.2], [0.55, 0.35, 4.2], [0.82, 0.62, 2.8]]) {
+      // three little lit Christmas trees and planters in each bed (Christmas only)
+      if (XMAS5_ON) for (const [u, v, hgt] of [[0.22, 0.5, 3.2], [0.55, 0.35, 4.2], [0.82, 0.62, 2.8]]) {
         const tx = xa + (xb - xa) * u, tz = z0 + d * v;
         for (let k = 0; k < 3; k++) { const r = (1.25 - k * 0.32) * hgt / 4, hh = hgt * 0.42; inst('gtree5', () => new THREE.ConeGeometry(1, 1, 14), new THREE.MeshStandardMaterial({ color: 0x1d4a2a, roughness: 0.8 }), M4(tx, 0.6 + hgt * 0.12 + k * hgt * 0.24 + hh / 2, tz, 0, 0, 0, r, hh, r)); }
         inst('gstar5', () => new THREE.OctahedronGeometry(0.16), new THREE.MeshBasicMaterial({ color: 0xffd76a, toneMapped: false }), M4(tx, 0.6 + hgt + 0.1, tz), { noShadow: true });
