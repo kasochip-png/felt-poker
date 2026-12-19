@@ -2382,7 +2382,7 @@ function hrEntrance5() {
 // the Card Pit (the big update): the seven quick dealer games in two facing rows under one sign, front left of the casino
 // floor. Six are real dealer tables (half-moon, leather rail, the game's own printed layout, a dealer, chairs, the right
 // gear: shoe, shuffler or dice cup); Pull Tabs is a lit ticket machine. Click any of them to play.
-const CARDPIT5 = { x0: -45, x1: -27, z: 40.4, gap: 6.2, R: 1.75, games: [['war', '#7a1e2a', 'CASINO WAR'], ['reddog', '#8a2a1a', 'RED DOG'], ['tcp', '#1e4f7a', 'THREE CARD POKER'], ['lir', '#2a6a3a', 'LET IT RIDE'], ['uth', '#14553f', 'ULTIMATE HOLD\u2019EM'], ['paigow', '#5a2a6a', 'PAI GOW POKER'], ['pulltab', '#8a6a1a', 'PULL TABS']] };
+const CARDPIT5 = { x0: -44, x1: -27, z: 40.4, gap: 6.2, R: 1.75, games: [['war', '#7a1e2a', 'CASINO WAR'], ['reddog', '#8a2a1a', 'RED DOG'], ['tcp', '#1e4f7a', 'THREE CARD POKER'], ['lir', '#2a6a3a', 'LET IT RIDE'], ['uth', '#14553f', 'ULTIMATE HOLD\u2019EM'], ['paigow', '#5a2a6a', 'PAI GOW POKER'], ['pulltab', '#8a6a1a', 'PULL TABS']] };
 // printed cloth for each game: same canvas frame as the blackjack cloth (flat dealer edge along the top, seats round the arc)
 function cpLayoutTex(key, col, title) {
   return canvasTex(1024, 512, (g, w, h) => {
