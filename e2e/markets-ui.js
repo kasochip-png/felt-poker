@@ -32,7 +32,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + 
   await shot('chip-bank');
   await sleep(3500);   // a test "day" is 4 s
   await p.evaluate(() => { __felt.cp.modal = null; __felt.pick({ kind: 'ng', game: 'bank' }); }); await sleep(1500);
-  ok(await p.evaluate(() => MK.bank && MK.bank.bal === 11000), 'bank: a day later the vault paid 1,000 interest (' + (await p.evaluate(() => MK.bank && MK.bank.bal)) + ')');
+  ok(await p.evaluate(() => MK.bank && MK.bank.bal === 10000 + FELT_MARKETS.interestOn(10000)), 'bank: a day later the vault paid interest (' + (await p.evaluate(() => MK.bank && MK.bank.bal)) + ')');
   // ---- stocks ----
   await open('stocks'); await p.waitForSelector('#mkChart'); await sleep(800);
   await p.click('[data-mk="sel"][data-v="ROKT"]'); await sleep(300); await p.click('[data-mk="n"][data-v="100"]'); await sleep(200);
@@ -42,7 +42,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + 
   await sleep(5500); await shot('exchange');
   ok(await p.evaluate(() => { const e = document.getElementById('mkP_ROKT'); return !!e && +e.textContent > 0; }), 'stocks: live prices on screen');
   // ---- sports ----
-  await open('sports'); await p.waitForSelector('#mkSb');
+  await open('sports'); await p.click('[data-mk="sbt"][data-v="quick"]'); await p.waitForSelector('#mkSb');
   for (let i = 0; i < 60; i++) { if (await p.evaluate(() => MK.sb && MK.sb.phase === 'bet' && (Date.now() + MK.off - MK.sb.t0) < MK.sb.betMs - 3000)) break; await sleep(250); }
   await p.click('[data-mk="pick"][data-g="0"][data-v="home"]'); await sleep(300);
   await p.fill('#mkStake', '2500'); await sleep(150); await shot('sportsbook-pick');

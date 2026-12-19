@@ -118,6 +118,8 @@ function mrVault(z) {
 }
 function money5() {
   if (!window.FELT_MARKETS) return;
+  // preview of the new rooms (until the lobby places them): ?mkrooms=1 builds both far east of the floor
+  if (/[?&]mkrooms=1/.test(location.search) && typeof exchangeRoom5 === 'function') { exchangeRoom5({ x: 160, z: 0, ry: 0, shell: true }); sportsRoom5({ x: 200, z: 0, ry: 0, shell: true }); bankHall5({ x: 240, z: 0, ry: 0, shell: true }); }
   anim.push(mrPoll);
   const ry = Math.PI / 2, tx = MR5.x + 1.75;
   // Sportsbook
