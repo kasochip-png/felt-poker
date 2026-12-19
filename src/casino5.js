@@ -580,7 +580,8 @@ function conservatory5() {
       inst('cvF' + c, () => new THREE.SphereGeometry(0.075, 8, 6), new THREE.MeshStandardMaterial({ color: flowers[c], roughness: 0.55 }), M4(fx, 0.94 + Math.random() * 0.04, fz), { noShadow: true }); }
     solids.push({ x, z, rx: w / 2 + 0.05, rz: d / 2 + 0.05 });
   };
-  bedAt(-46.5, 13, 2.2, 8, 0); bedAt(-36, 34.6, 22, 1.6, 1);   // both stop short of the High Roller doors bedAt(-36, 8, 22, 1.4, 2);
+  // the long beds stop 3 m off the left wall so the aisle along it stays open; the wall bed stops short of the High Roller doors
+  bedAt(-46.5, 13, 2.2, 8, 0); bedAt(-35, 34.6, 20, 1.6, 1); bedAt(-35, 8, 20, 1.4, 2);
   // poinsettia urns along the racetrack side, with gaps to walk in
   for (const z of [9.5, 16, 26, 32.5]) { inst('cvUrn', () => new THREE.CylinderGeometry(0.75, 0.55, 1.1, 24), pot, M4(-24.8, 0.55, z)); poinsettia5(-24.8, 1.05, z, z); solids.push({ x: -24.8, z, rx: 0.8, rz: 0.8 }); }
   // lantern posts
@@ -2498,7 +2499,7 @@ function skyTerrace5() {
     const lampM = new THREE.MeshBasicMaterial({ color: 0xffe2a8, toneMapped: false });
     for (let k = 0; k <= 6; k++) for (const [x, z] of [[S.x0 + 0.4, S.z0 + k * d / 6], [S.x0 + k * w / 6, S.z0 + 0.4], [S.x0 + k * w / 6, S.z1 - 0.4]]) { inst('skyLp', () => new THREE.CylinderGeometry(0.06, 0.09, 3.4, 10), M.metal, M4(x, 1.7, z)); inst('skyLb', () => new THREE.SphereGeometry(0.22, 14, 10), lampM, M4(x, 3.5, z), { noShadow: true }); }
     // string lights from the posts to a mast in the middle of the course
-    const mastH = 22; { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, mastH, 12), brass); m.position.set(S.cx, mastH / 2, S.cz); add(m); solids.push({ x: S.cx, z: S.cz, r: 0.45 }); const top = new THREE.Mesh(new THREE.SphereGeometry(0.5, 20, 14), lampM); top.position.set(S.cx, mastH + 0.3, S.cz); add(top); }
+    const mastH = 34; { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, mastH, 12), brass); m.position.set(S.cx, mastH / 2, S.cz); add(m); solids.push({ x: S.cx, z: S.cz, r: 0.45 }); const top = new THREE.Mesh(new THREE.SphereGeometry(0.5, 20, 14), lampM); top.position.set(S.cx, mastH + 0.3, S.cz); add(top); }
     for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, ex = S.cx + Math.sin(a) * 14.2, ez = S.cz + Math.cos(a) * 14.2; if (ex > S.x1 - 0.5 || ex < S.x0 + 0.5 || ez < S.z0 + 0.5 || ez > S.z1 - 0.5) continue;
       for (let q = 1; q < 14; q++) { const u = q / 14, x = S.cx + (ex - S.cx) * u, z = S.cz + (ez - S.cz) * u, y = mastH - (mastH - 3.6) * u - Math.sin(u * Math.PI) * 2.2; inst('skyBulb' + (q % 3), () => new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshBasicMaterial({ color: [0xffd98a, 0xff9a6a, 0x9ad8ff][q % 3], toneMapped: false }), M4(x, y, z), { noShadow: true }); } }
     // the doorway: a brass frame inside and out, and signs
