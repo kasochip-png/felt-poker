@@ -34,6 +34,7 @@ const ev = (id, hrs, H, A, odds, state, hs, as, detail) => ({ id, date: new Date
   await shot('sports-wall', [200, 4.2, -2], [200, 5.0, -13], 62);
   await shot('sports-windows', [196, 2.4, 7], [186, 1.6, 0], 62);
   await shot('sports-cube', [204, 2.0, 4], [200, 7.6, -2.5], 62);
+  await shot('sports-racebook', [27.0, 2.4, 70.5], [28.6, 2.4, 78.7], 62);
   await shot('bank-hall', [240, 2.4, 8.5], [240, 4.0, -10], 66);
   await shot('bank-vault', [242, 2.0, -2], [239, 3.5, -10], 60);
   console.log('errors', errs); await b.close();
