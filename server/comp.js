@@ -394,6 +394,16 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       }
       await store.kvSet('fix_dec19_e', { at: Date.now(), took }); console.log('security: fifth pass, took', took, 'from Ben Ahrendt vault');
     }
+    // Dec 19 (sixth pass): Kason asked to ban charlie, who admitted today's break-in: every charlie account on that browser.
+    if (!(await store.kvGet('fix_dec19_f'))) {
+      const done = [];
+      for (const nm of ['charlie 1', 'charlie 2', 'charlie', 'charlie__', 'Charlies', 'charlie betty']) {
+        const p = await store.byName(nm); if (!p || isAdmin(p)) continue;
+        if (!(p.stats || {}).banned) await withP(p.id, () => store.stat(p.id, { banned: { at: Date.now(), by: 'Kason', why: 'banned at the owner\'s request after the account takeover' } }));
+        done.push(p.name); await modLog({ by: 'server', act: 'ban', to: p.name, toId: p.id });
+      }
+      await store.kvSet('fix_dec19_f', { at: Date.now(), banned: done }); console.log('security: sixth pass, banned', done.join(', '));
+    }
   }
   // every moderator action is kept in the database (felt_kv 'modlog', newest 3000), not only in the server log
   let modQ = Promise.resolve();
@@ -1741,7 +1751,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       receivedDec18: store.giftsInDay ? await store.giftsInDay(20805) : [], receivedDec19: store.giftsInDay ? await store.giftsInDay(20806) : [], tipsDec18: store.tipsInDay ? await store.tipsInDay(20805) : [], tipsDec19: store.tipsInDay ? await store.tipsInDay(20806) : [] };
     const c2 = await store.byName('charlie 2');
     const security = { signoutDone: await store.kvGet('signout_done'), adminPinSet: !!(await store.kvGet('admin_pin_v')), charlieFix: await store.kvGet('fix_dec19_charlie'), secondPass: await store.kvGet('fix_dec19_b'), thirdPass: await store.kvGet('fix_dec19_c'),
-      charlieBank: c2 ? c2.bank : null, who: await whoReview(), fourthPass: await store.kvGet('fix_dec19_d'), economy: await store.kvGet('econ_div10_done'), fifthPass: await store.kvGet('fix_dec19_e'),
+      charlieBank: c2 ? c2.bank : null, who: await whoReview(), fourthPass: await store.kvGet('fix_dec19_d'), economy: await store.kvGet('econ_div10_done'), fifthPass: await store.kvGet('fix_dec19_e'), sixthPass: await store.kvGet('fix_dec19_f'),
       watch: await Promise.all(['charlie 1', 'charlie 2', 'Ben Ahrendt', 'justin icker'].map(async nm => { const p = await store.byName(nm); if (!p) return { name: nm, missing: true }; const st = p.stats || {};
         return { name: p.name, bank: p.bank, held: st.held || 0, vault: st.vault || null, stocks: st.stocks || null, giftIn: st.giftIn || 0, giftInDay: st.giftInDay || null, giftOut: st.giftOut || 0, giftDay: st.giftDay || null,
           begRecv: st.begRecv || 0, begRecvDay: st.begRecvDay || null, linked: st.linked || null, created: p.createdAt, hands: st.hands || 0, banned: !!st.banned, out: st.out || 0, in: st.in || 0 }; })), modlog: ((await store.kvGet('modlog')) || []).slice(-200) };
