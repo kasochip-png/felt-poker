@@ -707,6 +707,8 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   const LOUNGE = require('./lounge.js')({ io, store, withP, sameDevice, isAdmin, addXP, onlineP, lookOf: pid => looks.get(pid) || null, ready });
   // the money district: Chip Bank (daily interest), FELT Exchange (play-money stocks), Sportsbook (server/markets.js)
   const MARKETS = require('./markets.js')({ io, store, withP, addXP, jackpot });
+  // FELT Speedway: go-kart races, wagers between friends, bot races and lap records (server/karts.js)
+  const KARTS = require('./karts.js')({ io, store, withP, sameDevice, addXP, onlineP, lookOf: pid => looks.get(pid) || null, jackpot, ready });
   let luckyWas = luckyAt(Date.now()).on;
   setInterval(() => { const lk = luckyAt(Date.now()); if (lk.on !== luckyWas) { luckyWas = lk.on; io.emit('felt.lucky', Object.assign({ change: true }, lk)); } }, 5000).unref();
   // idea #208: a daily loss limit each player can set for themselves. Lowering it works at once; raising or removing it waits 24 hours.
@@ -730,12 +732,13 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   const WAGER = { 'comp.slot': 1, 'comp.roulette': 1, 'comp.buyin': 1, 'comp.topup': 1, 'comp.quick': 1, 'comp.create': 1, 'comp.pulltab': 1,
     'comp.war': 'deal', 'comp.reddog': 'deal', 'comp.tcp': 'deal', 'comp.lir': 'deal', 'comp.uth': 'deal', 'comp.paigow': 'deal', 'comp.craps': 'bets',
     'g.baccarat': 1, 'g.sicbo': 1, 'g.keno': 1, 'g.plinko': 1, 'g.scratch': 1, 'g.vslot': 1, 'g.buyspins': 1, 'g.six': 1, 'g.race.bet': 1, 'g.crash.bet': 1,
-    'g.vpoker': 'deal', 'g.hilo': 'start', 'sb.bet': 1, 'st.trade': 'buy', 'chess.ready': 'chess', 'chess.specBet': 1, 'chess.rematch': 'chess' };
-  function isWager(ev, m) {
+    'g.vpoker': 'deal', 'g.hilo': 'start', 'sb.bet': 1, 'st.trade': 'buy', 'chess.ready': 'chess', 'chess.specBet': 1, 'chess.rematch': 'chess', 'kart.join': 'kart', 'kart.start': 'kart' };
+  function isWager(ev, m, pid) {
     const w = WAGER[ev]; if (!w) return false;
     m = m || {}; if (m.peek || m.act === 'peek') return false;
     if (w === 'bets') return Object.values(m.bets || {}).some(v => +v > 0);
-    if (w === 'chess') return LOUNGE.wagerOf(m.boardId) > 0;   // locking in only counts when the board has a chip wager
+    if (w === 'chess') return LOUNGE.wagerOf(m.boardId) > 0;
+    if (w === 'kart') return ev === 'kart.join' ? KARTS.wagerOf(m.id) > 0 : KARTS.wagerOfPid(pid) > 0;   // locking in only counts when the board has a chip wager
     if (typeof w === 'string') return String(m.act || (ev === 'comp.war' ? 'deal' : '')) === w;
     return true;
   }
@@ -753,12 +756,13 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     GAMES.attach(socket);
     LOUNGE.attach(socket);
     MARKETS.attach(socket);
+    KARTS.attach(socket);
     const fail = (cb, msg) => cb && cb({ error: msg });
     const wrap = fn => async (m, cb) => { try { await ready; await fn(m || {}, cb); } catch (e) { console.error('comp', e); fail(cb, 'Server problem, try again.'); } };
     // signed-in actions that touch the bank or saved stats run one at a time per player (across all their tabs)
     const wrapP = fn => wrap(async (m, cb) => { if (!socket.pid) return fail(cb, 'signed_out'); const pid = socket.pid; await withP(pid, () => fn(m, cb, pid)); });
     socket.use((pk, next) => {
-      const ev = String(pk[0] || ''); if (!socket.pid || !isWager(ev, pk[1])) return next();
+      const ev = String(pk[0] || ''); if (!socket.pid || !isWager(ev, pk[1], socket.pid)) return next();
       lossLeft(socket.pid).then(L => {
         if (!L || L.left > 0) return next();
         const cb = pk[pk.length - 1]; if (typeof cb === 'function') cb({ error: 'You’ve reached the daily loss limit you set (' + L.n.toLocaleString('en-US') + ' chips). It resets at midnight Central time.', limit: true });
