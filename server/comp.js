@@ -299,7 +299,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const n = await store.signOutAll(); await store.kvSet('signout_done', SIGNOUT_ID); console.log('security: signed out', n, 'sessions');
       await modLog({ by: 'server', act: 'signout-all', n });
     }
-    const pin = String(process.env.ADMIN_PIN || '');
+    const pin = String(process.env.ADMIN_PIN || '').trim();   // a space pasted before or after the code in Render is ignored
     if (pin.length >= 8) {
       const h = crypto.createHash('sha256').update('felt-admin|' + pin).digest('hex');
       if ((await store.kvGet('admin_pin_v')) !== h) {
@@ -1448,7 +1448,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       cb && cb(Object.assign({ token: r.token, note }, await meOf(pid)));
     }));
     socket.on('comp.login', wrap(async (m, cb) => {
-      const name = String(m.name || '').trim(), pin = String(m.pin || ''), k = name.toLowerCase(), t = Date.now();
+      const name = String(m.name || '').trim(), pin = String(m.pin || '').trim(), k = name.toLowerCase(), t = Date.now();
       const tr = tries.get(k) || { n: 0, t };
       if (t - tr.t > 15 * 60e3) { tr.n = 0; tr.t = t; }
       if (tr.n >= 6) return fail(cb, 'Too many wrong PINs. Try again in 15 minutes.');
