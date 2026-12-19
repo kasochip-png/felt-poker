@@ -50,6 +50,7 @@ function ktKart(col, look, num, seed) {
   m(G.nose, paint, 0, 0.27, 1.08, 0.12);
   m(G.fairing, paint, 0, 0.36, 0.62, -0.35);
   m(G.bumper, chrome, 0, 0.2, -1.12, 0, 0, Math.PI / 2);
+  m(KT_GEO.rear || (KT_GEO.rear = new RoundedBoxGeometry(1.3, 0.2, 0.22, 3, 0.08)), paint, 0, 0.28, -1.2);
   m(G.seat, dark, 0, 0.42, -0.36, -0.15);
   m(G.engine, ktMat('eng', () => new THREE.MeshStandardMaterial({ color: 0x8a8f98, roughness: 0.45, metalness: 0.8 })), 0.42, 0.36, -0.78);
   m(G.pipe, chrome, 0.62, 0.34, -1.02, Math.PI / 2 - 0.2);
@@ -243,6 +244,16 @@ function ktBuild() {
   return K;
 }
 
+/* ---------------- tyre smoke and dust ---------------- */
+function ktPuffs() {
+  if (KT3.puffs) return KT3.puffs;
+  const tex = canvasTex(64, 64, (g, w) => { const r = g.createRadialGradient(w / 2, w / 2, 2, w / 2, w / 2, w / 2); r.addColorStop(0, 'rgba(255,255,255,.9)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); });
+  const list = []; for (let i = 0; i < (lite ? 24 : 48); i++) { const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthWrite: false, opacity: 0 })); sp.visible = false; KT3.scene.add(sp); list.push({ sp, life: 0 }); }
+  return (KT3.puffs = { list, i: 0 });
+}
+function ktPuff(x, z, col, size) { const P = ktPuffs(), p = P.list[P.i++ % P.list.length]; p.sp.position.set(x, 0.3, z); p.sp.material.color.set(col); p.sp.visible = true; p.life = 1; p.size = size || 1; p.vy = 0.6 + Math.random() * 0.5; }
+function ktPuffStep(dt) { if (!KT3.puffs) return; for (const p of KT3.puffs.list) { if (p.life <= 0) continue; p.life -= dt * 0.9; p.sp.position.y += p.vy * dt; const s = p.size * (0.6 + (1 - p.life) * 2.2); p.sp.scale.set(s, s, s); p.sp.material.opacity = Math.max(0, p.life) * 0.5; if (p.life <= 0) p.sp.visible = false; } }
+
 /* ---------------- painting the boards ---------------- */
 function ktPaintBoard(top, me) {
   if (!KT3) return; const { c, cv, tex } = KT3.board, W = cv.width, H = cv.height;
@@ -416,7 +427,7 @@ function ktParkHome() {
 function ktClearKarts() {
   if (!KT3) return;
   const rm = o => { if (o && o.parent) o.parent.remove(o); };
-  rm(KT3.mine); KT3.mine = null; (KT3.parked || []).forEach(rm); KT3.parked = [];
+  rm(KT3.mine); KT3.mine = null; if (KT3.puffs) for (const p of KT3.puffs.list) { p.life = 0; p.sp.visible = false; } (KT3.parked || []).forEach(rm); KT3.parked = [];
   for (const [, e] of KT3.karts) rm(e.obj); KT3.karts.clear();
   for (const b of KT3.bots) rm(b.obj); KT3.bots = [];
 }
@@ -459,7 +470,7 @@ let ktOff = 0;
 let ktLast = 0, ktPosSent = 0, ktTowerT = 0;
 function ktFrame(t) {
   if (!KT3 || !KT3.on) return;
-  const dt = Math.min(0.05, ktLast ? (t - ktLast) / 1000 : 0.016); ktLast = t;
+  const dt = Math.min(0.1, ktLast ? (t - ktLast) / 1000 : 0.016); ktLast = t;   // slow devices still run in real time (the physics steps at 120 Hz)
   const now = Date.now() + ktOff, D = KT3.drive, st = KT3.race;
   // the start lights
   if (st && st.t0) { const left = st.t0 - now, lit = left > 0 ? Math.max(0, Math.min(5, Math.ceil(5 - left / (KTR.RACE.COUNT_MS / 5.25)))) : 0, go = left <= 0 && left > -3000;
@@ -501,6 +512,10 @@ function ktFrame(t) {
     // tell the others where I am
     if (!frozen && t - ktPosSent > 60 && window.KTUI && window.KTUI.pos) { ktPosSent = t; window.KTUI.pos({ x: +c.x.toFixed(2), z: +c.z.toFixed(2), h: +c.h.toFixed(3), v: +c.v.toFixed(1), st: +c.steer.toFixed(2), dr: c.slide > 3 ? 1 : 0, sl: 0 }); }
     ktSound(c.v, inp.thr, frozen ? 0 : c.slide);
+    // smoke from the rear tyres in a slide, dust off the track
+    if (!frozen && (KT3.puffT = (KT3.puffT || 0) + dt) > 0.05) { KT3.puffT = 0; const fx = Math.sin(c.h), fz = Math.cos(c.h);
+      if (c.slide > 3.2 && Math.abs(c.v) > 6) for (const sx of [-0.7, 0.7]) ktPuff(c.x - fx * 0.8 + fz * sx, c.z - fz * 0.8 - fx * sx, '#e8e8e8', 0.9);
+      else if (c.grass && Math.abs(c.v) > 4) ktPuff(c.x - fx * 0.9, c.z - fz * 0.9, '#b59a6a', 1.1); }
     if (!KT3.freeze) ktCamera(c, dt);
     // timing tower: order by distance (bots and players)
     if (t - ktTowerT > 500) { ktTowerT = t; KT3.order = ktOrder(); ktPaintTower(KT3.order); }
@@ -512,6 +527,7 @@ function ktFrame(t) {
     ktSound(0, 0, 0);
     if (KT3.mine) ktPose(KT3.mine, Math.sin(t * 0.001) * 0.3, 0, dt, 0, 0);
   }
+  ktPuffStep(dt);
   // the sun's shadow box follows the camera
   if (KT3.sun) { KT3.sun.position.set(cam.position.x - 80, 120, cam.position.z + 60); KT3.sun.target.position.set(cam.position.x, 0, cam.position.z); KT3.sun.target.updateMatrixWorld(); }
 }

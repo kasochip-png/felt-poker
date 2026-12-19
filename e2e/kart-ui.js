@@ -43,7 +43,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + 
   ok(!!(await p.$('#ktUI table')), 'results card shows');
   const res = await p.evaluate(() => KTS.done && KTS.done.results.map(x => (x.place || 'DNF') + ' ' + x.name + ' ' + FELT_KARTS.fmtTime(x.fin) + (x.prize ? ' +' + x.prize : '')));
   console.log('    ' + (res || []).join(' | '));
-  const mine = await p.evaluate(() => { const me = CP.me.player.id; const r = KTS.done && KTS.done.results.find(x => x.pid === me); return r; });
+  const mine = await p.evaluate(() => { const me = __felt.player.id; const r = KTS.done && KTS.done.results.find(x => x.pid === me); return r; });
   ok(mine && mine.fin > 0, 'I finished: P' + (mine && mine.place) + ' in ' + (mine && mine.fin) + ' ms');
   await p.screenshot({ path: out + '/7-results.png' });
   // time trial: one lap, then back to the casino
@@ -52,7 +52,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + 
   const t1 = Date.now(); let lapped = false; while (Date.now() - t1 < 60000) { await sleep(500); const h = await p.evaluate(() => FELT_KART.hud); if (h && h.last > 0) { lapped = true; break; } }
   ok(lapped, 'time trial lap counted');
   await sleep(600); await p.screenshot({ path: out + '/8-time-trial.png' });
-  const top = await p.evaluate(() => cCall('kart.hello').then(r => r.top)); ok(top && top.length > 0, 'lap record board: ' + (top || []).map(x => x.name + ' ' + x.ms).join(', '));
+  const top = await p.evaluate(() => __felt.call('kart.hello').then(r => r.top)); ok(top && top.length > 0, 'lap record board: ' + (top || []).map(x => x.name + ' ' + x.ms).join(', '));
   await p.keyboard.press('Escape'); await sleep(800); await p.click('[data-a="exit"]').catch(() => {}); await sleep(1800);
   ok(await p.evaluate(() => !FELT_KART.on && !!FELT_CASINO.pos), 'back in the casino');
   await p.screenshot({ path: out + '/9-back.png' });

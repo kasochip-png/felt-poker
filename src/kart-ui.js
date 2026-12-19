@@ -39,9 +39,10 @@ function ktT(ms){ return window.FELT_KARTS ? window.FELT_KARTS.fmtTime(ms) : '';
   '#ktHud .touch{position:absolute;left:0;right:0;bottom:0;height:46%;pointer-events:none}#ktHud .touch button{position:absolute;bottom:calc(26px + env(safe-area-inset-bottom,0px));width:84px;height:84px;border-radius:50%;border:2px solid #ffffff44;background:#080c1588;color:#fff;font:900 26px Inter;pointer-events:auto;touch-action:none;user-select:none;-webkit-user-select:none}'+
   '#ktHud .mini{position:absolute;right:18px;top:calc(70px + env(safe-area-inset-top,0px));width:170px;height:140px;background:#080c15aa;border-radius:14px;border:1px solid #ffffff1c}'+
   '#ktFade{position:fixed;inset:0;z-index:80;background:#000;opacity:0;pointer-events:none;transition:opacity .45s}#ktFade.on{opacity:1}#ktFade div{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:700 22px Cinzel,Georgia,serif;letter-spacing:.2em;color:#ffb3a8}'+
-  'body.ktOn #cz>*:not(#czc):not(#toast):not(#fx){display:none!important}'+
+  'body.ktOn #cz>*:not(#czc):not(#toast):not(#fx){display:none!important}body.ktOn #mailBtn,body.ktDrive #fbBtn{display:none!important}'+
   '#ktInv{position:fixed;z-index:90;left:50%;top:16px;transform:translateX(-50%);background:#121a2bf4;border:1px solid #ff4a3d88;border-radius:16px;padding:12px 16px;color:#fff;font:600 14px Inter;box-shadow:0 20px 50px #000a;display:flex;gap:10px;align-items:center}#ktInv button{padding:8px 14px;border-radius:10px;border:0;background:#ff4a3d;color:#fff;font:800 13px Inter;cursor:pointer}#ktInv .x{background:#ffffff1a}'+
-  '@media (max-width:640px){#ktUI{left:10px;right:10px;top:auto;bottom:calc(10px + env(safe-area-inset-bottom,0px));width:auto;max-height:66%}#ktHud .spd b{font-size:44px}#ktHud .ord{display:none}#ktHud .mini{display:none}}';
+  '#ktHud.tch .spd{right:auto;left:50%;transform:translateX(-50%);bottom:auto;top:calc(70px + env(safe-area-inset-top,0px));text-align:center}#ktHud.tch .spd b{font-size:38px}#ktHud.tch .spd small{font-size:10px}'+
+  '@media (max-width:640px){#ktHud .tl{padding:8px 12px;min-width:0}#ktHud .pos{font-size:32px}#ktHud .tr{top:auto;bottom:calc(122px + env(safe-area-inset-bottom,0px));left:14px;right:auto;flex-direction:column;gap:6px}#ktHud .tr button{padding:7px 10px;font-size:11px}#ktUI{left:10px;right:10px;top:auto;bottom:calc(10px + env(safe-area-inset-bottom,0px));width:auto;max-height:66%}#ktHud .spd b{font-size:44px}#ktHud .ord{display:none}#ktHud .mini{display:none}}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
 })();
 
@@ -134,7 +135,8 @@ function ktRender(){
   var err = KTS.err ? '<div class="err">'+esc(KTS.err)+'</div>' : '';
   if(KTS.view==='drive'){ el.innerHTML=''; return; }
   if(KTS.view==='home'){
-    h += '<h2>SPEEDWAY</h2><div class="sub">A 612 m kart circuit with five corners. W / ↑ gas, S / ↓ brake, A D / ← → steer, Space drifts, C changes the camera.</div>';
+    var tch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
+    h += '<h2>SPEEDWAY</h2><div class="sub">A 612 m kart circuit with five corners. '+(tch && innerWidth < 900 ? 'Steer with ◀ ▶, gas ▲, brake ■, and hold DRIFT to slide.' : 'W / ↑ gas, S / ↓ brake, A D / ← → steer, Space drifts, C changes the camera, R puts you back on track.')+'</div>';
     if(me) h += '<div class="stats"><div><b>'+(M.best? ktT(M.best):'—')+'</b><small>Best lap</small></div><div><b>'+(M.wins||0)+'</b><small>Wins</small></div><div><b>'+(M.races||0)+'</b><small>Races</small></div></div>';
     h += '<button class="big" data-a="v:bots"><i>🏎️</i><div>Race the bots<span>Rookie, Club or Pro drivers. Podium finishes pay chips.</span></div></button>';
     h += '<button class="big" data-a="v:friends"><i>🏁</i><div>Race your friends<span>Make a race, invite friends, put chips on it.</span></div></button>';
@@ -206,14 +208,14 @@ function ktHudStart(){
   if(KTS.hudT) return; var el = ktEl('ktHud');
   var touch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
   el.innerHTML = '<div class="tl"></div><div class="ord"></div><div class="tr"><button data-h="cam">📷 Camera</button><button data-h="reset">↺ Reset</button><button data-h="quit">Quit</button></div><canvas class="mini" width="340" height="280"></canvas><div class="spd"><b>0</b><small>MPH</small></div><div class="msgw"></div><div class="lightsw"></div><div class="notew"></div>'+
-    (touch ? '<div class="touch"><button data-t="left" style="left:18px">◀</button><button data-t="right" style="left:112px">▶</button><button data-t="drift" style="right:206px;width:70px;height:70px;font-size:14px">DRIFT</button><button data-t="brake" style="right:112px">■</button><button data-t="gas" style="right:18px;background:#e0261bcc">▲</button></div>' : '');
-  el.style.display = 'block';
+    (touch ? '<div class="touch"><button data-t="left" style="left:18px">◀</button><button data-t="right" style="left:110px">▶</button><button data-t="drift" style="right:62px;bottom:calc(122px + env(safe-area-inset-bottom,0px));width:64px;height:64px;font-size:12px">DRIFT</button><button data-t="brake" style="right:110px">■</button><button data-t="gas" style="right:18px;background:#e0261bcc">▲</button></div>' : '');
+  el.style.display = 'block'; el.className = touch ? 'tch' : '';
   el.querySelector('.tr').onclick = function(e){ var k = e.target.getAttribute('data-h'), K = window.FELT_KART; if(k==='cam' && K) K.camMode(); if(k==='reset' && K) K.reset(); if(k==='quit') ktLeaveRace(); };
   Array.prototype.forEach.call(el.querySelectorAll('[data-t]'), function(b){ var k = b.getAttribute('data-t'), K = window.FELT_KART;
     b.addEventListener('pointerdown', function(e){ e.preventDefault(); K.touch(k, true); }); ['pointerup','pointercancel','pointerleave'].forEach(function(ev){ b.addEventListener(ev, function(){ K.touch(k, false); }); }); });
-  KTS.hudT = setInterval(ktHudPaint, 100);
+  KTS.hudT = setInterval(ktHudPaint, 100); document.body.classList.add('ktDrive');
 }
-function ktHudStop(){ clearInterval(KTS.hudT); KTS.hudT = null; var el = document.getElementById('ktHud'); if(el){ el.innerHTML=''; el.style.display='none'; } }
+function ktHudStop(){ clearInterval(KTS.hudT); KTS.hudT = null; document.body.classList.remove('ktDrive'); var el = document.getElementById('ktHud'); if(el){ el.innerHTML=''; el.style.display='none'; } }
 function ktHudPaint(){
   var K = window.FELT_KART, el = document.getElementById('ktHud'); if(!K || !el) return; var H = K.hud, st = KTS.race; if(!H || !st) return;
   var now = Date.now() + ((st.now||Date.now()) - (st._rx||Date.now())), left = st.t0 - (Date.now() + (K.off||0));
