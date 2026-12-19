@@ -222,7 +222,7 @@ setInterval(() => {
 global.feltStop = global.feltStop || [];
 let stopping = false;
 async function feltShutdown(sig) {
-  if (stopping) return; stopping = true; console.log('shutdown (' + sig + '): refunding open bets');
+  if (stopping) return; stopping = true; global.feltStopping = true; console.log('shutdown (' + sig + '): refunding open bets');
   const jobs = global.feltStop.map(f => Promise.resolve().then(f).catch(e => console.error('stop hook', e)));
   try { io.emit('felt.restart', { at: Date.now() }); io.disconnectSockets(true); } catch (e) { console.error('stop sockets', e); }
   await Promise.race([Promise.all(jobs), new Promise(r => setTimeout(r, 8000))]);
