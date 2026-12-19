@@ -10,7 +10,7 @@ const fmt = n => Math.round(n).toLocaleString('en-US');
 
 module.exports = function markets({ io, store, withP, addXP, jackpot }) {
   // test-only speedups (never set on the live server)
-  if (process.env.MARKETS_FAST === '1') { M.SB.BET_MS = 15000; M.SB.LIVE_MS = 5000; M.SB.END_MS = 2000; M.BANK.DAY = 4000; }
+  if (process.env.MARKETS_FAST === '1') { M.EX.TICK = 1000; M.SB.BET_MS = 15000; M.SB.LIVE_MS = 5000; M.SB.END_MS = 2000; M.BANK.DAY = 4000; }
   const xp = (pid, n) => addXP ? addXP(pid, n, true) : null;
   // everything parked: vault + what you paid for shares + chips waiting in buy orders + open real-sports slips
   const heldOf = st => { st = st || {}; let h = M.vaultClean(st.vault).bal + Math.max(0, +st.ordEsc || 0) + Math.max(0, +st.sbOpen || 0); for (const k in (st.stocks || {})) h += Math.max(0, Math.round(+st.stocks[k].cost || 0)); return h; };
@@ -228,6 +228,8 @@ module.exports = function markets({ io, store, withP, addXP, jackpot }) {
       const st = (p && p.stats) || {}; await store.stat(pid, { ordEsc: ordEsc(list), held: heldOf(Object.assign({}, st, { ordEsc: ordEsc(list) })) }); await saveOrders();
       cb && cb({ ok: true, bank, orders: list });
     }));
+    // test only: nudge a price so orders can be checked (FAIRPLAY_TEST=1 servers)
+    if (process.env.FAIRPLAY_TEST === '1') socket.on('test.px', (m, cb) => { if (M.BY_SYM[m.sym]) EX.S.P[m.sym] = +m.px; cb && cb({ ok: true, P: EX.S.P[m.sym] }); });
     socket.on('st.floor', (m, cb) => { if (m && m.on === false) socket.leave('stfloor'); else socket.join('stfloor'); cb && cb({ ok: true }); });
 
     // ---- the big screens on the casino floor poll these (no sign-in, no subscription) ----

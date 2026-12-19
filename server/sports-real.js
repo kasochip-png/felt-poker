@@ -171,6 +171,8 @@ function service({ io, store, withP, addXP, jackpot }) {
   }
   function attach(socket) {
     const fail = (cb, msg) => cb && cb({ error: msg });
+    // test only: put made-up ESPN-shaped events on the board, then settle (FAIRPLAY_TEST=1 servers)
+    if (process.env.FAIRPLAY_TEST === '1') socket.on('test.sbr', async (m, cb) => { await S.ready; for (const r of (m.raw || [])) { const e = parseEvent(r, LG[m.lg || 'nfl']); if (e) S.ev[e.id] = e; } await settle(); cb && cb(board(socket.pid)); });
     socket.on('sbr.watch', async (m, cb) => {
       await S.ready; if (m && m.on === false) socket.leave('sbr'); else socket.join('sbr');
       if (ON && Date.now() - S.at > 90e3) refresh();
