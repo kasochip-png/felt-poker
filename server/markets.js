@@ -14,7 +14,7 @@ module.exports = function markets({ io, store, withP, addXP, jackpot }) {
   const xp = (pid, n) => addXP ? addXP(pid, n, true) : null;
   // everything parked: vault + what you paid for shares + chips waiting in buy orders + open real-sports slips
   const heldOf = st => { st = st || {}; let h = M.vaultClean(st.vault).bal + Math.max(0, +st.ordEsc || 0) + Math.max(0, +st.sbOpen || 0); for (const k in (st.stocks || {})) h += Math.max(0, Math.round(+st.stocks[k].cost || 0)); return h; };
-  M.bankPlan(process.env.BANK_PLAN || 'week10');
+  M.bankPlan(process.env.BANK_PLAN || 'day10');   // Kason, Dec 19: 10% a day, no limit
 
   /* ---------------- Chip Bank ---------------- */
   // bring the vault up to date and save any interest (call inside withP)
