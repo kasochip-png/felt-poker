@@ -2223,7 +2223,7 @@ function travel(o) {
   const isDoor = ud.kind === 'door' || ud.kind === 'private' || ud.kind === 'classic';
   const lookAt = ud.kind === 'wheel' ? new THREE.Vector3(p.x, 5.2, p.z) : isDoor ? new THREE.Vector3(p.x, 2.4, p.z) : new THREE.Vector3(p.x, ud.kind === 'shop' ? 1.8 : 1.0, p.z + 0.2);
   const toPos = ud.kind === 'wheel' ? new THREE.Vector3(p.x + 14 * Math.sin(o.rotation.y), 5.0, p.z + 14 * Math.cos(o.rotation.y)) : isDoor ? new THREE.Vector3(p.x, 3.2, p.z + 8.5) : new THREE.Vector3(lookAt.x, ud.game === 'slots' ? 3.6 : 4.6, lookAt.z + (ud.game === 'slots' ? 7.5 : 7.2));
-  if (ud.kind === 'kart') { lookAt.set(p.x, 2.4, p.z); toPos.set(p.x + 9, 3.4, p.z + 1.5); }   // the Speedway doors on the side wall
+  if (ud.kind === 'kart' || ud.kind === 'hrlift') { lookAt.set(p.x, 2.4, p.z); toPos.set(p.x - 9 * (Math.sign(p.x) || 1), 3.4, p.z + 1.5); }   // side-wall doors (Speedway, High Roller lift): the camera stands in the room   // the Speedway doors on the side wall
   if (G5ON && ud.kind === 'gifts') { toPos.set(TREE5.x + 10.5, 4.4, TREE5.z + 1.2); lookAt.set(TREE5.x + 2.8, 2.0, TREE5.z); }
   if (G5ON && (ud.kind === 'axe' || ud.kind === 'archery')) { const lx = p.x + (ud.kind === 'axe' ? -4.75 : 4.75); lookAt.set(lx, UP5 + 1.6, p.z); toPos.set(lx, UP5 + 2.8, p.z + 8.8); }
   if (G5ON && ud.kind === 'leaders') { lookAt.set(LOUNGE5.x - 0.2, 4.1, LOUNGE5.z); toPos.set(LOUNGE5.x - 11.5, 3.4, LOUNGE5.z); }
@@ -3788,7 +3788,7 @@ function build5() {
   waterWall(); pokerRoom5(); bar5(BAR5.x, BAR5.z); conservatory5(); darts5(); lounge5(); mezz5(); highLimit5(); chillRooms5(); range5('axe'); range5('archery'); overlook5(); decor5(); promenade5(); signs5(); parkour5(); pitBoss5(); turfWall5(); track5(); vipOverlook5();;
   cashier(36, 31.5); inviteKiosk(8.5, 30); boutique(SHOP_X, 15.5);
   pitPodium(0, -21.2);
-  if (XMAS5_ON) xmasDecor5(); zones5(); gardens5(); grandHall5(); cardPit5();
+  if (XMAS5_ON) xmasDecor5(); zones5(); gardens5(); grandHall5(); cardPit5(); if (FRONT_Z > 80) hrEntrance5();
   // jumbo5(0, -18.5);   // 5.35: retired; it competed with the Blast Off board straight ahead of the doors
   if (typeof ngFloor5 === 'function') ngFloor5();   // new games corners (src/games3d.js)
   if (typeof chessLounge5 === 'function') chessLounge5();
@@ -5319,6 +5319,50 @@ function grandHall5() {
 // the Card Pit (the big update): the seven quick dealer games, each on its own half-moon table, in two facing rows
 // under one sign, front left of the casino floor. Click a table to play it.
 const CARDPIT5 = { x0: -45, x1: -27, z: 40.4, gap: 6.2, games: [['war', '#7a1e2a', 'CASINO WAR'], ['reddog', '#8a2a1a', 'RED DOG'], ['tcp', '#1e4f7a', 'THREE CARD POKER'], ['lir', '#2a6a3a', 'LET IT RIDE'], ['uth', '#14553f', 'ULTIMATE HOLD\u2019EM'], ['paigow', '#5a2a6a', 'PAI GOW POKER'], ['pulltab', '#8a6a1a', 'PULL TABS']] };
+// ---------- the High Roller entrance: a one-of-one private lift on the left wall, between the Luck Room and the Card Pit ----------
+// Gold doors under a lit crown sign, two giant gold chip-stack columns, and a red carpet with velvet ropes. Stepping in
+// takes you straight up to the High Limit salon.
+const HR5 = { x: -47.72, z: 30 };
+function hrEntrance5() {
+  try {
+    const { brass } = mat5(), g = doorway(scene, HR5.x, HR5.z, { kind: 'hrlift', label: 'High Roller lift', stand: [2.9, 0] }, 'HIGH ROLLER', 'Private lift · High Limit salon', '#ffd66b', 'classic');
+    g.rotation.y = Math.PI / 2;
+    const L = (lx, y, lz) => new THREE.Vector3(HR5.x + lz, y, HR5.z - lx);   // door-local -> world
+    const gold = new THREE.MeshStandardMaterial({ color: 0xf2c55a, metalness: 1, roughness: 0.2, emissive: 0x3a2600, emissiveIntensity: 0.45 });
+    // black lacquer doors with gold edges instead of the green ones
+    g.traverse(o => { if (o.isMesh && o.material && o.material.color && o.material.color.getHex() === 0x0f6b3a) o.material = new THREE.MeshPhysicalMaterial({ color: 0x0b0a09, roughness: 0.25, clearcoat: 1 }); });
+    // a tall gilded surround and the crown sign
+    const sur = new THREE.Mesh(new THREE.BoxGeometry(0.3, 6.6, 5.2), new THREE.MeshPhysicalMaterial({ color: 0x14100c, roughness: 0.3, clearcoat: 0.8 })); sur.position.copy(L(0, 3.3, -0.12)); add(sur);
+    for (const sd of [-1, 1]) { const pil = new THREE.Mesh(new THREE.BoxGeometry(0.36, 6.6, 0.36), gold); pil.position.copy(L(sd * 2.45, 3.3, 0.05)); add(pil); }
+    const lint = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.34, 5.3), gold); lint.position.copy(L(0, 6.7, 0.05)); add(lint);
+    const crown = new THREE.Group(); crown.position.copy(L(0, 7.35, 0.2)); crown.rotation.y = Math.PI / 2; add(crown);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.34, 28, 1, true), gold); crown.add(band);
+    for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2, pt = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.48, 8), gold); pt.position.set(Math.cos(a) * 0.6, 0.38, Math.sin(a) * 0.6); crown.add(pt);
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.075), new THREE.MeshBasicMaterial({ color: k % 2 ? 0xff3a4a : 0x4ab0ff, toneMapped: false })); gem.position.set(Math.cos(a) * 0.64, 0, Math.sin(a) * 0.64); crown.add(gem); }
+    anim.push(t => { crown.rotation.y = Math.PI / 2 + t * 0.0004; });
+    // two giant gold chip-stack columns
+    const edge = canvasTex(256, 64, (x, w, h) => { x.fillStyle = '#d9a73a'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff6dc'; for (let i = 0; i < 8; i++) x.fillRect(i * 32 + 8, 10, 14, h - 20); x.fillStyle = '#7a5410'; x.fillRect(0, 0, w, 4); x.fillRect(0, h - 4, w, 4); });
+    edge.wrapS = edge.wrapT = THREE.RepeatWrapping; edge.repeat.set(3, 12);
+    const face = canvasTex(256, 256, (x, w) => { x.fillStyle = '#d9a73a'; x.beginPath(); x.arc(128, 128, 128, 0, 7); x.fill(); x.fillStyle = '#fff6dc'; for (let k = 0; k < 8; k++) { x.save(); x.translate(128, 128); x.rotate(k * Math.PI / 4); x.fillRect(-14, -128, 28, 34); x.restore(); }
+      x.fillStyle = '#1a1206'; x.beginPath(); x.arc(128, 128, 72, 0, 7); x.fill(); x.fillStyle = '#ffd66b'; x.font = '700 64px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('HR', 128, 132); });
+    const colM = [new THREE.MeshStandardMaterial({ map: edge, metalness: 0.75, roughness: 0.3, emissive: 0x2a1a00, emissiveIntensity: 0.4 }), new THREE.MeshStandardMaterial({ map: face, metalness: 0.6, roughness: 0.3 }), new THREE.MeshStandardMaterial({ color: 0x8a6420 })];
+    for (const sd of [-1, 1]) { const w = L(sd * 3.7, 0, 1.0);
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.82, 4.6, 40), colM); col.position.set(w.x, 2.3, w.z); col.rotation.y = sd; add(col); shadowy(col);
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.22, 40), colM); top.position.set(w.x + 0.04, 4.72, w.z); top.rotation.set(0.05, 0.6, 0.06); add(top);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.15, 0.3, 40), brass); base.position.set(w.x, 0.15, w.z); add(base);
+      solids.push({ x: w.x, z: w.z, r: 1.15 }); }
+    // the red carpet with gold borders, and velvet ropes on brass posts
+    const rug = new THREE.Mesh(new THREE.PlaneGeometry(8.2, 2.6), new THREE.MeshStandardMaterial({ roughness: 0.95, map: canvasTex(512, 160, (x, w, h) => { x.fillStyle = '#7a0c16'; x.fillRect(0, 0, w, h); x.globalAlpha = 0.12; for (let i = 0; i < 4000; i++) { x.fillStyle = i % 2 ? '#000' : '#ff6a6a'; x.fillRect(Math.random() * w, Math.random() * h, 2, 2); } x.globalAlpha = 1; x.strokeStyle = '#e9bd55'; x.lineWidth = 6; x.strokeRect(10, 10, w - 20, h - 20); x.lineWidth = 2; x.strokeRect(22, 22, w - 44, h - 44); }) }));
+    rug.rotation.x = -Math.PI / 2; rug.position.set(HR5.x + 4.4, 0.022, HR5.z); add(rug); rug.receiveShadow = true;
+    const velvet = new THREE.MeshStandardMaterial({ color: 0x9a0f1e, roughness: 0.7 });
+    for (const sd of [-1, 1]) { const pts = [];
+      for (let k = 0; k < 4; k++) { const w = L(sd * 1.75, 0, 2.6 + k * 1.9); const post = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.0, 10), brass); post.position.set(w.x, 0.5, w.z); add(post);
+        const ball = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 8), brass); ball.position.set(w.x, 1.04, w.z); add(ball); const ft = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.05, 16), brass); ft.position.set(w.x, 0.025, w.z); add(ft); pts.push(w); }
+      for (let k = 0; k < pts.length - 1; k++) { const a = pts[k], b = pts[k + 1], m = a.clone().add(b).multiplyScalar(0.5); const c = new THREE.QuadraticBezierCurve3(new THREE.Vector3(a.x, 0.95, a.z), new THREE.Vector3(m.x, 0.62, m.z), new THREE.Vector3(b.x, 0.95, b.z));
+        add(new THREE.Mesh(new THREE.TubeGeometry(c, 12, 0.03, 6), velvet)); } }
+  } catch (e) { console.warn('hrEntrance5', e); }
+}
+
 function cardPit5() {
   try {
     const C = CARDPIT5, { brass } = mat5(), wood = M.wood || new THREE.MeshStandardMaterial({ color: 0x3a2414, roughness: 0.5 });
