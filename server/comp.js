@@ -259,8 +259,26 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     io.to('p:' + id).emit('comp.banned', { msg: 'This account was removed.' });
     return true;
   }
+  // Ban review (Kason, Dec 18): Kason thinks someone else used his account today and banned players, so every ban
+  // issued on Dec 18 (Central time) up to this fix is lifted. Bans from other days, or made after the cut-off, stay.
+  const LIFT_FROM = Date.parse('2026-12-18T06:00:00Z'), LIFT_TO = Date.parse('2026-12-18T23:45:00Z');
+  const liftedBan = b => !!b && +b.at >= LIFT_FROM && +b.at < LIFT_TO;
+  const bannedNow = st => { const b = (st || {}).banned; return !!b && !liftedBan(b); };
+  async function liftTodaysBans() {
+    if (!store.bannedAll) return;
+    const all = await store.bannedAll(), hit = all.filter(x => liftedBan(x.ban));
+    if (!hit.length) { console.log('ban review: no bans from Dec 18 to lift'); return; }
+    const prev = (await store.kvGet('ban_review_1218')) || { lifted: [] };
+    for (const x of hit) {
+      await withP(x.id, () => store.stat(x.id, { banned: null }));
+      if (!prev.lifted.some(y => y.id === x.id && y.at === x.ban.at)) prev.lifted.push({ id: x.id, name: x.name, at: x.ban.at, by: x.ban.by || '', why: x.ban.why || '' });
+    }
+    prev.doneAt = Date.now(); await store.kvSet('ban_review_1218', prev);
+    console.log('ban review: lifted', hit.length, 'bans from Dec 18:', hit.map(x => x.name + ' (by ' + (x.ban.by || '?') + ')').join(', '));
+  }
   const ready = (async () => {
     await store.init();
+    await liftTodaysBans().catch(e => console.error('ban review', e));
     // the server lost every table when it restarted: pay all chips that were on tables back to their owners
     const esc = await store.escrowAll();
     for (const e of esc) { await store.add(e.playerId, e.amount); await store.escrowDel(e.code, e.uid); }
@@ -816,7 +834,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     }));
     async function auth(tok, m) {
       let p = tok ? await store.byToken(tok) : null;
-      if (p && (p.stats || {}).banned) { socket.emit('comp.banned', { msg: 'This account is banned.' }); p = null; }
+      if (p && bannedNow(p.stats)) { socket.emit('comp.banned', { msg: 'This account is banned.' }); p = null; }
       if (p && socket.pid !== p.id) { if (socket.pid) { const n = (onlineP.get(socket.pid) || 1) - 1; if (n > 0) onlineP.set(socket.pid, n); else onlineP.delete(socket.pid); } onlineP.set(p.id, (onlineP.get(p.id) || 0) + 1); }
       if (p && isAdmin(p)) { modPids.add(p.id); const u = getUid(); if (u) modUids.set(u, p.id); }
       else { const u = getUid(); if (u && modUids.has(u) && (!p || modUids.get(u) !== p.id)) modUids.delete(u); }
@@ -1353,7 +1371,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       if (k === ADMIN_NAME && !adminPinSet) { const a = await store.byName(name); if (a && isAdmin(a)) return fail(cb, 'This account is locked until its new code is set.'); }
       const r = await store.login(name, pin);
       if (r.error) { tr.n++; tries.set(k, tr); return fail(cb, 'Wrong name or PIN.'); }
-      if ((r.player.stats || {}).banned) return fail(cb, 'This account is banned.');
+      if (bannedNow(r.player.stats)) return fail(cb, 'This account is banned.');
       tries.delete(k);
       await auth(r.token, m); cb && cb(Object.assign({ token: r.token }, await meOf(r.player.id)));
     }));
@@ -1383,6 +1401,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
         return cb && cb({ ok: true, msg: 'Gave ' + amt.toLocaleString('en-US') + ' chips to ' + n + ' player' + (n === 1 ? '' : 's') + ' online.' });
       }
       if (act === 'crash11') { const w = GAMES.crashForce(11); console.log('MOD', me.name, 'crash11', w); modLog({ by: me.name, act: 'crash11', ip: ipOf(socket) }); return cb && cb({ ok: true, msg: w === 'now' ? 'This Blast Off round goes to 11x.' : 'The next Blast Off round goes to 11x.' }); }
+      if (act === 'banreview') { const r = await banReview(); return cb && cb({ ok: true, review: r }); }   // the Dec 18 ban review, owner's panel
       if (act === 'announce') {   // a typed message from the owner to everyone online (only moderators can type freely)
         const text = String(m.text || '').replace(/\s+/g, ' ').trim().slice(0, 160); if (!text) return fail(cb, 'Type a message first.');
         if (Date.now() - (socket._ann || 0) < 5000) return fail(cb, 'One message every few seconds.'); socket._ann = Date.now();
@@ -1610,5 +1629,13 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     }));
   }
 
-  return { isModUid, mailCsv: () => MAIL.csv(), redact, newDevCookie, cookieDev, lightning, LT_K, LT_M, check, after, closing, attach, lookOf, onlineCount: () => onlineP.size, rlWins, RL_RED, REF_HANDS, IB_STAKES, slotPay, SLOT_SYM, SLOT_W, SLOT_W_LUCKY, luckyAt, bugImg: async (id, n) => { const r = (store.bugs ? await store.bugs(500) : []).find(x => x.id === id); return r && (r.imgs || [])[n | 0]; }, bugs: async n => { const st = (await store.kvGet('report_status')) || {}; return (store.bugs ? await store.bugs(n) : []).map(x => Object.assign({}, x, { imgs: (x.imgs || []).length, status: (st[x.id] || {}).s || 'new' })); }, stakesOf, POKER_STAKES, BJ_STAKES, WHEEL, isComp };
+  // the ban review as data, for /ban-review (index.js checks the key first)
+  async function banReview() {
+    const rev = (await store.kvGet('ban_review_1218')) || { lifted: [] };
+    const still = (store.bannedAll ? await store.bannedAll() : []).map(x => ({ name: x.name, at: x.ban.at, by: x.ban.by || '', why: x.ban.why || '' })).sort((a, b) => b.at - a.at);
+    const owner = await store.byName('Kason'), dayStart = LIFT_FROM;
+    const signIns = owner && store.tokenTimes ? (await store.tokenTimes(owner.id)).filter(t => t >= dayStart) : [];
+    return { lifted: rev.lifted, doneAt: rev.doneAt || null, stillBanned: still, ownerSignInsToday: signIns, ownerBank: owner ? owner.bank : null, storage: store.kind };
+  }
+  return { banReview, isModUid, mailCsv: () => MAIL.csv(), redact, newDevCookie, cookieDev, lightning, LT_K, LT_M, check, after, closing, attach, lookOf, onlineCount: () => onlineP.size, rlWins, RL_RED, REF_HANDS, IB_STAKES, slotPay, SLOT_SYM, SLOT_W, SLOT_W_LUCKY, luckyAt, bugImg: async (id, n) => { const r = (store.bugs ? await store.bugs(500) : []).find(x => x.id === id); return r && (r.imgs || [])[n | 0]; }, bugs: async n => { const st = (await store.kvGet('report_status')) || {}; return (store.bugs ? await store.bugs(n) : []).map(x => Object.assign({}, x, { imgs: (x.imgs || []).length, status: (st[x.id] || {}).s || 'new' })); }, stakesOf, POKER_STAKES, BJ_STAKES, WHEEL, isComp };
 };

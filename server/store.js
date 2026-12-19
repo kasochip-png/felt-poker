@@ -94,6 +94,10 @@ function pgStore(url) {
     // security: new sign-in code for one account (signs that account out everywhere), and sign every account out
     async setPin(id, pin) { await q('update felt_players set pin_hash=$2 where id=$1', [id, hashPin(pin)]); await q('delete from felt_tokens where player_id=$1', [id]); },
     async signOutAll() { const r = await q('delete from felt_tokens'); return r.rowCount; },
+    // every account with a ban on it (stats.banned set and not null), for the ban review (Dec 18)
+    async bannedAll() { const r = await q("select id, name, stats->'banned' b from felt_players where stats ? 'banned' and jsonb_typeof(stats->'banned') = 'object'"); return r.rows.map(x => ({ id: x.id, name: x.name, ban: x.b })); },
+    // sign-in times for one account (one row per sign-in token)
+    async tokenTimes(id) { const r = await q('select created_at from felt_tokens where player_id=$1 order by created_at desc limit 200', [id]); return r.rows.map(x => Number(x.created_at)); },
     async all() { const r = await q('select id, name, created_at from felt_players'); return r.rows.map(x => ({ id: x.id, name: x.name, createdAt: Number(x.created_at || 0) })); },
     async remove(id) { await q('delete from felt_tokens where player_id=$1', [id]); await q('delete from felt_escrow where player_id=$1', [id]); await q('delete from felt_players where id=$1', [id]); },
     // add (or take, if negative) chips; never lets the bank go below zero. Returns the new bank, or null if not enough.
@@ -188,6 +192,8 @@ function fileStore(file) {
     async byName(name) { return pub(Object.values(D.players).find(x => x.name_key === keyOf(name))); },
     async setPin(id, pin) { const p = D.players[id]; if (!p) return; p.pin_hash = hashPin(pin); for (const t of Object.keys(D.tokens)) if (D.tokens[t] === id) delete D.tokens[t]; save(); },
     async signOutAll() { const n = Object.keys(D.tokens).length; D.tokens = {}; save(); return n; },
+    async bannedAll() { return Object.values(D.players).filter(x => x.stats && x.stats.banned && typeof x.stats.banned === 'object').map(x => ({ id: x.id, name: x.name, ban: x.stats.banned })); },
+    async tokenTimes() { return []; },
     async all() { return Object.values(D.players).map(x => ({ id: x.id, name: x.name, createdAt: Number(x.created_at || 0) })); },
     async remove(id) { delete D.players[id]; for (const t of Object.keys(D.tokens)) if (D.tokens[t] === id) delete D.tokens[t]; save(); },
     async add(id, delta) { const p = D.players[id]; if (!p || p.bank + delta < 0) return null; p.bank += Math.round(delta); save(); return p.bank; },
