@@ -381,6 +381,19 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       await modLog({ by: 'server', act: 'economy-div10', n: done, sumBefore, sumAfter });
       console.log('economy: divided', done, 'accounts by 10:', sumBefore, '->', sumAfter);
     }
+    // Dec 19 (fifth pass): Kason asked to take back Ben Ahrendt's Chip Bank chips (the gift from the hijacked account went
+    // into his vault at 3:00 PM Dec 18). Empty the vault and return the chips to the Kason account.
+    if (!(await store.kvGet('fix_dec19_e')) && (await store.kvGet('econ_div10_done'))) {
+      const b = await store.byName('Ben Ahrendt'), k = await store.byName(ADMIN_NAME); let took = 0;
+      if (b && k) {
+        took = await withP(b.id, async () => { const q = await store.get(b.id), st = (q && q.stats) || {}, v = Object.assign({}, st.vault || {}), n = Math.max(0, Math.floor(+v.bal || 0));
+          if (!n) return 0; v.bal = 0; v.low = 0; v.t = 0; let held = 0; for (const x in (st.stocks || {})) held += Math.max(0, Math.round(+st.stocks[x].cost || 0));
+          await store.stat(b.id, { vault: v, held }); return n; });
+        if (took) await withP(k.id, () => store.add(k.id, took));
+        await modLog({ by: 'server', act: 'reverse-vault', to: b.name, toId: b.id, amt: took });
+      }
+      await store.kvSet('fix_dec19_e', { at: Date.now(), took }); console.log('security: fifth pass, took', took, 'from Ben Ahrendt vault');
+    }
   }
   // every moderator action is kept in the database (felt_kv 'modlog', newest 3000), not only in the server log
   let modQ = Promise.resolve();
@@ -1711,7 +1724,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       receivedDec18: store.giftsInDay ? await store.giftsInDay(20805) : [], receivedDec19: store.giftsInDay ? await store.giftsInDay(20806) : [], tipsDec18: store.tipsInDay ? await store.tipsInDay(20805) : [], tipsDec19: store.tipsInDay ? await store.tipsInDay(20806) : [] };
     const c2 = await store.byName('charlie 2');
     const security = { signoutDone: await store.kvGet('signout_done'), adminPinSet: !!(await store.kvGet('admin_pin_v')), charlieFix: await store.kvGet('fix_dec19_charlie'), secondPass: await store.kvGet('fix_dec19_b'), thirdPass: await store.kvGet('fix_dec19_c'),
-      charlieBank: c2 ? c2.bank : null, fourthPass: await store.kvGet('fix_dec19_d'), economy: await store.kvGet('econ_div10_done'),
+      charlieBank: c2 ? c2.bank : null, fourthPass: await store.kvGet('fix_dec19_d'), economy: await store.kvGet('econ_div10_done'), fifthPass: await store.kvGet('fix_dec19_e'),
       watch: await Promise.all(['charlie 1', 'charlie 2', 'Ben Ahrendt', 'justin icker'].map(async nm => { const p = await store.byName(nm); if (!p) return { name: nm, missing: true }; const st = p.stats || {};
         return { name: p.name, bank: p.bank, held: st.held || 0, vault: st.vault || null, stocks: st.stocks || null, giftIn: st.giftIn || 0, giftInDay: st.giftInDay || null, giftOut: st.giftOut || 0, giftDay: st.giftDay || null,
           begRecv: st.begRecv || 0, begRecvDay: st.begRecvDay || null, linked: st.linked || null, created: p.createdAt, hands: st.hands || 0, banned: !!st.banned, out: st.out || 0, in: st.in || 0 }; })), modlog: ((await store.kvGet('modlog')) || []).slice(-200) };
