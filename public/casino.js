@@ -2090,6 +2090,8 @@ function build() {
   if (scene) scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
   if (typeof TB !== 'undefined') { TB.on = false; TB.g = null; TB.tw = []; }
   picks = []; anim = []; RLW = null; rlFocusOn = false; FV = null; liveGroup = null; INST = new Map(); cardCache = new Map(); avMats.clear(); slotThemeCache.clear(); tableObjs = {}; me = null; meTag = null; wheelSpin = null; slotMats = null; dieMats = null; cardDS = null; pfx = [];
+  // the big update: a brighter, cleaner, less orange look on the FELT 5 floor (Kason: "looks kinda warm/down/sad")
+  if (G5ON && T.grand && !T.bright5) Object.assign(T, { bright5: true, exp: 1.42, env: 0.9, hemi: [0xf4f7ff, 0x2c2e38, 1.45], key: [0xfff8f0, 2.2], pool: 0xfff3e2 });
   scene = new THREE.Scene(); scene.background = new THREE.Color(T.bg); scene.fog = new THREE.Fog(T.fog[0], T.fog[1], T.fog[2]);
   if (!envTex) { pmrem = new THREE.PMREMGenerator(R); envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; }
   scene.environment = envTex; scene.environmentIntensity = T.env;
@@ -3353,7 +3355,7 @@ function shell5() {
   // two panel heights per wall (one per story), and a warm wash of light from the cove that fades down the wall (no extra lights)
   const washT = canvasTex(4, 256, (g, ww, hh) => { const gr = g.createLinearGradient(0, 0, 0, hh); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.12, '#b8b8b8'); gr.addColorStop(0.45, '#3a3a3a'); gr.addColorStop(1, '#141414'); g.fillStyle = gr; g.fillRect(0, 0, ww, hh); });
   const wm = (len) => { const vy = Math.max(1, Math.round(CH / 7.5)), rp = (src, ry) => { const t = src.clone(); t.needsUpdate = true; t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; t.repeat.set(ry ? 1 : len / 12, ry || vy); return t; }, nm = (GFX5.aux.get(wallTex) || {}).normal;
-    return new THREE.MeshStandardMaterial(Object.assign({ map: rp(wallTex), roughness: 0.55, metalness: 0.05, emissive: 0x9a6a3c, emissiveIntensity: 0.55, emissiveMap: rp(washT, vy) }, nm ? { normalMap: rp(nm), normalScale: new THREE.Vector2(0.8, 0.8) } : {})); };
+    return new THREE.MeshStandardMaterial(Object.assign({ map: rp(wallTex), roughness: 0.55, metalness: 0.05, emissive: 0xc8b090, emissiveIntensity: 0.6, emissiveMap: rp(washT, vy) }, nm ? { normalMap: rp(nm), normalScale: new THREE.Vector2(0.8, 0.8) } : {})); };
   // walls are boxes (not planes) so the camera never sees through them, even pressed right up against one
   const wall = (x, z, lx, lz) => { const b = new THREE.Mesh(new THREE.BoxGeometry(lx, CH, lz), wm(Math.max(lx, lz))); b.position.set(x, CH / 2, z); add(b); };
   wall(0, Z0 - 0.3, W * 2 + 1.2, 0.6);
@@ -3395,8 +3397,8 @@ function entrance5(z) {
   solids.push({ x: 0, z: z + 0.3, rx: 8.2, rz: 0.5 });
 }
 function ceiling5(CH) {
-  const beam = new THREE.MeshStandardMaterial({ color: 0x1a120c, roughness: 0.6 }), { brass } = mat5();
-  const lightM = new THREE.MeshBasicMaterial({ color: 0xffe2b5, toneMapped: false });
+  const beam = new THREE.MeshStandardMaterial({ color: 0x5a4636, roughness: 0.5 }), { brass } = mat5();
+  const lightM = new THREE.MeshBasicMaterial({ color: 0xfff6e6, toneMapped: false });
   const step = 4, W = WALL_X, Z0 = WALL_Z, Z1 = FRONT_Z + 0.6;
   const holes = [[0, 11, 7.5], [BAR5.x, BAR5.z, 6.5]];
   const inSky = (x, z) => x < -24.5 && z > 6.5;   // conservatory skylight
@@ -3404,7 +3406,6 @@ function ceiling5(CH) {
   for (let z = Z0 + step; z < Z1; z += step) inst('cb5z', () => new THREE.BoxGeometry(1, 1, 1), beam, M4(0, CH - 0.3, z, 0, 0, 0, W * 2, 0.6, 0.35), { noShadow: true, ceil: true });
   for (let x = -W + step / 2; x < W; x += step) for (let z = Z0 + step / 2; z < Z1; z += step) {
     if (holes.some(([hx, hz, r]) => Math.hypot(x - hx, z - hz) < r) || inSky(x, z)) continue;
-    if ((Math.round((x + W) / step) + Math.round((z - Z0) / step)) % 2) continue;   // 5.35: a quieter checkerboard of downlights
     inst('cdl5', () => new THREE.CylinderGeometry(0.22, 0.22, 0.04, 16), lightM, M4(x, CH - 0.03, z), { noShadow: true, ceil: true });
     inst('cdlr5', () => new THREE.TorusGeometry(0.27, 0.035, 6, 20), brass, M4(x, CH - 0.04, z, Math.PI / 2), { noShadow: true, ceil: true });
   }
@@ -3721,7 +3722,7 @@ const ARCH5 = [
   [-24.5, -10, Math.PI / 2, 8.4, 'TABLE GAMES', 'Blackjack · Roulette · Craps · Lift to High Limit', '#7fe0d6'],
   [-24.5, 14, Math.PI / 2, 9, 'LUCK ROOM', 'Baccarat · Sic Bo · Money Wheel · Video Poker', '#ffb36b'],
   [24.5, -7, Math.PI / 2, 9, 'SLOTS', 'Six themes · Megapot', '#ff8a7a'],
-  [24.5, 17.5, Math.PI / 2, 8.4, 'ARCADE & RACE BOOK', 'Skill games · Turf Club window', '#8fd0ff']
+  [24.5, 17.5, Math.PI / 2, 8.4, 'ARCADE & TURF CLUB', 'Skill games · window on the track', '#8fd0ff']
 ];
 // a curved walnut arch on two posts, a soft amber line inside the curve, and the section name hung under it
 function arch5(x, z, ry, span, txt, sub, col) {
@@ -5294,6 +5295,18 @@ function grandHall5() {
       pos.set(0, 1.85, 0); q.identity(); sc.set(1.6, 2.4 + 1.6 * (0.5 + 0.5 * Math.sin(tt * 0.8)), 1.6); m4.compose(pos, q, sc); jets.setMatrixAt(NJ, m4); jets.instanceMatrix.needsUpdate = true;
       glowM.opacity = 0.18 + 0.12 * Math.sin(tt * 1.3); });
     solids.push({ x: F.x, z: F.z, r: F.r + 0.35 });
+    // the Chip Cascade: a giant chandelier of glass chips spiralling down from the ceiling over the fountain (one of a kind)
+    { const CH = ceilH(), NC = 420, cas = new THREE.Group(); cas.position.set(F.x, 0, F.z); add(cas);
+      const cols = [0xff5a6e, 0xffc94a, 0x5fe6d6, 0x8f7bff, 0xf4f1ea, 0x47d08a];
+      const chipM = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.88 });
+      const chips = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.32, 0.32, 0.06, 20), chipM, NC); chips.frustumCulled = false; const c = new THREE.Color(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
+      for (let i = 0; i < NC; i++) { const u = i / NC, y = CH - 0.6 - u * 4.2, r = 6.2 * (1 - u) ** 0.8 + 0.6, a = i * 2.39996; v.set(Math.cos(a) * r, y, Math.sin(a) * r); e.set(Math.PI / 2 + Math.sin(i) * 0.5, a, Math.cos(i * 1.7) * 0.5); q.setFromEuler(e); m4.compose(v, q, one); chips.setMatrixAt(i, m4); c.setHex(cols[i % cols.length]); chips.setColorAt(i, c); }
+      cas.add(chips);
+      const crown = new THREE.Mesh(new THREE.TorusGeometry(6.6, 0.16, 10, 96), brass); crown.rotation.x = Math.PI / 2; crown.position.y = CH - 0.35; cas.add(crown);
+      const crown2 = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.1, 8, 64), brass); crown2.rotation.x = Math.PI / 2; crown2.position.y = CH - 0.35; cas.add(crown2);
+      for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, sp = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.08, 0.08), brass); sp.position.set(Math.cos(a) * 5, CH - 0.35, Math.sin(a) * 5); sp.rotation.y = -a; cas.add(sp); }
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 16), new THREE.MeshBasicMaterial({ color: 0xffe6a8, toneMapped: false })); core.position.y = CH - 4.9; cas.add(core);
+      anim.push(t => { cas.rotation.y = t * 0.00006; chipM.emissiveIntensity = 0.5 + 0.12 * Math.sin(t * 0.0012); }); }
     // the promenade floor inlay and the way-finding words
     const ib = (txt, x, z, w, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 8), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasTex(1024, 128, (g, W, H) => { g.clearRect(0, 0, W, H); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 64px "Cormorant Garamond", Georgia, serif'; g.fillStyle = '#d9b66a'; g.fillText(txt, W / 2, H / 2 + 3); }) })); m.rotation.x = -Math.PI / 2; m.rotation.z = ry || 0; m.position.set(x, 0.02, z); add(m); };
     ib('\u25C0  TRADING EXCHANGE', -10.5, 74, 7); ib('SPORTSBOOK  \u25B6', 10.5, 74, 6); ib('\u25B2  CASINO FLOOR', -18, 60, 6, Math.PI / 2 * 0); ib('\u25B2  CASINO FLOOR', 17.5, 60, 6);
@@ -5888,7 +5901,7 @@ const NG5 = [
   { game: 'vpoker', x: -45.2, z: 29.5, n: 0 }, { game: 'vpoker', x: -43.7, z: 29.5, n: 1 }, { game: 'vpoker', x: -42.2, z: 29.5, n: 2 }, { game: 'vpoker', x: -40.7, z: 29.5, n: 3 },
   { game: 'six', x: -29.5, z: 27.5 }
 ];
-const NG5_SIGNS = [['ARCADE  ·  SKILL GAMES', 30.25, 22.2, '#7fd6ff'], ['HORSE RACES  ·  TURF CLUB  \u25B6', 12, 24.2, '#3ddc84', 1]];   // [text, x, z, color, one-sided]
+const NG5_SIGNS = [['ARCADE  ·  SKILL GAMES', 30.25, 22.2, '#7fd6ff'], ['HORSE RACES  ·  TURF CLUB  \u25B6', 12, 24.2, '#3ddc84', 1, 'old']];   // [text, x, z, color, one-sided]
 STAND.ng = [0, 2.1];
 const NG_TITLE = { baccarat: 'BACCARAT', sicbo: 'SIC BO', plinko: 'PLINKO', crash: 'BLAST OFF', hilo: 'HI-LO', keno: 'KENO', scratch: 'SCRATCH-OFFS', vpoker: 'VIDEO POKER', six: 'MONEY WHEEL', vslot: 'VIDEO SLOTS', race: 'RACE BOOK', stacker: 'CHIP STACKER', toss: 'CHIP SHUFFLE' };
 const NG_COL = { plinko: '#ff6b9d', crash: '#ffb02e', hilo: '#3ddc84', keno: '#5fb0ff', scratch: '#c38cff', vpoker: '#ffe46b', stacker: '#5fe6d6', toss: '#ff9f3d' };
@@ -6279,7 +6292,7 @@ function ngFloor5() {
     if (o.userData.dealer) { const [dx, dz] = o.userData.dealer, w = new THREE.Vector3(dx, 0, dz).applyMatrix4(o.userData.P), d = avatar({ body: 'b_tux' }, { dealer: true }); d.position.set(w.x, 0, w.z); d.scale.setScalar(1.05); add(d); }
   }
   vsBank5(); slotHall5(); if (!(typeof PROM5 === 'object' && FRONT_Z > 80)) raceBook5();   // with the Grand Promenade the Race Book lives in the Sportsbook if (typeof blastOff5 === 'function') blastOff5(); if (typeof money5 === 'function' && !(typeof PROM5 === 'object' && FRONT_Z > 80)) money5();
-  for (const [txt, x, z, col, one] of NG5_SIGNS) { const m = new THREE.Mesh(new THREE.PlaneGeometry(6, 0.9), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel(txt, col, 1024, 154) })); m.position.set(x, 4.6, z); add(m); if (one) continue; const bk = m.clone(); bk.rotation.y = Math.PI; bk.position.z -= 0.02; add(bk); }
+  for (const [txt, x, z, col, one, old] of NG5_SIGNS) { if (old && FRONT_Z > 80) continue; const m = new THREE.Mesh(new THREE.PlaneGeometry(6, 0.9), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel(txt, col, 1024, 154) })); m.position.set(x, 4.6, z); add(m); if (one) continue; const bk = m.clone(); bk.rotation.y = Math.PI; bk.position.z -= 0.02; add(bk); }
 }
 /* =====================================================================================================
    Blast Off (5.22): the casino's shared crash round as a real rocket launch on the floor.

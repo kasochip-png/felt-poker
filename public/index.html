@@ -2398,7 +2398,7 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
 <body>
 <div id="app"></div>
 <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js","three/addons/":"/vendor/addons/"}}</script>
-<link rel="modulepreload" href="/casino.js?v=4f19e390e9">
+<link rel="modulepreload" href="/casino.js?v=70036b60d4">
 <link rel="modulepreload" href="/vendor/three.module.min.js">
 <link rel="modulepreload" href="/vendor/addons/environments/RoomEnvironment.js">
 <link rel="modulepreload" href="/vendor/addons/geometries/RoundedBoxGeometry.js">
@@ -3168,7 +3168,7 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
      to earn (no depositing a minute before payday). The rate comes from one of the PLANS below (server env BANK_PLAN):
        tiered  10% on the first 10K, 5% on the next 40K, 1% on the next 450K (max 7,500 a day; the Dec 18 Money Row rule)
        week10  10% a week, compounding every day (1.37% a day, no limit)
-       day10   10% a day, compounding, no limit
+       day10   10% a day, compounding, no limit (the default: Kason's pick, Dec 19)
        day10cap 10% a day, compounding, at most 25,000 a day
      Interest is added when you visit the bank (or sign in); up to KEEP_DAYS missed days are paid (compounded) when you come back. */
   var DAY = 24 * 3600e3;
@@ -3178,9 +3178,9 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
     day10: { RATE: 0.10, KEEP_DAYS: 30, label: '10% a day' },
     day10cap: { RATE: 0.10, CAP: 25000, KEEP_DAYS: 7, label: '10% a day' }
   };
-  var BANK = { DAY: DAY, MIN: 10, PLAN: 'week10', PLANS: PLANS };
+  var BANK = { DAY: DAY, MIN: 10, PLAN: 'day10', PLANS: PLANS };
   function bankPlan(name) {
-    var P = PLANS[name] || PLANS.week10; BANK.PLAN = PLANS[name] ? name : 'week10';
+    var P = PLANS[name] || PLANS.day10; BANK.PLAN = PLANS[name] ? name : 'day10';
     BANK.TIERS = P.TIERS || null; BANK.RATE = P.RATE || 0; BANK.CAP = P.CAP || 0; BANK.KEEP_DAYS = P.KEEP_DAYS; BANK.LABEL = P.label;
     api.MAX_DAILY = MAX_DAILY = BANK.TIERS ? interestOn(1e15) : BANK.CAP || 0;
     return BANK;
@@ -3406,7 +3406,7 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
   var api = { BANK: BANK, PLANS: PLANS, bankPlan: bankPlan, interestOn: interestOn, MAX_DAILY: 0, vaultClean: vaultClean, vaultAccrue: vaultAccrue, vaultDeposit: vaultDeposit, vaultWithdraw: vaultWithdraw, vaultProject: vaultProject,
     STOCKS: STOCKS, SECTORS: SECTORS, BY_SYM: BY_SYM, EX: EX, exInit: exInit, exStep: exStep, exCandles: exCandles, exIndex: exIndex, sessionMul: sessionMul, stockStep: stockStep, orderHits: orderHits, buyCost: buyCost, sellBack: sellBack, gauss: gauss,
     SPORTS: SPORTS, SB: SB, playGame: playGame, sbGame: sbGame, sbSlate: sbSlate, sbPicks: sbPicks, sbWins: sbWins, sbScoreAt: sbScoreAt, oddsOf: oddsOf };
-  bankPlan('week10');
+  bankPlan('day10');   // Kason, Dec 19: 10% a day, no limit
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_MARKETS = api;
 })(this);
 </script>
@@ -9144,7 +9144,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('/casino.js?v=4f19e390e9').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('/casino.js?v=70036b60d4').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -9159,7 +9159,7 @@ function room3d(room){
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
     try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: !czLite(), onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=4f19e390e9').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=70036b60d4').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 // Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
 function room3dLive(room){
