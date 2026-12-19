@@ -1713,6 +1713,23 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     }));
   }
 
+  // look-only (Kason, Dec 19): which other accounts share a browser (strong) or a fingerprint on the same network with the
+  // moderator account and the accounts that got the Dec 18 gifts. Device keys stay on the server; only names come out,
+  // with Device A, B... labels (A = the oldest key that account remembers, the last letter = the most recent).
+  async function whoReview() {
+    if (!store.allFull) return null;
+    const all = await store.allFull(), byKey = new Map(), fpKey = new Map();
+    for (const x of all) { const st = x.stats || {}; for (const k of (st.devs || [])) { if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(x); } for (const k of (st.fps || [])) { if (!fpKey.has(k)) fpKey.set(k, []); fpKey.get(k).push(x); } }
+    const info = x => ({ name: x.name, created: x.createdAt || null, hands: (x.stats || {}).hands || 0, bank: x.bank, banned: !!(x.stats || {}).banned });
+    const targets = all.filter(x => ['kason', 'ben ahrendt', 'justin icker', 'charlie 1', 'charlie 2'].includes(String(x.name).toLowerCase()) || /mc ?k|kinl|kenl/i.test(x.name));
+    return targets.map(t => {
+      const st = t.stats || {}, devs = st.devs || [], out = { target: t.name, created: t.createdAt || null, devices: devs.length, strong: [], fp: [] };
+      devs.forEach((k, i) => { for (const o of (byKey.get(k) || [])) if (o.id !== t.id) out.strong.push(Object.assign({ device: String.fromCharCode(65 + i) }, info(o))); });
+      const seen = new Set(out.strong.map(o => o.name));
+      for (const k of (st.fps || [])) for (const o of (fpKey.get(k) || [])) if (o.id !== t.id && !seen.has(o.name)) { seen.add(o.name); out.fp.push(info(o)); }
+      out.fp = out.fp.slice(0, 40); out.strong = out.strong.slice(0, 80); return out;
+    });
+  }
   // the ban review as data, for /ban-review (index.js checks the key first)
   async function banReview() {
     const rev = (await store.kvGet('ban_review_1218')) || { lifted: [] };
@@ -1724,7 +1741,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       receivedDec18: store.giftsInDay ? await store.giftsInDay(20805) : [], receivedDec19: store.giftsInDay ? await store.giftsInDay(20806) : [], tipsDec18: store.tipsInDay ? await store.tipsInDay(20805) : [], tipsDec19: store.tipsInDay ? await store.tipsInDay(20806) : [] };
     const c2 = await store.byName('charlie 2');
     const security = { signoutDone: await store.kvGet('signout_done'), adminPinSet: !!(await store.kvGet('admin_pin_v')), charlieFix: await store.kvGet('fix_dec19_charlie'), secondPass: await store.kvGet('fix_dec19_b'), thirdPass: await store.kvGet('fix_dec19_c'),
-      charlieBank: c2 ? c2.bank : null, fourthPass: await store.kvGet('fix_dec19_d'), economy: await store.kvGet('econ_div10_done'), fifthPass: await store.kvGet('fix_dec19_e'),
+      charlieBank: c2 ? c2.bank : null, who: await whoReview(), fourthPass: await store.kvGet('fix_dec19_d'), economy: await store.kvGet('econ_div10_done'), fifthPass: await store.kvGet('fix_dec19_e'),
       watch: await Promise.all(['charlie 1', 'charlie 2', 'Ben Ahrendt', 'justin icker'].map(async nm => { const p = await store.byName(nm); if (!p) return { name: nm, missing: true }; const st = p.stats || {};
         return { name: p.name, bank: p.bank, held: st.held || 0, vault: st.vault || null, stocks: st.stocks || null, giftIn: st.giftIn || 0, giftInDay: st.giftInDay || null, giftOut: st.giftOut || 0, giftDay: st.giftDay || null,
           begRecv: st.begRecv || 0, begRecvDay: st.begRecvDay || null, linked: st.linked || null, created: p.createdAt, hands: st.hands || 0, banned: !!st.banned, out: st.out || 0, in: st.in || 0 }; })), modlog: ((await store.kvGet('modlog')) || []).slice(-200) };
