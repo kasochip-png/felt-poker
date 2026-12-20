@@ -5366,7 +5366,7 @@ function hrEntrance5() {
 // the Card Pit (the big update): the seven quick dealer games in two facing rows under one sign, front left of the casino
 // floor. Six are real dealer tables (half-moon, leather rail, the game's own printed layout, a dealer, chairs, the right
 // gear: shoe, shuffler or dice cup); Pull Tabs is a lit ticket machine. Click any of them to play.
-const CARDPIT5 = { x0: -44, x1: -27, z: 40.4, gap: 6.2, R: 1.75, games: [['war', '#7a1e2a', 'CASINO WAR'], ['reddog', '#8a2a1a', 'RED DOG'], ['tcp', '#1e4f7a', 'THREE CARD POKER'], ['lir', '#2a6a3a', 'LET IT RIDE'], ['uth', '#14553f', 'ULTIMATE HOLD\u2019EM'], ['paigow', '#5a2a6a', 'PAI GOW POKER'], ['pulltab', '#8a6a1a', 'PULL TABS']] };
+const CARDPIT5 = { x0: -45, x1: -27, z: 40.4, gap: 6.2, R: 1.75, games: [['war', '#7a1e2a', 'CASINO WAR'], ['reddog', '#8a2a1a', 'RED DOG'], ['tcp', '#1e4f7a', 'THREE CARD POKER'], ['lir', '#2a6a3a', 'LET IT RIDE'], ['uth', '#14553f', 'ULTIMATE HOLD\u2019EM'], ['paigow', '#5a2a6a', 'PAI GOW POKER'], ['pulltab', '#8a6a1a', 'PULL TABS']] };
 // printed cloth for each game: same canvas frame as the blackjack cloth (flat dealer edge along the top, seats round the arc)
 function cpLayoutTex(key, col, title) {
   return canvasTex(1024, 512, (g, w, h) => {
@@ -5450,7 +5450,7 @@ function cardPit5() {
     const n = C.games.length, rowA = Math.ceil(n / 2);
     C.games.forEach(([key, col, title], i) => {
       const back = i >= rowA, k = back ? i - rowA : i, cnt = back ? n - rowA : rowA, span = (cnt - 1) * C.gap, x = cx - span / 2 + k * C.gap, face = back ? -1 : 1;
-      const mach = key === 'pulltab', z = C.z + (back ? -2.6 : 2.6) + (mach ? 1.0 * face : 0);
+      const mach = key === 'pulltab', z = C.z + (back ? -3.4 : 3.4) + (mach ? 1.0 * face : 0);
       const g = tableGroup(x, z, { kind: 'cardgame', game: key, label: title }); g.rotation.y = back ? Math.PI : 0; g.updateMatrixWorld(); g.userData.P = g.matrixWorld.clone();
       if (mach) { cpPullTabs(g, title); g.userData.stand = [0, 1.3 * face]; solids.push({ x, z: z - 0.42 * face, rx: 0.9, rz: 0.5 }); }
       else { cpDealerTable(g, key, col, title); g.userData.stand = [0, (C.R + 1.6) * face]; solids.push({ x, z: z + 0.55 * face, rx: C.R + 0.15, rz: 0.95 }); }
