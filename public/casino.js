@@ -9055,19 +9055,13 @@ function speedwayDoor5() {
   const rugT = checker(64, 256, 4); rugT.repeat.set(1, 1);
   const rug = add(new THREE.PlaneGeometry(2.6, 7), new THREE.MeshStandardMaterial({ map: rugT, roughness: 0.85 }), 0, 0.025, 4.0); rug.rotation.x = -Math.PI / 2;
   for (const s of [-1, 1]) { const st = add(new THREE.PlaneGeometry(0.12, 7), red, s * 1.42, 0.027, 4.0); st.rotation.x = -Math.PI / 2; }
-  // flags waving on poles beside the gate
-  const flagT = checker(128, 80, 5), flags = [];
-  for (const s of [-1, 1]) {
-    add(new THREE.CylinderGeometry(0.05, 0.05, 5.2, 8), M.metal, s * 6.1, 2.6, 1.2);
-    const f = new THREE.Group(); f.position.set(s * 6.1, 4.6, 1.2); g.add(f);
-    const fl = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.95), new THREE.MeshStandardMaterial({ map: flagT, side: THREE.DoubleSide, roughness: 0.8 })); fl.position.x = -s * 0.78; f.add(fl); flags.push([f, s]);
-  }
+  const flags = [];
   // the live screen: who is racing right now, or the lap record board
   const scv = document.createElement('canvas'); scv.width = 512; scv.height = 292; const scx = scv.getContext('2d'), scT = new THREE.CanvasTexture(scv); scT.colorSpace = THREE.SRGBColorSpace;
-  const SX = -3.3, SZ = 2.4;
+  const SX = -2.95, SZ = 2.4;
   add(new THREE.BoxGeometry(0.16, 2.6, 0.16), dark, SX, 1.3, SZ - 0.1);
-  add(new RoundedBoxGeometry(4.4, 2.6, 0.18, 2, 0.05), dark, SX, 3.6, SZ - 0.12);
-  add(new THREE.PlaneGeometry(4.2, 2.4), new THREE.MeshBasicMaterial({ map: scT, toneMapped: false }), SX, 3.6, SZ - 0.02);
+  add(new RoundedBoxGeometry(3.6, 2.15, 0.18, 2, 0.05), dark, SX, 3.6, SZ - 0.12);
+  add(new THREE.PlaneGeometry(3.4, 1.94), new THREE.MeshBasicMaterial({ map: scT, toneMapped: false }), SX, 3.6, SZ - 0.02);
   { const w = W(SX, SZ - 0.1); solids.push({ x: w.x, z: w.z, r: 0.45 }); }
   let scLast = '';
   const paint = () => {
