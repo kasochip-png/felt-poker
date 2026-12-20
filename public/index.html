@@ -2415,7 +2415,7 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
 <body>
 <div id="app"></div>
 <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js","three/addons/":"/vendor/addons/"}}</script>
-<link rel="modulepreload" href="/casino.js?v=c7a3c68618">
+<link rel="modulepreload" href="/casino.js?v=4230cb5b8c">
 <link rel="modulepreload" href="/vendor/three.module.min.js">
 <link rel="modulepreload" href="/vendor/addons/environments/RoomEnvironment.js">
 <link rel="modulepreload" href="/vendor/addons/geometries/RoundedBoxGeometry.js">
@@ -2587,6 +2587,11 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
     { id: 'p_boombox', slot: 'hand', name: 'Boombox', price: 24000, verb: 'Drop the beat' },
     { id: 'p_rocket', slot: 'hand', name: 'Firework', price: 35000, verb: 'Launch it' },
     { id: 'p_moneygun', slot: 'hand', name: 'Money gun', price: 150000, verb: 'Make it rain' },
+    { id: 'p_confetti', slot: 'hand', name: 'Confetti cannon', price: 6000, verb: 'Fire the confetti' },
+    { id: 'p_umbrella', slot: 'hand', name: 'Lucky umbrella', price: 8000, verb: 'Twirl the umbrella' },
+    { id: 'p_globe', slot: 'hand', name: 'Snow globe', price: 9000, verb: 'Shake the snow globe' },
+    { id: 'p_camera', slot: 'hand', name: 'Selfie camera', price: 12000, verb: 'Snap a selfie' },
+    { id: 'p_cake', slot: 'hand', name: 'Party cake', price: 15000, verb: 'Blow out the candles' },
     // more looks
     { id: 'b_lava', slot: 'body', name: 'Lava', price: 18000, col: '#ff5a1f', glow: true },
     { id: 'b_chrome', slot: 'body', name: 'Chrome', price: 60000, col: '#dfe5ee', metal: true },
@@ -7445,7 +7450,7 @@ function propResult(id){
   var r = function(n){ return crypto.getRandomValues(new Uint32Array(1))[0] % n; };
   if(id==='p_coin') return 'Coin flip: '+(r(2)?'Tails':'Heads');
   if(id==='p_dice') { var a = 1+r(6), b = 1+r(6); return 'Rolled '+(a+b)+' ('+a+' and '+b+')'; }
-  return {p_balloon:'Pop!', p_popper:'Pop! Party time', p_fan:'Fans the cards', p_sparkler:'Sparkle', p_trophy:'Champion!', p_rose:'A rose for you', p_foam:'We’re number one!', p_chicken:'SQUEEEAK', p_horn:'HONK!', p_bubbles:'Bubbles!', p_wand:'Abracadabra!', p_boombox:'Drop the beat!', p_rocket:'Boom!', p_moneygun:'Making it rain!'}[id] || '';
+  return {p_balloon:'Pop!', p_popper:'Pop! Party time', p_fan:'Fans the cards', p_sparkler:'Sparkle', p_trophy:'Champion!', p_rose:'A rose for you', p_foam:'We’re number one!', p_chicken:'SQUEEEAK', p_horn:'HONK!', p_bubbles:'Bubbles!', p_wand:'Abracadabra!', p_boombox:'Drop the beat!', p_rocket:'Boom!', p_moneygun:'Making it rain!', p_confetti:'Confetti!', p_umbrella:'Feeling lucky', p_globe:'Let it snow!', p_camera:'Say chips!', p_cake:'Make a wish!'}[id] || '';
 }
 function fxOk(){ var t = Date.now(); if(t-lastFx < 1200){ toast('Easy there!'); return false; } lastFx = t; return true; }
 document.addEventListener('click', function(e){
@@ -9172,7 +9177,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('/casino.js?v=c7a3c68618').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('/casino.js?v=4230cb5b8c').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -9187,7 +9192,7 @@ function room3d(room){
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
     try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: !czLite(), onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=c7a3c68618').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=4230cb5b8c').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 // Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
 function room3dLive(room){
@@ -9517,7 +9522,7 @@ function czGoMenu(open){
   m.className = 'czgomenu'+(on?' on':'');
 }
 // the floor plan for the map: [x0, x1, z0, z1, name, Go-to key, color]
-var CZ_ZONES = [[-48,-24.5,-30,2,'TABLE GAMES','blackjack','#2f7f78'],[-48,-24.5,2,26,'LUCK ROOM','','#6b4f8a'],[-16,16,-22,4,'POKER · BAR','holdem','#2f6b3f'],[-6,6,5,17,'WHEEL','wheel','#8a6a22'],[-21,-9.5,24,35,'BLAST OFF','blastoff','#c0561e'],[-19.5,-9.5,7.5,21,'CHESS','chess','#7a5a3a'],[24.5,48,-30,12,'SLOTS','slots','#8a3040'],[24.5,48,12,35,'ARCADE','arcade','#2a5a8a'],[-48,-26,-39,-31,'HIGH LIMIT ↑','highlimit','#a8862e'],[26,48,-39,-31,'CHILL ROOMS ↑','chill','#3a6a6a'],[-16,16,-39,-31,'AXES · ARCHERY ↑','axe','#5a4a3a'],[-48,-24,34,46,'CARD PIT','cards','#7a1e2a'],[-48,-39,20,28,'HIGH ROLLER ↑','highlimit','#c9a23a'],[-13,13,49,69,'CHIP BANK','bank','#b8913a'],[-48,-24,49,77,'EXCHANGE','stocks','#2e7d5b'],[23,48,49,79,'SPORTSBOOK','sports','#2a4a8a'],[-21,21,70,89.4,'ENTRANCE','', '#3a3a3a'],[23,38.5,36,45,'SLOT HALL','', '#8a3040']];
+var CZ_ZONES = [[-48,-24.5,-30,2,'TABLE GAMES','blackjack','#2f7f78'],[-48,-24.5,2,26,'LUCK ROOM','','#6b4f8a'],[-16,16,-22,4,'POKER · BAR','holdem','#2f6b3f'],[-6,6,5,17,'WHEEL','wheel','#8a6a22'],[-21,-9.5,24,35,'BLAST OFF','blastoff','#c0561e'],[-19.5,-9.5,7.5,21,'CHESS','chess','#7a5a3a'],[24.5,48,-30,12,'SLOTS','slots','#8a3040'],[24.5,48,12,35,'ARCADE','arcade','#2a5a8a'],[-48,-26,-39,-31,'HIGH LIMIT ↑','highlimit','#a8862e'],[26,48,-39,-31,'CHILL ROOMS ↑','chill','#3a6a6a'],[-16,16,-39,-31,'AXES · ARCHERY ↑','axe','#5a4a3a'],[-48,-24,34,46,'CARD PIT','cards','#7a1e2a'],[-13,13,49,69,'CHIP BANK','bank','#b8913a'],[-48,-24,49,77,'EXCHANGE','stocks','#2e7d5b'],[23,48,49,79,'SPORTSBOOK','sports','#2a4a8a'],[-21,21,70,89.4,'ENTRANCE','', '#3a3a3a'],[23,38.5,36,45,'SLOT HALL','', '#8a3040'],[-48,-37,77.5,88.5,'BOUTIQUE','shop','#0f6b5a'],[-48,-39,20,28,'HIGH ROLLER ↑','highlimit','#c9a23a']];
 function czMapDraw(){
   var cv = $('czMapCv'), C = window.FELT_CASINO; if(!cv || !C){ clearInterval(CZ.mapT); return; }
   var g = cv.getContext('2d'), W = cv.width, H = cv.height, X = function(x){ return (x+48)/96*W; }, Z = function(z){ return (z+40)/129.4*H; };
@@ -12648,6 +12653,11 @@ Object.assign(PROP_SVG, {
   p_wand:'<path d="M4 20L15 9"/><path d="M17 3l1 2.5L20.5 6 18 7l-1 2.5L16 7l-2.5-1L16 5z"/>',
   p_boombox:'<rect x="3" y="8" width="18" height="12" rx="2"/><circle cx="8" cy="14" r="3"/><circle cx="16" cy="14" r="3"/><path d="M7 8V5h10v3"/>',
   p_rocket:'<path d="M12 2c3 3 3 8 0 13-3-5-3-10 0-13z"/><path d="M9 12l-2 3h3M15 12l2 3h-3M12 15v7"/>',
+  p_confetti:'<path d="M4 20l5-12 7 7z"/><path d="M14 4v2M18 6l-1 1M20 10h-2M15 9l3-3"/>',
+  p_umbrella:'<path d="M3 12a9 9 0 0 1 18 0z"/><path d="M12 12v7a2 2 0 0 1-4 0"/>',
+  p_globe:'<circle cx="12" cy="10" r="7"/><path d="M7 21h10l-1-4H8z"/><path d="M10 8h.01M14 7h.01M12 11h.01"/>',
+  p_camera:'<rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="12" cy="13" r="4"/><path d="M8 7l2-3h4l2 3"/>',
+  p_cake:'<rect x="4" y="12" width="16" height="8" rx="1"/><path d="M4 15h16M8 12V9M12 12V9M16 12V9"/>',
   p_moneygun:'<path d="M3 8h14v5H9l-1 6H5l1-6H3z"/><path d="M17 9h4M19 6l2-2M19 12l2 2"/>',
   t_sparkle:'<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',
   t_hearts:'<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
