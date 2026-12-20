@@ -3115,7 +3115,7 @@ function carpetPro5(base, a, b, seed) {
   // mottle and tufted pile, per pixel; the pile also becomes a soft normal map
   const im = g.getImageData(0, 0, S, S), d = im.data, mot = fbm5(seed || 3, 4, 4), H = lite ? null : new Float32Array(S * S), rr = rng5((seed || 3) * 31);
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const i = y * S + x, m = 0.86 + mot(x / S, y / S) * 0.28, tuft = ((x >> 1) + (y >> 1)) & 1 ? 1.0 : 0.94, f = m * tuft * (0.93 + rr() * 0.14), o = i * 4;
+    const i = y * S + x, m = 0.97 + mot(x / S, y / S) * 0.26, tuft = ((x >> 1) + (y >> 1)) & 1 ? 1.0 : 0.94, f = m * tuft * (0.93 + rr() * 0.14), o = i * 4;
     const lum = (d[o] + d[o + 1] + d[o + 2]) / 765;
     d[o] = Math.min(255, d[o] * f); d[o + 1] = Math.min(255, d[o + 1] * f); d[o + 2] = Math.min(255, d[o + 2] * f);
     if (H) H[i] = tuft * 0.6 + rr() * 0.4 + lum * 0.8;
@@ -3283,14 +3283,11 @@ function envCapture5() {
 function cofferTex5() {
   const S = lite ? 256 : 512;
   return canvasTex(S, S, (g, w, h) => {
-    const gr = g.createRadialGradient(w / 2, h / 2, w * 0.05, w / 2, h / 2, w * 0.62); gr.addColorStop(0, '#f3e2bd'); gr.addColorStop(0.55, '#c9a46a'); gr.addColorStop(1, '#5a3c1e'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    const gr = g.createRadialGradient(w / 2, h / 2, w * 0.05, w / 2, h / 2, w * 0.62); gr.addColorStop(0, '#fffaf0'); gr.addColorStop(0.6, '#efe6d6'); gr.addColorStop(1, '#b9ab94'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
     const u = w / 512;
     // stepped frame of the recess: dark shadow line, then gilded mouldings
     const frame = (inset, col, lw) => { g.strokeStyle = col; g.lineWidth = lw * u; g.strokeRect(inset * u, inset * u, w - inset * 2 * u, h - inset * 2 * u); };
-    frame(10, 'rgba(30,18,8,.85)', 20); frame(26, '#d8b26a', 5); frame(36, 'rgba(60,36,14,.6)', 6); frame(48, '#e9c98a', 3); frame(70, 'rgba(120,84,40,.35)', 2);
-    // a gilt rosette around the downlight
-    g.save(); g.translate(w / 2, h / 2); for (let k = 0; k < 16; k++) { g.rotate(Math.PI / 8); g.fillStyle = k % 2 ? 'rgba(214,170,90,.75)' : 'rgba(250,226,170,.7)'; g.beginPath(); g.ellipse(58 * u, 0, 30 * u, 9 * u, 0, 0, Math.PI * 2); g.fill(); }
-    g.strokeStyle = '#e9c98a'; g.lineWidth = 3 * u; g.beginPath(); g.arc(0, 0, 96 * u, 0, Math.PI * 2); g.stroke(); g.restore();
+    frame(10, 'rgba(70,60,48,.5)', 20); frame(26, '#e2bf72', 5); frame(36, 'rgba(120,104,84,.3)', 6); frame(48, '#f0d08a', 3);
     noise(g, w, h, 4000 * u, 0.04);
   });
 }
@@ -3301,9 +3298,14 @@ function gfxPost5() {
     for (const o of scene.children) {
       if (!o.isMesh || !o.userData.ceil || !o.geometry || o.geometry.type !== 'BoxGeometry' || o.geometry.parameters.width < 40) continue;
       const t = cofferTex5(); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(o.geometry.parameters.width / 4, o.geometry.parameters.depth / 4); t.offset.set(-0.125, -0.125);
-      const under = new THREE.MeshStandardMaterial({ map: t, color: 0x8c7658, emissiveMap: t, emissive: 0xffe0b0, emissiveIntensity: 0.1, roughness: 0.6, metalness: 0.2 });   // 5.35: calmer, darker ceiling (it was the brightest, busiest thing in view)
+      const under = new THREE.MeshStandardMaterial({ map: t, color: 0xe2dacb, emissiveMap: t, emissive: 0xfff8ee, emissiveIntensity: 0.2, roughness: 0.6, metalness: 0.1 });   // bright, plain ivory coffers with thin gold edges (calm but not dark)
       o.material = [o.material, o.material, o.material, under, o.material, o.material];
     }
+    // the cove light around the top of the walls slowly cycles through soft casino colours (one material, redrawn a few times a second)
+    { const glow = mat5().glow, cove = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }); let n = 0;
+      for (const o of scene.children) if (o.isMesh && o.material === glow && o.userData.ceil && o.geometry.type === 'BoxGeometry' && o.geometry.parameters.height < 0.1) { o.material = cove; n++; }
+      if (n) { const C = [new THREE.Color(0xfff1dc), new THREE.Color(0xff5fb4), new THREE.Color(0x52e3ff), new THREE.Color(0xb98cff), new THREE.Color(0xffd35a)]; let last = 0;
+        anim.push(t => { if (t - last < 120) return; last = t; const u = (t / 9000) % C.length, i = Math.floor(u), f = u - i, k = f < 0.7 ? 0 : (f - 0.7) / 0.3; cove.color.copy(C[i]).lerp(C[(i + 1) % C.length], k * k * (3 - 2 * k)); needs = true; }); } }
     // soft shafts of light falling onto every live table (the card-room look); full detail only
     if (!lite) {
       const shaft = new THREE.MeshBasicMaterial({ map: canvasTex(4, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.25, 'rgba(255,255,255,.55)'); gr.addColorStop(0.85, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }),
@@ -3357,11 +3359,11 @@ function shell5() {
     inlay('\u25C0  EXCHANGE \u00B7 CARD PIT', -4.3, FRONT_Z - 7.8, 4.6);
     inlay('SPORTSBOOK \u00B7 RACES  \u25B6', 4.3, FRONT_Z - 7.8, 4.4); }
   // walls: walnut panels with a dark base; the front wall has the glass doors
-  const wallTex = wallPro5(T.wall, T.trim);
+  const wallTex = wallPro5(T.bright5 ? '#d6c6a8' : T.wall, T.trim);   // bright floor: light limed-oak panels instead of dark walnut
   // two panel heights per wall (one per story), and a warm wash of light from the cove that fades down the wall (no extra lights)
   const washT = canvasTex(4, 256, (g, ww, hh) => { const gr = g.createLinearGradient(0, 0, 0, hh); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.12, '#b8b8b8'); gr.addColorStop(0.45, '#3a3a3a'); gr.addColorStop(1, '#141414'); g.fillStyle = gr; g.fillRect(0, 0, ww, hh); });
   const wm = (len) => { const vy = Math.max(1, Math.round(CH / 7.5)), rp = (src, ry) => { const t = src.clone(); t.needsUpdate = true; t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; t.repeat.set(ry ? 1 : len / 12, ry || vy); return t; }, nm = (GFX5.aux.get(wallTex) || {}).normal;
-    return new THREE.MeshStandardMaterial(Object.assign({ map: rp(wallTex), roughness: 0.55, metalness: 0.05, emissive: 0xc8b090, emissiveIntensity: 0.6, emissiveMap: rp(washT, vy) }, nm ? { normalMap: rp(nm), normalScale: new THREE.Vector2(0.8, 0.8) } : {})); };
+    return new THREE.MeshStandardMaterial(Object.assign({ map: rp(wallTex), roughness: 0.55, metalness: 0.05, emissive: 0xc8bca8, emissiveIntensity: 0.6, emissiveMap: rp(washT, vy) }, nm ? { normalMap: rp(nm), normalScale: new THREE.Vector2(0.8, 0.8) } : {})); };
   // walls are boxes (not planes) so the camera never sees through them, even pressed right up against one
   const wall = (x, z, lx, lz) => { const b = new THREE.Mesh(new THREE.BoxGeometry(lx, CH, lz), wm(Math.max(lx, lz))); b.position.set(x, CH / 2, z); add(b); };
   wall(0, Z0 - 0.3, W * 2 + 1.2, 0.6);
@@ -3375,7 +3377,7 @@ function shell5() {
   const ceil = new THREE.Mesh(new THREE.BoxGeometry(W * 2 + 1, 0.2, D + 1), new THREE.MeshStandardMaterial({ color: T.ceil, roughness: 1 })); ceil.position.set(0, CH + 0.1, cz); ceil.userData.ceil = true; add(ceil);
   ceiling5(CH);
   // columns around the room and along the racetrack
-  const colM = new THREE.MeshStandardMaterial({ color: 0x2a1c12, roughness: 0.45, metalness: 0.3 });
+  const colM = T.bright5 ? surfMat5(marblePro5('calacatta', 2), 1, 6, 1, { roughness: 0.3 }) : new THREE.MeshStandardMaterial({ color: 0x2a1c12, roughness: 0.45, metalness: 0.3 });   // bright floor: polished white marble columns
   const cols = [];
   for (const z of [-30, -18, -6, 6, 18, 30]) { cols.push([-W + 0.9, z], [W - 0.9, z]); }
   for (const x of [-24, -12, 12, 24]) cols.push([x, Z0 + 0.9]);   // (±36 left out: the axe and archery ranges and their signs sit there)
@@ -3403,7 +3405,7 @@ function entrance5(z) {
   solids.push({ x: 0, z: z + 0.3, rx: 8.2, rz: 0.5 });
 }
 function ceiling5(CH) {
-  const beam = new THREE.MeshStandardMaterial({ color: 0x5a4636, roughness: 0.5 }), { brass } = mat5();
+  const beam = new THREE.MeshStandardMaterial({ color: 0xe6dccb, roughness: 0.6 }), { brass } = mat5();   // ivory painted beams
   const lightM = new THREE.MeshBasicMaterial({ color: 0xfff6e6, toneMapped: false });
   const step = 4, W = WALL_X, Z0 = WALL_Z, Z1 = FRONT_Z + 0.6;
   const holes = [[0, 11, 7.5], [BAR5.x, BAR5.z, 6.5]];
@@ -4771,7 +4773,7 @@ function mezz5() {
     RAIL5.push({ a, b, c, ax });
   }
   // support columns along the front edges (they stand on the main floor and run up through the balcony)
-  const colM = new THREE.MeshStandardMaterial({ color: 0x2a1c12, roughness: 0.45, metalness: 0.3 });
+  const colM = T.bright5 ? surfMat5(marblePro5('calacatta', 2), 1, 6, 1, { roughness: 0.3 }) : new THREE.MeshStandardMaterial({ color: 0x2a1c12, roughness: 0.45, metalness: 0.3 });   // bright floor: polished white marble columns
   for (const [x, z] of [[-34, -33.5], [34, -33.5], [-34, -14.25], [34, -14.25], [-34, 1.6], [34, 1.6], [34, 14.5], [34, 27.4], [-9, -29.5], [9, -29.5], [-9, -35], [9, -35]]) {
     inst('c5', () => new THREE.CylinderGeometry(0.55, 0.6, 1, 32), colM, M4(x, CH / 2, z, 0, 0, 0, 1, CH, 1));
     for (const y of [0.3, UP5 + 0.3, CH - 0.4]) inst('c5cap', () => new RoundedBoxGeometry(1.6, 0.6, 1.6, 3, 0.1), colM, M4(x, y, z));
