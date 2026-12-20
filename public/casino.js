@@ -2223,6 +2223,7 @@ function travel(o) {
   const isDoor = ud.kind === 'door' || ud.kind === 'private' || ud.kind === 'classic';
   const lookAt = ud.kind === 'wheel' ? new THREE.Vector3(p.x, 5.2, p.z) : isDoor ? new THREE.Vector3(p.x, 2.4, p.z) : new THREE.Vector3(p.x, ud.kind === 'shop' ? 1.8 : 1.0, p.z + 0.2);
   const toPos = ud.kind === 'wheel' ? new THREE.Vector3(p.x + 14 * Math.sin(o.rotation.y), 5.0, p.z + 14 * Math.cos(o.rotation.y)) : isDoor ? new THREE.Vector3(p.x, 3.2, p.z + 8.5) : new THREE.Vector3(lookAt.x, ud.game === 'slots' ? 3.6 : 4.6, lookAt.z + (ud.game === 'slots' ? 7.5 : 7.2));
+  if (ud.kind === 'shop' && ud.store) { lookAt.set(p.x + 3, 2.6, p.z); toPos.set(p.x + 15.5, 3.6, p.z + 1.2); }   // the Boutique storefront faces +x
   if (ud.kind === 'kart') { lookAt.set(p.x, 2.4, p.z); toPos.set(p.x + 9, 3.4, p.z + 1.5); }   // the Speedway doors on the side wall
   if (G5ON && ud.kind === 'gifts') { toPos.set(TREE5.x + 10.5, 4.4, TREE5.z + 1.2); lookAt.set(TREE5.x + 2.8, 2.0, TREE5.z); }
   if (G5ON && (ud.kind === 'axe' || ud.kind === 'archery')) { const lx = p.x + (ud.kind === 'axe' ? -4.75 : 4.75); lookAt.set(lx, UP5 + 1.6, p.z); toPos.set(lx, UP5 + 2.8, p.z + 8.8); }
@@ -2263,7 +2264,7 @@ function obstacles() {
   // a box (or a circle for round things) per thing you can bump into, sized tight to its footprint
   if (obst) return obst; obst = [];
   const b = new THREE.Box3(), c = new THREE.Vector3(), sz = new THREE.Vector3();
-  for (const o of picks) { b.setFromObject(o); b.getCenter(c); b.getSize(sz); const k = o.userData.kind; if (k === 'door' || k === 'private' || k === 'classic' || k === 'kart') continue;
+  for (const o of picks) { b.setFromObject(o); b.getCenter(c); b.getSize(sz); const k = o.userData.kind; if (k === 'door' || k === 'private' || k === 'classic' || k === 'kart' || o.userData.store) continue;   // the Boutique storefront brings its own solids
     if (k === 'gifts' || k === 'darts' || k === 'leaders' || k === 'axe' || k === 'archery' || k === 'seat') continue;
     if (k === 'bar') { obst.push({ x: c.x, z: c.z, r: BAR5.r + 1.15 }); continue; }
     if (k === 'wheel') obst.push({ x: c.x, z: c.z, r: Math.min(5.2, Math.max(sz.x, sz.z) * 0.42) + 0.2 });
@@ -3786,9 +3787,9 @@ function build5() {
   }
   grandWheel(0, 11);   // 5.35: back on the center stage under the dome
   waterWall(); pokerRoom5(); bar5(BAR5.x, BAR5.z); conservatory5(); darts5(); lounge5(); mezz5(); highLimit5(); chillRooms5(); range5('axe'); range5('archery'); overlook5(); decor5(); promenade5(); signs5(); parkour5(); pitBoss5(); turfWall5(); track5(); vipOverlook5();;
-  cashier(36, 31.5); inviteKiosk(8.5, 30); boutique(SHOP_X, 15.5);
+  cashier(36, 31.5); inviteKiosk(8.5, 30); if (!(FRONT_Z > 80 && typeof boutiqueStore5 === 'function')) boutique(SHOP_X, 15.5);
   pitPodium(0, -21.2);
-  if (XMAS5_ON) xmasDecor5(); zones5(); gardens5(); grandHall5(); cardPit5();
+  if (XMAS5_ON) xmasDecor5(); zones5(); gardens5(); grandHall5(); cardPit5(); if (FRONT_Z > 80 && typeof boutiqueStore5 === 'function') boutiqueStore5();
   // jumbo5(0, -18.5);   // 5.35: retired; it competed with the Blast Off board straight ahead of the doors
   if (typeof ngFloor5 === 'function') ngFloor5();   // new games corners (src/games3d.js)
   if (typeof chessLounge5 === 'function') chessLounge5();
@@ -7200,6 +7201,11 @@ function funProp(id, hand, P, gold) {
   if (id === 'p_boombox') { const b = new THREE.Group(); b.name = 'boom'; b.position.set(0, 0.16, 0.06); hand.add(b); P(new RoundedBoxGeometry(0.38, 0.22, 0.12, 2, 0.03), std('#202228', 0.45, { metalness: 0.3 }), 0, 0, 0, 0, 0, 0, b); for (const sx of [-1, 1]) { P(new THREE.CylinderGeometry(0.07, 0.07, 0.02, 20), std('#8a8f99', 0.3, { metalness: 0.7 }), sx * 0.11, -0.01, 0.06, Math.PI / 2, 0, 0, b); P(new THREE.CylinderGeometry(0.035, 0.035, 0.025, 14), std('#111', 0.5), sx * 0.11, -0.01, 0.065, Math.PI / 2, 0, 0, b); } P(new THREE.BoxGeometry(0.08, 0.04, 0.01), funGlowM('#3ddc84'), 0, 0.06, 0.062, 0, 0, 0, b); P(new THREE.TorusGeometry(0.12, 0.012, 6, 20, Math.PI), std('#8a8f99', 0.3, { metalness: 0.7 }), 0, 0.11, 0, 0, 0, 0, b); }
   if (id === 'p_rocket') { const r = new THREE.Group(); r.name = 'rocket'; r.position.set(0, 0.1, 0.04); hand.add(r); P(new THREE.CylinderGeometry(0.005, 0.005, 0.32, 4), std('#a0703a', 0.7), 0, 0.12, 0, 0, 0, 0, r); P(new THREE.CylinderGeometry(0.04, 0.04, 0.2, 14), std('#d62839', 0.4), 0, 0.36, 0, 0, 0, 0, r); P(new THREE.ConeGeometry(0.045, 0.1, 14), gold, 0, 0.51, 0, 0, 0, 0, r); P(new THREE.CylinderGeometry(0.041, 0.041, 0.04, 14), std('#ffffff', 0.4), 0, 0.33, 0, 0, 0, 0, r); }
   if (id === 'p_moneygun') { const gn = new THREE.Group(); gn.name = 'gun'; gn.position.set(0, 0.12, 0.06); hand.add(gn); P(new RoundedBoxGeometry(0.12, 0.14, 0.3, 2, 0.03), std('#1c8f4f', 0.4), 0, 0.08, 0.02, 0, 0, 0, gn); P(new RoundedBoxGeometry(0.07, 0.16, 0.08, 2, 0.02), std('#1b1d22', 0.5), 0, -0.04, -0.06, 0.25, 0, 0, gn); P(new THREE.BoxGeometry(0.1, 0.02, 0.2), gold, 0, 0.16, 0.02, 0, 0, 0, gn); P(new THREE.BoxGeometry(0.11, 0.06, 0.04), std('#111', 0.5), 0, 0.09, 0.18, 0, 0, 0, gn); }
+  if (id === 'p_confetti') { const c = new THREE.Group(); c.name = 'conf'; c.position.set(0, 0.12, 0.05); c.rotation.x = 0.5; hand.add(c); P(new THREE.CylinderGeometry(0.05, 0.035, 0.32, 16), std('#ff4fa3', 0.35), 0, 0.1, 0, 0, 0, 0, c); P(new THREE.CylinderGeometry(0.055, 0.055, 0.03, 16), gold, 0, 0.27, 0, 0, 0, 0, c); P(new THREE.CylinderGeometry(0.052, 0.052, 0.03, 16), std('#7af0ff', 0.35), 0, 0.02, 0, 0, 0, 0, c); }
+  if (id === 'p_umbrella') { const u = new THREE.Group(); u.name = 'umb'; u.position.set(0, 0.1, 0.03); hand.add(u); P(new THREE.CylinderGeometry(0.008, 0.008, 0.7, 6), std('#2a2a2a', 0.4), 0, 0.33, 0, 0, 0, 0, u); P(new THREE.TorusGeometry(0.04, 0.01, 6, 12, Math.PI), std('#6b3a1a', 0.5), 0.04, -0.02, 0, 0, 0, Math.PI, u); const top = new THREE.Group(); top.name = 'umbtop'; top.position.y = 0.66; u.add(top); P(new THREE.ConeGeometry(0.36, 0.16, 8, 1, true), avMat('umb', () => new THREE.MeshStandardMaterial({ roughness: 0.6, side: THREE.DoubleSide, map: canvasTex(256, 32, (g, W, H) => { for (let i = 0; i < 8; i++) { g.fillStyle = i % 2 ? '#f4efe4' : '#d62839'; g.fillRect(i * W / 8, 0, W / 8 + 1, H); } }) })), 0, 0, 0, 0, 0, 0, top); P(new THREE.SphereGeometry(0.02, 8, 6), gold, 0, 0.09, 0, 0, 0, 0, top); }
+  if (id === 'p_globe') { const gl = new THREE.Group(); gl.name = 'globe'; gl.position.set(0, 0.12, 0.05); hand.add(gl); P(new THREE.CylinderGeometry(0.09, 0.1, 0.06, 20), std('#6b3a1a', 0.4), 0, 0, 0, 0, 0, 0, gl); P(new THREE.SphereGeometry(0.11, 20, 14), avMat('globe', () => new THREE.MeshPhysicalMaterial({ color: 0xe8f6ff, roughness: 0, transparent: true, opacity: 0.3, depthWrite: false })), 0, 0.12, 0, 0, 0, 0, gl); P(new THREE.ConeGeometry(0.05, 0.11, 10), std('#2f7a3a', 0.6), 0, 0.1, 0, 0, 0, 0, gl); P(new THREE.CircleGeometry(0.09, 18), std('#ffffff', 0.7), 0, 0.045, 0, -Math.PI / 2, 0, 0, gl); }
+  if (id === 'p_camera') { const c = new THREE.Group(); c.name = 'cam'; c.position.set(0, 0.16, 0.05); hand.add(c); P(new RoundedBoxGeometry(0.2, 0.13, 0.08, 2, 0.02), std('#1b1d22', 0.4), 0, 0, 0, 0, 0, 0, c); P(new THREE.CylinderGeometry(0.045, 0.05, 0.06, 18), std('#8a8f99', 0.3, { metalness: 0.7 }), 0, 0, 0.06, Math.PI / 2, 0, 0, c); P(new THREE.CircleGeometry(0.035, 18), std('#20304a', 0.05, { metalness: 0.5 }), 0, 0, 0.091, 0, 0, 0, c); const fl = P(new THREE.BoxGeometry(0.05, 0.025, 0.01), funGlowM('#fff7e0'), 0.06, 0.05, 0.042, 0, 0, 0, c); fl.name = 'flash'; }
+  if (id === 'p_cake') { const k = new THREE.Group(); k.name = 'cake'; k.position.set(0, 0.1, 0.06); hand.add(k); P(new THREE.CylinderGeometry(0.17, 0.17, 0.015, 24), std('#f4f4f4', 0.3, { metalness: 0.4 }), 0, 0, 0, 0, 0, 0, k); P(new THREE.CylinderGeometry(0.14, 0.14, 0.12, 24), std('#ff9ec4', 0.6), 0, 0.07, 0, 0, 0, 0, k); P(new THREE.CylinderGeometry(0.145, 0.145, 0.025, 24), std('#ffffff', 0.6), 0, 0.13, 0, 0, 0, 0, k); for (let i = 0; i < 3; i++) { const a = i / 3 * Math.PI * 2; P(new THREE.CylinderGeometry(0.007, 0.007, 0.06, 6), std(['#7af0ff', '#ffd84f', '#3ddc84'][i], 0.4), Math.cos(a) * 0.07, 0.17, Math.sin(a) * 0.07, 0, 0, 0, k); const f = P(new THREE.ConeGeometry(0.008, 0.025, 6), funGlowM('#ffb347'), Math.cos(a) * 0.07, 0.215, Math.sin(a) * 0.07, 0, 0, 0, k); f.name = 'flame' + i; } }
 }
 
 /* ---------- props: using them ---------- */
@@ -7255,6 +7261,11 @@ function funUse(id, av, hand, run, wp, rnd) {
     run(2600, k => { gn.rotation.x = -0.3 - Math.sin(k * 50) * 0.06; if (k < 0.9) { const p = gn.getWorldPosition(new THREE.Vector3()); p.y += 0.12; chipRain(p, fwd, flY); if (rnd(2)) chipRain(p, fwd, flY); } }, () => { gn.rotation.x = 0; });
     return 'Making it rain!';
   }
+  if (id === 'p_confetti') { const c = hand.getObjectByName('conf'); sfx('pop', wp()); run(500, k => { c.rotation.x = 0.5 - Math.sin(k * Math.PI) * 0.4; }, () => { c.rotation.x = 0.5; }); setTimeout(() => { const p = c.getWorldPosition(new THREE.Vector3()); p.addScaledVector(fwd, 0.3); p.y += 0.3; burst(p, 120, ['#ff4fa3', '#ffd84f', '#7af0ff', '#3ddc84', '#c86bff', '#ffffff'], 3.4, 2600, 1.6, 0.05, false, flY); ringPulse(p, '#ffd84f', 1.4, 500); }, 180); return 'Confetti!'; }
+  if (id === 'p_umbrella') { const t = hand.getObjectByName('umbtop'); sfx('magic', wp()); run(2400, k => { t.rotation.y = k * 30; if (rnd(3) === 0) { const p = t.getWorldPosition(new THREE.Vector3()); p.x += (Math.random() - 0.5) * 1.1; p.z += (Math.random() - 0.5) * 1.1; floatSprite(p, ['\u2618', '\u2605', '\u2666'][rnd(3)], ['#3ddc84', '#ffd84f', '#ff4fa3'][rnd(3)], 1400, -0.6, 0.22); } }, () => { t.rotation.y = 0; }); return 'Feeling lucky'; }
+  if (id === 'p_globe') { const gl = hand.getObjectByName('globe'); sfx('magic', wp()); run(900, k => { gl.position.x = Math.sin(k * 40) * 0.05 * (1 - k); }, () => { gl.position.x = 0; const c = av.position.clone(); c.y += 3.2; burst(c, 140, ['#ffffff', '#e8f6ff', '#dfe9f5'], 2.6, 4200, -0.35, 0.06, true, flY); }); return 'Let it snow!'; }
+  if (id === 'p_camera') { const fl = hand.getObjectByName('flash'), p = wp(); p.y += 0.2; sfx('pop', p); run(300, k => { fl.scale.setScalar(1 + (1 - k) * 6); }, () => fl.scale.setScalar(1)); ringPulse(p, '#ffffff', 2.6, 350); burst(p, 20, ['#ffffff', '#fff7e0'], 1.6, 400, 0, 0.06, true, flY); return 'Say chips!'; }
+  if (id === 'p_cake') { const k = hand.getObjectByName('cake'), fs = [0, 1, 2].map(i => k.getObjectByName('flame' + i)); sfx('cheer', wp()); setTimeout(() => { fs.forEach(f => { f.visible = false; const p = f.getWorldPosition(new THREE.Vector3()); burst(p, 8, ['#d0d0d0', '#f0f0f0'], 0.3, 1200, 0.6, 0.04, false, flY); }); const c = av.position.clone(); c.y += 1.5; burst(c, 50, ['#ff9ec4', '#ffd84f', '#7af0ff', '#ffffff'], 2.4, 1600, 0.8, 0.05, true, flY); setTimeout(() => fs.forEach(f => { f.visible = true; }), 3000); }, 700); return 'Make a wish!'; }
   return '';
 }
 // money gun chips: little 3D chips that fly out, tumble and settle on the floor for a moment
@@ -7545,6 +7556,81 @@ function playCele(who, id) {
   }
   if (id === 'c_rain') { sfx('cash', av.position); pfx.push({ t0, dur: 2600, f: k => { if (k < 0.85) for (let i = 0; i < 2; i++) { const p = av.position.clone(); p.x += (Math.random() - 0.5) * 2.4; p.z += (Math.random() - 0.5) * 2.4; p.y += 3.4; trEmit('chip', p, new THREE.Vector3(0, -1, 0), CHIP_COLS[Math.floor(Math.random() * CHIP_COLS.length)], 2200, 1, flY); } bean.rotation.y = k * Math.PI * 4; }, end: done }); return 'Chip shower!'; }
   av.userData.celeOn = false; return null;
+}
+
+// ---------- the FELT Boutique storefront (big lobby update): a landmark shop on the Grand Promenade, front-left corner ----------
+// a two-window store front facing the fountain, mannequins in the windows wearing the showpieces, a lit marquee,
+// striped awnings, a red carpet with velvet ropes, and a giant gold top hat turning on the roof. Click it to open the shop.
+const STORE5 = { x: -42.6, z: 83, w: 11, d: 9.6, h: 6.6 };
+function boutiqueStore5() {
+  const S = STORE5, ry = Math.PI / 2, F = S.d / 2;   // local +z is the store front (world +x)
+  const g = tableGroup(S.x, S.z, { kind: 'shop', store: true, stand: [S.d / 2 + 2.6, 0] }); g.rotation.y = ry; g.updateMatrixWorld(); g.userData.P = g.matrixWorld.clone();
+  const { brass } = mat5();
+  const wallM = new THREE.MeshPhysicalMaterial({ color: 0x13161c, roughness: 0.35, clearcoat: 0.7 });
+  const trimM = new THREE.MeshStandardMaterial({ color: 0xe9e1d0, roughness: 0.4 });
+  const glassM = new THREE.MeshPhysicalMaterial({ color: 0xdff2ff, roughness: 0.03, transparent: true, opacity: 0.16, depthWrite: false });
+  const box = (w, h, d, m, x, y, z) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); o.position.set(x, y, z); g.add(o); return o; };
+  // the shell: side walls, back, roof, and the interior floor and ceiling glow
+  box(0.3, S.h, S.d, wallM, -S.w / 2, S.h / 2, 0); box(0.3, S.h, S.d, wallM, S.w / 2, S.h / 2, 0); box(S.w, S.h, 0.3, wallM, 0, S.h / 2, -F);
+  box(S.w + 0.6, 0.4, S.d + 0.6, trimM, 0, S.h + 0.2, 0.15);
+  const fl = new THREE.Mesh(new THREE.PlaneGeometry(S.w - 0.4, S.d - 0.4), new THREE.MeshPhysicalMaterial({ color: 0xf3ece0, roughness: 0.2, clearcoat: 1 })); fl.rotation.x = -Math.PI / 2; fl.position.y = 0.02; g.add(fl);
+  const lid = new THREE.Mesh(new THREE.PlaneGeometry(S.w - 0.4, S.d - 0.4), new THREE.MeshBasicMaterial({ color: 0xfff1d6, toneMapped: false })); lid.rotation.x = Math.PI / 2; lid.position.y = S.h - 0.05; g.add(lid);
+  // back wall: lit shelves of hats and boxes
+  const shelfM = new THREE.MeshBasicMaterial({ color: 0xffe3b0, toneMapped: false });
+  const cols = [0xd62839, 0x1f75fe, 0xe9bd55, 0x2fa84f, 0x8f7bff, 0xff7ab8, 0xf4f1ea];
+  for (let r = 0; r < 3; r++) { box(S.w - 1.2, 0.06, 0.6, shelfM, 0, 1.3 + r * 1.35, -F + 0.5);
+    for (let k = 0; k < 7; k++) { const x = -4.2 + k * 1.4, c = cols[(k + r * 3) % cols.length], m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.35, metalness: 0.2 });
+      if ((k + r) % 3 === 0) { const hb = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 0.32, 16), m), br = new THREE.Mesh(new THREE.CylinderGeometry(0.38, 0.38, 0.04, 20), m); hb.position.set(x, 1.52 + r * 1.35, -F + 0.5); br.position.set(x, 1.36 + r * 1.35, -F + 0.5); g.add(hb, br); }
+      else { const bx = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.42, 0.42), m); bx.position.set(x, 1.55 + r * 1.35, -F + 0.5); g.add(bx); const rb = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.06, 0.44), brass); rb.position.copy(bx.position); g.add(rb); } } }
+  // the facade: piers, a center doorway, two big windows, the marquee band
+  const fz = F + 0.05;
+  for (const x of [-S.w / 2 + 0.35, -1.45, 1.45, S.w / 2 - 0.35]) { box(0.7, S.h, 0.5, trimM, x, S.h / 2, fz); box(0.78, 0.3, 0.58, brass, x, 0.15, fz); }
+  box(S.w, 1.7, 0.5, wallM, 0, S.h - 0.85, fz);
+  for (const sx of [-1, 1]) { const cx = sx * (S.w / 4 + 0.36), ww = S.w / 2 - 2.2;
+    const gl = new THREE.Mesh(new THREE.PlaneGeometry(ww, 3.9), glassM); gl.position.set(cx, 2.55, fz); g.add(gl);
+    box(ww, 0.6, 0.6, trimM, cx, 0.3, fz); box(ww + 0.1, 0.08, 0.1, brass, cx, 4.52, fz + 0.2); box(ww + 0.1, 0.08, 0.1, brass, cx, 0.62, fz + 0.2);
+    // the window display: a stage and two mannequins on turning pedestals
+    const st = new THREE.Mesh(new THREE.BoxGeometry(ww, 0.4, 2.2), new THREE.MeshStandardMaterial({ color: 0x241a12, roughness: 0.5 })); st.position.set(cx, 0.2, F - 1.3); g.add(st);
+    const looks = sx < 0 ? [{ body: 'b_gold', hat: 'h_dcrown', extra: 'x_dragon', suit: 's_tux', face: 'f_goldshades' }, { body: 'b_galaxy', hat: 'h_wizard', extra: 'x_wings', expr: 'ex_stars' }]
+      : [{ body: 'b_chrome', hat: 'h_halo', extra: 'x_jetpack', suit: 's_puffer', expr: 'ex_cool' }, { body: 'b_rainbow', hat: 'h_jester', ears: 'e_unicorn', suit: 's_letter', expr: 'ex_wink' }];
+    looks.forEach((lk, k) => { const px = cx + (k ? 1 : -1) * ww * 0.24, ped = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.68, 0.2, 32), brass); ped.position.set(px, 0.5, F - 1.3); g.add(ped);
+      let a; try { a = avatar(lk, {}); } catch (e) { return; } a.userData.dyn = true; a.position.set(px, 0.6, F - 1.3); a.scale.setScalar(1.15); g.add(a); const ph = k + sx * 2; anim.push(t => { a.rotation.y = Math.sin(t * 0.0005 + ph) * 0.9; }); });
+    // the awning: a striped canopy with a scalloped edge
+    const aw = new THREE.Mesh(new THREE.PlaneGeometry(ww + 0.4, 1.5), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, transparent: true, alphaTest: 0.5, roughness: 0.8, map: canvasTex(512, 160, (c, W, H) => { c.clearRect(0, 0, W, H); for (let i = 0; i < 12; i++) { c.fillStyle = i % 2 ? '#f4efe4' : '#0f6b5a'; c.fillRect(i * W / 12, 0, W / 12 + 1, H - 34); c.beginPath(); c.arc(i * W / 12 + W / 24, H - 34, W / 24, 0, Math.PI); c.fill(); } }) }));
+    aw.position.set(cx, 4.55, fz + 0.75); aw.rotation.x = -0.95; g.add(aw); }
+  // the doorway: brass frame and a glowing inside, so it reads as open
+  const dw = 2.2; box(dw, 4.2, 0.1, new THREE.MeshBasicMaterial({ color: 0xffe9c2, toneMapped: false }), 0, 2.1, fz - 0.3);
+  box(dw + 0.3, 0.2, 0.6, brass, 0, 4.3, fz); for (const sx of [-1, 1]) box(0.16, 4.2, 0.6, brass, sx * (dw / 2 + 0.07), 2.1, fz);
+  // the marquee: the name in gold, with a soft neon edge
+  const nameM = new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, map: canvasTex(1400, 260, (c, W, H) => { c.clearRect(0, 0, W, H); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 150px "Cormorant Garamond", Georgia, serif'; c.shadowColor = '#ffcf6a'; c.shadowBlur = 26; c.fillStyle = '#f6d27a'; c.fillText('B O U T I Q U E', W / 2, H * 0.42); c.shadowBlur = 0; c.font = '600 46px Inter, Arial'; c.fillStyle = '#7fe0c8'; c.fillText('OUTFITS  \u00B7  PROPS  \u00B7  PRANKS  \u00B7  CELEBRATIONS', W / 2, H * 0.84); }) });
+  const nm = new THREE.Mesh(new THREE.PlaneGeometry(S.w - 1.2, (S.w - 1.2) * 260 / 1400), nameM); nm.position.set(0, S.h - 0.85, fz + 0.27); g.add(nm);
+  const neonM = new THREE.MeshBasicMaterial({ color: 0x7fe0c8, toneMapped: false }); box(S.w, 0.06, 0.06, neonM, 0, S.h - 0.02, fz + 0.27); box(S.w, 0.06, 0.06, neonM, 0, S.h - 1.68, fz + 0.27);
+  // the landmark: a giant gold top hat on the roof, slowly turning, with a few chips circling it
+  const hat = new THREE.Group(); hat.position.set(0, S.h + 0.4, 0.6); g.add(hat);
+  const blk = new THREE.MeshPhysicalMaterial({ color: 0x15161a, roughness: 0.25, clearcoat: 1 });
+  const crown = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.35, 2.4, 40), blk); crown.position.y = 1.4; hat.add(crown);
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(2.3, 2.3, 0.14, 48), blk); brim.position.y = 0.22; hat.add(brim);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(1.37, 1.37, 0.45, 40), brass); band.position.y = 0.6; hat.add(band);
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 0.06, 40), brass); top.position.y = 2.62; hat.add(top);
+  hat.rotation.z = 0.12;
+  const orb = new THREE.Group(); hat.add(orb);
+  for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2, c = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.07, 24), new THREE.MeshStandardMaterial({ color: cols[k], emissive: cols[k], emissiveIntensity: 0.35, roughness: 0.3 })); c.position.set(Math.cos(a) * 2.9, 1.4, Math.sin(a) * 2.9); c.rotation.x = Math.PI / 2; c.rotation.z = a; orb.add(c); }
+  anim.push(t => { hat.rotation.y = t * 0.0004; orb.rotation.y = -t * 0.0011; hat.position.y = S.h + 0.4 + Math.sin(t * 0.0012) * 0.12; });
+  // the red carpet and the velvet ropes
+  const cz = F + 3.6, carpet = new THREE.Mesh(new THREE.PlaneGeometry(dw + 0.6, 6.4), new THREE.MeshStandardMaterial({ color: 0x8a1020, roughness: 0.9 })); carpet.rotation.x = -Math.PI / 2; carpet.position.set(0, 0.015, cz); g.add(carpet);
+  const ropeM = new THREE.MeshStandardMaterial({ color: 0x9a1428, roughness: 0.6 }), posts = [];
+  for (const sx of [-1, 1]) { for (let k = 0; k < 3; k++) { const lz = F + 1.4 + k * 2.2, px = sx * (dw / 2 + 0.75); const p = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.0, 12), brass); p.position.set(px, 0.5, lz); g.add(p); const b = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8), brass); b.position.set(px, 1.04, lz); g.add(b); const ft = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.22, 0.05, 16), brass); ft.position.set(px, 0.03, lz); g.add(ft); posts.push([px, lz]);
+      if (k) { const r = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.035, 8, 20, Math.PI), ropeM); r.rotation.set(0, Math.PI / 2, Math.PI); r.scale.set(1, 0.3, 1); r.position.set(px, 0.96, lz - 1.1); g.add(r); } } }
+  // this week's drop on an easel by the door
+  try { const wk = SHOP.weekly && SHOP.weekly(Date.now()), it = wk && wk.drop && SHOP.BY[wk.drop];
+    const ez = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 1.0), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel(it ? it.name.toUpperCase() : 'NEW EVERY WEEK', '#f6d27a', 600, 400, it ? 'THIS WEEK ONLY' : 'featured shelf inside') }));
+    ez.position.set(dw / 2 + 2.3, 1.45, F + 1.2); ez.rotation.y = -0.35; g.add(ez); const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.05, 1.5, 8), brass); leg.position.set(dw / 2 + 2.3, 0.75, F + 1.15); g.add(leg); posts.push([dw / 2 + 2.3, F + 1.2]); } catch (e) { }
+  hoverRing(g, 3.2, 3.2); g.userData.ring.position.z = F + 2.6;
+  shadowy(g);
+  // walls you can't walk through: the store body, the posts and the easel (local -> world: (lx, lz) -> (x + lz, z - lx))
+  solids.push({ x: S.x, z: S.z, rx: S.d / 2 + 0.35, rz: S.w / 2 + 0.2 });
+  for (const [lx, lz] of posts) solids.push({ x: S.x + lz, z: S.z - lx, r: 0.25 });
+  return g;
 }
 /* ---------------- table chips you can grab: real 3D chips in front of you, dragged onto the layout ----------------
    Used by roulette (FELT 5.11). Your bank sits in front of your seat as stacks by value. Grab a chip (or tap a stack

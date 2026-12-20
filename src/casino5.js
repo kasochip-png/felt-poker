@@ -805,9 +805,9 @@ function build5() {
   }
   grandWheel(0, 11);   // 5.35: back on the center stage under the dome
   waterWall(); pokerRoom5(); bar5(BAR5.x, BAR5.z); conservatory5(); darts5(); lounge5(); mezz5(); highLimit5(); chillRooms5(); range5('axe'); range5('archery'); overlook5(); decor5(); promenade5(); signs5(); parkour5(); pitBoss5(); turfWall5(); track5(); vipOverlook5();;
-  cashier(36, 31.5); inviteKiosk(8.5, 30); boutique(SHOP_X, 15.5);
+  cashier(36, 31.5); inviteKiosk(8.5, 30); if (!(FRONT_Z > 80 && typeof boutiqueStore5 === 'function')) boutique(SHOP_X, 15.5);
   pitPodium(0, -21.2);
-  if (XMAS5_ON) xmasDecor5(); zones5(); gardens5(); grandHall5(); cardPit5();
+  if (XMAS5_ON) xmasDecor5(); zones5(); gardens5(); grandHall5(); cardPit5(); if (FRONT_Z > 80 && typeof boutiqueStore5 === 'function') boutiqueStore5();
   // jumbo5(0, -18.5);   // 5.35: retired; it competed with the Blast Off board straight ahead of the doors
   if (typeof ngFloor5 === 'function') ngFloor5();   // new games corners (src/games3d.js)
   if (typeof chessLounge5 === 'function') chessLounge5();

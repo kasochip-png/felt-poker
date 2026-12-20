@@ -56,6 +56,11 @@
     { id: 'p_boombox', slot: 'hand', name: 'Boombox', price: 24000, verb: 'Drop the beat' },
     { id: 'p_rocket', slot: 'hand', name: 'Firework', price: 35000, verb: 'Launch it' },
     { id: 'p_moneygun', slot: 'hand', name: 'Money gun', price: 150000, verb: 'Make it rain' },
+    { id: 'p_confetti', slot: 'hand', name: 'Confetti cannon', price: 6000, verb: 'Fire the confetti' },
+    { id: 'p_umbrella', slot: 'hand', name: 'Lucky umbrella', price: 8000, verb: 'Twirl the umbrella' },
+    { id: 'p_globe', slot: 'hand', name: 'Snow globe', price: 9000, verb: 'Shake the snow globe' },
+    { id: 'p_camera', slot: 'hand', name: 'Selfie camera', price: 12000, verb: 'Snap a selfie' },
+    { id: 'p_cake', slot: 'hand', name: 'Party cake', price: 15000, verb: 'Blow out the candles' },
     // more looks
     { id: 'b_lava', slot: 'body', name: 'Lava', price: 18000, col: '#ff5a1f', glow: true },
     { id: 'b_chrome', slot: 'body', name: 'Chrome', price: 60000, col: '#dfe5ee', metal: true },
