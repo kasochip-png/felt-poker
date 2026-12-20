@@ -2278,6 +2278,19 @@ html.in3d .dock > .me{background:var(--lx-panel)!important;border:1px solid var(
 #czMapCv{grid-column:1/-1;width:100%;height:auto;border-radius:10px;cursor:pointer;display:block}
 .czmapkey{grid-column:1/-1;display:flex;gap:6px;align-items:center;font:600 11px Inter,sans-serif;color:#cdbf9f;margin:-2px 0 4px}
 .czmapkey i{width:9px;height:9px;border-radius:50%;display:inline-block;margin-left:8px}.czmapkey i.me{background:#ffd34a;margin-left:0}.czmapkey i.fr{background:#5fe6d6}.czmapkey i.pl{background:#c9c2b0}
+
+/* ---------- poker, seated in 3D: the board reads first, your own cards live in the hand box ---------- */
+html.in3d #stage .seat.myseat .hole,html.in3d #stage .seat.myseat .pod{display:none}
+html.in3d #stage .board{transform:translate(-50%,-50%) scale(1.45);transform-origin:50% 50%}
+html.in3d #stage .board .card{box-shadow:0 6px 14px rgba(0,0,0,.45)}
+html.in3d #stage .street{opacity:.55}
+.meter .row.mystk b{color:var(--lx-gold2)}
+/* big-hand title sits up top so it never lands on the result box */
+html.in3d .cine{align-items:flex-start;padding-top:9vh}
+html.in3d .cine .cv{background:radial-gradient(ellipse at 50% 18%,rgba(0,0,0,.55) 0,transparent 60%)}
+html.in3d #stage .banner.pkwin{display:none}
+.resbox .rshand{font:600 10.5px/1 Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--lx-mute,#8a8478);margin-bottom:6px}
+.resbox h3{margin-top:0}
 /* ---------- Chess Lounge + Give Me Money Please ---------- */
 #chUI{display:none}
 #chUI.on{display:block;position:fixed;inset:0;z-index:60;pointer-events:none;font-family:Inter,system-ui,sans-serif;color:#f3ead6}
@@ -2402,7 +2415,7 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
 <body>
 <div id="app"></div>
 <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js","three/addons/":"/vendor/addons/"}}</script>
-<link rel="modulepreload" href="/casino.js?v=3250a5a10b">
+<link rel="modulepreload" href="/casino.js?v=9f75c5a72d">
 <link rel="modulepreload" href="/vendor/three.module.min.js">
 <link rel="modulepreload" href="/vendor/addons/environments/RoomEnvironment.js">
 <link rel="modulepreload" href="/vendor/addons/geometries/RoundedBoxGeometry.js">
@@ -3552,10 +3565,16 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
   };
   // where grid slot k sits (distance along the track; negative = behind the line, lateral offset in metres)
   function gridSlot(k) { var row = Math.floor(k / 2); return { s: -(8 + row * RACE.GRID_GAP + (k % 2) * 3.5), off: (k % 2 ? 1 : -1) * RACE.GRID_LANE }; }
-  // shortest time a kart could cover the stretch from checkpoint a to checkpoint b (server sanity check)
+  // shortest time a kart could cover the stretch from checkpoint a to checkpoint b (server sanity check):
+  // 78% of the flawless reference drive over that stretch, so the floors add up to about LAP_MIN
+  var CP_T = (function () {
+    var r = simDrive(1, 2, 0, 0).D, L = TR.L, out = [], k, j = 0, dt = SIM_DT;
+    for (k = 0; k <= CP_N; k++) { var target = L + TR.cps[k % CP_N] * TR.ds + (k === CP_N ? L : 0); while (j < r.length - 1 && r[j + 1] < target) j++; out.push(j * dt); }
+    return out;   // time on a flying lap from the line to checkpoint k (k = CP_N is the full lap)
+  })();
   function minSegMs(a, b) {
-    var ia = TR.cps[a % CP_N], ib = TR.cps[b % CP_N], n = (ib - ia + TR.N) % TR.N || TR.N;
-    return n * TR.ds / (KART.VTOP * (1 + KART.SLIP_BONUS) + 2) * 1000 * 0.8;
+    a %= CP_N; b %= CP_N; var ta = CP_T[a] - CP_T[0], tb = (b === 0 ? CP_T[CP_N] : CP_T[b]) - CP_T[0], d = tb - ta; if (d <= 0) d += CP_T[CP_N] - CP_T[0];
+    return d * 0.78;
   }
 
   /* ===================== WHERE AM I ON THE TRACK ===================== */
@@ -6725,11 +6744,12 @@ function pk3dCards(room){
   var C = window.FELT_CASINO; if(!C || !C.pkCards) return;
   if(!room || room.game!=='poker' || !C.inBoard || room.phase==='lobby'){ C.pkCards(null); document.documentElement.classList.remove('cards3d'); return; }
   var me = mySeat(room), N = room.seats.length, hn = room.handNumber, R = room.result, list = [], fresh = room.phase==='hand';
-  for(var c=0;c<5;c++){ var bc = room.community && room.community[c]; if(bc && (room.phase==='hand' || R)) list.push({id:'b'+hn+'-'+c, c:bc, x:-0.82+c*0.41, z:-0.08, up:true, s:1.15, deal:fresh, d:(c<3?c*130:0)}); }
+  for(var c=0;c<5;c++){ var bc = room.community && room.community[c]; if(bc && (room.phase==='hand' || R)) list.push({id:'b'+hn+'-'+c, c:bc, x:-1.0+c*0.5, z:-0.06, up:true, s:1.45, deal:fresh, d:(c<3?c*130:0)}); }
   var order = 0;
   for(var v=0; v<N; v++){
     var i = me>=0 ? (me+v)%N : v, s = room.seats[i]; if(!s) continue;
     if(!(s.cards && s.inHand && !s.folded && (room.phase==='hand' || room.phase==='between'))) continue;
+    if(i===me){ order++; continue; }   // your own two cards live big in the hand box; on the felt they read like a flop
     var a = Math.PI/2 + v*2*Math.PI/N, isMe = i===me, rx = isMe ? 0 : 2.0, rz = isMe ? 0.74 : 0.9;
     var cx = Math.cos(a)*rx, cz = Math.sin(a)*rz, tx = -Math.sin(a), tz = Math.cos(a), sp = isMe ? 0.17 : 0.12;
     var up = isMe ? !PREF.hidecards : !!s.shown || !!(R && room.phase==='between' && (R.revealed||[]).some(function(x){ return x.seat===i; }));
@@ -7489,9 +7509,8 @@ function pokerStage(room){
   if(room.phase==='hand' && !room.runout) h += '<div class="street">'+esc(room.bettingRound)+'</div>';
   if(room.phase==='hand' && room.runout) h += '<div class="street">All-in · running it out</div>';
   if(R && room.phase==='between'){
-    var w0 = R.winners[0];
-    var txt = R.winners.length>1 ? 'Split pot · '+R.winners.map(function(w){ return seatLabel(room.seats[w.seat]); }).join(' & ') : (seatLabel(room.seats[w0.seat])+' wins '+fmt(w0.amount)+(R.uncontested?'':' · '+w0.handName));
-    h += '<div class="banner">'+esc(txt)+(R.why?'<small class="why">'+esc(R.why)+'</small>':'')+'</div>';
+    var txt = pkWinText(room, R);
+    h += '<div class="banner pkwin">'+esc(txt)+(R.why?'<small class="why">'+esc(R.why)+'</small>':'')+'</div>';
   }
   // bets, dealer button, flying chips (all on the plane)
   var dPos = null;
@@ -7913,7 +7932,7 @@ function pokerDock(room){
     else if(!s.folded){
       var sc = FE.eval7(s.cards.concat(room.community||[]));
       var nm = (room.community||[]).length ? FE.handName(sc) : preflopName(s.cards);
-      h += '<div class="meter"><div class="row"><span>Your hand</span><b>'+esc(nm)+'</b></div>';
+      h += '<div class="meter"><div class="row mystk"><span>Your stack</span><b>'+fmt(s.stack)+'</b></div><div class="row"><span>Your hand</span><b>'+esc(nm)+'</b></div>';
       if(PREF.odds && room.phase==='hand'){
         var eq = myEquity(room, me);
         if(eq!=null){
@@ -7983,8 +8002,13 @@ function actionBar(room, me){
   return h;
 }
 function raiseLabel(room, Lg){ return L.raise>=Lg.maxTo ? 'All-in '+fmt(Lg.maxTo) : (Lg.isBet?'Bet ':'Raise to ')+fmt(L.raise); }
+function pkWinText(room, R){
+  var w0 = R.winners[0];
+  return R.winners.length>1 ? 'Split pot · '+R.winners.map(function(w){ return seatLabel(room.seats[w.seat]); }).join(' & ') : (seatLabel(room.seats[w0.seat])+' wins '+fmt(w0.amount)+(R.uncontested?'':' · '+w0.handName));
+}
 function resultBox(room, me){
-  var R = room.result, h = '<div class="resbox"><h3>Hand #'+room.handNumber+'</h3>';
+  // the winner line leads the box (seated 3D view hides the floating banner, which sat on top of this box)
+  var R = room.result, h = '<div class="resbox"><div class="rshand">Hand #'+room.handNumber+'</div><h3>'+esc(pkWinText(room, R))+'</h3>';
   (R.pots||[]).forEach(function(p){
     if(p.label==='Returned') return;
     h += '<div class="resrow"><span>'+esc(p.label)+' · '+fmt(p.amount)+'<br><span style="color:var(--dim);font-size:12px">'+esc(p.handName)+'</span></span><span class="plus">'+esc(p.winners.map(function(w){ return seatLabel(room.seats[w]); }).join(' & '))+'</span></div>';
@@ -9148,7 +9172,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('/casino.js?v=3250a5a10b').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('/casino.js?v=9f75c5a72d').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -9163,7 +9187,7 @@ function room3d(room){
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
     try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: !czLite(), onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=3250a5a10b').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=9f75c5a72d').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 // Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
 function room3dLive(room){
@@ -9198,7 +9222,7 @@ function hud3d(){
     var el = els[k], d = el.dataset;
     if(d.sx==null){
       var l = parseFloat(el.style.left), t = parseFloat(el.style.top), inPlane = el.parentNode.classList.contains('plane'), cl = el.classList;
-      if(isNaN(l)||isNaN(t)){ if(cl.contains('board')){ l=50; t=47; } else if(cl.contains('pot')){ l=50; t=room.game==='poker'?34:23; } else if(cl.contains('street')){ l=50; t=64; } else if(cl.contains('banner')){ l=50; t=66; } else { d.sx='x'; continue; } }
+      if(isNaN(l)||isNaN(t)){ if(cl.contains('board')){ l=50; t=47; } else if(cl.contains('pot')){ l=50; t=room.game==='poker'?63:23; } else if(cl.contains('street')){ l=50; t=room.game==='poker'?74:64; } else if(cl.contains('banner')){ l=50; t=66; } else { d.sx='x'; continue; } }
       // seat spots are laid out in table-plane %; overlay items are in stage %, so turn those into plane % first
       var sp = inPlane ? {x:l, y:t} : {x:(l-(tall?5:7))*100/(tall?90:86), y:(t-(tall?7:6))*100/(tall?84:85)};
       d.sx = sp.x; d.sy = sp.y; d.hy = inPlane ? 1.0 : 1.05; d.seat = cl.contains('seat') ? 1 : 0;
@@ -9493,7 +9517,7 @@ function czGoMenu(open){
   m.className = 'czgomenu'+(on?' on':'');
 }
 // the floor plan for the map: [x0, x1, z0, z1, name, Go-to key, color]
-var CZ_ZONES = [[-48,-24.5,-30,2,'TABLE GAMES','blackjack','#2f7f78'],[-48,-24.5,2,26,'LUCK ROOM','','#6b4f8a'],[-16,16,-22,4,'POKER · BAR','holdem','#2f6b3f'],[-6,6,5,17,'WHEEL','wheel','#8a6a22'],[-21,-9.5,24,35,'BLAST OFF','blastoff','#c0561e'],[-19.5,-9.5,7.5,21,'CHESS','chess','#7a5a3a'],[24.5,48,-30,12,'SLOTS','slots','#8a3040'],[24.5,48,12,35,'ARCADE','arcade','#2a5a8a'],[-48,-26,-39,-31,'HIGH LIMIT ↑','highlimit','#a8862e'],[26,48,-39,-31,'CHILL ROOMS ↑','chill','#3a6a6a'],[-16,16,-39,-31,'AXES · ARCHERY ↑','axe','#5a4a3a'],[-48,-24,34,46,'CARD PIT','cards','#7a1e2a'],[-13,13,49,69,'CHIP BANK','bank','#b8913a'],[-48,-24,49,77,'EXCHANGE','stocks','#2e7d5b'],[23,48,49,79,'SPORTSBOOK','sports','#2a4a8a'],[-21,21,70,89.4,'ENTRANCE','', '#3a3a3a'],[23,38.5,36,45,'SLOT HALL','', '#8a3040']];
+var CZ_ZONES = [[-48,-24.5,-30,2,'TABLE GAMES','blackjack','#2f7f78'],[-48,-24.5,2,26,'LUCK ROOM','','#6b4f8a'],[-16,16,-22,4,'POKER · BAR','holdem','#2f6b3f'],[-6,6,5,17,'WHEEL','wheel','#8a6a22'],[-21,-9.5,24,35,'BLAST OFF','blastoff','#c0561e'],[-19.5,-9.5,7.5,21,'CHESS','chess','#7a5a3a'],[24.5,48,-30,12,'SLOTS','slots','#8a3040'],[24.5,48,12,35,'ARCADE','arcade','#2a5a8a'],[-48,-26,-39,-31,'HIGH LIMIT ↑','highlimit','#a8862e'],[26,48,-39,-31,'CHILL ROOMS ↑','chill','#3a6a6a'],[-16,16,-39,-31,'AXES · ARCHERY ↑','axe','#5a4a3a'],[-48,-24,34,46,'CARD PIT','cards','#7a1e2a'],[-48,-39,20,28,'HIGH ROLLER ↑','highlimit','#c9a23a'],[-13,13,49,69,'CHIP BANK','bank','#b8913a'],[-48,-24,49,77,'EXCHANGE','stocks','#2e7d5b'],[23,48,49,79,'SPORTSBOOK','sports','#2a4a8a'],[-21,21,70,89.4,'ENTRANCE','', '#3a3a3a'],[23,38.5,36,45,'SLOT HALL','', '#8a3040']];
 function czMapDraw(){
   var cv = $('czMapCv'), C = window.FELT_CASINO; if(!cv || !C){ clearInterval(CZ.mapT); return; }
   var g = cv.getContext('2d'), W = cv.width, H = cv.height, X = function(x){ return (x+48)/96*W; }, Z = function(z){ return (z+40)/129.4*H; };
@@ -9567,7 +9591,8 @@ function czPick(ud){
   if(ud.kind==='classic'){ czClassic(); return; }
   if(ud.kind==='door'){ joinRoom(ud.code); return; }
   if(ud.kind==='private'){ L.view='host'; L.createGame = L.createGame||'poker'; FORM.listed=false; renderLanding(); return; }
-  if(ud.kind==='kart'){ CZ.sheet=null; czHint(); ktOpen(); return; }   // the Speedway doors (src/kart-ui.js)
+  if(ud.kind==='kart'){ CZ.sheet=null; czHint(); ktOpen(); return; }
+  if(ud.kind==='hrlift'){ CZ.sheet=null; czHint(); if(C && C.goHome) C.goHome(); setTimeout(function(){ czGoTo('highlimit'); }, 60); return; }   // the High Roller lift: straight up to the High Limit salon   // the Speedway doors (src/kart-ui.js)
   if(ud.kind==='leaders'){ CZ.sheet=null; CP.modal='leaders'; CP.leaders=null; cRenderModal(); czHint(); cCall('comp.leaders').then(function(r){ CP.leaders=r.leaders||[]; cRenderModal(); czLeadScreen(CP.leaders); }).catch(function(){ CP.leaders=[]; cRenderModal(); }); return; }
   if(!CP.me){ CZ.sheet='auth'; CP.err=''; czRender(); return; }
   if(ud.kind==='invite'){ CP.modal='invite'; CP.err=''; cRenderModal(); czHint(); return; }
@@ -12182,7 +12207,7 @@ function mkSbBet(){
 var MKR_PICK = { home: 1, away: 1, draw: 1, sh: 1, sa: 1, over: 1, under: 1 };
 function mkSbHTML(){
   var R = MK.sbr, real = MK.sbt !== 'quick';
-  var h = '<div class="mksbt"><button class="'+(real?'on':'')+'" data-mk="sbt" data-v="real">🏟️ Real games</button><button class="'+(!real?'on':'')+'" data-mk="sbt" data-v="quick">⚡ FELT League · every 3 min</button></div>';
+  var h = '<div class="mksbt"><button class="'+(real?'on':'')+'" data-mk="sbt" data-v="real">🏟️ Real games</button><button class="'+(!real?'on':'')+'" data-mk="sbt" data-v="quick">⚡ FELT League · every 3 min</button>'+(NG_NAMES.race?'<button data-mk="sbt" data-v="race">🏇 Horse races</button>':'')+'</div>';
   return h + (real ? mkRealHTML() : mkSbQuickHTML());
 }
 function mkTime(t){ var d = new Date(t), now = new Date(), tm = d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}); if(d.toDateString()===now.toDateString()) return 'Today '+tm; var tmr = new Date(now.getTime()+864e5); if(d.toDateString()===tmr.toDateString()) return 'Tomorrow '+tm; return d.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'})+' '+tm; }
@@ -12252,7 +12277,7 @@ document.addEventListener('click', function(e){
   else if(k==='pick'){ MK.pick = { g: +t.getAttribute('data-g'), p: v }; sound('chip'); ngR(); }
   else if(k==='sq'){ MK.stake = v; ngR(); }
   else if(k==='bet') mkSbBet();
-  else if(k==='sbt'){ MK.sbt = v; ngR(); }
+  else if(k==='sbt'){ if(v==='race'){ CP.modal = null; __felt.pick({ kind: 'ng', game: 'race' }); return; } MK.sbt = v; ngR(); }
   else if(k==='lg'){ MK.lg = v; ngR(); }
   else if(k==='rpick'){ MK.rp = { ev: t.getAttribute('data-g'), p: v }; sound('chip'); ngR(); }
   else if(k==='rbet') mkRealBet();

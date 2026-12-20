@@ -307,16 +307,7 @@ function sportsRoom5(o) {
     const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 0.42), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel('WINDOW ' + (i + 1), '#5fb0ff', 512, 128) })); F.put(sg, tl + 0.2, 2.6, lz, Math.PI / 2);
     const glass = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.0), new THREE.MeshPhysicalMaterial({ color: 0xbfe0ff, transparent: true, opacity: 0.15, roughness: 0.05 })); F.put(glass, tl + 0.35, 1.75, lz, Math.PI / 2); }
   // odds towers on the right wall: the FELT League board again, tall
-  { const tw = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.1), side); F.put(tw, w / 2 - 0.3, 3.4, -3, -Math.PI / 2); }
-  // the Race Book corner (front right): the live race on the wall and three race terminals facing it
-  if (typeof rbScreen === 'function' && typeof rbTerminal === 'function') {
-    const rz = d / 2 - 5.2, RWd = 7.2, RH = RWd * 400 / 960, rx = w / 2 - 0.3;
-    const rs = new THREE.Mesh(new THREE.PlaneGeometry(RWd, RH), rbScreen()); F.put(rs, rx, 1.4 + RH / 2, rz, -Math.PI / 2);
-    const rf = new THREE.Mesh(new THREE.BoxGeometry(0.16, RH + 0.3, RWd + 0.3), mrrMat(0x0d2a17, 0.4, 0.4)); F.put(rf, rx + 0.12, 1.4 + RH / 2, rz);
-    const rt = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 0.55), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel('RACE BOOK', '#3ddc84', 768, 124, 'FELT DOWNS · LIVE HORSE RACES') })); F.put(rt, rx - 0.02, 1.4 + RH + 0.55, rz, -Math.PI / 2);
-    const turf = new THREE.Mesh(new THREE.PlaneGeometry(4.2, RWd), new THREE.MeshStandardMaterial({ color: 0x1f5a2c, roughness: 0.95 })); turf.rotation.x = -Math.PI / 2; F.put(turf, rx - 2.4, 0.02, rz);
-    for (const dz of [-2.0, 0, 2.0]) { const p = F.W(rx - 2.2, rz + dz); rbTerminal({ game: 'race', x: p.x, z: p.z, ry: (o.ry || 0) - Math.PI / 2 }); }
-  }
+  for (const lz of [-2, 4]) { const tw = new THREE.Mesh(new THREE.PlaneGeometry(4.2, 2.1), side); F.put(tw, w / 2 - 0.3, 3.4, lz, -Math.PI / 2); }
   for (const s of [-1, 1]) F.station('sports', s * 4.2, d / 2 - 1.6, 0, 'BET SPORTS', '#5fb0ff');
   // a long bar rail behind the top row
   const rail = new THREE.Mesh(new RoundedBoxGeometry(RW - 2, 0.08, 0.5, 2, 0.03), mats.wood); F.put(rail, 1.5, rows * 0.42 + 1.05, -d / 2 + 9 + rows * 2.1 - 0.6);

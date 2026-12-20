@@ -582,7 +582,8 @@ function conservatory5() {
       inst('cvF' + c, () => new THREE.SphereGeometry(0.075, 8, 6), new THREE.MeshStandardMaterial({ color: flowers[c], roughness: 0.55 }), M4(fx, 0.94 + Math.random() * 0.04, fz), { noShadow: true }); }
     solids.push({ x, z, rx: w / 2 + 0.05, rz: d / 2 + 0.05 });
   };
-  bedAt(-46.5, 20, 2.2, 22, 0); bedAt(-36, 34.6, 22, 1.6, 1); bedAt(-36, 8, 22, 1.4, 2);
+  // the long beds stop 3 m off the left wall so the aisle along it stays open; the wall bed stops short of the High Roller doors
+  bedAt(-46.5, 13, 2.2, 8, 0); bedAt(-35, 34.6, 20, 1.6, 1); bedAt(-34, 8, 18, 1.4, 2);
   // poinsettia urns along the racetrack side, with gaps to walk in
   for (const z of [9.5, 16, 26, 32.5]) { inst('cvUrn', () => new THREE.CylinderGeometry(0.75, 0.55, 1.1, 24), pot, M4(-24.8, 0.55, z)); poinsettia5(-24.8, 1.05, z, z); solids.push({ x: -24.8, z, rx: 0.8, rz: 0.8 }); }
   // lantern posts
@@ -809,7 +810,7 @@ function build5() {
   waterWall(); pokerRoom5(); bar5(BAR5.x, BAR5.z); conservatory5(); darts5(); lounge5(); mezz5(); highLimit5(); chillRooms5(); range5('axe'); range5('archery'); overlook5(); decor5(); promenade5(); signs5(); parkour5(); pitBoss5(); turfWall5(); track5(); vipOverlook5();;
   cashier(36, 31.5); inviteKiosk(8.5, 30); boutique(SHOP_X, 15.5);
   pitPodium(0, -21.2);
-  if (XMAS5_ON) xmasDecor5(); zones5(); gardens5(); grandHall5(); cardPit5();
+  if (XMAS5_ON) xmasDecor5(); zones5(); gardens5(); grandHall5(); cardPit5(); if (FRONT_Z > 80) hrEntrance5();
   // jumbo5(0, -18.5);   // 5.35: retired; it competed with the Blast Off board straight ahead of the doors
   if (typeof ngFloor5 === 'function') ngFloor5();   // new games corners (src/games3d.js)
   if (typeof chessLounge5 === 'function') chessLounge5();
@@ -2337,34 +2338,143 @@ function grandHall5() {
     ib('\u25C0  TRADING EXCHANGE', -10.5, 74, 7); ib('SPORTSBOOK  \u25B6', 10.5, 74, 6); ib('\u25B2  CASINO FLOOR', -18, 60, 6, Math.PI / 2 * 0); ib('\u25B2  CASINO FLOOR', 17.5, 60, 6);
   } catch (e) { console.warn('promenade', e); }
 }
-// the Card Pit (the big update): the seven quick dealer games, each on its own half-moon table, in two facing rows
-// under one sign, front left of the casino floor. Click a table to play it.
-const CARDPIT5 = { x0: -45, x1: -27, z: 40.4, gap: 6.2, games: [['war', '#7a1e2a', 'CASINO WAR'], ['reddog', '#8a2a1a', 'RED DOG'], ['tcp', '#1e4f7a', 'THREE CARD POKER'], ['lir', '#2a6a3a', 'LET IT RIDE'], ['uth', '#14553f', 'ULTIMATE HOLD\u2019EM'], ['paigow', '#5a2a6a', 'PAI GOW POKER'], ['pulltab', '#8a6a1a', 'PULL TABS']] };
+// ---------- the High Roller entrance: a one-of-one private lift on the left wall, between the Luck Room and the Card Pit ----------
+// Gold doors under a lit crown sign, two giant gold chip-stack columns, and a red carpet with velvet ropes. Stepping in
+// takes you straight up to the High Limit salon.
+const HR5 = { x: -47.72, z: 24 };   // between the wall columns at z 18 and 30
+function hrEntrance5() {
+  try {
+    const { brass } = mat5(), g = doorway(scene, HR5.x, HR5.z, { kind: 'hrlift', label: 'High Roller lift', stand: [2.9, 0] }, 'HIGH ROLLER', 'Private lift · High Limit salon', '#ffd66b', 'classic');
+    g.rotation.y = Math.PI / 2;
+    const L = (lx, y, lz) => new THREE.Vector3(HR5.x + lz, y, HR5.z - lx);   // door-local -> world
+    const gold = new THREE.MeshStandardMaterial({ color: 0xf2c55a, metalness: 1, roughness: 0.2, emissive: 0x3a2600, emissiveIntensity: 0.45 });
+    // black lacquer doors with gold edges instead of the green ones
+    g.traverse(o => { if (o.isMesh && o.material && o.material.color && o.material.color.getHex() === 0x0f6b3a) o.material = new THREE.MeshPhysicalMaterial({ color: 0x0b0a09, roughness: 0.25, clearcoat: 1 }); });
+    // a tall gilded surround and the crown sign
+    const sur = new THREE.Mesh(new THREE.BoxGeometry(0.3, 6.6, 5.2), new THREE.MeshPhysicalMaterial({ color: 0x14100c, roughness: 0.3, clearcoat: 0.8 })); sur.position.copy(L(0, 3.3, -0.12)); add(sur);
+    for (const sd of [-1, 1]) { const pil = new THREE.Mesh(new THREE.BoxGeometry(0.36, 6.6, 0.36), gold); pil.position.copy(L(sd * 2.45, 3.3, 0.05)); add(pil); }
+    const lint = new THREE.Mesh(new THREE.BoxGeometry(0.4, 0.34, 5.3), gold); lint.position.copy(L(0, 6.7, 0.05)); add(lint);
+    const crown = new THREE.Group(); crown.position.copy(L(0, 7.35, 0.2)); crown.rotation.y = Math.PI / 2; add(crown);
+    const band = new THREE.Mesh(new THREE.CylinderGeometry(0.62, 0.62, 0.34, 28, 1, true), gold); crown.add(band);
+    for (let k = 0; k < 7; k++) { const a = k / 7 * Math.PI * 2, pt = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.48, 8), gold); pt.position.set(Math.cos(a) * 0.6, 0.38, Math.sin(a) * 0.6); crown.add(pt);
+      const gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.075), new THREE.MeshBasicMaterial({ color: k % 2 ? 0xff3a4a : 0x4ab0ff, toneMapped: false })); gem.position.set(Math.cos(a) * 0.64, 0, Math.sin(a) * 0.64); crown.add(gem); }
+    anim.push(t => { crown.rotation.y = Math.PI / 2 + t * 0.0004; });
+    // two giant gold chip-stack columns
+    const edge = canvasTex(256, 64, (x, w, h) => { x.fillStyle = '#d9a73a'; x.fillRect(0, 0, w, h); x.fillStyle = '#fff6dc'; for (let i = 0; i < 8; i++) x.fillRect(i * 32 + 8, 10, 14, h - 20); x.fillStyle = '#7a5410'; x.fillRect(0, 0, w, 4); x.fillRect(0, h - 4, w, 4); });
+    edge.wrapS = edge.wrapT = THREE.RepeatWrapping; edge.repeat.set(3, 12);
+    const face = canvasTex(256, 256, (x, w) => { x.fillStyle = '#d9a73a'; x.beginPath(); x.arc(128, 128, 128, 0, 7); x.fill(); x.fillStyle = '#fff6dc'; for (let k = 0; k < 8; k++) { x.save(); x.translate(128, 128); x.rotate(k * Math.PI / 4); x.fillRect(-14, -128, 28, 34); x.restore(); }
+      x.fillStyle = '#1a1206'; x.beginPath(); x.arc(128, 128, 72, 0, 7); x.fill(); x.fillStyle = '#ffd66b'; x.font = '700 64px Georgia, serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('HR', 128, 132); });
+    const colM = [new THREE.MeshStandardMaterial({ map: edge, metalness: 0.75, roughness: 0.3, emissive: 0x2a1a00, emissiveIntensity: 0.4 }), new THREE.MeshStandardMaterial({ map: face, metalness: 0.6, roughness: 0.3 }), new THREE.MeshStandardMaterial({ color: 0x8a6420 })];
+    for (const sd of [-1, 1]) { const w = L(sd * 3.7, 0, 1.0);
+      const col = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.82, 4.6, 40), colM); col.position.set(w.x, 2.3, w.z); col.rotation.y = sd; add(col); shadowy(col);
+      const top = new THREE.Mesh(new THREE.CylinderGeometry(0.8, 0.8, 0.22, 40), colM); top.position.set(w.x + 0.04, 4.72, w.z); top.rotation.set(0.05, 0.6, 0.06); add(top);
+      const base = new THREE.Mesh(new THREE.CylinderGeometry(1.05, 1.15, 0.3, 40), brass); base.position.set(w.x, 0.15, w.z); add(base);
+      solids.push({ x: w.x, z: w.z, r: 1.15 }); }
+    // the red carpet with gold borders, and velvet ropes on brass posts
+    const rug = new THREE.Mesh(new THREE.PlaneGeometry(8.2, 2.2), new THREE.MeshStandardMaterial({ roughness: 0.95, map: canvasTex(512, 160, (x, w, h) => { x.fillStyle = '#7a0c16'; x.fillRect(0, 0, w, h); x.globalAlpha = 0.12; for (let i = 0; i < 4000; i++) { x.fillStyle = i % 2 ? '#000' : '#ff6a6a'; x.fillRect(Math.random() * w, Math.random() * h, 2, 2); } x.globalAlpha = 1; x.strokeStyle = '#e9bd55'; x.lineWidth = 6; x.strokeRect(10, 10, w - 20, h - 20); x.lineWidth = 2; x.strokeRect(22, 22, w - 44, h - 44); }) }));
+    rug.rotation.x = -Math.PI / 2; rug.position.set(HR5.x + 4.4, 0.022, HR5.z); add(rug); rug.receiveShadow = true;
+    const velvet = new THREE.MeshStandardMaterial({ color: 0x9a0f1e, roughness: 0.7 });
+    for (const sd of [-1, 1]) { const pts = [];
+      for (let k = 0; k < 4; k++) { const w = L(sd * 1.25, 0, 2.6 + k * 1.9); const post = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.045, 1.0, 10), brass); post.position.set(w.x, 0.5, w.z); add(post);
+        const ball = new THREE.Mesh(new THREE.SphereGeometry(0.08, 12, 8), brass); ball.position.set(w.x, 1.04, w.z); add(ball); const ft = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.05, 16), brass); ft.position.set(w.x, 0.025, w.z); add(ft); pts.push(w); }
+      for (let k = 0; k < pts.length - 1; k++) { const a = pts[k], b = pts[k + 1], m = a.clone().add(b).multiplyScalar(0.5); const c = new THREE.QuadraticBezierCurve3(new THREE.Vector3(a.x, 0.95, a.z), new THREE.Vector3(m.x, 0.62, m.z), new THREE.Vector3(b.x, 0.95, b.z));
+        add(new THREE.Mesh(new THREE.TubeGeometry(c, 12, 0.03, 6), velvet)); } }
+  } catch (e) { console.warn('hrEntrance5', e); }
+}
+
+// the Card Pit (the big update): the seven quick dealer games in two facing rows under one sign, front left of the casino
+// floor. Six are real dealer tables (half-moon, leather rail, the game's own printed layout, a dealer, chairs, the right
+// gear: shoe, shuffler or dice cup); Pull Tabs is a lit ticket machine. Click any of them to play.
+const CARDPIT5 = { x0: -44, x1: -27, z: 40.4, gap: 6.2, R: 1.75, games: [['war', '#7a1e2a', 'CASINO WAR'], ['reddog', '#8a2a1a', 'RED DOG'], ['tcp', '#1e4f7a', 'THREE CARD POKER'], ['lir', '#2a6a3a', 'LET IT RIDE'], ['uth', '#14553f', 'ULTIMATE HOLD\u2019EM'], ['paigow', '#5a2a6a', 'PAI GOW POKER'], ['pulltab', '#8a6a1a', 'PULL TABS']] };
+// printed cloth for each game: same canvas frame as the blackjack cloth (flat dealer edge along the top, seats round the arc)
+function cpLayoutTex(key, col, title) {
+  return canvasTex(1024, 512, (g, w, h) => {
+    const c = new THREE.Color(col), gr = g.createRadialGradient(w / 2, 0, 60, w / 2, 0, w / 1.6);
+    gr.addColorStop(0, '#' + c.clone().offsetHSL(0, 0.02, 0.07).getHexString()); gr.addColorStop(1, '#' + c.clone().offsetHSL(0, 0, -0.08).getHexString());
+    g.fillStyle = gr; g.fillRect(0, 0, w, h); noise(g, w, h, 18000, 0.045);
+    const cx = w / 2, gold = 'rgba(240,210,140,';
+    const arcText = (txt, r, size, alpha) => { g.save(); g.fillStyle = gold + alpha + ')'; g.font = '700 ' + size + 'px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+      const n = txt.length, span = Math.min(Math.PI * 0.8, n * size * 0.6 / r); for (let k = 0; k < n; k++) { const a = Math.PI / 2 + span / 2 - (k + 0.5) * span / n; g.save(); g.translate(cx + Math.cos(a) * r, Math.sin(a) * r); g.rotate(a - Math.PI / 2); g.fillText(txt[k], 0, 0); g.restore(); } g.restore(); };
+    const ring = r => { g.strokeStyle = gold + '.45)'; g.lineWidth = 2; g.beginPath(); g.arc(cx, 0, r, 0, Math.PI); g.stroke(); };
+    // a betting spot: circle (or box) with its label, rotated to face the seat
+    const spot = (a, r, label, o) => { o = o || {}; const off = o.off || 0, x = cx + Math.cos(a) * r - Math.sin(a) * off, y = Math.sin(a) * r + Math.cos(a) * off, s = o.s || 30;
+      g.save(); g.translate(x, y); g.rotate(a - Math.PI / 2); g.strokeStyle = gold + '.85)'; g.lineWidth = 3;
+      if (o.box) { g.strokeRect(-s * 1.1, -s * 0.7, s * 2.2, s * 1.4); } else if (o.dia) { g.beginPath(); g.moveTo(0, -s); g.lineTo(s, 0); g.lineTo(0, s); g.lineTo(-s, 0); g.closePath(); g.stroke(); } else { g.beginPath(); g.arc(0, 0, s, 0, 7); g.stroke(); g.lineWidth = 1.2; g.beginPath(); g.arc(0, 0, s - 6, 0, 7); g.stroke(); }
+      g.fillStyle = gold + '.9)'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 ' + (label.length > 4 ? 11 : label.length > 2 ? 14 : 24) + 'px Georgia, serif'; g.fillText(label, 0, 1); g.restore(); };
+    const seats = f => { for (let i = 0; i < 5; i++) f((i + 0.5) / 5 * Math.PI); };
+    arcText(title, 170, 34, 0.9);
+    if (key === 'war') { arcText('HIGH CARD WINS  \u00B7  WIN PAYS 1 TO 1', 228, 17, 0.6); ring(262); arcText('ON A TIE: GO TO WAR OR SURRENDER HALF', 292, 16, 0.55); seats(a => spot(a, 410, 'BET', { s: 36 })); }
+    if (key === 'reddog') { arcText('SPREAD 1 PAYS 5  \u00B7  2 PAYS 4  \u00B7  3 PAYS 2  \u00B7  4 OR MORE PAYS 1', 228, 15, 0.6); ring(262); arcText('RAISE UP TO YOUR BET BEFORE THE THIRD CARD', 292, 15, 0.55); seats(a => { spot(a, 430, 'BET', { s: 32 }); spot(a, 345, 'RAISE', { s: 26 }); }); }
+    if (key === 'tcp') { arcText('DEALER QUALIFIES WITH QUEEN HIGH', 226, 17, 0.6); ring(258); arcText('PAIR PLUS: PAIR 1 \u00B7 FLUSH 4 \u00B7 STRAIGHT 6 \u00B7 TRIPS 30 \u00B7 STR FLUSH 40', 288, 13, 0.55); seats(a => { spot(a, 448, 'PAIR+', { s: 27, dia: true }); spot(a, 380, 'ANTE', { s: 27 }); spot(a, 318, 'PLAY', { s: 24, box: true }); }); }
+    if (key === 'lir') { arcText('TENS OR BETTER 1 \u00B7 TWO PAIR 2 \u00B7 TRIPS 3 \u00B7 STRAIGHT 5 \u00B7 FLUSH 8', 226, 14, 0.6); ring(256); arcText('FULL HOUSE 11 \u00B7 QUADS 50 \u00B7 STRAIGHT FLUSH 200 \u00B7 ROYAL 1000', 284, 13, 0.55); seats(a => { spot(a, 450, '$', { s: 26 }); spot(a, 388, '2', { s: 24 }); spot(a, 328, '1', { s: 22 }); }); }
+    if (key === 'uth') { arcText('DEALER OPENS WITH A PAIR OR BETTER', 226, 17, 0.6); ring(258); arcText('BLIND PAYS ON A STRAIGHT OR BETTER \u00B7 TRIPS PAYS ON TRIPS OR BETTER', 288, 13, 0.55); seats(a => { spot(a, 452, 'TRIPS', { s: 24 }); spot(a, 388, 'ANTE', { s: 23, off: -27 }); spot(a, 388, 'BLIND', { s: 23, off: 27 }); spot(a, 322, 'PLAY', { s: 22, box: true }); }); }
+    if (key === 'paigow') { arcText('HIGH HAND MUST OUTRANK LOW HAND', 226, 17, 0.6); ring(258); arcText('WIN BOTH HANDS TO WIN \u00B7 5% COMMISSION \u00B7 COPIES GO TO THE DEALER', 288, 13, 0.55);
+      seats(a => { spot(a, 440, 'BET', { s: 30 }); spot(a, 360, 'HIGH', { s: 20, box: true, off: -24 }); spot(a, 360, 'LOW', { s: 14, box: true, off: 22 }); });
+      g.strokeStyle = gold + '.7)'; g.lineWidth = 3; g.beginPath(); g.arc(cx, 70, 38, 0, 7); g.stroke(); g.fillStyle = gold + '.8)'; g.font = '700 16px Georgia'; g.textAlign = 'center'; g.fillText('\u2666  7 CARDS  \u2666', cx, 76); }
+  });
+}
+function cpDealerTable(g, key, col, title) {
+  const P = g.userData.P, R0 = CARDPIT5.R, wood = M.wood, dark = M.dark;
+  const s = new THREE.Shape(); s.absarc(0, 0, R0, 0, Math.PI, false); s.lineTo(R0, 0);
+  const fm = M.felt.clone(); fm.color = new THREE.Color(0xffffff); fm.map = cpLayoutTex(key, col, title);
+  const top = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 3, curveSegments: 40 }), fm); fitUV(top.geometry, R0, -R0, R0, 0); top.rotation.x = -Math.PI / 2; top.position.y = 0.92; top.rotation.z = Math.PI; g.add(top);
+  const arc = []; for (let i = 0; i <= 60; i++) { const a = i / 60 * Math.PI; arc.push(new THREE.Vector3(Math.cos(a) * (R0 + 0.1), 0, Math.sin(a) * (R0 + 0.1))); }
+  const rail = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(arc), 90, 0.14, 12, false), M.leather); rail.position.y = 1.07; g.add(rail);
+  const body = new THREE.Mesh(new RoundedBoxGeometry(2 * R0 + 0.26, 0.75, 1.0, 4, 0.08), wood); body.position.set(0, 0.42, 0.3); g.add(body);
+  { const pts = []; for (let i = 0; i <= 60; i++) { const a = i / 60 * Math.PI; pts.push(new THREE.Vector3(Math.cos(a) * (R0 - 0.07), 0, Math.sin(a) * (R0 - 0.07))); } trimAlong(g, pts, false, [], 1.02); }
+  // dealer side: chip rack, then the game's own gear
+  const tray = new THREE.Mesh(new RoundedBoxGeometry(1.1, 0.08, 0.34, 3, 0.03), dark); tray.position.set(0, 1.0, -0.13); g.add(tray);
+  for (let k = 0; k < 5; k++) chipStack(P, -0.44 + k * 0.22, -0.13, 6 + (k % 3), k, 1.0);
+  if (key === 'war' || key === 'reddog') { const shoe = new THREE.Mesh(new RoundedBoxGeometry(0.34, 0.2, 0.5, 3, 0.04), dark); shoe.position.set(R0 - 0.45, 1.07, 0.05); shoe.rotation.y = -0.3; g.add(shoe);
+    const disc = new THREE.Mesh(new RoundedBoxGeometry(0.26, 0.16, 0.36, 2, 0.03), new THREE.MeshPhysicalMaterial({ color: 0x9fb7c9, roughness: 0.05, transparent: true, opacity: 0.35 })); disc.position.set(-R0 + 0.45, 1.05, 0.05); g.add(disc); }
+  if (key === 'tcp' || key === 'uth' || key === 'lir') { const sh = new THREE.Mesh(new RoundedBoxGeometry(0.42, 0.34, 0.42, 3, 0.04), dark); sh.position.set(R0 - 0.5, 0.88, -0.25); g.add(sh);
+    const led = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.05), new THREE.MeshBasicMaterial({ color: 0x3ddc84, toneMapped: false })); led.position.set(R0 - 0.5, 1.0, -0.035); g.add(led); }
+  if (key === 'paigow') { const cup = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.09, 0.16, 20), M.metal); cup.position.set(R0 - 0.55, 1.05, 0.1); g.add(cup);
+    for (let d = 0; d < 3; d++) { const die = new THREE.Mesh(new RoundedBoxGeometry(0.06, 0.06, 0.06, 2, 0.01), M.white || new THREE.MeshStandardMaterial({ color: 0xf2f2f2 })); die.position.set(R0 - 0.85 + d * 0.08, 1.0, 0.2 + (d % 2) * 0.05); die.rotation.y = d; g.add(die); } }
+  if (key === 'lir') for (let i = 0; i < 2; i++) card(g, -0.12 + i * 0.24, 0.42, 0, false, 0.98);
+  if (key === 'uth') for (let i = 0; i < 5; i++) card(g, -0.44 + i * 0.22, 0.5, 0, false, 0.98);
+  // seats: five, with a pair of face-down cards at each
+  g.userData.seats = []; g.userData.dealer = [0, -0.7];
+  for (let i = 0; i < 5; i++) { const a = (i + 0.5) / 5 * Math.PI, cx = Math.cos(a) * (R0 + 0.8), cz = Math.sin(a) * (R0 + 0.8); chair(P, cx, cz, Math.atan2(cx, cz) + Math.PI); g.userData.seats.push([cx, cz]);
+    if (i % 2 === 0) { card(g, Math.cos(a) * 1.0 - 0.06, Math.sin(a) * 0.95, a, false, 0.98); card(g, Math.cos(a) * 1.0 + 0.06, Math.sin(a) * 0.95 + 0.03, a + 0.12, false, 0.985); } }
+  const top2 = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.42), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel(title, '#f3d58a', 512, 112) })); top2.position.set(0, 2.7, -0.95); g.add(top2);
+  const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 8), M.metal); pole.position.set(0, 1.7, -1.0); g.add(pole);
+  hoverRing(g, R0 + 0.85, R0 + 0.85); decal(M.contact, g.position.x, g.position.z, 5, 4);
+}
+// Pull Tabs: a lit ticket machine with four price bins behind glass
+function cpPullTabs(g, title) {
+  const cab = slotMaterials().cab, trim = slotMaterials().trim, Wd = 1.6, gold = '#f3d58a';
+  const part = (geo, mat, x, y, z, rx) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); if (rx) o.rotation.x = rx; g.add(o); return o; };
+  part(new RoundedBoxGeometry(Wd + 0.08, 0.16, 0.9, 3, 0.04), slotMaterials().well, 0, 0.08, -0.4);
+  part(new RoundedBoxGeometry(Wd, 2.3, 0.8, 3, 0.06), cab, 0, 1.31, -0.42);
+  const bins = ['#c0392b', '#2e86de', '#27ae60', '#8e44ad'], prices = (window.FELT_PULLTAB && window.FELT_PULLTAB.PRICES) || [10, 25, 100, 500];
+  for (let i = 0; i < 4; i++) { const x = -0.54 + i * 0.36;
+    part(new THREE.BoxGeometry(0.3, 0.5, 0.04), new THREE.MeshStandardMaterial({ color: bins[i], roughness: 0.45, emissive: new THREE.Color(bins[i]), emissiveIntensity: 0.3 }), x, 1.55, 0.0);
+    for (let k = 0; k < 4; k++) part(new THREE.BoxGeometry(0.24, 0.012, 0.1), M.white || trim, x, 1.33 + k * 0.012, 0.04);
+    part(new THREE.PlaneGeometry(0.3, 0.14), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel(String(prices[i]), gold, 160, 72) }), x, 1.92, 0.0); }
+  part(new THREE.PlaneGeometry(Wd - 0.14, 0.95), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.03, transparent: true, opacity: 0.1, depthWrite: false }), 0, 1.68, 0.02);
+  part(new THREE.BoxGeometry(Wd - 0.1, 0.03, 0.04), trim, 0, 1.18, 0.0);
+  part(new RoundedBoxGeometry(0.5, 0.06, 0.18, 2, 0.02), trim, 0, 1.0, 0.05);   // ticket slot
+  part(new THREE.PlaneGeometry(Wd - 0.06, 0.42), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel(title, gold, 512, 140, 'TEAR \u00B7 MATCH \u00B7 WIN') }), 0, 2.68, -0.01);
+  for (const sx of [-1, 1]) part(new THREE.BoxGeometry(0.03, 2.4, 0.03), glowM5(gold), sx * (Wd / 2 + 0.01), 1.3, -0.01);
+  g.userData.seats = []; hoverRing(g, 1.2, 1.0); decal(M.contact, g.position.x, g.position.z - 0.4, 2.2, 1.6);
+}
+function glowM5(c) { return new THREE.MeshBasicMaterial({ color: new THREE.Color(c), toneMapped: false }); }
 function cardPit5() {
   try {
-    const C = CARDPIT5, { brass } = mat5(), wood = M.wood || new THREE.MeshStandardMaterial({ color: 0x3a2414, roughness: 0.5 });
-    const cx = (C.x0 + C.x1) / 2;
-    // the pit rug and its brass corner posts
+    const C = CARDPIT5, cx = (C.x0 + C.x1) / 2;
+    // the pit rug
     const rug = new THREE.Mesh(new THREE.PlaneGeometry(C.x1 - C.x0 + 6, 12), new THREE.MeshStandardMaterial({ map: canvasTex(1024, 512, (g, w, h) => { g.fillStyle = '#2a0c10'; g.fillRect(0, 0, w, h); g.strokeStyle = '#d1a55c'; g.lineWidth = 10; g.strokeRect(14, 14, w - 28, h - 28); g.lineWidth = 3; g.strokeRect(34, 34, w - 68, h - 68); g.fillStyle = '#46161c'; for (let i = 0; i < 26; i++) for (let j = 0; j < 12; j++) { g.save(); g.translate(60 + i * 36, 60 + j * 36); g.rotate(Math.PI / 4); g.fillRect(-6, -6, 12, 12); g.restore(); } }), roughness: 0.95 }));
     rug.rotation.x = -Math.PI / 2; rug.position.set(cx, 0.017, C.z); add(rug);
     const n = C.games.length, rowA = Math.ceil(n / 2);
     C.games.forEach(([key, col, title], i) => {
-      const back = i >= rowA, k = back ? i - rowA : i, cnt = back ? n - rowA : rowA, span = (cnt - 1) * C.gap, x = cx - span / 2 + k * C.gap, z = C.z + (back ? -2.6 : 2.6), face = back ? -1 : 1;
-      const g = tableGroup(x, z, { kind: 'cardgame', game: key, label: title }); g.rotation.y = back ? Math.PI : 0; g.scale.setScalar(1.25); g.updateMatrixWorld(); g.userData.P = g.matrixWorld.clone(); g.userData.stand = [0, 3.3 * face];
-      const felt = new THREE.MeshStandardMaterial({ color: new THREE.Color(col), roughness: 0.85, map: canvasTex(512, 256, (c, w, h) => { c.fillStyle = col; c.fillRect(0, 0, w, h); c.strokeStyle = '#f3d58a'; c.lineWidth = 4; c.beginPath(); c.arc(w / 2, 0, h * 0.78, 0.15, Math.PI - 0.15); c.stroke(); c.fillStyle = '#f3d58a'; c.textAlign = 'center'; c.font = '700 34px Georgia, serif'; c.fillText(title, w / 2, h * 0.52); c.font = '600 18px Inter, Arial'; c.fillStyle = '#f3d58acc'; c.fillText('PAYS AS POSTED', w / 2, h * 0.68); }) });
-      const top = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.5, 0.1, 40, 1, false, -Math.PI / 2, Math.PI), felt); top.position.set(0, 0.9, -0.55); g.add(top);
-      const rail = new THREE.Mesh(new THREE.TorusGeometry(1.5, 0.09, 8, 40, Math.PI), M.leather || wood); rail.rotation.x = Math.PI / 2; rail.position.set(0, 0.97, -0.55); g.add(rail);
-      const edge = new THREE.Mesh(new THREE.BoxGeometry(3.1, 0.16, 0.14), wood); edge.position.set(0, 0.93, -0.55); g.add(edge);
-      const ped = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.42, 0.85, 20), wood); ped.position.set(0, 0.43, 0.0); g.add(ped);
-      const shoe = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.16, 0.24), new THREE.MeshStandardMaterial({ color: 0x111111, roughness: 0.3 })); shoe.position.set(0.7, 1.03, -0.35); g.add(shoe);
-      for (let c2 = 0; c2 < 3; c2++) { const card = new THREE.Mesh(new THREE.PlaneGeometry(0.16, 0.23), new THREE.MeshStandardMaterial({ color: 0xf4f1ea, roughness: 0.6 })); card.rotation.x = -Math.PI / 2; card.position.set(-0.35 + c2 * 0.35, 0.96, 0.25); g.add(card); }
-      // the dealer's podium and a small lit topper with the game's name
-      const pod = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.0, 0.5), wood); pod.position.set(0, 0.5, -1.05); g.add(pod);
-      const top2 = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.42), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel(title, '#f3d58a', 512, 112) })); top2.position.set(0, 2.25, -1.05); g.add(top2);
-      const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.1, 8), brass); pole.position.set(0, 1.5, -1.1); g.add(pole);
-      hoverRing(g, 1.7, 1.7);
-      for (const sx of [-0.9, 0, 0.9]) { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 0.08, 16), M.leather || wood); st.position.set(sx, 0.72, 0.75); g.add(st); const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.05, 0.7, 8), brass); leg.position.set(sx, 0.35, 0.75); g.add(leg); }
-      solids.push({ x, z: z - 0.2 * face, rx: 2.0, rz: 1.45 });
+      const back = i >= rowA, k = back ? i - rowA : i, cnt = back ? n - rowA : rowA, span = (cnt - 1) * C.gap, x = cx - span / 2 + k * C.gap, face = back ? -1 : 1;
+      const mach = key === 'pulltab', z = C.z + (back ? -2.6 : 2.6) + (mach ? 1.0 * face : 0);
+      const g = tableGroup(x, z, { kind: 'cardgame', game: key, label: title }); g.rotation.y = back ? Math.PI : 0; g.updateMatrixWorld(); g.userData.P = g.matrixWorld.clone();
+      if (mach) { cpPullTabs(g, title); g.userData.stand = [0, 1.3 * face]; solids.push({ x, z: z - 0.42 * face, rx: 0.9, rz: 0.5 }); }
+      else { cpDealerTable(g, key, col, title); g.userData.stand = [0, (C.R + 1.6) * face]; solids.push({ x, z: z + 0.55 * face, rx: C.R + 0.15, rz: 0.95 }); }
+      if (g.userData.dealer) { const [dx, dz] = g.userData.dealer, w = new THREE.Vector3(dx, 0, dz).applyMatrix4(g.userData.P), d = avatar({ body: 'b_tux' }, { dealer: true }); d.position.set(w.x, 0, w.z); d.rotation.y = back ? Math.PI : 0; d.scale.setScalar(1.05); add(d); }
+      shadowy(g);
     });
     // the hanging sign over the pit
     for (const sd of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.35), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel('CARD PIT', '#f3d58a', 1024, 154, 'war \u00B7 red dog \u00B7 three card \u00B7 let it ride \u00B7 ultimate \u00B7 pai gow \u00B7 pull tabs') })); m.position.set(cx, 5.2, C.z + sd * 0.03); if (sd < 0) m.rotation.y = Math.PI; add(m); }
@@ -2391,7 +2501,7 @@ function skyTerrace5() {
     const lampM = new THREE.MeshBasicMaterial({ color: 0xffe2a8, toneMapped: false });
     for (let k = 0; k <= 6; k++) for (const [x, z] of [[S.x0 + 0.4, S.z0 + k * d / 6], [S.x0 + k * w / 6, S.z0 + 0.4], [S.x0 + k * w / 6, S.z1 - 0.4]]) { inst('skyLp', () => new THREE.CylinderGeometry(0.06, 0.09, 3.4, 10), M.metal, M4(x, 1.7, z)); inst('skyLb', () => new THREE.SphereGeometry(0.22, 14, 10), lampM, M4(x, 3.5, z), { noShadow: true }); }
     // string lights from the posts to a mast in the middle of the course
-    const mastH = 22; { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, mastH, 12), brass); m.position.set(S.cx, mastH / 2, S.cz); add(m); solids.push({ x: S.cx, z: S.cz, r: 0.45 }); const top = new THREE.Mesh(new THREE.SphereGeometry(0.5, 20, 14), lampM); top.position.set(S.cx, mastH + 0.3, S.cz); add(top); }
+    const mastH = 34; { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.2, mastH, 12), brass); m.position.set(S.cx, mastH / 2, S.cz); add(m); solids.push({ x: S.cx, z: S.cz, r: 0.45 }); const top = new THREE.Mesh(new THREE.SphereGeometry(0.5, 20, 14), lampM); top.position.set(S.cx, mastH + 0.3, S.cz); add(top); }
     for (let k = 0; k < 16; k++) { const a = k / 16 * Math.PI * 2, ex = S.cx + Math.sin(a) * 14.2, ez = S.cz + Math.cos(a) * 14.2; if (ex > S.x1 - 0.5 || ex < S.x0 + 0.5 || ez < S.z0 + 0.5 || ez > S.z1 - 0.5) continue;
       for (let q = 1; q < 14; q++) { const u = q / 14, x = S.cx + (ex - S.cx) * u, z = S.cz + (ez - S.cz) * u, y = mastH - (mastH - 3.6) * u - Math.sin(u * Math.PI) * 2.2; inst('skyBulb' + (q % 3), () => new THREE.SphereGeometry(0.09, 8, 6), new THREE.MeshBasicMaterial({ color: [0xffd98a, 0xff9a6a, 0x9ad8ff][q % 3], toneMapped: false }), M4(x, y, z), { noShadow: true }); } }
     // the doorway: a brass frame inside and out, and signs

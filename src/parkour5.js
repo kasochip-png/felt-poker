@@ -13,7 +13,41 @@ let pkVy = 0, pkAir = false, pkJump = false, pkBase = 0, pkStand = null, pkLand 
 const PK_G = 21, PK_V = 7.4, PK_STEP = 0.36;   // gravity, jump speed (about 1.3 m high), how high you can step without jumping
 let PK_A0 = 2.5;   // where START sits around the launch pad (5.34: behind it on the right, clear of the doors walkway and of Money Row; 5.32 had 1.45, 5.30 had -0.42)
 
+/* The terrace course (5.x big update): a squared spiral that hugs the parapets, winds two laps inward and climbs
+   about 27 m to a summit beside the mast. Pieces are spaced along the path; each section adds a new mix. */
+function pkLayoutBig() {
+  const S = SKY5, E = -52.6, HOP = 3.4, L = [];
+  const W = [[E, S.door], [E, 30.4], [-74.6, 30.4], [-74.6, 65.6], [E, 65.6], [E, 52.2], [-57.2, 52.2], [-57.2, 35], [-70, 35], [-70, 61], [-57.2, 61], [-57.2, 55.4], [S.cx, S.cz + 3.4]];
+  L.push({ x: W[0][0], z: W[0][1], r: 1.45, top: 0.12, th: 0.12, ry: 0, kind: 'start' });
+  const pts = []; let need = HOP;
+  for (let k = 1; k < W.length; k++) {
+    const [ax, az] = W[k - 1], [bx, bz] = W[k], len = Math.hypot(bx - ax, bz - az), ux = (bx - ax) / len, uz = (bz - az) / len; let d = need;
+    while (d <= len + 1e-6) { pts.push({ x: ax + ux * d, z: az + uz * d, ux, uz }); d += HOP; }
+    need = d - len;
+  }
+  const last = W[W.length - 1]; while (pts.length && Math.hypot(pts[pts.length - 1].x - last[0], pts[pts.length - 1].z - last[1]) < HOP * 0.9) pts.pop();
+  const secs = [['card', 'card', 'beam', 'card', 'card', 'beam', 'card', 'die', 'stack'], ['die', 'disc', 'disc', 'die', 'beam', 'disc', 'die', 'card', 'disc'],
+    ['card', 'die', 'card', 'disc', 'beam', 'die', 'card', 'disc', 'die'], ['disc', 'die', 'disc', 'beam', 'card', 'die', 'disc', 'card', 'beam'], ['beam', 'die', 'card', 'disc', 'die', 'beam', 'die', 'disc', 'card']];
+  let cpn = 0, sec = -1, si = 0;
+  pts.forEach((q, k) => {
+    const i = k + 1, top = 0.12 + i * 0.44, ry = Math.atan2(-q.uz, q.ux); let kind;
+    if (i <= 5) kind = 'stack';
+    else if ((i - 6) % 10 === 0 && i < pts.length - 3) { kind = 'cp'; sec++; si = 0; }
+    else { const L2 = secs[Math.max(0, sec) % secs.length]; kind = L2[si++ % L2.length]; }
+    const base = { x: q.x, z: q.z, top, ry, kind, n: i };
+    if (kind === 'cp') L.push(Object.assign(base, { r: 1.35, th: 0.34, cpn: ++cpn }));
+    else if (kind === 'stack') L.push(Object.assign(base, { r: 1.0, th: 0.16 }));
+    else if (kind === 'card') L.push(Object.assign(base, { rx: 1.0, rz: 0.85, th: 0.16, mv: { type: 'slide', dx: q.uz, dz: -q.ux, amp: 0.6, per: 3.6, ph: i * 1.3 } }));
+    else if (kind === 'beam') L.push(Object.assign(base, { rx: 1.6, rz: 0.55, th: 0.26 }));
+    else if (kind === 'die') L.push(Object.assign(base, { rx: 0.7, rz: 0.7, ry: 0, th: 1.36, mv: { type: 'bob', amp: 0.2, per: 2.8, ph: i * 0.9 } }));
+    else L.push(Object.assign(base, { r: 1.3, th: 0.22, mv: { type: 'spin', w: (i % 2 ? 0.5 : -0.5) } }));
+  });
+  L.push({ x: last[0], z: last[1], r: 2.2, top: 0.12 + (pts.length + 1) * 0.44, th: 0.5, ry: 0, kind: 'summit' });
+  for (const p of L) { p.bx = p.x; p.bz = p.z; p.btop = p.top; p.ang = 0; }
+  return L;
+}
 function pkLayout() {
+  if (PK5.big) return pkLayoutBig();
   const L = [], cx = PK5.cx, cz = PK5.cz, at = (th, r) => [cx + Math.sin(th) * r, cz + Math.cos(th) * r], R = PK5.R || 8.6, K = R / 8.6, ST = 0.405 / K;
   if (PK5.big) PK_A0 = Math.PI / 2;   // the terrace: START faces the doorway
   // the START pad sits on the floor beside the launch pad (PK_A0)
@@ -143,7 +177,7 @@ function pkFade(t) {
     for (const o of PK5.fadeObjs) o.traverse(c => { if (c.material) [].concat(c.material).forEach(m => { if (m.userData.pkBase == null) { m.userData.pkBase = m.opacity; m.userData.pkDW = m.depthWrite; } m.transparent = true; PK5.fadeMats.add(m); }); });
     PK5.at = t; PK5.apply = -1;
   }
-  const P0 = PK5.list[0], near = Math.hypot(mePos.x - P0.x, mePos.z - P0.z) < 7.5 || (PK5.big && mePos.x < -WALL_X + 1.5), onIt = meY > 0.3 && Math.hypot(mePos.x - PK5.cx, mePos.z - PK5.cz) < (PK5.R || 8.6) + 4.5;
+  const P0 = PK5.list[0], near = Math.hypot(mePos.x - P0.x, mePos.z - P0.z) < 7.5 || (PK5.big && mePos.x < -WALL_X + 1.5), onIt = meY > 0.3 && (PK5.big ? mePos.x < -WALL_X : Math.hypot(mePos.x - PK5.cx, mePos.z - PK5.cz) < (PK5.R || 8.6) + 4.5);
   const want = (PK5.run && PK5.run.done == null) || near || onIt || PK5.force ? 1 : 0, dt = Math.min(0.1, (t - PK5.at) / 1000); PK5.at = t;
   PK5.a = want ? Math.min(1, PK5.a + dt * 1.6) : Math.max(0, PK5.a - dt * 0.9);
   if (Math.abs(PK5.a - PK5.apply) < 0.004) return; PK5.apply = PK5.a;
@@ -240,7 +274,8 @@ function parkour5() {
   const cardEdge = new THREE.MeshStandardMaterial({ color: 0xf4efe2, roughness: 0.5 });
   const back = M.cardBack ? M.cardBack.clone() : cardEdge, cabM = brass.clone();
   const faces = [['A', '♠'], ['K', '♥'], ['Q', '♦'], ['J', '♣']].map(([r, su]) => pkCardFace(r, su));
-  const chipSet = { start: ['#b3202c', 'START', 'SKY RUN'], cp1: ['#1d58b8', 'CHECKPOINT', '1'], cp2: ['#1d58b8', 'CHECKPOINT', '2'], cp3: ['#1d58b8', 'CHECKPOINT', '3'], summit: ['#c99a2e', 'SUMMIT', 'SKY RUN'] };
+  const chipSet = { start: ['#b3202c', 'START', 'SKY RUN'], cp1: ['#1d58b8', 'CHECKPOINT', '1'], cp2: ['#1d58b8', 'CHECKPOINT', '2'], summit: ['#c99a2e', 'SUMMIT', 'SKY RUN'] };
+  for (let k = 1; k <= 9; k++) chipSet['cp' + k] = ['#1d58b8', 'CHECKPOINT', String(k)];
   const chipM = {}; for (const k in chipSet) { const [c, a, b] = chipSet[k], side = pkChipSide(c); chipM[k] = [side, pkChipTop(c, a, b), side]; }
   const stackM = [['#141414'], ['#6a2aa0'], ['#11663f']].map(([c]) => { const side = pkChipSide(c), top = new THREE.MeshStandardMaterial({ color: c, roughness: 0.4 }); return [side, top, top]; });
   if (!dieMats) dieMats = dieTex();
@@ -263,7 +298,8 @@ function parkour5() {
         const fc = new THREE.Mesh(new THREE.PlaneGeometry(p.rz * 2 - 0.04, p.rx * 2 - 0.04), faces[k]); fc.rotation.set(-Math.PI / 2, 0, Math.PI / 2); fc.position.y = 0.004; body.add(fc);
         const bk = new THREE.Mesh(new THREE.PlaneGeometry(p.rx * 2 - 0.04, p.rz * 2 - 0.04), back); bk.rotation.x = Math.PI / 2; bk.position.y = -p.th - 0.004; body.add(bk);
         const gl = new THREE.Mesh(new THREE.BoxGeometry(p.rx * 2 + 0.04, 0.025, p.rz * 2 + 0.04), edgeM); gl.position.y = -p.th + 0.01; body.add(gl);
-        cables(g, p.rx * 0.82, CH - p.top, p.ry);
+        if (PK5.big) { const len = p.top - p.th, pl = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, len, 10), brass); pl.position.y = -p.th - len / 2; g.add(pl); }
+        else cables(g, p.rx * 0.82, CH - p.top, p.ry);
       } else if (p.kind === 'die') {   // a floating die, a ring of light under it
         const d = new THREE.Mesh(new RoundedBoxGeometry(p.rx * 2, p.th, p.rz * 2, 3, 0.12), dieM); d.position.y = -p.th / 2; d.rotation.y = p.ry; d.castShadow = !lite; g.add(d);
         const ring = new THREE.Mesh(new THREE.TorusGeometry(0.75, 0.035, 6, 48), glowRing); ring.rotation.x = Math.PI / 2; ring.position.y = -p.th - 0.35; g.add(ring);
@@ -300,6 +336,10 @@ function parkour5() {
     if (bot < 3.2) {
       const n = Math.max(1, Math.round(bot / 0.16)), h = bot / n, R0 = (p.r || Math.min(p.rx, p.rz)) * (p.kind === 'stack' ? 0.97 : 0.75), cm = (p.n || 0) % 3;
       for (let k = 0; k < n; k++) inst('pk5stack' + ((k + cm) % 3), () => new THREE.CylinderGeometry(1, 1, 1, 32), stackM[(k + cm) % 3], M4(p.x + (rr() - 0.5) * 0.07, h * (k + 0.5), p.z + (rr() - 0.5) * 0.07, 0, rr() * 6.28, 0, R0, h * 0.96, R0));
+    } else if (PK5.big) {   // open air: a slim brass pole down to a little plinth
+      inst('pk5pole', () => new THREE.CylinderGeometry(0.07, 0.09, 1, 10), brass, M4(p.x, bot / 2, p.z, 0, 0, 0, p.kind === 'summit' ? 3 : 1, bot, p.kind === 'summit' ? 3 : 1));
+      inst('pk5poleb', () => new THREE.CylinderGeometry(0.3, 0.36, 0.14, 20), colM0, M4(p.x, 0.07, p.z));
+      solids.push({ x: p.x, z: p.z, r: p.kind === 'summit' ? 0.4 : 0.3, pk: true });
     } else {
       const c = Math.cos(p.ry || 0), s2 = Math.sin(p.ry || 0), w = (p.r || p.rx) * 0.82, len = CH - p.top;
       for (const sd of [-1, 1]) { const ox = c * w * sd, oz = -s2 * w * sd;

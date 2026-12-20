@@ -726,11 +726,12 @@ function pk3dCards(room){
   var C = window.FELT_CASINO; if(!C || !C.pkCards) return;
   if(!room || room.game!=='poker' || !C.inBoard || room.phase==='lobby'){ C.pkCards(null); document.documentElement.classList.remove('cards3d'); return; }
   var me = mySeat(room), N = room.seats.length, hn = room.handNumber, R = room.result, list = [], fresh = room.phase==='hand';
-  for(var c=0;c<5;c++){ var bc = room.community && room.community[c]; if(bc && (room.phase==='hand' || R)) list.push({id:'b'+hn+'-'+c, c:bc, x:-0.82+c*0.41, z:-0.08, up:true, s:1.15, deal:fresh, d:(c<3?c*130:0)}); }
+  for(var c=0;c<5;c++){ var bc = room.community && room.community[c]; if(bc && (room.phase==='hand' || R)) list.push({id:'b'+hn+'-'+c, c:bc, x:-1.0+c*0.5, z:-0.06, up:true, s:1.45, deal:fresh, d:(c<3?c*130:0)}); }
   var order = 0;
   for(var v=0; v<N; v++){
     var i = me>=0 ? (me+v)%N : v, s = room.seats[i]; if(!s) continue;
     if(!(s.cards && s.inHand && !s.folded && (room.phase==='hand' || room.phase==='between'))) continue;
+    if(i===me){ order++; continue; }   // your own two cards live big in the hand box; on the felt they read like a flop
     var a = Math.PI/2 + v*2*Math.PI/N, isMe = i===me, rx = isMe ? 0 : 2.0, rz = isMe ? 0.74 : 0.9;
     var cx = Math.cos(a)*rx, cz = Math.sin(a)*rz, tx = -Math.sin(a), tz = Math.cos(a), sp = isMe ? 0.17 : 0.12;
     var up = isMe ? !PREF.hidecards : !!s.shown || !!(R && room.phase==='between' && (R.revealed||[]).some(function(x){ return x.seat===i; }));
@@ -1490,9 +1491,8 @@ function pokerStage(room){
   if(room.phase==='hand' && !room.runout) h += '<div class="street">'+esc(room.bettingRound)+'</div>';
   if(room.phase==='hand' && room.runout) h += '<div class="street">All-in · running it out</div>';
   if(R && room.phase==='between'){
-    var w0 = R.winners[0];
-    var txt = R.winners.length>1 ? 'Split pot · '+R.winners.map(function(w){ return seatLabel(room.seats[w.seat]); }).join(' & ') : (seatLabel(room.seats[w0.seat])+' wins '+fmt(w0.amount)+(R.uncontested?'':' · '+w0.handName));
-    h += '<div class="banner">'+esc(txt)+(R.why?'<small class="why">'+esc(R.why)+'</small>':'')+'</div>';
+    var txt = pkWinText(room, R);
+    h += '<div class="banner pkwin">'+esc(txt)+(R.why?'<small class="why">'+esc(R.why)+'</small>':'')+'</div>';
   }
   // bets, dealer button, flying chips (all on the plane)
   var dPos = null;
@@ -1914,7 +1914,7 @@ function pokerDock(room){
     else if(!s.folded){
       var sc = FE.eval7(s.cards.concat(room.community||[]));
       var nm = (room.community||[]).length ? FE.handName(sc) : preflopName(s.cards);
-      h += '<div class="meter"><div class="row"><span>Your hand</span><b>'+esc(nm)+'</b></div>';
+      h += '<div class="meter"><div class="row mystk"><span>Your stack</span><b>'+fmt(s.stack)+'</b></div><div class="row"><span>Your hand</span><b>'+esc(nm)+'</b></div>';
       if(PREF.odds && room.phase==='hand'){
         var eq = myEquity(room, me);
         if(eq!=null){
@@ -1984,8 +1984,13 @@ function actionBar(room, me){
   return h;
 }
 function raiseLabel(room, Lg){ return L.raise>=Lg.maxTo ? 'All-in '+fmt(Lg.maxTo) : (Lg.isBet?'Bet ':'Raise to ')+fmt(L.raise); }
+function pkWinText(room, R){
+  var w0 = R.winners[0];
+  return R.winners.length>1 ? 'Split pot · '+R.winners.map(function(w){ return seatLabel(room.seats[w.seat]); }).join(' & ') : (seatLabel(room.seats[w0.seat])+' wins '+fmt(w0.amount)+(R.uncontested?'':' · '+w0.handName));
+}
 function resultBox(room, me){
-  var R = room.result, h = '<div class="resbox"><h3>Hand #'+room.handNumber+'</h3>';
+  // the winner line leads the box (seated 3D view hides the floating banner, which sat on top of this box)
+  var R = room.result, h = '<div class="resbox"><div class="rshand">Hand #'+room.handNumber+'</div><h3>'+esc(pkWinText(room, R))+'</h3>';
   (R.pots||[]).forEach(function(p){
     if(p.label==='Returned') return;
     h += '<div class="resrow"><span>'+esc(p.label)+' · '+fmt(p.amount)+'<br><span style="color:var(--dim);font-size:12px">'+esc(p.handName)+'</span></span><span class="plus">'+esc(p.winners.map(function(w){ return seatLabel(room.seats[w]); }).join(' & '))+'</span></div>';

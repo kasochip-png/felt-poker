@@ -62,7 +62,7 @@ module.exports = function markets({ io, store, withP, addXP, jackpot }) {
         }
         if (!EX.ord[pid] || !EX.ord[pid].length) delete EX.ord[pid];
         await store.stat(pid, { stocks, ordEsc: ordEsc(EX.ord[pid]), held: heldOf(Object.assign({}, st, { stocks, ordEsc: ordEsc(EX.ord[pid]) })) });
-        EX.ordDirty = true;
+        await saveOrders();   // save right away: a restart must never bring a filled order (and its escrow) back
         io.to('p:' + pid).emit('st.filled', { msgs, bank, me: portfolio({ stocks }), orders: EX.ord[pid] || [] });
       }).catch(e => console.error('order fill', e.message));
     }
@@ -87,6 +87,12 @@ module.exports = function markets({ io, store, withP, addXP, jackpot }) {
     if (EX.ordDirty) { EX.ordDirty = false; store.kvSet('storders', EX.ord).catch(e => console.error('orders save', e.message)); }
   }, 120e3).unref();
   async function saveOrders() { EX.ordDirty = false; if (store.kvSet) await store.kvSet('storders', EX.ord).catch(e => console.error('orders save', e.message)); }
+  // on deploy/shutdown: wait for a fill in progress, then save the orders (and the market) one last time
+  (global.feltStop = global.feltStop || []).push(async () => {
+    for (let i = 0; i < 50 && filling; i++) await new Promise(r => setTimeout(r, 100));
+    await saveOrders();
+    if (store.kvSet) { const S = EX.S; await store.kvSet('stocks2', { P: S.P, open: S.open, hist: S.hist, news: S.news, hm: S.hm, hs: S.hs, ho: S.ho, c1: S.c1, c15: S.c15, earn: S.earn, idx0: S.idx0, day: S.day }).catch(e => console.error('stocks save', e.message)); }
+  });
   function portfolio(st) {
     const out = {}; let value = 0, cost = 0;
     for (const k in (st.stocks || {})) { const h = st.stocks[k]; if (!h || !(h.n > 0) || !EX.S.P[k]) continue; const val = M.sellBack(EX.S.P[k], h.n); out[k] = { n: h.n, cost: h.cost, value: val }; value += val; cost += h.cost; }
