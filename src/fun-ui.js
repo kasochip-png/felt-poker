@@ -44,7 +44,8 @@ function funAmmo(){ return (CP.me && CP.me.ammo) || {}; }
 function funSel(){
   var a = funAmmo(), SH = window.FELT_SHOP; if(!SH) return null;
   if(FUN.sel && SH.BY[FUN.sel] && a[FUN.sel]>0) return FUN.sel;
-  var ids = SH.ITEMS.filter(function(it){ return it.slot==='prank' && a[it.id]>0; });
+  var C = window.FELT_CASINO, xm = !C || C.xmasOn;   // after Christmas the free snowballs stop showing on the HUD (still in the prank menu)
+  var ids = SH.ITEMS.filter(function(it){ return it.slot==='prank' && a[it.id]>0 && (xm || it.id!=='k_snow'); });
   return ids.length ? ids[0].id : null;
 }
 function funVerb(id, n){ var it = window.FELT_SHOP.BY[id]; return ((it && it.verb) || 'pranked {n}').replace('{n}', n); }
