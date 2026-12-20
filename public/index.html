@@ -2415,7 +2415,7 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
 <body>
 <div id="app"></div>
 <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js","three/addons/":"/vendor/addons/"}}</script>
-<link rel="modulepreload" href="/casino.js?v=0a950a2931">
+<link rel="modulepreload" href="/casino.js?v=015d355608">
 <link rel="modulepreload" href="/vendor/three.module.min.js">
 <link rel="modulepreload" href="/vendor/addons/environments/RoomEnvironment.js">
 <link rel="modulepreload" href="/vendor/addons/geometries/RoundedBoxGeometry.js">
@@ -9172,7 +9172,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('/casino.js?v=0a950a2931').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('/casino.js?v=015d355608').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -9187,7 +9187,7 @@ function room3d(room){
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
     try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: !czLite(), onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=0a950a2931').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=015d355608').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 // Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
 function room3dLive(room){
@@ -13573,19 +13573,26 @@ function ktT(ms){ return window.FELT_KARTS ? window.FELT_KARTS.fmtTime(ms) : '';
 
 /* ---------------- network ---------------- */
 if(window.FELT_NET){
-  window.FELT_NET.on('kart.list', function(d){ KTS.races = (d && d.races) || []; if(KTS.open && KTS.view==='home') ktRender(); });
+  window.FELT_NET.on('kart.list', function(d){ KTS.races = (d && d.races) || []; KTS.live = (d && d.live) || []; if(KTS.open && KTS.view==='home') ktRender(); });
+  window.FELT_NET.on('kart.ghost', function(g){ KTS.ghost = g; var K = window.FELT_KART; if(K) K.ghost = g; });
   window.FELT_NET.on('kart.top', function(t){ KTS.top = t || []; var K = window.FELT_KART; if(K) K.board(KTS.top); });
   window.FELT_NET.on('kart.state', function(st){ ktGotRace(st); });
   window.FELT_NET.on('kart.pos', function(d){ var K = window.FELT_KART; if(K && K.on) K.pos(d); });
-  window.FELT_NET.on('kart.lap', function(d){ var me = ktMe(); if(!me || d.pid!==me.id) return; KTS.lapNote = { ms:d.ms, pb:d.pb, rec:d.rec, t:Date.now() }; if(d.rec) sound && sound('win'); });
+  window.FELT_NET.on('kart.lap', function(d){ var me = ktMe(); if(!me || d.pid!==me.id) return; KTS.lapNote = { ms:d.ms, pb:d.pb, rec:d.rec, t:Date.now() }; if(d.rec){ sound && sound('win'); ktSendGhost(d.ms); } });
   window.FELT_NET.on('kart.record', function(d){ if(!KTS.open) toast('🏁 '+d.name+' set a new Speedway lap record: '+ktT(d.ms)+'!'); });
-  window.FELT_NET.on('kart.closed', function(d){ if(KTS.race && d.id===KTS.race.id){ KTS.race = null; KTS.view='home'; toast(d.why||'The race closed.'); ktRender(); } });
+  window.FELT_NET.on('kart.closed', function(d){ if(KTS.watchId && d.id===KTS.watchId){ ktStopWatch(); toast(d.why||'That race closed.'); return; } if(KTS.race && d.id===KTS.race.id){ KTS.race = null; KTS.view='home'; toast(d.why||'The race closed.'); ktRender(); } });
   window.FELT_NET.on('kart.invited', function(d){ ktInvite(d); });
 }
-function ktHello(){ return cCall('kart.hello').then(function(r){ KTS.races = r.races||[]; KTS.top = r.top||[]; KTS.me = r.me; var K = window.FELT_KART; if(K) K.board(KTS.top); if(r.race && r.race.state!=='done'){ ktGotRace(r.race); } ktRender(); }).catch(function(){}); }
+function ktHello(){ return cCall('kart.hello').then(function(r){ KTS.races = r.races||[]; KTS.live = r.live||[]; KTS.top = r.top||[]; if(r.ghost!==undefined){ KTS.ghost = r.ghost; if(window.FELT_KART) window.FELT_KART.ghost = r.ghost; } KTS.me = r.me; var K = window.FELT_KART; if(K) K.board(KTS.top); if(r.race && r.race.state!=='done'){ ktGotRace(r.race); } ktRender(); }).catch(function(){}); }
 function ktGotRace(st){
   if(!st) return; var K = window.FELT_KART, me = ktMe(); if(!me) return;
   var mine = st.members.some(function(m){ return m.pid===me.id; });
+  if(!mine && KTS.watchId===st.id){
+    if(K) K.off = (st.now||Date.now()) - Date.now();
+    if(st.state==='count' || st.state==='run'){ if(K && K.on) K.watch(st); if(KTS.view!=='watch'){ KTS.view='watch'; ktRender(); } return; }
+    if(st.state==='done'){ KTS.done = st; KTS.doneWatch = true; KTS.watchId = null; clearInterval(KTS.watchT); KTS.watchT = null; if(K) K.unwatch(); cCall('kart.unspec').catch(function(){}); KTS.view='results'; ktRender(); ktHello(); }
+    return;
+  }
   if(!mine){ if(KTS.race && KTS.race.id===st.id){ KTS.race = null; KTS.view='home'; ktRender(); } return; }
   if(K) K.off = (st.now||Date.now()) - Date.now();
   var was = KTS.race; KTS.race = st;
@@ -13596,13 +13603,13 @@ function ktGotRace(st){
     var mm = st.members.find(function(m){ return m.pid===me.id; }); if(mm && mm.fin!=null && K) K.finish(mm.fin);
     KTS.view='drive'; ktRender(); ktHudStart(); return;
   }
-  if(st.state==='done'){ KTS.done = st; KTS.view='results'; ktHudStop(); if(K) K.stopDriving(); ktRender(); ktHello(); if(was && was.state!=='done') sound && sound('win'); }
+  if(st.state==='done'){ KTS.done = st; KTS.doneWatch = false; KTS.view='results'; ktHudStop(); if(K) K.stopDriving(); ktRender(); ktHello(); if(was && was.state!=='done') sound && sound('win'); }
 }
 // my kart crossed checkpoint c (the n-th since the start)
 var KTUI = window.KTUI = {
   cp: function(c, n){ cCall('kart.cp', { cp:c }).then(function(r){ if(r && r.fin!=null){ var K = window.FELT_KART; if(K) K.finish(r.fin); } if(r && r.ok===false && r.why==='fast') KTS.note = 'Lap not counted (missed a section)'; }).catch(function(){}); },
   pos: function(p){ if(window.FELT_NET) window.FELT_NET.emit('kart.pos', p); },
-  esc: function(){ if(KTS.view==='drive'){ ktLeaveRace(); } else ktClose(); }
+  esc: function(){ if(KTS.view==='drive'){ ktLeaveRace(); } else if(KTS.view==='watch'){ ktStopWatch(); } else ktClose(); }
 };
 
 /* ---------------- open / close ---------------- */
@@ -13619,7 +13626,8 @@ function ktClose(){
   if(!KTS.open) return; var K = window.FELT_KART, f = ktEl('ktFade'); f.innerHTML = '<div>BACK TO THE CASINO</div>'; f.classList.add('on');
   if(KTS.race && KTS.race.state!=='done') cCall('kart.leave').catch(function(){});
   cCall('kart.bye').catch(function(){});
-  setTimeout(function(){ KTS.open = false; KTS.race = null; KTS.view='home'; ktHudStop(); document.body.classList.remove('ktOn'); if(K) K.exit(); ktEl('ktUI').innerHTML=''; var C = window.FELT_CASINO; if(typeof CZ!=='undefined'){ CZ.sel = null; } if(typeof czRender==='function') czRender(); setTimeout(function(){ f.classList.remove('on'); }, 250); }, 420);
+  if(KTS.watchId){ cCall('kart.unspec').catch(function(){}); KTS.watchId = null; clearInterval(KTS.watchT); KTS.watchT = null; }
+  setTimeout(function(){ KTS.open = false; KTS.race = null; KTS.view='home'; ktHudStop(); document.body.classList.remove('ktOn'); if(K) K.exit(); ktEl('ktUI').innerHTML=''; ktEl('ktUI')._h=''; var C = window.FELT_CASINO; if(typeof CZ!=='undefined'){ CZ.sel = null; } if(typeof czRender==='function') czRender(); setTimeout(function(){ f.classList.remove('on'); }, 250); }, 420);
 }
 function ktLeaveRace(){
   var st = KTS.race, K = window.FELT_KART;
@@ -13628,6 +13636,18 @@ function ktLeaveRace(){
   cCall('kart.leave').then(function(){ KTS.race = null; KTS.view='home'; ktHudStop(); if(K) K.stopDriving(); ktRender(); ktHello(); }).catch(function(){});
   function confirmLeave(){ KTS.leaveAsk = (KTS.leaveAsk||0) + 1; if(KTS.leaveAsk < 2){ KTS.note = 'Press Esc again to quit. You lose your '+fmt(st.wager)+' chip stake.'; setTimeout(function(){ KTS.leaveAsk = 0; }, 3000); return false; } KTS.leaveAsk = 0; return true; }
 }
+
+/* ---------------- watching from the stands ---------------- */
+function ktWatchRace(id){
+  var K = window.FELT_KART; if(!K) return; KTS.err='';
+  cCall('kart.spec', { id:id }).then(function(r){ if(!r || !r.race) return; KTS.watchId = id; K.off = (r.race.now||Date.now()) - Date.now(); K.watch(r.race); KTS.view='watch'; ktRender();
+    clearInterval(KTS.watchT); KTS.watchT = setInterval(function(){ if(KTS.view==='watch') ktRender(); }, 400); }).catch(function(e){ KTS.err = e.message; ktRender(); });
+}
+function ktStopWatch(){ var K = window.FELT_KART; KTS.watchId = null; clearInterval(KTS.watchT); KTS.watchT = null; if(K && K.watching) K.unwatch(); cCall('kart.unspec').catch(function(){}); KTS.view='home'; ktRender(); ktHello(); }
+// the record holder's browser hands the record lap to the server, so everyone can chase it as a ghost
+function ktSendGhost(ms){ var K = window.FELT_KART, tr = K && K.lastTrace; if(!tr || !tr.pts || Math.abs(tr.ms - ms) > 600) return; cCall('kart.ghost', { ms:ms, pts:tr.pts }).catch(function(){}); }
+// the screen at the Speedway gate on the casino floor asks for the live races and records now and then
+window.ktPeek = function(){ var n = Date.now(); if(KTS.open || n - (KTS.peekT||0) < 20000 || !window.FELT_NET) return; KTS.peekT = n; cCall('kart.hello').then(function(r){ KTS.races = r.races||[]; KTS.live = r.live||[]; KTS.top = r.top||[]; if(r.ghost!==undefined) KTS.ghost = r.ghost; }).catch(function(){}); };
 
 /* ---------------- actions ---------------- */
 function ktNeedSign(){ if(ktMe()) return false; KTS.err = 'Sign in to race (your laps and chips save to your account).'; ktRender(); return true; }
@@ -13655,10 +13675,10 @@ function ktInvite(d){
 /* ---------------- the menu card ---------------- */
 function ktSeg(key, val, label, on){ return '<button class="seg'+(on?' on':'')+'" data-f="'+key+'" data-v="'+val+'">'+label+'</button>'; }
 function ktRender(){
-  var el = ktEl('ktUI'); if(!KTS.open){ el.innerHTML=''; return; }
+  var el = ktEl('ktUI'); if(!KTS.open){ el.innerHTML=''; el._h=''; return; }
   var h = '', me = ktMe(), M = KTS.me || {}, F = KTS.form, RC = window.FELT_KARTS.RACE;
   var err = KTS.err ? '<div class="err">'+esc(KTS.err)+'</div>' : '';
-  if(KTS.view==='drive'){ el.innerHTML=''; return; }
+  if(KTS.view==='drive'){ el.innerHTML=''; el._h=''; return; }
   if(KTS.view==='home'){
     var tch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
     h += '<h2>SPEEDWAY</h2><div class="sub">A 612 m kart circuit with five corners. '+(tch && innerWidth < 900 ? 'Steer with ◀ ▶, gas ▲, brake ■, and hold DRIFT to slide.' : 'W / ↑ gas, S / ↓ brake, A D / ← → steer, Space drifts, C changes the camera, R puts you back on track.')+'</div>';
@@ -13666,6 +13686,8 @@ function ktRender(){
     h += '<button class="big" data-a="v:bots"><i>🏎️</i><div>Race the bots<span>Rookie, Club or Pro drivers. Podium finishes pay chips.</span></div></button>';
     h += '<button class="big" data-a="v:friends"><i>🏁</i><div>Race your friends<span>Make a race, invite friends, put chips on it.</span></div></button>';
     h += '<button class="big" data-a="tt"><i>⏱️</i><div>Time trial<span>Just you and the clock. Chase the lap record.</span></div></button>';
+    var live = KTS.live || [];
+    if(live.length){ h += '<label class="l">Live now</label><div class="list">'; live.forEach(function(r){ h += '<div><i class="dot" style="background:#ff2a1f"></i><span class="nm">'+esc(r.hostName)+'’s race</span><small>'+r.n+(r.n===1?' driver':' drivers')+(r.bots? ' + '+r.bots+' bots':'')+' · '+r.laps+(r.laps===1?' lap':' laps')+'</small><button data-w="'+r.id+'">Watch</button></div>'; }); h += '</div>'; }
     if(KTS.races.length){ h += '<label class="l">Open races</label><div class="list">'; KTS.races.forEach(function(r){ h += '<div><span class="nm">'+esc(r.hostName)+'’s race</span><small>'+r.n+' in · '+r.laps+' laps'+(r.wager? ' · '+fmt(r.wager)+' chips':'')+'</small><button data-j="'+r.id+'">Join</button></div>'; }); h += '</div>'; }
     h += err+'<button class="ghost" data-a="exit">← Back to the casino</button>';
     if(KTS.top && KTS.top[0]) h += '<div class="fine">Lap record: '+esc(KTS.top[0].name)+' '+ktT(KTS.top[0].ms)+'. Beat it for '+fmt(RC.RECORD_BONUS)+' chips (once a day).</div>';
@@ -13701,20 +13723,30 @@ function ktRender(){
     } else h += err+'<div class="fine">Waiting for '+esc(r.hostName)+' to start the race…</div>';
     h += '<button class="ghost" data-a="leave">Leave the grid</button>';
   }
+  else if(KTS.view==='watch'){
+    var K = window.FELT_KART, wi = K && K.watchInfo;
+    h += '<h2>WATCHING</h2><div class="sub">From the stands'+(wi? ' · following <b style="color:'+wi.color+'">'+esc(wi.name)+'</b> (P'+wi.pos+' of '+wi.of+')':'')+'</div>';
+    if(wi && wi.order.length){ h += '<div class="list">'; wi.order.forEach(function(r, i){ h += '<div><i class="dot" style="background:'+r.color+'"></i><span class="nm">'+(i+1)+'. '+esc(r.name)+(r.bot?' <small style="color:#8394ad">bot</small>':'')+'</span></div>'; }); h += '</div>'; }
+    h += '<div class="row"><button class="seg" data-a="wprev">◀ Driver</button><button class="seg" data-a="wnext">Driver ▶</button><button class="seg on" data-a="wcam">'+(wi && wi.mode==='chase'?'📷 Chase cam':'📺 TV cameras')+'</button></div>';
+    h += err+'<button class="ghost" data-a="wstop">Stop watching</button>';
+  }
   else if(KTS.view==='results' && KTS.done){
     var d = KTS.done, mid = me && me.id, mine = (d.results||[]).find(function(x){ return x.pid===mid; });
     h += '<h2>'+(mine && mine.place===1 ? 'YOU WON!' : 'RESULTS')+'</h2><div class="sub">'+(d.mode==='tt'?'Time trial':d.laps+(d.laps===1?' lap':' laps'))+(d.wager && d.members.length>1? ' · pot '+fmt(d.wager*d.members.length):'')+'</div>';
     h += '<table>'; (d.results||[]).forEach(function(x){ h += '<tr'+(x.pid && x.pid===mid?' class="ktmine"':'')+'><td class="p">'+(x.place||'—')+'</td><td><i class="dot" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+x.color+';margin-right:6px"></i>'+esc(x.name)+(x.human?'':' <small style="color:#8394ad">bot</small>')+'</td><td style="text-align:right">'+(x.dnf?'DNF':ktT(x.fin))+(x.won? '<br><small style="color:#2bd17e">+'+fmt(x.won)+' pot</small>':'')+(x.prize? '<br><small style="color:#2bd17e">+'+fmt(x.prize)+' prize</small>':'')+(x.capped? '<br><small>daily prizes used</small>':'')+'</td></tr>'; }); h += '</table>';
     if(mine && mine.best) h += '<div class="fine">Your best lap: '+ktT(mine.best)+'</div>';
-    h += '<button class="go" data-a="again">RACE AGAIN</button><button class="ghost" data-a="v:home">← Speedway menu</button>';
+    h += (KTS.doneWatch ? '' : '<button class="go" data-a="again">RACE AGAIN</button>')+'<button class="ghost" data-a="v:home">← Speedway menu</button>';
   }
-  el.innerHTML = h;
+  if(el._h !== h){ el._h = h; el.innerHTML = h; }
 }
 ktEl('ktUI').addEventListener('click', function(e){
   var t = e.target.closest ? e.target.closest('button') : null; if(!t) return;
   var F = KTS.form, a = t.getAttribute('data-a'), f = t.getAttribute('data-f');
   if(f){ var v = t.getAttribute('data-v'); F[f] = f==='level' ? v : f==='priv' ? v==='1' : +v; ktRender(); return; }
   if(t.getAttribute('data-j')){ ktJoin(+t.getAttribute('data-j')); return; }
+  if(t.getAttribute('data-w')){ ktWatchRace(+t.getAttribute('data-w')); return; }
+  var K = window.FELT_KART;
+  if(a==='wprev' && K){ K.watchNext(-1); ktRender(); return; } if(a==='wnext' && K){ K.watchNext(1); ktRender(); return; } if(a==='wcam' && K){ K.watchMode(); ktRender(); return; } if(a==='wstop'){ ktStopWatch(); return; }
   if(t.getAttribute('data-inv')){ ktInviteF(t.getAttribute('data-inv')); return; }
   if(!a) return; KTS.err='';
   if(a.indexOf('v:')===0){ KTS.view = a.slice(2); ktRender(); return; }

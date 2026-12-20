@@ -28,10 +28,20 @@ function mrrFrame(o) {
 }
 function mrrMat(col, rough, metal) { return new THREE.MeshStandardMaterial({ color: col, roughness: rough == null ? 0.5 : rough, metalness: metal || 0 }); }
 // simple shell for previews (the real one comes from the lobby)
-function mrrShell(F, w, d, h, wallCol, floorMat) {
+function mrrShell(F, w, d, h, wallCol, floorMat, ceilCol, accent) {
   const wall = mrrMat(wallCol, 0.7), g = F.g;
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(w, d), floorMat); fl.rotation.x = -Math.PI / 2; fl.position.y = 0.005; fl.receiveShadow = true; g.add(fl);
-  const ce = new THREE.Mesh(new THREE.PlaneGeometry(w, d), mrrMat(0x0b0c10, 0.9)); ce.rotation.x = Math.PI / 2; ce.position.y = h; g.add(ce);
+  // a finished ceiling (not a black void): its own colour, a lit cove strip round the top of the walls and rows of downlights
+  const cm = mrrMat(ceilCol == null ? 0x2a2620 : ceilCol, 0.85); cm.emissive = new THREE.Color(ceilCol == null ? 0x2a2620 : ceilCol); cm.emissiveIntensity = 0.35;
+  const ce = new THREE.Mesh(new THREE.PlaneGeometry(w, d), cm); ce.rotation.x = Math.PI / 2; ce.position.y = h; g.add(ce);
+  const acc = new THREE.MeshBasicMaterial({ color: accent == null ? 0xffd27a : accent, toneMapped: false });
+  for (const [sx, sz, x, z] of [[w - 0.7, 0.06, 0, -d / 2 + 0.2], [w - 0.7, 0.06, 0, d / 2 - 0.2], [0.06, d - 0.7, -w / 2 + 0.2, 0], [0.06, d - 0.7, w / 2 - 0.2, 0]]) { const l = new THREE.Mesh(new THREE.BoxGeometry(sx, 0.06, sz), acc); l.position.set(x, h - 0.35, z); g.add(l); }
+  const nx = Math.max(2, Math.round(w / 4.5)), nz = Math.max(2, Math.round(d / 4.5)), dl = new THREE.InstancedMesh(new THREE.CircleGeometry(0.22, 16), new THREE.MeshBasicMaterial({ color: 0xfff3dc, toneMapped: false }), nx * nz), mx = new THREE.Matrix4(), rq = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)), one = new THREE.Vector3(1, 1, 1);
+  for (let i = 0, k = 0; i < nx; i++) for (let j = 0; j < nz; j++, k++) dl.setMatrixAt(k, mx.compose(new THREE.Vector3((i + 0.5) / nx * w - w / 2, h - 0.01, (j + 0.5) / nz * d - d / 2), rq, one));
+  g.add(dl);
+  // a darker wainscot band and a trim line so the walls read as panelled rooms
+  const wm = mrrMat(new THREE.Color(wallCol).multiplyScalar(0.55).getHex(), 0.6);
+  for (const [sx, sz, x, z] of [[w - 0.4, 0.34, 0, -d / 2 + 0.02], [0.34, d - 0.4, -w / 2 + 0.02, 0], [0.34, d - 0.4, w / 2 - 0.02, 0]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(sx, 1.2, sz), wm); b.position.set(x, 0.6, z); g.add(b); const t = new THREE.Mesh(new THREE.BoxGeometry(sx, 0.05, sz + 0.02), acc); t.position.set(x, 1.22, z); g.add(t); }
   const box = (sx, sy, sz, x, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), wall); m.position.set(x, sy / 2, z); g.add(m); };
   box(w, h, 0.3, 0, -d / 2); box(0.3, h, d, -w / 2, 0); box(0.3, h, d, w / 2, 0);
   const door = 6; box((w - door) / 2, h, 0.3, -(w + door) / 4, d / 2); box((w - door) / 2, h, 0.3, (w + door) / 4, d / 2);
@@ -182,7 +192,7 @@ function exchangeRoom5(o) {
   anim.push(mrPoll);
   const mats = { brass: new THREE.MeshStandardMaterial({ color: 0xc9a24a, metalness: 1, roughness: 0.25 }), wood: new THREE.MeshPhysicalMaterial({ color: 0x3a2414, roughness: 0.35, clearcoat: 0.8 }), dark: mrrMat(0x0c0f14, 0.5, 0.3), bronze: new THREE.MeshStandardMaterial({ color: 0x6e4a26, metalness: 0.9, roughness: 0.38 }) };
   const floorMat = new THREE.MeshPhysicalMaterial({ map: mrrFloorTex('#0d1a14', '#c9a24a', 'FELT', 'EXCHANGE · EST. 2026'), roughness: 0.25, clearcoat: 0.6 });
-  if (o.shell) mrrShell(F, w, d, h, 0x1a2a22, floorMat);
+  if (o.shell) mrrShell(F, w, d, h, 0x24382e, floorMat, 0x1c2a24, 0x3ddc84);
   else { const fl = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.4, d - 0.4), floorMat); fl.rotation.x = -Math.PI / 2; fl.position.y = 0.012; F.g.add(fl); }
   // the curved market wall on the back wall
   const R = w * 1.1, arc = (w - 3) / R, cz = -d / 2 + 0.6 + R, wall = new THREE.Mesh(new THREE.CylinderGeometry(R, R, 4.6, 48, 1, true, Math.PI - arc / 2, arc), mrCanvas(2048, 512, mrrMarketWall, lite ? 1 : 2));
@@ -280,7 +290,7 @@ function sportsRoom5(o) {
   anim.push(mrPoll); anim.push(mrrPoll);
   const mats = { leather: new THREE.MeshPhysicalMaterial({ color: 0x6a1a20, roughness: 0.45, clearcoat: 0.5 }), metal: mrrMat(0x2a2e36, 0.35, 0.8), riser: mrrMat(0x15181f, 0.8), wood: new THREE.MeshPhysicalMaterial({ color: 0x2c1a10, roughness: 0.35, clearcoat: 0.8 }), brass: new THREE.MeshStandardMaterial({ color: 0xc9a24a, metalness: 1, roughness: 0.25 }) };
   const floorMat = new THREE.MeshStandardMaterial({ map: mrrFloorTex('#0b1220', '#2d5b8a', 'FELT', 'SPORTSBOOK'), roughness: 0.6 });
-  if (o.shell) mrrShell(F, w, d, h, 0x111824, floorMat);
+  if (o.shell) mrrShell(F, w, d, h, 0x22304a, floorMat, 0x18223a, 0x4aa8ff);
   else { const fl = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.4, d - 0.4), floorMat); fl.rotation.x = -Math.PI / 2; fl.position.y = 0.012; F.g.add(fl); }
   // the video wall: one huge center screen (real games) and two angled side screens (FELT League + odds)
   const cw = Math.min(16, w * 0.55), chh = cw / 2, wallZ = -d / 2 + 0.35;
@@ -339,7 +349,7 @@ function bankHall5(o) {
   anim.push(mrPoll);
   const marble = new THREE.MeshPhysicalMaterial({ color: 0xe8e1d2, roughness: 0.22, clearcoat: 0.7 }), gold = new THREE.MeshStandardMaterial({ color: 0xd4a843, metalness: 1, roughness: 0.22 }), steel = new THREE.MeshStandardMaterial({ color: 0xc4c8d0, metalness: 0.9, roughness: 0.28 }), wood = new THREE.MeshPhysicalMaterial({ color: 0x3a2414, roughness: 0.35, clearcoat: 0.8 });
   const floorMat = new THREE.MeshPhysicalMaterial({ map: mrrFloorTex('#efe8d8', '#b8913a', '$', 'FELT CHIP BANK'), roughness: 0.2, clearcoat: 0.8 });
-  if (o.shell) mrrShell(F, w, d, h, 0xd9d1c0, floorMat);
+  if (o.shell) mrrShell(F, w, d, h, 0xd9d1c0, floorMat, 0xf0e6d0, 0xffd27a);
   else { const fl = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.4, d - 0.4), floorMat); fl.rotation.x = -Math.PI / 2; fl.position.y = 0.012; F.g.add(fl); }
   // the giant vault door, slightly open, with its turning wheel
   const vz = -d / 2 + 0.4, VR = 2.7;
