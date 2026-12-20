@@ -62,6 +62,14 @@ async function lap(s, first, slow) {
   r = await a.call('kart.create', { mode: 'tt' }); ok(r.race && r.race.mode === 'tt' && r.race.state === 'count', 'time trial started');
   await sleep(Math.max(0, r.race.t0 - r.race.now) + 30); ok((await lap(a, true)).ok && (await lap(a, false)).ok, 'two time-trial laps');
   ok((await a.call('kart.leave')).ok, 'left the time trial');
+  // ---- leaving a race mid-way must not end your next one when the old race is cleaned up (QA fleet find) ----
+  r = await a.call('kart.create', { laps: 2, wager: 0, bots: 3, level: 'hard' }); r = await a.call('kart.start');
+  await sleep(Math.max(0, r.race.t0 - r.race.now) + 30); await a.call('kart.cp', { cp: 0 });
+  ok((await a.call('kart.leave')).ok, 'left a bot race mid-way');
+  r = await a.call('kart.create', { mode: 'tt' }); ok(r.race && r.race.mode === 'tt', 'then started a time trial');
+  await sleep(Math.max(0, r.race.t0 - r.race.now) + 30);
+  await sleep(120000 * SC * 2 + 9000);   // the old race finishes and is cleaned up
+  ok((await lap(a, true)).ok, 'time trial still counts laps after the old race is cleaned up');
   a.close(); b.close();
   console.log(fails ? fails + ' FAILED' : 'all passed'); process.exit(fails ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });

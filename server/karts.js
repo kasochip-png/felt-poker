@@ -184,7 +184,7 @@ module.exports = function karts({ io, store, withP, sameDevice, addXP, onlineP, 
   }
   function drop(r, pid) {
     const i = r.members.findIndex(m => m.pid === pid); if (i < 0) return;
-    r.members.splice(i, 1); inRace.delete(pid);
+    r.members.splice(i, 1); if (inRace.get(pid) === r.id) inRace.delete(pid);
     if (r.host === pid && r.members.length) r.host = r.members[0].pid;
     if (!r.members.length) races.delete(r.id);
   }
@@ -205,7 +205,7 @@ module.exports = function karts({ io, store, withP, sameDevice, addXP, onlineP, 
           finish(r).catch(e => console.error('kart finish', e));
         }
       }
-      if (r.state === 'done' && now - r.doneAt > 120000) { for (const m of [...r.members]) inRace.delete(m.pid); races.delete(r.id); }
+      if (r.state === 'done' && now - r.doneAt > 120000 * Math.min(1, SC * 2)) { for (const m of [...r.members]) if (inRace.get(m.pid) === r.id) inRace.delete(m.pid); races.delete(r.id); }
     }
   }, 250).unref();
 
