@@ -3375,7 +3375,7 @@ function shell5() {
   const ceil = new THREE.Mesh(new THREE.BoxGeometry(W * 2 + 1, 0.2, D + 1), new THREE.MeshStandardMaterial({ color: T.ceil, roughness: 1 })); ceil.position.set(0, CH + 0.1, cz); ceil.userData.ceil = true; add(ceil);
   ceiling5(CH);
   // columns around the room and along the racetrack
-  const colM = new THREE.MeshStandardMaterial({ color: 0x2a1c12, roughness: 0.45, metalness: 0.3 });
+  const colM = T.bright5 ? surfMat5(marblePro5('calacatta', 2), 1, 6, 1, { roughness: 0.3 }) : new THREE.MeshStandardMaterial({ color: 0x2a1c12, roughness: 0.45, metalness: 0.3 });   // bright floor: polished white marble columns
   const cols = [];
   for (const z of [-30, -18, -6, 6, 18, 30]) { cols.push([-W + 0.9, z], [W - 0.9, z]); }
   for (const x of [-24, -12, 12, 24]) cols.push([x, Z0 + 0.9]);   // (±36 left out: the axe and archery ranges and their signs sit there)
@@ -4771,7 +4771,7 @@ function mezz5() {
     RAIL5.push({ a, b, c, ax });
   }
   // support columns along the front edges (they stand on the main floor and run up through the balcony)
-  const colM = new THREE.MeshStandardMaterial({ color: 0x2a1c12, roughness: 0.45, metalness: 0.3 });
+  const colM = T.bright5 ? surfMat5(marblePro5('calacatta', 2), 1, 6, 1, { roughness: 0.3 }) : new THREE.MeshStandardMaterial({ color: 0x2a1c12, roughness: 0.45, metalness: 0.3 });   // bright floor: polished white marble columns
   for (const [x, z] of [[-34, -33.5], [34, -33.5], [-34, -14.25], [34, -14.25], [-34, 1.6], [34, 1.6], [34, 14.5], [34, 27.4], [-9, -29.5], [9, -29.5], [-9, -35], [9, -35]]) {
     inst('c5', () => new THREE.CylinderGeometry(0.55, 0.6, 1, 32), colM, M4(x, CH / 2, z, 0, 0, 0, 1, CH, 1));
     for (const y of [0.3, UP5 + 0.3, CH - 0.4]) inst('c5cap', () => new RoundedBoxGeometry(1.6, 0.6, 1.6, 3, 0.1), colM, M4(x, y, z));
