@@ -161,7 +161,7 @@ function mrrGlobe(F, lx, lz, mats) {
   const pl = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.05, 0.9, 32), new THREE.MeshPhysicalMaterial({ color: 0xe8e1d2, roughness: 0.25, clearcoat: 0.6 })); pl.position.y = 0.45; g.add(pl);
   const trim = new THREE.Mesh(new THREE.TorusGeometry(0.92, 0.04, 8, 40), mats.brass); trim.rotation.x = Math.PI / 2; trim.position.y = 0.9; g.add(trim);
   const stem = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.16, 0.9, 12), mats.brass); stem.position.y = 1.35; g.add(stem);
-  const rot = new THREE.Group(); rot.position.y = 2.6; g.add(rot);
+  const rot = new THREE.Group(); rot.position.y = 2.6; rot.userData.dyn = true; g.add(rot);
   const core = new THREE.Mesh(new THREE.IcosahedronGeometry(0.55, 3), new THREE.MeshStandardMaterial({ color: 0x0f3a24, emissive: 0x1f8a4c, emissiveIntensity: 0.6, roughness: 0.3, metalness: 0.4, flatShading: true })); rot.add(core);
   const rings = [];
   for (let k = 0; k < 3; k++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.95 + k * 0.12, 0.035, 8, 64), mats.brass); r.rotation.set(k * 0.9, k * 0.6, 0); rot.add(r); rings.push(r); }
@@ -174,7 +174,7 @@ function mrrBell(F, lx, ly, lz, mats) {
   const g = new THREE.Group(); F.put(g, lx, ly, lz);
   const yoke = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.12, 0.16), mats.wood); yoke.position.y = 0.95; g.add(yoke);
   for (const s of [-1, 1]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.0, 8), mats.brass); post.position.set(s * 0.65, 0.45, 0); g.add(post); }
-  const sw = new THREE.Group(); sw.position.y = 0.9; g.add(sw);
+  const sw = new THREE.Group(); sw.userData.dyn = true; sw.position.y = 0.9; g.add(sw);
   const pts = []; for (let i = 0; i <= 14; i++) { const v = i / 14; pts.push(new THREE.Vector2(0.06 + 0.42 * Math.pow(v, 1.6) + (v > 0.92 ? 0.05 : 0), -v * 0.75)); }
   const bell = new THREE.Mesh(new THREE.LatheGeometry(pts, 28), mats.brass); sw.add(bell);
   anim.push(() => { const into = Date.now() % 3600e3; sw.rotation.z = into < 8000 ? Math.sin(into / 180) * 0.5 * (1 - into / 8000) : 0; });
@@ -238,6 +238,7 @@ function exchangeRoom5(o) {
   // brass chandeliers (emissive rings, no extra lights)
   for (const x of [-6, 0, 6]) { const ch = new THREE.Mesh(new THREE.TorusGeometry(1.1, 0.05, 8, 40), mats.brass); ch.rotation.x = Math.PI / 2; F.put(ch, x, h - 1.8, 1); const gl = new THREE.Mesh(new THREE.TorusGeometry(1.0, 0.03, 6, 40), glowM('#fff1c4')); gl.rotation.x = Math.PI / 2; F.put(gl, x, h - 1.85, 1); }
   if (!lite) for (const [x, z] of [[-7, 2], [7, 2], [0, -6]]) { const L2 = new THREE.PointLight(0xfff0d0, 60, 22, 1.4); F.put(L2, x, h - 1.6, z); }
+  if (typeof mergeStatic === 'function') mergeStatic(F.g);   // one mesh per material for the whole room (draw calls); moving parts are marked dyn
   return F;
 }
 
@@ -267,7 +268,7 @@ function mrrMainWall(c, t) {
 }
 // the hanging arena cube: four faces, each the FELT League quick games (the same board as Money Row's)
 function mrrCube(F, ly, lz, size) {
-  const g = new THREE.Group(); F.put(g, 0, ly, lz);
+  const g = new THREE.Group(); g.userData.dyn = true; F.put(g, 0, ly, lz);
   const mat = mrCanvas(1024, 512, mrSportsDraw, () => { const [S] = mrSb(); return lite ? 1 : S && S.phase === 'live' ? 6 : 1; });
   const frame = new THREE.Mesh(new THREE.BoxGeometry(size + 0.2, size / 2 + 0.2, size + 0.2), mrrMat(0x0a0d12, 0.4, 0.6)); g.add(frame);
   for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2, p = new THREE.Mesh(new THREE.PlaneGeometry(size, size / 2), mat); p.position.set(Math.sin(a) * (size / 2 + 0.11), 0, Math.cos(a) * (size / 2 + 0.11)); p.rotation.y = a; g.add(p); }
@@ -327,6 +328,7 @@ function sportsRoom5(o) {
   if (!lite) for (const [x, z] of [[-8, 4], [8, 4], [0, -5], [-11, -2]]) { const L2 = new THREE.PointLight(0xdfeaff, 70, 24, 1.4); F.put(L2, x, h - 2, z); }
   // aisle lights on the steps
   for (let r = 0; r < 4; r++) { const st = new THREE.Mesh(new THREE.BoxGeometry(1.6, 0.03, 0.05), glowM('#ffcf4a')); F.put(st, 1.5, r * 0.42 + 0.03, -d / 2 + 9 + r * 2.1 - 1.04); }
+  if (typeof mergeStatic === 'function') mergeStatic(F.g);   // one mesh per material for the whole room (draw calls); moving parts are marked dyn
   return F;
 }
 
@@ -356,7 +358,7 @@ function bankHall5(o) {
   const surround = new THREE.Mesh(new RoundedBoxGeometry(VR * 2 + 1.6, VR * 2 + 1.6, 0.6, 2, 0.1), marble); F.put(surround, 0, VR + 0.9, vz);
   const ring = new THREE.Mesh(new THREE.TorusGeometry(VR + 0.25, 0.28, 16, 64), gold); F.put(ring, 0, VR + 0.9, vz + 0.35);
   const hole = new THREE.Mesh(new THREE.CircleGeometry(VR, 64), new THREE.MeshBasicMaterial({ color: 0x050403 })); F.put(hole, 0, VR + 0.9, vz + 0.32);
-  const hinge = new THREE.Group(); F.put(hinge, VR, VR + 0.9, vz + 0.1); hinge.rotation.y = 0;
+  const hinge = new THREE.Group(); hinge.userData.dyn = true; F.put(hinge, VR, VR + 0.9, vz + 0.1); hinge.rotation.y = 0;
   const door = new THREE.Mesh(new THREE.CylinderGeometry(VR, VR, 0.7, 64), steel); door.rotation.x = Math.PI / 2; door.position.set(-VR, 0, 0.35); hinge.add(door);
   for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5, bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.9, 16), gold); bolt.rotation.z = a; bolt.position.set(-VR + Math.cos(a) * (VR - 0.35), Math.sin(a) * (VR - 0.35), 0.35); bolt.rotation.set(0, 0, a + Math.PI / 2); hinge.add(bolt); }
   const hub = new THREE.Group(); hub.position.set(-VR, 0, 0.75); hinge.add(hub);
@@ -390,5 +392,6 @@ function bankHall5(o) {
   for (const x of [-w / 2 + 3.2, w / 2 - 3.2]) for (const z of [-d / 2 + 2.5, d / 2 - 2.5]) { const col = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, h, 24), marble); F.put(col, x, h / 2, z); const cap = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.3, 1.2), gold); F.put(cap, x, h - 0.15, z); const bs = cap.clone(); bs.position.y = 0.15; F.g.add(bs); F.solid(x, z, 0.55, 0.55); }
   for (const s of [-1, 1]) F.station('bank', s * 3.2, d / 2 - 2.2, 0, 'CHIP BANK', '#ffd86b');
   if (!lite) for (const [x, z] of [[-6, 2], [6, 2], [0, -3]]) { const L2 = new THREE.PointLight(0xfff2d8, 55, 20, 1.4); F.put(L2, x, h - 1.5, z); }
+  if (typeof mergeStatic === 'function') mergeStatic(F.g);   // one mesh per material for the whole room (draw calls); moving parts are marked dyn
   return F;
 }
