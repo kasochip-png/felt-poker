@@ -2,6 +2,12 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.47 · Change your name or PIN (Dec 20, 2026)
+- Kason: players can switch their names and PINs. Menu → Change name or PIN (casino). Server `comp.account` {act:'name'|'pin', cur, name|pin}; both need the current code; 5 wrong tries per account locks changes for 15 minutes.
+- Names: same rules as sign-up, plus names that pass for the owner or staff are refused (names.js reservedName: kason, admin, moderator, owner, staff, official, system, mod). Once a day (stats.renamedAt), old names kept in stats.oldNames, modlog 'rename'. The account id never changes, so chips, bans, leaderboards, gifts and records stay with the account. Invite code is the player name, so it changes too.
+- PIN: 4 to 6 digits; the owner account (isAdmin) changes its 8 to 32 character password instead and keeps the name Kason. A new code drops every saved sign-in for the account, signs out its other open devices (comp.banned) and gives this device a fresh token. ADMIN_PIN on Render is applied once per value, so an in-game password survives restarts; saving a different ADMIN_PIN later replaces it.
+- Tests: node e2e/account.js (server, 34 checks).
+
 ## v5.46 · Blast Off: watch the whole flight (Dec 20, 2026)
 - Kason chose "keep the rocket in view". blastoff3d.js: boAlt climbs slower (0.045u²+0.32u), the rocket hovers with a slight sway near BO_CAP, a floating multiplier sprite (countdown / live x / BOOM) sits beside it, and the seated camera rises and widens its FOV to keep the rocket framed.
 - Server odds and payouts unchanged. Test: node e2e/blastoff.js URL?v5=1 OUT.

@@ -93,6 +93,14 @@ function pgStore(url) {
     async byName(name) { const r = await q('select * from felt_players where name_key=$1', [keyOf(name)]); return pub(r.rows[0]); },
     // security: new sign-in code for one account (signs that account out everywhere), and sign every account out
     async setPin(id, pin) { await q('update felt_players set pin_hash=$2 where id=$1', [id, hashPin(pin)]); await q('delete from felt_tokens where player_id=$1', [id]); },
+    // players change their own name or code (Dec 20). The account id never changes, so chips, bans, leaderboards and records stay with it.
+    async verifyPin(id, pin) { const r = await q('select pin_hash from felt_players where id=$1', [id]); return !!r.rows[0] && checkPin(pin, r.rows[0].pin_hash); },
+    async rename(id, name) {
+      try { const r = await q('update felt_players set name=$2, name_key=$3 where id=$1 returning *', [id, name, keyOf(name)]); return r.rows[0] ? { player: pub(r.rows[0]) } : { error: 'gone' }; }
+      catch (e) { if (e.code === '23505') return { error: 'taken' }; throw e; }
+    },
+    // new code: every saved sign-in for this account is dropped, and the device that changed it gets a fresh one
+    async changePin(id, pin) { await this.setPin(id, pin); const tok = newToken(); await q('insert into felt_tokens values($1,$2,$3)', [tok, id, Date.now()]); return tok; },
     async signOutAll() { const r = await q('delete from felt_tokens'); return r.rowCount; },
     // every account with a ban on it (stats.banned set and not null), for the ban review (Dec 18)
     async bannedAll() { const r = await q("select id, name, stats->'banned' b from felt_players where stats ? 'banned' and jsonb_typeof(stats->'banned') = 'object'"); return r.rows.map(x => ({ id: x.id, name: x.name, ban: x.b })); },
@@ -199,6 +207,13 @@ function fileStore(file) {
     async names(prefix, n) { const k = keyOf(prefix); return Object.values(D.players).filter(p => p.name_key.startsWith(k)).sort((a, b) => a.name_key < b.name_key ? -1 : 1).slice(0, n).map(p => p.name); },
     async byName(name) { return pub(Object.values(D.players).find(x => x.name_key === keyOf(name))); },
     async setPin(id, pin) { const p = D.players[id]; if (!p) return; p.pin_hash = hashPin(pin); for (const t of Object.keys(D.tokens)) if (D.tokens[t] === id) delete D.tokens[t]; save(); },
+    async verifyPin(id, pin) { const p = D.players[id]; return !!p && checkPin(pin, p.pin_hash); },
+    async rename(id, name) {
+      const p = D.players[id]; if (!p) return { error: 'gone' };
+      if (Object.values(D.players).some(x => x.id !== id && x.name_key === keyOf(name))) return { error: 'taken' };
+      p.name = name; p.name_key = keyOf(name); save(); return { player: pub(p) };
+    },
+    async changePin(id, pin) { await this.setPin(id, pin); const tok = newToken(); D.tokens[tok] = id; save(); return tok; },
     async signOutAll() { const n = Object.keys(D.tokens).length; D.tokens = {}; save(); return n; },
     async bannedAll() { return Object.values(D.players).filter(x => x.stats && x.stats.banned && typeof x.stats.banned === 'object').map(x => ({ id: x.id, name: x.name, ban: x.stats.banned })); },
     async allFull() { return Object.values(D.players).map(x => ({ id: x.id, name: x.name, bank: Number(x.bank), stats: x.stats || {} })); },

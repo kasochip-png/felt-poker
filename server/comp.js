@@ -114,6 +114,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   const seatsOf = new Map();   // code -> Map(uid -> playerId)  (who owns each competitive seat)
   const escT = new Map();      // code -> debounce timer for saving chips on the table
   const tries = new Map();     // name -> {n, t}  (PIN guessing limit)
+  const acctTries = new Map(); // account id -> {n, t}  (wrong current code when changing name or code)
   const joinedAt = new Map();  // code|uid -> hand/round number when the seat was bought
   const looks = new Map();     // playerId -> character look (for the 3D casino)
   const onlineP = new Map();   // playerId -> number of open connections
@@ -1492,6 +1493,60 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       if (bannedNow(r.player.stats)) return fail(cb, 'This account is banned.');
       tries.delete(k);
       await auth(r.token, m); cb && cb(Object.assign({ token: r.token }, await meOf(r.player.id)));
+    }));
+    // ---------- change your own name or code (Kason, Dec 20) ----------
+    // Both need the current code. The account id never changes, so chips, bans, leaderboards, gifts and the modlog stay
+    // with the account. The owner account keeps the name Kason (moderator rights follow it) and uses a longer password.
+    // A new code signs the account out everywhere else. If Kason later saves a different ADMIN_PIN on Render, that one wins.
+    socket.on('comp.account', wrapP(async (m, cb, pid) => {
+      const me = await store.get(pid); if (!me) return fail(cb, 'signed_out');
+      if (bannedNow(me.stats)) return fail(cb, 'This account is banned.');
+      const owner = isAdmin(me), act = String(m.act || ''), cur = String(m.cur || '').trim(), t = Date.now();
+      const tr = acctTries.get(pid) || { n: 0, t };
+      if (t - tr.t > 15 * 60e3) { tr.n = 0; tr.t = t; }
+      if (tr.n >= 5) return fail(cb, 'Too many wrong codes. Try again in 15 minutes.');
+      if (!cur) return fail(cb, owner ? 'Type your current password.' : 'Type your current PIN.');
+      if (act === 'name') {
+        if (owner) return fail(cb, 'The owner account keeps the name Kason.');
+        const name = String(m.name || '').trim().replace(/\s+/g, ' ');
+        if (!NAME_RE.test(name)) return fail(cb, 'Pick a name with 2 to 16 letters or numbers.');
+        if (NAMES.badName(name)) return fail(cb, 'Pick a different name. Names have to be clean.');
+        if (NAMES.reservedName(name)) return fail(cb, 'That name is saved for the owner and staff. Pick another one.');
+        if (name === me.name) return fail(cb, 'That’s already your name.');
+        const last = +((me.stats || {}).renamedAt || 0);
+        if (t - last < 24 * 3600e3) return fail(cb, 'You can change your name once a day. Try again ' + new Date(last + 24 * 3600e3).toLocaleString('en-US', { timeZone: 'America/Chicago', weekday: 'short', hour: 'numeric', minute: '2-digit' }) + ' (Central).');
+        if (!(await store.verifyPin(pid, cur))) { tr.n++; acctTries.set(pid, tr); return fail(cb, 'Your current PIN is wrong.'); }
+        acctTries.delete(pid);
+        const r = await store.rename(pid, name);
+        if (r.error === 'taken') return fail(cb, 'Someone already has that name. Pick another one.');
+        if (r.error) return fail(cb, 'Couldn’t change your name. Try again.');
+        const old = ((me.stats || {}).oldNames || []).concat({ name: me.name, at: t }).slice(-10);
+        await store.stat(pid, { renamedAt: t, oldNames: old });
+        const e = LOBBY.get(pid); if (e) e.name = name;
+        try { LIVE.forgetName(pid); } catch (er) {}
+        console.log('comp: rename', me.name, '->', name); modLog({ by: name, act: 'rename', from: me.name, to: name, toId: pid, ip: ipOf(socket) });
+        return cb && cb(Object.assign({ ok: true }, await meOf(pid)));
+      }
+      if (act === 'pin') {
+        const pin = String(m.pin || '').trim();
+        if (owner) { if (pin.length < 8 || pin.length > 32) return fail(cb, 'Your new password needs 8 to 32 characters.'); }
+        else if (!/^\d{4,6}$/.test(pin)) return fail(cb, 'Your new PIN should be 4 to 6 digits.');
+        if (!(await store.verifyPin(pid, cur))) { tr.n++; acctTries.set(pid, tr); return fail(cb, owner ? 'Your current password is wrong.' : 'Your current PIN is wrong.'); }
+        acctTries.delete(pid);
+        if (pin === cur) return fail(cb, owner ? 'That’s your current password. Pick a new one.' : 'That’s your current PIN. Pick a new one.');
+        const tok = await store.changePin(pid, pin);
+        // every other device signed in to this account is signed out now
+        const room = io.sockets.adapter.rooms.get('p:' + pid);
+        for (const sid of [...(room || [])]) {
+          if (sid === socket.id) continue;
+          const o = io.sockets.sockets.get(sid); if (!o) continue;
+          o.emit('comp.banned', { msg: 'Your ' + (owner ? 'password' : 'PIN') + ' was changed, so this device was signed out. Sign in with the new one.' });
+          o.leave('p:' + pid); if (o.pid === pid) { const n = (onlineP.get(pid) || 1) - 1; if (n > 0) onlineP.set(pid, n); else onlineP.delete(pid); o.pid = null; }
+        }
+        console.log('comp: code changed for', me.name); modLog({ by: me.name, act: owner ? 'owner-password-changed' : 'pin-changed', toId: pid, ip: ipOf(socket) });
+        return cb && cb(Object.assign({ ok: true, token: tok }, await meOf(pid)));
+      }
+      return fail(cb, 'Unknown action.');
     }));
     // moderator tools: look up, give/take chips, ban/unban, remove an account, list players online
     socket.on('mod', wrap(async (m, cb) => {

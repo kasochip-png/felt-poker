@@ -583,12 +583,27 @@ function czSheet(){
     if(pendTxt) h += '<p class="hint">'+esc(pendTxt)+'</p>';
     h += '<div class="czlimrow"><input id="czLim" type="number" min="100" step="100" inputmode="numeric" placeholder="e.g. 5000" value="'+(LM.n||'')+'"><button class="btn gold" data-cz="limitsave">Save</button></div>';
     h += '<div class="cbtns">'+(LM.n?'<button class="btn ghost" data-cz="limitoff">Turn off</button>':'')+'<button class="btn ghost" data-cz="menu">Back to menu</button></div>';
+  } else if(s==='acct'){   // Dec 20: change your own name or code (both need the current one)
+    var own = !!(CP.me && CP.me.admin), word = own ? 'password' : 'PIN', kb = own ? 'maxlength="32"' : 'inputmode="numeric" maxlength="6"';
+    h += '<h3>'+(own?'Change password':'Name and PIN')+'</h3>'+err;
+    if(!own){
+      h += '<div class="ltitle">Your name</div><p class="hint">Right now you’re <b>'+esc(CP.me ? CP.me.player.name : '')+'</b>. Your chips, rank and friends stay with you. You can change your name once a day, and your invite code changes to the new name.</p>';
+      h += '<div class="fld"><label for="czNewName">New name</label><input id="czNewName" maxlength="16" autocomplete="off" autocapitalize="off"></div>';
+      h += '<div class="fld"><label for="czCur1">Your current PIN</label><input id="czCur1" type="password" '+kb+' autocomplete="current-password"></div>';
+      h += '<div class="cbtns"><button class="btn gold" data-cz="acctname"'+(CZ.acctBusy?' disabled':'')+'>'+(CZ.acctBusy==='name'?'Saving…':'Save name')+'</button></div>';
+      h += '<div class="ltitle">Your PIN</div>';
+    } else h += '<p class="hint">The owner account keeps the name Kason. A new password signs you out on every other device.</p>';
+    if(!own) h += '<p class="hint">A new PIN signs you out on every other device.</p>';
+    h += '<div class="fld"><label for="czCur2">Current '+word+'</label><input id="czCur2" type="password" '+kb+' autocomplete="current-password"></div>';
+    h += '<div class="fld"><label for="czNewPin">New '+word+(own?' (8 to 32 characters)':' (4 to 6 digits)')+'</label><input id="czNewPin" type="password" '+kb+' autocomplete="new-password"></div>';
+    h += '<div class="fld"><label for="czNewPin2">New '+word+' again</label><input id="czNewPin2" type="password" '+kb+' autocomplete="new-password"></div>';
+    h += '<div class="cbtns"><button class="btn gold" data-cz="acctpin"'+(CZ.acctBusy?' disabled':'')+'>'+(CZ.acctBusy==='pin'?'Saving…':'Save new '+word)+'</button><button class="btn ghost" data-cz="menu">Back to menu</button></div>';
   } else if(s==='theme'){
     h += '<h3>Casino theme</h3><p class="hint">Only changes how the casino looks for you.</p>'+czThemeGrid();
   }
   var cls = 'czsheet on czs-'+s+(s==='auth' && CZ.gate ? ' gate' : '');
   if(el._h===h && el.className===cls) return;   // nothing changed: keep what the person is typing
-  var keep = {}; ['czFriend','cName','cPin','cRef'].forEach(function(id){ var x=$(id); if(x) keep[id] = {v:x.value, f:document.activeElement===x}; });
+  var keep = {}; ['czFriend','cName','cPin','cRef','czNewName','czCur1','czCur2','czNewPin','czNewPin2'].forEach(function(id){ var x=$(id); if(x) keep[id] = {v:x.value, f:document.activeElement===x}; });
   el._h = h; el.innerHTML = h; el.className = cls;
   Object.keys(keep).forEach(function(id){ var x=$(id); if(x && keep[id].v){ x.value = keep[id].v; } if(x && keep[id].f) x.focus(); });
   czHint(); czHover(null);
@@ -635,6 +650,7 @@ function czMenuHTML(){
   h += lxRow('data-fb="open"', ICO.book, 'Report a bug or suggest a change', 'Add a screenshot so we can see it');
   h += lxRow('data-mail="open"', MAIL_ICO, 'If FELT moves, email me', (typeof mailWants==='function' && !mailWants()) ? 'You’re on the list · tap to remove your email' : 'Free 25,000 chips for adding your email');
   h += '</div>';
+  if(CP.me) h += '<div class="lx-list">'+lxRow('data-cz="acct"', ICO.lock, CP.me.admin ? 'Change password' : 'Change name or PIN', CP.me.admin ? 'The owner account’s sign-in password' : 'Your player name and 4 to 6 digit code')+'</div>';
   h += '<div class="lx-list">'+(CP.me ? lxRow('data-cz="logout"', ICO.lock, 'Sign out', null, '', 'lx-quiet') : lxRow('data-cz="signin"', ICO.lock, 'Sign in', 'Save your chips'))+'</div>';
   h += '<div class="lx-foot">Chips only · never real money</div>';
   return h;
@@ -836,6 +852,17 @@ document.addEventListener('click', function(e){
   if(c==='fnx'){ CZFN = null; czFnPaint(); return; }
   if(c==='menu'){ if(CZ.sheet==='shop') czBack(); CZ.sheet = CZ.sheet==='menu' ? null : 'menu'; czRender(); return; }
   if(c==='theme'){ CZ.sheet='theme'; czRender(); return; }
+  if(c==='acct'){ if(!CP.me) return; CZ.sheet='acct'; CP.err=''; CZ.acctBusy=null; czRender(); return; }
+  if(c==='acctname' || c==='acctpin'){ if(CZ.acctBusy || !CP.me) return; var own2 = !!CP.me.admin, vv = function(id){ var x=$(id); return x ? x.value : ''; }, msg = null, q;
+    if(c==='acctname'){ q = {act:'name', name: vv('czNewName').trim(), cur: vv('czCur1')}; if(!q.name) msg = 'Type the new name you want.'; else if(!q.cur) msg = 'Type your current PIN.'; }
+    else { q = {act:'pin', cur: vv('czCur2'), pin: vv('czNewPin').trim()}; var w2 = own2 ? 'password' : 'PIN';
+      if(!q.cur) msg = 'Type your current '+w2+'.'; else if(!q.pin) msg = 'Type your new '+w2+'.'; else if(q.pin !== vv('czNewPin2').trim()) msg = 'The two new '+w2+'s don’t match.'; }
+    if(msg){ CP.err = msg; czSheet(); return; }
+    CZ.acctBusy = q.act; CP.err=''; czSheet();
+    cCall('comp.account', q).then(function(r){ CZ.acctBusy=null; cGotMe(r); ['czNewName','czCur1','czCur2','czNewPin','czNewPin2'].forEach(function(id){ var x=$(id); if(x) x.value=''; });
+      CP.err=''; czSheet(); toast(q.act==='name' ? 'Your name is now '+r.player.name+'.' : (own2 ? 'Password changed. Other devices were signed out.' : 'PIN changed. Other devices were signed out.')); })
+      .catch(function(er){ CZ.acctBusy=null; CP.err = (er && er.message) || 'Couldn’t save that. Try again.'; czSheet(); });
+    return; }
   if(c==='limit'){ CZ.sheet='limit'; CP.err=''; czRender(); cCall('comp.limit', {}).then(function(r){ CZ.lim = r; czSheet(); }).catch(function(){}); return; }
   if(c==='limitsave' || c==='limitoff'){ var lv = c==='limitoff' ? 0 : Math.round(+(($('czLim')||{}).value||0)); if(c==='limitsave' && !lv){ CP.err='Type a number of chips, or press Turn off.'; czSheet(); return; }
     cCall('comp.limit', {set:lv}).then(function(r){ var was = CZ.lim; CZ.lim = r; CP.err=''; czSheet(); toast(r.pend ? 'Saved. That change starts in 24 hours.' : (r.n ? 'Daily limit set to '+fmt(r.n)+' chips.' : 'No daily limit.')); }).catch(function(er){ CP.err = (er && er.message) || 'Could not save. Try again.'; czSheet(); }); return; }
@@ -1261,6 +1288,7 @@ function whatsNewHTML(){
 var CZ_V5 = Date.now() >= Date.parse('2026-12-14T06:00:00Z') || /[?&]v5=1/.test(location.search);
 var CZ_VER = CZ_V5 ? '5.44' : '4.11';
 var CZ_UPDATES = [
+  ['5.47','Dec 20, 2026','Change your name or PIN',['You can now change your player name or your PIN yourself: Menu → Change name or PIN. Both need your current PIN.','Your chips, rank, friends and everything else stay with you when you rename. You can change your name once a day.','A new PIN signs you out on every other device, so only you can get back in.']],
   ['5.46','Dec 20, 2026','Blast Off: watch the whole flight',['The rocket now climbs slower and stays on screen for the whole flight, so you can watch it all the way up.','A big live multiplier floats right next to the rocket, with the countdown before launch and BOOM when it blows.','When you sit at a Blast Off screen, the camera rises with the rocket and keeps it framed.']],
   ['5.45','Dec 19, 2026','A brighter Blast Off launch pad',['The Blast Off pad has a bright polished launch floor with glowing rings and spotlights on the rocket, instead of the dark rug.','The red tower next to the rocket is gone, so nothing blocks your view of the launch from the seats.']],
   ['5.44','Dec 19, 2026','Economy reset and what’s next',['Everyone’s chips are now half of what they were before the break-in on the moderator account (bank, Chip Bank, stocks and craps bets), to rebalance the economy. Your place on the leaderboard stays the same.','The moderator account is locked with a new code, and chips the intruder gave out were taken back where they could be.','FELT is being heavily developed: big things are coming, and it stays free to play.']],
