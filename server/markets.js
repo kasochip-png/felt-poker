@@ -11,7 +11,7 @@ const fmt = n => Math.round(n).toLocaleString('en-US');
 module.exports = function markets({ io, store, withP, addXP, jackpot }) {
   // test-only speedups (never set on the live server)
   if (process.env.MARKETS_FAST === '1') { M.SB.BET_MS = 15000; M.SB.LIVE_MS = 5000; M.SB.END_MS = 2000; M.BANK.DAY = 4000; }
-  const xp = (pid, n) => addXP ? addXP(pid, n, true) : null;
+  const xp = (pid, n) => addXP ? addXP(pid, n, true, 'market') : null;
   const heldOf = (vault, stocks) => { let h = M.vaultClean(vault).bal; for (const k in (stocks || {})) h += Math.max(0, Math.round(+stocks[k].cost || 0)); return h; };
 
   /* ---------------- Chip Bank ---------------- */

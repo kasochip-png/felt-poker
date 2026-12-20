@@ -656,13 +656,25 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       await LIVE.onDaily(pid, p, st, today).catch(e => console.error('welcome back', e));
       const streak = st.lastDaily === today - 1 ? (st.streak || 0) + 1 : 1, bonus = DAILY[Math.min(streak, DAILY.length) - 1];
       await store.stat(pid, { lastDaily: today, streak });
-      const bank = await store.add(pid, bonus); await xpNow(pid, PASS.xp.daily, true);
+      const bank = await store.add(pid, bonus); await xpNow(pid, PASS.xp.daily, true, true);
       io.to('p:' + pid).emit('comp.bank', { bank, note: 'Daily bonus: +' + bonus + ' chips' + (streak > 1 ? ' (' + streak + '-day streak)' : '') + '. Come back tomorrow for more!' });
     }
   }
   // ---------- FELT Pass: XP from playing fills tiers; tiers give chips, free wheel spins, lucky boxes and looks ----------
   const PASS = SHOP.PASS;
-  function passOf(st) { const p = (st && st.pass) || {}; return p.season === SEASON ? p : { season: SEASON, xp: 0, claimed: [], bonus: 0 }; }
+  // Season 2 starts by itself at midnight Jan 1 Central (env PASS_S2_AT_MS moves it, for tests)
+  if (process.env.PASS_S2_AT_MS) SHOP.PASS2.start = +process.env.PASS_S2_AT_MS;
+  const passNow = () => SHOP.passFor(Date.now());
+  const passId = D => D.id || SEASON;
+  function passOf(st) { const id = passId(passNow()), p = (st && st.pass) || {}; return p.season === id ? p : { season: id, xp: 0, claimed: [], bonus: 0 }; }
+  // last season's pass, kept so unclaimed rewards can still be collected after the switch
+  function oldPassOf(st) {
+    const cur = passId(passNow()), o = st && (st.pass && st.pass.season !== cur ? st.pass : st.passOld); if (!o || o.done || o.season === cur) return null;
+    const D = SHOP.passDef(o.season), lv = SHOP.passLevel(o.xp, D); let n = 0;
+    for (let k = 0; k < lv; k++) if ((o.claimed || []).indexOf(k) < 0) n++;
+    const bonus = Math.max(0, SHOP.passBonus(o.xp, D) - (o.bonus || 0));
+    return n + bonus ? { o, D, lv, n, bonus } : null;
+  }
   // Double XP weekends: all of Saturday and Sunday, Central time (env DOUBLE_XP=1 forces it on, =0 off)
   function doubleXP(t) {
     if (process.env.DOUBLE_XP === '1') return true; if (process.env.DOUBLE_XP === '0') return false;
@@ -672,10 +684,12 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   // ---- missions: three a day, one a week, progress saved on the server ----
   const dayNo = t => Math.floor(((t || Date.now()) - 6 * 3600e3) / 86400e3);   // days roll over at midnight Central (UTC-6)
   const weekNo = t => Math.floor((dayNo(t) + 3) / 7);                         // weeks start Monday
+  const misPool = (D, L) => L.filter(x => D.id ? true : !x.s2);
   function missionsOf(pid, st) {
-    const d = dayNo(), w = weekNo(), m0 = st.mis || {}, w0 = st.wk || {};
-    const mis = m0.day === d ? m0 : { day: d, ids: SHOP.seedPick(pid + '|' + d, SHOP.MISSIONS, 3), prog: {}, done: [], rr: false };
-    const wk = w0.week === w ? w0 : { week: w, id: SHOP.seedPick(pid + '|w' + w, SHOP.WEEKLY, 1)[0], prog: 0, done: false };
+    const D = passNow(), d = dayNo(), w = weekNo(), m0 = st.mis || {}, w0 = st.wk || {}, sid = passId(D);
+    const mis = m0.day === d && (m0.s || SEASON) === sid ? m0 : { day: d, s: sid, ids: SHOP.seedPick(pid + '|' + d, misPool(D, SHOP.MISSIONS), D.daily || 3), prog: {}, done: [], rr: false };
+    let wk = w0.week === w && (w0.s || SEASON) === sid ? w0 : { week: w, s: sid, ids: SHOP.seedPick(pid + '|w' + w, misPool(D, SHOP.WEEKLY), D.weeks || 1), prog: {}, done: [] };
+    if (!wk.ids) wk = { week: wk.week, s: sid, ids: [wk.id], prog: { [wk.id]: wk.prog || 0 }, done: wk.done ? [wk.id] : [] };   // old one-weekly shape
     return { mis, wk };
   }
   // count progress (call inside withP); finished missions pay their XP straight away
@@ -689,13 +703,21 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       mis.prog[id] = Math.min(M.n, (mis.prog[id] || 0) + n);
       if (mis.prog[id] >= M.n) { mis.done.push(id); gain += M.xp; done.push(M.text); }
     }
-    const W = SHOP.WEEKLY.find(x => x.id === wk.id);
-    if (W && !wk.done && (W.kind === kind || (W.kind === 'any' && ['hand', 'bj', 'ib'].includes(kind)))) {
-      wk.prog = Math.min(W.n, (wk.prog || 0) + n);
-      if (wk.prog >= W.n) { wk.done = true; gain += W.xp; done.push(W.text); }
+    for (const id of wk.ids) {
+      const W = SHOP.WEEKLY.find(x => x.id === id); if (!W || wk.done.includes(id)) continue;
+      if (!(W.kind === kind || (W.kind === 'any' && ['hand', 'bj', 'ib'].includes(kind)))) continue;
+      wk.prog[id] = Math.min(W.n, (wk.prog[id] || 0) + n);
+      if (wk.prog[id] >= W.n) { wk.done.push(id); gain += W.xp; done.push(W.text); }
     }
-    await store.stat(pid, { mis, wk });
-    if (gain) { await xpNow(pid, gain, true); io.to('p:' + pid).emit('comp.mission', { done, xp: gain }); }
+    // Season 2: clear every daily mission for a sweep bonus that grows with your clear-all streak (up to 7 days)
+    const D = passNow(), upd = { mis, wk }; let sweep = 0;
+    if (D.sweepXP && done.length && !mis.swept && mis.ids.every(id => mis.done.includes(id))) {
+      const ms = st.misStreak || {}, streak = ms.day === mis.day - 1 ? (ms.n || 0) + 1 : 1;
+      sweep = D.sweepXP + D.sweepStep * Math.min(6, streak - 1); mis.swept = true; upd.misStreak = { day: mis.day, n: streak }; gain += sweep;
+      done.push('All daily missions cleared (' + streak + '-day streak)');
+    }
+    await store.stat(pid, upd);
+    if (gain) { await xpNow(pid, gain, true, true); io.to('p:' + pid).emit('comp.mission', { done, xp: gain, sweep }); }
   }
   // ---- daily challenges: three a day (same for everyone), paid in chips the moment you finish (call inside withP) ----
   function challengesOf(st) {
@@ -719,15 +741,28 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     io.to('p:' + pid).emit('comp.challenge', { done, chips: pay, sweep, bank });
   }
   // XP: addXP queues behind the player's lock (use it from outside a locked handler); xpNow is for code already holding the lock
-  function addXP(pid, n, quiet) { if (!pid || !(n > 0)) return Promise.resolve(); return withP(pid, () => xpNow(pid, n, quiet)).catch(e => console.error('xp', e)); }
-  async function xpNow(pid, n, quiet) {
+  // kind (optional) also counts toward missions, e.g. 'game' for the arcade games
+  function addXP(pid, n, quiet, kind) {
+    if (!pid || !(n > 0)) return Promise.resolve();
+    return withP(pid, async () => { await xpNow(pid, n, quiet); if (kind) await missionTick(pid, kind, 1); }).catch(e => console.error('xp', e));
+  }
+  // full = missions, daily login and other once-a-day XP. Everything else is "fast" XP: in Season 2 it counts in full up
+  // to the daily cap, then at a quarter, so one long grind can't finish the pass in a weekend.
+  async function xpNow(pid, n, quiet, full) {
     if (!pid || !(n > 0)) return;
     const p = await store.get(pid); if (!p) return;
-    n = Math.round(n * (doubleXP() ? 2 : 1));
-    const ps = passOf(p.stats), l0 = SHOP.passLevel(ps.xp), b0 = SHOP.passBonus(ps.xp); ps.xp = (ps.xp || 0) + n;
-    await store.stat(pid, { pass: ps });
-    const l1 = SHOP.passLevel(ps.xp);
-    io.to('p:' + pid).emit('comp.xp', { xp: ps.xp, level: l1, gain: n, up: l1 > l0 || SHOP.passBonus(ps.xp) > b0, quiet: !!quiet });
+    const st = p.stats || {}, D = passNow(), upd = {}; let slowed = false;
+    if (D.cap && !full) {
+      const d = dayNo(), xd = st.xpDay && st.xpDay.d === d ? st.xpDay : { d, n: 0 }, room = Math.max(0, D.cap - xd.n), fast = Math.min(n, room);
+      slowed = n > room; xd.n += n; upd.xpDay = xd; n = fast + (n - fast) * D.slow;
+    }
+    n = Math.max(1, Math.round(n * (doubleXP() ? 2 : 1)));
+    const ps = passOf(st), l0 = SHOP.passLevel(ps.xp, D), b0 = SHOP.passBonus(ps.xp, D); ps.xp = (ps.xp || 0) + n;
+    if (st.pass && st.pass.season !== ps.season) upd.passOld = st.pass;   // new season: keep last season's pass for its unclaimed rewards
+    upd.pass = ps;
+    const l1 = SHOP.passLevel(ps.xp, D); if (D.id) upd['top_' + D.id] = Math.max(st['top_' + D.id] || 0, l1);
+    await store.stat(pid, upd);
+    io.to('p:' + pid).emit('comp.xp', { xp: ps.xp, level: l1, gain: n, up: l1 > l0 || SHOP.passBonus(ps.xp, D) > b0, quiet: !!quiet, pct: SHOP.passProg(ps.xp, D).pct, slowed });
   }
   function grantFree(pid, kind, n) { return withP(pid, async () => { const p = await store.get(pid); if (!p) return; const st = p.stats || {}; await store.stat(pid, { [kind]: Math.max(0, (st[kind] || 0) + n) }); }); }
   function luckyPrize(owned, pity) {
@@ -818,9 +853,13 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     looks.set(p.id, look);
     const snap = await snapOf(pid, p, onTables).catch(() => null);
     if (!(Date.now() - (msT.get(pid) || 0) < 20000)) { msT.set(pid, Date.now()); LIVE.milestone(pid, { bank: p.bank + onTables }).catch(() => {}); }
-    const ps = passOf(st), MW = missionsOf(pid, st), pass = { xp: ps.xp || 0, level: SHOP.passLevel(ps.xp), claimed: ps.claimed || [], spins: st.freeSpins || 0, boxes: st.boxes || 0, per: PASS.per,
-      tiers: PASS.tiers.length, bonusPer: PASS.bonusPer, bonus: Math.max(0, SHOP.passBonus(ps.xp) - (ps.bonus || 0)), double: doubleXP(), rates: PASS.xp,
-      missions: { ids: MW.mis.ids, prog: MW.mis.prog, done: MW.mis.done, rr: !!MW.mis.rr, week: { id: MW.wk.id, prog: MW.wk.prog || 0, done: !!MW.wk.done }, resetIn: (dayNo() + 1) * 86400e3 + 6 * 3600e3 - Date.now() }, best: st.dartsBest || 0, bestAxe: st.axeBest || 0, bestArch: st.archBest || 0 };
+    const PD = passNow(), ps = passOf(st), MW = missionsOf(pid, st), PG = SHOP.passProg(ps.xp, PD), OLD = oldPassOf(st), now = Date.now(), N2 = SHOP.PASS2;
+    const xd = st.xpDay && st.xpDay.d === dayNo() ? st.xpDay.n : 0, mst = st.misStreak || {};
+    const pass = { season: passId(PD), name: PD.name, xp: ps.xp || 0, level: PG.lv, pct: PG.pct, into: PG.into, need: PG.need, claimed: ps.claimed || [], spins: st.freeSpins || 0, boxes: st.boxes || 0, per: PD.base,
+      tiers: PD.tiers.length, bonusPer: PD.bonusPer, bonus: Math.max(0, SHOP.passBonus(ps.xp, PD) - (ps.bonus || 0)), double: doubleXP(), rates: PASS.xp,
+      endsIn: PD.end ? PD.end - now : N2.start - now, nextIn: PD.id ? 0 : N2.start - now, cap: PD.cap || 0, capUsed: xd, old: OLD ? OLD.n + OLD.bonus : 0,
+      sweep: PD.sweepXP ? { xp: PD.sweepXP + PD.sweepStep * Math.min(6, mst.day === dayNo() ? (mst.n || 1) - 1 : mst.day === dayNo() - 1 ? mst.n || 0 : 0), streak: mst.day >= dayNo() - 1 ? mst.n || 0 : 0, done: !!MW.mis.swept } : null,
+      missions: { ids: MW.mis.ids, prog: MW.mis.prog, done: MW.mis.done, rr: !!MW.mis.rr, weeks: { ids: MW.wk.ids, prog: MW.wk.prog, done: MW.wk.done }, resetIn: (dayNo() + 1) * 86400e3 + 6 * 3600e3 - now, weekIn: ((weekNo() + 1) * 7 - 3) * 86400e3 + 6 * 3600e3 - now }, best: st.dartsBest || 0, bestAxe: st.axeBest || 0, bestArch: st.archBest || 0 };
     const comeback = comebackOf(st, broke);
     const titles = SHOP.titlesOf(st), title = titles.indexOf(st.title) >= 0 ? st.title : null;
     const CH = challengesOf(st);
@@ -979,7 +1018,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       if (tr.found.includes(i)) return fail(cb, 'You already found this one.');
       const found = tr.found.concat(i);
       await store.stat(pid, { trDay: tr.day, trFound: found });
-      const bank = await store.add(pid, TREASURE_PAY); addXP(pid, 40, true); withP(pid, () => challengeTick(pid, 'gold', 1)).catch(e => console.error('ch', e));
+      const bank = await store.add(pid, TREASURE_PAY); addXP(pid, 40, true); withP(pid, async () => { await challengeTick(pid, 'gold', 1); await missionTick(pid, 'gold', 1); }).catch(e => console.error('ch', e));
       cb && cb({ ok: true, bank, pay: TREASURE_PAY, found: found.length, of: TREASURE_PER });
     }));
     const shopBusy = new Set();
@@ -1278,7 +1317,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const st = p.stats || {}, me = await store.get(socket.pid), ms = (me && me.stats) || {};
       const onT = await store.onTables(p.id), ps = passOf(st);
       cb && cb({ id: p.id, name: p.name, total: p.bank + onT, since: p.createdAt, hands: st.hands || 0, slots: st.slots || 0, rolls: st.rolls || 0,
-        level: SHOP.passLevel(ps.xp || 0) + 1, streak: st.streak || 0, invited: st.refCount || 0, darts: st.dartsBest || 0, axe: st.axeBest || 0, arch: st.archBest || 0,
+        level: SHOP.passLevel(ps.xp || 0, passNow()) + 1, streak: st.streak || 0, invited: st.refCount || 0, darts: st.dartsBest || 0, axe: st.axeBest || 0, arch: st.archBest || 0,
         look: looks.get(p.id) || SHOP.cleanLook(st.look, st.owned, p.id), online: (onlineP.get(p.id) || 0) > 0, at: tableOf(p.id),
         me: p.id === socket.pid, friend: (ms.friends || []).includes(p.id), asked: (st.freq || []).includes(socket.pid), wants: (ms.freq || []).includes(p.id) });
     }));
@@ -1569,32 +1608,45 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     }));
     socket.on('comp.pass', wrapP(async (m, cb) => {
       const pid = socket.pid, p = await store.get(pid); if (!p) return fail(cb, 'signed_out');
-      const st = p.stats || {}, ps = passOf(st);
+      const st = p.stats || {}, ps = passOf(st), PD = passNow();
+      if (m.act === 'old') {
+        // last season's unclaimed tiers and bonus boxes, all in one go
+        const O = oldPassOf(st); if (!O) return fail(cb, 'Nothing left from last season.');
+        const got = []; for (let k = 0; k < O.lv; k++) if ((O.o.claimed || []).indexOf(k) < 0) got.push(k);
+        await store.stat(pid, { passOld: Object.assign({}, O.o, { done: true }), pass: ps });
+        const sum = { chips: 0, spin: 0, box: 0, items: [], dupChips: 0 };
+        for (const k of got.concat(O.bonus ? [-1] : [])) {
+          const pr = await givePrize(pid, k < 0 ? { box: O.bonus } : O.D.tiers[k]); if (!pr) continue;
+          sum.chips += pr.chips || 0; sum.spin += pr.spin || 0; sum.box += pr.box || 0; sum.dupChips += pr.dupChips || 0;
+          [pr.item, pr.also].filter(Boolean).forEach(id => { if (!pr.dupChips) sum.items.push(id); });
+        }
+        return cb && cb(Object.assign({ prize: Object.assign(sum, { multi: got.length + (O.bonus ? 1 : 0) }) }, await meOf(pid)));
+      }
       if (m.act === 'claim') {
-        const k = m.tier | 0, lv = SHOP.passLevel(ps.xp);
-        if (k < 0 || k >= PASS.tiers.length) return fail(cb, 'No such tier.');
+        const k = m.tier | 0, lv = SHOP.passLevel(ps.xp, PD);
+        if (k < 0 || k >= PD.tiers.length) return fail(cb, 'No such tier.');
         if (k >= lv) return fail(cb, 'Reach tier ' + (k + 1) + ' first.');
         if ((ps.claimed || []).indexOf(k) >= 0) return fail(cb, 'Already claimed.');
         ps.claimed = (ps.claimed || []).concat(k); await store.stat(pid, { pass: ps });
-        const prize = await givePrize(pid, PASS.tiers[k]);
+        const prize = await givePrize(pid, PD.tiers[k]);
         return cb && cb(Object.assign({ prize }, await meOf(pid)));
       }
       if (m.act === 'all') {
         // claim every unlocked tier (and bonus box) in one go; the prizes add up into one reveal
-        const lv = SHOP.passLevel(ps.xp), got = [], sum = { chips: 0, spin: 0, box: 0, items: [], dupChips: 0 };
+        const lv = SHOP.passLevel(ps.xp, PD), got = [], sum = { chips: 0, spin: 0, box: 0, items: [], dupChips: 0 };
         for (let k = 0; k < lv; k++) if ((ps.claimed || []).indexOf(k) < 0) got.push(k);
-        const bonus = Math.max(0, SHOP.passBonus(ps.xp) - (ps.bonus || 0));
+        const bonus = Math.max(0, SHOP.passBonus(ps.xp, PD) - (ps.bonus || 0));
         if (!got.length && !bonus) return fail(cb, 'Nothing to claim yet.');
         ps.claimed = (ps.claimed || []).concat(got); ps.bonus = (ps.bonus || 0) + bonus; await store.stat(pid, { pass: ps });
         for (const k of got.concat(bonus ? [-1] : [])) {
-          const pr = await givePrize(pid, k < 0 ? { box: bonus } : PASS.tiers[k]); if (!pr) continue;
+          const pr = await givePrize(pid, k < 0 ? { box: bonus } : PD.tiers[k]); if (!pr) continue;
           sum.chips += pr.chips || 0; sum.spin += pr.spin || 0; sum.box += pr.box || 0; sum.dupChips += pr.dupChips || 0;
           [pr.item, pr.also].filter(Boolean).forEach(id => { if (!pr.dupChips) sum.items.push(id); });
         }
         return cb && cb(Object.assign({ prize: Object.assign(sum, { multi: got.length + (bonus ? 1 : 0) }) }, await meOf(pid)));
       }
       if (m.act === 'bonus') {
-        const bonus = Math.max(0, SHOP.passBonus(ps.xp) - (ps.bonus || 0)); if (!bonus) return fail(cb, 'Keep earning XP for the next bonus box.');
+        const bonus = Math.max(0, SHOP.passBonus(ps.xp, PD) - (ps.bonus || 0)); if (!bonus) return fail(cb, 'Keep earning XP for the next bonus box.');
         ps.bonus = (ps.bonus || 0) + bonus; await store.stat(pid, { pass: ps });
         const prize = await givePrize(pid, { box: bonus });
         return cb && cb(Object.assign({ prize }, await meOf(pid)));
@@ -1604,7 +1656,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
         const { mis } = missionsOf(pid, st), id = String(m.id || '');
         if (mis.rr) return fail(cb, 'You already swapped a mission today.');
         const i = mis.ids.indexOf(id); if (i < 0 || mis.done.includes(id)) return fail(cb, 'Pick one of today’s open missions.');
-        const nu = SHOP.seedPick(pid + '|rr|' + mis.day, SHOP.MISSIONS, 1, mis.ids)[0]; if (!nu) return fail(cb, 'No other missions today.');
+        const nu = SHOP.seedPick(pid + '|rr|' + mis.day, misPool(PD, SHOP.MISSIONS), 1, mis.ids)[0]; if (!nu) return fail(cb, 'No other missions today.');
         mis.ids[i] = nu; delete mis.prog[id]; mis.rr = true; await store.stat(pid, { mis });
         return cb && cb(await meOf(pid));
       }
@@ -1630,6 +1682,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     }));
     // test-only (env FAIRPLAY_TEST=1, never set on the live server): give yourself spins/boxes/XP to test reward races
     if (process.env.FAIRPLAY_TEST === '1') socket.on('test.grant', wrapP(async (m, cb, pid) => {
+      if (m.fast > 0) { await xpNow(pid, m.fast | 0, true); return cb && cb({ ok: true }); }
       const p = await store.get(pid), st = p.stats || {}, ps = passOf(st); ps.xp = (ps.xp || 0) + (m.xp | 0);
       await store.stat(pid, { freeSpins: (st.freeSpins || 0) + (m.freeSpins | 0), boxes: (st.boxes || 0) + (m.boxes | 0), pass: ps }); if (m.chips > 0) await store.add(pid, m.chips | 0); cb && cb({ ok: true });
     }));
@@ -1648,7 +1701,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       if (ms < 8000 || ms > 30 * 60000) return fail(cb, 'Run not timed.');
       const p = await store.get(socket.pid), st = (p && p.stats) || {}, old = st.pkBest || 0, best = old ? Math.min(old, ms) : ms, runs = (st.pkRuns || 0) + 1;
       await store.stat(socket.pid, { pkBest: best, pkRuns: runs }); if (p) LIVE.record('skyrun', p.name, ms);
-      await withP(socket.pid, () => challengeTick(socket.pid, 'sky', ms)).catch(e => console.error('ch', e));
+      await withP(socket.pid, async () => { await challengeTick(socket.pid, 'sky', ms); await missionTick(socket.pid, 'sky', 1); }).catch(e => console.error('ch', e));
       const xp = runs <= 3 ? 40 : 15; await addXP(socket.pid, xp);
       cb && cb(Object.assign({ ms, best, newBest: !old || ms < old, xp, top: await top() }, await meOf(socket.pid)));
     }));

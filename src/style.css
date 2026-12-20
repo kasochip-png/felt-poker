@@ -1563,3 +1563,14 @@ html.cards3d #stage .board, html.cards3d #stage .seat .hole{visibility:hidden}
 /* Dec 18: Rarefy portal flash (casino-ui.js czPortal) */
 .czportal{position:fixed;inset:0;z-index:9999;pointer-events:none;background:radial-gradient(circle at 50% 55%,#fff 0,#c39bff 18%,#5a3cdc 45%,#0b0618 80%);animation:czportal .65s ease-in forwards}
 @keyframes czportal{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:scale(1.4)}}
+/* FELT Pass Season 2 */
+.pshero.s2 .psring{filter:drop-shadow(0 0 14px #9b5cff66)}
+.pshero.s2 .czkick{color:#c9a8ff}
+.psnext{margin:8px 0;padding:10px 12px;border-radius:12px;border:1px solid #9b5cff55;background:linear-gradient(90deg,#9b5cff22,#ffffff06);font-size:13px;line-height:1.4;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.psnext.old{border-color:#e9c98a66;background:linear-gradient(90deg,#e9c98a22,#ffffff06)}
+.pssweep{margin:6px 0 2px;padding:9px 12px;border-radius:12px;border:1px dashed #e9c98a77;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px}
+.pssweep span{opacity:.75}
+.pssweep.done{border-style:solid;background:#e9c98a18}
+.pscap{font-size:12px;opacity:.8}
+.pst.epic{background:linear-gradient(180deg,#5b3cff55,#ffffff08);border-color:#c9a8ffaa;box-shadow:0 0 14px #9b5cff44}
+.pst.epic .pstn{color:#e3d2ff}

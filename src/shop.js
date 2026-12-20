@@ -145,7 +145,18 @@
     { id: 'b_sapphire', slot: 'body', name: 'Sapphire', price: 0, gift: true, pass: 35, col: '#2f5fd0', metal: true },
     { id: 'b_rose', slot: 'body', name: 'Rose gold', price: 0, gift: true, pass: 40, col: '#e8a38f', metal: true },
     { id: 'b_aurora', slot: 'body', name: 'Aurora', price: 0, gift: true, pass: 45, col: '#7af5d2', glow: true },
-    { id: 'b_royal', slot: 'body', name: 'Royal flush', price: 0, gift: true, pass: 50, col: '#ffcf4a', glow: true, metal: true }
+    { id: 'b_royal', slot: 'body', name: 'Royal flush', price: 0, gift: true, pass: 50, col: '#ffcf4a', glow: true, metal: true },
+    // Season 2 (High Roller) pass looks: one every 10 tiers, only from the Season 2 pass
+    { id: 'b_frost', slot: 'body', name: 'Frostbite', price: 0, gift: true, pass: 10, s2: true, col: '#bfe8ff', metal: true },
+    { id: 'b_jade', slot: 'body', name: 'Jade', price: 0, gift: true, pass: 20, s2: true, col: '#2fa36b', metal: true },
+    { id: 'b_ember', slot: 'body', name: 'Ember', price: 0, gift: true, pass: 30, s2: true, col: '#ff6a2a', glow: true },
+    { id: 'b_amethyst', slot: 'body', name: 'Amethyst', price: 0, gift: true, pass: 40, s2: true, col: '#9b5cff', metal: true },
+    { id: 'b_midnight', slot: 'body', name: 'Midnight', price: 0, gift: true, pass: 50, s2: true, col: '#1b2440', metal: true },
+    { id: 'b_neon', slot: 'body', name: 'Neon', price: 0, gift: true, pass: 60, s2: true, col: '#39ff88', glow: true },
+    { id: 'b_coral', slot: 'body', name: 'Coral reef', price: 0, gift: true, pass: 70, s2: true, col: '#ff7f6a', glow: true },
+    { id: 'b_titan', slot: 'body', name: 'Titanium', price: 0, gift: true, pass: 80, s2: true, col: '#c9ced6', metal: true },
+    { id: 'b_galaxy', slot: 'body', name: 'Galaxy', price: 0, gift: true, pass: 90, s2: true, col: '#5b3cff', glow: true, metal: true },
+    { id: 'b_prism', slot: 'body', name: 'Prism', price: 0, gift: true, pass: 100, s2: true, col: '#e8f7ff', glow: true, metal: true }
   ];
   // the nine presents under the tree: the same nine for everyone, opened one a day in any order
   // rewards for bringing friends: chips plus a body you can only get this way
@@ -157,7 +168,7 @@
   // FELT Pass: XP from playing fills tiers; each tier has a reward. 500 XP a tier, 50 tiers a season,
   // then a bonus lucky box every 1,000 XP after that so XP never goes to waste.
   // r: chips | spin (free Grand Wheel spins) | box (lucky boxes) | item (+ also)
-  var PASS = { per: 500, bonusPer: 1000, tiers: [
+  var PASS = { name: 'Season 1 · Grand Update', base: 500, step: 0, big: 5, daily: 3, weeks: 1, per: 500, bonusPer: 1000, tiers: [
     { chips: 1000 }, { spin: 1 }, { box: 1 }, { item: 'h_cap' }, { chips: 2500 },
     { box: 1 }, { item: 'f_shades' }, { spin: 1 }, { chips: 3000 }, { item: 'b_emerald' },
     { box: 1 }, { item: 'x_bow' }, { spin: 1 }, { chips: 5000 }, { item: 'h_cowboy' },
@@ -169,6 +180,27 @@
     { box: 3 }, { item: 'p_trophy' }, { spin: 3 }, { chips: 25000 }, { item: 'b_aurora' },
     { box: 3 }, { item: 'x_parrot' }, { spin: 5 }, { chips: 50000 }, { item: 'h_crown', also: 'b_royal' }
   ], xp: { hand: 15, win: 15, round: 10, slot: 3, spin: 5, roll: 5, daily: 150, gift: 50, darts: 1, wheel: 20 } };
+  // Season 2 · High Roller: starts at midnight Jan 1 2027 Central and runs to Mar 1. 100 tiers that get longer as you go
+  // (600 XP for tier 1, +20 each tier, 159,000 XP in all). A big reward every 5 tiers and a new Season 2 look every 10.
+  // Fast XP (slots, quick games) counts in full up to `cap` a day, then at a quarter; missions, the daily login and
+  // challenges always count in full, so playing every day beats grinding one day.
+  var S2_LOOKS = ['b_frost', 'b_jade', 'b_ember', 'b_amethyst', 'b_midnight', 'b_neon', 'b_coral', 'b_titan', 'b_galaxy', 'b_prism'];
+  var S2_FILL = ['h_cap', 'f_shades', 'x_bow', 'h_cowboy', 'e_horns', 'p_sparkler', 'h_top', 'x_chain', 'f_monocle', 'x_cape', 'p_trophy', 'x_parrot', 'h_crown', 'b_emerald', 'b_sunset', 'b_onyx', 'b_sapphire', 'b_rose', 'b_aurora', 'b_royal'];
+  var PASS2 = { id: 's2', name: 'Season 2 · High Roller', start: Date.UTC(2027, 0, 1, 6), end: Date.UTC(2027, 2, 1, 6), base: 600, step: 20, big: 5, daily: 4, weeks: 3,
+    cap: 2500, slow: 0.25, sweepXP: 250, sweepStep: 50, bonusPer: 2500, xp: PASS.xp, tiers: [] };
+  for (var t = 1; t <= 100; t++) {
+    PASS2.tiers.push(t % 10 === 0 ? { item: S2_LOOKS[t / 10 - 1], chips: t * 250, spin: t >= 50 ? 2 : 1 }
+      : t % 5 === 0 ? { chips: 2000 + t * 150, box: t >= 50 ? 2 : 1 }
+      : t % 5 === 1 ? { chips: 500 + t * 40 }
+      : t % 5 === 2 ? { box: t > 50 ? 2 : 1 }
+      : t % 5 === 3 ? { item: S2_FILL[Math.floor(t / 5) % S2_FILL.length] }
+      : { spin: t > 60 ? 2 : 1 });
+  }
+  // which pass is running at time t (the server can move Season 2's start for tests)
+  function passFor(t) { return (t || Date.now()) >= PASS2.start ? PASS2 : PASS; }
+  function passDef(id) { return id === PASS2.id ? PASS2 : PASS; }
+  // XP needed to reach tier k (tier costs grow by `step` each tier)
+  function tierStart(D, k) { D = D || PASS; return k * D.base + D.step * k * (k - 1) / 2; }
   // Missions: three a day (one can be swapped) and one a week. Finishing one pays its XP right away.
   var MISSIONS = [
     { id: 'hands', kind: 'hand', n: 10, xp: 200, text: 'Play 10 hands of Hold’em' },
@@ -179,12 +211,23 @@
     { id: 'rl', kind: 'rl', n: 5, xp: 150, text: 'Play 5 spins of roulette' },
     { id: 'cr', kind: 'cr', n: 8, xp: 150, text: 'Roll the craps dice 8 times' },
     { id: 'skill', kind: 'skill', n: 3, xp: 200, text: 'Play 3 rounds of darts, axes or archery' },
-    { id: 'wheel', kind: 'wheel', n: 1, xp: 100, text: 'Spin the Grand Wheel' }
+    { id: 'wheel', kind: 'wheel', n: 1, xp: 100, text: 'Spin the Grand Wheel' },
+    { id: 'game', kind: 'game', n: 10, xp: 200, s2: true, text: 'Play 10 rounds of any arcade game (baccarat, keno, plinko, crash…)' },
+    { id: 'sky', kind: 'sky', n: 1, xp: 300, s2: true, text: 'Finish the Sky Run' },
+    { id: 'gold', kind: 'gold', n: 1, xp: 250, s2: true, text: 'Find a golden chip hidden on the floor' },
+    { id: 'chess', kind: 'chess', n: 1, xp: 250, s2: true, text: 'Finish a rated game of chess' },
+    { id: 'pwin5', kind: 'pwin', n: 6, xp: 350, s2: true, text: 'Win 6 Hold’em pots' },
+    { id: 'hands25', kind: 'hand', n: 25, xp: 350, s2: true, text: 'Play 25 hands of Hold’em' }
   ];
   var WEEKLY = [
     { id: 'w_any', kind: 'any', n: 100, xp: 1500, text: 'Play 100 hands or rounds at any table' },
     { id: 'w_pwin', kind: 'pwin', n: 25, xp: 1500, text: 'Win 25 Hold’em pots' },
-    { id: 'w_skill', kind: 'skill', n: 15, xp: 1200, text: 'Play 15 rounds of darts, axes or archery' }
+    { id: 'w_skill', kind: 'skill', n: 15, xp: 1200, text: 'Play 15 rounds of darts, axes or archery' },
+    { id: 'w_game', kind: 'game', n: 60, xp: 1500, s2: true, text: 'Play 60 rounds of arcade games' },
+    { id: 'w_sky', kind: 'sky', n: 5, xp: 2000, s2: true, text: 'Finish the Sky Run 5 times' },
+    { id: 'w_gold', kind: 'gold', n: 6, xp: 1800, s2: true, text: 'Find 6 golden chips' },
+    { id: 'w_bj', kind: 'bj', n: 60, xp: 1500, s2: true, text: 'Play 60 rounds of blackjack' },
+    { id: 'w_hands', kind: 'hand', n: 150, xp: 2000, s2: true, text: 'Play 150 hands of Hold’em' }
   ];
   // Daily challenges: the same three for everyone each day (one skill game, one table game, one big one), paid in
   // chips the moment you finish. Clear all three for a bonus. Scores are checked on the server.
@@ -229,14 +272,21 @@
     { id: 'rookie', name: 'Rookie', k: 'hands', n: 0 }, { id: 'regular', name: 'Regular', k: 'hands', n: 100 }, { id: 'grinder', name: 'Grinder', k: 'hands', n: 1000 },
     { id: 'prankster', name: 'Prankster', k: 'pranks', n: 25 }, { id: 'fashion', name: 'Fashionista', k: 'owned', n: 20 }, { id: 'vault', name: 'Vault Keeper', k: 'owned', n: 50 },
     { id: 'spender', name: 'Big Spender', k: 'spent', n: 250000 }, { id: 'recruiter', name: 'Recruiter', k: 'refCount', n: 3 }, { id: 'streak', name: 'Daily Devotee', k: 'streak', n: 7 },
-    { id: 'collector', name: 'Completionist', k: 'owned', n: 90 }
+    { id: 'collector', name: 'Completionist', k: 'owned', n: 90 },
+    { id: 's2_high', name: 'High Roller', k: 'top_s2', n: 50 }, { id: 's2_legend', name: 'Season 2 Legend', k: 'top_s2', n: 100 }
   ];
   function statOf(st, k) { st = st || {}; return k === 'owned' ? (st.owned || []).length : k === 'pranks' ? st.pranks || 0 : st[k] || 0; }
   function titlesOf(st) { return TITLES.filter(function (x) { return statOf(st, x.k) >= x.n; }).map(function (x) { return x.id; }); }
   function achDue(st) { var own = (st && st.owned) || []; return ITEMS.filter(function (it) { return it.ach && own.indexOf(it.id) < 0 && statOf(st, it.ach.k) >= it.ach.n; }).map(function (it) { return it.id; }); }
-  function passLevel(xp) { return Math.min(PASS.tiers.length, Math.floor((xp || 0) / PASS.per)); }
+  function passLevel(xp, D) { D = D || PASS; var k = 0, N = D.tiers.length; xp = xp || 0; while (k < N && tierStart(D, k + 1) <= xp) k++; return k; }
   // bonus boxes earned past the last tier
-  function passBonus(xp) { return Math.max(0, Math.floor(((xp || 0) - PASS.tiers.length * PASS.per) / PASS.bonusPer)); }
+  function passBonus(xp, D) { D = D || PASS; return Math.max(0, Math.floor(((xp || 0) - tierStart(D, D.tiers.length)) / D.bonusPer)); }
+  // progress inside the current tier (or toward the next bonus box once every tier is done)
+  function passProg(xp, D) {
+    D = D || PASS; xp = xp || 0; var lv = passLevel(xp, D), N = D.tiers.length;
+    if (lv >= N) { var e = (xp - tierStart(D, N)) % D.bonusPer; return { lv: lv, into: e, need: D.bonusPer, pct: Math.round(e / D.bonusPer * 100), max: true }; }
+    var a = tierStart(D, lv), b = tierStart(D, lv + 1); return { lv: lv, into: xp - a, need: b - a, pct: Math.round((xp - a) / (b - a) * 100), max: false };
+  }
   var SLOTS = [
     { key: 'body', name: 'Color' }, { key: 'hat', name: 'Hats' }, { key: 'ears', name: 'Ears' },
     { key: 'face', name: 'Face' }, { key: 'extra', name: 'Extras' }, { key: 'expr', name: 'Expressions' }, { key: 'suit', name: 'Suits' }, { key: 'trail', name: 'Trails' }, { key: 'hand', name: 'Props' }, { key: 'cele', name: 'Celebrate' }
@@ -283,6 +333,6 @@
     var cc = look && cleanCC(look.cc); if (cc) out.cc = cc;
     return out;
   }
-  var api = { CC: CC, CC_KEYS: CC_KEYS, cleanCC: cleanCC, CHALLENGES: CHALLENGES, CH_SWEEP: CH_SWEEP, challengesFor: challengesFor, weekly: weekly, priceOf: priceOf, forSale: forSale, TITLES: TITLES, titlesOf: titlesOf, achDue: achDue, statOf: statOf, ammoOf: ammoOf, START_AMMO: START_AMMO, PASS: PASS, passLevel: passLevel, passBonus: passBonus, MISSIONS: MISSIONS, WEEKLY: WEEKLY, seedPick: seedPick, ITEMS: ITEMS, SLOTS: SLOTS, BY: BY, GIFTS: GIFTS, REF_MILES: REF_MILES, defaultLook: defaultLook, cleanLook: cleanLook };
+  var api = { CC: CC, CC_KEYS: CC_KEYS, cleanCC: cleanCC, CHALLENGES: CHALLENGES, CH_SWEEP: CH_SWEEP, challengesFor: challengesFor, weekly: weekly, priceOf: priceOf, forSale: forSale, TITLES: TITLES, titlesOf: titlesOf, achDue: achDue, statOf: statOf, ammoOf: ammoOf, START_AMMO: START_AMMO, PASS: PASS, PASS2: PASS2, passFor: passFor, passDef: passDef, tierStart: tierStart, passProg: passProg, passLevel: passLevel, passBonus: passBonus, MISSIONS: MISSIONS, WEEKLY: WEEKLY, seedPick: seedPick, ITEMS: ITEMS, SLOTS: SLOTS, BY: BY, GIFTS: GIFTS, REF_MILES: REF_MILES, defaultLook: defaultLook, cleanLook: cleanLook };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_SHOP = api;
 })(this);

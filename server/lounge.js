@@ -182,7 +182,7 @@ module.exports = function lounge({ io, store, withP, sameDevice, isAdmin, addXP,
           ch.log = [{ t, vs: O.name, r: mine === 1 ? 'W' : mine === 0 ? 'L' : 'D', why: reason, tc: bd.setup.tc, chips: xfer[c], elo: elo[c] }].concat(ch.log || []).slice(0, 50);
           await store.stat(S.pid, { chess: ch }); S.elo = ch.elo; S.games = ch.games;
         });
-        if (bd.setup.rated && addXP) addXP(S.pid, CFG.CHESS_RATED_XP, true);
+        if (bd.setup.rated && addXP) addXP(S.pid, CFG.CHESS_RATED_XP, true, 'chess');
       }
       if (result === 'w' || result === 'b') {
         const wp = bd.seats[result];
