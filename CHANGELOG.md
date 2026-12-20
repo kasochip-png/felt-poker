@@ -2,6 +2,10 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.46 · Blast Off: watch the whole flight (Dec 20, 2026)
+- Kason chose "keep the rocket in view". blastoff3d.js: boAlt climbs slower (0.045u²+0.32u), the rocket hovers with a slight sway near BO_CAP, a floating multiplier sprite (countdown / live x / BOOM) sits beside it, and the seated camera rises and widens its FOV to keep the rocket framed.
+- Server odds and payouts unchanged. Test: node e2e/blastoff.js URL?v5=1 OUT.
+
 ## v5.45 · A brighter Blast Off launch pad (Dec 19, 2026)
 - Kason: the pad looked bad and black. Removed the near-black Blast Off rug from ZONES5 (casino5.js); the launch zone in blastoff3d.js is now light polished concrete with a dark lettering band, two glowing floor rings and four spotlight beams on the rocket.
 - Gantry tower removed (it stood between the seats and the rocket).

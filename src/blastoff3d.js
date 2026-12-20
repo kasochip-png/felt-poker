@@ -15,7 +15,8 @@ function boMs(C) { return Date.now() + (C.off || 0) - C.st.t0; }
 function boMult(C) { const st = C.st, GM = window.FELT_GAMES; if (st.phase === 'end') return st.point; if (st.phase !== 'run' || !GM) return 1; return GM.crashAt(boMs(C)); }
 // how high the rocket's base is above its resting spot, ms after the round starts (a slow lift-off that keeps accelerating)
 let BO_CAP = 1e9;   // 5.35: the climb eases out under the ceiling so the rocket never leaves the room (it used to vanish into the hatch around 7x)
-function boAlt(ms) { if (ms < 700) return 0; const u = (ms - 700) / 1000, raw = 0.14 * u * u + 0.25 * u; return BO_CAP * (1 - Math.exp(-raw / BO_CAP)); }
+// 5.46: a slower climb, so the flight plays out on screen
+function boAlt(ms) { if (ms < 700) return 0; const u = (ms - 700) / 1000, raw = 0.045 * u * u + 0.32 * u; return BO_CAP * (1 - Math.exp(-raw / BO_CAP)); }
 const boFmt = n => Math.floor(n).toLocaleString('en-US');
 
 function boScreenTex(w, h) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; return { cv, c: cv.getContext('2d'), tex }; }
@@ -142,6 +143,18 @@ function blastOff5() {
     const arm = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 0.16), steel); arm.position.x = -0.12; arm.position.y = 0.08; cl.add(arm); clamps.push(cl); }
   // the rocket
   const R0 = boRocket(), rk = R0.rk; rk.position.set(0, REST, 0); root.add(rk); shadowy(rk);
+  // 5.46: a big live multiplier that flies beside the rocket, always facing you
+  const holo = boScreenTex(512, 256), holoS = new THREE.Sprite(new THREE.SpriteMaterial({ map: holo.tex, transparent: true, depthWrite: false, toneMapped: false })); holoS.scale.set(3.0, 1.5, 1); holoS.renderOrder = 5; root.add(holoS);
+  const drawHolo = () => { const c = holo.c, C = boClock(), st = C && C.st; c.clearRect(0, 0, 512, 256); if (!st) return; c.textAlign = 'center'; c.textBaseline = 'middle';
+    let big, small, col;
+    if (st.phase === 'bet') { big = Math.max(0, (st.betMs - boMs(C)) / 1000).toFixed(1); small = 'LAUNCH IN'; col = '#9fd8ff'; }
+    else if (st.phase === 'run') { big = boMult(C).toFixed(2) + '×'; small = 'CASH OUT ANY TIME'; col = '#ffd75e'; }
+    else { big = st.point.toFixed(2) + '×'; small = st.point <= 1.0001 ? 'BLEW UP ON THE PAD' : 'BOOM!'; col = '#ff5a4f'; }
+    c.fillStyle = 'rgba(6,8,20,.55)'; c.beginPath(); c.roundRect(16, 20, 480, 216, 40); c.fill(); c.strokeStyle = col; c.lineWidth = 6; c.stroke();
+    c.fillStyle = col; c.font = '900 30px Inter, Arial'; c.fillText(small, 256, 62);
+    c.shadowColor = col; c.shadowBlur = 24; c.fillStyle = st.phase === 'end' ? '#ff7a70' : '#ffffff'; c.font = '900 118px Inter, Arial'; c.fillText(big, 256, 156); c.shadowBlur = 0;
+    holo.tex.needsUpdate = true; };
+  const camR = new THREE.Vector3(), rkW = new THREE.Vector3();
   const clip = new THREE.Plane(new THREE.Vector3(0, -1, 0), HATCH);
   for (const m of R0.mats) { m.clippingPlanes = [clip]; }
   rk.traverse(o => { if (o.isMesh && o.material && !o.material.clippingPlanes) { o.material.clippingPlanes = [clip]; } });
@@ -229,7 +242,13 @@ function blastOff5() {
       } else { armOpen = 1; BO.hidden = true; }
     }
     rk.visible = !BO.hidden && !gone;
-    rk.position.set((Math.random() - 0.5) * shake, y, (Math.random() - 0.5) * shake);
+    const hov = st && st.phase === 'run' ? Math.min(1, Math.max(0, (y - REST) / BO_CAP - 0.6) / 0.4) : 0;   // up near the ceiling it keeps "flying": a slow sway
+    rk.position.set((Math.random() - 0.5) * shake + Math.sin(t / 700) * 0.12 * hov, y + Math.sin(t / 430) * 0.08 * hov, (Math.random() - 0.5) * shake + Math.cos(t / 900) * 0.12 * hov);
+    rk.rotation.z = Math.sin(t / 800) * 0.04 * hov; rk.rotation.x = Math.cos(t / 950) * 0.04 * hov;
+    // the multiplier rides beside the rocket, to your right
+    if (cam) { camR.set(1, 0, 0).applyQuaternion(cam.quaternion); camR.y = 0; camR.normalize(); }
+    const hy = rk.visible ? y + 2.96 * BO_RKS * 0.62 : BO.boom ? Math.max(2.4, BO.boom.y) : REST + 2.6;
+    holoS.position.set(camR.x * 2.6, Math.min(HATCH - 1.0, hy), camR.z * 2.6); holoS.visible = !!st && !gone;
     R0.fire.visible = fireOn > 0.02 && rk.visible; if (R0.fire.visible) { const f = fireOn * (0.85 + Math.random() * 0.3); R0.fire.scale.set(0.8 + fireOn * 0.3, f, 0.8 + fireOn * 0.3); }
     clamps.forEach(cl => { cl.rotation.z += ((armOpen ? -1.1 : 0) - cl.rotation.z) * 0.12; });
     { const pulse = 0.5 + 0.5 * Math.sin(t / 260); ringB.material.color.setRGB(0.31 + pulse * 0.3, 0.85, 1); beamM.opacity = st && st.phase === 'run' ? 0.12 : 0.07; }
@@ -252,14 +271,18 @@ function blastOff5() {
     }
     // screens
     const live = st && (st.phase === 'run' || (st.phase === 'bet' && st.betMs - boMs(C) < 10000));
-    if (t - lastScr > 1000 / (st && st.phase === 'run' ? (lite ? 8 : 15) : 4)) { lastScr = t; boDrawTerm(term.c, 512, 320, t); term.tex.needsUpdate = true; boDrawBoard(board.c, 1024, 480, t); board.tex.needsUpdate = true; }
+    if (t - lastScr > 1000 / (st && st.phase === 'run' ? (lite ? 8 : 15) : 4)) { lastScr = t; boDrawTerm(term.c, 512, 320, t); term.tex.needsUpdate = true; drawHolo(); boDrawBoard(board.c, 1024, 480, t); board.tex.needsUpdate = true; }
     const flash = BO.skyBoom ? Math.max(0, 1 - (performance.now() - BO.skyBoom) / 1400) : 0;
     if ((gone || flash > 0) && t - lastSky > 1000 / (lite ? 6 : 12)) { lastSky = t; boDrawSky(sky.c, 512, 512, t, { flash, gone: gone ? Math.max(1, skyGone) : 0, label: st ? boMult(C).toFixed(2) + '×' : '' }); sky.tex.needsUpdate = true; BO.skyDirty = true; }
     else if (!gone && !flash && BO.skyDirty) { BO.skyDirty = false; BO.skyBoom = 0; boDrawSky(sky.c, 512, 512, t, { flash: 0, gone: 0 }); sky.tex.needsUpdate = true; }
     // the seated camera follows the rocket up and back down
     if (BO.focus && !camAnim && camHeld && !roam && !bd) {
-      const want = rk.visible ? Math.min(HATCH, Math.max(2.4, y + 1.6)) : gone ? HATCH : BO.boom ? Math.max(2.4, BO.boom.y) : 2.4;
-      lookNow.x += (X - lookNow.x) * 0.1; lookNow.z += (Z - lookNow.z) * 0.1; lookNow.y += (want - lookNow.y) * 0.05; cam.lookAt(lookNow);
+      const want = rk.visible ? Math.min(HATCH - 1, Math.max(2.6, y + 2.96 * BO_RKS * 0.5)) : gone ? HATCH : BO.boom ? Math.max(2.4, BO.boom.y) : 2.6;
+      const k = rk.visible && st && st.phase === 'run' ? Math.min(1, (y - REST) / BO_CAP) : BO.boom ? 0.5 : 0, F = BO.focus, dx = Math.cos(F.a), dz = Math.sin(F.a), dist = BO5.R + 2.3 + k * 0.4;
+      const tx = X + dx * dist, ty = 2.5 + k * 3.2, tz = Z + dz * dist;
+      cam.position.x += (tx - cam.position.x) * 0.04; cam.position.y += (ty - cam.position.y) * 0.04; cam.position.z += (tz - cam.position.z) * 0.04;
+      const fv = 60 + k * 14; if (Math.abs(cam.fov - fv) > 0.05) { cam.fov += (fv - cam.fov) * 0.05; cam.updateProjectionMatrix(); }
+      lookNow.x += (X - lookNow.x) * 0.1; lookNow.z += (Z - lookNow.z) * 0.1; lookNow.y += (want - lookNow.y) * 0.06; cam.lookAt(lookNow);
     }
     BO.y = y; BO.gone = gone; BO.live = live;
   });
