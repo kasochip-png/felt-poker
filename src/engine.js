@@ -1485,6 +1485,8 @@ function ibStart(st, now){
   if(st.phase!=='lobby') return {error:'Already started.'};
   applySeatChanges(st, now);
   if(ibActive(st).length<2) return {error:'In-Between needs at least two players.'};
+  // #28 #29: only start when two players can actually cover the ante, so the first turn never goes to nobody
+  if(ibActive(st).filter(function(i){ return st.seats[i].stack >= ibAnteNow(st); }).length<2) return {error:'In-Between needs at least two players who can cover the ante.'};
   st.pot = st.pot||0; st.round = 1; st.handNumber = 0; st.dealerSeat = -1; st.ibAnteWas = 0; st.survivor = null;
   ibSeed(st); ibAnte(st);
   ibTurn(st, ibActive(st)[0], now);

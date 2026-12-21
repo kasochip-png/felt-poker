@@ -50,7 +50,7 @@ ok(I.pot===0 && I.seats[0].stack===1000, 'ante handed back');
 var J = FE.freshRoom('inbetween','IB','h0','P0',{startingStack:1000, ante:10},0);
 J.seats[1]=FE.newSeat({id:'h1',name:'P1',stack:1000});
 ok(!FE.ibStart(J,0).error, 'two players start');
-J.pot = 0; J.seats[1].stack = 5; J.phase='reveal';
+J.pot = 0; J.seats[1].stack = 5; J.phase='reveal'; J.ib.seat = 1;   // last seat just played, so the next turn needs the refill ante
 FE.ibNext(J,0); ok(J.phase==='lobby' && J.ib===null, 'refill ante that leaves one player goes back to waiting');
 // In-Between NaN bet
 var K = FE.freshRoom('inbetween','IB','h0','P0',{startingStack:1000, ante:10},0);
