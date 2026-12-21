@@ -1586,6 +1586,17 @@ html.cards3d #stage .board, html.cards3d #stage .seat .hole{visibility:hidden}
 /* Dec 18: Rarefy portal flash (casino-ui.js czPortal) */
 .czportal{position:fixed;inset:0;z-index:9999;pointer-events:none;background:radial-gradient(circle at 50% 55%,#fff 0,#c39bff 18%,#5a3cdc 45%,#0b0618 80%);animation:czportal .65s ease-in forwards}
 @keyframes czportal{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:scale(1.4)}}
+/* FELT Pass Season 2 */
+.pshero.s2 .psring{filter:drop-shadow(0 0 14px #9b5cff66)}
+.pshero.s2 .czkick{color:#c9a8ff}
+.psnext{margin:8px 0;padding:10px 12px;border-radius:12px;border:1px solid #9b5cff55;background:linear-gradient(90deg,#9b5cff22,#ffffff06);font-size:13px;line-height:1.4;display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.psnext.old{border-color:#e9c98a66;background:linear-gradient(90deg,#e9c98a22,#ffffff06)}
+.pssweep{margin:6px 0 2px;padding:9px 12px;border-radius:12px;border:1px dashed #e9c98a77;display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px}
+.pssweep span{opacity:.75}
+.pssweep.done{border-style:solid;background:#e9c98a18}
+.pscap{font-size:12px;opacity:.8}
+.pst.epic{background:linear-gradient(180deg,#5b3cff55,#ffffff08);border-color:#c9a8ffaa;box-shadow:0 0 14px #9b5cff44}
+.pst.epic .pstn{color:#e3d2ff}
 /* ===== new casino games (games-ui.js) ===== */
 .m-ng .box{max-width:780px;padding:18px 20px 16px;background:radial-gradient(120% 70% at 50% 0%,#1b2638 0%,#0d1420 55%,#080c13 100%)}
 .ngtop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 30px 12px 0}
@@ -2681,7 +2692,18 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
     { id: 'b_sapphire', slot: 'body', name: 'Sapphire', price: 0, gift: true, pass: 35, col: '#2f5fd0', metal: true },
     { id: 'b_rose', slot: 'body', name: 'Rose gold', price: 0, gift: true, pass: 40, col: '#e8a38f', metal: true },
     { id: 'b_aurora', slot: 'body', name: 'Aurora', price: 0, gift: true, pass: 45, col: '#7af5d2', glow: true },
-    { id: 'b_royal', slot: 'body', name: 'Royal flush', price: 0, gift: true, pass: 50, col: '#ffcf4a', glow: true, metal: true }
+    { id: 'b_royal', slot: 'body', name: 'Royal flush', price: 0, gift: true, pass: 50, col: '#ffcf4a', glow: true, metal: true },
+    // Season 2 (High Roller) pass looks: one every 10 tiers, only from the Season 2 pass
+    { id: 'b_frost', slot: 'body', name: 'Frostbite', price: 0, gift: true, pass: 10, s2: true, col: '#bfe8ff', metal: true },
+    { id: 'b_jade', slot: 'body', name: 'Jade', price: 0, gift: true, pass: 20, s2: true, col: '#2fa36b', metal: true },
+    { id: 'b_ember', slot: 'body', name: 'Ember', price: 0, gift: true, pass: 30, s2: true, col: '#ff6a2a', glow: true },
+    { id: 'b_amethyst', slot: 'body', name: 'Amethyst', price: 0, gift: true, pass: 40, s2: true, col: '#9b5cff', metal: true },
+    { id: 'b_midnight', slot: 'body', name: 'Midnight', price: 0, gift: true, pass: 50, s2: true, col: '#1b2440', metal: true },
+    { id: 'b_neon', slot: 'body', name: 'Neon', price: 0, gift: true, pass: 60, s2: true, col: '#39ff88', glow: true },
+    { id: 'b_coral', slot: 'body', name: 'Coral reef', price: 0, gift: true, pass: 70, s2: true, col: '#ff7f6a', glow: true },
+    { id: 'b_titan', slot: 'body', name: 'Titanium', price: 0, gift: true, pass: 80, s2: true, col: '#c9ced6', metal: true },
+    { id: 'b_galaxy', slot: 'body', name: 'Galaxy', price: 0, gift: true, pass: 90, s2: true, col: '#5b3cff', glow: true, metal: true },
+    { id: 'b_prism', slot: 'body', name: 'Prism', price: 0, gift: true, pass: 100, s2: true, col: '#e8f7ff', glow: true, metal: true }
   ];
   // the nine presents under the tree: the same nine for everyone, opened one a day in any order
   // rewards for bringing friends: chips plus a body you can only get this way
@@ -2693,7 +2715,7 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
   // FELT Pass: XP from playing fills tiers; each tier has a reward. 500 XP a tier, 50 tiers a season,
   // then a bonus lucky box every 1,000 XP after that so XP never goes to waste.
   // r: chips | spin (free Grand Wheel spins) | box (lucky boxes) | item (+ also)
-  var PASS = { per: 500, bonusPer: 1000, tiers: [
+  var PASS = { name: 'Season 1 · Grand Update', base: 500, step: 0, big: 5, daily: 3, weeks: 1, per: 500, bonusPer: 1000, tiers: [
     { chips: 1000 }, { spin: 1 }, { box: 1 }, { item: 'h_cap' }, { chips: 2500 },
     { box: 1 }, { item: 'f_shades' }, { spin: 1 }, { chips: 3000 }, { item: 'b_emerald' },
     { box: 1 }, { item: 'x_bow' }, { spin: 1 }, { chips: 5000 }, { item: 'h_cowboy' },
@@ -2705,6 +2727,27 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
     { box: 3 }, { item: 'p_trophy' }, { spin: 3 }, { chips: 25000 }, { item: 'b_aurora' },
     { box: 3 }, { item: 'x_parrot' }, { spin: 5 }, { chips: 50000 }, { item: 'h_crown', also: 'b_royal' }
   ], xp: { hand: 15, win: 15, round: 10, slot: 3, spin: 5, roll: 5, daily: 150, gift: 50, darts: 1, wheel: 20 } };
+  // Season 2 · High Roller: starts at midnight Jan 1 2027 Central and runs to Mar 1. 100 tiers that get longer as you go
+  // (600 XP for tier 1, +20 each tier, 159,000 XP in all). A big reward every 5 tiers and a new Season 2 look every 10.
+  // Fast XP (slots, quick games) counts in full up to `cap` a day, then at a quarter; missions, the daily login and
+  // challenges always count in full, so playing every day beats grinding one day.
+  var S2_LOOKS = ['b_frost', 'b_jade', 'b_ember', 'b_amethyst', 'b_midnight', 'b_neon', 'b_coral', 'b_titan', 'b_galaxy', 'b_prism'];
+  var S2_FILL = ['h_cap', 'f_shades', 'x_bow', 'h_cowboy', 'e_horns', 'p_sparkler', 'h_top', 'x_chain', 'f_monocle', 'x_cape', 'p_trophy', 'x_parrot', 'h_crown', 'b_emerald', 'b_sunset', 'b_onyx', 'b_sapphire', 'b_rose', 'b_aurora', 'b_royal'];
+  var PASS2 = { id: 's2', name: 'Season 2 · High Roller', start: Date.UTC(2027, 0, 1, 6), end: Date.UTC(2027, 2, 1, 6), base: 600, step: 20, big: 5, daily: 4, weeks: 3,
+    cap: 2500, slow: 0.25, sweepXP: 250, sweepStep: 50, bonusPer: 2500, xp: PASS.xp, tiers: [] };
+  for (var t = 1; t <= 100; t++) {
+    PASS2.tiers.push(t % 10 === 0 ? { item: S2_LOOKS[t / 10 - 1], chips: t * 250, spin: t >= 50 ? 2 : 1 }
+      : t % 5 === 0 ? { chips: 2000 + t * 150, box: t >= 50 ? 2 : 1 }
+      : t % 5 === 1 ? { chips: 500 + t * 40 }
+      : t % 5 === 2 ? { box: t > 50 ? 2 : 1 }
+      : t % 5 === 3 ? { item: S2_FILL[Math.floor(t / 5) % S2_FILL.length] }
+      : { spin: t > 60 ? 2 : 1 });
+  }
+  // which pass is running at time t (the server can move Season 2's start for tests)
+  function passFor(t) { return (t || Date.now()) >= PASS2.start ? PASS2 : PASS; }
+  function passDef(id) { return id === PASS2.id ? PASS2 : PASS; }
+  // XP needed to reach tier k (tier costs grow by `step` each tier)
+  function tierStart(D, k) { D = D || PASS; return k * D.base + D.step * k * (k - 1) / 2; }
   // Missions: three a day (one can be swapped) and one a week. Finishing one pays its XP right away.
   var MISSIONS = [
     { id: 'hands', kind: 'hand', n: 10, xp: 200, text: 'Play 10 hands of Hold’em' },
@@ -2715,12 +2758,23 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
     { id: 'rl', kind: 'rl', n: 5, xp: 150, text: 'Play 5 spins of roulette' },
     { id: 'cr', kind: 'cr', n: 8, xp: 150, text: 'Roll the craps dice 8 times' },
     { id: 'skill', kind: 'skill', n: 3, xp: 200, text: 'Play 3 rounds of darts, axes or archery' },
-    { id: 'wheel', kind: 'wheel', n: 1, xp: 100, text: 'Spin the Grand Wheel' }
+    { id: 'wheel', kind: 'wheel', n: 1, xp: 100, text: 'Spin the Grand Wheel' },
+    { id: 'game', kind: 'game', n: 10, xp: 200, s2: true, text: 'Play 10 rounds of any arcade game (baccarat, keno, plinko, crash…)' },
+    { id: 'sky', kind: 'sky', n: 1, xp: 300, s2: true, text: 'Finish the Sky Run' },
+    { id: 'gold', kind: 'gold', n: 1, xp: 250, s2: true, text: 'Find a golden chip hidden on the floor' },
+    { id: 'chess', kind: 'chess', n: 1, xp: 250, s2: true, text: 'Finish a rated game of chess' },
+    { id: 'pwin5', kind: 'pwin', n: 6, xp: 350, s2: true, text: 'Win 6 Hold’em pots' },
+    { id: 'hands25', kind: 'hand', n: 25, xp: 350, s2: true, text: 'Play 25 hands of Hold’em' }
   ];
   var WEEKLY = [
     { id: 'w_any', kind: 'any', n: 100, xp: 1500, text: 'Play 100 hands or rounds at any table' },
     { id: 'w_pwin', kind: 'pwin', n: 25, xp: 1500, text: 'Win 25 Hold’em pots' },
-    { id: 'w_skill', kind: 'skill', n: 15, xp: 1200, text: 'Play 15 rounds of darts, axes or archery' }
+    { id: 'w_skill', kind: 'skill', n: 15, xp: 1200, text: 'Play 15 rounds of darts, axes or archery' },
+    { id: 'w_game', kind: 'game', n: 60, xp: 1500, s2: true, text: 'Play 60 rounds of arcade games' },
+    { id: 'w_sky', kind: 'sky', n: 5, xp: 2000, s2: true, text: 'Finish the Sky Run 5 times' },
+    { id: 'w_gold', kind: 'gold', n: 6, xp: 1800, s2: true, text: 'Find 6 golden chips' },
+    { id: 'w_bj', kind: 'bj', n: 60, xp: 1500, s2: true, text: 'Play 60 rounds of blackjack' },
+    { id: 'w_hands', kind: 'hand', n: 150, xp: 2000, s2: true, text: 'Play 150 hands of Hold’em' }
   ];
   // Daily challenges: the same three for everyone each day (one skill game, one table game, one big one), paid in
   // chips the moment you finish. Clear all three for a bonus. Scores are checked on the server.
@@ -2765,14 +2819,21 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
     { id: 'rookie', name: 'Rookie', k: 'hands', n: 0 }, { id: 'regular', name: 'Regular', k: 'hands', n: 100 }, { id: 'grinder', name: 'Grinder', k: 'hands', n: 1000 },
     { id: 'prankster', name: 'Prankster', k: 'pranks', n: 25 }, { id: 'fashion', name: 'Fashionista', k: 'owned', n: 20 }, { id: 'vault', name: 'Vault Keeper', k: 'owned', n: 50 },
     { id: 'spender', name: 'Big Spender', k: 'spent', n: 250000 }, { id: 'recruiter', name: 'Recruiter', k: 'refCount', n: 3 }, { id: 'streak', name: 'Daily Devotee', k: 'streak', n: 7 },
-    { id: 'collector', name: 'Completionist', k: 'owned', n: 90 }
+    { id: 'collector', name: 'Completionist', k: 'owned', n: 90 },
+    { id: 's2_high', name: 'High Roller', k: 'top_s2', n: 50 }, { id: 's2_legend', name: 'Season 2 Legend', k: 'top_s2', n: 100 }
   ];
   function statOf(st, k) { st = st || {}; return k === 'owned' ? (st.owned || []).length : k === 'pranks' ? st.pranks || 0 : st[k] || 0; }
   function titlesOf(st) { return TITLES.filter(function (x) { return statOf(st, x.k) >= x.n; }).map(function (x) { return x.id; }); }
   function achDue(st) { var own = (st && st.owned) || []; return ITEMS.filter(function (it) { return it.ach && own.indexOf(it.id) < 0 && statOf(st, it.ach.k) >= it.ach.n; }).map(function (it) { return it.id; }); }
-  function passLevel(xp) { return Math.min(PASS.tiers.length, Math.floor((xp || 0) / PASS.per)); }
+  function passLevel(xp, D) { D = D || PASS; var k = 0, N = D.tiers.length; xp = xp || 0; while (k < N && tierStart(D, k + 1) <= xp) k++; return k; }
   // bonus boxes earned past the last tier
-  function passBonus(xp) { return Math.max(0, Math.floor(((xp || 0) - PASS.tiers.length * PASS.per) / PASS.bonusPer)); }
+  function passBonus(xp, D) { D = D || PASS; return Math.max(0, Math.floor(((xp || 0) - tierStart(D, D.tiers.length)) / D.bonusPer)); }
+  // progress inside the current tier (or toward the next bonus box once every tier is done)
+  function passProg(xp, D) {
+    D = D || PASS; xp = xp || 0; var lv = passLevel(xp, D), N = D.tiers.length;
+    if (lv >= N) { var e = (xp - tierStart(D, N)) % D.bonusPer; return { lv: lv, into: e, need: D.bonusPer, pct: Math.round(e / D.bonusPer * 100), max: true }; }
+    var a = tierStart(D, lv), b = tierStart(D, lv + 1); return { lv: lv, into: xp - a, need: b - a, pct: Math.round((xp - a) / (b - a) * 100), max: false };
+  }
   var SLOTS = [
     { key: 'body', name: 'Color' }, { key: 'hat', name: 'Hats' }, { key: 'ears', name: 'Ears' },
     { key: 'face', name: 'Face' }, { key: 'extra', name: 'Extras' }, { key: 'expr', name: 'Expressions' }, { key: 'suit', name: 'Suits' }, { key: 'trail', name: 'Trails' }, { key: 'hand', name: 'Props' }, { key: 'cele', name: 'Celebrate' }
@@ -2819,7 +2880,7 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
     var cc = look && cleanCC(look.cc); if (cc) out.cc = cc;
     return out;
   }
-  var api = { CC: CC, CC_KEYS: CC_KEYS, cleanCC: cleanCC, CHALLENGES: CHALLENGES, CH_SWEEP: CH_SWEEP, challengesFor: challengesFor, weekly: weekly, priceOf: priceOf, forSale: forSale, TITLES: TITLES, titlesOf: titlesOf, achDue: achDue, statOf: statOf, ammoOf: ammoOf, START_AMMO: START_AMMO, PASS: PASS, passLevel: passLevel, passBonus: passBonus, MISSIONS: MISSIONS, WEEKLY: WEEKLY, seedPick: seedPick, ITEMS: ITEMS, SLOTS: SLOTS, BY: BY, GIFTS: GIFTS, REF_MILES: REF_MILES, defaultLook: defaultLook, cleanLook: cleanLook };
+  var api = { CC: CC, CC_KEYS: CC_KEYS, cleanCC: cleanCC, CHALLENGES: CHALLENGES, CH_SWEEP: CH_SWEEP, challengesFor: challengesFor, weekly: weekly, priceOf: priceOf, forSale: forSale, TITLES: TITLES, titlesOf: titlesOf, achDue: achDue, statOf: statOf, ammoOf: ammoOf, START_AMMO: START_AMMO, PASS: PASS, PASS2: PASS2, passFor: passFor, passDef: passDef, tierStart: tierStart, passProg: passProg, passLevel: passLevel, passBonus: passBonus, MISSIONS: MISSIONS, WEEKLY: WEEKLY, seedPick: seedPick, ITEMS: ITEMS, SLOTS: SLOTS, BY: BY, GIFTS: GIFTS, REF_MILES: REF_MILES, defaultLook: defaultLook, cleanLook: cleanLook };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_SHOP = api;
 })(this);
 </script>
@@ -9569,7 +9630,7 @@ function czTop(){
     var ns = cNextSpin(), PS = CP.me.pass, claimable = 0, bank = CP.me.player.bank;
     if(PS) for(var k=0;k<PS.level;k++) if(PS.claimed.indexOf(k)<0) claimable++;
     h = '<div class="czlogo">FELT</div><button class="czpill" data-cz="wheel" title="Your bank">'+ICO.chip+'<b>'+fmt(bank)+'</b>'+(ns<=0?'<i class="czdot" title="Free spin ready"></i>':'')+'</button>';
-    if(PS){ var pc = Math.round(((PS.xp % PS.per)/PS.per)*100); h += '<button class="czbtn pass" data-cz="pass" title="FELT Pass: play to level up and unlock rewards"><span class="pslv">'+(PS.level>=(PS.tiers||50)?'MAX':'Lv '+(PS.level+1))+'</span><i class="psbar"><i style="width:'+(PS.level>=(PS.tiers||50)?100:pc)+'%"></i></i>'+((claimable||PS.boxes||PS.spins||PS.bonus)?'<i class="czdot"></i>':'')+'</button>'; }
+    if(PS){ var pc = PS.pct||0; h += '<button class="czbtn pass" data-cz="pass" title="FELT Pass: play to level up and unlock rewards"><span class="pslv">'+(PS.level>=(PS.tiers||50)?'MAX':'Lv '+(PS.level+1))+'</span><i class="psbar"><i style="width:'+(PS.level>=(PS.tiers||50)?100:pc)+'%"></i></i>'+((claimable||PS.boxes||PS.spins||PS.bonus)?'<i class="czdot"></i>':'')+'</button>'; }
     h += '<div class="sp"></div>';
     var CB = CP.me.comeback; if(CB && CB.active) h += '<button class="czbtn cmb" data-cz="darts" data-m="darts" title="Out of chips? Play '+CB.need+' free rounds of darts, axes or archery for '+fmt(CB.chips)+' chips">'+ICO.chip+'<span>Comeback '+CB.n+'/'+CB.need+'</span></button>';
     if(CB && CB.active) h += '<button class="czbtn ic earn" data-cz="earn" title="Earn free chips" aria-label="Earn free chips">'+ICO.plus+'</button>';
@@ -9766,7 +9827,7 @@ function czCode(){ return CP.me ? CP.me.player.name : ''; }
 function czMenuHTML(){
   var h = '<div class="czkick">FELT</div><h3>Menu</h3>';
   if(CP.me){
-    var P = CP.me.player, PS = CP.me.pass||{}, lv = Math.min(30, (PS.level||0)+1), pc = PS.per ? (PS.level>=30?100:Math.round(((PS.xp % PS.per)/PS.per)*100)) : 0, R = CP.me.refer||{};
+    var P = CP.me.player, PS = CP.me.pass||{}, lv = Math.min(PS.tiers||50, (PS.level||0)+1), pc = PS.level>=(PS.tiers||50) ? 100 : PS.pct||0, R = CP.me.refer||{};
     h += '<div class="lx-prof"><span class="lx-av">'+esc(P.name.slice(0,1).toUpperCase())+'</span><span style="min-width:0"><div class="lx-pname">'+esc(P.name)+'</div><div class="lx-pmeta"><span><b>'+fmt(P.bank)+'</b> chips</span><span>Pass <b>'+lv+'</b></span>'+(CP.me.streak>1?'<span><b>'+CP.me.streak+'</b>-day streak</span>':'')+'</div></span><i class="lx-pbar"><i style="width:'+pc+'%"></i></i></div>';
     h += '<div class="lx-list">';
     h += lxRow('data-cz="earn"', ICO.chip, 'Earn free chips', 'Challenges, free spins, mini-games and more', null, 'lx-hot');
@@ -10035,6 +10096,7 @@ document.addEventListener('click', function(e){
   if(c==='pbox'){ czPassAct({act:'box'}); return; }
   if(c==='pall'){ czPassAct({act:'all'}); return; }
   if(c==='pbonus'){ czPassAct({act:'bonus'}); return; }
+  if(c==='pold'){ czPassAct({act:'old'}); return; }
   if(c==='preroll'){ czPassAct({act:'reroll', id:t.getAttribute('data-id')}); return; }
   if(c==='pwheel'){ CZ.sheet='wheel'; CP.spin=null; czRender(); return; }
   if(c==='darts'){ czDarts(t.getAttribute('data-m')); return; }
@@ -10755,8 +10817,10 @@ setInterval(function(){ if(czIsOn() && CZ.sheet==='friends'){ czFriendsLoad(); c
 
 /* ---------- FELT Pass ---------- */
 function czPrizeLabel(p){ if(!p) return ''; if(p.multi){ var bits=[]; if(p.chips) bits.push(fmt(p.chips)+' chips'); if(p.dupChips) bits.push(fmt(p.dupChips)+' chips for repeats'); if(p.spin) bits.push(p.spin+' free spin'+(p.spin>1?'s':'')); if(p.box) bits.push(p.box+' lucky box'+(p.box>1?'es':'')); (p.items||[]).forEach(function(id){ var it=FELT_SHOP.BY[id]; if(it) bits.push(it.name); }); return bits.join(' · '); }
+  if(p.item && (p.chips||p.spin||p.box)){ var bi=FELT_SHOP.BY[p.item], b2=[bi?bi.name:'']; if(p.chips) b2.push(fmt(p.chips)+' chips'); if(p.spin) b2.push(p.spin+' spin'+(p.spin>1?'s':'')); return b2.join(' + '); }
   if(p.chips) return fmt(p.chips)+' chips'; if(p.spin) return p.spin+' free spin'+(p.spin>1?'s':''); if(p.box) return p.box+' lucky box'+(p.box>1?'es':''); var it = FELT_SHOP.BY[p.item]; return it ? it.name+(p.also&&FELT_SHOP.BY[p.also]?' + '+FELT_SHOP.BY[p.also].name:'')+(p.dupChips?' (already yours: +'+fmt(p.dupChips)+' chips)':'') : ''; }
 function czPrizeIcon(p){ if(!p) return ''; if(p.multi){ var id=(p.items||[])[0]; if(id && FELT_SHOP.BY[id]) return czSwatch(FELT_SHOP.BY[id]); if(p.box) return '<i class="ps-ic box"></i>'; if(p.spin) return '<i class="ps-ic spin"></i>'; return '<i class="gp-chip">'+ICO.chip+'</i>'; }
+  if(p.item && FELT_SHOP.BY[p.item]) return czSwatch(FELT_SHOP.BY[p.item]);
   if(p.chips) return '<i class="gp-chip">'+ICO.chip+'</i>'; if(p.spin) return '<i class="ps-ic spin"></i>'; if(p.box) return '<i class="ps-ic box"></i>'; var it = FELT_SHOP.BY[p.item]; return it ? czSwatch(it) : ''; }
 // Daily challenges: three a day, the same for everyone, paid in chips (not XP) the moment you finish
 function czChalLeft(){ var CH = CP.me && CP.me.challenges; if(!CH) return 0; var t = 0; CH.ids.forEach(function(id){ var C = FELT_SHOP.CHALLENGES.filter(function(x){ return x.id===id; })[0]; if(C && CH.done.indexOf(id)<0) t += C.chips; }); return t + (CH.sweep ? 0 : (CH.bonus||0)); }
@@ -10777,37 +10841,47 @@ if(window.FELT_NET) window.FELT_NET.on('comp.challenge', function(d){
   if(C && C.coinShower && czIsOn() && CP.me) try{ C.coinShower(CP.me.player.name); }catch(e){}
   cCall('comp.me').then(cGotMe).then(function(){ czTop(); if(CZ.sheet==='pass' || CZ.sheet==='chal' || CZ.sheet==='menu') czSheet(); }).catch(function(){});
 });
-// FELT Pass screen: level ring, missions, the 50-tier track (every 5th tier is a big one), and bonus boxes after the end
+// FELT Pass screen: level ring, season clock, missions (daily + weekly), the tier track (big tiers glow), bonus boxes after the end
 function czPassHTML(err){
-  var PS = CP.me.pass || {xp:0, level:0, claimed:[], spins:0, boxes:0, per:500}, T = FELT_SHOP.PASS.tiers, N = T.length, lv = PS.level, per = PS.per||500, into = PS.xp % per, done = lv>=N, BP = PS.bonusPer||1000;
+  var PS = CP.me.pass || {xp:0, level:0, claimed:[], spins:0, boxes:0, per:500}, D = FELT_SHOP.passDef(PS.season), T = D.tiers, N = T.length, lv = PS.level, done = lv>=N, BP = PS.bonusPer||D.bonusPer;
+  var el = Date.now()-(CP.at||Date.now()), left = function(ms){ ms = Math.max(0, (ms||0) - el); return ms > 172800e3 ? Math.floor(ms/86400e3)+' days' : cDur(ms); };
   var claimable = 0; for(var k=0;k<lv;k++) if(PS.claimed.indexOf(k)<0) claimable++; claimable += PS.bonus||0;
-  var pct = done ? Math.round(((PS.xp - N*per) % BP) / BP * 100) : Math.round(into/per*100);
-  var h = '<div class="pshero"><div class="psring" style="--p:'+pct+'"><b>'+(done?'★':lv+1)+'</b><small>'+(done?'bonus':'level')+'</small></div><div class="pshtx"><div class="czkick">Season 1 · Grand Update'+(PS.double?' <span class="ps2x">2× XP weekend</span>':'')+'</div><h3>FELT Pass</h3>';
-  h += '<div class="psxp"><i style="width:'+pct+'%"></i></div><p class="hint">'+fmt(PS.xp)+' XP · '+(done?fmt(BP - ((PS.xp - N*per) % BP))+' XP to the next bonus box':fmt(per-into)+' XP to level '+Math.min(N, lv+2))+'</p></div></div>'+err;
+  var pct = PS.pct!=null ? PS.pct : 0, s2 = !!D.id;
+  var h = '<div class="pshero'+(s2?' s2':'')+'"><div class="psring" style="--p:'+pct+'"><b>'+(done?'★':lv+1)+'</b><small>'+(done?'bonus':'tier')+'</small></div><div class="pshtx"><div class="czkick">'+esc(PS.name||D.name)+(PS.double?' <span class="ps2x">2× XP weekend</span>':'')+'</div><h3>FELT Pass</h3>';
+  h += '<div class="psxp"><i style="width:'+pct+'%"></i></div><p class="hint">'+fmt(PS.xp)+' XP · '+(done?fmt((PS.need||BP)-(PS.into||0))+' XP to the next bonus box':fmt((PS.need||0)-(PS.into||0))+' XP to tier '+Math.min(N, lv+2))+(PS.endsIn>0?' · <b>'+(s2?'Season ends in ':'Season 1 ends in ')+left(PS.endsIn)+'</b>':'')+'</p></div></div>'+err;
+  if(PS.nextIn>0 && PS.nextIn < 21*86400e3) h += '<div class="psnext"><b>Season 2 · High Roller starts Jan 1 at midnight.</b> 100 tiers, a new exclusive look every 10, bigger missions and a clear-all streak bonus. Claim your Season 1 rewards before then: new season, fresh start.</div>';
+  if(PS.old) h += '<div class="psnext old"><b>You left '+PS.old+' reward'+(PS.old>1?'s':'')+' in last season’s pass.</b><button class="btn gold sm" data-cz="pold"'+(CP.busy?' disabled':'')+'>Collect them</button></div>';
   h += '<div class="psinv">'+(claimable?'<button class="btn gold" data-cz="pall"'+(CP.busy?' disabled':'')+'>Claim all ('+claimable+')</button>':'')+(PS.boxes?'<button class="btn ghost" data-cz="pbox"'+(CP.busy?' disabled':'')+'>Open a lucky box ('+PS.boxes+')</button>':'')+(PS.spins?'<button class="btn ghost" data-cz="pwheel">Free wheel spins ('+PS.spins+')</button>':'')+'</div>';
   h += czChalHTML(false);
-  var MI = PS.missions;
+  var MI = PS.missions, mult = PS.double?2:1;
   if(MI){
-    var row = function(M, prog, isDone, canSwap){ var n = Math.min(M.n, prog||0); return '<div class="psm'+(isDone?' done':'')+'"><div class="psmt"><b>'+esc(M.text)+'</b><span>'+(isDone?'Done':n+' / '+M.n)+'</span></div><div class="psmb"><i style="width:'+Math.round(n/M.n*100)+'%"></i></div><div class="psmx"><em>+'+fmt(M.xp*(PS.double?2:1))+' XP</em>'+(canSwap?'<button class="lnk" data-cz="preroll" data-id="'+M.id+'">Swap</button>':'')+'</div></div>'; };
-    h += '<div class="psh2"><b>Today’s missions</b><small>New ones in '+cDur(Math.max(0, MI.resetIn - (Date.now()-CP.at)))+'</small></div><div class="psms">';
-    MI.ids.forEach(function(id){ var M = FELT_SHOP.MISSIONS.filter(function(x){ return x.id===id; })[0]; if(M) h += row(M, MI.prog[id], MI.done.indexOf(id)>=0, !MI.rr && MI.done.indexOf(id)<0); });
-    var W = FELT_SHOP.WEEKLY.filter(function(x){ return x.id===MI.week.id; })[0]; if(W) h += row(W, MI.week.prog, MI.week.done, false).replace('class="psm','class="psm wk');
+    var row = function(M, prog, isDone, canSwap, cls){ var n = Math.min(M.n, prog||0); return '<div class="psm'+(isDone?' done':'')+(cls||'')+'"><div class="psmt"><b>'+esc(M.text)+'</b><span>'+(isDone?'Done':n+' / '+M.n)+'</span></div><div class="psmb"><i style="width:'+Math.round(n/M.n*100)+'%"></i></div><div class="psmx"><em>+'+fmt(M.xp*mult)+' XP</em>'+(canSwap?'<button class="lnk" data-cz="preroll" data-id="'+M.id+'">Swap</button>':'')+'</div></div>'; };
+    var find = function(L, id){ return L.filter(function(x){ return x.id===id; })[0]; };
+    h += '<div class="psh2"><b>Today’s missions</b><small>New ones in '+left(MI.resetIn)+'</small></div><div class="psms">';
+    MI.ids.forEach(function(id){ var M = find(FELT_SHOP.MISSIONS, id); if(M) h += row(M, MI.prog[id], MI.done.indexOf(id)>=0, !MI.rr && MI.done.indexOf(id)<0); });
     h += '</div>';
+    var SW = PS.sweep; if(SW) h += '<div class="pssweep'+(SW.done?' done':'')+'"><b>'+(SW.done?'All cleared today':'Clear all '+MI.ids.length+' for +'+fmt(SW.xp*mult)+' XP')+'</b><span>'+(SW.streak?SW.streak+'-day clear streak'+(SW.done?'':' · keep it going'):'Clear every day to grow the bonus (up to +'+fmt((D.sweepXP+6*D.sweepStep)*mult)+')')+'</span></div>';
+    var WK = MI.weeks; if(WK && WK.ids.length){
+      h += '<div class="psh2"><b>This week</b><small>New ones in '+left(MI.weekIn)+'</small></div><div class="psms">';
+      WK.ids.forEach(function(id){ var W = find(FELT_SHOP.WEEKLY, id); if(W) h += row(W, WK.prog[id], WK.done.indexOf(id)>=0, false, ' wk'); });
+      h += '</div>';
+    }
   }
+  if(PS.cap) h += '<p class="hint pscap">Fast XP today: '+fmt(Math.min(PS.capUsed, PS.cap))+' / '+fmt(PS.cap)+(PS.capUsed>=PS.cap?' · fast XP now earns a quarter until midnight. Missions still pay in full.':' at full speed. Missions and your daily bonus always pay in full.')+'</p>';
   h += '<div class="psh2"><b>Rewards</b><small>'+(lv>=N?'All '+N+' tiers unlocked':'Tier '+(lv+1)+' of '+N)+'</small></div><div class="pstrack" id="psTrack">';
   for(var k=0;k<N;k++){
-    var got = PS.claimed.indexOf(k)>=0, can = k<lv && !got, lock = k>=lv, big = (k+1)%5===0;
-    h += '<div class="pst'+(got?' got':'')+(can?' can':'')+(lock?' lock':'')+(k===lv?' next':'')+(big?' big':'')+'"><span class="pstn">'+(k+1)+'</span><span class="pstp">'+czPrizeIcon(T[k])+'</span><small>'+esc(czPrizeLabel(T[k]))+'</small>'+(can?'<button class="btn gold sm" data-cz="pclaim" data-k="'+k+'"'+(CP.busy?' disabled':'')+'>Claim</button>':got?'<em>Claimed</em>':lock?'<em class="lk">'+fmt((k+1)*per)+' XP</em>':'')+'</div>';
+    var got = PS.claimed.indexOf(k)>=0, can = k<lv && !got, lock = k>=lv, big = (k+1)%(D.big||5)===0, epic = s2 && (k+1)%10===0;
+    h += '<div class="pst'+(got?' got':'')+(can?' can':'')+(lock?' lock':'')+(k===lv?' next':'')+(big?' big':'')+(epic?' epic':'')+'"><span class="pstn">'+(k+1)+'</span><span class="pstp">'+czPrizeIcon(T[k])+'</span><small>'+esc(czPrizeLabel(T[k]))+'</small>'+(can?'<button class="btn gold sm" data-cz="pclaim" data-k="'+k+'"'+(CP.busy?' disabled':'')+'>Claim</button>':got?'<em>Claimed</em>':lock?'<em class="lk">'+fmt(FELT_SHOP.tierStart(D, k+1))+' XP</em>':'')+'</div>';
   }
   h += '<div class="pst bonus'+(PS.bonus?' can':'')+'"><span class="pstn">'+N+'+</span><span class="pstp"><i class="ps-ic box"></i></span><small>A lucky box every '+fmt(BP)+' XP after tier '+N+'</small>'+(PS.bonus?'<button class="btn gold sm" data-cz="pbonus"'+(CP.busy?' disabled':'')+'>Claim '+PS.bonus+'</button>':'')+'</div>';
   h += '</div>';
   var R = PS.rates || FELT_SHOP.PASS.xp;
-  h += '<details class="psrates"><summary>How to earn XP</summary><p>Hold’em hand +'+R.hand+' (win +'+R.win+' more) · blackjack or In-Between round +'+R.round+' · slot spin +'+R.slot+' · roulette spin +'+R.spin+' · craps roll +'+R.roll+' · Grand Wheel +'+(R.wheel||20)+' · darts, axes, archery up to +35 · daily login +'+R.daily+' · holiday present +'+R.gift+' · missions +100 to +1,500. Weekends earn double.</p></details>';
+  h += '<details class="psrates"><summary>How to earn XP</summary><p>Hold’em hand +'+R.hand+' (win +'+R.win+' more) · blackjack or In-Between round +'+R.round+' · slot spin +'+R.slot+' · roulette spin +'+R.spin+' · craps roll +'+R.roll+' · arcade games, chess, Sky Run and golden chips · Grand Wheel +'+(R.wheel||20)+' · darts, axes, archery up to +35 · daily login +'+R.daily+' · missions +100 to +2,000'+(PS.sweep?' · clear-all streak bonus':'')+'. Weekends earn double.</p></details>';
   return h;
 }
 function czPassAct(m){
   if(CP.busy) return; CP.busy = true; CP.err=''; czSheet();
-  cCall('comp.pass', m).then(function(r){ CP.busy=false; cGotMe(r); if(r.prize) czReveal(r.prize, m.act==='box' ? 'Lucky box' : m.act==='all' ? (r.prize.multi>1 ? r.prize.multi+' rewards' : 'Pass reward') : m.act==='bonus' ? 'Bonus box' : 'Tier '+(m.tier+1)+' reward'); czSheet(); czTop(); })
+  cCall('comp.pass', m).then(function(r){ CP.busy=false; cGotMe(r); if(r.prize) czReveal(r.prize, m.act==='box' ? 'Lucky box' : m.act==='all' ? (r.prize.multi>1 ? r.prize.multi+' rewards' : 'Pass reward') : m.act==='bonus' ? 'Bonus box' : m.act==='old' ? 'Last season' : 'Tier '+(m.tier+1)+' reward'); czSheet(); czTop(); })
     .catch(function(e){ CP.busy=false; CP.err=(e&&e.message)||'Couldn’t do that.'; czSheet(); });
 }
 // the same burst-and-reveal show as the holiday gifts, for pass rewards and lucky boxes
@@ -10825,9 +10899,9 @@ function czReveal(p, title){
   at(1700, function(){ fx.classList.add('s-burst'); sound('win'); try{ confetti(); }catch(x){} }); at(2100, show); at(3000, function(){ fx.classList.add('s-done'); });
   fx.addEventListener('click', function(e){ var b = e.target.closest && e.target.closest('[data-gfx]'); if(b){ timers.forEach(clearTimeout); fx.classList.add('s-out'); setTimeout(function(){ fx.remove(); }, 300); return; } timers.forEach(clearTimeout); fx.classList.add('s-burst'); show(); fx.classList.add('s-done'); });
 }
-if(window.FELT_NET) window.FELT_NET.on('comp.mission', function(d){ if(!d || !d.done) return; toast('Mission complete: '+d.done[0]+' · +'+fmt(d.xp)+' XP'); sound('win'); cCall('comp.me').then(cGotMe).then(function(){ if(CZ.sheet==='pass') czSheet(); }).catch(function(){}); });
+if(window.FELT_NET) window.FELT_NET.on('comp.mission', function(d){ if(!d || !d.done) return; toast((d.sweep?'All daily missions cleared! ':'Mission complete: '+d.done[0]+' · ')+'+'+fmt(d.xp)+' XP', d.sweep?6000:undefined); sound('win'); cCall('comp.me').then(cGotMe).then(function(){ if(CZ.sheet==='pass') czSheet(); }).catch(function(){}); });
 if(window.FELT_NET) window.FELT_NET.on('comp.xp', function(d){
-  if(!CP.me || !d) return; var PS = CP.me.pass = CP.me.pass || {claimed:[], spins:0, boxes:0, per:500}; PS.xp = d.xp; PS.level = d.level; czTop();
+  if(!CP.me || !d) return; var PS = CP.me.pass = CP.me.pass || {claimed:[], spins:0, boxes:0, per:500}; PS.xp = d.xp; PS.level = d.level; if(d.pct!=null) PS.pct = d.pct; czTop();
   if(d.up) { toast(d.level>=(PS.tiers||50) ? 'Bonus lucky box unlocked in the FELT Pass!' : 'FELT Pass level '+(d.level+1)+'! A reward is waiting.'); sound('win'); cCall('comp.me').then(cGotMe).catch(function(){}); }
   else if(!d.quiet) toast('+'+d.gain+' XP');
   if(CZ.sheet==='pass') czSheet();

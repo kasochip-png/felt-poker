@@ -11,7 +11,7 @@ const fmt = n => Math.round(n).toLocaleString('en-US');
 module.exports = function markets({ io, store, withP, addXP, jackpot }) {
   // test-only speedups (never set on the live server)
   if (process.env.MARKETS_FAST === '1') { M.EX.TICK = 1000; M.SB.BET_MS = 15000; M.SB.LIVE_MS = 5000; M.SB.END_MS = 2000; M.BANK.DAY = 4000; }
-  const xp = (pid, n) => addXP ? addXP(pid, n, true) : null;
+  const xp = (pid, n) => addXP ? addXP(pid, n, true, 'market') : null;
   // everything parked: vault + what you paid for shares + chips waiting in buy orders + open real-sports slips
   const heldOf = st => { st = st || {}; let h = M.vaultClean(st.vault).bal + Math.max(0, +st.ordEsc || 0) + Math.max(0, +st.sbOpen || 0); for (const k in (st.stocks || {})) h += Math.max(0, Math.round(+st.stocks[k].cost || 0)); return h; };
   M.bankPlan(process.env.BANK_PLAN || 'day10');   // Kason, Dec 19: 10% a day, no limit

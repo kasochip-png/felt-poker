@@ -12,7 +12,7 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
   // Lucky 10 (the casino's lucky minutes each hour): winnings on these games pay 25% more while it's on
   const LUCKY_X = 1.25;
   const boost = game => (luckyAt && luckyAt(Date.now()).on ? LUCKY_X : 1);
-  const xp = (pid, n) => addXP ? addXP(pid, n, true).catch(() => {}) : null;
+  const xp = (pid, n) => addXP ? addXP(pid, n, true, 'game').catch(() => {}) : null;
   async function stat(pid, key, net, extra) {
     const p = await store.get(pid), st = (p && p.stats) || {}, gs = Object.assign({}, st.games || {});
     const g = Object.assign({ n: 0, best: 0 }, gs[key] || {}); g.n++; g.best = Math.max(g.best, net); gs[key] = g;
