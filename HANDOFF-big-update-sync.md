@@ -1,0 +1,31 @@
+# Big update: caught up with live, ready to keep building (Dec 21)
+
+Branch `claude/big-update-sync` = `claude/lobby-redesign` (256656c) plus everything below. Built in Kason's main Claude channel while the Poker threads were paused. Nothing here is on main or live.
+
+## How to pick it up
+- Lobby/floor thread: `git merge origin/claude/big-update-sync` into `claude/lobby-redesign` (it fast-forwards if lobby-redesign hasn't moved since 256656c). If lobby-redesign moved, merge normally; the only hand-resolved spots are listed below.
+- Every other thread branched from lobby-redesign can keep working; merge lobby-redesign afterwards as usual.
+- `public/index.html` and `public/casino.js` are build output: on conflict run `sh build.sh` and take the rebuilt files.
+
+## What's on the branch
+1. **Main merged in (5.43-5.47):** security pass (sign everyone out, ADMIN_PIN lock, moderator gift cap 1,000,000), chips divided by 10 with backup, dev notice through Jan 4, name/PIN change (Menu > Change name or PIN), Blast Off camera fixes. Hand-resolved:
+   - `src/casino5.js` ZONES5: kept only the Race Book rug (lobby dropped the Money Row rug, main dropped the Blast Off rug because Blast Off has its own lit launch floor).
+2. **FELT Pass Season 2 (felt-next dc9fb12) merged in.** Hand-resolved `server/markets.js` header: kept lobby's `heldOf(st)` (counts order escrow and open real-sports slips) and `BANK_PLAN` default, and took Season 2's `addXP(pid, n, true, 'market')` mission kind. Season 2 switches on at 2027-01-01 06:00Z, so this release has to be live before then.
+3. **QA fleet commit (qk6whs 538c68c) merged in:** kart pace, kart ghost kick and order restart repros.
+4. **Bug: Blast Off was missing from the big update's floor.** In 0d42538 a `//` comment on the same line swallowed `blastOff5()` and the money5 guard in `src/games3d.js` `vsBank5(); slotHall5(); ...`. Moved the comment to the end of the line. e2e/blastoff.js now passes (it failed on lobby-redesign itself).
+5. **Bug: In-Between could start with only one player able to cover the ante** (audit #28/#29 guard lost in a port). `ibStart` now needs two players who can pay the ante. The refill-ante test now plays from the last seat so it really exercises the refill path. `npm test` passes.
+
+## Tests run on this branch (local server, file bank, swiftshader browser)
+- Pass: npm test (unit + sims), e2e/pass2.js (Season 2, all 18), markets.js, markets2.js, karts-api.js, kart-ui.js (no KART_TIME_SCALE), account.js (name/PIN), orderrestart.js, lobby.js, cardpit.js, blastoff.js.
+- Same failures on live main, so not from this merge: games-api.js (baccarat/sic bo/video poker: new players start small after the /10), fairplay.js (test player can't be funded without ADMIN_PIN), gifts.js (tree gifts after Christmas window), owner-perks.js (5.43 moderator gift cap 1,000,000). These tests need updating, not the game.
+- Not run to the end here: boutique.js (two 3D pages at once never finished loading on the software renderer; needs a real GPU).
+- markets.js failed once on the sportsbook bets when the betting window closed mid-test; passed on rerun.
+
+## Still open before ship (Kason's Dec 19 night asks and release items)
+- **Chip Bank rate (Kason's call):** default is `day10` (10% a day compounded, no cap, up to 30 missed days). Coordinator suggested `week10`. Set with env `BANK_PLAN` or the default in server/markets.js. Don't change without Kason's word.
+- Floor rebuilt from real Vegas casinos with reference pictures; giant bank landmark; Speedway visible from the floor; Blast Off out in the open (it's back, but still in its old corner by the Megapot bank).
+- "Make every game like roulette where you move real chips" (Dec 19, 10:05 PM CT, Poker main chat): less menus, more drag-the-chips play for every game.
+- Christmas: decor already comes down by itself after Dec 26 (`?xmas=0/1` to preview); snowball HUD too.
+- Download size: index.html 1.23 MB -> 1.32 MB (365 KB -> 392 KB gzipped), casino.js 790 KB -> 972 KB (235 KB -> 288 KB gzipped). Render's free bandwidth is nearly used for December, so keep an eye on it.
+- Version number and CHANGELOG/update note for the release are not written yet.
+- Deploy: one push to main after Kason's go. Render free instance hours are tight in December, so no preview services.
