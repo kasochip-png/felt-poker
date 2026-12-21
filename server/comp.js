@@ -114,6 +114,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   const seatsOf = new Map();   // code -> Map(uid -> playerId)  (who owns each competitive seat)
   const escT = new Map();      // code -> debounce timer for saving chips on the table
   const tries = new Map();     // name -> {n, t}  (PIN guessing limit)
+  const acctTries = new Map(); // account id -> {n, t}  (wrong current code when changing name or code)
   const joinedAt = new Map();  // code|uid -> hand/round number when the seat was bought
   const looks = new Map();     // playerId -> character look (for the 3D casino)
   const onlineP = new Map();   // playerId -> number of open connections
@@ -259,16 +260,182 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     io.to('p:' + id).emit('comp.banned', { msg: 'This account was removed.' });
     return true;
   }
+  // Ban review (Kason, Dec 18): Kason thinks someone else used his account today and banned players, so every ban
+  // issued on Dec 18 (Central time) up to this fix is lifted. Bans from other days, or made after the cut-off, stay.
+  const LIFT_FROM = Date.parse('2026-12-18T06:00:00Z'), LIFT_TO = Date.parse('2026-12-18T23:45:00Z');
+  const liftedBan = b => !!b && +b.at >= LIFT_FROM && +b.at < LIFT_TO;
+  const bannedNow = st => { const b = (st || {}).banned; return !!b && !liftedBan(b); };
+  async function liftTodaysBans() {
+    if (!store.bannedAll) return;
+    const all = await store.bannedAll(), hit = all.filter(x => liftedBan(x.ban));
+    if (!hit.length) { console.log('ban review: no bans from Dec 18 to lift'); return; }
+    const prev = (await store.kvGet('ban_review_1218')) || { lifted: [] };
+    for (const x of hit) {
+      await withP(x.id, () => store.stat(x.id, { banned: null }));
+      if (!prev.lifted.some(y => y.id === x.id && y.at === x.ban.at)) prev.lifted.push({ id: x.id, name: x.name, at: x.ban.at, by: x.ban.by || '', why: x.ban.why || '' });
+    }
+    prev.doneAt = Date.now(); await store.kvSet('ban_review_1218', prev);
+    console.log('ban review: lifted', hit.length, 'bans from Dec 18:', hit.map(x => x.name + ' (by ' + (x.ban.by || '?') + ')').join(', '));
+  }
   const ready = (async () => {
     await store.init();
+    await liftTodaysBans().catch(e => console.error('ban review', e));
     // the server lost every table when it restarted: pay all chips that were on tables back to their owners
     const esc = await store.escrowAll();
     for (const e of esc) { await store.add(e.playerId, e.amount); await store.escrowDel(e.code, e.uid); }
     if (esc.length) console.log('comp: returned chips from', esc.length, 'seats after restart');
     await seasonReset(); await grants().catch(e => console.error('grants', e));
+    await security().catch(e => console.error('security', e));
     await nameSweep().catch(e => console.error('name sweep', e));
     console.log('comp: bank storage =', store.kind);
   })().catch(e => { console.error('comp init failed', e); });
+  // ---------- account security (Kason, Dec 18: the moderator account may have been taken over) ----------
+  // SIGNOUT_ALL: every saved sign-in is dropped once per id, so everyone signs in again with name + code.
+  // ADMIN_PIN (set by Kason on Render, never in the repo): new sign-in code for the moderator account; applied once per
+  // value, and it signs that account out everywhere. Only a hash of it is remembered, to know it was applied.
+  const SIGNOUT_ID = process.env.SIGNOUT_ALL || 'dec18-security';
+  let adminPinSet = false;   // until Kason's new code (ADMIN_PIN) is applied, nobody can sign in to the moderator account
+  async function security() {
+    if (SIGNOUT_ID !== 'off' && (await store.kvGet('signout_done')) !== SIGNOUT_ID) {
+      const n = await store.signOutAll(); await store.kvSet('signout_done', SIGNOUT_ID); console.log('security: signed out', n, 'sessions');
+      await modLog({ by: 'server', act: 'signout-all', n });
+    }
+    const pin = String(process.env.ADMIN_PIN || '').trim();   // a space pasted before or after the code in Render is ignored
+    if (pin.length >= 8) {
+      const h = crypto.createHash('sha256').update('felt-admin|' + pin).digest('hex');
+      if ((await store.kvGet('admin_pin_v')) !== h) {
+        const k = await store.byName(ADMIN_NAME);
+        if (k && isAdmin(k)) { await store.setPin(k.id, pin); await store.kvSet('admin_pin_v', h); console.log('security: moderator sign-in code changed'); await modLog({ by: 'server', act: 'admin-pin-changed' }); }
+      }
+    }
+    adminPinSet = !!(await store.kvGet('admin_pin_v'));
+    // Dec 19: someone in the moderator account gave "charlie 2" 2 x 500,000 + 6 x 1,000 (Render log, 9:37-10:02 AM CT). Take it back once.
+    if (!(await store.kvGet('fix_dec19_charlie'))) {
+      const c = await store.byName('charlie 2'), want = 1006000;
+      if (c) {
+        const took = await withP(c.id, async () => { const q = await store.get(c.id); const n = Math.min(want, Math.max(0, q.bank)); if (n) await store.add(c.id, -n); return n; });
+        console.log('security: took back', took, 'of', want, 'from charlie 2'); await modLog({ by: 'server', act: 'reverse', to: c.name, toId: c.id, amt: took, want });
+        await store.kvSet('fix_dec19_charlie', { took, want, at: Date.now() });
+      } else await store.kvSet('fix_dec19_charlie', { took: 0, want, missing: true, at: Date.now() });
+    }
+    // Dec 19 (second pass): Kason says nothing his account did after 2 PM Dec 18 was him. Unban "charlie 1" (banned by the
+    // account at 9:03 PM Dec 18) and take back the 10,000-chip floor gift "charlie 2" got from it on Dec 19, back to Kason.
+    if (!(await store.kvGet('fix_dec19_b'))) {
+      const out = {};
+      const c1 = await store.byName('charlie 1'), b1 = c1 && (c1.stats || {}).banned;
+      if (c1 && b1 && b1.by === 'Kason' && +b1.at >= Date.parse('2026-12-18T20:00:00Z')) { await withP(c1.id, () => store.stat(c1.id, { banned: null })); out.unbanned = c1.name; await modLog({ by: 'server', act: 'unban', to: c1.name, toId: c1.id }); }
+      const c2 = await store.byName('charlie 2'), k = await store.byName(ADMIN_NAME), s2 = (c2 && c2.stats) || {};
+      if (c2 && k && s2.giftInDay === 20806 && (s2.giftIn || 0) > 0) {
+        const want = Math.min(10000, s2.giftIn), took = await withP(c2.id, async () => { const q = await store.get(c2.id); const n = Math.min(want, Math.max(0, q.bank)); if (n) await store.add(c2.id, -n); return n; });
+        if (took) await withP(k.id, () => store.add(k.id, took));
+        out.gift = { took, want }; await modLog({ by: 'server', act: 'reverse-gift', to: c2.name, toId: c2.id, amt: took, want });
+      }
+      await store.kvSet('fix_dec19_b', Object.assign({ at: Date.now() }, out)); console.log('security: second pass', JSON.stringify(out));
+    }
+    // Dec 19 (third pass): Kason says he gave Ben Ahrendt and justin icker no chips on Dec 18 (the other four large ones were his). Other players can give someone at
+    // most 250,000 a day (GIFT_DAY_IN), so anything above that in their Dec 18 (UTC day 20805) gift total came from the
+    // moderator account. Take that part back (as far as their bank allows) and return it to the Kason account.
+    if (!(await store.kvGet('fix_dec19_c'))) {
+      const out = [], k = await store.byName(ADMIN_NAME);
+      for (const nm of ['Ben Ahrendt', 'justin icker']) {
+        const p = await store.byName(nm), st = (p && p.stats) || {};
+        if (!p || st.giftInDay !== 20805) { out.push({ name: nm, took: 0, skip: p ? 'gift total changed' : 'no account' }); continue; }
+        const want = Math.max(0, (st.giftIn || 0) - GIFT_DAY_IN);
+        const took = want ? await withP(p.id, async () => { const q = await store.get(p.id); const n = Math.min(want, Math.max(0, q.bank)); if (n) await store.add(p.id, -n); return n; }) : 0;
+        if (took && k) await withP(k.id, () => store.add(k.id, took));
+        out.push({ name: p.name, giftIn: st.giftIn || 0, want, took });
+        await modLog({ by: 'server', act: 'reverse-gift', to: p.name, toId: p.id, amt: took, want });
+      }
+      await store.kvSet('fix_dec19_c', { at: Date.now(), list: out }); console.log('security: third pass', JSON.stringify(out));
+    }
+    // Dec 19 (fourth pass): Kason asked to ban "charlie 1" (top of the leaderboard after the account takeover).
+    if (!(await store.kvGet('fix_dec19_d'))) {
+      const c1 = await store.byName('charlie 1');
+      if (c1) { await withP(c1.id, () => store.stat(c1.id, { banned: { at: Date.now(), by: 'Kason', why: 'banned at the owner\'s request after the account takeover' } })); await modLog({ by: 'server', act: 'ban', to: c1.name, toId: c1.id }); }
+      await store.kvSet('fix_dec19_d', { at: Date.now(), banned: c1 ? c1.name : null }); console.log('security: fourth pass, banned', c1 ? c1.name : 'nobody');
+    }
+    // Dec 19 economy rebalance (Kason): every account's chips divided by 10, rounded down: bank (table chips were already
+    // returned to the bank above), Chip Bank vault, stocks (shares and cost; a leftover part-share is paid out at today's
+    // price) and craps bets left on the table. A full backup is saved first in felt_kv 'econ_backup_1219', and each account
+    // is marked econ10 in the same write, so a restart part-way can never divide anyone twice.
+    if (!(await store.kvGet('econ_div10_done')) && store.allFull) {
+      const all = await store.allFull(), worth = x => x.bank + (+(x.stats || {}).held || 0);
+      if (!(await store.kvGet('econ_backup_1219'))) await store.kvSet('econ_backup_1219', { at: Date.now(), players: all.map(x => ({ id: x.id, name: x.name, bank: x.bank, vault: x.stats.vault || null, stocks: x.stats.stocks || null, craps: x.stats.craps || null, held: x.stats.held || 0 })) });
+      const top = all.slice().sort((a, b) => worth(b) - worth(a)).slice(0, 8).map(x => ({ name: x.name, before: worth(x) }));
+      const P = ((await store.kvGet('stocks')) || {}).P || {}, d10 = n => Math.max(0, Math.floor((+n || 0) / 10));
+      let done = 0, sumBefore = 0, sumAfter = 0;
+      for (const x of all) {
+        if ((x.stats || {}).econ10) continue;
+        await withP(x.id, async () => {
+          const p = await store.get(x.id); if (!p) return; const st = p.stats || {}; if (st.econ10) return;
+          const patch = { econ10: Date.now() }; let bank = d10(p.bank), held = 0;
+          if (st.vault) { const v = Object.assign({}, st.vault); v.bal = d10(v.bal); v.low = Math.min(d10(v.low), v.bal); v.earned = d10(v.earned); if (!v.bal) { v.t = 0; v.low = 0; } patch.vault = v; held += v.bal; }
+          if (st.stocks) { const S = {}; for (const k in st.stocks) { const h = st.stocks[k] || {}, n = Math.max(0, Math.floor(+h.n || 0)), n2 = Math.floor(n / 10), r = n - n2 * 10;
+              bank += Math.floor((+P[k] || 0) * r / 10); if (n2 > 0) { S[k] = Object.assign({}, h, { n: n2, cost: d10(h.cost) }); held += S[k].cost; } } patch.stocks = S; }
+          if (st.craps) { const c = Object.assign({}, st.craps); CRAPS.LINE.forEach(k => { if (c[k]) c[k] = d10(c[k]); }); patch.craps = c; }
+          patch.held = held;
+          if (await store.econSet(x.id, bank, patch)) { done++; sumBefore += p.bank + (+st.held || 0); sumAfter += bank + held; }
+        });
+      }
+      const after = await Promise.all(top.map(async t => { const q = await store.byName(t.name); return Object.assign(t, { after: q ? q.bank + (+(q.stats || {}).held || 0) : null }); }));
+      await store.kvSet('econ_div10_done', { at: Date.now(), accounts: done, sumBefore, sumAfter, top: after });
+      await modLog({ by: 'server', act: 'economy-div10', n: done, sumBefore, sumAfter });
+      console.log('economy: divided', done, 'accounts by 10:', sumBefore, '->', sumAfter);
+    }
+    // Dec 19 economy, second step (Kason): end at half of the pre-reset chips instead of a tenth, so every account that
+    // isn't banned gets its current chips x5 (bank, Chip Bank vault, stocks, craps bets). Take-backs made since stay in
+    // place. Fresh backup first in felt_kv 'econ_backup_1219b'; each account is marked econ5 in the same write.
+    if ((await store.kvGet('econ_div10_done')) && !(await store.kvGet('econ_x5_done')) && store.allFull) {
+      const all = await store.allFull(), isBan = x => !!((x.stats || {}).banned && typeof x.stats.banned === 'object');
+      if (!(await store.kvGet('econ_backup_1219b'))) await store.kvSet('econ_backup_1219b', { at: Date.now(), players: all.map(x => ({ id: x.id, name: x.name, bank: x.bank, vault: x.stats.vault || null, stocks: x.stats.stocks || null, craps: x.stats.craps || null, held: x.stats.held || 0 })) });
+      let done = 0, sumBefore = 0, sumAfter = 0; const m5 = n => Math.max(0, Math.floor(+n || 0)) * 5;
+      for (const x of all) {
+        if (isBan(x) || (x.stats || {}).econ5) continue;
+        await withP(x.id, async () => {
+          const p = await store.get(x.id); if (!p) return; const st = p.stats || {}; if (st.econ5 || (st.banned && typeof st.banned === 'object')) return;
+          const patch = { econ5: Date.now() }; let held = 0;
+          if (st.vault) { const v = Object.assign({}, st.vault); v.bal = m5(v.bal); v.low = Math.min(m5(v.low), v.bal); v.earned = m5(v.earned); patch.vault = v; held += v.bal; }
+          if (st.stocks) { const S = {}; for (const k in st.stocks) { const h = st.stocks[k] || {}; const n = m5(h.n); if (n > 0) { S[k] = Object.assign({}, h, { n, cost: m5(h.cost) }); held += S[k].cost; } } patch.stocks = S; }
+          if (st.craps) { const c = Object.assign({}, st.craps); CRAPS.LINE.forEach(k => { if (c[k]) c[k] = m5(c[k]); }); patch.craps = c; }
+          patch.held = held; const bank = m5(p.bank);
+          if (await store.econSet5(x.id, bank, patch)) { done++; sumBefore += p.bank + (+st.held || 0); sumAfter += bank + held; }
+        });
+      }
+      const top = (await store.leaderboard(6)).map(t => ({ name: t.name, total: t.total }));
+      await store.kvSet('econ_x5_done', { at: Date.now(), accounts: done, sumBefore, sumAfter, top });
+      await modLog({ by: 'server', act: 'economy-x5', n: done, sumBefore, sumAfter });
+      console.log('economy: x5 for', done, 'accounts:', sumBefore, '->', sumAfter);
+    }
+    // Dec 19 (fifth pass): Kason asked to take back Ben Ahrendt's Chip Bank chips (the gift from the hijacked account went
+    // into his vault at 3:00 PM Dec 18). Empty the vault and return the chips to the Kason account.
+    if (!(await store.kvGet('fix_dec19_e')) && (await store.kvGet('econ_div10_done'))) {
+      const b = await store.byName('Ben Ahrendt'), k = await store.byName(ADMIN_NAME); let took = 0;
+      if (b && k) {
+        took = await withP(b.id, async () => { const q = await store.get(b.id), st = (q && q.stats) || {}, v = Object.assign({}, st.vault || {}), n = Math.max(0, Math.floor(+v.bal || 0));
+          if (!n) return 0; v.bal = 0; v.low = 0; v.t = 0; let held = 0; for (const x in (st.stocks || {})) held += Math.max(0, Math.round(+st.stocks[x].cost || 0));
+          await store.stat(b.id, { vault: v, held }); return n; });
+        if (took) await withP(k.id, () => store.add(k.id, took));
+        await modLog({ by: 'server', act: 'reverse-vault', to: b.name, toId: b.id, amt: took });
+      }
+      await store.kvSet('fix_dec19_e', { at: Date.now(), took }); console.log('security: fifth pass, took', took, 'from Ben Ahrendt vault');
+    }
+    // Dec 19 (sixth pass): Kason asked to ban charlie, who admitted today's break-in: every charlie account on that browser.
+    if (!(await store.kvGet('fix_dec19_f'))) {
+      const done = [];
+      for (const nm of ['charlie 1', 'charlie 2', 'charlie', 'charlie__', 'Charlies', 'charlie betty']) {
+        const p = await store.byName(nm); if (!p || isAdmin(p)) continue;
+        if (!(p.stats || {}).banned) await withP(p.id, () => store.stat(p.id, { banned: { at: Date.now(), by: 'Kason', why: 'banned at the owner\'s request after the account takeover' } }));
+        done.push(p.name); await modLog({ by: 'server', act: 'ban', to: p.name, toId: p.id });
+      }
+      await store.kvSet('fix_dec19_f', { at: Date.now(), banned: done }); console.log('security: sixth pass, banned', done.join(', '));
+    }
+  }
+  // every moderator action is kept in the database (felt_kv 'modlog', newest 3000), not only in the server log
+  let modQ = Promise.resolve();
+  function modLog(rec) {
+    modQ = modQ.then(async () => { const L = (await store.kvGet('modlog')) || []; L.push(Object.assign({ at: Date.now() }, rec)); await store.kvSet('modlog', L.slice(-3000)); }).catch(e => console.error('modlog', e));
+    return modQ;
+  }
   const LIVE = require('./live')({ io, store, givePrize, grantFree, seatsOf, onlineP, ready });
   const msT = new Map();   // last bank-milestone check per player
 
@@ -693,6 +860,13 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     if (list.length || lobbyWas) io.to('lobby').volatile.emit('lobby.peers', list); lobbyWas = list.length > 0;
   }, 100).unref();
   // community notice shown to every player (env NOTICE overrides; NOTICE=off hides it). Change id when the text changes.
+  // Dec 19 to Jan 4 (Central): shown once per visit (session) after sign-in, then the regular notice comes back by itself
+  const DEV_NOTICE_UNTIL = Date.parse('2027-01-05T06:00:00Z');
+  const DEV_NOTICE = { id: 'n20261219dev', session: true, big: true, img: '/img/blastoff.jpg', kick: 'Update 5.44', title: 'FELT is being heavily developed',
+    text: 'Big things are coming to FELT over the next few weeks. The game stays free to play the whole time, so jump in and play.',
+    fixed: ['Everyone’s chips are now half of what they were before the break-in on the moderator account, to rebalance the economy. Your place on the leaderboard stays the same.', 'Everyone was signed out once for safety. Sign back in with your name and code.'],
+    next: ['New games and bigger updates are on the way', 'Tap Feedback any time to send an idea'] };
+  const noticeNow = () => process.env.NOTICE === 'off' ? null : (!process.env.NOTICE && Date.now() < DEV_NOTICE_UNTIL ? DEV_NOTICE : NOTICE);
   const NOTICE = process.env.NOTICE === 'off' ? null : process.env.NOTICE ? { id: 'env' + process.env.NOTICE.length, text: process.env.NOTICE } : {
     id: 'n20261217v523', big: true, img: '/img/blastoff.jpg', kick: 'Update 5.23', title: 'Blast Off is here, and the slots got themes',
     text: 'A real rocket now stands on its launch pad by the front doors. Everyone bets on the same launch, the multiplier climbs as it flies, and you cash out before it blows up. Sometimes it blows up right on the pad.',
@@ -751,11 +925,11 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   const XMAS = require('./xmas.js')({ io, store, isAdmin, ready });
   function attach(socket, getUid) {
     socket.setMaxListeners(40);   // each house game settles an open hand on disconnect, so a socket has many 'disconnect' listeners
-    if (NOTICE) socket.emit('felt.notice', NOTICE);
+    { const N = noticeNow(); if (N) socket.emit('felt.notice', N); }
     MAIL.attach(socket);
     XMAS.attach(socket);
     LIVE.attach(socket);
-    socket.on('felt.getnotice', (m, cb) => { if (typeof cb === 'function') cb(NOTICE || {}); });
+    socket.on('felt.getnotice', (m, cb) => { if (typeof cb === 'function') cb(noticeNow() || {}); });
     socket.emit('felt.lucky', luckyAt(Date.now()));
     GAMES.attach(socket);
     LOUNGE.attach(socket);
@@ -787,7 +961,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     }));
     async function auth(tok, m) {
       let p = tok ? await store.byToken(tok) : null;
-      if (p && (p.stats || {}).banned) { socket.emit('comp.banned', { msg: 'This account is banned.' }); p = null; }
+      if (p && bannedNow(p.stats)) { socket.emit('comp.banned', { msg: 'This account is banned.' }); p = null; }
       if (p && socket.pid !== p.id) { if (socket.pid) { const n = (onlineP.get(socket.pid) || 1) - 1; if (n > 0) onlineP.set(socket.pid, n); else onlineP.delete(socket.pid); } onlineP.set(p.id, (onlineP.get(p.id) || 0) + 1); }
       if (p && isAdmin(p)) { modPids.add(p.id); const u = getUid(); if (u) modUids.set(u, p.id); }
       else { const u = getUid(); if (u && modUids.has(u) && (!p || modUids.get(u) !== p.id)) modUids.delete(u); }
@@ -1320,20 +1494,76 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       cb && cb(Object.assign({ token: r.token, note }, await meOf(pid)));
     }));
     socket.on('comp.login', wrap(async (m, cb) => {
-      const name = String(m.name || '').trim(), pin = String(m.pin || ''), k = name.toLowerCase(), t = Date.now();
+      const name = String(m.name || '').trim(), pin = String(m.pin || '').trim(), k = name.toLowerCase(), t = Date.now();
       const tr = tries.get(k) || { n: 0, t };
       if (t - tr.t > 15 * 60e3) { tr.n = 0; tr.t = t; }
       if (tr.n >= 6) return fail(cb, 'Too many wrong PINs. Try again in 15 minutes.');
+      if (k === ADMIN_NAME && !adminPinSet) { const a = await store.byName(name); if (a && isAdmin(a)) return fail(cb, 'This account is locked until its new code is set.'); }
       const r = await store.login(name, pin);
       if (r.error) { tr.n++; tries.set(k, tr); return fail(cb, 'Wrong name or PIN.'); }
-      if ((r.player.stats || {}).banned) return fail(cb, 'This account is banned.');
+      if (bannedNow(r.player.stats)) return fail(cb, 'This account is banned.');
       tries.delete(k);
       await auth(r.token, m); cb && cb(Object.assign({ token: r.token }, await meOf(r.player.id)));
+    }));
+    // ---------- change your own name or code (Kason, Dec 20) ----------
+    // Both need the current code. The account id never changes, so chips, bans, leaderboards, gifts and the modlog stay
+    // with the account. The owner account keeps the name Kason (moderator rights follow it) and uses a longer password.
+    // A new code signs the account out everywhere else. If Kason later saves a different ADMIN_PIN on Render, that one wins.
+    socket.on('comp.account', wrapP(async (m, cb, pid) => {
+      const me = await store.get(pid); if (!me) return fail(cb, 'signed_out');
+      if (bannedNow(me.stats)) return fail(cb, 'This account is banned.');
+      const owner = isAdmin(me), act = String(m.act || ''), cur = String(m.cur || '').trim(), t = Date.now();
+      const tr = acctTries.get(pid) || { n: 0, t };
+      if (t - tr.t > 15 * 60e3) { tr.n = 0; tr.t = t; }
+      if (tr.n >= 5) return fail(cb, 'Too many wrong codes. Try again in 15 minutes.');
+      if (!cur) return fail(cb, owner ? 'Type your current password.' : 'Type your current PIN.');
+      if (act === 'name') {
+        if (owner) return fail(cb, 'The owner account keeps the name Kason.');
+        const name = String(m.name || '').trim().replace(/\s+/g, ' ');
+        if (!NAME_RE.test(name)) return fail(cb, 'Pick a name with 2 to 16 letters or numbers.');
+        if (NAMES.badName(name)) return fail(cb, 'Pick a different name. Names have to be clean.');
+        if (NAMES.reservedName(name)) return fail(cb, 'That name is saved for the owner and staff. Pick another one.');
+        if (name === me.name) return fail(cb, 'That’s already your name.');
+        const last = +((me.stats || {}).renamedAt || 0);
+        if (t - last < 24 * 3600e3) return fail(cb, 'You can change your name once a day. Try again ' + new Date(last + 24 * 3600e3).toLocaleString('en-US', { timeZone: 'America/Chicago', weekday: 'short', hour: 'numeric', minute: '2-digit' }) + ' (Central).');
+        if (!(await store.verifyPin(pid, cur))) { tr.n++; acctTries.set(pid, tr); return fail(cb, 'Your current PIN is wrong.'); }
+        acctTries.delete(pid);
+        const r = await store.rename(pid, name);
+        if (r.error === 'taken') return fail(cb, 'Someone already has that name. Pick another one.');
+        if (r.error) return fail(cb, 'Couldn’t change your name. Try again.');
+        const old = ((me.stats || {}).oldNames || []).concat({ name: me.name, at: t }).slice(-10);
+        await store.stat(pid, { renamedAt: t, oldNames: old });
+        const e = LOBBY.get(pid); if (e) e.name = name;
+        try { LIVE.forgetName(pid); } catch (er) {}
+        console.log('comp: rename', me.name, '->', name); modLog({ by: name, act: 'rename', from: me.name, to: name, toId: pid, ip: ipOf(socket) });
+        return cb && cb(Object.assign({ ok: true }, await meOf(pid)));
+      }
+      if (act === 'pin') {
+        const pin = String(m.pin || '').trim();
+        if (owner) { if (pin.length < 8 || pin.length > 32) return fail(cb, 'Your new password needs 8 to 32 characters.'); }
+        else if (!/^\d{4,6}$/.test(pin)) return fail(cb, 'Your new PIN should be 4 to 6 digits.');
+        if (!(await store.verifyPin(pid, cur))) { tr.n++; acctTries.set(pid, tr); return fail(cb, owner ? 'Your current password is wrong.' : 'Your current PIN is wrong.'); }
+        acctTries.delete(pid);
+        if (pin === cur) return fail(cb, owner ? 'That’s your current password. Pick a new one.' : 'That’s your current PIN. Pick a new one.');
+        const tok = await store.changePin(pid, pin);
+        // every other device signed in to this account is signed out now
+        const room = io.sockets.adapter.rooms.get('p:' + pid);
+        for (const sid of [...(room || [])]) {
+          if (sid === socket.id) continue;
+          const o = io.sockets.sockets.get(sid); if (!o) continue;
+          o.emit('comp.banned', { msg: 'Your ' + (owner ? 'password' : 'PIN') + ' was changed, so this device was signed out. Sign in with the new one.' });
+          o.leave('p:' + pid); if (o.pid === pid) { const n = (onlineP.get(pid) || 1) - 1; if (n > 0) onlineP.set(pid, n); else onlineP.delete(pid); o.pid = null; }
+        }
+        console.log('comp: code changed for', me.name); modLog({ by: me.name, act: owner ? 'owner-password-changed' : 'pin-changed', toId: pid, ip: ipOf(socket) });
+        return cb && cb(Object.assign({ ok: true, token: tok }, await meOf(pid)));
+      }
+      return fail(cb, 'Unknown action.');
     }));
     // moderator tools: look up, give/take chips, ban/unban, remove an account, list players online
     socket.on('mod', wrap(async (m, cb) => {
       const me = socket.pid && await store.get(socket.pid); if (!isAdmin(me)) return fail(cb, 'Moderators only.');
       const act = String(m.act || '');
+      if (act === 'modlog') { const L = (await store.kvGet('modlog')) || []; return cb && cb({ ok: true, log: L.slice(-200).reverse() }); }
       if (act === 'online') { const out = []; for (const id of onlineP.keys()) { const p = await store.get(id); if (p) out.push({ name: p.name, bank: p.bank, banned: !!(p.stats || {}).banned }); } return cb && cb({ ok: true, list: out }); }
       if (act === 'reports' || act === 'report' || act === 'review') {
         const all = store.bugs ? await store.bugs(200) : [], st = (await store.kvGet('report_status')) || {};
@@ -1351,22 +1581,25 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
           io.to('p:' + id).emit('comp.bank', { bank, note: me.name + ' gave everyone online ' + amt.toLocaleString('en-US') + ' chips!' });
         }
         io.emit('felt.announce', { name: me.name, text: me.name + ' gave everyone ' + amt.toLocaleString('en-US') + ' chips!', big: true, at: Date.now() });
-        console.log('MOD', me.name, 'giveall', amt, 'to', n);
+        console.log('MOD', me.name, 'giveall', amt, 'to', n); modLog({ by: me.name, act: 'giveall', amt, n, ip: ipOf(socket) });
         return cb && cb({ ok: true, msg: 'Gave ' + amt.toLocaleString('en-US') + ' chips to ' + n + ' player' + (n === 1 ? '' : 's') + ' online.' });
       }
-      if (act === 'crash11') { const w = GAMES.crashForce(11); console.log('MOD', me.name, 'crash11', w); return cb && cb({ ok: true, msg: w === 'now' ? 'This Blast Off round goes to 11x.' : 'The next Blast Off round goes to 11x.' }); }
+      if (act === 'crash11') { const w = GAMES.crashForce(11); console.log('MOD', me.name, 'crash11', w); modLog({ by: me.name, act: 'crash11', ip: ipOf(socket) }); return cb && cb({ ok: true, msg: w === 'now' ? 'This Blast Off round goes to 11x.' : 'The next Blast Off round goes to 11x.' }); }
+      if (act === 'banreview') { const r = await banReview(); return cb && cb({ ok: true, review: r }); }   // the Dec 18 ban review, owner's panel
       if (act === 'announce') {   // a typed message from the owner to everyone online (only moderators can type freely)
         const text = String(m.text || '').replace(/\s+/g, ' ').trim().slice(0, 160); if (!text) return fail(cb, 'Type a message first.');
         if (Date.now() - (socket._ann || 0) < 5000) return fail(cb, 'One message every few seconds.'); socket._ann = Date.now();
-        console.log('MOD', me.name, 'announce', text); io.emit('felt.announce', { name: me.name, text, at: Date.now() });
+        console.log('MOD', me.name, 'announce', text); modLog({ by: me.name, act: 'announce', text, ip: ipOf(socket) }); io.emit('felt.announce', { name: me.name, text, at: Date.now() });
         return cb && cb({ ok: true, msg: 'Sent to everyone online.' });
       }
       const nm = String(m.name || '').trim(), p = nm && await store.byName(nm); if (!p) return fail(cb, 'No player called ' + nm + '.');
       const why = String(m.why || '').slice(0, 120);
       console.log('MOD', me.name, act, p.name, m.amount || '', why);
+      if (act !== 'look') modLog({ by: me.name, act, to: p.name, toId: p.id, amt: Math.round(Math.abs(+m.amount || 0)) || undefined, why, ip: ipOf(socket) });
       if (act === 'look') return cb && cb({ ok: true, p: { name: p.name, bank: p.bank, onTables: await store.onTables(p.id), banned: !!(p.stats || {}).banned, created: p.createdAt, hands: (p.stats || {}).hands || 0 } });
       if (act === 'give' || act === 'take') {
-        const amt = Math.round(Math.abs(+m.amount || 0)); if (!(amt > 0) || amt > 1e9) return fail(cb, 'Type an amount.');
+        const amt = Math.round(Math.abs(+m.amount || 0)); if (!(amt > 0)) return fail(cb, 'Type an amount.');
+        if (act === 'give' && amt > 1000000) return fail(cb, 'Moderator gifts are at most 1,000,000 chips.');
         const bank = await withP(p.id, async () => { const q = await store.get(p.id); const d = act === 'give' ? amt : -Math.min(amt, q.bank); return store.add(p.id, d); });
         io.to('p:' + p.id).emit('comp.bank', { bank, note: act === 'give' ? 'A moderator sent you ' + amt.toLocaleString('en-US') + ' chips.' : 'A moderator adjusted your chips.' });
         return cb && cb({ ok: true, msg: p.name + ' now has ' + Number(bank).toLocaleString('en-US') + ' chips.' });
@@ -1580,5 +1813,39 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     }));
   }
 
-  return { isModUid, mailCsv: () => MAIL.csv(), redact, newDevCookie, cookieDev, lightning, LT_K, LT_M, check, after, closing, attach, lookOf, onlineCount: () => onlineP.size, rlWins, RL_RED, REF_HANDS, IB_STAKES, slotPay, SLOT_SYM, SLOT_W, SLOT_W_LUCKY, luckyAt, bugImg: async (id, n) => { const r = (store.bugs ? await store.bugs(500) : []).find(x => x.id === id); return r && (r.imgs || [])[n | 0]; }, bugs: async n => { const st = (await store.kvGet('report_status')) || {}; return (store.bugs ? await store.bugs(n) : []).map(x => Object.assign({}, x, { imgs: (x.imgs || []).length, status: (st[x.id] || {}).s || 'new' })); }, stakesOf, POKER_STAKES, BJ_STAKES, WHEEL, isComp };
+  // look-only (Kason, Dec 19): which other accounts share a browser (strong) or a fingerprint on the same network with the
+  // moderator account and the accounts that got the Dec 18 gifts. Device keys stay on the server; only names come out,
+  // with Device A, B... labels (A = the oldest key that account remembers, the last letter = the most recent).
+  async function whoReview() {
+    if (!store.allFull) return null;
+    const all = await store.allFull(), byKey = new Map(), fpKey = new Map();
+    for (const x of all) { const st = x.stats || {}; for (const k of (st.devs || [])) { if (!byKey.has(k)) byKey.set(k, []); byKey.get(k).push(x); } for (const k of (st.fps || [])) { if (!fpKey.has(k)) fpKey.set(k, []); fpKey.get(k).push(x); } }
+    const info = x => ({ name: x.name, created: x.createdAt || null, hands: (x.stats || {}).hands || 0, bank: x.bank, banned: !!(x.stats || {}).banned });
+    const targets = all.filter(x => ['kason', 'ben ahrendt', 'justin icker', 'charlie 1', 'charlie 2'].includes(String(x.name).toLowerCase()) || /mc ?k|kinl|kenl/i.test(x.name));
+    return targets.map(t => {
+      const st = t.stats || {}, devs = st.devs || [], out = { target: t.name, created: t.createdAt || null, devices: devs.length, strong: [], fp: [] };
+      devs.forEach((k, i) => { for (const o of (byKey.get(k) || [])) if (o.id !== t.id) out.strong.push(Object.assign({ device: String.fromCharCode(65 + i) }, info(o))); });
+      const seen = new Set(out.strong.map(o => o.name));
+      for (const k of (st.fps || [])) for (const o of (fpKey.get(k) || [])) if (o.id !== t.id && !seen.has(o.name)) { seen.add(o.name); out.fp.push(info(o)); }
+      out.fp = out.fp.slice(0, 40); out.strong = out.strong.slice(0, 80); return out;
+    });
+  }
+  // the ban review as data, for /ban-review (index.js checks the key first)
+  async function banReview() {
+    const rev = (await store.kvGet('ban_review_1218')) || { lifted: [] };
+    const still = (store.bannedAll ? await store.bannedAll() : []).map(x => ({ name: x.name, at: x.ban.at, by: x.ban.by || '', why: x.ban.why || '' })).sort((a, b) => b.at - a.at);
+    const owner = await store.byName('Kason'), dayStart = LIFT_FROM;
+    const signIns = owner && store.tokenTimes ? (await store.tokenTimes(owner.id)).filter(t => t >= dayStart) : [];
+    const day = Math.floor(Date.now() / 86400000), ost = (owner && owner.stats) || {};
+    const gifts = { utcDay: day, ownerGiftDay: ost.giftDay || null, ownerGiftOut: ost.giftOut || 0, ownerTips: { day: ost.begGiftDay || null, chips: ost.begGift || 0 },
+      receivedDec18: store.giftsInDay ? await store.giftsInDay(20805) : [], receivedDec19: store.giftsInDay ? await store.giftsInDay(20806) : [], tipsDec18: store.tipsInDay ? await store.tipsInDay(20805) : [], tipsDec19: store.tipsInDay ? await store.tipsInDay(20806) : [] };
+    const c2 = await store.byName('charlie 2');
+    const security = { signoutDone: await store.kvGet('signout_done'), adminPinSet: !!(await store.kvGet('admin_pin_v')), charlieFix: await store.kvGet('fix_dec19_charlie'), secondPass: await store.kvGet('fix_dec19_b'), thirdPass: await store.kvGet('fix_dec19_c'),
+      charlieBank: c2 ? c2.bank : null, who: await whoReview(), leaders: (await store.leaderboard(5)).map(x => ({ name: x.name, total: x.total })), fourthPass: await store.kvGet('fix_dec19_d'), economy: await store.kvGet('econ_div10_done'), economyX5: await store.kvGet('econ_x5_done'), fifthPass: await store.kvGet('fix_dec19_e'), sixthPass: await store.kvGet('fix_dec19_f'),
+      watch: await Promise.all(['charlie 1', 'charlie 2', 'Ben Ahrendt', 'justin icker'].map(async nm => { const p = await store.byName(nm); if (!p) return { name: nm, missing: true }; const st = p.stats || {};
+        return { name: p.name, bank: p.bank, held: st.held || 0, vault: st.vault || null, stocks: st.stocks || null, giftIn: st.giftIn || 0, giftInDay: st.giftInDay || null, giftOut: st.giftOut || 0, giftDay: st.giftDay || null,
+          begRecv: st.begRecv || 0, begRecvDay: st.begRecvDay || null, linked: st.linked || null, created: p.createdAt, hands: st.hands || 0, banned: !!st.banned, out: st.out || 0, in: st.in || 0 }; })), modlog: ((await store.kvGet('modlog')) || []).slice(-200) };
+    return { lifted: rev.lifted, doneAt: rev.doneAt || null, stillBanned: still, ownerSignInsToday: signIns, ownerBank: owner ? owner.bank : null, gifts, security, storage: store.kind };
+  }
+  return { banReview, isModUid, mailCsv: () => MAIL.csv(), redact, newDevCookie, cookieDev, lightning, LT_K, LT_M, check, after, closing, attach, lookOf, onlineCount: () => onlineP.size, rlWins, RL_RED, REF_HANDS, IB_STAKES, slotPay, SLOT_SYM, SLOT_W, SLOT_W_LUCKY, luckyAt, bugImg: async (id, n) => { const r = (store.bugs ? await store.bugs(500) : []).find(x => x.id === id); return r && (r.imgs || [])[n | 0]; }, bugs: async n => { const st = (await store.kvGet('report_status')) || {}; return (store.bugs ? await store.bugs(n) : []).map(x => Object.assign({}, x, { imgs: (x.imgs || []).length, status: (st[x.id] || {}).s || 'new' })); }, stakesOf, POKER_STAKES, BJ_STAKES, WHEEL, isComp };
 };

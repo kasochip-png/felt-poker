@@ -15,7 +15,8 @@ function boMs(C) { return Date.now() + (C.off || 0) - C.st.t0; }
 function boMult(C) { const st = C.st, GM = window.FELT_GAMES; if (st.phase === 'end') return st.point; if (st.phase !== 'run' || !GM) return 1; return GM.crashAt(boMs(C)); }
 // how high the rocket's base is above its resting spot, ms after the round starts (a slow lift-off that keeps accelerating)
 let BO_CAP = 1e9;   // 5.35: the climb eases out under the ceiling so the rocket never leaves the room (it used to vanish into the hatch around 7x)
-function boAlt(ms) { if (ms < 700) return 0; const u = (ms - 700) / 1000, raw = 0.14 * u * u + 0.25 * u; return BO_CAP * (1 - Math.exp(-raw / BO_CAP)); }
+// 5.46: a slower climb, so the flight plays out on screen
+function boAlt(ms) { if (ms < 700) return 0; const u = (ms - 700) / 1000, raw = 0.045 * u * u + 0.32 * u; return BO_CAP * (1 - Math.exp(-raw / BO_CAP)); }
 const boFmt = n => Math.floor(n).toLocaleString('en-US');
 
 function boScreenTex(w, h) { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4; return { cv, c: cv.getContext('2d'), tex }; }
@@ -111,14 +112,23 @@ function blastOff5() {
   const root = new THREE.Group(); root.position.set(X, 0, Z); add(root);
   // launch zone on the floor: dark concrete, a hazard ring and the name around the edge
   const zone = new THREE.Mesh(new THREE.CircleGeometry(5.4, 72), new THREE.MeshStandardMaterial({ roughness: 0.75, metalness: 0.1, map: canvasTex(1024, 1024, (g, w) => {
-    const cx = w / 2; g.fillStyle = '#15171d'; g.fillRect(0, 0, w, w);
-    for (let i = 0; i < 9000; i++) { g.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '0,0,0' : '255,255,255') + ',' + Math.random() * 0.05 + ')'; g.fillRect(Math.random() * w, Math.random() * w, 2, 2); }
+    const cx = w / 2, bg = g.createRadialGradient(cx, cx, w * 0.08, cx, cx, w * 0.5); bg.addColorStop(0, '#d9dde4'); bg.addColorStop(0.7, '#a9b0bc'); bg.addColorStop(1, '#7d8594'); g.fillStyle = bg; g.fillRect(0, 0, w, w);
+    for (let i = 0; i < 9000; i++) { g.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '0,0,0' : '255,255,255') + ',' + Math.random() * 0.06 + ')'; g.fillRect(Math.random() * w, Math.random() * w, 2, 2); }
+    g.strokeStyle = 'rgba(40,46,58,.25)'; g.lineWidth = 2; for (let i = 0; i < 24; i++) { const a = i / 24 * Math.PI * 2; g.beginPath(); g.moveTo(cx + Math.cos(a) * w * 0.2, cx + Math.sin(a) * w * 0.2); g.lineTo(cx + Math.cos(a) * w * 0.47, cx + Math.sin(a) * w * 0.47); g.stroke(); }
+    g.fillStyle = '#1d2230'; g.beginPath(); g.arc(cx, cx, w * 0.445, 0, 7); g.arc(cx, cx, w * 0.375, 0, 7, true); g.fill();
     g.lineWidth = 6; g.strokeStyle = '#ff7a2e'; g.beginPath(); g.arc(cx, cx, w * 0.485, 0, 7); g.stroke(); g.strokeStyle = 'rgba(255,122,46,.35)'; g.lineWidth = 2; g.beginPath(); g.arc(cx, cx, w * 0.455, 0, 7); g.stroke();
     for (let i = 0; i < 48; i++) { g.save(); g.translate(cx, cx); g.rotate(i / 48 * Math.PI * 2); g.fillStyle = i % 2 ? '#111' : '#f2c21b'; g.fillRect(-20, w * 0.31, 40, 26); g.restore(); }
-    g.fillStyle = '#ffd2a8'; g.font = '900 46px Inter, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillStyle = '#ffb36b'; g.font = '900 46px Inter, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
     const word = 'BLAST OFF  ·  CASH OUT BEFORE IT BLOWS  ·  '; for (let i = 0; i < word.length; i++) { g.save(); g.translate(cx, cx); g.rotate(i / word.length * Math.PI * 2); g.fillText(word[i], 0, -w * 0.41); g.restore(); }
   }) }));
-  zone.rotation.x = -Math.PI / 2; zone.position.y = 0.012; zone.renderOrder = 1; zone.receiveShadow = !lite; root.add(zone);
+  zone.rotation.x = -Math.PI / 2; zone.position.y = 0.022; zone.renderOrder = 2; zone.receiveShadow = !lite; root.add(zone);
+  // glowing rings set into the floor, and light beams sweeping up the rocket from the edge of the pad
+  const glowRing = (r, c, th) => { const m = new THREE.Mesh(new THREE.RingGeometry(r - th, r, 96), new THREE.MeshBasicMaterial({ color: c, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.position.y = 0.03; root.add(m); return m; };
+  const ringA = glowRing(5.45, 0xff7a2e, 0.09), ringB = glowRing(2.05, 0x4fd8ff, 0.06);
+  const beamM = new THREE.MeshBasicMaterial({ color: 0xffd9a8, transparent: true, opacity: 0.08, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }), beams = [];
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, bm = new THREE.Mesh(new THREE.ConeGeometry(0.9, 7, 20, 1, true), beamM); bm.geometry.translate(0, -3.5, 0); const piv = new THREE.Group(); piv.position.set(Math.cos(a) * 1.75, 6.6, Math.sin(a) * 1.75); piv.add(bm); piv.lookAt(X, 0, Z); root.add(piv); beams.push(piv);
+    const can = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.16, 0.22, 16), new THREE.MeshStandardMaterial({ color: 0x1b1e24, metalness: 0.7, roughness: 0.4 })); can.position.set(Math.cos(a) * 1.5, PADY + 0.11, Math.sin(a) * 1.5); root.add(can);
+    const lens = new THREE.Mesh(new THREE.CircleGeometry(0.11, 16), new THREE.MeshBasicMaterial({ color: 0xfff1d0, toneMapped: false })); lens.rotation.x = -Math.PI / 2; lens.position.set(can.position.x, PADY + 0.225, can.position.z); root.add(lens); }
   // the pad: a stepped concrete plinth with a steel deck, the flame trench, hold-down clamps and a gantry tower
   const conc = new THREE.MeshStandardMaterial({ color: 0x484c55, roughness: 0.85 }), steel = new THREE.MeshStandardMaterial({ color: 0x5c626c, metalness: 0.9, roughness: 0.35 });
   const ped = new THREE.Mesh(new THREE.CylinderGeometry(1.55, 1.75, 0.3, 48), conc); ped.position.y = 0.15; root.add(ped);
@@ -131,19 +141,20 @@ function blastOff5() {
   const clamps = [];
   for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, cl = new THREE.Group(); cl.position.set(Math.cos(a) * 0.75, PADY, Math.sin(a) * 0.75); cl.rotation.y = -a; root.add(cl);
     const arm = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 0.16), steel); arm.position.x = -0.12; arm.position.y = 0.08; cl.add(arm); clamps.push(cl); }
-  // gantry tower out on the open side of the ring, with a swing arm to the rocket and a blinking beacon
-  const GA = Math.PI / 2, gx = Math.cos(GA) * 1.85, gz = Math.sin(GA) * 1.85, gH = 4.6, tower = new THREE.Group(); tower.position.set(gx, 0, gz); tower.rotation.y = -GA; root.add(tower);
-  const red = new THREE.MeshStandardMaterial({ color: 0xb82a22, metalness: 0.6, roughness: 0.45 });
-  for (const [px, pz] of [[-0.3, -0.3], [0.3, -0.3], [-0.3, 0.3], [0.3, 0.3]]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.07, gH, 0.07), red); p.position.set(px, gH / 2, pz); tower.add(p); }
-  const brace = new THREE.InstancedMesh(new THREE.BoxGeometry(0.04, 0.86, 0.04), red, 40); let nb = 0;
-  for (let k = 0; k < 5; k++) for (let s = 0; s < 4; s++) { const y = 0.5 + k * 0.85, rot = s * Math.PI / 2, m = new THREE.Matrix4().makeRotationY(rot).multiply(new THREE.Matrix4().makeTranslation(0, y, 0.3)).multiply(new THREE.Matrix4().makeRotationZ(0.78)); brace.setMatrixAt(nb++, m); }
-  brace.count = nb; tower.add(brace);
-  const deckT = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.06, 0.8), steel); deckT.position.y = gH; tower.add(deckT);
-  const beacon = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 8), new THREE.MeshBasicMaterial({ color: 0xff2a1a, toneMapped: false })); beacon.position.y = gH + 0.15; tower.add(beacon);
-  const swing = new THREE.Group(); swing.position.set(-0.3, 2.75, 0); tower.add(swing);
-  const sarm = new THREE.Mesh(new THREE.BoxGeometry(1.35, 0.12, 0.14), steel); sarm.position.x = -0.67; swing.add(sarm);
   // the rocket
   const R0 = boRocket(), rk = R0.rk; rk.position.set(0, REST, 0); root.add(rk); shadowy(rk);
+  // 5.46: a big live multiplier that flies beside the rocket, always facing you
+  const holo = boScreenTex(512, 256), holoS = new THREE.Sprite(new THREE.SpriteMaterial({ map: holo.tex, transparent: true, depthWrite: false, toneMapped: false })); holoS.scale.set(3.0, 1.5, 1); holoS.renderOrder = 5; root.add(holoS);
+  const drawHolo = () => { const c = holo.c, C = boClock(), st = C && C.st; c.clearRect(0, 0, 512, 256); if (!st) return; c.textAlign = 'center'; c.textBaseline = 'middle';
+    let big, small, col;
+    if (st.phase === 'bet') { big = Math.max(0, (st.betMs - boMs(C)) / 1000).toFixed(1); small = 'LAUNCH IN'; col = '#9fd8ff'; }
+    else if (st.phase === 'run') { big = boMult(C).toFixed(2) + '×'; small = 'CASH OUT ANY TIME'; col = '#ffd75e'; }
+    else { big = st.point.toFixed(2) + '×'; small = st.point <= 1.0001 ? 'BLEW UP ON THE PAD' : 'BOOM!'; col = '#ff5a4f'; }
+    c.fillStyle = 'rgba(6,8,20,.55)'; c.beginPath(); c.roundRect(16, 20, 480, 216, 40); c.fill(); c.strokeStyle = col; c.lineWidth = 6; c.stroke();
+    c.fillStyle = col; c.font = '900 30px Inter, Arial'; c.fillText(small, 256, 62);
+    c.shadowColor = col; c.shadowBlur = 24; c.fillStyle = st.phase === 'end' ? '#ff7a70' : '#ffffff'; c.font = '900 118px Inter, Arial'; c.fillText(big, 256, 156); c.shadowBlur = 0;
+    holo.tex.needsUpdate = true; };
+  const camR = new THREE.Vector3(), rkW = new THREE.Vector3();
   const clip = new THREE.Plane(new THREE.Vector3(0, -1, 0), HATCH);
   for (const m of R0.mats) { m.clippingPlanes = [clip]; }
   rk.traverse(o => { if (o.isMesh && o.material && !o.material.clippingPlanes) { o.material.clippingPlanes = [clip]; } });
@@ -192,7 +203,7 @@ function blastOff5() {
   const sb = sg.clone(); sb.rotation.y = Math.PI; sb.position.z -= 0.02; add(sb);
   for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 6), M.metal), y0 = 4.9, y1 = typeof ceilH === 'function' ? ceilH() : 15; p.scale.y = y1 - y0; p.position.set(X + sx * 2.1, (y0 + y1) / 2, Z - 5.76); add(p); }
   // you can't walk through the pad or the tower
-  solids.push({ x: X, z: Z, r: 1.85 }); solids.push({ x: X + gx, z: Z + gz, r: 0.55 });
+  solids.push({ x: X, z: Z, r: 1.85 });
 
   const M4b = new THREE.Matrix4(), Qb = new THREE.Quaternion(), Sb = new THREE.Vector3(), Pb = new THREE.Vector3(), Eb = new THREE.Euler();
   const puff = (x, y, z, vx, vy, vz, life, s0) => { if (BO.smoke.length >= NS) BO.smoke.shift(); BO.smoke.push({ x, y, z, vx, vy, vz, age: 0, life, s0 }); };
@@ -231,11 +242,16 @@ function blastOff5() {
       } else { armOpen = 1; BO.hidden = true; }
     }
     rk.visible = !BO.hidden && !gone;
-    rk.position.set((Math.random() - 0.5) * shake, y, (Math.random() - 0.5) * shake);
+    const hov = st && st.phase === 'run' ? Math.min(1, Math.max(0, (y - REST) / BO_CAP - 0.6) / 0.4) : 0;   // up near the ceiling it keeps "flying": a slow sway
+    rk.position.set((Math.random() - 0.5) * shake + Math.sin(t / 700) * 0.12 * hov, y + Math.sin(t / 430) * 0.08 * hov, (Math.random() - 0.5) * shake + Math.cos(t / 900) * 0.12 * hov);
+    rk.rotation.z = Math.sin(t / 800) * 0.04 * hov; rk.rotation.x = Math.cos(t / 950) * 0.04 * hov;
+    // the multiplier rides beside the rocket, to your right
+    if (cam) { camR.set(1, 0, 0).applyQuaternion(cam.quaternion); camR.y = 0; camR.normalize(); }
+    const hy = rk.visible ? y + 2.96 * BO_RKS * 0.62 : BO.boom ? Math.max(2.4, BO.boom.y) : REST + 2.6;
+    holoS.position.set(camR.x * 2.6, Math.min(HATCH - 1.0, hy), camR.z * 2.6); holoS.visible = !!st && !gone;
     R0.fire.visible = fireOn > 0.02 && rk.visible; if (R0.fire.visible) { const f = fireOn * (0.85 + Math.random() * 0.3); R0.fire.scale.set(0.8 + fireOn * 0.3, f, 0.8 + fireOn * 0.3); }
     clamps.forEach(cl => { cl.rotation.z += ((armOpen ? -1.1 : 0) - cl.rotation.z) * 0.12; });
-    swing.rotation.y += ((armOpen ? 1.4 : 0) - swing.rotation.y) * 0.06;
-    beacon.visible = Math.floor(t / 500) % 2 === 0;
+    { const pulse = 0.5 + 0.5 * Math.sin(t / 260); ringB.material.color.setRGB(0.31 + pulse * 0.3, 0.85, 1); beamM.opacity = st && st.phase === 'run' ? 0.12 : 0.07; }
     // smoke
     let n = 0;
     for (let i = BO.smoke.length - 1; i >= 0; i--) { const p = BO.smoke[i]; p.age += dt * 1000; if (p.age > p.life) { BO.smoke.splice(i, 1); continue; } }
@@ -255,14 +271,18 @@ function blastOff5() {
     }
     // screens
     const live = st && (st.phase === 'run' || (st.phase === 'bet' && st.betMs - boMs(C) < 10000));
-    if (t - lastScr > 1000 / (st && st.phase === 'run' ? (lite ? 8 : 15) : 4)) { lastScr = t; boDrawTerm(term.c, 512, 320, t); term.tex.needsUpdate = true; boDrawBoard(board.c, 1024, 480, t); board.tex.needsUpdate = true; }
+    if (t - lastScr > 1000 / (st && st.phase === 'run' ? (lite ? 8 : 15) : 4)) { lastScr = t; boDrawTerm(term.c, 512, 320, t); term.tex.needsUpdate = true; drawHolo(); boDrawBoard(board.c, 1024, 480, t); board.tex.needsUpdate = true; }
     const flash = BO.skyBoom ? Math.max(0, 1 - (performance.now() - BO.skyBoom) / 1400) : 0;
     if ((gone || flash > 0) && t - lastSky > 1000 / (lite ? 6 : 12)) { lastSky = t; boDrawSky(sky.c, 512, 512, t, { flash, gone: gone ? Math.max(1, skyGone) : 0, label: st ? boMult(C).toFixed(2) + '×' : '' }); sky.tex.needsUpdate = true; BO.skyDirty = true; }
     else if (!gone && !flash && BO.skyDirty) { BO.skyDirty = false; BO.skyBoom = 0; boDrawSky(sky.c, 512, 512, t, { flash: 0, gone: 0 }); sky.tex.needsUpdate = true; }
     // the seated camera follows the rocket up and back down
     if (BO.focus && !camAnim && camHeld && !roam && !bd) {
-      const want = rk.visible ? Math.min(HATCH, Math.max(2.4, y + 1.6)) : gone ? HATCH : BO.boom ? Math.max(2.4, BO.boom.y) : 2.4;
-      lookNow.x += (X - lookNow.x) * 0.1; lookNow.z += (Z - lookNow.z) * 0.1; lookNow.y += (want - lookNow.y) * 0.05; cam.lookAt(lookNow);
+      const want = rk.visible ? Math.min(HATCH - 1, Math.max(2.6, y + 2.96 * BO_RKS * 0.5)) : gone ? HATCH : BO.boom ? Math.max(2.4, BO.boom.y) : 2.6;
+      const k = rk.visible && st && st.phase === 'run' ? Math.min(1, (y - REST) / BO_CAP) : BO.boom ? 0.5 : 0, F = BO.focus, dx = Math.cos(F.a), dz = Math.sin(F.a), dist = BO5.R + 2.3 + k * 0.4;
+      const tx = X + dx * dist, ty = 2.5 + k * 3.2, tz = Z + dz * dist;
+      cam.position.x += (tx - cam.position.x) * 0.04; cam.position.y += (ty - cam.position.y) * 0.04; cam.position.z += (tz - cam.position.z) * 0.04;
+      const fv = 60 + k * 14; if (Math.abs(cam.fov - fv) > 0.05) { cam.fov += (fv - cam.fov) * 0.05; cam.updateProjectionMatrix(); }
+      lookNow.x += (X - lookNow.x) * 0.1; lookNow.z += (Z - lookNow.z) * 0.1; lookNow.y += (want - lookNow.y) * 0.06; cam.lookAt(lookNow);
     }
     BO.y = y; BO.gone = gone; BO.live = live;
   });

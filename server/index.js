@@ -73,6 +73,13 @@ app.get('/signups.csv', async (req, res) => {
   if (!ok || !COMP) return res.status(404).send('Not found');
   try { res.set({ 'Cache-Control': 'no-store', 'Content-Type': 'text/csv; charset=utf-8', 'Content-Disposition': 'attachment; filename="felt-emails.csv"' }).send(await COMP.mailCsv()); } catch (e) { res.status(500).send('error'); }
 });
+// ban review for the owner (Dec 18): /ban-review?key=... The key itself is not in the code, only its SHA-256.
+app.get('/ban-review', async (req, res) => {
+  const want = '251775f46743a5d1cdc23d7f2cc916ff3b707b69bcfa6ade9dfe5125c72ec73e';
+  const got = require('crypto').createHash('sha256').update(String(req.query.key || '')).digest('hex');
+  if (!COMP || !require('crypto').timingSafeEqual(Buffer.from(got), Buffer.from(want))) return res.status(404).send('Not found');
+  try { res.set('Cache-Control', 'no-store').json(await COMP.banReview()); } catch (e) { res.status(500).send('error'); }
+});
 app.get('/stats', (req, res) => {
   const rooms = [...docs.keys()].filter(k => /^rooms\/[A-Z0-9]+$/.test(k)).length;
   res.json({ online: io.engine.clientsCount, peak: stats.peak, rooms, connects: stats.connects, writes: stats.writes, upMinutes: Math.round((Date.now() - stats.started) / 60000) });

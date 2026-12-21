@@ -183,6 +183,6 @@ module.exports = function live({ io, store, givePrize, grantFree, seatsOf, onlin
     });
   }
   const t0 = Date.now(); const hotNext = () => HOT_MS - ((Date.now() - t0) % HOT_MS);
-  return { onHands, onPokerResult, record, milestone, onDaily, attach, hotSeat };
+  return { onHands, onPokerResult, record, milestone, onDaily, attach, hotSeat, forgetName: pid => names.delete(pid) };
 };
 module.exports.MILES = MILES;

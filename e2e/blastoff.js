@@ -37,7 +37,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + 
   await p.screenshot({ path: out + '/4-seated-bet.png' });
   await waitPhase('run');
   let cashed = false;
-  for (let i = 0; i < 60; i++) { await sleep(100); const ph = await phase(); if (ph !== 'run') break; const x = await p.evaluate(() => FELT_GAMES.crashAt(Date.now() + FELT_CRASH.off - FELT_CRASH.st.t0)); if (x >= 1.15) { await p.screenshot({ path: out + '/5-seated-flight.png' }); const bt = await p.$('[data-ng="crout"]'); if (bt) { await bt.click(); cashed = true; } break; } }
+  for (let i = 0; i < 400; i++) { await sleep(100); const ph = await phase(); if (ph !== 'run') break; const x = await p.evaluate(() => FELT_GAMES.crashAt(Date.now() + FELT_CRASH.off - FELT_CRASH.st.t0)); if (x >= (+process.env.BO_AT || 1.15)) { await p.screenshot({ path: out + '/5-seated-flight.png' }); const bt = await p.$('[data-ng="crout"]'); if (bt) { await bt.click(); cashed = true; } break; } }
   await sleep(1200);
   const res = await p.evaluate(() => ({ bank: __felt.player.bank, paid: FELT_CRASH.paid, point: FELT_CRASH.st.point, phase: FELT_CRASH.st.phase }));
   if (cashed && res.paid) ok(res.bank === bank1 + res.paid.back, 'cashed out at ' + res.paid.at + 'x, paid ' + res.paid.back);

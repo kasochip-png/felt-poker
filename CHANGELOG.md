@@ -2,6 +2,35 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v5.47 · Change your name or PIN (Dec 20, 2026)
+- Kason: players can switch their names and PINs. Menu → Change name or PIN (casino). Server `comp.account` {act:'name'|'pin', cur, name|pin}; both need the current code; 5 wrong tries per account locks changes for 15 minutes.
+- Names: same rules as sign-up, plus names that pass for the owner or staff are refused (names.js reservedName: kason, admin, moderator, owner, staff, official, system, mod). Once a day (stats.renamedAt), old names kept in stats.oldNames, modlog 'rename'. The account id never changes, so chips, bans, leaderboards, gifts and records stay with the account. Invite code is the player name, so it changes too.
+- PIN: 4 to 6 digits; the owner account (isAdmin) changes its 8 to 32 character password instead and keeps the name Kason. A new code drops every saved sign-in for the account, signs out its other open devices (comp.banned) and gives this device a fresh token. ADMIN_PIN on Render is applied once per value, so an in-game password survives restarts; saving a different ADMIN_PIN later replaces it.
+- Tests: node e2e/account.js (server, 34 checks).
+
+## v5.46 · Blast Off: watch the whole flight (Dec 20, 2026)
+- Kason chose "keep the rocket in view". blastoff3d.js: boAlt climbs slower (0.045u²+0.32u), the rocket hovers with a slight sway near BO_CAP, a floating multiplier sprite (countdown / live x / BOOM) sits beside it, and the seated camera rises and widens its FOV to keep the rocket framed.
+- Server odds and payouts unchanged. Test: node e2e/blastoff.js URL?v5=1 OUT.
+
+## v5.45 · A brighter Blast Off launch pad (Dec 19, 2026)
+- Kason: the pad looked bad and black. Removed the near-black Blast Off rug from ZONES5 (casino5.js); the launch zone in blastoff3d.js is now light polished concrete with a dark lettering band, two glowing floor rings and four spotlight beams on the rocket.
+- Gantry tower removed (it stood between the seats and the rocket).
+- Test: node e2e/blastoff.js URL?v5=1 OUT.
+
+## v5.44 · Economy reset (Dec 19, 2026)
+- Boot, once (kv econ_div10_done, backup in kv econ_backup_1219, per-account stats.econ10): every account's bank, Chip Bank vault, stock shares and cost, and craps line bets divided by 10, rounded down; a leftover part-share is paid at the saved stock price. Prices, bets, rewards and limits unchanged.
+- Second step (kv econ_x5_done, backup econ_backup_1219b, per-account stats.econ5): every account that isn't banned gets its current chips x5, so balances end at half of the pre-reset amount; take-backs made in between stay.
+- Dec 19 to Jan 4 (Central): "FELT is being heavily developed" notice, shown once per visit (sessionStorage), then the regular notice returns.
+- Security follow-ups: charlie 1 unbanned then banned at Kason's request; gifts from the hijacked account to charlie 2, Ben Ahrendt and justin icker taken back as far as their banks allowed.
+
+ · Account security (Dec 18, 2026)
+- Boot: every saved sign-in dropped once (SIGNOUT_ALL id, default dec18-security; kv signout_done).
+- ADMIN_PIN env (set on Render by Kason, never in the repo, 8+ chars): new sign-in code for the moderator account, applied once per value; signs it out everywhere.
+- Sign-in field accepts longer codes (sign-up still 4 to 6 digits).
+- The moderator account can't sign in until ADMIN_PIN has been applied (kv admin_pin_v).
+- One-time reversal (kv fix_dec19_charlie): takes back up to 1,006,000 given to "charlie 2" from the hijacked moderator account on Dec 19.
+- Moderator actions saved in felt_kv 'modlog' (mod act 'modlog' reads the last 200). Moderator gifts capped at 1,000,000.
+
 ## v5.42 · Cards fix (Dec 18, 2026)
 - ui.js pk3dCards: html.cards3d (which hides the flat board and seat cards) is set only when casino.js pkCards really drew the 3D cards (now returns true/false). Before, a seated view without a matching 3D table (bd.table missing) hid the flat cards and drew nothing.
 

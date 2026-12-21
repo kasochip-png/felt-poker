@@ -2241,8 +2241,7 @@ function xmasDecor5() {
 // ---------- zones (5.37): each feature area sits on its own bordered rug with brass corner posts, so nothing floats loose on the carpet ----------
 const ZONES5 = [
   [-19.4, -9.6, 7.4, 20.6, '#1a2b22', '#c99a52'],   // Chess Lounge (with the Give Me Money board)
-  [10.6, 16.9, 27.4, 31.6, '#14261b', '#3ddc84'],   // Race Book terminals by the doors
-  [-21.2, -9.2, 24.0, 34.9, '#1b1410', '#ff7a2e']    // Blast Off and the Megapot bank
+  [10.6, 16.9, 27.4, 31.6, '#14261b', '#3ddc84']    // Race Book terminals by the doors (Money Row moved to the Grand Promenade; Blast Off has its own lit launch floor)
 ];
 function zones5() {
   try {

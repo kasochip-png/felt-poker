@@ -91,6 +91,28 @@ function pgStore(url) {
     },
     async names(prefix, n) { const r = await q("select name from felt_players where name_key like $1 order by name_key limit $2", [keyOf(prefix).replace(/[%_\\]/g, '') + '%', n]); return r.rows.map(x => x.name); },
     async byName(name) { const r = await q('select * from felt_players where name_key=$1', [keyOf(name)]); return pub(r.rows[0]); },
+    // security: new sign-in code for one account (signs that account out everywhere), and sign every account out
+    async setPin(id, pin) { await q('update felt_players set pin_hash=$2 where id=$1', [id, hashPin(pin)]); await q('delete from felt_tokens where player_id=$1', [id]); },
+    // players change their own name or code (Dec 20). The account id never changes, so chips, bans, leaderboards and records stay with it.
+    async verifyPin(id, pin) { const r = await q('select pin_hash from felt_players where id=$1', [id]); return !!r.rows[0] && checkPin(pin, r.rows[0].pin_hash); },
+    async rename(id, name) {
+      try { const r = await q('update felt_players set name=$2, name_key=$3 where id=$1 returning *', [id, name, keyOf(name)]); return r.rows[0] ? { player: pub(r.rows[0]) } : { error: 'gone' }; }
+      catch (e) { if (e.code === '23505') return { error: 'taken' }; throw e; }
+    },
+    // new code: every saved sign-in for this account is dropped, and the device that changed it gets a fresh one
+    async changePin(id, pin) { await this.setPin(id, pin); const tok = newToken(); await q('insert into felt_tokens values($1,$2,$3)', [tok, id, Date.now()]); return tok; },
+    async signOutAll() { const r = await q('delete from felt_tokens'); return r.rowCount; },
+    // every account with a ban on it (stats.banned set and not null), for the ban review (Dec 18)
+    async bannedAll() { const r = await q("select id, name, stats->'banned' b from felt_players where stats ? 'banned' and jsonb_typeof(stats->'banned') = 'object'"); return r.rows.map(x => ({ id: x.id, name: x.name, ban: x.b })); },
+    // who has received floor gifts on a given UTC day (name and total in), for the ban review (Dec 18)
+    async tipsInDay(day) { const r = await q("select name, (stats->>'begRecv')::bigint n from felt_players where stats->>'begRecvDay' = $1 order by 2 desc limit 300", [String(day)]); return r.rows.map(x => ({ name: x.name, chips: Number(x.n || 0) })); },
+    // the economy rebalance (Dec 19): every account's bank and stats, and an atomic write that runs only once per account
+    async allFull() { const r = await q('select id, name, bank, stats from felt_players'); return r.rows.map(x => ({ id: x.id, name: x.name, bank: Number(x.bank), stats: x.stats || {} })); },
+    async econSet5(id, bank, patch) { const r = await q("update felt_players set bank=$2, stats = stats || $3::jsonb where id=$1 and not (stats ? 'econ5')", [id, bank, JSON.stringify(patch)]); return r.rowCount; },
+    async econSet(id, bank, patch) { const r = await q("update felt_players set bank=$2, stats = stats || $3::jsonb where id=$1 and not (stats ? 'econ10')", [id, bank, JSON.stringify(patch)]); return r.rowCount; },
+    async giftsInDay(day) { const r = await q("select name, (stats->>'giftIn')::bigint n from felt_players where stats->>'giftInDay' = $1 order by 2 desc limit 300", [String(day)]); return r.rows.map(x => ({ name: x.name, chips: Number(x.n || 0) })); },
+    // sign-in times for one account (one row per sign-in token)
+    async tokenTimes(id) { const r = await q('select created_at from felt_tokens where player_id=$1 order by created_at desc limit 200', [id]); return r.rows.map(x => Number(x.created_at)); },
     async all() { const r = await q('select id, name, created_at from felt_players'); return r.rows.map(x => ({ id: x.id, name: x.name, createdAt: Number(x.created_at || 0) })); },
     async remove(id) { await q('delete from felt_tokens where player_id=$1', [id]); await q('delete from felt_escrow where player_id=$1', [id]); await q('delete from felt_players where id=$1', [id]); },
     // add (or take, if negative) chips; never lets the bank go below zero. Returns the new bank, or null if not enough.
@@ -131,11 +153,12 @@ function pgStore(url) {
     async kvSet(k, v) { await q('insert into felt_kv values($1,$2) on conflict(k) do update set v=$2', [k, JSON.stringify(v)]); },
     // fastest (smallest) saved stat, e.g. Sky Run best times
     async statTop(key, n) {
-      const r = await q(`select id, name, (stats->>$1)::bigint v from felt_players where (stats->>$1) is not null and (stats->>$1)::bigint > 0 order by v asc limit $2`, [key, n]);
+      const r = await q(`select id, name, (stats->>$1)::bigint v from felt_players where (stats->>$1) is not null and (stats->>$1)::bigint > 0 and not (stats ? 'banned' and jsonb_typeof(stats->'banned') = 'object') order by v asc limit $2`, [key, n]);
       return r.rows.map(x => ({ id: x.id, name: x.name, v: Number(x.v) }));
     },
     async leaderboard(n) {
       const r = await q(`select p.id, p.name, p.bank + coalesce((p.stats->>'held')::bigint,0) + coalesce(sum(e.amount),0) total from felt_players p left join felt_escrow e on e.player_id=p.id
+        where not (p.stats ? 'banned' and jsonb_typeof(p.stats->'banned') = 'object')
         group by p.id order by total desc limit $1`, [n]);
       return r.rows.map(x => ({ id: x.id, name: x.name, total: Number(x.total) }));
     }
@@ -183,6 +206,22 @@ function fileStore(file) {
     },
     async names(prefix, n) { const k = keyOf(prefix); return Object.values(D.players).filter(p => p.name_key.startsWith(k)).sort((a, b) => a.name_key < b.name_key ? -1 : 1).slice(0, n).map(p => p.name); },
     async byName(name) { return pub(Object.values(D.players).find(x => x.name_key === keyOf(name))); },
+    async setPin(id, pin) { const p = D.players[id]; if (!p) return; p.pin_hash = hashPin(pin); for (const t of Object.keys(D.tokens)) if (D.tokens[t] === id) delete D.tokens[t]; save(); },
+    async verifyPin(id, pin) { const p = D.players[id]; return !!p && checkPin(pin, p.pin_hash); },
+    async rename(id, name) {
+      const p = D.players[id]; if (!p) return { error: 'gone' };
+      if (Object.values(D.players).some(x => x.id !== id && x.name_key === keyOf(name))) return { error: 'taken' };
+      p.name = name; p.name_key = keyOf(name); save(); return { player: pub(p) };
+    },
+    async changePin(id, pin) { await this.setPin(id, pin); const tok = newToken(); D.tokens[tok] = id; save(); return tok; },
+    async signOutAll() { const n = Object.keys(D.tokens).length; D.tokens = {}; save(); return n; },
+    async bannedAll() { return Object.values(D.players).filter(x => x.stats && x.stats.banned && typeof x.stats.banned === 'object').map(x => ({ id: x.id, name: x.name, ban: x.stats.banned })); },
+    async allFull() { return Object.values(D.players).map(x => ({ id: x.id, name: x.name, bank: Number(x.bank), stats: x.stats || {} })); },
+    async econSet5(id, bank, patch) { const p = D.players[id]; if (!p || (p.stats || {}).econ5) return 0; p.bank = bank; p.stats = Object.assign({}, p.stats, patch); save(); return 1; },
+    async econSet(id, bank, patch) { const p = D.players[id]; if (!p || (p.stats || {}).econ10) return 0; p.bank = bank; p.stats = Object.assign({}, p.stats, patch); save(); return 1; },
+    async tipsInDay(day) { return Object.values(D.players).filter(x => x.stats && x.stats.begRecvDay === day).map(x => ({ name: x.name, chips: x.stats.begRecv || 0 })); },
+    async giftsInDay(day) { return Object.values(D.players).filter(x => x.stats && x.stats.giftInDay === day).map(x => ({ name: x.name, chips: x.stats.giftIn || 0 })); },
+    async tokenTimes() { return []; },
     async all() { return Object.values(D.players).map(x => ({ id: x.id, name: x.name, createdAt: Number(x.created_at || 0) })); },
     async remove(id) { delete D.players[id]; for (const t of Object.keys(D.tokens)) if (D.tokens[t] === id) delete D.tokens[t]; save(); },
     async add(id, delta) { const p = D.players[id]; if (!p || p.bank + delta < 0) return null; p.bank += Math.round(delta); save(); return p.bank; },
@@ -211,10 +250,10 @@ function fileStore(file) {
     async kvGet(k) { return (D.kv || {})[k] || null; },
     async kvSet(k, v) { D.kv = D.kv || {}; D.kv[k] = JSON.parse(JSON.stringify(v)); save(); },
     async statTop(key, n) {
-      return Object.values(D.players).filter(p => p.stats && p.stats[key] > 0).map(p => ({ id: p.id, name: p.name, v: p.stats[key] })).sort((a, b) => a.v - b.v).slice(0, n);
+      return Object.values(D.players).filter(p => p.stats && p.stats[key] > 0 && !(p.stats.banned && typeof p.stats.banned === 'object')).map(p => ({ id: p.id, name: p.name, v: p.stats[key] })).sort((a, b) => a.v - b.v).slice(0, n);
     },
     async leaderboard(n) {
-      return Object.values(D.players).map(p => ({ id: p.id, name: p.name, total: p.bank + onT(p.id) + heldOf(p) })).sort((a, b) => b.total - a.total).slice(0, n);
+      return Object.values(D.players).filter(p => !(p.stats && p.stats.banned && typeof p.stats.banned === 'object')).map(p => ({ id: p.id, name: p.name, total: p.bank + onT(p.id) + heldOf(p) })).sort((a, b) => b.total - a.total).slice(0, n);
     }
   };
 }
