@@ -52,6 +52,7 @@ function tbOpen(game, cb, spec) {
     ['low', 'even', 'red', 'black', 'odd', 'high'].forEach((k, i) => cell(k, 84 + i * 152, 380, 148, 110));
     TB.y = 0.915; TB.home = { x: -0.2, z: 1.08, dx: 0.3 }; TB.dealer = new THREE.Vector3(-1.9, 1.0, -1.0);
   }
+  TB.cap = (spec && spec.cap) || 0;
   if (spec && spec.cells) { TB.cells = spec.cells; TB.y = spec.y; TB.home = spec.home; TB.dealer = spec.dealer; }
   // a soft glow that shows where a chip will land
   TB.hl = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.35, depthWrite: false, toneMapped: false }));
@@ -71,7 +72,7 @@ function tbStacks(avail) {
   const dens = TB_DEN.filter(d => d[0] <= TB.avail).slice(-6), H = TB.home;
   if (dens.length && !dens.some(d => d[0] === TB.sel)) TB.sel = dens[Math.min(1, dens.length - 1)][0];
   dens.forEach((d, i) => {
-    const v = d[0], n = Math.max(1, Math.min(TB.game === "roulette" ? 9 : 14, Math.floor(TB.avail / v))), grp = new THREE.Group(), hp = H.at ? H.at(i, dens.length) : { x: H.x + i * H.dx, z: H.z }, x = hp.x;
+    const v = d[0], n = Math.max(1, Math.min(TB.cap || (TB.game === "roulette" ? 9 : 14), Math.floor(TB.avail / v))), grp = new THREE.Group(), hp = H.at ? H.at(i, dens.length) : { x: H.x + i * H.dx, z: H.z }, x = hp.x;
     grp.position.copy(tbW(hp.x, H.y != null ? H.y : TB.y, hp.z)); grp.quaternion.setFromRotationMatrix(TB.P);
     for (let k = 0; k < n; k++) { const c = tbChip(v); c.position.set((Math.random() - 0.5) * 0.008, TB_H / 2 + k * TB_H, (Math.random() - 0.5) * 0.008); c.rotation.y = Math.random() * 6; grp.add(c); }
     // an invisible, easy-to-grab handle around the stack

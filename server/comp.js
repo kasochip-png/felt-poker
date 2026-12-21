@@ -1131,12 +1131,14 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     // Casino War (idea #85): one hand at a time per connection; a tie waits for War or Surrender
     let lastWar = 0, warHand = null;
     socket.on('disconnect', () => { if (warHand && socket.pid) { const h = warHand; warHand = null; if (global.feltStopping) return refundOpen(h.pid, h.bet, 'war'); store.add(h.pid, WAR.surrender(h).back).catch(() => {}); } });   // leaving on a tie surrenders
+    // card pit bets: any whole amount between the table's smallest and largest bet (3D chips can make any total)
+    const betIn = (L, v) => { v = Math.floor(+v); return Number.isFinite(v) && v >= Math.min(...L) && v <= Math.max(...L) ? v : 0; };
     socket.on('comp.war', wrapP(async (m, cb) => {
       const act = String((m && m.act) || 'deal'), t = Date.now();
       if (act === 'deal') {
         if (warHand) return fail(cb, 'Finish the tie first: go to war or surrender.');
         if (t - lastWar < 700) return fail(cb, 'One hand at a time.'); lastWar = t;
-        const bet = WAR.BETS.includes(+m.bet) ? +m.bet : 0; if (!bet) return fail(cb, 'Pick a bet.');
+        const bet = betIn(WAR.BETS, m.bet); if (!bet) return fail(cb, 'Pick a bet.');
         const b0 = await store.add(socket.pid, -bet); if (b0 == null) return fail(cb, 'Not enough chips in your bank.');
         const h = WAR.deal(bet, n => crypto.randomInt(0, n)); h.pid = socket.pid;
         const bank = h.back ? await store.add(socket.pid, h.back) : b0;
@@ -1160,7 +1162,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       if (t - lastRd < 400) return fail(cb, 'One at a time.'); lastRd = t;
       if (act === 'deal') {
         if (rd && !rd.done) return fail(cb, 'Finish this hand first.');
-        const bet = REDDOG.BETS.includes(+m.bet) ? +m.bet : 0; if (!bet) return fail(cb, 'Pick a bet.');
+        const bet = betIn(REDDOG.BETS, m.bet); if (!bet) return fail(cb, 'Pick a bet.');
         const b0 = await store.add(socket.pid, -bet); if (b0 == null) return fail(cb, 'Not enough chips in your bank.');
         const h = REDDOG.deal(bet, n => crypto.randomInt(0, n)); h.pid = socket.pid;
         let bank = b0; if (h.done) { if (h.back) bank = await store.add(h.pid, h.back); } else rd = h;
@@ -1183,8 +1185,8 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       if (t - lastTc < 400) return fail(cb, 'One at a time.'); lastTc = t;
       if (act === 'deal') {
         if (tc) return fail(cb, 'Play or fold this hand first.');
-        const ante = TCP.BETS.includes(+m.ante) ? +m.ante : 0; if (!ante) return fail(cb, 'Pick an ante.');
-        const pp = +m.pp ? (TCP.BETS.includes(+m.pp) ? +m.pp : -1) : 0; if (pp < 0) return fail(cb, 'Pick a Pair Plus bet or none.');
+        const ante = betIn(TCP.BETS, m.ante); if (!ante) return fail(cb, 'Pick an ante.');
+        const pp = +m.pp ? (betIn(TCP.BETS, m.pp) || -1) : 0; if (pp < 0) return fail(cb, 'Pick a Pair Plus bet or none.');
         const b0 = await store.add(socket.pid, -(ante + pp)); if (b0 == null) return fail(cb, 'Not enough chips in your bank.');
         const d = TCP.deal(n => crypto.randomInt(0, n)); tc = { pid: socket.pid, ante, pp, you: d.you, dealer: d.dealer };
         return cb && cb({ you: d.you, yourHand: TCP.NAMES[TCP.rank(d.you)[0]], ante, pp, bank: b0 });
@@ -1206,7 +1208,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       if (t - lastLr < 400) return fail(cb, 'One at a time.'); lastLr = t;
       if (act === 'deal') {
         if (lr) return fail(cb, 'Finish this hand first.');
-        const bet = LIR.BETS.includes(+(m && m.bet)) ? +m.bet : 0; if (!bet) return fail(cb, 'Pick a bet.');
+        const bet = betIn(LIR.BETS, m && m.bet); if (!bet) return fail(cb, 'Pick a bet.');
         const b0 = await store.add(socket.pid, -3 * bet); if (b0 == null) return fail(cb, 'Not enough chips in your bank for three bets.');
         const d = LIR.deal(n => crypto.randomInt(0, n)); lr = { pid: socket.pid, bet, you: d.you, board: d.board, step: 1, up: [true, true, true] };
         return cb && cb(lrView(lr, { bank: b0 }));
@@ -1231,8 +1233,8 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       if (t - lastUt < 400) return fail(cb, 'One at a time.'); lastUt = t;
       if (act === 'deal') {
         if (ut) return fail(cb, 'Finish this hand first.');
-        const ante = UTH.BETS.includes(+(m && m.ante)) ? +m.ante : 0; if (!ante) return fail(cb, 'Pick an ante.');
-        const trips = +m.trips ? (UTH.BETS.includes(+m.trips) ? +m.trips : -1) : 0; if (trips < 0) return fail(cb, 'Pick a Trips bet or none.');
+        const ante = betIn(UTH.BETS, m && m.ante); if (!ante) return fail(cb, 'Pick an ante.');
+        const trips = +m.trips ? (betIn(UTH.BETS, m.trips) || -1) : 0; if (trips < 0) return fail(cb, 'Pick a Trips bet or none.');
         const b0 = await store.add(socket.pid, -(2 * ante + trips)); if (b0 == null) return fail(cb, 'Not enough chips for the Ante, Blind' + (trips ? ' and Trips.' : '.'));
         const d = UTH.deal(n => crypto.randomInt(0, n)); ut = { pid: socket.pid, ante, trips, you: d.you, dealer: d.dealer, board: d.board, step: 0 };
         return cb && cb({ you: d.you, board: [], step: 0, ante, trips, bank: b0 });
@@ -1262,7 +1264,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       if (t - lastPg < 400) return fail(cb, 'One at a time.'); lastPg = t;
       if (act === 'deal') {
         if (pg) return fail(cb, 'Set this hand first.');
-        const bet = PAIGOW.BETS.includes(+m.bet) ? +m.bet : 0; if (!bet) return fail(cb, 'Pick a bet.');
+        const bet = betIn(PAIGOW.BETS, m.bet); if (!bet) return fail(cb, 'Pick a bet.');
         const b0 = await store.add(socket.pid, -bet); if (b0 == null) return fail(cb, 'Not enough chips in your bank.');
         const d = PAIGOW.deal(n => crypto.randomInt(0, n)); pg = { pid: socket.pid, bet, you: d.you, dealer: d.dealer };
         return cb && cb({ you: d.you, house: PAIGOW.houseWay(d.you).low, bet, bank: b0 });

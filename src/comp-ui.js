@@ -368,19 +368,19 @@ function cRenderModal(){
   } else if(m==='cardgames'){
     h += cardGamesHTML(err);
   } else if(m==='tcp'){
-    h += tcpHTML(err);
+    h += cpDock(tcpHTML(err), 'tcp');
   } else if(m==='uth'){
-    h += uthHTML(err);
+    h += cpDock(uthHTML(err), 'uth');
   } else if(m==='lir'){
-    h += lirHTML(err);
+    h += cpDock(lirHTML(err), 'lir');
   } else if(m==='paigow'){
-    h += paigowHTML(err);
+    h += cpDock(paigowHTML(err), 'paigow');
   } else if(m==='pulltab'){
     h += pulltabHTML(err);
   } else if(m==='war'){
-    h += warHTML(err);
+    h += cpDock(warHTML(err), 'war');
   } else if(m==='reddog'){
-    h += rdHTML(err);
+    h += cpDock(rdHTML(err), 'reddog');
   } else if(m==='gifts'){
     h += giftsHTML();
   } else if(m==='stimulus'){

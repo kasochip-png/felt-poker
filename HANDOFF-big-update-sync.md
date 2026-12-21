@@ -15,6 +15,12 @@ Branch `claude/big-update-sync` = `claude/lobby-redesign` (256656c) plus everyth
 4. **Bug: Blast Off was missing from the big update's floor.** In 0d42538 a `//` comment on the same line swallowed `blastOff5()` and the money5 guard in `src/games3d.js` `vsBank5(); slotHall5(); ...`. Moved the comment to the end of the line. e2e/blastoff.js now passes (it failed on lobby-redesign itself).
 5. **Bug: In-Between could start with only one player able to cover the ante** (audit #28/#29 guard lost in a port). `ibStart` now needs two players who can pay the ante. The refill-ante test now plays from the last seat so it really exercises the refill path. `npm test` passes.
 
+6. **New (Dec 21): real chips at the Card Pit dealer tables.** Kason asked (Dec 19, 10:05 PM CT) for every game to work like roulette, moving real chips instead of menus. Clicking War, Red Dog, Three Card, Let It Ride, Ultimate or Pai Gow now sits the camera at the table's centre seat, puts your chips on the rail and docks the panel on the right (bottom on phones). Drag chips onto the printed spots, or tap a spot to add the picked chip; drag a chip off to lower the bet. The panel's bet buttons move the chips too. When a hand ends the chips are paid or swept, and the same bet is set up again. Pull Tabs (a machine) is unchanged.
+   - Code: `src/casino5.js` after `cardPit5()` (`CP_SPOTS`, `cpFocus`, `cpChips3D`; spots are the cloth's canvas spots for the centre seat), `src/casino-ui.js` after Pai Gow (`CPG` adapters per game, `cp3dOpen/Close/Bet/Sync`, `cpDock`), `src/comp-ui.js` wraps the six panels in `cpDock(...)`, `src/chips3d.js` takes a `cap` for stack height, `src/casino.js` exports `cpFocus`/`cpChips` and docks `.modal:has(.cpdock)`, CSS in `src/style.css`.
+   - Server: the six card games take any whole bet between the table's smallest and largest bet (`betIn` in server/comp.js), since chips can make totals like 35. Max stays the same.
+   - Cards still show in the panel; dealing them onto the felt (like Hold'em's `pkCards`) is the next step, then mid-hand actions (Play, Raise, War) as chips.
+   - Test: `node e2e/cardpit-chips.js URL?v5=1 OUT` (server FAIRPLAY_TEST=1). Passes, along with cardpit.js, chips3d.js, bjchips3d.js and npm test.
+
 ## Tests run on this branch (local server, file bank, swiftshader browser)
 - Pass: npm test (unit + sims), e2e/pass2.js (Season 2, all 18), markets.js, markets2.js, karts-api.js, kart-ui.js (no KART_TIME_SCALE), account.js (name/PIN), orderrestart.js, lobby.js, cardpit.js, blastoff.js.
 - Same failures on live main, so not from this merge: games-api.js (baccarat/sic bo/video poker: new players start small after the /10), fairplay.js (test player can't be funded without ADMIN_PIN), gifts.js (tree gifts after Christmas window), owner-perks.js (5.43 moderator gift cap 1,000,000). These tests need updating, not the game.
@@ -24,7 +30,7 @@ Branch `claude/big-update-sync` = `claude/lobby-redesign` (256656c) plus everyth
 ## Still open before ship (Kason's Dec 19 night asks and release items)
 - **Chip Bank rate (Kason's call):** default is `day10` (10% a day compounded, no cap, up to 30 missed days). Coordinator suggested `week10`. Set with env `BANK_PLAN` or the default in server/markets.js. Don't change without Kason's word.
 - Floor rebuilt from real Vegas casinos with reference pictures; giant bank landmark; Speedway visible from the floor; Blast Off out in the open (it's back, but still in its old corner by the Megapot bank).
-- "Make every game like roulette where you move real chips" (Dec 19, 10:05 PM CT, Poker main chat): less menus, more drag-the-chips play for every game.
+- "Make every game like roulette where you move real chips" (Dec 19, 10:05 PM CT, Poker main chat): Card Pit done (item 6). Still to do: baccarat, sic bo, money wheel and the other arcade games, plus cards on the felt.
 - Christmas: decor already comes down by itself after Dec 26 (`?xmas=0/1` to preview); snowball HUD too.
 - Download size: index.html 1.23 MB -> 1.32 MB (365 KB -> 392 KB gzipped), casino.js 790 KB -> 972 KB (235 KB -> 288 KB gzipped). Render's free bandwidth is nearly used for December, so keep an eye on it.
 - Version number and CHANGELOG/update note for the release are not written yet.

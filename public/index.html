@@ -1443,6 +1443,10 @@ html.grabbing,html.grabbing *{cursor:grabbing!important;user-select:none}
 .modal.m-roulette:has(.rldock){animation:none;background:linear-gradient(90deg,transparent 0 50%,rgba(6,8,12,.35));backdrop-filter:none;-webkit-backdrop-filter:none;justify-content:flex-end;align-items:stretch;padding:12px}
 .modal.m-roulette:has(.rldock) .box{max-width:min(470px,46vw);width:min(470px,46vw);max-height:calc(100vh - 24px);overflow:auto;margin:0;background:rgba(14,12,10,.9)}
 .m-roulette:has(.rldock) .rltop{grid-template-columns:1fr}
+.modal:has(.cpdock){animation:none;background:linear-gradient(90deg,transparent 0 50%,rgba(6,8,12,.35));backdrop-filter:none;-webkit-backdrop-filter:none;justify-content:flex-end;align-items:stretch;padding:12px}
+.modal:has(.cpdock) .box{max-width:min(440px,44vw);width:min(440px,44vw);max-height:calc(100vh - 24px);overflow:auto;margin:0;background:rgba(14,12,10,.9)}
+.modal:has(.cpdock) .cphint{margin:-4px 0 8px;color:#e9bd55}
+@media (max-width:700px){.modal:has(.cpdock){align-items:flex-end;justify-content:stretch;background:linear-gradient(180deg,transparent 0 45%,rgba(6,8,12,.35));padding:6px}.modal:has(.cpdock) .box{max-width:none;width:100%;max-height:52vh}}
 .oddsbar{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 2px;font-size:11px}
 .oddsbar span{display:grid;grid-template-columns:auto auto;column-gap:6px;padding:4px 7px;border-radius:7px;background:rgba(255,255,255,.05);border:1px solid rgba(217,179,90,.22);flex:1 1 auto;min-width:92px}
 .oddsbar b{grid-column:1/3;font-weight:600;color:#cfc6b4;font-size:10px;letter-spacing:.02em}
@@ -2426,7 +2430,7 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
 <body>
 <div id="app"></div>
 <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js","three/addons/":"/vendor/addons/"}}</script>
-<link rel="modulepreload" href="/casino.js?v=d67040ef4a">
+<link rel="modulepreload" href="/casino.js?v=c5ae8fb51e">
 <link rel="modulepreload" href="/vendor/three.module.min.js">
 <link rel="modulepreload" href="/vendor/addons/environments/RoomEnvironment.js">
 <link rel="modulepreload" href="/vendor/addons/geometries/RoundedBoxGeometry.js">
@@ -8964,19 +8968,19 @@ function cRenderModal(){
   } else if(m==='cardgames'){
     h += cardGamesHTML(err);
   } else if(m==='tcp'){
-    h += tcpHTML(err);
+    h += cpDock(tcpHTML(err), 'tcp');
   } else if(m==='uth'){
-    h += uthHTML(err);
+    h += cpDock(uthHTML(err), 'uth');
   } else if(m==='lir'){
-    h += lirHTML(err);
+    h += cpDock(lirHTML(err), 'lir');
   } else if(m==='paigow'){
-    h += paigowHTML(err);
+    h += cpDock(paigowHTML(err), 'paigow');
   } else if(m==='pulltab'){
     h += pulltabHTML(err);
   } else if(m==='war'){
-    h += warHTML(err);
+    h += cpDock(warHTML(err), 'war');
   } else if(m==='reddog'){
-    h += rdHTML(err);
+    h += cpDock(rdHTML(err), 'reddog');
   } else if(m==='gifts'){
     h += giftsHTML();
   } else if(m==='stimulus'){
@@ -9240,7 +9244,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('/casino.js?v=d67040ef4a').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('/casino.js?v=c5ae8fb51e').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -9255,7 +9259,7 @@ function room3d(room){
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
     try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: !czLite(), onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=d67040ef4a').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=c5ae8fb51e').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 // Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
 function room3dLive(room){
@@ -9674,7 +9678,7 @@ function czPick(ud){
   if(ud.kind==='shop'){ czShop(); return; }
   if(ud.game==='slots'){ CZ.sheet=null; SL.fun=false; SL.res=null; var Cs = window.FELT_CASINO; SL.d3 = !!(Cs && Cs.slotFocus && Cs.slotFocus(ud)); if(SL.d3 && Cs.slotTheme) SL.theme = Cs.slotTheme(ud) || SL.theme; CP.modal='slots'; CP.err=''; cRenderModal(); czHint(); return; }
   if(ud.game==='craps'){ CZ.sheet=null; crOpen(false); czHint(); return; }
-  if(ud.kind==='cardgame'){ CZ.sheet=null; czHint(); var cb = document.createElement('button'); cb.setAttribute('data-c', ud.game); cb.style.display='none'; document.body.appendChild(cb); cb.click(); cb.remove(); return; }
+  if(ud.kind==='cardgame'){ CZ.sheet=null; czHint(); var cb = document.createElement('button'); cb.setAttribute('data-c', ud.game); cb.style.display='none'; document.body.appendChild(cb); cb.click(); cb.remove(); if(CP.me && CP.modal===ud.game && cp3dOpen(ud.game)) cRenderModal(); return; }
   if(ud.kind==='ng'){ ngOpen(ud.game, ud.theme, ud); return; }
   if(ud.kind==='chess'){ CZ.sheet=null; czHint(); chOpen(ud.board); return; }
   if(ud.kind==='beg'){ CZ.sheet=null; czHint(); begOpen(); return; }
@@ -9690,7 +9694,7 @@ function czBack(){
   czRender();
 }
 // cRenderModal calls this when a modal closes while the casino is showing
-function czModalClosed(){ if(SL.d3){ var Csl = window.FELT_CASINO; if(Csl && Csl.slotFocus) Csl.slotFocus(null); SL.d3 = false; } if(CRP.d3){ var Cr = window.FELT_CASINO; if(Cr && Cr.crFocus) Cr.crFocus(false); CRP.d3 = false; } if(RLT.d3){ var Cx = window.FELT_CASINO; if(Cx && Cx.chips) Cx.chips.close(); if(Cx && Cx.rlFocus) Cx.rlFocus(false); } RLT.d3 = false; RLT.dock = false; if(czIsOn() && !CZ.sheet){ var C = window.FELT_CASINO; if(C) C.goHome(); czHint(); } }
+function czModalClosed(){ cp3dClose(); if(SL.d3){ var Csl = window.FELT_CASINO; if(Csl && Csl.slotFocus) Csl.slotFocus(null); SL.d3 = false; } if(CRP.d3){ var Cr = window.FELT_CASINO; if(Cr && Cr.crFocus) Cr.crFocus(false); CRP.d3 = false; } if(RLT.d3){ var Cx = window.FELT_CASINO; if(Cx && Cx.chips) Cx.chips.close(); if(Cx && Cx.rlFocus) Cx.rlFocus(false); } RLT.d3 = false; RLT.dock = false; if(czIsOn() && !CZ.sheet){ var C = window.FELT_CASINO; if(C) C.goHome(); czHint(); } }
 // Dec 18: the portal to Rarefy (Kason's trivia game). Same tab, so it feels like walking through; Rarefy has a portal back.
 var RAREFY_URL = 'https://rarefy.onrender.com/?from=felt';
 function czPortal(){ var C = window.FELT_CASINO; try{ if(C) C.hold(); }catch(e){} var v = document.createElement('div'); v.className='czportal'; document.body.appendChild(v); setTimeout(function(){ location.href = RAREFY_URL; }, 650); }
@@ -11316,6 +11320,67 @@ document.addEventListener('click', function(e){
   t = e.target.closest('[data-pgi]'); if(t && PG.hand){ var i = +t.getAttribute('data-pgi'), k = PG.low.indexOf(i);
     if(k>=0) PG.low.splice(k,1); else { if(PG.low.length>=2) PG.low.shift(); PG.low.push(i); } cRenderModal(); }
 });
+
+/* ---------- Card Pit with real chips (Dec 21): walk up to a dealer table and the camera sits you at it; your chips
+   wait on the rail and you drag them onto the printed spots. The buttons in the panel still work and move the chips too. ---------- */
+var CPT = { d3: null, paidFor: null, resolving: false };
+function cpBetsOf(L){ return L && L.length ? [L[0], L[L.length-1]] : [10, 1000]; }
+var CPG = {
+  war:    { lim: function(){ return cpBetsOf(window.FELT_WAR && FELT_WAR.BETS); }, get: function(){ return {bet:WR.bet}; }, set: function(k,v){ WR.bet = v; },
+            cost: function(b){ return b.bet||0; }, idle: function(){ return !WR.busy && !WR.tie; }, done: function(){ return WR.res && !WR.tie ? WR.res : null; } },
+  reddog: { lim: function(){ return cpBetsOf(WR_BETS); }, get: function(){ return {bet:RD.bet}; }, set: function(k,v){ RD.bet = v; },
+            cost: function(b){ return b.bet||0; }, idle: function(){ return !RD.busy && !(RD.st && !RD.st.done); }, done: function(){ return RD.st && RD.st.done ? RD.st : null; } },
+  tcp:    { lim: function(){ return cpBetsOf(window.FELT_TCP && FELT_TCP.BETS); }, get: function(){ return {ante:TC.ante, pp:TC.pp}; }, set: function(k,v){ if(k==='pp') TC.pp = v; else TC.ante = v; },
+            cost: function(b){ return (b.ante||0)*2 + (b.pp||0); }, idle: function(){ return !TC.busy && !TC.hand; }, done: function(){ return TC.res; } },
+  lir:    { lim: function(){ return cpBetsOf(window.FELT_LIR && FELT_LIR.BETS); }, get: function(){ return {bet:LR.bet, b2:LR.bet, b1:LR.bet}; }, alias: {b2:'bet', b1:'bet'}, set: function(k,v){ LR.bet = v; },
+            cost: function(b){ return (b.bet||0)*3; }, idle: function(){ return !LR.busy && !(LR.h && !LR.h.done); }, done: function(){ return LR.h && LR.h.done ? LR.h : null; } },
+  uth:    { lim: function(){ return cpBetsOf(window.FELT_UTH && FELT_UTH.BETS); }, get: function(){ return {ante:UT.ante, blind:UT.ante, trips:UT.trips}; }, alias: {blind:'ante'}, set: function(k,v){ if(k==='trips') UT.trips = v; else UT.ante = v; },
+            cost: function(b){ return (b.ante||0)*2 + (b.trips||0); }, idle: function(){ return !UT.busy && !(UT.h && !UT.h.done); }, done: function(){ return UT.h && UT.h.done ? UT.h : null; } },
+  paigow: { lim: function(){ return cpBetsOf(window.FELT_PAIGOW && FELT_PAIGOW.BETS); }, get: function(){ return {bet:PG.bet}; }, set: function(k,v){ PG.bet = v; },
+            cost: function(b){ return b.bet||0; }, idle: function(){ return !PG.busy && !PG.hand; }, done: function(){ return PG.res; } }
+};
+window.FELT_CPT = { get st(){ return { war:WR, reddog:RD, tcp:TC, lir:LR, uth:UT, paigow:PG, cpt:CPT }; } };   // read-only test hook
+var CP_MAIN = { war:'bet', reddog:'bet', tcp:'ante', lir:'bet', uth:'ante', paigow:'bet' };
+function cpBank(){ return CP.me ? CP.me.player.bank : 0; }
+// open the table in 3D: called when you click a Card Pit dealer table on the floor
+function cp3dOpen(game){
+  var C = window.FELT_CASINO; CPT.d3 = null; CPT.paidFor = null; CPT.resolving = false;
+  if(!CPG[game] || !C || !C.cpFocus || !C.cpChips || !C.chips) return false;
+  if(!C.cpFocus(game, true)) return false;
+  if(!C.cpChips(game, {onBet: function(k, v){ return cp3dBet(game, k, v); }, sound: sound})){ C.cpFocus(game, false); return false; }
+  CPT.d3 = game; var d = CPG[game].done(); CPT.paidFor = d;   // a finished hand from before stays paid
+  return true;
+}
+function cp3dClose(){ if(!CPT.d3) return; var C = window.FELT_CASINO; if(C && C.chips) C.chips.close(); if(C && C.cpFocus) C.cpFocus(null, false); CPT.d3 = null; }
+// a chip dropped on (v > 0) or taken off (v < 0) a spot
+function cp3dBet(game, k, v){
+  var G = CPG[game]; if(!G || !G.idle() || CPT.resolving) return false;
+  if(G.alias && G.alias[k]) k = G.alias[k];   // Let It Ride's three bets and the UTH Blind always match the main bet
+  var b = G.get(), lim = G.lim(), nx = Math.max(0, (b[k]||0) + v);
+  if(nx > lim[1]){ toast('The most you can bet there is '+fmt(lim[1])+'.'); return false; }
+  b[k] = nx; if(v > 0 && G.cost(b) > cpBank()){ toast('Not enough chips for that.'); return false; }
+  G.set(k, nx); CP.err=''; cpFresh(game); cRenderModal(); return true;
+}
+// a new bet clears the last hand off the panel so the table reads as ready
+function cpFresh(game){ if(game==='war'){ WR.res = null; } else if(game==='reddog'){ RD.st = null; } else if(game==='tcp'){ TC.res = null; } else if(game==='lir'){ LR.h = null; } else if(game==='uth'){ UT.h = null; } else if(game==='paigow'){ PG.res = null; } CPT.paidFor = null; }
+function cp3dSync(game){
+  var C = window.FELT_CASINO, G = CPG[game]; if(CPT.d3!==game || !G || !C || !C.chips || !C.chips.on || C.chips.busy || CPT.resolving) return;
+  var d = G.done(), b = G.get(), main = CP_MAIN[game];
+  if(d && d!==CPT.paidFor){
+    // the hand is over: pay what came back onto the main spot, sweep the rest, then set the same bet up again
+    CPT.paidFor = d; CPT.resolving = true; var pay = {}, onT = 0; for(var k in b){ pay[k] = 0; onT += b[k]||0; }
+    // what the whole hand cost (raises, Play bets and wars included) decides win, push or loss; the chips on the felt show it
+    var staked = d.staked || d.stake || (game==='war' ? (/^war/.test(d.outcome||'') ? 2*d.bet : d.bet) : game==='lir' ? (d.bet||0)*3 : 0) || onT, net = (d.back||0) - staked;
+    if(net >= 0){ for(var k3 in b) pay[k3] = b[k3]||0; pay[main] += net; } else pay[main] = Math.max(0, Math.min(d.back||0, b[main]||0));
+    var fin = function(){ CPT.resolving = false; cp3dSync(game); };
+    C.chips.resolve(pay).then(fin, fin); return;
+  }
+  var bets = {}; for(var k2 in b) if(b[k2] > 0) bets[k2] = b[k2];
+  if(G.idle()){ C.chips.bets(bets); C.chips.stacks(Math.max(0, cpBank() - G.cost(b))); }
+  else C.chips.stacks(cpBank());
+}
+// the panel docks to the right while the table is in 3D
+function cpDock(h, game){ if(CPT.d3 && CPT.d3!==game) cp3dClose(); if(CPT.d3!==game) return h; setTimeout(function(){ cp3dSync(game); }, 0); return '<i class="cpdock"></i>'+h.replace('</h3>', '</h3><p class="fine cphint">Drag chips from the rail onto the spots, or tap a spot to add the chip you picked.</p>'); }
 
 /* ---------- Pull tabs: five perforated windows, tear each tab to see three symbols ---------- */
 var PT = { price:10, t:null, open:[], busy:false };

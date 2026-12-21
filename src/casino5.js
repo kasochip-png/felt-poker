@@ -2480,6 +2480,32 @@ function cardPit5() {
     for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 6), M.metal), y0 = 5.85, y1 = ceilH(); p.scale.y = y1 - y0; p.position.set(cx + sx * 3.6, (y0 + y1) / 2, C.z); add(p); }
   } catch (e) { console.warn('card pit', e); }
 }
+// ---------- Card Pit with real chips (Dec 21): sit at the centre seat of a dealer table, your chips on the rail, and
+// drag them onto the game's own printed spots. Spots are the cloth's canvas spots for the centre seat (canvas 1024 x 512
+// over a 3.5 m half-disc, so 1 px = 3.5/1024 m; the centre seat's spots sit on the table's +z axis).
+const CP_PX = 3.5 / 1024;
+const CP_SPOTS = { war: [['bet', 0, 410, 36]], reddog: [['bet', 0, 430, 32]], tcp: [['ante', 0, 380, 27], ['pp', 0, 448, 27]],
+  lir: [['bet', 0, 450, 26], ['b2', 0, 388, 24], ['b1', 0, 328, 22]], uth: [['ante', -27, 388, 23], ['blind', 27, 388, 23], ['trips', 0, 452, 24]], paigow: [['bet', 0, 440, 30]] };
+function cpTable(game) { return picks.find(p => p.userData && p.userData.kind === 'cardgame' && p.userData.game === game && p.userData.P) || null; }
+function cpWorld(o, lx, ly, lz) { return new THREE.Vector3(lx, ly, lz).applyMatrix4(o.userData.P); }
+let cpFocusOn = null;
+function cpFocus(game, on) {
+  if (!cam) return false;
+  if (!on) { if (cpFocusOn) { cpFocusOn = null; tbClose(); focusTags(false); focusView(null); goHome(); } return true; }
+  const o = cpTable(game); if (!o || !CP_SPOTS[game]) return false;
+  const p = cpWorld(o, 0, 3.35, 3.55), l = cpWorld(o, 0, 0.95, 0.75);
+  cpFocusOn = game; focusTags(true); if (roam) endRoam(); treeFocus(false); camHeld = true;
+  focusView(p, [cpWorld(o, 0, 1, 1.4), cpWorld(o, -1.2, 1, 0.6), cpWorld(o, 1.2, 1, 0.6)]);
+  camAnim = { t0: performance.now(), dur: 900, fromP: cam.position.clone(), toP: p, fromL: lookNow.clone(), toL: l, fromF: cam.fov, toF: 50, done: null };
+  return true;
+}
+function cpChips3D(game, cb) {
+  const o = cpTable(game), S = CP_SPOTS[game]; if (!o || !S) return false;
+  const cells = S.map(([key, px, r, s]) => { const cx = px * CP_PX, cz = r * CP_PX, h = Math.max(0.1, s * CP_PX * 1.15); return { key, x0: cx - h, x1: cx + h, z0: cz - h, z1: cz + h, cx, cz }; });   // UTH's Ante sits left of the Blind as you face the dealer
+  return tbOpen(game, cb, { obj: o, y: 1.052, cap: 7, dealer: new THREE.Vector3(0, 1.05, -0.13), cells,
+    // stacks ride the padded rail either side of your seat, leaving the spots in front of you clear
+    home: { y: 1.2, at: (i) => { const b = Math.PI / 2 + (i % 2 ? 1 : -1) * (0.24 + Math.floor(i / 2) * 0.125); return { x: Math.cos(b) * 1.86, z: Math.sin(b) * 1.86 }; } } });
+}
 /* ---------------- the Sky Run terrace (the big update): an open-air garden terrace off the left wall, through a doorway
    between the Card Pit and the Exchange. Sky Run moved out here: bigger, taller, and out of everyone's way. ---------------- */
 const SKY5 = { door: 47, dw: 3.4, dh: 4.6, x0: -77, x1: -48.6, z0: 28, z1: 68, cx: -62.5, cz: 48, on: () => G5ON && FRONT_Z > 80 };
