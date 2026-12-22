@@ -13,6 +13,19 @@ v = M.vaultDeposit({}, 10000, T0); r = M.vaultAccrue(v, T0+10 * M.BANK.DAY); ok(
 M.bankPlan('week10'); { let v = M.vaultDeposit({}, 100000, T0), r = M.vaultAccrue(v, T0 + 7 * M.BANK.DAY + 5); ok(Math.abs(r.v.bal - 110000) < 10, 'week10: 100K -> ' + r.v.bal + ' after a week'); }
 M.bankPlan('day10'); { let v = M.vaultDeposit({}, 1000, T0), r = M.vaultAccrue(v, T0 + 2 * M.BANK.DAY + 5); ok(r.v.bal === 1210, 'day10 compounds: 1000 -> ' + r.v.bal); }
 M.bankPlan('day10cap'); ok(M.interestOn(1e7) === 25000, 'day10cap caps at 25K'); M.bankPlan('week10');
+// day10month (Kason, Dec 22): 10% a day, but at most 2,000,000 earned in a calendar month (Central time)
+M.bankPlan('day10month'); {
+  const J1 = Date.UTC(2027, 0, 1, 7);   // Jan 1 2027, 1 AM Central
+  let v = M.vaultDeposit({}, 1000, J1), r = M.vaultAccrue(v, J1 + 2 * M.BANK.DAY + 5); ok(r.v.bal === 1210, 'day10month compounds like day10 under the limit: ' + r.v.bal);
+  v = M.vaultDeposit({}, 10000000, J1); r = M.vaultAccrue(v, J1 + 1 * M.BANK.DAY + 5); ok(r.paid === 1000000, 'day 1 on 10M pays 1M: ' + r.paid);
+  r = M.vaultAccrue(r.v, J1 + 3 * M.BANK.DAY + 5); ok(r.paid === 1000000 && r.v.moPaid === 2000000, 'then only 1M more: the month is capped at 2M (' + r.paid + ', month ' + r.v.moPaid + ')');
+  ok(M.monthLeft(r.v, J1 + 4 * M.BANK.DAY) === 0, 'nothing left this month');
+  const F1 = Date.UTC(2027, 1, 1, 7); r = M.vaultAccrue(r.v, F1 + 5); ok(r.v.mo === '2027-02' && r.paid > 0 && r.paid <= 2000000, 'a new month earns again: ' + r.paid + ' in ' + r.v.mo);
+  ok(M.vaultProject(10000000, 30) === 12000000, 'the 30-day forecast respects the limit: ' + M.vaultProject(10000000, 30));
+  ok(M.vaultProject(100000, 30) === Math.round(M.vaultProject(100000, 30)) && M.vaultProject(100000, 30) < 2100000, '100K forecast ' + M.vaultProject(100000, 30));
+  ok(M.monthOf(Date.UTC(2027, 0, 1, 5)) === '2026-12', '11 PM Central on Dec 31 still counts as December');
+}
+M.bankPlan('week10');
 // the whole market stays fair (martingale) over an hour
 { const S0 = M.exInit(null, T0, rnd); let sum = 0, N = 150; for (let i = 0; i < N; i++) { const S = M.exInit(null, T0, rnd); let t = T0; for (let k = 0; k < 720; k++) { t += 5000; M.exStep(S, rnd, t); } sum += M.exIndex(S) / M.EX.INDEX0; } ok(Math.abs(sum / N - 1) < 0.01, 'FELT 500 fair over an hour: ' + (sum / N).toFixed(4)); }
 // stocks fair

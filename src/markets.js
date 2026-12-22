@@ -9,18 +9,22 @@
        week10  10% a week, compounding every day (1.37% a day, no limit)
        day10   10% a day, compounding, no limit (the default: Kason's pick, Dec 19)
        day10cap 10% a day, compounding, at most 25,000 a day
+       day10month 10% a day, compounding, but at most MONTH_CAP (2,000,000) earned per calendar month, Central time
+         (the default: Kason's pick, Dec 22, "10 percent a day but they can only earn 1.5-2.5 million a month"). Server env
+         BANK_MONTH_CAP changes the cap.
      Interest is added when you visit the bank (or sign in); up to KEEP_DAYS missed days are paid (compounded) when you come back. */
   var DAY = 24 * 3600e3;
   var PLANS = {
     tiered: { TIERS: [[10000, 0.10], [50000, 0.05], [500000, 0.01]], KEEP_DAYS: 3, label: 'Up to 10% a day' },
     week10: { RATE: Math.pow(1.1, 1 / 7) - 1, KEEP_DAYS: 30, label: '10% a week, paid daily' },
     day10: { RATE: 0.10, KEEP_DAYS: 30, label: '10% a day' },
-    day10cap: { RATE: 0.10, CAP: 25000, KEEP_DAYS: 7, label: '10% a day' }
+    day10cap: { RATE: 0.10, CAP: 25000, KEEP_DAYS: 7, label: '10% a day' },
+    day10month: { RATE: 0.10, MONTH_CAP: 2000000, KEEP_DAYS: 30, label: '10% a day, up to 2M a month' }
   };
-  var BANK = { DAY: DAY, MIN: 10, PLAN: 'day10', PLANS: PLANS };
+  var BANK = { DAY: DAY, MIN: 10, PLAN: 'day10month', PLANS: PLANS };
   function bankPlan(name) {
-    var P = PLANS[name] || PLANS.day10; BANK.PLAN = PLANS[name] ? name : 'day10';
-    BANK.TIERS = P.TIERS || null; BANK.RATE = P.RATE || 0; BANK.CAP = P.CAP || 0; BANK.KEEP_DAYS = P.KEEP_DAYS; BANK.LABEL = P.label;
+    var P = PLANS[name] || PLANS.day10month; BANK.PLAN = PLANS[name] ? name : 'day10month';
+    BANK.TIERS = P.TIERS || null; BANK.RATE = P.RATE || 0; BANK.CAP = P.CAP || 0; BANK.MONTH_CAP = P.MONTH_CAP || 0; BANK.KEEP_DAYS = P.KEEP_DAYS; BANK.LABEL = P.label;
     api.MAX_DAILY = MAX_DAILY = BANK.TIERS ? interestOn(1e15) : BANK.CAP || 0;
     return BANK;
   }
@@ -31,13 +35,21 @@
     return Math.floor(i);
   }
   var MAX_DAILY = 0;
-  function vaultClean(v) { v = v || {}; return { bal: Math.max(0, Math.floor(+v.bal || 0)), low: Math.max(0, Math.floor(+v.low || 0)), t: +v.t || 0, earned: Math.max(0, Math.floor(+v.earned || 0)), last: v.last || null }; }
+  function vaultClean(v) { v = v || {}; return { bal: Math.max(0, Math.floor(+v.bal || 0)), low: Math.max(0, Math.floor(+v.low || 0)), t: +v.t || 0, earned: Math.max(0, Math.floor(+v.earned || 0)), last: v.last || null, mo: typeof v.mo === 'string' ? v.mo : '', moPaid: Math.max(0, Math.floor(+v.moPaid || 0)) }; }
+  // the calendar month a payout lands in, Central time (UTC-6, close enough for a monthly limit), e.g. '2027-01'
+  function monthOf(ms) { var d = new Date(ms - 6 * 3600e3); return d.getUTCFullYear() + '-' + (d.getUTCMonth() < 9 ? '0' : '') + (d.getUTCMonth() + 1); }
+  // how much more interest this vault can earn in the month of `ms` (Infinity when the plan has no monthly limit)
+  function monthLeft(v, ms) { if (!BANK.MONTH_CAP) return Infinity; v = vaultClean(v); return Math.max(0, BANK.MONTH_CAP - (v.mo === monthOf(ms) ? v.moPaid : 0)); }
   // bring a vault up to date: pays every full day since v.t (at most KEEP_DAYS of them, each on the balance after the last). Returns { v, paid, days }
   function vaultAccrue(v, now) {
     v = vaultClean(v); var paid = 0, days = 0;
     if (!v.bal || !v.t) return { v: v, paid: 0, days: 0 };
     while (now - v.t >= BANK.DAY) {
-      if (days < BANK.KEEP_DAYS) { var i = interestOn(Math.min(v.low, v.bal)); v.bal += i; paid += i; days++; }
+      if (days < BANK.KEEP_DAYS) {
+        var i = interestOn(Math.min(v.low, v.bal));
+        if (BANK.MONTH_CAP) { var pay = v.t + BANK.DAY, mo = monthOf(pay); if (v.mo !== mo) { v.mo = mo; v.moPaid = 0; } i = Math.min(i, Math.max(0, BANK.MONTH_CAP - v.moPaid)); v.moPaid += i; }
+        v.bal += i; paid += i; days++;
+      }
       v.t += BANK.DAY; v.low = v.bal;
       if (now - v.t > BANK.DAY * 60) { v.t = now; break; }   // long gone: just restart the clock
     }
@@ -47,7 +59,7 @@
   function vaultDeposit(v, amt, now) { v = vaultClean(v); if (!v.bal) { v.t = now; v.low = amt; } v.bal += amt; return v; }
   function vaultWithdraw(v, amt) { v = vaultClean(v); v.bal -= amt; v.low = Math.min(v.low, v.bal); if (!v.bal) { v.t = 0; v.low = 0; } return v; }
   // what a balance grows to after n days of compounding (for the bank's "in 30 days" line)
-  function vaultProject(bal, n) { for (var d = 0; d < n; d++) bal += interestOn(bal); return bal; }
+  function vaultProject(bal, n, left) { var cap = left == null ? (BANK.MONTH_CAP || Infinity) : left; for (var d = 0; d < n; d++) { var i = Math.min(interestOn(bal), cap); bal += i; cap -= i; } return bal; }
 
   /* ===================== FELT EXCHANGE (play-money stocks) =====================
      Made-up companies in sectors. Prices move every TICK like real markets do, but stay fair (a martingale: on average a
@@ -242,9 +254,9 @@
   // score at time fraction f (0..1, overtime events show once f reaches 1)
   function sbScoreAt(res, f) { var h = 0, a = 0; for (var i = 0; i < res.ev.length; i++) { var e = res.ev[i]; if (e[0] <= f) { if (e[1]) a += e[2]; else h += e[2]; } } return { h: h, a: a }; }
 
-  var api = { BANK: BANK, PLANS: PLANS, bankPlan: bankPlan, interestOn: interestOn, MAX_DAILY: 0, vaultClean: vaultClean, vaultAccrue: vaultAccrue, vaultDeposit: vaultDeposit, vaultWithdraw: vaultWithdraw, vaultProject: vaultProject,
+  var api = { BANK: BANK, PLANS: PLANS, bankPlan: bankPlan, interestOn: interestOn, MAX_DAILY: 0, vaultClean: vaultClean, monthOf: monthOf, monthLeft: monthLeft, vaultAccrue: vaultAccrue, vaultDeposit: vaultDeposit, vaultWithdraw: vaultWithdraw, vaultProject: vaultProject,
     STOCKS: STOCKS, SECTORS: SECTORS, BY_SYM: BY_SYM, EX: EX, exInit: exInit, exStep: exStep, exCandles: exCandles, exIndex: exIndex, sessionMul: sessionMul, stockStep: stockStep, orderHits: orderHits, buyCost: buyCost, sellBack: sellBack, gauss: gauss,
     SPORTS: SPORTS, SB: SB, playGame: playGame, sbGame: sbGame, sbSlate: sbSlate, sbPicks: sbPicks, sbWins: sbWins, sbScoreAt: sbScoreAt, oddsOf: oddsOf };
-  bankPlan('day10');   // Kason, Dec 19: 10% a day, no limit
+  bankPlan('day10month');   // Kason, Dec 22: 10% a day, at most 2M earned a month
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_MARKETS = api;
 })(this);

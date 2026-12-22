@@ -34,7 +34,7 @@ Branch `claude/big-update-sync` = `claude/lobby-redesign` (256656c) plus everyth
 - markets.js failed once on the sportsbook bets when the betting window closed mid-test; passed on rerun.
 
 ## Still open before ship (Kason's Dec 19 night asks and release items)
-- **Chip Bank rate (Kason's call):** default is `day10` (10% a day compounded, no cap, up to 30 missed days). Coordinator suggested `week10`. Set with env `BANK_PLAN` or the default in server/markets.js. Don't change without Kason's word.
+- **Chip Bank rate: decided Dec 22.** Kason: "10 percent a day but they can only earn 1.5-2.5 million a month". Built as plan `day10month` (now the default): 10% a day, compounding, at most 2,000,000 earned per calendar month (Central time), resets on the 1st; up to 30 missed days still paid. 2,000,000 is the middle of his range; change it with env `BANK_MONTH_CAP` or `MONTH_CAP` in src/markets.js PLANS. Vault tracks `mo`/`moPaid`; `bank.peek` returns `monthCap`/`monthLeft`; the bank screen shows "max a month" and "Can still earn X this month". Tests in src/markets-test.js.
 - Floor rebuilt from real Vegas casinos with reference pictures; giant bank landmark; Speedway visible from the floor; Blast Off out in the open (it's back, but still in its old corner by the Megapot bank).
 - "Make every game like roulette where you move real chips" (Dec 19, 10:05 PM CT, Poker main chat): Card Pit done (item 6), baccarat and sic bo done (item 7). Still to do: the Money Wheel, video poker and the other arcade cabinets, the bets that stay panel-only (pairs, odd/even, triples), cards and dice on the felt, and mid-hand actions as chips.
 - Christmas: decor already comes down by itself after Dec 26 (`?xmas=0/1` to preview); snowball HUD too.

@@ -11,7 +11,7 @@ NG_BLURB.bank = 'Park chips in the vault · earn interest every day'; NG_BLURB.s
 function mkIsMine(g){ return g==='bank' || g==='stocks' || g==='sports'; }
 function mkOpen(g){
   clearInterval(MK.tmr); MK.tmr = setInterval(mkLive, 250);
-  if(g==='bank') cCall('bank.peek').then(function(r){ if(r.plan) MKR.bankPlan(r.plan); MK.bank = r; MK.bankAt = Date.now(); if(r.paid) mkPaidToast(r.paid, r.days); ngSetBank(r.bank); ngR(); }).catch(ngFail);
+  if(g==='bank') cCall('bank.peek').then(function(r){ if(r.plan){ MKR.bankPlan(r.plan); if(r.monthCap) MKR.BANK.MONTH_CAP = r.monthCap; } MK.bank = r; MK.bankAt = Date.now(); if(r.paid) mkPaidToast(r.paid, r.days); ngSetBank(r.bank); ngR(); }).catch(ngFail);
   if(g==='stocks') cCall('st.watch', {on:true}).then(function(r){ MK.st = r; MK.off = r.t - Date.now(); ngSetBank(r.bank); ngR(); }).catch(ngFail);
   if(g==='sports'){ cCall('sb.watch', {on:true}).then(mkSbState).catch(ngFail); cCall('sbr.watch', {on:true}).then(mkRealBoard).catch(function(){}); }
 }
@@ -27,14 +27,14 @@ function mkBankHTML(){
   var V = MK.bank; if(!V) return '<div class="mkload">Opening the vault…</div>';
   var h = '<div class="mkvault"><div class="mkvdoor"><i></i><i></i><i></i></div><div><small>IN THE VAULT</small><b id="mkVal">'+fmt(V.bal)+'</b>'+
     '<span>'+(V.bal ? 'Next payout <em>+'+fmt(V.nextPay)+'</em> in <em id="mkNext">'+mkDur(V.next - (Date.now() - MK.bankAt))+'</em>' : 'Deposit chips and they earn interest every 24 hours')+'</span>'+
-    (V.earned ? '<span class="mkearned">Earned so far: +'+fmt(V.earned)+'</span>' : '')+'</div></div>';
+    (V.earned ? '<span class="mkearned">Earned so far: +'+fmt(V.earned)+'</span>' : '')+(V.monthCap && V.bal ? '<span class="mkearned">'+(V.monthLeft>0 ? 'Can still earn '+fmt(V.monthLeft)+' this month' : 'Monthly limit reached: interest starts again next month')+'</span>' : '')+'</div></div>';
   if(MKR.BANK.TIERS) h += '<div class="mkrates">'+MKR.BANK.TIERS.map(function(t, i){ var lo = i ? MKR.BANK.TIERS[i-1][0] : 0; return '<div><b>'+Math.round(t[1]*100)+'%</b><small>'+(i ? 'next '+mkK(t[0]-lo) : 'first '+mkK(t[0]))+'</small></div>'; }).join('')+'<div><b>'+mkK(V.max)+'</b><small>max a day</small></div></div>';
   else { var r7 = MKR.vaultProject(100000, 7), base = V.bal || 100000;
-    h += '<div class="mkrates"><div><b>'+(MKR.BANK.RATE*100).toFixed(MKR.BANK.RATE<0.05?2:0)+'%</b><small>every day</small></div><div><b>+'+Math.round((r7/100000-1)*100)+'%</b><small>a week, compounded</small></div><div><b>'+(MKR.BANK.CAP?mkK(MKR.BANK.CAP):'No')+'</b><small>'+(MKR.BANK.CAP?'max a day':'limit')+'</small></div><div><b>'+mkK(V.in30 || MKR.vaultProject(base, 30))+'</b><small>'+(V.bal?'yours':'100K')+' in 30 days</small></div></div>'; }
+    h += '<div class="mkrates"><div><b>'+(MKR.BANK.RATE*100).toFixed(MKR.BANK.RATE<0.05?2:0)+'%</b><small>every day</small></div><div><b>+'+Math.round((r7/100000-1)*100)+'%</b><small>a week, compounded</small></div><div><b>'+(MKR.BANK.CAP?mkK(MKR.BANK.CAP):MKR.BANK.MONTH_CAP?mkK(MKR.BANK.MONTH_CAP):'No')+'</b><small>'+(MKR.BANK.CAP?'max a day':MKR.BANK.MONTH_CAP?'max a month':'limit')+'</small></div><div><b>'+mkK(V.in30 || MKR.vaultProject(base, 30))+'</b><small>'+(V.bal?'yours':'100K')+' in 30 days</small></div></div>'; }
   h += '<div class="ngstake mkamt"><label>Chips</label><input id="mkAmt" inputmode="numeric" placeholder="Amount" value="'+esc(MK.amt)+'"><button data-mk="q" data-v="1000">1K</button><button data-mk="q" data-v="10000">10K</button><button data-mk="q" data-v="all-in">All bank</button><button data-mk="q" data-v="all-out">All vault</button></div>';
   var a = mkAmt(MK.amt);
   h += '<div class="cbtns"><button class="btn gold" data-mk="dep"'+(NG.busy||!a||a>ngBank()?' disabled':'')+'>Deposit'+(a?' '+fmt(a):'')+'</button><button class="btn" data-mk="wd"'+(NG.busy||!a||a>V.bal?' disabled':'')+'>Withdraw'+(a?' '+fmt(a):'')+'</button></div>';
-  h += '<p class="fine">Interest pays every 24 hours on the smallest amount your vault held that day, so new deposits start earning at the next payout. '+(MKR.BANK.TIERS?'':'Interest compounds: each payout earns interest too. ')+'You get it when you visit the bank or sign in, and up to '+MKR.BANK.KEEP_DAYS+' missed days are kept for you. Withdraw any time, no fee. Vault chips still count on the leaderboard.</p>';
+  h += '<p class="fine">Interest pays every 24 hours on the smallest amount your vault held that day, so new deposits start earning at the next payout. '+(MKR.BANK.TIERS?'':'Interest compounds: each payout earns interest too. ')+'You get it when you visit the bank or sign in, and up to '+MKR.BANK.KEEP_DAYS+' missed days are kept for you.'+(MKR.BANK.MONTH_CAP?' Each player can earn at most '+fmt(MKR.BANK.MONTH_CAP)+' in interest a calendar month.':'')+' Withdraw any time, no fee. Vault chips still count on the leaderboard.</p>';
   return h;
 }
 function mkBankMove(dir){

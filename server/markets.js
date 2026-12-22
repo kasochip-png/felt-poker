@@ -14,7 +14,8 @@ module.exports = function markets({ io, store, withP, addXP, jackpot }) {
   const xp = (pid, n) => addXP ? addXP(pid, n, true, 'market') : null;
   // everything parked: vault + what you paid for shares + chips waiting in buy orders + open real-sports slips
   const heldOf = st => { st = st || {}; let h = M.vaultClean(st.vault).bal + Math.max(0, +st.ordEsc || 0) + Math.max(0, +st.sbOpen || 0); for (const k in (st.stocks || {})) h += Math.max(0, Math.round(+st.stocks[k].cost || 0)); return h; };
-  M.bankPlan(process.env.BANK_PLAN || 'day10');   // Kason, Dec 19: 10% a day, no limit
+  M.bankPlan(process.env.BANK_PLAN || 'day10month');   // Kason, Dec 22: 10% a day, but at most 2M earned a month
+  if (+process.env.BANK_MONTH_CAP > 0 && M.BANK.MONTH_CAP) M.BANK.MONTH_CAP = Math.floor(+process.env.BANK_MONTH_CAP);
 
   /* ---------------- Chip Bank ---------------- */
   // bring the vault up to date and save any interest (call inside withP)
@@ -26,7 +27,7 @@ module.exports = function markets({ io, store, withP, addXP, jackpot }) {
   }
   function vaultView(v, bank) {
     const now = Date.now(), next = v.bal && v.t ? Math.max(0, v.t + M.BANK.DAY - now) : 0;
-    return { bal: v.bal, low: v.low, earned: v.earned, next, nextPay: v.bal ? M.interestOn(Math.min(v.low, v.bal)) : 0, rate: M.BANK.TIERS, plan: M.BANK.PLAN, max: M.MAX_DAILY, in30: v.bal ? M.vaultProject(v.bal, 30) : 0, bank };
+    return { bal: v.bal, low: v.low, earned: v.earned, next, nextPay: v.bal ? Math.min(M.interestOn(Math.min(v.low, v.bal)), M.monthLeft(v, now + (next || M.BANK.DAY))) : 0, rate: M.BANK.TIERS, plan: M.BANK.PLAN, max: M.MAX_DAILY, monthCap: M.BANK.MONTH_CAP || 0, monthLeft: M.BANK.MONTH_CAP ? M.monthLeft(v, now + (next || M.BANK.DAY)) : 0, in30: v.bal ? M.vaultProject(v.bal, 30, M.BANK.MONTH_CAP ? M.monthLeft(v, now) : null) : 0, bank };
   }
 
   /* ---------------- FELT Exchange ---------------- */
