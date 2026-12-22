@@ -90,9 +90,10 @@ var FELT_SHIM = (function(){
     return io;
   }
     globalThis.io = function(){
-    var h = {}, srv = null, c = { connected: false, on: function(ev, f){ (h[ev] = h[ev] || []).push(f); return c; }, off: function(ev, f){ h[ev] = (h[ev] || []).filter(function(x){ return x !== f; }); }, connect: function(){},
+    var h = {}, srv = null, c = { connected: false, on: function(ev, f){ (h[ev] = h[ev] || []).push(f); if(ev === 'connect' && c.connected) later(f); return c; }, off: function(ev, f){ h[ev] = (h[ev] || []).filter(function(x){ return x !== f; }); }, connect: function(){},
       emit: function(ev){ var a = [].slice.call(arguments, 1).map(function(x){ return typeof x === 'function' ? function(){ var r = [].slice.call(arguments).map(copy); later(function(){ x.apply(null, r); }); } : copy(x); }); later(function(){ srv && srv._in(ev, a); }); return c; },
       _recv: function(ev, a){ (h[ev] || []).slice().forEach(function(f){ f.apply(c, a); }); } };
+    c.volatile = c; c.io = { on: function(){}, engine: {} };
     later(function(){ srv = server._connect(c); c.connected = true; c.id = srv.id; c._recv('connect', []); }); return c;
   };
   globalThis.addEventListener('pagehide', function(){   // closing the page refunds open bets and saves, like a server restart does

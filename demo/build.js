@@ -22,6 +22,9 @@ add(path.join(ROOT, 'server/index.js'));
   drop('const GRANTS = [', '];', 'const GRANTS = [];');
   mods.set(k, c); }
 for (const [f, src] of mods) mods.set(f, src.split('\n').filter(l => !/^\s*\/\/ /.test(l)).join('\n'));
+// The live game's bots carry joke names that play on famous poker players. The demo goes to brands, so it uses the house's own names.
+const NAMES = { 'Tom “Durrr” Swan': 'The Showman', 'Phil Hellmood': 'The Grinder', 'Gus Handsome': 'The Maniac', 'Danny Negreano': 'The Professor', 'Johnny Chance': 'The Trapper', 'Mike “The Mouth” Matuslow': 'The Sheriff', 'Mikki Mace': 'The High Roller', 'Phil Ivory': 'The Wizard', 'Doyle Brunchson': 'The Bully' };
+const house = s => { for (const k in NAMES) s = s.split(k).join(NAMES[k]); return s; };
 let js = '(function(){\n' + fs.readFileSync(path.join(__dirname, 'shims.js'), 'utf8') + '\nvar FELT_MODS = {\n';
 for (const [f, src] of mods) js += JSON.stringify(path.relative(ROOT, f)) + ': function(module, exports, require, __dirname){\n' + src + '\n},\n';
 js += `};
@@ -35,11 +38,12 @@ feltRequire('server/index.js');
 for (const bad of [/ahrendt/i, /icker'/i, /charlie [12b]/i, /sully/i, /mc \?k/i]) if (bad.test(js)) throw new Error('demo: a real player is still named in the bundle: ' + bad);
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
 for (const f of ['casino.js', 'ads.json', 'vendor', 'img', 'manifest.webmanifest']) fs.cpSync(path.join(PUB, f), path.join(OUT, f), { recursive: true });
+js = house(js);
 const hash = crypto.createHash('md5').update(js).digest('hex').slice(0, 10);
 fs.writeFileSync(path.join(OUT, 'demo-server.js'), js);
 let html = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
 const tag = '<script src="/socket.io/socket.io.js"></script>'; if (!html.includes(tag)) throw new Error('socket.io tag not found');
 html = html.replace(tag, '<script>window.FELT_DEMO = true;</script><script src="/demo-server.js?v=' + hash + '"></script>').replace("if('serviceWorker' in navigator &&", "if(!window.FELT_DEMO && 'serviceWorker' in navigator &&");
-fs.writeFileSync(path.join(OUT, 'index.html'), html);
+fs.writeFileSync(path.join(OUT, 'index.html'), house(html));
 fs.writeFileSync(path.join(OUT, '_headers'), '/vendor/*\n  Cache-Control: public, max-age=604800\n/img/*\n  Cache-Control: public, max-age=604800\n');
 console.log('demo built: ' + mods.size + ' server modules, demo-server.js ' + Math.round(js.length / 1024) + ' KB');

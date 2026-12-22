@@ -240,7 +240,7 @@ function card(parent, x, z, ry, faceUp, y) {
     M.cardBody = base.clone(); M.cardBody.setIndex(rest); M.cardBody.clearGroups();
     const faces = []; for (const r of RANKS) for (const su of SUITS) faces.push(r + su);
     const atlas = canvasTex(1664, 720, (g) => faces.forEach((k, i) => { g.save(); g.translate((i % 13) * 128, ((i / 13) | 0) * 180); cardFace(g, k.slice(0, -1), k.slice(-1)); g.restore(); }));
-    M.cardFaceMat = new THREE.MeshStandardMaterial({ map: atlas, roughness: 0.5 });
+    M.cardFaceMat = new THREE.MeshStandardMaterial({ map: atlas, roughness: 0.8, color: lite ? 0xffffff : 0xb0b0b0 })   /* the table lamps are strong: plain white paper blew out and hid the ranks */;
     M.cardTopIx = new Map();
     M.cardTops = faces.map((k, i) => { M.cardTopIx.set(k, i); const t = base.clone(); t.setIndex(top); t.clearGroups(); const uv = t.attributes.uv = t.attributes.uv.clone(), col = i % 13, row = (i / 13) | 0;
       for (let q = 0; q < uv.count; q++) uv.setXY(q, (col + uv.getX(q)) / 13, 1 - (row + 1) / 4 + uv.getY(q) / 4); return t; });
@@ -512,7 +512,7 @@ function modBadgeTex() {
 }
 function addModBadge(tag) {
   if (!tag || tag.userData.mod) return;
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: modBadgeTex(), depthTest: false, toneMapped: false, transparent: true }));
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: modBadgeTex(), depthWrite: false, toneMapped: false, transparent: true }));
   const sx = tag.scale.x || 1, sy = tag.scale.y || 1, bw = 1.75, bh = bw * 104 / 512;
   sp.scale.set(bw / sx, bh / sy, 1); sp.position.set(0, (sy / 2 + bh / 2 + 0.05) / sy, 0); sp.renderOrder = 6; sp.userData.keepMap = true;
   tag.add(sp); tag.userData.mod = sp; return sp;
@@ -538,7 +538,7 @@ function occupancy5(list) {
 let tagFadeN = 0;
 function tagFade5() { const c = cam.position; for (const o of liveGroup.children) if (o.isSprite) { const d = Math.hypot(o.position.x - c.x, o.position.z - c.z); o.visible = d < 11; } }
 function nameTag(parent, text, x, y, z, col, sub) {
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagTex(text, col || '#3ddc84', sub), depthTest: false, toneMapped: false, transparent: true }));
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tagTex(text, col || '#3ddc84', sub), depthWrite: false, toneMapped: false, transparent: true }));
   sp.scale.set(2.1, sub ? 0.62 : 0.46, 1); sp.position.set(x, y, z); sp.renderOrder = 5; parent.add(sp); return sp;
 }
 
@@ -1974,7 +1974,7 @@ function rankTag(text, col, sub, rk) {
     g.fillStyle = rk === 1 ? col : '#fff'; g.font = '800 50px Inter, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, w / 2, 52);
     g.fillStyle = col; g.font = '700 32px Inter, Arial'; g.fillText(sub, w / 2, 110);
   });
-  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthTest: false, toneMapped: false, transparent: true })); sp.renderOrder = 5; return sp;
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, depthWrite: false, toneMapped: false, transparent: true })); sp.renderOrder = 5; return sp;
 }
 let friendNames = new Set(), friendRingM = null;
 function setPeers(list) {
@@ -2228,7 +2228,8 @@ function travel(o) {
   if (ud.kind === 'hrlift') { lookAt.set(p.x, 2.4, p.z); toPos.set(p.x - 9 * (Math.sign(p.x) || 1), 3.4, p.z + 1.5); }   // the High Roller lift doors on the left wall: the camera stands in the room
   if (G5ON && ud.kind === 'gifts') { toPos.set(TREE5.x + 10.5, 4.4, TREE5.z + 1.2); lookAt.set(TREE5.x + 2.8, 2.0, TREE5.z); }
   if (G5ON && (ud.kind === 'axe' || ud.kind === 'archery')) { const lx = p.x + (ud.kind === 'axe' ? -4.75 : 4.75); lookAt.set(lx, UP5 + 1.6, p.z); toPos.set(lx, UP5 + 2.8, p.z + 8.8); }
-  if (G5ON && ud.kind === 'leaders') { lookAt.set(LOUNGE5.x - 0.2, 4.1, LOUNGE5.z); toPos.set(LOUNGE5.x - 11.5, 3.4, LOUNGE5.z); }
+  if (ud.podium) { lookAt.set(p.x, 3.2, p.z); toPos.set(p.x - 10.5, 3.4, p.z + 0.5); }
+  else if (G5ON && ud.kind === 'leaders') { lookAt.set(LOUNGE5.x - 0.2, 4.1, LOUNGE5.z); toPos.set(LOUNGE5.x - 11.5, 3.4, LOUNGE5.z); }
   if (G5ON && ud.kind === 'darts' && !ud.lvl) { lookAt.set(DARTS5.x - 0.2, 1.7, DARTS5.z); toPos.set(DARTS5.x - 9.4, 3.7, DARTS5.z + 0.4); }
   if (ud.kind === 'seat') { const f = new THREE.Vector3(Math.sin(o.rotation.y), 0, Math.cos(o.rotation.y)); lookAt.set(p.x + f.x * 3, 1.1, p.z + f.z * 3); toPos.set(p.x - f.x * 2.6, 3.0, p.z - f.z * 2.6); }
   // upstairs things: the camera rises with them (the ranges already count the balcony height)
@@ -3310,7 +3311,7 @@ function gfxPost5() {
     // soft shafts of light falling onto every live table (the card-room look); full detail only
     if (!lite) {
       const shaft = new THREE.MeshBasicMaterial({ map: canvasTex(4, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(255,255,255,0)'); gr.addColorStop(0.25, 'rgba(255,255,255,.55)'); gr.addColorStop(0.85, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }),
-        color: 0xffd9a0, transparent: true, opacity: 0.045, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false, fog: false });
+        color: 0xffd9a0, transparent: true, opacity: 0.02, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false, fog: false });
       for (const L of LAYOUT) { if (L.game === 'slots') continue; const top = inMezz5(L.x, L.z) ? UP5 - 0.3 : Math.min(CH - 1, 9);
         inst('shaft5', () => new THREE.CylinderGeometry(0.45, 1, 1, 24, 1, true), shaft, M4(L.x, (top + 1.0) / 2, L.z, 0, 0, 0, L.game === 'poker' ? 2.4 : 2.0, top - 1.0, L.game === 'poker' ? 1.6 : 1.5), { noShadow: true }); }
     }
@@ -3642,7 +3643,7 @@ function darts5() {
 const LOUNGE5 = { x: 47.55, z: 25 };
 let leadScr = null;
 function leadersDraw(list) {
-  if (list) { J5.leaders = list; if (J5.faces.length) jumboDraw5(); }
+  if (list) { J5.leaders = list; if (J5.faces.length) jumboDraw5(); try { podiumFill5(list); } catch (e) { console.warn('podium', e); } }
   if (!leadScr) return; const c = leadScr.c, g = c.getContext('2d'), W = c.width, H = c.height;
   const bg = g.createLinearGradient(0, 0, 0, H); bg.addColorStop(0, '#0e1422'); bg.addColorStop(1, '#06080e'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
   g.fillStyle = '#e9c98a'; g.font = '700 54px Cinzel, Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('TOP PLAYERS', W / 2, 62);
@@ -3658,10 +3659,36 @@ function leadersDraw(list) {
   });
   leadScr.t.needsUpdate = true; needs = true;
 }
+// ---------- the winners' podium: the top three players, in their own outfits, on gold, silver and bronze blocks in front of a
+// big TOP PLAYERS screen on the open floor. Tap it for the full board ----------
+const PODI5 = { x: 15.6, z: 37, g: null, top: '', figs: [] };
+function podium5() {
+  const { brass } = mat5(), P = PODI5, g = tableGroup(P.x, P.z, { kind: 'leaders', podium: true, label: 'LEADERBOARD' }); P.g = g; g.rotation.y = -Math.PI / 2; g.updateMatrixWorld();
+  if (!leadScr) { const c = document.createElement('canvas'); c.width = 1280; c.height = 576; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; leadScr = { c, t }; }
+  const nero = surfMat5(marblePro5('nero', 2), 9, 4, 2.4, { roughness: 0.2 }), add1 = (geo, mat, x, y, z) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); g.add(shadowy(m)); return m; };
+  const deck = add1(new THREE.CylinderGeometry(5.2, 5.4, 0.28, 72), nero, 0, 0.14, 0), rim = add1(new THREE.TorusGeometry(5.24, 0.05, 8, 96), brass, 0, 0.28, 0); deck.scale.z = 0.62; rim.rotation.x = Math.PI / 2; rim.scale.y = 0.62;
+  add1(new RoundedBoxGeometry(9.0, 4.35, 0.36, 3, 0.08), nero, 0, 5.3, -1.7); for (const s of [-1, 1]) { add1(new THREE.BoxGeometry(0.42, 3.3, 0.42), nero, s * 3.6, 1.8, -1.7); add1(new THREE.BoxGeometry(0.1, 4.45, 0.42), brass, s * 4.5, 5.3, -1.7); }
+  for (const y of [3.11, 7.49]) add1(new THREE.BoxGeometry(9.1, 0.1, 0.42), brass, 0, y, -1.7);
+  const scrM = new THREE.MeshBasicMaterial({ map: leadScr.t, toneMapped: false });
+  for (const s of [1, -1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 3.87), scrM); m.position.set(0, 5.3, -1.7 + s * 0.195); if (s < 0) m.rotation.y = Math.PI; g.add(m); }
+  [[0, 1.15, 0xf2c14e, '1'], [-2.25, 0.8, 0xcfd6de, '2'], [2.25, 0.55, 0xcd8a4b, '3']].forEach(([x, h, col, n]) => {
+    const met = new THREE.MeshStandardMaterial({ color: col, metalness: 1, roughness: 0.3 });
+    add1(new RoundedBoxGeometry(1.9, h, 1.5, 3, 0.06), nero, x, 0.28 + h / 2, 0.35); add1(new RoundedBoxGeometry(2.0, 0.1, 1.6, 3, 0.04), met, x, 0.28 + h, 0.35);
+    const lb = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62 * Math.min(1, h / 0.7)), new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false, map: canvasTex(128, 128, (c, w, hh) => { c.clearRect(0, 0, w, hh); c.fillStyle = '#' + col.toString(16).padStart(6, '0'); c.font = '800 110px Cinzel, Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, w / 2, hh / 2 + 6); }) })); lb.position.set(x, 0.26 + h * 0.5, 1.115); g.add(lb);
+  });
+  solids.push({ x: P.x, z: P.z, rx: 3.5, rz: 5.5 });
+  leadersDraw(J5.leaders);
+}
+function podiumFill5(list) {
+  const P = PODI5, top = (list || []).slice(0, 3); if (!P.g || !P.g.parent) return; const key = top.map(r => r.name).join('|'); if (key === P.top) return; P.top = key;
+  for (const f of P.figs) P.g.remove(f); P.figs = [];
+  top.forEach((r, i) => { const a = avatar(r.look || dressFor(r.name), { seed: r.name }); a.scale.setScalar(1.2); a.position.set([0, -2.25, 2.25][i], 0.33 + [1.15, 0.8, 0.55][i], 0.35); a.userData.dyn = true; P.g.add(shadowy(a)); P.figs.push(a); });
+  needs = true;
+}
 function lounge5() {
   const { brass } = mat5(), x = LOUNGE5.x, z = LOUNGE5.z;
   const g = new THREE.Group(); g.position.set(x, 0, z); g.userData = { kind: 'leaders', label: 'LEADERBOARD' }; add(g); picks.push(g);
-  const c = document.createElement('canvas'); c.width = 1280; c.height = 576; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; leadScr = { c, t };
+  const c = document.createElement('canvas'); c.width = 1280; c.height = 576; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; if (!(FRONT_Z > 80)) leadScr = { c, t };
   if (0) { const frame = new THREE.Mesh(new RoundedBoxGeometry(0.25, 4.6, 8.4, 3, 0.08), M.wood); frame.position.set(0.05, 4.3, 0); g.add(frame);
   const trim = new THREE.Mesh(new THREE.BoxGeometry(0.06, 4.75, 8.55), brass); trim.position.set(0.12, 4.3, 0); g.add(trim);
   const scr = new THREE.Mesh(new THREE.PlaneGeometry(7.9, 3.55), new THREE.MeshBasicMaterial({ map: t, toneMapped: false })); scr.position.set(-0.09, 4.3, 0); scr.rotation.y = -Math.PI / 2; g.add(scr); }
@@ -3813,7 +3840,7 @@ function build5() {
     if (L.num) tableSign(o, L.num, L.game);
   }
   grandWheel(0, 11);   // 5.35: back on the center stage under the dome
-  waterWall(); pokerRoom5(); bar5(BAR5.x, BAR5.z); conservatory5(); darts5(); lounge5(); mezz5(); highLimit5(); chillRooms5(); range5('axe'); range5('archery'); overlook5(); decor5(); promenade5(); signs5(); parkour5(); pitBoss5(); turfWall5(); track5(); vipOverlook5();;
+  waterWall(); pokerRoom5(); bar5(BAR5.x, BAR5.z); conservatory5(); darts5(); if (FRONT_Z > 80) podium5(); lounge5(); mezz5(); highLimit5(); chillRooms5(); range5('axe'); range5('archery'); overlook5(); decor5(); promenade5(); signs5(); parkour5(); pitBoss5(); turfWall5(); track5(); vipOverlook5();;
   cashier(36, 31.5); inviteKiosk(8.5, 30); if (!(FRONT_Z > 80 && typeof boutiqueStore5 === 'function')) boutique(SHOP_X, 15.5);
   pitPodium(0, -21.2);
   if (XMAS5_ON) xmasDecor5(); zones5(); gardens5(); grandHall5(); cardPit5(); if (FRONT_Z > 80) hrEntrance5(); if (FRONT_Z > 80 && typeof boutiqueStore5 === 'function') boutiqueStore5();
@@ -4765,7 +4792,7 @@ const lvl5 = y => (y > UP5 - 0.6 ? 1 : y < 0.6 ? 0 : 's');
 function mezz5() {
   const { brass, glass } = mat5(), CH = ceilH();
   const fasciaM = new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 0.45, metalness: 0.2 });
-  const underM = new THREE.MeshStandardMaterial({ color: 0x1b140f, roughness: 0.9 });
+  const underM = new THREE.MeshStandardMaterial({ color: 0x6b543d, emissive: 0x2a1c10, emissiveIntensity: 0.9, roughness: 0.85 });   // warm panelling under the balconies (it read as a black void)
   const galC = carpet5('#14263a', '#c8a062', '#24405c');
   const glow = mat5().glow;
   MEZZ5.forEach((m, mi) => {
@@ -9509,7 +9536,7 @@ window.FELT_CASINO = { coinShower, santa: santa5, presentTaken: presentTaken5, g
     if (key === 'skyrun' && G5ON && me && !bd && typeof SKY5 === 'object' && SKY5.on()) { const x = -WALL_X - 6, z = SKY5.door; meY = 0; mePos.set(x, 0, z); me.position.set(x, 0, z); unstick(); roamYaw = Math.PI / 2; walk = null; shadowDirty = 2; needs = true; return true; }   // the Sky Run terrace, just through its doorway, facing the course
     if (key === 'track' && G5ON && me && !bd) { meY = 0; mePos.set(44.5, 0, 15); me.position.set(44.5, 0, 15); unstick(); roamYaw = -Math.PI / 2; walk = null; shadowDirty = 2; needs = true; return true; }   // the Turf Club window, looking out at the track
     // quick travel: step straight to a spot instead of walking across the floor
-    const F = { cards: u => u.kind === 'cardgame', holdem: u => u.game === 'poker' && !u.hi, highlimit: u => u.game === 'poker' && u.hi, blackjack: u => u.game === 'blackjack' && !u.hi, inbetween: u => u.game === 'inbetween', slots: u => u.game === 'slots', roulette: u => u.game === 'roulette', craps: u => u.game === 'craps', wheel: u => u.kind === 'wheel', shop: u => u.kind === 'shop', bar: u => u.kind === 'bar', darts: u => u.kind === 'darts' && !u.lvl, chill: u => u.kind === 'private' && u.lvl, tree: u => u.kind === 'gifts', lounge: u => u.kind === 'leaders', axe: u => u.kind === 'axe', archery: u => u.kind === 'archery', race: u => u.kind === 'ng' && u.game === 'race', blastoff: u => u.kind === 'ng' && u.game === 'crash', chess: u => u.kind === 'chess' && u.board === 1, beg: u => u.kind === 'beg', arcade: u => u.kind === 'ng' && u.game === 'stacker', bank: u => u.kind === 'ng' && u.game === 'bank', stocks: u => u.kind === 'ng' && u.game === 'stocks', sports: u => u.kind === 'ng' && u.game === 'sports' }[key];
+    const F = { cards: u => u.kind === 'cardgame', holdem: u => u.game === 'poker' && !u.hi, highlimit: u => u.game === 'poker' && u.hi, blackjack: u => u.game === 'blackjack' && !u.hi, inbetween: u => u.game === 'inbetween', slots: u => u.game === 'slots', roulette: u => u.game === 'roulette', craps: u => u.game === 'craps', wheel: u => u.kind === 'wheel', shop: u => u.kind === 'shop', bar: u => u.kind === 'bar', darts: u => u.kind === 'darts' && !u.lvl, chill: u => u.kind === 'private' && u.lvl, tree: u => u.kind === 'gifts', lounge: u => u.kind === 'leaders' && !u.podium, leaders: u => !!u.podium, axe: u => u.kind === 'axe', archery: u => u.kind === 'archery', race: u => u.kind === 'ng' && u.game === 'race', blastoff: u => u.kind === 'ng' && u.game === 'crash', chess: u => u.kind === 'chess' && u.board === 1, beg: u => u.kind === 'beg', arcade: u => u.kind === 'ng' && u.game === 'stacker', bank: u => u.kind === 'ng' && u.game === 'bank', stocks: u => u.kind === 'ng' && u.game === 'stocks', sports: u => u.kind === 'ng' && u.game === 'sports' }[key];
     const list = F ? picks.filter(p => F(p.userData)) : []; if (!list.length || bd || !me) return false;
     // a live table with people first, then one with a free seat, then the nearest
     const o = list.find(p => p.userData.code && (p.userData.taken || 0) < (p.userData.seats || []).length) || list.slice().sort((a, b) => a.position.distanceTo(mePos) - b.position.distanceTo(mePos))[0];
