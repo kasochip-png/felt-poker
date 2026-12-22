@@ -1,0 +1,45 @@
+// Builds the single-player FELT demo into demo/dist: the same page and 3D casino as the live game, with the game server
+// bundled into the page (demo/shims.js), so any free static host can serve it. Usage: sh build.sh && node demo/build.js
+const fs = require('fs'), path = require('path'), crypto = require('crypto');
+const ROOT = path.join(__dirname, '..'), OUT = path.join(__dirname, 'dist'), PUB = path.join(ROOT, 'public');
+const mods = new Map();
+function add(file) {
+  if (mods.has(file)) return; mods.set(file, null);
+  const src = fs.readFileSync(file, 'utf8').replace(/require\((['"])(\.[^'"]+)\1\)/g, (m, q, r) => {
+    let f = path.resolve(path.dirname(file), r); if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) f += '.js';
+    add(f); return 'require(' + JSON.stringify(path.relative(ROOT, f)) + ')';
+  });
+  mods.set(file, src);
+}
+add(path.join(ROOT, 'server/index.js'));
+// The live game's one-time account clean-ups name real players and mean nothing here: leave them, and all comments, out.
+{ const k = path.join(ROOT, 'server/comp.js'); let c = mods.get(k);
+  const drop = (start, end, put) => { const a = c.indexOf(start), b = c.indexOf(end, a); if (a < 0 || b < 0) throw new Error('demo: could not find ' + start); c = c.slice(0, a) + put + c.slice(b + end.length); };
+  drop('async function liftTodaysBans() {', '\n  }', 'async function liftTodaysBans() {}');
+  drop('async function security() {', '\n  }', 'async function security() {}');
+  drop('async function whoReview() {', '\n  }', 'async function whoReview() { return null; }');
+  drop('async function banReview() {', '\n  }', 'async function banReview() { return null; }');
+  drop('const GRANTS = [', '];', 'const GRANTS = [];');
+  mods.set(k, c); }
+for (const [f, src] of mods) mods.set(f, src.split('\n').filter(l => !/^\s*\/\/ /.test(l)).join('\n'));
+let js = '(function(){\n' + fs.readFileSync(path.join(__dirname, 'shims.js'), 'utf8') + '\nvar FELT_MODS = {\n';
+for (const [f, src] of mods) js += JSON.stringify(path.relative(ROOT, f)) + ': function(module, exports, require, __dirname){\n' + src + '\n},\n';
+js += `};
+var FELT_CACHE = {};
+function feltRequire(n){ n = n.replace(/^node:/, ''); if(FELT_SHIM[n]) return FELT_SHIM[n]; if(FELT_CACHE[n]) return FELT_CACHE[n].exports; if(!FELT_MODS[n]) throw new Error('demo: no module ' + n);
+  var m = FELT_CACHE[n] = { exports: {} }; FELT_MODS[n](m, m.exports, feltRequire, '/' + n.replace(/\\/[^/]*$/, '')); return m.exports; }
+${fs.readFileSync(path.join(__dirname, 'boot.js'), 'utf8')}
+feltRequire('server/index.js');
+})();
+`;
+for (const bad of [/ahrendt/i, /icker'/i, /charlie [12b]/i, /sully/i, /mc \?k/i]) if (bad.test(js)) throw new Error('demo: a real player is still named in the bundle: ' + bad);
+fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
+for (const f of ['casino.js', 'ads.json', 'vendor', 'img', 'manifest.webmanifest']) fs.cpSync(path.join(PUB, f), path.join(OUT, f), { recursive: true });
+const hash = crypto.createHash('md5').update(js).digest('hex').slice(0, 10);
+fs.writeFileSync(path.join(OUT, 'demo-server.js'), js);
+let html = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
+const tag = '<script src="/socket.io/socket.io.js"></script>'; if (!html.includes(tag)) throw new Error('socket.io tag not found');
+html = html.replace(tag, '<script>window.FELT_DEMO = true;</script><script src="/demo-server.js?v=' + hash + '"></script>').replace("if('serviceWorker' in navigator &&", "if(!window.FELT_DEMO && 'serviceWorker' in navigator &&");
+fs.writeFileSync(path.join(OUT, 'index.html'), html);
+fs.writeFileSync(path.join(OUT, '_headers'), '/vendor/*\n  Cache-Control: public, max-age=604800\n/img/*\n  Cache-Control: public, max-age=604800\n');
+console.log('demo built: ' + mods.size + ' server modules, demo-server.js ' + Math.round(js.length / 1024) + ' KB');
