@@ -28,8 +28,27 @@ function mrrFrame(o) {
 }
 function mrrMat(col, rough, metal) { return new THREE.MeshStandardMaterial({ color: col, roughness: rough == null ? 0.5 : rough, metalness: metal || 0 }); }
 // simple shell for previews (the real one comes from the lobby)
+// the outside of a room, dressed like a Strip resort: black marble plinth, marble pilasters with gold caps, framed panels and a lit cornice
+function mrrFacade(F, w, d, h, col) {
+  const mar = surfMat5(marblePro5('calacatta', 2), 0.3, 2.4, 1.6, { roughness: 0.28 }), nero = surfMat5(marblePro5('nero', 2), 8, 0.5, 2, { roughness: 0.25 }), stone = surfMat5(marblePro5('calacatta', 2), 8, 0.4, 2, { roughness: 0.35 });
+  const gold = new THREE.MeshStandardMaterial({ color: 0xd4a843, metalness: 1, roughness: 0.28 }), lit = new THREE.MeshBasicMaterial({ color: 0xffdf9e, toneMapped: false });
+  const field = mrrMat(new THREE.Color(col).multiplyScalar(1.35).getHex(), 0.55), leaf = mrrMat(new THREE.Color(col).multiplyScalar(0.8).getHex(), 0.5);
+  const side = (len, x, z, ry, door) => {
+    const G = new THREE.Group(); G.position.set(x, 0, z); G.rotation.y = ry; F.g.add(G);
+    const b = (sx, sy, sz, m, px, py, pz) => { const o = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m); o.position.set(px, py, pz); o.receiveShadow = !lite; G.add(o); };
+    const span = door ? [[-len / 2, -3], [3, len / 2]] : [[-len / 2, len / 2]];
+    for (const [a, e] of span) { const L = e - a, c = (a + e) / 2; b(L, h - 1.5, 0.06, field, c, h / 2, 0.18); b(L, 0.6, 0.26, nero, c, 0.3, 0.26); b(L, 0.06, 0.28, gold, c, 0.63, 0.27); }
+    b(len + 0.6, 0.55, 0.5, stone, 0, h - 0.27, 0.36); b(len + 0.7, 0.12, 0.6, gold, 0, h - 0.6, 0.38); b(len + 0.2, 0.05, 0.05, lit, 0, h - 0.7, 0.34);
+    const at = []; if (door) at.push(-len / 2 + 0.4, -4.6, 4.6, len / 2 - 0.4); else { const n = Math.max(2, Math.round(len / 5.2)); for (let i = 0; i <= n; i++) at.push(-len / 2 + 0.4 + i * (len - 0.8) / n); }
+    for (const p of at) { b(0.8, h - 1.2, 0.26, mar, p, h / 2, 0.3); b(1.0, 0.3, 0.38, gold, p, h - 0.95, 0.32); b(1.0, 0.75, 0.38, nero, p, 0.38, 0.32); }
+    if (!door) for (let i = 0; i < at.length - 1; i++) { const c = (at[i] + at[i + 1]) / 2, pw = at[i + 1] - at[i] - 1.7, y0 = 1.3, y1 = h - 1.7, ph = y1 - y0, py = (y0 + y1) / 2;
+      b(pw, ph, 0.05, leaf, c, py, 0.22); for (const s of [-1, 1]) { b(0.07, ph, 0.09, gold, c + s * pw / 2, py, 0.24); b(pw + 0.07, 0.07, 0.09, gold, c, py + s * ph / 2, 0.24); }
+      b(0.16, 0.7, 0.16, gold, c, h * 0.5, 0.3); b(0.3, 0.42, 0.22, lit, c, h * 0.5 + 0.3, 0.36); }
+  };
+  side(w, 0, d / 2, 0, true); side(w, 0, -d / 2, Math.PI); side(d, w / 2, 0, Math.PI / 2); side(d, -w / 2, 0, -Math.PI / 2);
+}
 function mrrShell(F, w, d, h, wallCol, floorMat, ceilCol, accent) {
-  const wall = mrrMat(wallCol, 0.7), g = F.g;
+  const wall = mrrMat(wallCol, 0.7), g = F.g; mrrFacade(F, w, d, h, wallCol);
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(w, d), floorMat); fl.rotation.x = -Math.PI / 2; fl.position.y = 0.005; fl.receiveShadow = true; g.add(fl);
   // a finished ceiling (not a black void): its own colour, a lit cove strip round the top of the walls and rows of downlights
   const cm = mrrMat(ceilCol == null ? 0x2a2620 : ceilCol, 0.85); cm.emissive = new THREE.Color(ceilCol == null ? 0x2a2620 : ceilCol); cm.emissiveIntensity = 0.35;
@@ -351,7 +370,19 @@ function bankHall5(o) {
   anim.push(mrPoll);
   const marble = new THREE.MeshPhysicalMaterial({ color: 0xe8e1d2, roughness: 0.22, clearcoat: 0.7 }), gold = new THREE.MeshStandardMaterial({ color: 0xd4a843, metalness: 1, roughness: 0.22 }), steel = new THREE.MeshStandardMaterial({ color: 0xc4c8d0, metalness: 0.9, roughness: 0.28 }), wood = new THREE.MeshPhysicalMaterial({ color: 0x3a2414, roughness: 0.35, clearcoat: 0.8 });
   const floorMat = new THREE.MeshPhysicalMaterial({ map: mrrFloorTex('#efe8d8', '#b8913a', '$', 'FELT CHIP BANK'), roughness: 0.2, clearcoat: 0.8 });
-  if (o.shell) mrrShell(F, w, d, h, 0xd9d1c0, floorMat, 0xf0e6d0, 0xffd27a);
+  if (o.open) {
+    // an open temple: columns on every side and one wall behind the vault, so you see (and walk) right through to the casino
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(w, d), floorMat); fl.rotation.x = -Math.PI / 2; fl.position.y = 0.026; fl.receiveShadow = !lite; F.g.add(fl);
+    const roof = new THREE.Mesh(new THREE.BoxGeometry(w + 0.8, 0.95, d + 0.8), marble); F.put(roof, 0, h + 0.3, 0);
+    const lamps = new THREE.InstancedMesh(new THREE.CircleGeometry(0.24, 20), new THREE.MeshBasicMaterial({ color: 0xfff3dc, toneMapped: false }), 30), lm = new THREE.Matrix4(), lq = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)), l1 = new THREE.Vector3(1, 1, 1);
+    for (let i = 0; i < 6; i++) for (let j = 0; j < 5; j++) lamps.setMatrixAt(i * 5 + j, lm.compose(new THREE.Vector3((i + 0.5) / 6 * w - w / 2, h - 0.19, (j + 0.5) / 5 * d - d / 2), lq, l1)); F.g.add(lamps);
+    const bw = 11.6, back = new THREE.Mesh(new THREE.BoxGeometry(bw, h, 0.4), marble); F.put(back, 0, h / 2, -d / 2); F.solid(0, -d / 2, bw / 2, 0.25);
+    for (const [y, t] of [[0.25, 0.5], [h - 0.5, 0.3]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.2, t, 0.56), gold); F.put(b, 0, y, -d / 2); }
+    const cm = surfMat5(marblePro5('calacatta', 2), 1.6, h, 1.6, { roughness: 0.28 }), at = [];
+    for (let z = -d / 2; z <= d / 2 - 2; z += 4) for (const s of [-1, 1]) at.push([s * (w / 2 - 0.2), z]);
+    for (const s of [-1, 1]) at.push([s * 8.8, -d / 2]);
+    for (const [x, z] of at) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.5, h, 28), cm); F.put(shadowy(c), x, h / 2, z); for (const y of [0.16, h - 0.36]) { const k = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.32, 1.3), gold); F.put(k, x, y, z); } F.solid(x, z, 0.6, 0.6); }
+  } else if (o.shell) mrrShell(F, w, d, h, 0xd9d1c0, floorMat, 0xf0e6d0, 0xffd27a);
   else { const fl = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.4, d - 0.4), floorMat); fl.rotation.x = -Math.PI / 2; fl.position.y = 0.012; F.g.add(fl); }
   // the giant vault door, slightly open, with its turning wheel
   const vz = -d / 2 + 0.4, VR = 2.7;
@@ -389,9 +420,9 @@ function bankHall5(o) {
       const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), glowM('#7fe39a')); F.put(lamp, lx, 2.55, lz); }
   }
   // marble columns
-  for (const x of [-w / 2 + 3.2, w / 2 - 3.2]) for (const z of [-d / 2 + 2.5, d / 2 - 2.5]) { const col = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, h, 24), marble); F.put(col, x, h / 2, z); const cap = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.3, 1.2), gold); F.put(cap, x, h - 0.15, z); const bs = cap.clone(); bs.position.y = 0.15; F.g.add(bs); F.solid(x, z, 0.55, 0.55); }
+  if (!o.open) for (const x of [-w / 2 + 3.2, w / 2 - 3.2]) for (const z of [-d / 2 + 2.5, d / 2 - 2.5]) { const col = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, h, 24), marble); F.put(col, x, h / 2, z); const cap = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.3, 1.2), gold); F.put(cap, x, h - 0.15, z); const bs = cap.clone(); bs.position.y = 0.15; F.g.add(bs); F.solid(x, z, 0.55, 0.55); }
   for (const s of [-1, 1]) F.station('bank', s * 3.2, d / 2 - 2.2, 0, 'CHIP BANK', '#ffd86b');
-  if (!lite) for (const [x, z] of [[-6, 2], [6, 2], [0, -3]]) { const L2 = new THREE.PointLight(0xfff2d8, 55, 20, 1.4); F.put(L2, x, h - 1.5, z); }
+  if (!lite) for (const [x, z] of [[-6, 2], [6, 2], [0, -3]]) { const L2 = new THREE.PointLight(0xfff2d8, o.open ? 34 : 55, 20, 1.4); F.put(L2, x, h - (o.open ? 4 : 1.5), z); }
   if (typeof mergeStatic === 'function') mergeStatic(F.g);   // one mesh per material for the whole room (draw calls); moving parts are marked dyn
   return F;
 }

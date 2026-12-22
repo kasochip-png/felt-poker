@@ -18,7 +18,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + 
   const st = await p.evaluate(() => window.FELT_BO && FELT_BO.state); ok(st && st.terms === 5, 'pad built with ' + (st && st.terms) + ' betting stands');
   ok(await p.evaluate(() => !!(window.FELT_CRASH && FELT_CRASH.st)), 'the shared round is watched without opening the sheet');
   // overview: the pad while bets are open, the rocket mid-flight, and the explosion
-  const view = () => p.evaluate(() => FELT_CASINO.debugCam([-6.5, 5.5, 21], [-15.2, 4.2, 29.8], 60));
+  const view = () => p.evaluate(() => FELT_CASINO.debugCam([8.7, 5.5, 84.8], [0, 4.2, 76], 60));
   await waitPhase('bet'); await sleep(2200); await view(); await sleep(600); await p.screenshot({ path: out + '/1-pad.png' });
   await waitPhase('run'); await view(); await sleep(2600); const s2 = await p.evaluate(() => FELT_BO.state); await p.screenshot({ path: out + '/2-liftoff.png' });
   ok(s2.phase === 'run' || s2.boom, 'rocket lifting off (y ' + s2.y + ')');

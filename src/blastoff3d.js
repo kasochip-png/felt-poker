@@ -7,7 +7,7 @@
    ceiling, where the hatch keeps showing the flight. Sitting at a screen moves the camera behind your seat
    and it follows the rocket up. Reads the round from window.FELT_CRASH (games-ui.js).
    ===================================================================================================== */
-const BO5 = { x: -15.2, z: 29.8, R: 3.5, ANG: [0, 60, 120, 180, 240] };   // 5.35: back by the front doors (the Grand Wheel has the center stage again);   // ring center (5.29: the center stage, straight ahead of the doors), screen radius, screen angles (deg, 0 = +x; the gap at 90 faces the entrance)
+const BO5 = { x: 0, z: 76, R: 3.5, ANG: [0, 60, 120, 180, 240] };   // the big update: out in the open right inside the front doors, in front of the bank;   // ring center (5.29: the center stage, straight ahead of the doors), screen radius, screen angles (deg, 0 = +x; the gap at 90 faces the entrance)
 let BO = null;
 const BO_RKS = 1.4;   // rocket scale (5.29: bigger now it is the centerpiece)
 function boClock() { const C = window.FELT_CRASH; return C && C.st ? C : null; }
@@ -195,13 +195,14 @@ function blastOff5() {
   });
   // the big board on the front wall
   const board = boScreenTex(1024, 480); boDrawBoard(board.c, 1024, 480, 0); board.tex.needsUpdate = true;
-  const BW = 7.2, BH = BW * 480 / 1024, BY = 5.6, BZ = 36.2;   // on the front wall
+  const BW = 7.2, BH = BW * 480 / 1024, BY = 11.6, BZ = FRONT_Z + 0.2;   // over the front doors
   const bm = new THREE.Mesh(new THREE.PlaneGeometry(BW, BH), new THREE.MeshBasicMaterial({ map: board.tex, toneMapped: false })); bm.position.set(X, BY, BZ - 0.02); bm.rotation.y = Math.PI; add(bm);
   const bf = new THREE.Mesh(new THREE.BoxGeometry(BW + 0.3, BH + 0.3, 0.14), bezel); bf.position.set(X, BY, BZ + 0.06); add(bf);
   // a hanging sign over the walkway so you can find it
-  const sg = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 0.8), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel('BLAST OFF', '#ff7a2e', 1024, 158, 'RIDE THE ROCKET · CASH OUT BEFORE IT BLOWS') })); sg.position.set(X, 4.5, Z - 5.75); add(sg);
-  const sb = sg.clone(); sb.rotation.y = Math.PI; sb.position.z -= 0.02; add(sb);
-  for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 6), M.metal), y0 = 4.9, y1 = typeof ceilH === 'function' ? ceilH() : 15; p.scale.y = y1 - y0; p.position.set(X + sx * 2.1, (y0 + y1) / 2, Z - 5.76); add(p); }
+  const sg = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 0.8), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel('BLAST OFF', '#ff7a2e', 1024, 158, 'RIDE THE ROCKET · CASH OUT BEFORE IT BLOWS') })); sg.position.set(X, 4.5, Z - 5.75);
+  if (!(FRONT_Z > 80)) add(sg);   // (out in the open the rocket is its own sign)
+  const sb = sg.clone(); sb.rotation.y = Math.PI; sb.position.z -= 0.02; if (!(FRONT_Z > 80)) add(sb);
+  if (!(FRONT_Z > 80)) for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 1, 6), M.metal), y0 = 4.9, y1 = typeof ceilH === 'function' ? ceilH() : 15; p.scale.y = y1 - y0; p.position.set(X + sx * 2.1, (y0 + y1) / 2, Z - 5.76); add(p); }
   // you can't walk through the pad or the tower
   solids.push({ x: X, z: Z, r: 1.85 });
 

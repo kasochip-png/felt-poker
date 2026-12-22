@@ -11,7 +11,7 @@ const ADTV5 = [
   // hung over the main floor either side of the Grand Wheel, double-sided
   { x: -12.5, y: 9.3, z: 14, ry: 0.22, w: 8.4, ch: 0, hang: 1 }, { x: 12.5, y: 9.3, z: 14, ry: -0.22, w: 8.4, ch: 1, hang: 1 },
   // the video wall on the back of the bank, facing the casino floor
-  { x: 0, y: 5.25, z: 48.62, ry: Math.PI, w: 15.6, ch: 0, wall: 1 },
+  { x: 0, y: 5.0, z: 46.62, ry: Math.PI, w: 10.6, ch: 0, wall: 1 },
   // the promenade: two on the Exchange wall, two on the Sportsbook wall
   { x: -23.62, y: 5.0, z: 72.6, ry: Math.PI / 2, w: 7.4, ch: 1 }, { x: -23.62, y: 5.0, z: 53.6, ry: Math.PI / 2, w: 7.4, ch: 0 },
   { x: 22.78, y: 5.2, z: 74.2, ry: -Math.PI / 2, w: 7.4, ch: 0 }, { x: 22.78, y: 5.2, z: 54.0, ry: -Math.PI / 2, w: 7.4, ch: 1 }
