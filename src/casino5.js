@@ -2511,22 +2511,55 @@ function cpDef(game) {
     return { cells, y: 0.906, cap: 7, dealer: [0, 1.0, -0.8], cam: [[0, 3.1, 2.75], [0, 0.9, 0.1]],
       home: { y: 1.08, at: (i) => ({ x: (i % 2 ? 1 : -1) * (0.35 + Math.floor(i / 2) * 0.25), z: 1.02 }) } };
   }
+  if (game === 'six') return {   // the Money Wheel: chips go on the seven symbols printed on its counter, the camera keeps the whole wheel in view
+    cells: ['1', '2', '5', '10', '20', 'felt', 'star'].map((key, i) => { const X = v => (v / 768 - 0.5) * 2.4, x0 = X(8 + i * 108), x1 = X(108 + i * 108); return { key, x0, x1, z0: 0.62, z1: 1.08, cx: (x0 + x1) / 2, cz: 0.85 }; }),
+    y: 0.992, cap: 5, dealer: [0, 1.0, 0.45], cam: [[0, 3.05, 4.7], [0, 2.1, 0.2]], tray: { w: 2.4, z0: 1.1, z1: 1.46, y: 0.99 },
+    home: { y: 0.992, at: (i, n) => ({ x: (i - (n - 1) / 2) * 0.3, z: 1.28 }) } };
+  if (CP_MACH[game]) {   // arcade cabinets and video poker: a chip tray slides out over the button deck
+    const S = CP_MACH[game], n = S.length, w = n > 1 ? 0.2 : 0.26;
+    return { cells: S.map(([key], i) => { const cx = (i - (n - 1) / 2) * 0.45; return { key, x0: cx - w, x1: cx + w, z0: 0.6, z1: 0.86, cx, cz: 0.73 }; }),
+      y: 1.302, cap: 5, dealer: [0, 1.36, 0.4], cam: [[0, 2.55, 2.45], [0, 1.6, 0.35]], tray: { w: 1.46, z0: 0.54, z1: 1.16, y: 1.3, spots: S },
+      home: { y: 1.302, at: (i, k) => ({ x: (i - (k - 1) / 2) * 0.228, z: 1.02 }) } };
+  }
   return null;
 }
-let cpFocusOn = null;
-function cpFocus(game, on) {
+const CP_MACH = { plinko: [['bet', 'BET']], hilo: [['bet', 'BET']], keno: [['bet', 'BET']], vpoker: [['bet', 'BET']],
+  scratch: [['lucky', 'LUCKY SEVENS', '100', '#a8202a'], ['gold', 'GOLD RUSH', '1,000', '#b8862a'], ['diamond', 'DIAMOND', '10,000', '#2d5fb8']] };
+// the chip tray: a wood ledge with a felt top, only there while you're sitting at the machine
+const cpTrays = {};
+function cpTray(game, D) {
+  if (cpTrays[game]) return cpTrays[game];
+  const Y = D.tray, d = Y.z1 - Y.z0, zc = (Y.z0 + Y.z1) / 2, g = new THREE.Group(), PX = 700, W = Math.round(Y.w * PX), H = Math.round(d * PX);
+  const box = new THREE.Mesh(new RoundedBoxGeometry(Y.w + 0.06, 0.09, d + 0.06, 3, 0.03), M.wood); box.position.set(0, Y.y - 0.05, zc); g.add(box);
+  const tex = canvasTex(W, H, (c, w, h) => {
+    c.fillStyle = '#0f4a3a'; c.fillRect(0, 0, w, h);
+    for (let i = 0; i < 2500; i++) { c.fillStyle = `rgba(${Math.random() < .5 ? '0,0,0' : '255,255,255'},${Math.random() * 0.05})`; c.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
+    c.strokeStyle = '#e9bd55'; c.lineWidth = 5; c.strokeRect(8, 8, w - 16, h - 16);
+    c.textAlign = 'center'; c.textBaseline = 'middle';
+    if (Y.spots) D.cells.forEach((q, i) => { const s = Y.spots[i], x0 = (q.x0 + Y.w / 2) * PX, y0 = (q.z0 - Y.z0) * PX, cw = (q.x1 - q.x0) * PX, ch = (q.z1 - q.z0) * PX, mx = x0 + cw / 2;
+      c.fillStyle = s[3] || '#0b3a2d'; c.fillRect(x0, y0, cw, ch); c.strokeStyle = '#e9bd55'; c.lineWidth = 4; c.strokeRect(x0, y0, cw, ch); c.fillStyle = '#ffe7b0';
+      if (s[2]) { c.font = '800 30px Inter, Arial'; c.fillText(s[1], mx, y0 + ch * 0.17, cw - 16); c.font = '900 44px Inter, Arial'; c.fillText(s[2], mx, y0 + ch * 0.83, cw - 16); }
+      else { c.font = '700 60px Cinzel, Georgia'; c.fillText(s[1], x0 + 72, y0 + ch / 2); c.fillText(s[1], x0 + cw - 72, y0 + ch / 2); } });
+  });
+  const top = new THREE.Mesh(new THREE.PlaneGeometry(Y.w, d), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92 })); top.rotation.x = -Math.PI / 2; top.position.set(0, Y.y, zc); g.add(top);
+  return (cpTrays[game] = g);
+}
+let cpFocusOn = null, cpObj = null;
+function cpFocus(game, on, ud) {   // ud: the exact machine that was clicked, when there are several of a kind
   if (!cam) return false;
-  if (!on) { if (cpFocusOn) { cpFocusOn = null; tbClose(); focusTags(false); focusView(null); goHome(); } return true; }
-  const o = cpTable(game), D = cpDef(game); if (!o || !D) return false;
-  const p = cpWorld(o, ...D.cam[0]), l = cpWorld(o, ...D.cam[1]);
+  if (!on) { if (typeof SIX3 !== 'undefined' && SIX3) SIX3.hold = false; if (cpFocusOn) { cpFocusOn = null; cpObj = null; tbClose(); focusTags(false); focusView(null); goHome(); } return true; }
+  const o = (ud && picks.find(q => q.userData === ud && q.userData.P)) || cpTable(game), D = cpDef(game); if (!o || !D) return false;
+  cpObj = o; const p = cpWorld(o, ...D.cam[0]), l = cpWorld(o, ...D.cam[1]);
   cpFocusOn = game; focusTags(true); if (roam) endRoam(); treeFocus(false); camHeld = true;
   focusView(p, D.cells.slice(0, 3).map(c => cpWorld(o, c.cx, 1, c.cz)));
   camAnim = { t0: performance.now(), dur: 900, fromP: cam.position.clone(), toP: p, fromL: lookNow.clone(), toL: l, fromF: cam.fov, toF: 50, done: null };
   return true;
 }
 function cpChips3D(game, cb) {
-  const o = cpTable(game), D = cpDef(game); if (!o || !D) return false;
-  return tbOpen(game, cb, { obj: o, y: D.y, cap: D.cap, dealer: new THREE.Vector3(...D.dealer), cells: D.cells, home: D.home });
+  const o = cpObj && cpObj.userData.game === game ? cpObj : cpTable(game), D = cpDef(game); if (!o || !D) return false;
+  if (!tbOpen(game, cb, { obj: o, y: D.y, cap: D.cap, dealer: new THREE.Vector3(...D.dealer), cells: D.cells, home: D.home })) return false;
+  if (D.tray) { const t = cpTray(game, D); t.position.setFromMatrixPosition(o.userData.P); t.quaternion.setFromRotationMatrix(o.userData.P); TB.g.add(t); }
+  return true;
 }
 /* ---------------- the Sky Run terrace (the big update): an open-air garden terrace off the left wall, through a doorway
    between the Card Pit and the Exchange. Sky Run moved out here: bigger, taller, and out of everyone's way. ---------------- */

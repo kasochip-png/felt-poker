@@ -176,7 +176,20 @@ function tbResolve(pay, ms, only) {
     }, wait + 500);
   });
 }
-const tbApi = { open: tbOpen, close: tbClose, stacks: tbStacks, bets: tbSetBets, resolve: tbResolve, get on() { return TB.on; }, get busy() { return !!TB.busy; }, get game() { return TB.game; }, get info() { const n = {}; for (const k in TB.betObjs) n[k] = TB.betObjs[k].length; return { bets: TB.bets, objs: n, stacks: TB.stacks.length }; }, get sel() { return TB.sel; }, set sel(v) { TB.sel = v; tbStacks(TB.avail); },
+// ---- machines (arcade cabinets, video poker): your bet goes into the machine, and a win pours back out of it ----
+function tbFeed() {
+  if (!TB.on) return; const g = TB.g, D = tbW(TB.dealer.x, TB.dealer.y, TB.dealer.z);
+  for (const k in TB.betObjs) TB.betObjs[k].slice().reverse().forEach((m, i) => setTimeout(() => tbFly(m, D, 380, 0.16, () => g.remove(m)), i * 35));
+  TB.betObjs = {}; TB.bets = {};
+}
+function tbPayOut(n) {
+  if (!TB.on || !(n > 0)) return; const g = TB.g, D = tbW(TB.dealer.x, TB.dealer.y, TB.dealer.z);
+  tbSplit(n, 12).forEach((v, i) => setTimeout(() => {
+    if (TB.g !== g) return; const s = TB.stacks.find(q => q.v === v) || TB.stacks[TB.stacks.length - 1]; if (!s) return;
+    const m = tbChip(v); m.position.copy(D); g.add(m); tbFly(m, s.grp.position.clone().add(new THREE.Vector3(0, s.n * TB_H, 0)), 560, 0.3, () => g.remove(m));
+  }, i * 55));
+}
+const tbApi = { feed: tbFeed, pay: tbPayOut, open: tbOpen, close: tbClose, stacks: tbStacks, bets: tbSetBets, resolve: tbResolve, get on() { return TB.on; }, get busy() { return !!TB.busy; }, get game() { return TB.game; }, get info() { const n = {}; for (const k in TB.betObjs) n[k] = TB.betObjs[k].length; return { bets: TB.bets, objs: n, stacks: TB.stacks.length }; }, get sel() { return TB.sel; }, set sel(v) { TB.sel = v; tbStacks(TB.avail); },
   // test hook: drop a chip of value v on a cell without a mouse
   place(key, v) { if (!TB.on) return false; return tbBet(key, v || TB.sel) && (tbSetBets(TB.bets), true); },
   screenOf(key) { const c = TB.cells.find(q => q.key === key); if (!c) return null; const p = tbW(c.cx, TB.y, c.cz).project(cam), r = R.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; },

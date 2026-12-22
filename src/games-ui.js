@@ -30,7 +30,7 @@ function ngOpen(game, theme, ud){
   if(game==='crash'){ NG.cr.dock = !!(ud && ud.boA != null && window.FELT_BO && FELT_BO.ready && FELT_BO.focus(true, ud)); ngCrashWatch(true); if(NG.cr.dock) ngR(); }
   if(game==='race') rcWatch(true);
   if(typeof mkIsMine==='function' && mkIsMine(game)) mkOpen(game);
-  if((game==='baccarat' || game==='sicbo') && ud && ud.kind==='ng' && ng3Open(game)) ngR();
+  if(ud && ud.kind==='ng' && ng3Open(game, ud)) ngR();
 }
 function ngR(){ if(CP.modal==='ng') cRenderModal(); }
 function ngClosed(){ ng3Close(); if(typeof mkClosed==='function') mkClosed(); if(NG.watching && NG.game==='race') rcWatch(false); if(NG.cr.dock){ NG.cr.dock = false; if(window.FELT_BO) FELT_BO.focus(false); } NG.busy = false; }
@@ -42,7 +42,7 @@ function ngStake(key, min){
   var v = NG[key].bet, b = ngBank();
   return '<div class="ngstake"><label>Bet</label><button data-ngst="half" data-k="'+key+'">½</button><input id="ngStake" data-k="'+key+'" inputmode="numeric" value="'+fmt(v)+'"><button data-ngst="dbl" data-k="'+key+'">2×</button><button data-ngst="max" data-k="'+key+'">Max</button></div>';
 }
-function ngBet(key, min){ var v = Math.max(min||10, Math.round(NG[key].bet||0)); return v; }
+function ngBet(key, min){ if(ng3Key()===key) return Math.max(0, Math.round(NG[key].bet||0)); var v = Math.max(min||10, Math.round(NG[key].bet||0)); return v; }
 function ngTotal(bets){ var t = 0; for(var k in bets) t += bets[k]||0; return t; }
 function ngWinLine(back, bet, extra){
   if(back > bet) return '<div class="ngwin">+'+fmt(back-bet)+'<small>'+(extra||'')+'</small></div>';
@@ -52,7 +52,7 @@ function ngWinLine(back, bet, extra){
 function ngCelebrate(net, title, sub){ if(net <= 0) return; sound('win'); if(net >= 5000 && typeof cinema==='function') cinema(title, sub, net >= 50000 ? 3 : 2); else if(net >= 1000){ try{ confetti(); }catch(e){} } }
 
 function ngHTML(err){
-  var g = NG.game, h = (NG3.d3 && NG3.d3===g ? (setTimeout(function(){ ng3Sync(g); }, 0), '<i class="cpdock"></i>') : '')+'<div class="ngtop"><div><div class="ngkick">FELT CASINO</div><h3>'+NG_NAMES[g]+'</h3><div class="ngsub">'+NG_BLURB[g]+'</div></div><div class="ngbank"><small>BANK</small><b>'+fmt(ngBank())+'</b></div></div>';
+  var g = NG.game, h = (NG3.d3 && NG3.d3===g ? (setTimeout(function(){ ng3Sync(g); }, 0), '<i class="cpdock"></i>') : '')+'<div class="ngtop"><div><div class="ngkick">FELT CASINO</div><h3>'+NG_NAMES[g]+'</h3><div class="ngsub">'+(NG3.d3===g ? NG3_HINT[g] || NG_BLURB[g] : NG_BLURB[g])+'</div></div><div class="ngbank"><small>BANK</small><b>'+fmt(ngBank())+'</b></div></div>';
   if(NG.err) h += (typeof czErrHTML==='function' ? czErrHTML(NG.err) : '<div class="err">'+esc(NG.err)+'</div>'); else if(err) h += err;
   h += ({ baccarat: bacHTML, sicbo: sbHTML, vpoker: vpHTML, keno: kenoHTML, hilo: hiloHTML, plinko: plHTML, six: sixHTML, scratch: scHTML, crash: crHTML2, vslot: vsHTML, race: rcHTML, stacker: function(){ return skHTML('stacker'); }, toss: function(){ return skHTML('toss'); }, bank: mkBankHTML, stocks: mkStHTML, sports: mkSbHTML })[g]();
   return h;
@@ -140,12 +140,12 @@ function vpHTML(){
   for(var i=0;i<5;i++){ var c = V.hand && V.hand[i], held = V.hold[i]; h += '<button class="vpc'+(held?' held':'')+'" data-ngh="'+i+'"'+(V.phase!=='draw'||NG.busy?' disabled':'')+'>'+(c ? card(c, {size:'xl', cls:' ngdeal', style:'--d:'+i}) : card(null, {size:'xl'}))+'<span>'+(held?'HELD':V.phase==='draw'?'HOLD':'')+'</span></button>'; }
   h += '</div><div class="vpmsg">'+(r ? (r.name ? '<b class="cgold">'+esc(r.name)+'</b> · wins '+fmt(r.back) : 'No win') : V.phase==='draw' ? (V.pre>=0 ? 'You have <b>'+GM.VP.PAY[V.pre][0]+'</b>. Hold cards, then Draw.' : 'Tap cards to hold, then Draw') : 'Pick a bet and Deal')+'</div></div>';
   h += '<div class="vpbets">'+GM.VP.BETS.map(function(b){ return '<button class="sbet'+(V.bet===b?' on':'')+'" data-ngvb="'+b+'"'+(b>ngBank()||V.phase==='draw'||NG.busy?' disabled':'')+'>'+ngK(b)+'</button>'; }).join('')+'</div>';
-  h += '<div class="cbtns">'+(V.phase==='draw' ? '<button class="btn gold" data-ng="vpdraw"'+(NG.busy?' disabled':'')+'>Draw</button>' : '<button class="btn gold" data-ng="vpdeal"'+(NG.busy||V.bet>ngBank()?' disabled':'')+'>Deal · '+fmt(V.bet)+'</button>')+'</div>';
+  h += '<div class="cbtns">'+(V.phase==='draw' ? '<button class="btn gold" data-ng="vpdraw"'+(NG.busy?' disabled':'')+'>Draw</button>' : '<button class="btn gold" data-ng="vpdeal"'+(NG.busy||ngShort(V.bet, 5)?' disabled':'')+'>'+(V.bet?'Deal · '+fmt(V.bet):'Put chips on BET')+'</button>')+'</div>';
   h += '<p class="fine">Full-pay Jacks or Better: returns 99.5% with perfect play. Pays shown are what your bet wins (including the bet). Press Space to deal or draw, 1 to 5 to hold.</p>';
   return h;
 }
 function vpDeal(){
-  var V = NG.vp; NG.busy = true; NG.err=''; V.res = null; V.hand = null; V.hold = [0,0,0,0,0]; ngR(); sound('chips');
+  var V = NG.vp; if(ngShort(V.bet, 5)) return; ng3Feed('vpoker'); NG.busy = true; NG.err=''; V.res = null; V.hand = null; V.hold = [0,0,0,0,0]; ngR(); sound('chips');
   cCall('g.vpoker', {act:'deal', bet:V.bet}).then(function(r){ V.hand = r.hand; V.bet = r.bet; V.pre = r.pre==null?-1:r.pre; V.phase = 'draw'; NG.busy = false; ngSetBank(r.bank);
     // hold the paying cards for you (a pair or better), like real machines' auto-hold
     if(V.pre>=0) V.hold = vpAutoHold(r.hand, V.pre);
@@ -159,7 +159,7 @@ function vpAutoHold(h, i){
 function vpDraw(){
   var V = NG.vp; NG.busy = true; NG.err=''; var keep = V.hand.slice();
   cCall('g.vpoker', {act:'draw', hold:V.hold}).then(function(r){
-    V.hand = r.hand.map(function(c, i){ return V.hold[i] ? keep[i] : c; }); V.res = r; V.phase = 'bet'; V.hold = [0,0,0,0,0]; NG.busy = false; ngSetBank(r.bank);
+    V.hand = r.hand.map(function(c, i){ return V.hold[i] ? keep[i] : c; }); V.res = r; V.phase = 'bet'; V.hold = [0,0,0,0,0]; NG.busy = false; ngSetBank(r.bank); ng3Won('vpoker', r.back);
     ngCelebrate(r.back - r.bet, 'Video Poker', r.name+' · +'+fmt(r.back - r.bet)); if(!r.back) sound('lose'); else if(r.back - r.bet <= 0) sound('chip');
     ngR(); ngRefresh(); }).catch(ngFail);
 }
@@ -176,16 +176,16 @@ function kenoHTML(){
   if(r && K.shown>=20) h += ngWinLine(r.back, r.bet, r.hits+' of '+s+' hit'+(r.back>r.bet?' · paid '+fmt(r.back):''));
   else if(r) h += '<div class="hint">'+ (balls.filter(function(n){ return K.picks.indexOf(n)>=0; }).length) +' hits so far…</div>';
   h += '</div>'+ngStake('keno');
-  h += '<div class="cbtns"><button class="btn gold" data-ng="kplay"'+(NG.busy||!s||K.bet>ngBank()?' disabled':'')+'>'+(s?'Play · '+fmt(K.bet):'Pick numbers')+'</button><button class="btn ghost" data-ng="kquick"'+(NG.busy?' disabled':'')+'>Quick pick</button><button class="btn ghost" data-ng="kclear"'+(NG.busy||!s?' disabled':'')+'>Clear</button></div>';
+  h += '<div class="cbtns"><button class="btn gold" data-ng="kplay"'+(NG.busy||!s||ngShort(K.bet)?' disabled':'')+'>'+(!s?'Pick numbers':K.bet?'Play · '+fmt(K.bet):'Put chips on BET')+'</button><button class="btn ghost" data-ng="kquick"'+(NG.busy?' disabled':'')+'>Quick pick</button><button class="btn ghost" data-ng="kclear"'+(NG.busy||!s?' disabled':'')+'>Clear</button></div>';
   h += '<p class="fine">20 of 80 balls are drawn each game. Your numbers stay picked for the next game. Every spot count returns 92-96% over time.</p>';
   return h;
 }
 function kenoPlay(){
-  var K = NG.keno; K.bet = ngBet('keno'); NG.busy = true; NG.err=''; K.res = null; K.shown = 0; ngR();
+  var K = NG.keno; K.bet = ngBet('keno'); if(ngShort(K.bet)) return; ng3Feed('keno'); NG.busy = true; NG.err=''; K.res = null; K.shown = 0; ngR();
   cCall('g.keno', {picks:K.picks, bet:K.bet}).then(function(r){ ngSetBank(r.bank - r.back); K.res = r;
     var step = document.documentElement.classList.contains('lite') ? 60 : 110;
     (function next(){ if(CP.modal!=='ng'){ NG.busy=false; ngSetBank(r.bank); return; } K.shown++; if(K.picks.indexOf(r.balls[K.shown-1])>=0) sound('chip'); ngR();
-      if(K.shown < 20) setTimeout(next, step); else { NG.busy = false; ngSetBank(r.bank); ngCelebrate(r.back - r.bet, 'Keno', r.hits+' of '+K.picks.length+' · +'+fmt(r.back - r.bet)); ngR(); ngRefresh(); } })();
+      if(K.shown < 20) setTimeout(next, step); else { NG.busy = false; ngSetBank(r.bank); ng3Won('keno', r.back); ngCelebrate(r.back - r.bet, 'Keno', r.hits+' of '+K.picks.length+' · +'+fmt(r.back - r.bet)); ngR(); ngRefresh(); } })();
   }).catch(ngFail);
 }
 
@@ -203,7 +203,7 @@ function hiloHTML(){
     h += '<div class="cbtns"><button class="btn gold" data-ng="hlcash"'+(NG.busy||!run.steps?' disabled':'')+'>Cash out '+fmt(Math.floor(run.bet*run.mult))+'</button></div>';
   } else {
     h += '<div class="hlbtns"><div class="hint">'+(res ? (res.won===false ? 'It was a '+cardStr2(res.next)+'. The streak is over.' : res.back ? '<b class="cgold">Cashed out '+fmt(res.back)+'</b> at '+res.mult.toFixed(2)+'×' : '') : 'Guess whether each next card is higher or lower. Every right guess grows your multiplier.')+'</div></div></div>';
-    h += ngStake('hilo')+'<div class="cbtns"><button class="btn gold" data-ng="hlstart"'+(NG.busy||ngBet('hilo')>ngBank()?' disabled':'')+'>Start · '+fmt(ngBet('hilo'))+'</button></div>';
+    h += ngStake('hilo')+'<div class="cbtns"><button class="btn gold" data-ng="hlstart"'+(NG.busy||ngShort(ngBet('hilo'))?' disabled':'')+'>'+(ngBet('hilo')?'Start · '+fmt(ngBet('hilo')):'Put chips on BET')+'</button></div>';
   }
   h += '</div><p class="fine">Aces are high, 2s are low, and a card of the same rank counts for both guesses. Every card comes from a fresh deck. Each guess pays 97% of fair odds. Up to 25 guesses a run.</p>';
   return h;
@@ -215,9 +215,9 @@ function hiloCall(arg){
   cCall('g.hilo', arg).then(function(r){
     NG.busy = false; if(r.bank!=null) ngSetBank(r.bank);
     if(arg.act==='start'){ H.run = r.run; H.res = null; sound('chip'); }
-    else if(arg.act==='guess'){ H.run = r.run; H.res = r.won ? null : r; if(r.won) sound('chip'); else sound('lose'); }
+    else if(arg.act==='guess'){ H.run = r.run; H.res = r.won ? null : r; if(r.won) sound('chip'); else { sound('lose'); ng3End('hilo', 0); } }
     else if(arg.act==='skip'){ H.run = r.run; sound('chip'); }
-    else if(arg.act==='cash'){ var bet = H.run ? H.run.bet : 0; H.res = r; H.run = null; ngCelebrate(r.back - bet, 'Hi-Lo', r.mult.toFixed(2)+'× · +'+fmt(r.back - bet)); ngRefresh(); }
+    else if(arg.act==='cash'){ var bet = H.run ? H.run.bet : 0; H.res = r; H.run = null; ng3End('hilo', r.back); ngCelebrate(r.back - bet, 'Hi-Lo', r.mult.toFixed(2)+'× · +'+fmt(r.back - bet)); ngRefresh(); }
     ngR();
   }).catch(ngFail);
 }
@@ -229,7 +229,7 @@ function plHTML(){
   M.forEach(function(m, i){ h += '<i id="pls'+i+'" style="--c:'+plColors(m)+'">'+(m>=1000?ngK(m):m)+'×</i>'; });
   h += '</div></div><div class="pllast">'+P.last.slice(0,12).map(function(x){ return '<i style="--c:'+plColors(x)+'">'+x+'×</i>'; }).join('')+'</div>';
   h += '<div class="plopts"><div class="seg">'+GM.PLINKO.ROWS.map(function(r){ return '<button class="'+(P.rows===r?'on':'')+'" data-ngpr="'+r+'"'+(P.balls.length?' disabled':'')+'>'+r+' rows</button>'; }).join('')+'</div><div class="seg">'+GM.PLINKO.RISK.map(function(r){ return '<button class="'+(P.risk===r?'on':'')+'" data-ngpk="'+r+'"'+(P.balls.length?' disabled':'')+'>'+r[0].toUpperCase()+r.slice(1)+'</button>'; }).join('')+'</div></div>';
-  h += ngStake('pl')+'<div class="cbtns"><button class="btn gold" data-ng="pldrop"'+(ngBet('pl')>ngBank()?' disabled':'')+'>Drop · '+fmt(ngBet('pl'))+'</button></div>';
+  h += ngStake('pl')+'<div class="cbtns"><button class="btn gold" data-ng="pldrop"'+(ngShort(ngBet('pl'))?' disabled':'')+'>'+(ngBet('pl')?'Drop · '+fmt(ngBet('pl')):'Put chips on BET')+'</button></div>';
   h += '<p class="fine">Every peg is a 50/50 bounce. Edges pay the most and land the least. All boards return about 99%. Drop as many chips as you like at once (Space drops one).</p>';
   return h;
 }
@@ -253,13 +253,13 @@ function plDraw(){
 }
 function plDrop(){
   var P = NG.pl, bet = ngBet('pl'); NG.err='';
-  if(bet > ngBank()){ NG.err = 'Not enough chips for that.'; ngR(); return; }
-  ngSetBank(ngBank() - bet); var el = document.querySelector('.ngbank b'); if(el) el.textContent = fmt(ngBank());
+  if(ngShort(bet)){ NG.err = bet > ngBank() ? 'Not enough chips for that.' : 'Bets start at 10.'; ngR(); return; }
+  ng3Feed('plinko'); ngSetBank(ngBank() - bet); var el = document.querySelector('.ngbank b'); if(el) el.textContent = fmt(ngBank()); ng3Sync('plinko');
   cCall('g.plinko', {bet:bet, rows:P.rows, risk:P.risk}).then(function(r){
     var dur = 420 * (r.rows + 1) * 0.32 + 400, b = { path: r.path, t0: performance.now(), dur: dur, lastI: -1 }; P.balls.push(b);
     if(P.balls.length===1){ var d = document.querySelectorAll('[data-ngpr],[data-ngpk]'); d.forEach(function(x){ x.disabled = true; }); }
     setTimeout(function(){
-      P.balls.splice(P.balls.indexOf(b), 1); ngSetBank(ngBank() + r.back); P.last.unshift(r.mult); if(P.last.length>20) P.last.pop();
+      P.balls.splice(P.balls.indexOf(b), 1); ngSetBank(ngBank() + r.back); ng3Sync('plinko'); ng3Won('plinko', r.back); P.last.unshift(r.mult); if(P.last.length>20) P.last.pop();
       var s = document.getElementById('pls'+r.slot); if(s){ s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop'); }
       if(r.mult >= 2) ngCelebrate(r.back - r.bet, 'Plinko', r.mult+'× · +'+fmt(r.back - r.bet)); else if(r.mult >= 1) sound('chip');
       if(!P.balls.length){ ngR(); ngRefresh(); } else { var el = document.querySelector('.ngbank b'); if(el) el.textContent = fmt(ngBank()); var l = document.querySelector('.pllast'); if(l) l.innerHTML = P.last.slice(0,12).map(function(x){ return '<i style="--c:'+plColors(x)+'">'+x+'×</i>'; }).join(''); }
@@ -279,7 +279,7 @@ function sixSVG(){
   return h+'</svg>';
 }
 function sixHTML(){
-  var X = NG.six, r = X.res, h = '<div class="sixwrap"><div class="sixptr"></div><div class="sixdisc" id="sixDisc" style="transform:rotate('+X.deg+'deg)">'+sixSVG()+'</div></div>';
+  var X = NG.six, r = X.res, h = NG3.d3==='six' ? '' : '<div class="sixwrap"><div class="sixptr"></div><div class="sixdisc" id="sixDisc" style="transform:rotate('+X.deg+'deg)">'+sixSVG()+'</div></div>';
   h += '<div class="sixres">'+(r && !NG.busy ? '<b style="color:'+SIX_COL[r.sym]+'">'+sixLabel(r.sym)+'</b>'+ngWinLine(r.back, r.bet, r.back>r.bet?'paid '+fmt(r.back):'') : NG.busy ? '<span class="hint">Spinning…</span>' : '<span class="hint">Pay to spin: put chips on a symbol</span>')+'</div>';
   h += '<div class="sixbets">'+GM.SIX.SYMS.map(function(s){ var a = X.bets[s]||0; return '<button class="sixx" data-ngw="'+s+'" style="--c:'+SIX_COL[s]+'"'+(NG.busy?' disabled':'')+'><b>'+sixLabel(s)+'</b><small>'+GM.SIX.PAY[s]+' to 1 · '+GM.SIX.COUNT[s]+'/54</small>'+(a?rlChip(a):'')+'</button>'; }).join('')+'</div>'+ngChips();
   var t = ngTotal(X.bets);
@@ -295,6 +295,7 @@ function sixSpin(){
   cCall('g.six', {bets:bets}).then(function(r){ ngSetBank(r.bank - r.back);
     var seg = 360/54, target = -((r.stop+0.5)*seg) + (Math.random()-0.5)*seg*0.6, base = X.deg - (X.deg % 360) + 360*5;
     X.deg = base + ((target % 360) + 360) % 360;
+    if(NG3.d3==='six' && FELT_CASINO.sixSpin) FELT_CASINO.sixSpin(r.stop, 5200);
     var d = document.getElementById('sixDisc'); if(d){ d.style.transition = 'transform 5.2s cubic-bezier(.12,.72,.08,1)'; d.style.transform = 'rotate('+X.deg+'deg)'; }
     var ticks = 0, tk = setInterval(function(){ if(++ticks>22){ clearInterval(tk); return; } sound('chip'); }, 200);
     setTimeout(function(){ NG.busy = false; X.res = r; ngSetBank(r.bank); if(ngTotal(X.bets) > r.bank) X.bets = {};
@@ -311,12 +312,12 @@ function scHTML(){
   for(var i=0;i<9;i++){ var v = t ? t.cells[i] : 0, win = t && S.done && t.prize && v===t.prize; h += '<div class="scc'+(win?' win':'')+'"><span>'+(t?ngK(v):'')+'</span>'+(t && !S.done ? '<canvas class="scfoil" data-i="'+i+'" width="120" height="84"></canvas>' : !t ? '<div class="scfoil0"></div>' : '')+'</div>'; }
   h += '</div></div>';
   if(t && S.done) h += ngWinLine(t.prize, T.price, t.prize ? 'Three '+ngK(t.prize)+'s · paid '+fmt(t.prize) : 'No match this time');
-  h += '<div class="cbtns">'+(t && !S.done ? '<button class="btn gold" data-ng="screveal">Reveal all</button>' : '<button class="btn gold" data-ng="scbuy"'+(NG.busy||T.price>ngBank()?' disabled':'')+'>Buy ticket · '+fmt(T.price)+'</button>')+'</div>';
+  h += '<div class="cbtns">'+(t && !S.done ? '<button class="btn gold" data-ng="screveal">Reveal all</button>' : '<button class="btn gold" data-ng="scbuy"'+(NG.busy||T.price>ngBank()||ng3Off()?' disabled':'')+'>'+(ng3Off()?'Put chips on a ticket':'Buy ticket · '+fmt(T.price))+'</button>')+'</div>';
   h += '<p class="fine">Scratch with your mouse or finger. About 1 in 2.5 tickets wins something, and each ticket returns 92% of its price over time.</p>';
   return h;
 }
 function scBuy(){
-  var S = NG.sc; NG.busy = true; NG.err=''; ngR();
+  var S = NG.sc; if(ng3Off()) return; ng3Feed('scratch'); NG.busy = true; NG.err=''; ngR();
   cCall('g.scratch', {id:S.id}).then(function(r){ NG.busy = false; S.t = r; S.done = false; S.left = 9; ngSetBank(r.bank - r.back); sound('chip'); ngR(); scFoils(); }).catch(ngFail);
 }
 function scFoils(){
@@ -335,7 +336,7 @@ function scFoils(){
     cv.addEventListener('pointermove', scr); cv.addEventListener('pointerup', function(){ down = false; });
   });
 }
-function scDone(){ var S = NG.sc, t = S.t; if(!t || S.done) return; S.done = true; ngSetBank(t.bank); var T = GM.SCRATCH.BY[t.id];
+function scDone(){ var S = NG.sc, t = S.t; if(!t || S.done) return; S.done = true; ngSetBank(t.bank); ng3Won('scratch', t.prize); var T = GM.SCRATCH.BY[t.id];
   ngCelebrate(t.prize - T.price, 'Scratch-Off', T.name+' · +'+fmt(t.prize - T.price)); if(!t.prize) sound('lose'); ngR(); ngRefresh(); }
 
 /* ---------------- Blast Off (the crash game: one shared rocket for everyone) ----------------
@@ -548,7 +549,7 @@ document.addEventListener('click', function(e){
   if(t.hasAttribute('data-ngk')){ var n = +a('data-ngk'), P = NG.keno.picks, j = P.indexOf(n); if(j>=0) P.splice(j,1); else if(P.length<10) P.push(n); else { NG.err = 'Up to 10 numbers.'; } NG.keno.res = null; ngR(); return; }
   if(t.hasAttribute('data-ngpr')){ NG.pl.rows = +a('data-ngpr'); ngR(); return; }
   if(t.hasAttribute('data-ngpk')){ NG.pl.risk = a('data-ngpk'); ngR(); return; }
-  if(t.hasAttribute('data-ngsc')){ NG.sc.id = a('data-ngsc'); NG.sc.t = null; NG.sc.done = false; ngR(); return; }
+  if(t.hasAttribute('data-ngsc')){ NG.sc.id = a('data-ngsc'); NG.sc.off = false; NG.sc.t = null; NG.sc.done = false; ngR(); return; }
   if(t.hasAttribute('data-ngrh')){ rcBet(+a('data-ngrh')); return; }
   if(t.hasAttribute('data-ngvt')){ NG.vs.theme = a('data-ngvt'); sound('chip'); ngR(); return; }
   if(t.hasAttribute('data-ngvsb')){ NG.vs.bet = +a('data-ngvsb'); ngR(); return; }
@@ -574,30 +575,66 @@ document.addEventListener('keydown', function(e){
   if(CP.modal!=='ng' || (e.target && /INPUT|TEXTAREA/.test(e.target.tagName))) return;
   var g = NG.game;
   if(e.code==='Space'){ e.preventDefault();
-    if(g==='vpoker'){ if(NG.busy) return; if(NG.vp.phase==='draw') vpDraw(); else if(NG.vp.bet<=ngBank()) vpDeal(); }
+    if(g==='vpoker'){ if(NG.busy) return; if(NG.vp.phase==='draw') vpDraw(); else vpDeal(); }
     else if(g==='plinko') plDrop();
     else if(g==='vslot'){ if(!NG.busy && NG.vs.bet<=ngBank()) vsSpin(); }
     else if(g==='crash'){ var b = document.querySelector('[data-ng="crout"],[data-ng="crbet"]'); if(b && !b.disabled) b.click(); } }
   if(g==='vpoker' && NG.vp.phase==='draw' && !NG.busy && /^Digit[1-5]$/.test(e.code)){ var i = +e.code.slice(5) - 1; NG.vp.hold[i] = NG.vp.hold[i]?0:1; sound('chip'); ngR(); }
 });
 
-/* ---------------- Baccarat and Sic Bo with real chips (Dec 22) ----------------
+/* ---------------- Baccarat, Sic Bo, the Money Wheel and the arcade machines with real chips (Dec 22) ----------------
    Clicking the 3D table sits you at it: chips on the rail, drag them onto the cloth's spots. The panel docks to the side
    and its own buttons still work (bets that aren't printed on the cloth, like the pairs or odd/even, stay in the panel). */
 var NG3 = { d3: null, paid: null, resolving: false };
-var NG3_ON = { baccarat: function(k){ return k==='player' || k==='banker' || k==='tie'; }, sicbo: function(k){ return /^(small|big|anytriple|t\d+|d[1-6]|n[1-6])$/.test(k); } };
-function ng3Bets(g){ return g==='baccarat' ? NG.bac.bets : NG.sb.bets; }
-function ng3Open(g){
+var NG3_ON = { six: function(k){ return GM.SIX.SYMS.indexOf(k)>=0; }, baccarat: function(k){ return k==='player' || k==='banker' || k==='tie'; }, sicbo: function(k){ return /^(small|big|anytriple|t\d+|d[1-6]|n[1-6])$/.test(k); } };
+// machines take one bet from a chip tray; it goes into the machine when you play and a win pours back out
+var NG3M = { plinko: {k:'pl', max:GM.PLINKO.MAX}, hilo: {k:'hilo', max:GM.HILO.MAX}, keno: {k:'keno', max:GM.KENO.MAX}, vpoker: {k:'vp', max:GM.VP.BETS[GM.VP.BETS.length-1]}, scratch: {k:'sc'} };
+var NG3_HINT = { six: 'Drag chips onto a symbol, then spin', plinko: 'Drag chips onto BET. Each drop costs that much', hilo: 'Drag chips onto BET. They grow with every right guess', keno: 'Drag chips onto BET, then pick your numbers', vpoker: 'Drag chips onto BET, then deal', scratch: 'Drop a chip on a ticket and its price is counted out' };
+function ng3Bets(g){ return g==='baccarat' ? NG.bac.bets : g==='six' ? NG.six.bets : NG.sb.bets; }
+function ng3Res(g){ return g==='baccarat' ? NG.bac.res : g==='six' ? NG.six.res : NG.sb.res; }
+function ng3Key(){ return NG3.d3 && NG3M[NG3.d3] ? NG3M[NG3.d3].k : null; }
+function ng3Off(){ return NG3.d3==='scratch' && !!NG.sc.off; }
+function ngShort(v, min){ return v < (min||10) || v > ngBank(); }
+function ng3Chips(g){ var C = window.FELT_CASINO; return NG3.d3===g && C && C.chips && C.chips.on ? C.chips : null; }
+function ng3Feed(g){ var c = ng3Chips(g); if(c) c.feed(); }
+function ng3Won(g, n){ var c = ng3Chips(g); if(c && n > 0) c.pay(n); }
+// a bet that stayed out on the felt (Hi-Lo) is paid or swept
+function ng3End(g, back){ var c = ng3Chips(g); if(!c || c.busy) return; NG3.resolving = true; var fin = function(){ NG3.resolving = false; ng3Sync(g); }; c.resolve({bet: back}).then(fin, fin); }
+function ng3Live(g){ return g==='vpoker' ? NG.vp.phase==='draw' : g==='hilo' ? !!NG.hilo.run : g==='keno' ? NG.busy : g==='scratch' ? !!(NG.sc.t && !NG.sc.done) : false; }
+// what's lying on the tray for the next game (nothing if you can't afford it)
+function ng3Laid(g){ var v = g==='scratch' ? (NG.sc.off ? 0 : GM.SCRATCH.BY[NG.sc.id].price) : Math.round(NG[NG3M[g].k].bet||0); return v > ngBank() ? 0 : v; }
+function ng3MBet(g, k, v){
+  if(ng3Live(g)) return false;
+  var o = NG[NG3M[g].k];
+  if(g==='scratch'){
+    if(v < 0) o.off = true;
+    else { if(GM.SCRATCH.BY[k].price > ngBank()){ toast('Not enough chips for that ticket.'); return false; } o.id = k; o.off = false; o.t = null; o.done = false; }
+  } else {
+    var nx = Math.max(0, ng3Laid(g) + v);
+    if(v > 0 && nx > ngBank()){ toast('Not enough chips for that.'); return false; }
+    if(v > 0 && nx > NG3M[g].max){ toast('The most you can bet here is '+fmt(NG3M[g].max)+'.'); return false; }
+    o.bet = nx; if(g!=='plinko') o.res = null;
+  }
+  NG.err = ''; sound('chip'); ngR(); return true;
+}
+function ng3MSync(g, c){
+  if(ng3Live(g)){ var R = NG.hilo.run; c.bets(g==='hilo' ? {bet: Math.floor(R.bet*R.mult)} : {}); if(!NG.busy) c.stacks(ngBank()); return; }
+  if(NG.busy) return;   // the bet just went in; wait for the answer
+  var v = ng3Laid(g), on = {}; if(v) on[g==='scratch' ? NG.sc.id : 'bet'] = v;
+  c.bets(on); c.stacks(ngBank() - v);
+}
+function ng3Open(g, ud){
   var C = window.FELT_CASINO; NG3.d3 = null; NG3.paid = null; NG3.resolving = false;
-  if(!NG3_ON[g] || !C || !C.cpFocus || !C.cpChips || !C.chips) return false;
-  if(!C.cpFocus(g, true)) return false;
+  if(!(NG3_ON[g] || NG3M[g]) || !C || !C.cpFocus || !C.cpChips || !C.chips) return false;
+  if(!C.cpFocus(g, true, ud)) return false;
   if(!C.cpChips(g, {onBet: function(k, v){ return ng3Bet(g, k, v); }, sound: sound})){ C.cpFocus(g, false); return false; }
-  NG3.d3 = g; NG3.paid = g==='baccarat' ? NG.bac.res : NG.sb.res;   // a finished round from before stays paid
+  NG3.d3 = g; NG3.paid = NG3M[g] ? null : ng3Res(g);   // a finished round from before stays paid
   return true;
 }
 function ng3Close(){ if(!NG3.d3) return; var C = window.FELT_CASINO; if(C && C.chips) C.chips.close(); if(C && C.cpFocus) C.cpFocus(null, false); NG3.d3 = null; }
 function ng3Bet(g, k, v){
   if(NG.busy || NG3.resolving) return false;
+  if(NG3M[g]) return ng3MBet(g, k, v);
   var B = ng3Bets(g), nx = Math.max(0, (B[k]||0) + v);
   if(g==='baccarat' && v > 0 && ((k==='player' && B.banker) || (k==='banker' && B.player))){ toast('Pick Player or Banker, not both.'); return false; }
   if(v > 0 && ngTotal(B) + v > ngBank()){ toast('Not enough chips for that.'); return false; }
@@ -606,12 +643,13 @@ function ng3Bet(g, k, v){
 }
 function ng3Sync(g){
   var C = window.FELT_CASINO; if(NG3.d3!==g || !C || !C.chips || !C.chips.on || C.chips.busy || NG3.resolving) return;
+  if(NG3M[g]) return ng3MSync(g, C.chips);
   var B = ng3Bets(g), on = {}, k; for(k in B) if(B[k] > 0 && NG3_ON[g](k)) on[k] = B[k];
-  var res = g==='baccarat' ? NG.bac.res : NG.sb.res, done = res && !NG.busy && (g!=='baccarat' || NG.bac.shown >= 9);
+  var res = ng3Res(g), done = res && !NG.busy && (g!=='baccarat' || NG.bac.shown >= 9);
   if(done && res!==NG3.paid){
     // the round is over: each spot gets what it paid (from the same rules the server uses), the rest is swept
     NG3.paid = res; NG3.resolving = true;
-    var st = GM && (g==='baccarat' ? GM.bacSettle(on, res.deal) : GM.sbSettle(on, res.dice)), pay = {};
+    var st = g==='six' ? {lines: on[res.sym] ? [{k:res.sym, back:res.back}] : []} : GM && (g==='baccarat' ? GM.bacSettle(on, res.deal) : GM.sbSettle(on, res.dice)), pay = {};
     for(k in on) pay[k] = 0; if(st && st.lines) st.lines.forEach(function(l){ pay[l.k] = l.back; });
     var fin = function(){ NG3.resolving = false; ng3Sync(g); };
     C.chips.resolve(pay).then(fin, fin); return;

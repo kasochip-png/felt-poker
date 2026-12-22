@@ -171,7 +171,7 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
       if (m.act === 'peek') return cb && cb({ hand: cur ? cur.deck.slice(0, 5) : null, bet: cur ? cur.bet : 0, bank: p.bank });
       if (m.act === 'deal') {
         if (cur) return cb && cb({ hand: cur.deck.slice(0, 5), bet: cur.bet, bank: p.bank, resumed: true });
-        const bet = +m.bet; if (!G.VP.BETS.includes(bet)) return fail(cb, 'Pick a bet.');
+        const bet = G.clampBet(m.bet, G.VP.BETS[0], G.VP.BETS[G.VP.BETS.length - 1]); if (bet <= 0) return fail(cb, 'Bets go from ' + G.VP.BETS[0] + ' to ' + G.VP.BETS[G.VP.BETS.length - 1].toLocaleString('en-US') + '.');   // any whole amount: chips can make totals like 35
         const deck = G.vpDeck(rnd), bank = await store.add(pid, -bet); if (bank == null) return fail(cb, 'Not enough chips in your bank.');
         await store.stat(pid, { vp: { deck, bet } });
         const pre = G.vpPays(deck.slice(0, 5), bet);

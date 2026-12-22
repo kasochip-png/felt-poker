@@ -244,6 +244,7 @@ function ngVideoPoker(L) {
   hoverRing(g, 1.0, 1.3); shadowy(g); return g;
 }
 // ---------- Money Wheel: an upright Big Six wheel with the real 54-stop order, a leather clapper and chasing bulbs ----------
+let SIX3 = null;   // the Money Wheel's real wheel: spin(stop, ms) lands it on the server's stop
 function ngSix(L) {
   const g = ngGroup(L), R0 = 1.55, cy = 2.35, GM = window.FELT_GAMES, COL = { '1': '#e9e3d6', '2': '#f2c94c', '5': '#56b4e9', '10': '#c38cff', '20': '#3ddc84', felt: '#e9483f', star: '#1c1e24' };
   decal(M.contact, L.x, L.z, 4, 3, (L.y || 0) + 0.02);
@@ -271,12 +272,16 @@ function ngSix(L) {
   const marq = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.6), new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, map: ngLabel('MONEY WHEEL', '#ffd75e', 640, 150, 'PAY TO SPIN · UP TO 40 TO 1') })); marq.position.set(0, cy + R0 + 0.75, 0.05); g.add(marq);
   // the wheel turns slowly, and every 12 seconds it gives a real spin that slows to a stop (the clapper flicks on each peg)
   let spin = null, lastStep = 0;
+  SIX3 = { hold: false, disc, spin(stop, ms) {
+    // stop i is painted clockwise from the top, so turning the wheel by its angle brings it under the clapper
+    const full = Math.PI * 2, want = (stop + 0.5 + (Math.random() - 0.5) * 0.6) / 54 * full, from = disc.rotation.z, off = (((want - from) % full) + full) % full;
+    SIX3.hold = true; spin = { t0: performance.now(), from, to: from + full * 5 + off, ms: ms || 5200, real: true }; needs = true; return true; } };
   anim.push(t => {
     const on = Math.floor(t / 300) % 2 === 0; bA.material.color.set(on ? 0xfff1c4 : 0xb08a40);
     const cyc = t % 12000;
-    if (cyc < 30 && !spin) spin = { t0: t, from: disc.rotation.z, to: disc.rotation.z + Math.PI * 2 * (2 + Math.random()) };
-    if (spin) { const k = Math.min(1, (t - spin.t0) / 5000), e = 1 - Math.pow(1 - k, 3); disc.rotation.z = spin.from + (spin.to - spin.from) * e; if (k >= 1) spin = null; }
-    else if (!lite) disc.rotation.z += 0.0006;
+    if (cyc < 30 && !spin && !SIX3.hold) spin = { t0: t, from: disc.rotation.z, to: disc.rotation.z + Math.PI * 2 * (2 + Math.random()) };
+    if (spin) { if (spin.real) needs = true; const k = Math.max(0, Math.min(1, (t - spin.t0) / (spin.ms || 5000))), e = 1 - Math.pow(1 - k, 3); disc.rotation.z = spin.from + (spin.to - spin.from) * e; if (k >= 1) spin = null; }
+    else if (!lite && !SIX3.hold) disc.rotation.z += 0.0006;
     const step = Math.floor(disc.rotation.z / (Math.PI * 2 / 54)); if (step !== lastStep) { lastStep = step; clap.rotation.z = 0.35; } clap.rotation.z *= 0.8;
   });
   // a betting counter in front with the seven symbols
