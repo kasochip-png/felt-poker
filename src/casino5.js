@@ -338,7 +338,9 @@ function carpet5(base, a, b) { return carpetPro5(base, a, b, (parseInt(base.slic
 // marble: the racetrack gets warm Crema, the 'light' stone is Calacatta
 function marble5(rep, light) { return marblePro5(light ? 'calacatta' : 'crema', 2); }
 // a flat floor piece; layers stack at clearly separate heights so nothing flickers
-function slab(x, z, w, d, material, y) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), material); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = !lite; add(m); return m; }
+function slab(x, z, w, d, material, y) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), material); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = !lite;
+  material.polygonOffset = true; material.polygonOffsetFactor = -y * 100; material.polygonOffsetUnits = -y * 400;   // far away, 1 cm between two floor layers is less than the depth buffer can tell apart
+  add(m); return m; }
 const repMat = (tex, w, d, tile, opt) => surfMat5(tex, w, d, tile, opt);
 
 // ---------- the room ----------
@@ -544,6 +546,26 @@ function bar5(x, z) {
 let snow5 = null;
 // Christmas decor (garland, bulbs, snow, the little garden trees) comes down by itself after Boxing Day (Dec 27, midnight Central). ?xmas=1 / ?xmas=0 to preview.
 const XMAS5_ON = (() => { const q = /[?&]xmas=([01])/.exec(location.search); return q ? q[1] === '1' : Date.now() < Date.UTC(2026, 11, 27, 6); })();
+// the rest of the year a Money Tree stands where the Christmas tree was: a twisting bronze trunk, jade leaves and golden chips
+function moneyTree5() {
+  const g = new THREE.Group(), rnd = rng5(77), bark = new THREE.MeshStandardMaterial({ color: 0x8a5a2a, metalness: 0.55, roughness: 0.42 });
+  const limb = (pts, r0, r1) => { const c = new THREE.CatmullRomCurve3(pts), n = 18, geo = new THREE.TubeGeometry(c, n, 1, 10, false), p = geo.attributes.position, q = new THREE.Vector3();
+    for (let i = 0; i <= n; i++) { c.getPointAt(i / n, q); const r = r0 + (r1 - r0) * i / n; for (let j = 0; j <= 10; j++) { const k = i * 11 + j; p.setXYZ(k, q.x + (p.getX(k) - q.x) * r, q.y + (p.getY(k) - q.y) * r, q.z + (p.getZ(k) - q.z) * r); } }
+    geo.computeVertexNormals(); g.add(shadowy(new THREE.Mesh(geo, bark))); };
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), puffs = [[0, 11.2, 0, 2.5]];
+  for (let k = 0; k < 3; k++) { const a = k * 2.094; limb([V(Math.cos(a) * 0.75, 0.4, Math.sin(a) * 0.75), V(Math.cos(a + 1.4) * 0.42, 2.6, Math.sin(a + 1.4) * 0.42), V(Math.cos(a + 2.8) * 0.4, 5, Math.sin(a + 2.8) * 0.4), V(Math.cos(a + 4) * 0.35, 8, Math.sin(a + 4) * 0.35), V(0, 10.4, 0)], 0.42, 0.16); }
+  for (let k = 0; k < 9; k++) { const a = k * 2.4, h = 5.2 + (k % 3) * 1.7, r = 3.5 - (k % 3) * 0.6; limb([V(0, h - 1.6, 0), V(Math.cos(a) * r * 0.45, h - 0.6, Math.sin(a) * r * 0.45), V(Math.cos(a) * r, h + 0.7, Math.sin(a) * r)], 0.2, 0.07); puffs.push([Math.cos(a) * r, h + 1.0, Math.sin(a) * r, 1.65]); }
+  // leaves and chips sit on the skin of each cluster
+  const nL = lite ? 700 : 2600, nC = lite ? 120 : 300, leafG = new THREE.CircleGeometry(0.2, 7); leafG.scale(0.62, 1.25, 1);
+  const leaf = new THREE.InstancedMesh(leafG, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.1, side: THREE.DoubleSide }), nL);
+  const coin = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 20), new THREE.MeshStandardMaterial({ color: 0xffd25a, metalness: 1, roughness: 0.2, emissive: 0x7a4a00, emissiveIntensity: 0.55 }), nC);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(), c = new THREE.Color(), e = new THREE.Euler();
+  const put = (im, i, push) => { const P = puffs[Math.floor(rnd() * puffs.length)], a = rnd() * 6.283, u = rnd() * 2 - 1, s = Math.sqrt(1 - u * u), r = P[3] * (0.72 + rnd() * 0.3 + push); e.set(rnd() * 3, rnd() * 6.28, rnd() * 3); q.setFromEuler(e); one.setScalar(0.8 + rnd() * 0.6); m.compose(V(P[0] + Math.cos(a) * s * r, P[1] + u * r * 0.72, P[2] + Math.sin(a) * s * r), q, one); im.setMatrixAt(i, m); };
+  for (let i = 0; i < nL; i++) { put(leaf, i, 0); leaf.setColorAt(i, c.setHSL(0.36 + rnd() * 0.07, 0.62, 0.2 + rnd() * 0.24)); }
+  for (let i = 0; i < nC; i++) put(coin, i, 0.06);
+  for (const im of [leaf, coin]) { im.frustumCulled = false; im.castShadow = !lite; g.add(im); }
+  return g;
+}
 function conservatory5() {
   const { brass } = mat5(), CH = ceilH();
   // skylight: a night sky through glass panes, held by brass ribs
@@ -561,16 +583,16 @@ function conservatory5() {
   const bedRim = new THREE.Mesh(new THREE.TorusGeometry(4.3, 0.08, 8, 72), brass); bedRim.rotation.x = Math.PI / 2; bedRim.position.y = 0.5; g.add(bedRim);
   const snowM = new THREE.MeshStandardMaterial({ color: 0xf4f7fb, roughness: 0.9 });
   const sn = new THREE.Mesh(new THREE.CircleGeometry(4.15, 64), snowM); sn.rotation.x = -Math.PI / 2; sn.position.y = 0.51; g.add(sn);
-  const fir = firTree(); fir.scale.setScalar(1.75); fir.position.y = 0.5; g.add(fir);
+  if (XMAS5_ON) { const fir = firTree(); fir.scale.setScalar(1.75); fir.position.y = 0.5; g.add(fir); } else { sn.material = new THREE.MeshStandardMaterial({ color: 0x2f6e45, roughness: 0.95 }); g.add(moneyTree5()); }
   // the presents: big, spread in an arc in front of the tree (facing the racetrack); you click them right here
   giftObjs = [];
   for (let i = 0; i < 9; i++) {
     const a = -0.95 + i * (1.9 / 8), r = i % 2 ? 5.6 : 4.9;
     const box = giftModel(i, 1.05); box.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); box.rotation.y = -a + ((i * 53) % 7 - 3) * 0.1;
-    box.userData.i = i; box.userData.kind = 'gift'; g.add(shadowy(box)); giftObjs.push(box);
+    box.userData.i = i; box.userData.kind = 'gift'; if (!XMAS5_ON) continue; g.add(shadowy(box)); giftObjs.push(box);
   }
-  g.userData = { kind: 'gifts', label: 'HOLIDAY GIFTS' }; picks.push(g);
-  xtags.push(nameTag(scene, 'HOLIDAY GIFTS', TREE5.x, 14.8, TREE5.z, '#e9c98a', 'Open one a day'));
+  if (XMAS5_ON) { g.userData = { kind: 'gifts', label: 'HOLIDAY GIFTS' }; picks.push(g); }
+  if (XMAS5_ON) xtags.push(nameTag(scene, 'HOLIDAY GIFTS', TREE5.x, 14.8, TREE5.z, '#e9c98a', 'Open one a day'));
   solids.push({ x: TREE5.x, z: TREE5.z, r: 4.6 });
   // flower beds and hedges around the edge, lanterns and benches
   const leaf = new THREE.MeshStandardMaterial({ color: 0x2f6e45, roughness: 0.8 }), pot = new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.35, metalness: 0.3 });
@@ -821,6 +843,7 @@ function build5() {
   if (!lite) for (const [x, z, ang, pw] of [[-12.2, -4.5, 0.6, 700], [12.2, -4.5, 0.6, 700], [-30.2, -14, 0.75, 900], [30.5, -14, 0.75, 700], [0, 11, 0.45, 700], [0, -21.2, 0.6, 500], [SHOP_X, 15.5, 0.4, 260], [40, 16, 0.45, 260]]) {
     const sp = new THREE.SpotLight(T.pool, pw * 0.55, 0, ang, 0.6, 2); sp.position.set(x, ceilH() - 0.4, z + 1.5); sp.target.position.set(x, 0, z); scene.add(sp, sp.target);
   }
+  adTVs5();   // the big screens that can show ads (src/adtv5.js)
   gfxPost5();   // graphics pass: coffered ceiling, light shafts
 }
 function setBounds5(on) {
@@ -2513,13 +2536,13 @@ function cpDef(game) {
   }
   if (game === 'six') return {   // the Money Wheel: chips go on the seven symbols printed on its counter, the camera keeps the whole wheel in view
     cells: ['1', '2', '5', '10', '20', 'felt', 'star'].map((key, i) => { const X = v => (v / 768 - 0.5) * 2.4, x0 = X(8 + i * 108), x1 = X(108 + i * 108); return { key, x0, x1, z0: 0.62, z1: 1.08, cx: (x0 + x1) / 2, cz: 0.85 }; }),
-    y: 0.992, cap: 5, dealer: [0, 1.0, 0.45], cam: [[0, 3.05, 4.7], [0, 2.1, 0.2]], tray: { w: 2.4, z0: 1.1, z1: 1.46, y: 0.99 },
+    y: 0.992, cap: 2, dealer: [0, 1.0, 0.45], cam: [[0, 3.05, 4.7], [0, 2.1, 0.2]], tray: { w: 2.4, z0: 1.1, z1: 1.46, y: 0.99 },
     home: { y: 0.992, at: (i, n) => ({ x: (i - (n - 1) / 2) * 0.3, z: 1.28 }) } };
-  if (CP_MACH[game]) {   // arcade cabinets and video poker: a chip tray slides out over the button deck
-    const S = CP_MACH[game], n = S.length, w = n > 1 ? 0.2 : 0.26;
-    return { cells: S.map(([key], i) => { const cx = (i - (n - 1) / 2) * 0.45; return { key, x0: cx - w, x1: cx + w, z0: 0.6, z1: 0.86, cx, cz: 0.73 }; }),
-      y: 1.302, cap: 5, dealer: [0, 1.36, 0.4], cam: [[0, 2.55, 2.45], [0, 1.6, 0.35]], tray: { w: 1.46, z0: 0.54, z1: 1.16, y: 1.3, spots: S },
-      home: { y: 1.302, at: (i, k) => ({ x: (i - (k - 1) / 2) * 0.228, z: 1.02 }) } };
+  if (CP_MACH[game]) {   // arcade cabinets and video poker: a chip tray slides out over the button deck, your chips either side of the BET box
+    const S = CP_MACH[game], many = S.length > 1, side = [[-0.6, 1.02], [-0.36, 1.02], [0.36, 1.02], [0.6, 1.02], [-0.48, 0.74], [0.48, 0.74]];
+    return { cells: S.map(([key], i) => { const cx = (i - (S.length - 1) / 2) * 0.46, w = many ? 0.2 : 0.21; return { key, x0: cx - w, x1: cx + w, z0: 0.6, z1: many ? 0.88 : 1.1, cx, cz: many ? 0.74 : 0.85 }; }),
+      y: 1.302, cap: many ? 2 : 4, dealer: [0, 1.36, 0.4], cam: [[0, 2.75, 2.45], [0, 1.6, 0.35]], tray: { w: 1.5, z0: 0.54, z1: 1.16, y: 1.3, spots: S },
+      home: { y: 1.302, at: (i, k) => many ? { x: (i - (k - 1) / 2) * 0.228, z: 1.03 } : { x: side[i % 6][0], z: side[i % 6][1] } } };
   }
   return null;
 }
@@ -2539,7 +2562,7 @@ function cpTray(game, D) {
     if (Y.spots) D.cells.forEach((q, i) => { const s = Y.spots[i], x0 = (q.x0 + Y.w / 2) * PX, y0 = (q.z0 - Y.z0) * PX, cw = (q.x1 - q.x0) * PX, ch = (q.z1 - q.z0) * PX, mx = x0 + cw / 2;
       c.fillStyle = s[3] || '#0b3a2d'; c.fillRect(x0, y0, cw, ch); c.strokeStyle = '#e9bd55'; c.lineWidth = 4; c.strokeRect(x0, y0, cw, ch); c.fillStyle = '#ffe7b0';
       if (s[2]) { c.font = '800 30px Inter, Arial'; c.fillText(s[1], mx, y0 + ch * 0.17, cw - 16); c.font = '900 44px Inter, Arial'; c.fillText(s[2], mx, y0 + ch * 0.83, cw - 16); }
-      else { c.font = '700 60px Cinzel, Georgia'; c.fillText(s[1], x0 + 72, y0 + ch / 2); c.fillText(s[1], x0 + cw - 72, y0 + ch / 2); } });
+      else { c.font = '700 62px Cinzel, Georgia'; c.fillText(s[1], mx, y0 + ch * 0.15); c.fillText(s[1], mx, y0 + ch * 0.87); } });
   });
   const top = new THREE.Mesh(new THREE.PlaneGeometry(Y.w, d), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92 })); top.rotation.x = -Math.PI / 2; top.position.set(0, Y.y, zc); g.add(top);
   return (cpTrays[game] = g);

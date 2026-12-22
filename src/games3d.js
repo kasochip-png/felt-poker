@@ -251,7 +251,7 @@ function ngSix(L) {
   const base = new THREE.Mesh(new RoundedBoxGeometry(2.6, 0.5, 1.2, 4, 0.1), M.wood); base.position.y = 0.25; g.add(base);
   const plinth = new THREE.Mesh(new THREE.BoxGeometry(2.66, 0.04, 1.26), M.gold); plinth.position.y = 0.5; g.add(plinth);
   for (const sx of [-1, 1]) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, cy, 16), M.gold); leg.position.set(sx * 0.6, 0.5 + cy / 2 - 0.25, -0.25); leg.rotation.z = sx * 0.18; g.add(leg); }
-  const disc = new THREE.Group(); disc.position.set(0, cy, 0); g.add(disc);
+  const disc = new THREE.Group(); disc.position.set(0, cy, 0); disc.userData.dyn = true; g.add(disc);   // dyn: it turns, so it must not be baked into the static merge
   const stops = (GM && GM.SIX.STOPS) || Array(54).fill('1');
   const face = new THREE.Mesh(new THREE.CircleGeometry(R0, 108), new THREE.MeshStandardMaterial({ roughness: 0.35, map: canvasTex(1024, 1024, (c, w) => {
     const n = 54, cx = w / 2, r = w / 2;

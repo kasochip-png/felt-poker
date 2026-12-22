@@ -2095,7 +2095,7 @@ function build() {
   if (typeof TB !== 'undefined') { TB.on = false; TB.g = null; TB.tw = []; }
   picks = []; anim = []; RLW = null; rlFocusOn = false; FV = null; liveGroup = null; INST = new Map(); cardCache = new Map(); avMats.clear(); slotThemeCache.clear(); tableObjs = {}; me = null; meTag = null; wheelSpin = null; slotMats = null; dieMats = null; cardDS = null; pfx = [];
   // the big update: a brighter, cleaner, less orange look on the FELT 5 floor (Kason: "looks kinda warm/down/sad")
-  if (G5ON && T.grand && !T.bright5) Object.assign(T, { bright5: true, exp: 1.42, env: 0.9, hemi: [0xf4f7ff, 0x2c2e38, 1.45], key: [0xfff8f0, 2.2], pool: 0xfff3e2 });
+  if (G5ON && T.grand && !T.bright5) Object.assign(T, { bright5: true, exp: 1.0, env: 0.62, hemi: [0xf4f7ff, 0x2c2e38, 0.8], key: [0xfff8f0, 3.2], pool: 0xfff3e2 });
   scene = new THREE.Scene(); scene.background = new THREE.Color(T.bg); scene.fog = new THREE.Fog(T.fog[0], T.fog[1], T.fog[2]);
   if (!envTex) { pmrem = new THREE.PMREMGenerator(R); envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; }
   scene.environment = envTex; scene.environmentIntensity = T.env;
@@ -2735,7 +2735,8 @@ function mount(el, o) {
     R.domElement.style.touchAction = 'none'; R.domElement.className = 'c3d';
   }
   // sharp on a Retina laptop (with AA) at well under half the pixels of 2x; light mode starts at 1x
-  Q.dpr = Math.min(devicePixelRatio || 1, lite ? 1 : 1.25); Q.n = 0; Q.sum = 0; Q.warm = 0; Q.done = false; Q.undo = null; Q.step = 0; Q.bloom = true; R.setPixelRatio(Q.dpr);
+  Q.dpr = Math.min(devicePixelRatio || 1, lite ? 1 : 1.25); Q.n = 0; Q.sum = 0; Q.warm = 0; Q.done = false; Q.undo = null; Q.step = 0; Q.bloom = true; if (/[?&]hq=1/.test(location.search)) { Q.dpr = devicePixelRatio || 1; Q.done = true; }   // ?hq=1 keeps full quality (for taking pictures)
+  R.setPixelRatio(Q.dpr);
   GD = lite ? 0.5 : 1; LAMB = lite;
   mounted = el; el.appendChild(R.domElement);
   backdropOff(); camAnim = null; camHeld = false; walk = null; panX = panTarget = 0; shopFocus = false; if (roam) endRoam();
@@ -3321,7 +3322,9 @@ function carpet5(base, a, b) { return carpetPro5(base, a, b, (parseInt(base.slic
 // marble: the racetrack gets warm Crema, the 'light' stone is Calacatta
 function marble5(rep, light) { return marblePro5(light ? 'calacatta' : 'crema', 2); }
 // a flat floor piece; layers stack at clearly separate heights so nothing flickers
-function slab(x, z, w, d, material, y) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), material); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = !lite; add(m); return m; }
+function slab(x, z, w, d, material, y) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, d), material); m.rotation.x = -Math.PI / 2; m.position.set(x, y, z); m.receiveShadow = !lite;
+  material.polygonOffset = true; material.polygonOffsetFactor = -y * 100; material.polygonOffsetUnits = -y * 400;   // far away, 1 cm between two floor layers is less than the depth buffer can tell apart
+  add(m); return m; }
 const repMat = (tex, w, d, tile, opt) => surfMat5(tex, w, d, tile, opt);
 
 // ---------- the room ----------
@@ -3527,6 +3530,26 @@ function bar5(x, z) {
 let snow5 = null;
 // Christmas decor (garland, bulbs, snow, the little garden trees) comes down by itself after Boxing Day (Dec 27, midnight Central). ?xmas=1 / ?xmas=0 to preview.
 const XMAS5_ON = (() => { const q = /[?&]xmas=([01])/.exec(location.search); return q ? q[1] === '1' : Date.now() < Date.UTC(2026, 11, 27, 6); })();
+// the rest of the year a Money Tree stands where the Christmas tree was: a twisting bronze trunk, jade leaves and golden chips
+function moneyTree5() {
+  const g = new THREE.Group(), rnd = rng5(77), bark = new THREE.MeshStandardMaterial({ color: 0x8a5a2a, metalness: 0.55, roughness: 0.42 });
+  const limb = (pts, r0, r1) => { const c = new THREE.CatmullRomCurve3(pts), n = 18, geo = new THREE.TubeGeometry(c, n, 1, 10, false), p = geo.attributes.position, q = new THREE.Vector3();
+    for (let i = 0; i <= n; i++) { c.getPointAt(i / n, q); const r = r0 + (r1 - r0) * i / n; for (let j = 0; j <= 10; j++) { const k = i * 11 + j; p.setXYZ(k, q.x + (p.getX(k) - q.x) * r, q.y + (p.getY(k) - q.y) * r, q.z + (p.getZ(k) - q.z) * r); } }
+    geo.computeVertexNormals(); g.add(shadowy(new THREE.Mesh(geo, bark))); };
+  const V = (x, y, z) => new THREE.Vector3(x, y, z), puffs = [[0, 11.2, 0, 2.5]];
+  for (let k = 0; k < 3; k++) { const a = k * 2.094; limb([V(Math.cos(a) * 0.75, 0.4, Math.sin(a) * 0.75), V(Math.cos(a + 1.4) * 0.42, 2.6, Math.sin(a + 1.4) * 0.42), V(Math.cos(a + 2.8) * 0.4, 5, Math.sin(a + 2.8) * 0.4), V(Math.cos(a + 4) * 0.35, 8, Math.sin(a + 4) * 0.35), V(0, 10.4, 0)], 0.42, 0.16); }
+  for (let k = 0; k < 9; k++) { const a = k * 2.4, h = 5.2 + (k % 3) * 1.7, r = 3.5 - (k % 3) * 0.6; limb([V(0, h - 1.6, 0), V(Math.cos(a) * r * 0.45, h - 0.6, Math.sin(a) * r * 0.45), V(Math.cos(a) * r, h + 0.7, Math.sin(a) * r)], 0.2, 0.07); puffs.push([Math.cos(a) * r, h + 1.0, Math.sin(a) * r, 1.65]); }
+  // leaves and chips sit on the skin of each cluster
+  const nL = lite ? 700 : 2600, nC = lite ? 120 : 300, leafG = new THREE.CircleGeometry(0.2, 7); leafG.scale(0.62, 1.25, 1);
+  const leaf = new THREE.InstancedMesh(leafG, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.45, metalness: 0.1, side: THREE.DoubleSide }), nL);
+  const coin = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.2, 0.2, 0.05, 20), new THREE.MeshStandardMaterial({ color: 0xffd25a, metalness: 1, roughness: 0.2, emissive: 0x7a4a00, emissiveIntensity: 0.55 }), nC);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), one = new THREE.Vector3(), c = new THREE.Color(), e = new THREE.Euler();
+  const put = (im, i, push) => { const P = puffs[Math.floor(rnd() * puffs.length)], a = rnd() * 6.283, u = rnd() * 2 - 1, s = Math.sqrt(1 - u * u), r = P[3] * (0.72 + rnd() * 0.3 + push); e.set(rnd() * 3, rnd() * 6.28, rnd() * 3); q.setFromEuler(e); one.setScalar(0.8 + rnd() * 0.6); m.compose(V(P[0] + Math.cos(a) * s * r, P[1] + u * r * 0.72, P[2] + Math.sin(a) * s * r), q, one); im.setMatrixAt(i, m); };
+  for (let i = 0; i < nL; i++) { put(leaf, i, 0); leaf.setColorAt(i, c.setHSL(0.36 + rnd() * 0.07, 0.62, 0.2 + rnd() * 0.24)); }
+  for (let i = 0; i < nC; i++) put(coin, i, 0.06);
+  for (const im of [leaf, coin]) { im.frustumCulled = false; im.castShadow = !lite; g.add(im); }
+  return g;
+}
 function conservatory5() {
   const { brass } = mat5(), CH = ceilH();
   // skylight: a night sky through glass panes, held by brass ribs
@@ -3544,16 +3567,16 @@ function conservatory5() {
   const bedRim = new THREE.Mesh(new THREE.TorusGeometry(4.3, 0.08, 8, 72), brass); bedRim.rotation.x = Math.PI / 2; bedRim.position.y = 0.5; g.add(bedRim);
   const snowM = new THREE.MeshStandardMaterial({ color: 0xf4f7fb, roughness: 0.9 });
   const sn = new THREE.Mesh(new THREE.CircleGeometry(4.15, 64), snowM); sn.rotation.x = -Math.PI / 2; sn.position.y = 0.51; g.add(sn);
-  const fir = firTree(); fir.scale.setScalar(1.75); fir.position.y = 0.5; g.add(fir);
+  if (XMAS5_ON) { const fir = firTree(); fir.scale.setScalar(1.75); fir.position.y = 0.5; g.add(fir); } else { sn.material = new THREE.MeshStandardMaterial({ color: 0x2f6e45, roughness: 0.95 }); g.add(moneyTree5()); }
   // the presents: big, spread in an arc in front of the tree (facing the racetrack); you click them right here
   giftObjs = [];
   for (let i = 0; i < 9; i++) {
     const a = -0.95 + i * (1.9 / 8), r = i % 2 ? 5.6 : 4.9;
     const box = giftModel(i, 1.05); box.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); box.rotation.y = -a + ((i * 53) % 7 - 3) * 0.1;
-    box.userData.i = i; box.userData.kind = 'gift'; g.add(shadowy(box)); giftObjs.push(box);
+    box.userData.i = i; box.userData.kind = 'gift'; if (!XMAS5_ON) continue; g.add(shadowy(box)); giftObjs.push(box);
   }
-  g.userData = { kind: 'gifts', label: 'HOLIDAY GIFTS' }; picks.push(g);
-  xtags.push(nameTag(scene, 'HOLIDAY GIFTS', TREE5.x, 14.8, TREE5.z, '#e9c98a', 'Open one a day'));
+  if (XMAS5_ON) { g.userData = { kind: 'gifts', label: 'HOLIDAY GIFTS' }; picks.push(g); }
+  if (XMAS5_ON) xtags.push(nameTag(scene, 'HOLIDAY GIFTS', TREE5.x, 14.8, TREE5.z, '#e9c98a', 'Open one a day'));
   solids.push({ x: TREE5.x, z: TREE5.z, r: 4.6 });
   // flower beds and hedges around the edge, lanterns and benches
   const leaf = new THREE.MeshStandardMaterial({ color: 0x2f6e45, roughness: 0.8 }), pot = new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.35, metalness: 0.3 });
@@ -3804,6 +3827,7 @@ function build5() {
   if (!lite) for (const [x, z, ang, pw] of [[-12.2, -4.5, 0.6, 700], [12.2, -4.5, 0.6, 700], [-30.2, -14, 0.75, 900], [30.5, -14, 0.75, 700], [0, 11, 0.45, 700], [0, -21.2, 0.6, 500], [SHOP_X, 15.5, 0.4, 260], [40, 16, 0.45, 260]]) {
     const sp = new THREE.SpotLight(T.pool, pw * 0.55, 0, ang, 0.6, 2); sp.position.set(x, ceilH() - 0.4, z + 1.5); sp.target.position.set(x, 0, z); scene.add(sp, sp.target);
   }
+  adTVs5();   // the big screens that can show ads (src/adtv5.js)
   gfxPost5();   // graphics pass: coffered ceiling, light shafts
 }
 function setBounds5(on) {
@@ -5496,13 +5520,13 @@ function cpDef(game) {
   }
   if (game === 'six') return {   // the Money Wheel: chips go on the seven symbols printed on its counter, the camera keeps the whole wheel in view
     cells: ['1', '2', '5', '10', '20', 'felt', 'star'].map((key, i) => { const X = v => (v / 768 - 0.5) * 2.4, x0 = X(8 + i * 108), x1 = X(108 + i * 108); return { key, x0, x1, z0: 0.62, z1: 1.08, cx: (x0 + x1) / 2, cz: 0.85 }; }),
-    y: 0.992, cap: 5, dealer: [0, 1.0, 0.45], cam: [[0, 3.05, 4.7], [0, 2.1, 0.2]], tray: { w: 2.4, z0: 1.1, z1: 1.46, y: 0.99 },
+    y: 0.992, cap: 2, dealer: [0, 1.0, 0.45], cam: [[0, 3.05, 4.7], [0, 2.1, 0.2]], tray: { w: 2.4, z0: 1.1, z1: 1.46, y: 0.99 },
     home: { y: 0.992, at: (i, n) => ({ x: (i - (n - 1) / 2) * 0.3, z: 1.28 }) } };
-  if (CP_MACH[game]) {   // arcade cabinets and video poker: a chip tray slides out over the button deck
-    const S = CP_MACH[game], n = S.length, w = n > 1 ? 0.2 : 0.26;
-    return { cells: S.map(([key], i) => { const cx = (i - (n - 1) / 2) * 0.45; return { key, x0: cx - w, x1: cx + w, z0: 0.6, z1: 0.86, cx, cz: 0.73 }; }),
-      y: 1.302, cap: 5, dealer: [0, 1.36, 0.4], cam: [[0, 2.55, 2.45], [0, 1.6, 0.35]], tray: { w: 1.46, z0: 0.54, z1: 1.16, y: 1.3, spots: S },
-      home: { y: 1.302, at: (i, k) => ({ x: (i - (k - 1) / 2) * 0.228, z: 1.02 }) } };
+  if (CP_MACH[game]) {   // arcade cabinets and video poker: a chip tray slides out over the button deck, your chips either side of the BET box
+    const S = CP_MACH[game], many = S.length > 1, side = [[-0.6, 1.02], [-0.36, 1.02], [0.36, 1.02], [0.6, 1.02], [-0.48, 0.74], [0.48, 0.74]];
+    return { cells: S.map(([key], i) => { const cx = (i - (S.length - 1) / 2) * 0.46, w = many ? 0.2 : 0.21; return { key, x0: cx - w, x1: cx + w, z0: 0.6, z1: many ? 0.88 : 1.1, cx, cz: many ? 0.74 : 0.85 }; }),
+      y: 1.302, cap: many ? 2 : 4, dealer: [0, 1.36, 0.4], cam: [[0, 2.75, 2.45], [0, 1.6, 0.35]], tray: { w: 1.5, z0: 0.54, z1: 1.16, y: 1.3, spots: S },
+      home: { y: 1.302, at: (i, k) => many ? { x: (i - (k - 1) / 2) * 0.228, z: 1.03 } : { x: side[i % 6][0], z: side[i % 6][1] } } };
   }
   return null;
 }
@@ -5522,7 +5546,7 @@ function cpTray(game, D) {
     if (Y.spots) D.cells.forEach((q, i) => { const s = Y.spots[i], x0 = (q.x0 + Y.w / 2) * PX, y0 = (q.z0 - Y.z0) * PX, cw = (q.x1 - q.x0) * PX, ch = (q.z1 - q.z0) * PX, mx = x0 + cw / 2;
       c.fillStyle = s[3] || '#0b3a2d'; c.fillRect(x0, y0, cw, ch); c.strokeStyle = '#e9bd55'; c.lineWidth = 4; c.strokeRect(x0, y0, cw, ch); c.fillStyle = '#ffe7b0';
       if (s[2]) { c.font = '800 30px Inter, Arial'; c.fillText(s[1], mx, y0 + ch * 0.17, cw - 16); c.font = '900 44px Inter, Arial'; c.fillText(s[2], mx, y0 + ch * 0.83, cw - 16); }
-      else { c.font = '700 60px Cinzel, Georgia'; c.fillText(s[1], x0 + 72, y0 + ch / 2); c.fillText(s[1], x0 + cw - 72, y0 + ch / 2); } });
+      else { c.font = '700 62px Cinzel, Georgia'; c.fillText(s[1], mx, y0 + ch * 0.15); c.fillText(s[1], mx, y0 + ch * 0.87); } });
   });
   const top = new THREE.Mesh(new THREE.PlaneGeometry(Y.w, d), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92 })); top.rotation.x = -Math.PI / 2; top.position.set(0, Y.y, zc); g.add(top);
   return (cpTrays[game] = g);
@@ -5606,7 +5630,7 @@ let XM5 = null;
 // keep flakes out of a 3 m column around the camera: a flake right in front of the lens draws as a big grey blob
 const xmas5Out = x => Math.abs(x) < 3 ? x + Math.sign(x || 1) * 3 : x;
 function xmas5Ensure() {
-  if (!G5ON || !scene) return null;
+  if (!G5ON || !scene || !XMAS5_ON) return null;   // no snow or sleigh once the decor is down
   if (XM5 && XM5.scene === scene) return XM5;
   XM5 = { scene, g: new THREE.Group(), gifts: [], sleigh: null, fly: null, snow: null, last: 0 };
   add(XM5.g);
@@ -5714,6 +5738,140 @@ function presentTaken5(k, how) {
   if (how === 'retry') { e.busy = false; return; }
   X.gifts.splice(X.gifts.indexOf(e), 1); const o = e.o, t0 = performance.now(), y0 = o.position.y;
   anim.push(function pop(t) { const q = (t - t0) / 700; if (q >= 1 || !o.parent) { X.g.remove(o); anim.splice(anim.indexOf(pop), 1); return; } o.position.y = y0 + q * 1.6; o.scale.setScalar(1 + q * 0.8); o.rotation.y += 0.3; needs = true; });
+}
+/* =====================================================================================================
+   FELT TV: the big screens around the casino that can show ads.
+   What plays comes from public/ads.json (a plain file, no server needed), so an ad goes up by adding a line:
+     { "id": "acme-jan", "name": "Acme", "img": "/ads/acme.jpg", "secs": 12 }        a picture (16:9, 1280x720 or bigger)
+     { "id": "acme-vid", "name": "Acme", "video": "/ads/acme.mp4", "secs": 20 }      a video, always muted
+     { "id": "sample", "draw": "fizz", "secs": 14 }                                  one of the built-in animated spots below
+   Every paid spot carries a small "AD" mark. The screens share two channels (A and B), so a wall of TVs costs two textures.
+   Add or move a screen in ADTV5 (x, y, z = centre of the screen, ry = the way it faces, w = width in metres; height is 9/16 of it).
+   ===================================================================================================== */
+const ADTV5 = [
+  // hung over the main floor either side of the Grand Wheel, double-sided
+  { x: -12.5, y: 9.3, z: 14, ry: 0.22, w: 8.4, ch: 0, hang: 1 }, { x: 12.5, y: 9.3, z: 14, ry: -0.22, w: 8.4, ch: 1, hang: 1 },
+  // the video wall on the back of the bank, facing the casino floor
+  { x: 0, y: 5.25, z: 48.62, ry: Math.PI, w: 15.6, ch: 0, wall: 1 },
+  // the promenade: two on the Exchange wall, two on the Sportsbook wall
+  { x: -23.62, y: 5.0, z: 72.6, ry: Math.PI / 2, w: 7.4, ch: 1 }, { x: -23.62, y: 5.0, z: 53.6, ry: Math.PI / 2, w: 7.4, ch: 0 },
+  { x: 22.78, y: 5.2, z: 74.2, ry: -Math.PI / 2, w: 7.4, ch: 0 }, { x: 22.78, y: 5.2, z: 54.0, ry: -Math.PI / 2, w: 7.4, ch: 1 }
+];
+const ADW = 1280, ADH = 720;
+let ADTV = null, adList5 = null;
+const AD_HOUSE = [{ id: 'sample-fizz', name: 'Glimmerfizz (sample)', draw: 'fizz', secs: 14 }, { id: 'house-felt', name: 'FELT', draw: 'felt', secs: 8, house: 1 }, { id: 'house-space', name: 'Your ad here', draw: 'space', secs: 8, house: 1 }];
+
+// ---------- built-in spots ----------
+const adFont = (g, wt, px, fam) => { g.font = wt + ' ' + px + 'px ' + (fam || 'Inter, Arial, sans-serif'); };
+function adFit(g, txt, wt, px, max, fam) { adFont(g, wt, px, fam); while (g.measureText(txt).width > max && px > 12) { px -= 4; adFont(g, wt, px, fam); } return px; }
+// the sample ad: a sparkling drink that doesn't exist, drawn with moving bubbles, light rays and a cold can
+let adCan = null;
+function adCanPic() {
+  if (adCan) return adCan;
+  const c = document.createElement('canvas'), W = c.width = 420, H = c.height = 760, g = c.getContext('2d'), x0 = 60, x1 = 360, R = 34;
+  const body = () => { g.beginPath(); g.moveTo(x0 + 26, 64); g.lineTo(x1 - 26, 64); g.quadraticCurveTo(x1, 96, x1, 134); g.lineTo(x1, 640); g.quadraticCurveTo(x1, 684, x1 - 30, 706); g.lineTo(x0 + 30, 706); g.quadraticCurveTo(x0, 684, x0, 640); g.lineTo(x0, 134); g.quadraticCurveTo(x0, 96, x0 + 26, 64); g.closePath(); };
+  body(); g.save(); g.clip();
+  const f = g.createLinearGradient(0, 60, 0, 710); f.addColorStop(0, '#ffb23e'); f.addColorStop(0.45, '#ff3f7f'); f.addColorStop(1, '#7a1fd0'); g.fillStyle = f; g.fillRect(0, 0, W, H);
+  // sliced citrus wheels and swooshes on the label
+  const slice = (x, y, r, a) => { g.save(); g.translate(x, y); g.rotate(a); g.fillStyle = '#ffd95a'; g.beginPath(); g.arc(0, 0, r, 0, 7); g.fill(); g.fillStyle = '#fff3c4'; g.beginPath(); g.arc(0, 0, r * 0.88, 0, 7); g.fill(); g.fillStyle = '#ff9f1c'; for (let i = 0; i < 8; i++) { g.save(); g.rotate(i * Math.PI / 4); g.beginPath(); g.moveTo(r * 0.08, 0); g.arc(0, 0, r * 0.8, 0.07, Math.PI / 4 - 0.07); g.closePath(); g.fill(); g.restore(); } g.restore(); };
+  slice(330, 560, 112, 0.3); slice(86, 236, 78, 0.9);
+  g.strokeStyle = 'rgba(255,255,255,.85)'; g.lineWidth = 14; g.lineCap = 'round'; g.beginPath(); g.moveTo(40, 520); g.bezierCurveTo(150, 420, 270, 480, 390, 330); g.stroke();
+  g.save(); g.translate(210, 408); g.rotate(-0.16); g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+  adFit(g, 'Glimmer', 'italic 900', 88, 270, 'Georgia, serif'); g.lineWidth = 16; g.strokeStyle = '#5a0f8a'; g.strokeText('Glimmer', 0, -36); g.fillStyle = '#fff'; g.fillText('Glimmer', 0, -36);
+  adFont(g, '900', 104); g.lineWidth = 18; g.strokeText('FIZZ', 0, 54); g.fillStyle = '#ffe14a'; g.fillText('FIZZ', 0, 54); g.restore();
+  g.fillStyle = '#fff'; adFont(g, '800', 21); g.textAlign = 'center'; g.fillText('CITRUS  SUNSET', 210, 628); adFont(g, '600', 15); g.fillText('SPARKLING  ·  ZERO SUGAR', 210, 656);
+  // round shading: dark edges, a hot strip and a soft one
+  const sh = g.createLinearGradient(x0, 0, x1, 0); [[0, 'rgba(20,0,40,.62)'], [0.12, 'rgba(20,0,40,.1)'], [0.2, 'rgba(255,255,255,.55)'], [0.27, 'rgba(255,255,255,.12)'], [0.5, 'rgba(255,255,255,0)'], [0.78, 'rgba(20,0,40,.16)'], [0.88, 'rgba(255,255,255,.16)'], [1, 'rgba(20,0,40,.7)']].forEach(s => sh.addColorStop(s[0], s[1])); g.fillStyle = sh; g.fillRect(0, 0, W, H);
+  // cold drops
+  for (let i = 0; i < 190; i++) { const x = x0 + Math.random() * (x1 - x0), y = 110 + Math.random() * 580, r = 1.5 + Math.random() ** 3 * 8; g.fillStyle = 'rgba(255,255,255,.2)'; g.beginPath(); g.ellipse(x, y, r, r * 1.2, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(40,0,60,.28)'; g.beginPath(); g.ellipse(x + r * .2, y + r * .4, r * .7, r * .7, 0, 0, 7); g.fill(); g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(x - r * .3, y - r * .45, r * .3, 0, 7); g.fill(); }
+  g.restore();
+  // the lid, tab and base
+  const lid = g.createLinearGradient(x0, 0, x1, 0); [[0, '#7d828c'], [0.2, '#f7f9fc'], [0.5, '#aeb4be'], [0.8, '#eef1f5'], [1, '#6d727c']].forEach(s => lid.addColorStop(s[0], s[1]));
+  g.fillStyle = lid; g.beginPath(); g.ellipse(210, 62, 126, 20, 0, 0, 7); g.fill(); g.strokeStyle = '#5d626b'; g.lineWidth = 3; g.stroke(); g.fillStyle = '#8b919b'; g.beginPath(); g.ellipse(210, 60, 108, 14, 0, 0, 7); g.fill(); g.fillStyle = '#e8ebf0'; g.beginPath(); g.ellipse(218, 56, 36, 7, 0, 0, 7); g.fill();
+  g.fillStyle = lid; g.beginPath(); g.ellipse(210, 708, 120, 13, 0, 0, Math.PI); g.fill(); void R;
+  return (adCan = c);
+}
+const AD_BUB = Array.from({ length: 70 }, (_, i) => ({ x: (i * 0.618) % 1, s: 0.3 + ((i * 0.37) % 1) * 0.9, r: 3 + ((i * 0.71) % 1) ** 2 * 20, o: (i * 0.193) % 1 }));
+const AD_DRAW = {
+  fizz(g, t) {
+    const W = ADW, H = ADH, bg = g.createLinearGradient(0, 0, W, H); bg.addColorStop(0, '#ff9a2b'); bg.addColorStop(0.45, '#ff3d78'); bg.addColorStop(1, '#5a18c9'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    // light rays turning behind the can
+    g.save(); g.translate(930, 370); g.rotate(t * 0.00012); for (let i = 0; i < 18; i++) { g.rotate(Math.PI / 9); g.fillStyle = i % 2 ? 'rgba(255,255,255,.10)' : 'rgba(255,226,120,.13)'; g.beginPath(); g.moveTo(0, 0); g.lineTo(1100, -95); g.lineTo(1100, 95); g.fill(); } g.restore();
+    const gl = g.createRadialGradient(930, 370, 30, 930, 370, 430); gl.addColorStop(0, 'rgba(255,244,190,.9)'); gl.addColorStop(0.5, 'rgba(255,190,110,.35)'); gl.addColorStop(1, 'rgba(255,120,120,0)'); g.fillStyle = gl; g.fillRect(400, 0, W - 400, H);
+    for (const b of AD_BUB) { const u = (t * 0.00007 * b.s + b.o) % 1, x = b.x * W + Math.sin(t * 0.001 * b.s + b.o * 9) * 18, y = H + 30 - u * (H + 60); g.fillStyle = 'rgba(255,255,255,.16)'; g.beginPath(); g.arc(x, y, b.r, 0, 7); g.fill(); g.strokeStyle = 'rgba(255,255,255,.55)'; g.lineWidth = 1.6; g.stroke(); g.fillStyle = 'rgba(255,255,255,.9)'; g.beginPath(); g.arc(x - b.r * .35, y - b.r * .35, b.r * .2, 0, 7); g.fill(); }
+    // the can, bobbing
+    const c = adCanPic(); g.save(); g.translate(930, 372 + Math.sin(t * 0.0013) * 9); g.rotate(0.13 + Math.sin(t * 0.0009) * 0.025); g.shadowColor = 'rgba(40,0,60,.55)'; g.shadowBlur = 40; g.shadowOffsetX = 18; g.shadowOffsetY = 26; g.drawImage(c, -195, -352, 390, 705); g.restore();
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.shadowColor = 'rgba(60,0,80,.45)'; g.shadowBlur = 18; g.shadowOffsetY = 5;
+    g.fillStyle = '#fff'; adFit(g, 'Sip the', 'italic 700', 86, 560, 'Georgia, serif'); g.fillText('Sip the', 74, 226);
+    g.fillStyle = '#ffe75c'; adFit(g, 'SUNSET', '900', 176, 610); g.fillText('SUNSET', 66, 382);
+    g.shadowBlur = 0; g.shadowOffsetY = 0; g.fillStyle = '#fff'; adFont(g, '700', 35); g.fillText('New citrus sparkle. Zero sugar.', 74, 450);
+    g.fillStyle = '#fff'; g.beginPath(); if (g.roundRect) g.roundRect(74, 500, 330, 76, 38); else g.rect(74, 500, 330, 76); g.fill(); g.fillStyle = '#c4205e'; adFont(g, '900', 34); g.textAlign = 'center'; g.fillText('GLIMMERFIZZ', 239, 550);
+  },
+  felt(g, t) {
+    const W = ADW, H = ADH, bg = g.createRadialGradient(W / 2, H * 0.42, 60, W / 2, H / 2, 820); bg.addColorStop(0, '#1d6b50'); bg.addColorStop(1, '#041a13'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+    g.globalAlpha = 0.09; g.fillStyle = '#ffe2a0'; g.textAlign = 'center'; g.textBaseline = 'middle'; adFont(g, '400', 150); for (let i = 0; i < 24; i++) g.fillText('♠♥♣♦'[i % 4], ((i * 223 + t * 0.012) % (W + 200)) - 100, 80 + (i % 4) * 190); g.globalAlpha = 1;
+    g.strokeStyle = '#e9bd55'; g.lineWidth = 6; g.strokeRect(28, 28, W - 56, H - 56); g.lineWidth = 2; g.strokeRect(42, 42, W - 84, H - 84);
+    const gg = g.createLinearGradient(0, 220, 0, 430); gg.addColorStop(0, '#fff3c8'); gg.addColorStop(0.5, '#eec15a'); gg.addColorStop(1, '#a86f1c'); g.fillStyle = gg; g.shadowColor = 'rgba(255,200,90,.6)'; g.shadowBlur = 40; adFont(g, '700', 250, 'Cinzel, Georgia, serif'); g.fillText('FELT', W / 2, 320); g.shadowBlur = 0;
+    g.fillStyle = '#f5ecd6'; adFont(g, '600', 48, 'Georgia, serif'); g.fillText('The free casino. Bring your friends.', W / 2, 500); g.fillStyle = '#e9bd55'; adFont(g, '800', 28); g.fillText('FREE CHIPS   ·   NOTHING TO BUY   ·   JUST FOR FUN', W / 2, 580);
+  },
+  space(g, t) {
+    const W = ADW, H = ADH; g.fillStyle = '#0a0d16'; g.fillRect(0, 0, W, H);
+    const u = (t * 0.00025) % 1; for (let i = 0; i < 9; i++) { const k = (i / 9 + u) % 1; g.strokeStyle = 'hsla(' + (200 + k * 130) + ',90%,65%,' + (0.5 * (1 - k)) + ')'; g.lineWidth = 5; const w = 260 + k * 1200, h = w * 9 / 16; g.strokeRect(W / 2 - w / 2, H / 2 - h / 2, w, h); }
+    const v = g.createRadialGradient(W / 2, H / 2, 80, W / 2, H / 2, 560); v.addColorStop(0, 'rgba(10,13,22,.96)'); v.addColorStop(1, 'rgba(10,13,22,0)'); g.fillStyle = v; g.fillRect(0, 0, W, H);
+    g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#fff'; g.shadowColor = '#5fd0ff'; g.shadowBlur = 34; adFont(g, '900', 150); g.fillText('YOUR AD HERE', W / 2, 330, W - 120); g.shadowBlur = 0; g.fillStyle = '#9fdcff'; adFont(g, '700', 42); g.fillText('On every big screen in the casino', W / 2, 460);
+  }
+};
+// ---------- the two channels ----------
+function adPlay(c, now) {   // which spot a channel shows right now (clock based, so everyone sees the same one)
+  const L = ADTV.list, tot = L.reduce((a, x) => a + (x.secs || 10), 0); let u = (Date.now() / 1000 + c.i * tot * 0.5) % tot, k = 0;
+  while (u >= (L[k].secs || 10)) { u -= L[k].secs || 10; k++; }
+  void now; return { ad: L[k], at: u };
+}
+function adDraw5(c, t) {
+  const P = ADTV.force ? { ad: ADTV.force, at: 5 } : adPlay(c, t), ad = P.ad, g = c.g; if (!ad) return;
+  const moving = ad.draw || ad.video, fresh = c.cur !== ad.id; if (!moving && !fresh && !c.dirty) return; c.cur = ad.id; c.dirty = false;
+  g.save(); g.setTransform(c.cv.width / ADW, 0, 0, c.cv.height / ADH, 0, 0); g.globalAlpha = 1;
+  if (ad.draw && AD_DRAW[ad.draw]) AD_DRAW[ad.draw](g, t);
+  else {
+    g.fillStyle = '#000'; g.fillRect(0, 0, ADW, ADH); let m = ad._m;
+    if (!m && ad.img) { m = ad._m = new Image(); m.crossOrigin = 'anonymous'; m.onload = () => { m._ok = 1; ADTV && ADTV.chs.forEach(q => { q.dirty = true; }); }; m.onerror = () => { ad._bad = 1; }; m.src = ad.img; }
+    if (!m && ad.video) { m = ad._m = document.createElement('video'); m.crossOrigin = 'anonymous'; m.muted = true; m.loop = true; m.playsInline = true; m.oncanplay = () => { m._ok = 1; }; m.onerror = () => { ad._bad = 1; }; m.src = ad.video; }
+    if (ad._bad) AD_DRAW.felt(g, t);
+    else if (m && m._ok) { if (ad.video && m.paused) m.play().catch(() => {}); const w = m.videoWidth || m.naturalWidth || ADW, h = m.videoHeight || m.naturalHeight || ADH, k = Math.max(ADW / w, ADH / h); g.drawImage(m, (ADW - w * k) / 2, (ADH - h * k) / 2, w * k, h * k); }
+  }
+  g.setTransform(c.cv.width / ADW, 0, 0, c.cv.height / ADH, 0, 0); g.shadowBlur = 0; g.shadowOffsetX = g.shadowOffsetY = 0;
+  if (!ad.house) { g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(ADW - 74, ADH - 44, 58, 28); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; adFont(g, '800', 18); g.fillText('AD', ADW - 45, ADH - 29); }
+  g.restore(); c.tex.needsUpdate = true; needs = true;
+}
+// ---------- the screens ----------
+function adTVs5() {
+  try {
+    const CH = ceilH(), { brass } = mat5(), black = new THREE.MeshStandardMaterial({ color: 0x0b0c10, roughness: 0.35, metalness: 0.6 }), edge = new THREE.MeshBasicMaterial({ color: 0xffd58a, toneMapped: false });
+    ADTV = { list: adList5 || AD_HOUSE, chs: [], force: ADTV && ADTV.force, spots: ADTV5 };
+    for (let i = 0; i < 2; i++) { const cv = document.createElement('canvas'), k = lite ? 0.5 : 1; cv.width = ADW * k; cv.height = ADH * k; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = lite ? 2 : 8;
+      ADTV.chs.push({ i, cv, g: cv.getContext('2d'), tex, mat: new THREE.MeshBasicMaterial({ map: tex, color: 0xe8e8e8, toneMapped: false }), last: -1e9 }); }
+    const halo = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0.4, toneMapped: false, map: canvasTex(128, 128, (g, w, h) => { const q = g.createRadialGradient(64, 64, 26, 64, 64, 64); q.addColorStop(0, 'rgba(255,205,150,1)'); q.addColorStop(1, 'rgba(255,205,150,0)'); g.clearRect(0, 0, w, h); g.fillStyle = q; g.fillRect(0, 0, w, h); }) });
+    for (const S of ADTV5) {
+      const w = S.w, h = w * 9 / 16, g = new THREE.Group(); g.position.set(S.x, S.y, S.z); g.rotation.y = S.ry; add(g);
+      const dp = S.hang ? 0.5 : 0.24, body = new THREE.Mesh(new RoundedBoxGeometry(w + 0.36, h + 0.36, dp, 3, 0.08), black); g.add(shadowy(body));
+      const faces = S.hang ? [1, -1] : [1];
+      for (const f of faces) {
+        const sc = new THREE.Mesh(new THREE.PlaneGeometry(w, h), ADTV.chs[f > 0 ? S.ch : 1 - S.ch].mat); sc.position.z = f * (dp / 2 + 0.012); if (f < 0) sc.rotation.y = Math.PI; sc.userData.dyn = true; g.add(sc);
+        for (const [sx, sy, x, y] of [[w + 0.12, 0.035, 0, h / 2 + 0.05], [w + 0.12, 0.035, 0, -h / 2 - 0.05], [0.035, h + 0.12, w / 2 + 0.05, 0], [0.035, h + 0.12, -w / 2 - 0.05, 0]]) { const e = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, 0.03), edge); e.position.set(x, y, f * (dp / 2 + 0.01)); g.add(e); }
+      }
+      if (S.hang) { const len = CH - S.y - h / 2; for (const sx of [-1, 1]) { const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, len, 10), brass); rod.position.set(sx * w * 0.34, h / 2 + len / 2, 0); g.add(rod); } }
+      else { const hl = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.35, h * 1.55), halo); hl.position.z = -dp / 2 + 0.03; hl.userData.dyn = true; g.add(hl); }
+      mergeStatic(g);
+    }
+    ADTV.chs.forEach(c => adDraw5(c, 6000));
+    const wp = new THREE.Vector3(); anim.push(t => {
+      // redraw only the channels somebody can see, at TV speed
+      if (!ADTV) return; const rate = lite ? 1000 : 1000 / 15;
+      for (const c of ADTV.chs) { if (t - c.last < rate) continue; let near = false;
+        for (const S of ADTV5) { if (!S.hang && S.ch !== c.i) continue; wp.set(S.x, S.y, S.z).sub(cam.position); if (wp.length() < 62 && wp.dot(cam.getWorldDirection(new THREE.Vector3())) > -4) { near = true; break; } }
+        if (near) { c.last = t; adDraw5(c, t); } } });
+    if (!adList5) { adList5 = AD_HOUSE; fetch('/ads.json').then(r => r.ok ? r.json() : null).then(L => { L = (L && L.ads || []).filter(a => a && a.id && (a.img || a.video || AD_DRAW[a.draw])); if (L.length) { adList5 = L; if (ADTV) ADTV.list = L; } }).catch(() => {}); }
+  } catch (e) { console.warn('adTVs5', e); }
 }
 
 /* =====================================================================================================
@@ -6374,7 +6532,7 @@ function ngSix(L) {
   const base = new THREE.Mesh(new RoundedBoxGeometry(2.6, 0.5, 1.2, 4, 0.1), M.wood); base.position.y = 0.25; g.add(base);
   const plinth = new THREE.Mesh(new THREE.BoxGeometry(2.66, 0.04, 1.26), M.gold); plinth.position.y = 0.5; g.add(plinth);
   for (const sx of [-1, 1]) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, cy, 16), M.gold); leg.position.set(sx * 0.6, 0.5 + cy / 2 - 0.25, -0.25); leg.rotation.z = sx * 0.18; g.add(leg); }
-  const disc = new THREE.Group(); disc.position.set(0, cy, 0); g.add(disc);
+  const disc = new THREE.Group(); disc.position.set(0, cy, 0); disc.userData.dyn = true; g.add(disc);   // dyn: it turns, so it must not be baked into the static merge
   const stops = (GM && GM.SIX.STOPS) || Array(54).fill('1');
   const face = new THREE.Mesh(new THREE.CircleGeometry(R0, 108), new THREE.MeshStandardMaterial({ roughness: 0.35, map: canvasTex(1024, 1024, (c, w) => {
     const n = 54, cx = w / 2, r = w / 2;
@@ -9258,7 +9416,7 @@ window.FELT_CASINO = { coinShower, santa: santa5, presentTaken: presentTaken5, g
     const d = goStand(o); meY = d.y; d.y = 0; mePos.copy(d); me.position.set(d.x, meY, d.z); unstick();
     const w = new THREE.Vector3(); o.getWorldPosition(w); roamYaw = Math.atan2(-(w.x - mePos.x), -(w.z - mePos.z)); walk = null; shadowDirty = 2; needs = true; return true;
   },
-  rlFocus, rlSpin: rlSpin3D, chips: tbApi, bjChips: bjChips3D, pkChips: pokerChips3D, pkCards, get pkCardsN() { return PKC.map.size; }, ibChips: ibChips3D, cpFocus: typeof cpFocus === 'function' ? cpFocus : null, cpChips: typeof cpChips3D === 'function' ? cpChips3D : null, get sixAngle() { return typeof SIX3 !== 'undefined' && SIX3 ? SIX3.disc.rotation.z : 0; }, sixSpin: (stop, ms) => typeof SIX3 !== 'undefined' && SIX3 ? SIX3.spin(stop, ms) : false, slotFocus, slotSpin: slotSpin3D, slotWin: slotWin3D, slotTheme: slotThemeOf, get slotUds() { return picks.filter(p => p.userData.slot3d && p.userData.game === 'slots').map(p => p.userData); }, get slotOn() { return !!SLF; }, leverScreen() { if (!SLF) return null; const p = SLF.g.userData.slot3d.lever(SLF.i).localToWorld(new THREE.Vector3(0, 0.5, 0)).project(cam), r = R.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; }, crFocus, crChips: crChips3D, get inBoard() { return !!bd && !!bd.table; }, rlBall() { if (!RLW || RLW.spin || RLW.rest.track) return null; const k = ((Math.round(RLW.rest.psi / RLW.step) % 37) + 37) % 37; return RLW_ORDER[k]; }, get rlUd() { const o = picks.find(q => q.userData.game === 'roulette'); return o ? o.userData : null; }, get rlReady() { return !!RLW && G5ON; },
+  rlFocus, rlSpin: rlSpin3D, chips: tbApi, bjChips: bjChips3D, pkChips: pokerChips3D, pkCards, get pkCardsN() { return PKC.map.size; }, ibChips: ibChips3D, cpFocus: typeof cpFocus === 'function' ? cpFocus : null, cpChips: typeof cpChips3D === 'function' ? cpChips3D : null, get adtv() { return typeof ADTV !== 'undefined' ? ADTV : null; }, get sixAngle() { return typeof SIX3 !== 'undefined' && SIX3 ? SIX3.disc.rotation.z : 0; }, sixSpin: (stop, ms) => typeof SIX3 !== 'undefined' && SIX3 ? SIX3.spin(stop, ms) : false, slotFocus, slotSpin: slotSpin3D, slotWin: slotWin3D, slotTheme: slotThemeOf, get slotUds() { return picks.filter(p => p.userData.slot3d && p.userData.game === 'slots').map(p => p.userData); }, get slotOn() { return !!SLF; }, leverScreen() { if (!SLF) return null; const p = SLF.g.userData.slot3d.lever(SLF.i).localToWorld(new THREE.Vector3(0, 0.5, 0)).project(cam), r = R.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; }, crFocus, crChips: crChips3D, get inBoard() { return !!bd && !!bd.table; }, rlBall() { if (!RLW || RLW.spin || RLW.rest.track) return null; const k = ((Math.round(RLW.rest.psi / RLW.step) % 37) + 37) % 37; return RLW_ORDER[k]; }, get rlUd() { const o = picks.find(q => q.userData.game === 'roulette'); return o ? o.userData : null; }, get rlReady() { return !!RLW && G5ON; },
   setWins(l) { setWins5(l); }, get wins() { return mq5 ? mq5.wins.length : -1; },
   setTreasure(st) { setTreasure5(st); }, treasureTaken(i, okk) { treasureTaken5(i, okk); }, get treasure() { return tr5 ? tr5.list.map(e => ({ i: e.i, x: e.x, y: e.y, z: e.z })) : []; },
   useProp() { const r = useProp(); if (r && opts.onProp) opts.onProp(r); return r; }, get prop() { return (me && me.userData.prop) || null; }, THEMES: Object.keys(THEMES).map(k => ({ key: k, name: THEMES[k].name })), get quality() { return { dpr: Q.dpr, bloom: Q.bloom && !!composer, shadows: !!(R && R.shadowMap.enabled), step: Q.step }; }, get roaming() { return !!roam; }, get mouseLook() { return locked(); }, get pos() { return me ? { x: +mePos.x.toFixed(2), y: +meY.toFixed(2), z: +mePos.z.toFixed(2), yaw: +roamYaw.toFixed(3), roam: !!roam, held: camHeld, bd: !!bd, walk: !!walk, anim: !!camAnim, shop: shopFocus, seated } : null; }, set yaw(v) { roamYaw = +v || 0; }, setLeaders(l) { leadersDraw(l); }, get fly() { return flyOn; }, set fly(v) { flyOn = !!v; if (!flyOn) { keys[' '] = keys.shift = false; unstick(); } }, pathDebug(kind, game) { const o = picks.find(p => p.userData.kind === kind && (!game || p.userData.game === game)); if (!o) return null; return pathTo(standPoint(o)).map(v => [+v.x.toFixed(1), +v.y.toFixed(1), +v.z.toFixed(1)]); }, teleport(x, z, y) { meY = y || 0; mePos.set(x, 0, z); if (me) me.position.set(x, meY, z); unstick(); }, standAt(kind, game) { const o = picks.find(p => p.userData.kind === kind && (!game || p.userData.game === game)); if (!o) return null; const d = standPoint(o); meY = d.y; d.y = 0; mePos.copy(d); if (me) me.position.set(d.x, meY, d.z); unstick(); const w = new THREE.Vector3(); o.getWorldPosition(w); roamYaw = Math.atan2(-(w.x - mePos.x), -(w.z - mePos.z)); return { x: mePos.x, z: mePos.z }; }, get obstacles() { return obstacles().map(o => o.box ? { x: +o.x.toFixed(2), z: +o.z.toFixed(2), rx: +o.rx.toFixed(2), rz: +o.rz.toFixed(2), lvl: o.lvl || 0 } : { x: +o.x.toFixed(2), z: +o.z.toFixed(2), r: +o.r.toFixed(2), lvl: o.lvl || 0 }); }, navReach() { return G5ON ? navReach5() : null; }, get bounds() { return { WALL_X, WALL_Z, FRONT_Z }; }, setGifts, giftArt,  backdrop, lookAround, seatPeople, tableToScreen, tableBox, setInset, tableNum(code) { const o = code && picks.find(p => p.userData.kind === 'table' && p.userData.code === code); return o ? o.userData.num || null : null; }, get mountedOn() { return mounted; }, setStick, useNear, get meshes() { const m = {}; scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isSprite || o.isLine) && o.visible) { let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; const k = (top.userData.kind || top.userData.inst || top.type) + ":" + (o.geometry ? o.geometry.type : o.type); m[k] = (m[k] || 0) + 1; } }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 40); }, get stats() { if (R) { R.info.autoReset = false; R.info.reset(); R.render(scene, cam); R.info.autoReset = true; } return R ? { calls: R.info.render.calls, tris: R.info.render.triangles, geos: R.info.memory.geometries, tex: R.info.memory.textures, progs: R.info.programs ? R.info.programs.length : 0, lights: (() => { let n = 0; scene.traverse(o => { if (o.isLight) n++; }); return n; })(), shadowLights: (() => { let n = 0; scene.traverse(o => { if (o.isLight && o.castShadow) n++; }); return n; })() } : null; }, debugCam(p, l, f) { if (roam) endRoam(); camAnim = null; camHeld = true; cam.position.set(p[0], p[1], p[2]); lookNow.set(l[0], l[1], l[2]); cam.fov = f || 55; cam.updateProjectionMatrix(); cam.lookAt(lookNow); needs = true; }, get bdInfo() { return bd && { pos: bd.pos.toArray().map(n => +n.toFixed(2)), yaw: bd.yaw, pitch: bd.pitch, fp: bd.fp, inset: viewInset, cam: cam.position.toArray().map(n => +n.toFixed(2)), seats: (bd.table.userData.seats || []).length, tp: new THREE.Vector3().setFromMatrixPosition(bd.table.userData.P).toArray() }; }, get bdProps() { return bd && { hidden: bd.hidden.length, chips: (bd.table && bd.table.userData.chipIx || []).length, code: bd.table && bd.table.userData.code, num: bd.table && bd.table.userData.num }; }, get busy() { return !!camAnim || !!walk || !!wheelSpin; }, get theme() { return themeKey; } };
