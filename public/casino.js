@@ -842,21 +842,25 @@ const PKC = { g: null, t: null, map: new Map(), animRef: null };
 const PKC_SU = { s: '♠', h: '♥', d: '♦', c: '♣' }, PKC_RK = { 14: 'A', 13: 'K', 12: 'Q', 11: 'J' };
 function pkcMesh(c) {
   if (!M.cardBody) card(new THREE.Group(), 0, 0, 0, false);   // builds the shared card body, faces atlas and materials
+  if (c && c.r === 0) {   // Pai Gow's joker
+    if (!M.jokerMat) M.jokerMat = new THREE.MeshStandardMaterial({ roughness: 0.8, color: lite ? 0xffffff : 0xb0b0b0, map: canvasTex(256, 360, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); g.fillStyle = '#6a2aa0'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 150px Georgia'; g.fillText('\u2605', w / 2, h * 0.45); g.font = '800 46px Georgia'; g.fillText('JOKER', w / 2, h * 0.78); }) });
+    const m = new THREE.Mesh(M.cardBody, M.cardBack), f = new THREE.Mesh(new THREE.PlaneGeometry(0.23, 0.33), M.jokerMat); f.rotation.x = -Math.PI / 2; f.position.y = 0.0038; m.add(f); return m; }
   const key = c ? (PKC_RK[c.r] || String(c.r)) + PKC_SU[c.s] : 'A♠';
   const m = new THREE.Mesh(M.cardBody, M.cardBack); m.add(new THREE.Mesh(M.cardTops[M.cardTopIx.get(key) || 0], M.cardFaceMat)); return m;
 }
-function pkCards(list) {
-  if (!list || !bd || !bd.table) { if (PKC.g) { scene.remove(PKC.g); PKC.g = null; PKC.map.clear(); needs = true; } return false; }
-  const t = bd.table;
+function pkCards(list, cp) {   // cp: the dealer table you're sitting at ({ t, y, from: [x, z] }); without it, the Hold'em table
+  if (!list && !cp && PKC.cp) return false;   // the poker screen clearing its cards leaves a dealer table's alone
+  if (!list || !(cp ? cp.t : bd && bd.table)) { PKC.cp = null; if (PKC.g) { scene.remove(PKC.g); PKC.g = null; PKC.map.clear(); needs = true; } return false; }
+  const t = cp ? cp.t : bd.table; PKC.cp = cp || null; PKC.y = cp ? cp.y : 1.058; PKC.muck = cp ? cp.from : [0, -0.6];
   if (PKC.t !== t || !PKC.g) { if (PKC.g) scene.remove(PKC.g); PKC.map.clear(); PKC.t = t; PKC.g = new THREE.Group(); PKC.g.userData.dyn = true; PKC.g.matrixAutoUpdate = false; PKC.g.matrix.copy(t.userData.P); scene.add(PKC.g); }
   if (PKC.animRef !== anim) { PKC.animRef = anim; anim.push(pkcTick); }
-  const now = performance.now(), seen = new Set(), Y = 1.058;
+  const now = performance.now(), seen = new Set(), Y = PKC.y;
   for (const q of list) {
     seen.add(q.id); let e = PKC.map.get(q.id);
     if (e && q.c && !e.c) { PKC.g.remove(e.m); PKC.map.delete(q.id); e = null; }   // the card's face became known: swap in the real one
     if (!e) {
       const m = pkcMesh(q.c); m.scale.setScalar(q.s || 1); PKC.g.add(m);
-      e = { m, c: q.c, up: false, x: q.x, z: q.z, ry: q.ry || 0, t0: now + (q.d || 0), fx: 0, fz: -1.0, dealt: !q.deal };
+      e = { m, c: q.c, up: false, x: q.x, z: q.z, ry: q.ry || 0, t0: now + (q.d || 0), fx: cp ? cp.from[0] : 0, fz: cp ? cp.from[1] : -1.0, dealt: !q.deal };
       if (!q.deal) { e.t0 = now - 1000; e.up = !!q.up; }
       m.position.set(e.dealt ? q.x : e.fx, Y + (e.dealt ? 0 : 0.12), e.dealt ? q.z : e.fz); m.rotation.set(0, e.ry, e.up ? 0 : Math.PI); m.visible = e.dealt || now >= e.t0;
       e.flip0 = e.up ? -1 : 0; PKC.map.set(q.id, e);
@@ -868,10 +872,10 @@ function pkCards(list) {
   needs = true;  return true;
 }
 function pkcTick(t) {
-  if (!PKC.g) return; let busy = false; const Y = 1.058;
+  if (!PKC.g) return; let busy = false; const Y = PKC.y;
   for (const [id, e] of PKC.map) {
     const m = e.m;
-    if (e.gone) { const u = Math.min(1, (t - e.gone) / 420); m.position.x += (0 - m.position.x) * u * 0.3; m.position.z += (-0.6 - m.position.z) * u * 0.3; m.position.y = Y + 0.03; if (u >= 1) { PKC.g.remove(m); PKC.map.delete(id); } busy = true; continue; }
+    if (e.gone) { const u = Math.min(1, (t - e.gone) / 420); m.position.x += (PKC.muck[0] - m.position.x) * u * 0.3; m.position.z += (PKC.muck[1] - m.position.z) * u * 0.3; m.position.y = Y + 0.03; if (u >= 1) { PKC.g.remove(m); PKC.map.delete(id); } busy = true; continue; }
     if (t < e.t0) { m.visible = false; busy = true; continue; } m.visible = true;
     const u = Math.min(1, (t - e.t0) / 450), k = 1 - Math.pow(1 - u, 3);
     m.position.x = e.fx + (e.x - e.fx) * k; m.position.z = e.fz + (e.z - e.fz) * k; m.position.y = Y + Math.sin(u * Math.PI) * 0.12;
@@ -5436,7 +5440,7 @@ function cpLayoutTex(key, col, title) {
       g.fillStyle = gold + '.9)'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 ' + (label.length > 4 ? 11 : label.length > 2 ? 14 : 24) + 'px Georgia, serif'; g.fillText(label, 0, 1); g.restore(); };
     const seats = f => { for (let i = 0; i < 5; i++) f((i + 0.5) / 5 * Math.PI); };
     arcText(title, 170, 34, 0.9);
-    if (key === 'war') { arcText('HIGH CARD WINS  \u00B7  WIN PAYS 1 TO 1', 228, 17, 0.6); ring(262); arcText('ON A TIE: GO TO WAR OR SURRENDER HALF', 292, 16, 0.55); seats(a => spot(a, 410, 'BET', { s: 36 })); }
+    if (key === 'war') { arcText('HIGH CARD WINS  \u00B7  WIN PAYS 1 TO 1', 228, 17, 0.6); ring(262); arcText('ON A TIE: GO TO WAR OR SURRENDER HALF', 292, 16, 0.55); seats(a => { spot(a, 410, 'BET', { s: 36 }); spot(a, 410, 'WAR', { s: 30, off: 82 }); }); }
     if (key === 'reddog') { arcText('SPREAD 1 PAYS 5  \u00B7  2 PAYS 4  \u00B7  3 PAYS 2  \u00B7  4 OR MORE PAYS 1', 228, 15, 0.6); ring(262); arcText('RAISE UP TO YOUR BET BEFORE THE THIRD CARD', 292, 15, 0.55); seats(a => { spot(a, 430, 'BET', { s: 32 }); spot(a, 345, 'RAISE', { s: 26 }); }); }
     if (key === 'tcp') { arcText('DEALER QUALIFIES WITH QUEEN HIGH', 226, 17, 0.6); ring(258); arcText('PAIR PLUS: PAIR 1 \u00B7 FLUSH 4 \u00B7 STRAIGHT 6 \u00B7 TRIPS 30 \u00B7 STR FLUSH 40', 288, 13, 0.55); seats(a => { spot(a, 448, 'PAIR+', { s: 27, dia: true }); spot(a, 380, 'ANTE', { s: 27 }); spot(a, 318, 'PLAY', { s: 24, box: true }); }); }
     if (key === 'lir') { arcText('TENS OR BETTER 1 \u00B7 TWO PAIR 2 \u00B7 TRIPS 3 \u00B7 STRAIGHT 5 \u00B7 FLUSH 8', 226, 14, 0.6); ring(256); arcText('FULL HOUSE 11 \u00B7 QUADS 50 \u00B7 STRAIGHT FLUSH 200 \u00B7 ROYAL 1000', 284, 13, 0.55); seats(a => { spot(a, 450, '$', { s: 26 }); spot(a, 388, '2', { s: 24 }); spot(a, 328, '1', { s: 22 }); }); }
@@ -5518,53 +5522,60 @@ function cardPit5() {
 // drag them onto the game's own printed spots. Spots are the cloth's canvas spots for the centre seat (canvas 1024 x 512
 // over a 3.5 m half-disc, so 1 px = 3.5/1024 m; the centre seat's spots sit on the table's +z axis).
 const CP_PX = 3.5 / 1024;
-const CP_SPOTS = { war: [['bet', 0, 410, 36]], reddog: [['bet', 0, 430, 32]], tcp: [['ante', 0, 380, 27], ['pp', 0, 448, 27]],
-  lir: [['bet', 0, 450, 26], ['b2', 0, 388, 24], ['b1', 0, 328, 22]], uth: [['ante', -27, 388, 23], ['blind', 27, 388, 23], ['trips', 0, 452, 24]], paigow: [['bet', 0, 440, 30]] };
+const CP_SPOTS = { war: [['bet', 0, 410, 36], ['raise', 82, 410, 30]], reddog: [['bet', 0, 430, 32], ['raise', 0, 345, 26]], tcp: [['ante', 0, 380, 27], ['pp', 0, 448, 27], ['play', 0, 318, 26]],
+  lir: [['bet', 0, 450, 26], ['b2', 0, 388, 24], ['b1', 0, 328, 22]], uth: [['ante', -27, 388, 23], ['blind', 27, 388, 23], ['trips', 0, 452, 24], ['play', 0, 322, 26]], paigow: [['bet', 0, 440, 30]] };
 function cpTable(game) { return picks.find(p => p.userData && (p.userData.kind === 'cardgame' || p.userData.kind === 'ng') && p.userData.game === game && p.userData.P) || null; }
 function cpWorld(o, lx, ly, lz) { return new THREE.Vector3(lx, ly, lz).applyMatrix4(o.userData.P); }
 // Baccarat and Sic Bo (Dec 22): the same idea on the arcade tables. Cells come from each cloth's own canvas.
 // Baccarat cloth: 1024 x 560 over the 4.3 m half-moon (centre z -0.9), bands centred on the middle seat.
 const BAC_PX = 4.3 / 1024, BAC_PZ = 2.15 / 560;
-function bacCell(key, py0, py1, hw) { const cz = -0.9 + (py0 + py1) / 2 * BAC_PZ, hd = (py1 - py0) / 2 * BAC_PZ; return { key, x0: -hw, x1: hw, z0: cz - hd, z1: cz + hd, cx: 0, cz }; }
+function bacCell(key, py0, py1, hw, cx) { cx = cx || 0; const cz = -0.9 + (py0 + py1) / 2 * BAC_PZ, hd = (py1 - py0) / 2 * BAC_PZ; return { key, x0: cx - hw, x1: cx + hw, z0: cz - hd, z1: cz + hd, cx, cz }; }
 // Sic Bo cloth: 1024 x 512 over a 3.3 x 1.5 m plane centred at z 0.1; the top of the canvas is the dealer's side.
 function sbCell(key, px, py, w, h) { const X = v => (v / 1024 - 0.5) * 3.3, Z = v => 0.1 + (v / 512 - 0.5) * 1.5; return { key, x0: X(px), x1: X(px + w), z0: Z(py), z1: Z(py + h), cx: X(px + w / 2), cz: Z(py + h / 2) }; }
 function cpDef(game) {
   if (CP_SPOTS[game]) return {
     cells: CP_SPOTS[game].map(([key, px, r, s]) => { const cx = px * CP_PX, cz = r * CP_PX, h = Math.max(0.1, s * CP_PX * 1.15); return { key, x0: cx - h, x1: cx + h, z0: cz - h, z1: cz + h, cx, cz }; }),   // UTH's Ante sits left of the Blind as you face the dealer
-    y: 1.052, cap: 7, dealer: [0, 1.05, -0.13], cam: [[0, 3.35, 3.55], [0, 0.95, 0.75]],
+    y: 1.052, cap: 7, dealer: [0, 1.05, -0.13], cam: [[0, 3.35, 3.3], [0, 0.95, 0.78]],
+    acts: i => [{ x: 0.76, z: 1.2 }, { x: -0.76, z: 1.2 }, { x: 0.76, z: 0.95 }, { x: -0.76, z: 0.95 }][i % 4],
     // stacks ride the padded rail either side of your seat, leaving the spots in front of you clear
     home: { y: 1.2, at: (i) => { const b = Math.PI / 2 + (i % 2 ? 1 : -1) * (0.24 + Math.floor(i / 2) * 0.125); return { x: Math.cos(b) * 1.86, z: Math.sin(b) * 1.86 }; } } };
   if (game === 'baccarat') return {
-    cells: [bacCell('tie', 256, 349, 0.5), bacCell('banker', 357, 450, 0.55), bacCell('player', 458, 545, 0.6)],
-    y: 1.0, cap: 7, dealer: [0, 1.0, -0.75], cam: [[0, 3.2, 3.45], [0, 0.95, 0.35]],
+    cells: [bacCell('tie', 256, 349, 0.42), bacCell('ppair', 232, 318, 0.25, -0.714), bacCell('bpair', 232, 318, 0.25, 0.714), bacCell('banker', 357, 450, 0.55), bacCell('player', 458, 545, 0.6)],
+    y: 1.0, cap: 7, dealer: [0, 1.0, -0.75], cam: [[0, 3.3, 3.2], [0, 0.95, 0.2]], acts: i => ({ x: i % 2 ? -1.05 : 1.05, z: 0.7 }),
     home: { y: 1.15, at: (i) => { const b = Math.PI / 2 + (i % 2 ? 1 : -1) * (0.2 + Math.floor(i / 2) * 0.1); return { x: Math.cos(b) * 2.28, z: -0.9 + Math.sin(b) * 2.28 }; } } };
   if (game === 'sicbo') {
-    const cells = [sbCell('small', 20, 20, 220, 120), sbCell('anytriple', 250, 20, 524, 120), sbCell('big', 764, 20, 220, 120)];
-    for (let t = 4; t <= 17; t++) cells.push(sbCell('t' + t, 20 + (t - 4) * 70.3, 155, 70.3, 90));
-    for (let i = 1; i <= 6; i++) { cells.push(sbCell('d' + i, 20 + (i - 1) * 164, 260, 164, 100)); cells.push(sbCell('n' + i, 20 + (i - 1) * 164, 375, 164, 115)); }
-    return { cells, y: 0.906, cap: 7, dealer: [0, 1.0, -0.8], cam: [[0, 3.1, 2.75], [0, 0.9, 0.1]],
+    const cells = SB_BOXES.map(b => sbCell(...b));
+    return { cells, y: 0.906, cap: 7, dealer: [0, 1.0, -0.8], cam: [[0, 3.3, 2.3], [0, 0.9, 0.0]], acts: i => ({ x: i % 2 ? -0.82 : 0.82, z: -0.86 }),
       home: { y: 1.08, at: (i) => ({ x: (i % 2 ? 1 : -1) * (0.35 + Math.floor(i / 2) * 0.25), z: 1.02 }) } };
   }
   if (game === 'six') return {   // the Money Wheel: chips go on the seven symbols printed on its counter, the camera keeps the whole wheel in view
     cells: ['1', '2', '5', '10', '20', 'felt', 'star'].map((key, i) => { const X = v => (v / 768 - 0.5) * 2.4, x0 = X(8 + i * 108), x1 = X(108 + i * 108); return { key, x0, x1, z0: 0.62, z1: 1.08, cx: (x0 + x1) / 2, cz: 0.85 }; }),
-    y: 0.992, cap: 2, dealer: [0, 1.0, 0.45], cam: [[0, 3.05, 4.7], [0, 2.1, 0.2]], tray: { w: 2.4, z0: 1.1, z1: 1.46, y: 0.99 },
+    y: 0.992, cap: 2, dealer: [0, 1.0, 0.45], cam: [[0, 3.05, 4.7], [0, 2.1, 0.2]], tray: { w: 2.4, z0: 1.1, z1: 1.46, y: 0.99 }, acts: cpLedge(1.46, 0.99),
     home: { y: 0.992, at: (i, n) => ({ x: (i - (n - 1) / 2) * 0.3, z: 1.28 }) } };
   if (CP_MACH[game]) {   // arcade cabinets and video poker: a chip tray slides out over the button deck, your chips either side of the BET box
     const S = CP_MACH[game], many = S.length > 1, side = [[-0.6, 1.02], [-0.36, 1.02], [0.36, 1.02], [0.6, 1.02], [-0.48, 0.74], [0.48, 0.74]];
     return { cells: S.map(([key], i) => { const cx = (i - (S.length - 1) / 2) * 0.46, w = many ? 0.2 : 0.21; return { key, x0: cx - w, x1: cx + w, z0: 0.6, z1: many ? 0.88 : 1.1, cx, cz: many ? 0.74 : 0.85 }; }),
-      y: 1.302, cap: many ? 2 : 4, dealer: [0, 1.36, 0.4], cam: [[0, 2.75, 2.45], [0, 1.6, 0.35]], tray: { w: 1.5, z0: 0.54, z1: 1.16, y: 1.3, spots: S },
+      y: 1.302, cap: many ? 2 : 4, dealer: [0, 1.36, 0.4], cam: [[0, 2.75, 2.45], [0, 1.6, 0.35]], tray: { w: 1.5, z0: 0.54, z1: 1.16, y: 1.3, spots: S }, acts: cpLedge(1.16, 1.3),
       home: { y: 1.302, at: (i, k) => many ? { x: (i - (k - 1) / 2) * 0.228, z: 1.03 } : { x: side[i % 6][0], z: side[i % 6][1] } } };
   }
   return null;
 }
 const CP_MACH = { plinko: [['bet', 'BET']], hilo: [['bet', 'BET']], keno: [['bet', 'BET']], vpoker: [['bet', 'BET']],
   scratch: [['lucky', 'LUCKY SEVENS', '100', '#a8202a'], ['gold', 'GOLD RUSH', '1,000', '#b8862a'], ['diamond', 'DIAMOND', '10,000', '#2d5fb8']] };
+// the choices on a machine or a counter: a wood button ledge along the front of the chip tray
+function cpLedge(z1, y) { return (i, n) => ({ x: n > 2 ? (i - (n - 1) / 2) * 0.49 : n > 1 ? (i ? -0.36 : 0.36) : 0, z: z1 + 0.17, y: y - 0.02, w: n > 2 ? 0.46 : 0.6 }); }
+// cards on a dealer table you're sitting at: the panel sends what's been dealt, in the table's own space
+function cpCards3D(list) {
+  const D = cpFocusOn && cpDef(cpFocusOn);
+  return pkCards(list && cpObj && D ? list : null, { t: cpObj, y: D ? D.y + 0.006 : 1.058, from: D ? [D.dealer[0] + (D.shoe || 0.9), D.dealer[2]] : [0, 0] });
+}
 // the chip tray: a wood ledge with a felt top, only there while you're sitting at the machine
 const cpTrays = {};
 function cpTray(game, D) {
   if (cpTrays[game]) return cpTrays[game];
   const Y = D.tray, d = Y.z1 - Y.z0, zc = (Y.z0 + Y.z1) / 2, g = new THREE.Group(), PX = 700, W = Math.round(Y.w * PX), H = Math.round(d * PX);
   const box = new THREE.Mesh(new RoundedBoxGeometry(Y.w + 0.06, 0.09, d + 0.06, 3, 0.03), M.wood); box.position.set(0, Y.y - 0.05, zc); g.add(box);
+  if (D.acts) { const led = new THREE.Mesh(new RoundedBoxGeometry(Y.w + 0.06, 0.08, 0.32, 3, 0.03), M.wood); led.position.set(0, Y.y - 0.065, Y.z1 + 0.17); g.add(led); }
   const tex = canvasTex(W, H, (c, w, h) => {
     c.fillStyle = '#0f4a3a'; c.fillRect(0, 0, w, h);
     for (let i = 0; i < 2500; i++) { c.fillStyle = `rgba(${Math.random() < .5 ? '0,0,0' : '255,255,255'},${Math.random() * 0.05})`; c.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
@@ -5579,11 +5590,13 @@ function cpTray(game, D) {
   return (cpTrays[game] = g);
 }
 let cpFocusOn = null, cpObj = null;
+// the show cards and chips on an empty table are put away while you play at it
+function cpDress(show) { if (!cpObj) return; cpObj.traverse(q => { if (q.userData.propCards) q.visible = show; }); tableChips(cpObj, show); needs = true; }
 function cpFocus(game, on, ud) {   // ud: the exact machine that was clicked, when there are several of a kind
   if (!cam) return false;
-  if (!on) { if (typeof SIX3 !== 'undefined' && SIX3) SIX3.hold = false; if (cpFocusOn) { cpFocusOn = null; cpObj = null; tbClose(); focusTags(false); focusView(null); goHome(); } return true; }
+  if (!on) { if (typeof SIX3 !== 'undefined' && SIX3) SIX3.hold = false; if (cpFocusOn) { cpCards3D(null); cpDress(true); cpFocusOn = null; cpObj = null; tbClose(); focusTags(false); focusView(null); goHome(); } return true; }
   const o = (ud && picks.find(q => q.userData === ud && q.userData.P)) || cpTable(game), D = cpDef(game); if (!o || !D) return false;
-  cpObj = o; const p = cpWorld(o, ...D.cam[0]), l = cpWorld(o, ...D.cam[1]);
+  if (cpObj) cpDress(true); cpObj = o; cpDress(false); const p = cpWorld(o, ...D.cam[0]), l = cpWorld(o, ...D.cam[1]);
   cpFocusOn = game; focusTags(true); if (roam) endRoam(); treeFocus(false); camHeld = true;
   focusView(p, D.cells.slice(0, 3).map(c => cpWorld(o, c.cx, 1, c.cz)));
   camAnim = { t0: performance.now(), dur: 900, fromP: cam.position.clone(), toP: p, fromL: lookNow.clone(), toL: l, fromF: cam.fov, toF: 50, done: null };
@@ -5591,7 +5604,7 @@ function cpFocus(game, on, ud) {   // ud: the exact machine that was clicked, wh
 }
 function cpChips3D(game, cb) {
   const o = cpObj && cpObj.userData.game === game ? cpObj : cpTable(game), D = cpDef(game); if (!o || !D) return false;
-  if (!tbOpen(game, cb, { obj: o, y: D.y, cap: D.cap, dealer: new THREE.Vector3(...D.dealer), cells: D.cells, home: D.home })) return false;
+  if (!tbOpen(game, cb, { obj: o, y: D.y, cap: D.cap, dealer: new THREE.Vector3(...D.dealer), cells: D.cells, home: D.home, acts: D.acts })) return false;
   if (D.tray) { const t = cpTray(game, D); t.position.setFromMatrixPosition(o.userData.P); t.quaternion.setFromRotationMatrix(o.userData.P); TB.g.add(t); }
   return true;
 }
@@ -6374,10 +6387,15 @@ function bacLayoutTex() {
     g.textAlign = 'center'; g.textBaseline = 'middle';
     const cx = w / 2, cy = -h * 0.55, arc = (r, col, lw) => { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.arc(cx, cy, r, Math.PI * 0.16, Math.PI * 0.84); g.stroke(); };
     arc(h * 1.0, '#e9bd55', 5); arc(h * 1.18, '#e9bd55', 3); arc(h * 1.36, '#e9bd55', 5);
+    // the two boxes the hands are dealt to, and the pair bets either side of TIE
+    const hand = (x, t, col) => { g.strokeStyle = col; g.lineWidth = 4; g.strokeRect(x - 112, 92, 224, 112); g.fillStyle = col; g.font = '700 24px Georgia'; g.fillText(t, x, 78); };
+    hand(cx - 190, 'PLAYER', '#a8d0ff'); hand(cx + 190, 'BANKER', '#ffb0a8');
+    const pair = (x, t, col) => { g.strokeStyle = col; g.lineWidth = 4; g.beginPath(); g.ellipse(x, 275, 58, 42, 0, 0, 7); g.stroke(); g.fillStyle = col; g.font = '700 19px Georgia'; g.fillText(t, x, 262); g.fillText('PAIR', x, 281); g.font = '700 15px Georgia'; g.fillText('11 TO 1', x, 299); };
+    pair(cx - 170, 'PLAYER', '#a8d0ff'); pair(cx + 170, 'BANKER', '#ffb0a8');
     const band = (r, txt, col) => { for (let k = 0; k < 3; k++) { const a = Math.PI * (0.32 + k * 0.18); g.save(); g.translate(cx + Math.cos(a) * r, cy + Math.sin(a) * r); g.rotate(a - Math.PI / 2); g.fillStyle = col; g.font = '700 30px Georgia'; g.fillText(txt, 0, 0); g.restore(); } };
     band(h * 1.09, 'TIE 8 TO 1', '#9ff0c0'); band(h * 1.27, 'BANKER', '#ffb0a8'); band(h * 1.45, 'PLAYER', '#a8d0ff');
-    g.fillStyle = '#e9bd55'; g.font = '700 56px Cinzel, Georgia'; g.fillText('BACCARAT', cx, h * 0.3);
-    g.font = '600 20px Georgia'; g.fillStyle = 'rgba(255,255,255,.7)'; g.fillText('BANKER PAYS 0.95 TO 1', cx, h * 0.3 + 46);
+    g.fillStyle = '#e9bd55'; g.font = '700 30px Cinzel, Georgia'; g.fillText('BACCARAT', cx, 132, 130);
+    g.font = '600 15px Georgia'; g.fillStyle = 'rgba(255,255,255,.7)'; g.fillText('BANKER PAYS', cx, 162); g.fillText('0.95 TO 1', cx, 180);
   });
 }
 function ngBaccarat(L) {
@@ -6399,7 +6417,7 @@ function ngBaccarat(L) {
   const shoe = new THREE.Mesh(new RoundedBoxGeometry(0.32, 0.18, 0.5, 3, 0.03), new THREE.MeshPhysicalMaterial({ color: 0x1a1a1f, roughness: 0.2, clearcoat: 1 })); shoe.position.set(1.25, 1.06, -0.62); shoe.rotation.x = -0.12; g.add(shoe);
   const lip = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.02, 0.08), M.gold); lip.position.set(1.25, 1.04, -0.35); g.add(lip);
   const disc = new THREE.Mesh(new RoundedBoxGeometry(0.3, 0.14, 0.4, 2, 0.02), new THREE.MeshPhysicalMaterial({ color: 0xdfe6ee, transmission: 0.6, roughness: 0.1, transparent: true, opacity: 0.5 })); disc.position.set(-1.25, 1.03, -0.62); g.add(disc);
-  card(g, -0.55, 0.05, 0, true, 0.98); card(g, -0.25, 0.05, 0, true, 0.98); card(g, 0.25, 0.05, 0, true, 0.98); card(g, 0.55, 0.05, 0, true, 0.98); card(g, 0.85, 0.07, Math.PI / 2, false, 0.98);
+  card(g, -0.94, -0.33, 0, true, 0.995); card(g, -0.65, -0.33, 0, true, 0.995); card(g, 0.65, -0.33, 0, true, 0.995); card(g, 0.94, -0.33, 0, true, 0.995);
   chipStack(P, -1.2, 0.75, 4, 1, 0.98); chipStack(P, 0.1, 1.05, 3, 2, 0.98); chipStack(P, 1.3, 0.7, 6, 0, 0.98);
   g.userData.seats = []; g.userData.dealer = [0, -1.75];
   for (let i = 0; i < 5; i++) { const a = Math.PI * (0.18 + i * 0.16), cx = Math.cos(a) * (W / 2 + 0.75), cz = -0.9 + Math.sin(a) * (W / 2 + 0.75); chair(P, cx, cz, Math.atan2(cx, cz + 0.9) + Math.PI); g.userData.seats.push([cx, cz]); }
@@ -6418,41 +6436,68 @@ function ngBaccarat(L) {
 }
 
 // ---------- Sic Bo: a red-cloth table, a glass dice shaker that pops every few seconds, totals lit underneath ----------
+// every printed box on the cloth: [bet, x, y, w, h] on a 1024 x 512 canvas. casino5.js turns the same list into chip spots.
+const SB_BOXES = (() => {
+  const L = [['small', 14, 14, 170, 100], ['odd', 190, 14, 120, 100], ['anytriple', 316, 14, 392, 100], ['even', 714, 14, 120, 100], ['big', 840, 14, 170, 100]], W = 996;
+  for (let i = 1; i <= 6; i++) { L.push(['r' + i, 14 + (i - 1) * W / 6, 122, W / 6, 72]); L.push(['d' + i, 14 + (i - 1) * W / 6, 278, W / 6, 68]); L.push(['n' + i, 14 + (i - 1) * W / 6, 430, W / 6, 70]); }
+  for (let t = 4; t <= 17; t++) L.push(['t' + t, 14 + (t - 4) * W / 14, 200, W / 14, 72]);
+  let k = 0; for (let a = 1; a <= 6; a++) for (let b = a + 1; b <= 6; b++) L.push(['c' + a + b, 14 + k++ * W / 15, 352, W / 15, 72]);
+  return L;
+})();
 function sbLayoutTex() {
-  return canvasTex(1024, 512, (g, w, h) => {
+  const PAY = (window.FELT_GAMES && window.FELT_GAMES.SICBO.TOTAL) || {};
+  return canvasTex(2048, 1024, (g, w, h) => {
     g.fillStyle = '#7a1f17'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 6000; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '0,0,0' : '255,255,255'},${Math.random() * 0.05})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
-    g.strokeStyle = '#ffd9a8'; g.lineWidth = 3; g.textAlign = 'center'; g.textBaseline = 'middle';
-    const box = (x, y, bw, bh, t, f, c) => { g.strokeRect(x, y, bw, bh); g.fillStyle = c || '#fff3e0'; g.font = f || '800 30px Georgia'; g.fillText(t, x + bw / 2, y + bh / 2); };
-    box(20, 20, 220, 120, 'SMALL', '900 46px Georgia'); box(w - 240, 20, 220, 120, 'BIG', '900 46px Georgia');
-    box(250, 20, 524, 120, 'ANY TRIPLE  30:1', '800 38px Georgia', '#ffe08a');
-    for (let t = 4; t <= 17; t++) box(20 + (t - 4) * 70.3, 155, 70.3, 90, String(t), '800 30px Georgia');
-    const pip = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
-    for (let i = 1; i <= 6; i++) box(20 + (i - 1) * 164, 260, 164, 100, pip[i] + pip[i], '400 54px serif');
-    for (let i = 1; i <= 6; i++) box(20 + (i - 1) * 164, 375, 164, 115, pip[i], '400 76px serif', '#ffe08a');
+    for (let i = 0; i < 12000; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '0,0,0' : '255,255,255'},${Math.random() * 0.05})`; g.fillRect(Math.random() * w, Math.random() * h, 3, 3); }
+    g.scale(2, 2); g.strokeStyle = '#ffd9a8'; g.lineWidth = 2; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const txt = (t, x, y, f, c, mw) => { g.fillStyle = c || '#fff3e0'; g.font = f; g.fillText(t, x, y, mw); };
+    // a printed die: ivory square, dark pips (the one is red)
+    const die = (n, x, y, s) => { g.fillStyle = '#fbf3e2'; g.beginPath(); g.roundRect(x - s / 2, y - s / 2, s, s, s * 0.18); g.fill(); const q = s * 0.26, P = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, 1], [-1, 1], [1, -1]], 5: [[-1, -1], [1, 1], [-1, 1], [1, -1], [0, 0]], 6: [[-1, -1], [1, 1], [-1, 1], [1, -1], [-1, 0], [1, 0]] }[n];
+      g.fillStyle = n === 1 ? '#c4121f' : '#1b1512'; for (const [px, py] of P) { g.beginPath(); g.arc(x + px * q, y + py * q, s * (n === 1 ? 0.15 : 0.095), 0, 7); g.fill(); } };
+    for (const [k, x, y, bw, bh] of SB_BOXES) {
+      g.strokeRect(x, y, bw, bh); const mx = x + bw / 2, my = y + bh / 2, n = +k.slice(1), gold = '#ffe08a';
+      if (k === 'small' || k === 'big') { txt(k.toUpperCase(), mx, y + 40, '900 40px Georgia'); txt(k === 'small' ? '4 TO 10' : '11 TO 17', mx, y + 68, '700 15px Georgia'); txt('PAYS 1 TO 1', mx, y + 86, '700 12px Georgia', gold); }
+      else if (k === 'odd' || k === 'even') { txt(k.toUpperCase(), mx, y + 46, '900 32px Georgia'); txt('PAYS 1 TO 1', mx, y + 80, '700 12px Georgia', gold); }
+      else if (k === 'anytriple') { txt('ANY TRIPLE', mx, y + 46, '900 38px Georgia', gold); txt('PAYS 30 TO 1', mx, y + 80, '700 14px Georgia', gold); }
+      else if (k[0] === 'r') { for (let i = -1; i <= 1; i++) die(n, mx + i * 36, y + 30, 31); txt('180 TO 1', mx, y + 60, '700 13px Georgia', gold); }
+      else if (k[0] === 't') { txt(k.slice(1), mx, y + 30, '900 34px Georgia'); txt((PAY[n] || '') + ' TO 1', mx, y + 59, '700 12px Georgia', gold); }
+      else if (k[0] === 'd') { die(n, mx - 20, y + 28, 32); die(n, mx + 20, y + 28, 32); txt('11 TO 1', mx, y + 57, '700 13px Georgia', gold); }
+      else if (k[0] === 'c') { die(+k[1], mx - 15, y + 28, 26); die(+k[2], mx + 15, y + 28, 26); txt('6 TO 1', mx, y + 59, '700 12px Georgia', gold); }
+      else { die(n, mx - 34, my, 48); txt('SINGLE', mx + 34, my - 9, '700 14px Georgia'); txt('1 \u00B7 2 \u00B7 3 TO 1', mx + 34, my + 11, '700 10px Georgia', gold); }
+    }
   });
 }
+// the three dice in the shaker: they pop now and then on an empty table, and show your real roll when you play
+const SB3 = { hold: false, want: null, t0: 0, roll(d) { SB3.want = d.slice(); SB3.t0 = performance.now(); needs = true; } };
+const SB_UP = { 1: [-1, 0], 2: [2, 0], 3: [0, 1], 4: [0, -1], 5: [0, 0], 6: [1, 0] };   // quarter turns (x, z) that bring each face up
 function ngSicbo(L) {
-  const g = ngGroup(L), P = g.userData.P, W = 3.6, D = 2.0;
+  const g = ngGroup(L), P = g.userData.P, W = 3.6, D = 2.0, BK = 0.3;   // BK: extra depth behind the cloth for the shaker
   decal(M.contact, L.x, L.z, W + 2, D + 2);
-  const body = new THREE.Mesh(new RoundedBoxGeometry(W, 0.8, D, 4, 0.12), M.wood); body.position.y = 0.5; g.add(body);
+  const body = new THREE.Mesh(new RoundedBoxGeometry(W, 0.8, D + BK, 4, 0.12), M.wood); body.position.set(0, 0.5, -BK / 2); g.add(body);
   const cloth = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.3, D - 0.5), new THREE.MeshStandardMaterial({ roughness: 0.9, map: sbLayoutTex() })); cloth.rotation.x = -Math.PI / 2; cloth.position.set(0, 0.905, 0.1); g.add(cloth);
-  const pts = rrShape(W + 0.02, D + 0.02, 0.2).getSpacedPoints(100).map(p => new THREE.Vector3(p.x, 0, -p.y));
+  const pts = rrShape(W + 0.02, D + BK + 0.02, 0.2).getSpacedPoints(100).map(p => new THREE.Vector3(p.x, 0, -p.y - BK / 2));
   const rail = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 140, 0.1, 10, true), M.leather); rail.position.y = 0.98; g.add(rail);
   // the shaker: a brass base and a glass dome with three dice inside
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.36, 0.14, 32), M.gold); base.position.set(0, 1.05, -0.62); g.add(base);
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.29, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.02, transmission: 0.9, transparent: true, opacity: 0.35, depthWrite: false })); dome.position.set(0, 1.12, -0.62); g.add(dome);
-  const dm = dieTex(), dice = [0, 1, 2].map(i => { const d = new THREE.Mesh(new RoundedBoxGeometry(0.1, 0.1, 0.1, 2, 0.015), [dm[2], dm[3], dm[4], dm[1], dm[0], dm[5]]); d.position.set(-0.1 + i * 0.1, 1.17, -0.62 + (i === 1 ? 0.08 : -0.03)); d.userData.dyn = true; g.add(d); return d; });
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.36, 0.14, 32), M.gold); base.position.set(0, 1.0, -0.94); g.add(base);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.29, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.02, transmission: 0.9, transparent: true, opacity: 0.35, depthWrite: false })); dome.position.set(0, 1.07, -0.94); g.add(dome);
+  const dm = dieTex(), dice = [0, 1, 2].map(i => { const d = new THREE.Mesh(new RoundedBoxGeometry(0.1, 0.1, 0.1, 2, 0.015), [dm[2], dm[3], dm[4], dm[1], dm[0], dm[5]]); d.position.set(-0.13 + i * 0.13, 1.14, -0.94 + (i === 1 ? 0.08 : -0.05)); d.scale.setScalar(1.2); d.userData.dyn = true; g.add(d); return d; });
   // a strip of lights under the totals that chases while the dice shake
   const strip = new THREE.Mesh(new THREE.BoxGeometry(W - 0.4, 0.03, 0.03), glowM('#ffb46b')); strip.position.set(0, 0.92, 0.95); g.add(strip);
-  let t0 = 0;
+  let t0 = 0; const Q = new THREE.Quaternion(), QY = new THREE.Quaternion(), UY = new THREE.Vector3(0, 1, 0);
   anim.push(t => {
+    if (SB3.want) {   // a real roll: shake, then settle on the numbers the server rolled
+      const u = (performance.now() - SB3.t0) / 1150;
+      dice.forEach((d, i) => { if (u < 1) { d.position.y = 1.14 + Math.abs(Math.sin(u * Math.PI * 5 + i)) * 0.13 * (1 - u * 0.6); d.rotation.set(u * 19 + i, u * 15 + i * 2, u * 11); }
+        else { const [a, b] = SB_UP[SB3.want[i]]; d.position.y = 1.14; Q.setFromEuler(new THREE.Euler(a * Math.PI / 2, 0, b * Math.PI / 2)); d.quaternion.copy(QY.setFromAxisAngle(UY, 0.3 - i * 0.35)).multiply(Q); } });
+      if (u < 1.2) needs = true; if (SB3.hold) return; if (u > 6) SB3.want = null; return;
+    }
+    if (SB3.hold) return;
     const k = (t % 6000) / 6000;
-    if (k < 0.18) { const s = k / 0.18; dice.forEach((d, i) => { d.position.y = 1.17 + Math.abs(Math.sin(s * Math.PI * 6 + i)) * 0.1; d.rotation.set(s * 20 + i, s * 16 + i * 2, s * 12); }); strip.material.color.setHSL(0.08, 1, 0.45 + 0.25 * Math.sin(t / 60)); }
-    else if (t0 !== Math.floor(t / 6000)) { t0 = Math.floor(t / 6000); dice.forEach(d => { d.position.y = 1.17; d.rotation.set(Math.floor(Math.random() * 4) * Math.PI / 2, Math.random() * 6, Math.floor(Math.random() * 4) * Math.PI / 2); }); strip.material.color.set('#ffb46b'); }
+    if (k < 0.18) { const s = k / 0.18; dice.forEach((d, i) => { d.position.y = 1.14 + Math.abs(Math.sin(s * Math.PI * 6 + i)) * 0.1; d.rotation.set(s * 20 + i, s * 16 + i * 2, s * 12); }); strip.material.color.setHSL(0.08, 1, 0.45 + 0.25 * Math.sin(t / 60)); }
+    else if (t0 !== Math.floor(t / 6000)) { t0 = Math.floor(t / 6000); dice.forEach(d => { d.position.y = 1.14; d.rotation.set(Math.floor(Math.random() * 4) * Math.PI / 2, Math.random() * 6, Math.floor(Math.random() * 4) * Math.PI / 2); }); strip.material.color.set('#ffb46b'); }
   });
   chipStack(P, -1.2, 0.35, 5, 3, 0.92); chipStack(P, 1.0, 0.5, 3, 4, 0.92); chipStack(P, 0.2, 0.6, 4, 1, 0.92);
-  g.userData.seats = []; g.userData.dealer = [0, -1.5];
+  g.userData.seats = []; g.userData.dealer = [0, -1.75];
   for (let i = 0; i < 4; i++) { const cx = -1.3 + i * 0.87; chair(P, cx, 1.55, Math.PI); g.userData.seats.push([cx, 1.55]); }
   hoverRing(g, W / 2 + 1.0, D / 2 + 1.2); decal(M.pool, L.x, L.z, 7, 5, 0.005);
   shadowy(g); return g;
@@ -8137,7 +8182,7 @@ function boutiqueStore5() {
    chips get swept to the dealer, winners get paid next to the bet and everything slides back to your stacks.
    The game logic stays in casino-ui.js; this file only draws, picks and animates. */
 const TB_DEN = [[10, '#1d4f9c'], [25, '#11663f'], [100, '#151515'], [500, '#6a2aa0'], [1000, '#e9bd55'], [5000, '#c0392b'], [25000, '#ff8a3d'], [100000, '#20c5c5']];
-const TB = { on: false, game: null, g: null, P: null, Pi: null, cells: [], stacks: [], bets: {}, betObjs: {}, drag: null, sel: 25, avail: 0, tw: [], animRef: null, hl: null, cb: null, y: 0.915, home: null, dealer: null, busy: false };
+const TB = { on: false, game: null, g: null, P: null, Pi: null, cells: [], stacks: [], bets: {}, betObjs: {}, drag: null, sel: 25, avail: 0, tw: [], animRef: null, hl: null, cb: null, y: 0.915, home: null, dealer: null, busy: false, acts: [], actAt: null };
 const tbMat = {};
 function tbFaceTex(v, col) {
   const lbl = v >= 1000 ? (v / 1000) + 'K' : String(v);
@@ -8169,7 +8214,7 @@ function tbLocalAt(cx, cy, y) {
   if (Math.abs(d.y) < 1e-4) return null; const k = ((y == null ? TB.y : y) - o.y) / d.y; if (k < 0) return null;
   return o.add(d.multiplyScalar(k));
 }
-function tbCellAt(p) { if (!p) return null; for (const c of TB.cells) if (p.x >= c.x0 && p.x <= c.x1 && p.z >= c.z0 && p.z <= c.z1) return c; return null; }
+function tbCellAt(p) { if (!p) return null; for (const a of TB.acts) if (Math.abs(p.x - a.cx) <= a.w / 2 && Math.abs(p.z - a.cz) <= a.d / 2) return a; for (const c of TB.cells) if (p.x >= c.x0 && p.x <= c.x1 && p.z >= c.z0 && p.z <= c.z1) return c; return null; }
 // ---- set up / tear down for a table ----
 function tbOpen(game, cb, spec) {
   const o = spec && spec.obj ? spec.obj : picks.find(p => p.userData.kind === 'table' && p.userData.game === game); if (!o) return false;
@@ -8185,7 +8230,7 @@ function tbOpen(game, cb, spec) {
     ['low', 'even', 'red', 'black', 'odd', 'high'].forEach((k, i) => cell(k, 84 + i * 152, 380, 148, 110));
     TB.y = 0.915; TB.home = { x: -0.2, z: 1.08, dx: 0.3 }; TB.dealer = new THREE.Vector3(-1.9, 1.0, -1.0);
   }
-  TB.cap = (spec && spec.cap) || 0;
+  TB.cap = (spec && spec.cap) || 0; TB.acts = []; TB.actSig = ''; TB.actAt = (spec && spec.acts) || null;
   if (spec && spec.cells) { TB.cells = spec.cells; TB.y = spec.y; TB.home = spec.home; TB.dealer = spec.dealer; }
   // a soft glow that shows where a chip will land
   TB.hl = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.35, depthWrite: false, toneMapped: false }));
@@ -8196,7 +8241,31 @@ function tbOpen(game, cb, spec) {
 }
 function tbClose() {
   if (TB.g && TB.g.parent) TB.g.parent.remove(TB.g);
-  TB.on = false; TB.g = null; TB.stacks = []; TB.betObjs = {}; TB.bets = {}; TB.drag = null; TB.tw = []; TB.hl = null; needs = true;
+  TB.on = false; TB.g = null; TB.stacks = []; TB.betObjs = {}; TB.bets = {}; TB.drag = null; TB.tw = []; TB.hl = null; TB.acts = []; TB.actSig = ''; needs = true;
+}
+// ---- the choices, on the table: DEAL, FOLD, SPIN and so on are engraved plates beside your spot, so you never need the panel.
+// list: [{ key, label, sub, gold }] in the table's own places, or with its own { x, z, w, d, bare } (bare = just a spot to tap, like a card)
+const tbPlates = {};
+function tbPlateMats(a) {
+  const k = a.label + '|' + (a.sub || '') + '|' + !!a.gold; if (tbPlates[k]) return tbPlates[k];
+  const keys = Object.keys(tbPlates); if (keys.length > 60) { const old = tbPlates[keys[0]]; old[2].map.dispose(); old[2].dispose(); delete tbPlates[keys[0]]; }
+  const face = new THREE.MeshStandardMaterial({ roughness: 0.38, metalness: 0.25, map: canvasTex(512, 192, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h); if (a.gold) { gr.addColorStop(0, '#f6d98b'); gr.addColorStop(1, '#c8932f'); } else { gr.addColorStop(0, '#2b2622'); gr.addColorStop(1, '#14110f'); }
+    g.fillStyle = gr; g.fillRect(0, 0, w, h); g.strokeStyle = a.gold ? '#6b4710' : '#d9ab4d'; g.lineWidth = 6; g.strokeRect(13, 13, w - 26, h - 26);
+    g.fillStyle = a.gold ? '#2a1a04' : '#f6dfa6'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 ' + (a.sub ? 66 : 74) + 'px Cinzel, Georgia'; g.fillText(a.label.toUpperCase(), w / 2, a.sub ? h * 0.38 : h * 0.52, w - 60);
+    if (a.sub) { g.font = '800 46px Inter, Arial'; g.fillText(a.sub, w / 2, h * 0.75, w - 60); }
+  }) });
+  const side = M.gold || M.metal; return (tbPlates[k] = [side, side, face, side, side, side]);
+}
+function tbActs(list) {
+  if (!TB.on) return; list = TB.actAt ? (list || []) : []; const sig = JSON.stringify(list); if (sig === TB.actSig) return; TB.actSig = sig;
+  for (const a of TB.acts) if (a.m) TB.g.remove(a.m);
+  const n = list.filter(a => !a.bare).length; let i = 0;
+  TB.acts = list.map(a => {
+    const p = a.bare ? a : TB.actAt(i++, n), w = a.w || p.w || 0.54, d = a.d || p.d || 0.2, y = p.y != null ? p.y : TB.y, r = { act: true, key: a.key, cx: p.x, cz: p.z, x0: p.x - w / 2, x1: p.x + w / 2, z0: p.z - d / 2, z1: p.z + d / 2, w, d };
+    if (!a.bare) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.03, d), tbPlateMats(a)); m.position.copy(tbW(p.x, y + 0.016, p.z)); m.quaternion.setFromRotationMatrix(TB.P); m.castShadow = !lite; TB.g.add(m); r.m = m; }
+    return r; });
+  needs = true;
 }
 // ---- your chips in front of you ----
 function tbStacks(avail) {
@@ -8247,6 +8316,7 @@ function tbDown(e) {
   if (v) { TB.sel = v; const m = tbChip(v), s = TB.stacks.find(q => q.v === v); m.position.copy(s.grp.position).add(new THREE.Vector3(0, s.n * TB_H + 0.02, 0)); TB.g.add(m); TB.drag = { m, v, x: e.clientX, y: e.clientY, moved: 0, from: m.position.clone() }; R.domElement.style.cursor = 'grabbing'; if (TB.cb.sound) TB.cb.sound('chip'); needs = true; return true; }
   // a chip already on a bet: pick it back up
   const p = tbLocalAt(e.clientX, e.clientY), c = tbCellAt(p);
+  if (c && c.act) { TB.drag = { act: c.key, x: e.clientX, y: e.clientY, moved: 0 }; return true; }
   if (c && TB.bets[c.key]) { TB.drag = { take: c.key, x: e.clientX, y: e.clientY, moved: 0 }; return true; }
   if (c) { TB.drag = { tap: c.key, x: e.clientX, y: e.clientY, moved: 0 }; return true; }
   return false;
@@ -8264,20 +8334,23 @@ function tbMove(e) {
   if (d.m) { const p = tbLocalAt(e.clientX, e.clientY, TB.y + 0.16); if (p) d.m.position.copy(tbW(p.x, TB.y + 0.16, p.z)); tbGlow(tbCellAt(tbLocalAt(e.clientX, e.clientY))); needs = true; }
   return true;
 }
+// a chip landed after the round already started paying out: leave the payout alone
+function tbRedraw() { if (TB.on && !TB.busy) tbSetBets(TB.bets); }
 function tbUp(e) {
   if (!TB.on || !TB.drag) return false;
   const d = TB.drag; TB.drag = null; R.domElement.style.cursor = 'default'; tbGlow(null);
   const c = tbCellAt(tbLocalAt(e.clientX, e.clientY));
-  if (d.tap && d.moved < 8) { if (tbBet(d.tap, TB.sel)) { const m = tbChip(TB.sel), s = TB.stacks.find(q => q.v === TB.sel); m.position.copy(s ? s.grp.position : tbW(0, TB.y, 1)); TB.g.add(m); tbFly(m, tbBetPos(d.tap, (TB.betObjs[d.tap] || []).length), 420, 0.3, () => { TB.g.remove(m); tbSetBets(TB.bets); }); } return true; }
+  if (d.act) { if (c && c.act && c.key === d.act && TB.cb.onAct) TB.cb.onAct(d.act); return true; }
+  if (d.tap && d.moved < 8) { if (tbBet(d.tap, TB.sel)) { const m = tbChip(TB.sel), s = TB.stacks.find(q => q.v === TB.sel); m.position.copy(s ? s.grp.position : tbW(0, TB.y, 1)); TB.g.add(m); tbFly(m, tbBetPos(d.tap, (TB.betObjs[d.tap] || []).length), 420, 0.3, () => { TB.g.remove(m); tbRedraw(); }); } return true; }
   if (d.take && d.moved < 8) { // a tap on a bet adds another chip of the picked value
-    if (tbBet(d.take, TB.sel)) { const m = tbChip(TB.sel), s = TB.stacks.find(q => q.v === TB.sel); m.position.copy(s ? s.grp.position : tbW(0, TB.y, 1)); TB.g.add(m); tbFly(m, tbBetPos(d.take, (TB.betObjs[d.take] || []).length), 420, 0.3, () => { TB.g.remove(m); tbSetBets(TB.bets); }); }
+    if (tbBet(d.take, TB.sel)) { const m = tbChip(TB.sel), s = TB.stacks.find(q => q.v === TB.sel); m.position.copy(s ? s.grp.position : tbW(0, TB.y, 1)); TB.g.add(m); tbFly(m, tbBetPos(d.take, (TB.betObjs[d.take] || []).length), 420, 0.3, () => { TB.g.remove(m); tbRedraw(); }); }
     return true; }
   if (!d.m) return true;
   if (!d.take && d.moved < 8) { // a tap on a stack just picks that value
     const s0 = TB.stacks.find(q => q.v === d.v), to = s0 ? s0.grp.position.clone().add(new THREE.Vector3(0, s0.n * TB_H, 0)) : d.m.position;
     tbFly(d.m, to, 160, 0.02, () => { TB.g && TB.g.remove(d.m); tbStacks(TB.avail); }); return true; }
-  if (c && tbBet(c.key, d.v)) { tbFly(d.m, tbBetPos(c.key, (TB.betObjs[c.key] || []).length), 220, 0.05, () => { TB.g.remove(d.m); tbSetBets(TB.bets); }); if (TB.cb.sound) TB.cb.sound('chip'); }
-  else { const s = TB.stacks.find(q => q.v === d.v), to = s ? s.grp.position.clone().add(new THREE.Vector3(0, s.n * TB_H, 0)) : d.m.position; tbFly(d.m, to, 320, 0.15, () => { TB.g.remove(d.m); tbSetBets(TB.bets); }); }
+  if (c && !c.act && tbBet(c.key, d.v)) { tbFly(d.m, tbBetPos(c.key, (TB.betObjs[c.key] || []).length), 220, 0.05, () => { TB.g.remove(d.m); tbRedraw(); }); if (TB.cb.sound) TB.cb.sound('chip'); }
+  else { const s = TB.stacks.find(q => q.v === d.v), to = s ? s.grp.position.clone().add(new THREE.Vector3(0, s.n * TB_H, 0)) : d.m.position; tbFly(d.m, to, 320, 0.15, () => { TB.g.remove(d.m); tbRedraw(); }); }
   return true;
 }
 function tbBet(key, v) {
@@ -8322,10 +8395,10 @@ function tbPayOut(n) {
     const m = tbChip(v); m.position.copy(D); g.add(m); tbFly(m, s.grp.position.clone().add(new THREE.Vector3(0, s.n * TB_H, 0)), 560, 0.3, () => g.remove(m));
   }, i * 55));
 }
-const tbApi = { feed: tbFeed, pay: tbPayOut, open: tbOpen, close: tbClose, stacks: tbStacks, bets: tbSetBets, resolve: tbResolve, get on() { return TB.on; }, get busy() { return !!TB.busy; }, get game() { return TB.game; }, get info() { const n = {}; for (const k in TB.betObjs) n[k] = TB.betObjs[k].length; return { bets: TB.bets, objs: n, stacks: TB.stacks.length }; }, get sel() { return TB.sel; }, set sel(v) { TB.sel = v; tbStacks(TB.avail); },
+const tbApi = { acts: tbActs, get actList() { return TB.acts.map(a => a.key); }, feed: tbFeed, pay: tbPayOut, open: tbOpen, close: tbClose, stacks: tbStacks, bets: tbSetBets, resolve: tbResolve, get on() { return TB.on; }, get busy() { return !!TB.busy; }, get game() { return TB.game; }, get info() { const n = {}; for (const k in TB.betObjs) n[k] = TB.betObjs[k].length; return { bets: TB.bets, objs: n, stacks: TB.stacks.length }; }, get sel() { return TB.sel; }, set sel(v) { TB.sel = v; tbStacks(TB.avail); },
   // test hook: drop a chip of value v on a cell without a mouse
   place(key, v) { if (!TB.on) return false; return tbBet(key, v || TB.sel) && (tbSetBets(TB.bets), true); },
-  screenOf(key) { const c = TB.cells.find(q => q.key === key); if (!c) return null; const p = tbW(c.cx, TB.y, c.cz).project(cam), r = R.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; },
+  screenOf(key) { const c = TB.cells.find(q => q.key === key) || TB.acts.find(q => q.key === key); if (!c) return null; const p = tbW(c.cx, TB.y, c.cz).project(cam), r = R.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; },
   stackScreen(v) { const s = TB.stacks.find(q => q.v === v); if (!s) return null; const p = s.grp.position.clone().add(new THREE.Vector3(0, s.n * TB_H, 0)).project(cam), r = R.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; } };
 
 // Grab chips through anything drawn over the table (the seated card overlay covers the canvas), but never steal
@@ -9543,7 +9616,7 @@ window.FELT_CASINO = { coinShower, santa: santa5, presentTaken: presentTaken5, g
     const d = goStand(o); meY = d.y; d.y = 0; mePos.copy(d); me.position.set(d.x, meY, d.z); unstick();
     const w = new THREE.Vector3(); o.getWorldPosition(w); roamYaw = Math.atan2(-(w.x - mePos.x), -(w.z - mePos.z)); walk = null; shadowDirty = 2; needs = true; return true;
   },
-  rlFocus, rlSpin: rlSpin3D, chips: tbApi, bjChips: bjChips3D, pkChips: pokerChips3D, pkCards, get pkCardsN() { return PKC.map.size; }, ibChips: ibChips3D, cpFocus: typeof cpFocus === 'function' ? cpFocus : null, cpChips: typeof cpChips3D === 'function' ? cpChips3D : null, get adtv() { return typeof ADTV !== 'undefined' ? ADTV : null; }, get sixAngle() { return typeof SIX3 !== 'undefined' && SIX3 ? SIX3.disc.rotation.z : 0; }, sixSpin: (stop, ms) => typeof SIX3 !== 'undefined' && SIX3 ? SIX3.spin(stop, ms) : false, slotFocus, slotSpin: slotSpin3D, slotWin: slotWin3D, slotTheme: slotThemeOf, get slotUds() { return picks.filter(p => p.userData.slot3d && p.userData.game === 'slots').map(p => p.userData); }, get slotOn() { return !!SLF; }, leverScreen() { if (!SLF) return null; const p = SLF.g.userData.slot3d.lever(SLF.i).localToWorld(new THREE.Vector3(0, 0.5, 0)).project(cam), r = R.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; }, crFocus, crChips: crChips3D, get inBoard() { return !!bd && !!bd.table; }, rlBall() { if (!RLW || RLW.spin || RLW.rest.track) return null; const k = ((Math.round(RLW.rest.psi / RLW.step) % 37) + 37) % 37; return RLW_ORDER[k]; }, get rlUd() { const o = picks.find(q => q.userData.game === 'roulette'); return o ? o.userData : null; }, get rlReady() { return !!RLW && G5ON; },
+  cpCards: typeof cpCards3D === 'function' ? cpCards3D : null, get sbDice() { return typeof SB3 !== 'undefined' ? SB3 : null; }, rlFocus, rlSpin: rlSpin3D, chips: tbApi, bjChips: bjChips3D, pkChips: pokerChips3D, pkCards, get pkCardsN() { return PKC.map.size; }, ibChips: ibChips3D, cpFocus: typeof cpFocus === 'function' ? cpFocus : null, cpChips: typeof cpChips3D === 'function' ? cpChips3D : null, get adtv() { return typeof ADTV !== 'undefined' ? ADTV : null; }, get sixAngle() { return typeof SIX3 !== 'undefined' && SIX3 ? SIX3.disc.rotation.z : 0; }, sixSpin: (stop, ms) => typeof SIX3 !== 'undefined' && SIX3 ? SIX3.spin(stop, ms) : false, slotFocus, slotSpin: slotSpin3D, slotWin: slotWin3D, slotTheme: slotThemeOf, get slotUds() { return picks.filter(p => p.userData.slot3d && p.userData.game === 'slots').map(p => p.userData); }, get slotOn() { return !!SLF; }, leverScreen() { if (!SLF) return null; const p = SLF.g.userData.slot3d.lever(SLF.i).localToWorld(new THREE.Vector3(0, 0.5, 0)).project(cam), r = R.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; }, crFocus, crChips: crChips3D, get inBoard() { return !!bd && !!bd.table; }, rlBall() { if (!RLW || RLW.spin || RLW.rest.track) return null; const k = ((Math.round(RLW.rest.psi / RLW.step) % 37) + 37) % 37; return RLW_ORDER[k]; }, get rlUd() { const o = picks.find(q => q.userData.game === 'roulette'); return o ? o.userData : null; }, get rlReady() { return !!RLW && G5ON; },
   setWins(l) { setWins5(l); }, get wins() { return mq5 ? mq5.wins.length : -1; },
   setTreasure(st) { setTreasure5(st); }, treasureTaken(i, okk) { treasureTaken5(i, okk); }, get treasure() { return tr5 ? tr5.list.map(e => ({ i: e.i, x: e.x, y: e.y, z: e.z })) : []; },
   useProp() { const r = useProp(); if (r && opts.onProp) opts.onProp(r); return r; }, get prop() { return (me && me.userData.prop) || null; }, THEMES: Object.keys(THEMES).map(k => ({ key: k, name: THEMES[k].name })), get quality() { return { dpr: Q.dpr, bloom: Q.bloom && !!composer, shadows: !!(R && R.shadowMap.enabled), step: Q.step }; }, get roaming() { return !!roam; }, get mouseLook() { return locked(); }, get pos() { return me ? { x: +mePos.x.toFixed(2), y: +meY.toFixed(2), z: +mePos.z.toFixed(2), yaw: +roamYaw.toFixed(3), roam: !!roam, held: camHeld, bd: !!bd, walk: !!walk, anim: !!camAnim, shop: shopFocus, seated } : null; }, set yaw(v) { roamYaw = +v || 0; }, setLeaders(l) { leadersDraw(l); }, get fly() { return flyOn; }, set fly(v) { flyOn = !!v; if (!flyOn) { keys[' '] = keys.shift = false; unstick(); } }, pathDebug(kind, game) { const o = picks.find(p => p.userData.kind === kind && (!game || p.userData.game === game)); if (!o) return null; return pathTo(standPoint(o)).map(v => [+v.x.toFixed(1), +v.y.toFixed(1), +v.z.toFixed(1)]); }, teleport(x, z, y) { meY = y || 0; mePos.set(x, 0, z); if (me) me.position.set(x, meY, z); unstick(); }, standAt(kind, game) { const o = picks.find(p => p.userData.kind === kind && (!game || p.userData.game === game)); if (!o) return null; const d = standPoint(o); meY = d.y; d.y = 0; mePos.copy(d); if (me) me.position.set(d.x, meY, d.z); unstick(); const w = new THREE.Vector3(); o.getWorldPosition(w); roamYaw = Math.atan2(-(w.x - mePos.x), -(w.z - mePos.z)); return { x: mePos.x, z: mePos.z }; }, get obstacles() { return obstacles().map(o => o.box ? { x: +o.x.toFixed(2), z: +o.z.toFixed(2), rx: +o.rx.toFixed(2), rz: +o.rz.toFixed(2), lvl: o.lvl || 0 } : { x: +o.x.toFixed(2), z: +o.z.toFixed(2), r: +o.r.toFixed(2), lvl: o.lvl || 0 }); }, navReach() { return G5ON ? navReach5() : null; }, get bounds() { return { WALL_X, WALL_Z, FRONT_Z }; }, setGifts, giftArt,  backdrop, lookAround, seatPeople, tableToScreen, tableBox, setInset, tableNum(code) { const o = code && picks.find(p => p.userData.kind === 'table' && p.userData.code === code); return o ? o.userData.num || null : null; }, get mountedOn() { return mounted; }, setStick, useNear, get meshes() { const m = {}; scene.traverse(o => { if ((o.isMesh || o.isPoints || o.isSprite || o.isLine) && o.visible) { let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; const k = (top.userData.kind || top.userData.inst || top.type) + ":" + (o.geometry ? o.geometry.type : o.type); m[k] = (m[k] || 0) + 1; } }); return Object.entries(m).sort((a, b) => b[1] - a[1]).slice(0, 40); }, get stats() { if (R) { R.info.autoReset = false; R.info.reset(); R.render(scene, cam); R.info.autoReset = true; } return R ? { calls: R.info.render.calls, tris: R.info.render.triangles, geos: R.info.memory.geometries, tex: R.info.memory.textures, progs: R.info.programs ? R.info.programs.length : 0, lights: (() => { let n = 0; scene.traverse(o => { if (o.isLight) n++; }); return n; })(), shadowLights: (() => { let n = 0; scene.traverse(o => { if (o.isLight && o.castShadow) n++; }); return n; })() } : null; }, debugCam(p, l, f) { if (roam) endRoam(); camAnim = null; camHeld = true; cam.position.set(p[0], p[1], p[2]); lookNow.set(l[0], l[1], l[2]); cam.fov = f || 55; cam.updateProjectionMatrix(); cam.lookAt(lookNow); needs = true; }, get bdInfo() { return bd && { pos: bd.pos.toArray().map(n => +n.toFixed(2)), yaw: bd.yaw, pitch: bd.pitch, fp: bd.fp, inset: viewInset, cam: cam.position.toArray().map(n => +n.toFixed(2)), seats: (bd.table.userData.seats || []).length, tp: new THREE.Vector3().setFromMatrixPosition(bd.table.userData.P).toArray() }; }, get bdProps() { return bd && { hidden: bd.hidden.length, chips: (bd.table && bd.table.userData.chipIx || []).length, code: bd.table && bd.table.userData.code, num: bd.table && bd.table.userData.num }; }, get busy() { return !!camAnim || !!walk || !!wheelSpin; }, get theme() { return themeKey; } };

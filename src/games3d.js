@@ -46,10 +46,15 @@ function bacLayoutTex() {
     g.textAlign = 'center'; g.textBaseline = 'middle';
     const cx = w / 2, cy = -h * 0.55, arc = (r, col, lw) => { g.strokeStyle = col; g.lineWidth = lw; g.beginPath(); g.arc(cx, cy, r, Math.PI * 0.16, Math.PI * 0.84); g.stroke(); };
     arc(h * 1.0, '#e9bd55', 5); arc(h * 1.18, '#e9bd55', 3); arc(h * 1.36, '#e9bd55', 5);
+    // the two boxes the hands are dealt to, and the pair bets either side of TIE
+    const hand = (x, t, col) => { g.strokeStyle = col; g.lineWidth = 4; g.strokeRect(x - 112, 92, 224, 112); g.fillStyle = col; g.font = '700 24px Georgia'; g.fillText(t, x, 78); };
+    hand(cx - 190, 'PLAYER', '#a8d0ff'); hand(cx + 190, 'BANKER', '#ffb0a8');
+    const pair = (x, t, col) => { g.strokeStyle = col; g.lineWidth = 4; g.beginPath(); g.ellipse(x, 275, 58, 42, 0, 0, 7); g.stroke(); g.fillStyle = col; g.font = '700 19px Georgia'; g.fillText(t, x, 262); g.fillText('PAIR', x, 281); g.font = '700 15px Georgia'; g.fillText('11 TO 1', x, 299); };
+    pair(cx - 170, 'PLAYER', '#a8d0ff'); pair(cx + 170, 'BANKER', '#ffb0a8');
     const band = (r, txt, col) => { for (let k = 0; k < 3; k++) { const a = Math.PI * (0.32 + k * 0.18); g.save(); g.translate(cx + Math.cos(a) * r, cy + Math.sin(a) * r); g.rotate(a - Math.PI / 2); g.fillStyle = col; g.font = '700 30px Georgia'; g.fillText(txt, 0, 0); g.restore(); } };
     band(h * 1.09, 'TIE 8 TO 1', '#9ff0c0'); band(h * 1.27, 'BANKER', '#ffb0a8'); band(h * 1.45, 'PLAYER', '#a8d0ff');
-    g.fillStyle = '#e9bd55'; g.font = '700 56px Cinzel, Georgia'; g.fillText('BACCARAT', cx, h * 0.3);
-    g.font = '600 20px Georgia'; g.fillStyle = 'rgba(255,255,255,.7)'; g.fillText('BANKER PAYS 0.95 TO 1', cx, h * 0.3 + 46);
+    g.fillStyle = '#e9bd55'; g.font = '700 30px Cinzel, Georgia'; g.fillText('BACCARAT', cx, 132, 130);
+    g.font = '600 15px Georgia'; g.fillStyle = 'rgba(255,255,255,.7)'; g.fillText('BANKER PAYS', cx, 162); g.fillText('0.95 TO 1', cx, 180);
   });
 }
 function ngBaccarat(L) {
@@ -71,7 +76,7 @@ function ngBaccarat(L) {
   const shoe = new THREE.Mesh(new RoundedBoxGeometry(0.32, 0.18, 0.5, 3, 0.03), new THREE.MeshPhysicalMaterial({ color: 0x1a1a1f, roughness: 0.2, clearcoat: 1 })); shoe.position.set(1.25, 1.06, -0.62); shoe.rotation.x = -0.12; g.add(shoe);
   const lip = new THREE.Mesh(new THREE.BoxGeometry(0.28, 0.02, 0.08), M.gold); lip.position.set(1.25, 1.04, -0.35); g.add(lip);
   const disc = new THREE.Mesh(new RoundedBoxGeometry(0.3, 0.14, 0.4, 2, 0.02), new THREE.MeshPhysicalMaterial({ color: 0xdfe6ee, transmission: 0.6, roughness: 0.1, transparent: true, opacity: 0.5 })); disc.position.set(-1.25, 1.03, -0.62); g.add(disc);
-  card(g, -0.55, 0.05, 0, true, 0.98); card(g, -0.25, 0.05, 0, true, 0.98); card(g, 0.25, 0.05, 0, true, 0.98); card(g, 0.55, 0.05, 0, true, 0.98); card(g, 0.85, 0.07, Math.PI / 2, false, 0.98);
+  card(g, -0.94, -0.33, 0, true, 0.995); card(g, -0.65, -0.33, 0, true, 0.995); card(g, 0.65, -0.33, 0, true, 0.995); card(g, 0.94, -0.33, 0, true, 0.995);
   chipStack(P, -1.2, 0.75, 4, 1, 0.98); chipStack(P, 0.1, 1.05, 3, 2, 0.98); chipStack(P, 1.3, 0.7, 6, 0, 0.98);
   g.userData.seats = []; g.userData.dealer = [0, -1.75];
   for (let i = 0; i < 5; i++) { const a = Math.PI * (0.18 + i * 0.16), cx = Math.cos(a) * (W / 2 + 0.75), cz = -0.9 + Math.sin(a) * (W / 2 + 0.75); chair(P, cx, cz, Math.atan2(cx, cz + 0.9) + Math.PI); g.userData.seats.push([cx, cz]); }
@@ -90,41 +95,68 @@ function ngBaccarat(L) {
 }
 
 // ---------- Sic Bo: a red-cloth table, a glass dice shaker that pops every few seconds, totals lit underneath ----------
+// every printed box on the cloth: [bet, x, y, w, h] on a 1024 x 512 canvas. casino5.js turns the same list into chip spots.
+const SB_BOXES = (() => {
+  const L = [['small', 14, 14, 170, 100], ['odd', 190, 14, 120, 100], ['anytriple', 316, 14, 392, 100], ['even', 714, 14, 120, 100], ['big', 840, 14, 170, 100]], W = 996;
+  for (let i = 1; i <= 6; i++) { L.push(['r' + i, 14 + (i - 1) * W / 6, 122, W / 6, 72]); L.push(['d' + i, 14 + (i - 1) * W / 6, 278, W / 6, 68]); L.push(['n' + i, 14 + (i - 1) * W / 6, 430, W / 6, 70]); }
+  for (let t = 4; t <= 17; t++) L.push(['t' + t, 14 + (t - 4) * W / 14, 200, W / 14, 72]);
+  let k = 0; for (let a = 1; a <= 6; a++) for (let b = a + 1; b <= 6; b++) L.push(['c' + a + b, 14 + k++ * W / 15, 352, W / 15, 72]);
+  return L;
+})();
 function sbLayoutTex() {
-  return canvasTex(1024, 512, (g, w, h) => {
+  const PAY = (window.FELT_GAMES && window.FELT_GAMES.SICBO.TOTAL) || {};
+  return canvasTex(2048, 1024, (g, w, h) => {
     g.fillStyle = '#7a1f17'; g.fillRect(0, 0, w, h);
-    for (let i = 0; i < 6000; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '0,0,0' : '255,255,255'},${Math.random() * 0.05})`; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
-    g.strokeStyle = '#ffd9a8'; g.lineWidth = 3; g.textAlign = 'center'; g.textBaseline = 'middle';
-    const box = (x, y, bw, bh, t, f, c) => { g.strokeRect(x, y, bw, bh); g.fillStyle = c || '#fff3e0'; g.font = f || '800 30px Georgia'; g.fillText(t, x + bw / 2, y + bh / 2); };
-    box(20, 20, 220, 120, 'SMALL', '900 46px Georgia'); box(w - 240, 20, 220, 120, 'BIG', '900 46px Georgia');
-    box(250, 20, 524, 120, 'ANY TRIPLE  30:1', '800 38px Georgia', '#ffe08a');
-    for (let t = 4; t <= 17; t++) box(20 + (t - 4) * 70.3, 155, 70.3, 90, String(t), '800 30px Georgia');
-    const pip = ['', '⚀', '⚁', '⚂', '⚃', '⚄', '⚅'];
-    for (let i = 1; i <= 6; i++) box(20 + (i - 1) * 164, 260, 164, 100, pip[i] + pip[i], '400 54px serif');
-    for (let i = 1; i <= 6; i++) box(20 + (i - 1) * 164, 375, 164, 115, pip[i], '400 76px serif', '#ffe08a');
+    for (let i = 0; i < 12000; i++) { g.fillStyle = `rgba(${Math.random() < .5 ? '0,0,0' : '255,255,255'},${Math.random() * 0.05})`; g.fillRect(Math.random() * w, Math.random() * h, 3, 3); }
+    g.scale(2, 2); g.strokeStyle = '#ffd9a8'; g.lineWidth = 2; g.textAlign = 'center'; g.textBaseline = 'middle';
+    const txt = (t, x, y, f, c, mw) => { g.fillStyle = c || '#fff3e0'; g.font = f; g.fillText(t, x, y, mw); };
+    // a printed die: ivory square, dark pips (the one is red)
+    const die = (n, x, y, s) => { g.fillStyle = '#fbf3e2'; g.beginPath(); g.roundRect(x - s / 2, y - s / 2, s, s, s * 0.18); g.fill(); const q = s * 0.26, P = { 1: [[0, 0]], 2: [[-1, -1], [1, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, 1], [-1, 1], [1, -1]], 5: [[-1, -1], [1, 1], [-1, 1], [1, -1], [0, 0]], 6: [[-1, -1], [1, 1], [-1, 1], [1, -1], [-1, 0], [1, 0]] }[n];
+      g.fillStyle = n === 1 ? '#c4121f' : '#1b1512'; for (const [px, py] of P) { g.beginPath(); g.arc(x + px * q, y + py * q, s * (n === 1 ? 0.15 : 0.095), 0, 7); g.fill(); } };
+    for (const [k, x, y, bw, bh] of SB_BOXES) {
+      g.strokeRect(x, y, bw, bh); const mx = x + bw / 2, my = y + bh / 2, n = +k.slice(1), gold = '#ffe08a';
+      if (k === 'small' || k === 'big') { txt(k.toUpperCase(), mx, y + 40, '900 40px Georgia'); txt(k === 'small' ? '4 TO 10' : '11 TO 17', mx, y + 68, '700 15px Georgia'); txt('PAYS 1 TO 1', mx, y + 86, '700 12px Georgia', gold); }
+      else if (k === 'odd' || k === 'even') { txt(k.toUpperCase(), mx, y + 46, '900 32px Georgia'); txt('PAYS 1 TO 1', mx, y + 80, '700 12px Georgia', gold); }
+      else if (k === 'anytriple') { txt('ANY TRIPLE', mx, y + 46, '900 38px Georgia', gold); txt('PAYS 30 TO 1', mx, y + 80, '700 14px Georgia', gold); }
+      else if (k[0] === 'r') { for (let i = -1; i <= 1; i++) die(n, mx + i * 36, y + 30, 31); txt('180 TO 1', mx, y + 60, '700 13px Georgia', gold); }
+      else if (k[0] === 't') { txt(k.slice(1), mx, y + 30, '900 34px Georgia'); txt((PAY[n] || '') + ' TO 1', mx, y + 59, '700 12px Georgia', gold); }
+      else if (k[0] === 'd') { die(n, mx - 20, y + 28, 32); die(n, mx + 20, y + 28, 32); txt('11 TO 1', mx, y + 57, '700 13px Georgia', gold); }
+      else if (k[0] === 'c') { die(+k[1], mx - 15, y + 28, 26); die(+k[2], mx + 15, y + 28, 26); txt('6 TO 1', mx, y + 59, '700 12px Georgia', gold); }
+      else { die(n, mx - 34, my, 48); txt('SINGLE', mx + 34, my - 9, '700 14px Georgia'); txt('1 \u00B7 2 \u00B7 3 TO 1', mx + 34, my + 11, '700 10px Georgia', gold); }
+    }
   });
 }
+// the three dice in the shaker: they pop now and then on an empty table, and show your real roll when you play
+const SB3 = { hold: false, want: null, t0: 0, roll(d) { SB3.want = d.slice(); SB3.t0 = performance.now(); needs = true; } };
+const SB_UP = { 1: [-1, 0], 2: [2, 0], 3: [0, 1], 4: [0, -1], 5: [0, 0], 6: [1, 0] };   // quarter turns (x, z) that bring each face up
 function ngSicbo(L) {
-  const g = ngGroup(L), P = g.userData.P, W = 3.6, D = 2.0;
+  const g = ngGroup(L), P = g.userData.P, W = 3.6, D = 2.0, BK = 0.3;   // BK: extra depth behind the cloth for the shaker
   decal(M.contact, L.x, L.z, W + 2, D + 2);
-  const body = new THREE.Mesh(new RoundedBoxGeometry(W, 0.8, D, 4, 0.12), M.wood); body.position.y = 0.5; g.add(body);
+  const body = new THREE.Mesh(new RoundedBoxGeometry(W, 0.8, D + BK, 4, 0.12), M.wood); body.position.set(0, 0.5, -BK / 2); g.add(body);
   const cloth = new THREE.Mesh(new THREE.PlaneGeometry(W - 0.3, D - 0.5), new THREE.MeshStandardMaterial({ roughness: 0.9, map: sbLayoutTex() })); cloth.rotation.x = -Math.PI / 2; cloth.position.set(0, 0.905, 0.1); g.add(cloth);
-  const pts = rrShape(W + 0.02, D + 0.02, 0.2).getSpacedPoints(100).map(p => new THREE.Vector3(p.x, 0, -p.y));
+  const pts = rrShape(W + 0.02, D + BK + 0.02, 0.2).getSpacedPoints(100).map(p => new THREE.Vector3(p.x, 0, -p.y - BK / 2));
   const rail = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts, true), 140, 0.1, 10, true), M.leather); rail.position.y = 0.98; g.add(rail);
   // the shaker: a brass base and a glass dome with three dice inside
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.36, 0.14, 32), M.gold); base.position.set(0, 1.05, -0.62); g.add(base);
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.29, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.02, transmission: 0.9, transparent: true, opacity: 0.35, depthWrite: false })); dome.position.set(0, 1.12, -0.62); g.add(dome);
-  const dm = dieTex(), dice = [0, 1, 2].map(i => { const d = new THREE.Mesh(new RoundedBoxGeometry(0.1, 0.1, 0.1, 2, 0.015), [dm[2], dm[3], dm[4], dm[1], dm[0], dm[5]]); d.position.set(-0.1 + i * 0.1, 1.17, -0.62 + (i === 1 ? 0.08 : -0.03)); d.userData.dyn = true; g.add(d); return d; });
+  const base = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.36, 0.14, 32), M.gold); base.position.set(0, 1.0, -0.94); g.add(base);
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(0.29, 32, 16, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.02, transmission: 0.9, transparent: true, opacity: 0.35, depthWrite: false })); dome.position.set(0, 1.07, -0.94); g.add(dome);
+  const dm = dieTex(), dice = [0, 1, 2].map(i => { const d = new THREE.Mesh(new RoundedBoxGeometry(0.1, 0.1, 0.1, 2, 0.015), [dm[2], dm[3], dm[4], dm[1], dm[0], dm[5]]); d.position.set(-0.13 + i * 0.13, 1.14, -0.94 + (i === 1 ? 0.08 : -0.05)); d.scale.setScalar(1.2); d.userData.dyn = true; g.add(d); return d; });
   // a strip of lights under the totals that chases while the dice shake
   const strip = new THREE.Mesh(new THREE.BoxGeometry(W - 0.4, 0.03, 0.03), glowM('#ffb46b')); strip.position.set(0, 0.92, 0.95); g.add(strip);
-  let t0 = 0;
+  let t0 = 0; const Q = new THREE.Quaternion(), QY = new THREE.Quaternion(), UY = new THREE.Vector3(0, 1, 0);
   anim.push(t => {
+    if (SB3.want) {   // a real roll: shake, then settle on the numbers the server rolled
+      const u = (performance.now() - SB3.t0) / 1150;
+      dice.forEach((d, i) => { if (u < 1) { d.position.y = 1.14 + Math.abs(Math.sin(u * Math.PI * 5 + i)) * 0.13 * (1 - u * 0.6); d.rotation.set(u * 19 + i, u * 15 + i * 2, u * 11); }
+        else { const [a, b] = SB_UP[SB3.want[i]]; d.position.y = 1.14; Q.setFromEuler(new THREE.Euler(a * Math.PI / 2, 0, b * Math.PI / 2)); d.quaternion.copy(QY.setFromAxisAngle(UY, 0.3 - i * 0.35)).multiply(Q); } });
+      if (u < 1.2) needs = true; if (SB3.hold) return; if (u > 6) SB3.want = null; return;
+    }
+    if (SB3.hold) return;
     const k = (t % 6000) / 6000;
-    if (k < 0.18) { const s = k / 0.18; dice.forEach((d, i) => { d.position.y = 1.17 + Math.abs(Math.sin(s * Math.PI * 6 + i)) * 0.1; d.rotation.set(s * 20 + i, s * 16 + i * 2, s * 12); }); strip.material.color.setHSL(0.08, 1, 0.45 + 0.25 * Math.sin(t / 60)); }
-    else if (t0 !== Math.floor(t / 6000)) { t0 = Math.floor(t / 6000); dice.forEach(d => { d.position.y = 1.17; d.rotation.set(Math.floor(Math.random() * 4) * Math.PI / 2, Math.random() * 6, Math.floor(Math.random() * 4) * Math.PI / 2); }); strip.material.color.set('#ffb46b'); }
+    if (k < 0.18) { const s = k / 0.18; dice.forEach((d, i) => { d.position.y = 1.14 + Math.abs(Math.sin(s * Math.PI * 6 + i)) * 0.1; d.rotation.set(s * 20 + i, s * 16 + i * 2, s * 12); }); strip.material.color.setHSL(0.08, 1, 0.45 + 0.25 * Math.sin(t / 60)); }
+    else if (t0 !== Math.floor(t / 6000)) { t0 = Math.floor(t / 6000); dice.forEach(d => { d.position.y = 1.14; d.rotation.set(Math.floor(Math.random() * 4) * Math.PI / 2, Math.random() * 6, Math.floor(Math.random() * 4) * Math.PI / 2); }); strip.material.color.set('#ffb46b'); }
   });
   chipStack(P, -1.2, 0.35, 5, 3, 0.92); chipStack(P, 1.0, 0.5, 3, 4, 0.92); chipStack(P, 0.2, 0.6, 4, 1, 0.92);
-  g.userData.seats = []; g.userData.dealer = [0, -1.5];
+  g.userData.seats = []; g.userData.dealer = [0, -1.75];
   for (let i = 0; i < 4; i++) { const cx = -1.3 + i * 0.87; chair(P, cx, 1.55, Math.PI); g.userData.seats.push([cx, 1.55]); }
   hoverRing(g, W / 2 + 1.0, D / 2 + 1.2); decal(M.pool, L.x, L.z, 7, 5, 0.005);
   shadowy(g); return g;

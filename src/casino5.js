@@ -2451,7 +2451,7 @@ function cpLayoutTex(key, col, title) {
       g.fillStyle = gold + '.9)'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 ' + (label.length > 4 ? 11 : label.length > 2 ? 14 : 24) + 'px Georgia, serif'; g.fillText(label, 0, 1); g.restore(); };
     const seats = f => { for (let i = 0; i < 5; i++) f((i + 0.5) / 5 * Math.PI); };
     arcText(title, 170, 34, 0.9);
-    if (key === 'war') { arcText('HIGH CARD WINS  \u00B7  WIN PAYS 1 TO 1', 228, 17, 0.6); ring(262); arcText('ON A TIE: GO TO WAR OR SURRENDER HALF', 292, 16, 0.55); seats(a => spot(a, 410, 'BET', { s: 36 })); }
+    if (key === 'war') { arcText('HIGH CARD WINS  \u00B7  WIN PAYS 1 TO 1', 228, 17, 0.6); ring(262); arcText('ON A TIE: GO TO WAR OR SURRENDER HALF', 292, 16, 0.55); seats(a => { spot(a, 410, 'BET', { s: 36 }); spot(a, 410, 'WAR', { s: 30, off: 82 }); }); }
     if (key === 'reddog') { arcText('SPREAD 1 PAYS 5  \u00B7  2 PAYS 4  \u00B7  3 PAYS 2  \u00B7  4 OR MORE PAYS 1', 228, 15, 0.6); ring(262); arcText('RAISE UP TO YOUR BET BEFORE THE THIRD CARD', 292, 15, 0.55); seats(a => { spot(a, 430, 'BET', { s: 32 }); spot(a, 345, 'RAISE', { s: 26 }); }); }
     if (key === 'tcp') { arcText('DEALER QUALIFIES WITH QUEEN HIGH', 226, 17, 0.6); ring(258); arcText('PAIR PLUS: PAIR 1 \u00B7 FLUSH 4 \u00B7 STRAIGHT 6 \u00B7 TRIPS 30 \u00B7 STR FLUSH 40', 288, 13, 0.55); seats(a => { spot(a, 448, 'PAIR+', { s: 27, dia: true }); spot(a, 380, 'ANTE', { s: 27 }); spot(a, 318, 'PLAY', { s: 24, box: true }); }); }
     if (key === 'lir') { arcText('TENS OR BETTER 1 \u00B7 TWO PAIR 2 \u00B7 TRIPS 3 \u00B7 STRAIGHT 5 \u00B7 FLUSH 8', 226, 14, 0.6); ring(256); arcText('FULL HOUSE 11 \u00B7 QUADS 50 \u00B7 STRAIGHT FLUSH 200 \u00B7 ROYAL 1000', 284, 13, 0.55); seats(a => { spot(a, 450, '$', { s: 26 }); spot(a, 388, '2', { s: 24 }); spot(a, 328, '1', { s: 22 }); }); }
@@ -2533,53 +2533,60 @@ function cardPit5() {
 // drag them onto the game's own printed spots. Spots are the cloth's canvas spots for the centre seat (canvas 1024 x 512
 // over a 3.5 m half-disc, so 1 px = 3.5/1024 m; the centre seat's spots sit on the table's +z axis).
 const CP_PX = 3.5 / 1024;
-const CP_SPOTS = { war: [['bet', 0, 410, 36]], reddog: [['bet', 0, 430, 32]], tcp: [['ante', 0, 380, 27], ['pp', 0, 448, 27]],
-  lir: [['bet', 0, 450, 26], ['b2', 0, 388, 24], ['b1', 0, 328, 22]], uth: [['ante', -27, 388, 23], ['blind', 27, 388, 23], ['trips', 0, 452, 24]], paigow: [['bet', 0, 440, 30]] };
+const CP_SPOTS = { war: [['bet', 0, 410, 36], ['raise', 82, 410, 30]], reddog: [['bet', 0, 430, 32], ['raise', 0, 345, 26]], tcp: [['ante', 0, 380, 27], ['pp', 0, 448, 27], ['play', 0, 318, 26]],
+  lir: [['bet', 0, 450, 26], ['b2', 0, 388, 24], ['b1', 0, 328, 22]], uth: [['ante', -27, 388, 23], ['blind', 27, 388, 23], ['trips', 0, 452, 24], ['play', 0, 322, 26]], paigow: [['bet', 0, 440, 30]] };
 function cpTable(game) { return picks.find(p => p.userData && (p.userData.kind === 'cardgame' || p.userData.kind === 'ng') && p.userData.game === game && p.userData.P) || null; }
 function cpWorld(o, lx, ly, lz) { return new THREE.Vector3(lx, ly, lz).applyMatrix4(o.userData.P); }
 // Baccarat and Sic Bo (Dec 22): the same idea on the arcade tables. Cells come from each cloth's own canvas.
 // Baccarat cloth: 1024 x 560 over the 4.3 m half-moon (centre z -0.9), bands centred on the middle seat.
 const BAC_PX = 4.3 / 1024, BAC_PZ = 2.15 / 560;
-function bacCell(key, py0, py1, hw) { const cz = -0.9 + (py0 + py1) / 2 * BAC_PZ, hd = (py1 - py0) / 2 * BAC_PZ; return { key, x0: -hw, x1: hw, z0: cz - hd, z1: cz + hd, cx: 0, cz }; }
+function bacCell(key, py0, py1, hw, cx) { cx = cx || 0; const cz = -0.9 + (py0 + py1) / 2 * BAC_PZ, hd = (py1 - py0) / 2 * BAC_PZ; return { key, x0: cx - hw, x1: cx + hw, z0: cz - hd, z1: cz + hd, cx, cz }; }
 // Sic Bo cloth: 1024 x 512 over a 3.3 x 1.5 m plane centred at z 0.1; the top of the canvas is the dealer's side.
 function sbCell(key, px, py, w, h) { const X = v => (v / 1024 - 0.5) * 3.3, Z = v => 0.1 + (v / 512 - 0.5) * 1.5; return { key, x0: X(px), x1: X(px + w), z0: Z(py), z1: Z(py + h), cx: X(px + w / 2), cz: Z(py + h / 2) }; }
 function cpDef(game) {
   if (CP_SPOTS[game]) return {
     cells: CP_SPOTS[game].map(([key, px, r, s]) => { const cx = px * CP_PX, cz = r * CP_PX, h = Math.max(0.1, s * CP_PX * 1.15); return { key, x0: cx - h, x1: cx + h, z0: cz - h, z1: cz + h, cx, cz }; }),   // UTH's Ante sits left of the Blind as you face the dealer
-    y: 1.052, cap: 7, dealer: [0, 1.05, -0.13], cam: [[0, 3.35, 3.55], [0, 0.95, 0.75]],
+    y: 1.052, cap: 7, dealer: [0, 1.05, -0.13], cam: [[0, 3.35, 3.3], [0, 0.95, 0.78]],
+    acts: i => [{ x: 0.76, z: 1.2 }, { x: -0.76, z: 1.2 }, { x: 0.76, z: 0.95 }, { x: -0.76, z: 0.95 }][i % 4],
     // stacks ride the padded rail either side of your seat, leaving the spots in front of you clear
     home: { y: 1.2, at: (i) => { const b = Math.PI / 2 + (i % 2 ? 1 : -1) * (0.24 + Math.floor(i / 2) * 0.125); return { x: Math.cos(b) * 1.86, z: Math.sin(b) * 1.86 }; } } };
   if (game === 'baccarat') return {
-    cells: [bacCell('tie', 256, 349, 0.5), bacCell('banker', 357, 450, 0.55), bacCell('player', 458, 545, 0.6)],
-    y: 1.0, cap: 7, dealer: [0, 1.0, -0.75], cam: [[0, 3.2, 3.45], [0, 0.95, 0.35]],
+    cells: [bacCell('tie', 256, 349, 0.42), bacCell('ppair', 232, 318, 0.25, -0.714), bacCell('bpair', 232, 318, 0.25, 0.714), bacCell('banker', 357, 450, 0.55), bacCell('player', 458, 545, 0.6)],
+    y: 1.0, cap: 7, dealer: [0, 1.0, -0.75], cam: [[0, 3.3, 3.2], [0, 0.95, 0.2]], acts: i => ({ x: i % 2 ? -1.05 : 1.05, z: 0.7 }),
     home: { y: 1.15, at: (i) => { const b = Math.PI / 2 + (i % 2 ? 1 : -1) * (0.2 + Math.floor(i / 2) * 0.1); return { x: Math.cos(b) * 2.28, z: -0.9 + Math.sin(b) * 2.28 }; } } };
   if (game === 'sicbo') {
-    const cells = [sbCell('small', 20, 20, 220, 120), sbCell('anytriple', 250, 20, 524, 120), sbCell('big', 764, 20, 220, 120)];
-    for (let t = 4; t <= 17; t++) cells.push(sbCell('t' + t, 20 + (t - 4) * 70.3, 155, 70.3, 90));
-    for (let i = 1; i <= 6; i++) { cells.push(sbCell('d' + i, 20 + (i - 1) * 164, 260, 164, 100)); cells.push(sbCell('n' + i, 20 + (i - 1) * 164, 375, 164, 115)); }
-    return { cells, y: 0.906, cap: 7, dealer: [0, 1.0, -0.8], cam: [[0, 3.1, 2.75], [0, 0.9, 0.1]],
+    const cells = SB_BOXES.map(b => sbCell(...b));
+    return { cells, y: 0.906, cap: 7, dealer: [0, 1.0, -0.8], cam: [[0, 3.3, 2.3], [0, 0.9, 0.0]], acts: i => ({ x: i % 2 ? -0.82 : 0.82, z: -0.86 }),
       home: { y: 1.08, at: (i) => ({ x: (i % 2 ? 1 : -1) * (0.35 + Math.floor(i / 2) * 0.25), z: 1.02 }) } };
   }
   if (game === 'six') return {   // the Money Wheel: chips go on the seven symbols printed on its counter, the camera keeps the whole wheel in view
     cells: ['1', '2', '5', '10', '20', 'felt', 'star'].map((key, i) => { const X = v => (v / 768 - 0.5) * 2.4, x0 = X(8 + i * 108), x1 = X(108 + i * 108); return { key, x0, x1, z0: 0.62, z1: 1.08, cx: (x0 + x1) / 2, cz: 0.85 }; }),
-    y: 0.992, cap: 2, dealer: [0, 1.0, 0.45], cam: [[0, 3.05, 4.7], [0, 2.1, 0.2]], tray: { w: 2.4, z0: 1.1, z1: 1.46, y: 0.99 },
+    y: 0.992, cap: 2, dealer: [0, 1.0, 0.45], cam: [[0, 3.05, 4.7], [0, 2.1, 0.2]], tray: { w: 2.4, z0: 1.1, z1: 1.46, y: 0.99 }, acts: cpLedge(1.46, 0.99),
     home: { y: 0.992, at: (i, n) => ({ x: (i - (n - 1) / 2) * 0.3, z: 1.28 }) } };
   if (CP_MACH[game]) {   // arcade cabinets and video poker: a chip tray slides out over the button deck, your chips either side of the BET box
     const S = CP_MACH[game], many = S.length > 1, side = [[-0.6, 1.02], [-0.36, 1.02], [0.36, 1.02], [0.6, 1.02], [-0.48, 0.74], [0.48, 0.74]];
     return { cells: S.map(([key], i) => { const cx = (i - (S.length - 1) / 2) * 0.46, w = many ? 0.2 : 0.21; return { key, x0: cx - w, x1: cx + w, z0: 0.6, z1: many ? 0.88 : 1.1, cx, cz: many ? 0.74 : 0.85 }; }),
-      y: 1.302, cap: many ? 2 : 4, dealer: [0, 1.36, 0.4], cam: [[0, 2.75, 2.45], [0, 1.6, 0.35]], tray: { w: 1.5, z0: 0.54, z1: 1.16, y: 1.3, spots: S },
+      y: 1.302, cap: many ? 2 : 4, dealer: [0, 1.36, 0.4], cam: [[0, 2.75, 2.45], [0, 1.6, 0.35]], tray: { w: 1.5, z0: 0.54, z1: 1.16, y: 1.3, spots: S }, acts: cpLedge(1.16, 1.3),
       home: { y: 1.302, at: (i, k) => many ? { x: (i - (k - 1) / 2) * 0.228, z: 1.03 } : { x: side[i % 6][0], z: side[i % 6][1] } } };
   }
   return null;
 }
 const CP_MACH = { plinko: [['bet', 'BET']], hilo: [['bet', 'BET']], keno: [['bet', 'BET']], vpoker: [['bet', 'BET']],
   scratch: [['lucky', 'LUCKY SEVENS', '100', '#a8202a'], ['gold', 'GOLD RUSH', '1,000', '#b8862a'], ['diamond', 'DIAMOND', '10,000', '#2d5fb8']] };
+// the choices on a machine or a counter: a wood button ledge along the front of the chip tray
+function cpLedge(z1, y) { return (i, n) => ({ x: n > 2 ? (i - (n - 1) / 2) * 0.49 : n > 1 ? (i ? -0.36 : 0.36) : 0, z: z1 + 0.17, y: y - 0.02, w: n > 2 ? 0.46 : 0.6 }); }
+// cards on a dealer table you're sitting at: the panel sends what's been dealt, in the table's own space
+function cpCards3D(list) {
+  const D = cpFocusOn && cpDef(cpFocusOn);
+  return pkCards(list && cpObj && D ? list : null, { t: cpObj, y: D ? D.y + 0.006 : 1.058, from: D ? [D.dealer[0] + (D.shoe || 0.9), D.dealer[2]] : [0, 0] });
+}
 // the chip tray: a wood ledge with a felt top, only there while you're sitting at the machine
 const cpTrays = {};
 function cpTray(game, D) {
   if (cpTrays[game]) return cpTrays[game];
   const Y = D.tray, d = Y.z1 - Y.z0, zc = (Y.z0 + Y.z1) / 2, g = new THREE.Group(), PX = 700, W = Math.round(Y.w * PX), H = Math.round(d * PX);
   const box = new THREE.Mesh(new RoundedBoxGeometry(Y.w + 0.06, 0.09, d + 0.06, 3, 0.03), M.wood); box.position.set(0, Y.y - 0.05, zc); g.add(box);
+  if (D.acts) { const led = new THREE.Mesh(new RoundedBoxGeometry(Y.w + 0.06, 0.08, 0.32, 3, 0.03), M.wood); led.position.set(0, Y.y - 0.065, Y.z1 + 0.17); g.add(led); }
   const tex = canvasTex(W, H, (c, w, h) => {
     c.fillStyle = '#0f4a3a'; c.fillRect(0, 0, w, h);
     for (let i = 0; i < 2500; i++) { c.fillStyle = `rgba(${Math.random() < .5 ? '0,0,0' : '255,255,255'},${Math.random() * 0.05})`; c.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
@@ -2594,11 +2601,13 @@ function cpTray(game, D) {
   return (cpTrays[game] = g);
 }
 let cpFocusOn = null, cpObj = null;
+// the show cards and chips on an empty table are put away while you play at it
+function cpDress(show) { if (!cpObj) return; cpObj.traverse(q => { if (q.userData.propCards) q.visible = show; }); tableChips(cpObj, show); needs = true; }
 function cpFocus(game, on, ud) {   // ud: the exact machine that was clicked, when there are several of a kind
   if (!cam) return false;
-  if (!on) { if (typeof SIX3 !== 'undefined' && SIX3) SIX3.hold = false; if (cpFocusOn) { cpFocusOn = null; cpObj = null; tbClose(); focusTags(false); focusView(null); goHome(); } return true; }
+  if (!on) { if (typeof SIX3 !== 'undefined' && SIX3) SIX3.hold = false; if (cpFocusOn) { cpCards3D(null); cpDress(true); cpFocusOn = null; cpObj = null; tbClose(); focusTags(false); focusView(null); goHome(); } return true; }
   const o = (ud && picks.find(q => q.userData === ud && q.userData.P)) || cpTable(game), D = cpDef(game); if (!o || !D) return false;
-  cpObj = o; const p = cpWorld(o, ...D.cam[0]), l = cpWorld(o, ...D.cam[1]);
+  if (cpObj) cpDress(true); cpObj = o; cpDress(false); const p = cpWorld(o, ...D.cam[0]), l = cpWorld(o, ...D.cam[1]);
   cpFocusOn = game; focusTags(true); if (roam) endRoam(); treeFocus(false); camHeld = true;
   focusView(p, D.cells.slice(0, 3).map(c => cpWorld(o, c.cx, 1, c.cz)));
   camAnim = { t0: performance.now(), dur: 900, fromP: cam.position.clone(), toP: p, fromL: lookNow.clone(), toL: l, fromF: cam.fov, toF: 50, done: null };
@@ -2606,7 +2615,7 @@ function cpFocus(game, on, ud) {   // ud: the exact machine that was clicked, wh
 }
 function cpChips3D(game, cb) {
   const o = cpObj && cpObj.userData.game === game ? cpObj : cpTable(game), D = cpDef(game); if (!o || !D) return false;
-  if (!tbOpen(game, cb, { obj: o, y: D.y, cap: D.cap, dealer: new THREE.Vector3(...D.dealer), cells: D.cells, home: D.home })) return false;
+  if (!tbOpen(game, cb, { obj: o, y: D.y, cap: D.cap, dealer: new THREE.Vector3(...D.dealer), cells: D.cells, home: D.home, acts: D.acts })) return false;
   if (D.tray) { const t = cpTray(game, D); t.position.setFromMatrixPosition(o.userData.P); t.quaternion.setFromRotationMatrix(o.userData.P); TB.g.add(t); }
   return true;
 }
