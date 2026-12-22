@@ -424,7 +424,7 @@ function playCele(who, id) {
 // ---------- the FELT Boutique storefront (big lobby update): a landmark shop on the Grand Promenade, front-left corner ----------
 // a two-window store front facing the fountain, mannequins in the windows wearing the showpieces, a lit marquee,
 // striped awnings, a red carpet with velvet ropes, and a giant gold top hat turning on the roof. Click it to open the shop.
-const STORE5 = { x: -42.6, z: 83, w: 11, d: 9.6, h: 6.6 };
+const STORE5 = { x: -42.6, z: 105.6, w: 11, d: 9.6, h: 6.6 };
 function boutiqueStore5() {
   const S = STORE5, ry = Math.PI / 2, F = S.d / 2;   // local +z is the store front (world +x)
   const g = tableGroup(S.x, S.z, { kind: 'shop', store: true, stand: [S.d / 2 + 2.6, 0] }); g.rotation.y = ry; g.updateMatrixWorld(); g.userData.P = g.matrixWorld.clone();

@@ -7,9 +7,9 @@
    ceiling, where the hatch keeps showing the flight. Sitting at a screen moves the camera behind your seat
    and it follows the rocket up. Reads the round from window.FELT_CRASH (games-ui.js).
    ===================================================================================================== */
-const BO5 = { x: 0, z: 76, R: 3.5, ANG: [0, 60, 120, 180, 240] };   // the big update: out in the open right inside the front doors, in front of the bank;   // ring center (5.29: the center stage, straight ahead of the doors), screen radius, screen angles (deg, 0 = +x; the gap at 90 faces the entrance)
+const BO5 = { x: 0, z: 56, R: 3.5, ANG: [0, 60, 120, 180, 240] };   // the big update: out in the open right inside the front doors, in front of the bank;   // ring center (5.29: the center stage, straight ahead of the doors), screen radius, screen angles (deg, 0 = +x; the gap at 90 faces the entrance)
 let BO = null;
-const BO_RKS = 1.4;   // rocket scale (5.29: bigger now it is the centerpiece)
+const BO_RKS = 2.1;   // rocket scale (5.29: bigger now it is the centerpiece)
 function boClock() { const C = window.FELT_CRASH; return C && C.st ? C : null; }
 function boMs(C) { return Date.now() + (C.off || 0) - C.st.t0; }
 function boMult(C) { const st = C.st, GM = window.FELT_GAMES; if (st.phase === 'end') return st.point; if (st.phase !== 'run' || !GM) return 1; return GM.crashAt(boMs(C)); }
@@ -106,7 +106,7 @@ function boRocket() {
 }
 
 function blastOff5() {
-  const X = BO5.x, Z = BO5.z, PADY = 0.44, REST = PADY + 0.32 * BO_RKS, HATCH = (typeof ceilH === 'function' ? ceilH() : 15) - 0.75;
+  const X = BO5.x, Z = BO5.z, PADY = 0.44, REST = PADY + 0.32 * BO_RKS, HATCH = ceilH() + R6.drum + R6.dome - 0.5;
   BO_CAP = Math.max(3, HATCH - 1.4 - REST - 2.96 * BO_RKS);
   BO = { focus: null, last: null, boom: null, smoke: [], deb: [], id: -1, phase: '' };
   const root = new THREE.Group(); root.position.set(X, 0, Z); add(root);

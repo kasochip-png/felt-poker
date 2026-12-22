@@ -1512,7 +1512,7 @@ function setGifts(st) {
   giftState = st || giftState;
   giftObjs.forEach((b, i) => { const op = (giftState.opened || []).indexOf(i) >= 0; b.userData.lid.visible = !op; b.userData.open = op; b.scale.setScalar(op ? 0.85 : 1); });
 }
-const ceilH = () => (T.grand ? (G5ON ? 15 : 11) : 19);
+const ceilH = () => (T.grand ? (G5ON ? 20 : 11) : 19);
 function room() {
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(140, 110), new THREE.MeshPhysicalMaterial({ map: floorTex(), roughness: T.floor === 'gloss' ? 0.32 : T.floor === 'darkmarble' ? 0.22 : T.floor === 'marble' ? 0.18 : T.floor === 'tile' ? 0.5 : 0.85, metalness: T.floor === 'gloss' ? 0.3 : 0, clearcoat: (T.floor === 'marble' || T.floor === 'darkmarble' || T.floor === 'gloss' || T.floor === 'wood') ? 0.6 : 0, clearcoatRoughness: T.floor === 'marble' || T.floor === 'darkmarble' ? 0.18 : 0.45 }));
   floor.material.envMapIntensity = 0.45; if (T.floor === 'darkmarble') { floor.material.clearcoat = 0.35; floor.material.clearcoatRoughness = 0.42; floor.material.roughness = 0.3; }   // keeps the studio-light reflections from flaring on the glossy floor
@@ -2113,8 +2113,8 @@ function build() {
       const sp = new THREE.SpotLight(T.pool, pw * (T.spot || 1) * (T.grand ? 0.55 : 1), 0, ang * (T.grand ? 1.25 : 1), 0.6, 2); sp.position.set(x, Math.min(h, ceilH() - 0.4), z + 1.5); sp.target.position.set(x, 0, z); scene.add(sp, sp.target);
     }
   }
-  const key = new THREE.DirectionalLight(T.key[0], T.key[1]); key.position.set(T.sky ? -30 : 5, 40, T.sky ? -30 : 4);
-  if (!lite) { key.castShadow = true; const sz = innerWidth < 700 ? 1024 : 2048, E = G5ON ? 56 : 44; key.shadow.mapSize.set(sz, sz); Object.assign(key.shadow.camera, { left: -E, right: E, top: E * 0.8, bottom: -E * 0.8, near: 1, far: 130 }); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.03; }
+  const key = new THREE.DirectionalLight(T.key[0], T.key[1]); key.position.set(T.sky ? -30 : 5, 40, T.sky ? -30 : 4); if (G5ON) { key.position.set(5, 60, 40); key.target.position.set(0, 0, 36); scene.add(key.target); }
+  if (!lite) { key.castShadow = true; const sz = innerWidth < 700 ? 1024 : 2048, E = G5ON ? 56 : 44; key.shadow.mapSize.set(sz, sz); Object.assign(key.shadow.camera, { left: -E, right: E, top: E * 0.8, bottom: -E * 0.8, near: 1, far: 130 }); if (G5ON) Object.assign(key.shadow.camera, { left: -50, right: 50, top: 80, bottom: -80 }); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.03; }
   scene.add(key);
   mats();
   if (G5ON) { build5(); mePos.set(0, 0, FRONT_Z - 4.4); roamYaw = 0; }

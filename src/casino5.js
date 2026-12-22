@@ -13,15 +13,15 @@ let G5ON = false;
 function v5Wanted() { try { return /[?&]v5=1/.test(location.search) || Date.now() >= Date.parse('2026-12-14T06:00:00Z'); } catch (e) { return false; } }
 const LOOP = { x0: -22, x1: 22, z0: -30, z1: 24, w: 5 };
 const TREE5 = { x: -36, z: 19 };
-const BAR5 = { x: 0, z: -6, r: 3.9 };
+const BAR5 = { x: 0, z: -13, r: 3.9 };
 const DARTS5 = { x: 47.2, z: -12 };   // under the right wing (the wall further along is the Turf Club window)
 const PR5 = { x0: -48, x1: -24.5, z0: -30, z1: 2, door0: -14, door1: -6 };   // poker room walls and its doorway
 const LAYOUT5 = [
   // Hold'em is the heart of the house: tables 1-4 sit in the center pit around the bar, where everyone walks past
-  { kind: 'table', game: 'poker', slot: 0, num: 1, x: -12.2, z: -1.5, label: "HOLD'EM" },
-  { kind: 'table', game: 'poker', slot: 1, num: 2, x: 12.2, z: -1.5, label: "HOLD'EM" },
-  { kind: 'table', game: 'poker', slot: 2, num: 3, x: -12.2, z: -13.5, label: "HOLD'EM" },
-  { kind: 'table', game: 'poker', slot: 3, num: 4, x: 12.2, z: -13.5, label: "HOLD'EM" },
+  { kind: 'table', game: 'poker', slot: 0, num: 1, x: -13.6, z: 45.5, label: "HOLD'EM" },
+  { kind: 'table', game: 'poker', slot: 1, num: 2, x: 13.6, z: 45.5, label: "HOLD'EM" },
+  { kind: 'table', game: 'poker', slot: 2, num: 3, x: -13.6, z: 66.5, label: "HOLD'EM" },
+  { kind: 'table', game: 'poker', slot: 3, num: 4, x: 13.6, z: 66.5, label: "HOLD'EM" },
   // blackjack and In-Between have the walled table-games room on the left
   { kind: 'table', game: 'blackjack', slot: 0, num: 5, x: -30.4, z: -3, label: 'BLACKJACK' },
   { kind: 'table', game: 'blackjack', slot: 1, num: 6, x: -30.4, z: -25, label: 'BLACKJACK' },
@@ -347,26 +347,7 @@ const repMat = (tex, w, d, tile, opt) => surfMat5(tex, w, d, tile, opt);
 function shell5() {
   const { brass, stone } = mat5(), CH = ceilH(), W = WALL_X, Z0 = WALL_Z, Z1 = FRONT_Z + 0.6;
   const D = Z1 - Z0, cz = (Z0 + Z1) / 2;
-  // floor layers: 0 = base carpet, 0.01 = zone carpets / stone, 0.02 = marble aisles, 0.03 = brass inlays
-  const baseC = carpet5('#0e2318', '#c99a52', '#1b3a28');   // 5.35: holiday forest green (was midnight blue)
-  slab(0, cz, W * 2, D, repMat(baseC, W * 2, D, 3.2), 0);
-  const pitC = carpet5('#2a0c10', '#d1a55c', '#46161c');   // 5.35: deep crimson under the center floor
-  slab(0, (LOOP.z0 + LOOP.w + LOOP.z1 - LOOP.w) / 2, (LOOP.x1 - LOOP.w) * 2, (LOOP.z1 - LOOP.z0) - LOOP.w * 2, repMat(pitC, (LOOP.x1 - LOOP.w) * 2, (LOOP.z1 - LOOP.z0) - LOOP.w * 2, 3.6), 0.01);
-  const pokC = carpet5('#0d2a2c', '#c8a062', '#14444a');
-  slab((PR5.x0 + PR5.x1) / 2, (PR5.z0 + PR5.z1) / 2, PR5.x1 - PR5.x0, PR5.z1 - PR5.z0, repMat(pokC, PR5.x1 - PR5.x0, PR5.z1 - PR5.z0, 3.4), 0.01);
-  const stoneT = marble5(null, true);
-  slab(-36, 21, 24, 30, repMat(stoneT, 24, 30, 2.4, { roughness: 0.4, clearcoat: 0.3 }), 0.01);   // conservatory stone
-  // the racetrack and the foyer: polished marble with brass edges
-  const mt = marble5();
-  const mm = (w, d) => repMat(mt, w, d, 2.5, { roughness: 0.3, clearcoat: 0.35, clearcoatRoughness: 0.4, envMapIntensity: 0.5 });
-  const L = LOOP, w = L.w;
-  const strips = [[0, L.z1 - w / 2, L.x1 - L.x0, w], [0, L.z0 + w / 2, L.x1 - L.x0, w], [L.x0 + w / 2, (L.z0 + L.z1) / 2, w, L.z1 - L.z0 - w * 2], [L.x1 - w / 2, (L.z0 + L.z1) / 2, w, L.z1 - L.z0 - w * 2],
-    [0, (L.z1 + FRONT_Z + 0.6) / 2, 12, FRONT_Z + 0.6 - L.z1],          // the foyer from the doors
-    [0, L.z0 - 5, 30, 10]];                                             // back promenade to the water wall
-  for (const [x, z, sw, sd] of strips) {
-    slab(x, z, sw, sd, mm(sw, sd), 0.02);
-    for (const [ex, ez, ew, ed] of [[x, z - sd / 2, sw, 0.12], [x, z + sd / 2, sw, 0.12], [x - sw / 2, z, 0.12, sd], [x + sw / 2, z, 0.12, sd]]) inst('w5edge', () => new THREE.BoxGeometry(1, 1, 1), brass, M4(ex, 0.03, ez, 0, 0, 0, ew, 0.02, ed), { noShadow: true });
-  }
+  floor6();   // carpet and stone (src/rotunda6.js)
   // a brass compass medallion in the foyer
   const med = new THREE.Mesh(new THREE.RingGeometry(2.6, 2.8, 96), new THREE.MeshBasicMaterial({ color: T.trim })); med.rotation.x = -Math.PI / 2; med.position.set(0, 0.03, FRONT_Z - 5.9); add(med);
   const star = new THREE.Shape(); for (let k = 0; k < 16; k++) { const r = k % 2 ? 0.6 : 2.4, a = k / 16 * Math.PI * 2; k ? star.lineTo(Math.cos(a) * r, Math.sin(a) * r) : star.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
@@ -378,11 +359,11 @@ function shell5() {
     inlay('\u25C0  EXCHANGE \u00B7 CARD PIT', -4.3, FRONT_Z - 7.8, 4.6);
     inlay('SPORTSBOOK \u00B7 RACES  \u25B6', 4.3, FRONT_Z - 7.8, 4.4); }
   // walls: walnut panels with a dark base; the front wall has the glass doors
-  const wallTex = wallPro5(T.bright5 ? '#d6c6a8' : T.wall, T.trim);   // bright floor: light limed-oak panels instead of dark walnut
+  const wallTex = wallTex6();   // bright floor: light limed-oak panels instead of dark walnut
   // two panel heights per wall (one per story), and a warm wash of light from the cove that fades down the wall (no extra lights)
   const washT = canvasTex(4, 256, (g, ww, hh) => { const gr = g.createLinearGradient(0, 0, 0, hh); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.12, '#b8b8b8'); gr.addColorStop(0.45, '#3a3a3a'); gr.addColorStop(1, '#141414'); g.fillStyle = gr; g.fillRect(0, 0, ww, hh); });
   const wm = (len) => { const vy = Math.max(1, Math.round(CH / 7.5)), rp = (src, ry) => { const t = src.clone(); t.needsUpdate = true; t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; t.repeat.set(ry ? 1 : len / 12, ry || vy); return t; }, nm = (GFX5.aux.get(wallTex) || {}).normal;
-    return new THREE.MeshStandardMaterial(Object.assign({ map: rp(wallTex), roughness: 0.55, metalness: 0.05, emissive: 0xc8bca8, emissiveIntensity: 0.6, emissiveMap: rp(washT, vy) }, nm ? { normalMap: rp(nm), normalScale: new THREE.Vector2(0.8, 0.8) } : {})); };
+    return new THREE.MeshStandardMaterial(Object.assign({ map: rp(wallTex), color: 0xa9a69f, roughness: 0.6, emissive: 0xc8c4bc, emissiveIntensity: 0.3, emissiveMap: rp(washT, vy) }, nm ? { normalMap: rp(nm), normalScale: new THREE.Vector2(0.8, 0.8) } : {})); };
   // walls are boxes (not planes) so the camera never sees through them, even pressed right up against one
   const wall = (x, z, lx, lz) => { const b = new THREE.Mesh(new THREE.BoxGeometry(lx, CH, lz), wm(Math.max(lx, lz))); b.position.set(x, CH / 2, z); add(b); };
   wall(0, Z0 - 0.3, W * 2 + 1.2, 0.6);
@@ -393,14 +374,13 @@ function shell5() {
   { const hd = new THREE.Mesh(new THREE.BoxGeometry(16, CH - 6.3, 0.6), wm(16)); hd.position.set(0, 6.3 + (CH - 6.3) / 2, Z1 + 0.3); add(hd); }
   entrance5(Z1);
   // ceiling: a coffered grid with downlights, taller domes over the pit and the conservatory skylight
-  const ceil = new THREE.Mesh(new THREE.BoxGeometry(W * 2 + 1, 0.2, D + 1), new THREE.MeshStandardMaterial({ color: T.ceil, roughness: 1 })); ceil.position.set(0, CH + 0.1, cz); ceil.userData.ceil = true; add(ceil);
-  ceiling5(CH);
+  ceiling6(CH); rotunda6();
   // columns around the room and along the racetrack
   const colM = T.bright5 ? surfMat5(marblePro5('calacatta', 2), 1, 6, 1, { roughness: 0.3 }) : new THREE.MeshStandardMaterial({ color: 0x2a1c12, roughness: 0.45, metalness: 0.3 });   // bright floor: polished white marble columns
   const cols = [];
   for (const z of [-30, -18, -6, 6, 18, 30]) { cols.push([-W + 0.9, z], [W - 0.9, z]); }
   for (const x of [-24, -12, 12, 24]) cols.push([x, Z0 + 0.9]);   // (±36 left out: the axe and archery ranges and their signs sit there)
-  for (const [x, z] of [[LOOP.x0 - 0.9, LOOP.z1 + 0.9], [LOOP.x1 + 0.9, LOOP.z1 + 0.9]]) cols.push([x, z]);   // (the back two made way for the staircases)
+     // (the back two made way for the staircases)
   for (const [x, z] of cols) {
     // inside the upstairs wings the rooms have their own walls, so the side-wall columns stop under the balcony
     const inWing = Math.abs(x) > 40 && z < 2 && z > -34, top = inWing ? UP5 : CH;
@@ -570,12 +550,7 @@ function conservatory5() {
   const { brass } = mat5(), CH = ceilH();
   // skylight: a night sky through glass panes, held by brass ribs
   const x0 = -48, x1 = -24.5, z0 = 6.5, z1 = 48, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
-  const sky = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), new THREE.MeshBasicMaterial({ color: 0x0b1530, toneMapped: false, fog: false, map: canvasTex(512, 512, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 10, w / 2, h / 2, w * 0.7); gr.addColorStop(0, '#1d2f5a'); gr.addColorStop(1, '#070b18'); g.fillStyle = gr; g.fillRect(0, 0, w, h); for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(255,255,255,${Math.random() * 0.8})`; g.fillRect(Math.random() * w, Math.random() * h, 1.5, 1.5); } }) }));
-  sky.rotation.x = Math.PI / 2; sky.position.set(cx, CH + 3.4, cz); sky.userData.ceil = true; add(sky);
-  for (let x = x0 + 2.35; x < x1; x += 2.35) inst('skyRib', () => new THREE.BoxGeometry(1, 1, 1), brass, M4(x, CH + 3.2, cz, 0, 0, 0, 0.08, 0.12, z1 - z0), { noShadow: true, ceil: true });
-  for (let z = z0 + 2.4; z < z1; z += 2.4) inst('skyRib', () => new THREE.BoxGeometry(1, 1, 1), brass, M4(cx, CH + 3.2, z, 0, 0, 0, x1 - x0, 0.12, 0.08), { noShadow: true, ceil: true });
-  // the light well walls up to the skylight
-  for (const [x, z, w, d] of [[cx, z0, x1 - x0, 0.2], [x1, cz, 0.2, z1 - z0]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(w, 3.6, d), new THREE.MeshStandardMaterial({ color: 0x1a120c, roughness: 0.6 })); b.position.set(x, CH + 1.6, z); b.userData.ceil = true; add(b); }
+  void cx; void cz; void CH;   // (the old skylight made way for the new ceiling)
   // the tree, much bigger than before, on a round planter with presents
   TREE.x = TREE5.x; TREE.z = TREE5.z;
   const g = new THREE.Group(); g.position.set(TREE5.x, 0, TREE5.z); add(g);
@@ -676,7 +651,7 @@ function leadersDraw(list) {
 }
 // ---------- the winners' podium: the top three players, in their own outfits, on gold, silver and bronze blocks in front of a
 // big TOP PLAYERS screen on the open floor. Tap it for the full board ----------
-const PODI5 = { x: 15.6, z: 37, g: null, top: '', figs: [] };
+const PODI5 = { x: 15.6, z: 90, g: null, top: '', figs: [] };
 function podium5() {
   const { brass } = mat5(), P = PODI5, g = tableGroup(P.x, P.z, { kind: 'leaders', podium: true, label: 'LEADERBOARD' }); P.g = g; g.rotation.y = -Math.PI / 2; g.updateMatrixWorld();
   if (!leadScr) { const c = document.createElement('canvas'); c.width = 1280; c.height = 576; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; leadScr = { c, t }; }
@@ -854,8 +829,8 @@ function build5() {
     if (o.userData.dealer) { const [dx, dz] = o.userData.dealer, w = new THREE.Vector3(dx, 0, dz).applyMatrix4(o.userData.P), d = avatar({ body: 'b_tux' }, { dealer: true }); d.position.set(w.x, w.y, w.z); d.scale.setScalar(1.05); add(d); }
     if (L.num) tableSign(o, L.num, L.game);
   }
-  grandWheel(0, 11);   // 5.35: back on the center stage under the dome
-  waterWall(); pokerRoom5(); bar5(BAR5.x, BAR5.z); conservatory5(); darts5(); if (FRONT_Z > 80) podium5(); lounge5(); mezz5(); highLimit5(); chillRooms5(); range5('axe'); range5('archery'); overlook5(); decor5(); promenade5(); signs5(); parkour5(); pitBoss5(); turfWall5(); track5(); vipOverlook5();;
+  grandWheel(0, 28.5);   // 5.35: back on the center stage under the dome
+  waterWall(); pokerRoom5(); bar5(BAR5.x, BAR5.z); conservatory5(); darts5(); podium5(); lounge5(); mezz5(); highLimit5(); chillRooms5(); range5('axe'); range5('archery'); overlook5(); decor5(); promenade5(); signs5(); parkour5(); pitBoss5(); turfWall5(); track5(); vipOverlook5();;
   cashier(36, 31.5); inviteKiosk(8.5, 30); if (!(FRONT_Z > 80 && typeof boutiqueStore5 === 'function')) boutique(SHOP_X, 15.5);
   pitPodium(0, -21.2);
   if (XMAS5_ON) xmasDecor5(); zones5(); gardens5(); grandHall5(); cardPit5(); if (FRONT_Z > 80) hrEntrance5(); if (FRONT_Z > 80 && typeof boutiqueStore5 === 'function') boutiqueStore5();
@@ -873,7 +848,7 @@ function build5() {
   gfxPost5();   // graphics pass: coffered ceiling, light shafts
 }
 function setBounds5(on) {
-  if (on) { WALL_X = 48; WALL_Z = -40; FRONT_Z = 89.4; BACK_Z = -39.6; DOOR_X = [17, 20.6, 24.2]; CLASSIC_X = -34; SHOP_X = 30; LAYOUT = LAYOUT5; STAND.gifts = [7.2, -0.5]; }
+  if (on) { WALL_X = 48; WALL_Z = -40; FRONT_Z = 112; BACK_Z = -39.6; DOOR_X = [17, 20.6, 24.2]; CLASSIC_X = -34; SHOP_X = 30; LAYOUT = LAYOUT5; STAND.gifts = [7.2, -0.5]; }
   else { WALL_X = 34; WALL_Z = -17; FRONT_Z = 23.5; BACK_Z = -16.6; DOOR_X = [13.2, 16.8, 20.4]; CLASSIC_X = -27; SHOP_X = -15.5; LAYOUT = LAYOUT_OLD; STAND.gifts = [-3.4, 4.8]; }
 }
 
@@ -1519,10 +1494,10 @@ function track5() {
 // the right wall with the window cut in: solid pieces either side, a sill and a header, glass with brass mullions
 function turfWall5() {
   const W = WALL_X, CH = ceilH(), { brass } = mat5(), Z0 = WALL_Z, Z1 = FRONT_Z + 0.6;
-  const wallM = new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 0.6 });
+  const wallM = new THREE.MeshStandardMaterial({ color: 0xa9a69f, roughness: 0.6 }), fl6 = len => { const t = wallTex6().clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(len / 12, 3); return new THREE.MeshStandardMaterial({ map: t, color: 0xa9a69f, roughness: 0.6, emissive: 0xc8c4bc, emissiveMap: t, emissiveIntensity: 0.12 }); };
   const box = (x, y, z, lx, ly, lz, m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(lx, ly, lz), m || wallM); b.position.set(x, y, z); add(b); return b; };
-  box(W + 0.3, CH / 2, (Z0 + WIN5.z0) / 2, 0.6, CH, WIN5.z0 - Z0 + 0.6);
-  box(W + 0.3, CH / 2, (WIN5.z1 + Z1) / 2, 0.6, CH, Z1 - WIN5.z1 + 0.6);
+  box(W + 0.3, CH / 2, (Z0 + WIN5.z0) / 2, 0.6, CH, WIN5.z0 - Z0 + 0.6, fl6(WIN5.z0 - Z0));
+  box(W + 0.3, CH / 2, (WIN5.z1 + Z1) / 2, 0.6, CH, Z1 - WIN5.z1 + 0.6, fl6(Z1 - WIN5.z1));
   const zl = WIN5.z1 - WIN5.z0, zc = (WIN5.z0 + WIN5.z1) / 2;
   box(W + 0.3, 0.25, zc, 0.6, 0.5, zl);                                   // sill
   box(W + 0.3, CH - 0.45, zc, 0.6, 0.9, zl);                              // header
@@ -1806,8 +1781,8 @@ function surf5(x, z, y) {
 const lvl5 = y => (y > UP5 - 0.6 ? 1 : y < 0.6 ? 0 : 's');
 function mezz5() {
   const { brass, glass } = mat5(), CH = ceilH();
-  const fasciaM = new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 0.45, metalness: 0.2 });
-  const underM = new THREE.MeshStandardMaterial({ color: 0x6b543d, emissive: 0x2a1c10, emissiveIntensity: 0.9, roughness: 0.85 });   // warm panelling under the balconies (it read as a black void)
+  const fasciaM = new THREE.MeshStandardMaterial({ color: 0xb4b0a6, roughness: 0.45 });
+  const underM = new THREE.MeshStandardMaterial({ color: 0xa8a59e, emissive: 0xe9ecf5, emissiveIntensity: 0.16, roughness: 0.85 });   // white plaster under the balconies
   const galC = carpet5('#14263a', '#c8a062', '#24405c');
   const glow = mat5().glow;
   MEZZ5.forEach((m, mi) => {
@@ -1884,7 +1859,7 @@ const CHILL5 = [{ n: 1, z0: -33.5, z1: -21.5 }, { n: 2, z0: -21.5, z1: -10 }, { 
 function wingShell5(sx, doors, title, sub, col, floorMat) {
   const { brass, glass, glow } = mat5(), CH = ceilH(), W = WING5, Y = UP5, top = Y + W.roomTop, X = sx * W.face, xo = sx * W.outer, xm = (X + xo) / 2, dep = W.outer - W.face;
   const clear = new THREE.MeshPhysicalMaterial({ color: 0xe8f2f4, roughness: 0.02, transparent: true, opacity: 0.07, depthWrite: false, side: THREE.DoubleSide });
-  const panel = new THREE.MeshPhysicalMaterial({ color: 0x2a1a10, roughness: 0.4, clearcoat: 0.6 }), dark = new THREE.MeshStandardMaterial({ color: 0x15100c, roughness: 0.7 });
+  const panel = new THREE.MeshPhysicalMaterial({ color: 0x17305f, roughness: 0.4, clearcoat: 0.6 }), dark = new THREE.MeshStandardMaterial({ color: 0x15100c, roughness: 0.7 });
   // room floor (its own carpet, a hair above the balcony carpet) and a ceiling you only see from inside
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(dep, W.z1 - W.z0), floorMat); fl.rotation.x = -Math.PI / 2; fl.position.set(xm, Y + 0.07, (W.z0 + W.z1) / 2); fl.receiveShadow = !lite; add(fl);
   const cl = new THREE.Mesh(new THREE.PlaneGeometry(dep, W.z1 - W.z0), new THREE.MeshStandardMaterial({ color: 0x1c140e, roughness: 0.9 })); cl.rotation.x = Math.PI / 2; cl.position.set(xm, top, (W.z0 + W.z1) / 2); cl.userData.ceil = true; add(cl);
@@ -2289,7 +2264,7 @@ function xmasDecor5() {
 
 // ---------- zones (5.37): each feature area sits on its own bordered rug with brass corner posts, so nothing floats loose on the carpet ----------
 const ZONES5 = [
-  [-19.4, -9.6, 7.4, 20.6, '#1a2b22', '#c99a52'],   // Chess Lounge (with the Give Me Money board)
+  [-16.4, -5.6, -23.4, -8.6, '#14275a', '#c99a52'],   // Chess Lounge (with the Give Me Money board)
   [10.6, 16.9, 27.4, 31.6, '#14261b', '#3ddc84']    // Race Book terminals by the doors (Money Row moved to the Grand Promenade; Blast Off has its own lit launch floor)
 ];
 function zones5() {
@@ -2317,7 +2292,7 @@ function zones5() {
 /* ---------------- the Grand Promenade (the big update): a new front hall between the doors and the casino floor ----------------
    You walk in past the gardens to a dancing fountain, with the Chip Bank's columned front straight ahead,
    the Trading Exchange on the left and the Sportsbook on the right. Aisles either side of the bank lead on to the floor. */
-const PROM5 = { bank: { x: 0, z: 57, w: 26, d: 20, h: 10 }, ex: { x: -36, z: 63, w: 28, d: 24, h: 9.5 }, sb: { x: 35.5, z: 64, w: 30, d: 25, h: 10.5 }, fountain: { x: 0, z: 36.6, r: 3.4 } };
+const PROM5 = { bank: { x: 0, z: 6, w: 26, d: 20, h: 10 }, ex: { x: -36, z: 87, w: 28, d: 24, h: 9.5 }, sb: { x: 35.5, z: 87.5, w: 30, d: 25, h: 10.5 }, fountain: { x: -37, z: 62, r: 3.4 } };
 function grandHall5() {
   if (typeof bankHall5 !== 'function' || FRONT_Z < 80) return;
   try {
@@ -2383,7 +2358,7 @@ function grandHall5() {
       anim.push(t => { cas.rotation.y = t * 0.00006; chipM.emissiveIntensity = 0.5 + 0.12 * Math.sin(t * 0.0012); }); }
     // the promenade floor inlay and the way-finding words
     const ib = (txt, x, z, w, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 8), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasTex(1024, 128, (g, W, H) => { g.clearRect(0, 0, W, H); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 64px "Cormorant Garamond", Georgia, serif'; g.fillStyle = '#d9b66a'; g.fillText(txt, W / 2, H / 2 + 3); }) })); m.rotation.x = -Math.PI / 2; m.rotation.z = ry || 0; m.position.set(x, 0.02, z); add(m); };
-    ib('\u25C0  TRADING EXCHANGE', -10.5, 74, 7); ib('SPORTSBOOK  \u25B6', 10.5, 74, 6); ib('\u25B2  CASINO FLOOR', -18, 60, 6, Math.PI / 2 * 0); ib('\u25B2  CASINO FLOOR', 17.5, 60, 6);
+    ib('\u25C0  TRADING EXCHANGE', -10.5, 92, 7); ib('SPORTSBOOK  \u25B6', 10.5, 92, 6);
   } catch (e) { console.warn('promenade', e); }
 }
 // ---------- the High Roller entrance: a one-of-one private lift on the left wall, between the Luck Room and the Card Pit ----------

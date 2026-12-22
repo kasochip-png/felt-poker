@@ -32,7 +32,7 @@ function mrrMat(col, rough, metal) { return new THREE.MeshStandardMaterial({ col
 function mrrFacade(F, w, d, h, col) {
   const mar = surfMat5(marblePro5('calacatta', 2), 0.3, 2.4, 1.6, { roughness: 0.28 }), nero = surfMat5(marblePro5('nero', 2), 8, 0.5, 2, { roughness: 0.25 }), stone = surfMat5(marblePro5('calacatta', 2), 8, 0.4, 2, { roughness: 0.35 });
   const gold = new THREE.MeshStandardMaterial({ color: 0xd4a843, metalness: 1, roughness: 0.28 }), lit = new THREE.MeshBasicMaterial({ color: 0xffdf9e, toneMapped: false });
-  const field = mrrMat(new THREE.Color(col).multiplyScalar(1.35).getHex(), 0.55), leaf = mrrMat(new THREE.Color(col).multiplyScalar(0.8).getHex(), 0.5);
+  const field = mrrMat(0xb4b0a6, 0.55), leaf = mrrMat(new THREE.Color(col).multiplyScalar(1.5).getHex(), 0.5);   // ivory walls like the rest of the floor; the panels keep the room's own colour
   const side = (len, x, z, ry, door) => {
     const G = new THREE.Group(); G.position.set(x, 0, z); G.rotation.y = ry; F.g.add(G);
     const b = (sx, sy, sz, m, px, py, pz) => { const o = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m); o.position.set(px, py, pz); o.receiveShadow = !lite; G.add(o); };
@@ -422,7 +422,7 @@ function bankHall5(o) {
   // marble columns
   if (!o.open) for (const x of [-w / 2 + 3.2, w / 2 - 3.2]) for (const z of [-d / 2 + 2.5, d / 2 - 2.5]) { const col = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, h, 24), marble); F.put(col, x, h / 2, z); const cap = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.3, 1.2), gold); F.put(cap, x, h - 0.15, z); const bs = cap.clone(); bs.position.y = 0.15; F.g.add(bs); F.solid(x, z, 0.55, 0.55); }
   for (const s of [-1, 1]) F.station('bank', s * 3.2, d / 2 - 2.2, 0, 'CHIP BANK', '#ffd86b');
-  if (!lite) for (const [x, z] of [[-6, 2], [6, 2], [0, -3]]) { const L2 = new THREE.PointLight(0xfff2d8, o.open ? 34 : 55, 20, 1.4); F.put(L2, x, h - (o.open ? 4 : 1.5), z); }
+  if (!lite) for (const [x, z] of [[-6, 2], [6, 2], [0, -3]]) { const L2 = new THREE.PointLight(0xfff2d8, o.open ? 15 : 55, 20, 1.4); F.put(L2, x, h - (o.open ? 4 : 1.5), z); }
   if (typeof mergeStatic === 'function') mergeStatic(F.g);   // one mesh per material for the whole room (draw calls); moving parts are marked dyn
   return F;
 }

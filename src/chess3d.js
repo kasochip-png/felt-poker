@@ -11,7 +11,7 @@ const CL3 = { boards: new Map(), inst: null, wall: null, beg: null, focus: null,
 const CL_SQ = 0.12, CL_TOP = 0.86;   // square size (m) and table-top height
 function clLayout(n) {
   // 2 x 2 around a 4.4 m aisle; the 5th (VIP) board sits on a dais in the middle of the far side
-  const L = [{ x: -16.4, z: 9.4 }, { x: -12.0, z: 9.4 }, { x: -16.4, z: 15.4 }, { x: -12.0, z: 15.4 }, { x: -14.2, z: 12.4, dais: true }];
+  const L = [{ x: -13.2, z: -20 }, { x: -8.8, z: -20 }, { x: -13.2, z: -14 }, { x: -8.8, z: -14 }, { x: -11.0, z: -17, dais: true }];
   return L.slice(0, n);
 }
 // ---------- Staunton pieces: lathe profiles (radius, height) in metres, scaled so a king stands ~0.2 m ----------
@@ -328,8 +328,8 @@ function chessLounge5() {
   LO.forEach((L, i) => { const id = i + 1, th = window.FELT_LOUNGE.BOARD_THEMES[window.FELT_LOUNGE.BOARD_THEME_ORDER[i]]; CL3.boards.set(id, clTable(L, id, th)); });
   CL3.inst = clInst(n);
   // a low walnut rail with brass posts marks the lounge on the walkway side, and the status board stands at its head
-  CL3.wall = clWall(-19.0, 12.4, Math.PI / 2);
-  CL3.beg = clBegBoard(-14.2, 19.4, 0);
+  CL3.wall = clWall(-15.8, -17, Math.PI / 2);
+  CL3.beg = clBegBoard(-11, -10, 0);
   for (const B of CL3.boards.values()) { clDrawClock(B); clTag(B); }
   clWallPaint(); clBegPaint();
   // a fresh floor: ask for the live state again
