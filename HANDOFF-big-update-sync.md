@@ -21,6 +21,12 @@ Branch `claude/big-update-sync` = `claude/lobby-redesign` (256656c) plus everyth
    - Cards still show in the panel; dealing them onto the felt (like Hold'em's `pkCards`) is the next step, then mid-hand actions (Play, Raise, War) as chips.
    - Test: `node e2e/cardpit-chips.js URL?v5=1 OUT` (server FAIRPLAY_TEST=1). Passes, along with cardpit.js, chips3d.js, bjchips3d.js and npm test.
 
+7. **New (Dec 22): real chips at the baccarat and sic bo tables.** Clicking the 3D table (pick kind 'ng') sits you at it the same way. Baccarat: PLAYER, BANKER and TIE bands (pairs stay in the panel; Player and Banker can't both have chips). Sic Bo: Small, Any Triple, Big, totals 4-17, doubles and single numbers (odd/even, triples and combos stay in the panel). Each spot is paid from the same rules the server uses (`GM.bacSettle` / `GM.sbSettle`), and bets stay up for the next round. Opening these games from a menu keeps the plain panel.
+   - Code: `cpDef(game)` in `src/casino5.js` now holds every table's cells, camera, rail and dealer spot (Card Pit, `bacCell`, `sbCell`); `NG3` / `ng3Open/Close/Bet/Sync` at the end of `src/games-ui.js`; `ngOpen` opens it, `ngClosed` closes it, `ngHTML` adds the dock marker.
+   - **Bug fixed (also on the live game):** the 3D baccarat table's top and body were built facing the dealer's side, so the green cloth sat behind the dealer and the players' half was empty floor inside the rail. `ngBaccarat` in `src/games3d.js` now draws its arc through -y, so the cloth faces the players like the rail.
+   - **Bug fixed:** the docked panel's backdrop caught clicks, so a refused chip drop could close the game. `.modal:has(.cpdock)` now lets clicks through to the table (like roulette's 3D panel).
+   - Test: `node e2e/ngtables-chips.js URL?v5=1 OUT` (server FAIRPLAY_TEST=1). Passes, with cardpit-chips.js, chips3d.js and lobby.js. games-ui.js passed its baccarat and sic bo steps, then ran out of time at the Blast Off step on this slow software renderer.
+
 ## Tests run on this branch (local server, file bank, swiftshader browser)
 - Pass: npm test (unit + sims), e2e/pass2.js (Season 2, all 18), markets.js, markets2.js, karts-api.js, kart-ui.js (no KART_TIME_SCALE), account.js (name/PIN), orderrestart.js, lobby.js, cardpit.js, blastoff.js.
 - Same failures on live main, so not from this merge: games-api.js (baccarat/sic bo/video poker: new players start small after the /10), fairplay.js (test player can't be funded without ADMIN_PIN), gifts.js (tree gifts after Christmas window), owner-perks.js (5.43 moderator gift cap 1,000,000). These tests need updating, not the game.
@@ -30,7 +36,7 @@ Branch `claude/big-update-sync` = `claude/lobby-redesign` (256656c) plus everyth
 ## Still open before ship (Kason's Dec 19 night asks and release items)
 - **Chip Bank rate (Kason's call):** default is `day10` (10% a day compounded, no cap, up to 30 missed days). Coordinator suggested `week10`. Set with env `BANK_PLAN` or the default in server/markets.js. Don't change without Kason's word.
 - Floor rebuilt from real Vegas casinos with reference pictures; giant bank landmark; Speedway visible from the floor; Blast Off out in the open (it's back, but still in its old corner by the Megapot bank).
-- "Make every game like roulette where you move real chips" (Dec 19, 10:05 PM CT, Poker main chat): Card Pit done (item 6). Still to do: baccarat, sic bo, money wheel and the other arcade games, plus cards on the felt.
+- "Make every game like roulette where you move real chips" (Dec 19, 10:05 PM CT, Poker main chat): Card Pit done (item 6), baccarat and sic bo done (item 7). Still to do: the Money Wheel, video poker and the other arcade cabinets, the bets that stay panel-only (pairs, odd/even, triples), cards and dice on the felt, and mid-hand actions as chips.
 - Christmas: decor already comes down by itself after Dec 26 (`?xmas=0/1` to preview); snowball HUD too.
 - Download size: index.html 1.23 MB -> 1.32 MB (365 KB -> 392 KB gzipped), casino.js 790 KB -> 972 KB (235 KB -> 288 KB gzipped). Render's free bandwidth is nearly used for December, so keep an eye on it.
 - Version number and CHANGELOG/update note for the release are not written yet.

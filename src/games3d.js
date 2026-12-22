@@ -57,7 +57,7 @@ function ngBaccarat(L) {
   decal(M.contact, L.x, L.z, W + 2.2, D + 2.2);
   const shape = new THREE.Shape(); shape.moveTo(-W / 2, -D / 2 + 0.3); shape.lineTo(W / 2, -D / 2 + 0.3); shape.absarc(0, -D / 2 + 0.3 - 0.0, W / 2, 0, Math.PI, false);
   // a D-shaped (half-moon) top: straight dealer edge at the back, the round edge toward the players
-  const top = new THREE.Shape(); top.moveTo(-W / 2, 0); top.absarc(0, 0, W / 2, Math.PI, 0, true); top.lineTo(-W / 2, 0);
+  const top = new THREE.Shape(); top.moveTo(-W / 2, 0); top.absarc(0, 0, W / 2, Math.PI, 0, false); top.lineTo(-W / 2, 0);   // the arc runs through -y, so after the turn it faces the players (+z), where the rail is
   const geo = new THREE.ExtrudeGeometry(top, { depth: 0.08, bevelEnabled: false, curveSegments: 48 }); fitUV(geo, -W / 2, W / 2, -W / 2, 0);
   const cloth = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.95, map: bacLayoutTex() })); cloth.rotation.x = -Math.PI / 2; cloth.position.set(0, 0.92, -0.9); g.add(cloth);
   const body = new THREE.Mesh(new THREE.ExtrudeGeometry(top, { depth: 0.5, bevelEnabled: true, bevelSize: 0.06, bevelThickness: 0.06, curveSegments: 48 }), M.wood); body.rotation.x = -Math.PI / 2; body.position.set(0, 0.4, -0.9); body.scale.set(1.02, 1.02, 1); g.add(body);

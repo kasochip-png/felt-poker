@@ -1424,8 +1424,8 @@ html.grabbing,html.grabbing *{cursor:grabbing!important;user-select:none}
 .modal.m-roulette:has(.rldock){animation:none;background:linear-gradient(90deg,transparent 0 50%,rgba(6,8,12,.35));backdrop-filter:none;-webkit-backdrop-filter:none;justify-content:flex-end;align-items:stretch;padding:12px}
 .modal.m-roulette:has(.rldock) .box{max-width:min(470px,46vw);width:min(470px,46vw);max-height:calc(100vh - 24px);overflow:auto;margin:0;background:rgba(14,12,10,.9)}
 .m-roulette:has(.rldock) .rltop{grid-template-columns:1fr}
-.modal:has(.cpdock){animation:none;background:linear-gradient(90deg,transparent 0 50%,rgba(6,8,12,.35));backdrop-filter:none;-webkit-backdrop-filter:none;justify-content:flex-end;align-items:stretch;padding:12px}
-.modal:has(.cpdock) .box{max-width:min(440px,44vw);width:min(440px,44vw);max-height:calc(100vh - 24px);overflow:auto;margin:0;background:rgba(14,12,10,.9)}
+.modal:has(.cpdock){pointer-events:none;animation:none;background:linear-gradient(90deg,transparent 0 50%,rgba(6,8,12,.35));backdrop-filter:none;-webkit-backdrop-filter:none;justify-content:flex-end;align-items:stretch;padding:12px}
+.modal:has(.cpdock) .box{pointer-events:auto;max-width:min(440px,44vw);width:min(440px,44vw);max-height:calc(100vh - 24px);overflow:auto;margin:0;background:rgba(14,12,10,.9)}
 .modal:has(.cpdock) .cphint{margin:-4px 0 8px;color:#e9bd55}
 @media (max-width:700px){.modal:has(.cpdock){align-items:flex-end;justify-content:stretch;background:linear-gradient(180deg,transparent 0 45%,rgba(6,8,12,.35));padding:6px}.modal:has(.cpdock) .box{max-width:none;width:100%;max-height:52vh}}
 .oddsbar{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 2px;font-size:11px}

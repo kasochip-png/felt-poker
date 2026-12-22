@@ -30,9 +30,10 @@ function ngOpen(game, theme, ud){
   if(game==='crash'){ NG.cr.dock = !!(ud && ud.boA != null && window.FELT_BO && FELT_BO.ready && FELT_BO.focus(true, ud)); ngCrashWatch(true); if(NG.cr.dock) ngR(); }
   if(game==='race') rcWatch(true);
   if(typeof mkIsMine==='function' && mkIsMine(game)) mkOpen(game);
+  if((game==='baccarat' || game==='sicbo') && ud && ud.kind==='ng' && ng3Open(game)) ngR();
 }
 function ngR(){ if(CP.modal==='ng') cRenderModal(); }
-function ngClosed(){ if(typeof mkClosed==='function') mkClosed(); if(NG.watching && NG.game==='race') rcWatch(false); if(NG.cr.dock){ NG.cr.dock = false; if(window.FELT_BO) FELT_BO.focus(false); } NG.busy = false; }
+function ngClosed(){ ng3Close(); if(typeof mkClosed==='function') mkClosed(); if(NG.watching && NG.game==='race') rcWatch(false); if(NG.cr.dock){ NG.cr.dock = false; if(window.FELT_BO) FELT_BO.focus(false); } NG.busy = false; }
 function ngFail(e){ NG.busy = false; NG.err = (e && e.message) || 'Something went wrong. Try again.'; ngR(); }
 var NG_CHIPS = [10, 100, 1000, 10000, 100000, 1000000];
 function ngChips(){ var b = ngBank(); return '<div class="ngchips">'+NG_CHIPS.map(function(v){ return '<button class="ngchip c'+String(v).length+(NG.chip===v?' on':'')+'" data-ngchip="'+v+'"'+(v>b?' disabled':'')+'><span>'+ngK(v)+'</span></button>'; }).join('')+'</div>'; }
@@ -51,7 +52,7 @@ function ngWinLine(back, bet, extra){
 function ngCelebrate(net, title, sub){ if(net <= 0) return; sound('win'); if(net >= 5000 && typeof cinema==='function') cinema(title, sub, net >= 50000 ? 3 : 2); else if(net >= 1000){ try{ confetti(); }catch(e){} } }
 
 function ngHTML(err){
-  var g = NG.game, h = '<div class="ngtop"><div><div class="ngkick">FELT CASINO</div><h3>'+NG_NAMES[g]+'</h3><div class="ngsub">'+NG_BLURB[g]+'</div></div><div class="ngbank"><small>BANK</small><b>'+fmt(ngBank())+'</b></div></div>';
+  var g = NG.game, h = (NG3.d3 && NG3.d3===g ? (setTimeout(function(){ ng3Sync(g); }, 0), '<i class="cpdock"></i>') : '')+'<div class="ngtop"><div><div class="ngkick">FELT CASINO</div><h3>'+NG_NAMES[g]+'</h3><div class="ngsub">'+NG_BLURB[g]+'</div></div><div class="ngbank"><small>BANK</small><b>'+fmt(ngBank())+'</b></div></div>';
   if(NG.err) h += (typeof czErrHTML==='function' ? czErrHTML(NG.err) : '<div class="err">'+esc(NG.err)+'</div>'); else if(err) h += err;
   h += ({ baccarat: bacHTML, sicbo: sbHTML, vpoker: vpHTML, keno: kenoHTML, hilo: hiloHTML, plinko: plHTML, six: sixHTML, scratch: scHTML, crash: crHTML2, vslot: vsHTML, race: rcHTML, stacker: function(){ return skHTML('stacker'); }, toss: function(){ return skHTML('toss'); }, bank: mkBankHTML, stocks: mkStHTML, sports: mkSbHTML })[g]();
   return h;
@@ -579,3 +580,42 @@ document.addEventListener('keydown', function(e){
     else if(g==='crash'){ var b = document.querySelector('[data-ng="crout"],[data-ng="crbet"]'); if(b && !b.disabled) b.click(); } }
   if(g==='vpoker' && NG.vp.phase==='draw' && !NG.busy && /^Digit[1-5]$/.test(e.code)){ var i = +e.code.slice(5) - 1; NG.vp.hold[i] = NG.vp.hold[i]?0:1; sound('chip'); ngR(); }
 });
+
+/* ---------------- Baccarat and Sic Bo with real chips (Dec 22) ----------------
+   Clicking the 3D table sits you at it: chips on the rail, drag them onto the cloth's spots. The panel docks to the side
+   and its own buttons still work (bets that aren't printed on the cloth, like the pairs or odd/even, stay in the panel). */
+var NG3 = { d3: null, paid: null, resolving: false };
+var NG3_ON = { baccarat: function(k){ return k==='player' || k==='banker' || k==='tie'; }, sicbo: function(k){ return /^(small|big|anytriple|t\d+|d[1-6]|n[1-6])$/.test(k); } };
+function ng3Bets(g){ return g==='baccarat' ? NG.bac.bets : NG.sb.bets; }
+function ng3Open(g){
+  var C = window.FELT_CASINO; NG3.d3 = null; NG3.paid = null; NG3.resolving = false;
+  if(!NG3_ON[g] || !C || !C.cpFocus || !C.cpChips || !C.chips) return false;
+  if(!C.cpFocus(g, true)) return false;
+  if(!C.cpChips(g, {onBet: function(k, v){ return ng3Bet(g, k, v); }, sound: sound})){ C.cpFocus(g, false); return false; }
+  NG3.d3 = g; NG3.paid = g==='baccarat' ? NG.bac.res : NG.sb.res;   // a finished round from before stays paid
+  return true;
+}
+function ng3Close(){ if(!NG3.d3) return; var C = window.FELT_CASINO; if(C && C.chips) C.chips.close(); if(C && C.cpFocus) C.cpFocus(null, false); NG3.d3 = null; }
+function ng3Bet(g, k, v){
+  if(NG.busy || NG3.resolving) return false;
+  var B = ng3Bets(g), nx = Math.max(0, (B[k]||0) + v);
+  if(g==='baccarat' && v > 0 && ((k==='player' && B.banker) || (k==='banker' && B.player))){ toast('Pick Player or Banker, not both.'); return false; }
+  if(v > 0 && ngTotal(B) + v > ngBank()){ toast('Not enough chips for that.'); return false; }
+  if(nx) B[k] = nx; else delete B[k];
+  NG.err = ''; sound('chip'); ngR(); return true;
+}
+function ng3Sync(g){
+  var C = window.FELT_CASINO; if(NG3.d3!==g || !C || !C.chips || !C.chips.on || C.chips.busy || NG3.resolving) return;
+  var B = ng3Bets(g), on = {}, k; for(k in B) if(B[k] > 0 && NG3_ON[g](k)) on[k] = B[k];
+  var res = g==='baccarat' ? NG.bac.res : NG.sb.res, done = res && !NG.busy && (g!=='baccarat' || NG.bac.shown >= 9);
+  if(done && res!==NG3.paid){
+    // the round is over: each spot gets what it paid (from the same rules the server uses), the rest is swept
+    NG3.paid = res; NG3.resolving = true;
+    var st = GM && (g==='baccarat' ? GM.bacSettle(on, res.deal) : GM.sbSettle(on, res.dice)), pay = {};
+    for(k in on) pay[k] = 0; if(st && st.lines) st.lines.forEach(function(l){ pay[l.k] = l.back; });
+    var fin = function(){ NG3.resolving = false; ng3Sync(g); };
+    C.chips.resolve(pay).then(fin, fin); return;
+  }
+  if(NG.busy){ C.chips.stacks(ngBank()); return; }
+  C.chips.bets(on); C.chips.stacks(Math.max(0, ngBank() - ngTotal(B)));
+}

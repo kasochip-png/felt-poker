@@ -1443,8 +1443,8 @@ html.grabbing,html.grabbing *{cursor:grabbing!important;user-select:none}
 .modal.m-roulette:has(.rldock){animation:none;background:linear-gradient(90deg,transparent 0 50%,rgba(6,8,12,.35));backdrop-filter:none;-webkit-backdrop-filter:none;justify-content:flex-end;align-items:stretch;padding:12px}
 .modal.m-roulette:has(.rldock) .box{max-width:min(470px,46vw);width:min(470px,46vw);max-height:calc(100vh - 24px);overflow:auto;margin:0;background:rgba(14,12,10,.9)}
 .m-roulette:has(.rldock) .rltop{grid-template-columns:1fr}
-.modal:has(.cpdock){animation:none;background:linear-gradient(90deg,transparent 0 50%,rgba(6,8,12,.35));backdrop-filter:none;-webkit-backdrop-filter:none;justify-content:flex-end;align-items:stretch;padding:12px}
-.modal:has(.cpdock) .box{max-width:min(440px,44vw);width:min(440px,44vw);max-height:calc(100vh - 24px);overflow:auto;margin:0;background:rgba(14,12,10,.9)}
+.modal:has(.cpdock){pointer-events:none;animation:none;background:linear-gradient(90deg,transparent 0 50%,rgba(6,8,12,.35));backdrop-filter:none;-webkit-backdrop-filter:none;justify-content:flex-end;align-items:stretch;padding:12px}
+.modal:has(.cpdock) .box{pointer-events:auto;max-width:min(440px,44vw);width:min(440px,44vw);max-height:calc(100vh - 24px);overflow:auto;margin:0;background:rgba(14,12,10,.9)}
 .modal:has(.cpdock) .cphint{margin:-4px 0 8px;color:#e9bd55}
 @media (max-width:700px){.modal:has(.cpdock){align-items:flex-end;justify-content:stretch;background:linear-gradient(180deg,transparent 0 45%,rgba(6,8,12,.35));padding:6px}.modal:has(.cpdock) .box{max-width:none;width:100%;max-height:52vh}}
 .oddsbar{display:flex;flex-wrap:wrap;gap:4px;margin:8px 0 2px;font-size:11px}
@@ -2430,7 +2430,7 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
 <body>
 <div id="app"></div>
 <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js","three/addons/":"/vendor/addons/"}}</script>
-<link rel="modulepreload" href="/casino.js?v=c5ae8fb51e">
+<link rel="modulepreload" href="/casino.js?v=66a0f82de7">
 <link rel="modulepreload" href="/vendor/three.module.min.js">
 <link rel="modulepreload" href="/vendor/addons/environments/RoomEnvironment.js">
 <link rel="modulepreload" href="/vendor/addons/geometries/RoundedBoxGeometry.js">
@@ -9244,7 +9244,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('/casino.js?v=c5ae8fb51e').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('/casino.js?v=66a0f82de7').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -9259,7 +9259,7 @@ function room3d(room){
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
     try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: !czLite(), onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=c5ae8fb51e').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=66a0f82de7').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 // Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
 function room3dLive(room){
@@ -11514,9 +11514,10 @@ function ngOpen(game, theme, ud){
   if(game==='crash'){ NG.cr.dock = !!(ud && ud.boA != null && window.FELT_BO && FELT_BO.ready && FELT_BO.focus(true, ud)); ngCrashWatch(true); if(NG.cr.dock) ngR(); }
   if(game==='race') rcWatch(true);
   if(typeof mkIsMine==='function' && mkIsMine(game)) mkOpen(game);
+  if((game==='baccarat' || game==='sicbo') && ud && ud.kind==='ng' && ng3Open(game)) ngR();
 }
 function ngR(){ if(CP.modal==='ng') cRenderModal(); }
-function ngClosed(){ if(typeof mkClosed==='function') mkClosed(); if(NG.watching && NG.game==='race') rcWatch(false); if(NG.cr.dock){ NG.cr.dock = false; if(window.FELT_BO) FELT_BO.focus(false); } NG.busy = false; }
+function ngClosed(){ ng3Close(); if(typeof mkClosed==='function') mkClosed(); if(NG.watching && NG.game==='race') rcWatch(false); if(NG.cr.dock){ NG.cr.dock = false; if(window.FELT_BO) FELT_BO.focus(false); } NG.busy = false; }
 function ngFail(e){ NG.busy = false; NG.err = (e && e.message) || 'Something went wrong. Try again.'; ngR(); }
 var NG_CHIPS = [10, 100, 1000, 10000, 100000, 1000000];
 function ngChips(){ var b = ngBank(); return '<div class="ngchips">'+NG_CHIPS.map(function(v){ return '<button class="ngchip c'+String(v).length+(NG.chip===v?' on':'')+'" data-ngchip="'+v+'"'+(v>b?' disabled':'')+'><span>'+ngK(v)+'</span></button>'; }).join('')+'</div>'; }
@@ -11535,7 +11536,7 @@ function ngWinLine(back, bet, extra){
 function ngCelebrate(net, title, sub){ if(net <= 0) return; sound('win'); if(net >= 5000 && typeof cinema==='function') cinema(title, sub, net >= 50000 ? 3 : 2); else if(net >= 1000){ try{ confetti(); }catch(e){} } }
 
 function ngHTML(err){
-  var g = NG.game, h = '<div class="ngtop"><div><div class="ngkick">FELT CASINO</div><h3>'+NG_NAMES[g]+'</h3><div class="ngsub">'+NG_BLURB[g]+'</div></div><div class="ngbank"><small>BANK</small><b>'+fmt(ngBank())+'</b></div></div>';
+  var g = NG.game, h = (NG3.d3 && NG3.d3===g ? (setTimeout(function(){ ng3Sync(g); }, 0), '<i class="cpdock"></i>') : '')+'<div class="ngtop"><div><div class="ngkick">FELT CASINO</div><h3>'+NG_NAMES[g]+'</h3><div class="ngsub">'+NG_BLURB[g]+'</div></div><div class="ngbank"><small>BANK</small><b>'+fmt(ngBank())+'</b></div></div>';
   if(NG.err) h += (typeof czErrHTML==='function' ? czErrHTML(NG.err) : '<div class="err">'+esc(NG.err)+'</div>'); else if(err) h += err;
   h += ({ baccarat: bacHTML, sicbo: sbHTML, vpoker: vpHTML, keno: kenoHTML, hilo: hiloHTML, plinko: plHTML, six: sixHTML, scratch: scHTML, crash: crHTML2, vslot: vsHTML, race: rcHTML, stacker: function(){ return skHTML('stacker'); }, toss: function(){ return skHTML('toss'); }, bank: mkBankHTML, stocks: mkStHTML, sports: mkSbHTML })[g]();
   return h;
@@ -12063,6 +12064,45 @@ document.addEventListener('keydown', function(e){
     else if(g==='crash'){ var b = document.querySelector('[data-ng="crout"],[data-ng="crbet"]'); if(b && !b.disabled) b.click(); } }
   if(g==='vpoker' && NG.vp.phase==='draw' && !NG.busy && /^Digit[1-5]$/.test(e.code)){ var i = +e.code.slice(5) - 1; NG.vp.hold[i] = NG.vp.hold[i]?0:1; sound('chip'); ngR(); }
 });
+
+/* ---------------- Baccarat and Sic Bo with real chips (Dec 22) ----------------
+   Clicking the 3D table sits you at it: chips on the rail, drag them onto the cloth's spots. The panel docks to the side
+   and its own buttons still work (bets that aren't printed on the cloth, like the pairs or odd/even, stay in the panel). */
+var NG3 = { d3: null, paid: null, resolving: false };
+var NG3_ON = { baccarat: function(k){ return k==='player' || k==='banker' || k==='tie'; }, sicbo: function(k){ return /^(small|big|anytriple|t\d+|d[1-6]|n[1-6])$/.test(k); } };
+function ng3Bets(g){ return g==='baccarat' ? NG.bac.bets : NG.sb.bets; }
+function ng3Open(g){
+  var C = window.FELT_CASINO; NG3.d3 = null; NG3.paid = null; NG3.resolving = false;
+  if(!NG3_ON[g] || !C || !C.cpFocus || !C.cpChips || !C.chips) return false;
+  if(!C.cpFocus(g, true)) return false;
+  if(!C.cpChips(g, {onBet: function(k, v){ return ng3Bet(g, k, v); }, sound: sound})){ C.cpFocus(g, false); return false; }
+  NG3.d3 = g; NG3.paid = g==='baccarat' ? NG.bac.res : NG.sb.res;   // a finished round from before stays paid
+  return true;
+}
+function ng3Close(){ if(!NG3.d3) return; var C = window.FELT_CASINO; if(C && C.chips) C.chips.close(); if(C && C.cpFocus) C.cpFocus(null, false); NG3.d3 = null; }
+function ng3Bet(g, k, v){
+  if(NG.busy || NG3.resolving) return false;
+  var B = ng3Bets(g), nx = Math.max(0, (B[k]||0) + v);
+  if(g==='baccarat' && v > 0 && ((k==='player' && B.banker) || (k==='banker' && B.player))){ toast('Pick Player or Banker, not both.'); return false; }
+  if(v > 0 && ngTotal(B) + v > ngBank()){ toast('Not enough chips for that.'); return false; }
+  if(nx) B[k] = nx; else delete B[k];
+  NG.err = ''; sound('chip'); ngR(); return true;
+}
+function ng3Sync(g){
+  var C = window.FELT_CASINO; if(NG3.d3!==g || !C || !C.chips || !C.chips.on || C.chips.busy || NG3.resolving) return;
+  var B = ng3Bets(g), on = {}, k; for(k in B) if(B[k] > 0 && NG3_ON[g](k)) on[k] = B[k];
+  var res = g==='baccarat' ? NG.bac.res : NG.sb.res, done = res && !NG.busy && (g!=='baccarat' || NG.bac.shown >= 9);
+  if(done && res!==NG3.paid){
+    // the round is over: each spot gets what it paid (from the same rules the server uses), the rest is swept
+    NG3.paid = res; NG3.resolving = true;
+    var st = GM && (g==='baccarat' ? GM.bacSettle(on, res.deal) : GM.sbSettle(on, res.dice)), pay = {};
+    for(k in on) pay[k] = 0; if(st && st.lines) st.lines.forEach(function(l){ pay[l.k] = l.back; });
+    var fin = function(){ NG3.resolving = false; ng3Sync(g); };
+    C.chips.resolve(pay).then(fin, fin); return;
+  }
+  if(NG.busy){ C.chips.stacks(ngBank()); return; }
+  C.chips.bets(on); C.chips.stacks(Math.max(0, ngBank() - ngTotal(B)));
+}
 /* ================= SKILL GAMES: free to play, no chips at stake. Your best score is saved and earns Pass XP. =================
    Chip Stacker: a chip slides back and forth over the stack; drop it (click, tap or Space) so it lands on the one below.
    Whatever hangs over the edge is cut off, so the chips get narrower. Land it dead on for a PERFECT (no cut, and a streak

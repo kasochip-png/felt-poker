@@ -2486,25 +2486,47 @@ function cardPit5() {
 const CP_PX = 3.5 / 1024;
 const CP_SPOTS = { war: [['bet', 0, 410, 36]], reddog: [['bet', 0, 430, 32]], tcp: [['ante', 0, 380, 27], ['pp', 0, 448, 27]],
   lir: [['bet', 0, 450, 26], ['b2', 0, 388, 24], ['b1', 0, 328, 22]], uth: [['ante', -27, 388, 23], ['blind', 27, 388, 23], ['trips', 0, 452, 24]], paigow: [['bet', 0, 440, 30]] };
-function cpTable(game) { return picks.find(p => p.userData && p.userData.kind === 'cardgame' && p.userData.game === game && p.userData.P) || null; }
+function cpTable(game) { return picks.find(p => p.userData && (p.userData.kind === 'cardgame' || p.userData.kind === 'ng') && p.userData.game === game && p.userData.P) || null; }
 function cpWorld(o, lx, ly, lz) { return new THREE.Vector3(lx, ly, lz).applyMatrix4(o.userData.P); }
+// Baccarat and Sic Bo (Dec 22): the same idea on the arcade tables. Cells come from each cloth's own canvas.
+// Baccarat cloth: 1024 x 560 over the 4.3 m half-moon (centre z -0.9), bands centred on the middle seat.
+const BAC_PX = 4.3 / 1024, BAC_PZ = 2.15 / 560;
+function bacCell(key, py0, py1, hw) { const cz = -0.9 + (py0 + py1) / 2 * BAC_PZ, hd = (py1 - py0) / 2 * BAC_PZ; return { key, x0: -hw, x1: hw, z0: cz - hd, z1: cz + hd, cx: 0, cz }; }
+// Sic Bo cloth: 1024 x 512 over a 3.3 x 1.5 m plane centred at z 0.1; the top of the canvas is the dealer's side.
+function sbCell(key, px, py, w, h) { const X = v => (v / 1024 - 0.5) * 3.3, Z = v => 0.1 + (v / 512 - 0.5) * 1.5; return { key, x0: X(px), x1: X(px + w), z0: Z(py), z1: Z(py + h), cx: X(px + w / 2), cz: Z(py + h / 2) }; }
+function cpDef(game) {
+  if (CP_SPOTS[game]) return {
+    cells: CP_SPOTS[game].map(([key, px, r, s]) => { const cx = px * CP_PX, cz = r * CP_PX, h = Math.max(0.1, s * CP_PX * 1.15); return { key, x0: cx - h, x1: cx + h, z0: cz - h, z1: cz + h, cx, cz }; }),   // UTH's Ante sits left of the Blind as you face the dealer
+    y: 1.052, cap: 7, dealer: [0, 1.05, -0.13], cam: [[0, 3.35, 3.55], [0, 0.95, 0.75]],
+    // stacks ride the padded rail either side of your seat, leaving the spots in front of you clear
+    home: { y: 1.2, at: (i) => { const b = Math.PI / 2 + (i % 2 ? 1 : -1) * (0.24 + Math.floor(i / 2) * 0.125); return { x: Math.cos(b) * 1.86, z: Math.sin(b) * 1.86 }; } } };
+  if (game === 'baccarat') return {
+    cells: [bacCell('tie', 256, 349, 0.5), bacCell('banker', 357, 450, 0.55), bacCell('player', 458, 545, 0.6)],
+    y: 1.0, cap: 7, dealer: [0, 1.0, -0.75], cam: [[0, 3.2, 3.45], [0, 0.95, 0.35]],
+    home: { y: 1.15, at: (i) => { const b = Math.PI / 2 + (i % 2 ? 1 : -1) * (0.2 + Math.floor(i / 2) * 0.1); return { x: Math.cos(b) * 2.28, z: -0.9 + Math.sin(b) * 2.28 }; } } };
+  if (game === 'sicbo') {
+    const cells = [sbCell('small', 20, 20, 220, 120), sbCell('anytriple', 250, 20, 524, 120), sbCell('big', 764, 20, 220, 120)];
+    for (let t = 4; t <= 17; t++) cells.push(sbCell('t' + t, 20 + (t - 4) * 70.3, 155, 70.3, 90));
+    for (let i = 1; i <= 6; i++) { cells.push(sbCell('d' + i, 20 + (i - 1) * 164, 260, 164, 100)); cells.push(sbCell('n' + i, 20 + (i - 1) * 164, 375, 164, 115)); }
+    return { cells, y: 0.906, cap: 7, dealer: [0, 1.0, -0.8], cam: [[0, 3.1, 2.75], [0, 0.9, 0.1]],
+      home: { y: 1.08, at: (i) => ({ x: (i % 2 ? 1 : -1) * (0.35 + Math.floor(i / 2) * 0.25), z: 1.02 }) } };
+  }
+  return null;
+}
 let cpFocusOn = null;
 function cpFocus(game, on) {
   if (!cam) return false;
   if (!on) { if (cpFocusOn) { cpFocusOn = null; tbClose(); focusTags(false); focusView(null); goHome(); } return true; }
-  const o = cpTable(game); if (!o || !CP_SPOTS[game]) return false;
-  const p = cpWorld(o, 0, 3.35, 3.55), l = cpWorld(o, 0, 0.95, 0.75);
+  const o = cpTable(game), D = cpDef(game); if (!o || !D) return false;
+  const p = cpWorld(o, ...D.cam[0]), l = cpWorld(o, ...D.cam[1]);
   cpFocusOn = game; focusTags(true); if (roam) endRoam(); treeFocus(false); camHeld = true;
-  focusView(p, [cpWorld(o, 0, 1, 1.4), cpWorld(o, -1.2, 1, 0.6), cpWorld(o, 1.2, 1, 0.6)]);
+  focusView(p, D.cells.slice(0, 3).map(c => cpWorld(o, c.cx, 1, c.cz)));
   camAnim = { t0: performance.now(), dur: 900, fromP: cam.position.clone(), toP: p, fromL: lookNow.clone(), toL: l, fromF: cam.fov, toF: 50, done: null };
   return true;
 }
 function cpChips3D(game, cb) {
-  const o = cpTable(game), S = CP_SPOTS[game]; if (!o || !S) return false;
-  const cells = S.map(([key, px, r, s]) => { const cx = px * CP_PX, cz = r * CP_PX, h = Math.max(0.1, s * CP_PX * 1.15); return { key, x0: cx - h, x1: cx + h, z0: cz - h, z1: cz + h, cx, cz }; });   // UTH's Ante sits left of the Blind as you face the dealer
-  return tbOpen(game, cb, { obj: o, y: 1.052, cap: 7, dealer: new THREE.Vector3(0, 1.05, -0.13), cells,
-    // stacks ride the padded rail either side of your seat, leaving the spots in front of you clear
-    home: { y: 1.2, at: (i) => { const b = Math.PI / 2 + (i % 2 ? 1 : -1) * (0.24 + Math.floor(i / 2) * 0.125); return { x: Math.cos(b) * 1.86, z: Math.sin(b) * 1.86 }; } } });
+  const o = cpTable(game), D = cpDef(game); if (!o || !D) return false;
+  return tbOpen(game, cb, { obj: o, y: D.y, cap: D.cap, dealer: new THREE.Vector3(...D.dealer), cells: D.cells, home: D.home });
 }
 /* ---------------- the Sky Run terrace (the big update): an open-air garden terrace off the left wall, through a doorway
    between the Card Pit and the Exchange. Sky Run moved out here: bigger, taller, and out of everyone's way. ---------------- */
