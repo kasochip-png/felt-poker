@@ -1437,8 +1437,9 @@ function track5() {
       g.fillStyle = '#ffd98a'; for (let yy = h * 0.9 - bh + 5; yy < h * 0.9; yy += 7) for (let xx = x + 3; xx < x + bw - 3; xx += 6) if (r() < 0.32) { g.globalAlpha = 0.4 + r() * 0.6; g.fillRect(xx, yy, 2.5, 3); } g.globalAlpha = 1; x += bw + r() * 10; }
   });
   skyT.wrapS = THREE.RepeatWrapping;
-  const sky = new THREE.Mesh(new THREE.CylinderGeometry(175, 175, 150, 64, 1, true), bm(0xffffff, { map: skyT, side: THREE.BackSide, toneMapped: false }));
-  skyT.repeat.set(2, 1); sky.position.set(T5.cx, 52, T5.cz); out.add(sky);
+  // only the half beyond the window: the full ring used to cut through the new floor by the front doors
+  const sky = new THREE.Mesh(new THREE.CylinderGeometry(175, 175, 150, 64, 1, true, -0.25, Math.PI + 0.5), bm(0xffffff, { map: skyT, side: THREE.BackSide, toneMapped: false }));
+  skyT.repeat.set(1.16, 1); sky.position.set(T5.cx, 52, T5.cz); out.add(sky);
   // the ground: dark grass under the lights, the dirt track, the infield turf and a lake
   const grassT = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#1d3a1e'; g.fillRect(0, 0, w, h); const r = rng5(5); for (let i = 0; i < 5000; i++) { g.fillStyle = r() < 0.5 ? '#25472a' : '#173219'; g.fillRect(r() * w, r() * h, 2, 2); } });
   grassT.wrapS = grassT.wrapT = THREE.RepeatWrapping; grassT.repeat.set(40, 40);

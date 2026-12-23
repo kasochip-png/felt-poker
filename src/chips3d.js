@@ -241,6 +241,8 @@ function tbPayOut(n) {
   }, i * 55));
 }
 const tbApi = { acts: tbActs, screen: tbScreen, get hasScreen() { return !!TB.scr; },
+  // where a spot in the table's own space is on the screen (for the tests)
+  screenAt(x, y, z) { const p = new THREE.Vector3(x, y, z).applyMatrix4(TB.P).project(cam), r = R.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; },
   screenPt(x, y) { const S = TB.scr; if (!S) return null; const p = S.m.localToWorld(new THREE.Vector3((x / S.cv.width - 0.5) * S.m.geometry.parameters.width, (0.5 - y / S.cv.height) * S.m.geometry.parameters.height, 0)).project(cam), r = R.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; },
   get actList() { return TB.acts.map(a => a.key); }, feed: tbFeed, pay: tbPayOut, open: tbOpen, close: tbClose, stacks: tbStacks, bets: tbSetBets, resolve: tbResolve, get on() { return TB.on; }, get busy() { return !!TB.busy; }, get game() { return TB.game; }, get info() { const n = {}; for (const k in TB.betObjs) n[k] = TB.betObjs[k].length; return { bets: TB.bets, objs: n, stacks: TB.stacks.length }; }, get sel() { return TB.sel; }, set sel(v) { TB.sel = v; tbStacks(TB.avail); },
   // test hook: drop a chip of value v on a cell without a mouse

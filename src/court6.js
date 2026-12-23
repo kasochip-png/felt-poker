@@ -88,12 +88,15 @@ function pools6() {
     jets.forEach(([x, z, u, sd], i) => { const w = 0.5 + 0.5 * Math.sin(tt * 1.9 - u * Math.PI * 4 * sd + Math.sin(tt * 0.35) * 2), h = 0.5 + 2.7 * w * w; m4.compose(p.set(x, 0.46, z), q, s.set(1, h, 1)); jm.setMatrixAt(i, m4); m4.compose(p.set(x, 0.46 + h, z), q, s.set(1, 0.8, 1)); dm.setMatrixAt(i, m4); });
     jm.instanceMatrix.needsUpdate = dm.instanceMatrix.needsUpdate = true; });
   // the arches: ribbons of water leaping from pool to pool, high over the walk
-  const span = PX - PW / 2 + 1.1, archM = new THREE.MeshBasicMaterial({ map: flow6('fall', 2, 5), color: 0xf2fcff, transparent: true, opacity: 0.4, toneMapped: false, depthWrite: false, side: THREE.DoubleSide });
-  const curve = new THREE.CatmullRomCurve3(Array.from({ length: 17 }, (_, k) => { const u = k / 8 - 1; return new THREE.Vector3(u * span, 0.5 + 6.4 * (1 - u * u), 0); })), ag = new THREE.TubeGeometry(curve, 40, 0.13, 7), zs = [-12.8, -9.4, -6, 6.2, 10.6].map(q => C6.rz + q);
+  const span = PX - PW / 2 + 1.1, archM = new THREE.MeshBasicMaterial({ map: flow6('fall', 1, 9), color: 0xffffff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, toneMapped: false, depthWrite: false, side: THREE.DoubleSide });
+  const curve = new THREE.CatmullRomCurve3(Array.from({ length: 17 }, (_, k) => { const u = k / 8 - 1; return new THREE.Vector3(u * span, 0.5 + 6.4 * (1 - u * u), 0); })), ag = new THREE.TubeGeometry(curve, 40, 0.055, 6), zs = [-12.8, -9.4, -6, 6.2, 10.6].map(q => C6.rz + q);
   // the texture runs along the arch, not round it
   { const uv = ag.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i)); }
   const am = new THREE.InstancedMesh(ag, archM, zs.length); zs.forEach((z, i) => am.setMatrixAt(i, M4(0, 0, z))); am.frustumCulled = false; add(am);
-  for (const z of zs) for (const sx of [-1, 1]) inst('p6s', () => new THREE.ConeGeometry(0.42, 0.7, 12, 1, true), W.jet, M4(sx * span, 0.7, z), { noShadow: true });
+  // beads of water breaking off along each arch
+  { const N = lite ? 26 : 70, bm = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 6, 5), W.jet, zs.length * N), v = new THREE.Vector3(), mx = new THREE.Matrix4(); bm.frustumCulled = false; bm.userData.dyn = true; add(bm); let nx = 0;
+    anim.push(t => { if (t < nx) return; nx = t + (lite ? 90 : 0); let n = 0; for (const z of zs) for (let k = 0; k < N; k++) { const u = (k / N + t * 0.00022 + z * 0.37) % 1, j = Math.sin(k * 12.9 + z) * 0.5; curve.getPoint(u, v); mx.makeScale(1 + j, 1 + j, 1 + j).setPosition(v.x, v.y - Math.abs(j) * 0.3, z + Math.sin(k * 7.7) * 0.13); bm.setMatrixAt(n++, mx); } bm.instanceMatrix.needsUpdate = true; }); }
+  for (const z of zs) for (const sx of [-1, 1]) inst('p6s', () => new THREE.ConeGeometry(0.3, 0.5, 12, 1, true), W.jet, M4(sx * span, 0.7, z), { noShadow: true });
 }
 
 // ---------- the koi river: running water under glass, wall to wall, with fish ----------

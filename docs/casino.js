@@ -4437,8 +4437,9 @@ function track5() {
       g.fillStyle = '#ffd98a'; for (let yy = h * 0.9 - bh + 5; yy < h * 0.9; yy += 7) for (let xx = x + 3; xx < x + bw - 3; xx += 6) if (r() < 0.32) { g.globalAlpha = 0.4 + r() * 0.6; g.fillRect(xx, yy, 2.5, 3); } g.globalAlpha = 1; x += bw + r() * 10; }
   });
   skyT.wrapS = THREE.RepeatWrapping;
-  const sky = new THREE.Mesh(new THREE.CylinderGeometry(175, 175, 150, 64, 1, true), bm(0xffffff, { map: skyT, side: THREE.BackSide, toneMapped: false }));
-  skyT.repeat.set(2, 1); sky.position.set(T5.cx, 52, T5.cz); out.add(sky);
+  // only the half beyond the window: the full ring used to cut through the new floor by the front doors
+  const sky = new THREE.Mesh(new THREE.CylinderGeometry(175, 175, 150, 64, 1, true, -0.25, Math.PI + 0.5), bm(0xffffff, { map: skyT, side: THREE.BackSide, toneMapped: false }));
+  skyT.repeat.set(1.16, 1); sky.position.set(T5.cx, 52, T5.cz); out.add(sky);
   // the ground: dark grass under the lights, the dirt track, the infield turf and a lake
   const grassT = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#1d3a1e'; g.fillRect(0, 0, w, h); const r = rng5(5); for (let i = 0; i < 5000; i++) { g.fillStyle = r() < 0.5 ? '#25472a' : '#173219'; g.fillRect(r() * w, r() * h, 2, 2); } });
   grassT.wrapS = grassT.wrapT = THREE.RepeatWrapping; grassT.repeat.set(40, 40);
@@ -5931,12 +5932,15 @@ function pools6() {
     jets.forEach(([x, z, u, sd], i) => { const w = 0.5 + 0.5 * Math.sin(tt * 1.9 - u * Math.PI * 4 * sd + Math.sin(tt * 0.35) * 2), h = 0.5 + 2.7 * w * w; m4.compose(p.set(x, 0.46, z), q, s.set(1, h, 1)); jm.setMatrixAt(i, m4); m4.compose(p.set(x, 0.46 + h, z), q, s.set(1, 0.8, 1)); dm.setMatrixAt(i, m4); });
     jm.instanceMatrix.needsUpdate = dm.instanceMatrix.needsUpdate = true; });
   // the arches: ribbons of water leaping from pool to pool, high over the walk
-  const span = PX - PW / 2 + 1.1, archM = new THREE.MeshBasicMaterial({ map: flow6('fall', 2, 5), color: 0xf2fcff, transparent: true, opacity: 0.4, toneMapped: false, depthWrite: false, side: THREE.DoubleSide });
-  const curve = new THREE.CatmullRomCurve3(Array.from({ length: 17 }, (_, k) => { const u = k / 8 - 1; return new THREE.Vector3(u * span, 0.5 + 6.4 * (1 - u * u), 0); })), ag = new THREE.TubeGeometry(curve, 40, 0.13, 7), zs = [-12.8, -9.4, -6, 6.2, 10.6].map(q => C6.rz + q);
+  const span = PX - PW / 2 + 1.1, archM = new THREE.MeshBasicMaterial({ map: flow6('fall', 1, 9), color: 0xffffff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, toneMapped: false, depthWrite: false, side: THREE.DoubleSide });
+  const curve = new THREE.CatmullRomCurve3(Array.from({ length: 17 }, (_, k) => { const u = k / 8 - 1; return new THREE.Vector3(u * span, 0.5 + 6.4 * (1 - u * u), 0); })), ag = new THREE.TubeGeometry(curve, 40, 0.055, 6), zs = [-12.8, -9.4, -6, 6.2, 10.6].map(q => C6.rz + q);
   // the texture runs along the arch, not round it
   { const uv = ag.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i)); }
   const am = new THREE.InstancedMesh(ag, archM, zs.length); zs.forEach((z, i) => am.setMatrixAt(i, M4(0, 0, z))); am.frustumCulled = false; add(am);
-  for (const z of zs) for (const sx of [-1, 1]) inst('p6s', () => new THREE.ConeGeometry(0.42, 0.7, 12, 1, true), W.jet, M4(sx * span, 0.7, z), { noShadow: true });
+  // beads of water breaking off along each arch
+  { const N = lite ? 26 : 70, bm = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 6, 5), W.jet, zs.length * N), v = new THREE.Vector3(), mx = new THREE.Matrix4(); bm.frustumCulled = false; bm.userData.dyn = true; add(bm); let nx = 0;
+    anim.push(t => { if (t < nx) return; nx = t + (lite ? 90 : 0); let n = 0; for (const z of zs) for (let k = 0; k < N; k++) { const u = (k / N + t * 0.00022 + z * 0.37) % 1, j = Math.sin(k * 12.9 + z) * 0.5; curve.getPoint(u, v); mx.makeScale(1 + j, 1 + j, 1 + j).setPosition(v.x, v.y - Math.abs(j) * 0.3, z + Math.sin(k * 7.7) * 0.13); bm.setMatrixAt(n++, mx); } bm.instanceMatrix.needsUpdate = true; }); }
+  for (const z of zs) for (const sx of [-1, 1]) inst('p6s', () => new THREE.ConeGeometry(0.3, 0.5, 12, 1, true), W.jet, M4(sx * span, 0.7, z), { noShadow: true });
 }
 
 // ---------- the koi river: running water under glass, wall to wall, with fish ----------
@@ -9104,6 +9108,8 @@ function tbPayOut(n) {
   }, i * 55));
 }
 const tbApi = { acts: tbActs, screen: tbScreen, get hasScreen() { return !!TB.scr; },
+  // where a spot in the table's own space is on the screen (for the tests)
+  screenAt(x, y, z) { const p = new THREE.Vector3(x, y, z).applyMatrix4(TB.P).project(cam), r = R.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; },
   screenPt(x, y) { const S = TB.scr; if (!S) return null; const p = S.m.localToWorld(new THREE.Vector3((x / S.cv.width - 0.5) * S.m.geometry.parameters.width, (0.5 - y / S.cv.height) * S.m.geometry.parameters.height, 0)).project(cam), r = R.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; },
   get actList() { return TB.acts.map(a => a.key); }, feed: tbFeed, pay: tbPayOut, open: tbOpen, close: tbClose, stacks: tbStacks, bets: tbSetBets, resolve: tbResolve, get on() { return TB.on; }, get busy() { return !!TB.busy; }, get game() { return TB.game; }, get info() { const n = {}; for (const k in TB.betObjs) n[k] = TB.betObjs[k].length; return { bets: TB.bets, objs: n, stacks: TB.stacks.length }; }, get sel() { return TB.sel; }, set sel(v) { TB.sel = v; tbStacks(TB.avail); },
   // test hook: drop a chip of value v on a cell without a mouse
