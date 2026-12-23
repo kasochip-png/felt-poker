@@ -101,6 +101,15 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + 
       await open('ng', 'pets'); await sleep(2500); await shot('pets-0'); ok(await hit('[data-ng="pefill"][data-k="0"]'), 'pets: chips down'); await sleep(900); ok(await ev(() => FELT_CASINO.chips.press('buy')), 'pets: ADOPT'); ok(await until(() => FELT_CASINO.pet6.my === 1, 9000), 'pets: Mittens is yours'); await sleep(900); await shot('pets-1'); await hit('[data-c="close"]'); await sleep(1800);
       await p.keyboard.down('w'); await sleep(2500); await p.keyboard.up('w'); await sleep(1500); await shot('pets-2'); const d = await ev(() => { const a = FELT_CASINO.pos, q = FELT_CASINO.pet6.at; return Math.hypot(a.x - q.x, a.z - q.z); }); ok(d < 2.5, 'pets: walked along, ' + d.toFixed(1) + ' m away'); await ev(() => { FELT_CASINO.yaw = FELT_CASINO.pos.yaw + 2.3; }); await sleep(1500); await shot('pets-3'); await same('pets'); ok(await ev(() => __felt.cp.me.player.bank) <= 25100, 'pets: 75,000 spent');
     },
+    // one round each at the games played with chips on a cloth or a machine
+    async round(g, setup, go, done, wait) { await open('ng', g); await sleep(2200); await setup(); await sleep(600); const b0 = await bank(); ok(await until(q => { const e = [...document.querySelectorAll(q)].find(e => !e.disabled); if (e) e.click(); return !!e; }, 9000, `[data-ng="${go}"]`), g + ': played'); await sleep(wait || 9000); if (done) await done(); await shot(g); console.log('    ' + b0 + ' -> ' + await bank()); await same(g); },
+    async baccarat() { await G.round('baccarat', () => ev(() => FELT_CASINO.chips.place('player', 100)), 'bacdeal'); },
+    async sicbo() { await G.round('sicbo', () => ev(() => FELT_CASINO.chips.place('small', 100)), 'sbroll'); },
+    async six() { await G.round('six', () => ev(() => FELT_CASINO.chips.place('1', 100)), 'sixspin', null, 13000); },
+    async plinko() { await G.round('plinko', async () => {}, 'pldrop', null, 8000); },
+    async keno() { await G.round('keno', () => hit('[data-ng="kquick"]'), 'kplay', null, 12000); },
+    async vpoker() { await G.round('vpoker', async () => {}, 'vpdeal', async () => { await hit('[data-ng="vpdraw"]'); await sleep(3500); }, 3500); },
+    async hilo() { await G.round('hilo', async () => {}, 'hlstart', async () => { for (let i = 0; i < 3; i++) { if (await hit('[data-ng="hllo"]')) await sleep(2600); } await hit('[data-ng="hlcash"]'); await sleep(1800); }, 2500); },
     async studio() {   // pay for the smallest show and watch it on the big screens
       await open('ng', 'studio'); await sleep(2500); await shot('studio-0'); ok(await hit('[data-ng="sufill"][data-k="0"]'), 'studio: chips down'); await sleep(900); await shot('studio-1'); ok(await ev(() => FELT_CASINO.chips.press('go')), 'studio: GO LIVE');
       ok(await until(() => FELT_CASINO.stu6.live && FELT_CASINO.stu6.clip === 16 && /^take/.test(FELT_CASINO.stu6.tv || ''), 20000), 'studio: live on the screens, filmed'); await sleep(1500); await shot('studio-2'); await hit('[data-c="close"]'); await sleep(600); await ev(() => FELT_CASINO.adTour(0)); await sleep(3500); await shot('studio-3');

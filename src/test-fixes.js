@@ -363,4 +363,8 @@ ok(FE.whyWins(5, 5)==='' && FE.whyWins(1, 5)==='', 'why: ties and wrong order gi
   ok(FE.outsHelp(H('Ah Kh'), H('2h 7h Qh'))===null, 'outs: a made flush shows nothing');
   ok(FE.outsHelp(H('2c 3d'), H('Kh Qh Jh Ts'))===null || FE.outsHelp(H('2c 3d'), H('Kh Qh Jh Ts')).outs===0, 'outs: board-only straights do not count');
   ok(FE.outsHelp(H('Ah Kh'), H('2h 7h Qc 5d 9s'))===null, 'outs: nothing on the river'); })();
+// every game's panel keeps its state under its own NG.<key>: two sharing one key broke Blast Off once
+(function(){ var src = require('fs').readFileSync(__dirname+'/games-ui.js','utf8'), lit = src.slice(src.indexOf('var NG = {'), src.indexOf('\n};', src.indexOf('var NG = {'))), used = {};
+  (lit.match(/^  ([a-z][A-Za-z0-9]*): \{/gm)||[]).forEach(function(k){ used[k.trim().split(':')[0]] = 1; });
+  (src.match(/^NG\.[a-zA-Z0-9]+ = \{/gm)||[]).forEach(function(l){ var k = l.slice(3).split(' ')[0]; ok(!used[k], 'NG.'+k+' has one owner'); used[k] = 1; }); ok(used.cr && used.show, 'the panel state check reads the file'); })();
 console.log('FIX CHECKS PASSED: '+pass+' assertions');
