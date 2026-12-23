@@ -105,7 +105,7 @@ function adPlay(c, now) {   // which spot a channel shows right now (clock based
   void now; return { ad: L[k], at: u };
 }
 function adDraw5(c, t) {
-  const P = ADTV.force ? { ad: ADTV.force, at: 5 } : adPlay(c, t), ad = P.ad, g = c.g; if (!ad) return;
+  const P = ADTV.force || ADTV.take ? { ad: ADTV.force || ADTV.take, at: 5 } : adPlay(c, t), ad = P.ad, g = c.g; if (!ad) return;
   const moving = ad.draw && !/^space./.test(ad.draw) || ad.video, fresh = c.cur !== ad.id; if (!moving && !fresh && !c.dirty) return; c.cur = ad.id; c.dirty = false;
   g.save(); g.setTransform(c.cv.width / ADW, 0, 0, c.cv.height / ADH, 0, 0); g.globalAlpha = 1;
   if (ad.draw && AD_DRAW[ad.draw]) AD_DRAW[ad.draw](g, t);
@@ -125,7 +125,7 @@ function adDraw5(c, t) {
 function adTVs5() {
   try {
     const CH = ceilH(), { brass } = mat5(), black = new THREE.MeshStandardMaterial({ color: 0x0b0c10, roughness: 0.35, metalness: 0.6 }), edge = new THREE.MeshBasicMaterial({ color: 0xffd58a, toneMapped: false });
-    ADTV = { list: adList5 || AD_HOUSE, chs: [], force: ADTV && ADTV.force, spots: ADTV5 };
+    ADTV = { list: adList5 || AD_HOUSE, chs: [], force: ADTV && ADTV.force, take: ADTV && ADTV.take, spots: ADTV5 };
     for (let i = 0; i < 2; i++) { const cv = document.createElement('canvas'), k = lite ? 0.5 : 0.75; cv.width = ADW * k; cv.height = ADH * k; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = lite ? 2 : 8;
       ADTV.chs.push({ i, cv, g: cv.getContext('2d'), tex, mat: new THREE.MeshBasicMaterial({ map: tex, color: 0xe8e8e8, toneMapped: false }), last: -1e9 }); }
     const halo = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0.4, toneMapped: false, map: canvasTex(128, 128, (g, w, h) => { const q = g.createRadialGradient(64, 64, 26, 64, 64, 64); q.addColorStop(0, 'rgba(255,205,150,1)'); q.addColorStop(1, 'rgba(255,205,150,0)'); g.clearRect(0, 0, w, h); g.fillStyle = q; g.fillRect(0, 0, w, h); }) });

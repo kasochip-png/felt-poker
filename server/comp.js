@@ -916,6 +916,8 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   const MARKETS = require('./markets.js')({ io, store, withP, addXP, jackpot });
   // FELT Speedway: go-kart races, wagers between friends, bot races and lap records (server/karts.js)
   const KARTS = require('./karts.js')({ io, store, withP, sameDevice, addXP, onlineP, lookOf: pid => looks.get(pid) || null, jackpot, ready });
+  // The Sky Studio (src/studio6.js): one takeover of the big screens at a time, then a break so the regular screens stay on most of the time
+  const SHOWS = [null, { price: 50000, ms: 20e3 }, { price: 250000, ms: 40e3 }, { price: 1000000, ms: 60e3 }], SCREEN = { until: 0, next: 0, show: null, GAP: +process.env.SCREEN_GAP_MS || 120e3 };
   const CAR_PRICE = [750000, 7500000, 75000000];   // Comet, Midnight, Aurora (same list as src/cars6.js)
   const CARD_PRICE = [75000, 2500000, 100000000], cardSeen = new Map();   // Silver, Gold, Black (same list as src/card6.js)
   const RAIN = { MIN: 10000, until: 0, top: null };   // the money cannon
@@ -1075,6 +1077,14 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const bank = await store.add(pid, -price); if (bank == null) return fail(cb, 'Not enough chips in your bank.');
       await store.stat(pid, { card: tier, spent: (st.spent || 0) + price }); const e = LOBBY.get(pid); if (e) e.card = tier;
       io.emit('felt.card', { name: p.name, card: tier }); cb && cb({ bank, card: tier });
+    }));
+    socket.on('comp.screen', wrapP(async (m, cb) => {
+      const now = Date.now(), pid = socket.pid, st8 = () => { const n = Date.now(); return { show: SCREEN.show && SCREEN.until > n ? Object.assign({}, SCREEN.show, { left: SCREEN.until - n }) : null, wait: Math.max(0, SCREEN.next - n) }; }; if (m.k == null) return cb && cb(st8());
+      const k = Math.floor(+m.k), q = SHOWS[k]; if (!(k >= 1) || !q) return fail(cb, 'Pick a show.'); if (SCREEN.next > now) return fail(cb, SCREEN.until > now ? SCREEN.show.name + ' is on the screens right now.' : 'The studio is resetting. Ready in ' + Math.ceil((SCREEN.next - now) / 1000) + ' seconds.');
+      const was = { until: SCREEN.until, next: SCREEN.next }; SCREEN.until = now + q.ms; SCREEN.next = now + q.ms + SCREEN.GAP;   // held before the chips move, so two shows can't overlap
+      let p = null, bank = null; try { p = await store.get(pid); bank = p ? await store.add(pid, -q.price) : null; } finally { if (bank == null) Object.assign(SCREEN, was); } if (bank == null) return fail(cb, 'Not enough chips in your bank.');
+      const st = p.stats || {}; await store.stat(pid, { spent: (st.spent || 0) + q.price, shows: (st.shows || 0) + 1 }); SCREEN.show = { name: p.name, look: looks.get(pid) || SHOP.cleanLook(st.look, st) || null, k, ms: q.ms };
+      io.emit('felt.screen', SCREEN.show); cb && cb(Object.assign({ bank }, st8()));
     }));
     // The Showroom (src/cars6.js): buy a car for good, get in and out of it, or take a free one-minute test drive. For show only.
     socket.on('comp.car', wrapP(async (m, cb) => {
