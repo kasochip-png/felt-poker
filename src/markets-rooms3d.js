@@ -370,8 +370,8 @@ function mrrRateDraw(c, t) {
 function bankHall5(o) {
   o = Object.assign({ w: 26, d: 20, h: 10 }, o); const F = mrrFrame(o), w = o.w, d = o.d, h = o.h;
   anim.push(mrPoll);
-  const marble = new THREE.MeshPhysicalMaterial({ color: 0xe8e1d2, roughness: 0.22, clearcoat: 0.7 }), gold = new THREE.MeshStandardMaterial({ color: 0xd4a843, metalness: 1, roughness: 0.22 }), steel = new THREE.MeshStandardMaterial({ color: 0xc4c8d0, metalness: 0.9, roughness: 0.28 }), wood = new THREE.MeshPhysicalMaterial({ color: 0x3a2414, roughness: 0.35, clearcoat: 0.8 });
-  const floorMat = new THREE.MeshPhysicalMaterial({ map: mrrFloorTex('#efe8d8', '#b8913a', '$', 'FELT CHIP BANK'), roughness: 0.2, clearcoat: 0.8 });
+  const marble = new THREE.MeshPhysicalMaterial({ map: marblePro5('calacatta', 1), color: 0xc9c3b6, roughness: 0.26, clearcoat: 0.6, clearcoatRoughness: 0.2 }), gold = new THREE.MeshStandardMaterial({ color: 0xd4a843, metalness: 1, roughness: 0.22 }), steel = new THREE.MeshStandardMaterial({ color: 0xc4c8d0, metalness: 0.9, roughness: 0.28 }), wood = new THREE.MeshPhysicalMaterial({ color: 0x3a2414, roughness: 0.35, clearcoat: 0.8 });
+  const floorMat = new THREE.MeshPhysicalMaterial({ map: mrrFloorTex('#efe8d8', '#b8913a', '$', 'FELT CHIP BANK'), color: 0x918b80, roughness: 0.2, clearcoat: 0.6, clearcoatRoughness: 0.12 });
   if (o.open) {
     // an open temple: columns on every side and one wall behind the vault, so you see (and walk) right through to the casino
     const fl = new THREE.Mesh(new THREE.PlaneGeometry(w, d), floorMat); fl.rotation.x = -Math.PI / 2; fl.position.y = 0.026; fl.receiveShadow = !lite; F.g.add(fl);
@@ -383,14 +383,14 @@ function bankHall5(o) {
     const cm = surfMat5(marblePro5('calacatta', 2), 1.6, h, 1.6, { roughness: 0.28 }), at = [];
     for (let z = -d / 2; z <= d / 2 - 2; z += 4) for (const s of [-1, 1]) at.push([s * (w / 2 - 0.2), z]);
     for (const s of [-1, 1]) at.push([s * 8.8, -d / 2]);
-    for (const [x, z] of at) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.5, h, 28), cm); F.put(shadowy(c), x, h / 2, z); for (const y of [0.16, h - 0.36]) { const k = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.32, 1.3), gold); F.put(k, x, y, z); } F.solid(x, z, 0.6, 0.6); }
+    for (const [x, z] of at) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.5, h, 28), cm); F.put(shadowy(c), x, h / 2, z); { const k = turned6([[0.66, 0.3], [0.68, 0.36], [0.64, 0.43], [0.56, 0.46], [0.55, 0.52], [0.6, 0.57], [0.58, 0.64], [0.5, 0.68]], marble, true, 40), q = turned6([[0.45, h - 0.98], [0.5, h - 0.95], [0.5, h - 0.9], [0.46, h - 0.86], [0.5, h - 0.74], [0.62, h - 0.58], [0.66, h - 0.5]], gold, true, 40); F.put(k, x, 0, z); F.put(q, x, 0, z); } for (const y of [0.16, h - 0.36]) { const k = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.32, 1.3), gold); F.put(k, x, y, z); } F.solid(x, z, 0.6, 0.6); }
   } else if (o.shell) mrrShell(F, w, d, h, 0xd9d1c0, floorMat, 0xf0e6d0, 0xffd27a);
   else { const fl = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.4, d - 0.4), floorMat); fl.rotation.x = -Math.PI / 2; fl.position.y = 0.012; F.g.add(fl); }
   // the giant vault door, slightly open, with its turning wheel
   const vz = -d / 2 + 0.4, VR = 2.7;
   vault6(F, vz, VR, { marble, gold, steel });   // src/bank6.js: the door opens when you bank
   // gold bars inside the vault, lit
-  const bar = new THREE.BoxGeometry(0.5, 0.16, 0.24), bars = new THREE.InstancedMesh(bar, new THREE.MeshStandardMaterial({ color: 0xe0b04a, metalness: 1, roughness: 0.2, emissive: 0x4a3008 }), 60), m4 = new THREE.Matrix4(); let n = 0;
+  const bar = ingot6(0.5, 0.16, 0.24), bars = new THREE.InstancedMesh(bar, new THREE.MeshStandardMaterial({ color: 0xe0b04a, metalness: 1, roughness: 0.2, emissive: 0x2a1a04 }), 60), m4 = new THREE.Matrix4(); let n = 0;
   for (let l = 0; l < 4; l++) for (let i = 0; i < 6 - l; i++) for (let j = 0; j < 3 && n < 60; j++) { m4.makeTranslation(-1.4 + i * 0.55 + l * 0.27, 0.1 + l * 0.17, -0.6 + j * 0.3); bars.setMatrixAt(n++, m4); }
   bars.count = n;
   // two glass display cases of gold bars flanking the vault
@@ -407,6 +407,8 @@ function bankHall5(o) {
   for (const side of [-1, 1]) {
     const lx = side * (w / 2 - 1.2), cnt = new THREE.Mesh(new RoundedBoxGeometry(1.2, 1.2, d - 6, 2, 0.06), wood); F.put(cnt, lx, 0.6, 1); F.solid(lx, 1, 0.6, (d - 6) / 2);
     const top = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.07, d - 5.8), marble); F.put(top, lx, 1.23, 1);
+    // panelled front: raised walnut fields in a gold hairline, a brass foot rail
+    { const L = d - 6, n = Math.round(L / 1.5), fx = lx - side * 0.605; for (let i = 0; i < n; i++) { const pz = 1 + ((i + 0.5) / n - 0.5) * L; F.put(new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.76, L / n - 0.26), gold), fx, 0.62, pz); F.put(new THREE.Mesh(new RoundedBoxGeometry(0.06, 0.7, L / n - 0.32, 3, 0.025), wood), fx, 0.62, pz); } const rl = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, L, 14).rotateX(Math.PI / 2), gold); F.put(rl, fx - side * 0.16, 0.2, 1); F.put(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.12, L), gold), fx, 0.07, 1); }
     for (let i = 0; i < 3; i++) { const lz = -3 + i * 4; F.station('bank', lx - side * 1.6, lz, side < 0 ? -Math.PI / 2 : Math.PI / 2, 'CHIP BANK', '#ffd86b');
       const grille = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.1), new THREE.MeshStandardMaterial({ color: 0xc9a24a, metalness: 1, roughness: 0.3, wireframe: true })); F.put(grille, lx, 1.85, lz, side < 0 ? Math.PI / 2 : -Math.PI / 2);
       const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), glowM('#7fe39a')); F.put(lamp, lx, 2.55, lz); }

@@ -7,11 +7,14 @@
 const C6 = { z0: 118, z1: 146, rz: 133, reef: { x: 32, z: 133, r: 4.3, h: 8.4 } };
 const river6 = x => C6.rz + 1.5 * Math.sin(x * 0.17);
 // ---------- water ----------
+function rippleN6() { if (rippleN6.t) return rippleN6.t; const S = 256, H = new Float32Array(S * S), a = fbm5(61, 5, 4); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) H[y * S + x] = a(x / S, y / S); const t = normalTex5(H, S, S, 9); t.repeat.set(2.4, 2); anim.push(q => { t.offset.set((q * 0.00002) % 1, (q * 0.000034) % 1); }); return (rippleN6.t = t); }
 function water6() {
   if (water6.m && water6.m.T === T) return water6.m;
+  // light bending through moving water: bright threads where two slow swells cross, deep teal between
   const S = lite ? 256 : 512, rip = canvasTex(S, S, (g, w, h) => {
-    g.fillStyle = '#0f6d86'; g.fillRect(0, 0, w, h); const rn = rng5(5);
-    for (let i = 0; i < 90; i++) { const x = rn() * w, y = rn() * h, r = (18 + rn() * 46) * w / 512; g.strokeStyle = 'rgba(' + (rn() < 0.3 ? '255,255,255,' : '120,226,240,') + (0.12 + rn() * 0.3) + ')'; g.lineWidth = 1 + rn() * 3; for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) { g.beginPath(); g.ellipse(x + ox, y + oy, r, r * (0.55 + 0.3 * Math.sin(i)), i, 0, 5.2); g.stroke(); } }
+    const im = g.createImageData(w, h), d = im.data, a = fbm5(5, 4, 3), b = fbm5(23, 6, 3);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const u = x / w, v = y / h, q = a(u, v), r = b(u, v), e = Math.pow(1 - Math.min(1, Math.abs(Math.sin((q * 3 + r) * 6.2832)) * 1.15), 3), f = Math.pow(1 - Math.min(1, Math.abs(Math.sin((r * 3 - q) * 6.2832)) * 1.2), 3), k = e * 0.75 + f * 0.5 + e * f * 0.9, i = (y * w + x) * 4; d[i] = Math.min(255, 8 + q * 16 + k * 120); d[i + 1] = Math.min(255, 74 + q * 34 + k * 170); d[i + 2] = Math.min(255, 104 + q * 34 + k * 165); d[i + 3] = 255; }
+    g.putImageData(im, 0, 0);
   });
   finishTex5(rip);
   const fall = canvasTex(S, S, (g, w, h) => {
@@ -19,7 +22,7 @@ function water6() {
     for (let i = 0; i < 520; i++) { const x = rn() * w, y = rn() * h, l = (60 + rn() * 220) * h / 512; g.strokeStyle = 'rgba(' + (200 + rn() * 55 | 0) + ',248,255,' + (0.1 + rn() * 0.4) + ')'; g.lineWidth = 0.8 + rn() * 3; for (const oy of [-h, 0]) { g.beginPath(); g.moveTo(x, y + oy); g.lineTo(x + (rn() - 0.5) * 3, y + oy + l); g.stroke(); } }
   });
   finishTex5(fall);
-  const pool = new THREE.MeshStandardMaterial({ map: rip, color: 0xbfeaf2, emissive: 0x1d8ba6, emissiveMap: rip, emissiveIntensity: 0.55, roughness: 0.12, metalness: 0.25 });
+  const pool = new THREE.MeshStandardMaterial({ map: rip, color: 0xbfeaf2, emissive: 0x1d8ba6, emissiveMap: rip, emissiveIntensity: 0.4, roughness: 0.05, metalness: 0.1, ...(lite ? {} : { normalMap: rippleN6(rip), normalScale: new THREE.Vector2(0.35, 0.35) }) });
   const jet = new THREE.MeshBasicMaterial({ color: 0xe6faff, transparent: true, opacity: 0.62, toneMapped: false, depthWrite: false });
   let last = 0; anim.push(t => { const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t; rip.offset.x += dt * 0.018; rip.offset.y += dt * 0.03; fall.offset.y += dt * 0.55; for (const c of water6.m.clones) { c.offset.x = rip.offset.x * c.userData.k; c.offset.y = c.userData.fall ? fall.offset.y * c.userData.k : rip.offset.y * c.userData.k; } });
   return (water6.m = { T, rip, fall, pool, jet, clones: [] });
@@ -104,8 +107,8 @@ function pools6() {
   { const uv = ag.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i)); }
   const am = new THREE.InstancedMesh(ag, archM, zs.length); zs.forEach((z, i) => am.setMatrixAt(i, M4(0, 0, z))); am.frustumCulled = false; add(am);
   // beads of water breaking off along each arch
-  { const N = lite ? 26 : 70, bm = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 6, 5), dropMat6(), zs.length * N), v = new THREE.Vector3(), mx = new THREE.Matrix4(); bm.frustumCulled = false; bm.userData.dyn = true; add(bm); let nx = 0;
-    anim.push(t => { if (t < nx) return; nx = t + (lite ? 90 : 0); let n = 0; for (const z of zs) for (let k = 0; k < N; k++) { const u = (k / N + t * 0.00022 + z * 0.37) % 1, j = Math.sin(k * 12.9 + z) * 0.5; curve.getPoint(u, v); mx.makeScale(1 + j, 1 + j, 1 + j).setPosition(v.x, v.y - Math.abs(j) * 0.3, z + Math.sin(k * 7.7) * 0.13); bm.setMatrixAt(n++, mx); } bm.instanceMatrix.needsUpdate = true; }); }
+  { const N = lite ? 26 : 70, bm = new THREE.InstancedMesh(new THREE.SphereGeometry(0.022, 8, 6), dropMat6(), zs.length * N), v = new THREE.Vector3(), mx = new THREE.Matrix4(); bm.frustumCulled = false; bm.userData.dyn = true; add(bm); let nx = 0;
+    anim.push(t => { if (t < nx) return; nx = t + (lite ? 90 : 0); let n = 0; for (const z of zs) for (let k = 0; k < N; k++) { const u = (k / N + t * 0.00022 + z * 0.37) % 1, j = Math.sin(k * 12.9 + z) * 0.5; curve.getPoint(u, v); mx.makeScale(1 + j, 1.5 + j, 1 + j).setPosition(v.x, v.y - Math.abs(j) * 0.3, z + Math.sin(k * 7.7) * 0.13); bm.setMatrixAt(n++, mx); } bm.instanceMatrix.needsUpdate = true; }); }
   for (const z of zs) for (const sx of [-1, 1]) inst('p6s', () => jetGeo6(), jetMat6(), M4(sx * span, 0.45, z, 0, 0, 0, 3.4, 0.55, 3.4), { noShadow: true });
 }
 

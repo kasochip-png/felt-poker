@@ -8,12 +8,7 @@ const TB = { on: false, game: null, g: null, P: null, Pi: null, cells: [], stack
 const tbMat = {};
 function tbFaceTex(v, col) {
   const lbl = v >= 1000 ? (v / 1000) + 'K' : String(v);
-  return canvasTex(128, 128, (g) => {
-    g.fillStyle = col; g.beginPath(); g.arc(64, 64, 64, 0, 7); g.fill();
-    g.fillStyle = '#fff'; for (let k = 0; k < 8; k++) { g.save(); g.translate(64, 64); g.rotate(k * Math.PI / 4); g.fillRect(-7, -64, 14, 17); g.restore(); }
-    g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.arc(64, 64, 36, 0, 7); g.fill();
-    g.fillStyle = col === '#e9bd55' ? '#5a3d08' : col; g.font = '800 ' + (lbl.length > 3 ? 26 : 32) + 'px Inter, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(lbl, 64, 66);
-  });
+  return chipTone6(canvasTex(lite ? 128 : 256, lite ? 128 : 256, (g, w) => chipFaceDraw(g, w, col, lbl)));
 }
 function tbMats(v) {
   if (tbMat[v]) return tbMat[v];

@@ -77,7 +77,7 @@ const THREE = Object.assign({}, THREE0, {
   LatheGeometry: class extends THREE0.LatheGeometry { constructor(pts, n, ...x) { super(pts, sg(n, 12, 8), ...x); } },
   TubeGeometry: class extends THREE0.TubeGeometry { constructor(c, n, r, rs, cl) { super(c, sg(n, 64, 12), r, sg(rs, 8, 4), cl); } },
   CapsuleGeometry: class extends THREE0.CapsuleGeometry { constructor(r, l, cs, rs) { super(r, l, sg(cs, 4, 2), sg(rs, 8, 6)); } },
-  ExtrudeGeometry: class extends THREE0.ExtrudeGeometry { constructor(sh, o) { o = Object.assign({}, o); if (GD < 1) { o.curveSegments = sg(o.curveSegments, 12, 6); if (o.bevelSegments) o.bevelSegments = 1; } super(sh, o); } },
+  ExtrudeGeometry: class extends THREE0.ExtrudeGeometry { constructor(sh, o) { o = Object.assign({}, o); const d0 = o.depth === undefined ? 1 : o.depth, soft = GD >= 1 && o.bevelEnabled === false && !o.extrudePath && d0 > 0.03 ? Math.min(d0 * 0.2, 0.014) : 0; if (soft) Object.assign(o, { bevelEnabled: true, bevelThickness: soft, bevelSize: soft, bevelOffset: -soft, bevelSegments: 2, depth: d0 - soft * 2 }); if (GD < 1) { o.curveSegments = sg(o.curveSegments, 12, 6); if (o.bevelSegments) o.bevelSegments = 1; } super(sh, o); if (soft) this.translate(0, 0, soft); } },
   Raycaster: class extends THREE0.Raycaster { constructor(...a) { super(...a); this.layers.enable(5); this.layers.enable(6); } },   // clicks still find the originals folded away by batch6.js
   ShapeGeometry: class extends THREE0.ShapeGeometry { constructor(sh, n) { super(sh, sg(n, 12, 6)); } },
   MeshStandardMaterial: function (p) { return GD >= 1 && !LAMB ? new THREE0.MeshStandardMaterial(p) : liteMat(p, false); },
@@ -186,20 +186,30 @@ function feltTex(label) {
     g.fillStyle = 'rgba(233,201,138,.42)'; g.font = '700 46px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label || 'FELT', w / 2, h / 2 + 30);
   });
 }
-function chipFaceTex(col) {
-  return canvasTex(128, 128, (g, w, h) => {
-    g.fillStyle = col; g.beginPath(); g.arc(64, 64, 64, 0, 7); g.fill();
-    g.fillStyle = '#fff'; for (let k = 0; k < 8; k++) { g.save(); g.translate(64, 64); g.rotate(k * Math.PI / 4); g.fillRect(-7, -64, 14, 18); g.restore(); }
-    g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 3; g.beginPath(); g.arc(64, 64, 38, 0, 7); g.stroke();
-  });
+// a clay casino chip, drawn big: moulded edge spots that run over the rim, a ring of tiny diamonds, a pressed paper label with a gold hairline
+function chipFaceDraw(g, w, col, label, ink) {
+  const c = w / 2, pc = new THREE.Color(col), lum = pc.r * 0.3 + pc.g * 0.6 + pc.b * 0.1, spot = lum > 0.5 ? '#3a2a10' : '#f4efe2', dk = '#' + pc.clone().multiplyScalar(0.55).getHexString(), lt = '#' + pc.clone().lerp(new THREE.Color(0xffffff), 0.16).getHexString();
+  g.fillStyle = col; g.fillRect(0, 0, w, w); g.save(); g.translate(c, c);
+  for (let k = 0; k < 8; k++) { g.save(); g.rotate(k * Math.PI / 4); g.fillStyle = spot; g.beginPath(); g.moveTo(-w * 0.062, -c * 1.1); g.lineTo(w * 0.062, -c * 1.1); g.lineTo(w * 0.05, -c * 0.72); g.lineTo(-w * 0.05, -c * 0.72); g.fill(); g.fillStyle = col; g.fillRect(-w * 0.012, -c * 1.1, w * 0.024, c * 0.4); g.restore(); }
+  g.strokeStyle = dk; g.lineWidth = w * 0.012; g.beginPath(); g.arc(0, 0, c * 0.69, 0, 7); g.stroke();
+  for (let k = 0; k < 40; k++) { g.save(); g.rotate(k / 40 * 6.2832); g.translate(0, -c * 0.62); g.rotate(0.785); g.fillStyle = k % 2 ? lt : dk; g.fillRect(-w * 0.011, -w * 0.011, w * 0.022, w * 0.022); g.restore(); }
+  const q = g.createRadialGradient(-c * 0.15, -c * 0.2, 0, 0, 0, c * 0.55); q.addColorStop(0, '#fffdf6'); q.addColorStop(1, '#e9e2d0'); g.fillStyle = q; g.beginPath(); g.arc(0, 0, c * 0.54, 0, 7); g.fill(); g.strokeStyle = '#c69a3f'; g.lineWidth = w * 0.014; g.stroke(); g.strokeStyle = 'rgba(0,0,0,.28)'; g.lineWidth = w * 0.006; g.beginPath(); g.arc(0, 0, c * 0.565, 0, 7); g.stroke();
+  g.fillStyle = ink || (lum > 0.5 ? '#5a3d08' : dk); g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (label) { g.font = '800 ' + (label.length > 3 ? w * 0.19 : w * 0.24) + 'px Inter, Arial'; g.fillText(label, 0, w * 0.012); g.font = '700 ' + w * 0.052 + 'px Cinzel, Georgia'; g.fillText('F E L T', 0, -c * 0.36); g.font = w * 0.062 + 'px Georgia'; g.fillText('\u2660 \u2665 \u2663 \u2666', 0, c * 0.37); }
+  else { g.font = '800 ' + w * 0.34 + 'px Cinzel, Georgia'; g.fillText('F', 0, w * 0.015); g.font = w * 0.07 + 'px Georgia'; g.fillText('\u2660', 0, -c * 0.4); }
+  g.restore();
 }
-function chipSideTex(col) { return canvasTex(256, 16, (g, w, h) => { g.fillStyle = col; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; for (let k = 0; k < 8; k++) g.fillRect(k * 32 + 10, 0, 12, h); }); }
+const chipTone6 = t => { t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = lite ? 2 : 8; return t; };
+function chipFaceTex(col) { return chipTone6(canvasTex(lite ? 128 : 256, lite ? 128 : 256, (g, w) => chipFaceDraw(g, w, col))); }
+// the rim: the same eight spots, and thin seams top and bottom so a stack reads as separate chips
+function chipSideTex(col) { return chipTone6(canvasTex(512, 32, (g, w, h) => { const pc = new THREE.Color(col), lum = pc.r * 0.3 + pc.g * 0.6 + pc.b * 0.1; g.fillStyle = col; g.fillRect(0, 0, w, h); for (let k = 0; k <= 8; k++) { const x = k * 64; g.fillStyle = lum > 0.5 ? '#3a2a10' : '#f4efe2'; g.fillRect(x - 13, 0, 26, h); g.fillStyle = col; g.fillRect(x - 2.5, 0, 5, h); } g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 0, w, 3); g.fillRect(0, h - 3, w, 3); })); }
 function cardFace(g, rank, suit, w = 128, h = 180) {
+  if (g.canvas && w > 128 && !g.sc6) { g.sc6 = true; g.scale(w / 128, h / 180); w = 128; h = 180; }
   g.fillStyle = '#fbfaf6'; g.fillRect(0, 0, w, h); const red = suit === '♥' || suit === '♦';
   g.fillStyle = red ? '#c8102e' : '#141414'; g.font = '700 40px Georgia'; g.textAlign = 'left'; g.fillText(rank, 10, 44); g.font = '34px Georgia'; g.fillText(suit, 12, 80);
   g.font = '86px Georgia'; g.textAlign = 'center'; g.fillText(suit, 74, 150);
 }
-function cardTex(rank, suit) { return canvasTex(128, 180, (g, w, h) => cardFace(g, rank, suit, w, h)); }
+function cardTex(rank, suit) { return canvasTex(lite ? 128 : 256, lite ? 180 : 360, (g, w, h) => cardFace(g, rank, suit, w, h)); }
 function signTex(text, col, sub) {
   return canvasTex(1024, 256, (g, w, h) => {
     g.font = '700 118px Cinzel, Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -284,7 +294,7 @@ function card(parent, x, z, ry, faceUp, y) {
     for (const gr of base.groups) for (let i = gr.start; i < gr.start + gr.count; i++) (gr.materialIndex === 2 ? top : rest).push(ix[i]);
     M.cardBody = base.clone(); M.cardBody.setIndex(rest); M.cardBody.clearGroups();
     const faces = []; for (const r of RANKS) for (const su of SUITS) faces.push(r + su);
-    const atlas = canvasTex(1664, 720, (g) => faces.forEach((k, i) => { g.save(); g.translate((i % 13) * 128, ((i / 13) | 0) * 180); cardFace(g, k.slice(0, -1), k.slice(-1)); g.restore(); }));
+    const atlas = canvasTex(lite ? 1664 : 3328, lite ? 720 : 1440, (g) => { if (!lite) g.scale(2, 2); faces.forEach((k, i) => { g.save(); g.translate((i % 13) * 128, ((i / 13) | 0) * 180); cardFace(g, k.slice(0, -1), k.slice(-1)); g.restore(); }); });
     M.cardFaceMat = new THREE.MeshStandardMaterial({ map: atlas, roughness: 0.8, color: lite ? 0xffffff : 0xb0b0b0 })   /* the table lamps are strong: plain white paper blew out and hid the ranks */;
     M.cardTopIx = new Map();
     M.cardTops = faces.map((k, i) => { M.cardTopIx.set(k, i); const t = base.clone(); t.setIndex(top); t.clearGroups(); const uv = t.attributes.uv = t.attributes.uv.clone(), col = i % 13, row = (i / 13) | 0;

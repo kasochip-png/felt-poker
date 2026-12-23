@@ -77,7 +77,7 @@ const THREE = Object.assign({}, THREE0, {
   LatheGeometry: class extends THREE0.LatheGeometry { constructor(pts, n, ...x) { super(pts, sg(n, 12, 8), ...x); } },
   TubeGeometry: class extends THREE0.TubeGeometry { constructor(c, n, r, rs, cl) { super(c, sg(n, 64, 12), r, sg(rs, 8, 4), cl); } },
   CapsuleGeometry: class extends THREE0.CapsuleGeometry { constructor(r, l, cs, rs) { super(r, l, sg(cs, 4, 2), sg(rs, 8, 6)); } },
-  ExtrudeGeometry: class extends THREE0.ExtrudeGeometry { constructor(sh, o) { o = Object.assign({}, o); if (GD < 1) { o.curveSegments = sg(o.curveSegments, 12, 6); if (o.bevelSegments) o.bevelSegments = 1; } super(sh, o); } },
+  ExtrudeGeometry: class extends THREE0.ExtrudeGeometry { constructor(sh, o) { o = Object.assign({}, o); const d0 = o.depth === undefined ? 1 : o.depth, soft = GD >= 1 && o.bevelEnabled === false && !o.extrudePath && d0 > 0.03 ? Math.min(d0 * 0.2, 0.014) : 0; if (soft) Object.assign(o, { bevelEnabled: true, bevelThickness: soft, bevelSize: soft, bevelOffset: -soft, bevelSegments: 2, depth: d0 - soft * 2 }); if (GD < 1) { o.curveSegments = sg(o.curveSegments, 12, 6); if (o.bevelSegments) o.bevelSegments = 1; } super(sh, o); if (soft) this.translate(0, 0, soft); } },
   Raycaster: class extends THREE0.Raycaster { constructor(...a) { super(...a); this.layers.enable(5); this.layers.enable(6); } },   // clicks still find the originals folded away by batch6.js
   ShapeGeometry: class extends THREE0.ShapeGeometry { constructor(sh, n) { super(sh, sg(n, 12, 6)); } },
   MeshStandardMaterial: function (p) { return GD >= 1 && !LAMB ? new THREE0.MeshStandardMaterial(p) : liteMat(p, false); },
@@ -186,20 +186,30 @@ function feltTex(label) {
     g.fillStyle = 'rgba(233,201,138,.42)'; g.font = '700 46px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(label || 'FELT', w / 2, h / 2 + 30);
   });
 }
-function chipFaceTex(col) {
-  return canvasTex(128, 128, (g, w, h) => {
-    g.fillStyle = col; g.beginPath(); g.arc(64, 64, 64, 0, 7); g.fill();
-    g.fillStyle = '#fff'; for (let k = 0; k < 8; k++) { g.save(); g.translate(64, 64); g.rotate(k * Math.PI / 4); g.fillRect(-7, -64, 14, 18); g.restore(); }
-    g.strokeStyle = 'rgba(255,255,255,.8)'; g.lineWidth = 3; g.beginPath(); g.arc(64, 64, 38, 0, 7); g.stroke();
-  });
+// a clay casino chip, drawn big: moulded edge spots that run over the rim, a ring of tiny diamonds, a pressed paper label with a gold hairline
+function chipFaceDraw(g, w, col, label, ink) {
+  const c = w / 2, pc = new THREE.Color(col), lum = pc.r * 0.3 + pc.g * 0.6 + pc.b * 0.1, spot = lum > 0.5 ? '#3a2a10' : '#f4efe2', dk = '#' + pc.clone().multiplyScalar(0.55).getHexString(), lt = '#' + pc.clone().lerp(new THREE.Color(0xffffff), 0.16).getHexString();
+  g.fillStyle = col; g.fillRect(0, 0, w, w); g.save(); g.translate(c, c);
+  for (let k = 0; k < 8; k++) { g.save(); g.rotate(k * Math.PI / 4); g.fillStyle = spot; g.beginPath(); g.moveTo(-w * 0.062, -c * 1.1); g.lineTo(w * 0.062, -c * 1.1); g.lineTo(w * 0.05, -c * 0.72); g.lineTo(-w * 0.05, -c * 0.72); g.fill(); g.fillStyle = col; g.fillRect(-w * 0.012, -c * 1.1, w * 0.024, c * 0.4); g.restore(); }
+  g.strokeStyle = dk; g.lineWidth = w * 0.012; g.beginPath(); g.arc(0, 0, c * 0.69, 0, 7); g.stroke();
+  for (let k = 0; k < 40; k++) { g.save(); g.rotate(k / 40 * 6.2832); g.translate(0, -c * 0.62); g.rotate(0.785); g.fillStyle = k % 2 ? lt : dk; g.fillRect(-w * 0.011, -w * 0.011, w * 0.022, w * 0.022); g.restore(); }
+  const q = g.createRadialGradient(-c * 0.15, -c * 0.2, 0, 0, 0, c * 0.55); q.addColorStop(0, '#fffdf6'); q.addColorStop(1, '#e9e2d0'); g.fillStyle = q; g.beginPath(); g.arc(0, 0, c * 0.54, 0, 7); g.fill(); g.strokeStyle = '#c69a3f'; g.lineWidth = w * 0.014; g.stroke(); g.strokeStyle = 'rgba(0,0,0,.28)'; g.lineWidth = w * 0.006; g.beginPath(); g.arc(0, 0, c * 0.565, 0, 7); g.stroke();
+  g.fillStyle = ink || (lum > 0.5 ? '#5a3d08' : dk); g.textAlign = 'center'; g.textBaseline = 'middle';
+  if (label) { g.font = '800 ' + (label.length > 3 ? w * 0.19 : w * 0.24) + 'px Inter, Arial'; g.fillText(label, 0, w * 0.012); g.font = '700 ' + w * 0.052 + 'px Cinzel, Georgia'; g.fillText('F E L T', 0, -c * 0.36); g.font = w * 0.062 + 'px Georgia'; g.fillText('\u2660 \u2665 \u2663 \u2666', 0, c * 0.37); }
+  else { g.font = '800 ' + w * 0.34 + 'px Cinzel, Georgia'; g.fillText('F', 0, w * 0.015); g.font = w * 0.07 + 'px Georgia'; g.fillText('\u2660', 0, -c * 0.4); }
+  g.restore();
 }
-function chipSideTex(col) { return canvasTex(256, 16, (g, w, h) => { g.fillStyle = col; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; for (let k = 0; k < 8; k++) g.fillRect(k * 32 + 10, 0, 12, h); }); }
+const chipTone6 = t => { t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = lite ? 2 : 8; return t; };
+function chipFaceTex(col) { return chipTone6(canvasTex(lite ? 128 : 256, lite ? 128 : 256, (g, w) => chipFaceDraw(g, w, col))); }
+// the rim: the same eight spots, and thin seams top and bottom so a stack reads as separate chips
+function chipSideTex(col) { return chipTone6(canvasTex(512, 32, (g, w, h) => { const pc = new THREE.Color(col), lum = pc.r * 0.3 + pc.g * 0.6 + pc.b * 0.1; g.fillStyle = col; g.fillRect(0, 0, w, h); for (let k = 0; k <= 8; k++) { const x = k * 64; g.fillStyle = lum > 0.5 ? '#3a2a10' : '#f4efe2'; g.fillRect(x - 13, 0, 26, h); g.fillStyle = col; g.fillRect(x - 2.5, 0, 5, h); } g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(0, 0, w, 3); g.fillRect(0, h - 3, w, 3); })); }
 function cardFace(g, rank, suit, w = 128, h = 180) {
+  if (g.canvas && w > 128 && !g.sc6) { g.sc6 = true; g.scale(w / 128, h / 180); w = 128; h = 180; }
   g.fillStyle = '#fbfaf6'; g.fillRect(0, 0, w, h); const red = suit === '♥' || suit === '♦';
   g.fillStyle = red ? '#c8102e' : '#141414'; g.font = '700 40px Georgia'; g.textAlign = 'left'; g.fillText(rank, 10, 44); g.font = '34px Georgia'; g.fillText(suit, 12, 80);
   g.font = '86px Georgia'; g.textAlign = 'center'; g.fillText(suit, 74, 150);
 }
-function cardTex(rank, suit) { return canvasTex(128, 180, (g, w, h) => cardFace(g, rank, suit, w, h)); }
+function cardTex(rank, suit) { return canvasTex(lite ? 128 : 256, lite ? 180 : 360, (g, w, h) => cardFace(g, rank, suit, w, h)); }
 function signTex(text, col, sub) {
   return canvasTex(1024, 256, (g, w, h) => {
     g.font = '700 118px Cinzel, Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
@@ -284,7 +294,7 @@ function card(parent, x, z, ry, faceUp, y) {
     for (const gr of base.groups) for (let i = gr.start; i < gr.start + gr.count; i++) (gr.materialIndex === 2 ? top : rest).push(ix[i]);
     M.cardBody = base.clone(); M.cardBody.setIndex(rest); M.cardBody.clearGroups();
     const faces = []; for (const r of RANKS) for (const su of SUITS) faces.push(r + su);
-    const atlas = canvasTex(1664, 720, (g) => faces.forEach((k, i) => { g.save(); g.translate((i % 13) * 128, ((i / 13) | 0) * 180); cardFace(g, k.slice(0, -1), k.slice(-1)); g.restore(); }));
+    const atlas = canvasTex(lite ? 1664 : 3328, lite ? 720 : 1440, (g) => { if (!lite) g.scale(2, 2); faces.forEach((k, i) => { g.save(); g.translate((i % 13) * 128, ((i / 13) | 0) * 180); cardFace(g, k.slice(0, -1), k.slice(-1)); g.restore(); }); });
     M.cardFaceMat = new THREE.MeshStandardMaterial({ map: atlas, roughness: 0.8, color: lite ? 0xffffff : 0xb0b0b0 })   /* the table lamps are strong: plain white paper blew out and hid the ranks */;
     M.cardTopIx = new Map();
     M.cardTops = faces.map((k, i) => { M.cardTopIx.set(k, i); const t = base.clone(); t.setIndex(top); t.clearGroups(); const uv = t.attributes.uv = t.attributes.uv.clone(), col = i % 13, row = (i / 13) | 0;
@@ -5990,11 +6000,14 @@ function barLounge6() {
 const C6 = { z0: 118, z1: 146, rz: 133, reef: { x: 32, z: 133, r: 4.3, h: 8.4 } };
 const river6 = x => C6.rz + 1.5 * Math.sin(x * 0.17);
 // ---------- water ----------
+function rippleN6() { if (rippleN6.t) return rippleN6.t; const S = 256, H = new Float32Array(S * S), a = fbm5(61, 5, 4); for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) H[y * S + x] = a(x / S, y / S); const t = normalTex5(H, S, S, 9); t.repeat.set(2.4, 2); anim.push(q => { t.offset.set((q * 0.00002) % 1, (q * 0.000034) % 1); }); return (rippleN6.t = t); }
 function water6() {
   if (water6.m && water6.m.T === T) return water6.m;
+  // light bending through moving water: bright threads where two slow swells cross, deep teal between
   const S = lite ? 256 : 512, rip = canvasTex(S, S, (g, w, h) => {
-    g.fillStyle = '#0f6d86'; g.fillRect(0, 0, w, h); const rn = rng5(5);
-    for (let i = 0; i < 90; i++) { const x = rn() * w, y = rn() * h, r = (18 + rn() * 46) * w / 512; g.strokeStyle = 'rgba(' + (rn() < 0.3 ? '255,255,255,' : '120,226,240,') + (0.12 + rn() * 0.3) + ')'; g.lineWidth = 1 + rn() * 3; for (const ox of [-w, 0, w]) for (const oy of [-h, 0, h]) { g.beginPath(); g.ellipse(x + ox, y + oy, r, r * (0.55 + 0.3 * Math.sin(i)), i, 0, 5.2); g.stroke(); } }
+    const im = g.createImageData(w, h), d = im.data, a = fbm5(5, 4, 3), b = fbm5(23, 6, 3);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const u = x / w, v = y / h, q = a(u, v), r = b(u, v), e = Math.pow(1 - Math.min(1, Math.abs(Math.sin((q * 3 + r) * 6.2832)) * 1.15), 3), f = Math.pow(1 - Math.min(1, Math.abs(Math.sin((r * 3 - q) * 6.2832)) * 1.2), 3), k = e * 0.75 + f * 0.5 + e * f * 0.9, i = (y * w + x) * 4; d[i] = Math.min(255, 8 + q * 16 + k * 120); d[i + 1] = Math.min(255, 74 + q * 34 + k * 170); d[i + 2] = Math.min(255, 104 + q * 34 + k * 165); d[i + 3] = 255; }
+    g.putImageData(im, 0, 0);
   });
   finishTex5(rip);
   const fall = canvasTex(S, S, (g, w, h) => {
@@ -6002,7 +6015,7 @@ function water6() {
     for (let i = 0; i < 520; i++) { const x = rn() * w, y = rn() * h, l = (60 + rn() * 220) * h / 512; g.strokeStyle = 'rgba(' + (200 + rn() * 55 | 0) + ',248,255,' + (0.1 + rn() * 0.4) + ')'; g.lineWidth = 0.8 + rn() * 3; for (const oy of [-h, 0]) { g.beginPath(); g.moveTo(x, y + oy); g.lineTo(x + (rn() - 0.5) * 3, y + oy + l); g.stroke(); } }
   });
   finishTex5(fall);
-  const pool = new THREE.MeshStandardMaterial({ map: rip, color: 0xbfeaf2, emissive: 0x1d8ba6, emissiveMap: rip, emissiveIntensity: 0.55, roughness: 0.12, metalness: 0.25 });
+  const pool = new THREE.MeshStandardMaterial({ map: rip, color: 0xbfeaf2, emissive: 0x1d8ba6, emissiveMap: rip, emissiveIntensity: 0.4, roughness: 0.05, metalness: 0.1, ...(lite ? {} : { normalMap: rippleN6(rip), normalScale: new THREE.Vector2(0.35, 0.35) }) });
   const jet = new THREE.MeshBasicMaterial({ color: 0xe6faff, transparent: true, opacity: 0.62, toneMapped: false, depthWrite: false });
   let last = 0; anim.push(t => { const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t; rip.offset.x += dt * 0.018; rip.offset.y += dt * 0.03; fall.offset.y += dt * 0.55; for (const c of water6.m.clones) { c.offset.x = rip.offset.x * c.userData.k; c.offset.y = c.userData.fall ? fall.offset.y * c.userData.k : rip.offset.y * c.userData.k; } });
   return (water6.m = { T, rip, fall, pool, jet, clones: [] });
@@ -6087,8 +6100,8 @@ function pools6() {
   { const uv = ag.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i)); }
   const am = new THREE.InstancedMesh(ag, archM, zs.length); zs.forEach((z, i) => am.setMatrixAt(i, M4(0, 0, z))); am.frustumCulled = false; add(am);
   // beads of water breaking off along each arch
-  { const N = lite ? 26 : 70, bm = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 6, 5), dropMat6(), zs.length * N), v = new THREE.Vector3(), mx = new THREE.Matrix4(); bm.frustumCulled = false; bm.userData.dyn = true; add(bm); let nx = 0;
-    anim.push(t => { if (t < nx) return; nx = t + (lite ? 90 : 0); let n = 0; for (const z of zs) for (let k = 0; k < N; k++) { const u = (k / N + t * 0.00022 + z * 0.37) % 1, j = Math.sin(k * 12.9 + z) * 0.5; curve.getPoint(u, v); mx.makeScale(1 + j, 1 + j, 1 + j).setPosition(v.x, v.y - Math.abs(j) * 0.3, z + Math.sin(k * 7.7) * 0.13); bm.setMatrixAt(n++, mx); } bm.instanceMatrix.needsUpdate = true; }); }
+  { const N = lite ? 26 : 70, bm = new THREE.InstancedMesh(new THREE.SphereGeometry(0.022, 8, 6), dropMat6(), zs.length * N), v = new THREE.Vector3(), mx = new THREE.Matrix4(); bm.frustumCulled = false; bm.userData.dyn = true; add(bm); let nx = 0;
+    anim.push(t => { if (t < nx) return; nx = t + (lite ? 90 : 0); let n = 0; for (const z of zs) for (let k = 0; k < N; k++) { const u = (k / N + t * 0.00022 + z * 0.37) % 1, j = Math.sin(k * 12.9 + z) * 0.5; curve.getPoint(u, v); mx.makeScale(1 + j, 1.5 + j, 1 + j).setPosition(v.x, v.y - Math.abs(j) * 0.3, z + Math.sin(k * 7.7) * 0.13); bm.setMatrixAt(n++, mx); } bm.instanceMatrix.needsUpdate = true; }); }
   for (const z of zs) for (const sx of [-1, 1]) inst('p6s', () => jetGeo6(), jetMat6(), M4(sx * span, 0.45, z, 0, 0, 0, 3.4, 0.55, 3.4), { noShadow: true });
 }
 
@@ -7158,6 +7171,10 @@ function raceDesk6(L) {
    Step up to the bank and the big round door swings open: gold bars inside (more of them the more you have saved), a counter in
    front. Drop chips on the vault plate to deposit, drag chips back off it to withdraw. Rules stay in src/markets.js. */
 const BANK6 = { o: null, on: false, hinge: null, hub: null, bars: null, max: 0, shown: -1, open: 0, tray: null, sig: '', last: 0 };
+// a cast gold bar: narrower on top, a pressed panel with its stamp
+function ingot6(w, h, d) {
+  const g = new RoundedBoxGeometry(w, h, d, 2, Math.min(w, h, d) * 0.14), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 - (p.getY(i) / h + 0.5) * 0.24; p.setX(i, p.getX(i) * (1 - (1 - k) * d / w)); p.setZ(i, p.getZ(i) * k); } g.computeVertexNormals(); return g;
+}
 // called by bankHall5: the vault front, 1.7 m deep so there is a real room behind the door
 function vault6(F, vz, VR, m) {
   const D = 1.7, fz = vz + D, cy = VR + 0.9, W = VR * 2 + 1.6, sh = new THREE.Shape(); sh.moveTo(-W / 2, -W / 2); sh.lineTo(W / 2, -W / 2); sh.lineTo(W / 2, W / 2); sh.lineTo(-W / 2, W / 2); sh.closePath(); const h = new THREE.Path(); h.absarc(0, 0, VR, 0, Math.PI * 2, true); sh.holes.push(h);
@@ -7171,18 +7188,24 @@ function vault6(F, vz, VR, m) {
   F.put(new THREE.Mesh(new THREE.TorusGeometry(VR - 0.1, 0.035, 8, 64), new THREE.MeshBasicMaterial({ color: 0xffe2a0, toneMapped: false })), 0, cy, vz + 0.3);
   // the savings: bars stacked up from the floor, as many as your balance earns
   const list = []; for (let l = 0; l < 7; l++) for (let r = 0; r < 2; r++) for (let i = 0; i < 6 - (l >> 1); i++) list.push([(i - (5 - (l >> 1)) / 2) * 0.56, fy + 0.13 + l * 0.17, vz + 0.75 + r * 0.42]);
-  const bars = new THREE.InstancedMesh(new RoundedBoxGeometry(0.5, 0.16, 0.36, 2, 0.03), new THREE.MeshStandardMaterial({ color: 0xe8b84e, metalness: 0.9, roughness: 0.24, emissive: 0x6a4408 }), list.length), q = new THREE.Matrix4(); list.forEach((p, i) => bars.setMatrixAt(i, q.makeTranslation(...p))); bars.userData.dyn = true; bars.count = 24; F.g.add(bars);
+  const bars = new THREE.InstancedMesh(ingot6(0.5, 0.16, 0.36), new THREE.MeshStandardMaterial({ color: 0xe8b84e, metalness: 0.9, roughness: 0.24, emissive: 0x6a4408 }), list.length), q = new THREE.Matrix4(); list.forEach((p, i) => bars.setMatrixAt(i, q.makeTranslation(...p))); bars.userData.dyn = true; bars.count = 24; F.g.add(bars);
   // the door, hinged on the right
   const hinge = new THREE.Group(); hinge.userData.dyn = true; F.put(hinge, VR, cy, fz + 0.1); const door = new THREE.Group(); door.position.set(-VR, 0, 0.35); hinge.add(door);
-  door.add(new THREE.Mesh(new THREE.CylinderGeometry(VR, VR - 0.12, 0.7, 64).rotateX(Math.PI / 2), m.steel)); door.add(new THREE.Mesh(new THREE.TorusGeometry(VR - 0.7, 0.05, 8, 64).translate(0, 0, 0.36), m.gold));
+  // machined in steps: a brushed plug, a raised collar with its bolts, a dished middle, gauges and hinge blocks
+  const brushed = new THREE.MeshStandardMaterial({ color: 0xc9cdd4, metalness: 1, roughness: 0.3, ...skin6({ rows: [0.32, 0.55, 0.8], cols: 0, rivets: 0 }) }), darkS = new THREE.MeshStandardMaterial({ color: 0x4a4e57, metalness: 0.9, roughness: 0.4 });
+  { const disc = turned6([[0, 0.44], [0.5, 0.44], [0.52, 0.4], [VR * 0.38, 0.37], [VR * 0.4, 0.42], [VR * 0.52, 0.42], [VR * 0.54, 0.34], [VR * 0.7, 0.34], [VR * 0.72, 0.46], [VR * 0.86, 0.46], [VR * 0.88, 0.38], [VR - 0.02, 0.36], [VR, 0.32], [VR - 0.02, 0.1], [VR - 0.05, -0.06], [VR - 0.12, -0.35], [0, -0.35]].reverse(), brushed, true, 96); disc.rotation.x = Math.PI / 2; door.add(disc); }
+  for (const [r, t] of [[VR * 0.53, 0.03], [VR * 0.71, 0.03], [VR * 0.87, 0.035]]) door.add(new THREE.Mesh(new THREE.TorusGeometry(r, t, 10, 96).translate(0, 0, r > VR * 0.8 ? 0.42 : 0.4), m.gold));
+  for (let k = 0; k < 24; k++) { const a = k * Math.PI / 12, b = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.07, 0.07, 6).rotateX(Math.PI / 2), darkS); b.position.set(Math.cos(a) * VR * 0.79, Math.sin(a) * VR * 0.79, 0.49); door.add(b); }
+  for (let k = 0; k < 3; k++) { const a = k * 2.0944 + 0.5, r = VR * 0.62, q = new THREE.Group(); q.position.set(Math.cos(a) * r, Math.sin(a) * r, 0.37); q.add(new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.16, 0.08, 32).rotateX(Math.PI / 2), m.gold)); const f = new THREE.Mesh(new THREE.CircleGeometry(0.125, 32), new THREE.MeshBasicMaterial({ map: gaugeTex6() })); f.position.z = 0.042; q.add(f); door.add(q); }
   for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5, b = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.9, 16), m.gold); b.position.set(Math.cos(a) * (VR - 0.35), Math.sin(a) * (VR - 0.35), 0); b.rotation.z = a + Math.PI / 2; door.add(b); }
-  const hub = new THREE.Group(); hub.position.set(-VR, 0, 0.75); hinge.add(hub); hub.add(new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.3, 24).rotateX(Math.PI / 2), m.gold), new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.09, 10, 48), m.gold)); for (let k = 0; k < 3; k++) { const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.9, 10), m.gold); sp.rotation.z = k * Math.PI / 3; hub.add(sp); }
+  const hub = new THREE.Group(); hub.position.set(-VR, 0, 0.75); hinge.add(hub); hub.add(new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.3, 24).rotateX(Math.PI / 2), m.gold), new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.075, 14, 72), m.gold)); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; const kb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 20, 14), m.gold); kb.position.set(Math.cos(a) * 1.3, Math.sin(a) * 1.3, 0); hub.add(kb); } hub.add(new THREE.Mesh(new THREE.SphereGeometry(0.3, 28, 14, 0, 6.2832, 0, 1.4).rotateX(Math.PI / 2).translate(0, 0, 0.08), m.gold)); for (let k = 0; k < 3; k++) { const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.9, 10), m.gold); sp.rotation.z = k * Math.PI / 3; hub.add(sp); }
   const o = new THREE.Group(); o.position.set(0, 0, fz + 5.6); F.g.add(o); F.g.updateMatrixWorld(true); o.userData = { P: o.matrixWorld.clone() }; F.g.remove(o); o.userData = { kind: 'ng', game: 'bank', P: o.userData.P, seats: [] };
   Object.assign(BANK6, { o, hinge, hub, bars, max: list.length, shown: -1, open: 0 }); BANK6.last = 0;
   anim.push(t => { const B = BANK6, dt = Math.min(0.1, (t - B.last) / 1000); B.last = t; const to = B.on ? 1 : 0; if (B.open !== to) { B.open += Math.sign(to - B.open) * Math.min(Math.abs(to - B.open), dt / 1.5); const e = B.open * B.open * (3 - 2 * B.open); hinge.rotation.y = e * 1.95; hub.rotation.z = -Math.min(1, B.open * 3) * 4; needs = true; } else if (!B.on) hub.rotation.z = Math.sin(t / 3000) * 0.8;
     if (B.on) bankSync6(t); });
 }
 function bankDef6() { return { cells: [{ key: 'vault', x0: -0.62, x1: 0.62, z0: 0.42, z1: 0.94, cx: 0, cz: 0.68 }], y: 1.302, cap: 4, dealer: [0, 1.36, -1.4], cam: [[0, 3.75, 4.55], [0, 1.55, -2.0]], acts: cpLedge(1.36, 1.3), home: { y: 1.302, at: (i, n) => ({ x: (i - (n - 1) / 2) * 0.3, z: 1.17 }) } }; }
+function gaugeTex6() { return gaugeTex6.t || (gaugeTex6.t = canvasTex(128, 128, (g, w) => { g.fillStyle = '#f2ecdc'; g.fillRect(0, 0, w, w); g.translate(64, 64); g.strokeStyle = '#2a241a'; for (let i = 0; i <= 20; i++) { const a = -2.4 + i * 0.24; g.lineWidth = i % 5 ? 1.5 : 4; g.beginPath(); g.moveTo(Math.sin(a) * 52, -Math.cos(a) * 52); g.lineTo(Math.sin(a) * (i % 5 ? 44 : 38), -Math.cos(a) * (i % 5 ? 44 : 38)); g.stroke(); } g.strokeStyle = '#b3141d'; g.lineWidth = 5; g.beginPath(); g.moveTo(-8, 10); g.lineTo(30, -32); g.stroke(); g.fillStyle = '#b3141d'; g.beginPath(); g.arc(0, 0, 8, 0, 7); g.fill(); })); }
 // a wood counter with a printed cloth top (the caller draws on it), standing where the table's matrix P says
 function desk6(P, tb, W) {
   const g = new THREE.Group(), z0 = 0.3, z1 = 1.62, d = z1 - z0, zc = (z0 + z1) / 2, add6 = (geo, m, x, y, z) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); g.add(q); };
@@ -10657,8 +10680,8 @@ function mrrRateDraw(c, t) {
 function bankHall5(o) {
   o = Object.assign({ w: 26, d: 20, h: 10 }, o); const F = mrrFrame(o), w = o.w, d = o.d, h = o.h;
   anim.push(mrPoll);
-  const marble = new THREE.MeshPhysicalMaterial({ color: 0xe8e1d2, roughness: 0.22, clearcoat: 0.7 }), gold = new THREE.MeshStandardMaterial({ color: 0xd4a843, metalness: 1, roughness: 0.22 }), steel = new THREE.MeshStandardMaterial({ color: 0xc4c8d0, metalness: 0.9, roughness: 0.28 }), wood = new THREE.MeshPhysicalMaterial({ color: 0x3a2414, roughness: 0.35, clearcoat: 0.8 });
-  const floorMat = new THREE.MeshPhysicalMaterial({ map: mrrFloorTex('#efe8d8', '#b8913a', '$', 'FELT CHIP BANK'), roughness: 0.2, clearcoat: 0.8 });
+  const marble = new THREE.MeshPhysicalMaterial({ map: marblePro5('calacatta', 1), color: 0xc9c3b6, roughness: 0.26, clearcoat: 0.6, clearcoatRoughness: 0.2 }), gold = new THREE.MeshStandardMaterial({ color: 0xd4a843, metalness: 1, roughness: 0.22 }), steel = new THREE.MeshStandardMaterial({ color: 0xc4c8d0, metalness: 0.9, roughness: 0.28 }), wood = new THREE.MeshPhysicalMaterial({ color: 0x3a2414, roughness: 0.35, clearcoat: 0.8 });
+  const floorMat = new THREE.MeshPhysicalMaterial({ map: mrrFloorTex('#efe8d8', '#b8913a', '$', 'FELT CHIP BANK'), color: 0x918b80, roughness: 0.2, clearcoat: 0.6, clearcoatRoughness: 0.12 });
   if (o.open) {
     // an open temple: columns on every side and one wall behind the vault, so you see (and walk) right through to the casino
     const fl = new THREE.Mesh(new THREE.PlaneGeometry(w, d), floorMat); fl.rotation.x = -Math.PI / 2; fl.position.y = 0.026; fl.receiveShadow = !lite; F.g.add(fl);
@@ -10670,14 +10693,14 @@ function bankHall5(o) {
     const cm = surfMat5(marblePro5('calacatta', 2), 1.6, h, 1.6, { roughness: 0.28 }), at = [];
     for (let z = -d / 2; z <= d / 2 - 2; z += 4) for (const s of [-1, 1]) at.push([s * (w / 2 - 0.2), z]);
     for (const s of [-1, 1]) at.push([s * 8.8, -d / 2]);
-    for (const [x, z] of at) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.5, h, 28), cm); F.put(shadowy(c), x, h / 2, z); for (const y of [0.16, h - 0.36]) { const k = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.32, 1.3), gold); F.put(k, x, y, z); } F.solid(x, z, 0.6, 0.6); }
+    for (const [x, z] of at) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.5, h, 28), cm); F.put(shadowy(c), x, h / 2, z); { const k = turned6([[0.66, 0.3], [0.68, 0.36], [0.64, 0.43], [0.56, 0.46], [0.55, 0.52], [0.6, 0.57], [0.58, 0.64], [0.5, 0.68]], marble, true, 40), q = turned6([[0.45, h - 0.98], [0.5, h - 0.95], [0.5, h - 0.9], [0.46, h - 0.86], [0.5, h - 0.74], [0.62, h - 0.58], [0.66, h - 0.5]], gold, true, 40); F.put(k, x, 0, z); F.put(q, x, 0, z); } for (const y of [0.16, h - 0.36]) { const k = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.32, 1.3), gold); F.put(k, x, y, z); } F.solid(x, z, 0.6, 0.6); }
   } else if (o.shell) mrrShell(F, w, d, h, 0xd9d1c0, floorMat, 0xf0e6d0, 0xffd27a);
   else { const fl = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.4, d - 0.4), floorMat); fl.rotation.x = -Math.PI / 2; fl.position.y = 0.012; F.g.add(fl); }
   // the giant vault door, slightly open, with its turning wheel
   const vz = -d / 2 + 0.4, VR = 2.7;
   vault6(F, vz, VR, { marble, gold, steel });   // src/bank6.js: the door opens when you bank
   // gold bars inside the vault, lit
-  const bar = new THREE.BoxGeometry(0.5, 0.16, 0.24), bars = new THREE.InstancedMesh(bar, new THREE.MeshStandardMaterial({ color: 0xe0b04a, metalness: 1, roughness: 0.2, emissive: 0x4a3008 }), 60), m4 = new THREE.Matrix4(); let n = 0;
+  const bar = ingot6(0.5, 0.16, 0.24), bars = new THREE.InstancedMesh(bar, new THREE.MeshStandardMaterial({ color: 0xe0b04a, metalness: 1, roughness: 0.2, emissive: 0x2a1a04 }), 60), m4 = new THREE.Matrix4(); let n = 0;
   for (let l = 0; l < 4; l++) for (let i = 0; i < 6 - l; i++) for (let j = 0; j < 3 && n < 60; j++) { m4.makeTranslation(-1.4 + i * 0.55 + l * 0.27, 0.1 + l * 0.17, -0.6 + j * 0.3); bars.setMatrixAt(n++, m4); }
   bars.count = n;
   // two glass display cases of gold bars flanking the vault
@@ -10694,6 +10717,8 @@ function bankHall5(o) {
   for (const side of [-1, 1]) {
     const lx = side * (w / 2 - 1.2), cnt = new THREE.Mesh(new RoundedBoxGeometry(1.2, 1.2, d - 6, 2, 0.06), wood); F.put(cnt, lx, 0.6, 1); F.solid(lx, 1, 0.6, (d - 6) / 2);
     const top = new THREE.Mesh(new THREE.BoxGeometry(1.3, 0.07, d - 5.8), marble); F.put(top, lx, 1.23, 1);
+    // panelled front: raised walnut fields in a gold hairline, a brass foot rail
+    { const L = d - 6, n = Math.round(L / 1.5), fx = lx - side * 0.605; for (let i = 0; i < n; i++) { const pz = 1 + ((i + 0.5) / n - 0.5) * L; F.put(new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.76, L / n - 0.26), gold), fx, 0.62, pz); F.put(new THREE.Mesh(new RoundedBoxGeometry(0.06, 0.7, L / n - 0.32, 3, 0.025), wood), fx, 0.62, pz); } const rl = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, L, 14).rotateX(Math.PI / 2), gold); F.put(rl, fx - side * 0.16, 0.2, 1); F.put(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.12, L), gold), fx, 0.07, 1); }
     for (let i = 0; i < 3; i++) { const lz = -3 + i * 4; F.station('bank', lx - side * 1.6, lz, side < 0 ? -Math.PI / 2 : Math.PI / 2, 'CHIP BANK', '#ffd86b');
       const grille = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.1), new THREE.MeshStandardMaterial({ color: 0xc9a24a, metalness: 1, roughness: 0.3, wireframe: true })); F.put(grille, lx, 1.85, lz, side < 0 ? Math.PI / 2 : -Math.PI / 2);
       const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), glowM('#7fe39a')); F.put(lamp, lx, 2.55, lz); }
@@ -11238,12 +11263,7 @@ const TB = { on: false, game: null, g: null, P: null, Pi: null, cells: [], stack
 const tbMat = {};
 function tbFaceTex(v, col) {
   const lbl = v >= 1000 ? (v / 1000) + 'K' : String(v);
-  return canvasTex(128, 128, (g) => {
-    g.fillStyle = col; g.beginPath(); g.arc(64, 64, 64, 0, 7); g.fill();
-    g.fillStyle = '#fff'; for (let k = 0; k < 8; k++) { g.save(); g.translate(64, 64); g.rotate(k * Math.PI / 4); g.fillRect(-7, -64, 14, 17); g.restore(); }
-    g.fillStyle = 'rgba(255,255,255,.92)'; g.beginPath(); g.arc(64, 64, 36, 0, 7); g.fill();
-    g.fillStyle = col === '#e9bd55' ? '#5a3d08' : col; g.font = '800 ' + (lbl.length > 3 ? 26 : 32) + 'px Inter, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(lbl, 64, 66);
-  });
+  return chipTone6(canvasTex(lite ? 128 : 256, lite ? 128 : 256, (g, w) => chipFaceDraw(g, w, col, lbl)));
 }
 function tbMats(v) {
   if (tbMat[v]) return tbMat[v];
