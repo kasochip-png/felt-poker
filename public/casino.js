@@ -5515,7 +5515,7 @@ function bacCell(key, py0, py1, hw, cx) { cx = cx || 0; const cz = -0.9 + (py0 +
 // Sic Bo cloth: 1024 x 512 over a 3.3 x 1.5 m plane centred at z 0.1; the top of the canvas is the dealer's side.
 function sbCell(key, px, py, w, h) { const X = v => (v / 1024 - 0.5) * 3.3, Z = v => 0.1 + (v / 512 - 0.5) * 1.5; return { key, x0: X(px), x1: X(px + w), z0: Z(py), z1: Z(py + h), cx: X(px + w / 2), cz: Z(py + h / 2) }; }
 function cpDef(game) {
-  if (game === 'race') return raceDef6(); if (game === 'bank') return bankDef6(); if (game === 'stocks') return exDef6(); if (game === 'sports') return spDef6();
+  if (game === 'rain') return rainDef6(); if (game === 'race') return raceDef6(); if (game === 'bank') return bankDef6(); if (game === 'stocks') return exDef6(); if (game === 'sports') return spDef6();
   if (game === 'stacker' || game === 'toss') return { cells: [], y: 0.94, cap: 1, dealer: [0, 1, 0], cam: DEF6[game], acts: () => game === 'toss' ? { x: 1.45, z: 0.95, y: 0.96, w: 0.9 } : { x: 0, z: 1.35, y: 0.75, w: 1.3 }, home: { y: 1, at: () => ({ x: 0, z: 0 }) } };
   if (CP_SPOTS[game]) return {
     cells: CP_SPOTS[game].map(([key, px, r, s]) => { const cx = px * CP_PX, cz = r * CP_PX, h = Math.max(0.1, s * CP_PX * 1.15); return { key, x0: cx - h, x1: cx + h, z0: cz - h, z1: cz + h, cx, cz }; }),   // UTH's Ante sits left of the Blind as you face the dealer
@@ -5578,7 +5578,7 @@ let cpFocusOn = null, cpObj = null;
 function cpDress(show) { if (!cpObj) return; cpObj.traverse(q => { if (q.userData.propCards) q.visible = show; }); tableChips(cpObj, show); needs = true; }
 function cpFocus(game, on, ud) {   // ud: the exact machine that was clicked, when there are several of a kind
   if (!cam) return false;
-  if (!on) { if (typeof SIX3 !== 'undefined' && SIX3) SIX3.hold = false; if (cpFocusOn) { raceClose6(); bankClose6(); exClose6(); spClose6(); cpCards3D(null); cpDress(true); cpFocusOn = null; cpObj = null; tbClose(); focusTags(false); focusView(null); goHome(); } return true; }
+  if (!on) { if (typeof SIX3 !== 'undefined' && SIX3) SIX3.hold = false; if (cpFocusOn) { raceClose6(); bankClose6(); exClose6(); spClose6(); RAIN6.on = false; RAIN6.look = 0; RAIN6.up = false; cpCards3D(null); cpDress(true); cpFocusOn = null; cpObj = null; tbClose(); focusTags(false); focusView(null); goHome(); } return true; }
   const o = (ud && picks.find(q => q.userData === ud && q.userData.P)) || cpTable(game), D = cpDef(game); if (!o || !D) return false;
   if (cpObj) cpDress(true); cpObj = o; cpDress(false); const p = cpWorld(o, ...D.cam[0]), l = cpWorld(o, ...D.cam[1]);
   cpFocusOn = game; focusTags(true); if (roam) endRoam(); treeFocus(false); camHeld = true;
@@ -5589,7 +5589,7 @@ function cpFocus(game, on, ud) {   // ud: the exact machine that was clicked, wh
 function cpChips3D(game, cb) {
   const o = cpObj && cpObj.userData.game === game ? cpObj : cpTable(game), D = cpDef(game); if (!o || !D) return false;
   if (!tbOpen(game, cb, { obj: o, y: D.y, cap: D.cap, dealer: new THREE.Vector3(...D.dealer), cells: D.cells, home: D.home, acts: D.acts, screen: D.screen })) return false;
-  if (game === 'race') raceOpen6(o.userData.P, TB.g); if (game === 'bank') bankOpen6(o.userData.P, TB.g); if (game === 'stocks') exOpen6(o.userData.P, TB.g); if (game === 'sports') spOpen6(o.userData.P, TB.g);
+  RAIN6.on = game === 'rain'; if (game === 'race') raceOpen6(o.userData.P, TB.g); if (game === 'bank') bankOpen6(o.userData.P, TB.g); if (game === 'stocks') exOpen6(o.userData.P, TB.g); if (game === 'sports') spOpen6(o.userData.P, TB.g);
   if (D.tray) { const t = cpTray(game, D); t.position.setFromMatrixPosition(o.userData.P); t.quaternion.setFromRotationMatrix(o.userData.P); TB.g.add(t); }
   return true;
 }
@@ -6433,7 +6433,7 @@ const G6_AT = () => [
   { game: 'plinko', x: -30, z: 125.4, ry: Math.PI / 2 },
   { game: 'keno', ...ringAt6(270, 29.4, 2) }, { game: 'stacker', ...ringAt6(210, 29.8, 2) }, { game: 'toss', ...ringAt6(330, 28.6, 2) },
   { game: 'hilo', ...ringAt6(120, 29.6, 2) }, { game: 'vpoker', ...ringAt6(60, 29.6, 2), n: 0 }, { game: 'vpoker', ...ringAt6(300, 30.2, 2), n: 1 }, { game: 'scratch', ...ringAt6(240, 30.4, 2) },
-  { game: 'race', x: 45.6, z: 14.6, ry: -Math.PI / 2 },
+  { game: 'race', x: 45.6, z: 14.6, ry: -Math.PI / 2 }, { game: 'rain', x: -16.5, z: 90 },
   { game: 'hilo', x: 28.2, z: 21 }, { game: 'vpoker', x: 34.4, z: 21, n: 2 } ];
 const P6 = (g, geo, mat, x, y, z, o) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (o) { if (o.rx) m.rotation.x = o.rx; if (o.ry) m.rotation.y = o.ry; if (o.rz) m.rotation.z = o.rz; if (o.dyn) m.userData.dyn = true; } g.add(m); return m; };
 const rbox6 = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 3, r || 0.04);
@@ -6620,7 +6620,7 @@ function lane6(L) {
   g.userData.seats = []; for (const z of [-3.7, -1.6, 0.4]) { const w = new THREE.Vector3(0, 0, z).applyMatrix4(g.userData.P); solids.push({ x: w.x, z: w.z, r: 2.0, lvl: L.lvl }); } return g;
 }
 
-const PIECE6 = { plinko: plinko6, keno: keno6, hilo: cardTable6, vpoker: cardTable6, scratch: scratch6, race: raceDesk6, stacker: tower6, toss: lane6 };
+const PIECE6 = { plinko: plinko6, keno: keno6, hilo: cardTable6, vpoker: cardTable6, scratch: scratch6, race: raceDesk6, rain: cannon6, stacker: tower6, toss: lane6 };
 // how each piece is played: the camera, and where the chips go
 const tray6 = (cam6, D) => ({ ...D, y: 1.302, screen: null, cam: cam6 });
 const DEF6 = { pulltab: [[0, 2.95, 3.35], [0, 1.72, 0.3]], plinko: [[0, 3.6, 6.5], [0, 3.35, -2]], keno: [[0, 3.95, 3.7], [0, 2.0, -0.5]], scratch: [[0, 3.05, 2.55], [0, 1.42, 0.1]], stacker: [[0, 3.1, 5.2], [0, 2.1, -0.9]], toss: [[0, 4.0, 3.9], [0, 0.8, -1.3]] };
@@ -7143,6 +7143,57 @@ function mapGo6(i) {   // stand in front of one particular thing
   const o = picks[i]; if (!o || !me || bd) return false; const d = goStand(o), w = new THREE.Vector3(); meY = d.y; d.y = 0; mePos.copy(d); me.position.set(d.x, meY, d.z); unstick(); o.getWorldPosition(w); roamYaw = Math.atan2(-(w.x - mePos.x), -(w.z - mePos.z)); walk = null; shadowDirty = 2; needs = true; return true;
 }
 function mapSpot6(l, x, z) { if (!me || bd || !mapOn6(l, x, z)) return false; const [rx, rz] = resolve(x, z, l); meY = UP5 * l; mePos.set(rx, 0, rz); me.position.set(rx, meY, rz); unstick(); walk = null; shadowDirty = 2; needs = true; return true; }
+/* ---------------- Make It Rain (Dec 23): the gold money cannon ----------------
+   A real cannon on the floor: drop any chips into the hopper on its counter, press FIRE, and they rain over the whole casino for
+   everyone, with your name in lights. The chips are gone for good (a chip sink), and a bigger shot rains harder and longer.
+   Server: comp.rain in server/comp.js. Panel: rn* in src/games-ui.js. */
+const RAIN6 = { on: false, g: null, gun: null, mouth: null, fire: 0, until: 0, dens: 1, im: null, top: null, topC: null, look: 0 };
+function cannon6(L) {
+  const g = ngGroup(L), { gold, light } = mats6(), dark = nero6(), red = new THREE.MeshPhysicalMaterial({ color: 0x7a121b, roughness: 0.3, clearcoat: 0.8 }); RAIN6.g = g;
+  P6(g, new THREE.CylinderGeometry(2.3, 2.4, 0.16, 48), dark, 0, 0.08, -1.2); P6(g, new THREE.TorusGeometry(2.32, 0.035, 8, 60), gold, 0, 0.16, -1.2, { rx: Math.PI / 2 }); P6(g, new THREE.TorusGeometry(2.12, 0.025, 8, 60), light, 0, 0.17, -1.2, { rx: Math.PI / 2 });
+  // carriage and wheels
+  for (const s of [-1, 1]) { P6(g, rbox6(0.16, 0.5, 2.0, 0.06), red, s * 0.52, 0.95, -1.25, { rx: 0.12 }); P6(g, new THREE.TorusGeometry(0.72, 0.07, 10, 40), red, s * 0.78, 0.9, -1.1, { ry: Math.PI / 2 }); P6(g, new THREE.TorusGeometry(0.79, 0.025, 8, 40), gold, s * 0.78, 0.9, -1.1, { ry: Math.PI / 2 }); P6(g, new THREE.CylinderGeometry(0.13, 0.13, 0.2, 18), gold, s * 0.78, 0.9, -1.1, { rz: Math.PI / 2 }); for (let k = 0; k < 6; k++) P6(g, new THREE.CylinderGeometry(0.03, 0.04, 1.36, 8), gold, s * 0.78, 0.9, -1.1, { rx: k * Math.PI / 6 }); }
+  P6(g, new THREE.CylinderGeometry(0.07, 0.07, 1.6, 14), gold, 0, 0.9, -1.1, { rz: Math.PI / 2 });
+  // the barrel, pointing up over the hall: it kicks back when it fires
+  const gun = new THREE.Group(); gun.position.set(0, 1.35, -1.1); gun.rotation.x = -0.62; gun.userData.dyn = true; g.add(gun); RAIN6.gun = gun;
+  const prof = [[0, -0.62], [0.12, -0.6], [0.14, -0.5], [0.3, -0.42], [0.47, -0.3], [0.5, 0], [0.5, 0.1], [0.45, 0.14], [0.42, 0.7], [0.46, 0.74], [0.46, 0.82], [0.4, 0.86], [0.35, 1.55], [0.4, 1.62], [0.5, 1.8], [0.52, 1.9], [0.46, 1.92], [0.32, 1.75], [0.3, 0.9], [0, 0.85]].map(p => new THREE.Vector2(p[0], p[1]));
+  gun.add(new THREE.Mesh(new THREE.LatheGeometry(prof, 44), gold)); for (const y of [0.12, 0.78]) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.47, 0.035, 8, 44), red); r.rotation.x = Math.PI / 2; r.position.y = y; gun.add(r); }
+  const em = title6(gun, '$', 0.9, 0, 0.42, 0.44); em.scale.set(1.6, 1.6, 1); const mouth = new THREE.Object3D(); mouth.position.y = 1.9; gun.add(mouth); RAIN6.mouth = mouth;
+  // the counter with its hopper, a glass pipe to the breech, and the sign
+  counter6(g, 2.3, 0.35); P6(g, new THREE.TorusGeometry(0.34, 0.035, 10, 40), gold, 0, 1.27, 0.72, { rx: Math.PI / 2 }); P6(g, new THREE.CylinderGeometry(0.33, 0.33, 0.015, 40), new THREE.MeshStandardMaterial({ color: 0x0f5a35, roughness: 0.8 }), 0, 1.255, 0.72);
+  const pipe = new THREE.CatmullRomCurve3([[0, 1.1, 0.42], [0, 1.05, 0.1], [0, 1.15, -0.35], [0, 1.2, -0.62]].map(p => new THREE.Vector3(...p))); P6(g, new THREE.TubeGeometry(pipe, 20, 0.13, 14), new THREE.MeshPhysicalMaterial({ color: 0xffe7a8, transparent: true, opacity: 0.45, roughness: 0.05, metalness: 0.2 }), 0, 0, 0);
+  title6(g, 'MAKE IT RAIN', 2.2, 0, 0.72, 1.47); const c = document.createElement('canvas'); c.width = 512; c.height = 320; RAIN6.topC = c; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; RAIN6.top = t;
+  P6(g, rbox6(1.5, 0.98, 0.08, 0.03), dark, 1.95, 1.75, -0.2, { ry: -0.45 }); const sc = P6(g, new THREE.PlaneGeometry(1.4, 0.875), new THREE.MeshBasicMaterial({ map: t, toneMapped: false }), 1.93, 1.75, -0.155, { ry: -0.45, dyn: true }); sc.userData.dyn = true; P6(g, new THREE.CylinderGeometry(0.04, 0.06, 1.3, 12), gold, 1.95, 0.65, -0.24); rainTop6([]);
+  anim.push(rainStep6); return g;
+}
+function rainTop6(list) {
+  const c = RAIN6.topC && RAIN6.topC.getContext('2d'); if (!c) return; c.fillStyle = '#0b1018'; c.fillRect(0, 0, 512, 320); c.fillStyle = '#ffd86b'; c.font = '700 38px Cinzel, Georgia'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('TOP RAINMAKERS', 256, 36); c.fillStyle = '#e9bd55'; c.fillRect(30, 64, 452, 3);
+  if (!list.length) { c.fillStyle = '#cdbf9f'; c.font = '700 30px Inter, Arial'; c.fillText('Be the first', 256, 180); } list.slice(0, 5).forEach((r, i) => { const y = 94 + i * 48; c.font = '800 28px Inter, Arial'; c.textAlign = 'left'; c.fillStyle = i ? '#fff' : '#ffd86b'; c.fillText((i + 1) + '  ' + r.name, 34, y, 290); c.textAlign = 'right'; c.fillStyle = '#5ff0a6'; c.fillText(Number(r.amt).toLocaleString('en-US'), 480, y, 170); }); RAIN6.top.needsUpdate = true; needs = true;
+}
+function rainDef6() { return { cells: [{ key: 'hop', x0: -0.36, x1: 0.36, z0: 0.4, z1: 1.04, cx: 0, cz: 0.72 }], y: 1.275, cap: 5, dealer: [0, 1.36, -0.6], cam: [[0, 3.35, 4.7], [0, 1.75, -1.0]], acts: cpLedge(1.7, 0.62), home: { y: 1.25, at: (i, n) => ({ x: (i - (n - 1) / 2) * 0.3, z: 1.3 }) } }; }
+// the server says someone fired: the cannon kicks, then it rains wherever you are
+function rainGo6(d) {
+  const now = performance.now(); RAIN6.fire = now; RAIN6.until = now + 900 + d.ms; RAIN6.dens = Math.min(1, d.k || 0.4); RAIN6.look = RAIN6.on ? now : 0; needs = true;
+  if (RAIN6.mouth) { const p = new THREE.Vector3(); RAIN6.mouth.getWorldPosition(p); if (cam.position.distanceTo(p) < 45) for (const [n, c, s] of [[60, ['#3ddc84', '#7af0b0', '#e9f7d8'], 0.2], [50, ['#ffd257', '#ffe9a0', '#e0a83a'], 0.09]]) burst(p, n, c, 8, 2600, 5, s); }
+  if (!RAIN6.im) {
+    const n = lite ? 300 : 1000, bill = canvasTex(128, 64, (c, W, H) => { c.fillStyle = '#2f9a5c'; c.fillRect(0, 0, W, H); c.strokeStyle = '#d8f5e0'; c.lineWidth = 5; c.strokeRect(6, 6, W - 12, H - 12); c.fillStyle = '#d8f5e0'; c.beginPath(); c.arc(64, 32, 18, 0, 7); c.fill(); c.fillStyle = '#1d6b3d'; c.font = '900 26px Georgia'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('F', 64, 34); });
+    const mk = (geo, mat, n) => { const q = new THREE.InstancedMesh(geo, mat, n); q.frustumCulled = false; q.userData.dyn = true; q.visible = false; scene.add(q); return q; };
+    const bills = mk(new THREE.PlaneGeometry(0.42, 0.2), new THREE.MeshBasicMaterial({ map: bill, side: THREE.DoubleSide, toneMapped: false }), Math.round(n * 0.65)), chips = mk(new THREE.CylinderGeometry(0.09, 0.09, 0.025, 18), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, metalness: 0.25, emissive: 0x222222 }), Math.round(n * 0.35)); for (let i = 0; i < chips.count; i++) chips.setColorAt(i, new THREE.Color(['#ffd257', '#d63a3a', '#2f6fe0', '#8a3fd0', '#111418'][i % 5]));
+    RAIN6.im = [bills, chips].map((m, k) => ({ m, k, p: Array.from({ length: m.count }, () => ({ x: 0, y: -99, z: 0, r: Math.random() * 6, s: 0.7 + Math.random() * 0.6, w: 1 + Math.random() * 3, on: false })) }));
+  }
+}
+function rainStep6(t) {
+  const R6 = RAIN6, dt = Math.min(0.25, (t - (R6.last || t)) / 1000); R6.last = t; const now = performance.now();
+  if (R6.gun && R6.fire) { const k = (now - R6.fire) / 1000, b = k < 0.08 ? k / 0.08 : Math.exp(-(k - 0.08) * 4); R6.gun.position.z = -1.1 + 0.35 * b; R6.gun.position.y = 1.35 - 0.12 * b; needs = true; if (k > 2.5) { R6.fire = 0; } }
+  if (R6.look && R6.on) { const k = now - R6.look, D = rainDef6(), o = cpTable('rain'); if (k > 500 && !R6.up) { R6.up = true; camAnim = { t0: now, dur: 900, fromP: cam.position.clone(), toP: cpWorld(o, 0, 3.2, 5.2), fromL: lookNow.clone(), toL: cpWorld(o, 0, 5.6, -12), fromF: cam.fov, toF: 62, done: null }; } if (k > 7500) { R6.look = 0; R6.up = false; camAnim = { t0: now, dur: 1100, fromP: cam.position.clone(), toP: cpWorld(o, ...D.cam[0]), fromL: lookNow.clone(), toL: cpWorld(o, ...D.cam[1]), fromF: cam.fov, toF: 50, done: null }; } }
+  if (!R6.im) return; const raining = now < R6.until && now > R6.fire + 700, c = cam.position, fl = (typeof lvlOf5 === 'function' ? lvlOf5(meY) : 0) * UP5, m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1); let any = false;
+  for (const G of R6.im) { const N = Math.round(G.p.length * (0.35 + 0.65 * R6.dens)); G.p.forEach((p, i) => {
+      if (!p.on) { if (raining && i < N && Math.random() < dt * 2.5) { const a = Math.random() * 6.283, d = 1.2 + Math.pow(Math.random(), 0.75) * 12; p.on = true; p.x = c.x + Math.cos(a) * d; p.z = c.z + Math.sin(a) * d; p.y = c.y + 3 + Math.random() * 5; p.v = G.k ? 4.5 : 1.7; p.rest = 0; } else { m.makeScale(0, 0, 0); G.m.setMatrixAt(i, m); return; } }
+      any = true; if (p.y > fl + 0.03) { p.y -= p.v * p.s * dt; p.r += p.w * dt; if (!G.k) { p.x += Math.sin(t / 400 + i) * 0.5 * dt; p.z += Math.cos(t / 500 + i * 2) * 0.5 * dt; } if (p.y <= fl + 0.03) { p.y = fl + 0.03 + (i % 7) * 0.002; } } else { p.rest += dt; if (p.rest > 2.6) p.on = false; }
+      const land = p.y <= fl + 0.05; G.m.setMatrixAt(i, m.compose(v.set(p.x, p.y, p.z), q.setFromEuler(G.k ? e.set(land ? 0 : p.r * 2, p.r, 0) : e.set(land ? -Math.PI / 2 : p.r, land ? 0 : p.r * 0.7, land ? p.r : 0)), one)); });
+    G.m.visible = any; G.m.instanceMatrix.needsUpdate = true; }
+  if (any || raining) needs = true;
+}
 // =====================================================================================================
 // CHRISTMAS (5.30): soft snow drifting down inside the casino, and Santa's sleigh flying over the floor every so often,
 // dropping presents. Walk into a present to open it (the server pays a few chips to whoever gets there first).
@@ -7848,7 +7899,7 @@ const NG5 = [
 ];
 const NG5_SIGNS = [['HORSE RACES  ·  TURF CLUB  \u25B6', 12, 24.2, '#3ddc84', 1, 'old']];   // [text, x, z, color, one-sided]
 STAND.ng = [0, 2.1];
-const NG_TITLE = { baccarat: 'BACCARAT', sicbo: 'SIC BO', plinko: 'PLINKO', crash: 'BLAST OFF', hilo: 'HI-LO', keno: 'KENO', scratch: 'SCRATCH-OFFS', vpoker: 'DRAW POKER', six: 'MONEY WHEEL', vslot: 'VIDEO SLOTS', race: 'HORSE RACING', stacker: 'CHIP TOWER', toss: 'CHIP SHUFFLE' };
+const NG_TITLE = { baccarat: 'BACCARAT', sicbo: 'SIC BO', plinko: 'PLINKO', crash: 'BLAST OFF', hilo: 'HI-LO', keno: 'KENO', scratch: 'SCRATCH-OFFS', vpoker: 'DRAW POKER', six: 'MONEY WHEEL', vslot: 'VIDEO SLOTS', rain: 'MAKE IT RAIN', race: 'HORSE RACING', stacker: 'CHIP TOWER', toss: 'CHIP SHUFFLE' };
 const NG_COL = { plinko: '#ff6b9d', crash: '#ffb02e', hilo: '#3ddc84', keno: '#5fb0ff', scratch: '#c38cff', vpoker: '#ffe46b', stacker: '#5fe6d6', toss: '#ff9f3d' };
 function ngGroup(L) {
   const g = tableGroup(L.x, L.z, { kind: 'ng', game: L.game, label: NG_TITLE[L.game], y: L.y || 0, lvl: L.lvl || 0 });
@@ -11009,6 +11060,7 @@ function speedwayModel5() {
   } catch (e) { console.warn('speedwayModel5', e); }
 }
 window.FELT_CASINO = { throwAt: throw6, throwNow: th6Throw, pieceSpot: (i, u) => TB.piece && TB.piece.spot ? TB.piece.spot(i, u) : null, get throwing() { return TH6 && { mode: TH6.mode, n: TH6.n, stuck: TH6.stuck.length, flying: !!TH6.fly }; }, adTour: i => adTour(i), adNow: () => ADTV ? ADTV.chs.map(c => adPlay(c).ad.id) : [], get adPlaces() { return AD_PLACE; }, get settled() { return !BT6 || BT6.ready; }, coinShower, santa: santa5, presentTaken: presentTaken5, get xmasOn() { return !!(XM5 && XM5.scene === scene); }, get xmas() { return XM5 ? { gifts: XM5.gifts.map(g => ({ k: g.k, x: g.x, z: g.z, y: g.y, falling: !!g.fall })), flying: !!XM5.fly, sleigh: XM5.sleigh ? XM5.sleigh.position.toArray().map(v => +v.toFixed(1)) : null, snow: XM5.snow ? XM5.snow.N : 0 } : null; }, fireworks(n) { return fireworks5(n); }, pkSet(best, top) { PK5.best = best || 0; PK5.top = top || []; pkHud(); }, get pk() { return G5ON ? { list: PK5.list.map(p => ({ x: +p.x.toFixed(2), z: +p.z.toFixed(2), top: p.top, r: p.r || 0, rx: p.rx || 0, rz: p.rz || 0, ry: p.ry || 0, kind: p.kind })), stand: pkStand ? PK5.list.indexOf(pkStand) : -1, air: pkAir, y: +meY.toFixed(2), run: PK5.run ? { cp: PK5.run.cp ? PK5.run.cp.n : 0, done: PK5.run.done == null ? null : Math.round(PK5.run.done), fell: PK5.run.fell } : null, best: PK5.best } : null; }, pkForce(v) { PK5.force = !!v; }, setFriends(names) { friendNames = new Set(names || []); }, get friends() { return [...friendNames]; }, pkJump() { pkJumpNow(); if (opts.onRoam && !roam) opts.onRoam(true); }, pkBack, get lift() { const p = PK5.lift; return p ? { top: +p.top.toFixed(2), dir: p.mv.dir, u: +p.mv.u.toFixed(2), fresh: !!p.mv.fresh, wait: +p.mv.wait.toFixed(2), idle: +(p.mv.idle || 0).toFixed(1), on: pkStand === p } : null; }, get perf() { const n = PF.n || 1, r = { build: PF.build, frames: PF.n, jsMs: +(PF.js / n).toFixed(2), renderMs: +(PF.gl / n).toFixed(2) }; PF.js = PF.gl = PF.n = 0; return r; }, get _dbg() { return { me, R, scene, cam, THREE, Q, BT6 }; }, peerSay, triDebug() { const out = {}; scene.traverse(o => { if (!o.isMesh || !o.geometry) return; let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); const k = (top.userData.kind || top.userData.inst || top.name || top.type) + '/' + (g.type) + (o.isInstancedMesh ? '*' + o.count : ''); out[k] = (out[k] || 0) + n; }); return JSON.stringify(Object.entries(out).sort((a, b) => b[1] - a[1]).slice(0, 30).map(([k, v]) => [k, Math.round(v)])); }, topDebug() { const out = {}; for (const o of scene.children) { let n = 0; o.traverse(x => { if ((x.isMesh || x.isSprite) && x.visible) n++; }); const k = (picks.includes(o) ? 'pick:' + o.userData.kind : o.type + (o.userData.dyn ? ':dyn' : '') + (o.userData.statics ? ':statics' : '')) + (o.isMesh ? ':' + (o.isInstancedMesh ? 'inst' : 'mesh') : ''); out[k] = (out[k] || 0) + n; } return JSON.stringify(Object.entries(out).sort((a, b) => b[1] - a[1])); }, setPeers, get meMod() { return !!(meTag && meTag.userData.mod); }, get liveMods() { const out = []; if (liveGroup) liveGroup.traverse(o => { if (o.userData && o.userData.mod) out.push(o.position.toArray().map(v => +v.toFixed(2))); }); return out; }, get myPose() { return myPose(); }, get peers() { return [...peers.entries()].map(([id, e]) => ({ id, name: e.name, mod: !!e.mod, x: +e.av.position.x.toFixed(2), y: +e.av.position.y.toFixed(2), z: +e.av.position.z.toFixed(2), vis: e.av.visible })); }, treeFocus, orderDrink, get v5() { return G5ON; }, get atBar() { return !!barMine; }, get crowd5() { return C5 ? C5.list.map(g => ({ name: g.name, x: +g.x.toFixed(2), y: +(g.y || 0).toFixed(2), wait: Math.round(g.wait || 0), h: +(g.h || 0).toFixed(2), z: +g.z.toFixed(2), act: g.act ? g.act.kind : null, walking: !!g.path })) : []; }, setCrowd, get crowd() { return crowd.map(c => ({ name: c.name, sit: !!c.sit, x: +c.pos.x.toFixed(2), z: +c.pos.z.toFixed(2), walking: !!c.path })); }, mount, unmount, setTheme, setLive, setMe, goHome, hold, focusShop, spinWheel, snapshot, avatar, screenOf, pan: x => { panTarget = Math.max(-16, Math.min(16, x)); },
+  rain6: d => rainGo6(d), rainTop6: l => rainTop6(l),
   mapShot: l => mapShot6(l), mapPins: () => mapPins6(), mapGo: i => mapGo6(i), mapSpot: (l, x, z) => mapSpot6(l, x, z), MAP6,
   sp6Bet: (b, k) => sp6Bet(b, k), sp6Ev: () => sp6Ev(),
   g6: (k, s) => { if (s) G6S[k] = s; else delete G6S[k]; needs = true; }, ride6: (i, l) => ride6(i, l), get levelNames() { return FLOORS6; }, get level6() { return G5ON ? lvlOf5(meY) : 0; }, path5(a, b) { const p = navPath2(new THREE.Vector3(...a), new THREE.Vector3(...b)); return p && p.map(q => [+q.x.toFixed(1), +q.y.toFixed(2), +q.z.toFixed(1)]); }, floors5: (x, z) => floors5(x, z), nav5(l) { return navOn(l, () => { const N = NAV || navBuild(l); return { nx: N.nx, nz: N.nz, x0: N.x0, z0: N.z0, cs: N.cs, free: Array.from(N.free).join('') }; }); }, put5(x, y, z) { mePos.set(x, 0, z); meY = y; if (me) me.position.set(x, y, z); }, get tables5() { return LAYOUT.filter(l => l.num).map(l => ({ num: l.num, game: l.game, x: l.x, z: l.z, y: l.y || 0, stand: (o => o ? goStand(o).toArray().map(v => +v.toFixed(2)) : null)(tableObjs[l.game + l.slot]) })); },   // hooks for the automated tests

@@ -1020,6 +1020,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   const LOUNGE = require("server/lounge.js")({ io, store, withP, sameDevice, isAdmin, addXP, onlineP, lookOf: pid => looks.get(pid) || null, ready });
   const MARKETS = require("server/markets.js")({ io, store, withP, addXP, jackpot });
   const KARTS = require("server/karts.js")({ io, store, withP, sameDevice, addXP, onlineP, lookOf: pid => looks.get(pid) || null, jackpot, ready });
+  const RAIN = { MIN: 10000, until: 0, top: null };   // the money cannon
   let luckyWas = luckyAt(Date.now()).on;
   setInterval(() => { const lk = luckyAt(Date.now()); if (lk.on !== luckyWas) { luckyWas = lk.on; io.emit('felt.lucky', Object.assign({ change: true }, lk)); } }, 5000).unref();
   const LIMIT_WAIT = 24 * 3600e3;
@@ -1155,6 +1156,17 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
         await store.stat(pid, { owned: owned2, look, spent: (st.spent || 0) + price });
         cb && cb(await meOf(pid));
       } finally { shopBusy.delete(pid); }
+    }));
+    socket.on('comp.rain', wrapP(async (m, cb) => {
+      const now = Date.now(), left = Math.max(0, RAIN.until - now); if (!RAIN.top) RAIN.top = (store.kvGet && await store.kvGet('rain').catch(() => null)) || [];
+      const pub = () => RAIN.top.map(r => ({ name: r.name, amt: r.amt })); if (m.amt == null) return cb && cb({ min: RAIN.MIN, top: pub(), left });
+      const amt = Math.floor(+m.amt || 0), pid = socket.pid; if (!(amt >= RAIN.MIN && amt <= 1e13)) return fail(cb, 'The cannon needs at least ' + RAIN.MIN.toLocaleString('en-US') + ' chips.');
+      if (left) return fail(cb, 'It is already raining. Give it a few seconds.');
+      const lv = Math.log10(amt / RAIN.MIN), ms = Math.round(Math.min(45, 12 + 9 * lv) * 1000), was = RAIN.until; RAIN.until = now + ms;   // held before the chips move, so two shots can't overlap
+      const bank = await store.add(pid, -amt); if (bank == null) { RAIN.until = was; return fail(cb, 'Not enough chips in your bank.'); }
+      const p = await store.get(pid), st = (p && p.stats) || {}, total = (st.rain || 0) + amt; await store.stat(pid, { rain: total, spent: (st.spent || 0) + amt });
+      RAIN.top = RAIN.top.filter(r => r.pid !== pid).concat({ pid, name: p.name, amt: total }).sort((a, b) => b.amt - a.amt).slice(0, 5); if (store.kvSet) store.kvSet('rain', RAIN.top).catch(e => console.error('rain', e.message));
+      io.emit('felt.rain', { name: p.name, amt, ms, k: Math.min(1, 0.3 + lv * 0.25), top: pub() }); cb && cb({ bank, top: pub(), left: ms, min: RAIN.MIN });
     }));
     socket.on('comp.style', wrap(async (m, cb) => {
       if (!socket.pid) return fail(cb, 'signed_out');

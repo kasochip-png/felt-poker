@@ -14,8 +14,8 @@ var NG = { game: null, busy: false, chip: 100, stake: 100, err: '',
   sc: { id: 'lucky', t: null, left: 9, done: false },
   cr: { st: null, off: 0, amt: 100, auto: 2, mine: null, paid: null } };
 window.NG = NG;   // read-only test hook
-var NG_NAMES = { baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Draw Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Blast Off', vslot: 'Video Slots', race: 'Horse Racing', stacker: 'Chip Tower', toss: 'Chip Shuffle' };
-var NG_BLURB = { baccarat: 'Player, Banker or Tie · 8 decks', sicbo: 'Three dice · Big, Small, totals and triples', vpoker: 'Jacks or Better · full-pay 9/6', keno: 'Pick up to 10 of 80 · 20 balls drawn', hilo: 'Higher or lower · cash out any time', plinko: 'Drop chips down the pegs', six: 'Pay to spin · Big Six wheel', scratch: 'Instant scratch tickets', crash: 'Ride the rocket · cash out before it blows · everyone rides the same one', vslot: '5 reels · 20 lines · free spins · casino-wide megapot', race: 'Six runners · one race for the whole casino · every minute', stacker: 'Skill game · free · stack as high as you can', toss: 'Skill game · free · slide chips into the rings' };
+var NG_NAMES = { rain: 'Make It Rain', baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Draw Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Blast Off', vslot: 'Video Slots', race: 'Horse Racing', stacker: 'Chip Tower', toss: 'Chip Shuffle' };
+var NG_BLURB = { rain: 'Fire your chips over the whole casino', baccarat: 'Player, Banker or Tie · 8 decks', sicbo: 'Three dice · Big, Small, totals and triples', vpoker: 'Jacks or Better · full-pay 9/6', keno: 'Pick up to 10 of 80 · 20 balls drawn', hilo: 'Higher or lower · cash out any time', plinko: 'Drop chips down the pegs', six: 'Pay to spin · Big Six wheel', scratch: 'Instant scratch tickets', crash: 'Ride the rocket · cash out before it blows · everyone rides the same one', vslot: '5 reels · 20 lines · free spins · casino-wide megapot', race: 'Six runners · one race for the whole casino · every minute', stacker: 'Skill game · free · stack as high as you can', toss: 'Skill game · free · slide chips into the rings' };
 function ngBank(){ return CP.me ? CP.me.player.bank : 0; }
 function ngSetBank(b){ if(CP.me && b!=null){ CP.me.player.bank = b; if(typeof czTop==='function') czTop(); } }
 function ngRefresh(){ cCall('comp.me').then(cGotMe).catch(function(){}); }
@@ -54,7 +54,7 @@ function ngCelebrate(net, title, sub){ if(net <= 0) return; sound('win'); if(net
 function ngHTML(err){
   var g = NG.game, h = (NG3.d3 && NG3.d3===g ? (setTimeout(function(){ ng3Sync(g); }, 0), cpDockTag()) : '')+'<div class="ngtop"><div><div class="ngkick">FELT CASINO</div><h3>'+NG_NAMES[g]+'</h3><div class="ngsub">'+(NG3.d3===g ? NG3_HINT[g] || NG_BLURB[g] : NG_BLURB[g])+'</div></div><div class="ngbank"><small>BANK</small><b>'+fmt(ngBank())+'</b></div></div>';
   if(NG.err) h += (typeof czErrHTML==='function' ? czErrHTML(NG.err) : '<div class="err">'+esc(NG.err)+'</div>'); else if(err) h += err;
-  h += ({ baccarat: bacHTML, sicbo: sbHTML, vpoker: vpHTML, keno: kenoHTML, hilo: hiloHTML, plinko: plHTML, six: sixHTML, scratch: scHTML, crash: crHTML2, vslot: vsHTML, race: rcHTML, stacker: function(){ return skHTML('stacker'); }, toss: function(){ return skHTML('toss'); }, bank: mkBankHTML, stocks: mkStHTML, sports: mkSbHTML })[g]();
+  h += ({ baccarat: bacHTML, sicbo: sbHTML, vpoker: vpHTML, keno: kenoHTML, hilo: hiloHTML, plinko: plHTML, six: sixHTML, scratch: scHTML, crash: crHTML2, vslot: vsHTML, race: rcHTML, rain: rnHTML, stacker: function(){ return skHTML('stacker'); }, toss: function(){ return skHTML('toss'); }, bank: mkBankHTML, stocks: mkStHTML, sports: mkSbHTML })[g]();
   return h;
 }
 
@@ -475,6 +475,21 @@ function vsLanded(i){ var V = NG.vs, R = V.res, sp = R.spins[i];
   if(N.onConnect) N.onConnect(function(){ setTimeout(get, 300); }); setTimeout(get, 1500); })(); })();
 
 /* ---------------- Horse racing (one shared race for the whole casino) ---------------- */
+// Make It Rain (src/rain6.js): drop chips in the hopper, press FIRE, and they are gone for good
+NG.rn = { amt: 0, top: [], until: 0, min: 10000 };
+function rn3Open(){
+  var C = window.FELT_CASINO; NG3.d3 = null; NG3.resolving = false; if(!C || !C.cpFocus || !C.cpChips || !C.chips || !C.cpFocus('rain', true)) return false; NG.rn.amt = 0;
+  if(!C.cpChips('rain', {onBet: function(k, v){ var R = NG.rn; if(v > 0 && R.amt + v > ngBank()){ toast('Not enough chips for that.'); return false; } R.amt = Math.max(0, R.amt + v); setTimeout(ngR, 0); return true; }, onAct: rnFire, sound: sound})){ C.cpFocus('rain', false); return false; }
+  NG3.d3 = 'rain'; cCall('comp.rain', {}).then(rnGot).catch(function(){}); return true;
+}
+function rnGot(r){ var R = NG.rn; if(r.min) R.min = r.min; R.top = r.top || R.top; R.until = Date.now() + (r.left || 0); var C = window.FELT_CASINO; if(C && C.rainTop6) C.rainTop6(R.top); ngR(); }
+function rnFire(){ var R = NG.rn; if(NG.busy || R.amt < R.min) return; if(R.until > Date.now()){ toast('It is already raining. Give it a few seconds.'); return; } NG.busy = true; ngR();
+  cCall('comp.rain', {amt: R.amt}).then(function(r){ NG.busy = false; R.amt = 0; ngSetBank(r.bank); rnGot(r); }).catch(ngFail); }
+function rn3Sync(){ var C = window.FELT_CASINO, R = NG.rn; if(NG3.d3!=='rain' || C.chips.busy) return; C.chips.bets(R.amt ? {hop: R.amt} : {}); C.chips.stacks(ngBank() - R.amt); C.chips.acts(R.amt >= R.min && !NG.busy ? [{key:'rain', label:'FIRE', sub:fmt(R.amt), gold:true}] : []); }
+function rnHTML(){ var R = NG.rn, h = '<p class="ngline">'+(R.amt >= R.min ? 'Loaded: <b>'+fmt(R.amt)+'</b>. Press <b>FIRE</b>.' : 'Drop at least <b>'+fmt(R.min)+'</b> chips into the hopper'+(R.amt ? ' ('+fmt(R.amt)+' so far)' : '')+'.')+'</p>';
+  if(!cpSlim()) h += '<div class="cbtns"><button class="btn gold" data-ng="rnfire"'+(NG.busy||R.amt<R.min?' disabled':'')+'>Fire · '+fmt(R.amt)+'</button></div>';
+  return h+'<p class="fine">Everyone in the casino sees it, with your name. A bigger shot rains harder and longer. The chips are spent for good; nobody gets them back.</p>'; }
+if(window.FELT_NET) window.FELT_NET.on('felt.rain', function(d){ var C = window.FELT_CASINO; if(!C || !C.rain6 || !d) return; C.rain6(d); if(C.rainTop6 && d.top) C.rainTop6(d.top); NG.rn.top = d.top || NG.rn.top; NG.rn.until = Date.now() + d.ms; sound('win'); toast(d.name+' made it rain '+fmt(d.amt)+' chips!'); });
 NG.rc = { st: null, off: 0, mine: null, paid: null, q: [], sending: false, won: 0 };
 // out on the real track (src/race6.js): chips go on a horse's square on the counter, then the camera follows the race
 function rc3Open(){
@@ -599,6 +614,7 @@ document.addEventListener('click', function(e){
   else if(c==='plrows' || c==='plrisk'){ var PO = c==='plrows' ? GM.PLINKO.ROWS : GM.PLINKO.RISK, pk = c==='plrows' ? 'rows' : 'risk'; if(!NG.pl.balls.length){ NG.pl[pk] = PO[(PO.indexOf(NG.pl[pk])+1) % PO.length]; sound('chip'); ngR(); } }
   else if(c==='sixspin') sixSpin(); else if(c==='sixclear'){ NG.six.bets = {}; ngR(); }
   else if(c==='sixgrand'){ CP.modal = null; cRenderModal(); if(typeof czPick==='function' && typeof CZ!=='undefined'){ CZ.sheet='wheel'; CP.spin=null; czRender(); } else { CP.modal='wheel'; CP.spin=null; cRenderModal(); } }
+  else if(c==='rnfire') rnFire();
   else if(c==='scbuy') scBuy(); else if(c==='screveal'){ document.querySelectorAll('.scfoil').forEach(function(cv){ cv.style.transition='opacity .4s'; cv.style.opacity='0'; }); setTimeout(scDone, 420); }
   else if(c==='vsspin') vsSpin(); else if(c==='vspay'){ NG.vs.pays = !NG.vs.pays; ngR(); }
   else if(c==='crbet') crBet(); else if(c==='crout') crOut();
@@ -659,7 +675,7 @@ function ng3MSync(g, c){
   c.bets(on); c.stacks(ngBank() - v);
 }
 function ng3Open(g, ud){
-  if(g==='race') return rc3Open(); if(g==='bank') return bk3Open(); if(g==='stocks') return ex3Open(); if(g==='sports') return sp3Open();
+  if(g==='race') return rc3Open(); if(g==='rain') return rn3Open(); if(g==='bank') return bk3Open(); if(g==='stocks') return ex3Open(); if(g==='sports') return sp3Open();
   var C = window.FELT_CASINO; NG3.d3 = null; NG3.paid = null; NG3.resolving = false;
   var free = g==='stacker' || g==='toss';
   if(!(NG3_ON[g] || NG3M[g] || free) || !C || !C.cpFocus || !C.cpChips || !C.chips) return false;
@@ -702,7 +718,7 @@ function ng3Table(g, C){
 function ng3Tap(sel, test){ var b = document.querySelector('#cmodal '+sel+':not([disabled])'); if(!b) return false; if(!test) b.click(); return true; }
 function ng3Sync(g){
   var C0 = window.FELT_CASINO; if(NG3.d3!==g || !C0 || !C0.chips || !C0.chips.on) return;
-  if(g==='race'){ rc3Sync(); return; } if(g==='bank'){ bk3Sync(); return; } if(g==='stocks'){ ex3Sync(); return; } if(g==='sports'){ sp3Sync(); return; }
+  if(g==='race'){ rc3Sync(); return; } if(g==='rain'){ rn3Sync(); return; } if(g==='bank'){ bk3Sync(); return; } if(g==='stocks'){ ex3Sync(); return; } if(g==='sports'){ sp3Sync(); return; }
   if(g==='baccarat') ng3Cards(C0); else if(g==='hilo' || g==='vpoker') ng3Table(g, C0);
   ng3SyncChips(g);
   if(C0.chips.acts) C0.chips.acts(NG3.resolving || C0.chips.busy ? [] : tbPlatesFor());

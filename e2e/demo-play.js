@@ -81,6 +81,9 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + 
       await ev(() => FELT_CASINO.chips.place('pos', -1000)); ok(await until(n => MK.st.me.hold.ORBT && MK.st.me.hold.ORBT.n < n, 6000, n1), 'exchange: dragging a chip off sold some'); await sleep(2500); await same('exchange');
       await ev(() => FELT_CASINO.chips.press && FELT_CASINO.chips.press('mk:sell')); ok(await until(() => !MK.st.me.hold.ORBT, 6000), 'exchange: Sell all'); await sleep(1500); await same('exchange');
     },
+    async rain() {   // load the cannon, fire, watch it rain
+      await open('ng', 'rain'); ok(await until(() => FELT_CASINO.chips.on, 9000), 'rain: at the cannon'); await sleep(1800); const b0 = await bank(); ok(await ev(() => FELT_CASINO.chips.place('hop', 25000)), 'rain: chips in the hopper'); await sleep(1200); await shot('rain-0'); ok(await ev(() => FELT_CASINO.chips.press('rain')), 'rain: FIRE'); await sleep(900); await shot('rain-1'); await sleep(4500); await shot('rain-2'); ok(b0 - await bank() === 25000, 'rain: 25,000 spent'); await same('rain');
+    },
     async bank() {   // drop a chip on the vault plate, then drag it back off
       await ev(() => __felt.pick({ kind: 'ng', game: 'bank' })); ok(await until(() => FELT_CASINO.chips.on && MK.bank, 15000), 'bank: at the counter, the vault opens'); await sleep(2500); await shot('bank-0'); const b0 = await bank(); ok(await ev(() => FELT_CASINO.chips.place('vault', 1000) && FELT_CASINO.chips.place('vault', 25000)), 'bank: chips on the plate'); await until(() => !MK.q.length, 5000); await sleep(1500);
       ok(await bank() === b0 - 26000 && await ev(() => MK.bank.bal) === 26000, 'bank: 26,000 went in'); await shot('bank-1'); await same('bank'); ok(await ev(() => FELT_CASINO.chips.place('vault', -1000)), 'bank: took a chip back'); await until(() => !MK.q.length, 5000); await sleep(800); ok(await bank() === b0 - 25000, 'bank: 1,000 came back'); await same('bank');
