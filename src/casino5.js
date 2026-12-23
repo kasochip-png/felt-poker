@@ -617,13 +617,13 @@ function boardTex5() {
     const ring = (r0, r1, cA, cB) => { for (let k = 0; k < 20; k++) { const a0 = (k - 0.5) / 20 * Math.PI * 2 - Math.PI / 2, a1 = (k + 0.5) / 20 * Math.PI * 2 - Math.PI / 2; g.beginPath(); g.arc(cx, cy, R * r1, a0, a1); g.arc(cx, cy, R * r0, a1, a0, true); g.closePath(); g.fillStyle = k % 2 ? cA : cB; g.fill(); } };
     ring(0.1, 0.6, '#efe2c2', '#1a1a1a'); ring(0.6, 0.66, '#1f8a46', '#c8202f'); ring(0.66, 0.92, '#efe2c2', '#1a1a1a'); ring(0.92, 0.98, '#1f8a46', '#c8202f');
     g.beginPath(); g.arc(cx, cy, R * 0.1, 0, Math.PI * 2); g.fillStyle = '#1f8a46'; g.fill(); g.beginPath(); g.arc(cx, cy, R * 0.045, 0, Math.PI * 2); g.fillStyle = '#c8202f'; g.fill();
-    g.fillStyle = '#f4efe6'; g.font = '700 26px Inter, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
-    ord.forEach((n, k) => { const a = k / 20 * Math.PI * 2 - Math.PI / 2; g.fillText(String(n), cx + Math.cos(a) * R * 1.04, cy + Math.sin(a) * R * 1.04); });
+    g.fillStyle = '#f4efe6'; g.font = '700 20px Inter, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    ord.forEach((n, k) => { const a = k / 20 * Math.PI * 2 - Math.PI / 2; g.fillText(String(n), cx + Math.cos(a) * R * 1.032, cy + Math.sin(a) * R * 1.032); });
   });
 }
 function darts5() {
   const { brass } = mat5(), x = DARTS5.x, z = DARTS5.z;
-  const g = new THREE.Group(); g.position.set(x, 0, z); g.userData = { kind: 'darts', label: 'DARTS' }; add(g); picks.push(g);
+  const g = new THREE.Group(); g.position.set(x, 0, z); g.userData = { kind: 'darts', label: 'DARTS', boards: [-2.6, 2.6].map(q => ({ x: -0.07, y: 2.0, z: q, nx: -1, R: 0.782 })) }; add(g); picks.push(g);
   const tex = boardTex5();
   for (const dz of [-2.6, 2.6]) {
     const cab = new THREE.Mesh(new RoundedBoxGeometry(0.3, 2.4, 2.1, 3, 0.06), M.wood); cab.position.set(0.1, 2.0, dz); g.add(cab);
@@ -1953,7 +1953,7 @@ function poolTable5(x, y, z) {
 }
 function dartBoard5(x, y, z, ry, sx) {
   // a cabinet board on the outer wall; click it to play darts (free, no chips)
-  const { brass } = mat5(), g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; g.userData = { kind: 'darts', label: 'DARTS', lvl: 1, stand: [-sx * 2.6, 0] }; add(g); picks.push(g);
+  const { brass } = mat5(), g = new THREE.Group(); g.position.set(x, y, z); g.rotation.y = ry; g.userData = { kind: 'darts', label: 'DARTS', lvl: 1, stand: [-sx * 2.6, 0], boards: [{ x: 0, y: 1.85, z: 0.04, nz: 1, R: 0.57 }] }; add(g); picks.push(g);
   const cab = new THREE.Mesh(new RoundedBoxGeometry(1.7, 1.9, 0.14, 3, 0.05), M.wood); cab.position.set(0, 1.85, -0.05); g.add(cab);
   const bd = new THREE.Mesh(new THREE.CircleGeometry(0.62, 64), new THREE.MeshBasicMaterial({ map: boardTex5(), toneMapped: false })); bd.position.set(0, 1.85, 0.04); g.add(bd);
   const oche = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.02, 0.06), brass); oche.position.set(0, 0.04, 2.4); g.add(oche);
@@ -2100,7 +2100,7 @@ function drawTarget5(g, cx, cy, R, mode) {
 if (typeof window !== 'undefined') window.FELT_TARGET = drawTarget5;
 function range5(mode) {
   const { brass } = mat5(), xs = mode === 'axe' ? [-41, -31.5] : [31.5, 41], cx = (xs[0] + xs[1]) / 2, Z = WALL_Z + 0.25;
-  const g = new THREE.Group(); g.position.set(cx, UP5, Z); g.userData = { kind: mode, label: mode === 'axe' ? 'AXE THROWING' : 'ARCHERY', lvl: 1 }; add(g); picks.push(g);
+  const g = new THREE.Group(); g.position.set(cx, UP5, Z); g.userData = { kind: mode, label: mode === 'axe' ? 'AXE THROWING' : 'ARCHERY', lvl: 1, boards: [mode === 'axe' ? { x: xs[0] - cx, y: 1.75, z: 0.39, nz: 1, R: 0.752 } : { x: xs[1] - cx, y: 1.55, z: 1.24, nz: 1, R: 0.641 }] }; add(g); picks.push(g);
   const tex = targetTex5(mode), metal = new THREE.MeshStandardMaterial({ color: 0x1a1c20, roughness: 0.5, metalness: 0.7 });
   const plank = floorTexOf((c, w, h) => { for (let i = 0; i < 8; i++) { c.fillStyle = ['#6b4a2c', '#5e3f24', '#73502f', '#664628'][i % 4]; c.fillRect(i * w / 8, 0, w / 8, h); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(i * w / 8, 0, 2, h); } noise(c, w, h, 4000, 0.06); });
   for (const x of xs) {
@@ -2113,7 +2113,7 @@ function range5(mode) {
       const bd = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 0.9, 0.16, 48), new THREE.MeshStandardMaterial({ color: 0x8a5e32, roughness: 0.8 })); bd.rotation.x = Math.PI / 2; bd.position.set(lx, 1.75, 0.3); g.add(bd);
       const face = new THREE.Mesh(new THREE.CircleGeometry(0.88, 64), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); face.position.set(lx, 1.75, 0.39); g.add(face);
       // a couple of axes stuck in the board
-      for (const [ax, ay, rz] of [[0.25, 1.95, 0.5], [-0.35, 1.5, -0.3]]) { const hd = new THREE.Group(); hd.position.set(lx + ax, ay, 0.4); hd.rotation.z = rz; g.add(hd);
+      if (x !== xs[0]) for (const [ax, ay, rz] of [[0.25, 1.95, 0.5], [-0.35, 1.5, -0.3]]) { const hd = new THREE.Group(); hd.position.set(lx + ax, ay, 0.4); hd.rotation.z = rz; g.add(hd);
         const handle = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.035, 0.75, 8), new THREE.MeshStandardMaterial({ color: 0x8b5a2b, roughness: 0.7 })); handle.rotation.x = Math.PI / 2; handle.position.z = 0.4; hd.add(handle);
         const blade = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.16, 0.03), new THREE.MeshStandardMaterial({ color: 0xc9ced6, metalness: 0.9, roughness: 0.25 })); blade.position.set(0, 0.05, 0.05); hd.add(blade); }
       // cage: black posts and mesh between the lanes
@@ -2129,7 +2129,7 @@ function range5(mode) {
       const face = new THREE.Mesh(new THREE.CircleGeometry(0.75, 64), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); face.position.set(lx, 1.55, 1.24); g.add(face);
       for (const sx of [-0.6, 0.6]) { const leg = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.5, 0.08), new THREE.MeshStandardMaterial({ color: 0x6b4a2c })); leg.position.set(lx + sx, 1.2, 1.05); leg.rotation.x = -0.12; g.add(leg); }
       const leg3 = new THREE.Mesh(new THREE.BoxGeometry(0.08, 2.4, 0.08), new THREE.MeshStandardMaterial({ color: 0x6b4a2c })); leg3.position.set(lx, 1.1, 0.5); leg3.rotation.x = 0.35; g.add(leg3);
-      for (const [ax, ay] of [[0.12, 1.62], [-0.2, 1.4], [0.3, 1.3]]) { const ar = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.7, 6), new THREE.MeshStandardMaterial({ color: 0x2a2a2a })); ar.rotation.x = Math.PI / 2; ar.position.set(lx + ax, ay, 1.55); g.add(ar);
+      if (x !== xs[1]) for (const [ax, ay] of [[0.12, 1.62], [-0.2, 1.4], [0.3, 1.3]]) { const ar = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.7, 6), new THREE.MeshStandardMaterial({ color: 0x2a2a2a })); ar.rotation.x = Math.PI / 2; ar.position.set(lx + ax, ay, 1.55); g.add(ar);
         const fl = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.08, 0.12), new THREE.MeshStandardMaterial({ color: 0xd8342c })); fl.position.set(lx + ax, ay, 1.85); g.add(fl); }
       // hay bales either side and a bow rack by the line
       for (const sx of [-1.6, 1.6]) { const hay = new THREE.Mesh(new RoundedBoxGeometry(0.9, 0.55, 1.4, 2, 0.08), new THREE.MeshStandardMaterial({ color: 0xc9a35a, roughness: 1 })); hay.position.set(lx + sx, 0.28, 0.9); g.add(hay); }

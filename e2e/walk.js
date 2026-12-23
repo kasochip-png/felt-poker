@@ -69,7 +69,7 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
       const sat = await p.waitForFunction(() => /#room-/.test(location.hash), null, { timeout: 15000 }).then(() => true).catch(() => false);
       ok(sat, label + ': Play now seats me'); await sleep(2500); await shot(label + '-seated');
       await p.click('[data-a="leave"]').catch(() => {}); await sleep(500);
-      const lb = await p.$('#modal [data-a="leavefree"], #modal .btn.gold'); if (lb) await lb.click(); await sleep(3000);
+      const lb = await p.$('#modal [data-a="leavefree"], #modal .btn.gold'); if (lb) await lb.click().catch(() => p.evaluate(() => { const q = document.querySelector('#modal [data-a="leavefree"], #modal .btn.gold'); if (q) q.click(); }));   // the pop-up redraws while bots play await sleep(3000);
       await casino(); await sleep(1500);
     } else await closeAll();
     await sleep(1200);

@@ -428,3 +428,4 @@ body:has(.czload:not(.gone)) #demoBar,body:has(.modal) #demoBar,body:not(:has(#c
 body:has(#demoBar.tour) :is(.czhint,.cznear,.czprop,.czstick,.czhov){display:none!important}
 @media (max-width:900px){#demoBar:not(.tour){top:62px}#demoBar i{font-size:11px}}
 @media (max-width:480px){#demoBar.tour{left:8px;right:8px;transform:none;justify-content:center;flex-wrap:wrap;gap:6px}#demoBar.tour span{min-width:170px}#demoBar.tour{bottom:44px}}
+@media(max-width:700px){ body:has(#czSheet.on) #demoRules, body:has(#cmodal .box) #demoRules{visibility:hidden} }

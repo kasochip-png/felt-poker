@@ -528,7 +528,7 @@ function czShop(){ CZ.sheet='shop'; CZ.preview = JSON.parse(JSON.stringify(CP.me
 /* ---------- the side sheet ---------- */
 function czSheet(){
   var el = $('czSheet'); if(!el) return;
-  var s = CZ.sheet;
+  var s = CZ.sheet; if(s!=='darts' && window.FELT_CASINO && window.FELT_CASINO.throwing) window.FELT_CASINO.throwAt(null);
   var czr = $('cz'); if(czr) czr.classList.toggle('sheet-open', !!s);
   if(!s){ el.className='czsheet'; el.innerHTML=''; el._h=''; czHint(); return; }
   var err = CP.err ? czErrHTML(CP.err) : '';
@@ -1742,15 +1742,19 @@ if(window.FELT_NET) window.FELT_NET.on('comp.xp', function(d){
 /* ---------- darts: a free skill game (no chips). Your aim drifts; click when it's on target. Three darts a round. ---------- */
 var DARTS = { darts:[], score:0, t0:0, raf:0, busy:false, last:null, mode:'darts' };
 var DART_ORD = [20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5];
-function czDarts(mode){ if(!CP.me){ CZ.sheet='auth'; czRender(); return; } DARTS.mode = mode||DARTS.mode||'darts'; DARTS.darts=[]; DARTS.score=0; DARTS.last=null; CP.err=''; CZ.sheet='darts'; czRender(); setTimeout(czDartsInit, 30); }
+function czDarts(mode){ if(!CP.me){ CZ.sheet='auth'; czRender(); return; } DARTS.mode = mode||DARTS.mode||'darts'; DARTS.darts=[]; DARTS.score=0; DARTS.last=null; CP.err=''; CZ.sheet='darts'; var C6 = window.FELT_CASINO; DARTS.d3 = !!(C6 && C6.v5 && C6.throwAt); czRender(); setTimeout(czDartsInit, 30); }
 function czDartsHTML(err){
   var md = DARTS.mode, P = (CP.me.pass||{}), best = (md==='axe' ? P.bestAxe : md==='archery' ? P.bestArch : P.best) || 0;
   var T = { darts:['Darts','Your aim drifts around the board. Click when it’s where you want it. Three darts; bullseye is 50, the thin outer ring doubles, the inner ring triples.','Throw again'],
     axe:['Axe throwing','Your swing rises and falls. Click at the top of the board’s bullseye line. Three axes; the blue bull is 10, then 6, 4, 2 and 1.','Throw again'],
     archery:['Archery','Hold steady: the sight sways and the wind pushes your arrow (watch the flag). Three arrows; gold is 10 and 9, red 8 and 7, blue 6 and 5.','Shoot again'] }[md];
+  var T3 = { darts:'Click or press Space to throw when the sight is where you want it. Three darts: the bullseye is 50, the thin outer ring doubles, the inner ring triples.',
+    axe:'The sight rides up and down. Click or press Space as it crosses the bull. Three axes: the blue bull is 10, then 6, 4, 2 and 1.',
+    archery:'The sight sways and the wind pushes your arrow the way the flag flies. Click or press Space to loose. Three arrows: gold is 10 and 9, red 8 and 7, blue 6 and 5.' };
   var h = '<div class="czkick">Free game · earns Pass XP</div><h3>'+T[0]+'</h3>'+err;
   h += '<p class="hint">'+T[1]+'</p>';
-  h += '<canvas id="dCan" width="560" height="560" class="dcan"></canvas>';
+  if(DARTS.d3){ h = h.replace('<p class="hint">'+T[1]+'</p>', '<p class="hint">'+(matchMedia('(pointer:coarse)').matches ? T3[md].replace('Click or press Space', 'Tap') : T3[md])+'</p>') + '<i class="thdock"></i>'; if(md==='archery') h += '<p class="hint" id="dWind">'+dWind()+'</p>'; }
+  else h += '<canvas id="dCan" width="560" height="560" class="dcan"></canvas>';
   h += '<div class="dscore"><span>'+(md==='axe'?'Axes':md==='archery'?'Arrows':'Darts')+' <b id="dLeft">'+(3-DARTS.darts.length)+'</b></span><span>Score <b id="dScore">'+DARTS.score+'</b></span><span>Best <b>'+best+'</b></span></div>';
   if(DARTS.last) h += '<p class="hint" style="text-align:center"><b>'+DARTS.last.score+'</b> this round'+(DARTS.last.newBest?' · <b>new best!</b>':'')+' · +'+DARTS.last.xp+' XP</p>';
   h += '<div class="cbtns">'+(DARTS.darts.length>=3?'<button class="btn gold" data-cz="darts" data-m="'+md+'">'+T[2]+'</button>':'')+'<button class="btn ghost" data-cz="back">Back to the floor</button></div>';
@@ -1764,7 +1768,26 @@ function dartScore(x, y){ if(DARTS.mode!=='darts') return ringScore(x, y); // x,
   var a = (Math.atan2(y, x) + Math.PI/2 + Math.PI*2 + Math.PI/20) % (Math.PI*2), n = DART_ORD[Math.floor(a / (Math.PI*2) * 20)];
   return r > 0.92 ? n*2 : (r > 0.6 && r < 0.66) ? n*3 : n;
 }
+function dWind(){ var w = DARTS.wind||0; return Math.abs(w) < 0.05 ? 'No wind' : (Math.abs(w) < 0.4 ? 'Light' : Math.abs(w) < 0.75 ? 'Fresh' : 'Strong')+' wind to the '+(w > 0 ? 'right' : 'left'); }
+function dAim(t){ var k = (t - DARTS.t0)/1000, s = 0.55 + DARTS.darts.length*0.06;
+  if(DARTS.mode==='axe') return { x: Math.sin(k*0.9)*0.12, y: Math.sin(k*2.2)*0.95 };
+  if(DARTS.mode==='archery') return { x: Math.sin(k*1.1)*0.42 + Math.sin(k*2.9)*0.12, y: Math.cos(k*0.9+0.4)*0.36 + Math.sin(k*2.3)*0.1 };
+  return { x: Math.sin(k*1.7)*s*0.7 + Math.sin(k*3.1+1)*s*0.3, y: Math.cos(k*1.3+0.5)*s*0.6 + Math.sin(k*2.6)*s*0.35 }; }
+// where the one you just let go lands, and what it scores
+function dThrow(){ if(DARTS.darts.length>=3 || DARTS.busy) return null;
+  var a = dAim(performance.now()), x = a.x + (Math.random()-0.5)*0.05 + (DARTS.mode==='archery' ? (DARTS.wind||0)*0.18 : 0), y = a.y + (Math.random()-0.5)*0.05, k = DARTS.mode==='darts' ? 1 : 1.1, d = { x:x, y:y, s:dartScore(x/k, y/k) };
+  DARTS.darts.push(d); return d; }
+function dLanded(d){ DARTS.score += d.s; sound('chip'); var l = $('dLeft'), sEl = $('dScore'); if(l) l.textContent = 3-DARTS.darts.length; if(sEl) sEl.textContent = DARTS.score;
+  if(DARTS.darts.length===3 && !DARTS.busy) dFinish(); }
+function dFinish(){ DARTS.busy = true; var redo = function(){ if(CZ.sheet!=='darts') return; czSheet(); if(!DARTS.d3) setTimeout(czDartsInit, 30); };
+  cCall('comp.darts', {score:DARTS.score, game:DARTS.mode}).then(function(r){ DARTS.busy=false; DARTS.last = {score:r.score, newBest:r.newBest, xp:r.xp || (Math.min(30, Math.round(r.score/6))+5)}; cGotMe(r); if(r.quest){ if(r.quest.paid){ sound('win'); confetti(); } else toast('Comeback quest: '+r.quest.n+' of '+r.quest.need+' rounds done'); } if(r.newBest) { sound('win'); confetti(); } redo(); })
+    .catch(function(e){ DARTS.busy=false; CP.err=(e&&e.message)||'Couldn’t score that.'; redo(); });
+}
+// 3D: the board on the floor, with real darts, axes and arrows (src/throw6.js)
+function czDarts3D(){ var C = window.FELT_CASINO; DARTS.t0 = performance.now(); DARTS.wind = Math.round((Math.random()*2-1)*10)/10; var w = $('dWind'); if(w) w.textContent = dWind();
+  return !!(C && C.throwAt && C.throwAt(DARTS.mode, { aim:dAim, wind:DARTS.wind, throwNow:function(){ var d = dThrow(); if(d) sound('fold'); return d; }, landed:dLanded })); }
 function czDartsInit(){
+  if(DARTS.d3 && CZ.sheet==='darts'){ if(DARTS.darts.length || czDarts3D()) return; DARTS.d3 = false; czSheet(); }   // no board to walk up to (the light floor): the old drawn board
   var c = $('dCan'); if(!c) return; if(DARTS.darts.length===0) DARTS.wind = Math.round((Math.random()*2-1)*10)/10; var g = c.getContext('2d'), W = c.width, R = W*0.4, cx = W/2, cy = W/2;
   DARTS.t0 = performance.now(); cancelAnimationFrame(DARTS.raf);
   function board(){
@@ -1777,26 +1800,14 @@ function czDartsInit(){
     g.fillStyle='#f4efe6'; g.font='700 20px Inter, Arial'; g.textAlign='center'; g.textBaseline='middle';
     DART_ORD.forEach(function(n,k){ var a = k/20*Math.PI*2-Math.PI/2; g.fillText(n, cx+Math.cos(a)*R*1.06, cy+Math.sin(a)*R*1.06); });
   }
-  function aim(t){ var k = (t - DARTS.t0)/1000, s = 0.55 + DARTS.darts.length*0.06;
-    if(DARTS.mode==='axe') return { x: Math.sin(k*0.9)*0.12, y: Math.sin(k*2.2)*0.95 };
-    if(DARTS.mode==='archery') return { x: Math.sin(k*1.1)*0.42 + Math.sin(k*2.9)*0.12, y: Math.cos(k*0.9+0.4)*0.36 + Math.sin(k*2.3)*0.1 };
-    return { x: Math.sin(k*1.7)*s*0.7 + Math.sin(k*3.1+1)*s*0.3, y: Math.cos(k*1.3+0.5)*s*0.6 + Math.sin(k*2.6)*s*0.35 }; }
+  var aim = dAim;
   function draw(t){
     if(!$('dCan')) return; board();
     DARTS.darts.forEach(function(d){ var px = cx+d.x*R, py = cy+d.y*R; g.fillStyle='#e9c98a'; g.beginPath(); g.arc(px,py,6,0,Math.PI*2); g.fill(); g.strokeStyle='#111'; g.lineWidth=2; g.stroke(); g.fillStyle='#fff'; g.font='800 18px Inter'; g.fillText(d.s, px, py-16); });
     if(DARTS.darts.length<3){ var a = aim(t), px = cx+a.x*R, py = cy+a.y*R; g.strokeStyle='#7fe0d6'; g.lineWidth=3; g.beginPath(); g.arc(px,py,14,0,Math.PI*2); g.moveTo(px-22,py); g.lineTo(px+22,py); g.moveTo(px,py-22); g.lineTo(px,py+22); g.stroke(); DARTS.raf = requestAnimationFrame(draw); }
   }
   DARTS.raf = requestAnimationFrame(draw);
-  c.onclick = function(){
-    if(DARTS.darts.length>=3 || DARTS.busy) return;
-    var a = aim(performance.now()), jx = (Math.random()-0.5)*0.05, jy = (Math.random()-0.5)*0.05, x = a.x+jx + (DARTS.mode==='archery' ? (DARTS.wind||0)*0.18 : 0), y = a.y+jy, sc = dartScore(DARTS.mode==='darts'?x:x/1.1, DARTS.mode==='darts'?y:y/1.1);
-    DARTS.darts.push({x:x, y:y, s:sc}); DARTS.score += sc; sound('chip');
-    var l = $('dLeft'), sEl = $('dScore'); if(l) l.textContent = 3-DARTS.darts.length; if(sEl) sEl.textContent = DARTS.score;
-    if(DARTS.darts.length===3){ DARTS.busy = true;
-      cCall('comp.darts', {score:DARTS.score, game:DARTS.mode}).then(function(r){ DARTS.busy=false; DARTS.last = {score:r.score, newBest:r.newBest, xp:r.xp || (Math.min(30, Math.round(r.score/6))+5)}; cGotMe(r); if(r.quest){ if(r.quest.paid){ sound('win'); confetti(); } else toast('Comeback quest: '+r.quest.n+' of '+r.quest.need+' rounds done'); } if(r.newBest) { sound('win'); confetti(); } czSheet(); setTimeout(czDartsInit, 30); })
-        .catch(function(e){ DARTS.busy=false; CP.err=(e&&e.message)||'Couldn’t score that.'; czSheet(); setTimeout(czDartsInit, 30); });
-    }
-  };
+  c.onclick = function(){ var d = dThrow(); if(d) dLanded(d); };
 }
 
 /* players' lounge screen: refresh the top-players board while the new floor is showing */
