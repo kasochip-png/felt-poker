@@ -31,7 +31,18 @@ const LAYOUT5 = [
   { kind: 'table', game: 'roulette', slot: 0, num: 10, x: -30.4, z: -14, label: 'ROULETTE' },
   // upstairs in the High Limit salon: executive tables for 100/200 blinds and up (the server's high stakes land here)
   { kind: 'table', game: 'poker', slot: 4, hslot: 0, hi: true, num: 11, x: -42.5, z: -27.5, y: 6, lvl: 1, label: "HIGH LIMIT HOLD'EM" },
-  { kind: 'table', game: 'blackjack', slot: 2, hslot: 0, hi: true, num: 13, x: -42.5, z: -6.5, y: 6, lvl: 1, label: 'HIGH LIMIT BLACKJACK' }
+  { kind: 'table', game: 'blackjack', slot: 2, hslot: 0, hi: true, num: 13, x: -42.5, z: -6.5, y: 6, lvl: 1, label: 'HIGH LIMIT BLACKJACK' },
+  // the balconies round the hall: ix is the table's place in the server's list for its game (slot only has to be unique)
+  { kind: 'table', game: 'poker', slot: 5, ix: 4, num: 14, x: 31.2, z: 56, y: 6, lvl: 1, label: "HOLD'EM" },
+  { kind: 'table', game: 'poker', slot: 6, ix: 5, num: 15, x: -31.2, z: 56, y: 6, lvl: 1, label: "HOLD'EM" },
+  { kind: 'table', game: 'blackjack', slot: 3, ix: 2, num: 16, x: -14.2, z: 30.6, y: 6, lvl: 1, label: 'BLACKJACK' },
+  { kind: 'table', game: 'blackjack', slot: 4, ix: 3, num: 17, x: 14.2, z: 30.6, y: 6, lvl: 1, label: 'BLACKJACK' },
+  { kind: 'table', game: 'inbetween', slot: 2, ix: 2, num: 18, x: -16.8, z: 78.9, y: 6, lvl: 1, label: 'IN-BETWEEN' },
+  { kind: 'table', game: 'inbetween', slot: 3, ix: 3, num: 19, x: 16.8, z: 78.9, y: 6, lvl: 1, label: 'IN-BETWEEN' },
+  { kind: 'table', game: 'poker', slot: 7, ix: 6, num: 20, x: 31.2, z: 56, y: 12, lvl: 2, label: "HOLD'EM" },
+  { kind: 'table', game: 'poker', slot: 8, ix: 7, num: 21, x: -31.2, z: 56, y: 12, lvl: 2, label: "HOLD'EM" },
+  { kind: 'table', game: 'poker', slot: 9, hslot: 1, hi: true, num: 22, x: 31.2, z: 56, y: 18, lvl: 3, label: "HIGH LIMIT HOLD'EM" },
+  { kind: 'table', game: 'blackjack', slot: 5, hslot: 1, hi: true, num: 23, x: -31.2, z: 56, y: 18, lvl: 3, label: 'HIGH LIMIT BLACKJACK' }
 ];
 // slot pods: two banks back to back, machines facing out on both sides (how real floors cluster slots)
 for (const [c, z] of [[30.5, -21], [41.5, -21], [30.5, -7], [30.5, 6.5], [41.5, 6.5], [30.5, -14], [30.5, 0], [41.5, 0]]) {
@@ -1813,7 +1824,7 @@ function mezz5() {
     [-34, -31.5, -33.5, 'x'], [-28.5, -16, -33.5, 'x'], [16, 28.5, -33.5, 'x'], [31.5, 34, -33.5, 'x'],
     [-31.5, -28.5, -30.5, 'x'], [28.5, 31.5, -30.5, 'x'], [-33.5, -30.5, -31.5, 'z'], [-33.5, -30.5, 31.5, 'z'],
     [-16, 16, -29.5, 'x'], [-12.6, 12.6, -35, 'x'], [-33.5, -29.5, -16, 'z'], [-33.5, -29.5, 16, 'z'],
-    [-33.5, 2, -34, 'z'], [-33.5, 28, 34, 'z'], [-37, -34, 2, 'x'], [34, 48, 28, 'x'],
+    [-33.5, 2, -34, 'z'], [-33.5, 23.6, 34, 'z'], [36, 48, 28, 'x'],
     [-40, -35, -12.6, 'z'], [-40, -35, 12.6, 'z']
   ];
   RAIL5.length = 0;
@@ -2364,12 +2375,12 @@ function grandHall5() {
       const cols = [0xff5a6e, 0xffc94a, 0x5fe6d6, 0x8f7bff, 0xf4f1ea, 0x47d08a];
       const chipM = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.88 });
       const chips = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.32, 0.32, 0.06, 20), chipM, NC); chips.frustumCulled = false; const c = new THREE.Color(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
-      for (let i = 0; i < NC; i++) { const u = i / NC, y = CH - 0.6 - u * 4.2, r = 6.2 * (1 - u) ** 0.8 + 0.6, a = i * 2.39996; v.set(Math.cos(a) * r, y, Math.sin(a) * r); e.set(Math.PI / 2 + Math.sin(i) * 0.5, a, Math.cos(i * 1.7) * 0.5); q.setFromEuler(e); m4.compose(v, q, one); chips.setMatrixAt(i, m4); c.setHex(cols[i % cols.length]); chips.setColorAt(i, c); }
+      for (let i = 0; i < NC; i++) { const u = i / NC, y = CH - 0.6 - u * 3.0, r = 6.2 * (1 - u) ** 0.8 + 0.6, a = i * 2.39996; v.set(Math.cos(a) * r, y, Math.sin(a) * r); e.set(Math.PI / 2 + Math.sin(i) * 0.5, a, Math.cos(i * 1.7) * 0.5); q.setFromEuler(e); m4.compose(v, q, one); chips.setMatrixAt(i, m4); c.setHex(cols[i % cols.length]); chips.setColorAt(i, c); }
       cas.add(chips);
       const crown = new THREE.Mesh(new THREE.TorusGeometry(6.6, 0.16, 10, 96), brass); crown.rotation.x = Math.PI / 2; crown.position.y = CH - 0.35; cas.add(crown);
       const crown2 = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.1, 8, 64), brass); crown2.rotation.x = Math.PI / 2; crown2.position.y = CH - 0.35; cas.add(crown2);
       for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, sp = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.08, 0.08), brass); sp.position.set(Math.cos(a) * 5, CH - 0.35, Math.sin(a) * 5); sp.rotation.y = -a; cas.add(sp); }
-      const core = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 16), new THREE.MeshBasicMaterial({ color: 0xffe6a8, toneMapped: false })); core.position.y = CH - 4.9; cas.add(core);
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 16), new THREE.MeshBasicMaterial({ color: 0xffe6a8, toneMapped: false })); core.position.y = CH - 3.8; cas.add(core);
       anim.push(t => { cas.rotation.y = t * 0.00006; chipM.emissiveIntensity = 0.5 + 0.12 * Math.sin(t * 0.0012); }); }
     // the promenade floor inlay and the way-finding words
     const ib = (txt, x, z, w, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 8), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasTex(1024, 128, (g, W, H) => { g.clearRect(0, 0, W, H); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 64px "Cormorant Garamond", Georgia, serif'; g.fillStyle = '#d9b66a'; g.fillText(txt, W / 2, H / 2 + 3); }) })); m.rotation.x = -Math.PI / 2; m.rotation.z = ry || 0; m.position.set(x, 0.02, z); add(m); };

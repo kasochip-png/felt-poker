@@ -1955,7 +1955,7 @@ function setLive(data) {
   const byGame = {}; tables.forEach(t => { const k = t.game + (isHi(t.game, t.stakes) && LAYOUT.some(l => l.hi && l.game === t.game) ? '+hi' : ''); (byGame[k] = byGame[k] || []).push(t); });
   for (const L of LAYOUT) {
     const o = tableObjs[L.game + L.slot]; if (!o) continue;
-    const t = L.game === 'slots' || L.game === 'roulette' || L.game === 'craps' ? null : L.hi ? (byGame[L.game + '+hi'] || [])[L.hslot] || null : (byGame[L.game] || [])[L.slot] || null, ly = L.y || 0;
+    const t = L.game === 'slots' || L.game === 'roulette' || L.game === 'craps' ? null : L.hi ? (byGame[L.game + '+hi'] || [])[L.hslot] || null : (byGame[L.game] || [])[L.ix != null ? L.ix : L.slot] || null, ly = L.y || 0;
     o.userData.taken = 0; o.userData.code = t ? t.code : null; o.userData.stakes = t ? t.stakes : null; o.userData.host = t ? t.host : null;
     if (G5ON && o.userData.seats && o.userData.P) occ5.push([o, t ? Math.min((t.people || []).length, o.userData.seats.length) : 0]);
     if (!t && (L.notag || (L.grand && (L.slot === 6 || L.slot === 8)))) continue;
@@ -3031,7 +3031,18 @@ const LAYOUT5 = [
   { kind: 'table', game: 'roulette', slot: 0, num: 10, x: -30.4, z: -14, label: 'ROULETTE' },
   // upstairs in the High Limit salon: executive tables for 100/200 blinds and up (the server's high stakes land here)
   { kind: 'table', game: 'poker', slot: 4, hslot: 0, hi: true, num: 11, x: -42.5, z: -27.5, y: 6, lvl: 1, label: "HIGH LIMIT HOLD'EM" },
-  { kind: 'table', game: 'blackjack', slot: 2, hslot: 0, hi: true, num: 13, x: -42.5, z: -6.5, y: 6, lvl: 1, label: 'HIGH LIMIT BLACKJACK' }
+  { kind: 'table', game: 'blackjack', slot: 2, hslot: 0, hi: true, num: 13, x: -42.5, z: -6.5, y: 6, lvl: 1, label: 'HIGH LIMIT BLACKJACK' },
+  // the balconies round the hall: ix is the table's place in the server's list for its game (slot only has to be unique)
+  { kind: 'table', game: 'poker', slot: 5, ix: 4, num: 14, x: 31.2, z: 56, y: 6, lvl: 1, label: "HOLD'EM" },
+  { kind: 'table', game: 'poker', slot: 6, ix: 5, num: 15, x: -31.2, z: 56, y: 6, lvl: 1, label: "HOLD'EM" },
+  { kind: 'table', game: 'blackjack', slot: 3, ix: 2, num: 16, x: -14.2, z: 30.6, y: 6, lvl: 1, label: 'BLACKJACK' },
+  { kind: 'table', game: 'blackjack', slot: 4, ix: 3, num: 17, x: 14.2, z: 30.6, y: 6, lvl: 1, label: 'BLACKJACK' },
+  { kind: 'table', game: 'inbetween', slot: 2, ix: 2, num: 18, x: -16.8, z: 78.9, y: 6, lvl: 1, label: 'IN-BETWEEN' },
+  { kind: 'table', game: 'inbetween', slot: 3, ix: 3, num: 19, x: 16.8, z: 78.9, y: 6, lvl: 1, label: 'IN-BETWEEN' },
+  { kind: 'table', game: 'poker', slot: 7, ix: 6, num: 20, x: 31.2, z: 56, y: 12, lvl: 2, label: "HOLD'EM" },
+  { kind: 'table', game: 'poker', slot: 8, ix: 7, num: 21, x: -31.2, z: 56, y: 12, lvl: 2, label: "HOLD'EM" },
+  { kind: 'table', game: 'poker', slot: 9, hslot: 1, hi: true, num: 22, x: 31.2, z: 56, y: 18, lvl: 3, label: "HIGH LIMIT HOLD'EM" },
+  { kind: 'table', game: 'blackjack', slot: 5, hslot: 1, hi: true, num: 23, x: -31.2, z: 56, y: 18, lvl: 3, label: 'HIGH LIMIT BLACKJACK' }
 ];
 // slot pods: two banks back to back, machines facing out on both sides (how real floors cluster slots)
 for (const [c, z] of [[30.5, -21], [41.5, -21], [30.5, -7], [30.5, 6.5], [41.5, 6.5], [30.5, -14], [30.5, 0], [41.5, 0]]) {
@@ -4813,7 +4824,7 @@ function mezz5() {
     [-34, -31.5, -33.5, 'x'], [-28.5, -16, -33.5, 'x'], [16, 28.5, -33.5, 'x'], [31.5, 34, -33.5, 'x'],
     [-31.5, -28.5, -30.5, 'x'], [28.5, 31.5, -30.5, 'x'], [-33.5, -30.5, -31.5, 'z'], [-33.5, -30.5, 31.5, 'z'],
     [-16, 16, -29.5, 'x'], [-12.6, 12.6, -35, 'x'], [-33.5, -29.5, -16, 'z'], [-33.5, -29.5, 16, 'z'],
-    [-33.5, 2, -34, 'z'], [-33.5, 28, 34, 'z'], [-37, -34, 2, 'x'], [34, 48, 28, 'x'],
+    [-33.5, 2, -34, 'z'], [-33.5, 23.6, 34, 'z'], [36, 48, 28, 'x'],
     [-40, -35, -12.6, 'z'], [-40, -35, 12.6, 'z']
   ];
   RAIL5.length = 0;
@@ -5364,12 +5375,12 @@ function grandHall5() {
       const cols = [0xff5a6e, 0xffc94a, 0x5fe6d6, 0x8f7bff, 0xf4f1ea, 0x47d08a];
       const chipM = new THREE.MeshStandardMaterial({ color: 0xffffff, emissive: 0xffffff, emissiveIntensity: 0.55, roughness: 0.15, metalness: 0.1, transparent: true, opacity: 0.88 });
       const chips = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.32, 0.32, 0.06, 20), chipM, NC); chips.frustumCulled = false; const c = new THREE.Color(), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
-      for (let i = 0; i < NC; i++) { const u = i / NC, y = CH - 0.6 - u * 4.2, r = 6.2 * (1 - u) ** 0.8 + 0.6, a = i * 2.39996; v.set(Math.cos(a) * r, y, Math.sin(a) * r); e.set(Math.PI / 2 + Math.sin(i) * 0.5, a, Math.cos(i * 1.7) * 0.5); q.setFromEuler(e); m4.compose(v, q, one); chips.setMatrixAt(i, m4); c.setHex(cols[i % cols.length]); chips.setColorAt(i, c); }
+      for (let i = 0; i < NC; i++) { const u = i / NC, y = CH - 0.6 - u * 3.0, r = 6.2 * (1 - u) ** 0.8 + 0.6, a = i * 2.39996; v.set(Math.cos(a) * r, y, Math.sin(a) * r); e.set(Math.PI / 2 + Math.sin(i) * 0.5, a, Math.cos(i * 1.7) * 0.5); q.setFromEuler(e); m4.compose(v, q, one); chips.setMatrixAt(i, m4); c.setHex(cols[i % cols.length]); chips.setColorAt(i, c); }
       cas.add(chips);
       const crown = new THREE.Mesh(new THREE.TorusGeometry(6.6, 0.16, 10, 96), brass); crown.rotation.x = Math.PI / 2; crown.position.y = CH - 0.35; cas.add(crown);
       const crown2 = new THREE.Mesh(new THREE.TorusGeometry(3.4, 0.1, 8, 64), brass); crown2.rotation.x = Math.PI / 2; crown2.position.y = CH - 0.35; cas.add(crown2);
       for (let k = 0; k < 8; k++) { const a = k / 8 * Math.PI * 2, sp = new THREE.Mesh(new THREE.BoxGeometry(3.2, 0.08, 0.08), brass); sp.position.set(Math.cos(a) * 5, CH - 0.35, Math.sin(a) * 5); sp.rotation.y = -a; cas.add(sp); }
-      const core = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 16), new THREE.MeshBasicMaterial({ color: 0xffe6a8, toneMapped: false })); core.position.y = CH - 4.9; cas.add(core);
+      const core = new THREE.Mesh(new THREE.SphereGeometry(0.5, 24, 16), new THREE.MeshBasicMaterial({ color: 0xffe6a8, toneMapped: false })); core.position.y = CH - 3.8; cas.add(core);
       anim.push(t => { cas.rotation.y = t * 0.00006; chipM.emissiveIntensity = 0.5 + 0.12 * Math.sin(t * 0.0012); }); }
     // the promenade floor inlay and the way-finding words
     const ib = (txt, x, z, w, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 8), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasTex(1024, 128, (g, W, H) => { g.clearRect(0, 0, W, H); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 64px "Cormorant Garamond", Georgia, serif'; g.fillStyle = '#d9b66a'; g.fillText(txt, W / 2, H / 2 + 3); }) })); m.rotation.x = -Math.PI / 2; m.rotation.z = ry || 0; m.position.set(x, 0.02, z); add(m); };
@@ -6093,8 +6104,9 @@ const D6 = Math.PI / 180;
 const LEVEL6 = [null, [[112, 256], [284, 428]], [[112, 428]], [[112, 428]]];
 // foot and head of the escalators (degrees) and how far out they run
 const ESC6 = [{ foot: 46, head: 20 }, { foot: 134, head: 160 }].map(e => Object.assign(e, { r0: 30.3, r1: 33.5 }));
-// level 1 joins the upstairs wings over two bridges
-const BRIDGE6 = [{ x0: 17, x1: 36, z0: 23.6, z1: 27.6 }, { x0: -36, x1: -17, z0: 23.6, z1: 27.6 }, { x0: -38, x1: -34, z0: 1.9, z1: 27.6 }];
+// level 1 joins the upstairs wings over two bridges; TERR6: a square terrace on each side of every level, so there's room to walk round the tables
+const BRIDGE6 = [{ x0: 11, x1: 36, z0: 23.6, z1: 30 }, { x0: -36, x1: -11, z0: 23.6, z1: 30 }, { x0: -38, x1: -34, z0: 1.9, z1: 30 }];
+const TERR6 = [{ x0: 32.8, x1: 38, z0: 50, z1: 62 }, { x0: -38, x1: -32.8, z0: 50, z1: 62 }];
 const polar6 = (x, z) => { const dx = x - R6.x, dz = z - R6.z; return [Math.hypot(dx, dz), ((Math.atan2(dz, dx) / D6) % 360 + 360) % 360]; };
 const inArc6 = (a, a0, a1) => { const w = a < a0 ? a + 360 : a; return w >= a0 && w <= a1; };
 function escOf6(x, z) { if (!G5ON) return null; const [r, a] = polar6(x, z); if (r < ESC6[0].r0 || r > ESC6[0].r1) return null; for (const e of ESC6) if (inArc6(a, Math.min(e.foot, e.head), Math.max(e.foot, e.head))) return { e, r, a, u: Math.max(0, Math.min(1, ((a - e.foot) / (e.head - e.foot) - 0.05) / 0.9)) }; return null; }
@@ -6109,6 +6121,7 @@ function esc6Path(e, l) {   // the walk from the foot on level l to the head on 
 function ring6In(l, x, z) {
   if (!G5ON || l < 1 || l >= LV6) return false;
   if (l === 1) for (const b of BRIDGE6) if (inR(b, x, z)) return true;
+  for (const b of TERR6) if (inR(b, x, z)) return true;
   const [r, a] = polar6(x, z); if (r < RING6.r0 || r > RING6.r1 || escOf6(x, z)) return false;
   for (const [a0, a1] of LEVEL6[l]) if (inArc6(a, a0, a1) || inArc6(a + 360, a0, a1)) return true; return false;
 }
@@ -6148,8 +6161,7 @@ function balconies6() {
       for (const c of cuts) { rail(E.r0, c[0], c[1], Y, false); rail(r1, c[0], c[1], Y, false); if (l === LV6 - 1) { const e = ESC6.find(q => Math.abs(q.foot - c[0]) < 0.1 || Math.abs(q.foot + 360 - c[1]) < 0.1 || Math.abs(q.foot - c[1]) < 0.1) || ESC6[0]; radial(e.foot, E.r0, r1, Y); } }
       rail(r0, a0, a1, Y, true); radial(a0, r0, r1, Y); radial(a1, r0, r1, Y);
       function outer(p, q) {   // the outside rail, with gaps where the bridges join on level 1
-        if (l !== 1) { rail(r1, p, q, Y, false); return; }
-        const gaps = [[285, 313], [227, 255]].filter(g => g[0] < q && g[1] > p); let b = p; for (const g of gaps.concat([[q, q]])) { if (g[0] - b > 1) rail(r1, b, g[0], Y, false); b = Math.max(b, g[1]); }
+        const gaps = [[169.7, 190.3]].concat(l === 1 ? [[230.7, 251], [289, 309.3]] : [], [[349.7, 370.3]]).filter(g => g[0] < q && g[1] > p); let b = p; for (const g of gaps.concat([[q, q]])) { if (g[0] - b > 1) rail(r1, b, g[0], Y, false); b = Math.max(b, g[1]); }
       }
     }
     for (const r of [26.6, 29.4]) { const n = Math.round(r * 6.28 / 4.6); for (let k = 0; k < n; k++) { const p = at6((k + 0.5) / n * Math.PI * 2, r, Y - TH - 0.02); if (ring6In(l, p.x, p.z)) inst('dl6b', () => new THREE.CylinderGeometry(0.17, 0.17, 0.03, 16), light, M4(p.x, p.y, p.z), { noShadow: true }); } }
@@ -6160,10 +6172,12 @@ function balconies6() {
   for (const [a0, a1] of LEVEL6[1]) { const g = arcGeo6(RING6.r0 - 0.06, UP5 - TH + 0.06, RING6.r0 - 0.06, UP5 + 0.06, a0, a1, false), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) / 42); G.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tw, toneMapped: false, side: THREE.DoubleSide }))); }
   // the bridges to the old upstairs
   for (const b of BRIDGE6) { const w = b.x1 - b.x0, d = b.z1 - b.z0, x = (b.x0 + b.x1) / 2, z = (b.z0 + b.z1) / 2; const s = new THREE.Mesh(new THREE.BoxGeometry(w, TH, d), iv); s.position.set(x, UP5 - TH / 2 - 0.012, z); G.add(s); const t = new THREE.Mesh(new THREE.PlaneGeometry(w, d), surfMat5(areaTex6('wine'), w, d, 5, { roughness: 0.95 })); t.rotation.x = -Math.PI / 2; t.position.set(x, UP5 + 0.002, z); G.add(t); }
-  const sr = (x0, z0, x1, z1) => { const len = Math.hypot(x1 - x0, z1 - z0), ax = Math.abs(x1 - x0) > Math.abs(z1 - z0), x = (x0 + x1) / 2, z = (z0 + z1) / 2; for (const [y, h, w, m, grp] of [[UP5 - 0.19, 0.62, 0.16, iv, G], [UP5 + 0.12, 0.08, 0.2, gold, G], [UP5 + 1.12, 0.09, 0.09, gold, G], [UP5 + 0.6, 0.98, 0.03, glass, GL]]) { const o = new THREE.Mesh(new THREE.BoxGeometry(ax ? len : w, h, ax ? w : len), m); o.position.set(x, y, z); grp.add(o); } };
+  for (let l = 1; l < LV6; l++) for (const b of TERR6) { const w = b.x1 - b.x0, d = b.z1 - b.z0, x = (b.x0 + b.x1) / 2, z = (b.z0 + b.z1) / 2, Y = UP5 * l; const s = new THREE.Mesh(new THREE.BoxGeometry(w, TH, d), iv); s.position.set(x, Y - TH / 2 - 0.008, z); G.add(s); const t = new THREE.Mesh(new THREE.PlaneGeometry(w, d), surfMat5(areaTex6(carpets[l]), w, d, 5, { roughness: 0.95 })); t.rotation.x = -Math.PI / 2; t.position.set(x, Y + 0.002, z); G.add(t); }
+  const sr = (x0, z0, x1, z1, l) => { const Y = UP5 * (l || 1), len = Math.hypot(x1 - x0, z1 - z0), ax = Math.abs(x1 - x0) > Math.abs(z1 - z0), x = (x0 + x1) / 2, z = (z0 + z1) / 2; for (const [y, h, w, m, grp] of [[Y - 0.19, 0.62, 0.16, iv, G], [Y + 0.12, 0.08, 0.2, gold, G], [Y + 1.12, 0.09, 0.09, gold, G], [Y + 0.6, 0.98, 0.03, glass, GL]]) { const o = new THREE.Mesh(new THREE.BoxGeometry(ax ? len : w, h, ax ? w : len), m); o.position.set(x, y, z); grp.add(o); } };
   const ex = zz => Math.sqrt(RING6.r1 ** 2 - (zz - R6.z) ** 2);
-  for (const s of [-1, 1]) { sr(s * ex(27.6), 27.6, s * (s > 0 ? 34 : 38), 27.6); sr(s * ex(23.6), 23.6, s * 34, 23.6); }
-  sr(-38, 1.9, -38, 27.6); sr(-34, 1.9, -34, 23.6);
+  for (const s of [-1, 1]) { sr(s * ex(30), 30, s * (s > 0 ? 36 : 38), 30); sr(s * 11, 23.6, s * 34, 23.6); sr(s * 11, 23.6, s * 11, 24.4); }
+  sr(-38, 1.9, -38, 30); sr(36, 28, 36, 30); sr(-34, 1.9, -34, 23.6);
+  for (let l = 1; l < LV6; l++) for (const q of [-1, 1]) { sr(q * 38, 50, q * 38, 62, l); for (const z of [50, 62]) sr(q * ex(z), z, q * 38, z, l); }
   mergeStatic(G); mergeStatic(GL);
 }
 // ---------- the spiral escalators: moving steps on a curve, glass sides and a black handrail ----------
@@ -10132,6 +10146,7 @@ function speedwayModel5() {
   } catch (e) { console.warn('speedwayModel5', e); }
 }
 window.FELT_CASINO = { coinShower, santa: santa5, presentTaken: presentTaken5, get xmasOn() { return !!(XM5 && XM5.scene === scene); }, get xmas() { return XM5 ? { gifts: XM5.gifts.map(g => ({ k: g.k, x: g.x, z: g.z, y: g.y, falling: !!g.fall })), flying: !!XM5.fly, sleigh: XM5.sleigh ? XM5.sleigh.position.toArray().map(v => +v.toFixed(1)) : null, snow: XM5.snow ? XM5.snow.N : 0 } : null; }, fireworks(n) { return fireworks5(n); }, pkSet(best, top) { PK5.best = best || 0; PK5.top = top || []; pkHud(); }, get pk() { return G5ON ? { list: PK5.list.map(p => ({ x: +p.x.toFixed(2), z: +p.z.toFixed(2), top: p.top, r: p.r || 0, rx: p.rx || 0, rz: p.rz || 0, ry: p.ry || 0, kind: p.kind })), stand: pkStand ? PK5.list.indexOf(pkStand) : -1, air: pkAir, y: +meY.toFixed(2), run: PK5.run ? { cp: PK5.run.cp ? PK5.run.cp.n : 0, done: PK5.run.done == null ? null : Math.round(PK5.run.done), fell: PK5.run.fell } : null, best: PK5.best } : null; }, pkForce(v) { PK5.force = !!v; }, setFriends(names) { friendNames = new Set(names || []); }, get friends() { return [...friendNames]; }, pkJump() { pkJumpNow(); if (opts.onRoam && !roam) opts.onRoam(true); }, pkBack, get lift() { const p = PK5.lift; return p ? { top: +p.top.toFixed(2), dir: p.mv.dir, u: +p.mv.u.toFixed(2), fresh: !!p.mv.fresh, wait: +p.mv.wait.toFixed(2), idle: +(p.mv.idle || 0).toFixed(1), on: pkStand === p } : null; }, get perf() { const n = PF.n || 1, r = { build: PF.build, frames: PF.n, jsMs: +(PF.js / n).toFixed(2), renderMs: +(PF.gl / n).toFixed(2) }; PF.js = PF.gl = PF.n = 0; return r; }, get _dbg() { return { me, R, scene, cam, THREE, Q }; }, peerSay, triDebug() { const out = {}; scene.traverse(o => { if (!o.isMesh || !o.geometry) return; let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); const k = (top.userData.kind || top.userData.inst || top.name || top.type) + '/' + (g.type) + (o.isInstancedMesh ? '*' + o.count : ''); out[k] = (out[k] || 0) + n; }); return JSON.stringify(Object.entries(out).sort((a, b) => b[1] - a[1]).slice(0, 30).map(([k, v]) => [k, Math.round(v)])); }, topDebug() { const out = {}; for (const o of scene.children) { let n = 0; o.traverse(x => { if ((x.isMesh || x.isSprite) && x.visible) n++; }); const k = (picks.includes(o) ? 'pick:' + o.userData.kind : o.type + (o.userData.dyn ? ':dyn' : '') + (o.userData.statics ? ':statics' : '')) + (o.isMesh ? ':' + (o.isInstancedMesh ? 'inst' : 'mesh') : ''); out[k] = (out[k] || 0) + n; } return JSON.stringify(Object.entries(out).sort((a, b) => b[1] - a[1])); }, setPeers, get meMod() { return !!(meTag && meTag.userData.mod); }, get liveMods() { const out = []; if (liveGroup) liveGroup.traverse(o => { if (o.userData && o.userData.mod) out.push(o.position.toArray().map(v => +v.toFixed(2))); }); return out; }, get myPose() { return myPose(); }, get peers() { return [...peers.entries()].map(([id, e]) => ({ id, name: e.name, mod: !!e.mod, x: +e.av.position.x.toFixed(2), y: +e.av.position.y.toFixed(2), z: +e.av.position.z.toFixed(2), vis: e.av.visible })); }, treeFocus, orderDrink, get v5() { return G5ON; }, get atBar() { return !!barMine; }, get crowd5() { return C5 ? C5.list.map(g => ({ name: g.name, x: +g.x.toFixed(2), y: +(g.y || 0).toFixed(2), wait: Math.round(g.wait || 0), h: +(g.h || 0).toFixed(2), z: +g.z.toFixed(2), act: g.act ? g.act.kind : null, walking: !!g.path })) : []; }, setCrowd, get crowd() { return crowd.map(c => ({ name: c.name, sit: !!c.sit, x: +c.pos.x.toFixed(2), z: +c.pos.z.toFixed(2), walking: !!c.path })); }, mount, unmount, setTheme, setLive, setMe, goHome, hold, focusShop, spinWheel, snapshot, avatar, screenOf, pan: x => { panTarget = Math.max(-16, Math.min(16, x)); },
+  path5(a, b) { const p = navPath2(new THREE.Vector3(...a), new THREE.Vector3(...b)); return p && p.map(q => [+q.x.toFixed(1), +q.y.toFixed(2), +q.z.toFixed(1)]); }, floors5: (x, z) => floors5(x, z), nav5(l) { return navOn(l, () => { const N = NAV || navBuild(l); return { nx: N.nx, nz: N.nz, x0: N.x0, z0: N.z0, cs: N.cs, free: Array.from(N.free).join('') }; }); }, put5(x, y, z) { mePos.set(x, 0, z); meY = y; if (me) me.position.set(x, y, z); }, get tables5() { return LAYOUT.filter(l => l.num).map(l => ({ num: l.num, game: l.game, x: l.x, z: l.z, y: l.y || 0, stand: (o => o ? goStand(o).toArray().map(v => +v.toFixed(2)) : null)(tableObjs[l.game + l.slot]) })); },   // hooks for the automated tests
   goTo(key) {
     if (key === 'skyrun' && G5ON && me && !bd && typeof SKY5 === 'object' && SKY5.on()) { const x = -WALL_X - 6, z = SKY5.door; meY = 0; mePos.set(x, 0, z); me.position.set(x, 0, z); unstick(); roamYaw = Math.PI / 2; walk = null; shadowDirty = 2; needs = true; return true; }   // the Sky Run terrace, just through its doorway, facing the course
     if (key === 'track' && G5ON && me && !bd) { meY = 0; mePos.set(44.5, 0, 15); me.position.set(44.5, 0, 15); unstick(); roamYaw = -Math.PI / 2; walk = null; shadowDirty = 2; needs = true; return true; }   // the Turf Club window, looking out at the track

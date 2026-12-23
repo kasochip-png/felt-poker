@@ -8,6 +8,8 @@
 - `src/levels6.js`: 4 levels (`LV6`), `UP5 * level` high; ring decks r 24.2-33.6 round `R6` (0,56); `LEVEL6` arcs, `ESC6` spiral escalators, bridges to the old upstairs. `floors5/surf5/lvl5/lvlOf5/navPath2/flights5` in casino5.js handle any level; `solids.lvl` = level number or 'all'; a pick's `userData.lvl` = its level, `y` = UP5 * lvl.
 - `src/court6.js`: water court (`C6`), statues (`statue6`, `STATUES6`), koi river, waterfalls, The Reef, `AREAS6` floors and `CARPET6` colourways. `FRONT_Z` 158, ceiling 24. Exchange z 96.5, Sportsbook z 97, Boutique z 116.5, Speedway doors z 117.
 
+**Kason's goal for the night (7:51 PM ET): pitch pictures ready by morning, about 6 AM ET.** So first finish and fill what the camera sees on every level (step 1, the lifts, the 3D game pieces), then retake the full set (4-6 best views plus the TV ad shots) into `/mnt/project-files/felt-pitch/` in place of the old ones, checking each closely for empty areas, clipping and odd light. Then the rest. `node e2e/levels.js` checks that every table on every level can be reached.
+
 **Floor: next steps, in order**
 1. Fill the levels. Usable angles between columns (columns at 15, 45, 75... degrees; escalators 20-46 and 134-160): 0, 180, 210, 240, 300, 330. Level 1: 2 more Hold'em (0, 180), 2 more blackjack (210, 330), In-Between. LAYOUT entries need new `slot` numbers and an index for `byGame` in `setLive` (casino.js) because slot 4 is the high-limit table.
 2. Glass lifts at 240 and 300 degrees, r 22.6 (in the atrium, facing the hall), a level picker and a ride. Add levels to `CZ_GO` and `goTo`.

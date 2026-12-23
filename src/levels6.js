@@ -11,8 +11,9 @@ const D6 = Math.PI / 180;
 const LEVEL6 = [null, [[112, 256], [284, 428]], [[112, 428]], [[112, 428]]];
 // foot and head of the escalators (degrees) and how far out they run
 const ESC6 = [{ foot: 46, head: 20 }, { foot: 134, head: 160 }].map(e => Object.assign(e, { r0: 30.3, r1: 33.5 }));
-// level 1 joins the upstairs wings over two bridges
-const BRIDGE6 = [{ x0: 17, x1: 36, z0: 23.6, z1: 27.6 }, { x0: -36, x1: -17, z0: 23.6, z1: 27.6 }, { x0: -38, x1: -34, z0: 1.9, z1: 27.6 }];
+// level 1 joins the upstairs wings over two bridges; TERR6: a square terrace on each side of every level, so there's room to walk round the tables
+const BRIDGE6 = [{ x0: 11, x1: 36, z0: 23.6, z1: 30 }, { x0: -36, x1: -11, z0: 23.6, z1: 30 }, { x0: -38, x1: -34, z0: 1.9, z1: 30 }];
+const TERR6 = [{ x0: 32.8, x1: 38, z0: 50, z1: 62 }, { x0: -38, x1: -32.8, z0: 50, z1: 62 }];
 const polar6 = (x, z) => { const dx = x - R6.x, dz = z - R6.z; return [Math.hypot(dx, dz), ((Math.atan2(dz, dx) / D6) % 360 + 360) % 360]; };
 const inArc6 = (a, a0, a1) => { const w = a < a0 ? a + 360 : a; return w >= a0 && w <= a1; };
 function escOf6(x, z) { if (!G5ON) return null; const [r, a] = polar6(x, z); if (r < ESC6[0].r0 || r > ESC6[0].r1) return null; for (const e of ESC6) if (inArc6(a, Math.min(e.foot, e.head), Math.max(e.foot, e.head))) return { e, r, a, u: Math.max(0, Math.min(1, ((a - e.foot) / (e.head - e.foot) - 0.05) / 0.9)) }; return null; }
@@ -27,6 +28,7 @@ function esc6Path(e, l) {   // the walk from the foot on level l to the head on 
 function ring6In(l, x, z) {
   if (!G5ON || l < 1 || l >= LV6) return false;
   if (l === 1) for (const b of BRIDGE6) if (inR(b, x, z)) return true;
+  for (const b of TERR6) if (inR(b, x, z)) return true;
   const [r, a] = polar6(x, z); if (r < RING6.r0 || r > RING6.r1 || escOf6(x, z)) return false;
   for (const [a0, a1] of LEVEL6[l]) if (inArc6(a, a0, a1) || inArc6(a + 360, a0, a1)) return true; return false;
 }
@@ -66,8 +68,7 @@ function balconies6() {
       for (const c of cuts) { rail(E.r0, c[0], c[1], Y, false); rail(r1, c[0], c[1], Y, false); if (l === LV6 - 1) { const e = ESC6.find(q => Math.abs(q.foot - c[0]) < 0.1 || Math.abs(q.foot + 360 - c[1]) < 0.1 || Math.abs(q.foot - c[1]) < 0.1) || ESC6[0]; radial(e.foot, E.r0, r1, Y); } }
       rail(r0, a0, a1, Y, true); radial(a0, r0, r1, Y); radial(a1, r0, r1, Y);
       function outer(p, q) {   // the outside rail, with gaps where the bridges join on level 1
-        if (l !== 1) { rail(r1, p, q, Y, false); return; }
-        const gaps = [[285, 313], [227, 255]].filter(g => g[0] < q && g[1] > p); let b = p; for (const g of gaps.concat([[q, q]])) { if (g[0] - b > 1) rail(r1, b, g[0], Y, false); b = Math.max(b, g[1]); }
+        const gaps = [[169.7, 190.3]].concat(l === 1 ? [[230.7, 251], [289, 309.3]] : [], [[349.7, 370.3]]).filter(g => g[0] < q && g[1] > p); let b = p; for (const g of gaps.concat([[q, q]])) { if (g[0] - b > 1) rail(r1, b, g[0], Y, false); b = Math.max(b, g[1]); }
       }
     }
     for (const r of [26.6, 29.4]) { const n = Math.round(r * 6.28 / 4.6); for (let k = 0; k < n; k++) { const p = at6((k + 0.5) / n * Math.PI * 2, r, Y - TH - 0.02); if (ring6In(l, p.x, p.z)) inst('dl6b', () => new THREE.CylinderGeometry(0.17, 0.17, 0.03, 16), light, M4(p.x, p.y, p.z), { noShadow: true }); } }
@@ -78,10 +79,12 @@ function balconies6() {
   for (const [a0, a1] of LEVEL6[1]) { const g = arcGeo6(RING6.r0 - 0.06, UP5 - TH + 0.06, RING6.r0 - 0.06, UP5 + 0.06, a0, a1, false), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) / 42); G.add(new THREE.Mesh(g, new THREE.MeshBasicMaterial({ map: tw, toneMapped: false, side: THREE.DoubleSide }))); }
   // the bridges to the old upstairs
   for (const b of BRIDGE6) { const w = b.x1 - b.x0, d = b.z1 - b.z0, x = (b.x0 + b.x1) / 2, z = (b.z0 + b.z1) / 2; const s = new THREE.Mesh(new THREE.BoxGeometry(w, TH, d), iv); s.position.set(x, UP5 - TH / 2 - 0.012, z); G.add(s); const t = new THREE.Mesh(new THREE.PlaneGeometry(w, d), surfMat5(areaTex6('wine'), w, d, 5, { roughness: 0.95 })); t.rotation.x = -Math.PI / 2; t.position.set(x, UP5 + 0.002, z); G.add(t); }
-  const sr = (x0, z0, x1, z1) => { const len = Math.hypot(x1 - x0, z1 - z0), ax = Math.abs(x1 - x0) > Math.abs(z1 - z0), x = (x0 + x1) / 2, z = (z0 + z1) / 2; for (const [y, h, w, m, grp] of [[UP5 - 0.19, 0.62, 0.16, iv, G], [UP5 + 0.12, 0.08, 0.2, gold, G], [UP5 + 1.12, 0.09, 0.09, gold, G], [UP5 + 0.6, 0.98, 0.03, glass, GL]]) { const o = new THREE.Mesh(new THREE.BoxGeometry(ax ? len : w, h, ax ? w : len), m); o.position.set(x, y, z); grp.add(o); } };
+  for (let l = 1; l < LV6; l++) for (const b of TERR6) { const w = b.x1 - b.x0, d = b.z1 - b.z0, x = (b.x0 + b.x1) / 2, z = (b.z0 + b.z1) / 2, Y = UP5 * l; const s = new THREE.Mesh(new THREE.BoxGeometry(w, TH, d), iv); s.position.set(x, Y - TH / 2 - 0.008, z); G.add(s); const t = new THREE.Mesh(new THREE.PlaneGeometry(w, d), surfMat5(areaTex6(carpets[l]), w, d, 5, { roughness: 0.95 })); t.rotation.x = -Math.PI / 2; t.position.set(x, Y + 0.002, z); G.add(t); }
+  const sr = (x0, z0, x1, z1, l) => { const Y = UP5 * (l || 1), len = Math.hypot(x1 - x0, z1 - z0), ax = Math.abs(x1 - x0) > Math.abs(z1 - z0), x = (x0 + x1) / 2, z = (z0 + z1) / 2; for (const [y, h, w, m, grp] of [[Y - 0.19, 0.62, 0.16, iv, G], [Y + 0.12, 0.08, 0.2, gold, G], [Y + 1.12, 0.09, 0.09, gold, G], [Y + 0.6, 0.98, 0.03, glass, GL]]) { const o = new THREE.Mesh(new THREE.BoxGeometry(ax ? len : w, h, ax ? w : len), m); o.position.set(x, y, z); grp.add(o); } };
   const ex = zz => Math.sqrt(RING6.r1 ** 2 - (zz - R6.z) ** 2);
-  for (const s of [-1, 1]) { sr(s * ex(27.6), 27.6, s * (s > 0 ? 34 : 38), 27.6); sr(s * ex(23.6), 23.6, s * 34, 23.6); }
-  sr(-38, 1.9, -38, 27.6); sr(-34, 1.9, -34, 23.6);
+  for (const s of [-1, 1]) { sr(s * ex(30), 30, s * (s > 0 ? 36 : 38), 30); sr(s * 11, 23.6, s * 34, 23.6); sr(s * 11, 23.6, s * 11, 24.4); }
+  sr(-38, 1.9, -38, 30); sr(36, 28, 36, 30); sr(-34, 1.9, -34, 23.6);
+  for (let l = 1; l < LV6; l++) for (const q of [-1, 1]) { sr(q * 38, 50, q * 38, 62, l); for (const z of [50, 62]) sr(q * ex(z), z, q * 38, z, l); }
   mergeStatic(G); mergeStatic(GL);
 }
 // ---------- the spiral escalators: moving steps on a curve, glass sides and a black handrail ----------
