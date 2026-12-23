@@ -1000,18 +1000,8 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     const list = lobbyList(t, full);
     if (list.length || lobbyWas) io.to('lobby').volatile.emit('lobby.peers', list); lobbyWas = list.length > 0;
   }, 100).unref();
-  const DEV_NOTICE_UNTIL = Date.parse('2027-01-05T06:00:00Z');
-  const DEV_NOTICE = { id: 'n20261219dev', session: true, big: true, img: '/img/blastoff.jpg', kick: 'Update 5.44', title: 'FELT is being heavily developed',
-    text: 'Big things are coming to FELT over the next few weeks. The game stays free to play the whole time, so jump in and play.',
-    fixed: ['Everyone’s chips are now half of what they were before the break-in on the moderator account, to rebalance the economy. Your place on the leaderboard stays the same.', 'Everyone was signed out once for safety. Sign back in with your name and code.'],
-    next: ['New games and bigger updates are on the way', 'Tap Feedback any time to send an idea'] };
-  const noticeNow = () => process.env.NOTICE === 'off' ? null : (!process.env.NOTICE && Date.now() < DEV_NOTICE_UNTIL ? DEV_NOTICE : NOTICE);
-  const NOTICE = process.env.NOTICE === 'off' ? null : process.env.NOTICE ? { id: 'env' + process.env.NOTICE.length, text: process.env.NOTICE } : {
-    id: 'n20261217v523', big: true, img: '/img/blastoff.jpg', kick: 'Update 5.23', title: 'Blast Off is here, and the slots got themes',
-    text: 'A real rocket now stands on its launch pad by the front doors. Everyone bets on the same launch, the multiplier climbs as it flies, and you cash out before it blows up. Sometimes it blows up right on the pad.',
-    fixed: ['Blast Off: sit at one of the five screens around the pad and the camera follows the rocket up through the sky window. Bet before launch, cash out any time. Menu → Go to → Blast Off.', 'Themed slot machines: Vegas Classic (real cherries, bells and BARs), Galaxy, Rainbow Riches, Lucky Sevens, Neon Nights and Ocean Treasure, each with its own reels, marquee, names and win sounds. Same fair payouts as before.', 'The MEGAPOT video slots moved to the wall next to the launch pad.'],
-    next: ['Your ideas keep landing: tap Feedback any time to send one']
-  };
+  const NOTICE = process.env.NOTICE === 'off' ? null : process.env.NOTICE ? { id: 'env' + process.env.NOTICE.length, text: process.env.NOTICE } : { id: 'n60', text: 'FELT 6.0 is here: a whole new casino. Tap Feedback any time to send an idea.' };
+  const noticeNow = () => NOTICE;
   let lastJack = 0;
   const WINS = [];
   function bigWin(j) { WINS.unshift({ name: j.name, game: j.game, what: j.what || '', win: j.win, t: Date.now() }); WINS.length = Math.min(WINS.length, 8); io.emit('felt.wins', WINS); }

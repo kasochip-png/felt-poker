@@ -1336,8 +1336,9 @@ function whatsNewHTML(){
 /* ---------- update log ("update book") ---------- */
 // 5.0 lands with the Grand Update at midnight CT (06:00 UTC, Monday Dec 14); before that the log still shows 4.11
 var CZ_V5 = Date.now() >= Date.parse('2026-12-14T06:00:00Z') || /[?&]v5=1/.test(location.search);
-var CZ_VER = CZ_V5 ? '5.44' : '4.11';
+var CZ_VER = CZ_V5 ? '6.0' : '4.11';
 var CZ_UPDATES = [
+  ['6.0','January 2027','The biggest update yet',['A brand new casino: a round hall under a glass dome, four levels of balconies looking down on Blast Off, rivers, fountains and statues.','No more menu games. Every game is a real thing on the floor you play with real chips: horse racing, darts, axe throwing, archery, Plinko, keno, pull tabs, the stock exchange and the sportsbook.','The Chip Bank vault opens when you walk up. Drop chips on the counter to save them and earn interest every day.','FELT Speedway: race karts against friends or bots.','Make It Rain: load the gold cannon and rain your chips over the whole casino.','The Card Room: Silver, Gold and Black metal cards, engraved with your name.','The Auction House: bid on treasures that float over your head. Get topped and your chips come right back.','A new map with real overhead pictures of every level. Tap anywhere to go there.','Craps has the full table now: buy and lay bets, Yo, Horn and C & E.']],
   ['5.47','Dec 20, 2026','Change your name or PIN',['You can now change your player name or your PIN yourself: Menu → Change name or PIN. Both need your current PIN.','Your chips, rank, friends and everything else stay with you when you rename. You can change your name once a day.','A new PIN signs you out on every other device, so only you can get back in.']],
   ['5.46','Dec 20, 2026','Blast Off: watch the whole flight',['The rocket now climbs slower and stays on screen for the whole flight, so you can watch it all the way up.','A big live multiplier floats right next to the rocket, with the countdown before launch and BOOM when it blows.','When you sit at a Blast Off screen, the camera rises with the rocket and keeps it framed.']],
   ['5.45','Dec 19, 2026','A brighter Blast Off launch pad',['The Blast Off pad has a bright polished launch floor with glowing rings and spotlights on the rocket, instead of the dark rug.','The red tower next to the rocket is gone, so nothing blocks your view of the launch from the seats.']],
@@ -1419,7 +1420,7 @@ var CZ_UPDATES = [
 ];
 function czUpdatesHTML(){
   var h = '<div class="czkick">Update log</div><h3>What’s new in FELT</h3><div class="czup">';
-  CZ_UPDATES.filter(function(u){ return CZ_V5 || u[0]!=='5.0'; }).forEach(function(u, i){
+  CZ_UPDATES.filter(function(u, i){ return window.FELT_DEMO ? !i : (CZ_V5 || u[0]!=='5.0'); }).forEach(function(u, i){
     h += '<section class="czupv'+(i?'':' cur')+'"><div class="czuph"><b>v'+u[0]+' · '+esc(u[2])+'</b><small>'+esc(u[1])+'</small></div><ul>';
     u[3].forEach(function(x){ h += '<li>'+esc(x)+'</li>'; });
     h += '</ul></section>';
@@ -1430,14 +1431,14 @@ function czUpdNew(){ try{ return localStorage.getItem('felt.seenVer')!==CZ_VER; 
 function czUpdSeen(){ try{ localStorage.setItem('felt.seenVer', CZ_VER); }catch(e){} }
 
 /* ---------- the Grand Update splash (shown once per player when 5.0 lands) ---------- */
-var GRAND = { ver:'5.0', title:'The Grand Update', date:'Monday, Dec 14',
+var GRAND = { ver:'6.0', title:'The Biggest Update Yet', date:'January 2027',
   items: [
-    ['lock','Accounts, rebuilt','A brand new sign-in, saved for good. This device remembers you, and your name plus 4-digit code works anywhere.'],
-    ['building','A whole new casino','A resort-style floor: a walkway around the main pit, a walled poker room, slot pods, a bar, a lounge and a conservatory.'],
-    ['trophy','The FELT Pass','Play to earn XP and unlock 50 tiers of chips, looks, free wheel spins and lucky boxes, with daily missions and double XP weekends. Win big, spin free.'],
-    ['gift','Nine holiday presents','Walk up to the tree and pick a present. One a day, starting today.'],
-    ['users','Tables come alive','Sit down and other players drift over and join you over the next few minutes. Darts and the bar are free.'],
-    ['chip','A fresh start','Everyone starts again at 10,000 chips. The leaderboard in the lounge is wide open.']
+    ['building','A brand new casino','A round hall under a glass dome, with four levels of balconies, rivers, fountains and statues.'],
+    ['chip','Real tables, real chips','No more menu games. Every game is a real 3D thing on the floor that you play with your chips.'],
+    ['trophy','The Auction House','Bid on treasures that float over your head. If someone tops you, your chips come right back.'],
+    ['crown','The Card Room','Silver, Gold and Black metal cards, engraved with your name and shown beside it.'],
+    ['gift','Make It Rain','Load the gold cannon and rain your chips over the whole casino, with your name in lights.'],
+    ['users','A map you can tap','Real overhead pictures of every level. Tap any spot and you are there.']
   ] };
 function czGrandDue(){ if(window.FELT_DEMO) return false; if(/[?&]grand=1/.test(location.search)) return true; if(navigator.webdriver) return false; if(String(CZ_VER).split('.')[0] < '5' && Date.now() < Date.parse('2026-12-14T06:00:00Z')) return false; try{ return localStorage.getItem('felt.grand')!==GRAND.ver; }catch(e){ return false; } }
 function czGrand(){

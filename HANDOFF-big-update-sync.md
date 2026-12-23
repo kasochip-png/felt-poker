@@ -1,11 +1,15 @@
-## LATEST (Dec 23, 1:35 AM ET)
+## LATEST (Dec 23, 2:10 AM ET)
 - 3D now: darts/axe/archery (src/throw6.js), pull tabs (src/ticket6.js, a ticket you peel), horse racing (src/race6.js: trackside counter, new horses, race cameras, race desk by the lounge window). Server rules and odds unchanged.
 - Upright phones: `fvUp`/`applyInset` in casino.js fit the whole table above the panel. Only roulette and craps still ask to turn the phone.
 - Test any game on the demo or local copy: `node e2e/demo-play.js URL OUT race,pulltab,darts,...`. Run at most 2 browsers at once.
 - Also 3D now (Dec 23, 1:35 AM): Chip Bank (src/bank6.js, the vault opens), FELT Exchange (src/exchange6.js: price towers, 3D candles, chips on the plate buy, chips off sell), Sportsbook (src/sports6.js: three model stadiums play the server's games; one counter for League and real games; real-game chips wait for PLACE BET), craps Yo/Horn/C&E/Buy/Lay printed on the felt. All played on the live demo. High Limit poker and blackjack played on the local copy.
 - A brand new market starts with four hours of prices (exWarm in server/markets.js) so charts are never empty; saved markets are untouched.
 - New map (src/map6.js + czGoMenu): each level is photographed from above by the game itself, names come from the real tables, tap a name or any floor spot to go there.
-- Left: slots in the old arcade space; economy check; chip sinks; update note; small unreachable pocket upstairs near (-46.5, -23), harmless.
+- Chip sinks, all real pieces: Make It Rain (src/rain6.js, `comp.rain`), Card Room (src/card6.js, `comp.card`), Auction House (server/auction.js + src/auction6.js, `comp.auc`). Chips are gone for good, nothing touches the odds. Test: `node e2e/sinks.js` (needs socket.io-client on NODE_PATH) and `demo-play.js URL OUT rain`, `card`, `auction` one at a time (each spends the demo's 100K).
+- Economy: 26 bots, 55K calls, no chips made or lost; restart.js: nobody lost chips. The fleet's "wager race never finished {quit: host}" is test noise (the quitter leaves the room it listens to).
+- 6.0 update note, splash (GRAND) and quiet notice are written; the date says January 2027. The demo shows only the newest note.
+- To add a piece like these: a file in src/, a line in build.sh, `G6_AT` + `PIECE6` (pieces6.js), `cpDef`/open/close hooks (casino5.js ~2498-2581), `NG_TITLE`, and the `ngOpen`/`ng3Sync`/html map in games-ui.js, `CZ_NAMES`-style go-to list in casino-ui.js.
+- Left: Kason's loved list (penthouse, bingo hall, coin pusher, supercars, gold statue, screen takeover, party, pets, name a table, big spin show, slot tournaments, darts duels, full-size arcade classics); harmless pocket upstairs near (-46.5, -23).
 
 # LATEST (Dec 22, 11:25 PM ET). Work branch: `claude/project-thread-po69zs`
 

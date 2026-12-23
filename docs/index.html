@@ -1146,7 +1146,7 @@ button.crx:active:not(:disabled){transform:scale(.97)}
 .grand-bg::before{content:'';position:absolute;inset:-20%;background:repeating-conic-gradient(from 0deg at 50% 32%,#e9c98a14 0 5deg,transparent 5deg 15deg);animation:spinr 60s linear infinite}
 .grand-in{position:relative;max-width:980px;padding:40px 28px;text-align:center}
 .grand-kick{font:800 13px Inter,sans-serif;letter-spacing:5px;color:#7fe0d6;text-transform:uppercase;animation:gpop .6s both}
-.grand h1{font:700 clamp(40px,7vw,84px)/1.02 Cinzel,Georgia,serif;margin:10px 0 26px;background:linear-gradient(180deg,#fff6d8,#e9c98a 55%,#b8893f);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 10px 40px #e9c98a33;animation:gpop .8s .1s both}
+.grand h1{padding-bottom:.14em;font:700 clamp(40px,7vw,84px)/1.02 Cinzel,Georgia,serif;margin:10px 0 26px;background:linear-gradient(180deg,#fff6d8,#e9c98a 55%,#b8893f);-webkit-background-clip:text;background-clip:text;color:transparent;text-shadow:0 10px 40px #e9c98a33;animation:gpop .8s .1s both}
 .grand-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;text-align:left;margin-bottom:24px}
 .grand-card{display:grid;gap:6px;padding:16px 18px;border-radius:16px;background:linear-gradient(180deg,#171d2a,#10141d);border:1px solid #e9c98a33;box-shadow:0 14px 34px #0008;animation:gpop .6s var(--d) both}
 .grand-card b{font-size:16px;color:#ffe2a0}.grand-card small{font-size:13px;color:#c9c3b4;line-height:1.4}
@@ -2151,7 +2151,7 @@ details.lx-refd[open] summary{margin-bottom:8px}
 /* grand splash */
 .grand-bg{background:radial-gradient(ellipse at 50% 20%,#2a2116 0,#0d0a07 62%,#050403 100%)!important}
 .grand-kick{color:var(--lx-gold)!important;font-weight:600!important;letter-spacing:.42em!important}
-.grand h1{font-family:var(--lx-serif)!important;font-weight:600!important;letter-spacing:.01em}
+.grand h1{padding-bottom:.14em;font-family:var(--lx-serif)!important;font-weight:600!important;letter-spacing:.01em}
 .grand-card{background:var(--lx-panel)!important;border:1px solid var(--lx-line)!important;border-radius:14px!important}
 .grand-card b{color:var(--lx-ink)!important;font-weight:600}
 .grand-card small{color:var(--lx-dim)!important}
@@ -2513,7 +2513,7 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
 <link rel="modulepreload" href="./vendor/addons/shaders/CopyShader.js">
 <link rel="modulepreload" href="./vendor/addons/shaders/LuminosityHighPassShader.js">
 <link rel="modulepreload" href="./vendor/addons/shaders/OutputShader.js">
-<script>window.FELT_DEMO = true;</script><script src="./demo-server.js?v=1103e61dc2"></script>
+<script>window.FELT_DEMO = true;</script><script src="./demo-server.js?v=e48a8eb105"></script>
 <script>
 /* =====================================================================================================
    Themed slot machines (5.22). Every bank of 3-reel slots has a theme: its own reel art, symbol names,
@@ -10644,8 +10644,9 @@ function whatsNewHTML(){
 /* ---------- update log ("update book") ---------- */
 // 5.0 lands with the Grand Update at midnight CT (06:00 UTC, Monday Dec 14); before that the log still shows 4.11
 var CZ_V5 = Date.now() >= Date.parse('2026-12-14T06:00:00Z') || /[?&]v5=1/.test(location.search);
-var CZ_VER = CZ_V5 ? '5.44' : '4.11';
+var CZ_VER = CZ_V5 ? '6.0' : '4.11';
 var CZ_UPDATES = [
+  ['6.0','January 2027','The biggest update yet',['A brand new casino: a round hall under a glass dome, four levels of balconies looking down on Blast Off, rivers, fountains and statues.','No more menu games. Every game is a real thing on the floor you play with real chips: horse racing, darts, axe throwing, archery, Plinko, keno, pull tabs, the stock exchange and the sportsbook.','The Chip Bank vault opens when you walk up. Drop chips on the counter to save them and earn interest every day.','FELT Speedway: race karts against friends or bots.','Make It Rain: load the gold cannon and rain your chips over the whole casino.','The Card Room: Silver, Gold and Black metal cards, engraved with your name.','The Auction House: bid on treasures that float over your head. Get topped and your chips come right back.','A new map with real overhead pictures of every level. Tap anywhere to go there.','Craps has the full table now: buy and lay bets, Yo, Horn and C & E.']],
   ['5.47','Dec 20, 2026','Change your name or PIN',['You can now change your player name or your PIN yourself: Menu → Change name or PIN. Both need your current PIN.','Your chips, rank, friends and everything else stay with you when you rename. You can change your name once a day.','A new PIN signs you out on every other device, so only you can get back in.']],
   ['5.46','Dec 20, 2026','Blast Off: watch the whole flight',['The rocket now climbs slower and stays on screen for the whole flight, so you can watch it all the way up.','A big live multiplier floats right next to the rocket, with the countdown before launch and BOOM when it blows.','When you sit at a Blast Off screen, the camera rises with the rocket and keeps it framed.']],
   ['5.45','Dec 19, 2026','A brighter Blast Off launch pad',['The Blast Off pad has a bright polished launch floor with glowing rings and spotlights on the rocket, instead of the dark rug.','The red tower next to the rocket is gone, so nothing blocks your view of the launch from the seats.']],
@@ -10727,7 +10728,7 @@ var CZ_UPDATES = [
 ];
 function czUpdatesHTML(){
   var h = '<div class="czkick">Update log</div><h3>What’s new in FELT</h3><div class="czup">';
-  CZ_UPDATES.filter(function(u){ return CZ_V5 || u[0]!=='5.0'; }).forEach(function(u, i){
+  CZ_UPDATES.filter(function(u, i){ return window.FELT_DEMO ? !i : (CZ_V5 || u[0]!=='5.0'); }).forEach(function(u, i){
     h += '<section class="czupv'+(i?'':' cur')+'"><div class="czuph"><b>v'+u[0]+' · '+esc(u[2])+'</b><small>'+esc(u[1])+'</small></div><ul>';
     u[3].forEach(function(x){ h += '<li>'+esc(x)+'</li>'; });
     h += '</ul></section>';
@@ -10738,14 +10739,14 @@ function czUpdNew(){ try{ return localStorage.getItem('felt.seenVer')!==CZ_VER; 
 function czUpdSeen(){ try{ localStorage.setItem('felt.seenVer', CZ_VER); }catch(e){} }
 
 /* ---------- the Grand Update splash (shown once per player when 5.0 lands) ---------- */
-var GRAND = { ver:'5.0', title:'The Grand Update', date:'Monday, Dec 14',
+var GRAND = { ver:'6.0', title:'The Biggest Update Yet', date:'January 2027',
   items: [
-    ['lock','Accounts, rebuilt','A brand new sign-in, saved for good. This device remembers you, and your name plus 4-digit code works anywhere.'],
-    ['building','A whole new casino','A resort-style floor: a walkway around the main pit, a walled poker room, slot pods, a bar, a lounge and a conservatory.'],
-    ['trophy','The FELT Pass','Play to earn XP and unlock 50 tiers of chips, looks, free wheel spins and lucky boxes, with daily missions and double XP weekends. Win big, spin free.'],
-    ['gift','Nine holiday presents','Walk up to the tree and pick a present. One a day, starting today.'],
-    ['users','Tables come alive','Sit down and other players drift over and join you over the next few minutes. Darts and the bar are free.'],
-    ['chip','A fresh start','Everyone starts again at 10,000 chips. The leaderboard in the lounge is wide open.']
+    ['building','A brand new casino','A round hall under a glass dome, with four levels of balconies, rivers, fountains and statues.'],
+    ['chip','Real tables, real chips','No more menu games. Every game is a real 3D thing on the floor that you play with your chips.'],
+    ['trophy','The Auction House','Bid on treasures that float over your head. If someone tops you, your chips come right back.'],
+    ['crown','The Card Room','Silver, Gold and Black metal cards, engraved with your name and shown beside it.'],
+    ['gift','Make It Rain','Load the gold cannon and rain your chips over the whole casino, with your name in lights.'],
+    ['users','A map you can tap','Real overhead pictures of every level. Tap any spot and you are there.']
   ] };
 function czGrandDue(){ if(window.FELT_DEMO) return false; if(/[?&]grand=1/.test(location.search)) return true; if(navigator.webdriver) return false; if(String(CZ_VER).split('.')[0] < '5' && Date.now() < Date.parse('2026-12-14T06:00:00Z')) return false; try{ return localStorage.getItem('felt.grand')!==GRAND.ver; }catch(e){ return false; } }
 function czGrand(){

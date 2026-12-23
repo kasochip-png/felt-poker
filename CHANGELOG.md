@@ -2,6 +2,14 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v6.0 · The biggest update yet (January 2027, ships when Kason says go)
+- New floor: round hall, glass dome, four levels, water, statues (levels6.js, rotunda6.js, pieces6.js). Every game is a real 3D piece with real chips; nothing plays in a menu. New horses, darts, axe, archery, pull tabs, bank vault, exchange, sportsbook stadiums, craps extra bets.
+- Map: overhead pictures rendered from the real floor (map6.js).
+- Chip sinks: Make It Rain (rain6.js, comp.rain), The Card Room (card6.js, comp.card: 75K / 2.5M / 100M), Auction House (server/auction.js, auction6.js, comp.auc: eight treasures, bids held and refunded, survives restarts, opening price +20% per copy sold up to 10x).
+- Player positions no longer clamp at the old floor size, so others see you in the right place on every level.
+- Santa flights stop Dec 26. The Dec 19 "chips halved" notice is gone.
+- Tests: npm test, node e2e/demo-play.js URL OUT list, node e2e/sinks.js, node e2e/fleet/fleet.js, node e2e/fleet/restart.js.
+
 ## v5.47 · Change your name or PIN (Dec 20, 2026)
 - Kason: players can switch their names and PINs. Menu → Change name or PIN (casino). Server `comp.account` {act:'name'|'pin', cur, name|pin}; both need the current code; 5 wrong tries per account locks changes for 15 minutes.
 - Names: same rules as sign-up, plus names that pass for the owner or staff are refused (names.js reservedName: kason, admin, moderator, owner, staff, official, system, mod). Once a day (stats.renamedAt), old names kept in stats.oldNames, modlog 'rename'. The account id never changes, so chips, bans, leaderboards, gifts and records stay with the account. Invite code is the player name, so it changes too.

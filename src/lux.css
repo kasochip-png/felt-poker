@@ -213,7 +213,7 @@ details.lx-refd[open] summary{margin-bottom:8px}
 /* grand splash */
 .grand-bg{background:radial-gradient(ellipse at 50% 20%,#2a2116 0,#0d0a07 62%,#050403 100%)!important}
 .grand-kick{color:var(--lx-gold)!important;font-weight:600!important;letter-spacing:.42em!important}
-.grand h1{font-family:var(--lx-serif)!important;font-weight:600!important;letter-spacing:.01em}
+.grand h1{padding-bottom:.14em;font-family:var(--lx-serif)!important;font-weight:600!important;letter-spacing:.01em}
 .grand-card{background:var(--lx-panel)!important;border:1px solid var(--lx-line)!important;border-radius:14px!important}
 .grand-card b{color:var(--lx-ink)!important;font-weight:600}
 .grand-card small{color:var(--lx-dim)!important}
