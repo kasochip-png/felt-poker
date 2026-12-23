@@ -868,7 +868,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     const comeback = comebackOf(st, broke);
     const titles = SHOP.titlesOf(st), title = titles.indexOf(st.title) >= 0 ? st.title : null;
     const CH = challengesOf(st);
-    return { rank: RANK.get(pid) || 0, challenges: { ids: SHOP.challengesFor(CH.day).map(c => c.id), prog: CH.prog, done: CH.done, sweep: !!CH.sweep, bonus: SHOP.CH_SWEEP, resetIn: (dayNo() + 1) * 86400e3 + 6 * 3600e3 - Date.now() }, admin: isAdmin(p) || undefined, comeback, pass, ammo: SHOP.ammoOf(st), pranksOff: !!st.noPranks, titles, title, outfits: st.outfits || [], earned: st.earned || [], boxN: st.boxN || 0, stat: { hands: st.hands || 0, pranks: st.pranks || 0, spent: st.spent || 0, refCount: st.refCount || 0, streak: st.streak || 0 }, snap, wins: WINS, treasure: treasureOf(st, Date.now()), gifts: giftsOf(st, Date.now()), player: p, onTables, superIn: 5 - ((st.wheelSpins || 0) % 5), nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
+    return { rank: RANK.get(pid) || 0, card: st.card || 0, challenges: { ids: SHOP.challengesFor(CH.day).map(c => c.id), prog: CH.prog, done: CH.done, sweep: !!CH.sweep, bonus: SHOP.CH_SWEEP, resetIn: (dayNo() + 1) * 86400e3 + 6 * 3600e3 - Date.now() }, admin: isAdmin(p) || undefined, comeback, pass, ammo: SHOP.ammoOf(st), pranksOff: !!st.noPranks, titles, title, outfits: st.outfits || [], earned: st.earned || [], boxN: st.boxN || 0, stat: { hands: st.hands || 0, pranks: st.pranks || 0, spent: st.spent || 0, refCount: st.refCount || 0, streak: st.streak || 0 }, snap, wins: WINS, treasure: treasureOf(st, Date.now()), gifts: giftsOf(st, Date.now()), player: p, onTables, superIn: 5 - ((st.wheelSpins || 0) % 5), nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
   }
 
   // ---------- the shared lobby: everyone signed in sees everyone else walking the casino floor ----------
@@ -887,7 +887,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     const list = [];
     for (const [pid, e] of LOBBY) {
       if (t - e.t > 15000) { LOBBY.delete(pid); continue; }
-      const look = looks.get(pid) || e.look, lk = JSON.stringify(look || null), rk = RANK.get(pid) || 0, o = { id: e.id, name: e.name, title: e.title || null, rk: rk <= 10 ? rk : 0, mod: modPids.has(pid) || undefined, x: e.x, y: e.y, z: e.z, yaw: e.yaw, sit: e.sit, t: e.t, n: t };
+      const look = looks.get(pid) || e.look, lk = JSON.stringify(look || null), rk = RANK.get(pid) || 0, o = { id: e.id, name: e.name, title: e.title || null, card: e.card || undefined, rk: rk <= 10 ? rk : 0, mod: modPids.has(pid) || undefined, x: e.x, y: e.y, z: e.z, yaw: e.yaw, sit: e.sit, t: e.t, n: t };
       if (full || e.lk !== lk) { o.look = look; if (!full) e.lk = lk; }
       list.push(o);
     }
@@ -926,6 +926,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   const MARKETS = require('./markets.js')({ io, store, withP, addXP, jackpot });
   // FELT Speedway: go-kart races, wagers between friends, bot races and lap records (server/karts.js)
   const KARTS = require('./karts.js')({ io, store, withP, sameDevice, addXP, onlineP, lookOf: pid => looks.get(pid) || null, jackpot, ready });
+  const CARD_PRICE = [75000, 2500000, 100000000], cardSeen = new Map();   // Silver, Gold, Black (same list as src/card6.js)
   const RAIN = { MIN: 10000, until: 0, top: null };   // the money cannon
   let luckyWas = luckyAt(Date.now()).on;
   setInterval(() => { const lk = luckyAt(Date.now()); if (lk.on !== luckyWas) { luckyWas = lk.on; io.emit('felt.lucky', Object.assign({ change: true }, lk)); } }, 5000).unref();
@@ -1066,6 +1067,14 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
         await store.stat(pid, { owned: owned2, look, spent: (st.spent || 0) + price });
         cb && cb(await meOf(pid));
       } finally { shopBusy.delete(pid); }
+    }));
+    // The Card Room (src/card6.js): Silver, Gold and Black cards. For show only: a badge by your name, and Black is announced at the door.
+    socket.on('comp.card', wrapP(async (m, cb) => {
+      const tier = Math.floor(+m.tier || 0), price = CARD_PRICE[tier - 1], pid = socket.pid; if (!price) return fail(cb, 'Pick a card.');
+      const p = await store.get(pid), st = (p && p.stats) || {}; if ((st.card || 0) >= tier) return fail(cb, 'You already carry that card.');
+      const bank = await store.add(pid, -price); if (bank == null) return fail(cb, 'Not enough chips in your bank.');
+      await store.stat(pid, { card: tier, spent: (st.spent || 0) + price }); const e = LOBBY.get(pid); if (e) e.card = tier;
+      io.emit('felt.card', { name: p.name, card: tier }); cb && cb({ bank, card: tier });
     }));
     // Make It Rain: the money cannon on the floor (src/rain6.js). The chips are spent for good; everyone sees the rain and your name.
     socket.on('comp.rain', wrapP(async (m, cb) => {
@@ -1393,10 +1402,10 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       let e = LOBBY.get(socket.pid);
       if (!e || e.id !== socket.pid) {
         const p = await store.get(socket.pid); if (!p) return;
-        e = { id: p.id, name: p.name, look: looks.get(p.id) || SHOP.cleanLook((p.stats || {}).look, (p.stats || {}).owned, p.id), noPranks: !!(p.stats || {}).noPranks, title: ((SHOP.TITLES.find(x => x.id === (p.stats || {}).title && SHOP.titlesOf(p.stats).indexOf(x.id) >= 0)) || {}).name || null };
-        socket.join('lobby');
+        e = { id: p.id, name: p.name, look: looks.get(p.id) || SHOP.cleanLook((p.stats || {}).look, (p.stats || {}).owned, p.id), noPranks: !!(p.stats || {}).noPranks, card: (p.stats || {}).card || 0, title: ((SHOP.TITLES.find(x => x.id === (p.stats || {}).title && SHOP.titlesOf(p.stats).indexOf(x.id) >= 0)) || {}).name || null };
+        socket.join('lobby'); if (e.card === 3 && t - (cardSeen.get(p.id) || 0) > 30 * 60e3) { cardSeen.set(p.id, t); io.emit('felt.card', { name: p.name, card: 3, arrive: true }); }
       }
-      Object.assign(e, { x: +num(m.x, -80, 80).toFixed(2), y: +num(m.y, 0, 12).toFixed(2), z: +num(m.z, -80, 80).toFixed(2), yaw: +num(m.yaw, -1e3, 1e3).toFixed(3), sit: m.sit ? String(m.sit).slice(0, 20) : null, t, sid: socket.id });
+      Object.assign(e, { x: +num(m.x, -90, 90).toFixed(2), y: +num(m.y, 0, 40).toFixed(2), z: +num(m.z, -90, 170).toFixed(2), yaw: +num(m.yaw, -1e3, 1e3).toFixed(3), sit: m.sit ? String(m.sit).slice(0, 20) : null, t, sid: socket.id });
       LOBBY.set(socket.pid, e);
     }));
     // meeting people on the floor: wave, say something friendly, or hand over some chips
