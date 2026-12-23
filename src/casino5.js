@@ -2458,6 +2458,8 @@ function cpLayoutTex(key, col, title) {
     if (key === 'tcp') { arcText('DEALER QUALIFIES WITH QUEEN HIGH', 226, 17, 0.6); ring(258); arcText('PAIR PLUS: PAIR 1 \u00B7 FLUSH 4 \u00B7 STRAIGHT 6 \u00B7 TRIPS 30 \u00B7 STR FLUSH 40', 288, 13, 0.55); seats(a => { spot(a, 448, 'PAIR+', { s: 27, dia: true }); spot(a, 380, 'ANTE', { s: 27 }); spot(a, 318, 'PLAY', { s: 24, box: true }); }); }
     if (key === 'lir') { arcText('TENS OR BETTER 1 \u00B7 TWO PAIR 2 \u00B7 TRIPS 3 \u00B7 STRAIGHT 5 \u00B7 FLUSH 8', 226, 14, 0.6); ring(256); arcText('FULL HOUSE 11 \u00B7 QUADS 50 \u00B7 STRAIGHT FLUSH 200 \u00B7 ROYAL 1000', 284, 13, 0.55); seats(a => { spot(a, 450, '$', { s: 26 }); spot(a, 388, '2', { s: 24 }); spot(a, 328, '1', { s: 22 }); }); }
     if (key === 'uth') { arcText('DEALER OPENS WITH A PAIR OR BETTER', 226, 17, 0.6); ring(258); arcText('BLIND PAYS ON A STRAIGHT OR BETTER \u00B7 TRIPS PAYS ON TRIPS OR BETTER', 288, 13, 0.55); seats(a => { spot(a, 452, 'TRIPS', { s: 24 }); spot(a, 388, 'ANTE', { s: 23, off: -27 }); spot(a, 388, 'BLIND', { s: 23, off: 27 }); spot(a, 322, 'PLAY', { s: 22, box: true }); }); }
+    if (key === 'hilo') { arcText('HIGHER OR LOWER?  \u00B7  A MATCH COUNTS FOR BOTH  \u00B7  ACES HIGH', 226, 16, 0.6); ring(256); seats(a => spot(a, 440, 'BET', { s: 32 })); }
+    if (key === 'vpoker') { arcText('ROYAL 800 \u00B7 STRAIGHT FLUSH 50 \u00B7 QUADS 25 \u00B7 FULL HOUSE 9 \u00B7 FLUSH 6', 218, 14, 0.7); arcText('STRAIGHT 4 \u00B7 TRIPS 3 \u00B7 TWO PAIR 2 \u00B7 JACKS OR BETTER 1', 240, 14, 0.7); ring(262); seats(a => spot(a, 452, 'BET', { s: 32 })); }
     if (key === 'paigow') { arcText('HIGH HAND MUST OUTRANK LOW HAND', 226, 17, 0.6); ring(258); arcText('WIN BOTH HANDS TO WIN \u00B7 5% COMMISSION \u00B7 COPIES GO TO THE DEALER', 288, 13, 0.55);
       seats(a => { spot(a, 440, 'BET', { s: 30 }); spot(a, 360, 'HIGH', { s: 20, box: true, off: -24 }); spot(a, 360, 'LOW', { s: 14, box: true, off: 22 }); });
       g.strokeStyle = gold + '.7)'; g.lineWidth = 3; g.beginPath(); g.arc(cx, 70, 38, 0, 7); g.stroke(); g.fillStyle = gold + '.8)'; g.font = '700 16px Georgia'; g.textAlign = 'center'; g.fillText('\u2666  7 CARDS  \u2666', cx, 76); }
@@ -2536,7 +2538,7 @@ function cardPit5() {
 // over a 3.5 m half-disc, so 1 px = 3.5/1024 m; the centre seat's spots sit on the table's +z axis).
 const CP_PX = 3.5 / 1024;
 const CP_SPOTS = { war: [['bet', 0, 410, 36], ['raise', -82, 410, 30]], reddog: [['bet', 0, 430, 32], ['raise', 0, 345, 26]], tcp: [['ante', 0, 380, 27], ['pp', 0, 448, 27], ['play', 0, 318, 26]],
-  lir: [['bet', 0, 450, 26], ['b2', 0, 388, 24], ['b1', 0, 328, 22]], uth: [['ante', -27, 388, 23], ['blind', 27, 388, 23], ['trips', 0, 452, 24], ['play', 0, 322, 26]], paigow: [['bet', 0, 440, 30]] };
+  lir: [['bet', 0, 450, 26], ['b2', 0, 388, 24], ['b1', 0, 328, 22]], uth: [['ante', -27, 388, 23], ['blind', 27, 388, 23], ['trips', 0, 452, 24], ['play', 0, 322, 26]], paigow: [['bet', 0, 440, 30]], hilo: [['bet', 0, 440, 32]], vpoker: [['bet', 0, 452, 32]] };
 function cpTable(game) { return picks.find(p => p.userData && (p.userData.kind === 'cardgame' || p.userData.kind === 'ng') && p.userData.game === game && p.userData.P) || null; }
 function cpWorld(o, lx, ly, lz) { return new THREE.Vector3(lx, ly, lz).applyMatrix4(o.userData.P); }
 // Baccarat and Sic Bo (Dec 22): the same idea on the arcade tables. Cells come from each cloth's own canvas.
@@ -2546,6 +2548,7 @@ function bacCell(key, py0, py1, hw, cx) { cx = cx || 0; const cz = -0.9 + (py0 +
 // Sic Bo cloth: 1024 x 512 over a 3.3 x 1.5 m plane centred at z 0.1; the top of the canvas is the dealer's side.
 function sbCell(key, px, py, w, h) { const X = v => (v / 1024 - 0.5) * 3.3, Z = v => 0.1 + (v / 512 - 0.5) * 1.5; return { key, x0: X(px), x1: X(px + w), z0: Z(py), z1: Z(py + h), cx: X(px + w / 2), cz: Z(py + h / 2) }; }
 function cpDef(game) {
+  if (game === 'stacker' || game === 'toss') return { cells: [], y: 0.94, cap: 1, dealer: [0, 1, 0], cam: DEF6[game], acts: i => ({ x: (i % 2 ? -1 : 1) * 2.3, z: game === 'toss' ? 0.6 : 1.2, y: 1.0 }), home: { y: 1, at: () => ({ x: 0, z: 0 }) } };
   if (CP_SPOTS[game]) return {
     cells: CP_SPOTS[game].map(([key, px, r, s]) => { const cx = px * CP_PX, cz = r * CP_PX, h = Math.max(0.1, s * CP_PX * 1.15); return { key, x0: cx - h, x1: cx + h, z0: cz - h, z1: cz + h, cx, cz }; }),   // UTH's Ante sits left of the Blind as you face the dealer
     y: 1.052, cap: 7, dealer: [0, 1.05, -0.13], cam: [[0, 3.35, 3.3], [0, 0.95, 0.78]],
@@ -2568,14 +2571,12 @@ function cpDef(game) {
   if (CP_MACH[game]) {   // arcade cabinets and video poker: a chip tray slides out over the button deck, your chips either side of the BET box
     const S = CP_MACH[game], many = S.length > 1, side = [[-0.6, 1.02], [-0.36, 1.02], [0.36, 1.02], [0.6, 1.02], [-0.48, 0.74], [0.48, 0.74]];
     return { cells: S.map(([key], i) => { const cx = (i - (S.length - 1) / 2) * 0.46, w = many ? 0.2 : 0.21; return { key, x0: cx - w, x1: cx + w, z0: 0.6, z1: many ? 0.88 : 1.1, cx, cz: many ? 0.74 : 0.85 }; }),
-      y: 1.302, cap: many ? 2 : 4, dealer: [0, 1.36, 0.4], cam: [[0, 2.75, 2.5], [0, 1.52, 0.35]], screen: CP_SCREEN[game], tray: { w: 1.5, z0: 0.54, z1: 1.16, y: 1.3, spots: S }, acts: cpLedge(1.16, 1.3),
+      y: 1.302, cap: many ? 2 : 4, dealer: [0, 1.36, 0.4], cam: DEF6[game], tray: { w: 1.5, z0: 0.54, z1: 1.16, y: 1.3, spots: S }, acts: cpLedge(1.16, 1.3),
       home: { y: 1.302, at: (i, k) => many ? { x: (i - (k - 1) / 2) * 0.228, z: 1.03 } : { x: side[i % 6][0], z: side[i % 6][1] } } };
   }
   return null;
 }
-// each machine's glass, in the cabinet's own space (the arcade cabinets', the peg board's, and the slanted video poker head's)
-const CP_SCREEN = { hilo: { w: 1.22, h: 0.92, y: 1.86, z: 0.172 }, keno: { w: 1.22, h: 0.92, y: 1.86, z: 0.172 }, plinko: { w: 1.2, h: 1.12, y: 1.86, z: 0.24 }, vpoker: { w: 1.2, h: 0.74, y: 1.66, z: 0.045, rx: -0.35 } };
-const CP_MACH = { plinko: [['bet', 'BET']], hilo: [['bet', 'BET']], keno: [['bet', 'BET']], vpoker: [['bet', 'BET']],
+const CP_MACH = { plinko: [['bet', 'BET']], keno: [['bet', 'BET']],
   scratch: [['lucky', 'LUCKY SEVENS', '100', '#a8202a'], ['gold', 'GOLD RUSH', '1,000', '#b8862a'], ['diamond', 'DIAMOND', '10,000', '#2d5fb8']] };
 // the choices on a machine or a counter: a wood button ledge along the front of the chip tray
 function cpLedge(z1, y) { return (i, n) => ({ x: n > 2 ? (i - (n - 1) / 2) * 0.49 : n > 1 ? (i ? -0.36 : 0.36) : 0, z: z1 + 0.17, y: y - 0.02, w: n > 2 ? 0.46 : 0.6 }); }

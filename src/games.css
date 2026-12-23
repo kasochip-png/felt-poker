@@ -314,3 +314,5 @@
 .mkrodds>div>small{font:800 9px Inter;letter-spacing:.12em;color:var(--mute)}.mkrodds .mkodd{padding:4px 6px}.mkodd.off{opacity:.45;cursor:default}
 .mknol{font:600 12px Inter;color:var(--mute);text-align:center;padding:6px}
 @media (max-width:760px){.mkreal{grid-template-columns:1fr}}
+
+.sk3 .skcv{display:none}

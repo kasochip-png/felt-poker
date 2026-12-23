@@ -14,9 +14,9 @@ function skReport(g, score){ SK.msgG = g;
 function skHTML(g){
   if(SK.g !== g){ SK.g = g; SK.msg = ''; }
   var best = skBestOf(g);
-  var h = '<div class="skwrap"><canvas id="skCv" width="'+SK_W+'" height="'+SK_H+'" class="skcv'+(g==='toss'?' toss':'')+'"></canvas>';
+  var d3 = typeof NG3!=='undefined' && NG3.d3===g, h = '<div class="skwrap'+(d3?' sk3':'')+'"><canvas id="skCv" width="'+SK_W+'" height="'+SK_H+'" class="skcv'+(g==='toss'?' toss':'')+'"></canvas>';
   h += '<div class="skside"><div class="skstat"><small>BEST</small><b id="skBest">'+best+'</b></div><div class="skstat"><small>'+(g==='stacker'?'HEIGHT':'SCORE')+'</small><b id="skNow">'+(g==='stacker' ? (SK.st ? SK.st.n : 0) : (SK.tos ? SK.tos.score : 0))+'</b></div><div id="skMsg" class="skmsg">'+(SK.msg||'')+'</div>';
-  h += '<button class="btn gold" data-sk="start">'+(g==='stacker'?'Stack':'Shuffle')+'</button>';
+  h += '<div class="cbtns"><button class="btn gold" data-sk="start" data-ng="skstart">'+(g==='stacker'?'Stack':'Shuffle')+'</button></div>';
   h += '<p class="fine">'+(g==='stacker' ? 'Click, tap or press Space to drop the chip. Overhang gets cut off. Dead-on drops are PERFECT, and three in a row grow your chip back.' : 'Drag back from the chip and let go to slide it. Watch the drift arrow. 5 chips: inner ring 100, then 50, 25, 10. Off the end scores nothing.')+'</p>';
   h += '<p class="fine dim">Free to play. Your best score earns Pass XP.</p></div></div>';
   setTimeout(function(){ skLoop(g); }, 0);
@@ -132,8 +132,13 @@ document.addEventListener('pointerdown', function(e){
   if(NG.game==='stacker'){ e.preventDefault(); if(!SK.st || SK.st.over) return; stkDrop(); return; }
   if(NG.game==='toss'){ var T = SK.tos; if(!T || !T.cur || T.cur.moving) return; var p = tosPt(e, cv); if(Math.hypot(p.x - T.cur.x, p.y - T.cur.y) > 60) return; e.preventDefault(); T.cur.drag = p; try{ cv.setPointerCapture(e.pointerId); }catch(x){} }
 });
+// the real lane on the floor (src/pieces6.js): the same pull, in the lane's own points
+window.skGrab = function(p){ var T = SK.tos; if(!p || !T || !T.cur || T.cur.moving || Math.hypot(p.x - T.cur.x, p.y - T.cur.y) > 60) return false; T.cur.drag = {x:p.x, y:p.y}; return true; };
+window.skPull = function(p){ var T = SK.tos, c = T && T.cur; if(!p || !c || !c.drag) return; var dx = p.x - c.x, dy = p.y - c.y, d = Math.hypot(dx, dy), mx = 90; if(d > mx){ dx *= mx/d; dy *= mx/d; } c.drag = {x:c.x + dx, y:c.y + dy}; };
+window.skLet = function(){ skRelease(); };
+function skRelease(){ var T = SK.tos; if(!T || !T.cur || !T.cur.drag) return; var c = T.cur, dx = c.x - c.drag.x, dy = c.y - c.drag.y, d = Math.hypot(dx, dy); c.drag = null; if(d < 8) return; c.vx = dx * 7.2; c.vy = dy * 7.2; c.moving = true; sound('chips'); }
 document.addEventListener('pointermove', function(e){ var T = SK.tos; if(!T || !T.cur || !T.cur.drag || NG.game!=='toss') return; var cv = document.getElementById('skCv'); if(!cv) return; var p = tosPt(e, cv), c = T.cur, dx = p.x - c.x, dy = p.y - c.y, d = Math.hypot(dx, dy), mx = 90; if(d > mx){ dx *= mx/d; dy *= mx/d; } c.drag = {x:c.x + dx, y:c.y + dy}; });
-document.addEventListener('pointerup', function(e){ var T = SK.tos; if(!T || !T.cur || !T.cur.drag || NG.game!=='toss') return; var c = T.cur, dx = c.x - c.drag.x, dy = c.y - c.drag.y, d = Math.hypot(dx, dy); c.drag = null; if(d < 8) return; c.vx = dx * 7.2; c.vy = dy * 7.2; c.moving = true; sound('chips'); });
+document.addEventListener('pointerup', function(e){ if(e.target && e.target.id==='skCv' && NG.game==='toss') skRelease(); });
 document.addEventListener('keydown', function(e){ if(e.code==='Space' && CP.modal==='ng' && NG.game==='stacker' && SK.st && !SK.st.over && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))){ e.preventDefault(); e.stopPropagation(); stkDrop(); } }, true);
 document.addEventListener('click', function(e){ var t = e.target.closest && e.target.closest('[data-sk]'); if(!t) return; if(NG.game==='stacker') stkNew(); else { tosNew(); var n = document.getElementById('skNow'); if(n) n.textContent = 0; } var nn = document.getElementById('skNow'); if(nn && NG.game==='stacker') nn.textContent = 0; t.blur(); });
 window.__sk = { get st(){ return SK.st; }, get tos(){ return SK.tos; }, get best(){ return SK.best; }, drop: function(){ stkDrop(); } };   // read-only test hook

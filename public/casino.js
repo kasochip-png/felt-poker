@@ -5458,6 +5458,8 @@ function cpLayoutTex(key, col, title) {
     if (key === 'tcp') { arcText('DEALER QUALIFIES WITH QUEEN HIGH', 226, 17, 0.6); ring(258); arcText('PAIR PLUS: PAIR 1 \u00B7 FLUSH 4 \u00B7 STRAIGHT 6 \u00B7 TRIPS 30 \u00B7 STR FLUSH 40', 288, 13, 0.55); seats(a => { spot(a, 448, 'PAIR+', { s: 27, dia: true }); spot(a, 380, 'ANTE', { s: 27 }); spot(a, 318, 'PLAY', { s: 24, box: true }); }); }
     if (key === 'lir') { arcText('TENS OR BETTER 1 \u00B7 TWO PAIR 2 \u00B7 TRIPS 3 \u00B7 STRAIGHT 5 \u00B7 FLUSH 8', 226, 14, 0.6); ring(256); arcText('FULL HOUSE 11 \u00B7 QUADS 50 \u00B7 STRAIGHT FLUSH 200 \u00B7 ROYAL 1000', 284, 13, 0.55); seats(a => { spot(a, 450, '$', { s: 26 }); spot(a, 388, '2', { s: 24 }); spot(a, 328, '1', { s: 22 }); }); }
     if (key === 'uth') { arcText('DEALER OPENS WITH A PAIR OR BETTER', 226, 17, 0.6); ring(258); arcText('BLIND PAYS ON A STRAIGHT OR BETTER \u00B7 TRIPS PAYS ON TRIPS OR BETTER', 288, 13, 0.55); seats(a => { spot(a, 452, 'TRIPS', { s: 24 }); spot(a, 388, 'ANTE', { s: 23, off: -27 }); spot(a, 388, 'BLIND', { s: 23, off: 27 }); spot(a, 322, 'PLAY', { s: 22, box: true }); }); }
+    if (key === 'hilo') { arcText('HIGHER OR LOWER?  \u00B7  A MATCH COUNTS FOR BOTH  \u00B7  ACES HIGH', 226, 16, 0.6); ring(256); seats(a => spot(a, 440, 'BET', { s: 32 })); }
+    if (key === 'vpoker') { arcText('ROYAL 800 \u00B7 STRAIGHT FLUSH 50 \u00B7 QUADS 25 \u00B7 FULL HOUSE 9 \u00B7 FLUSH 6', 218, 14, 0.7); arcText('STRAIGHT 4 \u00B7 TRIPS 3 \u00B7 TWO PAIR 2 \u00B7 JACKS OR BETTER 1', 240, 14, 0.7); ring(262); seats(a => spot(a, 452, 'BET', { s: 32 })); }
     if (key === 'paigow') { arcText('HIGH HAND MUST OUTRANK LOW HAND', 226, 17, 0.6); ring(258); arcText('WIN BOTH HANDS TO WIN \u00B7 5% COMMISSION \u00B7 COPIES GO TO THE DEALER', 288, 13, 0.55);
       seats(a => { spot(a, 440, 'BET', { s: 30 }); spot(a, 360, 'HIGH', { s: 20, box: true, off: -24 }); spot(a, 360, 'LOW', { s: 14, box: true, off: 22 }); });
       g.strokeStyle = gold + '.7)'; g.lineWidth = 3; g.beginPath(); g.arc(cx, 70, 38, 0, 7); g.stroke(); g.fillStyle = gold + '.8)'; g.font = '700 16px Georgia'; g.textAlign = 'center'; g.fillText('\u2666  7 CARDS  \u2666', cx, 76); }
@@ -5536,7 +5538,7 @@ function cardPit5() {
 // over a 3.5 m half-disc, so 1 px = 3.5/1024 m; the centre seat's spots sit on the table's +z axis).
 const CP_PX = 3.5 / 1024;
 const CP_SPOTS = { war: [['bet', 0, 410, 36], ['raise', -82, 410, 30]], reddog: [['bet', 0, 430, 32], ['raise', 0, 345, 26]], tcp: [['ante', 0, 380, 27], ['pp', 0, 448, 27], ['play', 0, 318, 26]],
-  lir: [['bet', 0, 450, 26], ['b2', 0, 388, 24], ['b1', 0, 328, 22]], uth: [['ante', -27, 388, 23], ['blind', 27, 388, 23], ['trips', 0, 452, 24], ['play', 0, 322, 26]], paigow: [['bet', 0, 440, 30]] };
+  lir: [['bet', 0, 450, 26], ['b2', 0, 388, 24], ['b1', 0, 328, 22]], uth: [['ante', -27, 388, 23], ['blind', 27, 388, 23], ['trips', 0, 452, 24], ['play', 0, 322, 26]], paigow: [['bet', 0, 440, 30]], hilo: [['bet', 0, 440, 32]], vpoker: [['bet', 0, 452, 32]] };
 function cpTable(game) { return picks.find(p => p.userData && (p.userData.kind === 'cardgame' || p.userData.kind === 'ng') && p.userData.game === game && p.userData.P) || null; }
 function cpWorld(o, lx, ly, lz) { return new THREE.Vector3(lx, ly, lz).applyMatrix4(o.userData.P); }
 // Baccarat and Sic Bo (Dec 22): the same idea on the arcade tables. Cells come from each cloth's own canvas.
@@ -5546,6 +5548,7 @@ function bacCell(key, py0, py1, hw, cx) { cx = cx || 0; const cz = -0.9 + (py0 +
 // Sic Bo cloth: 1024 x 512 over a 3.3 x 1.5 m plane centred at z 0.1; the top of the canvas is the dealer's side.
 function sbCell(key, px, py, w, h) { const X = v => (v / 1024 - 0.5) * 3.3, Z = v => 0.1 + (v / 512 - 0.5) * 1.5; return { key, x0: X(px), x1: X(px + w), z0: Z(py), z1: Z(py + h), cx: X(px + w / 2), cz: Z(py + h / 2) }; }
 function cpDef(game) {
+  if (game === 'stacker' || game === 'toss') return { cells: [], y: 0.94, cap: 1, dealer: [0, 1, 0], cam: DEF6[game], acts: i => ({ x: (i % 2 ? -1 : 1) * 2.3, z: game === 'toss' ? 0.6 : 1.2, y: 1.0 }), home: { y: 1, at: () => ({ x: 0, z: 0 }) } };
   if (CP_SPOTS[game]) return {
     cells: CP_SPOTS[game].map(([key, px, r, s]) => { const cx = px * CP_PX, cz = r * CP_PX, h = Math.max(0.1, s * CP_PX * 1.15); return { key, x0: cx - h, x1: cx + h, z0: cz - h, z1: cz + h, cx, cz }; }),   // UTH's Ante sits left of the Blind as you face the dealer
     y: 1.052, cap: 7, dealer: [0, 1.05, -0.13], cam: [[0, 3.35, 3.3], [0, 0.95, 0.78]],
@@ -5568,14 +5571,12 @@ function cpDef(game) {
   if (CP_MACH[game]) {   // arcade cabinets and video poker: a chip tray slides out over the button deck, your chips either side of the BET box
     const S = CP_MACH[game], many = S.length > 1, side = [[-0.6, 1.02], [-0.36, 1.02], [0.36, 1.02], [0.6, 1.02], [-0.48, 0.74], [0.48, 0.74]];
     return { cells: S.map(([key], i) => { const cx = (i - (S.length - 1) / 2) * 0.46, w = many ? 0.2 : 0.21; return { key, x0: cx - w, x1: cx + w, z0: 0.6, z1: many ? 0.88 : 1.1, cx, cz: many ? 0.74 : 0.85 }; }),
-      y: 1.302, cap: many ? 2 : 4, dealer: [0, 1.36, 0.4], cam: [[0, 2.75, 2.5], [0, 1.52, 0.35]], screen: CP_SCREEN[game], tray: { w: 1.5, z0: 0.54, z1: 1.16, y: 1.3, spots: S }, acts: cpLedge(1.16, 1.3),
+      y: 1.302, cap: many ? 2 : 4, dealer: [0, 1.36, 0.4], cam: DEF6[game], tray: { w: 1.5, z0: 0.54, z1: 1.16, y: 1.3, spots: S }, acts: cpLedge(1.16, 1.3),
       home: { y: 1.302, at: (i, k) => many ? { x: (i - (k - 1) / 2) * 0.228, z: 1.03 } : { x: side[i % 6][0], z: side[i % 6][1] } } };
   }
   return null;
 }
-// each machine's glass, in the cabinet's own space (the arcade cabinets', the peg board's, and the slanted video poker head's)
-const CP_SCREEN = { hilo: { w: 1.22, h: 0.92, y: 1.86, z: 0.172 }, keno: { w: 1.22, h: 0.92, y: 1.86, z: 0.172 }, plinko: { w: 1.2, h: 1.12, y: 1.86, z: 0.24 }, vpoker: { w: 1.2, h: 0.74, y: 1.66, z: 0.045, rx: -0.35 } };
-const CP_MACH = { plinko: [['bet', 'BET']], hilo: [['bet', 'BET']], keno: [['bet', 'BET']], vpoker: [['bet', 'BET']],
+const CP_MACH = { plinko: [['bet', 'BET']], keno: [['bet', 'BET']],
   scratch: [['lucky', 'LUCKY SEVENS', '100', '#a8202a'], ['gold', 'GOLD RUSH', '1,000', '#b8862a'], ['diamond', 'DIAMOND', '10,000', '#2d5fb8']] };
 // the choices on a machine or a counter: a wood button ledge along the front of the chip tray
 function cpLedge(z1, y) { return (i, n) => ({ x: n > 2 ? (i - (n - 1) / 2) * 0.49 : n > 1 ? (i ? -0.36 : 0.36) : 0, z: z1 + 0.17, y: y - 0.02, w: n > 2 ? 0.46 : 0.6 }); }
@@ -6253,9 +6254,9 @@ function skyLounge6() {
   const g = new THREE.Group(); g.position.set(b.x, Y, b.z); add(g); const P = (geo, m, x, y, z, ry) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); if (ry) o.rotation.y = ry; g.add(o); return o; };
   P(new RoundedBoxGeometry(9, 1.06, 0.8, 3, 0.1), ivory, 0, 0.53, 1.2); P(new RoundedBoxGeometry(9.4, 0.09, 1.05, 3, 0.04), top, 0, 1.1, 1.2); for (const y of [0.12, 0.98]) P(new THREE.BoxGeometry(9.06, 0.05, 0.86), gold, 0, y, 1.2);
   for (let k = 0; k < 9; k++) P(new THREE.BoxGeometry(0.05, 0.8, 0.03), gold, -4 + k, 0.55, 1.61);
-  P(new RoundedBoxGeometry(8.4, 3.4, 0.4, 3, 0.06), new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 0.5 }), 0, 1.7, -1.3);
-  const cols = [0x3f8f5a, 0xa8452a, 0xe0bb62, 0x7a1e34, 0xe8e2d4, 0x3f6fb0]; for (let r = 0; r < 3; r++) { P(new THREE.BoxGeometry(7.8, 0.04, 0.36), light, 0, 1.0 + r * 0.8, -0.98); for (let k = 0; k < 26; k++) { const c = cols[(k * 5 + r * 3) % 6]; inst('sl6b' + c, () => new THREE.CylinderGeometry(0.055, 0.075, 0.46, 10), new THREE.MeshStandardMaterial({ color: c, roughness: 0.12, metalness: 0.2, emissive: c, emissiveIntensity: 0.25 }), M4(b.x - 3.7 + k * 0.296, Y + 1.26 + r * 0.8, b.z - 0.96), { noShadow: true }); } }
-  P(new THREE.PlaneGeometry(4.6, 0.72), new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, map: ngLabel('SKY LOUNGE', '#ffd98a', 1024, 160) }), 0, 3.02, -1.08);
+  P(new RoundedBoxGeometry(8.4, 4.1, 0.4, 3, 0.06), new THREE.MeshStandardMaterial({ color: 0x2a1a10, roughness: 0.5 }), 0, 2.05, -1.3);
+  const cols = [0x3f8f5a, 0xa8452a, 0xe0bb62, 0x7a1e34, 0xe8e2d4, 0x3f6fb0]; for (let r = 0; r < 3; r++) { P(new THREE.BoxGeometry(7.8, 0.04, 0.36), light, 0, 1.0 + r * 0.8, -0.98); for (let k = 0; k < 26; k++) { const c = cols[(k * 5 + r * 3) % 6]; inst('sl6b' + c, () => new THREE.CylinderGeometry(0.055, 0.075, 0.46, 10), new THREE.MeshStandardMaterial({ color: c, roughness: 0.12, metalness: 0.2, emissive: c, emissiveIntensity: 0.25 }), M4(b.x - 3.7 + k * 0.296, Y + 1.25 + r * 0.8, b.z - 0.96), { noShadow: true }); inst('sl6n', () => new THREE.CylinderGeometry(0.022, 0.04, 0.2, 10), gold, M4(b.x - 3.7 + k * 0.296, Y + 1.56 + r * 0.8, b.z - 0.96), { noShadow: true }); } }
+  P(new THREE.PlaneGeometry(4.6, 0.72), new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, map: ngLabel('SKY LOUNGE', '#ffd98a', 1024, 160) }), 0, 3.62, -1.08);
   solids.push({ x: b.x, z: b.z + 1.2, rx: 4.75, rz: 0.55, lvl: 3 }, { x: b.x, z: b.z - 1.3, rx: 4.3, rz: 0.35, lvl: 3 });
   for (let k = 0; k < 7; k++) { const x = b.x - 3.9 + k * 1.3, z = b.z + 2.3; inst('sl6s', () => new THREE.CylinderGeometry(0.27, 0.23, 0.12, 24), wine, M4(x, Y + 0.8, z)); inst('sl6l', () => new THREE.CylinderGeometry(0.04, 0.05, 0.76, 10), gold, M4(x, Y + 0.38, z), { noShadow: true }); inst('sl6f', () => new THREE.CylinderGeometry(0.24, 0.27, 0.04, 24), gold, M4(x, Y + 0.02, z), { noShadow: true }); solids.push({ x, z, r: 0.3, lvl: 3 }); }
   { const bt = avatar({ body: 'b_tux' }, { dealer: true }); bt.position.set(b.x, Y, b.z); bt.scale.setScalar(1.05); add(bt); }
@@ -6266,6 +6267,216 @@ function skyLounge6() {
   for (const l of [1, 2, 3]) for (const d of [115, 65, 173, 7, 187, 353, 218, 322]) { const c = at6(d * D6, 32.4, 0), y = UP5 * l; if (!ring6In(l, c.x, c.z)) continue; if (l === 1 && (d === 218 || d === 322)) continue; inst('sl6pot', () => new THREE.CylinderGeometry(0.52, 0.38, 0.85, 32), ivory, M4(c.x, y + 0.42, c.z)); inst('sl6pr', () => new THREE.TorusGeometry(0.52, 0.04, 8, 40), gold, M4(c.x, y + 0.84, c.z, Math.PI / 2), { noShadow: true }); plant5(c.x, y + 0.75, c.z, d + l); solids.push({ x: c.x, z: c.z, r: 0.6, lvl: l }); }
 }
 function gallery6() { for (const f of [lifts6, skyLounge6]) try { f(); } catch (e) { console.warn(f.name, e); } }
+/* =====================================================================================================
+   Real pieces instead of arcade cabinets (Dec 22). Kason's standing rule: no game is played in a menu or on
+   a flat screen. Each of these is a thing on the floor that moves, and it plays the server's own result:
+     Plinko      a five-metre peg wall in the Water Court; the chip you drop bounces down the server's path
+     Keno        a glass globe with 80 numbered balls; the drawn ones run out onto the rack, you tap real tiles
+     Hi-Lo       a card table with a dealer
+     Draw Poker  a card table: tap a card to hold it
+     Scratch     a ticket counter: the ticket lies in front of you and you rub the foil off it
+     Chip Tower  dinner-table-sized chips that slide over the stack (skill, free)
+     Chip Shuffle  a six-metre shuffleboard lane (skill, free)
+   A piece hangs on its group as userData.piece = { hit(ray, local) -> a panel button's selector, press/rub }.
+   The panel code hands its live state over through FELT_CASINO.g6(game, state).
+   ===================================================================================================== */
+const G6S = {};           // game -> the panel's live state while someone here is playing it
+const ringAt6 = (deg, r, l) => { const a = deg * D6, p = at6(a, r, 0); return { x: p.x, z: p.z, y: UP5 * l, lvl: l, ry: Math.atan2(-Math.cos(a), -Math.sin(a)) }; };   // the player's side faces the open middle
+const G6_AT = () => [
+  { game: 'plinko', x: -33.5, z: 132, ry: Math.PI / 2 },
+  { game: 'keno', ...ringAt6(270, 29.4, 2) }, { game: 'stacker', ...ringAt6(224, 29.8, 2) }, { game: 'toss', ...ringAt6(316, 28.6, 2) },
+  { game: 'hilo', ...ringAt6(122, 29.6, 2) }, { game: 'vpoker', ...ringAt6(58, 29.6, 2), n: 0 }, { game: 'vpoker', ...ringAt6(336, 29.6, 2), n: 1 }, { game: 'scratch', ...ringAt6(203, 29.8, 2) },
+  { game: 'hilo', x: 28.2, z: 21 }, { game: 'vpoker', x: 34.4, z: 21, n: 2 } ];
+const P6 = (g, geo, mat, x, y, z, o) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (o) { if (o.rx) m.rotation.x = o.rx; if (o.ry) m.rotation.y = o.ry; if (o.rz) m.rotation.z = o.rz; if (o.dyn) m.userData.dyn = true; } g.add(m); return m; };
+const rbox6 = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 3, r || 0.04);
+const nero6 = () => M.nero6 || (M.nero6 = new THREE.MeshStandardMaterial({ map: marblePro5('nero', 1), roughness: 0.18 }));
+// a marble counter you stand at: the chip tray sits on its front edge
+function counter6(g, w, z0) {
+  const { ivory, gold } = mats6(), d = 1.5 - z0, zc = (1.5 + z0) / 2;
+  P6(g, rbox6(w, 1.12, d - 0.16, 0.1), ivory, 0, 0.6, zc); P6(g, rbox6(w + 0.14, 0.09, d, 0.04), nero6(), 0, 1.2, zc);
+  for (const y of [0.1, 1.1]) P6(g, new THREE.BoxGeometry(w + 0.04, 0.05, d - 0.1), gold, 0, y, zc);
+  const n = Math.round(w / 0.6); for (let i = 0; i <= n; i++) P6(g, new THREE.BoxGeometry(0.05, 0.94, 0.04), gold, (i / n - 0.5) * (w - 0.24), 0.6, 1.43);
+}
+// raised gold letters over a piece, lit from behind
+function title6(g, txt, w, x, y, z, sub) {
+  const t = canvasTex(1024, 256, (c, W, H) => { c.clearRect(0, 0, W, H); c.textAlign = 'center'; c.textBaseline = 'middle'; const gr = c.createLinearGradient(0, 30, 0, 170); gr.addColorStop(0, '#fff3c4'); gr.addColorStop(0.5, '#f0c35a'); gr.addColorStop(1, '#b67f22');
+    c.shadowColor = '#ffb43a'; c.shadowBlur = 24; c.fillStyle = gr; let fs = 150; c.font = '700 ' + fs + 'px Cinzel, Georgia'; while (c.measureText(txt).width > W - 60) { fs -= 4; c.font = '700 ' + fs + 'px Cinzel, Georgia'; } c.fillText(txt, W / 2, sub ? 100 : 128); if (sub) { c.shadowBlur = 0; c.fillStyle = '#fff3d6'; c.font = '700 40px Inter, Arial'; c.fillText(sub, W / 2, 212, W - 40); } });
+  return P6(g, new THREE.PlaneGeometry(w, w / 4), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false, depthWrite: false }), x, y, z);
+}
+// numbered things drawn as one batch: each instance shows its own cell of a shared picture
+function numbered6(geo, n, cols, rows, draw, mat, size) {
+  const S = size || 96, tex = canvasTex(cols * S, rows * S, c => { for (let i = 0; i < n; i++) { c.save(); c.translate((i % cols) * S, Math.floor(i / cols) * S); c.beginPath(); c.rect(0, 0, S, S); c.clip(); draw(c, i + 1, S); c.restore(); } });
+  const m = Object.assign(mat, { map: tex }), off = new Float32Array(n * 2); for (let i = 0; i < n; i++) { off[i * 2] = (i % cols) / cols; off[i * 2 + 1] = 1 - (Math.floor(i / cols) + 1) / rows; }
+  m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aOff;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = uv * vec2(' + (1 / cols).toFixed(6) + ', ' + (1 / rows).toFixed(6) + ') + aOff;'); };
+  m.customProgramCacheKey = () => 'num6_' + cols + 'x' + rows;
+  geo.setAttribute('aOff', new THREE.InstancedBufferAttribute(off, 2)); const im = new THREE.InstancedMesh(geo, m, n); im.userData.dyn = true; im.frustumCulled = false; const w = new THREE.Color(1, 1, 1); for (let i = 0; i < n; i++) im.setColorAt(i, w); return im;
+}
+// a chip you can read from across the room: striped edge, inlaid face
+const chipM6 = {};
+function bigChip6(col) {
+  if (chipM6[col]) return chipM6[col];
+  const face = canvasTex(256, 256, (c, w) => { const r = w / 2; c.fillStyle = col; c.beginPath(); c.arc(r, r, r, 0, 7); c.fill(); c.fillStyle = '#f6efe0'; for (let k = 0; k < 8; k++) { c.beginPath(); c.moveTo(r, r); c.arc(r, r, r, k * Math.PI / 4 - 0.16, k * Math.PI / 4 + 0.16); c.fill(); } c.fillStyle = col; c.beginPath(); c.arc(r, r, r * 0.76, 0, 7); c.fill(); c.strokeStyle = '#e9bd55'; c.lineWidth = 6; c.beginPath(); c.arc(r, r, r * 0.66, 0, 7); c.stroke(); c.fillStyle = '#fbf3dd'; c.font = '700 ' + r * 0.5 + 'px Cinzel, Georgia'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('FELT', r, r + 4); });
+  const edge = canvasTex(512, 32, (c, w, h) => { c.fillStyle = col; c.fillRect(0, 0, w, h); c.fillStyle = '#f6efe0'; for (let k = 0; k < 8; k++) c.fillRect(k * 64 + 20, 0, 24, h); });
+  const f = new THREE.MeshStandardMaterial({ map: face, roughness: 0.42 }), e = new THREE.MeshStandardMaterial({ map: edge, roughness: 0.42 }); return (chipM6[col] = [e, f, f]);
+}
+const chipG6 = () => M.chipG6 || (M.chipG6 = new THREE.CylinderGeometry(0.5, 0.5, 1, 48));   // 1 m across, 1 m thick: scaled to size
+
+/* ---------------- Plinko: the peg wall ---------------- */
+function plinko6(L) {
+  const g = ngGroup(L), { ivory, gold, light } = mats6(), Z = -3.4, TOP = 7.15, H = 5.35, W = 5.2;
+  counter6(g, 2.4, 0.3); title6(g, 'PLINKO', 4.6, 0, 8.35, Z + 0.5);
+  P6(g, rbox6(W + 0.9, 7.5, 0.4, 0.12), ivory, 0, 4.2, Z - 0.25); P6(g, new THREE.PlaneGeometry(W + 0.1, 6.5), new THREE.MeshStandardMaterial({ map: canvasTex(512, 640, (c, w, h) => { const q = c.createRadialGradient(w / 2, h * 0.4, 30, w / 2, h / 2, h * 0.7); q.addColorStop(0, '#7a1230'); q.addColorStop(1, '#2a0612'); c.fillStyle = q; c.fillRect(0, 0, w, h); c.globalAlpha = 0.16; c.strokeStyle = '#f0c35a'; c.lineWidth = 2; for (let i = -10; i < 20; i++) { c.beginPath(); c.moveTo(i * 52, 0); c.lineTo(i * 52 + h, h); c.stroke(); c.beginPath(); c.moveTo(i * 52, h); c.lineTo(i * 52 + h, 0); c.stroke(); } }), roughness: 0.8 }), 0, 4.45, Z - 0.03);
+  for (const s of [-1, 1]) { P6(g, new THREE.CylinderGeometry(0.13, 0.13, 7.4, 24), gold, s * (W / 2 + 0.24), 4.2, Z + 0.1); P6(g, new THREE.SphereGeometry(0.26, 24, 16), light, s * (W / 2 + 0.24), 8.05, Z + 0.1); }
+  P6(g, rbox6(W + 0.9, 0.3, 0.7, 0.06), gold, 0, 7.85, Z); P6(g, rbox6(W + 1.4, 0.5, 1.2, 0.08), nero6(), 0, 0.25, Z);
+  P6(g, new THREE.PlaneGeometry(W + 0.2, 6.6), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.02, transparent: true, opacity: 0.06, depthWrite: false }), 0, 4.45, Z + 0.36);
+  const wall = new THREE.Group(); wall.userData.dyn = true; g.add(wall); let sig = '', geo = null, pegs = null, buckets = null;
+  const colHex = window.plColors || (() => '#f4c74a');
+  function build(rows, risk) {
+    const GM = window.FELT_GAMES; if (sig === rows + risk) return; sig = rows + risk; wall.traverse(q => { if (q.geometry) q.geometry.dispose(); if (q.material && q.material.map && q.userData.own) { q.material.map.dispose(); q.material.dispose(); } }); wall.clear();
+    const mult = GM.PLINKO.M[rows][risk], gap = H / (rows + 1.4), sx = Math.min(W * 0.97 / (rows + 1), gap * 1.25), r = Math.min(0.17, sx * 0.4), mm = new THREE.Matrix4(), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0));
+    geo = { rows, gap, sx, r, pt: (row, k) => [(k - row / 2) * sx, TOP - row * gap] };
+    let n = 0; for (let i = 2; i < rows + 2; i++) n += i + 1; pegs = new THREE.InstancedMesh(new THREE.CylinderGeometry(sx * 0.085, sx * 0.1, 0.3, 14), gold, n); pegs.userData.dyn = true; n = 0;
+    for (let i = 2; i < rows + 2; i++) for (let k = 0; k <= i; k++) { const p = geo.pt(i, k); pegs.setMatrixAt(n++, mm.compose(new THREE.Vector3(p[0], p[1] + 2 * gap - gap * 0.22 - r, Z + 0.12), q, new THREE.Vector3(1, 1, 1))); } pegs.count = n; pegs.frustumCulled = false; wall.add(pegs);
+    // the buckets: real trays the chips fall into, each with its pay on the front
+    const by = 1.52, y0 = 1.22, bw = sx * 0.94; buckets = []; const div = new THREE.InstancedMesh(new THREE.BoxGeometry(0.04, 0.62, 0.34), gold, rows + 2); div.frustumCulled = false; for (let i = 0; i <= rows + 1; i++) div.setMatrixAt(i, mm.makeTranslation((i - (rows + 1) / 2) * sx, by + 0.06, Z + 0.16)); wall.add(div);
+    mult.forEach((m, i) => { const b = new THREE.Mesh(rbox6(bw, 0.44, 0.16, 0.03), new THREE.MeshStandardMaterial({ color: colHex(m), emissive: colHex(m), emissiveIntensity: 0.35, roughness: 0.4 })), t = canvasTex(192, 128, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#1a0d06'; c.textAlign = 'center'; c.textBaseline = 'middle'; const s = (m >= 1000 ? m / 1000 + 'K' : m) + '\u00d7'; c.font = '900 ' + (s.length > 4 ? 62 : 78) + 'px Inter, Arial'; c.fillText(s, w / 2, h / 2 + 4, w - 8); });
+      const f = new THREE.Mesh(new THREE.PlaneGeometry(bw * 0.96, Math.min(0.42, bw * 0.66)), new THREE.MeshBasicMaterial({ map: t, transparent: true })); f.userData.own = true; f.position.z = 0.085; b.add(f); b.position.set((i - rows / 2) * sx, y0 + 0.2, Z + 0.32); b.userData.y = b.position.y; wall.add(b); buckets.push(b); });
+    shadowDirty = 1; needs = true;
+  }
+  const pool = [], chipOf = i => { if (!pool[i]) { const m = new THREE.Mesh(chipG6(), bigChip6('#d9a22e')); m.userData.dyn = true; m.rotation.order = 'ZXY'; g.add(m); pool[i] = m; } return pool[i]; }, pops = [];
+  build(12, 'medium');
+  let demo = null;
+  anim.push(t => {
+    const S = G6S.plinko; if (!S && (lite || !nearCam6(g, 60))) return; if (S) build(S.rows, S.risk);
+    let list = S ? S.balls : null; if (!S) { if (!demo || t > demo.t0 + demo.dur + 900) demo = { path: Array.from({ length: geo.rows }, () => Math.random() < 0.5 ? 0 : 1), t0: t, dur: 3200, lastI: -1 }; list = [demo]; }
+    let k = 0; for (const b of list) { let u = (t - b.t0) / b.dur; if (u < 0) continue; const n = b.path.length; if (n !== geo.rows) continue; u = Math.min(1, u); const f = u * (n + 1), i = Math.min(n, Math.floor(f)), e = f - i; let pos = 0; for (let j = 0; j < Math.min(i, n); j++) pos += b.path[j];
+      const a = geo.pt(i, pos), z = i < n ? geo.pt(i + 1, pos + b.path[i]) : [a[0], 1.72], m = chipOf(k++), y = i < n ? a[1] + (z[1] - a[1]) * e * e + Math.sin(e * Math.PI) * geo.gap * 0.34 : a[1] + (z[1] - a[1]) * Math.min(1, e * e * 1.3);
+      m.visible = true; m.scale.set(geo.r * 2, 0.07, geo.r * 2); m.position.set(a[0] + (z[0] - a[0]) * e, y, Z + 0.17); m.rotation.set(Math.PI / 2, -(f + pos) * 1.3, 0); if (u >= 1 && !b.popped) { b.popped = 1; pops.push({ b: buckets[pos], t }); } needs = true; }
+    for (; k < pool.length; k++) pool[k].visible = false;
+    for (let i = pops.length - 1; i >= 0; i--) { const p = pops[i], u = (t - p.t) / 700; if (u >= 1) { p.b.position.y = p.b.userData.y; p.b.material.emissiveIntensity = 0.35; pops.splice(i, 1); } else { p.b.position.y = p.b.userData.y - Math.sin(u * Math.PI) * 0.12; p.b.material.emissiveIntensity = 0.35 + Math.sin(u * Math.PI) * 1.3; } needs = true; }
+  });
+  g.userData.seats = []; solids.push({ x: L.x - 3.3, z: L.z, rx: 1.0, rz: 3.4, lvl: 0 }); return g;
+}
+const nc6 = new THREE.Vector3(), nearCam6 = (g, d) => { nc6.setFromMatrixPosition(g.userData.P); return nc6.distanceTo(cam.position) < d; };
+
+/* ---------------- Keno: the globe ---------------- */
+function keno6(L) {
+  const g = ngGroup(L), { ivory, gold, light } = mats6(), { glass } = mat5(), CY = 3.35, CZ = -1.75, R6k = 0.95;
+  counter6(g, 2.6, -0.2); P6(g, rbox6(3.2, 1.9, 1.5, 0.1), ivory, 0, 0.95, -1.4); P6(g, rbox6(3.34, 0.1, 1.64, 0.04), nero6(), 0, 1.94, -1.4); title6(g, 'KENO', 2.4, 0, 4.95, CZ, 'PICK 1 TO 10 \u00b7 20 OF 80 ARE DRAWN');
+  const globe = P6(g, new THREE.SphereGeometry(R6k, 48, 32), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.03, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }), 0, CY, CZ); globe.renderOrder = 2;
+  for (const s of [-1, 1]) { P6(g, new THREE.TorusGeometry(R6k + 0.02, 0.03, 10, 64), gold, 0, CY, CZ, { ry: s * Math.PI / 4 }); P6(g, new THREE.CylinderGeometry(0.07, 0.1, 1.5, 16), gold, s * 1.12, 2.6, CZ); P6(g, new THREE.SphereGeometry(0.12, 16, 12), light, s * 1.12, 3.42, CZ); }
+  P6(g, new THREE.CylinderGeometry(0.34, 0.5, 0.5, 32), gold, 0, 2.2, CZ);
+  // the board of 80 tiles, tilted up to you
+  const bd = new THREE.Group(); bd.position.set(0, 1.62, 0.02); bd.rotation.x = 0.86; g.add(bd); P6(bd, rbox6(2.02, 0.1, 1.46, 0.04), M.wood, 0, -0.06, 0); P6(bd, rbox6(2.1, 0.05, 1.54, 0.02), gold, 0, -0.1, 0);
+  const tileG = new THREE.BoxGeometry(0.18, 0.07, 0.155); const uv = tileG.attributes.uv; for (let i = 0; i < 24; i++) if (Math.floor(i / 4) !== 2) uv.setXY(i, 0.04, 0.04);
+  const tiles = numbered6(tileG, 80, 10, 8, (c, n, S) => { c.fillStyle = '#fff'; c.fillRect(0, 0, S, S); c.fillStyle = '#1b1208'; c.font = '800 ' + S * 0.5 + 'px Inter, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, S / 2, S / 2 + 3); }, new THREE.MeshStandardMaterial({ roughness: 0.45 })); bd.add(tiles);
+  const balls = numbered6(new THREE.SphereGeometry(0.085, 20, 14), 80, 10, 8, (c, n, S) => { c.fillStyle = '#fff'; c.fillRect(0, 0, S, S); for (const u of [0.25, 0.75]) { c.save(); c.translate(S * u, S / 2); c.scale(0.5, 1); c.fillStyle = '#1b1208'; c.font = '900 ' + S * 0.42 + 'px Inter, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, 0, 2); c.restore(); } }, new THREE.MeshStandardMaterial({ roughness: 0.25 })); g.add(balls);
+  const cB = [0xf4efe6, 0xffd24a, 0xf07a8a, 0x7ec8f0].map(c => new THREE.Color(c)), GREEN = new THREE.Color(0x45e08a), GOLD = new THREE.Color(0xffc93d), CREAM = new THREE.Color(0xf4ead2), BLUE = new THREE.Color(0x8fb8f0);
+  for (let i = 0; i < 80; i++) balls.setColorAt(i, cB[i % 4]);
+  // the rack the drawn balls run out onto
+  for (const r of [0, 1]) P6(g, rbox6(2.24, 0.05, 0.2, 0.02), gold, 0, 2.05 + r * 0.2, -0.86 - r * 0.2);
+  const dm = new THREE.Object3D(), lift = new Float32Array(80), ph = Array.from({ length: 80 }, (_, i) => [i * 2.399, i * 1.17, i * 0.73, 0.5 + 0.38 * ((i * 37) % 80) / 80]), at = new Map(); let sig = null, spin = 0, last = 0, still = 0;
+  const pose = (t, dt) => {
+    const S = G6S.keno, drawn = S && S.res ? S.res.balls.slice(0, S.shown) : [], fast = S && S.res && S.shown < 20; spin += dt * (fast ? 3.4 : 0.55);
+    const s2 = S ? S.picks.join() + '|' + drawn.length : ''; let moving = false;
+    for (let i = 0; i < 80; i++) { const p = S && S.picks.includes(i + 1), b = drawn.includes(i + 1), want = p ? 0.05 : 0; if (Math.abs(lift[i] - want) > 0.001) { lift[i] += (want - lift[i]) * Math.min(1, dt * 14); moving = true; }
+      if (moving || sig !== s2) { dm.position.set(((i % 10) - 4.5) * 0.196, lift[i], (Math.floor(i / 10) - 3.5) * 0.174); dm.rotation.set(0, 0, 0); dm.updateMatrix(); tiles.setMatrixAt(i, dm.matrix); }
+      if (sig !== s2) { tiles.setColorAt(i, p && b ? GREEN : p ? GOLD : b ? BLUE : CREAM); balls.setColorAt(i, b && p ? GREEN : cB[i % 4]); } }
+    if (sig !== s2) { sig = s2; tiles.instanceColor.needsUpdate = balls.instanceColor.needsUpdate = true; moving = true; } if (moving) tiles.instanceMatrix.needsUpdate = true;
+    for (const k of at.keys()) if (!drawn.includes(k)) at.delete(k);
+    for (let i = 0; i < 80; i++) { const k = drawn.indexOf(i + 1), q = ph[i], sp = spin * (0.7 + (i % 7) * 0.09), r = (R6k - 0.12) * q[3] * 1.12, low = fast ? 0 : 0.34; let x = Math.sin(sp + q[0]) * Math.cos(sp * 0.6 + q[1]) * r, y = CY - low * r + Math.sin(sp * 1.3 + q[2]) * r * (1 - low * 1.2), z = CZ + Math.cos(sp + q[0]) * Math.cos(sp * 0.6 + q[1]) * r;
+      dm.rotation.set(sp * 1.3 + q[0], sp + q[1], 0);
+      if (k >= 0) { if (!at.has(i + 1)) at.set(i + 1, t); const u = Math.min(1, (t - at.get(i + 1)) / 520), e = 1 - (1 - u) ** 2, row = Math.floor(k / 10), tx = ((k % 10) - 4.5) * 0.215, ty = 2.15 + (1 - row) * 0.2, tz = -0.86 - (1 - row) * 0.2; x += (tx - x) * e; y += (ty - y) * e + Math.sin(u * Math.PI) * 0.3; z += (tz - z) * e; dm.rotation.set((1 - u) * 9 - 0.3, -Math.PI, 0); }
+      dm.position.set(x, y, z); dm.updateMatrix(); balls.setMatrixAt(i, dm.matrix); }
+    balls.instanceMatrix.needsUpdate = true;
+  };
+  pose(0, 0.02); anim.push(t => { const on = !!G6S.keno; if (!on && (t < still || !nearCam6(g, 45))) return; still = t + (lite ? 100 : 40); pose(t, Math.min(0.06, (t - last) / 1000)); last = t; needs = true; });
+  g.userData.piece = { hit(ray) { const h = ray.intersectObject(tiles, false)[0]; return h ? '[data-ngk="' + (h.instanceId + 1) + '"]' : null; } };
+  g.userData.seats = []; tiles.computeBoundingSphere(); return g;
+}
+
+/* ---------------- the card tables: Hi-Lo and Draw Poker ---------------- */
+function cardTable6(L) {
+  const g = ngGroup(L), hl = L.game === 'hilo'; cpDealerTable(g, L.game, hl ? 0x14533c : 0x1d2f63, hl ? 'HI-LO' : 'DRAW POKER');
+  if (!hl) g.userData.piece = { hit(ray, p) { if (!p || !G6S.vpoker || G6S.vpoker.phase !== 'draw') return null; for (let i = 0; i < 5; i++) if (Math.abs(p.x - (i - 2) * 0.29) < 0.14 && Math.abs(p.z - (G6S.vpoker.hold[i] ? 0.66 : 0.56)) < 0.21) return '[data-ngh="' + i + '"]'; return null; } };
+  return g;
+}
+
+/* ---------------- Scratch-offs: the ticket counter ---------------- */
+function scratch6(L) {
+  const g = ngGroup(L), { ivory, gold, light } = mats6(), TI = { lucky: ['#a8202a', 'LUCKY SEVENS'], gold: ['#b8862a', 'GOLD RUSH'], diamond: ['#2d5fb8', 'DIAMOND'] };
+  counter6(g, 2.8, -0.55); P6(g, rbox6(3.4, 3.5, 0.5, 0.08), ivory, 0, 1.75, -1.7); P6(g, rbox6(3.5, 0.12, 0.62, 0.03), gold, 0, 3.5, -1.7); title6(g, 'SCRATCH-OFFS', 3.0, 0, 3.95, -1.6);
+  // three big rolls of tickets, slowly turning, each paying out a strip
+  const rolls = Object.keys(TI).map((id, i) => { const x = (i - 1) * 1.02, tex = canvasTex(256, 512, (c, w, h) => { c.fillStyle = TI[id][0]; c.fillRect(0, 0, w, h); for (let k = 0; k < 4; k++) { c.strokeStyle = '#ffe7a8'; c.lineWidth = 6; c.strokeRect(10, k * 128 + 10, w - 20, 108); c.fillStyle = '#ffe7a8'; c.font = '700 34px Cinzel, Georgia'; c.textAlign = 'center'; c.fillText(TI[id][1], w / 2, k * 128 + 54, w - 40); c.fillStyle = '#d7dbe2'; c.fillRect(40, k * 128 + 70, w - 80, 34); c.setLineDash([6, 6]); c.strokeStyle = '#fff8'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, k * 128); c.lineTo(w, k * 128); c.stroke(); c.setLineDash([]); } });
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping; const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.4 }), rt = tex.clone(); rt.rotation = Math.PI / 2; const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.7, 40), [new THREE.MeshStandardMaterial({ map: rt, roughness: 0.4 }), ivory, ivory]); roll.rotation.z = Math.PI / 2; const h = new THREE.Group(); h.position.set(x, 2.7, -1.2); h.userData.dyn = true; h.add(roll); g.add(h);
+    P6(g, new THREE.PlaneGeometry(0.7, 1.0), m, x, 2.2, -0.835); P6(g, new THREE.CylinderGeometry(0.05, 0.05, 0.94, 12), gold, x, 2.7, -1.2, { rz: Math.PI / 2 }); return h; });
+  P6(g, new THREE.BoxGeometry(3.2, 0.05, 0.05), light, 0, 3.4, -1.42);
+  // the ticket in front of you: paper, nine prizes, and a foil patch over each one that really comes off
+  const tk = new THREE.Group(); tk.userData.dyn = true; tk.visible = false; g.add(tk); const TW = 1.24, TH = 0.94, pcv = document.createElement('canvas'); pcv.width = 992; pcv.height = 752; const pc = pcv.getContext('2d'), ptex = new THREE.CanvasTexture(pcv); ptex.colorSpace = THREE.SRGBColorSpace; ptex.anisotropy = 8;
+  const edge = new THREE.MeshStandardMaterial({ color: 0xf4ead2 }), paper = new THREE.Mesh(new THREE.BoxGeometry(TW, 0.012, TH), [edge, edge, new THREE.MeshStandardMaterial({ map: ptex, roughness: 0.55 }), edge, edge, edge]); tk.add(paper);
+  const CW = 0.36, CH = 0.2, cell = i => [((i % 3) - 1) * 0.385, -0.13 + Math.floor(i / 3) * 0.225], foils = [];
+  for (let i = 0; i < 9; i++) { const cv = document.createElement('canvas'); cv.width = 180; cv.height = 100; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), new THREE.MeshStandardMaterial({ map: tex, transparent: true, metalness: 0.55, roughness: 0.3 })), [x, z] = cell(i); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.008, z); tk.add(m); foils.push({ m, cv, c: cv.getContext('2d'), tex, gone: false }); }
+  const flakes = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.022, 0.014), new THREE.MeshStandardMaterial({ color: 0xd5dae2, metalness: 0.6, roughness: 0.3, side: THREE.DoubleSide }), 90); flakes.userData.dyn = true; flakes.frustumCulled = false; flakes.count = 0; tk.add(flakes); const fl = [];
+  const K = v => v >= 1e6 ? v / 1e6 + 'M' : v >= 1000 ? v / 1000 + 'K' : String(v);
+  let cur = null, done = false, t0 = 0; const print = (S) => { const t = S.t, [col, name] = TI[t.id || S.id] || TI.lucky; pc.fillStyle = '#fbf3df'; pc.fillRect(0, 0, 992, 752); pc.fillStyle = col; pc.fillRect(16, 16, 960, 200); pc.strokeStyle = '#e9bd55'; pc.lineWidth = 10; pc.strokeRect(16, 16, 960, 720); pc.fillStyle = '#ffe7a8'; pc.textAlign = 'center'; pc.textBaseline = 'middle'; pc.font = '700 104px Cinzel, Georgia'; pc.fillText(name, 496, 100, 900); pc.font = '700 34px Inter, Arial'; pc.fillStyle = '#fff'; pc.fillText('MATCH 3 AMOUNTS TO WIN THAT PRIZE', 496, 178);
+    for (let i = 0; i < 9; i++) { const [x, z] = cell(i), px = 496 + x * 800, py = 376 + z * 800, win = S.done && t.prize && t.cells[i] === t.prize; pc.fillStyle = win ? '#ffd54a' : '#efe3c6'; pc.fillRect(px - 144, py - 80, 288, 160); if (win) { pc.strokeStyle = '#1c8a4a'; pc.lineWidth = 10; pc.strokeRect(px - 139, py - 75, 278, 150); } pc.fillStyle = '#1b1208'; pc.font = '900 78px Inter, Arial'; pc.fillText(K(t.cells[i]), px, py + 4); } ptex.needsUpdate = true; };
+  const cover = f => { const c = f.c, q = c.createLinearGradient(0, 0, 180, 100); q.addColorStop(0, '#b9bec7'); q.addColorStop(0.45, '#eef1f5'); q.addColorStop(0.55, '#c9ced6'); q.addColorStop(1, '#8e949e'); c.globalCompositeOperation = 'source-over'; c.fillStyle = q; c.fillRect(0, 0, 180, 100); c.fillStyle = 'rgba(40,40,60,.35)'; c.font = '700 34px Cinzel, Georgia'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('FELT', 90, 52); f.gone = false; f.m.visible = true; f.tex.needsUpdate = true; };
+  tk.position.set(0, 1.5, 0.02); tk.rotation.x = 0.5; const inv = new THREE.Matrix4(), v = new THREE.Vector3();
+  const local = ray => { tk.updateMatrixWorld(); const h = ray.intersectObject(paper, false)[0]; return h ? v.copy(h.point).applyMatrix4(inv.copy(paper.matrixWorld).invert()) : null; };
+  g.userData.piece = { press(ray) { const S = G6S.scratch; if (!S || !S.t || S.done || !tk.visible) return false; if (!local(ray)) return false; this.rub(ray); return true; },
+    rub(ray) { const S = G6S.scratch, p = S && S.t && !S.done ? local(ray) : null; if (!p) return; for (let i = 0; i < 9; i++) { const f = foils[i], [x, z] = cell(i); if (f.gone || Math.abs(p.x - x) > CW / 2 + 0.05 || Math.abs(p.z - z) > CH / 2 + 0.05) continue; const c = f.c; c.globalCompositeOperation = 'destination-out'; c.beginPath(); c.arc((p.x - x + CW / 2) / CW * 180, (p.z - z + CH / 2) / CH * 100, 24, 0, 7); c.fill(); f.tex.needsUpdate = true;
+        for (let k = 0; k < 2 && fl.length < 90; k++) fl.push({ x: p.x, y: 0.02, z: p.z, vx: (Math.random() - 0.5) * 0.7, vy: 0.5 + Math.random() * 0.5, vz: 0.2 + Math.random() * 0.5, r: Math.random() * 6 }); f.n = (f.n || 0) + 1;
+        if (f.n % 4 === 0) { const d = c.getImageData(0, 0, 180, 100).data; let n = 0, m = 0; for (let q = 3; q < d.length; q += 64) { m++; if (!d[q]) n++; } if (n / m > 0.55) { f.gone = true; f.m.visible = false; if (window.scFoilGone) window.scFoilGone(i); } } } needs = true; } };
+  let last = 0; anim.push(t => { const dt = Math.min(0.05, (t - last) / 1000); last = t; const S = G6S.scratch; if (!S && nearCam6(g, 40) && !lite) { rolls.forEach((h, i) => h.rotation.x = t / 5000 + i); needs = true; }
+    const tt = S && S.t; if (tt !== cur || (tt && S.done !== done)) { if (tt && tt !== cur) { foils.forEach(f => { f.n = 0; cover(f); }); t0 = t; } cur = tt; done = !!(S && S.done); tk.visible = !!tt; if (tt) { print(S); if (done) foils.forEach(f => f.m.visible = false); else foils.forEach(f => f.m.visible = !f.gone); } needs = true; }
+    if (!tt) return; const u = Math.min(1, (t - t0) / 700), e = 1 - (1 - u) ** 3; if (u < 1) { tk.position.set(0, 2.2 - 0.62 * e, -0.75 + 0.75 * e); tk.rotation.x = 1.4 - 0.9 * e; needs = true; }
+    if (fl.length || flakes.count) { let n = 0; for (let i = fl.length - 1; i >= 0; i--) { const q = fl[i]; q.vy -= 3 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; q.r += dt * 9; if (q.y < -0.25) { fl.splice(i, 1); continue; } dum6.position.set(q.x, q.y, q.z); dum6.rotation.set(q.r, q.r * 0.7, 0); dum6.updateMatrix(); flakes.setMatrixAt(n++, dum6.matrix); } flakes.count = n; flakes.instanceMatrix.needsUpdate = true; needs = true; } });
+  g.userData.seats = []; return g;
+}
+const dum6 = new THREE.Object3D();
+
+/* ---------------- Chip Tower: the stack ---------------- */
+const TW6 = 0.0115;   // metres per point of the old 400-point field
+function tower6(L) {
+  const g = ngGroup(L), { ivory, gold, light } = mats6(), Z = -0.9, Y = 0.62, TH = 0.15, SHOW = 18;
+  P6(g, new THREE.CylinderGeometry(1.45, 1.6, 0.5, 64), ivory, 0, 0.25, Z); P6(g, new THREE.CylinderGeometry(1.5, 1.5, 0.08, 64), nero6(), 0, 0.54, Z); for (const y of [0.05, 0.5]) P6(g, new THREE.TorusGeometry(1.56, 0.035, 8, 80), gold, 0, y, Z, { rx: Math.PI / 2 });
+  for (const s of [-1, 1]) { P6(g, new THREE.CylinderGeometry(0.09, 0.12, 4.5, 20), gold, s * 2.5, 2.25, Z); P6(g, new THREE.SphereGeometry(0.18, 20, 14), light, s * 2.5, 4.6, Z); P6(g, new THREE.CylinderGeometry(0.3, 0.36, 0.14, 32), ivory, s * 2.5, 0.07, Z); } title6(g, 'CHIP TOWER', 3.4, 0, 4.75, Z - 0.2, 'FREE \u00b7 HOW HIGH CAN YOU STACK?');
+  const COL = ['#b3202c', '#1d58b8', '#11663f', '#141414', '#6a2aa0', '#c99a2e', '#8a7a5c', '#d2543a'], pool = [], X = x => (x - 200) * TW6;
+  const chip = (k, x, y, w, c, rz) => { let m = pool[k]; if (!m) { m = pool[k] = new THREE.Mesh(chipG6(), bigChip6(COL[c])); m.castShadow = !lite; m.userData.dyn = true; g.add(m); } m.material = bigChip6(COL[c]); m.visible = true; m.scale.set(w * TW6, TH * 0.96, w * TW6); m.position.set(X(x), y, Z); m.rotation.set(0, k * 0.7, rz || 0); };
+  const rest = Array.from({ length: 9 }, (_, i) => ({ x: 200 + ((i * 37) % 9 - 4) * 1.5, w: 150 - i * 7, c: i % 8 })); let sank = 0, idle = 0;
+  anim.push(t => { const S = G6S.stacker && G6S.stacker.st; if (!S) { if (t < idle || !nearCam6(g, 45)) return; idle = t + (lite ? 90 : 0); let k = 0; rest.forEach((s, i) => chip(k++, s.x, Y + i * TH, s.w, s.c)); chip(k++, 200 + Math.sin(t / 700) * 130, Y + rest.length * TH + 0.2, 87, 1); for (; k < pool.length; k++) pool[k].visible = false; needs = true; return; }
+    const want = Math.max(0, S.stack.length - SHOW); sank += (want - sank) * 0.12; const y = i => Y + (i - sank) * TH; let k = 0;
+    S.stack.forEach((s, i) => { if (y(i) > Y - TH) chip(k++, s.x, y(i), s.w, s.c); }); for (const f of S.falls) if (y(f.y) > -0.4) chip(k++, f.x, y(f.y), Math.max(6, f.w), f.c, (S.stack.length - f.y) * 0.25); if (S.cur && !S.over) chip(k++, S.cur.x, y(S.stack.length) + 0.12, S.cur.w, S.cur.c); for (; k < pool.length; k++) pool[k].visible = false; needs = true; });
+  g.userData.piece = { press() { const S = G6S.stacker && G6S.stacker.st; if (!S || S.over) return false; if (window.__sk) window.__sk.drop(); return true; } };
+  g.userData.seats = []; const w = new THREE.Vector3(0, 0, Z).applyMatrix4(g.userData.P); solids.push({ x: w.x, z: w.z, r: 1.8, lvl: L.lvl }); return g;
+}
+
+/* ---------------- Chip Shuffle: the lane ---------------- */
+function lane6(L) {
+  // the lane's length runs away from the player: 480 points of field over six metres
+  const g = ngGroup(L), { ivory, gold } = mats6(), S6 = 0.0125, Y = 0.94, X = x => (x - 200) * S6, Zz = y => (y - 430) * S6 + 0.9;
+  const body = new THREE.Group(); g.add(body); P6(body, rbox6(320 * S6 + 0.5, 0.3, 6.5, 0.08), M.wood, 0, Y - 0.2, Zz(250)); for (const z of [Zz(60), Zz(440)]) P6(body, rbox6(3, 0.7, 0.7, 0.08), ivory, 0, 0.35, z);
+  const tex = canvasTex(640, 960, (c) => { c.fillStyle = '#d9a866'; c.fillRect(0, 0, 640, 960); for (let i = 0; i < 16; i++) { c.fillStyle = ['#d3a05c', '#dcae70', '#cf9a55', '#d8a864'][i % 4]; c.fillRect(i * 40, 0, 39, 960); } noise(c, 640, 960, 14000, 0.05); const K = 2; [[110, '#f0e6d0'], [80, '#1d58b8'], [52, '#b3202c'], [26, '#d9a22e']].forEach(([r, q]) => { c.fillStyle = q; c.beginPath(); c.arc(320, (142 - 20) * K, r * K, 0, 7); c.fill(); c.strokeStyle = '#fff6dc'; c.lineWidth = 4; c.stroke(); }); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '900 34px Inter, Arial'; [['100', 0], ['50', 39], ['25', 66]].forEach(([s, d]) => { c.fillText(s, 320, (142 - 20 - d) * K); }); c.fillStyle = '#2a1a10'; c.fillText('10', 320, (142 - 20 - 96) * K); });
+  const top = P6(body, new THREE.PlaneGeometry(320 * S6, 480 * S6), new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.16, clearcoat: 0.8, clearcoatRoughness: 0.08 }), 0, Y - 0.045, Zz(260), { rx: -Math.PI / 2 }); top.receiveShadow = !lite;
+  for (const s of [-1, 1]) { P6(body, rbox6(0.16, 0.24, 6.5, 0.05), M.leather, s * (160 * S6 + 0.1), Y - 0.0, Zz(250)); P6(body, new THREE.BoxGeometry(0.03, 0.03, 6.4), gold, s * (160 * S6 + 0.02), Y - 0.02, Zz(250)); }
+  title6(g, 'CHIP SHUFFLE', 3.6, 0, 3.0, Zz(-10), 'FREE \u00b7 FIVE CHIPS \u00b7 LAND IN THE RINGS'); for (const s of [-1, 1]) P6(g, new THREE.CylinderGeometry(0.05, 0.07, 3.2, 14), gold, s * 1.95, 1.6, Zz(-10));
+  // the drift arrow is a gold pointer that turns on the lane's edge; the pull line is a band
+  const arrow = new THREE.Group(); arrow.userData.dyn = true; arrow.position.set(0, Y + 0.02, Zz(488)); g.add(arrow); P6(arrow, rbox6(1, 0.03, 0.05, 0.01), gold, 0.5, 0, 0); P6(arrow, new THREE.ConeGeometry(0.09, 0.2, 4), gold, 1.05, 0, 0, { rz: -Math.PI / 2 });
+  const band = P6(g, new THREE.BoxGeometry(1, 0.02, 0.05), glowM('#ffd66b'), 0, Y, 0, { dyn: true }); band.visible = false;
+  const pool = [], COL = ['#6a2aa0', '#1d58b8', '#11663f', '#c99a2e', '#141414']; const chip = (k, c, col) => { let m = pool[k]; if (!m) { m = pool[k] = new THREE.Mesh(chipG6(), bigChip6(col)); m.castShadow = !lite; m.userData.dyn = true; g.add(m); } m.material = bigChip6(col); m.visible = true; m.scale.set(28 * S6, 0.09, 28 * S6); m.position.set(X(c.x), Y + (c.y < 20 ? -Math.min(1, (20 - c.y) / 30) : 0), Zz(c.y)); m.rotation.y = (c.x + c.y) * 0.03; };
+  let drew = false; anim.push(() => { const T = G6S.toss && G6S.toss.tos; if (!T) { if (!drew || pool.length > 4) { drew = true; [[205, 150], [232, 178], [168, 120]].forEach(([x, y], i) => chip(i, { x, y }, COL[i])); for (let k = 3; k < pool.length; k++) pool[k].visible = false; arrow.visible = band.visible = false; needs = true; } return; }
+    let k = 0; for (const c of T.chips) if (!c.gone) chip(k, c, COL[k++ % 5]); const c = T.cur; if (c) chip(k++, c, '#b3202c'); for (; k < pool.length; k++) pool[k].visible = false; arrow.visible = !!c && !c.moving; arrow.scale.setScalar(Math.max(0.15, Math.abs(T.drift) / 90)); arrow.rotation.y = T.drift < 0 ? Math.PI : 0;
+    band.visible = !!(c && c.drag); if (band.visible) { const dx = (c.x - c.drag.x) * 2.2 * S6, dz = (c.y - c.drag.y) * 2.2 * S6, l = Math.hypot(dx, dz) || 0.01; band.scale.x = l; band.position.set(X(c.x) + dx / 2, Y + 0.03, Zz(c.y) + dz / 2); band.rotation.y = -Math.atan2(dz, dx); } drew = false; needs = true; });
+  const pt = p => p && { x: p.x / S6 + 200, y: (p.z - 0.9) / S6 + 430 };
+  g.userData.piece = { press(ray, p) { return !!(window.skGrab && window.skGrab(pt(p))); }, rub(ray, p) { if (window.skPull) window.skPull(pt(p)); }, drop() { if (window.skLet) window.skLet(); } };
+  g.userData.seats = []; for (const z of [-3.7, -1.6, 0.4]) { const w = new THREE.Vector3(0, 0, z).applyMatrix4(g.userData.P); solids.push({ x: w.x, z: w.z, r: 2.0, lvl: L.lvl }); } return g;
+}
+
+const PIECE6 = { plinko: plinko6, keno: keno6, hilo: cardTable6, vpoker: cardTable6, scratch: scratch6, stacker: tower6, toss: lane6 };
+// how each piece is played: the camera, and where the chips go
+const tray6 = (cam6, D) => ({ ...D, y: 1.302, screen: null, cam: cam6 });
+const DEF6 = { plinko: [[0, 3.5, 5.9], [0, 3.55, -2]], keno: [[0, 3.55, 3.15], [0, 1.95, -0.5]], scratch: [[0, 3.05, 2.55], [0, 1.42, 0.1]], stacker: [[0, 3.1, 5.2], [0, 2.1, -0.9]], toss: [[0, 4.0, 3.9], [0, 0.8, -1.3]] };
+function pieces6() { for (const L of G6_AT()) try { const g = PIECE6[L.game](L); if (g.userData.dealer) { const [dx, dz] = g.userData.dealer, w = new THREE.Vector3(dx, 0, dz).applyMatrix4(g.userData.P), d = avatar({ body: 'b_tux' }, { dealer: true }); d.position.set(w.x, L.y || 0, w.z); d.rotation.y = L.ry || 0; d.scale.setScalar(1.05); add(d); } shadowy(g); } catch (e) { console.warn('piece ' + L.game, e); } }
 // =====================================================================================================
 // CHRISTMAS (5.30): soft snow drifting down inside the casino, and Santa's sleigh flying over the floor every so often,
 // dropping presents. Walk into a present to open it (the server pays a few chips to whoever gets there first).
@@ -6934,17 +7145,11 @@ function liftHL5() {
 const NG5 = [
   { game: 'baccarat', x: -42.5, z: 10.5 },
   { game: 'sicbo', x: -30, z: 10.5 },
-  { game: 'plinko', x: 27.15, z: 22.5 },
-  { game: 'hilo', x: 28.7, z: 22.5 },
-  { game: 'keno', x: 30.25, z: 22.5 },
-  { game: 'scratch', x: 31.8, z: 22.5 },
-  { game: 'stacker', x: 33.35, z: 22.5 }, { game: 'toss', x: 34.9, z: 22.5 },
-  { game: 'vpoker', x: -37.7, z: 29.5, n: 0 }, { game: 'vpoker', x: -36.2, z: 29.5, n: 1 }, { game: 'vpoker', x: -34.7, z: 29.5, n: 2 }, { game: 'vpoker', x: -33.2, z: 29.5, n: 3 },   // moved right so the High Roller doors stand clear
   { game: 'six', x: -29.5, z: 27.5 }
 ];
-const NG5_SIGNS = [['ARCADE  ·  SKILL GAMES', 30.25, 22.2, '#7fd6ff'], ['HORSE RACES  ·  TURF CLUB  \u25B6', 12, 24.2, '#3ddc84', 1, 'old']];   // [text, x, z, color, one-sided]
+const NG5_SIGNS = [['HORSE RACES  ·  TURF CLUB  \u25B6', 12, 24.2, '#3ddc84', 1, 'old']];   // [text, x, z, color, one-sided]
 STAND.ng = [0, 2.1];
-const NG_TITLE = { baccarat: 'BACCARAT', sicbo: 'SIC BO', plinko: 'PLINKO', crash: 'BLAST OFF', hilo: 'HI-LO', keno: 'KENO', scratch: 'SCRATCH-OFFS', vpoker: 'VIDEO POKER', six: 'MONEY WHEEL', vslot: 'VIDEO SLOTS', race: 'RACE BOOK', stacker: 'CHIP STACKER', toss: 'CHIP SHUFFLE' };
+const NG_TITLE = { baccarat: 'BACCARAT', sicbo: 'SIC BO', plinko: 'PLINKO', crash: 'BLAST OFF', hilo: 'HI-LO', keno: 'KENO', scratch: 'SCRATCH-OFFS', vpoker: 'DRAW POKER', six: 'MONEY WHEEL', vslot: 'VIDEO SLOTS', race: 'RACE BOOK', stacker: 'CHIP TOWER', toss: 'CHIP SHUFFLE' };
 const NG_COL = { plinko: '#ff6b9d', crash: '#ffb02e', hilo: '#3ddc84', keno: '#5fb0ff', scratch: '#c38cff', vpoker: '#ffe46b', stacker: '#5fe6d6', toss: '#ff9f3d' };
 function ngGroup(L) {
   const g = tableGroup(L.x, L.z, { kind: 'ng', game: L.game, label: NG_TITLE[L.game], y: L.y || 0, lvl: L.lvl || 0 });
@@ -7180,27 +7385,6 @@ function ngCabinet(L) {
   g.userData.seats = [[0, 1.0]];
   hoverRing(g, 1.2, 1.3); shadowy(g); return g;
 }
-// ---------- video poker: slant-top machines on a shared base, each with a live card screen ----------
-let vpScreenMat = null;
-function ngVideoPoker(L) {
-  const g = ngGroup(L), cab = slotMaterials().cab, trim = slotMaterials().trim, Wd = 1.36;
-  decal(M.contact, L.x, L.z, 1.9, 2.0);
-  const part = (geo, mat, x, y, z, rx) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); if (rx) o.rotation.x = rx; g.add(o); return o; };
-  part(new RoundedBoxGeometry(Wd + 0.06, 0.18, 1.0, 3, 0.04), slotMaterials().well, 0, 0.09, 0);
-  part(new RoundedBoxGeometry(Wd, 1.0, 0.86, 3, 0.05), cab, 0, 0.68, -0.02);
-  part(new RoundedBoxGeometry(Wd, 0.12, 0.6, 3, 0.04), cab, 0, 1.22, 0.1, 0.12);
-  const head = new THREE.Group(); head.position.set(0, 1.6, -0.12); head.rotation.x = -0.35; g.add(head);
-  const hb = new THREE.Mesh(new RoundedBoxGeometry(Wd, 0.9, 0.3, 3, 0.05), cab); head.add(hb);
-  if (!vpScreenMat) vpScreenMat = ngScreen('vpoker', vpDraw, 1);
-  const sc = new THREE.Mesh(new THREE.PlaneGeometry(Wd - 0.16, 0.74), vpScreenMat); sc.position.z = 0.16; head.add(sc);
-  const tr = new THREE.Mesh(new THREE.BoxGeometry(Wd - 0.04, 0.03, 0.03), trim); tr.position.set(0, -0.44, 0.16); head.add(tr);
-  for (let i = 0; i < 5; i++) part(new RoundedBoxGeometry(0.16, 0.05, 0.1, 2, 0.02), glowM(i === 4 ? '#ff3b4f' : '#ffe46b'), -0.44 + i * 0.22, 1.3, 0.3, 0.12);
-  part(new THREE.PlaneGeometry(Wd - 0.08, 0.26), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel('VIDEO POKER', '#ffe46b', 512, 110, 'JACKS OR BETTER 9/6') }), 0, 2.2, -0.08);
-  const stool = new THREE.Group(); stool.position.set(0, 0, 1.0); g.add(stool);
-  [[new THREE.CylinderGeometry(0.26, 0.24, 0.1, 24), M.chair, 0.74], [new THREE.CylinderGeometry(0.04, 0.04, 0.68, 10), M.metal, 0.36], [new THREE.CylinderGeometry(0.22, 0.26, 0.04, 24), M.metal, 0.02]].forEach(([geo, m, y]) => { const o = new THREE.Mesh(geo, m); o.position.y = y; stool.add(o); });
-  g.userData.seats = [[0, 1.0]];
-  hoverRing(g, 1.0, 1.3); shadowy(g); return g;
-}
 // ---------- Money Wheel: an upright Big Six wheel with the real 54-stop order, a leather clapper and chasing bulbs ----------
 let SIX3 = null;   // the Money Wheel's real wheel: spin(stop, ms) lands it on the server's stop
 function ngSix(L) {
@@ -7366,9 +7550,10 @@ function raceBook5() {
 function ngFloor5() {
   if (!window.FELT_GAMES) return;
   for (const L of NG5) {
-    const o = L.game === 'baccarat' ? ngBaccarat(L) : L.game === 'sicbo' ? ngSicbo(L) : L.game === 'vpoker' ? ngVideoPoker(L) : L.game === 'six' ? ngSix(L) : ngCabinet(L);
+    const o = L.game === 'baccarat' ? ngBaccarat(L) : L.game === 'sicbo' ? ngSicbo(L) : ngSix(L);
     if (o.userData.dealer) { const [dx, dz] = o.userData.dealer, w = new THREE.Vector3(dx, 0, dz).applyMatrix4(o.userData.P), d = avatar({ body: 'b_tux' }, { dealer: true }); d.position.set(w.x, 0, w.z); d.scale.setScalar(1.05); add(d); }
   }
+  pieces6();   // Plinko, Keno, Hi-Lo, Draw Poker, tickets, the tower and the lane (src/pieces6.js)
   vsBank5(); slotHall5(); if (!(typeof PROM5 === 'object' && FRONT_Z > 80)) raceBook5(); if (typeof blastOff5 === 'function') blastOff5(); if (typeof money5 === 'function' && !(typeof PROM5 === 'object' && FRONT_Z > 80)) money5();   // with the Grand Promenade the Race Book lives in the Sportsbook and Money Row is the promenade
   for (const [txt, x, z, col, one, old] of NG5_SIGNS) { if (old && FRONT_Z > 80) continue; const m = new THREE.Mesh(new THREE.PlaneGeometry(6, 0.9), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel(txt, col, 1024, 154) })); m.position.set(x, 4.6, z); add(m); if (one) continue; const bk = m.clone(); bk.rotation.y = Math.PI; bk.position.z -= 0.02; add(bk); }
 }
@@ -8824,6 +9009,7 @@ function tbOpen(game, cb, spec) {
   TB.hl = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.35, depthWrite: false, toneMapped: false }));
   TB.hl.rotation.x = -Math.PI / 2; TB.hl.visible = false; TB.hl.renderOrder = 3; TB.g.add(TB.hl);
   if (TB.animRef !== anim) { TB.animRef = anim; anim.push(tbTick); }
+  TB.piece = o.userData.piece || null;
   TB.bets = {}; TB.betObjs = {};
   needs = true; return true;
 }
@@ -8906,15 +9092,20 @@ function tbScreenAt(cx, cy) {
   const h = tbRay.intersectObject(TB.scr.m, false)[0]; if (!h) return null;
   const x = h.uv.x * TB.scr.cv.width, y = (1 - h.uv.y) * TB.scr.cv.height; return TB.cb.onScreen(x, y, true) ? [x, y] : null;
 }
+// a real piece (src/pieces6.js): what the pointer is on, as the panel button it presses
+function tbRayAt(cx, cy) { const r = R.domElement.getBoundingClientRect(); tbNdc.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); tbRay.setFromCamera(tbNdc, cam); return tbRay; }
+function tbPieceAt(cx, cy) { const P = TB.piece; if (!P || !P.hit || !TB.cb.onTap) return null; const p = tbLocalAt(cx, cy), s = P.hit(tbRayAt(cx, cy), p); return s && TB.cb.onTap(s, true) ? s : null; }
 function tbScreen(draw) { const S = TB.scr; if (!TB.on || !S) return false; S.c.setTransform(1, 0, 0, 1, 0, 0); draw(S.c, S.cv.width, S.cv.height); S.tex.needsUpdate = true; S.m.visible = true; needs = true; return true; }
 function tbDown(e) {
   if (!TB.on || TB.busy || e.button > 0) return false;
   const v = tbHitStack(e.clientX, e.clientY);
   if (v) { TB.sel = v; const m = tbChip(v), s = TB.stacks.find(q => q.v === v); m.position.copy(s.grp.position).add(new THREE.Vector3(0, s.n * TB_H + 0.02, 0)); TB.g.add(m); TB.drag = { m, v, x: e.clientX, y: e.clientY, moved: 0, from: m.position.clone() }; R.domElement.style.cursor = 'grabbing'; if (TB.cb.sound) TB.cb.sound('chip'); needs = true; return true; }
   const sp = tbScreenAt(e.clientX, e.clientY); if (sp) { TB.drag = { scr: sp, x: e.clientX, y: e.clientY, moved: 0 }; return true; }
+  const tp = tbPieceAt(e.clientX, e.clientY); if (tp) { TB.drag = { tap6: tp, x: e.clientX, y: e.clientY, moved: 0 }; return true; }
   // a chip already on a bet: pick it back up
   const p = tbLocalAt(e.clientX, e.clientY), c = tbCellAt(p);
   if (c && c.act) { TB.drag = { act: c.key, x: e.clientX, y: e.clientY, moved: 0 }; return true; }
+  if (TB.piece && TB.piece.press && TB.piece.press(tbRayAt(e.clientX, e.clientY), tbLocalAt(e.clientX, e.clientY))) { TB.drag = { rub: 1, x: e.clientX, y: e.clientY, moved: 0 }; return true; }
   if (c && TB.bets[c.key]) { TB.drag = { take: c.key, x: e.clientX, y: e.clientY, moved: 0 }; return true; }
   if (c) { TB.drag = { tap: c.key, x: e.clientX, y: e.clientY, moved: 0 }; return true; }
   return false;
@@ -8923,11 +9114,12 @@ function tbMove(e) {
   if (!TB.on) return false;
   if (!TB.drag) { // hover: show where a chip would go, and a grab hand over your stacks
     if (e.target !== R.domElement || e.pointerType === 'touch') return false;
-    const v = tbHitStack(e.clientX, e.clientY), sp = !v && tbScreenAt(e.clientX, e.clientY), c = v || sp ? null : tbCellAt(tbLocalAt(e.clientX, e.clientY));
+    const v = tbHitStack(e.clientX, e.clientY), sp = !v && (tbScreenAt(e.clientX, e.clientY) || tbPieceAt(e.clientX, e.clientY)), c = v || sp ? null : tbCellAt(tbLocalAt(e.clientX, e.clientY));
     if (down) return false;   // a drag that started off the chips turns the view (seated look-around)
     R.domElement.style.cursor = v ? 'grab' : c || sp ? 'pointer' : 'default'; tbGlow(c); return true;
   }
   const d = TB.drag; d.moved = Math.max(d.moved, Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y));
+  if (d.rub && TB.piece && TB.piece.rub) TB.piece.rub(tbRayAt(e.clientX, e.clientY), tbLocalAt(e.clientX, e.clientY));
   if (d.take && d.moved > 8 && !d.m) { const k = d.take, list = TB.betObjs[k] || [], top = list.pop(); if (top) { d.m = top; d.v = top.userData.v; d.from = null; tbBet(k, -d.v); } }
   if (d.m) { const p = tbLocalAt(e.clientX, e.clientY, TB.y + 0.16); if (p) d.m.position.copy(tbW(p.x, TB.y + 0.16, p.z)); tbGlow(tbCellAt(tbLocalAt(e.clientX, e.clientY))); needs = true; }
   return true;
@@ -8938,6 +9130,8 @@ function tbUp(e) {
   if (!TB.on || !TB.drag) return false;
   const d = TB.drag; TB.drag = null; R.domElement.style.cursor = 'default'; tbGlow(null);
   const c = tbCellAt(tbLocalAt(e.clientX, e.clientY));
+  if (d.rub) { if (TB.piece && TB.piece.drop) TB.piece.drop(); return true; }
+  if (d.tap6) { if (d.moved < 12) TB.cb.onTap(d.tap6, false); return true; }
   if (d.scr) { if (d.moved < 12) TB.cb.onScreen(d.scr[0], d.scr[1], false); return true; }
   if (d.act) { if (c && c.act && c.key === d.act && TB.cb.onAct) TB.cb.onAct(d.act); return true; }
   if (d.tap && d.moved < 8) { if (tbBet(d.tap, TB.sel)) { const m = tbChip(TB.sel), s = TB.stacks.find(q => q.v === TB.sel); m.position.copy(s ? s.grp.position : tbW(0, TB.y, 1)); TB.g.add(m); tbFly(m, tbBetPos(d.tap, (TB.betObjs[d.tap] || []).length), 420, 0.3, () => { TB.g.remove(m); tbRedraw(); }); } return true; }
@@ -10206,7 +10400,7 @@ function speedwayModel5() {
   } catch (e) { console.warn('speedwayModel5', e); }
 }
 window.FELT_CASINO = { coinShower, santa: santa5, presentTaken: presentTaken5, get xmasOn() { return !!(XM5 && XM5.scene === scene); }, get xmas() { return XM5 ? { gifts: XM5.gifts.map(g => ({ k: g.k, x: g.x, z: g.z, y: g.y, falling: !!g.fall })), flying: !!XM5.fly, sleigh: XM5.sleigh ? XM5.sleigh.position.toArray().map(v => +v.toFixed(1)) : null, snow: XM5.snow ? XM5.snow.N : 0 } : null; }, fireworks(n) { return fireworks5(n); }, pkSet(best, top) { PK5.best = best || 0; PK5.top = top || []; pkHud(); }, get pk() { return G5ON ? { list: PK5.list.map(p => ({ x: +p.x.toFixed(2), z: +p.z.toFixed(2), top: p.top, r: p.r || 0, rx: p.rx || 0, rz: p.rz || 0, ry: p.ry || 0, kind: p.kind })), stand: pkStand ? PK5.list.indexOf(pkStand) : -1, air: pkAir, y: +meY.toFixed(2), run: PK5.run ? { cp: PK5.run.cp ? PK5.run.cp.n : 0, done: PK5.run.done == null ? null : Math.round(PK5.run.done), fell: PK5.run.fell } : null, best: PK5.best } : null; }, pkForce(v) { PK5.force = !!v; }, setFriends(names) { friendNames = new Set(names || []); }, get friends() { return [...friendNames]; }, pkJump() { pkJumpNow(); if (opts.onRoam && !roam) opts.onRoam(true); }, pkBack, get lift() { const p = PK5.lift; return p ? { top: +p.top.toFixed(2), dir: p.mv.dir, u: +p.mv.u.toFixed(2), fresh: !!p.mv.fresh, wait: +p.mv.wait.toFixed(2), idle: +(p.mv.idle || 0).toFixed(1), on: pkStand === p } : null; }, get perf() { const n = PF.n || 1, r = { build: PF.build, frames: PF.n, jsMs: +(PF.js / n).toFixed(2), renderMs: +(PF.gl / n).toFixed(2) }; PF.js = PF.gl = PF.n = 0; return r; }, get _dbg() { return { me, R, scene, cam, THREE, Q }; }, peerSay, triDebug() { const out = {}; scene.traverse(o => { if (!o.isMesh || !o.geometry) return; let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); const k = (top.userData.kind || top.userData.inst || top.name || top.type) + '/' + (g.type) + (o.isInstancedMesh ? '*' + o.count : ''); out[k] = (out[k] || 0) + n; }); return JSON.stringify(Object.entries(out).sort((a, b) => b[1] - a[1]).slice(0, 30).map(([k, v]) => [k, Math.round(v)])); }, topDebug() { const out = {}; for (const o of scene.children) { let n = 0; o.traverse(x => { if ((x.isMesh || x.isSprite) && x.visible) n++; }); const k = (picks.includes(o) ? 'pick:' + o.userData.kind : o.type + (o.userData.dyn ? ':dyn' : '') + (o.userData.statics ? ':statics' : '')) + (o.isMesh ? ':' + (o.isInstancedMesh ? 'inst' : 'mesh') : ''); out[k] = (out[k] || 0) + n; } return JSON.stringify(Object.entries(out).sort((a, b) => b[1] - a[1])); }, setPeers, get meMod() { return !!(meTag && meTag.userData.mod); }, get liveMods() { const out = []; if (liveGroup) liveGroup.traverse(o => { if (o.userData && o.userData.mod) out.push(o.position.toArray().map(v => +v.toFixed(2))); }); return out; }, get myPose() { return myPose(); }, get peers() { return [...peers.entries()].map(([id, e]) => ({ id, name: e.name, mod: !!e.mod, x: +e.av.position.x.toFixed(2), y: +e.av.position.y.toFixed(2), z: +e.av.position.z.toFixed(2), vis: e.av.visible })); }, treeFocus, orderDrink, get v5() { return G5ON; }, get atBar() { return !!barMine; }, get crowd5() { return C5 ? C5.list.map(g => ({ name: g.name, x: +g.x.toFixed(2), y: +(g.y || 0).toFixed(2), wait: Math.round(g.wait || 0), h: +(g.h || 0).toFixed(2), z: +g.z.toFixed(2), act: g.act ? g.act.kind : null, walking: !!g.path })) : []; }, setCrowd, get crowd() { return crowd.map(c => ({ name: c.name, sit: !!c.sit, x: +c.pos.x.toFixed(2), z: +c.pos.z.toFixed(2), walking: !!c.path })); }, mount, unmount, setTheme, setLive, setMe, goHome, hold, focusShop, spinWheel, snapshot, avatar, screenOf, pan: x => { panTarget = Math.max(-16, Math.min(16, x)); },
-  ride6: (i, l) => ride6(i, l), get levelNames() { return FLOORS6; }, get level6() { return G5ON ? lvlOf5(meY) : 0; }, path5(a, b) { const p = navPath2(new THREE.Vector3(...a), new THREE.Vector3(...b)); return p && p.map(q => [+q.x.toFixed(1), +q.y.toFixed(2), +q.z.toFixed(1)]); }, floors5: (x, z) => floors5(x, z), nav5(l) { return navOn(l, () => { const N = NAV || navBuild(l); return { nx: N.nx, nz: N.nz, x0: N.x0, z0: N.z0, cs: N.cs, free: Array.from(N.free).join('') }; }); }, put5(x, y, z) { mePos.set(x, 0, z); meY = y; if (me) me.position.set(x, y, z); }, get tables5() { return LAYOUT.filter(l => l.num).map(l => ({ num: l.num, game: l.game, x: l.x, z: l.z, y: l.y || 0, stand: (o => o ? goStand(o).toArray().map(v => +v.toFixed(2)) : null)(tableObjs[l.game + l.slot]) })); },   // hooks for the automated tests
+  g6: (k, s) => { if (s) G6S[k] = s; else delete G6S[k]; needs = true; }, ride6: (i, l) => ride6(i, l), get levelNames() { return FLOORS6; }, get level6() { return G5ON ? lvlOf5(meY) : 0; }, path5(a, b) { const p = navPath2(new THREE.Vector3(...a), new THREE.Vector3(...b)); return p && p.map(q => [+q.x.toFixed(1), +q.y.toFixed(2), +q.z.toFixed(1)]); }, floors5: (x, z) => floors5(x, z), nav5(l) { return navOn(l, () => { const N = NAV || navBuild(l); return { nx: N.nx, nz: N.nz, x0: N.x0, z0: N.z0, cs: N.cs, free: Array.from(N.free).join('') }; }); }, put5(x, y, z) { mePos.set(x, 0, z); meY = y; if (me) me.position.set(x, y, z); }, get tables5() { return LAYOUT.filter(l => l.num).map(l => ({ num: l.num, game: l.game, x: l.x, z: l.z, y: l.y || 0, stand: (o => o ? goStand(o).toArray().map(v => +v.toFixed(2)) : null)(tableObjs[l.game + l.slot]) })); },   // hooks for the automated tests
   goTo(key) {
     if (key === 'skyrun' && G5ON && me && !bd && typeof SKY5 === 'object' && SKY5.on()) { const x = -WALL_X - 6, z = SKY5.door; meY = 0; mePos.set(x, 0, z); me.position.set(x, 0, z); unstick(); roamYaw = Math.PI / 2; walk = null; shadowDirty = 2; needs = true; return true; }   // the Sky Run terrace, just through its doorway, facing the course
     if (key === 'track' && G5ON && me && !bd) { meY = 0; mePos.set(44.5, 0, 15); me.position.set(44.5, 0, 15); unstick(); roamYaw = -Math.PI / 2; walk = null; shadowDirty = 2; needs = true; return true; }   // the Turf Club window, looking out at the track
