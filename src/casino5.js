@@ -2495,7 +2495,7 @@ function cardPit5() {
 const CP_PX = 3.5 / 1024;
 const CP_SPOTS = { war: [['bet', 0, 410, 36], ['raise', -82, 410, 30]], reddog: [['bet', 0, 430, 32], ['raise', 0, 345, 26]], tcp: [['ante', 0, 380, 27], ['pp', 0, 448, 27], ['play', 0, 318, 26]],
   lir: [['bet', 0, 450, 26], ['b2', 0, 388, 24], ['b1', 0, 328, 22]], uth: [['ante', -27, 388, 23], ['blind', 27, 388, 23], ['trips', 0, 452, 24], ['play', 0, 322, 26]], paigow: [['bet', 0, 440, 30]], hilo: [['bet', 0, 440, 32]], vpoker: [['bet', 0, 452, 32]] };
-function cpTable(game) { if (game === 'race') return raceTable6(); return picks.find(p => p.userData && (p.userData.kind === 'cardgame' || p.userData.kind === 'ng') && p.userData.game === game && p.userData.P) || null; }
+function cpTable(game) { if (game === 'race') return raceTable6(); if (game === 'bank') return BANK6.o; return picks.find(p => p.userData && (p.userData.kind === 'cardgame' || p.userData.kind === 'ng') && p.userData.game === game && p.userData.P) || null; }
 function cpWorld(o, lx, ly, lz) { return new THREE.Vector3(lx, ly, lz).applyMatrix4(o.userData.P); }
 // Baccarat and Sic Bo (Dec 22): the same idea on the arcade tables. Cells come from each cloth's own canvas.
 // Baccarat cloth: 1024 x 560 over the 4.3 m half-moon (centre z -0.9), bands centred on the middle seat.
@@ -2504,7 +2504,7 @@ function bacCell(key, py0, py1, hw, cx) { cx = cx || 0; const cz = -0.9 + (py0 +
 // Sic Bo cloth: 1024 x 512 over a 3.3 x 1.5 m plane centred at z 0.1; the top of the canvas is the dealer's side.
 function sbCell(key, px, py, w, h) { const X = v => (v / 1024 - 0.5) * 3.3, Z = v => 0.1 + (v / 512 - 0.5) * 1.5; return { key, x0: X(px), x1: X(px + w), z0: Z(py), z1: Z(py + h), cx: X(px + w / 2), cz: Z(py + h / 2) }; }
 function cpDef(game) {
-  if (game === 'race') return raceDef6();
+  if (game === 'race') return raceDef6(); if (game === 'bank') return bankDef6();
   if (game === 'stacker' || game === 'toss') return { cells: [], y: 0.94, cap: 1, dealer: [0, 1, 0], cam: DEF6[game], acts: () => game === 'toss' ? { x: 1.45, z: 0.95, y: 0.96, w: 0.9 } : { x: 0, z: 1.35, y: 0.75, w: 1.3 }, home: { y: 1, at: () => ({ x: 0, z: 0 }) } };
   if (CP_SPOTS[game]) return {
     cells: CP_SPOTS[game].map(([key, px, r, s]) => { const cx = px * CP_PX, cz = r * CP_PX, h = Math.max(0.1, s * CP_PX * 1.15); return { key, x0: cx - h, x1: cx + h, z0: cz - h, z1: cz + h, cx, cz }; }),   // UTH's Ante sits left of the Blind as you face the dealer
@@ -2567,7 +2567,7 @@ let cpFocusOn = null, cpObj = null;
 function cpDress(show) { if (!cpObj) return; cpObj.traverse(q => { if (q.userData.propCards) q.visible = show; }); tableChips(cpObj, show); needs = true; }
 function cpFocus(game, on, ud) {   // ud: the exact machine that was clicked, when there are several of a kind
   if (!cam) return false;
-  if (!on) { if (typeof SIX3 !== 'undefined' && SIX3) SIX3.hold = false; if (cpFocusOn) { raceClose6(); cpCards3D(null); cpDress(true); cpFocusOn = null; cpObj = null; tbClose(); focusTags(false); focusView(null); goHome(); } return true; }
+  if (!on) { if (typeof SIX3 !== 'undefined' && SIX3) SIX3.hold = false; if (cpFocusOn) { raceClose6(); bankClose6(); cpCards3D(null); cpDress(true); cpFocusOn = null; cpObj = null; tbClose(); focusTags(false); focusView(null); goHome(); } return true; }
   const o = (ud && picks.find(q => q.userData === ud && q.userData.P)) || cpTable(game), D = cpDef(game); if (!o || !D) return false;
   if (cpObj) cpDress(true); cpObj = o; cpDress(false); const p = cpWorld(o, ...D.cam[0]), l = cpWorld(o, ...D.cam[1]);
   cpFocusOn = game; focusTags(true); if (roam) endRoam(); treeFocus(false); camHeld = true;
@@ -2578,7 +2578,7 @@ function cpFocus(game, on, ud) {   // ud: the exact machine that was clicked, wh
 function cpChips3D(game, cb) {
   const o = cpObj && cpObj.userData.game === game ? cpObj : cpTable(game), D = cpDef(game); if (!o || !D) return false;
   if (!tbOpen(game, cb, { obj: o, y: D.y, cap: D.cap, dealer: new THREE.Vector3(...D.dealer), cells: D.cells, home: D.home, acts: D.acts, screen: D.screen })) return false;
-  if (game === 'race') raceOpen6(o.userData.P, TB.g);
+  if (game === 'race') raceOpen6(o.userData.P, TB.g); if (game === 'bank') bankOpen6(o.userData.P, TB.g);
   if (D.tray) { const t = cpTray(game, D); t.position.setFromMatrixPosition(o.userData.P); t.quaternion.setFromRotationMatrix(o.userData.P); TB.g.add(t); }
   return true;
 }

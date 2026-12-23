@@ -386,31 +386,21 @@ function bankHall5(o) {
   else { const fl = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.4, d - 0.4), floorMat); fl.rotation.x = -Math.PI / 2; fl.position.y = 0.012; F.g.add(fl); }
   // the giant vault door, slightly open, with its turning wheel
   const vz = -d / 2 + 0.4, VR = 2.7;
-  const surround = new THREE.Mesh(new RoundedBoxGeometry(VR * 2 + 1.6, VR * 2 + 1.6, 0.6, 2, 0.1), marble); F.put(surround, 0, VR + 0.9, vz);
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(VR + 0.25, 0.28, 16, 64), gold); F.put(ring, 0, VR + 0.9, vz + 0.35);
-  const hole = new THREE.Mesh(new THREE.CircleGeometry(VR, 64), new THREE.MeshBasicMaterial({ color: 0x050403 })); F.put(hole, 0, VR + 0.9, vz + 0.32);
-  const hinge = new THREE.Group(); hinge.userData.dyn = true; F.put(hinge, VR, VR + 0.9, vz + 0.1); hinge.rotation.y = 0;
-  const door = new THREE.Mesh(new THREE.CylinderGeometry(VR, VR, 0.7, 64), steel); door.rotation.x = Math.PI / 2; door.position.set(-VR, 0, 0.35); hinge.add(door);
-  for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5, bolt = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.9, 16), gold); bolt.rotation.z = a; bolt.position.set(-VR + Math.cos(a) * (VR - 0.35), Math.sin(a) * (VR - 0.35), 0.35); bolt.rotation.set(0, 0, a + Math.PI / 2); hinge.add(bolt); }
-  const hub = new THREE.Group(); hub.position.set(-VR, 0, 0.75); hinge.add(hub);
-  hub.add(new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.3, 24).rotateX(Math.PI / 2), gold));
-  hub.add(new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.09, 10, 48), gold));
-  for (let k = 0; k < 3; k++) { const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.9, 10), gold); sp.rotation.z = k * Math.PI / 3; hub.add(sp); }
-  anim.push(t => { hub.rotation.z = Math.sin(t / 3000) * 0.8; });
+  vault6(F, vz, VR, { marble, gold, steel });   // src/bank6.js: the door opens when you bank
   // gold bars inside the vault, lit
   const bar = new THREE.BoxGeometry(0.5, 0.16, 0.24), bars = new THREE.InstancedMesh(bar, new THREE.MeshStandardMaterial({ color: 0xe0b04a, metalness: 1, roughness: 0.2, emissive: 0x4a3008 }), 60), m4 = new THREE.Matrix4(); let n = 0;
   for (let l = 0; l < 4; l++) for (let i = 0; i < 6 - l; i++) for (let j = 0; j < 3 && n < 60; j++) { m4.makeTranslation(-1.4 + i * 0.55 + l * 0.27, 0.1 + l * 0.17, -0.6 + j * 0.3); bars.setMatrixAt(n++, m4); }
   bars.count = n;
   // two glass display cases of gold bars flanking the vault
-  for (const sx of [-1, 1]) { const cx = sx * (VR + 3.0), cz = vz + 2.2, cs = new THREE.Group(); F.put(cs, cx, 0, cz);
+  for (const sx of [-1, 1]) { const cx = sx * (VR + 3.0), cz = vz + 3.3, cs = new THREE.Group(); F.put(cs, cx, 0, cz);
     const base = new THREE.Mesh(new RoundedBoxGeometry(3.4, 0.9, 1.8, 2, 0.06), wood); base.position.y = 0.45; cs.add(base);
     const b2 = bars.clone(); b2.position.set(0.1, 0.92, 0.3); cs.add(b2);
     const glass = new THREE.Mesh(new THREE.BoxGeometry(3.3, 1.1, 1.7), new THREE.MeshPhysicalMaterial({ color: 0xdff2ff, transparent: true, opacity: 0.18, roughness: 0.02, metalness: 0.1, depthWrite: false })); glass.position.y = 1.47; cs.add(glass);
     const lid = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.05, 1.8), gold); lid.position.y = 2.04; cs.add(lid);
     F.solid(cx, cz, 1.7, 0.9); }
-  F.solid(0, vz, VR + 0.8, 0.5);
+  F.solid(0, vz + 1.0, VR + 0.8, 1.4);
   // the rate board above the vault and on the entrance wall
-  const board = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 3.2), mrCanvas(1024, 512, mrrRateDraw, lite ? 0.5 : 1)); F.put(board, 0, h - 1.75, vz + 0.35);
+  const board = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 3.2), mrCanvas(1024, 512, mrrRateDraw, lite ? 0.5 : 1)); F.put(board, 0, h - 1.75, vz + 2.05);
   // teller counters on both side walls with windows
   for (const side of [-1, 1]) {
     const lx = side * (w / 2 - 1.2), cnt = new THREE.Mesh(new RoundedBoxGeometry(1.2, 1.2, d - 6, 2, 0.06), wood); F.put(cnt, lx, 0.6, 1); F.solid(lx, 1, 0.6, (d - 6) / 2);
