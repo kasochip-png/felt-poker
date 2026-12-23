@@ -2803,7 +2803,7 @@ window.FELT_CASINO = { throwAt: throw6, throwNow: th6Throw, pieceSpot: (i, u) =>
   aucSet6: a => aucSet6(a),
   setPet6: k => { myPet = k | 0; petFollow6(me, myPet); }, petBuy6: i => petBuy6(i), get pet6() { const q = me && me.userData.pet6; return { my: myPet, at: q ? { x: q.g.position.x, y: q.g.position.y, z: q.g.position.z, vis: q.g.visible } : null }; },
   setCar6: k => { myCar = k | 0; carRide6(me, myCar); }, carBuy6: i => carBuy6(i), get car6() { return { my: myCar, riding: carRiding6(), rides: CARS.rides.size, show: CARS.show.length }; },
-  arc6: (k, cb, snd) => arcStart6(k, cb, snd), get arcs6() { return { hoops: HP6, moles: ML6, air: AH6, AHR, airStep: airStep6, H: HPR, hole: MLH, hit: moleHit6 }; },
+  arc6: (k, cb, snd) => arcStart6(k, cb, snd), get arcs6() { return { hoops: HP6, moles: ML6, air: AH6, light: LT6, lightHit: ltHit6, AHR, airStep: airStep6, H: HPR, hole: MLH, hit: moleHit6 }; },
   studio6: d => stuLive6(d), get stu6() { return { live: STU6.live && STU6.live.name, clip: STU6.clip && STU6.clip.length, tv: ADTV && ADTV.chs[0].cur }; },
   statues6: (d, fresh) => statShow6(d, fresh),
   cardBuy6: (k, name) => { CARD6.buy = { k, name, t0: performance.now() }; needs = true; },

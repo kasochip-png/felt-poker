@@ -7,6 +7,8 @@ The same notes appear in the game under **Menu → Update log**.
 - Map: overhead pictures rendered from the real floor (map6.js).
 - Chip sinks: Make It Rain (rain6.js, comp.rain), The Card Room (card6.js, comp.card: 75K / 2.5M / 100M), Auction House (server/auction.js, auction6.js, comp.auc: eight treasures, bids held and refunded, survives restarts, opening price +20% per copy sold up to 10x).
 - New games, all real pieces: Coin Falls coin pusher (pusher6.js, g.pusher, 93.2%), The Claw (claw6.js, g.claw, 93%), Bingo Hall (bingo6.js, g.bingo.*, 92.2%, one shared draw, pays by how early the line comes).
+- Stop the Light (light6.js): full-size arcade ring of 40 racing bulbs with a red button, free skill game, best score lightBest.
+- Smoother: the quality ladder tries every step (glow, resolution, small far things, shadows) and helps very slow machines; walking maps are built behind the loading screen.
 - Fixed: your character (and other players) could vanish for up to three seconds after starting to walk (batch6 specks used a remembered position).
 - The Pet Shop (pets6.js, comp.pet): Mittens 75K, Biscuit 600K, Tux 3M, Ember 40M. Yours for good, follows you, everyone sees it.
 - The Sky Studio (studio6.js, comp.screen): 50K, 250K or 1M puts your character on every big screen for 20, 40 or 60 seconds. One at a time, two-minute break after each so the regular screens and ads stay on.

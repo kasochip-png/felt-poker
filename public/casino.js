@@ -5520,7 +5520,7 @@ function bacCell(key, py0, py1, hw, cx) { cx = cx || 0; const cz = -0.9 + (py0 +
 function sbCell(key, px, py, w, h) { const X = v => (v / 1024 - 0.5) * 3.3, Z = v => 0.1 + (v / 512 - 0.5) * 1.5; return { key, x0: X(px), x1: X(px + w), z0: Z(py), z1: Z(py + h), cx: X(px + w / 2), cz: Z(py + h / 2) }; }
 function cpDef(game) {
   if (game === 'rain') return rainDef6(); if (game === 'card') return cardDef6(); if (game === 'statue') return statDef6(); if (game === 'cars') return carDef6(); if (game === 'pets') return petDef6(); if (game === 'studio') return stuDef6(); if (game === 'auction') return aucDef6(); if (game === 'bingo') return bgDef6(); if (game === 'race') return raceDef6(); if (game === 'bank') return bankDef6(); if (game === 'stocks') return exDef6(); if (game === 'sports') return spDef6();
-  if (game === 'hoops' || game === 'moles' || game === 'air') return { cells: [], y: 1, cap: 1, dealer: [0, 1, 0], cam: DEF6[game], acts: () => game === 'hoops' ? { x: 0, z: 1.12, y: 1.3, w: 1.1 } : game === 'air' ? { x: 0, z: 1.3, y: 1.0, w: 1.1 } : { x: 0, z: 0.88, y: 1.0, w: 1.2 }, home: { y: 1, at: () => ({ x: 0, z: 0 }) } };
+  if (game === 'hoops' || game === 'moles' || game === 'air' || game === 'light') return { cells: [], y: 1, cap: 1, dealer: [0, 1, 0], cam: DEF6[game], acts: () => game === 'hoops' ? { x: 0, z: 1.12, y: 1.3, w: 1.1 } : game === 'air' ? { x: 0, z: 1.3, y: 1.0, w: 1.1 } : game === 'light' ? { x: 0, z: 1.5, y: 1.0, w: 1.1 } : { x: 0, z: 0.88, y: 1.0, w: 1.2 }, home: { y: 1, at: () => ({ x: 0, z: 0 }) } };
   if (game === 'stacker' || game === 'toss') return { cells: [], y: 0.94, cap: 1, dealer: [0, 1, 0], cam: DEF6[game], acts: () => game === 'toss' ? { x: 1.45, z: 0.95, y: 0.96, w: 0.9 } : { x: 0, z: 1.35, y: 0.75, w: 1.3 }, home: { y: 1, at: () => ({ x: 0, z: 0 }) } };
   if (CP_SPOTS[game]) return {
     cells: CP_SPOTS[game].map(([key, px, r, s]) => { const cx = px * CP_PX, cz = r * CP_PX, h = Math.max(0.1, s * CP_PX * 1.15); return { key, x0: cx - h, x1: cx + h, z0: cz - h, z1: cz + h, cx, cz }; }),   // UTH's Ante sits left of the Blind as you face the dealer
@@ -6442,7 +6442,7 @@ const G6_AT = () => [
   { game: 'plinko', x: -30, z: 125.4, ry: Math.PI / 2 },
   { game: 'keno', ...ringAt6(270, 29.4, 2) }, { game: 'stacker', ...ringAt6(210, 29.8, 2) }, { game: 'toss', ...ringAt6(330, 28.6, 2) },
   { game: 'hilo', ...ringAt6(120, 29.6, 2) }, { game: 'vpoker', ...ringAt6(60, 29.6, 2), n: 0 }, { game: 'vpoker', ...ringAt6(300, 30.2, 2), n: 1 }, { game: 'scratch', ...ringAt6(240, 30.4, 2) },
-  { game: 'race', x: 45.6, z: 14.6, ry: -Math.PI / 2 }, { game: 'rain', x: -16.5, z: 90 }, { game: 'bingo', x: 43.5, z: -35.1, ry: -Math.PI / 2 }, { game: 'claw', x: 16.5, z: 104, ry: Math.PI }, { game: 'pusher', x: -38, z: 74, ry: Math.PI / 2 }, { game: 'auction', x: 42, z: 73, ry: -Math.PI / 2 }, { game: 'card', x: 33, z: 119, ry: -Math.PI / 2 }, { game: 'hoops', x: -12.5, z: 105.5 }, { game: 'air', x: 9.7, z: 100.5, ry: -Math.PI / 2 }, { game: 'moles', x: -18.5, z: 105 }, { game: 'studio', ...ringAt6(231, 27.8, 3) }, { game: 'pets', x: -9.9, z: 97, ry: Math.PI / 2 }, { game: 'cars', x: -34, z: 147, ry: Math.PI / 2 }, { game: 'statue', x: 33, z: 146.5, ry: -Math.PI / 2 },
+  { game: 'race', x: 45.6, z: 14.6, ry: -Math.PI / 2 }, { game: 'rain', x: -16.5, z: 90 }, { game: 'bingo', x: 43.5, z: -35.1, ry: -Math.PI / 2 }, { game: 'claw', x: 16.5, z: 104, ry: Math.PI }, { game: 'pusher', x: -38, z: 74, ry: Math.PI / 2 }, { game: 'auction', x: 42, z: 73, ry: -Math.PI / 2 }, { game: 'card', x: 33, z: 119, ry: -Math.PI / 2 }, { game: 'hoops', x: -12.5, z: 105.5 }, { game: 'air', x: 9.7, z: 100.5, ry: -Math.PI / 2 }, { game: 'moles', x: -18.5, z: 105 }, { game: 'light', x: 22.8, z: 71, ry: -Math.PI / 2 }, { game: 'studio', ...ringAt6(231, 27.8, 3) }, { game: 'pets', x: -9.9, z: 97, ry: Math.PI / 2 }, { game: 'cars', x: -34, z: 147, ry: Math.PI / 2 }, { game: 'statue', x: 33, z: 146.5, ry: -Math.PI / 2 },
   { game: 'hilo', x: 28.2, z: 21 }, { game: 'vpoker', x: 34.4, z: 21, n: 2 } ];
 const P6 = (g, geo, mat, x, y, z, o) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (o) { if (o.rx) m.rotation.x = o.rx; if (o.ry) m.rotation.y = o.ry; if (o.rz) m.rotation.z = o.rz; if (o.dyn) m.userData.dyn = true; } g.add(m); return m; };
 const rbox6 = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 3, r || 0.04);
@@ -6629,10 +6629,10 @@ function lane6(L) {
   g.userData.seats = []; for (const z of [-3.7, -1.6, 0.4]) { const w = new THREE.Vector3(0, 0, z).applyMatrix4(g.userData.P); solids.push({ x: w.x, z: w.z, r: 2.0, lvl: L.lvl }); } return g;
 }
 
-const PIECE6 = { plinko: plinko6, keno: keno6, hilo: cardTable6, vpoker: cardTable6, scratch: scratch6, race: raceDesk6, rain: cannon6, card: cardCase6, statue: statues6, cars: showroom6, pets: petShop6, studio: studio6, hoops: hoops6, moles: moles6, air: airHockey6, auction: auction6, pusher: pusher6, claw: claw6, bingo: bingo6, stacker: tower6, toss: lane6 };
+const PIECE6 = { plinko: plinko6, keno: keno6, hilo: cardTable6, vpoker: cardTable6, scratch: scratch6, race: raceDesk6, rain: cannon6, card: cardCase6, statue: statues6, cars: showroom6, pets: petShop6, studio: studio6, hoops: hoops6, moles: moles6, air: airHockey6, light: light6, auction: auction6, pusher: pusher6, claw: claw6, bingo: bingo6, stacker: tower6, toss: lane6 };
 // how each piece is played: the camera, and where the chips go
 const tray6 = (cam6, D) => ({ ...D, y: 1.302, screen: null, cam: cam6 });
-const DEF6 = { air: [[0, 3.05, 2.75], [0, 1.0, -0.75]], hoops: [[0, 2.75, 4.3], [0, 2.3, -1.2]], moles: [[0, 3.3, 3.1], [0, 1.6, -0.35]], claw: [[0, 3.55, 3.75], [0, 1.95, -0.7]], pusher: [[0, 3.6, 3.35], [0, 1.5, -0.42]], pulltab: [[0, 2.95, 3.35], [0, 1.72, 0.3]], plinko: [[0, 3.6, 6.5], [0, 3.35, -2]], keno: [[0, 3.95, 3.7], [0, 2.0, -0.5]], scratch: [[0, 3.05, 2.55], [0, 1.42, 0.1]], stacker: [[0, 3.1, 5.2], [0, 2.1, -0.9]], toss: [[0, 4.0, 3.9], [0, 0.8, -1.3]] };
+const DEF6 = { light: [[0, 3.35, 2.9], [0, 1.5, -0.62]], air: [[0, 3.05, 2.75], [0, 1.0, -0.75]], hoops: [[0, 2.75, 4.3], [0, 2.3, -1.2]], moles: [[0, 3.3, 3.1], [0, 1.6, -0.35]], claw: [[0, 3.55, 3.75], [0, 1.95, -0.7]], pusher: [[0, 3.6, 3.35], [0, 1.5, -0.42]], pulltab: [[0, 2.95, 3.35], [0, 1.72, 0.3]], plinko: [[0, 3.6, 6.5], [0, 3.35, -2]], keno: [[0, 3.95, 3.7], [0, 2.0, -0.5]], scratch: [[0, 3.05, 2.55], [0, 1.42, 0.1]], stacker: [[0, 3.1, 5.2], [0, 2.1, -0.9]], toss: [[0, 4.0, 3.9], [0, 0.8, -1.3]] };
 function pieces6() { for (const L of G6_AT()) try { const g = PIECE6[L.game](L); if (g.userData.dealer) { const [dx, dz] = g.userData.dealer, w = new THREE.Vector3(dx, 0, dz).applyMatrix4(g.userData.P), d = avatar({ body: 'b_tux' }, { dealer: true }); d.position.set(w.x, L.y || 0, w.z); d.rotation.y = L.ry || 0; d.scale.setScalar(1.05); add(d); } shadowy(g); } catch (e) { console.warn('piece ' + L.game, e); } }
 /* ---------------- Darts, axes and arrows: thrown at the real boards ----------------
    The panel's game (src/casino-ui.js, czDarts) keeps the aim, the wind and the points. This file is what you see: you stand
@@ -7549,9 +7549,10 @@ function moleStep6() {
 function arcStart6(game, cb, snd) {
   if (game === 'hoops') { if (HP6.run) return false; HP6.hx = 0; HP6.run = { end: performance.now() + 40000, left: 40, score: 0, row: 0, shots: 0, made: 0, cb, snd }; }
   else if (game === 'air') { if (AH6.run) return false; AH6.tx = 0; AH6.tz = 1.1; AH6.mood = null; AH6.run = { end: performance.now() + 60000, left: 60, score: 0, us: 0, them: 0, cb, snd }; airServe6(0.5); }
+  else if (game === 'light') { if (LT6.run) return false; const R = LT6.run = { k: 0, score: 0, pts: 0, stop: 0, msg: '', cb, snd }; ltNext6(R, performance.now()); }
   else { if (ML6.run) return false; ML6.run = { end: performance.now() + 30000, left: 30, score: 0, nx: 0.5, hits: 0, miss: 0, cb, snd }; for (const m of ML6.m) if (m.st) { m.st = 3; m.t = 0; } } needs = true; return true;
 }
-function arcStop6() { HP6.run = null; HP6.grab = null; HP6.hx = 0; for (const d of HP6.dots) d.visible = false; ML6.run = null; ML6.hit = null; if (AH6.run) { AH6.run = null; airServe6(0); } if (AH6.scr) airScr6(); if (HP6.scr) hoopScr6(); if (ML6.scr) moleScr6(); needs = true; }
+function arcStop6() { HP6.run = null; HP6.grab = null; HP6.hx = 0; for (const d of HP6.dots) d.visible = false; ML6.run = null; ML6.hit = null; if (AH6.run) { AH6.run = null; airServe6(0); } LT6.run = null; if (LT6.scr) ltScr6(); if (AH6.scr) airScr6(); if (HP6.scr) hoopScr6(); if (ML6.scr) moleScr6(); needs = true; }
 /* ---------------- Air Hockey (Dec 23): full size, against a robot ----------------
    Sixty seconds. Your red mallet follows the mouse (or your finger) on your half; put the puck in the robot's goal for 3 points,
    and lose 1 when it scores on you. It gets a little sharper each time you score. Free skill game: arcStart6('air') starts a round,
@@ -7620,6 +7621,59 @@ function airStep6(t) {
   airPut6(); airScr6(); needs = true;
 }
 function airTick6(hard) { const R = AH6.run, n = performance.now(); if (!R || !R.snd || n - (R.sn || 0) < 70) return; R.sn = n; R.snd(hard ? 'chip' : 'tick'); }
+/* ---------------- Stop the Light (Dec 23): the arcade classic, full size ----------------
+   A light races round a ring of forty bulbs. Hit the big red button when it is under the gold gate. Ten lights a round, each one faster, the gate
+   jumps somewhere new every time and the light turns the other way. Dead on is 5, one off 2, two off 1. Free skill game: arcStart6('light')
+   starts a round, the panel (ar* in src/games-ui.js) saves the best score. What you see is what you get: a press counts the bulb last drawn. */
+const LT6 = { g: null, run: null, scr: null, sig: '', bulbs: null, gate: null, btn: null, at: 0, pos: null, last: 0 };
+const LTR = { n: 40, R: 0.98, y: 1.52, z: -0.62, tilt: 0.62, t: 10, v0: 13, v1: 36 };
+function light6(L) {
+  const g = ngGroup(L), { gold, light, ivory } = mats6(), dark = nero6(), S = LT6, B = LTR, red = new THREE.MeshPhysicalMaterial({ color: 0xc21a2c, roughness: 0.22, clearcoat: 1 }), blk = new THREE.MeshPhysicalMaterial({ color: 0x0c0e16, roughness: 0.25, clearcoat: 1 });
+  P6(g, new THREE.CylinderGeometry(1.62, 1.7, 0.16, 56), dark, 0, 0.08, -0.45); P6(g, new THREE.TorusGeometry(1.64, 0.025, 8, 72), gold, 0, 0.16, -0.45, { rx: Math.PI / 2 });
+  P6(g, new THREE.CylinderGeometry(0.6, 1.0, 0.8, 48), red, 0, 0.55, -0.62); for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; const m = P6(g, new THREE.BoxGeometry(0.03, 0.86, 0.03), gold, Math.cos(a) * 0.81, 0.55, -0.62 + Math.sin(a) * 0.81); m.rotation.set(Math.sin(a) * -0.46, 0, Math.cos(a) * 0.46); }
+  // the dial leans towards you: a starburst face, a bulb every nine degrees, a gold rim
+  const d = new THREE.Group(); d.position.set(0, B.y, B.z); d.rotation.x = B.tilt; g.add(d);
+  P6(d, new THREE.CylinderGeometry(1.2, 1.08, 0.2, 72), blk, 0, -0.06, 0); P6(d, new THREE.TorusGeometry(1.19, 0.05, 14, 96), gold, 0, 0.05, 0, { rx: Math.PI / 2 }); P6(d, new THREE.TorusGeometry(0.76, 0.022, 10, 80), gold, 0, 0.05, 0, { rx: Math.PI / 2 });
+  const face = canvasTex(900, 900, (c, W) => { const h = W / 2; for (let i = 0; i < 40; i++) { c.fillStyle = i % 2 ? '#1c1440' : '#35208a'; c.beginPath(); c.moveTo(h, h); c.arc(h, h, h, (i - 0.5) / 40 * 6.2832, (i + 0.5) / 40 * 6.2832); c.fill(); } const q = c.createRadialGradient(h, h, 20, h, h, h * 0.66); q.addColorStop(0, '#ffcf5a'); q.addColorStop(0.45, '#e0432a'); q.addColorStop(1, '#5a1030'); c.fillStyle = q; c.beginPath(); c.arc(h, h, h * 0.62, 0, 7); c.fill();
+    c.fillStyle = 'rgba(255,232,170,.5)'; for (let i = 0; i < 20; i++) { const a = i / 20 * 6.2832; c.beginPath(); c.moveTo(h + Math.cos(a - 0.05) * 90, h + Math.sin(a - 0.05) * 90); c.lineTo(h + Math.cos(a) * h * 0.6, h + Math.sin(a) * h * 0.6); c.lineTo(h + Math.cos(a + 0.05) * 90, h + Math.sin(a + 0.05) * 90); c.fill(); } });
+  P6(d, new THREE.CircleGeometry(1.15, 72), new THREE.MeshPhysicalMaterial({ map: face, roughness: 0.3, clearcoat: 0.8 }), 0, 0.048, 0, { rx: -Math.PI / 2 });
+  const cup = new THREE.InstancedMesh(new THREE.TorusGeometry(0.062, 0.014, 6, 18), gold, B.n), bl = S.bulbs = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 16, 12), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), B.n), M = new THREE.Matrix4(), Q = new THREE.Quaternion().setFromEuler(new THREE.Euler(Math.PI / 2, 0, 0)), I = new THREE.Vector3(1, 1, 1);
+  for (let i = 0; i < B.n; i++) { const [x, z] = ltAt6(i); cup.setMatrixAt(i, M.compose(new THREE.Vector3(x, 0.06, z), Q, I)); bl.setMatrixAt(i, M.makeTranslation(x, 0.08, z)); bl.setColorAt(i, new THREE.Color(0x3a2410)); }
+  bl.userData.dyn = true; bl.frustumCulled = false; d.add(cup, bl);
+  // the gate: a gold arch over one bulb, with a pointer inside the ring
+  const gt = S.gate = new THREE.Group(); gt.userData.dyn = true; d.add(gt); P6(gt, new THREE.TorusGeometry(0.125, 0.022, 10, 28, Math.PI), gold, 0, 0.06, B.R).rotation.y = 0; P6(gt, new THREE.ConeGeometry(0.07, 0.2, 4), glowM('#ffd257'), 0, 0.09, B.R - 0.24, { rx: Math.PI / 2 }); P6(gt, new THREE.SphereGeometry(0.035, 14, 10), glowM('#5fff9a'), 0, 0.2, B.R); gt.traverse(o => { o.frustumCulled = false; });
+  // glass over the middle, with the prize light inside
+  P6(d, new THREE.SphereGeometry(0.42, 40, 20, 0, 6.2832, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.2, roughness: 0.04, clearcoat: 1, depthWrite: false }), 0, 0.06, 0); P6(d, new THREE.TorusGeometry(0.42, 0.025, 10, 48), gold, 0, 0.06, 0, { rx: Math.PI / 2 }); S.star = P6(d, new THREE.OctahedronGeometry(0.19, 0), new THREE.MeshPhysicalMaterial({ color: 0xffd257, roughness: 0.1, metalness: 0.5, emissive: 0xffa21a, emissiveIntensity: 0.7 }), 0, 0.28, 0, { dyn: true }); S.star.frustumCulled = false;
+  // the button, on its own stand in front of you
+  P6(g, new THREE.CylinderGeometry(0.2, 0.3, 0.92, 32), dark, 0, 0.6, 0.86); P6(g, new THREE.CylinderGeometry(0.34, 0.3, 0.12, 40), gold, 0, 1.1, 0.86); P6(g, new THREE.TorusGeometry(0.3, 0.02, 8, 48), light, 0, 1.165, 0.86, { rx: Math.PI / 2 });
+  const bt = S.btn = new THREE.Group(); bt.userData.dyn = true; bt.position.set(0, 1.16, 0.86); g.add(bt); const bm = S.btnM = new THREE.MeshPhysicalMaterial({ color: 0xe8202a, roughness: 0.2, clearcoat: 1, emissive: 0xff1a1a, emissiveIntensity: 0.35 }); P6(bt, new THREE.CylinderGeometry(0.24, 0.25, 0.12, 40), bm, 0, 0.05, 0); P6(bt, new THREE.SphereGeometry(0.24, 36, 14, 0, 6.2832, 0, Math.PI / 2), bm, 0, 0.11, 0).scale.y = 0.42; bt.traverse(o => { o.frustumCulled = false; });
+  // the board behind, on two gold posts
+  for (const s of [-1, 1]) P6(g, new THREE.CylinderGeometry(0.045, 0.05, 2.75, 16), gold, s * 1.12, 1.45, -1.75); const scr = S.scr = arcTex6(512, 230); P6(g, rbox6(2.3, 1.02, 0.1, 0.04), blk, 0, 3.12, -1.75); P6(g, new THREE.PlaneGeometry(2.05, 0.92), new THREE.MeshBasicMaterial({ map: scr.tex, toneMapped: false }), 0, 3.12, -1.69, { dyn: true }); P6(g, new THREE.BoxGeometry(2.3, 0.03, 0.04), light, 0, 2.58, -1.69); title6(g, 'STOP THE LIGHT', 2.9, 0, 4.0, -1.7);
+  Object.assign(S, { g, sig: '', pos: null, run: null }); S.gate.rotation.y = 0; ltScr6(); g.userData.seats = [];
+  g.userData.piece = { press: () => ltHit6() };
+  for (const [dz, r] of [[-0.45, 1.6], [0.86, 0.4]]) { const w = new THREE.Vector3(0, 0, dz).applyMatrix4(g.userData.P); solids.push({ x: w.x, z: w.z, r, lvl: L.lvl || 0 }); }
+  anim.push(t => ltStep6(t)); return g;
+}
+// bulb i sits i steps round from the one nearest you
+function ltAt6(i) { const a = i / LTR.n * Math.PI * 2; return [Math.sin(a) * LTR.R, Math.cos(a) * LTR.R]; }
+function ltScr6() { const S = LT6, R = S.run, sig = R ? R.score + '|' + R.k + '|' + (R.msg || '') : 'idle' + (S.lastScore || 0); if (sig === S.sig || !S.scr) return; S.sig = sig; arcBoard6(S.scr.c, R ? R.msg || 'HIT IT AT THE GOLD GATE' : 'STOP THE LIGHT', String(R ? LTR.t - R.k : LTR.t), String(R ? R.score : S.lastScore || 0), 'LIGHTS LEFT', 'POINTS'); S.scr.tex.needsUpdate = true; needs = true; }
+function ltNext6(R, now) { R.gate = Math.floor(Math.random() * LTR.n); R.dir = R.k % 2 ? -1 : 1; R.from = (R.gate + Math.floor(LTR.n * (0.3 + Math.random() * 0.4))) % LTR.n; R.v = LTR.v0 + (LTR.v1 - LTR.v0) * R.k / (LTR.t - 1); R.t0 = now + 500; R.stop = 0; R.msg = ''; LT6.at = R.from; }
+function ltHit6() {
+  const S = LT6, R = S.run, now = performance.now(); if (!R || R.stop || now < R.t0) return false; S.down = now; let off = Math.abs(S.at - R.gate); off = Math.min(off, LTR.n - off); const pts = [5, 2, 1][off] || 0; R.stop = now; R.pts = pts; R.score += pts; R.k++; R.msg = ['DEAD ON! +5', 'SO CLOSE. +2', 'NEARLY. +1'][off] || off + ' BULBS OFF';
+  if (R.snd) R.snd(pts > 1 ? 'win' : pts ? 'chip' : 'lose'); if (pts) { const [x, z] = ltAt6(S.at); burst(S.bulbs.localToWorld(new THREE.Vector3(x, 0.1, z)), pts === 5 ? 46 : 14, ['#ffd257', '#fff', '#ff5a4d'], 3, 1100, 2.6, 0.045); } R.cb && R.cb('score', R.score, pts); needs = true; return true;
+}
+function ltStep6(t) {
+  const S = LT6, B = LTR, now = performance.now(), R = S.run; if (!R && (cam.position.distanceTo(S.pos || (S.pos = S.g.getWorldPosition(new THREE.Vector3()))) > 30 || now - S.last < 60)) return; S.last = now;
+  if (R) {
+    if (R.stop) { if (now - R.stop > 1100) { if (R.k >= B.t) { S.run = null; S.lastScore = R.score; R.cb && R.cb('end', R.score); } else ltNext6(R, now); } }
+    else if (now >= R.t0) { S.at = (((R.from + R.dir * Math.floor((now - R.t0) / 1000 * R.v)) % B.n) + B.n) % B.n; if (now - R.t0 > 15000) { R.stop = now; R.k++; R.msg = 'TOO SLOW'; R.cb && R.cb('score', R.score, 0); } }   // walked off: the round still finishes
+  }
+  const C = S.C || (S.C = [0x33200e, 0xfff2c0, 0xffa63a, 0xb85a18, 0x2fff8a].map(c => new THREE.Color(c))), hit = R && R.stop && R.pts === 5, idle = !R ? Math.floor(t / 90) : 0;
+  for (let i = 0; i < B.n; i++) { let c = C[0]; if (!R) c = (i + idle) % 8 === 0 ? C[1] : (i + idle) % 8 === 7 ? C[2] : C[0]; else { const back = ((S.at - i) * R.dir % B.n + B.n) % B.n; c = back === 0 ? (R.stop ? (Math.floor(now / 90) % 2 ? C[1] : C[2]) : C[1]) : hit ? ((i + Math.floor(now / 70)) % 4 < 2 ? C[1] : C[2]) : !R.stop && back === 1 ? C[2] : !R.stop && back === 2 ? C[3] : i === R.gate ? C[4] : C[0]; } S.bulbs.setColorAt(i, c); }
+  S.bulbs.instanceColor.needsUpdate = true; S.gate.visible = !!R; if (R) { const w = R.gate / B.n * Math.PI * 2, e = S.gate.rotation.y, df = Math.atan2(Math.sin(w - e), Math.cos(w - e)); S.gate.rotation.y += now < R.t0 - 80 ? df * 0.4 : df; }
+  const dn = S.down ? Math.max(0, 1 - (now - S.down) / 260) : 0; S.btn.position.y = 1.16 - dn * 0.075; S.btnM.emissiveIntensity = R && !R.stop && now >= R.t0 ? 0.75 + Math.sin(now / 120) * 0.35 : 0.3; S.star.rotation.y = now / (hit ? 90 : 900); S.star.position.y = 0.28 + (hit ? Math.abs(Math.sin(now / 110)) * 0.12 : Math.sin(now / 700) * 0.02);
+  ltScr6(); needs = true;
+}
 /* ---------------- The Auction House (Dec 23) ----------------
    A small theatre: one treasure turns on the stage, the auctioneer stands at the podium with a gavel, and you bid by dropping chips
    on the plate at the front desk. The hammer falls when nobody tops a bid. What you win floats over your head for everyone to see,
@@ -8641,7 +8695,7 @@ const NG5 = [
 ];
 const NG5_SIGNS = [['HORSE RACES  ·  TURF CLUB  \u25B6', 12, 24.2, '#3ddc84', 1, 'old']];   // [text, x, z, color, one-sided]
 STAND.ng = [0, 2.1];
-const NG_TITLE = { baccarat: 'BACCARAT', sicbo: 'SIC BO', plinko: 'PLINKO', crash: 'BLAST OFF', hilo: 'HI-LO', keno: 'KENO', scratch: 'SCRATCH-OFFS', vpoker: 'DRAW POKER', six: 'MONEY WHEEL', vslot: 'VIDEO SLOTS', rain: 'MAKE IT RAIN', statue: 'HALL OF GOLD', cars: 'THE SHOWROOM', pets: 'THE PET SHOP', air: 'AIR HOCKEY', studio: 'SKY STUDIO', hoops: 'HOOPS', moles: 'MOLE MANIA', card: 'THE CARD ROOM', auction: 'AUCTION HOUSE', pusher: 'COIN FALLS', claw: 'THE CLAW', bingo: 'BINGO HALL', race: 'HORSE RACING', stacker: 'CHIP TOWER', toss: 'CHIP SHUFFLE' };
+const NG_TITLE = { baccarat: 'BACCARAT', sicbo: 'SIC BO', plinko: 'PLINKO', crash: 'BLAST OFF', hilo: 'HI-LO', keno: 'KENO', scratch: 'SCRATCH-OFFS', vpoker: 'DRAW POKER', six: 'MONEY WHEEL', vslot: 'VIDEO SLOTS', rain: 'MAKE IT RAIN', statue: 'HALL OF GOLD', cars: 'THE SHOWROOM', pets: 'THE PET SHOP', air: 'AIR HOCKEY', light: 'STOP THE LIGHT', studio: 'SKY STUDIO', hoops: 'HOOPS', moles: 'MOLE MANIA', card: 'THE CARD ROOM', auction: 'AUCTION HOUSE', pusher: 'COIN FALLS', claw: 'THE CLAW', bingo: 'BINGO HALL', race: 'HORSE RACING', stacker: 'CHIP TOWER', toss: 'CHIP SHUFFLE' };
 const NG_COL = { plinko: '#ff6b9d', crash: '#ffb02e', hilo: '#3ddc84', keno: '#5fb0ff', scratch: '#c38cff', vpoker: '#ffe46b', stacker: '#5fe6d6', toss: '#ff9f3d' };
 function ngGroup(L) {
   const g = tableGroup(L.x, L.z, { kind: 'ng', game: L.game, label: NG_TITLE[L.game], y: L.y || 0, lvl: L.lvl || 0 });
@@ -11809,7 +11863,7 @@ window.FELT_CASINO = { throwAt: throw6, throwNow: th6Throw, pieceSpot: (i, u) =>
   aucSet6: a => aucSet6(a),
   setPet6: k => { myPet = k | 0; petFollow6(me, myPet); }, petBuy6: i => petBuy6(i), get pet6() { const q = me && me.userData.pet6; return { my: myPet, at: q ? { x: q.g.position.x, y: q.g.position.y, z: q.g.position.z, vis: q.g.visible } : null }; },
   setCar6: k => { myCar = k | 0; carRide6(me, myCar); }, carBuy6: i => carBuy6(i), get car6() { return { my: myCar, riding: carRiding6(), rides: CARS.rides.size, show: CARS.show.length }; },
-  arc6: (k, cb, snd) => arcStart6(k, cb, snd), get arcs6() { return { hoops: HP6, moles: ML6, air: AH6, AHR, airStep: airStep6, H: HPR, hole: MLH, hit: moleHit6 }; },
+  arc6: (k, cb, snd) => arcStart6(k, cb, snd), get arcs6() { return { hoops: HP6, moles: ML6, air: AH6, light: LT6, lightHit: ltHit6, AHR, airStep: airStep6, H: HPR, hole: MLH, hit: moleHit6 }; },
   studio6: d => stuLive6(d), get stu6() { return { live: STU6.live && STU6.live.name, clip: STU6.clip && STU6.clip.length, tv: ADTV && ADTV.chs[0].cur }; },
   statues6: (d, fresh) => statShow6(d, fresh),
   cardBuy6: (k, name) => { CARD6.buy = { k, name, t0: performance.now() }; needs = true; },
