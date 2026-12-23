@@ -8,13 +8,13 @@
    Add or move a screen in ADTV5 (x, y, z = centre of the screen, ry = the way it faces, w = width in metres; height is 9/16 of it).
    ===================================================================================================== */
 const ADTV5 = [
-  // hung over the main floor either side of the Grand Wheel, double-sided
-  { x: -13.5, y: 11, z: 27, ry: 0.22, w: 9.6, ch: 0, hang: 1 }, { x: 13.5, y: 11, z: 27, ry: -0.22, w: 9.6, ch: 1, hang: 1 },
+  // hung high either side of the way into the round hall, double-sided
+  { x: -16.5, y: 17.8, z: 94, ry: 0.22, w: 10.4, ch: 0, hang: 1 }, { x: 16.5, y: 17.8, z: 94, ry: -0.22, w: 10.4, ch: 1, hang: 1 },
   // the video wall on the back of the bank, facing the casino floor
   { x: 0, y: 5.0, z: -4.38, ry: Math.PI, w: 10.6, ch: 0, wall: 1 },
   // the promenade: two on the Exchange wall, two on the Sportsbook wall
-  { x: -23.62, y: 5.0, z: 96.6, ry: Math.PI / 2, w: 7.4, ch: 1 }, { x: -23.62, y: 5.0, z: 77.6, ry: Math.PI / 2, w: 7.4, ch: 0 },
-  { x: 22.78, y: 5.2, z: 97.7, ry: -Math.PI / 2, w: 7.4, ch: 0 }, { x: 22.78, y: 5.2, z: 77.5, ry: -Math.PI / 2, w: 7.4, ch: 1 }
+  { x: -23.62, y: 5.0, z: 106.1, ry: Math.PI / 2, w: 7.4, ch: 1 }, { x: -23.62, y: 5.0, z: 87.1, ry: Math.PI / 2, w: 7.4, ch: 0 },
+  { x: 22.78, y: 5.2, z: 107.2, ry: -Math.PI / 2, w: 7.4, ch: 0 }, { x: 22.78, y: 5.2, z: 87, ry: -Math.PI / 2, w: 7.4, ch: 1 }
 ];
 const ADW = 1280, ADH = 720;
 let ADTV = null, adList5 = null;

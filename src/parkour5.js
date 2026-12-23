@@ -95,7 +95,7 @@ function pkBlock(nx, nz, y) {
 function pkLandAt(x, z, from, to) {
   let best = null, bp = null;
   const p = pkTopAt(x, z, to, from); if (p) { best = p.top; bp = p; }
-  const s = stairAt5(x, z), cand = [s ? stairH5(s, x) : 0]; if (inMezz5(x, z)) cand.push(UP5);
+  const cand = floors5(x, z).slice();
   for (const c of cand) if (c >= to && c <= from && (best == null || c > best)) { best = c; bp = null; }
   return best == null ? null : { y: best, p: bp };
 }
@@ -118,7 +118,7 @@ function pkMove(nx, nz, sec) {
     meY = y; return [nx, nz];
   }
   // in the air: the side of a staircase is a wall
-  const sw = (x, z) => { const st = stairAt5(x, z); return st && stairH5(st, x) > meY + PK_STEP; };
+  const sw = (x, z) => { if (!stairAt5(x, z) && !esc6At(x, z)) return false; return !floors5(x, z).some(c => c <= meY + PK_STEP); };
   if (sw(nx, nz)) { if (!sw(nx, mePos.z)) nz = mePos.z; else if (!sw(mePos.x, nz)) nx = mePos.x; else { nx = mePos.x; nz = mePos.z; } }
   pkVy -= PK_G * sec; let ny = meY + pkVy * sec;
   if (pkVy > 0) for (const p of PK5.all || PK5.list) { const b = p.top - p.th; if (meY + 1.6 <= b + 0.01 && ny + 1.6 > b && pkIn(p, nx, nz, -0.1)) { ny = b - 1.6; pkVy = 0; } }
@@ -137,7 +137,7 @@ function pkWant(nx, nz) { return pkJump || pkAir || !!pkStand || !!pkTopAt(nx, n
 function pkHold() { if (pkStand && pkIn(pkStand, mePos.x, mePos.z, 0.12)) { meY = pkStand.top; return true; } if (pkAir) { const l = pkLandAt(mePos.x, mePos.z, meY + 0.02, -1); pkAir = false; pkVy = 0; pkStand = l && l.p; meY = l ? l.y : 0; return !!pkStand; } pkStand = null; return false; }
 // walking to a table / the shop by clicking: step down off the course first
 function pkDrop() { if (!pkStand && !pkAir) return; pkStand = null; pkAir = false; pkVy = 0; pkJump = false; if (PK5.run && PK5.run.done == null) PK5.run = null; pkHud();
-  const s = stairAt5(mePos.x, mePos.z); meY = s ? stairH5(s, mePos.x) : inMezz5(mePos.x, mePos.z) && meY > UP5 - 0.6 ? UP5 : 0; const [x, z] = resolve(mePos.x, mePos.z, lvl5(meY)); mePos.set(x, 0, z); if (me) me.position.set(x, meY, z); }
+  { let b = null; for (const c of floors5(mePos.x, mePos.z)) if (c <= meY + 0.75 && (b == null || c > b)) b = c; meY = b || 0; } const [x, z] = resolve(mePos.x, mePos.z, lvl5(meY)); mePos.set(x, 0, z); if (me) me.position.set(x, meY, z); }
 
 /* ---------- the timed run ---------- */
 function pkStart() { PK5.run = { t0: performance.now(), cp: null, fell: false }; pkHud(); if (opts.onParkour) opts.onParkour({ act: 'start' }); }

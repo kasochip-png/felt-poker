@@ -360,10 +360,8 @@ function shell5() {
     inlay('SPORTSBOOK \u00B7 RACES  \u25B6', 4.3, FRONT_Z - 7.8, 4.4); }
   // walls: walnut panels with a dark base; the front wall has the glass doors
   const wallTex = wallTex6();   // bright floor: light limed-oak panels instead of dark walnut
-  // two panel heights per wall (one per story), and a warm wash of light from the cove that fades down the wall (no extra lights)
-  const washT = canvasTex(4, 256, (g, ww, hh) => { const gr = g.createLinearGradient(0, 0, 0, hh); gr.addColorStop(0, '#ffffff'); gr.addColorStop(0.12, '#b8b8b8'); gr.addColorStop(0.45, '#3a3a3a'); gr.addColorStop(1, '#141414'); g.fillStyle = gr; g.fillRect(0, 0, ww, hh); });
-  const wm = (len) => { const vy = Math.max(1, Math.round(CH / 7.5)), rp = (src, ry) => { const t = src.clone(); t.needsUpdate = true; t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; t.repeat.set(ry ? 1 : len / 12, ry || vy); return t; }, nm = (GFX5.aux.get(wallTex) || {}).normal;
-    return new THREE.MeshStandardMaterial(Object.assign({ map: rp(wallTex), color: 0xa9a69f, roughness: 0.6, emissive: 0xc8c4bc, emissiveIntensity: 0.3, emissiveMap: rp(washT, vy) }, nm ? { normalMap: rp(nm), normalScale: new THREE.Vector2(0.8, 0.8) } : {})); };
+  const wm = (len) => { const vy = 1, rp = (src, ry) => { const t = src.clone(); t.needsUpdate = true; t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; t.repeat.set(ry ? 1 : len / 12, ry || vy); return t; }, nm = (GFX5.aux.get(wallTex) || {}).normal;
+    return new THREE.MeshStandardMaterial(Object.assign({ map: rp(wallTex), color: 0xc4bfb4, roughness: 0.6, emissive: 0xffe6c0, emissiveIntensity: 0.16, emissiveMap: rp(wallTex) }, nm ? { normalMap: rp(nm), normalScale: new THREE.Vector2(0.8, 0.8) } : {})); };
   // walls are boxes (not planes) so the camera never sees through them, even pressed right up against one
   const wall = (x, z, lx, lz) => { const b = new THREE.Mesh(new THREE.BoxGeometry(lx, CH, lz), wm(Math.max(lx, lz))); b.position.set(x, CH / 2, z); add(b); };
   wall(0, Z0 - 0.3, W * 2 + 1.2, 0.6);
@@ -387,7 +385,7 @@ function shell5() {
     inst('c5', () => new THREE.CylinderGeometry(0.55, 0.6, 1, 32), colM, M4(x, top / 2, z, 0, 0, 0, 1, top, 1));
     for (const y of [0.3, top - 0.4]) inst('c5cap', () => new RoundedBoxGeometry(1.6, 0.6, 1.6, 3, 0.1), colM, M4(x, y, z));
     inst('c5ring', () => new THREE.TorusGeometry(0.62, 0.04, 8, 32), brass, M4(x, 2.2, z, Math.PI / 2), { noShadow: true });
-    solids.push({ x, z, rx: 0.75, rz: 0.75, lvl: inWing ? 0 : inMezz5(x, z) ? 2 : 0 });
+    solids.push({ x, z, rx: 0.75, rz: 0.75, lvl: inWing ? 0 : inMezz5(x, z) ? 'all' : 0 });
   }
   // a warm cove light line around the top of the walls
   for (const [x, z, ww, dd] of [[0, Z0 + 0.15, W * 2, 0.1], [-W + 0.15, cz, 0.1, D], [W - 0.15, cz, 0.1, D]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(ww, 0.06, dd), mat5().glow); b.position.set(x, CH - 0.7, z); b.userData.ceil = true; add(b); }
@@ -837,6 +835,8 @@ function build5() {
   // jumbo5(0, -18.5);   // 5.35: retired; it competed with the Blast Off board straight ahead of the doors
   if (typeof ngFloor5 === 'function') ngFloor5();   // new games corners (src/games3d.js)
   if (typeof chessLounge5 === 'function') chessLounge5();
+  levels6();   // three open balconies over the round hall, escalators (src/levels6.js)
+  court6();   // the Water Court, statues and the floor of every area (src/court6.js)
   barLounge6();   // sofas beside the bar (src/rotunda6.js)
   if (typeof speedwayDoor5 === 'function') speedwayDoor5(); if (typeof speedwayModel5 === 'function' && FRONT_Z > 80) speedwayModel5();   // the doors out to the FELT Speedway go-kart track (src/kart3d.js)   // chess lounge + Give Me Money Please board (src/chess3d.js)
   doorway(scene, CLASSIC_X, BACK_Z, { kind: 'classic' }, 'CLASSIC FELT', 'Casual · free chips · room codes', '#4fe08a', 'classic');
@@ -849,44 +849,51 @@ function build5() {
   gfxPost5();   // graphics pass: coffered ceiling, light shafts
 }
 function setBounds5(on) {
-  if (on) { WALL_X = 48; WALL_Z = -40; FRONT_Z = 112; BACK_Z = -39.6; DOOR_X = [17, 20.6, 24.2]; CLASSIC_X = -34; SHOP_X = 30; LAYOUT = LAYOUT5; STAND.gifts = [7.2, -0.5]; }
+  if (on) { WALL_X = 48; WALL_Z = -40; FRONT_Z = 158; BACK_Z = -39.6; DOOR_X = [17, 20.6, 24.2]; CLASSIC_X = -34; SHOP_X = 30; LAYOUT = LAYOUT5; STAND.gifts = [7.2, -0.5]; }
   else { WALL_X = 34; WALL_Z = -17; FRONT_Z = 23.5; BACK_Z = -16.6; DOOR_X = [13.2, 16.8, 20.4]; CLASSIC_X = -27; SHOP_X = -15.5; LAYOUT = LAYOUT_OLD; STAND.gifts = [-3.4, 4.8]; }
 }
 
 /* ---------------- navigation: a walkable grid over the floor and A* paths across it ---------------- */
 let NAV = null;
-let NAV1 = null;
+let NAVS = [];
 function navBuild(lv) {
-  lv = lv || 0; const H = lv ? UP5 : 0;
+  lv = lv || 0; const H = lv * UP5;
   const cs = 0.5, x0 = -WALL_X, z0 = WALL_Z, nx = Math.ceil(WALL_X * 2 / cs), nz = Math.ceil((FRONT_Z - WALL_Z) / cs);
   const free = new Uint8Array(nx * nz);
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = x0 + (i + 0.5) * cs, z = z0 + (j + 0.5) * cs; if (G5ON && surf5(x, z, H) !== H) continue; const [rx, rz] = resolve(x, z, lv); free[j * nx + i] = Math.hypot(rx - x, rz - z) < 0.02 ? 1 : 0; }
   const N = { cs, x0, z0, nx, nz, free, cache: new Map() };
-  if (lv) NAV1 = N; else NAV = N;
+  if (lv) NAVS[lv] = N; else NAV = N;
   return N;
 }
 // a path between any two points, using a staircase when they're on different floors
-function navOn(lv, fn) { const keep = NAV; NAV = lv ? (NAV1 || navBuild(1)) : (keep || navBuild(0)); try { return fn(); } finally { if (lv) NAV = keep; } }
+function navOn(lv, fn) { const keep = NAV; NAV = lv ? (NAVS[lv] || navBuild(lv)) : (keep || navBuild(0)); try { return fn(); } finally { if (lv) NAV = keep; } }
+// every way up from level l to l + 1, as the points you pass from bottom to top
+function flights5(l) {
+  const out = [];
+  if (l === 0) for (const s of STAIRS5) {
+    const dir = Math.sign(s.highX - s.lowX), zc = (s.z0 + s.z1) / 2, hx = s.highX - dir * 0.6;
+    out.push([new THREE.Vector3(s.lowX - dir * 0.9, 0, zc), new THREE.Vector3(s.lowX + dir * 0.2, 0, zc), new THREE.Vector3(hx, stairH5(s, hx), zc), new THREE.Vector3(s.highX + dir * 1.5, UP5, zc), new THREE.Vector3(s.highX + dir * 1.5, UP5, s.z0 - 0.9)]);
+  }
+  for (const e of ESC6) out.push(esc6Path(e, l));
+  return out;
+}
+const pathLen5 = p => { let d = 0; for (let k = 1; k < p.length; k++) d += p[k].distanceTo(p[k - 1]); return d; };
 function navPath2(from, to) {
-  const la = from.y > UP5 - 0.6 ? 1 : 0, lb = to.y > UP5 - 0.6 ? 1 : 0, Y = l => l ? UP5 : 0;
-  const onL = (pts, l) => pts && pts.map(p => new THREE.Vector3(p.x, Y(l), p.z));
-  if (la === lb && from.y > 0.6 && from.y < UP5 - 0.6) { /* on the stairs: finish the flight first */ }
-  if (la === lb && !(from.y > 0.6 && from.y < UP5 - 0.6)) return onL(navOn(la, () => navPath(from, to)), la);
-  let best = null, bc = 1e9;
-  for (const s of STAIRS5) {
-    const dir = Math.sign(s.highX - s.lowX), zc = (s.z0 + s.z1) / 2;
-    const bot = new THREE.Vector3(s.lowX - dir * 0.9, 0, zc), foot = new THREE.Vector3(s.lowX + dir * 0.2, 0, zc);
-    const head = new THREE.Vector3(s.highX - dir * 0.6, stairH5(s, s.highX - dir * 0.6), zc), land = new THREE.Vector3(s.highX + dir * 1.5, UP5, zc), top = new THREE.Vector3(s.highX + dir * 1.5, UP5, s.z0 - 0.9);
-    const lower = la === 0 ? from : to, c = Math.hypot(lower.x - bot.x, lower.z - bot.z) + Math.hypot((la ? from : to).x - top.x, (la ? from : to).z - top.z);
-    if (c < bc) { bc = c; best = { bot, foot, head, land, top }; }
+  const Y = l => l * UP5, lb = lvlOf5(to.y), onL = (pts, l) => pts && pts.map(p => new THREE.Vector3(p.x, Y(l), p.z)), leg = (a, b, l) => onL(navOn(l, () => navPath(a, b)), l);
+  let la = lvl5(from.y), pts = [from.clone()], cur = from;
+  if (la === 's') {   // already on a flight: walk to whichever end matches where you're heading
+    const l = Math.floor(from.y / UP5), up = lb > l; let best = null, bd = 1e9;
+    for (const f of flights5(l)) f.forEach((p, i) => { const d = Math.hypot(p.x - from.x, p.z - from.z) + Math.abs(p.y - from.y); if (d < bd) { bd = d; best = [f, i]; } });
+    if (!best) return null; const [f, i] = best, rest = up ? f.slice(i + (f[i].y < from.y ? 1 : 0)) : f.slice(0, i + (f[i].y < from.y ? 1 : 0)).reverse();
+    pts = pts.concat(rest); cur = pts[pts.length - 1]; la = l + (up ? 1 : 0);
   }
-  const S = best; let a, b;
-  if (from.y > 0.6 && from.y < UP5 - 0.6) {   // already on a staircase: go to whichever end matches where you're heading
-    return lb ? [from.clone(), S.head, S.land, S.top].concat((onL(navOn(1, () => navPath(S.top, to)), 1) || [to.clone()]).slice(1))
-      : [from.clone(), S.foot, S.bot].concat((onL(navOn(0, () => navPath(S.bot, to)), 0) || [to.clone()]).slice(1));
+  while (la !== lb) {
+    const up = lb > la, F = flights5(up ? la : la - 1).map(f => up ? f : f.slice().reverse()).sort((a, b) => Math.hypot(a[0].x - cur.x, a[0].z - cur.z) + Math.hypot(a[a.length - 1].x - to.x, a[a.length - 1].z - to.z) - Math.hypot(b[0].x - cur.x, b[0].z - cur.z) - Math.hypot(b[b.length - 1].x - to.x, b[b.length - 1].z - to.z));
+    let ok = false;
+    for (const f of F) { const a = leg(cur, f[0], la); if (!a) continue; pts = pts.concat(a.slice(1), f.slice(1)); cur = f[f.length - 1]; la += up ? 1 : -1; ok = true; break; }
+    if (!ok) return null;
   }
-  if (la === 0) { a = onL(navOn(0, () => navPath(from, S.bot)), 0); b = onL(navOn(1, () => navPath(S.top, to)), 1); if (!a || !b) return null; return a.concat([S.foot, S.head, S.land], b); }
-  a = onL(navOn(1, () => navPath(from, S.top)), 1); b = onL(navOn(0, () => navPath(S.bot, to)), 0); if (!a || !b) return null; return a.concat([S.land, S.head, S.foot], b);
+  const b = leg(cur, to, la); return b ? pts.concat(b.slice(1)) : null;
 }
 function navCell(x, z) { const N = NAV || navBuild(); return [Math.max(0, Math.min(N.nx - 1, Math.floor((x - N.x0) / N.cs))), Math.max(0, Math.min(N.nz - 1, Math.floor((z - N.z0) / N.cs)))]; }
 function navNearest(i, j) {
@@ -993,7 +1000,7 @@ function crowd5Acts() {
     const rou = o.userData.game === 'roulette', cardsOn = !rou && o.userData.game !== 'craps';
     o.userData.seats.forEach(([sx, sz], i) => { const ry = rou ? Math.PI : Math.atan2(sx, sz) + Math.PI, w = W(o, sx, sz), f = W(o, sx + Math.sin(ry), sz + Math.cos(ry)), face = Math.atan2(f.x - w.x, f.z - w.z);
       const reach = o.userData.game === 'poker' ? 0.95 : 1.05, cw = W(o, sx + Math.sin(ry) * reach, sz + Math.cos(ry) * reach), chw = W(o, sx + Math.sin(ry) * (reach - 0.25) + Math.cos(ry) * 0.3, sz + Math.cos(ry) * (reach - 0.25) - Math.sin(ry) * 0.3);
-      acts.push({ kind: 'chair', x: w.x, z: w.z, h: o.userData.lvl ? UP5 : 0, face, dur: [70000, 220000], by: null, o, i, cards: cardsOn ? [cw.x, cw.z] : null, chip: [chw.x, chw.z] }); });
+      acts.push({ kind: 'chair', x: w.x, z: w.z, h: (o.userData.lvl || 0) * UP5, face, dur: [70000, 220000], by: null, o, i, cards: cardsOn ? [cw.x, cw.z] : null, chip: [chw.x, chw.z] }); });
   }
   // standing at the craps rail and round the roulette wheel, the way real players crowd those tables
   for (const o of picks) if (o.userData.kind === 'table' && (o.userData.game === 'roulette' || o.userData.game === 'craps')) {
@@ -1107,7 +1114,7 @@ function crowd5Join(name, av, seatW, face) {
   let best = null, bd2 = 1e9;
   for (const g of C5.list) { if (g.act && g.act.kind === 'join') continue; if (Math.abs((g.h || 0) - 0) > 1) continue; const d = Math.hypot(g.x - seatW.x, g.z - seatW.z); if (d > 3 && d < 30 && d < bd2) { bd2 = d; best = g; } }
   if (!best) return false;
-  const a = { kind: 'join', x: seatW.x, z: seatW.z, h: (seatW.y || 0) > 3 ? UP5 : 0, face, dur: [1e9, 1e9], by: null, av, name, t0: performance.now() };
+  const a = { kind: 'join', x: seatW.x, z: seatW.z, h: lvlOf5(seatW.y || 0) * UP5, face, dur: [1e9, 1e9], by: null, av, name, t0: performance.now() };
   if (!crowd5Go(best, a)) return false;
   best.speed = 1.9; av.visible = false; C5.joining.set(name, best);
   // look like the person they become
@@ -1495,7 +1502,7 @@ function track5() {
 // the right wall with the window cut in: solid pieces either side, a sill and a header, glass with brass mullions
 function turfWall5() {
   const W = WALL_X, CH = ceilH(), { brass } = mat5(), Z0 = WALL_Z, Z1 = FRONT_Z + 0.6;
-  const wallM = new THREE.MeshStandardMaterial({ color: 0xa9a69f, roughness: 0.6 }), fl6 = len => { const t = wallTex6().clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(len / 12, 3); return new THREE.MeshStandardMaterial({ map: t, color: 0xa9a69f, roughness: 0.6, emissive: 0xc8c4bc, emissiveMap: t, emissiveIntensity: 0.12 }); };
+  const wallM = new THREE.MeshStandardMaterial({ color: 0xa9a69f, roughness: 0.6 }), fl6 = len => { const t = wallTex6().clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(len / 12, 1); return new THREE.MeshStandardMaterial({ map: t, color: 0xc4bfb4, roughness: 0.6, emissive: 0xffe6c0, emissiveMap: t, emissiveIntensity: 0.16 }); };
   const box = (x, y, z, lx, ly, lz, m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(lx, ly, lz), m || wallM); b.position.set(x, y, z); add(b); return b; };
   box(W + 0.3, CH / 2, (Z0 + WIN5.z0) / 2, 0.6, CH, WIN5.z0 - Z0 + 0.6, fl6(WIN5.z0 - Z0));
   box(W + 0.3, CH / 2, (WIN5.z1 + Z1) / 2, 0.6, CH, Z1 - WIN5.z1 + 0.6, fl6(Z1 - WIN5.z1));
@@ -1506,7 +1513,7 @@ function turfWall5() {
   glass.position.set(W + 0.25, 0.5 + (CH - 1.4) / 2, zc); glass.rotation.y = -Math.PI / 2; glass.renderOrder = 2; add(glass);
   for (let z = WIN5.z0; z <= WIN5.z1 + 0.01; z += zl / 8) inst('win5mul', () => new THREE.BoxGeometry(1, 1, 1), brass, M4(W + 0.12, CH / 2, z, 0, 0, 0, 0.16, CH, 0.16), { noShadow: true });
   for (const y of [UP5 - 0.3, CH - 0.95]) inst('win5mul', () => new THREE.BoxGeometry(1, 1, 1), brass, M4(W + 0.12, y, zc, 0, 0, 0, 0.16, 0.16, zl), { noShadow: true });
-  solids.push({ x: W - 0.1, z: zc, rx: 0.3, rz: zl / 2, lvl: 2 });
+  solids.push({ x: W - 0.1, z: zc, rx: 0.3, rz: zl / 2, lvl: 'all' });
   // a lit sign over the window, inside
   const s = new THREE.Mesh(new THREE.PlaneGeometry(9, 1.6), new THREE.MeshBasicMaterial({ map: signTex('THE TURF CLUB', '#e9c98a', 'Live racing · bet at the Race Book'), transparent: true, toneMapped: false }));
   s.position.set(W - 0.2, CH - 2.2, zc); s.rotation.y = -Math.PI / 2; add(s);
@@ -1770,16 +1777,23 @@ function inMezz5(x, z) { if (!G5ON) return false; for (const m of MEZZ5) if (inR
 function stairAt5(x, z) { if (!G5ON) return null; for (const s of STAIRS5) if (inR(s, x, z)) return s; return null; }
 function stairH5(s, x) { return UP5 * Math.max(0, Math.min(1, Math.abs(x - s.lowX) / Math.abs(s.highX - s.lowX))); }
 // the floor height you can stand on at (x, z) coming from height y, or null if there's nothing within a step
+function floors5(x, z) {
+  const e = esc6At(x, z); if (e) return e;                       // on the footprint of an escalator: only its steps
+  const s = stairAt5(x, z), c = s ? [stairH5(s, x)] : [0];
+  if (inMezz5(x, z) || ring6In(1, x, z)) c.push(UP5);
+  for (let l = 2; l < LV6; l++) if (ring6In(l, x, z)) c.push(UP5 * l);
+  return c;
+}
 function surf5(x, z, y) {
   if (!G5ON) return 0;
   let best = null, bd = 0.75;
-  const s = stairAt5(x, z);
-  const cands = s ? [stairH5(s, x)] : [0];
-  if (inMezz5(x, z)) cands.push(UP5);
-  for (const c of cands) { const d = Math.abs(c - y); if (d <= bd) { bd = d; best = c; } }
+  for (const c of floors5(x, z)) { const d = Math.abs(c - y); if (d <= bd) { bd = d; best = c; } }
   return best;
 }
-const lvl5 = y => (y > UP5 - 0.6 ? 1 : y < 0.6 ? 0 : 's');
+// which level a height belongs to: 0 the main floor, 1..3 the balconies, 's' part-way up a flight
+const lvl5 = y => { const l = Math.round(y / UP5); return Math.abs(y - l * UP5) < 0.6 || l >= LV6 ? Math.min(l, LV6 - 1) : 's'; };
+const lvlOf5 = y => Math.max(0, Math.min(LV6 - 1, Math.floor((y + 0.6) / UP5)));   // the level you're on or have just left
+const deck5 = (l, x, z) => l === 1 ? inMezz5(x, z) || ring6In(1, x, z) : ring6In(l, x, z);
 function mezz5() {
   const { brass, glass } = mat5(), CH = ceilH();
   const fasciaM = new THREE.MeshStandardMaterial({ color: 0xb4b0a6, roughness: 0.45 });
@@ -1821,7 +1835,7 @@ function mezz5() {
     for (const y of [0.3, UP5 + 0.3, CH - 0.4]) inst('c5cap', () => new RoundedBoxGeometry(1.6, 0.6, 1.6, 3, 0.1), colM, M4(x, y, z));
     inst('c5ring', () => new THREE.TorusGeometry(0.62, 0.04, 8, 32), brass, M4(x, 2.2, z, Math.PI / 2), { noShadow: true });
     inst('c5ring', () => new THREE.TorusGeometry(0.62, 0.04, 8, 32), brass, M4(x, UP5 + 2.2, z, Math.PI / 2), { noShadow: true });
-    solids.push({ x, z, rx: 0.75, rz: 0.75, lvl: 2 });
+    solids.push({ x, z, rx: 0.75, rz: 0.75, lvl: 'all' });
   }
   // the grand staircases: marble treads, a dark stringer, a brass-capped balustrade both sides and a carpet runner
   const mt = marble5(null, true), treadM = new THREE.MeshPhysicalMaterial({ map: mt, roughness: 0.3, clearcoat: 0.4 }), runner = new THREE.MeshStandardMaterial({ color: 0x5a1420, roughness: 0.9 });
@@ -1901,7 +1915,7 @@ function sofa5(parent, x, y, z, ry, fab, len) {
   for (const ax of [-len / 2, len / 2]) { const arm = new THREE.Mesh(new RoundedBoxGeometry(0.28, 0.66, 1.0, 3, 0.1), fab); arm.position.set(ax, 0.66, 0); so.add(arm); }
   for (let k = 0; k < Math.round(len / 1.1); k++) { const cu = new THREE.Mesh(new RoundedBoxGeometry(0.5, 0.42, 0.14, 2, 0.06), (sofa5.cm = sofa5.cm || [0xc8a062, 0x7a2030, 0xe7dcc6].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 })))[k % 3]); cu.position.set(-len / 2 + 0.55 + k * (len - 1.1) / Math.max(1, Math.round(len / 1.1) - 1), 0.88, -0.26); cu.rotation.x = -0.25; so.add(cu); }
   const base = new THREE.Mesh(new THREE.BoxGeometry(len + 0.1, 0.16, 0.9), M.wood); base.position.y = 0.18; so.add(base);
-  const sn = Math.abs(Math.sin(ry)) > 0.5; const sol = sn ? { x, z, rx: 0.6, rz: len / 2 + 0.2 } : { x, z, rx: len / 2 + 0.2, rz: 0.6 }; if (y > 1) sol.lvl = 1; solids.push(sol);
+  const sn = Math.abs(Math.sin(ry)) > 0.5; const sol = sn ? { x, z, rx: 0.6, rz: len / 2 + 0.2 } : { x, z, rx: len / 2 + 0.2, rz: 0.6 }; if (y > 1) sol.lvl = lvlOf5(y); solids.push(sol);
   // where a guest sits on it (world space), facing the way the sofa faces
   const spots = []; for (let k = 0; k < Math.max(2, Math.round(len / 1.1)); k++) { const lx = -len / 2 + 0.6 + k * (len - 1.2) / Math.max(1, Math.round(len / 1.1) - 1), w = new THREE.Vector3(lx, 0, 0.12).applyAxisAngle(new THREE.Vector3(0, 1, 0), ry); spots.push({ x: x + w.x, z: z + w.z, face: ry }); }
   so.userData.spots = spots; hoverRing(so, len / 2 + 0.4, 1.0); so.userData.ring.position.z = 0.4;
@@ -2197,7 +2211,7 @@ function navReach5() {
     if (!lv) window.__navCut = isl;
     out[lv ? 'up' : 'floor'] = { free: tot, reach: n, cut: isl.length, sample: isl.slice(0, 8) };
   }
-  NAV1 = null; NAV = null; return out;
+  NAVS = []; NAV = null; return out;
 }
 function navNearestIn(N, i, j) { if (N.free[j * N.nx + i]) return [i, j]; for (let r = 1; r < 12; r++) for (let dj = -r; dj <= r; dj++) for (let di = -r; di <= r; di++) { const a = i + di, b = j + dj; if (a >= 0 && b >= 0 && a < N.nx && b < N.nz && N.free[b * N.nx + a]) return [a, b]; } return null; }
 
@@ -2293,7 +2307,7 @@ function zones5() {
 /* ---------------- the Grand Promenade (the big update): a new front hall between the doors and the casino floor ----------------
    You walk in past the gardens to a dancing fountain, with the Chip Bank's columned front straight ahead,
    the Trading Exchange on the left and the Sportsbook on the right. Aisles either side of the bank lead on to the floor. */
-const PROM5 = { bank: { x: 0, z: 6, w: 26, d: 20, h: 10 }, ex: { x: -36, z: 87, w: 28, d: 24, h: 9.5 }, sb: { x: 35.5, z: 87.5, w: 30, d: 25, h: 10.5 }, fountain: { x: -37, z: 62, r: 3.4 } };
+const PROM5 = { bank: { x: 0, z: 6, w: 26, d: 20, h: 10 }, ex: { x: -36, z: 96.5, w: 28, d: 24, h: 9.5 }, sb: { x: 35.5, z: 97, w: 30, d: 25, h: 10.5 }, fountain: { x: -37, z: 62, r: 3.4 } };
 function grandHall5() {
   if (typeof bankHall5 !== 'function' || FRONT_Z < 80) return;
   try {
@@ -2359,7 +2373,7 @@ function grandHall5() {
       anim.push(t => { cas.rotation.y = t * 0.00006; chipM.emissiveIntensity = 0.5 + 0.12 * Math.sin(t * 0.0012); }); }
     // the promenade floor inlay and the way-finding words
     const ib = (txt, x, z, w, ry) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 8), new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, map: canvasTex(1024, 128, (g, W, H) => { g.clearRect(0, 0, W, H); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 64px "Cormorant Garamond", Georgia, serif'; g.fillStyle = '#d9b66a'; g.fillText(txt, W / 2, H / 2 + 3); }) })); m.rotation.x = -Math.PI / 2; m.rotation.z = ry || 0; m.position.set(x, 0.02, z); add(m); };
-    ib('\u25C0  TRADING EXCHANGE', -10.5, 92, 7); ib('SPORTSBOOK  \u25B6', 10.5, 92, 6);
+    ib('\u25C0  TRADING EXCHANGE', -10.5, 101.5, 7); ib('SPORTSBOOK  \u25B6', 10.5, 101.5, 6);
   } catch (e) { console.warn('promenade', e); }
 }
 // ---------- the High Roller entrance: a one-of-one private lift on the left wall, between the Luck Room and the Card Pit ----------

@@ -1523,7 +1523,7 @@ function setGifts(st) {
   giftState = st || giftState;
   giftObjs.forEach((b, i) => { const op = (giftState.opened || []).indexOf(i) >= 0; b.userData.lid.visible = !op; b.userData.open = op; b.scale.setScalar(op ? 0.85 : 1); });
 }
-const ceilH = () => (T.grand ? (G5ON ? 20 : 11) : 19);
+const ceilH = () => (T.grand ? (G5ON ? 24 : 11) : 19);
 function room() {
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(140, 110), new THREE.MeshPhysicalMaterial({ map: floorTex(), roughness: T.floor === 'gloss' ? 0.32 : T.floor === 'darkmarble' ? 0.22 : T.floor === 'marble' ? 0.18 : T.floor === 'tile' ? 0.5 : 0.85, metalness: T.floor === 'gloss' ? 0.3 : 0, clearcoat: (T.floor === 'marble' || T.floor === 'darkmarble' || T.floor === 'gloss' || T.floor === 'wood') ? 0.6 : 0, clearcoatRoughness: T.floor === 'marble' || T.floor === 'darkmarble' ? 0.18 : 0.45 }));
   floor.material.envMapIntensity = 0.45; if (T.floor === 'darkmarble') { floor.material.clearcoat = 0.35; floor.material.clearcoatRoughness = 0.42; floor.material.roughness = 0.3; }   // keeps the studio-light reflections from flaring on the glossy floor
@@ -2104,14 +2104,14 @@ function homePose() {
 }
 function build() {
   const tb0 = performance.now();
-  G5ON = !!T.grand && v5Wanted(); setBounds5(G5ON); NAV = null; NAV1 = null; meY = 0; for (const e of peers.values()) dropPeer(e); peers.clear(); C5 = null; mat5.m = null; barSeats5 = [];
+  G5ON = !!T.grand && v5Wanted(); setBounds5(G5ON); NAV = null; NAVS = []; meY = 0; for (const e of peers.values()) dropPeer(e); peers.clear(); C5 = null; mat5.m = null; barSeats5 = [];
   shadowDirty = 3; ceilHidden = false; crowd = []; crowdGroup = null; obst = null; roam = null; nearObj = null; xtags = []; solids = [];
   if (scene) scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
   if (typeof TB !== 'undefined') { TB.on = false; TB.g = null; TB.tw = []; }
   picks = []; anim = []; RLW = null; rlFocusOn = false; FV = null; liveGroup = null; INST = new Map(); cardCache = new Map(); avMats.clear(); slotThemeCache.clear(); tableObjs = {}; me = null; meTag = null; wheelSpin = null; slotMats = null; dieMats = null; cardDS = null; pfx = [];
   // the big update: a brighter, cleaner, less orange look on the FELT 5 floor (Kason: "looks kinda warm/down/sad")
   if (G5ON && T.grand && !T.bright5) Object.assign(T, { bright5: true, exp: 1.0, env: 0.62, hemi: [0xf4f7ff, 0x2c2e38, 0.8], key: [0xfff8f0, 3.2], pool: 0xfff3e2 });
-  scene = new THREE.Scene(); scene.background = new THREE.Color(T.bg); scene.fog = new THREE.Fog(T.fog[0], T.fog[1], T.fog[2]);
+  scene = new THREE.Scene(); scene.background = new THREE.Color(T.bg); scene.fog = new THREE.Fog(T.fog[0], G5ON ? 130 : T.fog[1], G5ON ? 340 : T.fog[2]);
   if (!envTex) { pmrem = new THREE.PMREMGenerator(R); envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; }
   scene.environment = envTex; scene.environmentIntensity = T.env;
   R.toneMappingExposure = T.exp * 0.82 * (LAMB ? 1.25 : 1);
@@ -2200,7 +2200,7 @@ function standPoint(o) {
   const ud = o.userData, p = new THREE.Vector3(); o.getWorldPosition(p);
   const k = ud.kind === 'table' ? ud.game : ud.kind, s = ud.stand || STAND[k] || [0, 3];
   if (ud.game === 'slots' && o.rotation.y) { const a = o.rotation.y; return new THREE.Vector3(p.x + s[0] * Math.cos(a) + s[1] * Math.sin(a), 0, p.z - s[0] * Math.sin(a) + s[1] * Math.cos(a)); }
-  return new THREE.Vector3(p.x + s[0], ud.lvl ? UP5 : 0, p.z + s[1]);
+  return new THREE.Vector3(p.x + s[0], (ud.lvl || 0) * UP5, p.z + s[1]);
 }
 function pathFrom(cur, dst) {
   const pts = [cur.clone()], aisleZ = WALK_Z;
@@ -2248,11 +2248,11 @@ function travel(o) {
   if (G5ON && ud.kind === 'darts' && !ud.lvl) { lookAt.set(DARTS5.x - 0.2, 1.7, DARTS5.z); toPos.set(DARTS5.x - 9.4, 3.7, DARTS5.z + 0.4); }
   if (ud.kind === 'seat') { const f = new THREE.Vector3(Math.sin(o.rotation.y), 0, Math.cos(o.rotation.y)); lookAt.set(p.x + f.x * 3, 1.1, p.z + f.z * 3); toPos.set(p.x - f.x * 2.6, 3.0, p.z - f.z * 2.6); }
   // upstairs things: the camera rises with them (the ranges already count the balcony height)
-  if (ud.lvl && ud.kind !== 'axe' && ud.kind !== 'archery') { lookAt.y += UP5; toPos.y += UP5; }
+  if (ud.lvl && ud.kind !== 'axe' && ud.kind !== 'archery') { lookAt.y += ud.lvl * UP5; toPos.y += ud.lvl * UP5; }
   if (G5ON && ud.kind === 'bar') { const st = barSeatFor(dst); if (st) { lookAt.set(BAR5.x, 1.6, BAR5.z); toPos.set(st.x + (st.x - BAR5.x) * 0.55, 2.9, st.z + (st.z - BAR5.z) * 0.55); } }
   let sit = null;
   if (G5ON && ud.kind === 'bar') { const st = barSeatFor(dst); if (st) sit = { bar: st }; }
-  if (ud.kind === 'seat' && ud.spots) { const sp = ud.spots.slice().sort((a, b) => Math.hypot(a.x - dst.x, a.z - dst.z) - Math.hypot(b.x - dst.x, b.z - dst.z)); sit = { sofa: sp[Math.floor(Math.random() * Math.min(2, sp.length))], y: ud.lvl ? UP5 : 0 }; }
+  if (ud.kind === 'seat' && ud.spots) { const sp = ud.spots.slice().sort((a, b) => Math.hypot(a.x - dst.x, a.z - dst.z) - Math.hypot(b.x - dst.x, b.z - dst.z)); sit = { sofa: sp[Math.floor(Math.random() * Math.min(2, sp.length))], y: (ud.lvl || 0) * UP5 }; }
   if (ud.kind === 'table' && ud.seats) {
     const taken = ud.taken || 0, P = ud.P, free = ud.seats.slice(taken).map(([sx, sz]) => ({ sx, sz, w: new THREE.Vector3(sx, 0, sz).applyMatrix4(P) }));
     free.sort((a, b) => a.w.z - b.w.z); sit = free[0] || null;
@@ -2294,9 +2294,9 @@ const ME_R = 0.38;
 function resolve(nx, nz, lv, mine) {
   lv = lv || 0;
   // on a staircase: stay between the balustrades, so you never reach the top pressed into a rail post
-  if (lv === 's' && G5ON) { const st = stairAt5(nx, nz); if (st) nz = Math.max(st.z0 + ME_R, Math.min(st.z1 - ME_R, nz)); }
+  if (lv === 's' && G5ON) { const st = stairAt5(nx, nz); if (st) nz = Math.max(st.z0 + ME_R, Math.min(st.z1 - ME_R, nz)); else [nx, nz] = esc6Clamp(nx, nz); }
   for (let pass = 0; pass < 3; pass++) for (const o of obstacles()) {
-    const ol = o.lvl || 0; if (lv === 's' || (ol !== lv && ol !== 2) || (mine && o.pk)) continue;   // (the parkour course handles its own sides for you)
+    const ol = o.lvl || 0; if (lv === 's' || (ol !== lv && ol !== 'all') || (mine && o.pk)) continue;   // (the parkour course handles its own sides for you)
     if (o.box) {
       const px = Math.max(o.x - o.rx, Math.min(o.x + o.rx, nx)), pz = Math.max(o.z - o.rz, Math.min(o.z + o.rz, nz)), dx = nx - px, dz = nz - pz, dd = Math.hypot(dx, dz);
       if (dd >= ME_R) continue;
@@ -2328,7 +2328,7 @@ function roamStep(t, dt) {
   if (!me || bd || shopFocus || (camAnim && !camAnim.home) || walk || wheelSpin || camHeld) return false;
   if (!roam) { roam = { cam: cam.position.clone(), look: lookNow.clone() }; MV.cy = null; MV.vx = MV.vz = 0; if (seated) { standUp(); if (lastStand) { mePos.copy(lastStand); } } camAnim = null; unstick(); }
   const sec = Math.min(0.05, dt / 1000);
-  if (flyOn) { const up = (keys[' '] ? 1 : 0) - (keys.shift ? 1 : 0); if (up) meY = Math.max(0, Math.min(14, meY + up * 6 * sec)); me.position.y = meY; }
+  if (flyOn) { const up = (keys[' '] ? 1 : 0) - (keys.shift ? 1 : 0); if (up) meY = Math.max(0, Math.min(22, meY + up * 6 * sec)); me.position.y = meY; }
   // W / S walk, A / D step sideways, the mouse (or arrow keys) turns you.
   // Speed eases in (~0.1s) and out (~0.08s) instead of snapping, so starts, stops and direction changes feel smooth.
   MV.turn += (d.tx * 2.4 - MV.turn) * (1 - Math.exp(-dt / (Math.abs(d.tx) > 0.01 ? 90 : 60)));
@@ -2372,7 +2372,7 @@ function roamStep(t, dt) {
   const ann = (MV.px < -WALL_X + 0.3 || MV.px > WALL_X - 0.3) && ANNEX.find(a => a.cam && MV.px >= a.x0 - 0.8 && MV.px <= a.x1 + 0.8 && MV.pz >= a.z0 - 0.8 && MV.pz <= a.z1 + 0.8);
   if (ann) { const c = ann.cam; want.x = Math.max(c.x0, Math.min(c.x1, want.x)); want.z = Math.max(c.z0, Math.min(c.z1, want.z)); want.y = Math.min(c.ceil, want.y); }
   else { want.x = Math.max(-WALL_X + 0.5, Math.min(WALL_X - 0.5, want.x)); want.z = Math.max(WALL_Z + 0.5, Math.min(FRONT_Z + 0.2, want.z)); want.y = Math.min(ceilH() - 1.1, want.y); }
-  if (G5ON && inMezz5(want.x, want.z)) { if (meY < UP5 - 0.6) want.y = Math.min(want.y, UP5 - 0.9); else want.y = Math.max(want.y, UP5 + 1.0); }
+  if (G5ON) { const l = lvlOf5(meY); if (l + 1 < LV6 && deck5(l + 1, want.x, want.z)) want.y = Math.min(want.y, UP5 * (l + 1) - 0.9); if (l && deck5(l, want.x, want.z)) want.y = Math.max(want.y, UP5 * l + 1.0); }
   const kc = 1 - Math.exp(-dt / 55), kw = 1 - Math.exp(-dt / 30);   // walls/ceiling clamps can jump, so keep a light smoothing on top
   cam.position.lerp(want, kw); lookNow.set(MV.px - Math.sin(cyaw) * 4, MV.py + 1.6 + roamPitch * 1.5, MV.pz - Math.cos(cyaw) * 4);
   if (Math.abs(cam.fov - fov) > 0.1) { cam.fov += (fov - cam.fov) * kc; cam.updateProjectionMatrix(); }
@@ -2382,7 +2382,7 @@ function roamStep(t, dt) {
   const bb = new THREE.Box3(), cc = new THREE.Vector3(), ss = new THREE.Vector3();
   for (const o of picks) {
     if (!o.userData._fp) { bb.setFromObject(o); bb.getCenter(cc); bb.getSize(ss); o.userData._fp = { x: cc.x, z: cc.z, rx: ss.x / 2, rz: ss.z / 2 }; }
-    if (G5ON && (o.userData.lvl || 0) !== (meY > UP5 - 0.6 ? 1 : 0)) continue;
+    if (G5ON && (o.userData.lvl || 0) !== lvlOf5(meY)) continue;
     const f = o.userData._fp, ex = Math.max(0, Math.abs(mePos.x - f.x) - f.rx), ez = Math.max(0, Math.abs(mePos.z - f.z) - f.rz), dd = Math.hypot(ex, ez);
     // prefer what you're facing when two things are close
     const tx = f.x - mePos.x, tz = f.z - mePos.z, tl = Math.hypot(tx, tz) || 1, face = (-Math.sin(roamYaw) * tx - Math.cos(roamYaw) * tz) / tl, sc = dd + (1 - face) * 0.6;
@@ -2726,8 +2726,8 @@ function fadeTags() {
   const list = xtags.slice(); if (liveGroup) liveGroup.children.forEach(o => { if (o.isSprite) list.push(o); }); if (meTag) list.push(meTag); for (const c of crowd) list.push(c.tag);
   if (bd) { for (const sp of list) sp.visible = false; return; }
   // tags draw over everything, so on the two-story floor only show the ones on the level you're on
-  const vl = G5ON ? (me && !camHeld ? (meY > UP5 - 0.6 ? 1 : 0) : (cam.position.y > UP5 + 1.2 ? 1 : 0)) : 0;
-  for (const sp of list) { const d = sp.position.distanceTo(cam.position), a = Math.max(0, Math.min(1, (d - 9.5) / 5, roam ? (19 - d) / 4 : 1)); sp.material.opacity = sp === meTag ? Math.max(a, 0) : a; sp.visible = a > 0.02 && (!G5ON || sp === meTag || (sp.position.y > UP5 + 1 ? 1 : 0) === vl); }
+  const vl = G5ON ? (me && !camHeld ? lvlOf5(meY) : lvlOf5(cam.position.y - 1.8)) : 0;
+  for (const sp of list) { const d = sp.position.distanceTo(cam.position), a = Math.max(0, Math.min(1, (d - 9.5) / 5, roam ? (19 - d) / 4 : 1)); sp.material.opacity = sp === meTag ? Math.max(a, 0) : a; sp.visible = a > 0.02 && (!G5ON || sp === meTag || lvlOf5(sp.position.y - 1) === vl); }
 }
 function resize() {
   if (!R || !mounted) return;

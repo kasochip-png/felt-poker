@@ -113,7 +113,7 @@ function funUse(id, av, hand, run, wp, rnd) {
     return 'Drop the beat!';
   }
   if (id === 'p_rocket') {
-    const r = hand.getObjectByName('rocket'), p0 = wp(), ceil = flY + (typeof UP5 !== 'undefined' && G5ON && flY < 1 ? UP5 - 0.6 : 7.5); sfx('whoosh', p0);
+    const r = hand.getObjectByName('rocket'), p0 = wp(), ceil = flY + (G5ON ? UP5 - 0.6 : 7.5); sfx('whoosh', p0);
     run(1300, k => { const e = k * k; r.position.set(0, 0.1 + e * (ceil - p0.y) / av.scale.y, 0.04); if (rnd(2) === 0) { const p = r.getWorldPosition(new THREE.Vector3()); burst(p, 2, ['#ffd27a', '#ff8a3d'], 0.4, 400, -0.5, 0.05, true, flY); } },
       () => { const p = r.getWorldPosition(new THREE.Vector3()); r.position.set(0, 0.1, 0.04); r.visible = false; setTimeout(() => { r.visible = true; }, 1500); sfx('boom', p);
         const cs = [['#ff3b30', '#ffd84f', '#ffffff'], ['#3ddc84', '#7af0ff', '#ffffff'], ['#c86bff', '#ff4fa3', '#ffe27a']][rnd(3)]; burst(p, 90, cs, 4.2, 2200, 1.0, 0.07, true, flY); setTimeout(() => burst(p.clone().add(new THREE.Vector3(0.6, 0.4, 0)), 50, cs, 2.8, 1600, 0.9, 0.06, true, flY), 260); });
@@ -424,7 +424,7 @@ function playCele(who, id) {
 // ---------- the FELT Boutique storefront (big lobby update): a landmark shop on the Grand Promenade, front-left corner ----------
 // a two-window store front facing the fountain, mannequins in the windows wearing the showpieces, a lit marquee,
 // striped awnings, a red carpet with velvet ropes, and a giant gold top hat turning on the roof. Click it to open the shop.
-const STORE5 = { x: -42.6, z: 105.6, w: 11, d: 9.6, h: 6.6 };
+const STORE5 = { x: -42.6, z: 116.5, w: 11, d: 9.6, h: 6.6 };
 function boutiqueStore5() {
   const S = STORE5, ry = Math.PI / 2, F = S.d / 2;   // local +z is the store front (world +x)
   const g = tableGroup(S.x, S.z, { kind: 'shop', store: true, stand: [S.d / 2 + 2.6, 0] }); g.rotation.y = ry; g.updateMatrixWorld(); g.userData.P = g.matrixWorld.clone();

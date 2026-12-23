@@ -625,7 +625,7 @@ function ktRender() {
 
 /* ---------------- the doors on the casino floor ---------------- */
 // Lobby thread: move this one line when the new floor plan decides where the Speedway entrance goes.
-const KT_DOOR = { x: 46.4, z: 106.6, ry: -Math.PI / 2 };   // on the right wall of the Grand Promenade, front corner by the doors, facing into the casino
+const KT_DOOR = { x: 46.4, z: 117, ry: -Math.PI / 2 };   // on the right wall of the Grand Promenade, front corner by the doors, facing into the casino
 function speedwayDoor5() {
   const D = KT_DOOR, sd = Math.sign(Math.sin(D.ry)) || 1, fx = Math.sin(D.ry), fz = Math.cos(D.ry);
   const g = doorway(scene, D.x, D.z, { kind: 'kart', label: 'FELT Speedway', stand: [3.2 * fx, 3.2 * fz] }, 'SPEEDWAY', 'Go-karts · race friends · lap records', '#ff4a3d', 'kart');

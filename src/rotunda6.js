@@ -1,14 +1,14 @@
 /* =====================================================================================================
    The new casino floor (Dec 22): modelled on Fontainebleau Las Vegas. One landmark in the middle of a great round hall,
-   tall fluted columns crowned with rings of light, a chandelier of glass rods, bright white plaster and sapphire carpet.
+   tall fluted columns crowned with rings of light, a chandelier of glass rods, bright white plaster, marble and damask carpet.
    Straight ahead of the doors: Blast Off under the glass dome, then the Grand Wheel, then the Chip Bank's temple front.
    R6 is the hall (centre and radius); everything here is drawn around it.
    ===================================================================================================== */
-const R6 = { x: 0, z: 56, r: 24, drum: 5, dome: 9, ringY: 8.4, ring0: 24, ring1: 27.4 };
+const R6 = { x: 0, z: 56, r: 24, drum: 5, dome: 9, ring0: 24, ring1: 27.4 };
 const at6 = (a, r, y) => new THREE.Vector3(R6.x + Math.cos(a) * r, y || 0, R6.z + Math.sin(a) * r);
 // a flat or upright band that follows a circle round the hall, cut off at the room's walls
 function bands6(list, mat, ceil) {
-  const W = WALL_X + 0.2, Z0 = WALL_Z - 0.2, Z1 = FRONT_Z + 0.8, P = [], N = [], I = [], inside = (x, z) => x > -W && x < W && z > Z0 && z < Z1;
+  const W = WALL_X + 1.8, Z0 = WALL_Z - 1.8, Z1 = FRONT_Z + 2.2, P = [], N = [], I = [], inside = (x, z) => x > -W && x < W && z > Z0 && z < Z1;
   for (const [r0, y0, r1, y1] of list) {
     const n = Math.max(96, Math.ceil(Math.max(r0, r1) * 4.2)); let prev = -1;
     const flat = Math.abs(y1 - y0) < 1e-4;
@@ -34,18 +34,6 @@ function mats6() {
     blue: new THREE.MeshBasicMaterial({ color: 0x4f9dff, toneMapped: false, side: THREE.DoubleSide }) });
 }
 // ---------- carpet and stone ----------
-// long ivory and gold ribbons sweeping over sapphire, 9 m to a repeat: nothing small and busy
-function ribbonCarpet6() {
-  if (ribbonCarpet6.t) return ribbonCarpet6.t; const S = lite ? 512 : 1024;
-  const t = canvasTex(S, S, (g, w, h) => {
-    const k = w / 1024; g.fillStyle = '#12295c'; g.fillRect(0, 0, w, h); g.scale(k, k);
-    const wave = (y0, amp, wd, col, ph, a) => { g.globalAlpha = a || 1; g.fillStyle = col; for (const o of [-1024, 0, 1024]) { g.beginPath(); for (let x = -8; x <= 1032; x += 8) g.lineTo(x, o + y0 + Math.sin(x / 1024 * Math.PI * 2 + ph) * amp); for (let x = 1032; x >= -8; x -= 8) g.lineTo(x, o + y0 + Math.sin(x / 1024 * Math.PI * 2 + ph) * amp + wd * (0.45 + 0.55 * Math.sin(x / 1024 * Math.PI * 2 + ph * 1.7 + 1) ** 2)); g.fill(); } g.globalAlpha = 1; };
-    wave(120, 150, 210, '#0d1f49', 0.4); wave(560, 170, 230, '#1b3f86', 2.2, 0.8); wave(860, 130, 120, '#0d1f49', 4.1);
-    wave(250, 160, 54, '#c9a35a', 0.9); wave(330, 165, 16, '#f0e6d0', 0.95); wave(700, 175, 42, '#efe6d3', 2.7, 0.9); wave(770, 172, 14, '#c9a35a', 2.75); wave(20, 140, 20, '#5f8fd8', 4.6, 0.8);
-    g.setTransform(1, 0, 0, 1, 0, 0); noise(g, w, h, 60000, 0.05);
-  });
-  return (ribbonCarpet6.t = finishTex5(t));
-}
 function ring6(r0, r1, mat, y, cx, cz) {   // a flat ring (or disc) of flooring whose texture runs in metres
   const g = r0 ? new THREE.RingGeometry(r0, r1, 128, 1) : new THREE.CircleGeometry(r1, 128), p = g.attributes.position, uv = g.attributes.uv;
   for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i), p.getY(i));
@@ -53,8 +41,8 @@ function ring6(r0, r1, mat, y, cx, cz) {   // a flat ring (or disc) of flooring 
 }
 function floor6() {
   const { gold } = mats6(), W = WALL_X, Z0 = WALL_Z, Z1 = FRONT_Z + 0.6, D = Z1 - Z0, cz = (Z0 + Z1) / 2;
-  slab(0, cz, W * 2, D, surfMat5(ribbonCarpet6(), W * 2, D, 9, { roughness: 0.96 }), 0);
-  const mt = marblePro5('calacatta', 2), stone = (w, d) => surfMat5(mt, w, d, 3, { color: 0x9d9a94, roughness: 0.22, clearcoat: 0.5, clearcoatRoughness: 0.25, envMapIntensity: 0.5 }), perM = stone(1, 1);
+  slab(0, cz, W * 2, D, surfMat5(areaTex6('onyx'), W * 2, D, 7, { roughness: 0.96 }), 0);
+  const mt = marblePro5('calacatta', 2), stone = (w, d) => surfMat5(mt, w, d, 3, { color: 0xb6b2aa, roughness: 0.22, clearcoat: 0.5, clearcoatRoughness: 0.25, envMapIntensity: 0.5 }), perM = stone(1, 1);
   const edge = (x, z, w, d) => inst('w6edge', () => new THREE.BoxGeometry(1, 1, 1), gold, M4(x, 0.03, z, 0, 0, 0, w, 0.02, d), { noShadow: true });
   const walk = (x, z, w, d, along) => { slab(x, z, w, d, stone(w, d), 0.02); if (along !== 'x') for (const s of [-1, 1]) edge(x + s * w / 2, z, 0.14, d); if (along !== 'z') for (const s of [-1, 1]) edge(x, z + s * d / 2, w, 0.14); };
   const R = R6, a = R.ring0 - 1.2, b = R.ring1 + 1.4;   // the great circular promenade under the ring balcony
@@ -66,25 +54,32 @@ function floor6() {
   // the two long aisles past the bank to the back of the house, and the gallery walk that joins them
   for (const s of [-1, 1]) walk(s * 19.5, -2.5, 5, 55, 'z');
   walk(0, 23, 44, 5, 'x'); walk(0, -32.5, 44, 7, 'x');
-  // the round hall itself: one great sunburst carpet, and a white launch plaza in the middle with a gold star
-  const S = lite ? 1024 : 2048, sun = canvasTex(S, S, (g, w) => {
-    const c = w / 2, k = w / 2 / a; g.fillStyle = '#10244f'; g.fillRect(0, 0, w, w); g.translate(c, c);
-    const petal = (n, r0, r1, wd, col, off) => { g.fillStyle = col; for (let i = 0; i < n; i++) { g.save(); g.rotate((i + (off || 0)) / n * Math.PI * 2); g.beginPath(); g.moveTo(r0 * k, 0); g.bezierCurveTo((r0 + (r1 - r0) * 0.35) * k, wd * k, (r0 + (r1 - r0) * 0.7) * k, wd * 0.8 * k, r1 * k, 0); g.bezierCurveTo((r0 + (r1 - r0) * 0.7) * k, -wd * 0.8 * k, (r0 + (r1 - r0) * 0.35) * k, -wd * k, r0 * k, 0); g.fill(); g.restore(); } };
-    petal(24, 6, 22.6, 1.5, '#1b3f86'); petal(24, 6, 21.6, 1.05, '#c9a35a', 0.5); petal(24, 6.4, 21, 0.72, '#efe6d3', 0.5); petal(24, 6.8, 20.4, 0.42, '#10244f', 0.5); petal(24, 8, 19, 0.3, '#6fa0e8');
-    g.setTransform(1, 0, 0, 1, 0, 0); noise(g, w, w, 160000, 0.05);
-  }); sun.anisotropy = lite ? 4 : 16;
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(a, 128), new THREE.MeshStandardMaterial({ map: sun, roughness: 0.96 })); disc.rotation.x = -Math.PI / 2; disc.position.set(R.x, 0.012, R.z); disc.receiveShadow = !lite; add(disc);
+  // the round hall itself: wine damask framed by two bands of dark stone, and a white launch plaza in the middle
+  const nero = surfMat5(marblePro5('nero', 2), 1, 1, 3, { color: 0xffffff, roughness: 0.2 });
+  ring6(0, a, surfMat5(areaTex6('wine'), 1, 1, 6.5, { roughness: 0.96 }), 0.012); ring6(a - 1.3, a - 0.3, nero, 0.014); ring6(8.6, 9.6, nero, 0.014); for (const r of [a - 1.35, a - 0.25, 8.55, 9.65]) ring6(r - 0.05, r + 0.05, gold, 0.0155);
   ring6(0, 8.2, perM, 0.018); for (const r of [8.2, 7.8]) ring6(r - 0.06, r + 0.06, gold, 0.026);
   for (const s of [-1, 1]) { slab(0, R.z + s * (8.2 + a) / 2, 5, a - 7.6, stone(5, a - 7.6), 0.016); slab(s * (8.2 + a) / 2, R.z, a - 7.6, 5, stone(a - 7.6, 5), 0.016);
     for (const q of [-1, 1]) { edge(q * 2.5, R.z + s * (8.2 + a) / 2, 0.1, a - 7.8); edge(s * (8.2 + a) / 2, R.z + q * 2.5, a - 7.8, 0.1); } }
 }
-// ---------- walls: ivory flutes between gold lines ----------
-function wallTex6() {
-  if (wallTex6.t) return wallTex6.t;
-  const t = canvasTex(1024, 512, (g, w, h) => {
-    g.fillStyle = '#ece6d9'; g.fillRect(0, 0, w, h);
-    const n = 32, f = w / n; for (let i = 0; i < n; i++) { const q = g.createLinearGradient(i * f, 0, (i + 1) * f, 0); q.addColorStop(0, '#b9b09e'); q.addColorStop(0.18, '#efe9dc'); q.addColorStop(0.55, '#fffdf7'); q.addColorStop(0.9, '#ddd5c5'); q.addColorStop(1, '#b0a692'); g.fillStyle = q; g.fillRect(i * f, 0, f + 1, h * 0.86); }
-    g.fillStyle = '#17305f'; g.fillRect(0, h * 0.86, w, h * 0.14); g.fillStyle = '#d5ae5e'; g.fillRect(0, h * 0.85, w, 6); g.fillRect(0, 0, w, 5); g.fillRect(0, h - 5, w, 5);
+// ---------- walls: one grand elevation, floor to ceiling: walnut wainscot, tall gilt-framed silk panels between fluted pilasters, a carved band and a second storey above ----------
+function wallTex6() {   // 12 m wide, the full height of the room
+  if (wallTex6.t) return wallTex6.t; const S = lite ? 512 : 1024;
+  const t = canvasTex(S, S * 2, (g, W, H) => {
+    const k = W / 1024; g.scale(k, k); const w = 1024, h = 2048, m = h / 24, Y = y => h - y * m, R = (x, y0, y1, ww, c) => { g.fillStyle = c; g.fillRect(x, Y(y1), ww, (y1 - y0) * m); };
+    g.fillStyle = '#efe8da'; g.fillRect(0, 0, w, h);
+    const flute = (x, y0, y1, ww, n) => { const f = ww / n; for (let i = 0; i < n; i++) { const q = g.createLinearGradient(x + i * f, 0, x + (i + 1) * f, 0); q.addColorStop(0, '#b7ab95'); q.addColorStop(0.3, '#f4eee1'); q.addColorStop(0.7, '#fffdf6'); q.addColorStop(1, '#b7ab95'); g.fillStyle = q; g.fillRect(x + i * f, Y(y1), f + 1, (y1 - y0) * m); } };
+    const gilt = (x, y0, y1, ww, lw) => { for (const [d, c] of [[0, '#8f6a2a'], [lw * 0.35, '#f3d58c'], [lw * 0.8, '#b98d49']]) { g.strokeStyle = c; g.lineWidth = lw * 0.45; g.strokeRect(x + d, Y(y1) + d, ww - d * 2, (y1 - y0) * m - d * 2); } };
+    const silk = (x, y0, y1, ww, c0, c1) => { g.save(); g.beginPath(); g.rect(x, Y(y1), ww, (y1 - y0) * m); g.clip(); g.fillStyle = c0; g.fillRect(x, Y(y1), ww, (y1 - y0) * m); g.fillStyle = c1; const s = 74; for (let j = 0; j * s < (y1 - y0) * m + s; j++) for (let i = 0; i * s < ww + s; i++) { const cx = x + (i + (j % 2) / 2) * s, cy = Y(y1) + j * s; for (let q = 0; q < 4; q++) { g.save(); g.translate(cx, cy); g.rotate(q * Math.PI / 2); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(12, -8, 10, -26, 0, -32); g.bezierCurveTo(-10, -26, -12, -8, 0, 0); g.fill(); g.restore(); } } g.restore(); };
+    for (const x of [0, 512]) {
+      silk(x + 104, 2.4, 9.6, 304, '#d9c7a3', '#cbb588'); gilt(x + 88, 2.2, 9.8, 336, 16);
+      silk(x + 104, 13.2, 20.4, 304, '#d9c7a3', '#cbb588'); gilt(x + 88, 13, 20.6, 336, 16);
+      for (const px of [x + 2, x + 454]) { flute(px, 1.6, 10.6, 56, 5); flute(px, 12.2, 21.4, 56, 5); }
+      for (const [y, hh] of [[10.6, 0.5], [21.4, 0.5]]) for (const px of [x - 4, x + 448]) R(px, y, y + hh, 68, '#d5ae5e');
+    }
+    // wainscot, the carved band between the storeys, the cornice
+    R(0, 0, 1.5, w, '#4a2b17'); for (let i = 0; i < 6; i++) { g.strokeStyle = '#2c180b'; g.lineWidth = 5; g.strokeRect(i * w / 6 + 14, Y(1.25), w / 6 - 28, 0.95 * m); g.strokeStyle = '#7c5230'; g.lineWidth = 2; g.strokeRect(i * w / 6 + 18, Y(1.21), w / 6 - 36, 0.87 * m); }
+    R(0, 1.5, 1.62, w, '#d5ae5e'); R(0, 11.1, 12.2, w, '#e4d9c3'); R(0, 11.1, 11.2, w, '#d5ae5e'); R(0, 12.1, 12.2, w, '#d5ae5e'); for (let i = 0; i < 16; i++) { g.fillStyle = '#c29a4d'; g.beginPath(); g.arc((i + 0.5) * w / 16, Y(11.65), 17, 0, 7); g.fill(); g.fillStyle = '#efe8da'; g.beginPath(); g.arc((i + 0.5) * w / 16, Y(11.65), 9, 0, 7); g.fill(); }
+    R(0, 21.9, 24, w, '#e4d9c3'); R(0, 21.9, 22.05, w, '#d5ae5e'); for (let i = 0; i < 32; i++) R(i * w / 32 + 5, 22.3, 22.8, 20, '#c9bb9d'); R(0, 23, 23.12, w, '#d5ae5e');
   });
   return (wallTex6.t = finishTex5(t));
 }
@@ -110,7 +105,7 @@ function ceiling6(CH) {
 // ---------- the round hall: columns, the ring balcony, the chandelier ----------
 function rotunda6() {
   try {
-    const { ivory, gold, light, blue } = mats6(), R = R6, CH = ceilH(), NC = 12, Y = R.ringY;
+    const { ivory, gold, light, blue } = mats6(), R = R6, CH = ceilH(), NC = 12;
     const flute = canvasTex(1024, 64, (g, w, h) => { const n = 24, f = w / n; for (let i = 0; i < n; i++) { const q = g.createLinearGradient(i * f, 0, (i + 1) * f, 0); q.addColorStop(0, '#a89f8e'); q.addColorStop(0.25, '#efe9dd'); q.addColorStop(0.6, '#ffffff'); q.addColorStop(1, '#a89f8e'); g.fillStyle = q; g.fillRect(i * f, 0, f + 1, h); } });
     const shaft = new THREE.MeshStandardMaterial({ map: flute, color: 0xd6d3cc, roughness: 0.45, emissive: 0xffffff, emissiveMap: flute, emissiveIntensity: 0.05 }), rc = (R.ring0 + R.ring1) / 2;
     for (let k = 0; k < NC; k++) {
@@ -119,17 +114,8 @@ function rotunda6() {
       inst('c6b', () => new THREE.CylinderGeometry(1.35, 1.55, 0.7, 48), ivory, M4(p.x, 0.35, p.z)); inst('c6g', () => new THREE.TorusGeometry(1.2, 0.09, 8, 48), gold, M4(p.x, 0.78, p.z, Math.PI / 2), { noShadow: true });
       // the crown: rings of light spreading out where the column meets the ceiling
       for (const [r, y, th] of [[1.25, 2.6, 0.07], [1.75, 1.8, 0.08], [2.35, 1.1, 0.09], [3.05, 0.55, 0.1]]) { inst('c6h' + r, () => new THREE.TorusGeometry(r, th, 8, 64), light, M4(p.x, CH - y, p.z, Math.PI / 2), { noShadow: true, ceil: true }); inst('c6k' + r, () => new THREE.CylinderGeometry(r + 0.05, r - 0.25, 0.3, 64), ivory, M4(p.x, CH - y + 0.22, p.z), { noShadow: true, ceil: true }); }
-      solids.push({ x: p.x, z: p.z, r: 1.6 });
+      solids.push({ x: p.x, z: p.z, r: 1.6, lvl: 'all' });
     }
-    // the ring balcony: a white deck with a gold lip, a ribbon of light and a glass rail
-    const under = new THREE.Mesh(new THREE.RingGeometry(R.ring0, R.ring1, 160), mats6().plaster); under.rotation.x = Math.PI / 2; under.position.set(R.x, Y, R.z); add(under);
-    const deck = new THREE.Mesh(new THREE.RingGeometry(R.ring0, R.ring1, 160), ivory); deck.rotation.x = -Math.PI / 2; deck.position.set(R.x, Y + 0.9, R.z); add(deck);
-    const tw = canvasTex(4096, 128, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#0d1f49'); q.addColorStop(1, '#1b3f86'); g.fillStyle = q; g.fillRect(0, 0, w, h); g.fillStyle = '#ffe2a0'; g.font = '700 70px Cinzel, Georgia'; g.textAlign = 'center'; g.textBaseline = 'middle'; const L = ['F E L T', '\u2666', 'BLAST OFF', '\u2666', 'GRAND WHEEL', '\u2666', 'CHIP BANK', '\u2666']; for (let i = 0; i < 8; i++) g.fillText(L[i], (i + 0.5) * w / 8, h / 2 + 4); }, [3, 1]); tw.wrapS = THREE.RepeatWrapping;
-    for (const [r, side, flip] of [[R.ring0, THREE.BackSide, -1], [R.ring1, THREE.FrontSide, 1]]) {
-      const t = tw.clone(); t.needsUpdate = true; t.wrapS = THREE.RepeatWrapping; t.repeat.set(3 * flip, 1); const f = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 0.9, 160, 1, true), new THREE.MeshBasicMaterial({ map: t, side, toneMapped: false })); f.position.set(R.x, Y + 0.45, R.z); add(f);
-      for (const [y, th, m] of [[Y, 0.1, gold], [Y + 0.9, 0.1, gold], [Y - 0.12, 0.05, light], [Y + 1.95, 0.05, gold]]) { const o = new THREE.Mesh(new THREE.TorusGeometry(r, th, 8, 200), m); o.rotation.x = Math.PI / 2; o.position.set(R.x, y, R.z); add(o); }
-      const gl = new THREE.Mesh(new THREE.CylinderGeometry(r, r, 1.0, 128, 1, true), mat5().glass); gl.position.set(R.x, Y + 1.45, R.z); add(gl); }
-    for (let k = 0; k < 72; k++) { const p = at6((k + 0.5) / 72 * Math.PI * 2, rc, 0); inst('dl6b', () => new THREE.CylinderGeometry(0.17, 0.17, 0.03, 16), light, M4(p.x, Y - 0.03, p.z), { noShadow: true }); }
     // the chandelier: a crown of glass rods hanging from the dome in slow waves, a gold bow tie at the end of each
     const NG = lite ? 260 : 760, rodM = new THREE.MeshPhysicalMaterial({ color: 0xe9f4ff, roughness: 0.08, emissive: 0xbfe0ff, emissiveIntensity: 0.55, transparent: true, opacity: 0.75 }), g = new THREE.Group(); g.position.set(R.x, 0, R.z); g.userData.dyn = true; g.userData.ceil = true; add(g);
     const rods = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.045, 0.045, 1, 7), rodM, NG), ties = new THREE.InstancedMesh(new THREE.OctahedronGeometry(0.16), new THREE.MeshBasicMaterial({ color: 0xffd98a, toneMapped: false }), NG), top = CH + R.drum + 1.6, m = new THREE.Matrix4(), q = new THREE.Quaternion(), rn = rng5(17);
