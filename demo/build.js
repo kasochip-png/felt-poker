@@ -38,12 +38,18 @@ feltRequire('server/index.js');
 for (const bad of [/ahrendt/i, /icker'/i, /charlie [12b]/i, /sully/i, /mc \?k/i]) if (bad.test(js)) throw new Error('demo: a real player is still named in the bundle: ' + bad);
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
 for (const f of ['casino.js', 'ads.json', 'vendor', 'img', 'manifest.webmanifest']) fs.cpSync(path.join(PUB, f), path.join(OUT, f), { recursive: true });
+// free hosts often serve a site from a folder (user.github.io/felt-poker/), so every file is asked for relative to the page
+const rel = t => t.replace(/(["'(=])\/(casino\.js|ads\.json|ads\/|vendor\/|img\/|manifest\.webmanifest|demo-server\.js)/g, '$1./$2');
+fs.writeFileSync(path.join(OUT, 'casino.js'), rel(fs.readFileSync(path.join(OUT, 'casino.js'), 'utf8')));
 js = house(js);
+fs.writeFileSync(path.join(OUT, 'manifest.webmanifest'), rel(fs.readFileSync(path.join(OUT, 'manifest.webmanifest'), 'utf8')).replace(/"\/"/g, '"./"').replace(/ "\/img/g, ' "./img'));
 const hash = crypto.createHash('md5').update(js).digest('hex').slice(0, 10);
 fs.writeFileSync(path.join(OUT, 'demo-server.js'), js);
 let html = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
 const tag = '<script src="/socket.io/socket.io.js"></script>'; if (!html.includes(tag)) throw new Error('socket.io tag not found');
 html = html.replace(tag, '<script>window.FELT_DEMO = true;</script><script src="/demo-server.js?v=' + hash + '"></script>').replace("if('serviceWorker' in navigator &&", "if(!window.FELT_DEMO && 'serviceWorker' in navigator &&");
-fs.writeFileSync(path.join(OUT, 'index.html'), house(html));
+fs.writeFileSync(path.join(OUT, 'index.html'), rel(house(html))); fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
 fs.writeFileSync(path.join(OUT, '_headers'), '/vendor/*\n  Cache-Control: public, max-age=604800\n/img/*\n  Cache-Control: public, max-age=604800\n');
+// GitHub Pages serves the docs folder: `node demo/build.js docs` refreshes it
+if (process.argv[2] === 'docs') { const D = path.join(ROOT, 'docs'); for (const f of fs.readdirSync(OUT)) { fs.rmSync(path.join(D, f), { recursive: true, force: true }); fs.cpSync(path.join(OUT, f), path.join(D, f), { recursive: true }); } }
 console.log('demo built: ' + mods.size + ' server modules, demo-server.js ' + Math.round(js.length / 1024) + ' KB');

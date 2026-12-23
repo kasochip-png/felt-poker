@@ -1,0 +1,13 @@
+// The single-player demo the way a stranger meets it: node e2e/demo.js URL [WxH] [shot.jpg] [games,comma,separated]
+const { chromium } = require('playwright'); const sl = ms => new Promise(r => setTimeout(r, ms));
+(async () => {
+  const [, , url, size = '1366x768', shot, list = ''] = process.argv, [w, h] = size.split('x').map(Number), b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const p = await (await b.newContext({ viewport: { width: w, height: h }, hasTouch: w < 900, isMobile: w < 900 })).newPage(), bad = [];
+  await p.addInitScript(() => { window.__gap = 120; const R = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = f => setTimeout(() => R(f), window.__gap); });
+  p.on('pageerror', e => bad.push('error: ' + e.message + ' @ ' + (e.stack || '').split('\n')[1])); p.on('response', r => { if (r.status() >= 400) bad.push(r.status() + ' ' + r.url()); }); p.on('requestfailed', r => bad.push('failed ' + r.url())); p.on('request', r => { if (!r.url().startsWith(new URL(url).origin) && !/^(data|blob):/.test(r.url())) bad.push('outside request ' + r.url()); });
+  const t0 = Date.now(); await p.goto(url, { waitUntil: 'commit' }); await p.waitForSelector('#czLoad.gone', { state: 'attached', timeout: 90000 }); console.log('open after ' + ((Date.now() - t0) / 1000).toFixed(1) + 's (software renderer)'); await sl(2500);
+  if (shot) await p.screenshot({ path: shot, type: 'jpeg', quality: 80 });
+  console.log('player', await p.evaluate(() => __felt.player && [__felt.player.name, __felt.player.bank]));
+  for (const g of list.split(',').filter(Boolean)) { const r = await p.evaluate(async g => { const S = ms => new Promise(r => setTimeout(r, ms)); __felt.cp.modal = null; let u = null; FELT_CASINO._dbg.scene.traverse(o => { const d = o.userData; if (!u && (d.game === g || d.kind === g || (g === 'slots' && d.slot3d)) && d.kind) u = d; }); if (!u) return 'NOT ON THE FLOOR'; __felt.pick(u); await S(2600); const m = document.querySelector('#cmodal'); return (u.kind + ' -> ' + (__felt.cp.modal || (m && m.textContent.slice(0, 40)) || (document.querySelector('.err') || {}).textContent || 'no panel')); }, g); console.log(g.padEnd(12), r); if (shot) await p.screenshot({ path: shot.replace('.jpg', '-' + g + '.jpg'), type: 'jpeg', quality: 70 }); await p.evaluate(() => { const x = document.querySelector('#cmodal [data-c="close"]'); if (x) x.click(); }); await sl(300); }
+  console.log(bad.length ? 'PROBLEMS\n' + [...new Set(bad)].join('\n') : 'no errors'); await b.close();
+})();

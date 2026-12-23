@@ -22,7 +22,7 @@ function cStakes(game, k){
 }
 (function(){ var m = location.search.match(/[?&]ref=([^&#]{2,40})/); if(m){ try{ localStorage.setItem('felt.ref', decodeURIComponent(m[1]).replace(/\+/g,' ')); }catch(e){} } })();
 function cRef(){ try{ return localStorage.getItem('felt.ref')||''; }catch(e){ return ''; } }
-function cInviteLink(){ return location.origin + '/?ref=' + encodeURIComponent(CP.me ? CP.me.player.name : ''); }
+function cInviteLink(){ return location.origin + (window.FELT_DEMO ? location.pathname : '/') + '?ref=' + encodeURIComponent(CP.me ? CP.me.player.name : ''); }
 function cBank(){ return CP.me ? CP.me.player.bank : 0; }
 // this browser's own id (fair play: lets the server spot several accounts made on one device). Not personal: just random letters.
 function cDev(){
