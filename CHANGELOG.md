@@ -22,6 +22,7 @@ The same notes appear in the game under **Menu → Update log**.
 - Hoops and Mole Mania (arcade6.js): full-size free skill games, best score saved (hoopBest, moleBest), Pass XP through comp.darts.
 - The Sign Shop (server/tablenames.js, sign6.js, comp.sign): your name on any of the 22 numbered tables, 50K on the floor, 100K on the balconies, 500K in High Limit. Same take-over rule as the Hall of Gold.
 - The Penthouse (server/penthouse.js, pent6.js, comp.pent): a private suite for 10M with six furnishings (500K to 15M) and 5-minute parties (1M). Friends can come up while the owner is in; a party lets everyone in. Free model suite. For show only, nothing touches the odds.
+- The Big Spin (show6.js, g.show, SHOW in games.js): drum-wheel game show against two house contestants. Win pays 2.6x, exactly 100 adds 1x. 95.2% with best play (1M-round simulation). The round is saved on the player, so a restart never costs the stake.
 - Hall of Gold (server/statues.js, statue6.js, comp.statue): three plinths, 100K / 1M / 250K, a gold copy of your character. Taking one costs +25%, the price falls back over a week. Chips are gone for good.
 - Fixed: the river's gold edge changed the shared gold material, so gold trim everywhere drew through things in front of it on low-resolution screens.
 - Player positions no longer clamp at the old floor size, so others see you in the right place on every level.

@@ -1035,7 +1035,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   const WAGER = { 'comp.slot': 1, 'comp.roulette': 1, 'comp.buyin': 1, 'comp.topup': 1, 'comp.quick': 1, 'comp.create': 1, 'comp.pulltab': 1,
     'comp.war': 'deal', 'comp.reddog': 'deal', 'comp.tcp': 'deal', 'comp.lir': 'deal', 'comp.uth': 'deal', 'comp.paigow': 'deal', 'comp.craps': 'bets',
     'g.baccarat': 1, 'g.sicbo': 1, 'g.keno': 1, 'g.plinko': 1, 'g.pusher': 1, 'g.claw': 1, 'g.bingo.buy': 1, 'g.scratch': 1, 'g.vslot': 1, 'g.buyspins': 1, 'g.six': 1, 'g.race.bet': 1, 'g.crash.bet': 1,
-    'g.vpoker': 'deal', 'g.hilo': 'start', 'sb.bet': 1, 'st.trade': 'buy', 'chess.ready': 'chess', 'chess.specBet': 1, 'chess.rematch': 'chess', 'kart.join': 'kart', 'kart.start': 'kart' };
+    'g.vpoker': 'deal', 'g.hilo': 'start', 'g.show': 'start', 'sb.bet': 1, 'st.trade': 'buy', 'chess.ready': 'chess', 'chess.specBet': 1, 'chess.rematch': 'chess', 'kart.join': 'kart', 'kart.start': 'kart' };
   function isWager(ev, m, pid) {
     const w = WAGER[ev]; if (!w) return false;
     m = m || {}; if (m.peek || m.act === 'peek') return false;
@@ -4463,7 +4463,7 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
     const g = Object.assign({ n: 0, best: 0 }, gs[key] || {}); g.n++; g.best = Math.max(g.best, net); gs[key] = g;
     await store.stat(pid, Object.assign({ games: gs }, extra || {}));
   }
-  const GAME_NAME = { baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Video Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Blast Off', vslot: 'Video Slots', race: 'Horse Racing', pusher: 'Coin Falls', claw: 'The Claw', bingo: 'Bingo' };
+  const GAME_NAME = { baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Video Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Blast Off', vslot: 'Video Slots', race: 'Horse Racing', pusher: 'Coin Falls', claw: 'The Claw', bingo: 'Bingo', show: 'The Big Spin' };
   async function announce(socket, pid, game, net, text) {
     if (net < BIG_WIN) return;
     const p = await store.get(pid); if (!p) return;
@@ -4658,6 +4658,26 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
       const picks = (m.picks || []).map(Number); if (!G.kenoValid(picks)) return fail(cb, 'Pick 1 to 10 numbers.');
       const bet = G.clampBet(m.bet, G.KENO.MIN, G.KENO.MAX); if (bet <= 0) return fail(cb, 'Bets start at ' + G.KENO.MIN + '.');
       await play(socket, cb, 'keno', bet, () => { const balls = G.kenoDraw(rnd), r = G.kenoPays(picks, balls, bet); return { balls, hits: r.hits, mult: r.mult, back: r.back, text: r.hits + ' of ' + picks.length }; });
+    })));
+
+    socket.on('g.show', wrap(once(async (m, cb) => {
+      const pid = socket.pid, p = await store.get(pid), cur = ((p && p.stats) || {}).show;
+      if (m.act === 'peek') return cb && cb({ run: cur || null, bank: p.bank });
+      if (m.act === 'start') {
+        if (cur) return cb && cb({ run: cur, bank: p.bank, resumed: true });
+        const bet = G.clampBet(m.bet, G.SHOW.MIN, G.SHOW.MAX); if (bet <= 0) return fail(cb, 'Bets start at ' + G.SHOW.MIN + '.');
+        const bank = await store.add(pid, -bet); if (bank == null) return fail(cb, 'Not enough chips in your bank.');
+        const n = G.SHOW.NAMES.slice(), a = n.splice(rnd(n.length), 1)[0], b = n[rnd(n.length)], me = rnd(3), rows = [0, 1, 2].map(i => ({ n: i === me ? p.name : i < me && i === 0 || (me === 0 && i === 1) ? a : b, v: [] }));
+        for (let k = 0; k < me; k++) rows[k].v = G.showHouse(k, rows, rnd); const run = { bet, me, rows }; await store.stat(pid, { show: run }); return cb && cb({ run, bank });
+      }
+      if (!cur) return fail(cb, 'Start a round first.'); const rows = cur.rows.map(r => ({ n: r.n, v: r.v.slice() })), mine = rows[cur.me].v;
+      if (m.act === 'spin') { if (mine.length > 1) return fail(cb, 'Two spins is the most.'); mine.push(G.showSpin(rnd)); }
+      else if (m.act !== 'stay' || !mine.length) return fail(cb, 'Spin the wheel first.');
+      const run = { bet: cur.bet, me: cur.me, rows }, tot = G.showTotal(mine);
+      if (m.act === 'spin' && mine.length < 2 && tot !== 100) { await store.stat(pid, { show: run }); return cb && cb({ run, bank: p.bank }); }
+      const k0 = run.me + 1; for (let k = k0; k < 3; k++) rows[k].v = G.showHouse(k, rows, rnd); const end = G.showOff(rows, rnd), won = end.win === run.me; let back = G.showPay(run.bet, won, tot); const bx = boost('show'); if (bx > 1 && back > run.bet) back = run.bet + Math.floor((back - run.bet) * bx);
+      await store.stat(pid, { show: null }); const bank = back ? await store.add(pid, back) : (await store.get(pid)).bank; await stat(pid, 'show', back - run.bet); xp(pid, 3); announce(socket, pid, 'show', back - run.bet, won ? 'won the Big Spin' : 'spun 100').catch(() => {});
+      return cb && cb({ run, end: Object.assign(end, { won, back, hundred: tot === 100 }), bank });
     })));
 
     socket.on('g.hilo', wrap(once(async (m, cb) => {
@@ -4933,6 +4953,18 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
      75 balls, 5x5 cards with a free middle. Forty balls are called; a card pays once, at its first line, and an early line pays more.
      About 45% of cards get there. Returns 92.2% (counted over 400,000 cards). */
   var BINGO = { MIN: 10, MAX: 100000, CALLS: 40, BUY_MS: 15000, BALL_MS: 1150, END_MS: 7000, PAY: [[12, 50], [20, 9], [27, 3], [34, 1.5], [40, 1]] };
+  /* The Big Spin (src/show6.js): three contestants, one or two spins each, closest to 100 without going over. The house pair play the book. */
+  var SHOW = { MIN: 10, MAX: 1e12, WIN: 2.6, HUNDRED: 1, WHEEL: [100, 45, 75, 10, 60, 30, 85, 50, 5, 70, 35, 95, 20, 65, 40, 80, 15, 55, 90, 25], NAMES: ['Echo', 'Belle', 'Ozzy', 'Nova', 'Jett', 'Ivy'], SECOND: { 11: 11, 12: 12, 13: 13, 14: 13, 15: 14, 16: 15, 17: 16, 18: 17, 19: 18, 20: 19 } };
+  function showSpin(rnd) { return SHOW.WHEEL[rnd(20)]; }
+  function showTotal(v) { var t = v.reduce(function (a, b) { return a + b; }, 0); return t > 100 ? 0 : t; }
+  function showAgain(k, s, done) {
+    if (s >= 100) return false; if (k === 0) return s < 70; var best = Math.max.apply(null, done), t = done.filter(function (x) { return x === best; }).length;
+    if (k === 1) return s / 5 <= (SHOW.SECOND[best / 5] || 10);
+    return s < best || (s === best && best > 0 && (100 - s) / 100 > 1 / (t + 1));
+  }
+  function showHouse(k, rows, rnd) { var v = [showSpin(rnd)]; if (showAgain(k, v[0], rows.slice(0, k).map(function (r) { return showTotal(r.v); }))) v.push(showSpin(rnd)); return v; }
+  function showOff(rows, rnd) { var tot = rows.map(function (r) { return showTotal(r.v); }), best = Math.max.apply(null, tot), left = [0, 1, 2].filter(function (i) { return tot[i] === best; }), off = []; while (left.length > 1) { var o = left.map(function (i) { return [i, showSpin(rnd)]; }), hi = Math.max.apply(null, o.map(function (q) { return q[1]; })); off.push(o); left = o.filter(function (q) { return q[1] === hi; }).map(function (q) { return q[0]; }); } return { off: off, win: left[0] }; }
+  function showPay(bet, won, total) { return Math.floor(bet * ((won ? SHOW.WIN : 0) + (total === 100 ? SHOW.HUNDRED : 0))); }
   function bingoCard(rnd) { var c = []; for (var k = 0; k < 5; k++) { var p = []; for (var i = 1; i <= 15; i++) p.push(k * 15 + i); for (var r = 0; r < 5; r++) { var j = r + rnd(15 - r), x = p[r]; p[r] = p[j]; p[j] = x; c[r * 5 + k] = p[r]; } } c[12] = 0; return c; }
   function bingoBalls(rnd) { var b = []; for (var i = 1; i <= 75; i++) b.push(i); for (i = 74; i > 0; i--) { var j = rnd(i + 1), x = b[i]; b[i] = b[j]; b[j] = x; } return b.slice(0, BINGO.CALLS); }
   var BINGO_LINES = (function () { var L = [], r, k; for (r = 0; r < 5; r++) { var a = [], b = []; for (k = 0; k < 5; k++) { a.push(r * 5 + k); b.push(k * 5 + r); } L.push(a, b); } L.push([0, 6, 12, 18, 24], [4, 8, 12, 16, 20]); return L; })();
@@ -5077,6 +5109,7 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
     VP: VP, vpRank: vpRank, vpDeck: vpDeck, vpDraw: vpDraw, vpPays: vpPays,
     KENO: KENO, kenoDraw: kenoDraw, kenoPays: kenoPays, kenoValid: kenoValid,
     HILO: HILO, hiloP: hiloP, hiloMult: hiloMult, hiloCard: hiloCard, hiloOk: hiloOk,
+    SHOW: SHOW, showSpin: showSpin, showTotal: showTotal, showAgain: showAgain, showHouse: showHouse, showOff: showOff, showPay: showPay,
     BINGO: BINGO, bingoCard: bingoCard, bingoBalls: bingoBalls, bingoLine: bingoLine, bingoPays: bingoPays, CLAW: CLAW, clawGrab: clawGrab, PUSHER: PUSHER, pusherDrop: pusherDrop, PLINKO: PLINKO, plinkoDrop: plinkoDrop,
     SIX: SIX, sixSpin: sixSpin,
     SCRATCH: SCRATCH, scratchBuy: scratchBuy,

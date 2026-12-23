@@ -19,7 +19,7 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
     await store.stat(pid, Object.assign({ games: gs }, extra || {}));
   }
   // big wins go out to the whole casino the same way slot and roulette jackpots do ('felt.jackpot')
-  const GAME_NAME = { baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Video Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Blast Off', vslot: 'Video Slots', race: 'Horse Racing', pusher: 'Coin Falls', claw: 'The Claw', bingo: 'Bingo' };
+  const GAME_NAME = { baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Video Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Blast Off', vslot: 'Video Slots', race: 'Horse Racing', pusher: 'Coin Falls', claw: 'The Claw', bingo: 'Bingo', show: 'The Big Spin' };
   async function announce(socket, pid, game, net, text) {
     if (net < BIG_WIN) return;
     const p = await store.get(pid); if (!p) return;
@@ -219,6 +219,27 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
       const picks = (m.picks || []).map(Number); if (!G.kenoValid(picks)) return fail(cb, 'Pick 1 to 10 numbers.');
       const bet = G.clampBet(m.bet, G.KENO.MIN, G.KENO.MAX); if (bet <= 0) return fail(cb, 'Bets start at ' + G.KENO.MIN + '.');
       await play(socket, cb, 'keno', bet, () => { const balls = G.kenoDraw(rnd), r = G.kenoPays(picks, balls, bet); return { balls, hits: r.hits, mult: r.mult, back: r.back, text: r.hits + ' of ' + picks.length }; });
+    })));
+
+    // the Big Spin: your round lives on the player record until it is decided, so a dropped line or a restart never costs the stake
+    socket.on('g.show', wrap(once(async (m, cb) => {
+      const pid = socket.pid, p = await store.get(pid), cur = ((p && p.stats) || {}).show;
+      if (m.act === 'peek') return cb && cb({ run: cur || null, bank: p.bank });
+      if (m.act === 'start') {
+        if (cur) return cb && cb({ run: cur, bank: p.bank, resumed: true });
+        const bet = G.clampBet(m.bet, G.SHOW.MIN, G.SHOW.MAX); if (bet <= 0) return fail(cb, 'Bets start at ' + G.SHOW.MIN + '.');
+        const bank = await store.add(pid, -bet); if (bank == null) return fail(cb, 'Not enough chips in your bank.');
+        const n = G.SHOW.NAMES.slice(), a = n.splice(rnd(n.length), 1)[0], b = n[rnd(n.length)], me = rnd(3), rows = [0, 1, 2].map(i => ({ n: i === me ? p.name : i < me && i === 0 || (me === 0 && i === 1) ? a : b, v: [] }));
+        for (let k = 0; k < me; k++) rows[k].v = G.showHouse(k, rows, rnd); const run = { bet, me, rows }; await store.stat(pid, { show: run }); return cb && cb({ run, bank });
+      }
+      if (!cur) return fail(cb, 'Start a round first.'); const rows = cur.rows.map(r => ({ n: r.n, v: r.v.slice() })), mine = rows[cur.me].v;
+      if (m.act === 'spin') { if (mine.length > 1) return fail(cb, 'Two spins is the most.'); mine.push(G.showSpin(rnd)); }
+      else if (m.act !== 'stay' || !mine.length) return fail(cb, 'Spin the wheel first.');
+      const run = { bet: cur.bet, me: cur.me, rows }, tot = G.showTotal(mine);
+      if (m.act === 'spin' && mine.length < 2 && tot !== 100) { await store.stat(pid, { show: run }); return cb && cb({ run, bank: p.bank }); }
+      const k0 = run.me + 1; for (let k = k0; k < 3; k++) rows[k].v = G.showHouse(k, rows, rnd); const end = G.showOff(rows, rnd), won = end.win === run.me; let back = G.showPay(run.bet, won, tot); const bx = boost('show'); if (bx > 1 && back > run.bet) back = run.bet + Math.floor((back - run.bet) * bx);
+      await store.stat(pid, { show: null }); const bank = back ? await store.add(pid, back) : (await store.get(pid)).bank; await stat(pid, 'show', back - run.bet); xp(pid, 3); announce(socket, pid, 'show', back - run.bet, won ? 'won the Big Spin' : 'spun 100').catch(() => {});
+      return cb && cb({ run, end: Object.assign(end, { won, back, hundred: tot === 100 }), bank });
     })));
 
     // hi-lo: the run lives on the player record (stake, current card, multiplier) until you cash out or miss
