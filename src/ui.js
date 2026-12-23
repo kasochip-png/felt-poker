@@ -956,7 +956,7 @@ function leave(mode){
     return cur;
   }, mode==='bot' ? null : ['leave']).then(function(){
     if(DB && MY_ID) DB.doc('rooms/'+code+'/presence/'+MY_ID).delete().catch(function(){});
-    L.modal=null; goLanding();
+    L.modal=null; goLanding(); if(typeof adBreak==='function') adBreak('left-table');
   });
 }
 function say(text){

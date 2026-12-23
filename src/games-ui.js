@@ -37,7 +37,7 @@ function ngOpen(game, theme, ud){
   if((game==='race' || game==='bank' || game==='stocks' || game==='sports' || (ud && ud.kind==='ng')) && ng3Open(game, ud)) ngR();
 }
 function ngR(){ if(CP.modal==='ng') cRenderModal(); }
-function ngClosed(){ ng3Close(); if(typeof mkClosed==='function') mkClosed(); if(NG.watching && NG.game==='race') rcWatch(false); if(NG.cr.dock){ NG.cr.dock = false; if(window.FELT_BO) FELT_BO.focus(false); } NG.busy = false; }
+function ngClosed(){ ng3Close(); if(typeof mkClosed==='function') mkClosed(); if(NG.watching && NG.game==='race') rcWatch(false); if(NG.cr.dock){ NG.cr.dock = false; if(window.FELT_BO) FELT_BO.focus(false); } NG.busy = false; adBreak('game-closed'); }
 function ngFail(e){ NG.busy = false; NG.err = (e && e.message) || 'Something went wrong. Try again.'; ngR(); }
 var NG_CHIPS = [10, 100, 1000, 10000, 100000, 1000000];
 function ngChips(){ var b = ngBank(); return '<div class="ngchips">'+NG_CHIPS.map(function(v){ return '<button class="ngchip c'+String(v).length+(NG.chip===v?' on':'')+'" data-ngchip="'+v+'"'+(v>b?' disabled':'')+'><span>'+ngK(v)+'</span></button>'; }).join('')+'</div>'; }

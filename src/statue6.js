@@ -25,7 +25,7 @@ function statues6(L) {
     for (const y of [0.36, h + 0.12]) P6(g, new THREE.TorusGeometry(r + 0.05, 0.028, 8, 56), gold, x, y, z, { rx: Math.PI / 2 }); P6(g, new THREE.TorusGeometry(r + 0.02, 0.016, 8, 56), light, x, h + 0.275, z, { rx: Math.PI / 2 });
     const c = document.createElement('canvas'); c.width = 512; c.height = 170; statPlaque6(c, 'YOUR NAME HERE', 'EMPTY PLINTH'); const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; const w = 1.02 + 0.2 * (i === 1);
     P6(g, rbox6(w + 0.06, w * 0.332 + 0.06, 0.1, 0.02), gold, x, h * 0.74 + 0.16, z + r + 0.03); const pl = P6(g, new THREE.PlaneGeometry(w, w * 0.332), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }), x, h * 0.74 + 0.16, z + r + 0.09, { dyn: true });
-    const cone = P6(g, new THREE.ConeGeometry(r + 0.35, 4.2, 32, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe9b0, transparent: true, opacity: 0.05, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }), x, h + 2.35, z); cone.renderOrder = 3;
+    const cone = P6(g, new THREE.ConeGeometry(r + 0.35, 4.2, 32, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe9b0, map: beamTex6(), transparent: true, opacity: lite ? 0.05 : 0.09, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }), x, h + 2.35, z); cone.renderOrder = 3;
     const t = new THREE.Group(); t.position.set(x, h + 0.26, z); t.scale.setScalar(STAT6_S[i]); t.userData.dyn = true; g.add(t); return { t, c, tex, pl, i, y: h + 0.26, key: null, t0: 0 };
   });
   S.g = g; S.pos = null; statShow6(S.data);

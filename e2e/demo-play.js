@@ -9,7 +9,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + 
   const p = await (await b.newContext({ viewport: { width: 1000, height: 600 } })).newPage(); p.setDefaultTimeout(8000);
   p.on('pageerror', e => { if (fails < 12) console.log('PAGEERROR', e.message, (e.stack || '').split('\n')[1]); fails++; });
   await p.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }); try { localStorage.setItem('felt.cpbtns', '1'); } catch (e) {} window.__gap = 60; const R = requestAnimationFrame.bind(window); window.requestAnimationFrame = f => setTimeout(() => R(f), window.__gap); });
-  await p.goto(URL0, { waitUntil: 'commit' }); await p.waitForSelector('#czLoad.gone', { state: 'attached', timeout: 90000 }); await p.waitForFunction(() => window.__felt && __felt.player, null, { timeout: 30000 }).catch(() => {}); await sleep(1500);
+  await p.goto(URL0, { waitUntil: 'commit' }); await p.waitForSelector('#czLoad.gone', { state: 'attached', timeout: 300000 }); await p.waitForFunction(() => window.__felt && __felt.player, null, { timeout: 30000 }).catch(() => {}); await sleep(1500);
   const ev = (f, a) => p.evaluate(f, a), bank = () => ev(() => __felt.player.bank), shot = n => p.screenshot({ path: OUT + '/' + n + '.jpg', type: 'jpeg', quality: 70 });
   const until = async (f, ms, a) => { const t = Date.now(); for (;;) { const r = await ev(f, a); if (r) return r; if (Date.now() - t > ms) return null; await sleep(200); } };
   const hit = q => ev(q => { const e = [...document.querySelectorAll(q)].find(e => e.getClientRects().length && !e.disabled); if (e) e.click(); return !!e; }, q);

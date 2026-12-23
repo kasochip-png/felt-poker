@@ -4,6 +4,8 @@
      { "id": "acme-jan", "name": "Acme", "img": "/ads/acme.jpg", "secs": 12 }        a picture (16:9, 1280x720 or bigger)
      { "id": "acme-vid", "name": "Acme", "video": "/ads/acme.mp4", "secs": 20 }      a video, always muted
      { "id": "sample", "draw": "fizz", "secs": 14 }                                  one of the built-in animated spots below
+   Add "from" and "to" ("2027-01-15") and a paid spot starts and ends by itself. ADTV.seen counts the seconds each one was on a
+   screen in view and close enough to read, for a sponsor who asks (totals only, nobody's name).
    Every paid spot carries a small "AD" mark. The screens share two channels (A and B), so a wall of TVs costs two textures.
    Add or move a screen in ADTV5 (x, y, z = centre of the screen, ry = the way it faces, w = width in metres; height is 9/16 of it).
    ===================================================================================================== */
@@ -100,11 +102,12 @@ const AD_DRAW = {
 };
 // ---------- the two channels ----------
 function adPlay(c, now) {   // which spot a channel shows right now (clock based, so everyone sees the same one)
-  const L = ADTV.list, tot = L.reduce((a, x) => a + (x.secs || 10), 0); let u = (Date.now() / 1000 + c.i * tot * 0.5) % tot, k = 0;
+  const day = Date.now(), run = ADTV.list.filter(x => !(x.from && day < Date.parse(x.from)) && !(x.to && day >= Date.parse(x.to))), L = run.length ? run : AD_HOUSE, tot = L.reduce((a, x) => a + (x.secs || 10), 0); let u = (Date.now() / 1000 + c.i * tot * 0.5) % tot, k = 0;
   while (u >= (L[k].secs || 10)) { u -= L[k].secs || 10; k++; }
   void now; return { ad: L[k], at: u };
 }
 function adDraw5(c, t) {
+  if (ADTV.source) { const m = ADTV.source(c.i, t); if (m) { c.g.setTransform(1, 0, 0, 1, 0, 0); c.g.drawImage(m, 0, 0, c.cv.width, c.cv.height); c.tex.needsUpdate = true; needs = true; c.cur = null; return; } }   // an in-game ad network can draw a screen itself: return an image, video or canvas
   const P = ADTV.force || ADTV.take ? { ad: ADTV.force || ADTV.take, at: 5 } : adPlay(c, t), ad = P.ad, g = c.g; if (!ad) return;
   const moving = ad.draw && !/^space./.test(ad.draw) || ad.video, fresh = c.cur !== ad.id; if (!moving && !fresh && !c.dirty) return; c.cur = ad.id; c.dirty = false;
   g.save(); g.setTransform(c.cv.width / ADW, 0, 0, c.cv.height / ADH, 0, 0); g.globalAlpha = 1;
@@ -125,7 +128,7 @@ function adDraw5(c, t) {
 function adTVs5() {
   try {
     const CH = ceilH(), { brass } = mat5(), black = new THREE.MeshStandardMaterial({ color: 0x0b0c10, roughness: 0.35, metalness: 0.6 }), edge = new THREE.MeshBasicMaterial({ color: 0xffd58a, toneMapped: false });
-    ADTV = { list: adList5 || AD_HOUSE, chs: [], force: ADTV && ADTV.force, take: ADTV && ADTV.take, spots: ADTV5 };
+    ADTV = { list: adList5 || AD_HOUSE, chs: [], seen: (ADTV && ADTV.seen) || {}, source: ADTV && ADTV.source, force: ADTV && ADTV.force, take: ADTV && ADTV.take, spots: ADTV5 };
     for (let i = 0; i < 2; i++) { const cv = document.createElement('canvas'), k = lite ? 0.5 : 0.75; cv.width = ADW * k; cv.height = ADH * k; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = lite ? 2 : 8;
       ADTV.chs.push({ i, cv, g: cv.getContext('2d'), tex, mat: new THREE.MeshBasicMaterial({ map: tex, color: 0xe8e8e8, toneMapped: false }), last: -1e9 }); }
     const halo = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0.4, toneMapped: false, map: canvasTex(128, 128, (g, w, h) => { const q = g.createRadialGradient(64, 64, 26, 64, 64, 64); q.addColorStop(0, 'rgba(255,205,150,1)'); q.addColorStop(1, 'rgba(255,205,150,0)'); g.clearRect(0, 0, w, h); g.fillStyle = q; g.fillRect(0, 0, w, h); }) });
@@ -151,7 +154,7 @@ function adTVs5() {
       if (!ADTV) return; const rate = lite ? 1000 : 1000 / 10;   // ten pictures a second looks like TV and keeps the graphics card free for the room
       for (const c of ADTV.chs) { if (t - c.last < rate) continue; let near = false;
         for (const S of ADTV5) { if (!S.hang && S.ch !== c.i) continue; wp.set(S.x, S.y, S.z).sub(cam.position); if (wp.length() < 62 && wp.dot(cam.getWorldDirection(new THREE.Vector3())) > -4) { near = true; break; } }
-        if (near) { c.last = t; adDraw5(c, t); } } });
+        if (near) { const gone = Math.min(1, (t - c.last) / 1000); c.last = t; adDraw5(c, t); if (c.cur && !document.hidden) ADTV.seen[c.cur] = (ADTV.seen[c.cur] || 0) + gone; } } });
     if (!adList5) { adList5 = AD_HOUSE; fetch('/ads.json').then(r => r.ok ? r.json() : null).then(L => { L = (L && L.ads || []).filter(a => a && a.id && (a.img || a.video || AD_DRAW[a.draw])); if (L.length) { adList5 = L; if (ADTV) ADTV.list = L; } }).catch(() => {}); }
   } catch (e) { console.warn('adTVs5', e); }
 }

@@ -2502,14 +2502,82 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
 <body>
 <div id="app"></div>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script>
-<link rel="modulepreload" href="./casino.js?v=1e6f063842">
+<link rel="modulepreload" href="./casino.js?v=6fa025a788">
 <link rel="modulepreload" href="./vendor/three.module.min.js">
 <link rel="modulepreload" href="./vendor/addons/environments/RoomEnvironment.js">
 <link rel="modulepreload" href="./vendor/addons/geometries/RoundedBoxGeometry.js">
 <link rel="modulepreload" href="./vendor/addons/shaders/CopyShader.js">
 <link rel="modulepreload" href="./vendor/addons/shaders/LuminosityHighPassShader.js">
 <link rel="modulepreload" href="./vendor/addons/shaders/OutputShader.js">
-<script>window.FELT_DEMO = true;</script><script src="./demo-server.js?v=9f33a19418"></script>
+<script>window.FELT_DEMO = true;</script><script src="./demo-server.js?v=3ec47eaced"></script>
+<script>
+/* =====================================================================================================
+   FELT ADS: the one door every ad company comes through.
+   The game only ever calls FeltAds. Each company gets one small adapter below that translates. To switch one on:
+     1. write or fill in its adapter (copy `fake`, it shows every ending)
+     2. set the provider: window.FELT_ADS = { provider: 'name', ... } (build switch: FELT_ADS_JSON='{"provider":"name"}' sh build.sh)
+     3. put the line it gives you in public/ads.txt, and its name in public/privacy.html
+   With no provider every call answers "off" at once and nothing about the game changes.
+   Full-screen ads and "watch for chips" go through here. The wall TVs are separate: see public/ads.json and src/adtv5.js.
+   ===================================================================================================== */
+(function(w){
+  var CFG = Object.assign({ provider:'off', breakEvery:180000, firstBreak:300000, startIn:4000, maxLen:95000, consent:true }, w.FELT_ADS || {});
+  var t0 = Date.now(), lastBreak = 0, busy = false, ready = null, A = null, muted = null, H = {}, seen = 0;
+  try{ seen = +localStorage.getItem('felt.ads.age') || 0; if(!seen){ seen = t0; if(CFG.provider!=='off') localStorage.setItem('felt.ads.age', String(t0)); } }catch(e){}
+
+  /* An adapter: { load(cfg) -> Promise, can(kind) -> bool, show(kind, spot, on), banner(el, spot), clear(el), play(on) }.
+     In show(): call on.start() the moment the ad appears and on.end(status) when it is over. Calling either twice is harmless. */
+  var ADAPTERS = {
+    off: null,
+    // for testing only: a plain 5-second card. FELT_ADS.fake = 'complete' | 'dismissed' | 'nofill' | 'hang' | 'crash' picks how it ends
+    fake: {
+      load: function(){ return Promise.resolve(); },
+      can: function(){ return CFG.fake!=='nofill'; },
+      show: function(kind, spot, on){
+        var how = CFG.fake || 'complete'; if(how==='nofill') return on.end('nofill'); if(how==='hang') return; if(how==='crash') throw new Error('test crash');
+        var d = document.createElement('div'); d.id = 'feltFakeAd'; d.style.cssText = 'position:fixed;inset:0;z-index:100000;background:#0b101a;color:#fff;display:flex;flex-direction:column;gap:14px;align-items:center;justify-content:center;font:800 26px Inter,system-ui,sans-serif';
+        d.innerHTML = '<div>TEST AD</div><small style="font-weight:600;opacity:.7">'+(kind==='reward'?'watch to the end for the reward':'a short break')+'</small><button style="padding:10px 18px;border-radius:10px;border:0;font:700 14px Inter">Close</button>'; document.body.appendChild(d); on.start();
+        var end = function(s){ clearTimeout(tm); d.remove(); on.end(s); }, tm = setTimeout(function(){ end('complete'); }, CFG.fakeLen || 5000); d.querySelector('button').onclick = function(){ end(kind==='reward' ? 'dismissed' : 'complete'); };
+      },
+      banner: function(el){ el.innerHTML = '<div style="height:90px;display:flex;align-items:center;justify-content:center;border:1px dashed #888;border-radius:10px;font:700 13px Inter;color:#aaa">TEST BANNER</div>'; return true; }, clear: function(el){ el.innerHTML = ''; }
+    }
+  };
+
+  function hook(k){ try{ return H[k] ? H[k].apply(null, [].slice.call(arguments, 1)) : undefined; }catch(e){ console.warn('ads: '+k, e); } }
+  // the game stands still for the ad: sound off, walking keys let go, mouse handed back. Everything returns exactly as it was.
+  function freeze(){ if(muted!==null) return; muted = !!hook('mute', true); try{ if(document.pointerLockElement) document.exitPointerLock(); }catch(e){} hook('pause', true); }
+  function thaw(){ if(muted===null) return; if(muted) hook('mute', false); muted = null; hook('pause', false); }
+
+  function can(kind){
+    if(!A || !ready || busy || !CFG.consent) return false; var now = Date.now();
+    if(kind==='break' && (now - seen < CFG.firstBreak || now - t0 < 60000 || now - lastBreak < CFG.breakEvery)) return false;
+    if(hook('quiet')===false) return false;                 // a live hand, bet or race: never now
+    try{ return A.can ? !!A.can(kind) : true; }catch(e){ return false; }
+  }
+  // always answers, exactly once, whatever the company's code does
+  function show(kind, spot){
+    return new Promise(function(res){
+      if(!A) return res({ status:'off' }); if(!CFG.consent) return res({ status:'noconsent' }); if(!ready) return res({ status:'nofill' }); if(busy) return res({ status:'cooldown' });
+      if(!can(kind)) return res({ status:'cooldown' });
+      var over = false, started = false, timer = null; busy = true;
+      var end = function(s){ if(over) return; over = true; clearTimeout(timer); busy = false; if(started && kind==='break') lastBreak = Date.now(); thaw(); res({ status:s || 'error', kind:kind, spot:spot }); };
+      var start = function(){ if(over || started) return !over;   // false: too late, the game moved on, do not cover it
+        started = true; clearTimeout(timer); timer = setTimeout(function(){ end('timeout'); }, CFG.maxLen); freeze(); return true; };
+      timer = setTimeout(function(){ end('timeout'); }, CFG.startIn);
+      try{ var p = A.show(kind, spot, { start:start, end:end }); if(p && p.catch) p.catch(function(e){ console.warn('ads', e); end('error'); }); }catch(e){ console.warn('ads', e); end('error'); }
+    });
+  }
+  w.FeltAds = {
+    // hooks the game hands over: mute(on) -> true if there was sound to mute, pause(on), quiet() -> false while something is at stake
+    init: function(hooks){ H = hooks || H; A = ADAPTERS[CFG.provider] || null; ready = false; if(!A) return Promise.resolve(false); return Promise.resolve().then(function(){ return CFG.consent ? A.load(CFG) : null; }).then(function(){ ready = true; return true; }).catch(function(e){ console.warn('ads: could not load', e); A = null; return false; }); },
+    on: function(){ return !!(A && ready); }, can: can, show: show,
+    banner: function(el, spot){ try{ return !!(A && ready && CFG.consent && A.banner && A.banner(el, spot)); }catch(e){ return false; } },
+    clear: function(el){ try{ if(A && A.clear) A.clear(el); }catch(e){} },
+    play: function(on){ try{ if(A && A.play) A.play(on); }catch(e){} },      // tells game sites when someone is really playing
+    consent: function(v){ CFG.consent = !!v; }, add: function(name, a){ ADAPTERS[name] = a; }, cfg: CFG
+  };
+})(window);
+</script>
 <script>
 /* =====================================================================================================
    Themed slot machines (5.22). Every bank of 3-reel slots has a theme: its own reel art, symbol names,
@@ -7170,7 +7238,7 @@ function leave(mode){
     return cur;
   }, mode==='bot' ? null : ['leave']).then(function(){
     if(DB && MY_ID) DB.doc('rooms/'+code+'/presence/'+MY_ID).delete().catch(function(){});
-    L.modal=null; goLanding();
+    L.modal=null; goLanding(); if(typeof adBreak==='function') adBreak('left-table');
   });
 }
 function say(text){
@@ -9387,7 +9455,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('./casino.js?v=1e6f063842').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('./casino.js?v=6fa025a788').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -9402,7 +9470,7 @@ function room3d(room){
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
     try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: !czLite(), onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('./casino.js?v=1e6f063842').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('./casino.js?v=6fa025a788').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 // Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
 function room3dLive(room){
@@ -9696,6 +9764,24 @@ function czTreasure(i){
 ICO.plus = ICO.plus || '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 ICO.horse = ICO.horse || '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21v-5l-2-3 3-5 4-1 2-4 1 3 4 2 2 4-2 1-3-2-1 3 2 4v3"/><path d="M14 8h.01"/></svg>';
 function czErrHTML(msg){ return '<div class="err">'+esc(msg)+(CP.me && /enough chips/i.test(msg) ? ' <button class="lnk" data-cz="earn">Earn free chips</button>' : '')+'</div>'; }
+/* ---------- ads (src/ads.js): off unless a company is switched on ---------- */
+function adQuiet(){   // nothing at stake: not in a seat, no bet down, no spin or race running
+  if(L.room || (typeof NG!=='undefined' && (NG.busy || (NG.cr.mine && NG.cr.st && NG.cr.mine.id===NG.cr.st.id && !NG.cr.paid && NG.cr.st.phase!=='end'))) || CP.busy) return false;
+  return !(window.FELT_KART && FELT_KART.on);
+}
+function adBreak(spot){ if(window.FeltAds && FeltAds.can('break')) setTimeout(function(){ if(FeltAds.can('break')) FeltAds.show('break', spot); }, 900); }
+function adReward(){
+  if(!FeltAds.can('reward')) return; var tok;
+  cCall('comp.adstart', {}).then(function(r){ tok = r.token; return FeltAds.show('reward', 'free-chips'); }).then(function(r){
+    if(r.status!=='complete') return toast(r.status==='dismissed' ? 'The ad was closed early, so no chips this time.' : 'No ad right now. Try again later.');
+    return cCall('comp.adclaim', { token:tok }).then(function(q){ toast('+'+fmt(q.pay)+' chips. Thanks for watching!'); return cCall('comp.me').then(cGotMe); });
+  }).catch(function(e){ toast((e && e.message) || 'No ad right now.'); }).then(function(){ czRender(); });
+}
+if(window.FeltAds) FeltAds.init({
+  quiet: adQuiet,
+  mute: function(on){ if(on){ if(!(AC && AC.state==='running')) return false; AC.suspend(); return true; } if(AC && AC.resume) AC.resume(); },
+  pause: function(on){ CZ.adOn = on; if(on) window.dispatchEvent(new Event('blur')); }
+});
 function czEarn(){
   if(CP.modal){ CP.modal = null; cRenderModal(); }
   if(!CP.me){ CZ.sel=null; CZ.sheet='auth'; CP.err=''; czRender(); return; }
@@ -9720,6 +9806,7 @@ function czEarnHTML(){
   var TR = M.treasure, tf = TR ? (TR.found||[]).length : 0, tn = TR ? (TR.spots||[]).length : 3;
   rows += lxRow('data-cz="back"', ICO.chip, 'Golden chips', tf>=tn ? 'You found all '+tn+' today · new ones hide at midnight' : (tn-tf)+' still hidden on the floor today · '+fmt((TR&&TR.pay)||250)+' each. Walk around and click the glowing chips.');
   var PS = M.pass, claim = 0; if(PS){ for(var k=0;k<PS.level;k++) if(PS.claimed.indexOf(k)<0) claim++; }
+  if(M.adPay && window.FeltAds && FeltAds.can('reward')) rows += lxRow('data-cz="adwatch"', ICO.bolt, 'Watch a short ad', '+'+fmt(M.adPay)+' chips when it finishes');
   rows += lxRow('data-cz="pass"', ICO.crown, 'FELT Pass rewards', claim ? '<b class="cgold">'+claim+' reward'+(claim>1?'s':'')+' to claim</b> · chips, free spins and lucky boxes' : 'Level up just by playing · tiers pay chips, free spins and lucky boxes', null, claim?'lx-hot':null);
   rows += lxRow('data-c="invite"', ICO.gift, 'Invite friends', '+'+fmt(((M.refer||{}).bonus)||2500)+' chips for each friend who joins with your code');
   rows += lxRow('data-cz="goto" data-k="arcade"', ICO.dice, 'Free arcade games', 'Darts, axes, archery, Chip Tower and Chip Shuffle · free to play, earn Pass XP');
@@ -10252,6 +10339,7 @@ document.addEventListener('click', function(e){
   if(c==='fnjoin'){ czFnJoin(); return; }
   if(c==='go'){ czGoMenu(); return; }
   if(c==='earn'){ czEarn(); return; }
+  if(c==='adwatch'){ adReward(); return; }
   if(c==='race'){ czRaceOpen(); return; }
   if(c==='goto'){ czGoTo(t.getAttribute('data-k')); return; }
   if(c==='prop'){ var Cp = window.FELT_CASINO; if(!(CP.me && CP.me.look && CP.me.look.hand)){ if(CP.me){ CZ.shopTab='hand'; czShop(); } return; } if(Cp && Cp.useProp) Cp.useProp(); return; }
@@ -11816,7 +11904,7 @@ function ngOpen(game, theme, ud){
   if((game==='race' || game==='bank' || game==='stocks' || game==='sports' || (ud && ud.kind==='ng')) && ng3Open(game, ud)) ngR();
 }
 function ngR(){ if(CP.modal==='ng') cRenderModal(); }
-function ngClosed(){ ng3Close(); if(typeof mkClosed==='function') mkClosed(); if(NG.watching && NG.game==='race') rcWatch(false); if(NG.cr.dock){ NG.cr.dock = false; if(window.FELT_BO) FELT_BO.focus(false); } NG.busy = false; }
+function ngClosed(){ ng3Close(); if(typeof mkClosed==='function') mkClosed(); if(NG.watching && NG.game==='race') rcWatch(false); if(NG.cr.dock){ NG.cr.dock = false; if(window.FELT_BO) FELT_BO.focus(false); } NG.busy = false; adBreak('game-closed'); }
 function ngFail(e){ NG.busy = false; NG.err = (e && e.message) || 'Something went wrong. Try again.'; ngR(); }
 var NG_CHIPS = [10, 100, 1000, 10000, 100000, 1000000];
 function ngChips(){ var b = ngBank(); return '<div class="ngchips">'+NG_CHIPS.map(function(v){ return '<button class="ngchip c'+String(v).length+(NG.chip===v?' on':'')+'" data-ngchip="'+v+'"'+(v>b?' disabled':'')+'><span>'+ngK(v)+'</span></button>'; }).join('')+'</div>'; }

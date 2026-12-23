@@ -347,6 +347,24 @@ function czTreasure(i){
 ICO.plus = ICO.plus || '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>';
 ICO.horse = ICO.horse || '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 21v-5l-2-3 3-5 4-1 2-4 1 3 4 2 2 4-2 1-3-2-1 3 2 4v3"/><path d="M14 8h.01"/></svg>';
 function czErrHTML(msg){ return '<div class="err">'+esc(msg)+(CP.me && /enough chips/i.test(msg) ? ' <button class="lnk" data-cz="earn">Earn free chips</button>' : '')+'</div>'; }
+/* ---------- ads (src/ads.js): off unless a company is switched on ---------- */
+function adQuiet(){   // nothing at stake: not in a seat, no bet down, no spin or race running
+  if(L.room || (typeof NG!=='undefined' && (NG.busy || (NG.cr.mine && NG.cr.st && NG.cr.mine.id===NG.cr.st.id && !NG.cr.paid && NG.cr.st.phase!=='end'))) || CP.busy) return false;
+  return !(window.FELT_KART && FELT_KART.on);
+}
+function adBreak(spot){ if(window.FeltAds && FeltAds.can('break')) setTimeout(function(){ if(FeltAds.can('break')) FeltAds.show('break', spot); }, 900); }
+function adReward(){
+  if(!FeltAds.can('reward')) return; var tok;
+  cCall('comp.adstart', {}).then(function(r){ tok = r.token; return FeltAds.show('reward', 'free-chips'); }).then(function(r){
+    if(r.status!=='complete') return toast(r.status==='dismissed' ? 'The ad was closed early, so no chips this time.' : 'No ad right now. Try again later.');
+    return cCall('comp.adclaim', { token:tok }).then(function(q){ toast('+'+fmt(q.pay)+' chips. Thanks for watching!'); return cCall('comp.me').then(cGotMe); });
+  }).catch(function(e){ toast((e && e.message) || 'No ad right now.'); }).then(function(){ czRender(); });
+}
+if(window.FeltAds) FeltAds.init({
+  quiet: adQuiet,
+  mute: function(on){ if(on){ if(!(AC && AC.state==='running')) return false; AC.suspend(); return true; } if(AC && AC.resume) AC.resume(); },
+  pause: function(on){ CZ.adOn = on; if(on) window.dispatchEvent(new Event('blur')); }
+});
 function czEarn(){
   if(CP.modal){ CP.modal = null; cRenderModal(); }
   if(!CP.me){ CZ.sel=null; CZ.sheet='auth'; CP.err=''; czRender(); return; }
@@ -371,6 +389,7 @@ function czEarnHTML(){
   var TR = M.treasure, tf = TR ? (TR.found||[]).length : 0, tn = TR ? (TR.spots||[]).length : 3;
   rows += lxRow('data-cz="back"', ICO.chip, 'Golden chips', tf>=tn ? 'You found all '+tn+' today · new ones hide at midnight' : (tn-tf)+' still hidden on the floor today · '+fmt((TR&&TR.pay)||250)+' each. Walk around and click the glowing chips.');
   var PS = M.pass, claim = 0; if(PS){ for(var k=0;k<PS.level;k++) if(PS.claimed.indexOf(k)<0) claim++; }
+  if(M.adPay && window.FeltAds && FeltAds.can('reward')) rows += lxRow('data-cz="adwatch"', ICO.bolt, 'Watch a short ad', '+'+fmt(M.adPay)+' chips when it finishes');
   rows += lxRow('data-cz="pass"', ICO.crown, 'FELT Pass rewards', claim ? '<b class="cgold">'+claim+' reward'+(claim>1?'s':'')+' to claim</b> · chips, free spins and lucky boxes' : 'Level up just by playing · tiers pay chips, free spins and lucky boxes', null, claim?'lx-hot':null);
   rows += lxRow('data-c="invite"', ICO.gift, 'Invite friends', '+'+fmt(((M.refer||{}).bonus)||2500)+' chips for each friend who joins with your code');
   rows += lxRow('data-cz="goto" data-k="arcade"', ICO.dice, 'Free arcade games', 'Darts, axes, archery, Chip Tower and Chip Shuffle · free to play, earn Pass XP');
@@ -903,6 +922,7 @@ document.addEventListener('click', function(e){
   if(c==='fnjoin'){ czFnJoin(); return; }
   if(c==='go'){ czGoMenu(); return; }
   if(c==='earn'){ czEarn(); return; }
+  if(c==='adwatch'){ adReward(); return; }
   if(c==='race'){ czRaceOpen(); return; }
   if(c==='goto'){ czGoTo(t.getAttribute('data-k')); return; }
   if(c==='prop'){ var Cp = window.FELT_CASINO; if(!(CP.me && CP.me.look && CP.me.look.hand)){ if(CP.me){ CZ.shopTab='hand'; czShop(); } return; } if(Cp && Cp.useProp) Cp.useProp(); return; }

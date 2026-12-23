@@ -147,6 +147,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     const sa = A.stats || {}, sb = B.stats || {}, has = (x, y) => (x || []).some(k => (y || []).includes(k));
     return { strong: has(sa.devs, sb.devs), ip: has(sa.ips, sb.ips), fp: has(sa.fps, sb.fps) };   // fp = same browser fingerprint on the same network
   }
+  const AD_PAY = Math.max(0, Math.floor(+process.env.AD_REWARD || 0)), AD_DAILY = Math.max(1, +process.env.AD_DAILY || 5), AD_MIN = +process.env.AD_MIN_MS || 5000, adTick = new Map();
   function tooSoon(pid, kind, ms) { const k = pid + '|' + kind, t = Date.now(); if (t - (lastAt.get(k) || 0) < ms) return true; lastAt.set(k, t); if (lastAt.size > 20000) lastAt.clear(); return false; }
   // which competitive table a player is sitting at right now (if any)
   function tableOf(pid) {
@@ -868,7 +869,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     const comeback = comebackOf(st, broke);
     const titles = SHOP.titlesOf(st), title = titles.indexOf(st.title) >= 0 ? st.title : null;
     const CH = challengesOf(st);
-    return { rank: RANK.get(pid) || 0, card: st.card || 0, tro: st.troOn || null, cars: st.cars || [], car: st.carOn || 0, pets: st.pets || [], pet: st.petOn || 0, challenges: { ids: SHOP.challengesFor(CH.day).map(c => c.id), prog: CH.prog, done: CH.done, sweep: !!CH.sweep, bonus: SHOP.CH_SWEEP, resetIn: (dayNo() + 1) * 86400e3 + 6 * 3600e3 - Date.now() }, admin: isAdmin(p) || undefined, comeback, pass, ammo: SHOP.ammoOf(st), pranksOff: !!st.noPranks, titles, title, outfits: st.outfits || [], earned: st.earned || [], boxN: st.boxN || 0, stat: { hands: st.hands || 0, pranks: st.pranks || 0, spent: st.spent || 0, refCount: st.refCount || 0, streak: st.streak || 0 }, snap, wins: WINS, treasure: treasureOf(st, Date.now()), gifts: giftsOf(st, Date.now()), player: p, onTables, superIn: 5 - ((st.wheelSpins || 0) % 5), nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
+    return { adPay: AD_PAY && !(st.adDay === Math.floor(Date.now() / 864e5) && (st.adN || 0) >= AD_DAILY) ? AD_PAY : 0, rank: RANK.get(pid) || 0, card: st.card || 0, tro: st.troOn || null, cars: st.cars || [], car: st.carOn || 0, pets: st.pets || [], pet: st.petOn || 0, challenges: { ids: SHOP.challengesFor(CH.day).map(c => c.id), prog: CH.prog, done: CH.done, sweep: !!CH.sweep, bonus: SHOP.CH_SWEEP, resetIn: (dayNo() + 1) * 86400e3 + 6 * 3600e3 - Date.now() }, admin: isAdmin(p) || undefined, comeback, pass, ammo: SHOP.ammoOf(st), pranksOff: !!st.noPranks, titles, title, outfits: st.outfits || [], earned: st.earned || [], boxN: st.boxN || 0, stat: { hands: st.hands || 0, pranks: st.pranks || 0, spent: st.spent || 0, refCount: st.refCount || 0, streak: st.streak || 0 }, snap, wins: WINS, treasure: treasureOf(st, Date.now()), gifts: giftsOf(st, Date.now()), player: p, onTables, superIn: 5 - ((st.wheelSpins || 0) % 5), nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
   }
 
   // ---------- the shared lobby: everyone signed in sees everyone else walking the casino floor ----------
@@ -1018,6 +1019,19 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       await store.stat(socket.pid, { slots: (st.slots || 0) + 1, slotBest: Math.max(st.slotBest || 0, win) }); if (p) LIVE.record('slot', p.name, win); await xpNow(socket.pid, PASS.xp.slot, true); await missionTick(socket.pid, 'slot', 1);
       if (x >= JACKPOT_SLOT_X && p) jackpot(socket, { name: p.name, game: 'slots', what: name, win });
       cb && cb({ reels, win, mult: x, name, bank, lucky: lk });
+    }));
+    // "watch a short ad": the browser can be faked, so chips need a one-time ticket from here, handed back no sooner than an ad can finish, a few a day.
+    // Off unless AD_REWARD (chips per ad) is set.
+    socket.on('comp.adstart', wrapP(async (m, cb, pid) => {
+      if (!AD_PAY) return fail(cb, 'No ads right now.'); const st = ((await store.get(pid)) || {}).stats || {}, d = Math.floor(Date.now() / 864e5);
+      if (st.adDay === d && (st.adN || 0) >= AD_DAILY) return fail(cb, 'That’s all the ad rewards for today.');
+      const token = require('crypto').randomBytes(16).toString('hex'); adTick.set(pid, { token, at: Date.now() }); cb && cb({ token });
+    }));
+    socket.on('comp.adclaim', wrapP(async (m, cb, pid) => {
+      const t = adTick.get(pid); if (!AD_PAY || !t || !m || m.token !== t.token) return fail(cb, 'That reward was already used.'); adTick.delete(pid);
+      const age = Date.now() - t.at; if (age < AD_MIN || age > 6e5) return fail(cb, 'That ad didn’t play to the end.');
+      const st = ((await store.get(pid)) || {}).stats || {}, d = Math.floor(Date.now() / 864e5), n = st.adDay === d ? st.adN || 0 : 0; if (n >= AD_DAILY) return fail(cb, 'That’s all the ad rewards for today.');
+      await store.stat(pid, { adDay: d, adN: n + 1 }); const bank = await store.add(pid, AD_PAY); cb && cb({ ok: true, bank, pay: AD_PAY });
     }));
     socket.on('comp.treasure', wrap(async (m, cb) => {
       if (!socket.pid) return fail(cb, 'signed_out');
