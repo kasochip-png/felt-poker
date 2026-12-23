@@ -32,7 +32,8 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + 
   if (await phase() !== 'bet') await waitPhase('bet');
   const bank0 = await p.evaluate(() => __felt.player.bank);
   await p.evaluate(() => { const a = document.getElementById('crAuto'); if (a) a.value = ''; });
-  await p.click('[data-ng="crbet"]'); await sleep(800);
+  await p.evaluate(() => document.querySelector('[data-ng="crbet"]').click());   // a DOM click: on a slow software renderer the button never holds still long enough for p.click
+  await sleep(800);
   const bank1 = await p.evaluate(() => __felt.player.bank); ok(bank1 === bank0 - 100, 'bet 100 taken (' + bank0 + ' -> ' + bank1 + ')');
   await p.screenshot({ path: out + '/4-seated-bet.png' });
   await waitPhase('run');
