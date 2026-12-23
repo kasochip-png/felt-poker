@@ -1,4 +1,17 @@
-# START HERE (Dec 22, 7:52 PM ET). Work branch: `claude/project-thread-po69zs`
+# LATEST (Dec 22, 11:25 PM ET). Work branch: `claude/project-thread-po69zs`
+
+**Done:** 4-level floor filled, lifts, Sky Lounge, Keno/Plinko/Hi-Lo/Video Poker/scratch as real pieces (`src/pieces6.js`), lag fix, demo online, ad screens, 13+ line and `public/privacy.html`, 8 pitch pictures.
+- **Demo:** https://kasochip-png.github.io/felt-poker/ is `docs/` on this branch (GitHub Pages). Publish with `sh build.sh && node demo/build.js docs`, commit, push. `window.FELT_DEMO` marks it: no pop-ups, no sign-in, no private tables.
+- **`src/batch6.js`:** folds still meshes into big ones per look and 30 m cell; originals sit on layer 5 (raycasters see 5 and 6). A script that moves, hides or recolours a mesh gets it cut back out by itself. `?nobatch=1` turns it off; `e2e/perf.js` counts draws (entrance 4,308 before, about 1,170 now).
+- **Ads:** `src/adtv5.js` posters, `FELT_CASINO.adTour(i)`, `adPlaces`, `adNow()`; demo playlist is written by `demo/build.js`.
+- **Panels:** `czPick` puts the open game away before opening the next one.
+- **Tests and pop-ups:** the game hides pop-ups when `navigator.webdriver` is set, so hide that flag to test as a person.
+
+**Next, in order:** main game with its real server after the lag fix (npm test, levels, walk, lobby, blastoff, parkour, chips3d, games-ui, live-server); flat games to 3D (darts/axe/archery, pull tabs, horse racing, then sportsbook/exchange/bank panels, craps extra bets); map redraw per level; slots into the old arcade space; full play-through and economy check; chip sinks; version, CHANGELOG, update note.
+
+---
+
+# Earlier plan (Dec 22, 7:52 PM ET). Work branch: `claude/project-thread-po69zs`
 
 **Standing rule for every game (Kason, Dec 22):** never build a game that plays in a menu or on a flat 2D display, and convert every existing one that does. The play happens in the 3D world with things that move (cards dealt, balls, wheels, reels, chips). Small on-screen help (chip count, odds, rules button) is fine. Server rules and odds stay as they are.
 
