@@ -317,7 +317,7 @@ A.lobby = async b => {
   await b.call('lobby.act', { kind: pick(['wave', 'say']), say: pick(['hi', 'gg', 'gl']) });
   b.s.emit('lobby.watch'); await sleep(300);
 };
-A.skill = async b => { for (const game of ['stacker', 'toss', 'darts', 'axe', 'archery']) { await b.call('comp.darts', { score: rint(0, 300), game }); await sleep(150); } await b.call('comp.parkour', { act: 'top' }); await b.call('comp.parkour', { act: 'start' }); await sleep(8200); const r = await b.call('comp.parkour', { act: 'finish', ms: 8000 }); if (r.error && !/timed/.test(r.error)) bug('games', 'Sky Run finish refused: ' + r.error); };
+A.skill = async b => { for (const game of ['stacker', 'toss', 'hoops', 'moles', 'darts', 'axe', 'archery']) { await b.call('comp.darts', { score: rint(0, 300), game }); await sleep(150); } await b.call('comp.parkour', { act: 'top' }); await b.call('comp.parkour', { act: 'start' }); await sleep(8200); const r = await b.call('comp.parkour', { act: 'finish', ms: 8000 }); if (r.error && !/timed/.test(r.error)) bug('games', 'Sky Run finish refused: ' + r.error); };
 A.beg = async b => { const l = await b.call('beg.list', {}); await b.call('beg.post', { message: 'need chips for a bigger bet please', goal: 500, tag: 'other' }); const cards = (l.cards || l.list || []); const c = cards.find(x => x && x.name !== b.name); if (c) { await b.call('beg.react', { cardId: c.id, emoji: pick(['❤️', '😂', '🔥']) }); await b.call('beg.tip', { cardId: c.id, amount: 10, actionId: 'a' + Math.random() }); } await b.call('beg.stats', {}); };
 A.xmas = async b => { await b.call('xmas.grab', { id: rint(0, 30) }); };
 
