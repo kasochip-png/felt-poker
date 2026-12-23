@@ -3,10 +3,6 @@
 import * as THREE0 from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { RoundedBoxGeometry as RoundedBoxGeometry0 } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
-import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
-import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
-import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 // ---------- quality tiers ----------
 // GD = geometry detail (1 = full, 0.5 = light mode): every curved shape below is built with fewer segments on
@@ -23,12 +19,60 @@ function liteMat(p, phys) {
   for (const k of PHYS_KEYS.concat(STD_ONLY)) delete p[k];
   return new THREE0.MeshLambertMaterial(p);
 }
+// ---- the film look, shapes: nothing keeps a razor edge. A box gets a narrow rounded edge from the same 24 corners (each face pulled in
+// a little, the gap closed with strips whose light runs smoothly from one face to the next), a cylinder the same around its rims, and
+// round things get enough sides for their size to look round. Eight sides or fewer are on purpose (pyramids, thin rods) and stay.
+const rnd = (n, r, k) => GD < 1 || n <= 8 && !(k && n >= 6) ? n : Math.max(n, Math.round((r < 0.04 ? 0 : r < 0.14 ? 18 : r < 0.5 ? 30 : r < 1.6 ? 44 : 72) * (k || 1)));
+let BVL = null;
+function bevelBox(g, a, b, c) {
+  if ((a || 1) * (b || 1) * (c || 1) !== 1) return; const { width: w, height: h, depth: d } = g.parameters, lo = Math.min(w, h, d), r = Math.min(lo * 0.16, 0.03); if (!(lo > 0.012) || Math.max(w, h, d) > 24) return;
+  const P = g.attributes.position.array, N = g.attributes.normal.array;
+  if (!BVL) {
+    const id = {}, F = []; for (let i = 0; i < 24; i++) { const ax = Math.abs(N[i * 3]) > 0.5 ? 0 : Math.abs(N[i * 3 + 1]) > 0.5 ? 1 : 2; id[(P[i * 3] > 0 ? 1 : 0) + (P[i * 3 + 1] > 0 ? 2 : 0) + (P[i * 3 + 2] > 0 ? 4 : 0) + '' + ax] = i; }
+    const ix = g.index.array; for (let f = 0; f < 6; f++) F.push(Array.from(ix.slice(f * 6, f * 6 + 6)));
+    const tri = (f, p, q, s) => { const v = i => [P[i * 3] / w - N[i * 3] * -0.1, P[i * 3 + 1] / h + N[i * 3 + 1] * 0.1, P[i * 3 + 2] / d + N[i * 3 + 2] * 0.1], A = v(p), B = v(q), C = v(s), e = B.map((x, i) => x - A[i]), t = C.map((x, i) => x - A[i]), n = [e[1] * t[2] - e[2] * t[1], e[2] * t[0] - e[0] * t[2], e[0] * t[1] - e[1] * t[0]], o = n[0] * (A[0] + B[0] + C[0]) + n[1] * (A[1] + B[1] + C[1]) + n[2] * (A[2] + B[2] + C[2]); F[f].push(...(o > 0 ? [p, q, s] : [p, s, q])); };
+    for (let k = 0; k < 3; k++) for (let m = 0; m < 8; m++) if (!(m >> k & 1)) { const i = (k + 1) % 3, j = (k + 2) % 3, n = m | 1 << k, f = i * 2 + (m >> i & 1 ? 0 : 1); tri(f, id[m + '' + i], id[n + '' + i], id[n + '' + j]); tri(f, id[m + '' + i], id[n + '' + j], id[m + '' + j]); }
+    for (let m = 0; m < 8; m++) tri(m & 2 ? 2 : 3, id[m + '0'], id[m + '1'], id[m + '2']);
+    BVL = { ix: new Uint16Array(F.flat()), at: F.map(f => f.length) };
+  }
+  for (let i = 0; i < 24; i++) for (let k = 0; k < 3; k++) if (Math.abs(N[i * 3 + k]) < 0.5) P[i * 3 + k] -= Math.sign(P[i * 3 + k]) * r;
+  g.setIndex(new THREE0.BufferAttribute(BVL.ix.slice(), 1)); let o = 0; g.clearGroups(); BVL.at.forEach((n, i) => { g.addGroup(o, n, i); o += n; });
+}
+function bevelCyl(g, rs, hs, x) {
+  const { radiusTop: a, radiusBottom: b, height: h } = g.parameters; if (rs <= 8 && Math.max(a, b) < 0.1 || (hs || 1) !== 1 || x[0] || x.length > 2 && x[2] < 6.28) return;
+  const r = Math.min(h * 0.18, Math.max(a, b) * 0.14, 0.03), P = g.attributes.position.array, W = rs + 1, side = g.index.array.slice(0, g.groups[0].count), caps = [], strip = []; if (r < 0.0012) return; let v = W * 2;
+  for (const [R0, row, up] of [[a, 0, 1], [b, 1, -1]]) {
+    if (!(R0 > r * 1.5)) { if (R0 > 0) { caps.push(null); v += rs + W; } continue; }
+    const ring = v + rs, k = (R0 - r) / R0; for (let i = 0; i < W; i++) { P[(row * W + i) * 3 + 1] -= up * r; P[(ring + i) * 3] *= k; P[(ring + i) * 3 + 2] *= k; }
+    for (let i = 0; i < rs; i++) { const p = row * W + i, q = p + 1, s = ring + i, t = s + 1; up > 0 ? strip.push(s, p, t, p, q, t) : strip.push(p, s, q, s, t, q); } v += rs + W;
+  }
+  const rest = g.index.array.slice(side.length), I = new (g.index.array.constructor)(side.length + strip.length + rest.length); I.set(side); I.set(strip, side.length); I.set(rest, side.length + strip.length);
+  const G = g.groups.map(q => ({ ...q })); g.setIndex(new THREE0.BufferAttribute(I, 1)); g.clearGroups(); G.forEach((q, i) => g.addGroup(i ? q.start + strip.length : 0, i ? q.count : q.count + strip.length, q.materialIndex));
+}
+// ---- the film look, surfaces: every full-quality material gets a little unevenness in its shine (nothing real is perfectly even), and
+// clear shiny things behave like glass: see-through face on, mirror-like at the edges, highlights at full strength.
+{
+  const S = THREE0.ShaderLib.physical, put = (k, a, b) => { if (!S[k].includes(a)) console.warn('film: shader changed', a); S[k] = S[k].replace(a, b); };
+  put('vertexShader', 'varying vec3 vViewPosition;', 'varying vec3 vViewPosition;\nvarying vec3 vFilm;'); put('vertexShader', '#include <project_vertex>', 'vFilm = position;\n#include <project_vertex>');
+  put('fragmentShader', 'varying vec3 vViewPosition;', `varying vec3 vViewPosition;
+varying vec3 vFilm;
+float fmH(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float fmN(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(mix(mix(fmH(i), fmH(i + vec3(1, 0, 0)), f.x), mix(fmH(i + vec3(0, 1, 0)), fmH(i + vec3(1, 1, 0)), f.x), f.y), mix(mix(fmH(i + vec3(0, 0, 1)), fmH(i + vec3(1, 0, 1)), f.x), mix(fmH(i + vec3(0, 1, 1)), fmH(i + vec3(1, 1, 1)), f.x), f.y), f.z); }`);
+  put('fragmentShader', '#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
+	if (vViewPosition.z < 22.0) roughnessFactor = clamp(roughnessFactor * mix(1.0, 0.78 + 0.3 * fmN(vFilm * 5.0) + 0.16 * fmN(vFilm * 23.0), 1.0 - smoothstep(9.0, 22.0, vViewPosition.z)), 0.03, 1.0);`);
+  put('fragmentShader', '#include <opaque_fragment>', `#ifndef OPAQUE
+	if (diffuseColor.a > 0.004 && diffuseColor.a < 0.6 && roughnessFactor < 0.35) { vec3 fmS = outgoingLight - totalDiffuse - totalEmissiveRadiance; float fmF = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0), fmA = clamp(max(fmS.r, max(fmS.g, fmS.b)) * 0.7 + diffuseColor.a + fmF * 0.18, 0.0, 0.95); outgoingLight = ((totalDiffuse + totalEmissiveRadiance) * diffuseColor.a + max(fmS, 0.0)) / fmA; diffuseColor.a = fmA; }
+	#endif
+	outgoingLight = min(outgoingLight, vec3(7.0));   // one hot pixel must not flood the reflections or the glow
+	#include <opaque_fragment>`);
+}
 const THREE = Object.assign({}, THREE0, {
-  SphereGeometry: class extends THREE0.SphereGeometry { constructor(r, w, h, ...a) { super(r, sg(w, 32, 6), sg(h, 16, 4), ...a); } },
-  CylinderGeometry: class extends THREE0.CylinderGeometry { constructor(a, b, h, rs, hs, ...x) { super(a, b, h, sg(rs, 32, 6), hs, ...x); } },
-  ConeGeometry: class extends THREE0.ConeGeometry { constructor(r, h, rs, hs, ...x) { super(r, h, sg(rs, 32, 6), hs, ...x); } },
-  TorusGeometry: class extends THREE0.TorusGeometry { constructor(r, t, rs, ts, ...x) { super(r, t, sg(rs, 12, 3), sg(ts, 48, 8), ...x); } },
-  CircleGeometry: class extends THREE0.CircleGeometry { constructor(r, n, ...x) { super(r, sg(n, 32, 8), ...x); } },
+  BoxGeometry: class extends THREE0.BoxGeometry { constructor(w, h, d, a, b, c) { super(w, h, d, a, b, c); if (GD >= 1) bevelBox(this, a, b, c); } },
+  SphereGeometry: class extends THREE0.SphereGeometry { constructor(r, w, h, ...a) { super(r, rnd(sg(w, 32, 6), r), rnd(sg(h, 16, 4), r, 0.6), ...a); } },
+  CylinderGeometry: class extends THREE0.CylinderGeometry { constructor(a, b, h, rs, hs, ...x) { rs = rnd(sg(rs, 32, 6), Math.max(a === undefined ? 1 : a, b === undefined ? 1 : b)); super(a, b, h, rs, hs, ...x); if (GD >= 1) bevelCyl(this, rs, hs, x); } },
+  ConeGeometry: class extends THREE0.ConeGeometry { constructor(r, h, rs, hs, ...x) { super(r, h, rnd(sg(rs, 32, 6), r), hs, ...x); } },
+  TorusGeometry: class extends THREE0.TorusGeometry { constructor(r, t, rs, ts, ...x) { super(r, t, t > 0.03 ? rnd(sg(rs, 12, 3), t, 0.6) : sg(rs, 12, 3), x.length ? sg(ts, 48, 8) : rnd(sg(ts, 48, 8), r), ...x); } },
+  CircleGeometry: class extends THREE0.CircleGeometry { constructor(r, n, ...x) { super(r, rnd(sg(n, 32, 8), r), ...x); } },
   RingGeometry: class extends THREE0.RingGeometry { constructor(a, b, n, ...x) { super(a, b, sg(n, 32, 8), ...x); } },
   LatheGeometry: class extends THREE0.LatheGeometry { constructor(pts, n, ...x) { super(pts, sg(n, 12, 8), ...x); } },
   TubeGeometry: class extends THREE0.TubeGeometry { constructor(c, n, r, rs, cl) { super(c, sg(n, 64, 12), r, sg(rs, 8, 4), cl); } },
@@ -63,7 +107,7 @@ const THEMES = {
 };
 
 
-let R, scene, cam, composer, bloom, pmrem, envTex, raf = 0, mounted = null, opts = {}, T = THEMES.lux, themeKey = 'lux';
+let R, scene, cam, composer, pmrem, envTex, raf = 0, mounted = null, opts = {}, T = THEMES.lux, themeKey = 'lux';
 let bd = null; let picks = [], hoverObj = null, liveGroup = null, anim = [], camAnim = null, home = null, panX = 0, panTarget = 0, needs = true, lite = false, lastT = 0;
 const ray = new THREE.Raycaster(), ptr = new THREE.Vector2();
 const lookNow = new THREE.Vector3(), lookTo = new THREE.Vector3();
@@ -2132,7 +2176,7 @@ function build() {
     }
   }
   const key = new THREE.DirectionalLight(T.key[0], T.key[1]); key.position.set(T.sky ? -30 : 5, 40, T.sky ? -30 : 4); if (G5ON) { key.position.set(5, 60, 40); key.target.position.set(0, 0, 36); scene.add(key.target); }
-  if (!lite) { key.castShadow = true; const sz = innerWidth < 700 ? 1024 : 2048, E = G5ON ? 56 : 44; key.shadow.mapSize.set(sz, sz); Object.assign(key.shadow.camera, { left: -E, right: E, top: E * 0.8, bottom: -E * 0.8, near: 1, far: 130 }); if (G5ON) Object.assign(key.shadow.camera, { left: -50, right: 50, top: 80, bottom: -80 }); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.03; }
+  if (!lite) { key.castShadow = true; const sz = innerWidth < 700 ? 1024 : Math.min(4096, R.capabilities.maxTextureSize), E = G5ON ? 56 : 44; key.shadow.mapSize.set(sz, sz); Object.assign(key.shadow.camera, { left: -E, right: E, top: E * 0.8, bottom: -E * 0.8, near: 1, far: 130 }); if (G5ON) Object.assign(key.shadow.camera, { left: -50, right: 50, top: 80, bottom: -80 }); key.shadow.bias = -0.0004; key.shadow.normalBias = 0.03; key.shadow.radius = 2.2; }
   scene.add(key);
   mats();
   if (G5ON) { build5(); mePos.set(0, 0, FRONT_Z - 4.4); roamYaw = 0; }
@@ -2160,8 +2204,7 @@ function build() {
     for (const o of loose) { scene.remove(o); st.add(o); } scene.add(st); mergeStatic(st); }
   if (G5ON) envCapture5();   // the casino reflects itself (graphics pass)
   home = homePose(); cam.fov = home.fov; cam.updateProjectionMatrix(); cam.position.copy(home.pos); lookNow.copy(home.look); cam.lookAt(lookNow);
-  if (!lite) { composer = new EffectComposer(R); composer.addPass(new RenderPass(scene, cam)); bloom = new UnrealBloomPass(new THREE.Vector2(innerWidth, innerHeight), T.bloom[0], T.bloom[1], T.bloom[2]); composer.addPass(bloom); composer.addPass(new OutputPass()); }
-  else composer = null;
+  if (composer) composer.dispose(); composer = lite ? null : new Film6(scene, { glow: 0.13, wide: 0.92, knee: 0.95, ao: 0.9 });   // src/film6.js
   setLive(pendingLive || liveData || {}); placeMe(); if (G5ON) { crowd5Init(); setCrowd5(crowdWant5); } else syncCrowd(); needs = true;
   // compile every shader the floor uses now (in the background where the browser can), instead of hitching the first
   // time you turn toward something new
@@ -2714,7 +2757,7 @@ function frame(t) {
 // running totals of script time and render-submit time per frame (FELT_CASINO.perf reads and resets them)
 const PF = { js: 0, gl: 0, n: 0 };
 // Adaptive quality: watch real frame times and step quality down until the casino holds ~60fps on this device.
-const Q = { dpr: 1, n: 0, sum: 0, warm: 0, bloom: true, step: 0, prev: 0, undo: null, done: false, big: 0, near: 1, no: {}, last: '' };
+const Q = { dpr: 1, fx: true, n: 0, sum: 0, warm: 0, bloom: true, step: 0, prev: 0, undo: null, done: false, big: 0, near: 1, no: {}, last: '' };
 let shadowDirty = 3;
 // Only lower quality when it actually makes frames faster. A browser that caps the frame rate
 // (battery saver, 30Hz screens) gets the same frame time at any quality, so we put quality back and stop.
@@ -2731,7 +2774,8 @@ function tune(dt) {
   // a slow machine (over ~28ms a frame) may go a bit below 1x; otherwise stay sharp
   const floor = avg > 28 ? 0.75 : Math.min(devicePixelRatio || 1, lite ? 1 : 1.25);
   Q.prev = avg; Q.step++;
-  if (Q.bloom && composer && !Q.no.bloom) { Q.last = 'bloom'; Q.bloom = false; Q.undo = () => { Q.bloom = true; }; }
+  if (Q.fx && composer && !Q.no.fx) { Q.last = 'fx'; Q.fx = false; Q.undo = () => { Q.fx = true; }; }
+  else if (Q.bloom && composer && !Q.no.bloom) { Q.last = 'bloom'; Q.bloom = false; Q.undo = () => { Q.bloom = true; }; }
   else if (Q.dpr > floor + 0.01 && !Q.no.dpr) { const was = Q.dpr; Q.last = 'dpr'; Q.dpr = Math.max(floor, Q.dpr - 0.25); R.setPixelRatio(Q.dpr); resize(); Q.undo = () => { Q.dpr = was; R.setPixelRatio(was); resize(); }; }
   else if (Q.near < 1.6 && !Q.no.near) { Q.last = 'near'; Q.near = 1.6; Q.undo = () => { Q.near = 1; }; }   // small things far away go first (src/batch6.js)
   else if (R.shadowMap.enabled && !Q.no.shadow && avg > 40) { const flip = v => { R.shadowMap.enabled = v; scene.traverse(o => { if (o.material) [].concat(o.material).forEach(m => m.needsUpdate = true); }); shadowDirty = 2; }; Q.last = 'shadow'; flip(false); Q.undo = () => flip(true); }
@@ -2760,7 +2804,7 @@ function mount(el, o) {
   if (!R) {
     R = new THREE.WebGLRenderer({ antialias: opts.aa !== false, powerPreference: 'high-performance', preserveDrawingBuffer: !!opts.shots });
     R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.NeutralToneMapping;
-    R.shadowMap.enabled = !lite; R.shadowMap.type = THREE.PCFShadowMap; R.shadowMap.autoUpdate = false;
+    R.shadowMap.enabled = !lite; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false;
     cam = new THREE.PerspectiveCamera(50, 1, 0.25, 260);
     R.domElement.addEventListener('pointerdown', onDown); addEventListener('pointermove', onMove); addEventListener('pointerup', onUp); addEventListener('keydown', onKey); addEventListener('keyup', onKey); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
     R.domElement.addEventListener('wheel', e => { if (bd && bd.look) { e.preventDefault(); bd.tz = Math.max(0, Math.min(1, (bd.tz || 0) + e.deltaY * 0.0011)); return; } if (!roam) return; e.preventDefault(); roamZoom = Math.max(0.5, Math.min(1.9, roamZoom * Math.exp(e.deltaY * 0.0012))); }, { passive: false });
@@ -2769,7 +2813,7 @@ function mount(el, o) {
     R.domElement.style.touchAction = 'none'; R.domElement.className = 'c3d';
   }
   // sharp on a Retina laptop (with AA) at well under half the pixels of 2x; light mode starts at 1x
-  Q.dpr = Math.min(devicePixelRatio || 1, lite ? 1 : 1.25); Q.n = 0; Q.sum = 0; Q.warm = 0; Q.done = false; Q.undo = null; Q.step = 0; Q.bloom = true; Q.near = 1; Q.no = {}; Q.big = 0; if (/[?&]hq=1/.test(location.search)) { Q.dpr = devicePixelRatio || 1; Q.done = Q.hq = true; }   // ?hq=1 keeps full quality (for taking pictures)
+  Q.dpr = Math.min(devicePixelRatio || 1, lite ? 1 : 1.25); Q.n = 0; Q.sum = 0; Q.warm = 0; Q.done = false; Q.undo = null; Q.step = 0; Q.fx = Q.bloom = true; Q.near = 1; Q.no = {}; Q.big = 0; if (/[?&]hq=1/.test(location.search)) { Q.dpr = devicePixelRatio || 1; Q.done = Q.hq = true; }   // ?hq=1 keeps full quality (for taking pictures)
   R.setPixelRatio(Q.dpr);
   GD = lite ? 0.5 : 1; LAMB = lite;
   mounted = el; el.appendChild(R.domElement);
@@ -2805,7 +2849,7 @@ function snapshot() { if (composer) composer.render(); else R.render(scene, cam)
 
 // one broken animation must not black out the whole casino: it gets a few tries, then it is dropped
 function runAnim(t) { for (let i = 0; i < anim.length; i++) { const f = anim[i]; try { f(t); } catch (e) { f.bad = (f.bad || 0) + 1; if (f.bad === 1) setTimeout(() => { throw e; }); if (f.bad > 20) { anim.splice(i--, 1); console.warn('animation dropped', e && e.message); } } } }
-window.FELT_CASINO = { throwAt: throw6, throwNow: th6Throw, pieceSpot: (i, u) => TB.piece && TB.piece.spot ? TB.piece.spot(i, u) : null, get throwing() { return TH6 && { mode: TH6.mode, n: TH6.n, stuck: TH6.stuck.length, flying: !!TH6.fly }; }, adTour: i => adTour(i), adNow: () => ADTV ? ADTV.chs.map(c => adPlay(c).ad.id) : [], get adPlaces() { return AD_PLACE; }, get settled() { return !BT6 || BT6.ready; }, coinShower, santa: santa5, presentTaken: presentTaken5, get xmasOn() { return !!(XM5 && XM5.scene === scene); }, get xmas() { return XM5 ? { gifts: XM5.gifts.map(g => ({ k: g.k, x: g.x, z: g.z, y: g.y, falling: !!g.fall })), flying: !!XM5.fly, sleigh: XM5.sleigh ? XM5.sleigh.position.toArray().map(v => +v.toFixed(1)) : null, snow: XM5.snow ? XM5.snow.N : 0 } : null; }, fireworks(n) { return fireworks5(n); }, pkSet(best, top) { PK5.best = best || 0; PK5.top = top || []; pkHud(); }, get pk() { return G5ON ? { list: PK5.list.map(p => ({ x: +p.x.toFixed(2), z: +p.z.toFixed(2), top: p.top, r: p.r || 0, rx: p.rx || 0, rz: p.rz || 0, ry: p.ry || 0, kind: p.kind })), stand: pkStand ? PK5.list.indexOf(pkStand) : -1, air: pkAir, y: +meY.toFixed(2), run: PK5.run ? { cp: PK5.run.cp ? PK5.run.cp.n : 0, done: PK5.run.done == null ? null : Math.round(PK5.run.done), fell: PK5.run.fell } : null, best: PK5.best } : null; }, pkForce(v) { PK5.force = !!v; }, setFriends(names) { friendNames = new Set(names || []); }, get friends() { return [...friendNames]; }, pkJump() { pkJumpNow(); if (opts.onRoam && !roam) opts.onRoam(true); }, pkBack, get lift() { const p = PK5.lift; return p ? { top: +p.top.toFixed(2), dir: p.mv.dir, u: +p.mv.u.toFixed(2), fresh: !!p.mv.fresh, wait: +p.mv.wait.toFixed(2), idle: +(p.mv.idle || 0).toFixed(1), on: pkStand === p } : null; }, get perf() { const n = PF.n || 1, r = { build: PF.build, frames: PF.n, jsMs: +(PF.js / n).toFixed(2), renderMs: +(PF.gl / n).toFixed(2) }; PF.js = PF.gl = PF.n = 0; return r; }, get _dbg() { return { me, R, scene, cam, THREE, Q, BT6 }; }, peerSay, triDebug() { const out = {}; scene.traverse(o => { if (!o.isMesh || !o.geometry) return; let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); const k = (top.userData.kind || top.userData.inst || top.name || top.type) + '/' + (g.type) + (o.isInstancedMesh ? '*' + o.count : ''); out[k] = (out[k] || 0) + n; }); return JSON.stringify(Object.entries(out).sort((a, b) => b[1] - a[1]).slice(0, 30).map(([k, v]) => [k, Math.round(v)])); }, topDebug() { const out = {}; for (const o of scene.children) { let n = 0; o.traverse(x => { if ((x.isMesh || x.isSprite) && x.visible) n++; }); const k = (picks.includes(o) ? 'pick:' + o.userData.kind : o.type + (o.userData.dyn ? ':dyn' : '') + (o.userData.statics ? ':statics' : '')) + (o.isMesh ? ':' + (o.isInstancedMesh ? 'inst' : 'mesh') : ''); out[k] = (out[k] || 0) + n; } return JSON.stringify(Object.entries(out).sort((a, b) => b[1] - a[1])); }, setPeers, get meMod() { return !!(meTag && meTag.userData.mod); }, get liveMods() { const out = []; if (liveGroup) liveGroup.traverse(o => { if (o.userData && o.userData.mod) out.push(o.position.toArray().map(v => +v.toFixed(2))); }); return out; }, get myPose() { return myPose(); }, get peers() { return [...peers.entries()].map(([id, e]) => ({ id, name: e.name, mod: !!e.mod, x: +e.av.position.x.toFixed(2), y: +e.av.position.y.toFixed(2), z: +e.av.position.z.toFixed(2), vis: e.av.visible })); }, treeFocus, orderDrink, get v5() { return G5ON; }, get atBar() { return !!barMine; }, get crowd5() { return C5 ? C5.list.map(g => ({ name: g.name, x: +g.x.toFixed(2), y: +(g.y || 0).toFixed(2), wait: Math.round(g.wait || 0), h: +(g.h || 0).toFixed(2), z: +g.z.toFixed(2), act: g.act ? g.act.kind : null, walking: !!g.path })) : []; }, setCrowd: n => hall6(() => setCrowd(n)), get crowd() { return crowd.map(c => ({ name: c.name, sit: !!c.sit, x: +c.pos.x.toFixed(2), z: +c.pos.z.toFixed(2), walking: !!c.path })); }, mount, unmount, setTheme, setLive: d => hall6(() => setLive(d)), setMe, goHome, hold, focusShop, spinWheel, snapshot, avatar, screenOf, pan: x => { panTarget = Math.max(-16, Math.min(16, x)); },
+window.FELT_CASINO = { throwAt: throw6, throwNow: th6Throw, pieceSpot: (i, u) => TB.piece && TB.piece.spot ? TB.piece.spot(i, u) : null, get throwing() { return TH6 && { mode: TH6.mode, n: TH6.n, stuck: TH6.stuck.length, flying: !!TH6.fly }; }, adTour: i => adTour(i), adNow: () => ADTV ? ADTV.chs.map(c => adPlay(c).ad.id) : [], get adPlaces() { return AD_PLACE; }, get settled() { return !BT6 || BT6.ready; }, coinShower, santa: santa5, presentTaken: presentTaken5, get xmasOn() { return !!(XM5 && XM5.scene === scene); }, get xmas() { return XM5 ? { gifts: XM5.gifts.map(g => ({ k: g.k, x: g.x, z: g.z, y: g.y, falling: !!g.fall })), flying: !!XM5.fly, sleigh: XM5.sleigh ? XM5.sleigh.position.toArray().map(v => +v.toFixed(1)) : null, snow: XM5.snow ? XM5.snow.N : 0 } : null; }, fireworks(n) { return fireworks5(n); }, pkSet(best, top) { PK5.best = best || 0; PK5.top = top || []; pkHud(); }, get pk() { return G5ON ? { list: PK5.list.map(p => ({ x: +p.x.toFixed(2), z: +p.z.toFixed(2), top: p.top, r: p.r || 0, rx: p.rx || 0, rz: p.rz || 0, ry: p.ry || 0, kind: p.kind })), stand: pkStand ? PK5.list.indexOf(pkStand) : -1, air: pkAir, y: +meY.toFixed(2), run: PK5.run ? { cp: PK5.run.cp ? PK5.run.cp.n : 0, done: PK5.run.done == null ? null : Math.round(PK5.run.done), fell: PK5.run.fell } : null, best: PK5.best } : null; }, pkForce(v) { PK5.force = !!v; }, setFriends(names) { friendNames = new Set(names || []); }, get friends() { return [...friendNames]; }, pkJump() { pkJumpNow(); if (opts.onRoam && !roam) opts.onRoam(true); }, pkBack, get lift() { const p = PK5.lift; return p ? { top: +p.top.toFixed(2), dir: p.mv.dir, u: +p.mv.u.toFixed(2), fresh: !!p.mv.fresh, wait: +p.mv.wait.toFixed(2), idle: +(p.mv.idle || 0).toFixed(1), on: pkStand === p } : null; }, get perf() { const n = PF.n || 1, r = { build: PF.build, frames: PF.n, jsMs: +(PF.js / n).toFixed(2), renderMs: +(PF.gl / n).toFixed(2) }; PF.js = PF.gl = PF.n = 0; return r; }, get _dbg() { return { me, R, scene, cam, THREE, Q, BT6, film: composer, T, envAgain: k => { lampK5 = k; envCapture5(); } }; }, peerSay, triDebug() { const out = {}; scene.traverse(o => { if (!o.isMesh || !o.geometry) return; let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); const k = (top.userData.kind || top.userData.inst || top.name || top.type) + '/' + (g.type) + (o.isInstancedMesh ? '*' + o.count : ''); out[k] = (out[k] || 0) + n; }); return JSON.stringify(Object.entries(out).sort((a, b) => b[1] - a[1]).slice(0, 30).map(([k, v]) => [k, Math.round(v)])); }, topDebug() { const out = {}; for (const o of scene.children) { let n = 0; o.traverse(x => { if ((x.isMesh || x.isSprite) && x.visible) n++; }); const k = (picks.includes(o) ? 'pick:' + o.userData.kind : o.type + (o.userData.dyn ? ':dyn' : '') + (o.userData.statics ? ':statics' : '')) + (o.isMesh ? ':' + (o.isInstancedMesh ? 'inst' : 'mesh') : ''); out[k] = (out[k] || 0) + n; } return JSON.stringify(Object.entries(out).sort((a, b) => b[1] - a[1])); }, setPeers, get meMod() { return !!(meTag && meTag.userData.mod); }, get liveMods() { const out = []; if (liveGroup) liveGroup.traverse(o => { if (o.userData && o.userData.mod) out.push(o.position.toArray().map(v => +v.toFixed(2))); }); return out; }, get myPose() { return myPose(); }, get peers() { return [...peers.entries()].map(([id, e]) => ({ id, name: e.name, mod: !!e.mod, x: +e.av.position.x.toFixed(2), y: +e.av.position.y.toFixed(2), z: +e.av.position.z.toFixed(2), vis: e.av.visible })); }, treeFocus, orderDrink, get v5() { return G5ON; }, get atBar() { return !!barMine; }, get crowd5() { return C5 ? C5.list.map(g => ({ name: g.name, x: +g.x.toFixed(2), y: +(g.y || 0).toFixed(2), wait: Math.round(g.wait || 0), h: +(g.h || 0).toFixed(2), z: +g.z.toFixed(2), act: g.act ? g.act.kind : null, walking: !!g.path })) : []; }, setCrowd: n => hall6(() => setCrowd(n)), get crowd() { return crowd.map(c => ({ name: c.name, sit: !!c.sit, x: +c.pos.x.toFixed(2), z: +c.pos.z.toFixed(2), walking: !!c.path })); }, mount, unmount, setTheme, setLive: d => hall6(() => setLive(d)), setMe, goHome, hold, focusShop, spinWheel, snapshot, avatar, screenOf, pan: x => { panTarget = Math.max(-16, Math.min(16, x)); },
   bgSet6: st => bgSet6(st), trSet6: s => hall6(() => trSet6(s)), duSet6: s => hall6(() => duSet6(s)), duThrow6: (by, hit, done) => duThrow6(by, hit, done), duToss6: () => duToss6(), get duel6() { return DU6; }, trSpin6: (r, done, tick) => trSpin6(r, done, tick), swSet6: s => hall6(() => swSet6(s)), swSpin6: (v, ms, done, tick) => swSpin6(v, ms, done, tick), get herd6() { return HD6; }, get swBusy() { return !!SW6.spin; },
   clawGo6: (win, cb, snd) => clawGo6(win, cb, snd), clawNudge6: (x, z) => clawNudge6(x, z), get claw6() { return { kind: CW6.pick ? CW6.pick.k : 0, busy: !!CW6.run }; },
   puDrop6: (n, bar, cb, snd) => puDrop6(n, bar, cb, snd),

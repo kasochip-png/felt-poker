@@ -293,17 +293,18 @@ function chair5(P, x, z, ry) {
 
 // reflections of the casino itself: after the floor is built, photograph it once from the middle of the room (a cube map) and use that
 // as the light every shiny surface reflects (brass, marble, glass, lacquer). One-time cost at load; nothing extra per frame.
-let envRT5 = null;
+let envRT5 = null, lampK5 = 2.2;
 function envCapture5() {
   try {
-    const size = lite ? 128 : 256, rt = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: false });
+    const size = lite ? 128 : 512, rt = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: false });
     const cc = new THREE.CubeCamera(0.3, 160, rt); cc.position.set(0, 3.0, 9); scene.add(cc);
     const keepE = scene.environment, keepI = scene.environmentIntensity; scene.environment = envTex; scene.environmentIntensity = T.env;
-    const bg = scene.background; cc.update(R, scene); scene.background = bg; scene.remove(cc);
+    const bg = scene.background, lamps = new Map(); if (!lite) scene.traverse(o => { const m = o.material; if (m && m.isMeshBasicMaterial && !m.toneMapped && !m.map && !m.transparent && !lamps.has(m)) { lamps.set(m, m.color.clone()); m.color.multiplyScalar(lampK5); } });   // lamps are far brighter than a screen can show: let gold and glass catch them that way
+    cc.update(R, scene); for (const [m, k] of lamps) { m.color.copy(k); if (Math.max(k.r, k.g, k.b) > 0.6) m.color.multiplyScalar(1.7); }   // and they stay a little hotter than white, so they glow scene.background = bg; scene.remove(cc);
     if (!pmrem) pmrem = new THREE.PMREMGenerator(R);
     const pm = pmrem.fromCubemap(rt.texture); rt.dispose();
     if (envRT5) envRT5.dispose(); envRT5 = pm;
-    scene.environment = pm.texture; scene.environmentIntensity = keepI * 1.25; void keepE;
+    scene.environment = pm.texture; scene.environmentIntensity = keepI * (lite ? 1.25 : 0.78); void keepE;
   } catch (e) { console.warn('env capture', e); }
 }
 
@@ -848,13 +849,13 @@ function build5() {
   if (typeof chessLounge5 === 'function') chessLounge5();
   levels6();   // three open balconies over the round hall, escalators (src/levels6.js)
   gallery6();   // glass lifts and the Sky Lounge (src/gallery6.js)
-  court6();   // the Water Court, statues and the floor of every area (src/court6.js)
+  motes6(); court6();   // the Water Court, statues and the floor of every area (src/court6.js)
   barLounge6();   // sofas beside the bar (src/rotunda6.js)
   if (typeof speedwayDoor5 === 'function') speedwayDoor5(); if (typeof speedwayModel5 === 'function' && FRONT_Z > 80) speedwayModel5();   // the doors out to the FELT Speedway go-kart track (src/kart3d.js)   // chess lounge + Give Me Money Please board (src/chess3d.js)
   doorway(scene, CLASSIC_X, BACK_Z, { kind: 'classic' }, 'CLASSIC FELT', 'Casual · free chips · room codes', '#4fe08a', 'classic');
   rarefyPortal5(CLASSIC_X + 4.2, BACK_Z);   // Dec 18: portal to Rarefy, Kason's trivia game, beside the Classic FELT door
   // spotlights: pools of warm light over the pits, the poker room, the slots and the doors
-  if (!lite) for (const [x, z, ang, pw] of [[-11, -16, 0.5, 700], [11.5, -15, 0.5, 700], [-30.2, -14, 0.75, 900], [30.5, -14, 0.75, 700], [0, 28.5, 0.45, 800], [0, -21.2, 0.6, 500], [SHOP_X, 15.5, 0.4, 260], [40, 16, 0.45, 260]]) {
+  if (!lite) for (const [x, z, ang, pw] of [[-11, -16, 0.5, 700], [11.5, -15, 0.5, 700], [-30.2, -14, 0.75, 900], [30.5, -14, 0.75, 700], [0, 28.5, 0.45, 420], [0, -21.2, 0.6, 500], [SHOP_X, 15.5, 0.4, 260], [40, 16, 0.45, 260]]) {
     const sp = new THREE.SpotLight(T.pool, pw * 0.55, 0, ang, 0.6, 2); sp.position.set(x, ceilH() - 0.4, z + 1.5); sp.target.position.set(x, 0, z); scene.add(sp, sp.target);
   }
   adTVs5();   // the big screens that can show ads (src/adtv5.js)

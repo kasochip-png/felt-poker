@@ -71,39 +71,41 @@ function boDrawSky(c, W, H, t, s) {
   if (s.label) { c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = s.flash > 0 ? '#fff' : '#ffd75e'; c.font = '900 64px Inter, Arial'; c.fillText(s.label, W / 2, H * 0.8); }
 }
 
+const bezelM6 = () => new THREE.MeshStandardMaterial({ color: 0x17191e, roughness: 0.45, metalness: 0.5 });
+const BOQ = new THREE.Quaternion(), BOZ = new THREE.Vector3(0, 0, 1);
 function boRocket() {
-  const rk = new THREE.Group(), white = new THREE.MeshPhysicalMaterial({ color: 0xf4f2ee, roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.15 }), red = new THREE.MeshPhysicalMaterial({ color: 0xd8202c, roughness: 0.35, clearcoat: 0.6 }), steel = new THREE.MeshStandardMaterial({ color: 0x9aa0a8, metalness: 1, roughness: 0.3 });
-  const lathe = (pts, m) => new THREE.Mesh(new THREE.LatheGeometry(pts.map(([r, y]) => new THREE.Vector2(r, y)), 40), m);
-  // 5.35 model: a sleeker pearl body with a long ogive nose, gold bands, three portholes and two strap-on boosters
-  const gold = new THREE.MeshStandardMaterial({ color: 0xe0b45a, metalness: 1, roughness: 0.25 }), dark = new THREE.MeshStandardMaterial({ color: 0x1b1e24, metalness: 0.6, roughness: 0.4 });
-  white.color.set(0xf6f4f0); red.color.set(0xc4121f);
-  rk.add(lathe([[0.0, 0], [0.28, 0.02], [0.33, 0.2], [0.34, 1.2], [0.335, 1.85], [0.32, 2.05]], white));
-  rk.add(lathe([[0.32, 2.05], [0.29, 2.3], [0.23, 2.55], [0.15, 2.75], [0.07, 2.9], [0.0, 2.96]], red));
-  const tip = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.16, 16), gold); tip.position.y = 2.98; rk.add(tip);
-  for (const [y, h, m] of [[0.3, 0.06, gold], [0.62, 0.16, dark], [1.98, 0.06, gold]]) { const b = new THREE.Mesh(new THREE.CylinderGeometry(0.342, 0.342, h, 40), m); b.position.y = y; rk.add(b); }
-  const port = new THREE.Mesh(new THREE.CircleGeometry(0.1, 28), new THREE.MeshBasicMaterial({ color: 0x9fe4ff, toneMapped: false })); port.position.set(0, 1.62, 0.343); rk.add(port);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.02, 8, 28), gold); rim.position.copy(port.position); rk.add(rim);
-  for (const yy of [1.4, 1.84]) { const pp = port.clone(); pp.scale.setScalar(0.6); pp.position.y = yy; rk.add(pp); const rr = rim.clone(); rr.scale.setScalar(0.6); rr.position.y = yy; rk.add(rr); }
-  for (const sx of [-1, 1]) { const bs = new THREE.Group(); bs.position.set(sx * 0.47, 0, 0); rk.add(bs);
-    bs.add(lathe([[0, 0.05], [0.12, 0.07], [0.14, 0.3], [0.14, 1.15], [0.1, 1.38], [0.04, 1.5], [0, 1.53]], white));
-    const bb = new THREE.Mesh(new THREE.CylinderGeometry(0.145, 0.145, 0.05, 24), red); bb.position.y = 1.05; bs.add(bb);
-    const strut = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.05, 0.05), dark); strut.position.set(-sx * 0.12, 0.9, 0); bs.add(strut);
-    const nz = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.11, 0.14, 16, 1, true), steel); nz.position.y = -0.01; bs.add(nz); }
+  // the film look: a painted hull with panel seams, rivets and hatches, turned gold bands, glass portholes, ribbed boosters and a real bell
+  const rk = new THREE.Group(), put = (o, x, y, z, to) => { o.position.set(x || 0, y || 0, z || 0); (to || rk).add(o); return o; }, cyl = (r0, r1, h, m, open) => new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, 48, 1, !!open), m);
+  const hull = skin6({ rows: [0.1, 0.24, 0.42, 0.66, 0.88], cols: 6, rivets: 40, hatches: [[0.56, 0.6, 0.1, 0.1], [0.12, 0.38, 0.12, 0.07]] }), cap = skin6({ rows: [0.05, 0.3, 0.58], cols: 5, rivets: 34 }), tube = skin6({ rows: [0.12, 0.36, 0.6, 0.84], cols: 3, rivets: 18 }), nozzle = skin6({ ribs: [[0.05, 0.95, 9]] });
+  const white = new THREE.MeshPhysicalMaterial({ color: 0xf3f0ea, roughness: 0.36, clearcoat: 0.7, clearcoatRoughness: 0.2, ...hull }), red = new THREE.MeshPhysicalMaterial({ color: 0xc4121f, roughness: 0.34, clearcoat: 0.85, clearcoatRoughness: 0.16, ...cap }), side = new THREE.MeshPhysicalMaterial({ color: 0xf3f0ea, roughness: 0.38, clearcoat: 0.6, clearcoatRoughness: 0.2, ...tube });
+  const steel = new THREE.MeshStandardMaterial({ color: 0xa9aeb6, metalness: 1, roughness: 0.34, side: THREE.DoubleSide, ...nozzle }), gold = new THREE.MeshStandardMaterial({ color: 0xe6b552, metalness: 1, roughness: 0.22 }), dark = new THREE.MeshStandardMaterial({ color: 0x23262d, metalness: 0.75, roughness: 0.45 }), plain = new THREE.MeshPhysicalMaterial({ color: 0xc4121f, roughness: 0.32, clearcoat: 0.8 });
+  const band = (r, y, h, m, to, x) => { const t = Math.min(0.012, h * 0.3); put(cyl(r, r, h, m), x, y, 0, to); for (const q of [-1, 1]) { const e = new THREE.Mesh(new THREE.TorusGeometry(r, t, 8, 56), m); e.rotation.x = Math.PI / 2; put(e, x, y + q * h / 2, 0, to); } };
+  rk.add(turned6([[0.27, 0.0], [0.315, 0.12], [0.335, 0.4], [0.342, 0.9], [0.34, 1.5], [0.32, 2.05]], white)); rk.add(turned6([[0.32, 2.05], [0.296, 2.28], [0.246, 2.52], [0.168, 2.74], [0.085, 2.89], [0.03, 2.95]], red)); rk.add(turned6([[0.09, 2.875], [0.06, 2.95], [0.028, 3.0], [0.018, 3.08], [0, 3.12]], gold));
+  band(0.334, 2.05, 0.05, gold); band(0.35, 0.3, 0.05, gold); for (let i = 0; i < 6; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(0.345, 0.014, 8, 56), dark); r.rotation.x = Math.PI / 2; put(r, 0, 0.56 + i * 0.026, 0); } put(cyl(0.29, 0.3, 0.08, dark), 0, 0.02, 0);
+  // a red stripe each side, and an outside pipe with its brackets
+  for (const a of [0.62, -0.62, Math.PI]) { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.336, 0.3445, 1.12, 6, 1, true, a - 0.055, 0.11), plain); put(st, 0, 1.36, 0); }
+  { const pipe = put(cyl(0.014, 0.014, 1.5, steel), Math.sin(2.3) * 0.356, 1.12, Math.cos(2.3) * 0.356); for (const y of [0.5, 0.9, 1.3, 1.7]) put(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.03, 0.05), dark), pipe.position.x, y, pipe.position.z); }
+  const lit = new THREE.MeshBasicMaterial({ color: hot6(0x7fd4ff, 1.5), toneMapped: false });
+  for (const [y, k] of [[1.62, 1], [1.4, 0.6], [1.84, 0.6]]) { put(new THREE.Mesh(new THREE.CircleGeometry(0.1 * k, 32), lit), 0, y, 0.344); const w = new THREE.Mesh(new THREE.SphereGeometry(0.1 * k, 24, 12, 0, 6.2832, 0, 1.2), new THREE.MeshPhysicalMaterial({ color: 0xbfe9ff, roughness: 0.05, transparent: true, opacity: 0.2, depthWrite: false })); w.rotation.x = Math.PI / 2; w.scale.y = 0.45; put(w, 0, y, 0.33); put(new THREE.Mesh(new THREE.TorusGeometry(0.106 * k, 0.021 * (k + 0.25), 12, 36), gold), 0, y, 0.345); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832; put(new THREE.Mesh(new THREE.SphereGeometry(0.007, 6, 5), dark), Math.cos(a) * 0.107 * k, y + Math.sin(a) * 0.107 * k, 0.366); } }
+  for (const sx of [-1, 1]) { const bs = put(new THREE.Group(), sx * 0.48, 0, 0); bs.add(turned6([[0.115, 0.06], [0.135, 0.16], [0.14, 0.6], [0.138, 1.12]], side)); bs.add(turned6([[0.138, 1.12], [0.12, 1.29], [0.075, 1.43], [0.025, 1.51], [0, 1.525]], red)); band(0.143, 1.12, 0.035, gold, bs); band(0.143, 0.14, 0.035, gold, bs); band(0.142, 0.98, 0.08, plain, bs);
+    for (const y of [0.42, 0.92]) { put(new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.045, 0.07), dark), -sx * 0.14, y, 0, bs); const j = cyl(0.03, 0.03, 0.09, steel); j.rotation.x = Math.PI / 2; put(j, -sx * 0.14, y, 0, bs); } bs.add(turned6([[0.115, -0.1], [0.1, -0.05], [0.075, 0.02], [0.06, 0.07]], steel)); }
   const name = new THREE.Mesh(new THREE.PlaneGeometry(0.28, 0.62), new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false, map: canvasTex(64, 160, (g, w, h) => { g.fillStyle = '#c3101c'; g.font = '900 34px Inter, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; ['F', 'E', 'L', 'T'].forEach((ch, i) => g.fillText(ch, w / 2, 22 + i * 38)); }) }));
   name.position.set(0, 0.95, 0.346); rk.add(name);
-  const fin = new THREE.Shape(); fin.moveTo(0, 0); fin.lineTo(0.42, -0.18); fin.lineTo(0.42, 0.12); fin.lineTo(0, 0.75); fin.lineTo(0, 0);
-  const fg = new THREE.ExtrudeGeometry(fin, { depth: 0.04, bevelEnabled: true, bevelThickness: 0.01, bevelSize: 0.01, bevelSegments: 1 }); fg.translate(0, 0, -0.02);
-  for (let i = 0; i < 4; i++) { const f = new THREE.Mesh(fg, red), a = i * Math.PI / 2 + Math.PI / 4; f.position.set(Math.cos(a) * 0.33, 0.05, Math.sin(a) * 0.33); f.rotation.y = -a; rk.add(f); }
-  const bell = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.27, 0.3, 28, 1, true), steel); bell.position.y = -0.13; rk.add(bell);
+  const fin = new THREE.Shape(); fin.moveTo(0, 0); fin.lineTo(0.36, -0.2); fin.quadraticCurveTo(0.44, -0.22, 0.44, -0.12); fin.lineTo(0.43, 0.1); fin.quadraticCurveTo(0.36, 0.34, 0, 0.78); fin.lineTo(0, 0);
+  const fg = new THREE.ExtrudeGeometry(fin, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.014, bevelSize: 0.014, bevelSegments: 3, curveSegments: 10 }); fg.translate(0, 0, -0.015);
+  for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, f = put(new THREE.Mesh(fg, plain), Math.cos(a) * 0.32, 0.05, Math.sin(a) * 0.32); f.rotation.y = -a; const e = new THREE.Mesh(new THREE.CapsuleGeometry(0.027, 0.24, 4, 12), gold); e.position.set(0.437, -0.02, 0); f.add(e); for (let k = 0; k < 4; k++) for (const z of [-0.031, 0.031]) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.009, 6, 5), gold); b.position.set(0.05, 0.08 + k * 0.14, z); f.add(b); } }
+  rk.add(turned6([[0.285, -0.3], [0.262, -0.2], [0.21, -0.08], [0.165, 0.0]], steel)); { const lip = new THREE.Mesh(new THREE.TorusGeometry(0.285, 0.012, 10, 48), gold); lip.rotation.x = Math.PI / 2; put(lip, 0, -0.3, 0); }
   const fire = new THREE.Group(); fire.position.y = -0.28; rk.add(fire);
-  const fo = new THREE.Mesh(new THREE.ConeGeometry(0.25, 1.7, 20, 1, true), new THREE.MeshBasicMaterial({ color: 0xff8a2a, transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
+  const fo = new THREE.Mesh(new THREE.ConeGeometry(0.25, 1.7, 20, 1, true), new THREE.MeshBasicMaterial({ color: hot6(0xff7a1e, 2.6), alphaMap: flameTex6(), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
   fo.rotation.x = Math.PI; fo.position.y = -0.85; fire.add(fo);
   for (const sx of [-1, 1]) { const bf = fo.clone(); bf.scale.set(0.5, 0.6, 0.5); bf.position.set(sx * 0.47, -0.25, 0); fire.add(bf); }
-  const fi = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.95, 16, 1, true), new THREE.MeshBasicMaterial({ color: 0xfff1c0, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
+  const fi = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.95, 16, 1, true), new THREE.MeshBasicMaterial({ color: hot6(0xffe2a0, 4), alphaMap: flameTex6(), transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
   fi.rotation.x = Math.PI; fi.position.y = -0.48; fire.add(fi);
   rk.scale.setScalar(BO_RKS);
-  return { rk, fire, mats: [white, red, steel] };
+  return { rk, fire, mats: [white, red, side, steel, gold, dark, plain] };
 }
+// a flame: solid at the nozzle, streaked and gone at the tip (the cones are upside down, so the tip is the top of the picture)
+function flameTex6() { return flameTex6.t || (flameTex6.t = canvasTex(256, 256, (g, w) => { const q = g.createLinearGradient(0, 0, 0, w); q.addColorStop(0, '#000'); q.addColorStop(0.35, '#444'); q.addColorStop(0.8, '#ddd'); q.addColorStop(1, '#fff'); g.fillStyle = q; g.fillRect(0, 0, w, w); const rn = rng5(8); for (let i = 0; i < 90; i++) { const x = rn() * w, l = w * (0.2 + rn() * 0.7); g.fillStyle = 'rgba(0,0,0,' + (0.05 + rn() * 0.18) + ')'; g.beginPath(); g.moveTo(x - 4, 0); g.lineTo(x + 4, 0); g.lineTo(x, l); g.fill(); } })); }
 
 function blastOff5() {
   const X = BO5.x, Z = BO5.z, PADY = 0.44, REST = PADY + 0.32 * BO_RKS, HATCH = ceilH() + R6.drum + R6.dome - 0.5;
@@ -138,6 +140,9 @@ function blastOff5() {
     const tr = g.createRadialGradient(cx, cx, 4, cx, cx, w * 0.2); tr.addColorStop(0, '#000'); tr.addColorStop(0.8, '#120c08'); tr.addColorStop(1, '#2a2622'); g.fillStyle = tr; g.beginPath(); g.arc(cx, cx, w * 0.2, 0, 7); g.fill();
     g.strokeStyle = '#555b66'; g.lineWidth = 3; for (let k = -6; k <= 6; k++) { g.beginPath(); g.moveTo(cx + k * 12, cx - w * 0.18); g.lineTo(cx + k * 12, cx + w * 0.18); g.stroke(); } }) }));
   deck.rotation.x = -Math.PI / 2; deck.position.y = PADY - 0.005; root.add(deck);
+  for (const [r, y, w] of [[1.56, 0.3, 0.022], [1.22, 0.42, 0.016]]) { const e = new THREE.Mesh(new THREE.TorusGeometry(r, w, 8, 72), steel); e.rotation.x = Math.PI / 2; e.position.y = y; root.add(e); }
+  for (let i = 0; i < 24; i++) { const a = i / 24 * 6.2832, b = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, 0.03, 6), steel); b.position.set(Math.cos(a) * 1.4, 0.315, Math.sin(a) * 1.4); root.add(b); }
+  for (let i = 0; i < 3; i++) { const a = i / 3 * 6.2832 + 0.4, h = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[1.5, 0.05], [1.36, 0.42], [1.05, 0.62], [0.7, 0.5]].map(([r, y]) => new THREE.Vector3(Math.cos(a + (1.5 - r) * 0.5) * r, y, Math.sin(a + (1.5 - r) * 0.5) * r))), 28, 0.035, 10), i ? bezelM6() : new THREE.MeshStandardMaterial({ color: 0xc46a1c, roughness: 0.5 })); root.add(h); }
   const clamps = [];
   for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2, cl = new THREE.Group(); cl.position.set(Math.cos(a) * 0.75, PADY, Math.sin(a) * 0.75); cl.rotation.y = -a; root.add(cl);
     const arm = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.16, 0.16), steel); arm.position.x = -0.12; arm.position.y = 0.08; cl.add(arm); clamps.push(cl); }
@@ -164,7 +169,7 @@ function blastOff5() {
   const collar = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 0.5, 64, 1, true), new THREE.MeshStandardMaterial({ color: 0x2a2d35, metalness: 0.7, roughness: 0.4, side: THREE.DoubleSide })); collar.position.set(0, HATCH - 0.25, 0); collar.userData.ceil = true; root.add(collar);
   const crim = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.06, 8, 72), new THREE.MeshBasicMaterial({ color: 0xff7a2e, toneMapped: false })); crim.rotation.x = Math.PI / 2; crim.position.set(0, HATCH - 0.5, 0); crim.userData.ceil = true; root.add(crim);
   // effects: smoke puffs, a fireball and debris
-  const NS = lite ? 16 : 34, smoke = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.5, 2), new THREE.MeshStandardMaterial({ color: 0xd8d4cc, roughness: 1, transparent: true, opacity: 0.38, depthWrite: false }), NS);
+  const NS = lite ? 16 : 34, smoke = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.5, 1.5), new THREE.MeshBasicMaterial({ map: puffTex6(), color: 0xe2dcd2, transparent: true, opacity: 0.62, depthWrite: false }), NS);
   smoke.frustumCulled = false; smoke.count = 0; root.add(smoke);
   const fireball = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: 0xff9a2a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); fireball.visible = false; root.add(fireball);
   const core = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: 0xfff4d0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); core.visible = false; root.add(core);
@@ -181,8 +186,7 @@ function blastOff5() {
     g.rotation.y = ry; g.updateMatrixWorld(); g.userData.P = g.matrixWorld.clone(); g.userData.stand = [Math.cos(a) * 1.75, Math.sin(a) * 1.75];
     decal(M.contact, tx, tz, 1.5, 1.5);
     const part = (geo, mat, x, y, z) => { const o = new THREE.Mesh(geo, mat); o.position.set(x, y, z); g.add(o); return o; };
-    part(new THREE.CylinderGeometry(0.3, 0.36, 0.06, 28), steel, 0, 0.03, 0);
-    part(new THREE.CylinderGeometry(0.06, 0.1, 1.0, 16), bezel, 0, 0.55, 0);
+    g.add(turned6([[0.37, 0], [0.37, 0.035], [0.33, 0.06], [0.2, 0.085], [0.1, 0.15], [0.07, 0.3], [0.058, 0.7], [0.075, 0.98], [0.12, 1.07], [0, 1.08]], bezel)); for (const [r, y] of [[0.075, 0.3], [0.066, 0.7]]) part(new THREE.TorusGeometry(r, 0.012, 8, 32), M.gold, 0, y, 0).rotation.x = Math.PI / 2;
     part(new THREE.TorusGeometry(0.33, 0.02, 6, 40), accent, 0, 0.065, 0).rotation.x = Math.PI / 2;
     const pad = new THREE.Group(); pad.position.set(0, 1.12, 0.04); pad.rotation.x = -0.95; g.add(pad);
     const tb = new THREE.Mesh(new RoundedBoxGeometry(0.98, 0.66, 0.05, 3, 0.03), bezel); pad.add(tb);
@@ -258,7 +262,7 @@ function blastOff5() {
     let n = 0;
     for (let i = BO.smoke.length - 1; i >= 0; i--) { const p = BO.smoke[i]; p.age += dt * 1000; if (p.age > p.life) { BO.smoke.splice(i, 1); continue; } }
     for (const p of BO.smoke) { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vx *= 0.985; p.vz *= 0.985; p.vy *= 0.99; const k = p.age / p.life, s = p.s0 * (0.6 + k * 2.2) * (1 - Math.pow(k, 3));
-      M4b.compose(Pb.set(p.x, p.y, p.z), Qb.identity(), Sb.set(s, s * 0.8, s)); smoke.setMatrixAt(n++, M4b); }
+      M4b.compose(Pb.set(p.x, p.y, p.z), Qb.copy(cam.quaternion).multiply(BOQ.setFromAxisAngle(BOZ, p.x * 9 + p.age * 0.0002)), Sb.set(s, s, s)); smoke.setMatrixAt(n++, M4b); }
     smoke.count = n; smoke.instanceMatrix.needsUpdate = true;
     // explosion
     if (BO.boom) {

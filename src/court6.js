@@ -32,13 +32,15 @@ const add6 = (geo, mat, x, y, z, rx, ry, rz) => { const m = new THREE.Mesh(geo, 
 function statueMat6() {
   if (statueMat6.m && statueMat6.m.T === T) return statueMat6.m;
   const t = marblePro5('calacatta', 1);
-  return (statueMat6.m = { T, marble: new THREE.MeshStandardMaterial({ map: t, color: 0xd9d5cc, roughness: 0.42 }), body: new THREE.MeshStandardMaterial({ color: 0xcfcac0, roughness: 0.38, emissive: 0xf2ede2, emissiveIntensity: 0.05 }), gold: mats6().gold, black: new THREE.MeshStandardMaterial({ map: marblePro5('nero', 1), color: 0xffffff, roughness: 0.25 }) });
+  return (statueMat6.m = { T, marble: new THREE.MeshStandardMaterial({ map: t, color: 0xd9d5cc, roughness: 0.42 }), body: new THREE.MeshPhysicalMaterial({ map: t, color: 0xe2ddd2, roughness: 0.34, clearcoat: 0.35, clearcoatRoughness: 0.3 }), gold: mats6().gold, black: new THREE.MeshStandardMaterial({ map: marblePro5('nero', 1), color: 0xffffff, roughness: 0.25 }) });
 }
 function statue6(o) {   // { x, z, y, ry, s, look, pose, name, sub, gold, prop(root, mats), base: [radius, height], solid }
   const m = statueMat6(), { gold } = mats6(), s = o.s || 2.5, br = o.base ? o.base[0] : 1.5, bh = o.base ? o.base[1] : 1.5, y = o.y || 0;
   const grp = new THREE.Group(); grp.position.set(o.x, y, o.z); grp.rotation.y = o.ry || 0;
   const cyl = (r0, r1, h, yy, mt) => { const c = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, 48), mt); c.position.y = yy; grp.add(c); };
-  cyl(br * 1.18, br * 1.24, 0.22, 0.11, m.marble); cyl(br, br, bh - 0.4, bh / 2 + 0.02, m.black); cyl(br * 1.12, br * 1.02, 0.2, bh - 0.1, m.marble); cyl(br * 1.03, br * 1.03, 0.07, 0.26, gold); cyl(br * 1.03, br * 1.03, 0.07, bh - 0.24, gold);
+  // a turned plinth: moulded foot, waisted black drum, moulded top
+  const ring = (list, mt) => { grp.add(turned6(list.map(([r, y]) => [br * r, y]), mt, true, 64)); };
+  ring([[1.28, 0], [1.28, 0.07], [1.25, 0.1], [1.19, 0.12], [1.2, 0.17], [1.15, 0.21], [1.06, 0.23], [1.02, 0.26]], m.marble); cyl(br, br, bh - 0.4, bh / 2 + 0.02, m.black); ring([[1.0, bh - 0.26], [1.05, bh - 0.22], [1.07, bh - 0.17], [1.13, bh - 0.13], [1.16, bh - 0.09], [1.16, bh - 0.03], [1.13, bh], [0, bh]], m.marble); cyl(br * 1.03, br * 1.03, 0.07, 0.26, gold); cyl(br * 1.03, br * 1.03, 0.07, bh - 0.24, gold);
   const av = avatar(o.look || {}, { seed: o.name || 's' }); RIGGED.delete(av);
   const P = poseOf('stand', 0, 0, new Float32Array(PN)); for (const k in (o.pose || {})) P[k] = o.pose[k]; rigApply(av, P);
   const drop = []; av.traverse(q => { if (!q.isMesh) return; const mt = Array.isArray(q.material) ? q.material[0] : q.material; if (mt.isMeshBasicMaterial || q.name === 'shadow') { drop.push(q); return; } q.material = o.gold || (mt.metalness || 0) > 0.6 ? gold : m.body; q.castShadow = false; });
@@ -65,6 +67,13 @@ const STATUES6 = {
     prop: (av, m) => { const s = new THREE.Shape(); s.moveTo(0, 0.42); s.bezierCurveTo(0.1, 0.22, 0.36, 0.12, 0.34, -0.1); s.bezierCurveTo(0.32, -0.28, 0.1, -0.26, 0.05, -0.12); s.lineTo(0.13, -0.38); s.lineTo(-0.13, -0.38); s.lineTo(-0.05, -0.12); s.bezierCurveTo(-0.1, -0.26, -0.32, -0.28, -0.34, -0.1); s.bezierCurveTo(-0.36, 0.12, -0.1, 0.22, 0, 0.42); const sp = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2 }), m.gold); sp.position.set(0.62, 2.72, 0.25); av.add(sp); } }
 };
 
+const JQ6 = new THREE.Quaternion(), JY6 = new THREE.Vector3(0, 1, 0);
+// a jet: thin and glassy at the nozzle, widening as it slows, the strands racing up it
+function jetGeo6() { return jetGeo6.g && jetGeo6.T === T ? jetGeo6.g : (jetGeo6.T = T, jetGeo6.g = new THREE.LatheGeometry([[0.022, 0], [0.026, 0.3], [0.036, 0.62], [0.056, 0.86], [0.082, 0.97], [0.05, 1.0]].map(([r, y]) => new THREE.Vector2(r, y)), 14)); }
+function jetMat6() { if (jetMat6.m && jetMat6.T === T) return jetMat6.m; const t = strandTex6().clone(); t.repeat.set(1, 0.7); t.needsUpdate = true; anim.push(q => { t.offset.y = -(q * 0.0014) % 1; }); jetMat6.T = T; return (jetMat6.m = new THREE.MeshBasicMaterial({ map: t, color: 0xdff6ff, transparent: true, opacity: 0.9, toneMapped: false, depthWrite: false, side: THREE.DoubleSide })); }
+const dropMat6 = () => new THREE.MeshStandardMaterial({ color: 0xe8fbff, roughness: 0.06, metalness: 0.35, transparent: true, opacity: 0.55, depthWrite: false });
+// the crown where a jet tips over: beads thrown out and down
+function crownMat6() { return new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, toneMapped: false, side: THREE.DoubleSide, map: canvasTex(256, 200, (g, w, h) => { const rn = rng5(31); for (let i = 0; i < 210; i++) { const a = (rn() - 0.5) * 2.6, u = rn(), x = w / 2 + Math.sin(a) * u * w * 0.5, y = h * 0.42 - Math.cos(a) * u * h * 0.36 + u * u * h * 0.5, r = (1 - u * 0.6) * (1 + rn() * 3.4), q = g.createRadialGradient(x, y, 0, x, y, r * 1.6); q.addColorStop(0, 'rgba(255,255,255,' + (0.95 - u * 0.5) + ')'); q.addColorStop(1, 'rgba(180,232,255,0)'); g.fillStyle = q; g.fillRect(x - r * 2, y - r * 2, r * 4, r * 4); } }) }); }
 // ---------- the pools, their jets and the water arches over the walk ----------
 function pools6() {
   const { ivory, gold } = mats6(), W = water6(), PX = 13, PW = 9.6, D1 = 9.4, ST = [['luck', -1, C6.rz - 9.4], ['roller', 1, C6.rz - 9.4], ['allin', -1, C6.rz + 8.4], ['dealer', 1, C6.rz + 8.4]];
@@ -81,22 +90,23 @@ function pools6() {
     for (const [qx, qz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) inst('p6l', () => new THREE.SphereGeometry(0.16, 12, 8), W.lite || (W.lite = new THREE.MeshBasicMaterial({ color: 0xcffaff, toneMapped: false })), M4(x + qx * (PW / 2 - 0.5), 0.47, z + qz * (d / 2 - 0.5)), { noShadow: true });
   }
   // dancing jets: a wave of height runs round each statue
-  const jm = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.03, 0.09, 1, 8, 1, true).translate(0, 0.5, 0), W.jet, jets.length), dm = new THREE.InstancedMesh(new THREE.SphereGeometry(0.13, 8, 6), W.jet, jets.length); jm.frustumCulled = dm.frustumCulled = false; add(jm); add(dm);
+  const jm = new THREE.InstancedMesh(jetGeo6(), jetMat6(), jets.length), dm = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.62, 0.5), crownMat6(), jets.length); jm.frustumCulled = dm.frustumCulled = false; add(jm); add(dm);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3();
   let skip = 0;
   anim.push(t => { if (cam.position.z < 88 || (lite && (skip = (skip + 1) % 2))) return; const tt = t / 1000;
-    jets.forEach(([x, z, u, sd], i) => { const w = 0.5 + 0.5 * Math.sin(tt * 1.9 - u * Math.PI * 4 * sd + Math.sin(tt * 0.35) * 2), h = 0.5 + 2.7 * w * w; m4.compose(p.set(x, 0.46, z), q, s.set(1, h, 1)); jm.setMatrixAt(i, m4); m4.compose(p.set(x, 0.46 + h, z), q, s.set(1, 0.8, 1)); dm.setMatrixAt(i, m4); });
+    jets.forEach(([x, z, u, sd], i) => { const w = 0.5 + 0.5 * Math.sin(tt * 1.9 - u * Math.PI * 4 * sd + Math.sin(tt * 0.35) * 2), h = 0.5 + 2.7 * w * w; m4.compose(p.set(x, 0.46, z), q, s.set(1, h, 1)); jm.setMatrixAt(i, m4); m4.compose(p.set(x, 0.46 + h - 0.06, z), JQ6.setFromAxisAngle(JY6, Math.atan2(cam.position.x - x, cam.position.z - z)), s.set(0.7 + h * 0.18, 0.6 + h * 0.2, 1)); dm.setMatrixAt(i, m4); });
     jm.instanceMatrix.needsUpdate = dm.instanceMatrix.needsUpdate = true; });
   // the arches: ribbons of water leaping from pool to pool, high over the walk
-  const span = PX - PW / 2 + 1.1, archM = new THREE.MeshBasicMaterial({ map: flow6('fall', 1, 9), color: 0xffffff, transparent: true, opacity: 0.5, blending: THREE.AdditiveBlending, toneMapped: false, depthWrite: false, side: THREE.DoubleSide });
+  const span = PX - PW / 2 + 1.1, archM = new THREE.MeshBasicMaterial({ map: flow6('fall', 1, 9), color: 0xffffff, transparent: true, opacity: 0.55, blending: THREE.AdditiveBlending, toneMapped: false, depthWrite: false, side: THREE.DoubleSide });
+  archM.map = strandTex6().clone(); archM.map.repeat.set(1, 7); archM.map.needsUpdate = true; anim.push(t => { archM.map.offset.y = -(t * 0.0011) % 1; });
   const curve = new THREE.CatmullRomCurve3(Array.from({ length: 17 }, (_, k) => { const u = k / 8 - 1; return new THREE.Vector3(u * span, 0.5 + 6.4 * (1 - u * u), 0); })), ag = new THREE.TubeGeometry(curve, 40, 0.055, 6), zs = [-12.8, -9.4, -6, 6.2, 10.6].map(q => C6.rz + q);
   // the texture runs along the arch, not round it
   { const uv = ag.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getY(i), uv.getX(i)); }
   const am = new THREE.InstancedMesh(ag, archM, zs.length); zs.forEach((z, i) => am.setMatrixAt(i, M4(0, 0, z))); am.frustumCulled = false; add(am);
   // beads of water breaking off along each arch
-  { const N = lite ? 26 : 70, bm = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 6, 5), W.jet, zs.length * N), v = new THREE.Vector3(), mx = new THREE.Matrix4(); bm.frustumCulled = false; bm.userData.dyn = true; add(bm); let nx = 0;
+  { const N = lite ? 26 : 70, bm = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 6, 5), dropMat6(), zs.length * N), v = new THREE.Vector3(), mx = new THREE.Matrix4(); bm.frustumCulled = false; bm.userData.dyn = true; add(bm); let nx = 0;
     anim.push(t => { if (t < nx) return; nx = t + (lite ? 90 : 0); let n = 0; for (const z of zs) for (let k = 0; k < N; k++) { const u = (k / N + t * 0.00022 + z * 0.37) % 1, j = Math.sin(k * 12.9 + z) * 0.5; curve.getPoint(u, v); mx.makeScale(1 + j, 1 + j, 1 + j).setPosition(v.x, v.y - Math.abs(j) * 0.3, z + Math.sin(k * 7.7) * 0.13); bm.setMatrixAt(n++, mx); } bm.instanceMatrix.needsUpdate = true; }); }
-  for (const z of zs) for (const sx of [-1, 1]) inst('p6s', () => new THREE.ConeGeometry(0.3, 0.5, 12, 1, true), W.jet, M4(sx * span, 0.7, z), { noShadow: true });
+  for (const z of zs) for (const sx of [-1, 1]) inst('p6s', () => jetGeo6(), jetMat6(), M4(sx * span, 0.45, z, 0, 0, 0, 3.4, 0.55, 3.4), { noShadow: true });
 }
 
 // ---------- the koi river: running water under glass, wall to wall, with fish ----------
