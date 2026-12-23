@@ -9759,7 +9759,15 @@ function czTop(){
 // guests walking the floor: lots when it's quiet, fewer as real players come in
 // guests on the floor: a busy casino when only a few friends are on, thinning out as real players fill it (about 120 down to 30)
 function czCrowdFor(n){ n = Math.max(1, n||1); var c = Math.max(10, Math.min(60, 64 - n*3)); return czLite() ? Math.min(c, 35) : c; }   // calmer floor (Kason: a little chaotic): 1 online 60 guests, 10: 34, 18+: 10
+// one panel at a time: going straight from one game to another puts the first one away
 function czPick(ud){
+  var was = CP.modal; if(ud.kind!=='chess' && ud.kind!=='seat' && typeof CHS!=='undefined' && CHS.open) chClose();
+  czPickOpen(ud);
+  if(CZ.sheet && was && CP.modal===was){ var sh = CZ.sheet; CP.modal = null; cRenderModal(); CZ.sheet = sh; CZ.sel = ud; czRender(); }   // closing the old one clears the panel, so put the new one back
+  if(ud.kind==='chess' && CP.modal){ CP.modal = null; cRenderModal(); chFocus(); }
+  if(!CZ.sheet) czSheet();
+}
+function czPickOpen(ud){
   if(ud.kind==='seat'){ czHover(null); czHint(); return; }   // sitting on a sofa: nothing to open, move to get up
   CZ.sel = ud; czHover(null);
   var C = window.FELT_CASINO; if(C) C.hold();
