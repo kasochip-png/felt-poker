@@ -778,7 +778,7 @@ function signs5() {
 }
 const ARCH5 = [
   [-24.5, -10, Math.PI / 2, 8.4, 'TABLE GAMES', 'Blackjack · Roulette · Craps · Lift to High Limit', '#7fe0d6'],
-  [-24.5, 14, Math.PI / 2, 9, 'LUCK ROOM', 'Baccarat · Sic Bo · Money Wheel · Video Poker', '#ffb36b'],
+  [-24.5, 14, Math.PI / 2, 9, 'LUCK ROOM', 'Baccarat · Sic Bo · Money Wheel · Draw Poker', '#ffb36b'],
   [24.5, -7, Math.PI / 2, 9, 'SLOTS', 'Six themes · Megapot', '#ff8a7a'],
   [24.5, 17.5, Math.PI / 2, 8.4, 'ARCADE & TURF CLUB', 'Skill games · window on the track', '#8fd0ff']
 ];
@@ -2044,8 +2044,8 @@ function highLimit5() {
   if (window.FELT_GAMES && typeof ngSix === 'function') {
     const put = (o, ry, stand) => { o.rotation.y = ry; o.updateMatrixWorld(); o.userData.P = o.matrixWorld.clone(); o.userData.lvl = 1; o.userData.stand = stand; o.userData.label = 'HIGH LIMIT ' + (o.userData.label || ''); };
     put(ngSix({ game: 'six', x: -46.6, z: -17, y: Y, lvl: 1 }), Math.PI / 2, [2.6, 0]);
-    [['crash', -44.6, -20.7, 0], ['plinko', -42.4, -20.7, 0], ['keno', -44.6, -13.3, Math.PI], ['scratch', -42.4, -13.3, Math.PI]].forEach(([gm, x, z, ry]) => put(ngCabinet({ game: gm, x, z, y: Y, lvl: 1 }), ry, [0, ry ? -2.0 : 2.0]));
-    solids.push({ x: -46.8, z: -17, rx: 0.8, rz: 1.4, lvl: 1 }, { x: -43.5, z: -20.8, rx: 1.9, rz: 0.6, lvl: 1 }, { x: -43.5, z: -13.2, rx: 1.9, rz: 0.6, lvl: 1 });
+    for (const [gm, x, z, ry] of [['hilo', -43.4, -21.6, 0], ['vpoker', -43.4, -12.4, Math.PI]]) { const o = cardTable6({ game: gm, x, z, y: Y, lvl: 1, ry }), d = avatar({ body: 'b_tux' }, { dealer: true }); d.position.copy(cpWorld(o, 0, 0, -0.7)); d.rotation.y = ry; d.scale.setScalar(1.05); add(d); shadowy(o); o.userData.label = 'HIGH LIMIT ' + o.userData.label; }
+    solids.push({ x: -46.8, z: -17, rx: 0.8, rz: 1.4, lvl: 1 });
   }
   hlLux5();
   // spots where guests stand and watch the high-stakes action
@@ -2491,7 +2491,7 @@ function cpDealerTable(g, key, col, title) {
     if (i % 2 === 0) { card(g, Math.cos(a) * 1.0 - 0.06, Math.sin(a) * 0.95, a, false, 0.98); card(g, Math.cos(a) * 1.0 + 0.06, Math.sin(a) * 0.95 + 0.03, a + 0.12, false, 0.985); } }
   const top2 = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.42), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel(title, '#f3d58a', 512, 112) })); top2.position.set(0, 2.7, -0.95); g.add(top2);
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 8), M.metal); pole.position.set(0, 1.7, -1.0); g.add(pole);
-  hoverRing(g, R0 + 0.85, R0 + 0.85); decal(M.contact, g.position.x, g.position.z, 5, 4);
+  hoverRing(g, R0 + 0.85, R0 + 0.85); decal(M.contact, g.position.x, g.position.z, 5, 4, g.position.y + 0.02);
 }
 // Pull Tabs: a lit ticket machine with four price bins behind glass
 function cpPullTabs(g, title) {
@@ -2548,7 +2548,7 @@ function bacCell(key, py0, py1, hw, cx) { cx = cx || 0; const cz = -0.9 + (py0 +
 // Sic Bo cloth: 1024 x 512 over a 3.3 x 1.5 m plane centred at z 0.1; the top of the canvas is the dealer's side.
 function sbCell(key, px, py, w, h) { const X = v => (v / 1024 - 0.5) * 3.3, Z = v => 0.1 + (v / 512 - 0.5) * 1.5; return { key, x0: X(px), x1: X(px + w), z0: Z(py), z1: Z(py + h), cx: X(px + w / 2), cz: Z(py + h / 2) }; }
 function cpDef(game) {
-  if (game === 'stacker' || game === 'toss') return { cells: [], y: 0.94, cap: 1, dealer: [0, 1, 0], cam: DEF6[game], acts: i => ({ x: (i % 2 ? -1 : 1) * 2.3, z: game === 'toss' ? 0.6 : 1.2, y: 1.0 }), home: { y: 1, at: () => ({ x: 0, z: 0 }) } };
+  if (game === 'stacker' || game === 'toss') return { cells: [], y: 0.94, cap: 1, dealer: [0, 1, 0], cam: DEF6[game], acts: () => game === 'toss' ? { x: 1.45, z: 0.95, y: 0.96, w: 0.9 } : { x: 0, z: 1.35, y: 0.75, w: 1.3 }, home: { y: 1, at: () => ({ x: 0, z: 0 }) } };
   if (CP_SPOTS[game]) return {
     cells: CP_SPOTS[game].map(([key, px, r, s]) => { const cx = px * CP_PX, cz = r * CP_PX, h = Math.max(0.1, s * CP_PX * 1.15); return { key, x0: cx - h, x1: cx + h, z0: cz - h, z1: cz + h, cx, cz }; }),   // UTH's Ante sits left of the Blind as you face the dealer
     y: 1.052, cap: 7, dealer: [0, 1.05, -0.13], cam: [[0, 3.35, 3.3], [0, 0.95, 0.78]],

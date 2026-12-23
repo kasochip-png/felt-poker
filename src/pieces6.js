@@ -14,9 +14,9 @@
 const G6S = {};           // game -> the panel's live state while someone here is playing it
 const ringAt6 = (deg, r, l) => { const a = deg * D6, p = at6(a, r, 0); return { x: p.x, z: p.z, y: UP5 * l, lvl: l, ry: Math.atan2(-Math.cos(a), -Math.sin(a)) }; };   // the player's side faces the open middle
 const G6_AT = () => [
-  { game: 'plinko', x: -33.5, z: 132, ry: Math.PI / 2 },
-  { game: 'keno', ...ringAt6(270, 29.4, 2) }, { game: 'stacker', ...ringAt6(224, 29.8, 2) }, { game: 'toss', ...ringAt6(316, 28.6, 2) },
-  { game: 'hilo', ...ringAt6(122, 29.6, 2) }, { game: 'vpoker', ...ringAt6(58, 29.6, 2), n: 0 }, { game: 'vpoker', ...ringAt6(336, 29.6, 2), n: 1 }, { game: 'scratch', ...ringAt6(203, 29.8, 2) },
+  { game: 'plinko', x: -30, z: 125.4, ry: Math.PI / 2 },
+  { game: 'keno', ...ringAt6(270, 29.4, 2) }, { game: 'stacker', ...ringAt6(210, 29.8, 2) }, { game: 'toss', ...ringAt6(330, 28.6, 2) },
+  { game: 'hilo', ...ringAt6(120, 29.6, 2) }, { game: 'vpoker', ...ringAt6(60, 29.6, 2), n: 0 }, { game: 'vpoker', ...ringAt6(300, 30.2, 2), n: 1 }, { game: 'scratch', ...ringAt6(240, 30.4, 2) },
   { game: 'hilo', x: 28.2, z: 21 }, { game: 'vpoker', x: 34.4, z: 21, n: 2 } ];
 const P6 = (g, geo, mat, x, y, z, o) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (o) { if (o.rx) m.rotation.x = o.rx; if (o.ry) m.rotation.y = o.ry; if (o.rz) m.rotation.z = o.rz; if (o.dyn) m.userData.dyn = true; } g.add(m); return m; };
 const rbox6 = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 3, r || 0.04);
@@ -92,20 +92,20 @@ const nc6 = new THREE.Vector3(), nearCam6 = (g, d) => { nc6.setFromMatrixPositio
 
 /* ---------------- Keno: the globe ---------------- */
 function keno6(L) {
-  const g = ngGroup(L), { ivory, gold, light } = mats6(), { glass } = mat5(), CY = 3.35, CZ = -1.75, R6k = 0.95;
-  counter6(g, 2.6, -0.2); P6(g, rbox6(3.2, 1.9, 1.5, 0.1), ivory, 0, 0.95, -1.4); P6(g, rbox6(3.34, 0.1, 1.64, 0.04), nero6(), 0, 1.94, -1.4); title6(g, 'KENO', 2.4, 0, 4.95, CZ, 'PICK 1 TO 10 \u00b7 20 OF 80 ARE DRAWN');
+  const g = ngGroup(L), { ivory, gold, light } = mats6(), { glass } = mat5(), CY = 3.75, CZ = -1.75, R6k = 0.95;
+  counter6(g, 2.6, -0.2); P6(g, rbox6(3.2, 1.9, 1.5, 0.1), ivory, 0, 0.95, -1.4); P6(g, rbox6(3.34, 0.1, 1.64, 0.04), nero6(), 0, 1.94, -1.4); title6(g, 'KENO', 2.4, 0, 5.1, CZ, 'PICK 1 TO 10 \u00b7 20 OF 80 ARE DRAWN');
   const globe = P6(g, new THREE.SphereGeometry(R6k, 48, 32), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.03, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }), 0, CY, CZ); globe.renderOrder = 2;
-  for (const s of [-1, 1]) { P6(g, new THREE.TorusGeometry(R6k + 0.02, 0.03, 10, 64), gold, 0, CY, CZ, { ry: s * Math.PI / 4 }); P6(g, new THREE.CylinderGeometry(0.07, 0.1, 1.5, 16), gold, s * 1.12, 2.6, CZ); P6(g, new THREE.SphereGeometry(0.12, 16, 12), light, s * 1.12, 3.42, CZ); }
-  P6(g, new THREE.CylinderGeometry(0.34, 0.5, 0.5, 32), gold, 0, 2.2, CZ);
+  for (const s of [-1, 1]) { P6(g, new THREE.TorusGeometry(R6k + 0.02, 0.03, 10, 64), gold, 0, CY, CZ, { ry: s * Math.PI / 4 }); P6(g, new THREE.CylinderGeometry(0.07, 0.1, 1.9, 16), gold, s * 1.12, 2.8, CZ); P6(g, new THREE.SphereGeometry(0.12, 16, 12), light, s * 1.12, 3.82, CZ); }
+  P6(g, new THREE.CylinderGeometry(0.34, 0.5, 0.9, 32), gold, 0, 2.4, CZ);
   // the board of 80 tiles, tilted up to you
-  const bd = new THREE.Group(); bd.position.set(0, 1.62, 0.02); bd.rotation.x = 0.86; g.add(bd); P6(bd, rbox6(2.02, 0.1, 1.46, 0.04), M.wood, 0, -0.06, 0); P6(bd, rbox6(2.1, 0.05, 1.54, 0.02), gold, 0, -0.1, 0);
+  const bd = new THREE.Group(); bd.position.set(0, 1.8, -0.06); bd.rotation.x = 0.9; g.add(bd); P6(bd, rbox6(2.02, 0.1, 1.46, 0.04), M.wood, 0, -0.06, 0); P6(bd, rbox6(2.1, 0.05, 1.54, 0.02), gold, 0, -0.1, 0);
   const tileG = new THREE.BoxGeometry(0.18, 0.07, 0.155); const uv = tileG.attributes.uv; for (let i = 0; i < 24; i++) if (Math.floor(i / 4) !== 2) uv.setXY(i, 0.04, 0.04);
   const tiles = numbered6(tileG, 80, 10, 8, (c, n, S) => { c.fillStyle = '#fff'; c.fillRect(0, 0, S, S); c.fillStyle = '#1b1208'; c.font = '800 ' + S * 0.5 + 'px Inter, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, S / 2, S / 2 + 3); }, new THREE.MeshStandardMaterial({ roughness: 0.45 })); bd.add(tiles);
   const balls = numbered6(new THREE.SphereGeometry(0.085, 20, 14), 80, 10, 8, (c, n, S) => { c.fillStyle = '#fff'; c.fillRect(0, 0, S, S); for (const u of [0.25, 0.75]) { c.save(); c.translate(S * u, S / 2); c.scale(0.5, 1); c.fillStyle = '#1b1208'; c.font = '900 ' + S * 0.42 + 'px Inter, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, 0, 2); c.restore(); } }, new THREE.MeshStandardMaterial({ roughness: 0.25 })); g.add(balls);
   const cB = [0xf4efe6, 0xffd24a, 0xf07a8a, 0x7ec8f0].map(c => new THREE.Color(c)), GREEN = new THREE.Color(0x45e08a), GOLD = new THREE.Color(0xffc93d), CREAM = new THREE.Color(0xf4ead2), BLUE = new THREE.Color(0x8fb8f0);
   for (let i = 0; i < 80; i++) balls.setColorAt(i, cB[i % 4]);
   // the rack the drawn balls run out onto
-  for (const r of [0, 1]) P6(g, rbox6(2.24, 0.05, 0.2, 0.02), gold, 0, 2.05 + r * 0.2, -0.86 - r * 0.2);
+  for (const r of [0, 1]) P6(g, rbox6(2.24, 0.05, 0.2, 0.02), gold, 0, 2.36 + r * 0.2, -0.86 - r * 0.14);
   const dm = new THREE.Object3D(), lift = new Float32Array(80), ph = Array.from({ length: 80 }, (_, i) => [i * 2.399, i * 1.17, i * 0.73, 0.5 + 0.38 * ((i * 37) % 80) / 80]), at = new Map(); let sig = null, spin = 0, last = 0, still = 0;
   const pose = (t, dt) => {
     const S = G6S.keno, drawn = S && S.res ? S.res.balls.slice(0, S.shown) : [], fast = S && S.res && S.shown < 20; spin += dt * (fast ? 3.4 : 0.55);
@@ -117,7 +117,7 @@ function keno6(L) {
     for (const k of at.keys()) if (!drawn.includes(k)) at.delete(k);
     for (let i = 0; i < 80; i++) { const k = drawn.indexOf(i + 1), q = ph[i], sp = spin * (0.7 + (i % 7) * 0.09), r = (R6k - 0.12) * q[3] * 1.12, low = fast ? 0 : 0.34; let x = Math.sin(sp + q[0]) * Math.cos(sp * 0.6 + q[1]) * r, y = CY - low * r + Math.sin(sp * 1.3 + q[2]) * r * (1 - low * 1.2), z = CZ + Math.cos(sp + q[0]) * Math.cos(sp * 0.6 + q[1]) * r;
       dm.rotation.set(sp * 1.3 + q[0], sp + q[1], 0);
-      if (k >= 0) { if (!at.has(i + 1)) at.set(i + 1, t); const u = Math.min(1, (t - at.get(i + 1)) / 520), e = 1 - (1 - u) ** 2, row = Math.floor(k / 10), tx = ((k % 10) - 4.5) * 0.215, ty = 2.15 + (1 - row) * 0.2, tz = -0.86 - (1 - row) * 0.2; x += (tx - x) * e; y += (ty - y) * e + Math.sin(u * Math.PI) * 0.3; z += (tz - z) * e; dm.rotation.set((1 - u) * 9 - 0.3, -Math.PI, 0); }
+      if (k >= 0) { if (!at.has(i + 1)) at.set(i + 1, t); const u = Math.min(1, (t - at.get(i + 1)) / 520), e = 1 - (1 - u) ** 2, row = Math.floor(k / 10), tx = ((k % 10) - 4.5) * 0.215, ty = 2.46 + (1 - row) * 0.2, tz = -0.86 - (1 - row) * 0.14; x += (tx - x) * e; y += (ty - y) * e + Math.sin(u * Math.PI) * 0.3; z += (tz - z) * e; dm.rotation.set((1 - u) * 9 - 0.3, -Math.PI, 0); }
       dm.position.set(x, y, z); dm.updateMatrix(); balls.setMatrixAt(i, dm.matrix); }
     balls.instanceMatrix.needsUpdate = true;
   };
@@ -144,9 +144,9 @@ function scratch6(L) {
   P6(g, new THREE.BoxGeometry(3.2, 0.05, 0.05), light, 0, 3.4, -1.42);
   // the ticket in front of you: paper, nine prizes, and a foil patch over each one that really comes off
   const tk = new THREE.Group(); tk.userData.dyn = true; tk.visible = false; g.add(tk); const TW = 1.24, TH = 0.94, pcv = document.createElement('canvas'); pcv.width = 992; pcv.height = 752; const pc = pcv.getContext('2d'), ptex = new THREE.CanvasTexture(pcv); ptex.colorSpace = THREE.SRGBColorSpace; ptex.anisotropy = 8;
-  const edge = new THREE.MeshStandardMaterial({ color: 0xf4ead2 }), paper = new THREE.Mesh(new THREE.BoxGeometry(TW, 0.012, TH), [edge, edge, new THREE.MeshStandardMaterial({ map: ptex, roughness: 0.55 }), edge, edge, edge]); tk.add(paper);
+  const edge = new THREE.MeshStandardMaterial({ color: 0xf4ead2 }), paper = new THREE.Mesh(new THREE.BoxGeometry(TW, 0.012, TH), [edge, edge, new THREE.MeshStandardMaterial({ map: ptex, color: 0xd8d4cc, roughness: 0.7 }), edge, edge, edge]); tk.add(paper);
   const CW = 0.36, CH = 0.2, cell = i => [((i % 3) - 1) * 0.385, -0.13 + Math.floor(i / 3) * 0.225], foils = [];
-  for (let i = 0; i < 9; i++) { const cv = document.createElement('canvas'); cv.width = 180; cv.height = 100; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), new THREE.MeshStandardMaterial({ map: tex, transparent: true, metalness: 0.55, roughness: 0.3 })), [x, z] = cell(i); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.008, z); tk.add(m); foils.push({ m, cv, c: cv.getContext('2d'), tex, gone: false }); }
+  for (let i = 0; i < 9; i++) { const cv = document.createElement('canvas'); cv.width = 180; cv.height = 100; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Mesh(new THREE.PlaneGeometry(CW, CH), new THREE.MeshStandardMaterial({ map: tex, transparent: true, color: 0xa4a8b0, metalness: 0.25, roughness: 0.45 })), [x, z] = cell(i); m.rotation.x = -Math.PI / 2; m.position.set(x, 0.008, z); tk.add(m); foils.push({ m, cv, c: cv.getContext('2d'), tex, gone: false }); }
   const flakes = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.022, 0.014), new THREE.MeshStandardMaterial({ color: 0xd5dae2, metalness: 0.6, roughness: 0.3, side: THREE.DoubleSide }), 90); flakes.userData.dyn = true; flakes.frustumCulled = false; flakes.count = 0; tk.add(flakes); const fl = [];
   const K = v => v >= 1e6 ? v / 1e6 + 'M' : v >= 1000 ? v / 1000 + 'K' : String(v);
   let cur = null, done = false, t0 = 0; const print = (S) => { const t = S.t, [col, name] = TI[t.id || S.id] || TI.lucky; pc.fillStyle = '#fbf3df'; pc.fillRect(0, 0, 992, 752); pc.fillStyle = col; pc.fillRect(16, 16, 960, 200); pc.strokeStyle = '#e9bd55'; pc.lineWidth = 10; pc.strokeRect(16, 16, 960, 720); pc.fillStyle = '#ffe7a8'; pc.textAlign = 'center'; pc.textBaseline = 'middle'; pc.font = '700 104px Cinzel, Georgia'; pc.fillText(name, 496, 100, 900); pc.font = '700 34px Inter, Arial'; pc.fillStyle = '#fff'; pc.fillText('MATCH 3 AMOUNTS TO WIN THAT PRIZE', 496, 178);
@@ -206,5 +206,5 @@ function lane6(L) {
 const PIECE6 = { plinko: plinko6, keno: keno6, hilo: cardTable6, vpoker: cardTable6, scratch: scratch6, stacker: tower6, toss: lane6 };
 // how each piece is played: the camera, and where the chips go
 const tray6 = (cam6, D) => ({ ...D, y: 1.302, screen: null, cam: cam6 });
-const DEF6 = { plinko: [[0, 3.5, 5.9], [0, 3.55, -2]], keno: [[0, 3.55, 3.15], [0, 1.95, -0.5]], scratch: [[0, 3.05, 2.55], [0, 1.42, 0.1]], stacker: [[0, 3.1, 5.2], [0, 2.1, -0.9]], toss: [[0, 4.0, 3.9], [0, 0.8, -1.3]] };
+const DEF6 = { plinko: [[0, 3.6, 6.5], [0, 3.35, -2]], keno: [[0, 3.95, 3.7], [0, 2.0, -0.5]], scratch: [[0, 3.05, 2.55], [0, 1.42, 0.1]], stacker: [[0, 3.1, 5.2], [0, 2.1, -0.9]], toss: [[0, 4.0, 3.9], [0, 0.8, -1.3]] };
 function pieces6() { for (const L of G6_AT()) try { const g = PIECE6[L.game](L); if (g.userData.dealer) { const [dx, dz] = g.userData.dealer, w = new THREE.Vector3(dx, 0, dz).applyMatrix4(g.userData.P), d = avatar({ body: 'b_tux' }, { dealer: true }); d.position.set(w.x, L.y || 0, w.z); d.rotation.y = L.ry || 0; d.scale.setScalar(1.05); add(d); } shadowy(g); } catch (e) { console.warn('piece ' + L.game, e); } }

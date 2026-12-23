@@ -368,7 +368,7 @@ function czEarnHTML(){
   var PS = M.pass, claim = 0; if(PS){ for(var k=0;k<PS.level;k++) if(PS.claimed.indexOf(k)<0) claim++; }
   rows += lxRow('data-cz="pass"', ICO.crown, 'FELT Pass rewards', claim ? '<b class="cgold">'+claim+' reward'+(claim>1?'s':'')+' to claim</b> · chips, free spins and lucky boxes' : 'Level up just by playing · tiers pay chips, free spins and lucky boxes', null, claim?'lx-hot':null);
   rows += lxRow('data-c="invite"', ICO.gift, 'Invite friends', '+'+fmt(((M.refer||{}).bonus)||2500)+' chips for each friend who joins with your code');
-  rows += lxRow('data-cz="goto" data-k="arcade"', ICO.dice, 'Free arcade games', 'Darts, axes, archery, Chip Stacker and Chip Shuffle · free to play, earn Pass XP');
+  rows += lxRow('data-cz="goto" data-k="arcade"', ICO.dice, 'Free arcade games', 'Darts, axes, archery, Chip Tower and Chip Shuffle · free to play, earn Pass XP');
   rows += lxRow('data-cz="race"', ICO.horse, 'Horse racing', 'A new race every minute · pick a horse and grow your stack');
   return h + '<div class="lx-list">'+rows+'</div><div class="cbtns"><button class="btn ghost" data-cz="back">Back to the floor</button></div>';
 }

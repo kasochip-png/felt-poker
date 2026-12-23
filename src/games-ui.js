@@ -14,7 +14,7 @@ var NG = { game: null, busy: false, chip: 100, stake: 100, err: '',
   sc: { id: 'lucky', t: null, left: 9, done: false },
   cr: { st: null, off: 0, amt: 100, auto: 2, mine: null, paid: null } };
 window.NG = NG;   // read-only test hook
-var NG_NAMES = { baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Video Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Blast Off', vslot: 'Video Slots', race: 'Horse Racing', stacker: 'Chip Stacker', toss: 'Chip Shuffle' };
+var NG_NAMES = { baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Draw Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Blast Off', vslot: 'Video Slots', race: 'Horse Racing', stacker: 'Chip Tower', toss: 'Chip Shuffle' };
 var NG_BLURB = { baccarat: 'Player, Banker or Tie · 8 decks', sicbo: 'Three dice · Big, Small, totals and triples', vpoker: 'Jacks or Better · full-pay 9/6', keno: 'Pick up to 10 of 80 · 20 balls drawn', hilo: 'Higher or lower · cash out any time', plinko: 'Drop chips down the pegs', six: 'Pay to spin · Big Six wheel', scratch: 'Instant scratch tickets', crash: 'Ride the rocket · cash out before it blows · everyone rides the same one', vslot: '5 reels · 20 lines · free spins · casino-wide megapot', race: 'Six runners · one race for the whole casino · every minute', stacker: 'Skill game · free · stack as high as you can', toss: 'Skill game · free · slide chips into the rings' };
 function ngBank(){ return CP.me ? CP.me.player.bank : 0; }
 function ngSetBank(b){ if(CP.me && b!=null){ CP.me.player.bank = b; if(typeof czTop==='function') czTop(); } }
@@ -160,7 +160,7 @@ function vpDraw(){
   var V = NG.vp; NG.busy = true; NG.err=''; var keep = V.hand.slice();
   cCall('g.vpoker', {act:'draw', hold:V.hold}).then(function(r){
     V.hand = r.hand.map(function(c, i){ return V.hold[i] ? keep[i] : c; }); V.res = r; V.phase = 'bet'; V.hold = [0,0,0,0,0]; NG.busy = false; ngSetBank(r.bank); ng3Won('vpoker', r.back);
-    ngCelebrate(r.back - r.bet, 'Video Poker', r.name+' · +'+fmt(r.back - r.bet)); if(!r.back) sound('lose'); else if(r.back - r.bet <= 0) sound('chip');
+    ngCelebrate(r.back - r.bet, 'Draw Poker', r.name+' · +'+fmt(r.back - r.bet)); if(!r.back) sound('lose'); else if(r.back - r.bet <= 0) sound('chip');
     ngR(); ngRefresh(); }).catch(ngFail);
 }
 
@@ -312,12 +312,13 @@ function sixBuy(n){ NG.busy = true; NG.err=''; ngR(); cCall('g.buyspins', {n:n})
 function scHTML(){
   var S = NG.sc, t = S.t, h = '<div class="sctix">'+GM.SCRATCH.TICKETS.map(function(x){ var top = x.odds[x.odds.length-1][0]; return '<button class="sct t-'+x.id+(S.id===x.id?' on':'')+'" data-ngsc="'+x.id+'"'+(t&&!S.done?' disabled':'')+'><b>'+x.name+'</b><small>'+fmt(x.price)+' · top prize '+ngK(top)+'</small></button>'; }).join('')+'</div>';
   var T = GM.SCRATCH.BY[S.id];
-  h += '<div class="scard t-'+S.id+'"><div class="schead"><b>'+T.name+'</b><small>Match 3 amounts to win that prize</small></div><div class="scgrid" id="scGrid">';
+  if(NG3.d3==='scratch'){}   // the ticket itself lies on the counter (src/pieces6.js)
+  else { h += '<div class="scard t-'+S.id+'"><div class="schead"><b>'+T.name+'</b><small>Match 3 amounts to win that prize</small></div><div class="scgrid" id="scGrid">';
   for(var i=0;i<9;i++){ var v = t ? t.cells[i] : 0, win = t && S.done && t.prize && v===t.prize; h += '<div class="scc'+(win?' win':'')+'"><span>'+(t?ngK(v):'')+'</span>'+(t && !S.done ? '<canvas class="scfoil" data-i="'+i+'" width="120" height="84"></canvas>' : !t ? '<div class="scfoil0"></div>' : '')+'</div>'; }
-  h += '</div></div>';
+  h += '</div></div>'; }
   if(t && S.done) h += ngWinLine(t.prize, T.price, t.prize ? 'Three '+ngK(t.prize)+'s · paid '+fmt(t.prize) : 'No match this time');
   h += '<div class="cbtns">'+(t && !S.done ? '<button class="btn gold" data-ng="screveal">Reveal all</button>' : '<button class="btn gold" data-ng="scbuy"'+(NG.busy||T.price>ngBank()||ng3Off()?' disabled':'')+'>'+(ng3Off()?'Put chips on a ticket':'Buy ticket · '+fmt(T.price))+'</button>')+'</div>';
-  h += '<p class="fine">Scratch with your mouse or finger. About 1 in 2.5 tickets wins something, and each ticket returns 92% of its price over time.</p>';
+  h += '<p class="fine">Rub the foil off with your mouse or finger. About 1 in 2.5 tickets wins something, and each ticket returns 92% of its price over time.</p>';
   return h;
 }
 function scBuy(){
@@ -348,7 +349,7 @@ function scDone(){ var S = NG.sc, t = S.t; if(!t || S.done) return; S.done = tru
    The round is watched all the time (not just while the sheet is open) so the rocket on the casino floor
    (src/blastoff3d.js, via window.FELT_CRASH) always flies the real round. */
 function ngCrashWatch(on){ cCall('g.crash.watch', {on:true}).then(function(st){ ngCrashState(st); }).catch(function(){}); }
-window.FELT_CRASH = NG.cr;
+window.FELT_CRASH = NG.cr; window.plColors = plColors; window.__ng = { get NG(){ return NG; }, get NG3(){ return NG3; } };   // __ng: hook for the automated tests
 function ngCrashState(st){ var C = NG.cr, was = C.st; C.st = st; C.off = st.now - Date.now();
   if(was && was.id !== st.id){ C.mine = null; C.paid = null; }
   if(st.phase === 'end' && was && was.phase === 'run' && C.mine && !C.paid) sound(C.dock ? 'lose' : 'boom');
