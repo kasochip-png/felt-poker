@@ -367,4 +367,12 @@ ok(FE.whyWins(5, 5)==='' && FE.whyWins(1, 5)==='', 'why: ties and wrong order gi
 (function(){ var src = require('fs').readFileSync(__dirname+'/games-ui.js','utf8'), lit = src.slice(src.indexOf('var NG = {'), src.indexOf('\n};', src.indexOf('var NG = {'))), used = {};
   (lit.match(/^  ([a-z][A-Za-z0-9]*): \{/gm)||[]).forEach(function(k){ used[k.trim().split(':')[0]] = 1; });
   (src.match(/^NG\.[a-zA-Z0-9]+ = \{/gm)||[]).forEach(function(l){ var k = l.slice(3).split(' ')[0]; ok(!used[k], 'NG.'+k+' has one owner'); used[k] = 1; }); ok(used.cr && used.show, 'the panel state check reads the file'); })();
+// quality must drop by itself on a slow machine, stop once it's smooth, and stay sharp when the browser only caps the frame rate
+(function(){ var src = require('fs').readFileSync(__dirname+'/casino.js','utf8'), body = src.slice(src.indexOf('function tune(dt) {'), src.indexOf('let camHeld = false, ceilHidden'));
+  function run(cost, secs){ var c = new Function('cost', 'secs', 'var Q={dpr:1.25,n:0,sum:0,warm:0,bloom:true,step:0,prev:0,undo:null,done:false,big:0,near:1,no:{},last:""},R={shadowMap:{enabled:true},setPixelRatio:function(){}},composer={},lite=false,shadowDirty=0,devicePixelRatio=2,document={hidden:false},scene={traverse:function(){}},resize=function(){},steps=0;'+body+';var t=0;while(t<secs*1000){var d=cost(Q,R);tune(d);t+=d;}return {Q:Q,shadows:R.shadowMap.enabled,ms:cost(Q,R)};')(cost, secs); return c; }
+  var g = run(function(Q){ return 8 + (Q.bloom?9:0) + 14*Q.dpr*Q.dpr; }, 40); ok(!g.Q.bloom && g.ms<30, 'quality: a weak graphics chip gets lighter ('+g.ms.toFixed(0)+' ms)');
+  g = run(function(Q){ return 2 + (Q.bloom?1:0) + 30*Q.dpr*Q.dpr; }, 60); ok(g.Q.dpr<1 && g.ms<24, 'quality: resolution drops even when the glow was not the problem');
+  g = run(function(Q){ return 300*Q.dpr*Q.dpr + (Q.bloom?200:0); }, 60); ok(g.Q.dpr===0.75 && !g.Q.bloom, 'quality: a very slow machine is helped too, not ignored');
+  g = run(function(){ return 33.3; }, 120); ok(g.Q.dpr===1.25 && g.Q.bloom && g.shadows && g.Q.near===1 && g.Q.step<=4, 'quality: a capped browser stays sharp');
+  g = run(function(){ return 16.7; }, 60); ok(g.Q.step===0, 'quality: a smooth machine is left alone'); })();
 console.log('FIX CHECKS PASSED: '+pass+' assertions');
