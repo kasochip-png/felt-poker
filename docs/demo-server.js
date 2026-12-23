@@ -1031,7 +1031,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   }
   const WAGER = { 'comp.slot': 1, 'comp.roulette': 1, 'comp.buyin': 1, 'comp.topup': 1, 'comp.quick': 1, 'comp.create': 1, 'comp.pulltab': 1,
     'comp.war': 'deal', 'comp.reddog': 'deal', 'comp.tcp': 'deal', 'comp.lir': 'deal', 'comp.uth': 'deal', 'comp.paigow': 'deal', 'comp.craps': 'bets',
-    'g.baccarat': 1, 'g.sicbo': 1, 'g.keno': 1, 'g.plinko': 1, 'g.pusher': 1, 'g.scratch': 1, 'g.vslot': 1, 'g.buyspins': 1, 'g.six': 1, 'g.race.bet': 1, 'g.crash.bet': 1,
+    'g.baccarat': 1, 'g.sicbo': 1, 'g.keno': 1, 'g.plinko': 1, 'g.pusher': 1, 'g.claw': 1, 'g.scratch': 1, 'g.vslot': 1, 'g.buyspins': 1, 'g.six': 1, 'g.race.bet': 1, 'g.crash.bet': 1,
     'g.vpoker': 'deal', 'g.hilo': 'start', 'sb.bet': 1, 'st.trade': 'buy', 'chess.ready': 'chess', 'chess.specBet': 1, 'chess.rematch': 'chess', 'kart.join': 'kart', 'kart.start': 'kart' };
   function isWager(ev, m, pid) {
     const w = WAGER[ev]; if (!w) return false;
@@ -4623,6 +4623,12 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
       await play(socket, cb, 'plinko', bet, () => { const d = G.plinkoDrop(rows, rnd), x = G.PLINKO.M[rows][risk][d.slot]; return { path: d.path, slot: d.slot, mult: x, rows, risk, back: Math.floor(bet * x), text: x + 'x' }; });
     }));
 
+    socket.on('g.claw', wrap(async (m, cb) => {
+      if (!ok('cw', 2500)) return fail(cb, 'The claw is still moving.');
+      const k = Math.floor(+m.kind), toy = G.CLAW.TOYS[k]; if (!toy) return fail(cb, 'Pick a toy.');
+      const bet = G.clampBet(m.bet, G.CLAW.MIN, G.CLAW.MAX); if (bet <= 0) return fail(cb, 'Bets start at ' + G.CLAW.MIN + '.');
+      await play(socket, cb, 'claw', bet, () => { const d = G.clawGrab(k, rnd); return { win: d.win, kind: k, mult: d.mult, back: bet * d.mult, text: 'a ' + toy[0].toLowerCase() }; });
+    }));
     socket.on('g.pusher', wrap(async (m, cb) => {
       if (!ok('pu', 450)) return fail(cb, 'One coin at a time.');
       const bet = G.clampBet(m.bet, G.PUSHER.MIN, G.PUSHER.MAX); if (bet <= 0) return fail(cb, 'Coins start at ' + G.PUSHER.MIN + '.');
@@ -4833,6 +4839,10 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
     12: { low: [10, 3, 1.6, 1.4, 1.1, 1, 0.5, 1, 1.1, 1.4, 1.6, 3, 10], medium: [33, 11, 4, 2, 1.1, 0.6, 0.3, 0.6, 1.1, 2, 4, 11, 33], high: [170, 24, 8.1, 2, 0.7, 0.2, 0.2, 0.2, 0.7, 2, 8.1, 24, 170] },
     16: { low: [16, 9, 2, 1.4, 1.4, 1.2, 1.1, 1, 0.5, 1, 1.1, 1.2, 1.4, 1.4, 2, 9, 16], medium: [110, 41, 10, 5, 3, 1.5, 1, 0.5, 0.3, 0.5, 1, 1.5, 3, 5, 10, 41, 110], high: [1000, 130, 26, 9, 4, 2, 0.2, 0.2, 0.2, 0.2, 0.2, 2, 4, 9, 26, 130, 1000] }
   } };
+  /* ===================== THE CLAW =====================
+     Pick a toy; the grip holds or slips. Every toy returns 93%, the better ones just slip more often. */
+  var CLAW = { MIN: 10, MAX: 100000, TOYS: [['Duck', 2], ['Bear', 4], ['Robot', 10], ['Diamond', 50]], RTP: 0.93 };
+  function clawGrab(k, rnd) { var x = CLAW.TOYS[k][1], win = rnd(100000) < Math.round(CLAW.RTP * 100000 / x); return { win: win, mult: win ? x : 0 }; }
   /* ===================== COIN FALLS (coin pusher) =====================
      One coin in, n coins out (each worth your bet), and now and then the gold bar worth 20. Returns 93.2%:
      25% x1 + 11% x2 + 5% x3 + 2.5% x4 + 1.2% x6 + 0.4% x10 + 0.5% bar x20. */
@@ -4968,7 +4978,7 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
     VP: VP, vpRank: vpRank, vpDeck: vpDeck, vpDraw: vpDraw, vpPays: vpPays,
     KENO: KENO, kenoDraw: kenoDraw, kenoPays: kenoPays, kenoValid: kenoValid,
     HILO: HILO, hiloP: hiloP, hiloMult: hiloMult, hiloCard: hiloCard, hiloOk: hiloOk,
-    PUSHER: PUSHER, pusherDrop: pusherDrop, PLINKO: PLINKO, plinkoDrop: plinkoDrop,
+    CLAW: CLAW, clawGrab: clawGrab, PUSHER: PUSHER, pusherDrop: pusherDrop, PLINKO: PLINKO, plinkoDrop: plinkoDrop,
     SIX: SIX, sixSpin: sixSpin,
     SCRATCH: SCRATCH, scratchBuy: scratchBuy,
     CRASH: CRASH, crashPoint: crashPoint, crashAt: crashAt, crashMs: crashMs,

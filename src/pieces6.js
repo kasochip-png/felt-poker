@@ -17,7 +17,7 @@ const G6_AT = () => [
   { game: 'plinko', x: -30, z: 125.4, ry: Math.PI / 2 },
   { game: 'keno', ...ringAt6(270, 29.4, 2) }, { game: 'stacker', ...ringAt6(210, 29.8, 2) }, { game: 'toss', ...ringAt6(330, 28.6, 2) },
   { game: 'hilo', ...ringAt6(120, 29.6, 2) }, { game: 'vpoker', ...ringAt6(60, 29.6, 2), n: 0 }, { game: 'vpoker', ...ringAt6(300, 30.2, 2), n: 1 }, { game: 'scratch', ...ringAt6(240, 30.4, 2) },
-  { game: 'race', x: 45.6, z: 14.6, ry: -Math.PI / 2 }, { game: 'rain', x: -16.5, z: 90 }, { game: 'pusher', x: -38, z: 74, ry: Math.PI / 2 }, { game: 'auction', x: 42, z: 73, ry: -Math.PI / 2 }, { game: 'card', x: 33, z: 119, ry: -Math.PI / 2 },
+  { game: 'race', x: 45.6, z: 14.6, ry: -Math.PI / 2 }, { game: 'rain', x: -16.5, z: 90 }, { game: 'claw', x: 16.5, z: 104, ry: Math.PI }, { game: 'pusher', x: -38, z: 74, ry: Math.PI / 2 }, { game: 'auction', x: 42, z: 73, ry: -Math.PI / 2 }, { game: 'card', x: 33, z: 119, ry: -Math.PI / 2 },
   { game: 'hilo', x: 28.2, z: 21 }, { game: 'vpoker', x: 34.4, z: 21, n: 2 } ];
 const P6 = (g, geo, mat, x, y, z, o) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (o) { if (o.rx) m.rotation.x = o.rx; if (o.ry) m.rotation.y = o.ry; if (o.rz) m.rotation.z = o.rz; if (o.dyn) m.userData.dyn = true; } g.add(m); return m; };
 const rbox6 = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 3, r || 0.04);
@@ -204,8 +204,8 @@ function lane6(L) {
   g.userData.seats = []; for (const z of [-3.7, -1.6, 0.4]) { const w = new THREE.Vector3(0, 0, z).applyMatrix4(g.userData.P); solids.push({ x: w.x, z: w.z, r: 2.0, lvl: L.lvl }); } return g;
 }
 
-const PIECE6 = { plinko: plinko6, keno: keno6, hilo: cardTable6, vpoker: cardTable6, scratch: scratch6, race: raceDesk6, rain: cannon6, card: cardCase6, auction: auction6, pusher: pusher6, stacker: tower6, toss: lane6 };
+const PIECE6 = { plinko: plinko6, keno: keno6, hilo: cardTable6, vpoker: cardTable6, scratch: scratch6, race: raceDesk6, rain: cannon6, card: cardCase6, auction: auction6, pusher: pusher6, claw: claw6, stacker: tower6, toss: lane6 };
 // how each piece is played: the camera, and where the chips go
 const tray6 = (cam6, D) => ({ ...D, y: 1.302, screen: null, cam: cam6 });
-const DEF6 = { pusher: [[0, 3.6, 3.35], [0, 1.5, -0.42]], pulltab: [[0, 2.95, 3.35], [0, 1.72, 0.3]], plinko: [[0, 3.6, 6.5], [0, 3.35, -2]], keno: [[0, 3.95, 3.7], [0, 2.0, -0.5]], scratch: [[0, 3.05, 2.55], [0, 1.42, 0.1]], stacker: [[0, 3.1, 5.2], [0, 2.1, -0.9]], toss: [[0, 4.0, 3.9], [0, 0.8, -1.3]] };
+const DEF6 = { claw: [[0, 3.55, 3.75], [0, 1.95, -0.7]], pusher: [[0, 3.6, 3.35], [0, 1.5, -0.42]], pulltab: [[0, 2.95, 3.35], [0, 1.72, 0.3]], plinko: [[0, 3.6, 6.5], [0, 3.35, -2]], keno: [[0, 3.95, 3.7], [0, 2.0, -0.5]], scratch: [[0, 3.05, 2.55], [0, 1.42, 0.1]], stacker: [[0, 3.1, 5.2], [0, 2.1, -0.9]], toss: [[0, 4.0, 3.9], [0, 0.8, -1.3]] };
 function pieces6() { for (const L of G6_AT()) try { const g = PIECE6[L.game](L); if (g.userData.dealer) { const [dx, dz] = g.userData.dealer, w = new THREE.Vector3(dx, 0, dz).applyMatrix4(g.userData.P), d = avatar({ body: 'b_tux' }, { dealer: true }); d.position.set(w.x, L.y || 0, w.z); d.rotation.y = L.ry || 0; d.scale.setScalar(1.05); add(d); } shadowy(g); } catch (e) { console.warn('piece ' + L.game, e); } }

@@ -238,6 +238,13 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
       await play(socket, cb, 'plinko', bet, () => { const d = G.plinkoDrop(rows, rnd), x = G.PLINKO.M[rows][risk][d.slot]; return { path: d.path, slot: d.slot, mult: x, rows, risk, back: Math.floor(bet * x), text: x + 'x' }; });
     }));
 
+    // The Claw (src/claw6.js)
+    socket.on('g.claw', wrap(async (m, cb) => {
+      if (!ok('cw', 2500)) return fail(cb, 'The claw is still moving.');
+      const k = Math.floor(+m.kind), toy = G.CLAW.TOYS[k]; if (!toy) return fail(cb, 'Pick a toy.');
+      const bet = G.clampBet(m.bet, G.CLAW.MIN, G.CLAW.MAX); if (bet <= 0) return fail(cb, 'Bets start at ' + G.CLAW.MIN + '.');
+      await play(socket, cb, 'claw', bet, () => { const d = G.clawGrab(k, rnd); return { win: d.win, kind: k, mult: d.mult, back: bet * d.mult, text: 'a ' + toy[0].toLowerCase() }; });
+    }));
     // Coin Falls, the coin pusher (src/pusher6.js)
     socket.on('g.pusher', wrap(async (m, cb) => {
       if (!ok('pu', 450)) return fail(cb, 'One coin at a time.');

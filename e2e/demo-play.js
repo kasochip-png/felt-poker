@@ -90,6 +90,11 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + 
     async pusher() {   // drop coins in the coin pusher and count what falls
       await open('ng', 'pusher'); ok(await until(() => FELT_CASINO.chips.on, 9000), 'pusher: at the machine'); await sleep(1800); await shot('pusher-0'); const b0 = await bank(); await ev(() => FELT_CASINO.chips.place('bet', 100)); await sleep(500); for (let i = 0; i < 12; i++) { await hit('[data-ng="pudrop"]'); await sleep(900); if (i === 5) await shot('pusher-1'); } await shot('pusher-2'); ok(await until(() => !NG_PU().n, 15000), 'pusher: every coin settled'); await shot('pusher-3'); console.log('    ' + b0 + ' -> ' + await bank() + ' | ' + await ev(() => NG_PU().last.join(' '))); await same('pusher');
     },
+    async claw() {   // aim with the arrow keys, grab a few times
+      await open('ng', 'claw'); ok(await until(() => FELT_CASINO.chips.on, 9000), 'claw: at the machine'); await sleep(1800); await shot('claw-0'); const b0 = await bank(); let w = 0;
+      for (let i = 0; i < 4; i++) { await p.keyboard.press('ArrowRight'); if (i === 1) await p.keyboard.press('ArrowUp'); await sleep(500); await hit('[data-ng="cwgrab"]'); if (i < 3) { await sleep(3200); if (i < 2) await shot('claw-' + (i + 1)); } if (!await until(() => !FELT_CASINO.claw6.busy && !document.querySelector('.ngline').textContent.includes('Going'), 25000)) ok(false, 'claw: grab ' + i + ' ended'); console.log('    ' + await ev(() => document.querySelector('.ngline').textContent)); }
+      await shot('claw-3'); console.log('    ' + b0 + ' -> ' + await bank()); await same('claw');
+    },
     async rain() {   // load the cannon, fire, watch it rain
       await open('ng', 'rain'); ok(await until(() => FELT_CASINO.chips.on, 9000), 'rain: at the cannon'); await sleep(1800); const b0 = await bank(); ok(await ev(() => FELT_CASINO.chips.place('hop', 25000)), 'rain: chips in the hopper'); await sleep(1200); await shot('rain-0'); ok(await ev(() => FELT_CASINO.chips.press('rain')), 'rain: FIRE'); await sleep(900); await shot('rain-1'); await sleep(4500); await shot('rain-2'); ok(b0 - await bank() === 25000, 'rain: 25,000 spent'); await same('rain');
     },
