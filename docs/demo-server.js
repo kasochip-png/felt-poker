@@ -1048,6 +1048,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   const bugBusy = new Map();
   const MAIL = require("server/mail.js")({ store, isAdmin, ready, withP, io });
   const XMAS = require("server/xmas.js")({ io, store, isAdmin, ready });
+  const SIGNS = require("server/tablenames.js")({ io, store });
   const HALL = require("server/statues.js")({ io, store, lookOf: (pid, p) => looks.get(pid) || SHOP.cleanLook((p.stats || {}).look, (p.stats || {}).owned, pid) });
   const AUC = require("server/auction.js")({ io, store, onWin: (pid, id) => { const e = LOBBY.get(pid); if (e) e.tro = id; } });
   function attach(socket, getUid) {
@@ -1204,6 +1205,10 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     socket.on('comp.statue', wrapP(async (m, cb) => {
       if (m.i == null) return cb && cb({ spots: await HALL.state(socket.pid) });
       const r = await HALL.raise(socket.pid, Math.floor(+m.i), +m.most || 0); if (typeof r === 'string') return fail(cb, r); cb && cb(r);
+    }));
+    socket.on('comp.sign', wrapP(async (m, cb) => {
+      if (m.n == null) return cb && cb({ tables: await SIGNS.state(socket.pid) });
+      const r = await SIGNS.buy(socket.pid, Math.floor(+m.n), +m.most || 0); if (typeof r === 'string') return fail(cb, r); cb && cb(r);
     }));
     socket.on('comp.rain', wrapP(async (m, cb) => {
       const now = Date.now(), left = Math.max(0, RAIN.until - now); if (!RAIN.top) RAIN.top = (store.kvGet && await store.kvGet('rain').catch(() => null)) || [];
@@ -7213,6 +7218,32 @@ module.exports = function xmas({ io, store, isAdmin, ready }) {
     });
   }
   return { attach, fly, get run() { return run; } };
+};
+
+},
+"server/tablenames.js": function(module, exports, require, __dirname){
+const OPEN = {}, WEEK = 7 * 864e5;
+for (let n = 1; n <= 10; n++) OPEN[n] = 50000;                       // the main floor
+for (const n of [14, 15, 16, 17, 18, 19, 20, 21]) OPEN[n] = 100000;  // the balconies
+for (const n of [11, 13, 22, 23]) OPEN[n] = 500000;                  // High Limit
+const NUMS = Object.keys(OPEN).map(Number);
+
+module.exports = function tableNames({ io, store }) {
+  let S = null, bootP = null, busy = Promise.resolve();
+  const boot = () => bootP || (bootP = (async () => { const o = (store.kvGet ? await store.kvGet('tablenames').catch(() => null) : null) || {}; S = {}; for (const n of NUMS) if (o[n] && o[n].pid && o[n].paid > 0) S[n] = o[n]; })());
+  const price = n => { const s = S[n]; if (!s) return OPEN[n]; const left = Math.max(0, 1 - (Date.now() - s.at) / WEEK); return Math.ceil((OPEN[n] + Math.max(0, s.paid * 1.25 - OPEN[n]) * left) / 1000) * 1000; };
+  const pub = pid => NUMS.map(n => ({ n, price: price(n), mine: !!(S[n] && S[n].pid === pid), name: S[n] ? S[n].name : null }));
+  return {
+    state: async pid => { await boot(); return pub(pid); },
+    buy: (pid, n, most) => { const p = busy.then(async () => {
+      await boot(); if (!NUMS.includes(n)) return 'Pick a table.'; const s = S[n]; if (s && s.pid === pid) return 'That table already has your name on it.'; const cost = price(n);
+      if (!(most >= cost)) return 'That table is ' + cost.toLocaleString('en-US') + ' chips now.';
+      const who = await store.get(pid); if (!who) return 'signed_out'; const bank = await store.add(pid, -cost); if (bank == null) return 'Not enough chips in your bank.';
+      S[n] = { pid, name: who.name, paid: cost, at: Date.now() }; if (store.kvSet) await store.kvSet('tablenames', S).catch(e => console.error('tablenames', e.message));
+      await store.stat(pid, { spent: ((who.stats || {}).spent || 0) + cost }).catch(() => {});
+      io.emit('felt.sign', { n, name: who.name, price: price(n), over: s ? s.name : null }); return { bank, cost, tables: pub(pid) };
+    }); busy = p.catch(e => console.error('tablenames', e && e.message)); return p; }
+  };
 };
 
 },

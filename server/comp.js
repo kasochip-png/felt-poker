@@ -958,6 +958,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   const bugBusy = new Map();
   const MAIL = require('./mail.js')({ store, isAdmin, ready, withP, io });
   const XMAS = require('./xmas.js')({ io, store, isAdmin, ready });
+  const SIGNS = require('./tablenames.js')({ io, store });
   const HALL = require('./statues.js')({ io, store, lookOf: (pid, p) => looks.get(pid) || SHOP.cleanLook((p.stats || {}).look, (p.stats || {}).owned, pid) });
   const AUC = require('./auction.js')({ io, store, onWin: (pid, id) => { const e = LOBBY.get(pid); if (e) e.tro = id; } });
   function attach(socket, getUid) {
@@ -1120,6 +1121,11 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     socket.on('comp.statue', wrapP(async (m, cb) => {
       if (m.i == null) return cb && cb({ spots: await HALL.state(socket.pid) });
       const r = await HALL.raise(socket.pid, Math.floor(+m.i), +m.most || 0); if (typeof r === 'string') return fail(cb, r); cb && cb(r);
+    }));
+    // Name a Table (server/tablenames.js, src/sign6.js)
+    socket.on('comp.sign', wrapP(async (m, cb) => {
+      if (m.n == null) return cb && cb({ tables: await SIGNS.state(socket.pid) });
+      const r = await SIGNS.buy(socket.pid, Math.floor(+m.n), +m.most || 0); if (typeof r === 'string') return fail(cb, r); cb && cb(r);
     }));
     // Make It Rain: the money cannon on the floor (src/rain6.js). The chips are spent for good; everyone sees the rain and your name.
     socket.on('comp.rain', wrapP(async (m, cb) => {

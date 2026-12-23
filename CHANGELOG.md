@@ -20,6 +20,7 @@ The same notes appear in the game under **Menu → Update log**.
 - The Showroom (cars6.js, comp.car): Comet 750K, Midnight 7.5M, Aurora 75M. Owned for good, driven on the floor (X), hidden while seated and on the Sky Run. Free one-minute test drives.
 - Air Hockey (airhockey6.js): one minute against a robot that gets sharper as you score. Free, best score saved (airBest).
 - Hoops and Mole Mania (arcade6.js): full-size free skill games, best score saved (hoopBest, moleBest), Pass XP through comp.darts.
+- The Sign Shop (server/tablenames.js, sign6.js, comp.sign): your name on any of the 22 numbered tables, 50K on the floor, 100K on the balconies, 500K in High Limit. Same take-over rule as the Hall of Gold.
 - Hall of Gold (server/statues.js, statue6.js, comp.statue): three plinths, 100K / 1M / 250K, a gold copy of your character. Taking one costs +25%, the price falls back over a week. Chips are gone for good.
 - Fixed: the river's gold edge changed the shared gold material, so gold trim everywhere drew through things in front of it on low-resolution screens.
 - Player positions no longer clamp at the old floor size, so others see you in the right place on every level.

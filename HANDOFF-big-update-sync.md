@@ -7,6 +7,7 @@
 - New map (src/map6.js + czGoMenu): each level is photographed from above by the game itself, names come from the real tables, tap a name or any floor spot to go there.
 - Chip sinks, all real pieces: Make It Rain (src/rain6.js, `comp.rain`), Card Room (src/card6.js, `comp.card`), Auction House (server/auction.js + src/auction6.js, `comp.auc`). Chips are gone for good, nothing touches the odds. Test: `node e2e/sinks.js` (needs socket.io-client on NODE_PATH) and `demo-play.js URL OUT rain`, `card`, `auction` one at a time (each spends the demo's 100K).
 - New games Dec 23, 3 AM: Coin Falls, The Claw, Bingo Hall (see CHANGELOG). Never set polygonOffset on a shared `mats6()` material: clone it first. `slab`/`ribbon6` set it on whatever they are given.
+- Dec 23, 10:30 AM: The Sign Shop / Name a Table (sign6.js, server/tablenames.js, comp.sign; `SG6.at` holds where each table's plate hangs, a new numbered table needs a price in tablenames.js). Live boards redraw through `redraw6` (batch6.js): only in view, one per frame. The map list goes everywhere, tested by `e2e/goto.js URL`; `e2e/blackcard.js` buys the Black Card on a real server. Arrival cards never cover a game (xmas-ui.js now holds only the weekly Blast Off note).
 - Dec 23, 5:15 AM: Stop the Light (light6.js, spot x 22.8 z 71 beside the right escalator; arcade games share AR/arcStart6). Quality ladder `tune()` in casino.js, tested in test-fixes.js. Pitch pictures: e2e/pitch.js. Played through and fine: Sky Run (e2e/parkour.js), High Limit poker and blackjack (demo-play hipoker,hibj).
 - Dec 23, 4:45 AM: Pet Shop (pets6.js, comp.pet; pets walk the scene on their own, petsStep6). Each game panel needs its OWN `NG.<key>` (the Showroom once took `NG.cr` and broke Blast Off; test-fixes.js checks this). After any change to the floor or batch6.js run `node e2e/walkseen.js URL`: your character must stay visible while walking. Before publishing, replay the games with e2e/demo-play.js.
 - Dec 23, 4:15 AM: Sky Studio on level 4 (studio6.js, comp.screen; ADTV.take overrides the ad list for 20 to 60 s, then a 2 minute gap, SCREEN_GAP_MS) and Air Hockey (airhockey6.js, best score airBest). A piece can take `hover(ray)` as well as press/rub/drop.
@@ -14,7 +15,7 @@
 - Economy: 26 bots, 55K calls, no chips made or lost; restart.js: nobody lost chips. The fleet's "wager race never finished {quit: host}" is test noise (the quitter leaves the room it listens to).
 - 6.0 update note, splash (GRAND) and quiet notice are written; the date says January 2027. The demo shows only the newest note.
 - To add a piece like these: a file in src/, a line in build.sh, `G6_AT` + `PIECE6` (pieces6.js), `cpDef`/open/close hooks (casino5.js ~2498-2581), `NG_TITLE`, and the `ngOpen`/`ng3Sync`/html map in games-ui.js, `CZ_NAMES`-style go-to list in casino-ui.js.
-- Left: Kason's loved list (penthouse, bingo hall, coin pusher, supercars, gold statue, screen takeover, party, pets, name a table, big spin show, slot tournaments, darts duels, full-size arcade classics); harmless pocket upstairs near (-46.5, -23).
+- Left: Kason's loved list (penthouse, bingo hall, coin pusher, supercars, gold statue, screen takeover, party, big spin show, slot tournaments, darts duels, full-size arcade classics); harmless pocket upstairs near (-46.5, -23).
 
 # LATEST (Dec 22, 11:25 PM ET). Work branch: `claude/project-thread-po69zs`
 
@@ -52,7 +53,7 @@
 
 **Then:** list every game that still plays in a panel or on a flat screen and convert them, most played first (Keno, Hi-Lo, Video Poker, Plinko, scratch-offs, stacker, chip toss, pull tabs, slots reels check, chess, sportsbook is fine as a board); full play-through and economy check; single-player demo; ad emails; chip sinks (Make it rain, Black Card, auction house); version, CHANGELOG, update note.
 
-**After the demo (Kason loved all of these; free chips only):** penthouse, bingo hall, coin pusher, supercars (display + race), then own gold statue for a week, take over the big screens, throw a party, pets, name a table, big spin show, slot tournaments, darts duels. Arcade classics as full-size 3D pieces with our own names: claw machine, alley roller, basketball hoops, air hockey, whack-a-mole, stop-the-light.
+**After the demo (Kason loved all of these; free chips only):** penthouse, bingo hall, coin pusher, supercars (display + race), then own gold statue for a week, take over the big screens, throw a party, big spin show, slot tournaments, darts duels. Arcade classics as full-size 3D pieces with our own names: claw machine, alley roller, basketball hoops, air hockey, whack-a-mole, stop-the-light.
 
 ---
 
