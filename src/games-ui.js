@@ -16,8 +16,8 @@ var NG = { game: null, busy: false, chip: 100, stake: 100, err: '',
   sc: { id: 'lucky', t: null, left: 9, done: false },
   cr: { st: null, off: 0, amt: 100, auto: 2, mine: null, paid: null } };
 window.NG = NG;   // read-only test hook
-var NG_NAMES = { rain: 'Make It Rain', card: 'The Card Room', auction: 'Auction House', pusher: 'Coin Falls', claw: 'The Claw', bingo: 'Bingo Hall', baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Draw Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Blast Off', vslot: 'Video Slots', race: 'Horse Racing', stacker: 'Chip Tower', toss: 'Chip Shuffle' };
-var NG_BLURB = { rain: 'Fire your chips over the whole casino', card: 'Silver, Gold and Black, engraved with your name', auction: 'One treasure at a time, top bid takes it', pusher: 'Drop a coin, keep what goes over the edge', claw: 'Pick a toy and see if the grip holds', bingo: 'Up to three cards, one draw for the whole casino', baccarat: 'Player, Banker or Tie · 8 decks', sicbo: 'Three dice · Big, Small, totals and triples', vpoker: 'Jacks or Better · full-pay 9/6', keno: 'Pick up to 10 of 80 · 20 balls drawn', hilo: 'Higher or lower · cash out any time', plinko: 'Drop chips down the pegs', six: 'Pay to spin · Big Six wheel', scratch: 'Instant scratch tickets', crash: 'Ride the rocket · cash out before it blows · everyone rides the same one', vslot: '5 reels · 20 lines · free spins · casino-wide megapot', race: 'Six runners · one race for the whole casino · every minute', stacker: 'Skill game · free · stack as high as you can', toss: 'Skill game · free · slide chips into the rings' };
+var NG_NAMES = { rain: 'Make It Rain', card: 'The Card Room', statue: 'Hall of Gold', auction: 'Auction House', pusher: 'Coin Falls', claw: 'The Claw', bingo: 'Bingo Hall', baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Draw Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Blast Off', vslot: 'Video Slots', race: 'Horse Racing', stacker: 'Chip Tower', toss: 'Chip Shuffle' };
+var NG_BLURB = { rain: 'Fire your chips over the whole casino', card: 'Silver, Gold and Black, engraved with your name', statue: 'Raise a gold statue of yourself', auction: 'One treasure at a time, top bid takes it', pusher: 'Drop a coin, keep what goes over the edge', claw: 'Pick a toy and see if the grip holds', bingo: 'Up to three cards, one draw for the whole casino', baccarat: 'Player, Banker or Tie · 8 decks', sicbo: 'Three dice · Big, Small, totals and triples', vpoker: 'Jacks or Better · full-pay 9/6', keno: 'Pick up to 10 of 80 · 20 balls drawn', hilo: 'Higher or lower · cash out any time', plinko: 'Drop chips down the pegs', six: 'Pay to spin · Big Six wheel', scratch: 'Instant scratch tickets', crash: 'Ride the rocket · cash out before it blows · everyone rides the same one', vslot: '5 reels · 20 lines · free spins · casino-wide megapot', race: 'Six runners · one race for the whole casino · every minute', stacker: 'Skill game · free · stack as high as you can', toss: 'Skill game · free · slide chips into the rings' };
 function ngBank(){ return CP.me ? CP.me.player.bank : 0; }
 function ngSetBank(b){ if(CP.me && b!=null){ CP.me.player.bank = b; if(typeof czTop==='function') czTop(); } }
 function ngRefresh(){ cCall('comp.me').then(cGotMe).catch(function(){}); }
@@ -56,7 +56,7 @@ function ngCelebrate(net, title, sub){ if(net <= 0) return; sound('win'); if(net
 function ngHTML(err){
   var g = NG.game, h = (NG3.d3 && NG3.d3===g ? (setTimeout(function(){ ng3Sync(g); }, 0), cpDockTag()) : '')+'<div class="ngtop"><div><div class="ngkick">FELT CASINO</div><h3>'+NG_NAMES[g]+'</h3><div class="ngsub">'+(NG3.d3===g ? NG3_HINT[g] || NG_BLURB[g] : NG_BLURB[g])+'</div></div><div class="ngbank"><small>BANK</small><b>'+fmt(ngBank())+'</b></div></div>';
   if(NG.err) h += (typeof czErrHTML==='function' ? czErrHTML(NG.err) : '<div class="err">'+esc(NG.err)+'</div>'); else if(err) h += err;
-  h += ({ baccarat: bacHTML, sicbo: sbHTML, vpoker: vpHTML, keno: kenoHTML, hilo: hiloHTML, plinko: plHTML, six: sixHTML, scratch: scHTML, crash: crHTML2, vslot: vsHTML, race: rcHTML, rain: rnHTML, card: cdHTML, auction: auHTML, pusher: puHTML, claw: cwHTML, bingo: bgHTML, stacker: function(){ return skHTML('stacker'); }, toss: function(){ return skHTML('toss'); }, bank: mkBankHTML, stocks: mkStHTML, sports: mkSbHTML })[g]();
+  h += ({ baccarat: bacHTML, sicbo: sbHTML, vpoker: vpHTML, keno: kenoHTML, hilo: hiloHTML, plinko: plHTML, six: sixHTML, scratch: scHTML, crash: crHTML2, vslot: vsHTML, race: rcHTML, rain: rnHTML, card: cdHTML, statue: stHTML, auction: auHTML, pusher: puHTML, claw: cwHTML, bingo: bgHTML, stacker: function(){ return skHTML('stacker'); }, toss: function(){ return skHTML('toss'); }, bank: mkBankHTML, stocks: mkStHTML, sports: mkSbHTML })[g]();
   return h;
 }
 
@@ -548,6 +548,29 @@ function auHTML(){ var U = NG.au, a = U.a, own = Object.keys(U.mine); if(!a) ret
 if(window.FELT_NET){ window.FELT_NET.on('felt.auc', auSet);
   window.FELT_NET.on('felt.aucOut', function(d){ if(!d) return; if(d.bank!=null) ngSetBank(d.bank); toast(d.by+' topped your bid on the '+d.item+'. Your '+fmt(d.back)+' chips are back.'); ngR(); });
   window.FELT_NET.on('felt.aucWon', function(d){ if(!d) return; NG.au.mine[d.item] = d.no; sound('win'); toast('Sold! The '+d.name+' No. '+d.no+' is yours.'); auLoad(); }); }
+// The Hall of Gold (src/statue6.js): pay a plinth's price and your statue rises on it
+var ST_KEY = ['left','mid','right'], ST_NAME = ['left plinth','center plinth','right plinth'];
+NG.st = { sel: -1, amt: 0, spots: [] };
+window.NG_STAT = function(){ var D = NG.st; return {sel: D.sel, amt: D.amt, spots: D.spots.map(function(q){ return {price: q.price, mine: q.mine}; })}; };
+function stTake(spots){ NG.st.spots = spots; var C = window.FELT_CASINO; if(C && C.statues6) C.statues6(spots.map(function(q){ return q.who; })); }
+function stLoad(){ return cCall('comp.statue', {}).then(function(r){ stTake(r.spots); if(NG3.d3==='statue') ngR(); }).catch(function(){}); }
+function stPut(i, v){ var D = NG.st, q = D.spots[i]; if(!q) return false; if(q.mine){ if(v > 0) toast('That statue is already you.'); return false; }
+  if(D.sel !== i){ if(v <= 0) return false; D.sel = i; D.amt = 0; } if(v > 0 && Math.min(D.amt + v, q.price) > ngBank()){ toast('Not enough chips for that.'); return false; } D.amt = Math.max(0, Math.min(q.price, D.amt + v)); if(!D.amt) D.sel = -1; setTimeout(ngR, 0); return true; }
+function stFill(i){ var D = NG.st, q = D.spots[i]; if(!q || q.mine) return; if(ngBank() < q.price){ toast('The '+ST_NAME[i]+' is '+fmt(q.price)+' chips.'); return; } D.sel = i; D.amt = q.price; sound('chip'); ngR(); }
+function st3Open(){
+  var C = window.FELT_CASINO; NG3.d3 = null; NG3.resolving = false; if(!C || !C.cpFocus || !C.cpChips || !C.chips || !C.cpFocus('statue', true)) return false; NG.st.amt = 0; NG.st.sel = -1;
+  if(!C.cpChips('statue', {onBet: function(k, v){ return stPut(ST_KEY.indexOf(k), v); }, onAct: stBuy, sound: sound})){ C.cpFocus('statue', false); return false; }
+  NG3.d3 = 'statue'; stLoad(); return true;
+}
+function stReady(){ var D = NG.st, q = D.spots[D.sel]; return !!q && D.amt >= q.price; }
+function stBuy(){ var D = NG.st, i = D.sel; if(NG.busy || !stReady()) return; NG.busy = true; ngR();
+  cCall('comp.statue', {i: i, most: D.amt}).then(function(r){ NG.busy = false; D.amt = 0; D.sel = -1; D.spots = r.spots; ngSetBank(r.bank); sound('win'); toast('Your statue is up. Everyone who walks in will see it.'); ngR(); }).catch(function(e){ D.amt = 0; D.sel = -1; ngFail(e); stLoad(); }); }
+function st3Sync(){ var C = window.FELT_CASINO, D = NG.st, b = {}; if(NG3.d3!=='statue' || C.chips.busy) return; if(D.sel >= 0) b[ST_KEY[D.sel]] = D.amt; C.chips.bets(b); C.chips.stacks(ngBank() - D.amt); C.chips.acts(stReady() && !NG.busy ? [{key:'raise', label:'RAISE IT', sub:ST_NAME[D.sel], gold:true}] : []); }
+function stHTML(){ var D = NG.st, i = D.sel, q = D.spots[i], h = '<p class="ngline">'+(q ? (stReady() ? 'The '+ST_NAME[i]+' is paid for. Press <b>RAISE IT</b>.' : 'The '+ST_NAME[i]+': <b>'+fmt(D.amt)+'</b> of '+fmt(q.price)+' chips down.') : 'Drop chips on a plate until the plinth\u2019s price is covered.')+'</p>';
+  if(!cpSlim()){ h += '<div class="cbtns">'; D.spots.forEach(function(p, k){ if(!p.mine) h += '<button class="btn'+(i===k?' gold':'')+'" data-ng="stfill" data-k="'+k+'">'+['Left','Center','Right'][k]+' \u00b7 '+fmt(p.price)+'</button>'; }); h += '</div>'; if(stReady()) h += '<div class="cbtns"><button class="btn gold" data-ng="stbuy"'+(NG.busy?' disabled':'')+'>Raise my statue</button></div>'; }
+  return h+'<p class="fine">Your statue is your character as you look right now, in gold, with your name on it. It stays until someone pays more for that plinth, and you do not get chips back when that happens. A taken plinth costs a quarter more than its owner paid, and the price slides back down over a week.</p>'; }
+(function first(n){ setTimeout(function(){ var C = window.FELT_CASINO; if(C && C.statues6 && typeof CP!=='undefined' && CP.me) return stLoad(); if(n < 300) first(n+1); }, 2000); })(0);   // the statues already standing
+if(window.FELT_NET) window.FELT_NET.on('felt.statue', function(d){ if(!d || !d.spots) return; var C = window.FELT_CASINO; if(C && C.statues6) C.statues6(d.spots, true); var me = CP.me && CP.me.player && CP.me.player.name; if(d.name!==me) toast(d.over && d.over===me ? d.name+' took your plinth in the Hall of Gold.' : d.name+' just raised a gold statue in the Hall of Gold.'); if(NG3.d3==='statue') stLoad(); });
 // The Card Room (src/card6.js): pay for a metal card with real chips on its plate
 var CD_CARDS = [['silver','Silver Card',75000],['gold','Gold Card',2500000],['black','Black Card',100000000]];
 NG.cd = { sel: -1, amt: 0 };
@@ -708,7 +731,7 @@ document.addEventListener('click', function(e){
   else if(c==='plrows' || c==='plrisk'){ var PO = c==='plrows' ? GM.PLINKO.ROWS : GM.PLINKO.RISK, pk = c==='plrows' ? 'rows' : 'risk'; if(!NG.pl.balls.length){ NG.pl[pk] = PO[(PO.indexOf(NG.pl[pk])+1) % PO.length]; sound('chip'); ngR(); } }
   else if(c==='sixspin') sixSpin(); else if(c==='sixclear'){ NG.six.bets = {}; ngR(); }
   else if(c==='sixgrand'){ CP.modal = null; cRenderModal(); if(typeof czPick==='function' && typeof CZ!=='undefined'){ CZ.sheet='wheel'; CP.spin=null; czRender(); } else { CP.modal='wheel'; CP.spin=null; cRenderModal(); } }
-  else if(c==='rnfire') rnFire(); else if(c==='pudrop') puDrop(); else if(c==='cwgrab') cwGrab(); else if(c==='bgbuy') bgBuy(+a('data-k'), 100); else if(c==='cdbuy') cdBuy(); else if(c==='aubid') auBid(); else if(c==='aufill') auFill(); else if(c==='auwear') auWear(a('data-k')); else if(c==='cdfill') cdFill(+a('data-k'));
+  else if(c==='rnfire') rnFire(); else if(c==='pudrop') puDrop(); else if(c==='cwgrab') cwGrab(); else if(c==='bgbuy') bgBuy(+a('data-k'), 100); else if(c==='cdbuy') cdBuy(); else if(c==='stbuy') stBuy(); else if(c==='stfill') stFill(+a('data-k')); else if(c==='aubid') auBid(); else if(c==='aufill') auFill(); else if(c==='auwear') auWear(a('data-k')); else if(c==='cdfill') cdFill(+a('data-k'));
   else if(c==='scbuy') scBuy(); else if(c==='screveal'){ document.querySelectorAll('.scfoil').forEach(function(cv){ cv.style.transition='opacity .4s'; cv.style.opacity='0'; }); setTimeout(scDone, 420); }
   else if(c==='vsspin') vsSpin(); else if(c==='vspay'){ NG.vs.pays = !NG.vs.pays; ngR(); }
   else if(c==='crbet') crBet(); else if(c==='crout') crOut();
@@ -772,7 +795,7 @@ function ng3MSync(g, c){
   c.bets(on); c.stacks(ngBank() - v);
 }
 function ng3Open(g, ud){
-  if(g==='race') return rc3Open(); if(g==='rain') return rn3Open(); if(g==='card') return cd3Open(); if(g==='auction') return au3Open(); if(g==='bingo') return bg3Open(); if(g==='bank') return bk3Open(); if(g==='stocks') return ex3Open(); if(g==='sports') return sp3Open();
+  if(g==='race') return rc3Open(); if(g==='rain') return rn3Open(); if(g==='card') return cd3Open(); if(g==='statue') return st3Open(); if(g==='auction') return au3Open(); if(g==='bingo') return bg3Open(); if(g==='bank') return bk3Open(); if(g==='stocks') return ex3Open(); if(g==='sports') return sp3Open();
   var C = window.FELT_CASINO; NG3.d3 = null; NG3.paid = null; NG3.resolving = false;
   var free = g==='stacker' || g==='toss';
   if(!(NG3_ON[g] || NG3M[g] || free) || !C || !C.cpFocus || !C.cpChips || !C.chips) return false;
@@ -815,7 +838,7 @@ function ng3Table(g, C){
 function ng3Tap(sel, test){ var b = document.querySelector('#cmodal '+sel+':not([disabled])'); if(!b) return false; if(!test) b.click(); return true; }
 function ng3Sync(g){
   var C0 = window.FELT_CASINO; if(NG3.d3!==g || !C0 || !C0.chips || !C0.chips.on) return;
-  if(g==='race'){ rc3Sync(); return; } if(g==='rain'){ rn3Sync(); return; } if(g==='card'){ cd3Sync(); return; } if(g==='auction'){ au3Sync(); return; } if(g==='bingo'){ bg3Sync(); return; } if(g==='bank'){ bk3Sync(); return; } if(g==='stocks'){ ex3Sync(); return; } if(g==='sports'){ sp3Sync(); return; }
+  if(g==='race'){ rc3Sync(); return; } if(g==='rain'){ rn3Sync(); return; } if(g==='card'){ cd3Sync(); return; } if(g==='statue'){ st3Sync(); return; } if(g==='auction'){ au3Sync(); return; } if(g==='bingo'){ bg3Sync(); return; } if(g==='bank'){ bk3Sync(); return; } if(g==='stocks'){ ex3Sync(); return; } if(g==='sports'){ sp3Sync(); return; }
   if(g==='baccarat') ng3Cards(C0); else if(g==='hilo' || g==='vpoker') ng3Table(g, C0);
   ng3SyncChips(g);
   if(C0.chips.acts) C0.chips.acts(NG3.resolving || C0.chips.busy ? [] : tbPlatesFor());

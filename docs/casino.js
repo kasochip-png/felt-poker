@@ -5515,7 +5515,7 @@ function bacCell(key, py0, py1, hw, cx) { cx = cx || 0; const cz = -0.9 + (py0 +
 // Sic Bo cloth: 1024 x 512 over a 3.3 x 1.5 m plane centred at z 0.1; the top of the canvas is the dealer's side.
 function sbCell(key, px, py, w, h) { const X = v => (v / 1024 - 0.5) * 3.3, Z = v => 0.1 + (v / 512 - 0.5) * 1.5; return { key, x0: X(px), x1: X(px + w), z0: Z(py), z1: Z(py + h), cx: X(px + w / 2), cz: Z(py + h / 2) }; }
 function cpDef(game) {
-  if (game === 'rain') return rainDef6(); if (game === 'card') return cardDef6(); if (game === 'auction') return aucDef6(); if (game === 'bingo') return bgDef6(); if (game === 'race') return raceDef6(); if (game === 'bank') return bankDef6(); if (game === 'stocks') return exDef6(); if (game === 'sports') return spDef6();
+  if (game === 'rain') return rainDef6(); if (game === 'card') return cardDef6(); if (game === 'statue') return statDef6(); if (game === 'auction') return aucDef6(); if (game === 'bingo') return bgDef6(); if (game === 'race') return raceDef6(); if (game === 'bank') return bankDef6(); if (game === 'stocks') return exDef6(); if (game === 'sports') return spDef6();
   if (game === 'stacker' || game === 'toss') return { cells: [], y: 0.94, cap: 1, dealer: [0, 1, 0], cam: DEF6[game], acts: () => game === 'toss' ? { x: 1.45, z: 0.95, y: 0.96, w: 0.9 } : { x: 0, z: 1.35, y: 0.75, w: 1.3 }, home: { y: 1, at: () => ({ x: 0, z: 0 }) } };
   if (CP_SPOTS[game]) return {
     cells: CP_SPOTS[game].map(([key, px, r, s]) => { const cx = px * CP_PX, cz = r * CP_PX, h = Math.max(0.1, s * CP_PX * 1.15); return { key, x0: cx - h, x1: cx + h, z0: cz - h, z1: cz + h, cx, cz }; }),   // UTH's Ante sits left of the Blind as you face the dealer
@@ -5578,7 +5578,7 @@ let cpFocusOn = null, cpObj = null;
 function cpDress(show) { if (!cpObj) return; cpObj.traverse(q => { if (q.userData.propCards) q.visible = show; }); tableChips(cpObj, show); needs = true; }
 function cpFocus(game, on, ud) {   // ud: the exact machine that was clicked, when there are several of a kind
   if (!cam) return false;
-  if (!on) { if (typeof SIX3 !== 'undefined' && SIX3) SIX3.hold = false; if (cpFocusOn) { raceClose6(); bankClose6(); exClose6(); spClose6(); cardClose6(); aucClose6(); bgClose6(); RAIN6.on = false; RAIN6.look = 0; RAIN6.up = false; cpCards3D(null); cpDress(true); cpFocusOn = null; cpObj = null; tbClose(); focusTags(false); focusView(null); goHome(); } return true; }
+  if (!on) { if (typeof SIX3 !== 'undefined' && SIX3) SIX3.hold = false; if (cpFocusOn) { raceClose6(); bankClose6(); exClose6(); spClose6(); cardClose6(); statClose6(); aucClose6(); bgClose6(); RAIN6.on = false; RAIN6.look = 0; RAIN6.up = false; cpCards3D(null); cpDress(true); cpFocusOn = null; cpObj = null; tbClose(); focusTags(false); focusView(null); goHome(); } return true; }
   const o = (ud && picks.find(q => q.userData === ud && q.userData.P)) || cpTable(game), D = cpDef(game); if (!o || !D) return false;
   if (cpObj) cpDress(true); cpObj = o; cpDress(false); const p = cpWorld(o, ...D.cam[0]), l = cpWorld(o, ...D.cam[1]);
   cpFocusOn = game; focusTags(true); if (roam) endRoam(); treeFocus(false); camHeld = true;
@@ -5589,7 +5589,7 @@ function cpFocus(game, on, ud) {   // ud: the exact machine that was clicked, wh
 function cpChips3D(game, cb) {
   const o = cpObj && cpObj.userData.game === game ? cpObj : cpTable(game), D = cpDef(game); if (!o || !D) return false;
   if (!tbOpen(game, cb, { obj: o, y: D.y, cap: D.cap, dealer: new THREE.Vector3(...D.dealer), cells: D.cells, home: D.home, acts: D.acts, screen: D.screen })) return false;
-  RAIN6.on = game === 'rain'; if (game === 'bingo') bgOpen6(o.userData.P, TB.g); if (game === 'auction') aucOpen6(o.userData.P, TB.g); if (game === 'card') cardOpen6(o.userData.P, TB.g); if (game === 'race') raceOpen6(o.userData.P, TB.g); if (game === 'bank') bankOpen6(o.userData.P, TB.g); if (game === 'stocks') exOpen6(o.userData.P, TB.g); if (game === 'sports') spOpen6(o.userData.P, TB.g);
+  RAIN6.on = game === 'rain'; if (game === 'bingo') bgOpen6(o.userData.P, TB.g); if (game === 'auction') aucOpen6(o.userData.P, TB.g); if (game === 'card') cardOpen6(o.userData.P, TB.g); if (game === 'statue') statOpen6(o.userData.P, TB.g); if (game === 'race') raceOpen6(o.userData.P, TB.g); if (game === 'bank') bankOpen6(o.userData.P, TB.g); if (game === 'stocks') exOpen6(o.userData.P, TB.g); if (game === 'sports') spOpen6(o.userData.P, TB.g);
   if (D.tray) { const t = cpTray(game, D); t.position.setFromMatrixPosition(o.userData.P); t.quaternion.setFromRotationMatrix(o.userData.P); TB.g.add(t); }
   return true;
 }
@@ -6433,7 +6433,7 @@ const G6_AT = () => [
   { game: 'plinko', x: -30, z: 125.4, ry: Math.PI / 2 },
   { game: 'keno', ...ringAt6(270, 29.4, 2) }, { game: 'stacker', ...ringAt6(210, 29.8, 2) }, { game: 'toss', ...ringAt6(330, 28.6, 2) },
   { game: 'hilo', ...ringAt6(120, 29.6, 2) }, { game: 'vpoker', ...ringAt6(60, 29.6, 2), n: 0 }, { game: 'vpoker', ...ringAt6(300, 30.2, 2), n: 1 }, { game: 'scratch', ...ringAt6(240, 30.4, 2) },
-  { game: 'race', x: 45.6, z: 14.6, ry: -Math.PI / 2 }, { game: 'rain', x: -16.5, z: 90 }, { game: 'bingo', x: 43.5, z: -35.1, ry: -Math.PI / 2 }, { game: 'claw', x: 16.5, z: 104, ry: Math.PI }, { game: 'pusher', x: -38, z: 74, ry: Math.PI / 2 }, { game: 'auction', x: 42, z: 73, ry: -Math.PI / 2 }, { game: 'card', x: 33, z: 119, ry: -Math.PI / 2 },
+  { game: 'race', x: 45.6, z: 14.6, ry: -Math.PI / 2 }, { game: 'rain', x: -16.5, z: 90 }, { game: 'bingo', x: 43.5, z: -35.1, ry: -Math.PI / 2 }, { game: 'claw', x: 16.5, z: 104, ry: Math.PI }, { game: 'pusher', x: -38, z: 74, ry: Math.PI / 2 }, { game: 'auction', x: 42, z: 73, ry: -Math.PI / 2 }, { game: 'card', x: 33, z: 119, ry: -Math.PI / 2 }, { game: 'statue', x: 33, z: 146.5, ry: -Math.PI / 2 },
   { game: 'hilo', x: 28.2, z: 21 }, { game: 'vpoker', x: 34.4, z: 21, n: 2 } ];
 const P6 = (g, geo, mat, x, y, z, o) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (o) { if (o.rx) m.rotation.x = o.rx; if (o.ry) m.rotation.y = o.ry; if (o.rz) m.rotation.z = o.rz; if (o.dyn) m.userData.dyn = true; } g.add(m); return m; };
 const rbox6 = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 3, r || 0.04);
@@ -6620,7 +6620,7 @@ function lane6(L) {
   g.userData.seats = []; for (const z of [-3.7, -1.6, 0.4]) { const w = new THREE.Vector3(0, 0, z).applyMatrix4(g.userData.P); solids.push({ x: w.x, z: w.z, r: 2.0, lvl: L.lvl }); } return g;
 }
 
-const PIECE6 = { plinko: plinko6, keno: keno6, hilo: cardTable6, vpoker: cardTable6, scratch: scratch6, race: raceDesk6, rain: cannon6, card: cardCase6, auction: auction6, pusher: pusher6, claw: claw6, bingo: bingo6, stacker: tower6, toss: lane6 };
+const PIECE6 = { plinko: plinko6, keno: keno6, hilo: cardTable6, vpoker: cardTable6, scratch: scratch6, race: raceDesk6, rain: cannon6, card: cardCase6, statue: statues6, auction: auction6, pusher: pusher6, claw: claw6, bingo: bingo6, stacker: tower6, toss: lane6 };
 // how each piece is played: the camera, and where the chips go
 const tray6 = (cam6, D) => ({ ...D, y: 1.302, screen: null, cam: cam6 });
 const DEF6 = { claw: [[0, 3.55, 3.75], [0, 1.95, -0.7]], pusher: [[0, 3.6, 3.35], [0, 1.5, -0.42]], pulltab: [[0, 2.95, 3.35], [0, 1.72, 0.3]], plinko: [[0, 3.6, 6.5], [0, 3.35, -2]], keno: [[0, 3.95, 3.7], [0, 2.0, -0.5]], scratch: [[0, 3.05, 2.55], [0, 1.42, 0.1]], stacker: [[0, 3.1, 5.2], [0, 2.1, -0.9]], toss: [[0, 4.0, 3.9], [0, 0.8, -1.3]] };
@@ -7248,6 +7248,55 @@ let cardBadgeT = [];
 function addCardBadge6(tag, n) {
   const k = (n | 0) - 1; if (!tag || !(k >= 0 && k < 3)) return; const t = cardBadgeT[k] || (cardBadgeT[k] = canvasTex(160, 104, (c, W, H) => { const [a, b, d, ink] = CARD6_COL[k], g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, a); g.addColorStop(0.5, b); g.addColorStop(1, d); c.clearRect(0, 0, W, H); c.fillStyle = g; c.beginPath(); c.roundRect(5, 5, W - 10, H - 10, 16); c.fill(); c.strokeStyle = k === 2 ? '#f0c35a' : '#fff'; c.lineWidth = 6; c.stroke(); c.fillStyle = ink; c.font = '700 58px Cinzel, Georgia'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('F', W / 2, H / 2 + 3); }));
   const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false, toneMapped: false, transparent: true })), sx = tag.scale.x || 1, sy = tag.scale.y || 1; sp.scale.set(0.62 / sx, 0.4 / sy, 1); sp.position.set((sx / 2 + 0.36) / sx, 0, 0); sp.renderOrder = 6; sp.userData.keepMap = true; tag.add(sp); return sp;
+}
+/* ---------------- The Hall of Gold (Dec 23): your own gold statue ----------------
+   Three plinths by the entrance. Drop chips on a plinth's plate until its price is covered, press RAISE IT, and a solid gold statue of
+   your character rises there with your name cut into the marble, for everyone who walks in to see. Someone else can take a plinth by
+   paying a quarter more than its owner did; that price drifts back down over a week. Chips are gone for good. Server: comp.statue. */
+const STAT6 = { on: false, s: [], tray: null, sig: '', data: null, pos: null };
+const STAT6_KEY = ['left', 'mid', 'right'], STAT6_X = [-2.35, 0, 2.35], STAT6_S = [1.05, 1.45, 1.05], STAT6_H = [1.15, 1.6, 1.15];
+function goldFig6(look, ghost) {   // a player's character with everything they wear, cast in gold
+  const a = avatar(look, { seed: 'statue' }), G = STAT6.mat || (STAT6.mat = { body: new THREE.MeshStandardMaterial({ color: 0xe2b752, metalness: 1, roughness: 0.27, emissive: 0x4a2f08, emissiveIntensity: 0.5 }), dark: new THREE.MeshStandardMaterial({ color: 0x6e4a12, metalness: 1, roughness: 0.4 }), ghost: new THREE.MeshStandardMaterial({ color: 0xffd98a, metalness: 0.4, roughness: 0.5, transparent: true, opacity: 0.34, depthWrite: false }) }), drop = [];
+  a.traverse(o => { if (o.isSprite || o.isLight || o.isPoints || (o.isMesh && [].concat(o.material)[0].transparent && [].concat(o.material)[0].opacity < 0.5)) { drop.push(o); return; } if (o.isMesh) { o.material = ghost ? G.ghost : o.name === 'pup' ? G.dark : G.body; o.castShadow = !ghost; } });
+  for (const o of drop) o.parent && o.parent.remove(o); a.userData.dyn = true; return a;
+}
+function statPlaque6(c, name, sub) {
+  const x = c.getContext('2d'), W = c.width, H = c.height, g = x.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#fff0b8'); g.addColorStop(0.5, '#d9a63f'); g.addColorStop(1, '#a87522'); x.fillStyle = g; x.fillRect(0, 0, W, H); x.strokeStyle = '#4b3008'; x.lineWidth = 6; x.strokeRect(12, 12, W - 24, H - 24);
+  x.fillStyle = '#2d1c04'; x.textAlign = 'center'; x.textBaseline = 'middle'; let f = 62; x.font = '700 ' + f + 'px Cinzel, Georgia'; while (x.measureText(name).width > W - 60 && f > 20) { f -= 3; x.font = '700 ' + f + 'px Cinzel, Georgia'; } x.fillText(name, W / 2, 68); x.font = '700 28px Inter, Arial'; x.fillText(sub, W / 2, 126, W - 60);
+}
+function statues6(L) {
+  const g = ngGroup(L), { gold, light, ivory } = mats6(), dark = nero6(), S = STAT6;
+  P6(g, rbox6(7.6, 0.16, 3.7, 0.06), dark, 0, 0.08, -0.75); P6(g, new THREE.BoxGeometry(7.64, 0.03, 3.74), gold, 0, 0.05, -0.75);
+  // two tall columns, a gold beam and the name over the top
+  for (const s of [-1, 1]) { P6(g, new THREE.CylinderGeometry(0.2, 0.24, 5.4, 28), ivory, s * 3.6, 2.85, -2.25); P6(g, new THREE.CylinderGeometry(0.32, 0.22, 0.24, 28), gold, s * 3.6, 5.62, -2.25); P6(g, new THREE.CylinderGeometry(0.26, 0.34, 0.22, 28), gold, s * 3.6, 0.27, -2.25); }
+  P6(g, rbox6(7.9, 0.36, 0.6, 0.06), ivory, 0, 5.9, -2.25); for (const y of [5.7, 6.1]) P6(g, new THREE.BoxGeometry(7.94, 0.05, 0.64), gold, 0, y, -2.25); title6(g, 'HALL OF GOLD', 4.4, 0, 6.5, -2.15);
+  P6(g, rbox6(6.9, 5.3, 0.14, 0.03), new THREE.MeshStandardMaterial({ color: 0x0c2b22, roughness: 0.8, emissive: 0x06170f }), 0, 2.85, -2.42); for (const [w, h, x, y] of [[6.6, 0.05, 0, 0.55], [6.6, 0.05, 0, 5.2], [0.05, 4.65, -3.28, 2.87], [0.05, 4.65, 3.28, 2.87], [0.05, 4.65, -1.17, 2.87], [0.05, 4.65, 1.17, 2.87]]) P6(g, new THREE.BoxGeometry(w, h, 0.05), gold, x, y, -2.34);
+  S.s = [0, 1, 2].map(i => {
+    const x = STAT6_X[i], h = STAT6_H[i], r = 0.62 + 0.22 * (i === 1), z = -1.55; P6(g, new THREE.CylinderGeometry(r, r + 0.06, h, 48), ivory, x, h / 2 + 0.16, z); P6(g, new THREE.CylinderGeometry(r + 0.12, r + 0.04, 0.12, 48), dark, x, h + 0.2, z); P6(g, new THREE.CylinderGeometry(r + 0.14, r + 0.2, 0.18, 48), dark, x, 0.25, z);
+    for (const y of [0.36, h + 0.12]) P6(g, new THREE.TorusGeometry(r + 0.05, 0.028, 8, 56), gold, x, y, z, { rx: Math.PI / 2 }); P6(g, new THREE.TorusGeometry(r + 0.02, 0.016, 8, 56), light, x, h + 0.275, z, { rx: Math.PI / 2 });
+    const c = document.createElement('canvas'); c.width = 512; c.height = 170; statPlaque6(c, 'YOUR NAME HERE', 'EMPTY PLINTH'); const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; const w = 1.02 + 0.2 * (i === 1);
+    P6(g, rbox6(w + 0.06, w * 0.332 + 0.06, 0.1, 0.02), gold, x, h * 0.74 + 0.16, z + r + 0.03); const pl = P6(g, new THREE.PlaneGeometry(w, w * 0.332), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }), x, h * 0.74 + 0.16, z + r + 0.09, { dyn: true });
+    const cone = P6(g, new THREE.ConeGeometry(r + 0.35, 4.2, 32, 1, true), new THREE.MeshBasicMaterial({ color: 0xffe9b0, transparent: true, opacity: 0.05, depthWrite: false, side: THREE.DoubleSide, toneMapped: false }), x, h + 2.35, z); cone.renderOrder = 3;
+    const t = new THREE.Group(); t.position.set(x, h + 0.26, z); t.scale.setScalar(STAT6_S[i]); t.userData.dyn = true; g.add(t); return { t, c, tex, pl, i, y: h + 0.26, key: null, t0: 0 };
+  });
+  S.g = g; S.pos = null; statShow6(S.data);
+  anim.push(t => { if (cam.position.distanceTo(S.pos || (S.pos = g.getWorldPosition(new THREE.Vector3()))) > 50) return; for (const q of S.s) { const u = q.t0 ? Math.min(1, (performance.now() - q.t0) / 2200) : 1, e = 1 - Math.pow(1 - u, 3); q.t.rotation.y = Math.sin(t / 2600 + q.i * 2) * 0.5 + (1 - e) * 12; q.t.position.y = q.y - (1 - e) * 1.6; if (u >= 1) q.t0 = 0; } needs = true; if (S.on) statSync6(); });
+  return g;
+}
+function statShow6(d, fresh) {   // d: [{ name, look, paid }, null, ...]
+  const S = STAT6; if (d) S.data = d; if (!S.s.length) return; const mine = (me && me.userData.look) || null;
+  S.s.forEach((q, i) => { const o = (S.data || [])[i], key = o ? o.name + '|' + o.paid : 'empty' + JSON.stringify(mine || 0); if (q.key === key) return; const was = q.key; q.key = key; for (const x of [...q.t.children]) q.t.remove(x);
+    q.t.add(goldFig6(o ? o.look : mine, !o)); statPlaque6(q.c, o ? o.name : 'YOUR NAME HERE', o ? 'RAISED FOR ' + o.paid.toLocaleString('en-US') + ' CHIPS' : 'EMPTY PLINTH'); q.tex.needsUpdate = true; if (o && was && fresh) { q.t0 = performance.now(); const p = new THREE.Vector3(); q.t.getWorldPosition(p); p.y += 1; burst(p, 80, ['#ffd257', '#fff3c4', '#e0a83a'], 4.5, 2200, 3, 0.07); } });
+  needs = true;
+}
+function statDef6() { return { cells: [0, 1, 2].map(k => { const cx = (k - 1) * 1.0; return { key: STAT6_KEY[k], x0: cx - 0.44, x1: cx + 0.44, z0: 0.42, z1: 0.94, cx, cz: 0.81 }; }), y: 1.302, cap: 5, dealer: [0, 1.36, -0.5], cam: [[0, 4.1, 6.2], [0, 2.35, -1.2]], acts: cpLedge(1.36, 1.3), home: { y: 1.302, at: (i, n) => ({ x: (i - (n - 1) / 2) * 0.3, z: 1.17 }) } }; }
+function statOpen6(P, tb) { STAT6.tray = desk6(P, tb, 3.2); STAT6.on = true; STAT6.sig = ''; statShow6(); }
+function statClose6() { STAT6.on = false; STAT6.tray = null; }
+function statSync6() {
+  const N = window.NG_STAT && window.NG_STAT(), T = STAT6.tray; if (!N || !T) return; const sig = JSON.stringify(N); if (sig === STAT6.sig) return; STAT6.sig = sig;
+  const c = T.c.getContext('2d'), W = T.c.width, H = T.c.height, u = 420; c.fillStyle = '#10382b'; c.fillRect(0, 0, W, H); c.strokeStyle = '#e9bd55'; c.lineWidth = 5; c.strokeRect(6, 6, W - 12, H - 12); c.textAlign = 'center'; c.textBaseline = 'middle';
+  for (let k = 0; k < 3; k++) { const x = W / 2 + (k - 1) * u, q = N.spots[k] || {}, sel = N.sel === k; c.fillStyle = sel ? 'rgba(255,215,110,.22)' : 'rgba(0,0,0,.3)'; c.fillRect(x - 184, 50, 368, 220); c.lineWidth = sel ? 8 : 4; c.strokeStyle = '#e9bd55'; c.strokeRect(x - 184, 50, 368, 220); c.fillStyle = '#ffe7b0'; c.font = '700 34px Cinzel, Georgia'; c.fillText(['LEFT', 'CENTER', 'RIGHT'][k], x, 80); c.fillStyle = q.mine ? '#5ff0a6' : '#fff'; c.font = '900 38px Inter, Arial'; c.fillText(q.mine ? 'YOURS' : q.price ? q.price.toLocaleString('en-US') : '', x, 126, 350); }
+  T.tex.needsUpdate = true; needs = true;
 }
 /* ---------------- The Auction House (Dec 23) ----------------
    A small theatre: one treasure turns on the stage, the auctioneer stands at the podium with a gavel, and you bid by dropping chips
@@ -8197,7 +8246,7 @@ const NG5 = [
 ];
 const NG5_SIGNS = [['HORSE RACES  ·  TURF CLUB  \u25B6', 12, 24.2, '#3ddc84', 1, 'old']];   // [text, x, z, color, one-sided]
 STAND.ng = [0, 2.1];
-const NG_TITLE = { baccarat: 'BACCARAT', sicbo: 'SIC BO', plinko: 'PLINKO', crash: 'BLAST OFF', hilo: 'HI-LO', keno: 'KENO', scratch: 'SCRATCH-OFFS', vpoker: 'DRAW POKER', six: 'MONEY WHEEL', vslot: 'VIDEO SLOTS', rain: 'MAKE IT RAIN', card: 'THE CARD ROOM', auction: 'AUCTION HOUSE', pusher: 'COIN FALLS', claw: 'THE CLAW', bingo: 'BINGO HALL', race: 'HORSE RACING', stacker: 'CHIP TOWER', toss: 'CHIP SHUFFLE' };
+const NG_TITLE = { baccarat: 'BACCARAT', sicbo: 'SIC BO', plinko: 'PLINKO', crash: 'BLAST OFF', hilo: 'HI-LO', keno: 'KENO', scratch: 'SCRATCH-OFFS', vpoker: 'DRAW POKER', six: 'MONEY WHEEL', vslot: 'VIDEO SLOTS', rain: 'MAKE IT RAIN', statue: 'HALL OF GOLD', card: 'THE CARD ROOM', auction: 'AUCTION HOUSE', pusher: 'COIN FALLS', claw: 'THE CLAW', bingo: 'BINGO HALL', race: 'HORSE RACING', stacker: 'CHIP TOWER', toss: 'CHIP SHUFFLE' };
 const NG_COL = { plinko: '#ff6b9d', crash: '#ffb02e', hilo: '#3ddc84', keno: '#5fb0ff', scratch: '#c38cff', vpoker: '#ffe46b', stacker: '#5fe6d6', toss: '#ff9f3d' };
 function ngGroup(L) {
   const g = tableGroup(L.x, L.z, { kind: 'ng', game: L.game, label: NG_TITLE[L.game], y: L.y || 0, lvl: L.lvl || 0 });
@@ -11362,6 +11411,7 @@ window.FELT_CASINO = { throwAt: throw6, throwNow: th6Throw, pieceSpot: (i, u) =>
   clawGo6: (win, cb, snd) => clawGo6(win, cb, snd), clawNudge6: (x, z) => clawNudge6(x, z), get claw6() { return { kind: CW6.pick ? CW6.pick.k : 0, busy: !!CW6.run }; },
   puDrop6: (n, bar, cb, snd) => puDrop6(n, bar, cb, snd),
   aucSet6: a => aucSet6(a),
+  statues6: (d, fresh) => statShow6(d, fresh),
   cardBuy6: (k, name) => { CARD6.buy = { k, name, t0: performance.now() }; needs = true; },
   rain6: d => rainGo6(d), rainTop6: l => rainTop6(l),
   mapShot: l => mapShot6(l), mapPins: () => mapPins6(), mapGo: i => mapGo6(i), mapSpot: (l, x, z) => mapSpot6(l, x, z), MAP6,

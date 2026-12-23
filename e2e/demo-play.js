@@ -81,6 +81,9 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + 
       await ev(() => FELT_CASINO.chips.place('pos', -1000)); ok(await until(n => MK.st.me.hold.ORBT && MK.st.me.hold.ORBT.n < n, 6000, n1), 'exchange: dragging a chip off sold some'); await sleep(2500); await same('exchange');
       await ev(() => FELT_CASINO.chips.press && FELT_CASINO.chips.press('mk:sell')); ok(await until(() => !MK.st.me.hold.ORBT, 6000), 'exchange: Sell all'); await sleep(1500); await same('exchange');
     },
+    async statue() {   // pay for the left plinth and watch your statue rise
+      await open('ng', 'statue'); ok(await until(() => FELT_CASINO.chips.on && NG.st.spots.length === 3, 9000), 'statue: at the desk'); await sleep(1800); await shot('statue-0'); const b0 = await bank(); ok(await ev(() => FELT_CASINO.chips.place('left', 100000)), 'statue: chips on the plate'); await sleep(1300); await shot('statue-1'); ok(await ev(() => FELT_CASINO.chips.press('raise')), 'statue: RAISE IT'); await sleep(1200); await shot('statue-2'); ok(b0 - await bank() === 100000, 'statue: 100,000 spent'); await sleep(2800); await shot('statue-3'); ok(await ev(() => NG.st.spots[0].mine && NG.st.spots[0].price === 125000), 'statue: it is yours, the next price is 125,000'); await same('statue');
+    },
     async card() {   // pay for the Silver Card with chips on its plate
       await open('ng', 'card'); ok(await until(() => FELT_CASINO.chips.on, 9000), 'card: at the case'); await sleep(1800); await shot('card-0'); const b0 = await bank(); ok(await ev(() => FELT_CASINO.chips.place('silver', 75000)), 'card: chips on the plate'); await sleep(1300); await shot('card-1'); ok(await ev(() => FELT_CASINO.chips.press('buy')), 'card: BUY'); await sleep(3200); await shot('card-2'); ok(b0 - await bank() === 75000, 'card: 75,000 spent'); await sleep(2500); await shot('card-3'); await same('card');
     },

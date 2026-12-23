@@ -1045,6 +1045,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   const bugBusy = new Map();
   const MAIL = require("server/mail.js")({ store, isAdmin, ready, withP, io });
   const XMAS = require("server/xmas.js")({ io, store, isAdmin, ready });
+  const HALL = require("server/statues.js")({ io, store, lookOf: (pid, p) => looks.get(pid) || SHOP.cleanLook((p.stats || {}).look, (p.stats || {}).owned, pid) });
   const AUC = require("server/auction.js")({ io, store, onWin: (pid, id) => { const e = LOBBY.get(pid); if (e) e.tro = id; } });
   function attach(socket, getUid) {
     socket.setMaxListeners(40);   // each house game settles an open hand on disconnect, so a socket has many 'disconnect' listeners
@@ -1161,6 +1162,10 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const bank = await store.add(pid, -price); if (bank == null) return fail(cb, 'Not enough chips in your bank.');
       await store.stat(pid, { card: tier, spent: (st.spent || 0) + price }); const e = LOBBY.get(pid); if (e) e.card = tier;
       io.emit('felt.card', { name: p.name, card: tier }); cb && cb({ bank, card: tier });
+    }));
+    socket.on('comp.statue', wrapP(async (m, cb) => {
+      if (m.i == null) return cb && cb({ spots: await HALL.state(socket.pid) });
+      const r = await HALL.raise(socket.pid, Math.floor(+m.i), +m.most || 0); if (typeof r === 'string') return fail(cb, r); cb && cb(r);
     }));
     socket.on('comp.rain', wrapP(async (m, cb) => {
       const now = Date.now(), left = Math.max(0, RAIN.until - now); if (!RAIN.top) RAIN.top = (store.kvGet && await store.kvGet('rain').catch(() => null)) || [];
@@ -7170,6 +7175,28 @@ module.exports = function xmas({ io, store, isAdmin, ready }) {
     });
   }
   return { attach, fly, get run() { return run; } };
+};
+
+},
+"server/statues.js": function(module, exports, require, __dirname){
+const OPEN = [100000, 1000000, 250000], WEEK = 7 * 864e5;
+
+module.exports = function statues({ io, store, lookOf }) {
+  let S = null, bootP = null, busy = Promise.resolve();
+  const boot = () => bootP || (bootP = (async () => { const o = store.kvGet ? await store.kvGet('statues').catch(() => null) : null; S = [0, 1, 2].map(i => (o && o[i] && o[i].pid && o[i].paid > 0 && o[i]) || null); })());
+  const price = i => { const s = S[i]; if (!s) return OPEN[i]; const top = s.paid * 1.25, left = Math.max(0, 1 - (Date.now() - s.at) / WEEK); return Math.ceil((OPEN[i] + Math.max(0, top - OPEN[i]) * left) / 1000) * 1000; };
+  const pub = pid => S.map((s, i) => ({ price: price(i), mine: !!(s && s.pid === pid), who: s ? { name: s.name, look: s.look, paid: s.paid } : null }));
+  return {
+    state: async pid => { await boot(); return pub(pid); },
+    raise: (pid, i, most) => { const p = busy.then(async () => {
+      await boot(); if (!(i in OPEN)) return 'Pick a plinth.'; const s = S[i]; if (s && s.pid === pid) return 'That statue is already you.'; const cost = price(i);
+      if (!(most >= cost)) return 'That plinth is ' + cost.toLocaleString('en-US') + ' chips now.';
+      const who = await store.get(pid); if (!who) return 'signed_out'; const bank = await store.add(pid, -cost); if (bank == null) return 'Not enough chips in your bank.';
+      S[i] = { pid, name: who.name, look: lookOf(pid, who), paid: cost, at: Date.now() }; if (store.kvSet) await store.kvSet('statues', S).catch(e => console.error('statues', e.message));
+      await store.stat(pid, { spent: ((who.stats || {}).spent || 0) + cost }).catch(() => {});
+      io.emit('felt.statue', { spots: S.map(q => q && { name: q.name, look: q.look, paid: q.paid }), i, name: who.name, over: s ? s.name : null }); return { bank, cost, spots: pub(pid) };
+    }); busy = p.catch(e => console.error('statues', e && e.message)); return p; }
+  };
 };
 
 },

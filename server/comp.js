@@ -954,6 +954,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   const bugBusy = new Map();
   const MAIL = require('./mail.js')({ store, isAdmin, ready, withP, io });
   const XMAS = require('./xmas.js')({ io, store, isAdmin, ready });
+  const HALL = require('./statues.js')({ io, store, lookOf: (pid, p) => looks.get(pid) || SHOP.cleanLook((p.stats || {}).look, (p.stats || {}).owned, pid) });
   const AUC = require('./auction.js')({ io, store, onWin: (pid, id) => { const e = LOBBY.get(pid); if (e) e.tro = id; } });
   function attach(socket, getUid) {
     socket.setMaxListeners(40);   // each house game settles an open hand on disconnect, so a socket has many 'disconnect' listeners
@@ -1073,6 +1074,11 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const bank = await store.add(pid, -price); if (bank == null) return fail(cb, 'Not enough chips in your bank.');
       await store.stat(pid, { card: tier, spent: (st.spent || 0) + price }); const e = LOBBY.get(pid); if (e) e.card = tier;
       io.emit('felt.card', { name: p.name, card: tier }); cb && cb({ bank, card: tier });
+    }));
+    // The Hall of Gold (server/statues.js, src/statue6.js)
+    socket.on('comp.statue', wrapP(async (m, cb) => {
+      if (m.i == null) return cb && cb({ spots: await HALL.state(socket.pid) });
+      const r = await HALL.raise(socket.pid, Math.floor(+m.i), +m.most || 0); if (typeof r === 'string') return fail(cb, r); cb && cb(r);
     }));
     // Make It Rain: the money cannon on the floor (src/rain6.js). The chips are spent for good; everyone sees the rain and your name.
     socket.on('comp.rain', wrapP(async (m, cb) => {
