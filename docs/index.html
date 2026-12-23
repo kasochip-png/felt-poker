@@ -2342,11 +2342,12 @@ body:has(.czload:not(.gone)) #demoRules,body:has(.modal) #demoRules{display:none
 @keyframes turnph{0%,25%{transform:rotate(0)}60%,100%{transform:rotate(90deg)}}
 @media (max-height:500px) and (orientation:landscape) and (pointer:coarse){
   .modal:has(.cpdock) .box,.modal:is(.m-roulette,.m-craps,.m-slots):has(.rl3d) .box{width:min(300px,31vw)!important;max-width:min(300px,31vw)!important;padding:10px 12px;font-size:12px;max-height:calc(100vh - 16px);overflow:auto}
-  .modal.m-craps:has(.rl3d) .crtop{grid-template-columns:1fr}.modal.m-craps:has(.rl3d) .crtray{display:none}
   .vppay{grid-template-columns:1fr!important}
 }
 body:has(.modal :is(.cpdock,.rl3d)) .czstick{display:none!important}
 .cz .czstick{bottom:44px}
+/* craps: the dice roll on the 3D table, so the panel doesn't need its own flat pair */
+.modal.m-craps:has(.rl3d) .crtop{grid-template-columns:1fr!important}.modal.m-craps:has(.rl3d) .crtray{display:none}
 /* ---------- Chess Lounge + Give Me Money Please ---------- */
 #chUI{display:none}
 #chUI.on{display:block;position:fixed;inset:0;z-index:60;pointer-events:none;font-family:Inter,system-ui,sans-serif;color:#f3ead6}
@@ -4113,7 +4114,11 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
   function colRef(path){ return {path:path, doc:function(id){ return docRef(path+'/'+id); }, onSnapshot:function(next){ return listen(colSubs, path, next); }}; }
   var db = {doc:docRef, collection:colRef};
   // competitive mode (saved chips): direct server calls + bank updates
-  window.FELT_NET = { ping:function(){ return rtt; }, reconnectedAt:function(){ return reconnAt; }, call:call, emit:function(ev, d){ if(socket.connected) socket.volatile.emit(ev, d); }, on:function(ev, fn){ socket.on(ev, fn); }, onConnect:function(fn){ socket.on('connect', fn); } };
+  window.FELT_NET = { ping:function(){ return rtt; }, reconnectedAt:function(){ return reconnAt; }, call:call, emit:function(ev, d){ if(socket.connected) socket.volatile.emit(ev, d); }, on:function(ev, fn){
+    // the single-player demo stays calm: no news, reminders or announcements, and bonus notes don't pop up (the numbers still update)
+    if(window.FELT_DEMO){ if(/^(comp\.(friendsat|friends|challenge|mission|reset)|felt\.(notice|jackpot|mailpush|announce)|live\.(hot|record|milestone)|beg\.|kart\.record|xmas\.)/.test(ev)) return;
+      if(ev==='comp.bank' || ev==='comp.xp' || ev==='felt.lucky' || ev==='live.goal'){ var f0 = fn; fn = function(d){ d = Object.assign({}, d); delete d.note; delete d.change; delete d.up; delete d.hit; d.quiet = true; f0(d); }; } }
+    socket.on(ev, fn); }, onConnect:function(fn){ socket.on('connect', fn); } };
   var user = {
     id:function(){ return Promise.resolve(uid); },
     can:function(){ return Promise.resolve(true); },
@@ -8702,7 +8707,7 @@ function cGotMe(r){
   if(!r || !r.player) return;
   CP.me = r; CP.at = Date.now(); if(typeof CZ!=='undefined') CZ.gate = false;
   if(r.token) cSetTok(r.token); if(r.snap) cSetSnap(r.snap);
-  if(r.note) setTimeout(function(){ toast(r.note); clearTimeout(toastT); toastT = setTimeout(function(){ L.toast=null; paintToast(); }, 9000); }, 900);
+  if(r.note && !window.FELT_DEMO) setTimeout(function(){ toast(r.note); clearTimeout(toastT); toastT = setTimeout(function(){ L.toast=null; paintToast(); }, 9000); }, 900);
   try{ localStorage.setItem('felt.player', r.player.name); }catch(e){}
   try{ if(USER && USER.setName && USER.name()!==r.player.name){ USER.setName(r.player.name); if(MY_ID){ PROF[MY_ID]=null; wantProfiles([MY_ID]); } } }catch(e){}
   cRefresh();
@@ -9425,7 +9430,7 @@ function czMount(){
   var up0 = Date.now(); (function open(){ var l = $('czLoad'); if(!l) return; if(Date.now()-up0 > 6000 || (C.settled && Date.now()-up0 > 250)) l.classList.add('gone'); else setTimeout(open, 100); })();
   if(!CZ.intro){ CZ.intro = true; var seen = null; try{ seen = localStorage.getItem('felt.czTheme'); }catch(e){}
     if(czGrandDue()) setTimeout(czGrand, 600);
-    else if(!seen) setTimeout(function(){ if(czIsOn() && !CP.modal && CP.me){ CZ.sheet = null; CP.modal = 'whatsnew'; cRenderModal(); } }, 700);
+    else if(!seen && !window.FELT_DEMO) setTimeout(function(){ if(czIsOn() && !CP.modal && CP.me){ CZ.sheet = null; CP.modal = 'whatsnew'; cRenderModal(); } }, 700);
     else if(cRef() && !CP.me) setTimeout(function(){ if(czIsOn() && !CZ.sheet){ CZ.sheet='auth'; czSheet(); } }, 700); }
 }
 // ---------- other players: send where you are, draw where they are ----------
@@ -10695,7 +10700,7 @@ var GRAND = { ver:'5.0', title:'The Grand Update', date:'Monday, Dec 14',
     ['users','Tables come alive','Sit down and other players drift over and join you over the next few minutes. Darts and the bar are free.'],
     ['chip','A fresh start','Everyone starts again at 10,000 chips. The leaderboard in the lounge is wide open.']
   ] };
-function czGrandDue(){ if(/[?&]grand=1/.test(location.search)) return true; if(navigator.webdriver) return false; if(String(CZ_VER).split('.')[0] < '5' && Date.now() < Date.parse('2026-12-14T06:00:00Z')) return false; try{ return localStorage.getItem('felt.grand')!==GRAND.ver; }catch(e){ return false; } }
+function czGrandDue(){ if(window.FELT_DEMO) return false; if(/[?&]grand=1/.test(location.search)) return true; if(navigator.webdriver) return false; if(String(CZ_VER).split('.')[0] < '5' && Date.now() < Date.parse('2026-12-14T06:00:00Z')) return false; try{ return localStorage.getItem('felt.grand')!==GRAND.ver; }catch(e){ return false; } }
 function czGrand(){
   if($('czGrand')) return;
   // signed-out visitors see the new sign-in page first; the splash waits until they're in and any welcome modal is closed
@@ -10879,7 +10884,7 @@ function czFriendsHTML(err){
 }
 // community notice from the server: a slim strip under the top bar, dismissible per notice
 var CZN = null;
-function czNoticePaint(){ var el = $('czNotice'); if(!el) return; if(!CZN && CP.me && !czNoticePaint.ask){ czNoticePaint.ask = 1; cCall('felt.getnotice').then(function(n){ if(n && n.id){ CZN = n; czNoticePaint(); } }).catch(function(){}); } var seen = (CZN&&CZN.session?sessionStorage:localStorage).getItem('felt.notice')===(CZN&&CZN.id);
+function czNoticePaint(){ var el = $('czNotice'); if(!el || window.FELT_DEMO) return; if(!CZN && CP.me && !czNoticePaint.ask){ czNoticePaint.ask = 1; cCall('felt.getnotice').then(function(n){ if(n && n.id){ CZN = n; czNoticePaint(); } }).catch(function(){}); } var seen = (CZN&&CZN.session?sessionStorage:localStorage).getItem('felt.notice')===(CZN&&CZN.id);
   var show = CZN && CP.me && czIsOn() && !seen;
   if(CZN && CZN.big && navigator.webdriver && !/[?&]notice=1/.test(location.search)) return;   // automated tests skip the big card
   if(CZN && CZN.big){ el.style.display='none'; var bg = $('czBig');
@@ -12807,7 +12812,7 @@ function lvTime(ms){ var s = ms/1000, m = Math.floor(s/60); return (m ? m+':'+St
 function lvShown(){ var C = window.FELT_CASINO; return typeof czIsOn==='function' && czIsOn() && CP.me && !(C && C.pos && (C.pos.bd || C.pos.seated)) && !CP.modal; }
 function lvPaint(){
   var el = LV.el; if(!el){ el = LV.el = document.createElement('div'); el.className = 'lvgoal'; el.setAttribute('data-lv','open'); document.body.appendChild(el); }
-  var g = LV.state && LV.state.goal; if(!g || !lvShown()){ el.classList.remove('on'); return; }
+  var g = LV.state && LV.state.goal; if(!g || window.FELT_DEMO || !lvShown()){ el.classList.remove('on'); return; }
   var pct = Math.min(100, g.n / g.target * 100);
   var h = '<div><b>'+(g.done ? 'COMMUNITY GOAL REACHED' : 'COMMUNITY GOAL'+(g.stage>1?' '+g.stage:''))+'</b>'+lvN(g.n)+' / '+lvN(g.target)+' hands this week<div class="lvbar"><i style="width:'+pct.toFixed(1)+'%"></i></div></div>';
   if(el._h !== h){ el._h = h; el.innerHTML = h; }
@@ -12873,6 +12878,7 @@ function lvAct(kind){
 }
 function lvClose(){ LV.open = false; LV.prof = null; LV.pdata = null; var ov = document.getElementById('lvOv'); if(ov) ov.remove(); }
 function lvBig(kicker, title, sub){
+  if(window.FELT_DEMO) return;
   var d = document.createElement('div'); d.className = 'lvbig'; d.innerHTML = '<small>'+esc(kicker)+'</small><b>'+esc(title)+'</b>'+(sub?'<span>'+esc(sub)+'</span>':''); document.body.appendChild(d);
   setTimeout(function(){ d.remove(); }, 4300);
   try{ confetti(); sound('win'); }catch(e){}
@@ -12901,7 +12907,7 @@ setInterval(function(){
   if(CP.me && !LV.social && !LV.socReq){ LV.socReq = true; lvSocial(); }
   if(CP.me && Date.now() - LV.at > 120000 && typeof czIsOn==='function' && czIsOn()){ LV.at = Date.now(); lvLoad(); }
   var d = new Date(), holiday = (d.getMonth()===11) || (d.getMonth()===0 && d.getDate()<=2) || /[?&]fw=1/.test(location.search);
-  if(holiday && d.getMinutes()===0 && d.getSeconds()<5 && LV.fwHour!==d.getHours()){ LV.fwHour = d.getHours(); var C = window.FELT_CASINO; if(C && C.fireworks && czIsOn()){ C.fireworks(24); toast('It’s '+(d.getHours()%12||12)+' o’clock: fireworks over the Grand Wheel!'); } }
+  if(holiday && d.getMinutes()===0 && d.getSeconds()<5 && LV.fwHour!==d.getHours()){ LV.fwHour = d.getHours(); var C = window.FELT_CASINO; if(C && C.fireworks && czIsOn()){ C.fireworks(24); if(!window.FELT_DEMO) toast('It’s '+(d.getHours()%12||12)+' o’clock: fireworks over the Grand Wheel!'); } }
 }, 1000);
 window.FELT_LIVE = { load: function(){ LV.at = 0; lvLoad(); }, big: lvBig, open: lvOpen, profile: lvProfile, blocked: lvBlocked, social: lvSocial, get state(){ return LV.state; } };
 
@@ -13179,7 +13185,7 @@ document.addEventListener('click', function(e){
 var _funShopWas = false;
 setInterval(function(){
   var open = typeof CZ!=='undefined' && CZ.sheet==='shop'; if(open && !_funShopWas && CP.me && typeof czFriendsLoad==='function') czFriendsLoad(); _funShopWas = open;
-  if(!CP.me || !window.FELT_SHOP) return; var bank = CP.me.player.bank, own = {}; (CP.me.owned||[]).forEach(function(x){ own[x]=1; });
+  if(!CP.me || !window.FELT_SHOP || window.FELT_DEMO) return; var bank = CP.me.player.bank, own = {}; (CP.me.owned||[]).forEach(function(x){ own[x]=1; });
   // wish list: a nudge once when you can afford something you starred
   FUNW.forEach(function(id){ var it = FELT_SHOP.BY[id]; if(!it || own[id]){ FUNW.delete(id); funWishSave(); return; } var k = 'felt.wishOk.'+id; if(bank >= FELT_SHOP.priceOf(it) && !sessionStorage.getItem(k)){ sessionStorage.setItem(k, '1'); toast('You can afford '+it.name+' from your wish list!'); } });
   // prestige gear you just earned
@@ -13326,7 +13332,7 @@ function xmGrab(k){
 /* the welcome card: Blast Off (the crash game everyone loves) is still here, with a button that takes you straight there.
    Shown once a day, after you're on the floor and nothing else is open. */
 function crashNoteDue(){
-  if(navigator.webdriver && !/[?&]crashnote=1/.test(location.search)) return false;
+  if(window.FELT_DEMO || navigator.webdriver && !/[?&]crashnote=1/.test(location.search)) return false;
   try{ return localStorage.getItem('felt.crashnote535') !== new Date().toDateString(); }catch(_){ return false; }
 }
 function crashNote(){

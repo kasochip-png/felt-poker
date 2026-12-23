@@ -35,7 +35,7 @@ function lvTime(ms){ var s = ms/1000, m = Math.floor(s/60); return (m ? m+':'+St
 function lvShown(){ var C = window.FELT_CASINO; return typeof czIsOn==='function' && czIsOn() && CP.me && !(C && C.pos && (C.pos.bd || C.pos.seated)) && !CP.modal; }
 function lvPaint(){
   var el = LV.el; if(!el){ el = LV.el = document.createElement('div'); el.className = 'lvgoal'; el.setAttribute('data-lv','open'); document.body.appendChild(el); }
-  var g = LV.state && LV.state.goal; if(!g || !lvShown()){ el.classList.remove('on'); return; }
+  var g = LV.state && LV.state.goal; if(!g || window.FELT_DEMO || !lvShown()){ el.classList.remove('on'); return; }
   var pct = Math.min(100, g.n / g.target * 100);
   var h = '<div><b>'+(g.done ? 'COMMUNITY GOAL REACHED' : 'COMMUNITY GOAL'+(g.stage>1?' '+g.stage:''))+'</b>'+lvN(g.n)+' / '+lvN(g.target)+' hands this week<div class="lvbar"><i style="width:'+pct.toFixed(1)+'%"></i></div></div>';
   if(el._h !== h){ el._h = h; el.innerHTML = h; }
@@ -101,6 +101,7 @@ function lvAct(kind){
 }
 function lvClose(){ LV.open = false; LV.prof = null; LV.pdata = null; var ov = document.getElementById('lvOv'); if(ov) ov.remove(); }
 function lvBig(kicker, title, sub){
+  if(window.FELT_DEMO) return;
   var d = document.createElement('div'); d.className = 'lvbig'; d.innerHTML = '<small>'+esc(kicker)+'</small><b>'+esc(title)+'</b>'+(sub?'<span>'+esc(sub)+'</span>':''); document.body.appendChild(d);
   setTimeout(function(){ d.remove(); }, 4300);
   try{ confetti(); sound('win'); }catch(e){}
@@ -129,7 +130,7 @@ setInterval(function(){
   if(CP.me && !LV.social && !LV.socReq){ LV.socReq = true; lvSocial(); }
   if(CP.me && Date.now() - LV.at > 120000 && typeof czIsOn==='function' && czIsOn()){ LV.at = Date.now(); lvLoad(); }
   var d = new Date(), holiday = (d.getMonth()===11) || (d.getMonth()===0 && d.getDate()<=2) || /[?&]fw=1/.test(location.search);
-  if(holiday && d.getMinutes()===0 && d.getSeconds()<5 && LV.fwHour!==d.getHours()){ LV.fwHour = d.getHours(); var C = window.FELT_CASINO; if(C && C.fireworks && czIsOn()){ C.fireworks(24); toast('It’s '+(d.getHours()%12||12)+' o’clock: fireworks over the Grand Wheel!'); } }
+  if(holiday && d.getMinutes()===0 && d.getSeconds()<5 && LV.fwHour!==d.getHours()){ LV.fwHour = d.getHours(); var C = window.FELT_CASINO; if(C && C.fireworks && czIsOn()){ C.fireworks(24); if(!window.FELT_DEMO) toast('It’s '+(d.getHours()%12||12)+' o’clock: fireworks over the Grand Wheel!'); } }
 }, 1000);
 window.FELT_LIVE = { load: function(){ LV.at = 0; lvLoad(); }, big: lvBig, open: lvOpen, profile: lvProfile, blocked: lvBlocked, social: lvSocial, get state(){ return LV.state; } };
 

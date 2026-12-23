@@ -26,7 +26,7 @@ function xmGrab(k){
 /* the welcome card: Blast Off (the crash game everyone loves) is still here, with a button that takes you straight there.
    Shown once a day, after you're on the floor and nothing else is open. */
 function crashNoteDue(){
-  if(navigator.webdriver && !/[?&]crashnote=1/.test(location.search)) return false;
+  if(window.FELT_DEMO || navigator.webdriver && !/[?&]crashnote=1/.test(location.search)) return false;
   try{ return localStorage.getItem('felt.crashnote535') !== new Date().toDateString(); }catch(_){ return false; }
 }
 function crashNote(){
