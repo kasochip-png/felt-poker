@@ -52,7 +52,7 @@ function ngWinLine(back, bet, extra){
 function ngCelebrate(net, title, sub){ if(net <= 0) return; sound('win'); if(net >= 5000 && typeof cinema==='function') cinema(title, sub, net >= 50000 ? 3 : 2); else if(net >= 1000){ try{ confetti(); }catch(e){} } }
 
 function ngHTML(err){
-  var g = NG.game, h = (NG3.d3 && NG3.d3===g ? (setTimeout(function(){ ng3Sync(g); }, 0), '<i class="cpdock"></i>') : '')+'<div class="ngtop"><div><div class="ngkick">FELT CASINO</div><h3>'+NG_NAMES[g]+'</h3><div class="ngsub">'+(NG3.d3===g ? NG3_HINT[g] || NG_BLURB[g] : NG_BLURB[g])+'</div></div><div class="ngbank"><small>BANK</small><b>'+fmt(ngBank())+'</b></div></div>';
+  var g = NG.game, h = (NG3.d3 && NG3.d3===g ? (setTimeout(function(){ ng3Sync(g); }, 0), cpDockTag()) : '')+'<div class="ngtop"><div><div class="ngkick">FELT CASINO</div><h3>'+NG_NAMES[g]+'</h3><div class="ngsub">'+(NG3.d3===g ? NG3_HINT[g] || NG_BLURB[g] : NG_BLURB[g])+'</div></div><div class="ngbank"><small>BANK</small><b>'+fmt(ngBank())+'</b></div></div>';
   if(NG.err) h += (typeof czErrHTML==='function' ? czErrHTML(NG.err) : '<div class="err">'+esc(NG.err)+'</div>'); else if(err) h += err;
   h += ({ baccarat: bacHTML, sicbo: sbHTML, vpoker: vpHTML, keno: kenoHTML, hilo: hiloHTML, plinko: plHTML, six: sixHTML, scratch: scHTML, crash: crHTML2, vslot: vsHTML, race: rcHTML, stacker: function(){ return skHTML('stacker'); }, toss: function(){ return skHTML('toss'); }, bank: mkBankHTML, stocks: mkStHTML, sports: mkSbHTML })[g]();
   return h;
@@ -83,7 +83,7 @@ function bacDeal(){
   var B = NG.bac, bets = {}; for(var k in B.bets) if(B.bets[k]) bets[k] = B.bets[k];
   NG.busy = true; NG.err = ''; B.res = null; B.shown = 0; sound('chips'); ngR();
   cCall('g.baccarat', {bets:bets}).then(function(r){
-    ngSetBank(r.bank - r.back); B.res = r; var d = r.deal, steps = [1,2,3,4], t = 0;
+    ngSetBank(r.bank - r.back); B.res = r; B.n = (B.n||0) + 1; var d = r.deal, steps = [1,2,3,4], t = 0;
     if(d.P.length>2) steps.push(5); if(d.B.length>2) steps.push(6);
     steps.forEach(function(s, i){ setTimeout(function(){ B.shown = s===6 && d.P.length<3 ? 6 : s; sound('chip'); ngR(); }, 380 + i*520 + (s>=5?400:0)); t = 380 + i*520 + (s>=5?400:0); });
     setTimeout(function(){ B.shown = 9; NG.busy = false; ngSetBank(r.bank); B.road.push(d.win==='player'?'p':d.win==='banker'?'b':'t'); if(B.road.length>120) B.road.shift();
@@ -121,7 +121,7 @@ function sbRoll(){
   var S = NG.sb, bets = {}; for(var k in S.bets) if(S.bets[k]) bets[k] = S.bets[k];
   NG.busy = true; NG.err=''; S.res = null; sound('chips'); ngR();
   cCall('g.sicbo', {bets:bets}).then(function(r){
-    ngSetBank(r.bank - r.back); SB_SP += 2; S.d = r.dice;
+    ngSetBank(r.bank - r.back); SB_SP += 2; S.d = r.dice; if(NG3.d3==='sicbo' && FELT_CASINO.sbDice) FELT_CASINO.sbDice.roll(r.dice);
     var dur = document.documentElement.classList.contains('lite') ? 700 : 1200;
     [0,1,2].forEach(function(i){ var c = document.querySelector('#sbDie'+i+' .crcube'); if(c){ c.style.transition = 'transform '+dur+'ms cubic-bezier(.2,.7,.25,1)'; c.style.transform = sbTf(r.dice[i], i); } });
     var tr = document.querySelector('.sbtray'); if(tr){ tr.classList.remove('toss'); void tr.offsetWidth; tr.style.setProperty('--dur', dur+'ms'); tr.classList.add('toss'); }
@@ -586,10 +586,10 @@ document.addEventListener('keydown', function(e){
    Clicking the 3D table sits you at it: chips on the rail, drag them onto the cloth's spots. The panel docks to the side
    and its own buttons still work (bets that aren't printed on the cloth, like the pairs or odd/even, stay in the panel). */
 var NG3 = { d3: null, paid: null, resolving: false };
-var NG3_ON = { six: function(k){ return GM.SIX.SYMS.indexOf(k)>=0; }, baccarat: function(k){ return k==='player' || k==='banker' || k==='tie'; }, sicbo: function(k){ return /^(small|big|anytriple|t\d+|d[1-6]|n[1-6])$/.test(k); } };
+var NG3_ON = { six: function(k){ return GM.SIX.SYMS.indexOf(k)>=0; }, baccarat: function(k){ return /^(player|banker|tie|ppair|bpair)$/.test(k); }, sicbo: function(k){ return GM.sbValid(k); } };
 // machines take one bet from a chip tray; it goes into the machine when you play and a win pours back out
 var NG3M = { plinko: {k:'pl', max:GM.PLINKO.MAX}, hilo: {k:'hilo', max:GM.HILO.MAX}, keno: {k:'keno', max:GM.KENO.MAX}, vpoker: {k:'vp', max:GM.VP.BETS[GM.VP.BETS.length-1]}, scratch: {k:'sc'} };
-var NG3_HINT = { six: 'Drag chips onto a symbol, then spin', plinko: 'Drag chips onto BET. Each drop costs that much', hilo: 'Drag chips onto BET. They grow with every right guess', keno: 'Drag chips onto BET, then pick your numbers', vpoker: 'Drag chips onto BET, then deal', scratch: 'Drop a chip on a ticket and its price is counted out' };
+var NG3_HINT = { baccarat: 'Drag chips onto the cloth, then press DEAL on the table', sicbo: 'Drag chips onto any box, then press ROLL on the table', six: 'Drag chips onto a symbol, then spin', plinko: 'Drag chips onto BET. Each drop costs that much', hilo: 'Drag chips onto BET. They grow with every right guess', keno: 'Drag chips onto BET, then pick your numbers', vpoker: 'Drag chips onto BET, then deal', scratch: 'Drop a chip on a ticket and its price is counted out' };
 function ng3Bets(g){ return g==='baccarat' ? NG.bac.bets : g==='six' ? NG.six.bets : NG.sb.bets; }
 function ng3Res(g){ return g==='baccarat' ? NG.bac.res : g==='six' ? NG.six.res : NG.sb.res; }
 function ng3Key(){ return NG3.d3 && NG3M[NG3.d3] ? NG3M[NG3.d3].k : null; }
@@ -627,11 +627,12 @@ function ng3Open(g, ud){
   var C = window.FELT_CASINO; NG3.d3 = null; NG3.paid = null; NG3.resolving = false;
   if(!(NG3_ON[g] || NG3M[g]) || !C || !C.cpFocus || !C.cpChips || !C.chips) return false;
   if(!C.cpFocus(g, true, ud)) return false;
-  if(!C.cpChips(g, {onBet: function(k, v){ return ng3Bet(g, k, v); }, sound: sound})){ C.cpFocus(g, false); return false; }
+  if(!C.cpChips(g, {onBet: function(k, v){ return ng3Bet(g, k, v); }, onAct: tbPlatePress, sound: sound})){ C.cpFocus(g, false); return false; }
+  if(g==='sicbo' && C.sbDice) C.sbDice.hold = true;
   NG3.d3 = g; NG3.paid = NG3M[g] ? null : ng3Res(g);   // a finished round from before stays paid
   return true;
 }
-function ng3Close(){ if(!NG3.d3) return; var C = window.FELT_CASINO; if(C && C.chips) C.chips.close(); if(C && C.cpFocus) C.cpFocus(null, false); NG3.d3 = null; }
+function ng3Close(){ if(!NG3.d3) return; var C = window.FELT_CASINO; if(C && C.sbDice) C.sbDice.hold = false; if(C && C.chips) C.chips.close(); if(C && C.cpFocus) C.cpFocus(null, false); NG3.d3 = null; }
 function ng3Bet(g, k, v){
   if(NG.busy || NG3.resolving) return false;
   if(NG3M[g]) return ng3MBet(g, k, v);
@@ -641,7 +642,21 @@ function ng3Bet(g, k, v){
   if(nx) B[k] = nx; else delete B[k];
   NG.err = ''; sound('chip'); ngR(); return true;
 }
+// baccarat's cards on the cloth: Player's box on the left, Banker's on the right, in the order they were dealt
+function ng3Cards(C){
+  var B = NG.bac, d = B.res && B.res.deal, n = B.shown, L = []; if(!C.cpCards) return;
+  if(d){ var np = n>=5 ? 3 : [0,1,1,2,2][n], nb = n>=6 ? 3 : [0,0,1,1,2,2][n];
+    d.P.slice(0, np).forEach(function(c, i){ L.push({id:'bp'+B.n+'_'+i, c:c, x:-0.8+(i-1)*0.26, z:-0.33, up:true, deal:true}); });
+    d.B.slice(0, nb).forEach(function(c, i){ L.push({id:'bb'+B.n+'_'+i, c:c, x:0.8+(i-1)*0.26, z:-0.33, up:true, deal:true}); }); }
+  C.cpCards(L);
+}
 function ng3Sync(g){
+  var C0 = window.FELT_CASINO; if(NG3.d3!==g || !C0 || !C0.chips || !C0.chips.on) return;
+  if(g==='baccarat') ng3Cards(C0);
+  ng3SyncChips(g);
+  if(C0.chips.acts) C0.chips.acts(NG3.resolving || C0.chips.busy ? [] : tbPlatesFor());
+}
+function ng3SyncChips(g){
   var C = window.FELT_CASINO; if(NG3.d3!==g || !C || !C.chips || !C.chips.on || C.chips.busy || NG3.resolving) return;
   if(NG3M[g]) return ng3MSync(g, C.chips);
   var B = ng3Bets(g), on = {}, k; for(k in B) if(B[k] > 0 && NG3_ON[g](k)) on[k] = B[k];

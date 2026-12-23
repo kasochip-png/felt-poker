@@ -1918,7 +1918,7 @@ function warGo(act){
   if(WR.busy) return; WR.busy = true; CP.err=''; cRenderModal();
   var prev = WR.res;
   cCall('comp.war', act==='deal' ? {act:'deal', bet:WR.bet} : {act:act}).then(function(r){
-    WR.busy = false;
+    cpDealt(act); WR.busy = false;
     if(act!=='deal' && prev){ r.you = prev.you; r.dealer = prev.dealer; }
     r.msg = warMsg(r); WR.res = r; WR.tie = r.outcome==='tie';
     if(CP.me) CP.me.player.bank = r.bank;
@@ -1958,7 +1958,7 @@ function rdHTML(err){
 function rdGo(act){
   if(RD.busy) return; RD.busy = true; CP.err=''; cRenderModal();
   cCall('comp.reddog', act==='deal' ? {act:'deal', bet:RD.bet} : {act:act}).then(function(r){
-    RD.busy = false; RD.st = r;
+    cpDealt(act); RD.busy = false; RD.st = r;
     if(r.bank!=null && CP.me) CP.me.player.bank = r.bank;
     if(!r.done) sound('chip'); else if(r.outcome==='win' || r.outcome==='trips') sound('win'); else if(r.outcome==='lose') sound('lose'); else sound('chip');
     cRenderModal();
@@ -1993,7 +1993,7 @@ function tcpHTML(err){
 function tcGo(act){
   if(TC.busy) return; TC.busy = true; CP.err=''; cRenderModal();
   cCall('comp.tcp', act==='deal' ? {act:'deal', ante:TC.ante, pp:TC.pp} : {act:act}).then(function(r){
-    TC.busy = false; if(CP.me) CP.me.player.bank = r.bank;
+    cpDealt(act); TC.busy = false; if(CP.me) CP.me.player.bank = r.bank;
     if(act==='deal'){ TC.hand = r; TC.res = null; sound('chip'); }
     else { TC.hand = null; TC.res = r; sound(r.back > r.staked ? 'win' : 'chip'); }
     cRenderModal();
@@ -2034,7 +2034,7 @@ function uthHTML(err){
 function utGo(act){
   if(UT.busy) return; UT.busy = true; CP.err=''; cRenderModal();
   cCall('comp.uth', act==='deal' ? {act:'deal', ante:UT.ante, trips:UT.trips} : {act:act}).then(function(r){
-    UT.busy = false; UT.h = r; if(CP.me) CP.me.player.bank = r.bank;
+    cpDealt(act); UT.busy = false; UT.h = r; if(CP.me) CP.me.player.bank = r.bank;
     sound(r.done ? (r.back > r.staked ? 'win' : 'chip') : 'chip'); cRenderModal();
   }).catch(function(e){ UT.busy=false; CP.err=(e&&e.message)||'Couldn’t deal.'; cRenderModal(); });
 }
@@ -2068,7 +2068,7 @@ function lirHTML(err){
 function lrGo(act){
   if(LR.busy) return; LR.busy = true; CP.err=''; cRenderModal();
   cCall('comp.lir', act==='deal' ? {act:'deal', bet:LR.bet} : {act:act}).then(function(r){
-    LR.busy = false; LR.h = r; if(CP.me) CP.me.player.bank = r.bank;
+    cpDealt(act); LR.busy = false; LR.h = r; if(CP.me) CP.me.player.bank = r.bank;
     sound(r.done ? (r.mult ? 'win' : 'chip') : 'chip'); cRenderModal();
   }).catch(function(e){ LR.busy=false; CP.err=(e&&e.message)||'Couldn’t deal.'; cRenderModal(); });
 }
@@ -2112,7 +2112,7 @@ function pgGo(act){
   if(act==='house'){ if(PG.hand){ PG.low = PG.hand.house.slice(); cRenderModal(); } return; }
   PG.busy = true; CP.err=''; cRenderModal();
   cCall('comp.paigow', act==='deal' ? {act:'deal', bet:PG.bet} : {act:'set', low:PG.low}).then(function(r){
-    PG.busy = false; if(CP.me) CP.me.player.bank = r.bank;
+    cpDealt(act); PG.busy = false; if(CP.me) CP.me.player.bank = r.bank;
     if(act==='deal'){ PG.hand = r; PG.low = []; PG.res = null; sound('chip'); }
     else { PG.hand = null; PG.low = []; PG.res = r; sound(r.outcome==='win' ? 'win' : 'chip'); }
     cRenderModal();
@@ -2127,7 +2127,24 @@ document.addEventListener('click', function(e){
 
 /* ---------- Card Pit with real chips (Dec 21): walk up to a dealer table and the camera sits you at it; your chips
    wait on the rail and you drag them onto the printed spots. The buttons in the panel still work and move the chips too. ---------- */
-var CPT = { d3: null, paidFor: null, resolving: false };
+var CPT = { d3: null, paidFor: null, resolving: false, n: 0 };
+function cpDealt(act){ if(act==='deal') CPT.n++; }   // a new hand: its cards are new objects on the felt
+/* The choices are engraved plates on the table itself. They mirror whatever the panel's buttons say right now, so the
+   rules for what you may press live in one place; tapping a plate presses that button. */
+function tbPlatesFor(){
+  var L = [].slice.call(document.querySelectorAll('#cmodal .cbtns button:not([disabled]), #cmodal .hlbtns button:not([disabled])'));
+  return L.filter(function(b){ var c = b.getAttribute('data-c'); return (c && c!=='close') || b.hasAttribute('data-ng'); }).map(function(b){
+    var big = b.querySelector('b'), sm = b.querySelector('small'), t = b.textContent.trim().split(' \u00b7 ');
+    return { key: b.hasAttribute('data-ng') ? 'ng:'+b.getAttribute('data-ng') : 'c:'+b.getAttribute('data-c'), label: big ? big.textContent : t[0], sub: sm ? sm.textContent.split(' \u00b7 ').pop() : t.slice(1).join(' '), gold: b.classList.contains('gold') };
+  });
+}
+function tbPlatePress(key){
+  var m = /^(ng|c|pgi):(.+)$/.exec(key), b = m && document.querySelector('#cmodal [data-'+m[1]+'="'+m[2]+'"]:not([disabled])'); if(b){ sound('chip'); b.click(); }
+}
+// the side panel keeps only what the table doesn't show; "Show buttons" brings every button back (saved on this device)
+function cpSlim(){ try{ return localStorage.getItem('felt.cpbtns')!=='1'; }catch(e){ return true; } }
+function cpDockTag(){ var s = cpSlim(); return '<i class="cpdock'+(s?' slim':'')+'"></i><button class="cpbtns" data-cpbtns="1">'+(s?'Show buttons':'Hide buttons')+'</button>'; }
+document.addEventListener('click', function(e){ var t = e.target.closest && e.target.closest('[data-cpbtns]'); if(!t) return; try{ localStorage.setItem('felt.cpbtns', cpSlim() ? '1' : '0'); }catch(e2){} cRenderModal(); });
 function cpBetsOf(L){ return L && L.length ? [L[0], L[L.length-1]] : [10, 1000]; }
 var CPG = {
   war:    { lim: function(){ return cpBetsOf(window.FELT_WAR && FELT_WAR.BETS); }, get: function(){ return {bet:WR.bet}; }, set: function(k,v){ WR.bet = v; },
@@ -2143,6 +2160,41 @@ var CPG = {
   paigow: { lim: function(){ return cpBetsOf(window.FELT_PAIGOW && FELT_PAIGOW.BETS); }, get: function(){ return {bet:PG.bet}; }, set: function(k,v){ PG.bet = v; },
             cost: function(b){ return b.bet||0; }, idle: function(){ return !PG.busy && !PG.hand; }, done: function(){ return PG.res; } }
 };
+// what is lying on the felt while a hand is running or just finished: the bets plus raises, wars and Play bets
+var CP_FELT = {
+  war: function(){ var R = WR.res; return R ? {bet:R.bet, raise:/^war/.test(R.outcome||'') ? R.bet : 0} : null; },
+  reddog: function(){ var S = RD.st; return S ? {bet:S.bet, raise:Math.max(0, (S.stake||S.bet)-S.bet)} : null; },
+  tcp: function(){ var H = TC.hand, R = TC.res; return H ? {ante:H.ante, pp:H.pp||TC.pp} : R ? {ante:TC.ante, pp:TC.pp, play:R.outcome==='fold' ? 0 : Math.max(0, R.staked-TC.ante-TC.pp)} : null; },
+  lir: function(){ var H = LR.h; return H ? {b1:H.up[0]?H.bet:0, b2:H.up[1]?H.bet:0, bet:H.up[2]?H.bet:0} : null; },
+  uth: function(){ var H = UT.h; return H ? {ante:H.ante, blind:H.ante, trips:UT.trips, play:H.done ? Math.max(0, H.staked-2*H.ante-UT.trips) : 0} : null; },
+  paigow: function(){ return PG.hand || PG.res ? {bet:(PG.hand||PG.res).bet||PG.bet} : null; }
+};
+// spots that lost for sure while the rest of the hand may have won
+function cpLostSpots(game, d){ return game==='tcp' && d.pp && !d.ppWin ? ['pp'] : game==='uth' && d.trips && !d.tripsWin ? ['trips'] : []; }
+// split what came back over the spots: stakes first, the winnings on the main bet
+function cpPays(game, d, on){
+  var pay = {}, lost = cpLostSpots(game, d), main = CP_MAIN[game], left = d.back||0, k;
+  for(k in on) pay[k] = 0;
+  [main].concat(Object.keys(on)).forEach(function(q){ if(pay[q] || !on[q] || lost.indexOf(q)>=0) return; var x = Math.min(left, on[q]); pay[q] = x; left -= x; });
+  if(left > 0) pay[main] += left;
+  return pay;
+}
+// the dealt cards, in the table's own space (x across, z towards you); d: ms before each one leaves the shoe
+function cpSuit(r, salt){ return r ? {r:r, s:'shdc'[(r*7 + (salt||0)) % 4]} : null; }
+function cpHandCards(game){
+  var L = [], n = CPT.n, at = function(id, c, x, z, d, s){ L.push({id:game+n+id, c:c||null, x:x, z:z, up:!!c, deal:true, d:(d||0)*130, s:s||1}); };
+  var row = function(id, cs, cnt, z, gap, d, s){ for(var i=0;i<cnt;i++) at(id+i, cs && cs[i], (i-(cnt-1)/2)*gap, z, d+i, s); };
+  if(game==='war'){ var W = WR.res; if(!W) return L; var two = W.you2 ? 0.14 : 0; at('y', cpSuit(W.you,1), -two, 0.95, 0); at('d', cpSuit(W.dealer,2), -two, 0.4, 2); if(W.you2){ at('y2', cpSuit(W.you2,3), 0.14, 0.95, 1); at('d2', cpSuit(W.dealer2,4), 0.14, 0.4, 3); } }
+  else if(game==='reddog'){ var S = RD.st; if(!S) return L; at('a', cpSuit(S.c1,1), -0.42, 0.62, 0); at('b', cpSuit(S.c2,2), 0.42, 0.62, 2); if(S.c3) at('c', cpSuit(S.c3,3), 0, 0.62, 1); }
+  else if(game==='tcp'){ var H = TC.hand || TC.res; if(!H) return L; row('y', H.you, 3, 0.78, 0.27, 0); row('d', TC.res && TC.res.dealer, 3, 0.33, 0.27, 3); }
+  else if(game==='lir'){ var R = LR.h; if(!R) return L; row('y', R.you, 3, 0.8, 0.27, 0); row('b', R.board, 2, 0.36, 0.27, 3); }
+  else if(game==='uth'){ var U = UT.h; if(!U) return L; row('y', U.you, 2, 0.8, 0.25, 0, 0.88); row('b', U.board, 5, 0.47, 0.23, 2, 0.88); row('d', U.done ? U.dealer : null, 2, 0.15, 0.23, 7, 0.88); }
+  else if(game==='paigow'){
+    if(PG.hand) PG.hand.you.forEach(function(c, i){ at('y'+i, c, (i-3)*0.215, PG.low.indexOf(i)>=0 ? 0.52 : 0.66, i, 0.88); });
+    else if(PG.res){ var two7 = function(id, p, z, d){ p.lo.concat(p.hi).forEach(function(c, i){ at(id+i, c, (i-3)*0.215+(i<2?-0.09:0.05), z, d, 0.88); }); }; two7('ry', PG.res.you, 0.66, 0); two7('rd', PG.res.dealer, 0.2, 2); }
+  }
+  return L;
+}
 window.FELT_CPT = { get st(){ return { war:WR, reddog:RD, tcp:TC, lir:LR, uth:UT, paigow:PG, cpt:CPT }; } };   // read-only test hook
 var CP_MAIN = { war:'bet', reddog:'bet', tcp:'ante', lir:'bet', uth:'ante', paigow:'bet' };
 function cpBank(){ return CP.me ? CP.me.player.bank : 0; }
@@ -2151,13 +2203,24 @@ function cp3dOpen(game){
   var C = window.FELT_CASINO; CPT.d3 = null; CPT.paidFor = null; CPT.resolving = false;
   if(!CPG[game] || !C || !C.cpFocus || !C.cpChips || !C.chips) return false;
   if(!C.cpFocus(game, true)) return false;
-  if(!C.cpChips(game, {onBet: function(k, v){ return cp3dBet(game, k, v); }, sound: sound})){ C.cpFocus(game, false); return false; }
+  if(!C.cpChips(game, {onBet: function(k, v){ return cp3dBet(game, k, v); }, onAct: tbPlatePress, sound: sound})){ C.cpFocus(game, false); return false; }
   CPT.d3 = game; var d = CPG[game].done(); CPT.paidFor = d;   // a finished hand from before stays paid
   return true;
 }
 function cp3dClose(){ if(!CPT.d3) return; var C = window.FELT_CASINO; if(C && C.chips) C.chips.close(); if(C && C.cpFocus) C.cpFocus(null, false); CPT.d3 = null; }
+// mid-hand moves made with chips: drop one on RAISE or PLAY to raise, take a Let It Ride bet back off its circle
+function cp3dMid(game, k, v){
+  var c = null;
+  if(CPT.resolving) return false;
+  if(v > 0 && k==='raise') c = game==='war' && WR.tie ? 'warwar' : game==='reddog' && RD.st && !RD.st.done ? 'rdraise' : null;
+  else if(v > 0 && k==='play') c = game==='tcp' && TC.hand ? 'tcplay' : game==='uth' && UT.h && !UT.h.done ? ['utp4','utp2','utp1'][UT.h.step] : null;
+  else if(v < 0 && game==='lir' && LR.h && !LR.h.done && k==='b'+LR.h.step) c = 'lrpull';
+  var b = c && document.querySelector('#cmodal [data-c="'+c+'"]:not([disabled])'); if(!b) return false;
+  setTimeout(function(){ b.click(); }, 0); return true;
+}
 // a chip dropped on (v > 0) or taken off (v < 0) a spot
 function cp3dBet(game, k, v){
+  if(cp3dMid(game, k, v)) return true;
   var G = CPG[game]; if(!G || !G.idle() || CPT.resolving) return false;
   if(G.alias && G.alias[k]) k = G.alias[k];   // Let It Ride's three bets and the UTH Blind always match the main bet
   var b = G.get(), lim = G.lim(), nx = Math.max(0, (b[k]||0) + v);
@@ -2168,23 +2231,24 @@ function cp3dBet(game, k, v){
 // a new bet clears the last hand off the panel so the table reads as ready
 function cpFresh(game){ if(game==='war'){ WR.res = null; } else if(game==='reddog'){ RD.st = null; } else if(game==='tcp'){ TC.res = null; } else if(game==='lir'){ LR.h = null; } else if(game==='uth'){ UT.h = null; } else if(game==='paigow'){ PG.res = null; } CPT.paidFor = null; }
 function cp3dSync(game){
-  var C = window.FELT_CASINO, G = CPG[game]; if(CPT.d3!==game || !G || !C || !C.chips || !C.chips.on || C.chips.busy || CPT.resolving) return;
-  var d = G.done(), b = G.get(), main = CP_MAIN[game];
+  var C = window.FELT_CASINO, G = CPG[game]; if(CPT.d3!==game || !G || !C || !C.chips || !C.chips.on) return;
+  if(C.cpCards) C.cpCards(cpHandCards(game));
+  if(C.chips.busy || CPT.resolving){ if(C.chips.acts) C.chips.acts([]); return; }
+  var d = G.done(), b = G.get(), felt = !G.idle() || (d && d!==CPT.paidFor) ? CP_FELT[game]() : null, on = {}, k;
+  for(k in felt || {}) if(felt[k] > 0) on[k] = felt[k];
   if(d && d!==CPT.paidFor){
-    // the hand is over: pay what came back onto the main spot, sweep the rest, then set the same bet up again
-    CPT.paidFor = d; CPT.resolving = true; var pay = {}, onT = 0; for(var k in b){ pay[k] = 0; onT += b[k]||0; }
-    // what the whole hand cost (raises, Play bets and wars included) decides win, push or loss; the chips on the felt show it
-    var staked = d.staked || d.stake || (game==='war' ? (/^war/.test(d.outcome||'') ? 2*d.bet : d.bet) : game==='lir' ? (d.bet||0)*3 : 0) || onT, net = (d.back||0) - staked;
-    if(net >= 0){ for(var k3 in b) pay[k3] = b[k3]||0; pay[main] += net; } else pay[main] = Math.max(0, Math.min(d.back||0, b[main]||0));
+    // the hand is over: once the last cards have turned, winning spots are paid, the rest is swept, and the same bet is set up again
+    CPT.paidFor = d; CPT.resolving = true; C.chips.bets(on); C.chips.stacks(Math.max(0, cpBank() - (d.back||0))); if(C.chips.acts) C.chips.acts([]);
     var fin = function(){ CPT.resolving = false; cp3dSync(game); };
-    C.chips.resolve(pay).then(fin, fin); return;
+    setTimeout(function(){ if(CPT.d3!==game || !C.chips.on){ CPT.resolving = false; return; } C.chips.resolve(cpPays(game, d, on)).then(fin, fin); }, game==='uth' || game==='paigow' ? 2000 : 1500); return;
   }
-  var bets = {}; for(var k2 in b) if(b[k2] > 0) bets[k2] = b[k2];
-  if(G.idle()){ C.chips.bets(bets); C.chips.stacks(Math.max(0, cpBank() - G.cost(b))); }
-  else C.chips.stacks(cpBank());
+  if(G.idle()){ var bets = {}; for(k in b) if(b[k] > 0) bets[k] = b[k]; C.chips.bets(bets); C.chips.stacks(Math.max(0, cpBank() - G.cost(b))); }
+  else { if(felt) C.chips.bets(on); C.chips.stacks(cpBank()); }
+  if(C.chips.acts) C.chips.acts(tbPlatesFor().concat(game==='paigow' && PG.hand && !PG.busy ? PG.hand.you.map(function(c, i){ return { bare:true, key:'pgi:'+i, x:(i-3)*0.215, z:PG.low.indexOf(i)>=0 ? 0.52 : 0.66, w:0.205, d:0.29 }; }) : []));
 }
 // the panel docks to the right while the table is in 3D
-function cpDock(h, game){ if(CPT.d3 && CPT.d3!==game) cp3dClose(); if(CPT.d3!==game) return h; setTimeout(function(){ cp3dSync(game); }, 0); return '<i class="cpdock"></i>'+h.replace('</h3>', '</h3><p class="fine cphint">Drag chips from the rail onto the spots, or tap a spot to add the chip you picked.</p>'); }
+function cpDock(h, game){ if(CPT.d3 && CPT.d3!==game) cp3dClose(); if(CPT.d3!==game) return h; setTimeout(function(){ cp3dSync(game); }, 0); return cpDockTag()+h.replace('</h3>', '</h3><p class="fine cphint">'+(CP_HOW[game]||'')+'</p>'); }
+var CP_HOW = { war:'Drag chips onto BET and press DEAL on the table. On a tie, drop a chip on RAISE to go to war.', reddog:'Drag chips onto BET and press DEAL on the table. Drop a chip on RAISE to double up.', tcp:'Drag chips onto ANTE and PAIR+, then DEAL. Drop a chip on PLAY to stay in.', lir:'Drag chips onto a circle: all three match. Drag a bet back off its circle to pull it.', uth:'Drag chips onto ANTE and TRIPS, then DEAL. Drop a chip on PLAY to raise.', paigow:'Drag chips onto BET and press DEAL. Tap two of your cards for the Low hand.' };
 
 /* ---------- Pull tabs: five perforated windows, tear each tab to see three symbols ---------- */
 var PT = { price:10, t:null, open:[], busy:false };

@@ -856,17 +856,18 @@ function pkCards(list, cp) {   // cp: the dealer table you're sitting at ({ t, y
   if (PKC.animRef !== anim) { PKC.animRef = anim; anim.push(pkcTick); }
   const now = performance.now(), seen = new Set(), Y = PKC.y;
   for (const q of list) {
-    seen.add(q.id); let e = PKC.map.get(q.id);
-    if (e && q.c && !e.c) { PKC.g.remove(e.m); PKC.map.delete(q.id); e = null; }   // the card's face became known: swap in the real one
+    seen.add(q.id); let e = PKC.map.get(q.id), turned = null;
+    if (e && q.c && !e.c) { PKC.g.remove(e.m); PKC.map.delete(q.id); turned = e; e = null; }   // the card's face became known: swap in the real one
     if (!e) {
       const m = pkcMesh(q.c); m.scale.setScalar(q.s || 1); PKC.g.add(m);
       e = { m, c: q.c, up: false, x: q.x, z: q.z, ry: q.ry || 0, t0: now + (q.d || 0), fx: cp ? cp.from[0] : 0, fz: cp ? cp.from[1] : -1.0, dealt: !q.deal };
-      if (!q.deal) { e.t0 = now - 1000; e.up = !!q.up; }
+      if (turned) { e.t0 = Math.min(turned.t0, now); e.dealt = now - e.t0 > 450; if (cp && q.d) e.flipD = q.d; }   // it was lying there face down: turn it over where it is
+      else if (!q.deal) { e.t0 = now - 1000; e.up = !!q.up; }
       m.position.set(e.dealt ? q.x : e.fx, Y + (e.dealt ? 0 : 0.12), e.dealt ? q.z : e.fz); m.rotation.set(0, e.ry, e.up ? 0 : Math.PI); m.visible = e.dealt || now >= e.t0;
       e.flip0 = e.up ? -1 : 0; PKC.map.set(q.id, e);
     }
     e.x = q.x; e.z = q.z; e.ry = q.ry || 0;
-    if (!!q.up !== e.up) { e.up = !!q.up; e.flipT = Math.max(now, e.t0 + 460); }
+    if (!!q.up !== e.up) { e.up = !!q.up; e.flipT = Math.max(now, e.t0 + 460) + (e.flipD || 0); e.flipD = 0; }
   }
   for (const [id, e] of PKC.map) if (!seen.has(id) && !e.gone) { e.gone = now; }   // folded or swept: slide to the muck and fade
   needs = true;  return true;
