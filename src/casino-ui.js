@@ -476,6 +476,7 @@ function czPick(ud){
   if(ud.kind==='classic' && ud.portal){ czPortal(); return; }
   if(ud.kind==='classic'){ czClassic(); return; }
   if(ud.kind==='door'){ joinRoom(ud.code); return; }
+  if((ud.kind==='private' || ud.kind==='invite') && window.FELT_DEMO){ czClassic(); return; }
   if(ud.kind==='private'){ L.view='host'; L.createGame = L.createGame||'poker'; FORM.listed=false; renderLanding(); return; }
   if(ud.kind==='kart'){ CZ.sheet=null; czHint(); ktOpen(); return; }
   if(ud.kind==='lift6'){ czLift(ud); return; }
@@ -513,7 +514,7 @@ function czModalClosed(){ cp3dClose(); if(SL.d3){ var Csl = window.FELT_CASINO; 
 // Dec 18: the portal to Rarefy (Kason's trivia game). Same tab, so it feels like walking through; Rarefy has a portal back.
 var RAREFY_URL = 'https://rarefy.onrender.com/?from=felt';
 function czPortal(){ if(window.FELT_DEMO) return toast('This portal opens in the full multiplayer game.'); var C = window.FELT_CASINO; try{ if(C) C.hold(); }catch(e){} var v = document.createElement('div'); v.className='czportal'; document.body.appendChild(v); setTimeout(function(){ location.href = RAREFY_URL; }, 650); }
-function czClassic(){ CZ.sheet=null; L.view='home'; var C = window.FELT_CASINO; if(C) C.unmount(); clearTimeout(CZ.liveT); renderLanding(); window.scrollTo(0,0); }
+function czClassic(){ if(window.FELT_DEMO){ toast('Private tables and room codes are part of the full multiplayer game.'); var Cd = window.FELT_CASINO; if(Cd && Cd.goHome) Cd.goHome(); return; } CZ.sheet=null; L.view='home'; var C = window.FELT_CASINO; if(C) C.unmount(); clearTimeout(CZ.liveT); renderLanding(); window.scrollTo(0,0); }
 function czShop(){ CZ.sheet='shop'; CZ.preview = JSON.parse(JSON.stringify(CP.me.look||{})); var C = window.FELT_CASINO; if(C) C.focusShop(true); czRender(); }
 
 /* ---------- the side sheet ---------- */
@@ -673,7 +674,7 @@ function czMenuHTML(){
   h += lxRow('data-c="cardgames"', ICO.cards, 'More casino games', 'Casino War, Red Dog, Three Card Poker, Pai Gow and more', null, 'lx-hot');
   if(CP.me) h += lxRow('data-cz="limit"', ICO.lock, 'Daily loss limit', CZ.lim && CZ.lim.n ? fmt(CZ.lim.n)+' chips a day' : 'Stop yourself after losing a set amount');
   h += lxRow('data-c="train"', ICO.cards, 'Practice', 'Card counting, who wins, opening chart · free');
-  h += lxRow('data-cz="classic"', ICO.cards, 'Classic FELT', 'Casual tables with free chips and room codes');
+  if(!window.FELT_DEMO) h += lxRow('data-cz="classic"', ICO.cards, 'Classic FELT', 'Casual tables with free chips and room codes');
   if(!window.FELT_DEMO) h += lxRow('data-fb="open"', ICO.book, 'Report a bug or suggest a change', 'Add a screenshot so we can see it');
   if(!window.FELT_DEMO) h += lxRow('data-mail="open"', MAIL_ICO, 'If FELT moves, email me', (typeof mailWants==='function' && !mailWants()) ? 'You’re on the list · tap to remove your email' : 'Free 25,000 chips for adding your email');
   h += '</div>';

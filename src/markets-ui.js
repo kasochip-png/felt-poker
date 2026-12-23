@@ -7,7 +7,7 @@ var MKR = window.FELT_MARKETS;
 var MK = { amt: '', bank: null, st: null, sel: 'FELT', n: '10', sb: null, off: 0, pick: null, stake: '500', paid: null, tmr: 0 };
 window.MK = MK;   // read-only test hook
 NG_NAMES.bank = 'Chip Bank'; NG_NAMES.stocks = 'FELT Exchange'; NG_NAMES.sports = 'Sportsbook';
-NG_BLURB.bank = 'Park chips in the vault · earn interest every day'; NG_BLURB.stocks = '16 made-up companies · live prices, earnings, news, limit orders'; NG_BLURB.sports = 'Real NFL, NBA, NHL, college and soccer games · plus quick FELT League games every 3 minutes';
+NG_BLURB.bank = 'Park chips in the vault · earn interest every day'; NG_BLURB.stocks = '16 made-up companies · live prices, earnings, news, limit orders'; NG_BLURB.sports = window.FELT_DEMO ? 'Made-up teams, quick games every 3 minutes' : 'Real NFL, NBA, NHL, college and soccer games · plus quick FELT League games every 3 minutes';
 function mkIsMine(g){ return g==='bank' || g==='stocks' || g==='sports'; }
 function mkOpen(g){
   clearInterval(MK.tmr); MK.tmr = setInterval(mkLive, 250);
@@ -189,8 +189,9 @@ function mkSbBet(){
 /* ---------------- Sportsbook: real games ---------------- */
 var MKR_PICK = { home: 1, away: 1, draw: 1, sh: 1, sa: 1, over: 1, under: 1 };
 function mkSbHTML(){
+  if(window.FELT_DEMO) MK.sbt = 'quick';   // the demo has no live scores to show
   var R = MK.sbr, real = MK.sbt !== 'quick';
-  var h = '<div class="mksbt"><button class="'+(real?'on':'')+'" data-mk="sbt" data-v="real">🏟️ Real games</button><button class="'+(!real?'on':'')+'" data-mk="sbt" data-v="quick">⚡ FELT League · every 3 min</button>'+(NG_NAMES.race?'<button data-mk="sbt" data-v="race">🏇 Horse races</button>':'')+'</div>';
+  var h = '<div class="mksbt">'+(window.FELT_DEMO ? '' : '<button class="'+(real?'on':'')+'" data-mk="sbt" data-v="real">🏟️ Real games</button>')+'<button class="'+(!real?'on':'')+'" data-mk="sbt" data-v="quick">⚡ FELT League · every 3 min</button>'+(NG_NAMES.race?'<button data-mk="sbt" data-v="race">🏇 Horse races</button>':'')+'</div>';
   return h + (real ? mkRealHTML() : mkSbQuickHTML());
 }
 function mkTime(t){ var d = new Date(t), now = new Date(), tm = d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}); if(d.toDateString()===now.toDateString()) return 'Today '+tm; var tmr = new Date(now.getTime()+864e5); if(d.toDateString()===tmr.toDateString()) return 'Tomorrow '+tm; return d.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'})+' '+tm; }

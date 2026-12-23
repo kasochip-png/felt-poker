@@ -8395,7 +8395,7 @@ function mrrMainWall(c, t) {
   c.fillStyle = '#0e2a44'; c.fillRect(0, 0, W, 110); c.fillStyle = '#5fb0ff'; c.fillRect(0, 110, W, 6);
   c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = '900 64px Inter, Arial'; c.fillText('FELT SPORTSBOOK', 40, 58);
   c.textAlign = 'right'; c.font = '800 38px Inter, Arial'; c.fillStyle = '#ffcf4a'; c.fillText(L.some(e => e.state === 'in') ? '● LIVE NOW' : 'TODAY’S GAMES', W - 40, 58);
-  if (!L.length) { c.textAlign = 'center'; c.fillStyle = '#9fc9ff'; c.font = '800 54px Inter, Arial'; c.fillText('NFL · NBA · NHL · COLLEGE · SOCCER', W / 2, H / 2); c.font = '700 34px Inter, Arial'; c.fillStyle = '#ffffff99'; c.fillText('Real games, play chips. Bet at any window.', W / 2, H / 2 + 70); return; }
+  if (!L.length) { c.textAlign = 'center'; c.fillStyle = '#9fc9ff'; c.font = '800 54px Inter, Arial'; c.fillText(window.FELT_DEMO ? 'FELT LEAGUE · A NEW GAME EVERY 3 MINUTES' : 'NFL · NBA · NHL · COLLEGE · SOCCER', W / 2, H / 2); c.font = '700 34px Inter, Arial'; c.fillStyle = '#ffffff99'; c.fillText(window.FELT_DEMO ? 'Made-up teams, play chips. Bet at any window.' : 'Real games, play chips. Bet at any window.', W / 2, H / 2 + 70); return; }
   L.slice(0, 8).forEach((e, i) => {
     const col = i % 2, row = Math.floor(i / 2), x = 30 + col * 1004, y = 136 + row * 220, live = e.state === 'in', fin = e.state === 'post';
     c.fillStyle = live ? '#1b0d12' : '#0c1828'; c.fillRect(x, y, 984, 204); if (live) { c.strokeStyle = Math.floor(t / 500) % 2 ? '#ff5252' : '#ff525255'; c.lineWidth = 5; c.strokeRect(x + 3, y + 3, 978, 198); }
