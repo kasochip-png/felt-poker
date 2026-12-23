@@ -3,7 +3,7 @@
    These small stand-ins give server/*.js the few Node pieces it uses, so the demo plays by exactly the same rules and odds.
    Saves live in this browser only (localStorage). Built by demo/build.js. */
 var global = globalThis;
-var process = { env: { PORT: 0, NEW_BANK: '100000', BANK_FILE: '/bank.json', SPORTS_REAL: '0', FELT_DEMO: '1', TIP_MIN_AGE_MS: '0' }, once: function(){}, on: function(){}, exit: function(){}, uptime: function(){ return performance.now() / 1000; }, memoryUsage: function(){ return { rss: 0, heapUsed: 0 }; }, nextTick: function(f){ queueMicrotask(f); } };
+var process = { env: { PORT: 0, NEW_BANK: '100000', BANK_FILE: '/bank.json', SPORTS_REAL: '0', FELT_DEMO: '1', TIP_MIN_AGE_MS: '0', AUC_CALL_MS: '15000' }, once: function(){}, on: function(){}, exit: function(){}, uptime: function(){ return performance.now() / 1000; }, memoryUsage: function(){ return { rss: 0, heapUsed: 0 }; }, nextTick: function(f){ queueMicrotask(f); } };
 
 // Node timers have .unref(); browser ones are plain numbers
 var FELT_PENDING = new Map(), FELT_T = { st: globalThis.setTimeout.bind(globalThis), si: globalThis.setInterval.bind(globalThis), ct: globalThis.clearTimeout.bind(globalThis), ci: globalThis.clearInterval.bind(globalThis) };
@@ -975,7 +975,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     const comeback = comebackOf(st, broke);
     const titles = SHOP.titlesOf(st), title = titles.indexOf(st.title) >= 0 ? st.title : null;
     const CH = challengesOf(st);
-    return { rank: RANK.get(pid) || 0, card: st.card || 0, challenges: { ids: SHOP.challengesFor(CH.day).map(c => c.id), prog: CH.prog, done: CH.done, sweep: !!CH.sweep, bonus: SHOP.CH_SWEEP, resetIn: (dayNo() + 1) * 86400e3 + 6 * 3600e3 - Date.now() }, admin: isAdmin(p) || undefined, comeback, pass, ammo: SHOP.ammoOf(st), pranksOff: !!st.noPranks, titles, title, outfits: st.outfits || [], earned: st.earned || [], boxN: st.boxN || 0, stat: { hands: st.hands || 0, pranks: st.pranks || 0, spent: st.spent || 0, refCount: st.refCount || 0, streak: st.streak || 0 }, snap, wins: WINS, treasure: treasureOf(st, Date.now()), gifts: giftsOf(st, Date.now()), player: p, onTables, superIn: 5 - ((st.wheelSpins || 0) % 5), nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
+    return { rank: RANK.get(pid) || 0, card: st.card || 0, tro: st.troOn || null, challenges: { ids: SHOP.challengesFor(CH.day).map(c => c.id), prog: CH.prog, done: CH.done, sweep: !!CH.sweep, bonus: SHOP.CH_SWEEP, resetIn: (dayNo() + 1) * 86400e3 + 6 * 3600e3 - Date.now() }, admin: isAdmin(p) || undefined, comeback, pass, ammo: SHOP.ammoOf(st), pranksOff: !!st.noPranks, titles, title, outfits: st.outfits || [], earned: st.earned || [], boxN: st.boxN || 0, stat: { hands: st.hands || 0, pranks: st.pranks || 0, spent: st.spent || 0, refCount: st.refCount || 0, streak: st.streak || 0 }, snap, wins: WINS, treasure: treasureOf(st, Date.now()), gifts: giftsOf(st, Date.now()), player: p, onTables, superIn: 5 - ((st.wheelSpins || 0) % 5), nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
   }
 
   let RANK = new Map();
@@ -989,7 +989,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     const list = [];
     for (const [pid, e] of LOBBY) {
       if (t - e.t > 15000) { LOBBY.delete(pid); continue; }
-      const look = looks.get(pid) || e.look, lk = JSON.stringify(look || null), rk = RANK.get(pid) || 0, o = { id: e.id, name: e.name, title: e.title || null, card: e.card || undefined, rk: rk <= 10 ? rk : 0, mod: modPids.has(pid) || undefined, x: e.x, y: e.y, z: e.z, yaw: e.yaw, sit: e.sit, t: e.t, n: t };
+      const look = looks.get(pid) || e.look, lk = JSON.stringify(look || null), rk = RANK.get(pid) || 0, o = { id: e.id, name: e.name, title: e.title || null, card: e.card || undefined, tro: e.tro || undefined, rk: rk <= 10 ? rk : 0, mod: modPids.has(pid) || undefined, x: e.x, y: e.y, z: e.z, yaw: e.yaw, sit: e.sit, t: e.t, n: t };
       if (full || e.lk !== lk) { o.look = look; if (!full) e.lk = lk; }
       list.push(o);
     }
@@ -1055,6 +1055,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   const bugBusy = new Map();
   const MAIL = require("server/mail.js")({ store, isAdmin, ready, withP, io });
   const XMAS = require("server/xmas.js")({ io, store, isAdmin, ready });
+  const AUC = require("server/auction.js")({ io, store, onWin: (pid, id) => { const e = LOBBY.get(pid); if (e) e.tro = id; } });
   function attach(socket, getUid) {
     socket.setMaxListeners(40);   // each house game settles an open hand on disconnect, so a socket has many 'disconnect' listeners
     { const N = noticeNow(); if (N) socket.emit('felt.notice', N); }
@@ -1157,6 +1158,12 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
         await store.stat(pid, { owned: owned2, look, spent: (st.spent || 0) + price });
         cb && cb(await meOf(pid));
       } finally { shopBusy.delete(pid); }
+    }));
+    socket.on('comp.auc', wrapP(async (m, cb) => {
+      const pid = socket.pid; if (m.bid != null) { const r = await AUC.bid(pid, Math.floor(+m.bid || 0), +m.n || 0); if (typeof r === 'string') return fail(cb, r); return cb && cb({ bank: r.bank, a: await AUC.state() }); }
+      const p = await store.get(pid), st = (p && p.stats) || {};
+      if (m.wear !== undefined) { const id = m.wear && (st.tro || {})[m.wear] ? String(m.wear) : null; await store.stat(pid, { troOn: id }); st.troOn = id; const e = LOBBY.get(pid); if (e) e.tro = id; }
+      cb && cb({ a: await AUC.state(), mine: st.tro || {}, on: st.troOn || null, items: AUC.ITEMS });
     }));
     socket.on('comp.card', wrapP(async (m, cb) => {
       const tier = Math.floor(+m.tier || 0), price = CARD_PRICE[tier - 1], pid = socket.pid; if (!price) return fail(cb, 'Pick a card.');
@@ -1477,7 +1484,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       let e = LOBBY.get(socket.pid);
       if (!e || e.id !== socket.pid) {
         const p = await store.get(socket.pid); if (!p) return;
-        e = { id: p.id, name: p.name, look: looks.get(p.id) || SHOP.cleanLook((p.stats || {}).look, (p.stats || {}).owned, p.id), noPranks: !!(p.stats || {}).noPranks, card: (p.stats || {}).card || 0, title: ((SHOP.TITLES.find(x => x.id === (p.stats || {}).title && SHOP.titlesOf(p.stats).indexOf(x.id) >= 0)) || {}).name || null };
+        e = { id: p.id, name: p.name, look: looks.get(p.id) || SHOP.cleanLook((p.stats || {}).look, (p.stats || {}).owned, p.id), noPranks: !!(p.stats || {}).noPranks, card: (p.stats || {}).card || 0, tro: (p.stats || {}).troOn || null, title: ((SHOP.TITLES.find(x => x.id === (p.stats || {}).title && SHOP.titlesOf(p.stats).indexOf(x.id) >= 0)) || {}).name || null };
         socket.join('lobby'); if (e.card === 3 && t - (cardSeen.get(p.id) || 0) > 30 * 60e3) { cardSeen.set(p.id, t); io.emit('felt.card', { name: p.name, card: 3, arrive: true }); }
       }
       Object.assign(e, { x: +num(m.x, -90, 90).toFixed(2), y: +num(m.y, 0, 40).toFixed(2), z: +num(m.z, -90, 170).toFixed(2), yaw: +num(m.yaw, -1e3, 1e3).toFixed(3), sit: m.sit ? String(m.sit).slice(0, 20) : null, t, sid: socket.id });
@@ -7065,7 +7072,7 @@ const EVERY = +process.env.SANTA_EVERY_MS || 9 * 60e3;   // a flight about every
 const LAST = +process.env.SANTA_LAST_MS || 6 * 60e3;     // presents stay down this long
 const DROPS = +process.env.SANTA_DROPS || 6, PAY = +process.env.SANTA_PAY || 100, DAY_CAP = +process.env.SANTA_DAY_CAP || 15;
 const SPOTS = 24;                                         // must match TREASURE5 in src/casino5.js
-const UNTIL = Date.parse(process.env.SANTA_UNTIL || '2027-01-02T06:00:00Z');
+const UNTIL = Date.parse(process.env.SANTA_UNTIL || '2026-12-26T06:00:00Z');
 
 module.exports = function xmas({ io, store, isAdmin, ready }) {
   let run = null, seq = 0;
@@ -7107,6 +7114,49 @@ module.exports = function xmas({ io, store, isAdmin, ready }) {
     });
   }
   return { attach, fly, get run() { return run; } };
+};
+
+},
+"server/auction.js": function(module, exports, require, __dirname){
+const IDLE = +process.env.AUC_IDLE_MS || 5 * 60e3, CALL = +process.env.AUC_CALL_MS || 45e3, SNIPE = 20e3, GAP = +process.env.AUC_GAP_MS || 9e3;
+const ITEMS = [['dice', 'Ruby Dice', 20000], ['shoe', 'Golden Horseshoe', 60000], ['ace', 'Crystal Ace', 150000], ['rocket', 'Golden Rocket', 400000],
+  ['wheel', 'Little Roulette', 1000000], ['seven', 'Triple Sevens', 3000000], ['egg', 'Emerald Dragon Egg', 10000000], ['gem', 'The Big Diamond', 40000000]].map(([id, name, open]) => ({ id, name, open }));
+const item = id => ITEMS.find(x => x.id === id);
+
+module.exports = function auction({ io, store, onWin }) {
+  let S = null, busy = Promise.resolve(), bootP = null;
+  const openAt = id => Math.round(item(id).open * Math.min(10, 1 + 0.2 * ((S.sold || {})[id] || 0)) / 1000) * 1000;
+  const minBid = () => S.bid ? Math.ceil(S.bid * 1.1 / 1000) * 1000 : openAt(S.item);
+  const pub = () => S && { n: S.n, item: S.item, name: item(S.item).name, no: ((S.sold || {})[S.item] || 0) + (S.phase === 'open' ? 1 : S.by ? 0 : 1), phase: S.phase, bid: S.bid, by: S.name || null, min: minBid(), left: Math.max(0, S.ends - Date.now()) };
+  const save = () => store.kvSet ? store.kvSet('auction', S) : Promise.resolve();
+  const say = () => io.emit('felt.auc', pub());
+  const run = fn => { const p = busy.then(fn); busy = p.catch(e => console.error('auction', e && e.message)); return p; };
+  function boot() { return bootP || (bootP = (async () => {
+    const o = store.kvGet ? await store.kvGet('auction').catch(() => null) : null;
+    if (o && item(o.item)) { S = o; if (S.phase === 'open') S.ends = Date.now() + (S.bid ? CALL : IDLE); }   // after a restart the bid stands and the count starts over
+    else S = { n: 1, item: 'dice', sold: {}, phase: 'open', bid: 0, by: null, name: null, ends: Date.now() + IDLE };
+  })()); }
+  async function next() { const i = ITEMS.findIndex(x => x.id === S.item); Object.assign(S, { n: S.n + 1, item: ITEMS[(i + 1) % ITEMS.length].id, phase: 'open', bid: 0, by: null, name: null, ends: Date.now() + IDLE }); await save(); say(); }
+  async function hammer() {
+    if (S.by) {
+      const no = ((S.sold || {})[S.item] || 0) + 1, p = await store.get(S.by), st = (p && p.stats) || {}; S.sold = Object.assign({}, S.sold, { [S.item]: no });
+      if (p) { await store.stat(S.by, { tro: Object.assign({}, st.tro, { [S.item]: no }), troOn: S.item, spent: (st.spent || 0) + S.bid }); onWin && onWin(S.by, S.item); io.to('p:' + S.by).emit('felt.aucWon', { item: S.item, name: item(S.item).name, no, bid: S.bid }); }
+    }
+    S.phase = 'done'; S.ends = Date.now() + GAP; await save(); say();
+  }
+  boot(); setInterval(() => { if (S && Date.now() >= S.ends) run(async () => { if (Date.now() < S.ends) return; if (S.phase === 'open') await hammer(); else await next(); }); }, 500).unref();
+  return {
+    ITEMS, item, state: async () => { await boot(); return pub(); },
+    bid: (pid, amt, n) => run(async () => {
+      await boot(); if (S.phase !== 'open' || S.n !== n || Date.now() >= S.ends) return 'The hammer already fell on that one.';
+      const p = await store.get(pid); if (!p) return 'signed_out'; if (((p.stats || {}).tro || {})[S.item]) return 'You already own the ' + item(S.item).name + '. Another treasure is up next.';
+      if (S.by === pid) return 'You already have the top bid.'; if (!(amt >= minBid() && amt <= 1e13)) return 'The next bid is at least ' + minBid().toLocaleString('en-US') + ' chips.';
+      const bank = await store.add(pid, -amt); if (bank == null) return 'Not enough chips in your bank.';
+      const old = S.by, back = S.bid; Object.assign(S, { bid: amt, by: pid, name: p.name, ends: Math.max(back ? Date.now() + SNIPE : Date.now() + CALL, back ? S.ends : 0) }); await save();
+      if (old) { const b = await store.add(old, back); io.to('p:' + old).emit('felt.aucOut', { by: p.name, item: item(S.item).name, back, bank: b }); }
+      say(); return { bank };
+    })
+  };
 };
 
 },
