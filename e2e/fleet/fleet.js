@@ -147,12 +147,13 @@ A.claw = async b => { for (let k = 0; k < 2; k++) { await house(b, 'g.claw', { b
 A.pusher = async b => { for (let k = 0; k < 6; k++) { await house(b, 'g.pusher', { bet: 20 }, r => r.bet, r => r.back); await sleep(480); } };
 // the chip sinks: every purchase must take exactly its price, once
 A.spend = async b => {
-  const k = rint(1, 3), what = pick(['car', 'car2', 'card', 'rain', 'screen', 'statue']);
+  const k = rint(1, 3), what = pick(['car', 'car2', 'card', 'rain', 'screen', 'statue', 'pet']);
   if (what === 'car') await house(b, 'comp.car', { buy: k }, () => [0, 750000, 7500000, 75000000][k], () => 0);
   if (what === 'car2') { const t = await b.call('comp.car', { test: k }); if (t.error) bug('games', 'test drive refused', { t }); await b.call('comp.car', { drive: k }); await b.call('comp.car', { drive: 0 }); }
   if (what === 'card') await house(b, 'comp.card', { tier: k }, () => [0, 75000, 2500000, 100000000][k], () => 0);
   if (what === 'rain') await house(b, 'comp.rain', { amt: 10000 }, () => 10000, () => 0);
   if (what === 'screen') await house(b, 'comp.screen', { k }, () => [0, 50000, 250000, 1000000][k], () => 0);
+  if (what === 'pet') await house(b, 'comp.pet', { buy: k }, () => [0, 75000, 600000, 3000000][k], () => 0);
   if (what === 'statue') await house(b, 'comp.statue', { i: k - 1, most: 1500000 }, r => r.cost, () => 0);
 };
 A.plinko = async b => { for (let k = 0; k < 5; k++) { await house(b, 'g.plinko', { bet: 20, rows: pick(G.PLINKO.ROWS), risk: pick(G.PLINKO.RISK) }, r => r.bet, r => r.back); await sleep(260); } };

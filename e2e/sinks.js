@@ -44,6 +44,9 @@ async function back(a) { a.s = await conn(); await a.s.call('hello', { id: a.uid
   // the Sky Studio
   await back(b); await a.s.call('test.grant', { chips: 60000 }); await b.s.call('test.grant', { chips: 60000 }); let onAir = null; b.s.on('felt.screen', d => { onAir = d; }); for (const bad of [{ k: 0 }, { k: 4 }, { k: -1 }, { k: 'x' }]) ok((await a.s.call('comp.screen', bad)).error, 'studio: refused ' + JSON.stringify(bad));
   const w0 = await bankOf(a) + await bankOf(b), sr = await Promise.all([a.s.call('comp.screen', { k: 1 }), a.s.call('comp.screen', { k: 1 }), b.s.call('comp.screen', { k: 1 })]); await sleep(200); ok(sr.filter(x => !x.error).length === 1 && w0 - await bankOf(a) - await bankOf(b) === 50000 && onAir && onAir.k === 1, 'studio: three at once, one goes live, 50,000 spent'); ok((await b.s.call('comp.screen', {})).show && (await b.s.call('comp.screen', { k: 1 })).error, 'studio: nobody can cut in');
+  // the Pet Shop
+  await b.s.call('test.grant', { chips: 160000 }); const p0 = await bankOf(b); for (const bad of [{ walk: 1 }, { buy: 5 }, { buy: -1 }, { buy: 'x' }, { buy: 4 }, {}]) ok((await b.s.call('comp.pet', bad)).error, 'pets: refused ' + JSON.stringify(bad));
+  const pt = await Promise.all([b.s.call('comp.pet', { buy: 1 }), b.s.call('comp.pet', { buy: 1 })]); ok(pt.filter(x => !x.error).length === 1 && await bankOf(b) === p0 - 75000, 'pets: double tap adopts one, 75,000 spent'); ok((await b.s.call('comp.pet', { walk: 0 })).pet === 0 && (await b.s.call('comp.pet', { walk: 1 })).pet === 1, 'pets: stay and walk');
   // the Showroom
   await a.s.call('test.grant', { chips: 1600000 }); const c0 = await bankOf(a); ok((await a.s.call('comp.car', { drive: 1 })).error, 'cars: cannot drive a car you do not own');
   for (const bad of [{ buy: 9 }, { buy: -1 }, { buy: 'length' }, { buy: 3 }, {}]) ok((await a.s.call('comp.car', bad)).error, 'cars: refused ' + JSON.stringify(bad));
