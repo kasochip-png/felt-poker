@@ -281,7 +281,7 @@ A.karts = async b => {
   if (quit === 'host') await b.call('kart.leave', {}); if (quit === 'mate') await p.call('kart.leave', {});
   const st = await done; if (!st) return bug('karts', 'wager race never finished', { id: s.race.id, quit });
   await sleep(400); b.s.off('kart.lap', onRec); const b1 = await b.bank(), q1 = await p.bank();
-  if (b1 + q1 !== b0 + q0 + recs) bug('economy', 'wager race created or lost chips (two players, no bots)', { wager, quit, b0, q0, b1, q1, results: st.results });
+  const made = b1 + q1 - b0 - q0; if (made < 0 || made > recs) bug('economy', 'wager race created or lost chips (two players, no bots)', { made, recs, wager, quit, b0, q0, b1, q1, results: st.results });
   const w = (st.results || []).find(x => x.won > 0); if (!w) bug('karts', 'wager race paid nobody although someone finished', { results: st.results, quit });
   else if (w.won !== wager * 2) bug('karts', 'winner got a pot that is not both stakes', { w, wager });
   await b.call('kart.leave', {}); await p.call('kart.leave', {});

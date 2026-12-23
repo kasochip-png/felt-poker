@@ -159,17 +159,18 @@ class Batch6 {
     for (let i = 0; i < 3 && this.queue.length; i++) this.fold(this.queue.shift());
     this.specks();
   }
+  // ---- the list remembers where each thing was, so it also follows whatever carries it (a player who walks off must not vanish)
   // ---- things a few pixels wide on screen aren't drawn (a slice of the list each frame, so a full pass takes about a third of a second)
   specks() {
     const L = this.small; if (!L || !L.length || this.sn >= L.length || !this.sn) {
       if (L && this.sn && performance.now() - this.sAt < 3000) { this.sn = 1; } else {
         const l = this.small = [null], sp = new THREE.Sphere(); this.sn = 1; this.sAt = performance.now();
-        const walk = o => { if (o.userData.batch6 || this.dyn.has(o)) return; if ((o.isMesh || o.isSprite) && o.frustumCulled && (o.layers.mask === 1 || o.layers.mask === 1 << 6) && o.geometry) { if (o.isInstancedMesh) { if (!o.boundingSphere) o.computeBoundingSphere(); sp.copy(o.boundingSphere); } else { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); sp.copy(o.geometry.boundingSphere); } sp.applyMatrix4(o.matrixWorld); const g = o.geometry, flat = o.isMesh && !o.isInstancedMesh && !Array.isArray(o.material) && o.material.side === THREE.FrontSide && /^(Plane|Circle|Shape|Ring)Geometry$/.test(g.type) && (g.boundingBox || (g.computeBoundingBox(), 1)) && g.boundingBox.max.z - g.boundingBox.min.z < 1e-4 ? new THREE.Vector3(0, 0, 1).transformDirection(o.matrixWorld) : null; if (sp.radius < 3 || flat) l.push({ o, x: sp.center.x, y: sp.center.y, z: sp.center.z, r: sp.radius, n: flat }); } for (const c of o.children) walk(c); };
+        const walk = o => { if (o.userData.batch6 || this.dyn.has(o)) return; if ((o.isMesh || o.isSprite) && o.frustumCulled && (o.layers.mask === 1 || o.layers.mask === 1 << 6) && o.geometry) { if (o.isInstancedMesh) { if (!o.boundingSphere) o.computeBoundingSphere(); sp.copy(o.boundingSphere); } else { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); sp.copy(o.geometry.boundingSphere); } sp.applyMatrix4(o.matrixWorld); const g = o.geometry, flat = o.isMesh && !o.isInstancedMesh && !Array.isArray(o.material) && o.material.side === THREE.FrontSide && /^(Plane|Circle|Shape|Ring)Geometry$/.test(g.type) && (g.boundingBox || (g.computeBoundingBox(), 1)) && g.boundingBox.max.z - g.boundingBox.min.z < 1e-4 ? new THREE.Vector3(0, 0, 1).transformDirection(o.matrixWorld) : null; if (sp.radius < 3 || flat) { const T = this.topOf(o), q = T.position; l.push({ o, x: sp.center.x, y: sp.center.y, z: sp.center.z, r: sp.radius, n: T.userData.rig || T.userData.legs ? null : flat, T, tx: q.x, ty: q.y, tz: q.z }); } } for (const c of o.children) walk(c); };
         walk(this.scene);
       }
       return;
     }
     const c = cam.position, end = Math.min(L.length, this.sn + Math.ceil(L.length / 20)), f = cam.fov * Math.PI / 360, lim = 0.008 * Math.tan(f) / 0.6;
-    for (; this.sn < end; this.sn++) { const s = L[this.sn], m = s.o.layers.mask; if (m !== 1 && m !== 1 << 6) continue; const dx = c.x - s.x, dy = c.y - s.y, dz = c.z - s.z, far = s.r / Math.hypot(dx, dy, dz) < lim * (m === 1 ? 1 : 1.1) || (s.n && s.n.x * dx + s.n.y * dy + s.n.z * dz < -0.4); if (far !== (m !== 1)) s.o.layers.set(far ? 6 : 0); }
+    for (; this.sn < end; this.sn++) { const s = L[this.sn], m = s.o.layers.mask; if (m !== 1 && m !== 1 << 6) continue; const q = s.T.position, dx = c.x - s.x - q.x + s.tx, dy = c.y - s.y - q.y + s.ty, dz = c.z - s.z - q.z + s.tz, far = s.r / Math.hypot(dx, dy, dz) < lim * (m === 1 ? 1 : 1.1) || (s.n && s.n.x * dx + s.n.y * dy + s.n.z * dz < -0.4); if (far !== (m !== 1)) s.o.layers.set(far ? 6 : 0); }
   }
 }
