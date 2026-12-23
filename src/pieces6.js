@@ -17,7 +17,7 @@ const G6_AT = () => [
   { game: 'plinko', x: -30, z: 125.4, ry: Math.PI / 2 },
   { game: 'keno', ...ringAt6(270, 29.4, 2) }, { game: 'stacker', ...ringAt6(210, 29.8, 2) }, { game: 'toss', ...ringAt6(330, 28.6, 2) },
   { game: 'hilo', ...ringAt6(120, 29.6, 2) }, { game: 'vpoker', ...ringAt6(60, 29.6, 2), n: 0 }, { game: 'vpoker', ...ringAt6(300, 30.2, 2), n: 1 }, { game: 'scratch', ...ringAt6(240, 30.4, 2) },
-  { game: 'race', x: 45.6, z: 14.6, ry: -Math.PI / 2 }, { game: 'rain', x: -16.5, z: 90 }, { game: 'bingo', x: 43.5, z: -35.1, ry: -Math.PI / 2 }, { game: 'claw', x: 16.5, z: 104, ry: Math.PI }, { game: 'pusher', x: -38, z: 74, ry: Math.PI / 2 }, { game: 'auction', x: 42, z: 73, ry: -Math.PI / 2 }, { game: 'card', x: 33, z: 119, ry: -Math.PI / 2 }, { game: 'hoops', x: -12.5, z: 105.5 }, { game: 'air', x: 9.7, z: 100.5, ry: -Math.PI / 2 }, { game: 'moles', x: -18.5, z: 105 }, { game: 'light', x: 22.8, z: 71, ry: -Math.PI / 2 }, { game: 'sign', x: -22.8, z: 70, ry: Math.PI / 2 }, { game: 'show', x: 24.5, z: 118.8 }, { game: 'pent', x: 40, z: 49, ry: -Math.PI / 2 }, { game: 'studio', ...ringAt6(231, 27.8, 3) }, { game: 'pets', x: -9.9, z: 97, ry: Math.PI / 2 }, { game: 'cars', x: -34, z: 147, ry: Math.PI / 2 }, { game: 'statue', x: 33, z: 146.5, ry: -Math.PI / 2 },
+  { game: 'race', x: 45.6, z: 14.6, ry: -Math.PI / 2 }, { game: 'rain', x: -16.5, z: 90 }, { game: 'bingo', x: 43.5, z: -35.1, ry: -Math.PI / 2 }, { game: 'claw', x: 16.5, z: 104, ry: Math.PI }, { game: 'pusher', x: -38, z: 74, ry: Math.PI / 2 }, { game: 'auction', x: 42, z: 73, ry: -Math.PI / 2 }, { game: 'card', x: 33, z: 119, ry: -Math.PI / 2 }, { game: 'hoops', x: -12.5, z: 105.5 }, { game: 'air', x: 9.7, z: 100.5, ry: -Math.PI / 2 }, { game: 'moles', x: -18.5, z: 105 }, { game: 'light', x: 22.8, z: 71, ry: -Math.PI / 2 }, { game: 'sign', x: -22.8, z: 70, ry: Math.PI / 2 }, { game: 'tour', x: -25.5, z: 142, ry: 0.6 }, { game: 'show', x: 24.5, z: 118.8 }, { game: 'pent', x: 40, z: 49, ry: -Math.PI / 2 }, { game: 'studio', ...ringAt6(231, 27.8, 3) }, { game: 'pets', x: -9.9, z: 97, ry: Math.PI / 2 }, { game: 'cars', x: -34, z: 147, ry: Math.PI / 2 }, { game: 'statue', x: 33, z: 146.5, ry: -Math.PI / 2 },
   { game: 'hilo', x: 28.2, z: 21 }, { game: 'vpoker', x: 34.4, z: 21, n: 2 } ];
 const P6 = (g, geo, mat, x, y, z, o) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (o) { if (o.rx) m.rotation.x = o.rx; if (o.ry) m.rotation.y = o.ry; if (o.rz) m.rotation.z = o.rz; if (o.dyn) m.userData.dyn = true; } g.add(m); return m; };
 const rbox6 = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 3, r || 0.04);
@@ -36,12 +36,12 @@ function title6(g, txt, w, x, y, z, sub) {
   return P6(g, new THREE.PlaneGeometry(w, w / 4), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false, depthWrite: false }), x, y, z);
 }
 // numbered things drawn as one batch: each instance shows its own cell of a shared picture
-function numbered6(geo, n, cols, rows, draw, mat, size) {
+function numbered6(geo, n, cols, rows, draw, mat, size, cull) {
   const S = size || 96, tex = canvasTex(cols * S, rows * S, c => { for (let i = 0; i < n; i++) { c.save(); c.translate((i % cols) * S, Math.floor(i / cols) * S); c.beginPath(); c.rect(0, 0, S, S); c.clip(); draw(c, i + 1, S); c.restore(); } });
   const m = Object.assign(mat, { map: tex }), off = new Float32Array(n * 2); for (let i = 0; i < n; i++) { off[i * 2] = (i % cols) / cols; off[i * 2 + 1] = 1 - (Math.floor(i / cols) + 1) / rows; }
   m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aOff;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = uv * vec2(' + (1 / cols).toFixed(6) + ', ' + (1 / rows).toFixed(6) + ') + aOff;'); };
   m.customProgramCacheKey = () => 'num6_' + cols + 'x' + rows;
-  geo.setAttribute('aOff', new THREE.InstancedBufferAttribute(off, 2)); const im = new THREE.InstancedMesh(geo, m, n); im.userData.dyn = true; im.frustumCulled = false; const w = new THREE.Color(1, 1, 1); for (let i = 0; i < n; i++) im.setColorAt(i, w); return im;
+  geo.setAttribute('aOff', new THREE.InstancedBufferAttribute(off, 2)); const im = new THREE.InstancedMesh(geo, m, n); im.userData.dyn = true; im.frustumCulled = !!cull; const w = new THREE.Color(1, 1, 1); for (let i = 0; i < n; i++) im.setColorAt(i, w); return im;
 }
 // a chip you can read from across the room: striped edge, inlaid face
 const chipM6 = {};
@@ -204,7 +204,7 @@ function lane6(L) {
   g.userData.seats = []; for (const z of [-3.7, -1.6, 0.4]) { const w = new THREE.Vector3(0, 0, z).applyMatrix4(g.userData.P); solids.push({ x: w.x, z: w.z, r: 2.0, lvl: L.lvl }); } return g;
 }
 
-const PIECE6 = { plinko: plinko6, keno: keno6, hilo: cardTable6, vpoker: cardTable6, scratch: scratch6, race: raceDesk6, rain: cannon6, card: cardCase6, statue: statues6, cars: showroom6, pets: petShop6, studio: studio6, hoops: hoops6, moles: moles6, air: airHockey6, light: light6, sign: signShop6, pent: pentLift6, show: show6, auction: auction6, pusher: pusher6, claw: claw6, bingo: bingo6, stacker: tower6, toss: lane6 };
+const PIECE6 = { plinko: plinko6, keno: keno6, hilo: cardTable6, vpoker: cardTable6, scratch: scratch6, race: raceDesk6, rain: cannon6, card: cardCase6, statue: statues6, cars: showroom6, pets: petShop6, studio: studio6, hoops: hoops6, moles: moles6, air: airHockey6, light: light6, sign: signShop6, pent: pentLift6, show: show6, tour: tour6, auction: auction6, pusher: pusher6, claw: claw6, bingo: bingo6, stacker: tower6, toss: lane6 };
 // how each piece is played: the camera, and where the chips go
 const tray6 = (cam6, D) => ({ ...D, y: 1.302, screen: null, cam: cam6 });
 const DEF6 = { light: [[0, 3.35, 2.9], [0, 1.5, -0.62]], air: [[0, 3.05, 2.75], [0, 1.0, -0.75]], hoops: [[0, 2.75, 4.3], [0, 2.3, -1.2]], moles: [[0, 3.3, 3.1], [0, 1.6, -0.35]], claw: [[0, 3.55, 3.75], [0, 1.95, -0.7]], pusher: [[0, 3.6, 3.35], [0, 1.5, -0.42]], pulltab: [[0, 2.95, 3.35], [0, 1.72, 0.3]], plinko: [[0, 3.6, 6.5], [0, 3.35, -2]], keno: [[0, 3.95, 3.7], [0, 2.0, -0.5]], scratch: [[0, 3.05, 2.55], [0, 1.42, 0.1]], stacker: [[0, 3.1, 5.2], [0, 2.1, -0.9]], toss: [[0, 4.0, 3.9], [0, 0.8, -1.3]] };

@@ -285,7 +285,7 @@ function cSpin(){
 function cRenderModal(){
   var host = document.getElementById('cmodal');
   if(!host){ host = document.createElement('div'); host.id='cmodal'; document.body.appendChild(host); }
-  var m = CP.modal; if(m!=='ng' && typeof ngClosed==='function') ngClosed(); if(!m){ host.innerHTML=''; if(typeof czModalClosed==='function') czModalClosed(); return; }
+  var m = CP.modal; if(m!=='ng' && typeof ngClosed==='function') ngClosed(); if(!m){ host.innerHTML=''; host._key = null; if(typeof czModalClosed==='function') czModalClosed(); return; }
   var h = '<div class="modal cmod m-'+m+'" data-cbg="1"><div class="box">';
   var err = CP.err ? (typeof czErrHTML==='function' ? czErrHTML(CP.err) : '<div class="err">'+esc(CP.err)+'</div>') : '';
   if(m==='auth'){
@@ -398,7 +398,9 @@ function cRenderModal(){
     h += '<div class="cbtns"><button class="btn ghost" data-c="close">Close</button></div>';
   }
   h += '</div></div>';
-  host.innerHTML = h;
+  // the same panel again (a chip dropped, a number came in): swap what it says without fading it in from nothing
+  var key = m+'|'+(m==='ng' && window.NG ? NG.game : ''), old = host._key===key && host.querySelector('.box'), top = old ? old.scrollTop : 0;
+  host._key = key; host.innerHTML = h; if(old){ host.firstChild.classList.add('again'); var nb = host.querySelector('.box'); if(nb && top) nb.scrollTop = top; }
   var bx = host.querySelector('.box'); if(bx && !(CP.spin && CP.spin.going)) bx.insertAdjacentHTML('afterbegin', '<button class="mx" data-c="close" aria-label="Close">✕</button>');
   var a = $('cAmt'); if(a) a.addEventListener('input', function(){ CP.amt = +a.value; var v=$('cAmtV'); if(v) v.textContent = fmt(CP.amt); });
   var f = $('cAuthM'); if(f) f.addEventListener('submit', function(e){ e.preventDefault(); cModalAuth('signup'); });

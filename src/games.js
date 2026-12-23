@@ -141,6 +141,10 @@
   var BINGO = { MIN: 10, MAX: 100000, CALLS: 40, BUY_MS: 15000, BALL_MS: 1150, END_MS: 7000, PAY: [[12, 50], [20, 9], [27, 3], [34, 1.5], [40, 1]] };
   /* The Big Spin (src/show6.js): three contestants, one or two spins each, closest to 100 without going over. The house pair play the book. */
   var SHOW = { MIN: 10, MAX: 1e12, WIN: 2.6, HUNDRED: 1, WHEEL: [100, 45, 75, 10, 60, 30, 85, 50, 5, 70, 35, 95, 20, 65, 40, 80, 15, 55, 90, 25], NAMES: ['Echo', 'Belle', 'Ozzy', 'Nova', 'Jett', 'Ivy'], SECOND: { 11: 11, 12: 12, 13: 13, 14: 13, 15: 14, 16: 15, 17: 16, 18: 17, 19: 18, 20: 19 } };
+  /* The Slot Tournament (src/tour6.js): six seats, SPINS free spins each, points only. Everyone draws from the same reels, and spins left over when time runs out are played for you, so each seat has the same one in six chance. */
+  var TOUR = { MIN: 10, MAX: 1e12, SEATS: 6, SPINS: 15, JOIN_MS: 12000, PLAY_MS: 45000, END_MS: 9000, GAP: 900, PAY: [3, 1.7, 1], W: [5, 4, 3, 2, 1], THREE: [100, 150, 300, 800, 3000], TWO: [20, 30, 50, 90, 200], NAMES: ['Echo', 'Belle', 'Ozzy', 'Nova', 'Jett', 'Ivy', 'Hex', 'Flo', 'Kit', 'Pip'] };
+  function tourSpin(rnd) { return [0, 1, 2].map(function () { var x = rnd(15), i = 0; while (x >= TOUR.W[i]) x -= TOUR.W[i++]; return i; }); }
+  function tourPts(r) { if (r[0] === r[1] && r[1] === r[2]) return TOUR.THREE[r[0]]; var p = r[0] === r[1] || r[0] === r[2] ? r[0] : r[1] === r[2] ? r[1] : -1; return p < 0 ? 5 : TOUR.TWO[p]; }
   function showSpin(rnd) { return SHOW.WHEEL[rnd(20)]; }
   function showTotal(v) { var t = v.reduce(function (a, b) { return a + b; }, 0); return t > 100 ? 0 : t; }
   // should contestant k spin again on s? done = the totals before theirs (a bust counts 0)
@@ -312,7 +316,7 @@
     VP: VP, vpRank: vpRank, vpDeck: vpDeck, vpDraw: vpDraw, vpPays: vpPays,
     KENO: KENO, kenoDraw: kenoDraw, kenoPays: kenoPays, kenoValid: kenoValid,
     HILO: HILO, hiloP: hiloP, hiloMult: hiloMult, hiloCard: hiloCard, hiloOk: hiloOk,
-    SHOW: SHOW, showSpin: showSpin, showTotal: showTotal, showAgain: showAgain, showHouse: showHouse, showOff: showOff, showPay: showPay,
+    TOUR: TOUR, tourSpin: tourSpin, tourPts: tourPts, SHOW: SHOW, showSpin: showSpin, showTotal: showTotal, showAgain: showAgain, showHouse: showHouse, showOff: showOff, showPay: showPay,
     BINGO: BINGO, bingoCard: bingoCard, bingoBalls: bingoBalls, bingoLine: bingoLine, bingoPays: bingoPays, CLAW: CLAW, clawGrab: clawGrab, PUSHER: PUSHER, pusherDrop: pusherDrop, PLINKO: PLINKO, plinkoDrop: plinkoDrop,
     SIX: SIX, sixSpin: sixSpin,
     SCRATCH: SCRATCH, scratchBuy: scratchBuy,

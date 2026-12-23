@@ -291,6 +291,7 @@ html.lefty .acts .row,html.lefty .slider{flex-direction:row-reverse}
 /* ---------- modal & toast ---------- */
 .modal{position:fixed;inset:0;background:#000b;display:flex;align-items:center;justify-content:center;z-index:100;padding:16px;animation:fade .25s both}
 @keyframes fade{from{opacity:0}}
+.modal.again,.modal.again .box{animation:none!important}
 .modal .box{width:100%;max-width:560px;max-height:88vh;overflow:auto;background:linear-gradient(180deg,#121a28,#0a0f18);border:1px solid #e9bd5544;border-radius:20px;padding:20px;box-shadow:0 30px 80px #000;animation:rise .4s var(--spring) both}
 .modal h3{margin:0 0 12px;font-size:18px;color:var(--gold2)}
 .rk{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid #ffffff10}

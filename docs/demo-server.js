@@ -1035,7 +1035,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   const WAGER = { 'comp.slot': 1, 'comp.roulette': 1, 'comp.buyin': 1, 'comp.topup': 1, 'comp.quick': 1, 'comp.create': 1, 'comp.pulltab': 1,
     'comp.war': 'deal', 'comp.reddog': 'deal', 'comp.tcp': 'deal', 'comp.lir': 'deal', 'comp.uth': 'deal', 'comp.paigow': 'deal', 'comp.craps': 'bets',
     'g.baccarat': 1, 'g.sicbo': 1, 'g.keno': 1, 'g.plinko': 1, 'g.pusher': 1, 'g.claw': 1, 'g.bingo.buy': 1, 'g.scratch': 1, 'g.vslot': 1, 'g.buyspins': 1, 'g.six': 1, 'g.race.bet': 1, 'g.crash.bet': 1,
-    'g.vpoker': 'deal', 'g.hilo': 'start', 'g.show': 'start', 'sb.bet': 1, 'st.trade': 'buy', 'chess.ready': 'chess', 'chess.specBet': 1, 'chess.rematch': 'chess', 'kart.join': 'kart', 'kart.start': 'kart' };
+    'g.vpoker': 'deal', 'g.hilo': 'start', 'g.show': 'start', 'g.tour': 'join', 'sb.bet': 1, 'st.trade': 'buy', 'chess.ready': 'chess', 'chess.specBet': 1, 'chess.rematch': 'chess', 'kart.join': 'kart', 'kart.start': 'kart' };
   function isWager(ev, m, pid) {
     const w = WAGER[ev]; if (!w) return false;
     m = m || {}; if (m.peek || m.act === 'peek') return false;
@@ -4463,7 +4463,7 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
     const g = Object.assign({ n: 0, best: 0 }, gs[key] || {}); g.n++; g.best = Math.max(g.best, net); gs[key] = g;
     await store.stat(pid, Object.assign({ games: gs }, extra || {}));
   }
-  const GAME_NAME = { baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Video Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Blast Off', vslot: 'Video Slots', race: 'Horse Racing', pusher: 'Coin Falls', claw: 'The Claw', bingo: 'Bingo', show: 'The Big Spin' };
+  const GAME_NAME = { baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Video Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Blast Off', vslot: 'Video Slots', race: 'Horse Racing', pusher: 'Coin Falls', claw: 'The Claw', bingo: 'Bingo', show: 'The Big Spin', tour: 'Slot Tournament' };
   async function announce(socket, pid, game, net, text) {
     if (net < BIG_WIN) return;
     const p = await store.get(pid); if (!p) return;
@@ -4556,6 +4556,29 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
     else if (BG.phase === 'end' && t - BG.t0 >= G.BINGO.END_MS) { BG.id++; BG.phase = 'idle'; BG.balls = []; BG.n = 0; BG.cards = new Map(); bingoSend(); }
   }, 100).unref();
   (global.feltStop = global.feltStop || []).push(async () => { if (BG.phase !== 'buy' && BG.phase !== 'draw') return; const jobs = []; for (const [pid, b] of BG.cards) for (const c of b.c) if (c && !c.at) { c.at = -1; jobs.push(store.add(pid, c.bet).catch(() => {})); } await Promise.all(jobs); if (jobs.length) console.log('bingo: refunded ' + jobs.length + ' cards before shutdown'); });
+
+  /* ---------------- slot tournaments: heats of six; real players take the seats, the regulars fill what is left (src/tour6.js) ---------------- */
+  const HEAT = new Map(), TR = G.TOUR; let heatN = 1; const heatOf = pid => { for (const h of HEAT.values()) if (h.seats.some(s => s.pid === pid)) return h; return null; };
+  const heatEnd = h => h.t0 + (h.phase === 'join' ? TR.JOIN_MS : h.phase === 'play' ? TR.PLAY_MS : TR.END_MS);
+  const heatPub = (h, pid) => ({ id: h.id, phase: h.phase, left: Math.max(0, heatEnd(h) - Date.now()), seats: h.seats.map(s => ({ n: s.n, s: s.s, k: s.k, place: s.place || 0, me: !!pid && s.pid === pid })) });
+  const heatSend = h => { for (const s of h.seats) if (s.pid) io.to('p:' + s.pid).emit('g.tour', heatPub(h, s.pid)); };
+  const heatPull = s => { const r = G.tourSpin(rnd), pts = G.tourPts(r); s.k++; s.s += pts; s.best = Math.max(s.best, pts); return { r, pts }; };
+  const seat = (n, pid, bet, socket) => ({ n, pid, bet, socket, s: 0, k: 0, best: 0, lot: rnd(1e9) });
+  async function heatDone(h) {
+    h.phase = 'end'; h.t0 = Date.now(); for (const s of h.seats) while (s.k < TR.SPINS) heatPull(s); h.seats.slice().sort((a, b) => b.s - a.s || b.best - a.best || b.lot - a.lot).forEach((s, i) => { s.place = i + 1; });
+    for (const s of h.seats) if (s.pid) { let back = Math.floor(s.bet * (TR.PAY[s.place - 1] || 0)); const bx = boost('tour'); if (bx > 1 && back > s.bet) back = s.bet + Math.floor((back - s.bet) * bx); s.paid = true; const bank = back ? await store.add(s.pid, back) : (await store.get(s.pid) || {}).bank; await stat(s.pid, 'tour', back - s.bet).catch(() => {}); xp(s.pid, 6); if (s.place === 1) announce(s.socket, s.pid, 'tour', back - s.bet, 'won a slot tournament').catch(() => {}); io.to('p:' + s.pid).emit('g.tour.paid', { id: h.id, bank, back, bet: s.bet, place: s.place, score: s.s }); }
+    heatSend(h);
+  }
+  setInterval(() => {
+    if (global.feltStopping) return; const t = Date.now();
+    for (const h of HEAT.values()) {
+      if (h.busy) continue; const u = t - h.t0;
+      if (h.phase === 'join' && u >= TR.JOIN_MS) { const free = TR.NAMES.filter(n => !h.seats.some(s => s.n === n)); while (h.seats.length < TR.SEATS) h.seats.splice(rnd(h.seats.length + 1), 0, seat(free.splice(rnd(free.length), 1)[0], null, 0)); for (const s of h.seats) if (!s.pid) { s.pace = TR.PLAY_MS * (0.5 + rnd(1000) / 1000 * 0.42) / TR.SPINS; s.next = 700 + rnd(1500); } h.phase = 'play'; h.t0 = t; heatSend(h); }
+      else if (h.phase === 'play') { let moved = false; for (const s of h.seats) if (!s.pid && s.k < TR.SPINS && u >= s.next) { heatPull(s); s.next += s.pace * (0.6 + rnd(1000) / 1250); moved = true; } if (u >= TR.PLAY_MS || h.seats.every(s => s.k >= TR.SPINS)) { if (h.seats.some(s => s.pid && t - (s.last || 0) < 1400) && u < TR.PLAY_MS + 1500) { if (moved) heatSend(h); continue; } h.busy = true; heatDone(h).catch(e => console.error('tour', e)).then(() => { h.busy = false; }); } else if (moved) heatSend(h); }
+      else if (h.phase === 'end' && u >= TR.END_MS) HEAT.delete(h.id);
+    }
+  }, 200).unref();
+  (global.feltStop = global.feltStop || []).push(async () => { const jobs = []; for (const h of HEAT.values()) if (h.phase !== 'end') for (const s of h.seats) if (s.pid && !s.paid) { s.paid = true; jobs.push(store.add(s.pid, s.bet).catch(() => {})); } await Promise.all(jobs); if (jobs.length) console.log('slot tournament: refunded ' + jobs.length + ' entries before shutdown'); });
 
   /* ---------------- horse racing: one shared race for the whole casino (everyone sees the same race) ---------------- */
   const RC = { id: 1, phase: 'bet', t0: Date.now(), field: G.raceField(rnd), run: null, bets: new Map(), hist: [] };
@@ -4658,6 +4681,20 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
       const picks = (m.picks || []).map(Number); if (!G.kenoValid(picks)) return fail(cb, 'Pick 1 to 10 numbers.');
       const bet = G.clampBet(m.bet, G.KENO.MIN, G.KENO.MAX); if (bet <= 0) return fail(cb, 'Bets start at ' + G.KENO.MIN + '.');
       await play(socket, cb, 'keno', bet, () => { const balls = G.kenoDraw(rnd), r = G.kenoPays(picks, balls, bet); return { balls, hits: r.hits, mult: r.mult, back: r.back, text: r.hits + ' of ' + picks.length }; });
+    })));
+
+    socket.on('g.tour', wrap(once(async (m, cb) => {
+      const pid = socket.pid, h = heatOf(pid);
+      if (m.act === 'join') {
+        if (h && h.phase !== 'end') return fail(cb, 'You are already in this one.'); if (h) for (const s of h.seats) if (s.pid === pid) s.pid = null;
+        const bet = G.clampBet(m.bet, TR.MIN, TR.MAX); if (bet <= 0) return fail(cb, 'Entries start at ' + TR.MIN + '.'); const bank = await store.add(pid, -bet); if (bank == null) return fail(cb, 'Not enough chips in your bank.');
+        const p = await store.get(pid); let q = [...HEAT.values()].find(x => x.phase === 'join' && x.seats.length < TR.SEATS && TR.JOIN_MS - (Date.now() - x.t0) > 1500); if (!q) { q = { id: heatN++, phase: 'join', t0: Date.now(), seats: [] }; HEAT.set(q.id, q); } q.seats.push(seat(p.name, pid, bet, socket)); heatSend(q); return cb && cb({ bank, st: heatPub(q, pid) });
+      }
+      if (m.act === 'spin') {
+        const s = h && h.seats.find(x => x.pid === pid), t = Date.now(); if (!s || h.phase !== 'play' || h.busy) return fail(cb, 'The heat is not running.'); if (s.k >= TR.SPINS) return fail(cb, 'That was your last spin.'); if (t - h.t0 > TR.PLAY_MS) return fail(cb, 'Time is up.'); if (t - (s.last || 0) < TR.GAP) return fail(cb, 'The reels are still turning.');
+        s.last = t; s.socket = socket; const x = heatPull(s); return cb && cb({ r: x.r, pts: x.pts, s: s.s, k: s.k });
+      }
+      return cb && cb({ st: h ? heatPub(h, pid) : null });
     })));
 
     socket.on('g.show', wrap(once(async (m, cb) => {
@@ -4955,6 +4992,10 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
   var BINGO = { MIN: 10, MAX: 100000, CALLS: 40, BUY_MS: 15000, BALL_MS: 1150, END_MS: 7000, PAY: [[12, 50], [20, 9], [27, 3], [34, 1.5], [40, 1]] };
   /* The Big Spin (src/show6.js): three contestants, one or two spins each, closest to 100 without going over. The house pair play the book. */
   var SHOW = { MIN: 10, MAX: 1e12, WIN: 2.6, HUNDRED: 1, WHEEL: [100, 45, 75, 10, 60, 30, 85, 50, 5, 70, 35, 95, 20, 65, 40, 80, 15, 55, 90, 25], NAMES: ['Echo', 'Belle', 'Ozzy', 'Nova', 'Jett', 'Ivy'], SECOND: { 11: 11, 12: 12, 13: 13, 14: 13, 15: 14, 16: 15, 17: 16, 18: 17, 19: 18, 20: 19 } };
+  /* The Slot Tournament (src/tour6.js): six seats, SPINS free spins each, points only. Everyone draws from the same reels, and spins left over when time runs out are played for you, so each seat has the same one in six chance. */
+  var TOUR = { MIN: 10, MAX: 1e12, SEATS: 6, SPINS: 15, JOIN_MS: 12000, PLAY_MS: 45000, END_MS: 9000, GAP: 900, PAY: [3, 1.7, 1], W: [5, 4, 3, 2, 1], THREE: [100, 150, 300, 800, 3000], TWO: [20, 30, 50, 90, 200], NAMES: ['Echo', 'Belle', 'Ozzy', 'Nova', 'Jett', 'Ivy', 'Hex', 'Flo', 'Kit', 'Pip'] };
+  function tourSpin(rnd) { return [0, 1, 2].map(function () { var x = rnd(15), i = 0; while (x >= TOUR.W[i]) x -= TOUR.W[i++]; return i; }); }
+  function tourPts(r) { if (r[0] === r[1] && r[1] === r[2]) return TOUR.THREE[r[0]]; var p = r[0] === r[1] || r[0] === r[2] ? r[0] : r[1] === r[2] ? r[1] : -1; return p < 0 ? 5 : TOUR.TWO[p]; }
   function showSpin(rnd) { return SHOW.WHEEL[rnd(20)]; }
   function showTotal(v) { var t = v.reduce(function (a, b) { return a + b; }, 0); return t > 100 ? 0 : t; }
   function showAgain(k, s, done) {
@@ -5109,7 +5150,7 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
     VP: VP, vpRank: vpRank, vpDeck: vpDeck, vpDraw: vpDraw, vpPays: vpPays,
     KENO: KENO, kenoDraw: kenoDraw, kenoPays: kenoPays, kenoValid: kenoValid,
     HILO: HILO, hiloP: hiloP, hiloMult: hiloMult, hiloCard: hiloCard, hiloOk: hiloOk,
-    SHOW: SHOW, showSpin: showSpin, showTotal: showTotal, showAgain: showAgain, showHouse: showHouse, showOff: showOff, showPay: showPay,
+    TOUR: TOUR, tourSpin: tourSpin, tourPts: tourPts, SHOW: SHOW, showSpin: showSpin, showTotal: showTotal, showAgain: showAgain, showHouse: showHouse, showOff: showOff, showPay: showPay,
     BINGO: BINGO, bingoCard: bingoCard, bingoBalls: bingoBalls, bingoLine: bingoLine, bingoPays: bingoPays, CLAW: CLAW, clawGrab: clawGrab, PUSHER: PUSHER, pusherDrop: pusherDrop, PLINKO: PLINKO, plinkoDrop: plinkoDrop,
     SIX: SIX, sixSpin: sixSpin,
     SCRATCH: SCRATCH, scratchBuy: scratchBuy,
