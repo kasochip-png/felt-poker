@@ -1819,11 +1819,11 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     // darts: a free skill game. Three darts a round; the score turns into XP (no chips are bet or won).
     socket.on('comp.darts', wrapP(async (m, cb) => {
       if (tooSoon(socket.pid, 'darts', 4000)) return fail(cb, 'Easy, grab your darts first.');
-      const game = ['axe', 'archery', 'stacker', 'toss', 'hoops', 'moles', 'air', 'light'].includes(m.game) ? m.game : 'darts', key = { darts: 'dartsBest', axe: 'axeBest', archery: 'archBest', stacker: 'stackBest', toss: 'tossBest', hoops: 'hoopBest', moles: 'moleBest', air: 'airBest', light: 'lightBest' }[game];
-      const score = Math.max(0, Math.min({ darts: 180, stacker: 250, toss: 500, hoops: 200, moles: 120, air: 90, light: 50 }[game] || 30, m.score | 0));
+      const game = ['axe', 'archery', 'stacker', 'toss', 'hoops', 'moles', 'air', 'light', 'roller'].includes(m.game) ? m.game : 'darts', key = { darts: 'dartsBest', axe: 'axeBest', archery: 'archBest', stacker: 'stackBest', toss: 'tossBest', hoops: 'hoopBest', moles: 'moleBest', air: 'airBest', light: 'lightBest', roller: 'rollBest' }[game];
+      const score = Math.max(0, Math.min({ darts: 180, stacker: 250, toss: 500, hoops: 200, moles: 120, air: 90, light: 50, roller: 900 }[game] || 30, m.score | 0));
       const p = await store.get(socket.pid), st = (p && p.stats) || {}, best = Math.max(st[key] || 0, score);
       await store.stat(socket.pid, { [key]: best, darts: (st.darts || 0) + 1 }); if (game === 'darts' && p) LIVE.record('darts', p.name, score);
-      const xp = game === 'darts' ? Math.min(30, Math.round(score / 6)) + 5 : game === 'stacker' ? Math.min(30, score) + 5 : game === 'toss' ? Math.min(30, Math.round(score / 10)) + 5 : Math.min(30, score) + 5;
+      const xp = game === 'darts' ? Math.min(30, Math.round(score / 6)) + 5 : game === 'stacker' ? Math.min(30, score) + 5 : game === 'toss' || game === 'roller' ? Math.min(30, Math.round(score / 10)) + 5 : Math.min(30, score) + 5;
       await xpNow(socket.pid, xp); await missionTick(socket.pid, 'skill', 1); await challengeTick(socket.pid, 'skill', 1); await challengeTick(socket.pid, game, score);
       const cbk = await comebackRound(socket.pid);
       cb && cb(Object.assign({ score, best, xp, newBest: score > (st[key] || 0) }, await meOf(socket.pid), { quest: cbk }));

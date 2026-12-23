@@ -24,6 +24,7 @@ The same notes appear in the game under **Menu → Update log**.
 - The Penthouse (server/penthouse.js, pent6.js, comp.pent): a private suite for 10M with six furnishings (500K to 15M) and 5-minute parties (1M). Friends can come up while the owner is in; a party lets everyone in. Free model suite. For show only, nothing touches the odds.
 - The Big Spin (show6.js, g.show, SHOW in games.js): drum-wheel game show against two house contestants. Win pays 2.6x, exactly 100 adds 1x. 95.2% with best play (1M-round simulation). The round is saved on the player, so a restart never costs the stake.
 - Slot tournaments (tour6.js, g.tour, TOUR in games.js): heats of six, 15 spins, pays 3x / 1.7x / 1x (95% for every seat). Unused spins are played at the end, entries are refunded if the server stops mid-heat.
+- Ring Roll (roll6): the arcade ramp as a full-size machine by the entrance walk. Nine balls, real rolling, a hop, rings and cups; free, earns Pass XP.
 - Darts Duel (duel6): five darts each against Pip, Ozzy or Nova at one big board by the entrance. You aim with the mouse, the server adds the scatter; a perfect aim returns about 95% against each. One broken animation no longer stops the picture.
 - Smoother: the opening view takes about 30% fewer draws (floor shadows merged, arms and legs of moving people drawn together in Herd6, bigger merge areas).
 - Fixed: the side panel faded in from nothing on every update, so it blinked each time a chip went down.
