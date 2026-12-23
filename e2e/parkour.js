@@ -1,6 +1,6 @@
 // Sky Run (parkour) + jumping: jump on the floor, can't jump through tables, then an autopilot runs the whole course
 // with real key presses (W + Space) and the finish has to reach the server's leaderboard.
-// Usage: node e2e/parkour.js URL OUTDIR
+// Usage: node e2e/parkour.js URL OUTDIR [W H] (a small window keeps a machine without a graphics card quick enough to jump)
 const { chromium } = require('playwright');
 const fs = require('fs');
 const URL0 = process.argv[2] || 'http://localhost:3411/'; const out = process.argv[3] || '/tmp/felt-pk'; fs.mkdirSync(out, { recursive: true });
@@ -9,7 +9,7 @@ let fails = 0, n = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') +
 const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 (async () => {
   const b = await chromium.launch({ args: GL });
-  const p = await (await b.newContext({ viewport: { width: 1280, height: 760 } })).newPage();
+  const p = await (await b.newContext({ viewport: { width: +process.argv[4] || 1280, height: +process.argv[5] || 760 } })).newPage();
   p.on('pageerror', e => { console.log('PAGEERROR', e.message, (e.stack || '').split('\n').slice(1, 5).join(' | ')); fails++; });
   const shot = async name => { await sleep(150); await p.screenshot({ path: out + '/' + String(++n).padStart(2, '0') + '-' + name + '.png' }); };
   const pos = () => p.evaluate(() => FELT_CASINO.pos);
@@ -19,10 +19,12 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
   await p.waitForSelector('#czLoad.gone', { timeout: 60000, state: 'attached' });
   await p.waitForSelector('.m-whatsnew', { timeout: 5000 }).catch(() => {});
   await closeAll();
+  let name = 'Jumper' + Math.floor(Math.random() * 999); const demo = !await p.$('[data-cz="signin"]');   // the single-player demo is signed in already
+  if (!demo) {
   await p.evaluate(() => document.querySelector('[data-cz="signin"]').click()); await sleep(500);
-  const name = 'Jumper' + Math.floor(Math.random() * 999);
   await p.fill('#cName', name); await p.fill('#cPin', '1234'); await p.click('[data-cz="signup"]');
   await p.waitForSelector('.m-stimulus', { timeout: 8000 }).catch(() => {}); await closeAll(); await sleep(2300); await closeAll();
+  } else { name = await p.evaluate(() => __felt.cp.me.player.name); await sleep(2500); await closeAll(); }
   ok(await p.evaluate(() => FELT_CASINO.v5 && FELT_CASINO.pk && FELT_CASINO.pk.list.length > 10), 'the Sky Run is built');
   // 1. jump on the open floor
   await p.keyboard.down('w'); await sleep(300); await p.keyboard.up('w'); await sleep(300);
