@@ -2159,7 +2159,7 @@ function build() {
   // compile every shader the floor uses now (in the background where the browser can), instead of hitching the first
   // time you turn toward something new
   PF.build = Math.round(performance.now() - tb0);
-  try { const sc = scene; if (R.compileAsync) R.compileAsync(scene, cam).catch(() => {}); else if (sc) R.compile(scene, cam); } catch (e) {}
+  try { R.compile(scene, cam); } catch (e) {}   // not compileAsync: it only adds a wait nobody uses, and its polling throws when a material changes meanwhile
 }
 
 /* ---------------- interaction ---------------- */

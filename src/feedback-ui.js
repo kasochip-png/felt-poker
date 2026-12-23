@@ -8,7 +8,14 @@ function fbShrink(src, max, cb){   // any image -> JPEG data URL no wider/taller
 function fbGrab(cb){   // the 3D game view as it is right now
   try{ var C = window.FELT_CASINO, D = C && C._dbg; if(!D || !D.R) return cb(null); D.R.render(D.scene, D.cam); fbShrink(D.R.domElement.toDataURL('image/jpeg', 0.85), 1100, cb); }catch(e){ cb(null); }
 }
+// phones held upright: the 3D tables are wide, so ask for a turn (CSS shows this only at a table on an upright phone)
+(function(){ var t = document.createElement('div'); t.id = 'turnPhone'; t.innerHTML = '<div><i aria-hidden="true"></i><b>Turn your phone sideways</b><span>The table fits the screen that way.</span><button class="btn ghost">Keep it upright</button></div>';
+  t.querySelector('button').onclick = function(){ document.body.classList.add('upright'); }; document.body.appendChild(t); })();
 function fbPaint(){
+  if(window.FELT_DEMO){   // nobody reads feedback sent from the demo, so its corner holds the house rules instead
+    if(!document.getElementById('demoRules')){ var dr = document.createElement('div'); dr.id = 'demoRules'; dr.className = 'czrules'; dr.innerHTML = czRules(); document.body.appendChild(dr); }
+    return;
+  }
   var btn = document.getElementById('fbBtn');
   if(!btn){ btn = document.createElement('button'); btn.id = 'fbBtn'; btn.setAttribute('data-fb', 'open'); btn.textContent = 'Feedback'; btn.title = 'Report a bug or suggest a change'; document.body.appendChild(btn); }
   var el = document.getElementById('fbPanel');

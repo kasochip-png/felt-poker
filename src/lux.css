@@ -392,3 +392,29 @@ html.in3d #stage .banner.pkwin{display:none}
 .czlift{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);display:none;flex-direction:column;gap:6px;z-index:60;background:#120d0ae6;border:1px solid #c9a35a;border-radius:14px;padding:12px;min-width:240px}
 .czlift.on{display:flex}.czlift button{display:flex;align-items:center;gap:12px;font:700 15px Inter,system-ui,sans-serif;color:#f6ead0;background:#2a1f16;border:1px solid #5c4626;border-radius:10px;padding:10px 14px;cursor:pointer}
 .czlift button b{width:28px;height:28px;border-radius:50%;background:#e9bd55;color:#241703;display:grid;place-items:center}.czlift button:hover:not(:disabled){background:#47331e}.czlift button:disabled{opacity:.45;cursor:default}.czlift .x{justify-content:center;background:none}
+/* house rules line: loading screen, sign-in, menu, and the demo's corner */
+.czrules{margin:14px 0 0;text-align:center;font:500 12px/1.5 Inter,system-ui,sans-serif;color:#cfc3ab}
+.czrules a{color:#f0cf87;text-decoration:underline;text-underline-offset:2px}
+.czload .czrules{position:absolute;left:16px;right:16px;bottom:22px;margin:0}
+body:has(.czload:not(.gone)) #demoRules,body:has(.modal) #demoRules{display:none}
+#demoRules{position:fixed;left:12px;bottom:12px;z-index:40;margin:0;padding:5px 10px;border-radius:9px;background:#14100bcc;font-size:11px}
+/* phones at a 3D table: sideways gets a slim panel, upright gets asked to turn (or a low sheet if they'd rather not) */
+#turnPhone{display:none}
+@media (max-width:700px) and (orientation:portrait) and (pointer:coarse){
+  body:not(.upright):has(.modal :is(.cpdock,.rl3d)) #turnPhone{display:flex;position:fixed;inset:0;z-index:900;align-items:center;justify-content:center;background:#0d0b09ee;text-align:center;color:#f1e6cf}
+  #turnPhone>div{display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px}
+  #turnPhone i{width:46px;height:78px;border:3px solid #e9c77d;border-radius:10px;margin-bottom:22px;animation:turnph 2.6s ease-in-out infinite}
+  #turnPhone b{font:700 24px/1.2 "Cormorant Garamond",Georgia,serif}
+  #turnPhone span{color:#cfc3ab;font-size:14px;margin-bottom:12px}
+  .modal:has(.cpdock) .box{max-height:34vh}
+  .modal:is(.m-roulette,.m-craps,.m-slots):has(.rl3d){align-items:flex-end;padding:6px}
+  .modal:is(.m-roulette,.m-craps,.m-slots):has(.rl3d) .box{width:100%!important;max-width:none!important;max-height:34vh;overflow:auto;margin:0}
+}
+@keyframes turnph{0%,25%{transform:rotate(0)}60%,100%{transform:rotate(90deg)}}
+@media (max-height:500px) and (orientation:landscape) and (pointer:coarse){
+  .modal:has(.cpdock) .box,.modal:is(.m-roulette,.m-craps,.m-slots):has(.rl3d) .box{width:min(300px,31vw)!important;max-width:min(300px,31vw)!important;padding:10px 12px;font-size:12px;max-height:calc(100vh - 16px);overflow:auto}
+  .modal.m-craps:has(.rl3d) .crtop{grid-template-columns:1fr}.modal.m-craps:has(.rl3d) .crtray{display:none}
+  .vppay{grid-template-columns:1fr!important}
+}
+body:has(.modal :is(.cpdock,.rl3d)) .czstick{display:none!important}
+.cz .czstick{bottom:44px}

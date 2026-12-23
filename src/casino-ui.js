@@ -20,11 +20,13 @@ function czTheme(){ var k='lux'; try{ k = localStorage.getItem('felt.czTheme') |
 function czSetTheme(k){ try{ localStorage.setItem('felt.czTheme', k); }catch(e){} if(window.FELT_CASINO) window.FELT_CASINO.setTheme(k); czMe(true); }
 function czIsOn(){ return L.screen==='landing' && L.view==='casino'; }
 
+// the house rules in one line: on the loading screen, the sign-in sheet and the menu (and always in the corner of the demo)
+function czRules(){ return 'Ages 13+ · Free chips only, nothing to buy or cash out · <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a>'; }
 function czRender(){
   var app = $('app'); if(!app) return;
   if(!$('cz')){
     app.innerHTML = '<div class="cz" id="cz"><div class="czc" id="czc"></div>'+
-      '<div class="czload" id="czLoad"><div class="czlogo big">FELT</div><div class="czbar"><i></i></div><small>Opening the casino doors…</small></div>'+
+      '<div class="czload" id="czLoad"><div class="czlogo big">FELT</div><div class="czbar"><i></i></div><small>Opening the casino doors…</small><p class="czrules">'+czRules()+'</p></div>'+
       '<header class="czt" id="czTop"></header><div class="cznotice" id="czNotice" style="display:none"></div><div class="czhov" id="czHov"></div><div class="czhint" id="czHint"></div><div class="czfn" id="czFn"></div><button class="cznear" id="czNear" data-cz="near"></button><button class="czprop" id="czProp" data-cz="prop"></button><button class="czprop czprank" id="czPrank" data-fun="throw"></button><button class="czprop czcele" id="czCele" data-fun="cele"></button><button class="czgo" id="czGo" data-cz="go"><kbd>T</kbd><span>Go to</span></button><button class="czgo czrace" id="czRace" data-cz="race">'+ICO.horse+'<span>Bet on horse racing</span></button><div class="czgomenu" id="czGoMenu"></div><div class="czmeet" id="czMeet"></div>'+(czTouch()?'<div class="czstick" id="czStick"><i></i></div>':'')+
       '<aside class="czsheet" id="czSheet"></aside><div id="toast"></div><div id="fx"></div></div>';
     czBoot();
@@ -509,7 +511,7 @@ function czBack(){
 function czModalClosed(){ cp3dClose(); if(SL.d3){ var Csl = window.FELT_CASINO; if(Csl && Csl.chips && Csl.chips.game==='slots') Csl.chips.close(); if(Csl && Csl.slotFocus) Csl.slotFocus(null); SL.d3 = false; } if(CRP.d3){ var Cr = window.FELT_CASINO; if(Cr && Cr.crFocus) Cr.crFocus(false); CRP.d3 = false; } if(RLT.d3){ var Cx = window.FELT_CASINO; if(Cx && Cx.chips) Cx.chips.close(); if(Cx && Cx.rlFocus) Cx.rlFocus(false); } RLT.d3 = false; RLT.dock = false; if(czIsOn() && !CZ.sheet){ var C = window.FELT_CASINO; if(C) C.goHome(); czHint(); } }
 // Dec 18: the portal to Rarefy (Kason's trivia game). Same tab, so it feels like walking through; Rarefy has a portal back.
 var RAREFY_URL = 'https://rarefy.onrender.com/?from=felt';
-function czPortal(){ var C = window.FELT_CASINO; try{ if(C) C.hold(); }catch(e){} var v = document.createElement('div'); v.className='czportal'; document.body.appendChild(v); setTimeout(function(){ location.href = RAREFY_URL; }, 650); }
+function czPortal(){ if(window.FELT_DEMO) return toast('This portal opens in the full multiplayer game.'); var C = window.FELT_CASINO; try{ if(C) C.hold(); }catch(e){} var v = document.createElement('div'); v.className='czportal'; document.body.appendChild(v); setTimeout(function(){ location.href = RAREFY_URL; }, 650); }
 function czClassic(){ CZ.sheet=null; L.view='home'; var C = window.FELT_CASINO; if(C) C.unmount(); clearTimeout(CZ.liveT); renderLanding(); window.scrollTo(0,0); }
 function czShop(){ CZ.sheet='shop'; CZ.preview = JSON.parse(JSON.stringify(CP.me.look||{})); var C = window.FELT_CASINO; if(C) C.focusShop(true); czRender(); }
 
@@ -532,7 +534,7 @@ function czSheet(){
     h += '<div class="fld"><label for="cPin">4-digit code</label><input id="cPin" type="password" '+'inputmode="numeric" maxlength="32"'+' autocomplete="'+(back?'current-password':'new-password')+'"></div>';
     if(!back && !cRef()) h += '<details class="lx-refd"><summary class="lx-ref">Got an invite code from a friend? <b>Add it</b></summary><div class="fld"><label for="cRef">Invite code (your friend’s player name)</label><input id="cRef" maxlength="16" autocomplete="off" autocapitalize="off" placeholder="Optional"></div></details>';
     h += '<div class="cbtns"><button class="btn gold" data-cz="'+(back?'login':'signup')+'" type="submit"'+(CP.busy?' disabled':'')+'>'+(CP.busy?'One sec…':back?'Sign in':'Create player')+'</button></div></form>';
-    h += '<p class="fine">Just for fun: chips can’t be bought, sold or cashed out. Don’t reuse a code from anything important.</p>';
+    h += '<p class="fine">Don’t reuse a code from anything important.</p><p class="czrules">'+czRules()+'</p>';
   } else if(s==='earn'){
     h += czEarnHTML();
   } else if(s==='chal'){
@@ -573,7 +575,7 @@ function czSheet(){
     h += '<div class="fld"><label for="czBuy">Bring <b class="cgold" id="czBuyV">'+fmt(CF.buyin)+'</b> <span class="dim">of '+fmt(S.minBuy)+'–'+fmt(S.maxBuy)+'</span></label><input id="czBuy" type="range" min="'+S.minBuy+'" max="'+Math.max(S.minBuy, Math.min(S.maxBuy, p.bank))+'" step="'+(S.minBuy/20)+'" value="'+CF.buyin+'"'+(can?'':' disabled')+'></div>';
     if(!can) h += '<p class="hint">You need '+fmt(S.minBuy)+' chips for these stakes. Pick lower stakes, or <button class="lnk" data-cz="earn">earn free chips</button>.</p>';
     h += '<div class="cbtns"><button class="btn gold" data-cz="'+(ud.code?'sit':'play')+'"'+(can&&!CP.busy?'':' disabled')+'>'+(CP.busy?'Finding a seat…':ud.code?'Sit down':'Play now')+'</button>'+(ud.code?'':'<button class="btn ghost" data-cz="solo"'+(can&&!CP.busy?'':' disabled')+'>Solo vs bots</button>')+'</div>';
-    if(!ud.code) h += '<p class="fine">Play now seats you with other players at these stakes, or opens a table they can join.</p>';
+    if(!ud.code) h += (window.FELT_DEMO ? '<p class="fine">This is the single-player demo, so the other seats are house players.</p>' : '<p class="fine">Play now seats you with other players at these stakes, or opens a table they can join.</p>');
   } else if(s==='wheel'){
     var ns = cNextSpin(), sp = CP.spin;
     h += '<div class="czkick">Daily bonus</div><h3>Grand Wheel</h3>'+err;
@@ -654,7 +656,7 @@ function czMenuHTML(){
     h += lxRow('data-cz="prop"', ICO.s_hand, 'Props', (CP.me.look && CP.me.look.hand) ? 'Use what you’re holding (F)' : 'Get something fun to hold and use');
     h += lxRow('data-lv="open"', ICO.trophy, 'Community goal', 'Everyone’s hands this week add up to a shared prize');
     h += lxRow('data-cz="cc"', ICO.brush, 'Your character', 'Skin, hair, eyes, clothes · all free');
-    h += lxRow('data-c="invite"', ICO.gift, 'Invite friends', 'Your code <b class="cgold">'+esc(czCode())+'</b> · +'+fmt(R.bonus||2500)+' chips each', null, 'lx-hot');
+    if(!window.FELT_DEMO) h += lxRow('data-c="invite"', ICO.gift, 'Invite friends', 'Your code <b class="cgold">'+esc(czCode())+'</b> · +'+fmt(R.bonus||2500)+' chips each', null, 'lx-hot');
     h += lxRow('data-cz="friends"', ICO.users, 'Players online', fmt(CZ.online||1)+' in the casino now'+((CP.me.freq||0)?' · '+CP.me.freq+' friend request'+(CP.me.freq>1?'s':''):''));
     var CHm = CP.me.challenges; if(CHm){ var left = CHm.ids.length - CHm.done.length; h += lxRow('data-cz="chal"', ICO.bolt, 'Daily challenges', left ? left+' left today · up to '+fmt(czChalLeft())+' chips' : 'All done today · new ones at midnight', left?'<span class="lx-val"><i class="czdot in"></i>'+LX_CHEV+'</span>':null, left?'lx-hot':null); }
     h += lxRow('data-c="leaders"', ICO.crown, 'Leaderboard', CP.me.rank ? 'You’re #'+CP.me.rank+(CP.me.rank<=10?' · your name tag shows it':' · top 10 get colored name tags') : 'Top 10 get colored name tags, #1 wears the crown');
@@ -671,12 +673,12 @@ function czMenuHTML(){
   if(CP.me) h += lxRow('data-cz="limit"', ICO.lock, 'Daily loss limit', CZ.lim && CZ.lim.n ? fmt(CZ.lim.n)+' chips a day' : 'Stop yourself after losing a set amount');
   h += lxRow('data-c="train"', ICO.cards, 'Practice', 'Card counting, who wins, opening chart · free');
   h += lxRow('data-cz="classic"', ICO.cards, 'Classic FELT', 'Casual tables with free chips and room codes');
-  h += lxRow('data-fb="open"', ICO.book, 'Report a bug or suggest a change', 'Add a screenshot so we can see it');
-  h += lxRow('data-mail="open"', MAIL_ICO, 'If FELT moves, email me', (typeof mailWants==='function' && !mailWants()) ? 'You’re on the list · tap to remove your email' : 'Free 25,000 chips for adding your email');
+  if(!window.FELT_DEMO) h += lxRow('data-fb="open"', ICO.book, 'Report a bug or suggest a change', 'Add a screenshot so we can see it');
+  if(!window.FELT_DEMO) h += lxRow('data-mail="open"', MAIL_ICO, 'If FELT moves, email me', (typeof mailWants==='function' && !mailWants()) ? 'You’re on the list · tap to remove your email' : 'Free 25,000 chips for adding your email');
   h += '</div>';
-  if(CP.me) h += '<div class="lx-list">'+lxRow('data-cz="acct"', ICO.lock, CP.me.admin ? 'Change password' : 'Change name or PIN', CP.me.admin ? 'The owner account’s sign-in password' : 'Your player name and 4 to 6 digit code')+'</div>';
-  h += '<div class="lx-list">'+(CP.me ? lxRow('data-cz="logout"', ICO.lock, 'Sign out', null, '', 'lx-quiet') : lxRow('data-cz="signin"', ICO.lock, 'Sign in', 'Save your chips'))+'</div>';
-  h += '<div class="lx-foot">Chips only · never real money</div>';
+  if(CP.me && !window.FELT_DEMO) h += '<div class="lx-list">'+lxRow('data-cz="acct"', ICO.lock, CP.me.admin ? 'Change password' : 'Change name or PIN', CP.me.admin ? 'The owner account’s sign-in password' : 'Your player name and 4 to 6 digit code')+'</div>';
+  if(!window.FELT_DEMO) h += '<div class="lx-list">'+(CP.me ? lxRow('data-cz="logout"', ICO.lock, 'Sign out', null, '', 'lx-quiet') : lxRow('data-cz="signin"', ICO.lock, 'Sign in', 'Save your chips'))+'</div>';
+  h += '<p class="czrules">'+czRules()+'</p>';
   return h;
 }
 /* ---------- player card: click any name to see who they are ---------- */
@@ -723,6 +725,8 @@ function czThemeGrid(){
 // nobody plays without a name: if this device isn't signed in, ask who's playing before anything else
 function czNeedName(){
   if(CP.me || !czIsOn()) return;
+  // the demo never asks who you are: on a slow computer the first sign-in can time out, so just try the guest again
+  if(window.FELT_DEMO){ if(!czNeedName.busy){ czNeedName.busy = setTimeout(function(){ czNeedName.busy = 0; if(!CP.me) compAuth(); }, 1500); } return; }
   if(CP.modal){ setTimeout(czNeedName, 800); return; }
   CZ.gate = true; CZ.sel = null; CZ.sheet = 'auth'; CP.err=''; czRender();
 }

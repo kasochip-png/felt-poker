@@ -37,9 +37,9 @@ feltRequire('server/index.js');
 `;
 for (const bad of [/ahrendt/i, /icker'/i, /charlie [12b]/i, /sully/i, /mc \?k/i]) if (bad.test(js)) throw new Error('demo: a real player is still named in the bundle: ' + bad);
 fs.rmSync(OUT, { recursive: true, force: true }); fs.mkdirSync(OUT, { recursive: true });
-for (const f of ['casino.js', 'ads.json', 'vendor', 'img', 'manifest.webmanifest']) fs.cpSync(path.join(PUB, f), path.join(OUT, f), { recursive: true });
+for (const f of ['casino.js', 'ads.json', 'vendor', 'img', 'manifest.webmanifest', 'privacy.html']) fs.cpSync(path.join(PUB, f), path.join(OUT, f), { recursive: true });
 // free hosts often serve a site from a folder (user.github.io/felt-poker/), so every file is asked for relative to the page
-const rel = t => t.replace(/(["'(=])\/(casino\.js|ads\.json|ads\/|vendor\/|img\/|manifest\.webmanifest|demo-server\.js)/g, '$1./$2');
+const rel = t => t.replace(/(["'(=])\/(casino\.js|ads\.json|ads\/|vendor\/|img\/|manifest\.webmanifest|privacy\.html|demo-server\.js)/g, '$1./$2');
 fs.writeFileSync(path.join(OUT, 'casino.js'), rel(fs.readFileSync(path.join(OUT, 'casino.js'), 'utf8')));
 js = house(js);
 fs.writeFileSync(path.join(OUT, 'manifest.webmanifest'), rel(fs.readFileSync(path.join(OUT, 'manifest.webmanifest'), 'utf8')).replace(/"\/"/g, '"./"').replace(/ "\/img/g, ' "./img'));

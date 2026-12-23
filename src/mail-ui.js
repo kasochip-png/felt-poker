@@ -8,7 +8,7 @@
 var MAIL = { open: false, view: 'join', busy: false, msg: '', until: 0, off: 0, pop: false, email: '', chk: null, bonus: 0, got: 0, taken: false };
 function mailMe(){ return typeof CP !== 'undefined' && CP.me && CP.me.player ? CP.me.player.id : null; }
 // does this player still have something to gain from the card? signed in: until the server says the reward is paid; guests: until they join
-function mailWants(){ var id = mailMe(); if(id) return MAIL.chk === id && !MAIL.bonus; return !mailJoined(); }
+function mailWants(){ if(window.FELT_DEMO) return false; var id = mailMe(); if(id) return MAIL.chk === id && !MAIL.bonus; return !mailJoined(); }
 var MAIL_ICO = '<svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>';
 function mailLS(k, v){ try{ if(v === undefined) return localStorage.getItem(k); if(v === null) localStorage.removeItem(k); else localStorage.setItem(k, v); }catch(e){ return null; } }
 function mailSS(k, v){ try{ if(v === undefined) return sessionStorage.getItem(k); sessionStorage.setItem(k, v); }catch(e){ return null; } }
