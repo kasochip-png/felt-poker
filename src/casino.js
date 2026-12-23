@@ -2341,7 +2341,7 @@ function roamStep(t, dt) {
   const spd = Math.hypot(MV.vx, MV.vz);
   if (spd > 0.05) {
     const vx = MV.vx * sec, vz = MV.vz * sec;
-    let [nx, nz] = flyOn ? [mePos.x + vx * 2, mePos.z + vz * 2] : resolve(mePos.x + vx, mePos.z + vz, lvl5(meY), true);
+    let [nx, nz] = flyOn ? [mePos.x + vx * 2, mePos.z + vz * 2] : resolve(mePos.x + vx, mePos.z + vz, G5ON && pkAirborne() ? lvl5(pkBase) : lvl5(meY), true);
     if (flyOn) {}
     else if (G5ON && pkWant(nx, nz)) [nx, nz] = pkMove(nx, nz, sec);   // jumping, falling, or on the Sky Run
     else if (G5ON) {   // stairs and the balcony: only move where there's a floor within a step of where you are

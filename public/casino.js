@@ -2341,7 +2341,7 @@ function roamStep(t, dt) {
   const spd = Math.hypot(MV.vx, MV.vz);
   if (spd > 0.05) {
     const vx = MV.vx * sec, vz = MV.vz * sec;
-    let [nx, nz] = flyOn ? [mePos.x + vx * 2, mePos.z + vz * 2] : resolve(mePos.x + vx, mePos.z + vz, lvl5(meY), true);
+    let [nx, nz] = flyOn ? [mePos.x + vx * 2, mePos.z + vz * 2] : resolve(mePos.x + vx, mePos.z + vz, G5ON && pkAirborne() ? lvl5(pkBase) : lvl5(meY), true);
     if (flyOn) {}
     else if (G5ON && pkWant(nx, nz)) [nx, nz] = pkMove(nx, nz, sec);   // jumping, falling, or on the Sky Run
     else if (G5ON) {   // stairs and the balcony: only move where there's a floor within a step of where you are
@@ -7044,6 +7044,8 @@ function pkLandAt(x, z, from, to) {
   for (const c of cand) if (c >= to && c <= from && (best == null || c > best)) { best = c; bp = null; }
   return best == null ? null : { y: best, p: bp };
 }
+// a hop that began on a floor and is still low over it: that floor's tables and walls stay solid (a run on the course is on its own)
+function pkAirborne() { return pkAir && meY - pkBase < 1.6 && meY > pkBase - 0.05 && floors5(mePos.x, mePos.z).some(f => Math.abs(f - pkBase) < 0.02); }
 // one frame of vertical movement; nx, nz is where you're trying to go. Returns the allowed spot.
 function pkMove(nx, nz, sec) {
   if (pkJump && (!pkAir || (pkCoy && performance.now() - pkCoy < 140))) { const was = pkStand || (pkAir ? pkCoyP : null); pkAir = true; pkVy = PK_V; pkBase = meY; pkCoy = 0; pkStand = null; if (was && was.kind === 'start') pkStart(); }
