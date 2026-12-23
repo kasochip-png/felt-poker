@@ -19,7 +19,7 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
     await store.stat(pid, Object.assign({ games: gs }, extra || {}));
   }
   // big wins go out to the whole casino the same way slot and roulette jackpots do ('felt.jackpot')
-  const GAME_NAME = { baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Video Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Blast Off', vslot: 'Video Slots', race: 'Horse Racing' };
+  const GAME_NAME = { baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Video Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Blast Off', vslot: 'Video Slots', race: 'Horse Racing', pusher: 'Coin Falls', claw: 'The Claw', bingo: 'Bingo' };
   async function announce(socket, pid, game, net, text) {
     if (net < BIG_WIN) return;
     const p = await store.get(pid); if (!p) return;
@@ -91,6 +91,31 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
     if (CR.phase === 'end' && t - CR.t0 > 3500) crashNew();
   }, 50).unref();
 
+
+  /* ---------------- bingo: one shared draw for the whole casino (src/bingo6.js) ---------------- */
+  // idle until someone buys a card, then 15 seconds to buy, one ball about every second, and a card is paid the moment it has a line
+  const BG = { id: 1, phase: 'idle', t0: 0, balls: [], n: 0, cards: new Map(), busy: false };
+  const bingoPublic = () => ({ id: BG.id, phase: BG.phase, balls: BG.phase === 'draw' || BG.phase === 'end' ? BG.balls.slice(0, BG.n) : [], left: BG.phase === 'buy' ? Math.max(0, G.BINGO.BUY_MS - (Date.now() - BG.t0)) : 0, players: BG.cards.size });
+  const bingoSend = () => io.to('g:bingo').emit('g.bingo', bingoPublic());
+  const bingoMine = pid => { const b = BG.cards.get(pid); return [0, 1, 2].map(i => (b && b.c[i]) || null); };
+  async function bingoBall() {
+    BG.n++; BG.t0 = Date.now(); const called = BG.balls.slice(0, BG.n); bingoSend(); let open = 0;
+    for (const [pid, b] of BG.cards) for (const c of b.c) if (c && !c.at) {
+      const line = G.bingoLine(c.n, called); if (!line) { open++; continue; }
+      c.at = BG.n; c.line = line; let pay = Math.floor(c.bet * G.bingoPays(BG.n)); const bx = boost('bingo'); if (bx > 1 && pay > c.bet) pay = c.bet + Math.floor((pay - c.bet) * bx); c.pay = pay;
+      const bank = await store.add(pid, pay); await stat(pid, 'bingo', pay - c.bet).catch(() => {}); xp(pid, 3); announce(b.socket, pid, 'bingo', pay - c.bet, BG.n + ' balls').catch(() => {});
+      io.to('p:' + pid).emit('g.bingo.paid', { id: BG.id, cards: bingoMine(pid), bank, pay, at: BG.n, bet: c.bet });
+      if (BG.cards.size > 1) io.to('g:bingo').emit('g.bingo.win', { name: b.name, at: BG.n, pay });
+    }
+    if (!open || BG.n >= G.BINGO.CALLS) { for (const [pid, b] of BG.cards) for (const c of b.c) if (c && !c.at) stat(pid, 'bingo', -c.bet).catch(() => {}); BG.phase = 'end'; BG.t0 = Date.now(); bingoSend(); }
+  }
+  setInterval(() => {
+    const t = Date.now(); if (BG.busy || BG.phase === 'idle' || global.feltStopping) return;
+    if (BG.phase === 'buy' && t - BG.t0 >= G.BINGO.BUY_MS) { BG.phase = 'draw'; BG.balls = G.bingoBalls(rnd); BG.n = 0; BG.t0 = t; bingoSend(); }
+    else if (BG.phase === 'draw' && t - BG.t0 >= G.BINGO.BALL_MS) { BG.busy = true; bingoBall().catch(e => console.error('bingo', e)).then(() => { BG.busy = false; }); }
+    else if (BG.phase === 'end' && t - BG.t0 >= G.BINGO.END_MS) { BG.id++; BG.phase = 'idle'; BG.balls = []; BG.n = 0; BG.cards = new Map(); bingoSend(); }
+  }, 100).unref();
+  (global.feltStop = global.feltStop || []).push(async () => { if (BG.phase !== 'buy' && BG.phase !== 'draw') return; const jobs = []; for (const [pid, b] of BG.cards) for (const c of b.c) if (c && !c.at) { c.at = -1; jobs.push(store.add(pid, c.bet).catch(() => {})); } await Promise.all(jobs); if (jobs.length) console.log('bingo: refunded ' + jobs.length + ' cards before shutdown'); });
 
   /* ---------------- horse racing: one shared race for the whole casino (everyone sees the same race) ---------------- */
   const RC = { id: 1, phase: 'bet', t0: Date.now(), field: G.raceField(rnd), run: null, bets: new Map(), hist: [] };
@@ -237,6 +262,19 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
       const bet = G.clampBet(m.bet, G.PLINKO.MIN, G.PLINKO.MAX); if (bet <= 0) return fail(cb, 'Bets start at ' + G.PLINKO.MIN + '.');
       await play(socket, cb, 'plinko', bet, () => { const d = G.plinkoDrop(rows, rnd), x = G.PLINKO.M[rows][risk][d.slot]; return { path: d.path, slot: d.slot, mult: x, rows, risk, back: Math.floor(bet * x), text: x + 'x' }; });
     }));
+
+    // bingo cards: chips on a stand buy that card for the next draw; before the first ball you can hand it back
+    socket.on('g.bingo.watch', (m, cb) => { if (m && m.on) socket.join('g:bingo'); else socket.leave('g:bingo'); cb && cb({ st: bingoPublic(), cards: bingoMine(socket.pid) }); });
+    socket.on('g.bingo.buy', wrap(once(async (m, cb) => {
+      if (BG.phase !== 'idle' && BG.phase !== 'buy') return fail(cb, 'This game has started. Buy in when it ends.');
+      const pid = socket.pid, i = Math.floor(+m.i); if (!(i >= 0 && i < 3)) return fail(cb, 'Pick a card.'); const b = BG.cards.get(pid), c = b && b.c[i];
+      if (m.back) { if (!c) return fail(cb, 'No card there.'); b.c[i] = null; const bank = await store.add(pid, c.bet); return cb && cb({ bank, cards: bingoMine(pid), st: bingoPublic() }); }
+      const amt = G.clampBet(m.amt, G.BINGO.MIN, G.BINGO.MAX); if (amt <= 0) return fail(cb, 'Cards start at ' + G.BINGO.MIN + '.'); if (c && c.bet + amt > G.BINGO.MAX) return fail(cb, 'The most on one card is ' + G.BINGO.MAX.toLocaleString('en-US') + '.');
+      const id = BG.id, bank = await store.add(pid, -amt); if (bank == null) return fail(cb, 'Not enough chips in your bank.');
+      if (BG.id !== id || (BG.phase !== 'idle' && BG.phase !== 'buy')) { await store.add(pid, amt); return fail(cb, 'This game has started. Buy in when it ends.'); }   // the draw began while the chips were moving
+      const p = await store.get(pid), B = BG.cards.get(pid) || { name: p.name, c: [null, null, null] }; B.socket = socket; const now = B.c[i]; if (now) now.bet += amt; else B.c[i] = { n: G.bingoCard(rnd), bet: amt, at: 0, pay: 0 }; BG.cards.set(pid, B);
+      if (BG.phase === 'idle') { BG.phase = 'buy'; BG.t0 = Date.now(); } bingoSend(); cb && cb({ bank, cards: bingoMine(pid), st: bingoPublic() });
+    })));
 
     // The Claw (src/claw6.js)
     socket.on('g.claw', wrap(async (m, cb) => {

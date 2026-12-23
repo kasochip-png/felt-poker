@@ -1031,7 +1031,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   }
   const WAGER = { 'comp.slot': 1, 'comp.roulette': 1, 'comp.buyin': 1, 'comp.topup': 1, 'comp.quick': 1, 'comp.create': 1, 'comp.pulltab': 1,
     'comp.war': 'deal', 'comp.reddog': 'deal', 'comp.tcp': 'deal', 'comp.lir': 'deal', 'comp.uth': 'deal', 'comp.paigow': 'deal', 'comp.craps': 'bets',
-    'g.baccarat': 1, 'g.sicbo': 1, 'g.keno': 1, 'g.plinko': 1, 'g.pusher': 1, 'g.claw': 1, 'g.scratch': 1, 'g.vslot': 1, 'g.buyspins': 1, 'g.six': 1, 'g.race.bet': 1, 'g.crash.bet': 1,
+    'g.baccarat': 1, 'g.sicbo': 1, 'g.keno': 1, 'g.plinko': 1, 'g.pusher': 1, 'g.claw': 1, 'g.bingo.buy': 1, 'g.scratch': 1, 'g.vslot': 1, 'g.buyspins': 1, 'g.six': 1, 'g.race.bet': 1, 'g.crash.bet': 1,
     'g.vpoker': 'deal', 'g.hilo': 'start', 'sb.bet': 1, 'st.trade': 'buy', 'chess.ready': 'chess', 'chess.specBet': 1, 'chess.rematch': 'chess', 'kart.join': 'kart', 'kart.start': 'kart' };
   function isWager(ev, m, pid) {
     const w = WAGER[ev]; if (!w) return false;
@@ -4409,7 +4409,7 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
     const g = Object.assign({ n: 0, best: 0 }, gs[key] || {}); g.n++; g.best = Math.max(g.best, net); gs[key] = g;
     await store.stat(pid, Object.assign({ games: gs }, extra || {}));
   }
-  const GAME_NAME = { baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Video Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Blast Off', vslot: 'Video Slots', race: 'Horse Racing' };
+  const GAME_NAME = { baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Video Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Blast Off', vslot: 'Video Slots', race: 'Horse Racing', pusher: 'Coin Falls', claw: 'The Claw', bingo: 'Bingo' };
   async function announce(socket, pid, game, net, text) {
     if (net < BIG_WIN) return;
     const p = await store.get(pid); if (!p) return;
@@ -4478,6 +4478,30 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
     if (CR.phase === 'end' && t - CR.t0 > 3500) crashNew();
   }, 50).unref();
 
+
+  /* ---------------- bingo: one shared draw for the whole casino (src/bingo6.js) ---------------- */
+  const BG = { id: 1, phase: 'idle', t0: 0, balls: [], n: 0, cards: new Map(), busy: false };
+  const bingoPublic = () => ({ id: BG.id, phase: BG.phase, balls: BG.phase === 'draw' || BG.phase === 'end' ? BG.balls.slice(0, BG.n) : [], left: BG.phase === 'buy' ? Math.max(0, G.BINGO.BUY_MS - (Date.now() - BG.t0)) : 0, players: BG.cards.size });
+  const bingoSend = () => io.to('g:bingo').emit('g.bingo', bingoPublic());
+  const bingoMine = pid => { const b = BG.cards.get(pid); return [0, 1, 2].map(i => (b && b.c[i]) || null); };
+  async function bingoBall() {
+    BG.n++; BG.t0 = Date.now(); const called = BG.balls.slice(0, BG.n); bingoSend(); let open = 0;
+    for (const [pid, b] of BG.cards) for (const c of b.c) if (c && !c.at) {
+      const line = G.bingoLine(c.n, called); if (!line) { open++; continue; }
+      c.at = BG.n; c.line = line; let pay = Math.floor(c.bet * G.bingoPays(BG.n)); const bx = boost('bingo'); if (bx > 1 && pay > c.bet) pay = c.bet + Math.floor((pay - c.bet) * bx); c.pay = pay;
+      const bank = await store.add(pid, pay); await stat(pid, 'bingo', pay - c.bet).catch(() => {}); xp(pid, 3); announce(b.socket, pid, 'bingo', pay - c.bet, BG.n + ' balls').catch(() => {});
+      io.to('p:' + pid).emit('g.bingo.paid', { id: BG.id, cards: bingoMine(pid), bank, pay, at: BG.n, bet: c.bet });
+      if (BG.cards.size > 1) io.to('g:bingo').emit('g.bingo.win', { name: b.name, at: BG.n, pay });
+    }
+    if (!open || BG.n >= G.BINGO.CALLS) { for (const [pid, b] of BG.cards) for (const c of b.c) if (c && !c.at) stat(pid, 'bingo', -c.bet).catch(() => {}); BG.phase = 'end'; BG.t0 = Date.now(); bingoSend(); }
+  }
+  setInterval(() => {
+    const t = Date.now(); if (BG.busy || BG.phase === 'idle' || global.feltStopping) return;
+    if (BG.phase === 'buy' && t - BG.t0 >= G.BINGO.BUY_MS) { BG.phase = 'draw'; BG.balls = G.bingoBalls(rnd); BG.n = 0; BG.t0 = t; bingoSend(); }
+    else if (BG.phase === 'draw' && t - BG.t0 >= G.BINGO.BALL_MS) { BG.busy = true; bingoBall().catch(e => console.error('bingo', e)).then(() => { BG.busy = false; }); }
+    else if (BG.phase === 'end' && t - BG.t0 >= G.BINGO.END_MS) { BG.id++; BG.phase = 'idle'; BG.balls = []; BG.n = 0; BG.cards = new Map(); bingoSend(); }
+  }, 100).unref();
+  (global.feltStop = global.feltStop || []).push(async () => { if (BG.phase !== 'buy' && BG.phase !== 'draw') return; const jobs = []; for (const [pid, b] of BG.cards) for (const c of b.c) if (c && !c.at) { c.at = -1; jobs.push(store.add(pid, c.bet).catch(() => {})); } await Promise.all(jobs); if (jobs.length) console.log('bingo: refunded ' + jobs.length + ' cards before shutdown'); });
 
   /* ---------------- horse racing: one shared race for the whole casino (everyone sees the same race) ---------------- */
   const RC = { id: 1, phase: 'bet', t0: Date.now(), field: G.raceField(rnd), run: null, bets: new Map(), hist: [] };
@@ -4622,6 +4646,18 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
       const bet = G.clampBet(m.bet, G.PLINKO.MIN, G.PLINKO.MAX); if (bet <= 0) return fail(cb, 'Bets start at ' + G.PLINKO.MIN + '.');
       await play(socket, cb, 'plinko', bet, () => { const d = G.plinkoDrop(rows, rnd), x = G.PLINKO.M[rows][risk][d.slot]; return { path: d.path, slot: d.slot, mult: x, rows, risk, back: Math.floor(bet * x), text: x + 'x' }; });
     }));
+
+    socket.on('g.bingo.watch', (m, cb) => { if (m && m.on) socket.join('g:bingo'); else socket.leave('g:bingo'); cb && cb({ st: bingoPublic(), cards: bingoMine(socket.pid) }); });
+    socket.on('g.bingo.buy', wrap(once(async (m, cb) => {
+      if (BG.phase !== 'idle' && BG.phase !== 'buy') return fail(cb, 'This game has started. Buy in when it ends.');
+      const pid = socket.pid, i = Math.floor(+m.i); if (!(i >= 0 && i < 3)) return fail(cb, 'Pick a card.'); const b = BG.cards.get(pid), c = b && b.c[i];
+      if (m.back) { if (!c) return fail(cb, 'No card there.'); b.c[i] = null; const bank = await store.add(pid, c.bet); return cb && cb({ bank, cards: bingoMine(pid), st: bingoPublic() }); }
+      const amt = G.clampBet(m.amt, G.BINGO.MIN, G.BINGO.MAX); if (amt <= 0) return fail(cb, 'Cards start at ' + G.BINGO.MIN + '.'); if (c && c.bet + amt > G.BINGO.MAX) return fail(cb, 'The most on one card is ' + G.BINGO.MAX.toLocaleString('en-US') + '.');
+      const id = BG.id, bank = await store.add(pid, -amt); if (bank == null) return fail(cb, 'Not enough chips in your bank.');
+      if (BG.id !== id || (BG.phase !== 'idle' && BG.phase !== 'buy')) { await store.add(pid, amt); return fail(cb, 'This game has started. Buy in when it ends.'); }   // the draw began while the chips were moving
+      const p = await store.get(pid), B = BG.cards.get(pid) || { name: p.name, c: [null, null, null] }; B.socket = socket; const now = B.c[i]; if (now) now.bet += amt; else B.c[i] = { n: G.bingoCard(rnd), bet: amt, at: 0, pay: 0 }; BG.cards.set(pid, B);
+      if (BG.phase === 'idle') { BG.phase = 'buy'; BG.t0 = Date.now(); } bingoSend(); cb && cb({ bank, cards: bingoMine(pid), st: bingoPublic() });
+    })));
 
     socket.on('g.claw', wrap(async (m, cb) => {
       if (!ok('cw', 2500)) return fail(cb, 'The claw is still moving.');
@@ -4839,6 +4875,15 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
     12: { low: [10, 3, 1.6, 1.4, 1.1, 1, 0.5, 1, 1.1, 1.4, 1.6, 3, 10], medium: [33, 11, 4, 2, 1.1, 0.6, 0.3, 0.6, 1.1, 2, 4, 11, 33], high: [170, 24, 8.1, 2, 0.7, 0.2, 0.2, 0.2, 0.7, 2, 8.1, 24, 170] },
     16: { low: [16, 9, 2, 1.4, 1.4, 1.2, 1.1, 1, 0.5, 1, 1.1, 1.2, 1.4, 1.4, 2, 9, 16], medium: [110, 41, 10, 5, 3, 1.5, 1, 0.5, 0.3, 0.5, 1, 1.5, 3, 5, 10, 41, 110], high: [1000, 130, 26, 9, 4, 2, 0.2, 0.2, 0.2, 0.2, 0.2, 2, 4, 9, 26, 130, 1000] }
   } };
+  /* ===================== BINGO =====================
+     75 balls, 5x5 cards with a free middle. Forty balls are called; a card pays once, at its first line, and an early line pays more.
+     About 45% of cards get there. Returns 92.2% (counted over 400,000 cards). */
+  var BINGO = { MIN: 10, MAX: 100000, CALLS: 40, BUY_MS: 15000, BALL_MS: 1150, END_MS: 7000, PAY: [[12, 50], [20, 9], [27, 3], [34, 1.5], [40, 1]] };
+  function bingoCard(rnd) { var c = []; for (var k = 0; k < 5; k++) { var p = []; for (var i = 1; i <= 15; i++) p.push(k * 15 + i); for (var r = 0; r < 5; r++) { var j = r + rnd(15 - r), x = p[r]; p[r] = p[j]; p[j] = x; c[r * 5 + k] = p[r]; } } c[12] = 0; return c; }
+  function bingoBalls(rnd) { var b = []; for (var i = 1; i <= 75; i++) b.push(i); for (i = 74; i > 0; i--) { var j = rnd(i + 1), x = b[i]; b[i] = b[j]; b[j] = x; } return b.slice(0, BINGO.CALLS); }
+  var BINGO_LINES = (function () { var L = [], r, k; for (r = 0; r < 5; r++) { var a = [], b = []; for (k = 0; k < 5; k++) { a.push(r * 5 + k); b.push(k * 5 + r); } L.push(a, b); } L.push([0, 6, 12, 18, 24], [4, 8, 12, 16, 20]); return L; })();
+  function bingoLine(card, called) { var on = {}; called.forEach(function (n) { on[n] = 1; }); for (var i = 0; i < BINGO_LINES.length; i++) if (BINGO_LINES[i].every(function (q) { return q === 12 || on[card[q]]; })) return BINGO_LINES[i]; return null; }
+  function bingoPays(at) { for (var i = 0; i < BINGO.PAY.length; i++) if (at <= BINGO.PAY[i][0]) return BINGO.PAY[i][1]; return 0; }
   /* ===================== THE CLAW =====================
      Pick a toy; the grip holds or slips. Every toy returns 93%, the better ones just slip more often. */
   var CLAW = { MIN: 10, MAX: 100000, TOYS: [['Duck', 2], ['Bear', 4], ['Robot', 10], ['Diamond', 50]], RTP: 0.93 };
@@ -4978,7 +5023,7 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
     VP: VP, vpRank: vpRank, vpDeck: vpDeck, vpDraw: vpDraw, vpPays: vpPays,
     KENO: KENO, kenoDraw: kenoDraw, kenoPays: kenoPays, kenoValid: kenoValid,
     HILO: HILO, hiloP: hiloP, hiloMult: hiloMult, hiloCard: hiloCard, hiloOk: hiloOk,
-    CLAW: CLAW, clawGrab: clawGrab, PUSHER: PUSHER, pusherDrop: pusherDrop, PLINKO: PLINKO, plinkoDrop: plinkoDrop,
+    BINGO: BINGO, bingoCard: bingoCard, bingoBalls: bingoBalls, bingoLine: bingoLine, bingoPays: bingoPays, CLAW: CLAW, clawGrab: clawGrab, PUSHER: PUSHER, pusherDrop: pusherDrop, PLINKO: PLINKO, plinkoDrop: plinkoDrop,
     SIX: SIX, sixSpin: sixSpin,
     SCRATCH: SCRATCH, scratchBuy: scratchBuy,
     CRASH: CRASH, crashPoint: crashPoint, crashAt: crashAt, crashMs: crashMs,

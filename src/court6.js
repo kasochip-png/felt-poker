@@ -130,7 +130,7 @@ function koiRiver6() {
       m4.compose(p.set(x, 0.062, z), q.setFromAxisAngle(up, a), s.set(f.s, f.s * 0.12, f.s)); km.setMatrixAt(i, m4); }); km.instanceMatrix.needsUpdate = true; });
   // the surface: moving ripples of light and a sheet of glass, held in gold
   const sm = new THREE.MeshPhysicalMaterial({ map: flow6('rip', 1, 1), color: 0xffffff, transparent: true, opacity: 0.24, roughness: 0.04, metalness: 0.1, depthWrite: false }); ribbon6(-XE, XE, -H, H, 0.092, sm, 3).renderOrder = 2;
-  for (const sd of [-1, 1]) { ribbon6(-XE, XE, sd > 0 ? H : -H - 0.16, sd > 0 ? H + 0.16 : -H, 0.1, gold, 1); ribbon6(-XE, XE, sd > 0 ? H - 0.1 : -H + 0.04, sd > 0 ? H - 0.04 : -H + 0.1, 0.098, W.lite || (W.lite = new THREE.MeshBasicMaterial({ color: 0xcffaff, toneMapped: false })), 1); }
+  for (const sd of [-1, 1]) { ribbon6(-XE, XE, sd > 0 ? H : -H - 0.16, sd > 0 ? H + 0.16 : -H, 0.1, gold.clone(), 1); ribbon6(-XE, XE, sd > 0 ? H - 0.1 : -H + 0.04, sd > 0 ? H - 0.04 : -H + 0.1, 0.098, W.lite || (W.lite = new THREE.MeshBasicMaterial({ color: 0xcffaff, toneMapped: false })), 1); }
 }
 
 // ---------- a waterfall at each end of the river ----------
