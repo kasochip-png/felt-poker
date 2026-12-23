@@ -142,3 +142,17 @@ function rotunda6() {
     void blue;
   } catch (e) { console.warn('rotunda6', e); }
 }
+
+// ---------- the bar lounge: ivory and sapphire sofas round a gold-rimmed table, on the right of the bar ----------
+function barLounge6() {
+  const X = 12, Z = -15.5, m = mats6(), rug = new THREE.MeshStandardMaterial({ color: 0x10255c, roughness: 0.95 });
+  const ivory = new THREE.MeshStandardMaterial({ color: 0xd9d0bd, roughness: 0.85 }), blue = new THREE.MeshStandardMaterial({ color: 0x1f3f8f, roughness: 0.8 });
+  const r0 = new THREE.Mesh(new THREE.CircleGeometry(4.3, 64), rug); r0.rotation.x = -Math.PI / 2; r0.position.set(X, 0.03, Z); add(r0);
+  const r1 = new THREE.Mesh(new THREE.RingGeometry(4.05, 4.2, 64), m.gold); r1.rotation.x = -Math.PI / 2; r1.position.set(X, 0.036, Z); add(r1);
+  sofa5(null, X + 2.9, 0, Z, -Math.PI / 2, ivory, 3.6); sofa5(null, X, 0, Z - 2.9, 0, blue, 3.6); sofa5(null, X, 0, Z + 2.9, Math.PI, blue, 3.6);
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.07, 48), m.ivory); top.position.set(X, 0.5, Z); add(top);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.04, 8, 64), m.gold); rim.rotation.x = Math.PI / 2; rim.position.set(X, 0.5, Z); add(rim);
+  const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.45, 0.48, 32), m.gold); leg.position.set(X, 0.24, Z); add(leg);
+  solids.push({ x: X, z: Z, r: 1.05 });
+  for (const sz of [-1, 1]) { const px = X + 3.1, pz = Z + sz * 3.1; const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.3, 0.7, 32), m.ivory); pot.position.set(px, 0.35, pz); add(pot); plant5(px, 0.62, pz, 40 + sz); solids.push({ x: px, z: pz, r: 0.5 }); }
+}

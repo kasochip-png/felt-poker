@@ -3429,7 +3429,7 @@ function ceiling5(CH) {
   }
   // crystal chandeliers over the pit and the poker room
   const crystal = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.05, clearcoat: 1, emissive: 0xfff3d0, emissiveIntensity: 0.7 });
-  for (const [x, z] of [[-12.2, -4.5], [12.2, -4.5], [-30.2, -14]]) {   // (the jumbotron hangs where the pit chandelier was)
+  for (const [x, z] of [[-11, -16], [11.5, -15], [-30.2, -14]]) {   // (the jumbotron hangs where the pit chandelier was)
     for (let r = 0; r < 4; r++) { const rad = 2.4 - r * 0.5, n = 24 - r * 5, y = CH - 0.9 - r * 0.45;
       const rg = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.045, 8, 64), brass); rg.rotation.x = Math.PI / 2; rg.position.set(x, y, z); add(rg);
       for (let k = 0; k < n; k++) { const a = k / n * Math.PI * 2;
@@ -3826,11 +3826,12 @@ function build5() {
   // jumbo5(0, -18.5);   // 5.35: retired; it competed with the Blast Off board straight ahead of the doors
   if (typeof ngFloor5 === 'function') ngFloor5();   // new games corners (src/games3d.js)
   if (typeof chessLounge5 === 'function') chessLounge5();
+  barLounge6();   // sofas beside the bar (src/rotunda6.js)
   if (typeof speedwayDoor5 === 'function') speedwayDoor5(); if (typeof speedwayModel5 === 'function' && FRONT_Z > 80) speedwayModel5();   // the doors out to the FELT Speedway go-kart track (src/kart3d.js)   // chess lounge + Give Me Money Please board (src/chess3d.js)
   doorway(scene, CLASSIC_X, BACK_Z, { kind: 'classic' }, 'CLASSIC FELT', 'Casual · free chips · room codes', '#4fe08a', 'classic');
   rarefyPortal5(CLASSIC_X + 4.2, BACK_Z);   // Dec 18: portal to Rarefy, Kason's trivia game, beside the Classic FELT door
   // spotlights: pools of warm light over the pits, the poker room, the slots and the doors
-  if (!lite) for (const [x, z, ang, pw] of [[-12.2, -4.5, 0.6, 700], [12.2, -4.5, 0.6, 700], [-30.2, -14, 0.75, 900], [30.5, -14, 0.75, 700], [0, 11, 0.45, 700], [0, -21.2, 0.6, 500], [SHOP_X, 15.5, 0.4, 260], [40, 16, 0.45, 260]]) {
+  if (!lite) for (const [x, z, ang, pw] of [[-11, -16, 0.5, 700], [11.5, -15, 0.5, 700], [-30.2, -14, 0.75, 900], [30.5, -14, 0.75, 700], [0, 28.5, 0.45, 800], [0, -21.2, 0.6, 500], [SHOP_X, 15.5, 0.4, 260], [40, 16, 0.45, 260]]) {
     const sp = new THREE.SpotLight(T.pool, pw * 0.55, 0, ang, 0.6, 2); sp.position.set(x, ceilH() - 0.4, z + 1.5); sp.target.position.set(x, 0, z); scene.add(sp, sp.target);
   }
   adTVs5();   // the big screens that can show ads (src/adtv5.js)
@@ -4889,7 +4890,7 @@ function sofa5(parent, x, y, z, ry, fab, len) {
   for (const ax of [-len / 2, len / 2]) { const arm = new THREE.Mesh(new RoundedBoxGeometry(0.28, 0.66, 1.0, 3, 0.1), fab); arm.position.set(ax, 0.66, 0); so.add(arm); }
   for (let k = 0; k < Math.round(len / 1.1); k++) { const cu = new THREE.Mesh(new RoundedBoxGeometry(0.5, 0.42, 0.14, 2, 0.06), (sofa5.cm = sofa5.cm || [0xc8a062, 0x7a2030, 0xe7dcc6].map(c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.9 })))[k % 3]); cu.position.set(-len / 2 + 0.55 + k * (len - 1.1) / Math.max(1, Math.round(len / 1.1) - 1), 0.88, -0.26); cu.rotation.x = -0.25; so.add(cu); }
   const base = new THREE.Mesh(new THREE.BoxGeometry(len + 0.1, 0.16, 0.9), M.wood); base.position.y = 0.18; so.add(base);
-  const sn = Math.abs(Math.sin(ry)) > 0.5; solids.push(sn ? { x, z, rx: 0.6, rz: len / 2 + 0.2, lvl: 1 } : { x, z, rx: len / 2 + 0.2, rz: 0.6, lvl: 1 });
+  const sn = Math.abs(Math.sin(ry)) > 0.5; const sol = sn ? { x, z, rx: 0.6, rz: len / 2 + 0.2 } : { x, z, rx: len / 2 + 0.2, rz: 0.6 }; if (y > 1) sol.lvl = 1; solids.push(sol);
   // where a guest sits on it (world space), facing the way the sofa faces
   const spots = []; for (let k = 0; k < Math.max(2, Math.round(len / 1.1)); k++) { const lx = -len / 2 + 0.6 + k * (len - 1.2) / Math.max(1, Math.round(len / 1.1) - 1), w = new THREE.Vector3(lx, 0, 0.12).applyAxisAngle(new THREE.Vector3(0, 1, 0), ry); spots.push({ x: x + w.x, z: z + w.z, face: ry }); }
   so.userData.spots = spots; hoverRing(so, len / 2 + 0.4, 1.0); so.userData.ring.position.z = 0.4;
@@ -5799,6 +5800,20 @@ function rotunda6() {
     if (!lite) { const sp = new THREE.SpotLight(0xfff4e2, 1200, 0, 0.72, 0.7, 2); sp.position.set(R.x, CH + 4, R.z + 0.1); sp.target.position.set(R.x, 0, R.z); scene.add(sp, sp.target); }
     void blue;
   } catch (e) { console.warn('rotunda6', e); }
+}
+
+// ---------- the bar lounge: ivory and sapphire sofas round a gold-rimmed table, on the right of the bar ----------
+function barLounge6() {
+  const X = 12, Z = -15.5, m = mats6(), rug = new THREE.MeshStandardMaterial({ color: 0x10255c, roughness: 0.95 });
+  const ivory = new THREE.MeshStandardMaterial({ color: 0xd9d0bd, roughness: 0.85 }), blue = new THREE.MeshStandardMaterial({ color: 0x1f3f8f, roughness: 0.8 });
+  const r0 = new THREE.Mesh(new THREE.CircleGeometry(4.3, 64), rug); r0.rotation.x = -Math.PI / 2; r0.position.set(X, 0.03, Z); add(r0);
+  const r1 = new THREE.Mesh(new THREE.RingGeometry(4.05, 4.2, 64), m.gold); r1.rotation.x = -Math.PI / 2; r1.position.set(X, 0.036, Z); add(r1);
+  sofa5(null, X + 2.9, 0, Z, -Math.PI / 2, ivory, 3.6); sofa5(null, X, 0, Z - 2.9, 0, blue, 3.6); sofa5(null, X, 0, Z + 2.9, Math.PI, blue, 3.6);
+  const top = new THREE.Mesh(new THREE.CylinderGeometry(0.95, 0.95, 0.07, 48), m.ivory); top.position.set(X, 0.5, Z); add(top);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(0.95, 0.04, 8, 64), m.gold); rim.rotation.x = Math.PI / 2; rim.position.set(X, 0.5, Z); add(rim);
+  const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.45, 0.48, 32), m.gold); leg.position.set(X, 0.24, Z); add(leg);
+  solids.push({ x: X, z: Z, r: 1.05 });
+  for (const sz of [-1, 1]) { const px = X + 3.1, pz = Z + sz * 3.1; const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.3, 0.7, 32), m.ivory); pot.position.set(px, 0.35, pz); add(pot); plant5(px, 0.62, pz, 40 + sz); solids.push({ x: px, z: pz, r: 0.5 }); }
 }
 // =====================================================================================================
 // CHRISTMAS (5.30): soft snow drifting down inside the casino, and Santa's sleigh flying over the floor every so often,
@@ -7777,7 +7792,7 @@ let fwTex = null;
 function fireworks5(n) {
   if (!scene || !mounted) return false;
   if (!fwTex) fwTex = canvasTex(64, 64, (g, w) => { const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,255,255,.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); });
-  const cx = G5ON ? 0 : 0, cz = G5ON ? 11 : 0, top = ceilH(), cols = [0xffd34a, 0xff4f6b, 0x5fe6d6, 0xb38cff, 0x7dff9a, 0xffffff];
+  const cx = G5ON ? 0 : 0, cz = G5ON ? R6.z : 0, top = ceilH() + (G5ON ? 6 : 0), cols = [0xffd34a, 0xff4f6b, 0x5fe6d6, 0xb38cff, 0x7dff9a, 0xffffff];
   const N = lite ? 36 : 90;
   for (let b = 0; b < (n || 8); b++) {
     setTimeout(() => {

@@ -371,7 +371,7 @@ html.in3d .dock > .me{background:var(--lx-panel)!important;border:1px solid var(
 .cznear.qscard .qsgo kbd{background:#1c1408;color:#f6e2ad;box-shadow:none}
 .czgomenu{width:min(560px,calc(100vw - 28px))!important;grid-template-columns:repeat(4,1fr)!important;max-height:calc(100vh - 90px);overflow:auto}
 .czgomenu>b{grid-column:1/-1}
-#czMapCv{grid-column:1/-1;width:100%;height:auto;border-radius:10px;cursor:pointer;display:block}
+#czMapCv{grid-column:1/-1;width:auto;max-width:100%;height:min(58vh,640px);justify-self:center;border-radius:10px;cursor:pointer;display:block}
 .czmapkey{grid-column:1/-1;display:flex;gap:6px;align-items:center;font:600 11px Inter,sans-serif;color:#cdbf9f;margin:-2px 0 4px}
 .czmapkey i{width:9px;height:9px;border-radius:50%;display:inline-block;margin-left:8px}.czmapkey i.me{background:#ffd34a;margin-left:0}.czmapkey i.fr{background:#5fe6d6}.czmapkey i.pl{background:#c9c2b0}
 

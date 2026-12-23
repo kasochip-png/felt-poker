@@ -41,3 +41,17 @@ Branch `claude/big-update-sync` = `claude/lobby-redesign` (256656c) plus everyth
 - Download size: index.html 1.23 MB -> 1.32 MB (365 KB -> 392 KB gzipped), casino.js 790 KB -> 972 KB (235 KB -> 288 KB gzipped). Render's free bandwidth is nearly used for December, so keep an eye on it.
 - Version number and CHANGELOG/update note for the release are not written yet.
 - Deploy: one push to main after Kason's go. Render free instance hours are tight in December, so no preview services.
+
+## Dec 22 evening: work now lives on `claude/project-thread-po69zs` (this file's latest copy is there)
+**Job order (Kason):** new floor, pitch pictures retaken on it, real chips at the remaining games, full play-through of every game plus an economy check (chips never appear or vanish, payouts match the rules, Chip Bank cap holds, no farming loopholes; `e2e/fleet/`), single-player demo, chip sinks (Make it rain, Black Card, auction house), version number and CHANGELOG. Nothing goes live without Kason's yes.
+
+**Floor job:** model the layout on the best real casinos, using reference pictures, with proper detailed 3D models. Blast Off gets its own prominent open spot, not the old corner by the Megapot bank.
+- Kason rejected the old map, ceiling and carpet. The new one follows Fontainebleau Las Vegas; the rough version was shown Dec 22 (`/mnt/project-files/felt-new-floor/`) and is waiting on Kason's yes.
+- `src/rotunda6.js`: round hall `R6` (0,56) r 24, dome, ring balcony, chandelier, ceiling, marble and sapphire floor, bar lounge. `FRONT_Z` 112, ceiling 20. Grand Wheel (0,28.5), bank (0,6), bar (0,-13), Exchange (-36,87), Sportsbook (35.5,87.5), fountain (-37,62), Speedway model (38.5,61), podium (15.6,90).
+- In-game map redrawn (`CZ_ZONES`, `CZ_HALL`, `czMapHit` in casino-ui.js).
+- Passing on the new floor: walk.js, lobby.js, blastoff.js (server needs NEW_BANK=10000).
+- Still to do: rearrange the back rooms and slots (same places as the old map), lite mode and frame-rate check, parkour.js, retake pictures.
+
+**Chips job, started, not tested:** choices on the table as engraved plates (`TB.acts`, `chips.acts` in chips3d.js), cards and dice on the felt (`cpCards`, `sbDice`), new spots (raise/play, baccarat pairs, sic bo odd/even/triples/combos). Left: wire them up in games-ui.js (`NG3_ON`) and casino-ui.js (`CPG`), then slots.
+
+**Demo:** `demo/shims.js`, `demo/boot.js`, `demo/build.js`; `sh build.sh && node demo/build.js` writes `demo/dist` (whole game with the server running in the page, no multiplayer, any static host).
