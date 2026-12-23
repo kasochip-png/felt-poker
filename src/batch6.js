@@ -166,6 +166,7 @@ class Batch6 {
       if (L && this.sn && performance.now() - this.sAt < 3000) { this.sn = 1; } else {
         const l = this.small = [null], sp = new THREE.Sphere(); this.sn = 1; this.sAt = performance.now();
         const walk = o => { if (o.userData.batch6 || this.dyn.has(o)) return; if ((o.isMesh || o.isSprite) && o.frustumCulled && (o.layers.mask === 1 || o.layers.mask === 1 << 6) && o.geometry) { if (o.isInstancedMesh) { if (!o.boundingSphere) o.computeBoundingSphere(); sp.copy(o.boundingSphere); } else { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); sp.copy(o.geometry.boundingSphere); } sp.applyMatrix4(o.matrixWorld); const g = o.geometry, flat = o.isMesh && !o.isInstancedMesh && !Array.isArray(o.material) && o.material.side === THREE.FrontSide && /^(Plane|Circle|Shape|Ring)Geometry$/.test(g.type) && (g.boundingBox || (g.computeBoundingBox(), 1)) && g.boundingBox.max.z - g.boundingBox.min.z < 1e-4 ? new THREE.Vector3(0, 0, 1).transformDirection(o.matrixWorld) : null; if (sp.radius < 3 || flat) { const T = this.topOf(o), q = T.position; l.push({ o, x: sp.center.x, y: sp.center.y, z: sp.center.z, r: sp.radius, n: T.userData.rig || T.userData.legs ? null : flat, T, tx: q.x, ty: q.y, tz: q.z }); } } for (const c of o.children) walk(c); };
+        this.scene.updateMatrixWorld();   // something added this very frame still thinks it stands at the origin, and would be hidden as far away
         walk(this.scene);
       }
       return;
