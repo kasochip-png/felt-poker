@@ -18,14 +18,16 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + 
   const same = async g => { await sleep(500); const m = await ev(() => __felt.call('comp.me').then(r => [__felt.cp.me.player.bank, (r.player || r.me.player).bank])); ok(m[0] === m[1], g + ': chips match the server (' + m.join(' / ') + ')'); };
   const room = () => ev(() => { const r = __felt.L.room; if (!r) return null; return { phase: r.phase, hand: r.handNumber || r.round || 0, keys: Object.keys(r).join() }; });
   const G = {
-    async table(g) {
-      await open('table', g); ok(await word('play now'), g + ': Play now'); if (!await until(() => __felt.L.room && __felt.L.room.seats, 15000)) return ok(false, g + ': sat down');
+    async hipoker() { await G.table('poker', true); }, async hibj() { await G.table('blackjack', true); },   // the High Limit tables upstairs
+    async table(g, hi) {
+      if (hi) { ok(await ev(g => { let u; FELT_CASINO._dbg.scene.traverse(o => { const d = o.userData; if (!u && d.kind === 'table' && d.game === g && d.hi) u = d; }); if (u) __felt.pick(u); return !!u; }, g), 'high limit ' + g + ': it is upstairs and opens'); await sleep(1500); await shot('hi-' + g + '-sign'); console.log('    ' + await ev(() => [...document.querySelectorAll('.modal .box, #czSheet')].map(e => e.innerText.replace(/\s+/g, ' ').slice(0, 260)).join(' | '))); } else await open('table', g);
+      ok(await word('play now'), g + ': Play now'); if (!await until(() => __felt.L.room && __felt.L.room.seats, 15000)) return ok(false, g + ': sat down');
       const t = Date.now(), seen = {}; let done = 0, last = null, moves = [];
       while (Date.now() - t < 110000 && (done < 2 || !moves.length || (g === 'blackjack' && !moves.includes('stand')))) {
         const r = await room(); if (!r) break; seen[r.phase] = 1; if (r.hand !== last) { if (last !== null) done++; last = r.hand; }
         let a = null;
         if (g === 'poker') a = await word('^(check|call)');
-        if (g === 'blackjack') { if (r.phase === 'betting') { if (!await ev(() => FELT_CASINO.chips.info.bets && FELT_CASINO.chips.info.bets.bet)) { await ev(() => FELT_CASINO.chips.place('bet', 100)); await sleep(500); await hit('[data-a="bjready"]'); a = 'bet ' + await ev(() => (__felt.L.room.seats.find(s => s && s.id === __felt.me) || {}).bjBet); } } else a = await hit('[data-a="stand"]') && 'stand'; }
+        if (g === 'blackjack') { if (r.phase === 'betting') { if (!await ev(() => FELT_CASINO.chips.info.bets && FELT_CASINO.chips.info.bets.bet)) { await ev(v => FELT_CASINO.chips.place('bet', v), hi ? 5000 : 100); await sleep(500); await hit('[data-a="bjready"]'); a = 'bet ' + await ev(() => (__felt.L.room.seats.find(s => s && s.id === __felt.me) || {}).bjBet); } } else a = await hit('[data-a="stand"]') && 'stand'; }
         if (g === 'inbetween' && await ev(() => { const R = __felt.L.room, L = FE.ibLegal(R, R.seats.findIndex(s => s && s.id === __felt.me)); return L && L.canBet; })) { await ev(() => FELT_CASINO.chips.place('bet', 100)); await sleep(300); a = await hit('[data-a="ibbet"]') && 'bet'; }
         if (a) { moves.push(a); await sleep(400); }
         await sleep(250);

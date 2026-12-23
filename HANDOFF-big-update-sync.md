@@ -1,8 +1,10 @@
-## LATEST (Dec 23, 1:10 AM ET)
+## LATEST (Dec 23, 1:35 AM ET)
 - 3D now: darts/axe/archery (src/throw6.js), pull tabs (src/ticket6.js, a ticket you peel), horse racing (src/race6.js: trackside counter, new horses, race cameras, race desk by the lounge window). Server rules and odds unchanged.
 - Upright phones: `fvUp`/`applyInset` in casino.js fit the whole table above the panel. Only roulette and craps still ask to turn the phone.
 - Test any game on the demo or local copy: `node e2e/demo-play.js URL OUT race,pulltab,darts,...`. Run at most 2 browsers at once.
-- Left: sportsbook, exchange and bank panels; craps extra bets; upstairs nav pocket near (-46.5, -23); map redraw; slots in the old arcade space; economy check; chip sinks; update note.
+- Also 3D now (Dec 23, 1:35 AM): Chip Bank (src/bank6.js, the vault opens), FELT Exchange (src/exchange6.js: price towers, 3D candles, chips on the plate buy, chips off sell), Sportsbook (src/sports6.js: three model stadiums play the server's games; one counter for League and real games; real-game chips wait for PLACE BET), craps Yo/Horn/C&E/Buy/Lay printed on the felt. All played on the live demo. High Limit poker and blackjack played on the local copy.
+- A brand new market starts with four hours of prices (exWarm in server/markets.js) so charts are never empty; saved markets are untouched.
+- Left: map redraw; slots in the old arcade space; economy check; chip sinks; update note; small unreachable pocket upstairs near (-46.5, -23), harmless.
 
 # LATEST (Dec 22, 11:25 PM ET). Work branch: `claude/project-thread-po69zs`
 
