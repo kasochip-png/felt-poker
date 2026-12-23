@@ -4,7 +4,7 @@
    the scene, so clicks, code that looks things up and animations keep working; they just move to a layer the
    camera doesn't draw. The moment a script moves, hides, recolours or removes one, it is cut out of the big mesh
    and drawn by itself again. A thing that moves as a whole (a dealer, a player) is folded within itself. */
-const BT_LAYER = 5, BT_CELL = 30;
+const BT_LAYER = 5, BT_CELL = 60;
 let BT6 = null;
 const BT_STILL = () => {};   // a folded piece never moves, so its place needn't be worked out again every frame
 class Batch6 {
@@ -70,7 +70,7 @@ class Batch6 {
           if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); if (o.isInstancedMesh) { o.computeBoundingBox(); box.copy(o.boundingBox); } else box.copy(o.geometry.boundingBox); box.applyMatrix4(o.matrixWorld); box.getCenter(c); box.getSize(sz);
           if (Math.max(sz.x, sz.z) > BT_CELL * 1.5) k += '|big' + Math.round(c.x / 60) + ',' + Math.round(c.z / 60); else k += '|' + Math.floor(c.x / BT_CELL) + ',' + Math.floor(c.z / BT_CELL);
         }
-        if (mt.transparent && mt.blending === THREE.NormalBlending && world) k += '|' + this.topOf(o).id;   // see-through things are sorted back to front: only join the ones that belong together
+        if (mt.transparent && mt.blending === THREE.NormalBlending && world && !o.userData.flat) k += '|' + this.topOf(o).id;   // see-through things are sorted back to front: only join the ones that belong together
         let b = B.get(k); if (!b) B.set(k, b = []); b.push({ o, m: mt, gr }); }
       }
       for (const ch of o.children) walk(ch);
@@ -177,6 +177,34 @@ class Batch6 {
     for (; this.sn < end; this.sn++) { const s = L[this.sn], m = s.o.layers.mask; if (m !== 1 && m !== 1 << 6) continue; const q = s.T.position, dx = c.x - s.x - q.x + s.tx, dy = c.y - s.y - q.y + s.ty, dz = c.z - s.z - q.z + s.tz, far = s.r / Math.hypot(dx, dy, dz) < lim * (m === 1 ? 1 : 1.1) || (s.n && s.n.x * dx + s.n.y * dy + s.n.z * dz < -0.4); if (far !== (m !== 1)) s.o.layers.set(far ? 6 : 0); }
   }
 }
+// ---- arms and legs: everyone who moves has the same twelve limb shapes, so each shape is drawn once for the whole room. The real limbs stay
+// where they are (on the layer nobody draws) and this copies their places every frame. People in other scenes (a portrait, the penthouse)
+// are left alone, and anyone who leaves this one gets their own limbs back.
+class Herd6 {
+  constructor(sc) { this.sc = sc; this.pool = new Map(); this.has = new Map(); this.at = 0; this.max = 64; const g = this.g = new THREE.Group(); g.userData.dyn = true; g.userData.batch6 = true; sc.add(g); }
+  limbs(av) { const r = av.userData.rig, L = []; for (const l of r.legs) L.push(l.hip.children[0], l.knee.children[0], l.foot.children[0]); for (const a of r.arms) L.push(a.sh.children[0], a.el.children[0], a.hand.children[0]); return L.every(o => o && o.isMesh && !o.isInstancedMesh) ? L : null; }
+  take(av) { if (!BT6 || BT6.dead || !BT6.ready || !BT6.dyn.has(av.userData.rig.arms[1].sh) && !BT6.dyn.has(av.userData.rig.legs[0].hip)) return; const L = this.limbs(av); if (!L) return; for (const o of L) { if (Array.isArray(o.material) || o.material.transparent || BT6.sig(o.material) === null) return; }
+    for (const o of L) { BT6.out(o); BT6.dyn.add(o); o.layers.set(BT_LAYER); } this.has.set(av, L); }
+  drop(av) { const L = this.has.get(av); if (!L) return; this.has.delete(av); for (const o of L) o.layers.set(0); }
+  clear() { for (const av of [...this.has.keys()]) this.drop(av); for (const p of this.pool.values()) p.im.count = 0; }
+  in(o) { while (o) { if (o === this.sc) return true; o = o.parent; } return false; }
+  put(o) {
+    const m = o.material, k = o.geometry.uuid + (m.userData.hk || (m.userData.hk = String(BT6.sig(m)).slice(0, 400))); let p = this.pool.get(k);
+    if (!p || p.im.count >= p.cap) { const cap = p ? p.cap * 2 : this.max, mat = m.clone(); mat.color.setRGB(1, 1, 1); const im = new THREE.InstancedMesh(o.geometry, mat, cap); im.setColorAt(0, m.color); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.instanceColor.setUsage(THREE.DynamicDrawUsage); im.count = 0; im.frustumCulled = false; im.raycast = () => {}; im.userData.dyn = im.userData.batch6 = true; if (p) { for (let i = 0; i < p.im.count; i++) { p.im.getMatrixAt(i, HERD_M); im.setMatrixAt(i, HERD_M); p.im.getColorAt(i, HERD_C); im.setColorAt(i, HERD_C); } im.count = p.im.count; this.g.remove(p.im); p.im.dispose(); } this.g.add(im); this.pool.set(k, p = { im, cap }); }
+    const i = p.im.count++; p.im.setMatrixAt(i, o.matrixWorld); p.im.setColorAt(i, m.color);
+  }
+  step(t) {   // called once a frame, after everyone has moved
+    if (scene !== this.sc) return; if (t - this.at > 400) { this.at = t; for (const av of [...this.has.keys()]) if (!this.in(av)) this.drop(av); for (const av of RIGGED) if (!this.has.has(av) && this.in(av)) this.take(av); }
+    for (const p of this.pool.values()) p.im.count = 0; cam.updateMatrixWorld(); HERD_F.setFromProjectionMatrix(HERD_M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const far = Math.tan(cam.fov * Math.PI / 360) / 0.6, lim = Math.max(26, 0.26 / (0.008 * Q.near * far));
+    for (const [av, L] of this.has) {
+      let v = true, a = av; while (a && a !== this.sc) { if (!a.visible) { v = false; break; } a = a.parent; } if (!a) { this.drop(av); continue; } if (!v) continue;
+      av.updateWorldMatrix(true, false); const e = av.matrixWorld.elements; HERD_S.center.set(e[12], e[13] + 0.8, e[14]); HERD_S.radius = 1.8; if (!HERD_F.intersectsSphere(HERD_S) || HERD_S.center.distanceTo(cam.position) > lim) continue; av.updateMatrixWorld();
+      for (const o of L) if (o.visible) this.put(o);
+    }
+    for (const p of this.pool.values()) { p.im.visible = p.im.count > 0; if (p.im.count) { p.im.instanceMatrix.needsUpdate = true; p.im.instanceColor.needsUpdate = true; } }
+  }
+}
+const HERD_M = new THREE.Matrix4(), HERD_C = new THREE.Color(), HERD_F = new THREE.Frustum(), HERD_S = new THREE.Sphere(); let HD6 = null;
 // ---- live boards: a canvas is only redrawn while a screen showing it is somewhere in front of you, and one board per frame, so no
 // single frame has to draw and send them all. redraw6(texture, frame time, last drawn, period) says whether it is this board's turn.
 const LIVE6 = { at: new Map(), scene: null, t: -1e9, turn: -1, d: new THREE.Vector3(), f: -1 };

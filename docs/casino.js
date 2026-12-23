@@ -201,7 +201,7 @@ function mats() {
 }
 const add = (o, parent) => { (parent || scene).add(o); return o; };
 function shadowy(o) { if (!lite) o.traverse(x => { if (x.isMesh) { x.castShadow = true; x.receiveShadow = true; } }); return o; }
-function decal(mat, x, z, sx, sz, y) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); m.rotation.x = -Math.PI / 2; m.scale.set(sx, sz, 1); m.position.set(x, (y || 0) + 0.015, z); m.renderOrder = 1; return add(m); }
+function decal(mat, x, z, sx, sz, y) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); m.rotation.x = -Math.PI / 2; m.scale.set(sx, sz, 1); m.position.set(x, (y || 0) + 0.015, z); m.renderOrder = 1; m.userData.flat = true; return add(m); }
 // Instancing: many identical small things (chips, chair parts, bulbs) drawn in one go so phones stay fast.
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3();
 function M4(x, y, z, rx, ry, rz, sx, sy, sz) { _e.set(rx || 0, ry || 0, rz || 0); _q.setFromEuler(_e); return new THREE.Matrix4().compose(_v.set(x, y, z), _q, _s.set(sx || 1, sy || sx || 1, sz || sx || 1)); }
@@ -2166,7 +2166,7 @@ function build() {
   // compile every shader the floor uses now (in the background where the browser can), instead of hitching the first
   // time you turn toward something new
   PF.build = Math.round(performance.now() - tb0);
-  if (BT6) BT6.dead = true; BT6 = G5ON && !/[?&]nobatch=1/.test(location.search) ? new Batch6(scene) : null;
+  if (BT6) BT6.dead = true; BT6 = G5ON && !/[?&]nobatch=1/.test(location.search) ? new Batch6(scene) : null; HD6 = BT6 ? new Herd6(scene) : null;
   try { R.compile(scene, cam); } catch (e) {}   // not compileAsync: it only adds a wait nobody uses, and its polling throws when a material changes meanwhile
 }
 
@@ -2707,6 +2707,7 @@ function frame(t) {
   if (meBlob && me) { meBlob.position.x = me.position.x; meBlob.position.z = me.position.z; meBlob.visible = me.visible; }
   if (R.shadowMap.enabled && shadowDirty > 0) { R.shadowMap.needsUpdate = true; if (shadowDirty > 0) shadowDirty--; }
   const tr = performance.now();
+  if (HD6) HD6.step(t);
   if (composer && Q.bloom) composer.render(); else R.render(scene, cam);
   const te = performance.now(); PF.js += tr - tf; PF.gl += te - tr; PF.n++;
 }
@@ -6082,7 +6083,7 @@ function court6() {
    the scene, so clicks, code that looks things up and animations keep working; they just move to a layer the
    camera doesn't draw. The moment a script moves, hides, recolours or removes one, it is cut out of the big mesh
    and drawn by itself again. A thing that moves as a whole (a dealer, a player) is folded within itself. */
-const BT_LAYER = 5, BT_CELL = 30;
+const BT_LAYER = 5, BT_CELL = 60;
 let BT6 = null;
 const BT_STILL = () => {};   // a folded piece never moves, so its place needn't be worked out again every frame
 class Batch6 {
@@ -6148,7 +6149,7 @@ class Batch6 {
           if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); if (o.isInstancedMesh) { o.computeBoundingBox(); box.copy(o.boundingBox); } else box.copy(o.geometry.boundingBox); box.applyMatrix4(o.matrixWorld); box.getCenter(c); box.getSize(sz);
           if (Math.max(sz.x, sz.z) > BT_CELL * 1.5) k += '|big' + Math.round(c.x / 60) + ',' + Math.round(c.z / 60); else k += '|' + Math.floor(c.x / BT_CELL) + ',' + Math.floor(c.z / BT_CELL);
         }
-        if (mt.transparent && mt.blending === THREE.NormalBlending && world) k += '|' + this.topOf(o).id;   // see-through things are sorted back to front: only join the ones that belong together
+        if (mt.transparent && mt.blending === THREE.NormalBlending && world && !o.userData.flat) k += '|' + this.topOf(o).id;   // see-through things are sorted back to front: only join the ones that belong together
         let b = B.get(k); if (!b) B.set(k, b = []); b.push({ o, m: mt, gr }); }
       }
       for (const ch of o.children) walk(ch);
@@ -6255,6 +6256,34 @@ class Batch6 {
     for (; this.sn < end; this.sn++) { const s = L[this.sn], m = s.o.layers.mask; if (m !== 1 && m !== 1 << 6) continue; const q = s.T.position, dx = c.x - s.x - q.x + s.tx, dy = c.y - s.y - q.y + s.ty, dz = c.z - s.z - q.z + s.tz, far = s.r / Math.hypot(dx, dy, dz) < lim * (m === 1 ? 1 : 1.1) || (s.n && s.n.x * dx + s.n.y * dy + s.n.z * dz < -0.4); if (far !== (m !== 1)) s.o.layers.set(far ? 6 : 0); }
   }
 }
+// ---- arms and legs: everyone who moves has the same twelve limb shapes, so each shape is drawn once for the whole room. The real limbs stay
+// where they are (on the layer nobody draws) and this copies their places every frame. People in other scenes (a portrait, the penthouse)
+// are left alone, and anyone who leaves this one gets their own limbs back.
+class Herd6 {
+  constructor(sc) { this.sc = sc; this.pool = new Map(); this.has = new Map(); this.at = 0; this.max = 64; const g = this.g = new THREE.Group(); g.userData.dyn = true; g.userData.batch6 = true; sc.add(g); }
+  limbs(av) { const r = av.userData.rig, L = []; for (const l of r.legs) L.push(l.hip.children[0], l.knee.children[0], l.foot.children[0]); for (const a of r.arms) L.push(a.sh.children[0], a.el.children[0], a.hand.children[0]); return L.every(o => o && o.isMesh && !o.isInstancedMesh) ? L : null; }
+  take(av) { if (!BT6 || BT6.dead || !BT6.ready || !BT6.dyn.has(av.userData.rig.arms[1].sh) && !BT6.dyn.has(av.userData.rig.legs[0].hip)) return; const L = this.limbs(av); if (!L) return; for (const o of L) { if (Array.isArray(o.material) || o.material.transparent || BT6.sig(o.material) === null) return; }
+    for (const o of L) { BT6.out(o); BT6.dyn.add(o); o.layers.set(BT_LAYER); } this.has.set(av, L); }
+  drop(av) { const L = this.has.get(av); if (!L) return; this.has.delete(av); for (const o of L) o.layers.set(0); }
+  clear() { for (const av of [...this.has.keys()]) this.drop(av); for (const p of this.pool.values()) p.im.count = 0; }
+  in(o) { while (o) { if (o === this.sc) return true; o = o.parent; } return false; }
+  put(o) {
+    const m = o.material, k = o.geometry.uuid + (m.userData.hk || (m.userData.hk = String(BT6.sig(m)).slice(0, 400))); let p = this.pool.get(k);
+    if (!p || p.im.count >= p.cap) { const cap = p ? p.cap * 2 : this.max, mat = m.clone(); mat.color.setRGB(1, 1, 1); const im = new THREE.InstancedMesh(o.geometry, mat, cap); im.setColorAt(0, m.color); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.instanceColor.setUsage(THREE.DynamicDrawUsage); im.count = 0; im.frustumCulled = false; im.raycast = () => {}; im.userData.dyn = im.userData.batch6 = true; if (p) { for (let i = 0; i < p.im.count; i++) { p.im.getMatrixAt(i, HERD_M); im.setMatrixAt(i, HERD_M); p.im.getColorAt(i, HERD_C); im.setColorAt(i, HERD_C); } im.count = p.im.count; this.g.remove(p.im); p.im.dispose(); } this.g.add(im); this.pool.set(k, p = { im, cap }); }
+    const i = p.im.count++; p.im.setMatrixAt(i, o.matrixWorld); p.im.setColorAt(i, m.color);
+  }
+  step(t) {   // called once a frame, after everyone has moved
+    if (scene !== this.sc) return; if (t - this.at > 400) { this.at = t; for (const av of [...this.has.keys()]) if (!this.in(av)) this.drop(av); for (const av of RIGGED) if (!this.has.has(av) && this.in(av)) this.take(av); }
+    for (const p of this.pool.values()) p.im.count = 0; cam.updateMatrixWorld(); HERD_F.setFromProjectionMatrix(HERD_M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const far = Math.tan(cam.fov * Math.PI / 360) / 0.6, lim = Math.max(26, 0.26 / (0.008 * Q.near * far));
+    for (const [av, L] of this.has) {
+      let v = true, a = av; while (a && a !== this.sc) { if (!a.visible) { v = false; break; } a = a.parent; } if (!a) { this.drop(av); continue; } if (!v) continue;
+      av.updateWorldMatrix(true, false); const e = av.matrixWorld.elements; HERD_S.center.set(e[12], e[13] + 0.8, e[14]); HERD_S.radius = 1.8; if (!HERD_F.intersectsSphere(HERD_S) || HERD_S.center.distanceTo(cam.position) > lim) continue; av.updateMatrixWorld();
+      for (const o of L) if (o.visible) this.put(o);
+    }
+    for (const p of this.pool.values()) { p.im.visible = p.im.count > 0; if (p.im.count) { p.im.instanceMatrix.needsUpdate = true; p.im.instanceColor.needsUpdate = true; } }
+  }
+}
+const HERD_M = new THREE.Matrix4(), HERD_C = new THREE.Color(), HERD_F = new THREE.Frustum(), HERD_S = new THREE.Sphere(); let HD6 = null;
 // ---- live boards: a canvas is only redrawn while a screen showing it is somewhere in front of you, and one board per frame, so no
 // single frame has to draw and send them all. redraw6(texture, frame time, last drawn, period) says whether it is this board's turn.
 const LIVE6 = { at: new Map(), scene: null, t: -1e9, turn: -1, d: new THREE.Vector3(), f: -1 };
@@ -12282,7 +12311,7 @@ function speedwayModel5() {
   } catch (e) { console.warn('speedwayModel5', e); }
 }
 window.FELT_CASINO = { throwAt: throw6, throwNow: th6Throw, pieceSpot: (i, u) => TB.piece && TB.piece.spot ? TB.piece.spot(i, u) : null, get throwing() { return TH6 && { mode: TH6.mode, n: TH6.n, stuck: TH6.stuck.length, flying: !!TH6.fly }; }, adTour: i => adTour(i), adNow: () => ADTV ? ADTV.chs.map(c => adPlay(c).ad.id) : [], get adPlaces() { return AD_PLACE; }, get settled() { return !BT6 || BT6.ready; }, coinShower, santa: santa5, presentTaken: presentTaken5, get xmasOn() { return !!(XM5 && XM5.scene === scene); }, get xmas() { return XM5 ? { gifts: XM5.gifts.map(g => ({ k: g.k, x: g.x, z: g.z, y: g.y, falling: !!g.fall })), flying: !!XM5.fly, sleigh: XM5.sleigh ? XM5.sleigh.position.toArray().map(v => +v.toFixed(1)) : null, snow: XM5.snow ? XM5.snow.N : 0 } : null; }, fireworks(n) { return fireworks5(n); }, pkSet(best, top) { PK5.best = best || 0; PK5.top = top || []; pkHud(); }, get pk() { return G5ON ? { list: PK5.list.map(p => ({ x: +p.x.toFixed(2), z: +p.z.toFixed(2), top: p.top, r: p.r || 0, rx: p.rx || 0, rz: p.rz || 0, ry: p.ry || 0, kind: p.kind })), stand: pkStand ? PK5.list.indexOf(pkStand) : -1, air: pkAir, y: +meY.toFixed(2), run: PK5.run ? { cp: PK5.run.cp ? PK5.run.cp.n : 0, done: PK5.run.done == null ? null : Math.round(PK5.run.done), fell: PK5.run.fell } : null, best: PK5.best } : null; }, pkForce(v) { PK5.force = !!v; }, setFriends(names) { friendNames = new Set(names || []); }, get friends() { return [...friendNames]; }, pkJump() { pkJumpNow(); if (opts.onRoam && !roam) opts.onRoam(true); }, pkBack, get lift() { const p = PK5.lift; return p ? { top: +p.top.toFixed(2), dir: p.mv.dir, u: +p.mv.u.toFixed(2), fresh: !!p.mv.fresh, wait: +p.mv.wait.toFixed(2), idle: +(p.mv.idle || 0).toFixed(1), on: pkStand === p } : null; }, get perf() { const n = PF.n || 1, r = { build: PF.build, frames: PF.n, jsMs: +(PF.js / n).toFixed(2), renderMs: +(PF.gl / n).toFixed(2) }; PF.js = PF.gl = PF.n = 0; return r; }, get _dbg() { return { me, R, scene, cam, THREE, Q, BT6 }; }, peerSay, triDebug() { const out = {}; scene.traverse(o => { if (!o.isMesh || !o.geometry) return; let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); const k = (top.userData.kind || top.userData.inst || top.name || top.type) + '/' + (g.type) + (o.isInstancedMesh ? '*' + o.count : ''); out[k] = (out[k] || 0) + n; }); return JSON.stringify(Object.entries(out).sort((a, b) => b[1] - a[1]).slice(0, 30).map(([k, v]) => [k, Math.round(v)])); }, topDebug() { const out = {}; for (const o of scene.children) { let n = 0; o.traverse(x => { if ((x.isMesh || x.isSprite) && x.visible) n++; }); const k = (picks.includes(o) ? 'pick:' + o.userData.kind : o.type + (o.userData.dyn ? ':dyn' : '') + (o.userData.statics ? ':statics' : '')) + (o.isMesh ? ':' + (o.isInstancedMesh ? 'inst' : 'mesh') : ''); out[k] = (out[k] || 0) + n; } return JSON.stringify(Object.entries(out).sort((a, b) => b[1] - a[1])); }, setPeers, get meMod() { return !!(meTag && meTag.userData.mod); }, get liveMods() { const out = []; if (liveGroup) liveGroup.traverse(o => { if (o.userData && o.userData.mod) out.push(o.position.toArray().map(v => +v.toFixed(2))); }); return out; }, get myPose() { return myPose(); }, get peers() { return [...peers.entries()].map(([id, e]) => ({ id, name: e.name, mod: !!e.mod, x: +e.av.position.x.toFixed(2), y: +e.av.position.y.toFixed(2), z: +e.av.position.z.toFixed(2), vis: e.av.visible })); }, treeFocus, orderDrink, get v5() { return G5ON; }, get atBar() { return !!barMine; }, get crowd5() { return C5 ? C5.list.map(g => ({ name: g.name, x: +g.x.toFixed(2), y: +(g.y || 0).toFixed(2), wait: Math.round(g.wait || 0), h: +(g.h || 0).toFixed(2), z: +g.z.toFixed(2), act: g.act ? g.act.kind : null, walking: !!g.path })) : []; }, setCrowd: n => hall6(() => setCrowd(n)), get crowd() { return crowd.map(c => ({ name: c.name, sit: !!c.sit, x: +c.pos.x.toFixed(2), z: +c.pos.z.toFixed(2), walking: !!c.path })); }, mount, unmount, setTheme, setLive: d => hall6(() => setLive(d)), setMe, goHome, hold, focusShop, spinWheel, snapshot, avatar, screenOf, pan: x => { panTarget = Math.max(-16, Math.min(16, x)); },
-  bgSet6: st => bgSet6(st), trSet6: s => hall6(() => trSet6(s)), trSpin6: (r, done, tick) => trSpin6(r, done, tick), swSet6: s => hall6(() => swSet6(s)), swSpin6: (v, ms, done, tick) => swSpin6(v, ms, done, tick), get swBusy() { return !!SW6.spin; },
+  bgSet6: st => bgSet6(st), trSet6: s => hall6(() => trSet6(s)), trSpin6: (r, done, tick) => trSpin6(r, done, tick), swSet6: s => hall6(() => swSet6(s)), swSpin6: (v, ms, done, tick) => swSpin6(v, ms, done, tick), get herd6() { return HD6; }, get swBusy() { return !!SW6.spin; },
   clawGo6: (win, cb, snd) => clawGo6(win, cb, snd), clawNudge6: (x, z) => clawNudge6(x, z), get claw6() { return { kind: CW6.pick ? CW6.pick.k : 0, busy: !!CW6.run }; },
   puDrop6: (n, bar, cb, snd) => puDrop6(n, bar, cb, snd),
   aucSet6: a => aucSet6(a),
