@@ -829,6 +829,8 @@ function crChips3D(cb) {
   const cell = (key, px0, py0, pw, ph) => cells.push({ key, x0: X(px0), x1: X(px0 + pw), z0: Z(py0), z1: Z(py0 + ph), cx: X(px0 + pw / 2), cz: Z(py0 + ph / 2) });
   const h0 = 2048 - 36 - 828;   // the near (right) half of the layout
   cell('place6', h0 + 276, 40, 138, 170); cell('place8', h0 + 414, 40, 138, 170);
+  ['4', '10'].forEach((n, i) => { cell('buy' + n, h0 + i * 690, 40, 138, 84); cell('lay' + n, h0 + i * 690, 126, 138, 84); });
+  ['yo', 'horn', 'ce'].forEach((k, i) => cell(k, h0 + i * 276, 222, 276, 150));
   cell('field', h0, 384, 828, 160); cell('dont', h0, 556, 828, 110); cell('pass', h0, 678, 828, 200);
   const cx = 900, cw = 248;
   cell('any7', cx + 14, 74, cw - 28, 130); cell('craps', cx + 14, 640, cw - 28, 200);
@@ -925,8 +927,10 @@ function crapsLayoutTex() {
     const box = (x, y, bw, bh, txt, font, col) => { g.strokeRect(x, y, bw, bh); if (txt) { g.fillStyle = col || '#fff'; g.font = font || 'bold 44px Georgia'; g.fillText(txt, x + bw / 2, y + bh / 2); } };
     const half = x0 => {
       const nums = ['4', '5', 'SIX', '8', 'NINE', '10'];
-      nums.forEach((t, k) => box(x0 + k * 138, 40, 138, 170, t, 'bold 50px Georgia', '#ffe08a'));
-      box(x0, 222, 828, 150, 'COME', 'bold 92px Georgia', '#e9483f');
+      nums.forEach((t, k) => { const x = x0 + k * 138; if (k % 5) return box(x, 40, 138, 170, t, 'bold 50px Georgia', '#ffe08a');
+        // 4 and 10: buy the number in the top half, lay against it in the bottom half
+        [['BUY ' + t, '2 TO 1', '#ffe08a'], ['LAY ' + t, '1 TO 2', '#ff9d8f']].forEach(([a, b, col], r) => { g.strokeRect(x, 40 + r * 86, 138, 84); g.fillStyle = col; g.font = 'bold 34px Georgia'; g.fillText(a, x + 69, 70 + r * 86); g.fillStyle = '#fff'; g.font = 'bold 24px Georgia'; g.fillText(b, x + 69, 102 + r * 86); }); });
+      [['YO 11', '15 TO 1'], ['HORN', '2 \u00b7 3 \u00b7 11 \u00b7 12'], ['C & E', '3 TO 1 \u00b7 7 TO 1']].forEach(([a, b], k) => { const x = x0 + k * 276; g.fillStyle = '#7a121b'; g.fillRect(x + 8, 230, 260, 134); g.strokeRect(x, 222, 276, 150); g.fillStyle = '#fff'; g.font = 'bold 56px Georgia'; g.fillText(a, x + 138, 278); g.fillStyle = '#ffe08a'; g.font = 'bold 32px Georgia'; g.fillText(b, x + 138, 336); });
       g.strokeRect(x0, 384, 828, 160); g.fillStyle = '#ffe08a'; g.font = 'bold 58px Georgia'; g.fillText('FIELD', x0 + 414, 430);
       g.fillStyle = '#fff'; g.font = 'bold 40px Georgia'; g.fillText('2 · 3 · 4 · 9 · 10 · 11 · 12', x0 + 414, 500);
       box(x0, 556, 828, 110, 'DON’T PASS BAR', 'bold 52px Georgia');

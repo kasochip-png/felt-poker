@@ -1159,7 +1159,7 @@ function crSpot(k, label, sub, cls){
   var a = crAmt(k), st = crState(), lock = (k==='pass'||k==='dont') && st.p;
   return '<button class="crx '+(cls||'')+(lock?' lock':'')+'" data-cr="'+k+'"'+(CRP.rolling||lock?' disabled':'')+'><b>'+label+'</b>'+(sub?'<small>'+sub+'</small>':'')+(a?rlChip(a):'')+'</button>';
 }
-var CR3_KEYS = ['pass','dont','field','place6','place8','any7','craps','hard4','hard6','hard8','hard10'];
+var CR3_KEYS = ['pass','dont','field','place6','place8','any7','craps','hard4','hard6','hard8','hard10','yo','horn','ce','buy4','buy10','lay4','lay10'];
 function cr3dBet(key, v){
   if(CRP.rolling || CRP.resolving) return false;
   var st = crState();
@@ -1187,13 +1187,8 @@ function cr3dHTML(err){
   h += '<div class="rl3bet"><span>New bets <b>'+fmt(pend)+'</b>'+(up?' · riding <b>'+fmt(up)+'</b>':'')+'</span><span>Bank <b>'+fmt(bank - pend)+'</b></span></div>';
   h += '<div class="cbtns"><button class="btn gold" data-c="crroll"'+(CRP.rolling||CRP.resolving||(!pend&&!up)||pend>bank?' disabled':'')+'>'+(pend?'Roll · '+fmt(pend):up?'Roll':'Place a bet')+'</button><button class="btn ghost" data-c="crclear"'+(CRP.rolling||!pend?' disabled':'')+'>Clear</button></div>';
   if(res && !CRP.rolling){ var pr = crPresses(); if(pr.length || crSameOk()) h += '<div class="cbtns crquick">'+pr.map(function(k){ return '<button class="btn ghost" data-c="crpress" data-k="'+k+'">Press '+(k.indexOf('hard')===0?'hard ':'')+k.replace(/\D/g,'')+' · +'+fmt(st[k])+'</button>'; }).join('')+(crSameOk()?'<button class="btn ghost" data-c="crsame">Same bets · '+fmt(crLastTotal())+'</button>':'')+'</div>'; }
-  h += '<button class="rl3board" data-c="crboard">'+(CRP.board?'Hide the extra bets':'More bets: Yo, Horn, C & E, Buy, Lay')+'</button>';
-  if(CRP.board){
-    h += '<div class="crprops">'+crSpot('yo','YO 11','15 to 1','crprop')+crSpot('horn','HORN','2 · 3 · 11 · 12','crprop')+crSpot('ce','C & E','craps 3:1 · 11 7:1','crprop')+'</div>';
-    h += '<div class="crprops crlay">'+crSpot('buy4','BUY 4','2 to 1 less 5%','crprop')+crSpot('buy10','BUY 10','2 to 1 less 5%','crprop')+crSpot('lay4','LAY 4','wins on a 7 · 1 to 2 less 5%','crprop')+crSpot('lay10','LAY 10','wins on a 7 · 1 to 2 less 5%','crprop')+'</div>';
-    h += '<div class="rlchips">'+[10,25,100,500,1000,5000,25000].map(function(v){ return '<button class="rlpick'+(CRP.chip===v?' on':'')+'" data-crchip="'+v+'"'+(v>bank?' disabled':'')+'>'+rlChip(v)+'</button>'; }).join('')+'</div>';
-    h += oddsBar(ODDS.craps, ['1.4%','pass line']);
-  }
+  h += '<button class="rl3board" data-c="crboard">'+(CRP.board?'Hide the odds':'What each bet pays')+'</button>';
+  if(CRP.board) h += '<p class="fine">C & E pays 3 to 1 on 2, 3 or 12 and 7 to 1 on 11. Buy pays 2 to 1 less 5%. Lay wins when a 7 comes first, 1 to 2 less 5%.</p>'+oddsBar(ODDS.craps, ['1.4%','pass line']);
   return h;
 }
 function crHTML(err){
