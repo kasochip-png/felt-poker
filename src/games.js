@@ -143,6 +143,12 @@
   var SHOW = { MIN: 10, MAX: 1e12, WIN: 2.6, HUNDRED: 1, WHEEL: [100, 45, 75, 10, 60, 30, 85, 50, 5, 70, 35, 95, 20, 65, 40, 80, 15, 55, 90, 25], NAMES: ['Echo', 'Belle', 'Ozzy', 'Nova', 'Jett', 'Ivy'], SECOND: { 11: 11, 12: 12, 13: 13, 14: 13, 15: 14, 16: 15, 17: 16, 18: 17, 19: 18, 20: 19 } };
   /* The Slot Tournament (src/tour6.js): six seats, SPINS free spins each, points only. Everyone draws from the same reels, and spins left over when time runs out are played for you, so each seat has the same one in six chance. */
   var TOUR = { MIN: 10, MAX: 1e12, SEATS: 6, SPINS: 15, JOIN_MS: 12000, PLAY_MS: 45000, END_MS: 9000, GAP: 900, PAY: [3, 1.7, 1], W: [5, 4, 3, 2, 1], THREE: [100, 150, 300, 800, 3000], TWO: [20, 30, 50, 90, 200], NAMES: ['Echo', 'Belle', 'Ozzy', 'Nova', 'Jett', 'Ivy', 'Hex', 'Flo', 'Kit', 'Pip'] };
+  /* Darts Duel (src/duel6.js): five darts each, turn by turn, highest total wins. You choose where to aim; the server adds the scatter (SD, in
+     board widths from the middle to the outside wire), so no aim is better than a perfect one. A perfect aim returns about 95% against each rival. */
+  var DUEL = { MIN: 10, MAX: 1e12, DARTS: 5, SD: 0.09, RIVALS: [{ n: 'Pip', t: 'Rookie', sd: 0.2, pay: 1.15 }, { n: 'Ozzy', t: 'Regular', sd: 0.12, pay: 1.4 }, { n: 'Nova', t: 'Champion', sd: 0.075, pay: 2.6 }], ORD: [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5], BULL: 0.05, RING: 0.12, T0: 0.57, T1: 0.65, D0: 0.92 };
+  function duelPts(x, y) { var r = Math.sqrt(x * x + y * y), n; if (r <= DUEL.BULL) return 50; if (r <= DUEL.RING) return 25; if (r > 1) return 0; n = DUEL.ORD[Math.round(Math.atan2(x, -y) / (Math.PI * 2) * 20 + 20) % 20]; return n * (r >= DUEL.T0 && r <= DUEL.T1 ? 3 : r >= DUEL.D0 ? 2 : 1); }
+  function duelDart(x, y, sd, rnd) { var u = (rnd(1000000) + 1) / 1000001, a = rnd(1000000) / 1000000 * Math.PI * 2, m = Math.sqrt(-2 * Math.log(u)) * sd; x = Math.round((x + Math.cos(a) * m) * 1e4) / 1e4; y = Math.round((y + Math.sin(a) * m) * 1e4) / 1e4; return { x: x, y: y, s: duelPts(x, y) }; }
+  function duelSum(l) { return l.reduce(function (a, d) { return a + d.s; }, 0); }
   function tourSpin(rnd) { return [0, 1, 2].map(function () { var x = rnd(15), i = 0; while (x >= TOUR.W[i]) x -= TOUR.W[i++]; return i; }); }
   function tourPts(r) { if (r[0] === r[1] && r[1] === r[2]) return TOUR.THREE[r[0]]; var p = r[0] === r[1] || r[0] === r[2] ? r[0] : r[1] === r[2] ? r[1] : -1; return p < 0 ? 5 : TOUR.TWO[p]; }
   function showSpin(rnd) { return SHOW.WHEEL[rnd(20)]; }
@@ -156,7 +162,7 @@
   function showHouse(k, rows, rnd) { var v = [showSpin(rnd)]; if (showAgain(k, v[0], rows.slice(0, k).map(function (r) { return showTotal(r.v); }))) v.push(showSpin(rnd)); return v; }
   // ties go to a spin-off: one spin each, highest stays in
   function showOff(rows, rnd) { var tot = rows.map(function (r) { return showTotal(r.v); }), best = Math.max.apply(null, tot), left = [0, 1, 2].filter(function (i) { return tot[i] === best; }), off = []; while (left.length > 1) { var o = left.map(function (i) { return [i, showSpin(rnd)]; }), hi = Math.max.apply(null, o.map(function (q) { return q[1]; })); off.push(o); left = o.filter(function (q) { return q[1] === hi; }).map(function (q) { return q[0]; }); } return { off: off, win: left[0] }; }
-  function showPay(bet, won, total) { return Math.floor(bet * ((won ? SHOW.WIN : 0) + (total === 100 ? SHOW.HUNDRED : 0))); }
+  function showPay(bet, won, total) { return Math.floor(bet * ((won ? SHOW.WIN : 0) + (total === 100 ? SHOW.HUNDRED : 0)) + 1e-6); }
   function bingoCard(rnd) { var c = []; for (var k = 0; k < 5; k++) { var p = []; for (var i = 1; i <= 15; i++) p.push(k * 15 + i); for (var r = 0; r < 5; r++) { var j = r + rnd(15 - r), x = p[r]; p[r] = p[j]; p[j] = x; c[r * 5 + k] = p[r]; } } c[12] = 0; return c; }
   function bingoBalls(rnd) { var b = []; for (var i = 1; i <= 75; i++) b.push(i); for (i = 74; i > 0; i--) { var j = rnd(i + 1), x = b[i]; b[i] = b[j]; b[j] = x; } return b.slice(0, BINGO.CALLS); }
   var BINGO_LINES = (function () { var L = [], r, k; for (r = 0; r < 5; r++) { var a = [], b = []; for (k = 0; k < 5; k++) { a.push(r * 5 + k); b.push(k * 5 + r); } L.push(a, b); } L.push([0, 6, 12, 18, 24], [4, 8, 12, 16, 20]); return L; })();
@@ -316,7 +322,7 @@
     VP: VP, vpRank: vpRank, vpDeck: vpDeck, vpDraw: vpDraw, vpPays: vpPays,
     KENO: KENO, kenoDraw: kenoDraw, kenoPays: kenoPays, kenoValid: kenoValid,
     HILO: HILO, hiloP: hiloP, hiloMult: hiloMult, hiloCard: hiloCard, hiloOk: hiloOk,
-    TOUR: TOUR, tourSpin: tourSpin, tourPts: tourPts, SHOW: SHOW, showSpin: showSpin, showTotal: showTotal, showAgain: showAgain, showHouse: showHouse, showOff: showOff, showPay: showPay,
+    DUEL: DUEL, duelPts: duelPts, duelDart: duelDart, duelSum: duelSum, TOUR: TOUR, tourSpin: tourSpin, tourPts: tourPts, SHOW: SHOW, showSpin: showSpin, showTotal: showTotal, showAgain: showAgain, showHouse: showHouse, showOff: showOff, showPay: showPay,
     BINGO: BINGO, bingoCard: bingoCard, bingoBalls: bingoBalls, bingoLine: bingoLine, bingoPays: bingoPays, CLAW: CLAW, clawGrab: clawGrab, PUSHER: PUSHER, pusherDrop: pusherDrop, PLINKO: PLINKO, plinkoDrop: plinkoDrop,
     SIX: SIX, sixSpin: sixSpin,
     SCRATCH: SCRATCH, scratchBuy: scratchBuy,

@@ -2699,7 +2699,7 @@ function frame(t) {
   if (T.grand) { const over = cam.position.y > ceilH() - 0.2; if (over !== ceilHidden) { ceilHidden = over; scene.traverse(o => { if (o.userData.ceil) o.visible = !over; }); } }
   hall6(() => { if (C5) stepCrowd5(t, dt); else stepCrowd(t, dt); });
   stepPeers(dt); if (bubbles.length) stepBubbles(); stepPeople(t, dt); if (G5ON) stepPk(t); if (G5ON && liveGroup && (++tagFadeN % 8 === 0)) tagFade5();
-  if (PH6.in) { phStep6(t); if (t - hallT6 > 1000) { hallT6 = t; hall6(() => { for (const f of anim) f(t); }); } } else for (const f of anim) f(t);
+  if (PH6.in) { phStep6(t); if (t - hallT6 > 1000) { hallT6 = t; hall6(() => runAnim(t)); } } else runAnim(t);
   if (TH6) th6Step();
   if (BT6 && !PH6.in) BT6.step(t);
   stepProps(); stepFun(t, dt);
@@ -2803,6 +2803,8 @@ function screenOf(kind, game) {
 }
 function snapshot() { if (composer) composer.render(); else R.render(scene, cam); return R.domElement.toDataURL('image/jpeg', 0.85); }
 
+// one broken animation must not black out the whole casino: it gets a few tries, then it is dropped
+function runAnim(t) { for (let i = 0; i < anim.length; i++) { const f = anim[i]; try { f(t); } catch (e) { f.bad = (f.bad || 0) + 1; if (f.bad === 1) setTimeout(() => { throw e; }); if (f.bad > 20) { anim.splice(i--, 1); console.warn('animation dropped', e && e.message); } } } }
 /* ---------------- people: arms, legs and body language for every character ----------------
    Players, guests, dealers and bartenders share one simple rig: the bean (head + body, with all its hats and faces)
    rides on two legs, with two arms at its sides. A pose is a short list of joint angles, so the same poses drive the
@@ -2862,6 +2864,8 @@ function poseOf(kind, t, ph, o, spd) {
     o[1] = 0.06; o[7] = o[9] = -0.8; o[8] = o[10] = -0.7; o[11] = o[12] = 0.1;
     const d = win(t, ph, 5, 1.2); if (d >= 0) { const k = Math.sin(d * Math.PI); o[9] = -0.8 - 0.5 * k; o[10] = -0.7 + 0.5 * k; o[12] = 0.1 - 0.3 * k; }
     const fl = win(t, ph + 0.5, 17, 2.4); if (fl >= 0) { const k = Math.sin(fl * Math.PI); o[7] = -1.05 - 0.4 * k; o[8] = -0.9; o[11] = 0.1 + 0.2 * k; o[9] = -1.0; o[10] = -0.9 + Math.sin(t * 0.02) * 0.25 * k; }   // card fan and chip roll
+  } else if (kind === 'dart') { o[9] = -1.5; o[10] = -2.05 + Math.sin(t * 0.012) * 0.08; o[12] = 0.02; o[1] = 0.05; o[3] = -0.12; o[5] = 0.14;   // lining up a dart (src/duel6.js)
+  } else if (kind === 'dartGo') { o[9] = -1.62; o[10] = -0.08; o[12] = 0.0; o[1] = 0.12; o[3] = -0.12; o[5] = 0.2;
   } else if (kind === 'wave') { o[9] = -2.75; o[10] = -0.3 + Math.sin(t * 0.02) * 0.45; o[12] = 0.35; }
   else if (kind === 'cheer' || kind === 'cheerSit') {   // a big win nearby: arms up, bouncing
     if (kind === 'cheerSit') sit(); else o[0] = RIG.legH + Math.abs(Math.sin(t * 0.016 + ph)) * 0.08;
@@ -5526,7 +5530,7 @@ function bacCell(key, py0, py1, hw, cx) { cx = cx || 0; const cz = -0.9 + (py0 +
 // Sic Bo cloth: 1024 x 512 over a 3.3 x 1.5 m plane centred at z 0.1; the top of the canvas is the dealer's side.
 function sbCell(key, px, py, w, h) { const X = v => (v / 1024 - 0.5) * 3.3, Z = v => 0.1 + (v / 512 - 0.5) * 1.5; return { key, x0: X(px), x1: X(px + w), z0: Z(py), z1: Z(py + h), cx: X(px + w / 2), cz: Z(py + h / 2) }; }
 function cpDef(game) {
-  if (game === 'rain') return rainDef6(); if (game === 'card') return cardDef6(); if (game === 'statue') return statDef6(); if (game === 'sign') return signDef6(); if (game === 'show') return swDef6(); if (game === 'tour') return trDef6(); if (game === 'pent' || game === 'decor') return pentDef6(game); if (game === 'cars') return carDef6(); if (game === 'pets') return petDef6(); if (game === 'studio') return stuDef6(); if (game === 'auction') return aucDef6(); if (game === 'bingo') return bgDef6(); if (game === 'race') return raceDef6(); if (game === 'bank') return bankDef6(); if (game === 'stocks') return exDef6(); if (game === 'sports') return spDef6();
+  if (game === 'rain') return rainDef6(); if (game === 'card') return cardDef6(); if (game === 'statue') return statDef6(); if (game === 'sign') return signDef6(); if (game === 'show') return swDef6(); if (game === 'tour') return trDef6(); if (game === 'duel') return duDef6(); if (game === 'pent' || game === 'decor') return pentDef6(game); if (game === 'cars') return carDef6(); if (game === 'pets') return petDef6(); if (game === 'studio') return stuDef6(); if (game === 'auction') return aucDef6(); if (game === 'bingo') return bgDef6(); if (game === 'race') return raceDef6(); if (game === 'bank') return bankDef6(); if (game === 'stocks') return exDef6(); if (game === 'sports') return spDef6();
   if (game === 'hoops' || game === 'moles' || game === 'air' || game === 'light') return { cells: [], y: 1, cap: 1, dealer: [0, 1, 0], cam: DEF6[game], acts: () => game === 'hoops' ? { x: 0, z: 1.12, y: 1.3, w: 1.1 } : game === 'air' ? { x: 0, z: 1.3, y: 1.0, w: 1.1 } : game === 'light' ? { x: 0, z: 1.5, y: 1.0, w: 1.1 } : { x: 0, z: 0.88, y: 1.0, w: 1.2 }, home: { y: 1, at: () => ({ x: 0, z: 0 }) } };
   if (game === 'stacker' || game === 'toss') return { cells: [], y: 0.94, cap: 1, dealer: [0, 1, 0], cam: DEF6[game], acts: () => game === 'toss' ? { x: 1.45, z: 0.95, y: 0.96, w: 0.9 } : { x: 0, z: 1.35, y: 0.75, w: 1.3 }, home: { y: 1, at: () => ({ x: 0, z: 0 }) } };
   if (CP_SPOTS[game]) return {
@@ -5590,7 +5594,7 @@ let cpFocusOn = null, cpObj = null;
 function cpDress(show) { if (!cpObj) return; cpObj.traverse(q => { if (q.userData.propCards) q.visible = show; }); tableChips(cpObj, show); needs = true; }
 function cpFocus(game, on, ud) {   // ud: the exact machine that was clicked, when there are several of a kind
   if (!cam) return false;
-  if (!on) { if (typeof SIX3 !== 'undefined' && SIX3) SIX3.hold = false; if (cpFocusOn) { raceClose6(); bankClose6(); exClose6(); spClose6(); cardClose6(); statClose6(); signClose6(); pentClose6(); swClose6(); trClose6(); arcStop6(); carClose6(); petClose6(); stuClose6(); aucClose6(); bgClose6(); RAIN6.on = false; RAIN6.look = 0; RAIN6.up = false; cpCards3D(null); cpDress(true); cpFocusOn = null; cpObj = null; tbClose(); focusTags(false); focusView(null); goHome(); } return true; }
+  if (!on) { if (typeof SIX3 !== 'undefined' && SIX3) SIX3.hold = false; if (cpFocusOn) { raceClose6(); bankClose6(); exClose6(); spClose6(); cardClose6(); statClose6(); signClose6(); pentClose6(); swClose6(); trClose6(); duClose6(); arcStop6(); carClose6(); petClose6(); stuClose6(); aucClose6(); bgClose6(); RAIN6.on = false; RAIN6.look = 0; RAIN6.up = false; cpCards3D(null); cpDress(true); cpFocusOn = null; cpObj = null; tbClose(); focusTags(false); focusView(null); goHome(); } return true; }
   const o = (ud && picks.find(q => q.userData === ud && q.userData.P)) || cpTable(game), D = cpDef(game); if (!o || !D) return false;
   if (cpObj) cpDress(true); cpObj = o; cpDress(false); const p = cpWorld(o, ...D.cam[0]), l = cpWorld(o, ...D.cam[1]);
   cpFocusOn = game; focusTags(true); if (roam) endRoam(); treeFocus(false); camHeld = true;
@@ -5601,7 +5605,7 @@ function cpFocus(game, on, ud) {   // ud: the exact machine that was clicked, wh
 function cpChips3D(game, cb) {
   const o = cpObj && cpObj.userData.game === game ? cpObj : cpTable(game), D = cpDef(game); if (!o || !D) return false;
   if (!tbOpen(game, cb, { obj: o, y: D.y, cap: D.cap, dealer: new THREE.Vector3(...D.dealer), cells: D.cells, home: D.home, acts: D.acts, screen: D.screen })) return false;
-  RAIN6.on = game === 'rain'; if (game === 'bingo') bgOpen6(o.userData.P, TB.g); if (game === 'auction') aucOpen6(o.userData.P, TB.g); if (game === 'card') cardOpen6(o.userData.P, TB.g); if (game === 'statue') statOpen6(o.userData.P, TB.g); if (game === 'sign') signOpen6(o.userData.P, TB.g); if (game === 'show') swOpen6(o.userData.P, TB.g); if (game === 'tour') trOpen6(o.userData.P, TB.g); if (game === 'pent' || game === 'decor') pentOpen6(game, o.userData.P, TB.g); if (game === 'cars') carOpen6(o.userData.P, TB.g); if (game === 'pets') petOpen6(o.userData.P, TB.g); if (game === 'studio') stuOpen6(o.userData.P, TB.g); if (game === 'race') raceOpen6(o.userData.P, TB.g); if (game === 'bank') bankOpen6(o.userData.P, TB.g); if (game === 'stocks') exOpen6(o.userData.P, TB.g); if (game === 'sports') spOpen6(o.userData.P, TB.g);
+  RAIN6.on = game === 'rain'; if (game === 'bingo') bgOpen6(o.userData.P, TB.g); if (game === 'auction') aucOpen6(o.userData.P, TB.g); if (game === 'card') cardOpen6(o.userData.P, TB.g); if (game === 'statue') statOpen6(o.userData.P, TB.g); if (game === 'sign') signOpen6(o.userData.P, TB.g); if (game === 'show') swOpen6(o.userData.P, TB.g); if (game === 'tour') trOpen6(o.userData.P, TB.g); if (game === 'duel') duOpen6(o.userData.P, TB.g); if (game === 'pent' || game === 'decor') pentOpen6(game, o.userData.P, TB.g); if (game === 'cars') carOpen6(o.userData.P, TB.g); if (game === 'pets') petOpen6(o.userData.P, TB.g); if (game === 'studio') stuOpen6(o.userData.P, TB.g); if (game === 'race') raceOpen6(o.userData.P, TB.g); if (game === 'bank') bankOpen6(o.userData.P, TB.g); if (game === 'stocks') exOpen6(o.userData.P, TB.g); if (game === 'sports') spOpen6(o.userData.P, TB.g);
   if (D.tray) { const t = cpTray(game, D); t.position.setFromMatrixPosition(o.userData.P); t.quaternion.setFromRotationMatrix(o.userData.P); TB.g.add(t); }
   return true;
 }
@@ -6492,7 +6496,7 @@ const G6_AT = () => [
   { game: 'plinko', x: -30, z: 125.4, ry: Math.PI / 2 },
   { game: 'keno', ...ringAt6(270, 29.4, 2) }, { game: 'stacker', ...ringAt6(210, 29.8, 2) }, { game: 'toss', ...ringAt6(330, 28.6, 2) },
   { game: 'hilo', ...ringAt6(120, 29.6, 2) }, { game: 'vpoker', ...ringAt6(60, 29.6, 2), n: 0 }, { game: 'vpoker', ...ringAt6(300, 30.2, 2), n: 1 }, { game: 'scratch', ...ringAt6(240, 30.4, 2) },
-  { game: 'race', x: 45.6, z: 14.6, ry: -Math.PI / 2 }, { game: 'rain', x: -16.5, z: 90 }, { game: 'bingo', x: 43.5, z: -35.1, ry: -Math.PI / 2 }, { game: 'claw', x: 16.5, z: 104, ry: Math.PI }, { game: 'pusher', x: -38, z: 74, ry: Math.PI / 2 }, { game: 'auction', x: 42, z: 73, ry: -Math.PI / 2 }, { game: 'card', x: 33, z: 119, ry: -Math.PI / 2 }, { game: 'hoops', x: -12.5, z: 105.5 }, { game: 'air', x: 9.7, z: 100.5, ry: -Math.PI / 2 }, { game: 'moles', x: -18.5, z: 105 }, { game: 'light', x: 22.8, z: 71, ry: -Math.PI / 2 }, { game: 'sign', x: -22.8, z: 70, ry: Math.PI / 2 }, { game: 'tour', x: -25.5, z: 142, ry: 0.6 }, { game: 'show', x: 24.5, z: 118.8 }, { game: 'pent', x: 40, z: 49, ry: -Math.PI / 2 }, { game: 'studio', ...ringAt6(231, 27.8, 3) }, { game: 'pets', x: -9.9, z: 97, ry: Math.PI / 2 }, { game: 'cars', x: -34, z: 147, ry: Math.PI / 2 }, { game: 'statue', x: 33, z: 146.5, ry: -Math.PI / 2 },
+  { game: 'race', x: 45.6, z: 14.6, ry: -Math.PI / 2 }, { game: 'rain', x: -16.5, z: 90 }, { game: 'bingo', x: 43.5, z: -35.1, ry: -Math.PI / 2 }, { game: 'claw', x: 16.5, z: 104, ry: Math.PI }, { game: 'pusher', x: -38, z: 74, ry: Math.PI / 2 }, { game: 'auction', x: 42, z: 73, ry: -Math.PI / 2 }, { game: 'card', x: 33, z: 119, ry: -Math.PI / 2 }, { game: 'hoops', x: -12.5, z: 105.5 }, { game: 'air', x: 9.7, z: 100.5, ry: -Math.PI / 2 }, { game: 'moles', x: -18.5, z: 105 }, { game: 'light', x: 22.8, z: 71, ry: -Math.PI / 2 }, { game: 'sign', x: -22.8, z: 70, ry: Math.PI / 2 }, { game: 'tour', x: -25.5, z: 142, ry: 0.6 }, { game: 'show', x: 24.5, z: 118.8 }, { game: 'duel', x: -24.5, z: 117.6 }, { game: 'pent', x: 40, z: 49, ry: -Math.PI / 2 }, { game: 'studio', ...ringAt6(231, 27.8, 3) }, { game: 'pets', x: -9.9, z: 97, ry: Math.PI / 2 }, { game: 'cars', x: -34, z: 147, ry: Math.PI / 2 }, { game: 'statue', x: 33, z: 146.5, ry: -Math.PI / 2 },
   { game: 'hilo', x: 28.2, z: 21 }, { game: 'vpoker', x: 34.4, z: 21, n: 2 } ];
 const P6 = (g, geo, mat, x, y, z, o) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (o) { if (o.rx) m.rotation.x = o.rx; if (o.ry) m.rotation.y = o.ry; if (o.rz) m.rotation.z = o.rz; if (o.dyn) m.userData.dyn = true; } g.add(m); return m; };
 const rbox6 = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 3, r || 0.04);
@@ -6679,7 +6683,7 @@ function lane6(L) {
   g.userData.seats = []; for (const z of [-3.7, -1.6, 0.4]) { const w = new THREE.Vector3(0, 0, z).applyMatrix4(g.userData.P); solids.push({ x: w.x, z: w.z, r: 2.0, lvl: L.lvl }); } return g;
 }
 
-const PIECE6 = { plinko: plinko6, keno: keno6, hilo: cardTable6, vpoker: cardTable6, scratch: scratch6, race: raceDesk6, rain: cannon6, card: cardCase6, statue: statues6, cars: showroom6, pets: petShop6, studio: studio6, hoops: hoops6, moles: moles6, air: airHockey6, light: light6, sign: signShop6, pent: pentLift6, show: show6, tour: tour6, auction: auction6, pusher: pusher6, claw: claw6, bingo: bingo6, stacker: tower6, toss: lane6 };
+const PIECE6 = { plinko: plinko6, keno: keno6, hilo: cardTable6, vpoker: cardTable6, scratch: scratch6, race: raceDesk6, rain: cannon6, card: cardCase6, statue: statues6, cars: showroom6, pets: petShop6, studio: studio6, hoops: hoops6, moles: moles6, air: airHockey6, light: light6, sign: signShop6, pent: pentLift6, show: show6, tour: tour6, duel: duel6, auction: auction6, pusher: pusher6, claw: claw6, bingo: bingo6, stacker: tower6, toss: lane6 };
 // how each piece is played: the camera, and where the chips go
 const tray6 = (cam6, D) => ({ ...D, y: 1.302, screen: null, cam: cam6 });
 const DEF6 = { light: [[0, 3.35, 2.9], [0, 1.5, -0.62]], air: [[0, 3.05, 2.75], [0, 1.0, -0.75]], hoops: [[0, 2.75, 4.3], [0, 2.3, -1.2]], moles: [[0, 3.3, 3.1], [0, 1.6, -0.35]], claw: [[0, 3.55, 3.75], [0, 1.95, -0.7]], pusher: [[0, 3.6, 3.35], [0, 1.5, -0.42]], pulltab: [[0, 2.95, 3.35], [0, 1.72, 0.3]], plinko: [[0, 3.6, 6.5], [0, 3.35, -2]], keno: [[0, 3.95, 3.7], [0, 2.0, -0.5]], scratch: [[0, 3.05, 2.55], [0, 1.42, 0.1]], stacker: [[0, 3.1, 5.2], [0, 2.1, -0.9]], toss: [[0, 4.0, 3.9], [0, 0.8, -1.3]] };
@@ -8127,6 +8131,118 @@ function trDesk6() {
   c.fillStyle = '#cfe0ff'; for (const [x, a, b] of [[165, '1ST', '3x'], [W - 235, '2ND', '1.7x'], [W - 95, '3RD', '1x']]) { c.font = '700 26px Inter, Arial'; c.fillText(a, x, 150, 280); c.font = '900 50px Inter, Arial'; c.fillText(b, x, 200, 280); } T.tex.needsUpdate = true;
 }
 function trDef6() { return { cells: [{ key: 'bet', x0: -0.6, x1: 0.6, z0: 0.5, z1: 0.96, cx: 0, cz: 0.76 }], y: 1.302, cap: 4, dealer: [0, 1.36, -0.6], cam: [[0, 4.0, 5.5], [0, 2.45, -1.7]], acts: cpLedge(1.36, 1.3), home: { y: 1.302, at: (i, n) => ({ x: (i - (n - 1) / 2) * 0.3, z: 1.18 }) } }; }
+/* ---------------- Darts Duel (Dec 23): five darts each at one big board, turn by turn ----------------
+   Three house rivals wait on the left. Pick one and they step up to the line. You aim with the mouse (the sight sways round your hand) and the
+   dart flies when you let go; it lands where the server says. The board, its wire and every dart are solid.
+   Rules: DUEL in src/games.js, matches in server/games.js (g.duel). Panel: du* in src/games-ui.js, which tells this file what to show. */
+const DU6 = { g: null, st: null, on: false, tray: null, av: [], me: [], op: [], fly: [], pops: [], hand: null, sight: null, aim: null, sig: '', last: 0, idle: 0, near: false };
+const DUG = { y: 2.75, z: -3.3, R: 1.0, line: -1.3, spots: [[-3.15, -2.5], [-3.15, -1.65], [-3.15, -0.8]] };
+function duBoardTex6() {
+  const D = window.FELT_GAMES && window.FELT_GAMES.DUEL, ord = [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5], T = D || { BULL: 0.05, RING: 0.12, T0: 0.57, T1: 0.65, D0: 0.92 };
+  return canvasTex(1024, 1024, (c, W) => {
+    const h = W / 2, R = h / 1.24, cream = '#ecdcb4', blk = '#17150f', red = '#c4202c', grn = '#12803f'; c.fillStyle = '#0d0c0a'; c.fillRect(0, 0, W, W);
+    const ring = (r0, r1, a, b) => { for (let k = 0; k < 20; k++) { const a0 = (k - 0.5) / 20 * 6.28318 - 1.5708, a1 = a0 + 6.28318 / 20; c.beginPath(); c.arc(h, h, R * r1, a0, a1); c.arc(h, h, R * r0, a1, a0, true); c.closePath(); c.fillStyle = k % 2 ? a : b; c.fill(); } };
+    ring(T.RING, T.T0, cream, blk); ring(T.T0, T.T1, grn, red); ring(T.T1, T.D0, cream, blk); ring(T.D0, 1, grn, red);
+    c.globalAlpha = 0.1; for (let i = 0; i < 9000; i++) { const a = i * 2.39996, r = Math.sqrt(i / 9000) * R; c.fillStyle = i % 2 ? '#000' : '#fff'; c.fillRect(h + Math.cos(a) * r, h + Math.sin(a) * r, 2, 2); } c.globalAlpha = 1;   // sisal
+    c.fillStyle = grn; c.beginPath(); c.arc(h, h, R * T.RING, 0, 7); c.fill(); c.fillStyle = red; c.beginPath(); c.arc(h, h, R * T.BULL, 0, 7); c.fill();
+    c.fillStyle = '#fff'; c.font = '800 62px Inter, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; ord.forEach((n, k) => { const a = k / 20 * 6.28318 - 1.5708; c.fillText(n, h + Math.cos(a) * R * 1.12, h + Math.sin(a) * R * 1.12); });
+  });
+}
+function duel6(L) {
+  const g = ngGroup(L), { gold, light, ivory } = mats6(), dark = nero6(), S = DU6, B = DUG, wood = M.wood, green = new THREE.MeshStandardMaterial({ color: 0x0f3d2c, roughness: 0.55 }), blk = new THREE.MeshPhysicalMaterial({ color: 0x0c0a0e, roughness: 0.25, clearcoat: 1 });
+  // the panelled wall, two columns and the sign
+  P6(g, rbox6(7.6, 5.0, 0.2, 0.05), wood, 0, 2.55, B.z - 0.42); for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 1.82; P6(g, rbox6(1.6, 4.0, 0.08, 0.03), green, x, 2.6, B.z - 0.3); P6(g, rbox6(1.6, 0.05, 0.1, 0.02), gold, x, 0.72, B.z - 0.28); }
+  for (const s of [-1, 1]) { P6(g, new THREE.CylinderGeometry(0.17, 0.2, 5.0, 24), ivory, s * 3.8, 2.55, B.z - 0.25); P6(g, new THREE.SphereGeometry(0.22, 24, 16), gold, s * 3.8, 5.25, B.z - 0.25); }
+  P6(g, rbox6(7.9, 0.9, 0.34, 0.1), blk, 0, 5.3, B.z - 0.3); for (const y of [4.86, 5.74]) P6(g, rbox6(8.0, 0.06, 0.4, 0.02), gold, 0, y, B.z - 0.3); title6(g, 'DARTS DUEL', 3.4, 0, 5.31, B.z - 0.11);
+  P6(g, rbox6(7.8, 0.12, 3.6, 0.04), wood, 0, 0.06, B.z + 1.4); P6(g, rbox6(1.9, 0.014, 2.7, 0.005), new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.95 }), 0, 0.127, B.z + 1.6); P6(g, rbox6(1.9, 0.03, 0.07, 0.01), light, 0, 0.135, B.line);
+  // the board: a thick round of sisal in a black surround, with the wire on top
+  const face = new THREE.MeshStandardMaterial({ map: duBoardTex6(), roughness: 0.85, emissive: 0xffffff, emissiveMap: null, emissiveIntensity: 0 });
+  P6(g, new THREE.CylinderGeometry(B.R * 1.42, B.R * 1.42, 0.16, 72).rotateX(Math.PI / 2), blk, 0, B.y, B.z - 0.18); P6(g, new THREE.TorusGeometry(B.R * 1.42, 0.035, 10, 90), gold, 0, B.y, B.z - 0.1);
+  P6(g, new THREE.CylinderGeometry(B.R * 1.24, B.R * 1.24, 0.12, 72).rotateX(Math.PI / 2), blk, 0, B.y, B.z - 0.061); P6(g, new THREE.CircleGeometry(B.R * 1.24, 80), face, 0, B.y, B.z);
+  for (const r of [0.05, 0.12, 0.57, 0.65, 0.92, 1]) P6(g, new THREE.TorusGeometry(B.R * r, 0.0045, 6, 80), light, 0, B.y, B.z + 0.004); for (let k = 0; k < 20; k++) { const a = (k + 0.5) / 20 * Math.PI * 2, m = P6(g, new THREE.BoxGeometry(0.007, B.R * 0.88, 0.008), light, Math.sin(a) * B.R * 0.56, B.y + Math.cos(a) * B.R * 0.56, B.z + 0.004); m.rotation.z = -a; }
+  P6(g, new THREE.TorusGeometry(B.R * 1.33, 0.022, 8, 80), glowM('#ffe9b8'), 0, B.y, B.z - 0.07);
+  for (const s of [-1, 1]) { P6(g, new THREE.CylinderGeometry(0.02, 0.02, 0.9, 10).rotateX(1.2), gold, s * 0.8, 4.55, B.z + 0.2); P6(g, new THREE.CylinderGeometry(0.07, 0.17, 0.24, 22), gold, s * 0.8, 4.32, B.z + 0.62); P6(g, new THREE.SphereGeometry(0.09, 14, 10), glowM('#fff0c8'), s * 0.8, 4.22, B.z + 0.62); }
+  // a scoreboard on each side: theirs and yours, five slots each
+  S.scr = [-1, 1].map(s => { const t = arcTex6(400, 620); P6(g, rbox6(1.62, 2.44, 0.1, 0.05), gold, s * 2.3, B.y, B.z - 0.2); P6(g, new THREE.PlaneGeometry(1.5, 2.32), new THREE.MeshBasicMaterial({ map: t.tex, toneMapped: false }), s * 2.3, B.y, B.z - 0.14, { dyn: true }); t.sig = ''; return t; });
+  // the sight you aim with
+  const sc = canvasTex(160, 160, c => { c.clearRect(0, 0, 160, 160); for (const [w, k] of [[13, 'rgba(0,0,0,.6)'], [6, '#7fffea']]) { c.lineWidth = w; c.strokeStyle = k; c.beginPath(); c.arc(80, 80, 46, 0, 7); for (const [a, b, x, y] of [[80, 6, 80, 40], [80, 120, 80, 154], [6, 80, 40, 80], [120, 80, 154, 80]]) { c.moveTo(a, b); c.lineTo(x, y); } c.stroke(); } c.fillStyle = '#7fffea'; c.beginPath(); c.arc(80, 80, 7, 0, 7); c.fill(); });
+  const si = S.sight = new THREE.Mesh(new THREE.PlaneGeometry(0.4, 0.4), new THREE.MeshBasicMaterial({ map: sc, transparent: true, depthWrite: false, depthTest: false, toneMapped: false })); si.userData.dyn = true; si.renderOrder = 8; si.visible = false; g.add(si);
+  Object.assign(S, { g, st: null, me: [], op: [], fly: [], pops: [], hand: null, sig: '', pos: null, idle: 0 });
+  S.av = ['Pip', 'Ozzy', 'Nova'].map((n, i) => { const a = avatar(dressFor(n), { seed: n }); a.scale.setScalar(1.12); a.userData.dyn = true; a.userData.n6 = n; a.position.set(B.spots[i][0], 0.12, B.spots[i][1]); a.rotation.y = 1.2; g.add(a); return a; });
+  g.userData.seats = []; for (const [x, z, r] of [[-2.6, B.z, 0.9], [0, B.z, 1.2], [2.6, B.z, 0.9], [-3.15, -2.4, 0.6], [-3.15, -1.3, 0.8], [-1.3, B.z, 0.8], [1.3, B.z, 0.8]]) { const w = new THREE.Vector3(x, 0, z).applyMatrix4(g.userData.P); solids.push({ x: w.x, z: w.z, r, lvl: L.lvl || 0 }); }
+  const at = rc => { const ray = rc.ray || rc; if (!S.st || !S.st.turn || S.hand && S.hand.gone) return null; const o = ray.origin.clone(), q = o.clone().add(ray.direction); g.worldToLocal(o); g.worldToLocal(q); q.sub(o); const k = (B.z - o.z) / q.z; if (!(k > 0)) return null; const x = (o.x + q.x * k) / B.R, y = -(o.y + q.y * k - B.y) / B.R; return Math.hypot(x, y) < 1.7 ? { x, y } : null; };
+  g.userData.piece = { hover: r => { const p = at(r); if (p) { S.aim = p; needs = true; } return !!p; }, press: r => { const p = at(r); if (!p) return false; S.aim = p; S.held = true; needs = true; return true; }, rub: r => { const p = S.held && at(r); if (p) S.aim = p; }, drop: () => { if (S.held) { S.held = false; duToss6(); } } };
+  anim.push(t => duStep6(t)); return g;
+}
+// where the sight is now: round your aim, on a slow sway that never quite repeats
+function duSight6(t) { const a = DU6.aim || { x: 0, y: 0.2 }; return { x: a.x + Math.sin(t / 310) * 0.055 + Math.sin(t / 137 + 1) * 0.022, y: a.y + Math.sin(t / 263 + 2) * 0.055 + Math.sin(t / 119) * 0.022 }; }
+function duToss6() { const S = DU6; if (!S.st || !S.st.turn || !S.st.toss || !S.hand || S.hand.gone) return false; const p = duSight6(performance.now()); if (!S.st.toss(p.x, p.y)) return false; S.hand.gone = performance.now(); needs = true; return true; }
+const duPt6 = (x, y, off) => new THREE.Vector3(x * DUG.R, DUG.y - y * DUG.R, DUG.z + (off || 0));
+function duDart6(mine) { const d = th6Item('darts', mine ? 0 : 1); d.scale.setScalar(1.75); d.traverse(q => { q.castShadow = false; }); return d; }
+function duAim6(o, to) { o.parent.updateWorldMatrix(true, false); o.up.set(0, 1, 0); o.lookAt(o.parent.localToWorld(to.clone())); }   // an Object3D turns its +z to the target
+function duStick6(hit, mine) { const S = DU6, d = duDart6(mine); S.g.add(d); d.position.copy(duPt6(hit.x, hit.y, -0.05)); duAim6(d, duPt6(hit.x, hit.y + 0.1, -0.6)); (mine ? S.me : S.op).push(d); return d; }
+function duClear6() { const S = DU6; for (const d of S.me.concat(S.op)) S.g.remove(d); for (const f of S.fly) { S.g.remove(f.d); f.done && f.done(); } S.me = []; S.op = []; S.fly = []; }
+// st from the panel: { who, me:[hits], op:[hits], turn (yours), live, won, tie, toss(x, y) } or null when nobody is playing
+function duSet6(st) {
+  const S = DU6, was = S.st; S.st = st; if (!S.g) return; needs = true;
+  if (!st) { if (was) { duClear6(); S.idle = 0; } } else if (!was || st.id !== was.id) { duClear6(); st.me.forEach(h => duStick6(h, true)); st.op.forEach(h => duStick6(h, false)); }
+  const turn = !!(st && st.turn && S.on); if (turn && (!S.hand || S.hand.gone && !st.busy)) { if (S.hand) S.g.remove(S.hand.d); S.hand = { d: duDart6(true), t0: performance.now(), gone: 0 }; S.g.add(S.hand.d); } else if (!turn && S.hand && !S.hand.gone) { S.g.remove(S.hand.d); S.hand = null; }
+  duCam6(!!(st && st.live && S.on));
+}
+function duCam6(close) {   // step up to the line for the match, back to the desk after it
+  const S = DU6; if (!S.on || S.close === close || !cpObj) return; S.close = close; const D = duDef6(), c = close ? [[0.3, 2.9, 2.7], [-0.1, 2.5, DUG.z]] : D.cam, p = cpWorld(cpObj, ...c[0]), l = cpWorld(cpObj, ...c[1]);
+  focusView(p, close ? [cpWorld(cpObj, 0, DUG.y, DUG.z)] : D.cells.map(q => cpWorld(cpObj, q.cx, 1, q.cz))); camAnim = { t0: performance.now(), dur: 750, fromP: cam.position.clone(), toP: p, fromL: lookNow.clone(), toL: l, fromF: cam.fov, toF: 50, done: null };
+}
+function duRight6(a) { const S = DU6, v = new THREE.Vector3(); a.userData.rig.arms[1].hand.getWorldPosition(v); return S.g.worldToLocal(v); }
+// a dart leaves a hand and lands; by: 'me' or a rival's number
+function duThrow6(by, hit, done) {
+  const S = DU6, mine = by === 'me', a = mine ? null : S.av[by]; if (!S.g) { if (done) done(); return; }
+  const go = () => { const d = mine && S.hand ? S.hand.d : duDart6(mine); if (mine) S.hand = null; if (!d.parent) S.g.add(d); if (a) { rigState(a, 'dartGo'); a.userData.rig.k = 0.45; d.position.copy(duRight6(a)); }
+    S.fly.push({ d, hit, mine, t0: performance.now(), dur: mine ? 330 : 380, from: d.position.clone(), to: duPt6(hit.x, hit.y, -0.05), done, a }); needs = true; };
+  if (a) { rigState(a, 'dart'); setTimeout(go, 620); } else go(); needs = true;
+}
+function duPop6(hit) {
+  const s = hit.s, r = Math.hypot(hit.x, hit.y), D = window.FELT_GAMES.DUEL, tag = !s ? 'miss' : s === 50 ? 'BULL 50' : r <= D.RING ? '25' : r >= D.T0 && r <= D.T1 ? 'TREBLE ' + s : r >= D.D0 ? 'DOUBLE ' + s : '' + s;
+  const c = document.createElement('canvas'); c.width = 512; c.height = 112; const x = c.getContext('2d'); x.font = '900 72px Inter, Arial'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.lineWidth = 14; x.lineJoin = 'round'; x.strokeStyle = '#120c06'; x.strokeText(tag, 256, 58); x.fillStyle = s >= 25 ? '#ffd23f' : s ? '#fff' : '#cfc8b8'; x.fillText(tag, 256, 58);
+  const tx = new THREE.CanvasTexture(c); tx.colorSpace = THREE.SRGBColorSpace; const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthTest: false, toneMapped: false })); m.scale.set(1.5, 0.33, 1); m.renderOrder = 20; m.userData.dyn = true; m.position.copy(duPt6(Math.max(-0.9, Math.min(0.9, hit.x)), hit.y - 0.22, 0.4)); DU6.g.add(m); DU6.pops.push({ m, t0: performance.now(), y: m.position.y });
+}
+function duIdle6(now) {   // nobody at the line: two of the rivals play each other
+  const S = DU6, D = window.FELT_GAMES && window.FELT_GAMES.DUEL; if (!D || S.fly.length || now < S.idle) return; if (S.me.length >= 5 && S.op.length >= 5) { duClear6(); S.idle = now + 1500; return; }
+  const k = S.me.length <= S.op.length ? 1 : 0, r = D.RIVALS[k], hit = window.FELT_GAMES.duelDart(0, -0.61, r.sd, n => Math.floor(Math.random() * n)); S.idle = now + 2600; const a = S.av[k]; rigState(a, 'dart');
+  setTimeout(() => { if (S.st) return; rigState(a, 'dartGo'); a.userData.rig.k = 0.45; const d = duDart6(k === 1); S.g.add(d); d.position.copy(duRight6(a)); S.fly.push({ d, hit, mine: k === 1, t0: performance.now(), dur: 420, from: d.position.clone(), to: duPt6(hit.x, hit.y, -0.05), a, quiet: true }); needs = true; }, 700);
+}
+function duStep6(t) {
+  const S = DU6, now = performance.now(), B = DUG, far = cam.position.distanceTo(S.pos || (S.pos = S.g.getWorldPosition(new THREE.Vector3()))), near = far < 34; if (near !== S.near) { S.near = near; for (const a of S.av) a.visible = near; if (!near && !S.st) duClear6(); } if (!near) return;
+  if (!S.st) duIdle6(now); const st = S.st, dt = Math.min(0.1, (now - S.last) / 1000); S.last = now;
+  // who stands where: the one you play steps up to the line, the others wait by the wall; when it is quiet two of them play
+  S.av.forEach((a, i) => { const up = st ? st.who === i && (st.live || st.over) : i < 2, to = up ? st ? [-1.35, B.line + 0.1] : [i ? 0.62 : -0.62, B.line + 0.15] : B.spots[i], dx = to[0] - a.position.x, dz = to[1] - a.position.z, d = Math.hypot(dx, dz), face = d > 0.05 ? Math.atan2(dx, dz) : up ? Math.PI : 1.2; if (d > 0.01) { const k = Math.min(1, dt * 1.9 / d); a.position.x += dx * k; a.position.z += dz * k; needs = true; } let r = face - a.rotation.y; while (r > Math.PI) r -= Math.PI * 2; while (r < -Math.PI) r += Math.PI * 2; if (Math.abs(r) > 0.01) { a.rotation.y += r * Math.min(1, dt * 9); needs = true; } if (st && st.over && up && st.won === false && !st.tie) { if (a.userData.rig.state !== 'cheer') rigState(a, 'cheer'); } else if (a.userData.rig.state === 'cheer') rigState(a, 'stand'); });
+  if (S.hand) {
+    const H = S.hand, p = duSight6(now), k = Math.min(1, (now - H.t0) / 260); const back = H.gone ? Math.min(1, (now - H.gone) / 140) * 0.22 : S.held ? 0.1 : 0; S.sight.visible = !H.gone && !!S.aim; if (!H.gone) { S.sight.position.copy(duPt6(p.x, p.y, 0.05)); H.p = p; }
+    const q = H.p || p; const V = m => S.g.worldToLocal(cam.localToWorld(m)); H.d.position.copy(V(new THREE.Vector3(0.2 + q.x * 0.06, -0.4 - (1 - k) * (1 - k) * 0.4 - q.y * 0.05, -1.25 + back))); duAim6(H.d, duPt6(q.x, q.y, 0)); needs = true;
+  } else S.sight.visible = false;
+  for (const f of S.fly) {
+    const u = Math.min(1, (now - f.t0) / f.dur), arc = 0.16; f.d.position.lerpVectors(f.from, f.to, u); f.d.position.y += Math.sin(u * Math.PI) * arc; const n = Math.min(1, u + 0.06), h = new THREE.Vector3().lerpVectors(f.from, f.to, n); h.y += Math.sin(n * Math.PI) * arc; if (u < 0.92) duAim6(f.d, h);
+    if (u >= 1) { f.end = true; S.g.remove(f.d); const d = duStick6(f.hit, f.mine); d.userData.hit = now; d.userData.q = d.quaternion.clone(); if (!f.quiet) duPop6(f.hit); if (f.a) setTimeout(() => { if (f.a.userData.rig.state === 'dartGo') rigState(f.a, 'stand'); }, 300); if (f.done) f.done(); } needs = true;
+  } if (S.fly.some(f => f.end)) S.fly = S.fly.filter(f => !f.end);
+  for (const d of S.me.concat(S.op)) if (d.userData.q) { const a = (now - d.userData.hit) / 1000; d.quaternion.copy(d.userData.q); if (a < 0.6) d.rotateX(Math.sin(a * 60) * 0.07 * Math.exp(-a * 7)); else d.userData.q = null; needs = true; }
+  for (const p of S.pops) { const a = (now - p.t0) / 1300; p.m.position.y = p.y + a * 0.3; p.m.material.opacity = a < 0.6 ? 1 : Math.max(0, 1 - (a - 0.6) / 0.4); if (a >= 1) { S.g.remove(p.m); p.m.material.map.dispose(); p.m.material.dispose(); p.end = true; } needs = true; } if (S.pops.some(p => p.end)) S.pops = S.pops.filter(p => !p.end);
+  duScore6(); if (S.on) duDesk6();
+}
+function duScore6() {
+  const S = DU6, st = S.st, D = window.FELT_GAMES.DUEL; [0, 1].forEach(s => {
+    const l = st ? s ? st.me : st.op : [], r = st ? D.RIVALS[st.who] : null, tot = l.reduce((a, h) => a + h.s, 0), win = st && st.over && !st.tie && !!st.won === !!s, turn = st && st.live && (s ? st.turn : !st.turn), T = S.scr[s], sig = [st ? st.who : 'i', l.map(h => h.s), win, turn].join(); if (sig === T.sig) return; T.sig = sig;
+    const c = T.c.getContext('2d'), W = 400, H = 620; c.fillStyle = win ? '#ffcf4a' : '#0f1713'; c.fillRect(0, 0, W, H); c.fillStyle = win ? '#e39a14' : turn ? '#1c6b4b' : '#1c2a23'; c.fillRect(0, 0, W, 104); c.textAlign = 'center'; c.textBaseline = 'middle'; const ink = win ? '#3a1c00' : '#fff';
+    c.fillStyle = ink; c.font = '900 54px Inter, Arial'; c.fillText(!st ? s ? 'YOU' : 'RIVAL' : s ? 'YOU' : r.n.toUpperCase(), W / 2, 56, W - 30); c.font = '900 158px Inter, Arial'; c.fillStyle = win ? '#3a1c00' : '#ffe7b0'; c.fillText(l.length ? tot : '-', W / 2, 212, W - 40); c.font = '700 30px Inter, Arial'; c.fillStyle = win ? '#3a1c00' : '#9fc4b2'; c.fillText(win ? 'WINNER' : st && st.over && st.tie ? 'TIED' : turn ? 'THROWING' : 'POINTS', W / 2, 312);
+    for (let i = 0; i < 5; i++) { const y = 368 + i * 49, h = l[i]; c.fillStyle = win ? 'rgba(60,30,0,.14)' : 'rgba(255,255,255,.06)'; c.fillRect(30, y - 21, W - 60, 42); c.fillStyle = h ? s ? '#e2433a' : '#3f8be0' : 'rgba(255,255,255,.2)'; c.beginPath(); c.arc(62, y, 9, 0, 7); c.fill(); c.fillStyle = h ? ink : 'rgba(255,255,255,.25)'; c.font = '800 34px Inter, Arial'; c.fillText(h ? h.s || 'miss' : '\u2013', W / 2 + 14, y + 2); } T.tex.needsUpdate = true; needs = true;
+  });
+}
+function duOpen6(P, tb) { DU6.tray = desk6(P, tb, 2.9); DU6.on = true; DU6.tsig = ''; DU6.close = false; DU6.aim = null; }
+function duClose6() { const S = DU6; S.on = false; S.tray = null; S.close = false; S.held = false; if (S.hand) { S.g.remove(S.hand.d); S.hand = null; } if (S.st && S.st.over) duSet6(null); }
+function duDesk6() {
+  const S = DU6, T = S.tray, N = window.NG_DUEL && window.NG_DUEL(); if (!T || !N) return; const sig = N.live + '|' + N.msg; if (sig === S.tsig) return; S.tsig = sig; const c = T.c.getContext('2d'), W = T.c.width, H = T.c.height; c.fillStyle = '#0f4a33'; c.fillRect(0, 0, W, H); c.strokeStyle = '#e9bd55'; c.lineWidth = 5; c.strokeRect(6, 6, W - 12, H - 12); c.textAlign = 'center'; c.textBaseline = 'middle';
+  c.fillStyle = 'rgba(0,0,0,.32)'; c.fillRect(W / 2 - 250, 84, 500, 190); c.lineWidth = 4; c.strokeRect(W / 2 - 250, 84, 500, 190); c.fillStyle = '#ffe7b0'; c.font = '700 34px Cinzel, Georgia'; c.fillText(N.live ? 'RIDING ON THIS MATCH' : 'YOUR BET', W / 2, 114, 480); c.font = '800 32px Inter, Arial'; c.fillStyle = '#fff'; c.fillText(N.msg, W / 2, 46, W - 60); T.tex.needsUpdate = true; needs = true;
+}
+function duDef6() { return { cells: [{ key: 'bet', x0: -0.6, x1: 0.6, z0: 0.5, z1: 0.96, cx: 0, cz: 0.76 }], y: 1.302, cap: 4, dealer: [0, 1.36, -0.6], cam: [[0.2, 3.5, 4.9], [0, 2.25, -1.6]], acts: cpLedge(1.36, 1.3), home: { y: 1.302, at: (i, n) => ({ x: (i - (n - 1) / 2) * 0.3, z: 1.18 }) } }; }
 /* ---------------- The Auction House (Dec 23) ----------------
    A small theatre: one treasure turns on the stage, the auctioneer stands at the podium with a gavel, and you bid by dropping chips
    on the plate at the front desk. The hammer falls when nobody tops a bid. What you win floats over your head for everyone to see,
@@ -9148,7 +9264,7 @@ const NG5 = [
 ];
 const NG5_SIGNS = [['HORSE RACES  ·  TURF CLUB  \u25B6', 12, 24.2, '#3ddc84', 1, 'old']];   // [text, x, z, color, one-sided]
 STAND.ng = [0, 2.1];
-const NG_TITLE = { baccarat: 'BACCARAT', sicbo: 'SIC BO', plinko: 'PLINKO', crash: 'BLAST OFF', hilo: 'HI-LO', keno: 'KENO', scratch: 'SCRATCH-OFFS', vpoker: 'DRAW POKER', six: 'MONEY WHEEL', vslot: 'VIDEO SLOTS', rain: 'MAKE IT RAIN', statue: 'HALL OF GOLD', cars: 'THE SHOWROOM', pets: 'THE PET SHOP', air: 'AIR HOCKEY', light: 'STOP THE LIGHT', sign: 'THE SIGN SHOP', pent: 'THE PENTHOUSE', show: 'THE BIG SPIN', tour: 'SLOT TOURNAMENT', decor: 'FURNITURE', studio: 'SKY STUDIO', hoops: 'HOOPS', moles: 'MOLE MANIA', card: 'THE CARD ROOM', auction: 'AUCTION HOUSE', pusher: 'COIN FALLS', claw: 'THE CLAW', bingo: 'BINGO HALL', race: 'HORSE RACING', stacker: 'CHIP TOWER', toss: 'CHIP SHUFFLE' };
+const NG_TITLE = { baccarat: 'BACCARAT', sicbo: 'SIC BO', plinko: 'PLINKO', crash: 'BLAST OFF', hilo: 'HI-LO', keno: 'KENO', scratch: 'SCRATCH-OFFS', vpoker: 'DRAW POKER', six: 'MONEY WHEEL', vslot: 'VIDEO SLOTS', rain: 'MAKE IT RAIN', statue: 'HALL OF GOLD', cars: 'THE SHOWROOM', pets: 'THE PET SHOP', air: 'AIR HOCKEY', light: 'STOP THE LIGHT', sign: 'THE SIGN SHOP', pent: 'THE PENTHOUSE', show: 'THE BIG SPIN', tour: 'SLOT TOURNAMENT', duel: 'DARTS DUEL', decor: 'FURNITURE', studio: 'SKY STUDIO', hoops: 'HOOPS', moles: 'MOLE MANIA', card: 'THE CARD ROOM', auction: 'AUCTION HOUSE', pusher: 'COIN FALLS', claw: 'THE CLAW', bingo: 'BINGO HALL', race: 'HORSE RACING', stacker: 'CHIP TOWER', toss: 'CHIP SHUFFLE' };
 const NG_COL = { plinko: '#ff6b9d', crash: '#ffb02e', hilo: '#3ddc84', keno: '#5fb0ff', scratch: '#c38cff', vpoker: '#ffe46b', stacker: '#5fe6d6', toss: '#ff9f3d' };
 function ngGroup(L) {
   const g = tableGroup(L.x, L.z, { kind: 'ng', game: L.game, label: NG_TITLE[L.game], y: L.y || 0, lvl: L.lvl || 0 });
@@ -12311,7 +12427,7 @@ function speedwayModel5() {
   } catch (e) { console.warn('speedwayModel5', e); }
 }
 window.FELT_CASINO = { throwAt: throw6, throwNow: th6Throw, pieceSpot: (i, u) => TB.piece && TB.piece.spot ? TB.piece.spot(i, u) : null, get throwing() { return TH6 && { mode: TH6.mode, n: TH6.n, stuck: TH6.stuck.length, flying: !!TH6.fly }; }, adTour: i => adTour(i), adNow: () => ADTV ? ADTV.chs.map(c => adPlay(c).ad.id) : [], get adPlaces() { return AD_PLACE; }, get settled() { return !BT6 || BT6.ready; }, coinShower, santa: santa5, presentTaken: presentTaken5, get xmasOn() { return !!(XM5 && XM5.scene === scene); }, get xmas() { return XM5 ? { gifts: XM5.gifts.map(g => ({ k: g.k, x: g.x, z: g.z, y: g.y, falling: !!g.fall })), flying: !!XM5.fly, sleigh: XM5.sleigh ? XM5.sleigh.position.toArray().map(v => +v.toFixed(1)) : null, snow: XM5.snow ? XM5.snow.N : 0 } : null; }, fireworks(n) { return fireworks5(n); }, pkSet(best, top) { PK5.best = best || 0; PK5.top = top || []; pkHud(); }, get pk() { return G5ON ? { list: PK5.list.map(p => ({ x: +p.x.toFixed(2), z: +p.z.toFixed(2), top: p.top, r: p.r || 0, rx: p.rx || 0, rz: p.rz || 0, ry: p.ry || 0, kind: p.kind })), stand: pkStand ? PK5.list.indexOf(pkStand) : -1, air: pkAir, y: +meY.toFixed(2), run: PK5.run ? { cp: PK5.run.cp ? PK5.run.cp.n : 0, done: PK5.run.done == null ? null : Math.round(PK5.run.done), fell: PK5.run.fell } : null, best: PK5.best } : null; }, pkForce(v) { PK5.force = !!v; }, setFriends(names) { friendNames = new Set(names || []); }, get friends() { return [...friendNames]; }, pkJump() { pkJumpNow(); if (opts.onRoam && !roam) opts.onRoam(true); }, pkBack, get lift() { const p = PK5.lift; return p ? { top: +p.top.toFixed(2), dir: p.mv.dir, u: +p.mv.u.toFixed(2), fresh: !!p.mv.fresh, wait: +p.mv.wait.toFixed(2), idle: +(p.mv.idle || 0).toFixed(1), on: pkStand === p } : null; }, get perf() { const n = PF.n || 1, r = { build: PF.build, frames: PF.n, jsMs: +(PF.js / n).toFixed(2), renderMs: +(PF.gl / n).toFixed(2) }; PF.js = PF.gl = PF.n = 0; return r; }, get _dbg() { return { me, R, scene, cam, THREE, Q, BT6 }; }, peerSay, triDebug() { const out = {}; scene.traverse(o => { if (!o.isMesh || !o.geometry) return; let p = o, vis = true; while (p) { if (!p.visible) vis = false; p = p.parent; } if (!vis) return; let top = o; while (top.parent && top.parent !== scene) top = top.parent; const g = o.geometry, n = (g.index ? g.index.count : g.attributes.position.count) / 3 * (o.isInstancedMesh ? o.count : 1); const k = (top.userData.kind || top.userData.inst || top.name || top.type) + '/' + (g.type) + (o.isInstancedMesh ? '*' + o.count : ''); out[k] = (out[k] || 0) + n; }); return JSON.stringify(Object.entries(out).sort((a, b) => b[1] - a[1]).slice(0, 30).map(([k, v]) => [k, Math.round(v)])); }, topDebug() { const out = {}; for (const o of scene.children) { let n = 0; o.traverse(x => { if ((x.isMesh || x.isSprite) && x.visible) n++; }); const k = (picks.includes(o) ? 'pick:' + o.userData.kind : o.type + (o.userData.dyn ? ':dyn' : '') + (o.userData.statics ? ':statics' : '')) + (o.isMesh ? ':' + (o.isInstancedMesh ? 'inst' : 'mesh') : ''); out[k] = (out[k] || 0) + n; } return JSON.stringify(Object.entries(out).sort((a, b) => b[1] - a[1])); }, setPeers, get meMod() { return !!(meTag && meTag.userData.mod); }, get liveMods() { const out = []; if (liveGroup) liveGroup.traverse(o => { if (o.userData && o.userData.mod) out.push(o.position.toArray().map(v => +v.toFixed(2))); }); return out; }, get myPose() { return myPose(); }, get peers() { return [...peers.entries()].map(([id, e]) => ({ id, name: e.name, mod: !!e.mod, x: +e.av.position.x.toFixed(2), y: +e.av.position.y.toFixed(2), z: +e.av.position.z.toFixed(2), vis: e.av.visible })); }, treeFocus, orderDrink, get v5() { return G5ON; }, get atBar() { return !!barMine; }, get crowd5() { return C5 ? C5.list.map(g => ({ name: g.name, x: +g.x.toFixed(2), y: +(g.y || 0).toFixed(2), wait: Math.round(g.wait || 0), h: +(g.h || 0).toFixed(2), z: +g.z.toFixed(2), act: g.act ? g.act.kind : null, walking: !!g.path })) : []; }, setCrowd: n => hall6(() => setCrowd(n)), get crowd() { return crowd.map(c => ({ name: c.name, sit: !!c.sit, x: +c.pos.x.toFixed(2), z: +c.pos.z.toFixed(2), walking: !!c.path })); }, mount, unmount, setTheme, setLive: d => hall6(() => setLive(d)), setMe, goHome, hold, focusShop, spinWheel, snapshot, avatar, screenOf, pan: x => { panTarget = Math.max(-16, Math.min(16, x)); },
-  bgSet6: st => bgSet6(st), trSet6: s => hall6(() => trSet6(s)), trSpin6: (r, done, tick) => trSpin6(r, done, tick), swSet6: s => hall6(() => swSet6(s)), swSpin6: (v, ms, done, tick) => swSpin6(v, ms, done, tick), get herd6() { return HD6; }, get swBusy() { return !!SW6.spin; },
+  bgSet6: st => bgSet6(st), trSet6: s => hall6(() => trSet6(s)), duSet6: s => hall6(() => duSet6(s)), duThrow6: (by, hit, done) => duThrow6(by, hit, done), duToss6: () => duToss6(), get duel6() { return DU6; }, trSpin6: (r, done, tick) => trSpin6(r, done, tick), swSet6: s => hall6(() => swSet6(s)), swSpin6: (v, ms, done, tick) => swSpin6(v, ms, done, tick), get herd6() { return HD6; }, get swBusy() { return !!SW6.spin; },
   clawGo6: (win, cb, snd) => clawGo6(win, cb, snd), clawNudge6: (x, z) => clawNudge6(x, z), get claw6() { return { kind: CW6.pick ? CW6.pick.k : 0, busy: !!CW6.run }; },
   puDrop6: (n, bar, cb, snd) => puDrop6(n, bar, cb, snd),
   aucSet6: a => aucSet6(a),

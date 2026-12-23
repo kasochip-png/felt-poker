@@ -1035,7 +1035,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   const WAGER = { 'comp.slot': 1, 'comp.roulette': 1, 'comp.buyin': 1, 'comp.topup': 1, 'comp.quick': 1, 'comp.create': 1, 'comp.pulltab': 1,
     'comp.war': 'deal', 'comp.reddog': 'deal', 'comp.tcp': 'deal', 'comp.lir': 'deal', 'comp.uth': 'deal', 'comp.paigow': 'deal', 'comp.craps': 'bets',
     'g.baccarat': 1, 'g.sicbo': 1, 'g.keno': 1, 'g.plinko': 1, 'g.pusher': 1, 'g.claw': 1, 'g.bingo.buy': 1, 'g.scratch': 1, 'g.vslot': 1, 'g.buyspins': 1, 'g.six': 1, 'g.race.bet': 1, 'g.crash.bet': 1,
-    'g.vpoker': 'deal', 'g.hilo': 'start', 'g.show': 'start', 'g.tour': 'join', 'sb.bet': 1, 'st.trade': 'buy', 'chess.ready': 'chess', 'chess.specBet': 1, 'chess.rematch': 'chess', 'kart.join': 'kart', 'kart.start': 'kart' };
+    'g.vpoker': 'deal', 'g.hilo': 'start', 'g.show': 'start', 'g.tour': 'join', 'g.duel': 'start', 'sb.bet': 1, 'st.trade': 'buy', 'chess.ready': 'chess', 'chess.specBet': 1, 'chess.rematch': 'chess', 'kart.join': 'kart', 'kart.start': 'kart' };
   function isWager(ev, m, pid) {
     const w = WAGER[ev]; if (!w) return false;
     m = m || {}; if (m.peek || m.act === 'peek') return false;
@@ -4463,7 +4463,7 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
     const g = Object.assign({ n: 0, best: 0 }, gs[key] || {}); g.n++; g.best = Math.max(g.best, net); gs[key] = g;
     await store.stat(pid, Object.assign({ games: gs }, extra || {}));
   }
-  const GAME_NAME = { baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Video Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Blast Off', vslot: 'Video Slots', race: 'Horse Racing', pusher: 'Coin Falls', claw: 'The Claw', bingo: 'Bingo', show: 'The Big Spin', tour: 'Slot Tournament' };
+  const GAME_NAME = { baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Video Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Blast Off', vslot: 'Video Slots', race: 'Horse Racing', pusher: 'Coin Falls', claw: 'The Claw', bingo: 'Bingo', show: 'The Big Spin', tour: 'Slot Tournament', duel: 'Darts Duel' };
   async function announce(socket, pid, game, net, text) {
     if (net < BIG_WIN) return;
     const p = await store.get(pid); if (!p) return;
@@ -4695,6 +4695,25 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
         s.last = t; s.socket = socket; const x = heatPull(s); return cb && cb({ r: x.r, pts: x.pts, s: s.s, k: s.k });
       }
       return cb && cb({ st: h ? heatPub(h, pid) : null });
+    })));
+
+    socket.on('g.duel', wrap(once(async (m, cb) => {
+      const pid = socket.pid, p = await store.get(pid), cur = ((p && p.stats) || {}).duel, D = G.DUEL;
+      if (m.act === 'peek') return cb && cb({ run: cur || null, bank: p.bank });
+      if (m.act === 'start') {
+        if (cur) return cb && cb({ run: cur, bank: p.bank, resumed: true });
+        const who = Number(m.who); if (!Number.isInteger(who) || !D.RIVALS[who]) return fail(cb, 'Pick a rival.');
+        const bet = G.clampBet(m.bet, D.MIN, D.MAX); if (bet <= 0) return fail(cb, 'Bets start at ' + D.MIN + '.');
+        const bank = await store.add(pid, -bet); if (bank == null) return fail(cb, 'Not enough chips in your bank.');
+        const run = { bet, who, me: [], op: [] }; await store.stat(pid, { duel: run }); return cb && cb({ run, bank });
+      }
+      if (m.act !== 'throw' || !cur) return fail(cb, 'Start a match first.');
+      if (typeof m.x !== 'number' || typeof m.y !== 'number' || !isFinite(m.x) || !isFinite(m.y)) return fail(cb, 'Aim at the board.');
+      const cl = v => Math.max(-1.4, Math.min(1.4, v)), rival = D.RIVALS[cur.who], hit = G.duelDart(cl(m.x), cl(m.y), D.SD, rnd), op = G.duelDart(0, -0.61, rival.sd, rnd), run = { bet: cur.bet, who: cur.who, me: cur.me.concat(hit), op: cur.op.concat(op) };
+      if (run.me.length < D.DARTS) { await store.stat(pid, { duel: run }); return cb && cb({ run, hit, op, bank: p.bank }); }
+      const a = G.duelSum(run.me), b = G.duelSum(run.op), won = a > b, tie = a === b; let back = won ? Math.floor(run.bet * rival.pay + 1e-6) : tie ? run.bet : 0; const bx = boost('duel'); if (bx > 1 && back > run.bet) back = run.bet + Math.floor((back - run.bet) * bx);
+      await store.stat(pid, { duel: null }); const bank = back ? await store.add(pid, back) : (await store.get(pid)).bank; await stat(pid, 'duel', back - run.bet); xp(pid, 5); if (won) announce(socket, pid, 'duel', back - run.bet, 'beat ' + rival.n + ' at darts').catch(() => {});
+      return cb && cb({ run, hit, op, end: { won, tie, back, a, b }, bank });
     })));
 
     socket.on('g.show', wrap(once(async (m, cb) => {
@@ -4994,6 +5013,12 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
   var SHOW = { MIN: 10, MAX: 1e12, WIN: 2.6, HUNDRED: 1, WHEEL: [100, 45, 75, 10, 60, 30, 85, 50, 5, 70, 35, 95, 20, 65, 40, 80, 15, 55, 90, 25], NAMES: ['Echo', 'Belle', 'Ozzy', 'Nova', 'Jett', 'Ivy'], SECOND: { 11: 11, 12: 12, 13: 13, 14: 13, 15: 14, 16: 15, 17: 16, 18: 17, 19: 18, 20: 19 } };
   /* The Slot Tournament (src/tour6.js): six seats, SPINS free spins each, points only. Everyone draws from the same reels, and spins left over when time runs out are played for you, so each seat has the same one in six chance. */
   var TOUR = { MIN: 10, MAX: 1e12, SEATS: 6, SPINS: 15, JOIN_MS: 12000, PLAY_MS: 45000, END_MS: 9000, GAP: 900, PAY: [3, 1.7, 1], W: [5, 4, 3, 2, 1], THREE: [100, 150, 300, 800, 3000], TWO: [20, 30, 50, 90, 200], NAMES: ['Echo', 'Belle', 'Ozzy', 'Nova', 'Jett', 'Ivy', 'Hex', 'Flo', 'Kit', 'Pip'] };
+  /* Darts Duel (src/duel6.js): five darts each, turn by turn, highest total wins. You choose where to aim; the server adds the scatter (SD, in
+     board widths from the middle to the outside wire), so no aim is better than a perfect one. A perfect aim returns about 95% against each rival. */
+  var DUEL = { MIN: 10, MAX: 1e12, DARTS: 5, SD: 0.09, RIVALS: [{ n: 'Pip', t: 'Rookie', sd: 0.2, pay: 1.15 }, { n: 'Ozzy', t: 'Regular', sd: 0.12, pay: 1.4 }, { n: 'Nova', t: 'Champion', sd: 0.075, pay: 2.6 }], ORD: [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5], BULL: 0.05, RING: 0.12, T0: 0.57, T1: 0.65, D0: 0.92 };
+  function duelPts(x, y) { var r = Math.sqrt(x * x + y * y), n; if (r <= DUEL.BULL) return 50; if (r <= DUEL.RING) return 25; if (r > 1) return 0; n = DUEL.ORD[Math.round(Math.atan2(x, -y) / (Math.PI * 2) * 20 + 20) % 20]; return n * (r >= DUEL.T0 && r <= DUEL.T1 ? 3 : r >= DUEL.D0 ? 2 : 1); }
+  function duelDart(x, y, sd, rnd) { var u = (rnd(1000000) + 1) / 1000001, a = rnd(1000000) / 1000000 * Math.PI * 2, m = Math.sqrt(-2 * Math.log(u)) * sd; x = Math.round((x + Math.cos(a) * m) * 1e4) / 1e4; y = Math.round((y + Math.sin(a) * m) * 1e4) / 1e4; return { x: x, y: y, s: duelPts(x, y) }; }
+  function duelSum(l) { return l.reduce(function (a, d) { return a + d.s; }, 0); }
   function tourSpin(rnd) { return [0, 1, 2].map(function () { var x = rnd(15), i = 0; while (x >= TOUR.W[i]) x -= TOUR.W[i++]; return i; }); }
   function tourPts(r) { if (r[0] === r[1] && r[1] === r[2]) return TOUR.THREE[r[0]]; var p = r[0] === r[1] || r[0] === r[2] ? r[0] : r[1] === r[2] ? r[1] : -1; return p < 0 ? 5 : TOUR.TWO[p]; }
   function showSpin(rnd) { return SHOW.WHEEL[rnd(20)]; }
@@ -5005,7 +5030,7 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
   }
   function showHouse(k, rows, rnd) { var v = [showSpin(rnd)]; if (showAgain(k, v[0], rows.slice(0, k).map(function (r) { return showTotal(r.v); }))) v.push(showSpin(rnd)); return v; }
   function showOff(rows, rnd) { var tot = rows.map(function (r) { return showTotal(r.v); }), best = Math.max.apply(null, tot), left = [0, 1, 2].filter(function (i) { return tot[i] === best; }), off = []; while (left.length > 1) { var o = left.map(function (i) { return [i, showSpin(rnd)]; }), hi = Math.max.apply(null, o.map(function (q) { return q[1]; })); off.push(o); left = o.filter(function (q) { return q[1] === hi; }).map(function (q) { return q[0]; }); } return { off: off, win: left[0] }; }
-  function showPay(bet, won, total) { return Math.floor(bet * ((won ? SHOW.WIN : 0) + (total === 100 ? SHOW.HUNDRED : 0))); }
+  function showPay(bet, won, total) { return Math.floor(bet * ((won ? SHOW.WIN : 0) + (total === 100 ? SHOW.HUNDRED : 0)) + 1e-6); }
   function bingoCard(rnd) { var c = []; for (var k = 0; k < 5; k++) { var p = []; for (var i = 1; i <= 15; i++) p.push(k * 15 + i); for (var r = 0; r < 5; r++) { var j = r + rnd(15 - r), x = p[r]; p[r] = p[j]; p[j] = x; c[r * 5 + k] = p[r]; } } c[12] = 0; return c; }
   function bingoBalls(rnd) { var b = []; for (var i = 1; i <= 75; i++) b.push(i); for (i = 74; i > 0; i--) { var j = rnd(i + 1), x = b[i]; b[i] = b[j]; b[j] = x; } return b.slice(0, BINGO.CALLS); }
   var BINGO_LINES = (function () { var L = [], r, k; for (r = 0; r < 5; r++) { var a = [], b = []; for (k = 0; k < 5; k++) { a.push(r * 5 + k); b.push(k * 5 + r); } L.push(a, b); } L.push([0, 6, 12, 18, 24], [4, 8, 12, 16, 20]); return L; })();
@@ -5150,7 +5175,7 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
     VP: VP, vpRank: vpRank, vpDeck: vpDeck, vpDraw: vpDraw, vpPays: vpPays,
     KENO: KENO, kenoDraw: kenoDraw, kenoPays: kenoPays, kenoValid: kenoValid,
     HILO: HILO, hiloP: hiloP, hiloMult: hiloMult, hiloCard: hiloCard, hiloOk: hiloOk,
-    TOUR: TOUR, tourSpin: tourSpin, tourPts: tourPts, SHOW: SHOW, showSpin: showSpin, showTotal: showTotal, showAgain: showAgain, showHouse: showHouse, showOff: showOff, showPay: showPay,
+    DUEL: DUEL, duelPts: duelPts, duelDart: duelDart, duelSum: duelSum, TOUR: TOUR, tourSpin: tourSpin, tourPts: tourPts, SHOW: SHOW, showSpin: showSpin, showTotal: showTotal, showAgain: showAgain, showHouse: showHouse, showOff: showOff, showPay: showPay,
     BINGO: BINGO, bingoCard: bingoCard, bingoBalls: bingoBalls, bingoLine: bingoLine, bingoPays: bingoPays, CLAW: CLAW, clawGrab: clawGrab, PUSHER: PUSHER, pusherDrop: pusherDrop, PLINKO: PLINKO, plinkoDrop: plinkoDrop,
     SIX: SIX, sixSpin: sixSpin,
     SCRATCH: SCRATCH, scratchBuy: scratchBuy,

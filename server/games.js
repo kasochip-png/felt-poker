@@ -19,7 +19,7 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
     await store.stat(pid, Object.assign({ games: gs }, extra || {}));
   }
   // big wins go out to the whole casino the same way slot and roulette jackpots do ('felt.jackpot')
-  const GAME_NAME = { baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Video Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Blast Off', vslot: 'Video Slots', race: 'Horse Racing', pusher: 'Coin Falls', claw: 'The Claw', bingo: 'Bingo', show: 'The Big Spin', tour: 'Slot Tournament' };
+  const GAME_NAME = { baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Video Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Blast Off', vslot: 'Video Slots', race: 'Horse Racing', pusher: 'Coin Falls', claw: 'The Claw', bingo: 'Bingo', show: 'The Big Spin', tour: 'Slot Tournament', duel: 'Darts Duel' };
   async function announce(socket, pid, game, net, text) {
     if (net < BIG_WIN) return;
     const p = await store.get(pid); if (!p) return;
@@ -257,6 +257,26 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
         s.last = t; s.socket = socket; const x = heatPull(s); return cb && cb({ r: x.r, pts: x.pts, s: s.s, k: s.k });
       }
       return cb && cb({ st: h ? heatPub(h, pid) : null });
+    })));
+
+    // Darts Duel: like the Big Spin, the match lives on the player record until the last dart. The client only says where you aimed.
+    socket.on('g.duel', wrap(once(async (m, cb) => {
+      const pid = socket.pid, p = await store.get(pid), cur = ((p && p.stats) || {}).duel, D = G.DUEL;
+      if (m.act === 'peek') return cb && cb({ run: cur || null, bank: p.bank });
+      if (m.act === 'start') {
+        if (cur) return cb && cb({ run: cur, bank: p.bank, resumed: true });
+        const who = Number(m.who); if (!Number.isInteger(who) || !D.RIVALS[who]) return fail(cb, 'Pick a rival.');
+        const bet = G.clampBet(m.bet, D.MIN, D.MAX); if (bet <= 0) return fail(cb, 'Bets start at ' + D.MIN + '.');
+        const bank = await store.add(pid, -bet); if (bank == null) return fail(cb, 'Not enough chips in your bank.');
+        const run = { bet, who, me: [], op: [] }; await store.stat(pid, { duel: run }); return cb && cb({ run, bank });
+      }
+      if (m.act !== 'throw' || !cur) return fail(cb, 'Start a match first.');
+      if (typeof m.x !== 'number' || typeof m.y !== 'number' || !isFinite(m.x) || !isFinite(m.y)) return fail(cb, 'Aim at the board.');
+      const cl = v => Math.max(-1.4, Math.min(1.4, v)), rival = D.RIVALS[cur.who], hit = G.duelDart(cl(m.x), cl(m.y), D.SD, rnd), op = G.duelDart(0, -0.61, rival.sd, rnd), run = { bet: cur.bet, who: cur.who, me: cur.me.concat(hit), op: cur.op.concat(op) };
+      if (run.me.length < D.DARTS) { await store.stat(pid, { duel: run }); return cb && cb({ run, hit, op, bank: p.bank }); }
+      const a = G.duelSum(run.me), b = G.duelSum(run.op), won = a > b, tie = a === b; let back = won ? Math.floor(run.bet * rival.pay + 1e-6) : tie ? run.bet : 0; const bx = boost('duel'); if (bx > 1 && back > run.bet) back = run.bet + Math.floor((back - run.bet) * bx);
+      await store.stat(pid, { duel: null }); const bank = back ? await store.add(pid, back) : (await store.get(pid)).bank; await stat(pid, 'duel', back - run.bet); xp(pid, 5); if (won) announce(socket, pid, 'duel', back - run.bet, 'beat ' + rival.n + ' at darts').catch(() => {});
+      return cb && cb({ run, hit, op, end: { won, tie, back, a, b }, bank });
     })));
 
     // the Big Spin: your round lives on the player record until it is decided, so a dropped line or a restart never costs the stake

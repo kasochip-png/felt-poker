@@ -57,6 +57,8 @@ function poseOf(kind, t, ph, o, spd) {
     o[1] = 0.06; o[7] = o[9] = -0.8; o[8] = o[10] = -0.7; o[11] = o[12] = 0.1;
     const d = win(t, ph, 5, 1.2); if (d >= 0) { const k = Math.sin(d * Math.PI); o[9] = -0.8 - 0.5 * k; o[10] = -0.7 + 0.5 * k; o[12] = 0.1 - 0.3 * k; }
     const fl = win(t, ph + 0.5, 17, 2.4); if (fl >= 0) { const k = Math.sin(fl * Math.PI); o[7] = -1.05 - 0.4 * k; o[8] = -0.9; o[11] = 0.1 + 0.2 * k; o[9] = -1.0; o[10] = -0.9 + Math.sin(t * 0.02) * 0.25 * k; }   // card fan and chip roll
+  } else if (kind === 'dart') { o[9] = -1.5; o[10] = -2.05 + Math.sin(t * 0.012) * 0.08; o[12] = 0.02; o[1] = 0.05; o[3] = -0.12; o[5] = 0.14;   // lining up a dart (src/duel6.js)
+  } else if (kind === 'dartGo') { o[9] = -1.62; o[10] = -0.08; o[12] = 0.0; o[1] = 0.12; o[3] = -0.12; o[5] = 0.2;
   } else if (kind === 'wave') { o[9] = -2.75; o[10] = -0.3 + Math.sin(t * 0.02) * 0.45; o[12] = 0.35; }
   else if (kind === 'cheer' || kind === 'cheerSit') {   // a big win nearby: arms up, bouncing
     if (kind === 'cheerSit') sit(); else o[0] = RIG.legH + Math.abs(Math.sin(t * 0.016 + ph)) * 0.08;

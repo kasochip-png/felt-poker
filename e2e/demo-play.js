@@ -7,7 +7,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + 
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const p = await (await b.newContext({ viewport: { width: 1000, height: 600 } })).newPage(); p.setDefaultTimeout(8000);
-  p.on('pageerror', e => { console.log('PAGEERROR', e.message, (e.stack || '').split('\n')[1]); fails++; });
+  p.on('pageerror', e => { if (fails < 12) console.log('PAGEERROR', e.message, (e.stack || '').split('\n')[1]); fails++; });
   await p.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }); try { localStorage.setItem('felt.cpbtns', '1'); } catch (e) {} window.__gap = 60; const R = requestAnimationFrame.bind(window); window.requestAnimationFrame = f => setTimeout(() => R(f), window.__gap); });
   await p.goto(URL0, { waitUntil: 'commit' }); await p.waitForSelector('#czLoad.gone', { state: 'attached', timeout: 90000 }); await p.waitForFunction(() => window.__felt && __felt.player, null, { timeout: 30000 }).catch(() => {}); await sleep(1500);
   const ev = (f, a) => p.evaluate(f, a), bank = () => ev(() => __felt.player.bank), shot = n => p.screenshot({ path: OUT + '/' + n + '.jpg', type: 'jpeg', quality: 70 });
@@ -129,6 +129,13 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + 
     },
     async sign() {   // pick table 1's plate, pay, watch the engraver, see it hang on the table
       await open('ng', 'sign'); ok(await until(() => FELT_CASINO.chips.on && NG.si.list.length === 22, 9000), 'sign: at the counter, 22 plates'); await sleep(1800); await shot('sign-0'); await p.mouse.click(215, 107); await sleep(900); ok(await ev(() => NG.si.sel === 2), 'sign: tapped plate 2 on the wall'); const b0 = await bank(); ok(await ev(() => FELT_CASINO.chips.place('sign', 50000)), 'sign: chips down'); await sleep(900); ok(await ev(() => FELT_CASINO.chips.press('cut')), 'sign: ENGRAVE IT'); await sleep(2000); await shot('sign-1'); ok(b0 - await bank() === 50000, 'sign: 50,000 spent'); ok(await until(() => FELT_CASINO.sign6.hung === 1, 20000), 'sign: the plate hangs on the table'); await sleep(2000); await shot('sign-2'); await sleep(4500); await shot('sign-3'); ok(await ev(() => { const q = NG.si.list.find(q => q.n === 2); return q.mine && q.price === 63000; }), 'sign: it is yours, the next price is 63,000'); await same('sign');
+    },
+    async duel() {   // a whole darts match against Ozzy, aiming at the triple 20 with the mouse
+      await open('ng', 'duel'); ok(await until(() => FELT_CASINO.chips.on, 9000), 'duel: at the board'); await sleep(1800); await shot('duel-0'); ok(await ev(() => FELT_CASINO.chips.place('bet', 500)), 'duel: chips down'); await sleep(700); await shot('duel-0b');
+      ok(await ev(() => FELT_CASINO.chips.press('r1')), 'duel: picked Ozzy'); ok(await until(() => NG.duel.run && FELT_CASINO.duel6.hand, 6000), 'duel: a dart in my hand'); await sleep(1500);
+      const at = await ev(() => { const D = FELT_CASINO._dbg, S = FELT_CASINO.duel6, v = S.g.localToWorld(new D.THREE.Vector3(0, 2.75 + 0.61, -3.3)).project(D.cam), r = D.R.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; });
+      for (let k = 0; k < 5; k++) { await p.mouse.move(at[0], at[1] + 2); await p.mouse.move(...at); await sleep(300); if (k === 1) await shot('duel-1'); await p.mouse.down(); await sleep(60); await p.mouse.up(); ok(await until(n => NG.duel.op.length === n && !NG.duel.playing, 12000, k + 1), 'duel: dart ' + (k + 1) + ', me ' + await ev(() => NG.duel.me.map(h => h.s).join(' ')) + ', Ozzy ' + await ev(() => NG.duel.op.map(h => h.s).join(' '))); if (k === 3) await shot('duel-2'); }
+      ok(await until(() => NG.duel.end, 5000), 'duel: decided'); await sleep(1200); await shot('duel-3'); console.log('    ' + await ev(() => NG_DUEL().msg + ' ' + JSON.stringify(NG.duel.end))); await same('duel');
     },
     async tour() {   // a whole slot tournament, pulling as fast as the reels allow
       await open('ng', 'tour'); ok(await until(() => FELT_CASINO.chips.on, 9000), 'tour: at the machine'); await sleep(1800); await shot('tour-0'); ok(await ev(() => FELT_CASINO.chips.place('bet', 500)), 'tour: entry down'); ok(await until(() => FELT_CASINO.chips.press('join'), 5000), 'tour: ENTER'); ok(await until(() => NG.tour.st && NG.tour.st.phase === 'play', 16000), 'tour: the heat started'); let n = 0, t = Date.now();
