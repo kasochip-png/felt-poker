@@ -7,6 +7,8 @@ The same notes appear in the game under **Menu → Update log**.
 - Map: overhead pictures rendered from the real floor (map6.js).
 - Chip sinks: Make It Rain (rain6.js, comp.rain), The Card Room (card6.js, comp.card: 75K / 2.5M / 100M), Auction House (server/auction.js, auction6.js, comp.auc: eight treasures, bids held and refunded, survives restarts, opening price +20% per copy sold up to 10x).
 - New games, all real pieces: Coin Falls coin pusher (pusher6.js, g.pusher, 93.2%), The Claw (claw6.js, g.claw, 93%), Bingo Hall (bingo6.js, g.bingo.*, 92.2%, one shared draw, pays by how early the line comes).
+- Fixed: 14 places in the map's All places list did nothing (goTo falls back to the piece's own name; test e2e/goto.js), and going to levels 3 and 4 checked for obstacles on level 2.
+- The old Christmas welcome card is now a weekly Blast Off reminder that never covers a game.
 - Fixed: going straight from Blast Off to another game kept the Blast Off camera.
 - Live boards are redrawn only when in view, one per frame, and less often far away (redraw6 in batch6.js).
 - Fixed: Hoops let you keep shooting after time ran out while a ball was in the air.
@@ -22,7 +24,7 @@ The same notes appear in the game under **Menu → Update log**.
 - Fixed: the river's gold edge changed the shared gold material, so gold trim everywhere drew through things in front of it on low-resolution screens.
 - Player positions no longer clamp at the old floor size, so others see you in the right place on every level.
 - Santa flights stop Dec 26. The Dec 19 "chips halved" notice is gone.
-- Tests: npm test, node e2e/demo-play.js URL OUT list, node e2e/sinks.js, node e2e/fleet/fleet.js, node e2e/fleet/restart.js.
+- Tests: npm test, node e2e/demo-play.js URL OUT list, node e2e/sinks.js, node e2e/blackcard.js, node e2e/fleet/fleet.js, node e2e/fleet/restart.js.
 
 ## v5.47 · Change your name or PIN (Dec 20, 2026)
 - Kason: players can switch their names and PINs. Menu → Change name or PIN (casino). Server `comp.account` {act:'name'|'pin', cur, name|pin}; both need the current code; 5 wrong tries per account locks changes for 15 minutes.
