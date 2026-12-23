@@ -51,6 +51,7 @@ function poseOf(kind, t, ph, o, spd) {
     sit(); o[7] = -0.95; o[8] = -0.7; o[9] = -0.95; o[10] = -0.75; o[11] = o[12] = 0.1;
     const sip = win(t, ph, 8, 1.8);
     if (sip >= 0) { const k = Math.sin(sip * Math.PI); o[9] = -0.95 + 0.35 * k; o[10] = -0.75 - 1.45 * k; o[12] = 0.1 + 0.15 * k; }
+  } else if (kind === 'drive') { sit(); o[0] = 0.24; o[1] = -0.12; o[4] = o[6] = 0.5; o[7] = o[9] = -1.15; o[8] = o[10] = -0.35; o[11] = o[12] = -0.1;   // behind the wheel of a car (src/cars6.js)
   } else if (kind === 'sit') { sit(); o[7] = o[9] = -0.5; o[8] = o[10] = -0.9; o[11] = o[12] = 0.1; }
   else if (kind === 'deal') {   // dealers and bartenders: hands busy over the table
     o[1] = 0.06; o[7] = o[9] = -0.8; o[8] = o[10] = -0.7; o[11] = o[12] = 0.1;
@@ -161,7 +162,7 @@ function stepPeople(t, dt) {
     const sc = av.scale.x || 1;
     if (r.last) { const d = Math.hypot(p.x - r.last.x, p.z - r.last.z), v = d / Math.max(1, dt) * 1000; r.v = (r.v || 0) * 0.75 + Math.min(v, 30) * 0.25; gaitStep(r, d, sc); }
     r.last = r.last || new THREE.Vector3(); r.last.copy(p);
-    const canWalk = st !== 'cards' && st !== 'slot' && st !== 'bar' && st !== 'sit', walking = r.v > 0.3 && canWalk;
+    const canWalk = st !== 'cards' && st !== 'slot' && st !== 'bar' && st !== 'sit' && st !== 'drive', walking = r.v > 0.3 && canWalk;
     if (av.userData.waveUntil > t) st = 'wave';
     else if (av.userData.tell && st === 'cards') st = av.userData.tell === 'bluff' ? 'tellBluff' : 'tellStrong';
     else if (st === 'stand' && av.userData.hand) st = 'hold';

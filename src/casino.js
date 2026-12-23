@@ -2017,6 +2017,7 @@ function setPeers(list) {
       if (isFr && !rk) { if (!friendRingM) friendRingM = new THREE.MeshBasicMaterial({ color: 0x5fe6d6, toneMapped: false, transparent: true, opacity: 0.9 }); ring.material = friendRingM; ring.scale.setScalar(1.25); }   // friends: a bigger teal halo you can spot across the floor
       e = { av, tag, ring, lk, name: p.name, title: p.title || null, rk, mod: !!p.mod, card: p.card | 0, tro: p.tro || null, troG: troOver6(av, p.tro), fr: isFr }; peers.set(p.id, e);
     }
+    const pcar = p.sit ? 0 : p.car | 0; if (((e.av.userData.car6 || {}).k | 0) !== pcar) carRide6(e.av, pcar);
     e.tx = p.x; e.ty = p.y || 0; e.tz = p.z; e.tyaw = p.yaw || 0; e.sit = p.sit;
     // timestamped poses: keep a short history and play it back a little behind real time (see stepPeers)
     if (p.t && p.n) {
@@ -2094,9 +2095,9 @@ function placeMe() {
   me = avatar(myLook, { seed: myName }); me.scale.setScalar(1.25); me.position.copy(mePos); me.rotation.y = 0; add(me); seated = false;
   // you move every frame, so you get a soft blob shadow instead of redrawing the whole shadow map while you walk
   me.traverse(o => { o.castShadow = false; }); if (meBlob) scene.remove(meBlob); meBlob = decal(M.contact, mePos.x, mePos.z, 1.7, 1.7);
-  meTag = nameTag(scene, myName, mePos.x, 2.5, mePos.z, '#e9bd55'); if (myMod) addModBadge(meTag); addCardBadge6(meTag, myCard); meTro = troOver6(me, myTro);
+  meTag = nameTag(scene, myName, mePos.x, 2.5, mePos.z, '#e9bd55'); if (myMod) addModBadge(meTag); addCardBadge6(meTag, myCard); meTro = troOver6(me, myTro); carRide6(me, myCar);
 }
-let myMod = false, myCard = 0, myTro = null, meTro = null;
+let myCar = 0, myMod = false, myCard = 0, myTro = null, meTro = null;
 function setMe(look, name, mod, card, tro) { myCard = card | 0; myTro = tro || null; myLook = look || null; myName = name || 'You'; myMod = !!mod; placeMe(); needs = true; }
 
 /* ---------------- build / camera ---------------- */
@@ -2339,7 +2340,7 @@ function roamStep(t, dt) {
   // Speed eases in (~0.1s) and out (~0.08s) instead of snapping, so starts, stops and direction changes feel smooth.
   MV.turn += (d.tx * 2.4 - MV.turn) * (1 - Math.exp(-dt / (Math.abs(d.tx) > 0.01 ? 90 : 60)));
   if (Math.abs(MV.turn) > 0.001) roamYaw -= MV.turn * sec;
-  { const cy = Math.cos(roamYaw), sy = Math.sin(roamYaw), tvx = (d.z * sy + d.x * cy) * 7.5, tvz = (d.z * cy - d.x * sy) * 7.5;
+  { const cy = Math.cos(roamYaw), sy = Math.sin(roamYaw), tvx = (d.z * sy + d.x * cy) * (carRiding6() ? 12.5 : 7.5), tvz = (d.z * cy - d.x * sy) * (carRiding6() ? 12.5 : 7.5);
     const k = 1 - Math.exp(-dt / (d.l > 0.01 ? 105 : 80)); MV.vx += (tvx - MV.vx) * k; MV.vz += (tvz - MV.vz) * k;
     if (d.l < 0.01 && MV.vx * MV.vx + MV.vz * MV.vz < 0.01) MV.vx = MV.vz = 0; }
   const spd = Math.hypot(MV.vx, MV.vz);
@@ -2365,7 +2366,7 @@ function roamStep(t, dt) {
   // follow camera: behind and above, turned by roamYaw
   // drag to orbit and tilt, scroll or pinch to zoom
   // close over-the-shoulder framing (Kason: the old 6.6m follow view was way too zoomed out); scroll still pulls back
-  const tall = innerWidth / Math.max(1, innerHeight) < 0.8, dist = (tall ? 5.4 : 4.4) * roamZoom, fov = tall ? 68 : 58;
+  const tall = innerWidth / Math.max(1, innerHeight) < 0.8, dist = ((tall ? 5.4 : 4.4) + (carRiding6() ? 1.3 : 0)) * roamZoom, fov = tall ? 68 : 58;
   const el = 0.36 + roamPitch, hgt = 1.4 + Math.sin(el) * dist, flat = Math.cos(el) * dist;
   // the camera swings around a smoothed point at your feet with a smoothed yaw: turning orbits cleanly instead of the
   // camera cutting across the circle, and walking doesn't jolt it
@@ -2798,6 +2799,7 @@ window.FELT_CASINO = { throwAt: throw6, throwNow: th6Throw, pieceSpot: (i, u) =>
   clawGo6: (win, cb, snd) => clawGo6(win, cb, snd), clawNudge6: (x, z) => clawNudge6(x, z), get claw6() { return { kind: CW6.pick ? CW6.pick.k : 0, busy: !!CW6.run }; },
   puDrop6: (n, bar, cb, snd) => puDrop6(n, bar, cb, snd),
   aucSet6: a => aucSet6(a),
+  setCar6: k => { myCar = k | 0; carRide6(me, myCar); }, carBuy6: i => carBuy6(i), get car6() { return { my: myCar, riding: carRiding6(), rides: CARS.rides.size, show: CARS.show.length }; },
   arc6: (k, cb, snd) => arcStart6(k, cb, snd), get arcs6() { return { hoops: HP6, moles: ML6, H: HPR, hole: MLH, hit: moleHit6 }; },
   statues6: (d, fresh) => statShow6(d, fresh),
   cardBuy6: (k, name) => { CARD6.buy = { k, name, t0: performance.now() }; needs = true; },

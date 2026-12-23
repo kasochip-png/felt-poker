@@ -2017,6 +2017,7 @@ function setPeers(list) {
       if (isFr && !rk) { if (!friendRingM) friendRingM = new THREE.MeshBasicMaterial({ color: 0x5fe6d6, toneMapped: false, transparent: true, opacity: 0.9 }); ring.material = friendRingM; ring.scale.setScalar(1.25); }   // friends: a bigger teal halo you can spot across the floor
       e = { av, tag, ring, lk, name: p.name, title: p.title || null, rk, mod: !!p.mod, card: p.card | 0, tro: p.tro || null, troG: troOver6(av, p.tro), fr: isFr }; peers.set(p.id, e);
     }
+    const pcar = p.sit ? 0 : p.car | 0; if (((e.av.userData.car6 || {}).k | 0) !== pcar) carRide6(e.av, pcar);
     e.tx = p.x; e.ty = p.y || 0; e.tz = p.z; e.tyaw = p.yaw || 0; e.sit = p.sit;
     // timestamped poses: keep a short history and play it back a little behind real time (see stepPeers)
     if (p.t && p.n) {
@@ -2094,9 +2095,9 @@ function placeMe() {
   me = avatar(myLook, { seed: myName }); me.scale.setScalar(1.25); me.position.copy(mePos); me.rotation.y = 0; add(me); seated = false;
   // you move every frame, so you get a soft blob shadow instead of redrawing the whole shadow map while you walk
   me.traverse(o => { o.castShadow = false; }); if (meBlob) scene.remove(meBlob); meBlob = decal(M.contact, mePos.x, mePos.z, 1.7, 1.7);
-  meTag = nameTag(scene, myName, mePos.x, 2.5, mePos.z, '#e9bd55'); if (myMod) addModBadge(meTag); addCardBadge6(meTag, myCard); meTro = troOver6(me, myTro);
+  meTag = nameTag(scene, myName, mePos.x, 2.5, mePos.z, '#e9bd55'); if (myMod) addModBadge(meTag); addCardBadge6(meTag, myCard); meTro = troOver6(me, myTro); carRide6(me, myCar);
 }
-let myMod = false, myCard = 0, myTro = null, meTro = null;
+let myCar = 0, myMod = false, myCard = 0, myTro = null, meTro = null;
 function setMe(look, name, mod, card, tro) { myCard = card | 0; myTro = tro || null; myLook = look || null; myName = name || 'You'; myMod = !!mod; placeMe(); needs = true; }
 
 /* ---------------- build / camera ---------------- */
@@ -2339,7 +2340,7 @@ function roamStep(t, dt) {
   // Speed eases in (~0.1s) and out (~0.08s) instead of snapping, so starts, stops and direction changes feel smooth.
   MV.turn += (d.tx * 2.4 - MV.turn) * (1 - Math.exp(-dt / (Math.abs(d.tx) > 0.01 ? 90 : 60)));
   if (Math.abs(MV.turn) > 0.001) roamYaw -= MV.turn * sec;
-  { const cy = Math.cos(roamYaw), sy = Math.sin(roamYaw), tvx = (d.z * sy + d.x * cy) * 7.5, tvz = (d.z * cy - d.x * sy) * 7.5;
+  { const cy = Math.cos(roamYaw), sy = Math.sin(roamYaw), tvx = (d.z * sy + d.x * cy) * (carRiding6() ? 12.5 : 7.5), tvz = (d.z * cy - d.x * sy) * (carRiding6() ? 12.5 : 7.5);
     const k = 1 - Math.exp(-dt / (d.l > 0.01 ? 105 : 80)); MV.vx += (tvx - MV.vx) * k; MV.vz += (tvz - MV.vz) * k;
     if (d.l < 0.01 && MV.vx * MV.vx + MV.vz * MV.vz < 0.01) MV.vx = MV.vz = 0; }
   const spd = Math.hypot(MV.vx, MV.vz);
@@ -2365,7 +2366,7 @@ function roamStep(t, dt) {
   // follow camera: behind and above, turned by roamYaw
   // drag to orbit and tilt, scroll or pinch to zoom
   // close over-the-shoulder framing (Kason: the old 6.6m follow view was way too zoomed out); scroll still pulls back
-  const tall = innerWidth / Math.max(1, innerHeight) < 0.8, dist = (tall ? 5.4 : 4.4) * roamZoom, fov = tall ? 68 : 58;
+  const tall = innerWidth / Math.max(1, innerHeight) < 0.8, dist = ((tall ? 5.4 : 4.4) + (carRiding6() ? 1.3 : 0)) * roamZoom, fov = tall ? 68 : 58;
   const el = 0.36 + roamPitch, hgt = 1.4 + Math.sin(el) * dist, flat = Math.cos(el) * dist;
   // the camera swings around a smoothed point at your feet with a smoothed yaw: turning orbits cleanly instead of the
   // camera cutting across the circle, and walking doesn't jolt it
@@ -2846,6 +2847,7 @@ function poseOf(kind, t, ph, o, spd) {
     sit(); o[7] = -0.95; o[8] = -0.7; o[9] = -0.95; o[10] = -0.75; o[11] = o[12] = 0.1;
     const sip = win(t, ph, 8, 1.8);
     if (sip >= 0) { const k = Math.sin(sip * Math.PI); o[9] = -0.95 + 0.35 * k; o[10] = -0.75 - 1.45 * k; o[12] = 0.1 + 0.15 * k; }
+  } else if (kind === 'drive') { sit(); o[0] = 0.24; o[1] = -0.12; o[4] = o[6] = 0.5; o[7] = o[9] = -1.15; o[8] = o[10] = -0.35; o[11] = o[12] = -0.1;   // behind the wheel of a car (src/cars6.js)
   } else if (kind === 'sit') { sit(); o[7] = o[9] = -0.5; o[8] = o[10] = -0.9; o[11] = o[12] = 0.1; }
   else if (kind === 'deal') {   // dealers and bartenders: hands busy over the table
     o[1] = 0.06; o[7] = o[9] = -0.8; o[8] = o[10] = -0.7; o[11] = o[12] = 0.1;
@@ -2956,7 +2958,7 @@ function stepPeople(t, dt) {
     const sc = av.scale.x || 1;
     if (r.last) { const d = Math.hypot(p.x - r.last.x, p.z - r.last.z), v = d / Math.max(1, dt) * 1000; r.v = (r.v || 0) * 0.75 + Math.min(v, 30) * 0.25; gaitStep(r, d, sc); }
     r.last = r.last || new THREE.Vector3(); r.last.copy(p);
-    const canWalk = st !== 'cards' && st !== 'slot' && st !== 'bar' && st !== 'sit', walking = r.v > 0.3 && canWalk;
+    const canWalk = st !== 'cards' && st !== 'slot' && st !== 'bar' && st !== 'sit' && st !== 'drive', walking = r.v > 0.3 && canWalk;
     if (av.userData.waveUntil > t) st = 'wave';
     else if (av.userData.tell && st === 'cards') st = av.userData.tell === 'bluff' ? 'tellBluff' : 'tellStrong';
     else if (st === 'stand' && av.userData.hand) st = 'hold';
@@ -5515,7 +5517,7 @@ function bacCell(key, py0, py1, hw, cx) { cx = cx || 0; const cz = -0.9 + (py0 +
 // Sic Bo cloth: 1024 x 512 over a 3.3 x 1.5 m plane centred at z 0.1; the top of the canvas is the dealer's side.
 function sbCell(key, px, py, w, h) { const X = v => (v / 1024 - 0.5) * 3.3, Z = v => 0.1 + (v / 512 - 0.5) * 1.5; return { key, x0: X(px), x1: X(px + w), z0: Z(py), z1: Z(py + h), cx: X(px + w / 2), cz: Z(py + h / 2) }; }
 function cpDef(game) {
-  if (game === 'rain') return rainDef6(); if (game === 'card') return cardDef6(); if (game === 'statue') return statDef6(); if (game === 'auction') return aucDef6(); if (game === 'bingo') return bgDef6(); if (game === 'race') return raceDef6(); if (game === 'bank') return bankDef6(); if (game === 'stocks') return exDef6(); if (game === 'sports') return spDef6();
+  if (game === 'rain') return rainDef6(); if (game === 'card') return cardDef6(); if (game === 'statue') return statDef6(); if (game === 'cars') return carDef6(); if (game === 'auction') return aucDef6(); if (game === 'bingo') return bgDef6(); if (game === 'race') return raceDef6(); if (game === 'bank') return bankDef6(); if (game === 'stocks') return exDef6(); if (game === 'sports') return spDef6();
   if (game === 'hoops' || game === 'moles') return { cells: [], y: 1, cap: 1, dealer: [0, 1, 0], cam: DEF6[game], acts: () => game === 'hoops' ? { x: 0, z: 1.12, y: 1.3, w: 1.1 } : { x: 0, z: 0.88, y: 1.0, w: 1.2 }, home: { y: 1, at: () => ({ x: 0, z: 0 }) } };
   if (game === 'stacker' || game === 'toss') return { cells: [], y: 0.94, cap: 1, dealer: [0, 1, 0], cam: DEF6[game], acts: () => game === 'toss' ? { x: 1.45, z: 0.95, y: 0.96, w: 0.9 } : { x: 0, z: 1.35, y: 0.75, w: 1.3 }, home: { y: 1, at: () => ({ x: 0, z: 0 }) } };
   if (CP_SPOTS[game]) return {
@@ -5579,7 +5581,7 @@ let cpFocusOn = null, cpObj = null;
 function cpDress(show) { if (!cpObj) return; cpObj.traverse(q => { if (q.userData.propCards) q.visible = show; }); tableChips(cpObj, show); needs = true; }
 function cpFocus(game, on, ud) {   // ud: the exact machine that was clicked, when there are several of a kind
   if (!cam) return false;
-  if (!on) { if (typeof SIX3 !== 'undefined' && SIX3) SIX3.hold = false; if (cpFocusOn) { raceClose6(); bankClose6(); exClose6(); spClose6(); cardClose6(); statClose6(); arcStop6(); aucClose6(); bgClose6(); RAIN6.on = false; RAIN6.look = 0; RAIN6.up = false; cpCards3D(null); cpDress(true); cpFocusOn = null; cpObj = null; tbClose(); focusTags(false); focusView(null); goHome(); } return true; }
+  if (!on) { if (typeof SIX3 !== 'undefined' && SIX3) SIX3.hold = false; if (cpFocusOn) { raceClose6(); bankClose6(); exClose6(); spClose6(); cardClose6(); statClose6(); arcStop6(); carClose6(); aucClose6(); bgClose6(); RAIN6.on = false; RAIN6.look = 0; RAIN6.up = false; cpCards3D(null); cpDress(true); cpFocusOn = null; cpObj = null; tbClose(); focusTags(false); focusView(null); goHome(); } return true; }
   const o = (ud && picks.find(q => q.userData === ud && q.userData.P)) || cpTable(game), D = cpDef(game); if (!o || !D) return false;
   if (cpObj) cpDress(true); cpObj = o; cpDress(false); const p = cpWorld(o, ...D.cam[0]), l = cpWorld(o, ...D.cam[1]);
   cpFocusOn = game; focusTags(true); if (roam) endRoam(); treeFocus(false); camHeld = true;
@@ -5590,7 +5592,7 @@ function cpFocus(game, on, ud) {   // ud: the exact machine that was clicked, wh
 function cpChips3D(game, cb) {
   const o = cpObj && cpObj.userData.game === game ? cpObj : cpTable(game), D = cpDef(game); if (!o || !D) return false;
   if (!tbOpen(game, cb, { obj: o, y: D.y, cap: D.cap, dealer: new THREE.Vector3(...D.dealer), cells: D.cells, home: D.home, acts: D.acts, screen: D.screen })) return false;
-  RAIN6.on = game === 'rain'; if (game === 'bingo') bgOpen6(o.userData.P, TB.g); if (game === 'auction') aucOpen6(o.userData.P, TB.g); if (game === 'card') cardOpen6(o.userData.P, TB.g); if (game === 'statue') statOpen6(o.userData.P, TB.g); if (game === 'race') raceOpen6(o.userData.P, TB.g); if (game === 'bank') bankOpen6(o.userData.P, TB.g); if (game === 'stocks') exOpen6(o.userData.P, TB.g); if (game === 'sports') spOpen6(o.userData.P, TB.g);
+  RAIN6.on = game === 'rain'; if (game === 'bingo') bgOpen6(o.userData.P, TB.g); if (game === 'auction') aucOpen6(o.userData.P, TB.g); if (game === 'card') cardOpen6(o.userData.P, TB.g); if (game === 'statue') statOpen6(o.userData.P, TB.g); if (game === 'cars') carOpen6(o.userData.P, TB.g); if (game === 'race') raceOpen6(o.userData.P, TB.g); if (game === 'bank') bankOpen6(o.userData.P, TB.g); if (game === 'stocks') exOpen6(o.userData.P, TB.g); if (game === 'sports') spOpen6(o.userData.P, TB.g);
   if (D.tray) { const t = cpTray(game, D); t.position.setFromMatrixPosition(o.userData.P); t.quaternion.setFromRotationMatrix(o.userData.P); TB.g.add(t); }
   return true;
 }
@@ -6434,7 +6436,7 @@ const G6_AT = () => [
   { game: 'plinko', x: -30, z: 125.4, ry: Math.PI / 2 },
   { game: 'keno', ...ringAt6(270, 29.4, 2) }, { game: 'stacker', ...ringAt6(210, 29.8, 2) }, { game: 'toss', ...ringAt6(330, 28.6, 2) },
   { game: 'hilo', ...ringAt6(120, 29.6, 2) }, { game: 'vpoker', ...ringAt6(60, 29.6, 2), n: 0 }, { game: 'vpoker', ...ringAt6(300, 30.2, 2), n: 1 }, { game: 'scratch', ...ringAt6(240, 30.4, 2) },
-  { game: 'race', x: 45.6, z: 14.6, ry: -Math.PI / 2 }, { game: 'rain', x: -16.5, z: 90 }, { game: 'bingo', x: 43.5, z: -35.1, ry: -Math.PI / 2 }, { game: 'claw', x: 16.5, z: 104, ry: Math.PI }, { game: 'pusher', x: -38, z: 74, ry: Math.PI / 2 }, { game: 'auction', x: 42, z: 73, ry: -Math.PI / 2 }, { game: 'card', x: 33, z: 119, ry: -Math.PI / 2 }, { game: 'hoops', x: -12.5, z: 105.5 }, { game: 'moles', x: -18.5, z: 105 }, { game: 'statue', x: 33, z: 146.5, ry: -Math.PI / 2 },
+  { game: 'race', x: 45.6, z: 14.6, ry: -Math.PI / 2 }, { game: 'rain', x: -16.5, z: 90 }, { game: 'bingo', x: 43.5, z: -35.1, ry: -Math.PI / 2 }, { game: 'claw', x: 16.5, z: 104, ry: Math.PI }, { game: 'pusher', x: -38, z: 74, ry: Math.PI / 2 }, { game: 'auction', x: 42, z: 73, ry: -Math.PI / 2 }, { game: 'card', x: 33, z: 119, ry: -Math.PI / 2 }, { game: 'hoops', x: -12.5, z: 105.5 }, { game: 'moles', x: -18.5, z: 105 }, { game: 'cars', x: -34, z: 147, ry: Math.PI / 2 }, { game: 'statue', x: 33, z: 146.5, ry: -Math.PI / 2 },
   { game: 'hilo', x: 28.2, z: 21 }, { game: 'vpoker', x: 34.4, z: 21, n: 2 } ];
 const P6 = (g, geo, mat, x, y, z, o) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (o) { if (o.rx) m.rotation.x = o.rx; if (o.ry) m.rotation.y = o.ry; if (o.rz) m.rotation.z = o.rz; if (o.dyn) m.userData.dyn = true; } g.add(m); return m; };
 const rbox6 = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 3, r || 0.04);
@@ -6621,7 +6623,7 @@ function lane6(L) {
   g.userData.seats = []; for (const z of [-3.7, -1.6, 0.4]) { const w = new THREE.Vector3(0, 0, z).applyMatrix4(g.userData.P); solids.push({ x: w.x, z: w.z, r: 2.0, lvl: L.lvl }); } return g;
 }
 
-const PIECE6 = { plinko: plinko6, keno: keno6, hilo: cardTable6, vpoker: cardTable6, scratch: scratch6, race: raceDesk6, rain: cannon6, card: cardCase6, statue: statues6, hoops: hoops6, moles: moles6, auction: auction6, pusher: pusher6, claw: claw6, bingo: bingo6, stacker: tower6, toss: lane6 };
+const PIECE6 = { plinko: plinko6, keno: keno6, hilo: cardTable6, vpoker: cardTable6, scratch: scratch6, race: raceDesk6, rain: cannon6, card: cardCase6, statue: statues6, cars: showroom6, hoops: hoops6, moles: moles6, auction: auction6, pusher: pusher6, claw: claw6, bingo: bingo6, stacker: tower6, toss: lane6 };
 // how each piece is played: the camera, and where the chips go
 const tray6 = (cam6, D) => ({ ...D, y: 1.302, screen: null, cam: cam6 });
 const DEF6 = { hoops: [[0, 2.75, 4.3], [0, 2.3, -1.2]], moles: [[0, 3.3, 3.1], [0, 1.6, -0.35]], claw: [[0, 3.55, 3.75], [0, 1.95, -0.7]], pusher: [[0, 3.6, 3.35], [0, 1.5, -0.42]], pulltab: [[0, 2.95, 3.35], [0, 1.72, 0.3]], plinko: [[0, 3.6, 6.5], [0, 3.35, -2]], keno: [[0, 3.95, 3.7], [0, 2.0, -0.5]], scratch: [[0, 3.05, 2.55], [0, 1.42, 0.1]], stacker: [[0, 3.1, 5.2], [0, 2.1, -0.9]], toss: [[0, 4.0, 3.9], [0, 0.8, -1.3]] };
@@ -7297,6 +7299,70 @@ function statSync6() {
   const N = window.NG_STAT && window.NG_STAT(), T = STAT6.tray; if (!N || !T) return; const sig = JSON.stringify(N); if (sig === STAT6.sig) return; STAT6.sig = sig;
   const c = T.c.getContext('2d'), W = T.c.width, H = T.c.height, u = 420; c.fillStyle = '#10382b'; c.fillRect(0, 0, W, H); c.strokeStyle = '#e9bd55'; c.lineWidth = 5; c.strokeRect(6, 6, W - 12, H - 12); c.textAlign = 'center'; c.textBaseline = 'middle';
   for (let k = 0; k < 3; k++) { const x = W / 2 + (k - 1) * u, q = N.spots[k] || {}, sel = N.sel === k; c.fillStyle = sel ? 'rgba(255,215,110,.22)' : 'rgba(0,0,0,.3)'; c.fillRect(x - 184, 50, 368, 220); c.lineWidth = sel ? 8 : 4; c.strokeStyle = '#e9bd55'; c.strokeRect(x - 184, 50, 368, 220); c.fillStyle = '#ffe7b0'; c.font = '700 34px Cinzel, Georgia'; c.fillText(['LEFT', 'CENTER', 'RIGHT'][k], x, 80); c.fillStyle = q.mine ? '#5ff0a6' : '#fff'; c.font = '900 38px Inter, Arial'; c.fillText(q.mine ? 'YOURS' : q.price ? q.price.toLocaleString('en-US') : '', x, 126, 350); }
+  T.tex.needsUpdate = true; needs = true;
+}
+/* ---------------- The Showroom (Dec 23): supercars you drive around the casino ----------------
+   Three open-top cars on turntables by the doors. Drop chips on a car's plate until its price is covered and press BUY; then you drive it on
+   the floor, faster than walking, and everyone sees you in it. Anyone can take a free one-minute test drive. For show only: a car never
+   changes the odds. X gets you in and out. Server: comp.car. */
+const CARS6 = [['comet', 'COMET', 750000], ['midnight', 'MIDNIGHT', 7500000], ['aurora', 'AURORA', 75000000]];
+const CARS = { on: false, tray: null, sig: '', show: [], rides: new Set(), buy: null, pos: null };
+const carM6 = k => (carM6[k] || (carM6[k] = { T: 1,
+  body: k === 0 ? new THREE.MeshPhysicalMaterial({ color: 0xd8101f, roughness: 0.22, metalness: 0.25, clearcoat: 1, clearcoatRoughness: 0.04 }) : k === 1 ? new THREE.MeshPhysicalMaterial({ color: 0x0b0c12, roughness: 0.18, metalness: 0.6, clearcoat: 1, clearcoatRoughness: 0.03 }) : new THREE.MeshPhysicalMaterial({ color: 0x8f7bff, roughness: 0.12, metalness: 0.75, clearcoat: 1, iridescence: 1, iridescenceIOR: 1.9, emissive: 0x2a1470, emissiveIntensity: 0.6 }),
+  trim: k === 0 ? new THREE.MeshStandardMaterial({ color: 0xf4f6fa, roughness: 0.3 }) : k === 1 ? mats6().gold : new THREE.MeshBasicMaterial({ color: 0x7dfcff, toneMapped: false }),
+  tyre: new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.85 }), dark: new THREE.MeshStandardMaterial({ color: 0x17181d, roughness: 0.5 }), seat: new THREE.MeshStandardMaterial({ color: [0x2a1a14, 0x6b1420, 0xf0ecff][k], roughness: 0.6 }),
+  rim: new THREE.MeshStandardMaterial({ color: [0xdfe4ea, 0xe2b752, 0xcfeaff][k], metalness: 1, roughness: 0.2 }), head: new THREE.MeshBasicMaterial({ color: 0xf4fbff, toneMapped: false }), tail: new THREE.MeshBasicMaterial({ color: 0xff2438, toneMapped: false }),
+  glow: new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, c => { const g = c.createRadialGradient(64, 64, 8, 64, 64, 62); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 128, 128); }), color: [0xff3344, 0xffb43a, 0x8a5bff][k], transparent: true, opacity: 0.75, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }) }));
+// an open two-seater about 2.7 m long, nose toward +z, wheels on y = 0
+function car6(k) {
+  const g = new THREE.Group(), m = carM6(k), ad = (geo, mat, x, y, z, o) => P6(g, geo, mat, x, y, z, o), W = 1.12;
+  const S = new THREE.Shape(); S.moveTo(-1.3, 0.2); S.lineTo(1.28, 0.16); S.quadraticCurveTo(1.44, 0.24, 1.34, 0.34); S.quadraticCurveTo(0.95, 0.56, 0.42, 0.62); S.lineTo(0.36, 0.34); S.lineTo(-0.56, 0.34); S.lineTo(-0.62, 0.7); S.quadraticCurveTo(-1.0, 0.76, -1.34, 0.66); S.quadraticCurveTo(-1.42, 0.4, -1.3, 0.2);
+  const bg = new THREE.ExtrudeGeometry(S, { depth: W, bevelEnabled: true, bevelSize: 0.05, bevelThickness: 0.07, bevelSegments: 4, curveSegments: 14 }); bg.translate(0, 0, -W / 2); bg.rotateY(-Math.PI / 2); g.add(new THREE.Mesh(bg, m.body));
+  for (const s of [-1, 1]) {
+    const D = new THREE.Shape(); D.moveTo(-0.62, 0.18); D.lineTo(0.5, 0.18); D.lineTo(0.5, 0.6); D.quadraticCurveTo(0, 0.5, -0.62, 0.68); const dg = new THREE.ExtrudeGeometry(D, { depth: 0.08, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.03, bevelSegments: 3 }); dg.rotateY(-Math.PI / 2); const d = new THREE.Mesh(dg, m.body); d.position.x = s * 0.58 + 0.04; g.add(d);
+    ad(rbox6(0.05, 0.05, 1.5, 0.02), m.trim, s * 0.665, 0.2, 0); const a = ad(rbox6(0.12, 0.09, 0.3, 0.03), m.body, s * 0.72, 0.66, 0.3); a.rotation.y = s * 0.2;   // sill and mirror
+    for (const z of [0.86, -0.86]) { const f = ad(new THREE.TorusGeometry(0.31, 0.055, 10, 28, Math.PI), m.body, s * 0.58, 0.29, z, { ry: Math.PI / 2 }); f.scale.set(1, 1, 2.2); }
+    ad(rbox6(0.3, 0.05, 0.06, 0.02), m.head, s * 0.4, 0.42, 1.24, { rx: -0.5 }); ad(rbox6(0.42, 0.05, 0.04, 0.015), m.tail, s * 0.32, 0.56, -1.41); ad(new THREE.CylinderGeometry(0.05, 0.05, 0.12, 14), m.rim, s * 0.24, 0.28, -1.4, { rx: Math.PI / 2 });
+    ad(rbox6(0.05, 0.2, 0.18, 0.02), m.dark, s * 0.42, 0.79, -1.2);
+  }
+  ad(rbox6(1.36, 0.045, 0.26, 0.02), k === 1 ? m.trim : m.body, 0, 0.9, -1.24, { rx: 0.12 });   // wing
+  if (!k) for (const s of [-1, 1]) { ad(rbox6(0.12, 0.012, 0.86, 0.005), m.trim, s * 0.13, 0.525, 0.87, { rx: 0.35 }); } else ad(rbox6(0.06, 0.014, 0.86, 0.005), m.trim, 0, 0.525, 0.87, { rx: 0.35 });
+  const ws = ad(new THREE.PlaneGeometry(1.1, 0.34), new THREE.MeshPhysicalMaterial({ color: 0xbfe6ff, transparent: true, opacity: 0.28, roughness: 0.05, side: THREE.DoubleSide, depthWrite: false }), 0, 0.75, 0.36, { rx: -0.6 }); ws.renderOrder = 3; ad(rbox6(1.14, 0.03, 0.03, 0.01), m.trim, 0, 0.895, 0.265);
+  ad(rbox6(0.9, 0.5, 0.14, 0.06), m.seat, 0, 0.62, -0.5, { rx: -0.15 }); const sw = ad(new THREE.TorusGeometry(0.15, 0.022, 10, 26), m.dark, 0, 0.68, 0.24, { rx: -0.5 }); sw.name = 'sw';
+  const wh = []; for (const s of [-1, 1]) for (const z of [0.86, -0.86]) { const w = new THREE.Group(); w.position.set(s * 0.6, 0.27, z); const t = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.27, 0.22, 28), m.tyre); t.rotation.z = Math.PI / 2; w.add(t); const r = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 0.235, 24), m.dark); r.rotation.z = Math.PI / 2; w.add(r); for (let i = 0; i < 5; i++) { const sp = new THREE.Mesh(rbox6(0.245, 0.33, 0.045, 0.01), m.rim); sp.rotation.x = i * Math.PI / 5; w.add(sp); } w.userData.dyn = true; g.add(w); wh.push(w); }
+  const gl = ad(new THREE.PlaneGeometry(2.3, 3.7), m.glow, 0, 0.03, 0, { rx: -Math.PI / 2 }); gl.renderOrder = 2; g.userData.wheels = wh; g.userData.glow = gl; return g;
+}
+// put a player's character behind the wheel (k: 1 to 3, or 0 to get out)
+function carRide6(av, k) {
+  if (!av) return; const o = av.userData.car6; if (o) { av.remove(o.g); CARS.rides.delete(av); av.userData.car6 = null; if (av.userData.rig) rigSet(av, 'stand'); } if (!(k >= 1 && k <= 3)) return;
+  const g = car6(k - 1); g.scale.setScalar(0.86); g.traverse(m => { m.castShadow = false; }); g.userData.dyn = true; av.add(g); av.userData.car6 = { g, k, x: av.position.x, z: av.position.z, sp: 0 }; if (av.userData.rig) rigSet(av, 'drive'); CARS.rides.add(av); needs = true;
+}
+function carParked6() { return !!(seated || bd || pkStand || (PK5.run && PK5.run.done == null)); }   // no cars at a table or on the Sky Run (that has to be run on foot)
+function carRiding6() { return !!(me && me.userData.car6 && !carParked6()); }
+function carsStep6(dt) {
+  for (const av of CARS.rides) { if (!av.parent) { CARS.rides.delete(av); continue; } const c = av.userData.car6, mine = av === me, out = mine && carParked6(); if (out !== !!c.out) { c.out = out; c.g.visible = !out; if (av.userData.rig && av.userData.rig.state === (out ? 'drive' : 'stand')) rigSet(av, out ? 'stand' : 'drive'); }
+    const p = av.position, dx = p.x - c.x, dz = p.z - c.z, f = dx * Math.sin(av.rotation.y) + dz * Math.cos(av.rotation.y); c.x = p.x; c.z = p.z; if (Math.abs(f) < 3) { for (const w of c.g.userData.wheels) w.rotation.x += f / (0.27 * 0.86 * (av.scale.x || 1)); if (Math.abs(f) > 0.001) needs = true; } }
+}
+function showroom6(L) {
+  const g = ngGroup(L), { gold, light, ivory } = mats6(), dark = nero6(), S = CARS;
+  P6(g, rbox6(9.8, 0.16, 5.0, 0.06), dark, 0, 0.08, -1.4); P6(g, new THREE.BoxGeometry(9.84, 0.03, 5.04), gold, 0, 0.05, -1.4);
+  // a wall of light bars behind, a slim canopy, and the name
+  P6(g, rbox6(9.4, 4.2, 0.14, 0.04), new THREE.MeshStandardMaterial({ color: 0x10131c, roughness: 0.5, metalness: 0.3 }), 0, 2.25, -3.75); for (let i = 0; i < 12; i++) P6(g, new THREE.BoxGeometry(0.05, 3.7, 0.04), light, (i - 5.5) * 0.79, 2.2, -3.66); P6(g, rbox6(9.8, 0.2, 2.4, 0.06), ivory, 0, 4.45, -2.7); P6(g, new THREE.BoxGeometry(9.82, 0.04, 2.44), gold, 0, 4.36, -2.7); title6(g, 'THE SHOWROOM', 5, 0, 5.15, -1.7);
+  for (const s of [-1, 1]) { P6(g, new THREE.CylinderGeometry(0.09, 0.09, 4.3, 18), gold, s * 4.75, 2.2, -1.65); }
+  S.show = [0, 1, 2].map(i => { const x = (i - 1) * 3.08, z = -1.95; P6(g, new THREE.CylinderGeometry(1.46, 1.52, 0.62, 56), ivory, x, 0.46, z); P6(g, new THREE.TorusGeometry(1.47, 0.025, 8, 64), light, x, 0.76, z, { rx: Math.PI / 2 }); P6(g, new THREE.CylinderGeometry(1.41, 1.41, 0.02, 56), dark, x, 0.78, z);
+    const c = car6(i), t = new THREE.Group(); t.position.set(x, 0.79, z); t.userData.dyn = true; t.add(c); g.add(t); for (const d of [-0.5, 0.5]) P6(g, new THREE.CylinderGeometry(0.14, 0.2, 0.12, 18), light, x + d, 4.3, z - 0.3); return { t, c, i, a: i * 2.1 }; });
+  Object.assign(S, { g, pos: null }); g.userData.seats = []; for (const i of [-1, 0, 1]) { const w = new THREE.Vector3(i * 3.08, 0, -1.95).applyMatrix4(g.userData.P); solids.push({ x: w.x, z: w.z, r: 1.65, lvl: 0 }); }
+  let last = 0; anim.push(t => { const now = performance.now(), dt = Math.min(0.1, (now - last) / 1000); last = now; carsStep6(dt); if (cam.position.distanceTo(S.pos || (S.pos = g.getWorldPosition(new THREE.Vector3()))) > 45) return; for (const q of S.show) { const b = S.buy && S.buy.k === q.i ? (now - S.buy.t0) / 1000 : 9; q.a += dt * (b < 2.5 ? 6 * (1 - b / 2.5) + 0.35 : 0.35); q.t.rotation.y = q.a; } needs = true; if (S.on) carSync6(); });
+  return g;
+}
+function carDef6() { return { cells: [0, 1, 2].map(k => { const cx = (k - 1) * 1.0; return { key: CARS6[k][0], x0: cx - 0.44, x1: cx + 0.44, z0: 0.42, z1: 0.94, cx, cz: 0.81 }; }), y: 1.302, cap: 5, dealer: [0, 1.36, -0.5], cam: [[0, 4.6, 7.0], [0, 1.65, -1.2]], acts: cpLedge(1.36, 1.3), home: { y: 1.302, at: (i, n) => ({ x: (i - (n - 1) / 2) * 0.3, z: 1.17 }) } }; }
+function carOpen6(P, tb) { CARS.tray = desk6(P, tb, 3.2); CARS.on = true; CARS.sig = ''; }
+function carClose6() { CARS.on = false; CARS.tray = null; }
+function carBuy6(i) { CARS.buy = { k: i, t0: performance.now() }; const q = CARS.show[i]; if (q) { const p = new THREE.Vector3(); q.t.getWorldPosition(p); p.y += 1; burst(p, 90, ['#ffd257', '#fff3c4', '#ff4a5a', '#7dfcff'], 5, 2200, 3, 0.07); } needs = true; }
+function carSync6() {
+  const N = window.NG_CARS && window.NG_CARS(), T = CARS.tray; if (!N || !T) return; const sig = JSON.stringify(N); if (sig === CARS.sig) return; CARS.sig = sig;
+  const c = T.c.getContext('2d'), W = T.c.width, H = T.c.height, u = 420; c.fillStyle = '#141a2e'; c.fillRect(0, 0, W, H); c.strokeStyle = '#e9bd55'; c.lineWidth = 5; c.strokeRect(6, 6, W - 12, H - 12); c.textAlign = 'center'; c.textBaseline = 'middle';
+  for (let k = 0; k < 3; k++) { const x = W / 2 + (k - 1) * u, own = N.own[k], sel = N.sel === k; c.fillStyle = sel ? 'rgba(255,215,110,.22)' : 'rgba(0,0,0,.3)'; c.fillRect(x - 184, 50, 368, 220); c.lineWidth = sel ? 8 : 4; c.strokeStyle = ['#ff4a5a', '#e9bd55', '#8f7bff'][k]; c.strokeRect(x - 184, 50, 368, 220); c.fillStyle = '#ffe7b0'; c.font = '700 36px Cinzel, Georgia'; c.fillText(CARS6[k][1], x, 80); c.fillStyle = own ? '#5ff0a6' : '#fff'; c.font = '900 38px Inter, Arial'; c.fillText(own ? 'YOURS' : CARS6[k][2].toLocaleString('en-US'), x, 126, 350); }
   T.tex.needsUpdate = true; needs = true;
 }
 /* ---------------- Arcade classics, full size (Dec 23) ----------------
@@ -8367,7 +8433,7 @@ const NG5 = [
 ];
 const NG5_SIGNS = [['HORSE RACES  ·  TURF CLUB  \u25B6', 12, 24.2, '#3ddc84', 1, 'old']];   // [text, x, z, color, one-sided]
 STAND.ng = [0, 2.1];
-const NG_TITLE = { baccarat: 'BACCARAT', sicbo: 'SIC BO', plinko: 'PLINKO', crash: 'BLAST OFF', hilo: 'HI-LO', keno: 'KENO', scratch: 'SCRATCH-OFFS', vpoker: 'DRAW POKER', six: 'MONEY WHEEL', vslot: 'VIDEO SLOTS', rain: 'MAKE IT RAIN', statue: 'HALL OF GOLD', hoops: 'HOOPS', moles: 'MOLE MANIA', card: 'THE CARD ROOM', auction: 'AUCTION HOUSE', pusher: 'COIN FALLS', claw: 'THE CLAW', bingo: 'BINGO HALL', race: 'HORSE RACING', stacker: 'CHIP TOWER', toss: 'CHIP SHUFFLE' };
+const NG_TITLE = { baccarat: 'BACCARAT', sicbo: 'SIC BO', plinko: 'PLINKO', crash: 'BLAST OFF', hilo: 'HI-LO', keno: 'KENO', scratch: 'SCRATCH-OFFS', vpoker: 'DRAW POKER', six: 'MONEY WHEEL', vslot: 'VIDEO SLOTS', rain: 'MAKE IT RAIN', statue: 'HALL OF GOLD', cars: 'THE SHOWROOM', hoops: 'HOOPS', moles: 'MOLE MANIA', card: 'THE CARD ROOM', auction: 'AUCTION HOUSE', pusher: 'COIN FALLS', claw: 'THE CLAW', bingo: 'BINGO HALL', race: 'HORSE RACING', stacker: 'CHIP TOWER', toss: 'CHIP SHUFFLE' };
 const NG_COL = { plinko: '#ff6b9d', crash: '#ffb02e', hilo: '#3ddc84', keno: '#5fb0ff', scratch: '#c38cff', vpoker: '#ffe46b', stacker: '#5fe6d6', toss: '#ff9f3d' };
 function ngGroup(L) {
   const g = tableGroup(L.x, L.z, { kind: 'ng', game: L.game, label: NG_TITLE[L.game], y: L.y || 0, lvl: L.lvl || 0 });
@@ -11532,6 +11598,7 @@ window.FELT_CASINO = { throwAt: throw6, throwNow: th6Throw, pieceSpot: (i, u) =>
   clawGo6: (win, cb, snd) => clawGo6(win, cb, snd), clawNudge6: (x, z) => clawNudge6(x, z), get claw6() { return { kind: CW6.pick ? CW6.pick.k : 0, busy: !!CW6.run }; },
   puDrop6: (n, bar, cb, snd) => puDrop6(n, bar, cb, snd),
   aucSet6: a => aucSet6(a),
+  setCar6: k => { myCar = k | 0; carRide6(me, myCar); }, carBuy6: i => carBuy6(i), get car6() { return { my: myCar, riding: carRiding6(), rides: CARS.rides.size, show: CARS.show.length }; },
   arc6: (k, cb, snd) => arcStart6(k, cb, snd), get arcs6() { return { hoops: HP6, moles: ML6, H: HPR, hole: MLH, hit: moleHit6 }; },
   statues6: (d, fresh) => statShow6(d, fresh),
   cardBuy6: (k, name) => { CARD6.buy = { k, name, t0: performance.now() }; needs = true; },

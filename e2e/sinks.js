@@ -41,5 +41,11 @@ async function back(a) { a.s = await conn(); await a.s.call('hello', { id: a.uid
   for (const bad of [{ i: 9, most: 1e9 }, { i: -1, most: 1e9 }, { i: 'length', most: 1e9 }, { i: 0, most: 'x' }, { i: 0, most: 100000 }]) ok((await oth.s.call('comp.statue', bad)).error, 'statue: refused ' + JSON.stringify(bad));
   const o1 = await bankOf(oth), w1 = await bankOf(own); ok(!(await oth.s.call('comp.statue', { i: 0, most: 125000 })).error && await bankOf(oth) === o1 - 125000 && await bankOf(own) === w1, 'statue: taking it over costs 125,000'); ok(toldA && toldA.over === own.name, 'statue: everyone hears about it');
   await sleep(500); srv.kill('SIGTERM'); await new Promise(r => srv.on('exit', r)); await start(); await back(a); ok(((await a.s.call('comp.statue', {})).spots[0].who || {}).name === oth.name, 'statue: still standing after a restart');
+  // the Showroom
+  await a.s.call('test.grant', { chips: 1600000 }); const c0 = await bankOf(a); ok((await a.s.call('comp.car', { drive: 1 })).error, 'cars: cannot drive a car you do not own');
+  for (const bad of [{ buy: 9 }, { buy: -1 }, { buy: 'length' }, { buy: 3 }, {}]) ok((await a.s.call('comp.car', bad)).error, 'cars: refused ' + JSON.stringify(bad));
+  const tw = await Promise.all([a.s.call('comp.car', { buy: 1 }), a.s.call('comp.car', { buy: 1 })]); ok(tw.filter(x => !x.error).length === 1 && await bankOf(a) === c0 - 750000, 'cars: double tap buys one, 750,000 spent');
+  ok((await a.s.call('comp.car', { test: 3 })).test === 3 && await bankOf(a) === c0 - 750000, 'cars: a test drive is free'); ok((await a.s.call('comp.car', { drive: 0 })).car === 0 && (await a.s.call('comp.car', { drive: 1 })).car === 1, 'cars: in and out'); ok((await a.s.call('comp.car', { drive: 3 })).error, 'cars: the test drive did not hand over the car');
+  await sleep(500); srv.kill('SIGTERM'); await new Promise(r => srv.on('exit', r)); await start(); await back(a); const cm = await a.s.call('comp.me', {}); ok(JSON.stringify((cm.cars || (cm.me || {}).cars)) === '[1]' && await bankOf(a) === c0 - 750000, 'cars: yours after a restart');
   srv.kill('SIGTERM'); console.log(fails ? fails + ' FAILED' : 'all good'); setTimeout(() => process.exit(fails ? 1 : 0), 500);
 })();
