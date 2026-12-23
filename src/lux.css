@@ -387,3 +387,8 @@ html.in3d .cine .cv{background:radial-gradient(ellipse at 50% 18%,rgba(0,0,0,.55
 html.in3d #stage .banner.pkwin{display:none}
 .resbox .rshand{font:600 10.5px/1 Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--lx-mute,#8a8478);margin-bottom:6px}
 .resbox h3{margin-top:0}
+
+/* the glass lift's level buttons */
+.czlift{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);display:none;flex-direction:column;gap:6px;z-index:60;background:#120d0ae6;border:1px solid #c9a35a;border-radius:14px;padding:12px;min-width:240px}
+.czlift.on{display:flex}.czlift button{display:flex;align-items:center;gap:12px;font:700 15px Inter,system-ui,sans-serif;color:#f6ead0;background:#2a1f16;border:1px solid #5c4626;border-radius:10px;padding:10px 14px;cursor:pointer}
+.czlift button b{width:28px;height:28px;border-radius:50%;background:#e9bd55;color:#241703;display:grid;place-items:center}.czlift button:hover:not(:disabled){background:#47331e}.czlift button:disabled{opacity:.45;cursor:default}.czlift .x{justify-content:center;background:none}

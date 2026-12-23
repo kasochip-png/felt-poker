@@ -280,6 +280,7 @@ function czWhat(ud){
   if(ud.kind==='shop') return 'Boutique · characters, hats and props';
   if(ud.kind==='classic' && ud.portal) return 'Portal to Rarefy · the rare-answer trivia game';
   if(ud.kind==='classic') return 'Classic FELT · casual tables and room codes';
+  if(ud.kind==='lift6') return 'Glass lift \u00b7 pick a level';
   if(ud.kind==='private') return 'Private room · play with friends';
   if(ud.kind==='door') return 'Join this private room';
   if(ud.kind==='axe') return 'Axe throwing · free, earns Pass XP';
@@ -372,7 +373,7 @@ function czEarnHTML(){
   return h + '<div class="lx-list">'+rows+'</div><div class="cbtns"><button class="btn ghost" data-cz="back">Back to the floor</button></div>';
 }
 // quick travel: a short list of places; picking one puts you right there
-var CZ_GO = [['blastoff','Blast Off'],['leaders','Leaderboard podium'],['cards','Card Pit'],['speedway','Go-kart Speedway'],['skyrun','Sky Run terrace'],['sports','Sportsbook'],['stocks','Stock market'],['bank','Chip Bank'],['race','Horse racing'],['chess','Chess Lounge'],['beg','Give Me Money board'],['holdem',"Hold'em"],['blackjack','Blackjack'],['inbetween','In-Between'],['highlimit','High Limit'],['slots','Slots'],['roulette','Roulette'],['craps','Craps'],['wheel','Grand Wheel'],['bar','The bar'],['chill','Chill Rooms'],['arcade','Arcade games'],['darts','Darts'],['axe','Axe throwing'],['archery','Archery'],['shop','Shop'],['lounge','Lounge'],['tree','Holiday tree'],['track','Race track window']];
+var CZ_GO = [['level1','Level 1 \u00b7 Casino floor'],['level2','Level 2 \u00b7 Table games'],['level3','Level 3 \u00b7 Game gallery'],['level4','Level 4 \u00b7 Sky Lounge'],['blastoff','Blast Off'],['leaders','Leaderboard podium'],['cards','Card Pit'],['speedway','Go-kart Speedway'],['skyrun','Sky Run terrace'],['sports','Sportsbook'],['stocks','Stock market'],['bank','Chip Bank'],['race','Horse racing'],['chess','Chess Lounge'],['beg','Give Me Money board'],['holdem',"Hold'em"],['blackjack','Blackjack'],['inbetween','In-Between'],['highlimit','High Limit'],['slots','Slots'],['roulette','Roulette'],['craps','Craps'],['wheel','Grand Wheel'],['bar','The bar'],['chill','Chill Rooms'],['arcade','Arcade games'],['darts','Darts'],['axe','Axe throwing'],['archery','Archery'],['shop','Shop'],['lounge','Lounge'],['tree','Holiday tree'],['track','Race track window']];
 function czGoMenu(open){
   var m = $('czGoMenu'); if(!m) return; var on = open==null ? !m.classList.contains('on') : open;
   if(on){ m.innerHTML = '<b>Map</b><canvas id="czMapCv" width="520" height="760" title="Tap a room to go there"></canvas><div class="czmapkey"><i class="me"></i>You<i class="fr"></i>Friends<i class="pl"></i>Players</div><b>Go to</b>'+CZ_GO.map(function(g){ return '<button data-cz="goto" data-k="'+g[0]+'">'+esc(g[1])+'</button>'; }).join(''); czMapDraw(); clearInterval(CZ.mapT); CZ.mapT = setInterval(czMapDraw, 600);
@@ -404,6 +405,12 @@ function czMapDraw(){
   var fr = {}; ((CZ.friends && CZ.friends.friends) || []).forEach(function(f){ fr[f.name] = 1; }); (C.friends || []).forEach(function(n){ fr[n] = 1; });
   (C.peers||[]).forEach(function(p){ if(!p.vis) return; var f = fr[p.name]; g.fillStyle = f ? '#5fe6d6' : '#c9c2b0'; g.beginPath(); g.arc(X(p.x), Z(p.z), f ? 6 : 4, 0, 7); g.fill(); if(f){ g.fillStyle = '#5fe6d6'; g.font = '700 11px Inter, sans-serif'; g.fillText(p.name, X(p.x), Z(p.z)-11); } });
   var me = C.pos; if(me){ var t = Date.now()/300; g.fillStyle = '#ffd34a'; g.beginPath(); g.arc(X(me.x), Z(me.z), 6, 0, 7); g.fill(); g.strokeStyle = '#ffd34a'; g.globalAlpha = .5 + .5*Math.sin(t); g.beginPath(); g.arc(X(me.x), Z(me.z), 11, 0, 7); g.stroke(); g.globalAlpha = 1; }
+}
+// the glass lift: four buttons, then the ride (src/gallery6.js)
+function czLift(ud){
+  var C = window.FELT_CASINO, d = $('czLift'); if(C && C.goHome) C.goHome(); if(!d){ d = document.createElement('div'); d.id = 'czLift'; d.className = 'czlift'; document.body.appendChild(d);
+    d.addEventListener('click', function(e){ var b = e.target.closest('button'); d.classList.remove('on'); if(b && b.dataset.l) setTimeout(function(){ window.FELT_CASINO.ride6(+d.dataset.car, +b.dataset.l); }, 30); }); }
+  d.dataset.car = ud.car || 0; d.innerHTML = C.levelNames.map(function(n, i){ return '<button data-l="'+i+'"'+(i===(ud.lvl||0)?' disabled':'')+'><b>'+(i+1)+'</b>'+esc(n)+'</button>'; }).reverse().join('')+'<button class="x">Stay here</button>'; d.classList.add('on');
 }
 function czGoTo(k){
   var C = window.FELT_CASINO; czGoMenu(false); if(k==='speedway'){ ktOpen(); return; } if(!C || !C.goTo) return;
@@ -468,6 +475,7 @@ function czPick(ud){
   if(ud.kind==='door'){ joinRoom(ud.code); return; }
   if(ud.kind==='private'){ L.view='host'; L.createGame = L.createGame||'poker'; FORM.listed=false; renderLanding(); return; }
   if(ud.kind==='kart'){ CZ.sheet=null; czHint(); ktOpen(); return; }
+  if(ud.kind==='lift6'){ czLift(ud); return; }
   if(ud.kind==='hrlift'){ CZ.sheet=null; czHint(); if(C && C.goHome) C.goHome(); setTimeout(function(){ czGoTo('highlimit'); }, 60); return; }   // the High Roller lift: straight up to the High Limit salon   // the Speedway doors (src/kart-ui.js)
   if(ud.kind==='leaders'){ CZ.sheet=null; CP.modal='leaders'; CP.leaders=null; cRenderModal(); czHint(); cCall('comp.leaders').then(function(r){ CP.leaders=r.leaders||[]; cRenderModal(); czLeadScreen(CP.leaders); }).catch(function(){ CP.leaders=[]; cRenderModal(); }); return; }
   if(!CP.me){ CZ.sheet='auth'; CP.err=''; czRender(); return; }

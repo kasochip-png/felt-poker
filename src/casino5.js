@@ -847,6 +847,7 @@ function build5() {
   if (typeof ngFloor5 === 'function') ngFloor5();   // new games corners (src/games3d.js)
   if (typeof chessLounge5 === 'function') chessLounge5();
   levels6();   // three open balconies over the round hall, escalators (src/levels6.js)
+  gallery6();   // glass lifts and the Sky Lounge (src/gallery6.js)
   court6();   // the Water Court, statues and the floor of every area (src/court6.js)
   barLounge6();   // sofas beside the bar (src/rotunda6.js)
   if (typeof speedwayDoor5 === 'function') speedwayDoor5(); if (typeof speedwayModel5 === 'function' && FRONT_Z > 80) speedwayModel5();   // the doors out to the FELT Speedway go-kart track (src/kart3d.js)   // chess lounge + Give Me Money Please board (src/chess3d.js)
