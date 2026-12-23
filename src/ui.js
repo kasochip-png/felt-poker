@@ -89,7 +89,7 @@ var AUTO_LITE = !!(window.matchMedia && matchMedia("(pointer:coarse)").matches);
       var fps = frames*1000/(t - t0); frames = 0; t0 = t;
       if(document.visibilityState==='visible' && L && L.screen==='room'){
         slow = fps < 38 ? slow+1 : 0;
-        if(slow>=2 && !AUTO_LITE && PREF.smooth===undefined){ AUTO_LITE = true; applyLook(); try{ toast('Switched on smooth mode so the game runs faster on this device.'); }catch(e){} }
+        if(slow>=2 && !AUTO_LITE && PREF.smooth===undefined){ AUTO_LITE = true; applyLook(); try{ if(!window.FELT_DEMO) toast('Switched on smooth mode so the game runs faster on this device.'); }catch(e){} }
       }
     }
     requestAnimationFrame(f);

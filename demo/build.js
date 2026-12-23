@@ -41,6 +41,8 @@ for (const f of ['casino.js', 'ads.json', 'vendor', 'img', 'manifest.webmanifest
 // free hosts often serve a site from a folder (user.github.io/felt-poker/), so every file is asked for relative to the page
 const rel = t => t.replace(/(["'(=])\/(casino\.js|ads\.json|ads\/|vendor\/|img\/|manifest\.webmanifest|privacy\.html|demo-server\.js)/g, '$1./$2');
 fs.writeFileSync(path.join(OUT, 'casino.js'), rel(fs.readFileSync(path.join(OUT, 'casino.js'), 'utf8')));
+// what plays on the casino's big screens in the demo: open spots, and one made-up brand so a company can see how a real ad looks
+fs.writeFileSync(path.join(OUT, 'ads.json'), JSON.stringify({ ads: [{ id: 'open-ink', name: 'Your ad here', draw: 'spaceInk', secs: 11, house: 1 }, { id: 'sample-fizz', name: 'Glimmerfizz (sample brand)', draw: 'fizz', secs: 11, sample: 1 }, { id: 'open-sun', name: 'Your ad here', draw: 'spaceSun', secs: 11, house: 1 }, { id: 'open-mint', name: 'Your ad here', draw: 'spaceMint', secs: 11, house: 1 }] }, null, 1));
 js = house(js);
 fs.writeFileSync(path.join(OUT, 'manifest.webmanifest'), rel(fs.readFileSync(path.join(OUT, 'manifest.webmanifest'), 'utf8')).replace(/"\/"/g, '"./"').replace(/ "\/img/g, ' "./img'));
 const hash = crypto.createHash('md5').update(js).digest('hex').slice(0, 10);

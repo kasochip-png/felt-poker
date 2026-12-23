@@ -11,11 +11,12 @@ const ADTV5 = [
   // hung high either side of the way into the round hall, double-sided
   { x: -16.5, y: 17.8, z: 94, ry: 0.22, w: 10.4, ch: 0, hang: 1 }, { x: 16.5, y: 17.8, z: 94, ry: -0.22, w: 10.4, ch: 1, hang: 1 },
   // the video wall on the back of the bank, facing the casino floor
-  { x: 0, y: 5.0, z: -4.38, ry: Math.PI, w: 10.6, ch: 0, wall: 1 },
+  { x: 0, y: 5.0, z: -4.38, ry: Math.PI, w: 10.6, ch: 0, wall: 1, vy: 8.2 },
   // the promenade: two on the Exchange wall, two on the Sportsbook wall
   { x: -23.62, y: 5.0, z: 106.1, ry: Math.PI / 2, w: 7.4, ch: 1 }, { x: -23.62, y: 5.0, z: 87.1, ry: Math.PI / 2, w: 7.4, ch: 0 },
-  { x: 22.78, y: 5.2, z: 107.2, ry: -Math.PI / 2, w: 7.4, ch: 0 }, { x: 22.78, y: 5.2, z: 87, ry: -Math.PI / 2, w: 7.4, ch: 1 }
+  { x: 22.78, y: 5.2, z: 107.2, ry: -Math.PI / 2, w: 7.4, ch: 0 }, { x: 22.78, y: 5.2, z: 87, ry: -Math.PI / 2, w: 7.4, ch: 1, vd: 5.8 }
 ];
+const AD_PLACE = ['Over the main hall, left', 'Over the main hall, right', 'The video wall behind the Chip Bank', 'The Exchange wall, by the front doors', 'The Exchange wall, by the round hall', 'The Sportsbook wall, by the front doors', 'The Sportsbook wall, by the round hall'];
 const ADW = 1280, ADH = 720;
 let ADTV = null, adList5 = null;
 const AD_HOUSE = [{ id: 'sample-fizz', name: 'Glimmerfizz (sample)', draw: 'fizz', secs: 14 }, { id: 'house-felt', name: 'FELT', draw: 'felt', secs: 8, house: 1 }, { id: 'house-space', name: 'Your ad here', draw: 'space', secs: 8, house: 1 }];
@@ -73,6 +74,23 @@ const AD_DRAW = {
     const gg = g.createLinearGradient(0, 220, 0, 430); gg.addColorStop(0, '#fff3c8'); gg.addColorStop(0.5, '#eec15a'); gg.addColorStop(1, '#a86f1c'); g.fillStyle = gg; g.shadowColor = 'rgba(255,200,90,.6)'; g.shadowBlur = 40; adFont(g, '700', 250, 'Cinzel, Georgia, serif'); g.fillText('FELT', W / 2, 320); g.shadowBlur = 0;
     g.fillStyle = '#f5ecd6'; adFont(g, '600', 48, 'Georgia, serif'); g.fillText('The free casino. Bring your friends.', W / 2, 500); g.fillStyle = '#e9bd55'; adFont(g, '800', 28); g.fillText('FREE CHIPS   ·   NOTHING TO BUY   ·   JUST FOR FUN', W / 2, 580);
   },
+  // ---- open spots, for showing advertisers where they could be. Each is still, so it is painted once and costs nothing after that.
+  spaceInk(g) {
+    const W = ADW, H = ADH; g.fillStyle = '#101a3c'; g.fillRect(0, 0, W, H); g.strokeStyle = '#f4d58a'; g.lineWidth = 7;
+    for (const [x, y, a, b] of [[60, 60, 1, 1], [W - 60, 60, -1, 1], [60, H - 60, 1, -1], [W - 60, H - 60, -1, -1]]) { g.beginPath(); g.moveTo(x + 110 * a, y); g.lineTo(x, y); g.lineTo(x, y + 110 * b); g.stroke(); }
+    g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillStyle = '#fffaf0'; adFit(g, 'Your ad here', '700', 230, W - 200, '"Cormorant Garamond", Georgia, serif'); g.fillText('Your ad here', W / 2, 390);
+    g.fillStyle = '#f4d58a'; adFont(g, '600', 46); g.fillText('A picture or a video, on the big screens', W / 2, 500);
+  },
+  spaceSun(g) {
+    const W = ADW, H = ADH; g.fillStyle = '#ffc931'; g.fillRect(0, 0, W, H); g.fillStyle = '#ff5a36'; g.beginPath(); g.arc(1090, 610, 330, 0, 7); g.fill(); g.fillStyle = '#1b1712'; g.beginPath(); g.arc(1090, 610, 150, 0, 7); g.fill();
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = '#1b1712'; adFont(g, '900', 212); g.fillText('YOUR', 74, 262); g.fillText('AD HERE', 74, 458, 980); adFont(g, '700', 44); g.fillText('Players walk right past this wall.', 80, 590);
+  },
+  spaceMint(g) {
+    const W = ADW, H = ADH; g.fillStyle = '#0c6b58'; g.fillRect(0, 0, W, H); g.fillStyle = '#f6efdf'; g.fillRect(80, 80, 470, H - 160);
+    // an empty picture frame: hills and a sun, the way a missing picture is drawn
+    g.save(); g.beginPath(); g.rect(80, 80, 470, H - 160); g.clip(); g.fillStyle = '#ffc46b'; g.beginPath(); g.arc(420, 230, 62, 0, 7); g.fill(); g.fillStyle = '#e8745a'; g.beginPath(); g.moveTo(60, 660); g.lineTo(250, 350); g.lineTo(440, 660); g.fill(); g.fillStyle = '#1f9a7d'; g.beginPath(); g.moveTo(270, 660); g.lineTo(440, 440); g.lineTo(620, 660); g.fill(); g.restore();
+    g.textAlign = 'left'; g.textBaseline = 'alphabetic'; g.fillStyle = '#fff8e8'; adFont(g, '900', 132); g.fillText('Your', 620, 270); g.fillText('ad here', 620, 410); g.fillStyle = '#ffd98a'; adFont(g, '600', 42); g.fillText('Your picture, your colors,', 624, 510); g.fillText('part of the room.', 624, 566);
+  },
   space(g, t) {
     const W = ADW, H = ADH; g.fillStyle = '#0a0d16'; g.fillRect(0, 0, W, H);
     const u = (t * 0.00025) % 1; for (let i = 0; i < 9; i++) { const k = (i / 9 + u) % 1; g.strokeStyle = 'hsla(' + (200 + k * 130) + ',90%,65%,' + (0.5 * (1 - k)) + ')'; g.lineWidth = 5; const w = 260 + k * 1200, h = w * 9 / 16; g.strokeRect(W / 2 - w / 2, H / 2 - h / 2, w, h); }
@@ -88,7 +106,7 @@ function adPlay(c, now) {   // which spot a channel shows right now (clock based
 }
 function adDraw5(c, t) {
   const P = ADTV.force ? { ad: ADTV.force, at: 5 } : adPlay(c, t), ad = P.ad, g = c.g; if (!ad) return;
-  const moving = ad.draw || ad.video, fresh = c.cur !== ad.id; if (!moving && !fresh && !c.dirty) return; c.cur = ad.id; c.dirty = false;
+  const moving = ad.draw && !/^space./.test(ad.draw) || ad.video, fresh = c.cur !== ad.id; if (!moving && !fresh && !c.dirty) return; c.cur = ad.id; c.dirty = false;
   g.save(); g.setTransform(c.cv.width / ADW, 0, 0, c.cv.height / ADH, 0, 0); g.globalAlpha = 1;
   if (ad.draw && AD_DRAW[ad.draw]) AD_DRAW[ad.draw](g, t);
   else {
@@ -99,7 +117,8 @@ function adDraw5(c, t) {
     else if (m && m._ok) { if (ad.video && m.paused) m.play().catch(() => {}); const w = m.videoWidth || m.naturalWidth || ADW, h = m.videoHeight || m.naturalHeight || ADH, k = Math.max(ADW / w, ADH / h); g.drawImage(m, (ADW - w * k) / 2, (ADH - h * k) / 2, w * k, h * k); }
   }
   g.setTransform(c.cv.width / ADW, 0, 0, c.cv.height / ADH, 0, 0); g.shadowBlur = 0; g.shadowOffsetX = g.shadowOffsetY = 0;
-  if (!ad.house) { g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(ADW - 74, ADH - 44, 58, 28); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; adFont(g, '800', 18); g.fillText('AD', ADW - 45, ADH - 29); }
+  if (ad.sample) { g.fillStyle = 'rgba(0,0,0,.62)'; g.fillRect(ADW - 236, ADH - 62, 216, 44); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; adFont(g, '800', 28); g.fillText('SAMPLE AD', ADW - 128, ADH - 39); }
+  else if (!ad.house) { g.fillStyle = 'rgba(0,0,0,.55)'; g.fillRect(ADW - 74, ADH - 44, 58, 28); g.fillStyle = '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; adFont(g, '800', 18); g.fillText('AD', ADW - 45, ADH - 29); }
   g.restore(); c.tex.needsUpdate = true; needs = true;
 }
 // ---------- the screens ----------
@@ -107,7 +126,7 @@ function adTVs5() {
   try {
     const CH = ceilH(), { brass } = mat5(), black = new THREE.MeshStandardMaterial({ color: 0x0b0c10, roughness: 0.35, metalness: 0.6 }), edge = new THREE.MeshBasicMaterial({ color: 0xffd58a, toneMapped: false });
     ADTV = { list: adList5 || AD_HOUSE, chs: [], force: ADTV && ADTV.force, spots: ADTV5 };
-    for (let i = 0; i < 2; i++) { const cv = document.createElement('canvas'), k = lite ? 0.5 : 1; cv.width = ADW * k; cv.height = ADH * k; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = lite ? 2 : 8;
+    for (let i = 0; i < 2; i++) { const cv = document.createElement('canvas'), k = lite ? 0.5 : 0.75; cv.width = ADW * k; cv.height = ADH * k; const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = lite ? 2 : 8;
       ADTV.chs.push({ i, cv, g: cv.getContext('2d'), tex, mat: new THREE.MeshBasicMaterial({ map: tex, color: 0xe8e8e8, toneMapped: false }), last: -1e9 }); }
     const halo = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, opacity: 0.4, toneMapped: false, map: canvasTex(128, 128, (g, w, h) => { const q = g.createRadialGradient(64, 64, 26, 64, 64, 64); q.addColorStop(0, 'rgba(255,205,150,1)'); q.addColorStop(1, 'rgba(255,205,150,0)'); g.clearRect(0, 0, w, h); g.fillStyle = q; g.fillRect(0, 0, w, h); }) });
     for (const S of ADTV5) {
@@ -120,15 +139,27 @@ function adTVs5() {
       }
       if (S.hang) { const len = CH - S.y - h / 2; for (const sx of [-1, 1]) { const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, len, 10), brass); rod.position.set(sx * w * 0.34, h / 2 + len / 2, 0); g.add(rod); } }
       else { const hl = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.35, h * 1.55), halo); hl.position.z = -dp / 2 + 0.03; hl.userData.dyn = true; g.add(hl); }
+      if (window.FELT_DEMO) {   // the advertiser preview numbers each screen on a small brass plate
+        const n = ADTV5.indexOf(S) + 1, pl = new THREE.MeshBasicMaterial({ toneMapped: false, map: canvasTex(512, 96, (c, pw, ph) => { c.fillStyle = '#e4c069'; c.fillRect(0, 0, pw, ph); c.strokeStyle = '#6d4c12'; c.lineWidth = 5; c.strokeRect(7, 7, pw - 14, ph - 14); c.fillStyle = '#2a1c06'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '800 50px Inter, Arial'; c.fillText('AD SPOT ' + n, pw / 2, ph / 2 + 3); }) });
+        for (const f of faces) { const q = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.3, w * 0.3 * 96 / 512), pl); q.position.set(0, -h / 2 - 0.2 - w * 0.03, f * (dp / 2 + 0.02)); if (f < 0) q.rotation.y = Math.PI; g.add(q); }
+      }
       mergeStatic(g);
     }
     ADTV.chs.forEach(c => adDraw5(c, 6000));
     const wp = new THREE.Vector3(); anim.push(t => {
       // redraw only the channels somebody can see, at TV speed
-      if (!ADTV) return; const rate = lite ? 1000 : 1000 / 15;
+      if (!ADTV) return; const rate = lite ? 1000 : 1000 / 10;   // ten pictures a second looks like TV and keeps the graphics card free for the room
       for (const c of ADTV.chs) { if (t - c.last < rate) continue; let near = false;
         for (const S of ADTV5) { if (!S.hang && S.ch !== c.i) continue; wp.set(S.x, S.y, S.z).sub(cam.position); if (wp.length() < 62 && wp.dot(cam.getWorldDirection(new THREE.Vector3())) > -4) { near = true; break; } }
         if (near) { c.last = t; adDraw5(c, t); } } });
     if (!adList5) { adList5 = AD_HOUSE; fetch('/ads.json').then(r => r.ok ? r.json() : null).then(L => { L = (L && L.ads || []).filter(a => a && a.id && (a.img || a.video || AD_DRAW[a.draw])); if (L.length) { adList5 = L; if (ADTV) ADTV.list = L; } }).catch(() => {}); }
   } catch (e) { console.warn('adTVs5', e); }
+}
+
+// the ad spot tour (demo): glide to a spot in front of screen i; adTour(null) goes back to walking
+function adTour(i) {
+  if (!cam || !me) return 0; if (i == null) { me.visible = true; if (meTag) meTag.visible = true; goHome(); return 0; }
+  const S = ADTV5[i], f = Math.tan(cam.fov * Math.PI / 360), asp = Math.min(cam.aspect, 1.5), d = asp > 1.2 && S.vd || S.w / 2 / f / asp / 0.62, n = new THREE.Vector3(Math.sin(S.ry), 0, Math.cos(S.ry)), l = new THREE.Vector3(S.x, S.y - (S.hang ? 0.6 : 0.2), S.z);
+  const p = l.clone().addScaledVector(n, d); p.y = S.vy ? S.vy : S.hang ? S.y - 5 : Math.max(2.2, S.y - 1.6); if (roam) endRoam(); camHeld = true; me.visible = false; if (meTag) meTag.visible = false;
+  camAnim = { t0: performance.now(), dur: 1500, fromP: cam.position.clone(), toP: p, fromL: lookNow.clone(), toL: l, fromF: cam.fov, toF: cam.fov, done: null }; needs = true; return ADTV5.length;
 }

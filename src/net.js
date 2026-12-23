@@ -21,7 +21,7 @@
   var rtt = 0, rtts = [], lastBeat = performance.now(), stall = 0;
   setInterval(function(){ var n = performance.now(); stall = Math.max(stall, n - lastBeat - 200); lastBeat = n; }, 200);
   function probe(){
-    if(document.hidden || !socket.connected) return;
+    if(window.FELT_DEMO || document.hidden || !socket.connected) return;   // the demo has no connection to measure
     var t0 = performance.now(), done = false; stall = 0;
     setTimeout(function(){ if(!done){ done = true; if(stall < 400 && socket.connected) note(9999); } }, 6000);
     socket.emit('rtt', 0, function(){ if(done) return; done = true; var ms = Math.round(performance.now()-t0); if(stall < 150 || ms < 280) note(ms); });

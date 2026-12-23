@@ -11,9 +11,23 @@ function fbGrab(cb){   // the 3D game view as it is right now
 // phones held upright: the 3D tables are wide, so ask for a turn (CSS shows this only at a table on an upright phone)
 (function(){ var t = document.createElement('div'); t.id = 'turnPhone'; t.innerHTML = '<div><i aria-hidden="true"></i><b>Turn your phone sideways</b><span>The table fits the screen that way.</span><button class="btn ghost">Keep it upright</button></div>';
   t.querySelector('button').onclick = function(){ document.body.classList.add('upright'); }; document.body.appendChild(t); })();
+// the demo's label: what this is, and a walk past every screen an ad can go on
+function demoBar(){
+  var el = document.createElement('div'), at = -1; el.id = 'demoBar'; document.body.appendChild(el);
+  function paint(){
+    var C = window.FELT_CASINO, P = C && C.adPlaces || [];
+    el.className = at<0 ? '' : 'tour';
+    el.innerHTML = at<0 ? '<span><b>Advertiser preview</b><i>Single-player demo, not the full game</i></span><button data-tour="0">See the ad spots</button>'
+      : '<button data-tour="'+((at+P.length-1)%P.length)+'" aria-label="Previous ad spot">‹</button><span><b>Ad spot '+(at+1)+' of '+P.length+'</b><i>'+esc(P[at]||'')+'</i></span><button data-tour="'+((at+1)%P.length)+'" aria-label="Next ad spot">›</button><button data-tour="x">Back to the floor</button>';
+  }
+  el.addEventListener('click', function(e){ var b = e.target.closest('[data-tour]'), C = window.FELT_CASINO; if(!b || !C || !C.adTour) return; var k = b.getAttribute('data-tour'); if(k==='x'){ at = -1; C.adTour(null); } else { at = +k; if(CZ.sheet){ CZ.sheet = null; czRender(); } C.adTour(at); } paint(); });
+  // walking off or opening a game ends the tour
+  setInterval(function(){ if(at<0) return; var C = window.FELT_CASINO; if(CP.modal || CZ.sheet || !czIsOn() || (C && C.pos && C.pos.roam)){ at = -1; paint(); } }, 400);
+  paint();
+}
 function fbPaint(){
   if(window.FELT_DEMO){   // nobody reads feedback sent from the demo, so its corner holds the house rules instead
-    if(!document.getElementById('demoRules')){ var dr = document.createElement('div'); dr.id = 'demoRules'; dr.className = 'czrules'; dr.innerHTML = czRules(); document.body.appendChild(dr); }
+    if(!document.getElementById('demoRules')){ var dr = document.createElement('div'); dr.id = 'demoRules'; dr.className = 'czrules'; dr.innerHTML = czRules(); document.body.appendChild(dr); demoBar(); }
     return;
   }
   var btn = document.getElementById('fbBtn');

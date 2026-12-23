@@ -1,8 +1,32 @@
 {
-  "note": "What plays on the casino's big screens (src/adtv5.js). Add { id, name, img or video, secs }. Pictures 16:9, 1280x720 or bigger; put files in public/ads/.",
-  "ads": [
-    { "id": "sample-fizz", "name": "Glimmerfizz (sample brand)", "draw": "fizz", "secs": 14 },
-    { "id": "house-felt", "name": "FELT", "draw": "felt", "secs": 8, "house": 1 },
-    { "id": "house-space", "name": "Your ad here", "draw": "space", "secs": 8, "house": 1 }
-  ]
+ "ads": [
+  {
+   "id": "open-ink",
+   "name": "Your ad here",
+   "draw": "spaceInk",
+   "secs": 11,
+   "house": 1
+  },
+  {
+   "id": "sample-fizz",
+   "name": "Glimmerfizz (sample brand)",
+   "draw": "fizz",
+   "secs": 11,
+   "sample": 1
+  },
+  {
+   "id": "open-sun",
+   "name": "Your ad here",
+   "draw": "spaceSun",
+   "secs": 11,
+   "house": 1
+  },
+  {
+   "id": "open-mint",
+   "name": "Your ad here",
+   "draw": "spaceMint",
+   "secs": 11,
+   "house": 1
+  }
+ ]
 }
