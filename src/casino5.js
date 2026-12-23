@@ -58,7 +58,7 @@ function mat5() {
   if (mat5.m && mat5.m.T === T) return mat5.m;
   const brass = new THREE.MeshStandardMaterial({ color: T.metal, metalness: 1, roughness: 0.3 });
   const stone = new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.35, metalness: 0.1 });
-  const glass = new THREE.MeshPhysicalMaterial({ color: 0xcfe4ea, roughness: 0.04, transparent: true, opacity: 0.18, depthWrite: false, side: THREE.DoubleSide });
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0xcfe4ea, roughness: 0.04, transparent: true, opacity: lite ? 0.18 : 0.055, depthWrite: false, side: THREE.DoubleSide });
   const glow = new THREE.MeshBasicMaterial({ color: 0xffd9a0, toneMapped: false });
   return (mat5.m = { T, brass, stone, glass, glow });
 }
@@ -270,16 +270,36 @@ function mergeGeo5(parts) {
   }
   const out = new THREE.BufferGeometry(); out.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); out.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); out.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); return out;
 }
+// upholstery: a padded shape swept along a bend, puffed up between its stitched channels, closed and rounded at both ends
+function padded6({ r, a, h, t, n, seg, rows, puff }) {
+  const nu = seg || 56, nv = rows || 20, P = [], U = [], I = [];
+  for (let i = 0; i <= nu; i++) {
+    const u = i / nu, end = Math.min(1, Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(u * 2 - 1), 26)))), ch = Math.pow(Math.abs(Math.sin(u * Math.PI * n)), 0.45), th = t * (1 - puff + puff * ch) * (0.15 + 0.85 * end), an = (u * 2 - 1) * a - Math.PI / 2;
+    for (let j = 0; j <= nv; j++) { const v = j / nv * Math.PI * 2, c = Math.cos(v), s = Math.sin(v), q = Math.pow(Math.abs(c), 0.42) * Math.sign(c), w = Math.pow(Math.abs(s), 0.62) * Math.sign(s), rr = r + th * w, y = h / 2 * q * (0.94 + 0.06 * end); P.push(Math.cos(an) * rr, y, Math.sin(an) * rr); U.push(u * 2.2, j / nv * 1.6); }
+  }
+  for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const p = i * (nv + 1) + j, q = p + nv + 1; I.push(p, q, p + 1, p + 1, q, q + 1); }
+  for (const [e, up] of [[0, 1], [nu, 0]]) { const c = P.length / 3, b = e * (nv + 1); let x = 0, z = 0; for (let j = 0; j < nv; j++) { x += P[(b + j) * 3] / nv; z += P[(b + j) * 3 + 2] / nv; } P.push(x, 0, z); U.push(0, 0); for (let j = 0; j < nv; j++) up ? I.push(c, b + j, b + j + 1) : I.push(c, b + j + 1, b + j); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals();
+  const N = g.attributes.normal; for (let i = 0; i <= nu; i++) { const a0 = i * (nv + 1), b0 = a0 + nv, x = N.getX(a0) + N.getX(b0), y = N.getY(a0) + N.getY(b0), z = N.getZ(a0) + N.getZ(b0), l = Math.hypot(x, y, z) || 1; N.setXYZ(a0, x / l, y / l, z / l); N.setXYZ(b0, x / l, y / l, z / l); }
+  return g;
+}
+// a seat cushion: domed in the middle, soft at the sides, with a piped seam around it
+function cushion6(w, h, d) {
+  const g = new THREE.BoxGeometry(1, 1, 1, 14, 6, 14), p = g.attributes.position; for (let i = 0; i < p.count; i++) { let x = p.getX(i) * 2, y = p.getY(i) * 2, z = p.getZ(i) * 2; const m = Math.max(Math.abs(x), Math.abs(y), Math.abs(z)), l = Math.pow(Math.pow(Math.abs(x), 6) + Math.pow(Math.abs(z), 6), 1 / 6) || 1, k = Math.max(Math.abs(x), Math.abs(z)) / l, side = Math.sqrt(Math.max(0, 1 - Math.pow(Math.abs(y), 2.6) * 0.34)); x *= k * side; z *= k * side; const top = y > 0 ? 1 + 0.5 * (1 - x * x) * (1 - z * z) : 1; p.setXYZ(i, x * w / 2, y * h / 2 * top, z * d / 2); if (m === 0) p.setXYZ(i, 0, 0, 0); }
+  g.computeVertexNormals(); const N = g.attributes.normal, at = new Map(); for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i)].map(v => Math.round(v * 2e3)).join(), e = at.get(k) || [0, 0, 0, []]; e[0] += N.getX(i); e[1] += N.getY(i); e[2] += N.getZ(i); e[3].push(i); at.set(k, e); } for (const e of at.values()) { const l = Math.hypot(e[0], e[1], e[2]) || 1; for (const i of e[3]) N.setXYZ(i, e[0] / l, e[1] / l, e[2] / l); }
+  const L = []; for (let i = 0; i < 48; i++) { const a = i / 48 * Math.PI * 2, c = Math.cos(a), q = Math.sin(a), l = Math.pow(Math.pow(Math.abs(c), 6) + Math.pow(Math.abs(q), 6), 1 / 6); L.push(new THREE.Vector3(c / l * w * 0.5, h * 0.18, q / l * d * 0.5)); }
+  const pipe = new THREE.TubeGeometry(new THREE.CatmullRomCurve3(L, true), 64, 0.011, 6, true); return mergeGeo5([[g], [pipe]]);
+}
 // a real casino swivel chair: padded seat on a wooden frame, curved tufted back with a wood cap, armrests, a five-star base on casters
 const CHAIR5 = {
-  seat: () => new RoundedBoxGeometry(0.66, 0.16, 0.6, 2, 0.075),
+  seat: () => lite ? new RoundedBoxGeometry(0.66, 0.16, 0.6, 2, 0.075) : cushion6(0.68, 0.15, 0.62),
   frame: () => mergeGeo5([[new RoundedBoxGeometry(0.7, 0.07, 0.64, 1, 0.025), M4(0, 0, 0)], [new THREE.BoxGeometry(0.07, 0.06, 0.52), M4(-0.36, 0.25, -0.02)], [new THREE.BoxGeometry(0.07, 0.06, 0.52), M4(0.36, 0.25, -0.02)],
     [new THREE.CylinderGeometry(0.022, 0.022, 0.25, 6, 1, true), M4(-0.36, 0.13, 0.18)], [new THREE.CylinderGeometry(0.022, 0.022, 0.25, 6, 1, true), M4(0.36, 0.13, 0.18)]]),
-  back: () => { const s = new THREE.Shape(), r0 = 0.44, r1 = 0.52, a = 0.95; s.absarc(0, 0, r1, -Math.PI / 2 - a, -Math.PI / 2 + a, false); s.absarc(0, 0, r0, -Math.PI / 2 + a, -Math.PI / 2 - a, true);
+  back: () => { if (!lite) return padded6({ r: 0.48, a: 1.02, h: 0.6, t: 0.062, n: 7, puff: 0.3 }).translate(0, 0, 0.1); const s = new THREE.Shape(), r0 = 0.44, r1 = 0.52, a = 0.95; s.absarc(0, 0, r1, -Math.PI / 2 - a, -Math.PI / 2 + a, false); s.absarc(0, 0, r0, -Math.PI / 2 + a, -Math.PI / 2 - a, true);
     const g = new THREE.ExtrudeGeometry(s, { depth: 0.5, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.035, bevelSegments: 2, curveSegments: 12 }); g.rotateX(Math.PI / 2); g.translate(0, 0.25, 0.1); return g; },
-  cap: () => { const g = new THREE.TorusGeometry(0.48, 0.045, 6, 16, 1.9); g.rotateZ(-Math.PI / 2 - 0.95); g.rotateX(Math.PI / 2); g.translate(0, 0, 0.1); return g; },
-  stem: () => new THREE.CylinderGeometry(0.045, 0.06, 0.62, 12),
-  star: () => { const parts = []; for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; if (lite) return new THREE.CylinderGeometry(0.3, 0.34, 0.05, 16).translate(0, 0.03, 0); parts.push([new THREE.BoxGeometry(0.34, 0.045, 0.07), M4(Math.cos(a) * 0.17, 0.09, Math.sin(a) * 0.17, 0, -a, -0.12)], [new THREE.SphereGeometry(0.035, 6, 4), M4(Math.cos(a) * 0.33, 0.035, Math.sin(a) * 0.33)]); } return mergeGeo5(parts); },
+  cap: () => { if (!lite) { const L = []; for (let i = 0; i <= 20; i++) { const a = -Math.PI / 2 + (i / 20 * 2 - 1) * 1.0; L.push(new THREE.Vector3(Math.cos(a) * 0.485, -0.012 * Math.pow(Math.abs(i / 10 - 1), 4), Math.sin(a) * 0.485 + 0.1)); } const e = L[0], f = L[20]; return mergeGeo5([[new THREE.TubeGeometry(new THREE.CatmullRomCurve3(L), 36, 0.042, 12)], [new THREE.SphereGeometry(0.042, 12, 8), M4(e.x, e.y, e.z)], [new THREE.SphereGeometry(0.042, 12, 8), M4(f.x, f.y, f.z)]]); } const g = new THREE.TorusGeometry(0.48, 0.045, 6, 16, 1.9); g.rotateZ(-Math.PI / 2 - 0.95); g.rotateX(Math.PI / 2); g.translate(0, 0, 0.1); return g; },
+  stem: () => lite ? new THREE.CylinderGeometry(0.045, 0.06, 0.62, 12) : turned6([[0.17, 0.32], [0.17, 0.3], [0.06, 0.27], [0.034, 0.24], [0.034, 0.02], [0.055, 0.0], [0.06, -0.03], [0.052, -0.07], [0.052, -0.24], [0.075, -0.28], [0.08, -0.33]], null, true, 24).geometry,
+  star: () => { const parts = []; for (let k = 0; k < 5; k++) { const a = k / 5 * Math.PI * 2; if (lite) return new THREE.CylinderGeometry(0.3, 0.34, 0.05, 16).translate(0, 0.03, 0); parts.push([new THREE.CapsuleGeometry(0.032, 0.29, 4, 10).rotateZ(Math.PI / 2).scale(1, 0.8, 1.15), M4(Math.cos(a) * 0.18, 0.095, Math.sin(a) * 0.18, 0, -a, -0.13)], [new THREE.CylinderGeometry(0.034, 0.034, 0.045, 12).rotateX(Math.PI / 2), M4(Math.cos(a) * 0.34, 0.036, Math.sin(a) * 0.34, 0, -a + 0.7, 0)]); } return mergeGeo5(parts); },
 };
 function chair5(P, x, z, ry) {
   const C = P.clone().multiply(M4(x, 0, z, 0, ry, 0)), part = (k, geo, mat, m) => inst(k, geo, mat, C.clone().multiply(m));
@@ -304,7 +324,7 @@ function envCapture5() {
     if (!pmrem) pmrem = new THREE.PMREMGenerator(R);
     const pm = pmrem.fromCubemap(rt.texture); rt.dispose();
     if (envRT5) envRT5.dispose(); envRT5 = pm;
-    scene.environment = pm.texture; scene.environmentIntensity = keepI * (lite ? 1.25 : 0.78); void keepE;
+    scene.environment = pm.texture; scene.environmentIntensity = keepI * (lite ? 1.25 : 0.95); void keepE;
   } catch (e) { console.warn('env capture', e); }
 }
 

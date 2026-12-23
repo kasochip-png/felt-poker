@@ -4,9 +4,25 @@
    the scene, so clicks, code that looks things up and animations keep working; they just move to a layer the
    camera doesn't draw. The moment a script moves, hides, recolours or removes one, it is cut out of the big mesh
    and drawn by itself again. A thing that moves as a whole (a dealer, a player) is folded within itself. */
-const BT_LAYER = 5, BT_CELL = 60;
+const BT_LAYER = 5, BT_CELL = 60, BT_FINE = 34;
 let BT6 = null;
 const BT_STILL = () => {};   // a folded piece never moves, so its place needn't be worked out again every frame
+// ---- far things are drawn simply. The far version of a shape uses its own corners: ones closer together than you could tell apart from
+// that distance (and facing the same way) become one, and the triangles that leaves flat are dropped. [from metres, corner spacing]
+const LOD6 = [[22, 0.045], [52, 0.11]], LOD_IX = new WeakMap(), triOf = g => (g.index ? g.index.count : g.attributes.position.count) / 3;
+function lodIx6(g, k, scale) {
+  if (!g.boundingSphere) g.computeBoundingSphere(); const q = Math.round(Math.log2(scale) * 2) / 2, cell = Math.min(LOD6[k][1] / Math.pow(2, q), g.boundingSphere.radius * 0.36), id = k + '|' + q; let c = LOD_IX.get(g); if (!c) LOD_IX.set(g, c = {}); if (c[id]) return c[id];
+  const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, col = g.attributes.color, ix = g.index, N = ix ? ix.count : p.count, to = new Int32Array(p.count), out = [];
+  const sn = v => Math.round(v * 1.2) + 1; const bits = p.count < 64 ? 7 : Math.ceil(Math.log2(p.count)) + 1; const tab = new Int32Array(1 << bits).fill(-1), mask = tab.length - 1, H = new Int32Array(p.count * 5);
+  for (let i = 0; i < p.count; i++) {
+    const o = i * 5; H[o] = Math.round(p.getX(i) / cell); H[o + 1] = Math.round(p.getY(i) / cell); H[o + 2] = Math.round(p.getZ(i) / cell); H[o + 3] = (n ? sn(n.getX(i)) * 9 + sn(n.getY(i)) * 3 + sn(n.getZ(i)) : 0) + (col ? 27 * (Math.round(col.getX(i) * 9) * 100 + Math.round(col.getY(i) * 9) * 10 + Math.round(col.getZ(i) * 9)) : 0); H[o + 4] = u ? Math.round(u.getX(i) * 4) * 4099 + Math.round(u.getY(i) * 4) : 0;
+    let h = Math.imul(H[o], 73856093) ^ Math.imul(H[o + 1], 19349663) ^ Math.imul(H[o + 2], 83492791) ^ Math.imul(H[o + 3], 2654435761 | 0) ^ Math.imul(H[o + 4], 40503); h = (h ^ h >>> 15) & mask;
+    for (;;) { const j = tab[h]; if (j < 0) { tab[h] = i; to[i] = i; break; } const q = j * 5; if (H[q] === H[o] && H[q + 1] === H[o + 1] && H[q + 2] === H[o + 2] && H[q + 3] === H[o + 3] && H[q + 4] === H[o + 4]) { to[i] = j; break; } h = h + 1 & mask; }
+  }
+  const same = (a, b) => p.getX(a) === p.getX(b) && p.getY(a) === p.getY(b) && p.getZ(a) === p.getZ(b);
+  for (let i = 0; i + 2 < N; i += 3) { const a = to[ix ? ix.getX(i) : i], b = to[ix ? ix.getX(i + 1) : i + 1], d = to[ix ? ix.getX(i + 2) : i + 2]; if (a !== b && b !== d && a !== d && !same(a, b) && !same(b, d) && !same(a, d)) out.push(a, b, d); }
+  return c[id] = out.length && out.length < N * 0.8 ? out : ix ? Array.from(ix.array.slice(0, ix.count)) : Array.from({ length: N }, (_, i) => i);
+}
 class Batch6 {
   constructor(scene) { this.scene = scene; this.t0 = performance.now(); this.snap = null; this.queue = []; this.dyn = new WeakSet(); this.matDyn = new WeakSet(); this.src = new Map(); this.watched = new WeakSet(); this.mats = new WeakMap(); this.stats = { sources: 0, merged: 0, evicted: 0 }; this.ready = false; }
   // ---- 1. learn: whatever changes during the first moments is something that moves
@@ -59,19 +75,24 @@ class Batch6 {
   fold(root) {
     if (root !== this.scene && (!root.parent || !this.alive(root))) return;
     root.updateWorldMatrix(true, true);
-    const inv = root.matrixWorld.clone().invert(), B = new Map(), world = root === this.scene, box = new THREE.Box3(), c = new THREE.Vector3(), sz = new THREE.Vector3();
+    const inv = root.matrixWorld.clone().invert(), B = new Map(), world = root === this.scene, box = new THREE.Box3(), c = new THREE.Vector3(), sz = new THREE.Vector3(), IM0 = new THREE.Matrix4();
     const walk = o => {
       if (o !== root) { if (this.dyn.has(o)) { if (o.children.length) this.queue.push(o); return; } if (!o.visible) return; }
-      if (o !== root && this.ghost(o)) { /* never drawn */ } else if (o !== root && this.can(o)) {
+      if (o !== root && this.ghost(o)) { /* never drawn */ } else if (world && this.thinCan(o)) this.thin(o); else if (o !== root && this.can(o)) {
         const multi = Array.isArray(o.material), gs = multi ? o.geometry.groups : [null];
         for (const gr of gs) { const mt = multi ? o.material[gr.materialIndex] : o.material;
         let k = this.sig(mt) + '|' + o.renderOrder + (o.castShadow ? 'c' : '') + (o.receiveShadow ? 'r' : '') + (o.frustumCulled || o.isInstancedMesh ? '' : 'n');
+        let fine = 0;
         if (world) {
           if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); if (o.isInstancedMesh) { o.computeBoundingBox(); box.copy(o.boundingBox); } else box.copy(o.geometry.boundingBox); box.applyMatrix4(o.matrixWorld); box.getCenter(c); box.getSize(sz);
-          if (Math.max(sz.x, sz.z) > BT_CELL * 1.5) k += '|big' + Math.round(c.x / 60) + ',' + Math.round(c.z / 60); else k += '|' + Math.floor(c.x / BT_CELL) + ',' + Math.floor(c.z / BT_CELL);
+          if (Math.max(sz.x, sz.z) > BT_CELL * 1.5) k += '|big' + Math.round(c.x / 60) + ',' + Math.round(c.z / 60); else {
+            // small pieces go together by size in smaller areas, so buttons, bolts and trims across the hall can be left out (see fineLook)
+            if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); let r = o.geometry.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis(); if (o.isInstancedMesh) { o.getMatrixAt(0, IM0); r *= IM0.getMaxScaleOnAxis(); }
+            fine = !o.frustumCulled || o.userData.farSeen ? 0 : r < 0.11 ? 0.11 : r < 0.24 ? 0.24 : r < 0.48 ? 0.48 : 0; const heavy = !fine && triOf(o.geometry) * (o.isInstancedMesh ? o.count : 1) > 500, cell = fine || heavy ? BT_FINE : BT_CELL; k += '|' + Math.floor(c.x / cell) + ',' + Math.floor(c.z / cell) + (fine ? 'f' + fine + ',' + Math.floor(c.y / 12) : heavy ? 'h' : '');
+          }
         }
         if (mt.transparent && mt.blending === THREE.NormalBlending && world && !o.userData.flat) k += '|' + this.topOf(o).id;   // see-through things are sorted back to front: only join the ones that belong together
-        let b = B.get(k); if (!b) B.set(k, b = []); b.push({ o, m: mt, gr }); }
+        let b = B.get(k); if (!b) B.set(k, b = []); b.push({ o, m: mt, gr, fine }); }
       }
       for (const ch of o.children) walk(ch);
     };
@@ -89,9 +110,9 @@ class Batch6 {
       nv += s.v * s.c; ni += n * s.c;
     }
     const P = new Float32Array(nv * 3), N = new Int16Array(nv * 4), C = new Uint16Array(nv * 4), U = tex ? new Float32Array(nv * 2) : null, I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
-    const M = new THREE.Matrix4(), IM = new THREE.Matrix4(), N3 = new THREE.Matrix3(), own = this.sig(m0)[0] === 'u', IC = new THREE.Color(); let v = 0, i = 0; const rec = { root, mesh: null, left: 0 };
+    const M = new THREE.Matrix4(), IM = new THREE.Matrix4(), N3 = new THREE.Matrix3(), own = this.sig(m0)[0] === 'u', IC = new THREE.Color(); let v = 0, i = 0; const rec = { root, mesh: null, left: 0 }, far = root === this.scene && ni > 1500 ? LOD6.map(() => []) : [];
     for (const s of L) {
-      const o = s.o, g = o.geometry, p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, vc = s.m.vertexColors && g.attributes.color, col = own ? null : s.m.color, ix = g.index, from = i;
+      const o = s.o, g = o.geometry, p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, F0 = far.map(a => a.length), vc = s.m.vertexColors && g.attributes.color, col = own ? null : s.m.color, ix = g.index, from = i;
       for (let c = 0; c < s.c; c++) {
         M.multiplyMatrices(inv, o.matrixWorld); let cr = col ? col.r : 1, cg = col ? col.g : 1, cb = col ? col.b : 1;
         if (o.isInstancedMesh) { o.getMatrixAt(c, IM); M.multiply(IM); if (o.instanceColor) { o.getColorAt(c, IC); cr *= IC.r; cg *= IC.g; cb *= IC.b; } }
@@ -105,14 +126,16 @@ class Batch6 {
         if (s.map) for (const [j, k] of s.map) put(j, v + k); else for (let j = 0; j < s.v; j++) put(j, v + j);
         const at = j => { const w = ix ? ix.getX(s.a + j) : s.a + j; return v + (s.map ? s.map.get(w) : w); };
         for (let j = 0; j + 2 < s.n; j += 3) { I[i++] = at(j); I[i++] = at(flip ? j + 2 : j + 1); I[i++] = at(flip ? j + 1 : j + 2); }
+        far.forEach((A, k) => { if (s.gr || s.a || s.n !== (ix ? ix.count : p.count)) { for (let j = i - s.n; j < i; j++) A.push(I[j]); return; } const L6 = lodIx6(g, k, M.getMaxScaleOnAxis()); for (let j = 0; j + 2 < L6.length; j += 3) A.push(v + L6[j], v + L6[flip ? j + 2 : j + 1], v + L6[flip ? j + 1 : j + 2]); });
         v += s.v;
       }
-      let S = this.src.get(o); if (!S) this.src.set(o, S = []); S.push({ rec, from, n: i - from }); rec.left++;
+      let S = this.src.get(o); if (!S) this.src.set(o, S = []); S.push({ rec, from, n: i - from, far: far.map((a, k) => [F0[k], a.length - F0[k]]) }); rec.left++;
     }
     const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); if (U) G.setAttribute('uv', new THREE.BufferAttribute(U, 2)); G.setIndex(new THREE.BufferAttribute(I, 1));
     let mat = m0; if (!own || m0.vertexColors) { G.setAttribute('color', new THREE.BufferAttribute(C, 4, true)); mat = own ? m0 : m0.clone(); if (!own) { if (mat.color) mat.color.setRGB(1, 1, 1); mat.vertexColors = true; } }
     G.computeBoundingSphere();
-    const o0 = L[0].o, X = new THREE.Mesh(G, mat); X.userData.batch6 = true; X.userData.dyn = true; X.renderOrder = o0.renderOrder; X.castShadow = o0.castShadow; X.receiveShadow = o0.receiveShadow; X.frustumCulled = o0.frustumCulled || o0.isInstancedMesh; X.raycast = () => {}; X.matrixAutoUpdate = false; rec.mesh = X; root.add(X); X.updateMatrixWorld(true);
+    const o0 = L[0].o, X = new THREE.Mesh(G, mat); X.userData.batch6 = true; X.userData.dyn = true; X.renderOrder = o0.renderOrder; X.castShadow = o0.castShadow && L[0].fine !== 0.11; X.receiveShadow = o0.receiveShadow; X.frustumCulled = o0.frustumCulled || o0.isInstancedMesh; X.raycast = () => {}; X.matrixAutoUpdate = false; rec.mesh = X; if (far.length && far[0].length < ni * 0.8) { rec.geo = [G]; for (const a of far) { const g = new THREE.BufferGeometry(); for (const k in G.attributes) g.setAttribute(k, G.attributes[k]); g.setIndex(new THREE.BufferAttribute(nv > 65535 ? new Uint32Array(a) : new Uint16Array(a), 1)); g.boundingSphere = G.boundingSphere; rec.geo.push(g); } } root.add(X); X.updateMatrixWorld(true);
+    if (L[0].fine || rec.geo) { G.computeBoundingBox(); X.userData.far6 = L[0].fine ? L[0].fine / 0.0085 : Infinity; X.userData.geo6 = rec.geo; (this.fine = this.fine || []).push(X); }
     for (const s of L) { s.o.layers.set(BT_LAYER); s.o.matrixAutoUpdate = false; if (root === this.scene && !s.o.children.length) s.o.updateMatrixWorld = BT_STILL; this.watchMesh(s.o, s.m, own); for (let q = s.o.parent; q && q !== root; q = q.parent) this.watchNode(q); }
     this.stats.merged++; this.stats.sources += L.length;
   }
@@ -121,8 +144,10 @@ class Batch6 {
     const hit = []; o.traverse(q => { if (this.src.has(q)) hit.push(q); });
     for (const q of hit) {
       const S = this.src.get(q); this.src.delete(q); q.layers.set(0); q.matrixAutoUpdate = true; if (q.updateMatrixWorld === BT_STILL) delete q.updateMatrixWorld; this.stats.evicted++;
+      if (S.thin) { this.thins.splice(this.thins.indexOf(S.thin), 1); for (const X of S.thin.X) { X.visible = false; (this.gone = this.gone || []).push(X); } continue; }
       for (const s of S) {
-        const X = s.rec.mesh, ix = X.geometry.index; if (--s.rec.left <= 0) { X.visible = false; (this.gone = this.gone || []).push(X); continue; }   // taken out in step(): a script may be walking the scene right now
+        if (s.rec.geo) s.far.forEach(([a, n], k) => { const x = s.rec.geo[k + 1].index; x.array.fill(0, a, a + n); x.addUpdateRange(a, n); x.needsUpdate = true; });
+        const X = s.rec.mesh, ix = (s.rec.geo ? s.rec.geo[0] : X.geometry).index; if (--s.rec.left <= 0) { X.visible = false; X.userData.far6 = 0; (this.gone = this.gone || []).push(X); continue; }   // taken out in step(): a script may be walking the scene right now
         ix.array.fill(0, s.from, s.from + s.n); ix.addUpdateRange(s.from, s.n); ix.needsUpdate = true;
       }
     }
@@ -150,7 +175,7 @@ class Batch6 {
   // ---- each frame: a little work at a time
   step(t) {
     const age = performance.now() - this.t0;
-    if (this.gone) { for (const X of this.gone) { if (X.parent) X.parent.remove(X); X.geometry.dispose(); } this.gone = null; }
+    if (this.gone) { for (const X of this.gone) { if (X.parent) X.parent.remove(X); if (X.userData.thin6) X.dispose(); for (const g of X.userData.geo6 || [X.geometry]) if (!X.userData.thin6 || g !== X.userData.thin6) g.dispose(); } this.gone = null; }
     if (!this.snap) { this.look(); return; }
     if (!this.ready) { if (age < 500 || (this.n = (this.n || 0) + 1) < 4) return; this.look(); this.snap = { S: new Map(), M: new Map() }; const a = performance.now(); this.fold(this.scene); while (this.queue.length) this.fold(this.queue.shift()); this.ready = true; this.stats.ms = Math.round(performance.now() - a);
       if (G5ON) for (let l = 0; l < 4; l++) navOn(l, () => 0);   // the walking maps are worked out behind the loading screen, not as a stutter later
@@ -159,7 +184,43 @@ class Batch6 {
       const T = new Set(); this.scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) for (const k of ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'alphaMap']) if (m[k] && m[k].image && !m[k].isVideoTexture && !m[k].isRenderTargetTexture) T.add(m[k]); }); this.tex = [...T]; return; }
     if (this.tex) { const q = performance.now(); while (this.tex.length && performance.now() - q < 2) try { R.initTexture(this.tex.pop()); } catch (e) {} if (!this.tex.length) this.tex = null; }
     for (let i = 0; i < 3 && this.queue.length; i++) this.fold(this.queue.shift());
-    this.specks();
+    this.specks(); this.fineLook();
+  }
+  fineLook(full = shadowDirty > 0 && R.shadowMap.enabled) {   // the size on screen decides, so leaning in at a table (a narrower view) brings the detail back too
+    const z = 0.6 / (Q.near * Math.tan(cam.fov * Math.PI / 360)), p = cam.position, all = full;   // the frame that works out the shadows needs everything
+    if (this.fine) for (let i = this.fine.length; i--;) {
+      const X = this.fine[i], u = X.userData; if (!X.parent) { this.fine.splice(i, 1); continue; } const d = all ? 0 : X.geometry.boundingBox ? X.geometry.boundingBox.distanceToPoint(p) / z : 0, on = d < u.far6 * (X.visible ? 1.08 : 1); if (X.visible !== on) X.visible = on;
+      if (on && u.geo6) { const k = d < LOD6[0][0] ? 0 : d < LOD6[1][0] ? 1 : 2; if (X.geometry !== u.geo6[k]) { u.geo6[k].boundingBox = u.geo6[0].boundingBox; X.geometry = u.geo6[k]; } }
+    }
+    this.thinLook(z, all);
+  }
+  // ---- many of the same thing (chairs, leaves, stacks of chips): each frame only the ones in view are sent, near ones in full, far ones simply
+  thinCan(o) {
+    if (!o.isInstancedMesh || this.src.has(o) || this.dyn.has(o) || Array.isArray(o.material) || o.layers.mask !== 1 || !o.visible || !o.material.visible || o.material.transparent || !o.matrixAutoUpdate || o.morphTexture || o.count < 12 || o.instanceMatrix.usage !== THREE.StaticDrawUsage || o.userData.batch6 || Object.prototype.hasOwnProperty.call(o, 'onBeforeRender') || o.count * triOf(o.geometry) < 5000) return false;
+    return !this.matDyn.has(o.material) && !o.geometry.attributes.position.isInterleavedBufferAttribute && o.geometry.drawRange.count === Infinity && !o.geometry.groups.some(q => q.materialIndex && Array.isArray(o.material)) && o.matrixWorld.determinant() > 0;
+  }
+  thin(o) {
+    const g = o.geometry, n = o.count, M = new THREE.Matrix4(), mats = new Float32Array(n * 16), S = new Float32Array(n * 4), sp = new THREE.Sphere(); if (!g.boundingSphere) g.computeBoundingSphere(); let sc = 0;
+    for (let i = 0; i < n; i++) { o.getMatrixAt(i, M); M.premultiply(o.matrixWorld); M.toArray(mats, i * 16); sp.copy(g.boundingSphere).applyMatrix4(M); S.set([sp.center.x, sp.center.y, sp.center.z, sp.radius], i * 4); sc = Math.max(sc, M.getMaxScaleOnAxis()); }
+    if (!(sc > 0)) return; const geo = [g]; for (let k = 0; k < 2; k++) { const L = lodIx6(g, k, sc); if (L.length > triOf(geo[geo.length - 1]) * 3 * 0.8) { geo.push(geo[geo.length - 1]); continue; } const q = new THREE.BufferGeometry(); for (const a in g.attributes) q.setAttribute(a, g.attributes[a]); q.setIndex(L.slice()); q.boundingSphere = g.boundingSphere; geo.push(q); }
+    const T = { o, n, mats, S, col: o.instanceColor ? o.instanceColor.array : null, X: [], geo };
+    for (let k = 0; k < 3; k++) { if (k && geo[k] === geo[k - 1]) { T.X.push(T.X[k - 1]); continue; } const X = new THREE.InstancedMesh(geo[k], o.material, n); X.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (T.col) { X.setColorAt(0, HERD_C); X.instanceColor.setUsage(THREE.DynamicDrawUsage); } X.count = 0; X.visible = false; X.frustumCulled = false; X.receiveShadow = o.receiveShadow; X.renderOrder = o.renderOrder; X.raycast = () => {}; X.matrixAutoUpdate = false; X.userData.batch6 = X.userData.dyn = true; X.userData.thin6 = g; this.scene.add(X); T.X.push(X); }
+    (this.thins = this.thins || []).push(T); const src = []; src.thin = T; this.src.set(o, src); o.layers.set(BT_LAYER); this.watchMesh(o, o.material, true); for (let q = o.parent; q && q !== this.scene; q = q.parent) this.watchNode(q); this.stats.thin = (this.stats.thin || 0) + 1; this.tq = null;
+  }
+  thinLook(z, all) {
+    if (!this.thins || !this.thins.length) return; const p = cam.position, q = cam.quaternion, w = this.tq;
+    if (this.tAll !== all) { this.tAll = all; this.tq = null; for (const T of this.thins) { T.o.layers.set(all ? 0 : BT_LAYER); if (all) for (const X of T.X) X.visible = false; } } if (all) return;
+    if (w && this.tq && Math.abs(w.x - p.x) + Math.abs(w.y - p.y) + Math.abs(w.z - p.z) < 0.25 && Math.abs(q.dot(w.q)) > 0.99996 && w.f === z) return; this.tq = { x: p.x, y: p.y, z: p.z, q: q.clone(), f: z };
+    cam.updateMatrixWorld(); HERD_F.setFromProjectionMatrix(HERD_M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const P = HERD_F.planes;
+    for (const T of this.thins) {
+      const c = [0, 0, 0], S = T.S, X = T.X; for (const x of X) x.count = 0;
+      for (let i = 0; i < T.n; i++) {
+        const x = S[i * 4], y = S[i * 4 + 1], h = S[i * 4 + 2], r = S[i * 4 + 3], d = Math.hypot(x - p.x, y - p.y, h - p.z), pad = r + 0.3 + d * 0.012; if (r / d * z < 0.0055) continue;
+        let on = true; for (let k = 0; k < 5; k++) { const a = P[k].normal; if (a.x * x + a.y * y + a.z * h + P[k].constant < -pad) { on = false; break; } } if (!on) continue;
+        const e = d / z, m = X[e < LOD6[0][0] ? 0 : e < LOD6[1][0] ? 1 : 2], at = m.count++; const A = m.instanceMatrix.array, B = T.mats; for (let k = 0; k < 16; k++) A[at * 16 + k] = B[i * 16 + k]; if (T.col) { const C = m.instanceColor.array; C[at * 3] = T.col[i * 3]; C[at * 3 + 1] = T.col[i * 3 + 1]; C[at * 3 + 2] = T.col[i * 3 + 2]; }
+      }
+      for (const x of X) { x.visible = x.count > 0; if (x.count) { const a = x.instanceMatrix; a.clearUpdateRanges(); a.addUpdateRange(0, x.count * 16); a.needsUpdate = true; if (T.col) { const b = x.instanceColor; b.clearUpdateRanges(); b.addUpdateRange(0, x.count * 3); b.needsUpdate = true; } } }
+    }
   }
   // ---- the list remembers where each thing was, so it also follows whatever carries it (a player who walks off must not vanish)
   // ---- things a few pixels wide on screen aren't drawn (a slice of the list each frame, so a full pass takes about a third of a second)

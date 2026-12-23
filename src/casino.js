@@ -22,10 +22,10 @@ function liteMat(p, phys) {
 // ---- the film look, shapes: nothing keeps a razor edge. A box gets a narrow rounded edge from the same 24 corners (each face pulled in
 // a little, the gap closed with strips whose light runs smoothly from one face to the next), a cylinder the same around its rims, and
 // round things get enough sides for their size to look round. Eight sides or fewer are on purpose (pyramids, thin rods) and stay.
-const rnd = (n, r, k) => GD < 1 || n <= 8 && !(k && n >= 6) ? n : Math.max(n, Math.round((r < 0.04 ? 0 : r < 0.14 ? 18 : r < 0.5 ? 30 : r < 1.6 ? 44 : 72) * (k || 1)));
+const rnd = (n, r, k) => GD < 1 || n <= 8 && !(k && n >= 6) ? n : Math.max(n, Math.round((r < 0.05 ? 0 : r < 0.14 ? 16 : r <= 0.5 ? 26 : r < 1.6 ? 40 : 72) * (k || 1)));
 let BVL = null;
 function bevelBox(g, a, b, c) {
-  if ((a || 1) * (b || 1) * (c || 1) !== 1) return; const { width: w, height: h, depth: d } = g.parameters, lo = Math.min(w, h, d), r = Math.min(lo * 0.16, 0.03); if (!(lo > 0.012) || Math.max(w, h, d) > 24) return;
+  if ((a || 1) * (b || 1) * (c || 1) !== 1) return; const { width: w, height: h, depth: d } = g.parameters, lo = Math.min(w, h, d), r = Math.min(lo * 0.16, 0.03); if (!(lo > 0.012) || Math.max(w, h, d) > 24 || Math.max(w, h, d) < 0.07) return;
   const P = g.attributes.position.array, N = g.attributes.normal.array;
   if (!BVL) {
     const id = {}, F = []; for (let i = 0; i < 24; i++) { const ax = Math.abs(N[i * 3]) > 0.5 ? 0 : Math.abs(N[i * 3 + 1]) > 0.5 ? 1 : 2; id[(P[i * 3] > 0 ? 1 : 0) + (P[i * 3 + 1] > 0 ? 2 : 0) + (P[i * 3 + 2] > 0 ? 4 : 0) + '' + ax] = i; }
@@ -39,7 +39,7 @@ function bevelBox(g, a, b, c) {
   g.setIndex(new THREE0.BufferAttribute(BVL.ix.slice(), 1)); let o = 0; g.clearGroups(); BVL.at.forEach((n, i) => { g.addGroup(o, n, i); o += n; });
 }
 function bevelCyl(g, rs, hs, x) {
-  const { radiusTop: a, radiusBottom: b, height: h } = g.parameters; if (rs <= 8 && Math.max(a, b) < 0.1 || (hs || 1) !== 1 || x[0] || x.length > 2 && x[2] < 6.28) return;
+  const { radiusTop: a, radiusBottom: b, height: h } = g.parameters; if (rs <= 12 && Math.max(a, b) < 0.1 || Math.max(a, b) < 0.035 || (hs || 1) !== 1 || x[0] || x.length > 2 && x[2] < 6.28) return;
   const r = Math.min(h * 0.18, Math.max(a, b) * 0.14, 0.03), P = g.attributes.position.array, W = rs + 1, side = g.index.array.slice(0, g.groups[0].count), caps = [], strip = []; if (r < 0.0012) return; let v = W * 2;
   for (const [R0, row, up] of [[a, 0, 1], [b, 1, -1]]) {
     if (!(R0 > r * 1.5)) { if (R0 > 0) { caps.push(null); v += rs + W; } continue; }
@@ -61,7 +61,7 @@ float fmN(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
   put('fragmentShader', '#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>
 	if (vViewPosition.z < 22.0) roughnessFactor = clamp(roughnessFactor * mix(1.0, 0.78 + 0.3 * fmN(vFilm * 5.0) + 0.16 * fmN(vFilm * 23.0), 1.0 - smoothstep(9.0, 22.0, vViewPosition.z)), 0.03, 1.0);`);
   put('fragmentShader', '#include <opaque_fragment>', `#ifndef OPAQUE
-	if (diffuseColor.a > 0.004 && diffuseColor.a < 0.6 && roughnessFactor < 0.35) { vec3 fmS = outgoingLight - totalDiffuse - totalEmissiveRadiance; float fmF = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0), fmA = clamp(max(fmS.r, max(fmS.g, fmS.b)) * 0.7 + diffuseColor.a + fmF * 0.18, 0.0, 0.95); outgoingLight = ((totalDiffuse + totalEmissiveRadiance) * diffuseColor.a + max(fmS, 0.0)) / fmA; diffuseColor.a = fmA; }
+	if (diffuseColor.a > 0.004 && diffuseColor.a < 0.6 && roughnessFactor < 0.35) { float fmF = pow(1.0 - abs(dot(normal, normalize(vViewPosition))), 3.0); vec3 fmS = max(outgoingLight - totalDiffuse - totalEmissiveRadiance - reflectedLight.indirectSpecular * (0.8 - 0.6 * fmF), vec3(0.0)); float fmA = clamp(max(fmS.r, max(fmS.g, fmS.b)) * 0.7 + diffuseColor.a + fmF * 0.18, 0.0, 0.95); outgoingLight = ((totalDiffuse + totalEmissiveRadiance) * diffuseColor.a + max(fmS, 0.0)) / fmA; diffuseColor.a = fmA; }
 	#endif
 	outgoingLight = min(outgoingLight, vec3(7.0));   // one hot pixel must not flood the reflections or the glow
 	#include <opaque_fragment>`);
@@ -575,8 +575,8 @@ function addModBadge(tag) {
 // busy tables you can read from across the room (Dec 17 spec): a warm pool of light on the floor under a table with
 // people at it, a dim one under an empty table, and a small light behind every chair: emerald = open seat, amber = taken
 function occupancy5(list) {
-  const poolGeo = new THREE.CircleGeometry(1, 48), pipGeo = new THREE.CircleGeometry(0.16, 20), n = list.reduce((a, [o]) => a + o.userData.seats.length, 0);
-  const pm = new THREE.MeshBasicMaterial({ transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, vertexColors: false });
+  const poolGeo = new THREE.CircleGeometry(1, 48), pipGeo = lite ? new THREE.CircleGeometry(0.16, 20) : new THREE.RingGeometry(0.105, 0.135, 32), n = list.reduce((a, [o]) => a + o.userData.seats.length, 0);
+  const pm = new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, (g, w) => { const q = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); q.addColorStop(0, '#fff'); q.addColorStop(0.55, '#aaa'); q.addColorStop(0.8, '#444'); q.addColorStop(1, '#000'); g.fillStyle = q; g.fillRect(0, 0, w, w); }), transparent: true, opacity: 1, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, vertexColors: false });
   const pools = new THREE.InstancedMesh(poolGeo, pm, list.length), pips = new THREE.InstancedMesh(pipGeo, new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, opacity: 0.9, depthWrite: false }), n);
   pools.userData.dyn = pips.userData.dyn = true; pools.renderOrder = pips.renderOrder = 1;
   const m = new THREE.Matrix4(), q = new THREE.Quaternion().setFromEuler(new THREE.Euler(-Math.PI / 2, 0, 0)), c = new THREE.Color(), warm = new THREE.Color(0x9a6a22), dim = new THREE.Color(0x0a0c0e), open = new THREE.Color(0x3ddc84), taken = new THREE.Color(0xffb547);
@@ -1141,6 +1141,7 @@ function slotBank(x, z, n, info, ry) {
   const g = tableGroup(x, z, info); g.rotation.y = ry || 0; g.updateMatrixWorld(); const P = g.matrixWorld.clone();
   const S0 = slotMaterials(), TH = slotTheme(G5ON ? Math.floor((info.slot || 0) / 2) : (info.slot || 0)), S = Object.assign({}, S0, { cab: TH.cab, trim: TH.trim, btn: TH.glow, reel: TH.reel }), x0 = -(n - 1) * 1.45 / 2, box = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 3, r || 0.04);
   const reels = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.3, 0.3, 0.27, 40, 1, true), S.reel, n * 3); reels.userData.dyn = true; g.add(reels);
+  const LN = TH.lens || (TH.lens = {}), lens = c => LN[c] || (LN[c] = new THREE.MeshPhysicalMaterial({ color: c, emissive: c, emissiveIntensity: 0.5, roughness: 0.14, clearcoat: 1, clearcoatRoughness: 0.05 })), glassR = () => M.reelGlass || (M.reelGlass = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.04, transparent: true, opacity: 0.05, depthWrite: false }));
   const levers = [], pt = new Float64Array(n), bulbs = [];
   const ang = new Float32Array(n * 3), from = new Float32Array(n * 3), to = new Float32Array(n * 3), t0 = new Float32Array(n), next = new Float32Array(n);
   const step = Math.PI * 2 / 8, setReel = (k, a) => { const m = Math.floor(k / 3), r = k % 3; reels.setMatrixAt(k, M4(x0 + m * 1.45 + (r - 1) * 0.31, 1.69, 0.13, a, 0, Math.PI / 2)); };
@@ -1150,7 +1151,7 @@ function slotBank(x, z, n, info, ry) {
     part(box(1.26, 0.22, 1.0, 0.05), S.well, 0, 0.11, 0);            // plinth
     part(box(1.2, 1.08, 0.9), S.cab, 0, 0.76, 0);                   // lower cabinet
     part(box(1.12, 0.09, 0.36, 0.03), S.cab, 0, 1.33, 0.4, 0.28);     // button deck
-    for (let b = 0; b < 4; b++) part(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 16), b === 3 ? S.btn2 : S.btn, -0.36 + b * 0.24, 1.385, 0.43, 0.28);
+    for (let b = 0; b < 4; b++) { part(new THREE.CylinderGeometry(0.058, 0.064, 0.022, 24), S0.chrome || M.chrome, -0.36 + b * 0.24, 1.378, 0.43, 0.28); part(new THREE.SphereGeometry(0.047, 20, 10, 0, 6.2832, 0, 1.5708).scale(1, 0.55, 1), b === 3 ? lens('#ff3b30') : lens(TH.th.glow), -0.36 + b * 0.24, 1.386, 0.433, 0.28); }
     part(box(1.2, 0.78, 0.6), S.cab, 0, 1.69, -0.15);                // behind the reels
     part(new THREE.BoxGeometry(1.0, 0.72, 0.02), S.well, 0, 1.69, 0.155);  // dark reel well
     for (const sx of [-1, 1]) part(box(0.08, 0.8, 0.9, 0.02), S.cab, sx * 0.56, 1.69, 0);  // cheeks
@@ -1160,7 +1161,10 @@ function slotBank(x, z, n, info, ry) {
     part(box(1.2, 0.26, 0.9), S.cab, 0, 2.21, 0);                   // header
     part(box(1.16, 0.52, 0.4, 0.05), S.cab, 0, 2.62, -0.12);          // topper
     const mq = part(new THREE.PlaneGeometry(1.06, 0.42), TH.mq, 0, 2.62, 0.085); mq.renderOrder = 0;
-    part(new THREE.CircleGeometry(0.3, 24, 0, Math.PI), TH.glow, 0, 2.86, -0.1);   // lit crown on top, in the theme's colour
+    part(new THREE.SphereGeometry(0.3, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2).scale(1, 0.95, 0.42), lens(TH.th.glow), 0, 2.87, -0.12); for (let f = 0; f < 5; f++) { const a = (f + 0.5) / 5 * Math.PI, rb = new THREE.Mesh(new THREE.CapsuleGeometry(0.011, 0.27, 3, 8), S.trim); rb.position.set(Math.cos(a) * 0.155, 2.87 + Math.sin(a) * 0.15, 0.0); rb.rotation.z = a - Math.PI / 2; m.add(rb); } part(new THREE.TorusGeometry(0.31, 0.02, 10, 40, Math.PI), S.trim, 0, 2.87, -0.06); part(box(0.7, 0.05, 0.3, 0.02), S.trim, 0, 2.885, -0.12);
+    // the belly glass with the theme's art, a coin tray with a rolled lip, a chrome kick plate, and clear glass over the reels
+    part(box(1.04, 0.5, 0.03, 0.012), S.trim, 0, 0.93, 0.45); const bel = part(new THREE.PlaneGeometry(0.96, 0.42), TH.mq, 0, 0.93, 0.468); bel.renderOrder = 0; part(box(0.7, 0.16, 0.05, 0.02), S.well, 0, 0.5, 0.445); part(box(0.78, 0.05, 0.2, 0.024), S.trim, 0, 0.41, 0.52); part(box(0.78, 0.09, 0.03, 0.012), S.trim, 0, 0.45, 0.61); part(box(1.22, 0.12, 0.02, 0.008), S.trim, 0, 0.13, 0.505);
+    const pane = part(new THREE.BoxGeometry(0.96, 0.7, 0.012), glassR(), 0, 1.69, 0.47); pane.userData.flat = true;   // lit crown on top, in the theme's colour
     part(new THREE.BoxGeometry(1.1, 0.03, 0.03), S.btn, 0, 2.355, 0.08);  // warm light line under the marquee
     for (let b = 0; b < 14; b++) { const u = b / 14, bx = u < 0.5 ? -0.55 + u * 2 * 1.1 : 0.55 - (u - 0.5) * 2 * 1.1, by = u < 0.5 ? 2.87 : 2.37; bulbs.push([i, bx, by, b % 2]); }
     // the lever pivots at its brass boss, so a pull swings the knob down toward you
@@ -1211,7 +1215,7 @@ function grandWheel(x, z, ry) {
   const g = tableGroup(x, z, { kind: 'wheel' }), R0 = 3.4, cy = 5.6;
   if (ry) { g.rotation.y = ry; g.updateMatrixWorld(); g.userData.P = g.matrixWorld.clone(); const s = STAND.wheel, c = Math.cos(ry), n = Math.sin(ry); g.userData.stand = [s[0] * c + s[1] * n, -s[0] * n + s[1] * c]; }
   // round stage with two steps and a glowing edge
-  const st1 = new THREE.Mesh(new THREE.CylinderGeometry(4.6, 4.7, 0.3, 72), M.wood); st1.position.y = 0.15;
+  const st1 = turned6([[0, 0], [4.74, 0], [4.74, 0.05], [4.66, 0.08], [4.62, 0.13], [4.62, 0.2], [4.67, 0.24], [4.67, 0.28], [4.6, 0.3], [0, 0.3]].reverse(), M.wood, true, 96); if (st1.material.side !== THREE.DoubleSide) { st1.material = st1.material.clone(); st1.material.side = THREE.DoubleSide; }
   const st2 = new THREE.Mesh(new THREE.CylinderGeometry(3.7, 3.8, 0.3, 72), new THREE.MeshPhysicalMaterial({ color: T.dark ? 0x2b2f36 : 0x1a1208, roughness: 0.2, clearcoat: 1 })); st2.position.y = 0.45;
   const edge = new THREE.Mesh(new THREE.TorusGeometry(4.62, 0.04, 6, 96), new THREE.MeshBasicMaterial({ color: new THREE.Color(T.sign[0]), toneMapped: false })); edge.rotation.x = Math.PI / 2; edge.position.y = 0.31;
   const edge2 = new THREE.Mesh(new THREE.TorusGeometry(3.72, 0.035, 6, 96), M.gold); edge2.rotation.x = Math.PI / 2; edge2.position.y = 0.61;
@@ -1221,7 +1225,7 @@ function grandWheel(x, z, ry) {
   const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 1.3, 20), M.gold); axle.rotation.x = Math.PI / 2; axle.position.set(0, cy, -0.3); g.add(axle);
   // the wheel itself
   const disc = new THREE.Group(); disc.position.set(0, cy, 0); g.add(disc); wheelDisc = disc;
-  const face = new THREE.Mesh(new THREE.CircleGeometry(R0, 96), new THREE.MeshStandardMaterial({ roughness: 0.35, metalness: 0.05, map: canvasTex(1024, 1024, (c, w, h) => {
+  const face = new THREE.Mesh(new THREE.CircleGeometry(R0, 96), (q => { if (!lite) { q.emissive.set(0xffffff); q.emissiveMap = q.map; q.emissiveIntensity = 0.42; q.map.anisotropy = 8; } return q; })(new THREE.MeshPhysicalMaterial({ roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.06, map: canvasTex(lite ? 1024 : 2048, lite ? 1024 : 2048, (c, W0, h) => { const w = 1024; c.scale(W0 / w, W0 / w);
     const n = WHEEL_VALS.length, cx = w / 2, r = w / 2;
     for (let i = 0; i < n; i++) {
       const a0 = i / n * Math.PI * 2 - Math.PI / 2, a1 = (i + 1) / n * Math.PI * 2 - Math.PI / 2;
@@ -1232,28 +1236,35 @@ function grandWheel(x, z, ry) {
     }
     c.beginPath(); c.arc(cx, cx, r * 0.2, 0, 7); c.fillStyle = '#1a1205'; c.fill(); c.lineWidth = 10; c.strokeStyle = '#e9bd55'; c.stroke();
     c.fillStyle = '#e9bd55'; c.font = '900 64px Cinzel, Georgia'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('FELT', cx, cx + 4);
-  }) }));
+  }) })));
   face.position.z = 0.13; disc.add(face);
   const back = new THREE.Mesh(new THREE.CylinderGeometry(R0, R0, 0.24, 96), M.wood); back.rotation.x = Math.PI / 2; disc.add(back);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(R0 + 0.1, 0.16, 16, 120), M.gold); disc.add(rim);
-  const hub = new THREE.Mesh(new THREE.SphereGeometry(0.28, 24, 16), M.gold); hub.position.z = 0.2; hub.scale.z = 0.5; disc.add(hub);
-  const pegs = WHEEL_VALS.length; for (let i = 0; i < pegs; i++) { const a = i / pegs * Math.PI * 2 + Math.PI / 2; const p = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.3, 10), M.gold); p.rotation.x = Math.PI / 2; p.position.set(Math.cos(a) * (R0 - 0.06), Math.sin(a) * (R0 - 0.06), 0.22); disc.add(p); }
+  if (lite) { const hub = new THREE.Mesh(new THREE.SphereGeometry(0.28, 24, 16), M.gold); hub.position.z = 0.2; hub.scale.z = 0.5; disc.add(hub); }
+  else {
+    // a turned brass boss with a ruby in the middle, a gold rib on every line, and a moulded inner ring
+    const boss = turned6([[0.8, 0], [0.8, 0.05], [0.74, 0.1], [0.66, 0.1], [0.62, 0.07], [0.52, 0.08], [0.46, 0.16], [0.36, 0.24], [0.3, 0.25], [0.27, 0.22]], M.gold, true, 64); boss.rotation.x = Math.PI / 2; boss.position.z = 0.13; disc.add(boss);
+    const gem = new THREE.Mesh(new THREE.SphereGeometry(0.28, 40, 20, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshPhysicalMaterial({ color: 0xb00d24, emissive: 0xff2038, emissiveIntensity: 0.25, roughness: 0.05, clearcoat: 1, clearcoatRoughness: 0.02 })); gem.rotation.x = Math.PI / 2; gem.scale.y = 0.55; gem.position.z = 0.34; disc.add(gem);
+    const rib = new THREE.CapsuleGeometry(0.032, R0 - 0.86, 4, 10), nS = WHEEL_VALS.length; for (let i = 0; i < nS; i++) { const a = i / nS * Math.PI * 2 + Math.PI / 2, q = new THREE.Mesh(rib, M.gold), rr = (R0 + 0.76) / 2; q.position.set(Math.cos(a) * rr, Math.sin(a) * rr, 0.15); q.rotation.z = a - Math.PI / 2; disc.add(q); }
+    const lip = new THREE.Mesh(new THREE.TorusGeometry(R0 - 0.1, 0.05, 10, 120), M.gold); lip.position.z = 0.17; disc.add(lip); const back2 = new THREE.Mesh(new THREE.TorusGeometry(R0 + 0.32, 0.13, 14, 120), M.wood); back2.position.z = -0.02; disc.add(back2); const rim2 = new THREE.Mesh(new THREE.TorusGeometry(R0 + 0.48, 0.05, 10, 120), M.gold); disc.add(rim2);
+  }
+  const pegs = WHEEL_VALS.length; for (let i = 0; i < pegs; i++) { const a = i / pegs * Math.PI * 2 + Math.PI / 2; const p = new THREE.Mesh(lite ? new THREE.CylinderGeometry(0.05, 0.05, 0.3, 10) : new THREE.CapsuleGeometry(0.05, 0.3, 5, 14), M.gold); p.rotation.x = Math.PI / 2; p.position.set(Math.cos(a) * (R0 - 0.06), Math.sin(a) * (R0 - 0.06), 0.22); disc.add(p); }
   // chasing bulbs around the rim (two alternating sets)
   const nb = lite ? 24 : 40, gA = new THREE.SphereGeometry(0.09, 10, 8);
   bulbsA = new THREE.InstancedMesh(gA, M.bulb.clone(), nb / 2); bulbsB = new THREE.InstancedMesh(gA, M.bulb.clone(), nb / 2);
   for (let i = 0; i < nb; i++) { const a = i / nb * Math.PI * 2; (i % 2 ? bulbsB : bulbsA).setMatrixAt(i >> 1, M4(Math.cos(a) * (R0 + 0.32), Math.sin(a) * (R0 + 0.32), 0.12)); }
   disc.add(bulbsA, bulbsB);
   // pointer at the top
-  const ptr = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.7, 4), new THREE.MeshStandardMaterial({ color: 0xff3b4f, roughness: 0.3, metalness: 0.3 })); ptr.rotation.z = Math.PI; ptr.position.set(0, cy + R0 + 0.35, 0.35); ptr.scale.z = 0.4; g.add(ptr);
-  const ptrCap = new THREE.Mesh(new THREE.SphereGeometry(0.16, 14, 10), M.gold); ptrCap.position.set(0, cy + R0 + 0.72, 0.35); g.add(ptrCap); g.userData.ptr = ptr;
+  const ptr = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.7, lite ? 4 : 28), new THREE.MeshPhysicalMaterial({ color: 0xe01f35, roughness: 0.12, clearcoat: 1, clearcoatRoughness: 0.04 })); ptr.rotation.z = Math.PI; ptr.position.set(0, cy + R0 + 0.35, 0.35); ptr.scale.z = 0.4; g.add(ptr);
+  const ptrCap = new THREE.Mesh(lite ? new THREE.SphereGeometry(0.16, 14, 10) : turned6([[0, -0.1], [0.33, -0.1], [0.35, -0.04], [0.3, 0.02], [0.2, 0.05], [0.16, 0.12], [0.2, 0.19], [0.16, 0.27], [0, 0.31]], M.gold).geometry, M.gold); ptrCap.position.set(0, cy + R0 + 0.72, 0.35); g.add(ptrCap); g.userData.ptr = ptr;
   // marquee sign above
   const sg = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.6), new THREE.MeshBasicMaterial({ map: signTex('GRAND WHEEL', T.neon ? '#ffd75e' : '#ffd75e', 'Free spin every 4 hours'), transparent: true, toneMapped: false, depthWrite: false }));
   sg.position.set(0, cy + R0 + 1.7, 0.2); g.add(sg);
   hoverRing(g, 5.1, 5.1);
-  decal(M.pool, x, z, 13, 13, 0.004); decal(M.contact, x, z, 11, 11);
+  decal(M.pool, x, z, 13, 13, 0.004); decal(M.contact, x, z, 11, 11); const bOn = lite ? new THREE.Color(0xfff1c4) : hot6(0xffe2a0, 2.4), bOff = new THREE.Color(lite ? 0x8a6a30 : 0x6b4d1c);
   anim.push(t => {
     const on = Math.floor(t / (wheelSpin ? 90 : 420)) % 2 === 0;
-    bulbsA.material.color.set(on ? 0xfff1c4 : 0x8a6a30); bulbsB.material.color.set(on ? 0x8a6a30 : 0xfff1c4);
+    bulbsA.material.color.copy(on ? bOn : bOff); bulbsB.material.color.copy(on ? bOff : bOn);
     if (wheelSpin) {
       const k = Math.min(1, (t - wheelSpin.t0) / wheelSpin.dur), e = 1 - Math.pow(1 - k, 4);
       const prev = disc.rotation.z; disc.rotation.z = wheelSpin.from + (wheelSpin.to - wheelSpin.from) * e;
@@ -2171,7 +2182,7 @@ function build() {
   if (typeof TB !== 'undefined') { TB.on = false; TB.g = null; TB.tw = []; }
   picks = []; anim = []; RLW = null; rlFocusOn = false; FV = null; liveGroup = null; INST = new Map(); cardCache = new Map(); avMats.clear(); slotThemeCache.clear(); tableObjs = {}; me = null; meTag = null; wheelSpin = null; slotMats = null; dieMats = null; cardDS = null; pfx = [];
   // the big update: a brighter, cleaner, less orange look on the FELT 5 floor (Kason: "looks kinda warm/down/sad")
-  if (G5ON && T.grand && !T.bright5) Object.assign(T, { bright5: true, exp: 1.0, env: 0.62, hemi: [0xf4f7ff, 0x2c2e38, 0.8], key: [0xfff8f0, 3.2], pool: 0xfff3e2 });
+  if (G5ON && T.grand && !T.bright5) Object.assign(T, { bright5: true, exp: lite ? 1.0 : 1.2, env: 0.62, hemi: [0xf4f7ff, 0x2c2e38, 0.8], key: [0xfff8f0, 3.2], pool: 0xfff3e2 });
   scene = new THREE.Scene(); scene.background = new THREE.Color(T.bg); scene.fog = new THREE.Fog(T.fog[0], G5ON ? 130 : T.fog[1], G5ON ? 340 : T.fog[2]);
   if (!envTex) { pmrem = new THREE.PMREMGenerator(R); envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; }
   scene.environment = envTex; scene.environmentIntensity = T.env;

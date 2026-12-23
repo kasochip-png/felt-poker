@@ -39,7 +39,7 @@ class Film6 {
         float l = dot(c, vec3(0.2126, 0.7152, 0.0722));                       // the grade: cool shadows, warm lights, a touch more depth
         c = mix(vec3(l), c, 1.08); c += mix(vec3(-0.004, 0.0, 0.010), vec3(0.012, 0.004, -0.010), smoothstep(0.05, 0.7, l));
         c = max(c, 0.0); c = mix(c, c * c * (3.0 - 2.0 * c), 0.12);
-        vec2 v = (vUv - 0.5) * vec2(1.05, 0.95); c *= 1.0 - smoothstep(0.18, 0.75, dot(v, v) * 1.6) * 0.42;
+        vec2 v = (vUv - 0.5) * vec2(1.05, 0.95); c *= 1.0 - smoothstep(0.18, 0.75, dot(v, v) * 1.6) * 0.32;
         c = mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
         c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00583)))) - 0.5) / 255.0; gl_FragColor = vec4(c, 1.0); }`,
       { tDepth: { value: null }, uNF: V2(), tA: { value: null }, tAO: { value: null }, tGlow: { value: null }, uPx: V2(), uGlow: { value: 1 }, uAO: { value: 1 }, uDof: { value: 0 }, uFocus: { value: 6 }, uAspect: { value: 1 }, toneMappingExposure: { value: 1 } });
@@ -108,3 +108,6 @@ function motes6() {
   const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { t: { value: 0 }, c: { value: new THREE.Vector3() }, h: { value: 600 } }, vertexShader: `uniform float t, h; uniform vec3 c; varying float a; void main(){ vec3 p = position + vec3(sin(t * 0.13 + position.y) * 0.8, -t * 0.05 + sin(t * 0.2 + position.x) * 0.3, cos(t * 0.11 + position.z) * 0.8); p = mod(p - c + ${S}.0, ${S * 2}.0) - ${S}.0; vec4 v = viewMatrix * vec4(p + c, 1.0); float d = length(p); a = (1.0 - smoothstep(${S * 0.6}, ${S}.0, d)) * smoothstep(0.8, 2.5, d) * (0.35 + 0.65 * abs(sin(t * 0.7 + position.x * 9.0))); gl_Position = projectionMatrix * v; gl_PointSize = clamp(h * 0.011 / -v.z, 1.0, 5.0); }`, fragmentShader: 'varying float a; void main(){ float d = length(gl_PointCoord - 0.5); gl_FragColor = vec4(vec3(1.0, 0.92, 0.76) * a * smoothstep(0.5, 0.1, d) * 0.34, 1.0); }' });
   const o = new THREE.Points(g, m); o.frustumCulled = false; o.userData.dyn = true; o.raycast = () => {}; add(o); anim.push(t => { o.visible = Q.fx !== false; m.uniforms.t.value = t / 1000; m.uniforms.c.value.copy(cam.position); m.uniforms.h.value = R.domElement.height; });
 }
+
+// a beam of light through the air: bright at the lamp, gone by the time it lands
+const beamTex6 = () => beamTex6.t || (beamTex6.t = canvasTex(4, 128, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#fff'); q.addColorStop(0.35, '#999'); q.addColorStop(1, '#000'); g.fillStyle = q; g.fillRect(0, 0, w, h); }));

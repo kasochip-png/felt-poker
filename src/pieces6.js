@@ -25,12 +25,31 @@ const nero6 = () => M.nero6 || (M.nero6 = new THREE.MeshStandardMaterial({ map: 
 // a marble counter you stand at: the chip tray sits on its front edge
 function counter6(g, w, z0) {
   const { ivory, gold } = mats6(), d = 1.5 - z0, zc = (1.5 + z0) / 2;
+  if (!lite) {   // stone body on a shadowed plinth, raised walnut panels in gold beads, turned corner columns, a rounded slab on top and a brass foot rail
+    const { light } = mats6(), zf = zc + (d - 0.16) / 2, bays = Math.max(2, Math.round(w / 0.75)), bw = (w - 0.3) / bays, sd = d - 0.16, col = M.cnt6 || (M.cnt6 = turned6([[0.1, 0], [0.1, 0.05], [0.082, 0.08], [0.09, 0.11], [0.066, 0.15], [0.06, 0.2], [0.064, 0.55], [0.056, 0.84], [0.062, 0.88], [0.085, 0.92], [0.075, 0.95], [0.1, 0.99], [0.1, 1.04], [0, 1.04]], null, true, 28).geometry);
+    P6(g, rbox6(w - 0.12, 0.14, sd - 0.12, 0.02), nero6(), 0, 0.07, zc); P6(g, rbox6(w, 1.02, sd, 0.05), ivory, 0, 0.64, zc);
+    for (let i = 0; i < bays; i++) { const x = (i - (bays - 1) / 2) * bw; P6(g, rbox6(bw - 0.07, 0.8, 0.03, 0.014), gold, x, 0.64, zf + 0.006); P6(g, rbox6(bw - 0.1, 0.77, 0.045, 0.02), M.wood, x, 0.64, zf + 0.008); P6(g, rbox6(bw - 0.24, 0.62, 0.06, 0.028), M.wood, x, 0.64, zf + 0.016); }
+    if (sd > 0.5) for (const sx of [-1, 1]) { P6(g, rbox6(0.03, 0.8, sd - 0.26, 0.014), gold, sx * (w / 2 + 0.006), 0.64, zc); P6(g, rbox6(0.045, 0.77, sd - 0.29, 0.02), M.wood, sx * (w / 2 + 0.008), 0.64, zc); P6(g, rbox6(0.06, 0.62, sd - 0.43, 0.028), M.wood, sx * (w / 2 + 0.016), 0.64, zc); }
+    for (const sx of [-1, 1]) P6(g, col, gold, sx * (w / 2 - 0.03), 0.13, zf - 0.02);
+    P6(g, rbox6(w + 0.16, 0.1, d + 0.02, 0.048), nero6(), 0, 1.2, zc); P6(g, rbox6(w + 0.06, 0.035, d - 0.08, 0.015), gold, 0, 1.14, zc); P6(g, new THREE.BoxGeometry(w - 0.1, 0.012, 0.02), light, 0, 1.115, zf + 0.03);
+    P6(g, new THREE.CapsuleGeometry(0.022, w - 0.2, 6, 14), gold, 0, 0.2, zf + 0.13, { rz: Math.PI / 2 }); for (const sx of [-1, 1]) P6(g, new THREE.CapsuleGeometry(0.014, 0.1, 4, 10), gold, sx * (w / 2 - 0.35), 0.2, zf + 0.065, { rx: Math.PI / 2 });
+    return;
+  }
   P6(g, rbox6(w, 1.12, d - 0.16, 0.1), ivory, 0, 0.6, zc); P6(g, rbox6(w + 0.14, 0.09, d, 0.04), nero6(), 0, 1.2, zc);
   for (const y of [0.1, 1.1]) P6(g, new THREE.BoxGeometry(w + 0.04, 0.05, d - 0.1), gold, 0, y, zc);
   const n = Math.round(w / 0.6); for (let i = 0; i <= n; i++) P6(g, new THREE.BoxGeometry(0.05, 0.94, 0.04), gold, (i / n - 0.5) * (w - 0.24), 0.6, 1.43);
 }
 // raised gold letters over a piece, lit from behind
 function title6(g, txt, w, x, y, z, sub) {
+  if (!lite) {   // real letters: a solid gold body built up in thin slices, a polished lit face on the front, held off the piece
+    const W = 1024, H = 256, draw = f => canvasTex(W, H, c => { c.clearRect(0, 0, W, H); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; let fs = 150; c.font = '700 ' + fs + 'px Cinzel, Georgia'; while (c.measureText(txt).width > W - 60) { fs -= 4; c.font = '700 ' + fs + 'px Cinzel, Georgia'; } f(c, W / 2, sub ? 100 : 128, fs); });
+    const body = draw((c, X, Y) => { c.fillStyle = c.strokeStyle = '#fff'; c.lineWidth = 7; c.strokeText(txt, X, Y); c.fillText(txt, X, Y); }), face = draw((c, X, Y, fs) => { const gr = c.createLinearGradient(0, Y - fs * 0.42, 0, Y + fs * 0.42); gr.addColorStop(0, '#fff6d6'); gr.addColorStop(0.48, '#ffd876'); gr.addColorStop(0.52, '#eeb443'); gr.addColorStop(1, '#ffdf94'); c.fillStyle = gr; c.fillText(txt, X, Y); });
+    for (const t of [body, face]) { t.anisotropy = 8; t.generateMipmaps = true; }
+    const dp = Math.min(0.14, w * 0.03), n = 9, L = new THREE.InstancedMesh(new THREE.PlaneGeometry(w, w / 4), new THREE.MeshStandardMaterial({ map: body, color: 0xb8852f, metalness: 1, roughness: 0.3, alphaTest: 0.5, side: THREE.DoubleSide }), n), M0 = new THREE.Matrix4(); for (let i = 0; i < n; i++) L.setMatrixAt(i, M0.makeTranslation(0, 0, (i / (n - 1)) * dp)); L.position.set(x, y, z); g.add(L);
+    const F = P6(g, new THREE.PlaneGeometry(w, w / 4), new THREE.MeshStandardMaterial({ map: face, emissiveMap: face, emissive: 0xffffff, emissiveIntensity: 0.75, metalness: 0.3, roughness: 0.25, alphaTest: 0.45 }), x, y, z + dp + 0.004);
+    if (sub) P6(g, new THREE.PlaneGeometry(w, w / 4), new THREE.MeshBasicMaterial({ map: canvasTex(W, H, c => { c.clearRect(0, 0, W, H); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#fff3d6'; c.font = '700 40px Inter, Arial'; c.fillText(sub, W / 2, 212, W - 40); }), transparent: true, toneMapped: false, depthWrite: false }), x, y, z + 0.02);
+    return F;
+  }
   const t = canvasTex(1024, 256, (c, W, H) => { c.clearRect(0, 0, W, H); c.textAlign = 'center'; c.textBaseline = 'middle'; const gr = c.createLinearGradient(0, 30, 0, 170); gr.addColorStop(0, '#fff3c4'); gr.addColorStop(0.5, '#f0c35a'); gr.addColorStop(1, '#b67f22');
     c.shadowColor = '#ffb43a'; c.shadowBlur = 24; c.fillStyle = gr; let fs = 150; c.font = '700 ' + fs + 'px Cinzel, Georgia'; while (c.measureText(txt).width > W - 60) { fs -= 4; c.font = '700 ' + fs + 'px Cinzel, Georgia'; } c.fillText(txt, W / 2, sub ? 100 : 128); if (sub) { c.shadowBlur = 0; c.fillStyle = '#fff3d6'; c.font = '700 40px Inter, Arial'; c.fillText(sub, W / 2, 212, W - 40); } });
   return P6(g, new THREE.PlaneGeometry(w, w / 4), new THREE.MeshBasicMaterial({ map: t, transparent: true, toneMapped: false, depthWrite: false }), x, y, z);

@@ -28,7 +28,7 @@ function mats6() {
   return (mats6.m = { T,
     plaster: new THREE.MeshStandardMaterial({ color: 0xa8a59e, roughness: 0.92, emissive: 0xe9ecf5, emissiveIntensity: 0.16, side: THREE.DoubleSide }),
     plaster2: new THREE.MeshStandardMaterial({ color: 0x7f8796, roughness: 0.92, emissive: 0xb9c8e6, emissiveIntensity: 0.12, side: THREE.DoubleSide }),
-    ivory: new THREE.MeshStandardMaterial({ color: 0xb9b5ac, roughness: 0.42 }),
+    ivory: new THREE.MeshStandardMaterial(lite ? { color: 0xb9b5ac, roughness: 0.42 } : { color: 0xe4ddd0, roughness: 0.24, map: marblePro5('calacatta', 1) }),
     gold: new THREE.MeshStandardMaterial({ color: 0xd9b469, metalness: 1, roughness: 0.24 }),
     light: new THREE.MeshBasicMaterial({ color: 0xfff0d2, toneMapped: false, side: THREE.DoubleSide }),
     blue: new THREE.MeshBasicMaterial({ color: 0x4f9dff, toneMapped: false, side: THREE.DoubleSide }) });
