@@ -9,6 +9,7 @@ The same notes appear in the game under **Menu → Update log**.
 - New games, all real pieces: Coin Falls coin pusher (pusher6.js, g.pusher, 93.2%), The Claw (claw6.js, g.claw, 93%), Bingo Hall (bingo6.js, g.bingo.*, 92.2%, one shared draw, pays by how early the line comes).
 - The Sky Studio (studio6.js, comp.screen): 50K, 250K or 1M puts your character on every big screen for 20, 40 or 60 seconds. One at a time, two-minute break after each so the regular screens and ads stay on.
 - The Showroom (cars6.js, comp.car): Comet 750K, Midnight 7.5M, Aurora 75M. Owned for good, driven on the floor (X), hidden while seated and on the Sky Run. Free one-minute test drives.
+- Air Hockey (airhockey6.js): one minute against a robot that gets sharper as you score. Free, best score saved (airBest).
 - Hoops and Mole Mania (arcade6.js): full-size free skill games, best score saved (hoopBest, moleBest), Pass XP through comp.darts.
 - Hall of Gold (server/statues.js, statue6.js, comp.statue): three plinths, 100K / 1M / 250K, a gold copy of your character. Taking one costs +25%, the price falls back over a week. Chips are gone for good.
 - Fixed: the river's gold edge changed the shared gold material, so gold trim everywhere drew through things in front of it on low-resolution screens.

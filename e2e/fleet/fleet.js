@@ -274,8 +274,8 @@ A.karts = async b => {
   const j = await p.call('kart.join', { id: c.race.id }); if (j.error) { await b.call('kart.leave', {}); return bug('karts', 'join of an open wager race refused: ' + j.error); }
   const s = await b.call('kart.start', {}); if (s.error) { await b.call('kart.leave', {}); await p.call('kart.leave', {}); if (/same device/.test(s.error)) return; return bug('karts', 'wager race start refused: ' + s.error); }
   const mid = await b.bank(); if (mid !== b0 - wager) bug('economy', 'wager race: stake not taken at the start', { b0, mid, wager });
-  const done = kartWait(b.s, x => x && x.id === s.race.id && x.state === 'done', 200000);
   const quit = Math.random() < 0.3 ? pick(['host', 'mate']) : null;
+  const done = kartWait(quit === 'host' ? p.s : b.s, x => x && x.id === s.race.id && x.state === 'done', 200000);   // whoever stays hears the result
   await Promise.all([kartDrive(b, b.s, s.race, 1, quit === 'host' ? { quitAt: 3 } : null), kartDrive(p, p.s, s.race, 1, quit === 'mate' ? { quitAt: 3 } : null)]);
   if (quit === 'host') await b.call('kart.leave', {}); if (quit === 'mate') await p.call('kart.leave', {});
   const st = await done; if (!st) return bug('karts', 'wager race never finished', { id: s.race.id, quit });
