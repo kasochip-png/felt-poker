@@ -78,20 +78,20 @@ function mkIdxHTML(){ var S = MK.st, o = S.idx0 || S.idx; return '<span class="m
 function mkStHTML(){
   var S = MK.st; if(!S) return '<div class="mkload">Opening the trading floor…</div>';
   var me = S.me || {hold:{}, value:0, cost:0}, sel = MK.sel, s = mkStock(sel), H = me.hold[sel], SEC = MKR.SECTORS;
-  var h = '<div class="mkex"><div class="mklist"><div class="mksecs">'+['all'].concat(Object.keys(SEC)).map(function(k){ return '<button class="'+((MK.sec||'all')===k?'on':'')+'" data-mk="sec" data-v="'+k+'"'+(k!=='all'?' style="--c:'+SEC[k].col+'"':'')+'>'+(k==='all'?'All':SEC[k].name)+'</button>'; }).join('')+'</div>';
+  var h = '<div class="mkex'+(NG3.d3==='stocks'?' d3':'')+'"><div class="mklist"><div class="mksecs">'+['all'].concat(Object.keys(SEC)).map(function(k){ return '<button class="'+((MK.sec||'all')===k?'on':'')+'" data-mk="sec" data-v="'+k+'"'+(k!=='all'?' style="--c:'+SEC[k].col+'"':'')+'>'+(k==='all'?'All':SEC[k].name)+'</button>'; }).join('')+'</div>';
   MKR.STOCKS.forEach(function(x){ if(MK.sec && MK.sec!=='all' && x.sec!==MK.sec && x.sym!==sel) return; var o = me.hold[x.sym];
     h += '<button class="mkrow'+(x.sym===sel?' on':'')+'" data-mk="sel" data-v="'+x.sym+'"><i style="background:'+x.col+'"></i><b>'+x.sym+'</b><small>'+esc(x.name)+(o?' · you own '+fmt(o.n):'')+'</small><em id="mkP_'+x.sym+'">'+mkPx(S.P[x.sym])+'</em><span id="mkC_'+x.sym+'">'+mkChgHTML(x.sym)+'</span></button>'; });
   var er = S.earn && S.earn[sel] ? S.earn[sel] - (Date.now() + (MK.off||0)) : 0;
   h += '</div><div class="mkpane"><div class="mkhead"><div><b style="color:'+s.col+'">'+sel+'</b> '+esc(s.name)+' <i class="mksec" style="--c:'+SEC[s.sec].col+'">'+SEC[s.sec].name+'</i></div><div class="mkbig" id="mkBig">'+mkPx(S.P[sel])+' '+mkChgHTML(sel)+'</div></div>';
   h += '<div class="mksub2">'+mkIdxHTML()+'<span id="mkEarn">'+(er>0?'Earnings in <b>'+mkDur(er)+'</b>'+(er<1800e3?' · expect big swings':''):'')+'</span><span class="mktf"><button class="'+(MK.tf!=='15m'?'on':'')+'" data-mk="tf" data-v="1m">4H</button><button class="'+(MK.tf==='15m'?'on':'')+'" data-mk="tf" data-v="15m">2D</button></span></div>';
-  h += '<canvas id="mkChart" width="560" height="200"></canvas>';
+  var d3 = NG3.d3==='stocks'; if(d3) h += '<p class="fine" style="text-align:center;color:#e9bd55">Tap a column to pick a company. Drop chips on the plate to buy, drag them off to sell.</p>'; else h += '<canvas id="mkChart" width="560" height="200"></canvas>';
   var ot = MK.ot || 'mkt', n = Math.max(0, Math.floor(+MK.n||0)), cost = n ? MKR.buyCost(S.P[sel], n) : 0, back = n ? MKR.sellBack(S.P[sel], n) : 0;
-  h += '<div class="mkot">'+Object.keys(MK_OT).map(function(k){ return '<button class="'+(ot===k?'on':'')+'" data-mk="ot" data-v="'+k+'">'+MK_OT[k]+'</button>'; }).join('')+'</div>';
+  if(!d3 || !cpSlim()){ h += '<div class="mkot">'+Object.keys(MK_OT).map(function(k){ return '<button class="'+(ot===k?'on':'')+'" data-mk="ot" data-v="'+k+'">'+MK_OT[k]+'</button>'; }).join('')+'</div>';
   h += '<div class="ngstake"><label>Shares</label><button data-mk="n" data-v="1">1</button><button data-mk="n" data-v="10">10</button><button data-mk="n" data-v="100">100</button><input id="mkN" inputmode="numeric" value="'+esc(MK.n)+'"><button data-mk="n" data-v="max">Max</button></div>';
   if(ot==='mkt') h += '<div class="cbtns"><button class="btn gold" data-mk="buy"'+(NG.busy||!n||cost>ngBank()?' disabled':'')+' id="mkBuy">Buy · '+fmt(cost)+'</button><button class="btn" data-mk="sell"'+(NG.busy||!n||!H||n>H.n?' disabled':'')+' id="mkSell">Sell · '+fmt(back)+'</button></div>';
   else { var px = +MK.px || 0, hint = ot==='buy' ? 'Buys when the price falls to' : ot==='sell' ? 'Sells when the price rises to' : 'Sells if the price falls to';
     h += '<div class="ngstake mkpx"><label>'+hint+'</label><input id="mkPx" inputmode="decimal" placeholder="'+mkPx(S.P[sel])+'" value="'+esc(MK.px||'')+'"></div>';
-    h += '<div class="cbtns"><button class="btn gold" data-mk="order" id="mkOrd"'+(NG.busy||!n||!px?' disabled':'')+'>Place '+MK_OT[ot].toLowerCase()+(n&&px?' · '+fmt(n)+' @ '+px:'')+'</button></div>'; }
+    h += '<div class="cbtns"><button class="btn gold" data-mk="order" id="mkOrd"'+(NG.busy||!n||!px?' disabled':'')+'>Place '+MK_OT[ot].toLowerCase()+(n&&px?' · '+fmt(n)+' @ '+px:'')+'</button></div>'; } }
   if(H){ var val = MKR.sellBack(S.P[sel], H.n), pl = val - H.cost; h += '<div class="mkpos" id="mkPos">You own <b>'+fmt(H.n)+' '+sel+'</b> · paid '+fmt(H.cost)+' · worth <b>'+fmt(val)+'</b> <span class="'+(pl>=0?'up':'dn')+'">'+(pl>=0?'+':'')+fmt(pl)+'</span></div>'; }
   var O = S.orders || [];
   if(O.length) h += '<div class="mkords"><small>OPEN ORDERS</small>'+O.map(function(o){ return '<div><b>'+MK_OT[o.type]+'</b> '+fmt(o.n)+' '+o.sym+' @ '+o.px+(o.type==='buy'?' <span>(holds '+fmt(o.esc)+')</span>':'')+'<button data-mk="cancel" data-v="'+o.id+'">Cancel</button></div>'; }).join('')+'</div>';
@@ -153,6 +153,27 @@ function mkTrade(act){
   cCall('st.trade', {sym:MK.sel, act:act, n:n}).then(function(r){ NG.busy = false; MK.st.me = r.me; ngSetBank(r.bank); sound(act==='buy'?'chips':'win'); if(typeof toast==='function') toast((act==='buy'?'Bought ':'Sold ')+fmt(n)+' '+MK.sel+' at '+mkPx(r.price)); ngR(); }).catch(ngFail);
 }
 
+// in the real pit (src/exchange6.js): tap a column to pick the company, chips dropped on the plate buy, chips dragged off sell
+function ex3Open(){
+  var C = window.FELT_CASINO; NG3.d3 = null; NG3.resolving = false; if(!C || !C.cpFocus || !C.cpChips || !C.chips || !C.cpFocus('stocks', true)) return false;
+  if(!C.cpChips('stocks', {onBet: function(k, v){ return ex3Trade(v); }, onAct: function(){ var H = ex3Hold(); if(H) ex3Send('sell', H.n); }, onTap: function(s, test){ if(!mkStock(s)) return false; if(!test && MK.sel!==s){ MK.sel = s; MK.px = ''; sound('chip'); ngR(); mkLoadChart(); } return true; }, sound: sound})){ C.cpFocus('stocks', false); return false; }
+  NG3.d3 = 'stocks'; mkLoadChart(); return true;
+}
+function ex3Hold(){ var S = MK.st; return S && S.me && S.me.hold[MK.sel]; }
+function ex3Trade(v){
+  var S = MK.st, p = S && S.P[MK.sel], H = ex3Hold(), n; if(!p || NG.busy) return false;
+  if(v > 0){ v = Math.min(v, ngBank()); n = Math.floor(v / p); while(n > 0 && MKR.buyCost(p, n) > v) n--; if(n < 1){ toast('One '+MK.sel+' share costs '+fmt(MKR.buyCost(p, 1))+'. Drop a bigger chip.'); return false; } ex3Send('buy', n); return false; }
+  if(!H) return false; ex3Send('sell', Math.min(H.n, Math.max(1, Math.round(-v / p)))); return false;   // the plate is redrawn from what you really own
+}
+function ex3Send(act, n){
+  var sym = MK.sel; NG.busy = true; NG.err = ''; ngR();
+  cCall('st.trade', {sym:sym, act:act, n:n}).then(function(r){ var C = window.FELT_CASINO; NG.busy = false; MK.st.me = r.me; MK.exSig = ''; ngSetBank(r.bank); sound(act==='buy'?'chips':'win'); toast((act==='buy'?'Bought ':'Sold ')+fmt(n)+' '+sym+' at '+mkPx(r.price)); if(act==='sell' && NG3.d3==='stocks' && C.chips.on) C.chips.pay(r.chips); ngR(); }).catch(ngFail);
+}
+function ex3Sync(){
+  var C = window.FELT_CASINO, S = MK.st; if(NG3.d3!=='stocks' || !S || C.chips.busy) return;
+  var H = ex3Hold(), val = H ? MKR.sellBack(S.P[MK.sel], H.n) : 0; C.chips.bets(val >= 10 ? {pos: val} : {}); C.chips.stacks(ngBank());
+  if(C.chips.acts) C.chips.acts(H && !NG.busy ? [{key:'mk:sell', label:'SELL ALL', sub:fmt(val), gold:true}] : []);
+}
 function mkOrder(){
   var n = Math.max(0, Math.floor(+MK.n||0)), px = +MK.px || 0; if(!n || !px) return; NG.busy = true; NG.err = ''; ngR();
   cCall('st.order', {sym:MK.sel, type:MK.ot, n:n, px:px}).then(function(r){ NG.busy = false; MK.st.orders = r.orders; ngSetBank(r.bank); MK.px = ''; sound('chip'); if(typeof toast==='function') toast(MK_OT[MK.ot]+' placed: '+fmt(n)+' '+MK.sel+' @ '+px); ngR(); }).catch(ngFail);

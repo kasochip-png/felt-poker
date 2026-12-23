@@ -5502,7 +5502,7 @@ function cardPit5() {
 const CP_PX = 3.5 / 1024;
 const CP_SPOTS = { war: [['bet', 0, 410, 36], ['raise', -82, 410, 30]], reddog: [['bet', 0, 430, 32], ['raise', 0, 345, 26]], tcp: [['ante', 0, 380, 27], ['pp', 0, 448, 27], ['play', 0, 318, 26]],
   lir: [['bet', 0, 450, 26], ['b2', 0, 388, 24], ['b1', 0, 328, 22]], uth: [['ante', -27, 388, 23], ['blind', 27, 388, 23], ['trips', 0, 452, 24], ['play', 0, 322, 26]], paigow: [['bet', 0, 440, 30]], hilo: [['bet', 0, 440, 32]], vpoker: [['bet', 0, 452, 32]] };
-function cpTable(game) { if (game === 'race') return raceTable6(); if (game === 'bank') return BANK6.o; return picks.find(p => p.userData && (p.userData.kind === 'cardgame' || p.userData.kind === 'ng') && p.userData.game === game && p.userData.P) || null; }
+function cpTable(game) { if (game === 'race') return raceTable6(); if (game === 'bank') return BANK6.o; if (game === 'stocks') return EX6.o; return picks.find(p => p.userData && (p.userData.kind === 'cardgame' || p.userData.kind === 'ng') && p.userData.game === game && p.userData.P) || null; }
 function cpWorld(o, lx, ly, lz) { return new THREE.Vector3(lx, ly, lz).applyMatrix4(o.userData.P); }
 // Baccarat and Sic Bo (Dec 22): the same idea on the arcade tables. Cells come from each cloth's own canvas.
 // Baccarat cloth: 1024 x 560 over the 4.3 m half-moon (centre z -0.9), bands centred on the middle seat.
@@ -5511,7 +5511,7 @@ function bacCell(key, py0, py1, hw, cx) { cx = cx || 0; const cz = -0.9 + (py0 +
 // Sic Bo cloth: 1024 x 512 over a 3.3 x 1.5 m plane centred at z 0.1; the top of the canvas is the dealer's side.
 function sbCell(key, px, py, w, h) { const X = v => (v / 1024 - 0.5) * 3.3, Z = v => 0.1 + (v / 512 - 0.5) * 1.5; return { key, x0: X(px), x1: X(px + w), z0: Z(py), z1: Z(py + h), cx: X(px + w / 2), cz: Z(py + h / 2) }; }
 function cpDef(game) {
-  if (game === 'race') return raceDef6(); if (game === 'bank') return bankDef6();
+  if (game === 'race') return raceDef6(); if (game === 'bank') return bankDef6(); if (game === 'stocks') return exDef6();
   if (game === 'stacker' || game === 'toss') return { cells: [], y: 0.94, cap: 1, dealer: [0, 1, 0], cam: DEF6[game], acts: () => game === 'toss' ? { x: 1.45, z: 0.95, y: 0.96, w: 0.9 } : { x: 0, z: 1.35, y: 0.75, w: 1.3 }, home: { y: 1, at: () => ({ x: 0, z: 0 }) } };
   if (CP_SPOTS[game]) return {
     cells: CP_SPOTS[game].map(([key, px, r, s]) => { const cx = px * CP_PX, cz = r * CP_PX, h = Math.max(0.1, s * CP_PX * 1.15); return { key, x0: cx - h, x1: cx + h, z0: cz - h, z1: cz + h, cx, cz }; }),   // UTH's Ante sits left of the Blind as you face the dealer
@@ -5574,7 +5574,7 @@ let cpFocusOn = null, cpObj = null;
 function cpDress(show) { if (!cpObj) return; cpObj.traverse(q => { if (q.userData.propCards) q.visible = show; }); tableChips(cpObj, show); needs = true; }
 function cpFocus(game, on, ud) {   // ud: the exact machine that was clicked, when there are several of a kind
   if (!cam) return false;
-  if (!on) { if (typeof SIX3 !== 'undefined' && SIX3) SIX3.hold = false; if (cpFocusOn) { raceClose6(); bankClose6(); cpCards3D(null); cpDress(true); cpFocusOn = null; cpObj = null; tbClose(); focusTags(false); focusView(null); goHome(); } return true; }
+  if (!on) { if (typeof SIX3 !== 'undefined' && SIX3) SIX3.hold = false; if (cpFocusOn) { raceClose6(); bankClose6(); exClose6(); cpCards3D(null); cpDress(true); cpFocusOn = null; cpObj = null; tbClose(); focusTags(false); focusView(null); goHome(); } return true; }
   const o = (ud && picks.find(q => q.userData === ud && q.userData.P)) || cpTable(game), D = cpDef(game); if (!o || !D) return false;
   if (cpObj) cpDress(true); cpObj = o; cpDress(false); const p = cpWorld(o, ...D.cam[0]), l = cpWorld(o, ...D.cam[1]);
   cpFocusOn = game; focusTags(true); if (roam) endRoam(); treeFocus(false); camHeld = true;
@@ -5585,7 +5585,7 @@ function cpFocus(game, on, ud) {   // ud: the exact machine that was clicked, wh
 function cpChips3D(game, cb) {
   const o = cpObj && cpObj.userData.game === game ? cpObj : cpTable(game), D = cpDef(game); if (!o || !D) return false;
   if (!tbOpen(game, cb, { obj: o, y: D.y, cap: D.cap, dealer: new THREE.Vector3(...D.dealer), cells: D.cells, home: D.home, acts: D.acts, screen: D.screen })) return false;
-  if (game === 'race') raceOpen6(o.userData.P, TB.g); if (game === 'bank') bankOpen6(o.userData.P, TB.g);
+  if (game === 'race') raceOpen6(o.userData.P, TB.g); if (game === 'bank') bankOpen6(o.userData.P, TB.g); if (game === 'stocks') exOpen6(o.userData.P, TB.g);
   if (D.tray) { const t = cpTray(game, D); t.position.setFromMatrixPosition(o.userData.P); t.quaternion.setFromRotationMatrix(o.userData.P); TB.g.add(t); }
   return true;
 }
@@ -6951,18 +6951,59 @@ function vault6(F, vz, VR, m) {
     if (B.on) bankSync6(t); });
 }
 function bankDef6() { return { cells: [{ key: 'vault', x0: -0.62, x1: 0.62, z0: 0.42, z1: 0.94, cx: 0, cz: 0.68 }], y: 1.302, cap: 4, dealer: [0, 1.36, -1.4], cam: [[0, 3.75, 4.55], [0, 1.55, -2.0]], acts: cpLedge(1.36, 1.3), home: { y: 1.302, at: (i, n) => ({ x: (i - (n - 1) / 2) * 0.3, z: 1.17 }) } }; }
-function bankOpen6(P, tb) {
-  const g = new THREE.Group(), W = 2.5, z0 = 0.3, z1 = 1.62, d = z1 - z0, zc = (z0 + z1) / 2, add6 = (geo, m, x, y, z) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); g.add(q); };
+// a wood counter with a printed cloth top (the caller draws on it), standing where the table's matrix P says
+function desk6(P, tb, W) {
+  const g = new THREE.Group(), z0 = 0.3, z1 = 1.62, d = z1 - z0, zc = (z0 + z1) / 2, add6 = (geo, m, x, y, z) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); g.add(q); };
   add6(new RoundedBoxGeometry(W + 0.1, 0.1, d + 0.1, 3, 0.03), M.wood, 0, 1.245, zc); add6(new RoundedBoxGeometry(W - 0.2, 1.2, 0.6, 3, 0.04), M.wood, 0, 0.62, zc); for (const y of [0.12, 1.12]) add6(new THREE.BoxGeometry(W - 0.14, 0.05, 0.66), mats6().gold, 0, y, zc);
   const c = document.createElement('canvas'); c.width = Math.round(W * 420); c.height = Math.round((1.33 - z0) * 420); const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; const top = new THREE.Mesh(new THREE.PlaneGeometry(W, 1.33 - z0), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 })); top.rotation.x = -Math.PI / 2; top.position.set(0, 1.3, (z0 + 1.33) / 2); g.add(top);
-  g.position.setFromMatrixPosition(P); g.quaternion.setFromRotationMatrix(P); tb.add(g); BANK6.on = true; BANK6.tray = { c, tex }; BANK6.sig = '';
+  g.position.setFromMatrixPosition(P); g.quaternion.setFromRotationMatrix(P); tb.add(g); return { c, tex };
 }
+function bankOpen6(P, tb) { BANK6.tray = desk6(P, tb, 2.5); BANK6.on = true; BANK6.sig = ''; }
 function bankClose6() { BANK6.on = false; BANK6.tray = null; }
 function bankSync6(t) {
   const S = window.MK && MK.bank, T = BANK6.tray; if (!S || !T) return; const n = S.bal > 0 ? Math.max(1, Math.min(BANK6.max, Math.round(Math.pow(Math.log10(S.bal + 1) / 7, 1.5) * BANK6.max))) : 0; if (n !== BANK6.shown && t - (BANK6.step || 0) > 60) { BANK6.step = t; BANK6.shown = BANK6.shown < 0 ? n : BANK6.shown + Math.sign(n - BANK6.shown); BANK6.bars.count = BANK6.shown; needs = true; }
   const sig = S.bal + '|' + S.nextPay; if (sig === BANK6.sig) return; BANK6.sig = sig; const c = T.c.getContext('2d'), W = T.c.width, H = T.c.height, f = v => Math.round(v).toLocaleString('en-US'); c.fillStyle = '#123a5a'; c.fillRect(0, 0, W, H); c.strokeStyle = '#e9bd55'; c.lineWidth = 5; c.strokeRect(6, 6, W - 12, H - 12);
   c.fillStyle = 'rgba(0,0,0,.32)'; c.fillRect(W / 2 - 260, 50, 520, 218); c.lineWidth = 4; c.strokeRect(W / 2 - 260, 50, 520, 218); c.fillStyle = '#ffe7b0'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 34px Cinzel, Georgia'; c.fillText('IN THE VAULT', W / 2, 78); c.font = '900 40px Inter, Arial'; c.fillText(f(S.bal), W / 2, 244, 500);
   c.font = '700 26px Inter, Arial'; c.fillStyle = '#bfe0ff'; for (const [x, a, b] of [[135, 'NEXT PAYOUT', S.bal ? '+' + f(S.nextPay || 0) : '10% a day'], [W - 135, 'EARNED', '+' + f(S.earned || 0)]]) { c.font = '700 24px Inter, Arial'; c.fillText(a, x, 130, 230); c.font = '900 34px Inter, Arial'; c.fillText(b, x, 172, 230); } T.tex.needsUpdate = true; needs = true;
+}
+/* ---------------- The FELT Exchange as a real trading pit (Dec 23) ----------------
+   Sixteen glass price columns stand on a stepped podium in the middle of the pit and rise and fall with the live prices all day.
+   Sit down to trade: tap a column, watch its last half hour stand up as solid candles, drop chips on the plate to buy, drag chips
+   off to sell. The panel's state is window.MK (src/markets-ui.js); prices come from mrSt() (src/markets3d.js). */
+const EX6 = { o: null, on: false, tray: null, sig: '', csig: '', rows: [], cols: [], h: [], y0: [], at: 0, last: 0 };
+const EX6_X = 0.92, EX6_Z = 0.56, EX6_Y = 0.98, EX6_R = 0.5;
+function exPodium6(F, pz, mats) {
+  const S = window.FELT_MARKETS.STOCKS, g = new THREE.Group(); F.put(g, 0, 0.24, pz); const W = EX6_X * 4 + 0.16, dark = new THREE.MeshPhysicalMaterial({ color: 0x10151c, roughness: 0.22, clearcoat: 0.9 }), m4 = new THREE.Matrix4();
+  for (let r = 0; r < 4; r++) { const y1 = EX6_Y + r * EX6_R, z = 0.84 - r * EX6_Z, b = new THREE.Mesh(new THREE.BoxGeometry(W, y1, r === 3 ? EX6_Z : EX6_Z), dark); b.position.set(0, y1 / 2, z); g.add(b); const t = new THREE.Mesh(new THREE.BoxGeometry(W + 0.04, 0.03, 0.05), mats.brass); t.position.set(0, y1, z + EX6_Z / 2); g.add(t);
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 122; const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; const p = new THREE.Mesh(new THREE.PlaneGeometry(EX6_X * 4, 0.44), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); p.userData.dyn = true; p.position.set(0, y1 - 0.25, z + EX6_Z / 2 + 0.006); g.add(p); EX6.rows.push({ c, tex, p }); }
+  const glass = new THREE.InstancedMesh(new RoundedBoxGeometry(0.26, 1, 0.28, 2, 0.03).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.16, metalness: 0.1, transparent: true, opacity: 0.86, emissive: 0x20262c }), 16), cap = new THREE.InstancedMesh(new RoundedBoxGeometry(0.3, 0.05, 0.32, 2, 0.02), new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), 16);
+  for (const q of [glass, cap]) { q.userData.dyn = true; q.frustumCulled = false; g.add(q); } for (let i = 0; i < 16; i++) { glass.setColorAt(i, new THREE.Color('#3ddc84')); cap.setColorAt(i, new THREE.Color('#3ddc84')); EX6.h[i] = 0.7; }
+  // the candles of the company you picked, on a low plinth in front
+  const pl = new THREE.Group(); pl.visible = false; pl.userData.dyn = true; pl.position.set(0, 0, 2.3); g.add(pl); const base = new THREE.Mesh(new RoundedBoxGeometry(3.5, 0.3, 0.5, 2, 0.04), dark); base.position.y = 0.15; pl.add(base); const bt = new THREE.Mesh(new THREE.BoxGeometry(3.52, 0.03, 0.52), mats.brass); bt.position.y = 0.3; pl.add(bt);
+  const cm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, emissive: 0x222222 }), body = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), cm, 36), wick = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), cm, 36); for (const q of [body, wick]) { q.frustumCulled = false; for (let i = 0; i < 36; i++) q.setColorAt(i, new THREE.Color('#fff')); pl.add(q); }
+  const o = new THREE.Group(); o.position.set(0, 0, pz + 4.6); F.g.add(o); F.g.updateMatrixWorld(true); const P = o.matrixWorld.clone(); F.g.remove(o);
+  o.userData = { kind: 'ng', game: 'stocks', P, seats: [], piece: { hit(ray) { for (const r of EX6.rows) { const h = ray.intersectObject(r.p, false)[0]; if (h) return S[EX6.rows.indexOf(r) * 4 + Math.min(3, Math.floor(h.uv.x * 4))].sym; } const h = ray.intersectObject(glass, false)[0]; return h ? S[h.instanceId].sym : null; } } }; EX6.o = o;
+  const up = new THREE.Color('#2fd07c'), dn = new THREE.Color('#ff5a5a'), sel = new THREE.Color('#ffd86b'), wp = new THREE.Vector3(); g.getWorldPosition(wp); EX6.g = g; let sig = '';
+  anim.push(t => {
+    const near = EX6.on || cam.position.distanceTo(wp) < 34; if (!near) return; const dt = Math.min(0.1, (t - EX6.last) / 1000); EX6.last = t; const M5 = mrSt(); if (!M5 || !M5.P) return; const pick = EX6.on && window.MK ? MK.sel : null; let moved = false;
+    S.forEach((s, i) => { const p = M5.P[s.sym] || 1, o0 = (M5.open && M5.open[s.sym]) || p, ch = (p - o0) / o0 * 100, to = 0.42 + Math.log10(Math.max(1, p)) * 0.17 + 0.36 * Math.tanh(ch / 0.35); const h0 = EX6.h[i]; EX6.h[i] += (Math.max(0.12, to) - h0) * Math.min(1, dt * 3); if (Math.abs(EX6.h[i] - h0) > 0.0004) moved = true; const r = i >> 2, x = (i % 4 - 1.5) * EX6_X - 0.28, y = EX6_Y + r * EX6_R + 0.015, z = 0.84 - r * EX6_Z - 0.03;
+      glass.setMatrixAt(i, m4.makeScale(1, EX6.h[i], 1).setPosition(x, y, z)); cap.setMatrixAt(i, m4.makeTranslation(x, y + EX6.h[i] + 0.02, z)); glass.setColorAt(i, ch >= 0 ? up : dn); cap.setColorAt(i, s.sym === pick ? sel : ch >= 0 ? up : dn); });
+    const sg = S.map(s => (M5.P[s.sym] || 0).toFixed(2)).join() + pick; if (sg !== sig && t - EX6.at > 400) { sig = sg; EX6.at = t; moved = true; EX6.rows.forEach((R6, r) => { const c = R6.c.getContext('2d'); c.fillStyle = '#0a0e14'; c.fillRect(0, 0, 1024, 122); for (let k = 0; k < 4; k++) { const s = S[r * 4 + k], p = M5.P[s.sym] || 0, o0 = (M5.open && M5.open[s.sym]) || p, ch = o0 ? (p - o0) / o0 * 100 : 0, x = k * 256, on = s.sym === pick; c.fillStyle = on ? '#4a3a10' : ch >= 0 ? '#0d3a24' : '#431519'; c.fillRect(x + 5, 5, 246, 112); if (on) { c.strokeStyle = '#ffd86b'; c.lineWidth = 7; c.strokeRect(x + 8, 8, 240, 106); }
+        c.textBaseline = 'middle'; c.textAlign = 'center'; c.fillStyle = '#fff'; c.font = '900 50px Inter, Arial'; c.fillText(s.sym, x + 166, 38, 160); c.fillStyle = ch >= 0 ? '#5ff0a6' : '#ff9a9a'; c.font = '800 44px Inter, Arial'; c.fillText((ch >= 0 ? '\u25b2' : '\u25bc') + (p >= 100 ? p.toFixed(0) : p.toFixed(2)), x + 166, 88, 160); } R6.tex.needsUpdate = true; }); }
+    if (moved) { glass.instanceMatrix.needsUpdate = cap.instanceMatrix.needsUpdate = glass.instanceColor.needsUpdate = cap.instanceColor.needsUpdate = true; glass.boundingSphere = null; needs = true; }
+    if (pl.visible !== EX6.on) { pl.visible = EX6.on; needs = true; } if (!EX6.on || !window.MK) return; exTray6();
+    const C = MK.cnd && MK.cnd.sym === MK.sel ? MK.cnd.c.slice(-36) : null, pnow = M5.P[MK.sel], cs = MK.sel + pnow + (C ? C.length + '|' + C[C.length - 1][0] : 0); if (cs === EX6.csig) return; EX6.csig = cs; needs = true; if (!C || !C.length) { body.count = wick.count = 0; return; }
+    const L = C[C.length - 1] = C[C.length - 1].slice(); L[2] = Math.max(L[2], pnow); L[3] = Math.min(L[3], pnow); L[4] = pnow; let lo = Infinity, hi = -Infinity; C.forEach(k => { lo = Math.min(lo, k[3]); hi = Math.max(hi, k[2]); }); if (hi - lo < lo * 0.003) { hi += lo * 0.0015; lo -= lo * 0.0015; }
+    const Y = v => 0.36 + (v - lo) / (hi - lo) * 0.56, w = 3.3 / 36; body.count = wick.count = C.length; C.forEach((k, i) => { const x = (i - (C.length - 1) / 2) * w, a = Y(k[1]), b = Y(k[4]), hh = Math.max(0.018, Math.abs(a - b)), c = k[4] >= k[1] ? up : dn; body.setMatrixAt(i, m4.makeScale(w * 0.72, hh, 0.16).setPosition(x, (a + b) / 2, 0)); wick.setMatrixAt(i, m4.makeScale(0.016, Math.max(0.02, Y(k[2]) - Y(k[3])), 0.016).setPosition(x, (Y(k[2]) + Y(k[3])) / 2, 0)); body.setColorAt(i, c); wick.setColorAt(i, c); }); for (const q of [body, wick]) q.instanceMatrix.needsUpdate = q.instanceColor.needsUpdate = true;
+  });
+}
+function exDef6() { return { cells: [{ key: 'pos', x0: -0.62, x1: 0.62, z0: 0.42, z1: 0.94, cx: 0, cz: 0.68 }], y: 1.302, cap: 4, dealer: [0, 1.36, -1.4], cam: [[0, 4.05, 4.2], [0, 1.5, -2.2]], acts: cpLedge(1.36, 1.3), home: { y: 1.302, at: (i, n) => ({ x: (i - (n - 1) / 2) * 0.3, z: 1.17 }) } }; }
+function exOpen6(P, tb) { EX6.tray = desk6(P, tb, 2.5); EX6.on = true; EX6.sig = EX6.csig = ''; }
+function exClose6() { EX6.on = false; EX6.tray = null; needs = true; }
+function exTray6() {
+  const S = MK.st, T = EX6.tray; if (!S || !T) return; const sym = MK.sel, H = S.me && S.me.hold[sym], p = S.P[sym], X = window.FELT_MARKETS, val = H ? X.sellBack(p, H.n) : 0, sig = [sym, p, H ? H.n + '/' + H.cost : ''].join('|'); if (sig === EX6.sig) return; EX6.sig = sig; const c = T.c.getContext('2d'), W = T.c.width, h = T.c.height, f = v => Math.round(v).toLocaleString('en-US');
+  c.fillStyle = '#10321f'; c.fillRect(0, 0, W, h); c.strokeStyle = '#e9bd55'; c.lineWidth = 5; c.strokeRect(6, 6, W - 12, h - 12); c.fillStyle = 'rgba(0,0,0,.34)'; c.fillRect(W / 2 - 260, 24, 520, 214); c.lineWidth = 4; c.strokeRect(W / 2 - 260, 24, 520, 214); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffe7b0'; c.font = '700 34px Cinzel, Georgia'; c.fillText(H ? 'YOUR ' + sym : 'BUY ' + sym, W / 2, H ? 212 : 100); c.font = '800 32px Inter, Arial'; if (!H) c.fillText('Drop chips here', W / 2, 150, 500);
+  const pl = H ? val - H.cost : 0; for (const [x, y, a, b, col] of [[135, 48, 'PRICE', p >= 100 ? p.toFixed(0) : p.toFixed(2), '#fff'], [135, 146, 'SHARES', H ? f(H.n) : '-', '#fff'], [W - 135, 48, 'WORTH', H ? f(val) : '-', '#fff'], [W - 135, 146, 'PROFIT', H ? (pl >= 0 ? '+' : '') + f(pl) : '-', pl >= 0 ? '#5ff0a6' : '#ff9a9a']]) { c.fillStyle = '#bfe8cf'; c.font = '700 24px Inter, Arial'; c.fillText(a, x, y, 230); c.fillStyle = col; c.font = '900 42px Inter, Arial'; c.fillText(b, x, y + 42, 230); } T.tex.needsUpdate = true; needs = true;
 }
 // =====================================================================================================
 // CHRISTMAS (5.30): soft snow drifting down inside the casino, and Santa's sleigh flying over the floor every so often,
@@ -8668,9 +8709,9 @@ function exchangeRoom5(o) {
   // a sunken trading pit in the center with a ring of terminals
   const pit = new THREE.Mesh(new THREE.CylinderGeometry(3.0, 3.2, 0.25, 32), mats.dark); F.put(pit, 0, 0.12, -0.1);
   const pitRing = new THREE.Mesh(new THREE.TorusGeometry(3.1, 0.06, 8, 48), mats.brass); pitRing.rotation.x = Math.PI / 2; F.put(pitRing, 0, 0.26, -0.1);
-  // four terminals around a solid brass kiosk in the pit, facing out (players stand around the pit, never inside it)
-  const kiosk = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.2, 1.1, 24), mats.brass); F.put(kiosk, 0, 0.55, -0.1); F.solid(0, -0.1, 1.9, 1.9);
-  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; F.station('stocks', Math.sin(a) * 1.75, -0.1 + Math.cos(a) * 1.75, a, 'TRADE', '#3ddc84'); }
+  // the live price columns stand in the pit (src/exchange6.js), with terminals round the outside
+  exPodium6(F, -0.1, mats); F.solid(0, -0.1, 2.9, 2.9);
+  for (const a of [-1, 1]) F.station('stocks', a * 4.3, 0.1, a * Math.PI / 2, 'TRADE', '#3ddc84');
   // trading desks with twin monitors along both side walls (decor)
   const deskGeo = new RoundedBoxGeometry(2.4, 0.08, 0.9, 2, 0.03), legGeo = new THREE.BoxGeometry(0.06, 0.74, 0.8);
   let seed = 0;
@@ -9619,6 +9660,7 @@ const tbApi = { acts: tbActs, screen: tbScreen, get hasScreen() { return !!TB.sc
   screenPt(x, y) { const S = TB.scr; if (!S) return null; const p = S.m.localToWorld(new THREE.Vector3((x / S.cv.width - 0.5) * S.m.geometry.parameters.width, (0.5 - y / S.cv.height) * S.m.geometry.parameters.height, 0)).project(cam), r = R.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; },
   get actList() { return TB.acts.map(a => a.key); }, feed: tbFeed, pay: tbPayOut, open: tbOpen, close: tbClose, stacks: tbStacks, bets: tbSetBets, resolve: tbResolve, get on() { return TB.on; }, get busy() { return !!TB.busy; }, get game() { return TB.game; }, get info() { const n = {}; for (const k in TB.betObjs) n[k] = TB.betObjs[k].length; return { bets: TB.bets, objs: n, stacks: TB.stacks.length }; }, get sel() { return TB.sel; }, set sel(v) { TB.sel = v; tbStacks(TB.avail); },
   // test hook: drop a chip of value v on a cell without a mouse
+  press(key) { if (!TB.on || !TB.acts.some(a => a.key === key) || !TB.cb.onAct) return false; TB.cb.onAct(key); return true; },   // the play test presses a plate
   place(key, v) { if (!TB.on) return false; return tbBet(key, v || TB.sel) && (tbSetBets(TB.bets), true); },
   screenOf(key) { const c = TB.cells.find(q => q.key === key) || TB.acts.find(q => q.key === key); if (!c) return null; const p = tbW(c.cx, TB.y, c.cz).project(cam), r = R.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; },
   stackScreen(v) { const s = TB.stacks.find(q => q.v === v); if (!s) return null; const p = s.grp.position.clone().add(new THREE.Vector3(0, s.n * TB_H, 0)).project(cam), r = R.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; } };

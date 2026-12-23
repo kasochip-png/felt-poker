@@ -30,7 +30,7 @@ function ngOpen(game, theme, ud){
   if(game==='crash'){ NG.cr.dock = !!(ud && ud.boA != null && window.FELT_BO && FELT_BO.ready && FELT_BO.focus(true, ud)); ngCrashWatch(true); if(NG.cr.dock) ngR(); }
   if(game==='race') rcWatch(true);
   if(typeof mkIsMine==='function' && mkIsMine(game)) mkOpen(game);
-  if((game==='race' || game==='bank' || (ud && ud.kind==='ng')) && ng3Open(game, ud)) ngR();
+  if((game==='race' || game==='bank' || game==='stocks' || (ud && ud.kind==='ng')) && ng3Open(game, ud)) ngR();
 }
 function ngR(){ if(CP.modal==='ng') cRenderModal(); }
 function ngClosed(){ ng3Close(); if(typeof mkClosed==='function') mkClosed(); if(NG.watching && NG.game==='race') rcWatch(false); if(NG.cr.dock){ NG.cr.dock = false; if(window.FELT_BO) FELT_BO.focus(false); } NG.busy = false; }
@@ -659,7 +659,7 @@ function ng3MSync(g, c){
   c.bets(on); c.stacks(ngBank() - v);
 }
 function ng3Open(g, ud){
-  if(g==='race') return rc3Open(); if(g==='bank') return bk3Open();
+  if(g==='race') return rc3Open(); if(g==='bank') return bk3Open(); if(g==='stocks') return ex3Open();
   var C = window.FELT_CASINO; NG3.d3 = null; NG3.paid = null; NG3.resolving = false;
   var free = g==='stacker' || g==='toss';
   if(!(NG3_ON[g] || NG3M[g] || free) || !C || !C.cpFocus || !C.cpChips || !C.chips) return false;
@@ -702,7 +702,7 @@ function ng3Table(g, C){
 function ng3Tap(sel, test){ var b = document.querySelector('#cmodal '+sel+':not([disabled])'); if(!b) return false; if(!test) b.click(); return true; }
 function ng3Sync(g){
   var C0 = window.FELT_CASINO; if(NG3.d3!==g || !C0 || !C0.chips || !C0.chips.on) return;
-  if(g==='race'){ rc3Sync(); return; } if(g==='bank'){ bk3Sync(); return; }
+  if(g==='race'){ rc3Sync(); return; } if(g==='bank'){ bk3Sync(); return; } if(g==='stocks'){ ex3Sync(); return; }
   if(g==='baccarat') ng3Cards(C0); else if(g==='hilo' || g==='vpoker') ng3Table(g, C0);
   ng3SyncChips(g);
   if(C0.chips.acts) C0.chips.acts(NG3.resolving || C0.chips.busy ? [] : tbPlatesFor());

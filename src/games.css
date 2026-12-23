@@ -319,3 +319,6 @@
 .rcg:not(:has(canvas)) .rcph{position:static;padding:9px 10px;background:#14100b;font-size:15px}
 .modal:has(.rcg) .cpbtns{display:none}
 .modal:has(.cpdock) .ngtop{padding-right:40px}.modal:has(.cpdock) .ngtop>:last-child{flex:none}
+
+/* at the real trading pit the panel is narrow: the company first, the list under it */
+.mkex.d3{display:flex;flex-direction:column-reverse;gap:10px}.mkex.d3 .mkpane,.mkex.d3 .mklist{width:auto;max-width:none;min-width:0}.mkex.d3 .mklist{max-height:240px}

@@ -33,11 +33,14 @@ module.exports = function markets({ io, store, withP, addXP, jackpot }) {
   /* ---------------- FELT Exchange ---------------- */
   // the whole market (prices, volatility, candles, earnings calendar) lives in EX.S; saved to felt_kv 'stocks2' every few minutes
   const EX = { S: M.exInit(null, Date.now(), rnd), lastHist: 0, dirty: false, ord: {}, ordDirty: false };
+  // a market that has never opened starts with four hours already traded, so there are candles and movers to see
+  function exWarm() { const t1 = Date.now(), S = M.exInit(null, t1 - 4 * 3600e3, rnd); for (let t = t1 - 4 * 3600e3, h = 0; t < t1; t += M.EX.TICK) { M.exStep(S, rnd, t); M.exCandles(S, t); if (t - h >= M.EX.HIST_MS) { h = t; for (const s of M.STOCKS) { const q = S.hist[s.sym]; q.push(S.P[s.sym]); if (q.length > M.EX.HIST) q.shift(); } } } EX.S = S; }
   const exReady = (store.kvGet ? Promise.all([store.kvGet('stocks2'), store.kvGet('stocks'), store.kvGet('storders')]).then(([v2, v1, od]) => {
     if (v2 && v2.P) EX.S = M.exInit(v2, Date.now(), rnd);
     else if (v1 && v1.P) EX.S = M.exInit({ P: v1.P, open: v1.open, hist: v1.hist, news: [] }, Date.now(), rnd);   // carry the old 8 prices over
+    if (!(v2 && v2.P) && !(v1 && v1.P)) exWarm();
     if (od && typeof od === 'object') EX.ord = od;
-  }) : Promise.resolve()).catch(e => console.error('stocks load', e.message));
+  }) : Promise.resolve().then(exWarm)).catch(e => console.error('stocks load', e.message));
   const chiDay = t => new Date(t).toLocaleDateString('en-US', { timeZone: 'America/Chicago' });
   const exPublic = full => ({ bank: M.BANK.PLAN, P: EX.S.P, open: EX.S.open, news: EX.S.news.slice(0, 8), t: Date.now(), idx: M.exIndex(EX.S), earn: EX.S.earn, hist: full ? EX.S.hist : undefined });
   // limit orders: kept in EX.ord[pid] = [{ id, sym, type: buy|sell|stop, n, px, esc, at }], escrow for buys is out of the bank already

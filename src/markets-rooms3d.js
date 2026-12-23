@@ -236,9 +236,9 @@ function exchangeRoom5(o) {
   // a sunken trading pit in the center with a ring of terminals
   const pit = new THREE.Mesh(new THREE.CylinderGeometry(3.0, 3.2, 0.25, 32), mats.dark); F.put(pit, 0, 0.12, -0.1);
   const pitRing = new THREE.Mesh(new THREE.TorusGeometry(3.1, 0.06, 8, 48), mats.brass); pitRing.rotation.x = Math.PI / 2; F.put(pitRing, 0, 0.26, -0.1);
-  // four terminals around a solid brass kiosk in the pit, facing out (players stand around the pit, never inside it)
-  const kiosk = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.2, 1.1, 24), mats.brass); F.put(kiosk, 0, 0.55, -0.1); F.solid(0, -0.1, 1.9, 1.9);
-  for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4; F.station('stocks', Math.sin(a) * 1.75, -0.1 + Math.cos(a) * 1.75, a, 'TRADE', '#3ddc84'); }
+  // the live price columns stand in the pit (src/exchange6.js), with terminals round the outside
+  exPodium6(F, -0.1, mats); F.solid(0, -0.1, 2.9, 2.9);
+  for (const a of [-1, 1]) F.station('stocks', a * 4.3, 0.1, a * Math.PI / 2, 'TRADE', '#3ddc84');
   // trading desks with twin monitors along both side walls (decor)
   const deskGeo = new RoundedBoxGeometry(2.4, 0.08, 0.9, 2, 0.03), legGeo = new THREE.BoxGeometry(0.06, 0.74, 0.8);
   let seed = 0;

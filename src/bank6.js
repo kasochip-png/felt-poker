@@ -27,12 +27,14 @@ function vault6(F, vz, VR, m) {
     if (B.on) bankSync6(t); });
 }
 function bankDef6() { return { cells: [{ key: 'vault', x0: -0.62, x1: 0.62, z0: 0.42, z1: 0.94, cx: 0, cz: 0.68 }], y: 1.302, cap: 4, dealer: [0, 1.36, -1.4], cam: [[0, 3.75, 4.55], [0, 1.55, -2.0]], acts: cpLedge(1.36, 1.3), home: { y: 1.302, at: (i, n) => ({ x: (i - (n - 1) / 2) * 0.3, z: 1.17 }) } }; }
-function bankOpen6(P, tb) {
-  const g = new THREE.Group(), W = 2.5, z0 = 0.3, z1 = 1.62, d = z1 - z0, zc = (z0 + z1) / 2, add6 = (geo, m, x, y, z) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); g.add(q); };
+// a wood counter with a printed cloth top (the caller draws on it), standing where the table's matrix P says
+function desk6(P, tb, W) {
+  const g = new THREE.Group(), z0 = 0.3, z1 = 1.62, d = z1 - z0, zc = (z0 + z1) / 2, add6 = (geo, m, x, y, z) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); g.add(q); };
   add6(new RoundedBoxGeometry(W + 0.1, 0.1, d + 0.1, 3, 0.03), M.wood, 0, 1.245, zc); add6(new RoundedBoxGeometry(W - 0.2, 1.2, 0.6, 3, 0.04), M.wood, 0, 0.62, zc); for (const y of [0.12, 1.12]) add6(new THREE.BoxGeometry(W - 0.14, 0.05, 0.66), mats6().gold, 0, y, zc);
   const c = document.createElement('canvas'); c.width = Math.round(W * 420); c.height = Math.round((1.33 - z0) * 420); const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; const top = new THREE.Mesh(new THREE.PlaneGeometry(W, 1.33 - z0), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 })); top.rotation.x = -Math.PI / 2; top.position.set(0, 1.3, (z0 + 1.33) / 2); g.add(top);
-  g.position.setFromMatrixPosition(P); g.quaternion.setFromRotationMatrix(P); tb.add(g); BANK6.on = true; BANK6.tray = { c, tex }; BANK6.sig = '';
+  g.position.setFromMatrixPosition(P); g.quaternion.setFromRotationMatrix(P); tb.add(g); return { c, tex };
 }
+function bankOpen6(P, tb) { BANK6.tray = desk6(P, tb, 2.5); BANK6.on = true; BANK6.sig = ''; }
 function bankClose6() { BANK6.on = false; BANK6.tray = null; }
 function bankSync6(t) {
   const S = window.MK && MK.bank, T = BANK6.tray; if (!S || !T) return; const n = S.bal > 0 ? Math.max(1, Math.min(BANK6.max, Math.round(Math.pow(Math.log10(S.bal + 1) / 7, 1.5) * BANK6.max))) : 0; if (n !== BANK6.shown && t - (BANK6.step || 0) > 60) { BANK6.step = t; BANK6.shown = BANK6.shown < 0 ? n : BANK6.shown + Math.sign(n - BANK6.shown); BANK6.bars.count = BANK6.shown; needs = true; }
