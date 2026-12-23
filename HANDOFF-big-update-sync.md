@@ -1,4 +1,11 @@
-## LATEST (Dec 23, 2:10 AM ET)
+## LATEST (Dec 23, 5:15 PM ET)
+- Film look on everything: `src/film6.js` (picture finish, `silk6`, `panel6`, `beamTex6`), `padded6`/`cushion6`/`leaf6` in casino5.js, `counter6`/`title6` in pieces6.js. It is about better materials, light and shapes, never more objects.
+- Speed: `src/batch6.js` draws far things simply (LOD6) and hides tiny detail by its size on screen. Measure with `e2e/perf.js`.
+- Ads: `src/ads.js` is the one door for any ad company, off by default (`FELT_ADS_JSON` at build time). Tests: `e2e/ads-unit.js`, `e2e/ads-reward.js`.
+- Data sent (the free host allows 5 GB a month): floor updates are `lobby.peers` once, `lobby.who` for changes and `lobby.mv` rows for people who moved; socket messages over 600 bytes are packed. Measure with `e2e/bandwidth.js`, check smoothness with `e2e/peers-smooth.js`. `io.emit` anything big or often and it shows up there.
+- `node demo/build.js docs` also shrinks the files if esbuild is at /tmp/mini/node_modules/esbuild. For the live release, shrink `public/` last: `sh build.sh && node tools/shrink.js public`.
+
+## Earlier (Dec 23, 2:10 AM ET)
 - 3D now: darts/axe/archery (src/throw6.js), pull tabs (src/ticket6.js, a ticket you peel), horse racing (src/race6.js: trackside counter, new horses, race cameras, race desk by the lounge window). Server rules and odds unchanged.
 - Upright phones: `fvUp`/`applyInset` in casino.js fit the whole table above the panel. Only roulette and craps still ask to turn the phone.
 - Test any game on the demo or local copy: `node e2e/demo-play.js URL OUT race,pulltab,darts,...`. Run at most 2 browsers at once.

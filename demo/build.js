@@ -52,12 +52,7 @@ const tag = '<script src="/socket.io/socket.io.js"></script>'; if (!html.include
 html = html.replace(tag, '<script>window.FELT_DEMO = true;</script><script src="/demo-server.js?v=' + hash + '"></script>').replace("if('serviceWorker' in navigator &&", "if(!window.FELT_DEMO && 'serviceWorker' in navigator &&");
 fs.writeFileSync(path.join(OUT, 'index.html'), rel(house(html))); fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
 fs.writeFileSync(path.join(OUT, '_headers'), '/vendor/*\n  Cache-Control: public, max-age=604800\n/img/*\n  Cache-Control: public, max-age=604800\n');
-// about a quarter less to download: comments and spacing out, short inner names (esbuild, free; without it the files go out as they are)
-{ let es = null; for (const m of ['esbuild', path.join(ROOT, 'node_modules/esbuild'), '/tmp/mini/node_modules/esbuild']) try { es = require(m); break; } catch (e) {}
-  if (!es) console.warn('demo: esbuild not found (npm i --no-save esbuild), files are not made smaller');
-  else { const min = (c, o) => es.transformSync(c, Object.assign({ minify: true, charset: 'utf8', legalComments: 'none' }, o)).code, at = f => path.join(OUT, f), red = f => fs.readFileSync(at(f), 'utf8');
-    fs.writeFileSync(at('casino.js'), min(red('casino.js'), { format: 'esm' })); fs.writeFileSync(at('demo-server.js'), min(js));
-    fs.writeFileSync(at('index.html'), red('index.html').replace(/<script>([\s\S]*?)<\/script>/g, (m, c) => '<script>' + min(c).trim() + '</script>').replace(/<style>([\s\S]*?)<\/style>/g, (m, c) => '<style>' + min(c, { loader: 'css' }).trim() + '</style>')); } }
+require('../tools/shrink.js')(OUT);   // about a quarter less to download
 // GitHub Pages serves the docs folder: `node demo/build.js docs` refreshes it
 if (process.argv[2] === 'docs') { const D = path.join(ROOT, 'docs'); for (const f of fs.readdirSync(OUT)) { fs.rmSync(path.join(D, f), { recursive: true, force: true }); fs.cpSync(path.join(OUT, f), path.join(D, f), { recursive: true }); } }
 console.log('demo built: ' + mods.size + ' server modules, demo-server.js ' + Math.round(js.length / 1024) + ' KB');
