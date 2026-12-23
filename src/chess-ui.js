@@ -244,13 +244,13 @@ function chSetupCard(st, c){
   }
   var o = st.seats[c==='w'?'b':'w'], bot = o && o.bot;
   h += '<div class="chrow"><span>Time limit</span><div class="chpills">'+(CHCFG.TIME_CONTROLS||[]).map(function(t){ return '<button class="'+(st.setup.tc===t.id?'on':'')+'" data-ch="tc" data-v="'+t.id+'">'+esc(t.label.replace(' Bullet','').replace(' Blitz','').replace(' Rapid',''))+'</button>'; }).join('')+'</div></div>';
-  if(!bot){
+  if(!bot && !window.FELT_DEMO){
     h += '<div class="chrow"><span>Chip wager <small>each</small></span><div class="chpills">'+(CHCFG.WAGER_PRESETS||[]).map(function(w){ return '<button class="'+(st.setup.wager===w?'on':'')+'" data-ch="wager" data-v="'+w+'">'+(w?fmt(w):'Free')+'</button>'; }).join('')+'<input id="chCustom" inputmode="numeric" placeholder="Custom" aria-label="Custom wager" value="'+(CHCFG.WAGER_PRESETS.indexOf(st.setup.wager)<0?st.setup.wager:'')+'"></div></div>';
     h += '<label class="chchk"><input type="checkbox" data-ch="rated" '+(st.setup.rated?'checked':'')+'> Rated (counts for your chess Elo)</label>';
     if(st.setup.wager) h += '<p class="chdim">Winner takes '+fmt(st.setup.wager*2)+' chips. A draw gives everyone their chips back. Zero house cut.</p>';
   }
   if(!o){
-    h += '<p class="chdim">Waiting for an opponent. Share the board, or practise for free:</p><div class="chpills">'+(CHCFG.BOT_LEVELS||[]).map(function(l){ return '<button data-ch="bot" data-v="'+l.id+'">'+esc(l.label)+' · '+l.elo+'</button>'; }).join('')+'</div>';
+    h += '<p class="chdim">'+(window.FELT_DEMO ? 'Pick your opponent:' : 'Waiting for an opponent. Share the board, or practise for free:')+'</p><div class="chpills">'+(CHCFG.BOT_LEVELS||[]).map(function(l){ return '<button data-ch="bot" data-v="'+l.id+'">'+esc(l.label)+' · '+l.elo+'</button>'; }).join('')+'</div>';
   } else {
     var mine = st.ready[c], theirs = st.ready[c==='w'?'b':'w'];
     h += '<button class="chgo'+(mine?' wait':'')+'" data-ch="ready">'+(mine ? 'Waiting for '+esc(o.name)+(st.setup.wager?' to accept '+fmt(st.setup.wager)+' Chips…':'…') : 'Lock & Start'+(st.setup.wager?' · '+fmt(st.setup.wager):''))+'</button>';

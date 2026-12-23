@@ -149,7 +149,7 @@ function mkSbQuickHTML(){
   var bet = S.phase==='bet', h = '<div id="mkSb"><div class="mksbbar" id="mkSbBar">'+mkSbBar()+'</div><div class="mkgames">';
   S.games.forEach(function(g, i){ var SP = MKR.SPORTS[g.kind];
     h += '<div class="mkgame"><div class="mkg1"><span>'+MK_ICON[g.kind]+' '+SP.league+'</span><em id="mkClk'+i+'"></em></div>';
-    h += '<div class="mkteams"><div><b>'+esc(g.home)+'</b><small>HOME</small></div><div class="mksc" id="mkSc'+i+'">'+(bet?'vs':'0 – 0')+'</div><div><b>'+esc(g.away)+'</b><small>AWAY</small></div></div>';
+    h += '<div class="mkteams"><div><b>'+esc(g.home)+'</b><small>HOME</small></div><div class="mksc" id="mkSc'+i+'">'+(bet?'vs':(MK.scWas&&MK.scWas[i])||'0–0')+'</div><div><b>'+esc(g.away)+'</b><small>AWAY</small></div></div>';
     if(bet){ var btn = function(p){ var lab = p==='home'?esc(g.home.split(' ').pop()):p==='away'?esc(g.away.split(' ').pop()):p==='over'?(g.line>=100?'O ':'Over ')+g.line:p==='under'?(g.line>=100?'U ':'Under ')+g.line:'Draw';
         var on = MK.pick && MK.pick.g===i && MK.pick.p===p; return '<button class="mkodd'+(on?' on':'')+'" data-mk="pick" data-g="'+i+'" data-v="'+p+'"><small>'+lab+'</small><b>'+g.odds[p].toFixed(2)+'</b></button>'; };
       var win = g.odds.draw ? ['home','draw','away'] : ['home','away'];
@@ -178,7 +178,7 @@ function mkSbLive(){
   var ms = mkSbMs();
   S.games.forEach(function(g, i){ var sc = document.getElementById('mkSc'+i), ck = document.getElementById('mkClk'+i); if(!g.res){ if(ck) ck.textContent = 'starts in '+mkDur(S.betMs - ms); return; }
     var f = S.phase==='live' ? Math.min(1.2, ms / S.liveMs * (g.res.ot ? 1.1 : 1)) : 9, s = MKR.sbScoreAt(g.res, f), t = s.h + '–' + s.a;
-    if(sc && sc.textContent !== t){ sc.textContent = t; if(g.kind!=='hoops'){ sc.classList.remove('pop'); void sc.offsetWidth; sc.classList.add('pop'); } }
+    if(sc && sc.textContent !== t){ var fresh = MK.scWas && MK.scWas[i] === t; (MK.scWas = MK.scWas || {})[i] = t; sc.textContent = t; if(g.kind!=='hoops' && !fresh){ sc.classList.remove('pop'); void sc.offsetWidth; sc.classList.add('pop'); } }
     if(ck) ck.textContent = f >= 9 ? 'FINAL'+(g.res.ot?' (OT)':'') : f >= 1 ? 'OVERTIME' : mkClock(g.kind, f); });
 }
 function mkSbBet(){

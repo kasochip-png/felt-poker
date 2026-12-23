@@ -12498,7 +12498,7 @@ window.skGrab = function(p){ var T = SK.tos; if(!p || !T || !T.cur || T.cur.movi
 window.skPull = function(p){ var T = SK.tos, c = T && T.cur; if(!p || !c || !c.drag) return; var dx = p.x - c.x, dy = p.y - c.y, d = Math.hypot(dx, dy), mx = 90; if(d > mx){ dx *= mx/d; dy *= mx/d; } c.drag = {x:c.x + dx, y:c.y + dy}; };
 window.skLet = function(){ skRelease(); };
 function skRelease(){ var T = SK.tos; if(!T || !T.cur || !T.cur.drag) return; var c = T.cur, dx = c.x - c.drag.x, dy = c.y - c.drag.y, d = Math.hypot(dx, dy); c.drag = null; if(d < 8) return; c.vx = dx * 7.2; c.vy = dy * 7.2; c.moving = true; sound('chips'); }
-document.addEventListener('pointermove', function(e){ var T = SK.tos; if(!T || !T.cur || !T.cur.drag || NG.game!=='toss') return; var cv = document.getElementById('skCv'); if(!cv) return; var p = tosPt(e, cv), c = T.cur, dx = p.x - c.x, dy = p.y - c.y, d = Math.hypot(dx, dy), mx = 90; if(d > mx){ dx *= mx/d; dy *= mx/d; } c.drag = {x:c.x + dx, y:c.y + dy}; });
+document.addEventListener('pointermove', function(e){ var T = SK.tos; if(!T || !T.cur || !T.cur.drag || NG.game!=='toss') return; var cv = document.getElementById('skCv'); if(!cv || !cv.offsetWidth) return; /* hidden while the real lane is in use: that one sends its own pull (skPull) */ var p = tosPt(e, cv), c = T.cur, dx = p.x - c.x, dy = p.y - c.y, d = Math.hypot(dx, dy), mx = 90; if(d > mx){ dx *= mx/d; dy *= mx/d; } c.drag = {x:c.x + dx, y:c.y + dy}; });
 document.addEventListener('pointerup', function(e){ if(e.target && e.target.id==='skCv' && NG.game==='toss') skRelease(); });
 document.addEventListener('keydown', function(e){ if(e.code==='Space' && CP.modal==='ng' && NG.game==='stacker' && SK.st && !SK.st.over && !(e.target && /INPUT|TEXTAREA/.test(e.target.tagName))){ e.preventDefault(); e.stopPropagation(); stkDrop(); } }, true);
 document.addEventListener('click', function(e){ var t = e.target.closest && e.target.closest('[data-sk]'); if(!t) return; if(NG.game==='stacker') stkNew(); else { tosNew(); var n = document.getElementById('skNow'); if(n) n.textContent = 0; } var nn = document.getElementById('skNow'); if(nn && NG.game==='stacker') nn.textContent = 0; t.blur(); });
@@ -12654,7 +12654,7 @@ function mkSbQuickHTML(){
   var bet = S.phase==='bet', h = '<div id="mkSb"><div class="mksbbar" id="mkSbBar">'+mkSbBar()+'</div><div class="mkgames">';
   S.games.forEach(function(g, i){ var SP = MKR.SPORTS[g.kind];
     h += '<div class="mkgame"><div class="mkg1"><span>'+MK_ICON[g.kind]+' '+SP.league+'</span><em id="mkClk'+i+'"></em></div>';
-    h += '<div class="mkteams"><div><b>'+esc(g.home)+'</b><small>HOME</small></div><div class="mksc" id="mkSc'+i+'">'+(bet?'vs':'0 – 0')+'</div><div><b>'+esc(g.away)+'</b><small>AWAY</small></div></div>';
+    h += '<div class="mkteams"><div><b>'+esc(g.home)+'</b><small>HOME</small></div><div class="mksc" id="mkSc'+i+'">'+(bet?'vs':(MK.scWas&&MK.scWas[i])||'0–0')+'</div><div><b>'+esc(g.away)+'</b><small>AWAY</small></div></div>';
     if(bet){ var btn = function(p){ var lab = p==='home'?esc(g.home.split(' ').pop()):p==='away'?esc(g.away.split(' ').pop()):p==='over'?(g.line>=100?'O ':'Over ')+g.line:p==='under'?(g.line>=100?'U ':'Under ')+g.line:'Draw';
         var on = MK.pick && MK.pick.g===i && MK.pick.p===p; return '<button class="mkodd'+(on?' on':'')+'" data-mk="pick" data-g="'+i+'" data-v="'+p+'"><small>'+lab+'</small><b>'+g.odds[p].toFixed(2)+'</b></button>'; };
       var win = g.odds.draw ? ['home','draw','away'] : ['home','away'];
@@ -12683,7 +12683,7 @@ function mkSbLive(){
   var ms = mkSbMs();
   S.games.forEach(function(g, i){ var sc = document.getElementById('mkSc'+i), ck = document.getElementById('mkClk'+i); if(!g.res){ if(ck) ck.textContent = 'starts in '+mkDur(S.betMs - ms); return; }
     var f = S.phase==='live' ? Math.min(1.2, ms / S.liveMs * (g.res.ot ? 1.1 : 1)) : 9, s = MKR.sbScoreAt(g.res, f), t = s.h + '–' + s.a;
-    if(sc && sc.textContent !== t){ sc.textContent = t; if(g.kind!=='hoops'){ sc.classList.remove('pop'); void sc.offsetWidth; sc.classList.add('pop'); } }
+    if(sc && sc.textContent !== t){ var fresh = MK.scWas && MK.scWas[i] === t; (MK.scWas = MK.scWas || {})[i] = t; sc.textContent = t; if(g.kind!=='hoops' && !fresh){ sc.classList.remove('pop'); void sc.offsetWidth; sc.classList.add('pop'); } }
     if(ck) ck.textContent = f >= 9 ? 'FINAL'+(g.res.ot?' (OT)':'') : f >= 1 ? 'OVERTIME' : mkClock(g.kind, f); });
 }
 function mkSbBet(){
@@ -13877,13 +13877,13 @@ function chSetupCard(st, c){
   }
   var o = st.seats[c==='w'?'b':'w'], bot = o && o.bot;
   h += '<div class="chrow"><span>Time limit</span><div class="chpills">'+(CHCFG.TIME_CONTROLS||[]).map(function(t){ return '<button class="'+(st.setup.tc===t.id?'on':'')+'" data-ch="tc" data-v="'+t.id+'">'+esc(t.label.replace(' Bullet','').replace(' Blitz','').replace(' Rapid',''))+'</button>'; }).join('')+'</div></div>';
-  if(!bot){
+  if(!bot && !window.FELT_DEMO){
     h += '<div class="chrow"><span>Chip wager <small>each</small></span><div class="chpills">'+(CHCFG.WAGER_PRESETS||[]).map(function(w){ return '<button class="'+(st.setup.wager===w?'on':'')+'" data-ch="wager" data-v="'+w+'">'+(w?fmt(w):'Free')+'</button>'; }).join('')+'<input id="chCustom" inputmode="numeric" placeholder="Custom" aria-label="Custom wager" value="'+(CHCFG.WAGER_PRESETS.indexOf(st.setup.wager)<0?st.setup.wager:'')+'"></div></div>';
     h += '<label class="chchk"><input type="checkbox" data-ch="rated" '+(st.setup.rated?'checked':'')+'> Rated (counts for your chess Elo)</label>';
     if(st.setup.wager) h += '<p class="chdim">Winner takes '+fmt(st.setup.wager*2)+' chips. A draw gives everyone their chips back. Zero house cut.</p>';
   }
   if(!o){
-    h += '<p class="chdim">Waiting for an opponent. Share the board, or practise for free:</p><div class="chpills">'+(CHCFG.BOT_LEVELS||[]).map(function(l){ return '<button data-ch="bot" data-v="'+l.id+'">'+esc(l.label)+' · '+l.elo+'</button>'; }).join('')+'</div>';
+    h += '<p class="chdim">'+(window.FELT_DEMO ? 'Pick your opponent:' : 'Waiting for an opponent. Share the board, or practise for free:')+'</p><div class="chpills">'+(CHCFG.BOT_LEVELS||[]).map(function(l){ return '<button data-ch="bot" data-v="'+l.id+'">'+esc(l.label)+' · '+l.elo+'</button>'; }).join('')+'</div>';
   } else {
     var mine = st.ready[c], theirs = st.ready[c==='w'?'b':'w'];
     h += '<button class="chgo'+(mine?' wait':'')+'" data-ch="ready">'+(mine ? 'Waiting for '+esc(o.name)+(st.setup.wager?' to accept '+fmt(st.setup.wager)+' Chips…':'…') : 'Lock & Start'+(st.setup.wager?' · '+fmt(st.setup.wager):''))+'</button>';
