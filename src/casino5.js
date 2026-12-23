@@ -750,11 +750,23 @@ function poinsettia5(x, y, z, seed) {
 }
 // a potted plant: long arching blades instead of lumpy balls
 const LEAF5 = [0x2f6e45, 0x3d8452, 0x25583a];
+// one leaf: it narrows to a point, folds along its middle and arches over under its own weight
+function leaf6() {
+  const g = new THREE.PlaneGeometry(1, 1, 6, 14), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const v = p.getX(i) * 2, t = p.getY(i) + 0.5, w = 0.135 * Math.pow(Math.sin(Math.PI * Math.pow(t * 0.97 + 0.02, 0.72)), 0.85) + 0.008; p.setXYZ(i, 0.3 * Math.pow(t, 2.3) - Math.abs(v) * w * 0.55 + 0.018 * Math.sin(t * 19) * Math.abs(v) * t, t - 0.13 * Math.pow(t, 3.5), v * w); }
+  g.computeVertexNormals(); return g;
+}
+const LEAFM6 = new Map();
+function leafMat6(col) {
+  let m = LEAFM6.get(col); if (m && m.T === T && m.sc === scene) return m; const c0 = new THREE.Color(col), css = (l, h) => '#' + c0.clone().offsetHSL(h || 0, 0, l).getHexString();
+  m = new THREE.MeshPhysicalMaterial({ side: THREE.DoubleSide, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.35, map: canvasTex(128, 512, (g, W, H) => { const q = g.createLinearGradient(0, 0, W, 0); q.addColorStop(0, css(-0.03)); q.addColorStop(0.5, css(0.06)); q.addColorStop(1, css(-0.03)); g.fillStyle = q; g.fillRect(0, 0, W, H); g.strokeStyle = css(0.13, -0.02); g.lineWidth = 2; for (let y = -40; y < H + 40; y += 22) for (const s of [-1, 1]) { g.globalAlpha = 0.45; g.beginPath(); g.moveTo(W / 2, y); g.quadraticCurveTo(W / 2 + s * W * 0.3, y - 14, W / 2 + s * W * 0.5, y - 44); g.stroke(); } g.globalAlpha = 1; g.lineWidth = 6; g.beginPath(); g.moveTo(W / 2, 0); g.lineTo(W / 2, H); g.stroke(); }) });
+  m.T = T; m.sc = scene; LEAFM6.set(col, m); return m;
+}
 function plant5(x, y, z, seed) {
   const r = n => { const v = Math.sin((seed + 1) * 12.9898 + n * 78.233) * 43758.5453; return v - Math.floor(v); };
   const N = 13;
   for (let k = 0; k < N; k++) {
     const a = k / N * Math.PI * 2 + r(k) * 0.4, inner = k % 3 === 0, t = inner ? 0.15 + r(k + 9) * 0.2 : 0.45 + r(k + 5) * 0.5, len = inner ? 1.5 + r(k + 3) * 0.4 : 1.1 + r(k + 7) * 0.5;
+    if (!lite) { inst('plb5' + (k % 3), leaf6, leafMat6(LEAF5[k % 3]), M4(x + Math.cos(a) * 0.08, y, z + Math.sin(a) * 0.08, (r(k + 21) - 0.5) * 0.3, -a, -t * 0.8, len, len, len * (0.85 + r(k + 13) * 0.4))); continue; }
     inst('plb5' + (k % 3), () => new THREE.SphereGeometry(0.5, 10, 6).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ color: LEAF5[k % 3], roughness: 0.7 }), M4(x + Math.cos(a) * 0.12, y, z + Math.sin(a) * 0.12, 0, -a, -t, 0.07, len, 0.3));
   }
 }
@@ -1862,7 +1874,7 @@ const CHILL5 = [{ n: 1, z0: -33.5, z1: -21.5 }, { n: 2, z0: -21.5, z1: -10 }, { 
 function wingShell5(sx, doors, title, sub, col, floorMat) {
   const { brass, glass, glow } = mat5(), CH = ceilH(), W = WING5, Y = UP5, top = Y + W.roomTop, X = sx * W.face, xo = sx * W.outer, xm = (X + xo) / 2, dep = W.outer - W.face;
   const clear = new THREE.MeshPhysicalMaterial({ color: 0xe8f2f4, roughness: 0.02, transparent: true, opacity: 0.07, depthWrite: false, side: THREE.DoubleSide });
-  const panel = new THREE.MeshPhysicalMaterial({ color: 0x17305f, roughness: 0.4, clearcoat: 0.6 }), dark = new THREE.MeshStandardMaterial({ color: 0x15100c, roughness: 0.7 });
+  const panel = lite ? new THREE.MeshPhysicalMaterial({ color: 0x17305f, roughness: 0.4, clearcoat: 0.6 }) : silk6(0x17305f, 1, 1), dark = new THREE.MeshStandardMaterial({ color: 0x15100c, roughness: 0.7 });
   // room floor (its own carpet, a hair above the balcony carpet) and a ceiling you only see from inside
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(dep, W.z1 - W.z0), floorMat); fl.rotation.x = -Math.PI / 2; fl.position.set(xm, Y + 0.07, (W.z0 + W.z1) / 2); fl.receiveShadow = !lite; add(fl);
   const cl = new THREE.Mesh(new THREE.PlaneGeometry(dep, W.z1 - W.z0), new THREE.MeshStandardMaterial({ color: 0x1c140e, roughness: 0.9 })); cl.rotation.x = Math.PI / 2; cl.position.set(xm, top, (W.z0 + W.z1) / 2); cl.userData.ceil = true; add(cl);
@@ -1877,13 +1889,13 @@ function wingShell5(sx, doors, title, sub, col, floorMat) {
     solids.push({ x: X, z: cz, rx: 0.2, rz: len / 2, lvl: 1 });
   }
   for (const [a, b] of doors) for (const zz of [a, b]) inst('wg5door', () => new THREE.BoxGeometry(1, 1, 1), brass, M4(X, Y + 1.7, zz, 0, 0, 0, 0.36, 3.4, 0.12), { noShadow: true });
-  const band = new THREE.Mesh(new THREE.BoxGeometry(0.4, CH - (Y + 3.4), W.z1 - W.z0), panel); band.position.set(X, (Y + 3.4 + CH) / 2, (W.z0 + W.z1) / 2); add(band);
+  const band = new THREE.Mesh(panelBox6(0.4, CH - (Y + 3.4), W.z1 - W.z0), panel6(0x17305f)); band.position.set(X, (Y + 3.4 + CH) / 2, (W.z0 + W.z1) / 2); add(band);
   inst('wg5lip', () => new THREE.BoxGeometry(1, 1, 1), brass, M4(X + sx * -0.22, Y + 3.42, (W.z0 + W.z1) / 2, 0, 0, 0, 0.06, 0.08, W.z1 - W.z0), { noShadow: true });
   inst('wg5cove', () => new THREE.BoxGeometry(1, 1, 1), glow, M4(X + sx * -0.22, Y + 3.5, (W.z0 + W.z1) / 2, 0, 0, 0, 0.05, 0.04, W.z1 - W.z0), { noShadow: true });
   // the big lit name on the facade, readable from the casino floor and the far balcony
   { const sg = new THREE.Mesh(new THREE.PlaneGeometry(12, 3), new THREE.MeshBasicMaterial({ map: signTex(title, col, sub), transparent: true, toneMapped: false, depthWrite: false })); sg.position.set(X - sx * 0.23, Y + 5.6, (W.z0 + W.z1) / 2); sg.rotation.y = sx < 0 ? Math.PI / 2 : -Math.PI / 2; add(sg); }
   // end walls: one against the back gallery, one at the front of the wing
-  for (const zz of [W.z0, W.z1]) { const e = new THREE.Mesh(new THREE.BoxGeometry(dep, CH - Y, 0.3), panel); e.position.set(xm, Y + (CH - Y) / 2, zz + (zz === W.z0 ? -0.15 : 0.15)); add(e); solids.push({ x: xm, z: zz, rx: dep / 2, rz: 0.2, lvl: 1 }); }
+  for (const zz of [W.z0, W.z1]) { const e = new THREE.Mesh(panelBox6(dep, CH - Y, 0.3), panel6(0x17305f)); e.position.set(xm, Y + (CH - Y) / 2, zz + (zz === W.z0 ? -0.15 : 0.15)); add(e); solids.push({ x: xm, z: zz, rx: dep / 2, rz: 0.2, lvl: 1 }); }
   // wainscot and picture rail inside on the outer wall
   const wain = new THREE.Mesh(new THREE.BoxGeometry(0.06, 1.0, W.z1 - W.z0), panel); wain.position.set(xo - sx * 0.05, Y + 0.5, (W.z0 + W.z1) / 2); add(wain);
   return { X, xo, xm, top, panel, dark };

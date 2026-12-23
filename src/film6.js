@@ -111,3 +111,22 @@ function motes6() {
 
 // a beam of light through the air: bright at the lamp, gone by the time it lands
 const beamTex6 = () => beamTex6.t || (beamTex6.t = canvasTex(4, 128, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#fff'); q.addColorStop(0.35, '#999'); q.addColorStop(1, '#000'); g.fillStyle = q; g.fillRect(0, 0, w, h); }));
+
+// walls with something on them: silk damask, tone on tone, that catches the light where the pattern is woven smooth
+function silk6(col, rx, ry) {
+  const k = 'dam' + col; if (!SKIN6.has(k)) {
+    const W = lite ? 256 : 512, base = new THREE.Color(col), up = base.clone().offsetHSL(0, 0.02, 0.045), css = c => '#' + c.getHexString();
+    const motif = (g, a, b) => { g.fillStyle = a; g.fillRect(0, 0, W, W); g.fillStyle = g.strokeStyle = b; const s = W / 512; for (const [cx, cy] of [[256, 256], [0, 0], [512, 0], [0, 512], [512, 512]]) { g.save(); g.translate(cx * s, cy * s); g.scale(s, s); for (const m of [-1, 1]) { g.save(); g.scale(m, 1); g.lineWidth = 9; g.lineCap = 'round'; g.beginPath(); g.moveTo(0, 170); g.bezierCurveTo(120, 130, 130, 20, 40, -20); g.stroke(); g.beginPath(); g.moveTo(8, 150); g.bezierCurveTo(70, 120, 70, 60, 14, 40); g.stroke(); for (const [x, y, r, q] of [[92, 92, 0.7, 34], [104, 30, 0.1, 32], [66, -26, -0.6, 30], [44, 128, 1.1, 26]]) { g.save(); g.translate(x, y); g.rotate(r); g.beginPath(); g.moveTo(0, -q); g.quadraticCurveTo(q * 0.75, 0, 0, q); g.quadraticCurveTo(-q * 0.75, 0, 0, -q); g.fill(); g.restore(); } g.restore(); } g.beginPath(); g.moveTo(0, -150); g.bezierCurveTo(52, -90, 46, -40, 0, 0); g.bezierCurveTo(-46, -40, -52, -90, 0, -150); g.fill(); g.beginPath(); g.arc(0, 172, 14, 0, 7); g.fill(); g.restore(); } };
+    const mk = (a, b, srgb) => { const t = canvasTex(W, W, g => motif(g, a, b)); t.wrapS = t.wrapT = THREE.RepeatWrapping; if (!srgb) t.colorSpace = THREE.NoColorSpace; t.anisotropy = 8; return t; }; SKIN6.set(k, [mk(css(base), css(up), 1), mk('#d8d8d8', '#6a6a6a')]);
+  }
+  const [m, r] = SKIN6.get(k).map(t => { const c = t.clone(); c.repeat.set(rx, ry); c.needsUpdate = true; return c; }); return new THREE.MeshStandardMaterial(lite ? { map: m, roughness: 0.6 } : { map: m, roughnessMap: r, roughness: 0.85 });
+}
+// a run of wall in moulded panels, `n` across: gold beads and a damask field, painted once per colour and lit by its own raised edges
+function panel6(col) {
+  const k = 'pan' + col; if (SKIN6.has(k)) return SKIN6.get(k); const W = 512, H = 1024, base = new THREE.Color(col), sh = (l, s) => '#' + base.clone().offsetHSL(0, s || 0, l).getHexString();
+  const ht = new Float32Array(W * H).fill(0.5), rect = (x, y, w, h, v, soft) => { for (let j = Math.max(0, y | 0); j < Math.min(H, y + h); j++) for (let i = Math.max(0, x | 0); i < Math.min(W, x + w); i++) { const d = Math.min(i - x, x + w - i, j - y, y + h - j); ht[j * W + i] += v * Math.min(1, d / soft); } };
+  const t = canvasTex(W, H, g => { g.fillStyle = sh(0.0); g.fillRect(0, 0, W, H); const fr = (x, y, w, h, a) => { g.fillStyle = sh(-0.035); g.fillRect(x - 10, y - 10, w + 20, h + 20); g.fillStyle = '#c79a45'; g.fillRect(x - 3, y - 3, w + 6, h + 6); g.fillStyle = '#6e4d18'; g.fillRect(x + 1, y + 1, w - 2, h - 2); g.fillStyle = sh(a); g.fillRect(x + 5, y + 5, w - 10, h - 10); rect(x - 10, y - 10, w + 20, h + 20, -0.35, 6); rect(x - 4, y - 4, w + 8, h + 8, 0.6, 4); rect(x + 8, y + 8, w - 16, h - 16, -0.3, 8); };
+    fr(48, 70, W - 96, 700, 0.022); fr(48, 838, W - 96, 120, 0.012); const m = silk6(col, 1, 1).map.image; g.globalAlpha = 0.8; for (let y = 0; y < 4; y++) for (let x = 0; x < 2; x++) g.drawImage(m, 62 + x * 194, 84 + y * 168, 194, 168); g.globalAlpha = 1; });
+  finishTex5(t); const M0 = new THREE.MeshStandardMaterial(Object.assign({ map: t, roughness: 0.55 }, lite ? {} : { normalMap: normalTex5(ht, W, H, 3.2) })); SKIN6.set(k, M0); return M0;
+}
+const panelBox6 = (sx, sy, sz, every) => { const g = new THREE.BoxGeometry(sx, sy, sz), u = g.attributes.uv, n = Math.max(1, Math.round(Math.max(sx, sz) / (every || 3.4))); for (let i = 0; i < u.count; i++) u.setX(i, u.getX(i) * n); return g; };

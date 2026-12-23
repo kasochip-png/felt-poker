@@ -32,7 +32,7 @@ function mrrMat(col, rough, metal) { return new THREE.MeshStandardMaterial({ col
 function mrrFacade(F, w, d, h, col) {
   const mar = surfMat5(marblePro5('calacatta', 2), 0.3, 2.4, 1.6, { roughness: 0.28 }), nero = surfMat5(marblePro5('nero', 2), 8, 0.5, 2, { roughness: 0.25 }), stone = surfMat5(marblePro5('calacatta', 2), 8, 0.4, 2, { roughness: 0.35 });
   const gold = new THREE.MeshStandardMaterial({ color: 0xd4a843, metalness: 1, roughness: 0.28 }), lit = new THREE.MeshBasicMaterial({ color: 0xffdf9e, toneMapped: false });
-  const field = mrrMat(0xb4b0a6, 0.55), leaf = mrrMat(new THREE.Color(col).multiplyScalar(1.5).getHex(), 0.5);   // ivory walls like the rest of the floor; the panels keep the room's own colour
+  const field = mrrMat(0xb4b0a6, 0.55), leaf = silk6(new THREE.Color(col).multiplyScalar(1.5).getHex(), 3, 4);   // ivory walls like the rest of the floor; the panels keep the room's own colour
   const side = (len, x, z, ry, door) => {
     const G = new THREE.Group(); G.position.set(x, 0, z); G.rotation.y = ry; F.g.add(G);
     const b = (sx, sy, sz, m, px, py, pz) => { const o = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m); o.position.set(px, py, pz); o.receiveShadow = !lite; G.add(o); };
@@ -48,7 +48,7 @@ function mrrFacade(F, w, d, h, col) {
   side(w, 0, d / 2, 0, true); side(w, 0, -d / 2, Math.PI); side(d, w / 2, 0, Math.PI / 2); side(d, -w / 2, 0, -Math.PI / 2);
 }
 function mrrShell(F, w, d, h, wallCol, floorMat, ceilCol, accent) {
-  const wall = mrrMat(wallCol, 0.7), g = F.g; mrrFacade(F, w, d, h, wallCol);
+  const wall = panel6(wallCol), g = F.g; mrrFacade(F, w, d, h, wallCol);
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(w, d), floorMat); fl.rotation.x = -Math.PI / 2; fl.position.y = 0.005; fl.receiveShadow = true; g.add(fl);
   // a finished ceiling (not a black void): its own colour, a lit cove strip round the top of the walls and rows of downlights
   const cm = mrrMat(ceilCol == null ? 0x2a2620 : ceilCol, 0.85); cm.emissive = new THREE.Color(ceilCol == null ? 0x2a2620 : ceilCol); cm.emissiveIntensity = 0.35;
@@ -61,7 +61,7 @@ function mrrShell(F, w, d, h, wallCol, floorMat, ceilCol, accent) {
   // a darker wainscot band and a trim line so the walls read as panelled rooms
   const wm = mrrMat(new THREE.Color(wallCol).multiplyScalar(0.55).getHex(), 0.6);
   for (const [sx, sz, x, z] of [[w - 0.4, 0.34, 0, -d / 2 + 0.02], [0.34, d - 0.4, -w / 2 + 0.02, 0], [0.34, d - 0.4, w / 2 - 0.02, 0]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(sx, 1.2, sz), wm); b.position.set(x, 0.6, z); g.add(b); const t = new THREE.Mesh(new THREE.BoxGeometry(sx, 0.05, sz + 0.02), acc); t.position.set(x, 1.22, z); g.add(t); }
-  const box = (sx, sy, sz, x, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), wall); m.position.set(x, sy / 2, z); g.add(m); };
+  const box = (sx, sy, sz, x, z) => { const m = new THREE.Mesh(panelBox6(sx, sy, sz), wall); m.position.set(x, sy / 2, z); g.add(m); };
   box(w, h, 0.3, 0, -d / 2); box(0.3, h, d, -w / 2, 0); box(0.3, h, d, w / 2, 0);
   const door = 6; box((w - door) / 2, h, 0.3, -(w + door) / 4, d / 2); box((w - door) / 2, h, 0.3, (w + door) / 4, d / 2);
   const lintel = new THREE.Mesh(new THREE.BoxGeometry(door, h - 4.2, 0.3), wall); lintel.position.set(0, 4.2 + (h - 4.2) / 2, d / 2); g.add(lintel);

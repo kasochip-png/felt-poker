@@ -462,7 +462,9 @@ function boutiqueStore5() {
     const aw = new THREE.Mesh(new THREE.PlaneGeometry(ww + 0.4, 1.5), new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, transparent: true, alphaTest: 0.5, roughness: 0.8, map: canvasTex(512, 160, (c, W, H) => { c.clearRect(0, 0, W, H); for (let i = 0; i < 12; i++) { c.fillStyle = i % 2 ? '#f4efe4' : '#0f6b5a'; c.fillRect(i * W / 12, 0, W / 12 + 1, H - 34); c.beginPath(); c.arc(i * W / 12 + W / 24, H - 34, W / 24, 0, Math.PI); c.fill(); } }) }));
     aw.position.set(cx, 4.55, fz + 0.75); aw.rotation.x = -0.95; g.add(aw); }
   // the doorway: brass frame and a glowing inside, so it reads as open
-  const dw = 2.2; box(dw, 4.2, 0.1, new THREE.MeshBasicMaterial({ color: 0xffe9c2, toneMapped: false }), 0, 2.1, fz - 0.3);
+  const dw = 2.2; box(dw, 4.2, 0.1, lite ? new THREE.MeshBasicMaterial({ color: 0xffe9c2, toneMapped: false }) : new THREE.MeshBasicMaterial({ map: shopIn6() }), 0, 2.1, fz - 0.3);
+  if (!lite) { const gl = new THREE.MeshPhysicalMaterial({ color: 0xdff2ee, roughness: 0.03, transparent: true, opacity: 0.07, depthWrite: false });   // glass double doors with brass rails and pull handles
+    for (const s of [-1, 1]) { box(dw / 2 - 0.03, 4.1, 0.05, gl, s * dw / 4, 2.05, fz); for (const y of [0.12, 4.08]) box(dw / 2 - 0.03, 0.16, 0.08, brass, s * dw / 4, y, fz); box(0.05, 4.1, 0.08, brass, s * 0.04, 2.05, fz); const h = new THREE.Mesh(new THREE.CapsuleGeometry(0.028, 1.1, 6, 14), brass); h.position.set(s * 0.17, 1.75, fz + 0.12); g.add(h); for (const y of [1.25, 2.25]) box(0.03, 0.03, 0.1, brass, s * 0.17, y, fz + 0.07); } }
   box(dw + 0.3, 0.2, 0.6, brass, 0, 4.3, fz); for (const sx of [-1, 1]) box(0.16, 4.2, 0.6, brass, sx * (dw / 2 + 0.07), 2.1, fz);
   // the marquee: the name in gold, with a soft neon edge
   const nameM = new THREE.MeshBasicMaterial({ toneMapped: false, transparent: true, map: canvasTex(1400, 260, (c, W, H) => { c.clearRect(0, 0, W, H); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 150px "Cormorant Garamond", Georgia, serif'; c.shadowColor = '#ffcf6a'; c.shadowBlur = 26; c.fillStyle = '#f6d27a'; c.fillText('B O U T I Q U E', W / 2, H * 0.42); c.shadowBlur = 0; c.font = '600 46px Inter, Arial'; c.fillStyle = '#7fe0c8'; c.fillText('OUTFITS  \u00B7  PROPS  \u00B7  PRANKS  \u00B7  CELEBRATIONS', W / 2, H * 0.84); }) });
@@ -494,4 +496,16 @@ function boutiqueStore5() {
   solids.push({ x: S.x, z: S.z, rx: S.d / 2 + 0.35, rz: S.w / 2 + 0.2 });
   for (const [lx, lz] of posts) solids.push({ x: S.x + lz, z: S.z - lx, r: 0.25 });
   return g;
+}
+
+// looking in through the shop door: a warm aisle, lit shelves of hats and boxes either side, a counter at the back
+function shopIn6() {
+  return canvasTex(512, 976, (g, W, H) => {
+    const vx = W / 2, vy = H * 0.52, p = (x, y, d) => [vx + (x - vx) / d, vy + (y - vy) / d], quad = (a, c) => { g.fillStyle = c; g.beginPath(); a.forEach((q, i) => i ? g.lineTo(...q) : g.moveTo(...q)); g.closePath(); g.fill(); }, D = 3.2, rn = rng5(9);
+    quad([[0, 0], [W, 0], p(W, 0, D), p(0, 0, D)], '#e9d9b8'); quad([[0, H], [W, H], p(W, H, D), p(0, H, D)], '#7a5230'); quad([[0, 0], p(0, 0, D), p(0, H, D), [0, H]], '#1c5a4c'); quad([[W, 0], p(W, 0, D), p(W, H, D), [W, H]], '#1c5a4c'); quad([p(0, 0, D), p(W, 0, D), p(W, H, D), p(0, H, D)], '#2a7663');
+    for (let i = 1; i < 9; i++) { const d = 1 + (D - 1) * i / 9; g.strokeStyle = 'rgba(60,36,18,.5)'; g.lineWidth = 3 / d; g.beginPath(); g.moveTo(...p(0, H, d)); g.lineTo(...p(W, H, d)); g.stroke(); }
+    const C = ['#f0c35a', '#d8344c', '#7b4fd6', '#f4efe4', '#3aa0e8', '#ff8a3c', '#4ecb8f']; for (const s of [0, W]) for (let r = 0; r < 5; r++) { const y = H * (0.2 + r * 0.15), a = p(s, y, 1.02), b = p(s, y, D - 0.1); g.strokeStyle = '#e6bd62'; g.lineWidth = 5; g.beginPath(); g.moveTo(...a); g.lineTo(...b); g.stroke(); for (let k = 0; k < 9; k++) { const d = 1.08 + k * 0.23, q = p(s, y, d), w = 30 / d, h = (34 + rn() * 34) / d; g.fillStyle = C[rn() * 7 | 0]; g.beginPath(); g.roundRect(q[0] - (s ? w : 0), q[1] - h, w, h, 5 / d); g.fill(); g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(q[0] - (s ? w : 0) + 3 / d, q[1] - h + 3 / d, w * 0.25, h - 6 / d); } }
+    g.fillStyle = '#5a3216'; g.beginPath(); g.roundRect(vx - 62, vy + 62, 124, 74, 6); g.fill(); g.fillStyle = '#e6bd62'; g.fillRect(vx - 66, vy + 56, 132, 9); g.fillStyle = '#f0c35a'; g.font = '700 26px Georgia'; g.textAlign = 'center'; g.fillText('OPEN', vx, vy - 30);
+    for (let i = 0; i < 4; i++) { const q = p(vx, 30, 1.1 + i * 0.6), r = 120 / (1 + i * 0.7), l = g.createRadialGradient(q[0], q[1], 0, q[0], q[1], r); l.addColorStop(0, 'rgba(255,244,214,.95)'); l.addColorStop(0.25, 'rgba(255,226,160,.4)'); l.addColorStop(1, 'rgba(255,214,140,0)'); g.fillStyle = l; g.fillRect(0, 0, W, H); }
+  });
 }
