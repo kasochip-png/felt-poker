@@ -369,11 +369,6 @@ html.in3d .dock > .me{background:var(--lx-panel)!important;border:1px solid var(
 .cznear.qscard .qs small{font:500 12px Inter,sans-serif;color:#cdbf9f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:340px}
 .cznear.qscard .qsgo{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:linear-gradient(180deg,#f6e2ad,#c99c4f);color:#1c1408;font:800 13px Inter,sans-serif}
 .cznear.qscard .qsgo kbd{background:#1c1408;color:#f6e2ad;box-shadow:none}
-.czgomenu{width:min(560px,calc(100vw - 28px))!important;grid-template-columns:repeat(4,1fr)!important;max-height:calc(100vh - 90px);overflow:auto}
-.czgomenu>b{grid-column:1/-1}
-#czMapCv{grid-column:1/-1;width:auto;max-width:100%;height:min(58vh,640px);justify-self:center;border-radius:10px;cursor:pointer;display:block}
-.czmapkey{grid-column:1/-1;display:flex;gap:6px;align-items:center;font:600 11px Inter,sans-serif;color:#cdbf9f;margin:-2px 0 4px}
-.czmapkey i{width:9px;height:9px;border-radius:50%;display:inline-block;margin-left:8px}.czmapkey i.me{background:#ffd34a;margin-left:0}.czmapkey i.fr{background:#5fe6d6}.czmapkey i.pl{background:#c9c2b0}
 
 /* ---------- poker, seated in 3D: the board reads first, your own cards live in the hand box ---------- */
 html.in3d #stage .seat.myseat .hole,html.in3d #stage .seat.myseat .pod{display:none}
@@ -431,3 +426,14 @@ body:has(#demoBar.tour) :is(.czhint,.cznear,.czprop,.czstick,.czhov){display:non
 @media (max-width:900px){#demoBar:not(.tour){top:62px}#demoBar i{font-size:11px}}
 @media (max-width:480px){#demoBar.tour{left:8px;right:8px;transform:none;justify-content:center;flex-wrap:wrap;gap:6px}#demoBar.tour span{min-width:170px}#demoBar.tour{bottom:44px}}
 @media(max-width:700px){ body:has(#czSheet.on) #demoRules, body:has(#cmodal .box) #demoRules{visibility:hidden} }
+/* the map: photos of the real floors with names on them */
+.czgomenu.on{display:block!important}.czgomenu{width:min(1080px,calc(100vw - 28px),calc((100vh - 230px)*2.05))!important;max-height:calc(100vh - 84px);overflow:auto;padding:12px}
+.czmaptop{display:flex;align-items:center;gap:12px;margin-bottom:8px}.czmaptop b{margin:0}.czmaplv{display:flex;gap:6px;flex:1;flex-wrap:wrap}
+.czmaplv button{display:flex;align-items:center;gap:7px;padding:6px 12px 6px 6px;border-radius:99px}.czmaplv i{font:800 12px/22px Inter;width:22px;height:22px;border-radius:50%;background:#ffffff14;text-align:center}.czmaplv button.on{background:linear-gradient(#f0cd74,#cf9c33);color:#1a1205;border-color:#f0cd74}.czmaplv button.on i{background:#1a120533}
+.czmapbox{position:relative;border-radius:12px;overflow:hidden;border:1px solid #e9bd5566;aspect-ratio:1608/784;cursor:pointer;background:#0a0f18}.czmapbox.tall{aspect-ratio:784/1608;height:62vh;max-width:100%;margin:0 auto}
+.czmapbox canvas{width:100%;height:100%;display:block}.czmapbox.load:after{content:'Drawing the floor\2026';position:absolute;inset:0;display:grid;place-items:center;color:#cdbf9f;font:700 14px Inter}
+#czMapPins button{position:absolute;transform:translate(-50%,-50%);padding:0 7px;height:19px;border-radius:99px;font:700 11px/17px Inter,sans-serif;white-space:nowrap;background:#0b1018e0;border:1px solid #e9bd5577;color:#fff}#czMapPins button.big{background:#1a1205f0;border-color:#e9bd55;color:#ffdf8a}#czMapPins button:hover{background:#e9bd55;color:#1a1205}#czMapPins button.dot{width:10px;height:10px;padding:0;background:#e9bd55;border-color:#000}
+.czmapkey{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font:600 11px Inter,sans-serif;color:#cdbf9f;margin:7px 0 2px}.czmapkey span{margin-left:auto}.czmapkey i{width:9px;height:9px;border-radius:50%;display:inline-block;margin-left:8px}.czmapkey i.me{background:#ffd34a;margin-left:0}.czmapkey i.fr{background:#5fe6d6}.czmapkey i.pl{background:#fff}
+.czgomenu summary{font:700 12px Inter;color:#e9bd55;cursor:pointer;padding:6px 0}.czgolist{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}
+@media (max-width:699px){.czgomenu{width:calc(100vw - 20px)!important;right:10px}.czmaplv button{padding:4px 8px 4px 4px;font-size:11px}#czMapPins button{font-size:9.5px;padding:0 5px;height:17px;line-height:15px}.czmapkey span{margin-left:0}}
+@media (max-width:699px){body:has(.czgomenu.on) #demoBar{display:none!important}}

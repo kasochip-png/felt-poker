@@ -378,36 +378,52 @@ function czEarnHTML(){
 // quick travel: a short list of places; picking one puts you right there
 var CZ_GO = [['level1','Level 1 \u00b7 Casino floor'],['level2','Level 2 \u00b7 Table games'],['level3','Level 3 \u00b7 Game gallery'],['level4','Level 4 \u00b7 Sky Lounge'],['blastoff','Blast Off'],['leaders','Leaderboard podium'],['cards','Card Pit'],['speedway','Go-kart Speedway'],['skyrun','Sky Run terrace'],['sports','Sportsbook'],['stocks','Stock market'],['bank','Chip Bank'],['race','Horse racing'],['chess','Chess Lounge'],['beg','Give Me Money board'],['holdem',"Hold'em"],['blackjack','Blackjack'],['inbetween','In-Between'],['highlimit','High Limit'],['slots','Slots'],['roulette','Roulette'],['craps','Craps'],['wheel','Grand Wheel'],['bar','The bar'],['chill','Chill Rooms'],['arcade','Arcade games'],['darts','Darts'],['axe','Axe throwing'],['archery','Archery'],['shop','Shop'],['lounge','Lounge'],['tree','Holiday tree'],['track','Race track window']];
 function czGoMenu(open){
-  var m = $('czGoMenu'); if(!m) return; var on = open==null ? !m.classList.contains('on') : open;
-  if(on){ m.innerHTML = '<b>Map</b><canvas id="czMapCv" width="520" height="760" title="Tap a room to go there"></canvas><div class="czmapkey"><i class="me"></i>You<i class="fr"></i>Friends<i class="pl"></i>Players</div><b>Go to</b>'+CZ_GO.map(function(g){ return '<button data-cz="goto" data-k="'+g[0]+'">'+esc(g[1])+'</button>'; }).join(''); czMapDraw(); clearInterval(CZ.mapT); CZ.mapT = setInterval(czMapDraw, 600);
-    var cv = $('czMapCv'); if(cv) cv.addEventListener('click', function(e){ var r = cv.getBoundingClientRect(), x = (e.clientX - r.left) / r.width * 96 - 48, z = (e.clientY - r.top) / r.height * CZ_MZ + CZ_MZ0, k = czMapHit(x, z); if(k) czGoTo(k); }); }
-  else clearInterval(CZ.mapT);
-  m.className = 'czgomenu'+(on?' on':'');
+  var m = $('czGoMenu'), C = window.FELT_CASINO; if(!m) return; var on = open==null ? !m.classList.contains('on') : open;
+  if(on){
+    CZ.mapL = (C && C.level6) || 0;
+    m.innerHTML = '<div class="czmaptop"><b>Map</b><div class="czmaplv">'+(C && C.levelNames || []).map(function(n, i){ return '<button data-l="'+i+'"><i>'+(i+1)+'</i>'+esc(n)+'</button>'; }).join('')+'</div></div><div class="czmapbox" id="czMapBox"><canvas id="czMapCv"></canvas><div id="czMapPins"></div></div><div class="czmapkey"><i class="me"></i>You<i class="fr"></i>Friends<i class="pl"></i>Players<span>Tap a name, or any spot on the floor, to go there</span></div><details><summary>All places</summary><div class="czgolist">'+CZ_GO.map(function(g){ return '<button data-cz="goto" data-k="'+g[0]+'">'+esc(g[1])+'</button>'; }).join('')+'</div></details>';
+    m.className = 'czgomenu on'; clearInterval(CZ.mapT); czMapLevel(CZ.mapL); CZ.mapT = setInterval(czMapDraw, 600);
+    m.querySelector('.czmaplv').addEventListener('click', function(e){ var b = e.target.closest('button'); if(b){ sound('chip'); czMapLevel(+b.dataset.l); } });
+    $('czMapBox').addEventListener('click', function(e){ var p = e.target.closest('[data-pin]'); if(p){ if(p.dataset.key==='speedway'){ czGoMenu(false); ktOpen(); } else czMapGone(C.mapGo(+p.dataset.pin)); return; }
+      var r = $('czMapCv').getBoundingClientRect(), q = czMapInv((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); if(C.mapSpot(CZ.mapL, q[0], q[1])) czMapGone(true); }); return; }
+  clearInterval(CZ.mapT); m.className = 'czgomenu';
 }
-// the floor plan for the map: [x0, x1, z0, z1, name, Go-to key, color]
-var CZ_ZONES = [[-48,-24.5,-30,2,'TABLE GAMES','blackjack','#2f7f78'],[-48,-24.5,2,20,'LUCK ROOM','','#6b4f8a'],[-48,-39,20,30,'HIGH ROLLER ↑','highlimit','#c9a23a'],[-17,-5.4,-24,-8,'CHESS','chess','#7a5a3a'],[-4.6,6,-19,-7,'BAR','','#2f6b3f'],[-13,13,-5,17,'CHIP BANK','bank','#b8913a'],[24.5,48,-30,12,'SLOTS','slots','#8a3040'],[24.5,48,12,35,'ARCADE','arcade','#2a5a8a'],[23,38.5,36,45,'SLOT HALL','slots','#8a3040'],[-48,-26,-39,-31,'HIGH LIMIT ↑','highlimit','#a8862e'],[26,48,-39,-31,'CHILL ROOMS ↑','chill','#3a6a6a'],[-16,16,-39,-31,'AXES · ARCHERY ↑','axe','#5a4a3a'],[-48,-26,34,46,'CARD PIT','cards','#7a1e2a'],[-43,-30,56,68,'FOUNTAIN','','#2a6a8a'],[32,45,57,66,'SPEEDWAY','speedway','#8a1c1c'],[-48,-24,73,101,'EXCHANGE','stocks','#2e7d5b'],[23,48,73,102,'SPORTSBOOK','sports','#2a4a8a'],[11,21,84,96,'TOP 3','leaders','#a8862e'],[-48,-37,101.5,111,'BOUTIQUE','shop','#0f6b5a'],[-20,20,103,112,'ENTRANCE','','#3a3a3a']];
-// the round hall in the middle of the map: Blast Off in the centre, Hold'em around it, the Grand Wheel at the top
-var CZ_HALL = { x:0, z:56, r:27.4 }, CZ_MZ0 = -40, CZ_MZ = 152.6;
-function czMapHit(x, z){
-  if(Math.hypot(x, z - 28.5) < 5) return 'wheel';
-  var d = Math.hypot(x - CZ_HALL.x, z - CZ_HALL.z); if(d < 8.5) return 'blastoff'; if(d < CZ_HALL.r) return 'holdem';
-  var q = CZ_ZONES.filter(function(q){ return q[5] && x>=q[0] && x<=q[1] && z>=q[2] && z<=q[3]; })[0]; return q ? q[5] : '';
+function czMapGone(ok){ czGoMenu(false); if(!ok) return; var f = $('czFlash'); if(!f){ f = document.createElement('div'); f.id='czFlash'; f.className='czflash'; document.body.appendChild(f); } f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); sound('flip'); czHint(); }
+// the plan (a photo, src/map6.js) lies on its side on a wide screen, doors on the left, and stands up on a phone, doors at the bottom
+function czMapTall(){ return innerWidth < 700 && innerHeight > innerWidth; }
+function czMapAt(x, z){ var M = window.FELT_CASINO.MAP6, a = (x - M.x0) / (M.x1 - M.x0), b = (z - M.z0) / (M.z1 - M.z0); return czMapTall() ? [a, b] : [1 - b, a]; }
+function czMapInv(u, v){ var M = window.FELT_CASINO.MAP6, a = czMapTall() ? u : v, b = czMapTall() ? v : 1 - u; return [M.x0 + a * (M.x1 - M.x0), M.z0 + b * (M.z1 - M.z0)]; }
+function czMapName(u){
+  var g = u.game, k = u.kind; if(k==='table') return (u.hi ? 'High Limit ' : '')+({poker:"Hold'em", blackjack:'Blackjack', inbetween:'In-Between', craps:'Craps', roulette:'Roulette', slots:'Slots'}[g]||'');
+  if(k==='ng') return {crash:'Blast Off', stocks:'Stock Exchange', sports:'Sportsbook', bank:'Chip Bank', race:'Horse Racing', vslot:'Themed Slots', six:'Money Wheel'}[g] || NG_NAMES[g] || '';
+  if(k==='cardgame') return 'Card Pit'; return {wheel:'Grand Wheel', bar:'The Bar', darts:'Darts', axe:'Axe Throwing', archery:'Archery', leaders:'Leaderboard', shop:'Boutique', chess:'Chess Lounge', lift6:'Lift', 'private':'Chill Rooms', beg:'Give Me Money'}[k] || '';
+}
+var CZ_PIN1 = ['Blast Off','Grand Wheel','Chip Bank','Stock Exchange','Sportsbook','Slots','Card Pit',"Hold'em",'Blackjack','Horse Racing','Speedway','Boutique','Roulette','Craps','Leaderboard','Chess Lounge'];
+function czMapLevel(l){
+  var C = window.FELT_CASINO, box = $('czMapBox'), cv = $('czMapCv'); if(!C || !box) return; CZ.mapL = l;
+  document.querySelectorAll('.czmaplv button').forEach(function(b){ b.className = +b.dataset.l===l ? 'on' : ''; });
+  var tall = czMapTall(), M = C.MAP6; cv.width = tall ? M.h : M.w; cv.height = tall ? M.w : M.h; box.classList.toggle('tall', tall); box.classList.add('load'); $('czMapPins').innerHTML = '';
+  setTimeout(function(){ if(!$('czMapBox') || CZ.mapL!==l) return; C.mapShot(l); box.classList.remove('load'); czMapDraw(); czMapPins(); }, 30);
+}
+function czMapPins(){
+  var C = window.FELT_CASINO, box = $('czMapPins'), cv = $('czMapCv'); if(!box) return; var W = cv.clientWidth, H = cv.clientHeight, G = [];
+  C.mapPins().forEach(function(p){ if(p.l !== CZ.mapL || Math.abs(p.x) > 49 || p.z > 159) return; var n = czMapName(p.u); if(!n) return; var c = G.filter(function(q){ return q.n===n && Math.hypot(q.x/q.c - p.x, q.z/q.c - p.z) < (/^(Slots|Chill Rooms|Chip Bank|Sportsbook)$/.test(n)?30:14); })[0];
+    if(c){ c.x += p.x; c.z += p.z; c.c++; } else G.push({n:n, x:p.x, z:p.z, c:1, i:p.i}); });   // neighbours of the same kind share one name
+  if(CZ.mapL===0) G.push({n:'Speedway', x:39, z:61.5, c:1, i:0, key:'speedway'});
+  var pr = function(q){ var k = CZ_PIN1.indexOf(q.n); return k<0 ? 50 : k; }; G.sort(function(a, b){ return pr(a) - pr(b); });
+  var used = [], h = ''; G.forEach(function(q){ var a = czMapAt(q.x/q.c, q.z/q.c), x = a[0]*W, y = a[1]*H, w = q.n.length*(W<500?5.6:6.4)+14, hh = 19, at = null;
+    [[0,0],[0,-20],[0,20],[w*.5+8,0],[-w*.5-8,0],[0,-38],[0,38]].some(function(o){ var X = Math.max(w/2+2, Math.min(W-w/2-2, x+o[0])), Y = Math.max(hh/2+2, Math.min(H-hh/2-2, y+o[1])); if(used.every(function(u){ return Math.abs(u[0]-X) > (u[2]+w)/2+2 || Math.abs(u[1]-Y) > hh+1; })){ at = [X, Y]; return true; } return false; });
+    if(at) used.push([at[0], at[1], w]);
+    h += '<button class="'+(at ? (pr(q)<7?'big':'') : 'dot')+'" data-pin="'+q.i+'"'+(q.key?' data-key="'+q.key+'"':'')+' title="'+esc(q.n)+'" style="left:'+(at?at[0]:x).toFixed(0)+'px;top:'+(at?at[1]:y).toFixed(0)+'px">'+(at?esc(q.n):'')+'</button>'; });
+  box.innerHTML = h;
 }
 function czMapDraw(){
-  var cv = $('czMapCv'), C = window.FELT_CASINO; if(!cv || !C){ clearInterval(CZ.mapT); return; }
-  var g = cv.getContext('2d'), W = cv.width, H = cv.height, X = function(x){ return (x+48)/96*W; }, Z = function(z){ return (z-CZ_MZ0)/CZ_MZ*H; };
-  g.fillStyle = '#0a1018'; g.fillRect(0,0,W,H); g.strokeStyle = '#e9bd5533'; g.lineWidth = 1; g.strokeRect(1,1,W-2,H-2);
-  CZ_ZONES.forEach(function(q){ g.fillStyle = q[6]+'55'; g.fillRect(X(q[0]), Z(q[2]), X(q[1])-X(q[0]), Z(q[3])-Z(q[2])); g.strokeStyle = q[6]; g.strokeRect(X(q[0])+.5, Z(q[2])+.5, X(q[1])-X(q[0])-1, Z(q[3])-Z(q[2])-1);
-    g.fillStyle = '#f3e6c4'; g.font = '700 12px Inter, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(q[4], (X(q[0])+X(q[1]))/2, (Z(q[2])+Z(q[3]))/2); });
-  var hx = X(CZ_HALL.x), hz = Z(CZ_HALL.z), u = W/96, lab = function(t, x, z, c){ g.fillStyle = c||'#f3e6c4'; g.fillText(t, X(x), Z(z)); };
-  g.fillStyle = '#10255c'; g.strokeStyle = '#e9bd55'; g.lineWidth = 3; g.beginPath(); g.ellipse(hx, hz, CZ_HALL.r*u, CZ_HALL.r*H/CZ_MZ, 0, 0, 7); g.fill(); g.stroke(); g.lineWidth = 1;
-  g.strokeStyle = '#8fb4ff66'; for(var a=0;a<24;a++){ var ca = Math.cos(a*Math.PI/12), sa = Math.sin(a*Math.PI/12); g.beginPath(); g.moveTo(hx+ca*9*u, hz+sa*9*u); g.lineTo(hx+ca*22*u, hz+sa*22*u); g.stroke(); }
-  g.fillStyle = '#c0561e'; g.beginPath(); g.arc(hx, hz, 8.5*u, 0, 7); g.fill(); g.fillStyle = '#8a6a22'; g.beginPath(); g.arc(hx, Z(28.5), 5*u, 0, 7); g.fill();
-  lab('BLAST OFF', 0, 56, '#fff'); lab('WHEEL', 0, 28.5, '#fff'); [[-13.6,45.5],[13.6,45.5],[-13.6,66.5],[13.6,66.5]].forEach(function(q){ lab("HOLD'EM", q[0], q[1]); });
-  g.fillStyle = '#3ddc8455'; g.fillRect(W-5, Z(4.5), 5, Z(33.5)-Z(4.5));   // the Turf Club window
+  var cv = $('czMapCv'), C = window.FELT_CASINO; if(!cv || !C){ clearInterval(CZ.mapT); return; } var pic = C.MAP6.pics[CZ.mapL]; if(!pic) return;
+  var g = cv.getContext('2d'), W = cv.width, H = cv.height, u = W / (cv.clientWidth || W); g.setTransform(1,0,0,1,0,0); if(czMapTall()){ g.translate(0, H); g.rotate(-Math.PI/2); } g.drawImage(pic, 0, 0); g.setTransform(1,0,0,1,0,0);
   var fr = {}; ((CZ.friends && CZ.friends.friends) || []).forEach(function(f){ fr[f.name] = 1; }); (C.friends || []).forEach(function(n){ fr[n] = 1; });
-  (C.peers||[]).forEach(function(p){ if(!p.vis) return; var f = fr[p.name]; g.fillStyle = f ? '#5fe6d6' : '#c9c2b0'; g.beginPath(); g.arc(X(p.x), Z(p.z), f ? 6 : 4, 0, 7); g.fill(); if(f){ g.fillStyle = '#5fe6d6'; g.font = '700 11px Inter, sans-serif'; g.fillText(p.name, X(p.x), Z(p.z)-11); } });
-  var me = C.pos; if(me){ var t = Date.now()/300; g.fillStyle = '#ffd34a'; g.beginPath(); g.arc(X(me.x), Z(me.z), 6, 0, 7); g.fill(); g.strokeStyle = '#ffd34a'; g.globalAlpha = .5 + .5*Math.sin(t); g.beginPath(); g.arc(X(me.x), Z(me.z), 11, 0, 7); g.stroke(); g.globalAlpha = 1; }
+  var dot = function(x, z, r, col){ var a = czMapAt(x, z); g.beginPath(); g.arc(a[0]*W, a[1]*H, r*u, 0, 7); g.fillStyle = col; g.fill(); g.lineWidth = 1.5*u; g.strokeStyle = '#000a'; g.stroke(); return a; };
+  (C.peers||[]).forEach(function(p){ if(!p.vis || Math.round((p.y||0)/6)!==CZ.mapL) return; var f = fr[p.name], a = dot(p.x, p.z, f ? 5 : 3.5, f ? '#5fe6d6' : '#fff'); if(f){ g.fillStyle = '#5fe6d6'; g.font = '800 '+11*u+'px Inter, sans-serif'; g.textAlign = 'center'; g.fillText(p.name, a[0]*W, a[1]*H-9*u); } });
+  var me = C.pos; if(me && (C.level6||0)===CZ.mapL){ var a = dot(me.x, me.z, 6, '#ffd34a'); g.strokeStyle = '#ffd34a'; g.lineWidth = 2*u; g.globalAlpha = .5 + .5*Math.sin(Date.now()/300); g.beginPath(); g.arc(a[0]*W, a[1]*H, 12*u, 0, 7); g.stroke(); g.globalAlpha = 1; }
 }
 // the glass lift: four buttons, then the ride (src/gallery6.js)
 function czLift(ud){
