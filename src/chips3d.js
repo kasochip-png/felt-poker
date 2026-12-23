@@ -54,6 +54,9 @@ function tbOpen(game, cb, spec) {
   }
   TB.cap = (spec && spec.cap) || 0; TB.acts = []; TB.actSig = ''; TB.actAt = (spec && spec.acts) || null;
   if (spec && spec.cells) { TB.cells = spec.cells; TB.y = spec.y; TB.home = spec.home; TB.dealer = spec.dealer; }
+  // the machine's own screen: the game you're playing is drawn on it, and you can tap it
+  if (spec && spec.screen) { const q = spec.screen, cv = document.createElement('canvas'); cv.width = 1024; cv.height = Math.round(1024 * q.h / q.w); const tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8;
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(q.w, q.h), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })), h = new THREE.Group(); m.position.set(q.x || 0, q.y, q.z); m.rotation.x = q.rx || 0; h.add(m); h.applyMatrix4(TB.P); m.visible = false; TB.g.add(h); TB.scr = { m, cv, tex, c: cv.getContext('2d') }; }
   // a soft glow that shows where a chip will land
   TB.hl = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ color: 0xffe08a, transparent: true, opacity: 0.35, depthWrite: false, toneMapped: false }));
   TB.hl.rotation.x = -Math.PI / 2; TB.hl.visible = false; TB.hl.renderOrder = 3; TB.g.add(TB.hl);
@@ -62,6 +65,7 @@ function tbOpen(game, cb, spec) {
   needs = true; return true;
 }
 function tbClose() {
+  if (TB.scr) { TB.scr.tex.dispose(); TB.scr.m.material.dispose(); TB.scr = null; }
   if (TB.g && TB.g.parent) TB.g.parent.remove(TB.g);
   TB.on = false; TB.g = null; TB.stacks = []; TB.betObjs = {}; TB.bets = {}; TB.drag = null; TB.tw = []; TB.hl = null; TB.acts = []; TB.actSig = ''; needs = true;
 }
@@ -132,10 +136,19 @@ function tbHitStack(cx, cy) {
   const r = R.domElement.getBoundingClientRect(); tbNdc.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); tbRay.setFromCamera(tbNdc, cam);
   const hits = tbRay.intersectObjects(TB.stacks.map(s => s.hit), false); return hits.length ? hits[0].object.userData.stack : null;
 }
+// the machine screen: where on it (in its own pixels) the pointer is, if that spot does something
+function tbScreenAt(cx, cy) {
+  if (!TB.scr || !TB.scr.m.visible || !TB.cb.onScreen) return null;
+  const r = R.domElement.getBoundingClientRect(); tbNdc.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); tbRay.setFromCamera(tbNdc, cam);
+  const h = tbRay.intersectObject(TB.scr.m, false)[0]; if (!h) return null;
+  const x = h.uv.x * TB.scr.cv.width, y = (1 - h.uv.y) * TB.scr.cv.height; return TB.cb.onScreen(x, y, true) ? [x, y] : null;
+}
+function tbScreen(draw) { const S = TB.scr; if (!TB.on || !S) return false; S.c.setTransform(1, 0, 0, 1, 0, 0); draw(S.c, S.cv.width, S.cv.height); S.tex.needsUpdate = true; S.m.visible = true; needs = true; return true; }
 function tbDown(e) {
   if (!TB.on || TB.busy || e.button > 0) return false;
   const v = tbHitStack(e.clientX, e.clientY);
   if (v) { TB.sel = v; const m = tbChip(v), s = TB.stacks.find(q => q.v === v); m.position.copy(s.grp.position).add(new THREE.Vector3(0, s.n * TB_H + 0.02, 0)); TB.g.add(m); TB.drag = { m, v, x: e.clientX, y: e.clientY, moved: 0, from: m.position.clone() }; R.domElement.style.cursor = 'grabbing'; if (TB.cb.sound) TB.cb.sound('chip'); needs = true; return true; }
+  const sp = tbScreenAt(e.clientX, e.clientY); if (sp) { TB.drag = { scr: sp, x: e.clientX, y: e.clientY, moved: 0 }; return true; }
   // a chip already on a bet: pick it back up
   const p = tbLocalAt(e.clientX, e.clientY), c = tbCellAt(p);
   if (c && c.act) { TB.drag = { act: c.key, x: e.clientX, y: e.clientY, moved: 0 }; return true; }
@@ -147,9 +160,9 @@ function tbMove(e) {
   if (!TB.on) return false;
   if (!TB.drag) { // hover: show where a chip would go, and a grab hand over your stacks
     if (e.target !== R.domElement || e.pointerType === 'touch') return false;
-    const v = tbHitStack(e.clientX, e.clientY), c = v ? null : tbCellAt(tbLocalAt(e.clientX, e.clientY));
+    const v = tbHitStack(e.clientX, e.clientY), sp = !v && tbScreenAt(e.clientX, e.clientY), c = v || sp ? null : tbCellAt(tbLocalAt(e.clientX, e.clientY));
     if (down) return false;   // a drag that started off the chips turns the view (seated look-around)
-    R.domElement.style.cursor = v ? 'grab' : c ? 'pointer' : 'default'; tbGlow(c); return true;
+    R.domElement.style.cursor = v ? 'grab' : c || sp ? 'pointer' : 'default'; tbGlow(c); return true;
   }
   const d = TB.drag; d.moved = Math.max(d.moved, Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y));
   if (d.take && d.moved > 8 && !d.m) { const k = d.take, list = TB.betObjs[k] || [], top = list.pop(); if (top) { d.m = top; d.v = top.userData.v; d.from = null; tbBet(k, -d.v); } }
@@ -162,6 +175,7 @@ function tbUp(e) {
   if (!TB.on || !TB.drag) return false;
   const d = TB.drag; TB.drag = null; R.domElement.style.cursor = 'default'; tbGlow(null);
   const c = tbCellAt(tbLocalAt(e.clientX, e.clientY));
+  if (d.scr) { if (d.moved < 12) TB.cb.onScreen(d.scr[0], d.scr[1], false); return true; }
   if (d.act) { if (c && c.act && c.key === d.act && TB.cb.onAct) TB.cb.onAct(d.act); return true; }
   if (d.tap && d.moved < 8) { if (tbBet(d.tap, TB.sel)) { const m = tbChip(TB.sel), s = TB.stacks.find(q => q.v === TB.sel); m.position.copy(s ? s.grp.position : tbW(0, TB.y, 1)); TB.g.add(m); tbFly(m, tbBetPos(d.tap, (TB.betObjs[d.tap] || []).length), 420, 0.3, () => { TB.g.remove(m); tbRedraw(); }); } return true; }
   if (d.take && d.moved < 8) { // a tap on a bet adds another chip of the picked value
@@ -217,7 +231,9 @@ function tbPayOut(n) {
     const m = tbChip(v); m.position.copy(D); g.add(m); tbFly(m, s.grp.position.clone().add(new THREE.Vector3(0, s.n * TB_H, 0)), 560, 0.3, () => g.remove(m));
   }, i * 55));
 }
-const tbApi = { acts: tbActs, get actList() { return TB.acts.map(a => a.key); }, feed: tbFeed, pay: tbPayOut, open: tbOpen, close: tbClose, stacks: tbStacks, bets: tbSetBets, resolve: tbResolve, get on() { return TB.on; }, get busy() { return !!TB.busy; }, get game() { return TB.game; }, get info() { const n = {}; for (const k in TB.betObjs) n[k] = TB.betObjs[k].length; return { bets: TB.bets, objs: n, stacks: TB.stacks.length }; }, get sel() { return TB.sel; }, set sel(v) { TB.sel = v; tbStacks(TB.avail); },
+const tbApi = { acts: tbActs, screen: tbScreen, get hasScreen() { return !!TB.scr; },
+  screenPt(x, y) { const S = TB.scr; if (!S) return null; const p = S.m.localToWorld(new THREE.Vector3((x / S.cv.width - 0.5) * S.m.geometry.parameters.width, (0.5 - y / S.cv.height) * S.m.geometry.parameters.height, 0)).project(cam), r = R.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; },
+  get actList() { return TB.acts.map(a => a.key); }, feed: tbFeed, pay: tbPayOut, open: tbOpen, close: tbClose, stacks: tbStacks, bets: tbSetBets, resolve: tbResolve, get on() { return TB.on; }, get busy() { return !!TB.busy; }, get game() { return TB.game; }, get info() { const n = {}; for (const k in TB.betObjs) n[k] = TB.betObjs[k].length; return { bets: TB.bets, objs: n, stacks: TB.stacks.length }; }, get sel() { return TB.sel; }, set sel(v) { TB.sel = v; tbStacks(TB.avail); },
   // test hook: drop a chip of value v on a cell without a mouse
   place(key, v) { if (!TB.on) return false; return tbBet(key, v || TB.sel) && (tbSetBets(TB.bets), true); },
   screenOf(key) { const c = TB.cells.find(q => q.key === key) || TB.acts.find(q => q.key === key); if (!c) return null; const p = tbW(c.cx, TB.y, c.cz).project(cam), r = R.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; },

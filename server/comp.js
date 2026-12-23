@@ -1009,7 +1009,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     }
     socket.on('comp.slot', wrapP(async (m, cb) => {
       if (tooSoon(socket.pid, 'slot', 650)) return fail(cb, 'Easy there, the reels are still spinning.');
-      const bet = SLOT_BETS.includes(+m.bet) ? +m.bet : SLOT_BETS[0];
+      const bet = Math.floor(+m.bet); if (!(bet >= SLOT_BETS[0] && bet <= SLOT_BETS[SLOT_BETS.length - 1])) return fail(cb, 'Slot bets run from 10 to 10,000.');   // any whole amount: real chips make totals like 35
       const b0 = await store.add(socket.pid, -bet); if (b0 == null) return fail(cb, 'Not enough chips in your bank.');
       const lk = luckyAt(Date.now()), W = lk.on ? SLOT_W_LUCKY : SLOT_W;
       const reels = [slotReel(W), slotReel(W), slotReel(W)], [x, name] = slotPay(reels), win = bet * x;

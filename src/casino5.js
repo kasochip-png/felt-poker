@@ -2542,11 +2542,13 @@ function cpDef(game) {
   if (CP_MACH[game]) {   // arcade cabinets and video poker: a chip tray slides out over the button deck, your chips either side of the BET box
     const S = CP_MACH[game], many = S.length > 1, side = [[-0.6, 1.02], [-0.36, 1.02], [0.36, 1.02], [0.6, 1.02], [-0.48, 0.74], [0.48, 0.74]];
     return { cells: S.map(([key], i) => { const cx = (i - (S.length - 1) / 2) * 0.46, w = many ? 0.2 : 0.21; return { key, x0: cx - w, x1: cx + w, z0: 0.6, z1: many ? 0.88 : 1.1, cx, cz: many ? 0.74 : 0.85 }; }),
-      y: 1.302, cap: many ? 2 : 4, dealer: [0, 1.36, 0.4], cam: [[0, 2.75, 2.45], [0, 1.6, 0.35]], tray: { w: 1.5, z0: 0.54, z1: 1.16, y: 1.3, spots: S }, acts: cpLedge(1.16, 1.3),
+      y: 1.302, cap: many ? 2 : 4, dealer: [0, 1.36, 0.4], cam: [[0, 2.75, 2.5], [0, 1.52, 0.35]], screen: CP_SCREEN[game], tray: { w: 1.5, z0: 0.54, z1: 1.16, y: 1.3, spots: S }, acts: cpLedge(1.16, 1.3),
       home: { y: 1.302, at: (i, k) => many ? { x: (i - (k - 1) / 2) * 0.228, z: 1.03 } : { x: side[i % 6][0], z: side[i % 6][1] } } };
   }
   return null;
 }
+// each machine's glass, in the cabinet's own space (the arcade cabinets', the peg board's, and the slanted video poker head's)
+const CP_SCREEN = { hilo: { w: 1.22, h: 0.92, y: 1.86, z: 0.172 }, keno: { w: 1.22, h: 0.92, y: 1.86, z: 0.172 }, plinko: { w: 1.2, h: 1.12, y: 1.86, z: 0.24 }, vpoker: { w: 1.2, h: 0.74, y: 1.66, z: 0.045, rx: -0.35 } };
 const CP_MACH = { plinko: [['bet', 'BET']], hilo: [['bet', 'BET']], keno: [['bet', 'BET']], vpoker: [['bet', 'BET']],
   scratch: [['lucky', 'LUCKY SEVENS', '100', '#a8202a'], ['gold', 'GOLD RUSH', '1,000', '#b8862a'], ['diamond', 'DIAMOND', '10,000', '#2d5fb8']] };
 // the choices on a machine or a counter: a wood button ledge along the front of the chip tray
@@ -2591,7 +2593,7 @@ function cpFocus(game, on, ud) {   // ud: the exact machine that was clicked, wh
 }
 function cpChips3D(game, cb) {
   const o = cpObj && cpObj.userData.game === game ? cpObj : cpTable(game), D = cpDef(game); if (!o || !D) return false;
-  if (!tbOpen(game, cb, { obj: o, y: D.y, cap: D.cap, dealer: new THREE.Vector3(...D.dealer), cells: D.cells, home: D.home, acts: D.acts })) return false;
+  if (!tbOpen(game, cb, { obj: o, y: D.y, cap: D.cap, dealer: new THREE.Vector3(...D.dealer), cells: D.cells, home: D.home, acts: D.acts, screen: D.screen })) return false;
   if (D.tray) { const t = cpTray(game, D); t.position.setFromMatrixPosition(o.userData.P); t.quaternion.setFromRotationMatrix(o.userData.P); TB.g.add(t); }
   return true;
 }

@@ -480,7 +480,7 @@ function czPick(ud){
   if(ud.kind==='gifts'){ CZ.gift = null; CP.err=''; CP.modal='gifts'; cRenderModal(); czHint(); czGiftArt(); return; }
   if(ud.kind==='wheel'){ CZ.sheet='wheel'; CP.spin=null; czRender(); return; }
   if(ud.kind==='shop'){ czShop(); return; }
-  if(ud.game==='slots'){ CZ.sheet=null; SL.fun=false; SL.res=null; var Cs = window.FELT_CASINO; SL.d3 = !!(Cs && Cs.slotFocus && Cs.slotFocus(ud)); if(SL.d3 && Cs.slotTheme) SL.theme = Cs.slotTheme(ud) || SL.theme; CP.modal='slots'; CP.err=''; cRenderModal(); czHint(); return; }
+  if(ud.game==='slots'){ CZ.sheet=null; SL.fun=false; SL.res=null; var Cs = window.FELT_CASINO; SL.d3 = !!(Cs && Cs.slotFocus && Cs.slotFocus(ud)); if(SL.d3 && Cs.slotTheme) SL.theme = Cs.slotTheme(ud) || SL.theme; if(!SL.bet) SL.bet = 10; if(SL.d3 && Cs.slotChips) Cs.slotChips({onBet:slChipBet, onAct:tbPlatePress, sound:sound}); CP.modal='slots'; CP.err=''; cRenderModal(); czHint(); return; }
   if(ud.game==='craps'){ CZ.sheet=null; crOpen(false); czHint(); return; }
   if(ud.kind==='cardgame'){ CZ.sheet=null; czHint(); var cb = document.createElement('button'); cb.setAttribute('data-c', ud.game); cb.style.display='none'; document.body.appendChild(cb); cb.click(); cb.remove(); if(CP.me && CP.modal===ud.game && cp3dOpen(ud.game)) cRenderModal(); return; }
   if(ud.kind==='ng'){ ngOpen(ud.game, ud.theme, ud); return; }
@@ -498,7 +498,7 @@ function czBack(){
   czRender();
 }
 // cRenderModal calls this when a modal closes while the casino is showing
-function czModalClosed(){ cp3dClose(); if(SL.d3){ var Csl = window.FELT_CASINO; if(Csl && Csl.slotFocus) Csl.slotFocus(null); SL.d3 = false; } if(CRP.d3){ var Cr = window.FELT_CASINO; if(Cr && Cr.crFocus) Cr.crFocus(false); CRP.d3 = false; } if(RLT.d3){ var Cx = window.FELT_CASINO; if(Cx && Cx.chips) Cx.chips.close(); if(Cx && Cx.rlFocus) Cx.rlFocus(false); } RLT.d3 = false; RLT.dock = false; if(czIsOn() && !CZ.sheet){ var C = window.FELT_CASINO; if(C) C.goHome(); czHint(); } }
+function czModalClosed(){ cp3dClose(); if(SL.d3){ var Csl = window.FELT_CASINO; if(Csl && Csl.chips && Csl.chips.game==='slots') Csl.chips.close(); if(Csl && Csl.slotFocus) Csl.slotFocus(null); SL.d3 = false; } if(CRP.d3){ var Cr = window.FELT_CASINO; if(Cr && Cr.crFocus) Cr.crFocus(false); CRP.d3 = false; } if(RLT.d3){ var Cx = window.FELT_CASINO; if(Cx && Cx.chips) Cx.chips.close(); if(Cx && Cx.rlFocus) Cx.rlFocus(false); } RLT.d3 = false; RLT.dock = false; if(czIsOn() && !CZ.sheet){ var C = window.FELT_CASINO; if(C) C.goHome(); czHint(); } }
 // Dec 18: the portal to Rarefy (Kason's trivia game). Same tab, so it feels like walking through; Rarefy has a portal back.
 var RAREFY_URL = 'https://rarefy.onrender.com/?from=felt';
 function czPortal(){ var C = window.FELT_CASINO; try{ if(C) C.hold(); }catch(e){} var v = document.createElement('div'); v.className='czportal'; document.body.appendChild(v); setTimeout(function(){ location.href = RAREFY_URL; }, 650); }
@@ -2143,7 +2143,8 @@ function tbPlatePress(key){
 }
 // the side panel keeps only what the table doesn't show; "Show buttons" brings every button back (saved on this device)
 function cpSlim(){ try{ return localStorage.getItem('felt.cpbtns')!=='1'; }catch(e){ return true; } }
-function cpDockTag(){ var s = cpSlim(); return '<i class="cpdock'+(s?' slim':'')+'"></i><button class="cpbtns" data-cpbtns="1">'+(s?'Show buttons':'Hide buttons')+'</button>'; }
+function cpBtnsTag(){ return '<button class="cpbtns" data-cpbtns="1">'+(cpSlim()?'Show buttons':'Hide buttons')+'</button>'; }
+function cpDockTag(){ return '<i class="cpdock'+(cpSlim()?' slim':'')+'"></i>'+cpBtnsTag(); }
 document.addEventListener('click', function(e){ var t = e.target.closest && e.target.closest('[data-cpbtns]'); if(!t) return; try{ localStorage.setItem('felt.cpbtns', cpSlim() ? '1' : '0'); }catch(e2){} cRenderModal(); });
 function cpBetsOf(L){ return L && L.length ? [L[0], L[L.length-1]] : [10, 1000]; }
 var CPG = {

@@ -325,11 +325,12 @@ function cRenderModal(){
     var won = SL.res && SL.res.mult>1;   // a single 7 only gives your bet back, so it doesn't light up like a win
     if(SL.d3){
       // sitting at the real machine: the reels on the cabinet are the game, this is just the bet card
-      h += '<i class="rldock rl3d"></i>';
+      var slSlim = slChips() && cpSlim(); setTimeout(slSync, 0);
+      h += '<i class="rldock rl3d'+(slSlim?' slim':'')+'"></i>'+(slChips() ? cpBtnsTag() : '');
       h += '<div class="rl3bet"><span>Bet <b>'+fmt(SL.bet)+'</b></span><span class="'+(won?'cgold':'')+'">Win <b id="swin">'+(SL.res&&SL.res.win?fmt(SL.res.win):'0')+'</b></span><span>Bank <b>'+fmt(slBank())+'</b></span></div>';
-      h += '<div class="sres" id="sres">'+(SL.spinning ? 'Good luck' : SL.res ? (SL.res.mult>1 ? '<b class="cgold">'+esc(slName(SL.res))+'</b> pays '+SL.res.mult+'× your bet' : SL.res.mult===1 ? '<b>'+esc(slName(SL.res))+'</b> · your bet back' : 'No win. Pull again?') : 'Pull the lever or press Space. Line up 7s and matching symbols on the center line.')+'</div>';
+      h += '<div class="sres" id="sres">'+(SL.spinning ? 'Good luck' : SL.res ? (SL.res.mult>1 ? '<b class="cgold">'+esc(slName(SL.res))+'</b> pays '+SL.res.mult+'× your bet' : SL.res.mult===1 ? '<b>'+esc(slName(SL.res))+'</b> · your bet back' : 'No win. Pull again?') : (slChips()?'Drag chips onto BET, then press SPIN or pull the lever. ':'Pull the lever or press Space. ')+'Line up 7s and matching symbols on the center line.')+'</div>';
       h += '<div class="sbets">'+[10,50,100,500,1000,5000,10000].map(function(b){ return '<button class="sbet'+(SL.bet===b?' on':'')+'" data-sbet="'+b+'"'+(b>slBank()||SL.spinning?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
-      h += '<div class="cbtns"><button class="btn gold" data-c="pull"'+(SL.spinning||slBank()<SL.bet?' disabled':'')+'>Spin · '+fmt(SL.bet)+'</button><button class="btn ghost" data-c="close">Done</button></div>';
+      h += '<div class="cbtns"><button class="btn gold" data-c="pull"'+(SL.spinning||!SL.bet||slBank()<SL.bet?' disabled':'')+'>'+(SL.bet?'Spin · '+fmt(SL.bet):'Put chips on BET')+'</button><button class="btn ghost" data-c="close">Done</button></div>';
       h += slPayHTML();
     } else {
     h += '<div class="slot'+(SL.spinning?' spinning':'')+(won?' won':'')+(slT&&slT.dark?' dark':'')+'"'+(slT?' style="--sbg1:'+slT.bg[0]+';--sbg2:'+slT.bg[1]+';--sink:'+slT.ink+';--sr1:'+slT.reel[0]+';--sr2:'+slT.reel[1]+'"':'')+'><div class="smarq">'+(slT ? esc(slT.name).split(' ').join(' <i>·</i> ') : 'FELT <i>·</i> CLASSIC <i>·</i> 777')+'</div><div class="sreels">';
@@ -565,10 +566,24 @@ function slCount(v){
 }
 document.addEventListener('keydown', function(e){ if(e.code==='Space' && CP.modal==='slots' && !SL.spinning && !/INPUT|TEXTAREA/.test((e.target||{}).tagName||'')){ e.preventDefault(); slotPull(); } });
 addEventListener('felt:lever', function(){ if(CP.modal==='slots' && SL.d3 && !SL.spinning) slotPull(); });
+// real chips at the machine: your bet sits on the tray, drops in when you spin, and wins pour back out
+function slChips(){ var C = window.FELT_CASINO; return SL.d3 && C && C.chips && C.chips.on && C.chips.game==='slots' ? C.chips : null; }
+function slChipBet(k, v){
+  if(SL.spinning) return false; var laid = SL.bet > slBank() ? 0 : SL.bet, nx = Math.max(0, laid + v);
+  if(v > 0 && nx > slBank()){ toast('Not enough chips for that.'); return false; }
+  if(nx > 10000){ toast('The most you can bet here is 10,000.'); return false; }
+  SL.bet = nx; SL.res = null; CP.err = ''; cRenderModal(); return true;
+}
+function slSync(){
+  var c = slChips(); if(!c) return;
+  if(SL.spinning){ c.stacks(slBank()); c.acts([]); return; }
+  var laid = SL.bet > slBank() ? 0 : SL.bet; c.bets(laid ? {bet:laid} : {}); c.stacks(slBank() - laid); c.acts(tbPlatesFor());
+}
 function slotPull(){
   if(SL.spinning) return;
   if(slBank()<SL.bet){ CP.err = SL.fun ? 'Not enough fun chips for this bet.' : 'Not enough chips for this bet. Pick a smaller one.'; cRenderModal(); return; }
-  SL.spinning = true; SL.res = null; CP.err=''; cRenderModal();
+  if(!SL.bet) return;
+  SL.spinning = true; SL.res = null; CP.err=''; if(slChips()) slChips().feed(); cRenderModal();
   var lite = document.documentElement.classList.contains('lite');
   // build long strips that will roll and land on the result
   var strips = [0,1,2].map(function(r){ var el = document.querySelector('#sreel'+r+' .sstrip'); return el; });
@@ -578,7 +593,7 @@ function slotPull(){
     var fin = function(){
       SL.spinning = false; SL.cur = res.reels; SL.res = res; if(res.lucky) luckySet(res.lucky);
       if(CP.me && !SL.fun) CP.me.player.bank = res.bank;
-      cRenderModal();
+      cRenderModal(); if(res.win && slChips()) slChips().pay(res.win);
       if(res.mult>1){ slWinSound(); slCount(res.win); if(window.FELT_CASINO && SL.d3 && FELT_CASINO.slotWin) FELT_CASINO.slotWin(res.mult); if(res.mult>=50 && typeof cinema==='function') cinema(slName(res), '+'+fmt(res.win)+' chips', 3); }
       if(!SL.fun) cCall('comp.me').then(cGotMe).catch(function(){});
     };

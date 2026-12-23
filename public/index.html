@@ -1605,8 +1605,10 @@ html.cards3d #stage .board, html.cards3d #stage .seat .hole{visibility:hidden}
 /* seated at a table with plates on the felt: the panel drops everything the table already shows */
 .modal .cpbtns{position:absolute;bottom:14px;right:16px;z-index:2;padding:5px 10px;border-radius:8px;border:1px solid #e9bd5555;background:transparent;color:#d9c69a;font:600 12px Inter,sans-serif;cursor:pointer}
 .modal .cpbtns:hover{border-color:#e9bd55;color:#ffe7b0}
-.modal .box:has(.cpdock.slim) :is(.cbtns,.sbets,.tclbl,.warrow,.tcrow,.pgcards,.pgsplit,.bactable,.bacbets,.ngchips,.ngstake,.sbboard,.sbtray,.hlbtns button){display:none}
-.modal:has(.cpdock) .box{padding-bottom:54px}
+.modal .box:has(.slim) :is(.cbtns,.sbets,.tclbl,.warrow,.tcrow,.pgcards,.pgsplit,.bactable,.bacbets,.ngchips,.ngstake,.sbboard,.sbtray,.hlbtns button,.kgrid,.kballs,.vpcards,.vpbets,.hlcard,.hltrail,.plwrap){display:none}
+.modal .box:has(.cpbtns){padding-bottom:54px}
+body:has(.modal .cpdock) #fbBtn{left:auto;right:calc(min(440px,44vw) - 108px);bottom:20px;z-index:200}
+@media (max-width:700px){body:has(.modal .cpdock) #fbBtn{display:none}}
 /* ===== new casino games (games-ui.js) ===== */
 .m-ng .box{max-width:780px;padding:18px 20px 16px;background:radial-gradient(120% 70% at 50% 0%,#1b2638 0%,#0d1420 55%,#080c13 100%)}
 .ngtop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 30px 12px 0}
@@ -2436,7 +2438,7 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
 <body>
 <div id="app"></div>
 <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js","three/addons/":"/vendor/addons/"}}</script>
-<link rel="modulepreload" href="/casino.js?v=c30a978971">
+<link rel="modulepreload" href="/casino.js?v=938639ae07">
 <link rel="modulepreload" href="/vendor/three.module.min.js">
 <link rel="modulepreload" href="/vendor/addons/environments/RoomEnvironment.js">
 <link rel="modulepreload" href="/vendor/addons/geometries/RoundedBoxGeometry.js">
@@ -8943,11 +8945,12 @@ function cRenderModal(){
     var won = SL.res && SL.res.mult>1;   // a single 7 only gives your bet back, so it doesn't light up like a win
     if(SL.d3){
       // sitting at the real machine: the reels on the cabinet are the game, this is just the bet card
-      h += '<i class="rldock rl3d"></i>';
+      var slSlim = slChips() && cpSlim(); setTimeout(slSync, 0);
+      h += '<i class="rldock rl3d'+(slSlim?' slim':'')+'"></i>'+(slChips() ? cpBtnsTag() : '');
       h += '<div class="rl3bet"><span>Bet <b>'+fmt(SL.bet)+'</b></span><span class="'+(won?'cgold':'')+'">Win <b id="swin">'+(SL.res&&SL.res.win?fmt(SL.res.win):'0')+'</b></span><span>Bank <b>'+fmt(slBank())+'</b></span></div>';
-      h += '<div class="sres" id="sres">'+(SL.spinning ? 'Good luck' : SL.res ? (SL.res.mult>1 ? '<b class="cgold">'+esc(slName(SL.res))+'</b> pays '+SL.res.mult+'× your bet' : SL.res.mult===1 ? '<b>'+esc(slName(SL.res))+'</b> · your bet back' : 'No win. Pull again?') : 'Pull the lever or press Space. Line up 7s and matching symbols on the center line.')+'</div>';
+      h += '<div class="sres" id="sres">'+(SL.spinning ? 'Good luck' : SL.res ? (SL.res.mult>1 ? '<b class="cgold">'+esc(slName(SL.res))+'</b> pays '+SL.res.mult+'× your bet' : SL.res.mult===1 ? '<b>'+esc(slName(SL.res))+'</b> · your bet back' : 'No win. Pull again?') : (slChips()?'Drag chips onto BET, then press SPIN or pull the lever. ':'Pull the lever or press Space. ')+'Line up 7s and matching symbols on the center line.')+'</div>';
       h += '<div class="sbets">'+[10,50,100,500,1000,5000,10000].map(function(b){ return '<button class="sbet'+(SL.bet===b?' on':'')+'" data-sbet="'+b+'"'+(b>slBank()||SL.spinning?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
-      h += '<div class="cbtns"><button class="btn gold" data-c="pull"'+(SL.spinning||slBank()<SL.bet?' disabled':'')+'>Spin · '+fmt(SL.bet)+'</button><button class="btn ghost" data-c="close">Done</button></div>';
+      h += '<div class="cbtns"><button class="btn gold" data-c="pull"'+(SL.spinning||!SL.bet||slBank()<SL.bet?' disabled':'')+'>'+(SL.bet?'Spin · '+fmt(SL.bet):'Put chips on BET')+'</button><button class="btn ghost" data-c="close">Done</button></div>';
       h += slPayHTML();
     } else {
     h += '<div class="slot'+(SL.spinning?' spinning':'')+(won?' won':'')+(slT&&slT.dark?' dark':'')+'"'+(slT?' style="--sbg1:'+slT.bg[0]+';--sbg2:'+slT.bg[1]+';--sink:'+slT.ink+';--sr1:'+slT.reel[0]+';--sr2:'+slT.reel[1]+'"':'')+'><div class="smarq">'+(slT ? esc(slT.name).split(' ').join(' <i>·</i> ') : 'FELT <i>·</i> CLASSIC <i>·</i> 777')+'</div><div class="sreels">';
@@ -9183,10 +9186,24 @@ function slCount(v){
 }
 document.addEventListener('keydown', function(e){ if(e.code==='Space' && CP.modal==='slots' && !SL.spinning && !/INPUT|TEXTAREA/.test((e.target||{}).tagName||'')){ e.preventDefault(); slotPull(); } });
 addEventListener('felt:lever', function(){ if(CP.modal==='slots' && SL.d3 && !SL.spinning) slotPull(); });
+// real chips at the machine: your bet sits on the tray, drops in when you spin, and wins pour back out
+function slChips(){ var C = window.FELT_CASINO; return SL.d3 && C && C.chips && C.chips.on && C.chips.game==='slots' ? C.chips : null; }
+function slChipBet(k, v){
+  if(SL.spinning) return false; var laid = SL.bet > slBank() ? 0 : SL.bet, nx = Math.max(0, laid + v);
+  if(v > 0 && nx > slBank()){ toast('Not enough chips for that.'); return false; }
+  if(nx > 10000){ toast('The most you can bet here is 10,000.'); return false; }
+  SL.bet = nx; SL.res = null; CP.err = ''; cRenderModal(); return true;
+}
+function slSync(){
+  var c = slChips(); if(!c) return;
+  if(SL.spinning){ c.stacks(slBank()); c.acts([]); return; }
+  var laid = SL.bet > slBank() ? 0 : SL.bet; c.bets(laid ? {bet:laid} : {}); c.stacks(slBank() - laid); c.acts(tbPlatesFor());
+}
 function slotPull(){
   if(SL.spinning) return;
   if(slBank()<SL.bet){ CP.err = SL.fun ? 'Not enough fun chips for this bet.' : 'Not enough chips for this bet. Pick a smaller one.'; cRenderModal(); return; }
-  SL.spinning = true; SL.res = null; CP.err=''; cRenderModal();
+  if(!SL.bet) return;
+  SL.spinning = true; SL.res = null; CP.err=''; if(slChips()) slChips().feed(); cRenderModal();
   var lite = document.documentElement.classList.contains('lite');
   // build long strips that will roll and land on the result
   var strips = [0,1,2].map(function(r){ var el = document.querySelector('#sreel'+r+' .sstrip'); return el; });
@@ -9196,7 +9213,7 @@ function slotPull(){
     var fin = function(){
       SL.spinning = false; SL.cur = res.reels; SL.res = res; if(res.lucky) luckySet(res.lucky);
       if(CP.me && !SL.fun) CP.me.player.bank = res.bank;
-      cRenderModal();
+      cRenderModal(); if(res.win && slChips()) slChips().pay(res.win);
       if(res.mult>1){ slWinSound(); slCount(res.win); if(window.FELT_CASINO && SL.d3 && FELT_CASINO.slotWin) FELT_CASINO.slotWin(res.mult); if(res.mult>=50 && typeof cinema==='function') cinema(slName(res), '+'+fmt(res.win)+' chips', 3); }
       if(!SL.fun) cCall('comp.me').then(cGotMe).catch(function(){});
     };
@@ -9262,7 +9279,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('/casino.js?v=c30a978971').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('/casino.js?v=938639ae07').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -9277,7 +9294,7 @@ function room3d(room){
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
     try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: !czLite(), onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=c30a978971').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=938639ae07').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 // Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
 function room3dLive(room){
@@ -9706,7 +9723,7 @@ function czPick(ud){
   if(ud.kind==='gifts'){ CZ.gift = null; CP.err=''; CP.modal='gifts'; cRenderModal(); czHint(); czGiftArt(); return; }
   if(ud.kind==='wheel'){ CZ.sheet='wheel'; CP.spin=null; czRender(); return; }
   if(ud.kind==='shop'){ czShop(); return; }
-  if(ud.game==='slots'){ CZ.sheet=null; SL.fun=false; SL.res=null; var Cs = window.FELT_CASINO; SL.d3 = !!(Cs && Cs.slotFocus && Cs.slotFocus(ud)); if(SL.d3 && Cs.slotTheme) SL.theme = Cs.slotTheme(ud) || SL.theme; CP.modal='slots'; CP.err=''; cRenderModal(); czHint(); return; }
+  if(ud.game==='slots'){ CZ.sheet=null; SL.fun=false; SL.res=null; var Cs = window.FELT_CASINO; SL.d3 = !!(Cs && Cs.slotFocus && Cs.slotFocus(ud)); if(SL.d3 && Cs.slotTheme) SL.theme = Cs.slotTheme(ud) || SL.theme; if(!SL.bet) SL.bet = 10; if(SL.d3 && Cs.slotChips) Cs.slotChips({onBet:slChipBet, onAct:tbPlatePress, sound:sound}); CP.modal='slots'; CP.err=''; cRenderModal(); czHint(); return; }
   if(ud.game==='craps'){ CZ.sheet=null; crOpen(false); czHint(); return; }
   if(ud.kind==='cardgame'){ CZ.sheet=null; czHint(); var cb = document.createElement('button'); cb.setAttribute('data-c', ud.game); cb.style.display='none'; document.body.appendChild(cb); cb.click(); cb.remove(); if(CP.me && CP.modal===ud.game && cp3dOpen(ud.game)) cRenderModal(); return; }
   if(ud.kind==='ng'){ ngOpen(ud.game, ud.theme, ud); return; }
@@ -9724,7 +9741,7 @@ function czBack(){
   czRender();
 }
 // cRenderModal calls this when a modal closes while the casino is showing
-function czModalClosed(){ cp3dClose(); if(SL.d3){ var Csl = window.FELT_CASINO; if(Csl && Csl.slotFocus) Csl.slotFocus(null); SL.d3 = false; } if(CRP.d3){ var Cr = window.FELT_CASINO; if(Cr && Cr.crFocus) Cr.crFocus(false); CRP.d3 = false; } if(RLT.d3){ var Cx = window.FELT_CASINO; if(Cx && Cx.chips) Cx.chips.close(); if(Cx && Cx.rlFocus) Cx.rlFocus(false); } RLT.d3 = false; RLT.dock = false; if(czIsOn() && !CZ.sheet){ var C = window.FELT_CASINO; if(C) C.goHome(); czHint(); } }
+function czModalClosed(){ cp3dClose(); if(SL.d3){ var Csl = window.FELT_CASINO; if(Csl && Csl.chips && Csl.chips.game==='slots') Csl.chips.close(); if(Csl && Csl.slotFocus) Csl.slotFocus(null); SL.d3 = false; } if(CRP.d3){ var Cr = window.FELT_CASINO; if(Cr && Cr.crFocus) Cr.crFocus(false); CRP.d3 = false; } if(RLT.d3){ var Cx = window.FELT_CASINO; if(Cx && Cx.chips) Cx.chips.close(); if(Cx && Cx.rlFocus) Cx.rlFocus(false); } RLT.d3 = false; RLT.dock = false; if(czIsOn() && !CZ.sheet){ var C = window.FELT_CASINO; if(C) C.goHome(); czHint(); } }
 // Dec 18: the portal to Rarefy (Kason's trivia game). Same tab, so it feels like walking through; Rarefy has a portal back.
 var RAREFY_URL = 'https://rarefy.onrender.com/?from=felt';
 function czPortal(){ var C = window.FELT_CASINO; try{ if(C) C.hold(); }catch(e){} var v = document.createElement('div'); v.className='czportal'; document.body.appendChild(v); setTimeout(function(){ location.href = RAREFY_URL; }, 650); }
@@ -11369,7 +11386,8 @@ function tbPlatePress(key){
 }
 // the side panel keeps only what the table doesn't show; "Show buttons" brings every button back (saved on this device)
 function cpSlim(){ try{ return localStorage.getItem('felt.cpbtns')!=='1'; }catch(e){ return true; } }
-function cpDockTag(){ var s = cpSlim(); return '<i class="cpdock'+(s?' slim':'')+'"></i><button class="cpbtns" data-cpbtns="1">'+(s?'Show buttons':'Hide buttons')+'</button>'; }
+function cpBtnsTag(){ return '<button class="cpbtns" data-cpbtns="1">'+(cpSlim()?'Show buttons':'Hide buttons')+'</button>'; }
+function cpDockTag(){ return '<i class="cpdock'+(cpSlim()?' slim':'')+'"></i>'+cpBtnsTag(); }
 document.addEventListener('click', function(e){ var t = e.target.closest && e.target.closest('[data-cpbtns]'); if(!t) return; try{ localStorage.setItem('felt.cpbtns', cpSlim() ? '1' : '0'); }catch(e2){} cRenderModal(); });
 function cpBetsOf(L){ return L && L.length ? [L[0], L[L.length-1]] : [10, 1000]; }
 var CPG = {
@@ -11814,9 +11832,13 @@ function plHTML(){
 function plGeom(cv){ var rows = NG.pl.rows, W = cv.width, H = cv.height, top = 40, gap = (H - top - 30) / rows, sx = Math.min(W / (rows + 2), gap * 1.15); return { rows: rows, W: W, H: H, top: top, gap: gap, sx: sx, x0: W / 2 }; }
 function plPeg(g, row, k){ return [g.x0 + (k - row / 2) * g.sx, g.top + row * g.gap]; }
 function plDraw(){
-  var cv = document.getElementById('plCv'); if(!cv) return; var g = plGeom(cv), c = cv.getContext('2d');
+  var c3 = ng3Chips('plinko');
+  if(c3 && c3.hasScreen){ if(NG.pl.balls.length) ng3Screen('plinko', c3); return; }
+  var cv = document.getElementById('plCv'); if(!cv) return; plPaint(cv.getContext('2d'), plGeom(cv));
+}
+function plPaint(c, g){
   c.clearRect(0, 0, g.W, g.H);
-  for(var r=2;r<g.rows+2;r++) for(var k=0;k<=r;k++){ var p = plPeg(g, r, k); c.beginPath(); c.arc(p[0], p[1] - 2*g.gap, 4, 0, 7); c.fillStyle = '#e8e0cc'; c.fill(); }
+  for(var r=2;r<g.rows+2;r++) for(var k=0;k<=r;k++){ var p = plPeg(g, r, k); c.beginPath(); c.arc(p[0], p[1] - 2*g.gap, g.big ? 7 : 4, 0, 7); c.fillStyle = '#e8e0cc'; c.fill(); }
   var now = performance.now();
   NG.pl.balls.forEach(function(b){
     var t = (now - b.t0) / b.dur, n = b.path.length; if(t < 0) return; t = Math.min(1, t);
@@ -11825,7 +11847,7 @@ function plDraw(){
     var row = Math.min(i, n), a = plPeg(g, row, pos), nb = i < n ? pos + b.path[i] : pos, z = plPeg(g, Math.min(row + 1, n), nb);
     var x = a[0] + (z[0] - a[0]) * u, y = a[1] + (z[1] - a[1]) * u - Math.sin(u * Math.PI) * g.gap * 0.45 - 2*g.gap + 8;
     if(i >= n){ x = a[0]; y = Math.min(g.H - 8, a[1] - 2*g.gap + 8 + u * g.gap); }
-    c.beginPath(); c.arc(x, y, 8, 0, 7); var gr = c.createRadialGradient(x-2, y-3, 1, x, y, 9); gr.addColorStop(0, '#fff6d6'); gr.addColorStop(1, '#d9a43a'); c.fillStyle = gr; c.fill();
+    c.beginPath(); c.arc(x, y, g.big ? 19 : 8, 0, 7); var gr = c.createRadialGradient(x-2, y-3, 1, x, y, g.big ? 20 : 9); gr.addColorStop(0, '#fff6d6'); gr.addColorStop(1, '#d9a43a'); c.fillStyle = gr; c.fill();
     if(i !== b.lastI){ b.lastI = i; if(i>0 && i<=n && !document.documentElement.classList.contains('lite')) sound('chip'); }
   });
 }
@@ -12205,7 +12227,7 @@ function ng3Open(g, ud){
   var C = window.FELT_CASINO; NG3.d3 = null; NG3.paid = null; NG3.resolving = false;
   if(!(NG3_ON[g] || NG3M[g]) || !C || !C.cpFocus || !C.cpChips || !C.chips) return false;
   if(!C.cpFocus(g, true, ud)) return false;
-  if(!C.cpChips(g, {onBet: function(k, v){ return ng3Bet(g, k, v); }, onAct: tbPlatePress, sound: sound})){ C.cpFocus(g, false); return false; }
+  if(!C.cpChips(g, {onBet: function(k, v){ return ng3Bet(g, k, v); }, onAct: tbPlatePress, onScreen: ng3Tap, sound: sound})){ C.cpFocus(g, false); return false; }
   if(g==='sicbo' && C.sbDice) C.sbDice.hold = true;
   NG3.d3 = g; NG3.paid = NG3M[g] ? null : ng3Res(g);   // a finished round from before stays paid
   return true;
@@ -12228,9 +12250,57 @@ function ng3Cards(C){
     d.B.slice(0, nb).forEach(function(c, i){ L.push({id:'bb'+B.n+'_'+i, c:c, x:0.8+(i-1)*0.26, z:-0.33, up:true, deal:true}); }); }
   C.cpCards(L);
 }
+// ---- the machine's own screen shows the real game (1024 px wide), and tapping it plays: hold a card, pick a number, call it ----
+function scTxt(c, t, x, y, font, col, mw){ c.font = font; c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, x, y, mw); }
+function scCard(c, q, x, y, w, glow){
+  var h = w*1.4, red = q && (q.s==='h' || q.s==='d'), rk = q && cardStr2(q), su = q && {s:'\u2660',h:'\u2665',d:'\u2666',c:'\u2663'}[q.s];
+  c.save(); if(glow){ c.shadowColor = glow; c.shadowBlur = 40; } c.fillStyle = q ? '#fbf6ea' : '#7c1a1a'; c.beginPath(); c.roundRect(x-w/2, y-h/2, w, h, w*0.1); c.fill(); c.restore();
+  if(!q){ c.strokeStyle = '#e9bd55'; c.lineWidth = 5; c.beginPath(); c.roundRect(x-w/2+12, y-h/2+12, w-24, h-24, w*0.07); c.stroke(); scTxt(c, 'FELT', x, y, '700 '+Math.round(w*0.25)+'px Cinzel, Georgia', '#e9bd55'); return; }
+  scTxt(c, rk, x, y-h*0.2, '900 '+Math.round(w*0.52)+'px Georgia', red ? '#c3101c' : '#15171b'); scTxt(c, su, x, y+h*0.22, '900 '+Math.round(w*0.5)+'px Georgia', red ? '#c3101c' : '#15171b');
+}
+function ng3Screen(g, chips){
+  if(!chips.hasScreen) return;
+  chips.screen(function(c, W, H){
+    if(g==='keno'){
+      var K = NG.keno, r = K.res, balls = r ? r.balls.slice(0, K.shown) : [], s = K.picks.length, hits = balls.filter(function(n){ return K.picks.indexOf(n)>=0; }).length, ph = 78;
+      c.fillStyle = '#081226'; c.fillRect(0, 0, W, H);
+      for(var n=1;n<=80;n++){ var x = ((n-1)%10+0.5)*W/10, y = ph+(Math.floor((n-1)/10)+0.5)*(H-ph)/8, p = K.picks.indexOf(n)>=0, b = balls.indexOf(n)>=0;
+        c.fillStyle = p&&b ? '#3ddc84' : b ? '#5b7fd0' : p ? '#ffc93d' : '#1a2a4a'; c.beginPath(); c.arc(x, y, 38, 0, 7); c.fill(); if(p){ c.strokeStyle = '#fff3c8'; c.lineWidth = 5; c.stroke(); }
+        scTxt(c, n, x, y+2, '800 32px Inter, Arial', p || b ? '#0c1220' : '#a8b9dd'); }
+      scTxt(c, r && K.shown>=20 ? (r.back ? r.hits+' of '+s+' hit \u00b7 paid '+fmt(r.back) : r.hits+' of '+s+' hit') : r ? hits+' hits so far' : s ? s+' picked \u00b7 all '+s+' pays '+fmt(GM.KENO.PAY[s][s])+'\u00d7' : 'Tap 1 to 10 numbers', W/2, 42, '800 40px Inter, Arial', r && K.shown>=20 && r.back ? '#7dffb0' : '#ffe7b0', W-40);
+    } else if(g==='hilo'){
+      var L = NG.hilo, run = L.run, res = L.res, cur = run ? run.card : res && res.next, lost = res && res.won===false;
+      c.fillStyle = lost ? '#2a0d10' : '#0a2418'; c.fillRect(0, 0, W, H);
+      if(run){ var k = run.card.r, ok = [GM.hiloP(k,'hi'), GM.hiloP(k,'lo')];
+        ['hi','lo'].forEach(function(d, i){ var on = ok[i] > 0 && ok[i] < 1 && !NG.busy, x = i ? 742 : 20; c.fillStyle = on ? (i ? '#6d1f1c' : '#14603a') : '#1d2b25'; c.beginPath(); c.roundRect(x, 150, 262, H-330, 26); c.fill(); if(on){ c.strokeStyle = i ? '#ff8a7f' : '#6dffa8'; c.lineWidth = 6; c.stroke(); }
+          scTxt(c, i ? '\u25bc' : '\u25b2', x+131, 235, '900 90px Inter, Arial', on ? '#fff' : '#566'); scTxt(c, i ? 'LOWER' : 'HIGHER', x+131, 340, '900 54px Inter, Arial', on ? '#fff' : '#566'); scTxt(c, 'or same', x+131, 392, '700 34px Inter, Arial', on ? '#d8e8dc' : '#566'); if(on) scTxt(c, GM.hiloMult(k, d).toFixed(2)+'\u00d7', x+131, 470, '900 60px Inter, Arial', '#ffe08a'); }); }
+      scCard(c, cur, W/2, 345, 290, lost ? '#ff4a3d' : '#ffe08a');
+      scTxt(c, run ? fmt(Math.floor(run.bet*run.mult))+' chips riding \u00b7 '+run.mult.toFixed(2)+'\u00d7' : lost ? 'The streak is over' : res && res.back ? 'Cashed out '+fmt(res.back) : 'Higher or lower?', W/2, 62, '900 56px Inter, Arial', lost ? '#ff9a90' : '#ffe7b0', W-60);
+      if(run) run.trail.slice(-9).forEach(function(q, i, A){ scCard(c, q, W/2+(i-(A.length-1)/2)*92, H-78, 78); });
+    } else if(g==='vpoker'){
+      var V = NG.vp, R = V.res; c.fillStyle = '#0b1a5a'; c.fillRect(0, 0, W, H);
+      GM.VP.PAY.forEach(function(p, i){ var hot = (R && R.win===i) || (V.phase==='draw' && V.pre===i), col = i%3, row = Math.floor(i/3), x = 18+col*334, y = 14+row*50; if(hot){ c.fillStyle = '#ffe46b'; c.fillRect(x-6, y, 322, 46); } c.textBaseline = 'middle'; c.font = '800 27px Inter, Arial'; c.fillStyle = hot ? '#0b1a5a' : '#ffe46b'; c.textAlign = 'left'; c.fillText(p[0], x, y+24, 215); c.textAlign = 'right'; c.fillText(fmt(p[1]*(V.bet||1)), x+308, y+24, 90); });
+      for(var j=0;j<5;j++){ var cx = (j+0.5)*W/5; scCard(c, V.hand && V.hand[j], cx, 335, 176, V.hold[j] ? '#ffe46b' : null); if(V.hold[j]) scTxt(c, 'HELD', cx, 487, '900 38px Inter, Arial', '#ffe46b'); else if(V.phase==='draw') scTxt(c, 'tap to hold', cx, 487, '700 26px Inter, Arial', '#9fb3ff'); }
+      scTxt(c, R ? (R.name ? R.name+' \u00b7 wins '+fmt(R.back) : 'No win') : V.phase==='draw' ? (V.pre>=0 ? 'You have '+GM.VP.PAY[V.pre][0] : 'Hold cards, then DRAW') : 'Put chips on BET, then DEAL', W/2, H-64, '900 50px Inter, Arial', '#fff', W-40);
+    } else if(g==='plinko'){
+      var P = NG.pl, M = GM.PLINKO.M[P.rows][P.risk], G = plGeom({width:W, height:H-60}); G.big = true; plPaint(c, G);
+      c.globalCompositeOperation = 'destination-over'; c.fillStyle = '#101a33'; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over';
+      M.forEach(function(m, i){ var x = G.x0+(i-(M.length-1)/2)*G.sx, w = G.sx-5; c.fillStyle = plColors(m); c.beginPath(); c.roundRect(x-w/2, H-72, w, 56, 9); c.fill(); scTxt(c, m>=1000 ? ngK(m) : m, x, H-43, '900 '+(w<55?21:28)+'px Inter, Arial', '#0c1220', w-6); });
+      if(P.last.length) scTxt(c, 'Last '+P.last[0]+'\u00d7', 120, 46, '900 44px Inter, Arial', plColors(P.last[0]));
+    }
+  });
+}
+// a tap on the machine's screen presses the matching button; test = only ask whether there's something there
+function ng3Tap(x, y, test){
+  var g = NG3.d3, q = null, H = g==='vpoker' ? 631 : 772;
+  if(g==='keno' && y > 78){ q = '[data-ngk="'+(Math.min(9, Math.floor(x/102.4)) + Math.min(7, Math.floor((y-78)/((H-78)/8)))*10 + 1)+'"]'; }
+  else if(g==='vpoker' && y > 200 && y < 510) q = '[data-ngh="'+Math.min(4, Math.floor(x/204.8))+'"]';
+  else if(g==='hilo' && y > 150 && y < H-180) q = x < 290 ? '[data-ng="hlhi"]' : x > 735 ? '[data-ng="hllo"]' : null;
+  var b = q && document.querySelector('#cmodal '+q+':not([disabled])'); if(!b) return false; if(!test) b.click(); return true;
+}
 function ng3Sync(g){
   var C0 = window.FELT_CASINO; if(NG3.d3!==g || !C0 || !C0.chips || !C0.chips.on) return;
-  if(g==='baccarat') ng3Cards(C0);
+  if(g==='baccarat') ng3Cards(C0); else ng3Screen(g, C0.chips);
   ng3SyncChips(g);
   if(C0.chips.acts) C0.chips.acts(NG3.resolving || C0.chips.busy ? [] : tbPlatesFor());
 }

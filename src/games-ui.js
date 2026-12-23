@@ -236,9 +236,13 @@ function plHTML(){
 function plGeom(cv){ var rows = NG.pl.rows, W = cv.width, H = cv.height, top = 40, gap = (H - top - 30) / rows, sx = Math.min(W / (rows + 2), gap * 1.15); return { rows: rows, W: W, H: H, top: top, gap: gap, sx: sx, x0: W / 2 }; }
 function plPeg(g, row, k){ return [g.x0 + (k - row / 2) * g.sx, g.top + row * g.gap]; }
 function plDraw(){
-  var cv = document.getElementById('plCv'); if(!cv) return; var g = plGeom(cv), c = cv.getContext('2d');
+  var c3 = ng3Chips('plinko');
+  if(c3 && c3.hasScreen){ if(NG.pl.balls.length) ng3Screen('plinko', c3); return; }
+  var cv = document.getElementById('plCv'); if(!cv) return; plPaint(cv.getContext('2d'), plGeom(cv));
+}
+function plPaint(c, g){
   c.clearRect(0, 0, g.W, g.H);
-  for(var r=2;r<g.rows+2;r++) for(var k=0;k<=r;k++){ var p = plPeg(g, r, k); c.beginPath(); c.arc(p[0], p[1] - 2*g.gap, 4, 0, 7); c.fillStyle = '#e8e0cc'; c.fill(); }
+  for(var r=2;r<g.rows+2;r++) for(var k=0;k<=r;k++){ var p = plPeg(g, r, k); c.beginPath(); c.arc(p[0], p[1] - 2*g.gap, g.big ? 7 : 4, 0, 7); c.fillStyle = '#e8e0cc'; c.fill(); }
   var now = performance.now();
   NG.pl.balls.forEach(function(b){
     var t = (now - b.t0) / b.dur, n = b.path.length; if(t < 0) return; t = Math.min(1, t);
@@ -247,7 +251,7 @@ function plDraw(){
     var row = Math.min(i, n), a = plPeg(g, row, pos), nb = i < n ? pos + b.path[i] : pos, z = plPeg(g, Math.min(row + 1, n), nb);
     var x = a[0] + (z[0] - a[0]) * u, y = a[1] + (z[1] - a[1]) * u - Math.sin(u * Math.PI) * g.gap * 0.45 - 2*g.gap + 8;
     if(i >= n){ x = a[0]; y = Math.min(g.H - 8, a[1] - 2*g.gap + 8 + u * g.gap); }
-    c.beginPath(); c.arc(x, y, 8, 0, 7); var gr = c.createRadialGradient(x-2, y-3, 1, x, y, 9); gr.addColorStop(0, '#fff6d6'); gr.addColorStop(1, '#d9a43a'); c.fillStyle = gr; c.fill();
+    c.beginPath(); c.arc(x, y, g.big ? 19 : 8, 0, 7); var gr = c.createRadialGradient(x-2, y-3, 1, x, y, g.big ? 20 : 9); gr.addColorStop(0, '#fff6d6'); gr.addColorStop(1, '#d9a43a'); c.fillStyle = gr; c.fill();
     if(i !== b.lastI){ b.lastI = i; if(i>0 && i<=n && !document.documentElement.classList.contains('lite')) sound('chip'); }
   });
 }
@@ -627,7 +631,7 @@ function ng3Open(g, ud){
   var C = window.FELT_CASINO; NG3.d3 = null; NG3.paid = null; NG3.resolving = false;
   if(!(NG3_ON[g] || NG3M[g]) || !C || !C.cpFocus || !C.cpChips || !C.chips) return false;
   if(!C.cpFocus(g, true, ud)) return false;
-  if(!C.cpChips(g, {onBet: function(k, v){ return ng3Bet(g, k, v); }, onAct: tbPlatePress, sound: sound})){ C.cpFocus(g, false); return false; }
+  if(!C.cpChips(g, {onBet: function(k, v){ return ng3Bet(g, k, v); }, onAct: tbPlatePress, onScreen: ng3Tap, sound: sound})){ C.cpFocus(g, false); return false; }
   if(g==='sicbo' && C.sbDice) C.sbDice.hold = true;
   NG3.d3 = g; NG3.paid = NG3M[g] ? null : ng3Res(g);   // a finished round from before stays paid
   return true;
@@ -650,9 +654,57 @@ function ng3Cards(C){
     d.B.slice(0, nb).forEach(function(c, i){ L.push({id:'bb'+B.n+'_'+i, c:c, x:0.8+(i-1)*0.26, z:-0.33, up:true, deal:true}); }); }
   C.cpCards(L);
 }
+// ---- the machine's own screen shows the real game (1024 px wide), and tapping it plays: hold a card, pick a number, call it ----
+function scTxt(c, t, x, y, font, col, mw){ c.font = font; c.fillStyle = col; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(t, x, y, mw); }
+function scCard(c, q, x, y, w, glow){
+  var h = w*1.4, red = q && (q.s==='h' || q.s==='d'), rk = q && cardStr2(q), su = q && {s:'\u2660',h:'\u2665',d:'\u2666',c:'\u2663'}[q.s];
+  c.save(); if(glow){ c.shadowColor = glow; c.shadowBlur = 40; } c.fillStyle = q ? '#fbf6ea' : '#7c1a1a'; c.beginPath(); c.roundRect(x-w/2, y-h/2, w, h, w*0.1); c.fill(); c.restore();
+  if(!q){ c.strokeStyle = '#e9bd55'; c.lineWidth = 5; c.beginPath(); c.roundRect(x-w/2+12, y-h/2+12, w-24, h-24, w*0.07); c.stroke(); scTxt(c, 'FELT', x, y, '700 '+Math.round(w*0.25)+'px Cinzel, Georgia', '#e9bd55'); return; }
+  scTxt(c, rk, x, y-h*0.2, '900 '+Math.round(w*0.52)+'px Georgia', red ? '#c3101c' : '#15171b'); scTxt(c, su, x, y+h*0.22, '900 '+Math.round(w*0.5)+'px Georgia', red ? '#c3101c' : '#15171b');
+}
+function ng3Screen(g, chips){
+  if(!chips.hasScreen) return;
+  chips.screen(function(c, W, H){
+    if(g==='keno'){
+      var K = NG.keno, r = K.res, balls = r ? r.balls.slice(0, K.shown) : [], s = K.picks.length, hits = balls.filter(function(n){ return K.picks.indexOf(n)>=0; }).length, ph = 78;
+      c.fillStyle = '#081226'; c.fillRect(0, 0, W, H);
+      for(var n=1;n<=80;n++){ var x = ((n-1)%10+0.5)*W/10, y = ph+(Math.floor((n-1)/10)+0.5)*(H-ph)/8, p = K.picks.indexOf(n)>=0, b = balls.indexOf(n)>=0;
+        c.fillStyle = p&&b ? '#3ddc84' : b ? '#5b7fd0' : p ? '#ffc93d' : '#1a2a4a'; c.beginPath(); c.arc(x, y, 38, 0, 7); c.fill(); if(p){ c.strokeStyle = '#fff3c8'; c.lineWidth = 5; c.stroke(); }
+        scTxt(c, n, x, y+2, '800 32px Inter, Arial', p || b ? '#0c1220' : '#a8b9dd'); }
+      scTxt(c, r && K.shown>=20 ? (r.back ? r.hits+' of '+s+' hit \u00b7 paid '+fmt(r.back) : r.hits+' of '+s+' hit') : r ? hits+' hits so far' : s ? s+' picked \u00b7 all '+s+' pays '+fmt(GM.KENO.PAY[s][s])+'\u00d7' : 'Tap 1 to 10 numbers', W/2, 42, '800 40px Inter, Arial', r && K.shown>=20 && r.back ? '#7dffb0' : '#ffe7b0', W-40);
+    } else if(g==='hilo'){
+      var L = NG.hilo, run = L.run, res = L.res, cur = run ? run.card : res && res.next, lost = res && res.won===false;
+      c.fillStyle = lost ? '#2a0d10' : '#0a2418'; c.fillRect(0, 0, W, H);
+      if(run){ var k = run.card.r, ok = [GM.hiloP(k,'hi'), GM.hiloP(k,'lo')];
+        ['hi','lo'].forEach(function(d, i){ var on = ok[i] > 0 && ok[i] < 1 && !NG.busy, x = i ? 742 : 20; c.fillStyle = on ? (i ? '#6d1f1c' : '#14603a') : '#1d2b25'; c.beginPath(); c.roundRect(x, 150, 262, H-330, 26); c.fill(); if(on){ c.strokeStyle = i ? '#ff8a7f' : '#6dffa8'; c.lineWidth = 6; c.stroke(); }
+          scTxt(c, i ? '\u25bc' : '\u25b2', x+131, 235, '900 90px Inter, Arial', on ? '#fff' : '#566'); scTxt(c, i ? 'LOWER' : 'HIGHER', x+131, 340, '900 54px Inter, Arial', on ? '#fff' : '#566'); scTxt(c, 'or same', x+131, 392, '700 34px Inter, Arial', on ? '#d8e8dc' : '#566'); if(on) scTxt(c, GM.hiloMult(k, d).toFixed(2)+'\u00d7', x+131, 470, '900 60px Inter, Arial', '#ffe08a'); }); }
+      scCard(c, cur, W/2, 345, 290, lost ? '#ff4a3d' : '#ffe08a');
+      scTxt(c, run ? fmt(Math.floor(run.bet*run.mult))+' chips riding \u00b7 '+run.mult.toFixed(2)+'\u00d7' : lost ? 'The streak is over' : res && res.back ? 'Cashed out '+fmt(res.back) : 'Higher or lower?', W/2, 62, '900 56px Inter, Arial', lost ? '#ff9a90' : '#ffe7b0', W-60);
+      if(run) run.trail.slice(-9).forEach(function(q, i, A){ scCard(c, q, W/2+(i-(A.length-1)/2)*92, H-78, 78); });
+    } else if(g==='vpoker'){
+      var V = NG.vp, R = V.res; c.fillStyle = '#0b1a5a'; c.fillRect(0, 0, W, H);
+      GM.VP.PAY.forEach(function(p, i){ var hot = (R && R.win===i) || (V.phase==='draw' && V.pre===i), col = i%3, row = Math.floor(i/3), x = 18+col*334, y = 14+row*50; if(hot){ c.fillStyle = '#ffe46b'; c.fillRect(x-6, y, 322, 46); } c.textBaseline = 'middle'; c.font = '800 27px Inter, Arial'; c.fillStyle = hot ? '#0b1a5a' : '#ffe46b'; c.textAlign = 'left'; c.fillText(p[0], x, y+24, 215); c.textAlign = 'right'; c.fillText(fmt(p[1]*(V.bet||1)), x+308, y+24, 90); });
+      for(var j=0;j<5;j++){ var cx = (j+0.5)*W/5; scCard(c, V.hand && V.hand[j], cx, 335, 176, V.hold[j] ? '#ffe46b' : null); if(V.hold[j]) scTxt(c, 'HELD', cx, 487, '900 38px Inter, Arial', '#ffe46b'); else if(V.phase==='draw') scTxt(c, 'tap to hold', cx, 487, '700 26px Inter, Arial', '#9fb3ff'); }
+      scTxt(c, R ? (R.name ? R.name+' \u00b7 wins '+fmt(R.back) : 'No win') : V.phase==='draw' ? (V.pre>=0 ? 'You have '+GM.VP.PAY[V.pre][0] : 'Hold cards, then DRAW') : 'Put chips on BET, then DEAL', W/2, H-64, '900 50px Inter, Arial', '#fff', W-40);
+    } else if(g==='plinko'){
+      var P = NG.pl, M = GM.PLINKO.M[P.rows][P.risk], G = plGeom({width:W, height:H-60}); G.big = true; plPaint(c, G);
+      c.globalCompositeOperation = 'destination-over'; c.fillStyle = '#101a33'; c.fillRect(0, 0, W, H); c.globalCompositeOperation = 'source-over';
+      M.forEach(function(m, i){ var x = G.x0+(i-(M.length-1)/2)*G.sx, w = G.sx-5; c.fillStyle = plColors(m); c.beginPath(); c.roundRect(x-w/2, H-72, w, 56, 9); c.fill(); scTxt(c, m>=1000 ? ngK(m) : m, x, H-43, '900 '+(w<55?21:28)+'px Inter, Arial', '#0c1220', w-6); });
+      if(P.last.length) scTxt(c, 'Last '+P.last[0]+'\u00d7', 120, 46, '900 44px Inter, Arial', plColors(P.last[0]));
+    }
+  });
+}
+// a tap on the machine's screen presses the matching button; test = only ask whether there's something there
+function ng3Tap(x, y, test){
+  var g = NG3.d3, q = null, H = g==='vpoker' ? 631 : 772;
+  if(g==='keno' && y > 78){ q = '[data-ngk="'+(Math.min(9, Math.floor(x/102.4)) + Math.min(7, Math.floor((y-78)/((H-78)/8)))*10 + 1)+'"]'; }
+  else if(g==='vpoker' && y > 200 && y < 510) q = '[data-ngh="'+Math.min(4, Math.floor(x/204.8))+'"]';
+  else if(g==='hilo' && y > 150 && y < H-180) q = x < 290 ? '[data-ng="hlhi"]' : x > 735 ? '[data-ng="hllo"]' : null;
+  var b = q && document.querySelector('#cmodal '+q+':not([disabled])'); if(!b) return false; if(!test) b.click(); return true;
+}
 function ng3Sync(g){
   var C0 = window.FELT_CASINO; if(NG3.d3!==g || !C0 || !C0.chips || !C0.chips.on) return;
-  if(g==='baccarat') ng3Cards(C0);
+  if(g==='baccarat') ng3Cards(C0); else ng3Screen(g, C0.chips);
   ng3SyncChips(g);
   if(C0.chips.acts) C0.chips.acts(NG3.resolving || C0.chips.busy ? [] : tbPlatesFor());
 }
