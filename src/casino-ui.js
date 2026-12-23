@@ -156,11 +156,21 @@ function czMount(){
 var LOBBYP = {last:'', at:0, on:false};
 function czLobbyInit(){
   if(LOBBYP.on || !window.FELT_NET) return; LOBBYP.on = true;
-  FELT_NET.on('lobby.peers', function(list){
+  // who is here comes once and then as changes; where they walk comes as small rows (see server/comp.js)
+  var ros = LOBBYP.ros = {}, shown = '', tell = function(){
     var C = window.FELT_CASINO; if(!C || !C.setPeers) return;
-    var myId = CP.me && CP.me.player && CP.me.player.id;
-    C.setPeers(czIsOn() ? (list||[]).filter(function(p){ return p.id !== myId && (p.room||null) === (C.room||null); }) : []);
+    var myId = CP.me && CP.me.player && CP.me.player.id, on = czIsOn();
+    shown = on + '|' + (C.room||'') + '|' + myId; LOBBYP.told = Date.now();
+    C.setPeers(on ? Object.keys(ros).map(function(i){ return ros[i]; }).filter(function(p){ return p.id !== myId && (p.room||null) === (C.room||null); }) : []);
+  };
+  FELT_NET.on('lobby.peers', function(list){ Object.keys(ros).forEach(function(i){ delete ros[i]; }); (list||[]).forEach(function(p){ ros[p.i] = p; }); tell(); });
+  FELT_NET.on('lobby.who', function(d){ (d.gone||[]).forEach(function(i){ delete ros[i]; }); (d.up||[]).forEach(function(p){ ros[p.i] = p; }); tell(); });
+  FELT_NET.on('lobby.mv', function(m){
+    var C = window.FELT_CASINO, go = C && C.movePeer && czIsOn();
+    [m[1], m[2]||[]].forEach(function(r, far){ for(var j=0;j<r.length;j+=6){ var p = ros[r[j]]; if(!p) continue;
+      p.x = r[j+2]/100; p.y = r[j+3]/100; p.z = r[j+4]/100; p.yaw = r[j+5]/100; if(go) C.movePeer(p, m[0]-r[j+1], m[0], !!far); } });
   });
+  setInterval(function(){ var C = window.FELT_CASINO, id = CP.me && CP.me.player && CP.me.player.id; if(C && (shown !== czIsOn()+'|'+(C.room||'')+'|'+id || Date.now()-LOBBYP.told > 4000)) tell(); }, 300);
   FELT_NET.on('lobby.emote', function(d){
     var C = window.FELT_CASINO; if(!C || !d || !czIsOn()) return;
     if(d.kind==='prop' || d.kind==='prank' || d.kind==='cele'){ funEmote(d); return; }

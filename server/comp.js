@@ -877,28 +877,41 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   let RANK = new Map();
   async function rankRefresh() { try { const L = (await store.leaderboard(60)).filter(x => x.total >= LEAD_MIN).slice(0, 25); RANK = new Map(L.map((x, i) => [x.id, i + 1])); } catch (e) { console.error('rank', e.message); } }
   rankRefresh(); setInterval(rankRefresh, +process.env.RANK_EVERY_MS || 60e3).unref();
-  let lobbyWas = false;
   const LOBBY = new Map();   // playerId -> {id, name, look, x, y, z, yaw, sit, t, sid}
   const num = (v, lo, hi) => { v = +v; return Number.isFinite(v) ? Math.max(lo, Math.min(hi, v)) : 0; };
-  // Positions go out 10 times a second, each stamped with when the server got it (t) and the server clock (n), so
-  // clients can play everyone back smoothly a moment behind real time. Outfits are big and rarely change, so they ride
-  // along only when new or changed, plus a full copy every few seconds and to anyone who just started watching.
-  let lobbyFull = 0;
-  const lobbyList = (t, full) => {
-    const list = [];
-    for (const [pid, e] of LOBBY) {
-      if (t - e.t > 15000) { LOBBY.delete(pid); PENT.gone(pid); continue; }
-      const look = looks.get(pid) || e.look, lk = JSON.stringify(look || null), rk = RANK.get(pid) || 0, o = { id: e.id, name: e.name, title: e.title || null, card: e.card || undefined, tro: e.tro || undefined, car: (e.test && e.test.end > t ? e.test.car : e.car) || undefined, pet: e.pet || undefined, rk: rk <= 10 ? rk : 0, mod: modPids.has(pid) || undefined, x: e.x, y: e.y, z: e.z, yaw: e.yaw, sit: e.sit, room: e.room || undefined, t: e.t, n: t };
-      if (full || e.lk !== lk) { o.look = look; if (!full) e.lk = lk; }
-      list.push(o);
-    }
-    return list;
+  // Every byte sent counts against the free host's monthly allowance, so the floor talks in two parts:
+  //  lobby.peers / lobby.who  who is here (name, outfit, title, seat): the whole list once, then only what changed
+  //  lobby.mv                 where people walk: small rows of whole numbers, only for people who moved, never your own.
+  //                           Players near you go out about 7 times a second, the ones across the hall about once a second.
+  // Each row carries how old it is, so clients play everyone back smoothly a moment behind real time.
+  const MV_MS = 150, MV_FAR = 8, NEAR2 = 40 * 40;
+  let lobbyNo = 0, lobbyTick = 0; const lobbySent = new Map();   // playerId -> what everyone was last told about them
+  const lobbyOne = (pid, e, t) => {
+    if (!e.i) e.i = ++lobbyNo;
+    const rk = RANK.get(pid) || 0; return { id: e.id, i: e.i, name: e.name, title: e.title || null, card: e.card || undefined, tro: e.tro || undefined, car: (e.test && e.test.end > t ? e.test.car : e.car) || undefined, pet: e.pet || undefined, rk: rk <= 10 ? rk : 0, mod: modPids.has(pid) || undefined, x: e.x, y: e.y, z: e.z, yaw: e.yaw, sit: e.sit, room: e.room || undefined };
   };
+  const lobbyFresh = t => { for (const [pid, e] of LOBBY) if (t - e.t > 15000) { LOBBY.delete(pid); PENT.gone(pid); } };
+  const lobbyList = t => { lobbyFresh(t); return [...LOBBY].map(([pid, e]) => lobbyOne(pid, e, t)); };
+  const lobbyRow = (e, t) => [e.i, t - e.t, Math.round(e.x * 100), Math.round(e.y * 100), Math.round(e.z * 100), Math.round(Math.atan2(Math.sin(e.yaw), Math.cos(e.yaw)) * 100)];
   setInterval(() => {
-    const t = Date.now(), full = t - lobbyFull > 4000; if (full) { lobbyFull = t; for (const e of LOBBY.values()) e.lk = JSON.stringify(looks.get(e.id) || e.look || null); }
-    const list = lobbyList(t, full);
-    if (list.length || lobbyWas) io.to('lobby').volatile.emit('lobby.peers', list); lobbyWas = list.length > 0;
-  }, 100).unref();
+    const t = Date.now(), far = ++lobbyTick % MV_FAR === 0; lobbyFresh(t);
+    const up = [], gone = [];
+    for (const [pid, e] of LOBBY) { const o = lobbyOne(pid, e, t), k = JSON.stringify(Object.assign({}, o, { x: 0, y: 0, z: 0, yaw: 0 })); const was = lobbySent.get(pid); if (was && was.i !== e.i) gone.push(was.i); if (!was || was.k !== k) { lobbySent.set(pid, { k, i: e.i }); up.push(o); } }
+    for (const [pid, w] of lobbySent) if (!LOBBY.has(pid)) { gone.push(w.i); lobbySent.delete(pid); }
+    if (up.length || gone.length) io.to('lobby').emit('lobby.who', { up, gone });
+    if (!LOBBY.size) return;
+    const near = [], late = [];
+    for (const e of LOBBY.values()) { if (e.t !== e.st) { near.push(e); e.st = e.t; } if (far && e.t !== e.sf) { late.push(e); e.sf = e.t; } }
+    if (!near.length && !late.length) return;
+    const row = new Map(), rowOf = e => { let r = row.get(e); if (!r) row.set(e, r = lobbyRow(e, t)); return r; };
+    for (const id of io.sockets.adapter.rooms.get('lobby') || []) {
+      const s = io.sockets.sockets.get(id); if (!s) continue; const me = LOBBY.get(s.pid), a = [], b = [];
+      const by = e => me && (e.x - me.x) ** 2 + (e.y - me.y) ** 2 * 4 + (e.z - me.z) ** 2 < NEAR2, mine = e => e !== me && (e.room || null) === ((me && me.room) || null);
+      for (const e of near) if (mine(e) && by(e)) a.push(...rowOf(e));
+      for (const e of late) if (mine(e) && !by(e)) b.push(...rowOf(e));
+      if (a.length || b.length) s.volatile.emit('lobby.mv', b.length ? [t, a, b] : [t, a]);
+    }
+  }, MV_MS).unref();
   // community notice shown to every player (env NOTICE overrides; NOTICE=off hides it). Change id when the text changes.
   // the big 6.0 news is the full-screen splash (GRAND in src/casino-ui.js), so this stays one quiet line on the notice board
   const NOTICE = process.env.NOTICE === 'off' ? null : process.env.NOTICE ? { id: 'env' + process.env.NOTICE.length, text: process.env.NOTICE } : { id: 'n60', text: 'FELT 6.0 is here: a whole new casino. Tap Feedback any time to send an idea.' };
@@ -1577,7 +1590,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       fail(cb, 'Unknown action.');
     }));
     socket.on('lobby.leave', () => { if (socket.pid) { const e = LOBBY.get(socket.pid); if (e && e.sid === socket.id) { LOBBY.delete(socket.pid); PENT.gone(socket.pid); } } });
-    socket.on('lobby.watch', () => { socket.join('lobby'); const list = lobbyList(Date.now(), true); if (list.length) socket.emit('lobby.peers', list); });
+    socket.on('lobby.watch', () => { socket.join('lobby'); socket.emit('lobby.peers', lobbyList(Date.now())); });
     socket.on('disconnect', () => { if (socket.pid) { const e = LOBBY.get(socket.pid); if (e && e.sid === socket.id) { LOBBY.delete(socket.pid); PENT.gone(socket.pid); } } });
     socket.on('disconnect', () => { if (socket.pid) { const n = (onlineP.get(socket.pid) || 1) - 1; if (n > 0) onlineP.set(socket.pid, n); else onlineP.delete(socket.pid); } });
     socket.on('comp.auth', wrap(async (m, cb) => {
