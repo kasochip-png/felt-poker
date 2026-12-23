@@ -5499,7 +5499,7 @@ function cardPit5() {
 // drag them onto the game's own printed spots. Spots are the cloth's canvas spots for the centre seat (canvas 1024 x 512
 // over a 3.5 m half-disc, so 1 px = 3.5/1024 m; the centre seat's spots sit on the table's +z axis).
 const CP_PX = 3.5 / 1024;
-const CP_SPOTS = { war: [['bet', 0, 410, 36], ['raise', 82, 410, 30]], reddog: [['bet', 0, 430, 32], ['raise', 0, 345, 26]], tcp: [['ante', 0, 380, 27], ['pp', 0, 448, 27], ['play', 0, 318, 26]],
+const CP_SPOTS = { war: [['bet', 0, 410, 36], ['raise', -82, 410, 30]], reddog: [['bet', 0, 430, 32], ['raise', 0, 345, 26]], tcp: [['ante', 0, 380, 27], ['pp', 0, 448, 27], ['play', 0, 318, 26]],
   lir: [['bet', 0, 450, 26], ['b2', 0, 388, 24], ['b1', 0, 328, 22]], uth: [['ante', -27, 388, 23], ['blind', 27, 388, 23], ['trips', 0, 452, 24], ['play', 0, 322, 26]], paigow: [['bet', 0, 440, 30]] };
 function cpTable(game) { return picks.find(p => p.userData && (p.userData.kind === 'cardgame' || p.userData.kind === 'ng') && p.userData.game === game && p.userData.P) || null; }
 function cpWorld(o, lx, ly, lz) { return new THREE.Vector3(lx, ly, lz).applyMatrix4(o.userData.P); }
@@ -5518,11 +5518,11 @@ function cpDef(game) {
     home: { y: 1.2, at: (i) => { const b = Math.PI / 2 + (i % 2 ? 1 : -1) * (0.24 + Math.floor(i / 2) * 0.125); return { x: Math.cos(b) * 1.86, z: Math.sin(b) * 1.86 }; } } };
   if (game === 'baccarat') return {
     cells: [bacCell('tie', 256, 349, 0.42), bacCell('ppair', 232, 318, 0.25, -0.714), bacCell('bpair', 232, 318, 0.25, 0.714), bacCell('banker', 357, 450, 0.55), bacCell('player', 458, 545, 0.6)],
-    y: 1.0, cap: 7, dealer: [0, 1.0, -0.75], cam: [[0, 3.3, 3.2], [0, 0.95, 0.2]], acts: i => ({ x: i % 2 ? -1.05 : 1.05, z: 0.7 }),
+    y: 1.0, cap: 7, dealer: [0, 1.0, -0.75], cam: [[0, 3.3, 3.2], [0, 0.95, 0.2]], acts: i => ({ x: i % 2 ? -1.12 : 1.12, z: 0.36 }),
     home: { y: 1.15, at: (i) => { const b = Math.PI / 2 + (i % 2 ? 1 : -1) * (0.2 + Math.floor(i / 2) * 0.1); return { x: Math.cos(b) * 2.28, z: -0.9 + Math.sin(b) * 2.28 }; } } };
   if (game === 'sicbo') {
     const cells = SB_BOXES.map(b => sbCell(...b));
-    return { cells, y: 0.906, cap: 7, dealer: [0, 1.0, -0.8], cam: [[0, 3.3, 2.3], [0, 0.9, 0.0]], acts: i => ({ x: i % 2 ? -0.82 : 0.82, z: -0.86 }),
+    return { cells, y: 0.906, cap: 7, dealer: [0, 1.0, -0.8], cam: [[0, 3.55, 1.95], [0, 0.9, 0.06]], acts: i => ({ x: i % 2 ? -0.82 : 0.82, z: -0.86 }),
       home: { y: 1.08, at: (i) => ({ x: (i % 2 ? 1 : -1) * (0.35 + Math.floor(i / 2) * 0.25), z: 1.02 }) } };
   }
   if (game === 'six') return {   // the Money Wheel: chips go on the seven symbols printed on its counter, the camera keeps the whole wheel in view

@@ -1603,9 +1603,10 @@ html.cards3d #stage .board, html.cards3d #stage .seat .hole{visibility:hidden}
 .pst.epic .pstn{color:#e3d2ff}
 
 /* seated at a table with plates on the felt: the panel drops everything the table already shows */
-.modal .cpbtns{position:absolute;top:14px;right:52px;padding:5px 10px;border-radius:8px;border:1px solid #e9bd5555;background:transparent;color:#d9c69a;font:600 12px Inter,sans-serif;cursor:pointer}
+.modal .cpbtns{position:absolute;bottom:14px;right:16px;z-index:2;padding:5px 10px;border-radius:8px;border:1px solid #e9bd5555;background:transparent;color:#d9c69a;font:600 12px Inter,sans-serif;cursor:pointer}
 .modal .cpbtns:hover{border-color:#e9bd55;color:#ffe7b0}
 .modal .box:has(.cpdock.slim) :is(.cbtns,.sbets,.tclbl,.warrow,.tcrow,.pgcards,.pgsplit,.bactable,.bacbets,.ngchips,.ngstake,.sbboard,.sbtray,.hlbtns button){display:none}
+.modal:has(.cpdock) .box{padding-bottom:54px}
 /* ===== new casino games (games-ui.js) ===== */
 .m-ng .box{max-width:780px;padding:18px 20px 16px;background:radial-gradient(120% 70% at 50% 0%,#1b2638 0%,#0d1420 55%,#080c13 100%)}
 .ngtop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 30px 12px 0}
@@ -2435,7 +2436,7 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
 <body>
 <div id="app"></div>
 <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js","three/addons/":"/vendor/addons/"}}</script>
-<link rel="modulepreload" href="/casino.js?v=e9038a807e">
+<link rel="modulepreload" href="/casino.js?v=c30a978971">
 <link rel="modulepreload" href="/vendor/three.module.min.js">
 <link rel="modulepreload" href="/vendor/addons/environments/RoomEnvironment.js">
 <link rel="modulepreload" href="/vendor/addons/geometries/RoundedBoxGeometry.js">
@@ -9261,7 +9262,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('/casino.js?v=e9038a807e').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('/casino.js?v=c30a978971').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -9276,7 +9277,7 @@ function room3d(room){
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
     try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: !czLite(), onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=e9038a807e').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=c30a978971').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 // Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
 function room3dLive(room){
