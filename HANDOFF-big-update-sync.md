@@ -1,3 +1,9 @@
+## LATEST (Dec 23, 1:10 AM ET)
+- 3D now: darts/axe/archery (src/throw6.js), pull tabs (src/ticket6.js, a ticket you peel), horse racing (src/race6.js: trackside counter, new horses, race cameras, race desk by the lounge window). Server rules and odds unchanged.
+- Upright phones: `fvUp`/`applyInset` in casino.js fit the whole table above the panel. Only roulette and craps still ask to turn the phone.
+- Test any game on the demo or local copy: `node e2e/demo-play.js URL OUT race,pulltab,darts,...`. Run at most 2 browsers at once.
+- Left: sportsbook, exchange and bank panels; craps extra bets; upstairs nav pocket near (-46.5, -23); map redraw; slots in the old arcade space; economy check; chip sinks; update note.
+
 # LATEST (Dec 22, 11:25 PM ET). Work branch: `claude/project-thread-po69zs`
 
 **Done:** 4-level floor filled, lifts, Sky Lounge, Keno/Plinko/Hi-Lo/Video Poker/scratch as real pieces (`src/pieces6.js`), lag fix, demo online, ad screens, 13+ line and `public/privacy.html`, 8 pitch pictures.

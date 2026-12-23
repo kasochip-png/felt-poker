@@ -1323,23 +1323,6 @@ function raceView5() {
   return { no: st.no, N: st.H.length, names, silks, phase: L.phase === 'race' ? 'race' : 'done', fr, over: Math.max(0, L.rt - last), order: st.order.map(h => st.H.indexOf(h)), nextIn: Math.ceil((RACE5.MS - L.t + RACE5.POST) / 1000) };
 }
 function raceD5(h, s) { return h.vb * s + h.A * (Math.sin(h.w * s + h.ph) - Math.sin(h.ph)); }
-function horseGeo5() {
-  // a racehorse (about 2.6m nose to tail) facing +z, its legs in two gallop frames (stretched out / gathered under),
-  // and the jockey crouched forward over the withers
-  const S = (rx, ry, rz, x, y, z, ax) => { const g = new THREE.SphereGeometry(1, 14, 10); return [g, new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(ax || 0, 0, 0)), new THREE.Vector3(rx, ry, rz))]; };
-  const C = (r0, r1, l, x, y, z, rx) => [new THREE.CylinderGeometry(r0, r1, l, 8), M4(x, y, z, rx || 0)];
-  const body = mergeGeo5([S(0.3, 0.34, 0.82, 0, 1.45, 0), S(0.27, 0.3, 0.3, 0, 1.5, 0.55), S(0.28, 0.3, 0.32, 0, 1.47, -0.6),
-    C(0.13, 0.22, 0.9, 0, 1.88, 0.9, 0.8), S(0.12, 0.14, 0.34, 0, 2.18, 1.32, 0.5), S(0.09, 0.1, 0.2, 0, 2.08, 1.58, 0.7),
-    C(0.04, 0.03, 0.14, -0.07, 2.36, 1.2), C(0.04, 0.03, 0.14, 0.07, 2.36, 1.2), C(0.03, 0.13, 0.85, 0, 1.4, -1.1, -1.05)]);
-  const leg = (x, z, a, k) => { const top = new THREE.Vector3(x, 1.25, z), d1 = new THREE.Vector3(0, -Math.cos(a), Math.sin(a)).multiplyScalar(0.48), knee = top.clone().add(d1), a2 = a + k, d2 = new THREE.Vector3(0, -Math.cos(a2), Math.sin(a2)).multiplyScalar(0.5), hoof = knee.clone().add(d2);
-    const seg = (p, q, r0, r1) => { const m = p.clone().add(q).multiplyScalar(0.5), dir = q.clone().sub(p), len = dir.length(); const g = new THREE.CylinderGeometry(r0, r1, len, 6); return [g, new THREE.Matrix4().compose(m, new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), dir.normalize()), new THREE.Vector3(1, 1, 1))]; };
-    return [seg(top, knee, 0.09, 0.065), seg(knee, hoof, 0.05, 0.045)]; };
-  const frame = (fa, fb, ra, rb) => mergeGeo5([...leg(-0.16, 0.55, fa, 0.2), ...leg(0.16, 0.55, fb, -0.6), ...leg(-0.16, -0.6, ra, 0.5), ...leg(0.16, -0.6, rb, -0.2)]);
-  const legsA = frame(0.75, 0.45, -0.7, -0.45), legsB = frame(-0.15, 0.1, 0.25, 0.05);
-  const jockey = mergeGeo5([S(0.17, 0.22, 0.26, 0, 2.02, 0.12, 0.9), S(0.13, 0.13, 0.13, 0, 2.3, 0.42), C(0.05, 0.05, 0.42, -0.16, 1.88, 0.28, 0.4), C(0.05, 0.05, 0.42, 0.16, 1.88, 0.28, 0.4)]);
-  const cap = mergeGeo5([S(0.14, 0.09, 0.15, 0, 2.38, 0.43)]);
-  return { horse: body, legsA, legsB, jockey, cap };
-}
 // the dressing that makes the track read as a real racecourse from the window: a hedge and flower beds in the infield
 // with the track's name, furlong poles, a starting gate that's wheeled away once the field breaks, the winner's circle,
 // a tiered grandstand with lit boxes, and lights strung along the rail
@@ -1375,7 +1358,7 @@ function trackDecor5(out, bm) {
     const sign = new THREE.Mesh(new THREE.BoxGeometry(10.2, 0.4, 1.82), wm); sign.position.set(5, 2.6, 0); gate.add(sign);
     for (const sx of [-0.6, 10.6]) { const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.3, 12), bm(0x222222)); wh.rotation.x = Math.PI / 2; wh.position.set(sx, 0.2, 0); gate.add(wh); }
     gate.position.set(st.x + 0.4, -0.35, st.z); out.add(gate);
-    anim.push(() => { const V = raceView5(); const k = V.phase === 'post' ? 0 : V.phase === 'race' ? Math.min(1, Math.max(...V.fr) * 25) : 1; gate.position.x = st.x + 0.4 - k * 16; gate.visible = k < 1; }); }
+    anim.push(() => { const V = raceView5(); const k = V.phase === 'post' ? 0 : V.phase === 'race' ? Math.min(1, Math.max(...V.fr) * 25) : 1; gate.position.x = st.x + 0.4 - k * 16; gate.visible = k < 1 && !(RACE6.on && V.phase === 'post'); }); }
   // winner's circle by the finish, right outside the window
   { const fin = trackAt5(0, T5.w + 4); const ring = new THREE.Mesh(new THREE.RingGeometry(3, 3.4, 40), bm(0xffffff)); ring.rotation.x = -Math.PI / 2; ring.position.set(fin.x - 3, -0.2, fin.z); out.add(ring);
     const grass = new THREE.Mesh(new THREE.CircleGeometry(3, 40), bm(0x2f7a38)); grass.rotation.x = -Math.PI / 2; grass.position.set(fin.x - 3, -0.21, fin.z); out.add(grass);
@@ -1481,36 +1464,7 @@ function track5() {
   RACE5.tote = tote;
   raceCamUI5(); RC5.on = false; anim.push(raceCamStep5);
   trackDecor5(out, bm);
-  // the horses and jockeys: one instanced mesh each (two draw calls for the whole field)
-  const { horse, jockey, legsA, legsB, cap } = horseGeo5();
-  const hmat = new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x3a2214, fog: false });
-  const hm = new THREE.InstancedMesh(horse, hmat, RACE5.N), la = new THREE.InstancedMesh(legsA, hmat, RACE5.N), lb = new THREE.InstancedMesh(legsB, hmat, RACE5.N);
-  const cm = new THREE.InstancedMesh(cap, new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false }), RACE5.N);
-  const shT = canvasTex(64, 64, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(0,0,0,0.55)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
-  const shm = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: shT, transparent: true, depthWrite: false, fog: false }), RACE5.N);
-  const jm = new THREE.InstancedMesh(jockey, new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x333333, fog: false }), RACE5.N);
-  const coats = [0x5a3420, 0x3a2216, 0x7a4a2a, 0x2a1a12, 0x8a5a36, 0x4a2c1a, 0x1c1410, 0x6a3c22];
-  for (let i = 0; i < RACE5.N; i++) { for (const m of [hm, la, lb]) m.setColorAt(i, new THREE.Color(coats[i])); jm.setColorAt(i, new THREE.Color(SILKS5[i])); cm.setColorAt(i, new THREE.Color(SILKS5[(i + 3) % 8])); }
-  hm.frustumCulled = jm.frustumCulled = la.frustumCulled = lb.frustumCulled = cm.frustumCulled = shm.frustumCulled = false; out.add(hm, jm, la, lb, cm, shm); RACE5.hm = hm; RACE5.jm = jm;
-  const mm = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), sc = new THREE.Vector3(1.45, 1.45, 1.45), sm = new THREE.Matrix4(), pv = new THREE.Vector3();
-  const pv2 = new THREE.Vector3(); const P0 = 4 * TRACK5.L + 2 * Math.PI * (TRACK5.R + 4.5), zero = new THREE.Matrix4().makeScale(0, 0, 0); let silkKey = '';
-  anim.push(tt => {
-    const V = raceView5();
-    if (V.silks.join() !== silkKey) { silkKey = V.silks.join(); V.silks.forEach((c, i) => { if (i < RACE5.N) jm.setColorAt(i, new THREE.Color(c)); }); jm.instanceColor.needsUpdate = true; }
-    for (let i = 0; i < RACE5.N; i++) {
-      if (i >= V.N) { for (const m of [hm, jm, la, lb, cm, shm]) m.setMatrixAt(i, zero); continue; }
-      const lane = 1.4 + i * (8 / Math.max(1, V.N - 1)) * 0.95; let d, gait;
-      if (V.phase === 'post') { d = -14 + V.prog * 11 - (i % 2) * 0.6; gait = 0.3; }        // walking up behind the start
-      else { d = V.fr[i] * P0; gait = 1; if (V.phase === 'done') { const k = V.over; d = P0 + Math.min(k, 6) * 5 * (1 - Math.min(k, 6) / 12) + (1 - V.fr[i]) * -4; gait = Math.max(0.25, 1 - k / 4); } }
-      const p = trackAt5(d, lane), bob = Math.abs(Math.sin(tt * 0.012 * (0.6 + gait) + i)) * 0.18 * gait;
-      e.set(Math.sin(tt * 0.012 + i) * 0.05 * gait, p.h, 0); q.setFromEuler(e); pv.set(p.x, -0.75 + bob, p.z); mm.compose(pv, q, sc);
-      hm.setMatrixAt(i, mm); jm.setMatrixAt(i, mm); cm.setMatrixAt(i, mm);
-      // gallop: swap between the two leg frames; walking horses change frame slower
-      const fA = Math.sin(tt * (gait > 0.5 ? 0.024 : 0.009) + i * 1.7) > 0; la.setMatrixAt(i, fA ? mm : zero); lb.setMatrixAt(i, fA ? zero : mm);
-      sm.compose(pv.set(p.x, -0.28, p.z), q.setFromEuler(e.set(0, p.h, 0)), pv2.set(1.6, 1, 3.6)); shm.setMatrixAt(i, sm);
-    }
-    for (const m of [hm, jm, la, lb, cm, shm]) m.instanceMatrix.needsUpdate = true;
-  });
+  raceHorses6(out);   // src/race6.js
 }
 // the right wall with the window cut in: solid pieces either side, a sill and a header, glass with brass mullions
 function turfWall5() {
@@ -2541,7 +2495,7 @@ function cardPit5() {
 const CP_PX = 3.5 / 1024;
 const CP_SPOTS = { war: [['bet', 0, 410, 36], ['raise', -82, 410, 30]], reddog: [['bet', 0, 430, 32], ['raise', 0, 345, 26]], tcp: [['ante', 0, 380, 27], ['pp', 0, 448, 27], ['play', 0, 318, 26]],
   lir: [['bet', 0, 450, 26], ['b2', 0, 388, 24], ['b1', 0, 328, 22]], uth: [['ante', -27, 388, 23], ['blind', 27, 388, 23], ['trips', 0, 452, 24], ['play', 0, 322, 26]], paigow: [['bet', 0, 440, 30]], hilo: [['bet', 0, 440, 32]], vpoker: [['bet', 0, 452, 32]] };
-function cpTable(game) { return picks.find(p => p.userData && (p.userData.kind === 'cardgame' || p.userData.kind === 'ng') && p.userData.game === game && p.userData.P) || null; }
+function cpTable(game) { if (game === 'race') return raceTable6(); return picks.find(p => p.userData && (p.userData.kind === 'cardgame' || p.userData.kind === 'ng') && p.userData.game === game && p.userData.P) || null; }
 function cpWorld(o, lx, ly, lz) { return new THREE.Vector3(lx, ly, lz).applyMatrix4(o.userData.P); }
 // Baccarat and Sic Bo (Dec 22): the same idea on the arcade tables. Cells come from each cloth's own canvas.
 // Baccarat cloth: 1024 x 560 over the 4.3 m half-moon (centre z -0.9), bands centred on the middle seat.
@@ -2550,6 +2504,7 @@ function bacCell(key, py0, py1, hw, cx) { cx = cx || 0; const cz = -0.9 + (py0 +
 // Sic Bo cloth: 1024 x 512 over a 3.3 x 1.5 m plane centred at z 0.1; the top of the canvas is the dealer's side.
 function sbCell(key, px, py, w, h) { const X = v => (v / 1024 - 0.5) * 3.3, Z = v => 0.1 + (v / 512 - 0.5) * 1.5; return { key, x0: X(px), x1: X(px + w), z0: Z(py), z1: Z(py + h), cx: X(px + w / 2), cz: Z(py + h / 2) }; }
 function cpDef(game) {
+  if (game === 'race') return raceDef6();
   if (game === 'stacker' || game === 'toss') return { cells: [], y: 0.94, cap: 1, dealer: [0, 1, 0], cam: DEF6[game], acts: () => game === 'toss' ? { x: 1.45, z: 0.95, y: 0.96, w: 0.9 } : { x: 0, z: 1.35, y: 0.75, w: 1.3 }, home: { y: 1, at: () => ({ x: 0, z: 0 }) } };
   if (CP_SPOTS[game]) return {
     cells: CP_SPOTS[game].map(([key, px, r, s]) => { const cx = px * CP_PX, cz = r * CP_PX, h = Math.max(0.1, s * CP_PX * 1.15); return { key, x0: cx - h, x1: cx + h, z0: cz - h, z1: cz + h, cx, cz }; }),   // UTH's Ante sits left of the Blind as you face the dealer
@@ -2612,7 +2567,7 @@ let cpFocusOn = null, cpObj = null;
 function cpDress(show) { if (!cpObj) return; cpObj.traverse(q => { if (q.userData.propCards) q.visible = show; }); tableChips(cpObj, show); needs = true; }
 function cpFocus(game, on, ud) {   // ud: the exact machine that was clicked, when there are several of a kind
   if (!cam) return false;
-  if (!on) { if (typeof SIX3 !== 'undefined' && SIX3) SIX3.hold = false; if (cpFocusOn) { cpCards3D(null); cpDress(true); cpFocusOn = null; cpObj = null; tbClose(); focusTags(false); focusView(null); goHome(); } return true; }
+  if (!on) { if (typeof SIX3 !== 'undefined' && SIX3) SIX3.hold = false; if (cpFocusOn) { raceClose6(); cpCards3D(null); cpDress(true); cpFocusOn = null; cpObj = null; tbClose(); focusTags(false); focusView(null); goHome(); } return true; }
   const o = (ud && picks.find(q => q.userData === ud && q.userData.P)) || cpTable(game), D = cpDef(game); if (!o || !D) return false;
   if (cpObj) cpDress(true); cpObj = o; cpDress(false); const p = cpWorld(o, ...D.cam[0]), l = cpWorld(o, ...D.cam[1]);
   cpFocusOn = game; focusTags(true); if (roam) endRoam(); treeFocus(false); camHeld = true;
@@ -2623,6 +2578,7 @@ function cpFocus(game, on, ud) {   // ud: the exact machine that was clicked, wh
 function cpChips3D(game, cb) {
   const o = cpObj && cpObj.userData.game === game ? cpObj : cpTable(game), D = cpDef(game); if (!o || !D) return false;
   if (!tbOpen(game, cb, { obj: o, y: D.y, cap: D.cap, dealer: new THREE.Vector3(...D.dealer), cells: D.cells, home: D.home, acts: D.acts, screen: D.screen })) return false;
+  if (game === 'race') raceOpen6(o.userData.P, TB.g);
   if (D.tray) { const t = cpTray(game, D); t.position.setFromMatrixPosition(o.userData.P); t.quaternion.setFromRotationMatrix(o.userData.P); TB.g.add(t); }
   return true;
 }

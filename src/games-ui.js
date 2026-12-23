@@ -30,7 +30,7 @@ function ngOpen(game, theme, ud){
   if(game==='crash'){ NG.cr.dock = !!(ud && ud.boA != null && window.FELT_BO && FELT_BO.ready && FELT_BO.focus(true, ud)); ngCrashWatch(true); if(NG.cr.dock) ngR(); }
   if(game==='race') rcWatch(true);
   if(typeof mkIsMine==='function' && mkIsMine(game)) mkOpen(game);
-  if(ud && ud.kind==='ng' && ng3Open(game, ud)) ngR();
+  if((game==='race' || (ud && ud.kind==='ng')) && ng3Open(game, ud)) ngR();
 }
 function ngR(){ if(CP.modal==='ng') cRenderModal(); }
 function ngClosed(){ ng3Close(); if(typeof mkClosed==='function') mkClosed(); if(NG.watching && NG.game==='race') rcWatch(false); if(NG.cr.dock){ NG.cr.dock = false; if(window.FELT_BO) FELT_BO.focus(false); } NG.busy = false; }
@@ -475,9 +475,35 @@ function vsLanded(i){ var V = NG.vs, R = V.res, sp = R.spins[i];
   if(N.onConnect) N.onConnect(function(){ setTimeout(get, 300); }); setTimeout(get, 1500); })(); })();
 
 /* ---------------- Horse racing (one shared race for the whole casino) ---------------- */
-NG.rc = { st: null, off: 0, mine: null, paid: null };
+NG.rc = { st: null, off: 0, mine: null, paid: null, q: [], sending: false, won: 0 };
+// out on the real track (src/race6.js): chips go on a horse's square on the counter, then the camera follows the race
+function rc3Open(){
+  var C = window.FELT_CASINO; NG3.d3 = null; NG3.resolving = false; if(!C || !C.cpFocus || !C.cpChips || !C.chips || !C.g6 || !C.cpFocus('race', true)) return false;
+  if(!C.cpChips('race', {onBet: rc3Bet, onAct: tbPlatePress, sound: sound})){ C.cpFocus('race', false); return false; }
+  C.g6('race', NG.rc); NG3.d3 = 'race'; return true;
+}
+function rcOpenNow(){ var R = NG.rc, st = R.st; return !!st && st.phase==='bet' && st.betMs - (Date.now() + R.off - st.t0) > 350; }
+function rc3Bet(k, v){
+  var R = NG.rc, h = +String(k).slice(1); if(!R.st || !R.st.field[h]) return false;
+  if(v < 0){ toast('Bets stay down once they are placed.'); return false; }
+  if(!rcOpenNow()){ toast('Betting is closed. Next race soon.'); return false; }
+  if(v > ngBank()){ toast('Not enough chips for that.'); return false; }
+  R.mine = Object.assign({}, R.mine); R.mine[h] = (R.mine[h]||0) + v; ngSetBank(ngBank() - v);   // shown right away; the bets go to the server one by one
+  var l = R.q[R.q.length-1]; if(l && l.h===h && R.q.length > (R.sending ? 1 : 0)) l.amt += v; else R.q.push({h:h, amt:v, id:R.st.id}); rcSend(); setTimeout(ngR, 0); return true;
+}
+function rcSend(){
+  var R = NG.rc, b = R.q[0]; if(R.sending || !b) return; R.sending = true;
+  cCall('g.race.bet', {h:b.h, amt:b.amt}).then(function(r){ R.sending = false; R.q.shift(); var p = 0; R.q.forEach(function(x){ p += x.amt; }); ngSetBank(r.bank - p); rcSend(); })
+    .catch(function(e){ R.sending = false; R.q.shift(); ngSetBank(ngBank() + b.amt); if(R.st && R.st.id===b.id && R.mine){ R.mine[b.h] -= b.amt; if(!(R.mine[b.h] > 0)) delete R.mine[b.h]; } toast((e && e.message) || 'That bet did not go in.'); ngR(); rcSend(); });
+}
+function rc3Sync(){
+  var C = window.FELT_CASINO, R = NG.rc, st = R.st; if(NG3.d3!=='race' || !st || C.chips.busy) return;
+  var on = {}, m = R.mine || {}, k; if(st.phase==='bet') for(k in m) if(m[k] > 0) on['h'+k] = m[k];
+  C.chips.bets(on); C.chips.stacks(ngBank()); if(C.chips.acts) C.chips.acts([]);
+  if(st.phase==='bet' && R.won){ var w = R.won; R.won = 0; C.chips.pay(w); }   // last race's winnings, poured out on the counter
+}
 function rcState(st){ var R = NG.rc, was = R.st; R.st = st; R.off = st.now - Date.now(); window.FELT_RACE = { st: st, off: R.off };
-  if(st.mine !== undefined) R.mine = st.mine;
+  if(st.mine !== undefined && !R.q.length) R.mine = st.mine;
   if(was && was.id !== st.id){ R.mine = null; R.paid = null; }
   if(CP.modal==='ng' && NG.game==='race'){ if(!was || was.phase !== st.phase || was.id !== st.id) ngR(); else rcList(); } }
 function rcWatch(on){ NG.watching = on; cCall(on ? 'g.race.state' : 'g.race.watch', {on:on}).then(function(st){ if(on){ rcState(st); cCall('g.race.watch', {on:true}).catch(function(){}); } }).catch(function(){}); }
@@ -511,18 +537,20 @@ function ngRaceDraw(c, W, H, st, ms){
   else if(st.phase==='bet'){ c.fillStyle = 'rgba(0,0,0,.4)'; c.fillRect(W/2 - 150, H/2 - 24, 300, 48); c.fillStyle = '#fff'; c.font = '800 18px Inter, Arial'; c.textAlign = 'center'; c.fillText('BETTING OPEN', W/2, H/2 + 6); }
 }
 window.ngRaceDraw = ngRaceDraw;
-function rcDraw(){ var cv = document.getElementById('rcCv'), R = NG.rc, st = R.st; if(!cv || !st) return; var ms = rcMs(); ngRaceDraw(cv.getContext('2d'), cv.width, cv.height, st, ms);
+function rcDraw(){ var cv = document.getElementById('rcCv'), R = NG.rc, st = R.st; if(!st) return; var ms = rcMs(); if(cv) ngRaceDraw(cv.getContext('2d'), cv.width, cv.height, st, ms);
   var pe = document.getElementById('rcPh'); if(pe) pe.innerHTML = st.phase==='bet' ? 'Betting closes in <b>'+Math.max(0, Math.ceil((st.betMs - (Date.now() + R.off - st.t0))/1000))+'s</b>' : st.phase==='end' ? 'Next race in '+Math.max(0, Math.ceil((st.endMs - (Date.now() + R.off - st.t0))/1000))+'s' : rcOrder(st, ms).slice(0, 3).map(function(h, k){ return '<span style="color:'+st.field[h].silk+'">'+(k+1)+'. '+esc(st.field[h].name)+'</span>'; }).join(' &nbsp; '); }
 function rcList(){ var el = document.getElementById('rcList'); if(el && NG.rc.st) el.innerHTML = rcListHTML(); }
 function rcListHTML(){ var st = NG.rc.st; return st.players.slice(0, 12).map(function(p){ return '<div class="'+(st.phase==='end'?(p.h===st.order[0]?'out':'bust'):'')+'"><span>'+esc(p.name)+'</span><span style="color:'+st.field[p.h].silk+'">'+esc(st.field[p.h].name)+'</span><b>'+fmt(p.amt)+'</b></div>'; }).join('') || '<div class="dim"><span>No bets yet this race</span></div>'; }
 function rcHTML(){
-  var R = NG.rc, st = R.st, h = '<div class="rcg"><canvas id="rcCv" width="720" height="300"></canvas><div class="rcph" id="rcPh"></div></div>';
+  var R = NG.rc, st = R.st, d3 = NG3.d3==='race', h = d3 ? '<div class="rcg"><div class="rcph" id="rcPh"></div></div>' : '<div class="rcg"><canvas id="rcCv" width="720" height="300"></canvas><div class="rcph" id="rcPh"></div></div>';
   if(!st) return h + '<p class="fine">Loading the race…</p>';
   if(st.hist.length) h += '<div class="crhist">'+st.hist.map(function(x){ return '<i class="md" style="border-color:'+x.silk+'">'+esc(x.name)+' '+x.odds+'×</i>'; }).join('')+'</div>';
   var open = st.phase==='bet', mine = R.mine || {};
   h += '<div class="rcfield">'+st.field.map(function(f, i){ var my = mine[i]||0, won = st.phase==='end' && st.order && st.order[0]===i;
+    if(d3) return '<div class="rch'+(won?' win':'')+(my?' mine':'')+'"><i style="background:'+f.silk+'">'+(i+1)+'</i><span>'+esc(f.name)+'</span><b>'+f.odds.toFixed(1)+'×</b><small>'+(my?'You '+fmt(my):st.pool[i]?fmt(st.pool[i])+' bet':'')+'</small></div>';
     return '<button class="rch'+(won?' win':'')+(my?' mine':'')+'" data-ngrh="'+i+'"'+(!open||NG.busy||NG.chip>ngBank()?' disabled':'')+'><i style="background:'+f.silk+'">'+(i+1)+'</i><span>'+esc(f.name)+'</span><b>'+f.odds.toFixed(1)+'×</b><small>'+(my?'You '+fmt(my):st.pool[i]?fmt(st.pool[i])+' bet':'')+'</small></button>'; }).join('')+'</div>';
-  if(open) h += ngChips()+'<div class="fine" style="text-align:center">Pick a chip, then tap a horse to bet it. Tap again to add more.</div>';
+  if(open && d3) h += '<div class="fine" style="text-align:center">Drop chips on a horse’s square on the counter. The camera follows the race.</div>';
+  else if(open) h += ngChips()+'<div class="fine" style="text-align:center">Pick a chip, then tap a horse to bet it. Tap again to add more.</div>';
   if(R.paid && R.paid.id === st.id) h += '<div class="vsmsg">'+(R.paid.back ? '<b class="g">You won '+fmt(R.paid.back)+'</b>'+(R.paid.boost?' · Lucky 10 ×'+R.paid.boost:'') : 'Your horse didn’t win this time.')+'</div>';
   h += '<div class="crlist" id="rcList">'+rcListHTML()+'</div>';
   h += '<p class="fine">Everyone in the casino bets on the same race. Each race has new chances; the odds shown pay on a win (about 92% back on average). The result is drawn when betting closes, with exactly those chances.</p>';
@@ -532,7 +560,7 @@ function rcBet(i){ var R = NG.rc; NG.busy = true; NG.err = ''; ngR();
   cCall('g.race.bet', {h:i, amt:NG.chip}).then(function(r){ NG.busy = false; R.mine = r.mine; ngSetBank(r.bank); sound('chip'); ngR(); }).catch(ngFail); }
 (function rcHook(){ var tries = 0; (function hook(){ var N = window.FELT_NET; if(!N || !N.on){ if(++tries < 200) setTimeout(hook, 250); return; }
   N.on('g.race', rcState);
-  N.on('g.race.paid', function(r){ var R = NG.rc; R.paid = { id: r.id, back: r.back, boost: r.boost }; if(r.bank != null) ngSetBank(r.bank);
+  N.on('g.race.paid', function(r){ var R = NG.rc; R.paid = { id: r.id, back: r.back, boost: r.boost }; if(r.back && NG3.d3==='race') R.won = r.back; if(r.bank != null) ngSetBank(r.bank);
     if(r.back) ngCelebrate(r.back - r.stake, 'Horse Racing', '+'+fmt(r.back - r.stake)); else sound('lose'); if(CP.modal==='ng' && NG.game==='race') ngR(); ngRefresh(); });
   if(N.onConnect) N.onConnect(function(){ setTimeout(function(){ cCall('g.race.state').then(rcState).catch(function(){}); if(NG.watching && NG.game==='race') cCall('g.race.watch', {on:true}).catch(function(){}); }, 500); }); })(); })();
 
@@ -631,6 +659,7 @@ function ng3MSync(g, c){
   c.bets(on); c.stacks(ngBank() - v);
 }
 function ng3Open(g, ud){
+  if(g==='race') return rc3Open();
   var C = window.FELT_CASINO; NG3.d3 = null; NG3.paid = null; NG3.resolving = false;
   var free = g==='stacker' || g==='toss';
   if(!(NG3_ON[g] || NG3M[g] || free) || !C || !C.cpFocus || !C.cpChips || !C.chips) return false;
@@ -673,6 +702,7 @@ function ng3Table(g, C){
 function ng3Tap(sel, test){ var b = document.querySelector('#cmodal '+sel+':not([disabled])'); if(!b) return false; if(!test) b.click(); return true; }
 function ng3Sync(g){
   var C0 = window.FELT_CASINO; if(NG3.d3!==g || !C0 || !C0.chips || !C0.chips.on) return;
+  if(g==='race'){ rc3Sync(); return; }
   if(g==='baccarat') ng3Cards(C0); else if(g==='hilo' || g==='vpoker') ng3Table(g, C0);
   ng3SyncChips(g);
   if(C0.chips.acts) C0.chips.acts(NG3.resolving || C0.chips.busy ? [] : tbPlatesFor());
