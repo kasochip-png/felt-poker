@@ -135,6 +135,11 @@
     12: { low: [10, 3, 1.6, 1.4, 1.1, 1, 0.5, 1, 1.1, 1.4, 1.6, 3, 10], medium: [33, 11, 4, 2, 1.1, 0.6, 0.3, 0.6, 1.1, 2, 4, 11, 33], high: [170, 24, 8.1, 2, 0.7, 0.2, 0.2, 0.2, 0.7, 2, 8.1, 24, 170] },
     16: { low: [16, 9, 2, 1.4, 1.4, 1.2, 1.1, 1, 0.5, 1, 1.1, 1.2, 1.4, 1.4, 2, 9, 16], medium: [110, 41, 10, 5, 3, 1.5, 1, 0.5, 0.3, 0.5, 1, 1.5, 3, 5, 10, 41, 110], high: [1000, 130, 26, 9, 4, 2, 0.2, 0.2, 0.2, 0.2, 0.2, 2, 4, 9, 26, 130, 1000] }
   } };
+  /* ===================== COIN FALLS (coin pusher) =====================
+     One coin in, n coins out (each worth your bet), and now and then the gold bar worth 20. Returns 93.2%:
+     25% x1 + 11% x2 + 5% x3 + 2.5% x4 + 1.2% x6 + 0.4% x10 + 0.5% bar x20. */
+  var PUSHER = { MIN: 10, MAX: 100000, BAR: 20, OUT: [[1, 250], [2, 110], [3, 50], [4, 25], [6, 12], [10, 4], ['bar', 5]] };   // out of 1,000
+  function pusherDrop(rnd) { var r = rnd(1000); for (var i = 0; i < PUSHER.OUT.length; i++) { r -= PUSHER.OUT[i][1]; if (r < 0) return PUSHER.OUT[i][0] === 'bar' ? { n: 0, bar: true, mult: PUSHER.BAR } : { n: PUSHER.OUT[i][0], bar: false, mult: PUSHER.OUT[i][0] }; } return { n: 0, bar: false, mult: 0 }; }
   function plinkoDrop(rows, rnd) { var path = [], slot = 0; for (var i = 0; i < rows; i++) { var b = rnd(2); path.push(b); slot += b; } return { path: path, slot: slot }; }
 
   /* ===================== MONEY WHEEL (Big Six) =====================
@@ -280,7 +285,7 @@
     VP: VP, vpRank: vpRank, vpDeck: vpDeck, vpDraw: vpDraw, vpPays: vpPays,
     KENO: KENO, kenoDraw: kenoDraw, kenoPays: kenoPays, kenoValid: kenoValid,
     HILO: HILO, hiloP: hiloP, hiloMult: hiloMult, hiloCard: hiloCard, hiloOk: hiloOk,
-    PLINKO: PLINKO, plinkoDrop: plinkoDrop,
+    PUSHER: PUSHER, pusherDrop: pusherDrop, PLINKO: PLINKO, plinkoDrop: plinkoDrop,
     SIX: SIX, sixSpin: sixSpin,
     SCRATCH: SCRATCH, scratchBuy: scratchBuy,
     CRASH: CRASH, crashPoint: crashPoint, crashAt: crashAt, crashMs: crashMs,

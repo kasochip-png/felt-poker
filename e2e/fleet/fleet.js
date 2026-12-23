@@ -142,6 +142,7 @@ A.hilo = async b => {
   if (run && run.steps) await b.call('g.hilo', { act: 'cash' });
   const pk = await b.call('g.hilo', { act: 'peek' }); if (pk.run && pk.run.steps) await b.call('g.hilo', { act: 'cash' });
 };
+A.pusher = async b => { for (let k = 0; k < 6; k++) { await house(b, 'g.pusher', { bet: 20 }, r => r.bet, r => r.back); await sleep(480); } };
 A.plinko = async b => { for (let k = 0; k < 5; k++) { await house(b, 'g.plinko', { bet: 20, rows: pick(G.PLINKO.ROWS), risk: pick(G.PLINKO.RISK) }, r => r.bet, r => r.back); await sleep(260); } };
 A.six = async b => { await house(b, 'g.six', { bets: { 1: 20, 5: 10, star: 10 } }, r => r.bet, r => r.back); };
 A.scratch = async b => { await house(b, 'g.scratch', { id: pick(Object.keys(G.SCRATCH.BY)) }, r => r.bet, r => r.back); };

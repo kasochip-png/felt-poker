@@ -2499,7 +2499,7 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
 <body>
 <div id="app"></div>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script>
-<link rel="modulepreload" href="./casino.js?v=96a8021ae6">
+<link rel="modulepreload" href="./casino.js?v=68d1d6dff9">
 <link rel="modulepreload" href="./vendor/three.module.min.js">
 <link rel="modulepreload" href="./vendor/addons/environments/RoomEnvironment.js">
 <link rel="modulepreload" href="./vendor/addons/geometries/RoundedBoxGeometry.js">
@@ -2513,7 +2513,7 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
 <link rel="modulepreload" href="./vendor/addons/shaders/CopyShader.js">
 <link rel="modulepreload" href="./vendor/addons/shaders/LuminosityHighPassShader.js">
 <link rel="modulepreload" href="./vendor/addons/shaders/OutputShader.js">
-<script>window.FELT_DEMO = true;</script><script src="./demo-server.js?v=e48a8eb105"></script>
+<script>window.FELT_DEMO = true;</script><script src="./demo-server.js?v=66cf1ca897"></script>
 <script>
 /* =====================================================================================================
    Themed slot machines (5.22). Every bank of 3-reel slots has a theme: its own reel art, symbol names,
@@ -3160,6 +3160,11 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
     12: { low: [10, 3, 1.6, 1.4, 1.1, 1, 0.5, 1, 1.1, 1.4, 1.6, 3, 10], medium: [33, 11, 4, 2, 1.1, 0.6, 0.3, 0.6, 1.1, 2, 4, 11, 33], high: [170, 24, 8.1, 2, 0.7, 0.2, 0.2, 0.2, 0.7, 2, 8.1, 24, 170] },
     16: { low: [16, 9, 2, 1.4, 1.4, 1.2, 1.1, 1, 0.5, 1, 1.1, 1.2, 1.4, 1.4, 2, 9, 16], medium: [110, 41, 10, 5, 3, 1.5, 1, 0.5, 0.3, 0.5, 1, 1.5, 3, 5, 10, 41, 110], high: [1000, 130, 26, 9, 4, 2, 0.2, 0.2, 0.2, 0.2, 0.2, 2, 4, 9, 26, 130, 1000] }
   } };
+  /* ===================== COIN FALLS (coin pusher) =====================
+     One coin in, n coins out (each worth your bet), and now and then the gold bar worth 20. Returns 93.2%:
+     25% x1 + 11% x2 + 5% x3 + 2.5% x4 + 1.2% x6 + 0.4% x10 + 0.5% bar x20. */
+  var PUSHER = { MIN: 10, MAX: 100000, BAR: 20, OUT: [[1, 250], [2, 110], [3, 50], [4, 25], [6, 12], [10, 4], ['bar', 5]] };   // out of 1,000
+  function pusherDrop(rnd) { var r = rnd(1000); for (var i = 0; i < PUSHER.OUT.length; i++) { r -= PUSHER.OUT[i][1]; if (r < 0) return PUSHER.OUT[i][0] === 'bar' ? { n: 0, bar: true, mult: PUSHER.BAR } : { n: PUSHER.OUT[i][0], bar: false, mult: PUSHER.OUT[i][0] }; } return { n: 0, bar: false, mult: 0 }; }
   function plinkoDrop(rows, rnd) { var path = [], slot = 0; for (var i = 0; i < rows; i++) { var b = rnd(2); path.push(b); slot += b; } return { path: path, slot: slot }; }
 
   /* ===================== MONEY WHEEL (Big Six) =====================
@@ -3305,7 +3310,7 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
     VP: VP, vpRank: vpRank, vpDeck: vpDeck, vpDraw: vpDraw, vpPays: vpPays,
     KENO: KENO, kenoDraw: kenoDraw, kenoPays: kenoPays, kenoValid: kenoValid,
     HILO: HILO, hiloP: hiloP, hiloMult: hiloMult, hiloCard: hiloCard, hiloOk: hiloOk,
-    PLINKO: PLINKO, plinkoDrop: plinkoDrop,
+    PUSHER: PUSHER, pusherDrop: pusherDrop, PLINKO: PLINKO, plinkoDrop: plinkoDrop,
     SIX: SIX, sixSpin: sixSpin,
     SCRATCH: SCRATCH, scratchBuy: scratchBuy,
     CRASH: CRASH, crashPoint: crashPoint, crashAt: crashAt, crashMs: crashMs,
@@ -9346,7 +9351,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('./casino.js?v=96a8021ae6').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('./casino.js?v=68d1d6dff9').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -9361,7 +9366,7 @@ function room3d(room){
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
     try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: !czLite(), onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('./casino.js?v=96a8021ae6').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('./casino.js?v=68d1d6dff9').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 // Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
 function room3dLive(room){
@@ -9684,7 +9689,7 @@ function czEarnHTML(){
   return h + '<div class="lx-list">'+rows+'</div><div class="cbtns"><button class="btn ghost" data-cz="back">Back to the floor</button></div>';
 }
 // quick travel: a short list of places; picking one puts you right there
-var CZ_GO = [['level1','Level 1 \u00b7 Casino floor'],['level2','Level 2 \u00b7 Table games'],['level3','Level 3 \u00b7 Game gallery'],['level4','Level 4 \u00b7 Sky Lounge'],['blastoff','Blast Off'],['leaders','Leaderboard podium'],['cards','Card Pit'],['speedway','Go-kart Speedway'],['skyrun','Sky Run terrace'],['sports','Sportsbook'],['stocks','Stock market'],['bank','Chip Bank'],['race','Horse racing'],['rain','Make It Rain'],['card','The Card Room'],['auction','Auction House'],['chess','Chess Lounge'],['beg','Give Me Money board'],['holdem',"Hold'em"],['blackjack','Blackjack'],['inbetween','In-Between'],['highlimit','High Limit'],['slots','Slots'],['roulette','Roulette'],['craps','Craps'],['wheel','Grand Wheel'],['bar','The bar'],['chill','Chill Rooms'],['arcade','Arcade games'],['darts','Darts'],['axe','Axe throwing'],['archery','Archery'],['shop','Shop'],['lounge','Lounge'],['tree','Holiday tree'],['track','Race track window']];
+var CZ_GO = [['level1','Level 1 \u00b7 Casino floor'],['level2','Level 2 \u00b7 Table games'],['level3','Level 3 \u00b7 Game gallery'],['level4','Level 4 \u00b7 Sky Lounge'],['blastoff','Blast Off'],['leaders','Leaderboard podium'],['cards','Card Pit'],['speedway','Go-kart Speedway'],['skyrun','Sky Run terrace'],['sports','Sportsbook'],['stocks','Stock market'],['bank','Chip Bank'],['race','Horse racing'],['rain','Make It Rain'],['card','The Card Room'],['auction','Auction House'],['pusher','Coin Falls'],['chess','Chess Lounge'],['beg','Give Me Money board'],['holdem',"Hold'em"],['blackjack','Blackjack'],['inbetween','In-Between'],['highlimit','High Limit'],['slots','Slots'],['roulette','Roulette'],['craps','Craps'],['wheel','Grand Wheel'],['bar','The bar'],['chill','Chill Rooms'],['arcade','Arcade games'],['darts','Darts'],['axe','Axe throwing'],['archery','Archery'],['shop','Shop'],['lounge','Lounge'],['tree','Holiday tree'],['track','Race track window']];
 function czGoMenu(open){
   var m = $('czGoMenu'), C = window.FELT_CASINO; if(!m) return; var on = open==null ? !m.classList.contains('on') : open;
   if(on){
@@ -11744,13 +11749,14 @@ var NG = { game: null, busy: false, chip: 100, stake: 100, err: '',
   vp: { hand: null, hold: [0, 0, 0, 0, 0], bet: 25, phase: 'bet', res: null, pre: -1 },
   keno: { picks: [], res: null, shown: 0, bet: 100 },
   hilo: { run: null, res: null, bet: 100, flip: 0 },
+  pu: { bet: 100, n: 0, last: [] },
   pl: { rows: 12, risk: 'medium', bet: 100, balls: [], last: [] },
   six: { bets: {}, res: null, deg: 0 },
   sc: { id: 'lucky', t: null, left: 9, done: false },
   cr: { st: null, off: 0, amt: 100, auto: 2, mine: null, paid: null } };
 window.NG = NG;   // read-only test hook
-var NG_NAMES = { rain: 'Make It Rain', card: 'The Card Room', auction: 'Auction House', baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Draw Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Blast Off', vslot: 'Video Slots', race: 'Horse Racing', stacker: 'Chip Tower', toss: 'Chip Shuffle' };
-var NG_BLURB = { rain: 'Fire your chips over the whole casino', card: 'Silver, Gold and Black, engraved with your name', auction: 'One treasure at a time, top bid takes it', baccarat: 'Player, Banker or Tie · 8 decks', sicbo: 'Three dice · Big, Small, totals and triples', vpoker: 'Jacks or Better · full-pay 9/6', keno: 'Pick up to 10 of 80 · 20 balls drawn', hilo: 'Higher or lower · cash out any time', plinko: 'Drop chips down the pegs', six: 'Pay to spin · Big Six wheel', scratch: 'Instant scratch tickets', crash: 'Ride the rocket · cash out before it blows · everyone rides the same one', vslot: '5 reels · 20 lines · free spins · casino-wide megapot', race: 'Six runners · one race for the whole casino · every minute', stacker: 'Skill game · free · stack as high as you can', toss: 'Skill game · free · slide chips into the rings' };
+var NG_NAMES = { rain: 'Make It Rain', card: 'The Card Room', auction: 'Auction House', pusher: 'Coin Falls', baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Draw Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Blast Off', vslot: 'Video Slots', race: 'Horse Racing', stacker: 'Chip Tower', toss: 'Chip Shuffle' };
+var NG_BLURB = { rain: 'Fire your chips over the whole casino', card: 'Silver, Gold and Black, engraved with your name', auction: 'One treasure at a time, top bid takes it', pusher: 'Drop a coin, keep what goes over the edge', baccarat: 'Player, Banker or Tie · 8 decks', sicbo: 'Three dice · Big, Small, totals and triples', vpoker: 'Jacks or Better · full-pay 9/6', keno: 'Pick up to 10 of 80 · 20 balls drawn', hilo: 'Higher or lower · cash out any time', plinko: 'Drop chips down the pegs', six: 'Pay to spin · Big Six wheel', scratch: 'Instant scratch tickets', crash: 'Ride the rocket · cash out before it blows · everyone rides the same one', vslot: '5 reels · 20 lines · free spins · casino-wide megapot', race: 'Six runners · one race for the whole casino · every minute', stacker: 'Skill game · free · stack as high as you can', toss: 'Skill game · free · slide chips into the rings' };
 function ngBank(){ return CP.me ? CP.me.player.bank : 0; }
 function ngSetBank(b){ if(CP.me && b!=null){ CP.me.player.bank = b; if(typeof czTop==='function') czTop(); } }
 function ngRefresh(){ cCall('comp.me').then(cGotMe).catch(function(){}); }
@@ -11789,7 +11795,7 @@ function ngCelebrate(net, title, sub){ if(net <= 0) return; sound('win'); if(net
 function ngHTML(err){
   var g = NG.game, h = (NG3.d3 && NG3.d3===g ? (setTimeout(function(){ ng3Sync(g); }, 0), cpDockTag()) : '')+'<div class="ngtop"><div><div class="ngkick">FELT CASINO</div><h3>'+NG_NAMES[g]+'</h3><div class="ngsub">'+(NG3.d3===g ? NG3_HINT[g] || NG_BLURB[g] : NG_BLURB[g])+'</div></div><div class="ngbank"><small>BANK</small><b>'+fmt(ngBank())+'</b></div></div>';
   if(NG.err) h += (typeof czErrHTML==='function' ? czErrHTML(NG.err) : '<div class="err">'+esc(NG.err)+'</div>'); else if(err) h += err;
-  h += ({ baccarat: bacHTML, sicbo: sbHTML, vpoker: vpHTML, keno: kenoHTML, hilo: hiloHTML, plinko: plHTML, six: sixHTML, scratch: scHTML, crash: crHTML2, vslot: vsHTML, race: rcHTML, rain: rnHTML, card: cdHTML, auction: auHTML, stacker: function(){ return skHTML('stacker'); }, toss: function(){ return skHTML('toss'); }, bank: mkBankHTML, stocks: mkStHTML, sports: mkSbHTML })[g]();
+  h += ({ baccarat: bacHTML, sicbo: sbHTML, vpoker: vpHTML, keno: kenoHTML, hilo: hiloHTML, plinko: plHTML, six: sixHTML, scratch: scHTML, crash: crHTML2, vslot: vsHTML, race: rcHTML, rain: rnHTML, card: cdHTML, auction: auHTML, pusher: puHTML, stacker: function(){ return skHTML('stacker'); }, toss: function(){ return skHTML('toss'); }, bank: mkBankHTML, stocks: mkStHTML, sports: mkSbHTML })[g]();
   return h;
 }
 
@@ -12004,6 +12010,20 @@ function plDrop(){
       if(!P.balls.length){ ngR(); ngRefresh(); } else { var el = document.querySelector('.ngbank b'); if(el) el.textContent = fmt(ngBank()); var l = document.querySelector('.pllast'); if(l) l.innerHTML = P.last.slice(0,12).map(function(x){ return '<i style="--c:'+plColors(x)+'">'+x+'×</i>'; }).join(''); }
     }, dur + 40);
   }).catch(function(e){ ngSetBank(ngBank() + bet); ngFail(e); });
+}
+
+/* ---------------- Coin Falls, the coin pusher (src/pusher6.js) ---------------- */
+function puHTML(){ var U = NG.pu, b = ngBet('pu');
+  return '<div class="pllast">'+U.last.slice(0,12).map(function(x){ return '<i style="--c:'+plColors(x||0.5)+'">'+(x||0)+'\u00d7</i>'; }).join('')+'</div>'+ngStake('pu')+'<div class="cbtns"><button class="btn gold" data-ng="pudrop"'+(ngShort(b)?' disabled':'')+'>'+(b?'Drop \u00b7 '+fmt(b):'Put chips on BET')+'</button></div><p class="fine">Every coin that goes over the edge pays your bet back once. The gold bar pays 20. Coins that slip down the sides are the house\u2019s. Returns about 93% (Space drops one).</p>'; }
+window.NG_PU = function(){ return NG.pu; };
+function puDrop(){
+  var U = NG.pu, bet = ngBet('pu'), C = window.FELT_CASINO; NG.err = ''; if(ngShort(bet)){ NG.err = bet > ngBank() ? 'Not enough chips for that.' : 'Coins start at 10.'; ngR(); return; } if(Date.now() - (U.at||0) < 480) return; U.at = Date.now();
+  var paint = function(){ var el = document.querySelector('.ngbank b'); if(el) el.textContent = fmt(ngBank()); ng3Sync('pusher'); };
+  ng3Feed('pusher'); ngSetBank(ngBank() - bet); U.n++; paint();
+  cCall('g.pusher', {bet: bet}).then(function(r){
+    var done = false, fin = function(){ if(done) return; done = true; U.n--; ngSetBank(ngBank() + r.back); paint(); ng3Won('pusher', r.back); U.last.unshift(r.mult); if(U.last.length > 20) U.last.pop(); if(r.mult >= 4) ngCelebrate(r.back - r.bet, 'Coin Falls', (r.bar ? 'The gold bar' : r.n+' coins')+' \u00b7 +'+fmt(r.back - r.bet)); if(!U.n){ ngR(); ngRefresh(); } };
+    if(C && C.puDrop6) C.puDrop6(r.n, r.bar, fin, sound); setTimeout(fin, C && C.puDrop6 ? 9000 : 0);
+  }).catch(function(e){ U.n--; ngSetBank(ngBank() + bet); ngFail(e); });
 }
 
 /* ---------------- Money wheel (Big Six) ---------------- */
@@ -12394,7 +12414,7 @@ document.addEventListener('click', function(e){
   else if(c==='plrows' || c==='plrisk'){ var PO = c==='plrows' ? GM.PLINKO.ROWS : GM.PLINKO.RISK, pk = c==='plrows' ? 'rows' : 'risk'; if(!NG.pl.balls.length){ NG.pl[pk] = PO[(PO.indexOf(NG.pl[pk])+1) % PO.length]; sound('chip'); ngR(); } }
   else if(c==='sixspin') sixSpin(); else if(c==='sixclear'){ NG.six.bets = {}; ngR(); }
   else if(c==='sixgrand'){ CP.modal = null; cRenderModal(); if(typeof czPick==='function' && typeof CZ!=='undefined'){ CZ.sheet='wheel'; CP.spin=null; czRender(); } else { CP.modal='wheel'; CP.spin=null; cRenderModal(); } }
-  else if(c==='rnfire') rnFire(); else if(c==='cdbuy') cdBuy(); else if(c==='aubid') auBid(); else if(c==='aufill') auFill(); else if(c==='auwear') auWear(a('data-k')); else if(c==='cdfill') cdFill(+a('data-k'));
+  else if(c==='rnfire') rnFire(); else if(c==='pudrop') puDrop(); else if(c==='cdbuy') cdBuy(); else if(c==='aubid') auBid(); else if(c==='aufill') auFill(); else if(c==='auwear') auWear(a('data-k')); else if(c==='cdfill') cdFill(+a('data-k'));
   else if(c==='scbuy') scBuy(); else if(c==='screveal'){ document.querySelectorAll('.scfoil').forEach(function(cv){ cv.style.transition='opacity .4s'; cv.style.opacity='0'; }); setTimeout(scDone, 420); }
   else if(c==='vsspin') vsSpin(); else if(c==='vspay'){ NG.vs.pays = !NG.vs.pays; ngR(); }
   else if(c==='crbet') crBet(); else if(c==='crout') crOut();
@@ -12408,6 +12428,7 @@ document.addEventListener('keydown', function(e){
   if(e.code==='Space'){ e.preventDefault();
     if(g==='vpoker'){ if(NG.busy) return; if(NG.vp.phase==='draw') vpDraw(); else vpDeal(); }
     else if(g==='plinko') plDrop();
+    else if(g==='pusher') puDrop();
     else if(g==='vslot'){ if(!NG.busy && NG.vs.bet<=ngBank()) vsSpin(); }
     else if(g==='crash'){ var b = document.querySelector('[data-ng="crout"],[data-ng="crbet"]'); if(b && !b.disabled) b.click(); } }
   if(g==='vpoker' && NG.vp.phase==='draw' && !NG.busy && /^Digit[1-5]$/.test(e.code)){ var i = +e.code.slice(5) - 1; NG.vp.hold[i] = NG.vp.hold[i]?0:1; sound('chip'); ngR(); }
@@ -12419,8 +12440,8 @@ document.addEventListener('keydown', function(e){
 var NG3 = { d3: null, paid: null, resolving: false };
 var NG3_ON = { six: function(k){ return GM.SIX.SYMS.indexOf(k)>=0; }, baccarat: function(k){ return /^(player|banker|tie|ppair|bpair)$/.test(k); }, sicbo: function(k){ return GM.sbValid(k); } };
 // machines take one bet from a chip tray; it goes into the machine when you play and a win pours back out
-var NG3M = { plinko: {k:'pl', max:GM.PLINKO.MAX}, hilo: {k:'hilo', max:GM.HILO.MAX}, keno: {k:'keno', max:GM.KENO.MAX}, vpoker: {k:'vp', max:GM.VP.BETS[GM.VP.BETS.length-1]}, scratch: {k:'sc'} };
-var NG3_HINT = { baccarat: 'Drag chips onto the cloth, then press DEAL on the table', sicbo: 'Drag chips onto any box, then press ROLL on the table', six: 'Drag chips onto a symbol, then spin', plinko: 'Drag chips onto BET. Each drop costs that much', hilo: 'Drag chips onto BET. They grow with every right guess', keno: 'Drag chips onto BET, then pick your numbers', vpoker: 'Drag chips onto BET, then deal', scratch: 'Drop a chip on a ticket and its price is counted out' };
+var NG3M = { pusher: {k:'pu', max:GM.PUSHER.MAX}, plinko: {k:'pl', max:GM.PLINKO.MAX}, hilo: {k:'hilo', max:GM.HILO.MAX}, keno: {k:'keno', max:GM.KENO.MAX}, vpoker: {k:'vp', max:GM.VP.BETS[GM.VP.BETS.length-1]}, scratch: {k:'sc'} };
+var NG3_HINT = { pusher: 'Drag chips onto BET. Each coin costs that much', baccarat: 'Drag chips onto the cloth, then press DEAL on the table', sicbo: 'Drag chips onto any box, then press ROLL on the table', six: 'Drag chips onto a symbol, then spin', plinko: 'Drag chips onto BET. Each drop costs that much', hilo: 'Drag chips onto BET. They grow with every right guess', keno: 'Drag chips onto BET, then pick your numbers', vpoker: 'Drag chips onto BET, then deal', scratch: 'Drop a chip on a ticket and its price is counted out' };
 function ng3Bets(g){ return g==='baccarat' ? NG.bac.bets : g==='six' ? NG.six.bets : NG.sb.bets; }
 function ng3Res(g){ return g==='baccarat' ? NG.bac.res : g==='six' ? NG.six.res : NG.sb.res; }
 function ng3Key(){ return NG3.d3 && NG3M[NG3.d3] ? NG3M[NG3.d3].k : null; }
@@ -12444,7 +12465,7 @@ function ng3MBet(g, k, v){
     var nx = Math.max(0, ng3Laid(g) + v);
     if(v > 0 && nx > ngBank()){ toast('Not enough chips for that.'); return false; }
     if(v > 0 && nx > NG3M[g].max){ toast('The most you can bet here is '+fmt(NG3M[g].max)+'.'); return false; }
-    o.bet = nx; if(g!=='plinko') o.res = null;
+    o.bet = nx; if(g!=='plinko' && g!=='pusher') o.res = null;
   }
   NG.err = ''; sound('chip'); ngR(); return true;
 }
