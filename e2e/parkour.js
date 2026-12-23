@@ -10,7 +10,7 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
 (async () => {
   const b = await chromium.launch({ args: GL });
   const p = await (await b.newContext({ viewport: { width: 1280, height: 760 } })).newPage();
-  p.on('pageerror', e => { console.log('PAGEERROR', e.message); fails++; });
+  p.on('pageerror', e => { console.log('PAGEERROR', e.message, (e.stack || '').split('\n').slice(1, 5).join(' | ')); fails++; });
   const shot = async name => { await sleep(150); await p.screenshot({ path: out + '/' + String(++n).padStart(2, '0') + '-' + name + '.png' }); };
   const pos = () => p.evaluate(() => FELT_CASINO.pos);
   const pk = () => p.evaluate(() => FELT_CASINO.pk);

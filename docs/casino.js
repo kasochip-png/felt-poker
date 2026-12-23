@@ -6224,7 +6224,7 @@ class Batch6 {
     for (const q of hit) {
       const S = this.src.get(q); this.src.delete(q); q.layers.set(0); q.matrixAutoUpdate = true; this.stats.evicted++;
       for (const s of S) {
-        const X = s.rec.mesh, ix = X.geometry.index; if (--s.rec.left <= 0) { if (X.parent) X.parent.remove(X); X.geometry.dispose(); continue; }
+        const X = s.rec.mesh, ix = X.geometry.index; if (--s.rec.left <= 0) { X.visible = false; (this.gone = this.gone || []).push(X); continue; }   // taken out in step(): a script may be walking the scene right now
         ix.array.fill(0, s.from, s.from + s.n); ix.addUpdateRange(s.from, s.n); ix.needsUpdate = true;
       }
     }
@@ -6252,6 +6252,7 @@ class Batch6 {
   // ---- each frame: a little work at a time
   step(t) {
     const age = performance.now() - this.t0;
+    if (this.gone) { for (const X of this.gone) { if (X.parent) X.parent.remove(X); X.geometry.dispose(); } this.gone = null; }
     if (!this.snap) { this.look(); return; }
     if (!this.ready) { if (age < 500 || (this.n = (this.n || 0) + 1) < 4) return; this.look(); this.snap = { S: new Map(), M: new Map() }; const a = performance.now(); this.fold(this.scene); while (this.queue.length) this.fold(this.queue.shift()); this.ready = true; this.stats.ms = Math.round(performance.now() - a);
       try { R.compile(this.scene, cam); } catch (e) {}

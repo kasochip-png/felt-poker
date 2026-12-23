@@ -10,7 +10,7 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
 (async () => {
   const b = await chromium.launch({ args: GL });
   const p = await (await b.newContext({ viewport: { width: 1280, height: 760 } })).newPage();
-  p.on('pageerror', e => { console.log('PAGEERROR', e.message); fails++; });
+  p.on('pageerror', e => { console.log('PAGEERROR', e.message, (e.stack || '').split('\n').slice(1, 5).join(' | ')); fails++; });
   const pos = () => p.evaluate(() => FELT_CASINO.pos);
   const closeAll = async () => { for (let i = 0; i < 4; i++) { const x = await p.$('[data-grand="go"], #cmodal [data-c="close"], .czs [data-cz="back"], .czx'); if (!x) break; await x.click().catch(() => {}); await sleep(700); } };
   await p.goto(URL0); await p.waitForSelector('#czLoad.gone', { timeout: 90000, state: 'attached' }); await sleep(1500); await closeAll();
