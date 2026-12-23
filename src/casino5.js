@@ -2510,6 +2510,7 @@ function cpPullTabs(g, title) {
   part(new RoundedBoxGeometry(0.5, 0.06, 0.18, 2, 0.02), trim, 0, 1.0, 0.05);   // ticket slot
   part(new THREE.PlaneGeometry(Wd - 0.06, 0.42), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel(title, gold, 512, 140, 'TEAR \u00B7 MATCH \u00B7 WIN') }), 0, 2.68, -0.01);
   for (const sx of [-1, 1]) part(new THREE.BoxGeometry(0.03, 2.4, 0.03), glowM5(gold), sx * (Wd / 2 + 0.01), 1.3, -0.01);
+  if (typeof ticket6 === 'function') ticket6(g);
   g.userData.seats = []; hoverRing(g, 1.2, 1.0); decal(M.contact, g.position.x, g.position.z - 0.4, 2.2, 1.6);
 }
 function glowM5(c) { return new THREE.MeshBasicMaterial({ color: new THREE.Color(c), toneMapped: false }); }
@@ -2572,12 +2573,12 @@ function cpDef(game) {
   if (CP_MACH[game]) {   // arcade cabinets and video poker: a chip tray slides out over the button deck, your chips either side of the BET box
     const S = CP_MACH[game], many = S.length > 1, side = [[-0.6, 1.02], [-0.36, 1.02], [0.36, 1.02], [0.6, 1.02], [-0.48, 0.74], [0.48, 0.74]];
     return { cells: S.map(([key], i) => { const cx = (i - (S.length - 1) / 2) * 0.46, w = many ? 0.2 : 0.21; return { key, x0: cx - w, x1: cx + w, z0: 0.6, z1: many ? 0.88 : 1.1, cx, cz: many ? 0.74 : 0.85 }; }),
-      y: 1.302, cap: many ? 2 : 4, dealer: [0, 1.36, 0.4], cam: DEF6[game], tray: { w: 1.5, z0: 0.54, z1: 1.16, y: 1.3, spots: S }, acts: cpLedge(1.16, 1.3),
-      home: { y: 1.302, at: (i, k) => many ? { x: (i - (k - 1) / 2) * 0.228, z: 1.03 } : { x: side[i % 6][0], z: side[i % 6][1] } } };
+      y: 1.302, cap: many ? 2 : 4, dealer: [0, 1.36, 0.4], cam: DEF6[game], tray: { w: S.length > 3 ? 1.92 : 1.5, z0: 0.54, z1: 1.16, y: 1.3, spots: S }, acts: cpLedge(1.16, 1.3),
+      home: { y: 1.302, at: (i, k) => many ? { x: (i - (k - 1) / 2) * 0.228, z: S.length > 3 ? 1.06 : 1.03 } : { x: side[i % 6][0], z: side[i % 6][1] } } };
   }
   return null;
 }
-const CP_MACH = { plinko: [['bet', 'BET']], keno: [['bet', 'BET']],
+const CP_MACH = { pulltab: [['10', 'RED', '10', '#9c2b20'], ['25', 'BLUE', '25', '#1f5796'], ['100', 'GREEN', '100', '#1b7a46'], ['500', 'PURPLE', '500', '#6a3382']], plinko: [['bet', 'BET']], keno: [['bet', 'BET']],
   scratch: [['lucky', 'LUCKY SEVENS', '100', '#a8202a'], ['gold', 'GOLD RUSH', '1,000', '#b8862a'], ['diamond', 'DIAMOND', '10,000', '#2d5fb8']] };
 // the choices on a machine or a counter: a wood button ledge along the front of the chip tray
 function cpLedge(z1, y) { return (i, n) => ({ x: n > 2 ? (i - (n - 1) / 2) * 0.49 : n > 1 ? (i ? -0.36 : 0.36) : 0, z: z1 + 0.17, y: y - 0.02, w: n > 2 ? 0.46 : 0.6 }); }

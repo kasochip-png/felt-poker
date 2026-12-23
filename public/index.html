@@ -2327,17 +2327,19 @@ html.in3d #stage .banner.pkwin{display:none}
 .czload .czrules{position:absolute;left:16px;right:16px;bottom:22px;margin:0}
 body:has(.czload:not(.gone)) #demoRules,body:has(.modal) #demoRules{display:none}
 #demoRules{position:fixed;left:12px;bottom:12px;z-index:40;margin:0;padding:5px 10px;border-radius:9px;background:#14100bcc;font-size:11px}
+@media (max-width:700px) and (orientation:portrait){.modal:has(.cpdock.slim) .box{max-height:34vh}.modal:has(.cpdock.slim) .cphint~.hint{display:none}
+  .modal:is(.m-roulette,.m-craps,.m-slots):has(.rl3d){align-items:flex-end;padding:6px}
+  .modal:is(.m-roulette,.m-craps,.m-slots):has(.rl3d) .box{width:100%!important;max-width:none!important;max-height:34vh;overflow:auto;margin:0}
+}
 /* phones at a 3D table: sideways gets a slim panel, upright gets asked to turn (or a low sheet if they'd rather not) */
 #turnPhone{display:none}
 @media (max-width:700px) and (orientation:portrait) and (pointer:coarse){
-  body:not(.upright):has(.modal :is(.cpdock,.rl3d)) #turnPhone{display:flex;position:fixed;inset:0;z-index:900;align-items:center;justify-content:center;background:#0d0b09ee;text-align:center;color:#f1e6cf}
+  body:not(.upright):has(.modal:is(.m-roulette,.m-craps) .rl3d) #turnPhone{display:flex;position:fixed;inset:0;z-index:900;align-items:center;justify-content:center;background:#0d0b09ee;text-align:center;color:#f1e6cf}
   #turnPhone>div{display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px}
   #turnPhone i{width:46px;height:78px;border:3px solid #e9c77d;border-radius:10px;margin-bottom:22px;animation:turnph 2.6s ease-in-out infinite}
   #turnPhone b{font:700 24px/1.2 "Cormorant Garamond",Georgia,serif}
   #turnPhone span{color:#cfc3ab;font-size:14px;margin-bottom:12px}
   .modal:has(.cpdock) .box{max-height:34vh}
-  .modal:is(.m-roulette,.m-craps,.m-slots):has(.rl3d){align-items:flex-end;padding:6px}
-  .modal:is(.m-roulette,.m-craps,.m-slots):has(.rl3d) .box{width:100%!important;max-width:none!important;max-height:34vh;overflow:auto;margin:0}
 }
 @keyframes turnph{0%,25%{transform:rotate(0)}60%,100%{transform:rotate(90deg)}}
 @media (max-height:500px) and (orientation:landscape) and (pointer:coarse){
@@ -2482,7 +2484,7 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
 <body>
 <div id="app"></div>
 <script type="importmap">{"imports":{"three":"/vendor/three.module.min.js","three/addons/":"/vendor/addons/"}}</script>
-<link rel="modulepreload" href="/casino.js?v=7b27bcc4e7">
+<link rel="modulepreload" href="/casino.js?v=8cf29b2b89">
 <link rel="modulepreload" href="/vendor/three.module.min.js">
 <link rel="modulepreload" href="/vendor/addons/environments/RoomEnvironment.js">
 <link rel="modulepreload" href="/vendor/addons/geometries/RoundedBoxGeometry.js">
@@ -9045,7 +9047,7 @@ function cRenderModal(){
   } else if(m==='paigow'){
     h += cpDock(paigowHTML(err), 'paigow');
   } else if(m==='pulltab'){
-    h += pulltabHTML(err);
+    h += cpDock(pulltabHTML(err), 'pulltab');
   } else if(m==='war'){
     h += cpDock(warHTML(err), 'war');
   } else if(m==='reddog'){
@@ -9329,7 +9331,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('/casino.js?v=7b27bcc4e7').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('/casino.js?v=8cf29b2b89').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -9344,7 +9346,7 @@ function room3d(room){
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
     try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: !czLite(), onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=7b27bcc4e7').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=8cf29b2b89').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 // Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
 function room3dLive(room){
@@ -11526,13 +11528,14 @@ function cpBank(){ return CP.me ? CP.me.player.bank : 0; }
 // open the table in 3D: called when you click a Card Pit dealer table on the floor
 function cp3dOpen(game){
   var C = window.FELT_CASINO; CPT.d3 = null; CPT.paidFor = null; CPT.resolving = false;
+  if(game==='pulltab') return ptOpen3D(C);
   if(!CPG[game] || !C || !C.cpFocus || !C.cpChips || !C.chips) return false;
   if(!C.cpFocus(game, true)) return false;
   if(!C.cpChips(game, {onBet: function(k, v){ return cp3dBet(game, k, v); }, onAct: tbPlatePress, sound: sound})){ C.cpFocus(game, false); return false; }
   CPT.d3 = game; var d = CPG[game].done(); CPT.paidFor = d;   // a finished hand from before stays paid
   return true;
 }
-function cp3dClose(){ if(!CPT.d3) return; var C = window.FELT_CASINO; if(C && C.chips) C.chips.close(); if(C && C.cpFocus) C.cpFocus(null, false); CPT.d3 = null; }
+function cp3dClose(){ if(!CPT.d3) return; var C = window.FELT_CASINO; if(CPT.d3==='pulltab') ptClose3D(C); if(C && C.chips) C.chips.close(); if(C && C.cpFocus) C.cpFocus(null, false); CPT.d3 = null; }
 // mid-hand moves made with chips: drop one on RAISE or PLAY to raise, take a Let It Ride bet back off its circle
 function cp3dMid(game, k, v){
   var c = null;
@@ -11556,6 +11559,7 @@ function cp3dBet(game, k, v){
 // a new bet clears the last hand off the panel so the table reads as ready
 function cpFresh(game){ if(game==='war'){ WR.res = null; } else if(game==='reddog'){ RD.st = null; } else if(game==='tcp'){ TC.res = null; } else if(game==='lir'){ LR.h = null; } else if(game==='uth'){ UT.h = null; } else if(game==='paigow'){ PG.res = null; } CPT.paidFor = null; }
 function cp3dSync(game){
+  if(game==='pulltab'){ ptSync3D(); return; }
   var C = window.FELT_CASINO, G = CPG[game]; if(CPT.d3!==game || !G || !C || !C.chips || !C.chips.on) return;
   if(C.cpCards) C.cpCards(cpHandCards(game));
   if(C.chips.busy || CPT.resolving){ if(C.chips.acts) C.chips.acts([]); return; }
@@ -11573,17 +11577,40 @@ function cp3dSync(game){
 }
 // the panel docks to the right while the table is in 3D
 function cpDock(h, game){ if(CPT.d3 && CPT.d3!==game) cp3dClose(); if(CPT.d3!==game) return h; setTimeout(function(){ cp3dSync(game); }, 0); return cpDockTag()+h.replace('</h3>', '</h3><p class="fine cphint">'+(CP_HOW[game]||'')+'</p>'); }
-var CP_HOW = { war:'Drag chips onto BET and press DEAL on the table. On a tie, drop a chip on RAISE to go to war.', reddog:'Drag chips onto BET and press DEAL on the table. Drop a chip on RAISE to double up.', tcp:'Drag chips onto ANTE and PAIR+, then DEAL. Drop a chip on PLAY to stay in.', lir:'Drag chips onto a circle: all three match. Drag a bet back off its circle to pull it.', uth:'Drag chips onto ANTE and TRIPS, then DEAL. Drop a chip on PLAY to raise.', paigow:'Drag chips onto BET and press DEAL. Tap two of your cards for the Low hand.' };
+var CP_HOW = { war:'Drag chips onto BET and press DEAL on the table. On a tie, drop a chip on RAISE to go to war.', reddog:'Drag chips onto BET and press DEAL on the table. Drop a chip on RAISE to double up.', tcp:'Drag chips onto ANTE and PAIR+, then DEAL. Drop a chip on PLAY to stay in.', lir:'Drag chips onto a circle: all three match. Drag a bet back off its circle to pull it.', uth:'Drag chips onto ANTE and TRIPS, then DEAL. Drop a chip on PLAY to raise.', pulltab:'Drop a chip on a bin, buy a ticket, then pull each tab across to tear it off.', paigow:'Drag chips onto BET and press DEAL. Tap two of your cards for the Low hand.' };
 
 /* ---------- Pull tabs: five perforated windows, tear each tab to see three symbols ---------- */
-var PT = { price:10, t:null, open:[], busy:false };
+var PT = { price:10, t:null, open:[], busy:false, hold:0, off:false };
+// the real ticket (src/ticket6.js): chips pick a bin on the tray, the ticket comes out of it, and you tear the tabs
+function ptOpen3D(C){
+  CPT.d3 = null; if(!C || !C.cpFocus || !C.cpChips || !C.chips || !C.g6 || !C.cpFocus('pulltab', true)) return false;
+  if(!C.cpChips('pulltab', {onBet: ptBet3D, onAct: tbPlatePress, sound: sound})){ C.cpFocus('pulltab', false); return false; }
+  CPT.d3 = 'pulltab'; C.g6('pulltab', PT); return true;
+}
+function ptSettle(){ var n = PT.hold; PT.hold = 0; if(n && CP.me) CP.me.player.bank += n; return n; }
+function ptClose3D(C){ PT.wait = false; ptSettle(); if(C && C.g6) C.g6('pulltab', null); }
+function ptBet3D(k, v){
+  if(PT.busy || (PT.t && !ptDone())) return false;
+  if(v < 0) PT.off = true; else { if(+k > cpBank()){ toast('Not enough chips for that ticket.'); return false; } PT.price = +k; PT.off = false; }
+  sound('chip'); cRenderModal(); return true;
+}
+function ptSync3D(){
+  var C = window.FELT_CASINO; if(CPT.d3!=='pulltab' || !C.chips.on) return;
+  if(C.chips.busy || PT.busy){ if(C.chips.acts) C.chips.acts([]); return; }
+  var live = PT.t && !ptDone(), on = {}, v = live || PT.off || PT.price > cpBank() ? 0 : PT.price; if(v) on[PT.price] = v;
+  C.chips.bets(on); C.chips.stacks(cpBank() - v); if(C.chips.acts) C.chips.acts(tbPlatesFor());
+}
+window.ptTorn = function(i){ ptTear(i); }; window.ptShown = function(){ if(PT.shown){ var f = PT.shown; PT.shown = null; f(); } }; window.__pt = PT;
 var PT_SYM = { clover:'🍀', lemon:'🍋', cherry:'🍒', bell:'🔔', star:'⭐', gem:'💎', seven:'<b class="pt7">7</b>' };
-function ptDone(){ return PT.t && PT.open.every(function(o){ return o; }); }
+function ptDone(){ return PT.t && PT.open.every(function(o){ return o; }) && !PT.wait; }   // PT.wait: the last tabs are still coming off the real ticket
 function ptSym(k){ var P = window.FELT_PULLTAB; return P ? PT_SYM[P.SYMS[k]] : '?'; }
 function pulltabHTML(err){
   var bank = CP.me ? CP.me.player.bank : 0, T = PT.t, done = ptDone(), P = window.FELT_PULLTAB;
   var h = '<h3>Pull Tabs</h3><p class="hint">Tear open all five tabs. Three of a kind across one window wins that prize.</p>'+err;
-  if(T){
+  var d3 = CPT.d3==='pulltab';
+  if(T && d3){
+    h += '<div class="warmsg">'+(done ? (T.win ? 'Winner! Paid '+fmt(T.win)+'.' : 'No winner this time.') : 'Pull a tab across, or tap it, to tear it off.')+'</div>';
+  } else if(T){
     h += '<div class="ptticket"><div class="pthead">FELT <span>PULL TABS</span><i>'+fmt(T.price)+'</i></div><div class="ptwins">';
     h += T.rows.map(function(r,i){
       var won = done && T.line===i;
@@ -11596,11 +11623,12 @@ function pulltabHTML(err){
     h += '<div class="warmsg">'+(done ? (T.win ? 'Winner! Paid '+fmt(T.win)+'.' : 'No winner this time.') : 'Tap a tab to tear it open.')+'</div>';
   }
   if(T && !done){
-    h += '<div class="cbtns"><button class="btn gold" data-c="ptall">Open all</button></div>';
+    h += '<div class="cbtns"><button class="btn gold" data-c="ptall"'+(PT.wait?' disabled':'')+'>Open all</button></div>';
   } else {
     var PR = P ? P.PRICES : [10,25,100,500];
-    h += '<div class="sbets">'+PR.map(function(b){ return '<button class="sbet'+(PT.price===b?' on':'')+'" data-ptprice="'+b+'"'+(b>bank||PT.busy?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
-    h += '<div class="cbtns"><button class="btn gold" data-c="ptbuy"'+(PT.busy||PT.price>bank?' disabled':'')+'>Buy a ticket · '+fmt(PT.price)+'</button><button class="btn ghost" data-c="close">Close</button></div>';
+    if(d3 && P) h += '<div class="ptpay">'+P.SYMS.map(function(s,k){ return '<span>'+PT_SYM[s]+PT_SYM[s]+PT_SYM[s]+' '+fmt(P.MULTS[k]*PT.price)+'</span>'; }).reverse().join('')+'</div>';
+    if(!d3) h += '<div class="sbets">'+PR.map(function(b){ return '<button class="sbet'+(PT.price===b?' on':'')+'" data-ptprice="'+b+'"'+(b>bank||PT.busy?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
+    h += '<div class="cbtns"><button class="btn gold" data-c="ptbuy"'+(PT.busy||PT.price>bank||(d3&&PT.off)?' disabled':'')+'>Buy a ticket · '+fmt(PT.price)+'</button><button class="btn ghost" data-c="close">Close</button></div>';
   }
   h += '<p class="fine">Bank '+fmt(bank)+'. The ticket is drawn and any win is paid the moment you buy it, so closing the window loses nothing. About 1 ticket in 3 wins something, and about 91 chips of every 100 come back over time.</p>';
   return h;
@@ -11610,13 +11638,16 @@ function ptTear(i){
   var all = i==null;
   PT.t.rows.forEach(function(r,k){ if(all || k===i){ if(!PT.open[k]){ var el = document.querySelector('[data-pt="'+k+'"]'); if(el) el.classList.add('torn'); } PT.open[k] = true; } });
   sound('chip');
-  if(ptDone()) setTimeout(function(){ sound(PT.t && PT.t.win ? 'win' : 'lose'); cRenderModal(); }, 650);
+  if(!PT.t || !PT.open.every(function(o){ return o; }) || PT.fin===PT.t) return; var T0 = PT.t, d30 = CPT.d3==='pulltab'; PT.fin = T0;
+  var fin = function(){ if(PT.t!==T0 || !PT.fin || PT.told===T0) return; PT.told = T0; PT.wait = false; var d3 = CPT.d3==='pulltab', won = ptSettle(), C = window.FELT_CASINO; sound(PT.t && PT.t.win ? 'win' : 'lose'); if(d3 && won && C && C.chips && C.chips.on) C.chips.pay(won); cRenderModal(); };
+  if(d30){ PT.wait = true; PT.shown = fin; setTimeout(fin, 5000); cRenderModal(); } else setTimeout(fin, 650);
 }
 function ptBuy(){
-  if(PT.busy) return; PT.busy = true; CP.err=''; cRenderModal();
+  if(PT.busy || (PT.t && !ptDone())) return; var C3 = CPT.d3==='pulltab' ? window.FELT_CASINO : null; if(C3 && C3.chips && C3.chips.on) C3.chips.feed(); ptSettle();
+  PT.busy = true; CP.err=''; cRenderModal();
   cCall('comp.pulltab', {price:PT.price}).then(function(r){
     PT.busy = false; PT.t = r; PT.open = r.rows.map(function(){ return false; });
-    if(r.bank!=null && CP.me) CP.me.player.bank = r.bank;
+    if(r.bank!=null && CP.me){ PT.hold = CPT.d3==='pulltab' ? r.win||0 : 0; CP.me.player.bank = r.bank - PT.hold; }   // the win shows once you have torn the tabs
     sound('chip'); cRenderModal();
   }).catch(function(e){ PT.busy=false; CP.err=(e&&e.message)||'Couldn’t buy a ticket.'; cRenderModal(); });
 }

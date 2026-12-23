@@ -377,7 +377,7 @@ function cRenderModal(){
   } else if(m==='paigow'){
     h += cpDock(paigowHTML(err), 'paigow');
   } else if(m==='pulltab'){
-    h += pulltabHTML(err);
+    h += cpDock(pulltabHTML(err), 'pulltab');
   } else if(m==='war'){
     h += cpDock(warHTML(err), 'war');
   } else if(m==='reddog'){
