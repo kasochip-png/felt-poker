@@ -1611,7 +1611,7 @@ body:has(.modal .cpdock) #fbBtn{left:auto;right:calc(min(440px,44vw) - 108px);bo
 @media (max-width:700px){body:has(.modal .cpdock) #fbBtn{display:none}}
 /* ===== new casino games (games-ui.js) ===== */
 .m-ng .box{max-width:780px;padding:18px 20px 16px;background:radial-gradient(120% 70% at 50% 0%,#1b2638 0%,#0d1420 55%,#080c13 100%)}
-.ngtop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 30px 12px 0}
+.ngtop{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin:0 46px 12px 0}
 .ngtop h3{margin:0;font-family:Cinzel,Georgia,serif;font-size:24px;letter-spacing:.04em;color:var(--gold2)}
 .ngkick{font:800 10px Inter,sans-serif;letter-spacing:.24em;color:var(--gold3)}
 .ngsub{font-size:12.5px;color:var(--dim);margin-top:2px}
@@ -1929,7 +1929,7 @@ body:has(.modal .cpdock) #fbBtn{left:auto;right:calc(min(440px,44vw) - 108px);bo
 .sk3 .skcv{display:none}
 .rcg:not(:has(canvas)) .rcph{position:static;padding:9px 10px;background:#14100b;font-size:15px}
 .modal:has(.rcg) .cpbtns{display:none}
-.modal:has(.cpdock) .ngtop{padding-right:40px;flex-wrap:wrap}.modal:has(.cpdock) .ngtop>:first-child{flex:1 1 0;min-width:min-content}.modal:has(.cpdock) .ngtop>:last-child{flex:none}
+.modal:has(.cpdock) .ngtop{padding-right:24px;flex-wrap:wrap}.modal:has(.cpdock) .ngtop>:first-child{flex:1 1 0;min-width:min-content}.modal:has(.cpdock) .ngtop>:last-child{flex:none}
 
 /* at the real trading pit the panel is narrow: the company first, the list under it */
 .mkex.d3{display:flex;flex-direction:column-reverse;gap:10px}.mkex.d3 .mkpane,.mkex.d3 .mklist{width:auto;max-width:none;min-width:0}.mkex.d3 .mklist{max-height:240px}
@@ -11777,6 +11777,7 @@ function ngRefresh(){ cCall('comp.me').then(cGotMe).catch(function(){}); }
 function ngK(v){ return v>=1e9 ? (v/1e9).toFixed(v%1e9?1:0)+'B' : v>=1e6 ? (v/1e6).toFixed(v%1e6?1:0)+'M' : v>=1000 ? (v/1000)+'K' : String(v); }
 function ngOpen(game, theme, ud){
   if(!CP.me){ if(typeof CZ!=='undefined'){ CZ.sheet='auth'; CP.err=''; czRender(); } return; }
+  if(CP.modal==='ng' && NG.game && NG.game!==game) ngClosed();   // straight from one game to the next: leave the first one properly, or its camera stays
   NG.game = game; NG.err = ''; if(game==='vslot' && theme && VS_THEMES[theme]) NG.vs.theme = theme; NG.busy = false; CP.err=''; CP.modal = 'ng';
   if(typeof CZ!=='undefined') CZ.sheet = null;
   cRenderModal(); if(typeof czHint==='function') czHint();

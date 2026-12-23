@@ -24,6 +24,7 @@ function ngRefresh(){ cCall('comp.me').then(cGotMe).catch(function(){}); }
 function ngK(v){ return v>=1e9 ? (v/1e9).toFixed(v%1e9?1:0)+'B' : v>=1e6 ? (v/1e6).toFixed(v%1e6?1:0)+'M' : v>=1000 ? (v/1000)+'K' : String(v); }
 function ngOpen(game, theme, ud){
   if(!CP.me){ if(typeof CZ!=='undefined'){ CZ.sheet='auth'; CP.err=''; czRender(); } return; }
+  if(CP.modal==='ng' && NG.game && NG.game!==game) ngClosed();   // straight from one game to the next: leave the first one properly, or its camera stays
   NG.game = game; NG.err = ''; if(game==='vslot' && theme && VS_THEMES[theme]) NG.vs.theme = theme; NG.busy = false; CP.err=''; CP.modal = 'ng';
   if(typeof CZ!=='undefined') CZ.sheet = null;
   cRenderModal(); if(typeof czHint==='function') czHint();
