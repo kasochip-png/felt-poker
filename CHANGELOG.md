@@ -6,6 +6,8 @@ The same notes appear in the game under **Menu → Update log**.
 - New floor: round hall, glass dome, four levels, water, statues (levels6.js, rotunda6.js, pieces6.js). Every game is a real 3D piece with real chips; nothing plays in a menu. New horses, darts, axe, archery, pull tabs, bank vault, exchange, sportsbook stadiums, craps extra bets.
 - Map: overhead pictures rendered from the real floor (map6.js).
 - Chip sinks: Make It Rain (rain6.js, comp.rain), The Card Room (card6.js, comp.card: 75K / 2.5M / 100M), Auction House (server/auction.js, auction6.js, comp.auc: eight treasures, bids held and refunded, survives restarts, opening price +20% per copy sold up to 10x).
+- New games, all real pieces: Coin Falls coin pusher (pusher6.js, g.pusher, 93.2%), The Claw (claw6.js, g.claw, 93%), Bingo Hall (bingo6.js, g.bingo.*, 92.2%, one shared draw, pays by how early the line comes).
+- Fixed: the river's gold edge changed the shared gold material, so gold trim everywhere drew through things in front of it on low-resolution screens.
 - Player positions no longer clamp at the old floor size, so others see you in the right place on every level.
 - Santa flights stop Dec 26. The Dec 19 "chips halved" notice is gone.
 - Tests: npm test, node e2e/demo-play.js URL OUT list, node e2e/sinks.js, node e2e/fleet/fleet.js, node e2e/fleet/restart.js.

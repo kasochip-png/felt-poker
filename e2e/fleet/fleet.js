@@ -83,7 +83,7 @@ class Bot {
     return this;
   }
   wire(s) {
-    s.on('comp.bank', () => this.pushes++); s.on('g.crash.paid', () => this.pushes++); s.on('g.race.paid', () => this.pushes++); s.on('sb.paid', () => this.pushes++); s.on('st.filled', () => this.pushes++);
+    s.on('comp.bank', () => this.pushes++); s.on('g.crash.paid', () => this.pushes++); s.on('g.race.paid', () => this.pushes++); s.on('sb.paid', () => this.pushes++); s.on('st.filled', () => this.pushes++); s.on('g.bingo.paid', () => this.pushes++);
     s.on('disconnect', r => { if (!stopping && !this.closing && r !== 'io client disconnect') bug('server', 'Bot socket dropped by the server: ' + r, { bot: this.name, during: this.act }); });
   }
   async grant(n) { await this.call('test.grant', { chips: n || 2000000 }); }
@@ -484,7 +484,7 @@ A.fuzz = async b => {
 
 /* ---------------- roles ---------------- */
 const ROLES = {
-  gambler: { slots: 4, roulette: 3, craps: 2, baccarat: 2, sicbo: 2, vpoker: 2, keno: 2, hilo: 2, plinko: 2, six: 2, scratch: 2, vslot: 3, war: 1, reddog: 1, tcp: 1, lir: 1, uth: 1, paigow: 1, pulltab: 2, spins: 1, crash: 2, race: 1, skill: 1, lobby: 1 },
+  gambler: { slots: 4, roulette: 3, craps: 2, baccarat: 2, sicbo: 2, vpoker: 2, pusher: 2, claw: 2, bingo: 2, keno: 2, hilo: 2, plinko: 2, six: 2, scratch: 2, vslot: 3, war: 1, reddog: 1, tcp: 1, lir: 1, uth: 1, paigow: 1, pulltab: 2, spins: 1, crash: 2, race: 1, skill: 1, lobby: 1 },
   tables: { poker: 6, blackjack: 3, inbetween: 2, lobby: 1, social: 1 },
   social: { lobby: 4, social: 3, shop: 3, beg: 2, skill: 2, xmas: 1, crash: 1, chess: 2 },
   markets: { bankvault: 3, stocks: 4, orders: 3, sports: 3, crash: 1, race: 1, slots: 1 },

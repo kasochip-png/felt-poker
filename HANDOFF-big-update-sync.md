@@ -6,6 +6,7 @@
 - A brand new market starts with four hours of prices (exWarm in server/markets.js) so charts are never empty; saved markets are untouched.
 - New map (src/map6.js + czGoMenu): each level is photographed from above by the game itself, names come from the real tables, tap a name or any floor spot to go there.
 - Chip sinks, all real pieces: Make It Rain (src/rain6.js, `comp.rain`), Card Room (src/card6.js, `comp.card`), Auction House (server/auction.js + src/auction6.js, `comp.auc`). Chips are gone for good, nothing touches the odds. Test: `node e2e/sinks.js` (needs socket.io-client on NODE_PATH) and `demo-play.js URL OUT rain`, `card`, `auction` one at a time (each spends the demo's 100K).
+- New games Dec 23, 3 AM: Coin Falls, The Claw, Bingo Hall (see CHANGELOG). Never set polygonOffset on a shared `mats6()` material: clone it first. `slab`/`ribbon6` set it on whatever they are given.
 - Economy: 26 bots, 55K calls, no chips made or lost; restart.js: nobody lost chips. The fleet's "wager race never finished {quit: host}" is test noise (the quitter leaves the room it listens to).
 - 6.0 update note, splash (GRAND) and quiet notice are written; the date says January 2027. The demo shows only the newest note.
 - To add a piece like these: a file in src/, a line in build.sh, `G6_AT` + `PIECE6` (pieces6.js), `cpDef`/open/close hooks (casino5.js ~2498-2581), `NG_TITLE`, and the `ngOpen`/`ng3Sync`/html map in games-ui.js, `CZ_NAMES`-style go-to list in casino-ui.js.

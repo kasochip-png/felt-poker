@@ -1584,7 +1584,7 @@ html.cards3d #stage .board, html.cards3d #stage .seat .hole{visibility:hidden}
 .pst.epic .pstn{color:#e3d2ff}
 
 /* seated at a table with plates on the felt: the panel drops everything the table already shows */
-.modal .cpbtns{position:absolute;bottom:14px;right:16px;z-index:2;padding:5px 10px;border-radius:8px;border:1px solid #e9bd5555;background:transparent;color:#d9c69a;font:600 12px Inter,sans-serif;cursor:pointer}
+.modal .cpbtns{position:absolute;bottom:14px;right:16px;z-index:2;padding:5px 10px;border-radius:8px;border:1px solid #e9bd5555;background:#17130f;color:#d9c69a;font:600 12px Inter,sans-serif;cursor:pointer}
 .modal .cpbtns:hover{border-color:#e9bd55;color:#ffe7b0}
 .modal .box:has(.slim) :is(.cbtns,.sbets,.tclbl,.warrow,.tcrow,.pgcards,.pgsplit,.bactable,.bacbets,.ngchips,.ngstake,.sbboard,.sbtray,.hlbtns button,.kgrid,.kballs,.vpcards,.vpbets,.hlcard,.hltrail,.plwrap){display:none}
 .modal .box:has(.cpbtns){padding-bottom:54px}
