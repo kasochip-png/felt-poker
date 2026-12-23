@@ -1,42 +1,20 @@
-// Frame-rate benchmark for the casino floor: signs up, stands at spawn, then walks, and reports
-// fps / frame-time percentiles / draw calls. Software GL (SwiftShader) stands in for a weak Chromebook GPU.
-// Usage: node e2e/perf.js URL [lite|full] [cpuThrottle] [viewport WxH]
-const { chromium } = require('playwright');
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const URL0 = process.argv[2] || 'http://localhost:3311/', mode = process.argv[3] || 'lite', thr = +(process.argv[4] || 1);
-const [VW, VH] = (process.argv[5] || '1366x768').split('x').map(Number);
-const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
+// What the 3D casino costs to draw, from fixed spots: node e2e/perf.js URL [WxH]. Counts, not frame rates (this runs on a software renderer).
+const { chromium } = require('playwright'); const sl = ms => new Promise(r => setTimeout(r, ms));
 (async () => {
-  const b = await chromium.launch({ args: GL });
-  const p = await (await b.newContext({ viewport: { width: VW, height: VH } })).newPage();
-  p.on('pageerror', e => console.log('PAGEERROR', e.message));
-  const closeAll = async () => { for (let i = 0; i < 4; i++) { const x = await p.$('[data-grand="go"], #cmodal [data-c="close"], .czs [data-cz="back"], .czx'); if (!x) break; await x.click().catch(() => {}); await sleep(600); } };
-  const t0 = Date.now();
-  await p.goto(URL0 + (URL0.includes('?') ? '&' : '?') + (mode === 'lite' ? 'lite' : 'full'));
-  await p.waitForSelector('#czLoad.gone', { timeout: 90000, state: 'attached' });
-  const loadMs = Date.now() - t0;
-  await closeAll();
-  await p.evaluate(() => document.querySelector('[data-cz="signin"]').click()); await sleep(500);
-  await p.fill('#cName', 'Perf' + Math.floor(Math.random() * 9999)); await p.fill('#cPin', '1234'); await p.click('[data-cz="signup"]');
-  await p.waitForSelector('.m-stimulus', { timeout: 8000 }).catch(() => {}); await closeAll(); await sleep(1500); await closeAll();
-  if (thr > 1) { const s = await p.context().newCDPSession(p); await s.send('Emulation.setCPUThrottlingRate', { rate: thr }); }
-  const measure = async (ms, key) => {
-    await p.evaluate(() => { window.__ft = []; let l = 0; const f = t => { if (l) window.__ft.push(t - l); l = t; if (window.__ftOn) requestAnimationFrame(f); }; window.__ftOn = true; requestAnimationFrame(f); });
-    await p.evaluate(() => FELT_CASINO.perf);
-    if (key) await p.keyboard.down(key);
-    await sleep(ms);
-    const cpu = await p.evaluate(() => FELT_CASINO.perf);
-    if (key) await p.keyboard.up(key);
-    const r = await p.evaluate(() => { window.__ftOn = false; const a = window.__ft.slice(5).sort((x, y) => x - y); const avg = a.reduce((s, x) => s + x, 0) / a.length; const q = k => a[Math.min(a.length - 1, Math.floor(a.length * k))]; return { cpu: 0, frames: a.length, fps: +(1000 / avg).toFixed(1), avg: +avg.toFixed(1), p50: +q(0.5).toFixed(1), p95: +q(0.95).toFixed(1), max: +a[a.length - 1].toFixed(1) }; });
-    r.cpu = cpu; return r;
-  };
-  await sleep(4000); // let adaptive quality settle
-  const idle = await measure(5000);
-  const walk = await measure(5000, 'w');
-  const turn = await measure(4000, 'd');
-  const stats = await p.evaluate(() => FELT_CASINO.stats), q = await p.evaluate(() => FELT_CASINO.quality);
-  const heap = await p.evaluate(() => performance.memory ? Math.round(performance.memory.usedJSHeapSize / 1e6) : null);
-  console.log(JSON.stringify({ mode, thr, vp: VW + 'x' + VH, loadMs, idle, walk, turn, stats, q, heapMB: heap }));
-  if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
+  const [, , url, size = '1440x800'] = process.argv, [w, h] = size.split('x').map(Number);
+  const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const p = await (await b.newContext({ viewport: { width: w, height: h } })).newPage(); p.on('pageerror', e => console.log('ERR', e.message));
+  await p.addInitScript(() => { const R = requestAnimationFrame.bind(window); window.requestAnimationFrame = f => setTimeout(() => R(f), window.__gap || 60); });
+  await p.goto(url, { waitUntil: 'commit' }); await p.waitForSelector('#czLoad.gone', { state: 'attached', timeout: 100000 }); for (let i = 0; i < 40 && !(await p.evaluate(() => { const B = FELT_CASINO._dbg.BT6; return !B || (B.ready && !B.queue.length); })); i++) await sl(500);
+  await sl(1500); console.log('batch', JSON.stringify(await p.evaluate(() => { const B = FELT_CASINO._dbg.BT6; return B && Object.assign({ stillQueued: B.queue.length }, B.stats); })));
+  if (process.argv[4]) await p.screenshot({ path: process.argv[4], type: 'jpeg', quality: 90 });
+  console.log(JSON.stringify(await p.evaluate(() => {
+    const D = FELT_CASINO._dbg, R = D.R, out = {}, specks = c => { if (!D.BT6) return; const p = D.cam.position.clone(); D.cam.position.copy(c.position); for (let i = 0; i < 45; i++) D.BT6.specks(); D.cam.position.copy(p); }; window.__gap = 1e8;
+    let lights = {}, meshes = 0, tr = 0, mats = new Set(), tex = new Set(); D.scene.traverse(o => { if (o.isLight) { const k = o.type + (o.castShadow ? '+shadow' : ''); lights[k] = (lights[k] || 0) + (o.visible ? 1 : 0); } if (o.isMesh) { meshes++; if (o.material && o.material.transparent) tr++; [].concat(o.material).forEach(m => { mats.add(m); for (const k in m) if (m[k] && m[k].isTexture) tex.add(m[k]); }); } });
+    const px = [...tex].reduce((a, t) => a + ((t.image && t.image.width * t.image.height) || 0), 0);
+    out.scene = { lights, meshes, transparent: tr, materials: mats.size, textures: tex.size, texMpx: +(px / 1e6).toFixed(1), programs: R.info.programs.length, pixelRatio: R.getPixelRatio(), shadows: R.shadowMap.enabled, shadowAuto: R.shadowMap.autoUpdate };
+    const base = D.cam.clone(), spots = { spawn: null, hall: [[0, 3.4, 60], [0, 3, 0]], center: [[14, 3, 20], [0, 5, -10]], level3: [[0, 15, 34], [0, 8, -10]] };
+    for (const k in spots) { const c = base.clone(); if (spots[k]) { c.position.set(...spots[k][0]); c.lookAt(...spots[k][1]); } c.updateMatrixWorld(true); specks(c); R.info.autoReset = false; R.info.reset(); const t0 = performance.now(); R.render(D.scene, c); out[k] = { calls: R.info.render.calls, tris: R.info.render.triangles, jsMs: Math.round(performance.now() - t0) }; }
+    return out; }), null, 1));
   await b.close();
-})().catch(e => { console.error(e); process.exit(1); });
+})();

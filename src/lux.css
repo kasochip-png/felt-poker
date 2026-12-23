@@ -413,8 +413,9 @@ body:has(.czload:not(.gone)) #demoRules,body:has(.modal) #demoRules{display:none
 @keyframes turnph{0%,25%{transform:rotate(0)}60%,100%{transform:rotate(90deg)}}
 @media (max-height:500px) and (orientation:landscape) and (pointer:coarse){
   .modal:has(.cpdock) .box,.modal:is(.m-roulette,.m-craps,.m-slots):has(.rl3d) .box{width:min(300px,31vw)!important;max-width:min(300px,31vw)!important;padding:10px 12px;font-size:12px;max-height:calc(100vh - 16px);overflow:auto}
-  .modal.m-craps:has(.rl3d) .crtop{grid-template-columns:1fr}.modal.m-craps:has(.rl3d) .crtray{display:none}
   .vppay{grid-template-columns:1fr!important}
 }
 body:has(.modal :is(.cpdock,.rl3d)) .czstick{display:none!important}
 .cz .czstick{bottom:44px}
+/* craps: the dice roll on the 3D table, so the panel doesn't need its own flat pair */
+.modal.m-craps:has(.rl3d) .crtop{grid-template-columns:1fr!important}.modal.m-craps:has(.rl3d) .crtray{display:none}
