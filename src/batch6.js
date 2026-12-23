@@ -177,3 +177,18 @@ class Batch6 {
     for (; this.sn < end; this.sn++) { const s = L[this.sn], m = s.o.layers.mask; if (m !== 1 && m !== 1 << 6) continue; const q = s.T.position, dx = c.x - s.x - q.x + s.tx, dy = c.y - s.y - q.y + s.ty, dz = c.z - s.z - q.z + s.tz, far = s.r / Math.hypot(dx, dy, dz) < lim * (m === 1 ? 1 : 1.1) || (s.n && s.n.x * dx + s.n.y * dy + s.n.z * dz < -0.4); if (far !== (m !== 1)) s.o.layers.set(far ? 6 : 0); }
   }
 }
+// ---- live boards: a canvas is only redrawn while a screen showing it is somewhere in front of you, and one board per frame, so no
+// single frame has to draw and send them all. redraw6(texture, frame time, last drawn, period) says whether it is this board's turn.
+const LIVE6 = { at: new Map(), scene: null, t: -1e9, turn: -1, d: new THREE.Vector3(), f: -1 };
+function texSpots6(tex, t) {
+  if (LIVE6.scene !== scene || (!LIVE6.at.has(tex) && t - LIVE6.t > 5000)) {
+    LIVE6.scene = scene; LIVE6.t = t; LIVE6.at = new Map(); const sp = new THREE.Sphere();
+    scene.traverse(o => { if (!o.material || o.userData.batch6 || (o.isMesh && !o.geometry)) return; for (const m of [].concat(o.material)) if (m.map && m.map.isCanvasTexture) { if (o.isSprite) { o.getWorldPosition(sp.center); sp.radius = 4; } else { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); sp.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld); } let L = LIVE6.at.get(m.map); if (!L) LIVE6.at.set(m.map, L = []); L.push([sp.center.x, sp.center.y, sp.center.z, sp.radius]); } });
+  }
+  return LIVE6.at.get(tex);
+}
+function redraw6(tex, t, last, every) {
+  if (t - last < every) return false; if (LIVE6.turn === t && t - last < every * 2.5) return false;
+  const L = texSpots6(tex, t); if (L) { if (LIVE6.f !== t) { LIVE6.f = t; cam.getWorldDirection(LIVE6.d); } const p = cam.position, d = LIVE6.d; let on = false, close = false; for (const s of L) { const x = s[0] - p.x, y = s[1] - p.y, z = s[2] - p.z, l = Math.hypot(x, y, z); if (l < s[3] + 5 || x * d.x + y * d.y + z * d.z > l * 0.35 - s[3]) { on = true; if (l < 45 + s[3] * 8) { close = true; break; } } } if (!on || (!close && t - last < every * 3)) return false; }   // too far to read: a third as often
+  LIVE6.turn = t; return true;
+}

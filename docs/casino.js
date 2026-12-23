@@ -6249,6 +6249,21 @@ class Batch6 {
     for (; this.sn < end; this.sn++) { const s = L[this.sn], m = s.o.layers.mask; if (m !== 1 && m !== 1 << 6) continue; const q = s.T.position, dx = c.x - s.x - q.x + s.tx, dy = c.y - s.y - q.y + s.ty, dz = c.z - s.z - q.z + s.tz, far = s.r / Math.hypot(dx, dy, dz) < lim * (m === 1 ? 1 : 1.1) || (s.n && s.n.x * dx + s.n.y * dy + s.n.z * dz < -0.4); if (far !== (m !== 1)) s.o.layers.set(far ? 6 : 0); }
   }
 }
+// ---- live boards: a canvas is only redrawn while a screen showing it is somewhere in front of you, and one board per frame, so no
+// single frame has to draw and send them all. redraw6(texture, frame time, last drawn, period) says whether it is this board's turn.
+const LIVE6 = { at: new Map(), scene: null, t: -1e9, turn: -1, d: new THREE.Vector3(), f: -1 };
+function texSpots6(tex, t) {
+  if (LIVE6.scene !== scene || (!LIVE6.at.has(tex) && t - LIVE6.t > 5000)) {
+    LIVE6.scene = scene; LIVE6.t = t; LIVE6.at = new Map(); const sp = new THREE.Sphere();
+    scene.traverse(o => { if (!o.material || o.userData.batch6 || (o.isMesh && !o.geometry)) return; for (const m of [].concat(o.material)) if (m.map && m.map.isCanvasTexture) { if (o.isSprite) { o.getWorldPosition(sp.center); sp.radius = 4; } else { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); sp.copy(o.geometry.boundingSphere).applyMatrix4(o.matrixWorld); } let L = LIVE6.at.get(m.map); if (!L) LIVE6.at.set(m.map, L = []); L.push([sp.center.x, sp.center.y, sp.center.z, sp.radius]); } });
+  }
+  return LIVE6.at.get(tex);
+}
+function redraw6(tex, t, last, every) {
+  if (t - last < every) return false; if (LIVE6.turn === t && t - last < every * 2.5) return false;
+  const L = texSpots6(tex, t); if (L) { if (LIVE6.f !== t) { LIVE6.f = t; cam.getWorldDirection(LIVE6.d); } const p = cam.position, d = LIVE6.d; let on = false, close = false; for (const s of L) { const x = s[0] - p.x, y = s[1] - p.y, z = s[2] - p.z, l = Math.hypot(x, y, z); if (l < s[3] + 5 || x * d.x + y * d.y + z * d.z > l * 0.35 - s[3]) { on = true; if (l < 45 + s[3] * 8) { close = true; break; } } } if (!on || (!close && t - last < every * 3)) return false; }   // too far to read: a third as often
+  LIVE6.turn = t; return true;
+}
 /* =====================================================================================================
    Four levels round the hall (Dec 22): the main floor and three open balconies, every one looking down on Blast Off.
    Two spiral escalators (like the ones at the Forum Shops in Las Vegas) climb the outside of the rings, a glass lift
@@ -7466,9 +7481,9 @@ function hoops6(L) {
   // the flick is measured on an upright pane just behind the balls
   const pane = new THREE.Plane(), at = ray => { const n = new THREE.Vector3(0, 0, 1).transformDirection(g.matrixWorld), o = g.localToWorld(new THREE.Vector3(0, 0, B.z0)); pane.setFromNormalAndCoplanarPoint(n, o); const p = ray.ray.intersectPlane(pane, new THREE.Vector3()); return p ? g.worldToLocal(p) : null; };
   g.userData.piece = {
-    press(ray) { if (!S.run) return false; const p = at(ray); if (!p) return false; let b = null, bd = 0.6; for (const q of S.balls) if (!q.st) { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; b = q; } } if (!b) return false; S.grab = { b, p, q: p }; return true; },
+    press(ray) { if (!S.run || S.run.left <= 0) return false; const p = at(ray); if (!p) return false; let b = null, bd = 0.6; for (const q of S.balls) if (!q.st) { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; b = q; } } if (!b) return false; S.grab = { b, p, q: p }; return true; },
     rub(ray) { const G = S.grab, p = G && at(ray); if (p) { G.q = p; needs = true; } },
-    drop() { const G = S.grab; S.grab = null; for (const d of S.dots) d.visible = false; needs = true; if (!G || !S.run) return; const v = hoopAim6(G); if (!v) return; const b = G.b; b.st = 1; b.vx = v.x; b.vy = v.y; b.vz = v.z; b.t = 0; b.in = 0; b.hit = 0; S.run.shots++; if (S.run.snd) S.run.snd('chip'); }
+    drop() { const G = S.grab; S.grab = null; for (const d of S.dots) d.visible = false; needs = true; if (!G || !S.run || S.run.left <= 0) return; const v = hoopAim6(G); if (!v) return; const b = G.b; b.st = 1; b.vx = v.x; b.vy = v.y; b.vz = v.z; b.t = 0; b.in = 0; b.hit = 0; S.run.shots++; if (S.run.snd) S.run.snd('chip'); }
   };
   g.userData.seats = []; { const w = new THREE.Vector3(0, 0, -1.1).applyMatrix4(g.userData.P); solids.push({ x: w.x, z: w.z, r: 2.0, lvl: L.lvl || 0 }); }
   anim.push(t => hoopStep6(t)); return g;
@@ -9237,7 +9252,8 @@ function blastOff5() {
     for (let i = 0; i < 12; i++) { const a = Math.random() * 7; puff(Math.cos(a) * 0.3, y, Math.sin(a) * 0.3, Math.cos(a) * 1.6, 0.4 + Math.random(), Math.sin(a) * 1.6, 3000 + Math.random() * 1500, 1.2); }
     snd('boom');
   }
-  let lastScr = -1e9, lastSky = -1e9, lastT = 0, skyGone = 0;
+  const scr6 = [[term.tex, () => boDrawTerm(term.c, 512, 320, performance.now()), -1e9], [holo.tex, () => drawHolo(), -1e9], [board.tex, () => boDrawBoard(board.c, 1024, 480, performance.now()), -1e9]];
+  let lastSky = -1e9, lastT = 0, skyGone = 0;
   anim.push(t => {
     const dt = Math.min(0.05, lastT ? (t - lastT) / 1000 : 0.016); lastT = t;
     if (typeof R !== 'undefined' && R && !R.localClippingEnabled) R.localClippingEnabled = true;
@@ -9292,7 +9308,7 @@ function blastOff5() {
     }
     // screens
     const live = st && (st.phase === 'run' || (st.phase === 'bet' && st.betMs - boMs(C) < 10000));
-    if (t - lastScr > 1000 / (st && st.phase === 'run' ? (lite ? 8 : 15) : 4)) { lastScr = t; boDrawTerm(term.c, 512, 320, t); term.tex.needsUpdate = true; drawHolo(); boDrawBoard(board.c, 1024, 480, t); board.tex.needsUpdate = true; }
+    { const every = 1000 / (st && st.phase === 'run' ? (lite ? 8 : 15) : 4); for (const s of scr6) if (redraw6(s[0], t, s[2], every)) { s[2] = t; s[1](); s[0].needsUpdate = true; } }
     const flash = BO.skyBoom ? Math.max(0, 1 - (performance.now() - BO.skyBoom) / 1400) : 0;
     if ((gone || flash > 0) && t - lastSky > 1000 / (lite ? 6 : 12)) { lastSky = t; boDrawSky(sky.c, 512, 512, t, { flash, gone: gone ? Math.max(1, skyGone) : 0, label: st ? boMult(C).toFixed(2) + '×' : '' }); sky.tex.needsUpdate = true; BO.skyDirty = true; }
     else if (!gone && !flash && BO.skyDirty) { BO.skyDirty = false; BO.skyBoom = 0; boDrawSky(sky.c, 512, 512, t, { flash: 0, gone: 0 }); sky.tex.needsUpdate = true; }
@@ -9343,7 +9359,7 @@ function mrSt() { const U = window.MK; return U && U.st && U.st.P ? U.st : MR_LI
 function mrCanvas(w, h, draw, fps) {
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d'), tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
   let last = -1e9; draw(c, 0); tex.needsUpdate = true;
-  anim.push(t => { const f = typeof fps === 'function' ? fps() : fps; if (t - last < 1000 / f) return; last = t; draw(c, t); tex.needsUpdate = true; });
+  anim.push(t => { const f = typeof fps === 'function' ? fps() : fps; if (!redraw6(tex, t, last, 1000 / f)) return; last = t; draw(c, t); tex.needsUpdate = true; });
   return new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
 }
 const MR_ICON = { football: '🏈', hoops: '🏀', soccer: '⚽' };

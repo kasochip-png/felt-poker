@@ -21,7 +21,7 @@ function mrSt() { const U = window.MK; return U && U.st && U.st.P ? U.st : MR_LI
 function mrCanvas(w, h, draw, fps) {
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d'), tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
   let last = -1e9; draw(c, 0); tex.needsUpdate = true;
-  anim.push(t => { const f = typeof fps === 'function' ? fps() : fps; if (t - last < 1000 / f) return; last = t; draw(c, t); tex.needsUpdate = true; });
+  anim.push(t => { const f = typeof fps === 'function' ? fps() : fps; if (!redraw6(tex, t, last, 1000 / f)) return; last = t; draw(c, t); tex.needsUpdate = true; });
   return new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
 }
 const MR_ICON = { football: '🏈', hoops: '🏀', soccer: '⚽' };

@@ -217,7 +217,8 @@ function blastOff5() {
     for (let i = 0; i < 12; i++) { const a = Math.random() * 7; puff(Math.cos(a) * 0.3, y, Math.sin(a) * 0.3, Math.cos(a) * 1.6, 0.4 + Math.random(), Math.sin(a) * 1.6, 3000 + Math.random() * 1500, 1.2); }
     snd('boom');
   }
-  let lastScr = -1e9, lastSky = -1e9, lastT = 0, skyGone = 0;
+  const scr6 = [[term.tex, () => boDrawTerm(term.c, 512, 320, performance.now()), -1e9], [holo.tex, () => drawHolo(), -1e9], [board.tex, () => boDrawBoard(board.c, 1024, 480, performance.now()), -1e9]];
+  let lastSky = -1e9, lastT = 0, skyGone = 0;
   anim.push(t => {
     const dt = Math.min(0.05, lastT ? (t - lastT) / 1000 : 0.016); lastT = t;
     if (typeof R !== 'undefined' && R && !R.localClippingEnabled) R.localClippingEnabled = true;
@@ -272,7 +273,7 @@ function blastOff5() {
     }
     // screens
     const live = st && (st.phase === 'run' || (st.phase === 'bet' && st.betMs - boMs(C) < 10000));
-    if (t - lastScr > 1000 / (st && st.phase === 'run' ? (lite ? 8 : 15) : 4)) { lastScr = t; boDrawTerm(term.c, 512, 320, t); term.tex.needsUpdate = true; drawHolo(); boDrawBoard(board.c, 1024, 480, t); board.tex.needsUpdate = true; }
+    { const every = 1000 / (st && st.phase === 'run' ? (lite ? 8 : 15) : 4); for (const s of scr6) if (redraw6(s[0], t, s[2], every)) { s[2] = t; s[1](); s[0].needsUpdate = true; } }
     const flash = BO.skyBoom ? Math.max(0, 1 - (performance.now() - BO.skyBoom) / 1400) : 0;
     if ((gone || flash > 0) && t - lastSky > 1000 / (lite ? 6 : 12)) { lastSky = t; boDrawSky(sky.c, 512, 512, t, { flash, gone: gone ? Math.max(1, skyGone) : 0, label: st ? boMult(C).toFixed(2) + '×' : '' }); sky.tex.needsUpdate = true; BO.skyDirty = true; }
     else if (!gone && !flash && BO.skyDirty) { BO.skyDirty = false; BO.skyBoom = 0; boDrawSky(sky.c, 512, 512, t, { flash: 0, gone: 0 }); sky.tex.needsUpdate = true; }

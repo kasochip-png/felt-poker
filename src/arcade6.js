@@ -33,9 +33,9 @@ function hoops6(L) {
   // the flick is measured on an upright pane just behind the balls
   const pane = new THREE.Plane(), at = ray => { const n = new THREE.Vector3(0, 0, 1).transformDirection(g.matrixWorld), o = g.localToWorld(new THREE.Vector3(0, 0, B.z0)); pane.setFromNormalAndCoplanarPoint(n, o); const p = ray.ray.intersectPlane(pane, new THREE.Vector3()); return p ? g.worldToLocal(p) : null; };
   g.userData.piece = {
-    press(ray) { if (!S.run) return false; const p = at(ray); if (!p) return false; let b = null, bd = 0.6; for (const q of S.balls) if (!q.st) { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; b = q; } } if (!b) return false; S.grab = { b, p, q: p }; return true; },
+    press(ray) { if (!S.run || S.run.left <= 0) return false; const p = at(ray); if (!p) return false; let b = null, bd = 0.6; for (const q of S.balls) if (!q.st) { const d = Math.hypot(q.x - p.x, q.y - p.y); if (d < bd) { bd = d; b = q; } } if (!b) return false; S.grab = { b, p, q: p }; return true; },
     rub(ray) { const G = S.grab, p = G && at(ray); if (p) { G.q = p; needs = true; } },
-    drop() { const G = S.grab; S.grab = null; for (const d of S.dots) d.visible = false; needs = true; if (!G || !S.run) return; const v = hoopAim6(G); if (!v) return; const b = G.b; b.st = 1; b.vx = v.x; b.vy = v.y; b.vz = v.z; b.t = 0; b.in = 0; b.hit = 0; S.run.shots++; if (S.run.snd) S.run.snd('chip'); }
+    drop() { const G = S.grab; S.grab = null; for (const d of S.dots) d.visible = false; needs = true; if (!G || !S.run || S.run.left <= 0) return; const v = hoopAim6(G); if (!v) return; const b = G.b; b.st = 1; b.vx = v.x; b.vy = v.y; b.vz = v.z; b.t = 0; b.in = 0; b.hit = 0; S.run.shots++; if (S.run.snd) S.run.snd('chip'); }
   };
   g.userData.seats = []; { const w = new THREE.Vector3(0, 0, -1.1).applyMatrix4(g.userData.P); solids.push({ x: w.x, z: w.z, r: 2.0, lvl: L.lvl || 0 }); }
   anim.push(t => hoopStep6(t)); return g;
