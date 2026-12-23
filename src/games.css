@@ -322,3 +322,6 @@
 
 /* at the real trading pit the panel is narrow: the company first, the list under it */
 .mkex.d3{display:flex;flex-direction:column-reverse;gap:10px}.mkex.d3 .mkpane,.mkex.d3 .mklist{width:auto;max-width:none;min-width:0}.mkex.d3 .mklist{max-height:240px}
+#mkSb.d3 .mkgames{grid-template-columns:1fr;gap:6px}#mkSb.d3 .mkgame{padding:7px 10px}#mkSb.d3 .mkteams{margin:4px 0 0}#mkSb.d3 .mkteams small{display:none}#mkSb.d3 .mksc{font-size:20px;min-width:62px}
+@media (min-width:701px){.modal:has(#mkSb.d3) .box{width:min(350px,37vw)!important;max-width:min(350px,37vw)!important}}
+#mkSb.d3 .mkreal{grid-template-columns:1fr}

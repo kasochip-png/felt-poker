@@ -266,11 +266,11 @@ function mrrSbrList() { const B = MRR.sbr; if (!B || !B.events) return []; const
 // the main screen: up to 8 real games as scoreboard tiles (live first)
 function mrrMainWall(c, t) {
   const W = 2048, H = 1024, L = mrrSbrList(), lg = {}; ((MRR.sbr || {}).leagues || []).forEach(l => { lg[l.id] = l; });
+  if (!L.length) { c.save(); c.scale(2, 2); mrSportsDraw(c, t); c.restore(); return; }   // no real games today: the League board, wall size
   const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#071423'); g.addColorStop(1, '#02060c'); c.fillStyle = g; c.fillRect(0, 0, W, H);
   c.fillStyle = '#0e2a44'; c.fillRect(0, 0, W, 110); c.fillStyle = '#5fb0ff'; c.fillRect(0, 110, W, 6);
   c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = '900 64px Inter, Arial'; c.fillText('FELT SPORTSBOOK', 40, 58);
   c.textAlign = 'right'; c.font = '800 38px Inter, Arial'; c.fillStyle = '#ffcf4a'; c.fillText(L.some(e => e.state === 'in') ? '● LIVE NOW' : 'TODAY’S GAMES', W - 40, 58);
-  if (!L.length) { c.textAlign = 'center'; c.fillStyle = '#9fc9ff'; c.font = '800 54px Inter, Arial'; c.fillText(window.FELT_DEMO ? 'FELT LEAGUE · A NEW GAME EVERY 3 MINUTES' : 'NFL · NBA · NHL · COLLEGE · SOCCER', W / 2, H / 2); c.font = '700 34px Inter, Arial'; c.fillStyle = '#ffffff99'; c.fillText(window.FELT_DEMO ? 'Made-up teams, play chips. Bet at any window.' : 'Real games, play chips. Bet at any window.', W / 2, H / 2 + 70); return; }
   L.slice(0, 8).forEach((e, i) => {
     const col = i % 2, row = Math.floor(i / 2), x = 30 + col * 1004, y = 136 + row * 220, live = e.state === 'in', fin = e.state === 'post';
     c.fillStyle = live ? '#1b0d12' : '#0c1828'; c.fillRect(x, y, 984, 204); if (live) { c.strokeStyle = Math.floor(t / 500) % 2 ? '#ff5252' : '#ff525255'; c.lineWidth = 5; c.strokeRect(x + 3, y + 3, 978, 198); }
@@ -328,6 +328,8 @@ function sportsRoom5(o) {
     for (let i = 0; i < seatsPer; i++) { const x = 1.5 - ((seatsPer - 1) * 1.15) / 2 + i * 1.15; if (Math.abs(x - 1.5) < 1.0) continue; mrrSeat(F.g, x, ry0, rz, Math.PI, mats.leather, mats.metal); }
     if (!r) F.solid(1.5, rz, RW / 2, 0.5);
   }
+  // the model stadiums and their betting counter, between the seats and the wall (src/sports6.js)
+  sportGames6(F, 1.5, -d / 2 + 2.5, mats);
   // the hanging arena cube over the seats
   mrrCube(F, h - 2.4, -d / 2 + 16.5, 4.0);
   // betting windows along the left wall (tellers), kiosks by the door

@@ -1933,6 +1933,9 @@ body:has(.modal .cpdock) #fbBtn{left:auto;right:calc(min(440px,44vw) - 108px);bo
 
 /* at the real trading pit the panel is narrow: the company first, the list under it */
 .mkex.d3{display:flex;flex-direction:column-reverse;gap:10px}.mkex.d3 .mkpane,.mkex.d3 .mklist{width:auto;max-width:none;min-width:0}.mkex.d3 .mklist{max-height:240px}
+#mkSb.d3 .mkgames{grid-template-columns:1fr;gap:6px}#mkSb.d3 .mkgame{padding:7px 10px}#mkSb.d3 .mkteams{margin:4px 0 0}#mkSb.d3 .mkteams small{display:none}#mkSb.d3 .mksc{font-size:20px;min-width:62px}
+@media (min-width:701px){.modal:has(#mkSb.d3) .box{width:min(350px,37vw)!important;max-width:min(350px,37vw)!important}}
+#mkSb.d3 .mkreal{grid-template-columns:1fr}
 /* =====================================================================
    FELT premium UI layer (menus, sheets, modals, top bar, sign-in).
    Loaded after style.css so it restyles the shared classes in one place.
@@ -2490,7 +2493,7 @@ body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstic
 <body>
 <div id="app"></div>
 <script type="importmap">{"imports":{"three":"./vendor/three.module.min.js","three/addons/":"./vendor/addons/"}}</script>
-<link rel="modulepreload" href="./casino.js?v=ed508b563f">
+<link rel="modulepreload" href="./casino.js?v=e3170af258">
 <link rel="modulepreload" href="./vendor/three.module.min.js">
 <link rel="modulepreload" href="./vendor/addons/environments/RoomEnvironment.js">
 <link rel="modulepreload" href="./vendor/addons/geometries/RoundedBoxGeometry.js">
@@ -9337,7 +9340,7 @@ function czBoot(){
   if(CZ.ready){ czMount(); return; }
   if(CZ.loading) return; CZ.loading = true;
   var t0 = Date.now();
-  import('./casino.js?v=ed508b563f').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
+  import('./casino.js?v=e3170af258').then(function(){ CZ.ready = true; CZ.loading = false; if(czIsOn()) czMount(); })
     .catch(function(e){ console.error('casino', e); CZ.loading=false; czFail(); });
   setTimeout(function(){ if(!CZ.ready && !CZ.failed && czIsOn()){ var s = document.querySelector('#czLoad small'); if(s) s.textContent = 'Still loading… the first visit takes a moment.'; } }, 7000);
 }
@@ -9352,7 +9355,7 @@ function room3d(room){
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
     try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: !czLite(), onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
-  else if(!CZ.loading){ CZ.loading = true; import('./casino.js?v=ed508b563f').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
+  else if(!CZ.loading){ CZ.loading = true; import('./casino.js?v=e3170af258').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
 // Which numbered table did you join? Ask the server for the live tables, then sit at that exact table.
 function room3dLive(room){
@@ -11744,7 +11747,7 @@ function ngOpen(game, theme, ud){
   if(game==='crash'){ NG.cr.dock = !!(ud && ud.boA != null && window.FELT_BO && FELT_BO.ready && FELT_BO.focus(true, ud)); ngCrashWatch(true); if(NG.cr.dock) ngR(); }
   if(game==='race') rcWatch(true);
   if(typeof mkIsMine==='function' && mkIsMine(game)) mkOpen(game);
-  if((game==='race' || game==='bank' || game==='stocks' || (ud && ud.kind==='ng')) && ng3Open(game, ud)) ngR();
+  if((game==='race' || game==='bank' || game==='stocks' || game==='sports' || (ud && ud.kind==='ng')) && ng3Open(game, ud)) ngR();
 }
 function ngR(){ if(CP.modal==='ng') cRenderModal(); }
 function ngClosed(){ ng3Close(); if(typeof mkClosed==='function') mkClosed(); if(NG.watching && NG.game==='race') rcWatch(false); if(NG.cr.dock){ NG.cr.dock = false; if(window.FELT_BO) FELT_BO.focus(false); } NG.busy = false; }
@@ -12373,7 +12376,7 @@ function ng3MSync(g, c){
   c.bets(on); c.stacks(ngBank() - v);
 }
 function ng3Open(g, ud){
-  if(g==='race') return rc3Open(); if(g==='bank') return bk3Open(); if(g==='stocks') return ex3Open();
+  if(g==='race') return rc3Open(); if(g==='bank') return bk3Open(); if(g==='stocks') return ex3Open(); if(g==='sports') return sp3Open();
   var C = window.FELT_CASINO; NG3.d3 = null; NG3.paid = null; NG3.resolving = false;
   var free = g==='stacker' || g==='toss';
   if(!(NG3_ON[g] || NG3M[g] || free) || !C || !C.cpFocus || !C.cpChips || !C.chips) return false;
@@ -12416,7 +12419,7 @@ function ng3Table(g, C){
 function ng3Tap(sel, test){ var b = document.querySelector('#cmodal '+sel+':not([disabled])'); if(!b) return false; if(!test) b.click(); return true; }
 function ng3Sync(g){
   var C0 = window.FELT_CASINO; if(NG3.d3!==g || !C0 || !C0.chips || !C0.chips.on) return;
-  if(g==='race'){ rc3Sync(); return; } if(g==='bank'){ bk3Sync(); return; } if(g==='stocks'){ ex3Sync(); return; }
+  if(g==='race'){ rc3Sync(); return; } if(g==='bank'){ bk3Sync(); return; } if(g==='stocks'){ ex3Sync(); return; } if(g==='sports'){ sp3Sync(); return; }
   if(g==='baccarat') ng3Cards(C0); else if(g==='hilo' || g==='vpoker') ng3Table(g, C0);
   ng3SyncChips(g);
   if(C0.chips.acts) C0.chips.acts(NG3.resolving || C0.chips.busy ? [] : tbPlatesFor());
@@ -12589,7 +12592,7 @@ window.__sk = { get st(){ return SK.st; }, get tos(){ return SK.tos; }, get best
    ===================================================================================================== */
 var MKR = window.FELT_MARKETS;
 var MK = { amt: '', bank: null, st: null, sel: 'FELT', n: '10', sb: null, off: 0, pick: null, stake: '500', paid: null, tmr: 0 };
-window.MK = MK;   // read-only test hook
+window.MK = MK; window.mkClock = function(k, f){ return mkClock(k, f); };   // read-only test hook
 NG_NAMES.bank = 'Chip Bank'; NG_NAMES.stocks = 'FELT Exchange'; NG_NAMES.sports = 'Sportsbook';
 NG_BLURB.bank = 'Park chips in the vault · earn interest every day'; NG_BLURB.stocks = '16 made-up companies · live prices, earnings, news, limit orders'; NG_BLURB.sports = window.FELT_DEMO ? 'Made-up teams, quick games every 3 minutes' : 'Real NFL, NBA, NHL, college and soccer games · plus quick FELT League games every 3 minutes';
 function mkIsMine(g){ return g==='bank' || g==='stocks' || g==='sports'; }
@@ -12778,20 +12781,20 @@ function mkClock(kind, f){
 }
 function mkSbQuickHTML(){
   var S = MK.sb; if(!S) return '<div class="mkload">Opening the sportsbook…</div>';
-  var bet = S.phase==='bet', h = '<div id="mkSb"><div class="mksbbar" id="mkSbBar">'+mkSbBar()+'</div><div class="mkgames">';
+  var bet = S.phase==='bet', d3 = NG3.d3==='sports', slim = d3 && cpSlim(), h = '<div id="mkSb"'+(d3?' class="d3"':'')+'><div class="mksbbar" id="mkSbBar">'+mkSbBar()+'</div><div class="mkgames">';
   S.games.forEach(function(g, i){ var SP = MKR.SPORTS[g.kind];
     h += '<div class="mkgame"><div class="mkg1"><span>'+MK_ICON[g.kind]+' '+SP.league+'</span><em id="mkClk'+i+'"></em></div>';
     h += '<div class="mkteams"><div><b>'+esc(g.home)+'</b><small>HOME</small></div><div class="mksc" id="mkSc'+i+'">'+(bet?'vs':(MK.scWas&&MK.scWas[i])||'0–0')+'</div><div><b>'+esc(g.away)+'</b><small>AWAY</small></div></div>';
-    if(bet){ var btn = function(p){ var lab = p==='home'?esc(g.home.split(' ').pop()):p==='away'?esc(g.away.split(' ').pop()):p==='over'?(g.line>=100?'O ':'Over ')+g.line:p==='under'?(g.line>=100?'U ':'Under ')+g.line:'Draw';
+    if(bet && !slim){ var btn = function(p){ var lab = p==='home'?esc(g.home.split(' ').pop()):p==='away'?esc(g.away.split(' ').pop()):p==='over'?(g.line>=100?'O ':'Over ')+g.line:p==='under'?(g.line>=100?'U ':'Under ')+g.line:'Draw';
         var on = MK.pick && MK.pick.g===i && MK.pick.p===p; return '<button class="mkodd'+(on?' on':'')+'" data-mk="pick" data-g="'+i+'" data-v="'+p+'"><small>'+lab+'</small><b>'+g.odds[p].toFixed(2)+'</b></button>'; };
       var win = g.odds.draw ? ['home','draw','away'] : ['home','away'];
       h += '<div class="mkodds mkw'+win.length+'">'+win.map(btn).join('')+'</div><div class="mkodds mkou">'+['over','under'].map(btn).join('')+'</div>'; }
     h += '</div>'; });
   h += '</div>';
-  if(bet && MK.pick){ var g = S.games[MK.pick.g], o = g.odds[MK.pick.p], a = mkAmt(MK.stake), nm = MK.pick.p==='home'?g.home:MK.pick.p==='away'?g.away:MK_PICK[MK.pick.p]+(MK.pick.p==='draw'?'':' '+g.line);
+  if(bet && MK.pick && !slim){ var g = S.games[MK.pick.g], o = g.odds[MK.pick.p], a = mkAmt(MK.stake), nm = MK.pick.p==='home'?g.home:MK.pick.p==='away'?g.away:MK_PICK[MK.pick.p]+(MK.pick.p==='draw'?'':' '+g.line);
     h += '<div class="mkslip"><div><small>YOUR PICK</small><b>'+esc(nm)+'</b> <em>@ '+o.toFixed(2)+'</em></div><div class="ngstake"><label>Bet</label><input id="mkStake" inputmode="numeric" value="'+esc(MK.stake)+'"><button data-mk="sq" data-v="100">100</button><button data-mk="sq" data-v="1000">1K</button><button data-mk="sq" data-v="10000">10K</button></div>'+
       '<div class="cbtns"><button class="btn gold" data-mk="bet" id="mkBetBtn"'+(NG.busy||a<10||a>ngBank()?' disabled':'')+'>Bet '+fmt(a)+' · pays '+fmt(Math.floor(a*o))+'</button></div></div>'; }
-  else if(bet) h += '<div class="mkhint">Tap the odds to pick a winner, or over/under on total points.</div>';
+  else if(bet) h += '<div class="mkhint">'+(d3 ? 'Drop chips on a team, or on over / under for total points. The games play out in the stadiums.' : 'Tap the odds to pick a winner, or over/under on total points.')+'</div>';
   var mine = MK.mine || S.mine;
   if(mine && mine.length) h += '<div class="mkmine"><small>YOUR BETS THIS ROUND</small>'+mine.map(function(x){ var g = S.games[x.g]; return '<div>'+MK_ICON[g.kind]+' '+esc(x.pick==='home'?g.home:x.pick==='away'?g.away:MK_PICK[x.pick]+(x.pick==='draw'?'':' '+g.line))+' · '+fmt(x.amt)+' @ '+x.odds.toFixed(2)+(x.won!=null?(x.won?' <b class="up">won '+fmt(x.won)+'</b>':' <b class="dn">lost</b>'):' <span>to win '+fmt(Math.floor(x.amt*x.odds))+'</span>')+'</div>'; }).join('')+'</div>';
   if(MK.paid && MK.paid.id === S.id - 1 && S.phase==='bet') h += '<div class="mklast">Last round: '+(MK.paid.back > MK.paid.stake ? '<b class="up">won '+fmt(MK.paid.back - MK.paid.stake)+'</b>' : MK.paid.back ? 'got '+fmt(MK.paid.back)+' back' : '<b class="dn">lost '+fmt(MK.paid.stake)+'</b>')+'</div>';
@@ -12818,12 +12821,48 @@ function mkSbBet(){
   cCall('sb.bet', {g:P.g, pick:P.p, amt:a}).then(function(r){ NG.busy = false; MK.mine = r.mine; MK.pick = null; ngSetBank(r.bank); sound('chips'); ngR(); }).catch(ngFail);
 }
 
+// ---- at the real counter (src/sports6.js): chips go on a square; League bets go in at once, a real game's bets wait for PLACE BET
+var SP3 = window.SP3 = { q: [], sending: false, pend: {}, won: 0 };
+function sp3Open(){
+  var C = window.FELT_CASINO; NG3.d3 = null; NG3.resolving = false; if(!C || !C.cpFocus || !C.cpChips || !C.chips || !C.sp6Bet || !C.cpFocus('sports', true)) return false;
+  if(window.FELT_DEMO) MK.sbt = 'quick'; SP3.pend = {};
+  if(!C.cpChips('sports', {onBet: sp3Bet, onAct: sp3Place, sound: sound})){ C.cpFocus('sports', false); return false; }
+  NG3.d3 = 'sports'; return true;
+}
+function sp3Bet(key, v){
+  var a = String(key).split(':'), B = window.FELT_CASINO.sp6Bet(+a[0], a[1]), S = MK.sb; if(!B) return false;
+  if(MK.sbt !== 'quick'){ var P = SP3.pend, had = P[key] ? P[key].amt : 0, tot = v; for(var k in P) tot += P[k].amt; if(v > 0 && tot > ngBank()){ toast('Not enough chips for that.'); return false; }
+    if(had + v > 0) P[key] = {ev:B.ev, pick:B.pick, odds:B.odds, line:B.line, amt:had + v}; else delete P[key]; setTimeout(ngR, 0); return true; }
+  if(v < 0){ toast('Bets stay down once they are placed.'); return false; }
+  if(S.phase !== 'bet' || S.betMs - mkSbMs() < 900){ toast('Betting is closed. The next games open soon.'); return false; }
+  if(v > ngBank()){ toast('Not enough chips for that.'); return false; }
+  ngSetBank(ngBank() - v); var l = SP3.q[SP3.q.length-1]; if(l && l.key===key && SP3.q.length > (SP3.sending ? 1 : 0)) l.amt += v; else SP3.q.push({key:key, g:B.g, pick:B.pick, amt:v, id:S.id}); sp3Send(); setTimeout(ngR, 0); return true;
+}
+function sp3Send(){
+  var b = SP3.q[0]; if(SP3.sending || !b) return; SP3.sending = true;
+  cCall('sb.bet', {g:b.g, pick:b.pick, amt:b.amt}).then(function(r){ SP3.sending = false; SP3.q.shift(); if(MK.sb && MK.sb.id===r.id) MK.mine = r.mine; var p = 0; SP3.q.forEach(function(x){ p += x.amt; }); ngSetBank(r.bank - p); ngR(); sp3Send(); })
+    .catch(function(e){ SP3.sending = false; SP3.q.shift(); ngSetBank(ngBank() + b.amt); toast((e && e.message) || 'That bet did not go in.'); ngR(); sp3Send(); });
+}
+function sp3Place(){   // the real game's chips: one bet for each square, then the counter clears
+  var ks = Object.keys(SP3.pend); if(!ks.length || SP3.sending) return; SP3.sending = true; ngR();
+  (function go(){ var k = ks.shift(); if(!k){ SP3.sending = false; sound('chips'); toast('Bets are in. You get paid when the game ends.'); ngR(); return; } var b = SP3.pend[k];
+    cCall('sbr.bet', {ev:b.ev, pick:b.pick, amt:b.amt, odds:b.odds, line:b.line}).then(function(r){ delete SP3.pend[k]; if(MK.sbr) MK.sbr.mine = r.mine; ngSetBank(r.bank); go(); }).catch(function(e){ SP3.sending = false; SP3.pend = {}; toast((e && e.message) || 'That bet did not go in.'); cCall('sbr.watch', {on:true}).then(mkRealBoard).catch(function(){}); ngR(); }); })();
+}
+function sp3Sync(){
+  var C = window.FELT_CASINO, S = MK.sb; if(NG3.d3!=='sports' || !S || C.chips.busy) return; var on = {}, tot = 0, k;
+  if(MK.sbt !== 'quick'){ var ev = C.sp6Ev(); for(k in SP3.pend){ if(!ev || SP3.pend[k].ev !== ev.id){ delete SP3.pend[k]; continue; } on[k] = SP3.pend[k].amt; tot += on[k]; } }
+  else if(S.phase==='bet'){ (MK.mine || S.mine || []).forEach(function(x){ var q = x.g+':'+x.pick; on[q] = (on[q]||0) + x.amt; }); SP3.q.forEach(function(x){ if(x.id===S.id) on[x.key] = (on[x.key]||0) + x.amt; }); }
+  C.chips.bets(on); C.chips.stacks(ngBank() - tot); if(C.chips.acts) C.chips.acts(tot && !SP3.sending ? [{key:'sp:place', label:'PLACE BET', sub:fmt(tot), gold:true}] : []);
+  if(S.phase==='bet' && SP3.won){ var w = SP3.won; SP3.won = 0; C.chips.pay(w); }   // last round's winnings, poured out on the counter
+}
+
 /* ---------------- Sportsbook: real games ---------------- */
 var MKR_PICK = { home: 1, away: 1, draw: 1, sh: 1, sa: 1, over: 1, under: 1 };
 function mkSbHTML(){
   if(window.FELT_DEMO) MK.sbt = 'quick';   // the demo has no live scores to show
   var R = MK.sbr, real = MK.sbt !== 'quick';
   var h = '<div class="mksbt">'+(window.FELT_DEMO ? '' : '<button class="'+(real?'on':'')+'" data-mk="sbt" data-v="real">🏟️ Real games</button>')+'<button class="'+(!real?'on':'')+'" data-mk="sbt" data-v="quick">⚡ FELT League · every 3 min</button>'+(NG_NAMES.race?'<button data-mk="sbt" data-v="race">🏇 Horse races</button>':'')+'</div>';
+  if(real && NG3.d3==='sports') return '<div id="mkSb" class="d3">'+h+'<p class="fine" style="text-align:center;color:#e9bd55">Tap a game’s odds to put that game on the counter, then drop your chips.</p>'+mkRealHTML()+'</div>';
   return h + (real ? mkRealHTML() : mkSbQuickHTML());
 }
 function mkTime(t){ var d = new Date(t), now = new Date(), tm = d.toLocaleTimeString([], {hour:'numeric', minute:'2-digit'}); if(d.toDateString()===now.toDateString()) return 'Today '+tm; var tmr = new Date(now.getTime()+864e5); if(d.toDateString()===tmr.toDateString()) return 'Tomorrow '+tm; return d.toLocaleDateString([], {weekday:'short', month:'short', day:'numeric'})+' '+tm; }
@@ -12851,7 +12890,7 @@ function mkRealHTML(){
       (o.total!=null?'<div><small>TOTAL</small>'+btn('over','O '+o.total)+btn('under','U '+o.total)+'</div>':'')+'</div>';
     else h += '<div class="mkrodds mknol">Odds not posted yet</div>';
     h += '</div>';
-    if(MK.rp && MK.rp.ev===e.id && e.open){ var od = o[MK.rp.p], a = mkAmt(MK.stake);
+    if(MK.rp && MK.rp.ev===e.id && e.open && !(NG3.d3==='sports' && cpSlim())){ var od = o[MK.rp.p], a = mkAmt(MK.stake);
       h += '<div class="mkslip"><div><small>YOUR PICK</small><b>'+esc(mkRealPickName(e, MK.rp.p))+'</b> <em>@ '+od.toFixed(2)+'</em></div><div class="ngstake"><label>Bet</label><input id="mkStake" inputmode="numeric" value="'+esc(MK.stake)+'"><button data-mk="sq" data-v="100">100</button><button data-mk="sq" data-v="1000">1K</button><button data-mk="sq" data-v="10000">10K</button></div>'+
         '<div class="cbtns"><button class="btn gold" data-mk="rbet" id="mkBetBtn"'+(NG.busy||a<10||a>ngBank()?' disabled':'')+'>Bet '+fmt(a)+' · pays '+fmt(Math.floor(a*od))+'</button></div></div>'; }
     h += '</div>'; });
@@ -12895,7 +12934,7 @@ document.addEventListener('click', function(e){
   else if(k==='bet') mkSbBet();
   else if(k==='sbt'){ if(v==='race'){ CP.modal = null; __felt.pick({ kind: 'ng', game: 'race' }); return; } MK.sbt = v; ngR(); }
   else if(k==='lg'){ MK.lg = v; ngR(); }
-  else if(k==='rpick'){ MK.rp = { ev: t.getAttribute('data-g'), p: v }; sound('chip'); ngR(); }
+  else if(k==='rpick'){ MK.rp = { ev: t.getAttribute('data-g'), p: v }; MK.rev = MK.rp.ev; sound('chip'); ngR(); }
   else if(k==='rbet') mkRealBet();
 });
 document.addEventListener('input', function(e){
@@ -12916,7 +12955,7 @@ document.addEventListener('input', function(e){
   N.on('sbr.paid', function(r){ if(r.bank != null) ngSetBank(r.bank); var net = r.back - r.stake; if(MK.sbr){ var ids = {}; r.list.forEach(function(x){ ids[x.id] = 1; }); MK.sbr.mine = (MK.sbr.mine||[]).filter(function(x){ return !ids[x.id]; }); MK.sbr.done = r.list.concat(MK.sbr.done||[]).slice(0, 10); }
     if(net > 0) ngCelebrate(net, 'Sportsbook', '+'+fmt(net)); if(typeof toast==='function') r.list.forEach(function(x){ toast('Sportsbook: '+x.title+' '+(x.res==='win'?'won '+fmt(x.pay)+'!':x.res==='push'?'push, chips back':'lost')+' ('+x.score+')'); });
     if(CP.modal==='ng' && NG.game==='sports') ngR(); ngRefresh(); });
-  N.on('sb.paid', function(r){ MK.paid = r; MK.mine = r.list; if(r.bank != null) ngSetBank(r.bank); var net = r.back - r.stake;
+  N.on('sb.paid', function(r){ MK.paid = r; MK.mine = r.list; if(r.back) SP3.won = r.back; if(r.bank != null) ngSetBank(r.bank); var net = r.back - r.stake;
     if(r.back) ngCelebrate(net, 'Sportsbook', (net>=0?'+':'')+fmt(net)); else sound('lose');
     if(CP.modal==='ng' && NG.game==='sports') ngR(); else if(typeof toast==='function') toast(r.back ? 'Sportsbook: you won '+fmt(r.back)+'!' : 'Sportsbook: no luck this round'); ngRefresh(); });
   N.on('bank.paid', function(r){ mkPaidToast(r.paid, r.days); });
