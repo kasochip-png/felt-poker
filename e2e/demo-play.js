@@ -21,7 +21,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + 
     async table(g) {
       await open('table', g); ok(await word('play now'), g + ': Play now'); if (!await until(() => __felt.L.room && __felt.L.room.seats, 15000)) return ok(false, g + ': sat down');
       const t = Date.now(), seen = {}; let done = 0, last = null, moves = [];
-      while (Date.now() - t < 75000 && done < 2) {
+      while (Date.now() - t < 110000 && (done < 2 || !moves.length || (g === 'blackjack' && !moves.includes('stand')))) {
         const r = await room(); if (!r) break; seen[r.phase] = 1; if (r.hand !== last) { if (last !== null) done++; last = r.hand; }
         let a = null;
         if (g === 'poker') a = await word('^(check|call)');
@@ -30,7 +30,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + 
         if (a) { moves.push(a); await sleep(400); }
         await sleep(250);
       }
-      await shot(g); console.log('    phases ' + Object.keys(seen).join(' ') + ' | moves ' + moves.slice(0, 8).join(', ') + ' | last ' + last); ok(done >= 1 && moves.length > 0, g + ': played ' + done + ' full hands with ' + moves.length + ' moves of mine'); if (!done) console.log((await room() || {}).keys);
+      await shot(g); console.log('    phases ' + Object.keys(seen).join(' ') + ' | moves ' + moves.slice(0, 8).join(', ') + ' | last ' + last); ok(done >= 1 && moves.length > 0 && (g !== 'blackjack' || moves.includes('stand')), g + ': played ' + done + ' full hands with ' + moves.length + ' moves of mine'); if (!done) console.log((await room() || {}).keys);
       await hit('[data-a="leave"]') || await word('^leave'); await sleep(1500); await hit("[data-a=leavefree]"); await sleep(1500);
     },
     poker() { return this.table('poker'); }, blackjack() { return this.table('blackjack'); }, inbetween() { return this.table('inbetween'); },
