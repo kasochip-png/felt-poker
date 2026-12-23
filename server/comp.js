@@ -886,8 +886,8 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   const lobbyList = (t, full) => {
     const list = [];
     for (const [pid, e] of LOBBY) {
-      if (t - e.t > 15000) { LOBBY.delete(pid); continue; }
-      const look = looks.get(pid) || e.look, lk = JSON.stringify(look || null), rk = RANK.get(pid) || 0, o = { id: e.id, name: e.name, title: e.title || null, card: e.card || undefined, tro: e.tro || undefined, car: (e.test && e.test.end > t ? e.test.car : e.car) || undefined, pet: e.pet || undefined, rk: rk <= 10 ? rk : 0, mod: modPids.has(pid) || undefined, x: e.x, y: e.y, z: e.z, yaw: e.yaw, sit: e.sit, t: e.t, n: t };
+      if (t - e.t > 15000) { LOBBY.delete(pid); PENT.gone(pid); continue; }
+      const look = looks.get(pid) || e.look, lk = JSON.stringify(look || null), rk = RANK.get(pid) || 0, o = { id: e.id, name: e.name, title: e.title || null, card: e.card || undefined, tro: e.tro || undefined, car: (e.test && e.test.end > t ? e.test.car : e.car) || undefined, pet: e.pet || undefined, rk: rk <= 10 ? rk : 0, mod: modPids.has(pid) || undefined, x: e.x, y: e.y, z: e.z, yaw: e.yaw, sit: e.sit, room: e.room || undefined, t: e.t, n: t };
       if (full || e.lk !== lk) { o.look = look; if (!full) e.lk = lk; }
       list.push(o);
     }
@@ -958,6 +958,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   const bugBusy = new Map();
   const MAIL = require('./mail.js')({ store, isAdmin, ready, withP, io });
   const XMAS = require('./xmas.js')({ io, store, isAdmin, ready });
+  const PENT = require('./penthouse.js')({ io, store, lookOf: (pid, p) => looks.get(pid) || SHOP.cleanLook((p.stats || {}).look, (p.stats || {}).owned, pid) });
   const SIGNS = require('./tablenames.js')({ io, store });
   const HALL = require('./statues.js')({ io, store, lookOf: (pid, p) => looks.get(pid) || SHOP.cleanLook((p.stats || {}).look, (p.stats || {}).owned, pid) });
   const AUC = require('./auction.js')({ io, store, onWin: (pid, id) => { const e = LOBBY.get(pid); if (e) e.tro = id; } });
@@ -1121,6 +1122,12 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     socket.on('comp.statue', wrapP(async (m, cb) => {
       if (m.i == null) return cb && cb({ spots: await HALL.state(socket.pid) });
       const r = await HALL.raise(socket.pid, Math.floor(+m.i), +m.most || 0); if (typeof r === 'string') return fail(cb, r); cb && cb(r);
+    }));
+    // The Penthouse (server/penthouse.js, src/pent6.js)
+    socket.on('comp.pent', wrapP(async (m, cb) => {
+      const pid = socket.pid; if (m.leave) { PENT.gone(pid); return cb && cb({ ok: true }); }
+      const r = m.buy ? await PENT.buy(pid, null) : m.item != null ? await PENT.buy(pid, +m.item) : m.go ? await PENT.go(pid, m.go) : m.invite ? await PENT.invite(pid) : m.party ? await PENT.party(pid) : await PENT.state(pid);
+      if (typeof r === 'string') return fail(cb, r); cb && cb(r);
     }));
     // Name a Table (server/tablenames.js, src/sign6.js)
     socket.on('comp.sign', wrapP(async (m, cb) => {
@@ -1456,7 +1463,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
         e = { id: p.id, name: p.name, look: looks.get(p.id) || SHOP.cleanLook((p.stats || {}).look, (p.stats || {}).owned, p.id), noPranks: !!(p.stats || {}).noPranks, card: (p.stats || {}).card || 0, tro: (p.stats || {}).troOn || null, car: (p.stats || {}).carOn || 0, pet: (p.stats || {}).petOn || 0, title: ((SHOP.TITLES.find(x => x.id === (p.stats || {}).title && SHOP.titlesOf(p.stats).indexOf(x.id) >= 0)) || {}).name || null };
         socket.join('lobby'); if (e.card === 3 && t - (cardSeen.get(p.id) || 0) > 30 * 60e3) { cardSeen.set(p.id, t); io.emit('felt.card', { name: p.name, card: 3, arrive: true }); }
       }
-      Object.assign(e, { x: +num(m.x, -90, 90).toFixed(2), y: +num(m.y, 0, 40).toFixed(2), z: +num(m.z, -90, 170).toFixed(2), yaw: +num(m.yaw, -1e3, 1e3).toFixed(3), sit: m.sit ? String(m.sit).slice(0, 20) : null, t, sid: socket.id });
+      Object.assign(e, { x: +num(m.x, -90, 90).toFixed(2), y: +num(m.y, 0, 40).toFixed(2), z: +num(m.z, -90, 170).toFixed(2), yaw: +num(m.yaw, -1e3, 1e3).toFixed(3), sit: m.sit ? String(m.sit).slice(0, 20) : null, room: PENT.in(socket.pid, m.room), t, sid: socket.id });
       LOBBY.set(socket.pid, e);
     }));
     // meeting people on the floor: wave, say something friendly, or hand over some chips
@@ -1555,9 +1562,9 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       }
       fail(cb, 'Unknown action.');
     }));
-    socket.on('lobby.leave', () => { if (socket.pid) { const e = LOBBY.get(socket.pid); if (e && e.sid === socket.id) LOBBY.delete(socket.pid); } });
+    socket.on('lobby.leave', () => { if (socket.pid) { const e = LOBBY.get(socket.pid); if (e && e.sid === socket.id) { LOBBY.delete(socket.pid); PENT.gone(socket.pid); } } });
     socket.on('lobby.watch', () => { socket.join('lobby'); const list = lobbyList(Date.now(), true); if (list.length) socket.emit('lobby.peers', list); });
-    socket.on('disconnect', () => { if (socket.pid) { const e = LOBBY.get(socket.pid); if (e && e.sid === socket.id) LOBBY.delete(socket.pid); } });
+    socket.on('disconnect', () => { if (socket.pid) { const e = LOBBY.get(socket.pid); if (e && e.sid === socket.id) { LOBBY.delete(socket.pid); PENT.gone(socket.pid); } } });
     socket.on('disconnect', () => { if (socket.pid) { const n = (onlineP.get(socket.pid) || 1) - 1; if (n > 0) onlineP.set(socket.pid, n); else onlineP.delete(socket.pid); } });
     socket.on('comp.auth', wrap(async (m, cb) => {
       let p = await auth(m.token, m);

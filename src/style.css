@@ -1011,6 +1011,8 @@ button.crx:active:not(:disabled){transform:scale(.97)}
 /* friend sat down */
 .czfn{position:fixed;left:50%;top:70px;z-index:40;display:flex;align-items:center;gap:12px;padding:10px 10px 10px 12px;border-radius:16px;background:#0e131bf2;border:1px solid #3ddc8455;box-shadow:0 14px 40px #000b;transform:translate(-50%,-14px);opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;backdrop-filter:blur(8px)}
 .czfn.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.phveil{position:fixed;inset:0;z-index:35;background:#050308;opacity:0;pointer-events:none;transition:opacity .4s}
+.phveil.on{opacity:1}
 .czfn-av{width:36px;height:36px;border-radius:50%;display:flex;align-items:center;justify-content:center;font:900 16px Inter,sans-serif;background:#3ddc84;color:#08130d;flex:none}
 .czfn-t{display:flex;flex-direction:column;line-height:1.25;font-size:14px;min-width:0}
 .czfn-t small{color:var(--dim);font-size:12px}
