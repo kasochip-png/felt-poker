@@ -21,8 +21,8 @@ function ktGeo() {
   KT_GEO.fairing = new RoundedBoxGeometry(0.62, 0.3, 0.5, 3, 0.12);
   KT_GEO.bumper = new THREE.CylinderGeometry(0.035, 0.035, 1.25, 8);
   KT_GEO.seat = new RoundedBoxGeometry(0.5, 0.48, 0.5, 3, 0.12);
-  KT_GEO.tyreF = new THREE.CylinderGeometry(0.21, 0.21, 0.2, 20); KT_GEO.tyreF.rotateZ(Math.PI / 2);
-  KT_GEO.tyreR = new THREE.CylinderGeometry(0.25, 0.25, 0.3, 20); KT_GEO.tyreR.rotateZ(Math.PI / 2);
+  if (lite) { KT_GEO.tyreF = new THREE.CylinderGeometry(0.21, 0.21, 0.2, 20); KT_GEO.tyreF.rotateZ(Math.PI / 2); } else { KT_GEO.tyreF = ktTyreGeo(0.21, 0.2); KT_GEO.rimF = ktRimGeo(0.13, 0.2); }
+  if (lite) { KT_GEO.tyreR = new THREE.CylinderGeometry(0.25, 0.25, 0.3, 20); KT_GEO.tyreR.rotateZ(Math.PI / 2); } else { KT_GEO.tyreR = ktTyreGeo(0.25, 0.3); KT_GEO.rimR = ktRimGeo(0.155, 0.3); }
   KT_GEO.rim = new THREE.CylinderGeometry(0.13, 0.13, 0.205, 12); KT_GEO.rim.rotateZ(Math.PI / 2);
   KT_GEO.wheel = new THREE.TorusGeometry(0.15, 0.025, 8, 20);
   KT_GEO.col = new THREE.CylinderGeometry(0.02, 0.02, 0.5, 6);
@@ -64,7 +64,7 @@ function ktKart(col, look, num, seed) {
   for (const [x, z, front] of [[-0.66, 0.78, 1], [0.66, 0.78, 1], [-0.7, -0.72, 0], [0.7, -0.72, 0]]) {
     const hub = new THREE.Group(); hub.position.set(x, front ? 0.21 : 0.25, z); root.add(hub);
     const spin = new THREE.Group(); hub.add(spin);
-    spin.add(new THREE.Mesh(front ? G.tyreF : G.tyreR, rubber)); const rim = new THREE.Mesh(G.rim, rimM); spin.add(rim);
+    spin.add(new THREE.Mesh(front ? G.tyreF : G.tyreR, rubber)); const rim = new THREE.Mesh((front ? G.rimF : G.rimR) || G.rim, rimM); spin.add(rim);
     wheels.push({ hub, spin, front, r: front ? 0.21 : 0.25 });
   }
   // a soft contact shadow (cheap; real shadows come from the sun on good machines)
@@ -99,11 +99,12 @@ function ktBuild() {
   S.background = new THREE.Color(0x9fc6ea); S.fog = new THREE.Fog(0xc8dcef, 180, 520);
   const K = { scene: S, on: false, karts: new Map(), bots: [], dyn: [], lights: null };
   // light: warm low sun + sky fill
-  const hemi = new THREE.HemisphereLight(0xdcecff, 0x5b6b3a, 1.15); S.add(hemi);
-  const sun = new THREE.DirectionalLight(0xfff1d6, 2.6); sun.position.set(-80, 120, 60); S.add(sun, sun.target);
+  const hemi = lite ? new THREE.HemisphereLight(0xdcecff, 0x5b6b3a, 1.15) : new THREE.HemisphereLight(0xcfe0ff, 0x8a7a4a, 0.35); S.add(hemi);
+  const sun = new THREE.DirectionalLight(0xfff1d6, 2.6); sun.position.set(-80, 120, 60); if (!lite) { sun.color.set(0xffd9a3); sun.intensity = 4.2; K.sunDisk = ktSky6(S); } S.add(sun, sun.target);
   if (!lite) { sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); const c = sun.shadow.camera; c.left = c.bottom = -45; c.right = c.top = 45; c.near = 20; c.far = 320; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; }
   K.sun = sun;
   // sky dome with a soft gradient and a sun glow
+  if (lite) {
   const sky = new THREE.Mesh(new THREE.SphereGeometry(600, 32, 16), new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false, depthWrite: false, map: canvasTex(64, 512, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#2f6fbf'); gr.addColorStop(0.35, '#6aa6e0'); gr.addColorStop(0.5, '#cfe2f2'); gr.addColorStop(0.52, '#e9e1cf'); gr.addColorStop(1, '#a9b48a'); g.fillStyle = gr; g.fillRect(0, 0, w, h); }) }));
   S.add(sky);
@@ -118,9 +119,10 @@ function ktBuild() {
     g.fillStyle = '#6f7a4d'; g.fillRect(0, 214, w, h - 214);
   }) }));
   ring.position.y = 40; S.add(ring);
+  }
   // ground: mown grass stripes
-  const grassT = canvasTex(512, 512, (g, w, h) => { for (let y = 0; y < h; y += 64) { g.fillStyle = (y / 64) % 2 ? '#5c8c39' : '#67983f'; g.fillRect(0, y, w, 64); } for (let i = 0; i < 6000; i++) { g.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '30,50,10' : '170,200,110') + ',' + Math.random() * 0.18 + ')'; g.fillRect(Math.random() * w, Math.random() * h, 2, 3); } }, [60, 60]);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), new THREE.MeshStandardMaterial({ map: grassT, roughness: 0.95 })); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = !lite; S.add(ground);
+  const grassT = lite && canvasTex(512, 512, (g, w, h) => { for (let y = 0; y < h; y += 64) { g.fillStyle = (y / 64) % 2 ? '#5c8c39' : '#67983f'; g.fillRect(0, y, w, 64); } for (let i = 0; i < 6000; i++) { g.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '30,50,10' : '170,200,110') + ',' + Math.random() * 0.18 + ')'; g.fillRect(Math.random() * w, Math.random() * h, 2, 3); } }, [60, 60]);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), lite ? new THREE.MeshStandardMaterial({ map: grassT, roughness: 0.95 }) : ktGrass6()); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = !lite; S.add(ground);
   // the tarmac: a ribbon with the length along v
   const asphaltT = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#3b3e44'; g.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { const c = Math.random() < 0.5 ? 20 : 120; g.fillStyle = 'rgba(' + c + ',' + c + ',' + c + ',' + Math.random() * 0.25 + ')'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
     g.fillStyle = 'rgba(255,255,255,.92)'; g.fillRect(6, 0, 7, h); g.fillRect(w - 13, 0, 7, h);   // white edge lines
@@ -133,7 +135,7 @@ function ktBuild() {
     mat.side = THREE.DoubleSide; const o = new THREE.Mesh(geo, mat); o.receiveShadow = !lite; S.add(o); return o;
   };
   // (the left edge is +offset: ribbons run from left (+) to right (-) so their faces point up)
-  strip(W / 2, -W / 2, 0.02, new THREE.MeshStandardMaterial({ map: asphaltT, roughness: 0.88 }), 1 / 14);
+  strip(W / 2, -W / 2, 0.02, lite ? new THREE.MeshStandardMaterial({ map: asphaltT, roughness: 0.88 }) : ktTarmac6(), lite ? 1 / 14 : 1 / 22);
   // kerbs: red / white on both edges
   const kerbT = canvasTex(32, 128, (g, w, h) => { g.fillStyle = '#d6262b'; g.fillRect(0, 0, w, h / 2); g.fillStyle = '#f5f5f5'; g.fillRect(0, h / 2, w, h / 2); }); kerbT.wrapS = kerbT.wrapT = THREE.RepeatWrapping;
   const kerbM = new THREE.MeshStandardMaterial({ map: kerbT, roughness: 0.6 });
@@ -148,7 +150,7 @@ function ktBuild() {
   wallT.wrapS = THREE.RepeatWrapping;
   const wall = (side) => {
     const pos = [], uv = [], idx = [], o = side * WB, H = 0.95;
-    for (let i = 0; i <= N; i++) { const k = i % N, lx = TR.TZ[k], lz = -TR.TX[k], x = TR.X[k] + lx * o, z = TR.Z[k] + lz * o; pos.push(x, 0, z, x, H, z); uv.push(i * TR.ds / 60, 0, i * TR.ds / 60, 1); if (i < N) { const a = i * 2; if (side > 0) idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); else idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } }
+    for (let i = 0; i <= N; i++) { const k = i % N, lx = TR.TZ[k], lz = -TR.TX[k], x = TR.X[k] + lx * o, z = TR.Z[k] + lz * o; pos.push(x, 0, z, x, H, z); const wu = side * i * TR.ds / 60; uv.push(wu, 0, wu, 1); if (i < N) { const a = i * 2; if (side > 0) idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); else idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
     const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: wallT, roughness: 0.55, side: THREE.DoubleSide })); mesh.castShadow = !lite; mesh.receiveShadow = !lite; S.add(mesh);
     // a white cap on top
@@ -159,11 +161,11 @@ function ktBuild() {
   };
   wall(1); wall(-1);
   // tyre stacks and gravel traps on the outside of the tight corners
-  const tyreG = new THREE.TorusGeometry(0.36, 0.17, 8, 14); tyreG.rotateX(Math.PI / 2);
+  const tyreG = new THREE.TorusGeometry(0.36, 0.17, lite ? 8 : 12, lite ? 14 : 24); tyreG.rotateX(Math.PI / 2);
   const tyrePts = [];
   for (let i = 0; i < N; i += 2) { const k = TR.K[i]; if (Math.abs(k) < 0.03) continue; const side = k > 0 ? -1 : 1, lx = TR.TZ[i], lz = -TR.TX[i], o = side * (WB - 0.6); tyrePts.push([TR.X[i] + lx * o, TR.Z[i] + lz * o]); }
-  const tyres = new THREE.InstancedMesh(tyreG, new THREE.MeshStandardMaterial({ color: 0x18191c, roughness: 0.9 }), tyrePts.length * 3);
-  const mt = new THREE.Matrix4(); let ti = 0; for (const [x, z] of tyrePts) for (let h = 0; h < 3; h++) { mt.makeTranslation(x, 0.17 + h * 0.32, z); tyres.setMatrixAt(ti++, mt); }
+  const tyres = new THREE.InstancedMesh(tyreG, new THREE.MeshStandardMaterial({ color: lite ? 0x18191c : 0xffffff, roughness: lite ? 0.9 : 0.6 }), tyrePts.length * 3);
+  const mt = new THREE.Matrix4(); let ti = 0; for (const [x, z] of tyrePts) for (let h = 0; h < 3; h++) { mt.makeTranslation(x, 0.17 + h * 0.32, z); if (!lite) tyres.setColorAt(ti, new THREE.Color(h === 1 ? 0xe9e6de : (ti / 3 | 0) % 6 < 3 ? 0xb3161c : 0x1c1d20)); tyres.setMatrixAt(ti++, mt); }
   tyres.castShadow = !lite; S.add(tyres);
   // gravel traps: the outside of every tight corner
   for (const side of [1, -1]) {
@@ -183,8 +185,10 @@ function ktBuild() {
     for (const sx of [-1, 1]) { const s2 = new THREE.Mesh(new THREE.PlaneGeometry(0.14, 1.0), boxM); const q = KTR.at(g.s + 0.9, g.off + sx); s2.rotation.set(-Math.PI / 2, 0, p.h); s2.position.set(q.x, 0.04, q.z); S.add(s2); } }
   const gantry = new THREE.Group(); gantry.position.set(at0.x, 0, at0.z); gantry.rotation.y = h0; S.add(gantry);
   const steel = new THREE.MeshStandardMaterial({ color: 0x2a2f38, roughness: 0.4, metalness: 0.7 });
-  for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.5, 6.4, 0.5), steel); p.position.set(sx * (W / 2 + 1.6), 3.2, 0); gantry.add(p); }
-  const beam = new THREE.Mesh(new THREE.BoxGeometry(W + 3.7, 1.2, 0.6), steel); beam.position.y = 6.2; gantry.add(beam);
+  if (lite) { for (const sx of [-1, 1]) { const p = new THREE.Mesh(new THREE.BoxGeometry(0.5, 6.4, 0.5), steel); p.position.set(sx * (W / 2 + 1.6), 3.2, 0); gantry.add(p); } }
+  else { const al = ktMat('truss', () => new THREE.MeshStandardMaterial({ color: 0xd5d9de, roughness: 0.32, metalness: 1 })), pg = ktTruss(6.9, 0.6, 9), foot = new RoundedBoxGeometry(1.1, 0.5, 1.1, 2, 0.08), conc6 = new THREE.MeshStandardMaterial({ color: 0xb9b4aa, roughness: 0.85 }), bg = ktTruss(W + 3.8, 0.6, 18); bg.rotateZ(Math.PI / 2); bg.translate((W + 3.8) / 2, 6.6, 0.12);
+    for (const sx of [-1, 1]) { const p = new THREE.Mesh(pg, al), f = new THREE.Mesh(foot, conc6); p.position.set(sx * (W / 2 + 1.6), 0, 0.12); f.position.set(sx * (W / 2 + 1.6), 0.25, 0.12); p.castShadow = f.castShadow = f.receiveShadow = true; gantry.add(p, f); } const q = new THREE.Mesh(bg, al); q.castShadow = true; gantry.add(q); }
+  const beam = new THREE.Mesh(lite ? new THREE.BoxGeometry(W + 3.7, 1.2, 0.6) : new RoundedBoxGeometry(W + 3.7, 1.2, 0.3, 2, 0.06), steel); beam.position.set(0, 6.2, lite ? 0 : -0.15); gantry.add(beam);
   const banner = new THREE.Mesh(new THREE.PlaneGeometry(W + 3.5, 1.0), new THREE.MeshBasicMaterial({ map: canvasTex(1024, 72, (g, w, h) => { g.fillStyle = '#0d1320'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffd24a'; g.font = '900 46px Inter, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('FELT SPEEDWAY  ·  START / FINISH', w / 2, h / 2 + 2); }) }));
   banner.position.set(0, 6.2, -0.31); banner.rotation.y = Math.PI; gantry.add(banner);
   // five pairs of start lights facing the grid
@@ -197,15 +201,24 @@ function ktBuild() {
   const standAt = KTR.at(20, -(WB + 2)), sh = standAt.h; gs.position.set(standAt.x, 0, standAt.z); gs.rotation.y = sh - Math.PI / 2;   // local +z points away from the track
   const conc = new THREE.MeshStandardMaterial({ color: 0xbfc3c9, roughness: 0.8 }), seatCols = [0xb3121a, 0x0c2340, 0xe9bd55];
   for (let r = 0; r < 9; r++) { const st = new THREE.Mesh(new THREE.BoxGeometry(70, 0.6, 1.3), conc); st.position.set(0, 0.3 + r * 0.6, 1.2 + r * 1.3); st.receiveShadow = !lite; st.castShadow = !lite; gs.add(st); }
+  if (!lite) {   // a moulded seat at every place, in blocks of colour
+    const sg = ktMerge([(() => { const q = new RoundedBoxGeometry(0.46, 0.07, 0.42, 2, 0.03); q.translate(0, 0.32, 0); return q; })(), (() => { const q = new RoundedBoxGeometry(0.46, 0.42, 0.06, 2, 0.03); q.rotateX(0.18); q.translate(0, 0.55, 0.24); return q; })()]), per = 112, seats = new THREE.InstancedMesh(sg, new THREE.MeshStandardMaterial({ roughness: 0.42 }), 9 * per), m = new THREE.Matrix4(), c = new THREE.Color(); let n = 0;
+    for (let r = 0; r < 9; r++) for (let i = 0; i < per; i++) { const x = -34 + i * (68 / (per - 1)); if (Math.abs(((x + 34) % 17) - 0.3) < 0.75) continue; m.makeTranslation(x, 0.6 + r * 0.6, 1.25 + r * 1.3); seats.setMatrixAt(n, m); seats.setColorAt(n++, c.set(seatCols[(Math.floor((x + 34) / 17) + (r > 4 ? 1 : 0)) % 3])); } seats.count = n; seats.receiveShadow = true; gs.add(seats);
+    const rail = new THREE.Mesh(ktMerge([0.55, 1.0].map(y => { const q = new THREE.CylinderGeometry(0.03, 0.03, 70, 8); q.rotateZ(Math.PI / 2); q.translate(0, y, 0.45); return q; }).concat([...Array(29)].map((_, i) => { const q = new THREE.CylinderGeometry(0.03, 0.03, 1, 8); q.translate(-35 + i * 2.5, 0.5, 0.45); return q; }))), ktMat('truss', () => new THREE.MeshStandardMaterial({ color: 0xd5d9de, roughness: 0.32, metalness: 1 }))); rail.castShadow = true; gs.add(rail);
+  }
   const back = new THREE.Mesh(new THREE.BoxGeometry(70, 7, 0.4), conc); back.position.set(0, 3.5, 13.4); gs.add(back);
   const roof = new THREE.Mesh(new THREE.BoxGeometry(72, 0.3, 14), new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.4, metalness: 0.2 })); roof.position.set(0, 9.2, 7.2); roof.rotation.x = -0.06; roof.castShadow = !lite; gs.add(roof);
-  for (let i = -3; i <= 3; i++) { const c = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 9.2, 8), steel); c.position.set(i * 11, 4.6, 13.2); gs.add(c); }
+  for (let i = -3; i <= 3; i++) { const c = new THREE.Mesh(lite ? new THREE.CylinderGeometry(0.18, 0.18, 9.2, 8) : new THREE.CylinderGeometry(0.16, 0.2, 9.2, 20), steel); c.position.set(i * 11, 4.6, 13.2); gs.add(c); if (!lite) { const b = new THREE.Mesh(ktTruss(12.6, 0.42, 9), steel); b.position.set(i * 11, 8.95, 13.4); b.rotation.x = -Math.PI / 2 - 0.06; b.castShadow = true; gs.add(b); } }
   const fascia = new THREE.Mesh(new THREE.PlaneGeometry(72, 1.2), new THREE.MeshBasicMaterial({ map: canvasTex(2048, 36, (g, w, h) => { g.fillStyle = '#0c2340'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffd24a'; g.font = '800 26px Inter, Arial'; g.textBaseline = 'middle'; for (let x = 10; x < w; x += 340) g.fillText('FELT SPEEDWAY  ★', x, h / 2 + 1); }) }));
   fascia.position.set(0, 9.0, 0.2); fascia.rotation.y = Math.PI; gs.add(fascia);
   // the crowd: little instanced fans in the stands who bob about
   const fanG = new THREE.CapsuleGeometry(0.22, 0.35, 3, 8), fanN = lite ? 260 : 520;
   const fans = new THREE.InstancedMesh(fanG, new THREE.MeshStandardMaterial({ roughness: 0.7 }), fanN); const fc = new THREE.Color(); const fanBase = [];
   for (let i = 0; i < fanN; i++) { const r = i % 9, x = -33 + Math.random() * 66; fanBase.push([x, 0.9 + r * 0.6 + 0.35, 1.2 + r * 1.3, Math.random() * 6]); fc.setHSL(Math.random(), 0.6, 0.35 + Math.random() * 0.3); fans.setColorAt(i, fc); }
+  if (!lite) {   // people, not pills: shoulders, a head and hair
+    fans.geometry = ktMerge([(() => { const q = new THREE.CapsuleGeometry(0.17, 0.26, 5, 12); q.scale(1.18, 1, 0.8); return ktTint(q, 0xffffff); })(), ...[-1, 1].map(s => { const q = new THREE.CapsuleGeometry(0.055, 0.3, 4, 8); q.rotateZ(s * 0.35); q.translate(s * 0.25, 0, -0.06); return ktTint(q, 0xffffff); })]); fans.material.vertexColors = true;
+    const hg = ktMerge([(() => { const q = new THREE.SphereGeometry(0.125, 16, 12); q.scale(0.92, 1.08, 1); q.translate(0, 0.45, 0); return ktTint(q, 0xffffff); })(), (() => { const q = new THREE.SphereGeometry(0.135, 16, 8, 0, Math.PI * 2, 0, 1.7); q.rotateX(0.5); q.translate(0, 0.47, 0.012); return ktTint(q, 0x3a2a20); })()]), heads = new THREE.InstancedMesh(hg, new THREE.MeshStandardMaterial({ roughness: 0.6, vertexColors: true }), fanN), sk = [0xf0c8a4, 0xd9a273, 0xa86e45, 0x74482c, 0xf6d7bd]; for (let i = 0; i < fanN; i++) heads.setColorAt(i, fc.set(sk[(i * 7) % 5])); heads.instanceMatrix = fans.instanceMatrix; gs.add(heads);
+  }
   gs.add(fans); K.fans = { m: fans, base: fanBase, mt: new THREE.Matrix4() };
   // the pit building on the inside of the straight, with garages and the timing tower
   const pitAt = KTR.at(-28, WB + 10), pb = new THREE.Group(); pb.position.set(pitAt.x, 0, pitAt.z); pb.rotation.y = pitAt.h + Math.PI / 2; S.add(pb);
@@ -230,9 +243,10 @@ function ktBuild() {
   const trees = []; for (let i = 0; i < 260; i++) { const a = Math.random() * Math.PI * 2, r = 60 + Math.random() * 190, x = Math.cos(a) * r, z = Math.sin(a) * r; const n = KTR.nearest(x, z); if (n.d < WB + 8) continue; if (Math.abs(x - pitAt.x) < 32 && Math.abs(z - pitAt.z) < 22) continue; trees.push([x, z, 0.7 + Math.random() * 0.8]); }
   // a few inside the infield too
   for (const [x, z] of [[-40, 5], [-55, -5], [20, 10], [35, 15], [60, 20], [70, 0], [-75, 0], [-30, -10], [5, -40], [20, -50]]) { if (KTR.nearest(x, z).d > WB + 4) trees.push([x, z, 0.9]); }
+  if (!lite) ktTrees6(S, trees); else {
   const trunks = new THREE.InstancedMesh(trunkG, new THREE.MeshStandardMaterial({ color: 0x5a3d22, roughness: 0.9 }), trees.length), crowns = new THREE.InstancedMesh(crownG, new THREE.MeshStandardMaterial({ color: 0x2f5a2a, roughness: 0.85 }), trees.length);
   trees.forEach(([x, z, s], i) => { mt.compose(new THREE.Vector3(x, 1.2 * s, z), new THREE.Quaternion(), new THREE.Vector3(s, s, s)); trunks.setMatrixAt(i, mt); mt.compose(new THREE.Vector3(x, 5 * s, z), new THREE.Quaternion(), new THREE.Vector3(s, s, s)); crowns.setMatrixAt(i, mt); fc.setHSL(0.27 + Math.random() * 0.08, 0.45, 0.22 + Math.random() * 0.1); crowns.setColorAt(i, fc); });
-  crowns.castShadow = !lite; S.add(trunks, crowns);
+  S.add(trunks, crowns); }
   // the doors back to the casino: a glass pavilion behind the garages
   const back2 = KTR.at(-28, WB + 26); K.exitAt = back2;
   // corner name boards
@@ -581,7 +595,7 @@ function ktFrame(t) {
     // timing tower: order by distance (bots and players)
     if (t - ktTowerT > 500) { ktTowerT = t; KT3.order = ktOrder(); ktPaintTower(KT3.order); }
   } else {
-    if (KT3.watch) { if (!KT3.freeze) ktWatchCam(dt); if (t - ktTowerT > 500) { ktTowerT = t; KT3.order = ktOrder(); ktPaintTower(KT3.order); } ktSound(0, 0, 0); ktPuffStep(dt); if (KT3.sun) { KT3.sun.position.set(cam.position.x - 80, 120, cam.position.z + 60); KT3.sun.target.position.set(cam.position.x, 0, cam.position.z); KT3.sun.target.updateMatrixWorld(); } return; }
+    if (KT3.watch) { if (!KT3.freeze) ktWatchCam(dt); if (t - ktTowerT > 500) { ktTowerT = t; KT3.order = ktOrder(); ktPaintTower(KT3.order); } ktSound(0, 0, 0); ktPuffStep(dt); if (KT3.sun) { if (lite) KT3.sun.position.set(cam.position.x - 80, 120, cam.position.z + 60); else { KT3.sun.position.set(cam.position.x, 0, cam.position.z).addScaledVector(KT_SUN, 150); KT3.sunDisk.position.copy(cam.position).addScaledVector(KT_SUN, 900); } KT3.sun.target.position.set(cam.position.x, 0, cam.position.z); KT3.sun.target.updateMatrixWorld(); } return; }
     // browsing: a slow orbit around the paddock, your kart in front
     const P = KT3.homeAt || KTR.at(-34, 12); KT3.orbitA += dt * 0.04; if (KT3.freeze) return;
     const a = KT3.orbitA, cx = P.x + Math.sin(a) * 11, cz = P.z + Math.cos(a) * 11;
@@ -620,8 +634,11 @@ function ktCamera(c, dt) {
 }
 function ktRender() {
   if (R.shadowMap.enabled) R.shadowMap.needsUpdate = true;
-  R.render(KT3.scene, cam);
+  const pk = POOL6.k.value; POOL6.k.value = 0;   // the casino's lamps stay in the casino
+  if (composer) { const was = composer.scene, lk = composer.look; composer.scene = KT3.scene; composer.look = KT_LOOK; try { composer.render(); } finally { composer.scene = was; composer.look = lk; } } else R.render(KT3.scene, cam);
+  POOL6.k.value = pk;
 }
+const KT_LOOK = { glow: 0.1, wide: 0.9, knee: 1.25, ao: 0.8 };   // outdoors: only the sun, lamps and bright paint glow
 
 /* ---------------- the doors on the casino floor ---------------- */
 // Lobby thread: move this one line when the new floor plan decides where the Speedway entrance goes.

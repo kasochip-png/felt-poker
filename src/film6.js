@@ -55,16 +55,16 @@ class Film6 {
     if (sit) { const P = typeof TB !== 'undefined' && TB.on ? TB.P : bd.table && bd.table.userData.P; if (P) { _cp.setFromMatrixPosition(P); _cp.y += 1; this.f = Math.max(1.5, _cp.distanceTo(cam.position)); } }
   }
   render() {
-    const auto = R.autoClear, sh = R.shadowMap.autoUpdate, tm = R.info.autoReset, fx = Q.fx !== false, s = this.main; if (!this.w) this.setSize(mounted.clientWidth || innerWidth, mounted.clientHeight || innerHeight);
+    const auto = R.autoClear, sh = R.shadowMap.autoUpdate, tm = R.info.autoReset, fx = Q.fx !== false && Q.bloom, s = this.main; if (!this.w) this.setSize(mounted.clientWidth || innerWidth, mounted.clientHeight || innerHeight);
     this.focus(); R.setRenderTarget(s); R.render(this.scene, cam); R.info.autoReset = false; R.autoClear = false;
     const D = s.depthTexture, nf = [cam.near, cam.far];
     if (fx) {
       const u = this.mAO.uniforms, ty = 1 / cam.projectionMatrix.elements[5], tx = 1 / cam.projectionMatrix.elements[0]; u.tDepth.value = D; u.uNF.value.set(...nf); u.uTan.value.set(tx, ty); u.uPx.value.set(1 / this.w, 1 / this.h); this.pass(this.mAO, this.ao);
       const b = this.mBlur.uniforms; b.tA.value = this.ao.texture; b.uD.value.set(2 / this.w, 0); this.pass(this.mBlur, this.ao2); b.tA.value = this.ao2.texture; b.uD.value.set(0, 2 / this.h); this.pass(this.mBlur, this.ao);
     }
-    const d = this.mDown.uniforms; let src = s; for (let i = 0; i < this.mips.length; i++) { const m = this.mips[i]; d.tA.value = src.texture; d.uPx.value.set(1 / src.width, 1 / src.height); d.uFirst.value = i ? 0 : 1; d.uKnee.value = this.look.knee; this.pass(this.mDown, m); src = m; }
-    const p = this.mUp.uniforms; for (let i = this.mips.length - 1; i > 0; i--) { const a = this.mips[i]; p.tA.value = a.texture; p.uPx.value.set(1 / a.width, 1 / a.height); p.uK.value = this.look.wide; this.pass(this.mUp, this.mips[i - 1]); }
-    const o = this.mOut.uniforms; o.tDepth.value = D; o.uNF.value.set(...nf); o.tA.value = s.texture; o.tAO.value = this.ao.texture; o.tGlow.value = this.mips[0].texture; o.uPx.value.set(1 / this.w, 1 / this.h); o.uGlow.value = this.look.glow; o.uAO.value = fx ? this.look.ao : 0; o.uDof.value = fx ? this.dof : 0; o.uFocus.value = this.f || 6; o.uAspect.value = this.w / this.h; o.toneMappingExposure.value = R.toneMappingExposure;
+    if (Q.bloom) { const d = this.mDown.uniforms; let src = s; for (let i = 0; i < this.mips.length; i++) { const m = this.mips[i]; d.tA.value = src.texture; d.uPx.value.set(1 / src.width, 1 / src.height); d.uFirst.value = i ? 0 : 1; d.uKnee.value = this.look.knee; this.pass(this.mDown, m); src = m; }
+    const p = this.mUp.uniforms; for (let i = this.mips.length - 1; i > 0; i--) { const a = this.mips[i]; p.tA.value = a.texture; p.uPx.value.set(1 / a.width, 1 / a.height); p.uK.value = this.look.wide; this.pass(this.mUp, this.mips[i - 1]); } }
+    const o = this.mOut.uniforms; o.tDepth.value = D; o.uNF.value.set(...nf); o.tA.value = s.texture; o.tAO.value = this.ao.texture; o.tGlow.value = this.mips[0].texture; o.uPx.value.set(1 / this.w, 1 / this.h); o.uGlow.value = Q.bloom ? this.look.glow : 0; o.uAO.value = fx ? this.look.ao : 0; o.uDof.value = fx ? this.dof : 0; o.uFocus.value = this.f || 6; o.uAspect.value = this.w / this.h; o.toneMappingExposure.value = R.toneMappingExposure;
     this.pass(this.mOut, null); R.autoClear = auto; R.info.autoReset = tm; void sh;
   }
   dispose() { for (const t of [this.main, this.ao, this.ao2, ...this.mips]) t.dispose(); for (const m of [this.mAO, this.mBlur, this.mDown, this.mUp, this.mOut]) m.dispose(); this.q.geometry.dispose(); }

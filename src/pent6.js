@@ -95,7 +95,8 @@ function phSync6() {
 function phBuild6() {
   const S = PH6, B = PHR, keepS = scene, keepP = picks, keepO = solids, keepI = INST; scene = S.scene = new THREE.Scene(); picks = S.picks = []; solids = S.solids = []; INST = new Map(); obst = null;
   try {
-    scene.background = new THREE.Color(0x070b1c); scene.environment = keepS.environment; scene.environmentIntensity = T.env * 1.25; scene.add(new THREE.HemisphereLight(0xfff0dc, 0x4a4052, 2.1)); const sun = new THREE.DirectionalLight(0xffe2ba, 2.3); sun.position.set(B.x - 8, 30, B.z - 6); sun.target.position.set(B.x + 2, 0, B.z + 2); scene.add(sun, sun.target);
+    scene.background = new THREE.Color(0x070b1c); scene.environment = keepS.environment; scene.environmentIntensity = T.env * 1.25; scene.add(new THREE.HemisphereLight(0xfff0dc, 0x4a4052, 2.1)); const sun = new THREE.DirectionalLight(0xffe2ba, 2.3); sun.position.set(B.x - 8, 30, B.z - 6); sun.target.position.set(B.x + 2, 0, B.z + 2); if (!lite) { sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); Object.assign(sun.shadow.camera, { left: -18, right: 18, top: 18, bottom: -18, near: 1, far: 80 }); sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.03; }   // lit the same way as the floor, so the same programs fit
+    scene.add(sun, sun.target);
     const g = new THREE.Group(); g.position.set(B.x, 0, B.z); add(g); S.root = g; const { gold, light, ivory } = mats6(), dark = nero6(), W = B.w, D = B.d, H = B.h, wood = M.wood, m = phM();
     const fl = new THREE.MeshPhysicalMaterial({ map: (() => { const t = canvasTex(512, 512, (c, w, h) => { for (let i = 0; i < 8; i++) for (let j = 0; j < 4; j++) { const o = (i % 2) * 64, v = ((i * 5 + j * 11) % 5) * 5; c.fillStyle = `rgb(${92 + v},${62 + v},${40 + v})`; c.fillRect(j * 128 + o - (j === 3 && o ? 512 : 0), i * 64, 126, 62); c.fillRect(j * 128 + o, i * 64, 126, 62); } c.globalAlpha = 0.1; c.strokeStyle = '#1d0f06'; for (let i = 0; i < 90; i++) { c.beginPath(); c.moveTo(0, (i * 5.7) % 512); c.lineTo(512, (i * 5.7 + 3) % 512); c.stroke(); } }); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 3.4); return t; })(), roughness: 0.32, clearcoat: 0.5 });
     P6(g, new THREE.PlaneGeometry(W, D), fl, 0, 0, 0, { rx: -Math.PI / 2 }); P6(g, new THREE.PlaneGeometry(W, D), new THREE.MeshStandardMaterial({ color: 0xf3ece0, roughness: 0.95, emissive: 0x2a241c }), 0, H, 0, { rx: Math.PI / 2 });
@@ -155,7 +156,7 @@ function phIn6(d) {
 function phSwap6(into) {
   const S = PH6; for (const o of [me, meTag, meBlob]) if (o) scene.remove(o); if (meTag) { meTag.material.map.dispose(); } me = meTag = meBlob = null; for (const e of peers.values()) dropPeer(e); peers.clear(); nearObj = null; hoverObj = null; if (opts.onNear) opts.onNear(null);
   if (into) { S.keep = [scene, picks, solids]; scene = S.scene; picks = S.picks; solids = S.solids; ANNEX.push(S.rect = { x0: PHR.x - PHR.w / 2 + 0.9, x1: PHR.x + PHR.w / 2 - 0.7, z0: PHR.z - PHR.d / 2 + 0.9, z1: PHR.z + PHR.d / 2 - 0.7, cam: { x0: PHR.x - PHR.w / 2 + 0.35, x1: PHR.x + PHR.w / 2 - 0.35, z0: PHR.z - PHR.d / 2 + 0.35, z1: PHR.z + PHR.d / 2 - 0.35, ceil: PHR.h - 0.5 } }); } else { [scene, picks, solids] = S.keep; S.keep = null; S.in = null; const i = ANNEX.indexOf(S.rect); if (i >= 0) ANNEX.splice(i, 1); }
-  obst = null; if (composer) composer.passes[0].scene = scene; shadowDirty = 2;
+  obst = null; POOL6.k.value = into ? 0 : 1; if (composer) composer.passes[0].scene = scene; shadowDirty = 2;
 }
 // back to the casino floor, in front of the lift. Anything that takes you somewhere else on the floor calls this first.
 function phOut6(quiet) {

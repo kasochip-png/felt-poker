@@ -1,0 +1,55 @@
+
+/* ================= light on the graphics chip =================
+   A real graphics chip has to prepare a program for every KIND of material before it can draw it, and the big one (the one that
+   works out light) takes a fifth of a second on a Mac. The floor once had 365 kinds, each lit by 23 lamps: the page froze for minutes.
+   So: (1) the lamps over the pits are painted into one small map of the floor, and every surface reads its lamp light from there;
+   (2) materials are brought down to a few kinds by giving them plain white stand-ins for the pictures they don't have;
+   (3) everything is prepared behind the loading screen, in the background, before the first picture is drawn;
+   (4) nothing that happens later (lower quality, another room) may change what a program depends on. Check with FELT_CASINO._dbg.lean(). */
+const LEAN = { white: null, flat: null, done: new WeakSet(), warm: null };
+function leanTex() {
+  if (LEAN.white) return; const c = document.createElement('canvas'); c.width = c.height = 2; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, 2, 2);
+  LEAN.white = new THREE.CanvasTexture(c); LEAN.white.colorSpace = THREE.SRGBColorSpace; LEAN.white.generateMipmaps = false; LEAN.white.minFilter = THREE.LinearFilter;
+  LEAN.flat = new THREE.DataTexture(new Float32Array([0.5, 0.5, 1, 1]), 1, 1, THREE.RGBAFormat, THREE.FloatType); LEAN.flat.minFilter = LEAN.flat.magFilter = THREE.NearestFilter; LEAN.flat.needsUpdate = true;
+}
+// one material, brought to the nearest common kind. It looks the same: white times a colour is that colour, a flat bump is no bump.
+function leanMat(m) {
+  if (!m || LEAN.done.has(m)) return; LEAN.done.add(m); if (lite) return; leanTex(); const W = LEAN.white;
+  if (m.isMeshStandardMaterial) {
+    if (m.isMeshPhysicalMaterial) { m.sheen = 0; m.iridescence = 0; if (!m.clearcoat) m.clearcoat = 0.001; }
+    if (m.map || m.normalMap || m.roughnessMap || m.emissiveMap || m.metalnessMap || m.transparent || m.side !== THREE.FrontSide || m.vertexColors || m.isMeshPhysicalMaterial || m.alphaTest || m.flatShading) {
+      if (!m.map) m.map = W; if (!m.normalMap && !m.bumpMap) m.normalMap = LEAN.flat; if (!m.roughnessMap) m.roughnessMap = W; if (!m.emissiveMap) m.emissiveMap = W; if (!m.metalnessMap) m.metalnessMap = W;
+    }
+    m.fog = true;
+  } else if (m.isMeshBasicMaterial) { if (!m.map && !m.alphaMap) m.map = W; }
+}
+function leanAll(root) {
+  if (lite) return; const w = new THREE.Color(1, 1, 1);
+  root.traverse(o => { if (!o.material) return; for (const m of [].concat(o.material)) leanMat(m); if (o.isInstancedMesh && !o.instanceColor && o.count) { const n = o.count; o.count = o.instanceMatrix.count; for (let i = 0; i < o.count; i++) o.setColorAt(i, w); o.count = n; } });
+}
+// ---- the lamps, painted into a map: colour of the light coming down at every spot of the floor, and how high up it still reaches
+const POOL6 = { map: { value: null }, k: { value: 0 }, box: [-56, -52, 112, 176], lamps: [] };
+const lamp6 = o => { POOL6.lamps.push(o); };
+function poolMap6(sc) {
+  if (lite) return; const L = []; sc.traverse(o => { if ((o.isSpotLight || o.isPointLight) && !L.includes(o)) L.push(o); }); const p = new THREE.Vector3(), t = new THREE.Vector3(), W = 224, H = 352, D = new Float32Array(W * H * 4), [x0, z0, w, h] = POOL6.box;
+  const S = L.map(o => { o.updateWorldMatrix(true, false); p.setFromMatrixPosition(o.matrixWorld); const s = { x: p.x, y: p.y, z: p.z, c: o.color.clone().multiplyScalar(o.intensity), cut: o.distance, dec: o.decay }; if (o.isSpotLight) { o.target.updateWorldMatrix(true, false); t.setFromMatrixPosition(o.target.matrixWorld).sub(p).normalize(); s.d = t.clone(); s.co = Math.cos(o.angle); s.ci = Math.cos(o.angle * (1 - o.penumbra)); } if (o.parent) o.parent.remove(o); if (o.target && o.target.parent) o.target.parent.remove(o.target); return s; }).filter(s => s.y < 9 && s.y > 5 || s.y > 15);
+  for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
+    const x = x0 + (i + 0.5) / W * w, z = z0 + (j + 0.5) / H * h, k = (j * W + i) * 4;
+    for (const s of S) { const dx = x - s.x, dy = 1 - s.y, dz = z - s.z, d2 = dx * dx + dy * dy + dz * dz, d = Math.sqrt(d2); if (s.cut && d > s.cut) continue; let a = 1 / Math.max(Math.pow(d, s.dec), 0.01); if (s.cut) { const q = Math.max(0, 1 - Math.pow(d / s.cut, 4)); a *= q * q; } if (s.d) { const c = (dx * s.d.x + dy * s.d.y + dz * s.d.z) / d; if (c <= s.co) continue; const q = Math.min(1, (c - s.co) / (s.ci - s.co)); a *= q * q * (3 - 2 * q); } a *= -dy / d; D[k] += s.c.r * a; D[k + 1] += s.c.g * a; D[k + 2] += s.c.b * a; }
+  }
+  const half = new Uint16Array(D.length); for (let i = 0; i < D.length; i++) half[i] = THREE.DataUtils.toHalfFloat(Math.min(D[i], 60)); if (POOL6.map.value) POOL6.map.value.dispose();
+  const T2 = new THREE.DataTexture(half, W, H, THREE.RGBAFormat, THREE.HalfFloatType); T2.minFilter = T2.magFilter = THREE.LinearFilter; T2.needsUpdate = true; POOL6.map.value = T2; POOL6.k.value = 1;
+}
+// ---- getting everything ready behind the loading screen: returns true once the floor may be drawn
+function warmStart6() { LEAN.warm = { at: 0, t0: performance.now() }; }
+function warmStep6() {
+  const w = LEAN.warm; if (!w) return true; if (BT6 && !BT6.ready) return false;
+  if (!w.at) {
+    if (BT6) { BT6.fineLook(true); } const L = []; scene.traverse(o => { if (o.material && o.layers.mask & 1) L.push(o); }); for (const o of L) for (const m of [].concat(o.material)) leanMat(m);
+    const was = R.getRenderTarget(); if (composer) { composer.setSize(mounted.clientWidth || innerWidth, mounted.clientHeight || innerHeight); R.setRenderTarget(composer.main); }
+    try { R.compile({ traverse: f => L.forEach(f), traverseVisible() {} }, cam, scene); } catch (e) { console.warn('prepare', e); } R.setRenderTarget(was); w.at = 1; w.n = 0; return false;
+  }
+  if (w.at === 1) { if (performance.now() - w.t0 < 90000 && R.info.programs.some(p => !p.isReady())) return false; w.at = 2; w.ms = performance.now() - w.t0 | 0; return false; }
+  if (w.at === 2) { if (G5ON) envCapture5(); shadowDirty = Math.max(shadowDirty, 2); LEAN.ms = w.ms; LEAN.n = R.info.programs.length; Q.warm = 0; LEAN.warm = null; needs = true; }
+  return true;
+}

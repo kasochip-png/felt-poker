@@ -146,7 +146,7 @@ function czMount(){
   }catch(e){ console.error(e); czFail(); return; }
   CZ.meKey = ''; czMe(); czPoll(true); czLobbyInit(); setTimeout(czPkTop, 1500); if(CP.authDone && !CP.me) setTimeout(czNeedName, 300);
   // the doors open once the floor has finished setting itself up (src/batch6.js), so its first second isn't jerky
-  var up0 = Date.now(); (function open(){ var l = $('czLoad'); if(!l) return; if(Date.now()-up0 > 6000 || (C.settled && Date.now()-up0 > 250)) l.classList.add('gone'); else setTimeout(open, 100); })();
+  var up0 = Date.now(); (function open(){ var l = $('czLoad'); if(!l) return; if(Date.now()-up0 > 60000 || (C.settled && Date.now()-up0 > 250)) l.classList.add('gone'); else setTimeout(open, 100); })();
   if(!CZ.intro){ CZ.intro = true; var seen = null; try{ seen = localStorage.getItem('felt.czTheme'); }catch(e){}
     if(czGrandDue()) setTimeout(czGrand, 600);
     else if(!seen && !window.FELT_DEMO) setTimeout(function(){ if(czIsOn() && !CP.modal && CP.me){ CZ.sheet = null; CP.modal = 'whatsnew'; cRenderModal(); } }, 700);

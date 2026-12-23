@@ -314,13 +314,15 @@ function chair5(P, x, z, ry) {
 // reflections of the casino itself: after the floor is built, photograph it once from the middle of the room (a cube map) and use that
 // as the light every shiny surface reflects (brass, marble, glass, lacquer). One-time cost at load; nothing extra per frame.
 let envRT5 = null, lampK5 = 2.2;
+// lamps are a little hotter than white, so they glow (set once, before still things are folded together)
+function lampHot5() { if (lite) return; const L = new Set(); scene.traverse(o => { const m = o.material; if (m && m.isMeshBasicMaterial && !m.toneMapped && !m.map && !m.transparent) L.add(m); }); for (const m of L) if (Math.max(m.color.r, m.color.g, m.color.b) > 0.6) { m.color.multiplyScalar(1.7); m.userData.hot6 = 1; } }
 function envCapture5() {
   try {
-    const size = lite ? 128 : 512, rt = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: false });
+    const size = lite ? 128 : 256, rt = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: false });
     const cc = new THREE.CubeCamera(0.3, 160, rt); cc.position.set(0, 3.0, 9); scene.add(cc);
     const keepE = scene.environment, keepI = scene.environmentIntensity; scene.environment = envTex; scene.environmentIntensity = T.env;
-    const bg = scene.background, lamps = new Map(); if (!lite) scene.traverse(o => { const m = o.material; if (m && m.isMeshBasicMaterial && !m.toneMapped && !m.map && !m.transparent && !lamps.has(m)) { lamps.set(m, m.color.clone()); m.color.multiplyScalar(lampK5); } });   // lamps are far brighter than a screen can show: let gold and glass catch them that way
-    cc.update(R, scene); for (const [m, k] of lamps) { m.color.copy(k); if (Math.max(k.r, k.g, k.b) > 0.6) m.color.multiplyScalar(1.7); }   // and they stay a little hotter than white, so they glow scene.background = bg; scene.remove(cc);
+    const bg = scene.background, lamps = new Map(); if (!lite) scene.traverse(o => { const m = o.material; if (m && m.isMeshBasicMaterial && !m.toneMapped && (!m.map || m.map === LEAN.white) && !m.transparent && !lamps.has(m)) { lamps.set(m, m.color.clone()); m.color.multiplyScalar(lampK5 / 1.7); } });   // lamps are far brighter than a screen can show: let gold and glass catch them that way
+    cc.update(R, scene); for (const [m, k] of lamps) m.color.copy(k); scene.background = bg; scene.remove(cc);   // and they stay a little hotter than white, so they glow scene.background = bg; scene.remove(cc);
     if (!pmrem) pmrem = new THREE.PMREMGenerator(R);
     const pm = pmrem.fromCubemap(rt.texture); rt.dispose();
     if (envRT5) envRT5.dispose(); envRT5 = pm;
