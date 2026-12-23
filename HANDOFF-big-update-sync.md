@@ -1,3 +1,28 @@
+# START HERE (Dec 22, 7:52 PM ET). Work branch: `claude/project-thread-po69zs`
+
+**Standing rule for every game (Kason, Dec 22):** never build a game that plays in a menu or on a flat 2D display, and convert every existing one that does. The play happens in the 3D world with things that move (cards dealt, balls, wheels, reels, chips). Small on-screen help (chip count, odds, rules button) is fine. Server rules and odds stay as they are.
+
+**Kason approved the round-hall floor** ("loving it") with changes: bigger map, water, statues, games spread out, no arcade booths, all real 3D; no blue floor; 3-4 levels looking down on the centre; more tables and seats.
+
+**Floor: done and pushed**
+- `src/levels6.js`: 4 levels (`LV6`), `UP5 * level` high; ring decks r 24.2-33.6 round `R6` (0,56); `LEVEL6` arcs, `ESC6` spiral escalators, bridges to the old upstairs. `floors5/surf5/lvl5/lvlOf5/navPath2/flights5` in casino5.js handle any level; `solids.lvl` = level number or 'all'; a pick's `userData.lvl` = its level, `y` = UP5 * lvl.
+- `src/court6.js`: water court (`C6`), statues (`statue6`, `STATUES6`), koi river, waterfalls, The Reef, `AREAS6` floors and `CARPET6` colourways. `FRONT_Z` 158, ceiling 24. Exchange z 96.5, Sportsbook z 97, Boutique z 116.5, Speedway doors z 117.
+
+**Floor: next steps, in order**
+1. Fill the levels. Usable angles between columns (columns at 15, 45, 75... degrees; escalators 20-46 and 134-160): 0, 180, 210, 240, 300, 330. Level 1: 2 more Hold'em (0, 180), 2 more blackjack (210, 330), In-Between. LAYOUT entries need new `slot` numbers and an index for `byGame` in `setLive` (casino.js) because slot 4 is the high-limit table.
+2. Glass lifts at 240 and 300 degrees, r 22.6 (in the atrium, facing the hall), a level picker and a ride. Add levels to `CZ_GO` and `goTo`.
+3. Arcade booths out (`NG5` / `ngCabinet` / `ngVideoPoker` in games3d.js), each game a real moving piece: giant Plinko board (left wing of the court, about (-32,133)), Keno ball machine, Hi-Lo table, Video Poker as a card table, scratch counter, chip toss lane, chip tower (level 2). `cpDef`/`CP_MACH`/`CP_SCREEN` place the chips.
+4. Leave room: level 2 for the arcade-style games, level 3 (Sky Lounge) for penthouse doors, supercar display and player statues.
+5. Redraw the in-game map (`CZ_ZONES`, `CZ_MZ`, one plan per level). Slots on the right into the old arcade space (z 12-30).
+6. Test: walk.js, lobby.js, blastoff.js, parkour.js, plates.js, lite mode and draw calls. None of these has been run on the 4-level floor yet.
+7. Retake the ad pictures in `/mnt/project-files/felt-pitch/`.
+
+**Then:** list every game that still plays in a panel or on a flat screen and convert them, most played first (Keno, Hi-Lo, Video Poker, Plinko, scratch-offs, stacker, chip toss, pull tabs, slots reels check, chess, sportsbook is fine as a board); full play-through and economy check; single-player demo; ad emails; chip sinks (Make it rain, Black Card, auction house); version, CHANGELOG, update note.
+
+**After the demo (Kason loved all of these; free chips only):** penthouse, bingo hall, coin pusher, supercars (display + race), then own gold statue for a week, take over the big screens, throw a party, pets, name a table, big spin show, slot tournaments, darts duels. Arcade classics as full-size 3D pieces with our own names: claw machine, alley roller, basketball hoops, air hockey, whack-a-mole, stop-the-light.
+
+---
+
 # Big update: caught up with live, ready to keep building (Dec 21)
 
 Branch `claude/big-update-sync` = `claude/lobby-redesign` (256656c) plus everything below. Built in Kason's main Claude channel while the Poker threads were paused. Nothing here is on main or live.
