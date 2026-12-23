@@ -115,6 +115,7 @@ function moleStep6() {
 // a round starts: cb('score', total, points) and cb('end', total)
 function arcStart6(game, cb, snd) {
   if (game === 'hoops') { if (HP6.run) return false; HP6.hx = 0; HP6.run = { end: performance.now() + 40000, left: 40, score: 0, row: 0, shots: 0, made: 0, cb, snd }; }
+  else if (game === 'air') { if (AH6.run) return false; AH6.tx = 0; AH6.tz = 1.1; AH6.mood = null; AH6.run = { end: performance.now() + 60000, left: 60, score: 0, us: 0, them: 0, cb, snd }; airServe6(0.5); }
   else { if (ML6.run) return false; ML6.run = { end: performance.now() + 30000, left: 30, score: 0, nx: 0.5, hits: 0, miss: 0, cb, snd }; for (const m of ML6.m) if (m.st) { m.st = 3; m.t = 0; } } needs = true; return true;
 }
-function arcStop6() { HP6.run = null; HP6.grab = null; HP6.hx = 0; for (const d of HP6.dots) d.visible = false; ML6.run = null; ML6.hit = null; if (HP6.scr) hoopScr6(); if (ML6.scr) moleScr6(); needs = true; }
+function arcStop6() { HP6.run = null; HP6.grab = null; HP6.hx = 0; for (const d of HP6.dots) d.visible = false; ML6.run = null; ML6.hit = null; if (AH6.run) { AH6.run = null; airServe6(0); } if (AH6.scr) airScr6(); if (HP6.scr) hoopScr6(); if (ML6.scr) moleScr6(); needs = true; }

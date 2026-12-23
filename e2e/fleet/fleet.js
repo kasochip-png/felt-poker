@@ -39,7 +39,7 @@ let srv = null; const srvLog = fs.createWriteStream(path.join(OUT, 'server.log')
 let rssPeak = 0, rss0 = 0;
 function startServer() {
   if (arg('url')) return Promise.resolve();
-  const env = Object.assign({}, process.env, { PORT: String(PORT), FAIRPLAY_TEST: '1', BANK_FILE: path.join(OUT, 'bank.json'), GIFT_START_MS: '1',
+  const env = Object.assign({}, process.env, { PORT: String(PORT), FAIRPLAY_TEST: '1', SCREEN_GAP_MS: '500', BANK_FILE: path.join(OUT, 'bank.json'), GIFT_START_MS: '1',
     QUIET_LOUNGE: '1', NOTICE: 'off', DATABASE_URL: '', CHESS_BOT_MS: '150', MAIL_PUSH_UNTIL: 'off' });
   try { fs.unlinkSync(env.BANK_FILE); } catch (e) {}
   srv = spawn(process.execPath, ['server/index.js'], { cwd: ROOT, env });
@@ -145,6 +145,16 @@ A.hilo = async b => {
 A.bingo = async b => { for (let k = 0; k < 3; k++) await b.call('g.bingo.buy', { i: k, amt: 50 }); if (Math.random() < 0.3) await b.call('g.bingo.buy', { i: 1, back: 1 }); };
 A.claw = async b => { for (let k = 0; k < 2; k++) { await house(b, 'g.claw', { bet: 20, kind: rint(0, 3) }, r => r.bet, r => r.back); await sleep(2600); } };
 A.pusher = async b => { for (let k = 0; k < 6; k++) { await house(b, 'g.pusher', { bet: 20 }, r => r.bet, r => r.back); await sleep(480); } };
+// the chip sinks: every purchase must take exactly its price, once
+A.spend = async b => {
+  const k = rint(1, 3), what = pick(['car', 'car2', 'card', 'rain', 'screen', 'statue']);
+  if (what === 'car') await house(b, 'comp.car', { buy: k }, () => [0, 750000, 7500000, 75000000][k], () => 0);
+  if (what === 'car2') { const t = await b.call('comp.car', { test: k }); if (t.error) bug('games', 'test drive refused', { t }); await b.call('comp.car', { drive: k }); await b.call('comp.car', { drive: 0 }); }
+  if (what === 'card') await house(b, 'comp.card', { tier: k }, () => [0, 75000, 2500000, 100000000][k], () => 0);
+  if (what === 'rain') await house(b, 'comp.rain', { amt: 10000 }, () => 10000, () => 0);
+  if (what === 'screen') await house(b, 'comp.screen', { k }, () => [0, 50000, 250000, 1000000][k], () => 0);
+  if (what === 'statue') await house(b, 'comp.statue', { i: k - 1, most: 1500000 }, r => r.cost, () => 0);
+};
 A.plinko = async b => { for (let k = 0; k < 5; k++) { await house(b, 'g.plinko', { bet: 20, rows: pick(G.PLINKO.ROWS), risk: pick(G.PLINKO.RISK) }, r => r.bet, r => r.back); await sleep(260); } };
 A.six = async b => { await house(b, 'g.six', { bets: { 1: 20, 5: 10, star: 10 } }, r => r.bet, r => r.back); };
 A.scratch = async b => { await house(b, 'g.scratch', { id: pick(Object.keys(G.SCRATCH.BY)) }, r => r.bet, r => r.back); };
@@ -239,7 +249,7 @@ A.karts = async b => {
     await b.call('kart.leave', {}); return;
   }
   if (v < 0.7) {   // a bot race for the small house prize: bank moves only by the prize
-    const level = pick(['easy', 'normal', 'hard']), before = await b.bank(), p0 = b.pushes; let rec = 0; const onLap = x => { if (x && x.pid === b.pid0 && x.rec) rec = KT.RACE.RECORD_BONUS; }; b.s.on('kart.lap', onLap);
+    const level = pick(['easy', 'normal', 'hard']), before = await b.bank(), p0 = b.pushes; let rec = 0; const onLap = x => { if (x && x.pid === b.pid0 && x.rec) rec = KT.RACE.RECORD_BONUS; };   // paid once a day, so a second record adds nothing b.s.on('kart.lap', onLap);
     const c = await b.call('kart.create', { mode: 'race', laps: 1, bots: rint(0, 5), level, wager: 0 }); if (c.error) return bug('karts', 'race create refused: ' + c.error);
     const s = await b.call('kart.start', {}); if (s.error) return bug('karts', 'race start refused: ' + s.error);
     const done = kartWait(b.s, x => x && x.id === s.race.id && x.state === 'done', 200000);
@@ -251,7 +261,7 @@ A.karts = async b => {
     const me = (st.results || []).find(x => x.pid === b.pid0); if (!me) return bug('karts', 'finished race results are missing the player', { results: st.results });
     if (me.dnf) bug('karts', 'player who finished every lap is listed as DNF', { me, r });
     await sleep(300); const after = await b.bank(); b.s.off('kart.lap', onLap);
-    if (b.pushes - p0 <= (me.prize ? 1 : 0) + 1 && after - before !== (me.prize || 0) + rec) bug('economy', 'bot race: bank change is not the prize', { before, after, prize: me.prize, place: me.place, bots: st.botList.length });
+    if (b.pushes - p0 <= (me.prize ? 1 : 0) + 1 && after - before !== (me.prize || 0) + rec && after - before !== (me.prize || 0)) bug('economy', 'bot race: bank change is not the prize', { before, after, prize: me.prize, place: me.place, bots: st.botList.length });
     const L = KT.RACE.LEVELS[level]; if (me.prize && st.botList.length < KT.RACE.PRIZE_MIN_BOTS) bug('karts', 'prize paid with fewer than ' + KT.RACE.PRIZE_MIN_BOTS + ' bots', { me });
     if (me.prize && me.prize !== L.prize[me.place - 1]) bug('karts', 'wrong prize for the place', { me, level });
     await b.call('kart.leave', {}); return;
@@ -317,7 +327,7 @@ A.lobby = async b => {
   await b.call('lobby.act', { kind: pick(['wave', 'say']), say: pick(['hi', 'gg', 'gl']) });
   b.s.emit('lobby.watch'); await sleep(300);
 };
-A.skill = async b => { for (const game of ['stacker', 'toss', 'hoops', 'moles', 'darts', 'axe', 'archery']) { await b.call('comp.darts', { score: rint(0, 300), game }); await sleep(150); } await b.call('comp.parkour', { act: 'top' }); await b.call('comp.parkour', { act: 'start' }); await sleep(8200); const r = await b.call('comp.parkour', { act: 'finish', ms: 8000 }); if (r.error && !/timed/.test(r.error)) bug('games', 'Sky Run finish refused: ' + r.error); };
+A.skill = async b => { for (const game of ['stacker', 'toss', 'hoops', 'moles', 'air', 'darts', 'axe', 'archery']) { await b.call('comp.darts', { score: rint(0, 300), game }); await sleep(150); } await b.call('comp.parkour', { act: 'top' }); await b.call('comp.parkour', { act: 'start' }); await sleep(8200); const r = await b.call('comp.parkour', { act: 'finish', ms: 8000 }); if (r.error && !/timed/.test(r.error)) bug('games', 'Sky Run finish refused: ' + r.error); };
 A.beg = async b => { const l = await b.call('beg.list', {}); await b.call('beg.post', { message: 'need chips for a bigger bet please', goal: 500, tag: 'other' }); const cards = (l.cards || l.list || []); const c = cards.find(x => x && x.name !== b.name); if (c) { await b.call('beg.react', { cardId: c.id, emoji: pick(['❤️', '😂', '🔥']) }); await b.call('beg.tip', { cardId: c.id, amount: 10, actionId: 'a' + Math.random() }); } await b.call('beg.stats', {}); };
 A.xmas = async b => { await b.call('xmas.grab', { id: rint(0, 30) }); };
 
@@ -461,7 +471,7 @@ A.race2 = async b => {
 };
 
 // fuzz: garbage arguments must never crash a handler, pay chips, or take chips without a game
-const FUZZ_EV = ['kart.create', 'kart.join', 'kart.set', 'kart.start', 'kart.cp', 'kart.leave', 'kart.spec', 'kart.invite', 'st.order', 'st.cancel', 'st.chart', 'comp.slot', 'comp.roulette', 'comp.craps', 'comp.war', 'comp.reddog', 'comp.tcp', 'comp.lir', 'comp.uth', 'comp.paigow', 'comp.pulltab', 'comp.buy', 'comp.gift', 'comp.style', 'comp.equip', 'comp.treasure', 'comp.darts', 'comp.parkour', 'comp.limit', 'comp.friend', 'comp.profile', 'comp.topup', 'comp.buyin', 'comp.move', 'comp.create', 'comp.quick', 'comp.spin', 'comp.pass', 'comp.bug',
+const FUZZ_EV = ['comp.car', 'comp.car', 'comp.screen', 'comp.statue', 'comp.card', 'comp.rain', 'comp.auc', 'kart.create', 'kart.join', 'kart.set', 'kart.start', 'kart.cp', 'kart.leave', 'kart.spec', 'kart.invite', 'st.order', 'st.cancel', 'st.chart', 'comp.slot', 'comp.roulette', 'comp.craps', 'comp.war', 'comp.reddog', 'comp.tcp', 'comp.lir', 'comp.uth', 'comp.paigow', 'comp.pulltab', 'comp.buy', 'comp.gift', 'comp.style', 'comp.equip', 'comp.treasure', 'comp.darts', 'comp.parkour', 'comp.limit', 'comp.friend', 'comp.profile', 'comp.topup', 'comp.buyin', 'comp.move', 'comp.create', 'comp.quick', 'comp.spin', 'comp.pass', 'comp.bug',
   'g.baccarat', 'g.sicbo', 'g.vpoker', 'g.keno', 'g.hilo', 'g.plinko', 'g.six', 'g.scratch', 'g.buyspins', 'g.vslot', 'g.race.bet', 'g.crash.bet', 'g.crash.out',
   'bank.move', 'st.trade', 'sb.bet', 'chess.sit', 'chess.setup', 'chess.move', 'chess.specBet', 'chess.emote', 'beg.post', 'beg.tip', 'beg.react', 'beg.report', 'beg.delete', 'lobby.act', 'social.profile', 'social.block', 'xmas.grab', 'mod', 'xmas.call'];
 const junk = () => pick([null, undefined, 0, -1, -1e12, 1e308, NaN, 'x', '', [], {}, { bet: -100 }, { bet: 1e15 }, { bet: '100' }, { bet: 0.5 }, { amt: -500, dir: 'out' }, { amt: -500, dir: 'in' }, { amount: -1000, side: 'w', boardId: 0 },
@@ -484,9 +494,9 @@ A.fuzz = async b => {
 
 /* ---------------- roles ---------------- */
 const ROLES = {
-  gambler: { slots: 4, roulette: 3, craps: 2, baccarat: 2, sicbo: 2, vpoker: 2, pusher: 2, claw: 2, bingo: 2, keno: 2, hilo: 2, plinko: 2, six: 2, scratch: 2, vslot: 3, war: 1, reddog: 1, tcp: 1, lir: 1, uth: 1, paigow: 1, pulltab: 2, spins: 1, crash: 2, race: 1, skill: 1, lobby: 1 },
+  gambler: { spend: 2, slots: 4, roulette: 3, craps: 2, baccarat: 2, sicbo: 2, vpoker: 2, pusher: 2, claw: 2, bingo: 2, keno: 2, hilo: 2, plinko: 2, six: 2, scratch: 2, vslot: 3, war: 1, reddog: 1, tcp: 1, lir: 1, uth: 1, paigow: 1, pulltab: 2, spins: 1, crash: 2, race: 1, skill: 1, lobby: 1 },
   tables: { poker: 6, blackjack: 3, inbetween: 2, lobby: 1, social: 1 },
-  social: { lobby: 4, social: 3, shop: 3, beg: 2, skill: 2, xmas: 1, crash: 1, chess: 2 },
+  social: { spend: 3, lobby: 4, social: 3, shop: 3, beg: 2, skill: 2, xmas: 1, crash: 1, chess: 2 },
   markets: { bankvault: 3, stocks: 4, orders: 3, sports: 3, crash: 1, race: 1, slots: 1 },
   chess: { chess: 6, social: 1, lobby: 1 },
   racer: { race2: 6, hilo: 1, vpoker: 1 },

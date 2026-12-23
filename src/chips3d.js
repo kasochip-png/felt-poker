@@ -166,6 +166,7 @@ function tbMove(e) {
   if (!TB.on) return false;
   if (!TB.drag) { // hover: show where a chip would go, and a grab hand over your stacks
     if (e.target !== R.domElement || e.pointerType === 'touch') return false;
+    if (TB.piece && TB.piece.hover && TB.piece.hover(tbRayAt(e.clientX, e.clientY))) { R.domElement.style.cursor = 'none'; return true; }   // air hockey: the mallet is your cursor
     const v = tbHitStack(e.clientX, e.clientY), sp = !v && (tbScreenAt(e.clientX, e.clientY) || tbPieceAt(e.clientX, e.clientY)), c = v || sp ? null : tbCellAt(tbLocalAt(e.clientX, e.clientY));
     if (down) return false;   // a drag that started off the chips turns the view (seated look-around)
     R.domElement.style.cursor = v ? 'grab' : c || sp ? 'pointer' : 'default'; tbGlow(c); return true;
