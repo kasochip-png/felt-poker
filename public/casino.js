@@ -4813,19 +4813,20 @@ function trackDecor5(out, bm) {
       g.font = '900 150px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineWidth = 16; g.strokeStyle = '#1d4a22'; g.strokeText('FELT DOWNS', w / 2, h / 2 + 6); g.fillStyle = '#ffe9a8'; g.fillText('FELT DOWNS', w / 2, h / 2 + 6); });
     const bed = new THREE.Mesh(new THREE.PlaneGeometry(36, 9), bm(0xffffff, { map: t })); bed.rotation.set(-Math.PI / 2, 0, -Math.PI / 2); bed.position.set(T5.cx - T5.R + 6, -0.24, T5.cz); out.add(bed);
     // flower borders round the lake
-    const fl = new THREE.InstancedMesh(new THREE.SphereGeometry(0.35, 6, 4), bm(0xffffff), 120), r = rng5(12), cols = [0xe94a6a, 0xffd24a, 0xffffff, 0xc06cf0];
-    for (let k = 0; k < 120; k++) { const a = k / 120 * Math.PI * 2; fl.setMatrixAt(k, M4(T5.cx + 3 + Math.cos(a) * 12.8, -0.1, T5.cz + 4 + Math.sin(a) * 31, 0, 0, 0, 1, 0.6 + r() * 0.4, 1)); fl.setColorAt(k, new THREE.Color(cols[k % 4])); }
+    const fl = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.24, 1), bm(0xffffff), 260), r = rng5(12), cols = [0xe94a6a, 0xffd24a, 0xffffff, 0xc06cf0];
+    for (let k = 0; k < 260; k++) { const a = r() * Math.PI * 2, q = r() * 1.1; fl.setMatrixAt(k, M4(T5.cx + 3 + Math.cos(a) * (12.4 + q), -0.12, T5.cz + 4 + Math.sin(a) * (30.6 + q), 0, 0, 0, 1, 0.8, 1)); fl.setColorAt(k, new THREE.Color(cols[Math.floor(a * 5) % 4]).multiplyScalar(0.75 + r() * 0.35)); }
     out.add(fl);
     // a fountain in the lake
-    const fT = canvasTex(64, 128, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, 'rgba(220,240,255,0)'); gr.addColorStop(0.3, 'rgba(220,240,255,0.8)'); gr.addColorStop(1, 'rgba(220,240,255,0.2)'); g.fillStyle = gr; g.beginPath(); g.moveTo(w / 2 - 4, 0); g.lineTo(w / 2 + 4, 0); g.lineTo(w, h); g.lineTo(0, h); g.fill(); });
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: fT, transparent: true, depthWrite: false, fog: false })); sp.scale.set(3, 7, 1); sp.position.set(T5.cx + 3, 3.2, T5.cz + 4); out.add(sp); }
+    const fT = canvasTex(256, 256, (g, w, h) => { const r = rng5(61); g.lineCap = 'round'; for (let i = 0; i < 150; i++) { const vx = (r() - 0.5) * 1.1, top = 0.55 + r() * 0.42; g.strokeStyle = `rgba(226,242,255,${0.10 + r() * 0.22})`; g.lineWidth = 1 + r() * 2; g.beginPath(); for (let k = 0; k <= 20; k++) { const q = k / 20; g.lineTo(w / 2 + vx * w * 0.42 * q, h - 4 * q * (1 - q) * top * h); } g.stroke(); }
+      const gr = g.createRadialGradient(w / 2, h, 0, w / 2, h, h * 0.55); gr.addColorStop(0, 'rgba(230,244,255,0.5)'); gr.addColorStop(1, 'rgba(230,244,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: fT, transparent: true, depthWrite: false, fog: false })); sp.scale.set(8, 7, 1); sp.position.set(T5.cx + 3, 3.2, T5.cz + 4); out.add(sp); }
   // furlong poles on the inner rail, striped like the real ones
   { const n = Math.floor(P(0) / 50), im = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.08, 0.08, 2.6, 6), bm(0xffffff), n), cap = new THREE.InstancedMesh(new THREE.BoxGeometry(0.7, 0.35, 0.12), bm(0xd63a3a), n);
     for (let k = 0; k < n; k++) { const p = trackAt5(k * 50, -0.45); im.setMatrixAt(k, M4(p.x, 1, p.z)); cap.setMatrixAt(k, M4(p.x, 2.35, p.z, 0, p.h, 0)); cap.setColorAt(k, new THREE.Color(k % 2 ? 0x2f6fe0 : 0xd63a3a)); }
     out.add(im, cap); }
   // lights strung along the outer rail
   { const n = 160, im = new THREE.InstancedMesh(new THREE.SphereGeometry(0.12, 6, 4), bm(0xffe2a0, { toneMapped: false }), n);
-    for (let k = 0; k < n; k++) { const p = trackAt5(k / n * P(T5.w + 0.6), T5.w + 0.6); im.setMatrixAt(k, M4(p.x, 1.35, p.z)); } out.add(im); }
+    for (let k = 0; k < n; k++) { const p = trackAt5(k / n * P(T5.w + 0.2), T5.w + 0.2); im.setMatrixAt(k, M4(p.x, 0.9, p.z)); } out.add(im); }
   // starting gate: eight green stalls across the track at the start, pulled clear once the race is off
   { const gate = new THREE.Group(), gm = bm(0x1f6b3a), wm = bm(0xe8e2d0), st = trackAt5(-1.2, 0);
     for (let k = 0; k <= 8; k++) { const x = k * 1.25; const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 3.2, 1.6), gm); post.position.set(x, 1.3, 0); gate.add(post); }
@@ -4834,19 +4835,22 @@ function trackDecor5(out, bm) {
     for (const sx of [-0.6, 10.6]) { const wh = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.5, 0.3, 12), bm(0x222222)); wh.rotation.x = Math.PI / 2; wh.position.set(sx, 0.2, 0); gate.add(wh); }
     gate.position.set(st.x + 0.4, -0.35, st.z); out.add(gate);
     anim.push(() => { const V = raceView5(); const k = V.phase === 'post' ? 0 : V.phase === 'race' ? Math.min(1, Math.max(...V.fr) * 25) : 1; gate.position.x = st.x + 0.4 - k * 16; gate.visible = k < 1 && !(RACE6.on && V.phase === 'post'); }); }
-  // winner's circle by the finish, right outside the window
-  { const fin = trackAt5(0, T5.w + 4); const ring = new THREE.Mesh(new THREE.RingGeometry(3, 3.4, 40), bm(0xffffff)); ring.rotation.x = -Math.PI / 2; ring.position.set(fin.x - 3, -0.2, fin.z); out.add(ring);
-    const grass = new THREE.Mesh(new THREE.CircleGeometry(3, 40), bm(0x2f7a38)); grass.rotation.x = -Math.PI / 2; grass.position.set(fin.x - 3, -0.21, fin.z); out.add(grass);
-    const fl = new THREE.InstancedMesh(new THREE.SphereGeometry(0.28, 6, 4), bm(0xffffff), 40); for (let k = 0; k < 40; k++) { const a = k / 40 * Math.PI * 2; fl.setMatrixAt(k, M4(fin.x - 3 + Math.cos(a) * 3.2, -0.05, fin.z + Math.sin(a) * 3.2)); fl.setColorAt(k, new THREE.Color(k % 2 ? 0xe94a6a : 0xffd24a)); } out.add(fl); }
+  // winner's circle by the finish, right outside the window (all of it: the wall is at 48.6 and the outer rail at 56.8)
+  { const fin = trackAt5(0, T5.w + 4), wx = fin.x - 0.35, ring = new THREE.Mesh(new THREE.RingGeometry(2.55, 2.8, 48), bm(0xf2ead6)); ring.rotation.x = -Math.PI / 2; ring.position.set(wx, -0.2, fin.z); out.add(ring);
+    const gT = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#347a3a'; g.fillRect(0, 0, w, h); const r = rng5(8); for (let i = 0; i < 5000; i++) { g.strokeStyle = ['#4f9a4a', '#23602b', '#66ad55'][i % 3]; g.globalAlpha = 0.5; const x = r() * w, y = r() * h; g.beginPath(); g.moveTo(x, y); g.lineTo(x + r() * 3 - 1.5, y - 4); g.stroke(); } g.globalAlpha = 0.9; g.strokeStyle = '#ffe9a8'; g.lineWidth = 5; g.beginPath(); g.arc(w / 2, h / 2, 74, 0, 7); g.stroke(); g.fillStyle = '#ffe9a8'; g.font = '900 92px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.translate(w / 2, h / 2); g.rotate(Math.PI / 2); g.fillText('1', 0, 6); });
+    const grass = new THREE.Mesh(new THREE.CircleGeometry(2.55, 48), bm(0xffffff, { map: gT })); grass.rotation.x = -Math.PI / 2; grass.position.set(wx, -0.21, fin.z); out.add(grass);
+    const bush = new THREE.Mesh(new THREE.TorusGeometry(3.02, 0.2, 8, 60), bm(0x2a5a2c)); bush.rotation.x = Math.PI / 2; bush.scale.z = 0.8; bush.position.set(wx, -0.16, fin.z); out.add(bush);
+    const r = rng5(21), fl = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(0.075, 1), bm(0xffffff), 260), cs = [0xe94a6a, 0xffd24a, 0xfff4ea, 0xf07a9a]; for (let k = 0; k < 260; k++) { const a = r() * Math.PI * 2, q = r() * Math.PI; fl.setMatrixAt(k, M4(wx + Math.cos(a) * (3.02 + Math.cos(q) * 0.2), -0.14 + Math.sin(q) * 0.17, fin.z + Math.sin(a) * (3.02 + Math.cos(q) * 0.2))); fl.setColorAt(k, new THREE.Color(cs[Math.floor(a * 6) % 4]).multiplyScalar(0.75 + r() * 0.3)); } out.add(fl); }
   // the grandstand: stepped tiers of spectators, a lit club level and a cantilevered roof with lights underneath
-  { const gx = T5.cx + T5.R + T5.w + 6, len = 2 * T5.L + 20, cT = canvasTex(1024, 64, (g, w, h) => { g.fillStyle = '#2a2430'; g.fillRect(0, 0, w, h); const r = rng5(31), cols = ['#e8d6c0', '#d63a3a', '#2f6fe0', '#f2c230', '#ffffff', '#2fae5a'];
-      for (let x = 2; x < w; x += 6) if (r() < 0.85) { g.fillStyle = cols[Math.floor(r() * cols.length)]; g.fillRect(x, 26 + r() * 6, 4, 22); g.fillStyle = '#e0b898'; g.fillRect(x + 0.5, 16 + r() * 6, 3, 8); } });
+  { const gx = T5.cx + T5.R + T5.w + 6, len = 2 * T5.L + 20, cT = canvasTex(1024, 128, (g, w, h) => { const bg = g.createLinearGradient(0, 0, 0, h); bg.addColorStop(0, '#5a4a58'); bg.addColorStop(1, '#241c2a'); g.fillStyle = bg; g.fillRect(0, 0, w, h); const r = rng5(31), cols = ['#e8d6c0', '#d63a3a', '#2f6fe0', '#f2c230', '#ffffff', '#2fae5a', '#c06cf0', '#ff8a4a'], skin = ['#e8c0a0', '#b98a62', '#8a5a3c', '#f0d0b4'];
+      for (let row = 0; row < 2; row++) for (let x = 3 + row * 5; x < w; x += 11) if (r() < 0.9) { const y = 52 + row * 44 + r() * 8, c = cols[Math.floor(r() * cols.length)]; g.fillStyle = c; g.beginPath(); g.roundRect(x - 4.5, y - 16, 9, 40, 4); g.fill(); if (r() < 0.22) { g.lineWidth = 3; g.strokeStyle = c; g.beginPath(); g.moveTo(x - 3, y - 12); g.lineTo(x - 7, y - 32); g.moveTo(x + 3, y - 12); g.lineTo(x + 7, y - 32); g.stroke(); } g.fillStyle = skin[Math.floor(r() * 4)]; g.beginPath(); g.arc(x, y - 21, 4.4, 0, 7); g.fill(); if (r() < 0.3) { g.fillStyle = cols[Math.floor(r() * 5)]; g.fillRect(x - 5, y - 26, 10, 3); } } });
     cT.wrapS = THREE.RepeatWrapping; cT.repeat.set(5, 1);
     for (let k = 0; k < 9; k++) { const tier = new THREE.Mesh(new THREE.BoxGeometry(1.6, 1, len), [bm(0x3a3440), bm(0x3a3440), bm(0x4a4450), bm(0x3a3440), bm(0x3a3440), bm(0xffffff, { map: cT })]);
       // face -x toward the track: BoxGeometry material order is +x,-x,+y,-y,+z,-z; the crowd goes on -x (index 1)
       tier.material[1] = bm(0xffffff, { map: cT }); tier.material[5] = bm(0x3a3440);
-      tier.position.set(gx + k * 1.6, 0.5 + k * 0.9, T5.cz); tier.scale.y = 1 + k * 0.9 / 1; tier.position.y = (1 + k * 0.9) / 2; out.add(tier); }
-    const club = new THREE.Mesh(new THREE.BoxGeometry(0.3, 2.4, len), bm(0xffd98a, { toneMapped: false })); club.position.set(gx + 15, 10.8, T5.cz); out.add(club);
+      tier.position.set(gx + k * 1.6, 0.5 + k * 0.9, T5.cz); out.add(tier); }
+    const clT = canvasTex(1024, 64, (g, w, h) => { const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#ffe6ae'); gr.addColorStop(0.6, '#f0b765'); gr.addColorStop(1, '#a86a30'); g.fillStyle = gr; g.fillRect(0, 0, w, h); const r = rng5(44); for (let x = 8; x < w; x += 9 + r() * 22) { const q = 24 + r() * 10; g.fillStyle = 'rgba(52,28,20,0.85)'; g.beginPath(); g.roundRect(x - 4, h - q, 8, q, 3); g.fill(); g.beginPath(); g.arc(x, h - q - 4, 4, 0, 7); g.fill(); } for (let x = 0; x < w; x += 64) { g.fillStyle = '#2a1c14'; g.fillRect(x, 0, 4, h); } }); clT.wrapS = THREE.RepeatWrapping; clT.repeat.set(3, 1);
+    const club = new THREE.Mesh(new THREE.BoxGeometry(0.3, 2.4, len), bm(0xffffff, { map: clT })); club.position.set(gx + 15, 10.8, T5.cz); out.add(club);
     const clubF = new THREE.Mesh(new THREE.BoxGeometry(2, 4, len + 2), bm(0x22202a)); clubF.position.set(gx + 16.3, 11, T5.cz); out.add(clubF);
     const roof = new THREE.Mesh(new THREE.BoxGeometry(20, 0.5, len + 6), bm(0x1a1820)); roof.position.set(gx + 9, 15.5, T5.cz); roof.rotation.z = -0.08; out.add(roof);
     const rl = new THREE.InstancedMesh(new THREE.BoxGeometry(0.5, 0.12, 0.5), bm(0xfff4d6, { toneMapped: false }), 30); for (let k = 0; k < 30; k++) rl.setMatrixAt(k, M4(gx + 1, 14.6, T5.cz - len / 2 + (k + 0.5) * len / 30)); out.add(rl);
@@ -4899,19 +4903,37 @@ function track5() {
   const sky = new THREE.Mesh(new THREE.CylinderGeometry(175, 175, 150, 64, 1, true, -0.25, Math.PI + 0.5), bm(0xffffff, { map: skyT, side: THREE.BackSide, toneMapped: false }));
   skyT.repeat.set(1.16, 1); sky.position.set(T5.cx, 52, T5.cz); out.add(sky);
   // the ground: dark grass under the lights, the dirt track, the infield turf and a lake
-  const grassT = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#1d3a1e'; g.fillRect(0, 0, w, h); const r = rng5(5); for (let i = 0; i < 5000; i++) { g.fillStyle = r() < 0.5 ? '#25472a' : '#173219'; g.fillRect(r() * w, r() * h, 2, 2); } });
+  // grass drawn blade by blade over soft patches, so it never reads as one flat green
+  const blades5 = (g, w, h, seed, n, cols) => { const r = rng5(seed); for (let i = 0; i < 46; i++) { const x = r() * w, y = r() * h, q = 20 + r() * 60; for (const [dx, dy] of [[0, 0], [w, 0], [-w, 0], [0, h], [0, -h]]) { const gr = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, q), c = r() < 0.5 ? '0,0,0' : '150,200,90'; gr.addColorStop(0, `rgba(${c},0.10)`); gr.addColorStop(1, `rgba(${c},0)`); g.fillStyle = gr; g.fillRect(x + dx - q, y + dy - q, q * 2, q * 2); } }
+    g.lineWidth = 1; for (let i = 0; i < n; i++) { g.strokeStyle = cols[i % cols.length]; g.globalAlpha = 0.25 + r() * 0.45; const x = r() * w, y = r() * h; g.beginPath(); g.moveTo(x, y); g.lineTo(x + r() * 4 - 2, y - 3 - r() * 5); g.stroke(); } g.globalAlpha = 1; };
+  const grassT = canvasTex(512, 512, (g, w, h) => { g.fillStyle = '#254a26'; g.fillRect(0, 0, w, h); blades5(g, w, h, 5, 9000, ['#3b6a34', '#1c3c1e', '#4d7f3c', '#2a5229']); });
   grassT.wrapS = grassT.wrapT = THREE.RepeatWrapping; grassT.repeat.set(40, 40);
   const ground = new THREE.Mesh(new THREE.PlaneGeometry(400, 400), bm(0xffffff, { map: grassT })); ground.rotation.x = -Math.PI / 2; ground.position.set(W + 200, -0.4, T5.cz); out.add(ground);
   const stadium = (r, y, mat, seg) => { const s = new THREE.Shape(); s.moveTo(T5.cx - r, T5.cz - T5.L); s.absarc(T5.cx, T5.cz - T5.L, r, Math.PI, 2 * Math.PI, false); s.lineTo(T5.cx + r, T5.cz + T5.L); s.absarc(T5.cx, T5.cz + T5.L, r, 0, Math.PI, false); s.closePath();
     const m = new THREE.Mesh(new THREE.ShapeGeometry(s, seg || 40), mat); m.rotation.x = Math.PI / 2; m.position.y = y; m.scale.z = -1; out.add(m); return m; };
   // ShapeGeometry lies in x/y; rotating +90° about x maps y -> z (and flips facing, so scale.z = -1 turns it back up)
-  const dirtT = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#7a5434'; g.fillRect(0, 0, w, h); const r = rng5(9); for (let i = 0; i < 3000; i++) { g.fillStyle = r() < 0.5 ? '#8a6240' : '#6a4529'; g.fillRect(r() * w, r() * h, 2, 1); } });
+  // raked dirt: soft damp and dry patches, faint harrow lines down the straights, crumbs and hoof marks
+  const dirtT = canvasTex(1024, 1024, (g, w, h) => { g.fillStyle = '#80604a'; g.fillRect(0, 0, w, h); const r = rng5(9);
+    for (let i = 0; i < 60; i++) { const x = r() * w, y = r() * h, q = 40 + r() * 130, c = r() < 0.5 ? '40,24,16' : '214,178,140'; for (const [dx, dy] of [[0, 0], [w, 0], [-w, 0], [0, h], [0, -h]]) { const gr = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, q); gr.addColorStop(0, `rgba(${c},0.12)`); gr.addColorStop(1, `rgba(${c},0)`); g.fillStyle = gr; g.fillRect(x + dx - q, y + dy - q, q * 2, q * 2); } }
+    for (let x = 0; x < w; x += 11) { g.strokeStyle = r() < 0.5 ? '#5a4030' : '#a8866a'; g.globalAlpha = 0.10 + r() * 0.10; g.lineWidth = 1.5 + r() * 2; g.beginPath(); for (let y = 0; y <= h; y += 32) g.lineTo(x + Math.sin(y / h * Math.PI * 2 * (1 + (x % 3))) * 3, y); g.stroke(); }
+    for (let i = 0; i < 42000; i++) { g.globalAlpha = 0.25 + r() * 0.4; g.fillStyle = r() < 0.5 ? '#a3836a' : '#523a2b'; const q = 1 + r() * 2.4; g.fillRect(r() * w, r() * h, q, q); }
+    for (let i = 0; i < 700; i++) { const x = r() * w, y = r() * h, a = (r() < 0.5 ? 0 : Math.PI) + r() * 0.8 - 0.4 + Math.PI / 2; g.globalAlpha = 0.4; g.strokeStyle = '#3c281c'; g.lineWidth = 3; g.beginPath(); g.arc(x, y, 6, a + 0.7, a + Math.PI * 2 - 0.7); g.stroke(); } g.globalAlpha = 1; });
   dirtT.wrapS = dirtT.wrapT = THREE.RepeatWrapping; dirtT.repeat.set(0.08, 0.08);
-  stadium(T5.R + T5.w, -0.35, bm(0xffffff, { map: dirtT, side: THREE.DoubleSide }), 48);
-  const turfT = canvasTex(256, 256, (g, w, h) => { for (let i = 0; i < 16; i++) { g.fillStyle = i % 2 ? '#2f6b34' : '#2a6030'; g.fillRect(0, i * 16, w, 16); } });
+  dirtT.anisotropy = 8; const dirt5 = stadium(T5.R + T5.w, -0.35, bm(0xffffff, { map: dirtT, side: THREE.DoubleSide }), 48);
+  // the infield, mown in wide stripes
+  const turfT = canvasTex(1024, 1024, (g, w, h) => { for (let i = 0; i < 4; i++) { g.fillStyle = i % 2 ? '#3f8440' : '#2f6c34'; g.fillRect(0, i * h / 4, w, h / 4); } blades5(g, w, h, 6, 16000, ['#5a9a4c', '#255728', '#6fae58', '#35702f']); });
   turfT.wrapS = turfT.wrapT = THREE.RepeatWrapping; turfT.repeat.set(0.05, 0.05);
-  stadium(T5.R, -0.3, bm(0xffffff, { map: turfT, side: THREE.DoubleSide }), 48);
-  const lake = new THREE.Mesh(new THREE.CircleGeometry(1, 40), bm(0x23466a, { side: THREE.DoubleSide })); lake.rotation.x = -Math.PI / 2; lake.scale.set(12, 30, 1); lake.position.set(T5.cx + 3, -0.27, T5.cz + 4); out.add(lake);
+  turfT.anisotropy = grassT.anisotropy = 8; const turf5 = stadium(T5.R, -0.3, bm(0xffffff, { map: turfT, side: THREE.DoubleSide }), 48);
+  const lakeT = canvasTex(512, 512, (g, w, h) => { const gr = g.createLinearGradient(0, 0, w, 0); gr.addColorStop(0, '#16305a'); gr.addColorStop(0.55, '#4a3f78'); gr.addColorStop(0.85, '#b8627a'); gr.addColorStop(1, '#e8a05e'); g.fillStyle = gr; g.fillRect(0, 0, w, h); const r = rng5(62);   // dusk in the water, broken up by ripples, with the stand's lights running across it
+      for (let i = 0; i < 900; i++) { const x = r() * w, y = r() * h; g.fillStyle = r() < 0.6 ? 'rgba(12,22,52,0.22)' : 'rgba(255,214,170,0.16)'; g.fillRect(x, y, 1.5 + r() * 2, 6 + r() * 22); } for (let i = 0; i < 16; i++) { const y = (i + 0.5) * h / 16; for (let k = 0; k < 26; k++) { g.fillStyle = `rgba(255,232,180,${0.10 + r() * 0.3})`; g.fillRect(w * 0.35 + r() * w * 0.6, y + (r() - 0.5) * 7, 2 + r() * 6, 1.6); } } });
+  const lake = new THREE.Mesh(new THREE.CircleGeometry(1, 56), bm(0xffffff, { map: lakeT, side: THREE.DoubleSide })); lake.rotation.x = -Math.PI / 2; lake.scale.set(12, 30, 1); lake.position.set(T5.cx + 3, -0.27, T5.cz + 4); out.add(lake);
+  // floodlight falling on all of it: bright down the home straight and under the towers, dusk everywhere else
+  { const X0 = 46, X1 = 166, Z0 = T5.cz - 90, Z1 = T5.cz + 90, lt = canvasTex(256, 384, (g, w, h) => { g.fillStyle = '#4e4c62'; g.fillRect(0, 0, w, h); g.globalCompositeOperation = 'lighter'; const px = x => (x - X0) / (X1 - X0) * w, pz = z => (z - Z0) / (Z1 - Z0) * h, k = w / (X1 - X0);
+      const pool = (x, z, r, a, sx) => { g.save(); g.translate(px(x), pz(z)); g.scale(sx || 1, 1); const gr = g.createRadialGradient(0, 0, 0, 0, 0, r * k); gr.addColorStop(0, `rgba(255,232,190,${a})`); gr.addColorStop(0.5, `rgba(255,226,180,${a * 0.45})`); gr.addColorStop(1, 'rgba(255,220,170,0)'); g.fillStyle = gr; g.fillRect(-r * k, -r * k, r * k * 2, r * k * 2); g.restore(); };
+      for (const dz of [-40, -14, 12, 38]) pool(T5.cx - T5.R - T5.w / 2, T5.cz + dz, 24, 0.5, 0.75); pool(T5.cx - T5.R - 9, trackAt5(0, 0).z, 13, 0.42); for (const dz of [-34, 0, 34]) pool(T5.cx + T5.R + 4, T5.cz + dz, 26, 0.42, 0.8);
+      for (const sz of [-1, 1]) pool(T5.cx, T5.cz + sz * (T5.L + 24), 34, 0.42); pool(T5.cx - 10, T5.cz, 26, 0.22); });
+    lt.colorSpace = THREE.NoColorSpace; lt.wrapS = lt.wrapT = THREE.ClampToEdgeWrapping; lt.channel = 1; lt.flipY = false; lt.needsUpdate = true; const v = new THREE.Vector3(); out.updateMatrixWorld(true);
+    for (const m of [ground, dirt5, turf5]) { const p = m.geometry.attributes.position, u = new Float32Array(p.count * 2); for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrix); u[i * 2] = (v.x - X0) / (X1 - X0); u[i * 2 + 1] = (v.z - Z0) / (Z1 - Z0); } m.geometry.setAttribute('uv1', new THREE.BufferAttribute(u, 2)); m.material.lightMap = lt; m.material.lightMapIntensity = Math.PI * 1.75; m.userData.dyn = true; } }
   // white running rails on both sides of the dirt, and the finish post
   const railM = bm(0xf4f1ea);
   const railPts = (r) => { const pts = []; const P = 4 * T5.L + 2 * Math.PI * r; for (let d = 0; d <= P + 0.1; d += 3) { const p = trackAt5(d, r - T5.R); pts.push(new THREE.Vector3(p.x, 0.75, p.z)); } return pts; };
@@ -4923,11 +4945,11 @@ function track5() {
   const fin = trackAt5(0, 0); { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 4, 8), bm(0xffffff)); post.position.set(fin.x - 0.6, 1.6, fin.z); out.add(post);
     const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.08, 24), bm(0xd63a3a)); disc.rotation.z = Math.PI / 2; disc.position.set(fin.x - 0.6, 3.7, fin.z); out.add(disc); }
   // floodlight towers with glowing lamp banks, and a big glow under each
-  const lampM = bm(0xfff4d6, { toneMapped: false }), glowT = canvasTex(128, 128, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2); gr.addColorStop(0, 'rgba(255,240,200,0.9)'); gr.addColorStop(1, 'rgba(255,240,200,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
+  const lampM = bm(0xfff4d6, { toneMapped: false }), glowT = canvasTex(128, 128, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2); for (const [q, a] of [[0, 0.75], [0.12, 0.42], [0.28, 0.17], [0.5, 0.055], [0.75, 0.014], [1, 0]]) gr.addColorStop(q, `rgba(255,232,196,${a})`); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
   for (const [x, z] of [[T5.cx - T5.R - T5.w - 6, T5.cz - T5.L - 20], [T5.cx - T5.R - T5.w - 6, T5.cz + T5.L + 20], [T5.cx + 18, T5.cz - T5.L - 34], [T5.cx + 18, T5.cz + T5.L + 34]]) {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.6, 30, 6), bm(0x3a3a44)); m.position.set(x, 15, z); out.add(m);
     const bank = new THREE.Mesh(new THREE.BoxGeometry(4, 2.2, 4), lampM); bank.position.set(x, 31, z); out.add(bank);
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); glow.scale.set(22, 22, 1); glow.position.set(x, 31, z); out.add(glow);
+    const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); glow.scale.set(34, 34, 1); glow.position.set(x, 31, z); out.add(glow);
   }
   // trees around the far edge
   if (!lite) { const tg = new THREE.ConeGeometry(2.4, 7, 6), r = rng5(33), pts = []; for (let i = 0; i < 70; i++) { const a = -Math.PI / 2 + r() * Math.PI, d = 120 + r() * 30; pts.push([70 + Math.cos(a) * d, T5.cz + Math.sin(a) * d]); }
