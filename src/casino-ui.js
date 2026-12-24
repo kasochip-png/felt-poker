@@ -497,18 +497,18 @@ function czTop(){
     var ns = cNextSpin(), PS = CP.me.pass, claimable = 0, bank = CP.me.player.bank;
     if(PS) for(var k=0;k<PS.level;k++) if(PS.claimed.indexOf(k)<0) claimable++;
     h = '<div class="czlogo">FELT</div><button class="czpill" data-cz="wheel" title="Your bank">'+ICO.chip+'<b>'+fmt(bank)+'</b>'+(ns<=0?'<i class="czdot" title="Free spin ready"></i>':'')+'</button>';
-    if(PS){ var pc = PS.pct||0; h += '<button class="czbtn pass" data-cz="pass" title="FELT Pass: play to level up and unlock rewards"><span class="pslv">'+(PS.level>=(PS.tiers||50)?'MAX':'Lv '+(PS.level+1))+'</span><i class="psbar"><i style="width:'+(PS.level>=(PS.tiers||50)?100:pc)+'%"></i></i>'+((claimable||PS.boxes||PS.spins||PS.bonus)?'<i class="czdot"></i>':'')+'</button>'; }
-    h += '<div class="sp"></div>';
-    var CB = CP.me.comeback; if(CB && CB.active) h += '<button class="czbtn cmb" data-cz="darts" data-m="darts" title="Out of chips? Play '+CB.need+' free rounds of darts, axes or archery for '+fmt(CB.chips)+' chips">'+ICO.chip+'<span>Comeback '+CB.n+'/'+CB.need+'</span></button>';
+    var CB = CP.me.comeback;
     if(CB && CB.active) h += '<button class="czbtn ic earn" data-cz="earn" title="Earn free chips" aria-label="Earn free chips">'+ICO.plus+'</button>';
     else if(bank < 5000) h += '<button class="czbtn earn" data-cz="earn" title="Ways to earn free chips">'+ICO.plus+'<span>Earn chips</span></button>';
     else h += '<button class="czbtn ic earn" data-cz="earn" title="Earn free chips" aria-label="Earn free chips">'+ICO.plus+'</button>';
-    h += '<button class="czbtn ic" data-cz="friends" title="Players online and your friends" aria-label="Friends">'+ICO.users+'<i class="czcount" id="czOnline">'+(CZ.online?fmt(CZ.online):'')+'</i>'+(fr?'<i class="czdot"></i>':'')+'</button>';
-    if(window.FELT_CASINO && window.FELT_CASINO.v5) h += '<button class="czbtn ic" id="czMap" data-cz="go" title="Map: go anywhere (T)" aria-label="Map">'+CZ_MAP_ICO+'</button>';
-    h += '<button class="czbtn ic" data-cz="shop" title="Shop: props, outfits and hats" aria-label="Shop">'+ICO.hanger+'</button>';
+    if(PS){ var pc = PS.pct||0; h += '<button class="czbtn pass" data-cz="pass" title="FELT Pass: play to level up and unlock rewards"><span class="pslv">'+(PS.level>=(PS.tiers||50)?'MAX':'Lv '+(PS.level+1))+'</span><i class="psbar"><i style="width:'+(PS.level>=(PS.tiers||50)?100:pc)+'%"></i></i>'+((claimable||PS.boxes||PS.spins||PS.bonus)?'<i class="czdot"></i>':'')+'</button>'; }
+    h += '<div class="sp"></div>';
+    if(CB && CB.active) h += '<button class="czbtn cmb" data-cz="darts" data-m="darts" title="Out of chips? Play '+CB.need+' free rounds of darts, axes or archery for '+fmt(CB.chips)+' chips">'+ICO.chip+'<span>Comeback '+CB.n+'/'+CB.need+'</span></button>';
+    h += '<button class="czbtn lbl" data-cz="friends" title="Players online and your friends" aria-label="Players online">'+ICO.users+'<span><b id="czOnline">'+fmt(CZ.online||1)+'</b> online</span>'+(fr?'<i class="czdot"></i>':'')+'</button>';
+    if(window.FELT_CASINO && window.FELT_CASINO.v5) h += '<button class="czbtn lbl" id="czMap" data-cz="go" title="Map: go anywhere (T)" aria-label="Map">'+CZ_MAP_ICO+'<span>Map</span></button>';
   } else h += '<button class="czbtn gold" data-cz="signin">Sign in</button>';
   var menuDot = czUpdNew() || (CP.me && ((CP.me.freq||0) > 0));
-  h += '<button class="czbtn ic" data-cz="menu" aria-label="Menu">'+ICO.menu+(menuDot?'<i class="czdot"></i>':'')+'</button>';
+  h += '<button class="czbtn lbl" data-cz="menu" aria-label="Menu">'+ICO.menu+'<span>Menu</span>'+(menuDot?'<i class="czdot"></i>':'')+'</button>';
   if(el._h!==h){ el._h = h; el.innerHTML = h; }
 }
 
@@ -708,27 +708,29 @@ function czMenuHTML(){
   if(CP.me){
     var P = CP.me.player, PS = CP.me.pass||{}, lv = Math.min(PS.tiers||50, (PS.level||0)+1), pc = PS.level>=(PS.tiers||50) ? 100 : PS.pct||0, R = CP.me.refer||{};
     h += '<div class="lx-prof"><span class="lx-av">'+esc(P.name.slice(0,1).toUpperCase())+'</span><span style="min-width:0"><div class="lx-pname">'+esc(P.name)+'</div><div class="lx-pmeta"><span><b>'+fmt(P.bank)+'</b> chips</span><span>Pass <b>'+lv+'</b></span>'+(CP.me.streak>1?'<span><b>'+CP.me.streak+'</b>-day streak</span>':'')+'</div></span><i class="lx-pbar"><i style="width:'+pc+'%"></i></i></div>';
-    h += '<div class="lx-list">';
+    // Kason: few buttons. The rows people use most stay in view in three short groups; settings fold away under More.
+    h += '<div class="lx-sec">Play</div><div class="lx-list">';
     h += lxRow('data-cz="earn"', ICO.chip, 'Earn free chips', 'Challenges, free spins, mini-games and more', null, 'lx-hot');
+    var CHm = CP.me.challenges; if(CHm){ var left = CHm.ids.length - CHm.done.length; h += lxRow('data-cz="chal"', ICO.bolt, 'Daily challenges', left ? left+' left today · up to '+fmt(czChalLeft())+' chips' : 'All done today · new ones at midnight', left?'<span class="lx-val"><i class="czdot in"></i>'+LX_CHEV+'</span>':null, left?'lx-hot':null); }
+    h += lxRow('data-cz="pass"', ICO.trophy, 'FELT Pass', 'Level '+Math.min(PS.tiers||50,(PS.level||0)+1)+' of '+(PS.tiers||50));
+    h += lxRow('data-c="leaders"', ICO.crown, 'Leaderboard', CP.me.rank ? 'You’re #'+CP.me.rank+(CP.me.rank<=10?' · your name tag shows it':' · top 10 get colored name tags') : 'Top 10 get colored name tags, #1 wears the crown');
     h += lxRow('data-cz="race"', ICO.horse, 'Bet on horse racing', 'A new race every minute · bet from anywhere');
-    h += lxRow('data-cz="shop"', ICO.hanger, 'Shop', 'Props, outfits, hats and pranks');
-    h += lxRow('data-cz="prop"', ICO.s_hand, 'Props', (CP.me.look && CP.me.look.hand) ? 'Use what you’re holding (F)' : 'Get something fun to hold and use');
-    h += lxRow('data-lv="open"', ICO.trophy, 'Community goal', 'Everyone’s hands this week add up to a shared prize');
-    h += lxRow('data-cz="cc"', ICO.brush, 'Your character', 'Skin, hair, eyes, clothes · all free');
+    h += lxRow('data-c="cardgames"', ICO.cards, 'More casino games', 'Casino War, Red Dog, Three Card Poker, Pai Gow and more');
+    h += '</div><div class="lx-sec">You and friends</div><div class="lx-list">';
     if(!window.FELT_DEMO) h += lxRow('data-c="invite"', ICO.gift, 'Invite friends', 'Your code <b class="cgold">'+esc(czCode())+'</b> · +'+fmt(R.bonus||2500)+' chips each', null, 'lx-hot');
     h += lxRow('data-cz="friends"', ICO.users, 'Players online', fmt(CZ.online||1)+' in the casino now'+((CP.me.freq||0)?' · '+CP.me.freq+' friend request'+(CP.me.freq>1?'s':''):''));
-    var CHm = CP.me.challenges; if(CHm){ var left = CHm.ids.length - CHm.done.length; h += lxRow('data-cz="chal"', ICO.bolt, 'Daily challenges', left ? left+' left today · up to '+fmt(czChalLeft())+' chips' : 'All done today · new ones at midnight', left?'<span class="lx-val"><i class="czdot in"></i>'+LX_CHEV+'</span>':null, left?'lx-hot':null); }
-    h += lxRow('data-c="leaders"', ICO.crown, 'Leaderboard', CP.me.rank ? 'You’re #'+CP.me.rank+(CP.me.rank<=10?' · your name tag shows it':' · top 10 get colored name tags') : 'Top 10 get colored name tags, #1 wears the crown');
-    h += lxRow('data-cz="pass"', ICO.trophy, 'FELT Pass', 'Level '+Math.min(PS.tiers||50,(PS.level||0)+1)+' of '+(PS.tiers||50));
+    h += lxRow('data-cz="cc"', ICO.brush, 'Your character', 'Skin, hair, eyes, clothes · all free');
+    h += lxRow('data-cz="shop"', ICO.hanger, 'Shop', 'Props, outfits, hats and pranks');
+    if(CP.me.look && CP.me.look.hand) h += lxRow('data-cz="prop"', ICO.s_hand, 'Props', (CP.me.look && CP.me.look.hand) ? 'Use what you’re holding (F)' : 'Get something fun to hold and use');
+    h += lxRow('data-lv="open"', ICO.trophy, 'Community goal', 'Everyone’s hands this week add up to a shared prize');
     if(CP.me.admin) h += lxRow('data-mod="open"', ICO.crown, 'Moderator', 'Chips, bans, accounts, fly');
     h += '</div>';
   }
-  h += '<div class="lx-list">';
-  h += lxRow('data-cz="theme"', ICO.brush, 'Casino theme', esc((CZ_THEMES.filter(function(t){ return t[0]===czTheme(); })[0]||CZ_THEMES[0])[1]));
+  h += '<details class="lx-more"'+(CZ.moreOpen?' open':'')+'><summary class="lx-sec">Settings and more'+LX_CHEV+'</summary><div class="lx-list">';
   h += lxRow('data-cz="sound"', ICO.bolt, 'Sound', 'Game sounds and the casino around you', '<span class="lx-val"><i class="lx-sw'+(PREF.sound?' on':'')+'"></i></span>');
   h += lxRow('data-cz="dnd"', ICO.lock, 'Do not disturb', 'Hide the wave / say / give bar when players walk by', '<span class="lx-val"><i class="lx-sw'+(PREF.dnd?' on':'')+'"></i></span>');
+  h += lxRow('data-cz="theme"', ICO.brush, 'Casino theme', esc((CZ_THEMES.filter(function(t){ return t[0]===czTheme(); })[0]||CZ_THEMES[0])[1]));
   h += lxRow('data-cz="board"', ICO.book, 'Notice board', 'v'+CZ_VER+' · '+esc((CZ_V5?CZ_UPDATES[0]:CZ_UPDATES[1])[2]), czUpdNew()?'<span class="lx-val"><i class="czdot in"></i>'+LX_CHEV+'</span>':null);
-  h += lxRow('data-c="cardgames"', ICO.cards, 'More casino games', 'Casino War, Red Dog, Three Card Poker, Pai Gow and more', null, 'lx-hot');
   if(CP.me) h += lxRow('data-cz="limit"', ICO.lock, 'Daily loss limit', CZ.lim && CZ.lim.n ? fmt(CZ.lim.n)+' chips a day' : 'Stop yourself after losing a set amount');
   h += lxRow('data-c="train"', ICO.cards, 'Practice', 'Card counting, who wins, opening chart · free');
   if(!window.FELT_DEMO) h += lxRow('data-cz="classic"', ICO.cards, 'Classic FELT', 'Casual tables with free chips and room codes');
@@ -736,10 +738,12 @@ function czMenuHTML(){
   if(!window.FELT_DEMO) h += lxRow('data-mail="open"', MAIL_ICO, 'If FELT moves, email me', (typeof mailWants==='function' && !mailWants()) ? 'You’re on the list · tap to remove your email' : 'Free 25,000 chips for adding your email');
   h += '</div>';
   if(CP.me && !window.FELT_DEMO) h += '<div class="lx-list">'+lxRow('data-cz="acct"', ICO.lock, CP.me.admin ? 'Change password' : 'Change name or PIN', CP.me.admin ? 'The owner account’s sign-in password' : 'Your player name and 4 to 6 digit code')+'</div>';
+  h += '</details>';
   if(!window.FELT_DEMO) h += '<div class="lx-list">'+(CP.me ? lxRow('data-cz="logout"', ICO.lock, 'Sign out', null, '', 'lx-quiet') : lxRow('data-cz="signin"', ICO.lock, 'Sign in', 'Save your chips'))+'</div>';
   h += '<p class="czrules">'+czRules()+'</p>';
   return h;
 }
+document.addEventListener('toggle', function(e){ var t = e.target; if(t && t.classList && t.classList.contains('lx-more')) CZ.moreOpen = t.open; }, true);
 /* ---------- player card: click any name to see who they are ---------- */
 function czProfile(id){ if(!CP.me) return; CZ.prof = null; CZ.profId = id; CP.err=''; CP.modal='profile'; cRenderModal(); czHint();
   cCall('comp.profile', {id:id}).then(function(r){ if(CZ.profId!==id) return; CZ.prof = r; if(CP.modal==='profile') cRenderModal(); }).catch(function(e){ CP.err=(e&&e.message)||'Couldn’t load that player.'; if(CP.modal==='profile') cRenderModal(); }); }
