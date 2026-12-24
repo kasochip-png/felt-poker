@@ -1,9 +1,11 @@
-## PAUSED by Kason, Dec 23, 9:50 PM ET. Do not restart (not even after a usage reset) until Kason says so.
-- The public demo (docs/) holds the lag fix. The real game is not live anywhere.
-- Lag is NOT finished. Lab numbers on the MacBook were 49-54 fps, but the public page later measured 13-29 fps.
-- Measured there: the main hall pass takes about 29 of 32 ms of the draw step. Halving the resolution changed nothing (24 -> 23 fps), so in that state it is limited by the processor, not by pixels. The WebGL calls themselves add up to only about 6 ms, so most of it is three.js / our own script work per object (about 770 matrix uploads, 460 vertex-array binds, 126 shader switches, 284 parts in 53 multi-draws a frame).
-- Next steps: profile that pass (/tmp/prof2.js was a CPU profile per call tree; rewrite it if gone), cut objects and shader switches, and lower the repaint rate of the big canvases (one 960x540 screen repaints often; single uploads of up to 26 ms were seen in long frames). tune() in src/casino.js can also give up at full quality on a slow machine.
-- After that: polish the Speedway's look (src/kartlook6.js), then a try with real people on the real host.
+## WORK IS ON (Kason, Dec 23, 10:02 PM ET): all night, stop only at 95% of the week. Nothing goes live on Render without Kason's yes.
+Done Dec 24 (after midnight), all on this branch and in the public demo unless noted:
+- Fewer script steps per frame (about 20 -> 14 ms in the test bench): `slim6`/`walk6`/`ball6` in `src/lean6.js` (things out of view are left out before three.js walks them; groups at rest are checked every 4th frame), `stepPeople` far people less often, `redraw6` shares a budget for big canvases.
+- Triangles per frame 2.3 M -> 0.9 M (`src/batch6.js`): areas 60 -> 30 m, `cuts6` (a rail that runs round the hall is cut into squares), `lodIx6` ignores picture positions on plain pieces, `heaps` (moving instanced things drawn simply from afar). Side by side pictures from 6 spots match.
+- Speedway look (`src/kart3d.js`, `src/kartlook6.js`), Penthouse look (`src/pent6.js`).
+- Real server checks passed: `e2e/penthouse.js`, `e2e/full-house.js`, new `e2e/give.js` (giving chips: limits, exact amounts, both ways at once, restart).
+- The MacBook could not be reached after 1 AM, so these builds are NOT measured there. Last real measure before them: 23-32 fps on the public page when the Mac had slowed itself down, limited by the processor (half resolution changed nothing).
+- Next: measure on the Mac (one tab, close it after), fewer kinds of material at the entrance (about 240 draws now), hosting plan (needs Kason's yes).
 
 ## LATEST (Dec 23, 10 PM ET): the lag work
 What a frame cost on Kason's MacBook (the test window, 681x760): 36 ms of drawing and 10 ms of scripts. Now about 8 ms and 3 ms; the hall runs at 49-54 frames a second instead of 8.
