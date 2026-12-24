@@ -5331,7 +5331,7 @@ function poolTable5(x, y, z) {
   let k = 0; for (let row = 0; row < 4; row++) for (let i = 0; i <= row; i++) { inst('pb5' + (k % 6), () => new THREE.SphereGeometry(0.045, 14, 10), new THREE.MeshStandardMaterial({ color: cols[k % 6], roughness: 0.2 }), M4(x + (i - row / 2) * 0.092, y + 0.935, z - 0.6 - row * 0.08), { noShadow: true }); k++; }
   inst('pbw5', () => new THREE.SphereGeometry(0.045, 14, 10), M.white, M4(x + 0.2, y + 0.935, z + 0.7), { noShadow: true });
   const cue = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.02, 1.45, 8), M.wood); cue.rotation.z = Math.PI / 2; cue.rotation.y = 0.3; cue.position.set(0.15, 0.97, 0.3); g.add(cue);
-  pendant5(x, y + WING5.roomTop, z - 0.6, 3.2); pendant5(x, y + WING5.roomTop, z + 0.6, 3.2);
+  if (lite) { pendant5(x, y + WING5.roomTop, z - 0.6, 3.2); pendant5(x, y + WING5.roomTop, z + 0.6, 3.2); } else poolLook6(g);
   solids.push({ x, z, rx: 0.8, rz: 1.4, lvl: 1 });
   shadowy(g); mergeStatic(g); return g;
 }
@@ -5341,6 +5341,7 @@ function dartBoard5(x, y, z, ry, sx) {
   const cab = new THREE.Mesh(new RoundedBoxGeometry(1.7, 1.9, 0.14, 3, 0.05), M.wood); cab.position.set(0, 1.85, -0.05); g.add(cab);
   const bd = new THREE.Mesh(new THREE.CircleGeometry(0.62, 64), new THREE.MeshBasicMaterial({ map: boardTex5(), toneMapped: false })); bd.position.set(0, 1.85, 0.04); g.add(bd);
   const oche = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.02, 0.06), brass); oche.position.set(0, 0.04, 2.4); g.add(oche);
+  if (!lite) { const w = new THREE.Group(); w.position.set(0, 1.85, 0.045); w.scale.setScalar(0.73); g.add(w); dartWall6(w, 0.782); }
   hoverRing(g, 1.2, 1.6); g.userData.ring.position.z = 1.4;
   shadowy(g); return g;
 }
@@ -5357,7 +5358,7 @@ function cardTable5(x, y, z, n) {
   // a deck and a few chips waiting
   for (let k = 0; k < 3; k++) inst('ct5chip' + k, () => new THREE.CylinderGeometry(0.11, 0.11, 0.12, 20), M.chips[k][0], M4(x - 0.3 + k * 0.25, y + 0.9, z + 0.2), { noShadow: true });
   const deck = new THREE.Mesh(new THREE.BoxGeometry(0.25, 0.06, 0.35), M.cardBack); deck.position.set(0.25, 0.87, -0.2); g.add(deck);
-  pendant5(x, y + WING5.roomTop, z, 2.6);
+  if (lite) pendant5(x, y + WING5.roomTop, z, 2.6); else rgLamp6(g, 0, 2.5, 0, 2.3, 1.7);
   hoverRing(g, 2.0, 2.0);
   solids.push({ x, z, r: 1.15, lvl: 1 });
   shadowy(g); return g;
@@ -5374,7 +5375,7 @@ function chillRooms5() {
     // partition between rooms
     if (i > 0) { const p = new THREE.Mesh(new THREE.BoxGeometry(xo - WING5.face, WING5.roomTop, 0.25), S.panel); p.position.set((xo + WING5.face) / 2, Y + WING5.roomTop / 2, r.z0); add(p); solids.push({ x: (xo + WING5.face) / 2, z: r.z0, rx: (xo - WING5.face) / 2, rz: 0.18, lvl: 1 }); }
     // rug
-    const rug = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 4.4), new THREE.MeshStandardMaterial({ color: [0x2a1f33, 0x1f2a33, 0x332a1f][i % 3], roughness: 0.95 })); rug.rotation.x = -Math.PI / 2; rug.position.set(45.0, Y + 0.09, r.z1 - 3.2); add(rug);
+    const rug = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 4.4), new THREE.MeshStandardMaterial({ color: [0x2a1f33, 0x1f2a33, 0x332a1f][i % 3], roughness: 0.95 })); rug.rotation.x = -Math.PI / 2; rug.position.set(45.0, Y + 0.09, r.z1 - 3.2); if (lite) add(rug); else chillLook6(r, i, xo, Y);
     // a TV on the outer wall showing the live Top Players board, an L of sofas and a low table facing it
     const tz = r.z1 - 3.2;
     const fr = new THREE.Mesh(new RoundedBoxGeometry(0.14, 1.75, 3.1, 2, 0.04), M.dark); fr.position.set(xo - 0.1, Y + 2.0, tz); add(fr);
@@ -5383,18 +5384,18 @@ function chillRooms5() {
     const g = new THREE.Group(); add(g);
     CHILL_SEATS5.push(...sofa5(g, 43.2, Y, tz, Math.PI / 2, f, 3.0).map(s => Object.assign(s, { room: r.n })));
     CHILL_SEATS5.push(...sofa5(g, 45.2, Y, r.z1 - 0.75, Math.PI, f, 2.4).map(s => Object.assign(s, { room: r.n })));
-    const tb = new THREE.Mesh(new RoundedBoxGeometry(1.0, 0.36, 1.8, 2, 0.06), new THREE.MeshPhysicalMaterial({ color: 0x2b1c12, roughness: 0.3, clearcoat: 0.7 })); tb.position.set(44.9, Y + 0.18, tz); add(tb); solids.push({ x: 44.9, z: tz, rx: 0.55, rz: 0.95, lvl: 1 });
+    const tb = new THREE.Mesh(new RoundedBoxGeometry(1.0, 0.36, 1.8, 2, 0.06), new THREE.MeshPhysicalMaterial({ color: 0x2b1c12, roughness: 0.3, clearcoat: 0.7 })); tb.position.set(44.9, Y + 0.18, tz); if (lite) add(tb); solids.push({ x: 44.9, z: tz, rx: 0.55, rz: 0.95, lvl: 1 });
     inst('ch5cup', () => new THREE.CylinderGeometry(0.05, 0.04, 0.12, 12), M.white, M4(44.8, Y + 0.42, tz + 0.4), { noShadow: true });
     // pool table, darts and the card table
     poolTable5(43.0, Y, r.z0 + 3.3);
     dartBoard5(xo - 0.12, Y, r.z0 + 1.7, -Math.PI / 2, sx);
     cardTable5(40.4, Y, r.z1 - 2.4, r.n);
     // a glowing jukebox in the corner and a tall plant
-    const jb = new THREE.Mesh(new RoundedBoxGeometry(0.8, 1.6, 0.55, 3, 0.25), new THREE.MeshStandardMaterial({ color: 0x3a1020, roughness: 0.4 })); jb.position.set(47.4, Y + 0.8, r.z0 + 4.6); jb.rotation.y = -Math.PI / 2; add(jb);
-    const jg = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.9, 0.4), new THREE.MeshBasicMaterial({ color: [0xff4fa3, 0x29f0ff, 0xffc94a][i % 3], toneMapped: false })); jg.position.set(47.12, Y + 1.0, r.z0 + 4.6); add(jg);
+    const jb = new THREE.Mesh(new RoundedBoxGeometry(0.8, 1.6, 0.55, 3, 0.25), new THREE.MeshStandardMaterial({ color: 0x3a1020, roughness: 0.4 })); jb.position.set(47.4, Y + 0.8, r.z0 + 4.6); jb.rotation.y = -Math.PI / 2; if (lite) add(jb);
+    const jg = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.9, 0.4), new THREE.MeshBasicMaterial({ color: [0xff4fa3, 0x29f0ff, 0xffc94a][i % 3], toneMapped: false })); jg.position.set(47.12, Y + 1.0, r.z0 + 4.6); if (lite) add(jg);
     solids.push({ x: 47.4, z: r.z0 + 4.6, rx: 0.4, rz: 0.5, lvl: 1 });
     plant5(47.3, Y + 0.9, r.z1 - 0.7, i * 13 + 5); inst('apot', () => new THREE.CylinderGeometry(0.75, 0.55, 1.1, 24), new THREE.MeshStandardMaterial({ color: 0x1b1d22, roughness: 0.35, metalness: 0.3 }), M4(47.3, Y + 0.55, r.z1 - 0.7, 0, 0, 0, 0.6, 0.8, 0.6)); solids.push({ x: 47.3, z: r.z1 - 0.7, r: 0.5, lvl: 1 });
-    pendant5(44.9, Y + WING5.roomTop, tz, 2.4);
+    if (lite) pendant5(44.9, Y + WING5.roomTop, tz, 2.4);
     // the room's name over its door, on the walkway side
     sign('CHILL ROOM ' + r.n, WING5.face - 0.24, Y + 3.0, (r.door[0] + r.door[1]) / 2, '#9fe8ff', 2.6, -Math.PI / 2);
     // guests: pool players, a darts player
@@ -6599,6 +6600,43 @@ function skyLook6(S, w, d, cx, cz) {
   shadowy(g);
   // the city is only there while you are near enough to see out
   const c = new THREE.Group(); c.position.set(S.cx, 0, S.cz); c.userData.dyn = true; phCity6(c, true); c.traverse(o => { o.userData.dyn = true; o.raycast = () => {}; o.castShadow = false; }); add(c); anim.push(() => { const v = cam.position.x < -30; if (c.visible !== v) c.visible = v; });
+}
+// ---- the Chill Rooms: a proper pool table under a three-shade lamp, a bubbling jukebox, a bordered rug, a glass table and a lit, beamed ceiling
+function poolLook6(g) {   // in the pool table's own space, y = 0 at the floor
+  const { gold } = mats6(), hide = hide6();
+  for (const x of [-0.71, 0.71]) for (let k = 0; k < 7; k++) if (k !== 3) P6(g, new THREE.CylinderGeometry(0.011, 0.011, 0.004, 4), rgM6('pearl', () => new THREE.MeshStandardMaterial({ color: 0xf3ead8, roughness: 0.2 })), x, 1.011, -1.05 + k * 0.35); for (const z of [-1.32, 1.32]) for (const x of [-0.35, 0, 0.35]) P6(g, new THREE.CylinderGeometry(0.011, 0.011, 0.004, 4), RG6.pearl.m, x, 1.011, z);
+  for (const [x, z, r] of [[-0.66, -1.27, 0], [0.66, -1.27, 0], [-0.66, 1.27, 0], [0.66, 1.27, 0], [-0.71, 0, 1], [0.71, 0, 1]]) { P6(g, new THREE.TorusGeometry(0.085, 0.017, 8, 28), gold, x, 1.008, z, { rx: Math.PI / 2 }); P6(g, new THREE.CylinderGeometry(0.082, 0.082, 0.012, 24), rgM6('hole', () => new THREE.MeshStandardMaterial({ color: 0x050505, roughness: 1 })), x, 1.004, z); const b = turned6([[0.02, -0.2], [0.06, -0.17], [0.085, -0.06], [0.09, 0.02]], hide, 0, 20); b.position.set(x * 1.06, 0.9, z * 1.03); g.add(b); }
+  for (const z of [-1.1, 1.1]) for (const x of [-0.55, 0.55]) { const l = turned6([[0.1, 0], [0.12, 0.04], [0.07, 0.1], [0.12, 0.24], [0.14, 0.34], [0.09, 0.42]], M.wood, 0, 28); l.position.set(x, 0, z); g.add(l); P6(g, new THREE.TorusGeometry(0.105, 0.012, 8, 28), gold, x, 0.03, z, { rx: Math.PI / 2 }); }
+  P6(g, new THREE.BoxGeometry(1.44, 0.02, 2.64), gold, 0, 0.8, 0);
+  const bar = P6(g, new THREE.CylinderGeometry(0.02, 0.02, 2.0, 12), gold, 0, 2.62, 0, { rx: Math.PI / 2 }); bar.castShadow = false; for (const z of [-0.8, 0.8]) P6(g, new THREE.CylinderGeometry(0.008, 0.008, 2.5, 6), gold, 0, 3.9, z);
+  for (const z of [-0.72, 0, 0.72]) rgLamp6(g, 0, 2.3, z, 0.1, 1.4);
+}
+function jukebox6(g, col) {   // faces +z: a rounded arch of glowing tubes round a window of records
+  const { gold } = mats6(), arch = (w, h, r) => { const s = new THREE.Shape(); s.moveTo(-w, 0); s.lineTo(-w, h); s.absarc(0, h, w, Math.PI, 0, true); s.lineTo(w, 0); s.closePath(); void r; return s; };
+  P6(g, new THREE.ExtrudeGeometry(arch(0.46, 1.12), { depth: 0.42, bevelEnabled: true, bevelThickness: 0.04, bevelSize: 0.04, bevelSegments: 3, curveSegments: 28 }), M.wood, 0, 0.04, -0.24); P6(g, rbox6(1.08, 0.12, 0.62, 0.03), rgM6('jbase', () => new THREE.MeshStandardMaterial({ color: 0x15100d, roughness: 0.4 })), 0, 0.06, 0);
+  const tube = (w, h, t, m, z) => { const p = []; for (let k = 0; k <= 6; k++) p.push(new THREE.Vector3(-w, 0.16 + (h - 0.16) * k / 6, 0)); for (let k = 1; k < 18; k++) { const a = Math.PI - k / 18 * Math.PI; p.push(new THREE.Vector3(Math.cos(a) * w, h + Math.sin(a) * w, 0)); } for (let k = 6; k >= 0; k--) p.push(new THREE.Vector3(w, 0.16 + (h - 0.16) * k / 6, 0)); const q = P6(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p), 90, t, 10), m, 0, 0.02, z); q.castShadow = false; return q; };
+  tube(0.41, 1.12, 0.032, rgM6('jt' + col, () => new THREE.MeshBasicMaterial({ color: hot6(col, 1.5), toneMapped: false })), 0.23); tube(0.33, 1.12, 0.024, rgM6('jw', () => new THREE.MeshBasicMaterial({ color: hot6(0xffc46a, 1.4), toneMapped: false })), 0.23); tube(0.47, 1.12, 0.014, gold, 0.21); tube(0.37, 1.12, 0.01, gold, 0.235);
+  P6(g, new THREE.CircleGeometry(0.28, 32, 0, Math.PI), rgM6('jback', () => new THREE.MeshStandardMaterial({ color: 0x3a1408, roughness: 0.6, emissive: 0xff7a2a, emissiveIntensity: 0.35 })), 0, 1.0, 0.225); P6(g, new THREE.PlaneGeometry(0.56, 0.16), RG6.jback.m, 0, 0.92, 0.225);
+  for (let k = 0; k < 9; k++) P6(g, new THREE.CylinderGeometry(0.1, 0.1, 0.006, 28), rgM6('vinyl', () => new THREE.MeshStandardMaterial({ color: 0x101012, roughness: 0.25 })), -0.2 + k * 0.05, 1.02, 0.26, { rz: Math.PI / 2 - 0.16 }); P6(g, new THREE.CylinderGeometry(0.12, 0.12, 0.012, 32), gold, 0, 0.88, 0.3); P6(g, new THREE.CylinderGeometry(0.11, 0.11, 0.016, 32), RG6.vinyl.m, 0, 0.885, 0.3);
+  P6(g, rbox6(0.56, 0.12, 0.1, 0.02), gold, 0, 0.74, 0.24, { rx: -0.4 }); for (let k = 0; k < 10; k++) P6(g, rbox6(0.038, 0.03, 0.03, 0.008), k % 3 ? rgM6('pearl', () => new THREE.MeshStandardMaterial({ color: 0xf3ead8, roughness: 0.2 })) : rgM6('jt' + col), -0.225 + k * 0.05, 0.765, 0.29, { rx: -0.4 });
+  for (let k = 0; k < 7; k++) P6(g, new THREE.CylinderGeometry(0.012, 0.012, 0.46, 8), gold, -0.24 + k * 0.08, 0.42, 0.235); P6(g, new THREE.PlaneGeometry(0.56, 0.48), rgM6('jgrill', () => new THREE.MeshStandardMaterial({ color: 0x5a1420, roughness: 0.9 })), 0, 0.42, 0.226);
+}
+function rugTex6(a, b, c) { const k = 'rug' + a + b + c; if (!SKIN6.has(k)) { const t = canvasTex(1024, 864, (g, w, h) => { g.fillStyle = a; g.fillRect(0, 0, w, h); const fr = (m, col, lw) => { g.strokeStyle = col; g.lineWidth = lw; g.strokeRect(m, m, w - m * 2, h - m * 2); }; fr(22, b, 20); fr(52, c, 6); fr(100, b, 4); g.fillStyle = c; for (let x = 76; x < w - 70; x += 36) for (const y of [76, h - 76]) { g.beginPath(); g.moveTo(x, y - 12); g.lineTo(x + 10, y); g.lineTo(x, y + 12); g.lineTo(x - 10, y); g.fill(); } for (let y = 112; y < h - 100; y += 36) for (const x of [76, w - 76]) { g.beginPath(); g.moveTo(x, y - 12); g.lineTo(x + 10, y); g.lineTo(x, y + 12); g.lineTo(x - 10, y); g.fill(); }
+    g.save(); g.translate(w / 2, h / 2); for (let r = 5; r > 0; r--) { g.save(); g.scale(1, 0.8); g.fillStyle = [c, b, a, c, b][r % 5]; g.beginPath(); for (let k = 0; k <= 64; k++) { const q = k / 64 * 6.2832, R = r * 58 * (1 + 0.1 * Math.cos(q * 8)); g.lineTo(Math.cos(q) * R, Math.sin(q) * R); } g.fill(); g.restore(); } g.restore(); g.globalAlpha = 0.13; for (let y = 0; y < h; y += 3) { g.fillStyle = y % 2 ? '#000' : '#fff'; g.fillRect(0, y, w, 1); } g.globalAlpha = 1; }); finishTex5(t); SKIN6.set(k, t); } return SKIN6.get(k); }
+function chillLook6(r, i, xo, Y) {
+  const { gold, light } = mats6(), g = new THREE.Group(), tz = r.z1 - 3.2, zc = (r.z0 + r.z1) / 2, dz = r.z1 - r.z0, top = WING5.roomTop, x0 = WING5.face, w = xo - x0, cx = (x0 + xo) / 2; g.position.y = Y; add(g);
+  const C = [['#3a1a2c', '#c89a4a', '#e8d6b0'], ['#16303a', '#c89a4a', '#d8e4e0'], ['#3a2a14', '#b8862a', '#f0e2c0']][i % 3], rug = P6(g, rbox6(5.4, 0.03, 4.6, 0.012), new THREE.MeshStandardMaterial({ color: C[0], roughness: 0.95 }), 45.0, 0.085, tz); rug.castShadow = false; const face = P6(g, new THREE.PlaneGeometry(5.36, 4.56), new THREE.MeshStandardMaterial({ map: rugTex6(...C), roughness: 0.95 }), 45.0, 0.103, tz, { rx: -Math.PI / 2 }); face.castShadow = false; face.receiveShadow = true;
+  // the ceiling: walnut beams with light tucked above them
+  for (let k = 0; k <= 3; k++) P6(g, rbox6(w - 0.2, 0.3, 0.26, 0.03), M.wood, cx, top - 0.16, r.z0 + 0.35 + k * (dz - 0.7) / 3); for (const x of [x0 + 0.6, cx, xo - 0.5]) P6(g, rbox6(0.24, 0.24, dz - 0.5, 0.03), M.wood, x, top - 0.13, zc);
+  for (let k = 0; k < 3; k++) for (const [a, b] of [[x0 + 0.6, cx], [cx, xo - 0.5]]) { const zz = r.z0 + 0.35 + (k + 0.5) * (dz - 0.7) / 3, L = (dz - 0.7) / 3 - 0.5, W = b - a - 0.5, m = (a + b) / 2; for (const s of [-1, 1]) { const q = P6(g, new THREE.BoxGeometry(W, 0.025, 0.04), light, m, top - 0.1, zz + s * L / 2); q.castShadow = false; } P6(g, new THREE.PlaneGeometry(W, L), rgM6('coffer', () => new THREE.MeshStandardMaterial({ color: 0x6a5436, roughness: 0.8, emissive: 0xffc27a, emissiveIntensity: 0.16 })), m, top - 0.03, zz, { rx: Math.PI / 2 }); }
+  // a glass table on a brass frame, with a bowl of chips on it
+  P6(g, rbox6(1.05, 0.035, 1.85, 0.015), rgM6('tglass', () => new THREE.MeshStandardMaterial({ color: 0x1c2a28, metalness: 0.4, roughness: 0.08 })), 44.9, 0.42, tz); for (const s of [-1, 1]) { for (const q of [-1, 1]) P6(g, rbox6(0.04, 0.34, 0.04, 0.008), gold, 44.9 + s * 0.46, 0.25, tz + q * 0.86); P6(g, rbox6(0.04, 0.04, 1.76, 0.008), gold, 44.9 + s * 0.46, 0.38, tz); P6(g, rbox6(0.96, 0.04, 0.04, 0.008), gold, 44.9, 0.38, tz + s * 0.86); } P6(g, rbox6(0.86, 0.03, 1.66, 0.01), M.wood, 44.9, 0.16, tz);
+  const bowl = turned6([[0.07, 0], [0.09, 0.015], [0.17, 0.07], [0.2, 0.11], [0.185, 0.105], [0.06, 0.03]], gold, 0, 36); bowl.position.set(44.9, 0.44, tz - 0.3); g.add(bowl); for (let k = 0; k < 5; k++) P6(g, new THREE.CylinderGeometry(0.042, 0.042, 0.012, 24), rgM6('cc' + k % 3, () => new THREE.MeshStandardMaterial({ color: [0xc8202f, 0x1f6fc8, 0xe9bd55][k % 3], roughness: 0.35 })), 44.9 + Math.cos(k * 2) * 0.07, 0.52 + k * 0.006, tz - 0.3 + Math.sin(k * 2) * 0.07, { rx: 0.2 * Math.sin(k), rz: 0.2 * Math.cos(k * 2) });
+  rgLamp6(g, 44.9, 2.75, tz, 2.1, 2.2);
+  const j = new THREE.Group(); j.position.set(47.35, 0.07, r.z0 + 4.6); j.rotation.y = -Math.PI / 2; g.add(j); jukebox6(j, [0xff4fa3, 0x29c0ff, 0x9a6bff][i % 3]);
+  // cues on the wall behind the pool table
+  const c = new THREE.Group(); c.position.set(43.0, 0, r.z0 + 0.2); g.add(c); P6(c, rbox6(1.3, 0.1, 0.12, 0.03), M.wood, 0, 0.55, 0.05); P6(c, rbox6(1.3, 0.12, 0.09, 0.03), M.wood, 0, 1.75, 0.04); P6(c, new THREE.BoxGeometry(1.3, 0.012, 0.1), gold, 0, 1.815, 0.04); for (let k = 0; k < 6; k++) { const q = turned6([[0.017, 0], [0.018, 0.02], [0.015, 0.5], [0.008, 1.42], [0.007, 1.45]], k % 2 ? oak6() : M.wood, 1, 12); q.position.set(-0.5 + k * 0.2, 0.6, 0.09); c.add(q); P6(c, new THREE.CylinderGeometry(0.0195, 0.0195, 0.3, 14), hide6(), -0.5 + k * 0.2, 0.85, 0.09); }
+  shadowy(g);
 }
 /* ================= fewer, bigger draws =================
    The floor is thousands of small meshes, and each one the camera can see costs a draw call. Everything that is
