@@ -4,6 +4,9 @@
 - `setLive` in src/casino.js does nothing when the tables did not change (it used to rebuild signs, guests and shadows every 7 s).
 - NEVER fade or recolour a shared material (`mat5().brass`, `M.*`): clone it. Sky Run did this and hid 1,181 brass parts.
 - Mac, plugged in, tab in front, nobody playing: 35-58 fps, was 26; worst pause in play 184 ms.
+- Loading (9:50 AM): 31 s to 15 s in the test bench. `czGiftArt` no longer runs on every visit; `marbleField5` samples the marble noise on a coarse grid; `twin6` (src/batch6.js) shares far versions between equal shapes; `rbox6` copies one ready shape per size. Measure with a CPU profile until `#czLoad.gone`.
+- `SPEED=1 node e2e/demo-play.js URL OUT game` plays a game with painting switched off and prints frame times. All games checked Dec 24: none stutters.
+- Tower chips (`chipG6`, `bigChip6`) are one draw each, not three.
 - Looks helpers: `panels6` (framed walnut on a plain front), `rope6`, `post6` in src/pieces6.js; `maple6`, `turf6`, `fur6`, `pebble6` in src/film6.js.
 
 ## Dec 24, 6:35 AM ET: latest (all in the public demo, md5 checked)
