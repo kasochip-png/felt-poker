@@ -2284,13 +2284,24 @@ function goStand(o) {
   const hs = [], sp = new THREE.Sphere(); let N6 = null; rc.layers.enableAll(); rc.camera = cam;
   const near = () => { if (N6) return N6; N6 = []; const R6 = L * 1.7 + 7; scene.traverseVisible(q => { if (!q.isMesh || q.userData.batch6 || !q.geometry || mine(q) || C5 && q.parent === C5.g) return; for (let z = q; z; z = z.parent) if (z.userData.rig) return;   // (people walk on, so they don't count)
     if (q.isInstancedMesh) { if (!q.boundingSphere) q.computeBoundingSphere(); sp.copy(q.boundingSphere); } else { if (!q.geometry.boundingSphere) q.geometry.computeBoundingSphere(); sp.copy(q.geometry.boundingSphere); } sp.applyMatrix4(q.matrixWorld); if (sp.center.distanceTo(p) < sp.radius + R6) N6.push(q.isInstancedMesh ? q : trisNear6(q, p, R6)); }); return N6; };
-  const seen = (x, z, ux, uz) => { // nothing between your head and where the camera will sit, nor right in front of the camera
-    for (const [sd, hy] of [[-0.7, 1.6], [0, 1.6], [0.7, 1.6], [0, 0.9], [-1.2, 2.2], [1.2, 2.2]]) { a.set(x, d0.y + hy, z); b.set(x + ux * 4.1 + uz * sd, d0.y + 3, z + uz * 4.1 - ux * sd); const dir = b.clone().sub(a), len = dir.length() + 1.0; rc.set(a, dir.normalize()); rc.far = len;
-      for (const q of near()) { hs.length = 0; try { rc.intersectObject(q, false, hs); } catch (e) {} if (hs.length) return false; } }
-    return true; };
+  const hit = (stop) => { const dir = b.clone().sub(a), len = dir.length() - stop; if (len <= 0) return false; rc.set(a, dir.normalize()); rc.far = len; for (const q of near()) { hs.length = 0; try { rc.intersectObject(q, false, hs); } catch (e) {} if (hs.length) return true; } return false; };
+  // how much is in the way at a spot (0 is a clean view), giving up as soon as it is no better than the best one so far
+  const mess = (x, z, ux, uz, best) => { let n = 0; const D = Math.hypot(x - p.x, z - p.z);
+    // between your head and where the camera will sit, or right in front of the camera
+    for (const [sd, hy] of [[-0.7, 1.6], [0, 1.6], [0.7, 1.6], [0, 0.9], [-1.2, 2.2], [1.2, 2.2]]) { a.set(x, d0.y + hy, z); b.set(x + ux * 4.1 + uz * sd, d0.y + 3, z + uz * 4.1 - ux * sd); if (hit(-1) && (n += 3) >= best) return n; }
+    // between the camera and what you came to see, and between you and it
+    a.set(x + ux * 4, d0.y + 3, z + uz * 4); for (const h of [0.9, 1.8]) { b.set(p.x, d0.y + h, p.z); if (hit(1.4) && (n += 3) >= best) return n; }
+    a.set(x, d0.y + 0.6, z); b.set(p.x, d0.y + 0.6, p.z); if (D > 1.6 && hit(1.4) && (n += 2) >= best) return n;
+    // something low or tall in the bottom or the sides of the picture
+    a.set(x + ux * 4, d0.y + 3, z + uz * 4); for (const [sd, h] of [[0, 0.3], [-1, 0.5], [1, 0.5], [-1.9, 1.4], [1.9, 1.4]]) { b.set(x + uz * sd, d0.y + h, z - ux * sd); if (hit(0) && ++n >= best) return n; }
+    return n; };
   const cands = [], turn = (r, k) => cands.push([(ox * Math.cos(r) + oz * Math.sin(r)) * k, (oz * Math.cos(r) - ox * Math.sin(r)) * k]);   // straight in front, then a little to either side, and only then from the side or the back
   for (const k of [1, 1.35]) for (const r of [0, 0.4, -0.4, 0.75, -0.75]) turn(r, k); for (const k of [1, 1.35, 0.8, 1.7]) for (const r of [0, -Math.PI / 2, Math.PI / 2, Math.PI]) turn(r, k);
-  for (const [cx, cz] of cands) { const x = p.x + cx, z = p.z + cz; if (clear(x, z) && seen(x, z, cx / Math.hypot(cx, cz), cz / Math.hypot(cx, cz))) return new THREE.Vector3(x, d0.y, z); }
+  let best = 9, at = null;
+  const T0 = performance.now();
+  for (let i = 0; i < cands.length && best > 0; i++) { if (at && (best < 3 && i > 9 || performance.now() - T0 > 120)) break;   // a nearly clean view is good enough, and nobody should wait for a better one
+    const [cx, cz] = cands[i], x = p.x + cx, z = p.z + cz; if (!clear(x, z)) continue; const m = mess(x, z, cx / Math.hypot(cx, cz), cz / Math.hypot(cx, cz), best); if (m < best) { best = m; at = new THREE.Vector3(x, d0.y, z); } }
+  if (at) return at;
   for (const [cx, cz] of cands) { const x = p.x + cx, z = p.z + cz; if (clear(x, z)) return new THREE.Vector3(x, d0.y, z); }
   return d0;
 }
@@ -2934,8 +2945,9 @@ window.FELT_CASINO = { get speed() { return SL6.out; }, throwAt: throw6, throwNo
     if (key === 'track' && G5ON && me && !bd) { meY = 0; mePos.set(44.5, 0, 15); me.position.set(44.5, 0, 15); unstick(); roamYaw = -Math.PI / 2; walk = null; shadowDirty = 2; needs = true; return true; }   // the Turf Club window, looking out at the track
     // quick travel: step straight to a spot instead of walking across the floor
     if (/^level[1-4]$/.test(key)) { if (!G5ON || !me || bd) return false; const l = +key[5] - 1, q = at6((l ? 118 : 90) * D6, l ? RING6.r0 + 2 : 30, 0); meY = UP5 * l; mePos.copy(q); me.position.set(q.x, meY, q.z); unstick(); roamYaw = Math.atan2(q.x - R6.x, q.z - R6.z); walk = null; shadowDirty = 2; needs = true; return true; }
-    if (key === 'sports' && G5ON && me && !bd && typeof SPT6 === 'object' && SPT6.o) {   // the model stadiums in the Sportsbook, not a window in the corner
-      const P = SPT6.o.userData.P, q = new THREE.Vector3(0, 0, 3.4).applyMatrix4(P), c = new THREE.Vector3().setFromMatrixPosition(P); meY = 0; mePos.set(q.x, 0, q.z); me.position.set(q.x, 0, q.z); unstick(); roamYaw = Math.atan2(-(c.x - mePos.x), -(c.z - mePos.z)); walk = null; shadowDirty = 2; needs = true; return true; }
+    const rm6 = !G5ON || !me || bd ? null : key === 'sports' && typeof SPT6 === 'object' ? SPT6.o : key === 'stocks' && typeof EX6 === 'object' ? EX6.o : null;
+    if (rm6) {   // the model stadiums in the Sportsbook and the trading pit in the Exchange, not a window in the corner
+      const P = rm6.userData.P, q = new THREE.Vector3(0, 0, key === 'stocks' ? 1.2 : 3.4).applyMatrix4(P), c = new THREE.Vector3(0, 0, key === 'stocks' ? -4.6 : 0).applyMatrix4(P); meY = 0; mePos.set(q.x, 0, q.z); me.position.set(q.x, 0, q.z); unstick(); roamYaw = Math.atan2(-(c.x - mePos.x), -(c.z - mePos.z)); walk = null; shadowDirty = 2; needs = true; return true; }
     const F = { cards: u => u.kind === 'cardgame', holdem: u => u.game === 'poker' && !u.hi, highlimit: u => u.game === 'poker' && u.hi, blackjack: u => u.game === 'blackjack' && !u.hi, inbetween: u => u.game === 'inbetween', slots: u => u.game === 'slots', roulette: u => u.game === 'roulette', craps: u => u.game === 'craps', wheel: u => u.kind === 'wheel', shop: u => u.kind === 'shop', bar: u => u.kind === 'bar', darts: u => u.kind === 'darts' && !u.lvl, chill: u => u.kind === 'private' && u.lvl, tree: u => u.kind === 'gifts', lounge: u => u.kind === 'leaders' && !u.podium, leaders: u => !!u.podium, axe: u => u.kind === 'axe', archery: u => u.kind === 'archery', race: u => u.kind === 'ng' && u.game === 'race', blastoff: u => u.kind === 'ng' && u.game === 'crash', chess: u => u.kind === 'chess' && u.board === 1, beg: u => u.kind === 'beg', arcade: u => u.kind === 'ng' && u.game === 'stacker', bank: u => u.kind === 'ng' && u.game === 'bank', stocks: u => u.kind === 'ng' && u.game === 'stocks', sports: u => u.kind === 'ng' && u.game === 'sports' }[key] || (u => u.kind === 'ng' && u.game === key);   // every other piece goes by its own name
     const list = F ? picks.filter(p => F(p.userData)) : []; if (!list.length || bd || !me) return false;
     // a live table with people first, then one with a free seat, then the nearest
