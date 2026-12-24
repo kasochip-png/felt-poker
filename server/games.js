@@ -8,7 +8,7 @@ const BIG_WIN = 10000;            // net wins this big are announced to the whol
 const SPIN_PRICE = 400;           // one Grand Wheel spin (the wheel averages 391.5 chips a spin)
 const SPIN_PACKS = [[1, 400], [5, 1950], [20, 7600]];   // [spins, chips]
 
-module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt }) {
+module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt, firstTick }) {
   // Lucky 10 (the casino's lucky minutes each hour): winnings on these games pay 25% more while it's on
   const LUCKY_X = 1.25;
   const boost = game => (luckyAt && luckyAt(Date.now()).on ? LUCKY_X : 1);
@@ -56,7 +56,7 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
     const b = CR.bets.get(pid); if (!b || b.out) return null;
     b.out = at; const back = Math.floor(b.amt * at), bx = boost('crash'), pay = bx > 1 ? b.amt + Math.floor((back - b.amt) * bx) : back;
     b.paid = pay; const bank = await store.add(pid, pay);
-    await stat(pid, 'crash', pay - b.amt); xp(pid, 3); announce(b.socket, pid, 'crash', pay - b.amt, at.toFixed(2) + 'x').catch(() => {});
+    await stat(pid, 'crash', pay - b.amt); if (firstTick) firstTick(pid, 'cr'); xp(pid, 3); announce(b.socket, pid, 'crash', pay - b.amt, at.toFixed(2) + 'x').catch(() => {});
     io.to('p:' + pid).emit('g.crash.paid', { id: CR.id, at, back: pay, bank });
     return { at, back: pay, bank };
   }
@@ -83,7 +83,7 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
       for (const [pid, b] of CR.bets) if (!b.out && b.auto && b.auto <= CR.point && G.crashMs(b.auto) <= ms) crashCash(pid, b.auto).then(crashSend).catch(e => console.error('crash', e));
       if (ms >= G.crashMs(CR.point) || cur >= CR.point) {
         CR.phase = 'end'; CR.t0 = t; CR.hist.unshift(CR.point); if (CR.hist.length > 30) CR.hist.pop();
-        for (const [pid, b] of CR.bets) if (!b.out) stat(pid, 'crash', -b.amt).catch(() => {});
+        for (const [pid, b] of CR.bets) if (!b.out) { stat(pid, 'crash', -b.amt).catch(() => {}); if (firstTick) firstTick(pid, 'bust', b.amt); }
         crashSend();
       }
       return;

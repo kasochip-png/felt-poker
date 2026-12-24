@@ -195,3 +195,6 @@ Branch `claude/big-update-sync` = `claude/lobby-redesign` (256656c) plus everyth
 - `sh build.sh && GAMEALIA=1 node demo/build.js` makes gamealia/dist from the same code as the demo. gamealia/glue.js is the only file that talks to their SDK; gamealia/patch.js changes the page; `window.FELT_SOLO` marks this build in src.
 - Pictures: `node gamealia/cover.js URL OUTDIR`. Upload file, pictures and page text: /mnt/project-files/felt-gamealia/. Nothing is submitted without Kason's go.
 - Rewarded ads are off (REWARDS in glue.js) until Gamealia's ads are live. Multiplayer comes as an update: needs chat reports and Gamealia logins.
+
+### First-minute guide for new players (Dec 24, branch claude/project-thread-xl5dlx)
+On only when FIRST_NIGHT=1 (the Gamealia build sets it through FELT_SOLO in demo/shims.js). `src/first-ui.js` = the line under the top bar, `src/guide6.js` = the gold light and floor trail, `firstTick` in server/comp.js = the five goals, paid once each, plus up to 3 lost first flights given back (1,000 at most each). Test: `node e2e/first-night.js URL OUT` on the Gamealia build with their sdk.js beside it (rocket and wheel goals, skip button). NOT tested yet: roulette, darts and pet goals, the lost-flight refund, phones, and their autotest on this build. The Reef merge (po69zs 4edf405) is in this build too, with no other game replayed after it.

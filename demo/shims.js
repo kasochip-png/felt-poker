@@ -2,7 +2,7 @@
    These small stand-ins give server/*.js the few Node pieces it uses, so the demo plays by exactly the same rules and odds.
    Saves live in this browser only (localStorage). Built by demo/build.js. */
 var global = globalThis;
-var process = { env: { PORT: 0, NEW_BANK: '100000', BANK_FILE: '/bank.json', SPORTS_REAL: '0', FELT_DEMO: '1', TIP_MIN_AGE_MS: '0', AUC_CALL_MS: '15000' }, once: function(){}, on: function(){}, exit: function(){}, uptime: function(){ return performance.now() / 1000; }, memoryUsage: function(){ return { rss: 0, heapUsed: 0 }; }, nextTick: function(f){ queueMicrotask(f); } };
+var process = { env: { PORT: 0, NEW_BANK: '100000', FIRST_NIGHT: globalThis.FELT_SOLO ? '1' : '', BANK_FILE: '/bank.json', SPORTS_REAL: '0', FELT_DEMO: '1', TIP_MIN_AGE_MS: '0', AUC_CALL_MS: '15000' }, once: function(){}, on: function(){}, exit: function(){}, uptime: function(){ return performance.now() / 1000; }, memoryUsage: function(){ return { rss: 0, heapUsed: 0 }; }, nextTick: function(f){ queueMicrotask(f); } };
 
 // Node timers have .unref(); browser ones are plain numbers
 var FELT_PENDING = new Map(), FELT_T = { st: globalThis.setTimeout.bind(globalThis), si: globalThis.setInterval.bind(globalThis), ct: globalThis.clearTimeout.bind(globalThis), ci: globalThis.clearInterval.bind(globalThis) };
