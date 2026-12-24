@@ -73,7 +73,7 @@ function slim6(draw, all) {
   for (let i = 0; i < L.length; i++) L[i][0].children = L[i][3];
   let near = false;
   try {
-    WALK6.f++; walk6(scene, false); scene.matrixWorldAutoUpdate = false;
+    WALK6.f++; if (me) me._z6 = 0; walk6(scene, false); scene.matrixWorldAutoUpdate = false;
     if (!all && !R.shadowMap.needsUpdate) { near = true; inView6(scene); }
     draw();
   } finally { scene.matrixWorldAutoUpdate = was; if (near) { const W = WALK6.cut; for (let i = 0; i < W.length; i += 2) W[i].children = W[i + 1]; W.length = 0; } for (let i = 0; i < L.length; i++) L[i][0].children = L[i][1]; }
