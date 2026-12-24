@@ -33,7 +33,7 @@ function flatFix6(root) {
   for (const [o, b] of flat) {
     if (!slabs.some(([, s]) => s.max.y < b.max.y && s.max.x > b.min.x + 0.05 && s.min.x < b.max.x - 0.05 && s.max.z > b.min.z + 0.05 && s.min.z < b.max.z - 0.05)) continue;
     const y = Math.round(b.max.y * 1000) / 1000, k = o.material.uuid + y; let m = done.get(k);
-    if (!m) { m = o.material; if (users.get(m) > 1) { m = m.clone(); m.onBeforeCompile = o.material.onBeforeCompile; m.userData = o.material.userData; } m.polygonOffset = true; m.polygonOffsetFactor = -y * 100; m.polygonOffsetUnits = -y * 400; done.set(k, m); }
+    if (!m) { m = o.material; if (users.get(m) > 1) { m = m.clone(); if (Object.prototype.hasOwnProperty.call(o.material, 'onBeforeCompile')) m.onBeforeCompile = o.material.onBeforeCompile; m.userData = o.material.userData; } m.polygonOffset = true; m.polygonOffsetFactor = -y * 100; m.polygonOffsetUnits = -y * 400; done.set(k, m); }
     o.material = m;
   }
   LEAN.flat6 = done.size;

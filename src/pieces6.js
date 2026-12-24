@@ -84,10 +84,16 @@ const chipM6 = {};
 function bigChip6(col) {
   if (chipM6[col]) return chipM6[col];
   const face = canvasTex(256, 256, (c, w) => { const r = w / 2; c.fillStyle = col; c.beginPath(); c.arc(r, r, r, 0, 7); c.fill(); c.fillStyle = '#f6efe0'; for (let k = 0; k < 8; k++) { c.beginPath(); c.moveTo(r, r); c.arc(r, r, r, k * Math.PI / 4 - 0.16, k * Math.PI / 4 + 0.16); c.fill(); } c.fillStyle = col; c.beginPath(); c.arc(r, r, r * 0.76, 0, 7); c.fill(); c.strokeStyle = '#e9bd55'; c.lineWidth = 6; c.beginPath(); c.arc(r, r, r * 0.66, 0, 7); c.stroke(); c.fillStyle = '#fbf3dd'; c.font = '700 ' + r * 0.5 + 'px Cinzel, Georgia'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('FELT', r, r + 4); });
-  const edge = canvasTex(512, 32, (c, w, h) => { c.fillStyle = col; c.fillRect(0, 0, w, h); c.fillStyle = '#f6efe0'; for (let k = 0; k < 8; k++) c.fillRect(k * 64 + 20, 0, 24, h); });
-  const f = new THREE.MeshStandardMaterial({ map: face, roughness: 0.42 }), e = new THREE.MeshStandardMaterial({ map: edge, roughness: 0.42 }); return (chipM6[col] = [e, f, f]);
+  // face and edge share one picture, so a chip is one draw and not three: the face on the left, the edge as a strip under it
+  const t = canvasTex(512, 320, (c, W) => { c.fillStyle = col; c.fillRect(0, 0, W, 320); c.drawImage(face.image, 0, 0); c.fillStyle = '#f6efe0'; for (let k = 0; k <= 8; k++) c.fillRect(k * 64 - 13, 264, 26, 56); }); t.anisotropy = 8;
+  return (chipM6[col] = lite ? new THREE.MeshStandardMaterial({ map: t, roughness: 0.42 }) : new THREE.MeshPhysicalMaterial({ map: t, roughness: 0.38, clearcoat: 0.5, clearcoatRoughness: 0.25 }));
 }
-const chipG6 = () => M.chipG6 || (M.chipG6 = new THREE.CylinderGeometry(0.5, 0.5, 1, 48));   // 1 m across, 1 m thick: scaled to size
+// 1 m across, 1 m thick, scaled to size: rounded rims, a shallow dish in both faces
+function chipG6() {
+  if (M.chipG6) return M.chipG6; const P = [[0, -0.46], [0.36, -0.46], [0.375, -0.5], [0.478, -0.5], [0.494, -0.44], [0.5, -0.34], [0.5, 0.34], [0.494, 0.44], [0.478, 0.5], [0.375, 0.5], [0.36, 0.46], [0, 0.46]], g = new THREE.LatheGeometry(P.map(p => new THREE.Vector2(p[0], p[1])), 48), p = g.attributes.position, uv = g.attributes.uv, n = P.length;
+  for (let i = 0; i < p.count; i++) { const q = i % n; if (q >= 4 && q <= 7) uv.setXY(i, Math.floor(i / n) / 48, q < 6 ? 0.03 : 0.15); else uv.setXY(i, 0.25 + p.getX(i) * 0.5, 0.6 + p.getZ(i) * 0.8 * (p.getY(i) > 0 ? -1 : 1)); }
+  return (M.chipG6 = g);
+}
 
 /* ---------------- Plinko: the peg wall ---------------- */
 function plinko6(L) {
