@@ -21,7 +21,7 @@ function czSetTheme(k){ try{ localStorage.setItem('felt.czTheme', k); }catch(e){
 function czIsOn(){ return L.screen==='landing' && L.view==='casino'; }
 
 // the house rules in one line: on the loading screen, the sign-in sheet and the menu (and always in the corner of the demo)
-function czRules(){ return 'Ages 13+ · Free chips only, nothing to buy or cash out · <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a>'; }
+function czRules(){ if(window.FELT_SOLO) return 'Free chips only, nothing to buy or cash out'; return 'Ages 13+ · Free chips only, nothing to buy or cash out · <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a>'; }
 function czRender(){
   var app = $('app'); if(!app) return;
   if(!$('cz')){
@@ -571,7 +571,7 @@ function czModalClosed(){ cp3dClose(); if(SL.d3){ var Csl = window.FELT_CASINO; 
 // Dec 18: the portal to Rarefy (Kason's trivia game). Same tab, so it feels like walking through; Rarefy has a portal back.
 var RAREFY_URL = 'https://rarefy.onrender.com/?from=felt';
 function czPortal(){ if(window.FELT_DEMO) return toast('This portal opens in the full multiplayer game.'); var C = window.FELT_CASINO; try{ if(C) C.hold(); }catch(e){} var v = document.createElement('div'); v.className='czportal'; document.body.appendChild(v); setTimeout(function(){ location.href = RAREFY_URL; }, 650); }
-function czClassic(){ if(window.FELT_DEMO){ toast('Private tables and room codes are part of the full multiplayer game.'); var Cd = window.FELT_CASINO; if(Cd && Cd.goHome) Cd.goHome(); return; } CZ.sheet=null; L.view='home'; var C = window.FELT_CASINO; if(C) C.unmount(); clearTimeout(CZ.liveT); renderLanding(); window.scrollTo(0,0); }
+function czClassic(){ if(window.FELT_DEMO){ toast(window.FELT_SOLO ? 'Private tables open here when multiplayer arrives.' : 'Private tables and room codes are part of the full multiplayer game.'); var Cd = window.FELT_CASINO; if(Cd && Cd.goHome) Cd.goHome(); return; } CZ.sheet=null; L.view='home'; var C = window.FELT_CASINO; if(C) C.unmount(); clearTimeout(CZ.liveT); renderLanding(); window.scrollTo(0,0); }
 function czShop(){ CZ.sheet='shop'; CZ.preview = JSON.parse(JSON.stringify(CP.me.look||{})); var C = window.FELT_CASINO; if(C) C.focusShop(true); czRender(); }
 
 /* ---------- the side sheet ---------- */
@@ -634,7 +634,7 @@ function czSheet(){
     h += '<div class="fld"><label for="czBuy">Bring <b class="cgold" id="czBuyV">'+fmt(CF.buyin)+'</b> <span class="dim">of '+fmt(S.minBuy)+'–'+fmt(S.maxBuy)+'</span></label><input id="czBuy" type="range" min="'+S.minBuy+'" max="'+Math.max(S.minBuy, Math.min(S.maxBuy, p.bank))+'" step="'+(S.minBuy/20)+'" value="'+CF.buyin+'"'+(can?'':' disabled')+'></div>';
     if(!can) h += '<p class="hint">You need '+fmt(S.minBuy)+' chips for these stakes. Pick lower stakes, or <button class="lnk" data-cz="earn">earn free chips</button>.</p>';
     h += '<div class="cbtns"><button class="btn gold" data-cz="'+(ud.code?'sit':'play')+'"'+(can&&!CP.busy?'':' disabled')+'>'+(CP.busy?'Finding a seat…':ud.code?'Sit down':'Play now')+'</button>'+(ud.code?'':'<button class="btn ghost" data-cz="solo"'+(can&&!CP.busy?'':' disabled')+'>Solo vs bots</button>')+'</div>';
-    if(!ud.code) h += (window.FELT_DEMO ? '<p class="fine">This is the single-player demo, so the other seats are house players.</p>' : '<p class="fine">Play now seats you with other players at these stakes, or opens a table they can join.</p>');
+    if(!ud.code) h += (window.FELT_DEMO ? '<p class="fine">'+(window.FELT_SOLO ? 'The other seats are house players.' : 'This is the single-player demo, so the other seats are house players.')+'</p>' : '<p class="fine">Play now seats you with other players at these stakes, or opens a table they can join.</p>');
   } else if(s==='wheel'){
     var ns = cNextSpin(), sp = CP.spin;
     h += '<div class="czkick">Daily bonus</div><h3>Grand Wheel</h3>'+err;

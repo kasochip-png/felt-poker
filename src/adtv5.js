@@ -21,7 +21,7 @@ const ADTV5 = [
 const AD_PLACE = ['Over the main hall, left', 'Over the main hall, right', 'The video wall behind the Chip Bank', 'The Exchange wall, by the front doors', 'The Exchange wall, by the round hall', 'The Sportsbook wall, by the front doors', 'The Sportsbook wall, by the round hall'];
 const ADW = 1280, ADH = 720;
 let ADTV = null, adList5 = null;
-const AD_HOUSE = [{ id: 'sample-fizz', name: 'Glimmerfizz (sample)', draw: 'fizz', secs: 14 }, { id: 'house-felt', name: 'FELT', draw: 'felt', secs: 8, house: 1 }, { id: 'house-space', name: 'Your ad here', draw: 'space', secs: 8, house: 1 }];
+const AD_HOUSE = window.FELT_SOLO ? [{ id: 'house-felt', name: 'FELT', draw: 'felt', secs: 12, house: 1 }] : [{ id: 'sample-fizz', name: 'Glimmerfizz (sample)', draw: 'fizz', secs: 14 }, { id: 'house-felt', name: 'FELT', draw: 'felt', secs: 8, house: 1 }, { id: 'house-space', name: 'Your ad here', draw: 'space', secs: 8, house: 1 }];
 
 // ---------- built-in spots ----------
 const adFont = (g, wt, px, fam) => { g.font = wt + ' ' + px + 'px ' + (fam || 'Inter, Arial, sans-serif'); };
@@ -74,7 +74,7 @@ const AD_DRAW = {
     g.globalAlpha = 0.09; g.fillStyle = '#ffe2a0'; g.textAlign = 'center'; g.textBaseline = 'middle'; adFont(g, '400', 150); for (let i = 0; i < 24; i++) g.fillText('♠♥♣♦'[i % 4], ((i * 223 + t * 0.012) % (W + 200)) - 100, 80 + (i % 4) * 190); g.globalAlpha = 1;
     g.strokeStyle = '#e9bd55'; g.lineWidth = 6; g.strokeRect(28, 28, W - 56, H - 56); g.lineWidth = 2; g.strokeRect(42, 42, W - 84, H - 84);
     const gg = g.createLinearGradient(0, 220, 0, 430); gg.addColorStop(0, '#fff3c8'); gg.addColorStop(0.5, '#eec15a'); gg.addColorStop(1, '#a86f1c'); g.fillStyle = gg; g.shadowColor = 'rgba(255,200,90,.6)'; g.shadowBlur = 40; adFont(g, '700', 250, 'Cinzel, Georgia, serif'); g.fillText('FELT', W / 2, 320); g.shadowBlur = 0;
-    g.fillStyle = '#f5ecd6'; adFont(g, '600', 48, 'Georgia, serif'); g.fillText('The free casino. Bring your friends.', W / 2, 500); g.fillStyle = '#e9bd55'; adFont(g, '800', 28); g.fillText('FREE CHIPS   ·   NOTHING TO BUY   ·   JUST FOR FUN', W / 2, 580);
+    g.fillStyle = '#f5ecd6'; adFont(g, '600', 48, 'Georgia, serif'); g.fillText(window.FELT_SOLO ? 'Four floors. Every game free.' : 'The free casino. Bring your friends.', W / 2, 500); g.fillStyle = '#e9bd55'; adFont(g, '800', 28); g.fillText('FREE CHIPS   ·   NOTHING TO BUY   ·   JUST FOR FUN', W / 2, 580);
   },
   // ---- open spots, for showing advertisers where they could be. Each is still, so it is painted once and costs nothing after that.
   spaceInk(g) {
@@ -143,7 +143,7 @@ function adTVs5() {
       }
       if (S.hang) { const len = CH - S.y - h / 2; for (const sx of [-1, 1]) { const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, len, 10), brass); rod.position.set(sx * w * 0.34, h / 2 + len / 2, 0); g.add(rod); } }
       else { const hl = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.35, h * 1.55), halo); hl.position.z = -dp / 2 + 0.03; hl.userData.dyn = true; g.add(hl); }
-      if (window.FELT_DEMO) {   // the advertiser preview numbers each screen on a small brass plate
+      if (window.FELT_DEMO && !window.FELT_SOLO) {   // the advertiser preview numbers each screen on a small brass plate
         const n = ADTV5.indexOf(S) + 1, pl = new THREE.MeshBasicMaterial({ toneMapped: false, map: canvasTex(512, 96, (c, pw, ph) => { c.fillStyle = '#e4c069'; c.fillRect(0, 0, pw, ph); c.strokeStyle = '#6d4c12'; c.lineWidth = 5; c.strokeRect(7, 7, pw - 14, ph - 14); c.fillStyle = '#2a1c06'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '800 50px Inter, Arial'; c.fillText('AD SPOT ' + n, pw / 2, ph / 2 + 3); }) });
         for (const f of faces) { const q = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.3, w * 0.3 * 96 / 512), pl); q.position.set(0, -h / 2 - 0.2 - w * 0.03, f * (dp / 2 + 0.02)); if (f < 0) q.rotation.y = Math.PI; g.add(q); }
       }
