@@ -21,6 +21,6 @@ const mapOn6 = (l, x, z) => l === 0 ? Math.abs(x) < WALL_X - 0.8 && z > WALL_Z +
 // everything you can go to, where it really stands: { i, l, x, z, u }
 function mapPins6() { const v = new THREE.Vector3(); return picks.map((o, i) => { o.getWorldPosition(v); return { i, l: Math.max(0, Math.min(3, Math.round(v.y / UP5))), x: v.x, z: v.z, u: o.userData }; }); }
 function mapGo6(i) {   // stand in front of one particular thing
-  const o = picks[i]; if (!o || !me || bd) return false; const d = goStand(o), w = new THREE.Vector3(); meY = d.y; d.y = 0; mePos.copy(d); me.position.set(d.x, meY, d.z); unstick(); o.getWorldPosition(w); roamYaw = Math.atan2(-(w.x - mePos.x), -(w.z - mePos.z)); walk = null; shadowDirty = 2; needs = true; return true;
+  const o = picks[i]; if (!o || !me || bd) return false; const d = goStand(o), w = new THREE.Vector3(); meY = d.y; d.y = 0; mePos.copy(d); me.position.set(d.x, meY, d.z); unstick(); o.getWorldPosition(w); w.x += o.userData.face || 0; roamYaw = Math.atan2(-(w.x - mePos.x), -(w.z - mePos.z)); walk = null; shadowDirty = 2; needs = true; return true;
 }
 function mapSpot6(l, x, z) { if (!me || bd || !mapOn6(l, x, z)) return false; const [rx, rz] = resolve(x, z, l); meY = UP5 * l; mePos.set(rx, 0, rz); me.position.set(rx, meY, rz); unstick(); walk = null; shadowDirty = 2; needs = true; return true; }
