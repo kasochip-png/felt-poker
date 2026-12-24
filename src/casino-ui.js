@@ -299,6 +299,7 @@ function czWhat(ud){
   if(ud.kind==='archery') return 'Archery · free, earns Pass XP';
   if(ud.kind==='darts') return 'Darts · free, earns Pass XP';
   if(ud.kind==='leaders') return 'Top players this season';
+  if(ud.kind==='goal') return 'Community goal \u00b7 what everyone is playing for';
   if(ud.kind==='bar') return 'The bar · drinks on the house';
   if(ud.kind==='ph') return ud.ph==='lift' ? 'The lift \u00b7 back down to the casino' : 'Grand piano \u00b7 play a tune';
   if(ud.tub) return 'Hot tub \u00b7 hop in';
@@ -426,7 +427,7 @@ function czMapInv(u, v){ var M = window.FELT_CASINO.MAP6, a = czMapTall() ? u : 
 function czMapName(u){
   var g = u.game, k = u.kind; if(k==='table') return (u.hi ? 'High Limit ' : '')+({poker:"Hold'em", blackjack:'Blackjack', inbetween:'In-Between', craps:'Craps', roulette:'Roulette', slots:'Slots'}[g]||'');
   if(k==='ng') return {crash:'Blast Off', stocks:'Stock Exchange', sports:'Sportsbook', bank:'Chip Bank', race:'Horse Racing', vslot:'Themed Slots', six:'Money Wheel'}[g] || NG_NAMES[g] || '';
-  if(k==='cardgame') return 'Card Pit'; return {wheel:'Grand Wheel', bar:'The Bar', darts:'Darts', axe:'Axe Throwing', archery:'Archery', leaders:'Leaderboard', shop:'Boutique', chess:'Chess Lounge', lift6:'Lift', 'private':'Chill Rooms', beg:'Give Me Money'}[k] || '';
+  if(k==='cardgame') return 'Card Pit'; return {wheel:'Grand Wheel', bar:'The Bar', darts:'Darts', axe:'Axe Throwing', archery:'Archery', leaders:'Leaderboard', goal:'Community Goal', shop:'Boutique', chess:'Chess Lounge', lift6:'Lift', 'private':'Chill Rooms', beg:'Give Me Money'}[k] || '';
 }
 var CZ_PIN1 = ['Blast Off','Grand Wheel','Chip Bank','Stock Exchange','Sportsbook','Slots','Card Pit',"Hold'em",'Blackjack','Horse Racing','Speedway','Boutique','Roulette','Craps','Leaderboard','Chess Lounge'];
 function czMapLevel(l){
@@ -536,6 +537,7 @@ function czPickOpen(ud){
   if(ud.kind==='kart'){ CZ.sheet=null; czHint(); ktOpen(); return; }
   if(ud.kind==='lift6'){ czLift(ud); return; }
   if(ud.kind==='hrlift'){ CZ.sheet=null; czHint(); if(C && C.goHome) C.goHome(); setTimeout(function(){ czGoTo('highlimit'); }, 60); return; }   // the High Roller lift: straight up to the High Limit salon   // the Speedway doors (src/kart-ui.js)
+  if(ud.kind==='goal'){ CZ.sheet=null; czHint(); if(window.FELT_LIVE) FELT_LIVE.open(); return; }   // the glass tower by the entrance (src/goal6.js)
   if(ud.kind==='leaders'){ CZ.sheet=null; CP.modal='leaders'; CP.leaders=null; cRenderModal(); czHint(); cCall('comp.leaders').then(function(r){ CP.leaders=r.leaders||[]; cRenderModal(); czLeadScreen(CP.leaders); }).catch(function(){ CP.leaders=[]; cRenderModal(); }); return; }
   if(!CP.me){ CZ.sheet='auth'; CP.err=''; czRender(); return; }
   if(ud.kind==='invite'){ CP.modal='invite'; CP.err=''; cRenderModal(); czHint(); return; }
