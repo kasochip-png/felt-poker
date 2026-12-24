@@ -1,3 +1,11 @@
+## Dec 24, 6:35 AM ET: latest (all in the public demo, md5 checked)
+- Walls, ceilings and columns have real depth: `wallRelief6`, `cofferMat6`, `fluteMat6`, `turnedCap6` in src/rotunda6.js; used on every level and the side wings.
+- Merged pages with nothing in view are skipped before setup (`Frustum.intersectsObject` patch in src/batch6.js); still things over 45 m away and under 8 px are not drawn (`DOT6` in src/lean6.js). 0 differing pixels in 27 views, 13-55 fewer draws.
+- `flatFix6` (src/lean6.js): a flat floor piece laid over marble needs the marble's polygonOffset, or it shows a sliding line.
+- Sky Studio is at 210 degrees, a sofa circle moved to 238. Bar bottles and tumblers `bottle6` in src/casino5.js, knights in src/chess3d.js.
+- Real server checks on this build: full-house (9 players, restart) and chess-ui (3 players, wager, side bet, reload, tips) pass. `sh tools/release.sh` passes. Santa on the server stops by itself on Dec 26.
+- Still missing: a MacBook reading while it is in use.
+
 ## Dec 24, about 3:20 AM ET: where the lag work stands
 - Mac, public demo, measured twice (2:46 and 3:03 AM): 26 fps, middle frame 33 ms, slowest 5% 67 ms; per frame 8.4 ms script + 22.4 ms drawing calls (`FELT_CASINO.perf`). Its plain script speed is twice the container's, so the cost is waiting on the graphics side. /tmp/exp.js idea: in the page, switch off one kind of call for 3 s each (canvas uploads, bufferSubData, draws) and compare.
 - Done since: walking map 4x cheaper to build (src/casino5.js navBuild), sign sheets packed tighter (atlas6), far screens repaint less (redraw6 in src/batch6.js, src/adtv5.js, vsMegaBoard), light mode joins signs/floors/plain surfaces like full mode (769 to 322 draws) and paints metal instead of showing it black (src/lean6.js).
