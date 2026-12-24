@@ -274,6 +274,43 @@
   }
   function raceSettle(bets, field, order) { var back = 0; for (var h in bets) if (+h === order[0]) back += Math.floor(bets[h] * field[h].odds); return back; }
 
+  /* ---------- batch 4 (Dec 20): Mines, Tower, Dice, Dragon Tiger, Mississippi Stud ---------- */
+  // Mines: 25 tiles, you choose how many mines. Every safe tile raises the cash-out to 97% / (chance of getting this far).
+  var MINES = { N: 25, EDGE: 0.97, MIN: 10, MAX: 1e9, CAP: 10000 };
+  function nCk(n, k) { if (k < 0 || k > n) return 0; var r = 1; for (var i = 1; i <= k; i++) r = r * (n - k + i) / i; return r; }
+  function minesMult(m, k) { if (!k) return 1; return Math.min(MINES.CAP, Math.floor(MINES.EDGE * nCk(MINES.N, k) / nCk(MINES.N - m, k) * 100) / 100); }
+  function minesLay(m, rnd) { var a = []; for (var i = 0; i < MINES.N; i++) a.push(i); for (i = 0; i < m; i++) { var j = i + rnd(MINES.N - i), t = a[i]; a[i] = a[j]; a[j] = t; } return a.slice(0, m).sort(function (x, y) { return x - y; }); }
+  // Tower: climb 8 floors, pick a door on each. Difficulty sets doors and traps per floor.
+  var TOWER = { FLOORS: 8, EDGE: 0.97, MIN: 10, MAX: 1e9, LV: { easy: [4, 1], medium: [3, 1], hard: [2, 1], expert: [3, 2] } };
+  function towerP(lv) { var L = TOWER.LV[lv]; return (L[0] - L[1]) / L[0]; }
+  function towerMult(lv, k) { return k ? Math.floor(TOWER.EDGE / Math.pow(towerP(lv), k) * 100) / 100 : 1; }
+  function towerLay(lv, rnd) { var L = TOWER.LV[lv], out = []; for (var f = 0; f < TOWER.FLOORS; f++) { var d = []; for (var i = 0; i < L[0]; i++) d.push(i); for (i = 0; i < L[1]; i++) { var j = i + rnd(L[0] - i), t = d[i]; d[i] = d[j]; d[j] = t; } out.push(d.slice(0, L[1]).sort()); } return out; }
+  // Dice: a roll from 0.00 to 99.99. Bet over or under a target; pays 99% / chance.
+  var DICE = { MIN: 10, MAX: 1e9, EDGE: 0.99 };
+  function diceChance(t, over) { t = Math.round(t * 100); var n = over ? 9999 - t : t; return n / 10000; }   // over: roll > t, under: roll < t
+  function diceOk(t, over) { var p = diceChance(t, over); return p >= 0.0198 && p <= 0.98; }
+  function diceMult(t, over) { return Math.floor(DICE.EDGE / diceChance(t, over) * 10000) / 10000; }
+  function diceRoll(rnd) { return rnd(10000) / 100; }
+  // Dragon Tiger: one card each from 8 decks, high card wins (ace low). Tie: Dragon/Tiger bets lose half, Tie pays 11 to 1.
+  var DT = { MIN: 10, MAX: 1e9, TIE: 11, SUITED: 50 };
+  function dtVal(c) { return c.r === 14 ? 1 : c.r; }
+  function dtDeal(rnd) { var c = draw(8, 2, rnd); return { dragon: c[0], tiger: c[1] }; }
+  function dtSettle(bets, d) {
+    var a = dtVal(d.dragon), b = dtVal(d.tiger), tie = a === b, back = 0, win = tie ? 'tie' : a > b ? 'dragon' : 'tiger';
+    for (var k in bets) { var v = bets[k] || 0; if (!v) continue;
+      if (k === 'tie') back += tie ? v * (DT.TIE + 1) : 0;
+      else if (k === 'suited') back += tie && d.dragon.s === d.tiger.s ? v * (DT.SUITED + 1) : 0;
+      else if (tie) back += Math.floor(v / 2);
+      else if (k === win) back += v * 2; }
+    return { win: win, back: back };
+  }
+  // Mississippi Stud: ante, two cards of yours and three shared. Before each shared card: bet 1x-3x the ante, or fold.
+  var MS = { MIN: 10, MAX: 1e9, PAY: [['Royal Flush', 500], ['Straight Flush', 100], ['Four of a Kind', 40], ['Full House', 10], ['Flush', 6], ['Straight', 4], ['Three of a Kind', 3], ['Two Pair', 2], ['Jacks or Better', 1], ['Pair of 6s to 10s', 0]] };
+  function msRank(h) { var v = vpRank(h); if (v >= 0) return v; var cnt = {}; for (var i = 0; i < 5; i++) cnt[h[i].r] = (cnt[h[i].r] || 0) + 1; for (var r in cnt) if (cnt[r] === 2 && +r >= 6) return 9; return -1; }
+  function msDeal(rnd) { return draw(1, 5, rnd); }   // [0,1] yours, [2,3,4] shared, turned one by one
+  function msSettle(ante, raises, cards) { var w = ante + raises.reduce(function (a, x) { return a + x; }, 0), k = msRank(cards);
+    return { rank: k, name: k >= 0 ? MS.PAY[k][0] : 'No pair', back: k < 0 ? 0 : w * (1 + MS.PAY[k][1]), wager: w }; }
+
   var api = { SUITS: SUITS, draw: draw, clampBet: clampBet,
     BAC: BAC, bacVal: bacVal, bacTotal: bacTotal, bankerDraws: bankerDraws, bacDeal: bacDeal, bacSettle: bacSettle,
     SICBO: SICBO, sbValid: sbValid, sbWins: sbWins, sbRoll: sbRoll, sbSettle: sbSettle,
@@ -286,5 +323,6 @@
     CRASH: CRASH, crashPoint: crashPoint, crashAt: crashAt, crashMs: crashMs,
     VS: VS, vsSpin: vsSpin, vsEval: vsEval, vsPlay: vsPlay, vsMegaShare: vsMegaShare,
     RACE: RACE, raceField: raceField, raceRun: raceRun, raceAt: raceAt, raceSettle: raceSettle };
+  Object.assign(api, { nCkTest: nCk, MINES: MINES, minesMult: minesMult, minesLay: minesLay, TOWER: TOWER, towerP: towerP, towerMult: towerMult, towerLay: towerLay, DICE: DICE, diceChance: diceChance, diceOk: diceOk, diceMult: diceMult, diceRoll: diceRoll, DT: DT, dtVal: dtVal, dtDeal: dtDeal, dtSettle: dtSettle, MS: MS, msRank: msRank, msDeal: msDeal, msSettle: msSettle });
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_GAMES = api;
 })(this);
