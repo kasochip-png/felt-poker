@@ -160,7 +160,7 @@ function ngSicbo(L) {
 function ngScreen(game, draw, fps) {
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 192; const c = cv.getContext('2d'), tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
   let last = -1e9; draw(c, 4200); tex.needsUpdate = true;
-  if (fps && !lite) anim.push(t => { if (t - last < 1000 / fps) return; last = t; draw(c, t); tex.needsUpdate = true; });
+  if (fps && !lite) anim.push(t => { if (!redraw6(tex, t, last, 1000 / fps)) return; last = t; draw(c, t); tex.needsUpdate = true; });
   return new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
 }
 // ---------- Money Wheel: an upright Big Six wheel with the real 54-stop order, a leather clapper and chasing bulbs ----------
@@ -304,7 +304,7 @@ function rbScreen() {
     c.fillStyle = '#ffd86b'; c.font = '800 20px Inter, Arial'; c.textAlign = 'left'; c.fillText('FELT DOWNS · RACE ' + st.id, 14, 20);
     if (st.phase === 'bet') { c.textAlign = 'right'; c.fillStyle = '#fff'; c.fillText('BETS CLOSE IN ' + Math.max(0, Math.ceil((st.betMs - (Date.now() + R.off - st.t0)) / 1000)) + 's', 946, 20); } };
   draw(0); tex.needsUpdate = true;
-  anim.push(t => { const R = window.FELT_RACE, fps = R && R.st && R.st.phase === 'run' ? (lite ? 10 : 24) : 2; if (t - last < 1000 / fps) return; last = t; draw(t); tex.needsUpdate = true; });
+  anim.push(t => { const R = window.FELT_RACE, fps = R && R.st && R.st.phase === 'run' ? (lite ? 10 : 24) : 2; if (!redraw6(tex, t, last, 1000 / fps)) return; last = t; draw(t); tex.needsUpdate = true; });
   return new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
 }
 function rbTerminal(L) {
