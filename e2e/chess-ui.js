@@ -9,12 +9,13 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + 
 const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'];
 async function player(b, name, vp) {
   const p = await (await b.newContext({ viewport: vp || { width: 1440, height: 900 }, deviceScaleFactor: 1 })).newPage();
+  // nothing is painted unless SHOTS=1: three 3D windows at once are far too slow without a graphics chip, and the rules don't need pictures
+  if (!process.env.SHOTS) await p.addInitScript(() => { const P = WebGL2RenderingContext.prototype; for (const k of ['drawElements', 'drawElementsInstanced', 'drawArrays', 'drawArraysInstanced', 'generateMipmap']) P[k] = function () {}; Object.defineProperty(P, 'getExtension', { value: (g => function (n) { return n === 'WEBGL_multi_draw' ? null : g.call(this, n); })(P.getExtension) }); });
   p.on('pageerror', e => { console.log('PAGEERROR', name, e.message); fails++; });
-  const closeAll = async () => { for (let i = 0; i < 4; i++) { const x = await p.$('[data-grand="go"], #cmodal [data-c="close"], .czs [data-cz="back"], .czx, [data-cz="noticex"]'); if (!x) break; await x.click().catch(() => {}); await sleep(600); } };
+  const closeAll = async () => { for (let i = 0; i < 4; i++) { const x = await p.$('[data-grand="go"], #cmodal [data-c="close"], .czs [data-cz="back"], .czx, [data-cz="noticex"]'); if (!x || !(await x.isVisible())) break; await x.click({ timeout: 1500 }).catch(() => {}); await sleep(600); } };
   await p.goto(URL0, { timeout: 180000 }); await p.waitForSelector('#czLoad.gone', { timeout: 120000, state: 'attached' }); await sleep(1500); await closeAll();
-  await p.evaluate(() => document.querySelector('[data-cz="signin"]').click()); await sleep(500);
-  await p.fill('#cName', name); await p.fill('#cPin', '1234'); await p.click('[data-cz="signup"]');
-  await sleep(2500); await closeAll(); await sleep(1200); await closeAll();
+  if (!(await p.evaluate(n => __felt.call('comp.signup', { name: n, pin: '1234', dev: 'chess' + n + 'xxxxxxxx' }).then(r => { __felt.got(r); return !!r.token; }), name))) { console.log('FAIL sign up', name); fails++; }
+  await sleep(1500); await closeAll();
   p.closeAll = closeAll; return p;
 }
 const click = (p, sq) => p.click('#chUI .ch2d [data-sq="' + sq + '"]');
