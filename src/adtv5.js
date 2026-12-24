@@ -74,7 +74,7 @@ const AD_DRAW = {
     g.globalAlpha = 0.09; g.fillStyle = '#ffe2a0'; g.textAlign = 'center'; g.textBaseline = 'middle'; adFont(g, '400', 150); for (let i = 0; i < 24; i++) g.fillText('♠♥♣♦'[i % 4], ((i * 223 + t * 0.012) % (W + 200)) - 100, 80 + (i % 4) * 190); g.globalAlpha = 1;
     g.strokeStyle = '#e9bd55'; g.lineWidth = 6; g.strokeRect(28, 28, W - 56, H - 56); g.lineWidth = 2; g.strokeRect(42, 42, W - 84, H - 84);
     const gg = g.createLinearGradient(0, 220, 0, 430); gg.addColorStop(0, '#fff3c8'); gg.addColorStop(0.5, '#eec15a'); gg.addColorStop(1, '#a86f1c'); g.fillStyle = gg; g.shadowColor = 'rgba(255,200,90,.6)'; g.shadowBlur = 40; adFont(g, '700', 250, 'Cinzel, Georgia, serif'); g.fillText('FELT', W / 2, 320); g.shadowBlur = 0;
-    g.fillStyle = '#f5ecd6'; adFont(g, '600', 48, 'Georgia, serif'); g.fillText('The free casino. Bring your friends.', W / 2, 500); g.fillStyle = '#e9bd55'; adFont(g, '800', 28); g.fillText('FREE CHIPS   ·   NOTHING TO BUY   ·   JUST FOR FUN', W / 2, 580);
+    g.fillStyle = '#f5ecd6'; adFont(g, '600', 48, 'Georgia, serif'); g.fillText(window.FELT_SOLO ? 'Four floors. Every game free.' : 'The free casino. Bring your friends.', W / 2, 500); g.fillStyle = '#e9bd55'; adFont(g, '800', 28); g.fillText('FREE CHIPS   ·   NOTHING TO BUY   ·   JUST FOR FUN', W / 2, 580);
   },
   // ---- open spots, for showing advertisers where they could be. Each is still, so it is painted once and costs nothing after that.
   spaceInk(g) {

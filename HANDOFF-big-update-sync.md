@@ -183,3 +183,8 @@ Branch `claude/big-update-sync` = `claude/lobby-redesign` (256656c) plus everyth
 **Chips job, started, not tested:** choices on the table as engraved plates (`TB.acts`, `chips.acts` in chips3d.js), cards and dice on the felt (`cpCards`, `sbDice`), new spots (raise/play, baccarat pairs, sic bo odd/even/triples/combos). Left: wire them up in games-ui.js (`NG3_ON`) and casino-ui.js (`CPG`), then slots.
 
 **Demo:** `demo/shims.js`, `demo/boot.js`, `demo/build.js`; `sh build.sh && node demo/build.js` writes `demo/dist` (whole game with the server running in the page, no multiplayer, any static host).
+
+## Gamealia release (single-player, game site), Dec 24
+- `sh build.sh && GAMEALIA=1 node demo/build.js` makes gamealia/dist from the same code as the demo. gamealia/glue.js is the only file that talks to their SDK; gamealia/patch.js changes the page; `window.FELT_SOLO` marks this build in src.
+- Pictures: `node gamealia/cover.js URL OUTDIR`. Upload file, pictures and page text: /mnt/project-files/felt-gamealia/. Nothing is submitted without Kason's go.
+- Rewarded ads are off (REWARDS in glue.js) until Gamealia's ads are live. Multiplayer comes as an update: needs chat reports and Gamealia logins.

@@ -12,8 +12,9 @@ module.exports = OUT => {
   h = swap(h, 'if(window.FeltAds) FeltAds.init({', 'if(window.FELT_ADS_READY) FELT_ADS_READY(); if(window.FeltAds) FeltAds.init({');
   h = swap(h, "'https://rarefy.onrender.com/?from=felt'", "''");
   h = swap(h, /if\([^{;]*'serviceWorker' in navigator &&/, 'if(false &&');
+  h = swap(h, '</style>', '[data-beg="custom"]{display:none}</style>');   // it asks with prompt(), which their frame blocks
   fs.writeFileSync(at('index.html'), h);
-  const sv = rd('demo-server.js'); fs.writeFileSync(at('demo-server.js'), swap(sv, 'https://site.api.espn.com/apis/site/v2/sports/', ''));
+  const sv = rd('demo-server.js').split('/bank.json').join('/bank'); fs.writeFileSync(at('demo-server.js'), swap(sv, 'https://site.api.espn.com/apis/site/v2/sports/', ''));
   // the casino's own screens show FELT itself, never an outside ad
   fs.writeFileSync(at('ads.json'), JSON.stringify({ ads: [{ id: 'house-felt', name: 'FELT', draw: 'felt', secs: 12, house: 1 }] }));
   for (const f of ['manifest.webmanifest', 'privacy.html', '_headers', '.nojekyll', 'img/share.jpg', 'img/update-teaser.jpg']) fs.rmSync(at(f), { force: true });
