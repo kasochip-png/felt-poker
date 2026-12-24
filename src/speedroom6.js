@@ -51,7 +51,7 @@ function speedRoom6() {
 }
 // the window between the two scenes, in three draws: mark where it shows, push that spot back to infinity, draw the other scene there
 function srGate6(sc, to) {
-  const S = SR6, geo = new THREE.PlaneGeometry(S.w, S.h), pos = o => { o.position.set(S.x0 - (to === 'kt' ? 0 : 0.6), S.h / 2, S.zc); o.rotation.y = Math.PI / 2; o.frustumCulled = false; o.userData.dyn = true; o.visible = false; o.raycast = () => {}; sc.add(o); return o; };
+  const S = SR6, geo = new THREE.PlaneGeometry(S.w, S.h), pos = o => { o.position.set(S.x0 - (to === 'kt' ? 0 : 0.6), S.h / 2 + 0.014, S.zc); o.rotation.y = Math.PI / 2; o.frustumCulled = false; o.userData.dyn = true; o.visible = false; o.raycast = () => {}; sc.add(o); return o; };
   const base = { side: THREE.DoubleSide, transparent: true, colorWrite: false, stencilWrite: true, stencilRef: 1 };
   const mark = pos(new THREE.Mesh(geo, new THREE.MeshBasicMaterial(Object.assign({ depthWrite: false, stencilZPass: THREE.ReplaceStencilOp }, base)))); mark.renderOrder = -1000;
   const punch = pos(new THREE.Mesh(geo, new THREE.ShaderMaterial(Object.assign({ depthFunc: THREE.AlwaysDepth, depthWrite: true, stencilFunc: THREE.EqualStencilFunc, vertexShader: 'void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'void main(){ gl_FragColor = vec4(0.0); gl_FragDepth = 1.0; }' }, base)))); punch.renderOrder = -999;
@@ -70,7 +70,7 @@ function srNest6(to) {
 }
 // the still picture: what you see through the opening from the middle of the aisle, framed exactly by it
 function srStill6(G) {
-  const S = SR6, kt = G.to === 'kt', x = kt ? S.x0 : S.x0 - 0.6, d = kt ? 22 : 13, n = 0.3, c = new THREE.PerspectiveCamera(50, S.w / S.h, n, 1300), ey = 2.6, k = n / d;
+  const S = SR6, kt = G.to === 'kt', x = kt ? S.x0 : S.x0 - 0.6, d = kt ? 16 : 13, n = 0.3, c = new THREE.PerspectiveCamera(50, S.w / S.h, n, 1300), ey = 2.6, k = n / d;
   c.position.set(kt ? x - d : x + d, ey, S.zc); c.lookAt(x, ey, S.zc); c.updateMatrixWorld(); c.layers.enable(6); c.updateProjectionMatrix = () => {}; c.projectionMatrix.makePerspective(-S.w / 2 * k, S.w / 2 * k, (S.h - ey) * k, -ey * k, d, 1300); c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
   { const kk = 1; c.projectionMatrix.makePerspective(-S.w / 2 * kk, S.w / 2 * kk, S.h - ey, -ey, d, 1300); c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); }
   const was = R.getRenderTarget(), pk = POOL6.k.value, hid = [G.mark, G.punch, G.still, S.door].filter(o => o && o.visible), tm = R.toneMapping, me0 = me && me.visible; for (const o of hid) o.visible = false; if (me) me.visible = false; if (S.cas) S.cas.visible = false;
@@ -115,7 +115,7 @@ function srHall6(root) {
   const nm = canvasTex(2048, 170, (g, w, h) => { g.fillStyle = '#0d1320'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffd24a'; g.font = '900 italic 120px Arial Black, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('FELT SPEEDWAY  \u00b7  PIT HALL', w / 2, h / 2 + 5, w - 80); });
   const n1 = new THREE.Mesh(new THREE.PlaneGeometry(24, 2), new THREE.MeshBasicMaterial({ map: nm })); n1.position.set(x1 + 0.52, H + 1.85, (z0 + z1) / 2); n1.rotation.y = Math.PI / 2; G.add(n1);
   // the karts: yours in the middle, two on either side, and the old show car on its turntable
-  S.karts = S.bays.map((z, i) => { const c = KTR.RACE.COLORS[i === 2 ? 0 : i + 1], k = ktKart(c, null, i === 2 ? 7 : i + 1, 'pit' + i); if (k.userData.kart.drv) k.userData.kart.drv.visible = false; let o = k; if (i !== 2) { o = ktBake6(k); } o.position.set(60, 0.012, z); o.rotation.y = Math.PI / 2; o.userData.kind = 'kart'; o.userData.label = 'Get in and race'; o.userData.stand = [-2.6, 0]; G.add(o); return o; });
+  S.karts = S.bays.map((z, i) => { const c = KTR.RACE.COLORS[i === 2 ? 0 : i + 1], k = ktKart(c, null, i === 2 ? 7 : i + 1, 'pit' + i); if (k.userData.kart.drv) k.userData.kart.drv.visible = false; const o = ktBake6(k); if (i === 2) { S.mine = k; k.position.set(60, 0.012, z); k.rotation.y = Math.PI / 2; k.visible = false; G.add(k); } o.position.set(60, 0.012, z); o.rotation.y = Math.PI / 2; o.userData.kind = 'kart'; o.userData.label = 'Get in and race'; o.userData.stand = [-2.6, 0]; G.add(o); return o; });
   { const h = ktBake6(ktKart('#e23b3b', null, 1, 'door')); h.scale.setScalar(1.7); h.position.set(x0 + 3.6, 0.34, z1 - 4.2); S.hero = h; G.add(h); const p = new THREE.Mesh(new THREE.CylinderGeometry(2, 2.1, 0.32, 40), dark); p.position.set(x0 + 3.6, 0.16, z1 - 4.2); G.add(p); const q = new THREE.Mesh(new THREE.TorusGeometry(2.03, 0.04, 6, 60), red); q.rotation.x = Math.PI / 2; q.position.set(x0 + 3.6, 0.33, z1 - 4.2); G.add(q); }
   return G;
 }
@@ -142,8 +142,15 @@ function ktEnsure6() {
   if (KT3) return; KT3 = ktBuild(); KT3.camMode = 0; KT3.orbitA = 0; KT3.ghostRec = KT_GHOST;
   if (!SR6.on) return;
   // everything of the track goes into one group that stands where the track really is
-  const root = KT3.root = KT3.scene, site = KT3.scene = new THREE.Group(); for (const c of root.children.slice()) site.add(c); KTM.decompose(site.position, site.quaternion, site.scale); root.add(site); root.backgroundRotation.y = root.environmentRotation.y = KTW.ry; KT3.people = new THREE.Group(); root.add(KT3.people);
+  const root = KT3.root = KT3.scene, site = KT3.scene = new THREE.Group(); for (const c of root.children.slice()) site.add(c); KTM.decompose(site.position, site.quaternion, site.scale); root.add(site); srPack6(site); root.backgroundRotation.y = root.environmentRotation.y = KTW.ry; KT3.people = new THREE.Group(); root.add(KT3.people);
   KT3.homeAt = { x: SR6.zc - KTW.z, z: KTW.x - 60, h: 0 }; srHall6(root); KT3.gate = srGate6(root, 'floor'); ktPaintBoard((window.KTS || {}).top || []);
+}
+// the pieces of the track that never move and share a material are drawn as one
+function srPack6(site) {
+  site.updateMatrixWorld(true); const inv = site.matrixWorld.clone().invert(), no = new Set([KT3.sunDisk]), by = new Map(); for (const p of KT3.lamps) for (const l of p) no.add(l); if (KT3.fans) no.add(KT3.fans.m);
+  const walk = o => { if (!o.visible || no.has(o) || o === KT3.ghost || o.isInstancedMesh) return; if (o.isMesh && !Array.isArray(o.material) && !o.material.transparent && !o.renderOrder && !o.children.length && !o.material.vertexColors && !o.userData.dyn) { const g = o.geometry.attributes; if (g.position && g.normal && !g.color) { const k = o.material.uuid + (o.castShadow ? 1 : 0) + (o.receiveShadow ? 1 : 0); if (!by.has(k)) by.set(k, []); by.get(k).push(o); } } for (const c of o.children) walk(c); }; for (const c of site.children) walk(c);
+  let n = 0; for (const L of by.values()) { if (L.length < 2) continue; const G = L.map(o => { const q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); q.applyMatrix4(inv.clone().multiply(o.matrixWorld)); return q; }), m = new THREE.Mesh(ktMerge(G), L[0].material); m.castShadow = L[0].castShadow; m.receiveShadow = L[0].receiveShadow; site.add(m); for (const o of L) o.removeFromParent(); n += L.length - 1; }
+  SR6.packed = n;
 }
 function srFinish6() {   // the casino can also be built again while the track stays
   const S = SR6; if (!KT3.root) return; for (const o of S.karts) if (!picks.includes(o)) picks.push(o); const add = S.karts.map(o => ({ x: o.position.x, z: o.position.z, rx: 1.35, rz: 0.75 })).concat(S.clut, { x: S.x0 + 3.6, z: S.z1 - 4.2, r: 2.1 }); solids.push(...add);
@@ -161,7 +168,7 @@ function srStep6(t, dt) {
   if (me) for (const o of [me, meTag, meBlob]) mv(o, me.position.x); for (const e of peers.values()) for (const o of [e.av, e.tag, e.ring]) mv(o, e.av.position.x);
   const inn = srIn(), G = inn ? KT3.gate : S.gate, O = inn ? S.gate : KT3.gate, gx = G.mark.position.x; O.mark.visible = O.punch.visible = O.still.visible = false;
   cam.updateMatrixWorld(); SRF.setFromProjectionMatrix(SRM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); SRB.min.set(gx - 0.05, 0, S.zc - S.w / 2); SRB.max.set(gx + 0.05, S.h, S.zc + S.w / 2);
-  const seen = SRF.intersectsBox(SRB), d = Math.hypot(Math.max(0, Math.abs(cam.position.z - S.zc) - S.w / 2), cam.position.x - gx), near = seen && d < (S.live ? 26 : 24) && !PH6.in && !(KT3.on && (KT3.drive || KT3.watch));
+  const seen = SRF.intersectsBox(SRB), d = Math.hypot(Math.max(0, Math.abs(cam.position.z - S.zc) - S.w / 2), cam.position.x - gx), near = seen && d < (S.live ? 17 : 15) && !PH6.in && !(KT3.on && (KT3.drive || KT3.watch));
   S.live = near; S.f++; G.mark.visible = G.punch.visible = near; G.k = near ? Math.max(0, G.k - dt / 350) : 1; G.still.visible = seen && G.k > 0.01; G.still.material.opacity = G.k;
   if ((inn || near) && !(KT3.on && (KT3.drive || KT3.watch))) { ktStep6(t, dt / 1000); if (S.hero) S.hero.rotation.y = t * 0.0004; }
 }
@@ -192,7 +199,7 @@ const srFly6 = (dur, up) => { KT3.fly = { p: cam.position.clone(), q: cam.quater
 /* ---------------- getting in and out ---------------- */
 const srNear6 = () => SR6.on && SR6.ready && mePos.x > SR6.x0 - 4 && Math.abs(mePos.z - SR6.zc) < 17 && !meY;
 function srSeat6(on) {   // you sit in your kart, and your standing self steps out of the picture
-  const S = SR6, k = S.karts[2]; if (S.driver) { S.driver.parent && S.driver.parent.remove(S.driver); S.driver = null; } if (me) for (const o of [me, meTag, meBlob]) if (o) o.visible = !on;
+  const S = SR6, k = S.mine; k.visible = on; S.karts[2].visible = !on; if (S.driver) { S.driver.parent && S.driver.parent.remove(S.driver); S.driver = null; } if (me) for (const o of [me, meTag, meBlob]) if (o) o.visible = !on;
   if (on && typeof avatar === 'function') { const d = S.driver = avatar(me && me.userData.look || null, { seed: 'me' }); d.scale.setScalar(0.62); d.position.set(0, 0.05, -0.32); k.userData.kart.body.add(d); rigState(d, 'sit'); }
 }
 function srMenuCam6(dur, done) {   // the camera beside the pit wall, looking back at your kart
