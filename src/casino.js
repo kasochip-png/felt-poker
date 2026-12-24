@@ -97,20 +97,24 @@ const ROUND6 = new Map();
 function roundBox6(g, w = 1, h = 1, d = 1, n = 2, r = 0.1) {
   let T = ROUND6.get(n);
   if (!T) {   // one box is read back: which corner each point belongs to, its direction, and for its place in the picture: how far along the bend it is
-    const b = new RoundedBoxGeometry0(3, 3, 3, n, 1), P = b.attributes.position.array, N = b.attributes.normal.array, c = P.length / 3, S = new Float32Array(c * 3), K = new Float32Array(c * 2), D = new Uint8Array(c * 2), F = new Uint8Array(c * 2);
+    const b = new RoundedBoxGeometry0(3, 3, 3, n, 1), P0 = b.attributes.position.array, N0 = b.attributes.normal.array, c0 = P0.length / 3;
+    // three.js lists each corner once per triangle: here every corner is kept once per side, and the triangles point at it
+    const seen = new Map(), ix = new Uint16Array(c0), from = []; for (let i = 0; i < c0; i++) { const f = Math.floor(i * 6 / c0), k = f + '|' + [0, 1, 2].map(q => Math.round(P0[i * 3 + q] * 1e5) + ',' + Math.round(N0[i * 3 + q] * 1e5)).join(); let v = seen.get(k); if (v === undefined) { seen.set(k, v = from.length); from.push(i); } ix[i] = v; }
+    const c = from.length, P = new Float32Array(c * 3), N = new Float32Array(c * 3); from.forEach((i, v) => { for (let q = 0; q < 3; q++) { P[v * 3 + q] = P0[i * 3 + q]; N[v * 3 + q] = N0[i * 3 + q]; } });
+    const S = new Float32Array(c * 3), K = new Float32Array(c * 2), D = new Uint8Array(c * 2), F = new Uint8Array(c * 2);
     // side by side: the picture runs along [axis across, axis up]; `flip` where it is counted from the other end (as in three.js)
     const A = [[2, 1, 0, 1], [2, 1, 1, 1], [0, 2, 1, 0], [0, 2, 1, 1], [0, 1, 1, 1], [0, 1, 0, 1]], X = [0, 0, 1, 1, 2, 2], sg = [1, -1, 1, -1, 1, -1];
     for (let i = 0; i < c; i++) {
-      for (let k = 0; k < 3; k++) S[i * 3 + k] = Math.sign(P[i * 3 + k]); const f = Math.floor(i * 6 / c), a = A[f];
+      for (let k = 0; k < 3; k++) S[i * 3 + k] = Math.sign(P[i * 3 + k]); const f = Math.floor(from[i] * 6 / c0), a = A[f];
       for (let q = 0; q < 2; q++) { const u = a[q], x = N[i * 3 + X[f]] * sg[f], y = N[i * 3 + u]; K[i * 2 + q] = 1 - Math.acos(Math.max(-1, Math.min(1, x / Math.hypot(x, y)))) / (Math.PI / 4); D[i * 2 + q] = u; F[i * 2 + q] = (y > 0 ? 1 : 0) | (a[2 + q] ? 2 : 0); }
     }
-    ROUND6.set(n, T = { S, N, K, D, F, c, groups: b.groups, par: b.parameters });
+    ROUND6.set(n, T = { S, N, K, D, F, c, ix, groups: b.groups, par: b.parameters });
   }
   const z = [w, h, d]; r = Math.min(w / 2, h / 2, d / 2, r); const B = z.map(v => v / 2 - r), P = new Float32Array(T.c * 3), U = new Float32Array(T.c * 2), arc = Math.PI * r / 2, len = z.map(v => { const m = Math.max(v - 2 * r, 0), all = arc + m || 1; return [0.5 * arc / all, m / all]; });
   const { S, N, K, D, F } = T, [bx, by, bz] = B; for (let i = 0; i < P.length; i += 3) { P[i] = bx * S[i] + N[i] * r; P[i + 1] = by * S[i + 1] + N[i + 1] * r; P[i + 2] = bz * S[i + 2] + N[i + 2] * r; }
   for (let i = 0; i < U.length; i++) { const l = len[D[i]], a = l[0], m = l[1], k = K[i], f = F[i], u = f & 1 ? k * a : m + a + a * (1 - k); U[i] = f & 2 ? 1 - u : u; }
   g.type = 'BoxGeometry'; g.parameters = Object.assign({}, T.par); for (const q of T.groups) g.addGroup(q.start, q.count, q.materialIndex);
-  g.setAttribute('position', new THREE0.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE0.BufferAttribute(T.N.slice(), 3)); g.setAttribute('uv', new THREE0.BufferAttribute(U, 2));
+  g.setIndex(new THREE0.BufferAttribute(T.ix.slice(), 1)); g.setAttribute('position', new THREE0.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE0.BufferAttribute(T.N.slice(), 3)); g.setAttribute('uv', new THREE0.BufferAttribute(U, 2));
 }
 
 const THEMES = {
@@ -1501,15 +1505,16 @@ function mergeStatic(root, keep) {
   });
   for (const { mat, list } of byMat.values()) {
     if (list.length < 2) continue;
-    const hasCol = list.some(o => o.geometry.attributes.color); let cast = false, all = 0, w = 0; for (const o of list) all += (o.geometry.index || o.geometry.attributes.position).count;
-    const pos = new Float32Array(all * 3), nor = new Float32Array(all * 3), uv = new Float32Array(all * 2), col = hasCol ? new Float32Array(all * 3) : null;
+    const hasCol = list.some(o => o.geometry.attributes.color); let cast = false, all = 0, tri = 0, w = 0, t = 0; for (const o of list) { const g = o.geometry, p = g.attributes.position.count; all += p; tri += g.index ? g.index.count : p; }
+    const pos = new Float32Array(all * 3), nor = new Float32Array(all * 3), uv = new Float32Array(all * 2), col = hasCol ? new Float32Array(all * 3) : null, idx = all > 65535 ? new Uint32Array(tri) : new Uint16Array(tri);
     // the numbers of one attribute as a plain list (nearly always it already is one)
     const nums = (a, k) => { if (!a) return null; if (a.array instanceof Float32Array && !a.isInterleavedBufferAttribute && !a.normalized && a.itemSize === k) return a.array; const F = new Float32Array(a.count * k); for (let q = 0; q < a.count; q++) { F[q * k] = a.getX(q); F[q * k + 1] = a.getY(q); if (k > 2) F[q * k + 2] = a.getZ(q); } return F; };
     for (const o of list) {
-      const a = o.geometry.attributes, ix = o.geometry.index && o.geometry.index.array, P = nums(a.position, 3), N = nums(a.normal, 3), U = nums(a.uv, 2), C = hasCol ? nums(a.color, 3) : null, cnt = (o.geometry.index || a.position).count;
+      const a = o.geometry.attributes, ix = o.geometry.index && o.geometry.index.array, P = nums(a.position, 3), N = nums(a.normal, 3), U = nums(a.uv, 2), C = hasCol ? nums(a.color, 3) : null, cnt = a.position.count;
+      if (ix) for (let i = 0; i < ix.length; i++) idx[t++] = w + ix[i]; else for (let i = 0; i < cnt; i++) idx[t++] = w + i;
       m.multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(m); const e = m.elements, q = nm.elements;
       for (let i = 0; i < cnt; i++, w++) {
-        const v = ix ? ix[i] : i, v3 = v * 3, w3 = w * 3, x = P[v3], y = P[v3 + 1], z = P[v3 + 2];
+        const v = i, v3 = v * 3, w3 = w * 3, x = P[v3], y = P[v3 + 1], z = P[v3 + 2];
         pos[w3] = e[0] * x + e[4] * y + e[8] * z + e[12]; pos[w3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; pos[w3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
         if (N) { const X = N[v3], Y = N[v3 + 1], Z = N[v3 + 2], a1 = q[0] * X + q[3] * Y + q[6] * Z, b1 = q[1] * X + q[4] * Y + q[7] * Z, c1 = q[2] * X + q[5] * Y + q[8] * Z, l = Math.sqrt(a1 * a1 + b1 * b1 + c1 * c1) || 1; nor[w3] = a1 / l; nor[w3 + 1] = b1 / l; nor[w3 + 2] = c1 / l; } else nor[w3 + 1] = 1;
         if (U) { uv[w * 2] = U[v * 2]; uv[w * 2 + 1] = U[v * 2 + 1]; }
@@ -1517,7 +1522,7 @@ function mergeStatic(root, keep) {
       }
       cast = cast || o.castShadow; o.parent.remove(o);
     }
-    const geo = new THREE.BufferGeometry();
+    const geo = new THREE.BufferGeometry(); geo.setIndex(new THREE.BufferAttribute(idx, 1));
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     if (hasCol) geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     const mesh = new THREE.Mesh(geo, mat); mesh.castShadow = cast && !lite; mesh.receiveShadow = !lite; root.add(mesh);
