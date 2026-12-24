@@ -2887,7 +2887,8 @@ function mount(el, o) {
   opts = o || {}; lite = !!opts.lite;
   const tk = THEMES[opts.theme] ? opts.theme : 'lux';
   if (!R) {
-    R = new THREE.WebGLRenderer({ antialias: opts.aa !== false, powerPreference: 'high-performance', preserveDrawingBuffer: !!opts.shots }); order6(R);
+    R = new THREE.WebGLRenderer({ antialias: opts.aa !== false, powerPreference: 'high-performance', preserveDrawingBuffer: !!opts.shots }); order6(R); R.debug.checkShaderErrors = !!navigator.webdriver;   // reading the driver's log stops the page each time a material is first drawn; tests keep it
+
     R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.NeutralToneMapping;
     R.shadowMap.enabled = !lite; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false;
     cam = new THREE.PerspectiveCamera(50, 1, 0.25, 260);
