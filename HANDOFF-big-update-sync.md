@@ -1,5 +1,7 @@
 - Dec 24, 9:58 AM: joined with the Gamealia branch and tested (blackjack, poker, roulette, crash, slots, kart, claw, card on the Gamealia build; 59 stops; walking). In single-player builds the goal tower is a WEEKLY GOAL of 40 of your own table hands (GOAL_TARGET in demo/shims.js). docs/ (the public ad demo) still has the older build. Don't merge the Gamealia first-minute guide until that chat says it passed.
 
+**Kart-only Speedway page (Dec 24, 4:20 PM ET):** public at https://kasochip-png.github.io/felt-poker/speedway/ (link in the social bios, so never break or delete it). Built by `sh build.sh && NODE_PATH=/tmp/mini/node_modules node karts/build.js`, then copied to `docs/speedway/`. When publishing the demo, do NOT replace the whole `docs/` folder: keep `docs/speedway/`. Test: `node karts/test.js`.
+
 ## PAUSED Dec 24, 9:22 AM ET (Kason: hold other work until the Gamealia setup is done)
 - Finished and tested on this branch but NOT yet in the public demo: community goal tower (src/goal6.js, server GOAL_REL), new top bar and menu (from claude/project-thread-3sb7ab), Blender reef (public/models/reef.glb), preview bar and hint placement. 59 map stops, crash, blackjack, walking and live-unit passed. The reef and the last CSS came after the crash, blackjack and walking runs.
 - To publish: `sh build.sh; node demo/build.js docs`, replay crash + blackjack, commit docs/, push, compare md5.
