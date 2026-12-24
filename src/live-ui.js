@@ -46,18 +46,18 @@ function lvOpen(){
   var s = LV.state; LV.open = true; var ov = document.getElementById('lvOv');
   if(!ov){ ov = document.createElement('div'); ov.id = 'lvOv'; ov.className = 'lvov'; ov.addEventListener('click', function(e){ if(e.target===ov || (e.target.closest && e.target.closest('[data-lv="close"]'))) lvClose(); }); document.body.appendChild(ov); }
   if(!s){ ov.innerHTML = '<div class="lvcard"><h2>Casino live</h2><div class="sub">Loading…</div></div>'; return; }
-  var g = s.goal, h = '<div class="lvcard"><button class="lvx" data-lv="close">Close</button><h2>Casino live</h2><div class="sub">Things the whole casino does together.</div>';
+  var g = s.goal, h = '<div class="lvcard"><button class="lvx" data-lv="close">Close</button><h2>Casino live</h2><div class="sub">'+(window.FELT_DEMO ? 'Your goal, records and firsts.' : 'Things the whole casino does together.')+'</div>';
   if(g){ var days = Math.max(0, Math.ceil((g.ends - Date.now())/86400e3));
-    h += '<h3>COMMUNITY GOAL'+(g.stage>1?' '+g.stage:'')+'</h3><div class="big">'+lvN(g.n)+' <span class="sub">/ '+lvN(g.target)+' hands</span></div><div class="lvbar" style="width:100%;height:10px"><i style="width:'+Math.min(100,g.n/g.target*100).toFixed(1)+'%"></i></div>'+
-      '<div class="sub" style="margin-top:6px">'+(g.done ? 'Reached! Everyone who played 5+ competitive hands this week got a free Grand Wheel spin and a Lucky Box.' : 'Every competitive hand anyone plays counts. Hit it together and everyone who played 5+ hands gets a free Grand Wheel spin and a Lucky Box.')+' '+g.players+' players so far · resets in '+days+' day'+(days===1?'':'s')+'.</div>'; }
+    h += '<h3>'+(window.FELT_DEMO ? 'WEEKLY GOAL' : 'COMMUNITY GOAL')+(g.stage>1?' '+g.stage:'')+'</h3><div class="big">'+lvN(g.n)+' <span class="sub">/ '+lvN(g.target)+' hands</span></div><div class="lvbar" style="width:100%;height:10px"><i style="width:'+Math.min(100,g.n/g.target*100).toFixed(1)+'%"></i></div>'+
+      '<div class="sub" style="margin-top:6px">'+(window.FELT_DEMO ? 'Every hand you play at a table adds to it. Fill it for a free Grand Wheel spin and a Lucky Box. Resets in '+days+' day'+(days===1?'':'s')+'.</div>' : (g.done ? 'Reached! Everyone who played 5+ competitive hands this week got a free Grand Wheel spin and a Lucky Box.' : 'Every competitive hand anyone plays counts. Hit it together and everyone who played 5+ hands gets a free Grand Wheel spin and a Lucky Box.')+' '+g.players+' players so far · resets in '+days+' day'+(days===1?'':'s')+'.</div>'); }
   var mins = Math.max(1, Math.round((s.next||0)/60000));
-  h += '<h3>HOT SEAT</h3><div class="sub">Every '+Math.round((s.hotEvery||1800000)/60000)+' minutes, one player sitting at a competitive table wins a Lucky Box. Next draw in about '+mins+' min.</div>'+(s.hot ? '<div class="lvrow"><span>Last winner</span><b>'+esc(s.hot.name)+'</b></div>' : '');
+  if(!window.FELT_DEMO) h += '<h3>HOT SEAT</h3><div class="sub">Every '+Math.round((s.hotEvery||1800000)/60000)+' minutes, one player sitting at a competitive table wins a Lucky Box. Next draw in about '+mins+' min.</div>'+(s.hot ? '<div class="lvrow"><span>Last winner</span><b>'+esc(s.hot.name)+'</b></div>' : '');
   h += '<h3>HALL OF RECORDS</h3>';
   (s.records.best||[]).forEach(function(r){ var v = r.v==null ? '' : r.key==='skyrun' ? lvTime(r.v) : r.key==='darts' ? lvN(r.v) : lvN(r.v)+' chips';
     h += '<div class="lvrow'+(r.name?'':' none')+'"><span>'+esc(r.label)+'</span><b>'+(r.name ? esc(r.name) : 'Up for grabs')+'</b>'+(r.name?'<i>'+v+'</i>':'')+'</div>'; });
   h += '<h3>SERVER FIRSTS</h3>';
   (s.records.firsts||[]).forEach(function(r){ h += '<div class="lvrow'+(r.name?'':' none')+'"><span>'+esc(r.label)+'</span><b>'+(r.name ? esc(r.name) : 'Nobody yet')+'</b>'+(r.at?'<i>'+new Date(r.at).toLocaleDateString()+'</i>':'')+'</div>'; });
-  h += '<h3>PLAYERS</h3><div class="lvfind"><input id="lvFind" maxlength="16" placeholder="Look up a player by name"><button class="lvbtn ghost" data-lv="find">Look up</button></div>';
+  if(!window.FELT_DEMO) h += '<h3>PLAYERS</h3><div class="lvfind"><input id="lvFind" maxlength="16" placeholder="Look up a player by name"><button class="lvbtn ghost" data-lv="find">Look up</button></div>';
   var rc = LV.social && LV.social.recent;
   if(rc && rc.length){ h += '<div class="sub" style="margin-bottom:6px">Recently played with</div>'; rc.forEach(function(r){ h += '<div class="lvrow" data-lv-p="'+esc(r.name)+'"><span>'+esc(r.name)+(r.online?'<i class="lvon"></i>':'')+'</span><b>'+lvN(r.hands)+' hands</b><i>'+(r.friend?'Friend':'View')+'</i></div>'; }); }
   else if(CP.me) h += '<div class="sub">Play a competitive table with other people and they’ll show up here, with your head-to-head record.</div>';
@@ -119,7 +119,7 @@ document.addEventListener('click', function(e){
 document.addEventListener('keydown', function(e){ if(e.key==='Enter' && e.target && e.target.id==='lvFind' && e.target.value.trim()) lvProfile(e.target.value.trim()); });
 document.addEventListener('keydown', function(e){ if(e.key==='Escape' && LV.open) lvClose(); });
 if(window.FELT_NET){
-  FELT_NET.on('live.goal', function(g){ if(!LV.state) LV.state = {records:{best:[],firsts:[]}}; LV.state.goal = g; lvPaint(); if(g.hit) lvBig('COMMUNITY GOAL', 'Goal reached!', 'Everyone who helped gets a free spin and a Lucky Box. The next, bigger goal starts now.'); });
+  FELT_NET.on('live.goal', function(g){ if(!LV.state) LV.state = {records:{best:[],firsts:[]}}; LV.state.goal = g; lvPaint(); if(g.hit) lvBig(window.FELT_DEMO ? 'WEEKLY GOAL' : 'COMMUNITY GOAL', 'Goal reached!', (window.FELT_DEMO ? 'You get' : 'Everyone who helped gets')+' a free spin and a Lucky Box. The next, bigger goal starts now.'); });
   FELT_NET.on('live.hot', function(d){ if(LV.state) LV.state.hot = {name:d.name, at:Date.now()}; if(d.you) lvBig('HOT SEAT', 'You won!', 'A Lucky Box is in your FELT Pass.'); else if(lvShown()) toast('Hot Seat: '+d.name+' just won a Lucky Box!'); });
   FELT_NET.on('live.record', function(d){ toast(d.first ? 'Server first! '+d.name+': '+d.label : 'New record: '+d.name+' · '+d.label); LV.at = 0; });
   FELT_NET.on('live.milestone', function(d){ lvBig('MILESTONE', d.title, d.sub); });

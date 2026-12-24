@@ -1696,7 +1696,7 @@ function jumboPanel5(c, kind, R) {
   head("WHAT'S ON", '#b38cff');
   const items = [];
   try { if (typeof LUCKY !== 'undefined' && LUCKY.on && Date.now() < LUCKY.endAt) items.push(['LUCKY 10 is ON', Math.max(1, Math.ceil((LUCKY.endAt - Date.now()) / 60000)) + ' min left', '#ffd66b']); else if (typeof LUCKY !== 'undefined' && LUCKY.nextAt) items.push(['Next Lucky 10', 'in ' + Math.max(1, Math.ceil((LUCKY.nextAt - Date.now()) / 60000)) + ' min', '#cfc8b8']); } catch (e) {}
-  const LS = window.FELT_LIVE && window.FELT_LIVE.state; if (LS && LS.goal) items.push(['Community goal', fmtN(LS.goal.n) + ' / ' + fmtN(LS.goal.target), '#5fe6d6']);
+  const LS = window.FELT_LIVE && window.FELT_LIVE.state; if (LS && LS.goal) items.push([window.FELT_DEMO ? 'Weekly goal' : 'Community goal', fmtN(LS.goal.n) + ' / ' + fmtN(LS.goal.target), '#5fe6d6']);
   items.push(['Horse racing', R.phase === 'post' ? (R.left ? 'bets close in ' + R.left + 's' : 'betting open') : R.phase === 'race' ? 'running now' : 'next race soon', '#5fe6d6']);
   try { if (typeof CZ !== 'undefined' && CZ.online) items.push(['Players online', fmtN(CZ.online), '#3ddc84']); } catch (e) {}
   items.push(['Golden chips', '3 hidden today', '#ffd66b']);

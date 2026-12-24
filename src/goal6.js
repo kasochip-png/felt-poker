@@ -1,9 +1,9 @@
 /* ---------------- The Community Goal (Dec 24): a glass tower by the entrance that fills with gold chips ----------------
    Every table hand anyone plays adds to it; when it is full, everyone who helped gets the prize and the next goal starts. The numbers come from
    server/live.js through FELT_LIVE.state. A click opens the Live card (src/live-ui.js). */
-const GOAL6 = { x: -14.4, z: 117, n: 320, shown: -1, want: 0, at: 0, sig: '', chips: null, scr: null, stage: 0, g: null };
+const GOAL6 = { x: -14.4, z: 117, n: 320, shown: -1, want: 0, at: 0, sig: '', chips: null, scr: null, stage: 0, g: null, solo: !!window.FELT_DEMO };
 function goal6() {
-  const S = GOAL6, { gold, light, ivory } = mats6(), g = S.g = tableGroup(S.x, S.z, { kind: 'goal', label: 'COMMUNITY GOAL' }), dark = nero6(); g.rotation.y = Math.PI * 0.6; g.updateMatrixWorld(); g.userData.P = g.matrixWorld.clone();
+  const S = GOAL6, { gold, light, ivory } = mats6(), g = S.g = tableGroup(S.x, S.z, { kind: 'goal', label: S.solo ? 'WEEKLY GOAL' : 'COMMUNITY GOAL' }), dark = nero6(); g.rotation.y = Math.PI * 0.6; g.updateMatrixWorld(); g.userData.P = g.matrixWorld.clone();
   P6(g, new THREE.CylinderGeometry(1.7, 1.78, 0.18, 56), dark, 0, 0.09, 0); P6(g, new THREE.TorusGeometry(1.72, 0.028, 8, 72), gold, 0, 0.18, 0, { rx: Math.PI / 2 });
   g.add(turned6([[1.18, 0.18], [1.18, 0.3], [1.06, 0.36], [1.0, 0.46], [1.0, 0.98], [1.08, 1.04], [1.18, 1.12], [1.18, 1.22], [0, 1.22]], ivory)); for (const [r, y] of [[1.03, 0.42], [1.03, 1.0], [1.19, 1.17]]) P6(g, new THREE.TorusGeometry(r, 0.026, 8, 64), gold, 0, y, 0, { rx: Math.PI / 2 });
   // the glass, its brass rings at a quarter, a half and three quarters, four slim rods and the cap with a crown
@@ -18,13 +18,13 @@ function goal6() {
   chip.count = 1; chip.frustumCulled = false; chip.userData.dyn = true; g.add(chip);
   // the count, on a slanted plate on the plinth
   const sc = S.scr = arcTex6(720, 300); sc.c.getContext('2d'); P6(g, rbox6(1.62, 0.7, 0.08, 0.035), gold, 0, 0.98, 1.24, { rx: -0.42 }); P6(g, new THREE.PlaneGeometry(1.52, 0.633), new THREE.MeshBasicMaterial({ map: sc.tex, toneMapped: false }), 0, 0.997, 1.284, { rx: -0.42, dyn: true }); P6(g, new THREE.CylinderGeometry(0.06, 0.09, 0.66, 20), gold, 0, 0.5, 1.2);
-  title6(g, 'COMMUNITY GOAL', 3.0, 0, 6.35, -0.05); for (const s of [-1, 1]) P6(g, new THREE.CylinderGeometry(0.03, 0.03, 5.9, 14), gold, s * 1.22, 3.1, -0.02);
+  title6(g, S.solo ? 'WEEKLY GOAL' : 'COMMUNITY GOAL', 3.0, 0, 6.35, -0.05); for (const s of [-1, 1]) P6(g, new THREE.CylinderGeometry(0.03, 0.03, 5.9, 14), gold, s * 1.22, 3.1, -0.02);
   goalScr6(null); anim.push(t => goalStep6(t));
 }
 function goalScr6(G) {
   const fmtN = n => Number(n || 0).toLocaleString('en-US');
-  const S = GOAL6, W = 720, H = 300, c = S.scr.c.getContext('2d'); c.fillStyle = '#0b0e16'; c.fillRect(0, 0, W, H); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffd66b'; c.font = '800 34px Inter, Arial'; c.fillText(G && G.stage > 1 ? 'GOAL ' + G.stage + ' THIS WEEK' : 'THIS WEEK, TOGETHER', W / 2, 40);
-  c.fillStyle = '#fff'; c.font = '900 84px Inter, Arial'; c.fillText(G ? fmtN(G.n) + ' / ' + fmtN(G.target) : 'PLAY A HAND', W / 2, 118, W - 50); c.fillStyle = '#c9d2e0'; c.font = '700 30px Inter, Arial'; c.fillText('table hands played by everyone', W / 2, 184); c.fillStyle = '#7df0b0'; c.font = '700 29px Inter, Arial'; c.fillText('Play 5 to share a free spin and a Lucky Box', W / 2, 246, W - 40); S.scr.tex.needsUpdate = true;
+  const S = GOAL6, W = 720, H = 300, c = S.scr.c.getContext('2d'); c.fillStyle = '#0b0e16'; c.fillRect(0, 0, W, H); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffd66b'; c.font = '800 34px Inter, Arial'; c.fillText(G && G.stage > 1 ? 'GOAL ' + G.stage + ' THIS WEEK' : S.solo ? 'THIS WEEK' : 'THIS WEEK, TOGETHER', W / 2, 40);
+  c.fillStyle = '#fff'; c.font = '900 84px Inter, Arial'; c.fillText(G ? fmtN(G.n) + ' / ' + fmtN(G.target) : 'PLAY A HAND', W / 2, 118, W - 50); c.fillStyle = '#c9d2e0'; c.font = '700 30px Inter, Arial'; c.fillText(S.solo ? 'table hands you have played' : 'table hands played by everyone', W / 2, 184); c.fillStyle = '#7df0b0'; c.font = '700 29px Inter, Arial'; c.fillText(S.solo ? 'Fill it for a free spin and a Lucky Box' : 'Play 5 to share a free spin and a Lucky Box', W / 2, 246, W - 40); S.scr.tex.needsUpdate = true;
 }
 function goalStep6(t) {
   const S = GOAL6; if (t - S.at > 1000) { S.at = t; const L = window.FELT_LIVE && window.FELT_LIVE.state, G = L && L.goal; if (G) { const sig = G.stage + ':' + G.n + ':' + G.target; if (sig !== S.sig) { S.sig = sig; goalScr6(G); needs = true; if (S.stage && G.stage > S.stage) burst(new THREE.Vector3(S.x, 5.2, S.z), 120, ['#ffd257', '#fff3c4', '#e0243a', '#2fae6a'], 5, 2400, 3, 0.08); S.stage = G.stage || 1; } S.want = Math.max(3, Math.round(Math.min(1, G.n / Math.max(1, G.target)) * S.n)); } }
