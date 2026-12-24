@@ -56,16 +56,17 @@ function poolMap6(sc) {
   const T2 = new THREE.DataTexture(half, W, H, THREE.RGBAFormat, THREE.HalfFloatType); T2.minFilter = T2.magFilter = THREE.LinearFilter; T2.needsUpdate = true; POOL6.map.value = T2; POOL6.k.value = 1;
 }
 // ---- getting everything ready behind the loading screen: returns true once the floor may be drawn
-function warmStart6() { LEAN.warm = { at: 0, t0: performance.now() }; }
+const mark6 = n => { try { performance.mark('felt: ' + n); } catch (e) {} };   // read by e2e/load-time.js
+function warmStart6() { mark6('floor built'); LEAN.warm = { at: 0, t0: performance.now() }; }
 function warmStep6() {
   const w = LEAN.warm; if (!w) return true; if (BT6 && !BT6.ready) return false; if (WAIT6 > 0 && !w.at) return false;
-  if (!w.at) {
+  if (!w.at) { mark6('floor merged');
     if (BT6) { BT6.fineLook(true); } const L = []; scene.traverse(o => { if (o.material && o.layers.mask & 1) L.push(o); }); for (const o of L) for (const m of [].concat(o.material)) leanMat(m);
     const was = R.getRenderTarget(); if (composer) { composer.setSize(mounted.clientWidth || innerWidth, mounted.clientHeight || innerHeight); R.setRenderTarget(composer.main); }
-    try { R.compile({ traverse: f => L.forEach(f), traverseVisible() {} }, cam, scene); } catch (e) { console.warn('prepare', e); } R.setRenderTarget(was); w.at = 1; w.n = 0; return false;
+    try { R.compile({ traverse: f => L.forEach(f), traverseVisible() {} }, cam, scene); } catch (e) { console.warn('prepare', e); } R.setRenderTarget(was); w.at = 1; w.n = 0; mark6('shaders asked for'); return false;
   }
-  if (w.at === 1) { if (performance.now() - w.t0 < 90000 && R.info.programs.some(p => !p.isReady())) return false; w.at = 2; w.ms = performance.now() - w.t0 | 0; return false; }
-  if (w.at === 2) { if (G5ON) envCapture5(); if (BT6) try { drawAll6(); } catch (e) { console.warn('draw all', e); } shadowDirty = Math.max(shadowDirty, 2); LEAN.ms = w.ms; LEAN.n = R.info.programs.length; Q.warm = 0; LEAN.warm = null; LOD_SAME.clear(); needs = true; }
+  if (w.at === 1) { if (performance.now() - w.t0 < 90000 && R.info.programs.some(p => !p.isReady())) return false; w.at = 2; w.ms = performance.now() - w.t0 | 0; mark6('shaders ready'); return false; }
+  if (w.at === 2) { if (G5ON) envCapture5(); if (BT6) try { drawAll6(); } catch (e) { console.warn('draw all', e); } shadowDirty = Math.max(shadowDirty, 2); LEAN.ms = w.ms; LEAN.n = R.info.programs.length; Q.warm = 0; LEAN.warm = null; mark6('all drawn once'); LOD_SAME.clear(); needs = true; }
   return true;
 }
 // Everything in the casino is drawn once while the loading screen is up, by a camera that looks away from it: a graphics chip gets a material, a shape
@@ -77,8 +78,10 @@ function drawAll6() {
 }
 // the graphics chip is still busy with all that when the last of it is handed over, and the first real picture waits for it (over 2 seconds on a
 // MacBook). The loading screen stays up until a few pictures in a row came quickly, or as quickly as this machine manages.
-const CALM6 = { n: 0, at: 0 };
-function calm6(dt) { if (LEAN.warm || BT6 && !BT6.ready) { CALM6.n = CALM6.at = 0; return; } if (CALM6.n > 5) return; if (!CALM6.at) CALM6.at = performance.now(); needs = true; CALM6.n = dt < 90 ? CALM6.n + 1 : 0; }
+const CALM6 = { n: 0, at: 0, d: [] };
+function calm6(dt) { if (LEAN.warm || BT6 && !BT6.ready) { CALM6.n = CALM6.at = CALM6.d.length = 0; return; } if (CALM6.n > 5) return; if (!CALM6.at) CALM6.at = performance.now(); needs = true; CALM6.n = dt < 90 ? CALM6.n + 1 : 0;
+  // a slow machine never gets under 90 ms: four pictures in a row that took about the same time are as calm as it gets
+  const D = CALM6.d; D.push(dt); if (D.length > 4) D.shift(); if (D.length === 4 && Math.max(...D) < 1.5 * Math.min(...D)) CALM6.n = 9; }
 function calmed6() { return CALM6.n > 5 || (CALM6.at > 0 && performance.now() - CALM6.at > 5000); }
 
 // ---- a shorter list for drawing. Two thirds of the things on the floor are drawn as part of a big mesh (see batch6.js), but three.js still
