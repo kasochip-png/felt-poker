@@ -122,7 +122,7 @@ function ktBuild() {
   }
   // ground: mown grass stripes
   const grassT = lite && canvasTex(512, 512, (g, w, h) => { for (let y = 0; y < h; y += 64) { g.fillStyle = (y / 64) % 2 ? '#5c8c39' : '#67983f'; g.fillRect(0, y, w, 64); } for (let i = 0; i < 6000; i++) { g.fillStyle = 'rgba(' + (Math.random() < 0.5 ? '30,50,10' : '170,200,110') + ',' + Math.random() * 0.18 + ')'; g.fillRect(Math.random() * w, Math.random() * h, 2, 3); } }, [60, 60]);
-  const ground = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200), lite ? new THREE.MeshStandardMaterial({ map: grassT, roughness: 0.95 }) : ktGrass6()); ground.rotation.x = -Math.PI / 2; ground.receiveShadow = !lite; S.add(ground);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(1200, 1200, 40, 40), lite ? new THREE.MeshStandardMaterial({ map: grassT, roughness: 0.95 }) : ktGrass6()); ground.rotation.x = -Math.PI / 2; ground.position.y = -0.05; ground.material.polygonOffset = true; ground.material.polygonOffsetFactor = 1; ground.material.polygonOffsetUnits = 8; ground.receiveShadow = !lite; S.add(ground);   // a little under the road, so the two never fight for the same dots
   // the tarmac: a ribbon with the length along v
   const asphaltT = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#3b3e44'; g.fillRect(0, 0, w, h); for (let i = 0; i < 9000; i++) { const c = Math.random() < 0.5 ? 20 : 120; g.fillStyle = 'rgba(' + c + ',' + c + ',' + c + ',' + Math.random() * 0.25 + ')'; g.fillRect(Math.random() * w, Math.random() * h, 2, 2); }
     g.fillStyle = 'rgba(255,255,255,.92)'; g.fillRect(6, 0, 7, h); g.fillRect(w - 13, 0, 7, h);   // white edge lines
@@ -146,13 +146,14 @@ function ktBuild() {
   for (let i = 0; i < N; i += 1) {} // (kept simple: gravel only where the corners are tight, below)
   // tyre wall / concrete barrier along the outside of the run-off on both sides, with sponsor boards
   const WB = W / 2 + KTR.RUNOFF;
-  const wallT = canvasTex(1024, 64, (g, w, h) => { const words = ['FELT SPEEDWAY', 'BLAST OFF', 'GRAND WHEEL', 'FELT BANK', 'CHESS LOUNGE', 'HIGH LIMIT']; for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? '#0c2340' : '#b3121a'; g.fillRect(i * w / 6, 0, w / 6, h); g.fillStyle = '#fff'; g.font = '900 26px Inter, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(words[i], i * w / 6 + w / 12, h / 2 + 1); } });
+  const wallT = canvasTex(2048, 96, (g, w, h) => { const words = ['FELT SPEEDWAY', 'BLAST OFF', 'GRAND WHEEL', 'FELT BANK', 'CHESS LOUNGE', 'HIGH LIMIT'], q = w / 6; for (let i = 0; i < 6; i++) { g.fillStyle = i % 2 ? '#0c2340' : '#a8121a'; g.fillRect(i * q, 0, q, h); g.fillStyle = 'rgba(255,255,255,.1)'; g.fillRect(i * q, 0, q, 5); g.fillStyle = 'rgba(0,0,0,.28)'; g.fillRect(i * q, h - 9, q, 9); g.fillStyle = '#e2b552'; g.fillRect(i * q, 0, 5, h); g.fillStyle = '#fff'; g.font = '900 46px Inter, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(words[i], i * q + q / 2 + 2, h / 2 + 1, q - 56); } });
+  wallT.generateMipmaps = true; wallT.minFilter = THREE.LinearMipmapLinearFilter; wallT.anisotropy = 16;
   wallT.wrapS = THREE.RepeatWrapping;
   const wall = (side) => {
     const pos = [], uv = [], idx = [], o = side * WB, H = 0.95;
     for (let i = 0; i <= N; i++) { const k = i % N, lx = TR.TZ[k], lz = -TR.TX[k], x = TR.X[k] + lx * o, z = TR.Z[k] + lz * o; pos.push(x, 0, z, x, H, z); const wu = side * i * TR.ds / 60; uv.push(wu, 0, wu, 1); if (i < N) { const a = i * 2; if (side > 0) idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); else idx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } }
     const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
-    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: wallT, roughness: 0.55, side: THREE.DoubleSide })); mesh.castShadow = !lite; mesh.receiveShadow = !lite; S.add(mesh);
+    const mesh = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: wallT, roughness: 0.55, side: THREE.BackSide })); mesh.castShadow = !lite; mesh.receiveShadow = !lite; S.add(mesh); S.add(new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: 0xc9ced4, roughness: 0.8 })));   // the back of the boards is plain, so no name reads backwards
     // a white cap on top
     const cpos = []; const cidx = [];
     for (let i = 0; i <= N; i++) { const k = i % N, lx = TR.TZ[k], lz = -TR.TX[k]; for (const d of [-0.2, 0.2]) cpos.push(TR.X[k] + lx * (o + d), H, TR.Z[k] + lz * (o + d)); if (i < N) { const a = i * 2; cidx.push(a, a + 2, a + 1, a + 1, a + 2, a + 3); } }
@@ -223,10 +224,10 @@ function ktBuild() {
   // the pit building on the inside of the straight, with garages and the timing tower
   const pitAt = KTR.at(-28, WB + 10), pb = new THREE.Group(); pb.position.set(pitAt.x, 0, pitAt.z); pb.rotation.y = pitAt.h + Math.PI / 2; S.add(pb);
   const wallW = new THREE.MeshStandardMaterial({ color: 0xeef0f3, roughness: 0.6 }), glass = new THREE.MeshPhysicalMaterial({ color: 0x1d2a3a, roughness: 0.08, metalness: 0.2, clearcoat: 1 });
-  const bld = new THREE.Mesh(new THREE.BoxGeometry(46, 5.5, 10), wallW); bld.position.set(0, 2.75, 5); bld.castShadow = bld.receiveShadow = !lite; pb.add(bld);
+  const bld = new THREE.Mesh(new THREE.BoxGeometry(46, 5.5, 10), wallW); bld.position.set(0, 2.75, 5); bld.castShadow = bld.receiveShadow = !lite; if (lite) pb.add(bld); else ktGarages6(pb, wallW);
   const top2 = new THREE.Mesh(new THREE.BoxGeometry(46, 3, 8), glass); top2.position.set(0, 7, 5.5); pb.add(top2);
-  for (let i = 0; i < 6; i++) { const door = new THREE.Mesh(new THREE.PlaneGeometry(6, 4), new THREE.MeshStandardMaterial({ color: 0x14181f, roughness: 0.5 })); door.position.set(-18.5 + i * 7.4, 2.1, -0.02); door.rotation.y = Math.PI; pb.add(door);
-    const nm = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 0.7), new THREE.MeshBasicMaterial({ map: canvasTex(512, 64, (g, w, h) => { g.fillStyle = KTR.RACE.COLORS[i]; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = '900 34px Inter, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('GARAGE ' + (i + 1), w / 2, h / 2 + 2); }) })); nm.position.set(-18.5 + i * 7.4, 4.6, -0.03); nm.rotation.y = Math.PI; pb.add(nm); }
+  for (let i = 0; i < 6; i++) { if (lite) { const door = new THREE.Mesh(new THREE.PlaneGeometry(6, 4), new THREE.MeshStandardMaterial({ color: 0x14181f, roughness: 0.5 })); door.position.set(-18.5 + i * 7.4, 2.1, -0.02); door.rotation.y = Math.PI; pb.add(door); }
+    const nm = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 0.7), new THREE.MeshBasicMaterial({ map: canvasTex(1024, 128, (g, w, h) => { g.scale(2, 2); w /= 2; h /= 2; g.fillStyle = KTR.RACE.COLORS[i]; g.fillRect(0, 0, w, h); g.fillStyle = '#fff'; g.font = '900 34px Inter, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('GARAGE ' + (i + 1), w / 2, h / 2 + 2); }) })); nm.position.set(-18.5 + i * 7.4, 4.6, -0.03); nm.rotation.y = Math.PI; pb.add(nm); }
   K.pit = pb;
   // timing tower: live order during a race (a canvas the race paints)
   K.tower = ktCanvas(256, 640);
@@ -243,6 +244,7 @@ function ktBuild() {
   const trees = []; for (let i = 0; i < 260; i++) { const a = Math.random() * Math.PI * 2, r = 60 + Math.random() * 190, x = Math.cos(a) * r, z = Math.sin(a) * r; const n = KTR.nearest(x, z); if (n.d < WB + 8) continue; if (Math.abs(x - pitAt.x) < 32 && Math.abs(z - pitAt.z) < 22) continue; trees.push([x, z, 0.7 + Math.random() * 0.8]); }
   // a few inside the infield too
   for (const [x, z] of [[-40, 5], [-55, -5], [20, 10], [35, 15], [60, 20], [70, 0], [-75, 0], [-30, -10], [5, -40], [20, -50]]) { if (KTR.nearest(x, z).d > WB + 4) trees.push([x, z, 0.9]); }
+  { const c = Math.cos(gs.rotation.y), q = Math.sin(gs.rotation.y); for (let i = trees.length; i--;) { const dx = trees[i][0] - gs.position.x, dz = trees[i][1] - gs.position.z, lx = dx * c - dz * q, lz = dx * q + dz * c; if (Math.abs(lx) < 40 && lz > -5 && lz < 18) trees.splice(i, 1); } }   // no trees growing through the seats
   if (!lite) ktTrees6(S, trees); else {
   const trunks = new THREE.InstancedMesh(trunkG, new THREE.MeshStandardMaterial({ color: 0x5a3d22, roughness: 0.9 }), trees.length), crowns = new THREE.InstancedMesh(crownG, new THREE.MeshStandardMaterial({ color: 0x2f5a2a, roughness: 0.85 }), trees.length);
   trees.forEach(([x, z, s], i) => { mt.compose(new THREE.Vector3(x, 1.2 * s, z), new THREE.Quaternion(), new THREE.Vector3(s, s, s)); trunks.setMatrixAt(i, mt); mt.compose(new THREE.Vector3(x, 5 * s, z), new THREE.Quaternion(), new THREE.Vector3(s, s, s)); crowns.setMatrixAt(i, mt); fc.setHSL(0.27 + Math.random() * 0.08, 0.45, 0.22 + Math.random() * 0.1); crowns.setColorAt(i, fc); });

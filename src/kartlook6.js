@@ -21,7 +21,7 @@ function ktSkyTex() {
   q.putImageData(im, 0, 0);
   const s = g.createLinearGradient(0, 0, 0, H / 2); s.addColorStop(0, '#2a5fa8'); s.addColorStop(0.45, '#5b93cf'); s.addColorStop(0.75, '#a9c4d8'); s.addColorStop(0.92, '#f0d3a8'); s.addColorStop(1, '#f6c48c'); g.fillStyle = s; g.fillRect(0, 0, W, H / 2);
   g.fillStyle = '#7f8a55'; g.fillRect(0, H / 2, W, H / 2);
-  const sx = (Math.atan2(KT_SUN.z, KT_SUN.x) / (Math.PI * 2) + 0.5) * W, sy = (0.5 - Math.asin(KT_SUN.y) / Math.PI) * H, r = g.createRadialGradient(sx, sy, 4, sx, sy, 420); r.addColorStop(0, 'rgba(255,240,205,.95)'); r.addColorStop(0.08, 'rgba(255,226,170,.6)'); r.addColorStop(0.4, 'rgba(255,205,140,.22)'); r.addColorStop(1, 'rgba(255,200,130,0)'); g.fillStyle = r; g.fillRect(0, 0, W, H / 2);
+  const sx = (Math.atan2(KT_SUN.z, KT_SUN.x) / (Math.PI * 2) + 0.5) * W, sy = (0.5 - Math.asin(KT_SUN.y) / Math.PI) * H; for (const ox of [-W, 0, W]) { const r = g.createRadialGradient(sx + ox, sy, 4, sx + ox, sy, 420); r.addColorStop(0, 'rgba(255,240,205,.95)'); r.addColorStop(0.08, 'rgba(255,226,170,.6)'); r.addColorStop(0.4, 'rgba(255,205,140,.22)'); r.addColorStop(1, 'rgba(255,200,130,0)'); g.fillStyle = r; g.fillRect(0, 0, W, H / 2); }   // the picture wraps round, so the glow does too
   g.imageSmoothingQuality = 'high'; g.drawImage(cc, 0, H * 0.06, W, H * 0.425);
   for (const [col, amp, base, sd] of [['#c3a7a6', 46, 484, 3], ['#a58a86', 34, 492, 8], ['#7f7360', 18, 501, 15]]) { const f = fbm5(sd, 8, 5); g.fillStyle = col; g.beginPath(); g.moveTo(0, H / 2); for (let x = 0; x <= W; x += 2) g.lineTo(x, base + 14 - f((x % W) / W, 0.37) * amp * 1.5 + amp * 0.35); g.lineTo(W, H / 2); g.fill(); }
   const rn = rng5(9); for (let i = 0; i < 64; i++) { const x = 1230 + i * 6 + rn() * 5, w = 3 + rn() * 5, h = 9 + rn() * 34 * (1 - Math.abs(i - 32) / 42), y = 511 - h, b = g.createLinearGradient(x, 0, x + w, 0); b.addColorStop(0, '#d9b793'); b.addColorStop(1, '#77788e'); g.fillStyle = b; g.fillRect(x, y, w, h); }
@@ -68,7 +68,7 @@ function ktLeafMat() {
   const t = canvasTex(256, 256, (g, w) => { g.clearRect(0, 0, w, w); const rn = rng5(44); for (let i = 0; i < 90; i++) { const a = rn() * 6.283, r = Math.sqrt(rn()) * w * 0.4, x = w / 2 + Math.cos(a) * r, y = w / 2 + Math.sin(a) * r, l = 15 + rn() * 14, k = 0.65 + rn() * 0.5; g.save(); g.translate(x, y); g.rotate(rn() * 6.283); g.fillStyle = 'rgb(' + (112 * k | 0) + ',' + (146 * k | 0) + ',' + (60 * k | 0) + ')'; g.beginPath(); g.moveTo(-l, 0); g.quadraticCurveTo(0, -l * 0.62, l, 0); g.quadraticCurveTo(0, l * 0.62, -l, 0); g.fill(); g.strokeStyle = 'rgba(225,235,160,.35)'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(-l, 0); g.lineTo(l, 0); g.stroke(); g.restore(); } });
   t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; const m = new THREE.MeshStandardMaterial({ map: t, vertexColors: true, roughness: 0.8, alphaTest: 0.42, side: THREE.DoubleSide, envMapIntensity: 0.7 });
   // leaves let light through: both faces share the crown's normal, and the shaded side keeps a warm green
-  m.onBeforeCompile = s => { s.uniforms.uPool = POOL6.map; s.uniforms.uPoolK = POOL6.k; s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(0.16, 0.17, 0.05);'); }; m.customProgramCacheKey = () => 'ktLeaf6'; return m;
+  m.onBeforeCompile = s => { s.uniforms.uPool = POOL6.map; s.uniforms.uPoolK = POOL6.k; s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal = normalize(vNormal); vec3 nonPerturbedNormal = normal;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(0.16, 0.17, 0.05);'); }; m.customProgramCacheKey = () => 'ktLeaf6'; LEAN.done.add(m); return m;   // (no stand-in pictures for this one: its own light sum has no place for a bump picture)
 }
 function ktTrees6(S, trees) {
   const trunk = (() => { const L = [new THREE.CylinderGeometry(0.13, 0.27, 3.4, 9, 4)]; L[0].translate(0, 1.7, 0); for (const [a, t] of [[0.4, 0.55], [2.6, 0.5], [4.6, 0.6]]) { const b = new THREE.CylinderGeometry(0.05, 0.11, 1.9, 6); b.translate(0, 0.95, 0); b.rotateZ(t); b.rotateY(a); b.translate(0, 2.8, 0); L.push(b); } return ktMerge(L); })();
@@ -88,4 +88,26 @@ function ktRimGeo(r, w) {
   const barrel = new THREE.CylinderGeometry(r * 0.96, r * 0.96, w * 0.8, 28, 1, true); barrel.rotateZ(Math.PI / 2); L.push(barrel);
   for (const s of [-1, 1]) { const hub = new THREE.CylinderGeometry(r * 0.24, r * 0.3, w * 0.16, 16); hub.rotateZ(-s * Math.PI / 2); hub.translate(s * w * 0.4, 0, 0); L.push(hub); for (let i = 0; i < 5; i++) { const sp = new RoundedBoxGeometry(w * 0.1, r * 0.86, r * 0.24, 1, 0.008); sp.translate(0, r * 0.5, 0); sp.rotateX(i / 5 * Math.PI * 2); sp.translate(s * w * 0.36, 0, 0); L.push(sp); } }
   return ktMerge(L);
+}
+// the pit garages: six open bays you can see into, with a tool wall, a red cabinet, spare wheels, a bench and strip lights
+function ktGarages6(pb, wallM) {
+  const L = [], B = (w, h, d, x, y, z) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); return g; }, X = i => -18.5 + i * 7.4;
+  L.push(B(46, 5.5, 5.6, 0, 2.75, 7.2), B(46, 1.4, 4.4, 0, 4.8, 2.2)); let x0 = -23; for (let i = 0; i <= 6; i++) { const x1 = i < 6 ? X(i) - 3 : 23; L.push(B(x1 - x0, 4.1, 4.4, (x0 + x1) / 2, 2.05, 2.2)); x0 = X(i) + 3; }
+  const shell = new THREE.Mesh(ktMerge(L), wallM); shell.castShadow = shell.receiveShadow = true; pb.add(shell);
+  const back = canvasTex(1024, 640, (g, w, h) => {
+    const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#e9edf0'); q.addColorStop(0.5, '#c9d0d6'); q.addColorStop(1, '#8e979f'); g.fillStyle = q; g.fillRect(0, 0, w, h); g.fillStyle = '#2b323a'; g.fillRect(0, h * 0.8, w, h * 0.2);
+    g.fillStyle = '#5b6670'; g.fillRect(80, 90, 520, 260); g.fillStyle = 'rgba(0,0,0,.25)'; for (let y = 104; y < 346; y += 16) for (let x = 94; x < 596; x += 16) g.fillRect(x, y, 3, 3);
+    g.lineCap = 'round'; for (let i = 0; i < 9; i++) { const x = 116 + i * 54, l = 60 + (i * 37) % 90; g.strokeStyle = 'rgba(0,0,0,.35)'; g.lineWidth = 11; g.beginPath(); g.moveTo(x + 4, 126); g.lineTo(x + 4, 126 + l); g.stroke(); g.strokeStyle = i % 3 ? '#dfe5ea' : '#d8a63c'; g.lineWidth = 9; g.beginPath(); g.moveTo(x, 122); g.lineTo(x, 122 + l); g.stroke(); g.lineWidth = 6; g.beginPath(); g.arc(x, 118, 10, 0.6, 5.2); g.stroke(); }
+    g.fillStyle = '#10233d'; g.fillRect(660, 90, 300, 170); g.fillStyle = '#ffd34a'; g.font = '900 52px Inter, Arial'; g.textAlign = 'center'; g.fillText('FELT', 810, 165); g.font = '800 34px Inter, Arial'; g.fillStyle = '#fff'; g.fillText('RACING', 810, 215);
+  });
+  const bay = [], cab = [], dark = [], lamp = [], red = [];
+  for (let i = 0; i < 6; i++) {
+    const x = X(i), w = new THREE.PlaneGeometry(6, 4.1); w.rotateY(Math.PI); w.translate(x, 2.05, 4.38); bay.push(w);
+    red.push(B(1.5, 1.15, 0.6, x + 1.9, 0.62, 4)); for (let k = 0; k < 4; k++) cab.push(B(1.36, 0.02, 0.02, x + 1.9, 0.34 + k * 0.24, 3.69)); cab.push(B(1.9, 0.07, 0.7, x - 0.6, 0.95, 3.95), B(0.07, 0.95, 0.6, x - 1.5, 0.47, 3.95), B(0.07, 0.95, 0.6, x + 0.3, 0.47, 3.95));
+    for (let k = 0; k < 4; k++) { const t = ktTyreGeo(0.3, 0.22); t.rotateZ(Math.PI / 2); t.translate(x - 2.45, 0.13 + k * 0.23, 3.7); dark.push(t); if (k < 3) { const u = ktTyreGeo(0.3, 0.22); u.rotateZ(Math.PI / 2); u.translate(x - 2.3, 0.13 + k * 0.23, 3.02); dark.push(u); } }
+    for (const z of [1.3, 3]) lamp.push(B(4.6, 0.05, 0.16, x, 4.06, z)); dark.push(B(6, 0.5, 0.12, x, 3.86, 0.25));
+  }
+  const M = o => new THREE.MeshStandardMaterial(o), add = (l, m) => { const q = new THREE.Mesh(ktMerge(l), m); q.receiveShadow = true; pb.add(q); };
+  add(bay, M({ map: back, roughness: 0.7, emissive: 0xffffff, emissiveMap: back, emissiveIntensity: 0.42 })); add(red, M({ color: 0xb8161d, roughness: 0.32, metalness: 0.35, emissive: 0x3a0406 })); add(cab, M({ color: 0xc8ced4, roughness: 0.3, metalness: 0.85 })); add(dark, M({ color: 0x17181b, roughness: 0.75 })); add(lamp, new THREE.MeshBasicMaterial({ color: new THREE.Color(2.2, 2.3, 2.4), toneMapped: false }));
+  const fl = new THREE.PlaneGeometry(44, 4.4); fl.rotateX(-Math.PI / 2); fl.translate(0, 0.03, 2.2); add([fl], M({ color: 0x8d949a, roughness: 0.28, metalness: 0.1 }));
 }
