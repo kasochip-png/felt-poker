@@ -1,3 +1,8 @@
+## Dec 24, about 3:20 AM ET: where the lag work stands
+- Mac, public demo, measured twice (2:46 and 3:03 AM): 26 fps, middle frame 33 ms, slowest 5% 67 ms; per frame 8.4 ms script + 22.4 ms drawing calls (`FELT_CASINO.perf`). Its plain script speed is twice the container's, so the cost is waiting on the graphics side. /tmp/exp.js idea: in the page, switch off one kind of call for 3 s each (canvas uploads, bufferSubData, draws) and compare.
+- Done since: walking map 4x cheaper to build (src/casino5.js navBuild), sign sheets packed tighter (atlas6), far screens repaint less (redraw6 in src/batch6.js, src/adtv5.js, vsMegaBoard), light mode joins signs/floors/plain surfaces like full mode (769 to 322 draws) and paints metal instead of showing it black (src/lean6.js).
+- Looks: src/range6.js holds Darts, Axe, Archery, Sky Run terrace and the Chill Rooms. tune() has a last step 'all'. e2e/traffic.js: 30 players use 3.6 MB per player-hour.
+
 ## WORK IS ON (Kason, Dec 23, 10:02 PM ET): all night, stop only at 95% of the week. Nothing goes live on Render without Kason's yes.
 Done Dec 24 (after midnight), all on this branch and in the public demo unless noted:
 - Fewer script steps per frame (about 20 -> 14 ms in the test bench): `slim6`/`walk6`/`ball6` in `src/lean6.js` (things out of view are left out before three.js walks them; groups at rest are checked every 4th frame), `stepPeople` far people less often, `redraw6` shares a budget for big canvases.
