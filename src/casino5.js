@@ -408,7 +408,7 @@ function shell5() {
   // ceiling: a coffered grid with downlights, taller domes over the pit and the conservatory skylight
   ceiling6(CH); rotunda6();
   // columns around the room and along the racetrack
-  const colM = T.bright5 ? surfMat5(marblePro5('calacatta', 2), 1, 6, 1, { roughness: 0.3 }) : new THREE.MeshStandardMaterial({ color: 0x2a1c12, roughness: 0.45, metalness: 0.3 });   // bright floor: polished white marble columns
+  const colM = fluteMat6();   // fluted plaster, like the great hall
   const cols = [];
   for (const z of [-30, -18, -6, 6, 18, 30]) { cols.push([-W + 0.9, z], [W - 0.9, z]); }
   for (const x of [-24, -12, 12, 24]) cols.push([x, Z0 + 0.9]);   // (±36 left out: the axe and archery ranges and their signs sit there)
@@ -417,7 +417,7 @@ function shell5() {
     // inside the upstairs wings the rooms have their own walls, so the side-wall columns stop under the balcony
     const inWing = Math.abs(x) > 40 && z < 2 && z > -34, top = inWing ? UP5 : CH;
     inst('c5', () => new THREE.CylinderGeometry(0.55, 0.6, 1, 32), colM, M4(x, top / 2, z, 0, 0, 0, 1, top, 1));
-    for (const y of [0.3, top - 0.4]) inst('c5cap', () => new RoundedBoxGeometry(1.6, 0.6, 1.6, 3, 0.1), colM, M4(x, y, z));
+    for (const y of [0.3, top - 0.4]) inst('c5cap', turnedCap6, mats6().ivory, M4(x, y, z));
     inst('c5ring', () => new THREE.TorusGeometry(0.62, 0.04, 8, 32), brass, M4(x, 2.2, z, Math.PI / 2), { noShadow: true });
     solids.push({ x, z, rx: 0.75, rz: 0.75, lvl: inWing ? 0 : inMezz5(x, z) ? 'all' : 0 });
   }
@@ -1835,11 +1835,14 @@ function mezz5() {
   const fasciaM = new THREE.MeshStandardMaterial({ color: 0xb4b0a6, roughness: 0.45 });
   const underM = new THREE.MeshStandardMaterial({ color: 0xa8a59e, emissive: 0xe9ecf5, emissiveIntensity: 0.16, roughness: 0.85 });   // white plaster under the balconies
   const galC = carpet5('#14263a', '#c8a062', '#24405c');
-  const glow = mat5().glow;
+  const glow = mat5().glow, cof = cofferMat6(mats6().plaster);
   MEZZ5.forEach((m, mi) => {
     // the pieces overlap at the corners; nudge each one a hair so overlapping faces never flicker against each other
     const w = m.x1 - m.x0, d = m.z1 - m.z0, cx = (m.x0 + m.x1) / 2, cz = (m.z0 + m.z1) / 2, e = mi * 0.012;
-    const slab = new THREE.Mesh(new THREE.BoxGeometry(w, 0.5 + e, d), underM); slab.position.set(cx, UP5 - 0.27 - e / 2, cz); add(slab);
+    const slab = new THREE.Mesh(new THREE.BoxGeometry(w, 0.47 + e, d), underM); slab.position.set(cx, UP5 - 0.255 - e / 2, cz); add(slab);
+    // moulded coffers underneath, one round every downlight
+    const ug = new THREE.PlaneGeometry(w, d), uv = ug.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / 4, (1 - uv.getY(i)) * d / 3.2);
+    ug.scale(1, -1, 1); ug.index.array.reverse(); ug.computeVertexNormals(); const un = new THREE.Mesh(ug, cof); un.rotation.x = -Math.PI / 2; un.position.set(cx, UP5 - 0.52 - e, cz); add(un);
     const top = new THREE.Mesh(new THREE.PlaneGeometry(w, d), repMat(galC, w, d, 3.0)); top.rotation.x = -Math.PI / 2; top.position.set(cx, UP5 + 0.005 + e, cz); top.receiveShadow = !lite; add(top);
     // downlights on the underside
     for (let x = m.x0 + 2; x < m.x1 - 1; x += 4) for (let z = m.z0 + 1.6; z < m.z1 - 0.8; z += 3.2) inst('dl5', () => new THREE.CircleGeometry(0.16, 16), glow, M4(x, UP5 - 0.53 - e, z, Math.PI / 2), { noShadow: true });
@@ -1865,10 +1868,10 @@ function mezz5() {
     RAIL5.push({ a, b, c, ax });
   }
   // support columns along the front edges (they stand on the main floor and run up through the balcony)
-  const colM = T.bright5 ? surfMat5(marblePro5('calacatta', 2), 1, 6, 1, { roughness: 0.3 }) : new THREE.MeshStandardMaterial({ color: 0x2a1c12, roughness: 0.45, metalness: 0.3 });   // bright floor: polished white marble columns
+  const colM = fluteMat6();   // fluted plaster, like the great hall
   for (const [x, z] of [[-34, -33.5], [34, -33.5], [-34, -14.25], [34, -14.25], [-34, 1.6], [34, 1.6], [34, 14.5], [34, 27.4], [-9, -29.5], [9, -29.5], [-9, -35], [9, -35]]) {
     inst('c5', () => new THREE.CylinderGeometry(0.55, 0.6, 1, 32), colM, M4(x, CH / 2, z, 0, 0, 0, 1, CH, 1));
-    for (const y of [0.3, UP5 + 0.3, CH - 0.4]) inst('c5cap', () => new RoundedBoxGeometry(1.6, 0.6, 1.6, 3, 0.1), colM, M4(x, y, z));
+    for (const y of [0.3, UP5 + 0.3, CH - 0.4]) inst('c5cap', turnedCap6, mats6().ivory, M4(x, y, z));
     inst('c5ring', () => new THREE.TorusGeometry(0.62, 0.04, 8, 32), brass, M4(x, 2.2, z, Math.PI / 2), { noShadow: true });
     inst('c5ring', () => new THREE.TorusGeometry(0.62, 0.04, 8, 32), brass, M4(x, UP5 + 2.2, z, Math.PI / 2), { noShadow: true });
     solids.push({ x, z, rx: 0.75, rz: 0.75, lvl: 'all' });

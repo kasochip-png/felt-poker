@@ -278,8 +278,7 @@ function clBegBoard(x, z, ry) {
   const head = canvasTex(1024, 128, (c, w, h) => { c.fillStyle = '#c9a45c'; c.fillRect(0, 0, w, h); c.fillStyle = '#2a1a0c'; c.textAlign = 'center'; c.font = '700 64px Cinzel, Georgia'; c.fillText('GIVE ME MONEY PLEASE', w / 2, 70); c.font = '600 22px Inter, Arial'; c.fillText('Free-Play Chips · Tip a Regular · Have a Laugh', w / 2, 108); });
   const hd = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.86, W * 0.86 / 8), new THREE.MeshStandardMaterial({ map: head, metalness: 0.6, roughness: 0.35 })); hd.position.set(0, 1.75 + H / 2 + 0.13, 0.085); g.add(hd);
   for (const sx of [-1, 1]) { const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.4, 6), M.gold); arm.rotation.x = Math.PI / 2.6; arm.position.set(sx * W * 0.3, 1.75 + H / 2 + 0.32, 0.2); g.add(arm);
-    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.07, 0.3, 14), M.gold); lamp.rotation.z = Math.PI / 2; lamp.position.set(sx * W * 0.3, 1.75 + H / 2 + 0.42, 0.36); g.add(lamp);
-    const glow = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.5, 0.8), M.pool); glow.position.set(sx * W * 0.25, 1.75 + H / 2 - 0.35, 0.1); g.add(glow); }
+    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.07, 0.3, 14), M.gold); lamp.rotation.z = Math.PI / 2; lamp.position.set(sx * W * 0.3, 1.75 + H / 2 + 0.42, 0.36); g.add(lamp); }   // (their light is painted on the cloth in clBegPaint)
   const legs = []; for (const sx of [-1, 1]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.85, 0.12), M.wood); l.position.set(sx * (W / 2 + 0.05), 0.42, 0); g.add(l); legs.push(l); }
   const back = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.3, H + 0.5), M.wood); back.rotation.y = Math.PI; back.position.set(0, 1.85, -0.061); g.add(back);
   // Big Hearts plaque at the bottom corner
@@ -289,14 +288,16 @@ function clBegBoard(x, z, ry) {
 }
 function clBegPaint() {
   const B = CL3.beg; if (!B) return; const c = B.slate.image, g = c.getContext('2d'), W = c.width, H = c.height, t = Date.now();
-  g.fillStyle = '#1c2227'; g.fillRect(0, 0, W, H);
+  // green baize under two brass lamps
+  g.fillStyle = '#17432f'; g.fillRect(0, 0, W, H);
+  for (const u of [0.2, 0.8]) { const q = g.createRadialGradient(W * u, -H * 0.05, 0, W * u, -H * 0.05, W * 0.42); q.addColorStop(0, 'rgba(255,226,160,.42)'); q.addColorStop(0.4, 'rgba(255,214,140,.16)'); q.addColorStop(1, 'rgba(255,214,140,0)'); g.fillStyle = q; g.fillRect(0, 0, W, H); }
   for (let i = 0; i < 1400; i++) { g.fillStyle = 'rgba(255,255,255,' + Math.random() * 0.035 + ')'; g.fillRect(Math.random() * W, Math.random() * H, 2, 2); }
   const live = B.cards.filter(x => !x.archived && !x.funded), fund = B.cards.filter(x => x.funded).sort((a, b) => b.fundedAt - a.fundedAt);
   let show = live.slice().sort((a, b) => b.at - a.at); const per = window.FELT_LOUNGE.BEG_WALL_VISIBLE_SLOTS;
   if (show.length > per) { const pages = Math.ceil(show.length / per); B.page = B.page % pages; show = show.slice(B.page * per, B.page * per + per); }
   show = show.concat(fund.slice(0, Math.max(0, per - show.length)));
   B.shown = show;
-  if (!show.length) { g.fillStyle = 'rgba(255,240,210,.8)'; g.textAlign = 'center'; g.font = '600 ' + Math.round(W * 0.03) + 'px Georgia'; g.fillText('No pleas yet. Be the first to ask nicely.', W / 2, H / 2); }
+  if (!show.length) { g.fillStyle = 'rgba(255,240,210,.8)'; g.textAlign = 'center'; g.font = '700 ' + Math.round(W * 0.05) + 'px Georgia'; g.fillText('No pleas yet', W / 2, H * 0.48); g.font = '500 ' + Math.round(W * 0.03) + 'px Georgia'; g.fillText('Walk up and be the first to ask nicely.', W / 2, H * 0.6); }
   const cw = W / 4, chh = H / 2;
   show.forEach((cd, i) => {
     const col = i % 4, row = Math.floor(i / 4), x = col * cw + cw * 0.08, y = row * chh + chh * 0.1, w = cw * 0.84, h = chh * 0.82, pal = BEG_PAL[cd.tag] || BEG_PAL.broke;

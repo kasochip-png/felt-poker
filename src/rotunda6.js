@@ -102,6 +102,14 @@ function wallRelief6() {
   const B = new Float32Array(H.length); for (let y = 0; y < HH; y++) for (let x = 0; x < W; x++) { const l = (x + W - 1) % W, r = (x + 1) % W, u = Math.max(0, y - 1) * W, b = Math.min(HH - 1, y + 1) * W, o = y * W; B[o + x] = (H[o + x] * 4 + (H[o + l] + H[o + r] + H[u + x] + H[b + x]) * 2 + H[u + l] + H[u + r] + H[b + l] + H[b + r]) / 16; }
   return normalTex5(B, W, HH, 5);
 }
+// fluted column shafts: 24 rounded grooves, lit softly from every side
+function fluteMat6() {
+  if (fluteMat6.m && fluteMat6.T === T) return fluteMat6.m; fluteMat6.T = T;
+  const t = canvasTex(1024, 64, (g, w, h) => { const n = 24, f = w / n; for (let i = 0; i < n; i++) { const q = g.createLinearGradient(i * f, 0, (i + 1) * f, 0); q.addColorStop(0, '#a89f8e'); q.addColorStop(0.25, '#efe9dd'); q.addColorStop(0.6, '#ffffff'); q.addColorStop(1, '#a89f8e'); g.fillStyle = q; g.fillRect(i * f, 0, f + 1, h); } });
+  return (fluteMat6.m = new THREE.MeshStandardMaterial({ map: t, color: 0xd6d3cc, roughness: 0.45, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.05 }));
+}
+// a turned foot (or head) for the smaller columns, the same either way up
+const turnedCap6 = () => { const v = [[0, -0.3], [0.84, -0.3], [0.86, -0.27], [0.86, -0.19], [0.74, -0.15], [0.72, -0.12], [0.78, -0.06], [0.79, 0], [0.78, 0.06], [0.72, 0.12], [0.74, 0.15], [0.86, 0.19], [0.86, 0.27], [0.84, 0.3], [0, 0.3]].map(p => new THREE.Vector2(p[0], p[1])); return new THREE.LatheGeometry(v, 32); };
 // ---------- ceiling: white plaster ripples running out from the dome, a line of light in every step ----------
 // one moulded plaster coffer: stepped frame, thin gilt line, a rosette in the middle where the downlight sits
 function cofferPlaster6() {
@@ -144,8 +152,7 @@ function ceiling6(CH) {
 function rotunda6() {
   try {
     const { ivory, gold, light, blue } = mats6(), R = R6, CH = ceilH(), NC = 12;
-    const flute = canvasTex(1024, 64, (g, w, h) => { const n = 24, f = w / n; for (let i = 0; i < n; i++) { const q = g.createLinearGradient(i * f, 0, (i + 1) * f, 0); q.addColorStop(0, '#a89f8e'); q.addColorStop(0.25, '#efe9dd'); q.addColorStop(0.6, '#ffffff'); q.addColorStop(1, '#a89f8e'); g.fillStyle = q; g.fillRect(i * f, 0, f + 1, h); } });
-    const shaft = new THREE.MeshStandardMaterial({ map: flute, color: 0xd6d3cc, roughness: 0.45, emissive: 0xffffff, emissiveMap: flute, emissiveIntensity: 0.05 }), rc = (R.ring0 + R.ring1) / 2;
+    const shaft = fluteMat6(), rc = (R.ring0 + R.ring1) / 2;
     for (let k = 0; k < NC; k++) {
       const p = at6((k + 0.5) / NC * Math.PI * 2, rc, 0);
       inst('c6', () => new THREE.CylinderGeometry(0.95, 1.08, 1, 48, 1, true), shaft, M4(p.x, CH / 2, p.z, 0, 0, 0, 1, CH, 1));

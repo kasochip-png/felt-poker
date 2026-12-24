@@ -53,7 +53,7 @@ function skyLounge6() {
   // sofa circles between the columns, palms at the rail
   const circle = (deg, r, l) => { const c = at6(deg * D6, r, 0), y = UP5 * l, a = deg * D6; for (const [q, f, len] of [[0, cream, 3], [Math.PI / 2, wine, 2.4], [-Math.PI / 2, wine, 2.4]]) { const th = a + q; sofa5(null, c.x + Math.cos(th) * 2.1, y, c.z + Math.sin(th) * 2.1, Math.abs(Math.cos(th)) > 0.7 ? -Math.sign(Math.cos(th)) * Math.PI / 2 : Math.sin(th) > 0 ? Math.PI : 0, f, len); }
     inst('sl6t', () => new THREE.CylinderGeometry(0.62, 0.62, 0.06, 40), ivory, M4(c.x, y + 0.48, c.z)); inst('sl6g', () => new THREE.TorusGeometry(0.62, 0.035, 8, 48), gold, M4(c.x, y + 0.48, c.z, Math.PI / 2), { noShadow: true }); inst('sl6p', () => new THREE.CylinderGeometry(0.07, 0.34, 0.46, 24), gold, M4(c.x, y + 0.23, c.z), { noShadow: true }); inst('sl6v', () => new THREE.CylinderGeometry(0.13, 0.09, 0.26, 20), gold, M4(c.x, y + 0.64, c.z), { noShadow: true }); solids.push({ x: c.x, z: c.z, r: 0.75, lvl: l }); };
-  for (const d of [212, 328, 118, 62]) circle(d, 29.4, 3);
+  for (const d of [238, 328, 118, 62]) circle(d, 29.4, 3);
   for (const l of [1, 2, 3]) for (const d of [115, 65, 173, 7, 187, 353, 218, 322]) { const c = at6(d * D6, 32.4, 0), y = UP5 * l; if (!ring6In(l, c.x, c.z)) continue; if (l === 1 && (d === 218 || d === 322)) continue; inst('sl6pot', () => new THREE.CylinderGeometry(0.52, 0.38, 0.85, 32), ivory, M4(c.x, y + 0.42, c.z)); inst('sl6pr', () => new THREE.TorusGeometry(0.52, 0.04, 8, 40), gold, M4(c.x, y + 0.84, c.z, Math.PI / 2), { noShadow: true }); plant5(c.x, y + 0.75, c.z, d + l); solids.push({ x: c.x, z: c.z, r: 0.6, lvl: l }); }
 }
 function gallery6() { for (const f of [lifts6, skyLounge6]) try { f(); } catch (e) { console.warn(f.name, e); } }
