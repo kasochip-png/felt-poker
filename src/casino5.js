@@ -321,13 +321,13 @@ function envCapture5() {
     const size = lite ? 128 : 256, rt = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: false });
     const cc = new THREE.CubeCamera(0.3, 160, rt); cc.position.set(0, 3.0, 9); scene.add(cc);
     const keepE = scene.environment, keepI = scene.environmentIntensity; scene.environment = envTex; scene.environmentIntensity = T.env;
-    const bg = scene.background, lamps = new Map(); if (!lite) scene.traverse(o => { const m = o.material; if (m && m.isMeshBasicMaterial && !m.toneMapped && (!m.map || m.map === LEAN.white) && !m.transparent && !lamps.has(m)) { lamps.set(m, m.color.clone()); m.color.multiplyScalar(lampK5 / 1.7); } });   // lamps are far brighter than a screen can show: let gold and glass catch them that way
-    cc.update(R, scene); for (const [m, k] of lamps) m.color.copy(k); scene.background = bg; scene.remove(cc);   // and they stay a little hotter than white, so they glow scene.background = bg; scene.remove(cc);
+    const bg = scene.background, lamps = new Map(); if (BT6) BT6.mute = true; LAMPK6.value = lampK5 / 1.7; if (!lite) scene.traverse(o => { const m = o.material; if (m && m.isMeshBasicMaterial && !m.toneMapped && (!m.map || m.map === LEAN.white) && !m.transparent && !lamps.has(m)) { lamps.set(m, m.color.clone()); m.color.multiplyScalar(lampK5 / 1.7); } });   // lamps are far brighter than a screen can show: let gold and glass catch them that way
+    cc.update(R, scene); for (const [m, k] of lamps) m.color.copy(k); LAMPK6.value = 1; if (BT6) BT6.mute = false; scene.background = bg; scene.remove(cc);   // and they stay a little hotter than white, so they glow scene.background = bg; scene.remove(cc);
     if (!pmrem) pmrem = new THREE.PMREMGenerator(R);
     const pm = pmrem.fromCubemap(rt.texture); rt.dispose();
     if (envRT5) envRT5.dispose(); envRT5 = pm;
     scene.environment = pm.texture; scene.environmentIntensity = keepI * (lite ? 1.25 : 0.95); void keepE;
-  } catch (e) { console.warn('env capture', e); }
+  } catch (e) { LAMPK6.value = 1; if (BT6) BT6.mute = false; console.warn('env capture', e); }
 }
 
 // finishing touches after the floor is built (graphics pass): a lit coffered ceiling and soft light shafts over the tables
