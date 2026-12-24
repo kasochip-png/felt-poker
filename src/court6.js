@@ -179,21 +179,28 @@ function reef6() {
   add6(new THREE.CircleGeometry(R.r, 64), new THREE.MeshBasicMaterial({ color: 0xd6f8ff, toneMapped: false }), R.x, Y0 + R.h - 0.02, R.z, Math.PI / 2);
   add6(new THREE.CircleGeometry(R.r, 64), new THREE.MeshStandardMaterial({ color: 0xe6d3a4, roughness: 1, emissive: 0x6a5a34, emissiveIntensity: 0.4 }), R.x, Y0 + 0.03, R.z, -Math.PI / 2);
   // rock spire and coral garden
-  const rock = new THREE.MeshStandardMaterial({ color: 0x5b5f78, roughness: 0.95, emissive: 0x1c2a4a, emissiveIntensity: 0.6, flatShading: true });
-  for (let k = 0; k < 17; k++) { const a = rn() * 6.28, r = k < 9 ? rn() * 0.9 : 1.3 + rn() * 2, s = k < 9 ? 1.25 - k * 0.09 : 0.35 + rn() * 0.5; inst('reefR', () => new THREE.DodecahedronGeometry(1, 0), rock, M4(R.x + Math.cos(a) * r, Y0 + (k < 9 ? k * 0.55 : 0.2), R.z + Math.sin(a) * r, rn() * 3, rn() * 3, 0, s, s * 0.9, s), { noShadow: true }); }
-  const cc = [0xff5f7e, 0xffa53d, 0xc86bff, 0xffe14d, 0x49f0c0, 0xff7de0];
-  for (let k = 0; k < (lite ? 26 : 60); k++) { const a = rn() * 6.28, r = 1.0 + rn() * 2.9, c = k % 6, x = R.x + Math.cos(a) * r, z = R.z + Math.sin(a) * r, h = 0.5 + rn() * 1.5, mt = new THREE.MeshStandardMaterial({ color: cc[c], roughness: 0.7, emissive: cc[c], emissiveIntensity: 0.4 });
-    if (k % 3 === 0) inst('reefB' + c, () => new THREE.IcosahedronGeometry(0.4, 1), mt, M4(x, Y0 + 0.2, z, 0, a, 0, 0.6 + rn(), 0.7, 0.6 + rn()), { noShadow: true });
-    else for (let j = 0; j < 5; j++) inst('reefT' + c, () => new THREE.CapsuleGeometry(0.07, 1, 3, 7).translate(0, 0.5, 0), mt, M4(x, Y0, z, Math.cos(j * 1.26) * 0.42, j, Math.sin(j * 1.26) * 0.42, 1, h * (0.6 + (j % 3) * 0.25), 1), { noShadow: true }); }
+  // rock, corals, sharks and ray come from Blender (models/reef.glb); if the file can't be fetched, plain rocks and corals stand in
+  const den = new THREE.Group(); den.position.set(R.x, Y0, R.z); add(den); let big = null, ray = null; const SM = new THREE.Matrix4();
+  model6('reef', den, () => {
+    const cc = [0xff5f7e, 0xffa53d, 0xc86bff, 0xffe14d, 0x49f0c0, 0xff7de0], N = 60, rk = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), new THREE.MeshStandardMaterial({ color: 0x5b5f78, roughness: 0.95, flatShading: true }), 17), co = new THREE.InstancedMesh(new THREE.CapsuleGeometry(0.08, 1, 3, 7).translate(0, 0.5, 0), new THREE.MeshStandardMaterial({ roughness: 0.7 }), N * 4);
+    for (let k = 0; k < 17; k++) { const a = rn() * 6.28, r = k < 9 ? rn() * 0.9 : 1.3 + rn() * 2, s = k < 9 ? 1.25 - k * 0.09 : 0.35 + rn() * 0.5; rk.setMatrixAt(k, M4(Math.cos(a) * r, k < 9 ? k * 0.55 : 0.2, Math.sin(a) * r, rn() * 3, rn() * 3, 0, s, s * 0.9, s)); }
+    for (let k = 0; k < N; k++) { const a = rn() * 6.28, r = 1 + rn() * 2.9, h = 0.5 + rn() * 1.2; for (let j = 0; j < 4; j++) { co.setMatrixAt(k * 4 + j, M4(Math.cos(a) * r, 0, Math.sin(a) * r, Math.cos(j * 1.57) * 0.42, j, Math.sin(j * 1.57) * 0.42, 1, h * (0.6 + (j % 3) * 0.25), 1)); co.setColorAt(k * 4 + j, new THREE.Color(cc[k % 6])); } }
+    den.add(rk, co);
+  }, () => {
+    const g = den.children[0]; if (!g || !g.isGroup) return; const get = n => g.children.find(o => o.name === n), sh = get('Shark'), mt = sh.material;
+    mt.emissiveMap = mt.map; mt.emissive.set(0xcfe2ff); mt.emissiveIntensity = 0.6; sh.updateMatrix(); SM.copy(sh.matrix); ray = get('Ray'); ray.updateMatrix();
+    big = new THREE.InstancedMesh(sh.geometry, mt, 2); big.frustumCulled = false; den.add(big); g.remove(sh);
+    const w = new THREE.Group(); w.add(ray); den.add(w); ray = w;
+  });
   // shoals circling the spire, two sharks and a turtle on patrol
   const NF = lite ? 40 : 96, F = [], fc = [0xffd21f, 0xff7a1a, 0x3fd0ff, 0xf7f7ff, 0xff4f9a, 0x8dff6a], fm = new THREE.InstancedMesh(fishGeo6(0.8), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35, emissive: 0xffffff, emissiveIntensity: 0.22, side: THREE.DoubleSide }), NF); fm.frustumCulled = false; add(fm);
   for (let i = 0; i < NF; i++) { const g = i % 6; F.push({ a: g * 1.05 + rn() * 1.1, r: 1.9 + (g % 3) * 0.7 + rn() * 0.55, y: Y0 + 1.5 + g * 1.0 + rn() * 0.8, v: (0.16 + (g % 3) * 0.05) * (g % 2 ? 1 : -1), s: 0.4 + rn() * 0.32, p: rn() * 9 }); fm.setColorAt(i, new THREE.Color(fc[g])); }
-  const big = new THREE.InstancedMesh(fishGeo6(0.9), new THREE.MeshStandardMaterial({ color: 0x8fa6b8, roughness: 0.5, emissive: 0x4a6a80, emissiveIntensity: 0.4, side: THREE.DoubleSide }), 2); big.frustumCulled = false; add(big);
   const NB = 40, bub = new THREE.InstancedMesh(new THREE.SphereGeometry(0.05, 8, 6), new THREE.MeshBasicMaterial({ color: 0xe8fcff, transparent: true, opacity: 0.7 }), NB); bub.frustumCulled = false; add(bub);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), p = new THREE.Vector3(), s = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
   anim.push(t => { if (Math.hypot(cam.position.x - R.x, cam.position.z - R.z) > 75) return; const tt = t / 1000;
     F.forEach((f, i) => { const a = f.a + tt * f.v, r = f.r + Math.sin(tt * 0.6 + f.p) * 0.25; m4.compose(p.set(R.x + Math.cos(a) * r, f.y + Math.sin(tt * 0.8 + f.p) * 0.2, R.z + Math.sin(a) * r), q.setFromAxisAngle(up, (f.v > 0 ? -a : -a + Math.PI) + Math.sin(tt * 8 + f.p) * 0.15), s.set(f.s * 0.6, f.s * 1.2, f.s)); fm.setMatrixAt(i, m4); }); fm.instanceMatrix.needsUpdate = true;
-    for (let i = 0; i < 2; i++) { const a = -tt * 0.17 + i * Math.PI, sc = 2.1; m4.compose(p.set(R.x + Math.cos(a) * 3.1, Y0 + 3.4 + i * 2.6 + Math.sin(tt * 0.4 + i) * 0.5, R.z + Math.sin(a) * 3.1), q.setFromAxisAngle(up, -a + Math.PI + Math.sin(tt * 2.4 + i) * 0.1), s.set(sc * 0.75, sc * 0.75, sc)); big.setMatrixAt(i, m4); } big.instanceMatrix.needsUpdate = true;
+    if (big) { for (let i = 0; i < 2; i++) { const a = -tt * 0.17 + i * Math.PI; m4.compose(p.set(Math.cos(a) * 3.05, 2.9 + i * 2.7 + Math.sin(tt * 0.4 + i) * 0.4, Math.sin(a) * 3.05), q.setFromAxisAngle(up, -a + Math.PI + Math.sin(tt * 2.4 + i) * 0.1), s.setScalar(1.0)).multiply(SM); big.setMatrixAt(i, m4); } big.instanceMatrix.needsUpdate = true;
+      const a = tt * 0.13 + 1; ray.position.set(Math.cos(a) * 2.4, 6.3 + Math.sin(tt * 0.5) * 0.35, Math.sin(a) * 2.4); ray.rotation.set(0, -a, 0); ray.rotateZ(Math.sin(tt * 1.1) * 0.12 + 0.18); }
     for (let i = 0; i < NB; i++) { const u = (tt * 0.13 + i * 0.137) % 1, a = Math.floor(i / 10) * 1.6 + 0.4; m4.compose(p.set(R.x + Math.cos(a) * 2.6 + Math.sin(tt * 3 + i) * 0.08, Y0 + u * (R.h - 0.3), R.z + Math.sin(a) * 2.6), q.identity(), s.setScalar(0.5 + u)); bub.setMatrixAt(i, m4); } bub.instanceMatrix.needsUpdate = true; });
   solids.push({ x: R.x, z: R.z, r: R.r + 1.05 }); void light;
 }
