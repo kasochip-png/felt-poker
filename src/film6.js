@@ -130,3 +130,34 @@ function panel6(col) {
   finishTex5(t); const M0 = new THREE.MeshStandardMaterial(Object.assign({ map: t, roughness: 0.55 }, lite ? {} : { normalMap: normalTex5(ht, W, H, 3.2) })); SKIN6.set(k, M0); return M0;
 }
 const panelBox6 = (sx, sy, sz, every) => { const g = new THREE.BoxGeometry(sx, sy, sz), u = g.attributes.uv, n = Math.max(1, Math.round(Math.max(sx, sz) / (every || 3.4))); for (let i = 0; i < u.count; i++) u.setX(i, u.getX(i) * n); return g; };
+
+// a maple lane: narrow planks laid end to end with staggered joints and long drawn-out grain, sealed under gloss. over(c, w, h) paints the markings
+function maple6(W, H, n, over) {
+  let s = 7; const R = () => (s = (s * 16807) % 2147483647) / 2147483647, k = lite ? 1 : 2, tones = ['#d8a35c', '#cd9549', '#e0b06c', '#d39c54', '#c88d44'];
+  const t = canvasTex(W * k, H * k, c => { c.scale(k, k); const pw = W / n;
+    for (let i = 0; i < n; i++) { let y = -R() * H * 0.5; while (y < H) { const L = H * (0.35 + R() * 0.3); c.save(); c.beginPath(); c.rect(i * pw, y, pw, L); c.clip(); c.fillStyle = tones[(R() * 5) | 0]; c.fillRect(i * pw, y, pw, L);
+      for (let j = 0; j < 14; j++) { const x = (i + R()) * pw, a = R() * 3 - 1.5; c.strokeStyle = `rgba(${R() < 0.7 ? '110,62,20' : '255,226,170'},${0.06 + R() * 0.16})`; c.lineWidth = 0.4 + R() * 1.1; c.beginPath(); c.moveTo(x, y); c.bezierCurveTo(x + a * 2, y + L * 0.3, x - a * 2, y + L * 0.65, x + a, y + L); c.stroke(); }
+      c.restore(); c.fillStyle = 'rgba(60,30,8,.55)'; c.fillRect(i * pw, y, pw, 0.9); y += L; } c.fillStyle = 'rgba(60,30,8,.5)'; c.fillRect(i * pw - 0.35, 0, 0.7, H); }
+    if (over) over(c, W, H); }); t.anisotropy = lite ? 2 : 8;
+  return lite ? new THREE.MeshStandardMaterial({ map: t, roughness: 0.35 }) : new THREE.MeshPhysicalMaterial({ map: t, roughness: 0.3, clearcoat: 0.8, clearcoatRoughness: 0.12 });
+}
+// short, thick turf: blades drawn over each other, with their own height so light catches them
+function turf6() {
+  if (M.turf6) return M.turf6; const W = lite ? 128 : 512; let s = 11; const R = () => (s = (s * 16807) % 2147483647) / 2147483647, B = []; for (let i = 0; i < W * 14; i++) B.push([R() * W, R() * W, R() * 6.28, 5 + R() * 7, R()]);
+  const paint = (c, col) => { c.lineCap = 'round'; for (const [x, y, a, l, q] of B) wrapAt5(W, W, x, y, (X, Y) => { if (X < -14 || Y < -14 || X > W + 14 || Y > W + 14) return; c.strokeStyle = col(q); c.lineWidth = 1.5; c.beginPath(); c.moveTo(X, Y); c.lineTo(X + Math.cos(a) * l, Y + Math.sin(a) * l); c.stroke(); }); };
+  const t = canvasTex(W, W, c => { c.fillStyle = '#1f5a1e'; c.fillRect(0, 0, W, W); paint(c, q => `hsl(${98 + q * 22},${46 + q * 16}%,${17 + q * 22}%)`); }); finishTex5(t); const o = { map: t, roughness: 0.95 };
+  if (!lite) { const c = document.createElement('canvas'); c.width = c.height = W; const g = c.getContext('2d', { willReadFrequently: true }); g.fillStyle = '#222'; g.fillRect(0, 0, W, W); paint(g, q => { const v = 60 + q * 190 | 0; return `rgb(${v},${v},${v})`; }); const d = g.getImageData(0, 0, W, W).data, H = new Float32Array(W * W); for (let i = 0; i < H.length; i++) H[i] = d[i * 4] / 255; o.normalMap = finishTex5(normalTex5(H, W, W, 2)); }
+  return (M.turf6 = new THREE.MeshStandardMaterial(o));
+}
+// a ball of curly plush: the pile is in the shape itself, so it costs no texture
+function fur6(r) {
+  if (lite) return new THREE.SphereGeometry(r, 20, 14); const k = 'fur' + r; if (SKIN6.has(k)) return SKIN6.get(k); const g = new THREE.SphereGeometry(r, 34, 24), p = g.attributes.position, V = new THREE.Vector3(), a = 0.022 / Math.sqrt(r / 0.1);
+  for (let i = 0; i < p.count; i++) { V.fromBufferAttribute(p, i); const x = V.x / r * 9, y = V.y / r * 9, z = V.z / r * 9, n = Math.sin(x + 1.7 * Math.sin(y)) * Math.sin(y * 1.1 + 1.3 * Math.sin(z)) * Math.sin(z + 1.1 * Math.sin(x)) + 0.5 * Math.sin(x * 2.3 + z) * Math.sin(y * 2.1 - x); V.multiplyScalar(1 + a * n); p.setXYZ(i, V.x, V.y, V.z); }
+  g.computeVertexNormals(); const nn = g.attributes.normal; for (let j = 0; j <= 24; j++) { const A = j * 35, B = A + 34; for (const c of ['X', 'Y', 'Z']) { const v = (nn['get' + c](A) + nn['get' + c](B)) / 2; nn['set' + c](A, v); nn['set' + c](B, v); } } SKIN6.set(k, g); return g;
+}
+// pebbled leather, for basketballs
+function pebble6() {
+  const W = 256, H = new Float32Array(W * W); let s = 3; const R = () => (s = (s * 16807) % 2147483647) / 2147483647;
+  for (let j = 0; j < 32; j++) for (let i = 0; i < 32; i++) { const cx = (i + 0.5 * (j % 2) + 0.25 * R()) * 8, cy = (j + 0.25 * R()) * 8, r = 3.6 + R() * 0.6; for (let y = -5; y <= 5; y++) for (let x = -5; x <= 5; x++) { const d = Math.hypot(x, y) / r; if (d < 1) { const q = ((cy + y + W) & 255) * W + ((cx + x + W) & 255); H[q] = Math.max(H[q], Math.sqrt(1 - d * d)); } } }
+  const t = finishTex5(normalTex5(H, W, W, 1.6)); t.repeat.set(4, 2); return t;
+}
