@@ -6879,7 +6879,7 @@ const freed6 = a => { if (a.usage === THREE.StaticDrawUsage) a.onUpload(function
 // ---- one step further: all the big meshes that look the same, from every corner of the hall, live in ONE buffer. Each frame only the parts in
 // view are sent, near ones in full and far ones simply, in a single call to the graphics card (multi-draw). So a frame costs one step per LOOK,
 // however big the hall is. The big meshes themselves stay as bookkeeping: where a part is, whether it shows, and which version of it.
-const PAGE6 = { on: null, gl: null, ext: null, F: new THREE.Frustum(), M: new THREE.Matrix4(), S: new THREE.Sphere() };
+const PAGE6 = { was: new Float64Array(16), on: null, gl: null, ext: null, F: new THREE.Frustum(), M: new THREE.Matrix4(), S: new THREE.Sphere() };
 function pageGl6() {   // while `on` is set, the next draw is the list of parts instead of the whole buffer
   const gl = R.getContext(); if (PAGE6.gl === gl) return; PAGE6.gl = gl; PAGE6.ext = gl.getExtension('WEBGL_multi_draw'); const E = PAGE6.ext, was = gl.drawElements;
   gl.drawElements = function (mode, count, type, off) { const p = PAGE6.on; if (!p) return was.call(gl, mode, count, type, off); if (!p.n) return; if (E) E.multiDrawElementsWEBGL(mode, p.c, 0, type, p.o, 0, p.n); else for (let i = 0; i < p.n; i++) was.call(gl, mode, p.c[i], type, p.o[i]); };
@@ -6893,6 +6893,10 @@ function pages6(bt) {
   for (const L of B.values()) if (L.length > 1) page6(bt, L);
   bt.cells = null;
 }
+// what the camera sees, worked out once per view and not once per page
+function eye6(c) { PAGE6.M.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); const a = PAGE6.M.elements, b = PAGE6.was; let same = true; for (let i = 0; i < 16; i++) if (a[i] !== b[i]) { same = false; b[i] = a[i]; } return same ? PAGE6.F : PAGE6.F.setFromProjectionMatrix(PAGE6.M); }
+// a page with none of its parts in view is left out before the renderer sets anything up for it
+{ const P = THREE0.Frustum.prototype, was = P.intersectsObject; P.intersectsObject = function (o) { const p = o.userData.page6; if (!p) return was.call(this, o); for (const X of p.L) if (X.parent && X.visible && (!X.frustumCulled || this.intersectsSphere(X.geometry.boundingSphere))) return true; return false; }; }
 function page6(bt, L) {
   const geos = X => X.userData.geo6 || [X.geometry], A = {}; let nv = 0; for (const X of L) { X.userData.v6 = nv; nv += X.geometry.attributes.position.count; }
   for (const X of L) for (const k in X.geometry.attributes) if (!A[k]) { const a = X.geometry.attributes[k]; A[k] = { a, to: new a.array.constructor(nv * a.itemSize) }; }
@@ -6903,9 +6907,9 @@ function page6(bt, L) {
   G.setIndex(ix); G.setDrawRange(0, n0); G.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4); for (const X of L) for (const g of geos(X)) for (const k in g.attributes) g.attributes[k].array = new g.attributes[k].array.constructor(0);
   const X0 = L[0], S = new THREE.Mesh(G, X0.material), cast = L.find(X => X.castShadow), list = { c: new Int32Array(L.length), o: new Int32Array(L.length), n: 0 }, P = { L, list, z: new Float32Array(L.length) };
   S.userData.batch6 = S.userData.dyn = true; S.userData.page6 = P; const see = X0.material.transparent && X0.material.blending !== THREE.AdditiveBlending; S.renderOrder = see && !X0.renderOrder ? -0.4 : X0.renderOrder;   // signs and panes: back to front among themselves, and before water, sparks and tags
-  S.castShadow = !!cast; if (cast && cast.customDepthMaterial) S.customDepthMaterial = cast.customDepthMaterial; S.receiveShadow = L.some(X => X.receiveShadow); S.frustumCulled = false; S.raycast = () => {}; S.matrixAutoUpdate = false;
+  S.castShadow = !!cast; if (cast && cast.customDepthMaterial) S.customDepthMaterial = cast.customDepthMaterial; S.receiveShadow = L.some(X => X.receiveShadow); S.raycast = () => {}; S.matrixAutoUpdate = false;   // culled by its parts, see below
   S.onBeforeRender = (r, sc, c) => {
-    const F = PAGE6.F.setFromProjectionMatrix(PAGE6.M.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)), e = c.matrixWorld.elements, D = P.d || (P.d = []); D.length = 0; let gone = 0;
+    const F = eye6(c), e = c.matrixWorld.elements, D = P.d || (P.d = []); D.length = 0; let gone = 0;
     for (const X of P.L) { if (!X.parent) { gone++; continue; } const b = X.geometry.boundingSphere; if (!X.visible || X.frustumCulled && !F.intersectsSphere(b)) continue; X.z6 = Math.hypot(b.center.x - e[12], b.center.y - e[13], b.center.z - e[14]) - b.radius; D.push(X); }
     if (gone) P.L = P.L.filter(X => X.parent); D.sort(see ? (a, b) => b.z6 - a.z6 : (a, b) => a.z6 - b.z6); for (let i = 0; i < D.length; i++) { const q = D[i].geometry.pg6; list.c[i] = q.n; list.o[i] = q.off * 4; } list.n = D.length; PAGE6.on = list;
   };
