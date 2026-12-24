@@ -14,7 +14,9 @@ function leanTex() {
 }
 // one material, brought to the nearest common kind. It looks the same: white times a colour is that colour, a flat bump is no bump.
 function leanMat(m) {
-  if (!m || LEAN.done.has(m)) return; LEAN.done.add(m); if (lite) return; leanTex(); const W = LEAN.white;
+  if (!m || LEAN.done.has(m)) return; LEAN.done.add(m);
+  if (lite) { if (m.isMeshStandardMaterial && m.metalness > 0.2 && !m.envMap) { m.metalness = 0; m.roughness = Math.max(0.45, m.roughness); } return; }   // light mode has no room to mirror: metal there was black, so it is painted gold instead
+  leanTex(); const W = LEAN.white;
   if (m.isMeshStandardMaterial) {
     if (m.isMeshPhysicalMaterial) { m.sheen = 0; m.iridescence = 0; if (!m.clearcoat) m.clearcoat = 0.001; }
     if (m.map || m.normalMap || m.roughnessMap || m.emissiveMap || m.metalnessMap || m.transparent || m.side !== THREE.FrontSide || m.vertexColors || m.isMeshPhysicalMaterial || m.alphaTest || m.flatShading) {
@@ -24,7 +26,7 @@ function leanMat(m) {
   } else if (m.isMeshBasicMaterial) { if (!m.map && !m.alphaMap) m.map = W; }
 }
 function leanAll(root) {
-  if (lite) return; const w = new THREE.Color(1, 1, 1);
+  if (lite) { root.traverse(o => { if (o.material) for (const m of [].concat(o.material)) leanMat(m); }); return; } const w = new THREE.Color(1, 1, 1);
   root.traverse(o => { if (!o.material) return; for (const m of [].concat(o.material)) leanMat(m); if (o.isInstancedMesh && !o.instanceColor && o.count) { const n = o.count; o.count = o.instanceMatrix.count; for (let i = 0; i < o.count; i++) o.setColorAt(i, w); o.count = n; } });
 }
 // ---- the lamps, painted into a map: colour of the light coming down at every spot of the floor, and how high up it still reaches

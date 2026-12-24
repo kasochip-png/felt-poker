@@ -2905,7 +2905,9 @@ function leanTex() {
 }
 // one material, brought to the nearest common kind. It looks the same: white times a colour is that colour, a flat bump is no bump.
 function leanMat(m) {
-  if (!m || LEAN.done.has(m)) return; LEAN.done.add(m); if (lite) return; leanTex(); const W = LEAN.white;
+  if (!m || LEAN.done.has(m)) return; LEAN.done.add(m);
+  if (lite) { if (m.isMeshStandardMaterial && m.metalness > 0.2 && !m.envMap) { m.metalness = 0; m.roughness = Math.max(0.45, m.roughness); } return; }   // light mode has no room to mirror: metal there was black, so it is painted gold instead
+  leanTex(); const W = LEAN.white;
   if (m.isMeshStandardMaterial) {
     if (m.isMeshPhysicalMaterial) { m.sheen = 0; m.iridescence = 0; if (!m.clearcoat) m.clearcoat = 0.001; }
     if (m.map || m.normalMap || m.roughnessMap || m.emissiveMap || m.metalnessMap || m.transparent || m.side !== THREE.FrontSide || m.vertexColors || m.isMeshPhysicalMaterial || m.alphaTest || m.flatShading) {
@@ -2915,7 +2917,7 @@ function leanMat(m) {
   } else if (m.isMeshBasicMaterial) { if (!m.map && !m.alphaMap) m.map = W; }
 }
 function leanAll(root) {
-  if (lite) return; const w = new THREE.Color(1, 1, 1);
+  if (lite) { root.traverse(o => { if (o.material) for (const m of [].concat(o.material)) leanMat(m); }); return; } const w = new THREE.Color(1, 1, 1);
   root.traverse(o => { if (!o.material) return; for (const m of [].concat(o.material)) leanMat(m); if (o.isInstancedMesh && !o.instanceColor && o.count) { const n = o.count; o.count = o.instanceMatrix.count; for (let i = 0; i < o.count; i++) o.setColorAt(i, w); o.count = n; } });
 }
 // ---- the lamps, painted into a map: colour of the light coming down at every spot of the floor, and how high up it still reaches
@@ -6686,15 +6688,16 @@ function cuts6(o) {
 // ---- plain surfaces (one colour, no picture) all share ONE material: how rough, metallic, lacquered or glowing each piece is travels with
 // its corners. So a table, its rail, its lamp and the bin next to it are a single draw.
 const PLAIN_MAPS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'bumpMap', 'alphaMap', 'aoMap', 'lightMap', 'displacementMap', 'envMap', 'clearcoatMap', 'clearcoatNormalMap', 'clearcoatRoughnessMap', 'specularMap', 'sheenColorMap', 'transmissionMap'], PLAIN = {}, LAMPK6 = { value: 1 };
+const litMat6 = m => m.isMeshStandardMaterial || lite && m.isMeshLambertMaterial;   // light mode (Chromebooks) uses the cheaper lit material
 function plainOf(m) {
-  if (lite || !LEAN.white || m.flatShading || m.wireframe || !m.depthTest || m.isMeshBasicMaterial && m.fog === false || !m.isMeshStandardMaterial && !m.isMeshBasicMaterial || !m.colorWrite || m.blending !== THREE.NormalBlending && !(m.blending === THREE.AdditiveBlending && m.transparent && !m.depthWrite) || m.side === THREE.BackSide || m.transmission || m.stencilWrite) return null;
-  const add = m.blending === THREE.AdditiveBlending, at = m.map && ATLAS6.at.get(m.map), po = m.polygonOffset ? 'p' + m.polygonOffsetFactor + '_' + m.polygonOffsetUnits : '', s = 'V' + (m.side === THREE.DoubleSide ? 'D' : 'F') + (m.clearcoat > 0.02 ? 'c' : '');
+  if (!lite && !LEAN.white || m.flatShading || m.wireframe || !m.depthTest || m.isMeshBasicMaterial && m.fog === false || !litMat6(m) && !m.isMeshBasicMaterial || !m.colorWrite || m.blending !== THREE.NormalBlending && !(m.blending === THREE.AdditiveBlending && m.transparent && !m.depthWrite) || m.side === THREE.BackSide || m.transmission || m.stencilWrite) return null;
+  const add = m.blending === THREE.AdditiveBlending, at = m.map && ATLAS6.at.get(m.map), po = m.polygonOffset ? 'p' + m.polygonOffsetFactor + '_' + m.polygonOffsetUnits : '', s = 'V' + (m.side === THREE.DoubleSide ? 'D' : 'F') + ((lite ? m.toneMapped === false : m.clearcoat > 0.02) ? 'c' : '');   // in light mode c means a lamp that keeps its raw colour
   if (at && !ATLAS6.no.has(m)) return s + 'x' + at.page + nrm6(m) + (m.alphaTest ? 'a' + m.alphaTest : '') + (m.transparent ? add ? 'A' : m.depthWrite ? m.opacity === 1 ? 'b' : 'g' : 'n' : '') + po;
   if (m.alphaTest || !m.transparent && !m.depthWrite) return null; for (const k of PLAIN_MAPS) if (m[k] && m[k] !== LEAN.white && m[k] !== LEAN.flat) return null;
   return s + (m.transparent ? add ? 'A' : m.depthWrite ? 'g' : m.opacity < 0.5 ? 'w' : 'n' : '') + po;   // w: thin glass, so faint that the order it is drawn in doesn't show
 }
 function plainMat(k) {
-  if (PLAIN[k]) return PLAIN[k]; const [, , cc, pg, nm, al, tr, po] = k.match(/^V(.)(c?)(?:x(\d+))?(?:N(\d+))?(?:a([\d.]+))?([bgnwA]?)(?:p(.*))?$/), c = !!cc, m = new THREE[c ? 'MeshPhysicalMaterial' : 'MeshStandardMaterial']({ roughness: 1, metalness: 1, vertexColors: true, side: k[1] === 'D' ? THREE.DoubleSide : THREE.FrontSide }); if (c) m.clearcoat = 1; LEAN.done.add(m);
+  if (PLAIN[k]) return PLAIN[k]; const [, , cc, pg, nm, al, tr, po] = k.match(/^V(.)(c?)(?:x(\d+))?(?:N(\d+))?(?:a([\d.]+))?([bgnwA]?)(?:p(.*))?$/), c = !!cc, o = { vertexColors: true, side: k[1] === 'D' ? THREE.DoubleSide : THREE.FrontSide }, m = lite ? new THREE.MeshLambertMaterial(o) : new THREE[c ? 'MeshPhysicalMaterial' : 'MeshStandardMaterial'](Object.assign(o, { roughness: 1, metalness: 1 })); if (c) { if (lite) m.toneMapped = false; else m.clearcoat = 1; } LEAN.done.add(m);
   if (pg) m.map = ATLAS6.pages[+pg].tex; if (nm) { const q = NRM6[+nm]; m.normalMap = q.t; m.normalScale.set(q.x, q.y); } if (al) m.alphaTest = +al; if (tr) { m.transparent = true; m.forceSinglePass = true; m.depthWrite = tr === 'b' || tr === 'g'; if (tr === 'A') m.blending = THREE.AdditiveBlending; if (tr === 'b' && !al) m.alphaTest = 0.02; } if (po) { m.polygonOffset = true; [m.polygonOffsetFactor, m.polygonOffsetUnits] = po.split('_').map(Number); }
   m.onBeforeCompile = s => {
     s.uniforms.uPool = POOL6.map; s.uniforms.uPoolK = POOL6.k; s.uniforms.uLampK = LAMPK6; const put = (w, a, b) => { s[w] = s[w].replace(a, a + b); };
@@ -6711,12 +6714,12 @@ const NRM6 = [];   // cloth weave and other bump pictures that go with a small p
 function nrm6(m) { const t = m.normalMap; if (!t || t === LEAN.flat) return ''; const x = m.normalScale.x, y = m.normalScale.y, b = bakeTex(t); let i = NRM6.findIndex(q => q.src === b && q.x === x && q.y === y); if (i < 0) { const c = b.clone(); c.channel = 1; i = NRM6.push({ src: b, t: c, x, y }) - 1; } return 'N' + i; }
 const ATLAS6 = { at: new Map(), no: new Set(), pages: [], size: 4096, pad: 8 };
 function atlas6(root, skip) {
-  if (lite || !LEAN.white) return; const T = new Map(), S = ATLAS6.size, own = t => t && t !== LEAN.white && t !== LEAN.flat, v = new THREE.Vector2(), w = new THREE.Vector3(), no = ATLAS6.no;
+  if (!lite && !LEAN.white) return; const T = new Map(), S = ATLAS6.size, own = t => t && t !== LEAN.white && t !== LEAN.flat, v = new THREE.Vector2(), w = new THREE.Vector3(), no = ATLAS6.no;
   root.traverse(o => {
     if (!o.isMesh || o.isInstancedMesh || !o.material || o.layers.mask !== 1) return;
     for (const m of [].concat(o.material)) {
       const t = m.map; if (!own(t) || no.has(m)) continue; const im = t.image, bad = () => no.add(m);
-      if (!m.isMeshStandardMaterial && !m.isMeshBasicMaterial || skip.has(m) || Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile') || !im || !(im instanceof HTMLCanvasElement) || !t.flipY || t.colorSpace !== THREE.SRGBColorSpace || im.width * im.height > 1100000 || Math.max(im.width, im.height) > 2048 || t.version < 1) { bad(); continue; }
+      if (!litMat6(m) && !m.isMeshBasicMaterial || skip.has(m) || Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile') || !im || !(im instanceof HTMLCanvasElement) || !t.flipY || t.colorSpace !== THREE.SRGBColorSpace || im.width * im.height > 1100000 || Math.max(im.width, im.height) > 2048 || t.version < 1) { bad(); continue; }
       const weave = own(m.normalMap) && m.normalMapType === THREE.TangentSpaceNormalMap && !m.normalMap.channel; if (PLAIN_MAPS.some(k => k !== 'map' && own(m[k]) && !(k === 'emissiveMap' && m[k] === t) && !(k === 'normalMap' && weave))) { bad(); continue; }
       const u = o.geometry.attributes.uv; if (!u) { bad(); continue; } t.updateMatrix(); let i = 0; const e0 = t.wrapS === THREE.ClampToEdgeWrapping && t.wrapT === THREE.ClampToEdgeWrapping ? 0.026 : 0.002; for (; i < u.count; i++) { v.set(u.getX(i), u.getY(i)).applyMatrix3(t.matrix); if (v.x < -e0 || v.x > 1 + e0 || v.y < -e0 || v.y > 1 + e0) break; } if (i < u.count) { bad(); continue; }
       o.updateWorldMatrix(true, false); w.setFromMatrixPosition(o.matrixWorld); if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); const b = o.geometry.boundingBox, sz = Math.max(b.max.x - b.min.x, b.max.y - b.min.y, b.max.z - b.min.z) * o.matrixWorld.getMaxScaleOnAxis();
@@ -6724,10 +6727,12 @@ function atlas6(root, skip) {
     }
   });
   // shelves: tallest first within each part of the room; no more dots per metre than anyone could see
-  const L = [...T.values()].filter(e => e.m.some(m => !no.has(m))); for (const e of L) { const im = e.t.image, k = e.full ? 1 : Math.min(1, Math.max(0.3, e.sz * 220 / Math.max(im.width, im.height))); e.w = Math.max(4, Math.round(im.width * k)); e.h = Math.max(4, Math.round(im.height * k)); }
-  L.sort((a, b) => a.z < b.z ? -1 : a.z > b.z ? 1 : b.h - a.h); const P = ATLAS6.pad; let pg = null;
-  for (const e of L) {
-    const W = e.w + P * 2, H = e.h + P * 2; let sh = pg && pg.sh.find(s => s.x + W <= S && s.h >= H && s.h < H * 1.5 + 24);
+  const L = [...T.values()].filter(e => e.m.some(m => !no.has(m))); for (const e of L) { const im = e.t.image, k = e.full ? 1 : Math.min(1, Math.max(0.3, e.sz * (lite ? 150 : 220) / Math.max(im.width, im.height))); e.w = Math.max(4, Math.round(im.width * k)); e.h = Math.max(4, Math.round(im.height * k)); }
+  // neighbours go on the same sheet; inside a sheet the tall ones first, so little of it is left empty
+  L.sort((a, b) => a.z < b.z ? -1 : a.z > b.z ? 1 : b.h - a.h); const P = ATLAS6.pad; let pg = null, part = 0, sum = 0;
+  for (const e of L) { const q = (e.w + P * 2) * (e.h + P * 2); if (sum + q > S * S * 0.82) { part++; sum = 0; } sum += q; e.pt = part; } L.sort((a, b) => a.pt - b.pt || b.h - a.h); part = -1;
+  for (const e of L) { if (e.pt !== part) { part = e.pt; pg = null; }
+    const W = e.w + P * 2, H = e.h + P * 2; let sh = pg && pg.sh.find(s => s.x + W <= S && s.h >= H);
     if (!sh) { if (!pg || pg.y + H > S) { const c = document.createElement('canvas'); c.width = c.height = S; pg = { c, g: c.getContext('2d'), y: 0, sh: [] }; pg.g.fillStyle = '#000'; pg.g.imageSmoothingQuality = 'high'; ATLAS6.pages.push(pg); } sh = { x: 0, y: pg.y, h: H }; pg.sh.push(sh); pg.y += H; }
     const x = sh.x + P, y = sh.y + P, im = e.t.image, g = pg.g, iw = im.width, ih = im.height; sh.x += W;
     g.drawImage(im, 0, 0, 1, ih, x - P, y, P, e.h); g.drawImage(im, iw - 1, 0, 1, ih, x + e.w, y, P, e.h); g.drawImage(im, 0, 0, iw, 1, x, y - P, e.w, P); g.drawImage(im, 0, ih - 1, iw, 1, x, y + e.h, e.w, P); g.drawImage(im, 0, 0, iw, ih, x, y, e.w, e.h);
@@ -6830,7 +6835,7 @@ class Batch6 {
     if (/^Mesh(Standard|Physical|Lambert|Basic|Phong)Material$/.test(m.type) && !Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile') && !m.aoMap && !m.lightMap && !m.displacementMap && !m.transmission) {
       if (this.matDyn.has(m)) s = 'u' + m.uuid; else if ((s = plainOf(m))) { /* joins every other plain surface */ }
       else {
-        s = m.type; const bk = m.isMeshStandardMaterial ? bakeOf(m) : null; if (bk) { this.bake.set(m, bk); s += '|bk'; }
+        s = m.type; const bk = litMat6(m) ? bakeOf(m) : null; if (bk) { this.bake.set(m, bk); s += '|bk'; }
         for (const k of Object.keys(m).sort()) {
           if (/^(uuid|id|name|version|color|userData|_.*|isMaterial|.*[Ll]isteners)$/.test(k)) continue; const v = m[k];
           if (v == null || typeof v === 'function') continue;
