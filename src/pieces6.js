@@ -23,9 +23,13 @@ const P6 = (g, geo, mat, x, y, z, o) => { const m = new THREE.Mesh(geo, mat); m.
 const rbox6 = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 3, r || 0.04);
 const nero6 = () => M.nero6 || (M.nero6 = new THREE.MeshStandardMaterial({ map: marblePro5('nero', 1), roughness: 0.18 }));
 // raised walnut panels in gold beads across a plain front, w by h, centred at x, y and standing on the face at zf
-function panels6(g, w, h, x, y, zf, n) {
+function panels6(g, w, h, x, y, zf, n, back) {
   if (lite) return; const { gold } = mats6(), bw = w / (n || Math.max(1, Math.round(w / 0.75)));
-  for (let i = 0; i < Math.round(w / bw); i++) { const px = x - w / 2 + (i + 0.5) * bw; for (const [d, t, r, m] of [[0.07, 0.03, 0.014, gold], [0.1, 0.045, 0.02, M.wood], [0.24, 0.07, 0.032, M.wood]]) P6(g, rbox6(bw - d, h - d + 0.05, t, r), m, px, y, zf + t * 0.2); }
+  for (let i = 0; i < Math.round(w / bw); i++) { const px = x - w / 2 + (i + 0.5) * bw; for (const [d, t, r, m] of [[0.07, 0.03, 0.014, gold], [0.1, 0.045, 0.02, M.wood], [0.24, 0.07, 0.032, M.wood]]) P6(g, rbox6(bw - d, h - d + 0.05, t, r), m, px, y, zf + t * (back ? -0.2 : 0.2)); }
+}
+// the same panels on all four sides of a free-standing block
+function around6(g, w, h, d, x, y, z) {
+  if (lite) return; for (let i = 0; i < 4; i++) { const s = new THREE.Group(), side = i % 2; s.position.set(x, y, z); s.rotation.y = i * Math.PI / 2; g.add(s); panels6(s, (side ? d : w) - 0.14, h - 0.2, 0, 0, (side ? w : d) / 2); }
 }
 // a velvet rope hanging between two points, with brass hooks at both ends
 function rope6(g, a, b, sag) {
@@ -126,7 +130,7 @@ const nc6 = new THREE.Vector3(), nearCam6 = (g, d) => { nc6.setFromMatrixPositio
 /* ---------------- Keno: the globe ---------------- */
 function keno6(L) {
   const g = ngGroup(L), { ivory, gold, light } = mats6(), { glass } = mat5(), CY = 3.75, CZ = -1.75, R6k = 0.95;
-  counter6(g, 2.6, -0.2); P6(g, rbox6(3.2, 1.9, 1.5, 0.1), ivory, 0, 0.95, -1.4); P6(g, rbox6(3.34, 0.1, 1.64, 0.04), nero6(), 0, 1.94, -1.4); title6(g, 'KENO', 2.4, 0, 5.1, CZ, 'PICK 1 TO 10 \u00b7 20 OF 80 ARE DRAWN');
+  counter6(g, 2.6, -0.2); P6(g, rbox6(3.2, 1.9, 1.5, 0.1), ivory, 0, 0.95, -1.4); P6(g, rbox6(3.34, 0.1, 1.64, 0.04), nero6(), 0, 1.94, -1.4); around6(g, 3.2, 1.9, 1.5, 0, 0.95, -1.4); title6(g, 'KENO', 2.4, 0, 5.1, CZ, 'PICK 1 TO 10 \u00b7 20 OF 80 ARE DRAWN');
   const globe = P6(g, new THREE.SphereGeometry(R6k, 48, 32), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.03, transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide }), 0, CY, CZ); globe.renderOrder = 2;
   for (const s of [-1, 1]) { P6(g, new THREE.TorusGeometry(R6k + 0.02, 0.03, 10, 64), gold, 0, CY, CZ, { ry: s * Math.PI / 4 }); P6(g, new THREE.CylinderGeometry(0.07, 0.1, 1.9, 16), gold, s * 1.12, 2.8, CZ); P6(g, new THREE.SphereGeometry(0.12, 16, 12), light, s * 1.12, 3.82, CZ); }
   P6(g, new THREE.CylinderGeometry(0.34, 0.5, 0.9, 32), gold, 0, 2.4, CZ);
@@ -169,7 +173,7 @@ function cardTable6(L) {
 /* ---------------- Scratch-offs: the ticket counter ---------------- */
 function scratch6(L) {
   const g = ngGroup(L), { ivory, gold, light } = mats6(), TI = { lucky: ['#a8202a', 'LUCKY SEVENS'], gold: ['#b8862a', 'GOLD RUSH'], diamond: ['#2d5fb8', 'DIAMOND'] };
-  counter6(g, 2.8, -0.55); P6(g, rbox6(3.4, 3.5, 0.5, 0.08), ivory, 0, 1.75, -1.7); P6(g, rbox6(3.5, 0.12, 0.62, 0.03), gold, 0, 3.5, -1.7); title6(g, 'SCRATCH-OFFS', 3.0, 0, 3.95, -1.6);
+  counter6(g, 2.8, -0.55); P6(g, rbox6(3.4, 3.5, 0.5, 0.08), ivory, 0, 1.75, -1.7); P6(g, rbox6(3.5, 0.12, 0.62, 0.03), gold, 0, 3.5, -1.7); panels6(g, 3.14, 3.2, 0, 1.75, -1.45, 3); panels6(g, 3.14, 3.2, 0, 1.75, -1.95, 3, true); title6(g, 'SCRATCH-OFFS', 3.0, 0, 3.95, -1.6);
   // three big rolls of tickets, slowly turning, each paying out a strip
   const rolls = Object.keys(TI).map((id, i) => { const x = (i - 1) * 1.02, tex = canvasTex(256, 512, (c, w, h) => { c.fillStyle = TI[id][0]; c.fillRect(0, 0, w, h); for (let k = 0; k < 4; k++) { c.strokeStyle = '#ffe7a8'; c.lineWidth = 6; c.strokeRect(10, k * 128 + 10, w - 20, 108); c.fillStyle = '#ffe7a8'; c.font = '700 34px Cinzel, Georgia'; c.textAlign = 'center'; c.fillText(TI[id][1], w / 2, k * 128 + 54, w - 40); c.fillStyle = '#d7dbe2'; c.fillRect(40, k * 128 + 70, w - 80, 34); c.setLineDash([6, 6]); c.strokeStyle = '#fff8'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, k * 128); c.lineTo(w, k * 128); c.stroke(); c.setLineDash([]); } });
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping; const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.4 }), rt = tex.clone(); rt.rotation = Math.PI / 2; const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.36, 0.36, 0.7, 40), [new THREE.MeshStandardMaterial({ map: rt, roughness: 0.4 }), ivory, ivory]); roll.rotation.z = Math.PI / 2; const h = new THREE.Group(); h.position.set(x, 2.7, -1.2); h.userData.dyn = true; h.add(roll); g.add(h);
@@ -220,8 +224,8 @@ function lane6(L) {
   // the lane's length runs away from the player: 480 points of field over six metres
   const g = ngGroup(L), { ivory, gold } = mats6(), S6 = 0.0125, Y = 0.94, X = x => (x - 200) * S6, Zz = y => (y - 430) * S6 + 0.9;
   const body = new THREE.Group(); g.add(body); P6(body, rbox6(320 * S6 + 0.5, 0.3, 6.5, 0.08), M.wood, 0, Y - 0.2, Zz(250)); for (const z of [Zz(60), Zz(440)]) P6(body, rbox6(3, 0.7, 0.7, 0.08), ivory, 0, 0.35, z);
-  const tex = canvasTex(640, 960, (c) => { c.fillStyle = '#d9a866'; c.fillRect(0, 0, 640, 960); for (let i = 0; i < 16; i++) { c.fillStyle = ['#d3a05c', '#dcae70', '#cf9a55', '#d8a864'][i % 4]; c.fillRect(i * 40, 0, 39, 960); } noise(c, 640, 960, 14000, 0.05); const K = 2; [[110, '#f0e6d0'], [80, '#1d58b8'], [52, '#b3202c'], [26, '#d9a22e']].forEach(([r, q]) => { c.fillStyle = q; c.beginPath(); c.arc(320, (142 - 20) * K, r * K, 0, 7); c.fill(); c.strokeStyle = '#fff6dc'; c.lineWidth = 4; c.stroke(); }); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '900 34px Inter, Arial'; [['100', 0], ['50', 39], ['25', 66]].forEach(([s, d]) => { c.fillText(s, 320, (142 - 20 - d) * K); }); c.fillStyle = '#2a1a10'; c.fillText('10', 320, (142 - 20 - 96) * K); });
-  const top = P6(body, new THREE.PlaneGeometry(320 * S6, 480 * S6), new THREE.MeshPhysicalMaterial({ map: tex, roughness: 0.16, clearcoat: 0.8, clearcoatRoughness: 0.08 }), 0, Y - 0.045, Zz(260), { rx: -Math.PI / 2 }); top.receiveShadow = !lite;
+  const laneM = maple6(640, 960, 14, c => { const K = 2; [[110, '#f0e6d0'], [80, '#1d58b8'], [52, '#b3202c'], [26, '#d9a22e']].forEach(([r, q]) => { c.fillStyle = q; c.beginPath(); c.arc(320, (142 - 20) * K, r * K, 0, 7); c.fill(); c.strokeStyle = '#fff6dc'; c.lineWidth = 4; c.stroke(); }); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '900 34px Inter, Arial'; [['100', 0], ['50', 39], ['25', 66]].forEach(([s, d]) => { c.fillText(s, 320, (142 - 20 - d) * K); }); c.fillStyle = '#2a1a10'; c.fillText('10', 320, (142 - 20 - 96) * K); });
+  const top = P6(body, new THREE.PlaneGeometry(320 * S6, 480 * S6), laneM, 0, Y - 0.045, Zz(260), { rx: -Math.PI / 2 }); top.receiveShadow = !lite;
   for (const s of [-1, 1]) { P6(body, rbox6(0.16, 0.24, 6.5, 0.05), M.leather, s * (160 * S6 + 0.1), Y - 0.0, Zz(250)); P6(body, new THREE.BoxGeometry(0.03, 0.03, 6.4), gold, s * (160 * S6 + 0.02), Y - 0.02, Zz(250)); }
   title6(g, 'CHIP SHUFFLE', 3.6, 0, 3.0, Zz(-10), 'FREE \u00b7 FIVE CHIPS \u00b7 LAND IN THE RINGS'); for (const s of [-1, 1]) P6(g, new THREE.CylinderGeometry(0.05, 0.07, 3.2, 14), gold, s * 1.95, 1.6, Zz(-10));
   // the drift arrow is a gold pointer that turns on the lane's edge; the pull line is a band
