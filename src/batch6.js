@@ -403,7 +403,7 @@ class Herd6 {
 const HERD_M = new THREE.Matrix4(), HERD_C = new THREE.Color(), HERD_F = new THREE.Frustum(), HERD_S = new THREE.Sphere(); let HD6 = null;
 // ---- live boards: a canvas is only redrawn while a screen showing it is somewhere in front of you, and one board per frame, so no
 // single frame has to draw and send them all. redraw6(texture, frame time, last drawn, period) says whether it is this board's turn.
-const LIVE6 = { at: new Map(), scene: null, t: -1e9, turn: -1, d: new THREE.Vector3(), f: -1 };
+const LIVE6 = { at: new Map(), scene: null, t: -1e9, turn: -1, next: 0, d: new THREE.Vector3(), f: -1 };
 function texSpots6(tex, t) {
   if (LIVE6.scene !== scene || (!LIVE6.at.has(tex) && t - LIVE6.t > 5000)) {
     LIVE6.scene = scene; LIVE6.t = t; LIVE6.at = new Map(); const sp = new THREE.Sphere();
@@ -412,7 +412,7 @@ function texSpots6(tex, t) {
   return LIVE6.at.get(tex);
 }
 function redraw6(tex, t, last, every) {
-  if (t - last < every) return false; if (LIVE6.turn === t && t - last < every * 2.5) return false;
+  if (t - last < every) return false; if ((LIVE6.turn === t || t < LIVE6.next) && t - last < every * 2.5) return false;
   const L = texSpots6(tex, t); if (L) { if (LIVE6.f !== t) { LIVE6.f = t; cam.getWorldDirection(LIVE6.d); } const p = cam.position, d = LIVE6.d; let on = false, close = false; for (const s of L) { const x = s[0] - p.x, y = s[1] - p.y, z = s[2] - p.z, l = Math.hypot(x, y, z); if (l < s[3] + 5 || x * d.x + y * d.y + z * d.z > l * 0.35 - s[3]) { on = true; if (l < 45 + s[3] * 8) { close = true; break; } } } if (!on || (!close && t - last < every * 3)) return false; }   // too far to read: a third as often
-  LIVE6.turn = t; return true;
+  LIVE6.turn = t; { const i = tex.image; LIVE6.next = t + (i ? i.width * i.height / 16000 : 0); } return true;   // a big picture takes the graphics card longer, so the next one waits a little
 }

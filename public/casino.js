@@ -2380,7 +2380,7 @@ function resolve(nx, nz, lv, mine) {
   // on a staircase: stay between the balustrades, so you never reach the top pressed into a rail post
   if (lv === 's' && G5ON) { const st = stairAt5(nx, nz); if (st) nz = Math.max(st.z0 + ME_R, Math.min(st.z1 - ME_R, nz)); else [nx, nz] = esc6Clamp(nx, nz); }
   for (let pass = 0; pass < 3; pass++) for (const o of obstacles()) {
-    const ol = o.lvl || 0; if (lv === 's' || (ol !== lv && ol !== 'all') || (mine && o.pk)) continue;   // (the parkour course handles its own sides for you)
+    const ol = o.lvl || 0; if (lv === 's' || (ol !== lv && ol !== 'all') || (mine && o.pk)) continue; { const w = o.box ? o.rx : o.r, h = o.box ? o.rz : o.r; if (nx - o.x > w + ME_R || o.x - nx > w + ME_R || nz - o.z > h + ME_R || o.z - nz > h + ME_R) continue; }   // (the parkour course handles its own sides for you)
     if (o.box) {
       const px = Math.max(o.x - o.rx, Math.min(o.x + o.rx, nx)), pz = Math.max(o.z - o.rz, Math.min(o.z + o.rz, nz)), dx = nx - px, dz = nz - pz, dd = Math.hypot(dx, dz);
       if (dd >= ME_R) continue;
@@ -2948,15 +2948,57 @@ function slimBuild6() {
   const keep = SLIM6.keep = o => { seen.add(o); const C = o.children, k = []; for (let i = 0; i < C.length; i++) if (keep(C[i])) k.push(C[i]); else cut.add(C[i]); if (k.length < C.length) { L.push([o, C, C.length, k]); has.add(o); } return k.length > 0 || (o.layers.mask !== 1 << BT_LAYER && o.type !== 'Group' && o.type !== 'Object3D'); };
   keep(scene); SLIM6.list = L; SLIM6.cut = cut; SLIM6.has = has; SLIM6.scene = scene; SLIM6.dirty = false;
 }
-function slim6(draw) {
+function slim6(draw, all) {
   if (SLIM6.n % 20 === 0) ORD6++;
-  if (!BT6 || !BT6.ready || BT6.scene !== scene || ++SLIM6.n % 90 === 0) { scene.updateMatrixWorld(true); return draw(); }
+  if (!BT6 || !BT6.ready || BT6.scene !== scene) { scene.updateMatrixWorld(true); return draw(); }
+  // the things that are not drawn get their place worked out a few at a time, for clicks (doing all of them at once was a hiccup every second and a half)
+  SLIM6.n++; { const C = scene.children, k = Math.ceil(C.length / 90); for (let i = 0; i < k; i++) { const c = C[(SLIM6.at = ((SLIM6.at || 0) + 1) % C.length)]; if (c) c.updateMatrixWorld(true); } }
   if (!SLIM6.dirty && SLIM6.scene === scene) for (let i = 0; i < SLIM6.list.length; i++) { const e = SLIM6.list[i]; if (e[0].children !== e[1]) { SLIM6.dirty = true; break; } if (e[1].length !== e[2]) { const C = e[1], k = []; for (const c of C) if (SLIM6.seen.has(c) ? !SLIM6.cut.has(c) : SLIM6.keep(c)) k.push(c); else SLIM6.cut.add(c); e[2] = C.length; e[3] = k; } }   // a chip came or went: only that group is looked at again
-  if (SLIM6.dirty || SLIM6.scene !== scene) slimBuild6(); const L = SLIM6.list;
+  if (SLIM6.dirty || SLIM6.scene !== scene) slimBuild6(); const L = SLIM6.list, was = scene.matrixWorldAutoUpdate;
   for (let i = 0; i < L.length; i++) L[i][0].children = L[i][3];
-  try { draw(); } finally { for (let i = 0; i < L.length; i++) L[i][0].children = L[i][1]; }
+  let near = false;
+  try {
+    WALK6.f++; walk6(scene, false); scene.matrixWorldAutoUpdate = false;
+    if (!all && !R.shadowMap.needsUpdate) { near = true; inView6(scene); }
+    draw();
+  } finally { scene.matrixWorldAutoUpdate = was; if (near) { const W = WALK6.cut; for (let i = 0; i < W.length; i += 2) W[i].children = W[i + 1]; W.length = 0; } for (let i = 0; i < L.length; i++) L[i][0].children = L[i][1]; }
 }
-{ const add = THREE.Object3D.prototype.add; THREE.Object3D.prototype.add = function (...a) { if (SLIM6.has && SLIM6.has.has(this)) for (const e of SLIM6.list) if (e[0] === this) e[2] = -1; if (SLIM6.cut && SLIM6.cut.has(this)) SLIM6.dirty = true; for (const o of a) if (o && o.isObject3D) o.matrixWorldNeedsUpdate = true; return add.apply(this, a); }; }
+// ---- working out where things are: a group in which nothing has moved for a while is only looked at every fourth frame (at most a 15th of a second late)
+const WALK6 = { f: 0, base: THREE.Object3D.prototype.updateMatrixWorld, F: new THREE.Frustum(), M: new THREE.Matrix4(), S: new THREE.Sphere(), cut: [], b: 0 };
+function walk6(o, force) {
+  const z = o._z6 | 0; if (z > 40 && !force && !o.matrixWorldNeedsUpdate && (WALK6.f + o.id & 3)) return false;
+  if (o.updateMatrixWorld !== WALK6.base) { o.updateMatrixWorld(force); o._z6 = 0; return true; }   // cameras and the like have their own way
+  let ch = false; if (o.matrixAutoUpdate) o.updateMatrix();
+  if (o.matrixWorldNeedsUpdate || force) { if (o.matrixWorldAutoUpdate) { if (o.parent === null) o.matrixWorld.copy(o.matrix); else o.matrixWorld.multiplyMatrices(o.parent.matrixWorld, o.matrix); } o.matrixWorldNeedsUpdate = false; force = true; ch = true; }
+  const C = o.children; for (let i = 0; i < C.length; i++) if (walk6(C[i], force)) ch = true;
+  o._z6 = ch ? 0 : z + 1; return ch;
+}
+// ---- things that stand still and are behind you are left out before three.js walks through all their parts. A thing is measured once, when it has
+// come to rest; anything that decides for itself if it is drawn (rows, lamps, sprites, merged pieces) is always kept.
+function ball6(o, S, P) {
+  if (o.isInstancedMesh || o.isLight || o.isSprite || o.isSkinnedMesh || o.isLOD || o.isCamera || o.isPoints || o.isLine) return false;
+  if (o.isMesh) { if (!o.frustumCulled || o.userData.batch6 || !o.geometry) return false; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); P.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); if (!(P.radius >= 0)) return false; if (S.radius < 0) S.copy(P); else S.union(P); }
+  for (const c of o.children) if (!ball6(c, S, P)) return false; return true;
+}
+function inView6(root) {
+  const W = WALK6; cam.updateMatrixWorld(); W.F.setFromProjectionMatrix(W.M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); narrow6(root);
+}
+function narrow6(g) {
+  const W = WALK6, C = g.children; let L = null;   // the shorter list, made only when something is left out
+  for (let i = 0; i < C.length; i++) {
+    const o = C[i]; let on = o.visible;
+    if (on) {
+      // something with moving parts is measured again eight times a second or so, with room to spare
+      const still = o._z6 > 40, e = o.matrixWorld.elements; let b = o._b6;
+      if (b === undefined || W.f > b.f || b.s && !still) { const S = b ? b.B : new THREE.Sphere(new THREE.Vector3(), -1); S.radius = -1; const ok = ball6(o, S, W.S) && S.radius >= 0; if (!b) b = o._b6 = { f: 0, S: null, B: S, x: 0, y: 0, z: 0, s: false }; b.S = ok ? S : null; b.s = still; b.f = W.f + (!ok ? 240 : still ? 150 : 7) + (o.id & (still || !ok ? 63 : 3)); S.radius += still ? 0.3 : 3; b.x = e[12]; b.y = e[13]; b.z = e[14]; }
+      if (b.S) { W.S.radius = b.S.radius; W.S.center.set(b.S.center.x + e[12] - b.x, b.S.center.y + e[13] - b.y, b.S.center.z + e[14] - b.z); on = W.F.intersectsSphere(W.S); }
+      if (on && o.children.length > (b.S ? 11 : 2)) narrow6(o);
+    }
+    if (on) { if (L) L.push(o); } else if (!L) L = C.slice(0, i);
+  }
+  if (L) { W.cut.push(g, C); g.children = L; }
+}
+{ const add = THREE.Object3D.prototype.add; THREE.Object3D.prototype.add = function (...a) { if (SLIM6.has && SLIM6.has.has(this)) for (const e of SLIM6.list) if (e[0] === this) e[2] = -1; if (SLIM6.cut && SLIM6.cut.has(this)) SLIM6.dirty = true; for (const o of a) if (o && o.isObject3D) o.matrixWorldNeedsUpdate = true; for (let p = this; p && p._z6; p = p.parent) p._z6 = 0; return add.apply(this, a); }; }
 // ---- most things stand still: a place is only worked out again when something about it changed (three.js does it for everything, every frame)
 { const P = THREE.Object3D.prototype, was = P.updateMatrix; P.updateMatrix = function () {
   const p = this.position, q = this.quaternion, s = this.scale, c = this._at6;
@@ -2970,7 +3012,7 @@ function slim6(draw) {
 const SHADE6 = { at: -1e9, cam: null };
 function shadeNow6(t) {
   if (t - SHADE6.at < 1800) return; SHADE6.at = t; shadowDirty = 0; const c = SHADE6.cam || (SHADE6.cam = new THREE.PerspectiveCamera(1, 1, 0.01, 0.02)); c.position.set(0, 900, 0); c.lookAt(0, 1000, 1); c.updateMatrixWorld();
-  BT6.fineLook(true); R.shadowMap.needsUpdate = true; const was = R.getRenderTarget(); R.setRenderTarget(composer.main); slim6(() => R.render(scene, c)); R.setRenderTarget(was); BT6.fineLook(false);
+  BT6.fineLook(true); R.shadowMap.needsUpdate = true; const was = R.getRenderTarget(); R.setRenderTarget(composer.main); slim6(() => R.render(scene, c), true); R.setRenderTarget(was); BT6.fineLook(false);
 }
 
 // ---- things that use the same program are drawn one after another: changing program is the dearest thing a frame does, and three.js goes by the
@@ -3275,11 +3317,16 @@ function strideOf(v, sc) { return sc * Math.min(2.7, 1.0 + 0.24 * v / sc); }
 function runOf(v, sc) { return Math.max(0, Math.min(1, (v / sc - 1.8) / 3.2)); }
 function gaitStep(r, d, sc) { r.phase = ((r.phase || 0) + d / strideOf(r.v || 0, sc) * Math.PI * 2) % (Math.PI * 200); }
 const _rq = new Float32Array(PN);
-function stepPeople(t, dt) {
+let _rf = 0; const _rs = new THREE.Sphere(new THREE.Vector3(), 2.2), _rfr = new THREE.Frustum(), _rfm = new THREE.Matrix4();
+function stepPeople(t, dt0) {
+  _rf++; if (cam) _rfr.setFromProjectionMatrix(_rfm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
   for (const av of RIGGED) {
     const r = av.userData.rig;
     if (!av.parent) { if (++r.miss > 300) RIGGED.delete(av); continue; } r.miss = 0;
     if (!av.visible) continue;
+    // people far away move every other frame, and people behind you every sixth (they catch up on the ground they covered)
+    r.due = (r.due || 0) + dt0; if (cam && av !== me && av.parent === scene) { const d2 = av.position.distanceToSquared(cam.position); _rs.center.copy(av.position); _rs.center.y += 1; const ev = !_rfr.intersectsSphere(_rs) ? 6 : d2 > 324 ? 2 : 1; if (ev > 1 && (_rf + av.id) % ev) continue; }
+    const dt = r.due; r.due = 0;
     // anyone moving across the floor (you, other players, bartenders) walks; standing still they go back to what they were doing
     const p = av.position; let st = r.state;
     const sc = av.scale.x || 1;
@@ -6849,7 +6896,7 @@ class Herd6 {
 const HERD_M = new THREE.Matrix4(), HERD_C = new THREE.Color(), HERD_F = new THREE.Frustum(), HERD_S = new THREE.Sphere(); let HD6 = null;
 // ---- live boards: a canvas is only redrawn while a screen showing it is somewhere in front of you, and one board per frame, so no
 // single frame has to draw and send them all. redraw6(texture, frame time, last drawn, period) says whether it is this board's turn.
-const LIVE6 = { at: new Map(), scene: null, t: -1e9, turn: -1, d: new THREE.Vector3(), f: -1 };
+const LIVE6 = { at: new Map(), scene: null, t: -1e9, turn: -1, next: 0, d: new THREE.Vector3(), f: -1 };
 function texSpots6(tex, t) {
   if (LIVE6.scene !== scene || (!LIVE6.at.has(tex) && t - LIVE6.t > 5000)) {
     LIVE6.scene = scene; LIVE6.t = t; LIVE6.at = new Map(); const sp = new THREE.Sphere();
@@ -6858,9 +6905,9 @@ function texSpots6(tex, t) {
   return LIVE6.at.get(tex);
 }
 function redraw6(tex, t, last, every) {
-  if (t - last < every) return false; if (LIVE6.turn === t && t - last < every * 2.5) return false;
+  if (t - last < every) return false; if ((LIVE6.turn === t || t < LIVE6.next) && t - last < every * 2.5) return false;
   const L = texSpots6(tex, t); if (L) { if (LIVE6.f !== t) { LIVE6.f = t; cam.getWorldDirection(LIVE6.d); } const p = cam.position, d = LIVE6.d; let on = false, close = false; for (const s of L) { const x = s[0] - p.x, y = s[1] - p.y, z = s[2] - p.z, l = Math.hypot(x, y, z); if (l < s[3] + 5 || x * d.x + y * d.y + z * d.z > l * 0.35 - s[3]) { on = true; if (l < 45 + s[3] * 8) { close = true; break; } } } if (!on || (!close && t - last < every * 3)) return false; }   // too far to read: a third as often
-  LIVE6.turn = t; return true;
+  LIVE6.turn = t; { const i = tex.image; LIVE6.next = t + (i ? i.width * i.height / 16000 : 0); } return true;   // a big picture takes the graphics card longer, so the next one waits a little
 }
 /* =====================================================================================================
    Four levels round the hall (Dec 22): the main floor and three open balconies, every one looking down on Blast Off.

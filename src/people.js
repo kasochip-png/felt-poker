@@ -154,11 +154,16 @@ function strideOf(v, sc) { return sc * Math.min(2.7, 1.0 + 0.24 * v / sc); }
 function runOf(v, sc) { return Math.max(0, Math.min(1, (v / sc - 1.8) / 3.2)); }
 function gaitStep(r, d, sc) { r.phase = ((r.phase || 0) + d / strideOf(r.v || 0, sc) * Math.PI * 2) % (Math.PI * 200); }
 const _rq = new Float32Array(PN);
-function stepPeople(t, dt) {
+let _rf = 0; const _rs = new THREE.Sphere(new THREE.Vector3(), 2.2), _rfr = new THREE.Frustum(), _rfm = new THREE.Matrix4();
+function stepPeople(t, dt0) {
+  _rf++; if (cam) _rfr.setFromProjectionMatrix(_rfm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
   for (const av of RIGGED) {
     const r = av.userData.rig;
     if (!av.parent) { if (++r.miss > 300) RIGGED.delete(av); continue; } r.miss = 0;
     if (!av.visible) continue;
+    // people far away move every other frame, and people behind you every sixth (they catch up on the ground they covered)
+    r.due = (r.due || 0) + dt0; if (cam && av !== me && av.parent === scene) { const d2 = av.position.distanceToSquared(cam.position); _rs.center.copy(av.position); _rs.center.y += 1; const ev = !_rfr.intersectsSphere(_rs) ? 6 : d2 > 324 ? 2 : 1; if (ev > 1 && (_rf + av.id) % ev) continue; }
+    const dt = r.due; r.due = 0;
     // anyone moving across the floor (you, other players, bartenders) walks; standing still they go back to what they were doing
     const p = av.position; let st = r.state;
     const sc = av.scale.x || 1;

@@ -2380,7 +2380,7 @@ function resolve(nx, nz, lv, mine) {
   // on a staircase: stay between the balustrades, so you never reach the top pressed into a rail post
   if (lv === 's' && G5ON) { const st = stairAt5(nx, nz); if (st) nz = Math.max(st.z0 + ME_R, Math.min(st.z1 - ME_R, nz)); else [nx, nz] = esc6Clamp(nx, nz); }
   for (let pass = 0; pass < 3; pass++) for (const o of obstacles()) {
-    const ol = o.lvl || 0; if (lv === 's' || (ol !== lv && ol !== 'all') || (mine && o.pk)) continue;   // (the parkour course handles its own sides for you)
+    const ol = o.lvl || 0; if (lv === 's' || (ol !== lv && ol !== 'all') || (mine && o.pk)) continue; { const w = o.box ? o.rx : o.r, h = o.box ? o.rz : o.r; if (nx - o.x > w + ME_R || o.x - nx > w + ME_R || nz - o.z > h + ME_R || o.z - nz > h + ME_R) continue; }   // (the parkour course handles its own sides for you)
     if (o.box) {
       const px = Math.max(o.x - o.rx, Math.min(o.x + o.rx, nx)), pz = Math.max(o.z - o.rz, Math.min(o.z + o.rz, nz)), dx = nx - px, dz = nz - pz, dd = Math.hypot(dx, dz);
       if (dd >= ME_R) continue;
