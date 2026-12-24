@@ -338,7 +338,7 @@ class Batch6 {
     const age = performance.now() - this.t0;
     if (this.gone) { for (const X of this.gone) { if (X.parent) X.parent.remove(X); if (X.userData.thin6) X.dispose(); for (const g of X.userData.geo6 || [X.geometry]) if (!X.userData.thin6 || g !== X.userData.thin6) g.dispose(); } this.gone = null; }
     if (!this.snap) { this.look(); return; }
-    if (!this.ready) { if (age < 500 || (this.n = (this.n || 0) + 1) < 4) return; this.look(); this.snap = { S: new Map(), M: new Map() }; const a = performance.now(); atlas6(this.scene, this.matDyn); this.mats = new WeakMap(); this.fold(this.scene); while (this.queue.length) this.fold(this.queue.shift()); pages6(this); this.ready = true; this.stats.ms = Math.round(performance.now() - a);
+    if (!this.ready) { if (age < 120 || (this.n = (this.n || 0) + 1) < 4) return; this.look(); this.snap = { S: new Map(), M: new Map() }; const a = performance.now(); atlas6(this.scene, this.matDyn); this.mats = new WeakMap(); this.fold(this.scene); while (this.queue.length) this.fold(this.queue.shift()); pages6(this); this.ready = true; this.stats.ms = Math.round(performance.now() - a);
       if (G5ON) for (let l = 0; l < 4; l++) navOn(l, () => 0);   // the walking maps are worked out behind the loading screen, not as a stutter later
       // (programs are prepared by warmStep6 in src/lean6.js, for what is really drawn)
       // pictures are sent to the graphics card a few per frame from here on, instead of all at once the first time you turn around
