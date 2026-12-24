@@ -2236,7 +2236,7 @@ function build() {
   // the room itself (walls, floor trim, pillars, lamps, decals) never moves: fold its loose parts into a few big meshes
   { const st = new THREE.Group(); st.userData.statics = true; const loose = scene.children.filter(o => o.isMesh && !o.isInstancedMesh && !o.userData.dyn && !o.renderOrder && o !== me && !Array.isArray(o.material) && !picks.includes(o));
     for (const o of loose) { scene.remove(o); st.add(o); } scene.add(st); mergeStatic(st); }
-  if (G5ON) lampHot5(); poolMap6(scene); leanAll(scene);
+  if (G5ON) { lampHot5(); flatFix6(scene); } poolMap6(scene); leanAll(scene);
   home = homePose(); cam.fov = home.fov; cam.updateProjectionMatrix(); cam.position.copy(home.pos); lookNow.copy(home.look); cam.lookAt(lookNow);
   if (composer) composer.dispose(); composer = lite ? null : new Film6(scene, { glow: 0.13, wide: 0.92, knee: 0.95, ao: 0.9 });   // src/film6.js
   setLive(pendingLive || liveData || {}); placeMe(); if (G5ON) { crowd5Init(); setCrowd5(crowdWant5); } else syncCrowd(); needs = true;

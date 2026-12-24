@@ -25,6 +25,19 @@ function leanMat(m) {
     m.fog = true; if (m.transparent) m.forceSinglePass = true;
   } else if (m.isMeshBasicMaterial) { if (!m.map && !m.alphaMap) m.map = W; }
 }
+// flat things lying on the ground floor (mats, inlays, rugs) get the same head start towards the camera as the marble slabs (slab() in casino5.js).
+// Without it a slab lower down can win from a distance: the thing shows up close and is swallowed further off, with a hard line in between.
+function flatFix6(root) {
+  root.updateMatrixWorld(true); const flat = [], slabs = [], done = new Map(), users = new Map();
+  root.traverse(o => { if (o.material) for (const m of [].concat(o.material)) users.set(m, (users.get(m) || 0) + 1); if (!o.isMesh || o.isInstancedMesh || !o.geometry || Array.isArray(o.material)) return; const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox.clone().applyMatrix4(o.matrixWorld); if (!(b.max.y - b.min.y < 0.003) || b.max.y < 0.003 || b.max.y > 0.045) return; (o.material.polygonOffset ? slabs : flat).push([o, b]); });
+  for (const [o, b] of flat) {
+    if (!slabs.some(([, s]) => s.max.y < b.max.y && s.max.x > b.min.x + 0.05 && s.min.x < b.max.x - 0.05 && s.max.z > b.min.z + 0.05 && s.min.z < b.max.z - 0.05)) continue;
+    const y = Math.round(b.max.y * 1000) / 1000, k = o.material.uuid + y; let m = done.get(k);
+    if (!m) { m = o.material; if (users.get(m) > 1) { m = m.clone(); m.onBeforeCompile = o.material.onBeforeCompile; m.userData = o.material.userData; } m.polygonOffset = true; m.polygonOffsetFactor = -y * 100; m.polygonOffsetUnits = -y * 400; done.set(k, m); }
+    o.material = m;
+  }
+  LEAN.flat6 = done.size;
+}
 function leanAll(root) {
   if (lite) { root.traverse(o => { if (o.material) for (const m of [].concat(o.material)) leanMat(m); }); return; } const w = new THREE.Color(1, 1, 1);
   root.traverse(o => { if (!o.material) return; for (const m of [].concat(o.material)) leanMat(m); if (o.isInstancedMesh && !o.instanceColor && o.count) { const n = o.count; o.count = o.instanceMatrix.count; for (let i = 0; i < o.count; i++) o.setColorAt(i, w); o.count = n; } });

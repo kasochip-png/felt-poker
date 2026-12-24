@@ -509,6 +509,13 @@ function pokerRoom5() {
   board.position.set(P.x0 + 0.42, 4.2, (P.z0 + P.z1) / 2); board.rotation.y = Math.PI / 2; add(board);
 }
 
+// one bottle on a shelf: blown glass with a shoulder and a neck, a paper label and a gold cap. No two neighbours are quite the same size.
+function bottle6(key, c, x, y, z, n, ry) {
+  const w = 0.88 + (n * 7 % 5) * 0.075, h = 0.86 + (n * 3 % 4) * 0.1, seg = lite ? 10 : 20, V = L => L.map(p => new THREE.Vector2(p[0], p[1]));
+  inst(key + c, () => new THREE.LatheGeometry(V([[0, 0], [0.066, 0], [0.074, 0.008], [0.076, 0.03], [0.076, 0.235], [0.071, 0.27], [0.052, 0.305], [0.034, 0.33], [0.028, 0.355], [0.027, 0.42], [0.032, 0.425], [0.032, 0.44]]), seg), new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.06, transparent: true, opacity: 0.88, clearcoat: 1, emissive: c, emissiveIntensity: 0.3 }), M4(x, y, z, 0, 0, 0, w, h, w), { noShadow: true });
+  inst(key + 'lab', () => new THREE.CylinderGeometry(0.0775, 0.0775, 0.12, seg, 1, true, -1.15, 2.3), new THREE.MeshStandardMaterial({ roughness: 0.8, side: THREE.DoubleSide, map: canvasTex(256, 128, (g, W, H) => { g.fillStyle = '#f1e6cb'; g.fillRect(0, 0, W, H); g.strokeStyle = '#a8792c'; g.lineWidth = 5; g.strokeRect(8, 8, W - 16, H - 16); g.fillStyle = '#3a2412'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 46px Cinzel, Georgia'; g.fillText('FELT', W / 2, H * 0.42); g.fillStyle = '#a8792c'; g.font = '600 20px Georgia'; g.fillText('No. ' + 21, W / 2, H * 0.74); }) }), M4(x, y + 0.13 * h, z, 0, ry || 0, 0, w, h, w), { noShadow: true });
+  inst(key + 'cap', () => new THREE.CylinderGeometry(0.034, 0.034, 0.045, 14), mat5().brass, M4(x, y + 0.44 * h, z, 0, 0, 0, w, h, w), { noShadow: true });
+}
 // ---------- the round bar in the middle of the floor ----------
 let barSeats5 = [];
 function bar5(x, z) {
@@ -526,7 +533,7 @@ function bar5(x, z) {
   for (let r = 0; r < 3; r++) {
     const sh = new THREE.Mesh(new THREE.TorusGeometry(1.62, 0.05, 6, 48), glowM); sh.rotation.x = Math.PI / 2; sh.position.y = 1.2 + r * 0.8; g.add(sh);
     for (let k = 0; k < 22; k++) { const a = k / 22 * Math.PI * 2, c = cols[(k * 7 + r * 3) % cols.length];
-      inst('b5' + c, () => new THREE.CylinderGeometry(0.07, 0.08, 0.42, 10), new THREE.MeshPhysicalMaterial({ color: c, roughness: 0.1, transparent: true, opacity: 0.85, emissive: c, emissiveIntensity: 0.3 }), M4(x + Math.cos(a) * 1.7, 1.45 + r * 0.8, z + Math.sin(a) * 1.7), { noShadow: true }); }
+      bottle6('b5', c, x + Math.cos(a) * 1.7, 1.25 + r * 0.8, z + Math.sin(a) * 1.7, k * 5 + r * 3, -a + Math.PI / 2); }
   }
   // a brass canopy ring with pendants over the bar
   const CH = ceilH();
@@ -538,7 +545,8 @@ function bar5(x, z) {
     const wire = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.4, 4), brass); wire.position.set(px, 4.2, pz); g.add(wire); }
   // glasses on the bar top
   const glassM = new THREE.MeshPhysicalMaterial({ color: 0xdfe8ee, roughness: 0.05, transparent: true, opacity: 0.45 });
-  for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2 + 0.2, r = R0 - 0.3 + (k % 3 - 1) * 0.1; inst('bg5', () => new THREE.CylinderGeometry(0.06, 0.045, 0.16, 10), glassM, M4(x + Math.cos(a) * r, 1.21, z + Math.sin(a) * r), { noShadow: true }); }
+  for (let k = 0; k < 14; k++) { const a = k / 14 * Math.PI * 2 + 0.2, r = R0 - 0.3 + (k % 3 - 1) * 0.1; const gx = x + Math.cos(a) * r, gz = z + Math.sin(a) * r; inst('bg5', () => new THREE.LatheGeometry([[0, 0], [0.05, 0], [0.054, 0.006], [0.062, 0.17], [0.057, 0.17], [0.049, 0.03], [0, 0.026]].map(p => new THREE.Vector2(p[0], p[1])), 20), glassM, M4(gx, 1.125, gz), { noShadow: true });
+    if (k % 3) inst('bg5d', () => new THREE.CylinderGeometry(0.052, 0.048, 0.075, 18), new THREE.MeshPhysicalMaterial({ color: 0xc2701c, roughness: 0.08, clearcoat: 1, emissive: 0x6a2f06, emissiveIntensity: 0.5 }), M4(gx, 1.192, gz), { noShadow: true }); }
   // two bartenders working the bar
   for (const a of [0.6, 3.6]) { const bt = avatar({ body: 'b_tux' }, { dealer: true }); bt.position.set(Math.cos(a) * 2.45, 0, Math.sin(a) * 2.45); bt.rotation.y = Math.atan2(Math.cos(a), Math.sin(a)); bt.userData.dyn = true; g.add(bt);
     const a0 = a; anim.push(t => { const aa = a0 + Math.sin(t * 0.00025 + a0) * 0.9; bt.position.set(Math.cos(aa) * 2.45, 0, Math.sin(aa) * 2.45); bt.rotation.y = Math.atan2(Math.cos(aa), Math.sin(aa)); }); }
@@ -2320,23 +2328,15 @@ function xmasDecor5() {
   } catch (e) { console.warn('xmasDecor5', e); }
 }
 
-// ---------- zones (5.37): each feature area sits on its own bordered rug with brass corner posts, so nothing floats loose on the carpet ----------
+// ---------- zones (5.37): brass posts at the corners of a feature area ----------
 const ZONES5 = [
-  [-16.4, -5.6, -23.4, -8.6, '#14275a', '#c99a52'],   // Chess Lounge (with the Give Me Money board)
-  [10.6, 16.9, 27.4, 31.6, '#14261b', '#3ddc84']    // Race Book terminals by the doors (Money Row moved to the Grand Promenade; Blast Off has its own lit launch floor)
+  [-16.4, -5.6, -23.4, -8.6],   // Chess Lounge (with the Give Me Money board): its floor is the marble checkerboard
+  [10.6, 16.9, 27.4, 31.6]    // Race Book terminals by the doors (Money Row moved to the Grand Promenade; Blast Off has its own lit launch floor)
 ];
 function zones5() {
   try {
     const { brass } = mat5();
-    for (const [x0, x1, z0, z1, base, edge] of ZONES5) { if (FRONT_Z > 80 && x0 === 10.6) continue;   // the Race Book moved into the Sportsbook
-      const w = x1 - x0, d = z1 - z0, px = 64;
-      const t = canvasTex(Math.round(w * px / 2), Math.round(d * px / 2), (g, W, H) => {
-        g.fillStyle = base; g.fillRect(0, 0, W, H);
-        for (let i = 0; i < W * H / 60; i++) { g.fillStyle = 'rgba(255,255,255,' + Math.random() * 0.035 + ')'; g.fillRect(Math.random() * W, Math.random() * H, 2, 2); }
-        g.strokeStyle = edge; g.lineWidth = 6; g.strokeRect(5, 5, W - 10, H - 10); g.globalAlpha = 0.45; g.lineWidth = 2; g.strokeRect(16, 16, W - 32, H - 32); g.globalAlpha = 1;
-      });
-      const rug = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: t, roughness: 0.95 }));
-      rug.rotation.x = -Math.PI / 2; rug.position.set((x0 + x1) / 2, 0.016, (z0 + z1) / 2); rug.receiveShadow = !lite; rug.renderOrder = 1; add(rug);
+    for (const [x0, x1, z0, z1] of ZONES5) { if (FRONT_Z > 80 && x0 === 10.6) continue;   // the Race Book moved into the Sportsbook
       for (const [cx, cz] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) {
         inst('zn5post', () => new THREE.CylinderGeometry(0.06, 0.08, 1.0, 12), brass, M4(cx, 0.5, cz), { noShadow: true });
         inst('zn5base', () => new THREE.CylinderGeometry(0.2, 0.22, 0.05, 18), brass, M4(cx, 0.03, cz), { noShadow: true });

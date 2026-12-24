@@ -33,12 +33,14 @@ function clPieceGeos() {
   G.q = lathe([...base(20, 12), [13, 20], [9, 48], [15, 52], [15, 55], [9, 57], [11, 64], [15, 76], [17, 80], [13, 82], [9, 86], [5, 88], [6, 91], [0, 94]]);
   G.k = clGeoMerge([lathe([...base(20, 12), [13, 20], [10, 52], [16, 56], [16, 59], [10, 61], [12, 70], [15, 82], [13, 88], [7, 92], [0, 93]]),
     (() => { const v = new THREE.BoxGeometry(0.006, 0.026, 0.006); v.translate(0, 0.104, 0); return v; })(), (() => { const h = new THREE.BoxGeometry(0.018, 0.006, 0.006); h.translate(0, 0.108, 0); return h; })()]);
-  // knight: a lathe foot and collar, and an extruded, bevelled horse-head profile on top (unmistakably a knight from any side)
-  const hs = new THREE.Shape();
-  [[-13, 0], [13, 0], [14, 8], [10, 20], [14, 30], [20, 38], [24, 46], [22, 52], [14, 50], [8, 50], [4, 58], [2, 64], [-2, 62], [-6, 58], [-12, 54], [-16, 44], [-17, 30], [-16, 16]].forEach(([x, y], i) => i ? hs.lineTo(x * S, y * S) : hs.moveTo(x * S, y * S));
-  const head = new THREE.ExtrudeGeometry(hs, { depth: 0.012, bevelEnabled: true, bevelSize: 0.003, bevelThickness: 0.003, bevelSegments: 2, curveSegments: 4 });
-  head.translate(0, 0.024, -0.006); head.rotateY(Math.PI / 2);
-  G.n = clGeoMerge([lathe([...base(18, 11), [13, 18], [12, 24], [0, 24]]), head]);
+  // knight: a turned foot and collar with a carved horse's head on top: arched neck, dropped muzzle, ears, eyes and a cut mane
+  const hs = new THREE.Shape(), P2 = L => L.map(([x, y]) => new THREE.Vector2(x * S, y * S));
+  hs.moveTo(-14 * S, 0); hs.lineTo(14 * S, 0); hs.splineThru(P2([[15, 6], [13, 15], [9.5, 22], [9, 28], [13, 31], [19, 30], [24.5, 32], [26, 37], [23, 42], [16, 47], [10, 52], [7, 56]])); hs.lineTo(5 * S, 64 * S); hs.lineTo(0.5 * S, 58 * S); hs.splineThru(P2([[-5, 57], [-11, 52], [-16, 42], [-18, 30], [-17, 15], [-14, 0]]));
+  const head = new THREE.ExtrudeGeometry(hs, { depth: 0.013, bevelEnabled: true, bevelSize: 0.003, bevelThickness: 0.0035, bevelSegments: lite ? 1 : 3, curveSegments: lite ? 2 : 4 }); head.translate(0, 0, -0.0065);
+  const bits = []; for (const z of [-1, 1]) { const e = new THREE.SphereGeometry(0.0024, 8, 6); e.translate(0.0125, 0.0445, z * 0.0092); bits.push(e); const ck = new THREE.SphereGeometry(0.0082, 16, 10); ck.scale(0.9, 1.05, 0.16); ck.translate(0.0068, 0.0375, z * 0.0092); bits.push(ck); const n = new THREE.SphereGeometry(0.0017, 6, 5); n.translate(0.0225, 0.0375, z * 0.0092); bits.push(n); }
+  if (!lite) for (const [x, y, a] of [[-5, 58, 0.5], [-10, 54, 0.8], [-14, 48.5, 1.05], [-17, 42, 1.25], [-18.6, 35, 1.45], [-19, 28, 1.6], [-18.8, 21, 1.65]]) { const m = new THREE.SphereGeometry(0.0042, 8, 6); m.scale(1.0, 0.62, 1.05); m.rotateZ(a); m.translate(x * S, y * S, 0); bits.push(m); }
+  const horse = [head, ...bits]; for (const g of horse) { g.translate(0, 0.024, 0); g.rotateY(Math.PI / 2); }
+  G.n = clGeoMerge([lathe([...base(18, 11), [13, 18], [15, 21], [14, 24], [0, 24]]), ...horse]);
   const sc = 1.55;   // the lounge's tables are a little bigger than life so pieces read from across the floor
   for (const k in G) G[k].scale(sc, sc, sc);
   return G;
@@ -133,7 +135,7 @@ function clTable(L, id, th) {
   if (!CL3.shadeM) CL3.shadeM = new THREE.MeshPhysicalMaterial({ color: 0x0f6a3c, roughness: 0.15, transmission: 0, clearcoat: 1, emissive: 0x0a3b20, emissiveIntensity: 0.6, side: THREE.DoubleSide });
   const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.36, 0.2, 28, 1, true), CL3.shadeM); shade.position.y = y0 + 2.05; g.add(shade);
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), M.bulb); bulb.position.y = y0 + 1.97; g.add(bulb);
-  const pool = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), M.pool); pool.rotation.x = -Math.PI / 2; pool.position.y = y0 + CL_TOP + 0.022; g.add(pool);
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), CL3.poolM || (CL3.poolM = Object.assign(M.pool.clone(), { opacity: 0.22 }))); pool.rotation.x = -Math.PI / 2; pool.position.y = y0 + CL_TOP + 0.022; g.add(pool);
   const crown = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.012, 6, 32), M.gold); crown.rotation.x = Math.PI / 2; crown.position.y = y0 + 1.95; g.add(crown);
   // escrow chips (a handful of real chip meshes, shown by pot size)
   const chips = []; for (let i = 0; i < 4; i++) { const st = new THREE.Group(); st.position.set(-(topW / 2 - 0.02) + 0, y0 + CL_TOP + 0.02, 0.24 + i * 0.04); st.position.x = -(topW / 2 - 0.02); g.add(st); chips.push(st); }
