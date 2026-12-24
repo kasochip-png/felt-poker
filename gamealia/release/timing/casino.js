@@ -2873,7 +2873,7 @@ function speedLog6(dt, js, gl) {
   const r = v => Math.round(v * 10) / 10; SL6.out.push([r(SL6.n * 1000 / SL6.ms), r(SL6.js / SL6.n), r(SL6.gl / SL6.n), Math.round(SL6.top), Q.step, Q.dpr]); if (SL6.out.length > 24) SL6.out.shift(); SL6.ms = SL6.js = SL6.gl = SL6.n = SL6.top = 0;
 }
 // Adaptive quality: watch real frame times and step quality down until the casino holds ~60fps on this device.
-const Q = { dpr: 1, fx: true, n: 0, sum: 0, warm: 0, bloom: true, step: 0, prev: 0, undo: null, done: false, big: 0, near: 1, no: {}, last: '' };
+const Q = { dpr: 1, fx: true, n: 0, sum: 0, warm: 0, bloom: true, step: 0, prev: 0, undo: null, done: false, big: 0, near: 1, no: {}, last: '', ok: 0 };
 let shadowDirty = 3;
 function all6() {
   const was = { near: Q.near, fx: Q.fx, bloom: Q.bloom, dpr: Q.dpr }, size = d => { if (Q.dpr !== d) { Q.dpr = d; R.setPixelRatio(d); resize(); } }; Q.last = 'all'; Q.all = true; Q.near = 1.6; Q.fx = Q.bloom = false; size(Math.min(Q.dpr, 1));
@@ -2891,10 +2891,10 @@ function tune(dt) {
   if (Q.n < 60 && !(Q.n >= 12 && Q.sum > 1100)) return;   // about a second is enough to judge: a slow machine should not wait several seconds for every step
   const avg = Q.sum / Q.n; Q.n = 0; Q.sum = 0;
   if (Q.undo) { if (avg > Q.prev * 0.9) { Q.undo(); Q.no[Q.last] = true; if (Q.last === 'all') Q.no.near = Q.no.fx = Q.no.bloom = true; } Q.undo = null; }   // it didn't help: put it back and try the next thing
-  if (avg < 19) return;
+  if (avg < 19) { if (Q.step && ++Q.ok === 5) keepQ6(); return; }
   // a slow machine (over ~28ms a frame) may go a bit below 1x (kept only if it is really faster); otherwise stay sharp
   const floor = avg > 28 ? 0.75 : Math.min(devicePixelRatio || 1, lite ? 1 : 1.25);
-  Q.prev = avg; Q.step++;
+  Q.prev = avg; Q.step++; Q.ok = 0;
   if (avg > 30 && !Q.all && !Q.no.all && composer && Q.near < 1.6) all6();   // clearly slow: do it all at once instead of a second of lag per step (put back like any other step if it doesn't help)
   else if (Q.near < 1.6 && !Q.no.near) { Q.last = 'near'; Q.near = 1.6; Q.undo = () => { Q.near = 1; }; }   // small things far away go first (src/batch6.js)
   else if (Q.fx && composer && !Q.no.fx) { Q.last = 'fx'; Q.fx = false; Q.undo = () => { Q.fx = true; }; }
@@ -2902,7 +2902,7 @@ function tune(dt) {
   else if (Q.dpr > floor + 0.01 && !Q.no.dpr) { const was = Q.dpr; Q.last = 'dpr'; Q.dpr = Math.max(floor, Q.dpr - 0.25); R.setPixelRatio(Q.dpr); resize(); Q.undo = () => { Q.dpr = was; R.setPixelRatio(was); resize(); }; }
   else if (R.shadowMap.enabled && !Q.still && !Q.no.shadow && avg > 40) { Q.last = 'shadow'; Q.still = true; Q.undo = () => { Q.still = false; shadowDirty = 2; }; }   // the shadows stay as they are and are not drawn again (switching them off would rebuild every program)
   else if (avg > 24 && !Q.no.all && !Q.all && composer) all6();   // no single step helped enough to notice: a machine short on processor time needs several small ones together
-  else { Q.done = true; if (Q.no.bloom && Q.no.dpr && Q.no.near) Q.again = 9; }   // nothing helps: the browser caps the frame rate, so stay sharp and stop trying
+  else { Q.done = true; keepQ6(); if (Q.no.bloom && Q.no.dpr && Q.no.near) Q.again = 9; }   // nothing helps: the browser caps the frame rate, so stay sharp and stop trying
 }
 let camHeld = false, ceilHidden = false;
 const _cp = new THREE.Vector3();
@@ -2937,7 +2937,7 @@ function mount(el, o) {
     R.domElement.style.touchAction = 'none'; R.domElement.className = 'c3d';
   }
   // sharp on a Retina laptop (with AA) at well under half the pixels of 2x; light mode starts at 1x
-  Q.dpr = Math.min(devicePixelRatio || 1, lite ? 1 : 1.25); Q.n = 0; Q.sum = 0; Q.warm = 0; Q.done = false; Q.undo = null; Q.step = 0; Q.fx = Q.bloom = true; Q.near = 1; Q.all = false; Q.no = {}; Q.big = 0; if (/[?&]hq=1/.test(location.search)) { Q.dpr = devicePixelRatio || 1; Q.done = Q.hq = true; }   // ?hq=1 keeps full quality (for taking pictures)
+  Q.dpr = Math.min(devicePixelRatio || 1, lite ? 1 : 1.25); Q.n = 0; Q.sum = 0; Q.warm = 0; Q.done = false; Q.undo = null; Q.step = 0; Q.fx = Q.bloom = true; Q.near = 1; Q.all = false; Q.no = {}; Q.big = 0; if (!lite) lastQ6(); if (/[?&]hq=1/.test(location.search)) { Q.dpr = devicePixelRatio || 1; Q.near = 1; Q.fx = Q.bloom = true; Q.all = false; Q.done = Q.hq = true; }   // ?hq=1 keeps full quality (for taking pictures)
   R.setPixelRatio(Q.dpr);
   GD = lite ? 0.5 : 1; LAMB = lite;
   mounted = el; el.appendChild(R.domElement);
@@ -3094,7 +3094,12 @@ function drawAll6() {
 const CALM6 = { n: 0, at: 0, d: [] };
 function calm6(dt) { if (LEAN.warm || BT6 && !BT6.ready) { CALM6.n = CALM6.at = CALM6.d.length = 0; return; } if (CALM6.n > 5) return; if (!CALM6.at) CALM6.at = performance.now(); needs = true; CALM6.n = dt < 90 ? CALM6.n + 1 : 0;
   // a slow machine never gets under 90 ms: four pictures in a row that took about the same time are as calm as it gets
-  const D = CALM6.d; D.push(dt); if (D.length > 4) D.shift(); if (D.length === 4 && Math.max(...D) < 1.5 * Math.min(...D)) CALM6.n = 9; }
+  const D = CALM6.d; D.push(dt); if (D.length > 4) D.shift(); if (D.length === 4 && Math.max(...D) < 1.5 * Math.min(...D)) CALM6.n = 9;
+  // still over 24 ms a picture: turn the extras down now, while nobody sees it, not in the middle of the first walk. tune() puts them back if it did not help
+  if (CALM6.n > 5 && !CALM6.set) { CALM6.set = true; const ms = D.reduce((a, b) => a + b, 0) / D.length; if (ms > 24 && composer && !Q.hq && !Q.all && Q.near < 1.6) { Q.prev = ms; Q.step++; all6(); CALM6.n = D.length = 0; } } }
+// what this machine settled on last time, so a second visit starts smooth (kept for a week: a faster browser or a charger can change it)
+function keepQ6() { try { localStorage.setItem('feltQ6', JSON.stringify({ t: Date.now(), near: Q.near, fx: Q.fx, bloom: Q.bloom, dpr: Q.dpr, all: !!Q.all })); } catch (e) {} }
+function lastQ6() { try { const s = JSON.parse(localStorage.getItem('feltQ6') || 'null'); if (!s || !(Date.now() - s.t < 6048e5) || !(s.dpr >= 0.75)) return; Q.near = s.near === 1.6 ? 1.6 : 1; Q.fx = s.fx !== false; Q.bloom = s.bloom !== false; Q.all = !!s.all; Q.dpr = Math.min(Q.dpr, s.dpr); } catch (e) {} }
 function calmed6() { return CALM6.n > 5 || (CALM6.at > 0 && performance.now() - CALM6.at > 5000); }
 
 // ---- a shorter list for drawing. Two thirds of the things on the floor are drawn as part of a big mesh (see batch6.js), but three.js still
