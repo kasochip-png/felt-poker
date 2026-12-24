@@ -73,9 +73,10 @@ function boDrawSky(c, W, H, t, s) {
 
 const bezelM6 = () => new THREE.MeshStandardMaterial({ color: 0x17191e, roughness: 0.45, metalness: 0.5 });
 const BOQ = new THREE.Quaternion(), BOZ = new THREE.Vector3(0, 0, 1);
-function boRocket() {
+// the hull built in code: only used if the finished model can't be fetched
+function boHull(rk) {
   // the film look: a painted hull with panel seams, rivets and hatches, turned gold bands, glass portholes, ribbed boosters and a real bell
-  const rk = new THREE.Group(), put = (o, x, y, z, to) => { o.position.set(x || 0, y || 0, z || 0); (to || rk).add(o); return o; }, cyl = (r0, r1, h, m, open) => new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, 48, 1, !!open), m);
+  const put = (o, x, y, z, to) => { o.position.set(x || 0, y || 0, z || 0); (to || rk).add(o); return o; }, cyl = (r0, r1, h, m, open) => new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, 48, 1, !!open), m);
   const hull = skin6({ rows: [0.1, 0.24, 0.42, 0.66, 0.88], cols: 6, rivets: 40, hatches: [[0.56, 0.6, 0.1, 0.1], [0.12, 0.38, 0.12, 0.07]] }), cap = skin6({ rows: [0.05, 0.3, 0.58], cols: 5, rivets: 34 }), tube = skin6({ rows: [0.12, 0.36, 0.6, 0.84], cols: 3, rivets: 18 }), nozzle = skin6({ ribs: [[0.05, 0.95, 9]] });
   const white = new THREE.MeshPhysicalMaterial({ color: 0xf3f0ea, roughness: 0.36, clearcoat: 0.7, clearcoatRoughness: 0.2, ...hull }), red = new THREE.MeshPhysicalMaterial({ color: 0xc4121f, roughness: 0.34, clearcoat: 0.85, clearcoatRoughness: 0.16, ...cap }), side = new THREE.MeshPhysicalMaterial({ color: 0xf3f0ea, roughness: 0.38, clearcoat: 0.6, clearcoatRoughness: 0.2, ...tube });
   const steel = new THREE.MeshStandardMaterial({ color: 0xa9aeb6, metalness: 1, roughness: 0.34, side: THREE.DoubleSide, ...nozzle }), gold = new THREE.MeshStandardMaterial({ color: 0xe6b552, metalness: 1, roughness: 0.22 }), dark = new THREE.MeshStandardMaterial({ color: 0x23262d, metalness: 0.75, roughness: 0.45 }), plain = new THREE.MeshPhysicalMaterial({ color: 0xc4121f, roughness: 0.32, clearcoat: 0.8 });
@@ -95,6 +96,10 @@ function boRocket() {
   const fg = new THREE.ExtrudeGeometry(fin, { depth: 0.03, bevelEnabled: true, bevelThickness: 0.014, bevelSize: 0.014, bevelSegments: 3, curveSegments: 10 }); fg.translate(0, 0, -0.015);
   for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, f = put(new THREE.Mesh(fg, plain), Math.cos(a) * 0.32, 0.05, Math.sin(a) * 0.32); f.rotation.y = -a; const e = new THREE.Mesh(new THREE.CapsuleGeometry(0.027, 0.24, 4, 12), gold); e.position.set(0.437, -0.02, 0); f.add(e); for (let k = 0; k < 4; k++) for (const z of [-0.031, 0.031]) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.009, 6, 5), gold); b.position.set(0.05, 0.08 + k * 0.14, z); f.add(b); } }
   rk.add(turned6([[0.285, -0.3], [0.262, -0.2], [0.21, -0.08], [0.165, 0.0]], steel)); { const lip = new THREE.Mesh(new THREE.TorusGeometry(0.285, 0.012, 10, 48), gold); lip.rotation.x = Math.PI / 2; put(lip, 0, -0.3, 0); }
+  return [white, red, side, steel, gold, dark, plain];
+}
+function boRocket() {
+  const rk = new THREE.Group();
   const fire = new THREE.Group(); fire.position.y = -0.28; rk.add(fire);
   const fo = new THREE.Mesh(new THREE.ConeGeometry(0.25, 1.7, 20, 1, true), new THREE.MeshBasicMaterial({ color: hot6(0xff7a1e, 2.6), alphaMap: flameTex6(), transparent: true, opacity: 0.85, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }));
   fo.rotation.x = Math.PI; fo.position.y = -0.85; fire.add(fo);
@@ -102,7 +107,7 @@ function boRocket() {
   const fi = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.95, 16, 1, true), new THREE.MeshBasicMaterial({ color: hot6(0xffe2a0, 4), alphaMap: flameTex6(), transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false }));
   fi.rotation.x = Math.PI; fi.position.y = -0.48; fire.add(fi);
   rk.scale.setScalar(BO_RKS);
-  return { rk, fire, mats: [white, red, side, steel, gold, dark, plain] };
+  return { rk, fire };
 }
 // a flame: solid at the nozzle, streaked and gone at the tip (the cones are upside down, so the tip is the top of the picture)
 function flameTex6() { return flameTex6.t || (flameTex6.t = canvasTex(256, 256, (g, w) => { const q = g.createLinearGradient(0, 0, 0, w); q.addColorStop(0, '#000'); q.addColorStop(0.35, '#444'); q.addColorStop(0.8, '#ddd'); q.addColorStop(1, '#fff'); g.fillStyle = q; g.fillRect(0, 0, w, w); const rn = rng5(8); for (let i = 0; i < 90; i++) { const x = rn() * w, l = w * (0.2 + rn() * 0.7); g.fillStyle = 'rgba(0,0,0,' + (0.05 + rn() * 0.18) + ')'; g.beginPath(); g.moveTo(x - 4, 0); g.lineTo(x + 4, 0); g.lineTo(x, l); g.fill(); } })); }
@@ -161,8 +166,8 @@ function blastOff5() {
     holo.tex.needsUpdate = true; };
   const camR = new THREE.Vector3(), rkW = new THREE.Vector3();
   const clip = new THREE.Plane(new THREE.Vector3(0, -1, 0), HATCH);
-  for (const m of R0.mats) { m.clippingPlanes = [clip]; }
-  rk.traverse(o => { if (o.isMesh && o.material && !o.material.clippingPlanes) { o.material.clippingPlanes = [clip]; } });
+  const clipAll = () => rk.traverse(o => { if (o.isMesh && o.material && !o.material.clippingPlanes) { o.material.clippingPlanes = [clip]; } }); clipAll();
+  model6('rocket', rk, () => boHull(rk), () => { shadowy(rk); clipAll(); });
   // sky window in the ceiling the rocket flies through
   const sky = boScreenTex(512, 512); boDrawSky(sky.c, 512, 512, 0, { flash: 0, gone: 0 }); sky.tex.needsUpdate = true;
   const hatch = new THREE.Mesh(new THREE.CircleGeometry(2.1, 64), new THREE.MeshBasicMaterial({ map: sky.tex, toneMapped: false })); hatch.rotation.x = Math.PI / 2; hatch.position.set(0, HATCH, 0); hatch.userData.ceil = true; root.add(hatch);

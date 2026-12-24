@@ -1,0 +1,21 @@
+// ---------- finished models made in Blender (public/models/*.glb, packed with meshopt). They come in after the first view; until then, and if one
+// can't be fetched, the piece built in code stands there. glb6(name) gives a group; its triangles, pictures and materials are ready to use.
+const GLB6 = {}; let WAIT6 = 0;
+// put a finished model into a group. The loading screen waits up to 9 seconds for it (warmStep6); after that, or on an error, `spare` builds it in code.
+function model6(name, into, spare, then) {
+  WAIT6++; let done = false; const end = f => { if (done) return; done = true; WAIT6--; f(); if (then) then(); needs = true; };
+  setTimeout(() => end(spare), 9000); glb6(name).then(g => end(() => into.add(g.clone())), e => { console.warn('model ' + name, e); end(spare); });
+}
+function glb6(name) { return GLB6[name] || (GLB6[name] = readGlb6(new URL('models/' + name + '.glb', document.baseURI).href)); }
+async function readGlb6(url) {
+  const [buf, { MeshoptDecoder: MO }] = await Promise.all([fetch(url).then(r => { if (!r.ok) throw new Error('model ' + r.status); return r.arrayBuffer(); }), import('three/addons/libs/meshopt_decoder.module.js')]); await MO.ready;
+  const dv = new DataView(buf), n = dv.getUint32(12, true), J = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, n))), bin = 28 + n;
+  const KIND = { 5120: Int8Array, 5121: Uint8Array, 5122: Int16Array, 5123: Uint16Array, 5125: Uint32Array, 5126: Float32Array }, SIZE = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
+  const views = J.bufferViews.map(v => { const c = v.extensions && v.extensions.EXT_meshopt_compression; if (!c) return new Uint8Array(buf, bin + (v.byteOffset || 0), v.byteLength); const out = new Uint8Array(c.count * c.byteStride); MO.decodeGltfBuffer(out, c.count, c.byteStride, new Uint8Array(buf, bin + (c.byteOffset || 0), c.byteLength), c.mode, c.filter); return out; });
+  const attr = i => { const a = J.accessors[i], v = J.bufferViews[a.bufferView], T = KIND[a.componentType], k = SIZE[a.type], step = v.byteStride || k * T.BYTES_PER_ELEMENT, src = views[a.bufferView], get = new DataView(src.buffer, src.byteOffset + (a.byteOffset || 0)), out = new T(a.count * k), b = T.BYTES_PER_ELEMENT, f = { 5120: 'getInt8', 5121: 'getUint8', 5122: 'getInt16', 5123: 'getUint16', 5125: 'getUint32', 5126: 'getFloat32' }[a.componentType]; for (let j = 0; j < a.count; j++) for (let q = 0; q < k; q++) out[j * k + q] = get[f](j * step + q * b, true); return new THREE.BufferAttribute(out, k, !!a.normalized); };
+  const pics = await Promise.all((J.images || []).map(m => createImageBitmap(new Blob([views[m.bufferView]], { type: m.mimeType }), { colorSpaceConversion: 'none', premultiplyAlpha: 'none' })));
+  const tex = (t, col) => { if (!t) return null; const q = J.textures[t.index], w = q.extensions && q.extensions.EXT_texture_webp, x = new THREE.Texture(pics[w ? w.source : q.source]); x.flipY = false; x.wrapS = x.wrapT = THREE.RepeatWrapping; x.anisotropy = 4; if (col) x.colorSpace = THREE.SRGBColorSpace; x.needsUpdate = true; return x; };
+  const mats = (J.materials || []).map(m => { const p = m.pbrMetallicRoughness || {}, orm = tex(p.metallicRoughnessTexture), c = p.baseColorFactor || [1, 1, 1, 1], o = new THREE.MeshStandardMaterial({ name: m.name, color: new THREE.Color(c[0], c[1], c[2]), roughness: p.roughnessFactor ?? 1, metalness: p.metallicFactor ?? 1, map: tex(p.baseColorTexture, true), roughnessMap: orm, metalnessMap: orm, normalMap: tex(m.normalTexture) }); if (m.occlusionTexture) { o.aoMap = orm && p.metallicRoughnessTexture.index === m.occlusionTexture.index ? orm : tex(m.occlusionTexture); } if (m.emissiveFactor) o.emissive.setRGB(...m.emissiveFactor); return o; });
+  const g = new THREE.Group(); for (const nd of J.nodes) { if (nd.mesh == null) continue; for (const pr of J.meshes[nd.mesh].primitives) { const ge = new THREE.BufferGeometry(), A = pr.attributes; ge.setAttribute('position', attr(A.POSITION)); if (A.NORMAL != null) ge.setAttribute('normal', attr(A.NORMAL)); if (A.TEXCOORD_0 != null) ge.setAttribute('uv', attr(A.TEXCOORD_0)); ge.setIndex(attr(pr.indices)); const o = new THREE.Mesh(ge, mats[pr.material]); if (nd.translation) o.position.fromArray(nd.translation); if (nd.rotation) o.quaternion.fromArray(nd.rotation); if (nd.scale) o.scale.fromArray(nd.scale); g.add(o); } }
+  return g;
+}

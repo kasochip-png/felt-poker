@@ -58,7 +58,7 @@ function poolMap6(sc) {
 // ---- getting everything ready behind the loading screen: returns true once the floor may be drawn
 function warmStart6() { LEAN.warm = { at: 0, t0: performance.now() }; }
 function warmStep6() {
-  const w = LEAN.warm; if (!w) return true; if (BT6 && !BT6.ready) return false;
+  const w = LEAN.warm; if (!w) return true; if (BT6 && !BT6.ready) return false; if (WAIT6 > 0 && !w.at) return false;
   if (!w.at) {
     if (BT6) { BT6.fineLook(true); } const L = []; scene.traverse(o => { if (o.material && o.layers.mask & 1) L.push(o); }); for (const o of L) for (const m of [].concat(o.material)) leanMat(m);
     const was = R.getRenderTarget(); if (composer) { composer.setSize(mounted.clientWidth || innerWidth, mounted.clientHeight || innerHeight); R.setRenderTarget(composer.main); }
