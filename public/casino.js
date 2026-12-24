@@ -2798,6 +2798,7 @@ function tune(dt) {
   if (document.hidden || dt > 2000) return;
   if (dt > 250) { if (++Q.big < 6) return; } else Q.big = 0;   // one long frame is a hiccup; six in a row is a very slow machine
   if (Q.done) { if (Q.hq) return; Q.rs = (Q.rs || 0) + dt; Q.rn = (Q.rn || 0) + 1; if (Q.rs > 15000) { const slow = Q.rs / Q.rn > 24 && (Q.again = (Q.again || 0) + 1) < 4; Q.rs = Q.rn = 0; if (slow) { Q.done = false; Q.n = Q.sum = 0; Q.no = {}; } } return; }   // look again every 15 seconds: another part of the floor may be heavier
+  if (typeof BT6 !== 'undefined' && BT6 && (BT6.tex || !BT6.ready)) return;   // the room is still being sent to the graphics card: that is not how it will run
   if (Q.warm < 40) { Q.warm += Math.max(1, dt / 60); return; }
   Q.sum += dt; Q.n++;
   if (Q.n < 60 && !(Q.n >= 12 && Q.sum > 2000)) return;
@@ -2807,10 +2808,10 @@ function tune(dt) {
   // a slow machine (over ~28ms a frame) may go a bit below 1x; otherwise stay sharp
   const floor = avg > 28 ? 0.75 : Math.min(devicePixelRatio || 1, lite ? 1 : 1.25);
   Q.prev = avg; Q.step++;
-  if (Q.fx && composer && !Q.no.fx) { Q.last = 'fx'; Q.fx = false; Q.undo = () => { Q.fx = true; }; }
+  if (Q.near < 1.6 && !Q.no.near) { Q.last = 'near'; Q.near = 1.6; Q.undo = () => { Q.near = 1; }; }   // small things far away go first (src/batch6.js)
+  else if (Q.fx && composer && !Q.no.fx) { Q.last = 'fx'; Q.fx = false; Q.undo = () => { Q.fx = true; }; }
   else if (Q.bloom && composer && !Q.no.bloom) { Q.last = 'bloom'; Q.bloom = false; Q.undo = () => { Q.bloom = true; }; }
   else if (Q.dpr > floor + 0.01 && !Q.no.dpr) { const was = Q.dpr; Q.last = 'dpr'; Q.dpr = Math.max(floor, Q.dpr - 0.25); R.setPixelRatio(Q.dpr); resize(); Q.undo = () => { Q.dpr = was; R.setPixelRatio(was); resize(); }; }
-  else if (Q.near < 1.6 && !Q.no.near) { Q.last = 'near'; Q.near = 1.6; Q.undo = () => { Q.near = 1; }; }   // small things far away go first (src/batch6.js)
   else if (R.shadowMap.enabled && !Q.still && !Q.no.shadow && avg > 40) { Q.last = 'shadow'; Q.still = true; Q.undo = () => { Q.still = false; shadowDirty = 2; }; }   // the shadows stay as they are and are not drawn again (switching them off would rebuild every program)
   else { Q.done = true; if (Q.no.bloom && Q.no.dpr && Q.no.near) Q.again = 9; }   // nothing helps: the browser caps the frame rate, so stay sharp and stop trying
 }

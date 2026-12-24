@@ -1,4 +1,14 @@
-## LATEST (Dec 23, 5:15 PM ET)
+## LATEST (Dec 23, 10 PM ET): the lag work
+What a frame cost on Kason's MacBook (the test window, 681x760): 36 ms of drawing and 10 ms of scripts. Now about 8 ms and 3 ms; the hall runs at 49-54 frames a second instead of 8.
+- `src/batch6.js`: plain surfaces share one material (`plainOf`/`plainMat`, roughness, metal, glow and lacquer travel with the corners); small pictures live on shared sheets (`atlas6`, table felts too, with their weave on `uv1`/`nrm6`); every big mesh that looks the same lives in ONE buffer (`pages6`/`page6`) and only the parts in view are sent, in a single multi-draw call. `zap6` cuts a piece out. Four levels of detail (`LOD6`).
+- A frame costs one step per LOOK. New pieces are free if they use plain colours or small canvas pictures. What costs: a new kind of material (own `onBeforeCompile`, transmission), a picture over 1.1 M dots, a picture that repeats AND has a colour of its own, an InstancedMesh a script rewrites every frame.
+- `src/lean6.js`: `slim6` (three.js walks only what is drawn), `shadeNow6` (shadows in their own pass, at most every 1.8 s), `order6` (draw order by program), and five looks instead of sixteen for most soft-shadow dots.
+- Never put a texture or an id into `Batch6.sig` that differs between copies: every difference is one more step per frame. `iridescenceThicknessRange` once did that to every lacquered floor.
+- The quality ladder (`tune`) waits until the room is on the graphics card, then drops far detail first, the film extras after.
+- Measuring: `FELT_CASINO._dbg.R.info.render.calls` (aim under 400 at the entrance), `FELT_CASINO.perf` (script and draw ms per frame).
+- `e2e/full-house.js`: the real server with a 3D browser and eight players, a shared table and a restart.
+
+## Earlier (Dec 23, 5:15 PM ET)
 - Film look on everything: `src/film6.js` (picture finish, `silk6`, `panel6`, `beamTex6`), `padded6`/`cushion6`/`leaf6` in casino5.js, `counter6`/`title6` in pieces6.js. It is about better materials, light and shapes, never more objects.
 - Speed: `src/batch6.js` draws far things simply (LOD6) and hides tiny detail by its size on screen. Measure with `e2e/perf.js`.
 - Ads: `src/ads.js` is the one door for any ad company, off by default (`FELT_ADS_JSON` at build time). Tests: `e2e/ads-unit.js`, `e2e/ads-reward.js`.
