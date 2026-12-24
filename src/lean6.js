@@ -71,3 +71,11 @@ function slim6(draw) {
   try { draw(); } finally { for (let i = 0; i < L.length; i++) L[i][0].children = L[i][1]; }
 }
 { const add = THREE.Object3D.prototype.add; THREE.Object3D.prototype.add = function (...a) { if (SLIM6.has && (SLIM6.has.has(this) || SLIM6.cut.has(this))) SLIM6.dirty = true; return add.apply(this, a); }; }
+
+// ---- the room's shadows are worked out once and kept. That one time needs every small part at its best, so it is done by itself, with the
+// camera turned away: the picture you see next is still the light one. Changes that come close together share one go.
+const SHADE6 = { at: -1e9, cam: null };
+function shadeNow6(t) {
+  if (t - SHADE6.at < 1800) return; SHADE6.at = t; shadowDirty = 0; const c = SHADE6.cam || (SHADE6.cam = new THREE.PerspectiveCamera(1, 1, 0.01, 0.02)); c.position.set(0, 900, 0); c.lookAt(0, 1000, 1); c.updateMatrixWorld();
+  BT6.fineLook(true); R.shadowMap.needsUpdate = true; const was = R.getRenderTarget(); R.setRenderTarget(composer.main); slim6(() => R.render(scene, c)); R.setRenderTarget(was); BT6.fineLook(false);
+}

@@ -2781,7 +2781,7 @@ function frame(t) {
   fadeTags();
   if (meBlob && me) { meBlob.position.x = me.position.x; meBlob.position.z = me.position.z; meBlob.visible = me.visible; }
   if (!warmStep6()) return;
-  if (R.shadowMap.enabled && shadowDirty > 0 && !Q.still) { R.shadowMap.needsUpdate = true; if (shadowDirty > 0) shadowDirty--; }
+  if (R.shadowMap.enabled && shadowDirty > 0 && !Q.still) { if (BT6 && composer && BT6.scene === scene && BT6.ready) shadeNow6(t); else { R.shadowMap.needsUpdate = true; shadowDirty--; } }
   const tr = performance.now();
   if (HD6) HD6.step(t);
   slim6(() => { if (composer) composer.render(); else R.render(scene, cam); });
@@ -2955,6 +2955,14 @@ function slim6(draw) {
   try { draw(); } finally { for (let i = 0; i < L.length; i++) L[i][0].children = L[i][1]; }
 }
 { const add = THREE.Object3D.prototype.add; THREE.Object3D.prototype.add = function (...a) { if (SLIM6.has && (SLIM6.has.has(this) || SLIM6.cut.has(this))) SLIM6.dirty = true; return add.apply(this, a); }; }
+
+// ---- the room's shadows are worked out once and kept. That one time needs every small part at its best, so it is done by itself, with the
+// camera turned away: the picture you see next is still the light one. Changes that come close together share one go.
+const SHADE6 = { at: -1e9, cam: null };
+function shadeNow6(t) {
+  if (t - SHADE6.at < 1800) return; SHADE6.at = t; shadowDirty = 0; const c = SHADE6.cam || (SHADE6.cam = new THREE.PerspectiveCamera(1, 1, 0.01, 0.02)); c.position.set(0, 900, 0); c.lookAt(0, 1000, 1); c.updateMatrixWorld();
+  BT6.fineLook(true); R.shadowMap.needsUpdate = true; const was = R.getRenderTarget(); R.setRenderTarget(composer.main); slim6(() => R.render(scene, c)); R.setRenderTarget(was); BT6.fineLook(false);
+}
 /* ================= the film look =================
    What the camera does to the whole floor at once, on computers that can take it (never in light mode): clean edges (4x
    multisampling), soft contact shadows in corners and under things, a wide glow on lamps and signs, a gentle blur behind the
@@ -4325,7 +4333,7 @@ function crowd5Init() {
   const chips = im(new THREE.CylinderGeometry(0.075, 0.075, 1, 18), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 }), N);
   window.__c5 = () => C5;   // read-only hook for the automated tests
   // far guests use simpler shapes (see lodIx6 in src/batch6.js); only the ones in view are sent at all
-  const P0 = { body, eyes, pups, smile, pelvis, thigh, shin, shoe, upper, fore, hand }, lo = {}; for (const k in P0) { const q = P0[k].geometry, l = new THREE.BufferGeometry(); for (const a in q.attributes) l.setAttribute(a, q.attributes[a]); l.setIndex(lodIx6(q, k === 'body' ? 1 : 0, 1.15).slice()); lo[k] = im(l, P0[k].material, P0[k].instanceMatrix.count); }
+  const P0 = { body, eyes, pups, smile, pelvis, thigh, shin, shoe, upper, fore, hand }, lo = {}; for (const k in P0) { const q = P0[k].geometry, l = new THREE.BufferGeometry(); for (const a in q.attributes) l.setAttribute(a, q.attributes[a]); l.setIndex(new THREE.BufferAttribute(new Uint16Array(lodIx6(q, k === 'body' ? 1 : 0, 1.15)), 1)); lo[k] = im(l, P0[k].material, P0[k].instanceMatrix.count); }
   C5 = { lo, cols: [], g, body, eyes, pups, smile, hats, brims, pelvis, thigh, shin, shoe, upper, fore, hand, cards, chips, list: [], want: 0, acts: crowd5Acts(), tags: [], joining: new Map() };
   for (let k = 0; k < 6; k++) { const t = nameTag(g, ' ', 0, -10, 0, '#c9c3b4'); t.scale.multiplyScalar(0.55); t.visible = false; C5.tags.push({ sp: t, who: null }); }
 }
@@ -6435,7 +6443,7 @@ function lodIx6(g, k, scale) {
   }
   const same = (a, b) => p.getX(a) === p.getX(b) && p.getY(a) === p.getY(b) && p.getZ(a) === p.getZ(b);
   for (let i = 0; i + 2 < N; i += 3) { const a = to[ix ? ix.getX(i) : i], b = to[ix ? ix.getX(i + 1) : i + 1], d = to[ix ? ix.getX(i + 2) : i + 2]; if (a !== b && b !== d && a !== d && !same(a, b) && !same(b, d) && !same(a, d)) out.push(a, b, d); }
-  return c[id] = out.length && out.length < N * 0.8 ? out : ix ? Array.from(ix.array.slice(0, ix.count)) : Array.from({ length: N }, (_, i) => i);
+  return c[id] = out.length && out.length < N * 0.8 ? Uint32Array.from(out) : ix ? Uint32Array.from(ix.array.subarray(0, ix.count)) : Uint32Array.from({ length: N }, (_, i) => i);
 }
 // ---- plain surfaces (one colour, no picture) all share ONE material: how rough, metallic, lacquered or glowing each piece is travels with
 // its corners. So a table, its rail, its lamp and the bin next to it are a single draw.
@@ -6476,7 +6484,7 @@ function atlas6(root, skip) {
     }
   });
   // shelves: tallest first within each part of the room; no more dots per metre than anyone could see
-  const L = [...T.values()].filter(e => e.m.some(m => !no.has(m))); for (const e of L) { const im = e.t.image, k = Math.min(1, Math.max(0.25, e.sz * 300 / Math.max(im.width, im.height))); e.w = Math.max(4, Math.round(im.width * k)); e.h = Math.max(4, Math.round(im.height * k)); }
+  const L = [...T.values()].filter(e => e.m.some(m => !no.has(m))); for (const e of L) { const im = e.t.image, k = Math.min(1, Math.max(0.3, e.sz * 220 / Math.max(im.width, im.height))); e.w = Math.max(4, Math.round(im.width * k)); e.h = Math.max(4, Math.round(im.height * k)); }
   L.sort((a, b) => a.z < b.z ? -1 : a.z > b.z ? 1 : b.h - a.h); const P = ATLAS6.pad; let pg = null;
   for (const e of L) {
     const W = e.w + P * 2, H = e.h + P * 2; let sh = pg && pg.sh.find(s => s.x + W <= S && s.h >= H && s.h < H * 1.5 + 24);
@@ -6485,10 +6493,26 @@ function atlas6(root, skip) {
     g.drawImage(im, 0, 0, 1, ih, x - P, y, P, e.h); g.drawImage(im, iw - 1, 0, 1, ih, x + e.w, y, P, e.h); g.drawImage(im, 0, 0, iw, 1, x, y - P, e.w, P); g.drawImage(im, 0, ih - 1, iw, 1, x, y + e.h, e.w, P); g.drawImage(im, 0, 0, iw, ih, x, y, e.w, e.h);
     ATLAS6.at.set(e.t, { page: ATLAS6.pages.indexOf(pg), a: e.w / S, b: x / S, y, h: e.h });
   }
-  for (const p of ATLAS6.pages) if (!p.tex) { const h = Math.min(S, Math.ceil(p.y / 256) * 256); if (h < S) { const c = document.createElement('canvas'); c.width = S; c.height = h; c.getContext('2d').drawImage(p.c, 0, 0); p.c.width = 1; p.c = c; } p.H = h; p.tex = new THREE.CanvasTexture(p.c); p.tex.colorSpace = THREE.SRGBColorSpace; p.tex.anisotropy = Math.min(8, R.capabilities.getMaxAnisotropy()); }
+  for (const p of ATLAS6.pages) if (!p.tex) { const h = Math.min(S, Math.ceil(p.y / 256) * 256); if (h < S) { const c = document.createElement('canvas'); c.width = S; c.height = h; c.getContext('2d').drawImage(p.c, 0, 0); p.c.width = 1; p.c = c; } p.H = h; p.tex = new THREE.CanvasTexture(p.c); p.tex.colorSpace = THREE.SRGBColorSpace; p.tex.anisotropy = Math.min(8, R.capabilities.getMaxAnisotropy()); p.tex.onUpdate = () => { p.tex.onUpdate = null; p.c.width = p.c.height = 1; }; }   // the sheet lives on the graphics card from then on
   for (const e of L) { const q = ATLAS6.at.get(e.t), h = ATLAS6.pages[q.page].H; q.c = q.h / h; q.d = 1 - (q.y + q.h) / h; }
 }
 const SEEN6 = [], seen6 = (o, d) => { o.userData.dyn = true; SEEN6.push({ o, d, w: null }); return o; };
+// ---- three.js writes out rounded boxes and joined shapes corner by corner for every triangle, so most corners are stored five or six times.
+// Here each one is kept once: the same shape, a fifth of the memory, and a fifth of the work for the graphics chip.
+const WELD6 = new WeakSet();
+function weld6(g) {
+  if (WELD6.has(g)) return; WELD6.add(g); const N = g.attributes.position && g.attributes.position.count; if (g.index || !N || N < 60 || g.drawRange.start || g.drawRange.count !== Infinity || Object.keys(g.morphAttributes).length) return;
+  const A = []; for (const k in g.attributes) { const a = g.attributes[k]; if (a.isInterleavedBufferAttribute || a.isInstancedBufferAttribute || a.count !== N || a.version > 0 || a.usage !== THREE.StaticDrawUsage) return; A.push([k, a, a.array instanceof Float32Array ? new Uint32Array(a.array.buffer, a.array.byteOffset, a.array.length) : a.array, a.itemSize]); }
+  let bits = 6; while (1 << bits < N * 2) bits++; const tab = new Int32Array(1 << bits).fill(-1), mask = tab.length - 1, ix = N > 65535 ? new Uint32Array(N) : new Uint16Array(N), from = new Uint32Array(N); let n = 0;
+  for (let i = 0; i < N; i++) {
+    let h = 0; for (const [, , a, z] of A) for (let k = 0; k < z; k++) h = Math.imul(h ^ a[i * z + k], 0x9E3779B1), h ^= h >>> 15; h &= mask;
+    for (;;) { const j = tab[h]; if (j < 0) { tab[h] = n; from[n] = i; ix[i] = n++; break; } const f = from[j]; let same = true; for (let q = 0; same && q < A.length; q++) { const a = A[q][2], z = A[q][3]; for (let k = 0; k < z; k++) if (a[i * z + k] !== a[f * z + k]) { same = false; break; } } if (same) { ix[i] = j; break; } h = h + 1 & mask; }
+  }
+  if (n > N * 0.8) return;
+  for (const [k, a, , z] of A) { const to = new a.array.constructor(n * z); for (let i = 0; i < n; i++) for (let q = 0; q < z; q++) to[i * z + q] = a.array[from[i] * z + q]; const b = new THREE.BufferAttribute(to, z, a.normalized); g.setAttribute(k, b); }
+  g.setIndex(new THREE.BufferAttribute(n > 65535 ? ix : ix instanceof Uint16Array ? ix : new Uint16Array(ix), 1));
+}
+const freed6 = a => { if (a.usage === THREE.StaticDrawUsage) a.onUpload(function () { this.array = new this.array.constructor(0); }); };   // once it is on the graphics card, the copy in memory isn't needed
 class Batch6 {
   constructor(scene) { this.scene = scene; this.t0 = performance.now(); this.snap = null; this.queue = []; this.dyn = new WeakSet(); this.matDyn = new WeakSet(); this.src = new Map(); this.watched = new WeakSet(); this.mats = new WeakMap(); this.stats = { sources: 0, merged: 0, evicted: 0 }; this.ready = false; }
   // ---- 1. learn: whatever changes during the first moments is something that moves
@@ -6545,7 +6569,7 @@ class Batch6 {
     const walk = o => {
       if (o !== root) { if (this.dyn.has(o)) { if (o.children.length) this.queue.push(o); return; } if (!o.visible) return; }
       if (o !== root && this.ghost(o)) { /* never drawn */ } else if (world && this.thinCan(o)) this.thin(o); else if (o !== root && this.can(o)) {
-        const multi = Array.isArray(o.material), gs = multi ? o.geometry.groups : [null];
+        weld6(o.geometry); const multi = Array.isArray(o.material), gs = multi ? o.geometry.groups : [null];
         // a few big ones of the same thing (columns, statues) go piece by piece, each with whatever stands next to it
         const ones = world && o.isInstancedMesh && !multi && (this.sig(o.material) || '')[0] === 'V' && !/^V[^|]*[bgnwA]/.test(this.sig(o.material)) ? o.count : 0;
         for (let one = ones ? 0 : -1; one < ones; one++) for (const gr of gs) { const mt = multi ? o.material[gr.materialIndex] : o.material;
@@ -6601,10 +6625,11 @@ class Batch6 {
       let S = this.src.get(o); if (!S) this.src.set(o, S = []); S.push({ rec, from, n: i - from, far: far.map((a, k) => [F0[k], a.length - F0[k]]) }); rec.left++;
     }
     const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); if (U) G.setAttribute('uv', new THREE.BufferAttribute(U, 2)); G.setIndex(new THREE.BufferAttribute(I, 1));
-    let mat = m0; if (pl) { G.setAttribute('color', new THREE.BufferAttribute(C, 4, true)); G.setAttribute('aPbr', new THREE.BufferAttribute(PB, 4, true)); G.setAttribute('aGlow', new THREE.BufferAttribute(GL, 4, true)); mat = plainMat(pl); } else if (!own || m0.vertexColors) { G.setAttribute('color', new THREE.BufferAttribute(C, 4, true)); mat = own ? m0 : m0.clone(); if (!own) { if (mat.color) mat.color.setRGB(1, 1, 1); mat.vertexColors = true; } }
-    G.computeBoundingSphere();
+    let mat = m0; if (pl) { G.setAttribute('color', new THREE.BufferAttribute(C, 4, true)); G.setAttribute('aPbr', new THREE.BufferAttribute(PB, 4, true)); if (GL.some(x => x)) G.setAttribute('aGlow', new THREE.BufferAttribute(GL, 4, true)); mat = plainMat(pl); } else if (!own || m0.vertexColors) { G.setAttribute('color', new THREE.BufferAttribute(C, 4, true)); mat = own ? m0 : m0.clone(); if (!own) { if (mat.color) mat.color.setRGB(1, 1, 1); mat.vertexColors = true; } }
+    G.computeBoundingSphere(); if (L[0].fine || far.length) G.computeBoundingBox();
     const o0 = L[0].o, X = new THREE.Mesh(G, mat); X.userData.batch6 = true; X.userData.dyn = true; X.renderOrder = pl && !o0.renderOrder && mat.transparent && mat.depthWrite && mat.alphaTest === 0.02 ? -0.5 : o0.renderOrder; X.castShadow = o0.castShadow && L[0].fine !== 0.11; X.receiveShadow = pl ? L.some(s => s.o.receiveShadow) : o0.receiveShadow; X.frustumCulled = o0.frustumCulled || o0.isInstancedMesh; X.raycast = () => {}; X.matrixAutoUpdate = false; rec.mesh = X; if (far.length && far[0].length < ni * 0.8) { rec.geo = [G]; for (const a of far) { const g = new THREE.BufferGeometry(); for (const k in G.attributes) g.setAttribute(k, G.attributes[k]); g.setIndex(new THREE.BufferAttribute(nv > 65535 ? new Uint32Array(a) : new Uint16Array(a), 1)); g.boundingSphere = G.boundingSphere; rec.geo.push(g); } } root.add(X); X.updateMatrixWorld(true);
-    if (L[0].fine || rec.geo) { G.computeBoundingBox(); X.userData.far6 = L[0].fine ? L[0].fine / 0.0085 : Infinity; X.userData.geo6 = rec.geo; (this.fine = this.fine || []).push(X); }
+    if (L[0].fine || rec.geo) { X.userData.far6 = L[0].fine ? L[0].fine / 0.0085 : Infinity; X.userData.geo6 = rec.geo; (this.fine = this.fine || []).push(X); }
+    for (const k in G.attributes) freed6(G.attributes[k]);
     for (const s of L) { s.o.layers.set(BT_LAYER); s.o.matrixAutoUpdate = false; if (root === this.scene && !s.o.children.length) s.o.updateMatrixWorld = BT_STILL; this.watchMesh(s.o, s.m, own); for (let q = s.o.parent; q && q !== root; q = q.parent) this.watchNode(q); }
     this.stats.merged++; this.stats.sources += L.length;
   }
@@ -6656,7 +6681,7 @@ class Batch6 {
     for (let i = 0; i < 3 && this.queue.length; i++) this.fold(this.queue.shift());
     this.specks(); this.fineLook();
   }
-  fineLook(full = shadowDirty > 0 && R.shadowMap.enabled && !Q.still) {   // the size on screen decides, so leaning in at a table (a narrower view) brings the detail back too
+  fineLook(full = false) {   // the size on screen decides, so leaning in at a table (a narrower view) brings the detail back too
     const z = 0.6 / (Q.near * Math.tan(cam.fov * Math.PI / 360)), p = cam.position, all = full;   // the frame that works out the shadows needs everything
     if (this.fine) for (let i = this.fine.length; i--;) {
       const X = this.fine[i], u = X.userData; if (!X.parent) { this.fine.splice(i, 1); continue; } const d = all ? 0 : X.geometry.boundingBox ? X.geometry.boundingBox.distanceToPoint(p) / z : 0, on = d < u.far6 * (X.visible ? 1.08 : 1); if (X.visible !== on) X.visible = on;
@@ -6672,9 +6697,9 @@ class Batch6 {
     return !o.geometry.attributes.position.isInterleavedBufferAttribute && o.geometry.drawRange.count === Infinity && o.matrixWorld.determinant() > 0;
   }
   thin(o) {
-    const g = o.geometry, n = o.count, M = new THREE.Matrix4(), mats = new Float32Array(n * 16), S = new Float32Array(n * 4), sp = new THREE.Sphere(); if (!g.boundingSphere) g.computeBoundingSphere(); let sc = 0;
+    weld6(o.geometry); const g = o.geometry, n = o.count, M = new THREE.Matrix4(), mats = new Float32Array(n * 16), S = new Float32Array(n * 4), sp = new THREE.Sphere(); if (!g.boundingSphere) g.computeBoundingSphere(); let sc = 0;
     for (let i = 0; i < n; i++) { o.getMatrixAt(i, M); M.premultiply(o.matrixWorld); M.toArray(mats, i * 16); sp.copy(g.boundingSphere).applyMatrix4(M); S.set([sp.center.x, sp.center.y, sp.center.z, sp.radius], i * 4); sc = Math.max(sc, M.getMaxScaleOnAxis()); }
-    if (!(sc > 0)) return; const geo = [g]; for (let k = 0; k < 2; k++) { const L = Array.isArray(o.material) ? null : lodIx6(g, k, sc); if (!L || L.length > triOf(geo[geo.length - 1]) * 3 * 0.8) { geo.push(geo[geo.length - 1]); continue; } const q = new THREE.BufferGeometry(); for (const a in g.attributes) q.setAttribute(a, g.attributes[a]); q.setIndex(L.slice()); q.boundingSphere = g.boundingSphere; geo.push(q); }
+    if (!(sc > 0)) return; const geo = [g]; for (let k = 0; k < 2; k++) { const L = Array.isArray(o.material) ? null : lodIx6(g, k, sc); if (!L || L.length > triOf(geo[geo.length - 1]) * 3 * 0.8) { geo.push(geo[geo.length - 1]); continue; } const q = new THREE.BufferGeometry(); for (const a in g.attributes) q.setAttribute(a, g.attributes[a]); q.setIndex(new THREE.BufferAttribute(g.attributes.position.count > 65535 ? L.slice() : new Uint16Array(L), 1)); q.boundingSphere = g.boundingSphere; geo.push(q); }
     const T = { o, n, mats, S, col: o.instanceColor ? o.instanceColor.array : null, X: [], geo };
     for (let k = 0; k < 3; k++) { if (k && geo[k] === geo[k - 1]) { T.X.push(T.X[k - 1]); continue; } const X = new THREE.InstancedMesh(geo[k], o.material, n); X.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (T.col) { X.setColorAt(0, HERD_C); X.instanceColor.setUsage(THREE.DynamicDrawUsage); } X.count = 0; X.visible = false; X.frustumCulled = false; X.receiveShadow = o.receiveShadow; X.renderOrder = o.renderOrder; X.raycast = () => {}; X.matrixAutoUpdate = false; X.userData.batch6 = X.userData.dyn = true; X.userData.thin6 = g; this.scene.add(X); T.X.push(X); }
     (this.thins = this.thins || []).push(T); const src = []; src.thin = T; this.src.set(o, src); o.layers.set(BT_LAYER); this.watchMesh(o, o.material, true); for (let q = o.parent; q && q !== this.scene; q = q.parent) this.watchNode(q); this.stats.thin = (this.stats.thin || 0) + 1; this.tq = null;

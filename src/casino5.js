@@ -1017,7 +1017,7 @@ function crowd5Init() {
   const chips = im(new THREE.CylinderGeometry(0.075, 0.075, 1, 18), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 }), N);
   window.__c5 = () => C5;   // read-only hook for the automated tests
   // far guests use simpler shapes (see lodIx6 in src/batch6.js); only the ones in view are sent at all
-  const P0 = { body, eyes, pups, smile, pelvis, thigh, shin, shoe, upper, fore, hand }, lo = {}; for (const k in P0) { const q = P0[k].geometry, l = new THREE.BufferGeometry(); for (const a in q.attributes) l.setAttribute(a, q.attributes[a]); l.setIndex(lodIx6(q, k === 'body' ? 1 : 0, 1.15).slice()); lo[k] = im(l, P0[k].material, P0[k].instanceMatrix.count); }
+  const P0 = { body, eyes, pups, smile, pelvis, thigh, shin, shoe, upper, fore, hand }, lo = {}; for (const k in P0) { const q = P0[k].geometry, l = new THREE.BufferGeometry(); for (const a in q.attributes) l.setAttribute(a, q.attributes[a]); l.setIndex(new THREE.BufferAttribute(new Uint16Array(lodIx6(q, k === 'body' ? 1 : 0, 1.15)), 1)); lo[k] = im(l, P0[k].material, P0[k].instanceMatrix.count); }
   C5 = { lo, cols: [], g, body, eyes, pups, smile, hats, brims, pelvis, thigh, shin, shoe, upper, fore, hand, cards, chips, list: [], want: 0, acts: crowd5Acts(), tags: [], joining: new Map() };
   for (let k = 0; k < 6; k++) { const t = nameTag(g, ' ', 0, -10, 0, '#c9c3b4'); t.scale.multiplyScalar(0.55); t.visible = false; C5.tags.push({ sp: t, who: null }); }
 }

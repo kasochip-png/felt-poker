@@ -2781,7 +2781,7 @@ function frame(t) {
   fadeTags();
   if (meBlob && me) { meBlob.position.x = me.position.x; meBlob.position.z = me.position.z; meBlob.visible = me.visible; }
   if (!warmStep6()) return;
-  if (R.shadowMap.enabled && shadowDirty > 0 && !Q.still) { R.shadowMap.needsUpdate = true; if (shadowDirty > 0) shadowDirty--; }
+  if (R.shadowMap.enabled && shadowDirty > 0 && !Q.still) { if (BT6 && composer && BT6.scene === scene && BT6.ready) shadeNow6(t); else { R.shadowMap.needsUpdate = true; shadowDirty--; } }
   const tr = performance.now();
   if (HD6) HD6.step(t);
   slim6(() => { if (composer) composer.render(); else R.render(scene, cam); });
