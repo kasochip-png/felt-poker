@@ -2297,9 +2297,9 @@ function goStand(o) {
     a.set(x + ux * 4, d0.y + 3, z + uz * 4); for (const [sd, h] of [[0, 0.3], [-1, 0.5], [1, 0.5], [-1.9, 1.4], [1.9, 1.4], [0, 3.3], [0, 4.1]]) { b.set(x + uz * sd, d0.y + h, z - ux * sd); if (hit(0) && ++n >= best) return n; }
     return n; };
   const cands = [], turn = (r, k) => cands.push([(ox * Math.cos(r) + oz * Math.sin(r)) * k, (oz * Math.cos(r) - ox * Math.sin(r)) * k]);   // straight in front, then a little to either side, and only then from the side or the back
-  for (const k of [1, 1.35]) for (const r of [0, 0.4, -0.4, 0.75, -0.75]) turn(r, k); for (const k of [1, 1.35, 0.8, 1.7]) for (const r of [0, -Math.PI / 2, Math.PI / 2, Math.PI]) turn(r, k);
+  for (const k of [1, 1.35, 0.78]) for (const r of [0, 0.4, -0.4, 0.75, -0.75]) turn(r, k); for (const k of [1, 1.35, 0.8, 1.7]) for (const r of [0, -Math.PI / 2, Math.PI / 2, Math.PI]) turn(r, k);
   let best = 9, at = null;
-  for (let i = 0; i < cands.length && best > 0; i++) { if (at && (best < 3 && i > 9 || TL && performance.now() > TL)) break;   // a nearly clean view is good enough, and nobody should wait for a better one
+  for (let i = 0; i < cands.length && best > 0; i++) { if (at && (best < 3 && i > 14 || TL && performance.now() > TL)) break;   // a nearly clean view is good enough, and nobody should wait for a better one
     const [cx, cz] = cands[i], x = p.x + cx, z = p.z + cz; if (!clear(x, z)) continue; const m = mess(x, z, cx / Math.hypot(cx, cz), cz / Math.hypot(cx, cz), best); if (m < best) { best = m; at = new THREE.Vector3(x, d0.y, z); } }
   if (at) return at;
   for (const [cx, cz] of cands) { const x = p.x + cx, z = p.z + cz; if (clear(x, z)) return new THREE.Vector3(x, d0.y, z); }

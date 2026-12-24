@@ -2002,6 +2002,7 @@ function cardTable5(x, y, z, n) {
   const rim = new THREE.Mesh(new THREE.TorusGeometry(0.97, 0.06, 10, 64), M.leather); rim.rotation.x = Math.PI / 2; rim.position.y = 0.83; g.add(rim);
   const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.42, 0.78, 20), M.wood); leg.position.y = 0.39; g.add(leg);
   for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + Math.PI / 4, ch = new THREE.Group(); ch.position.set(Math.sin(a) * 1.45, 0, Math.cos(a) * 1.45); ch.rotation.y = a + Math.PI; g.add(ch);
+    if (!lite) { chair5(M4(x + Math.sin(a) * 1.45, y + 0.05, z + Math.cos(a) * 1.45, 0, a + Math.PI, 0, 0.95, 0.66, 0.95), 0, 0, Math.PI); continue; }
     const s = new THREE.Mesh(new RoundedBoxGeometry(0.62, 0.12, 0.58, 2, 0.05), M.chair); s.position.y = 0.52; ch.add(s);
     const b = new THREE.Mesh(new RoundedBoxGeometry(0.62, 0.7, 0.1, 2, 0.05), M.chair); b.position.set(0, 0.9, 0.27); ch.add(b);
     const p = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.5, 8), brass); p.position.y = 0.25; ch.add(p); }
@@ -2063,11 +2064,23 @@ function highLimit5() {
   const S = wingShell5(sx, HL5.doors, 'HIGH LIMIT', 'Blinds 2.5K/5K and 5K/10K · luck games', '#ffd66b', floorM);
   const { brass, glow } = mat5(), Y = UP5;
   // velvet ropes along the walkway, a host podium by the first door, chandeliers (glow only, no extra lights)
-  const host = new THREE.Mesh(new RoundedBoxGeometry(0.7, 1.15, 1.2, 3, 0.08), M.wood); host.position.set(-35.4, Y + 0.58, -25.2); add(shadowy(host)); solids.push({ x: -35.4, z: -25.2, rx: 0.45, rz: 0.7, lvl: 1 });
-  const hl = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), glow); hl.position.set(-35.4, Y + 1.3, -25.2); add(hl);
-  const velvet = new THREE.MeshStandardMaterial({ color: 0x7a0f1c, roughness: 0.7 });
-  for (const [a, b] of HL5.doors) for (const zz of [a - 1.4, b + 1.4]) { inst('hl5stan', () => new THREE.CylinderGeometry(0.05, 0.12, 1.0, 12), brass, M4(-35.7, Y + 0.5, zz)); inst('hl5ball', () => new THREE.SphereGeometry(0.08, 12, 8), brass, M4(-35.7, Y + 1.04, zz), { noShadow: true }); }
-  for (const [a, b] of HL5.doors) for (const [p, q] of [[a - 1.4, a - 0.3], [b + 0.3, b + 1.4]]) { const r = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, q - p, 8), velvet); r.rotation.x = Math.PI / 2; r.position.set(-35.7, Y + 0.85, (p + q) / 2); add(r); }
+const velvet = new THREE.MeshStandardMaterial({ color: 0x7a0f1c, roughness: 0.7 });
+  if (lite) { const host = new THREE.Mesh(new RoundedBoxGeometry(0.7, 1.15, 1.2, 3, 0.08), M.wood); host.position.set(-35.4, Y + 0.58, -25.6); add(shadowy(host)); const hl = new THREE.Mesh(new THREE.SphereGeometry(0.11, 12, 10), glow); hl.position.set(-35.4, Y + 1.3, -25.6); add(hl); }
+  else {   // the host's lectern: a panelled front, a sloped top with the guest book open on it, and a brass reading lamp
+    const h = new THREE.Group(), B = (w, y, d, m, x, yy, z, rz) => { const o = new THREE.Mesh(new RoundedBoxGeometry(w, y, d, 3, Math.min(w, y, d) * 0.3), m); o.position.set(x, yy, z); if (rz) o.rotation.z = rz; h.add(o); return o; }; h.position.set(-35.4, Y + 0.05, -25.6); add(h);
+    B(0.66, 0.1, 1.06, M.dark, 0, 0.05, 0); B(0.52, 0.96, 0.92, M.wood, 0, 0.56, 0); B(0.6, 0.04, 1.0, brass, 0, 0.12, 0); B(0.6, 0.05, 1.0, brass, 0, 1.04, 0); B(0.62, 0.05, 1.04, M.wood, 0, 1.14, 0, -0.24); B(0.05, 0.05, 1.0, brass, -0.28, 1.23, 0);
+    B(0.03, 0.62, 0.66, M.dark, 0.262, 0.58, 0); for (const k of [-1, 1]) { B(0.03, 0.025, 0.7, brass, 0.275, 0.58 + k * 0.32, 0); B(0.03, 0.66, 0.025, brass, 0.275, 0.58, k * 0.34); }
+    const em = new THREE.Mesh(new THREE.OctahedronGeometry(0.13), brass); em.scale.set(0.25, 1.3, 1); em.position.set(0.29, 0.58, 0); h.add(em);
+    for (const k of [-1, 1]) B(0.36, 0.022, 0.24, M.white, 0, 1.18, k * 0.125, -0.24); B(0.4, 0.014, 0.54, velvet, 0, 1.166, 0, -0.24);
+    const arm = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-0.2, 1.2, 0.42], [-0.22, 1.5, 0.42], [-0.12, 1.66, 0.4], [0.04, 1.6, 0.3]].map(v => new THREE.Vector3(...v))), 20, 0.013, 8), brass); h.add(arm);
+    const sh = turned6([[0.02, 0.1], [0.05, 0.09], [0.1, 0.04], [0.13, 0]], brass, 0, 28); sh.position.set(0.04, 1.52, 0.29); sh.material = brass; h.add(sh); const bl = new THREE.Mesh(new THREE.SphereGeometry(0.045, 14, 10), glow); bl.position.set(0.04, 1.53, 0.29); h.add(bl); shadowy(h);
+  }
+  solids.push({ x: -35.4, z: -25.6, rx: 0.4, rz: 0.6, lvl: 1 });
+  // velvet ropes that hang between two brass posts on either side of each door
+  for (const [a, b] of HL5.doors) for (const [p, q] of [[a - 1.5, a - 0.25], [b + 0.25, b + 1.5]]) {
+    for (const zz of [p, q]) { inst('hl5stan', () => lite ? new THREE.CylinderGeometry(0.05, 0.12, 1.0, 12) : turned6([[0.17, -0.5], [0.175, -0.47], [0.15, -0.44], [0.06, -0.42], [0.03, -0.38], [0.027, 0.36], [0.045, 0.38], [0.045, 0.43], [0.026, 0.45], [0.026, 0.5]], null, 1, 24).geometry, brass, M4(-35.9, Y + 0.55, zz)); inst('hl5ball', () => new THREE.SphereGeometry(0.055, 16, 12), brass, M4(-35.9, Y + 1.08, zz), { noShadow: true }); }
+    const L = []; for (let k = 0; k <= 10; k++) { const u = k / 10; L.push(new THREE.Vector3(-35.9, Y + 0.95 - 0.22 * (1 - Math.pow(2 * u - 1, 2)), p + (q - p) * u)); } add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(L), 24, 0.028, 10), velvet));
+  }
   for (const z of [-27.5, -17, -6.5]) {
     const x = -42.5, top = Y + WING5.roomTop;
     for (let r = 0; r < 3; r++) { const rad = 1.3 - r * 0.35, y = top - 0.6 - r * 0.35; const rg = new THREE.Mesh(new THREE.TorusGeometry(rad, 0.035, 8, 48), brass); rg.rotation.x = Math.PI / 2; rg.position.set(x, y, z); add(rg);
@@ -2176,7 +2189,7 @@ function range5(mode) {
   if (mode === 'archery') bowRack6(g, 0, 0.7);
   // one lamp washes both lanes
   if (!lite) { const lamp = new THREE.SpotLight(0xffe2b0, 110, 16, 0.75, 0.55, 1.5); lamp.position.set(cx, UP5 + 4.6, Z + 5.2); lamp.target.position.set(cx, UP5 + 1.4, Z); scene.add(lamp, lamp.target); }
-  sign(mode === 'axe' ? 'AXE THROWING' : 'ARCHERY', cx, UP5 + 4.6, Z + 0.1, mode === 'axe' ? '#ff9a6b' : '#7fe0d6', 4.4);
+  sign(mode === 'axe' ? 'AXE THROWING' : 'ARCHERY', mode === 'axe' ? xs[1] : xs[0], UP5 + 4.6, Z + 0.1, mode === 'axe' ? '#ff9a6b' : '#7fe0d6', 4.4);
   hoverRing(g, 4.5, 1.6);
   shadowy(g); return g;
 }

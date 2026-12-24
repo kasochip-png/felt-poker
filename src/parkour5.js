@@ -176,6 +176,9 @@ function pkFade(t) {
     PK5.fadeObjs = []; PK5.fadeMats = new Set();
     for (const [k, e] of INST) if (e.mesh && k.startsWith('pk5') && !['pk5chipstart', 'pk5post', 'pk5postb'].includes(k)) PK5.fadeObjs.push(e.mesh);
     PK5.fadeObjs.push(...PK5.extra);
+    // the course fades in copies of its own: the brass and stone it is made of are the same ones the whole casino uses
+    const own = new Map(), mine = m => { let c = own.get(m); if (!c) { own.set(m, c = m.clone()); c.userData = Object.assign({}, m.userData); if (Object.prototype.hasOwnProperty.call(m, 'onBeforeCompile')) c.onBeforeCompile = m.onBeforeCompile; if (Object.prototype.hasOwnProperty.call(m, 'customProgramCacheKey')) c.customProgramCacheKey = m.customProgramCacheKey; if (LEAN.done.has(m)) LEAN.done.add(c); } return c; };
+    for (const o of PK5.fadeObjs) o.traverse(c => { if (c.material) c.material = Array.isArray(c.material) ? c.material.map(mine) : mine(c.material); });
     for (const o of PK5.fadeObjs) o.traverse(c => { if (c.material) [].concat(c.material).forEach(m => { if (m.userData.pkBase == null) { m.userData.pkBase = m.opacity; m.userData.pkDW = m.depthWrite; } m.transparent = true; PK5.fadeMats.add(m); }); });
     PK5.at = t; PK5.apply = -1;
   }

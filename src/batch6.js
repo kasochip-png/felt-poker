@@ -399,7 +399,8 @@ class Batch6 {
       }
       return;
     }
-    const c = cam.position, end = Math.min(L.length, this.sn + Math.ceil(L.length / 20)), f = cam.fov * Math.PI / 360, lim = 0.008 * Q.near * Math.tan(f) / 0.6;
+    const lc = this.lc || (this.lc = new THREE.Vector3(1e9, 0, 0)), jump = lc.distanceToSquared(cam.position) > 9; lc.copy(cam.position); if (jump) this.sn = 1;   // the view jumped (quick travel, sitting down): everything at once, so nothing near you appears late
+    const c = cam.position, end = Math.min(L.length, this.sn + (jump ? L.length : Math.ceil(L.length / 20))), f = cam.fov * Math.PI / 360, lim = 0.008 * Q.near * Math.tan(f) / 0.6;
     for (; this.sn < end; this.sn++) { const s = L[this.sn], m = s.o.layers.mask; if (s.row) { const o = s.o, n = o.count, z = Math.tan(f) / 0.6 * Q.near; if (!s.row.includes(o.geometry)) continue; let d = 1e9; for (let i = 0; i < n; i += Math.max(1, n >> 3)) { o.getMatrixAt(i, row6M); row6V.setFromMatrixPosition(row6M).applyMatrix4(o.matrixWorld); d = Math.min(d, row6V.distanceTo(c)); } d *= z; const g = s.row[d < LOD6[0][0] ? 0 : d < LOD6[1][0] ? 1 : d < LOD6[2][0] ? 2 : 3]; if (o.geometry !== g) o.geometry = g; continue; } if (m !== 1 && m !== 1 << 6) continue; if (s.live) { const e = s.live, k = Math.max(Math.abs(e[0]) + Math.abs(e[1]) + Math.abs(e[2]), Math.abs(e[4]) + Math.abs(e[5]) + Math.abs(e[6])), far = s.r * k / Math.hypot(c.x - e[12], c.y - e[13], c.z - e[14]) < lim * (m === 1 ? 1 : 1.1); if (far !== (m !== 1)) s.o.layers.set(far ? 6 : 0); continue; } const q = s.T.position, dx = c.x - s.x - q.x + s.tx, dy = c.y - s.y - q.y + s.ty, dz = c.z - s.z - q.z + s.tz, D = Math.hypot(dx, dy, dz), far = s.r / D < lim * (m === 1 ? 1 : 1.1) || (s.e && s.e / Math.max(0.1, D - s.r) < lim * (m === 1 ? 0.2 : 0.22)) || (s.n && s.n.x * dx + s.n.y * dy + s.n.z * dz < -0.4); if (far !== (m !== 1)) s.o.layers.set(far ? 6 : 0); }
   }
 }

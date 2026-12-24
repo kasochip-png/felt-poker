@@ -136,9 +136,16 @@ function mrrPostDraw(sec) {
 }
 function mrrPost(F, lx, lz, sec, mats) {
   const g = new THREE.Group(); F.put(g, lx, 0, lz);
-  const base = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.3, 1.05, 8), mats.wood); base.position.y = 0.52; g.add(base);
-  const top = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 0.06, 8), mats.brass); top.position.y = 1.06; g.add(top);
-  const col = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 2.2, 16), mats.brass); col.position.y = 2.15; g.add(col);
+  if (lite) {
+    const base = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.3, 1.05, 8), mats.wood); base.position.y = 0.52; g.add(base);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(1.25, 1.25, 0.06, 8), mats.brass); top.position.y = 1.06; g.add(top);
+    const col = new THREE.Mesh(new THREE.CylinderGeometry(0.22, 0.22, 2.2, 16), mats.brass); col.position.y = 2.15; g.add(col);
+  } else {   // a cabinet-maker's eight-sided booth: flat lacquered sides with framed walnut panels, brass edges and a stone top, and a turned brass column
+    const oct = (a, b, h, y, m) => { const q = new THREE.CylinderGeometry(a, b, h, 8).toNonIndexed(); q.computeVertexNormals(); const o = new THREE.Mesh(q, m); o.position.y = y; g.add(o); }, stone = mrrMat(0x14181a, 0.16, 0.1);
+    oct(1.3, 1.34, 0.16, 0.08, mats.brass); oct(1.16, 1.16, 0.84, 0.58, mats.dark); oct(1.22, 1.18, 0.05, 1.0, mats.brass); oct(1.32, 1.32, 0.06, 1.055, stone);
+    for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + Math.PI / 8, w = new THREE.Group(); w.rotation.y = a; g.add(w); const B = (x, y, W, H, d, z, m) => { const o = new THREE.Mesh(new RoundedBoxGeometry(W, H, d, 2, Math.min(W, H, d) * 0.4), m); o.position.set(x, y, z); w.add(o); }; B(0, 0.58, 0.6, 0.52, 0.05, 1.085, mats.wood); for (const s of [-1, 1]) { B(0, 0.58 + s * 0.3, 0.72, 0.03, 0.04, 1.085, mats.brass); B(s * 0.345, 0.58, 0.03, 0.6, 0.04, 1.085, mats.brass); } }
+    g.add(turned6([[0.46, 1.08], [0.47, 1.16], [0.4, 1.2], [0.31, 1.24], [0.33, 1.3], [0.29, 1.36], [0.19, 1.46], [0.17, 2.0], [0.165, 2.5], [0.18, 2.74], [0.26, 2.82], [0.24, 2.88], [0.34, 2.98], [0.52, 3.12]], mats.brass, 1, 36));
+  }
   const hood = new THREE.Mesh(new THREE.CylinderGeometry(1.5, 1.35, 0.95, 8, 1, true), mats.dark); hood.position.y = 3.6; g.add(hood);
   const scr = mrCanvas(512, 256, mrrPostDraw(sec), lite ? 0.5 : 1);
   for (let k = 0; k < 8; k++) { const a = k * Math.PI / 4 + Math.PI / 8, p = new THREE.Mesh(new THREE.PlaneGeometry(1.08, 0.54), scr); p.position.set(Math.sin(a) * 1.45, 3.6, Math.cos(a) * 1.45); p.rotation.y = a; p.rotation.x = 0.07; g.add(p); }
