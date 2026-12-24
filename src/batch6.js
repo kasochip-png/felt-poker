@@ -142,7 +142,7 @@ function pages6(bt) {
 // what the camera sees, worked out once per view and not once per page
 function eye6(c) { PAGE6.M.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse); const a = PAGE6.M.elements, b = PAGE6.was; let same = true; for (let i = 0; i < 16; i++) if (a[i] !== b[i]) { same = false; b[i] = a[i]; } return same ? PAGE6.F : PAGE6.F.setFromProjectionMatrix(PAGE6.M); }
 // a page with none of its parts in view is left out before the renderer sets anything up for it
-{ const P = THREE0.Frustum.prototype, was = P.intersectsObject; P.intersectsObject = function (o) { const p = o.userData.page6; if (!p) return was.call(this, o); for (const X of p.L) if (X.parent && X.visible && (!X.frustumCulled || this.intersectsSphere(X.geometry.boundingSphere))) return true; return false; }; }
+{ const P = THREE0.Frustum.prototype, was = P.intersectsObject; P.intersectsObject = function (o) { if (PAGE6.all) return true; const p = o.userData.page6; if (!p) return was.call(this, o); for (const X of p.L) if (X.parent && X.visible && (!X.frustumCulled || this.intersectsSphere(X.geometry.boundingSphere))) return true; return false; }; }
 function page6(bt, L) {
   const geos = X => X.userData.geo6 || [X.geometry], A = {}; let nv = 0; for (const X of L) { X.userData.v6 = nv; nv += X.geometry.attributes.position.count; }
   for (const X of L) for (const k in X.geometry.attributes) if (!A[k]) { const a = X.geometry.attributes[k]; A[k] = { a, to: new a.array.constructor(nv * a.itemSize) }; }
@@ -156,7 +156,7 @@ function page6(bt, L) {
   S.castShadow = !!cast; if (cast && cast.customDepthMaterial) S.customDepthMaterial = cast.customDepthMaterial; S.receiveShadow = L.some(X => X.receiveShadow); S.raycast = () => {}; S.matrixAutoUpdate = false;   // culled by its parts, see below
   S.onBeforeRender = (r, sc, c) => {
     const F = eye6(c), e = c.matrixWorld.elements, D = P.d || (P.d = []); D.length = 0; let gone = 0;
-    for (const X of P.L) { if (!X.parent) { gone++; continue; } const b = X.geometry.boundingSphere; if (!X.visible || X.frustumCulled && !F.intersectsSphere(b)) continue; X.z6 = Math.hypot(b.center.x - e[12], b.center.y - e[13], b.center.z - e[14]) - b.radius; D.push(X); }
+    for (const X of P.L) { if (!X.parent) { gone++; continue; } const b = X.geometry.boundingSphere; if (!X.visible || !PAGE6.all && X.frustumCulled && !F.intersectsSphere(b)) continue; X.z6 = Math.hypot(b.center.x - e[12], b.center.y - e[13], b.center.z - e[14]) - b.radius; D.push(X); }
     if (gone) P.L = P.L.filter(X => X.parent); D.sort(see ? (a, b) => b.z6 - a.z6 : (a, b) => a.z6 - b.z6); for (let i = 0; i < D.length; i++) { const q = D[i].geometry.pg6; list.c[i] = q.n; list.o[i] = q.off * 4; } list.n = D.length; PAGE6.on = list;
   };
   S.onAfterRender = () => { PAGE6.on = null; };

@@ -65,9 +65,21 @@ function warmStep6() {
     try { R.compile({ traverse: f => L.forEach(f), traverseVisible() {} }, cam, scene); } catch (e) { console.warn('prepare', e); } R.setRenderTarget(was); w.at = 1; w.n = 0; return false;
   }
   if (w.at === 1) { if (performance.now() - w.t0 < 90000 && R.info.programs.some(p => !p.isReady())) return false; w.at = 2; w.ms = performance.now() - w.t0 | 0; return false; }
-  if (w.at === 2) { if (G5ON) envCapture5(); shadowDirty = Math.max(shadowDirty, 2); LEAN.ms = w.ms; LEAN.n = R.info.programs.length; Q.warm = 0; LEAN.warm = null; needs = true; }
+  if (w.at === 2) { if (G5ON) envCapture5(); if (BT6) try { drawAll6(); } catch (e) { console.warn('draw all', e); } shadowDirty = Math.max(shadowDirty, 2); LEAN.ms = w.ms; LEAN.n = R.info.programs.length; Q.warm = 0; LEAN.warm = null; needs = true; }
   return true;
 }
+// Everything in the casino is drawn once while the loading screen is up, by a camera that looks away from it: a graphics chip gets a material, a shape
+// or a picture ready the first time it is really used, and that was a hiccup of a quarter to half a second at every place you visited for the first time.
+function drawAll6() {
+  const c = new THREE.PerspectiveCamera(1, 1, 0.01, 0.02), was = R.getRenderTarget(), sh = R.shadowMap.needsUpdate; c.position.set(0, 900, 0); c.lookAt(0, 1000, 1); c.updateMatrixWorld(); c.layers.enable(6);
+  PAGE6.all = true; R.shadowMap.needsUpdate = false; const t = performance.now(); if (composer) R.setRenderTarget(composer.main);
+  try { R.render(scene, c); } finally { PAGE6.all = false; R.setRenderTarget(was); R.shadowMap.needsUpdate = sh; LEAN.all = [performance.now() - t | 0, R.info.render.calls, R.info.render.triangles]; }
+}
+// the graphics chip is still busy with all that when the last of it is handed over, and the first real picture waits for it (over 2 seconds on a
+// MacBook). The loading screen stays up until a few pictures in a row came quickly, or as quickly as this machine manages.
+const CALM6 = { n: 0, at: 0 };
+function calm6(dt) { if (LEAN.warm || BT6 && !BT6.ready) { CALM6.n = CALM6.at = 0; return; } if (CALM6.n > 5) return; if (!CALM6.at) CALM6.at = performance.now(); needs = true; CALM6.n = dt < 90 ? CALM6.n + 1 : 0; }
+function calmed6() { return CALM6.n > 5 || (CALM6.at > 0 && performance.now() - CALM6.at > 5000); }
 
 // ---- a shorter list for drawing. Two thirds of the things on the floor are drawn as part of a big mesh (see batch6.js), but three.js still
 // walks past every one of them several times a frame. While a frame is drawn, each group only lists the children that have something to draw.
