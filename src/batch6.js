@@ -9,7 +9,7 @@ let BT6 = null;
 const BT_STILL = () => {};   // a folded piece never moves, so its place needn't be worked out again every frame
 // ---- far things are drawn simply. The far version of a shape uses its own corners: ones closer together than you could tell apart from
 // that distance (and facing the same way) become one, and the triangles that leaves flat are dropped. [from metres, corner spacing]
-const LOD6 = [[22, 0.045], [52, 0.11]], LOD_IX = new WeakMap(), triOf = g => (g.index ? g.index.count : g.attributes.position.count) / 3;
+const LOD6 = [[17, 0.045], [40, 0.11]], LOD_IX = new WeakMap(), triOf = g => (g.index ? g.index.count : g.attributes.position.count) / 3;
 function lodIx6(g, k, scale) {
   if (!g.boundingSphere) g.computeBoundingSphere(); const q = Math.round(Math.log2(scale) * 2) / 2, cell = Math.min(LOD6[k][1] / Math.pow(2, q), g.boundingSphere.radius * 0.36), id = k + '|' + q; let c = LOD_IX.get(g); if (!c) LOD_IX.set(g, c = {}); if (c[id]) return c[id];
   const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, col = g.attributes.color, ix = g.index, N = ix ? ix.count : p.count, to = new Int32Array(p.count), out = [];
@@ -27,15 +27,15 @@ function lodIx6(g, k, scale) {
 // its corners. So a table, its rail, its lamp and the bin next to it are a single draw.
 const PLAIN_MAPS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'bumpMap', 'alphaMap', 'aoMap', 'lightMap', 'displacementMap', 'envMap', 'clearcoatMap', 'clearcoatNormalMap', 'clearcoatRoughnessMap', 'specularMap', 'sheenColorMap', 'transmissionMap'], PLAIN = {}, LAMPK6 = { value: 1 };
 function plainOf(m) {
-  if (lite || !LEAN.white || m.flatShading || m.wireframe || !m.depthTest || m.isMeshBasicMaterial && m.fog === false || !m.isMeshStandardMaterial && !m.isMeshBasicMaterial || !m.colorWrite || m.blending !== THREE.NormalBlending || m.side === THREE.BackSide || m.transmission || m.stencilWrite) return null;
-  const at = m.map && ATLAS6.at.get(m.map), po = m.polygonOffset ? 'p' + m.polygonOffsetFactor + '_' + m.polygonOffsetUnits : '', s = 'V' + (m.side === THREE.DoubleSide ? 'D' : 'F') + (m.clearcoat > 0.02 ? 'c' : '');
-  if (at && !ATLAS6.no.has(m)) return s + 'x' + at.page + (m.alphaTest ? 'a' + m.alphaTest : '') + (m.transparent ? m.depthWrite ? m.opacity === 1 ? 'b' : 'g' : 'n' : '') + po;
-  if (m.transparent || m.alphaTest || !m.depthWrite) return null; for (const k of PLAIN_MAPS) if (m[k] && m[k] !== LEAN.white && m[k] !== LEAN.flat) return null;
-  return s + po;
+  if (lite || !LEAN.white || m.flatShading || m.wireframe || !m.depthTest || m.isMeshBasicMaterial && m.fog === false || !m.isMeshStandardMaterial && !m.isMeshBasicMaterial || !m.colorWrite || m.blending !== THREE.NormalBlending && !(m.blending === THREE.AdditiveBlending && m.transparent && !m.depthWrite) || m.side === THREE.BackSide || m.transmission || m.stencilWrite) return null;
+  const add = m.blending === THREE.AdditiveBlending, at = m.map && ATLAS6.at.get(m.map), po = m.polygonOffset ? 'p' + m.polygonOffsetFactor + '_' + m.polygonOffsetUnits : '', s = 'V' + (m.side === THREE.DoubleSide ? 'D' : 'F') + (m.clearcoat > 0.02 ? 'c' : '');
+  if (at && !ATLAS6.no.has(m)) return s + 'x' + at.page + (m.alphaTest ? 'a' + m.alphaTest : '') + (m.transparent ? add ? 'A' : m.depthWrite ? m.opacity === 1 ? 'b' : 'g' : 'n' : '') + po;
+  if (m.alphaTest || !m.transparent && !m.depthWrite) return null; for (const k of PLAIN_MAPS) if (m[k] && m[k] !== LEAN.white && m[k] !== LEAN.flat) return null;
+  return s + (m.transparent ? add ? 'A' : m.depthWrite ? 'g' : m.opacity < 0.5 ? 'w' : 'n' : '') + po;   // w: thin glass, so faint that the order it is drawn in doesn't show
 }
 function plainMat(k) {
-  if (PLAIN[k]) return PLAIN[k]; const [, , cc, pg, al, tr, po] = k.match(/^V(.)(c?)(?:x(\d+))?(?:a([\d.]+))?([bgn]?)(?:p(.*))?$/), c = !!cc, m = new THREE[c ? 'MeshPhysicalMaterial' : 'MeshStandardMaterial']({ roughness: 1, metalness: 1, vertexColors: true, side: k[1] === 'D' ? THREE.DoubleSide : THREE.FrontSide }); if (c) m.clearcoat = 1; LEAN.done.add(m);
-  if (pg) m.map = ATLAS6.pages[+pg].tex; if (al) m.alphaTest = +al; if (tr) { m.transparent = true; m.depthWrite = tr !== 'n'; if (tr === 'b' && !al) m.alphaTest = 0.02; } if (po) { m.polygonOffset = true; [m.polygonOffsetFactor, m.polygonOffsetUnits] = po.split('_').map(Number); }
+  if (PLAIN[k]) return PLAIN[k]; const [, , cc, pg, al, tr, po] = k.match(/^V(.)(c?)(?:x(\d+))?(?:a([\d.]+))?([bgnwA]?)(?:p(.*))?$/), c = !!cc, m = new THREE[c ? 'MeshPhysicalMaterial' : 'MeshStandardMaterial']({ roughness: 1, metalness: 1, vertexColors: true, side: k[1] === 'D' ? THREE.DoubleSide : THREE.FrontSide }); if (c) m.clearcoat = 1; LEAN.done.add(m);
+  if (pg) m.map = ATLAS6.pages[+pg].tex; if (al) m.alphaTest = +al; if (tr) { m.transparent = true; m.forceSinglePass = true; m.depthWrite = tr === 'b' || tr === 'g'; if (tr === 'A') m.blending = THREE.AdditiveBlending; if (tr === 'b' && !al) m.alphaTest = 0.02; } if (po) { m.polygonOffset = true; [m.polygonOffsetFactor, m.polygonOffsetUnits] = po.split('_').map(Number); }
   m.onBeforeCompile = s => {
     s.uniforms.uPool = POOL6.map; s.uniforms.uPoolK = POOL6.k; s.uniforms.uLampK = LAMPK6; const put = (w, a, b) => { s[w] = s[w].replace(a, a + b); };
     put('vertexShader', '#include <common>', '\nattribute vec4 aPbr; attribute vec4 aGlow; varying vec4 vPbr; varying vec4 vGlow;'); put('vertexShader', '#include <begin_vertex>', '\nvPbr = aPbr; vGlow = vec4(aGlow.rgb * 16.0, aGlow.a);');
@@ -133,7 +133,7 @@ class Batch6 {
       if (o !== root && this.ghost(o)) { /* never drawn */ } else if (world && this.thinCan(o)) this.thin(o); else if (o !== root && this.can(o)) {
         const multi = Array.isArray(o.material), gs = multi ? o.geometry.groups : [null];
         // a few big ones of the same thing (columns, statues) go piece by piece, each with whatever stands next to it
-        const ones = world && o.isInstancedMesh && !multi && (this.sig(o.material) || '')[0] === 'V' && !/^V[^|]*[bgn]/.test(this.sig(o.material)) ? o.count : 0;
+        const ones = world && o.isInstancedMesh && !multi && (this.sig(o.material) || '')[0] === 'V' && !/^V[^|]*[bgnwA]/.test(this.sig(o.material)) ? o.count : 0;
         for (let one = ones ? 0 : -1; one < ones; one++) for (const gr of gs) { const mt = multi ? o.material[gr.materialIndex] : o.material;
         let k = this.sig(mt) + '|' + o.renderOrder + (o.castShadow ? 'c' : '') + (o.receiveShadow || mt.isMeshBasicMaterial && this.sig(mt)[0] === 'V' ? 'r' : '') + (o.frustumCulled || o.isInstancedMesh ? '' : 'n');
         let fine = 0;
@@ -145,7 +145,7 @@ class Batch6 {
             fine = !o.frustumCulled || o.userData.farSeen ? 0 : r < 0.11 ? 0.11 : r < 0.24 ? 0.24 : r < 0.48 ? 0.48 : 0; const heavy = !fine && triOf(o.geometry) * (o.isInstancedMesh && one < 0 ? o.count : 1) > 500, cell = fine || heavy ? BT_FINE : BT_CELL; k += '|' + Math.floor(c.x / cell) + ',' + Math.floor(c.z / cell) + (fine ? 'f' + fine + ',' + Math.floor(c.y / 12) : heavy ? 'h' : '');
           }
         }
-        if (mt.transparent && mt.blending === THREE.NormalBlending && world && !o.userData.flat && !/^V[^|]*b/.test(k)) k += '|' + this.topOf(o).id;   // see-through things are sorted back to front: only join the ones that belong together
+        if (mt.transparent && mt.blending === THREE.NormalBlending && world && !o.userData.flat && !/^V[^|]*[bw]/.test(k)) k += '|' + this.topOf(o).id;   // see-through things are sorted back to front: only join the ones that belong together
         let b = B.get(k); if (!b) B.set(k, b = []); b.push({ o, m: mt, gr, fine, one }); }
       }
       for (const ch of o.children) walk(ch);
@@ -254,13 +254,13 @@ class Batch6 {
   }
   // ---- many of the same thing (chairs, leaves, stacks of chips): each frame only the ones in view are sent, near ones in full, far ones simply
   thinCan(o) {
-    if (!o.isInstancedMesh || this.src.has(o) || this.dyn.has(o) || Array.isArray(o.material) || o.layers.mask !== 1 || !o.visible || !o.material.visible || o.material.transparent || !o.matrixAutoUpdate || o.morphTexture || o.count < 12 || o.instanceMatrix.usage !== THREE.StaticDrawUsage || o.userData.batch6 || Object.prototype.hasOwnProperty.call(o, 'onBeforeRender') || o.count * triOf(o.geometry) < 5000) return false;
-    return !this.matDyn.has(o.material) && !o.geometry.attributes.position.isInterleavedBufferAttribute && o.geometry.drawRange.count === Infinity && !o.geometry.groups.some(q => q.materialIndex && Array.isArray(o.material)) && o.matrixWorld.determinant() > 0;
+    if (!o.isInstancedMesh || this.src.has(o) || this.dyn.has(o) || o.layers.mask !== 1 || !o.visible || [].concat(o.material).some(m => !m.visible || m.transparent || this.matDyn.has(m)) || !o.matrixAutoUpdate || o.morphTexture || o.count < 12 || o.instanceMatrix.usage !== THREE.StaticDrawUsage || o.userData.batch6 || Object.prototype.hasOwnProperty.call(o, 'onBeforeRender') || o.count * triOf(o.geometry) < 5000) return false;
+    return !o.geometry.attributes.position.isInterleavedBufferAttribute && o.geometry.drawRange.count === Infinity && o.matrixWorld.determinant() > 0;
   }
   thin(o) {
     const g = o.geometry, n = o.count, M = new THREE.Matrix4(), mats = new Float32Array(n * 16), S = new Float32Array(n * 4), sp = new THREE.Sphere(); if (!g.boundingSphere) g.computeBoundingSphere(); let sc = 0;
     for (let i = 0; i < n; i++) { o.getMatrixAt(i, M); M.premultiply(o.matrixWorld); M.toArray(mats, i * 16); sp.copy(g.boundingSphere).applyMatrix4(M); S.set([sp.center.x, sp.center.y, sp.center.z, sp.radius], i * 4); sc = Math.max(sc, M.getMaxScaleOnAxis()); }
-    if (!(sc > 0)) return; const geo = [g]; for (let k = 0; k < 2; k++) { const L = lodIx6(g, k, sc); if (L.length > triOf(geo[geo.length - 1]) * 3 * 0.8) { geo.push(geo[geo.length - 1]); continue; } const q = new THREE.BufferGeometry(); for (const a in g.attributes) q.setAttribute(a, g.attributes[a]); q.setIndex(L.slice()); q.boundingSphere = g.boundingSphere; geo.push(q); }
+    if (!(sc > 0)) return; const geo = [g]; for (let k = 0; k < 2; k++) { const L = Array.isArray(o.material) ? null : lodIx6(g, k, sc); if (!L || L.length > triOf(geo[geo.length - 1]) * 3 * 0.8) { geo.push(geo[geo.length - 1]); continue; } const q = new THREE.BufferGeometry(); for (const a in g.attributes) q.setAttribute(a, g.attributes[a]); q.setIndex(L.slice()); q.boundingSphere = g.boundingSphere; geo.push(q); }
     const T = { o, n, mats, S, col: o.instanceColor ? o.instanceColor.array : null, X: [], geo };
     for (let k = 0; k < 3; k++) { if (k && geo[k] === geo[k - 1]) { T.X.push(T.X[k - 1]); continue; } const X = new THREE.InstancedMesh(geo[k], o.material, n); X.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (T.col) { X.setColorAt(0, HERD_C); X.instanceColor.setUsage(THREE.DynamicDrawUsage); } X.count = 0; X.visible = false; X.frustumCulled = false; X.receiveShadow = o.receiveShadow; X.renderOrder = o.renderOrder; X.raycast = () => {}; X.matrixAutoUpdate = false; X.userData.batch6 = X.userData.dyn = true; X.userData.thin6 = g; this.scene.add(X); T.X.push(X); }
     (this.thins = this.thins || []).push(T); const src = []; src.thin = T; this.src.set(o, src); o.layers.set(BT_LAYER); this.watchMesh(o, o.material, true); for (let q = o.parent; q && q !== this.scene; q = q.parent) this.watchNode(q); this.stats.thin = (this.stats.thin || 0) + 1; this.tq = null;
@@ -287,14 +287,14 @@ class Batch6 {
       if (L && this.sn && performance.now() - this.sAt < 3000) { this.sn = 1; } else {
         const l = this.small = [null], sp = new THREE.Sphere(); this.sn = 1; this.sAt = performance.now();
         const live = o => { if (o.userData.batch6) return; if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && o.frustumCulled && (o.layers.mask === 1 || o.layers.mask === 1 << 6) && o.geometry && o.geometry.attributes.position) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const r = o.geometry.boundingSphere.radius; if (r < 0.4) l.push({ o, r, live: o.matrixWorld.elements }); } for (const c of o.children) live(c); };   // cards, chips and pens on their way somewhere: measured from where they are now
-        const walk = o => { if (o.userData.batch6) return; if (this.dyn.has(o)) { live(o); return; } if ((o.isMesh || o.isSprite) && o.frustumCulled && (o.layers.mask === 1 || o.layers.mask === 1 << 6) && o.geometry) { if (o.isInstancedMesh) { if (!o.boundingSphere) o.computeBoundingSphere(); sp.copy(o.boundingSphere); } else { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); sp.copy(o.geometry.boundingSphere); } sp.applyMatrix4(o.matrixWorld); const g = o.geometry, flat = o.isMesh && !o.isInstancedMesh && !Array.isArray(o.material) && o.material.side === THREE.FrontSide && /^(Plane|Circle|Shape|Ring)Geometry$/.test(g.type) && (g.boundingBox || (g.computeBoundingBox(), 1)) && g.boundingBox.max.z - g.boundingBox.min.z < 1e-4 ? new THREE.Vector3(0, 0, 1).transformDirection(o.matrixWorld) : null; if (sp.radius < 3 || flat) { const T = this.topOf(o), q = T.position; l.push({ o, x: sp.center.x, y: sp.center.y, z: sp.center.z, r: sp.radius, n: T.userData.rig || T.userData.legs ? null : flat, T, tx: q.x, ty: q.y, tz: q.z }); } } for (const c of o.children) walk(c); };
+        const walk = o => { if (o.userData.batch6) return; if (this.dyn.has(o)) { live(o); return; } if ((o.isMesh || o.isSprite) && o.frustumCulled && (o.layers.mask === 1 || o.layers.mask === 1 << 6) && o.geometry) { if (o.isInstancedMesh) { if (!o.boundingSphere) o.computeBoundingSphere(); sp.copy(o.boundingSphere); } else { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); sp.copy(o.geometry.boundingSphere); } sp.applyMatrix4(o.matrixWorld); const g = o.geometry, flat = o.isMesh && !o.isInstancedMesh && !Array.isArray(o.material) && o.material.side === THREE.FrontSide && /^(Plane|Circle|Shape|Ring)Geometry$/.test(g.type) && (g.boundingBox || (g.computeBoundingBox(), 1)) && g.boundingBox.max.z - g.boundingBox.min.z < 1e-4 ? new THREE.Vector3(0, 0, 1).transformDirection(o.matrixWorld) : null; const e = o.isInstancedMesh && !Array.isArray(o.material) ? o.geometry.boundingSphere ? o.geometry.boundingSphere.radius : (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere.radius) : 0; if (sp.radius < 3 || flat || e && e < 0.12) { const T = this.topOf(o), q = T.position; l.push({ o, x: sp.center.x, y: sp.center.y, z: sp.center.z, r: sp.radius, e: e && e < 0.12 ? e : 0, n: T.userData.rig || T.userData.legs ? null : flat, T, tx: q.x, ty: q.y, tz: q.z }); } } for (const c of o.children) walk(c); };
         this.scene.updateMatrixWorld();   // something added this very frame still thinks it stands at the origin, and would be hidden as far away
         walk(this.scene);
       }
       return;
     }
     const c = cam.position, end = Math.min(L.length, this.sn + Math.ceil(L.length / 20)), f = cam.fov * Math.PI / 360, lim = 0.008 * Q.near * Math.tan(f) / 0.6;
-    for (; this.sn < end; this.sn++) { const s = L[this.sn], m = s.o.layers.mask; if (m !== 1 && m !== 1 << 6) continue; if (s.live) { const e = s.live, k = Math.max(Math.abs(e[0]) + Math.abs(e[1]) + Math.abs(e[2]), Math.abs(e[4]) + Math.abs(e[5]) + Math.abs(e[6])), far = s.r * k / Math.hypot(c.x - e[12], c.y - e[13], c.z - e[14]) < lim * (m === 1 ? 1 : 1.1); if (far !== (m !== 1)) s.o.layers.set(far ? 6 : 0); continue; } const q = s.T.position, dx = c.x - s.x - q.x + s.tx, dy = c.y - s.y - q.y + s.ty, dz = c.z - s.z - q.z + s.tz, far = s.r / Math.hypot(dx, dy, dz) < lim * (m === 1 ? 1 : 1.1) || (s.n && s.n.x * dx + s.n.y * dy + s.n.z * dz < -0.4); if (far !== (m !== 1)) s.o.layers.set(far ? 6 : 0); }
+    for (; this.sn < end; this.sn++) { const s = L[this.sn], m = s.o.layers.mask; if (m !== 1 && m !== 1 << 6) continue; if (s.live) { const e = s.live, k = Math.max(Math.abs(e[0]) + Math.abs(e[1]) + Math.abs(e[2]), Math.abs(e[4]) + Math.abs(e[5]) + Math.abs(e[6])), far = s.r * k / Math.hypot(c.x - e[12], c.y - e[13], c.z - e[14]) < lim * (m === 1 ? 1 : 1.1); if (far !== (m !== 1)) s.o.layers.set(far ? 6 : 0); continue; } const q = s.T.position, dx = c.x - s.x - q.x + s.tx, dy = c.y - s.y - q.y + s.ty, dz = c.z - s.z - q.z + s.tz, D = Math.hypot(dx, dy, dz), far = s.r / D < lim * (m === 1 ? 1 : 1.1) || (s.e && s.e / Math.max(0.1, D - s.r) < lim * (m === 1 ? 0.2 : 0.22)) || (s.n && s.n.x * dx + s.n.y * dy + s.n.z * dz < -0.4); if (far !== (m !== 1)) s.o.layers.set(far ? 6 : 0); }
   }
 }
 // ---- arms and legs: everyone who moves has the same twelve limb shapes, so each shape is drawn once for the whole room. The real limbs stay

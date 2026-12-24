@@ -20,7 +20,7 @@ function leanMat(m) {
     if (m.map || m.normalMap || m.roughnessMap || m.emissiveMap || m.metalnessMap || m.transparent || m.side !== THREE.FrontSide || m.vertexColors || m.isMeshPhysicalMaterial || m.alphaTest || m.flatShading) {
       if (!m.map) m.map = W; if (!m.normalMap && !m.bumpMap) m.normalMap = LEAN.flat; if (!m.roughnessMap) m.roughnessMap = W; if (!m.emissiveMap) m.emissiveMap = W; if (!m.metalnessMap) m.metalnessMap = W;
     }
-    m.fog = true;
+    m.fog = true; if (m.transparent) m.forceSinglePass = true;
   } else if (m.isMeshBasicMaterial) { if (!m.map && !m.alphaMap) m.map = W; }
 }
 function leanAll(root) {

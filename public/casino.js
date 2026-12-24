@@ -2904,7 +2904,7 @@ function leanMat(m) {
     if (m.map || m.normalMap || m.roughnessMap || m.emissiveMap || m.metalnessMap || m.transparent || m.side !== THREE.FrontSide || m.vertexColors || m.isMeshPhysicalMaterial || m.alphaTest || m.flatShading) {
       if (!m.map) m.map = W; if (!m.normalMap && !m.bumpMap) m.normalMap = LEAN.flat; if (!m.roughnessMap) m.roughnessMap = W; if (!m.emissiveMap) m.emissiveMap = W; if (!m.metalnessMap) m.metalnessMap = W;
     }
-    m.fog = true;
+    m.fog = true; if (m.transparent) m.forceSinglePass = true;
   } else if (m.isMeshBasicMaterial) { if (!m.map && !m.alphaMap) m.map = W; }
 }
 function leanAll(root) {
@@ -4306,7 +4306,9 @@ function crowd5Init() {
   const cards = im(new RoundedBoxGeometry(0.2, 0.008, 0.28, 2, 0.003), new THREE.MeshStandardMaterial({ color: 0xffffff, map: cardBackTex5(), roughness: 0.45 }), N * 2);
   const chips = im(new THREE.CylinderGeometry(0.075, 0.075, 1, 18), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 }), N);
   window.__c5 = () => C5;   // read-only hook for the automated tests
-  C5 = { g, body, eyes, pups, smile, hats, brims, pelvis, thigh, shin, shoe, upper, fore, hand, cards, chips, list: [], want: 0, acts: crowd5Acts(), tags: [], joining: new Map() };
+  // far guests use simpler shapes (see lodIx6 in src/batch6.js); only the ones in view are sent at all
+  const P0 = { body, eyes, pups, smile, pelvis, thigh, shin, shoe, upper, fore, hand }, lo = {}; for (const k in P0) { const q = P0[k].geometry, l = new THREE.BufferGeometry(); for (const a in q.attributes) l.setAttribute(a, q.attributes[a]); l.setIndex(lodIx6(q, k === 'body' ? 1 : 0, 1.15).slice()); lo[k] = im(l, P0[k].material, P0[k].instanceMatrix.count); }
+  C5 = { lo, cols: [], g, body, eyes, pups, smile, hats, brims, pelvis, thigh, shin, shoe, upper, fore, hand, cards, chips, list: [], want: 0, acts: crowd5Acts(), tags: [], joining: new Map() };
   for (let k = 0; k < 6; k++) { const t = nameTag(g, ' ', 0, -10, 0, '#c9c3b4'); t.scale.multiplyScalar(0.55); t.visible = false; C5.tags.push({ sp: t, who: null }); }
 }
 function cardBackTex5() {
@@ -4372,8 +4374,7 @@ function crowd5Acts() {
 const blocked5 = a => !!(a.o && a.kind !== 'join' && (a.kind === 'chair' || a.kind === 'play') && (a.o.userData.code || (bd && bd.table === a.o)));
 function setCrowd5(n) { if (!C5) return; C5.want = Math.max(0, Math.min(C5_MAX, n | 0)); }
 function crowd5Color(k, col, hat) {
-  const c = new THREE.Color(col); C5.body.setColorAt(k, c); for (const s of [0, 1]) { C5.upper.setColorAt(k * 2 + s, c); C5.fore.setColorAt(k * 2 + s, c); C5.hand.setColorAt(k * 2 + s, c); }
-  for (const m of [C5.body, C5.upper, C5.fore, C5.hand]) if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  (C5.cols[k] = C5.cols[k] || {}).c = new THREE.Color(col);
 }
 function crowd5Add() {
   const k = C5.list.length, h = hashStr('guest' + k);
@@ -4383,8 +4384,7 @@ function crowd5Add() {
   const gst = { k, name: C5_NAMES[k % C5_NAMES.length], h: start.h || 0, x: start.x, z: start.z, ry: start.face != null ? start.face : Math.random() * 6, y: 0, path: null, pk: 1, act: null, wait: 0, ph: (h % 1000) / 97, speed: 1.2 + Math.random() * 0.5, hat, chipN: 6 + (h >>> 5) % 14, P: new Float32Array(PN), from: null, bk: 1, pose: 'stand', dist: 0 };
   crowd5Color(k, C5_COLS[(k * 7 + 3) % C5_COLS.length]);
   const pc = new THREE.Color(PANTS[(h >>> 3) % PANTS.length]), sc = new THREE.Color(SHOES[(h >>> 7) % SHOES.length]);
-  C5.pelvis.setColorAt(k, pc); for (const s of [0, 1]) { C5.thigh.setColorAt(k * 2 + s, pc); C5.shin.setColorAt(k * 2 + s, pc); C5.shoe.setColorAt(k * 2 + s, sc); }
-  for (const m of [C5.pelvis, C5.thigh, C5.shin, C5.shoe]) if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  C5.cols[k].p = pc; C5.cols[k].s = sc;
   C5.list.push(gst); crowd5Settle(gst, start);
 }
 // put a guest straight into a spot (no walking): used at the start and when someone has to make room
@@ -4525,18 +4525,19 @@ function stepCrowd5(t, dt) {
     for (let j = 0; j < L5.length; j++) { if (i === j) continue; const b = L5[j], dx = a.x - b.x, dz = a.z - b.z; if (Math.abs(dx) > 0.85 || Math.abs(dz) > 0.85) continue; const d = Math.hypot(dx, dz); if (Math.abs((a.h || 0) - (b.h || 0)) > 1) continue; if (d < 0.85 && d > 1e-3) { const push = (0.85 - d) * (b.path ? 0.25 : 0.5); a.x += dx / d * push; a.z += dz / d * push; } }
     if (!last) { const al = lvl5(a.h || 0); if (al !== 's') { const [rx, rz] = resolve(a.x, a.z, al); a.x = rx; a.z = rz; } } }
   // write the instances
-  const n = C5.list.length; let nh = 0, nc = 0, nk = 0;
-  for (let i = 0; i < n; i++) {
-    const g = C5.list[i];
+  const n = C5.list.length; let nh = 0, nc = 0, nk = 0; const at = [0, 0]; cam.updateMatrixWorld(); HERD_F.setFromProjectionMatrix(HERD_M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const zm = Math.tan(cam.fov * Math.PI / 360) / 0.6;
+  for (let q = 0; q < n; q++) {
+    const g = C5.list[q]; HERD_S.center.set(g.x, (g.h || 0) + g.y + 0.9, g.z); HERD_S.radius = 2; const away = HERD_S.center.distanceTo(cam.position) * zm; if (away > 110 || !HERD_F.intersectsSphere(HERD_S)) continue;
+    const far = away > 17, B = far ? C5.lo : C5, i = at[+far]++, K = C5.cols[q]; B.body.setColorAt(i, K.c); B.pelvis.setColorAt(i, K.p); for (const j of [i * 2, i * 2 + 1]) { B.upper.setColorAt(j, K.c); B.fore.setColorAt(j, K.c); B.hand.setColorAt(j, K.c); B.thigh.setColorAt(j, K.p); B.shin.setColorAt(j, K.p); B.shoe.setColorAt(j, K.s); }
     // a guest standing or sitting between you and the game you're playing at the rail steps out of the shot
     const gs = typeof fvBlocks === 'function' && fvBlocks(g.x, g.z) ? 1e-4 : C5_S;
     _q4.setFromAxisAngle(_y, g.ry); _v4.set(g.x, (g.h || 0) + g.y, g.z); _s4.set(gs, gs, gs); _m4.compose(_v4, _q4, _s4);
-    const up = rigInstances(_m4, g.P, i, C5);
+    const up = rigInstances(_m4, g.P, i, B);
     const put = (mesh, idx, x, y, z, sx, sy, sz, rot) => { _rr.copy(up); tr(_rr, x, y, z); if (rot) rx(_rr, rot); if (sx) _rr.multiply(_rt.makeScale(sx, sy, sz)); mesh.setMatrixAt(idx, _rr); };
-    put(C5.body, i, 0, 0.72, 0, 1, 1, 0.92);
-    put(C5.eyes, i * 2, -0.16, 0.98, 0.36, 1, 1, 0.6); put(C5.eyes, i * 2 + 1, 0.16, 0.98, 0.36, 1, 1, 0.6);
-    put(C5.pups, i * 2, -0.16, 0.97, 0.43); put(C5.pups, i * 2 + 1, 0.16, 0.97, 0.43);
-    _rr.copy(up); tr(_rr, 0, 0.84, 0.43); rz(_rr, Math.PI); C5.smile.setMatrixAt(i, _rr);
+    put(B.body, i, 0, 0.72, 0, 1, 1, 0.92);
+    put(B.eyes, i * 2, -0.16, 0.98, 0.36, 1, 1, 0.6); put(B.eyes, i * 2 + 1, 0.16, 0.98, 0.36, 1, 1, 0.6);
+    put(B.pups, i * 2, -0.16, 0.97, 0.43); put(B.pups, i * 2 + 1, 0.16, 0.97, 0.43);
+    _rr.copy(up); tr(_rr, 0, 0.84, 0.43); rz(_rr, Math.PI); B.smile.setMatrixAt(i, _rr);
     if (g.hat) { put(C5.hats, nh, 0, 1.58, 0); put(C5.brims, nh, 0, 1.36, 0); C5.hats.setColorAt(nh, _c5.set(g.hat)); C5.brims.setColorAt(nh, _c5); nh++; }
     // cards and chips in front of seated card players
     const a = g.act;
@@ -4546,10 +4547,10 @@ function stepCrowd5(t, dt) {
       if (a.chip) { const hgt = g.chipN * 0.016; _q4.identity(); _v4.set(a.chip[0], fy + hgt / 2, a.chip[1]); _s4.set(1, hgt, 1); _m4.compose(_v4, _q4, _s4); C5.chips.setMatrixAt(nk, _m4); C5.chips.setColorAt(nk, _c5.set(C5_CHIP[g.k % C5_CHIP.length])); nk++; }
     }
   }
-  C5.body.count = n; C5.smile.count = n; C5.pelvis.count = n; C5.eyes.count = C5.pups.count = n * 2; C5.hats.count = nh; C5.brims.count = nh;
-  for (const m of [C5.thigh, C5.shin, C5.shoe, C5.upper, C5.fore, C5.hand]) m.count = n * 2;
+  C5.hats.count = nh; C5.brims.count = nh;
+  for (const [B, m] of [[C5, at[0]], [C5.lo, at[1]]]) for (const k of ['body', 'smile', 'pelvis', 'eyes', 'pups', 'thigh', 'shin', 'shoe', 'upper', 'fore', 'hand']) { const x = B[k], one = k === 'body' || k === 'smile' || k === 'pelvis'; x.count = m * (one ? 1 : 2); x.visible = m > 0; if (!m) continue; x.instanceMatrix.needsUpdate = true; if (x.instanceColor) x.instanceColor.needsUpdate = true; }
   C5.cards.count = nc; C5.chips.count = nk;
-  for (const m of [C5.body, C5.eyes, C5.pups, C5.smile, C5.hats, C5.brims, C5.pelvis, C5.thigh, C5.shin, C5.shoe, C5.upper, C5.fore, C5.hand, C5.cards, C5.chips]) m.instanceMatrix.needsUpdate = true;
+  for (const m of [C5.hats, C5.brims, C5.cards, C5.chips]) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; }
   for (const m of [C5.hats, C5.brims, C5.chips]) if (m.instanceColor) m.instanceColor.needsUpdate = true;
   // name tags only on the few guests nearest you (tag pictures are cached by name, so walking past people doesn't redraw them)
   if (me && roam) {
@@ -6404,7 +6405,7 @@ let BT6 = null;
 const BT_STILL = () => {};   // a folded piece never moves, so its place needn't be worked out again every frame
 // ---- far things are drawn simply. The far version of a shape uses its own corners: ones closer together than you could tell apart from
 // that distance (and facing the same way) become one, and the triangles that leaves flat are dropped. [from metres, corner spacing]
-const LOD6 = [[22, 0.045], [52, 0.11]], LOD_IX = new WeakMap(), triOf = g => (g.index ? g.index.count : g.attributes.position.count) / 3;
+const LOD6 = [[17, 0.045], [40, 0.11]], LOD_IX = new WeakMap(), triOf = g => (g.index ? g.index.count : g.attributes.position.count) / 3;
 function lodIx6(g, k, scale) {
   if (!g.boundingSphere) g.computeBoundingSphere(); const q = Math.round(Math.log2(scale) * 2) / 2, cell = Math.min(LOD6[k][1] / Math.pow(2, q), g.boundingSphere.radius * 0.36), id = k + '|' + q; let c = LOD_IX.get(g); if (!c) LOD_IX.set(g, c = {}); if (c[id]) return c[id];
   const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, col = g.attributes.color, ix = g.index, N = ix ? ix.count : p.count, to = new Int32Array(p.count), out = [];
@@ -6422,15 +6423,15 @@ function lodIx6(g, k, scale) {
 // its corners. So a table, its rail, its lamp and the bin next to it are a single draw.
 const PLAIN_MAPS = ['map', 'normalMap', 'roughnessMap', 'metalnessMap', 'emissiveMap', 'bumpMap', 'alphaMap', 'aoMap', 'lightMap', 'displacementMap', 'envMap', 'clearcoatMap', 'clearcoatNormalMap', 'clearcoatRoughnessMap', 'specularMap', 'sheenColorMap', 'transmissionMap'], PLAIN = {}, LAMPK6 = { value: 1 };
 function plainOf(m) {
-  if (lite || !LEAN.white || m.flatShading || m.wireframe || !m.depthTest || m.isMeshBasicMaterial && m.fog === false || !m.isMeshStandardMaterial && !m.isMeshBasicMaterial || !m.colorWrite || m.blending !== THREE.NormalBlending || m.side === THREE.BackSide || m.transmission || m.stencilWrite) return null;
-  const at = m.map && ATLAS6.at.get(m.map), po = m.polygonOffset ? 'p' + m.polygonOffsetFactor + '_' + m.polygonOffsetUnits : '', s = 'V' + (m.side === THREE.DoubleSide ? 'D' : 'F') + (m.clearcoat > 0.02 ? 'c' : '');
-  if (at && !ATLAS6.no.has(m)) return s + 'x' + at.page + (m.alphaTest ? 'a' + m.alphaTest : '') + (m.transparent ? m.depthWrite ? m.opacity === 1 ? 'b' : 'g' : 'n' : '') + po;
-  if (m.transparent || m.alphaTest || !m.depthWrite) return null; for (const k of PLAIN_MAPS) if (m[k] && m[k] !== LEAN.white && m[k] !== LEAN.flat) return null;
-  return s + po;
+  if (lite || !LEAN.white || m.flatShading || m.wireframe || !m.depthTest || m.isMeshBasicMaterial && m.fog === false || !m.isMeshStandardMaterial && !m.isMeshBasicMaterial || !m.colorWrite || m.blending !== THREE.NormalBlending && !(m.blending === THREE.AdditiveBlending && m.transparent && !m.depthWrite) || m.side === THREE.BackSide || m.transmission || m.stencilWrite) return null;
+  const add = m.blending === THREE.AdditiveBlending, at = m.map && ATLAS6.at.get(m.map), po = m.polygonOffset ? 'p' + m.polygonOffsetFactor + '_' + m.polygonOffsetUnits : '', s = 'V' + (m.side === THREE.DoubleSide ? 'D' : 'F') + (m.clearcoat > 0.02 ? 'c' : '');
+  if (at && !ATLAS6.no.has(m)) return s + 'x' + at.page + (m.alphaTest ? 'a' + m.alphaTest : '') + (m.transparent ? add ? 'A' : m.depthWrite ? m.opacity === 1 ? 'b' : 'g' : 'n' : '') + po;
+  if (m.alphaTest || !m.transparent && !m.depthWrite) return null; for (const k of PLAIN_MAPS) if (m[k] && m[k] !== LEAN.white && m[k] !== LEAN.flat) return null;
+  return s + (m.transparent ? add ? 'A' : m.depthWrite ? 'g' : m.opacity < 0.5 ? 'w' : 'n' : '') + po;   // w: thin glass, so faint that the order it is drawn in doesn't show
 }
 function plainMat(k) {
-  if (PLAIN[k]) return PLAIN[k]; const [, , cc, pg, al, tr, po] = k.match(/^V(.)(c?)(?:x(\d+))?(?:a([\d.]+))?([bgn]?)(?:p(.*))?$/), c = !!cc, m = new THREE[c ? 'MeshPhysicalMaterial' : 'MeshStandardMaterial']({ roughness: 1, metalness: 1, vertexColors: true, side: k[1] === 'D' ? THREE.DoubleSide : THREE.FrontSide }); if (c) m.clearcoat = 1; LEAN.done.add(m);
-  if (pg) m.map = ATLAS6.pages[+pg].tex; if (al) m.alphaTest = +al; if (tr) { m.transparent = true; m.depthWrite = tr !== 'n'; if (tr === 'b' && !al) m.alphaTest = 0.02; } if (po) { m.polygonOffset = true; [m.polygonOffsetFactor, m.polygonOffsetUnits] = po.split('_').map(Number); }
+  if (PLAIN[k]) return PLAIN[k]; const [, , cc, pg, al, tr, po] = k.match(/^V(.)(c?)(?:x(\d+))?(?:a([\d.]+))?([bgnwA]?)(?:p(.*))?$/), c = !!cc, m = new THREE[c ? 'MeshPhysicalMaterial' : 'MeshStandardMaterial']({ roughness: 1, metalness: 1, vertexColors: true, side: k[1] === 'D' ? THREE.DoubleSide : THREE.FrontSide }); if (c) m.clearcoat = 1; LEAN.done.add(m);
+  if (pg) m.map = ATLAS6.pages[+pg].tex; if (al) m.alphaTest = +al; if (tr) { m.transparent = true; m.forceSinglePass = true; m.depthWrite = tr === 'b' || tr === 'g'; if (tr === 'A') m.blending = THREE.AdditiveBlending; if (tr === 'b' && !al) m.alphaTest = 0.02; } if (po) { m.polygonOffset = true; [m.polygonOffsetFactor, m.polygonOffsetUnits] = po.split('_').map(Number); }
   m.onBeforeCompile = s => {
     s.uniforms.uPool = POOL6.map; s.uniforms.uPoolK = POOL6.k; s.uniforms.uLampK = LAMPK6; const put = (w, a, b) => { s[w] = s[w].replace(a, a + b); };
     put('vertexShader', '#include <common>', '\nattribute vec4 aPbr; attribute vec4 aGlow; varying vec4 vPbr; varying vec4 vGlow;'); put('vertexShader', '#include <begin_vertex>', '\nvPbr = aPbr; vGlow = vec4(aGlow.rgb * 16.0, aGlow.a);');
@@ -6528,7 +6529,7 @@ class Batch6 {
       if (o !== root && this.ghost(o)) { /* never drawn */ } else if (world && this.thinCan(o)) this.thin(o); else if (o !== root && this.can(o)) {
         const multi = Array.isArray(o.material), gs = multi ? o.geometry.groups : [null];
         // a few big ones of the same thing (columns, statues) go piece by piece, each with whatever stands next to it
-        const ones = world && o.isInstancedMesh && !multi && (this.sig(o.material) || '')[0] === 'V' && !/^V[^|]*[bgn]/.test(this.sig(o.material)) ? o.count : 0;
+        const ones = world && o.isInstancedMesh && !multi && (this.sig(o.material) || '')[0] === 'V' && !/^V[^|]*[bgnwA]/.test(this.sig(o.material)) ? o.count : 0;
         for (let one = ones ? 0 : -1; one < ones; one++) for (const gr of gs) { const mt = multi ? o.material[gr.materialIndex] : o.material;
         let k = this.sig(mt) + '|' + o.renderOrder + (o.castShadow ? 'c' : '') + (o.receiveShadow || mt.isMeshBasicMaterial && this.sig(mt)[0] === 'V' ? 'r' : '') + (o.frustumCulled || o.isInstancedMesh ? '' : 'n');
         let fine = 0;
@@ -6540,7 +6541,7 @@ class Batch6 {
             fine = !o.frustumCulled || o.userData.farSeen ? 0 : r < 0.11 ? 0.11 : r < 0.24 ? 0.24 : r < 0.48 ? 0.48 : 0; const heavy = !fine && triOf(o.geometry) * (o.isInstancedMesh && one < 0 ? o.count : 1) > 500, cell = fine || heavy ? BT_FINE : BT_CELL; k += '|' + Math.floor(c.x / cell) + ',' + Math.floor(c.z / cell) + (fine ? 'f' + fine + ',' + Math.floor(c.y / 12) : heavy ? 'h' : '');
           }
         }
-        if (mt.transparent && mt.blending === THREE.NormalBlending && world && !o.userData.flat && !/^V[^|]*b/.test(k)) k += '|' + this.topOf(o).id;   // see-through things are sorted back to front: only join the ones that belong together
+        if (mt.transparent && mt.blending === THREE.NormalBlending && world && !o.userData.flat && !/^V[^|]*[bw]/.test(k)) k += '|' + this.topOf(o).id;   // see-through things are sorted back to front: only join the ones that belong together
         let b = B.get(k); if (!b) B.set(k, b = []); b.push({ o, m: mt, gr, fine, one }); }
       }
       for (const ch of o.children) walk(ch);
@@ -6649,13 +6650,13 @@ class Batch6 {
   }
   // ---- many of the same thing (chairs, leaves, stacks of chips): each frame only the ones in view are sent, near ones in full, far ones simply
   thinCan(o) {
-    if (!o.isInstancedMesh || this.src.has(o) || this.dyn.has(o) || Array.isArray(o.material) || o.layers.mask !== 1 || !o.visible || !o.material.visible || o.material.transparent || !o.matrixAutoUpdate || o.morphTexture || o.count < 12 || o.instanceMatrix.usage !== THREE.StaticDrawUsage || o.userData.batch6 || Object.prototype.hasOwnProperty.call(o, 'onBeforeRender') || o.count * triOf(o.geometry) < 5000) return false;
-    return !this.matDyn.has(o.material) && !o.geometry.attributes.position.isInterleavedBufferAttribute && o.geometry.drawRange.count === Infinity && !o.geometry.groups.some(q => q.materialIndex && Array.isArray(o.material)) && o.matrixWorld.determinant() > 0;
+    if (!o.isInstancedMesh || this.src.has(o) || this.dyn.has(o) || o.layers.mask !== 1 || !o.visible || [].concat(o.material).some(m => !m.visible || m.transparent || this.matDyn.has(m)) || !o.matrixAutoUpdate || o.morphTexture || o.count < 12 || o.instanceMatrix.usage !== THREE.StaticDrawUsage || o.userData.batch6 || Object.prototype.hasOwnProperty.call(o, 'onBeforeRender') || o.count * triOf(o.geometry) < 5000) return false;
+    return !o.geometry.attributes.position.isInterleavedBufferAttribute && o.geometry.drawRange.count === Infinity && o.matrixWorld.determinant() > 0;
   }
   thin(o) {
     const g = o.geometry, n = o.count, M = new THREE.Matrix4(), mats = new Float32Array(n * 16), S = new Float32Array(n * 4), sp = new THREE.Sphere(); if (!g.boundingSphere) g.computeBoundingSphere(); let sc = 0;
     for (let i = 0; i < n; i++) { o.getMatrixAt(i, M); M.premultiply(o.matrixWorld); M.toArray(mats, i * 16); sp.copy(g.boundingSphere).applyMatrix4(M); S.set([sp.center.x, sp.center.y, sp.center.z, sp.radius], i * 4); sc = Math.max(sc, M.getMaxScaleOnAxis()); }
-    if (!(sc > 0)) return; const geo = [g]; for (let k = 0; k < 2; k++) { const L = lodIx6(g, k, sc); if (L.length > triOf(geo[geo.length - 1]) * 3 * 0.8) { geo.push(geo[geo.length - 1]); continue; } const q = new THREE.BufferGeometry(); for (const a in g.attributes) q.setAttribute(a, g.attributes[a]); q.setIndex(L.slice()); q.boundingSphere = g.boundingSphere; geo.push(q); }
+    if (!(sc > 0)) return; const geo = [g]; for (let k = 0; k < 2; k++) { const L = Array.isArray(o.material) ? null : lodIx6(g, k, sc); if (!L || L.length > triOf(geo[geo.length - 1]) * 3 * 0.8) { geo.push(geo[geo.length - 1]); continue; } const q = new THREE.BufferGeometry(); for (const a in g.attributes) q.setAttribute(a, g.attributes[a]); q.setIndex(L.slice()); q.boundingSphere = g.boundingSphere; geo.push(q); }
     const T = { o, n, mats, S, col: o.instanceColor ? o.instanceColor.array : null, X: [], geo };
     for (let k = 0; k < 3; k++) { if (k && geo[k] === geo[k - 1]) { T.X.push(T.X[k - 1]); continue; } const X = new THREE.InstancedMesh(geo[k], o.material, n); X.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (T.col) { X.setColorAt(0, HERD_C); X.instanceColor.setUsage(THREE.DynamicDrawUsage); } X.count = 0; X.visible = false; X.frustumCulled = false; X.receiveShadow = o.receiveShadow; X.renderOrder = o.renderOrder; X.raycast = () => {}; X.matrixAutoUpdate = false; X.userData.batch6 = X.userData.dyn = true; X.userData.thin6 = g; this.scene.add(X); T.X.push(X); }
     (this.thins = this.thins || []).push(T); const src = []; src.thin = T; this.src.set(o, src); o.layers.set(BT_LAYER); this.watchMesh(o, o.material, true); for (let q = o.parent; q && q !== this.scene; q = q.parent) this.watchNode(q); this.stats.thin = (this.stats.thin || 0) + 1; this.tq = null;
@@ -6682,14 +6683,14 @@ class Batch6 {
       if (L && this.sn && performance.now() - this.sAt < 3000) { this.sn = 1; } else {
         const l = this.small = [null], sp = new THREE.Sphere(); this.sn = 1; this.sAt = performance.now();
         const live = o => { if (o.userData.batch6) return; if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && o.frustumCulled && (o.layers.mask === 1 || o.layers.mask === 1 << 6) && o.geometry && o.geometry.attributes.position) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const r = o.geometry.boundingSphere.radius; if (r < 0.4) l.push({ o, r, live: o.matrixWorld.elements }); } for (const c of o.children) live(c); };   // cards, chips and pens on their way somewhere: measured from where they are now
-        const walk = o => { if (o.userData.batch6) return; if (this.dyn.has(o)) { live(o); return; } if ((o.isMesh || o.isSprite) && o.frustumCulled && (o.layers.mask === 1 || o.layers.mask === 1 << 6) && o.geometry) { if (o.isInstancedMesh) { if (!o.boundingSphere) o.computeBoundingSphere(); sp.copy(o.boundingSphere); } else { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); sp.copy(o.geometry.boundingSphere); } sp.applyMatrix4(o.matrixWorld); const g = o.geometry, flat = o.isMesh && !o.isInstancedMesh && !Array.isArray(o.material) && o.material.side === THREE.FrontSide && /^(Plane|Circle|Shape|Ring)Geometry$/.test(g.type) && (g.boundingBox || (g.computeBoundingBox(), 1)) && g.boundingBox.max.z - g.boundingBox.min.z < 1e-4 ? new THREE.Vector3(0, 0, 1).transformDirection(o.matrixWorld) : null; if (sp.radius < 3 || flat) { const T = this.topOf(o), q = T.position; l.push({ o, x: sp.center.x, y: sp.center.y, z: sp.center.z, r: sp.radius, n: T.userData.rig || T.userData.legs ? null : flat, T, tx: q.x, ty: q.y, tz: q.z }); } } for (const c of o.children) walk(c); };
+        const walk = o => { if (o.userData.batch6) return; if (this.dyn.has(o)) { live(o); return; } if ((o.isMesh || o.isSprite) && o.frustumCulled && (o.layers.mask === 1 || o.layers.mask === 1 << 6) && o.geometry) { if (o.isInstancedMesh) { if (!o.boundingSphere) o.computeBoundingSphere(); sp.copy(o.boundingSphere); } else { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); sp.copy(o.geometry.boundingSphere); } sp.applyMatrix4(o.matrixWorld); const g = o.geometry, flat = o.isMesh && !o.isInstancedMesh && !Array.isArray(o.material) && o.material.side === THREE.FrontSide && /^(Plane|Circle|Shape|Ring)Geometry$/.test(g.type) && (g.boundingBox || (g.computeBoundingBox(), 1)) && g.boundingBox.max.z - g.boundingBox.min.z < 1e-4 ? new THREE.Vector3(0, 0, 1).transformDirection(o.matrixWorld) : null; const e = o.isInstancedMesh && !Array.isArray(o.material) ? o.geometry.boundingSphere ? o.geometry.boundingSphere.radius : (o.geometry.computeBoundingSphere(), o.geometry.boundingSphere.radius) : 0; if (sp.radius < 3 || flat || e && e < 0.12) { const T = this.topOf(o), q = T.position; l.push({ o, x: sp.center.x, y: sp.center.y, z: sp.center.z, r: sp.radius, e: e && e < 0.12 ? e : 0, n: T.userData.rig || T.userData.legs ? null : flat, T, tx: q.x, ty: q.y, tz: q.z }); } } for (const c of o.children) walk(c); };
         this.scene.updateMatrixWorld();   // something added this very frame still thinks it stands at the origin, and would be hidden as far away
         walk(this.scene);
       }
       return;
     }
     const c = cam.position, end = Math.min(L.length, this.sn + Math.ceil(L.length / 20)), f = cam.fov * Math.PI / 360, lim = 0.008 * Q.near * Math.tan(f) / 0.6;
-    for (; this.sn < end; this.sn++) { const s = L[this.sn], m = s.o.layers.mask; if (m !== 1 && m !== 1 << 6) continue; if (s.live) { const e = s.live, k = Math.max(Math.abs(e[0]) + Math.abs(e[1]) + Math.abs(e[2]), Math.abs(e[4]) + Math.abs(e[5]) + Math.abs(e[6])), far = s.r * k / Math.hypot(c.x - e[12], c.y - e[13], c.z - e[14]) < lim * (m === 1 ? 1 : 1.1); if (far !== (m !== 1)) s.o.layers.set(far ? 6 : 0); continue; } const q = s.T.position, dx = c.x - s.x - q.x + s.tx, dy = c.y - s.y - q.y + s.ty, dz = c.z - s.z - q.z + s.tz, far = s.r / Math.hypot(dx, dy, dz) < lim * (m === 1 ? 1 : 1.1) || (s.n && s.n.x * dx + s.n.y * dy + s.n.z * dz < -0.4); if (far !== (m !== 1)) s.o.layers.set(far ? 6 : 0); }
+    for (; this.sn < end; this.sn++) { const s = L[this.sn], m = s.o.layers.mask; if (m !== 1 && m !== 1 << 6) continue; if (s.live) { const e = s.live, k = Math.max(Math.abs(e[0]) + Math.abs(e[1]) + Math.abs(e[2]), Math.abs(e[4]) + Math.abs(e[5]) + Math.abs(e[6])), far = s.r * k / Math.hypot(c.x - e[12], c.y - e[13], c.z - e[14]) < lim * (m === 1 ? 1 : 1.1); if (far !== (m !== 1)) s.o.layers.set(far ? 6 : 0); continue; } const q = s.T.position, dx = c.x - s.x - q.x + s.tx, dy = c.y - s.y - q.y + s.ty, dz = c.z - s.z - q.z + s.tz, D = Math.hypot(dx, dy, dz), far = s.r / D < lim * (m === 1 ? 1 : 1.1) || (s.e && s.e / Math.max(0.1, D - s.r) < lim * (m === 1 ? 0.2 : 0.22)) || (s.n && s.n.x * dx + s.n.y * dy + s.n.z * dz < -0.4); if (far !== (m !== 1)) s.o.layers.set(far ? 6 : 0); }
   }
 }
 // ---- arms and legs: everyone who moves has the same twelve limb shapes, so each shape is drawn once for the whole room. The real limbs stay

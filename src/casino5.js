@@ -1016,7 +1016,9 @@ function crowd5Init() {
   const cards = im(new RoundedBoxGeometry(0.2, 0.008, 0.28, 2, 0.003), new THREE.MeshStandardMaterial({ color: 0xffffff, map: cardBackTex5(), roughness: 0.45 }), N * 2);
   const chips = im(new THREE.CylinderGeometry(0.075, 0.075, 1, 18), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.35 }), N);
   window.__c5 = () => C5;   // read-only hook for the automated tests
-  C5 = { g, body, eyes, pups, smile, hats, brims, pelvis, thigh, shin, shoe, upper, fore, hand, cards, chips, list: [], want: 0, acts: crowd5Acts(), tags: [], joining: new Map() };
+  // far guests use simpler shapes (see lodIx6 in src/batch6.js); only the ones in view are sent at all
+  const P0 = { body, eyes, pups, smile, pelvis, thigh, shin, shoe, upper, fore, hand }, lo = {}; for (const k in P0) { const q = P0[k].geometry, l = new THREE.BufferGeometry(); for (const a in q.attributes) l.setAttribute(a, q.attributes[a]); l.setIndex(lodIx6(q, k === 'body' ? 1 : 0, 1.15).slice()); lo[k] = im(l, P0[k].material, P0[k].instanceMatrix.count); }
+  C5 = { lo, cols: [], g, body, eyes, pups, smile, hats, brims, pelvis, thigh, shin, shoe, upper, fore, hand, cards, chips, list: [], want: 0, acts: crowd5Acts(), tags: [], joining: new Map() };
   for (let k = 0; k < 6; k++) { const t = nameTag(g, ' ', 0, -10, 0, '#c9c3b4'); t.scale.multiplyScalar(0.55); t.visible = false; C5.tags.push({ sp: t, who: null }); }
 }
 function cardBackTex5() {
@@ -1082,8 +1084,7 @@ function crowd5Acts() {
 const blocked5 = a => !!(a.o && a.kind !== 'join' && (a.kind === 'chair' || a.kind === 'play') && (a.o.userData.code || (bd && bd.table === a.o)));
 function setCrowd5(n) { if (!C5) return; C5.want = Math.max(0, Math.min(C5_MAX, n | 0)); }
 function crowd5Color(k, col, hat) {
-  const c = new THREE.Color(col); C5.body.setColorAt(k, c); for (const s of [0, 1]) { C5.upper.setColorAt(k * 2 + s, c); C5.fore.setColorAt(k * 2 + s, c); C5.hand.setColorAt(k * 2 + s, c); }
-  for (const m of [C5.body, C5.upper, C5.fore, C5.hand]) if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  (C5.cols[k] = C5.cols[k] || {}).c = new THREE.Color(col);
 }
 function crowd5Add() {
   const k = C5.list.length, h = hashStr('guest' + k);
@@ -1093,8 +1094,7 @@ function crowd5Add() {
   const gst = { k, name: C5_NAMES[k % C5_NAMES.length], h: start.h || 0, x: start.x, z: start.z, ry: start.face != null ? start.face : Math.random() * 6, y: 0, path: null, pk: 1, act: null, wait: 0, ph: (h % 1000) / 97, speed: 1.2 + Math.random() * 0.5, hat, chipN: 6 + (h >>> 5) % 14, P: new Float32Array(PN), from: null, bk: 1, pose: 'stand', dist: 0 };
   crowd5Color(k, C5_COLS[(k * 7 + 3) % C5_COLS.length]);
   const pc = new THREE.Color(PANTS[(h >>> 3) % PANTS.length]), sc = new THREE.Color(SHOES[(h >>> 7) % SHOES.length]);
-  C5.pelvis.setColorAt(k, pc); for (const s of [0, 1]) { C5.thigh.setColorAt(k * 2 + s, pc); C5.shin.setColorAt(k * 2 + s, pc); C5.shoe.setColorAt(k * 2 + s, sc); }
-  for (const m of [C5.pelvis, C5.thigh, C5.shin, C5.shoe]) if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  C5.cols[k].p = pc; C5.cols[k].s = sc;
   C5.list.push(gst); crowd5Settle(gst, start);
 }
 // put a guest straight into a spot (no walking): used at the start and when someone has to make room
@@ -1235,18 +1235,19 @@ function stepCrowd5(t, dt) {
     for (let j = 0; j < L5.length; j++) { if (i === j) continue; const b = L5[j], dx = a.x - b.x, dz = a.z - b.z; if (Math.abs(dx) > 0.85 || Math.abs(dz) > 0.85) continue; const d = Math.hypot(dx, dz); if (Math.abs((a.h || 0) - (b.h || 0)) > 1) continue; if (d < 0.85 && d > 1e-3) { const push = (0.85 - d) * (b.path ? 0.25 : 0.5); a.x += dx / d * push; a.z += dz / d * push; } }
     if (!last) { const al = lvl5(a.h || 0); if (al !== 's') { const [rx, rz] = resolve(a.x, a.z, al); a.x = rx; a.z = rz; } } }
   // write the instances
-  const n = C5.list.length; let nh = 0, nc = 0, nk = 0;
-  for (let i = 0; i < n; i++) {
-    const g = C5.list[i];
+  const n = C5.list.length; let nh = 0, nc = 0, nk = 0; const at = [0, 0]; cam.updateMatrixWorld(); HERD_F.setFromProjectionMatrix(HERD_M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const zm = Math.tan(cam.fov * Math.PI / 360) / 0.6;
+  for (let q = 0; q < n; q++) {
+    const g = C5.list[q]; HERD_S.center.set(g.x, (g.h || 0) + g.y + 0.9, g.z); HERD_S.radius = 2; const away = HERD_S.center.distanceTo(cam.position) * zm; if (away > 110 || !HERD_F.intersectsSphere(HERD_S)) continue;
+    const far = away > 17, B = far ? C5.lo : C5, i = at[+far]++, K = C5.cols[q]; B.body.setColorAt(i, K.c); B.pelvis.setColorAt(i, K.p); for (const j of [i * 2, i * 2 + 1]) { B.upper.setColorAt(j, K.c); B.fore.setColorAt(j, K.c); B.hand.setColorAt(j, K.c); B.thigh.setColorAt(j, K.p); B.shin.setColorAt(j, K.p); B.shoe.setColorAt(j, K.s); }
     // a guest standing or sitting between you and the game you're playing at the rail steps out of the shot
     const gs = typeof fvBlocks === 'function' && fvBlocks(g.x, g.z) ? 1e-4 : C5_S;
     _q4.setFromAxisAngle(_y, g.ry); _v4.set(g.x, (g.h || 0) + g.y, g.z); _s4.set(gs, gs, gs); _m4.compose(_v4, _q4, _s4);
-    const up = rigInstances(_m4, g.P, i, C5);
+    const up = rigInstances(_m4, g.P, i, B);
     const put = (mesh, idx, x, y, z, sx, sy, sz, rot) => { _rr.copy(up); tr(_rr, x, y, z); if (rot) rx(_rr, rot); if (sx) _rr.multiply(_rt.makeScale(sx, sy, sz)); mesh.setMatrixAt(idx, _rr); };
-    put(C5.body, i, 0, 0.72, 0, 1, 1, 0.92);
-    put(C5.eyes, i * 2, -0.16, 0.98, 0.36, 1, 1, 0.6); put(C5.eyes, i * 2 + 1, 0.16, 0.98, 0.36, 1, 1, 0.6);
-    put(C5.pups, i * 2, -0.16, 0.97, 0.43); put(C5.pups, i * 2 + 1, 0.16, 0.97, 0.43);
-    _rr.copy(up); tr(_rr, 0, 0.84, 0.43); rz(_rr, Math.PI); C5.smile.setMatrixAt(i, _rr);
+    put(B.body, i, 0, 0.72, 0, 1, 1, 0.92);
+    put(B.eyes, i * 2, -0.16, 0.98, 0.36, 1, 1, 0.6); put(B.eyes, i * 2 + 1, 0.16, 0.98, 0.36, 1, 1, 0.6);
+    put(B.pups, i * 2, -0.16, 0.97, 0.43); put(B.pups, i * 2 + 1, 0.16, 0.97, 0.43);
+    _rr.copy(up); tr(_rr, 0, 0.84, 0.43); rz(_rr, Math.PI); B.smile.setMatrixAt(i, _rr);
     if (g.hat) { put(C5.hats, nh, 0, 1.58, 0); put(C5.brims, nh, 0, 1.36, 0); C5.hats.setColorAt(nh, _c5.set(g.hat)); C5.brims.setColorAt(nh, _c5); nh++; }
     // cards and chips in front of seated card players
     const a = g.act;
@@ -1256,10 +1257,10 @@ function stepCrowd5(t, dt) {
       if (a.chip) { const hgt = g.chipN * 0.016; _q4.identity(); _v4.set(a.chip[0], fy + hgt / 2, a.chip[1]); _s4.set(1, hgt, 1); _m4.compose(_v4, _q4, _s4); C5.chips.setMatrixAt(nk, _m4); C5.chips.setColorAt(nk, _c5.set(C5_CHIP[g.k % C5_CHIP.length])); nk++; }
     }
   }
-  C5.body.count = n; C5.smile.count = n; C5.pelvis.count = n; C5.eyes.count = C5.pups.count = n * 2; C5.hats.count = nh; C5.brims.count = nh;
-  for (const m of [C5.thigh, C5.shin, C5.shoe, C5.upper, C5.fore, C5.hand]) m.count = n * 2;
+  C5.hats.count = nh; C5.brims.count = nh;
+  for (const [B, m] of [[C5, at[0]], [C5.lo, at[1]]]) for (const k of ['body', 'smile', 'pelvis', 'eyes', 'pups', 'thigh', 'shin', 'shoe', 'upper', 'fore', 'hand']) { const x = B[k], one = k === 'body' || k === 'smile' || k === 'pelvis'; x.count = m * (one ? 1 : 2); x.visible = m > 0; if (!m) continue; x.instanceMatrix.needsUpdate = true; if (x.instanceColor) x.instanceColor.needsUpdate = true; }
   C5.cards.count = nc; C5.chips.count = nk;
-  for (const m of [C5.body, C5.eyes, C5.pups, C5.smile, C5.hats, C5.brims, C5.pelvis, C5.thigh, C5.shin, C5.shoe, C5.upper, C5.fore, C5.hand, C5.cards, C5.chips]) m.instanceMatrix.needsUpdate = true;
+  for (const m of [C5.hats, C5.brims, C5.cards, C5.chips]) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; }
   for (const m of [C5.hats, C5.brims, C5.chips]) if (m.instanceColor) m.instanceColor.needsUpdate = true;
   // name tags only on the few guests nearest you (tag pictures are cached by name, so walking past people doesn't redraw them)
   if (me && roam) {
