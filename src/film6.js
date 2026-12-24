@@ -8,7 +8,7 @@ class Film6 {
   constructor(sc, look) {
     this.scene = sc; this.look = look; this.passes = [this]; this.dof = 0; this.w = this.h = 0;
     const rt = (o) => new THREE.WebGLRenderTarget(4, 4, Object.assign({ type: THREE.HalfFloatType, depthBuffer: false }, o));
-    this.main = rt({ depthBuffer: true, samples: 4 }); this.main.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType);
+    this.main = rt({ depthBuffer: true, samples: 4 }); this.main.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedInt248Type); this.main.depthTexture.format = THREE.DepthStencilFormat; this.main.stencilBuffer = true;   // the stencil marks the opening to the Speedway (src/speedroom6.js)
     this.ao = rt({ format: THREE.RGFormat }); this.ao2 = rt({ format: THREE.RGFormat }); this.mips = [0, 1, 2, 3, 4, 5].map(() => rt());
     const mat = (fs, u, o) => new THREE.ShaderMaterial(Object.assign({ vertexShader: FILM_VS, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false, toneMapped: false }, o));
     const V2 = () => ({ value: new THREE.Vector2() });

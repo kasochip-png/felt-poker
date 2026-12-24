@@ -908,7 +908,7 @@ function build5() {
   gallery6();   // glass lifts and the Sky Lounge (src/gallery6.js)
   motes6(); court6();   // the Water Court, statues and the floor of every area (src/court6.js)
   barLounge6();   // sofas beside the bar (src/rotunda6.js)
-  if (typeof speedwayDoor5 === 'function') speedwayDoor5(); if (typeof speedwayModel5 === 'function' && FRONT_Z > 80) speedwayModel5();   // the doors out to the FELT Speedway go-kart track (src/kart3d.js)   // chess lounge + Give Me Money Please board (src/chess3d.js)
+  if (FRONT_Z > 80) speedRoom6(); else speedwayDoor5(); if (typeof speedwayModel5 === 'function' && FRONT_Z > 80) speedwayModel5();   // the doors out to the FELT Speedway go-kart track (src/kart3d.js)   // chess lounge + Give Me Money Please board (src/chess3d.js)
   doorway(scene, CLASSIC_X, BACK_Z, { kind: 'classic' }, 'CLASSIC FELT', 'Casual · free chips · room codes', '#4fe08a', 'classic');
   if (!window.FELT_SOLO) rarefyPortal5(CLASSIC_X + 4.2, BACK_Z);   // Dec 18: portal to Rarefy, Kason's trivia game, beside the Classic FELT door
   // spotlights: pools of warm light over the pits, the poker room, the slots and the doors
@@ -1560,10 +1560,10 @@ function track5() {
 // the right wall with the window cut in: solid pieces either side, a sill and a header, glass with brass mullions
 function turfWall5() {
   const W = WALL_X, CH = ceilH(), { brass } = mat5(), Z0 = WALL_Z, Z1 = FRONT_Z + 0.6;
-  const wallM = new THREE.MeshStandardMaterial({ color: 0xa9a69f, roughness: 0.6 }), fl6 = len => { const t = wallTex6().clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(len / 12, 1); const nm = (GFX5.aux.get(wallTex6()) || {}).normal, n6 = nm && nm.clone(); if (n6) { n6.needsUpdate = true; n6.repeat.set(len / 12, 1); } return new THREE.MeshStandardMaterial(Object.assign({ map: t, color: 0xc4bfb4, roughness: 0.6, emissive: 0xffe6c0, emissiveMap: t, emissiveIntensity: 0.16 }, n6 ? { normalMap: n6, normalScale: new THREE.Vector2(0.8, 0.8) } : {})); };
+  const wallM = new THREE.MeshStandardMaterial({ color: 0xa9a69f, roughness: 0.6 }), fl6 = (len, off, v0, v1) => { const t = wallTex6().clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(len / 12, v1 ? v1 - v0 : 1); t.offset.set((off || 0) / 12, v0 || 0); const nm = (GFX5.aux.get(wallTex6()) || {}).normal, n6 = nm && nm.clone(); if (n6) { n6.needsUpdate = true; n6.repeat.copy(t.repeat); n6.offset.copy(t.offset); } return new THREE.MeshStandardMaterial(Object.assign({ map: t, color: 0xc4bfb4, roughness: 0.6, emissive: 0xffe6c0, emissiveMap: t, emissiveIntensity: 0.16 }, n6 ? { normalMap: n6, normalScale: new THREE.Vector2(0.8, 0.8) } : {})); };
   const box = (x, y, z, lx, ly, lz, m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(lx, ly, lz), m || wallM); b.position.set(x, y, z); add(b); return b; };
   box(W + 0.3, CH / 2, (Z0 + WIN5.z0) / 2, 0.6, CH, WIN5.z0 - Z0 + 0.6, fl6(WIN5.z0 - Z0));
-  box(W + 0.3, CH / 2, (WIN5.z1 + Z1) / 2, 0.6, CH, Z1 - WIN5.z1 + 0.6, fl6(Z1 - WIN5.z1));
+  if (G5ON && FRONT_Z > 80) srWall6(WIN5.z1, Z1 + 0.3, box, fl6, CH); else box(W + 0.3, CH / 2, (WIN5.z1 + Z1) / 2, 0.6, CH, Z1 - WIN5.z1 + 0.6, fl6(Z1 - WIN5.z1));
   const zl = WIN5.z1 - WIN5.z0, zc = (WIN5.z0 + WIN5.z1) / 2;
   box(W + 0.3, 0.25, zc, 0.6, 0.5, zl);                                   // sill
   box(W + 0.3, CH - 0.45, zc, 0.6, 0.9, zl);                              // header

@@ -2328,7 +2328,7 @@ function pathFrom(cur, dst) {
 // the poker room has walls: walks in and out go through its doorway
 const inPokerRoom = p => T.grand && p.x < -6.9 && p.x > -30.5 && p.z > -5.9 && p.z < 13.75;
 function pathTo(dst) {
-  if (PH6.in) return [new THREE.Vector3(mePos.x, 0, mePos.z), dst.clone()];
+  if (PH6.in) return [new THREE.Vector3(mePos.x, 0, mePos.z), dst.clone()]; { const p = srPath6(dst); if (p) return p; }
   if (G5ON) { const from = new THREE.Vector3(mePos.x, meY, mePos.z), p = navPath2(from, dst); if (p && p.length > 1) return p; return [from, dst.clone()]; }
   const V = (x, z) => new THREE.Vector3(x, 0, z), IN = -8.4, OUT = -5.0, DZ = 4.2;
   let pts;
@@ -2352,7 +2352,7 @@ function travel(o) {
   const lookAt = ud.kind === 'wheel' ? new THREE.Vector3(p.x, 5.2, p.z) : isDoor ? new THREE.Vector3(p.x, 2.4, p.z) : new THREE.Vector3(p.x, ud.kind === 'shop' ? 1.8 : 1.0, p.z + 0.2);
   const toPos = ud.kind === 'wheel' ? new THREE.Vector3(p.x + 14 * Math.sin(o.rotation.y), 5.0, p.z + 14 * Math.cos(o.rotation.y)) : isDoor ? new THREE.Vector3(p.x, 3.2, p.z + 8.5) : new THREE.Vector3(lookAt.x, ud.game === 'slots' ? 3.6 : 4.6, lookAt.z + (ud.game === 'slots' ? 7.5 : 7.2));
   if (ud.kind === 'shop' && ud.store) { lookAt.set(p.x + 3, 2.6, p.z); toPos.set(p.x + 15.5, 3.6, p.z + 1.2); }   // the Boutique storefront faces +x
-  if (ud.kind === 'kart') { const ry = (typeof KT_DOOR !== 'undefined') ? KT_DOOR.ry : Math.PI / 2, fx = Math.sin(ry), fz = Math.cos(ry); lookAt.set(p.x, 3.6, p.z); toPos.set(p.x + fx * 13 - fz * 1.5, 3.2, p.z + fz * 13 + fx * 1.5); }   // the Speedway gate, from the floor in front of it
+  if (ud.kind === 'kart') { if (p.x > 48) { lookAt.set(p.x + 2, 0.9, p.z); toPos.set(p.x - 6.5, 2.7, p.z); } else { lookAt.set(p.x, 1.2, p.z); toPos.set(p.x - 11, 4.4, p.z); } }
   if (ud.kind === 'hrlift') { lookAt.set(p.x, 2.4, p.z); toPos.set(p.x - 9 * (Math.sign(p.x) || 1), 3.4, p.z + 1.5); }   // the High Roller lift doors on the left wall: the camera stands in the room
   if (G5ON && ud.kind === 'gifts') { toPos.set(TREE5.x + 10.5, 4.4, TREE5.z + 1.2); lookAt.set(TREE5.x + 2.8, 2.0, TREE5.z); }
   if (G5ON && (ud.kind === 'axe' || ud.kind === 'archery')) { const lx = p.x + (ud.kind === 'axe' ? -4.75 : 4.75); lookAt.set(lx, UP5 + 1.6, p.z); toPos.set(lx, UP5 + 2.8, p.z + 8.8); }
@@ -2790,7 +2790,7 @@ function frame(t) {
   const tf = performance.now();
   if (!mounted.isConnected) { unmount(); return; }   // the page moved on to a table
   const dt = lastT ? t - lastT : 16; lastT = t; calm6(dt); tune(dt);
-  if (typeof KT3 !== 'undefined' && KT3 && KT3.on) { stepPeople(t, dt); ktFrame(t); ktRender(); return; }   // at the Speedway: only the track scene runs (src/kart3d.js)
+  if (typeof KT3 !== 'undefined' && KT3 && KT3.on && !(SR6.on && !KT3.drive && !KT3.watch)) { stepPeople(t, dt); srStep6(t, dt); ktFrame(t); ktRender(); return; }   // at the Speedway: only the track scene runs (src/kart3d.js)
   walkStep(t);
   if (roamStep(t, dt)) { /* the follow camera is handled in roamStep */ }
   else if (camAnim) {
@@ -2822,7 +2822,7 @@ function frame(t) {
   if (R.shadowMap.enabled && shadowDirty > 0 && !Q.still) { if (BT6 && composer && BT6.scene === scene && BT6.ready) shadeNow6(t); else { R.shadowMap.needsUpdate = true; shadowDirty--; } }
   const tr = performance.now();
   if (HD6) HD6.step(t);
-  slim6(() => { if (composer) composer.render(); else R.render(scene, cam); });
+  srStep6(t, dt); if (!srDraw6()) slim6(() => { if (composer) composer.render(); else R.render(scene, cam); });
   const te = performance.now(); PF.js += tr - tf; PF.gl += te - tr; PF.n++; speedLog6(dt, tr - tf, te - tr);
 }
 // running totals of script time and render-submit time per frame (FELT_CASINO.perf reads and resets them)
@@ -2887,11 +2887,11 @@ function mount(el, o) {
   opts = o || {}; lite = !!opts.lite;
   const tk = THEMES[opts.theme] ? opts.theme : 'lux';
   if (!R) {
-    R = new THREE.WebGLRenderer({ antialias: opts.aa !== false, powerPreference: 'high-performance', preserveDrawingBuffer: !!opts.shots }); order6(R); R.debug.checkShaderErrors = !!navigator.webdriver;   // reading the driver's log stops the page each time a material is first drawn; tests keep it
+    R = new THREE.WebGLRenderer({ antialias: opts.aa !== false, stencil: true, powerPreference: 'high-performance', preserveDrawingBuffer: !!opts.shots }); order6(R); R.debug.checkShaderErrors = !!navigator.webdriver;   // reading the driver's log stops the page each time a material is first drawn; tests keep it
 
     R.outputColorSpace = THREE.SRGBColorSpace; R.toneMapping = THREE.NeutralToneMapping;
     R.shadowMap.enabled = !lite; R.shadowMap.type = THREE.PCFSoftShadowMap; R.shadowMap.autoUpdate = false;
-    cam = new THREE.PerspectiveCamera(50, 1, 0.25, 260);
+    cam = new THREE.PerspectiveCamera(50, 1, 0.2, 1300);   // far enough for the whole Speedway
     R.domElement.addEventListener('pointerdown', onDown); addEventListener('pointermove', onMove); addEventListener('pointerup', onUp); addEventListener('keydown', onKey); addEventListener('keyup', onKey); addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
     R.domElement.addEventListener('wheel', e => { if (bd && bd.look) { e.preventDefault(); bd.tz = Math.max(0, Math.min(1, (bd.tz || 0) + e.deltaY * 0.0011)); return; } if (!roam) return; e.preventDefault(); roamZoom = Math.max(0.5, Math.min(1.9, roamZoom * Math.exp(e.deltaY * 0.0012))); }, { passive: false });
     R.domElement.addEventListener('pointerleave', () => { if (!down) setHover(null); });
@@ -2931,7 +2931,7 @@ function screenOf(kind, game) {
   v.project(cam); const r = R.domElement.getBoundingClientRect();
   return { x: r.left + (v.x + 1) / 2 * r.width, y: r.top + (1 - v.y) / 2 * r.height, on: v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1 };
 }
-function snapshot() { if (composer) composer.render(); else R.render(scene, cam); return R.domElement.toDataURL('image/jpeg', 0.85); }
+function snapshot() { srStep6(performance.now(), 16); if (srDraw6()) return R.domElement.toDataURL('image/jpeg', 0.85); if (composer) composer.render(); else R.render(scene, cam); return R.domElement.toDataURL('image/jpeg', 0.85); }
 
 // one broken animation must not black out the whole casino: it gets a few tries, then it is dropped
 function runAnim(t) { for (let i = 0; i < anim.length; i++) { const f = anim[i]; try { f(t); } catch (e) { f.bad = (f.bad || 0) + 1; if (f.bad === 1) setTimeout(() => { throw e; }); if (f.bad > 20) { anim.splice(i--, 1); console.warn('animation dropped', e && e.message); } } } }
@@ -2954,6 +2954,7 @@ window.FELT_CASINO = { resolve6: (x, z, l, all) => resolve(x, z, l, false, all),
   g6: (k, s) => { if (s) G6S[k] = s; else delete G6S[k]; needs = true; }, ride6: (i, l) => ride6(i, l), get levelNames() { return FLOORS6; }, get level6() { return G5ON ? lvlOf5(meY) : 0; }, path5(a, b) { const p = navPath2(new THREE.Vector3(...a), new THREE.Vector3(...b)); return p && p.map(q => [+q.x.toFixed(1), +q.y.toFixed(2), +q.z.toFixed(1)]); }, floors5: (x, z) => floors5(x, z), nav5(l) { return navOn(l, () => { const N = NAV || navBuild(l); return { nx: N.nx, nz: N.nz, x0: N.x0, z0: N.z0, cs: N.cs, free: Array.from(N.free).join('') }; }); }, put5(x, y, z) { mePos.set(x, 0, z); meY = y; if (me) me.position.set(x, y, z); }, get tables5() { return LAYOUT.filter(l => l.num).map(l => ({ num: l.num, game: l.game, x: l.x, z: l.z, y: l.y || 0, stand: (o => o ? goStand(o).toArray().map(v => +v.toFixed(2)) : null)(tableObjs[l.game + l.slot]) })); },   // hooks for the automated tests
   goTo(key) {
     phOut6(true);
+    if (key === 'speedway' && SR6.on && me && !bd) { meY = 0; const x = SR6.ready ? SR6.x0 + 3.6 : 42; mePos.set(x, 0, SR6.zc); me.position.set(x, 0, SR6.zc); unstick(); roamYaw = -Math.PI / 2; walk = null; needs = true; return true; }   // the pit hall of the Speedway, facing the karts and the track
     if (key === 'skyrun' && G5ON && me && !bd && typeof SKY5 === 'object' && SKY5.on()) { const x = -WALL_X - 6, z = SKY5.door; meY = 0; mePos.set(x, 0, z); me.position.set(x, 0, z); unstick(); roamYaw = Math.PI / 2; walk = null; needs = true; return true; }   // the Sky Run terrace, just through its doorway, facing the course
     if (key === 'track' && G5ON && me && !bd) { meY = 0; mePos.set(44.5, 0, 15); me.position.set(44.5, 0, 15); unstick(); roamYaw = -Math.PI / 2; walk = null; needs = true; return true; }   // the Turf Club window, looking out at the track
     // quick travel: step straight to a spot instead of walking across the floor

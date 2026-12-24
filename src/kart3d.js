@@ -199,7 +199,7 @@ function ktBuild() {
   K.lampMats = { off: lampOff, red: lampRed, green: lampGreen };
   // grandstand on the outside of the front straight
   const gs = new THREE.Group(); S.add(gs);
-  const standAt = KTR.at(20, -(WB + 2)), sh = standAt.h; gs.position.set(standAt.x, 0, standAt.z); gs.rotation.y = sh - Math.PI / 2;   // local +z points away from the track
+  const standAt = KTR.at(SR6.on ? 53 : 20, -(WB + 2)), sh = standAt.h; gs.position.set(standAt.x, 0, standAt.z); gs.rotation.y = sh - Math.PI / 2;   // local +z points away from the track
   const conc = new THREE.MeshStandardMaterial({ color: 0xbfc3c9, roughness: 0.8 }), seatCols = [0xb3121a, 0x0c2340, 0xe9bd55];
   for (let r = 0; r < 9; r++) { const st = new THREE.Mesh(new THREE.BoxGeometry(70, 0.6, 1.3), conc); st.position.set(0, 0.3 + r * 0.6, 1.2 + r * 1.3); st.receiveShadow = !lite; st.castShadow = !lite; gs.add(st); }
   if (!lite) {   // a moulded seat at every place, in blocks of colour
@@ -244,6 +244,7 @@ function ktBuild() {
   const trees = []; for (let i = 0; i < 260; i++) { const a = Math.random() * Math.PI * 2, r = 60 + Math.random() * 190, x = Math.cos(a) * r, z = Math.sin(a) * r; const n = KTR.nearest(x, z); if (n.d < WB + 8) continue; if (Math.abs(x - pitAt.x) < 32 && Math.abs(z - pitAt.z) < 22) continue; trees.push([x, z, 0.7 + Math.random() * 0.8]); }
   // a few inside the infield too
   for (const [x, z] of [[-40, 5], [-55, -5], [20, 10], [35, 15], [60, 20], [70, 0], [-75, 0], [-30, -10], [5, -40], [20, -50]]) { if (KTR.nearest(x, z).d > WB + 4) trees.push([x, z, 0.9]); }
+  if (SR6.on) for (let i = trees.length; i--;) { const X = KTW.x - trees[i][1], Z = KTW.z + trees[i][0]; if (X < SR6.x1 + 9 && X > 30 && Z > -45 && Z < 165) trees.splice(i, 1); }   // nor through the casino
   { const c = Math.cos(gs.rotation.y), q = Math.sin(gs.rotation.y); for (let i = trees.length; i--;) { const dx = trees[i][0] - gs.position.x, dz = trees[i][1] - gs.position.z, lx = dx * c - dz * q, lz = dx * q + dz * c; if (Math.abs(lx) < 40 && lz > -5 && lz < 18) trees.splice(i, 1); } }   // no trees growing through the seats
   if (!lite) ktTrees6(S, trees); else {
   const trunks = new THREE.InstancedMesh(trunkG, new THREE.MeshStandardMaterial({ color: 0x5a3d22, roughness: 0.9 }), trees.length), crowns = new THREE.InstancedMesh(crownG, new THREE.MeshStandardMaterial({ color: 0x2f5a2a, roughness: 0.85 }), trees.length);
@@ -252,7 +253,7 @@ function ktBuild() {
   // the doors back to the casino: a glass pavilion behind the garages
   const back2 = KTR.at(-28, WB + 26); K.exitAt = back2;
   // corner name boards
-  for (const [s, name] of [[70, 'TURN 1 · THE SWEEPER'], [235, 'THE CHICANE'], [330, 'THE HAIRPIN'], [430, 'THE ESSES'], [540, 'THE LONG LEFT']]) {
+  for (const [s, name] of [[SR6.on ? 98 : 70, 'TURN 1 · THE SWEEPER'], [235, 'THE CHICANE'], [330, 'THE HAIRPIN'], [430, 'THE ESSES'], [540, 'THE LONG LEFT']]) {
     const p = KTR.at(s, -(WB + 1.5)); const sg = new THREE.Mesh(new THREE.PlaneGeometry(7, 1.2), new THREE.MeshBasicMaterial({ map: canvasTex(512, 88, (g, w, h) => { g.fillStyle = '#0d1320'; g.fillRect(0, 0, w, h); g.strokeStyle = '#ffd24a'; g.lineWidth = 6; g.strokeRect(3, 3, w - 6, h - 6); g.fillStyle = '#fff'; g.font = '900 38px Inter, Arial'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, w / 2, h / 2 + 2); }), side: THREE.DoubleSide }));
     sg.position.set(p.x, 2.2, p.z); sg.rotation.y = p.h + Math.PI / 2; S.add(sg);
   }
@@ -413,7 +414,7 @@ addEventListener('pointermove', e => { if (ktDrag && KT3) { KT3.orbitA = ktDrag.
 addEventListener('pointerup', () => { ktDrag = null; });
 
 function ktEnter() {
-  if (!KTR || !R) return false;
+  if (!KTR || !R) return false; if (SR6.on) return srEnter6();
   if (!KT3) { KT3 = ktBuild(); KT3.camMode = 0; KT3.orbitA = 0; KT3.ghostRec = KT_GHOST; }
   KT3.on = true; KT3.drive = null; KT3.t0 = performance.now(); KT3.freeze = false;
   try { if (typeof unlockMouse === 'function') unlockMouse(); } catch (e) {}
@@ -424,7 +425,7 @@ function ktEnter() {
   return true;
 }
 function ktExit() {
-  if (!KT3) return; KT3.on = false; KT3.drive = null; KT3.watch = null; KT3.race = null; for (const k in KTK) KTK[k] = false;
+  if (!KT3) return; if (SR6.on) return srExit6(); KT3.on = false; KT3.drive = null; KT3.watch = null; KT3.race = null; for (const k in KTK) KTK[k] = false;
   ktClearKarts(); ktSound(0, 0, 0);
   cam.near = 0.25; cam.far = 260; cam.updateProjectionMatrix();
   camHeld = false;
@@ -435,6 +436,7 @@ function ktExit() {
 // karts parked in front of the garages while you browse the menus
 function ktParkHome() {
   ktClearKarts();
+  if (SR6.on) return srBack6();
   const look = me && me.userData.look ? me.userData.look : null;
   KT3.mine = ktKart(KTR.RACE.COLORS[0], look, 7, 'me'); const p = KTR.at(-34, KTR.W / 2 + KTR.RUNOFF + 4.5); KT3.mine.position.set(p.x, 0, p.z); KT3.mine.rotation.y = p.h + 0.5; KT3.scene.add(KT3.mine);
   KT3.parked = []; for (let i = 1; i < 5; i++) { const q = KTR.at(-34 + i * 5.5, KTR.W / 2 + KTR.RUNOFF + 4.5), k = ktKart(KTR.RACE.COLORS[i], null, 10 + i, 'park' + i); k.position.set(q.x, 0, q.z); k.rotation.y = q.h + 0.5; KT3.scene.add(k); KT3.parked.push(k); if (k.userData.kart.drv) k.userData.kart.drv.visible = false; }
@@ -442,7 +444,7 @@ function ktParkHome() {
 }
 function ktClearKarts() {
   if (!KT3) return;
-  const rm = o => { if (o && o.parent) o.parent.remove(o); };
+  KT3.exh = null; const rm = o => { if (o && o.parent) o.parent.remove(o); };
   rm(KT3.mine); KT3.mine = null; if (KT3.puffs) for (const p of KT3.puffs.list) { p.life = 0; p.sp.visible = false; } (KT3.parked || []).forEach(rm); KT3.parked = [];
   for (const [, e] of KT3.karts) rm(e.obj); KT3.karts.clear();
   for (const b of KT3.bots) rm(b.obj); KT3.bots = [];
@@ -451,7 +453,7 @@ function ktClearKarts() {
 // the race: grid up my kart, the bots and the other players
 function ktRace(st, myPid, look) {
   if (!KT3) return;
-  const fresh = !KT3.race || KT3.race.id !== st.id;
+  const fresh = !KT3.race || KT3.race.id !== st.id; if (SR6.on && (fresh || !KT3.drive)) { srSeat6(false); if (me) for (const o of [me, meTag, meBlob]) if (o) o.visible = false; camAnim = null; srFly6(1700, 1.6); }
   KT3.race = st;
   KT3.watch = null;
   if (fresh || !KT3.drive) {
@@ -488,7 +490,7 @@ function ktWatch(st) {
   if (!KT3) return; const fresh = !KT3.race || KT3.race.id !== st.id || !KT3.watch;
   KT3.race = st; KT3.drive = null;
   if (fresh) {
-    ktClearKarts(); KT3.watch = { focus: KT3.watch && KT3.watch.focus || 0, mode: KT3.watch && KT3.watch.mode || 'tv', tv: -1, held: 0 }; KT3.cam = null;
+    if (SR6.on) camAnim = null; ktClearKarts(); KT3.watch = { focus: KT3.watch && KT3.watch.focus || 0, mode: KT3.watch && KT3.watch.mode || 'tv', tv: -1, held: 0 }; KT3.cam = null;
     for (const b of st.botList || []) { const obj = ktKart(b.color, null, b.slot + 1, b.name); KT3.scene.add(obj); const g = KTR.gridSlot(b.slot), sim = KTR.simDrive(b.fac, st.laps, g.s, b.react); KT3.bots.push({ b, obj, D: sim.D, fin: sim.t, lane0: g.off, s: g.s, lastS: g.s }); }
   }
   for (const m of st.members) {
@@ -532,6 +534,17 @@ function ktGhostStep(D, dt) {
   KT3.ghost.visible = true; KT3.ghost.position.set(x, 0, z); KT3.ghost.rotation.y = P[a + 2] + dh * u; ktPose(KT3.ghost, 0, v, dt, 0, 0);
   D.ghostGap = null;
 }
+function ktBotsStep(now, st, dt) {
+  for (const B of KT3.bots) {
+    const ms = st ? now - st.t0 : 0; let s;
+    if (ms <= 0) s = B.D[0]; else { const f = ms / KTR.SIM_DT, i = Math.floor(f); if (i + 1 < B.D.length) s = B.D[i] + (B.D[i + 1] - B.D[i]) * (f - i); else s = B.D[B.D.length - 1] + (ms - B.fin) / 1000 * 11; }
+    const off = ms <= 0 ? B.lane0 : (B.lane0 + (KTR.botLine(s, B.b.lane) - B.lane0) * Math.min(1, ms / 4000)), p = KTR.at(s, off), p2 = KTR.at(s + 2, KTR.botLine(s + 2, B.b.lane));
+    const v = (s - B.lastS) / Math.max(1e-3, dt); B.lastS = s; B.s = s; B.v = v;
+    B.obj.position.set(p.x, 0, p.z); B.obj.rotation.y = Math.atan2(p2.x - p.x, p2.z - p.z);
+    const k = KTR.TR.K[p.i]; ktPose(B.obj, Math.max(-1, Math.min(1, k * 12)), v, dt, -k * Math.min(1, v / 20) * 1.5, 0);
+    B.x = p.x; B.z = p.z;
+  }
+}
 function ktReset() {
   const D = KT3 && KT3.drive; if (!D || D.done) return; const c = D.car;
   const p = KTR.at(c.i * KTR.TR.ds, 0); c.x = p.x; c.z = p.z; c.h = p.h; c.vx = c.vz = c.v = 0; c.steer = 0;
@@ -542,27 +555,22 @@ let ktOff = 0;
 
 /* ---------------- each frame ---------------- */
 let ktLast = 0, ktPosSent = 0, ktTowerT = 0;
-function ktFrame(t) {
+function ktFrame(t) { ktFrame0(t); if (SR6.on && KT3 && KT3.on && !KT3.freeze) srCam6(t); }
+function ktLamps(st, now) {
+  if (!st || !st.t0) return KT3.lamps.forEach(p => p.forEach(l => { l.material = KT3.lampMats.off; }));
+  const left = st.t0 - now, lit = left > 0 ? Math.max(0, Math.min(5, Math.ceil(5 - left / (KTR.RACE.COUNT_MS / 5.25)))) : 0, go = left <= 0 && left > -3000;
+  KT3.lamps.forEach((p, i) => p.forEach(l => { l.material = go ? KT3.lampMats.green : (left > 0 && i < lit) ? KT3.lampMats.red : KT3.lampMats.off; })); return { left, lit, go };
+}
+function ktFrame0(t) {
   if (!KT3 || !KT3.on) return;
   const dt = Math.min(0.1, ktLast ? (t - ktLast) / 1000 : 0.016); ktLast = t;   // slow devices still run in real time (the physics steps at 120 Hz)
   const now = Date.now() + ktOff, D = KT3.drive, st = KT3.race;
   // the start lights
-  if (st && st.t0) { const left = st.t0 - now, lit = left > 0 ? Math.max(0, Math.min(5, Math.ceil(5 - left / (KTR.RACE.COUNT_MS / 5.25)))) : 0, go = left <= 0 && left > -3000;
-    KT3.lamps.forEach((p, i) => p.forEach(l => { l.material = go ? KT3.lampMats.green : (left > 0 && i < lit) ? KT3.lampMats.red : KT3.lampMats.off; }));
-    if (D && left > 0 && lit !== D.lit) { D.lit = lit; if (lit) ktBeep(440, 0.15); } if (D && go && !D.goBeep) { D.goBeep = true; ktBeep(880, 0.4); } }
-  else KT3.lamps.forEach(p => p.forEach(l => { l.material = KT3.lampMats.off; }));
+  { const q = ktLamps(st, now);
+    if (q && D && q.left > 0 && q.lit !== D.lit) { D.lit = q.lit; if (q.lit) ktBeep(440, 0.15); } if (q && D && q.go && !D.goBeep) { D.goBeep = true; ktBeep(880, 0.4); } }
   // the crowd bobs
   if (KT3.fans && (++KT3.fanN || (KT3.fanN = 1)) % 3 === 0) { const F = KT3.fans, ex = D && st && st.state === 'run' ? 1 : 0.3; for (let i = 0; i < F.base.length; i++) { const b = F.base[i]; F.mt.makeTranslation(b[0], b[1] + Math.max(0, Math.sin(t * 0.006 * (1 + ex) + b[3])) * 0.12 * ex, b[2]); F.m.setMatrixAt(i, F.mt); } F.m.instanceMatrix.needsUpdate = true; }
-  // bots
-  for (const B of KT3.bots) {
-    const ms = st ? now - st.t0 : 0; let s;
-    if (ms <= 0) s = B.D[0]; else { const f = ms / KTR.SIM_DT, i = Math.floor(f); if (i + 1 < B.D.length) s = B.D[i] + (B.D[i + 1] - B.D[i]) * (f - i); else s = B.D[B.D.length - 1] + (ms - B.fin) / 1000 * 11; }
-    const off = ms <= 0 ? B.lane0 : (B.lane0 + (KTR.botLine(s, B.b.lane) - B.lane0) * Math.min(1, ms / 4000)), p = KTR.at(s, off), p2 = KTR.at(s + 2, KTR.botLine(s + 2, B.b.lane));
-    const v = (s - B.lastS) / Math.max(1e-3, dt); B.lastS = s; B.s = s; B.v = v;
-    B.obj.position.set(p.x, 0, p.z); B.obj.rotation.y = Math.atan2(p2.x - p.x, p2.z - p.z);
-    const k = KTR.TR.K[p.i]; ktPose(B.obj, Math.max(-1, Math.min(1, k * 12)), v, dt, -k * Math.min(1, v / 20) * 1.5, 0);
-    B.x = p.x; B.z = p.z;
-  }
+  ktBotsStep(now, st, dt);
   // other players: play back their positions ~120 ms late, smoothly
   const rt = performance.now() - 120;
   for (const [, e] of KT3.karts) {
@@ -635,9 +643,9 @@ function ktCamera(c, dt) {
   const fov = 60 + sp * 14 + (c.slip > 0.3 ? 3 : 0); if (Math.abs(cam.fov - fov) > 0.05) { cam.fov += (fov - cam.fov) * Math.min(1, dt * 4); cam.updateProjectionMatrix(); }
 }
 function ktRender() {
-  if (R.shadowMap.enabled) R.shadowMap.needsUpdate = true;
+  if (R.shadowMap.enabled && !SR6.live && !(SR6.on && !KT3.drive && !KT3.watch)) R.shadowMap.needsUpdate = true;
   const pk = POOL6.k.value; POOL6.k.value = 0;   // the casino's lamps stay in the casino
-  if (composer) { const was = composer.scene, lk = composer.look; composer.scene = KT3.scene; composer.look = KT_LOOK; try { composer.render(); } finally { composer.scene = was; composer.look = lk; } } else R.render(KT3.scene, cam);
+  if (composer) { const was = composer.scene, lk = composer.look; composer.scene = KT3.root || KT3.scene; composer.look = KT_LOOK; try { composer.render(); } finally { composer.scene = was; composer.look = lk; } } else R.render(KT3.root || KT3.scene, cam);
   POOL6.k.value = pk;
 }
 const KT_LOOK = { glow: 0.1, wide: 0.9, knee: 1.25, ao: 0.8 };   // outdoors: only the sun, lamps and bright paint glow
@@ -732,7 +740,7 @@ function speedwayDoor5() {
   return g;
 }
 window.FELT_KART = {
-  get ready() { return !!R && !!KTR; }, get on() { return !!(KT3 && KT3.on); }, get driving() { return !!(KT3 && KT3.drive); },
+  get ready() { return !!R && !!KTR; }, get room() { return SR6.on; }, get near() { return srNear6(); }, get open() { return SR6.open; }, get _sr() { return SR6; }, get _kt() { return KT3; }, get on() { return !!(KT3 && KT3.on); }, get driving() { return !!(KT3 && KT3.drive); },
   enter: ktEnter, exit: ktExit, race: ktRace, pos: ktPos, watch: ktWatch, unwatch: ktUnwatch,
   get watching() { return !!(KT3 && KT3.watch); },
   watchNext(d) { if (KT3 && KT3.watch) { const o = KT3.order || []; KT3.watch.key = null; KT3.watch.focus = (KT3.watch.focus + (d || 1) + o.length) % Math.max(1, o.length); KT3.watch.tv = -1; } },
@@ -752,15 +760,15 @@ window.FELT_KART = {
   // tests: a simple autopilot that drives the ideal line
   set auto(v) { if (KT3) KT3.auto = +v || 0; },
   get bots() { return KT3 ? KT3.bots.map(B => ({ name: B.b.name, s: +(B.s || 0).toFixed(1), fin: B.fin })) : []; },
-  get stats() { if (!KT3 || !R) return null; R.info.autoReset = false; R.info.reset(); R.render(KT3.scene, cam); R.info.autoReset = true; return { calls: R.info.render.calls, tris: R.info.render.triangles }; },
+  get stats() { if (!KT3 || !R) return null; R.info.autoReset = false; R.info.reset(); R.render(KT3.root || KT3.scene, cam); R.info.autoReset = true; return { calls: R.info.render.calls, tris: R.info.render.triangles }; },
   debugCam(p, l, f) { cam.position.set(p[0], p[1], p[2]); cam.lookAt(l[0], l[1], l[2]); cam.fov = f || 55; cam.updateProjectionMatrix(); if (KT3) KT3.freeze = true; }
 };
 
 // ---------- the Speedway model: the real track at 1:18 on the casino floor, with karts lapping it all day ----------
-const KTM5 = { x: 38.5, z: 61, k: 1 / 18, w: 13, d: 8.2, y: 0.72 };
+const KTM5 = { x: 41.4, z: 118.8, k: 1 / 18, w: 13, d: 8.2, y: 0.72 };   // turned a quarter, where the old Speedway doors were
 function speedwayModel5() {
   try {
-    const S = KTM5, TR = KTR.TR, k = S.k, g = tableGroup(S.x, S.z, { kind: 'kart', label: 'FELT SPEEDWAY', stand: [0, S.d / 2 + 1.3] });
+    const S = KTM5, TR = KTR.TR, k = S.k, g = tableGroup(S.x, S.z, { kind: 'kart', label: 'FELT SPEEDWAY', stand: [-S.d / 2 - 1.3, 0] }); g.rotation.y = -Math.PI / 2;
     let ax = 0, az = 0; { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (let i = 0; i < TR.N; i++) { x0 = Math.min(x0, TR.X[i]); x1 = Math.max(x1, TR.X[i]); z0 = Math.min(z0, TR.Z[i]); z1 = Math.max(z1, TR.Z[i]); } ax = (x0 + x1) / 2; az = (z0 + z1) / 2; }
     const P = (i, off) => { const j = ((i % TR.N) + TR.N) % TR.N; return [(TR.X[j] + TR.TZ[j] * off - ax) * k, (TR.Z[j] - TR.TX[j] * off - az) * k]; };
     const dark = new THREE.MeshStandardMaterial({ color: 0x14171d, roughness: 0.3, metalness: 0.7 }), red = new THREE.MeshBasicMaterial({ color: 0xff2a1f, toneMapped: false });
@@ -796,7 +804,7 @@ function speedwayModel5() {
     // the name, standing on the front edge
     const nm = canvasTex(1400, 170, (c, w, h) => { c.clearRect(0, 0, w, h); c.fillStyle = '#0b0d12'; c.fillRect(0, 0, w, h); c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '900 italic 108px Arial Black, Arial, sans-serif'; c.fillStyle = '#fff'; c.fillText('FELT SPEEDWAY', w / 2, h / 2 + 6); c.fillStyle = '#ff3a22'; c.fillRect(0, 0, w, 7); c.fillRect(0, h - 7, w, 7); });
     for (const s of [1, -1]) { const b = part(new THREE.PlaneGeometry(4.6, 0.52), new THREE.MeshBasicMaterial({ map: nm, toneMapped: false }), 0, S.y / 2, s * (S.d / 2 + 0.02)); if (s < 0) b.rotation.y = Math.PI; }
-    solids.push({ x: S.x, z: S.z, rx: S.w / 2 + 0.2, rz: S.d / 2 + 0.2 });
+    solids.push({ x: S.x, z: S.z, rx: S.d / 2 + 0.2, rz: S.w / 2 + 0.2 });
     // five karts racing on it
     const cars = []; for (let i = 0; i < (lite ? 3 : 6); i++) { const o = ktKart(KTR.RACE.COLORS[i % KTR.RACE.COLORS.length], null, i + 1, 'm' + i); o.scale.setScalar(0.19); o.userData.dyn = true; g.add(o); cars.push({ o, s: i * 26, v: 1.75 + (i * 0.37 % 0.3), off: (i % 3 - 1) * 2.8 }); }
     let last = 0; anim.push(t => { const dt = Math.min(0.05, (t - (last || t)) / 1000); last = t; const near = cam.position.distanceTo(g.position) < 60; if (!near) return;

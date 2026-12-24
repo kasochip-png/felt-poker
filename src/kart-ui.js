@@ -91,6 +91,7 @@ var KTUI = window.KTUI = {
 function ktOpen(quiet){
   var K = window.FELT_KART; if(!K || !K.ready || !window.FELT_KARTS){ toast('The Speedway is still loading. Try again in a second.'); return; }
   if(KTS.open) return;
+  if(K.room && K.near){ KTS.open = true; document.body.classList.add('ktOn'); K.enter(); if(KTS.view!=='drive') KTS.view = 'home'; KTS.err=''; ktHello(); setTimeout(ktRender, quiet ? 0 : 650); return; }   // you are in the pit hall: just get in
   var f = ktEl('ktFade'); f.innerHTML = '<div>FELT SPEEDWAY</div>'; f.classList.add('on');
   setTimeout(function(){
     KTS.open = true; document.body.classList.add('ktOn'); K.enter(); KTS.view = KTS.view==='drive' ? 'drive' : 'home'; KTS.err='';
@@ -102,7 +103,8 @@ function ktClose(){
   if(KTS.race && KTS.race.state!=='done') cCall('kart.leave').catch(function(){});
   cCall('kart.bye').catch(function(){});
   if(KTS.watchId){ cCall('kart.unspec').catch(function(){}); KTS.watchId = null; clearInterval(KTS.watchT); KTS.watchT = null; }
-  setTimeout(function(){ KTS.open = false; KTS.race = null; KTS.view='home'; ktHudStop(); document.body.classList.remove('ktOn'); if(K) K.exit(); ktEl('ktUI').innerHTML=''; ktEl('ktUI')._h=''; var C = window.FELT_CASINO; if(typeof CZ!=='undefined'){ CZ.sel = null; } if(typeof czRender==='function') czRender(); setTimeout(function(){ f.classList.remove('on'); }, 250); }, 420);
+  if(K && K.room) f.classList.remove('on');
+  setTimeout(function(){ KTS.open = false; KTS.race = null; KTS.view='home'; ktHudStop(); document.body.classList.remove('ktOn'); if(K) K.exit(); ktEl('ktUI').innerHTML=''; ktEl('ktUI')._h=''; var C = window.FELT_CASINO; if(typeof CZ!=='undefined'){ CZ.sel = null; } if(typeof czRender==='function') czRender(); setTimeout(function(){ f.classList.remove('on'); }, 250); }, K && K.room ? 0 : 420);
 }
 function ktLeaveRace(){
   var st = KTS.race, K = window.FELT_KART;

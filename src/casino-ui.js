@@ -415,7 +415,7 @@ function czGoMenu(open){
     m.innerHTML = '<div class="czmaptop"><b>Map</b><div class="czmaplv">'+(C && C.levelNames || []).map(function(n, i){ return '<button data-l="'+i+'"><i>'+(i+1)+'</i>'+esc(n)+'</button>'; }).join('')+'</div></div><div class="czmapbox" id="czMapBox"><canvas id="czMapCv"></canvas><div id="czMapPins"></div></div><div class="czmapkey"><i class="me"></i>You<i class="fr"></i>Friends<i class="pl"></i>Players<span>Tap a name, or any spot on the floor, to go there</span></div><details><summary>All places</summary><div class="czgolist">'+CZ_GO.map(function(g){ return '<button data-cz="goto" data-k="'+g[0]+'">'+esc(g[1])+'</button>'; }).join('')+'</div></details>';
     m.className = 'czgomenu on'; clearInterval(CZ.mapT); czMapLevel(CZ.mapL); CZ.mapT = setInterval(czMapDraw, 600);
     m.querySelector('.czmaplv').addEventListener('click', function(e){ var b = e.target.closest('button'); if(b){ sound('chip'); czMapLevel(+b.dataset.l); } });
-    $('czMapBox').addEventListener('click', function(e){ var p = e.target.closest('[data-pin]'); if(p){ if(p.dataset.key==='speedway'){ czGoMenu(false); ktOpen(); } else czMapGone(C.mapGo(+p.dataset.pin)); return; }
+    $('czMapBox').addEventListener('click', function(e){ var p = e.target.closest('[data-pin]'); if(p){ if(p.dataset.key==='speedway') czGoTo('speedway'); else czMapGone(C.mapGo(+p.dataset.pin)); return; }
       var r = $('czMapCv').getBoundingClientRect(), q = czMapInv((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); if(C.mapSpot(CZ.mapL, q[0], q[1])) czMapGone(true); }); return; }
   clearInterval(CZ.mapT); m.className = 'czgomenu';
 }
@@ -440,7 +440,7 @@ function czMapPins(){
   var C = window.FELT_CASINO, box = $('czMapPins'), cv = $('czMapCv'); if(!box) return; var W = cv.clientWidth, H = cv.clientHeight, G = [];
   C.mapPins().forEach(function(p){ if(p.l !== CZ.mapL || Math.abs(p.x) > 49 || p.z > 159) return; var n = czMapName(p.u); if(!n) return; var c = G.filter(function(q){ return q.n===n && Math.hypot(q.x/q.c - p.x, q.z/q.c - p.z) < (/^(Slots|Chill Rooms|Chip Bank|Sportsbook)$/.test(n)?30:14); })[0];
     if(c){ c.x += p.x; c.z += p.z; c.c++; } else G.push({n:n, x:p.x, z:p.z, c:1, i:p.i}); });   // neighbours of the same kind share one name
-  if(CZ.mapL===0) G.push({n:'Speedway', x:39, z:61.5, c:1, i:0, key:'speedway'});
+  if(CZ.mapL===0) G.push({n:'Speedway', x:46, z:60.5, c:1, i:0, key:'speedway'});
   var pr = function(q){ var k = CZ_PIN1.indexOf(q.n); return k<0 ? 50 : k; }; G.sort(function(a, b){ return pr(a) - pr(b); });
   var used = [], h = ''; G.forEach(function(q){ var a = czMapAt(q.x/q.c, q.z/q.c), x = a[0]*W, y = a[1]*H, w = q.n.length*(W<500?5.6:6.4)+14, hh = 19, at = null;
     [[0,0],[0,-20],[0,20],[w*.5+8,0],[-w*.5-8,0],[0,-38],[0,38]].some(function(o){ var X = Math.max(w/2+2, Math.min(W-w/2-2, x+o[0])), Y = Math.max(hh/2+2, Math.min(H-hh/2-2, y+o[1])); if(used.every(function(u){ return Math.abs(u[0]-X) > (u[2]+w)/2+2 || Math.abs(u[1]-Y) > hh+1; })){ at = [X, Y]; return true; } return false; });
@@ -463,7 +463,7 @@ function czLift(ud){
   d.dataset.car = ud.car || 0; d.innerHTML = C.levelNames.map(function(n, i){ return '<button data-l="'+i+'"'+(i===(ud.lvl||0)?' disabled':'')+'><b>'+(i+1)+'</b>'+esc(n)+'</button>'; }).reverse().join('')+'<button class="x">Stay here</button>'; d.classList.add('on');
 }
 function czGoTo(k){
-  var C = window.FELT_CASINO; czGoMenu(false); if(k==='speedway'){ ktOpen(); return; } if(!C || !C.goTo) return;
+  var C = window.FELT_CASINO; czGoMenu(false); if(!C || !C.goTo) return;
   if(C.goTo(k)){ var f = $('czFlash'); if(!f){ f = document.createElement('div'); f.id='czFlash'; f.className='czflash'; document.body.appendChild(f); } f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); sound('flip'); czHint(); }
 }
 function czGoPaint(){ var el = $('czGo'); if(!el) return; var on = !(CZ.sheet || CP.modal) && !!(window.FELT_CASINO && window.FELT_CASINO.v5); el.className = 'czgo'+(on?' on':''); if(!on) czGoMenu(false); var rb = $('czRace'); if(rb) rb.className = 'czgo czrace'+(on && CP.me?' on':''); }
