@@ -2784,7 +2784,7 @@ function frame(t) {
   if (R.shadowMap.enabled && shadowDirty > 0 && !Q.still) { R.shadowMap.needsUpdate = true; if (shadowDirty > 0) shadowDirty--; }
   const tr = performance.now();
   if (HD6) HD6.step(t);
-  if (composer) composer.render(); else R.render(scene, cam);
+  slim6(() => { if (composer) composer.render(); else R.render(scene, cam); });
   const te = performance.now(); PF.js += tr - tf; PF.gl += te - tr; PF.n++;
 }
 // running totals of script time and render-submit time per frame (FELT_CASINO.perf reads and resets them)

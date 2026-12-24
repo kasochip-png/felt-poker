@@ -2784,7 +2784,7 @@ function frame(t) {
   if (R.shadowMap.enabled && shadowDirty > 0 && !Q.still) { R.shadowMap.needsUpdate = true; if (shadowDirty > 0) shadowDirty--; }
   const tr = performance.now();
   if (HD6) HD6.step(t);
-  if (composer) composer.render(); else R.render(scene, cam);
+  slim6(() => { if (composer) composer.render(); else R.render(scene, cam); });
   const te = performance.now(); PF.js += tr - tf; PF.gl += te - tr; PF.n++;
 }
 // running totals of script time and render-submit time per frame (FELT_CASINO.perf reads and resets them)
@@ -2937,6 +2937,24 @@ function warmStep6() {
   if (w.at === 2) { if (G5ON) envCapture5(); shadowDirty = Math.max(shadowDirty, 2); LEAN.ms = w.ms; LEAN.n = R.info.programs.length; Q.warm = 0; LEAN.warm = null; needs = true; }
   return true;
 }
+
+// ---- a shorter list for drawing. Two thirds of the things on the floor are drawn as part of a big mesh (see batch6.js), but three.js still
+// walks past every one of them several times a frame. While a frame is drawn, each group only lists the children that have something to draw.
+// Scripts never see the short lists: they are put back before the frame ends. Everything still gets its place worked out now and then, for clicks.
+const SLIM6 = { list: null, cut: null, has: null, scene: null, dirty: true, n: 0 };
+function slimBuild6() {
+  const L = [], cut = new WeakSet(), has = new WeakSet();
+  const keep = o => { const C = o.children, k = []; for (let i = 0; i < C.length; i++) if (keep(C[i])) k.push(C[i]); else cut.add(C[i]); if (k.length < C.length) { L.push([o, C, C.length, k]); has.add(o); } return k.length > 0 || (o.layers.mask !== 1 << BT_LAYER && o.type !== 'Group' && o.type !== 'Object3D'); };
+  keep(scene); SLIM6.list = L; SLIM6.cut = cut; SLIM6.has = has; SLIM6.scene = scene; SLIM6.dirty = false;
+}
+function slim6(draw) {
+  if (!BT6 || !BT6.ready || BT6.scene !== scene || ++SLIM6.n % 45 === 0) return draw();
+  if (!SLIM6.dirty && SLIM6.scene === scene) for (const e of SLIM6.list) if (e[0].children !== e[1] || e[1].length !== e[2]) { SLIM6.dirty = true; break; }
+  if (SLIM6.dirty || SLIM6.scene !== scene) slimBuild6(); const L = SLIM6.list;
+  for (let i = 0; i < L.length; i++) L[i][0].children = L[i][3];
+  try { draw(); } finally { for (let i = 0; i < L.length; i++) L[i][0].children = L[i][1]; }
+}
+{ const add = THREE.Object3D.prototype.add; THREE.Object3D.prototype.add = function (...a) { if (SLIM6.has && (SLIM6.has.has(this) || SLIM6.cut.has(this))) SLIM6.dirty = true; return add.apply(this, a); }; }
 /* ================= the film look =================
    What the camera does to the whole floor at once, on computers that can take it (never in light mode): clean edges (4x
    multisampling), soft contact shadows in corners and under things, a wide glow on lamps and signs, a gentle blur behind the
@@ -6594,7 +6612,7 @@ class Batch6 {
   out(o, sleep) {   // everything folded at or under o comes back as itself
     const hit = []; o.traverse(q => { if (this.src.has(q)) hit.push(q); });
     for (const q of hit) {
-      const S = this.src.get(q); this.src.delete(q); q.layers.set(0); q.matrixAutoUpdate = true; if (q.updateMatrixWorld === BT_STILL) delete q.updateMatrixWorld; this.stats.evicted++;
+      const S = this.src.get(q); this.src.delete(q); q.layers.set(0); SLIM6.dirty = true; q.matrixAutoUpdate = true; if (q.updateMatrixWorld === BT_STILL) delete q.updateMatrixWorld; this.stats.evicted++;
       if (S.thin) { this.thins.splice(this.thins.indexOf(S.thin), 1); for (const X of S.thin.X) { X.visible = false; (this.gone = this.gone || []).push(X); } continue; }
       for (const s of S) {
         if (s.rec.geo) s.far.forEach(([a, n], k) => { const x = s.rec.geo[k + 1].index; x.array.fill(0, a, a + n); x.addUpdateRange(a, n); x.needsUpdate = true; });
@@ -6663,7 +6681,7 @@ class Batch6 {
   }
   thinLook(z, all) {
     if (!this.thins || !this.thins.length) return; const p = cam.position, q = cam.quaternion, w = this.tq;
-    if (this.tAll !== all) { this.tAll = all; this.tq = null; for (const T of this.thins) { T.o.layers.set(all ? 0 : BT_LAYER); if (all) for (const X of T.X) X.visible = false; } } if (all) return;
+    if (this.tAll !== all) { this.tAll = all; SLIM6.dirty = true; this.tq = null; for (const T of this.thins) { T.o.layers.set(all ? 0 : BT_LAYER); if (all) for (const X of T.X) X.visible = false; } } if (all) return;
     if (w && this.tq && Math.abs(w.x - p.x) + Math.abs(w.y - p.y) + Math.abs(w.z - p.z) < 0.25 && Math.abs(q.dot(w.q)) > 0.99996 && w.f === z) return; this.tq = { x: p.x, y: p.y, z: p.z, q: q.clone(), f: z };
     cam.updateMatrixWorld(); HERD_F.setFromProjectionMatrix(HERD_M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const P = HERD_F.planes;
     for (const T of this.thins) {
@@ -6701,7 +6719,7 @@ class Herd6 {
   limbs(av) { const r = av.userData.rig, L = []; for (const l of r.legs) L.push(l.hip.children[0], l.knee.children[0], l.foot.children[0]); for (const a of r.arms) L.push(a.sh.children[0], a.el.children[0], a.hand.children[0]); return L.every(o => o && o.isMesh && !o.isInstancedMesh) ? L : null; }
   take(av) { if (!BT6 || BT6.dead || !BT6.ready || !BT6.dyn.has(av.userData.rig.arms[1].sh) && !BT6.dyn.has(av.userData.rig.legs[0].hip)) return; const L = this.limbs(av); if (!L) return; for (const o of L) { if (Array.isArray(o.material) || o.material.transparent || BT6.sig(o.material) === null) return; }
     for (const o of L) { BT6.out(o); BT6.dyn.add(o); o.layers.set(BT_LAYER); } this.has.set(av, L); }
-  drop(av) { const L = this.has.get(av); if (!L) return; this.has.delete(av); for (const o of L) o.layers.set(0); }
+  drop(av) { const L = this.has.get(av); if (!L) return; this.has.delete(av); SLIM6.dirty = true; for (const o of L) o.layers.set(0); }
   clear() { for (const av of [...this.has.keys()]) this.drop(av); for (const p of this.pool.values()) p.im.count = 0; }
   in(o) { while (o) { if (o === this.sc) return true; o = o.parent; } return false; }
   put(o) {

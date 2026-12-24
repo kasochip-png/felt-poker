@@ -198,7 +198,7 @@ class Batch6 {
   out(o, sleep) {   // everything folded at or under o comes back as itself
     const hit = []; o.traverse(q => { if (this.src.has(q)) hit.push(q); });
     for (const q of hit) {
-      const S = this.src.get(q); this.src.delete(q); q.layers.set(0); q.matrixAutoUpdate = true; if (q.updateMatrixWorld === BT_STILL) delete q.updateMatrixWorld; this.stats.evicted++;
+      const S = this.src.get(q); this.src.delete(q); q.layers.set(0); SLIM6.dirty = true; q.matrixAutoUpdate = true; if (q.updateMatrixWorld === BT_STILL) delete q.updateMatrixWorld; this.stats.evicted++;
       if (S.thin) { this.thins.splice(this.thins.indexOf(S.thin), 1); for (const X of S.thin.X) { X.visible = false; (this.gone = this.gone || []).push(X); } continue; }
       for (const s of S) {
         if (s.rec.geo) s.far.forEach(([a, n], k) => { const x = s.rec.geo[k + 1].index; x.array.fill(0, a, a + n); x.addUpdateRange(a, n); x.needsUpdate = true; });
@@ -267,7 +267,7 @@ class Batch6 {
   }
   thinLook(z, all) {
     if (!this.thins || !this.thins.length) return; const p = cam.position, q = cam.quaternion, w = this.tq;
-    if (this.tAll !== all) { this.tAll = all; this.tq = null; for (const T of this.thins) { T.o.layers.set(all ? 0 : BT_LAYER); if (all) for (const X of T.X) X.visible = false; } } if (all) return;
+    if (this.tAll !== all) { this.tAll = all; SLIM6.dirty = true; this.tq = null; for (const T of this.thins) { T.o.layers.set(all ? 0 : BT_LAYER); if (all) for (const X of T.X) X.visible = false; } } if (all) return;
     if (w && this.tq && Math.abs(w.x - p.x) + Math.abs(w.y - p.y) + Math.abs(w.z - p.z) < 0.25 && Math.abs(q.dot(w.q)) > 0.99996 && w.f === z) return; this.tq = { x: p.x, y: p.y, z: p.z, q: q.clone(), f: z };
     cam.updateMatrixWorld(); HERD_F.setFromProjectionMatrix(HERD_M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const P = HERD_F.planes;
     for (const T of this.thins) {
@@ -305,7 +305,7 @@ class Herd6 {
   limbs(av) { const r = av.userData.rig, L = []; for (const l of r.legs) L.push(l.hip.children[0], l.knee.children[0], l.foot.children[0]); for (const a of r.arms) L.push(a.sh.children[0], a.el.children[0], a.hand.children[0]); return L.every(o => o && o.isMesh && !o.isInstancedMesh) ? L : null; }
   take(av) { if (!BT6 || BT6.dead || !BT6.ready || !BT6.dyn.has(av.userData.rig.arms[1].sh) && !BT6.dyn.has(av.userData.rig.legs[0].hip)) return; const L = this.limbs(av); if (!L) return; for (const o of L) { if (Array.isArray(o.material) || o.material.transparent || BT6.sig(o.material) === null) return; }
     for (const o of L) { BT6.out(o); BT6.dyn.add(o); o.layers.set(BT_LAYER); } this.has.set(av, L); }
-  drop(av) { const L = this.has.get(av); if (!L) return; this.has.delete(av); for (const o of L) o.layers.set(0); }
+  drop(av) { const L = this.has.get(av); if (!L) return; this.has.delete(av); SLIM6.dirty = true; for (const o of L) o.layers.set(0); }
   clear() { for (const av of [...this.has.keys()]) this.drop(av); for (const p of this.pool.values()) p.im.count = 0; }
   in(o) { while (o) { if (o === this.sc) return true; o = o.parent; } return false; }
   put(o) {

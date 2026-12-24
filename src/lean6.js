@@ -53,3 +53,21 @@ function warmStep6() {
   if (w.at === 2) { if (G5ON) envCapture5(); shadowDirty = Math.max(shadowDirty, 2); LEAN.ms = w.ms; LEAN.n = R.info.programs.length; Q.warm = 0; LEAN.warm = null; needs = true; }
   return true;
 }
+
+// ---- a shorter list for drawing. Two thirds of the things on the floor are drawn as part of a big mesh (see batch6.js), but three.js still
+// walks past every one of them several times a frame. While a frame is drawn, each group only lists the children that have something to draw.
+// Scripts never see the short lists: they are put back before the frame ends. Everything still gets its place worked out now and then, for clicks.
+const SLIM6 = { list: null, cut: null, has: null, scene: null, dirty: true, n: 0 };
+function slimBuild6() {
+  const L = [], cut = new WeakSet(), has = new WeakSet();
+  const keep = o => { const C = o.children, k = []; for (let i = 0; i < C.length; i++) if (keep(C[i])) k.push(C[i]); else cut.add(C[i]); if (k.length < C.length) { L.push([o, C, C.length, k]); has.add(o); } return k.length > 0 || (o.layers.mask !== 1 << BT_LAYER && o.type !== 'Group' && o.type !== 'Object3D'); };
+  keep(scene); SLIM6.list = L; SLIM6.cut = cut; SLIM6.has = has; SLIM6.scene = scene; SLIM6.dirty = false;
+}
+function slim6(draw) {
+  if (!BT6 || !BT6.ready || BT6.scene !== scene || ++SLIM6.n % 45 === 0) return draw();
+  if (!SLIM6.dirty && SLIM6.scene === scene) for (const e of SLIM6.list) if (e[0].children !== e[1] || e[1].length !== e[2]) { SLIM6.dirty = true; break; }
+  if (SLIM6.dirty || SLIM6.scene !== scene) slimBuild6(); const L = SLIM6.list;
+  for (let i = 0; i < L.length; i++) L[i][0].children = L[i][3];
+  try { draw(); } finally { for (let i = 0; i < L.length; i++) L[i][0].children = L[i][1]; }
+}
+{ const add = THREE.Object3D.prototype.add; THREE.Object3D.prototype.add = function (...a) { if (SLIM6.has && (SLIM6.has.has(this) || SLIM6.cut.has(this))) SLIM6.dirty = true; return add.apply(this, a); }; }
