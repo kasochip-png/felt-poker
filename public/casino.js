@@ -2265,6 +2265,14 @@ function setHover(o) {
   needs = true;
 }
 const pub = ud => { const o = {}; for (const k of ['kind', 'game', 'slot', 'code', 'stakes', 'host', 'label', 'i', 'hi', 'num', 'taken', 'lvl', 'car', 'boA', 'term', 'portal', 'ph', 'tub']) if (ud[k] !== undefined) o[k] = ud[k]; if (ud.seats) o.nseat = ud.seats.length; return o; };
+// the same mesh with only the triangles within r of a point: walls and columns are joined into meshes of tens of thousands of them
+const TN6 = { v: new THREE.Vector3(), m: new THREE.Matrix4() };
+function trisNear6(q, p, r) {
+  const g = q.geometry, ix = g.index, P = g.attributes.position, n = Math.min(ix ? ix.count : P.count, g.drawRange.start + g.drawRange.count); if (n < 1500 || Array.isArray(q.material) || P.isInterleavedBufferAttribute) return q;
+  const c = TN6.v.copy(p).applyMatrix4(TN6.m.copy(q.matrixWorld).invert()), e = q.matrixWorld.elements, R0 = r / Math.max(1e-4, Math.min(Math.hypot(e[0], e[1], e[2]), Math.hypot(e[4], e[5], e[6]), Math.hypot(e[8], e[9], e[10]))), A = P.array, I = ix && ix.array, out = [], lo = [c.x - R0, c.y - R0, c.z - R0], hi = [c.x + R0, c.y + R0, c.z + R0];
+  for (let i = g.drawRange.start; i + 2 < n; i += 3) { const a = I ? I[i] : i, b = I ? I[i + 1] : i + 1, d = I ? I[i + 2] : i + 2; let ok = true; for (let k = 0; k < 3 && ok; k++) { const x = A[a * 3 + k], y = A[b * 3 + k], z = A[d * 3 + k]; if (x < lo[k] && y < lo[k] && z < lo[k] || x > hi[k] && y > hi[k] && z > hi[k]) ok = false; } if (ok) out.push(a, b, d); }
+  const G = new THREE.BufferGeometry(); G.setAttribute('position', P); G.setIndex(out); G.boundingSphere = g.boundingSphere; const M = new THREE.Mesh(G, q.material); M.matrixWorld.copy(q.matrixWorld); return M;
+}
 // where your character stands to use something, and the path there (along the aisles so it doesn't walk through tables)
 // quick travel: the usual standing spot, unless it (or the camera 4 m behind it) is boxed in; then try the other three sides
 function goStand(o) {
@@ -2272,9 +2280,13 @@ function goStand(o) {
   const p = new THREE.Vector3(); o.getWorldPosition(p); const lv = Math.max(0, Math.round(d0.y / UP5)), ox = d0.x - p.x, oz = d0.z - p.z, L = Math.hypot(ox, oz) || 1;
   const clear = (x, z) => { const [rx, rz] = resolve(x, z, lv); return Math.hypot(rx - x, rz - z) < 0.02 && x > -WALL_X + 0.8 && x < WALL_X - 0.8 && z > WALL_Z + 0.8 && z < FRONT_Z - 0.6; };
   const rc = new THREE.Raycaster(), a = new THREE.Vector3(), b = new THREE.Vector3(), mine = o2 => { while (o2) { if (o2 === me || o2 === o) return true; o2 = o2.parent; } return false; };
+  // only what stands near this spot is looked at: the separate pieces themselves (kept on their own layers), never the big joined meshes
+  const hs = [], sp = new THREE.Sphere(); let N6 = null; rc.layers.enableAll(); rc.camera = cam;
+  const near = () => { if (N6) return N6; N6 = []; const R6 = L * 1.7 + 7; scene.traverseVisible(q => { if (!q.isMesh || q.userData.batch6 || !q.geometry || mine(q) || C5 && q.parent === C5.g) return; for (let z = q; z; z = z.parent) if (z.userData.rig) return;   // (people walk on, so they don't count)
+    if (q.isInstancedMesh) { if (!q.boundingSphere) q.computeBoundingSphere(); sp.copy(q.boundingSphere); } else { if (!q.geometry.boundingSphere) q.geometry.computeBoundingSphere(); sp.copy(q.geometry.boundingSphere); } sp.applyMatrix4(q.matrixWorld); if (sp.center.distanceTo(p) < sp.radius + R6) N6.push(q.isInstancedMesh ? q : trisNear6(q, p, R6)); }); return N6; };
   const seen = (x, z, ux, uz) => { // nothing between your head and where the camera will sit, nor right in front of the camera
     for (const [sd, hy] of [[-0.7, 1.6], [0, 1.6], [0.7, 1.6], [0, 0.9], [-1.2, 2.2], [1.2, 2.2]]) { a.set(x, d0.y + hy, z); b.set(x + ux * 4.1 + uz * sd, d0.y + 3, z + uz * 4.1 - ux * sd); const dir = b.clone().sub(a), len = dir.length() + 1.0; rc.set(a, dir.normalize()); rc.far = len;
-      const hs = []; scene.traverseVisible(q => { if (q.isMesh && !q.isSprite) try { rc.intersectObject(q, false, hs); } catch (e) {} }); const h = hs.find(h => { let q = h.object, v = true; while (q) { if (!q.visible) v = false; q = q.parent; } return v && !h.object.isSprite && !h.object.isPoints && !mine(h.object); }); if (h) return false; }
+      for (const q of near()) { hs.length = 0; try { rc.intersectObject(q, false, hs); } catch (e) {} if (hs.length) return false; } }
     return true; };
   const cands = [], turn = (r, k) => cands.push([(ox * Math.cos(r) + oz * Math.sin(r)) * k, (oz * Math.cos(r) - ox * Math.sin(r)) * k]);   // straight in front, then a little to either side, and only then from the side or the back
   for (const k of [1, 1.35]) for (const r of [0, 0.4, -0.4, 0.75, -0.75]) turn(r, k); for (const k of [1, 1.35, 0.8, 1.7]) for (const r of [0, -Math.PI / 2, Math.PI / 2, Math.PI]) turn(r, k);
