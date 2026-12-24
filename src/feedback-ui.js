@@ -27,7 +27,7 @@ function demoBar(){
 }
 function fbPaint(){
   if(window.FELT_DEMO){   // nobody reads feedback sent from the demo, so its corner holds the house rules instead
-    if(!document.getElementById('demoRules')){ var dr = document.createElement('div'); dr.id = 'demoRules'; dr.className = 'czrules'; dr.innerHTML = czRules(); document.body.appendChild(dr); demoBar(); }
+    if(!document.getElementById('demoRules')){ var dr = document.createElement('div'); dr.id = 'demoRules'; dr.className = 'czrules'; dr.innerHTML = czRules(); document.body.appendChild(dr); if(!window.FELT_SOLO) demoBar(); }
     return;
   }
   var btn = document.getElementById('fbBtn');

@@ -21,7 +21,7 @@ const ADTV5 = [
 const AD_PLACE = ['Over the main hall, left', 'Over the main hall, right', 'The video wall behind the Chip Bank', 'The Exchange wall, by the front doors', 'The Exchange wall, by the round hall', 'The Sportsbook wall, by the front doors', 'The Sportsbook wall, by the round hall'];
 const ADW = 1280, ADH = 720;
 let ADTV = null, adList5 = null;
-const AD_HOUSE = [{ id: 'sample-fizz', name: 'Glimmerfizz (sample)', draw: 'fizz', secs: 14 }, { id: 'house-felt', name: 'FELT', draw: 'felt', secs: 8, house: 1 }, { id: 'house-space', name: 'Your ad here', draw: 'space', secs: 8, house: 1 }];
+const AD_HOUSE = window.FELT_SOLO ? [{ id: 'house-felt', name: 'FELT', draw: 'felt', secs: 12, house: 1 }] : [{ id: 'sample-fizz', name: 'Glimmerfizz (sample)', draw: 'fizz', secs: 14 }, { id: 'house-felt', name: 'FELT', draw: 'felt', secs: 8, house: 1 }, { id: 'house-space', name: 'Your ad here', draw: 'space', secs: 8, house: 1 }];
 
 // ---------- built-in spots ----------
 const adFont = (g, wt, px, fam) => { g.font = wt + ' ' + px + 'px ' + (fam || 'Inter, Arial, sans-serif'); };
@@ -143,7 +143,7 @@ function adTVs5() {
       }
       if (S.hang) { const len = CH - S.y - h / 2; for (const sx of [-1, 1]) { const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, len, 10), brass); rod.position.set(sx * w * 0.34, h / 2 + len / 2, 0); g.add(rod); } }
       else { const hl = new THREE.Mesh(new THREE.PlaneGeometry(w * 1.35, h * 1.55), halo); hl.position.z = -dp / 2 + 0.03; hl.userData.dyn = true; g.add(hl); }
-      if (window.FELT_DEMO) {   // the advertiser preview numbers each screen on a small brass plate
+      if (window.FELT_DEMO && !window.FELT_SOLO) {   // the advertiser preview numbers each screen on a small brass plate
         const n = ADTV5.indexOf(S) + 1, pl = new THREE.MeshBasicMaterial({ toneMapped: false, map: canvasTex(512, 96, (c, pw, ph) => { c.fillStyle = '#e4c069'; c.fillRect(0, 0, pw, ph); c.strokeStyle = '#6d4c12'; c.lineWidth = 5; c.strokeRect(7, 7, pw - 14, ph - 14); c.fillStyle = '#2a1c06'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '800 50px Inter, Arial'; c.fillText('AD SPOT ' + n, pw / 2, ph / 2 + 3); }) });
         for (const f of faces) { const q = new THREE.Mesh(new THREE.PlaneGeometry(w * 0.3, w * 0.3 * 96 / 512), pl); q.position.set(0, -h / 2 - 0.2 - w * 0.03, f * (dp / 2 + 0.02)); if (f < 0) q.rotation.y = Math.PI; g.add(q); }
       }
