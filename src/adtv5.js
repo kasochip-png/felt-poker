@@ -101,6 +101,7 @@ const AD_DRAW = {
   }
 };
 // ---------- the two channels ----------
+const adDir5 = new THREE.Vector3();
 function adPlay(c, now) {   // which spot a channel shows right now (clock based, so everyone sees the same one)
   const day = Date.now(), run = ADTV.list.filter(x => !(x.from && day < Date.parse(x.from)) && !(x.to && day >= Date.parse(x.to))), L = run.length ? run : AD_HOUSE, tot = L.reduce((a, x) => a + (x.secs || 10), 0); let u = (Date.now() / 1000 + c.i * tot * 0.5) % tot, k = 0;
   while (u >= (L[k].secs || 10)) { u -= L[k].secs || 10; k++; }
@@ -152,8 +153,9 @@ function adTVs5() {
     const wp = new THREE.Vector3(); anim.push(t => {
       // redraw only the channels somebody can see, at TV speed
       if (!ADTV) return; const rate = lite ? 1000 : 1000 / 10;   // ten pictures a second looks like TV and keeps the graphics card free for the room
-      for (const c of ADTV.chs) { if (t - c.last < rate) continue; let near = false;
-        for (const S of ADTV5) { if (!S.hang && S.ch !== c.i) continue; wp.set(S.x, S.y, S.z).sub(cam.position); if (wp.length() < 62 && wp.dot(cam.getWorldDirection(new THREE.Vector3())) > -4) { near = true; break; } }
+      for (const c of ADTV.chs) { if (t - c.last < rate) continue; let near = false, far = 1e9;
+        for (const S of ADTV5) { if (!S.hang && S.ch !== c.i) continue; wp.set(S.x, S.y, S.z).sub(cam.position); const l = wp.length(); if (l < 62 && wp.dot(cam.getWorldDirection(adDir5)) > -4) { near = true; far = Math.min(far, l - S.w); } }
+        if (near && t - c.last < rate * (far < 16 ? 1 : far < 30 ? 2 : 4) * (Q.near > 1 ? 1.5 : 1) - 8) continue;   // full motion when you stand near it, a calmer picture from across the hall
         if (near) { const gone = Math.min(1, (t - c.last) / 1000); c.last = t; adDraw5(c, t); if (c.cur && !document.hidden) ADTV.seen[c.cur] = (ADTV.seen[c.cur] || 0) + gone; } } });
     if (!adList5) { adList5 = AD_HOUSE; fetch('/ads.json').then(r => r.ok ? r.json() : null).then(L => { L = (L && L.ads || []).filter(a => a && a.id && (a.img || a.video || AD_DRAW[a.draw])); if (L.length) { adList5 = L; if (ADTV) ADTV.list = L; } }).catch(() => {}); }
   } catch (e) { console.warn('adTVs5', e); }
