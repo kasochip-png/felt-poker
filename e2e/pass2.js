@@ -35,7 +35,7 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   await call('test.grant', { xp: 7000 - 2625 }); me = await call('comp.me', {});
   ok(me.pass.level === 10, 'level 10 at 7,000 XP (tier 10 starts at 6,900): ' + me.pass.level);
   r = await call('comp.pass', { act: 'claim', tier: 9 });
-  ok(!r.error && r.owned.includes('b_frost'), 'tier 10 gives the Season 2 Frostbite look');
+  ok(!r.error && r.owned.includes('b_frost2'), 'tier 10 gives the Season 2 Frostbite look');
   await openPass('s2-pass');
   ok(await p.evaluate(() => document.querySelectorAll('.pst').length === 101 && !!document.querySelector('.pst.epic') && !!document.querySelector('.pssweep')), 'pass screen shows 100 tiers, milestone tiers and the clear-all bonus');
   await p.evaluate(() => { const t = document.getElementById('psTrack'); if (t) t.scrollIntoView(); }); await sleep(300); await p.screenshot({ path: out + '/s2-track.png' });
