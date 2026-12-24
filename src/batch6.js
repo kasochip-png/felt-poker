@@ -242,7 +242,7 @@ class Batch6 {
     for (let i = 0; i < 3 && this.queue.length; i++) this.fold(this.queue.shift());
     this.specks(); this.fineLook();
   }
-  fineLook(full = shadowDirty > 0 && R.shadowMap.enabled) {   // the size on screen decides, so leaning in at a table (a narrower view) brings the detail back too
+  fineLook(full = shadowDirty > 0 && R.shadowMap.enabled && !Q.still) {   // the size on screen decides, so leaning in at a table (a narrower view) brings the detail back too
     const z = 0.6 / (Q.near * Math.tan(cam.fov * Math.PI / 360)), p = cam.position, all = full;   // the frame that works out the shadows needs everything
     if (this.fine) for (let i = this.fine.length; i--;) {
       const X = this.fine[i], u = X.userData; if (!X.parent) { this.fine.splice(i, 1); continue; } const d = all ? 0 : X.geometry.boundingBox ? X.geometry.boundingBox.distanceToPoint(p) / z : 0, on = d < u.far6 * (X.visible ? 1.08 : 1); if (X.visible !== on) X.visible = on;
