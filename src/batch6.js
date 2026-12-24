@@ -4,15 +4,15 @@
    the scene, so clicks, code that looks things up and animations keep working; they just move to a layer the
    camera doesn't draw. The moment a script moves, hides, recolours or removes one, it is cut out of the big mesh
    and drawn by itself again. A thing that moves as a whole (a dealer, a player) is folded within itself. */
-const BT_LAYER = 5, BT_CELL = 60, BT_WIDE = 88, BT_FINE = 40;
+const BT_LAYER = 5, BT_CELL = 30, BT_WIDE = 44, BT_FINE = 24;
 let BT6 = null;
 const BT_STILL = () => {};   // a folded piece never moves, so its place needn't be worked out again every frame
 // ---- far things are drawn simply. The far version of a shape uses its own corners: ones closer together than you could tell apart from
 // that distance (and facing the same way) become one, and the triangles that leaves flat are dropped. [from metres, corner spacing]
 const LOD6 = [[17, 0.045], [40, 0.11], [85, 0.24]], LOD_IX = new WeakMap(), triOf = g => (g.index ? g.index.count : g.attributes.position.count) / 3;
-function lodIx6(g, k, scale) {
-  if (!g.boundingSphere) g.computeBoundingSphere(); const q = Math.round(Math.log2(scale) * 2) / 2, cell = Math.min(LOD6[k][1] / Math.pow(2, q), g.boundingSphere.radius * 0.36), id = k + '|' + q; let c = LOD_IX.get(g); if (!c) LOD_IX.set(g, c = {}); if (c[id]) return c[id];
-  const p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, col = g.attributes.color, ix = g.index, N = ix ? ix.count : p.count, to = new Int32Array(p.count), out = [];
+function lodIx6(g, k, scale, a0 = 0, n0 = Infinity, pic = true) {   // a0, n0: only this stretch of the shape's triangles; pic: it carries a picture, so where that sits matters
+  if (!g.boundingSphere) g.computeBoundingSphere(); const q = Math.round(Math.log2(scale) * 2) / 2, cell = Math.min(LOD6[k][1] / Math.pow(2, q), g.boundingSphere.radius * 0.36), id = k + '|' + q + (a0 || n0 !== Infinity ? '|' + a0 : '') + (pic ? '' : 'p'); let c = LOD_IX.get(g); if (!c) LOD_IX.set(g, c = {}); if (c[id]) return c[id];
+  const p = g.attributes.position, n = g.attributes.normal, u = pic ? g.attributes.uv : null, col = g.attributes.color, ix = g.index, N = Math.min(n0, (ix ? ix.count : p.count) - a0), to = new Int32Array(p.count), out = [];
   const sn = v => Math.round(v * 1.2) + 1; const bits = p.count < 64 ? 7 : Math.ceil(Math.log2(p.count)) + 1; const tab = new Int32Array(1 << bits).fill(-1), mask = tab.length - 1, H = new Int32Array(p.count * 5);
   for (let i = 0; i < p.count; i++) {
     const o = i * 5; H[o] = Math.round(p.getX(i) / cell); H[o + 1] = Math.round(p.getY(i) / cell); H[o + 2] = Math.round(p.getZ(i) / cell); H[o + 3] = (n ? sn(n.getX(i)) * 9 + sn(n.getY(i)) * 3 + sn(n.getZ(i)) : 0) + (col ? 27 * (Math.round(col.getX(i) * 9) * 100 + Math.round(col.getY(i) * 9) * 10 + Math.round(col.getZ(i) * 9)) : 0); H[o + 4] = u ? Math.round(u.getX(i) * 4) * 4099 + Math.round(u.getY(i) * 4) : 0;
@@ -20,8 +20,19 @@ function lodIx6(g, k, scale) {
     for (;;) { const j = tab[h]; if (j < 0) { tab[h] = i; to[i] = i; break; } const q = j * 5; if (H[q] === H[o] && H[q + 1] === H[o + 1] && H[q + 2] === H[o + 2] && H[q + 3] === H[o + 3] && H[q + 4] === H[o + 4]) { to[i] = j; break; } h = h + 1 & mask; }
   }
   const same = (a, b) => p.getX(a) === p.getX(b) && p.getY(a) === p.getY(b) && p.getZ(a) === p.getZ(b);
-  for (let i = 0; i + 2 < N; i += 3) { const a = to[ix ? ix.getX(i) : i], b = to[ix ? ix.getX(i + 1) : i + 1], d = to[ix ? ix.getX(i + 2) : i + 2]; if (a !== b && b !== d && a !== d && !same(a, b) && !same(b, d) && !same(a, d)) out.push(a, b, d); }
-  return c[id] = out.length && out.length < N * 0.8 ? Uint32Array.from(out) : ix ? Uint32Array.from(ix.array.subarray(0, ix.count)) : Uint32Array.from({ length: N }, (_, i) => i);
+  for (let i = a0; i + 2 < a0 + N; i += 3) { const a = to[ix ? ix.getX(i) : i], b = to[ix ? ix.getX(i + 1) : i + 1], d = to[ix ? ix.getX(i + 2) : i + 2]; if (a !== b && b !== d && a !== d && !same(a, b) && !same(b, d) && !same(a, d)) out.push(a, b, d); }
+  return c[id] = out.length && out.length < N * 0.8 ? Uint32Array.from(out) : ix ? Uint32Array.from(ix.array.subarray(a0, a0 + N)) : Uint32Array.from({ length: N }, (_, i) => a0 + i);
+}
+// ---- one long shape that runs round the whole hall (a balcony rail, a ring of trim) is cut into the squares of floor it passes over: its
+// triangles are put in order, square by square, so each stretch can be left out or drawn simply on its own
+const CUT6 = new WeakSet();
+function cuts6(o) {
+  const g = o.geometry, ix = g.index, p = g.attributes.position; if (!ix || o.isInstancedMesh || !o.frustumCulled || CUT6.has(g) || ix.count < 6000 || g.drawRange.start || g.drawRange.count !== Infinity) return null;
+  if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox.clone().applyMatrix4(o.matrixWorld); if (Math.max(b.max.x - b.min.x, b.max.z - b.min.z) < 45) return null;
+  const T = new Map(), v = new THREE.Vector3(), W = i => v.fromBufferAttribute(p, i).applyMatrix4(o.matrixWorld);
+  for (let i = 0; i + 2 < ix.count; i += 3) { const q = [ix.getX(i), ix.getX(i + 1), ix.getX(i + 2)]; let x = 0, z = 0; for (const j of q) { W(j); x += v.x / 3; z += v.z / 3; } const k = Math.floor(x / BT_CELL) + ',' + Math.floor(z / BT_CELL); let e = T.get(k); if (!e) T.set(k, e = { q: [], box6: new THREE.Box3() }); e.q.push(...q); for (const j of q) e.box6.expandByPoint(W(j)); }
+  if (T.size < 2) return null; CUT6.add(g); let at = 0; const L = []; for (const e of T.values()) { ix.array.set(e.q, at); L.push({ start: at, count: e.q.length, materialIndex: 0, box6: e.box6 }); at += e.q.length; } ix.needsUpdate = true;
+  return L;
 }
 // ---- plain surfaces (one colour, no picture) all share ONE material: how rough, metallic, lacquered or glowing each piece is travels with
 // its corners. So a table, its rail, its lamp and the bin next to it are a single draw.
@@ -202,19 +213,21 @@ class Batch6 {
     const walk = o => {
       if (o !== root) { if (this.dyn.has(o)) { if (o.children.length) this.queue.push(o); return; } if (!o.visible) return; }
       if (o !== root && this.ghost(o)) { /* never drawn */ } else if (world && this.thinCan(o)) this.thin(o); else if (o !== root && this.can(o)) {
-        weld6(o.geometry); const multi = Array.isArray(o.material), gs = multi ? o.geometry.groups : [null];
+        weld6(o.geometry); const multi = Array.isArray(o.material), gs = multi ? o.geometry.groups : world && !o.material.transparent && cuts6(o) || [null];
         // a few big ones of the same thing (columns, statues) go piece by piece, each with whatever stands next to it
         const ones = world && o.isInstancedMesh && !multi && (this.sig(o.material) || '')[0] === 'V' && !/^V[^|]*[bgnwA]/.test(this.sig(o.material)) ? o.count : 0;
         for (let one = ones ? 0 : -1; one < ones; one++) for (const gr of gs) { const mt = multi ? o.material[gr.materialIndex] : o.material;
         const pv = world && this.sig(mt)[0] === 'V'; let k = this.sig(mt) + '|' + o.renderOrder + (pv ? '' : (o.castShadow ? 'c' : '') + (o.receiveShadow ? 'r' : '')) + (o.frustumCulled || o.isInstancedMesh ? '' : 'n'); const base = k; same.set(k, (same.get(k) || 0) + 1);
         let fine = 0;
         if (world) {
+          if (gr && gr.box6) { gr.box6.getCenter(c); k += '|' + Math.floor(c.x / BT_CELL) + ',' + Math.floor(c.z / BT_CELL); } else {
           if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); if (one >= 0) { o.getMatrixAt(one, IM0); box.copy(o.geometry.boundingBox).applyMatrix4(IM0); } else if (o.isInstancedMesh) { o.computeBoundingBox(); box.copy(o.boundingBox); } else box.copy(o.geometry.boundingBox); box.applyMatrix4(o.matrixWorld); box.getCenter(c); box.getSize(sz);
           if (Math.max(sz.x, sz.y, sz.z) > 5 && triOf(o.geometry) * (o.isInstancedMesh && one < 0 ? o.count : 1) <= 48) k += '|flat'; else   // floors, walls and ceilings are a few triangles each: nothing to gain from leaving some out
-          if (Math.max(sz.x, sz.z) > BT_CELL * 1.5) k += '|big' + Math.round(c.x / 60) + ',' + Math.round(c.z / 60); else {
+          if (Math.max(sz.x, sz.z) > 90) k += '|big' + Math.round(c.x / 60) + ',' + Math.round(c.z / 60); else {
             // small pieces go together by size in smaller areas, so buttons, bolts and trims across the hall can be left out (see fineLook)
             if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); let r = o.geometry.boundingSphere.radius * o.matrixWorld.getMaxScaleOnAxis(); if (o.isInstancedMesh) { o.getMatrixAt(Math.max(0, one), IM0); r *= IM0.getMaxScaleOnAxis(); }
             fine = !o.frustumCulled || o.userData.farSeen ? 0 : r < 0.11 ? 0.11 : r < 0.24 ? 0.24 : r < 0.48 ? 0.48 : 0; const heavy = !fine && triOf(o.geometry) * (o.isInstancedMesh && one < 0 ? o.count : 1) > 500, cell = fine || heavy ? BT_FINE : BT_WIDE; k += '|' + Math.floor(c.x / cell) + ',' + Math.floor(c.z / cell) + (fine ? 'f' + fine + ',' + Math.floor(c.y / 12) : heavy ? 'h' : '');
+          }
           }
         }
         if (mt.transparent && mt.blending === THREE.NormalBlending && world && !o.userData.flat && !/^V[^|]*[bw]/.test(k)) k += '|' + this.topOf(o).id;   // see-through things are sorted back to front: only join the ones that belong together
@@ -253,7 +266,7 @@ class Batch6 {
         if (s.map) for (const [j, k] of s.map) put(j, v + k); else for (let j = 0; j < s.v; j++) put(j, v + j);
         const at = j => { const w = ix ? ix.getX(s.a + j) : s.a + j; return v + (s.map ? s.map.get(w) : w); };
         for (let j = 0; j + 2 < s.n; j += 3) { I[i++] = at(j); I[i++] = at(flip ? j + 2 : j + 1); I[i++] = at(flip ? j + 1 : j + 2); }
-        far.forEach((A, k) => { if (s.gr || s.a || s.n !== (ix ? ix.count : p.count)) { for (let j = i - s.n; j < i; j++) A.push(I[j]); return; } const L6 = lodIx6(g, k, M.getMaxScaleOnAxis()); for (let j = 0; j + 2 < L6.length; j += 3) A.push(v + L6[j], v + L6[flip ? j + 2 : j + 1], v + L6[flip ? j + 1 : j + 2]); });
+        far.forEach((A, k) => { if (s.gr && !s.gr.box6 || !s.gr && (s.a || s.n !== (ix ? ix.count : p.count))) { for (let j = i - s.n; j < i; j++) A.push(I[j]); return; } const L6 = s.gr ? lodIx6(g, k, M.getMaxScaleOnAxis(), s.a, s.n, !!(U || W)) : lodIx6(g, k, M.getMaxScaleOnAxis(), 0, Infinity, !!(U || W)), w = s.map ? j => v + s.map.get(j) : j => v + j; for (let j = 0; j + 2 < L6.length; j += 3) A.push(w(L6[j]), w(L6[flip ? j + 2 : j + 1]), w(L6[flip ? j + 1 : j + 2])); });
         if (pl && o.castShadow && !(s.fine === 0.11)) { cast6 = true; for (let j = v; j < v + s.v; j++) N[j * 4 + 3] = 32767; } v += s.v;
       }
       let S = this.src.get(o); if (!S) this.src.set(o, S = []); S.push({ rec, from, n: i - from, far: far.map((a, k) => [F0[k], a.length - F0[k]]) }); rec.left++;
@@ -314,7 +327,17 @@ class Batch6 {
       const T = new Set(); this.scene.traverse(o => { if (o.material && o.layers.mask !== 1 << BT_LAYER) for (const m of [].concat(o.material)) for (const k of ['map', 'emissiveMap', 'normalMap', 'roughnessMap', 'alphaMap']) if (m[k] && m[k].image && !m[k].isVideoTexture && !m[k].isRenderTargetTexture) T.add(m[k]); }); this.tex = [...T]; return; }
     if (this.tex) { const q = performance.now(); while (this.tex.length && performance.now() - q < 2) try { R.initTexture(this.tex.pop()); } catch (e) {} if (!this.tex.length) this.tex = null; }
     for (let i = 0; i < 3 && this.queue.length; i++) this.fold(this.queue.shift());
-    this.specks(); this.fineLook();
+    this.specks(); this.fineLook(); this.heaps();
+  }
+  // ---- heaps of little moving things (balls in a drum, coins, bottles): one heap a frame is measured, and from further off its pieces are drawn simply
+  heaps() {
+    if (!this.heap) { this.heap = []; this.scene.traverse(o => { if (o.isInstancedMesh && !o.userData.batch6 && o.layers.mask === 1 && !this.src.has(o) && !Array.isArray(o.material) && !o.morphTexture && o.geometry.attributes.position && !o.geometry.attributes.position.isInterleavedBufferAttribute && o.geometry.drawRange.count === Infinity && o.instanceMatrix.count * triOf(o.geometry) > 6000) this.heap.push({ o, g: [o.geometry], at: 0 }); }); this.hn = 0; }
+    if (!this.heap.length) return; const h = this.heap[this.hn = (this.hn + 1) % this.heap.length], o = h.o, g0 = h.g[0]; if (!o.parent || !o.visible || h.g.indexOf(o.geometry) < 0) return;   // (a script gave it another shape: leave it alone)
+    if (!h.s || ++h.at % 8 === 0) { o.computeBoundingSphere(); h.s = (h.s || new THREE.Sphere()).copy(o.boundingSphere).applyMatrix4(o.matrixWorld); if (o.frustumCulled) o.boundingSphere.radius *= 1.3; }
+    const z = 0.6 / (Q.near * Math.tan(cam.fov * Math.PI / 360)), d = (h.s.center.distanceTo(cam.position) - h.s.radius) / z, k = d < LOD6[0][0] ? 0 : d < LOD6[1][0] ? 1 : 2;
+    if (!isFinite(d)) return;
+    for (let i = h.g.length; i <= k; i++) { const M = new THREE.Matrix4(); o.getMatrixAt(0, M); const L = lodIx6(g0, i - 1, Math.max(0.01, M.getMaxScaleOnAxis() * o.matrixWorld.getMaxScaleOnAxis()), 0, Infinity, PLAIN_MAPS.some(m => o.material[m])), q = new THREE.BufferGeometry(); for (const a in g0.attributes) q.setAttribute(a, g0.attributes[a]); q.setIndex(new THREE.BufferAttribute(g0.attributes.position.count > 65535 ? L.slice() : new Uint16Array(L), 1)); q.boundingSphere = g0.boundingSphere; q.boundingBox = g0.boundingBox; h.g.push(q); }
+    if (o.geometry !== h.g[k]) o.geometry = h.g[k];
   }
   fineLook(full = false) {   // the size on screen decides, so leaning in at a table (a narrower view) brings the detail back too
     const z = 0.6 / (Q.near * Math.tan(cam.fov * Math.PI / 360)), p = cam.position, all = full;   // the frame that works out the shadows needs everything
@@ -334,7 +357,7 @@ class Batch6 {
   thin(o) {
     weld6(o.geometry); const g = o.geometry, n = o.count, M = new THREE.Matrix4(), mats = new Float32Array(n * 16), S = new Float32Array(n * 4), sp = new THREE.Sphere(); if (!g.boundingSphere) g.computeBoundingSphere(); let sc = 0;
     for (let i = 0; i < n; i++) { o.getMatrixAt(i, M); M.premultiply(o.matrixWorld); M.toArray(mats, i * 16); sp.copy(g.boundingSphere).applyMatrix4(M); S.set([sp.center.x, sp.center.y, sp.center.z, sp.radius], i * 4); sc = Math.max(sc, M.getMaxScaleOnAxis()); }
-    if (!(sc > 0)) return; const geo = [g]; for (let k = 0; k < 2; k++) { const L = Array.isArray(o.material) ? null : lodIx6(g, k, sc); if (!L || L.length > triOf(geo[geo.length - 1]) * 3 * 0.8) { geo.push(geo[geo.length - 1]); continue; } const q = new THREE.BufferGeometry(); for (const a in g.attributes) q.setAttribute(a, g.attributes[a]); q.setIndex(new THREE.BufferAttribute(g.attributes.position.count > 65535 ? L.slice() : new Uint16Array(L), 1)); q.boundingSphere = g.boundingSphere; geo.push(q); }
+    if (!(sc > 0)) return; const geo = [g]; for (let k = 0; k < 2; k++) { const L = Array.isArray(o.material) ? null : lodIx6(g, k, sc, 0, Infinity, PLAIN_MAPS.some(m => o.material[m])); if (!L || L.length > triOf(geo[geo.length - 1]) * 3 * 0.8) { geo.push(geo[geo.length - 1]); continue; } const q = new THREE.BufferGeometry(); for (const a in g.attributes) q.setAttribute(a, g.attributes[a]); q.setIndex(new THREE.BufferAttribute(g.attributes.position.count > 65535 ? L.slice() : new Uint16Array(L), 1)); q.boundingSphere = g.boundingSphere; geo.push(q); }
     const T = { o, n, mats, S, col: o.instanceColor ? o.instanceColor.array : null, X: [], geo };
     for (let k = 0; k < 3; k++) { if (k && geo[k] === geo[k - 1]) { T.X.push(T.X[k - 1]); continue; } const X = new THREE.InstancedMesh(geo[k], o.material, n); X.instanceMatrix.setUsage(THREE.DynamicDrawUsage); if (T.col) { X.setColorAt(0, HERD_C); X.instanceColor.setUsage(THREE.DynamicDrawUsage); } X.count = 0; X.visible = false; X.frustumCulled = false; X.receiveShadow = o.receiveShadow; X.renderOrder = o.renderOrder; X.raycast = () => {}; X.matrixAutoUpdate = false; X.userData.batch6 = X.userData.dyn = true; X.userData.thin6 = g; this.scene.add(X); T.X.push(X); }
     (this.thins = this.thins || []).push(T); const src = []; src.thin = T; this.src.set(o, src); o.layers.set(BT_LAYER); this.watchMesh(o, o.material, true); for (let q = o.parent; q && q !== this.scene; q = q.parent) this.watchNode(q); this.stats.thin = (this.stats.thin || 0) + 1; this.tq = null;
