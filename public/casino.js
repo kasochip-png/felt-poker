@@ -7090,7 +7090,7 @@ function texSpots6(tex, t) {
 }
 function redraw6(tex, t, last, every) {
   if (t - last < every) return false; if ((LIVE6.turn === t || t < LIVE6.next) && t - last < every * 2.5) return false;
-  const L = texSpots6(tex, t); if (L) { if (LIVE6.f !== t) { LIVE6.f = t; cam.getWorldDirection(LIVE6.d); } const p = cam.position, d = LIVE6.d; let on = false, close = false; for (const s of L) { const x = s[0] - p.x, y = s[1] - p.y, z = s[2] - p.z, l = Math.hypot(x, y, z); if (l < s[3] + 5 || x * d.x + y * d.y + z * d.z > l * 0.35 - s[3]) { on = true; if (l < 45 + s[3] * 8) { close = true; break; } } } if (!on || (!close && t - last < every * 3)) return false; }   // too far to read: a third as often
+  const L = texSpots6(tex, t); if (L) { if (LIVE6.f !== t) { LIVE6.f = t; cam.getWorldDirection(LIVE6.d); } const p = cam.position, d = LIVE6.d; let on = false, k = 9; for (const s of L) { const x = s[0] - p.x, y = s[1] - p.y, z = s[2] - p.z, l = Math.hypot(x, y, z); if (l < s[3] + 5 || x * d.x + y * d.y + z * d.z > l * 0.35 - s[3]) { on = true; k = Math.min(k, l < 18 + s[3] * 2 ? 1 : l < 34 + s[3] * 4 ? 3 : 8); if (k === 1) break; } } if (!on || t - last < Math.min(every * k, Math.max(every, 4000))) return false; }   // the farther away, the less often it is painted again: across the hall nobody can read it
   LIVE6.turn = t; { const i = tex.image; LIVE6.next = t + (i ? i.width * i.height / 16000 : 0); } return true;   // a big picture takes the graphics card longer, so the next one waits a little
 }
 /* =====================================================================================================
@@ -10439,10 +10439,10 @@ function ngVSlot(L, th) {
 // the live board: reads window.FELT_MEGAPOT (set by games-ui.js from the server's g.megapot events)
 function vsMegaBoard() {
   const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 256; const c = cv.getContext('2d'), tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-  let shown = 0, drawn = -1;
+  let shown = 0, drawn = -1, lit = -1, last = -1e9;
   const draw = t => {
-    const tgt = window.FELT_MEGAPOT || 250000; shown = shown ? shown + (tgt - shown) * 0.08 : tgt; if (Math.abs(tgt - shown) < 1) shown = tgt;
-    const v = Math.floor(shown), blink = Math.floor(t / 600) % 2; if (v === drawn && t % 1200 > 100) return false; drawn = v;
+    const tgt = window.FELT_MEGAPOT || 250000; shown = shown ? shown + (tgt - shown) * 0.4 : tgt; if (Math.abs(tgt - shown) < 1) shown = tgt;
+    const v = Math.floor(shown), blink = Math.floor(t / 600) % 2; if (v === drawn && blink === lit) return false; drawn = v; lit = blink;
     const gr = c.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#2a0838'); gr.addColorStop(1, '#0c0312'); c.fillStyle = gr; c.fillRect(0, 0, 1024, 256);
     c.strokeStyle = '#ffcf5a'; c.lineWidth = 8; c.strokeRect(8, 8, 1008, 240);
     for (let i = 0; i < 40; i++) { c.fillStyle = (i + blink) % 2 ? '#ffe9a6' : '#7a4a12'; c.beginPath(); c.arc(24 + i * 25.4, 22, 5, 0, 7); c.fill(); c.beginPath(); c.arc(24 + i * 25.4, 234, 5, 0, 7); c.fill(); }
@@ -10451,7 +10451,7 @@ function vsMegaBoard() {
     c.fillStyle = '#d9b8ff'; c.font = '700 22px Inter, Arial'; c.fillText('FIVE 7s ON A LINE · ANY MACHINE BELOW', 512, 214); return true;
   };
   draw(0); tex.needsUpdate = true;
-  anim.push(t => { if (draw(t)) tex.needsUpdate = true; });
+  anim.push(t => { if (!redraw6(tex, t, last, 250)) return; last = t; if (draw(t)) tex.needsUpdate = true; });
   return new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
 }
 // the slot hall (5.43): two long back-to-back rows of themed Megapot machines in the new front-right of the floor, the way big resorts line their slots up
@@ -11322,7 +11322,7 @@ function mrrRateDraw(c, t) {
   c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffdf8a'; c.shadowColor = '#ffbf3d'; c.shadowBlur = 24; c.font = '900 84px Georgia'; c.fillText('CHIP BANK', W / 2, 92); c.shadowBlur = 0;
   if (!M2) return; const B = M2.BANK;
   c.fillStyle = '#fff'; c.font = '900 64px Inter, Arial'; c.fillText(B.TIERS ? 'UP TO 10% A DAY' : B.RATE >= 0.05 ? Math.round(B.RATE * 100) + '% A DAY' : '10% A WEEK', W / 2, 200);
-  c.fillStyle = '#c9b48a'; c.font = '700 36px Inter, Arial'; c.fillText(B.TIERS ? 'Interest every 24 hours' : 'Compounded every day' + (B.CAP ? ' · max ' + B.CAP.toLocaleString('en-US') + '/day' : ' · no limit'), W / 2, 270);
+  c.fillStyle = '#c9b48a'; c.font = '700 36px Inter, Arial'; c.fillText(B.TIERS ? 'Interest every 24 hours' : 'Compounded every day' + (B.CAP ? ' · max ' + B.CAP.toLocaleString('en-US') + '/day' : B.MONTH_CAP ? ' · up to ' + B.MONTH_CAP / 1e6 + 'M a month' : ' · no limit'), W / 2, 270);
   const ex = M2.vaultProject(100000, 30); c.fillStyle = '#3ddc84'; c.font = '900 44px Inter, Arial'; c.fillText('100,000 → ' + ex.toLocaleString('en-US') + ' IN 30 DAYS', W / 2, 360);
   c.fillStyle = Math.floor(t / 900) % 2 ? '#ffdf8a' : '#8a6a30'; c.font = '800 30px Inter, Arial'; c.fillText('DEPOSIT AT ANY WINDOW', W / 2, 440);
 }

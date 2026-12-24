@@ -260,10 +260,10 @@ function ngVSlot(L, th) {
 // the live board: reads window.FELT_MEGAPOT (set by games-ui.js from the server's g.megapot events)
 function vsMegaBoard() {
   const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 256; const c = cv.getContext('2d'), tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
-  let shown = 0, drawn = -1;
+  let shown = 0, drawn = -1, lit = -1, last = -1e9;
   const draw = t => {
-    const tgt = window.FELT_MEGAPOT || 250000; shown = shown ? shown + (tgt - shown) * 0.08 : tgt; if (Math.abs(tgt - shown) < 1) shown = tgt;
-    const v = Math.floor(shown), blink = Math.floor(t / 600) % 2; if (v === drawn && t % 1200 > 100) return false; drawn = v;
+    const tgt = window.FELT_MEGAPOT || 250000; shown = shown ? shown + (tgt - shown) * 0.4 : tgt; if (Math.abs(tgt - shown) < 1) shown = tgt;
+    const v = Math.floor(shown), blink = Math.floor(t / 600) % 2; if (v === drawn && blink === lit) return false; drawn = v; lit = blink;
     const gr = c.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, '#2a0838'); gr.addColorStop(1, '#0c0312'); c.fillStyle = gr; c.fillRect(0, 0, 1024, 256);
     c.strokeStyle = '#ffcf5a'; c.lineWidth = 8; c.strokeRect(8, 8, 1008, 240);
     for (let i = 0; i < 40; i++) { c.fillStyle = (i + blink) % 2 ? '#ffe9a6' : '#7a4a12'; c.beginPath(); c.arc(24 + i * 25.4, 22, 5, 0, 7); c.fill(); c.beginPath(); c.arc(24 + i * 25.4, 234, 5, 0, 7); c.fill(); }
@@ -272,7 +272,7 @@ function vsMegaBoard() {
     c.fillStyle = '#d9b8ff'; c.font = '700 22px Inter, Arial'; c.fillText('FIVE 7s ON A LINE · ANY MACHINE BELOW', 512, 214); return true;
   };
   draw(0); tex.needsUpdate = true;
-  anim.push(t => { if (draw(t)) tex.needsUpdate = true; });
+  anim.push(t => { if (!redraw6(tex, t, last, 250)) return; last = t; if (draw(t)) tex.needsUpdate = true; });
   return new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
 }
 // the slot hall (5.43): two long back-to-back rows of themed Megapot machines in the new front-right of the floor, the way big resorts line their slots up

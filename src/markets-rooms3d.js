@@ -363,7 +363,7 @@ function mrrRateDraw(c, t) {
   c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = '#ffdf8a'; c.shadowColor = '#ffbf3d'; c.shadowBlur = 24; c.font = '900 84px Georgia'; c.fillText('CHIP BANK', W / 2, 92); c.shadowBlur = 0;
   if (!M2) return; const B = M2.BANK;
   c.fillStyle = '#fff'; c.font = '900 64px Inter, Arial'; c.fillText(B.TIERS ? 'UP TO 10% A DAY' : B.RATE >= 0.05 ? Math.round(B.RATE * 100) + '% A DAY' : '10% A WEEK', W / 2, 200);
-  c.fillStyle = '#c9b48a'; c.font = '700 36px Inter, Arial'; c.fillText(B.TIERS ? 'Interest every 24 hours' : 'Compounded every day' + (B.CAP ? ' · max ' + B.CAP.toLocaleString('en-US') + '/day' : ' · no limit'), W / 2, 270);
+  c.fillStyle = '#c9b48a'; c.font = '700 36px Inter, Arial'; c.fillText(B.TIERS ? 'Interest every 24 hours' : 'Compounded every day' + (B.CAP ? ' · max ' + B.CAP.toLocaleString('en-US') + '/day' : B.MONTH_CAP ? ' · up to ' + B.MONTH_CAP / 1e6 + 'M a month' : ' · no limit'), W / 2, 270);
   const ex = M2.vaultProject(100000, 30); c.fillStyle = '#3ddc84'; c.font = '900 44px Inter, Arial'; c.fillText('100,000 → ' + ex.toLocaleString('en-US') + ' IN 30 DAYS', W / 2, 360);
   c.fillStyle = Math.floor(t / 900) % 2 ? '#ffdf8a' : '#8a6a30'; c.font = '800 30px Inter, Arial'; c.fillText('DEPOSIT AT ANY WINDOW', W / 2, 440);
 }
