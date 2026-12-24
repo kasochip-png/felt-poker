@@ -198,3 +198,4 @@ Branch `claude/big-update-sync` = `claude/lobby-redesign` (256656c) plus everyth
 
 ### First-minute guide for new players (Dec 24, branch claude/project-thread-xl5dlx)
 On only when FIRST_NIGHT=1 (the Gamealia build sets it through FELT_SOLO in demo/shims.js). `src/first-ui.js` = the line under the top bar, `src/guide6.js` = the gold light and floor trail, `firstTick` in server/comp.js = the five goals, paid once each, plus up to 3 lost first flights given back (1,000 at most each). Test: `node e2e/first-night.js URL OUT` on the Gamealia build with their sdk.js beside it (rocket and wheel goals, skip button). NOT tested yet: roulette, darts and pet goals, the lost-flight refund, phones, and their autotest on this build. The Reef merge (po69zs 4edf405) is in this build too, with no other game replayed after it.
+Seen in the pictures, to fix: the gold light and floor trail do not show on arrival at the doors, and the guide line slides under the game's side panel.
