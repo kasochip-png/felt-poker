@@ -56,10 +56,10 @@ document.addEventListener('click', function(e){
   if(a==='go' && n){ var ud = FN.ud; C.goTo(n[1]); sound('chip'); setTimeout(function(){ if(ud && !CP.modal && !CZ.sheet) czPick(ud); fnPaint(); }, 500); }
 }, true);
 if(window.FELT_NET) FELT_NET.on('felt.first', function(d){
-  if(!CP.me) return; if(d.bank!=null){ CP.me.player.bank = d.bank; czTop(); }
-  if(d.saved){ FN.say = 'It blew up, but your first flights are on the house: <b class="cgold">'+fmt(d.saved)+'</b> back. Try again!'; FN.sayT = Date.now()+4500; return fnPaint(); }
+  if(!CP.me) return;
+  if(d.saved){ CP.me.player.bank = d.bank; czTop(); FN.say = 'It blew up, but your first flights are on the house: <b class="cgold">'+fmt(d.saved)+'</b> back. Try again!'; FN.sayT = Date.now()+4500; return fnPaint(); }
   CP.me.first = d.first; var last = !fnNext();
   FN.say = last ? 'You know your way around now. Come back tomorrow for 3 new challenges and free wheel spins.' : 'Done! <b class="cgold">+'+fmt(d.chips)+'</b> chips'; FN.sayT = Date.now() + (last ? 9000 : 3500);
-  setTimeout(function(){ ngCelebrate(d.chips, last ? 'Welcome to FELT' : 'Goal complete', '+'+fmt(d.chips)+' chips'); fnPaint(); }, d.step==='wheel' ? 5500 : 900);
+  setTimeout(function(){ cCall('comp.me', {}).then(cGotMe).catch(function(){}); ngCelebrate(d.chips, last ? 'Welcome to FELT' : 'Goal complete', '+'+fmt(d.chips)+' chips'); fnPaint(); }, d.step==='wheel' ? 5500 : d.step==='table' ? 8000 : 900);   // once the wheel has stopped, and after the game's own answer, which still has the old bank
 });
 setInterval(fnPaint, 300);
