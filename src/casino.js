@@ -2851,8 +2851,8 @@ function tune(dt) {
   const avg = Q.sum / Q.n; Q.n = 0; Q.sum = 0;
   if (Q.undo) { if (avg > Q.prev * 0.9) { Q.undo(); Q.no[Q.last] = true; if (Q.last === 'all') Q.no.near = Q.no.fx = Q.no.bloom = true; } Q.undo = null; }   // it didn't help: put it back and try the next thing
   if (avg < 19) return;
-  // a slow machine (over ~28ms a frame) may go to 1x and a very slow one a bit below, which starts to look soft; otherwise stay sharp
-  const floor = avg > 40 ? 0.75 : avg > 28 ? 1 : Math.min(devicePixelRatio || 1, lite ? 1 : 1.25);
+  // a slow machine (over ~28ms a frame) may go a bit below 1x (kept only if it is really faster); otherwise stay sharp
+  const floor = avg > 28 ? 0.75 : Math.min(devicePixelRatio || 1, lite ? 1 : 1.25);
   Q.prev = avg; Q.step++;
   if (avg > 30 && !Q.all && !Q.no.all && composer && Q.near < 1.6) all6();   // clearly slow: do it all at once instead of a second of lag per step (put back like any other step if it doesn't help)
   else if (Q.near < 1.6 && !Q.no.near) { Q.last = 'near'; Q.near = 1.6; Q.undo = () => { Q.near = 1; }; }   // small things far away go first (src/batch6.js)

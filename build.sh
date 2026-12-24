@@ -10,7 +10,7 @@ cat <<'H'
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>FELT — Poker Night</title>
-<meta name="description" content="Multiplayer Texas Hold'em and Blackjack with friends and bots. Room codes, no sign-up, chips only.">
+<meta name="description" content="A free 3D casino to explore with friends: poker, blackjack, roulette, go-karts and dozens more games. Free chips only, nothing to buy or cash out. Ages 13+.">
 <meta name="theme-color" content="#0b101a">
 <link rel="manifest" href="/manifest.webmanifest">
 <link rel="apple-touch-icon" href="/img/icon-192.png">
@@ -18,7 +18,12 @@ cat <<'H'
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta property="og:title" content="FELT — Poker Night">
-<meta property="og:description" content="Pull up a chair: Hold'em and Blackjack with friends and bots.">
+<meta property="og:type" content="website">
+<meta property="og:image" content="https://felt-poker-zej5.onrender.com/img/share.jpg">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<meta property="og:description" content="Walk a four-level 3D casino with friends: poker, blackjack, roulette, go-karts and dozens more. Free chips only, nothing to buy or cash out.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%99%A0%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;600;700;800;900&family=Atkinson+Hyperlegible:wght@400;700&display=swap">

@@ -50,6 +50,9 @@ fs.writeFileSync(path.join(OUT, 'demo-server.js'), js);
 let html = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
 const tag = '<script src="/socket.io/socket.io.js"></script>'; if (!html.includes(tag)) throw new Error('socket.io tag not found');
 html = html.replace(tag, '<script>window.FELT_DEMO = true;</script><script src="/demo-server.js?v=' + hash + '"></script>').replace("if('serviceWorker' in navigator &&", "if(!window.FELT_DEMO && 'serviceWorker' in navigator &&");
+// the picture and words a shared link shows: the demo's own address, and that it is a single-player preview
+const SITE = 'https://kasochip-png.github.io/felt-poker/', shareImg = 'https://felt-poker-zej5.onrender.com/img/share.jpg'; if (!html.includes(shareImg)) throw new Error('demo: share picture tag not found');
+html = html.replace(shareImg, SITE + 'img/share.jpg').replace(/(<meta (?:name="description"|property="og:description") content=")[^"]*/g, '$1Single-player preview of FELT, a free 3D casino game: four levels, dozens of real 3D games, and the ad spots inside them. Free chips only, nothing to buy or cash out. Ages 13+.').replace('<meta property="og:title" content="FELT — Poker Night">', '<meta property="og:title" content="FELT — advertiser preview">');
 fs.writeFileSync(path.join(OUT, 'index.html'), rel(house(html))); fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
 fs.writeFileSync(path.join(OUT, '_headers'), '/vendor/*\n  Cache-Control: public, max-age=604800\n/img/*\n  Cache-Control: public, max-age=604800\n');
 require('../tools/shrink.js')(OUT);   // about a quarter less to download
