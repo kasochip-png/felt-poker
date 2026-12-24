@@ -65,7 +65,7 @@ function warmStep6() {
     try { R.compile({ traverse: f => L.forEach(f), traverseVisible() {} }, cam, scene); } catch (e) { console.warn('prepare', e); } R.setRenderTarget(was); w.at = 1; w.n = 0; return false;
   }
   if (w.at === 1) { if (performance.now() - w.t0 < 90000 && R.info.programs.some(p => !p.isReady())) return false; w.at = 2; w.ms = performance.now() - w.t0 | 0; return false; }
-  if (w.at === 2) { if (G5ON) envCapture5(); if (BT6) try { drawAll6(); } catch (e) { console.warn('draw all', e); } shadowDirty = Math.max(shadowDirty, 2); LEAN.ms = w.ms; LEAN.n = R.info.programs.length; Q.warm = 0; LEAN.warm = null; needs = true; }
+  if (w.at === 2) { if (G5ON) envCapture5(); if (BT6) try { drawAll6(); } catch (e) { console.warn('draw all', e); } shadowDirty = Math.max(shadowDirty, 2); LEAN.ms = w.ms; LEAN.n = R.info.programs.length; Q.warm = 0; LEAN.warm = null; LOD_SAME.clear(); needs = true; }
   return true;
 }
 // Everything in the casino is drawn once while the loading screen is up, by a camera that looks away from it: a graphics chip gets a material, a shape

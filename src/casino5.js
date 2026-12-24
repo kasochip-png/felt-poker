@@ -155,6 +155,25 @@ function carpetPro5(base, a, b, seed) {
   GFX5.cache.set(key, t); return t;
 }
 
+// the veins and clouds behind marblePro5, worked out once per tile count and shared by every colour of stone. The noise is smooth, so it is
+// sampled every few pixels and blended in between; the veins are cut from the blended value, so they stay sharp.
+const MARBLE5 = new Map();
+function marbleField5(S, N) {
+  const key = S + '/' + N; if (MARBLE5.has(key)) return MARBLE5.get(key);
+  const ts = S / N, q = ts >= 512 ? 4 : 2, n = ts / q + 1, warp = fbm5(11, 3, 4), ridge = fbm5(17, 2, 5), ridge2 = fbm5(29, 3, 5), cloud = fbm5(23, 3, 5), mask = fbm5(37, 2, 3), mask2 = fbm5(43, 2, 3);
+  const F = { vein: new Float32Array(S * S), vein2: new Float32Array(S * S), base: new Float32Array(S * S) }, G = [0, 1, 2, 3, 4, 5, 6].map(() => new Float32Array(n * n)), o = new Float64Array(7), C = new Float64Array(28);
+  // each tile samples its own window of the block, stretched along a vein direction
+  const at = (lx, ly, ti) => { let u = (lx * 0.42 + ti * 0.173) % 1, v = (ly * 0.42 + ti * 0.311) % 1; const w = warp(u, v); u = (u + w * 0.18) % 1; v = (v + w * 0.12) % 1; o[0] = ridge(u, v * 0.6); o[1] = ridge2(v, u); o[2] = mask(u, v); o[3] = mask2(u, v); o[4] = cloud(u, v); o[5] = u; o[6] = v; };
+  const put = (i, r, r2, m, m2, b) => { F.vein[i] = Math.pow(1 - Math.abs(r * 2 - 1), 22) * clamp01((m - 0.3) * 3); F.vein2[i] = Math.pow(1 - Math.abs(r2 * 2 - 1), 45) * clamp01((m2 - 0.38) * 3) * 0.6; F.base[i] = b; };
+  for (let ty = 0; ty < N; ty++) for (let tx = 0; tx < N; tx++) {
+    const ti = tx * 7 + ty * 13; for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { at(i * q / ts, j * q / ts, ti); for (let k = 0; k < 7; k++) G[k][j * n + i] = o[k]; }
+    for (let j = 0; j < n - 1; j++) for (let i = 0; i < n - 1; i++) {
+      const a = j * n + i, U = G[5], V = G[6], jump = Math.max(U[a], U[a + 1], U[a + n], U[a + n + 1]) - Math.min(U[a], U[a + 1], U[a + n], U[a + n + 1]) > 0.3 || Math.max(V[a], V[a + 1], V[a + n], V[a + n + 1]) - Math.min(V[a], V[a + 1], V[a + n], V[a + n + 1]) > 0.3;   // where the block wraps round there is nothing to blend
+      for (let k = 0; k < 5; k++) { const g = G[k]; C[k * 4] = g[a]; C[k * 4 + 1] = g[a + 1] - g[a]; C[k * 4 + 2] = g[a + n]; C[k * 4 + 3] = g[a + n + 1] - g[a + n]; }
+      for (let y = 0; y < q; y++) for (let x = 0; x < q; x++) { const px = i * q + x, py = j * q + y, z = (ty * ts + py) * S + tx * ts + px; if (jump) { at(px / ts, py / ts, ti); put(z, o[0], o[1], o[2], o[3], o[4]); continue; }
+        const fx = x / q, fy = y / q, L = k => { const p = C[k] + C[k + 1] * fx; return p + (C[k + 2] + C[k + 3] * fx - p) * fy; }; put(z, L(0), L(4), L(8), L(12), L(16)); } } }
+  MARBLE5.set(key, F); setTimeout(() => MARBLE5.delete(key), 60000); return F;
+}
 // polished marble tiles: cloudy stone with sparse branching veins (ridged noise), every tile cut from a different part of the block, fine grout
 // kind: 'crema' (warm cream, the racetrack), 'calacatta' (bright white, gold-grey veins), 'nero' (black, white veins)
 function marblePro5(kind, tiles) {
@@ -162,16 +181,11 @@ function marblePro5(kind, tiles) {
   const S = lite ? 512 : 1024, N = tiles || 2, ts = S / N, c = document.createElement('canvas'); c.width = c.height = S; const g = c.getContext('2d'), im = g.createImageData(S, S), d = im.data;
   const P = { crema: { a: '#c9b494', b: '#e4d6bd', v: '#9c7f58', v2: '#f7efe0' }, calacatta: { a: '#e6e1d8', b: '#f7f4ee', v: '#8d8376', v2: '#c9a66a' }, nero: { a: '#141416', b: '#25252b', v: '#e8e4dc', v2: '#8a7a5a' } }[kind] || {};
   const A = hexRGB(P.a), B = hexRGB(P.b), V = hexRGB(P.v), V2 = hexRGB(P.v2);
-  const warp = fbm5(11, 3, 4), ridge = fbm5(17, 2, 5), ridge2 = fbm5(29, 3, 5), cloud = fbm5(23, 3, 5), mask = fbm5(37, 2, 3), mask2 = fbm5(43, 2, 3);
+  const F = marbleField5(S, N);
   const H = lite ? null : new Float32Array(S * S), Rg = lite ? null : new Float32Array(S * S), grout = Math.max(1.5, S / 512 * 1.6);
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const tx = Math.floor(x / ts), ty = Math.floor(y / ts), lx = (x - tx * ts) / ts, ly = (y - ty * ts) / ts, ti = tx * 7 + ty * 13;
-    // each tile samples its own window of the block, stretched along a vein direction
-    let u = (lx * 0.42 + ti * 0.173) % 1, v = (ly * 0.42 + ti * 0.311) % 1;
-    const w = warp(u, v); u = (u + w * 0.18) % 1; v = (v + w * 0.12) % 1;
-    const r1 = 1 - Math.abs(ridge(u, v * 0.6) * 2 - 1), r2 = 1 - Math.abs(ridge2(v, u) * 2 - 1);
-    const m = mask(u, v), vein = Math.pow(r1, 22) * clamp01((m - 0.3) * 3), vein2 = Math.pow(r2, 45) * clamp01((mask2(u, v) - 0.38) * 3) * 0.6;
-    const base = cloud(u, v), o = (y * S + x) * 4;
+    const tx = Math.floor(x / ts), ty = Math.floor(y / ts);
+    const o = (y * S + x) * 4, fi = y * S + x, vein = F.vein[fi], vein2 = F.vein2[fi], base = F.base[fi];
     let rr = A[0] + (B[0] - A[0]) * base, gg = A[1] + (B[1] - A[1]) * base, bb = A[2] + (B[2] - A[2]) * base;
     const k1 = clamp01(vein * 0.85), k2 = clamp01(vein2);
     rr += (V[0] - rr) * k1; gg += (V[1] - gg) * k1; bb += (V[2] - bb) * k1; rr += (V2[0] - rr) * k2; gg += (V2[1] - gg) * k2; bb += (V2[2] - bb) * k2;
