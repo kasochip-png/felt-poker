@@ -97,19 +97,21 @@ function ball6(o, S, P) {
   if (o.isMesh) { if (!o.frustumCulled || o.userData.batch6 || !o.geometry) return false; const g = o.geometry; if (!g.boundingSphere) g.computeBoundingSphere(); P.copy(g.boundingSphere).applyMatrix4(o.matrixWorld); if (!(P.radius >= 0)) return false; if (S.radius < 0) S.copy(P); else S.union(P); }
   for (const c of o.children) if (!ball6(c, S, P)) return false; return true;
 }
+const DOT6 = 8;   // something still, over 45 metres off and fewer than this many pixels across is not drawn: a lamp in a room at the other end of the hall
 function inView6(root) {
-  const W = WALK6; cam.updateMatrixWorld(); W.F.setFromProjectionMatrix(W.M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); narrow6(root);
+  const W = WALK6; cam.updateMatrixWorld(); W.F.setFromProjectionMatrix(W.M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); { const e = cam.matrixWorld.elements, h = R.domElement.clientHeight || innerHeight; W.x = e[12]; W.y = e[13]; W.z = e[14]; W.k = Math.tan(cam.fov * Math.PI / 360) / h * DOT6; } narrow6(root);
 }
 function narrow6(g) {
-  const W = WALK6, C = g.children; let L = null;   // the shorter list, made only when something is left out
+  const W = WALK6, C = g.children; let L = null, far = false;   // the shorter list, made only when something is left out
   for (let i = 0; i < C.length; i++) {
     const o = C[i]; let on = o.visible;
     if (on) {
       // something with moving parts is measured again eight times a second or so, with room to spare
-      const still = o._z6 > 40, e = o.matrixWorld.elements; let b = o._b6;
+      far = false; const still = o._z6 > 40, e = o.matrixWorld.elements; let b = o._b6;
       if (b === undefined || W.f > b.f || b.s && !still) { const S = b ? b.B : new THREE.Sphere(new THREE.Vector3(), -1); S.radius = -1; const ok = ball6(o, S, W.S) && S.radius >= 0; if (!b) b = o._b6 = { f: 0, S: null, B: S, x: 0, y: 0, z: 0, s: false }; b.S = ok ? S : null; b.s = still; b.f = W.f + (!ok ? 240 : still ? 150 : 7) + (o.id & (still || !ok ? 63 : 3)); S.radius += still ? 0.3 : 3; b.x = e[12]; b.y = e[13]; b.z = e[14]; }
-      if (b.S) { W.S.radius = b.S.radius; W.S.center.set(b.S.center.x + e[12] - b.x, b.S.center.y + e[13] - b.y, b.S.center.z + e[14] - b.z); on = W.F.intersectsSphere(W.S); }
-      if (on && o.children.length > (b.S ? 11 : 2)) narrow6(o);
+      if (b.S) { W.S.radius = b.S.radius; W.S.center.set(b.S.center.x + e[12] - b.x, b.S.center.y + e[13] - b.y, b.S.center.z + e[14] - b.z); on = W.F.intersectsSphere(W.S);
+        if (on && still) { const c = W.S.center, d = Math.hypot(c.x - W.x, c.y - W.y, c.z - W.z); if (d > 45) { if (b.S.radius - 0.3 < d * W.k) on = false; else far = d > 70; } } }
+      if (on && o.children.length > (b.S ? far ? 1 : 11 : 2)) narrow6(o);
     }
     if (on) { if (L) L.push(o); } else if (!L) L = C.slice(0, i);
   }
