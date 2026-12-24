@@ -938,7 +938,7 @@ function navBuild(lv) {
     const i0 = Math.max(0, Math.floor((o.x - w - x0) / cs)), i1 = Math.min(nx - 1, Math.ceil((o.x + w - x0) / cs)), j0 = Math.max(0, Math.floor((o.z - h - z0) / cs)), j1 = Math.min(nz - 1, Math.ceil((o.z + h - z0) / cs));
     for (let j = j0; j <= j1; j++) near.fill(1, j * nx + i0, Math.max(j * nx + i0, j * nx + i1 + 1));
   }
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = x0 + (i + 0.5) * cs, z = z0 + (j + 0.5) * cs; if (G5ON && surf5(x, z, H) !== H) continue; const [rx, rz] = near[j * nx + i] ? resolve(x, z, lv) : clampU(x, z); free[j * nx + i] = Math.hypot(rx - x, rz - z) < 0.02 ? 1 : 0; }
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = x0 + (i + 0.5) * cs, z = z0 + (j + 0.5) * cs; if (G5ON && surf5(x, z, H) !== H) continue; const t6 = near[j * nx + i] ? touch6(x, z, lv) : 0; if (t6 > 0.05) continue; const [rx, rz] = t6 ? resolve(x, z, lv) : clampU(x, z); free[j * nx + i] = Math.hypot(rx - x, rz - z) < 0.02 ? 1 : 0; }
   if (window.__navchk) { let bad = 0, n = 0; for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = x0 + (i + 0.5) * cs, z = z0 + (j + 0.5) * cs; if (G5ON && surf5(x, z, H) !== H) continue; const [rx, rz] = resolve(x, z, lv); n++; if ((Math.hypot(rx - x, rz - z) < 0.02 ? 1 : 0) !== free[j * nx + i]) bad++; } console.log('NAVCHK', lv, n, bad); }
   const N = { cs, x0, z0, nx, nz, free, cache: new Map() };
   if (lv) NAVS[lv] = N; else NAV = N;

@@ -2430,6 +2430,16 @@ function resolve(nx, nz, lv, mine, all) {
   if (!all && (Math.abs(nx - x6) > OG6_M || Math.abs(nz - z6) > OG6_M)) return resolve(x6, z6, lv, mine, true);
   return clampU(nx, nz);
 }
+// how far the first solid thing at this spot would push you away (0: nothing touches you). The walking maps ask this for every half metre of every
+// level; working out where you would end up (resolve) is only needed where something barely touches.
+function touch6(x, z, lv) {
+  for (const o of obNear6(x, z)) {
+    const ol = o.lvl || 0; if (ol !== lv && ol !== 'all') continue; const ax = Math.abs(x - o.x), az = Math.abs(z - o.z);
+    if (o.box) { const dx = ax - o.rx, dz = az - o.rz; if (dx >= ME_R || dz >= ME_R) continue; const d = dx <= 0 && dz <= 0 ? Math.max(dx, dz) : Math.hypot(Math.max(0, dx), Math.max(0, dz)); if (d < ME_R) return ME_R - d; }
+    else { const r = o.r + ME_R - 0.2; if (ax < r && az < r) { const d = Math.hypot(ax, az); if (d < r) return r - d; } }
+  }
+  return 0;
+}
 // walkable areas outside the main hall (G5: the Sky Run terrace and its doorway); a point is pulled into whichever area is nearest
 const ANNEX = [];
 function clampU(x, z) {
@@ -2785,7 +2795,7 @@ function onUp(e) {
 }
 const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 function frame(t) {
-  raf = requestAnimationFrame(frame);
+  raf = requestAnimationFrame(frame); if (LEAN.warm) hurry6();
   if (!mounted || document.hidden) return;
   const tf = performance.now();
   if (!mounted.isConnected) { unmount(); return; }   // the page moved on to a table

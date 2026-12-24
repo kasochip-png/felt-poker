@@ -57,7 +57,10 @@ function poolMap6(sc) {
 }
 // ---- getting everything ready behind the loading screen: returns true once the floor may be drawn
 const mark6 = n => { try { performance.mark('felt: ' + n); } catch (e) {} };   // read by e2e/load-time.js
-function warmStart6() { mark6('floor built'); LEAN.warm = { at: 0, t0: performance.now() }; }
+function warmStart6() { mark6('floor built'); LEAN.warm = { at: 0, t0: performance.now() }; hurry6(); }
+// Behind the loading screen the next step doesn't wait for the screen to be ready for a picture: while the graphics chip is busy with the floor's
+// pictures that alone was up to a second of doing nothing.
+function hurry6() { if (LEAN.tick) return; LEAN.tick = setTimeout(() => { LEAN.tick = 0; if (!mounted || !LEAN.warm || document.hidden) return; cancelAnimationFrame(raf); frame(performance.now()); }, 0); }
 function warmStep6() {
   const w = LEAN.warm; if (!w) return true; if (BT6 && !BT6.ready) return false; if (WAIT6 > 0 && !w.at) return false;
   if (!w.at) { mark6('floor merged');
