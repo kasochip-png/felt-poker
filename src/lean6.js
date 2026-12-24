@@ -64,6 +64,7 @@ function slimBuild6() {
   keep(scene); SLIM6.list = L; SLIM6.cut = cut; SLIM6.has = has; SLIM6.scene = scene; SLIM6.dirty = false;
 }
 function slim6(draw) {
+  if (SLIM6.n % 20 === 0) ORD6++;
   if (!BT6 || !BT6.ready || BT6.scene !== scene || ++SLIM6.n % 90 === 0) { scene.updateMatrixWorld(true); return draw(); }
   if (!SLIM6.dirty && SLIM6.scene === scene) for (let i = 0; i < SLIM6.list.length; i++) { const e = SLIM6.list[i]; if (e[0].children !== e[1]) { SLIM6.dirty = true; break; } if (e[1].length !== e[2]) { const C = e[1], k = []; for (const c of C) if (SLIM6.seen.has(c) ? !SLIM6.cut.has(c) : SLIM6.keep(c)) k.push(c); else SLIM6.cut.add(c); e[2] = C.length; e[3] = k; } }   // a chip came or went: only that group is looked at again
   if (SLIM6.dirty || SLIM6.scene !== scene) slimBuild6(); const L = SLIM6.list;
@@ -85,4 +86,12 @@ const SHADE6 = { at: -1e9, cam: null };
 function shadeNow6(t) {
   if (t - SHADE6.at < 1800) return; SHADE6.at = t; shadowDirty = 0; const c = SHADE6.cam || (SHADE6.cam = new THREE.PerspectiveCamera(1, 1, 0.01, 0.02)); c.position.set(0, 900, 0); c.lookAt(0, 1000, 1); c.updateMatrixWorld();
   BT6.fineLook(true); R.shadowMap.needsUpdate = true; const was = R.getRenderTarget(); R.setRenderTarget(composer.main); slim6(() => R.render(scene, c)); R.setRenderTarget(was); BT6.fineLook(false);
+}
+
+// ---- things that use the same program are drawn one after another: changing program is the dearest thing a frame does, and three.js goes by the
+// order materials were made in, which hops back and forth between them hundreds of times
+let ORD6 = 0;
+function order6(r) {
+  const P = r.properties, pid = m => { if (m._o6 !== ORD6) { if (m._o6 === undefined) for (const k of ['_o6', '_p6']) Object.defineProperty(m, k, { value: 0, writable: true, enumerable: false }); m._o6 = ORD6; const q = P.get(m).currentProgram; m._p6 = q ? q.id : 0; } return m._p6; };
+  r.setOpaqueSort((a, b) => { if (a.groupOrder !== b.groupOrder) return a.groupOrder - b.groupOrder; if (a.renderOrder !== b.renderOrder) return a.renderOrder - b.renderOrder; const x = pid(a.material), y = pid(b.material); return x !== y ? x - y : a.material.id !== b.material.id ? a.material.id - b.material.id : a.z !== b.z ? a.z - b.z : a.id - b.id; });
 }
