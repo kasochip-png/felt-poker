@@ -33,7 +33,7 @@ function fnCoach(k){   // what to press, once the player is at the game
 }
 function fnPaint(){
   var el = $('fnBar'), F = fnData(), n = F && fnNext(), show = F && czIsOn() && !fnHidden() && $('czLoad') && $('czLoad').classList.contains('gone') && !(window.FELT_KART && FELT_KART.on);
-  if(window.FELT_GUIDE){ var want = show && n && !CP.modal && !CZ.sheet ? n[1] : null; if(want!==FN.guide){ FN.guide = want; FN.ud = FELT_GUIDE(want) || FN.ud; } }
+  if(window.FELT_GUIDE){ var want = show && n && !CP.modal && !CZ.sheet ? n[1] : null; if(want!==FN.guide){ var gu = FELT_GUIDE(want); if(gu) FN.ud = gu; if(gu || !want) FN.guide = want; }   // keep asking until the room is ready }
   if(!show){ if(el) el.remove(); FN.sig = ''; return; }
   var h = '', say = Date.now() < FN.sayT ? FN.say : '';
   if(say) h = '<span>'+say+'</span>';

@@ -58,10 +58,10 @@ module.exports = function live({ io, store, givePrize, grantFree, seatsOf, onlin
       goal.stage = (goal.stage || 1) + 1; goal.from = goal.n; goal.target = goal.n + GOAL_TARGET * goal.stage; goal.done = false; goal.who = {}; goal.last = Date.now(); dirty = true;
       for (const id of lucky) {
         await givePrize(id, { spin: 1, box: 1 }).catch(() => {});
-        io.to('p:' + id).emit('comp.bank', { note: 'Community goal reached! You helped, so you get a free Grand Wheel spin and a Lucky Box.' });
+        io.to('p:' + id).emit('comp.bank', { note: (process.env.FELT_DEMO ? 'Weekly goal reached! You get' : 'Community goal reached! You helped, so you get') + ' a free Grand Wheel spin and a Lucky Box.' });
       }
       io.to('lobby').emit('live.goal', goalPub());
-    } else if (goal.n % 25 < n) io.to('lobby').volatile.emit('live.goal', goalPub());
+    } else if (GOAL_TARGET < 500 || goal.n % 25 < n) io.to('lobby').volatile.emit('live.goal', goalPub());
   }
 
   // ---------- Hall of Records ----------
