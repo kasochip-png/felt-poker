@@ -4301,7 +4301,16 @@ function navBuild(lv) {
   lv = lv || 0; const H = lv * UP5;
   const cs = 0.5, x0 = -WALL_X, z0 = WALL_Z, nx = Math.ceil(WALL_X * 2 / cs), nz = Math.ceil((FRONT_Z - WALL_Z) / cs);
   const free = new Uint8Array(nx * nz);
-  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = x0 + (i + 0.5) * cs, z = z0 + (j + 0.5) * cs; if (G5ON && surf5(x, z, H) !== H) continue; const [rx, rz] = resolve(x, z, lv); free[j * nx + i] = Math.hypot(rx - x, rz - z) < 0.02 ? 1 : 0; }
+  // only squares near something solid need the full push-out test; everywhere else just the outer walls
+  const near = new Uint8Array(nx * nz);
+  for (const o of obstacles()) {
+    const ol = o.lvl || 0; if (ol !== lv && ol !== 'all') continue;
+    const w = (o.box ? o.rx : o.r) + ME_R + cs, h = (o.box ? o.rz : o.r) + ME_R + cs;
+    const i0 = Math.max(0, Math.floor((o.x - w - x0) / cs)), i1 = Math.min(nx - 1, Math.ceil((o.x + w - x0) / cs)), j0 = Math.max(0, Math.floor((o.z - h - z0) / cs)), j1 = Math.min(nz - 1, Math.ceil((o.z + h - z0) / cs));
+    for (let j = j0; j <= j1; j++) near.fill(1, j * nx + i0, Math.max(j * nx + i0, j * nx + i1 + 1));
+  }
+  for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = x0 + (i + 0.5) * cs, z = z0 + (j + 0.5) * cs; if (G5ON && surf5(x, z, H) !== H) continue; const [rx, rz] = near[j * nx + i] ? resolve(x, z, lv) : clampU(x, z); free[j * nx + i] = Math.hypot(rx - x, rz - z) < 0.02 ? 1 : 0; }
+  if (window.__navchk) { let bad = 0, n = 0; for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const x = x0 + (i + 0.5) * cs, z = z0 + (j + 0.5) * cs; if (G5ON && surf5(x, z, H) !== H) continue; const [rx, rz] = resolve(x, z, lv); n++; if ((Math.hypot(rx - x, rz - z) < 0.02 ? 1 : 0) !== free[j * nx + i]) bad++; } console.log('NAVCHK', lv, n, bad); }
   const N = { cs, x0, z0, nx, nz, free, cache: new Map() };
   if (lv) NAVS[lv] = N; else NAV = N;
   return N;
