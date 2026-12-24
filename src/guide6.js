@@ -13,14 +13,18 @@ function guide6(key) {
   const glow = (c, a) => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: a, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide, toneMapped: false });
   const beam = new THREE.Mesh(new THREE.CylinderGeometry(0.28, 0.5, 7, 20, 1, true), glow(0xffc95e, 0.16)); beam.position.set(to.x, w.y + high + 4.2, to.z);
   const arrow = new THREE.Mesh(new THREE.ConeGeometry(0.42, 0.95, 28), new THREE.MeshBasicMaterial({ color: 0xffd063, toneMapped: false })); arrow.rotation.x = Math.PI; arrow.position.set(to.x, w.y + high, to.z); g.add(beam, arrow);
-  let line = null; const from = mePos.clone(); from.y = 0; const L = Math.hypot(to.x - from.x, to.z - from.z), N = Math.min(26, Math.floor((L - 8) / 2.2));
-  if (key === 'blastoff' && meY < 0.5 && N > 3) {   // straight down the hall from the doors, so nothing is in the way of the trail
-    line = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.2, 0.2, 0.03, 24), new THREE.MeshBasicMaterial({ color: 0xffcf66, transparent: true, opacity: 0.9, toneMapped: false }), N); line.frustumCulled = false; g.add(line);
+  let line = null; const N = 20, GAP = 2.2;
+  if (key === 'blastoff') {   // the hall runs straight from the doors to the rocket, so nothing is in the way of the trail
+    line = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.24, 0.24, 0.04, 24), new THREE.MeshBasicMaterial({ color: 0xffcf66, toneMapped: false }), N); line.frustumCulled = false; g.add(line);
   }
   const m4 = new THREE.Matrix4(); scene.add(g);
   GD6.step = t => {
     arrow.position.y = w.y + high + Math.sin(t / 320) * 0.28; arrow.rotation.y = t / 700; beam.material.opacity = 0.13 + 0.05 * Math.sin(t / 500);
-    if (line) { for (let i = 0; i < N; i++) { const f = (3 + i * 2.2) / L, k = Math.max(0, Math.sin(t / 260 - i * 0.55)), s = 0.75 + 0.45 * k; m4.makeScale(s, 1, s).setPosition(from.x + (to.x - from.x) * f, 0.045 + 0.05 * k, from.z + (to.z - from.z) * f); line.setMatrixAt(i, m4); } line.instanceMatrix.needsUpdate = true; }
+    if (line) {   // the 20 spots nearest the player, counted out from the rocket so they stay put while the player walks along them
+      const dx = mePos.x - to.x, dz = mePos.z - to.z, L = Math.hypot(dx, dz) || 1, top = Math.floor((L - 2.5) / GAP); line.visible = meY < 0.5;
+      for (let i = 0; i < N; i++) { const d = (top - i) * GAP, k = Math.max(0, Math.sin(t / 260 - i * 0.55)), s = d < 9 ? 0 : 0.7 + 0.5 * k; m4.makeScale(s, 1, s).setPosition(to.x + dx / L * d, 0.05 + 0.05 * k, to.z + dz / L * d); line.setMatrixAt(i, m4); }
+      line.instanceMatrix.needsUpdate = true;
+    }
     needs = true;
   };
   if (!GD6.on) { GD6.on = true; } if (!anim.includes(guideStep6)) anim.push(guideStep6); return GD6.ud;

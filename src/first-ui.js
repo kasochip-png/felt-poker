@@ -2,11 +2,11 @@
    One clear next step at a time, shown by a gold light in the room (src/guide6.js) and one line at the top. The server checks every step and pays for it
    (firstTick in server/comp.js, on when FIRST_NIGHT=1). Afterwards the same line shows what the player is saving for. */
 var FN_STEPS = [
-  ['rocket', 'blastoff', 'Ride the rocket and cash out before it blows'],
-  ['wheel', 'wheel', 'Spin the Grand Wheel, it’s free'],
-  ['table', 'roulette', 'Put a chip on the roulette table'],
-  ['skill', 'darts', 'Throw a round of darts'],
-  ['pet', 'pets', 'Bring home a pet that follows you around']
+  ['rocket', 'blastoff', 'Ride the rocket'],
+  ['wheel', 'wheel', 'Spin the free Grand Wheel'],
+  ['table', 'roulette', 'Play a spin of roulette'],
+  ['skill', 'darts', 'Play a round of darts'],
+  ['pet', 'pets', 'Bring home a pet']
 ];
 var FN = { sig: '', guide: null, say: '', sayT: 0 };
 function fnData(){ return CP.me && CP.me.first; }
@@ -33,7 +33,7 @@ function fnCoach(k){   // what to press, once the player is at the game
 }
 function fnPaint(){
   var el = $('fnBar'), F = fnData(), n = F && fnNext(), show = F && czIsOn() && !fnHidden() && $('czLoad') && $('czLoad').classList.contains('gone') && !(window.FELT_KART && FELT_KART.on);
-  if(window.FELT_GUIDE){ var want = show && n && !CP.modal && !CZ.sheet ? n[1] : null; if(want!==FN.guide){ var gu = FELT_GUIDE(want); if(gu) FN.ud = gu; if(gu || !want) FN.guide = want; }   // keep asking until the room is ready }
+  if(window.FELT_GUIDE){ var want = show && n && !CP.modal && !CZ.sheet ? n[1] : null; if(want!==FN.guide){ var gu = FELT_GUIDE(want); if(gu) FN.ud = gu; if(gu || !want) FN.guide = want; } }
   if(!show){ if(el) el.remove(); FN.sig = ''; return; }
   var h = '', say = Date.now() < FN.sayT ? FN.say : '';
   if(say) h = '<span>'+say+'</span>';
@@ -43,6 +43,9 @@ function fnPaint(){
   } else { var D = fnDream(); if(!D || CP.modal || CZ.sheet){ if(el) el.remove(); FN.sig = ''; return; }
     var p = Math.min(1, CP.me.player.bank / D[0]); h = '<span>'+(p>=1 ? 'You can afford ' : 'Saving for ')+esc(D[2])+' <b class="cgold">'+(p>=1 ? '' : Math.floor(p*100)+'%')+'</b></span><u><s style="width:'+Math.round(p*100)+'%"></s></u><button data-fn="dream" data-k="'+D[1]+'">See it</button><button data-fn="x" aria-label="Hide">×</button>'; }
   if(!el){ el = document.createElement('div'); el.id = 'fnBar'; document.body.appendChild(el); FN.sig = ''; }
+  // beside a game's side panel, never under it
+  var bx = CP.modal && document.querySelector('#cmodal .box'), r = bx && bx.getBoundingClientRect(), side = r && r.left > 220;
+  el.style.left = side ? Math.round(r.left/2)+'px' : ''; el.style.maxWidth = side ? Math.round(r.left-24)+'px' : '';
   if(h!==FN.sig){ FN.sig = h; el.innerHTML = h; }
 }
 document.addEventListener('click', function(e){
