@@ -1,3 +1,10 @@
+## PAUSED Dec 24, 9:22 AM ET (Kason: hold other work until the Gamealia setup is done)
+- Finished and tested on this branch but NOT yet in the public demo: community goal tower (src/goal6.js, server GOAL_REL), new top bar and menu (from claude/project-thread-3sb7ab), Blender reef (public/models/reef.glb), preview bar and hint placement. 59 map stops, crash, blackjack, walking and live-unit passed. The reef and the last CSS came after the crash, blackjack and walking runs.
+- To publish: `sh build.sh; node demo/build.js docs`, replay crash + blackjack, commit docs/, push, compare md5.
+- In the demo already: Blender rocket (src/model6.js loads public/models/*.glb, packed with meshopt; `model6(name, group, spare, then)`, the loading screen waits up to 9 s, `spare` builds the coded one). Limits per model: 15,000 triangles, one 1024 picture set, 0.4 MB, 3 MB in all.
+- `R.debug.checkShaderErrors` is off for players (halves the hitch when the Speedway or penthouse opens), on in tests.
+- Next: the vault door from the graphics chat, then the other models; fix bugs from the bot chat; Mac speed reading.
+
 ## Dec 24, 8 AM ET: latest
 - Loading: `drawAll6` draws everything once behind the loading screen, `calm6` lifts the screen only after 6 calm frames (5 s cap). Both in src/lean6.js. No shader is built after loading.
 - Arrival spots are baked: src/arrive6.js. AFTER MOVING ANY PIECE: rerun `node tools/bake-stands.js URL`, then rebuild.
