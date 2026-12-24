@@ -153,7 +153,7 @@ function falls6() {
     const x = sd * (WALL_X - 0.25), ry = -sd * Math.PI / 2, z = river6(sd * WALL_X);
     const back = add6(new THREE.PlaneGeometry(L, H), new THREE.MeshStandardMaterial({ map: marblePro5('nero', 1), roughness: 0.3 }), x, H / 2, z, 0, ry); void back;
     for (const [dx, op, k] of [[0.3, 0.85, 5], [0.62, 0.45, 3.4]]) { const m = new THREE.MeshBasicMaterial({ map: flow6('fall', k, 1.6), transparent: true, opacity: op, depthWrite: false, color: 0xbfe8f2, side: THREE.DoubleSide }); add6(new THREE.PlaneGeometry(L - 1.2, H - 0.6), m, x - sd * dx, H / 2, z, 0, ry); }
-    for (const q of [-1, 1]) { add6(new THREE.CylinderGeometry(0.75, 0.85, H + 1, 32), ivory, x - sd * 0.4, (H + 1) / 2, z + q * (L / 2 + 0.3)); for (const y of [0.5, H * 0.5, H + 0.6]) add6(new THREE.TorusGeometry(0.84, 0.09, 8, 40), gold, x - sd * 0.4, y, z + q * (L / 2 + 0.3), Math.PI / 2); }
+    for (const q of [-1, 1]) { add6(new THREE.CylinderGeometry(0.75, 0.85, H + 1, 32), round6(), x - sd * 0.4, (H + 1) / 2, z + q * (L / 2 + 0.3)); for (const y of [0.5, H * 0.5, H + 0.6]) add6(new THREE.TorusGeometry(0.84, 0.09, 8, 40), gold, x - sd * 0.4, y, z + q * (L / 2 + 0.3), Math.PI / 2); }
     add6(new RoundedBoxGeometry(1.5, 0.9, L + 2.4, 3, 0.2), ivory, x - sd * 0.5, H + 0.7, z); add6(new THREE.BoxGeometry(0.06, 0.12, L), light, x - sd * 1.28, H + 0.3, z);
     // the plunge pool, brim full, with mist where the water lands
     add6(new RoundedBoxGeometry(2.6, 0.62, L + 1.8, 3, 0.14), ivory, x - sd * 1.2, 0.31, z); add6(new THREE.BoxGeometry(2.3, 0.02, L + 1.5), gold, x - sd * 1.2, 0.625, z);
@@ -168,8 +168,8 @@ function mist6() { return mist6.m && mist6.T === T ? mist6.m : (mist6.T = T, mis
 // ---------- The Reef: a round fish tank as tall as a house ----------
 function reef6() {
   const { ivory, gold, light } = mats6(), R = C6.reef, Y0 = 1.25, y = Y0 + R.h / 2, rn = rng5(71);
-  add6(new THREE.CylinderGeometry(R.r + 0.7, R.r + 0.95, Y0, 72), ivory, R.x, Y0 / 2, R.z); for (const [yy, r] of [[0.12, R.r + 0.96], [Y0, R.r + 0.7]]) add6(new THREE.TorusGeometry(r, 0.08, 8, 96), gold, R.x, yy, R.z, Math.PI / 2);
-  add6(new THREE.CylinderGeometry(R.r + 0.85, R.r + 0.45, 1.3, 72), ivory, R.x, Y0 + R.h + 0.65, R.z); for (const [yy, r] of [[Y0 + R.h + 0.04, R.r + 0.45], [Y0 + R.h + 1.3, R.r + 0.86]]) add6(new THREE.TorusGeometry(r, 0.08, 8, 96), gold, R.x, yy, R.z, Math.PI / 2);
+  add6(new THREE.CylinderGeometry(R.r + 0.7, R.r + 0.95, Y0, 72), round6(), R.x, Y0 / 2, R.z); for (const [yy, r] of [[0.12, R.r + 0.96], [Y0, R.r + 0.7]]) add6(new THREE.TorusGeometry(r, 0.08, 8, 96), gold, R.x, yy, R.z, Math.PI / 2);
+  add6(new THREE.CylinderGeometry(R.r + 0.85, R.r + 0.45, 1.3, 72), round6(), R.x, Y0 + R.h + 0.65, R.z); for (const [yy, r] of [[Y0 + R.h + 0.04, R.r + 0.45], [Y0 + R.h + 1.3, R.r + 0.86]]) add6(new THREE.TorusGeometry(r, 0.08, 8, 96), gold, R.x, yy, R.z, Math.PI / 2);
   const name = canvasTex(2048, 128, (g, w, h) => { g.fillStyle = '#0b3550'; g.fillRect(0, 0, w, h); g.fillStyle = '#ffe2a0'; g.font = '700 74px Cinzel, Georgia'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (let k = 0; k < 4; k++) { g.fillText('THE  REEF', (k + 0.5) * w / 4, h / 2 + 4); g.fillText('\u2726', k * w / 4, h / 2); } });
   const nm = add6(new THREE.CylinderGeometry(R.r + 0.72, R.r + 0.6, 0.62, 72, 1, true), new THREE.MeshBasicMaterial({ map: name, toneMapped: false }), R.x, Y0 + R.h + 0.7, R.z); nm.geometry.scale(1.012, 1, 1.012);
   // the water: a lit blue drum seen through glass, brighter at the top, with moving light

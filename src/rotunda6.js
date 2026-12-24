@@ -23,6 +23,12 @@ function bands6(list, mat, ceil) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I);
   const m = new THREE.Mesh(g, mat); if (ceil) m.userData.ceil = true; add(m); return m;
 }
+// the same ivory marble for round things: one picture that runs all the way round with no tile joint in it
+function round6() {
+  if (lite) return mats6().ivory; if (round6.m && round6.T === T) return round6.m; round6.T = T; const im = marblePro5('calacatta', 1).image, S = im.width, k = S * 0.03, w = S * 0.94;
+  const t = canvasTex(S * 2, S, c => { c.drawImage(im, k, k, w, w, 0, 0, S, S); c.save(); c.translate(S * 2, 0); c.scale(-1, 1); c.drawImage(im, k, k, w, w, 0, 0, S, S); c.restore(); }); t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8;
+  return (round6.m = new THREE.MeshStandardMaterial({ color: 0xe4ddd0, roughness: 0.24, map: t }));
+}
 function mats6() {
   if (mats6.m && mats6.m.T === T) return mats6.m;
   return (mats6.m = { T,
@@ -156,9 +162,9 @@ function rotunda6() {
     for (let k = 0; k < NC; k++) {
       const p = at6((k + 0.5) / NC * Math.PI * 2, rc, 0);
       inst('c6', () => new THREE.CylinderGeometry(0.95, 1.08, 1, 48, 1, true), shaft, M4(p.x, CH / 2, p.z, 0, 0, 0, 1, CH, 1));
-      inst('c6b', () => new THREE.CylinderGeometry(1.35, 1.55, 0.7, 48), ivory, M4(p.x, 0.35, p.z)); inst('c6g', () => new THREE.TorusGeometry(1.2, 0.09, 8, 48), gold, M4(p.x, 0.78, p.z, Math.PI / 2), { noShadow: true });
+      inst('c6b', () => new THREE.CylinderGeometry(1.35, 1.55, 0.7, 48), round6(), M4(p.x, 0.35, p.z)); inst('c6g', () => new THREE.TorusGeometry(1.2, 0.09, 8, 48), gold, M4(p.x, 0.78, p.z, Math.PI / 2), { noShadow: true });
       // the crown: rings of light spreading out where the column meets the ceiling
-      for (const [r, y, th] of [[1.25, 2.6, 0.07], [1.75, 1.8, 0.08], [2.35, 1.1, 0.09], [3.05, 0.55, 0.1]]) { inst('c6h' + r, () => new THREE.TorusGeometry(r, th, 8, 64), light, M4(p.x, CH - y, p.z, Math.PI / 2), { noShadow: true, ceil: true }); inst('c6k' + r, () => new THREE.CylinderGeometry(r + 0.05, r - 0.25, 0.3, 64), ivory, M4(p.x, CH - y + 0.22, p.z), { noShadow: true, ceil: true }); }
+      for (const [r, y, th] of [[1.25, 2.6, 0.07], [1.75, 1.8, 0.08], [2.35, 1.1, 0.09], [3.05, 0.55, 0.1]]) { inst('c6h' + r, () => new THREE.TorusGeometry(r, th, 8, 64), light, M4(p.x, CH - y, p.z, Math.PI / 2), { noShadow: true, ceil: true }); inst('c6k' + r, () => new THREE.CylinderGeometry(r + 0.05, r - 0.25, 0.3, 64), round6(), M4(p.x, CH - y + 0.22, p.z), { noShadow: true, ceil: true }); }
       solids.push({ x: p.x, z: p.z, r: 1.6, lvl: 'all' });
     }
     // the chandelier: a crown of glass rods hanging from the dome in slow waves, a gold bow tie at the end of each

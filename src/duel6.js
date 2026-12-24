@@ -19,7 +19,7 @@ function duel6(L) {
   const g = ngGroup(L), { gold, light, ivory } = mats6(), dark = nero6(), S = DU6, B = DUG, wood = M.wood, green = new THREE.MeshStandardMaterial({ color: 0x0f3d2c, roughness: 0.55 }), blk = new THREE.MeshPhysicalMaterial({ color: 0x0c0a0e, roughness: 0.25, clearcoat: 1 });
   // the panelled wall, two columns and the sign
   P6(g, rbox6(7.6, 5.0, 0.2, 0.05), wood, 0, 2.55, B.z - 0.42); for (let i = 0; i < 4; i++) { const x = (i - 1.5) * 1.82; P6(g, rbox6(1.6, 4.0, 0.08, 0.03), green, x, 2.6, B.z - 0.3); P6(g, rbox6(1.6, 0.05, 0.1, 0.02), gold, x, 0.72, B.z - 0.28); }
-  for (const s of [-1, 1]) { P6(g, new THREE.CylinderGeometry(0.17, 0.2, 5.0, 24), ivory, s * 3.8, 2.55, B.z - 0.25); P6(g, new THREE.SphereGeometry(0.22, 24, 16), gold, s * 3.8, 5.25, B.z - 0.25); }
+  for (const s of [-1, 1]) { P6(g, new THREE.CylinderGeometry(0.17, 0.2, 5.0, 24), round6(), s * 3.8, 2.55, B.z - 0.25); P6(g, new THREE.SphereGeometry(0.22, 24, 16), gold, s * 3.8, 5.25, B.z - 0.25); }
   P6(g, rbox6(7.9, 0.9, 0.34, 0.1), blk, 0, 5.3, B.z - 0.3); for (const y of [4.86, 5.74]) P6(g, rbox6(8.0, 0.06, 0.4, 0.02), gold, 0, y, B.z - 0.3); title6(g, 'DARTS DUEL', 3.4, 0, 5.31, B.z - 0.11);
   P6(g, rbox6(7.8, 0.12, 3.6, 0.04), wood, 0, 0.06, B.z + 1.4); P6(g, rbox6(1.9, 0.014, 2.7, 0.005), new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.95 }), 0, 0.127, B.z + 1.6); P6(g, rbox6(1.9, 0.03, 0.07, 0.01), light, 0, 0.135, B.line);
   // the board: a thick round of sisal in a black surround, with the wire on top

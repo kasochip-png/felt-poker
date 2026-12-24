@@ -207,8 +207,8 @@ const dum6 = new THREE.Object3D();
 const TW6 = 0.0115;   // metres per point of the old 400-point field
 function tower6(L) {
   const g = ngGroup(L), { ivory, gold, light } = mats6(), Z = -0.9, Y = 0.62, TH = 0.15, SHOW = 18;
-  P6(g, new THREE.CylinderGeometry(1.45, 1.6, 0.5, 64), ivory, 0, 0.25, Z); P6(g, new THREE.CylinderGeometry(1.5, 1.5, 0.08, 64), nero6(), 0, 0.54, Z); for (const y of [0.05, 0.5]) P6(g, new THREE.TorusGeometry(1.56, 0.035, 8, 80), gold, 0, y, Z, { rx: Math.PI / 2 });
-  for (const s of [-1, 1]) { P6(g, new THREE.CylinderGeometry(0.09, 0.12, 4.5, 20), gold, s * 2.5, 2.25, Z); P6(g, new THREE.SphereGeometry(0.18, 20, 14), light, s * 2.5, 4.6, Z); P6(g, new THREE.CylinderGeometry(0.3, 0.36, 0.14, 32), ivory, s * 2.5, 0.07, Z); } title6(g, 'CHIP TOWER', 3.4, 0, 4.75, Z - 0.2, 'FREE \u00b7 HOW HIGH CAN YOU STACK?');
+  P6(g, new THREE.CylinderGeometry(1.45, 1.6, 0.5, 64), round6(), 0, 0.25, Z); P6(g, new THREE.CylinderGeometry(1.5, 1.5, 0.08, 64), nero6(), 0, 0.54, Z); for (const y of [0.05, 0.5]) P6(g, new THREE.TorusGeometry(1.56, 0.035, 8, 80), gold, 0, y, Z, { rx: Math.PI / 2 });
+  for (const s of [-1, 1]) { P6(g, new THREE.CylinderGeometry(0.09, 0.12, 4.5, 20), gold, s * 2.5, 2.25, Z); P6(g, new THREE.SphereGeometry(0.18, 20, 14), light, s * 2.5, 4.6, Z); P6(g, new THREE.CylinderGeometry(0.3, 0.36, 0.14, 32), round6(), s * 2.5, 0.07, Z); } title6(g, 'CHIP TOWER', 3.4, 0, 4.75, Z - 0.2, 'FREE \u00b7 HOW HIGH CAN YOU STACK?');
   const COL = ['#b3202c', '#1d58b8', '#11663f', '#141414', '#6a2aa0', '#c99a2e', '#8a7a5c', '#d2543a'], pool = [], X = x => (x - 200) * TW6;
   const chip = (k, x, y, w, c, rz) => { let m = pool[k]; if (!m) { m = pool[k] = new THREE.Mesh(chipG6(), bigChip6(COL[c])); m.castShadow = !lite; m.userData.dyn = true; g.add(m); } m.material = bigChip6(COL[c]); m.visible = true; m.scale.set(w * TW6, TH * 0.96, w * TW6); m.position.set(X(x), y, Z); m.rotation.set(0, k * 0.7, rz || 0); };
   const rest = Array.from({ length: 9 }, (_, i) => ({ x: 200 + ((i * 37) % 9 - 4) * 1.5, w: 150 - i * 7, c: i % 8 })); let sank = 0, idle = 0;

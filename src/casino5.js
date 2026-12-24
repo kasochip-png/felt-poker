@@ -704,8 +704,8 @@ function podium5() {
   for (const s of [1, -1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(8.6, 3.87), scrM); m.position.set(0, 5.3, -1.7 + s * 0.195); if (s < 0) m.rotation.y = Math.PI; g.add(m); }
   [[0, 1.15, 0xf2c14e, '1'], [-2.25, 0.8, 0xcfd6de, '2'], [2.25, 0.55, 0xcd8a4b, '3']].forEach(([x, h, col, n]) => {
     const met = new THREE.MeshStandardMaterial({ color: col, metalness: 1, roughness: 0.3 });
-    add1(new RoundedBoxGeometry(1.9, h, 1.5, 3, 0.06), nero, x, 0.28 + h / 2, 0.35); add1(new RoundedBoxGeometry(2.0, 0.1, 1.6, 3, 0.04), met, x, 0.28 + h, 0.35);
-    const lb = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62 * Math.min(1, h / 0.7)), new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false, map: canvasTex(128, 128, (c, w, hh) => { c.clearRect(0, 0, w, hh); c.fillStyle = '#' + col.toString(16).padStart(6, '0'); c.font = '800 110px Cinzel, Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, w / 2, hh / 2 + 6); }) })); lb.position.set(x, 0.26 + h * 0.5, 1.115); g.add(lb);
+    add1(new RoundedBoxGeometry(1.9, h, 1.5, 3, 0.06), nero6(), x, 0.28 + h / 2, 0.35); if (!lite) { add1(new RoundedBoxGeometry(1.66, h - 0.18, 0.03, 3, 0.014), met, x, 0.26 + h / 2, 1.104); add1(new RoundedBoxGeometry(1.6, h - 0.24, 0.04, 3, 0.018), M.wood, x, 0.26 + h / 2, 1.106); } add1(new RoundedBoxGeometry(2.0, 0.1, 1.6, 3, 0.04), met, x, 0.28 + h, 0.35);
+    const lb = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.62 * Math.min(1, h / 0.7)), new THREE.MeshBasicMaterial({ transparent: true, toneMapped: false, map: canvasTex(128, 128, (c, w, hh) => { c.clearRect(0, 0, w, hh); c.fillStyle = '#' + col.toString(16).padStart(6, '0'); c.font = '800 110px Cinzel, Georgia, serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(n, w / 2, hh / 2 + 6); }) })); lb.position.set(x, 0.26 + h * 0.5, 1.134); g.add(lb);
   });
   solids.push({ x: P.x, z: P.z, rx: 3.5, rz: 5.5 });
   leadersDraw(J5.leaders);
