@@ -107,4 +107,21 @@ const N = +process.argv[2] || 400000;
   ok(worst < 4.5, 'race: winners match the posted chances (worst ' + worst.toFixed(1) + ' sd)');
   ok(G.raceSettle({ 2: 100, 3: 50 }, f, [2, 3, 0, 1, 4, 5]) === Math.floor(100 * f[2].odds), 'race: pays win bets at the posted odds');
 }
+
+{ // batch 4
+  let worst = 1; for (let m = 1; m <= 24; m++) for (let k = 1; k <= 25 - m; k++) { const ev = G.minesMult(m, k) * G.nCkTest(25 - m, k) / G.nCkTest(25, k); if (G.minesMult(m, k) < G.MINES.CAP) worst = Math.max(worst, ev); }
+  ok(worst <= 0.97 + 1e-9, 'mines: no cash-out pays more than 97% back (worst ' + pct(worst) + ')');
+  let hits = 0, M = Math.min(N, 40000); for (let i = 0; i < M; i++) { const lay = G.minesLay(5, rnd); if (lay.length !== 5 || new Set(lay).size !== 5) { hits = -1; break; } if (lay.includes(7)) hits++; }
+  ok(hits >= 0 && Math.abs(hits / M - 0.2) < 4.5 * Math.sqrt(0.16 / M), 'mines: mines land on each tile fairly (tile 7: ' + pct(hits / M) + ', expected 20%)');
+  let tw = 0; for (const lv in G.TOWER.LV) for (let k = 1; k <= 8; k++) tw = Math.max(tw, G.towerMult(lv, k) * Math.pow(G.towerP(lv), k));
+  ok(tw <= 0.97 + 1e-9, 'tower: no floor pays more than 97% back (worst ' + pct(tw) + ')');
+  let dw = 0; for (let t = 2; t <= 98; t += 0.5) for (const o of [true, false]) if (G.diceOk(t, o)) dw = Math.max(dw, G.diceMult(t, o) * G.diceChance(t, o));
+  ok(dw <= 0.99 + 1e-9 && dw > 0.985, 'dice: pays 99% back (best ' + pct(dw) + ')');
+  let dtb = 0, dtt = 0, M2 = Math.min(N * 5, 200000); for (let i = 0; i < M2; i++) { const d = G.dtDeal(rnd); dtb += G.dtSettle({ dragon: 10 }, d).back; dtt += G.dtSettle({ tie: 10 }, d).back; }
+  ok(dtb / M2 / 10 > 0.95 && dtb / M2 / 10 < 0.975, 'dragon tiger: Dragon returns ' + pct(dtb / M2 / 10) + ' (textbook 96.3%)');
+  ok(dtt / M2 / 10 > 0.85 && dtt / M2 / 10 < 1.05, 'dragon tiger: Tie returns ' + pct(dtt / M2 / 10) + ' (textbook 96.8%)');
+  const C = (s) => s.split(' ').map(x => ({ r: '23456789TJQKA'.indexOf(x[0]) + 2, s: x[1] }));
+  ok(G.msRank(C('7h 7d 2c 9s Kd')) === 9 && G.msRank(C('5h 5d 2c 9s Kd')) === -1 && G.msRank(C('Jh Jd 2c 9s Kd')) === 8, 'mississippi stud: 6-10 pair pushes, 5s lose, jacks pay');
+  const st = G.msSettle(10, [30, 10, 10], C('Ah Kh Qh Jh Th')); ok(st.back === 60 * 501, 'mississippi stud: royal pays 500 to 1 on every bet');
+}
 console.log(fails ? fails + ' FAILED' : 'all good'); process.exit(fails ? 1 : 0);
