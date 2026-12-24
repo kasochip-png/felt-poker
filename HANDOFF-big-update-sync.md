@@ -1,5 +1,14 @@
 - Dec 24, 9:58 AM: joined with the Gamealia branch and tested (blackjack, poker, roulette, crash, slots, kart, claw, card on the Gamealia build; 59 stops; walking). In single-player builds the goal tower is a WEEKLY GOAL of 40 of your own table hands (GOAL_TARGET in demo/shims.js). docs/ (the public ad demo) still has the older build. Don't merge the Gamealia first-minute guide until that chat says it passed.
 
+## Dec 24, 5:50 PM ET: the Speedway is a room of the casino (branch only, NOT in the public demo)
+- src/speedroom6.js. Right wall opening z 54..67 at the end of the aisle from Blast Off; pit hall x 48.6..66, z 46..76; the real track stands outside it. Track to world: x = 124 - z, z = 130.5 + x (KTM). The hall and the track are their own scene (KT3.root, KT3.scene is the group with the track in it); the opening is a stencil window that draws the other scene, live within 15 m, a still picture further away. A roller door covers it until the track is ready.
+- SR6.on is false on the kart-only page (karts/build.js), which keeps the old way in. The miniature track moved to (41.4, 118.8), where the old gate was.
+- Never set `obst = null` after the floor is merged: the merged pieces no longer hold their shapes, so the obstacles come out as NaN. Push into obst instead.
+- Tests with few processor cores run the light picture mode; add ?full to test what the Mac draws.
+- Draws per frame, full mode, before / after: entrance 442 / 492, aisle 236 / 170, in front of the opening 123 / 247, in the hall 201. Not timed on the Mac yet.
+- Passed: 59 map stops, 42 looks, karts/test.js, e2e/kart-friends.js (mended), a bot race from the pits and back.
+- Next: merge claude/project-thread-xl5dlx at 224acd0 (its chat says it is safe), then rerun these.
+
 **Kart-only Speedway page (Dec 24, 4:20 PM ET):** public at https://kasochip-png.github.io/felt-poker/speedway/ (link in the social bios, so never break or delete it). Built by `sh build.sh && NODE_PATH=/tmp/mini/node_modules node karts/build.js`, then copied to `docs/speedway/`. When publishing the demo, do NOT replace the whole `docs/` folder: keep `docs/speedway/`. Test: `node karts/test.js`.
 
 ## PAUSED Dec 24, 9:22 AM ET (Kason: hold other work until the Gamealia setup is done)
