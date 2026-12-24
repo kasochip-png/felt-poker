@@ -1,3 +1,10 @@
+## PAUSED by Kason, Dec 23, 9:50 PM ET. Do not restart (not even after a usage reset) until Kason says so.
+- The public demo (docs/) holds the lag fix. The real game is not live anywhere.
+- Lag is NOT finished. Lab numbers on the MacBook were 49-54 fps, but the public page later measured 13-29 fps.
+- Measured there: the main hall pass takes about 29 of 32 ms of the draw step. Halving the resolution changed nothing (24 -> 23 fps), so in that state it is limited by the processor, not by pixels. The WebGL calls themselves add up to only about 6 ms, so most of it is three.js / our own script work per object (about 770 matrix uploads, 460 vertex-array binds, 126 shader switches, 284 parts in 53 multi-draws a frame).
+- Next steps: profile that pass (/tmp/prof2.js was a CPU profile per call tree; rewrite it if gone), cut objects and shader switches, and lower the repaint rate of the big canvases (one 960x540 screen repaints often; single uploads of up to 26 ms were seen in long frames). tune() in src/casino.js can also give up at full quality on a slow machine.
+- After that: polish the Speedway's look (src/kartlook6.js), then a try with real people on the real host.
+
 ## LATEST (Dec 23, 10 PM ET): the lag work
 What a frame cost on Kason's MacBook (the test window, 681x760): 36 ms of drawing and 10 ms of scripts. Now about 8 ms and 3 ms; the hall runs at 49-54 frames a second instead of 8.
 - `src/batch6.js`: plain surfaces share one material (`plainOf`/`plainMat`, roughness, metal, glow and lacquer travel with the corners); small pictures live on shared sheets (`atlas6`, table felts too, with their weave on `uv1`/`nrm6`); every big mesh that looks the same lives in ONE buffer (`pages6`/`page6`) and only the parts in view are sent, in a single multi-draw call. `zap6` cuts a piece out. Four levels of detail (`LOD6`).
@@ -7,13 +14,6 @@ What a frame cost on Kason's MacBook (the test window, 681x760): 36 ms of drawin
 - The quality ladder (`tune`) waits until the room is on the graphics card, then drops far detail first, the film extras after.
 - Measuring: `FELT_CASINO._dbg.R.info.render.calls` (aim under 400 at the entrance), `FELT_CASINO.perf` (script and draw ms per frame).
 - `e2e/full-house.js`: the real server with a 3D browser and eight players, a shared table and a restart.
-
-## PAUSED by Kason, Dec 23, 9:50 PM ET. Do not restart (not even after a usage reset) until Kason says so.
-- The public demo (docs/) holds the lag fix. The real game is not live anywhere.
-- Lag is NOT finished. Lab numbers on the MacBook were 49-54 fps, but the public page later measured 13-29 fps.
-- Measured there: the main hall pass takes about 29 of 32 ms of the draw step. Halving the resolution changed nothing (24 -> 23 fps), so in that state it is limited by the processor, not by pixels. The WebGL calls themselves add up to only about 6 ms, so most of it is three.js / our own script work per object (about 770 matrix uploads, 460 vertex-array binds, 126 shader switches, 284 parts in 53 multi-draws a frame).
-- Next steps: profile that pass (/tmp/prof2.js was a CPU profile per call tree; rewrite it if gone), cut objects and shader switches, and lower the repaint rate of the big canvases (one 960x540 screen repaints often; single uploads of up to 26 ms were seen in long frames). tune() in src/casino.js can also give up at full quality on a slow machine.
-- After that: polish the Speedway's look (src/kartlook6.js), then a try with real people on the real host.
 
 ## Earlier (Dec 23, 5:15 PM ET)
 - Film look on everything: `src/film6.js` (picture finish, `silk6`, `panel6`, `beamTex6`), `padded6`/`cushion6`/`leaf6` in casino5.js, `counter6`/`title6` in pieces6.js. It is about better materials, light and shapes, never more objects.
