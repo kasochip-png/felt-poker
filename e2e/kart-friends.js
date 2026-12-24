@@ -7,16 +7,16 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + 
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   async function player(tag) {
-    const p = await (await b.newContext({ viewport: { width: 1100, height: 650 } })).newPage();
+    const p = await (await b.newContext({ viewport: { width: 640, height: 400 } })).newPage();
+    await p.addInitScript(() => { const R = requestAnimationFrame.bind(window); window.requestAnimationFrame = f => setTimeout(() => R(f), 60); });   // two games on one processor
     p.on('pageerror', e => { console.log(tag, 'PAGEERROR', e.message); fails++; });
-    const closeAll = async () => { for (let i = 0; i < 4; i++) { const x = await p.$('[data-grand="go"], #cmodal [data-c="close"], .czs [data-cz="back"], #czSheet [data-cz="back"], .czx, [data-cz="noticex"]'); if (!x) break; await x.click().catch(() => {}); await sleep(600); } };
-    await p.goto(URL0); await p.waitForSelector('#czLoad.gone', { state: 'attached', timeout: 120000 }); await sleep(1500); await closeAll();
-    await p.evaluate(() => document.querySelector('[data-cz="signin"]').click()); await sleep(500);
+    const closeAll = async () => { for (let i = 0; i < 4; i++) { const x = await p.$('[data-grand="go"], #cmodal [data-c="close"], .czs [data-cz="back"], #czSheet [data-cz="back"], .czx, [data-cz="noticex"]'); if (!x) break; await x.click({ timeout: 800 }).catch(() => {}); await sleep(600); } };
+    await p.goto(URL0, { waitUntil: "commit" }); await p.waitForSelector('#czLoad.gone', { state: 'attached', timeout: 120000 }); await sleep(1500); await closeAll();
     p.name = tag + Math.random().toString(36).replace(/[^a-z]/g, '').slice(0, 4);
-    await p.fill('#cName', p.name); await p.fill('#cPin', '1234'); await p.click('[data-cz="signup"]');
+    await p.evaluate(n => __felt.call('comp.signup', { name: n, pin: '1234', dev: 'devkart' + n + '00001' }).then(r => { __felt.got(r); }), p.name);
     await sleep(2500); await closeAll(); await sleep(1200); await closeAll();
     await p.evaluate(() => __felt.pick({ kind: 'kart' })); await sleep(2500);
-    return p;
+    console.log('    ' + tag + ' is in the kart'); return p;
   }
   const A = await player('Ace'), B = await player('Bee');
   await A.click('[data-a="v:friends"]'); await sleep(300);
