@@ -445,3 +445,24 @@ body:has(#demoBar.tour) :is(.czhint,.cznear,.czprop,.czstick,.czhov){display:non
 .modal{background:radial-gradient(ellipse at 50% 40%,rgba(10,8,6,.68),rgba(4,3,2,.88))}
 .hdr{background:linear-gradient(180deg,rgba(8,6,5,.92),rgba(8,6,5,.72))}
 #fbBtn{background:rgba(12,14,18,.88)!important}
+/* Dec 24: top bar = chips (+ earn), level, then three labelled buttons: online, Map, Menu */
+.czt .czbtn.lbl{position:relative;display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 15px 0 13px;border-radius:999px;font:600 13px/1 Inter,system-ui,sans-serif;letter-spacing:.01em}
+.czt .czbtn.lbl .ico{width:17px;height:17px;flex:none;opacity:.9}
+.czt .czbtn.lbl span{white-space:nowrap}
+.czt .czbtn.lbl span b{color:var(--lx-gold2);font-weight:700;margin-right:1px}
+.czt .czbtn.lbl .czdot{position:absolute;top:4px;right:6px}
+.czt .czbtn.earn.ic{margin-left:-4px}
+@media (max-width:820px){ .czt .czbtn.lbl{padding:0 11px} .czt .czbtn.lbl[data-cz="menu"] span,.czt .czbtn.lbl#czMap span{display:none} }
+/* menu groups */
+.lx-sec{display:flex;align-items:center;gap:8px;margin:16px 4px 8px;font:600 10.5px/1 Inter,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--lx-mute)}
+.lx-sec::after{content:"";flex:1;height:1px;background:var(--lx-line)}
+.lx-list+.lx-sec{margin-top:18px}
+.lx-more{margin-top:4px}
+.lx-more>summary{list-style:none;cursor:pointer;user-select:none}
+.lx-more>summary::-webkit-details-marker{display:none}
+.lx-more>summary:hover{color:var(--lx-ink)}
+.lx-more>summary .lx-chev{order:3;width:14px;height:14px;transition:transform .2s}
+.lx-more>summary::after{order:2}
+.lx-more[open]>summary .lx-chev{transform:rotate(90deg)}
+.lx-more>.lx-list+.lx-list{margin-top:12px}
+.lx-more+.lx-list{margin-top:16px}
