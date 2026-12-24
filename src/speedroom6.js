@@ -44,7 +44,7 @@ function speedRoom6() {
   for (const s of [-1, 1]) { const q = add(new THREE.PlaneGeometry(13.6, 0.14), red, W + 0.6 - 6.8, 0.027, S.zc + s * 1.78); q.rotation.x = -Math.PI / 2; }
   // the roller door
   const dt = canvasTex(1024, 512, (x, w, h) => { for (let y = 0; y < h; y += 32) { const q = x.createLinearGradient(0, y, 0, y + 32); q.addColorStop(0, '#5b626c'); q.addColorStop(0.5, '#8d95a0'); q.addColorStop(1, '#3f454d'); x.fillStyle = q; x.fillRect(0, y, w, 32); } x.fillStyle = '#fff'; x.font = '900 italic 120px Arial Black, Arial, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('PIT HALL', w / 2, h / 2); });
-  const door = S.door = add(new THREE.PlaneGeometry(S.w, S.h), new THREE.MeshStandardMaterial({ map: dt, roughness: 0.5, metalness: 0.4 }), W + 0.3, S.h / 2, S.zc, IN); door.userData.dyn = true; S.open = 0; S.bar = { x: W + 0.3, z: S.zc, rx: 0.3, rz: S.w / 2 }; solids.push(S.bar); S.moved = 0;
+  const door = S.door = add(new THREE.PlaneGeometry(S.w, S.h), new THREE.MeshStandardMaterial({ map: dt, roughness: 0.5, metalness: 0.4 }), W + 0.3, S.h / 2, S.zc, IN); door.userData.dyn = true; S.open = 0; S.bar = { sr6bar: true, x: W + 0.3, z: S.zc, rx: 0.3, rz: S.w / 2 }; solids.push(S.bar); S.moved = 0;
   ANNEX.push({ x0: W - 1.5, x1: S.x0 + 1.5, z0: l + 0.5, z1: r - 0.5 }); ANNEX.push({ x0: S.x0 + 0.7, x1: S.x1 - 0.8, z0: S.z0 + 0.8, z1: S.z1 - 0.8, cam: { x0: W - 6, x1: S.x1 - 0.4, z0: S.z0 + 0.4, z1: S.z1 - 0.4, ceil: S.H - 0.7 } });
   S.gate = srGate6(scene, 'kt'); if (KT3) srFinish6();
   let chaseT = 0; anim.push(t => { if (t - chaseT > 60) { chaseT = t; chase.offset.x = (t * 0.00025) % 1; } });
@@ -82,12 +82,13 @@ function srStill6(G) {
 
 /* ---------------- the pit hall ---------------- */
 function srHall6(root) {
-  const S = SR6, G = new THREE.Group(); root.add(G); const B = new Map(), put = (m, geo, x, y, z, ry, rx) => { const q = geo.index ? geo.toNonIndexed() : geo.clone(); if (rx) q.rotateX(rx); if (ry) q.rotateY(ry); q.translate(x, y, z); if (!B.has(m)) B.set(m, []); B.get(m).push(q); };
+  const S = SR6, G = new THREE.Group(); root.add(G); S.clut = []; const B = new Map(), put = (m, geo, x, y, z, ry, rx) => { const q = geo.index ? geo.toNonIndexed() : geo.clone(); if (rx) q.rotateX(rx); if (ry) q.rotateY(ry); q.translate(x, y, z); if (!B.has(m)) B.set(m, []); B.get(m).push(q); };
   const box = (m, x, y, z, w, h, d) => put(m, new THREE.BoxGeometry(w, h, d), x, y, z), rb = (m, x, y, z, w, h, d, r) => put(m, new RoundedBoxGeometry(w, h, d, 2, r || 0.05), x, y, z), M = (c, r, mt, o) => new THREE.MeshStandardMaterial(Object.assign({ color: c, roughness: r, metalness: mt || 0 }, o)), L = c => new THREE.MeshBasicMaterial({ color: c, toneMapped: false });
   const wall = M(0xe9e6df, 0.8, 0, { emissive: 0xfff2dc, emissiveIntensity: 0.28 }), navy = M(0x13233f, 0.6, 0, { emissive: 0x13233f, emissiveIntensity: 0.25 }), dark = M(0x1a1d24, 0.4, 0.6), steel = M(0xc4c9d0, 0.35, 0.9), roof = M(0x3a3f49, 0.8, 0, { emissive: 0x8892a4, emissiveIntensity: 0.08 }), red = L(0xff2a1f), lit = L(lite ? 0xfff4e0 : 0xfff0d8), cab = M(0xc21d22, 0.35, 0.3), rub = M(0x17181b, 0.9), gold = M(0xc9a14a, 0.3, 0.8);
   const { x0, x1, z0, z1, H, zc } = S, cx = (x0 + x1) / 2, l = zc - S.w / 2, r = zc + S.w / 2, D = x1 - x0;
   // walls with a navy band and a red line, the back one round the opening; the front is open to the track
   for (const [a, b] of [[z0, l], [r, z1]]) { box(wall, x0 + 0.05, H / 2, (a + b) / 2, 0.1, H, b - a); box(navy, x0 + 0.12, 0.7, (a + b) / 2, 0.08, 1.4, b - a); box(red, x0 + 0.15, 1.45, (a + b) / 2, 0.06, 0.07, b - a); } box(wall, x0 + 0.05, (H + S.h) / 2, zc, 0.1, H - S.h, S.w);
+  for (const z of [l - 0.15, r + 0.15]) box(dark, x0 - 0.25, S.h / 2, z, 0.9, S.h + 0.3, 0.3); box(dark, x0 - 0.25, S.h + 0.15, zc, 0.9, 0.3, S.w + 0.6);   // the frame of the opening
   for (const [z, s] of [[z0, 1], [z1, -1]]) { box(wall, cx, H / 2, z - s * 0.2, D, H, 0.4); box(navy, cx, 0.7, z + s * 0.04, D, 1.4, 0.08); box(red, cx, 1.45, z + s * 0.06, D, 0.07, 0.06); }
   box(roof, cx + 0.6, H + 0.15, (z0 + z1) / 2, D + 2, 0.3, z1 - z0 + 0.8);
   for (let z = z0 + 3; z < z1; z += 6) { const t = ktTruss(D, 0.5, 14); t.rotateZ(-Math.PI / 2); t.translate(x0, H - 0.5, z); if (!B.has(steel)) B.set(steel, []); B.get(steel).push(t); }
@@ -96,7 +97,7 @@ function srHall6(root) {
   // pit wall: low, padded, with a rail
   rb(wall, x1 - 0.1, 0.4, (z0 + z1) / 2, 0.35, 0.8, z1 - z0, 0.08); box(steel, x1 - 0.1, 0.98, (z0 + z1) / 2, 0.07, 0.07, z1 - z0); for (let z = z0 + 1; z < z1; z += 2) box(steel, x1 - 0.1, 0.88, z, 0.05, 0.2, 0.05);
   // tool chests, tyres and a workbench along the side walls
-  for (const [z, s] of [[z0 + 0.75, 1], [z1 - 0.75, -1]]) for (let i = 0; i < 4; i++) { const x = x0 + 3.2 + i * 3.7; if (i % 2) { for (let k = 0; k < 4; k++) for (const o of [-0.5, 0.5]) { const t = new THREE.TorusGeometry(0.34, 0.16, 8, 20); put(k === 2 ? cab : rub, t, x + o, 0.17 + k * 0.31, z, 0, Math.PI / 2); } } else { rb(cab, x, 0.62, z, 1.8, 1.05, 0.75); rb(dark, x, 1.18, z, 1.9, 0.08, 0.82, 0.03); for (let k = 0; k < 4; k++) box(steel, x, 0.32 + k * 0.23, z + s * 0.39, 1.5, 0.03, 0.03); } solids.push({ x, z, rx: 1, rz: 0.55 }); }
+  for (const [z, s] of [[z0 + 0.75, 1], [z1 - 0.75, -1]]) for (let i = 0; i < 4; i++) { const x = x0 + 3.2 + i * 3.7; if (i % 2) { for (let k = 0; k < 4; k++) for (const o of [-0.5, 0.5]) { const t = new THREE.TorusGeometry(0.34, 0.16, 8, 20); put(k === 2 ? cab : rub, t, x + o, 0.17 + k * 0.31, z, 0, Math.PI / 2); } } else { rb(cab, x, 0.62, z, 1.8, 1.05, 0.75); rb(dark, x, 1.18, z, 1.9, 0.08, 0.82, 0.03); for (let k = 0; k < 4; k++) box(steel, x, 0.32 + k * 0.23, z + s * 0.39, 1.5, 0.03, 0.03); } S.clut.push({ x, z, rx: 1, rz: 0.55 }); }
   // the outside: the hall's front, and the casino it belongs to, seen from the track
   rb(gold, x1 + 0.5, H + 0.5, (z0 + z1) / 2, 0.5, 0.5, z1 - z0 + 1); box(wall, x1 + 0.35, H + 1.8, (z0 + z1) / 2, 0.3, 2.3, z1 - z0 + 0.8);
   const fac = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#d9cdb6'; g.fillRect(0, 0, w, h); for (let x = 16; x < w; x += 42) for (let y = 30; y < h - 40; y += 64) { g.fillStyle = '#ffd99a'; g.fillRect(x, y, 22, 40); } g.fillStyle = '#b8954a'; g.fillRect(0, 0, w, 14); g.fillRect(0, h - 22, w, 22); }); fac.wrapS = THREE.RepeatWrapping; fac.repeat.set(7, 1);
@@ -145,15 +146,16 @@ function ktEnsure6() {
   KT3.homeAt = { x: SR6.zc - KTW.z, z: KTW.x - 60, h: 0 }; srHall6(root); KT3.gate = srGate6(root, 'floor'); ktPaintBoard((window.KTS || {}).top || []);
 }
 function srFinish6() {   // the casino can also be built again while the track stays
-  const S = SR6; if (!KT3.root) return; for (const o of S.karts) if (!picks.includes(o)) picks.push(o); for (const o of S.karts) solids.push({ x: o.position.x, z: o.position.z, rx: 1.35, rz: 0.75 }); solids.push({ x: S.x0 + 3.6, z: S.z1 - 4.2, r: 2.1 });
-  obst = null; ktExhibit6(Date.now() + ktOff); ktStep6(performance.now(), 0.016); srStill6(S.gate); srStill6(KT3.gate); S.ready = true;
+  const S = SR6; if (!KT3.root) return; for (const o of S.karts) if (!picks.includes(o)) picks.push(o); const add = S.karts.map(o => ({ x: o.position.x, z: o.position.z, rx: 1.35, rz: 0.75 })).concat(S.clut, { x: S.x0 + 3.6, z: S.z1 - 4.2, r: 2.1 }); solids.push(...add);
+  if (obst) for (const o of add) obst.push(o.r ? Object.assign({}, o) : Object.assign({ box: true }, o));   // never rebuild that list: the merged floor pieces no longer hold their shapes here
+  ktExhibit6(Date.now() + ktOff); ktStep6(performance.now(), 0.016); srStill6(S.gate); srStill6(KT3.gate); S.ready = true;
 }
 
 /* ---------------- every frame ---------------- */
 const SRF = new THREE.Frustum(), SRM = new THREE.Matrix4(), SRB = new THREE.Box3();
 function srStep6(t, dt) {
   const S = SR6; if (!S.on) return; if (!S.ready) return srReady6(t);
-  if (S.open < 1) { S.open = Math.min(1, S.open + dt / 1600); const k = S.open * S.open * (3 - 2 * S.open); S.door.scale.y = Math.max(0.001, 1 - k); S.door.position.y = S.h - S.h * (1 - k) / 2; if (S.open >= 1) { S.door.visible = false; const i = solids.indexOf(S.bar); if (i >= 0) solids.splice(i, 1); obst = null; } }
+  if (S.open < 1) { S.open = Math.min(1, S.open + dt / 1600); const k = S.open * S.open * (3 - 2 * S.open); S.door.scale.y = Math.max(0.001, 1 - k); S.door.position.y = S.h - S.h * (1 - k) / 2; if (S.open >= 1) { S.door.visible = false; for (const L of [solids, obst || []]) { const i = L.findIndex(o => o.sr6bar); if (i >= 0) L.splice(i, 1); } } }
   // people past the opening are lit and drawn with the pit hall
   const mv = (o, x) => { if (!o) return; const inn = x > S.x0, P = KT3.people; if (inn === (o.parent === P)) return; if (inn) { o.userData.sr6 = o.parent; if (HD6 && o.userData.rig) HD6.drop(o); P.add(o); } else (o.userData.sr6 || scene).add(o); if (typeof SLIM6 === 'object') SLIM6.dirty = true; };
   if (me) for (const o of [me, meTag, meBlob]) mv(o, me.position.x); for (const e of peers.values()) for (const o of [e.av, e.tag, e.ring]) mv(o, e.av.position.x);
@@ -161,7 +163,7 @@ function srStep6(t, dt) {
   cam.updateMatrixWorld(); SRF.setFromProjectionMatrix(SRM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); SRB.min.set(gx - 0.05, 0, S.zc - S.w / 2); SRB.max.set(gx + 0.05, S.h, S.zc + S.w / 2);
   const seen = SRF.intersectsBox(SRB), d = Math.hypot(Math.max(0, Math.abs(cam.position.z - S.zc) - S.w / 2), cam.position.x - gx), near = seen && d < (S.live ? 26 : 24) && !PH6.in && !(KT3.on && (KT3.drive || KT3.watch));
   S.live = near; S.f++; G.mark.visible = G.punch.visible = near; G.k = near ? Math.max(0, G.k - dt / 350) : 1; G.still.visible = seen && G.k > 0.01; G.still.material.opacity = G.k;
-  if (inn || near) { ktStep6(t, dt / 1000); if (S.hero) S.hero.rotation.y = t * 0.0004; }
+  if ((inn || near) && !(KT3.on && (KT3.drive || KT3.watch))) { ktStep6(t, dt / 1000); if (S.hero) S.hero.rotation.y = t * 0.0004; }
 }
 // the picture for this frame; false: the casino draws itself as usual
 function srDraw6() {
