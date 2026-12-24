@@ -4,6 +4,13 @@
 - Looks: src/range6.js holds Darts, Axe, Archery, Sky Run terrace and the Chill Rooms. tune() has a last step 'all'. e2e/traffic.js: 30 players use 3.6 MB per player-hour.
 
 ## WORK IS ON (Kason, Dec 23, 10:02 PM ET): all night, stop only at 95% of the week. Nothing goes live on Render without Kason's yes.
+Added about 4:10 AM ET (all in the public demo):
+- The crowd is sent in 2 uploads a frame (`pack6open`/`pack6send`), not about 40.
+- Quick travel: `goStand` tests only nearby triangles (`trisNear6`); 26 s to 2.4 s over all stops.
+- No `backdrop-filter` anywhere (end of src/lux.css): it made the browser blur the moving scene again every frame. Never add one back over the 3D view.
+- `tune` in src/casino.js: a slow machine tries the combined step (`all6`) first and settles in about 3 s, was about 15 s. On 25-35 fps machines sharpness never goes below 1x.
+- `FELT_CASINO.speed` holds the last two minutes in 5 s pieces: [fps, script ms, drawing ms, slowest frame ms, quality step, sharpness]. Use it on Kason's Mac: one short look is enough.
+
 Done Dec 24 (after midnight), all on this branch and in the public demo unless noted:
 - Fewer script steps per frame (about 20 -> 14 ms in the test bench): `slim6`/`walk6`/`ball6` in `src/lean6.js` (things out of view are left out before three.js walks them; groups at rest are checked every 4th frame), `stepPeople` far people less often, `redraw6` shares a budget for big canvases.
 - Triangles per frame 2.3 M -> 0.9 M (`src/batch6.js`): areas 60 -> 30 m, `cuts6` (a rail that runs round the hall is cut into squares), `lodIx6` ignores picture positions on plain pieces, `heaps` (moving instanced things drawn simply from afar). Side by side pictures from 6 spots match.
