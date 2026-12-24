@@ -21,7 +21,7 @@ function cardFace6(k, name, back) {
 function cardCase6(L) {
   const g = ngGroup(L), { gold, light, ivory } = mats6(), dark = nero6(), glass = new THREE.MeshPhysicalMaterial({ color: 0xffffff, transparent: true, opacity: 0.13, roughness: 0.02, metalness: 0.1, depthWrite: false });
   P6(g, rbox6(4.7, 0.16, 3.4, 0.06), dark, 0, 0.08, -0.45); P6(g, new THREE.BoxGeometry(4.74, 0.03, 3.44), gold, 0, 0.05, -0.45);
-  P6(g, rbox6(4.3, 0.95, 0.9, 0.05), ivory, 0, 0.62, -1.25); P6(g, rbox6(4.4, 0.08, 1, 0.03), dark, 0, 1.12, -1.25); for (const y of [0.2, 1.06]) P6(g, new THREE.BoxGeometry(4.36, 0.035, 0.96), gold, 0, y, -1.25);
+  P6(g, rbox6(4.3, 0.95, 0.9, 0.05), ivory, 0, 0.62, -1.25); P6(g, rbox6(4.4, 0.08, 1, 0.03), dark, 0, 1.12, -1.25); for (const y of [0.2, 1.06]) P6(g, new THREE.BoxGeometry(4.36, 0.035, 0.96), gold, 0, y, -1.25); panels6(g, 4.1, 0.74, 0, 0.63, -0.8);
   P6(g, rbox6(4.4, 0.2, 0.5, 0.05), dark, 0, 3.05, -1.5); for (const s of [-1, 1]) P6(g, new THREE.CylinderGeometry(0.06, 0.06, 1.9, 16), gold, s * 2.1, 2.05, -1.62); P6(g, new THREE.BoxGeometry(4.2, 0.03, 0.04), light, 0, 2.94, -1.26);
   const wall = P6(g, new THREE.PlaneGeometry(4.15, 1.8), new THREE.MeshStandardMaterial({ color: 0x3a0f16, roughness: 0.75, emissive: 0x1c0508 }), 0, 2.05, -1.66); wall.material.side = THREE.DoubleSide; title6(g, 'THE CARD ROOM', 2.6, 0, 3.42, -1.35);
   CARD6.c = CARDS6.map(([key], k) => {

@@ -22,6 +22,19 @@ const G6_AT = () => [
 const P6 = (g, geo, mat, x, y, z, o) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); if (o) { if (o.rx) m.rotation.x = o.rx; if (o.ry) m.rotation.y = o.ry; if (o.rz) m.rotation.z = o.rz; if (o.dyn) m.userData.dyn = true; } g.add(m); return m; };
 const rbox6 = (w, h, d, r) => new RoundedBoxGeometry(w, h, d, 3, r || 0.04);
 const nero6 = () => M.nero6 || (M.nero6 = new THREE.MeshStandardMaterial({ map: marblePro5('nero', 1), roughness: 0.18 }));
+// raised walnut panels in gold beads across a plain front, w by h, centred at x, y and standing on the face at zf
+function panels6(g, w, h, x, y, zf, n) {
+  if (lite) return; const { gold } = mats6(), bw = w / (n || Math.max(1, Math.round(w / 0.75)));
+  for (let i = 0; i < Math.round(w / bw); i++) { const px = x - w / 2 + (i + 0.5) * bw; for (const [d, t, r, m] of [[0.07, 0.03, 0.014, gold], [0.1, 0.045, 0.02, M.wood], [0.24, 0.07, 0.032, M.wood]]) P6(g, rbox6(bw - d, h - d + 0.05, t, r), m, px, y, zf + t * 0.2); }
+}
+// a velvet rope hanging between two points, with brass hooks at both ends
+function rope6(g, a, b, sag) {
+  const L = []; for (let i = 0; i <= 12; i++) { const u = i / 12; L.push(new THREE.Vector3(a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u - (sag || 0.2) * (1 - (2 * u - 1) ** 2), a[2] + (b[2] - a[2]) * u)); }
+  P6(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(L), 24, 0.03, lite ? 6 : 12), M.rope6 || (M.rope6 = new THREE.MeshPhysicalMaterial({ color: 0x7a0f1c, roughness: 0.75, sheen: 1, sheenRoughness: 0.4, sheenColor: new THREE.Color(0xff7a86) })), 0, 0, 0);
+  for (const p of [a, b]) P6(g, new THREE.SphereGeometry(0.042, 14, 10), mats6().gold, ...p);
+}
+// a turned brass rope post, 1.1 tall
+function post6(g, x, z, y) { P6(g, M.post6g || (M.post6g = turned6([[0.19, 0], [0.19, 0.03], [0.15, 0.055], [0.07, 0.085], [0.034, 0.13], [0.03, 0.85], [0.055, 0.88], [0.055, 0.92], [0.03, 0.95], [0.045, 0.98], [0.075, 1.03], [0.05, 1.09], [0, 1.11]], null, true, 28).geometry), mats6().gold, x, y || 0, z); }
 // a marble counter you stand at: the chip tray sits on its front edge
 function counter6(g, w, z0) {
   const { ivory, gold } = mats6(), d = 1.5 - z0, zc = (1.5 + z0) / 2;
