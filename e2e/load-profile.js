@@ -2,6 +2,7 @@
 const { chromium } = require('playwright');
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 1000, height: 600 } });
+  p.on('pageerror', e => console.log('PAGE ERROR', (e.stack || e.message).slice(0, 400))); p.on('console', m => m.type() === 'error' && console.log('ERROR', m.text().slice(0, 400)));
   const c = await p.context().newCDPSession(p); await c.send('Profiler.enable'); await c.send('Profiler.setSamplingInterval', { interval: 1000 }); await c.send('Profiler.start');
   if (process.env.NAVCHK) { await p.addInitScript(() => { window.__navchk = 1; }); p.on('console', m => /NAVCHK/.test(m.text()) && console.log(m.text())); }
   await p.goto(process.argv[2], { waitUntil: 'commit' }); await p.waitForFunction(() => performance.getEntriesByName('felt: shaders asked for').length, null, { timeout: 60000 });
