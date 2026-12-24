@@ -9,6 +9,12 @@ Added about 4:10 AM ET (all in the public demo):
 - Quick travel: `goStand` tests only nearby triangles (`trisNear6`); 26 s to 2.4 s over all stops.
 - No `backdrop-filter` anywhere (end of src/lux.css): it made the browser blur the moving scene again every frame. Never add one back over the 3D view.
 - `tune` in src/casino.js: a slow machine tries the combined step (`all6`) first and settles in about 3 s, was about 15 s. On 25-35 fps machines sharpness never goes below 1x.
+- Mac, 4:55 AM ET, unattended (power-saving): 30-41 fps, was 26. An on/off test there showed the cost is script time (container ms x 2.5), not the graphics chip: hiding the scene or shrinking the picture changed nothing. A test while the Mac is really in use is still missing.
+- `resolve` uses a grid of nearby obstacles (`obNear6`), 17x faster, identical on 120,000 points.
+- `goStand` scores each arrival spot for a clear view (`mess`), 110 ms at most. Stock market and Sportsbook have set spots.
+- Season 2 skins had ids shared with older skins; now b_reef, b_neon2, b_galaxy2, b_frost2. src/shop.js throws if two items ever share an id.
+- LIVE RELEASE: `sh tools/release.sh` builds, shrinks and checks `public/`; it never publishes. Merge to main only on Kason's go.
+- Share picture for links: public/img/share.jpg (tags in build.sh, demo address swapped in demo/build.js).
 - `FELT_CASINO.speed` holds the last two minutes in 5 s pieces: [fps, script ms, drawing ms, slowest frame ms, quality step, sharpness]. Use it on Kason's Mac: one short look is enough.
 
 Done Dec 24 (after midnight), all on this branch and in the public demo unless noted:
