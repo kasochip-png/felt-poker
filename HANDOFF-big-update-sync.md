@@ -1,3 +1,11 @@
+## Dec 24, 8 AM ET: latest
+- Loading: `drawAll6` draws everything once behind the loading screen, `calm6` lifts the screen only after 6 calm frames (5 s cap). Both in src/lean6.js. No shader is built after loading.
+- Arrival spots are baked: src/arrive6.js. AFTER MOVING ANY PIECE: rerun `node tools/bake-stands.js URL`, then rebuild.
+- `setLive` in src/casino.js does nothing when the tables did not change (it used to rebuild signs, guests and shadows every 7 s).
+- NEVER fade or recolour a shared material (`mat5().brass`, `M.*`): clone it. Sky Run did this and hid 1,181 brass parts.
+- Mac, plugged in, tab in front, nobody playing: 35-58 fps, was 26; worst pause in play 184 ms.
+- Looks helpers: `panels6` (framed walnut on a plain front), `rope6`, `post6` in src/pieces6.js; `maple6`, `turf6`, `fur6`, `pebble6` in src/film6.js.
+
 ## Dec 24, 6:35 AM ET: latest (all in the public demo, md5 checked)
 - Walls, ceilings and columns have real depth: `wallRelief6`, `cofferMat6`, `fluteMat6`, `turnedCap6` in src/rotunda6.js; used on every level and the side wings.
 - Merged pages with nothing in view are skipped before setup (`Frustum.intersectsObject` patch in src/batch6.js); still things over 45 m away and under 8 px are not drawn (`DOT6` in src/lean6.js). 0 differing pixels in 27 views, 13-55 fewer draws.
