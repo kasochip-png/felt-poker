@@ -1196,12 +1196,13 @@ function slotBank(x, z, n, info, ry) {
     lever(i) { return levers[i]; },
     pull(i) { if (levers[i]) { pt[i] = performance.now(); needs = true; } },
     spin(i, ks, cb, ms) { const t = performance.now(); t0[i] = t; cbs[i] = cb; for (let r = 0; r < 3; r++) { const k = i * 3 + r; from[k] = ang[k]; to[k] = Math.floor(ang[k] / (Math.PI * 2)) * Math.PI * 2 + Math.PI * 2 * (4 + r * 2) + (ks[r] + 0.5) * step; } } };
+  const gw6 = new THREE.Vector3();   // (from across the hall nobody can see them turn, so they rest)
   // attract mode: now and then a machine spins its reels and they stop one after another
   anim.push(t => {
     let dirty = false;
     for (let i = 0; i < n; i++) {
       if (pt[i]) { const u = Math.min(1, (t - pt[i]) / 650); levers[i].rotation.x = Math.sin(Math.min(1, u * 2.2) * Math.PI / 2) * 1.05 * (u < 0.45 ? 1 : 1 - (u - 0.45) / 0.55); if (u >= 1) { pt[i] = 0; levers[i].rotation.x = 0; } needs = true; }
-      if (t0[i] < 0 && t > next[i] && !held[i]) { t0[i] = t; for (let r = 0; r < 3; r++) { const k = i * 3 + r; from[k] = ang[k]; to[k] = ang[k] + Math.PI * 2 * (3 + r) + Math.floor(Math.random() * 8) * step; } }
+      if (t0[i] < 0 && t > next[i] && !held[i]) { if (cam && gw6.setFromMatrixPosition(g.matrixWorld).distanceTo(cam.position) > 40) { next[i] = t + 1500 + Math.random() * 6000; continue; } t0[i] = t; for (let r = 0; r < 3; r++) { const k = i * 3 + r; from[k] = ang[k]; to[k] = ang[k] + Math.PI * 2 * (3 + r) + Math.floor(Math.random() * 8) * step; } }
       if (t0[i] < 0) continue;
       let done = true;
       for (let r = 0; r < 3; r++) { const k = i * 3 + r, d = 900 + r * 380, u = Math.min(1, (t - t0[i]) / d), e = 1 - Math.pow(1 - u, 3) + Math.sin(u * Math.PI) * 0.015; ang[k] = from[k] + (to[k] - from[k]) * Math.min(1.004, e); setReel(k, ang[k]); if (u < 1) done = false; }

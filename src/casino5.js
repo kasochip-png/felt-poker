@@ -1245,6 +1245,7 @@ function stepCrowd5(t, dt) {
     for (let j = 0; j < L5.length; j++) { if (i === j) continue; const b = L5[j], dx = a.x - b.x, dz = a.z - b.z; if (Math.abs(dx) > 0.85 || Math.abs(dz) > 0.85) continue; const d = Math.hypot(dx, dz); if (Math.abs((a.h || 0) - (b.h || 0)) > 1) continue; if (d < 0.85 && d > 1e-3) { const push = (0.85 - d) * (b.path ? 0.25 : 0.5); a.x += dx / d * push; a.z += dz / d * push; } }
     if (!last) { const al = lvl5(a.h || 0); if (al !== 's') { const [rx, rz] = resolve(a.x, a.z, al); a.x = rx; a.z = rz; } } }
   // write the instances
+  pack6open(C5);
   const n = C5.list.length; let nh = 0, nc = 0, nk = 0; const at = [0, 0]; cam.updateMatrixWorld(); HERD_F.setFromProjectionMatrix(HERD_M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const zm = Math.tan(cam.fov * Math.PI / 360) / 0.6;
   for (let q = 0; q < n; q++) {
     const g = C5.list[q]; HERD_S.center.set(g.x, (g.h || 0) + g.y + 0.9, g.z); HERD_S.radius = 2; const away = HERD_S.center.distanceTo(cam.position) * zm; if (away > 110 || !HERD_F.intersectsSphere(HERD_S)) continue;
@@ -1268,10 +1269,10 @@ function stepCrowd5(t, dt) {
     }
   }
   C5.hats.count = nh; C5.brims.count = nh;
-  for (const [B, m] of [[C5, at[0]], [C5.lo, at[1]]]) for (const k of ['body', 'smile', 'pelvis', 'eyes', 'pups', 'thigh', 'shin', 'shoe', 'upper', 'fore', 'hand']) { const x = B[k], one = k === 'body' || k === 'smile' || k === 'pelvis'; x.count = m * (one ? 1 : 2); x.visible = m > 0; if (!m) continue; x.instanceMatrix.needsUpdate = true; if (x.instanceColor) x.instanceColor.needsUpdate = true; }
+  for (const [B, m] of [[C5, at[0]], [C5.lo, at[1]]]) for (const k of ['body', 'smile', 'pelvis', 'eyes', 'pups', 'thigh', 'shin', 'shoe', 'upper', 'fore', 'hand']) { const x = B[k], one = k === 'body' || k === 'smile' || k === 'pelvis'; x.count = m * (one ? 1 : 2); x.visible = m > 0; }
   C5.cards.count = nc; C5.chips.count = nk;
-  for (const m of [C5.hats, C5.brims, C5.cards, C5.chips]) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; }
-  for (const m of [C5.hats, C5.brims, C5.chips]) if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  for (const m of [C5.hats, C5.brims, C5.cards, C5.chips]) m.visible = m.count > 0;
+  pack6send(C5);
   // name tags only on the few guests nearest you (tag pictures are cached by name, so walking past people doesn't redraw them)
   if (me && roam) {
     if (t - (C5.tagT || 0) < 120) return; C5.tagT = t;   // re-sorting the crowd every frame is wasted work; 8 times a second is plenty

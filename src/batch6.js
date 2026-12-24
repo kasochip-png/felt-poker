@@ -403,7 +403,7 @@ class Batch6 {
 // where they are (on the layer nobody draws) and this copies their places every frame. People in other scenes (a portrait, the penthouse)
 // are left alone, and anyone who leaves this one gets their own limbs back.
 class Herd6 {
-  constructor(sc) { this.sc = sc; this.pool = new Map(); this.has = new Map(); this.at = 0; this.max = 64; const g = this.g = new THREE.Group(); g.userData.dyn = true; g.userData.batch6 = true; sc.add(g); }
+  constructor(sc) { this.sc = sc; this.pool = new Map(); this.has = new Map(); this.at = 0; this.buf = null; const g = this.g = new THREE.Group(); g.userData.dyn = true; g.userData.batch6 = true; sc.add(g); }
   limbs(av) { const r = av.userData.rig, L = []; for (const l of r.legs) L.push(l.hip.children[0], l.knee.children[0], l.foot.children[0]); for (const a of r.arms) L.push(a.sh.children[0], a.el.children[0], a.hand.children[0]); return L.every(o => o && o.isMesh && !o.isInstancedMesh) ? L : null; }
   take(av) { if (!BT6 || BT6.dead || !BT6.ready || !BT6.dyn.has(av.userData.rig.arms[1].sh) && !BT6.dyn.has(av.userData.rig.legs[0].hip)) return; const L = this.limbs(av); if (!L) return; for (const o of L) { if (Array.isArray(o.material) || o.material.transparent || BT6.sig(o.material) === null) return; }
     for (const o of L) { BT6.out(o); BT6.dyn.add(o); o.layers.set(BT_LAYER); } this.has.set(av, L); }
@@ -412,8 +412,19 @@ class Herd6 {
   in(o) { while (o) { if (o === this.sc) return true; o = o.parent; } return false; }
   put(o) {
     const m = o.material, k = o.geometry.uuid + (m.userData.hk || (m.userData.hk = String(BT6.sig(m)).slice(0, 400))); let p = this.pool.get(k);
-    if (!p || p.im.count >= p.cap) { const cap = p ? p.cap * 2 : this.max, mat = m.clone(); mat.color.setRGB(1, 1, 1); const im = new THREE.InstancedMesh(o.geometry, mat, cap); im.setColorAt(0, m.color); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.instanceColor.setUsage(THREE.DynamicDrawUsage); im.count = 0; im.frustumCulled = false; im.raycast = () => {}; im.userData.dyn = im.userData.batch6 = true; if (p) { for (let i = 0; i < p.im.count; i++) { p.im.getMatrixAt(i, HERD_M); im.setMatrixAt(i, HERD_M); p.im.getColorAt(i, HERD_C); im.setColorAt(i, HERD_C); } im.count = p.im.count; this.g.remove(p.im); p.im.dispose(); } this.g.add(im); this.pool.set(k, p = { im, cap }); }
-    const i = p.im.count++; p.im.setMatrixAt(i, o.matrixWorld); p.im.setColorAt(i, m.color);
+    if (!p) {
+      const mat = m.clone(); mat.color.setRGB(1, 1, 1); const im = new THREE.InstancedMesh(o.geometry, mat, 1); im.setColorAt(0, m.color); im.count = 0; im.frustumCulled = false; im.raycast = () => {}; im.userData.dyn = im.userData.batch6 = true;
+      this.pool.set(k, p = { im, cap: 0, base: 0 }); this.room(p, 32); this.g.add(im);
+    } else if (p.im.count >= p.cap) this.room(p, p.cap * 2);
+    const i = (p.base + p.im.count++) * 20, a = this.buf.array, c = m.color; o.matrixWorld.toArray(a, i); a[i + 16] = c.r; a[i + 17] = c.g; a[i + 18] = c.b;
+  }
+  // every limb of everyone sits in one list (place and colour, 20 numbers each), so the whole crowd is ONE upload a frame; each shape
+  // reads its own stretch of it. This makes room for more of one shape, which moves the stretches along.
+  room(p, cap) {
+    const old = this.buf && this.buf.array, was = new Map(); for (const q of this.pool.values()) was.set(q, [q.base, q.im.count]);
+    p.cap = cap; let n = 0; for (const q of this.pool.values()) { q.base = n; n += q.cap; }
+    const a = new Float32Array(n * 20), b = this.buf = new THREE.InstancedInterleavedBuffer(a, 20, 1); b.setUsage(THREE.DynamicDrawUsage);
+    for (const q of this.pool.values()) { const [f, c] = was.get(q); if (old && c) a.set(old.subarray(f * 20, (f + c) * 20), q.base * 20); q.im.dispose(); q.im.instanceMatrix = new THREE.InterleavedBufferAttribute(b, 16, q.base * 20); q.im.instanceColor = new THREE.InterleavedBufferAttribute(b, 3, q.base * 20 + 16); }
   }
   step(t) {   // called once a frame, after everyone has moved
     if (scene !== this.sc) return; if (t - this.at > 400) { this.at = t; for (const av of [...this.has.keys()]) if (!this.in(av)) this.drop(av); for (const av of RIGGED) if (!this.has.has(av) && this.in(av)) this.take(av); }
@@ -423,8 +434,25 @@ class Herd6 {
       av.updateWorldMatrix(true, false); const e = av.matrixWorld.elements; const sc = Math.max(1, Math.hypot(e[0], e[1], e[2])); HERD_S.center.set(e[12], e[13] + 0.8 * sc, e[14]); HERD_S.radius = 1.8 * sc; if (!HERD_F.intersectsSphere(HERD_S) || HERD_S.center.distanceTo(cam.position) > lim * sc) continue; av.updateMatrixWorld(true);
       for (const o of L) if (o.visible) this.put(o);
     }
-    for (const p of this.pool.values()) { p.im.visible = p.im.count > 0; if (p.im.count) { p.im.instanceMatrix.needsUpdate = true; p.im.instanceColor.needsUpdate = true; } }
+    let any = false; for (const p of this.pool.values()) if ((p.im.visible = p.im.count > 0)) any = true; if (any) this.buf.needsUpdate = true;
   }
+}
+// The guests (src/casino5.js) are some twenty-six sets of moving parts. Each set is written where it always was, then every part in
+// use is copied into one tight list, so the graphics card gets ONE delivery a frame instead of up to fifty.
+function pack6open(H) { for (const m of H.pack || (H.pack = H.g.children.filter(o => o.isInstancedMesh))) if (m._pm) { m.instanceMatrix = m._pm; m.instanceColor = m._pc; } }
+function pack6send(H) {
+  let fits = !!H.pbuf, n = 0; for (const m of H.pack) { m._pm = m.instanceMatrix; m._pc = m.instanceColor; if (!m._at || m.count > m._at.cap || !!m._pc !== !!m._at.c) fits = false; }
+  if (!fits) {
+    for (const m of H.pack) { const cap = m.count ? Math.ceil(m.count * 1.25) + 8 : 0; m._at = { base: n, cap, c: null }; n += cap; }
+    const old = H.pbuf; if (!old || old.count < n) { if (old) { const m = H.pack[0]; m.instanceMatrix = new THREE.InterleavedBufferAttribute(old, 16, 0); m.dispose(); m.instanceMatrix = m._pm; } H.pbuf = new THREE.InstancedInterleavedBuffer(new Float32Array(Math.ceil(n * 1.3 + 40) * 20), 20, 1); H.pbuf.setUsage(THREE.DynamicDrawUsage); }
+    for (const m of H.pack) { m._at.m = new THREE.InterleavedBufferAttribute(H.pbuf, 16, m._at.base * 20); m._at.c = m._pc ? new THREE.InterleavedBufferAttribute(H.pbuf, 3, m._at.base * 20 + 16) : null; }
+  }
+  const a = H.pbuf.array; let end = 0;
+  for (const m of H.pack) {
+    const q = m._at, M = m._pm.array, C = m._pc && m._pc.array; for (let i = 0; i < m.count; i++) { const o = (q.base + i) * 20, k = i * 16; for (let j = 0; j < 16; j++) a[o + j] = M[k + j]; if (C) { a[o + 16] = C[i * 3]; a[o + 17] = C[i * 3 + 1]; a[o + 18] = C[i * 3 + 2]; } }
+    if (m.count) end = Math.max(end, q.base + m.count); m.instanceMatrix = q.m; m.instanceColor = q.c;
+  }
+  if (end) { H.pbuf.clearUpdateRanges(); H.pbuf.addUpdateRange(0, end * 20); H.pbuf.needsUpdate = true; }
 }
 const HERD_M = new THREE.Matrix4(), HERD_C = new THREE.Color(), HERD_F = new THREE.Frustum(), HERD_S = new THREE.Sphere(); let HD6 = null;
 // ---- live boards: a canvas is only redrawn while a screen showing it is somewhere in front of you, and one board per frame, so no

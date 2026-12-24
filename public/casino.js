@@ -1196,12 +1196,13 @@ function slotBank(x, z, n, info, ry) {
     lever(i) { return levers[i]; },
     pull(i) { if (levers[i]) { pt[i] = performance.now(); needs = true; } },
     spin(i, ks, cb, ms) { const t = performance.now(); t0[i] = t; cbs[i] = cb; for (let r = 0; r < 3; r++) { const k = i * 3 + r; from[k] = ang[k]; to[k] = Math.floor(ang[k] / (Math.PI * 2)) * Math.PI * 2 + Math.PI * 2 * (4 + r * 2) + (ks[r] + 0.5) * step; } } };
+  const gw6 = new THREE.Vector3();   // (from across the hall nobody can see them turn, so they rest)
   // attract mode: now and then a machine spins its reels and they stop one after another
   anim.push(t => {
     let dirty = false;
     for (let i = 0; i < n; i++) {
       if (pt[i]) { const u = Math.min(1, (t - pt[i]) / 650); levers[i].rotation.x = Math.sin(Math.min(1, u * 2.2) * Math.PI / 2) * 1.05 * (u < 0.45 ? 1 : 1 - (u - 0.45) / 0.55); if (u >= 1) { pt[i] = 0; levers[i].rotation.x = 0; } needs = true; }
-      if (t0[i] < 0 && t > next[i] && !held[i]) { t0[i] = t; for (let r = 0; r < 3; r++) { const k = i * 3 + r; from[k] = ang[k]; to[k] = ang[k] + Math.PI * 2 * (3 + r) + Math.floor(Math.random() * 8) * step; } }
+      if (t0[i] < 0 && t > next[i] && !held[i]) { if (cam && gw6.setFromMatrixPosition(g.matrixWorld).distanceTo(cam.position) > 40) { next[i] = t + 1500 + Math.random() * 6000; continue; } t0[i] = t; for (let r = 0; r < 3; r++) { const k = i * 3 + r; from[k] = ang[k]; to[k] = ang[k] + Math.PI * 2 * (3 + r) + Math.floor(Math.random() * 8) * step; } }
       if (t0[i] < 0) continue;
       let done = true;
       for (let r = 0; r < 3; r++) { const k = i * 3 + r, d = 900 + r * 380, u = Math.min(1, (t - t0[i]) / d), e = 1 - Math.pow(1 - u, 3) + Math.sin(u * Math.PI) * 0.015; ang[k] = from[k] + (to[k] - from[k]) * Math.min(1.004, e); setReel(k, ang[k]); if (u < 1) done = false; }
@@ -4640,6 +4641,7 @@ function stepCrowd5(t, dt) {
     for (let j = 0; j < L5.length; j++) { if (i === j) continue; const b = L5[j], dx = a.x - b.x, dz = a.z - b.z; if (Math.abs(dx) > 0.85 || Math.abs(dz) > 0.85) continue; const d = Math.hypot(dx, dz); if (Math.abs((a.h || 0) - (b.h || 0)) > 1) continue; if (d < 0.85 && d > 1e-3) { const push = (0.85 - d) * (b.path ? 0.25 : 0.5); a.x += dx / d * push; a.z += dz / d * push; } }
     if (!last) { const al = lvl5(a.h || 0); if (al !== 's') { const [rx, rz] = resolve(a.x, a.z, al); a.x = rx; a.z = rz; } } }
   // write the instances
+  pack6open(C5);
   const n = C5.list.length; let nh = 0, nc = 0, nk = 0; const at = [0, 0]; cam.updateMatrixWorld(); HERD_F.setFromProjectionMatrix(HERD_M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const zm = Math.tan(cam.fov * Math.PI / 360) / 0.6;
   for (let q = 0; q < n; q++) {
     const g = C5.list[q]; HERD_S.center.set(g.x, (g.h || 0) + g.y + 0.9, g.z); HERD_S.radius = 2; const away = HERD_S.center.distanceTo(cam.position) * zm; if (away > 110 || !HERD_F.intersectsSphere(HERD_S)) continue;
@@ -4663,10 +4665,10 @@ function stepCrowd5(t, dt) {
     }
   }
   C5.hats.count = nh; C5.brims.count = nh;
-  for (const [B, m] of [[C5, at[0]], [C5.lo, at[1]]]) for (const k of ['body', 'smile', 'pelvis', 'eyes', 'pups', 'thigh', 'shin', 'shoe', 'upper', 'fore', 'hand']) { const x = B[k], one = k === 'body' || k === 'smile' || k === 'pelvis'; x.count = m * (one ? 1 : 2); x.visible = m > 0; if (!m) continue; x.instanceMatrix.needsUpdate = true; if (x.instanceColor) x.instanceColor.needsUpdate = true; }
+  for (const [B, m] of [[C5, at[0]], [C5.lo, at[1]]]) for (const k of ['body', 'smile', 'pelvis', 'eyes', 'pups', 'thigh', 'shin', 'shoe', 'upper', 'fore', 'hand']) { const x = B[k], one = k === 'body' || k === 'smile' || k === 'pelvis'; x.count = m * (one ? 1 : 2); x.visible = m > 0; }
   C5.cards.count = nc; C5.chips.count = nk;
-  for (const m of [C5.hats, C5.brims, C5.cards, C5.chips]) { m.visible = m.count > 0; m.instanceMatrix.needsUpdate = true; }
-  for (const m of [C5.hats, C5.brims, C5.chips]) if (m.instanceColor) m.instanceColor.needsUpdate = true;
+  for (const m of [C5.hats, C5.brims, C5.cards, C5.chips]) m.visible = m.count > 0;
+  pack6send(C5);
   // name tags only on the few guests nearest you (tag pictures are cached by name, so walking past people doesn't redraw them)
   if (me && roam) {
     if (t - (C5.tagT || 0) < 120) return; C5.tagT = t;   // re-sorting the crowd every frame is wasted work; 8 times a second is plenty
@@ -7054,7 +7056,7 @@ class Batch6 {
 // where they are (on the layer nobody draws) and this copies their places every frame. People in other scenes (a portrait, the penthouse)
 // are left alone, and anyone who leaves this one gets their own limbs back.
 class Herd6 {
-  constructor(sc) { this.sc = sc; this.pool = new Map(); this.has = new Map(); this.at = 0; this.max = 64; const g = this.g = new THREE.Group(); g.userData.dyn = true; g.userData.batch6 = true; sc.add(g); }
+  constructor(sc) { this.sc = sc; this.pool = new Map(); this.has = new Map(); this.at = 0; this.buf = null; const g = this.g = new THREE.Group(); g.userData.dyn = true; g.userData.batch6 = true; sc.add(g); }
   limbs(av) { const r = av.userData.rig, L = []; for (const l of r.legs) L.push(l.hip.children[0], l.knee.children[0], l.foot.children[0]); for (const a of r.arms) L.push(a.sh.children[0], a.el.children[0], a.hand.children[0]); return L.every(o => o && o.isMesh && !o.isInstancedMesh) ? L : null; }
   take(av) { if (!BT6 || BT6.dead || !BT6.ready || !BT6.dyn.has(av.userData.rig.arms[1].sh) && !BT6.dyn.has(av.userData.rig.legs[0].hip)) return; const L = this.limbs(av); if (!L) return; for (const o of L) { if (Array.isArray(o.material) || o.material.transparent || BT6.sig(o.material) === null) return; }
     for (const o of L) { BT6.out(o); BT6.dyn.add(o); o.layers.set(BT_LAYER); } this.has.set(av, L); }
@@ -7063,8 +7065,19 @@ class Herd6 {
   in(o) { while (o) { if (o === this.sc) return true; o = o.parent; } return false; }
   put(o) {
     const m = o.material, k = o.geometry.uuid + (m.userData.hk || (m.userData.hk = String(BT6.sig(m)).slice(0, 400))); let p = this.pool.get(k);
-    if (!p || p.im.count >= p.cap) { const cap = p ? p.cap * 2 : this.max, mat = m.clone(); mat.color.setRGB(1, 1, 1); const im = new THREE.InstancedMesh(o.geometry, mat, cap); im.setColorAt(0, m.color); im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); im.instanceColor.setUsage(THREE.DynamicDrawUsage); im.count = 0; im.frustumCulled = false; im.raycast = () => {}; im.userData.dyn = im.userData.batch6 = true; if (p) { for (let i = 0; i < p.im.count; i++) { p.im.getMatrixAt(i, HERD_M); im.setMatrixAt(i, HERD_M); p.im.getColorAt(i, HERD_C); im.setColorAt(i, HERD_C); } im.count = p.im.count; this.g.remove(p.im); p.im.dispose(); } this.g.add(im); this.pool.set(k, p = { im, cap }); }
-    const i = p.im.count++; p.im.setMatrixAt(i, o.matrixWorld); p.im.setColorAt(i, m.color);
+    if (!p) {
+      const mat = m.clone(); mat.color.setRGB(1, 1, 1); const im = new THREE.InstancedMesh(o.geometry, mat, 1); im.setColorAt(0, m.color); im.count = 0; im.frustumCulled = false; im.raycast = () => {}; im.userData.dyn = im.userData.batch6 = true;
+      this.pool.set(k, p = { im, cap: 0, base: 0 }); this.room(p, 32); this.g.add(im);
+    } else if (p.im.count >= p.cap) this.room(p, p.cap * 2);
+    const i = (p.base + p.im.count++) * 20, a = this.buf.array, c = m.color; o.matrixWorld.toArray(a, i); a[i + 16] = c.r; a[i + 17] = c.g; a[i + 18] = c.b;
+  }
+  // every limb of everyone sits in one list (place and colour, 20 numbers each), so the whole crowd is ONE upload a frame; each shape
+  // reads its own stretch of it. This makes room for more of one shape, which moves the stretches along.
+  room(p, cap) {
+    const old = this.buf && this.buf.array, was = new Map(); for (const q of this.pool.values()) was.set(q, [q.base, q.im.count]);
+    p.cap = cap; let n = 0; for (const q of this.pool.values()) { q.base = n; n += q.cap; }
+    const a = new Float32Array(n * 20), b = this.buf = new THREE.InstancedInterleavedBuffer(a, 20, 1); b.setUsage(THREE.DynamicDrawUsage);
+    for (const q of this.pool.values()) { const [f, c] = was.get(q); if (old && c) a.set(old.subarray(f * 20, (f + c) * 20), q.base * 20); q.im.dispose(); q.im.instanceMatrix = new THREE.InterleavedBufferAttribute(b, 16, q.base * 20); q.im.instanceColor = new THREE.InterleavedBufferAttribute(b, 3, q.base * 20 + 16); }
   }
   step(t) {   // called once a frame, after everyone has moved
     if (scene !== this.sc) return; if (t - this.at > 400) { this.at = t; for (const av of [...this.has.keys()]) if (!this.in(av)) this.drop(av); for (const av of RIGGED) if (!this.has.has(av) && this.in(av)) this.take(av); }
@@ -7074,8 +7087,25 @@ class Herd6 {
       av.updateWorldMatrix(true, false); const e = av.matrixWorld.elements; const sc = Math.max(1, Math.hypot(e[0], e[1], e[2])); HERD_S.center.set(e[12], e[13] + 0.8 * sc, e[14]); HERD_S.radius = 1.8 * sc; if (!HERD_F.intersectsSphere(HERD_S) || HERD_S.center.distanceTo(cam.position) > lim * sc) continue; av.updateMatrixWorld(true);
       for (const o of L) if (o.visible) this.put(o);
     }
-    for (const p of this.pool.values()) { p.im.visible = p.im.count > 0; if (p.im.count) { p.im.instanceMatrix.needsUpdate = true; p.im.instanceColor.needsUpdate = true; } }
+    let any = false; for (const p of this.pool.values()) if ((p.im.visible = p.im.count > 0)) any = true; if (any) this.buf.needsUpdate = true;
   }
+}
+// The guests (src/casino5.js) are some twenty-six sets of moving parts. Each set is written where it always was, then every part in
+// use is copied into one tight list, so the graphics card gets ONE delivery a frame instead of up to fifty.
+function pack6open(H) { for (const m of H.pack || (H.pack = H.g.children.filter(o => o.isInstancedMesh))) if (m._pm) { m.instanceMatrix = m._pm; m.instanceColor = m._pc; } }
+function pack6send(H) {
+  let fits = !!H.pbuf, n = 0; for (const m of H.pack) { m._pm = m.instanceMatrix; m._pc = m.instanceColor; if (!m._at || m.count > m._at.cap || !!m._pc !== !!m._at.c) fits = false; }
+  if (!fits) {
+    for (const m of H.pack) { const cap = m.count ? Math.ceil(m.count * 1.25) + 8 : 0; m._at = { base: n, cap, c: null }; n += cap; }
+    const old = H.pbuf; if (!old || old.count < n) { if (old) { const m = H.pack[0]; m.instanceMatrix = new THREE.InterleavedBufferAttribute(old, 16, 0); m.dispose(); m.instanceMatrix = m._pm; } H.pbuf = new THREE.InstancedInterleavedBuffer(new Float32Array(Math.ceil(n * 1.3 + 40) * 20), 20, 1); H.pbuf.setUsage(THREE.DynamicDrawUsage); }
+    for (const m of H.pack) { m._at.m = new THREE.InterleavedBufferAttribute(H.pbuf, 16, m._at.base * 20); m._at.c = m._pc ? new THREE.InterleavedBufferAttribute(H.pbuf, 3, m._at.base * 20 + 16) : null; }
+  }
+  const a = H.pbuf.array; let end = 0;
+  for (const m of H.pack) {
+    const q = m._at, M = m._pm.array, C = m._pc && m._pc.array; for (let i = 0; i < m.count; i++) { const o = (q.base + i) * 20, k = i * 16; for (let j = 0; j < 16; j++) a[o + j] = M[k + j]; if (C) { a[o + 16] = C[i * 3]; a[o + 17] = C[i * 3 + 1]; a[o + 18] = C[i * 3 + 2]; } }
+    if (m.count) end = Math.max(end, q.base + m.count); m.instanceMatrix = q.m; m.instanceColor = q.c;
+  }
+  if (end) { H.pbuf.clearUpdateRanges(); H.pbuf.addUpdateRange(0, end * 20); H.pbuf.needsUpdate = true; }
 }
 const HERD_M = new THREE.Matrix4(), HERD_C = new THREE.Color(), HERD_F = new THREE.Frustum(), HERD_S = new THREE.Sphere(); let HD6 = null;
 // ---- live boards: a canvas is only redrawn while a screen showing it is somewhere in front of you, and one board per frame, so no
