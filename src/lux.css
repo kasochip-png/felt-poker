@@ -423,7 +423,7 @@ body:has(.modal :is(.cpdock,.rl3d)) .czstick{display:none!important}
 #demoBar.tour{top:auto;bottom:22px;padding:8px}#demoBar.tour button[aria-label]{font-size:20px;min-width:40px}#demoBar.tour span{min-width:210px;text-align:center}
 body:has(.czload:not(.gone)) #demoBar,body:has(.modal) #demoBar,body:not(:has(#cz)) #demoBar,body.ktOn #demoBar,body:has(#chUI.on) #demoBar,body:has(.cz.sheet-open) #demoBar:not(.tour){display:none}
 body:has(#demoBar.tour) :is(.czhint,.cznear,.czprop,.czstick,.czhov){display:none!important}
-@media (max-width:900px){#demoBar:not(.tour){top:62px}#demoBar i{font-size:11px}}
+@media (max-width:1360px){#demoBar:not(.tour){top:62px}#demoBar i{font-size:11px}}
 @media (max-width:480px){#demoBar.tour{left:8px;right:8px;transform:none;justify-content:center;flex-wrap:wrap;gap:6px}#demoBar.tour span{min-width:170px}#demoBar.tour{bottom:44px}}
 @media(max-width:700px){ body:has(#czSheet.on) #demoRules, body:has(#cmodal .box) #demoRules{visibility:hidden} }
 /* the map: photos of the real floors with names on them */
@@ -466,3 +466,4 @@ body:has(#demoBar.tour) :is(.czhint,.cznear,.czprop,.czstick,.czhov){display:non
 .lx-more[open]>summary .lx-chev{transform:rotate(90deg)}
 .lx-more>.lx-list+.lx-list{margin-top:12px}
 .lx-more+.lx-list{margin-top:16px}
+@media (min-width:700px){.czhint{bottom:calc(46px + var(--safe-bottom))}}   /* clear of the "Ages 13+" line */
