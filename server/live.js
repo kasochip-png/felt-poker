@@ -8,7 +8,7 @@
 // - Welcome back: players away 14+ days get 1,000 chips and a free wheel spin; account anniversaries get a Lucky Box.
 // Small state lives in the store's key-value table so it survives restarts.
 const WEEK = 7 * 86400e3, WEEK0 = Date.parse('2026-12-14T06:00:00Z');   // weeks start Monday midnight Central
-const GOAL_TARGET = +process.env.GOAL_TARGET || 2500, GOAL_MIN = 5;      // hands everyone plays together / hands you need to share the reward
+const GOAL_TARGET = +process.env.GOAL_TARGET || 2500, GOAL_MIN = 5, GOAL_REL = 'grand-1';      // hands everyone plays together / hands you need to share the reward
 const HOT_MS = +process.env.HOT_MS || 30 * 60e3;
 const MILES = [
   { k: 'h100', hands: 100, title: '100 hands!', sub: 'You’re a regular now.' },
@@ -37,7 +37,8 @@ module.exports = function live({ io, store, givePrize, grantFree, seatsOf, onlin
   })();
   function rollWeek() {
     const w = weekOf(Date.now());
-    if (!goal || goal.week !== w) { goal = { week: w, n: 0, target: GOAL_TARGET, done: false, who: {} }; dirty = true; }
+    // GOAL_REL: a big release starts a fresh goal (stage 1, nobody's count carried over) instead of finishing the old week's one
+    if (!goal || goal.week !== w || goal.rel !== GOAL_REL) { goal = { week: w, n: 0, target: GOAL_TARGET, done: false, who: {}, rel: GOAL_REL }; dirty = true; }
     else if (goal.done) { goal.stage = (goal.stage || 1) + 1; goal.from = goal.n; goal.target = goal.n + GOAL_TARGET * goal.stage; goal.done = false; goal.who = {}; dirty = true; }   // a goal finished before stages existed
   }
   setInterval(() => { if (!dirty) return; dirty = false; store.kvSet('goal', goal).catch(e => console.error('goal save', e.message)); store.kvSet('records', records).catch(() => {}); }, 15000).unref();

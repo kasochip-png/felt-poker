@@ -3793,7 +3793,7 @@ function build5() {
   waterWall(); pokerRoom5(); bar5(BAR5.x, BAR5.z); conservatory5(); darts5(); lounge5(); mezz5(); highLimit5(); chillRooms5(); range5('axe'); range5('archery'); overlook5(); decor5(); promenade5(); signs5(); parkour5(); pitBoss5(); turfWall5(); track5(); vipOverlook5();;
   cashier(36, 31.5); inviteKiosk(8.5, 30); if (!(FRONT_Z > 80 && typeof boutiqueStore5 === 'function')) boutique(SHOP_X, 15.5);
   pitPodium(0, -21.2);
-  if (XMAS5_ON) xmasDecor5(); zones5(); gardens5(); grandHall5(); cardPit5(); if (FRONT_Z > 80) hrEntrance5(); if (FRONT_Z > 80 && typeof boutiqueStore5 === 'function') boutiqueStore5();
+  if (XMAS5_ON) xmasDecor5(); zones5(); gardens5(); grandHall5(); cardPit5(); if (FRONT_Z > 80) { hrEntrance5(); goalBoard5(); } if (FRONT_Z > 80 && typeof boutiqueStore5 === 'function') boutiqueStore5();
   // jumbo5(0, -18.5);   // 5.35: retired; it competed with the Blast Off board straight ahead of the doors
   if (typeof ngFloor5 === 'function') ngFloor5();   // new games corners (src/games3d.js)
   if (typeof chessLounge5 === 'function') chessLounge5();
@@ -4519,11 +4519,11 @@ function jumbo5(x, z) {
   J5.off = document.createElement('canvas'); J5.off.width = 1024; J5.off.height = 560;
   marquee5(x, z, y - H / 2 - 1.25, WX - 2.2, 0.8, WZ - 2.2);
   J5.k = 0; J5.at = 0; jumboDraw5();
-  anim.push(tt => { const R = raceView5(); if (tt - J5.at > (R.phase === 'race' ? 400 : 10000)) { if (tt - J5.rot > 12000 || !J5.rot) { J5.k++; J5.rot = tt; } J5.at = tt; jumboDraw5(); } });
+  anim.push(tt => { if (tt - J5.at > 10000) { if (tt - J5.rot > 12000 || !J5.rot) { J5.k++; J5.rot = tt; } J5.at = tt; jumboDraw5(); } });
 }
-const J5_PANELS = ['race', 'hot', 'top', 'tables', 'now'];
+const J5_PANELS = ['goal', 'hot', 'top', 'tables', 'now'];   // the horse race moved to a Sportsbook tab; the community goal takes its turn
 function jumboDraw5() {
-  const R = raceView5(), P = J5_PANELS, n = P.length, live = R.phase === 'race';
+  const R = raceView5(), P = J5_PANELS, n = P.length, live = false;
   J5.faces.forEach((f, i) => {
     if (f.wide) {
       // left: the race while it runs (or the next panel in turn), right: something else that's going on
@@ -4563,9 +4563,25 @@ function jumboPanel5(c, kind, R) {
       g.fillStyle = '#ffffff18'; g.fillRect(W * 0.6, y - 9, W * 0.36, 18); g.fillStyle = V.silks[i]; g.fillRect(W * 0.6, y - 9, W * 0.36 * Math.min(1, V.fr[i]), 18); });
     return;
   }
+  if (kind === 'goal') {
+    head('COMMUNITY GOAL', '#ffd66b');
+    const LS = window.FELT_LIVE && window.FELT_LIVE.state, G = LS && LS.goal;
+    if (!G) { g.textAlign = 'center'; g.fillStyle = '#cfc8b8'; g.font = '700 40px Inter, Arial'; g.fillText('Every hand everyone plays counts', W / 2, H / 2); return; }
+    const pct = Math.max(0, Math.min(1, G.n / Math.max(1, G.target)));
+    g.textAlign = 'right'; g.fillStyle = '#0a0a10'; g.font = '800 40px Inter, Arial'; g.fillText('GOAL ' + (G.stage || 1), W - 36, 50);
+    g.textAlign = 'center'; g.fillStyle = '#f4efe6'; g.font = '900 92px Inter, Arial'; g.fillText(fmtN(G.n) + ' / ' + fmtN(G.target), W / 2, 178);
+    g.fillStyle = '#cfc8b8'; g.font = '700 34px Inter, Arial'; g.fillText('table hands played together this week', W / 2, 246);
+    const bx = 60, bw = W - 120, by = 290; g.fillStyle = '#ffffff18'; g.fillRect(bx, by, bw, 46);
+    const gr = g.createLinearGradient(bx, 0, bx + bw, 0); gr.addColorStop(0, '#e9bd55'); gr.addColorStop(1, '#3ddc84'); g.fillStyle = gr; g.fillRect(bx, by, bw * pct, 46);
+    g.fillStyle = '#0a0a10'; g.font = '900 30px Inter, Arial'; g.fillText(Math.floor(pct * 100) + '%', W / 2, by + 24);
+    g.fillStyle = '#ffd66b'; g.font = '800 36px Inter, Arial'; g.fillText('Play 5 hands to share the prize:', W / 2, 400);
+    g.fillStyle = '#f4efe6'; g.font = '700 36px Inter, Arial'; g.fillText('a free Grand Wheel spin + a Lucky Box', W / 2, 452);
+    if (G.ends) { const left = Math.max(0, G.ends - Date.now()), d = Math.floor(left / 864e5), h = Math.floor(left / 36e5) % 24; g.fillStyle = '#8f98a8'; g.font = '600 28px Inter, Arial'; g.fillText('Resets in ' + (d ? d + 'd ' : '') + h + 'h  ·  click for details', W / 2, H - 36); }
+    return;
+  }
   if (kind === 'hot') {
     head("WHO'S HOT", '#ff6a5a');
-    const LS = window.LV && LV.state, hot = LS && LS.hot;
+    const LS = window.FELT_LIVE && window.FELT_LIVE.state, hot = LS && LS.hot;
     let y = 150; if (hot && hot.name) { g.textAlign = 'center'; g.fillStyle = '#ffd66b'; g.font = '900 54px Inter, Arial'; g.fillText('HOT SEAT: ' + String(hot.name).toUpperCase(), W / 2, y); y += 80; }
     const wins = (mq5 && mq5.wins) || [];
     if (!wins.length) { g.textAlign = 'center'; g.fillStyle = '#cfc8b8'; g.font = '700 40px Inter, Arial'; g.fillText('Hit a big one and your name goes up here', W / 2, y + 60); return; }
@@ -4589,8 +4605,8 @@ function jumboPanel5(c, kind, R) {
   head("WHAT'S ON", '#b38cff');
   const items = [];
   try { if (typeof LUCKY !== 'undefined' && LUCKY.on && Date.now() < LUCKY.endAt) items.push(['LUCKY 10 is ON', Math.max(1, Math.ceil((LUCKY.endAt - Date.now()) / 60000)) + ' min left', '#ffd66b']); else if (typeof LUCKY !== 'undefined' && LUCKY.nextAt) items.push(['Next Lucky 10', 'in ' + Math.max(1, Math.ceil((LUCKY.nextAt - Date.now()) / 60000)) + ' min', '#cfc8b8']); } catch (e) {}
-  const LS = window.LV && LV.state; if (LS && LS.goal) items.push(['Community goal', fmtN(LS.goal.n) + ' / ' + fmtN(LS.goal.target), '#5fe6d6']);
-  items.push(['Horse racing', R.phase === 'post' ? (R.left ? 'bets close in ' + R.left + 's' : 'betting open') : R.phase === 'race' ? 'running now' : 'next race soon', '#5fe6d6']);
+  const LS = window.FELT_LIVE && window.FELT_LIVE.state; if (LS && LS.goal) items.push(['Community goal', fmtN(LS.goal.n) + ' / ' + fmtN(LS.goal.target), '#5fe6d6']);
+  if (0) items.push(['Horse racing', R.phase === 'post' ? (R.left ? 'bets close in ' + R.left + 's' : 'betting open') : R.phase === 'race' ? 'running now' : 'next race soon', '#5fe6d6']);
   try { if (typeof CZ !== 'undefined' && CZ.online) items.push(['Players online', fmtN(CZ.online), '#3ddc84']); } catch (e) {}
   items.push(['Golden chips', '3 hidden today', '#ffd66b']);
   items.push(['High Limit', 'upstairs, left', gold]);
@@ -5321,6 +5337,26 @@ function grandHall5() {
     ib('\u25C0  TRADING EXCHANGE', -10.5, 74, 7); ib('SPORTSBOOK  \u25B6', 10.5, 74, 6); ib('\u25B2  CASINO FLOOR', -18, 60, 6, Math.PI / 2 * 0); ib('\u25B2  CASINO FLOOR', 17.5, 60, 6);
   } catch (e) { console.warn('promenade', e); }
 }
+// ---------- the Community Goal board on the Grand Promenade, between the Exchange and the bank, turned toward the doors ----------
+const GB5 = { x: -17.5, z: 73, ry: 0.85 };
+function goalBoard5() {
+  try {
+    const { brass } = mat5(), W = 7.2, H = W * 560 / 1024;
+    const g = new THREE.Group(); g.position.set(GB5.x, 0, GB5.z); g.rotation.y = GB5.ry; g.userData = { kind: 'goalboard', label: 'Community goal', stand: [Math.sin(GB5.ry) * 4, Math.cos(GB5.ry) * 4] }; add(g); picks.push(g);
+    const c = document.createElement('canvas'); c.width = 1024; c.height = 560; const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+    const scr = new THREE.MeshBasicMaterial({ map: t, toneMapped: false });
+    const frame = new THREE.Mesh(new THREE.BoxGeometry(W + 0.4, H + 0.4, 0.35), new THREE.MeshStandardMaterial({ color: 0x0b0d12, roughness: 0.35, metalness: 0.5 })); frame.position.y = 3.2 + H / 2; g.add(frame);
+    for (const sd of [1, -1]) { const f = new THREE.Mesh(new THREE.PlaneGeometry(W, H), scr); f.position.set(0, 3.2 + H / 2, sd * 0.18); if (sd < 0) f.rotation.y = Math.PI; g.add(f); }
+    const trim = new THREE.Mesh(new THREE.BoxGeometry(W + 0.6, 0.12, 0.45), brass); trim.position.y = 3.2 + H + 0.26; g.add(trim); const trim2 = trim.clone(); trim2.position.y = 3.0; g.add(trim2);
+    for (const sx of [-1, 1]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.2, 3.1, 16), brass); post.position.set(sx * (W / 2 - 0.6), 1.55, 0); g.add(post);
+      const foot = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.6, 0.2, 24), brass); foot.position.set(sx * (W / 2 - 0.6), 0.1, 0); g.add(foot); }
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.2, 0.08), new THREE.MeshBasicMaterial({ color: 0xffd66b, toneMapped: false })); glow.position.set(0, 3.06, 0.24); g.add(glow);
+    let at = -1e9; const draw = () => { jumboPanel5(c, 'goal', raceView5()); t.needsUpdate = true; needs = true; };
+    draw(); anim.push(tt => { if (tt - at > 5000) { at = tt; draw(); } });
+    shadowy(g);
+  } catch (e) { console.warn('goalBoard5', e); }
+}
+
 // ---------- the High Roller entrance: a one-of-one private lift on the left wall, between the Luck Room and the Card Pit ----------
 // Gold doors under a lit crown sign, two giant gold chip-stack columns, and a red carpet with velvet ropes. Stepping in
 // takes you straight up to the High Limit salon.
@@ -9132,7 +9168,7 @@ window.FELT_CASINO = { coinShower, santa: santa5, presentTaken: presentTaken5, g
     if (key === 'skyrun' && G5ON && me && !bd && typeof SKY5 === 'object' && SKY5.on()) { const x = -WALL_X - 6, z = SKY5.door; meY = 0; mePos.set(x, 0, z); me.position.set(x, 0, z); unstick(); roamYaw = Math.PI / 2; walk = null; shadowDirty = 2; needs = true; return true; }   // the Sky Run terrace, just through its doorway, facing the course
     if (key === 'track' && G5ON && me && !bd) { meY = 0; mePos.set(44.5, 0, 15); me.position.set(44.5, 0, 15); unstick(); roamYaw = -Math.PI / 2; walk = null; shadowDirty = 2; needs = true; return true; }   // the Turf Club window, looking out at the track
     // quick travel: step straight to a spot instead of walking across the floor
-    const F = { cards: u => u.kind === 'cardgame', holdem: u => u.game === 'poker' && !u.hi, highlimit: u => u.game === 'poker' && u.hi, blackjack: u => u.game === 'blackjack' && !u.hi, inbetween: u => u.game === 'inbetween', slots: u => u.game === 'slots', roulette: u => u.game === 'roulette', craps: u => u.game === 'craps', wheel: u => u.kind === 'wheel', shop: u => u.kind === 'shop', bar: u => u.kind === 'bar', darts: u => u.kind === 'darts' && !u.lvl, chill: u => u.kind === 'private' && u.lvl, tree: u => u.kind === 'gifts', lounge: u => u.kind === 'leaders', axe: u => u.kind === 'axe', archery: u => u.kind === 'archery', race: u => u.kind === 'ng' && u.game === 'race', blastoff: u => u.kind === 'ng' && u.game === 'crash', chess: u => u.kind === 'chess' && u.board === 1, beg: u => u.kind === 'beg', arcade: u => u.kind === 'ng' && u.game === 'stacker', bank: u => u.kind === 'ng' && u.game === 'bank', stocks: u => u.kind === 'ng' && u.game === 'stocks', sports: u => u.kind === 'ng' && u.game === 'sports' }[key];
+    const F = { goal: u => u.kind === 'goalboard', cards: u => u.kind === 'cardgame', holdem: u => u.game === 'poker' && !u.hi, highlimit: u => u.game === 'poker' && u.hi, blackjack: u => u.game === 'blackjack' && !u.hi, inbetween: u => u.game === 'inbetween', slots: u => u.game === 'slots', roulette: u => u.game === 'roulette', craps: u => u.game === 'craps', wheel: u => u.kind === 'wheel', shop: u => u.kind === 'shop', bar: u => u.kind === 'bar', darts: u => u.kind === 'darts' && !u.lvl, chill: u => u.kind === 'private' && u.lvl, tree: u => u.kind === 'gifts', lounge: u => u.kind === 'leaders', axe: u => u.kind === 'axe', archery: u => u.kind === 'archery', race: u => u.kind === 'ng' && u.game === 'race', blastoff: u => u.kind === 'ng' && u.game === 'crash', chess: u => u.kind === 'chess' && u.board === 1, beg: u => u.kind === 'beg', arcade: u => u.kind === 'ng' && u.game === 'stacker', bank: u => u.kind === 'ng' && u.game === 'bank', stocks: u => u.kind === 'ng' && u.game === 'stocks', sports: u => u.kind === 'ng' && u.game === 'sports' }[key];
     const list = F ? picks.filter(p => F(p.userData)) : []; if (!list.length || bd || !me) return false;
     // a live table with people first, then one with a free seat, then the nearest
     const o = list.find(p => p.userData.code && (p.userData.taken || 0) < (p.userData.seats || []).length) || list.slice().sort((a, b) => a.position.distanceTo(mePos) - b.position.distanceTo(mePos))[0];
