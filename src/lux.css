@@ -423,7 +423,12 @@ body:has(.modal :is(.cpdock,.rl3d)) .czstick{display:none!important}
 #demoBar.tour{top:auto;bottom:22px;padding:8px}#demoBar.tour button[aria-label]{font-size:20px;min-width:40px}#demoBar.tour span{min-width:210px;text-align:center}
 body:has(.czload:not(.gone)) #demoBar,body:has(.modal) #demoBar,body:not(:has(#cz)) #demoBar,body.ktOn #demoBar,body:has(#chUI.on) #demoBar,body:has(.cz.sheet-open) #demoBar:not(.tour){display:none}
 body:has(#demoBar.tour) :is(.czhint,.cznear,.czprop,.czstick,.czhov){display:none!important}
-@media (max-width:900px){#demoBar:not(.tour){top:62px}#demoBar i{font-size:11px}}
+/* narrow screens: the preview label leaves the top (it covered the hanging signs) for the bottom right corner, one line */
+@media (max-width:900px){#demoBar:not(.tour){top:auto;bottom:10px;left:auto;right:12px;transform:none;padding:4px 4px 4px 12px;gap:10px}#demoBar:not(.tour) i{display:none}#demoBar:not(.tour) button{min-height:30px}}
+@media (max-width:640px){#demoBar:not(.tour){right:auto;left:12px;bottom:44px}}
+/* the walking hint sits above the Ages 13+ line (and the preview label) where they would meet */
+@media (max-width:1320px){body:has(#demoRules) .czhint{bottom:calc(54px + var(--safe-bottom,0px))}}
+@media (max-width:640px){body:has(#demoRules) .czhint{bottom:calc(100px + var(--safe-bottom,0px))}}
 @media (max-width:480px){#demoBar.tour{left:8px;right:8px;transform:none;justify-content:center;flex-wrap:wrap;gap:6px}#demoBar.tour span{min-width:170px}#demoBar.tour{bottom:44px}}
 @media(max-width:700px){ body:has(#czSheet.on) #demoRules, body:has(#cmodal .box) #demoRules{visibility:hidden} }
 /* the map: photos of the real floors with names on them */
