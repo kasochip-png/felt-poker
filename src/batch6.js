@@ -74,6 +74,13 @@ function atlas6(root, skip) {
   for (const p of ATLAS6.pages) if (!p.tex) { const h = Math.min(S, Math.ceil(p.y / 256) * 256); if (h < S) { const c = document.createElement('canvas'); c.width = S; c.height = h; c.getContext('2d').drawImage(p.c, 0, 0); p.c.width = 1; p.c = c; } p.H = h; p.tex = new THREE.CanvasTexture(p.c); p.tex.colorSpace = THREE.SRGBColorSpace; p.tex.anisotropy = Math.min(8, R.capabilities.getMaxAnisotropy()); p.tex.onUpdate = () => { p.tex.onUpdate = null; p.c.width = p.c.height = 1; }; }   // the sheet lives on the graphics card from then on
   for (const e of L) { const q = ATLAS6.at.get(e.t), h = ATLAS6.pages[q.page].H; q.c = q.h / h; q.d = 1 - (q.y + q.h) / h; }
 }
+// in one mesh some pieces throw a shadow and some (ceilings, glass, lamps) must not: the fourth number of each corner's normal says which
+const CASTM6 = [];
+function castMat6(side) {
+  if (CASTM6[side]) return CASTM6[side]; const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, side });
+  m.onBeforeCompile = s => { s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec4 normal6;').replace('#include <project_vertex>', '#include <project_vertex>\nif (normal6.w < 0.5) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);'); }; m.customProgramCacheKey = () => 'cast6';
+  return (CASTM6[side] = m);
+}
 const SEEN6 = [], seen6 = (o, d) => { o.userData.dyn = true; SEEN6.push({ o, d, w: null }); return o; };
 // ---- three.js writes out rounded boxes and joined shapes corner by corner for every triangle, so most corners are stored five or six times.
 // Here each one is kept once: the same shape, a fifth of the memory, and a fifth of the work for the graphics chip.
@@ -151,7 +158,7 @@ class Batch6 {
         // a few big ones of the same thing (columns, statues) go piece by piece, each with whatever stands next to it
         const ones = world && o.isInstancedMesh && !multi && (this.sig(o.material) || '')[0] === 'V' && !/^V[^|]*[bgnwA]/.test(this.sig(o.material)) ? o.count : 0;
         for (let one = ones ? 0 : -1; one < ones; one++) for (const gr of gs) { const mt = multi ? o.material[gr.materialIndex] : o.material;
-        let k = this.sig(mt) + '|' + o.renderOrder + (o.castShadow ? 'c' : '') + (o.receiveShadow || mt.isMeshBasicMaterial && this.sig(mt)[0] === 'V' ? 'r' : '') + (o.frustumCulled || o.isInstancedMesh ? '' : 'n');
+        const pv = world && this.sig(mt)[0] === 'V'; let k = this.sig(mt) + '|' + o.renderOrder + (pv ? '' : (o.castShadow ? 'c' : '') + (o.receiveShadow ? 'r' : '')) + (o.frustumCulled || o.isInstancedMesh ? '' : 'n');
         let fine = 0;
         if (world) {
           if (!o.geometry.boundingBox) o.geometry.computeBoundingBox(); if (one >= 0) { o.getMatrixAt(one, IM0); box.copy(o.geometry.boundingBox).applyMatrix4(IM0); } else if (o.isInstancedMesh) { o.computeBoundingBox(); box.copy(o.boundingBox); } else box.copy(o.geometry.boundingBox); box.applyMatrix4(o.matrixWorld); box.getCenter(c); box.getSize(sz);
@@ -180,7 +187,7 @@ class Batch6 {
       nv += s.v * s.c; ni += n * s.c;
     }
     const P = new Float32Array(nv * 3), N = new Int16Array(nv * 4), C = new Uint16Array(nv * 4), U = tex ? new Float32Array(nv * 2) : null, I = nv > 65535 ? new Uint32Array(ni) : new Uint16Array(ni);
-    const M = new THREE.Matrix4(), IM = new THREE.Matrix4(), N3 = new THREE.Matrix3(), own = this.sig(m0)[0] === 'u', UV = new THREE.Vector2(), pl = this.sig(m0)[0] === 'V' ? this.sig(m0) : null, PB = pl ? new Uint8Array(nv * 4) : null, GL = pl ? new Uint16Array(nv * 4) : null, IC = new THREE.Color(); let v = 0, i = 0; const rec = { root, mesh: null, left: 0 }, far = root === this.scene && ni > 1500 ? LOD6.map(() => []) : [];
+    const M = new THREE.Matrix4(), IM = new THREE.Matrix4(), N3 = new THREE.Matrix3(), own = this.sig(m0)[0] === 'u', UV = new THREE.Vector2(), pl = this.sig(m0)[0] === 'V' ? this.sig(m0) : null, PB = pl ? new Uint8Array(nv * 4) : null, GL = pl ? new Uint16Array(nv * 4) : null, IC = new THREE.Color(); let v = 0, i = 0, cast6 = false; const rec = { root, mesh: null, left: 0 }, far = root === this.scene && ni > 1500 ? LOD6.map(() => []) : [];
     for (const s of L) {
       const o = s.o, g = o.geometry, p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, F0 = far.map(a => a.length), vc = s.m.vertexColors && g.attributes.color, col = own ? null : s.m.color, ix = g.index, from = i, sm = s.m, basic = sm.isMeshBasicMaterial, AT = pl && tex ? ATLAS6.at.get(sm.map) : null, ew = AT && (basic || sm.emissiveMap === sm.map) ? 65535 : 0, oa = pl && sm.transparent ? sm.opacity * 65535 : 65535, pb = pl && [basic ? 255 : Math.round(clamp01(sm.roughness) * 255), basic ? 0 : Math.round(clamp01(sm.metalness) * 255), Math.round(clamp01(sm.clearcoat || 0) * 255), basic ? 0 : Math.max(2, Math.round(clamp01(sm.clearcoatRoughness || 0) * 255))], gl = pl && (basic ? null : [sm.emissive.r, sm.emissive.g, sm.emissive.b].map(x => Math.min(65535, x * sm.emissiveIntensity * 4096)));
       for (let c = 0; c < s.c; c++) {
@@ -198,14 +205,14 @@ class Batch6 {
         const at = j => { const w = ix ? ix.getX(s.a + j) : s.a + j; return v + (s.map ? s.map.get(w) : w); };
         for (let j = 0; j + 2 < s.n; j += 3) { I[i++] = at(j); I[i++] = at(flip ? j + 2 : j + 1); I[i++] = at(flip ? j + 1 : j + 2); }
         far.forEach((A, k) => { if (s.gr || s.a || s.n !== (ix ? ix.count : p.count)) { for (let j = i - s.n; j < i; j++) A.push(I[j]); return; } const L6 = lodIx6(g, k, M.getMaxScaleOnAxis()); for (let j = 0; j + 2 < L6.length; j += 3) A.push(v + L6[j], v + L6[flip ? j + 2 : j + 1], v + L6[flip ? j + 1 : j + 2]); });
-        v += s.v;
+        if (pl && o.castShadow && !(s.fine === 0.11)) { cast6 = true; for (let j = v; j < v + s.v; j++) N[j * 4 + 3] = 32767; } v += s.v;
       }
       let S = this.src.get(o); if (!S) this.src.set(o, S = []); S.push({ rec, from, n: i - from, far: far.map((a, k) => [F0[k], a.length - F0[k]]) }); rec.left++;
     }
     const G = new THREE.BufferGeometry(); G.setAttribute('position', new THREE.BufferAttribute(P, 3)); G.setAttribute('normal', new THREE.BufferAttribute(N, 4, true)); if (U) G.setAttribute('uv', new THREE.BufferAttribute(U, 2)); G.setIndex(new THREE.BufferAttribute(I, 1));
-    let mat = m0; if (pl) { G.setAttribute('color', new THREE.BufferAttribute(C, 4, true)); G.setAttribute('aPbr', new THREE.BufferAttribute(PB, 4, true)); if (GL.some(x => x)) G.setAttribute('aGlow', new THREE.BufferAttribute(GL, 4, true)); mat = plainMat(pl); } else if (!own || m0.vertexColors) { G.setAttribute('color', new THREE.BufferAttribute(C, 4, true)); mat = own ? m0 : m0.clone(); if (!own) { if (mat.color) mat.color.setRGB(1, 1, 1); mat.vertexColors = true; } }
+    let mat = m0; if (pl) { G.setAttribute('color', new THREE.BufferAttribute(C, 4, true)); G.setAttribute('normal6', G.attributes.normal); G.setAttribute('aPbr', new THREE.BufferAttribute(PB, 4, true)); if (GL.some(x => x)) G.setAttribute('aGlow', new THREE.BufferAttribute(GL, 4, true)); mat = plainMat(pl); } else if (!own || m0.vertexColors) { G.setAttribute('color', new THREE.BufferAttribute(C, 4, true)); mat = own ? m0 : m0.clone(); if (!own) { if (mat.color) mat.color.setRGB(1, 1, 1); mat.vertexColors = true; } }
     G.computeBoundingSphere(); if (L[0].fine || far.length) G.computeBoundingBox();
-    const o0 = L[0].o, X = new THREE.Mesh(G, mat); X.userData.batch6 = true; X.userData.dyn = true; X.renderOrder = pl && !o0.renderOrder && mat.transparent && mat.depthWrite && mat.alphaTest === 0.02 ? -0.5 : o0.renderOrder; X.castShadow = o0.castShadow && L[0].fine !== 0.11; X.receiveShadow = pl ? L.some(s => s.o.receiveShadow) : o0.receiveShadow; X.frustumCulled = o0.frustumCulled || o0.isInstancedMesh; X.raycast = () => {}; X.matrixAutoUpdate = false; rec.mesh = X; if (far.length && far[0].length < ni * 0.8) { rec.geo = [G]; for (const a of far) { const g = new THREE.BufferGeometry(); for (const k in G.attributes) g.setAttribute(k, G.attributes[k]); g.setIndex(new THREE.BufferAttribute(nv > 65535 ? new Uint32Array(a) : new Uint16Array(a), 1)); g.boundingSphere = G.boundingSphere; rec.geo.push(g); } } root.add(X); X.updateMatrixWorld(true);
+    const o0 = L[0].o, X = new THREE.Mesh(G, mat); X.userData.batch6 = true; X.userData.dyn = true; X.renderOrder = pl && !o0.renderOrder && mat.transparent && mat.depthWrite && mat.alphaTest === 0.02 ? -0.5 : o0.renderOrder; X.castShadow = pl ? cast6 : o0.castShadow && L[0].fine !== 0.11; if (pl && cast6) X.customDepthMaterial = castMat6(mat.side); X.receiveShadow = pl ? L.some(s => s.o.receiveShadow) : o0.receiveShadow; X.frustumCulled = o0.frustumCulled || o0.isInstancedMesh; X.raycast = () => {}; X.matrixAutoUpdate = false; rec.mesh = X; if (far.length && far[0].length < ni * 0.8) { rec.geo = [G]; for (const a of far) { const g = new THREE.BufferGeometry(); for (const k in G.attributes) g.setAttribute(k, G.attributes[k]); g.setIndex(new THREE.BufferAttribute(nv > 65535 ? new Uint32Array(a) : new Uint16Array(a), 1)); g.boundingSphere = G.boundingSphere; rec.geo.push(g); } } root.add(X); X.updateMatrixWorld(true);
     if (L[0].fine || rec.geo) { X.userData.far6 = L[0].fine ? L[0].fine / 0.0085 : Infinity; X.userData.geo6 = rec.geo; (this.fine = this.fine || []).push(X); }
     for (const k in G.attributes) freed6(G.attributes[k]);
     for (const s of L) { s.o.layers.set(BT_LAYER); s.o.matrixAutoUpdate = false; if (root === this.scene && !s.o.children.length) s.o.updateMatrixWorld = BT_STILL; this.watchMesh(s.o, s.m, own); for (let q = s.o.parent; q && q !== root; q = q.parent) this.watchNode(q); }
@@ -215,7 +222,7 @@ class Batch6 {
   out(o, sleep) {   // everything folded at or under o comes back as itself
     const hit = []; o.traverse(q => { if (this.src.has(q)) hit.push(q); });
     for (const q of hit) {
-      const S = this.src.get(q); this.src.delete(q); q.layers.set(0); SLIM6.dirty = true; q.matrixAutoUpdate = true; if (q.updateMatrixWorld === BT_STILL) delete q.updateMatrixWorld; this.stats.evicted++;
+      const S = this.src.get(q); this.src.delete(q); q.layers.set(0); SLIM6.dirty = true; q.matrixWorldNeedsUpdate = true; q.matrixAutoUpdate = true; if (q.updateMatrixWorld === BT_STILL) delete q.updateMatrixWorld; this.stats.evicted++;
       if (S.thin) { this.thins.splice(this.thins.indexOf(S.thin), 1); for (const X of S.thin.X) { X.visible = false; (this.gone = this.gone || []).push(X); } continue; }
       for (const s of S) {
         if (s.rec.geo) s.far.forEach(([a, n], k) => { const x = s.rec.geo[k + 1].index; x.array.fill(0, a, a + n); x.addUpdateRange(a, n); x.needsUpdate = true; });
@@ -335,7 +342,7 @@ class Herd6 {
     for (const p of this.pool.values()) p.im.count = 0; cam.updateMatrixWorld(); HERD_F.setFromProjectionMatrix(HERD_M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const far = Math.tan(cam.fov * Math.PI / 360) / 0.6, lim = Math.max(38, 0.26 / (0.008 * Q.near * far));
     for (const [av, L] of this.has) {
       let v = true, a = av; while (a && a !== this.sc) { if (!a.visible) { v = false; break; } a = a.parent; } if (!a) { this.drop(av); continue; } if (!v) continue;
-      av.updateWorldMatrix(true, false); const e = av.matrixWorld.elements; const sc = Math.max(1, Math.hypot(e[0], e[1], e[2])); HERD_S.center.set(e[12], e[13] + 0.8 * sc, e[14]); HERD_S.radius = 1.8 * sc; if (!HERD_F.intersectsSphere(HERD_S) || HERD_S.center.distanceTo(cam.position) > lim * sc) continue; av.updateMatrixWorld();
+      av.updateWorldMatrix(true, false); const e = av.matrixWorld.elements; const sc = Math.max(1, Math.hypot(e[0], e[1], e[2])); HERD_S.center.set(e[12], e[13] + 0.8 * sc, e[14]); HERD_S.radius = 1.8 * sc; if (!HERD_F.intersectsSphere(HERD_S) || HERD_S.center.distanceTo(cam.position) > lim * sc) continue; av.updateMatrixWorld(true);
       for (const o of L) if (o.visible) this.put(o);
     }
     for (const p of this.pool.values()) { p.im.visible = p.im.count > 0; if (p.im.count) { p.im.instanceMatrix.needsUpdate = true; p.im.instanceColor.needsUpdate = true; } }

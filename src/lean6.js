@@ -59,18 +59,25 @@ function warmStep6() {
 // Scripts never see the short lists: they are put back before the frame ends. Everything still gets its place worked out now and then, for clicks.
 const SLIM6 = { list: null, cut: null, has: null, scene: null, dirty: true, n: 0 };
 function slimBuild6() {
-  const L = [], cut = new WeakSet(), has = new WeakSet();
-  const keep = o => { const C = o.children, k = []; for (let i = 0; i < C.length; i++) if (keep(C[i])) k.push(C[i]); else cut.add(C[i]); if (k.length < C.length) { L.push([o, C, C.length, k]); has.add(o); } return k.length > 0 || (o.layers.mask !== 1 << BT_LAYER && o.type !== 'Group' && o.type !== 'Object3D'); };
+  const L = [], cut = new WeakSet(), has = new WeakSet(), seen = SLIM6.seen = new WeakSet();
+  const keep = SLIM6.keep = o => { seen.add(o); const C = o.children, k = []; for (let i = 0; i < C.length; i++) if (keep(C[i])) k.push(C[i]); else cut.add(C[i]); if (k.length < C.length) { L.push([o, C, C.length, k]); has.add(o); } return k.length > 0 || (o.layers.mask !== 1 << BT_LAYER && o.type !== 'Group' && o.type !== 'Object3D'); };
   keep(scene); SLIM6.list = L; SLIM6.cut = cut; SLIM6.has = has; SLIM6.scene = scene; SLIM6.dirty = false;
 }
 function slim6(draw) {
-  if (!BT6 || !BT6.ready || BT6.scene !== scene || ++SLIM6.n % 45 === 0) return draw();
-  if (!SLIM6.dirty && SLIM6.scene === scene) for (const e of SLIM6.list) if (e[0].children !== e[1] || e[1].length !== e[2]) { SLIM6.dirty = true; break; }
+  if (!BT6 || !BT6.ready || BT6.scene !== scene || ++SLIM6.n % 90 === 0) { scene.updateMatrixWorld(true); return draw(); }
+  if (!SLIM6.dirty && SLIM6.scene === scene) for (let i = 0; i < SLIM6.list.length; i++) { const e = SLIM6.list[i]; if (e[0].children !== e[1]) { SLIM6.dirty = true; break; } if (e[1].length !== e[2]) { const C = e[1], k = []; for (const c of C) if (SLIM6.seen.has(c) ? !SLIM6.cut.has(c) : SLIM6.keep(c)) k.push(c); else SLIM6.cut.add(c); e[2] = C.length; e[3] = k; } }   // a chip came or went: only that group is looked at again
   if (SLIM6.dirty || SLIM6.scene !== scene) slimBuild6(); const L = SLIM6.list;
   for (let i = 0; i < L.length; i++) L[i][0].children = L[i][3];
   try { draw(); } finally { for (let i = 0; i < L.length; i++) L[i][0].children = L[i][1]; }
 }
-{ const add = THREE.Object3D.prototype.add; THREE.Object3D.prototype.add = function (...a) { if (SLIM6.has && (SLIM6.has.has(this) || SLIM6.cut.has(this))) SLIM6.dirty = true; return add.apply(this, a); }; }
+{ const add = THREE.Object3D.prototype.add; THREE.Object3D.prototype.add = function (...a) { if (SLIM6.has && SLIM6.has.has(this)) for (const e of SLIM6.list) if (e[0] === this) e[2] = -1; if (SLIM6.cut && SLIM6.cut.has(this)) SLIM6.dirty = true; for (const o of a) if (o && o.isObject3D) o.matrixWorldNeedsUpdate = true; return add.apply(this, a); }; }
+// ---- most things stand still: a place is only worked out again when something about it changed (three.js does it for everything, every frame)
+{ const P = THREE.Object3D.prototype, was = P.updateMatrix; P.updateMatrix = function () {
+  const p = this.position, q = this.quaternion, s = this.scale, c = this._at6;
+  if (c === undefined) { was.call(this); Object.defineProperty(this, '_at6', { value: [p.x, p.y, p.z, q.x, q.y, q.z, q.w, s.x, s.y, s.z], enumerable: false, writable: true }); return; }
+  if (c[0] === p.x && c[1] === p.y && c[2] === p.z && c[3] === q.x && c[4] === q.y && c[5] === q.z && c[6] === q.w && c[7] === s.x && c[8] === s.y && c[9] === s.z) return;
+  c[0] = p.x; c[1] = p.y; c[2] = p.z; c[3] = q.x; c[4] = q.y; c[5] = q.z; c[6] = q.w; c[7] = s.x; c[8] = s.y; c[9] = s.z; was.call(this);
+}; }
 
 // ---- the room's shadows are worked out once and kept. That one time needs every small part at its best, so it is done by itself, with the
 // camera turned away: the picture you see next is still the light one. Changes that come close together share one go.
