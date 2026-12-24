@@ -220,6 +220,7 @@ function cardTex(rank, suit) { return canvasTex(lite ? 128 : 256, lite ? 180 : 3
 function signTex(text, col, sub) {
   return canvasTex(1024, 256, (g, w, h) => {
     g.font = '700 118px Cinzel, Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    { const m = g.measureText(text).width; if (m > w - 40) g.font = '700 ' + Math.floor(118 * (w - 40) / m) + 'px Cinzel, Georgia, serif'; }   // a long name gets smaller letters instead of losing its ends
     const y = h / 2 - (sub ? 22 : 0);
     if (T.neon) { g.shadowColor = col; g.shadowBlur = 30; g.fillStyle = '#fff'; g.fillText(text, w / 2, y); g.shadowBlur = 12; g.fillStyle = col; g.fillText(text, w / 2, y); }
     else { g.fillStyle = 'rgba(0,0,0,.35)'; g.fillText(text, w / 2 + 3, y + 4); const gr = g.createLinearGradient(0, y - 60, 0, y + 60); gr.addColorStop(0, '#fff6d8'); gr.addColorStop(0.5, col); gr.addColorStop(1, col); g.fillStyle = gr; g.fillText(text, w / 2, y); }

@@ -2635,11 +2635,12 @@ function skyTerrace5() {
     // stone pavers with a brass inlay ring under the course
     const pav = canvasTex(512, 512, (g, ww, hh) => { g.fillStyle = '#4a4440'; g.fillRect(0, 0, ww, hh); const r = rng5(31); for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { const v = 62 + (r() * 22 | 0); g.fillStyle = 'rgb(' + v + ',' + (v - 4) + ',' + (v - 8) + ')'; g.fillRect(i * 64 + 2, j * 64 + 2, 60, 60); } });
     pav.wrapS = pav.wrapT = THREE.RepeatWrapping; pav.repeat.set(w / 4, d / 4);
-    const fl = new THREE.Mesh(new THREE.PlaneGeometry(w, d), new THREE.MeshStandardMaterial({ map: pav, roughness: 0.85 })); fl.rotation.x = -Math.PI / 2; fl.position.set(cx, 0.004, cz); fl.receiveShadow = !lite; add(fl);
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(w, d), lite ? new THREE.MeshStandardMaterial({ map: pav, roughness: 0.85 }) : surfMat5(marblePro5('calacatta', 2), w, d, 3, { color: 0x77726c, roughness: 0.26, clearcoat: 0.5, clearcoatRoughness: 0.25, envMapIntensity: 0.6 })); fl.rotation.x = -Math.PI / 2; fl.position.set(cx, 0.004, cz); fl.receiveShadow = !lite; add(fl);
     const ring = new THREE.Mesh(new THREE.RingGeometry(13.1, 13.4, 96), new THREE.MeshBasicMaterial({ color: 0xd4a843 })); ring.rotation.x = -Math.PI / 2; ring.position.set(S.cx, 0.012, S.cz); add(ring);
     // the terrace edge: a stone parapet with a brass rail, lamp posts and planters
     const stone = new THREE.MeshStandardMaterial({ color: 0x8a8278, roughness: 0.8 });
     for (const [x, z, lx, lz] of [[cx, S.z0, w, 0.5], [cx, S.z1, w, 0.5], [S.x0, cz, 0.5, d]]) { const b = new THREE.Mesh(new THREE.BoxGeometry(lx, 1.05, lz), stone); b.position.set(x, 0.52, z); add(b); const rl = new THREE.Mesh(new THREE.BoxGeometry(lx + 0.05, 0.08, lz + 0.05), brass); rl.position.set(x, 1.09, z); add(rl); }
+    skyLook6(S, w, d, cx, cz);
     const lampM = new THREE.MeshBasicMaterial({ color: 0xffe2a8, toneMapped: false });
     for (let k = 0; k <= 6; k++) for (const [x, z] of [[S.x0 + 0.4, S.z0 + k * d / 6], [S.x0 + k * w / 6, S.z0 + 0.4], [S.x0 + k * w / 6, S.z1 - 0.4]]) { inst('skyLp', () => new THREE.CylinderGeometry(0.06, 0.09, 3.4, 10), M.metal, M4(x, 1.7, z)); inst('skyLb', () => new THREE.SphereGeometry(0.22, 14, 10), lampM, M4(x, 3.5, z), { noShadow: true }); }
     // string lights from the posts to a mast in the middle of the course
