@@ -398,13 +398,14 @@ addEventListener('pointerup', () => { ktDrag = null; });
 
 function ktEnter() {
   if (!KTR || !R) return false;
-  if (!KT3) { KT3 = ktBuild(); KT3.camMode = 0; KT3.orbitA = 0; KT3.ghostRec = KT_GHOST; }
+  if (!ktEnsure()) return false;
+  KT3.exh = null; KT3.race = null; ktSceneBg(false);
   KT3.on = true; KT3.drive = null; KT3.t0 = performance.now(); KT3.freeze = false;
   try { if (typeof unlockMouse === 'function') unlockMouse(); } catch (e) {}
   if (roam) endRoam(); camAnim = null; camHeld = true;
   cam.fov = 55; cam.near = 0.2; cam.far = 1300; cam.updateProjectionMatrix();
   ktSoundOn();
-  ktParkHome();
+  const keepA = KT3.orbitA; ktParkHome(); KT3.orbitA = keepA;
   return true;
 }
 function ktExit() {
@@ -516,6 +517,120 @@ function ktGhostStep(D, dt) {
   KT3.ghost.visible = true; KT3.ghost.position.set(x, 0, z); KT3.ghost.rotation.y = P[a + 2] + dh * u; ktPose(KT3.ghost, 0, v, dt, 0, 0);
   D.ghostGap = null;
 }
+function ktBotsStep(now, st, dt) {
+  for (const B of KT3.bots) {
+    const ms = st ? now - st.t0 : 0; let s;
+    if (ms <= 0) s = B.D[0]; else { const f = ms / KTR.SIM_DT, i = Math.floor(f); if (i + 1 < B.D.length) s = B.D[i] + (B.D[i + 1] - B.D[i]) * (f - i); else s = B.D[B.D.length - 1] + (ms - B.fin) / 1000 * 11; }
+    const off = ms <= 0 ? B.lane0 : (B.lane0 + (KTR.botLine(s, B.b.lane) - B.lane0) * Math.min(1, ms / 4000)), p = KTR.at(s, off), p2 = KTR.at(s + 2, KTR.botLine(s + 2, B.b.lane));
+    const v = (s - B.lastS) / Math.max(1e-3, dt); B.lastS = s; B.s = s; B.v = v;
+    B.obj.position.set(p.x, 0, p.z); B.obj.rotation.y = Math.atan2(p2.x - p.x, p2.z - p.z);
+    const k = KTR.TR.K[p.i]; ktPose(B.obj, Math.max(-1, Math.min(1, k * 12)), v, dt, -k * Math.min(1, v / 20) * 1.5, 0);
+    B.x = p.x; B.z = p.z;
+  }
+}
+
+/* ---------------- the Speedway is a real place next to the casino ---------------- */
+// Track space -> casino world. Lobby thread: move the whole circuit by editing this one line.
+const KT_WORLD = { x: 118.5, z: 153, ry: -1.346 };
+const KT_M = new THREE.Matrix4().makeRotationY(KT_WORLD.ry).setPosition(KT_WORLD.x, 0, KT_WORLD.z), KT_MI = KT_M.clone().invert();
+const ktCam = new THREE.PerspectiveCamera(55, 1, 0.25, 1300); ktCam.matrixAutoUpdate = false; ktCam.matrixWorldAutoUpdate = false;
+const ktToTrack = v => v.clone().applyMatrix4(KT_MI), ktToWorld = v => v.clone().applyMatrix4(KT_M);
+let ktBuildAt = 0, ktBox = null;
+// world-space things that belong to the outdoors: the casino's outside walls and the covered walkway from the gate
+function ktWorldProps(K) {
+  const G = new THREE.Group(); G.matrixAutoUpdate = false; G.matrix.copy(KT_MI); K.scene.add(G);
+  const wx = typeof WALL_X === 'number' ? WALL_X : 48, wz = typeof WALL_Z === 'number' ? WALL_Z : -40, fz = typeof FRONT_Z === 'number' ? FRONT_Z : 89.4, H = 16;
+  // the casino building seen from outside: a stone box with lit windows and a gold crown (faces point out, so from inside it is invisible)
+  const fac = canvasTex(512, 256, (g, w, h) => { g.fillStyle = '#d9cdb6'; g.fillRect(0, 0, w, h); for (let x = 16; x < w; x += 42) for (let y = 30; y < h - 40; y += 64) { g.fillStyle = '#ffd99a'; g.fillRect(x, y, 22, 40); } g.fillStyle = '#b8954a'; g.fillRect(0, 0, w, 14); g.fillRect(0, h - 22, w, 22); });
+  fac.wrapS = THREE.RepeatWrapping;
+  const fm = new THREE.MeshStandardMaterial({ map: fac, roughness: 0.8 });
+  const bx = new THREE.Mesh(new THREE.BoxGeometry(wx * 2 + 1, H, fz - wz + 1), [fm, fm, new THREE.MeshStandardMaterial({ color: 0x6b5a3e, roughness: 0.9 }), fm, fm, fm]);
+  bx.position.set(0, H / 2, (fz + wz) / 2); G.add(bx);
+  fac.repeat.set(4, 1);
+  const crown = new THREE.Mesh(new THREE.BoxGeometry(wx * 2 + 2, 1.2, fz - wz + 2), new THREE.MeshStandardMaterial({ color: 0xc9a14a, roughness: 0.3, metalness: 0.8 })); crown.position.set(0, H + 0.6, (fz + wz) / 2); G.add(crown);
+  // walkway from the Speedway gate to the paddock: a red carpet under a white canopy
+  const D = KT_DOOR, home = ktToWorld(new THREE.Vector3(K.homeAt.x, 0, K.homeAt.z)), a = new THREE.Vector3(D.x + Math.sin(D.ry) * -1, 0, D.z);
+  const dx = home.x - a.x, dz = home.z - a.z, len = Math.hypot(dx, dz), ang = Math.atan2(dx, dz);
+  const walk = new THREE.Group(); walk.position.set(a.x, 0, a.z); walk.rotation.y = ang; G.add(walk);
+  const rug = new THREE.Mesh(new THREE.PlaneGeometry(4, len), new THREE.MeshStandardMaterial({ color: 0xb3221a, roughness: 0.9 })); rug.rotation.x = -Math.PI / 2; rug.position.set(0, 0.04, len / 2); walk.add(rug);
+  const can = new THREE.Mesh(new THREE.BoxGeometry(6, 0.25, len), new THREE.MeshStandardMaterial({ color: 0xf2f2f2, roughness: 0.6 })); can.position.set(0, 4.2, len / 2); walk.add(can);
+  for (let k = 0; k <= len; k += 8) for (const sx of [-2.8, 2.8]) { const post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 4.2, 8), new THREE.MeshStandardMaterial({ color: 0x333840, metalness: 0.7, roughness: 0.35 })); post.position.set(sx, 2.1, k); walk.add(post); }
+  K.walkA = a; K.walkLen = len; K.walkAng = ang;
+}
+function ktEnsure() {
+  if (KT3 || !KTR || !R) return !!KT3;
+  KT3 = ktBuild(); KT3.camMode = 0; KT3.orbitA = 0; KT3.ghostRec = KT_GHOST; KT3.homeAt = KTR.at(-34, KTR.W / 2 + KTR.RUNOFF + 4.5);
+  ktWorldProps(KT3);
+  // the region of the world the circuit covers, for a cheap "can I see it" test
+  ktBox = new THREE.Box3(); const TR = KTR.TR, v = new THREE.Vector3(); for (let i = 0; i < TR.N; i += 4) { v.set(TR.X[i], 0, TR.Z[i]).applyMatrix4(KT_M); ktBox.expandByPoint(v); } ktBox.min.y = 0; ktBox.max.y = 30; ktBox.expandByScalar(12);
+  if (KT3.sun) { const c = ktToTrack(new THREE.Vector3(KT_DOOR.x + 40, 0, KT_DOOR.z)); KT3.sun.position.set(c.x - 80, 120, c.z + 60); KT3.sun.target.position.set(c.x, 0, c.z); KT3.sun.target.updateMatrixWorld(); }
+  return true;
+}
+// an exhibition race that loops whenever nobody is at the Speedway, so the track is never empty
+function ktExhibition(now) {
+  const X = KT3.exh; if (X && now < X.t0 + X.end + 8000) return;
+  ktClearKarts(); const C = KTR.RACE.COLORS, NM = KTR.RACE.BOT_NAMES || ['Pole Paula', 'Drift Daddy', 'Tyre Tyler', 'Kerb Kate', 'Turbo Tina', 'Sideways Sam'];
+  const st = { id: -1, mode: 'race', laps: 3, t0: now + 3000, members: [], botList: [] }; let end = 0;
+  for (let k = 0; k < 6; k++) { const b = { name: NM[(k * 3 + Math.floor(now / 1000)) % NM.length], color: C[(k + 1) % C.length], slot: k, fac: 0.86 + Math.random() * 0.1, react: Math.random() * 400, lane: +((Math.random() - 0.5) * 5).toFixed(2) };
+    st.botList.push(b); const obj = ktKart(b.color, null, k + 1, 'exh' + k); KT3.scene.add(obj); const g = KTR.gridSlot(k), sim = KTR.simDrive(b.fac, st.laps, g.s, b.react); end = Math.max(end, sim.t); KT3.bots.push({ b, obj, D: sim.D, fin: sim.t, lane0: g.off, s: g.s, lastS: g.s }); }
+  st.end = end; KT3.exh = st; KT3.race = st;
+}
+// called by the casino every frame when you're not at the Speedway: is the outdoors worth drawing this frame?
+const ktFrus = new THREE.Frustum(), ktPM = new THREE.Matrix4();
+let ktBLast = 0;
+function ktBackdrop(t) {
+  if (typeof G5ON !== 'undefined' && !G5ON) return false;
+  if (!KT3) { if (!ktBuildAt) ktBuildAt = t + 2500; if (t < ktBuildAt || !ktEnsure()) return false; }
+  if (KT3.on) return false;
+  cam.updateMatrixWorld(); ktPM.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse); ktFrus.setFromProjectionMatrix(ktPM);
+  // a bigger far plane than the casino uses, or the far side of the circuit would vanish
+  ktFrus.planes[5].constant += 1100;
+  const vis = ktFrus.intersectsBox(ktBox); if (!vis) return false;
+  const dt = Math.min(0.1, ktBLast ? (t - ktBLast) / 1000 : 0.016); ktBLast = t;
+  const now = Date.now() + ktOff; ktExhibition(now); ktBotsStep(now, KT3.race, dt);
+  if (KT3.lamps) { const left = KT3.race.t0 - now, lit = left > 0 ? Math.max(0, Math.min(5, Math.ceil(5 - left / (KTR.RACE.COUNT_MS / 5.25)))) : 0, go = left <= 0 && left > -3000; KT3.lamps.forEach((p, i) => p.forEach(l => { l.material = go ? KT3.lampMats.green : (left > 0 && i < lit) ? KT3.lampMats.red : KT3.lampMats.off; })); }
+  if (t - ktTowerT > 700) { ktTowerT = t; KT3.order = ktOrder(); ktPaintTower(KT3.order); }
+  ktCam.fov = cam.fov; ktCam.aspect = cam.aspect; ktCam.near = Math.max(0.2, cam.near); ktCam.far = 1300; ktCam.updateProjectionMatrix();
+  ktCam.matrixWorld.multiplyMatrices(KT_MI, cam.matrixWorld); ktCam.matrixWorldInverse.copy(ktCam.matrixWorld).invert();
+  return true;
+}
+// draw the outdoors (no composer): the casino is drawn on top by the caller
+function ktDrawBackdrop() { const nu = R.shadowMap.needsUpdate; R.shadowMap.needsUpdate = false; R.render(KT3.scene, ktCam); R.shadowMap.needsUpdate = nu; }
+// with the composer: an extra render pass in front of the casino's
+function ktPassSync(composer, on) {
+  if (!composer.ktPass) {
+    const p = new RenderPass(KT3.scene, ktCam), orig = p.render.bind(p);
+    p.render = (r, w, rb, d, m) => { const nu = r.shadowMap.needsUpdate; r.shadowMap.needsUpdate = false; orig(r, w, rb, d, m); r.shadowMap.needsUpdate = nu; };
+    composer.insertPass(p, 0); composer.ktPass = p;
+  }
+  const main = composer.passes[1]; composer.ktPass.enabled = on; main.clear = !on; main.clearDepth = on;
+}
+function ktSceneBg(on) { if (!scene) return; if (on) { if (scene.background) { scene.userData.ktBg = scene.background; scene.background = null; } } else if (!scene.background && scene.userData.ktBg) scene.background = scene.userData.ktBg; }
+// the camera glides from wherever it is down the walkway to the paddock (no fades, no jumps)
+function ktFlyIn(done) {
+  if (!ktEnsure()) return false;
+  const P = KT3.homeAt, a0 = KT3.walkAng != null ? 0 : 0;
+  // the orbit starts on the casino side of my kart, so the last frame of the glide is the first frame of the menu view
+  const gateT = ktToTrack(new THREE.Vector3(KT_DOOR.x, 0, KT_DOOR.z)); KT3.orbitA = Math.atan2(gateT.x - P.x, gateT.z - P.z);
+  const endP = ktToWorld(new THREE.Vector3(P.x + Math.sin(KT3.orbitA) * 11, 3.6, P.z + Math.cos(KT3.orbitA) * 11)), endL = ktToWorld(new THREE.Vector3(P.x, 0.8, P.z));
+  if (roam) endRoam(); camHeld = true;
+  const mid = new THREE.Vector3(KT_DOOR.x + Math.sin(KT_DOOR.ry) * -6, 3.2, KT_DOOR.z);
+  const look0 = new THREE.Vector3(); cam.getWorldDirection(look0); look0.multiplyScalar(6).add(cam.position);
+  camAnim = { fromP: cam.position.clone(), toP: mid, fromL: look0, toL: endL.clone(), fromF: cam.fov, toF: 55, t0: performance.now(), dur: 1100,
+    done: () => { camAnim = { fromP: mid.clone(), toP: endP, fromL: endL.clone(), toL: endL, fromF: 55, toF: 55, t0: performance.now(), dur: 2000, done: () => { done && done(); } }; } };
+  return true;
+}
+// and back: the menu view, up the walkway, through the gate, behind my character
+function ktFlyOut(done) {
+  const wp = ktToWorld(cam.position), wl = ktToWorld(new THREE.Vector3(KT3.homeAt.x, 0.8, KT3.homeAt.z));
+  const d = KT_DOOR, fx = Math.sin(d.ry), fz = Math.cos(d.ry);
+  const stand = new THREE.Vector3(d.x + fx * 2.2, 0, d.z + fz * 2.2);
+  const endP = new THREE.Vector3(stand.x + fx * 4.5, 2.6, stand.z + fz * 4.5), endL = new THREE.Vector3(stand.x + fx * 12, 1.4, stand.z + fz * 12);
+  const mid = new THREE.Vector3(d.x - fx * 6, 3.2, d.z - fz * 6);
+  cam.position.copy(wp); cam.lookAt(wl);
+  camAnim = { fromP: wp, toP: mid, fromL: wl, toL: new THREE.Vector3(d.x, 2.4, d.z), fromF: cam.fov, toF: 55, t0: performance.now(), dur: 1500,
+    done: () => { camAnim = { fromP: mid.clone(), toP: endP, fromL: new THREE.Vector3(d.x, 2.4, d.z), toL: endL, fromF: 55, toF: 55, t0: performance.now(), dur: 1100, done: () => { done && done(); } }; } };
+}
 function ktReset() {
   const D = KT3 && KT3.drive; if (!D || D.done) return; const c = D.car;
   const p = KTR.at(c.i * KTR.TR.ds, 0); c.x = p.x; c.z = p.z; c.h = p.h; c.vx = c.vz = c.v = 0; c.steer = 0;
@@ -538,15 +653,7 @@ function ktFrame(t) {
   // the crowd bobs
   if (KT3.fans && (++KT3.fanN || (KT3.fanN = 1)) % 3 === 0) { const F = KT3.fans, ex = D && st && st.state === 'run' ? 1 : 0.3; for (let i = 0; i < F.base.length; i++) { const b = F.base[i]; F.mt.makeTranslation(b[0], b[1] + Math.max(0, Math.sin(t * 0.006 * (1 + ex) + b[3])) * 0.12 * ex, b[2]); F.m.setMatrixAt(i, F.mt); } F.m.instanceMatrix.needsUpdate = true; }
   // bots
-  for (const B of KT3.bots) {
-    const ms = st ? now - st.t0 : 0; let s;
-    if (ms <= 0) s = B.D[0]; else { const f = ms / KTR.SIM_DT, i = Math.floor(f); if (i + 1 < B.D.length) s = B.D[i] + (B.D[i + 1] - B.D[i]) * (f - i); else s = B.D[B.D.length - 1] + (ms - B.fin) / 1000 * 11; }
-    const off = ms <= 0 ? B.lane0 : (B.lane0 + (KTR.botLine(s, B.b.lane) - B.lane0) * Math.min(1, ms / 4000)), p = KTR.at(s, off), p2 = KTR.at(s + 2, KTR.botLine(s + 2, B.b.lane));
-    const v = (s - B.lastS) / Math.max(1e-3, dt); B.lastS = s; B.s = s; B.v = v;
-    B.obj.position.set(p.x, 0, p.z); B.obj.rotation.y = Math.atan2(p2.x - p.x, p2.z - p.z);
-    const k = KTR.TR.K[p.i]; ktPose(B.obj, Math.max(-1, Math.min(1, k * 12)), v, dt, -k * Math.min(1, v / 20) * 1.5, 0);
-    B.x = p.x; B.z = p.z;
-  }
+  ktBotsStep(now, st, dt);
   // other players: play back their positions ~120 ms late, smoothly
   const rt = performance.now() - 120;
   for (const [, e] of KT3.karts) {
