@@ -45,7 +45,10 @@ function arcTube6(r, y, th, a0, a1, mat) {   // a bent bar: rails, gold lips and
   const pts = []; const n = Math.max(3, Math.ceil((a1 - a0) / 4)); for (let k = 0; k <= n; k++) pts.push(at6((a0 + (a1 - a0) * k / n) * D6, r, y));
   const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n * 3, th, 6), mat); return m;
 }
+// texture metres to coffers (3.4 m each) for the undersides
+function under6(g) { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) / 3.4, u.getY(i) / 3.4); return g; }
 function balconies6() {
+  const cof = cofferMat6(mats6().plaster);
   const { ivory, gold, light, plaster } = mats6(), { glass } = mat5(), G = new THREE.Group(), GL = new THREE.Group(); add(G); add(GL);
   const dbl = m => { const c = m.clone(); c.side = THREE.DoubleSide; return c; }, iv = dbl(ivory), put = (g, m, y) => { const o = new THREE.Mesh(g, m); void y; G.add(o); return o; };
   const carpets = [null, 'wine', 'emerald', 'royal'], TH = 0.5;
@@ -61,10 +64,10 @@ function balconies6() {
     const cm = surfMat5(areaTex6(carpets[l]), 1, 1, 1, { roughness: 0.95 }), stone = surfMat5(marblePro5('calacatta', 2), 1, 1, 1, { color: 0xa9a59c, roughness: 0.25 });
     for (const [a0, a1] of arcs) {
       // marble along the rail, carpet behind it, plaster underneath
-      put(arcGeo6(r0, Y, r0 + 2.6, Y, a0, a1, true, 3), dbl(stone)); put(arcGeo6(r0 + 2.6, Y + 0.004, E.r0, Y + 0.004, a0, a1, true, 5), dbl(cm)); put(arcGeo6(r0, Y - TH, E.r0, Y - TH, a0, a1, false), plaster); G.add(arcTube6(r0 + 2.6, Y, 0.03, a0, a1, gold));
+      put(arcGeo6(r0, Y, r0 + 2.6, Y, a0, a1, true, 3), dbl(stone)); put(arcGeo6(r0 + 2.6, Y + 0.004, E.r0, Y + 0.004, a0, a1, true, 5), dbl(cm)); put(under6(arcGeo6(r0, Y - TH, E.r0, Y - TH, a0, a1, false)), cof); G.add(arcTube6(r0 + 2.6, Y, 0.03, a0, a1, gold));
       // the outer strip, broken where the escalators come through
       const cuts = ESC6.map(e => [Math.min(e.foot, e.head), Math.max(e.foot, e.head)]).map(([p, q]) => (p < a0 ? [p + 360, q + 360] : [p, q])).filter(([p, q]) => p > a0 - 0.1 && q < a1 + 0.1).sort((p, q) => p[0] - q[0]); let a = a0;
-      for (const c of cuts.concat([[a1, a1]])) { if (c[0] - a > 0.2) { put(arcGeo6(E.r0, Y + 0.004, r1, Y + 0.004, a, c[0], true, 5), dbl(cm)); put(arcGeo6(E.r0, Y - TH, r1, Y - TH, a, c[0], false), plaster); outer(a, c[0]); } a = c[1]; }
+      for (const c of cuts.concat([[a1, a1]])) { if (c[0] - a > 0.2) { put(arcGeo6(E.r0, Y + 0.004, r1, Y + 0.004, a, c[0], true, 5), dbl(cm)); put(under6(arcGeo6(E.r0, Y - TH, r1, Y - TH, a, c[0], false)), cof); outer(a, c[0]); } a = c[1]; }
       for (const c of cuts) { rail(E.r0, c[0], c[1], Y, false); rail(r1, c[0], c[1], Y, false); if (l === LV6 - 1) { const e = ESC6.find(q => Math.abs(q.foot - c[0]) < 0.1 || Math.abs(q.foot + 360 - c[1]) < 0.1 || Math.abs(q.foot - c[1]) < 0.1) || ESC6[0]; radial(e.foot, E.r0, r1, Y); } }
       rail(r0, a0, a1, Y, true); radial(a0, r0, r1, Y); radial(a1, r0, r1, Y);
       function outer(p, q) {   // the outside rail, with gaps where the bridges join on level 1

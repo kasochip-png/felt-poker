@@ -1538,7 +1538,7 @@ function track5() {
 // the right wall with the window cut in: solid pieces either side, a sill and a header, glass with brass mullions
 function turfWall5() {
   const W = WALL_X, CH = ceilH(), { brass } = mat5(), Z0 = WALL_Z, Z1 = FRONT_Z + 0.6;
-  const wallM = new THREE.MeshStandardMaterial({ color: 0xa9a69f, roughness: 0.6 }), fl6 = len => { const t = wallTex6().clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(len / 12, 1); return new THREE.MeshStandardMaterial({ map: t, color: 0xc4bfb4, roughness: 0.6, emissive: 0xffe6c0, emissiveMap: t, emissiveIntensity: 0.16 }); };
+  const wallM = new THREE.MeshStandardMaterial({ color: 0xa9a69f, roughness: 0.6 }), fl6 = len => { const t = wallTex6().clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(len / 12, 1); const nm = (GFX5.aux.get(wallTex6()) || {}).normal, n6 = nm && nm.clone(); if (n6) { n6.needsUpdate = true; n6.repeat.set(len / 12, 1); } return new THREE.MeshStandardMaterial(Object.assign({ map: t, color: 0xc4bfb4, roughness: 0.6, emissive: 0xffe6c0, emissiveMap: t, emissiveIntensity: 0.16 }, n6 ? { normalMap: n6, normalScale: new THREE.Vector2(0.8, 0.8) } : {})); };
   const box = (x, y, z, lx, ly, lz, m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(lx, ly, lz), m || wallM); b.position.set(x, y, z); add(b); return b; };
   box(W + 0.3, CH / 2, (Z0 + WIN5.z0) / 2, 0.6, CH, WIN5.z0 - Z0 + 0.6, fl6(WIN5.z0 - Z0));
   box(W + 0.3, CH / 2, (WIN5.z1 + Z1) / 2, 0.6, CH, Z1 - WIN5.z1 + 0.6, fl6(Z1 - WIN5.z1));

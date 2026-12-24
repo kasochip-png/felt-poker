@@ -4975,7 +4975,7 @@ function track5() {
 // the right wall with the window cut in: solid pieces either side, a sill and a header, glass with brass mullions
 function turfWall5() {
   const W = WALL_X, CH = ceilH(), { brass } = mat5(), Z0 = WALL_Z, Z1 = FRONT_Z + 0.6;
-  const wallM = new THREE.MeshStandardMaterial({ color: 0xa9a69f, roughness: 0.6 }), fl6 = len => { const t = wallTex6().clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(len / 12, 1); return new THREE.MeshStandardMaterial({ map: t, color: 0xc4bfb4, roughness: 0.6, emissive: 0xffe6c0, emissiveMap: t, emissiveIntensity: 0.16 }); };
+  const wallM = new THREE.MeshStandardMaterial({ color: 0xa9a69f, roughness: 0.6 }), fl6 = len => { const t = wallTex6().clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(len / 12, 1); const nm = (GFX5.aux.get(wallTex6()) || {}).normal, n6 = nm && nm.clone(); if (n6) { n6.needsUpdate = true; n6.repeat.set(len / 12, 1); } return new THREE.MeshStandardMaterial(Object.assign({ map: t, color: 0xc4bfb4, roughness: 0.6, emissive: 0xffe6c0, emissiveMap: t, emissiveIntensity: 0.16 }, n6 ? { normalMap: n6, normalScale: new THREE.Vector2(0.8, 0.8) } : {})); };
   const box = (x, y, z, lx, ly, lz, m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(lx, ly, lz), m || wallM); b.position.set(x, y, z); add(b); return b; };
   box(W + 0.3, CH / 2, (Z0 + WIN5.z0) / 2, 0.6, CH, WIN5.z0 - Z0 + 0.6, fl6(WIN5.z0 - Z0));
   box(W + 0.3, CH / 2, (WIN5.z1 + Z1) / 2, 0.6, CH, Z1 - WIN5.z1 + 0.6, fl6(Z1 - WIN5.z1));
@@ -6177,19 +6177,19 @@ const R6 = { x: 0, z: 56, r: 24, drum: 5, dome: 9, ring0: 24, ring1: 27.4 };
 const at6 = (a, r, y) => new THREE.Vector3(R6.x + Math.cos(a) * r, y || 0, R6.z + Math.sin(a) * r);
 // a flat or upright band that follows a circle round the hall, cut off at the room's walls
 function bands6(list, mat, ceil) {
-  const W = WALL_X + 1.8, Z0 = WALL_Z - 1.8, Z1 = FRONT_Z + 2.2, P = [], N = [], I = [], inside = (x, z) => x > -W && x < W && z > Z0 && z < Z1;
+  const W = WALL_X + 1.8, Z0 = WALL_Z - 1.8, Z1 = FRONT_Z + 2.2, P = [], N = [], I = [], U = [], inside = (x, z) => x > -W && x < W && z > Z0 && z < Z1;
   for (const [r0, y0, r1, y1] of list) {
     const n = Math.max(96, Math.ceil(Math.max(r0, r1) * 4.2)); let prev = -1;
     const flat = Math.abs(y1 - y0) < 1e-4;
     for (let k = 0; k <= n; k++) {
-      const a = k / n * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), rm = (r0 + r1) / 2;
+      const a = k / n * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), rm = (r0 + r1) / 2, cells = Math.round(rm * Math.PI * 2 / 5.2);   // one moulded coffer round every downlight
       if (!inside(R6.x + c * rm, R6.z + s * rm)) { prev = -1; continue; }
       const b = P.length / 3; P.push(R6.x + c * r0, y0, R6.z + s * r0, R6.x + c * r1, y1, R6.z + s * r1);
-      const ny = flat ? -1 : 0, nx = flat ? 0 : -c, nz = flat ? 0 : -s; N.push(nx, ny, nz, nx, ny, nz);
+      const ny = flat ? -1 : 0, nx = flat ? 0 : -c, nz = flat ? 0 : -s; N.push(nx, ny, nz, nx, ny, nz); U.push(k / n * cells, 0.004, k / n * cells, flat ? 0.996 : 0.004);
       if (prev >= 0) I.push(prev, prev + 1, b, prev + 1, b + 1, b); prev = b;
     }
   }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(P.length / 3 * 2), 2)); g.setIndex(I);
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I);
   const m = new THREE.Mesh(g, mat); if (ceil) m.userData.ceil = true; add(m); return m;
 }
 function mats6() {
@@ -6239,25 +6239,63 @@ function wallTex6() {   // 12 m wide, the full height of the room
     const flute = (x, y0, y1, ww, n) => { const f = ww / n; for (let i = 0; i < n; i++) { const q = g.createLinearGradient(x + i * f, 0, x + (i + 1) * f, 0); q.addColorStop(0, '#b7ab95'); q.addColorStop(0.3, '#f4eee1'); q.addColorStop(0.7, '#fffdf6'); q.addColorStop(1, '#b7ab95'); g.fillStyle = q; g.fillRect(x + i * f, Y(y1), f + 1, (y1 - y0) * m); } };
     const gilt = (x, y0, y1, ww, lw) => { for (const [d, c] of [[0, '#8f6a2a'], [lw * 0.35, '#f3d58c'], [lw * 0.8, '#b98d49']]) { g.strokeStyle = c; g.lineWidth = lw * 0.45; g.strokeRect(x + d, Y(y1) + d, ww - d * 2, (y1 - y0) * m - d * 2); } };
     const silk = (x, y0, y1, ww, c0, c1) => { g.save(); g.beginPath(); g.rect(x, Y(y1), ww, (y1 - y0) * m); g.clip(); g.fillStyle = c0; g.fillRect(x, Y(y1), ww, (y1 - y0) * m); g.fillStyle = c1; const s = 74; for (let j = 0; j * s < (y1 - y0) * m + s; j++) for (let i = 0; i * s < ww + s; i++) { const cx = x + (i + (j % 2) / 2) * s, cy = Y(y1) + j * s; for (let q = 0; q < 4; q++) { g.save(); g.translate(cx, cy); g.rotate(q * Math.PI / 2); g.beginPath(); g.moveTo(0, 0); g.bezierCurveTo(12, -8, 10, -26, 0, -32); g.bezierCurveTo(-10, -26, -12, -8, 0, 0); g.fill(); g.restore(); } } g.restore(); };
+    // light comes from above: the frame shades the top and the sides of its silk, and drops a thin shadow on the plaster below it
+    const inner = (x, y0, y1, ww) => { const X0 = x, Y0 = Y(y1), H0 = (y1 - y0) * m; for (const [a, b, c, d, gx, gy, k2] of [[X0, Y0, ww, 60, 0, 60, 0.42], [X0, Y0, 34, H0, 34, 0, 0.26], [X0 + ww - 34, Y0, 34, H0, -34, 0, 0.26]]) { const q = gx ? g.createLinearGradient(gx > 0 ? a : a + c, 0, gx > 0 ? a + c : a, 0) : g.createLinearGradient(0, b, 0, b + gy); q.addColorStop(0, `rgba(58,36,14,${k2})`); q.addColorStop(1, 'rgba(58,36,14,0)'); g.fillStyle = q; g.fillRect(a, b, c, d); } const q = g.createLinearGradient(0, Y0, 0, Y0 + H0); q.addColorStop(0, 'rgba(255,240,205,0.20)'); q.addColorStop(0.5, 'rgba(255,240,205,0)'); q.addColorStop(1, 'rgba(60,36,12,0.20)'); g.fillStyle = q; g.fillRect(X0, Y0, ww, H0); };
+    const outer = (x, y0, y1, ww) => { const b = Y(y0), q = g.createLinearGradient(0, b, 0, b + 22); q.addColorStop(0, 'rgba(70,48,22,0.45)'); q.addColorStop(1, 'rgba(70,48,22,0)'); g.fillStyle = q; g.fillRect(x + 3, b, ww, 22); };
     for (const x of [0, 512]) {
-      silk(x + 104, 2.4, 9.6, 304, '#d9c7a3', '#cbb588'); gilt(x + 88, 2.2, 9.8, 336, 16);
-      silk(x + 104, 13.2, 20.4, 304, '#d9c7a3', '#cbb588'); gilt(x + 88, 13, 20.6, 336, 16);
+      for (const y0 of [2.2, 13]) { silk(x + 104, y0 + 0.2, y0 + 7.4, 304, '#d9c7a3', '#cdb88f'); inner(x + 104, y0 + 0.2, y0 + 7.4, 304); gilt(x + 88, y0, y0 + 7.6, 336, 16); outer(x + 88, y0, y0 + 7.6, 336);
+        g.strokeStyle = 'rgba(190,150,80,0.55)'; g.lineWidth = 3; g.strokeRect(x + 134, Y(y0 + 7.4) + 30, 244, 7.2 * m - 60); }
       for (const px of [x + 2, x + 454]) { flute(px, 1.6, 10.6, 56, 5); flute(px, 12.2, 21.4, 56, 5); }
       for (const [y, hh] of [[10.6, 0.5], [21.4, 0.5]]) for (const px of [x - 4, x + 448]) R(px, y, y + hh, 68, '#d5ae5e');
     }
     // wainscot, the carved band between the storeys, the cornice
-    R(0, 0, 1.5, w, '#4a2b17'); for (let i = 0; i < 6; i++) { g.strokeStyle = '#2c180b'; g.lineWidth = 5; g.strokeRect(i * w / 6 + 14, Y(1.25), w / 6 - 28, 0.95 * m); g.strokeStyle = '#7c5230'; g.lineWidth = 2; g.strokeRect(i * w / 6 + 18, Y(1.21), w / 6 - 36, 0.87 * m); }
+    R(0, 0, 1.5, w, '#4a2b17'); { const r = rng5(88); for (let i = 0; i < 420; i++) { g.strokeStyle = r() < 0.5 ? 'rgba(24,12,5,0.30)' : 'rgba(150,96,54,0.20)'; g.lineWidth = 0.8 + r() * 1.6; const x = r() * w, y = Y(1.5) + r() * 1.5 * m, l = 60 + r() * 190; for (const o of [0, -w]) { g.beginPath(); g.moveTo(x + o, y); g.bezierCurveTo(x + o + l / 3, y + r() * 5 - 2.5, x + o + l / 1.5, y + r() * 5 - 2.5, x + o + l, y); g.stroke(); } } } for (let i = 0; i < 6; i++) { g.strokeStyle = '#2c180b'; g.lineWidth = 5; g.strokeRect(i * w / 6 + 14, Y(1.25), w / 6 - 28, 0.95 * m); g.strokeStyle = '#7c5230'; g.lineWidth = 2; g.strokeRect(i * w / 6 + 18, Y(1.21), w / 6 - 36, 0.87 * m); }
     R(0, 1.5, 1.62, w, '#d5ae5e'); R(0, 11.1, 12.2, w, '#e4d9c3'); R(0, 11.1, 11.2, w, '#d5ae5e'); R(0, 12.1, 12.2, w, '#d5ae5e'); for (let i = 0; i < 16; i++) { g.fillStyle = '#c29a4d'; g.beginPath(); g.arc((i + 0.5) * w / 16, Y(11.65), 17, 0, 7); g.fill(); g.fillStyle = '#efe8da'; g.beginPath(); g.arc((i + 0.5) * w / 16, Y(11.65), 9, 0, 7); g.fill(); }
     R(0, 21.9, 24, w, '#e4d9c3'); R(0, 21.9, 22.05, w, '#d5ae5e'); for (let i = 0; i < 32; i++) R(i * w / 32 + 5, 22.3, 22.8, 20, '#c9bb9d'); R(0, 23, 23.12, w, '#d5ae5e');
   });
+  if (!lite) aux5(t).normal = wallRelief6();
   return (wallTex6.t = finishTex5(t));
 }
+// the same elevation as heights (white is nearest to you), so frames, flutes and panels catch the light
+function wallRelief6() {
+  const W = 512, HH = 1024, c = document.createElement('canvas'); c.width = W; c.height = HH; const g = c.getContext('2d', { willReadFrequently: true }), k = 0.5, h = 2048, m = h / 24, Y = y => h - y * m; g.scale(k, k);
+  const v = n => `rgb(${n},${n},${n})`, R = (x, y0, y1, ww, n) => { g.fillStyle = v(n); g.fillRect(x, Y(y1), ww, (y1 - y0) * m); }; R(0, 0, 24, 1024, 110);
+  for (const x of [0, 512]) { for (const y0 of [2.2, 13]) { R(x + 104, y0 + 0.2, y0 + 7.4, 304, 92); for (const [d, lw, n] of [[4, 8, 150], [9, 7, 205], [14, 5, 160]]) { g.strokeStyle = v(n); g.lineWidth = lw; g.strokeRect(x + 88 + d, Y(y0 + 7.6) + d, 336 - 2 * d, 7.6 * m - 2 * d); } }
+    for (const px of [x + 2, x + 454]) for (const [y0, y1] of [[1.6, 10.6], [12.2, 21.4]]) { const f = 56 / 5; for (let i = 0; i < 5; i++) { const q = g.createLinearGradient(px + i * f, 0, px + (i + 1) * f, 0); q.addColorStop(0, v(118)); q.addColorStop(0.5, v(190)); q.addColorStop(1, v(118)); g.fillStyle = q; g.fillRect(px + i * f, Y(y1), f, (y1 - y0) * m); } }
+    for (const y of [10.6, 21.4]) for (const px of [x - 4, x + 448]) R(px, y, y + 0.5, 68, 215); }
+  R(0, 0, 1.5, 1024, 150); for (let i = 0; i < 6; i++) { g.strokeStyle = v(90); g.lineWidth = 9; g.strokeRect(i * 1024 / 6 + 14, Y(1.25), 1024 / 6 - 28, 0.95 * m); g.fillStyle = v(165); g.fillRect(i * 1024 / 6 + 24, Y(1.16), 1024 / 6 - 48, 0.77 * m); }
+  R(0, 1.5, 1.62, 1024, 230); R(0, 11.1, 12.2, 1024, 150); R(0, 11.1, 11.2, 1024, 215); R(0, 12.1, 12.2, 1024, 215); for (let i = 0; i < 16; i++) { const x = (i + 0.5) * 64, y = Y(11.65), q = g.createRadialGradient(x, y, 0, x, y, 17); q.addColorStop(0, v(150)); q.addColorStop(0.5, v(165)); q.addColorStop(0.75, v(225)); q.addColorStop(1, v(150)); g.fillStyle = q; g.beginPath(); g.arc(x, y, 17, 0, 7); g.fill(); }
+  R(0, 21.9, 24, 1024, 165); R(0, 21.9, 22.05, 1024, 225); for (let i = 0; i < 32; i++) R(i * 32 + 5, 22.3, 22.8, 20, 215); R(0, 23, 23.12, 1024, 225);
+  const d = g.getImageData(0, 0, W, HH).data, H = new Float32Array(W * HH); for (let i = 0; i < H.length; i++) H[i] = d[i * 4] / 255;
+  // one soft pass, so edges are rounded and not razor sharp
+  const B = new Float32Array(H.length); for (let y = 0; y < HH; y++) for (let x = 0; x < W; x++) { const l = (x + W - 1) % W, r = (x + 1) % W, u = Math.max(0, y - 1) * W, b = Math.min(HH - 1, y + 1) * W, o = y * W; B[o + x] = (H[o + x] * 4 + (H[o + l] + H[o + r] + H[u + x] + H[b + x]) * 2 + H[u + l] + H[u + r] + H[b + l] + H[b + r]) / 16; }
+  return normalTex5(B, W, HH, 5);
+}
 // ---------- ceiling: white plaster ripples running out from the dome, a line of light in every step ----------
+// one moulded plaster coffer: stepped frame, thin gilt line, a rosette in the middle where the downlight sits
+function cofferPlaster6() {
+  if (cofferPlaster6.t && cofferPlaster6.T === T) return cofferPlaster6.t; cofferPlaster6.T = T;
+  const S = lite ? 256 : 512, rr = (g, i, r) => { g.beginPath(); g.roundRect(i, i, 512 - 2 * i, 512 - 2 * i, r); };
+  const t = canvasTex(S, S, (g, w) => { g.save(); g.scale(w / 512, w / 512); g.fillStyle = '#f4f1ea'; g.fillRect(0, 0, 512, 512);
+    rr(g, 44, 26); g.fillStyle = '#d8d2c6'; g.fill(); rr(g, 58, 20); g.fillStyle = '#efeae0'; g.fill(); rr(g, 76, 14); g.lineWidth = 7; g.strokeStyle = '#cfa457'; g.stroke();
+    g.save(); rr(g, 86, 12); g.clip(); const q = g.createRadialGradient(256, 256, 30, 256, 256, 250); q.addColorStop(0, '#fffdf6'); q.addColorStop(0.55, '#f0ebe0'); q.addColorStop(1, '#bfb8aa'); g.fillStyle = q; g.fillRect(0, 0, 512, 512); g.restore();
+    for (let i = 0; i < 16; i++) { g.save(); g.translate(256, 256); g.rotate(i * Math.PI / 8); g.beginPath(); g.ellipse(0, -62, 9, 28, 0, 0, 7); g.fillStyle = '#e2dccf'; g.fill(); g.lineWidth = 2; g.strokeStyle = 'rgba(120,104,78,.55)'; g.stroke(); g.restore(); }
+    g.lineWidth = 4; g.strokeStyle = '#cfa457'; g.beginPath(); g.arc(256, 256, 96, 0, 7); g.stroke(); g.restore(); });
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+  if (!lite) { const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d', { willReadFrequently: true }), v = n => `rgb(${n},${n},${n})`; g.scale(0.5, 0.5); g.fillStyle = v(230); g.fillRect(0, 0, 512, 512);
+    for (const [i, r, n] of [[44, 26, 170], [58, 20, 195], [70, 16, 215], [84, 12, 110]]) { rr(g, i, r); g.fillStyle = v(n); g.fill(); }
+    for (let i = 0; i < 16; i++) { g.save(); g.translate(256, 256); g.rotate(i * Math.PI / 8); g.beginPath(); g.ellipse(0, -62, 9, 28, 0, 0, 7); g.fillStyle = v(165); g.fill(); g.restore(); }
+    g.lineWidth = 8; g.strokeStyle = v(175); g.beginPath(); g.arc(256, 256, 96, 0, 7); g.stroke();
+    const d = g.getImageData(0, 0, N, N).data, H = new Float32Array(N * N), at = (x, y) => d[(((y + N) % N) * N + (x + N) % N) * 4] / 255; for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) H[y * N + x] = (at(x, y) * 4 + at(x - 1, y) * 2 + at(x + 1, y) * 2 + at(x, y - 1) * 2 + at(x, y + 1) * 2) / 12;
+    aux5(t).normal = normalTex5(H, N, N, 4); }
+  return (cofferPlaster6.t = t);
+}
+function cofferMat6(m) { const c = m.clone(), t = cofferPlaster6(); c.map = t; c.emissiveMap = t; const n = (GFX5.aux.get(t) || {}).normal; if (n) { c.normalMap = n; c.normalScale = new THREE.Vector2(0.9, 0.9); } return c; }
 function ceiling6(CH) {
   const { plaster, light, blue, gold } = mats6(), R = R6, flats = [], low = [], lights = [], step = 6;
   const far = Math.hypot(WALL_X, Math.max(R.z - WALL_Z, FRONT_Z - R.z)) + 2; let up = 0;
   for (let r = R.r; r < far; r += step) { const y0 = CH - up * 0.7, up1 = up ? 0 : 1, y1 = CH - up1 * 0.7; (up ? low : flats).push([r, y0, r + step, y0]); flats.push([r + step, y0, r + step, y1]); lights.push(up ? [r + step - 0.05, y0 - 0.02, r + step - 0.4, y0 - 0.02] : [r + step + 0.05, y1 - 0.02, r + step + 0.4, y1 - 0.02]); up = up1; }
-  bands6(flats, plaster, true); bands6(low, mats6().plaster2, true); bands6(lights, light, true);
+  bands6(flats, cofferMat6(plaster), true); bands6(low, cofferMat6(mats6().plaster2), true); bands6(lights, light, true);
   for (let r = R.r + step / 2; r < far; r += step) { const n = Math.round(r * Math.PI * 2 / 5.2); for (let k = 0; k < n; k++) { const p = at6((k + 0.5) / n * Math.PI * 2, r, 0); if (Math.abs(p.x) > WALL_X - 1 || p.z < WALL_Z + 1 || p.z > FRONT_Z - 0.4) continue; const y = CH - (Math.round((r - R.r - step / 2) / step) % 2) * 0.7; inst('dl6', () => new THREE.CylinderGeometry(0.2, 0.2, 0.04, 16), light, M4(p.x, y - 0.03, p.z), { noShadow: true, ceil: true }); } }
   // the drum and the glass dome
   const y0 = CH, y1 = CH + R.drum, cy = (r, h, y, mat, open) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, h, 128, 1, open !== false), mat); m.position.set(R.x, y, R.z); m.userData.ceil = true; add(m); return m; };
@@ -7233,7 +7271,10 @@ function arcTube6(r, y, th, a0, a1, mat) {   // a bent bar: rails, gold lips and
   const pts = []; const n = Math.max(3, Math.ceil((a1 - a0) / 4)); for (let k = 0; k <= n; k++) pts.push(at6((a0 + (a1 - a0) * k / n) * D6, r, y));
   const m = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), n * 3, th, 6), mat); return m;
 }
+// texture metres to coffers (3.4 m each) for the undersides
+function under6(g) { const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) / 3.4, u.getY(i) / 3.4); return g; }
 function balconies6() {
+  const cof = cofferMat6(mats6().plaster);
   const { ivory, gold, light, plaster } = mats6(), { glass } = mat5(), G = new THREE.Group(), GL = new THREE.Group(); add(G); add(GL);
   const dbl = m => { const c = m.clone(); c.side = THREE.DoubleSide; return c; }, iv = dbl(ivory), put = (g, m, y) => { const o = new THREE.Mesh(g, m); void y; G.add(o); return o; };
   const carpets = [null, 'wine', 'emerald', 'royal'], TH = 0.5;
@@ -7249,10 +7290,10 @@ function balconies6() {
     const cm = surfMat5(areaTex6(carpets[l]), 1, 1, 1, { roughness: 0.95 }), stone = surfMat5(marblePro5('calacatta', 2), 1, 1, 1, { color: 0xa9a59c, roughness: 0.25 });
     for (const [a0, a1] of arcs) {
       // marble along the rail, carpet behind it, plaster underneath
-      put(arcGeo6(r0, Y, r0 + 2.6, Y, a0, a1, true, 3), dbl(stone)); put(arcGeo6(r0 + 2.6, Y + 0.004, E.r0, Y + 0.004, a0, a1, true, 5), dbl(cm)); put(arcGeo6(r0, Y - TH, E.r0, Y - TH, a0, a1, false), plaster); G.add(arcTube6(r0 + 2.6, Y, 0.03, a0, a1, gold));
+      put(arcGeo6(r0, Y, r0 + 2.6, Y, a0, a1, true, 3), dbl(stone)); put(arcGeo6(r0 + 2.6, Y + 0.004, E.r0, Y + 0.004, a0, a1, true, 5), dbl(cm)); put(under6(arcGeo6(r0, Y - TH, E.r0, Y - TH, a0, a1, false)), cof); G.add(arcTube6(r0 + 2.6, Y, 0.03, a0, a1, gold));
       // the outer strip, broken where the escalators come through
       const cuts = ESC6.map(e => [Math.min(e.foot, e.head), Math.max(e.foot, e.head)]).map(([p, q]) => (p < a0 ? [p + 360, q + 360] : [p, q])).filter(([p, q]) => p > a0 - 0.1 && q < a1 + 0.1).sort((p, q) => p[0] - q[0]); let a = a0;
-      for (const c of cuts.concat([[a1, a1]])) { if (c[0] - a > 0.2) { put(arcGeo6(E.r0, Y + 0.004, r1, Y + 0.004, a, c[0], true, 5), dbl(cm)); put(arcGeo6(E.r0, Y - TH, r1, Y - TH, a, c[0], false), plaster); outer(a, c[0]); } a = c[1]; }
+      for (const c of cuts.concat([[a1, a1]])) { if (c[0] - a > 0.2) { put(arcGeo6(E.r0, Y + 0.004, r1, Y + 0.004, a, c[0], true, 5), dbl(cm)); put(under6(arcGeo6(E.r0, Y - TH, r1, Y - TH, a, c[0], false)), cof); outer(a, c[0]); } a = c[1]; }
       for (const c of cuts) { rail(E.r0, c[0], c[1], Y, false); rail(r1, c[0], c[1], Y, false); if (l === LV6 - 1) { const e = ESC6.find(q => Math.abs(q.foot - c[0]) < 0.1 || Math.abs(q.foot + 360 - c[1]) < 0.1 || Math.abs(q.foot - c[1]) < 0.1) || ESC6[0]; radial(e.foot, E.r0, r1, Y); } }
       rail(r0, a0, a1, Y, true); radial(a0, r0, r1, Y); radial(a1, r0, r1, Y);
       function outer(p, q) {   // the outside rail, with gaps where the bridges join on level 1
