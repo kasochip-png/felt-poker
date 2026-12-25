@@ -1,5 +1,9 @@
 - Dec 24, 9:58 AM: joined with the Gamealia branch and tested (blackjack, poker, roulette, crash, slots, kart, claw, card on the Gamealia build; 59 stops; walking). In single-player builds the goal tower is a WEEKLY GOAL of 40 of your own table hands (GOAL_TARGET in demo/shims.js). docs/ (the public ad demo) still has the older build. Don't merge the Gamealia first-minute guide until that chat says it passed.
 
+## Dec 25, 6 PM ET: graphics round 3, saved but NOT in docs/ yet (paused for ad work)
+- Blast Off: `smokeMat6` (one draw, src/film6.js) and heat haze `HAZE6` in the film's last step; glossier rocket paint; metal-flake car paint `flake6` (src/cars6.js, one new shader program).
+- Seen in pictures only. Still to do: soft shadows (stools and machines look fine under tables already), tests (first-night, goto, demo-play crash and cars), timing on the Mac, publish, new zips, tell the pitch and own-links threads.
+
 ## Dec 25, 1:45 PM ET: graphics pass 1 (live, f3ce1aa)
 - `src/mirror6.js`: the ground floor marble shows a real mirror picture of the hall (640x400, every second frame, about 70 draws). `Q.mir` in casino.js turns it off when a machine is slow (its own step in tune(), and part of all6()); remembered in feltQ6. Off in light mode, the penthouse and karts. `?mirror` forces it, `?nomirror` stops it. Materials with their own onBeforeCompile must call `mirror6(s)` as well as `night6(s)`.
 - Same file, `rays6()`: seven shafts of light from the dome, one draw. `softBeam6(material)` in film6.js makes any light cone fade at its edges: use it for every new cone.

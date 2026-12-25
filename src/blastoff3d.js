@@ -78,7 +78,7 @@ function boHull(rk) {
   // the film look: a painted hull with panel seams, rivets and hatches, turned gold bands, glass portholes, ribbed boosters and a real bell
   const put = (o, x, y, z, to) => { o.position.set(x || 0, y || 0, z || 0); (to || rk).add(o); return o; }, cyl = (r0, r1, h, m, open) => new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, 48, 1, !!open), m);
   const hull = skin6({ rows: [0.1, 0.24, 0.42, 0.66, 0.88], cols: 6, rivets: 40, hatches: [[0.56, 0.6, 0.1, 0.1], [0.12, 0.38, 0.12, 0.07]] }), cap = skin6({ rows: [0.05, 0.3, 0.58], cols: 5, rivets: 34 }), tube = skin6({ rows: [0.12, 0.36, 0.6, 0.84], cols: 3, rivets: 18 }), nozzle = skin6({ ribs: [[0.05, 0.95, 9]] });
-  const white = new THREE.MeshPhysicalMaterial({ color: 0xf3f0ea, roughness: 0.36, clearcoat: 0.7, clearcoatRoughness: 0.2, ...hull }), red = new THREE.MeshPhysicalMaterial({ color: 0xc4121f, roughness: 0.34, clearcoat: 0.85, clearcoatRoughness: 0.16, ...cap }), side = new THREE.MeshPhysicalMaterial({ color: 0xf3f0ea, roughness: 0.38, clearcoat: 0.6, clearcoatRoughness: 0.2, ...tube });
+  const white = new THREE.MeshPhysicalMaterial({ color: 0xf3f0ea, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.07, ...hull }), red = new THREE.MeshPhysicalMaterial({ color: 0xc4121f, roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.05, ...cap }), side = new THREE.MeshPhysicalMaterial({ color: 0xf3f0ea, roughness: 0.38, clearcoat: 0.6, clearcoatRoughness: 0.2, ...tube });
   const steel = new THREE.MeshStandardMaterial({ color: 0xa9aeb6, metalness: 1, roughness: 0.34, side: THREE.DoubleSide, ...nozzle }), gold = new THREE.MeshStandardMaterial({ color: 0xe6b552, metalness: 1, roughness: 0.22 }), dark = new THREE.MeshStandardMaterial({ color: 0x23262d, metalness: 0.75, roughness: 0.45 }), plain = new THREE.MeshPhysicalMaterial({ color: 0xc4121f, roughness: 0.32, clearcoat: 0.8 });
   const band = (r, y, h, m, to, x) => { const t = Math.min(0.012, h * 0.3); put(cyl(r, r, h, m), x, y, 0, to); for (const q of [-1, 1]) { const e = new THREE.Mesh(new THREE.TorusGeometry(r, t, 8, 56), m); e.rotation.x = Math.PI / 2; put(e, x, y + q * h / 2, 0, to); } };
   rk.add(turned6([[0.27, 0.0], [0.315, 0.12], [0.335, 0.4], [0.342, 0.9], [0.34, 1.5], [0.32, 2.05]], white)); rk.add(turned6([[0.32, 2.05], [0.296, 2.28], [0.246, 2.52], [0.168, 2.74], [0.085, 2.89], [0.03, 2.95]], red)); rk.add(turned6([[0.09, 2.875], [0.06, 2.95], [0.028, 3.0], [0.018, 3.08], [0, 3.12]], gold));
@@ -174,7 +174,7 @@ function blastOff5() {
   const collar = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 0.5, 64, 1, true), new THREE.MeshStandardMaterial({ color: 0x2a2d35, metalness: 0.7, roughness: 0.4, side: THREE.DoubleSide })); collar.position.set(0, HATCH - 0.25, 0); collar.userData.ceil = true; root.add(collar);
   const crim = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.06, 8, 72), new THREE.MeshBasicMaterial({ color: 0xff7a2e, toneMapped: false })); crim.rotation.x = Math.PI / 2; crim.position.set(0, HATCH - 0.5, 0); crim.userData.ceil = true; root.add(crim);
   // effects: smoke puffs, a fireball and debris
-  const NS = lite ? 16 : 34, smoke = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.5, 1.5), new THREE.MeshBasicMaterial({ map: puffTex6(), color: 0xe2dcd2, transparent: true, opacity: 0.62, depthWrite: false }), NS);
+  const NS = lite ? 22 : 70, sg6 = new THREE.PlaneGeometry(1.5, 1.5), sa6 = new THREE.InstancedBufferAttribute(new Float32Array(NS * 3), 3); sg6.setAttribute('at6', sa6); const smoke = new THREE.InstancedMesh(sg6, smokeMat6(0.03), NS); smoke.renderOrder = 4;
   smoke.frustumCulled = false; smoke.count = 0; root.add(smoke);
   const fireball = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), new THREE.MeshBasicMaterial({ color: 0xff9a2a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); fireball.visible = false; root.add(fireball);
   const core = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), new THREE.MeshBasicMaterial({ color: 0xfff4d0, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false })); core.visible = false; root.add(core);
@@ -216,7 +216,7 @@ function blastOff5() {
   solids.push({ x: X, z: Z, r: 1.85 });
 
   const M4b = new THREE.Matrix4(), Qb = new THREE.Quaternion(), Sb = new THREE.Vector3(), Pb = new THREE.Vector3(), Eb = new THREE.Euler();
-  const puff = (x, y, z, vx, vy, vz, life, s0) => { if (BO.smoke.length >= NS) BO.smoke.shift(); BO.smoke.push({ x, y, z, vx, vy, vz, age: 0, life, s0 }); };
+  const puff = (x, y, z, vx, vy, vz, life, s0) => { if (BO.smoke.length >= NS) BO.smoke.shift(); BO.smoke.push({ x, y, z, vx, vy, vz, age: 0, life, s0, r: Math.random() }); };
   const near = () => { if (BO.focus) return true; const p = cam ? cam.position : null; return !!p && Math.hypot(p.x - X, p.z - Z) < 22; };
   const snd = k => { if (near() && typeof window.sound === 'function') try { window.sound(k); } catch (e) {} };
   function explode(y) {
@@ -248,7 +248,7 @@ function blastOff5() {
         const left = st.betMs - ms; if (left < 1200) { fireOn = Math.max(0, 1 - left / 1200) * 0.35; shake = 0.006; if (Math.random() < 0.3) puff((Math.random() - 0.5) * 0.6, PADY, (Math.random() - 0.5) * 0.6, (Math.random() - 0.5) * 1.5, 0.3, (Math.random() - 0.5) * 1.5, 1600, 0.5); }
       } else if (st.phase === 'run') {
         const alt = boAlt(ms); y = REST + alt; fireOn = ms < 700 ? 0.5 + ms / 1400 : 1; shake = ms < 1200 ? 0.02 : alt < 4 ? 0.008 : 0.003; armOpen = 1;
-        if (alt < 3 && Math.random() < (lite ? 0.35 : 0.7)) { const a = Math.random() * 7, sp = 1.2 + Math.random() * 2.2; puff(Math.cos(a) * 0.4, PADY + 0.1, Math.sin(a) * 0.4, Math.cos(a) * sp, 0.15 + Math.random() * 0.5, Math.sin(a) * sp, 2600 + Math.random() * 1600, 0.7); }
+        if (alt < 3.5) for (let q = 0; q < (lite ? 1 : 2); q++) if (Math.random() < (lite ? 0.35 : 0.6)) { const a = Math.random() * 7, sp = 1.4 + Math.random() * 2.6; puff(Math.cos(a) * 0.4, PADY + 0.1, Math.sin(a) * 0.4, Math.cos(a) * sp, 0.1 + Math.random() * 0.45, Math.sin(a) * sp, 2600 + Math.random() * 2200, 0.8); }
         if (y > HATCH) { gone = true; skyGone = ms - 700 - (Math.sqrt(0.0625 + 0.56 * (HATCH - REST)) - 0.25) / 0.28 * 1000; }
       } else { armOpen = 1; BO.hidden = true; }
     }
@@ -266,9 +266,11 @@ function blastOff5() {
     // smoke
     let n = 0;
     for (let i = BO.smoke.length - 1; i >= 0; i--) { const p = BO.smoke[i]; p.age += dt * 1000; if (p.age > p.life) { BO.smoke.splice(i, 1); continue; } }
-    for (const p of BO.smoke) { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vx *= 0.985; p.vz *= 0.985; p.vy *= 0.99; const k = p.age / p.life, s = p.s0 * (0.6 + k * 2.2) * (1 - Math.pow(k, 3));
+    for (const p of BO.smoke) { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vx *= 0.985; p.vz *= 0.985; p.vy *= 0.99; const k = p.age / p.life, s = p.s0 * (0.6 + 2.6 * Math.sqrt(k)); if (n >= NS) break; sa6.setXYZ(n, k, p.r, R0.fire.visible ? Math.max(0, 1 - Math.hypot(p.x, p.y - rk.position.y + 0.6, p.z) / 2.6) * Math.min(1, fireOn) : 0);
       M4b.compose(Pb.set(p.x, p.y, p.z), Qb.copy(cam.quaternion).multiply(BOQ.setFromAxisAngle(BOZ, p.x * 9 + p.age * 0.0002)), Sb.set(s, s, s)); smoke.setMatrixAt(n++, M4b); }
-    smoke.count = n; smoke.instanceMatrix.needsUpdate = true;
+    smoke.count = n; smoke.instanceMatrix.needsUpdate = sa6.needsUpdate = true;
+    // hot air behind and above the flame
+    HAZE6.w = 0; if (R0.fire.visible && cam && !lite) { Pb.set(X, rk.position.y - 1.1, Z); const d = Pb.distanceTo(cam.position); Pb.project(cam); if (Pb.z < 1 && d < 45) HAZE6.set(Pb.x / 2 + 0.5, Pb.y / 2 + 0.5, 1.5 / d / Math.tan(cam.fov * Math.PI / 360) / 2, Math.min(1, fireOn) * Math.min(1, (45 - d) / 15)); }
     // explosion
     if (BO.boom) {
       const k = (performance.now() - BO.boom.t) / 1000;

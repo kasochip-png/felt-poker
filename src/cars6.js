@@ -4,8 +4,16 @@
    changes the odds. X gets you in and out. Server: comp.car. */
 const CARS6 = [['comet', 'COMET', 750000], ['midnight', 'MIDNIGHT', 7500000], ['aurora', 'AURORA', 75000000]];
 const CARS = { on: false, tray: null, sig: '', show: [], rides: new Set(), buy: null, pos: null };
+// metal flakes under the clear coat: up close every grain of the paint tips its own way and glints as you walk past; the lacquer on top stays smooth
+function flake6(m) {
+  if (lite) return m; m.customProgramCacheKey = () => 'flake6';
+  m.onBeforeCompile = s => { s.uniforms.uPool = POOL6.map; s.uniforms.uPoolK = POOL6.k; night6(s); mirror6(s);
+    s.fragmentShader = s.fragmentShader.replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      { vec3 c = floor(vFilm * 420.0); float n = clamp(1.4 - length(fwidth(vFilm)) * 420.0 * 0.8, 0.0, 1.0); if (n > 0.0) { vec3 h = fract(sin(vec3(dot(c, vec3(12.99, 78.23, 37.72)), dot(c, vec3(39.35, 11.14, 83.16)), dot(c, vec3(73.16, 52.24, 9.15)))) * 43758.55) - 0.5; normal = normalize(normal + h * 0.2 * n); } }`); };
+  return m;
+}
 const carM6 = k => (carM6[k] || (carM6[k] = { T: 1,
-  body: k === 0 ? new THREE.MeshPhysicalMaterial({ color: 0xd8101f, roughness: 0.22, metalness: 0.25, clearcoat: 1, clearcoatRoughness: 0.04 }) : k === 1 ? new THREE.MeshPhysicalMaterial({ color: 0x0b0c12, roughness: 0.18, metalness: 0.6, clearcoat: 1, clearcoatRoughness: 0.03 }) : new THREE.MeshPhysicalMaterial({ color: 0x8f7bff, roughness: 0.12, metalness: 0.75, clearcoat: 1, iridescence: 1, iridescenceIOR: 1.9, emissive: 0x2a1470, emissiveIntensity: 0.6 }),
+  body: flake6(k === 0 ? new THREE.MeshPhysicalMaterial({ color: 0xd8101f, roughness: 0.3, metalness: 0.55, clearcoat: 1, clearcoatRoughness: 0.04 }) : k === 1 ? new THREE.MeshPhysicalMaterial({ color: 0x10131d, roughness: 0.32, metalness: 0.8, clearcoat: 1, clearcoatRoughness: 0.03 }) : new THREE.MeshPhysicalMaterial({ color: 0x8f7bff, roughness: 0.12, metalness: 0.75, clearcoat: 1, iridescence: 1, iridescenceIOR: 1.9, emissive: 0x2a1470, emissiveIntensity: 0.6 })),
   trim: k === 0 ? new THREE.MeshStandardMaterial({ color: 0xf4f6fa, roughness: 0.3 }) : k === 1 ? mats6().gold : new THREE.MeshBasicMaterial({ color: 0x7dfcff, toneMapped: false }),
   tyre: new THREE.MeshStandardMaterial({ color: 0x141416, roughness: 0.85 }), dark: new THREE.MeshStandardMaterial({ color: 0x17181d, roughness: 0.5 }), seat: new THREE.MeshStandardMaterial({ color: [0x2a1a14, 0x6b1420, 0xf0ecff][k], roughness: 0.6 }),
   rim: new THREE.MeshStandardMaterial({ color: [0xdfe4ea, 0xe2b752, 0xcfeaff][k], metalness: 1, roughness: 0.2 }), head: new THREE.MeshBasicMaterial({ color: 0xf4fbff, toneMapped: false }), tail: new THREE.MeshBasicMaterial({ color: 0xff2438, toneMapped: false }),

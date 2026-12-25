@@ -29,10 +29,12 @@ class Film6 {
     this.mUp = mat(`varying vec2 vUv; uniform sampler2D tA; uniform vec2 uPx; uniform float uK; void main(){ vec3 c = texture2D(tA, vUv).rgb * 4.0; for (int i = -1; i <= 1; i += 2) { c += texture2D(tA, vUv + vec2(float(i), 0.0) * uPx).rgb * 2.0 + texture2D(tA, vUv + vec2(0.0, float(i)) * uPx).rgb * 2.0; c += texture2D(tA, vUv + vec2(float(i), 1.0) * uPx).rgb + texture2D(tA, vUv + vec2(float(i), -1.0) * uPx).rgb; } gl_FragColor = vec4(c / 16.0 * uK, 1.0); }`, { tA: { value: null }, uPx: V2(), uK: { value: 1 } }, { blending: THREE.AdditiveBlending, transparent: true, premultipliedAlpha: true });
     this.mOut = mat(depth + `#define saturate(a) clamp(a, 0.0, 1.0)
       varying vec2 vUv; uniform sampler2D tA, tAO, tGlow; uniform vec2 uPx; uniform float uGlow, uAO, uDof, uFocus, uAspect;\n` + (TONE6.plain || THREE.ShaderChunk.tonemapping_pars_fragment).replace('#ifndef saturate', '#ifndef saturate') + `
+      uniform vec4 uHz; uniform float uT;
       vec3 pic(vec2 p){ vec3 c = min(texture2D(tA, p).rgb, vec3(24.0)); if (uAO > 0.0) { float a = texture2D(tAO, p).r, l = dot(c, vec3(0.3, 0.6, 0.1)); a = mix(1.0, a, uAO * (1.0 - smoothstep(0.7, 1.6, l))); c *= mix(vec3(a * a * 0.6 + a * 0.4), vec3(a), 0.5) + vec3(0.035, 0.012, 0.0) * (1.0 - a) * a; } return c; }
       float coc(float z){ return uDof * smoothstep(uFocus * 1.35, uFocus * 4.2, z); }
       void main(){
-        vec3 c = pic(vUv); float k = uDof > 0.01 ? coc(zAt(vUv)) : 0.0;
+        vec2 P6 = vUv; if (uHz.w > 0.001) { vec2 h = (vUv - uHz.xy) * vec2(uAspect, 0.5) / uHz.z; float m = uHz.w * exp(-dot(h, h) * 1.8); if (m > 0.02) { float s = 26.0 / uHz.z, y = vUv.y * s + uT * 5.0; P6 += m * uHz.z * 0.035 * vec2(sin(y + sin(vUv.x * s * 1.7 + uT * 2.3) * 1.6) + 0.5 * sin(y * 2.3 + vUv.x * s), 0.6 * cos(y * 1.3 + vUv.x * s * 1.9)); } }
+        vec3 c = pic(P6); float k = uDof > 0.01 ? coc(zAt(P6)) : 0.0;
         if (k > 0.03) { float w = 1.0, rot = 6.2831853 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); for (int i = 0; i < 20; i++) { float f = sqrt((float(i) + 0.6) / 20.0), t = rot * 0.25 + float(i) * 2.3999632; vec2 p = vUv + vec2(cos(t) / uAspect, sin(t)) * f * k * 0.0085; float q = coc(zAt(p)); q = q > 0.08 ? 1.0 : 0.0; vec3 s = pic(p); q *= 1.0 + 1.5 * smoothstep(0.8, 2.0, max(s.r, s.g)); c += s * q; w += q; } c /= w; }
         c += texture2D(tGlow, vUv).rgb * uGlow;
         c = NeutralToneMapping(c * 1.12);
@@ -42,7 +44,7 @@ class Film6 {
         vec2 v = (vUv - 0.5) * vec2(1.05, 0.95); c *= 1.0 - smoothstep(0.18, 0.75, dot(v, v) * 1.6) * 0.2;
         c = mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
         c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00583)))) - 0.5) / 255.0; gl_FragColor = vec4(c, 1.0); }`,
-      { tDepth: { value: null }, uNF: V2(), tA: { value: null }, tAO: { value: null }, tGlow: { value: null }, uPx: V2(), uGlow: { value: 1 }, uAO: { value: 1 }, uDof: { value: 0 }, uFocus: { value: 6 }, uAspect: { value: 1 }, toneMappingExposure: { value: 1 } });
+      { tDepth: { value: null }, uNF: V2(), tA: { value: null }, tAO: { value: null }, tGlow: { value: null }, uPx: V2(), uGlow: { value: 1 }, uAO: { value: 1 }, uDof: { value: 0 }, uFocus: { value: 6 }, uAspect: { value: 1 }, toneMappingExposure: { value: 1 }, uHz: { value: HAZE6 }, uT: { value: 0 } });
     this.qs = new THREE.Scene(); this.qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mOut); this.q.frustumCulled = false; this.qs.add(this.q);
   }
   setSize(w, h) {
@@ -65,7 +67,7 @@ class Film6 {
     const g0 = Q.bloom ? 0 : 1;   // a slow machine gets its glow from a quarter-size picture instead of a half-size one: nearly free
     { const d = this.mDown.uniforms; let src = s; for (let i = g0; i < this.mips.length; i++) { const m = this.mips[i], w = i === g0 && g0 ? 1.8 : 1; d.tA.value = src.texture; d.uPx.value.set(w / src.width, w / src.height); d.uFirst.value = i === g0 ? 1 : 0; d.uKnee.value = this.look.knee; this.pass(this.mDown, m); src = m; }
     const p = this.mUp.uniforms; for (let i = this.mips.length - 1; i > g0; i--) { const a = this.mips[i]; p.tA.value = a.texture; p.uPx.value.set(1 / a.width, 1 / a.height); p.uK.value = this.look.wide; this.pass(this.mUp, this.mips[i - 1]); } }
-    const o = this.mOut.uniforms; o.tDepth.value = D; o.uNF.value.set(...nf); o.tA.value = s.texture; o.tAO.value = this.ao.texture; o.tGlow.value = this.mips[g0].texture; o.uPx.value.set(1 / this.w, 1 / this.h); o.uGlow.value = this.look.glow; o.uAO.value = fx ? this.look.ao : 0; o.uDof.value = fx ? this.dof : 0; o.uFocus.value = this.f || 6; o.uAspect.value = this.w / this.h; o.toneMappingExposure.value = R.toneMappingExposure;
+    const o = this.mOut.uniforms; o.uT.value = performance.now() / 1000 % 600; o.tDepth.value = D; o.uNF.value.set(...nf); o.tA.value = s.texture; o.tAO.value = this.ao.texture; o.tGlow.value = this.mips[g0].texture; o.uPx.value.set(1 / this.w, 1 / this.h); o.uGlow.value = this.look.glow; o.uAO.value = fx ? this.look.ao : 0; o.uDof.value = fx ? this.dof : 0; o.uFocus.value = this.f || 6; o.uAspect.value = this.w / this.h; o.toneMappingExposure.value = R.toneMappingExposure;
     this.pass(this.mOut, null); R.autoClear = auto; R.info.autoReset = tm; void sh;
   }
   dispose() { for (const t of [this.main, this.ao, this.ao2, ...this.mips]) t.dispose(); for (const m of [this.mAO, this.mBlur, this.mDown, this.mUp, this.mOut]) m.dispose(); this.q.geometry.dispose(); }
@@ -94,6 +96,24 @@ function turned6(pts, mat, sharp, seg) {
 // hotter than white: what a lamp or a flame is to a camera (the glow picks it up; without the film look it is simply bright)
 const hot6 = (c, k) => new THREE.Color(c).multiplyScalar(k || 2.2);
 // one soft, lumpy cloud, lit from above, for smoke and steam that always faces you
+// Rolling smoke, one draw: every puff wears away at its own edges as it ages, is lit from above and by the fire near it, and thins out where it meets the floor.
+// at6 per puff: age 0 to 1, a random number, how close the fire is 0 to 1
+function smokeMat6(floorY) {
+  return new THREE.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { tP: { value: puffTex6() }, uFloor: { value: floorY }, uNight: NIGHT6.k },
+    vertexShader: `attribute vec3 at6; varying vec2 vU, vW; varying vec3 vA; void main() { vU = uv; vA = at6; vec4 c = modelMatrix * instanceMatrix * vec4(0.0, 0.0, 0.0, 1.0); vec4 w = modelMatrix * instanceMatrix * vec4(position, 1.0); vW = vec2(w.y, w.y - c.y); gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `varying vec2 vU, vW; varying vec3 vA; uniform sampler2D tP; uniform float uFloor, uNight;
+      void main() {
+        vec2 q = vU - 0.5; float r = length(q) * 2.0; vec4 a = texture2D(tP, vU), b = texture2D(tP, fract(q * 0.55 + vec2(vA.y * 7.1, vA.y * 3.7 + vA.x * 0.12) + 0.5));
+        float d = a.a * smoothstep(1.0, 0.35, r), e = smoothstep(vA.x * 0.75 - 0.12, vA.x * 0.75 + 0.35, d * (0.55 + 0.75 * b.a));
+        float o = d * e * 0.6 * smoothstep(0.0, 0.08, vA.x) * (1.0 - smoothstep(0.55, 1.0, vA.x)) * smoothstep(0.0, 0.4, vW.x - uFloor);
+        float up = 0.5 + 0.5 * clamp(vW.y * 1.4 + (b.r - 0.6), -1.0, 1.0); vec3 c = mix(vec3(0.42, 0.42, 0.44), vec3(0.95, 0.93, 0.90), up) * (0.6 + 0.55 * a.r) * (1.0 - 0.7 * uNight);
+        c += vec3(1.9, 0.62, 0.14) * vA.z * vA.z * (1.25 - up) * (0.5 + a.r); gl_FragColor = vec4(c, o);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }` });
+}
+// hot air over a flame: the picture shimmers there (in the film look's last step). x, y on screen, how wide it looks, how strong
+const HAZE6 = new THREE0.Vector4(0, 0, 1, 0);
 function puffTex6() {
   return puffTex6.t || (puffTex6.t = canvasTex(256, 256, (g, w) => { const rn = rng5(12); for (let i = 0; i < 46; i++) { const a = rn() * 6.28, d = Math.sqrt(rn()) * w * 0.27, x = w / 2 + Math.cos(a) * d, y = w / 2 + Math.sin(a) * d, r = w * (0.08 + rn() * 0.13), l = 232 - (y / w) * 96 + rn() * 14 | 0, q = g.createRadialGradient(x - r * 0.15, y - r * 0.25, 0, x, y, r); q.addColorStop(0, 'rgba(' + [l, l - 3, l - 9] + ',.5)'); q.addColorStop(0.55, 'rgba(' + [l - 18, l - 22, l - 28] + ',.26)'); q.addColorStop(1, 'rgba(' + [l - 30, l - 34, l - 40] + ',0)'); g.fillStyle = q; g.fillRect(0, 0, w, w); } }));
 }
