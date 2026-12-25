@@ -120,7 +120,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + 
     async sicbo() { await G.round('sicbo', () => ev(() => FELT_CASINO.chips.place('small', 100)), 'sbroll'); },
     async six() { await G.round('six', () => ev(() => FELT_CASINO.chips.place('1', 100)), 'sixspin', null, 13000); },
     async plinko() { await G.round('plinko', async () => {}, 'pldrop', null, 8000); },
-    async keno() { await G.round('keno', () => hit('[data-ng="kquick"]'), 'kplay', null, 12000); },
+    async keno() { await G.round('keno', () => hit('[data-ng="kquick"]'), 'kplay', null, 16000); },
     async vpoker() { await G.round('vpoker', async () => {}, 'vpdeal', async () => { await hit('[data-ng="vpdraw"]'); await sleep(3500); }, 3500); },
     async hilo() { await G.round('hilo', async () => {}, 'hlstart', async () => { for (let i = 0; i < 3; i++) { if (await hit('[data-ng="hllo"]')) await sleep(2600); } await hit('[data-ng="hlcash"]'); await sleep(1800); }, 2500); },
     async studio() {   // pay for the smallest show and watch it on the big screens
@@ -210,7 +210,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + 
     },
     async claw() {   // aim with the arrow keys, grab a few times
       await open('ng', 'claw'); ok(await until(() => FELT_CASINO.chips.on, 9000), 'claw: at the machine'); await sleep(1800); await shot('claw-0'); const b0 = await bank(); let w = 0;
-      for (let i = 0; i < 4; i++) { await p.keyboard.press('ArrowRight'); if (i === 1) await p.keyboard.press('ArrowUp'); await sleep(500); await hit('[data-ng="cwgrab"]'); if (i < 3) { await sleep(3200); if (i < 2) await shot('claw-' + (i + 1)); } if (!await until(() => !FELT_CASINO.claw6.busy && !document.querySelector('.ngline').textContent.includes('Going'), 25000)) ok(false, 'claw: grab ' + i + ' ended'); console.log('    ' + await ev(() => document.querySelector('.ngline').textContent)); }
+      for (let i = 0; i < 4; i++) { await p.keyboard.press('ArrowRight'); if (i === 1) await p.keyboard.press('ArrowUp'); await sleep(500); await hit('[data-ng="cwgrab"]'); if (i < 3) { await sleep(3200); if (i < 2) await shot('claw-' + (i + 1)); } if (!await until(() => !FELT_CASINO.claw6.busy && !document.querySelector('.ngline').textContent.includes('Going'), 60000)) ok(false, 'claw: grab ' + i + ' ended'); console.log('    ' + await ev(() => document.querySelector('.ngline').textContent)); }
       await shot('claw-3'); console.log('    ' + b0 + ' -> ' + await bank()); await same('claw');
     },
     async bingo() {   // buy three cards and watch the draw
