@@ -56,7 +56,7 @@ class Film6 {
   }
   render() {
     const auto = R.autoClear, sh = R.shadowMap.autoUpdate, tm = R.info.autoReset, fx = Q.fx !== false && Q.bloom, s = this.main; if (!this.w) this.setSize(mounted.clientWidth || innerWidth, mounted.clientHeight || innerHeight);
-    this.focus(); R.setRenderTarget(s); R.render(this.scene, cam); R.info.autoReset = false; R.autoClear = false;
+    this.focus(); R.setRenderTarget(s); if (this.scene === scene) drawHall6(); else R.render(this.scene, cam); R.info.autoReset = false; R.autoClear = false;
     const D = s.depthTexture, nf = [cam.near, cam.far];
     if (fx) {
       const u = this.mAO.uniforms, ty = 1 / cam.projectionMatrix.elements[5], tx = 1 / cam.projectionMatrix.elements[0]; u.tDepth.value = D; u.uNF.value.set(...nf); u.uTan.value.set(tx, ty); u.uPx.value.set(1 / this.w, 1 / this.h); this.pass(this.mAO, this.ao);
