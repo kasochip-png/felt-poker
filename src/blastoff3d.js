@@ -132,7 +132,7 @@ function blastOff5() {
   // glowing rings set into the floor, and light beams sweeping up the rocket from the edge of the pad
   const glowRing = (r, c, th) => { const m = new THREE.Mesh(new THREE.RingGeometry(r - th, r, 96), new THREE.MeshBasicMaterial({ color: c, toneMapped: false })); m.rotation.x = -Math.PI / 2; m.position.y = 0.03; root.add(m); return m; };
   const ringA = glowRing(5.45, 0xff7a2e, 0.09), ringB = glowRing(2.05, 0x4fd8ff, 0.06);
-  const beamM = new THREE.MeshBasicMaterial({ color: 0xffd9a8, transparent: true, opacity: 0.08, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide }), beams = [];
+  const beamM = softBeam6(new THREE.MeshBasicMaterial({ color: 0xffd9a8, transparent: true, opacity: 0.08, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, side: THREE.DoubleSide })), beams = [];
   for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, bm = new THREE.Mesh(new THREE.ConeGeometry(0.9, 7, 20, 1, true), beamM); bm.geometry.translate(0, -3.5, 0); const piv = new THREE.Group(); piv.position.set(Math.cos(a) * 1.75, 6.6, Math.sin(a) * 1.75); piv.add(bm); piv.lookAt(X, 0, Z); root.add(piv); beams.push(piv);
     const can = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.16, 0.22, 16), new THREE.MeshStandardMaterial({ color: 0x1b1e24, metalness: 0.7, roughness: 0.4 })); can.position.set(Math.cos(a) * 1.5, PADY + 0.11, Math.sin(a) * 1.5); root.add(can);
     const lens = new THREE.Mesh(new THREE.CircleGeometry(0.11, 16), new THREE.MeshBasicMaterial({ color: 0xfff1d0, toneMapped: false })); lens.rotation.x = -Math.PI / 2; lens.position.set(can.position.x, PADY + 0.225, can.position.z); root.add(lens); }

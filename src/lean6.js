@@ -89,8 +89,8 @@ function calm6(dt) { if (LEAN.warm || BT6 && !BT6.ready) { CALM6.n = CALM6.at = 
   // still over 24 ms a picture: turn the extras down now, while nobody sees it, not in the middle of the first walk. tune() puts them back if it did not help
   if (CALM6.n > 5 && !CALM6.set) { CALM6.set = true; const ms = D.reduce((a, b) => a + b, 0) / D.length; if (ms > 24 && composer && !Q.hq && !Q.all && Q.near < 1.6) { Q.prev = ms; Q.step++; all6(); CALM6.n = D.length = 0; } } }
 // what this machine settled on last time, so a second visit starts smooth (kept for a week: a faster browser or a charger can change it)
-function keepQ6() { try { localStorage.setItem('feltQ6', JSON.stringify({ t: Date.now(), near: Q.near, fx: Q.fx, bloom: Q.bloom, dpr: Q.dpr, all: !!Q.all })); } catch (e) {} }
-function lastQ6() { try { const s = JSON.parse(localStorage.getItem('feltQ6') || 'null'); if (!s || !(Date.now() - s.t < 6048e5) || !(s.dpr >= 0.75)) return; Q.near = s.near === 1.6 ? 1.6 : 1; Q.fx = s.fx !== false; Q.bloom = s.bloom !== false; Q.all = !!s.all; Q.dpr = Math.min(Q.dpr, s.dpr); } catch (e) {} }
+function keepQ6() { try { localStorage.setItem('feltQ6', JSON.stringify({ t: Date.now(), near: Q.near, fx: Q.fx, bloom: Q.bloom, mir: Q.mir, dpr: Q.dpr, all: !!Q.all })); } catch (e) {} }
+function lastQ6() { try { const s = JSON.parse(localStorage.getItem('feltQ6') || 'null'); if (!s || !(Date.now() - s.t < 6048e5) || !(s.dpr >= 0.75)) return; Q.near = s.near === 1.6 ? 1.6 : 1; Q.fx = s.fx !== false; Q.bloom = s.bloom !== false; Q.mir = s.mir !== undefined ? !!s.mir : !s.all; Q.all = !!s.all; Q.dpr = Math.min(Q.dpr, s.dpr); } catch (e) {} }
 function calmed6() { return CALM6.n > 5 || (CALM6.at > 0 && performance.now() - CALM6.at > 5000); }
 
 // ---- a shorter list for drawing. Two thirds of the things on the floor are drawn as part of a big mesh (see batch6.js), but three.js still

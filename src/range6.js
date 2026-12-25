@@ -21,7 +21,7 @@ function rgLamp6(g, x, y, z, top, len) {
   const { gold } = mats6(); P6(g, new THREE.CylinderGeometry(0.014, 0.014, top, 8), iron6(), x, y + top / 2 + 0.2, z);
   const s = turned6([[0.05, 0.24], [0.07, 0.17], [0.2, 0.1], [0.3, 0]], iron6(), 1, 36); s.material = rgM6('shade', () => new THREE.MeshStandardMaterial({ color: 0x14261f, metalness: 0.3, roughness: 0.3, side: THREE.DoubleSide })); s.position.set(x, y, z); g.add(s);
   P6(g, new THREE.TorusGeometry(0.3, 0.012, 8, 40), gold, x, y, z, { rx: Math.PI / 2 }); P6(g, new THREE.SphereGeometry(0.085, 20, 14), rgM6('bulb', () => new THREE.MeshBasicMaterial({ color: hot6(0xffdf9e, 1.8), toneMapped: false })), x, y + 0.02, z);
-  if (lite) return; const c = P6(g, new THREE.ConeGeometry(1.15, len, 32, 1, true), rgM6('beam', () => new THREE.MeshBasicMaterial({ color: 0xffe2a8, map: beamTex6(), transparent: true, opacity: 0.075, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, blending: THREE.AdditiveBlending })), x, y - len / 2, z); c.renderOrder = 3; c.castShadow = false; c.userData.noShadow = true;
+  if (lite) return; const c = P6(g, new THREE.ConeGeometry(1.15, len, 32, 1, true), rgM6('beam', () => softBeam6(new THREE.MeshBasicMaterial({ color: 0xffe2a8, map: beamTex6(), transparent: true, opacity: 0.075, depthWrite: false, side: THREE.DoubleSide, toneMapped: false, blending: THREE.AdditiveBlending }))), x, y - len / 2, z); c.renderOrder = 3; c.castShadow = false; c.userData.noShadow = true;
 }
 // ---- one dartboard, facing +z: a leather surround, the wires you can catch a dart on, a ring of light, and an open cabinet
 function dartWall6(g, R) {

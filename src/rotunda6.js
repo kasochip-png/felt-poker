@@ -48,7 +48,7 @@ function ring6(r0, r1, mat, y, cx, cz) {   // a flat ring (or disc) of flooring 
 function floor6() {
   const { gold } = mats6(), W = WALL_X, Z0 = WALL_Z, Z1 = FRONT_Z + 0.6, D = Z1 - Z0, cz = (Z0 + Z1) / 2;
   slab(0, cz, W * 2, D, surfMat5(areaTex6('onyx'), W * 2, D, 7, { roughness: 0.96 }), 0);
-  const mt = marblePro5('calacatta', 2), stone = (w, d) => surfMat5(mt, w, d, 3, { color: 0xb6b2aa, roughness: 0.22, clearcoat: 0.5, clearcoatRoughness: 0.25, envMapIntensity: 0.5 }), perM = stone(1, 1);
+  const mt = marblePro5('calacatta', 2), stone = (w, d) => surfMat5(mt, w, d, 3, { color: 0x918b82, roughness: 0.22, clearcoat: 0.5, clearcoatRoughness: 0.25, envMapIntensity: 0.5 }), perM = stone(1, 1);
   const edge = (x, z, w, d) => inst('w6edge', () => new THREE.BoxGeometry(1, 1, 1), gold, M4(x, 0.03, z, 0, 0, 0, w, 0.02, d), { noShadow: true });
   const walk = (x, z, w, d, along) => { slab(x, z, w, d, stone(w, d), 0.02); if (along !== 'x') for (const s of [-1, 1]) edge(x + s * w / 2, z, 0.14, d); if (along !== 'z') for (const s of [-1, 1]) edge(x, z + s * d / 2, w, 0.14); };
   const R = R6, a = R.ring0 - 1.2, b = R.ring1 + 1.4;   // the great circular promenade under the ring balcony

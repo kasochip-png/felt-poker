@@ -921,7 +921,7 @@ function build5() {
   if (typeof chessLounge5 === 'function') chessLounge5();
   levels6();   // three open balconies over the round hall, escalators (src/levels6.js)
   gallery6();   // glass lifts and the Sky Lounge (src/gallery6.js)
-  motes6(); court6();   // the Water Court, statues and the floor of every area (src/court6.js)
+  motes6(); rays6(); court6();   // the Water Court, statues and the floor of every area (src/court6.js)
   barLounge6();   // sofas beside the bar (src/rotunda6.js)
   if (FRONT_Z > 80) speedRoom6(); else speedwayDoor5(); if (typeof speedwayModel5 === 'function' && FRONT_Z > 80) speedwayModel5();   // the doors out to the FELT Speedway go-kart track (src/kart3d.js)   // chess lounge + Give Me Money Please board (src/chess3d.js)
   doorway(scene, CLASSIC_X, BACK_Z, { kind: 'classic' }, 'CLASSIC FELT', 'Casual · free chips · room codes', '#4fe08a', 'classic');

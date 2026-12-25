@@ -28,7 +28,7 @@ class Film6 {
       void main(){ vec3 c = g(vec2(0.0)) * 0.25 + (g(vec2(-1.0, -1.0)) + g(vec2(1.0, -1.0)) + g(vec2(-1.0, 1.0)) + g(vec2(1.0, 1.0))) * 0.125 + (g(vec2(-2.0, 0.0)) + g(vec2(2.0, 0.0)) + g(vec2(0.0, 2.0)) + g(vec2(0.0, -2.0))) * 0.0625; gl_FragColor = vec4(c, 1.0); }`, { tA: { value: null }, uPx: V2(), uFirst: { value: 0 }, uKnee: { value: 0.9 } });
     this.mUp = mat(`varying vec2 vUv; uniform sampler2D tA; uniform vec2 uPx; uniform float uK; void main(){ vec3 c = texture2D(tA, vUv).rgb * 4.0; for (int i = -1; i <= 1; i += 2) { c += texture2D(tA, vUv + vec2(float(i), 0.0) * uPx).rgb * 2.0 + texture2D(tA, vUv + vec2(0.0, float(i)) * uPx).rgb * 2.0; c += texture2D(tA, vUv + vec2(float(i), 1.0) * uPx).rgb + texture2D(tA, vUv + vec2(float(i), -1.0) * uPx).rgb; } gl_FragColor = vec4(c / 16.0 * uK, 1.0); }`, { tA: { value: null }, uPx: V2(), uK: { value: 1 } }, { blending: THREE.AdditiveBlending, transparent: true, premultipliedAlpha: true });
     this.mOut = mat(depth + `#define saturate(a) clamp(a, 0.0, 1.0)
-      varying vec2 vUv; uniform sampler2D tA, tAO, tGlow; uniform vec2 uPx; uniform float uGlow, uAO, uDof, uFocus, uAspect;\n` + THREE.ShaderChunk.tonemapping_pars_fragment.replace('#ifndef saturate', '#ifndef saturate') + `
+      varying vec2 vUv; uniform sampler2D tA, tAO, tGlow; uniform vec2 uPx; uniform float uGlow, uAO, uDof, uFocus, uAspect;\n` + (TONE6.plain || THREE.ShaderChunk.tonemapping_pars_fragment).replace('#ifndef saturate', '#ifndef saturate') + `
       vec3 pic(vec2 p){ vec3 c = min(texture2D(tA, p).rgb, vec3(24.0)); if (uAO > 0.0) { float a = texture2D(tAO, p).r, l = dot(c, vec3(0.3, 0.6, 0.1)); a = mix(1.0, a, uAO * (1.0 - smoothstep(0.7, 1.6, l))); c *= mix(vec3(a * a * 0.6 + a * 0.4), vec3(a), 0.5) + vec3(0.035, 0.012, 0.0) * (1.0 - a) * a; } return c; }
       float coc(float z){ return uDof * smoothstep(uFocus * 1.35, uFocus * 4.2, z); }
       void main(){
@@ -110,6 +110,13 @@ function motes6() {
 }
 
 // a beam of light through the air: bright at the lamp, gone by the time it lands
+// a light cone that fades towards its edges and close to the camera, so it looks like lit air and not like a glass funnel
+function softBeam6(m) {
+  m.onBeforeCompile = s => {
+    s.vertexShader = s.vertexShader.replace('void main() {', 'varying vec3 vBN, vBV; varying float vBY; void main() { vBY = uv.y;').replace('#include <project_vertex>', '#include <project_vertex>\nvBN = normalMatrix * normal; vBV = -mvPosition.xyz;');
+    s.fragmentShader = s.fragmentShader.replace('void main() {', 'varying vec3 vBN, vBV; varying float vBY; void main() {').replace('#include <opaque_fragment>', '{ float e = abs(dot(normalize(vBN), normalize(vBV))); diffuseColor.a *= 1.5 * e * smoothstep(0.03, 0.9, e) * smoothstep(0.0, 0.5, vBY) * smoothstep(0.4, 3.0, length(vBV)); }\n#include <opaque_fragment>');
+  }; m.customProgramCacheKey = () => 'softBeam6'; return m;
+}
 const beamTex6 = () => beamTex6.t || (beamTex6.t = canvasTex(4, 128, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#fff'); q.addColorStop(0.35, '#999'); q.addColorStop(1, '#000'); g.fillStyle = q; g.fillRect(0, 0, w, h); }));
 
 // walls with something on them: silk damask, tone on tone, that catches the light where the pattern is woven smooth
