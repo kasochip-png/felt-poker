@@ -194,6 +194,20 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + 
       }
       ok(taps >= 3, 'tower: ' + taps + ' real doors tapped, ended ' + ends.join(', ')); await same('tower');
     },
+    async dice() {   // drag the arrow on the rail, roll a few, try the other side
+      await open('ng', 'dice'); await sleep(2000); await shot('dice-0'); const at = v => G.spot('dice', [-1.3 + v / 100 * 2.6, 2.74 + 0.24, -1.46]); const p0 = await at(50), p1 = await at(25);
+      await p.mouse.move(...p0); await p.mouse.down(); await p.mouse.move((p0[0] + p1[0]) / 2, p1[1]); await sleep(150); await p.mouse.move(...p1); await sleep(300); await p.mouse.up(); const cut = await ev(() => __ng.NG.di.cut); ok(Math.abs(cut - 25) < 5, 'dice: slid the arrow to ' + cut);
+      for (let r = 0; r < 3; r++) { if (r === 2) { await hit('[data-ng="diflip"]'); await sleep(400); } ok(await until(() => { const e = document.querySelector('[data-ng="diroll"]'); if (e && !e.disabled) { e.click(); return 1; } }, 9000), 'dice: roll ' + (r + 1)); await until(() => __ng.NG.di.res, 4000); if (!r) { await sleep(350); await shot('dice-mid'); } await until(() => !__ng.NG.busy, 6000); await sleep(900); await shot('dice-' + (r + 1)); }
+      await same('dice');
+    },
+    async dragontiger() { await open('ng', 'dragontiger'); await sleep(2000); await shot('dt-0'); for (let r = 0; r < 3; r++) { await ev(r => { const C = FELT_CASINO.chips; if (!r) C.place('dragon', 100); if (r === 1) C.place('tie', 100); }, r); await sleep(500); ok(await until(() => { const e = document.querySelector('[data-ng="dtdeal"]'); if (e && !e.disabled) { e.click(); return 1; } }, 9000), 'dragontiger: deal ' + (r + 1)); await until(() => __ng.NG.dt.res && !__ng.NG.busy, 8000); await sleep(1300); await shot('dt-' + (r + 1)); await sleep(900); } await same('dragontiger'); },
+    async mstud() {   // bet every street twice, then fold one
+      await open('ng', 'mstud'); await sleep(2000); await shot('ms-0');
+      for (let r = 0; r < 3; r++) { ok(await until(() => { const e = document.querySelector('[data-ng="msdeal"]'); if (e && !e.disabled) { e.click(); return 1; } }, 9000), 'mstud: hand ' + (r + 1)); await until(() => __ng.NG.ms.run && !__ng.NG.busy, 5000); await sleep(1100); if (!r) await shot('ms-deal');
+        if (r === 2) { ok(await hit('[data-ng="msfold"]'), 'mstud: fold'); await sleep(1500); await shot('ms-fold'); break; }
+        for (let s = 0; s < 3; s++) { ok(await until(() => { const e = document.querySelector('[data-ng="msr1"]'); if (e && !e.disabled) { e.click(); return 1; } }, 6000), 'mstud: street ' + (s + 1)); await until(() => !__ng.NG.busy, 6000); await sleep(700); if (!r && s === 1) await shot('ms-2'); } await sleep(900); await shot('ms-end' + r); await sleep(900); }
+      await same('mstud');
+    },
     async claw() {   // aim with the arrow keys, grab a few times
       await open('ng', 'claw'); ok(await until(() => FELT_CASINO.chips.on, 9000), 'claw: at the machine'); await sleep(1800); await shot('claw-0'); const b0 = await bank(); let w = 0;
       for (let i = 0; i < 4; i++) { await p.keyboard.press('ArrowRight'); if (i === 1) await p.keyboard.press('ArrowUp'); await sleep(500); await hit('[data-ng="cwgrab"]'); if (i < 3) { await sleep(3200); if (i < 2) await shot('claw-' + (i + 1)); } if (!await until(() => !FELT_CASINO.claw6.busy && !document.querySelector('.ngline').textContent.includes('Going'), 25000)) ok(false, 'claw: grab ' + i + ' ended'); console.log('    ' + await ev(() => document.querySelector('.ngline').textContent)); }

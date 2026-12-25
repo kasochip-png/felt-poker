@@ -2516,6 +2516,8 @@ function cpLayoutTex(key, col, title) {
     if (key === 'tcp') { arcText('DEALER QUALIFIES WITH QUEEN HIGH', 226, 17, 0.6); ring(258); arcText('PAIR PLUS: PAIR 1 \u00B7 FLUSH 4 \u00B7 STRAIGHT 6 \u00B7 TRIPS 30 \u00B7 STR FLUSH 40', 288, 13, 0.55); seats(a => { spot(a, 448, 'PAIR+', { s: 27, dia: true }); spot(a, 380, 'ANTE', { s: 27 }); spot(a, 318, 'PLAY', { s: 24, box: true }); }); }
     if (key === 'lir') { arcText('TENS OR BETTER 1 \u00B7 TWO PAIR 2 \u00B7 TRIPS 3 \u00B7 STRAIGHT 5 \u00B7 FLUSH 8', 226, 14, 0.6); ring(256); arcText('FULL HOUSE 11 \u00B7 QUADS 50 \u00B7 STRAIGHT FLUSH 200 \u00B7 ROYAL 1000', 284, 13, 0.55); seats(a => { spot(a, 450, '$', { s: 26 }); spot(a, 388, '2', { s: 24 }); spot(a, 328, '1', { s: 22 }); }); }
     if (key === 'uth') { arcText('DEALER OPENS WITH A PAIR OR BETTER', 226, 17, 0.6); ring(258); arcText('BLIND PAYS ON A STRAIGHT OR BETTER \u00B7 TRIPS PAYS ON TRIPS OR BETTER', 288, 13, 0.55); seats(a => { spot(a, 452, 'TRIPS', { s: 24 }); spot(a, 388, 'ANTE', { s: 23, off: -27 }); spot(a, 388, 'BLIND', { s: 23, off: 27 }); spot(a, 322, 'PLAY', { s: 22, box: true }); }); }
+    if (key === 'dragontiger') { arcText('HIGH CARD WINS EVEN MONEY  \u00B7  A TIE RETURNS HALF', 214, 15, 0.6); const box = (px, y, s, label, sub, fill) => { g.fillStyle = fill; g.strokeStyle = gold + '.95)'; g.lineWidth = 3.5; g.beginPath(); g.roundRect(cx + px - s * 1.15, y - s * 1.15, s * 2.3, s * 2.3, 10); g.fill(); g.stroke(); g.fillStyle = gold + '1)'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 ' + (s > 45 ? 25 : 19) + 'px Georgia, serif'; g.fillText(label, cx + px, y - s * 0.72); g.font = '700 14px Georgia, serif'; g.fillText(sub, cx + px, y + s * 0.82); }; box(-136, 366, 54, 'DRAGON', '1 to 1', '#a31a1acc'); box(136, 366, 54, 'TIGER', '1 to 1', '#b8741acc'); box(0, 340, 36, 'TIE', '11 to 1', '#12603fcc'); box(0, 430, 36, 'SUITED', '50 to 1', '#3a2a78cc'); }
+    if (key === 'mstud') { arcText('PAIR OF JACKS 1 \u00B7 TWO PAIR 2 \u00B7 TRIPS 3 \u00B7 STRAIGHT 4 \u00B7 FLUSH 6', 218, 14, 0.7); arcText('FULL HOUSE 10 \u00B7 QUADS 40 \u00B7 STRAIGHT FLUSH 100 \u00B7 ROYAL 500', 240, 14, 0.7); seats(a => { spot(a, 452, 'ANTE', { s: 28 }); spot(a, 384, '1ST', { s: 25, off: 64 }); spot(a, 384, '2ND', { s: 25 }); spot(a, 384, '3RD', { s: 25, off: -64 }); }); }
     if (key === 'hilo') { arcText('HIGHER OR LOWER?  \u00B7  A MATCH COUNTS FOR BOTH  \u00B7  ACES HIGH', 226, 16, 0.6); ring(256); seats(a => spot(a, 440, 'BET', { s: 32 })); }
     if (key === 'vpoker') { arcText('ROYAL 800 \u00B7 STRAIGHT FLUSH 50 \u00B7 QUADS 25 \u00B7 FULL HOUSE 9 \u00B7 FLUSH 6', 218, 14, 0.7); arcText('STRAIGHT 4 \u00B7 TRIPS 3 \u00B7 TWO PAIR 2 \u00B7 JACKS OR BETTER 1', 240, 14, 0.7); ring(262); seats(a => spot(a, 452, 'BET', { s: 32 })); }
     if (key === 'paigow') { arcText('HIGH HAND MUST OUTRANK LOW HAND', 226, 17, 0.6); ring(258); arcText('WIN BOTH HANDS TO WIN \u00B7 5% COMMISSION \u00B7 COPIES GO TO THE DEALER', 288, 13, 0.55);
@@ -2546,7 +2548,7 @@ function cpDealerTable(g, key, col, title) {
   // seats: five, with a pair of face-down cards at each
   g.userData.seats = []; g.userData.dealer = [0, -0.7];
   for (let i = 0; i < 5; i++) { const a = (i + 0.5) / 5 * Math.PI, cx = Math.cos(a) * (R0 + 0.8), cz = Math.sin(a) * (R0 + 0.8); chair(P, cx, cz, Math.atan2(cx, cz) + Math.PI); g.userData.seats.push([cx, cz]);
-    if (i % 2 === 0) { card(g, Math.cos(a) * 1.0 - 0.06, Math.sin(a) * 0.95, a, false, 0.98); card(g, Math.cos(a) * 1.0 + 0.06, Math.sin(a) * 0.95 + 0.03, a + 0.12, false, 0.985); } }
+    if (i % 2 === 0 && key !== 'dragontiger' && (key !== 'mstud' || i !== 2)) { card(g, Math.cos(a) * 1.0 - 0.06, Math.sin(a) * 0.95, a, false, 0.98); card(g, Math.cos(a) * 1.0 + 0.06, Math.sin(a) * 0.95 + 0.03, a + 0.12, false, 0.985); } }
   const top2 = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 0.42), new THREE.MeshBasicMaterial({ toneMapped: false, map: ngLabel(title, '#f3d58a', 512, 112) })); top2.position.set(0, 2.7, -0.95); g.add(top2);
   const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 1.6, 8), M.metal); pole.position.set(0, 1.7, -1.0); g.add(pole);
   hoverRing(g, R0 + 0.85, R0 + 0.85); decal(M.contact, g.position.x, g.position.z, 5, 4, g.position.y + 0.02);
@@ -2596,7 +2598,7 @@ function cardPit5() {
 // drag them onto the game's own printed spots. Spots are the cloth's canvas spots for the centre seat (canvas 1024 x 512
 // over a 3.5 m half-disc, so 1 px = 3.5/1024 m; the centre seat's spots sit on the table's +z axis).
 const CP_PX = 3.5 / 1024;
-const CP_SPOTS = { war: [['bet', 0, 410, 36], ['raise', -82, 410, 30]], reddog: [['bet', 0, 430, 32], ['raise', 0, 345, 26]], tcp: [['ante', 0, 380, 27], ['pp', 0, 448, 27], ['play', 0, 318, 26]],
+const CP_SPOTS = { dragontiger: [['dragon', -136, 366, 54], ['tiger', 136, 366, 54], ['tie', 0, 340, 36], ['suited', 0, 430, 36]], mstud: [['bet', 0, 452, 28], ['r0', -64, 384, 25], ['r1', 0, 384, 25], ['r2', 64, 384, 25]], war: [['bet', 0, 410, 36], ['raise', -82, 410, 30]], reddog: [['bet', 0, 430, 32], ['raise', 0, 345, 26]], tcp: [['ante', 0, 380, 27], ['pp', 0, 448, 27], ['play', 0, 318, 26]],
   lir: [['bet', 0, 450, 26], ['b2', 0, 388, 24], ['b1', 0, 328, 22]], uth: [['ante', -27, 388, 23], ['blind', 27, 388, 23], ['trips', 0, 452, 24], ['play', 0, 322, 26]], paigow: [['bet', 0, 440, 30]], hilo: [['bet', 0, 440, 32]], vpoker: [['bet', 0, 452, 32]] };
 function cpTable(game) { if (game === 'race') return raceTable6(); if (game === 'bank') return BANK6.o; if (game === 'stocks') return EX6.o; if (game === 'sports') return SPT6.o; return picks.find(p => p.userData && (p.userData.kind === 'cardgame' || p.userData.kind === 'ng') && p.userData.game === game && p.userData.P) || null; }
 function cpWorld(o, lx, ly, lz) { return new THREE.Vector3(lx, ly, lz).applyMatrix4(o.userData.P); }
@@ -2612,7 +2614,7 @@ function cpDef(game) {
   if (game === 'stacker' || game === 'toss') return { cells: [], y: 0.94, cap: 1, dealer: [0, 1, 0], cam: DEF6[game], acts: () => game === 'toss' ? { x: 1.45, z: 0.95, y: 0.96, w: 0.9 } : { x: 0, z: 1.35, y: 0.75, w: 1.3 }, home: { y: 1, at: () => ({ x: 0, z: 0 }) } };
   if (CP_SPOTS[game]) return {
     cells: CP_SPOTS[game].map(([key, px, r, s]) => { const cx = px * CP_PX, cz = r * CP_PX, h = Math.max(0.1, s * CP_PX * 1.15); return { key, x0: cx - h, x1: cx + h, z0: cz - h, z1: cz + h, cx, cz }; }),   // UTH's Ante sits left of the Blind as you face the dealer
-    y: 1.052, cap: 7, dealer: [0, 1.05, -0.13], cam: [[0, 3.35, 3.3], [0, 0.95, 0.78]],
+    y: 1.052, cap: 7, dealer: [0, 1.05, -0.13], cam: DEF6[game] || [[0, 3.35, 3.3], [0, 0.95, 0.78]],
     acts: i => [{ x: 0.76, z: 1.2 }, { x: -0.76, z: 1.2 }, { x: 0.76, z: 0.95 }, { x: -0.76, z: 0.95 }][i % 4],
     // stacks ride the padded rail either side of your seat, leaving the spots in front of you clear
     home: { y: 1.2, at: (i) => { const b = Math.PI / 2 + (i % 2 ? 1 : -1) * (0.24 + Math.floor(i / 2) * 0.125); return { x: Math.cos(b) * 1.86, z: Math.sin(b) * 1.86 }; } } };
