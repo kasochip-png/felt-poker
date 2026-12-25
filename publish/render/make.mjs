@@ -48,7 +48,8 @@ fs.writeFileSync(path.join(out, 'privacy.html'), page(`${g.name}: privacy`, `<h1
 <h2>What our host sees</h2>
 <p>The site is hosted by Render. Like any web host, it handles your internet address and the pages you ask for so it can send them to you.</p>
 <h2>Ads</h2>
-<p>There are no ads on this site right now. If that changes, this page will name the ad company and explain your choices before any ad is shown.</p>
+<p>We have applied to show ads from Google AdSense. Until Google approves this site, it shows no ads and loads nothing from Google's ad service.</p>
+<p>Once ads are on, Google and its partners may use cookies and your internet address to show ads, limit repeats and measure them. Our players include teens, so we ask for ads that are not based on personal interests. You can read <a href="https://policies.google.com/technologies/partner-sites">how Google uses data from sites like this one</a> and change your choices in <a href="https://myadcenter.google.com/">My Ad Center</a>.</p>
 <footer><a href="./">Back to ${g.name}</a></footer>`));
 fs.writeFileSync(path.join(out, 'ads.txt'), 'google.com, pub-9554348182532559, DIRECT, f08c47fec0942fa0\n');
 
