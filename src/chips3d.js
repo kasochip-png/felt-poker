@@ -85,11 +85,15 @@ function tbActs(list) {
   const n = list.filter(a => !a.bare).length; let i = 0;
   TB.acts = list.map(a => {
     const p = a.bare ? a : TB.actAt(i++, n), w = a.w || p.w || 0.54, d = a.d || p.d || 0.2, y = p.y != null ? p.y : TB.y, r = { act: true, gold: !!a.gold, key: a.key, cx: p.x, cz: p.z, x0: p.x - w / 2, x1: p.x + w / 2, z0: p.z - d / 2, z1: p.z + d / 2, w, d };
-    if (!a.bare) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.03, d), tbPlateMats(a)); m.position.copy(tbW(p.x, y + 0.016, p.z)); m.quaternion.setFromRotationMatrix(TB.P); if (p.rx) m.rotateX(p.rx); m.castShadow = !lite; TB.g.add(m); r.m = m; }
+    if (!a.bare) { const m = new THREE.Mesh(tbShapes().plate, tbPlateMats(a)); m.scale.set(w, 0.03, d); m.position.copy(tbW(p.x, y + 0.016, p.z)); m.quaternion.setFromRotationMatrix(TB.P); if (p.rx) m.rotateX(p.rx); m.castShadow = !lite; TB.g.add(m); r.m = m; }
     return r; });
   needs = true;
 }
 // ---- your chips in front of you ----
+// shared shapes: a stack is redrawn many times a hand, and a shape made on the spot would stay in graphics memory for good
+let tbKit = null;
+function tbShapes() { return tbKit || (tbKit = { hit: new THREE.CylinderGeometry(0.15, 0.15, 1, 10), hidden: new THREE.MeshBasicMaterial({ visible: false }), ring: new THREE.RingGeometry(0.125, 0.15, 32), glow: new THREE.MeshBasicMaterial({ color: 0xffd76e, toneMapped: false, transparent: true, opacity: 0.9, depthWrite: false }), plate: new THREE.BoxGeometry(1, 1, 1) }); }
+const tbJit = (i, k, j) => { const v = Math.sin(i * 12.99 + k * 78.23 + j * 37.7) * 43758.5; return v - Math.floor(v); };   // the same small untidiness every time, so a redraw never makes the chips twitch
 function tbStacks(avail) {
   if (!TB.on) return; TB.avail = Math.max(0, avail | 0);
   for (const s of TB.stacks) TB.g.remove(s.grp); TB.stacks = [];
@@ -98,11 +102,11 @@ function tbStacks(avail) {
   dens.forEach((d, i) => {
     const v = d[0], n = Math.max(1, Math.min(TB.cap || (TB.game === "roulette" ? 9 : 14), Math.floor(TB.avail / v))), grp = new THREE.Group(), hp = H.at ? H.at(i, dens.length) : { x: H.x + i * H.dx, z: H.z }, x = hp.x;
     grp.position.copy(tbW(hp.x, H.y != null ? H.y : TB.y, hp.z)); grp.quaternion.setFromRotationMatrix(TB.P);
-    for (let k = 0; k < n; k++) { const c = tbChip(v); c.position.set((Math.random() - 0.5) * 0.008, TB_H / 2 + k * TB_H, (Math.random() - 0.5) * 0.008); c.rotation.y = Math.random() * 6; grp.add(c); }
+    for (let k = 0; k < n; k++) { const c = tbChip(v); c.position.set((tbJit(v, k, 0) - 0.5) * 0.008, TB_H / 2 + k * TB_H, (tbJit(v, k, 1) - 0.5) * 0.008); c.rotation.y = tbJit(v, k, 2) * 6; grp.add(c); }
     // an invisible, easy-to-grab handle around the stack
-    const hit = new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.15, Math.max(0.15, n * TB_H + 0.05), 10), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = n * TB_H / 2; hit.userData.stack = v; grp.add(hit);
+    const hit = new THREE.Mesh(tbShapes().hit, tbShapes().hidden); hit.scale.y = Math.max(0.15, n * TB_H + 0.05); hit.position.y = n * TB_H / 2; hit.userData.stack = v; grp.add(hit);
     // the picked value glows underneath
-    if (v === TB.sel) { const ring = new THREE.Mesh(new THREE.RingGeometry(0.125, 0.15, 32), new THREE.MeshBasicMaterial({ color: 0xffd76e, toneMapped: false, transparent: true, opacity: 0.9, depthWrite: false })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.003; grp.add(ring); }
+    if (v === TB.sel) { const ring = new THREE.Mesh(tbShapes().ring, tbShapes().glow); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.003; grp.add(ring); }
     TB.g.add(grp); TB.stacks.push({ v, grp, hit, x, n });
   });
   needs = true;
@@ -113,7 +117,7 @@ function tbSetBets(bets) {
   if (!TB.on) return; TB.bets = Object.assign({}, bets || {});
   for (const k in TB.betObjs) for (const m of TB.betObjs[k]) TB.g.remove(m);
   TB.betObjs = {};
-  for (const k in TB.bets) { if (!TB.bets[k]) continue; TB.betObjs[k] = tbSplit(TB.bets[k], 10).map((v, i) => { const m = tbChip(v); m.position.copy(tbBetPos(k, i)); m.rotation.y = Math.random() * 6; m.userData.bet = k; TB.g.add(m); return m; }); }
+  for (const k in TB.bets) { if (!TB.bets[k]) continue; TB.betObjs[k] = tbSplit(TB.bets[k], 10).map((v, i) => { const m = tbChip(v); m.position.copy(tbBetPos(k, i)); m.rotation.y = tbJit(v, i, 3) * 6; m.userData.bet = k; TB.g.add(m); return m; }); }
   needs = true;
 }
 // ---- tweens ----

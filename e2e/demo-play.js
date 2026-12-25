@@ -3,7 +3,7 @@
 const { chromium } = require('playwright'), fs = require('fs');
 const [, , URL0, OUT = '/tmp/felt-play', LIST = 'poker,blackjack,inbetween,roulette,craps,vslot,wheel,crash,stacker,toss,scratch,pulltab,chess,kart,darts,axe,archery'] = process.argv; fs.mkdirSync(OUT, { recursive: true });
 const sleep = ms => new Promise(r => setTimeout(r, ms));
-let fails = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + m); if (!c) fails++; };
+let fails = 0, CDP = null; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + m); if (!c) fails++; };
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const p = await (await b.newContext({ viewport: { width: 1000, height: 600 } })).newPage(); p.setDefaultTimeout(8000);
@@ -237,6 +237,7 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + 
     darts() { return this.aim('darts'); }, axe() { return this.aim('axe'); }, archery() { return this.aim('archery'); },
   };
   for (const g of LIST.split(',')) { if (process.env.SPEED) await ev(() => { __F.length = 0; }); try { await G[g](); } catch (e) { ok(false, g + ': ' + e.message.split('\n')[0]); await shot(g + '-err').catch(() => {}); } await ev(() => { const x = document.querySelector('#cmodal [data-c="close"], #czSheet [data-cz="back"]'); if (x) x.click(); }).catch(() => {});
+    if (process.env.MEM) { CDP = CDP || await p.context().newCDPSession(p); await sleep(1200); await CDP.send('HeapProfiler.collectGarbage'); const h = await CDP.send('Runtime.getHeapUsage'), m = await ev(() => { const D = FELT_CASINO._dbg; let o = 0; D.scene.traverse(() => o++); return [D.R.info.memory.geometries, D.R.info.memory.textures, D.R.info.programs.length, o, document.querySelectorAll('*').length]; }); console.log('MEM ' + g + ' heap ' + (h.usedSize / 1e6).toFixed(1) + ' MB, shapes/textures/shaders/objects/page ' + m.join(' ')); }   // MEM=1 with a repeated list shows whether anything piles up
     if (process.env.SPEED) console.log('SPEED ' + g + ' ' + await ev(() => { const L = __F.map(x => x[0]).sort((a, b) => a - b), q = k => L[Math.floor(L.length * k)]; return L.length + ' frames, middle ' + q(0.5) + ' ms, slowest 5% ' + q(0.95) + ', worst ' + L.slice(-4).join(' '); }));
     await sleep(700); }
   console.log(fails ? fails + ' FAILED' : 'all good'); await b.close(); process.exit(fails ? 1 : 0);
