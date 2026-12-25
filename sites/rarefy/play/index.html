@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="theme-color" content="#0d0a1f" />
+<meta name="description" content="Rarefy: name anything that fits. The rarer your answer, the rarer the gem you dig up. Play solo, daily, or live with friends." />
+<title>Rarefy — rare answers win gems</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpolygon points='32,4 58,24 32,60 6,24' fill='%23a970ff'/%3E%3Cpolygon points='32,4 44,24 32,60 20,24' fill='%23d9c2ff'/%3E%3C/svg%3E" />
+<link rel="stylesheet" href="style.css" />
+<link rel="stylesheet" href="demo.css" />
+
+</head>
+<body>
+<div id="portal-loading">Rarefy<div class="dp-spinner"></div></div>
+<div class="flash" id="flash"></div>
+  <canvas id="fx" aria-hidden="true"></canvas>
+<div class="sky" aria-hidden="true"><div class="stars s1"></div><div class="stars s2"></div><div class="glow"></div></div>
+
+<div id="app">
+
+  <!-- Top bar: sound + settings, always reachable -->
+  <div class="topbar">
+    <button class="icon-btn" id="btn-home" title="Home" aria-label="Home" hidden>
+      <svg viewBox="0 0 24 24"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+    </button>
+    <div class="spacer"></div>
+    <button class="icon-btn" id="btn-sound" title="Sound" aria-label="Toggle sound">
+      <svg viewBox="0 0 24 24" class="on"><path d="M4 9v6h4l5 4V5L8 9zM16 8a5 5 0 0 1 0 8M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+      <svg viewBox="0 0 24 24" class="off"><path d="M4 9v6h4l5 4V5L8 9zM17 9l5 6M22 9l-5 6"/></svg>
+    </button>
+    <button class="icon-btn" id="btn-settings" title="Settings" aria-label="Settings">
+      <svg viewBox="0 0 24 24"><path d="M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </div>
+
+  <!-- HOME -->
+  <section class="screen" id="screen-home" data-active>
+    <header class="brand">
+      <canvas class="hero-mascot" id="home-mascot" aria-hidden="true"></canvas>
+      <div class="logo-gem hidden" id="logo-gem"></div>
+      <h1 class="wordmark"><span>R</span><span>a</span><span>r</span><span>e</span><span>f</span><span>y</span></h1>
+      <p class="tagline">Name anything that fits. <b>Rare answers dig up rare gems.</b></p>
+      <p class="stats" id="home-stats"></p>
+      <p class="muted small" id="lang-note"></p>
+    </header>
+
+    <div class="challenge-banner hidden" id="challenge-banner"></div>
+
+    <div class="menu">
+      <button class="menu-btn big daily" data-action="daily">
+        <span class="menu-icon">☀</span>
+        <span class="menu-text"><strong>Daily Dig</strong><span id="daily-sub">7 questions, same for everyone today</span></span>
+        <span class="streak hidden" id="home-streak"></span>
+      </button>
+      <button class="menu-btn big" data-action="unlimited">
+        <span class="menu-icon">∞</span>
+        <span class="menu-text"><strong>Unlimited</strong><span>3 lives. How deep can you go?</span></span>
+      </button>
+      <div class="menu-row">
+        <button class="menu-btn" data-action="create">
+          <span class="menu-icon">👥</span>
+          <span class="menu-text"><strong>Battle rooms</strong><span>Last one standing wins. Play against the computer</span></span>
+        </button>
+        <button class="menu-btn hideout" data-action="hideout">
+          <span class="menu-icon">⌂</span>
+          <span class="menu-text"><strong>Hideout</strong><span id="hideout-sub">A 3D block world to build and trade in</span></span>
+        </button>
+      </div>
+      <button class="menu-btn big" data-action="profile">
+          <span class="menu-icon">◆</span>
+          <span class="menu-text"><strong>Your Glint</strong><span id="profile-sub">Unlock new looks as you dig</span></span>
+        </button>
+    </div>
+
+    <p class="version-tag" id="version-tag"></p>
+    <div class="home-links"><button class="how-link" id="btn-how">How to play</button></div>
+  </section>
+
+  <!-- PAST DAILY DIGS -->
+  <section class="screen" id="screen-archive">
+    <h2>Past Daily Digs</h2>
+    <p class="muted small">Missed a day? Play any earlier set and see where you'd have placed on that day's board. Archive runs don't touch your streak or the daily board.</p>
+    <div class="archive-grid" id="archive-grid"></div>
+    <button class="primary" data-go="home">Back</button>
+  </section>
+
+  <section class="screen" id="screen-board">
+    <h2>Leaderboard</h2>
+    <div class="board-tabs" role="tablist">
+      <button class="board-tab" data-scope="today" role="tab">Today</button>
+      <button class="board-tab" data-scope="yesterday" role="tab">Yesterday</button>
+      <button class="board-tab" data-scope="all" role="tab">All time</button>
+      <button class="board-tab" data-scope="streaks" role="tab">Streaks</button>
+      <button class="board-tab" data-scope="ranked" role="tab">Ranked</button>
+    </div>
+    <p class="muted small" id="board-note">&nbsp;</p>
+    <div class="leaderboard"><ol id="board-list"></ol></div>
+    <div class="over-actions">
+      <button class="primary" data-action="daily">Play today's Daily Dig</button>
+      <button class="ghost" data-go="home">Home</button>
+    </div>
+  </section>
+
+  <!-- RANKED -->
+  <section class="screen" id="screen-ranked">
+    <h2>Ranked</h2>
+    <div class="rank-card" id="ranked-card"></div>
+    <div class="rank-ladder" id="ranked-ladder"></div>
+    <ul class="rank-rules">
+      <li><b>10 questions</b> on Medium from every topic, on the standard clock. No hints, no skips.</li>
+      <li>Your rating is the <b>average of your last 10 ranked digs</b>, so one lucky run can't carry you and one bad run won't sink you.</li>
+      <li>Play <b>3 placement digs</b> to get your rank and a spot on the ranked board.</li>
+      <li><b>Ranked rooms</b> with friends count too (2+ players, same fixed format).</li>
+      <li>Leaving a ranked dig halfway still counts what you had.</li>
+    </ul>
+    <form class="board-join" id="ranked-name-form" autocomplete="off" hidden>
+      <input type="text" id="ranked-name" maxlength="18" placeholder="Your name for the ranked board" />
+    </form>
+    <div class="over-actions">
+      <button class="primary" id="ranked-start">Start a ranked dig</button>
+      <button class="secondary" data-action="board" data-scope="ranked">Ranked board</button>
+      <button class="ghost" data-go="home">Home</button>
+    </div>
+  </section>
+
+  <!-- SUGGESTION BOX -->
+  <section class="screen" id="screen-suggest">
+    <h2>Suggest a change</h2>
+    <p class="muted small">Ideas, bugs, a missing answer, a question you'd love to see. It goes straight to the person who makes Rarefy.</p>
+    <form class="suggest-form" id="suggest-form" autocomplete="off">
+      <div class="chips wrap" id="suggest-kinds">
+        <button type="button" class="chip" data-kind="idea" aria-pressed="true">💡 Idea</button>
+        <button type="button" class="chip" data-kind="bug" aria-pressed="false">🐞 Something's broken</button>
+        <button type="button" class="chip" data-kind="answer" aria-pressed="false">✅ Missing answer</button>
+        <button type="button" class="chip" data-kind="question" aria-pressed="false">❓ Question idea</button>
+        <button type="button" class="chip" data-kind="other" aria-pressed="false">💬 Other</button>
+      </div>
+      <textarea id="suggest-text" maxlength="1000" rows="6" placeholder="What should change?"></textarea>
+      <div class="suggest-foot"><input type="text" id="suggest-name" maxlength="18" placeholder="Your name (optional)" /><small class="muted" id="suggest-count">0 / 1000</small></div>
+      <button class="primary" type="submit" id="suggest-send">Send suggestion</button>
+    </form>
+    <div class="suggest-sent hidden" id="suggest-sent">
+      <div class="big-check">✓</div>
+      <p><b>Thanks! Got it.</b><br><span class="muted">Every suggestion gets read.</span></p>
+      <button class="secondary" id="suggest-another">Send another</button>
+    </div>
+    <div class="suggest-mine" id="suggest-mine"></div>
+    <button class="ghost" data-go="home">Home</button>
+  </section>
+
+  <!-- HOW TO PLAY -->
+  <section class="screen" id="screen-how">
+    <h2>How to play</h2>
+    <ol class="how-list">
+      <li><b>Name anything that fits the prompt.</b> “Name a country” takes any real country. Wrong guesses cost nothing while the clock runs, so keep trying.</li>
+      <li><b>The rarer your answer, the better the gem.</b> Answers dig from 100 to 500 metres, and every metre is a point. Everyone says France (100 m). Lots of people try to be clever with Tuvalu, so it only digs 125 m. A real deep cut digs up to 500 m, and only the rarest one to three answers to each question are Legendary.</li>
+      <li><b>Run out of time and you lose a life.</b> The clock gets a little shorter every question, or pick your own time with − and +. When you're done looking at the results, press Next, Enter or Space.</li>
+      <li><b>Every point digs you a metre deeper.</b> Common answers get a shovel; deep cuts get the jet excavator. Glint drills down through topsoil, stone, crystal caverns and magma toward the core, picking up fossils and gems on the way.</li>
+      <li><b>Typos are fine.</b> Close spellings, plurals, sound-alikes and last names get corrected for you, as long as it's clear which answer you meant.</li>
+      <li><b>With friends,</b> everyone sees answers land live. Matching someone's answer is a <i>jinx</i> and halves both scores. The last player standing wins.</li>
+      <li><b>Hot Seat rooms</b> share one prompt and take turns. Every answer can only be used once, so the easy ones go fast. Freeze until your clock runs out and you lose a heart.</li>
+    </ol>
+    <div class="tier-legend" id="tier-legend"></div>
+    <p class="muted small credits">Answer lists include city data from GeoNames (CC BY 4.0), US baby-name data from the Social Security Administration, word frequencies from SUBTLEX-US, rhymes from the CMU Pronouncing Dictionary, word senses from Princeton WordNet 3.1, Minecraft data from PrismarineJS minecraft-data, place names from USGS GNIS and OurAirports, Olympic, music, movie, book, LEGO and wine datasets shared through TidyTuesday, Book-Crossing, goodbooks-10k and Amazon book listings (Iwana et al.), Steam, BoardGameGeek, the Historical Marker Database, MovieTweetings, Open Psychometrics, the Name Suggestion Index, place names from Overture Maps Foundation (CDLA-Permissive-2.0).</p>
+    <button class="primary" data-go="home">Got it</button>
+    <button class="ghost" data-action="intro">Replay the intro</button>
+  </section>
+
+  <!-- After the opening: the best find, then two ways to play -->
+  <section class="screen" id="screen-welcome">
+    <h2>Your best find!</h2>
+    <div class="gem-stage" id="welcome-gem"></div>
+    <p class="welcome-find" id="welcome-find"></p>
+    <div class="menu">
+      <button class="menu-btn big daily" data-action="daily">
+        <span class="menu-icon">☀</span>
+        <span class="menu-text"><strong>Daily Dig</strong><span>7 new questions every day</span></span>
+      </button>
+      <button class="menu-btn big" data-action="create">
+        <span class="menu-icon">👥</span>
+        <span class="menu-text"><strong>Live room</strong><span>Beat four computer players</span></span>
+      </button>
+    </div>
+    <button class="ghost" data-go="home">Main menu</button>
+  </section>
+
+  <!-- SETTINGS -->
+  <section class="screen" id="screen-settings">
+    <h2>Settings</h2>
+    <div style="display:none">
+      <span class="label">Difficulty (Unlimited)</span>
+      <div class="chips" id="set-level"></div>
+    </div>
+    <div class="field">
+      <span class="label">Topics (Unlimited) <small>none picked = everything</small></span>
+      <div class="chips wrap" id="set-cats"></div>
+    </div>
+    <div style="display:none">
+      <span class="label">Your name</span>
+      <input id="set-name" type="text" maxlength="18" placeholder="Shown to friends and on the daily board" />
+    </div>
+    <div class="field">
+      <span class="label">Sound volume <small id="set-volume-val"></small></span>
+      <input id="set-volume" class="vol-slider" type="range" min="0" max="100" step="1" aria-label="Sound volume" />
+    </div>
+    <label class="toggle"><input type="checkbox" id="set-motion" /> <span>Reduce motion</span></label>
+    <button class="primary" data-go="home">Done</button>
+  </section>
+
+  <!-- YOUR GLINT (profile, saved in this browser) -->
+  <section class="screen" id="screen-profile">
+    <canvas class="hero-mascot small" id="prof-mascot" aria-hidden="true"></canvas>
+    <h2>Your Glint</h2>
+    <div class="prof-level" id="prof-level"></div>
+    <div class="prof-stats" id="prof-stats"></div>
+    <h3 class="prof-h">Today's quests <small class="muted" id="prof-q-reset"></small></h3>
+    <div class="prof-quests" id="prof-quests"></div>
+    <h3 class="prof-h">Gems to spend</h3>
+    <div class="prof-gems" id="prof-gems"></div>
+    <h3 class="prof-h">Badges <small class="muted" id="prof-badge-n"></small></h3>
+    <div class="prof-badges" id="prof-badges"></div>
+    <h3 class="prof-h">Looks</h3>
+    <p class="muted small" id="prof-next"></p>
+    <div class="prof-looks" id="prof-looks"></div>
+    <div style="display:none"><h3 class="prof-h">Take your save with you</h3>
+    <p class="muted small">Everything is saved in this browser. Copy your save code to keep a backup or to carry on from another computer: your Glint, streak, rank and Hideout come with it.</p>
+    <div class="prof-save">
+      <button class="secondary" id="prof-save-copy">Copy save code</button>
+      <button class="secondary" id="prof-save-load">Load a save code</button>
+    </div>
+    <div class="prof-save-in hidden" id="prof-save-in">
+      <textarea id="prof-save-text" rows="3" placeholder="Paste a save code that starts with RAREFY1." spellcheck="false" autocomplete="off"></textarea>
+      <div class="prof-save">
+        <span class="muted small" id="prof-save-msg"></span>
+        <button class="primary" id="prof-save-apply" disabled>Check code</button>
+      </div>
+    </div></div>
+    <div class="over-actions">
+      <button class="secondary" data-action="hideout">Open the Hideout</button>
+      <button class="primary" data-go="home">Done</button>
+    </div>
+  </section>
+
+  <!-- HIDEOUT: The Deep, a shared mining world -->
+  <section class="screen" id="screen-hideout">
+    <div class="bx-stage" id="bx-stage">
+      <canvas id="bx-canvas" tabindex="0" aria-label="Glint's Hideout, a shared 3D block world. WASD to move, mouse to look, left click to break, right click to build."></canvas>
+      <div class="bx-vig" aria-hidden="true"></div>
+      <div class="bx-cross" id="bx-cross"></div>
+      <div class="bx-hud">
+        <div class="bx-top">
+          <div class="dp-group">
+            <button class="dp-chip bx-exit" id="bx-exit" aria-label="Leave the Hideout">✕</button>
+            <span class="dp-chip" id="bx-status">Connecting…</span>
+            <span class="dp-chip" id="bx-where"></span>
+          </div>
+          <div class="dp-group">
+            <span class="dp-chip dp-coins" title="Coins"><span class="dp-coin"></span><b id="bx-coins">0</b></span>
+          </div>
+        </div>
+        <div class="bx-side" id="bx-side">
+          <button class="dp-btn" data-bx="bag" title="Bag (E)"><span class="dp-i">🎒</span><span class="dp-l">Bag</span><kbd>E</kbd></button>
+          <button class="dp-btn" data-bx="board" title="Trade board (B)"><span class="dp-i">📜</span><span class="dp-l">Trades</span><kbd>B</kbd></button>
+          <button class="dp-btn bx-crate-btn" data-bx="crates" title="Crates (G)"><span class="dp-i">🎁</span><span class="dp-l">Crates</span><kbd>G</kbd><i class="bx-dot" id="bx-daily-dot" hidden></i></button>
+          <button class="dp-btn bx-builds-btn" id="bx-builds-btn" data-bx="builds" title="Saved builds (U)" hidden><span class="dp-i">🏗</span><span class="dp-l">Builds</span><kbd>U</kbd><i class="bx-count" id="bx-builds-n">0</i></button>
+          <button class="dp-btn" data-bx="people" title="Players and invites (P)"><span class="dp-i">👥</span><span class="dp-l">People</span><kbd>P</kbd></button>
+          <button class="dp-btn" data-bx="home" title="Go to your plot (R)"><span class="dp-i">⌂</span><span class="dp-l">Home</span><kbd>R</kbd></button>
+          <button class="dp-btn" data-bx="town" title="Go to town (T)"><span class="dp-i">⛺</span><span class="dp-l">Town</span><kbd>T</kbd></button>
+          <button class="dp-btn" data-bx="chat" title="Chat and emotes (C or Enter)"><span class="dp-i">💬</span><span class="dp-l">Chat</span><kbd>C</kbd></button>
+          <button class="dp-btn" data-bx="help" title="How to play (H)"><span class="dp-i">?</span><span class="dp-l">Help</span><kbd>H</kbd></button>
+          <button class="dp-btn bx-desk" data-bx="view" title="Switch camera (V)"><span class="dp-i">👁</span><span class="dp-l">View</span><kbd>V</kbd></button>
+        </div>
+      </div>
+      <button class="dp-prompt" id="bx-prompt" hidden></button>
+      <div class="bx-bottom">
+        <div class="dp-held" id="bx-held"></div>
+        <div class="bx-hotbar" id="bx-hotbar"></div>
+      </div>
+      <div class="dp-toasts" id="bx-toasts" aria-live="polite"></div>
+      <div class="bx-feed" id="bx-feed" hidden></div>
+      <div class="bx-ghost" id="bx-ghost" hidden>
+        <p id="bx-ghost-text"></p>
+        <p class="bx-ghost-keys muted small">Aim where it goes · <kbd>R</kbd> turn · scroll or <kbd>Z</kbd>/<kbd>X</kbd> down/up · click to place · <kbd>Esc</kbd> cancel</p>
+        <div class="bx-ghost-btns">
+          <button class="secondary small" data-gh="turn" aria-label="Turn it">↻ Turn</button>
+          <button class="secondary small" data-gh="down" aria-label="Move it down">▼</button>
+          <button class="secondary small" data-gh="up" aria-label="Move it up">▲</button>
+          <button class="primary small" data-gh="place" id="bx-ghost-place">Place here</button>
+          <button class="secondary small" data-gh="cancel">Cancel</button>
+        </div>
+      </div>
+      <div class="bx-click" id="bx-click" hidden><div><b>Click to play</b><span>Esc frees your mouse</span></div></div>
+      <div class="bx-touch" id="bx-touch" hidden>
+        <div class="bx-stick" id="bx-stick"><i id="bx-knob"></i></div>
+        <div class="bx-tbtns">
+          <button id="bx-mode" class="bx-mode" aria-label="Switch between building and breaking">⛏<small>Break</small></button>
+          <button id="bx-jump" class="bx-jump" aria-label="Jump">▲</button>
+          <button id="bx-undo" class="bx-undo" aria-label="Undo your last block">↶<small>Undo</small></button>
+        </div>
+      </div>
+
+      <div class="dp-panel side" id="bx-bag" hidden><div class="dp-card"><header><h3>Bag</h3><button class="dp-x" data-close aria-label="Close">✕</button></header><div class="dp-body" id="bx-bag-body"></div></div></div>
+      <div class="dp-panel" id="bx-market" hidden><div class="dp-card wide"><header><h3>Market stall</h3><button class="dp-x" data-close aria-label="Close">✕</button></header>
+        <nav class="dp-tabs"><button class="dp-tab" data-mtab="sell">Sell</button><button class="dp-tab" data-mtab="buy">Buy blocks</button></nav>
+        <div class="dp-body" id="bx-market-body"></div></div></div>
+      <div class="dp-panel" id="bx-board" hidden><div class="dp-card wide"><header><h3>Trade board</h3><button class="dp-x" data-close aria-label="Close">✕</button></header>
+        <nav class="dp-tabs"><button class="dp-tab" data-btab="browse">Browse</button><button class="dp-tab" data-btab="wanted">Wanted</button><button class="dp-tab" data-btab="sell">Sell an item</button><button class="dp-tab" data-btab="mine">Mine</button></nav>
+        <div class="dp-body" id="bx-board-body"></div></div></div>
+      <div class="dp-panel" id="bx-crates" hidden><div class="dp-card wide"><header><h3>Crate shrine</h3><button class="dp-x" data-close aria-label="Close">✕</button></header><div class="dp-body" id="bx-crates-body"></div></div></div>
+      <div class="dp-panel side" id="bx-people" hidden><div class="dp-card"><header><h3>People</h3><button class="dp-x" data-close aria-label="Close">✕</button></header><div class="dp-body" id="bx-people-body"></div></div></div>
+      <div class="dp-panel" id="bx-trade" hidden><div class="dp-card wide"><header><h3 id="bx-trade-title">Trade</h3><button class="dp-x" data-close aria-label="Cancel trade">✕</button></header><div class="dp-body" id="bx-trade-body"></div></div></div>
+      <div class="dp-panel side" id="bx-builds" hidden><div class="dp-card"><header><h3>Saved builds</h3><button class="dp-x" data-close aria-label="Close">✕</button></header><div class="dp-body" id="bx-builds-body"></div></div></div>
+      <div class="dp-panel side" id="bx-chat" hidden><div class="dp-card"><header><h3>Chat and emotes</h3><button class="dp-x" data-close aria-label="Close">✕</button></header><div class="dp-body dp-chatgrid" id="bx-chat-body"></div></div></div>
+      <div class="dp-panel" id="bx-reveal" hidden><div class="dp-card bx-reveal-card"><div class="dp-body" id="bx-reveal-body"></div></div></div>
+      <div class="dp-panel" id="bx-help" hidden><div class="dp-card wide"><header><h3>Welcome to the Hideout</h3><button class="dp-x" data-close aria-label="Close">✕</button></header><div class="dp-body dp-help">
+        <p class="dp-lead">This is your own block world, with computer neighbours to trade with. Build on your own plot, collect rare blocks from crates, and <b>trade</b> with your neighbours to get the ones you want.</p>
+        <div class="dp-help-grid">
+          <div class="bx-keys"><h4>Move</h4><p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Space</kbd> jump · <kbd>Shift</kbd> sprint · mouse to look</p></div>
+          <div class="bx-keys"><h4>Build</h4><p><b>Right-click</b> places the block you hold (the see-through block shows where) · <b>hold left-click</b> breaks one · <kbd>1</kbd>–<kbd>9</kbd> or scroll picks a block · <b>middle-click</b> or <kbd>Q</kbd> grabs the block you look at · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes</p></div>
+          <div class="bx-keys"><h4>Trade</h4><p>Walk up to someone and press <kbd>F</kbd> to offer a trade, or post items on the <b>Trade board</b> <kbd>B</kbd>. They sell even while you're away.</p></div>
+          <div class="bx-keys"><h4>Crates</h4><p>Rare trivia answers earn gems. Spend them on crates at the shrine <kbd>G</kbd> for Rare, Epic and Legendary blocks. One free crate every day!</p></div>
+          <div class="dp-touch-help"><h4>On a phone</h4><p>Left stick walks, drag anywhere else to look. Tap a block to use the ⛏/🧱 mode, hold to keep going. In 🧱 mode a see-through block shows where it lands. ↶ undoes your last block. ▲ jumps. Up top: 🎒 bag, 📜 trade board, 🎁 crates, 👥 people (tap Go to to jump to a friend), ⌂ home, ⛺ town, 💬 chat and emotes.</p></div>
+          <div class="dp-touch-help"><h4>Trade</h4><p>Walk up to someone and tap the prompt to offer a trade, or post items on the 📜 trade board. They sell even while you're away.</p></div>
+          <div class="dp-touch-help"><h4>Crates</h4><p>Rare trivia answers earn gems. Spend them on 🎁 crates for Rare, Epic and Legendary blocks. One free crate every day!</p></div>
+          <div class="bx-keys"><h4>Get around</h4><p><kbd>R</kbd> home · <kbd>T</kbd> town · <kbd>P</kbd> people and invites · <kbd>U</kbd> saved builds · <kbd>V</kbd> camera</p></div>
+        </div>
+        <p class="muted small">Your plot, your bag and the things you build in the wild save in this browser. When the world restarts, your plot comes back by itself and wild builds wait in 🏗 <b>Builds</b> so you can place them again anywhere.</p>
+        <button class="primary" id="bx-help-ok">Let's build</button>
+      </div></div></div>
+      <div class="dp-loading" id="bx-loading" hidden><div class="dp-spinner"></div><p id="bx-loading-text">Loading the world…</p></div>
+    </div>
+  </section>
+
+  <!-- SOLO PLAY (Unlimited, Daily, Challenge) -->
+  <section class="screen" id="screen-play">
+    <div class="hud">
+      <div class="hud-left">
+        <div class="lives" id="play-lives"></div>
+        <div class="qnum" id="play-qnum"></div>
+        <button class="ghost small intro-skip" type="button" data-go="home">Skip intro</button>
+      </div>
+      <div class="score-box"><span class="odometer" id="play-score">0</span><small>m deep</small></div>
+    </div>
+    <div class="timer-bar"><div class="timer-fill" id="play-timer"></div><span class="timer-num" id="play-timer-num"></span></div>
+    <canvas class="dig" id="play-dig" aria-label="Your dig: every point digs you deeper"></canvas>
+
+    <div class="prompt-card" id="play-card">
+      <div class="prompt-meta"><span class="cat-chip" id="play-cat"></span><span class="count-chip" id="play-count"></span></div>
+      <div class="prompt-text" id="play-prompt">&nbsp;</div>
+    </div>
+
+    <form class="answer-form" id="play-form" autocomplete="off">
+      <input id="play-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" placeholder="Type an answer…" enterkeyhint="go" />
+      <button type="submit" class="go-btn" aria-label="Submit">
+        <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </form>
+    <div class="feedback" id="play-feedback" aria-live="polite"></div>
+    <div class="row-actions"><button class="ghost small" id="play-hint" hidden>💡 Hint <small id="play-hint-n"></small></button><button class="ghost small" id="play-skip">Skip <small>(costs a life)</small></button></div>
+    <div class="time-adjust" id="play-time-q"><span>Time</span><button type="button" class="ghost small" data-d="-5" aria-label="Less time">−</button><b class="time-val"></b><button type="button" class="ghost small" data-d="5" aria-label="More time">+</button></div>
+
+    <div class="result hidden" id="play-result">
+      <div class="result-answer" id="play-answer"></div>
+      <div class="rarity-meter" id="play-meter"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+      <div class="result-hero">
+        <div class="gem-stage" id="play-gem"></div>
+        <div class="result-tier" id="play-tier"></div>
+        <div class="result-points" id="play-points"></div>
+        <div class="streak-pop" id="play-streak" hidden></div>
+        <div class="result-share" id="play-share"></div>
+      </div>
+      <div class="answer-lists" id="play-lists"></div>
+      <div class="time-adjust" id="play-time-r"><span>Time per question</span><button type="button" class="ghost small" data-d="-5" aria-label="Less time">−</button><b class="time-val"></b><button type="button" class="ghost small" data-d="5" aria-label="More time">+</button></div>
+      <button class="primary next-btn" id="play-next"><span>Next</span><i class="next-progress" id="play-next-progress"></i></button>
+      <div class="next-hint">or press any key</div>
+    </div>
+  </section>
+
+  <!-- SOLO GAME OVER -->
+  <section class="screen" id="screen-over">
+    <canvas class="hero-mascot small" id="over-mascot" aria-hidden="true"></canvas>
+    <h2 id="over-title">Run complete</h2>
+    <div class="over-score"><span class="odometer" id="over-score">0</span><small>m deep</small></div>
+    <div class="over-sub" id="over-sub"></div>
+    <div class="rank-result hidden" id="over-rank"></div>
+    <div class="dig-summary" id="over-dig"></div>
+    <button class="over-glint hidden" id="over-glint" data-action="profile"></button>
+    <div class="gem-chain" id="over-chain"></div>
+    <div class="best-answer" id="over-best"></div>
+    <div class="challenge-result hidden" id="over-challenge"></div>
+    <div class="leaderboard hidden" id="over-board">
+      <h3 id="over-board-title">Today's board</h3>
+      <p class="muted small board-note" id="over-board-note"></p>
+      <form class="board-join hidden" id="over-board-join" autocomplete="off">
+        <input id="over-board-name" type="text" maxlength="18" placeholder="Your name for the board" autocomplete="nickname" />
+        <button class="primary" type="submit">Post score</button>
+      </form>
+      <ol id="over-board-list"></ol>
+    </div>
+    <aside class="ad-slot" data-ad="end" hidden></aside>
+    <div class="over-actions">
+      <button class="primary" id="over-share">Share</button>
+      <button class="secondary" id="over-challenge-btn">Challenge a friend</button>
+      <button class="secondary" id="over-again">Play again</button>
+      <button class="ghost" data-go="home">Home</button>
+    </div>
+  </section>
+
+  <!-- CREATE ROOM -->
+  <section class="screen" id="screen-create">
+    <h2>Start a room</h2>
+    <p class="demo-note">You're up against four computer players. Last one standing wins.</p>
+    <div class="field">
+      <span class="label">Your name</span>
+      <input id="create-name" type="text" placeholder="Your name" maxlength="18" />
+    </div>
+    <div class="room-settings" id="create-settings"></div>
+    <button class="primary" id="create-submit">Create room</button>
+  </section>
+
+  <!-- JOIN ROOM -->
+  <section class="screen" id="screen-join">
+    <h2>Join a room</h2>
+    <div class="field">
+      <span class="label">Your name</span>
+      <input id="join-name" type="text" placeholder="Your name" maxlength="18" />
+    </div>
+    <div class="field">
+      <span class="label">Room code</span>
+      <input id="join-code" class="code-input" type="text" placeholder="ABCD" maxlength="4" autocapitalize="characters" autocomplete="off" spellcheck="false" />
+    </div>
+    <button class="primary" id="join-submit">Join</button>
+    <div class="open-rooms">
+      <div class="open-head"><span class="label">Open rooms</span><button type="button" class="ghost small" id="open-refresh">Refresh</button></div>
+      <ul class="open-list" id="open-list"></ul>
+    </div>
+  </section>
+
+  <!-- LOBBY -->
+  <section class="screen" id="screen-lobby">
+    <div class="lobby-head">
+      <span class="label">Room code</span>
+      <div class="room-code" id="lobby-code"></div>
+      <button class="secondary small" id="lobby-invite">Copy invite link</button>
+    </div>
+    <ul class="player-grid" id="lobby-players"></ul>
+    <div class="room-settings" id="lobby-settings"></div>
+    <p class="muted center" id="lobby-summary"></p>
+    <button class="primary hidden" id="lobby-start">Start game</button>
+    <p class="muted center hidden" id="lobby-wait">Waiting for the host to start…</p>
+    <button class="ghost" id="lobby-leave">Leave room</button>
+  </section>
+
+  <!-- MULTIPLAYER GAME -->
+  <section class="screen" id="screen-game">
+    <div class="hud">
+      <div class="hud-left">
+        <div class="lives" id="game-lives"></div>
+        <div class="qnum" id="game-round"></div>
+        <button type="button" class="code-chip" id="game-code" title="Copy the invite link">Room <b></b><span>Invite</span></button>
+      </div>
+      <div class="score-box"><span class="odometer" id="game-score">0</span><small>m deep</small></div>
+    </div>
+    <div class="timer-bar"><div class="timer-fill" id="game-timer"></div><span class="timer-num" id="game-timer-num"></span></div>
+    <div class="player-strip" id="game-strip"></div>
+    <canvas class="dig" id="game-dig" aria-label="Your dig: every point digs you deeper"></canvas>
+
+    <div class="prompt-card" id="game-card">
+      <div class="prompt-meta"><span class="cat-chip" id="game-cat"></span><span class="count-chip" id="game-count"></span></div>
+      <div class="prompt-text" id="game-prompt">&nbsp;</div>
+    </div>
+
+    <div class="turn-banner hidden" id="game-turn" aria-live="polite"></div>
+    <form class="answer-form" id="game-form" autocomplete="off">
+      <input id="game-input" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="60" placeholder="Type an answer…" enterkeyhint="go" />
+      <button type="submit" class="go-btn" aria-label="Submit">
+        <svg viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></svg>
+      </button>
+    </form>
+    <div class="feedback" id="game-feedback" aria-live="polite"></div>
+    <div class="locked hidden" id="game-locked"></div>
+    <ul class="live-feed" id="game-feed"></ul>
+    <div class="react-bar" id="game-react" aria-label="Send a reaction"></div>
+    <div class="react-float" id="react-float" aria-hidden="true"></div>
+
+    <div class="reveal hidden" id="game-reveal">
+      <h3 id="reveal-title">Round results</h3>
+      <ul class="reveal-list" id="reveal-list"></ul>
+      <div class="answer-lists" id="reveal-lists"></div>
+      <div class="time-adjust hidden" id="game-time"><span>Time per question</span><button type="button" class="ghost small" data-d="-5" aria-label="Less time">−</button><b class="time-val"></b><button type="button" class="ghost small" data-d="5" aria-label="More time">+</button></div>
+      <button class="primary next-btn" id="game-ready"><span>Next round</span><i class="next-progress" id="game-next-progress"></i></button>
+      <div class="next-hint" id="game-ready-hint">or press any key</div>
+      <button class="ghost small hidden" id="game-advance">Start now without waiting</button>
+    </div>
+  </section>
+
+  <!-- MULTIPLAYER FINAL -->
+  <section class="screen" id="screen-final">
+    <canvas class="hero-mascot small" id="final-mascot" aria-hidden="true"></canvas>
+    <h2 id="final-title">Game over</h2>
+    <div class="podium" id="final-podium"></div>
+    <div class="rank-result hidden" id="final-rank"></div>
+    <div class="dig-summary" id="final-dig"></div>
+    <ol class="standings" id="final-standings"></ol>
+    <aside class="ad-slot" data-ad="end" hidden></aside>
+    <div class="over-actions">
+      <button class="primary hidden" id="final-again">Play again</button>
+      <button class="secondary hidden" id="final-lobby">Change settings</button>
+      <p class="muted center hidden" id="final-wait">Waiting for the host…</p>
+      <button class="ghost" id="final-leave">Leave room</button>
+    </div>
+  </section>
+
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="conn-banner hidden" id="conn-banner">Reconnecting…</div>
+
+<script src="plain.js"></script>
+<script src="portal.js"></script>
+<script src="demo.js"></script>
+<script src="fx.js"></script>
+<script src="mascot.js"></script>
+<script src="profile.js"></script>
+<script src="dig.js"></script>
+<script src="blox-core.js"></script>
+<script src="blox-art.js"></script>
+<script src="blox-goals-core.js"></script>
+<script src="blox.js"></script>
+<script src="blox-goals.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

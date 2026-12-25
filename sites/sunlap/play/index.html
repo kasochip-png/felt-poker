@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#2b7ab6">
+<title>Sunlap</title>
+  <script type="module" crossorigin src="./assets/index-DGXHKZ0s.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-c5dp0ikp.css">
+</head>
+<body>
+<canvas id="view" aria-label="The race"></canvas>
+
+<section id="load" class="screen">
+  <h1>Sunlap</h1>
+  <div><div class="track"><i id="bar"></i></div><p id="load-note"></p></div>
+</section>
+
+<div id="hud" hidden>
+  <div class="box clock"><b id="time">0:00.00</b><small id="best"></small></div>
+  <div class="box gap" id="gap" hidden></div>
+  <div class="corner"><button class="box" id="b-restart">Restart</button><button class="box" id="b-menu">Menu</button><button class="box" id="b-skip">Skip</button></div>
+  <div id="gauges"></div>
+</div>
+<div id="note" role="status"></div>
+
+<div id="touch" hidden>
+  <div class="pad" data-c="steer"><i>Left</i><i>Right</i></div>
+  <div class="btn big" data-c="gas">Gas</div>
+  <div class="btn" data-c="brake">Brake</div>
+  <div class="btn" data-c="slide">Slide</div>
+</div>
+<button id="b-placed" class="go" hidden>Done moving</button>
+
+<main id="home" class="screen">
+  <header><h1 id="name"></h1><p id="where"></p></header>
+  <div>
+    <p id="paint-note"></p>
+    <div id="paints" role="group" aria-label="Paint"></div>
+    <div class="row"><button class="go" id="b-race">Race</button><button class="alt" id="b-settings">Settings</button></div>
+  </div>
+</main>
+
+<section id="finish" class="screen shade" hidden>
+  <div class="card">
+    <p id="f-title"></p>
+    <h2 id="f-time"></h2>
+    <p id="f-sub"></p>
+    <p id="f-gift" hidden></p>
+    <p id="f-next">New track tomorrow</p>
+    <button class="go" id="b-again">Again?</button>
+    <button class="alt" id="b-next" hidden>Harbor track</button>
+    <button class="alt" id="b-home">Home</button>
+  </div>
+</section>
+
+<section id="menu" class="screen shade" hidden>
+  <div class="card">
+    <h2 id="m-title">Menu</h2>
+    <button class="go" id="b-resume">Keep racing</button>
+    <div class="trio"><button class="alt" id="b-over">Restart</button>
+    <button class="alt" id="b-back">Last checkpoint</button><button class="alt" id="b-quit">Home</button></div>
+    <label><span>Automatic gas</span><input type="checkbox" id="s-auto"></label>
+    <label><span>Sound</span><input type="checkbox" id="s-sound"></label>
+    <label><span>Graphics</span><select id="s-graphics"><option value="auto">Automatic</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
+    <label><span>Motion blur</span><input type="checkbox" id="s-blur"></label>
+    <label><span>Camera shake</span><input type="checkbox" id="s-shake"></label>
+    <button class="alt touch-only" id="b-place">Move buttons</button>
+  </div>
+</section>
+</body>
+</html>

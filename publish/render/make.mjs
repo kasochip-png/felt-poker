@@ -1,39 +1,69 @@
-// Makes a Render copy of a packed game that uses very little of Render's free data.
-//   node publish/render/make.mjs <unpacked game folder> <out folder> <files address>
-// out/render = index.html, ads.txt and the redirect list: this is the onrender.com site.
-// out/files  = everything else: goes to a free file host that sends "Access-Control-Allow-Origin: *".
-// Nothing in the game changes: Render answers each file request with a short redirect.
+// Makes the three Render sites: a small front page at /, privacy page, ads.txt and the game at /play/.
+//   node publish/render/make.mjs <game> <unpacked game folder> <front picture.jpg>
+// Writes sites/<game>/ and refreshes sites/render.yaml. Everything is served by Render.
 import fs from 'node:fs';
 import path from 'node:path';
-import crypto from 'node:crypto';
+import games from './games.mjs';
 
-const [src, out, filesUrl] = process.argv.slice(2);
-if (!src || !out || !/^https?:\/\//.test(filesUrl || '')) {
-  console.error('usage: make.mjs <game folder> <out folder> <files address>');
-  process.exit(1);
+const root = path.resolve(import.meta.dirname, '../..'), [id, src, pic] = process.argv.slice(2), g = games[id];
+if (!g || !fs.existsSync(path.join(src || '', 'index.html')) || !fs.existsSync(pic || '')) {
+  console.error('usage: make.mjs felt|rarefy|sunlap <unpacked game folder> <front picture.jpg>'); process.exit(1);
 }
-if (fs.existsSync(out)) { console.error(out + ' already exists; pick a new folder'); process.exit(1); }
-const base = filesUrl.replace(/\/+$/, '');
-const site = path.join(out, 'render'), files = path.join(out, 'files');
-fs.mkdirSync(site, { recursive: true });
-fs.cpSync(src, files, { recursive: true });
-fs.rmSync(path.join(files, 'index.html'));
+const out = path.join(root, 'sites', id);
+fs.rmSync(out, { recursive: true, force: true });
+fs.cpSync(src, path.join(out, 'play'), { recursive: true });
+fs.copyFileSync(pic, path.join(out, 'front.jpg'));
 
-// Big inline scripts become files, in the same order, so index.html stays small.
-let html = fs.readFileSync(path.join(src, 'index.html'), 'utf8');
-html = html.replace(/<script>([\s\S]*?)<\/script>/g, (all, code) => {
-  if (code.length < 20000) return all;
-  const name = 'page-' + crypto.createHash('sha256').update(code).digest('hex').slice(0, 10) + '.js';
-  fs.writeFileSync(path.join(files, name), code);
-  return `<script crossorigin src="${name}"></script>`;   // crossorigin: without it, import() inside the file fails on another host
-});
-fs.writeFileSync(path.join(site, 'index.html'), html);
-// The ad company's own line replaces this comment once it approves the site.
-fs.writeFileSync(path.join(site, 'ads.txt'), '# No ad company switched on yet\n');
+const page = (title, body) => `<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${title}</title><meta name="description" content="${g.line} Free in your browser, no download.">
+<style>
+*{box-sizing:border-box}body{margin:0;background:${g.back};color:#f4f1ec;font:17px/1.6 system-ui,sans-serif}
+main{max-width:760px;margin:auto;padding:28px 20px 48px}h1{font-size:44px;line-height:1.1;margin:0 0 6px}h2{font-size:22px;margin:34px 0 6px}
+.line{font-size:20px;margin:0 0 18px}img{display:block;width:100%;height:auto;border-radius:12px}a{color:${g.accent}}
+.play{display:block;margin:18px 0;padding:16px;border-radius:12px;background:${g.accent};color:#14100a;font-size:21px;font-weight:700;text-align:center;text-decoration:none}
+.play:focus-visible{outline:3px solid #fff;outline-offset:3px}footer{margin-top:40px;font-size:15px}
+</style></head><body><main>
+${body}
+</main></body></html>
+`;
+const p = t => `<p>${t}</p>`;
+fs.writeFileSync(path.join(out, 'index.html'), page(`${g.name}: ${g.line}`, `<h1>${g.name}</h1>
+<p class="line">${g.line}</p>
+<img src="front.jpg" width="960" height="540" alt="${g.picture}">
+<a class="play" href="play/">Play ${g.name}</a>
+<h2>About the game</h2>
+${g.about.map(p).join('\n')}
+<h2>How to play</h2>
+<ul>${g.how.map(t => `<li>${t}</li>`).join('')}</ul>
+<h2>Controls</h2>
+${p(g.controls)}
+<h2>Who it's for</h2>
+${p(g.ages)}
+<footer><a href="privacy.html">Privacy</a></footer>`));
+fs.writeFileSync(path.join(out, 'privacy.html'), page(`${g.name}: privacy`, `<h1>Privacy</h1>
+<p>${g.name} is free and needs no account on this site.</p>
+<h2>What is saved</h2>
+<p>Your progress and settings are saved in your own browser. Clearing your browser's site data erases them.</p>
+<h2>What our host sees</h2>
+<p>The site is hosted by Render. Like any web host, it handles your internet address and the pages you ask for so it can send them to you.</p>
+<h2>Ads</h2>
+<p>There are no ads on this site right now. If that changes, this page will name the ad company and explain your choices before any ad is shown.</p>
+<footer><a href="./">Back to ${g.name}</a></footer>`));
+fs.writeFileSync(path.join(out, 'ads.txt'), '# No ad company switched on yet\n');
 
-const routes = fs.readdirSync(files, { withFileTypes: true }).map(e => e.isDirectory()
-  ? { type: 'redirect', source: `/${e.name}/*`, destination: `${base}/${e.name}/*` }
-  : { type: 'redirect', source: `/${e.name}`, destination: `${base}/${e.name}` });
-fs.writeFileSync(path.join(out, 'routes.json'), JSON.stringify(routes, null, 1) + '\n');
-fs.writeFileSync(path.join(files, '_headers'), '/*\n  Access-Control-Allow-Origin: *\n');
-console.log(`${path.basename(src)}: index.html ${html.length} characters, ${routes.length} redirects`);
+// Models, pictures and fonts are kept by the player's browser for 30 days, so coming back costs almost no data.
+const long = ['models', 'art', 'img', 'vendor', 'fonts', 'assets'];
+fs.writeFileSync(path.join(root, 'sites/render.yaml'), `# Three free static sites on Render. Made by publish/render/make.mjs.
+services:
+` + Object.entries(games).map(([k, v]) => `  - type: web
+    name: ${v.site}
+    runtime: static
+    buildCommand: "true"
+    staticPublishPath: ./sites/${k}
+    autoDeployTrigger: "off"
+    headers:
+${[...long.map(d => `/play/${d}/*`), '/front.jpg'].map(x => `      - path: ${x}
+        name: Cache-Control
+        value: public, max-age=2592000`).join('\n')}
+`).join(''));

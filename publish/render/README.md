@@ -1,11 +1,12 @@
-# Render copies that use little data
+# Three free Render sites
 
-`node publish/render/make.mjs <unpacked game> <out> <files address>` splits a packed game:
+Kason's plan (Dec 25, 2026): one onrender.com link per game, single-player, everything served by Render, no Cloudflare.
 
-- `out/render`: small page and `ads.txt`, for a free Render static site
-- `out/files`: everything else, for a free file host (Cloudflare Workers static assets: free and unlimited)
-- `out/routes.json`: redirects to add to that Render static site
+- Make one: `node publish/render/make.mjs felt|rarefy|sunlap <unpacked game folder> <front picture.jpg>`
+- Check all three: `node publish/render/check.js [picture folder]`
+- Words on the front pages: `publish/render/games.mjs`
+- Render settings: `sites/render.yaml` (Blueprint path). Auto-deploy is off: press Deploy after a push.
+- The old services felt-poker and rarefy are not in it and stay off.
 
-Test: `node e2e/render-copy.js <out>...`. Measured Dec 25, 2026, first load from Render: FELT 89 KB, Rarefy 13 KB, Sunlap 4 KB.
-Nothing is deployed. Turning Render on needs Kason's yes. Ads need the ad company's approval of each address.
-Not tested on Render itself yet: its redirects are imitated by the test server.
+Render's free 5 GB a month covers all sites together. Measured first visits: FELT 3.47 MB, Rarefy 0.54 MB, Sunlap 1.40 MB. Coming back within 30 days costs almost nothing.
+Past 5 GB with no card on file, every site stops until the next month.

@@ -1,0 +1,86 @@
+# Three free static sites on Render. Made by publish/render/make.mjs.
+services:
+  - type: web
+    name: playfelt
+    runtime: static
+    buildCommand: "true"
+    staticPublishPath: ./sites/felt
+    autoDeployTrigger: "off"
+    headers:
+      - path: /play/models/*
+        name: Cache-Control
+        value: public, max-age=2592000
+      - path: /play/art/*
+        name: Cache-Control
+        value: public, max-age=2592000
+      - path: /play/img/*
+        name: Cache-Control
+        value: public, max-age=2592000
+      - path: /play/vendor/*
+        name: Cache-Control
+        value: public, max-age=2592000
+      - path: /play/fonts/*
+        name: Cache-Control
+        value: public, max-age=2592000
+      - path: /play/assets/*
+        name: Cache-Control
+        value: public, max-age=2592000
+      - path: /front.jpg
+        name: Cache-Control
+        value: public, max-age=2592000
+  - type: web
+    name: playrarefy
+    runtime: static
+    buildCommand: "true"
+    staticPublishPath: ./sites/rarefy
+    autoDeployTrigger: "off"
+    headers:
+      - path: /play/models/*
+        name: Cache-Control
+        value: public, max-age=2592000
+      - path: /play/art/*
+        name: Cache-Control
+        value: public, max-age=2592000
+      - path: /play/img/*
+        name: Cache-Control
+        value: public, max-age=2592000
+      - path: /play/vendor/*
+        name: Cache-Control
+        value: public, max-age=2592000
+      - path: /play/fonts/*
+        name: Cache-Control
+        value: public, max-age=2592000
+      - path: /play/assets/*
+        name: Cache-Control
+        value: public, max-age=2592000
+      - path: /front.jpg
+        name: Cache-Control
+        value: public, max-age=2592000
+  - type: web
+    name: playsunlap
+    runtime: static
+    buildCommand: "true"
+    staticPublishPath: ./sites/sunlap
+    autoDeployTrigger: "off"
+    headers:
+      - path: /play/models/*
+        name: Cache-Control
+        value: public, max-age=2592000
+      - path: /play/art/*
+        name: Cache-Control
+        value: public, max-age=2592000
+      - path: /play/img/*
+        name: Cache-Control
+        value: public, max-age=2592000
+      - path: /play/vendor/*
+        name: Cache-Control
+        value: public, max-age=2592000
+      - path: /play/fonts/*
+        name: Cache-Control
+        value: public, max-age=2592000
+      - path: /play/assets/*
+        name: Cache-Control
+        value: public, max-age=2592000
+      - path: /front.jpg
+        name: Cache-Control
+        value: public, max-age=2592000
