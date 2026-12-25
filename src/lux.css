@@ -428,7 +428,7 @@ body:has(#demoBar.tour) :is(.czhint,.cznear,.czprop,.czstick,.czhov){display:non
 body:has(#demoBar.tour) #fnBar{display:none!important}
 /* narrow screens: the preview label leaves the top (it covered the hanging signs) for the bottom right corner, one line */
 @media (max-width:900px){#demoBar:not(.tour){top:auto;bottom:10px;left:auto;right:12px;transform:none;padding:4px 4px 4px 12px;gap:10px}#demoBar:not(.tour) i{display:none}#demoBar:not(.tour) button{min-height:30px}}
-@media (max-width:640px){#demoBar:not(.tour){right:auto;left:12px;bottom:44px}}
+@media (max-width:640px){#demoBar:not(.tour){right:12px;left:auto;bottom:44px;gap:8px;padding:4px 4px 4px 10px}#demoBar:not(.tour) b{display:block;width:62px;font-size:11px;line-height:1.2;white-space:normal}body:has(#demoBar) .toast{bottom:calc(92px + var(--safe-bottom))}}
 /* the walking hint sits above the Ages 13+ line (and the preview label) where they would meet */
 @media (max-width:1320px){body:has(#demoRules) .czhint{bottom:calc(54px + var(--safe-bottom,0px))}}
 @media (max-width:640px){body:has(#demoRules) .czhint{bottom:calc(100px + var(--safe-bottom,0px))}}
@@ -540,3 +540,5 @@ body:has(.modal .cpdock.slim) #fbBtn{right:16px}
 .modal:has(.cpdock.slim) .cpbtns.cphow{left:auto;align-self:flex-start}
 .modal:has(.cpdock.slim) :is(.ngbank,.migrid){display:none}
 }
+@media (max-width:700px) and (orientation:portrait){.modal.m-slots:has(.rl3d) .box h3 small,.modal.m-slots:has(.rl3d) .box h3 span{display:none}.modal.m-slots:has(.rl3d) .box .sres{font-size:12.5px;line-height:1.35;margin:4px 0;min-height:0}}
+@media (max-width:760px){body:has(#chUI.on) #czTop{visibility:hidden}}

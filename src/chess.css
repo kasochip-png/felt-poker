@@ -55,7 +55,7 @@
 #chUI .chbubble{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);background:rgba(12,16,28,.9);border:1px solid #e8cd85;border-radius:999px;padding:8px 16px;font:600 14px Inter,sans-serif;animation:chpop .25s ease both}
 @keyframes chpop{from{opacity:0;transform:translate(-50%,-40%)}}
 #chUI .chboardwrap{position:relative}#chUI .chboardwrap.nob{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%)}
-#chUI .ch2d{--s:min(94vw,52dvh,600px);width:var(--s);height:var(--s);display:grid;grid-template-columns:repeat(8,1fr);border:6px solid #3b2416;border-radius:6px;box-shadow:0 0 0 2px #c9a45c,0 18px 40px #000b;touch-action:none;user-select:none}
+#chUI .ch2d{--s:min(94vw,52dvh,600px);width:var(--s);height:var(--s);display:grid;grid-template:repeat(8,minmax(0,1fr))/repeat(8,minmax(0,1fr));border:6px solid #3b2416;border-radius:6px;box-shadow:0 0 0 2px #c9a45c,0 18px 40px #000b;touch-action:none;user-select:none}
 #chUI .ch2d .sq{position:relative;border:0;padding:0;margin:0;cursor:pointer;display:grid;place-items:center;min-width:0;min-height:0}
 #chUI .ch2d .sq.l{background:var(--l)}#chUI .ch2d .sq.d{background:var(--d)}
 #chUI .ch2d.hc .sq.l{background:#eeeed2}#chUI .ch2d.hc .sq.d{background:#769656}
@@ -65,7 +65,7 @@
 #chUI .ch2d .sq.chk{background:radial-gradient(circle,#ff2a2a 0,rgba(255,0,0,.4) 45%,transparent 75%),var(--d)}
 #chUI .ch2d .sq:focus-visible{outline:3px solid #5fb0ff;outline-offset:-3px}
 .pc{font-size:calc(var(--s,480px)/8*.8);line-height:1;pointer-events:none;font-family:'Segoe UI Symbol','Noto Sans Symbols2','DejaVu Sans',serif}
-.pc.w{color:#fbf6ea;text-shadow:0 0 1px #000,0 0 2px #000,0 2px 3px rgba(0,0,0,.6)}.pc.b{color:#151922;text-shadow:0 0 1px #fff8,0 2px 3px rgba(0,0,0,.5)}
+.pc.w{color:#fbf6ea;text-shadow:1px 0 #1b1712,-1px 0 #1b1712,0 1px #1b1712,0 -1px #1b1712,0 2px 4px rgba(0,0,0,.6)}.pc.b{color:#151922;text-shadow:1px 0 #d9c69a,-1px 0 #d9c69a,0 1px #d9c69a,0 -1px #d9c69a,0 2px 4px rgba(0,0,0,.5)}
 .pc.ghost{position:fixed;transform:translate(-50%,-50%);z-index:999;pointer-events:none;--s:min(94vw,52dvh,600px)}
 #chUI .ch2d .dot{position:absolute;width:30%;height:30%;border-radius:50%;background:rgba(20,30,25,.42)}
 #chUI .ch2d .ring{position:absolute;inset:4%;border-radius:50%;border:5px solid rgba(20,30,25,.45)}
