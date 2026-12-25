@@ -5,7 +5,7 @@ services:
     runtime: static
     buildCommand: "true"
     staticPublishPath: ./sites/felt
-    autoDeployTrigger: "off"
+    autoDeployTrigger: commit
     headers:
       - path: /play/models/*
         name: Cache-Control
@@ -33,7 +33,7 @@ services:
     runtime: static
     buildCommand: "true"
     staticPublishPath: ./sites/rarefy
-    autoDeployTrigger: "off"
+    autoDeployTrigger: commit
     headers:
       - path: /play/models/*
         name: Cache-Control
@@ -61,7 +61,7 @@ services:
     runtime: static
     buildCommand: "true"
     staticPublishPath: ./sites/sunlap
-    autoDeployTrigger: "off"
+    autoDeployTrigger: commit
     headers:
       - path: /play/models/*
         name: Cache-Control

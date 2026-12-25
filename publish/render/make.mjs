@@ -1,4 +1,4 @@
-// Makes the three Render sites: a small front page at /, privacy page, ads.txt and the game at /play/.
+// Makes the three Render sites: a small front page at /, privacy page, ads.txt (Kason's AdSense account) and the game at /play/.
 //   node publish/render/make.mjs <game> <unpacked game folder> <front picture.jpg>
 // Writes sites/<game>/ and refreshes sites/render.yaml. Everything is served by Render.
 import fs from 'node:fs';
@@ -50,7 +50,7 @@ fs.writeFileSync(path.join(out, 'privacy.html'), page(`${g.name}: privacy`, `<h1
 <h2>Ads</h2>
 <p>There are no ads on this site right now. If that changes, this page will name the ad company and explain your choices before any ad is shown.</p>
 <footer><a href="./">Back to ${g.name}</a></footer>`));
-fs.writeFileSync(path.join(out, 'ads.txt'), '# No ad company switched on yet\n');
+fs.writeFileSync(path.join(out, 'ads.txt'), 'google.com, pub-9554348182532559, DIRECT, f08c47fec0942fa0\n');
 
 // Models, pictures and fonts are kept by the player's browser for 30 days, so coming back costs almost no data.
 const long = ['models', 'art', 'img', 'vendor', 'fonts', 'assets'];
@@ -61,7 +61,7 @@ services:
     runtime: static
     buildCommand: "true"
     staticPublishPath: ./sites/${k}
-    autoDeployTrigger: "off"
+    autoDeployTrigger: commit
     headers:
 ${[...long.map(d => `/play/${d}/*`), '/front.jpg'].map(x => `      - path: ${x}
         name: Cache-Control
