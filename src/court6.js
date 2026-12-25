@@ -170,6 +170,24 @@ function falls6() {
 }
 function mist6() { return mist6.m && mist6.T === T ? mist6.m : (mist6.T = T, mist6.m = new THREE.MeshBasicMaterial({ color: 0xe8fbff, transparent: true, opacity: 0.16, depthWrite: false })); }
 
+// ---------- the entrance chandelier: a great brass one (public/models/chandelier.glb) hung with strings of crystal, over the walk between the pools ----------
+function chandelier6() {
+  const g = new THREE.Group(), all = new THREE.Group(), S = 11.5, top = ceilH() + 3.4, { gold } = mats6(); g.position.set(0, top, C6.rz - 0.5); g.scale.setScalar(S); g.userData.dyn = true; g.userData.ceil = true; add(g);
+  const glass = new THREE.MeshPhysicalMaterial({ color: 0xeaf5ff, roughness: 0.06, metalness: 0.1, emissive: 0xffe2b0, emissiveIntensity: 0.35, transparent: true, opacity: 0.62, depthWrite: false }), flame = new THREE.MeshBasicMaterial({ color: 0xffe6b4, toneMapped: false });
+  model6('chandelier', all, () => {}, () => {
+    const m = all.children[0]; if (!m) return; for (const o of m.children.slice()) { const k = { Gold: gold, Glass: glass, Flame: flame }[o.name]; if (!k) continue; o.material = k; o.castShadow = false; if (k === glass) o.renderOrder = 2; g.add(o); }
+    // crystal beads: a tent of strings from the stem out to the candles, a basket of them underneath, a drop on every end
+    const B = [], N = 18, K = lite ? 14 : 24, M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+    for (let i = 0; i < N; i++) { const a = (i + 0.5) / N * Math.PI * 2, c = Math.cos(a), s = Math.sin(a);
+      for (const [r0, y0, r1, y1, sag] of [[0.06, -0.52, 0.43, -0.87, 0.07], [0.45, -0.92, 0.05, -1.27, 0.09]]) for (let k = 0; k <= K; k++) { const t = k / K, r = r0 + (r1 - r0) * t; B.push([c * r, y0 + (y1 - y0) * t - Math.sin(t * Math.PI) * sag, s * r, 0.0095 + 0.003 * (k % 4 === 0), 1]); }
+      for (const [r, y] of [[0.44, -0.985], [0.25, -1.17]]) { B.push([c * r, y, s * r, 0.014, 2.4]); B.push([c * r, y + 0.03, s * r, 0.006, 1]); } }
+    // one mesh, not copies: copies this small are left out from further away
+    const oc = new THREE.OctahedronGeometry(1, 0).attributes.position, P = new Float32Array(B.length * oc.count * 3), v = new THREE.Vector3(); let n = 0;
+    B.forEach(([x, y, z, r, h], i) => { M.compose(new THREE.Vector3(x, y, z), q.setFromEuler(e.set(0, i * 0.7, 0)), new THREE.Vector3(r, r * h, r)); for (let j = 0; j < oc.count; j++) { v.fromBufferAttribute(oc, j).applyMatrix4(M); P[n++] = v.x; P[n++] = v.y; P[n++] = v.z; } });
+    const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.BufferAttribute(P, 3)); bg.computeVertexNormals(); g.add(new THREE.Mesh(bg, new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.02, metalness: 0.35, emissive: 0xfff0d2, emissiveIntensity: 0.5 }))); needs = true;
+  });
+}
+
 // ---------- The Reef: a round fish tank as tall as a house ----------
 function reef6() {
   const { ivory, gold, light } = mats6(), R = C6.reef, Y0 = 1.25, y = Y0 + R.h / 2, rn = rng5(71);
@@ -272,7 +290,7 @@ function areas6() {
     for (const [ex, ez, ew, ed] of [[x, z0, w, 0.16], [x, z1, w, 0.16], [x0, z, 0.16, d], [x1, z, 0.16, d]]) inst('w6edge', () => new THREE.BoxGeometry(1, 1, 1), gold, M4(ex, 0.018, ez, 0, 0, 0, ew, 0.02, ed), { noShadow: true }); }
 }
 function court6() {
-  for (const f of [areas6, pools6, koiRiver6, falls6, reef6]) try { f(); } catch (e) { console.warn(f.name, e); }
+  for (const f of [areas6, pools6, koiRiver6, falls6, reef6, chandelier6]) try { f(); } catch (e) { console.warn(f.name, e); }
   try {   // more statues: a gold pair where the promenade begins, one looking over each side walk
     statue6(Object.assign({}, STATUES6.winner, { x: -9.4, z: 112, ry: 0, s: 1.9, base: [1.1, 1.6], gold: true, model: 'winner' }));
     statue6(Object.assign({}, STATUES6.bluff, { x: 9.4, z: 112, ry: 0, s: 1.9, base: [1.1, 1.6], gold: true, model: 'bluff' }));
