@@ -699,8 +699,26 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     return { mis, wk };
   }
   // count progress (call inside withP); finished missions pay their XP straight away
+  // the first night (src/first-ui.js): five small goals, each paid once per account. Off unless FIRST_NIGHT=1. kind 'bust' gives a new player's lost rocket stake back.
+  const FIRST_PAY = { rocket: 5000, wheel: 5000, table: 10000, skill: 10000, pet: 25000 }, FIRST_OF = { cr: 'rocket', wheel: 'wheel', rl: 'table', skill: 'skill', pet: 'pet' }, firstBusy = new Map();
+  const firstOf = st => process.env.FIRST_NIGHT === '1' ? { done: (st.first && st.first.done) || [], saves: (st.first && st.first.saves) || 0, pay: FIRST_PAY } : undefined;
+  function firstTick(pid, kind, amt) {
+    if (process.env.FIRST_NIGHT !== '1') return Promise.resolve();
+    const run = (firstBusy.get(pid) || Promise.resolve()).then(async () => {
+      const p = await store.get(pid); if (!p) return; const F = firstOf(p.stats || {}), step = FIRST_OF[kind];
+      if (kind === 'bust') {
+        if (F.done.includes('rocket') || F.saves >= 3) return; const saved = Math.min(1000, Math.floor(amt) || 0); if (saved < 1) return;
+        await store.stat(pid, { first: { done: F.done, saves: F.saves + 1 } }); const bank = await store.add(pid, saved); io.to('p:' + pid).emit('felt.first', { saved, bank }); return;
+      }
+      if (!step || F.done.includes(step)) return;
+      F.done = F.done.concat(step); await store.stat(pid, { first: { done: F.done, saves: F.saves } });
+      const bank = await store.add(pid, FIRST_PAY[step]); io.to('p:' + pid).emit('felt.first', { step, chips: FIRST_PAY[step], bank, first: F });
+    }).catch(() => {}).finally(() => { if (firstBusy.get(pid) === run) firstBusy.delete(pid); });
+    firstBusy.set(pid, run); return run;
+  }
   async function missionTick(pid, kind, n) {
     if (!(n > 0)) return;
+    if (kind !== 'cr') firstTick(pid, kind);
     const p = await store.get(pid); if (!p) return;
     const st = p.stats || {}, { mis, wk } = missionsOf(pid, st); let gain = 0; const done = [];
     for (const id of mis.ids) {
@@ -869,7 +887,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     const comeback = comebackOf(st, broke);
     const titles = SHOP.titlesOf(st), title = titles.indexOf(st.title) >= 0 ? st.title : null;
     const CH = challengesOf(st);
-    return { adPay: AD_PAY && !(st.adDay === Math.floor(Date.now() / 864e5) && (st.adN || 0) >= AD_DAILY) ? AD_PAY : 0, rank: RANK.get(pid) || 0, card: st.card || 0, tro: st.troOn || null, cars: st.cars || [], car: st.carOn || 0, pets: st.pets || [], pet: st.petOn || 0, challenges: { ids: SHOP.challengesFor(CH.day).map(c => c.id), prog: CH.prog, done: CH.done, sweep: !!CH.sweep, bonus: SHOP.CH_SWEEP, resetIn: (dayNo() + 1) * 86400e3 + 6 * 3600e3 - Date.now() }, admin: isAdmin(p) || undefined, comeback, pass, ammo: SHOP.ammoOf(st), pranksOff: !!st.noPranks, titles, title, outfits: st.outfits || [], earned: st.earned || [], boxN: st.boxN || 0, stat: { hands: st.hands || 0, pranks: st.pranks || 0, spent: st.spent || 0, refCount: st.refCount || 0, streak: st.streak || 0 }, snap, wins: WINS, treasure: treasureOf(st, Date.now()), gifts: giftsOf(st, Date.now()), player: p, onTables, superIn: 5 - ((st.wheelSpins || 0) % 5), nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
+    return { adPay: AD_PAY && !(st.adDay === Math.floor(Date.now() / 864e5) && (st.adN || 0) >= AD_DAILY) ? AD_PAY : 0, rank: RANK.get(pid) || 0, card: st.card || 0, tro: st.troOn || null, cars: st.cars || [], car: st.carOn || 0, pets: st.pets || [], pet: st.petOn || 0, first: firstOf(st), challenges: { ids: SHOP.challengesFor(CH.day).map(c => c.id), prog: CH.prog, done: CH.done, sweep: !!CH.sweep, bonus: SHOP.CH_SWEEP, resetIn: (dayNo() + 1) * 86400e3 + 6 * 3600e3 - Date.now() }, admin: isAdmin(p) || undefined, comeback, pass, ammo: SHOP.ammoOf(st), pranksOff: !!st.noPranks, titles, title, outfits: st.outfits || [], earned: st.earned || [], boxN: st.boxN || 0, stat: { hands: st.hands || 0, pranks: st.pranks || 0, spent: st.spent || 0, refCount: st.refCount || 0, streak: st.streak || 0 }, snap, wins: WINS, treasure: treasureOf(st, Date.now()), gifts: giftsOf(st, Date.now()), player: p, onTables, superIn: 5 - ((st.wheelSpins || 0) % 5), nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
   }
 
   // ---------- the shared lobby: everyone signed in sees everyone else walking the casino floor ----------
@@ -923,7 +941,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   function jackpot(socket, j) { bigWin(j); const t = Date.now(); if (t - lastJack < JACKPOT_GAP) return; lastJack = t; io.emit('felt.jackpot', j); }
   // tell everyone when Lucky 10 starts and stops
   // the new casino games (baccarat, Sic Bo, video poker, keno, Hi-Lo, Plinko, money wheel, scratch-offs, crash, spin packs)
-  const GAMES = require('./games.js')({ io, store, addXP, meOf, PASS, jackpot, luckyAt });
+  const GAMES = require('./games.js')({ io, store, addXP, meOf, PASS, jackpot, luckyAt, firstTick });
   // the Chess Lounge and the Give Me Money Please board (server/lounge.js)
   const LOUNGE = require('./lounge.js')({ io, store, withP, sameDevice, isAdmin, addXP, onlineP, lookOf: pid => looks.get(pid) || null, ready });
   // the money district: Chip Bank (daily interest), FELT Exchange (play-money stocks), Sportsbook (server/markets.js)
@@ -1125,7 +1143,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
         if (own.includes(k)) return fail(cb, 'That one is already yours.');
         const bank = await store.add(pid, -PET_PRICE[k - 1]); if (bank == null) return fail(cb, 'Not enough chips in your bank.');
         const pets = own.concat(k).sort(); await store.stat(pid, { pets, petOn: k, spent: (st.spent || 0) + PET_PRICE[k - 1] }); if (e) e.pet = k;
-        io.emit('felt.pet', { name: p.name, pet: k }); return cb && cb({ bank, pets, pet: k });
+        firstTick(pid, 'pet'); io.emit('felt.pet', { name: p.name, pet: k }); return cb && cb({ bank, pets, pet: k });
       }
       if (!own.includes(k)) return fail(cb, 'That pet is not yours yet.');
       await store.stat(pid, { petOn: k }); if (e) e.pet = k; cb && cb({ pets: own, pet: k });

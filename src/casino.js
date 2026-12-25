@@ -90,7 +90,32 @@ const THREE = Object.assign({}, THREE0, {
   MeshStandardMaterial: function (p) { return GD >= 1 && !LAMB ? new THREE0.MeshStandardMaterial(p) : liteMat(p, false); },
   MeshPhysicalMaterial: function (p) { return GD >= 1 && !LAMB ? new THREE0.MeshPhysicalMaterial(p) : liteMat(p, true); },
 });
-class RoundedBoxGeometry extends RoundedBoxGeometry0 { constructor(w, h, d, n, r) { super(w, h, d, GD >= 1 ? n : Math.max(1, Math.round((n || 2) * GD)), r); } }
+class RoundedBoxGeometry extends THREE0.BufferGeometry { constructor(w, h, d, n, r) { super(); roundBox6(this, w, h, d, GD >= 1 ? n : Math.max(1, Math.round((n || 2) * GD)), r); } }
+// A box with rounded edges, the same corners as three.js's RoundedBoxGeometry but quick to make: with the same number of steps, every size has the same
+// directions, so those are worked out once and only the lengths change. The floor is built from more than a thousand of them.
+const ROUND6 = new Map();
+function roundBox6(g, w = 1, h = 1, d = 1, n = 2, r = 0.1) {
+  let T = ROUND6.get(n);
+  if (!T) {   // one box is read back: which corner each point belongs to, its direction, and for its place in the picture: how far along the bend it is
+    const b = new RoundedBoxGeometry0(3, 3, 3, n, 1), P0 = b.attributes.position.array, N0 = b.attributes.normal.array, c0 = P0.length / 3;
+    // three.js lists each corner once per triangle: here every corner is kept once per side, and the triangles point at it
+    const seen = new Map(), ix = new Uint16Array(c0), from = []; for (let i = 0; i < c0; i++) { const f = Math.floor(i * 6 / c0), k = f + '|' + [0, 1, 2].map(q => Math.round(P0[i * 3 + q] * 1e5) + ',' + Math.round(N0[i * 3 + q] * 1e5)).join(); let v = seen.get(k); if (v === undefined) { seen.set(k, v = from.length); from.push(i); } ix[i] = v; }
+    const c = from.length, P = new Float32Array(c * 3), N = new Float32Array(c * 3); from.forEach((i, v) => { for (let q = 0; q < 3; q++) { P[v * 3 + q] = P0[i * 3 + q]; N[v * 3 + q] = N0[i * 3 + q]; } });
+    const S = new Float32Array(c * 3), K = new Float32Array(c * 2), D = new Uint8Array(c * 2), F = new Uint8Array(c * 2);
+    // side by side: the picture runs along [axis across, axis up]; `flip` where it is counted from the other end (as in three.js)
+    const A = [[2, 1, 0, 1], [2, 1, 1, 1], [0, 2, 1, 0], [0, 2, 1, 1], [0, 1, 1, 1], [0, 1, 0, 1]], X = [0, 0, 1, 1, 2, 2], sg = [1, -1, 1, -1, 1, -1];
+    for (let i = 0; i < c; i++) {
+      for (let k = 0; k < 3; k++) S[i * 3 + k] = Math.sign(P[i * 3 + k]); const f = Math.floor(from[i] * 6 / c0), a = A[f];
+      for (let q = 0; q < 2; q++) { const u = a[q], x = N[i * 3 + X[f]] * sg[f], y = N[i * 3 + u]; K[i * 2 + q] = 1 - Math.acos(Math.max(-1, Math.min(1, x / Math.hypot(x, y)))) / (Math.PI / 4); D[i * 2 + q] = u; F[i * 2 + q] = (y > 0 ? 1 : 0) | (a[2 + q] ? 2 : 0); }
+    }
+    ROUND6.set(n, T = { S, N, K, D, F, c, ix, groups: b.groups, par: b.parameters });
+  }
+  const z = [w, h, d]; r = Math.min(w / 2, h / 2, d / 2, r); const B = z.map(v => v / 2 - r), P = new Float32Array(T.c * 3), U = new Float32Array(T.c * 2), arc = Math.PI * r / 2, len = z.map(v => { const m = Math.max(v - 2 * r, 0), all = arc + m || 1; return [0.5 * arc / all, m / all]; });
+  const { S, N, K, D, F } = T, [bx, by, bz] = B; for (let i = 0; i < P.length; i += 3) { P[i] = bx * S[i] + N[i] * r; P[i + 1] = by * S[i + 1] + N[i + 1] * r; P[i + 2] = bz * S[i + 2] + N[i + 2] * r; }
+  for (let i = 0; i < U.length; i++) { const l = len[D[i]], a = l[0], m = l[1], k = K[i], f = F[i], u = f & 1 ? k * a : m + a + a * (1 - k); U[i] = f & 2 ? 1 - u : u; }
+  g.type = 'BoxGeometry'; g.parameters = Object.assign({}, T.par); for (const q of T.groups) g.addGroup(q.start, q.count, q.materialIndex);
+  g.setIndex(new THREE0.BufferAttribute(T.ix.slice(), 1)); g.setAttribute('position', new THREE0.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE0.BufferAttribute(T.N.slice(), 3)); g.setAttribute('uv', new THREE0.BufferAttribute(U, 2));
+}
 
 const THEMES = {
   lux:    { name: 'Modern Luxury', bg: 0x0d0f14, fog: [0x0d0f14, 60, 140], floor: 'darkmarble', fA: '#16181d', fB: '#2a2d34', wall: '#3a2618', walls: 'walnut', trim: 0xc8a062, ceil: 0x0b0c10,
@@ -1480,23 +1505,26 @@ function mergeStatic(root, keep) {
   });
   for (const { mat, list } of byMat.values()) {
     if (list.length < 2) continue;
-    const pos = [], nor = [], uv = [], col = [], hasCol = list.some(o => o.geometry.attributes.color); let cast = false;
+    const hasCol = list.some(o => o.geometry.attributes.color); let cast = false, all = 0, tri = 0, w = 0, t = 0; for (const o of list) { const g = o.geometry, p = g.attributes.position.count; all += p; tri += g.index ? g.index.count : p; }
+    const pos = new Float32Array(all * 3), nor = new Float32Array(all * 3), uv = new Float32Array(all * 2), col = hasCol ? new Float32Array(all * 3) : null, idx = all > 65535 ? new Uint32Array(tri) : new Uint16Array(tri);
+    // the numbers of one attribute as a plain list (nearly always it already is one)
+    const nums = (a, k) => { if (!a) return null; if (a.array instanceof Float32Array && !a.isInterleavedBufferAttribute && !a.normalized && a.itemSize === k) return a.array; const F = new Float32Array(a.count * k); for (let q = 0; q < a.count; q++) { F[q * k] = a.getX(q); F[q * k + 1] = a.getY(q); if (k > 2) F[q * k + 2] = a.getZ(q); } return F; };
     for (const o of list) {
-      const g = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry, a = g.attributes;
-      m.multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(m);
-      const v = new THREE.Vector3(), n = new THREE.Vector3();
-      for (let i = 0; i < a.position.count; i++) {
-        v.fromBufferAttribute(a.position, i).applyMatrix4(m); pos.push(v.x, v.y, v.z);
-        if (a.normal) { n.fromBufferAttribute(a.normal, i).applyMatrix3(nm).normalize(); nor.push(n.x, n.y, n.z); } else nor.push(0, 1, 0);
-        if (a.uv) uv.push(a.uv.getX(i), a.uv.getY(i)); else uv.push(0, 0);
-        if (hasCol) { if (a.color) col.push(a.color.getX(i), a.color.getY(i), a.color.getZ(i)); else col.push(1, 1, 1); }
+      const a = o.geometry.attributes, ix = o.geometry.index && o.geometry.index.array, P = nums(a.position, 3), N = nums(a.normal, 3), U = nums(a.uv, 2), C = hasCol ? nums(a.color, 3) : null, cnt = a.position.count;
+      if (ix) for (let i = 0; i < ix.length; i++) idx[t++] = w + ix[i]; else for (let i = 0; i < cnt; i++) idx[t++] = w + i;
+      m.multiplyMatrices(inv, o.matrixWorld); nm.getNormalMatrix(m); const e = m.elements, q = nm.elements;
+      for (let i = 0; i < cnt; i++, w++) {
+        const v = i, v3 = v * 3, w3 = w * 3, x = P[v3], y = P[v3 + 1], z = P[v3 + 2];
+        pos[w3] = e[0] * x + e[4] * y + e[8] * z + e[12]; pos[w3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; pos[w3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
+        if (N) { const X = N[v3], Y = N[v3 + 1], Z = N[v3 + 2], a1 = q[0] * X + q[3] * Y + q[6] * Z, b1 = q[1] * X + q[4] * Y + q[7] * Z, c1 = q[2] * X + q[5] * Y + q[8] * Z, l = Math.sqrt(a1 * a1 + b1 * b1 + c1 * c1) || 1; nor[w3] = a1 / l; nor[w3 + 1] = b1 / l; nor[w3 + 2] = c1 / l; } else nor[w3 + 1] = 1;
+        if (U) { uv[w * 2] = U[v * 2]; uv[w * 2 + 1] = U[v * 2 + 1]; }
+        if (col) { if (C) { col[w3] = C[v3]; col[w3 + 1] = C[v3 + 1]; col[w3 + 2] = C[v3 + 2]; } else col[w3] = col[w3 + 1] = col[w3 + 2] = 1; }
       }
-      if (g !== o.geometry) g.dispose();
       cast = cast || o.castShadow; o.parent.remove(o);
     }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    if (hasCol) geo.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+    const geo = new THREE.BufferGeometry(); geo.setIndex(new THREE.BufferAttribute(idx, 1));
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+    if (hasCol) geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     const mesh = new THREE.Mesh(geo, mat); mesh.castShadow = cast && !lite; mesh.receiveShadow = !lite; root.add(mesh);
   }
   return root;
@@ -2430,6 +2458,16 @@ function resolve(nx, nz, lv, mine, all) {
   if (!all && (Math.abs(nx - x6) > OG6_M || Math.abs(nz - z6) > OG6_M)) return resolve(x6, z6, lv, mine, true);
   return clampU(nx, nz);
 }
+// how far the first solid thing at this spot would push you away (0: nothing touches you). The walking maps ask this for every half metre of every
+// level; working out where you would end up (resolve) is only needed where something barely touches.
+function touch6(x, z, lv) {
+  for (const o of obNear6(x, z)) {
+    const ol = o.lvl || 0; if (ol !== lv && ol !== 'all') continue; const ax = Math.abs(x - o.x), az = Math.abs(z - o.z);
+    if (o.box) { const dx = ax - o.rx, dz = az - o.rz; if (dx >= ME_R || dz >= ME_R) continue; const d = dx <= 0 && dz <= 0 ? Math.max(dx, dz) : Math.hypot(Math.max(0, dx), Math.max(0, dz)); if (d < ME_R) return ME_R - d; }
+    else { const r = o.r + ME_R - 0.2; if (ax < r && az < r) { const d = Math.hypot(ax, az); if (d < r) return r - d; } }
+  }
+  return 0;
+}
 // walkable areas outside the main hall (G5: the Sky Run terrace and its doorway); a point is pulled into whichever area is nearest
 const ANNEX = [];
 function clampU(x, z) {
@@ -2785,7 +2823,7 @@ function onUp(e) {
 }
 const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 function frame(t) {
-  raf = requestAnimationFrame(frame);
+  raf = requestAnimationFrame(frame); if (LEAN.warm) hurry6();
   if (!mounted || document.hidden) return;
   const tf = performance.now();
   if (!mounted.isConnected) { unmount(); return; }   // the page moved on to a table
@@ -2835,7 +2873,7 @@ function speedLog6(dt, js, gl) {
   const r = v => Math.round(v * 10) / 10; SL6.out.push([r(SL6.n * 1000 / SL6.ms), r(SL6.js / SL6.n), r(SL6.gl / SL6.n), Math.round(SL6.top), Q.step, Q.dpr]); if (SL6.out.length > 24) SL6.out.shift(); SL6.ms = SL6.js = SL6.gl = SL6.n = SL6.top = 0;
 }
 // Adaptive quality: watch real frame times and step quality down until the casino holds ~60fps on this device.
-const Q = { dpr: 1, fx: true, n: 0, sum: 0, warm: 0, bloom: true, step: 0, prev: 0, undo: null, done: false, big: 0, near: 1, no: {}, last: '' };
+const Q = { dpr: 1, fx: true, n: 0, sum: 0, warm: 0, bloom: true, step: 0, prev: 0, undo: null, done: false, big: 0, near: 1, no: {}, last: '', ok: 0 };
 let shadowDirty = 3;
 function all6() {
   const was = { near: Q.near, fx: Q.fx, bloom: Q.bloom, dpr: Q.dpr }, size = d => { if (Q.dpr !== d) { Q.dpr = d; R.setPixelRatio(d); resize(); } }; Q.last = 'all'; Q.all = true; Q.near = 1.6; Q.fx = Q.bloom = false; size(Math.min(Q.dpr, 1));
@@ -2853,10 +2891,10 @@ function tune(dt) {
   if (Q.n < 60 && !(Q.n >= 12 && Q.sum > 1100)) return;   // about a second is enough to judge: a slow machine should not wait several seconds for every step
   const avg = Q.sum / Q.n; Q.n = 0; Q.sum = 0;
   if (Q.undo) { if (avg > Q.prev * 0.9) { Q.undo(); Q.no[Q.last] = true; if (Q.last === 'all') Q.no.near = Q.no.fx = Q.no.bloom = true; } Q.undo = null; }   // it didn't help: put it back and try the next thing
-  if (avg < 19) return;
+  if (avg < 19) { if (Q.step && ++Q.ok === 5) keepQ6(); return; }
   // a slow machine (over ~28ms a frame) may go a bit below 1x (kept only if it is really faster); otherwise stay sharp
   const floor = avg > 28 ? 0.75 : Math.min(devicePixelRatio || 1, lite ? 1 : 1.25);
-  Q.prev = avg; Q.step++;
+  Q.prev = avg; Q.step++; Q.ok = 0;
   if (avg > 30 && !Q.all && !Q.no.all && composer && Q.near < 1.6) all6();   // clearly slow: do it all at once instead of a second of lag per step (put back like any other step if it doesn't help)
   else if (Q.near < 1.6 && !Q.no.near) { Q.last = 'near'; Q.near = 1.6; Q.undo = () => { Q.near = 1; }; }   // small things far away go first (src/batch6.js)
   else if (Q.fx && composer && !Q.no.fx) { Q.last = 'fx'; Q.fx = false; Q.undo = () => { Q.fx = true; }; }
@@ -2864,7 +2902,7 @@ function tune(dt) {
   else if (Q.dpr > floor + 0.01 && !Q.no.dpr) { const was = Q.dpr; Q.last = 'dpr'; Q.dpr = Math.max(floor, Q.dpr - 0.25); R.setPixelRatio(Q.dpr); resize(); Q.undo = () => { Q.dpr = was; R.setPixelRatio(was); resize(); }; }
   else if (R.shadowMap.enabled && !Q.still && !Q.no.shadow && avg > 40) { Q.last = 'shadow'; Q.still = true; Q.undo = () => { Q.still = false; shadowDirty = 2; }; }   // the shadows stay as they are and are not drawn again (switching them off would rebuild every program)
   else if (avg > 24 && !Q.no.all && !Q.all && composer) all6();   // no single step helped enough to notice: a machine short on processor time needs several small ones together
-  else { Q.done = true; if (Q.no.bloom && Q.no.dpr && Q.no.near) Q.again = 9; }   // nothing helps: the browser caps the frame rate, so stay sharp and stop trying
+  else { Q.done = true; keepQ6(); if (Q.no.bloom && Q.no.dpr && Q.no.near) Q.again = 9; }   // nothing helps: the browser caps the frame rate, so stay sharp and stop trying
 }
 let camHeld = false, ceilHidden = false;
 const _cp = new THREE.Vector3();
@@ -2899,7 +2937,7 @@ function mount(el, o) {
     R.domElement.style.touchAction = 'none'; R.domElement.className = 'c3d';
   }
   // sharp on a Retina laptop (with AA) at well under half the pixels of 2x; light mode starts at 1x
-  Q.dpr = Math.min(devicePixelRatio || 1, lite ? 1 : 1.25); Q.n = 0; Q.sum = 0; Q.warm = 0; Q.done = false; Q.undo = null; Q.step = 0; Q.fx = Q.bloom = true; Q.near = 1; Q.all = false; Q.no = {}; Q.big = 0; if (/[?&]hq=1/.test(location.search)) { Q.dpr = devicePixelRatio || 1; Q.done = Q.hq = true; }   // ?hq=1 keeps full quality (for taking pictures)
+  Q.dpr = Math.min(devicePixelRatio || 1, lite ? 1 : 1.25); Q.n = 0; Q.sum = 0; Q.warm = 0; Q.done = false; Q.undo = null; Q.step = 0; Q.fx = Q.bloom = true; Q.near = 1; Q.all = false; Q.no = {}; Q.big = 0; if (!lite) lastQ6(); if (/[?&]hq=1/.test(location.search)) { Q.dpr = devicePixelRatio || 1; Q.near = 1; Q.fx = Q.bloom = true; Q.all = false; Q.done = Q.hq = true; }   // ?hq=1 keeps full quality (for taking pictures)
   R.setPixelRatio(Q.dpr);
   GD = lite ? 0.5 : 1; LAMB = lite;
   mounted = el; el.appendChild(R.domElement);

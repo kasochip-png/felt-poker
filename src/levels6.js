@@ -14,7 +14,10 @@ const ESC6 = [{ foot: 46, head: 20 }, { foot: 134, head: 160 }].map(e => Object.
 // level 1 joins the upstairs wings over two bridges; TERR6: a square terrace on each side of every level, so there's room to walk round the tables
 const BRIDGE6 = [{ x0: 11, x1: 36, z0: 23.6, z1: 30 }, { x0: -36, x1: -11, z0: 23.6, z1: 30 }, { x0: -38, x1: -34, z0: 1.9, z1: 30 }];
 const TERR6 = [{ x0: 32.8, x1: 38, z0: 50, z1: 62 }, { x0: -38, x1: -32.8, z0: 50, z1: 62 }];
-const polar6 = (x, z) => { const dx = x - R6.x, dz = z - R6.z; return [Math.hypot(dx, dz), ((Math.atan2(dz, dx) / D6) % 360 + 360) % 360]; };
+// (asked several times over for the same spot, once per level)
+let PO6 = [0, 0], PO6x = NaN, PO6z = NaN;
+const polar6 = (x, z) => { if (x === PO6x && z === PO6z) return PO6; PO6x = x; PO6z = z; PO6 = polar6n(x, z); return PO6; };
+const polar6n = (x, z) => { const dx = x - R6.x, dz = z - R6.z; return [Math.hypot(dx, dz), ((Math.atan2(dz, dx) / D6) % 360 + 360) % 360]; };
 const inArc6 = (a, a0, a1) => { const w = a < a0 ? a + 360 : a; return w >= a0 && w <= a1; };
 function escOf6(x, z) { if (!G5ON) return null; const [r, a] = polar6(x, z); if (r < ESC6[0].r0 || r > ESC6[0].r1) return null; for (const e of ESC6) if (inArc6(a, Math.min(e.foot, e.head), Math.max(e.foot, e.head))) return { e, r, a, u: Math.max(0, Math.min(1, ((a - e.foot) / (e.head - e.foot) - 0.05) / 0.9)) }; return null; }
 // the step heights at a spot on an escalator's footprint, one per level it climbs; null anywhere else

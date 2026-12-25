@@ -3,6 +3,7 @@
 // The demo build uses it. For a live release run it last: sh build.sh && node tools/shrink.js public
 const fs = require('fs'), path = require('path');
 module.exports = dir => {
+  if (process.env.NOSHRINK) return false;   // readable names for e2e/load-profile.js
   let es = null; for (const m of ['esbuild', path.join(__dirname, '../node_modules/esbuild'), '/tmp/mini/node_modules/esbuild']) try { es = require(m); break; } catch (e) {}
   if (!es) { console.warn('shrink: esbuild not found (npm i --no-save esbuild), files are not made smaller'); return false; }
   const min = (c, o) => es.transformSync(c, Object.assign({ minify: true, charset: 'utf8', legalComments: 'none' }, o)).code;

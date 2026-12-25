@@ -1,7 +1,7 @@
 // Builds the single-player FELT demo into demo/dist: the same page and 3D casino as the live game, with the game server
 // bundled into the page (demo/shims.js), so any free static host can serve it. Usage: sh build.sh && node demo/build.js
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
-const ROOT = path.join(__dirname, '..'), SOLO = process.env.GAMEALIA === '1', OUT = SOLO ? path.join(ROOT, 'gamealia/dist') : path.join(__dirname, 'dist'), PUB = path.join(ROOT, 'public');
+const ROOT = path.join(__dirname, '..'), PLAYER = process.env.PLAYER === '1', SOLO = process.env.GAMEALIA === '1' || PLAYER, OUT = PLAYER ? path.join(ROOT, 'gamealia/player') : SOLO ? path.join(ROOT, 'gamealia/dist') : path.join(__dirname, 'dist'), PUB = path.join(ROOT, 'public');
 const mods = new Map();
 function add(file) {
   if (mods.has(file)) return; mods.set(file, null);
@@ -49,13 +49,15 @@ const hash = crypto.createHash('md5').update(js).digest('hex').slice(0, 10);
 fs.writeFileSync(path.join(OUT, 'demo-server.js'), js);
 let html = fs.readFileSync(path.join(PUB, 'index.html'), 'utf8');
 const tag = '<script src="/socket.io/socket.io.js"></script>'; if (!html.includes(tag)) throw new Error('socket.io tag not found');
-html = html.replace(tag, '<script>window.FELT_DEMO = true;</script><script src="/demo-server.js?v=' + hash + '"></script>').replace("if('serviceWorker' in navigator &&", "if(!window.FELT_DEMO && 'serviceWorker' in navigator &&");
+// some sites frame a game so tightly that the browser refuses it any storage: then it is kept in memory, and the game still opens
+const STORE = "<script>['localStorage','sessionStorage'].forEach(function(k){try{window[k].getItem('x')}catch(e){var m=new Map();Object.defineProperty(window,k,{configurable:true,value:{getItem:function(a){a=String(a);return m.has(a)?m.get(a):null},setItem:function(a,v){m.set(String(a),String(v))},removeItem:function(a){m.delete(String(a))},clear:function(){m.clear()},key:function(i){return Array.from(m.keys())[i]||null},get length(){return m.size}}})}})</script>";
+html = html.replace(tag, () => STORE + '<script>window.FELT_DEMO = true;</script><script src="/demo-server.js?v=' + hash + '"></script>').replace("if('serviceWorker' in navigator &&", "if(!window.FELT_DEMO && 'serviceWorker' in navigator &&");
 // the picture and words a shared link shows: the demo's own address, and that it is a single-player preview
 const SITE = 'https://kasochip-png.github.io/felt-poker/', shareImg = 'https://felt-poker-zej5.onrender.com/img/share.jpg'; if (!html.includes(shareImg)) throw new Error('demo: share picture tag not found');
 html = html.replace(shareImg, SITE + 'img/share.jpg').replace(/(<meta (?:name="description"|property="og:description") content=")[^"]*/g, '$1Single-player preview of FELT, a free 3D casino game: four levels, dozens of real 3D games, and the ad spots inside them. Free chips only, nothing to buy or cash out. Ages 13+.').replace('<meta property="og:title" content="FELT — Poker Night">', '<meta property="og:title" content="FELT — advertiser preview">');
 fs.writeFileSync(path.join(OUT, 'index.html'), rel(house(html))); fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
 fs.writeFileSync(path.join(OUT, '_headers'), '/vendor/*\n  Cache-Control: public, max-age=604800\n/img/*\n  Cache-Control: public, max-age=604800\n');
-if (SOLO) require('../gamealia/patch.js')(OUT);   // the Gamealia release: GAMEALIA=1 node demo/build.js
+if (SOLO) require('../gamealia/patch.js')(OUT, PLAYER);   // the Gamealia release: GAMEALIA=1 node demo/build.js; the same game for any other site, with no company's code in it: PLAYER=1
 require('../tools/shrink.js')(OUT);   // about a quarter less to download
 // GitHub Pages serves the docs folder: `node demo/build.js docs` refreshes it
 if (process.argv[2] === 'docs') { const D = path.join(ROOT, 'docs'); for (const f of fs.readdirSync(OUT)) { fs.rmSync(path.join(D, f), { recursive: true, force: true }); fs.cpSync(path.join(OUT, f), path.join(D, f), { recursive: true }); } }

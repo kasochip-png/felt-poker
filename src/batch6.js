@@ -95,7 +95,8 @@ function atlas6(root, skip) {
     const W = e.w + P * 2, H = e.h + P * 2; let sh = pg && pg.sh.find(s => s.x + W <= S && s.h >= H);
     if (!sh) { if (!pg || pg.y + H > S) { const c = document.createElement('canvas'); c.width = c.height = S; pg = { c, g: c.getContext('2d'), y: 0, sh: [] }; pg.g.fillStyle = '#000'; pg.g.imageSmoothingQuality = 'high'; ATLAS6.pages.push(pg); } sh = { x: 0, y: pg.y, h: H }; pg.sh.push(sh); pg.y += H; }
     const x = sh.x + P, y = sh.y + P, im = e.t.image, g = pg.g, iw = im.width, ih = im.height; sh.x += W;
-    g.drawImage(im, 0, 0, 1, ih, x - P, y, P, e.h); g.drawImage(im, iw - 1, 0, 1, ih, x + e.w, y, P, e.h); g.drawImage(im, 0, 0, iw, 1, x, y - P, e.w, P); g.drawImage(im, 0, ih - 1, iw, 1, x, y + e.h, e.w, P); g.drawImage(im, 0, 0, iw, ih, x, y, e.w, e.h);
+    g.imageSmoothingQuality = 'low';   // the edges are one dot wide, and most pictures keep their size: only a picture made smaller needs the slow, fine way
+    g.drawImage(im, 0, 0, 1, ih, x - P, y, P, e.h); g.drawImage(im, iw - 1, 0, 1, ih, x + e.w, y, P, e.h); g.drawImage(im, 0, 0, iw, 1, x, y - P, e.w, P); g.drawImage(im, 0, ih - 1, iw, 1, x, y + e.h, e.w, P); if (e.w < iw || e.h < ih) g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, iw, ih, x, y, e.w, e.h);
     ATLAS6.at.set(e.t, { page: ATLAS6.pages.indexOf(pg), a: e.w / S, b: x / S, y, h: e.h });
   }
   for (const p of ATLAS6.pages) if (!p.tex) { const h = Math.min(S, Math.ceil(p.y / 256) * 256); if (h < S) { const c = document.createElement('canvas'); c.width = S; c.height = h; c.getContext('2d').drawImage(p.c, 0, 0); p.c.width = 1; p.c = c; } p.H = h; p.tex = new THREE.CanvasTexture(p.c); p.tex.colorSpace = THREE.SRGBColorSpace; p.tex.anisotropy = Math.min(8, R.capabilities.getMaxAnisotropy()); p.tex.onUpdate = () => { p.tex.onUpdate = null; p.c.width = p.c.height = 1; }; }   // the sheet lives on the graphics card from then on
@@ -120,14 +121,36 @@ const SEEN6 = [], seen6 = (o, d) => { o.userData.dyn = true; SEEN6.push({ o, d, 
 // ---- three.js writes out rounded boxes and joined shapes corner by corner for every triangle, so most corners are stored five or six times.
 // Here each one is kept once: the same shape, a fifth of the memory, and a fifth of the work for the graphics chip.
 const WELD6 = new WeakSet();
+// copying one shape's corners into a merged mesh: plain loops of their own, so the browser can make each of them fast. v: where it goes, n: how many,
+// J: which corners (null: all of them, in order)
+function put6(P, S, e, v, n, J) {
+  const a0 = e[0], a1 = e[1], a2 = e[2], b0 = e[4], b1 = e[5], b2 = e[6], c0 = e[8], c1 = e[9], c2 = e[10], d0 = e[12], d1 = e[13], d2 = e[14];
+  for (let k = 0, t = v * 3; k < n; k++, t += 3) { const j = (J ? J[k] : k) * 3, x = S[j], y = S[j + 1], z = S[j + 2]; P[t] = a0 * x + b0 * y + c0 * z + d0; P[t + 1] = a1 * x + b1 * y + c1 * z + d1; P[t + 2] = a2 * x + b2 * y + c2 * z + d2; }
+}
+function putN6(N, S, q, v, n, J) {
+  const a0 = q[0], a1 = q[1], a2 = q[2], b0 = q[3], b1 = q[4], b2 = q[5], c0 = q[6], c1 = q[7], c2 = q[8];
+  for (let k = 0, t = v * 4; k < n; k++, t += 4) { const j = (J ? J[k] : k) * 3, X = S[j], Y = S[j + 1], Z = S[j + 2], x = a0 * X + b0 * Y + c0 * Z, y = a1 * X + b1 * Y + c1 * Z, z = a2 * X + b2 * Y + c2 * Z, l = 32767 / (Math.sqrt(x * x + y * y + z * z) || 1); N[t] = x * l; N[t + 1] = y * l; N[t + 2] = z * l; }
+}
+function put4x6(A, v, n, a, b, c, d) { for (let t = v * 4, z = t + n * 4; t < z; t += 4) { A[t] = a; A[t + 1] = b; A[t + 2] = c; A[t + 3] = d; } }
+function putUV6(U, S, m, v, n, J, AT) {
+  if (!m) { for (let k = 0, t = v * 2; k < n; k++, t += 2) { const j = (J ? J[k] : k) * 2; U[t] = S[j]; U[t + 1] = S[j + 1]; } return; }
+  const a = m[0], b = m[3], c = m[6], d = m[1], e = m[4], f = m[7];
+  for (let k = 0, t = v * 2; k < n; k++, t += 2) { const j = (J ? J[k] : k) * 2, x = S[j], y = S[j + 1], p = a * x + b * y + c, q = d * x + e * y + f; if (AT) { U[t] = clamp01(p) * AT.a + AT.b; U[t + 1] = clamp01(q) * AT.c + AT.d; } else { U[t] = p; U[t + 1] = q; } }
+}
+function weldRun6(D, Z, N, tab, mask, ix, from) {
+  let n = 0;
+  for (let i = 0, at = 0; i < N; i++, at += Z) {
+    let h = 0; for (let k = 0; k < Z; k++) { h = Math.imul(h ^ D[at + k], 0x9E3779B1); h ^= h >>> 15; } h &= mask;
+    for (;;) { const j = tab[h]; if (j < 0) { tab[h] = n; from[n] = i; ix[i] = n++; break; } const f = from[j] * Z; let k = 0; while (k < Z && D[at + k] === D[f + k]) k++; if (k === Z) { ix[i] = j; break; } h = h + 1 & mask; }
+  }
+  return n;
+}
 function weld6(g) {
   if (WELD6.has(g)) return; WELD6.add(g); const N = g.attributes.position && g.attributes.position.count; if (g.index || !N || N < 60 || g.drawRange.start || g.drawRange.count !== Infinity || Object.keys(g.morphAttributes).length) return;
   const A = []; for (const k in g.attributes) { const a = g.attributes[k]; if (a.isInterleavedBufferAttribute || a.isInstancedBufferAttribute || a.count !== N || a.version > 0 || a.usage !== THREE.StaticDrawUsage) return; A.push([k, a, a.array instanceof Float32Array ? new Uint32Array(a.array.buffer, a.array.byteOffset, a.array.length) : a.array, a.itemSize]); }
-  let bits = 6; while (1 << bits < N * 2) bits++; const tab = new Int32Array(1 << bits).fill(-1), mask = tab.length - 1, ix = N > 65535 ? new Uint32Array(N) : new Uint16Array(N), from = new Uint32Array(N); let n = 0;
-  for (let i = 0; i < N; i++) {
-    let h = 0; for (const [, , a, z] of A) for (let k = 0; k < z; k++) h = Math.imul(h ^ a[i * z + k], 0x9E3779B1), h ^= h >>> 15; h &= mask;
-    for (;;) { const j = tab[h]; if (j < 0) { tab[h] = n; from[n] = i; ix[i] = n++; break; } const f = from[j]; let same = true; for (let q = 0; same && q < A.length; q++) { const a = A[q][2], z = A[q][3]; for (let k = 0; k < z; k++) if (a[i * z + k] !== a[f * z + k]) { same = false; break; } } if (same) { ix[i] = j; break; } h = h + 1 & mask; }
-  }
+  // all numbers of a corner side by side, so that two corners are compared in one plain loop
+  let Z = 0; for (const a of A) Z += a[3]; const D = new Uint32Array(N * Z); { let q = 0; for (const [, , a, z] of A) { for (let k = 0; k < z; k++, q++) for (let i = 0, s = k, t = q; i < N; i++, s += z, t += Z) D[t] = a[s]; } }
+  let bits = 6; while (1 << bits < N * 2) bits++; const tab = new Int32Array(1 << bits).fill(-1), mask = tab.length - 1, ix = N > 65535 ? new Uint32Array(N) : new Uint16Array(N), from = new Uint32Array(N), n = weldRun6(D, Z, N, tab, mask, ix, from);
   if (n > N * 0.8) return;
   for (const [k, a, , z] of A) { const to = new a.array.constructor(n * z); for (let i = 0; i < n; i++) for (let q = 0; q < z; q++) to[i * z + q] = a.array[from[i] * z + q]; const b = new THREE.BufferAttribute(to, z, a.normalized); g.setAttribute(k, b); }
   g.setIndex(new THREE.BufferAttribute(n > 65535 ? ix : ix instanceof Uint16Array ? ix : new Uint16Array(ix), 1));
@@ -270,21 +293,23 @@ class Batch6 {
     const M = new THREE.Matrix4(), IM = new THREE.Matrix4(), N3 = new THREE.Matrix3(), own = this.sig(m0)[0] === 'u', UV = new THREE.Vector2(), pl = this.sig(m0)[0] === 'V' ? this.sig(m0) : null, PB = pl ? new Uint8Array(nv * 4) : null, GL = pl ? new Uint16Array(nv * 4) : null, IC = new THREE.Color(); let v = 0, i = 0, cast6 = false; const rec = { root, mesh: null, left: 0 }, far = root === this.scene && ni > 1500 ? LOD6.map(() => []) : [];
     for (const s of L) {
       const o = s.o, g = o.geometry, p = g.attributes.position, n = g.attributes.normal, u = g.attributes.uv, F0 = far.map(a => a.length), pa = nums6(p, 3), na = nums6(n, 3), vc = s.m.vertexColors && g.attributes.color, col = own ? null : s.m.color, ix = g.index, from = i, sm = s.m, basic = sm.isMeshBasicMaterial, AT = pl && tex ? ATLAS6.at.get(sm.map) : null, ew = AT && (basic || sm.emissiveMap === sm.map) ? 65535 : 0, bM = !pl && !own ? this.bake.get(sm) : null, nmx = W ? (sm.normalMap.updateMatrix(), sm.normalMap.matrix) : null, oa = pl && sm.transparent ? sm.opacity * 65535 : 65535, pb = pl && [basic ? 255 : Math.round(clamp01(sm.roughness) * 255), basic ? 0 : Math.round(clamp01(sm.metalness) * 255), Math.round(clamp01(sm.clearcoat || 0) * 255), basic ? 0 : Math.max(2, Math.round(clamp01(sm.clearcoatRoughness || 0) * 255))], gl = pl && (basic ? null : [sm.emissive.r, sm.emissive.g, sm.emissive.b].map(x => Math.min(65535, x * sm.emissiveIntensity * 4096)));
+      const J = s.map ? Int32Array.from(s.map.keys()) : null, back = J ? new Int32Array(p.count) : null; if (J) for (let k = 0; k < J.length; k++) back[J[k]] = k;
       for (let c = 0; c < s.c; c++) {
         M.multiplyMatrices(inv, o.matrixWorld); let cr = col ? col.r : 1, cg = col ? col.g : 1, cb = col ? col.b : 1;
         if (o.isInstancedMesh) { const ci = s.one >= 0 ? s.one : c; o.getMatrixAt(ci, IM); M.multiply(IM); if (o.instanceColor) { o.getColorAt(ci, IC); cr *= IC.r; cg *= IC.g; cb *= IC.b; } }
         N3.getNormalMatrix(M); const e = M.elements, q = N3.elements, flip = M.determinant() < 0;
-        const put = (j, a) => {
-          const j3 = j * 3, x = pa[j3], y = pa[j3 + 1], z = pa[j3 + 2]; P[a * 3] = e[0] * x + e[4] * y + e[8] * z + e[12]; P[a * 3 + 1] = e[1] * x + e[5] * y + e[9] * z + e[13]; P[a * 3 + 2] = e[2] * x + e[6] * y + e[10] * z + e[14];
-          if (n) { const X = na[j3], Y = na[j3 + 1], Z = na[j3 + 2], nx = q[0] * X + q[3] * Y + q[6] * Z, ny = q[1] * X + q[4] * Y + q[7] * Z, nz = q[2] * X + q[5] * Y + q[8] * Z, l = 32767 / (Math.sqrt(nx * nx + ny * ny + nz * nz) || 1); N[a * 4] = nx * l; N[a * 4 + 1] = ny * l; N[a * 4 + 2] = nz * l; }
-          C[a * 4] = Math.min(1, cr * (vc ? vc.getX(j) : 1)) * 65535; C[a * 4 + 1] = Math.min(1, cg * (vc ? vc.getY(j) : 1)) * 65535; C[a * 4 + 2] = Math.min(1, cb * (vc ? vc.getZ(j) : 1)) * 65535; C[a * 4 + 3] = oa;
-          if (pl) { GL[a * 4 + 3] = ew; PB[a * 4] = pb[0]; PB[a * 4 + 1] = pb[1]; PB[a * 4 + 2] = pb[2]; PB[a * 4 + 3] = pb[3]; if (basic) { GL[a * 4] = Math.min(65535, cr * (vc ? vc.getX(j) : 1) * 4096); GL[a * 4 + 1] = Math.min(65535, cg * (vc ? vc.getY(j) : 1) * 4096); GL[a * 4 + 2] = Math.min(65535, cb * (vc ? vc.getZ(j) : 1) * 4096); } else { GL[a * 4] = gl[0]; GL[a * 4 + 1] = gl[1]; GL[a * 4 + 2] = gl[2]; } }
-          if (U && u) { if (AT) { UV.set(u.getX(j), u.getY(j)).applyMatrix3(sm.map.matrix); U[a * 2] = clamp01(UV.x) * AT.a + AT.b; U[a * 2 + 1] = clamp01(UV.y) * AT.c + AT.d; if (W) { UV.set(u.getX(j), u.getY(j)).applyMatrix3(nmx); W[a * 2] = UV.x; W[a * 2 + 1] = UV.y; } } else if (bM) { UV.set(u.getX(j), u.getY(j)).applyMatrix3(bM); U[a * 2] = UV.x; U[a * 2 + 1] = UV.y; } else { U[a * 2] = u.getX(j); U[a * 2 + 1] = u.getY(j); } }
-        };
-        if (s.map) for (const [j, k] of s.map) put(j, v + k); else for (let j = 0; j < s.v; j++) put(j, v + j);
-        const at = j => { const w = ix ? ix.getX(s.a + j) : s.a + j; return v + (s.map ? s.map.get(w) : w); };
+        put6(P, pa, e, v, s.v, J); if (n) putN6(N, na, q, v, s.v, J);
+        if (!vc) { const c1 = Math.min(1, cr) * 65535, c2 = Math.min(1, cg) * 65535, c3 = Math.min(1, cb) * 65535; put4x6(C, v, s.v, c1, c2, c3, oa); }
+        else for (let k = 0, a = v; k < s.v; k++, a++) { const j = J ? J[k] : k; C[a * 4] = Math.min(1, cr * vc.getX(j)) * 65535; C[a * 4 + 1] = Math.min(1, cg * vc.getY(j)) * 65535; C[a * 4 + 2] = Math.min(1, cb * vc.getZ(j)) * 65535; C[a * 4 + 3] = oa; }
+        if (pl) {
+          put4x6(PB, v, s.v, pb[0], pb[1], pb[2], pb[3]);
+          if (!basic) put4x6(GL, v, s.v, gl[0], gl[1], gl[2], ew); else if (!vc) put4x6(GL, v, s.v, Math.min(65535, cr * 4096), Math.min(65535, cg * 4096), Math.min(65535, cb * 4096), ew);
+          else for (let k = 0, a = v; k < s.v; k++, a++) { const j = J ? J[k] : k; GL[a * 4] = Math.min(65535, cr * vc.getX(j) * 4096); GL[a * 4 + 1] = Math.min(65535, cg * vc.getY(j) * 4096); GL[a * 4 + 2] = Math.min(65535, cb * vc.getZ(j) * 4096); GL[a * 4 + 3] = ew; }
+        }
+        if (U && u) { const ua = nums6(u, 2); if (AT) { putUV6(U, ua, sm.map.matrix.elements, v, s.v, J, AT); if (W) putUV6(W, ua, nmx.elements, v, s.v, J, null); } else putUV6(U, ua, bM ? bM.elements : null, v, s.v, J, null); }
+        const xa = ix ? ix.array : null, at = j => { const w = xa ? xa[s.a + j] : s.a + j; return v + (back ? back[w] : w); };
         for (let j = 0; j + 2 < s.n; j += 3) { I[i++] = at(j); I[i++] = at(flip ? j + 2 : j + 1); I[i++] = at(flip ? j + 1 : j + 2); }
-        far.forEach((A, k) => { if (s.gr && !s.gr.box6 || !s.gr && (s.a || s.n !== (ix ? ix.count : p.count))) { for (let j = i - s.n; j < i; j++) A.push(I[j]); return; } const L6 = s.gr ? lodIx6(g, k, M.getMaxScaleOnAxis(), s.a, s.n, !!(U || W)) : lodIx6(g, k, M.getMaxScaleOnAxis(), 0, Infinity, !!(U || W)), w = s.map ? j => v + s.map.get(j) : j => v + j; for (let j = 0; j + 2 < L6.length; j += 3) A.push(w(L6[j]), w(L6[flip ? j + 2 : j + 1]), w(L6[flip ? j + 1 : j + 2])); });
+        far.forEach((A, k) => { if (s.gr && !s.gr.box6 || !s.gr && (s.a || s.n !== (ix ? ix.count : p.count))) { for (let j = i - s.n; j < i; j++) A.push(I[j]); return; } const L6 = s.gr ? lodIx6(g, k, M.getMaxScaleOnAxis(), s.a, s.n, !!(U || W)) : lodIx6(g, k, M.getMaxScaleOnAxis(), 0, Infinity, !!(U || W)), w = back ? j => v + back[j] : j => v + j; for (let j = 0; j + 2 < L6.length; j += 3) A.push(w(L6[j]), w(L6[flip ? j + 2 : j + 1]), w(L6[flip ? j + 1 : j + 2])); });
         if (pl && o.castShadow && !(s.fine === 0.11)) { cast6 = true; for (let j = v; j < v + s.v; j++) N[j * 4 + 3] = 32767; } v += s.v;
       }
       let S = this.src.get(o); if (!S) this.src.set(o, S = []); S.push({ rec, from, n: i - from, far: far.map((a, k) => [F0[k], a.length - F0[k]]) }); rec.left++;
@@ -338,7 +363,7 @@ class Batch6 {
     const age = performance.now() - this.t0;
     if (this.gone) { for (const X of this.gone) { if (X.parent) X.parent.remove(X); if (X.userData.thin6) X.dispose(); for (const g of X.userData.geo6 || [X.geometry]) if (!X.userData.thin6 || g !== X.userData.thin6) g.dispose(); } this.gone = null; }
     if (!this.snap) { this.look(); return; }
-    if (!this.ready) { if (age < 500 || (this.n = (this.n || 0) + 1) < 4) return; this.look(); this.snap = { S: new Map(), M: new Map() }; const a = performance.now(); atlas6(this.scene, this.matDyn); this.mats = new WeakMap(); this.fold(this.scene); while (this.queue.length) this.fold(this.queue.shift()); pages6(this); this.ready = true; this.stats.ms = Math.round(performance.now() - a);
+    if (!this.ready) { if (age < 120 || (this.n = (this.n || 0) + 1) < 4) return; this.look(); this.snap = { S: new Map(), M: new Map() }; const a = performance.now(); atlas6(this.scene, this.matDyn); this.mats = new WeakMap(); this.fold(this.scene); while (this.queue.length) this.fold(this.queue.shift()); pages6(this); this.ready = true; this.stats.ms = Math.round(performance.now() - a);
       if (G5ON) for (let l = 0; l < 4; l++) navOn(l, () => 0);   // the walking maps are worked out behind the loading screen, not as a stutter later
       // (programs are prepared by warmStep6 in src/lean6.js, for what is really drawn)
       // pictures are sent to the graphics card a few per frame from here on, instead of all at once the first time you turn around

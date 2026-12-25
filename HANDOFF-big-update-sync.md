@@ -208,3 +208,14 @@ Branch `claude/big-update-sync` = `claude/lobby-redesign` (256656c) plus everyth
 - `sh build.sh && GAMEALIA=1 node demo/build.js` makes gamealia/dist from the same code as the demo. gamealia/glue.js is the only file that talks to their SDK; gamealia/patch.js changes the page; `window.FELT_SOLO` marks this build in src.
 - Pictures: `node gamealia/cover.js URL OUTDIR`. Upload file, pictures and page text: /mnt/project-files/felt-gamealia/. Nothing is submitted without Kason's go.
 - Rewarded ads are off (REWARDS in glue.js) until Gamealia's ads are live. Multiplayer comes as an update: needs chat reports and Gamealia logins.
+
+### First-minute guide for new players (Dec 24, branch claude/project-thread-xl5dlx): PASSED
+On only when FIRST_NIGHT=1 (the Gamealia build sets it through FELT_SOLO in demo/shims.js). `src/first-ui.js` = the line under the top bar, `src/guide6.js` = the light over the next game and runway lights to the rocket, `firstTick` in server/comp.js = five goals paid once each, plus up to 3 lost first rides given back (1,000 at most each). Test: `node e2e/first-night.js URL OUT` on the Gamealia build (all five goals, chips match the server, skip); `BUST=1` for the refund. Kason, Dec 24: "not overwhelming", so keep it to one short line at a time. Main game accounts start at 0 chips, so the first bet and the pet goal need a plan before turning it on there.
+- Loading on Kason's Mac (Dec 24, public demo, real graphics chip): 12.4 s to open. Files 1.3 s, building the floor 3.4 s, merging it (batch6.js) 3.5 s, first drawing about 1.8 s, waits between the stages about 2 s. So our own script is the biggest part there, not the graphics chip. Measure with e2e/load-time.js and e2e/load-profile.js.
+
+## Dec 24, 5:15 PM ET: Gamealia version 2 and the player copy
+- Loading on the MacBook: 12.4 s -> 8.1 s (merging in batch6.js, indexed shapes). Quality (near, fx, bloom, sharpness) is picked in calm6 (lean6.js) behind the loading screen and remembered in localStorage `feltQ6` for a week. The MacBook ran 38-58 fps before that last change; the change itself is NOT timed there.
+- `e2e/frame-profile.js URL stop` shows script time per frame; `gamealia/release/timing/` is a readable copy for timing on the MacBook: delete it once timed.
+- `gamealia/release/felt.zip` is version 2: not uploaded yet, the MacBook's Chrome was out of reach from 4:35 PM.
+- Always run `sh build.sh` before `demo/build.js` (it reads public/), then `git checkout public`.
+- `PLAYER=1 node demo/build.js` -> gamealia/player: same game, no company's code, no advertiser labels, opens even where a site's frame blocks storage. Zip: /mnt/project-files/felt-player-copy/felt-player.zip
