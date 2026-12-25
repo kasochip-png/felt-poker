@@ -87,9 +87,10 @@ function coStep(){
 function coPaint(){
   var el = $('coBar'), g = coGame(), T = coTable();
   if(g!==CO.g || (!g && CO.on)) { if(el) el.remove(); el = null; CO.sig = ''; coStart(g, false); }
-  var first = document.getElementById('fnBar'), st = CO.on && (CO.force || !first) && !(CP.modal && !document.querySelector('#cmodal .box')) ? coStep() : null;
+  var first = document.getElementById('fnBar'),   /* the first-night guide is talking: the arrow still points, the line waits */
+     st = CO.on && !(CP.modal && !document.querySelector('#cmodal .box')) ? coStep() : null;
   if(T && T.coach) T.coach(st && st.at || null);
-  if(!st || !st.say){ if(el) el.remove(); CO.sig = ''; return; }
+  if(!st || !st.say || (first && !CO.force)){ if(el) el.remove(); CO.sig = ''; return; }
   var h = '<i>'+st.n+'/'+st.of+'</i><span>'+st.say+'</span>'+(st.next ? '<button data-co="next">'+st.next+'</button>' : '<button data-co="x" aria-label="Skip how to play">×</button>');
   if(!el){ el = document.createElement('div'); el.id = 'coBar'; el.setAttribute('role', 'status'); document.body.appendChild(el); CO.sig = ''; }
   var bx = CP.modal && document.querySelector('#cmodal .box'), r = bx && bx.getBoundingClientRect(), side = r && r.left > 220;   // beside the side panel, never under it
