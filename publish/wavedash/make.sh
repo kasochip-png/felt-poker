@@ -1,7 +1,7 @@
 #!/bin/sh
 # Turns the clean player copy into the Wavedash upload.  sh publish/wavedash/make.sh [clean.zip] [out.zip]
 set -e
-here=$(cd "$(dirname "$0")" && pwd); in=${1:-$here/../felt-player.zip}; out=${2:-$here/felt-wavedash.zip}
+here=$(cd "$(dirname "$0")" && pwd); in=${1:-$here/../felt-player-v3.zip}; out=${2:-$here/felt-wavedash.zip}
 t=$(mktemp -d); unzip -q "$in" -d "$t"; cp "$here/wd.js" "$t/wd.js"
 python3 -I - "$t/index.html" <<'P'
 import sys

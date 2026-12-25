@@ -1,7 +1,7 @@
 #!/bin/sh
 # Turns the clean player copy into the Y8 upload.  sh publish/y8/make.sh APP_ID GAME_ID [clean.zip] [out.zip]
 set -e
-here=$(cd "$(dirname "$0")" && pwd); app=${1:-TEST_APP}; game=${2:-0}; in=${3:-$here/../felt-player.zip}; out=${4:-$here/felt-y8.zip}
+here=$(cd "$(dirname "$0")" && pwd); app=${1:-TEST_APP}; game=${2:-0}; in=${3:-$here/../felt-player-v3.zip}; out=${4:-$here/felt-y8.zip}
 t=$(mktemp -d); unzip -q "$in" -d "$t"
 sed -e "s/__Y8_APP_ID__/$app/" -e "s/__Y8_GAME_ID__/$game/" "$here/y8.js" > "$t/y8.js"
 python3 -I - "$t" <<'P'
