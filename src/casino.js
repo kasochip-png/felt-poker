@@ -903,7 +903,7 @@ let crFocusOn = false;
 function crFocus(on) {
   if (!cam) return false; on = !!on;
   if (!on) { if (crFocusOn) { crFocusOn = false; tbClose(); focusTags(false); focusView(null); goHome(); } return true; }
-  const p = crWorld(1.9, 4.7, 3.4), l = crWorld(1.9, 0.8, 0.1); if (!p) return false;
+  const p = crWorld(1.7, 5.5, 2.95), l = crWorld(1.7, 0.8, 0.22); if (!p) return false;
   crFocusOn = true; focusTags(true); if (roam) endRoam(); treeFocus(false); camHeld = true;
   focusView(p, [crWorld(0.5, 1, 0), crWorld(1.9, 1, 0), crWorld(3.3, 1, 0)]);
   camAnim = { t0: performance.now(), dur: 1000, fromP: cam.position.clone(), toP: p, fromL: lookNow.clone(), toL: l, fromF: cam.fov, toF: 50, done: null };
@@ -922,7 +922,7 @@ function crChips3D(cb) {
   const cx = 900, cw = 248;
   cell('any7', cx + 14, 74, cw - 28, 130); cell('craps', cx + 14, 640, cw - 28, 200);
   ['hard6', 'hard10', 'hard8', 'hard4'].forEach((k, i) => cell(k, cx + 20 + (i % 2) * (cw / 2 - 14), 230 + Math.floor(i / 2) * 190, cw / 2 - 26, 170));
-  return tbOpen('craps', cb, { obj: o, y: 0.925, dealer: new THREE.Vector3(0, 0.95, -0.9), cells, home: { x: 0.5, z: 1.54, y: 1.31, dx: 0.32 } });   // stacks sit on the padded rail, in the chip groove
+  return tbOpen('craps', cb, { obj: o, y: 0.925, dealer: new THREE.Vector3(0, 0.95, -0.9), cells, home: { x: 0.36, z: 1.54, y: 1.31, dx: 0.3 }, acts: i => ({ x: i ? -0.16 : 2.32, z: 1.56, y: 1.3, w: i ? 0.5 : 0.6, d: 0.24 }) });   // stacks sit on the padded rail, in the chip groove
 }
 // blackjack in the seated view: your table stack in front of you, drag chips into your betting circle
 function bjChips3D(cb) {

@@ -70,7 +70,7 @@ echo '<script>'; cat src/paigow.js; echo '</script>'
 echo '<script>'; cat src/tcp.js; echo '</script>'
 echo '<script>'; cat src/letitride.js; echo '</script>'
 echo '<script>'; cat src/uth.js; echo '</script>'
-echo '<script>'; sed -e '/\/\*@COMP@\*\//r src/comp-ui.js' -e '/\/\*@COMP@\*\//r src/casino-ui.js' -e '/\/\*@COMP@\*\//r src/games-ui.js' -e '/\/\*@COMP@\*\//r src/run-ui.js' -e '/\/\*@COMP@\*\//r src/skill-ui.js' -e '/\/\*@COMP@\*\//r src/markets-ui.js' -e '/\/\*@COMP@\*\//r src/live-ui.js' -e '/\/\*@COMP@\*\//r src/fun-ui.js' -e '/\/\*@COMP@\*\//r src/mod-ui.js' -e '/\/\*@COMP@\*\//r src/xmas-ui.js' -e '/\/\*@COMP@\*\//r src/feedback-ui.js' -e '/\/\*@COMP@\*\//r src/mail-ui.js' -e '/\/\*@COMP@\*\//r src/chess-ui.js' -e '/\/\*@COMP@\*\//r src/kart-ui.js' -e '/\/\*@COMP@\*\//r src/first-ui.js' src/ui.js; echo '</script>'
+echo '<script>'; sed -e '/\/\*@COMP@\*\//r src/comp-ui.js' -e '/\/\*@COMP@\*\//r src/casino-ui.js' -e '/\/\*@COMP@\*\//r src/games-ui.js' -e '/\/\*@COMP@\*\//r src/run-ui.js' -e '/\/\*@COMP@\*\//r src/skill-ui.js' -e '/\/\*@COMP@\*\//r src/markets-ui.js' -e '/\/\*@COMP@\*\//r src/live-ui.js' -e '/\/\*@COMP@\*\//r src/fun-ui.js' -e '/\/\*@COMP@\*\//r src/mod-ui.js' -e '/\/\*@COMP@\*\//r src/xmas-ui.js' -e '/\/\*@COMP@\*\//r src/feedback-ui.js' -e '/\/\*@COMP@\*\//r src/mail-ui.js' -e '/\/\*@COMP@\*\//r src/chess-ui.js' -e '/\/\*@COMP@\*\//r src/kart-ui.js' -e '/\/\*@COMP@\*\//r src/first-ui.js' -e '/\/\*@COMP@\*\//r src/coach-ui.js' src/ui.js; echo '</script>'
 echo '</body>'
 echo '</html>'
 } > public/index.html

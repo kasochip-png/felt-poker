@@ -31,7 +31,7 @@ function tbLocalAt(cx, cy, y) {
   if (Math.abs(d.y) < 1e-4) return null; const k = ((y == null ? TB.y : y) - o.y) / d.y; if (k < 0) return null;
   return o.add(d.multiplyScalar(k));
 }
-function tbCellAt(p) { if (!p) return null; for (const a of TB.acts) if (Math.abs(p.x - a.cx) <= a.w / 2 && Math.abs(p.z - a.cz) <= a.d / 2) return a; for (const c of TB.cells) if (p.x >= c.x0 && p.x <= c.x1 && p.z >= c.z0 && p.z <= c.z1) return c; return null; }
+function tbCellAt(p) { if (!p) return null; for (const a of TB.acts) if (a.m ? tbRay.intersectObject(a.m, false).length > 0 : Math.abs(p.x - a.cx) <= a.w / 2 && Math.abs(p.z - a.cz) <= a.d / 2) return a; for (const c of TB.cells) if (p.x >= c.x0 && p.x <= c.x1 && p.z >= c.z0 && p.z <= c.z1) return c; return null; }
 // ---- set up / tear down for a table ----
 function tbOpen(game, cb, spec) {
   const o = spec && spec.obj ? spec.obj : picks.find(p => p.userData.kind === 'table' && p.userData.game === game); if (!o) return false;
@@ -63,7 +63,7 @@ function tbOpen(game, cb, spec) {
 function tbClose() {
   if (TB.scr) { TB.scr.tex.dispose(); TB.scr.m.material.dispose(); TB.scr = null; }
   if (TB.g && TB.g.parent) TB.g.parent.remove(TB.g);
-  TB.on = false; TB.g = null; TB.stacks = []; TB.betObjs = {}; TB.bets = {}; TB.drag = null; TB.tw = []; TB.hl = null; TB.acts = []; TB.actSig = ''; needs = true;
+  TB.on = false; TB.g = null; TB.stacks = []; TB.betObjs = {}; TB.bets = {}; TB.drag = null; TB.tw = []; TB.hl = null; TB.acts = []; TB.actSig = ''; TB.co = null; needs = true;
 }
 // ---- the choices, on the table: DEAL, FOLD, SPIN and so on are engraved plates beside your spot, so you never need the panel.
 // list: [{ key, label, sub, gold }] in the table's own places, or with its own { x, z, w, d, bare } (bare = just a spot to tap, like a card)
@@ -84,7 +84,7 @@ function tbActs(list) {
   for (const a of TB.acts) if (a.m) TB.g.remove(a.m);
   const n = list.filter(a => !a.bare).length; let i = 0;
   TB.acts = list.map(a => {
-    const p = a.bare ? a : TB.actAt(i++, n), w = a.w || p.w || 0.54, d = a.d || p.d || 0.2, y = p.y != null ? p.y : TB.y, r = { act: true, key: a.key, cx: p.x, cz: p.z, x0: p.x - w / 2, x1: p.x + w / 2, z0: p.z - d / 2, z1: p.z + d / 2, w, d };
+    const p = a.bare ? a : TB.actAt(i++, n), w = a.w || p.w || 0.54, d = a.d || p.d || 0.2, y = p.y != null ? p.y : TB.y, r = { act: true, gold: !!a.gold, key: a.key, cx: p.x, cz: p.z, x0: p.x - w / 2, x1: p.x + w / 2, z0: p.z - d / 2, z1: p.z + d / 2, w, d };
     if (!a.bare) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.03, d), tbPlateMats(a)); m.position.copy(tbW(p.x, y + 0.016, p.z)); m.quaternion.setFromRotationMatrix(TB.P); m.castShadow = !lite; TB.g.add(m); r.m = m; }
     return r; });
   needs = true;
@@ -120,6 +120,7 @@ function tbSetBets(bets) {
 function tbFly(m, to, ms, arc, done) { TB.tw.push({ m, from: m.position.clone(), to: to.clone(), t0: performance.now(), ms, arc: arc == null ? 0.35 : arc, done }); needs = true; }
 function tbTick(t) {
   if (!TB.on && !TB.tw.length) return;
+  if (TB.co) { const C = TB.co, b = Math.sin(t / 260); C.arrow.position.set(C.x, C.y + b * 0.035, C.z); C.arrow.rotation.y = t / 700; C.glow.material.opacity = 0.24 + 0.14 * b; needs = true; }
   if (TB.tw.length) needs = true;
   for (let i = TB.tw.length - 1; i >= 0; i--) {
     const w = TB.tw[i], u = Math.min(1, (t - w.t0) / w.ms), e = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
@@ -236,7 +237,18 @@ function tbPayOut(n) {
     const m = tbChip(v); m.position.copy(D); g.add(m); tbFly(m, s.grp.position.clone().add(new THREE.Vector3(0, s.n * TB_H, 0)), 560, 0.3, () => g.remove(m));
   }, i * 55));
 }
-const tbApi = { acts: tbActs, screen: tbScreen, get hasScreen() { return !!TB.scr; },
+// ---- the coach (src/coach-ui.js): a gold arrow over one bet box or one plate, and a pulsing light under it. null puts it away ----
+function tbCoach(key) {
+  if (!TB.on) return false; const c = key && (TB.acts.find(q => q.key === key) || TB.cells.find(q => q.key === key));
+  if (!c) { if (TB.co) { TB.g.remove(TB.co.g); TB.co = null; needs = true; } return false; }
+  if (TB.co && TB.co.key === key && TB.co.g.parent === TB.g) return true;
+  if (TB.co) TB.g.remove(TB.co.g);
+  const g = new THREE.Group(), arrow = new THREE.Mesh(new THREE.ConeGeometry(0.062, 0.15, 24), new THREE.MeshBasicMaterial({ color: 0xffd063, toneMapped: false })), w = c.x1 - c.x0, d = c.z1 - c.z0;
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(w + 0.05, d + 0.05), new THREE.MeshBasicMaterial({ color: 0xffd063, transparent: true, opacity: 0.3, depthWrite: false, toneMapped: false })), y = (c.m ? TB.g.worldToLocal(c.m.getWorldPosition(new THREE.Vector3())).applyMatrix4(TB.Pi).y + 0.02 : TB.y + 0.006);
+  arrow.rotation.x = Math.PI; arrow.renderOrder = 5; glow.rotation.x = -Math.PI / 2; glow.position.set(c.cx, y, c.cz); glow.renderOrder = 3; g.add(arrow); if (!c.act) g.add(glow); g.applyMatrix4(TB.P); TB.g.add(g);
+  TB.co = { key, g, arrow, glow, x: c.cx, y: y + 0.2, z: c.cz }; needs = true; return true;
+}
+const tbApi = { acts: tbActs, coach: tbCoach, get coached() { return TB.co ? TB.co.key : null; }, get cellKeys() { return TB.cells.map(c => c.key); }, get goKey() { const a = TB.acts.find(q => q.gold) || TB.acts[0]; return a ? a.key : null; }, screen: tbScreen, get hasScreen() { return !!TB.scr; },
   // where a spot in the table's own space is on the screen (for the tests)
   screenAt(x, y, z) { const p = new THREE.Vector3(x, y, z).applyMatrix4(TB.P).project(cam), r = R.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; },
   screenPt(x, y) { const S = TB.scr; if (!S) return null; const p = S.m.localToWorld(new THREE.Vector3((x / S.cv.width - 0.5) * S.m.geometry.parameters.width, (0.5 - y / S.cv.height) * S.m.geometry.parameters.height, 0)).project(cam), r = R.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; },
