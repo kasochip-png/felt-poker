@@ -85,7 +85,7 @@ function tbActs(list) {
   const n = list.filter(a => !a.bare).length; let i = 0;
   TB.acts = list.map(a => {
     const p = a.bare ? a : TB.actAt(i++, n), w = a.w || p.w || 0.54, d = a.d || p.d || 0.2, y = p.y != null ? p.y : TB.y, r = { act: true, gold: !!a.gold, key: a.key, cx: p.x, cz: p.z, x0: p.x - w / 2, x1: p.x + w / 2, z0: p.z - d / 2, z1: p.z + d / 2, w, d };
-    if (!a.bare) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.03, d), tbPlateMats(a)); m.position.copy(tbW(p.x, y + 0.016, p.z)); m.quaternion.setFromRotationMatrix(TB.P); m.castShadow = !lite; TB.g.add(m); r.m = m; }
+    if (!a.bare) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, 0.03, d), tbPlateMats(a)); m.position.copy(tbW(p.x, y + 0.016, p.z)); m.quaternion.setFromRotationMatrix(TB.P); if (p.rx) m.rotateX(p.rx); m.castShadow = !lite; TB.g.add(m); r.m = m; }
     return r; });
   needs = true;
 }
