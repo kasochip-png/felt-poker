@@ -68,21 +68,21 @@ float fmN(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
 	#include <opaque_fragment>`);
   // polished stone underfoot mirrors the hall: src/mirror6.js draws the big still things upside down into a small picture, and stone that lies flat on the ground floor shows it.
   { const E = THREE0.ShaderChunk.envmap_physical_pars_fragment, k = 'vec4 envMapColor = textureCubeUV( envMap, envMapRotation * reflectVec, roughness );'; if (!E.includes(k)) console.warn('film: shader changed', k);
-    put('fragmentShader', '#include <envmap_physical_pars_fragment>', 'uniform sampler2D uMir; uniform mat4 uMirM; uniform float uMirK;\n' + E.replace(k, k + `
-		if (uMirK > 0.0 && roughness < 0.45) { vec3 flP = cameraPosition - vViewPosition * mat3(viewMatrix), flN = inverseTransformDirection(normal, viewMatrix);
-			#ifdef WATER6
-				bool fl6 = flP.y > 0.2 && flP.y < 1.0 && flN.y > 0.7;
-			#else
-				bool fl6 = abs(flP.y) < 0.12 && flN.y > 0.9;
-			#endif
-			if (fl6) { vec4 q = uMirM * vec4(flP.x, 0.0, flP.z, 1.0); vec2 u = q.xy / q.w + flN.xz * 0.035; vec4 m = (textureLod(uMir, u, 0.6) * 2.0 + textureLod(uMir, u, 2.4)) / 3.0;
-				float f = 1.0 - clamp(dot(normalize(cameraPosition - flP), vec3(0.0, 1.0, 0.0)), 0.0, 1.0); envMapColor.rgb = mix(envMapColor.rgb, m.rgb * (3.2 + 5.0 * (1.0 - f)), uMirK * smoothstep(0.0, 0.03, min(min(u.x, 1.0 - u.x), min(u.y, 1.0 - u.y))) ); } }
-		else if (roughness < 0.45 && inverseTransformDirection(normal, viewMatrix).y > 0.9) envMapColor.rgb *= 1.9;`)); }
+    put('fragmentShader', '#include <envmap_physical_pars_fragment>', E.replace(k, k + ' envMapColor.rgb = gM6.a < 0.0 ? envMapColor.rgb * 1.9 : mix(envMapColor.rgb, gM6.rgb, gM6.a);'));
+    put('fragmentShader', '#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+	if (roughnessFactor < 0.45) { vec3 flN = normal * mat3(viewMatrix); if (flN.y > 0.7) { gM6.a = uMirK > 0.0 || flN.y < 0.9 ? 0.0 : -1.0;
+		#ifdef WATER6
+			bool fl6 = abs(gW6.y - 0.6) < 0.4;
+		#else
+			bool fl6 = abs(gW6.y) < 0.12;
+		#endif
+		if (fl6 && uMirK > 0.0) { vec4 q = uMirM * vec4(gW6.x, 0.0, gW6.z, 1.0); vec2 u = q.xy / q.w + flN.xz * 0.035, e = min(u, 1.0 - u); float f = clamp(normalize(cameraPosition - gW6).y, 0.0, 1.0); gM6 = vec4(textureLod(uMir, u, 1.2).rgb * (3.2 + 5.0 * f), uMirK * smoothstep(0.0, 0.03, min(e.x, e.y))); } } }`); }
   // light from the lamps overhead, read from one map of the floor (src/lean6.js) instead of worked out lamp by lamp
   put('fragmentShader', '#include <lights_fragment_begin>', `#include <lights_fragment_begin>
-	{ vec3 pwW = cameraPosition - vViewPosition * mat3(viewMatrix); vec3 pwC = texture2D(uPool, (pwW.xz - vec2(-56.0, -52.0)) / vec2(112.0, 176.0)).rgb * uPoolK * (1.0 - smoothstep(5.2, 7.2, pwW.y));
+	{ vec3 pwC = gP6 * uPoolK * (1.0 - smoothstep(5.2, 7.2, gW6.y));
 	IncidentLight pwL; pwL.color = pwC; pwL.direction = normalize((viewMatrix * vec4(0.10, 1.0, 0.16, 0.0)).xyz); pwL.visible = true; RE_Direct(pwL, geometryPosition, geometryNormal, geometryViewDir, geometryClearcoatNormal, material, reflectedLight); }`);
-  put('fragmentShader', 'varying vec3 vFilm;', 'varying vec3 vFilm;\nuniform sampler2D uPool; uniform float uPoolK;');
+  put('fragmentShader', 'varying vec3 vFilm;', 'varying vec3 vFilm;\nuniform sampler2D uPool, uMir; uniform mat4 uMirM; uniform float uPoolK, uMirK; vec3 gP6; vec4 gM6 = vec4(0.0);');
+  put('fragmentShader', 'void main() {', 'void main() {\n\tgP6 = texture2D(uPool, (gW6.xz - vec2(-56.0, -52.0)) / vec2(112.0, 176.0)).rgb;');   // where this spot is in the hall (gW6) and the lamp light there (gP6): worked out once, used three times. Every line here is compiled for about 90 programs on a first visit, so keep it short
   // the opening (src/open6.js): the casino is dim except around a few places, and lights up as a new player plays
   // richer darks and colour for machines that draw straight to the screen; the film look (src/film6.js) has its own grade and keeps the plain curve in TONE6
   { const C = THREE0.ShaderChunk, t = TONE6.plain = C.tonemapping_pars_fragment, i = t.indexOf('vec3 NeutralToneMapping'), e = t.indexOf('vec3 CustomToneMapping'); if (i < 0 || e < 0) console.warn('film: tone curve changed');
@@ -90,9 +90,9 @@ float fmN(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
 vec3 NeutralToneMapping( vec3 color ) { vec3 c = neutral6( color ); c = max( mix( vec3( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) ), c, 1.14 ), 0.0 ); return mix( c, c * c * ( 3.0 - 2.0 * c ), 0.22 ) * 1.06; }
 ` + t.slice(e); }
   // light with shape to it: under a lamp it is bright and warm, between lamps calmer and a touch cooler, instead of the same grey everywhere
-  put('fragmentShader', '#include <opaque_fragment>', `{ vec3 mdW = cameraPosition - vViewPosition * mat3(viewMatrix); vec3 mdC = texture2D(uPool, (mdW.xz - vec2(-56.0, -52.0)) / vec2(112.0, 176.0)).rgb; float mdL = mix(smoothstep(0.15, 2.2, dot(mdC, vec3(0.33))), 0.45, smoothstep(5.0, 7.5, mdW.y)); outgoingLight = mix(outgoingLight, totalEmissiveRadiance + (outgoingLight - totalEmissiveRadiance) * mix(vec3(0.70, 0.72, 0.79), vec3(1.24, 1.17, 1.07), mdL), uPoolK); }
+  put('fragmentShader', '#include <opaque_fragment>', `{ float mdL = mix(smoothstep(0.15, 2.2, dot(gP6, vec3(0.33))), 0.45, smoothstep(5.0, 7.5, gW6.y)); outgoingLight = mix(outgoingLight, totalEmissiveRadiance + (outgoingLight - totalEmissiveRadiance) * mix(vec3(0.70, 0.72, 0.79), vec3(1.24, 1.17, 1.07), mdL), uPoolK); }
 	#include <opaque_fragment>`);
-  for (const k of ['physical', 'lambert']) { const F = S === THREE0.ShaderLib[k] ? S : THREE0.ShaderLib[k]; F.fragmentShader = F.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight; uniform vec4 uStar[5];').replace('#include <opaque_fragment>', `if (uNight > 0.001) { vec3 nW = cameraPosition - vViewPosition * mat3(viewMatrix); float nL = 0.0; for (int i = 0; i < 5; i++) { vec3 nD = nW - uStar[i].xyz; nD.y *= 0.55; nL = max(nL, 1.0 - smoothstep(uStar[i].w * 0.45, uStar[i].w, length(nD))); } outgoingLight = mix(outgoingLight, totalEmissiveRadiance * 0.8 + (outgoingLight - totalEmissiveRadiance) * mix(vec3(0.10, 0.12, 0.19), vec3(1.08, 1.0, 0.9), nL), uNight); }
+  for (const k of ['physical', 'lambert']) { const F = S === THREE0.ShaderLib[k] ? S : THREE0.ShaderLib[k]; F.fragmentShader = F.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight; uniform mat4 uStar; uniform vec4 uStarMe; vec3 gW6;').replace('void main() {', 'void main() {\n\tgW6 = cameraPosition - vViewPosition * mat3(viewMatrix);').replace('#include <opaque_fragment>', `if (uNight > 0.001) { vec4 nX = uStar[0] - gW6.x, nY = (uStar[1] - gW6.y) * 0.55, nZ = uStar[2] - gW6.z, nD = 1.0 - smoothstep(uStar[3] * 0.45, uStar[3], sqrt(nX * nX + nY * nY + nZ * nZ)); vec3 nM = uStarMe.xyz - gW6; nM.y *= 0.55; float nL = max(max(max(nD.x, nD.y), max(nD.z, nD.w)), 1.0 - smoothstep(uStarMe.w * 0.45, uStarMe.w, length(nM))); outgoingLight = mix(outgoingLight, totalEmissiveRadiance * 0.8 + (outgoingLight - totalEmissiveRadiance) * mix(vec3(0.10, 0.12, 0.19), vec3(1.08, 1.0, 0.9), nL), uNight); }
 	#include <opaque_fragment>`); }
   THREE0.MeshLambertMaterial.prototype.onBeforeCompile = function (s) { night6(s); };
   THREE0.MeshStandardMaterial.prototype.onBeforeCompile = function (s) { s.uniforms.uPool = POOL6.map; s.uniforms.uPoolK = POOL6.k; night6(s); mirror6(s); };
@@ -2923,7 +2923,8 @@ function all6() {
 function tune(dt) {
   if (document.hidden || dt > 2000) return;
   if (dt > 250) { if (++Q.big < 6) return; } else Q.big = 0;   // one long frame is a hiccup; six in a row is a very slow machine
-  if (Q.done) { if (Q.hq) return; Q.rs = (Q.rs || 0) + dt; Q.rn = (Q.rn || 0) + 1; if (Q.rs > 15000) { const slow = Q.rs / Q.rn > 24 && (Q.again = (Q.again || 0) + 1) < 4; Q.rs = Q.rn = 0; if (slow) { Q.done = false; Q.n = Q.sum = 0; Q.no = {}; } } return; }   // look again every 15 seconds: another part of the floor may be heavier
+  if (Q.done) { if (Q.hq) return; Q.rs = (Q.rs || 0) + dt; Q.rn = (Q.rn || 0) + 1; if (Q.rs > 15000) { const av = Q.rs / Q.rn; if (Q.climb === 1) { Q.climb = 2; if (av > 19.5) Q.mir = false; keepQ6(); Q.rs = Q.rn = 0; return; } if (!Q.climb && Q.all && !Q.mir && av < 18) { Q.climb = 1; Q.mir = true; Q.rs = Q.rn = 0; return; }   // smooth with everything off: try the mirrored floor again, once
+    const slow = Q.rs / Q.rn > 24 && (Q.again = (Q.again || 0) + 1) < 4; Q.rs = Q.rn = 0; if (slow) { Q.done = false; Q.n = Q.sum = 0; Q.no = {}; } } return; }   // look again every 15 seconds: another part of the floor may be heavier
   if (typeof BT6 !== 'undefined' && BT6 && (BT6.tex || !BT6.ready)) return;   // the room is still being sent to the graphics card: that is not how it will run
   if (Q.warm < 40) { Q.warm += Math.max(1, dt / 60); return; }
   Q.sum += dt; Q.n++;

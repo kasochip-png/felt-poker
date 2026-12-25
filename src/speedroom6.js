@@ -134,7 +134,7 @@ function ktBake6(k) {
 /* ---------------- getting it ready, one piece at a time, once you are in the casino ---------------- */
 function srReady6(t) {
   const S = SR6; if (S.ready || !KTR || LEAN.warm || !calmed6()) return; if (!S.at) { S.at = t + (navigator.webdriver ? 300 : 2500); return; }
-  if (t < S.at) return; const near = mePos.x > 8 && mePos.z > 30 && mePos.z < 92; if (!near && t < S.at + 25000 && (roam && Math.hypot(MV.vx, MV.vz) > 0.5 || walk || camAnim)) return;   // while you stand still, or when you head there
+  if (t < S.at) return; const near = Math.hypot(mePos.x - S.x0, mePos.z - S.zc) < 36, busy = roam && Math.hypot(MV.vx, MV.vz) > 0.5 || walk || camAnim; if (!near && (t < S.at + 45000 || busy && t < S.at + 90000)) return;   // when you head there; otherwise not in the first minute (it was the stutter 15 seconds after getting in), and then while you stand still
   try {
     if (!KT3) { ktEnsure6(); return; }
     if (!S.comp) { S.comp = 1; const was = R.getRenderTarget(); if (composer) R.setRenderTarget(composer.main); R.compile(KT3.root, cam); R.setRenderTarget(was); S.at2 = t; return; }

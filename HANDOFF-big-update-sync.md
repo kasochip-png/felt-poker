@@ -4,7 +4,10 @@
 - `src/mirror6.js`: the ground floor marble shows a real mirror picture of the hall (640x400, every second frame, about 70 draws). `Q.mir` in casino.js turns it off when a machine is slow (its own step in tune(), and part of all6()); remembered in feltQ6. Off in light mode, the penthouse and karts. `?mirror` forces it, `?nomirror` stops it. Materials with their own onBeforeCompile must call `mirror6(s)` as well as `night6(s)`.
 - Same file, `rays6()`: seven shafts of light from the dome, one draw. `softBeam6(material)` in film6.js makes any light cone fade at its edges: use it for every new cone.
 - casino.js: light has shape (bright in the lamp pools, cooler and darker between), and a richer tone curve (`TONE6.plain` is the untouched original, which film6.js uses).
-- Not yet timed on a real Mac.
+- Pass 2: `waterFx6(material, x, z, rx, rz)` in mirror6.js (rippling pools), glow kept on slow computers (film6.js starts from a quarter-size picture when Q.bloom is off), brighter film look.
+- ROLLED BACK on the public page Dec 25, 1:10 PM ET: on Kason's Mac a first visit blocked for about 60 s while shaders compiled (the old build took 31 s in the same busy minute). docs/next/ holds the waiting build. Since then the shared shader works out the spot in the hall (`gW6`) and the lamp light (`gP6`) once, the opening's lights have no loop, and the mirror is one lookup. NEXT: load docs/next cold on the Mac (one tab), compare with docs/, then publish and remove docs/next.
+- The stutter 15 to 19 s after getting in was the Speedway room being built. It now starts when the player is within 36 m of it, or after 45 s standing still (90 s if busy).
+- After settling smooth with everything off, tune() tries the mirror again once (Q.climb).
 
 ## Dec 25, 1 PM ET: the opening, rebuilt from scratch
 - A new player now starts in a quiet room with one lit dartboard (three throws, paid once), then the balcony over a DARK hall with one Hi-Lo game that teaches chips in / make a call / cash out in time, then a pick of three lit games (Blast Off, roulette, go-karts). Each one played turns more lights on; the last one lights everything.

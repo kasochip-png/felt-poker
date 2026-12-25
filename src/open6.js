@@ -5,8 +5,8 @@
    open6(1), (2)   one or two of those are played: the lights come up in steps
    open6(0)        everything is lit, as it always is for everyone else
    Only this player's screen is dimmed. src/first-ui.js decides the stage; the shaders are in casino.js (uNight, uStar). */
-const NIGHT6 = { k: { value: 0 }, star: { value: Array.from({ length: 5 }, () => new THREE.Vector4(0, -99, 0, 1)) }, to: 0, stage: 0, at: 0 };
-function night6(s) { s.uniforms.uNight = NIGHT6.k; s.uniforms.uStar = NIGHT6.star; }
+const NIGHT6 = { k: { value: 0 }, star: { value: Array.from({ length: 5 }, () => new THREE.Vector4(0, -99, 0, 1)) }, mat: { value: new THREE.Matrix4() }, me: { value: new THREE.Vector4(0, -99, 0, 1) }, to: 0, stage: 0, at: 0 };
+function night6(s) { s.uniforms.uNight = NIGHT6.k; s.uniforms.uStar = NIGHT6.mat; s.uniforms.uStarMe = NIGHT6.me; }
 function openSpots6() {
   const pos = o => { const v = new THREE.Vector3(); o.getWorldPosition(v); v.ud = o.userData; v.o = o; return v; }, find = f => { const o = picks.find(p => f(p.userData)); return o ? pos(o) : null; };
   return { skill: picks.filter(o => o.userData.kind === 'darts' && o.userData.lvl === 1).map(pos)[1] || null, hilo: find(u => u.kind === 'ng' && u.game === 'hilo' && u.lvl === 2), rocket: find(u => u.kind === 'ng' && u.game === 'crash'), table: find(u => u.kind === 'table' && u.game === 'roulette'), kart: SR6.on ? new THREE.Vector3(46, 0, SR6.zc) : find(u => u.kind === 'kart') };
@@ -22,6 +22,6 @@ function open6(stage, go) {   // go: take the player there; the answer is where 
   needs = true; return P;
 }
 function nightStep6(t) {
-  const N = NIGHT6, d = N.to - N.k.value; N.star.value[4].set(mePos.x, meY + 1, mePos.z, 6);
+  const N = NIGHT6, d = N.to - N.k.value; { const S = N.star.value, E = N.mat.value.elements; for (let i = 0; i < 4; i++) { E[i] = S[i].x; E[4 + i] = S[i].y; E[8 + i] = S[i].z; E[12 + i] = S[i].w; } } N.me.value.set(mePos.x, meY + 1, mePos.z, 6);
   if (Math.abs(d) < 0.002) { N.k.value = N.to; return; } N.k.value += Math.sign(d) * Math.min(Math.abs(d), 0.006); needs = true;   // the lights come up over two or three seconds
 }
