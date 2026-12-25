@@ -152,3 +152,25 @@ NG_BETS2.mstud = function(R){ return msSpots(R); };
 NG_CARDS2.mstud = function(){ var S = NG.ms, R = S.run, E = S.res, all = E && E.cards, hand = R ? R.hand : all ? all.slice(0,2) : [], com = R ? R.shown : all ? all.slice(2) : [], L = [];
   hand.forEach(function(c, i){ L.push({id:'mh'+S.n+i, c:c, x:(i-0.5)*0.32, z:0.95, up:true, deal:true, d:i*160, s:1.25}); }); if(R || all) for(var i=0;i<3;i++) L.push({id:'mc'+S.n+i, c:com[i]||null, x:(i-1)*0.32, z:0.46, up:!!com[i], deal:true, d:340+i*140, s:1.15}); return L; };
 NG_CLICK2.mstud = function(c){ if(c==='msdeal') msCall({act:'deal', ante:ngBet('ms')}); else if(c==='msfold') msCall({act:'fold'}); else if(/^msr[123]$/.test(c)) msCall({act:'raise', x:+c[3]}); };
+
+/* ---------------- The Trophy Case (the piece is src/trophy6.js, the list is GM.TROPHIES) ---------------- */
+NG.tp = { sel: 0, seen: null };
+function tpState(){ return (CP.me && CP.me.trophies) || {v: [], got: []}; }
+function tpReady(st){ return GM.TROPHIES.filter(function(t, i){ return st.v[i] >= t.need && st.got.indexOf(t.id) < 0; }); }
+window.tpCount = function(st){ var r = tpReady(st).length; return st.got.length+' of '+GM.TROPHIES.length+(r ? ' \u00b7 <b class="cgold">'+r+' to collect</b>' : ''); };
+// called whenever your account refreshes: the case shows what you have, and a new one is announced once
+window.tpNews = function(st){ var C = window.FELT_CASINO, T = NG.tp; if(C && C.setTrophies) C.setTrophies(st || null); if(!st){ T.seen = null; return; }
+  var r = tpReady(st), nw = T.seen && r.filter(function(t){ return !T.seen[t.id]; }); T.seen = T.seen || {}; r.forEach(function(t){ T.seen[t.id] = 1; }); if(nw && nw.length) toast('Trophy earned: '+nw[0].name+'! '+fmt(nw[0].pay)+' chips are waiting at the Trophy Case.'); };
+NG_HTML2.trophy = function(){
+  var S = NG.tp, st = tpState(), t = GM.TROPHIES[S.sel], v = st.v[S.sel]||0, got = st.got.indexOf(t.id) >= 0, ok = v >= t.need, h = '<p class="ngline"><b class="cgold">'+esc(t.name)+'</b><br>'+esc(t.how)+'. '+(got ? 'It paid you ' : ok ? '<b class="g">Done!</b> Collect your ' : 'Pays ')+fmt(t.pay)+' chips.</p>';
+  if(!got && !ok) h += '<div class="tpbar"><i style="width:'+Math.round(v/t.need*100)+'%"></i></div>'+(t.need > 1 ? '<p class="fine tpn">'+fmt(v)+' of '+fmt(t.need)+'</p>' : '');
+  h += '<div class="cbtns">'+(ok && !got ? '<button class="btn gold" data-ng="tpget"'+(NG.busy?' disabled':'')+'>Collect \u00b7 '+fmt(t.pay)+'</button>' : '')+'</div>';
+  h += '<div class="tpgrid">'+GM.TROPHIES.map(function(q, i){ var g = st.got.indexOf(q.id) >= 0, r = !g && st.v[i] >= q.need; return '<button data-ngtp="'+i+'" class="'+(g?'g':r?'r':'')+(i===S.sel?' on':'')+'">'+esc(q.name)+'</button>'; }).join('')+'</div>';
+  return h+'<p class="fine tpn">'+st.got.length+' of '+GM.TROPHIES.length+' collected. Tap a trophy to see how to earn it.</p>';
+};
+NG_CLICK2.trophy = function(c, t){ var S = NG.tp;
+  if(t.hasAttribute('data-ngtp')){ S.sel = +t.getAttribute('data-ngtp'); sound('chip'); ngR(); return; }
+  if(c==='tpget' && !NG.busy){ var id = GM.TROPHIES[S.sel].id, C = window.FELT_CASINO; NG.busy = true; ngR(); cCall('comp.trophy', {id: id}).then(function(r){ NG.busy = false; cGotMe(r.me); sound('win'); if(C && C.trophyPop) C.trophyPop(id); toast('+'+fmt(r.pay)+' chips for '+GM.TROPHIES[S.sel].name+'.');
+    var next = tpReady(tpState())[0]; ngR(); if(next) setTimeout(function(){ if(NG3.d3==='trophy' && !NG.busy){ S.sel = GM.TROPHIES.indexOf(next); ngR(); } }, 1800); }).catch(ngFail); }
+};
+NG_PEEK2.trophy = function(){ var r = tpReady(tpState())[0]; if(r) NG.tp.sel = GM.TROPHIES.indexOf(r); return cCall('comp.me').then(function(q){ cGotMe(q); r = tpReady(tpState())[0]; if(r) NG.tp.sel = GM.TROPHIES.indexOf(r); ngR(); }); };

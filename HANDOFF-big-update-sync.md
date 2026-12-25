@@ -1,5 +1,12 @@
 - Dec 24, 9:58 AM: joined with the Gamealia branch and tested (blackjack, poker, roulette, crash, slots, kart, claw, card on the Gamealia build; 59 stops; walking). In single-player builds the goal tower is a WEEKLY GOAL of 40 of your own table hands (GOAL_TARGET in demo/shims.js). docs/ (the public ad demo) still has the older build. Don't merge the Gamealia first-minute guide until that chat says it passed.
 
+
+## Dec 25, 5 AM ET: Trophy Case, slot reels, wheel camera
+- Trophy Case: 24 one-time feats. List, needs and rewards: `TROPHIES` in src/games.js. Server: `comp.trophy` in server/comp.js (pays once, saved in stats.trophies). 3D: src/trophy6.js (one mesh, dark until earned). Panel and "Trophy earned" note: end of src/run-ui.js. Test: `node e2e/trophy.js URL OUT`.
+- Themed slots have real 3D reels (src/vslot6.js); the camera goes to the Grand Wheel when you spin (`wheelFocus` in src/casino.js).
+- After moving or adding a floor piece: `node tools/bake-stands.js URL`, build again.
+- Card pit games are covered by e2e/demo-play.js (war reddog tcp lir uth paigow).
+
 ## Dec 25, overnight: tutorials, winnings in gold, small side panel, horse racing fix
 - src/coach-ui.js: table HOW holds the short lesson of every game (gold arrow on the real piece, one line at the top, "How to play" button brings it back; felt.how.<game> in localStorage). A new game needs a HOW entry. Test: e2e/coach.js.
 - src/chips3d.js: tbCoach (arrow), tbWin (winnings rise in gold), engraved SPIN/CLEAR/ROLL plates built from the panel buttons.

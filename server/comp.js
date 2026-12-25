@@ -5,6 +5,7 @@ const crypto = require("crypto");
 // Every client write to a competitive table is checked so nobody can give themselves chips.
 const FE = require('../src/engine.js');
 const SHOP = require('../src/shop.js');
+const TROPHY = require('../src/games.js');   // the Trophy Case list lives with the other rules
 const CRAPS = require('../src/craps.js');
 const WAR = require('../src/war.js');
 const PULLTAB = require('../src/pulltab.js');
@@ -889,7 +890,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     const comeback = comebackOf(st, broke);
     const titles = SHOP.titlesOf(st), title = titles.indexOf(st.title) >= 0 ? st.title : null;
     const CH = challengesOf(st);
-    return { days: daysOf(st), adPay: AD_PAY && !(st.adDay === Math.floor(Date.now() / 864e5) && (st.adN || 0) >= AD_DAILY) ? AD_PAY : 0, rank: RANK.get(pid) || 0, card: st.card || 0, tro: st.troOn || null, cars: st.cars || [], car: st.carOn || 0, pets: st.pets || [], pet: st.petOn || 0, first: firstOf(st), challenges: { ids: SHOP.challengesFor(CH.day).map(c => c.id), prog: CH.prog, done: CH.done, sweep: !!CH.sweep, bonus: SHOP.CH_SWEEP, resetIn: (dayNo() + 1) * 86400e3 + 6 * 3600e3 - Date.now() }, admin: isAdmin(p) || undefined, comeback, pass, ammo: SHOP.ammoOf(st), pranksOff: !!st.noPranks, titles, title, outfits: st.outfits || [], earned: st.earned || [], boxN: st.boxN || 0, stat: { hands: st.hands || 0, pranks: st.pranks || 0, spent: st.spent || 0, refCount: st.refCount || 0, streak: st.streak || 0 }, snap, wins: WINS, treasure: treasureOf(st, Date.now()), gifts: giftsOf(st, Date.now()), player: p, onTables, superIn: 5 - ((st.wheelSpins || 0) % 5), nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
+    return { days: daysOf(st), trophies: TROPHY.trophiesOf(p), adPay: AD_PAY && !(st.adDay === Math.floor(Date.now() / 864e5) && (st.adN || 0) >= AD_DAILY) ? AD_PAY : 0, rank: RANK.get(pid) || 0, card: st.card || 0, tro: st.troOn || null, cars: st.cars || [], car: st.carOn || 0, pets: st.pets || [], pet: st.petOn || 0, first: firstOf(st), challenges: { ids: SHOP.challengesFor(CH.day).map(c => c.id), prog: CH.prog, done: CH.done, sweep: !!CH.sweep, bonus: SHOP.CH_SWEEP, resetIn: (dayNo() + 1) * 86400e3 + 6 * 3600e3 - Date.now() }, admin: isAdmin(p) || undefined, comeback, pass, ammo: SHOP.ammoOf(st), pranksOff: !!st.noPranks, titles, title, outfits: st.outfits || [], earned: st.earned || [], boxN: st.boxN || 0, stat: { hands: st.hands || 0, pranks: st.pranks || 0, spent: st.spent || 0, refCount: st.refCount || 0, streak: st.streak || 0 }, snap, wins: WINS, treasure: treasureOf(st, Date.now()), gifts: giftsOf(st, Date.now()), player: p, onTables, superIn: 5 - ((st.wheelSpins || 0) % 5), nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
   }
 
   // ---------- the shared lobby: everyone signed in sees everyone else walking the casino floor ----------
@@ -1071,6 +1072,12 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const st = ((await store.get(pid)) || {}).stats || {}, d = daysOf(st); if (!d.ready) return fail(cb, 'You opened today\u2019s chest. The next one opens at midnight Central.');
       const i = d.n % 7, n = d.n + 1, pay = DAYS7[i], mile = DAYMILE.find(q => q[0] === n), extra = mile ? mile[1] : 0;
       await store.stat(pid, { chestN: n, chestDay: dayNo() }); await store.add(pid, pay + extra); cb && cb({ i, n, pay, extra, me: await meOf(pid) });
+    }));
+    // the Trophy Case (src/trophy6.js): a feat pays its fixed reward once, when you come and collect it
+    socket.on('comp.trophy', wrapP(async (m, cb, pid) => {
+      const p = await store.get(pid), i = TROPHY.TROPHIES.findIndex(t => t.id === String(m.id)), T = TROPHY.trophiesOf(p), t = TROPHY.TROPHIES[i]; if (!t) return fail(cb, 'Pick a trophy.');
+      if (T.got.includes(t.id)) return fail(cb, 'You already have this one.'); if (T.v[i] < t.need) return fail(cb, 'Not yet: ' + t.how.charAt(0).toLowerCase() + t.how.slice(1) + '.');
+      await store.stat(pid, { trophies: T.got.concat(t.id) }); await store.add(pid, t.pay); addXP(pid, 25, true); cb && cb({ id: t.id, pay: t.pay, me: await meOf(pid) });
     }));
     socket.on('comp.treasure', wrap(async (m, cb) => {
       if (!socket.pid) return fail(cb, 'signed_out');

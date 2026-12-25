@@ -42,6 +42,7 @@ var HOW = {
   moles: { steps:['Hit every mole that pops up, as fast as you can', 'You have <b>30 seconds</b>. Free to play, and your best score earns Pass XP'] },
   air: { steps:['Move your mouse or finger to move the mallet', 'Knock the puck into the robot’s goal. Most goals in <b>one minute</b> wins'] },
   light: { steps:['Watch the light run around the ring', 'Press the button when it’s on the <b>gold</b> one. Ten rounds, and it gets faster'] },
+  trophy: { steps:['Tap a trophy to see how to earn it', 'Gold ones are done. A <b>green ring</b> means chips are waiting: press <b>COLLECT</b>'] },
   stacker: { steps:['Click, tap or press Space to drop the chip', 'What hangs over gets cut off. <b>Three perfect drops</b> in a row grow it back'] },
   toss: { steps:['Drag back from the chip and let go to slide it', 'Watch the drift arrow. The inner ring is worth <b>100</b>'] },
   auction: { cell:'bid', bet:'Drop chips on the block to build your bid', go:'Press <b>BID</b>', win:'The top bid when the hammer falls keeps the treasure. If someone tops you, your chips come right back.' },

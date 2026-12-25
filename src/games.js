@@ -276,6 +276,38 @@
     return { spins: spins, back: back, mega: megaHit };
   }
 
+  /* ---------- the Trophy Case: 24 feats, each with one fixed reward ----------
+     v(stats, player) is how far you are; at `need` the trophy is yours. Everything is read from numbers the server already keeps. */
+  var gN = function (k) { return function (s) { return ((s.games || {})[k] || {}).n || 0; }; }, gB = function (k) { return function (s) { return ((s.games || {})[k] || {}).best || 0; }; };
+  var gWon = function (k) { return function (s) { return gB(k)(s) > 0 ? 1 : 0; }; }, kt = function (k) { return function (s) { return (s.kart || {})[k] || 0; }; }, st1 = function (k) { return function (s) { return s[k] || 0; }; };
+  var TROPHIES = [
+    { id: 'liftoff', name: 'Liftoff', how: 'Ride Blast Off once', need: 1, pay: 500, v: gN('crash') },
+    { id: 'shark', name: 'Card Shark', how: 'Play 25 table hands', need: 25, pay: 500, v: st1('hands') },
+    { id: 'sharp', name: 'Sharp Eye', how: 'Score 60 in one round of darts', need: 60, pay: 500, v: st1('dartsBest') },
+    { id: 'chest', name: 'Treasure Hunter', how: 'Open 3 daily chests', need: 3, pay: 1000, v: st1('chestN') },
+    { id: 'wheels', name: 'Green Flag', how: 'Finish a go-kart race', need: 1, pay: 500, v: kt('races') },
+    { id: 'duck', name: 'Got One!', how: 'Win a toy from The Claw', need: 1, pay: 500, v: gWon('claw') },
+    { id: 'coins', name: 'Coin Dropper', how: 'Drop 50 coins at Coin Falls', need: 50, pay: 500, v: gN('pusher') },
+    { id: 'tourist', name: 'Tourist', how: 'Play 10 different games', need: 10, pay: 2000, v: function (s) { return Object.keys(s.games || {}).length; } },
+    { id: 'seven', name: 'Hot Reels', how: 'Win 1,000 or more on one themed slot spin', need: 1000, pay: 1500, v: gB('vslot') },
+    { id: 'gem', name: 'Gem Miner', how: 'Win 1,000 or more in one run of Mines', need: 1000, pay: 1500, v: gB('mines') },
+    { id: 'castle', name: 'Top Floor', how: 'Win 1,000 or more in one Tower Climb', need: 1000, pay: 1500, v: gB('tower') },
+    { id: 'horse', name: 'Photo Finish', how: 'Come out ahead on a horse race', need: 1, pay: 1000, v: gWon('race') },
+    { id: 'bingo', name: 'Bingo!', how: 'Win a game of bingo', need: 1, pay: 1000, v: gWon('bingo') },
+    { id: 'podium', name: 'On the Podium', how: 'Finish in the top 3 of a kart race', need: 1, pay: 1500, v: kt('pods') },
+    { id: 'axe', name: 'Lumberjack', how: 'Score 24 in one round of axe throwing', need: 24, pay: 1000, v: st1('axeBest') },
+    { id: 'arrow', name: 'Straight Shooter', how: 'Score 24 in one round of archery', need: 24, pay: 1000, v: st1('archBest') },
+    { id: 'moon', name: 'Moonshot', how: 'Win 10,000 or more on one Blast Off ride', need: 10000, pay: 3000, v: gB('crash') },
+    { id: 'crown', name: 'High Roller', how: 'Play 500 table hands', need: 500, pay: 3000, v: st1('hands') },
+    { id: 'key', name: 'Key Holder', how: 'Open 14 daily chests', need: 14, pay: 3000, v: st1('chestN') },
+    { id: 'cup', name: 'Speedway Champion', how: 'Win 5 kart races', need: 5, pay: 3000, v: kt('wins') },
+    { id: 'paw', name: 'Best Friend', how: 'Adopt a pet', need: 1, pay: 2000, v: function (s) { return (s.pets || []).length; } },
+    { id: 'drum', name: 'Showstopper', how: 'Win The Big Spin', need: 1, pay: 1500, v: gWon('show') },
+    { id: 'globe', name: 'Seen It All', how: 'Play 20 different games', need: 20, pay: 5000, v: function (s) { return Object.keys(s.games || {}).length; } },
+    { id: 'million', name: 'The Million', how: 'Have 1,000,000 chips in your bank', need: 1000000, pay: 10000, v: function (s, p) { return (p && p.bank) || 0; } }
+  ];
+  function trophiesOf(p) { var s = (p && p.stats) || {}; return { v: TROPHIES.map(function (t) { return Math.max(0, Math.min(t.need, Math.floor(t.v(s, p) || 0))); }), got: s.trophies || [] }; }
+
   /* ---------- horse racing: one shared race for the whole casino ---------- */
   // Each race gets six runners with fresh chances; odds = 93% / chance (rounded down to 0.1), so a win bet returns ~92% on average.
   // The winner is drawn with exactly those chances, the rest of the order the same way (Plackett-Luce), and the run is a
@@ -366,6 +398,6 @@
     CRASH: CRASH, crashPoint: crashPoint, crashAt: crashAt, crashMs: crashMs,
     VS: VS, vsSpin: vsSpin, vsEval: vsEval, vsPlay: vsPlay, vsMegaShare: vsMegaShare,
     RACE: RACE, raceField: raceField, raceRun: raceRun, raceAt: raceAt, raceSettle: raceSettle };
-  Object.assign(api, { nCkTest: nCk, MINES: MINES, minesMult: minesMult, minesLay: minesLay, TOWER: TOWER, towerP: towerP, towerMult: towerMult, towerLay: towerLay, DICE: DICE, diceChance: diceChance, diceOk: diceOk, diceMult: diceMult, diceRoll: diceRoll, DT: DT, dtVal: dtVal, dtDeal: dtDeal, dtSettle: dtSettle, MS: MS, msRank: msRank, msDeal: msDeal, msSettle: msSettle });
+  Object.assign(api, { TROPHIES: TROPHIES, trophiesOf: trophiesOf, nCkTest: nCk, MINES: MINES, minesMult: minesMult, minesLay: minesLay, TOWER: TOWER, towerP: towerP, towerMult: towerMult, towerLay: towerLay, DICE: DICE, diceChance: diceChance, diceOk: diceOk, diceMult: diceMult, diceRoll: diceRoll, DT: DT, dtVal: dtVal, dtDeal: dtDeal, dtSettle: dtSettle, MS: MS, msRank: msRank, msDeal: msDeal, msSettle: msSettle });
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_GAMES = api;
 })(this);

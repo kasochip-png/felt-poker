@@ -503,3 +503,9 @@ body:has(#demoBar.tour) #fnBar{display:none!important}
 .modal:has(.cpdock.slim) .migrid{display:none}
 body:has(.modal .cpdock.slim) #fbBtn{right:16px}
 }
+
+/* the Trophy Case panel */
+.tpbar{height:10px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden;margin:6px 0}.tpbar i{display:block;height:100%;background:linear-gradient(90deg,#d9a63f,#ffe08a);border-radius:6px}
+.tpgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}.tpgrid button{font:600 11px/1.2 Inter,Arial;min-height:36px;padding:4px;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#a59c8e;cursor:pointer}.tpgrid button.g{color:#ffd98a}.tpgrid button.r{color:#7dffb0;border-color:#7dffb0}.tpgrid button.on{border-color:#ffd98a}
+.modal:has(.cpdock.slim) .tpgrid{display:none}
+@media (max-width:700px) and (orientation:portrait){.modal:has(.cpdock.slim) .tpn{display:none}}

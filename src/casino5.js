@@ -2611,6 +2611,7 @@ function sbCell(key, px, py, w, h) { const X = v => (v / 1024 - 0.5) * 3.3, Z = 
 function cpDef(game) {
   if (game === 'rain') return rainDef6(); if (game === 'card') return cardDef6(); if (game === 'statue') return statDef6(); if (game === 'sign') return signDef6(); if (game === 'show') return swDef6(); if (game === 'tour') return trDef6(); if (game === 'duel') return duDef6(); if (game === 'pent' || game === 'decor') return pentDef6(game); if (game === 'cars') return carDef6(); if (game === 'pets') return petDef6(); if (game === 'studio') return stuDef6(); if (game === 'auction') return aucDef6(); if (game === 'bingo') return bgDef6(); if (game === 'race') return raceDef6(); if (game === 'bank') return bankDef6(); if (game === 'stocks') return exDef6(); if (game === 'sports') return spDef6();
   if (game === 'roller' || game === 'hoops' || game === 'moles' || game === 'air' || game === 'light') return { cells: [], y: 1, cap: 1, dealer: [0, 1, 0], cam: DEF6[game], acts: () => game === 'roller' ? { x: 0, z: 1.5, y: 1.0, w: 1.1 } : game === 'hoops' ? { x: 0, z: 1.12, y: 1.3, w: 1.1 } : game === 'air' ? { x: 0, z: 1.3, y: 1.0, w: 1.1 } : game === 'light' ? { x: 0, z: 1.5, y: 1.0, w: 1.1 } : { x: 0, z: 0.88, y: 1.0, w: 1.2 }, home: { y: 1, at: () => ({ x: 0, z: 0 }) } };
+  if (game === 'trophy') return { cells: [], y: 1.07, cap: 1, dealer: [0, 1.1, -0.6], cam: innerWidth < innerHeight * 0.8 ? [[0, 2.7, 5.6], [0, 2.0, -0.9]] : DEF6.trophy, fov: innerWidth < innerHeight * 0.8 ? 63 : 50, acts: () => ({ x: 0, z: 0.16, y: 1.08, w: 1.5 }), home: { y: 1, at: () => ({ x: 0, z: 0 }) } };
   if (game === 'stacker' || game === 'toss') return { cells: [], y: 0.94, cap: 1, dealer: [0, 1, 0], cam: DEF6[game], acts: () => game === 'toss' ? { x: 1.45, z: 0.95, y: 0.96, w: 0.9 } : { x: 0, z: 1.35, y: 0.75, w: 1.3 }, home: { y: 1, at: () => ({ x: 0, z: 0 }) } };
   if (CP_SPOTS[game]) return {
     cells: CP_SPOTS[game].map(([key, px, r, s]) => { const cx = px * CP_PX, cz = r * CP_PX, h = Math.max(0.1, s * CP_PX * 1.15); return { key, x0: cx - h, x1: cx + h, z0: cz - h, z1: cz + h, cx, cz }; }),   // UTH's Ante sits left of the Blind as you face the dealer
@@ -2678,7 +2679,7 @@ function cpFocus(game, on, ud) {   // ud: the exact machine that was clicked, wh
   if (cpObj) cpDress(true); cpObj = o; cpDress(false); const p = cpWorld(o, ...D.cam[0]), l = cpWorld(o, ...D.cam[1]);
   cpFocusOn = game; focusTags(true); if (roam) endRoam(); treeFocus(false); camHeld = true;
   focusView(p, D.cells.slice(0, 3).map(c => cpWorld(o, c.cx, 1, c.cz)));
-  camAnim = { t0: performance.now(), dur: 900, fromP: cam.position.clone(), toP: p, fromL: lookNow.clone(), toL: l, fromF: cam.fov, toF: 50, done: null };
+  camAnim = { t0: performance.now(), dur: 900, fromP: cam.position.clone(), toP: p, fromL: lookNow.clone(), toL: l, fromF: cam.fov, toF: D.fov || 50, done: null };
   return true;
 }
 function cpChips3D(game, cb) {
