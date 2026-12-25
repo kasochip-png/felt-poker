@@ -172,6 +172,28 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + 
     async pusher() {   // drop coins in the coin pusher and count what falls
       await open('ng', 'pusher'); ok(await until(() => FELT_CASINO.chips.on, 9000), 'pusher: at the machine'); await sleep(1800); await shot('pusher-0'); const b0 = await bank(); await ev(() => FELT_CASINO.chips.place('bet', 100)); await sleep(500); for (let i = 0; i < 12; i++) { await hit('[data-ng="pudrop"]'); await sleep(900); if (i === 5) await shot('pusher-1'); } await shot('pusher-2'); ok(await until(() => !NG_PU().n, 15000), 'pusher: every coin settled'); await shot('pusher-3'); console.log('    ' + b0 + ' -> ' + await bank() + ' | ' + await ev(() => NG_PU().last.join(' '))); await same('pusher');
     },
+    // a point in a piece's own space (x, y, z) as a spot on the page; tapping it goes through the real 3D pick
+    async spot(g, v) { return ev(([g, v]) => { const D = FELT_CASINO._dbg, me = FELT_CASINO.pos; let o = null, bd = 1e9; D.scene.traverse(q => { if (q.userData.kind === 'ng' && q.userData.game === g && q.userData.P) { const e = q.userData.P.elements, d = Math.hypot(e[12] - me.x, e[14] - me.z); if (d < bd) { bd = d; o = q; } } }); const w = new D.THREE.Vector3(...v).applyMatrix4(o.userData.P).project(D.cam), r = D.R.domElement.getBoundingClientRect(); return [r.left + (w.x + 1) / 2 * r.width, r.top + (1 - w.y) / 2 * r.height]; }, [g, v]); },
+    async mines() {   // two runs: tap real tiles until three gems or a bomb, cash out if there is something to cash
+      await open('ng', 'mines'); await sleep(2500); await shot('mines-0'); let taps = 0, ends = [];
+      for (let r = 0; r < 3; r++) {
+        if (r === 2) for (let i = 0; i < 6; i++) { await hit('[data-ng="mimore"]'); await sleep(120); }
+        ok(await until(() => { const e = document.querySelector('[data-ng="mistart"]'); if (e && !e.disabled) { e.click(); return 1; } }, 9000), 'mines: run ' + (r + 1)); await sleep(900);
+        for (const i of [12, 6, 18, 3, 21]) { if (!await ev(() => __ng.NG.mi.run) || (r < 2 && await ev(() => __ng.NG.mi.run.picked.length) >= 3)) break; const n = await ev(() => __ng.NG.mi.run.picked.length), u = ((i % 5) - 2) * 0.375, v = (Math.floor(i / 5) - 2) * 0.375; await p.mouse.click(...await G.spot('mines', [u, 1.98 - v * Math.sin(0.86) + 0.03, -0.3 + v * Math.cos(0.86)])); taps += await until(n => { const R = __ng.NG.mi.run; return !R || R.picked.length > n; }, 4000, n) ? 1 : 0; await sleep(700); if (r === 0 || r === 2) await shot('mines-' + r + '-' + i); }
+        if (await hit('[data-ng="micash"]')) ends.push('cashed'); else ends.push('bomb'); await sleep(1700); await shot('mines-end' + r); await sleep(700);
+      }
+      ok(taps >= 3, 'mines: ' + taps + ' real tiles tapped, ended ' + ends.join(', ')); await same('mines');
+    },
+    async tower() {   // tap real doors on the easy tower, then on the normal one
+      await open('ng', 'tower'); await sleep(2000); await shot('tower-0'); let taps = 0, ends = [];
+      for (let r = 0; r < 3; r++) {
+        if (r === 0) for (let i = 0; i < 3; i++) { await hit('[data-ng="twlv"]'); await sleep(150); }
+        ok(await until(() => { const e = document.querySelector('[data-ng="twstart"]'); if (e && !e.disabled) { e.click(); return 1; } }, 9000), 'tower: climb ' + (r + 1)); await until(() => __ng.NG.tw.run, 4000); await sleep(700);
+        for (let f = 0; f < 8; f++) { const R = await ev(() => __ng.NG.tw.run); if (!R || (r === 1 && R.floor >= 2)) break; const k = f % R.doors, x = (k - (R.doors - 1) / 2) * (R.doors > 3 ? 0.49 : R.doors > 2 ? 0.62 : 0.8); await p.mouse.click(...await G.spot('tower', [x, 1.5 + 0.47 * R.floor + 0.2, -1.36])); taps += await until(f => { const R = __ng.NG.tw.run; return !R || R.floor > f; }, 4000, R.floor) ? 1 : 0; await sleep(300); if (r !== 1) await shot('tower-' + r + '-' + f); await sleep(600); }
+        ends.push(await hit('[data-ng="twcash"]') ? 'cashed' : 'over'); await sleep(1300); await shot('tower-end' + r); await sleep(500);
+      }
+      ok(taps >= 3, 'tower: ' + taps + ' real doors tapped, ended ' + ends.join(', ')); await same('tower');
+    },
     async claw() {   // aim with the arrow keys, grab a few times
       await open('ng', 'claw'); ok(await until(() => FELT_CASINO.chips.on, 9000), 'claw: at the machine'); await sleep(1800); await shot('claw-0'); const b0 = await bank(); let w = 0;
       for (let i = 0; i < 4; i++) { await p.keyboard.press('ArrowRight'); if (i === 1) await p.keyboard.press('ArrowUp'); await sleep(500); await hit('[data-ng="cwgrab"]'); if (i < 3) { await sleep(3200); if (i < 2) await shot('claw-' + (i + 1)); } if (!await until(() => !FELT_CASINO.claw6.busy && !document.querySelector('.ngline').textContent.includes('Going'), 25000)) ok(false, 'claw: grab ' + i + ' ended'); console.log('    ' + await ev(() => document.querySelector('.ngline').textContent)); }
