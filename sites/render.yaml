@@ -25,7 +25,7 @@ services:
       - path: /play/assets/*
         name: Cache-Control
         value: public, max-age=2592000
-      - path: /front.jpg
+      - path: /pics/*
         name: Cache-Control
         value: public, max-age=2592000
   - type: web
@@ -53,7 +53,7 @@ services:
       - path: /play/assets/*
         name: Cache-Control
         value: public, max-age=2592000
-      - path: /front.jpg
+      - path: /pics/*
         name: Cache-Control
         value: public, max-age=2592000
   - type: web
@@ -81,6 +81,6 @@ services:
       - path: /play/assets/*
         name: Cache-Control
         value: public, max-age=2592000
-      - path: /front.jpg
+      - path: /pics/*
         name: Cache-Control
         value: public, max-age=2592000

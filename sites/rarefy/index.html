@@ -1,30 +1,56 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Rarefy: Trivia where rare answers win.</title><meta name="description" content="Trivia where rare answers win. Free in your browser, no download.">
+<meta name="theme-color" content="#7cc8f5"><meta property="og:type" content="website"><meta property="og:title" content="Rarefy"><meta property="og:description" content="Trivia where rare answers win. Free in your browser.">
+<meta property="og:url" content="https://playrarefy.onrender.com/"><meta property="og:image" content="https://playrarefy.onrender.com/pics/share.jpg"><meta name="twitter:card" content="summary_large_image">
 <style>
-*{box-sizing:border-box}body{margin:0;background:#150b2e;color:#f4f1ec;font:17px/1.6 system-ui,sans-serif}
-main{max-width:760px;margin:auto;padding:28px 20px 48px}h1{font-size:44px;line-height:1.1;margin:0 0 6px}h2{font-size:22px;margin:34px 0 6px}
-.line{font-size:20px;margin:0 0 18px}img{display:block;width:100%;height:auto;border-radius:12px}a{color:#b79bff}
-.play{display:block;margin:18px 0;padding:16px;border-radius:12px;background:#b79bff;color:#14100a;font-size:21px;font-weight:700;text-align:center;text-decoration:none}
-.play:focus-visible{outline:3px solid #fff;outline-offset:3px}footer{margin-top:40px;font-size:15px}
-.adsbygoogle{display:block}.adsbygoogle[data-ad-status=unfilled],.ad small{display:none}.ad:has([data-ad-status=filled]){margin:34px 0}.ad:has([data-ad-status=filled]) small{display:block}
-</style></head><body><main>
-<h1>Rarefy</h1>
-<p class="line">Trivia where rare answers win.</p>
-<img src="front.jpg" width="960" height="540" alt="The Rarefy cover">
-<a class="play" href="play/">Play Rarefy</a>
-<h2>About the game</h2>
+*{box-sizing:border-box}body{margin:0;font:18px/1.6 system-ui,sans-serif}
+.hero{position:relative;height:92vh;height:92svh;min-height:520px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:clamp(28px,6vh,72px) 20px clamp(30px,6vh,60px);text-align:center;isolation:isolate}
+.hero::after{content:"";position:absolute;inset:0;z-index:-1}picture{position:absolute;inset:0;z-index:-2}.cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
+h1{line-height:1;margin:0}.title p{font-size:clamp(20px,2.6vw,28px);line-height:1.3;margin:14px 0 0;text-wrap:balance}
+.play{display:block;position:relative;min-width:min(340px,86vw);padding:20px 40px;font-size:clamp(24px,3vw,30px);line-height:1.2;font-weight:700;text-decoration:none;transition:transform .12s}
+.play:hover{transform:translateY(-3px)}.play:active{transform:translateY(4px)}.play:focus-visible{outline:4px solid #fff;outline-offset:4px}
+main{padding:72px 24px 40px}main>*{max-width:720px;margin:0 auto 64px}h2{font-size:clamp(28px,4vw,38px);line-height:1.15;margin:0 0 14px;text-wrap:balance}
+p{margin:0 0 16px}ul{margin:0;padding-left:22px}li{margin:0 0 8px}.more h2:not(:first-child){margin-top:44px}footer{font-size:16px}
+.adsbygoogle{display:block}.adsbygoogle[data-ad-status=unfilled],.ad small{display:none}.ad:not(:has([data-ad-status=filled])){margin:0 auto!important;padding:0!important}.ad:has([data-ad-status=filled]) small{display:block}
+@font-face{font-family:Fredoka;src:url(play/fonts/fredoka.woff2) format("woff2");font-weight:300 700;font-display:swap}
+body{color:#f5f0ff;background:#3d1e1d url(pics/magma.png) 50% 0/768px auto;image-rendering:pixelated}
+h1,h2,.play,b,strong,.title p{font-family:Fredoka,system-ui,sans-serif}a{color:#ffd85e}
+.hero{background:linear-gradient(#58b4f0,#bfe6fb);justify-content:flex-start}
+.hero::before{content:"";position:absolute;inset:auto 0 0;height:30%;border-top:16px solid #57b947;background:url(pics/topsoil.png) 50% 0/768px auto;box-shadow:inset 0 8px 0 #3e8f35}
+h1{font-size:clamp(76px,min(17vw,20vh),176px);font-weight:700;color:#fff;text-shadow:0 .035em 0 #6a3fe0,0 .07em 0 #4a27ad}
+.title p{color:#1c1147;font-weight:600;margin-top:22px}
+.glint{position:absolute;bottom:calc(30% + 6px);left:50%;height:min(28%,345px);width:auto;transform:translateX(-50%);animation:hop 2.6s ease-in-out infinite}
+@keyframes hop{0%,60%,100%{transform:translate(-50%,0)}75%{transform:translate(-50%,-22px)}88%{transform:translate(-50%,0)}93%{transform:translate(-50%,-6px)}}
+.play{margin-top:auto;background:linear-gradient(#ffdc62,#ffb52b);color:#33186b;border-radius:18px;box-shadow:0 6px 0 #b36a10,0 14px 28px #0006}
+.cloud{position:absolute;z-index:-1;top:38%;left:8%;width:128px;height:32px;background:#fff;box-shadow:32px -32px 0 -0px #fff,64px 0 0 #fff}
+.cloud.two{left:auto;right:16%;top:26%;transform:scale(.7)}
+main{padding:0}main>*{max-width:none;margin:0;padding:72px max(24px,calc(50% - 390px));background:var(--rock) 50% 0/768px auto;box-shadow:inset 0 10px 0 #0003}
+main>*>*{position:relative;z-index:1}main>.words,main>.dig{position:relative}
+main>.words::before,main>.dig::before{content:"";position:absolute;inset:0 max(0px,calc(50% - 430px));background:#140a2ee0}
+.about{--rock:url(pics/clay.png)}.ad{--rock:url(pics/clay.png)}.dig{--rock:url(pics/stone.png)}.play-how{--rock:url(pics/deep.png)}.more{--rock:url(pics/caverns.png)}
+.dig ol{list-style:none;margin:26px 0 0;padding:0}.dig li{display:flex;align-items:center;gap:20px;padding:14px 0}
+.dig li:nth-child(2){margin-left:7%}.dig li:nth-child(3){margin-left:14%}
+.dig li img{width:64px;height:auto}.dig span{flex:1}.dig b{display:block;font-size:26px;line-height:1.2;font-weight:600}.dig strong{font-size:30px;color:#ffd85e}
+footer{background:#140a2ee0!important;padding-block:28px!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style></head><body>
+<header class="hero"><i class="cloud"></i><i class="cloud two"></i><div class="title"><h1>Rarefy</h1><p>Trivia where rare answers win.</p></div><img class="glint" src="pics/glint.webp" width="255" height="345" alt="Glint, a small blue digging robot" fetchpriority="high"><a class="play" href="play/">Start digging</a></header>
+<main>
+<section class="words about"><h2>Say what nobody else says</h2>
 <p>Each question asks you to name something that fits, like an animal, a sport or something that melts. Anything right counts, but the less obvious your answer, the deeper your little robot digs and the better the gem it finds.</p>
-<p>Your gems open crates in the Hideout, a 3D block world with your own plot to build on.</p>
+<p>Your gems open crates in the Hideout, a 3D block world with your own plot to build on.</p></section>
 <div class="ad"><small>Advertisement</small>
 <ins class="adsbygoogle" data-ad-client="ca-pub-9554348182532559" data-ad-slot="7444786144" data-ad-format="auto" data-full-width-responsive="true"></ins></div>
 <script>(adsbygoogle = window.adsbygoogle || []).requestNonPersonalizedAds = 1; adsbygoogle.push({});</script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=ca-pub-9554348182532559" crossorigin="anonymous"></script>
-<h2>How to play</h2>
-<ul><li>Daily Dig: seven questions, the same for everyone each day.</li><li>Unlimited: three lives. See how deep you get.</li><li>Battle room: play four computer players. The last one standing wins.</li><li>Think past the first answer that comes to mind. Rare answers dig deeper.</li></ul>
-<h2>Controls</h2>
+<section class="dig"><h2>Name a pizza topping</h2><ol><li><img src="pics/gem0.webp" width="104" height="116" loading="lazy" alt=""><span><b>Pepperoni</b>Everyone says it</span><strong>100 m</strong></li><li><img src="pics/gem2.webp" width="104" height="116" loading="lazy" alt=""><span><b>Artichokes</b>Good pick</span><strong>158 m</strong></li><li><img src="pics/gem3.webp" width="104" height="116" loading="lazy" alt=""><span><b>Goji berry</b>Deep cut</span><strong>252 m</strong></li></ol></section>
+<section class="words play-how"><h2>How to play</h2>
+<ul><li>Daily Dig: seven questions, the same for everyone each day.</li><li>Unlimited: three lives. See how deep you get.</li><li>Battle room: play four computer players. The last one standing wins.</li><li>Think past the first answer that comes to mind. Rare answers dig deeper.</li></ul></section>
+<section class="words more"><h2>Controls</h2>
 <p>Type an answer and press Enter. In the Hideout, use WASD to walk, the mouse to look and Space to jump. On a phone, use the on-screen stick and buttons.</p>
 <h2>Who it's for</h2>
-<p>A general trivia game that is fine for all ages. Free, with nothing to buy.</p>
-<footer><a href="privacy.html">Privacy</a></footer>
-</main></body></html>
+<p>A general trivia game that is fine for all ages. Free, with nothing to buy.</p></section>
+<footer class="words"><a href="privacy.html">Privacy</a></footer>
+</main>
+</body></html>

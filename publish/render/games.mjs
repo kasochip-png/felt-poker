@@ -1,21 +1,21 @@
 // Words for each game's front page. Facts come from the games' own listings.
 export default {
   felt: {
-    name: 'FELT', site: 'playfelt', adSlot: '4051181093', accent: '#e8c46a', back: '#1c0a0e', picture: 'A 3D casino floor in FELT',
+    name: 'FELT', site: 'playfelt', button: 'Enter the casino', aboutTitle: 'A whole casino to walk around', adSlot: '4051181093',
     line: 'Walk into a free 3D casino and pick a game.', ages: 'Ages 13 and up. Chips are free and have no real value: nothing to buy, nothing to cash out, no prizes.',
-    about: ['FELT is a whole casino you can walk around in. Step through the doors, pass the fountains and pick a game. Every one is a real 3D table or machine on the floor.',
+    about: ['Step through the doors, pass the fountains and pick a game. Every one is a real 3D table or machine on the floor.',
       'You start with free chips, and there are free ways to earn more every day. Your progress is saved in your browser.'],
     how: ['Poker and blackjack: sit down and play against the house players.', 'Roulette: drag your chips onto the table and watch the ball drop.', 'Blast Off: cash out before the rocket blows.', 'More to do: race go-karts, throw darts and axes, play chess or shoot hoops.', 'Spend winnings on pets, cars, statues and your own penthouse.'],
     controls: 'W and S walk, A and D turn, drag to look around. Walk up to a game and press E, or click it. On a phone, use the on-screen stick and tap.' },
   rarefy: {
-    name: 'Rarefy', site: 'playrarefy', adSlot: '7444786144', accent: '#b79bff', back: '#150b2e', picture: 'The Rarefy cover',
+    name: 'Rarefy', site: 'playrarefy', button: 'Start digging', aboutTitle: 'Say what nobody else says', adSlot: '7444786144',
     line: 'Trivia where rare answers win.', ages: 'A general trivia game that is fine for all ages. Free, with nothing to buy.',
     about: ['Each question asks you to name something that fits, like an animal, a sport or something that melts. Anything right counts, but the less obvious your answer, the deeper your little robot digs and the better the gem it finds.',
       'Your gems open crates in the Hideout, a 3D block world with your own plot to build on.'],
     how: ['Daily Dig: seven questions, the same for everyone each day.', 'Unlimited: three lives. See how deep you get.', 'Battle room: play four computer players. The last one standing wins.', 'Think past the first answer that comes to mind. Rare answers dig deeper.'],
     controls: 'Type an answer and press Enter. In the Hideout, use WASD to walk, the mouse to look and Space to jump. On a phone, use the on-screen stick and buttons.' },
   sunlap: {
-    name: 'Sunlap', site: 'playsunlap', adSlot: '6075864152', accent: '#ffb35c', back: '#10263a', picture: 'A car racing in Sunlap',
+    name: 'Sunlap', site: 'playsunlap', button: 'Race today’s track', aboutTitle: 'A minute a race. A new road every day.', adSlot: '6075864152',
     line: 'One new track every day. Beat your own ghost.', ages: 'For everyone. Free, with no chat and nothing to buy.',
     about: ['Sunlap is a free 3D racing game with one new track every day, the same one for everyone. A race takes a little over a minute, so you can learn the road and find a faster line.',
       'Your first race is against a pace car. After that you race a see-through copy of your own best run.'],

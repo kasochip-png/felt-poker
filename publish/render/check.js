@@ -4,7 +4,7 @@ const http = require('http'), fs = require('fs'), path = require('path'), zlib =
 const { chromium } = require('playwright');
 const root = path.resolve(__dirname, '../../sites'), shots = process.argv[2];
 const TYPE = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.txt': 'text/plain', '.jpg': 'image/jpeg', '.webp': 'image/webp', '.png': 'image/png', '.woff2': 'font/woff2', '.svg': 'image/svg+xml' };
-const LONG = /^\/(front\.jpg|play\/(models|art|img|vendor|fonts|assets)\/)/;
+const LONG = /^\/(pics\/|play\/(models|art|img|vendor|fonts|assets)\/)/;
 async function one(browser, id, i) {
   const dir = path.join(root, id); let sent = 0; const socks = new Set(), bad = [];
   const srv = http.createServer((req, res) => {

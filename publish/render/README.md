@@ -2,9 +2,9 @@
 
 Kason's plan (Dec 25, 2026): one onrender.com link per game, single-player, everything served by Render, no Cloudflare.
 
-- Make one: `node publish/render/make.mjs felt|rarefy|sunlap <unpacked game folder> <front picture.jpg>`
+- Make one: `node publish/render/make.mjs felt|rarefy|sunlap <unpacked game folder>`
 - Check all three: `node publish/render/check.js [picture folder]`
-- Words on the front pages: `publish/render/games.mjs`
+- Words on the front pages: `publish/render/games.mjs`. Looks: `looks.mjs`, with pictures in `pics/<game>/` (kept 30 days by browsers, so give a changed picture a new name).
 - Render settings: `sites/render.yaml` (Blueprint path). A push to this branch goes live by itself.
 - Ads: one AdSense spot per front page, in the text, away from the Play button. Hidden until Google fills it. Ads inside the games need Google's separate H5 Games Ads approval.
 - Live since Dec 25, 2026: playfelt, playrarefy and playsunlap at onrender.com
