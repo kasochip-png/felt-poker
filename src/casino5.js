@@ -2615,7 +2615,7 @@ function cpDef(game) {
   if (CP_SPOTS[game]) return {
     cells: CP_SPOTS[game].map(([key, px, r, s]) => { const cx = px * CP_PX, cz = r * CP_PX, h = Math.max(0.1, s * CP_PX * 1.15); return { key, x0: cx - h, x1: cx + h, z0: cz - h, z1: cz + h, cx, cz }; }),   // UTH's Ante sits left of the Blind as you face the dealer
     y: 1.052, cap: 7, dealer: [0, 1.05, -0.13], cam: DEF6[game] || [[0, 3.35, 3.3], [0, 0.95, 0.78]],
-    acts: i => [{ x: 0.76, z: 1.2 }, { x: -0.76, z: 1.2 }, { x: 0.76, z: 0.95 }, { x: -0.76, z: 0.95 }][i % 4],
+    acts: i => game === 'dragontiger' ? { x: i ? -1.14 : 1.14, z: 0.66 } : [{ x: 0.76, z: 1.2 }, { x: -0.76, z: 1.2 }, { x: 0.76, z: 0.95 }, { x: -0.76, z: 0.95 }][i % 4],
     // stacks ride the padded rail either side of your seat, leaving the spots in front of you clear
     home: { y: 1.2, at: (i) => { const b = Math.PI / 2 + (i % 2 ? 1 : -1) * (0.24 + Math.floor(i / 2) * 0.125); return { x: Math.cos(b) * 1.86, z: Math.sin(b) * 1.86 }; } } };
   if (game === 'baccarat') return {
