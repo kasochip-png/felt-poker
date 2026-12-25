@@ -3,7 +3,7 @@
 ## Dec 25, 5 AM: card tables on phones, and slow sign-ins
 - Upright: end of src/lux.css sizes the table so cards and every button fit one screen. Sideways (max-height 520, landscape): `.dock` and `.toys` stand on the right (316 px) and `hud3d()` in casino-ui.js passes 316 to `setInset`, so change both numbers together.
 - `compAuth` (comp-ui.js) retries a timed-out sign-in up to 6 times. `demoWait()` keeps the sign-in form out of the demo. Proof: `node e2e/slow-start.js URL`.
-- Craps on an upright phone is still small; it asks the player to turn the phone.
+- Craps on an upright phone aims at the betting half (crFocus, fvUp in casino.js). Phones are still asked to turn first; "Keep it upright" now works well.
 
 
 

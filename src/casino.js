@@ -905,7 +905,7 @@ let crFocusOn = false;
 function crFocus(on) {
   if (!cam) return false; on = !!on;
   if (!on) { if (crFocusOn) { crFocusOn = false; tbClose(); focusTags(false); focusView(null); goHome(); } return true; }
-  const p = crWorld(1.7, 5.5, 2.95), l = crWorld(1.7, 0.8, 0.22); if (!p) return false;
+  const up = innerHeight > innerWidth && innerWidth < 700, mx = up ? 1.2 : 1.7, p = crWorld(mx, 5.5, 2.95), l = crWorld(mx, 0.8, 0.22);   // an upright phone is narrow: aim at the betting half if (!p) return false;
   crFocusOn = true; focusTags(true); if (roam) endRoam(); treeFocus(false); camHeld = true;
   focusView(p, [crWorld(0.5, 1, 0), crWorld(1.9, 1, 0), crWorld(3.3, 1, 0)]);
   camAnim = { t0: performance.now(), dur: 1000, fromP: cam.position.clone(), toP: p, fromL: lookNow.clone(), toL: l, fromF: cam.fov, toF: 50, done: null };
@@ -2771,7 +2771,7 @@ function bdAim(k) {
 // keep the table centred in the part of the screen the side panel doesn't cover
 let viewInset = 0;
 function setInset(px) { px = Math.max(0, Math.round(px || 0)); if (px === viewInset || !cam || !R) return; viewInset = px; applyInset(); if (bd) bdAim(1); }
-function applyInset() { if (!cam || !R) return; let fb = 0, z = 1; const w = R.domElement.clientWidth || innerWidth, h = R.domElement.clientHeight || innerHeight, fi = FV && !bd ? (FV.inset = fvInset(w)) : 0; if (bd && viewInset > 0) cam.setViewOffset(w + viewInset, h, viewInset, 0, w, h); else if (bd && w < h * 0.8) cam.setViewOffset(w, h, 0, Math.round(h * (document.querySelector('.dock .me') ? 0.085 : 0.035)), w, h); else if (fi > 0) cam.setViewOffset(w + fi, h, fi, 0, w, h); else if (FV && !bd && (fb = fvUp(w, h)) > 0) { z = Math.min(w / (document.querySelector('.modal.m-roulette,.modal.m-craps') ? 1.5 : 0.95), h - fb) / h; cam.setViewOffset(w, h, 0, Math.round(fb / 2), w, h); } else cam.clearViewOffset(); cam.zoom = Math.min(1, z); cam.updateProjectionMatrix(); }
+function applyInset() { if (!cam || !R) return; let fb = 0, z = 1; const w = R.domElement.clientWidth || innerWidth, h = R.domElement.clientHeight || innerHeight, fi = FV && !bd ? (FV.inset = fvInset(w)) : 0; if (bd && viewInset > 0) cam.setViewOffset(w + viewInset, h, viewInset, 0, w, h); else if (bd && w < h * 0.8) cam.setViewOffset(w, h, 0, Math.round(h * (document.querySelector('.dock .me') ? 0.085 : 0.035)), w, h); else if (fi > 0) cam.setViewOffset(w + fi, h, fi, 0, w, h); else if (FV && !bd && (fb = fvUp(w, h)) > 0) { z = Math.min(w / (document.querySelector('.modal.m-roulette') ? 1.5 : document.querySelector('.modal.m-craps') ? 1.02 : 0.95), h - fb) / h; cam.setViewOffset(w, h, 0, Math.round(fb / 2), w, h); } else cam.clearViewOffset(); cam.zoom = Math.min(1, z); cam.updateProjectionMatrix(); }
 // a phone held upright: the panel covers the bottom, so the table is fitted into the space above it
 function fvUp(w, h) { if (w >= 700 || h <= w) return 0; const el = document.querySelector('.modal:is(.m-roulette,.m-craps,.m-slots):has(.rl3d) .box, .modal:has(.cpdock) .box'); if (!el) return 0; const r = el.getBoundingClientRect(); return r.height > 0 && r.width > w * 0.8 && r.top > h * 0.3 ? h - r.top : 0; }
 // where a point on your table (table-local coords) is on screen, in % of the view
