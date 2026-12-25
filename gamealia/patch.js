@@ -7,7 +7,7 @@ module.exports = (OUT, plain) => {
   const swap = (s, a, b) => { if (!(a instanceof RegExp ? a.test(s) : s.includes(a))) throw new Error('gamealia: not found: ' + a); return s.replace(a, () => b); };
   let h = rd('index.html');
   // our own fonts, no outside files, no install banner tags, nothing about the demo's address
-  h = swap(h, /<link rel="preconnect"[^>]*>\s*/, ''); h = swap(h, /<link rel="stylesheet" href="https:\/\/fonts[^>]*>/, '<link rel="stylesheet" href="./fonts/fonts.css">');
+  h = swap(h, /<link rel="preconnect"[^>]*>\s*/, ''); h = swap(h, /<link rel="preload" as="style" href="https:\/\/fonts[^>]*>/, '<link rel="preload" as="style" href="./fonts/fonts.css">'); h = swap(h, /<link rel="stylesheet" href="https:\/\/fonts[^>]*>/, '<link rel="stylesheet" href="./fonts/fonts.css">');
   h = swap(h, /<link rel="manifest"[^>]*>\s*/, ''); h = h.replace(/<meta (property="og:|name="twitter:)[^>]*>\s*/g, '');
   h = swap(h, /(<meta name="description" content=")[^"]*/, '<meta name="description" content="Walk a four-level 3D casino and play poker, blackjack, roulette, go-karts and dozens more. Free chips only, nothing to buy or cash out.');
   h = swap(h, '<script>window.FELT_DEMO = true;</script>', plain === 'wg' ? WG + '<script src="./wg.js"></script>' : plain ? '<script>window.FELT_DEMO = window.FELT_SOLO = true;</script>' : '<script src="https://gamealia.app/sdk/v1.js"></script><script src="./glue.js"></script>');
