@@ -509,3 +509,34 @@ body:has(.modal .cpdock.slim) #fbBtn{right:16px}
 .tpgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}.tpgrid button{font:600 11px/1.2 Inter,Arial;min-height:36px;padding:4px;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#a59c8e;cursor:pointer}.tpgrid button.g{color:#ffd98a}.tpgrid button.r{color:#7dffb0;border-color:#7dffb0}.tpgrid button.on{border-color:#ffd98a}
 .modal:has(.cpdock.slim) .tpgrid{display:none}
 @media (max-width:700px) and (orientation:portrait){.modal:has(.cpdock.slim) .tpn{display:none}}
+
+/* phones held upright: the panel is a short sheet, its two buttons stay in a strip at the bottom and never cover the words (Dec 25) */
+@media (max-width:700px) and (orientation:portrait){
+.modal.modal.modal:has(.cpdock.slim) .box.box.box:has(.cpbtns){display:flex;flex-direction:column;padding:12px 16px 0!important}
+.modal:has(.cpdock.slim) .box>.mx.mx{float:none;align-self:flex-end;margin:0 0 -30px}
+.modal:has(.cpdock.slim) .box>*{flex:none}
+.modal:has(.cpdock.slim) .box::after{content:'';order:90;flex:none;position:sticky;bottom:0;height:46px;margin:-6px -16px 0;background:linear-gradient(transparent,#0e0c0a 26%);z-index:1}
+.modal:has(.cpdock.slim) .cpbtns{order:91;position:sticky;bottom:10px;right:auto;margin:-38px 0 10px;align-self:flex-end}
+.modal:has(.cpdock.slim) .cpbtns.cphow{left:auto;align-self:flex-start}
+.modal:has(.cpdock.slim) .ngbank{display:none}
+.modal:has(.cpdock.slim) .box h3{font-size:24px;margin-bottom:4px}
+.modal:has(.cpdock.slim) .migrid{display:none}
+/* Blast Off: the rocket gets the top, the controls sit in a sheet below it */
+.modal.m-ng:has(.bodock){align-items:flex-end;justify-content:stretch;padding:6px;background:none}
+.modal.m-ng:has(.bodock) .box{width:100%;max-width:none;max-height:40vh;padding:10px 14px;display:flex;flex-direction:column}
+.modal.m-ng:has(.bodock) .box>*{flex:none;order:5}.modal.m-ng:has(.bodock) .box>:is(.mx,.ngtop,.bodock){order:0}.modal.m-ng:has(.bodock) .box>.crg{order:1}.modal.m-ng:has(.bodock) .box>.cbtns{order:2;margin:8px 0}.modal.m-ng:has(.bodock) .box>.crctl{order:3;flex-wrap:nowrap}
+.modal.m-ng:has(.bodock) .box>.mx.mx{float:none;align-self:flex-end;margin:0 0 -30px}
+.modal.m-ng:has(.bodock) .ngbank,.modal.m-ng:has(.bodock) :is(.ngsub,.ngkick){display:none}
+.modal.m-ng:has(.bodock) .crg.crdock{height:74px}.modal.m-ng:has(.bodock) .crg.crdock .crx2{font-size:42px}
+.modal.m-ng:has(.bodock) .crhist{flex-wrap:nowrap;overflow:hidden;justify-content:flex-start;margin:6px 0}
+}
+/* and the same strip on phones held sideways */
+@media (max-height:520px) and (orientation:landscape){
+.modal.modal.modal:has(.cpdock.slim) .box.box.box:has(.cpbtns){display:flex;flex-direction:column;padding:12px 12px 0!important}
+.modal:has(.cpdock.slim) .box>*{flex:none}
+.modal:has(.cpdock.slim) .box>.mx.mx{float:none;align-self:flex-end;margin:0 0 -30px}
+.modal:has(.cpdock.slim) .box::after{content:'';order:90;flex:none;position:sticky;bottom:0;height:46px;margin:-6px -12px 0;background:linear-gradient(transparent,#0e0c0a 26%);z-index:1}
+.modal:has(.cpdock.slim) .cpbtns{order:91;position:sticky;bottom:10px;right:auto;margin:-38px 0 10px;align-self:flex-end}
+.modal:has(.cpdock.slim) .cpbtns.cphow{left:auto;align-self:flex-start}
+.modal:has(.cpdock.slim) :is(.ngbank,.migrid){display:none}
+}

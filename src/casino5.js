@@ -637,8 +637,8 @@ function conservatory5() {
   bedAt(-35, 34.6, 20, 1.6, 1); bedAt(-34, 8, 18, 1.4, 2);
   // poinsettia urns along the racetrack side, with gaps to walk in
   for (const z of [9.5, 16, 26, 32.5]) { inst('cvUrn', () => new THREE.CylinderGeometry(0.75, 0.55, 1.1, 24), pot, M4(-24.8, 0.55, z)); poinsettia5(-24.8, 1.05, z, z); solids.push({ x: -24.8, z, rx: 0.8, rz: 0.8 }); }
-  // lantern posts
-  for (const [x, z] of [[-29, 12], [-29, 29], [-43, 12], [-43, 29]]) { inst('cvLp', () => new THREE.CylinderGeometry(0.06, 0.1, 3.2, 10), brass, M4(x, 1.6, z)); inst('cvLg', () => new THREE.SphereGeometry(0.28, 16, 12), mat5().glow, M4(x, 3.35, z), { noShadow: true }); solids.push({ x, z, rx: 0.25, rz: 0.25 }); }
+  // lantern posts, beside the tables and never in front of a seat
+  for (const [x, z] of [[-26.2, 12.4], [-33.6, 27.6], [-36, 10], [-43, 29]]) { inst('cvLp', () => new THREE.CylinderGeometry(0.06, 0.1, 3.2, 10), brass, M4(x, 1.6, z)); inst('cvLg', () => new THREE.SphereGeometry(0.28, 16, 12), mat5().glow, M4(x, 3.35, z), { noShadow: true }); solids.push({ x, z, rx: 0.25, rz: 0.25 }); }
   sign('CONSERVATORY', -24.4, 7.4, 21, '#e9c98a', 6.4, Math.PI / 2);
   // snow drifting down through the skylight (Christmas only)
   if (!lite && XMAS5_ON) {
@@ -2600,6 +2600,8 @@ function cardPit5() {
 const CP_PX = 3.5 / 1024;
 const CP_SPOTS = { dragontiger: [['dragon', -136, 366, 54], ['tiger', 136, 366, 54], ['tie', 0, 340, 36], ['suited', 0, 430, 36]], mstud: [['bet', 0, 452, 28], ['r0', -64, 384, 25], ['r1', 0, 384, 25], ['r2', 64, 384, 25]], war: [['bet', 0, 410, 36], ['raise', -82, 410, 30]], reddog: [['bet', 0, 430, 32], ['raise', 0, 345, 26]], tcp: [['ante', 0, 380, 27], ['pp', 0, 448, 27], ['play', 0, 318, 26]],
   lir: [['bet', 0, 450, 26], ['b2', 0, 388, 24], ['b1', 0, 328, 22]], uth: [['ante', -27, 388, 23], ['blind', 27, 388, 23], ['trips', 0, 452, 24], ['play', 0, 322, 26]], paigow: [['bet', 0, 440, 30]], hilo: [['bet', 0, 440, 32]], vpoker: [['bet', 0, 452, 32]] };
+// a phone held upright: the panel covers the bottom third, so these pieces are framed a little higher or from further back
+const PHONE6 = { sports: [[0, 4.4, 5.8], [0, 0.55, -1.0]], light: [[0, 3.5, 3.1], [0, 1.15, -0.62]], roller: [[0, 3.2, 4.0], [0, 1.3, -1.9]], toss: [[0.2, 4.3, 4.5], [0.2, 0.55, -1.3]] };
 function cpTable(game) { if (game === 'race') return raceTable6(); if (game === 'bank') return BANK6.o; if (game === 'stocks') return EX6.o; if (game === 'sports') return SPT6.o; return picks.find(p => p.userData && (p.userData.kind === 'cardgame' || p.userData.kind === 'ng') && p.userData.game === game && p.userData.P) || null; }
 function cpWorld(o, lx, ly, lz) { return new THREE.Vector3(lx, ly, lz).applyMatrix4(o.userData.P); }
 // Baccarat and Sic Bo (Dec 22): the same idea on the arcade tables. Cells come from each cloth's own canvas.
@@ -2612,7 +2614,7 @@ function cpDef(game) {
   if (game === 'rain') return rainDef6(); if (game === 'card') return cardDef6(); if (game === 'statue') return statDef6(); if (game === 'sign') return signDef6(); if (game === 'show') return swDef6(); if (game === 'tour') return trDef6(); if (game === 'duel') return duDef6(); if (game === 'pent' || game === 'decor') return pentDef6(game); if (game === 'cars') return carDef6(); if (game === 'pets') return petDef6(); if (game === 'studio') return stuDef6(); if (game === 'auction') return aucDef6(); if (game === 'bingo') return bgDef6(); if (game === 'race') return raceDef6(); if (game === 'bank') return bankDef6(); if (game === 'stocks') return exDef6(); if (game === 'sports') return spDef6();
   if (game === 'roller' || game === 'hoops' || game === 'moles' || game === 'air' || game === 'light') return { cells: [], y: 1, cap: 1, dealer: [0, 1, 0], cam: DEF6[game], acts: () => game === 'roller' ? { x: 0, z: 1.5, y: 1.0, w: 1.1 } : game === 'hoops' ? { x: 0, z: 1.12, y: 1.3, w: 1.1 } : game === 'air' ? { x: 0, z: 1.3, y: 1.0, w: 1.1 } : game === 'light' ? { x: 0, z: 1.5, y: 1.0, w: 1.1 } : { x: 0, z: 0.88, y: 1.0, w: 1.2 }, home: { y: 1, at: () => ({ x: 0, z: 0 }) } };
   if (game === 'trophy') return { cells: [], y: 1.07, cap: 1, dealer: [0, 1.1, -0.6], cam: innerWidth < innerHeight * 0.8 ? [[0, 2.7, 5.6], [0, 2.0, -0.9]] : DEF6.trophy, fov: innerWidth < innerHeight * 0.8 ? 63 : 50, acts: () => ({ x: 0, z: 0.2, y: 1.06, w: 1.08, d: 0.4, rx: 0.8 }), home: { y: 1, at: () => ({ x: 0, z: 0 }) } };
-  if (game === 'stacker' || game === 'toss') return { cells: [], y: 0.94, cap: 1, dealer: [0, 1, 0], cam: DEF6[game], acts: () => game === 'toss' ? { x: 1.45, z: 0.95, y: 0.96, w: 0.9 } : { x: 0, z: 1.35, y: 0.75, w: 1.3 }, home: { y: 1, at: () => ({ x: 0, z: 0 }) } };
+  if (game === 'stacker' || game === 'toss') return { cells: [], y: 0.94, cap: 1, dealer: [0, 1, 0], cam: DEF6[game], acts: () => game === 'toss' ? (innerWidth < innerHeight * 0.8 ? { x: 0.55, z: 1.6, y: 0.99, w: 0.9 } : { x: 1.45, z: 0.95, y: 0.96, w: 0.9 }) : { x: 0, z: 1.35, y: 0.75, w: 1.3 }, home: { y: 1, at: () => ({ x: 0, z: 0 }) } };
   if (CP_SPOTS[game]) return {
     cells: CP_SPOTS[game].map(([key, px, r, s]) => { const cx = px * CP_PX, cz = r * CP_PX, h = Math.max(0.1, s * CP_PX * 1.15); return { key, x0: cx - h, x1: cx + h, z0: cz - h, z1: cz + h, cx, cz }; }),   // UTH's Ante sits left of the Blind as you face the dealer
     y: 1.052, cap: 7, dealer: [0, 1.05, -0.13], cam: DEF6[game] || [[0, 3.35, 3.3], [0, 0.95, 0.78]],
@@ -2676,7 +2678,7 @@ function cpFocus(game, on, ud) {   // ud: the exact machine that was clicked, wh
   if (!cam) return false;
   if (!on) { if (typeof SIX3 !== 'undefined' && SIX3) SIX3.hold = false; if (cpFocusOn) { raceClose6(); bankClose6(); exClose6(); spClose6(); cardClose6(); statClose6(); signClose6(); pentClose6(); swClose6(); trClose6(); duClose6(); arcStop6(); carClose6(); petClose6(); stuClose6(); aucClose6(); bgClose6(); vs6Close(); RAIN6.on = false; RAIN6.look = 0; RAIN6.up = false; cpCards3D(null); cpDress(true); cpFocusOn = null; cpObj = null; tbClose(); focusTags(false); focusView(null); goHome(); } return true; }
   const o = (ud && picks.find(q => q.userData === ud && q.userData.P)) || cpTable(game), D = cpDef(game); if (!o || !D) return false;
-  if (cpObj) cpDress(true); cpObj = o; cpDress(false); const p = cpWorld(o, ...D.cam[0]), l = cpWorld(o, ...D.cam[1]);
+  if (cpObj) cpDress(true); cpObj = o; cpDress(false); const cv = innerWidth < innerHeight * 0.8 && PHONE6[game] || D.cam, p = cpWorld(o, ...cv[0]), l = cpWorld(o, ...cv[1]);
   cpFocusOn = game; focusTags(true); if (roam) endRoam(); treeFocus(false); camHeld = true;
   focusView(p, D.cells.slice(0, 3).map(c => cpWorld(o, c.cx, 1, c.cz)));
   camAnim = { t0: performance.now(), dur: 900, fromP: cam.position.clone(), toP: p, fromL: lookNow.clone(), toL: l, fromF: cam.fov, toF: D.fov || 50, done: null };
