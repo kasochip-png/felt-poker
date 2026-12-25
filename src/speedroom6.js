@@ -138,7 +138,7 @@ function srReady6(t) {
   try {
     if (!KT3) { ktEnsure6(); return; }
     if (!S.comp) { S.comp = 1; const was = R.getRenderTarget(); if (composer) R.setRenderTarget(composer.main); R.compile(KT3.root, cam); R.setRenderTarget(was); S.at2 = t; return; }
-    if (S.comp === 1) { if (t - S.at2 < 15000 && R.info.programs.some(p => !p.isReady())) return; S.comp = 2; return; }
+    if (S.comp === 1) { if (t - (S.ask || 0) < 200) return; S.ask = t; if (t - S.at2 < 15000 && R.info.programs.some(p => !p.isReady())) return; S.comp = 2; return; }
     srFinish6();
   } catch (e) { console.warn('speedway room', e); S.ready = false; S.at = Infinity; }
 }

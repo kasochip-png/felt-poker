@@ -57,19 +57,20 @@ function poolMap6(sc) {
 }
 // ---- getting everything ready behind the loading screen: returns true once the floor may be drawn
 const mark6 = n => { try { performance.mark('felt: ' + n); } catch (e) {} };   // read by e2e/load-time.js
-function warmStart6() { mark6('floor built'); LEAN.warm = { at: 0, t0: performance.now() }; hurry6(); }
+function warmStart6() { mark6('floor built'); LEAN.warm = { at: 0, t0: performance.now() }; envLoad5(); hurry6(); }
 // Behind the loading screen the next step doesn't wait for the screen to be ready for a picture: while the graphics chip is busy with the floor's
 // pictures that alone was up to a second of doing nothing.
-function hurry6() { if (LEAN.tick) return; LEAN.tick = setTimeout(() => { LEAN.tick = 0; if (!mounted || !LEAN.warm || document.hidden) return; cancelAnimationFrame(raf); frame(performance.now()); }, 0); }
+function hurry6() { if (LEAN.tick) return; LEAN.tick = setTimeout(() => { LEAN.tick = 0; if (!mounted || !LEAN.warm || document.hidden) return; cancelAnimationFrame(raf); frame(performance.now()); }, LEAN.warm && LEAN.warm.at === 1 ? 100 : 0); }
 function warmStep6() {
-  const w = LEAN.warm; if (!w) return true; if (BT6 && !BT6.ready) return false; if (WAIT6 > 0 && !w.at) return false;
+  const w = LEAN.warm; if (!w) return true; if (BT6 && !BT6.ready) return false; if (WAIT6 > 0 && !w.at) return false; if (!w.at && envWait5()) return false;
   if (!w.at) { mark6('floor merged');
-    if (BT6) { BT6.fineLook(true); } const L = []; scene.traverse(o => { if (o.material && o.layers.mask & 1) L.push(o); }); for (const o of L) for (const m of [].concat(o.material)) leanMat(m);
+    if (BT6) { BT6.fineLook(true); } const L = []; scene.traverse(o => { if (o.material && o.layers.mask & 1) L.push(o); }); for (const o of L) for (const m of [].concat(o.material)) leanMat(m); if (G5ON) envBaked5();
     const was = R.getRenderTarget(); if (composer) { composer.setSize(mounted.clientWidth || innerWidth, mounted.clientHeight || innerHeight); R.setRenderTarget(composer.main); }
     try { R.compile({ traverse: f => L.forEach(f), traverseVisible() {} }, cam, scene); } catch (e) { console.warn('prepare', e); } R.setRenderTarget(was); w.at = 1; w.n = 0; mark6('shaders asked for'); return false;
   }
-  if (w.at === 1) { if (performance.now() - w.t0 < 90000 && R.info.programs.some(p => !p.isReady())) return false; w.at = 2; w.ms = performance.now() - w.t0 | 0; mark6('shaders ready'); return false; }
-  if (w.at === 2) { if (G5ON) envCapture5(); if (BT6) try { drawAll6(); } catch (e) { console.warn('draw all', e); } shadowDirty = Math.max(shadowDirty, 2); LEAN.ms = w.ms; LEAN.n = R.info.programs.length; Q.warm = 0; LEAN.warm = null; mark6('all drawn once'); LOD_SAME.clear(); needs = true; }
+  // Ask only a few times a second. Asking the graphics chip "done yet?" on every turn of the loop kept it so busy that a MacBook needed 43 seconds instead of 5.
+  if (w.at === 1) { const now = performance.now(); if (now - (w.ask || 0) < 200) return false; w.ask = now; if (now - w.t0 < 90000 && R.info.programs.some(p => !p.isReady())) return false; w.at = 2; w.ms = performance.now() - w.t0 | 0; mark6('shaders ready'); return false; }
+  if (w.at === 2) { if (G5ON && !ENVB.on) envCapture5(); if (BT6) try { drawAll6(); } catch (e) { console.warn('draw all', e); } shadowDirty = Math.max(shadowDirty, 2); LEAN.ms = w.ms; LEAN.n = R.info.programs.length; Q.warm = 0; LEAN.warm = null; mark6('all drawn once'); LOD_SAME.clear(); needs = true; }
   return true;
 }
 // Everything in the casino is drawn once while the loading screen is up, by a camera that looks away from it: a graphics chip gets a material, a shape

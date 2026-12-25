@@ -330,18 +330,33 @@ function chair5(P, x, z, ry) {
 let envRT5 = null, lampK5 = 2.2;
 // lamps are a little hotter than white, so they glow (set once, before still things are folded together)
 function lampHot5() { if (lite) return; const L = new Set(); scene.traverse(o => { const m = o.material; if (m && m.isMeshBasicMaterial && !m.toneMapped && !m.map && !m.transparent) L.add(m); }); for (const m of L) if (Math.max(m.color.r, m.color.g, m.color.b) > 0.6) { m.color.multiplyScalar(1.7); m.userData.hot6 = 1; } }
-function envCapture5() {
+function envShoot5(size) {
+  const rt = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: false });
+  const cc = new THREE.CubeCamera(0.3, 160, rt); cc.position.set(0, 3.0, 9); scene.add(cc);
+  const wasE = scene.environment, wasI = scene.environmentIntensity; scene.environment = envTex; scene.environmentIntensity = T.env;
+  const lamps = new Map(); if (BT6) BT6.mute = true; LAMPK6.value = lampK5 / 1.7; if (!lite) scene.traverse(o => { const m = o.material; if (m && m.isMeshBasicMaterial && !m.toneMapped && (!m.map || m.map === LEAN.white) && !m.transparent && !lamps.has(m)) { lamps.set(m, m.color.clone()); m.color.multiplyScalar(lampK5 / 1.7); } });   // lamps are far brighter than a screen can show: let gold and glass catch them that way
+  try { cc.update(R, scene); } finally { for (const [m, k] of lamps) m.color.copy(k); LAMPK6.value = 1; if (BT6) BT6.mute = false; scene.remove(cc); scene.environment = wasE; scene.environmentIntensity = wasI; }   // and they stay a little hotter than white, so they glow
+  return rt;
+}
+function envUse5(cube) {
+  if (!pmrem) pmrem = new THREE.PMREMGenerator(R); const pm = pmrem.fromCubemap(cube); if (envRT5) envRT5.dispose(); envRT5 = pm;
+  scene.environment = pm.texture; scene.environmentIntensity = T.env * (lite ? 1.25 : 0.95);
+}
+function envCapture5() { try { const rt = envShoot5(lite ? 128 : 256); envUse5(rt.texture); rt.dispose(); } catch (e) { console.warn('env capture', e); } }
+// The room as gold and glass see it, photographed ahead of time (src/env6.js, made by tools/bake-env.js). Taking that photo on the visitor's own computer
+// needed a second set of 75 graphics programs, one after another: 7 seconds of a first visit on a MacBook. Without the picture it is still taken live.
+const ENVB = { img: null, on: false };
+function envLoad5() { if (ENVB.img || typeof ENV6_IMG === 'undefined' || !ENV6_IMG) return; const i = ENVB.img = new Image(); i.onerror = () => { ENVB.bad = true; }; i.src = ENV6_IMG; }
+function envWait5() { return !!ENVB.img && !ENVB.bad && !ENVB.img.complete; }
+function envBaked5() {
+  const im = ENVB.img; ENVB.on = false; if (!im || ENVB.bad || !im.naturalWidth) return false;
   try {
-    const size = lite ? 128 : 256, rt = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: false });
-    const cc = new THREE.CubeCamera(0.3, 160, rt); cc.position.set(0, 3.0, 9); scene.add(cc);
-    const keepE = scene.environment, keepI = scene.environmentIntensity; scene.environment = envTex; scene.environmentIntensity = T.env;
-    const bg = scene.background, lamps = new Map(); if (BT6) BT6.mute = true; LAMPK6.value = lampK5 / 1.7; if (!lite) scene.traverse(o => { const m = o.material; if (m && m.isMeshBasicMaterial && !m.toneMapped && (!m.map || m.map === LEAN.white) && !m.transparent && !lamps.has(m)) { lamps.set(m, m.color.clone()); m.color.multiplyScalar(lampK5 / 1.7); } });   // lamps are far brighter than a screen can show: let gold and glass catch them that way
-    cc.update(R, scene); for (const [m, k] of lamps) m.color.copy(k); LAMPK6.value = 1; if (BT6) BT6.mute = false; scene.background = bg; scene.remove(cc);   // and they stay a little hotter than white, so they glow scene.background = bg; scene.remove(cc);
-    if (!pmrem) pmrem = new THREE.PMREMGenerator(R);
-    const pm = pmrem.fromCubemap(rt.texture); rt.dispose();
-    if (envRT5) envRT5.dispose(); envRT5 = pm;
-    scene.environment = pm.texture; scene.environmentIntensity = keepI * (lite ? 1.25 : 0.95); void keepE;
-  } catch (e) { LAMPK6.value = 1; if (BT6) BT6.mute = false; console.warn('env capture', e); }
+    const n = lite ? 128 : 256, c = document.createElement('canvas'); c.width = n * 6; c.height = n; const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, n * 6, n);
+    const px = g.getImageData(0, 0, n * 6, n).data, half = new Uint16Array(256); for (let v = 0; v < 256; v++) { const y = Math.min(0.9945, Math.pow(v / 255, 2.2)); half[v] = THREE.DataUtils.toHalfFloat(y / (1 - y)); }
+    const one = THREE.DataUtils.toHalfFloat(1), faces = []; for (let f = 0; f < 6; f++) { const d = new Uint16Array(n * n * 4); for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) { const a = (y * n * 6 + f * n + x) * 4, b = (y * n + x) * 4; d[b] = half[px[a]]; d[b + 1] = half[px[a + 1]]; d[b + 2] = half[px[a + 2]]; d[b + 3] = one; } const t = new THREE.DataTexture(d, n, n, THREE.RGBAFormat, THREE.HalfFloatType); t.needsUpdate = true; faces.push(t); }
+    const cube = new THREE.CubeTexture(faces); cube.format = THREE.RGBAFormat; cube.type = THREE.HalfFloatType; cube.colorSpace = THREE.LinearSRGBColorSpace; cube.generateMipmaps = false; cube.minFilter = cube.magFilter = THREE.LinearFilter; cube.isRenderTargetTexture = true; cube.needsUpdate = true;   // laid out exactly like the live photo
+    envUse5(cube); cube.dispose(); return (ENVB.on = true);
+  } catch (e) { console.warn('env picture', e); return false; }
 }
 
 // finishing touches after the floor is built (graphics pass): a lit coffered ceiling and soft light shafts over the tables
