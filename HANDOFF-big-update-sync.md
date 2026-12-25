@@ -208,3 +208,7 @@ On only when FIRST_NIGHT=1 (the Gamealia build sets it through FELT_SOLO in demo
 - `gamealia/release/felt.zip` is version 2: not uploaded yet, the MacBook's Chrome was out of reach from 4:35 PM.
 - Always run `sh build.sh` before `demo/build.js` (it reads public/), then `git checkout public`.
 - `PLAYER=1 node demo/build.js` -> gamealia/player: same game, no company's code, no advertiser labels, opens even where a site's frame blocks storage. Zip: /mnt/project-files/felt-player-copy/felt-player.zip
+
+## Dec 24, 11 PM ET: version 2 is final
+- New: src/unseen6.js (tiny far things are not drawn), checked with e2e/unseen.js. MacBook, back to back: drawing takes 21-33% less than the old demo; 60 fps against 53-60 when the Mac runs at full speed. The Mac's own speed swings 4x between runs: always run a fixed loop in the same frame and compare the ratio.
+- The timing copy is removed from the branch; it stays at commit ca5b74c97821e70c93794c8e94dbcae0d6009ffc.
