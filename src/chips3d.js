@@ -4,7 +4,7 @@
    chips get swept to the dealer, winners get paid next to the bet and everything slides back to your stacks.
    The game logic stays in casino-ui.js; this file only draws, picks and animates. */
 const TB_DEN = [[10, '#1d4f9c'], [25, '#11663f'], [100, '#151515'], [500, '#6a2aa0'], [1000, '#e9bd55'], [5000, '#c0392b'], [25000, '#ff8a3d'], [100000, '#20c5c5']];
-const TB = { on: false, game: null, g: null, P: null, Pi: null, cells: [], stacks: [], bets: {}, betObjs: {}, drag: null, sel: 25, avail: 0, tw: [], animRef: null, hl: null, cb: null, y: 0.915, home: null, dealer: null, busy: false, acts: [], actAt: null };
+const TB = { fx: [], fed: 0, on: false, game: null, g: null, P: null, Pi: null, cells: [], stacks: [], bets: {}, betObjs: {}, drag: null, sel: 25, avail: 0, tw: [], animRef: null, hl: null, cb: null, y: 0.915, home: null, dealer: null, busy: false, acts: [], actAt: null };
 const tbMat = {};
 function tbFaceTex(v, col) {
   const lbl = v >= 1000 ? (v / 1000) + 'K' : String(v);
@@ -63,7 +63,7 @@ function tbOpen(game, cb, spec) {
 function tbClose() {
   if (TB.scr) { TB.scr.tex.dispose(); TB.scr.m.material.dispose(); TB.scr = null; }
   if (TB.g && TB.g.parent) TB.g.parent.remove(TB.g);
-  TB.on = false; TB.g = null; TB.stacks = []; TB.betObjs = {}; TB.bets = {}; TB.drag = null; TB.tw = []; TB.hl = null; TB.acts = []; TB.actSig = ''; TB.co = null; needs = true;
+  TB.on = false; TB.g = null; TB.stacks = []; TB.betObjs = {}; TB.bets = {}; TB.drag = null; TB.tw = []; TB.hl = null; TB.acts = []; TB.actSig = ''; TB.co = null; TB.fed = 0; needs = true;
 }
 // ---- the choices, on the table: DEAL, FOLD, SPIN and so on are engraved plates beside your spot, so you never need the panel.
 // list: [{ key, label, sub, gold }] in the table's own places, or with its own { x, z, w, d, bare } (bare = just a spot to tap, like a card)
@@ -119,7 +119,8 @@ function tbSetBets(bets) {
 // ---- tweens ----
 function tbFly(m, to, ms, arc, done) { TB.tw.push({ m, from: m.position.clone(), to: to.clone(), t0: performance.now(), ms, arc: arc == null ? 0.35 : arc, done }); needs = true; }
 function tbTick(t) {
-  if (!TB.on && !TB.tw.length) return;
+  if (!TB.on && !TB.tw.length && !TB.fx.length) return;
+  if (TB.fx.length) tbFxStep(t);
   if (TB.co) { const C = TB.co, b = Math.sin(t / 260); C.arrow.position.set(C.x, C.y + b * 0.035, C.z); C.arrow.rotation.y = t / 700; C.glow.material.opacity = 0.24 + 0.14 * b; needs = true; }
   if (TB.tw.length) needs = true;
   for (let i = TB.tw.length - 1; i >= 0; i--) {
@@ -207,7 +208,9 @@ function tbResolve(pay, ms, only) {
   // pay: { key: amount returned (stake + winnings), 0 for a losing bet }
   return new Promise(res => {
     if (!TB.on) return res(); TB.busy = true; const D = tbW(TB.dealer.x, TB.dealer.y, TB.dealer.z), hm = TB.home.at ? TB.home.at(2, 6) : { x: TB.home.x + 1, z: TB.home.z }, home = tbW(hm.x, (TB.home.y != null ? TB.home.y : TB.y) + 0.05, hm.z);
-    let wait = 0;
+    let wait = 0, net = 0, stake = 0, wx = 0, wz = 0, wn = 0;
+    for (const k in pay) { const b = TB.bets[k] || 0; net += (pay[k] || 0) - b; stake += b; if (pay[k] > b) { const c = TB.cells.find(q => q.key === k); if (c) { wx += c.cx; wz += c.cz; wn++; } } }
+    if (wn) setTimeout(() => tbWin(net, stake, wx / wn, wz / wn), 350);
     for (const k in TB.betObjs) {
       if (only && !(k in pay)) continue;
       const list = TB.betObjs[k], back = pay[k] || 0;
@@ -226,16 +229,31 @@ function tbResolve(pay, ms, only) {
 }
 // ---- machines (arcade cabinets, video poker): your bet goes into the machine, and a win pours back out of it ----
 function tbFeed() {
-  if (!TB.on) return; const g = TB.g, D = tbW(TB.dealer.x, TB.dealer.y, TB.dealer.z);
+  if (!TB.on) return; TB.fed = 0; for (const k in TB.bets) TB.fed += TB.bets[k] || 0; const g = TB.g, D = tbW(TB.dealer.x, TB.dealer.y, TB.dealer.z);
   for (const k in TB.betObjs) TB.betObjs[k].slice().reverse().forEach((m, i) => setTimeout(() => tbFly(m, D, 380, 0.16, () => g.remove(m)), i * 35));
   TB.betObjs = {}; TB.bets = {};
 }
 function tbPayOut(n) {
-  if (!TB.on || !(n > 0)) return; const g = TB.g, D = tbW(TB.dealer.x, TB.dealer.y, TB.dealer.z);
+  if (!TB.on || !(n > 0)) return; const g = TB.g, D = tbW(TB.dealer.x, TB.dealer.y, TB.dealer.z); tbWin(n - (TB.fed || 0), TB.fed, TB.dealer.x, TB.dealer.z + 0.25);
   tbSplit(n, 12).forEach((v, i) => setTimeout(() => {
     if (TB.g !== g) return; const s = TB.stacks.find(q => q.v === v) || TB.stacks[TB.stacks.length - 1]; if (!s) return;
     const m = tbChip(v); m.position.copy(D); g.add(m); tbFly(m, s.grp.position.clone().add(new THREE.Vector3(0, s.n * TB_H, 0)), 560, 0.3, () => g.remove(m));
   }, i * 55));
+}
+// ---- what you won rises off the table in gold; a win of five times the bet or more also throws gold dust ----
+function tbWin(net, stake, x, z) {
+  if (!TB.on || !(net > 0)) return; const big = net >= Math.max(100, (stake || net) * 5), txt = '+' + Math.round(net).toLocaleString('en-US');
+  const tex = canvasTex(512, 160, (g, w, h) => { g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 104px Cinzel, Georgia'; g.lineJoin = 'round'; g.lineWidth = 16; g.strokeStyle = '#2a1703'; g.strokeText(txt, w / 2, h / 2, w - 40); const gr = g.createLinearGradient(0, 30, 0, 130); gr.addColorStop(0, '#fff3c4'); gr.addColorStop(0.5, '#ffd05e'); gr.addColorStop(1, '#e09a28'); g.fillStyle = gr; g.fillText(txt, w / 2, h / 2, w - 40); });
+  const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false })), p = tbW(x, TB.y + 0.3, z); m.renderOrder = 20; m.position.copy(p); TB.g.add(m);
+  TB.fx.push({ m, y: p.y, t0: performance.now(), k: big ? 1.35 : 1 }); needs = true;
+  if (big && typeof burst === 'function') burst(p.clone(), lite ? 26 : 60, ['#ffe9a8', '#ffc94d', '#fff6d8', '#e59a26'], 1.9, 1500, 3.2, 0.05, true, p.y - 0.32);
+}
+function tbFxStep(t) {
+  for (let i = TB.fx.length - 1; i >= 0; i--) {
+    const f = TB.fx[i], u = (t - f.t0) / 1900, a = Math.min(1, u * 7), pop = (a < 1 ? 0.4 + 0.75 * a : 1.15 - 0.15 * Math.min(1, (u - 1 / 7) * 8)) * f.k; needs = true;
+    f.m.scale.set(1.12 * pop, 0.35 * pop, 1); f.m.position.y = f.y + 0.42 * (1 - Math.pow(1 - Math.min(1, u), 3)); f.m.material.opacity = u < 0.7 ? 1 : Math.max(0, 1 - (u - 0.7) / 0.3);
+    if (u >= 1) { if (f.m.parent) f.m.parent.remove(f.m); f.m.material.map.dispose(); f.m.material.dispose(); TB.fx.splice(i, 1); }
+  }
 }
 // ---- the coach (src/coach-ui.js): a gold arrow over one bet box or one plate, and a pulsing light under it. null puts it away ----
 function tbCoach(key) {
