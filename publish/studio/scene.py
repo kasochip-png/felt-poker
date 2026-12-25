@@ -22,14 +22,15 @@ def empty(loc,rot=(0,0,0),s=1,parent=None):
     e=bpy.data.objects.new('e',None); sc.collection.objects.link(e); e.location=loc; e.rotation_euler=rot; e.scale=(s,)*3; e.parent=parent; return e
 def bevel(o,w,n=3):
     b=o.modifiers.new('b','BEVEL'); b.width=w; b.segments=n; b.limit_method='ANGLE'; b.harden_normals=True; return o
-YEL='#ffcb14'
-yel=mat(YEL,.55); ink=mat('#0b0712',.42,0,.25); blue=mat('#2f5cff',.35,0,.4); cream=mat('#fff3d6',.35,0,.5)
+YEL='#2b2740'
+yel=mat(YEL,.27,0,.2); ink=mat('#fbfaff',.3,0,.4); blue=mat('#ff3b24',.3,0,.5); cream=mat('#fff3d6',.35,0,.5)
 # floor sweeping up into the wall
 N=24; R=5; pr=[(-40,0)]+[(6+R*math.sin(i/N*math.pi/2),R-R*math.cos(i/N*math.pi/2)) for i in range(N+1)]+[(6+R,40)]
 v=[];f=[]
 for i,(y,z) in enumerate(pr): v+=[(-60,y,z),(60,y,z)]
 for i in range(len(pr)-1): f.append((2*i,2*i+1,2*i+3,2*i+2))
-me=bpy.data.meshes.new('cyc'); me.from_pydata(v,[],f); o=bpy.data.objects.new('cyc',me); sc.collection.objects.link(o); put(o,yel)
+me=bpy.data.meshes.new('cyc'); me.from_pydata(v,[],f); o=bpy.data.objects.new('cyc',me); sc.collection.objects.link(o); put(o,yel); me.materials.append(mat(YEL,.95))
+for i,p in enumerate(me.polygons): p.material_index=0 if i==0 else 1
 font=bpy.data.fonts.load('/tmp/f/anybody900x.ttf')
 def text(t,width,z,depth,m,space=1.0,tall=1):
     c=bpy.data.curves.new(t,'FONT'); c.font=font; c.body=t; c.align_x='CENTER'; c.extrude=.5; c.bevel_depth=.0; c.space_character=space; c.resolution_u=10
@@ -57,7 +58,7 @@ def cyl(r,h,p,m,par,bv=.02,rot=None):
     if rot:o.rotation_euler=rot
     return o
 def guest(loc,rot,s,col,wave):
-    g=empty(loc,rot,s); body=mat(col,.38,0,.6); wh=mat('#ffffff',.2,0,.5); bk=mat('#121212',.15,0,.5); pants=mat('#1b2036',.7); hatm=mat('#14121a',.3,0,.4); band=mat('#d3202c',.5)
+    g=empty(loc,rot,s); body=mat(col,.38,0,.6); wh=mat('#ffffff',.2,0,.5); bk=mat('#121212',.15,0,.5); pants=mat('#1b2036',.7); hatm=mat('#1a1722',.22,0,.8); band=mat('#d3202c',.5)
     for sx in(-1,1):
         cap(.115,0,(sx*.2,.52,0),(sx*.2,.16,0),pants,g); sph(.15,(sx*.2,.09,.06),wh,g,(.95,.62,1.4))
     u=empty(G((0,.42,0)),parent=g)
@@ -114,9 +115,9 @@ if view=='wide':
 # light: warm key from upper left, big soft fill, white rim from behind
 def area(loc,to,size,e,col=(1,1,1)):
     l=bpy.data.lights.new('a','AREA'); l.size=size; l.energy=e; l.color=col; o=bpy.data.objects.new('a',l); sc.collection.objects.link(o); o.location=loc; o.rotation_euler=(Vector(to)-Vector(loc)).to_track_quat('-Z','Y').to_euler()
-area((-7,-8,10),(0,0,2),3.2,1500,(1,.96,.88)); area((9,-7,5),(0,0,2),7,380,(1,.93,.85)); area((3,4.5,10),(0,0,3),4,500); area((0,-18.5,4),(0,0,2.4),7,420)
-area((0,-3,15),(0,11,7),9,1100)
-w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=lin('#ffe3a0'); w.node_tree.nodes['Background'].inputs[1].default_value=.55
+area((-7,-8,10),(0,0,2),3.2,1350,(1,.96,.88)); area((9,-7,5),(0,0,2),7,380,(1,.93,.85)); area((3,4.5,10),(0,0,3),4,900,(.75,.8,1)); area((0,-18.5,4),(0,0,2.4),7,260)
+area((0,-3,15),(0,11,7),4,2600,(.5,.45,1))
+w=bpy.data.worlds.new('w'); sc.world=w; w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=lin('#8d86c8'); w.node_tree.nodes['Background'].inputs[1].default_value=.22
 cam=bpy.data.cameras.new('c'); co=bpy.data.objects.new('c',cam); sc.collection.objects.link(co); sc.camera=co
 top=z2+1.9
 if view=='wide': co.location=(-1.6,-17,1.5); tgt=Vector((0,0,top/2-.05)); cam.lens=50
