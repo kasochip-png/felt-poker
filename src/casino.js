@@ -832,7 +832,9 @@ function rlFocus(on) {
   // standing over the rail, a little back and high: the whole wheel on the left, the whole layout beside it, your
   // chips along the near edge. The picture is centred in the space left of the bet panel, and your own character
   // (and anyone standing between you and the table) steps out of the shot.
-  const p = rlWorld(-0.7, 4.75, 3.3), l = rlWorld(-0.5, 0.9, 0.15); if (!p) return false;
+  // a narrow window pulls the camera back until the wheel, the last column and the SPIN plate all fit beside the panel
+  const ww = innerWidth, wh = innerHeight, free = ww < 700 ? 0 : (ww - Math.min(330, ww * 0.34) - 12) / wh, far = free ? Math.max(1, Math.min(1.45, 1.62 / free)) : 1.14;
+  const p = rlWorld(-0.3, 0.9 + 3.85 * far, 0.15 + 3.15 * far), l = rlWorld(-0.12, 0.9, 0.15); if (!p) return false;
   focusView(p, [rlWorld(-1.9, 1, 0), rlWorld(-2.6, 1, 0.4), rlWorld(0.85, 1, 0), rlWorld(0.5, 1, 1.1), rlWorld(2.4, 1, 0), rlWorld(2.4, 1, 1.0)]);
   camAnim = { t0: performance.now(), dur: 1000, fromP: cam.position.clone(), toP: p, fromL: lookNow.clone(), toL: l, fromF: cam.fov, toF: 46, done: null };
   // keep the three chairs right in front of the camera for you: a guest sitting there would block the view
