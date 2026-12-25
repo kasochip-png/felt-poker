@@ -1,5 +1,11 @@
 - Dec 24, 9:58 AM: joined with the Gamealia branch and tested (blackjack, poker, roulette, crash, slots, kart, claw, card on the Gamealia build; 59 stops; walking). In single-player builds the goal tower is a WEEKLY GOAL of 40 of your own table hands (GOAL_TARGET in demo/shims.js). docs/ (the public ad demo) still has the older build. Don't merge the Gamealia first-minute guide until that chat says it passed.
 
+## Dec 25, 5 AM: card tables on phones, and slow sign-ins
+- Upright: end of src/lux.css sizes the table so cards and every button fit one screen. Sideways (max-height 520, landscape): `.dock` and `.toys` stand on the right (316 px) and `hud3d()` in casino-ui.js passes 316 to `setInset`, so change both numbers together.
+- `compAuth` (comp-ui.js) retries a timed-out sign-in up to 6 times. `demoWait()` keeps the sign-in form out of the demo. Proof: `node e2e/slow-start.js URL`.
+- Craps on an upright phone is still small; it asks the player to turn the phone.
+
+
 
 ## Dec 25, 5 AM ET: Trophy Case, slot reels, wheel camera
 - Trophy Case: 24 one-time feats. List, needs and rewards: `TROPHIES` in src/games.js. Server: `comp.trophy` in server/comp.js (pays once, saved in stats.trophies). 3D: src/trophy6.js (one mesh, dark until earned). Panel and "Trophy earned" note: end of src/run-ui.js. Test: `node e2e/trophy.js URL OUT`.

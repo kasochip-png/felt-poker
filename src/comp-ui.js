@@ -63,7 +63,10 @@ function compAuth(){
   var t = cTok(), sn = cSnap(); if(!window.FELT_NET) return;
   if(!t && !sn){ CP.authDone = true; if(window.czNeedName) czNeedName(); return; }
   cCall('comp.auth', {token:t, snap:sn}).then(function(r){ CP.authDone = true; cGotMe(r); if(r && r.restored){ try{ toast('Welcome back, '+r.player.name+'! Your player was restored.'); }catch(x){} } })
-    .catch(function(e){ CP.authDone = true; if(e && e.code==='signed_out'){ cSetTok(null); CP.me=null; cRefresh(); if(window.czNeedName) czNeedName(); } });
+    .catch(function(e){
+      // a slow computer or a waking server can miss the first answer: ask again before showing anyone a sign-in form
+      if(!(e && e.code==='signed_out') && !CP.me && (compAuth.n = (compAuth.n||0) + 1) < 6){ setTimeout(function(){ if(!CP.me) compAuth(); }, 1500); return; }
+      CP.authDone = true; if(e && e.code==='signed_out'){ cSetTok(null); CP.me=null; cRefresh(); if(window.czNeedName) czNeedName(); } });
 }
 if(window.FELT_NET){
   window.FELT_NET.onConnect(function(){ setTimeout(compAuth, 50); });
@@ -282,7 +285,9 @@ function cSpin(){
 }
 
 /* ---------- modals ---------- */
+function demoWait(){ if(!window.FELT_DEMO || CP.me || !cTok()) return false; toast('One moment, getting your chips ready.'); if(window.czNeedName) czNeedName(); return true; }   // the demo has no sign-in form
 function cRenderModal(){
+  if(CP.modal==='auth' && demoWait()) CP.modal = null;
   var host = document.getElementById('cmodal');
   if(!host){ host = document.createElement('div'); host.id='cmodal'; document.body.appendChild(host); }
   var m = CP.modal; if(m!=='ng' && typeof ngClosed==='function') ngClosed(); if(!m){ host.innerHTML=''; host._key = null; if(typeof czModalClosed==='function') czModalClosed(); return; }

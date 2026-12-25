@@ -79,7 +79,7 @@ function hud3dLocal(room, box, x, y){
 function hud3d(){
   var C = window.FELT_CASINO, room = L.room;
   if(!C || !C.tableToScreen || !room || !document.documentElement.classList.contains('in3d')) return;
-  var side = document.querySelector('.room > .side'), sw = side && side.offsetParent && !isTall() ? side.getBoundingClientRect().width : 0; if(C.setInset) C.setInset(sw);
+  var side = document.querySelector('.room > .side'), sw = side && side.offsetParent && !isTall() ? side.getBoundingClientRect().width : 0; if(!sw && innerHeight<=520 && innerWidth>innerHeight) sw = 316; if(C.setInset) C.setInset(sw);
   var box = C.tableBox(); if(!box) return;
   var tall = isTall(), cx = room.game==='poker'?0:box.cx, cz = room.game==='poker'?0:box.cz;
   var cv = document.querySelector('#bg3d canvas'), cr = cv && cv.getBoundingClientRect(); if(!cr || !cr.width) return;
@@ -592,6 +592,7 @@ function czShop(){ CZ.sheet='shop'; CZ.preview = JSON.parse(JSON.stringify(CP.me
 
 /* ---------- the side sheet ---------- */
 function czSheet(){
+  if(CZ.sheet==='auth' && typeof demoWait==='function' && demoWait()) CZ.sheet = null;
   var el = $('czSheet'); if(!el) return;
   var s = CZ.sheet; if(window.FELT_CASINO && window.FELT_CASINO.wheelFocus && !!CZ.whF !== (s==='wheel')){ CZ.whF = s==='wheel'; window.FELT_CASINO.wheelFocus(CZ.whF); }
   if(s!=='darts' && window.FELT_CASINO && window.FELT_CASINO.throwing) window.FELT_CASINO.throwAt(null);

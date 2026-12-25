@@ -544,3 +544,33 @@ body:has(.modal .cpdock.slim) #fbBtn{right:16px}
 @media (max-width:760px){body:has(#chUI.on) #czTop{visibility:hidden}}
 body:has(#chUI.on) #demoRules{display:none}
 html.lite :is(.vst.hit,.ibmid.win,.ptwin.win){outline:3px solid #ffd86b}
+/* a seat at a card table on a phone held upright: table, your cards and every button fit one screen (Dec 25) */
+@media (max-width:900px){body:not(:has(#cz)) #demoRules{display:none}}
+@media (max-width:700px) and (orientation:portrait){
+html.in3d .stage.tall{aspect-ratio:auto;height:calc(100dvh - 425px);min-height:240px}
+html.in3d body:not(:has(.dock .me)) .stage.tall{height:calc(100dvh - 350px)}
+html.in3d .me .card.lg{--w:56px}
+html.in3d .dock{gap:6px}
+html.in3d .acts .row .btn{min-height:44px}
+html.in3d #stage .overlay .dealer{margin-top:62px}
+html.in3d #stage .overlay .ibrow{margin-top:-66px}html.in3d #stage:has(.ibrow) .plane .pot{margin-top:26px}
+.hdr{gap:7px!important}.hdr>*{flex:none!important}.hdr>.faces{display:none}
+.hdr>.ibtn:not(.hleave) span{display:none}
+}
+/* name tags past the edge of a phone must not widen the page */
+@media (max-width:900px){html.in3d{overflow-x:hidden}html.in3d #stage .plane,html.in3d #stage .overlay{overflow-x:clip;overflow-clip-margin:10px}}
+/* a seat at a card table on a phone held sideways: the controls stand on the right, the table keeps the left (casino-ui.js slides the view over) */
+@media (max-height:520px) and (orientation:landscape){
+html.in3d .room .main{position:relative;padding:0;justify-content:flex-start}
+html.in3d #stage{position:absolute;left:0;top:0;width:calc(100% - 316px);height:100%;min-width:0;margin:0;aspect-ratio:auto}
+html.in3d .main>.dock{position:absolute;right:8px;top:4px;bottom:42px;width:304px;max-width:none;margin:0;display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:flex-end;gap:6px;overflow-y:auto;scrollbar-width:none;z-index:2}
+html.in3d .main>.dock>*,html.in3d .main>.dock>.me+*{flex:none;align-self:stretch}
+html.in3d .main>.toys{position:absolute;right:8px;bottom:4px;width:304px;margin:0;z-index:2;justify-content:center}
+html.in3d .main>.tray{display:none}
+html.in3d .dock>.me{padding:7px 10px;gap:10px}html.in3d .me .card.lg{--w:46px}html.in3d .dock .meter{min-width:0;flex:1}
+html.in3d .dock .acts{padding:8px 10px}html.in3d .dock .acts .row{gap:6px}html.in3d .dock .acts .btn{min-height:38px;padding:6px 8px;font-size:14px}
+html.in3d .dock .chipbar{gap:4px;justify-content:center}html.in3d .dock .acts .row .btn{white-space:nowrap}html.in3d .dock .meter .row{font-size:11.5px;white-space:nowrap;margin-bottom:2px;gap:5px}html.in3d .dock .meter .row span{overflow:hidden;text-overflow:ellipsis}html.in3d .dock .meter .row b{flex:none}html.in3d .dock .meter .bar{height:5px;margin-bottom:3px}
+html.in3d .hdr{gap:7px}html.in3d .hdr>.ibtn:not(.hleave) span{display:none}
+html.in3d:not(:has(#cz)) #coBar{left:10px;top:auto;bottom:8px;transform:none;max-width:calc(100vw - 340px);font-size:13px;padding:7px 8px 7px 12px;gap:8px}
+}
+@media (pointer:coarse) and (max-width:1000px){html.in3d .dock .kbd{display:none}}
