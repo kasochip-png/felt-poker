@@ -1,5 +1,9 @@
 - Dec 24, 9:58 AM: joined with the Gamealia branch and tested (blackjack, poker, roulette, crash, slots, kart, claw, card on the Gamealia build; 59 stops; walking). In single-player builds the goal tower is a WEEKLY GOAL of 40 of your own table hands (GOAL_TARGET in demo/shims.js). docs/ (the public ad demo) still has the older build. Don't merge the Gamealia first-minute guide until that chat says it passed.
 
+## Dec 24, 10:40 PM ET: version 2 joined (224acd0), Daily Chests built (branch only)
+- src/days6.js: seven chests by the entrance at (15.2, 113.4), pick kind 'days', go-to 'days'. Server comp.days in server/comp.js: DAYS7 amounts, extras at chest 10/30/100, stats.chestN + chestDay; a missed day keeps the place. The old small sign-in bonus is unchanged. Test: node e2e/days.js (restarts the server on later days with e2e/shift-clock.js).
+- Moved a piece? Run tools/bake-stands.js, then build.
+
 ## Dec 24, 5:50 PM ET: the Speedway is a room of the casino (branch only, NOT in the public demo)
 - src/speedroom6.js. Right wall opening z 54..67 at the end of the aisle from Blast Off; pit hall x 48.6..66, z 46..76; the real track stands outside it. Track to world: x = 124 - z, z = 130.5 + x (KTM). The hall and the track are their own scene (KT3.root, KT3.scene is the group with the track in it); the opening is a stencil window that draws the other scene, live within 15 m, a still picture further away. A roller door covers it until the track is ready.
 - SR6.on is false on the kart-only page (karts/build.js), which keeps the old way in. The miniature track moved to (41.4, 118.8), where the old gate was.

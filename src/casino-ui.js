@@ -236,6 +236,7 @@ function czMe(force){
   var name = CP.me ? CP.me.player.name : ((USER && USER.name && USER.name()) || 'You');
   var mod = !!(CP.me && CP.me.admin), key = JSON.stringify(look)+'|'+name+'|'+C.theme+'|'+mod+'|'+((CP.me && CP.me.card)||0)+'|'+((CP.me && CP.me.tro)||'');
   var G = CP.me && CP.me.gifts; if(C.setGifts) C.setGifts({opened: G ? G.opened : [], today: G ? !G.canOpen : true, live: !!(G && G.day>=0)});
+  if(C.setDays) C.setDays(CP.me && CP.me.days);
   if(C.setTreasure) C.setTreasure(CP.me && CP.me.treasure);
   if(C.setWins && CP.me && CP.me.wins) C.setWins(CP.me.wins);
   if(!force && key===CZ.meKey) return; CZ.meKey = key; C.setMe(look, name, mod, (CP.me && CP.me.card)||0, CP.me && CP.me.tro);
@@ -299,6 +300,7 @@ function czWhat(ud){
   if(ud.kind==='archery') return 'Archery · free, earns Pass XP';
   if(ud.kind==='darts') return 'Darts · free, earns Pass XP';
   if(ud.kind==='leaders') return 'Top players this season';
+  if(ud.kind==='days') return CP.me && CP.me.days && !CP.me.days.ready ? 'Daily chests \u00b7 the next one opens at midnight Central' : 'Daily chests \u00b7 open today\u2019s, free';
   if(ud.kind==='goal') return window.FELT_DEMO ? 'Weekly goal \u00b7 every table hand adds chips' : 'Community goal \u00b7 what everyone is playing for';
   if(ud.kind==='bar') return 'The bar · drinks on the house';
   if(ud.kind==='ph') return ud.ph==='lift' ? 'The lift \u00b7 back down to the casino' : 'Grand piano \u00b7 play a tune';
@@ -392,6 +394,7 @@ function czEarnHTML(){
   h += '<p class="hint">Chips are never sold. Every one of these is free, and you can do them any time you’re low.</p>';
   var rows = '', CH = M.challenges, left = CH ? CH.ids.length - CH.done.length : 0;
   rows += lxRow('data-cz="chal"', ICO.bolt, 'Daily challenges', left ? left+' left today · up to <b class="cgold">'+fmt(czChalLeft())+'</b> chips' : 'All done today · 3 new ones at midnight', null, left?'lx-hot':null);
+  if(M.days) rows += lxRow('data-cz="days"', ICO.gift, 'Daily chest', M.days.ready ? '<b class="cgold">'+fmt(M.days.pay[M.days.n % 7])+' chips</b> waiting by the entrance' : 'Opened today · the next one holds '+fmt(M.days.pay[M.days.n % 7]), null, M.days.ready?'lx-hot':null);
   var ns = cNextSpin(), fsp = (M.pass && M.pass.spins) || 0;
   rows += lxRow('data-cz="wheel"', ICO.wheel, 'Grand Wheel', ns<=0 ? '<b class="cgold">Free spin ready now</b>' : 'Free spin every 4 hours · next in '+cDur(ns)+(fsp?' · '+fsp+' Pass spin'+(fsp>1?'s':'')+' ready':''), null, ns<=0||fsp?'lx-hot':null);
   var CB = M.comeback || {};
@@ -407,7 +410,7 @@ function czEarnHTML(){
   return h + '<div class="lx-list">'+rows+'</div><div class="cbtns"><button class="btn ghost" data-cz="back">Back to the floor</button></div>';
 }
 // quick travel: a short list of places; picking one puts you right there
-var CZ_GO = [['level1','Level 1 \u00b7 Casino floor'],['level2','Level 2 \u00b7 Table games'],['level3','Level 3 \u00b7 Game gallery'],['level4','Level 4 \u00b7 Sky Lounge'],['blastoff','Blast Off'],['leaders','Leaderboard podium'],['cards','Card Pit'],['speedway','Go-kart Speedway'],['skyrun','Sky Run terrace'],['sports','Sportsbook'],['stocks','Stock market'],['bank','Chip Bank'],['race','Horse racing'],['rain','Make It Rain'],['card','The Card Room'],['auction','Auction House'],['statue','Hall of Gold'],['sign','The Sign Shop'],['pent','The Penthouse'],['show','The Big Spin'],['tour','Slot Tournament'],['duel','Darts Duel'],['cars','The Showroom'],['pets','The Pet Shop'],['studio','Sky Studio'],['air','Air Hockey'],['light','Stop the Light'],['hoops','Hoops'],['roller','Ring Roll'],['moles','Mole Mania'],['pusher','Coin Falls'],['claw','The Claw'],['bingo','Bingo Hall'],['plinko','Plinko'],['keno','Keno'],['six','Money Wheel'],['hilo','Hi-Lo'],['vpoker','Draw Poker'],['scratch','Scratch-Offs'],['toss','Chip Shuffle'],['chess','Chess Lounge'],['beg','Give Me Money board'],['holdem',"Hold'em"],['blackjack','Blackjack'],['inbetween','In-Between'],['highlimit','High Limit'],['slots','Slots'],['roulette','Roulette'],['craps','Craps'],['wheel','Grand Wheel'],['bar','The bar'],['chill','Chill Rooms'],['arcade','Chip Tower'],['darts','Darts'],['axe','Axe throwing'],['archery','Archery'],['shop','Shop'],['lounge','Lounge'],['track','Race track window']];
+var CZ_GO = [['level1','Level 1 \u00b7 Casino floor'],['level2','Level 2 \u00b7 Table games'],['level3','Level 3 \u00b7 Game gallery'],['level4','Level 4 \u00b7 Sky Lounge'],['blastoff','Blast Off'],['days','Daily Chests'],['leaders','Leaderboard podium'],['cards','Card Pit'],['speedway','Go-kart Speedway'],['skyrun','Sky Run terrace'],['sports','Sportsbook'],['stocks','Stock market'],['bank','Chip Bank'],['race','Horse racing'],['rain','Make It Rain'],['card','The Card Room'],['auction','Auction House'],['statue','Hall of Gold'],['sign','The Sign Shop'],['pent','The Penthouse'],['show','The Big Spin'],['tour','Slot Tournament'],['duel','Darts Duel'],['cars','The Showroom'],['pets','The Pet Shop'],['studio','Sky Studio'],['air','Air Hockey'],['light','Stop the Light'],['hoops','Hoops'],['roller','Ring Roll'],['moles','Mole Mania'],['pusher','Coin Falls'],['claw','The Claw'],['bingo','Bingo Hall'],['plinko','Plinko'],['keno','Keno'],['six','Money Wheel'],['hilo','Hi-Lo'],['vpoker','Draw Poker'],['scratch','Scratch-Offs'],['toss','Chip Shuffle'],['chess','Chess Lounge'],['beg','Give Me Money board'],['holdem',"Hold'em"],['blackjack','Blackjack'],['inbetween','In-Between'],['highlimit','High Limit'],['slots','Slots'],['roulette','Roulette'],['craps','Craps'],['wheel','Grand Wheel'],['bar','The bar'],['chill','Chill Rooms'],['arcade','Chip Tower'],['darts','Darts'],['axe','Axe throwing'],['archery','Archery'],['shop','Shop'],['lounge','Lounge'],['track','Race track window']];
 function czGoMenu(open){
   var m = $('czGoMenu'), C = window.FELT_CASINO; if(!m) return; var on = open==null ? !m.classList.contains('on') : open;
   if(on){
@@ -427,7 +430,7 @@ function czMapInv(u, v){ var M = window.FELT_CASINO.MAP6, a = czMapTall() ? u : 
 function czMapName(u){
   var g = u.game, k = u.kind; if(k==='table') return (u.hi ? 'High Limit ' : '')+({poker:"Hold'em", blackjack:'Blackjack', inbetween:'In-Between', craps:'Craps', roulette:'Roulette', slots:'Slots'}[g]||'');
   if(k==='ng') return {crash:'Blast Off', stocks:'Stock Exchange', sports:'Sportsbook', bank:'Chip Bank', race:'Horse Racing', vslot:'Themed Slots', six:'Money Wheel'}[g] || NG_NAMES[g] || '';
-  if(k==='cardgame') return 'Card Pit'; return {wheel:'Grand Wheel', bar:'The Bar', darts:'Darts', axe:'Axe Throwing', archery:'Archery', leaders:'Leaderboard', goal:window.FELT_DEMO ? 'Weekly Goal' : 'Community Goal', shop:'Boutique', chess:'Chess Lounge', lift6:'Lift', 'private':'Chill Rooms', beg:'Give Me Money'}[k] || '';
+  if(k==='cardgame') return 'Card Pit'; return {wheel:'Grand Wheel', bar:'The Bar', darts:'Darts', axe:'Axe Throwing', archery:'Archery', leaders:'Leaderboard', days:'Daily Chests', goal:window.FELT_DEMO ? 'Weekly Goal' : 'Community Goal', shop:'Boutique', chess:'Chess Lounge', lift6:'Lift', 'private':'Chill Rooms', beg:'Give Me Money'}[k] || '';
 }
 var CZ_PIN1 = ['Blast Off','Grand Wheel','Chip Bank','Stock Exchange','Sportsbook','Slots','Card Pit',"Hold'em",'Blackjack','Horse Racing','Speedway','Boutique','Roulette','Craps','Leaderboard','Chess Lounge'];
 function czMapLevel(l){
@@ -524,6 +527,17 @@ function czPick(ud){
   if(ud.kind==='chess' && CP.modal){ CP.modal = null; cRenderModal(); chFocus(); }
   if(!CZ.sheet) czSheet();
 }
+// today's chest: the server says what was in it, the chest opens in front of you, then you are back on your feet
+function czDays(){
+  CZ.sheet=null; czHint(); var C = window.FELT_CASINO, back = function(){ CZ.dayOn=false; if(C && C.goHome) C.goHome(); };
+  if(CZ.dayOn) return; CZ.dayOn = true;
+  if(!CP.me){ toast('Sign in first. Your chest will wait here.'); CZ.sheet='auth'; CP.err=''; czRender(); CZ.dayOn=false; return; }
+  if(CP.me.days && !CP.me.days.ready){ toast('You opened today\u2019s chest. The next one opens at midnight Central.'); setTimeout(back, 2200); return; }
+  cCall('comp.days', {}).then(function(r){
+    var fin = function(){ cGotMe(r.me); toast('+'+fmt(r.pay)+' chips from today\u2019s chest'+(r.extra ? ', and +'+fmt(r.extra)+' for '+r.n+' chests opened!' : '')); setTimeout(back, 900); };
+    setTimeout(function(){ sound('win'); }, 600); if(C && C.openDay) C.openDay(r.i, fin); else fin();
+  }).catch(function(e){ toast((e && e.message) || 'The chest is stuck. Try again.'); back(); });
+}
 function czPickOpen(ud){
   if(ud.kind==='seat'){ czHover(null); czHint(); return; }   // sitting on a sofa: nothing to open, move to get up
   if(ud.kind==='ph'){ czHover(null); czHint(); var CP6 = window.FELT_CASINO; if(CP6 && CP6.goHome && ud.ph!=='lift') CP6.goHome(); phUse(ud.ph); return; }
@@ -537,6 +551,7 @@ function czPickOpen(ud){
   if(ud.kind==='kart'){ CZ.sheet=null; czHint(); ktOpen(); return; }
   if(ud.kind==='lift6'){ czLift(ud); return; }
   if(ud.kind==='hrlift'){ CZ.sheet=null; czHint(); if(C && C.goHome) C.goHome(); setTimeout(function(){ czGoTo('highlimit'); }, 60); return; }   // the High Roller lift: straight up to the High Limit salon   // the Speedway doors (src/kart-ui.js)
+  if(ud.kind==='days'){ czDays(); return; }   // seven real chests by the entrance (src/days6.js)
   if(ud.kind==='goal'){ CZ.sheet=null; czHint(); if(window.FELT_LIVE) FELT_LIVE.open(); return; }   // the glass tower by the entrance (src/goal6.js)
   if(ud.kind==='leaders'){ CZ.sheet=null; CP.modal='leaders'; CP.leaders=null; cRenderModal(); czHint(); cCall('comp.leaders').then(function(r){ CP.leaders=r.leaders||[]; cRenderModal(); czLeadScreen(CP.leaders); }).catch(function(){ CP.leaders=[]; cRenderModal(); }); return; }
   if(!CP.me){ CZ.sheet='auth'; CP.err=''; czRender(); return; }
@@ -976,6 +991,7 @@ document.addEventListener('click', function(e){
   if(c==='shop'){ if(!CP.me){ CZ.sel={kind:'shop'}; CZ.sheet='auth'; czRender(); return; } czShop(); return; }
   if(c==='spin'){ czSpin(); return; }
   if(c==='fspin'){ czSpin(true); return; }
+  if(c==='days'){ CZ.sheet=null; CZ.sel=null; czRender(); czGoTo('days'); return; }
   if(c==='chal'){ if(!CP.me){ CZ.sheet='auth'; czRender(); return; } CZ.sheet='chal'; CP.err=''; czRender(); return; }
   if(c==='pass'){ if(!CP.me){ CZ.sheet='auth'; czRender(); return; } CZ.sheet='pass'; CP.err=''; czRender(); return; }
   if(c==='pclaim'){ czPassAct({act:'claim', tier:+t.getAttribute('data-k')}); return; }

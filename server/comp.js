@@ -688,6 +688,8 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     return d === 'Sat' || d === 'Sun';
   }
   // ---- missions: three a day, one a week, progress saved on the server ----
+  const DAYS7 = [250, 600, 900, 1200, 1500, 1000, 3000], DAYMILE = [[10, 5000], [30, 20000], [100, 100000]];
+  const daysOf = st => ({ n: st.chestN || 0, ready: (st.chestDay || 0) < dayNo(), pay: DAYS7, miles: DAYMILE });
   const dayNo = t => Math.floor(((t || Date.now()) - 6 * 3600e3) / 86400e3);   // days roll over at midnight Central (UTC-6)
   const weekNo = t => Math.floor((dayNo(t) + 3) / 7);                         // weeks start Monday
   const misPool = (D, L) => L.filter(x => D.id ? true : !x.s2);
@@ -887,7 +889,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     const comeback = comebackOf(st, broke);
     const titles = SHOP.titlesOf(st), title = titles.indexOf(st.title) >= 0 ? st.title : null;
     const CH = challengesOf(st);
-    return { adPay: AD_PAY && !(st.adDay === Math.floor(Date.now() / 864e5) && (st.adN || 0) >= AD_DAILY) ? AD_PAY : 0, rank: RANK.get(pid) || 0, card: st.card || 0, tro: st.troOn || null, cars: st.cars || [], car: st.carOn || 0, pets: st.pets || [], pet: st.petOn || 0, first: firstOf(st), challenges: { ids: SHOP.challengesFor(CH.day).map(c => c.id), prog: CH.prog, done: CH.done, sweep: !!CH.sweep, bonus: SHOP.CH_SWEEP, resetIn: (dayNo() + 1) * 86400e3 + 6 * 3600e3 - Date.now() }, admin: isAdmin(p) || undefined, comeback, pass, ammo: SHOP.ammoOf(st), pranksOff: !!st.noPranks, titles, title, outfits: st.outfits || [], earned: st.earned || [], boxN: st.boxN || 0, stat: { hands: st.hands || 0, pranks: st.pranks || 0, spent: st.spent || 0, refCount: st.refCount || 0, streak: st.streak || 0 }, snap, wins: WINS, treasure: treasureOf(st, Date.now()), gifts: giftsOf(st, Date.now()), player: p, onTables, superIn: 5 - ((st.wheelSpins || 0) % 5), nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
+    return { days: daysOf(st), adPay: AD_PAY && !(st.adDay === Math.floor(Date.now() / 864e5) && (st.adN || 0) >= AD_DAILY) ? AD_PAY : 0, rank: RANK.get(pid) || 0, card: st.card || 0, tro: st.troOn || null, cars: st.cars || [], car: st.carOn || 0, pets: st.pets || [], pet: st.petOn || 0, first: firstOf(st), challenges: { ids: SHOP.challengesFor(CH.day).map(c => c.id), prog: CH.prog, done: CH.done, sweep: !!CH.sweep, bonus: SHOP.CH_SWEEP, resetIn: (dayNo() + 1) * 86400e3 + 6 * 3600e3 - Date.now() }, admin: isAdmin(p) || undefined, comeback, pass, ammo: SHOP.ammoOf(st), pranksOff: !!st.noPranks, titles, title, outfits: st.outfits || [], earned: st.earned || [], boxN: st.boxN || 0, stat: { hands: st.hands || 0, pranks: st.pranks || 0, spent: st.spent || 0, refCount: st.refCount || 0, streak: st.streak || 0 }, snap, wins: WINS, treasure: treasureOf(st, Date.now()), gifts: giftsOf(st, Date.now()), player: p, onTables, superIn: 5 - ((st.wheelSpins || 0) % 5), nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
   }
 
   // ---------- the shared lobby: everyone signed in sees everyone else walking the casino floor ----------
@@ -1063,6 +1065,12 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const age = Date.now() - t.at; if (age < AD_MIN || age > 6e5) return fail(cb, 'That ad didn’t play to the end.');
       const st = ((await store.get(pid)) || {}).stats || {}, d = Math.floor(Date.now() / 864e5), n = st.adDay === d ? st.adN || 0 : 0; if (n >= AD_DAILY) return fail(cb, 'That’s all the ad rewards for today.');
       await store.stat(pid, { adDay: d, adN: n + 1 }); const bank = await store.add(pid, AD_PAY); cb && cb({ ok: true, bank, pay: AD_PAY });
+    }));
+    // the seven chests by the entrance: one a day, fixed amounts, and a missed day never loses your place (src/days6.js)
+    socket.on('comp.days', wrapP(async (m, cb, pid) => {
+      const st = ((await store.get(pid)) || {}).stats || {}, d = daysOf(st); if (!d.ready) return fail(cb, 'You opened today\u2019s chest. The next one opens at midnight Central.');
+      const i = d.n % 7, n = d.n + 1, pay = DAYS7[i], mile = DAYMILE.find(q => q[0] === n), extra = mile ? mile[1] : 0;
+      await store.stat(pid, { chestN: n, chestDay: dayNo() }); await store.add(pid, pay + extra); cb && cb({ i, n, pay, extra, me: await meOf(pid) });
     }));
     socket.on('comp.treasure', wrap(async (m, cb) => {
       if (!socket.pid) return fail(cb, 'signed_out');
