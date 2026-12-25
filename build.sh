@@ -47,6 +47,7 @@ echo '<script type="importmap">{"imports":{"three":"/vendor/three.module.min.js"
 for m in '/casino.js?v=__CZV__' /vendor/three.module.min.js /vendor/addons/environments/RoomEnvironment.js /vendor/addons/geometries/RoundedBoxGeometry.js /vendor/addons/shaders/CopyShader.js /vendor/addons/shaders/LuminosityHighPassShader.js /vendor/addons/shaders/OutputShader.js /vendor/addons/libs/meshopt_decoder.module.js; do echo "<link rel=\"modulepreload\" href=\"$m\">"; done
 echo '<link rel="preload" as="fetch" crossorigin href="/models/rocket.glb">'
 echo '<link rel="preload" as="fetch" crossorigin href="/models/reef.glb">'
+echo '<link rel="preload" as="fetch" crossorigin href="/models/vault.glb">'
 echo '<script src="/socket.io/socket.io.js"></script>'
 if [ -n "$FELT_ADS_JSON" ]; then echo "<script>window.FELT_ADS=$FELT_ADS_JSON</script>"; fi   # which ad company, if any (see src/ads.js)
 echo '<script>'; cat src/ads.js; echo '</script>'
