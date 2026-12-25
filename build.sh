@@ -50,6 +50,7 @@ echo '<link rel="preload" as="fetch" crossorigin href="/models/reef.glb">'
 echo '<link rel="preload" as="fetch" crossorigin href="/models/vault.glb">'
 echo '<link rel="preload" as="fetch" crossorigin href="/models/statues-marble.glb">'
 echo '<link rel="preload" as="fetch" crossorigin href="/models/statues-gold.glb">'
+echo '<link rel="preload" as="fetch" crossorigin href="/models/cars.glb">'
 echo '<script src="/socket.io/socket.io.js"></script>'
 if [ -n "$FELT_ADS_JSON" ]; then echo "<script>window.FELT_ADS=$FELT_ADS_JSON</script>"; fi   # which ad company, if any (see src/ads.js)
 echo '<script>'; cat src/ads.js; echo '</script>'
