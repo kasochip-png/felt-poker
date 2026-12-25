@@ -115,6 +115,15 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + 
       await p.keyboard.down('w'); await sleep(2500); await p.keyboard.up('w'); await sleep(1500); await shot('pets-2'); const d = await ev(() => { const a = FELT_CASINO.pos, q = FELT_CASINO.pet6.at; return Math.hypot(a.x - q.x, a.z - q.z); }); ok(d < 2.5, 'pets: walked along, ' + d.toFixed(1) + ' m away'); await ev(() => { FELT_CASINO.yaw = FELT_CASINO.pos.yaw + 2.3; }); await sleep(1500); await shot('pets-3'); await same('pets'); ok(await ev(() => __felt.cp.me.player.bank) <= 50100, 'pets: 75,000 spent');
     },
     // one round each at the games played with chips on a cloth or a machine
+    // a Card Pit table: chips on the cloth, then press whatever engraved plates the table offers until three hands are over
+    async pit(g) { await open('cardgame', g); ok(await until(() => FELT_CASINO.chips.on, 6000), g + ': seated with chips'); await sleep(1500); let hands = 0, n = 0, was = null, used = {};
+      const st = () => ev(() => { const C = FELT_CASINO.chips; return { acts: C.actList, bets: Object.values(C.info.bets || {}).reduce((a, b) => a + b, 0), cell: C.cellKeys[0], busy: C.busy }; });
+      for (let i = 0; i < 90 && hands < 3; i++) { const q = await st(); if (q.busy) { await sleep(400); continue; } const start = q.acts.find(k => /deal/i.test(k));
+        if (!q.acts.length) { if (!q.bets) await ev(k => FELT_CASINO.chips.place(k, 100), q.cell); await sleep(700); continue; }
+        if (start && was === 'play') { hands++; was = null; await shot(g + '-' + hands); if (hands === 3) break; }
+        const k = start || q.acts[n++ % q.acts.length]; used[k] = 1; await ev(k => FELT_CASINO.chips.press(k), k); was = 'play'; await sleep(1100); if (n === 1) await shot(g + '-mid'); }
+      ok(hands === 3, g + ': ' + hands + ' hands, pressed ' + Object.keys(used).join(' ')); await same(g); },
+    async war() { await G.pit('war'); }, async reddog() { await G.pit('reddog'); }, async tcp() { await G.pit('tcp'); }, async lir() { await G.pit('lir'); }, async uth() { await G.pit('uth'); }, async paigow() { await G.pit('paigow'); },
     async round(g, setup, go, done, wait) { await open('ng', g); await sleep(2200); await setup(); await sleep(600); const b0 = await bank(); ok(await until(q => { const e = [...document.querySelectorAll(q)].find(e => !e.disabled); if (e) e.click(); return !!e; }, 9000, `[data-ng="${go}"]`), g + ': played'); await sleep(wait || 9000); if (done) await done(); await shot(g); console.log('    ' + b0 + ' -> ' + await bank()); await same(g); },
     async baccarat() { await G.round('baccarat', () => ev(() => FELT_CASINO.chips.place('player', 100)), 'bacdeal'); },
     async sicbo() { await G.round('sicbo', () => ev(() => FELT_CASINO.chips.place('small', 100)), 'sbroll'); },
