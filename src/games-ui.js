@@ -476,6 +476,7 @@ var VS_THEMES = {
   pirate: { name: "Pirate's Felt", sym: { H1: ['⚓','Anchor','#ffd36b','#5a3a0a'], H2: ['✦','Compass','#7fd6ff','#0e3d5c'], H3: ['⛵','Ship','#f1e3c0','#5a4a2a'], H4: ['◈','Doubloon','#f6b04a','#5c3305'], W: ['WILD','Captain','#ff8f6b','#5a1d0c'], B: ['BONUS','Map','#e8d39a','#5c4a18'] } },
   classic: { name: 'Diamond Classic', sym: { H1: ['◆','Diamond','#9fe7ff','#123f5a'], H2: ['BAR','Triple','#ff6b6b','#5a1010'], H3: ['♣','Club','#7dff9e','#0f4a22'], H4: ['♥','Heart','#ff8fb1','#5a1030'], W: ['WILD','Wild','#ffd86b','#6b4a08'], B: ['BONUS','Bell','#ffbf5e','#5c3405'] } } };
 var VS_ROYAL = { '10': '#7aa7ff', J: '#7affc8', Q: '#ff9ad5', K: '#ffd36b', A: '#ff8a6b' };
+window.VS_THEMES = VS_THEMES; window.VS_ROYAL = VS_ROYAL;   // the real reels (src/vslot6.js) paint their tiles from these
 NG.vs = { theme: 'pharaoh', bet: 100, res: null, i: 0, stopped: 5, total: 0, pot: 0, potShow: 0, last: null, timers: [] };
 function vsTile(s, cls){ var T = VS_THEMES[NG.vs.theme].sym;
   if(s==='7') return '<div class="vst s7 '+(cls||'')+'"><b>7</b><small>MEGA</small></div>';
@@ -485,15 +486,15 @@ function vsRand(){ var S = GM.VS.SYMS; return S[Math.floor(Math.random()*S.lengt
 function vsHTML(){
   var V = NG.vs, sp = V.res ? V.res.spins[V.i] : null, h = '';
   h += '<div class="vstabs">'+Object.keys(VS_THEMES).map(function(k){ return '<button class="'+(V.theme===k?'on':'')+'" data-ngvt="'+k+'"'+(NG.busy?' disabled':'')+'>'+VS_THEMES[k].name+'</button>'; }).join('')+'</div>';
-  h += '<div class="vsmega"><small>CASINO-WIDE MEGAPOT</small><b id="vsPot">'+fmt(Math.floor(V.potShow||V.pot))+'</b><span>Five 7s on a line wins it · bet '+fmt(GM.VS.FULL)+'+ for the whole pot</span></div>';
-  var hits = {}; if(sp && V.stopped>=5) sp.lines.forEach(function(l){ var L = GM.VS.LINES[l.i]; for(var r=0;r<l.n;r++) hits[r+'_'+L[r]] = 1; });
+  var d3 = NG3.d3==='vslot'; if(!d3) h += '<div class="vsmega"><small>CASINO-WIDE MEGAPOT</small><b id="vsPot">'+fmt(Math.floor(V.potShow||V.pot))+'</b><span>Five 7s on a line wins it · bet '+fmt(GM.VS.FULL)+'+ for the whole pot</span></div>';
+  if(!d3){ var hits = {}; if(sp && V.stopped>=5) sp.lines.forEach(function(l){ var L = GM.VS.LINES[l.i]; for(var r=0;r<l.n;r++) hits[r+'_'+L[r]] = 1; });
   h += '<div class="vsreels th-'+V.theme+(sp&&sp.free?' free':'')+'">';
   for(var r=0;r<5;r++){ h += '<div class="vsr'+(r>=V.stopped?' spin':'')+'">';
     if(r>=V.stopped){ h += '<div class="vsstrip">'; for(var k=0;k<9;k++) h += vsTile(vsRand()); h += '</div>'; }
     else for(var w=0;w<3;w++){ var s = sp ? sp.grid[r][w] : ['A','H1','K','W','Q'][(r+w)%5]; h += vsTile(s, hits[r+'_'+w]?'hit':(sp&&V.stopped>=5&&sp.lines.length?'dim':'')); }
     h += '</div>'; }
   if(sp && V.stopped>=5 && sp.lines.length){ h += '<svg class="vslines" viewBox="0 0 500 300" preserveAspectRatio="none">'+sp.lines.map(function(l, n){ var L = GM.VS.LINES[l.i]; return '<polyline style="animation-delay:'+(n*0.35)+'s" points="'+L.slice(0, l.n).map(function(row, c){ return (c*100+50)+','+(row*100+50); }).join(' ')+'"/>'; }).join('')+'</svg>'; }
-  h += '</div>';
+  h += '</div>'; }
   var msg = '';
   if(V.res){ var R = V.res, nf = R.spins.length - 1;
     if(V.stopped<5) msg = sp.free ? 'Free spin '+V.i+' of '+nf : 'Spinning…';
@@ -501,22 +502,22 @@ function vsHTML(){
     else { var net = R.back + R.mega - R.bet;
       msg = R.mega ? '<b class="g">MEGAPOT! +'+fmt(R.mega)+'</b>' : R.back ? '<b class="g">Won '+fmt(R.back)+'</b>'+(nf?' · '+nf+' free spins':'')+(R.boost?' · Lucky 10 ×'+R.boost:'') : 'No win. Spin again.'; } }
   h += '<div class="vsmsg">'+(msg||'20 lines · 3+ BONUS anywhere = free spins · WILD on reels 1-3')+'</div>';
-  h += '<div class="vsbets">'+GM.VS.BETS.map(function(b){ return '<button class="'+(V.bet===b?'on':'')+'" data-ngvsb="'+b+'"'+(NG.busy||b>ngBank()?' disabled':'')+'>'+ngK(b)+'</button>'; }).join('')+'</div>';
-  h += '<div class="cbtns"><button class="btn gold" data-ng="vsspin"'+(NG.busy||V.bet>ngBank()?' disabled':'')+'>Spin · '+fmt(V.bet)+'</button><button class="btn ghost" data-ng="vspay"'+(NG.busy?' disabled':'')+'>Pays</button></div>';
+  if(d3) h += ngStake('vs')+'<p class="fine">20 to '+fmt(NG3M.vslot.max)+' a spin. Five 7s on a line win the MEGAPOT, bet '+fmt(GM.VS.FULL)+'+ for all of it.</p>'; else h += '<div class="vsbets">'+GM.VS.BETS.map(function(b){ return '<button class="'+(V.bet===b?'on':'')+'" data-ngvsb="'+b+'"'+(NG.busy||b>ngBank()?' disabled':'')+'>'+ngK(b)+'</button>'; }).join('')+'</div>';
+  h += '<div class="cbtns"><button class="btn gold" data-ng="vsspin"'+(NG.busy||ngShort(V.bet, 20)?' disabled':'')+'>'+(d3 && V.bet<20 ? 'Put 20 or more on BET' : 'Spin · '+fmt(V.bet))+'</button><button class="btn ghost" data-ng="vspay"'+(NG.busy?' disabled':'')+'>Pays</button></div>';
   if(V.pays) h += vsPays();
   if(V.last) h += '<div class="fine">Last MEGAPOT: '+esc(V.last.name)+' won '+fmt(V.last.win)+'</div>';
   return h;
 }
 function vsPays(){ var P = GM.VS.PAY, lb = NG.vs.bet/20, row = function(s){ return '<div class="vsprow">'+vsTile(s,'sm')+'<span>'+P[s].map(function(x, i){ return (i+3)+'× '+fmt(Math.floor(x*lb)); }).join(' · ')+'</span></div>'; };
   return '<div class="vspays">'+['W','H1','H2','H3','H4','A','K','Q','J','10'].map(row).join('')+'<div class="vsprow">'+vsTile('B','sm')+'<span>3 = '+fmt(NG.vs.bet*2)+' + 8 free · 4 = '+fmt(NG.vs.bet*10)+' + 12 free · 5 = '+fmt(NG.vs.bet*50)+' + 20 free</span></div><div class="vsprow">'+vsTile('7','sm')+'<span>3× '+fmt(Math.floor(P['7'][0]*lb))+' · 4× '+fmt(Math.floor(P['7'][1]*lb))+' · 5× = the MEGAPOT ('+Math.round(GM.vsMegaShare(NG.vs.bet)*100)+'% at this bet)</span></div><div class="fine">Wins pay left to right on 20 lines. Line wins are per line bet ('+fmt(lb)+'). About 93% back plus the megapot.</div></div>'; }
-function vsSpin(){ var V = NG.vs; if(NG.busy) return; NG.busy = true; NG.err = ''; V.res = null; V.i = 0; V.stopped = 0; V.pays = false; ngR(); sound('chips');
+function vsSpin(){ var V = NG.vs; if(NG.busy || ngShort(V.bet, 20)) return; ng3Feed('vslot'); NG.busy = true; NG.err = ''; V.res = null; V.i = 0; V.stopped = 0; V.pays = false; ngR(); sound('chips');
   cCall('g.vslot', {bet:V.bet}).then(function(r){ V.res = r; V.pot = r.pot; ngSetBank(r.bank - r.back - r.mega); vsRun(0); }).catch(function(e){ V.stopped = 5; ngFail(e); }); }
 function vsRun(i){ var V = NG.vs, R = V.res; V.i = i; V.stopped = 0; ngR();
-  var delay = i ? 320 : 520; for(var r=0;r<5;r++) (function(r){ setTimeout(function(){ if(V.res!==R) return; V.stopped = r+1; sound('turn'); ngR(); if(r===4) vsLanded(i); }, delay + r*(i?150:230)); })(r); }
+  var delay = i ? 320 : 520; for(var r=0;r<5;r++) (function(r){ setTimeout(function(){ if(V.res!==R) return; V.stopped = r+1; sound('turn'); ngR(); if(r===4){ if(NG3.d3==='vslot') setTimeout(function(){ if(V.res===R) vsLanded(i); }, 400); else vsLanded(i); } }, delay + r*(i?150:230)); })(r); }
 function vsLanded(i){ var V = NG.vs, R = V.res, sp = R.spins[i];
   if(sp.win) sound(sp.win >= R.bet*5 ? 'win' : 'chip');
   if(i < R.spins.length-1){ setTimeout(function(){ if(V.res===R) vsRun(i+1); }, sp.add ? 1900 : sp.win ? 1100 : 600); return; }
-  NG.busy = false; ngSetBank(R.bank); ngR(); ngRefresh();
+  NG.busy = false; ngSetBank(R.bank); if(CP.modal!=='ng' || NG.game!=='vslot'){ ngRefresh(); return; } ng3Won('vslot', R.back + R.mega); ngR(); ngRefresh();
   if(R.mega) ngCelebrate(R.mega, 'MEGAPOT', '+'+fmt(R.mega)); else ngCelebrate(R.back - R.bet, VS_THEMES[V.theme].name, '+'+fmt(R.back - R.bet)); }
 (function vsTicker(){ var V = NG.vs; if(V.potShow < V.pot) V.potShow = Math.min(V.pot, V.potShow + Math.max(1, (V.pot - V.potShow)/20)); else V.potShow = V.pot;
   var el = document.getElementById('vsPot'); if(el) el.textContent = fmt(Math.floor(V.potShow)); setTimeout(vsTicker, 60); })();
@@ -995,7 +996,7 @@ document.addEventListener('keydown', function(e){
     else if(g==='plinko') plDrop();
     else if(g==='pusher') puDrop();
     else if(g==='claw') cwGrab();
-    else if(g==='vslot'){ if(!NG.busy && NG.vs.bet<=ngBank()) vsSpin(); }
+    else if(g==='vslot'){ vsSpin(); }
     else if(g==='crash'){ var b = document.querySelector('[data-ng="crout"],[data-ng="crbet"]'); if(b && !b.disabled) b.click(); } }
   if(g==='vpoker' && NG.vp.phase==='draw' && !NG.busy && /^Digit[1-5]$/.test(e.code)){ var i = +e.code.slice(5) - 1; NG.vp.hold[i] = NG.vp.hold[i]?0:1; sound('chip'); ngR(); }
 });

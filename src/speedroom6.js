@@ -11,7 +11,9 @@
 const SR6 = { on: false, ready: false, zc: 60.5, w: 13, h: 6.2, x0: 48.6, x1: 66, z0: 46, z1: 76, H: 8.8, step: 0, open: 0, live: false, f: 0, bays: [50.5, 55.5, 60.5, 65.5, 70.5] };
 const KTW = { x: 124, z: 130.5, ry: -Math.PI / 2 }, KTM = new THREE.Matrix4().makeRotationY(KTW.ry).setPosition(KTW.x, 0, KTW.z), KTQ = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), KTW.ry);
 const srYou = () => new THREE.Vector3(60, 0, SR6.zc);   // your kart
-const srIn = () => SR6.on && SR6.ready && cam.position.x > SR6.x0 - 0.3;
+// the pit hall and the kart track only: the horse track and the penthouse also lie to the right of the wall, and belong to other scenes
+const srIn = () => { if (!SR6.on || !SR6.ready) return false; const c = cam.position; if (c.x <= SR6.x0 - 0.3) return false; if (KT3 && (KT3.on || KT3.fly)) return true;
+  return c.x < SR6.x1 + 1 && c.z > SR6.z0 - 1 && c.z < SR6.z1 + 1 && c.y < SR6.H + 1 && !RACE6.on && !PH6.in; };
 
 /* ---------------- the casino side: the hole in the wall, the gate round it, the roller door ---------------- */
 // what is left of the right wall from z = a to b, around the opening. mat(len, off, v0, v1) gives the wall's own surface for a stretch of it

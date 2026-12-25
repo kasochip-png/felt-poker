@@ -6,8 +6,8 @@ Object.assign(NG, { mi: { bet: 100, m: 3, run: null, res: null }, tw: { bet: 100
 NG3_ON.dragontiger = function(k){ return /^(dragon|tiger|tie|suited)$/.test(k); };
 Object.assign(NG_NAMES, { mines: 'Mines', tower: 'Tower Climb', dice: 'Dice', dragontiger: 'Dragon Tiger', mstud: 'Mississippi Stud' });
 Object.assign(NG_BLURB, { dragontiger: 'One card each \u00b7 high card wins', mstud: 'Two cards, three streets \u00b7 a pair of jacks pays', mines: 'Turn tiles for gems \u00b7 one bomb ends it \u00b7 cash out any time', dice: 'Four ten-sided dice, one number \u00b7 pick your odds', tower: 'Eight floors of doors \u00b7 pick a good one on each \u00b7 cash out any time' });
-Object.assign(NG3M, { mines: {k:'mi', max:GM.MINES.MAX}, tower: {k:'tw', max:GM.TOWER.MAX}, dice: {k:'di', max:GM.DICE.MAX}, mstud: {k:'ms', max:GM.MS.MAX} });
-Object.assign(NG3_HINT, { dragontiger: 'Drag chips onto the cloth, then press DEAL on the table', mstud: 'Drag chips onto ANTE, press DEAL, then bet or fold', mines: 'Drag chips onto BET, press START, then tap the tiles', dice: 'Drag chips onto BET, slide the gold arrow, then press ROLL', tower: 'Drag chips onto BET, press START, then tap a gold door' });
+Object.assign(NG3M, { vslot: {k:'vs', max:50000}, mines: {k:'mi', max:GM.MINES.MAX}, tower: {k:'tw', max:GM.TOWER.MAX}, dice: {k:'di', max:GM.DICE.MAX}, mstud: {k:'ms', max:GM.MS.MAX} });
+Object.assign(NG3_HINT, { vslot: 'Drag chips onto BET, then press SPIN', dragontiger: 'Drag chips onto the cloth, then press DEAL on the table', mstud: 'Drag chips onto ANTE, press DEAL, then bet or fold', mines: 'Drag chips onto BET, press START, then tap the tiles', dice: 'Drag chips onto BET, slide the gold arrow, then press ROLL', tower: 'Drag chips onto BET, press START, then tap a gold door' });
 var NG_HTML2 = {}, NG_CLICK2 = {}, NG_PEEK2 = {}, NG_LIVE2 = {}, NG_BETS2 = {}, NG_CARDS2 = {};
 function runVal(R){ return '<div class="hlval"><div><small>STAKE</small><b>'+fmt(R.bet)+'</b></div><div><small>MULTIPLIER</small><b class="cgold">'+R.mult.toFixed(2)+'×</b></div><div><small>'+(R.next ? 'NEXT' : 'TOP')+'</small><b>'+(R.next ? R.next.toFixed(2)+'×' : '–')+'</b></div></div>'; }
 function runCash(R, key, any){ var v = Math.floor(R.bet*R.mult); return '<button class="btn gold" data-ng="'+key+'"'+(NG.busy||!any?' disabled':'')+'>Cash out · '+fmt(v)+'</button>'; }
@@ -90,6 +90,7 @@ function diRoll(){
     setTimeout(function(){ NG.busy = false; ngSetBank(r.bank); S.last.unshift([r.roll, r.win]); S.last.length = Math.min(8, S.last.length); if(CP.modal!=='ng' || NG.game!=='dice') return; ng3Won('dice', r.back); if(r.win) ngCelebrate(r.back - bet, 'Dice', r.mult.toFixed(2)+'× · +'+fmt(r.back - bet)); else sound('lose'); ngR(); ngRefresh(); }, 1950);
   }).catch(ngFail);
 }
+NG_LIVE2.vslot = function(){ return NG.busy; };   // the themed slots: reels in src/vslot6.js, the rest in src/games-ui.js
 NG_LIVE2.dice = function(){ return NG.busy; };
 NG_CLICK2.dice = function(c){ var S = NG.di; if(c==='diroll') diRoll(); else if(c==='diflip'){ S.over = !S.over; S.cut = 100 - S.cut; S.res = null; sound('chip'); ngR(); } };
 document.addEventListener('input', function(e){ if(e.target && e.target.id==='diCut' && CP.modal==='ng' && !NG.busy){ var S = NG.di; S.cut = +e.target.value; S.res = null; e.target.style.setProperty('--c', S.cut+'%'); } });

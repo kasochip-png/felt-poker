@@ -521,7 +521,7 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
     socket.on('g.megapot', (m, cb) => { cb && cb({ pot: MP.pot, last: MP.last }); });
     socket.on('g.vslot', wrap(async (m, cb) => {
       if (!ok('vs', 900)) return fail(cb, 'The reels are still spinning.');
-      const bet = +m.bet; if (!G.VS.BETS.includes(bet)) return fail(cb, 'Pick a bet.');
+      const bet = +m.bet; if (!Number.isInteger(bet) || bet < 20 || bet > 50000) return fail(cb, 'Bet 20 to 50,000.');
       const pid = socket.pid, b0 = await store.add(pid, -bet); if (b0 == null) return fail(cb, 'Not enough chips in your bank.');
       MP.frac += bet * G.VS.CUT; const inc = Math.floor(MP.frac); MP.frac -= inc; MP.pot += inc; MP.dirty = true;
       const r = G.vsPlay(bet, rnd);

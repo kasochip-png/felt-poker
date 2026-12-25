@@ -862,7 +862,7 @@ function fvBlocks(x, z) {
   return false;
 }
 // the docked panel on the right takes this many pixels; the 3D picture is centred in what's left
-function fvInset(w) { const el = document.querySelector('.modal.m-roulette .box, .modal.m-craps .box, #czSheet.on:has(.thdock), .modal:has(.cpdock) .box, .modal.m-slots:has(.rl3d) .box, #chUI.on .chdock'); if (!el || w < 700) return 0; const r = el.getBoundingClientRect(); return r.width > 0 && r.left > w * 0.45 ? Math.round(w - r.left) : 0; }
+function fvInset(w) { const el = document.querySelector((wheelFocusOn ? '#czSheet.on, ' : '') + '.modal.m-roulette .box, .modal.m-craps .box, #czSheet.on:has(.thdock), .modal:has(.cpdock) .box, .modal.m-slots:has(.rl3d) .box, #chUI.on .chdock'); if (!el || w < 700) return 0; const r = el.getBoundingClientRect(); return r.width > 0 && r.left > w * 0.45 ? Math.round(w - r.left) : 0; }
 // Slots: the camera sits you down at the machine you walked up to; your spin lands on the real 3D reels.
 let SLF = null;
 const SL_K = { S: [1], H: [3], D: [6], C: [4], B: [2, 7], '7': [0, 5] };
@@ -1319,6 +1319,17 @@ function spinWheel(wedge, done) {
   wheelSpin = { t0: performance.now(), dur: 5200, from: cur, to: target, done };
 }
 
+// open the Grand Wheel from anywhere and the camera goes to stand in front of it, so you always see your spin
+let wheelFocusOn = false;
+function wheelFocus(on) {
+  if (!cam) return false; on = !!on && !!wheelDisc; if (on === wheelFocusOn) return on;
+  if (!on) { wheelFocusOn = false; focusTags(false); focusView(null); goHome(); return false; }
+  if (bd || seated || PH6.in || srIn()) return false;
+  const o = wheelDisc.parent, small = innerWidth < 700, p = o.localToWorld(new THREE.Vector3(0, 5.2, small ? 17 : 11.6)), l = o.localToWorld(new THREE.Vector3(0, small ? 2.4 : 5.5, 0));
+  wheelFocusOn = true; focusTags(true); if (roam) endRoam(); treeFocus(false); camHeld = true; focusView(p, [l]);
+  camAnim = { t0: performance.now(), dur: 1100, fromP: cam.position.clone(), toP: p, fromL: lookNow.clone(), toL: l, fromF: cam.fov, toF: 50, done: null };
+  return true;
+}
 /* ---------------- shop boutique, doors ---------------- */
 function boutique(x, z) {
   const g = tableGroup(x, z, { kind: 'shop' });
@@ -2224,7 +2235,7 @@ function build() {
   shadowDirty = 3; ceilHidden = false; crowd = []; crowdGroup = null; obst = null; roam = null; nearObj = null; xtags = []; solids = [];
   if (scene) scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
   if (typeof TB !== 'undefined') { TB.on = false; TB.g = null; TB.tw = []; }
-  picks = []; anim = []; RLW = null; rlFocusOn = false; FV = null; liveGroup = null; INST = new Map(); cardCache = new Map(); avMats.clear(); slotThemeCache.clear(); tableObjs = {}; me = null; meTag = null; wheelSpin = null; slotMats = null; dieMats = null; cardDS = null; pfx = [];
+  picks = []; anim = []; RLW = null; wheelFocusOn = false; rlFocusOn = false; FV = null; liveGroup = null; INST = new Map(); cardCache = new Map(); avMats.clear(); slotThemeCache.clear(); tableObjs = {}; me = null; meTag = null; wheelSpin = null; slotMats = null; dieMats = null; cardDS = null; pfx = [];
   // the big update: a brighter, cleaner, less orange look on the FELT 5 floor (Kason: "looks kinda warm/down/sad")
   if (G5ON && T.grand && !T.bright5) Object.assign(T, { bright5: true, exp: lite ? 1.0 : 1.2, env: 0.62, hemi: [0xf4f7ff, 0x2c2e38, 0.8], key: [0xfff8f0, 3.2], pool: 0xfff3e2 });
   scene = new THREE.Scene(); scene.background = new THREE.Color(T.bg); scene.fog = new THREE.Fog(T.fog[0], G5ON ? 130 : T.fog[1], G5ON ? 340 : T.fog[2]);
@@ -2985,7 +2996,7 @@ window.FELT_CASINO = { resolve6: (x, z, l, all) => resolve(x, z, l, false, all),
   setCar6: k => { myCar = k | 0; carRide6(me, myCar); }, carBuy6: i => carBuy6(i), get car6() { return { my: myCar, riding: carRiding6(), rides: CARS.rides.size, show: CARS.show.length }; },
   arc6: (k, cb, snd) => arcStart6(k, cb, snd), get arcs6() { return { hoops: HP6, moles: ML6, air: AH6, light: LT6, roller: RR6, rrPt, lightHit: ltHit6, AHR, airStep: airStep6, H: HPR, hole: MLH, hit: moleHit6 }; },
   studio6: d => stuLive6(d), get stu6() { return { live: STU6.live && STU6.live.name, clip: STU6.clip && STU6.clip.length, tv: ADTV && ADTV.chs[0].cur }; },
-  pentIn: d => phIn6(d), pentOut: q => phOut6(q), pentDoors: v => { PH6.want = v ? 1 : 0; needs = true; }, pentItem: k => { if (PH6.in) phPlace6(k, true); }, pentParty: ms => { if (PH6.in) phParty6(ms); }, pentTune: n => { PH6.tune = n; }, travelTo: ud => { const o = picks.find(p => p.userData === ud); if (o) travel(o); }, get room() { return PH6.in; }, get pent6() { return { in: PH6.in, name: PH6.name, items: Object.keys(PH6.items).map(Number), guests: PH6.guests.length, party: PH6.party > performance.now(), sel: PH6.sel }; },
+  pentIn: d => phIn6(d), pentOut: q => phOut6(q), pentDoors: v => { PH6.want = v ? 1 : 0; needs = true; }, pentItem: k => { if (PH6.in) phPlace6(k, true); }, pentParty: ms => { if (PH6.in) phParty6(ms); }, pentTune: n => { PH6.tune = n; }, travelTo: ud => { const o = picks.find(p => p.userData === ud); if (o) travel(o); }, get room() { return PH6.in; }, wheelFocus, get inTrack6() { return srIn(); }, get pent6() { return { in: PH6.in, name: PH6.name, items: Object.keys(PH6.items).map(Number), guests: PH6.guests.length, party: PH6.party > performance.now(), sel: PH6.sel }; },
   signs6: d => hall6(() => signShow6(d)), signPick: n => sgPick6(n), signCut: (name, done) => sgEngrave6(name, done), signLook: n => sgLook6(n), get sign6() { return { list: SG6.list, sel: SG6.sel, run: !!SG6.run, hung: SG6.back ? SG6.back.count : 0, at: SG6.at, tables: (SG6.T || []).map(t => t.n) }; },
   statues6: (d, fresh) => hall6(() => statShow6(d, fresh)),
   cardBuy6: (k, name) => { CARD6.buy = { k, name, t0: performance.now() }; needs = true; },

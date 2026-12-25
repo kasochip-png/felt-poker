@@ -1,5 +1,12 @@
 - Dec 24, 9:58 AM: joined with the Gamealia branch and tested (blackjack, poker, roulette, crash, slots, kart, claw, card on the Gamealia build; 59 stops; walking). In single-player builds the goal tower is a WEEKLY GOAL of 40 of your own table hands (GOAL_TARGET in demo/shims.js). docs/ (the public ad demo) still has the older build. Don't merge the Gamealia first-minute guide until that chat says it passed.
 
+## Dec 25, overnight: tutorials, winnings in gold, small side panel, horse racing fix
+- src/coach-ui.js: table HOW holds the short lesson of every game (gold arrow on the real piece, one line at the top, "How to play" button brings it back; felt.how.<game> in localStorage). A new game needs a HOW entry. Test: e2e/coach.js.
+- src/chips3d.js: tbCoach (arrow), tbWin (winnings rise in gold), engraved SPIN/CLEAR/ROLL plates built from the panel buttons.
+- src/lux.css, last block: on a wide window a game that is played on the real table keeps only a 320 px card.
+- Horse racing showed the Speedway since the Speedway room was added: srIn() took every camera to the right of the wall for a visitor of the pit hall. The horse track lies on the same side (TRACK5, x 94, z 19). LOOK at pictures after moving scenes: bets and payouts passed all along.
+- The first-minute guide is on in the public demo (demo/shims.js). Render not touched.
+
 ## Dec 24, 11 PM ET: 3D models and five new games
 - Models in public/models, loaded by model6() in src/model6.js: vault, statues-marble, statues-gold, cars, chandelier, reef, rocket. 2.09 MB in all (limit 3). Recipes: tools/blender/*.py with *-pack.sh. Every one has a coded fallback if the file does not load.
 - Version 2 for Gamealia (xl5dlx up to d3cb15c) is merged, with src/unseen6.js.

@@ -490,3 +490,16 @@ body:has(#demoBar.tour) #fnBar{display:none!important}
 @media (max-width:640px){#coBar{font-size:13px;gap:8px;padding:7px 8px 7px 12px}}
 @media (prefers-reduced-motion:reduce){#coBar{animation:none}}
 @media (max-width:640px){#fnBar{width:max-content;font-size:13px;gap:8px;padding:7px 8px 7px 12px}}
+
+/* a game whose buttons are on the table needs only a small card beside it, so the table gets the room (Dec 25) */
+@media (min-width:901px) and (min-height:521px){
+.modal:has(.cpdock.slim){align-items:flex-start;background:none}
+.modal:has(.cpdock.slim) .box{width:min(320px,30vw)!important;max-width:min(320px,30vw)!important;padding:16px 16px 52px!important}
+.modal:has(.cpdock.slim) .box h3{font-size:24px}
+.modal:has(.cpdock.slim) .box .fine{font-size:12.5px;line-height:1.45}
+.modal:has(.cpdock.slim) .ngbank{display:none}
+.modal:has(.cpdock.slim) .vppay{grid-template-columns:1fr}
+.modal:has(.cpdock.slim) .rcfield{grid-template-columns:1fr;gap:5px}
+.modal:has(.cpdock.slim) .migrid{display:none}
+body:has(.modal .cpdock.slim) #fbBtn{right:16px}
+}

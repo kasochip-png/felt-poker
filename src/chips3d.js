@@ -247,6 +247,7 @@ function tbWin(net, stake, x, z) {
   const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false })), p = tbW(x, TB.y + 0.3, z); m.renderOrder = 20; m.position.copy(p); TB.g.add(m);
   TB.fx.push({ m, y: p.y, t0: performance.now(), k: big ? 1.35 : 1 }); needs = true;
   if (big && typeof burst === 'function') burst(p.clone(), lite ? 26 : 60, ['#ffe9a8', '#ffc94d', '#fff6d8', '#e59a26'], 1.9, 1500, 3.2, 0.05, true, p.y - 0.32);
+  if (big && typeof crowd5Cheer === 'function') crowd5Cheer(p.x, p.z, 9, false);   // guests nearby turn round and clap
 }
 function tbFxStep(t) {
   for (let i = TB.fx.length - 1; i >= 0; i--) {

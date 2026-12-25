@@ -2639,7 +2639,7 @@ function cpDef(game) {
   }
   return null;
 }
-const CP_MACH = { pulltab: [['10', 'RED', '10', '#9c2b20'], ['25', 'BLUE', '25', '#1f5796'], ['100', 'GREEN', '100', '#1b7a46'], ['500', 'PURPLE', '500', '#6a3382']], plinko: [['bet', 'BET']], pusher: [['bet', 'BET']], claw: [['bet', 'BET']], mines: [['bet', 'BET']], tower: [['bet', 'BET']], dice: [['bet', 'BET']], keno: [['bet', 'BET']],
+const CP_MACH = { pulltab: [['10', 'RED', '10', '#9c2b20'], ['25', 'BLUE', '25', '#1f5796'], ['100', 'GREEN', '100', '#1b7a46'], ['500', 'PURPLE', '500', '#6a3382']], plinko: [['bet', 'BET']], pusher: [['bet', 'BET']], claw: [['bet', 'BET']], mines: [['bet', 'BET']], tower: [['bet', 'BET']], dice: [['bet', 'BET']], vslot: [['bet', 'BET']], keno: [['bet', 'BET']],
   scratch: [['lucky', 'LUCKY SEVENS', '100', '#a8202a'], ['gold', 'GOLD RUSH', '1,000', '#b8862a'], ['diamond', 'DIAMOND', '10,000', '#2d5fb8']] };
 // the choices on a machine or a counter: a wood button ledge along the front of the chip tray
 function cpLedge(z1, y) { return (i, n) => ({ x: n > 2 ? (i - (n - 1) / 2) * 0.49 : n > 1 ? (i ? -0.36 : 0.36) : 0, z: z1 + 0.17, y: y - 0.02, w: n > 2 ? 0.46 : 0.6 }); }
@@ -2673,7 +2673,7 @@ let cpFocusOn = null, cpObj = null;
 function cpDress(show) { if (!cpObj) return; cpObj.traverse(q => { if (q.userData.propCards) q.visible = show; }); tableChips(cpObj, show); needs = true; }
 function cpFocus(game, on, ud) {   // ud: the exact machine that was clicked, when there are several of a kind
   if (!cam) return false;
-  if (!on) { if (typeof SIX3 !== 'undefined' && SIX3) SIX3.hold = false; if (cpFocusOn) { raceClose6(); bankClose6(); exClose6(); spClose6(); cardClose6(); statClose6(); signClose6(); pentClose6(); swClose6(); trClose6(); duClose6(); arcStop6(); carClose6(); petClose6(); stuClose6(); aucClose6(); bgClose6(); RAIN6.on = false; RAIN6.look = 0; RAIN6.up = false; cpCards3D(null); cpDress(true); cpFocusOn = null; cpObj = null; tbClose(); focusTags(false); focusView(null); goHome(); } return true; }
+  if (!on) { if (typeof SIX3 !== 'undefined' && SIX3) SIX3.hold = false; if (cpFocusOn) { raceClose6(); bankClose6(); exClose6(); spClose6(); cardClose6(); statClose6(); signClose6(); pentClose6(); swClose6(); trClose6(); duClose6(); arcStop6(); carClose6(); petClose6(); stuClose6(); aucClose6(); bgClose6(); vs6Close(); RAIN6.on = false; RAIN6.look = 0; RAIN6.up = false; cpCards3D(null); cpDress(true); cpFocusOn = null; cpObj = null; tbClose(); focusTags(false); focusView(null); goHome(); } return true; }
   const o = (ud && picks.find(q => q.userData === ud && q.userData.P)) || cpTable(game), D = cpDef(game); if (!o || !D) return false;
   if (cpObj) cpDress(true); cpObj = o; cpDress(false); const p = cpWorld(o, ...D.cam[0]), l = cpWorld(o, ...D.cam[1]);
   cpFocusOn = game; focusTags(true); if (roam) endRoam(); treeFocus(false); camHeld = true;
@@ -2684,7 +2684,7 @@ function cpFocus(game, on, ud) {   // ud: the exact machine that was clicked, wh
 function cpChips3D(game, cb) {
   const o = cpObj && cpObj.userData.game === game ? cpObj : cpTable(game), D = cpDef(game); if (!o || !D) return false;
   if (!tbOpen(game, cb, { obj: o, y: D.y, cap: D.cap, dealer: new THREE.Vector3(...D.dealer), cells: D.cells, home: D.home, acts: D.acts, screen: D.screen })) return false;
-  RAIN6.on = game === 'rain'; if (game === 'bingo') bgOpen6(o.userData.P, TB.g); if (game === 'auction') aucOpen6(o.userData.P, TB.g); if (game === 'card') cardOpen6(o.userData.P, TB.g); if (game === 'statue') statOpen6(o.userData.P, TB.g); if (game === 'sign') signOpen6(o.userData.P, TB.g); if (game === 'show') swOpen6(o.userData.P, TB.g); if (game === 'tour') trOpen6(o.userData.P, TB.g); if (game === 'duel') duOpen6(o.userData.P, TB.g); if (game === 'pent' || game === 'decor') pentOpen6(game, o.userData.P, TB.g); if (game === 'cars') carOpen6(o.userData.P, TB.g); if (game === 'pets') petOpen6(o.userData.P, TB.g); if (game === 'studio') stuOpen6(o.userData.P, TB.g); if (game === 'race') raceOpen6(o.userData.P, TB.g); if (game === 'bank') bankOpen6(o.userData.P, TB.g); if (game === 'stocks') exOpen6(o.userData.P, TB.g); if (game === 'sports') spOpen6(o.userData.P, TB.g);
+  RAIN6.on = game === 'rain'; if (game === 'vslot') vs6Open(o.userData.P, TB.g); if (game === 'bingo') bgOpen6(o.userData.P, TB.g); if (game === 'auction') aucOpen6(o.userData.P, TB.g); if (game === 'card') cardOpen6(o.userData.P, TB.g); if (game === 'statue') statOpen6(o.userData.P, TB.g); if (game === 'sign') signOpen6(o.userData.P, TB.g); if (game === 'show') swOpen6(o.userData.P, TB.g); if (game === 'tour') trOpen6(o.userData.P, TB.g); if (game === 'duel') duOpen6(o.userData.P, TB.g); if (game === 'pent' || game === 'decor') pentOpen6(game, o.userData.P, TB.g); if (game === 'cars') carOpen6(o.userData.P, TB.g); if (game === 'pets') petOpen6(o.userData.P, TB.g); if (game === 'studio') stuOpen6(o.userData.P, TB.g); if (game === 'race') raceOpen6(o.userData.P, TB.g); if (game === 'bank') bankOpen6(o.userData.P, TB.g); if (game === 'stocks') exOpen6(o.userData.P, TB.g); if (game === 'sports') spOpen6(o.userData.P, TB.g);
   if (D.tray) { const t = cpTray(game, D); t.position.setFromMatrixPosition(o.userData.P); t.quaternion.setFromRotationMatrix(o.userData.P); TB.g.add(t); }
   return true;
 }
