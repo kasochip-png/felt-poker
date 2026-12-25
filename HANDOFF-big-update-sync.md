@@ -5,9 +5,9 @@
 - Same file, `rays6()`: seven shafts of light from the dome, one draw. `softBeam6(material)` in film6.js makes any light cone fade at its edges: use it for every new cone.
 - casino.js: light has shape (bright in the lamp pools, cooler and darker between), and a richer tone curve (`TONE6.plain` is the untouched original, which film6.js uses).
 - Pass 2: `waterFx6(material, x, z, rx, rz)` in mirror6.js (rippling pools), glow kept on slow computers (film6.js starts from a quarter-size picture when Q.bloom is off), brighter film look.
-- ROLLED BACK on the public page Dec 25, 1:10 PM ET: on Kason's Mac a first visit blocked for about 60 s while shaders compiled (the old build took 31 s in the same busy minute). docs/next/ holds the waiting build. Since then the shared shader works out the spot in the hall (`gW6`) and the lamp light (`gP6`) once, the opening's lights have no loop, and the mirror is one lookup. NEXT: load docs/next cold on the Mac (one tab), compare with docs/, then publish and remove docs/next.
+- Timed on Kason's Mac Dec 25, 1:45 PM ET, cold first visit: new graphics 15.6 s to get in, the build before them 17.8 s, then 60 fps. An earlier "60 second freeze" was FALSE: Chrome pauses a tab nobody is using, so the clock ran while nothing was drawn. ALWAYS keep the tab active while timing (browser_batch with 5 s waits and tiny screenshots). The shared shader works out the spot in the hall (`gW6`) and the lamp light (`gP6`) once; keep it short.
 - The stutter 15 to 19 s after getting in was the Speedway room being built. It now starts when the player is within 36 m of it, or after 45 s standing still (90 s if busy).
-- After settling smooth with everything off, tune() tries the mirror again once (Q.climb).
+- After settling smooth with everything off, tune() tries the mirror again once (Q.climb), also when only the mirror was dropped.
 
 ## Dec 25, 1 PM ET: the opening, rebuilt from scratch
 - A new player now starts in a quiet room with one lit dartboard (three throws, paid once), then the balcony over a DARK hall with one Hi-Lo game that teaches chips in / make a call / cash out in time, then a pick of three lit games (Blast Off, roulette, go-karts). Each one played turns more lights on; the last one lights everything.

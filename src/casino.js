@@ -2931,6 +2931,9 @@ function tune(dt) {
   if (Q.n < 60 && !(Q.n >= 12 && Q.sum > 1100)) return;   // about a second is enough to judge: a slow machine should not wait several seconds for every step
   const avg = Q.sum / Q.n; Q.n = 0; Q.sum = 0;
   if (Q.undo) { if (avg > Q.prev * 0.9) { Q.undo(); Q.no[Q.last] = true; if (Q.last === 'all') Q.no.near = Q.no.fx = Q.no.bloom = true; } Q.undo = null; }   // it didn't help: put it back and try the next thing
+  // five smooth seconds without the mirrored floor: try it once more, and keep it only if it stays smooth
+  if (Q.climb === 1) { Q.climb = 2; if (avg > 19.5) Q.mir = false; keepQ6(); return; }
+  if (avg < 19 && Q.mir === false && !Q.climb && (Q.sm = (Q.sm || 0) + 1) > 5) { Q.climb = 1; Q.mir = true; return; }
   if (avg < 19) { if (Q.step && ++Q.ok === 5) keepQ6(); return; }
   // a slow machine (over ~28ms a frame) may go a bit below 1x (kept only if it is really faster); otherwise stay sharp
   const floor = avg > 28 ? 0.75 : Math.min(devicePixelRatio || 1, lite ? 1 : 1.25);
