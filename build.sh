@@ -48,6 +48,8 @@ for m in '/casino.js?v=__CZV__' /vendor/three.module.min.js /vendor/addons/envir
 echo '<link rel="preload" as="fetch" crossorigin href="/models/rocket.glb">'
 echo '<link rel="preload" as="fetch" crossorigin href="/models/reef.glb">'
 echo '<link rel="preload" as="fetch" crossorigin href="/models/vault.glb">'
+echo '<link rel="preload" as="fetch" crossorigin href="/models/statues-marble.glb">'
+echo '<link rel="preload" as="fetch" crossorigin href="/models/statues-gold.glb">'
 echo '<script src="/socket.io/socket.io.js"></script>'
 if [ -n "$FELT_ADS_JSON" ]; then echo "<script>window.FELT_ADS=$FELT_ADS_JSON</script>"; fi   # which ad company, if any (see src/ads.js)
 echo '<script>'; cat src/ads.js; echo '</script>'

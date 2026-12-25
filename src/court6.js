@@ -44,14 +44,19 @@ function statue6(o) {   // { x, z, y, ry, s, look, pose, name, sub, gold, prop(r
   // a turned plinth: moulded foot, waisted black drum, moulded top
   const ring = (list, mt) => { grp.add(turned6(list.map(([r, y]) => [br * r, y]), mt, true, 64)); };
   ring([[1.28, 0], [1.28, 0.07], [1.25, 0.1], [1.19, 0.12], [1.2, 0.17], [1.15, 0.21], [1.06, 0.23], [1.02, 0.26]], m.marble); cyl(br, br, bh - 0.4, bh / 2 + 0.02, m.black); ring([[1.0, bh - 0.26], [1.05, bh - 0.22], [1.07, bh - 0.17], [1.13, bh - 0.13], [1.16, bh - 0.09], [1.16, bh - 0.03], [1.13, bh], [0, bh]], m.marble); cyl(br * 1.03, br * 1.03, 0.07, 0.26, gold); cyl(br * 1.03, br * 1.03, 0.07, bh - 0.24, gold);
+  // the figure itself: a sculpture from public/models (statues-marble, statues-gold); FELT's own character stands in if that can't be fetched
+  const carve = () => {
   const av = avatar(o.look || {}, { seed: o.name || 's' }); RIGGED.delete(av);
   const P = poseOf('stand', 0, 0, new Float32Array(PN)); for (const k in (o.pose || {})) P[k] = o.pose[k]; rigApply(av, P);
   const drop = []; av.traverse(q => { if (!q.isMesh) return; const mt = Array.isArray(q.material) ? q.material[0] : q.material; if (mt.isMeshBasicMaterial || q.name === 'shadow') { drop.push(q); return; } q.material = o.gold || (mt.metalness || 0) > 0.6 ? gold : m.body; q.castShadow = false; });
   for (const q of drop) q.parent.remove(q);
   if (o.prop) o.prop(av, Object.assign({ gold }, m));
-  av.scale.setScalar(s); av.position.y = bh; grp.add(av);
+  av.scale.setScalar(s); av.position.y = bh; return av; };
+  if (!o.model) grp.add(carve());
   if (o.name) for (const a of o.sides || [0]) { const pl = new THREE.Mesh(new THREE.CylinderGeometry(br + 0.03, br + 0.03, 0.42, 24, 1, true, a - 0.55, 1.1), new THREE.MeshBasicMaterial({ toneMapped: false, map: canvasTex(768, 192, (g, W, H) => { const q = g.createLinearGradient(0, 0, 0, H); q.addColorStop(0, '#f3d58c'); q.addColorStop(0.5, '#c99a45'); q.addColorStop(1, '#8a6225'); g.fillStyle = q; g.fillRect(0, 0, W, H); g.strokeStyle = '#5a3c10'; g.lineWidth = 6; g.strokeRect(12, 12, W - 24, H - 24); g.fillStyle = '#2a1a05'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 72px Cinzel, Georgia'; g.fillText(o.name, W / 2, H * (o.sub ? 0.4 : 0.52), W - 60); if (o.sub) { g.font = 'italic 600 38px "Cormorant Garamond", Georgia'; g.fillText(o.sub, W / 2, H * 0.74, W - 60); } }) })); pl.position.y = bh * 0.5; grp.add(pl); }
-  add(grp); mergeStatic(grp); if (o.solid !== false) solids.push({ x: o.x, z: o.z, r: br * 1.25 });
+  add(grp); mergeStatic(grp);
+  if (o.model) { const hold = new THREE.Group(), all = new THREE.Group(); hold.position.copy(grp.position); hold.position.y += bh - 0.02; hold.rotation.y = grp.rotation.y + (o.turn || 0); hold.userData.dyn = true; add(hold); model6(o.gold ? 'statues-gold' : 'statues-marble', all, () => { const av = carve(); av.position.y = 0; hold.add(av); }, () => { const g = all.children[0], q = g && g.children.find(q => q.name === o.model); if (q) hold.add(q); }); }
+  if (o.solid !== false) solids.push({ x: o.x, z: o.z, r: br * 1.25 });
   return grp;
 }
 const chipProp6 = (r, h) => new THREE.CylinderGeometry(r, r, h, 40);
@@ -62,9 +67,9 @@ const STATUES6 = {
     prop: (av, m) => { for (let k = 0; k < 9; k++) { const c = new THREE.Mesh(chipProp6(0.17, 0.05), m.gold); c.position.set(-0.62 + (k % 3 - 1) * 0.012, 1.12 + k * 0.052, 0.72); av.add(c); } } },
   allin: { name: 'THE ALL-IN', sub: 'Both hands. Every chip.', look: { body: 'b_blue', hat: 'h_visor', face: 'f_shades' }, pose: { 1: 0.22, 7: -1.25, 8: -0.25, 9: -1.25, 10: -0.25, 11: -0.05, 12: -0.05, 3: -0.35, 5: 0.3 },
     prop: (av, m) => { const rn = rng5(3); for (const [x, z, n] of [[-0.42, 0.98, 7], [0, 1.06, 13], [0.42, 0.98, 9], [-0.2, 1.36, 5], [0.24, 1.36, 4]]) for (let k = 0; k < n; k++) { const c = new THREE.Mesh(chipProp6(0.2, 0.07), k % 3 ? m.gold : m.marble); c.position.set(x + (rn() - 0.5) * 0.03, 0.04 + k * 0.075, z * 0.72 + (rn() - 0.5) * 0.03); av.add(c); } } },
-  dealer: { name: 'THE DEALER', sub: 'Has seen every hand there is', look: { body: 'b_tux', extra: 'x_bow' }, pose: { 7: -1.5, 8: -0.55, 9: -1.1, 10: -1.2, 11: 0.1, 12: 0.0 },
+  dealer: { name: 'THE DARK HORSE', sub: 'Nobody saw it coming', look: { body: 'b_tux', extra: 'x_bow' }, pose: { 7: -1.5, 8: -0.55, 9: -1.1, 10: -1.2, 11: 0.1, 12: 0.0 },
     prop: (av, m) => { for (let k = 0; k < 5; k++) { const c = new THREE.Mesh(new RoundedBoxGeometry(0.3, 0.44, 0.02, 2, 0.02), k % 2 ? m.gold : m.marble); c.geometry.translate(0, 0.28, 0); c.position.set(-0.5, 1.42, 0.86 + k * 0.012); c.rotation.z = (2 - k) * 0.3; av.add(c); } } },
-  bluff: { name: 'THE BLUFF', sub: 'Seven-two. Told nobody.', look: { body: 'b_blue', hat: 'h_cowboy', face: 'f_stache' }, pose: { 7: -0.35, 8: -2.0, 9: -0.35, 10: -2.0, 11: 0.0, 12: 0.0 },
+  bluff: { name: 'THE BULL', sub: 'Never folds. Never sits.', look: { body: 'b_blue', hat: 'h_cowboy', face: 'f_stache' }, pose: { 7: -0.35, 8: -2.0, 9: -0.35, 10: -2.0, 11: 0.0, 12: 0.0 },
     prop: (av, m) => { for (const sx of [-1, 1]) { const c = new THREE.Mesh(new RoundedBoxGeometry(0.34, 0.5, 0.03, 2, 0.02), m.gold); c.position.set(sx * 0.16, 0.98, 0.72); c.rotation.set(-0.25, 0, -sx * 0.16); av.add(c); } } },
   winner: { name: 'THE ROYAL', sub: 'Once in 649,740 hands', look: { body: 'b_blue', hat: 'h_crown', extra: 'x_cape' }, pose: { 7: 0.3, 8: -1.7, 9: -2.75, 10: -0.15, 11: 0.5, 12: 0.2 },
     prop: (av, m) => { const s = new THREE.Shape(); s.moveTo(0, 0.42); s.bezierCurveTo(0.1, 0.22, 0.36, 0.12, 0.34, -0.1); s.bezierCurveTo(0.32, -0.28, 0.1, -0.26, 0.05, -0.12); s.lineTo(0.13, -0.38); s.lineTo(-0.13, -0.38); s.lineTo(-0.05, -0.12); s.bezierCurveTo(-0.1, -0.26, -0.32, -0.28, -0.34, -0.1); s.bezierCurveTo(-0.36, 0.12, -0.1, 0.22, 0, 0.42); const sp = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.1, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 2 }), m.gold); sp.position.set(0.62, 2.72, 0.25); av.add(sp); } }
@@ -87,7 +92,7 @@ function pools6() {
     for (const [w, l, px, pz] of [[PW + 0.9, 0.55, x, z - d / 2], [PW + 0.9, 0.55, x, z + d / 2], [0.55, d, x - PW / 2 - 0.18, z], [0.55, d, x + PW / 2 + 0.18, z]]) { add6(new RoundedBoxGeometry(w, 0.6, l, 3, 0.1), stone, px, 0.3, pz); add6(new THREE.BoxGeometry(Math.max(0.12, w - 0.4), 0.02, Math.max(0.12, l - 0.4)), gold, px, 0.605, pz); }
     const wm = W.pool.clone(); wm.map = wm.emissiveMap = flow6('rip', PW / 4, d / 4); add6(new THREE.PlaneGeometry(PW, d), wm, x, 0.46, z, -Math.PI / 2);
     solids.push({ x, z, rx: PW / 2 + 0.5, rz: d / 2 + 0.35 });
-    statue6(Object.assign({}, STATUES6[key], { x, z, y: 0.3, ry: -sd * Math.PI / 2 + (z > C6.rz ? sd * 0.45 : -sd * -0.0), s: 2.35, base: [1.35, 1.7], solid: false }));
+    statue6(Object.assign({}, STATUES6[key], { x, z, y: 0.3, ry: -sd * Math.PI / 2 + (z > C6.rz ? sd * 0.45 : -sd * -0.0), s: 2.35, base: [1.35, 1.7], solid: false, model: key }, key === 'luck' ? { base: [2.0, 1.4] } : null));
     for (let k = 0; k < 14; k++) { const a = (k + 0.5) / 14 * Math.PI * 2; jets.push([x + Math.cos(a) * 3.6, z + Math.sin(a) * (d / 2 - 1.0), k / 14, sd]); }
     // the four corner lights under the water
     for (const [qx, qz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) inst('p6l', () => new THREE.SphereGeometry(0.16, 12, 8), W.lite || (W.lite = new THREE.MeshBasicMaterial({ color: 0xcffaff, toneMapped: false })), M4(x + qx * (PW / 2 - 0.5), 0.47, z + qz * (d / 2 - 0.5)), { noShadow: true });
@@ -269,7 +274,7 @@ function areas6() {
 function court6() {
   for (const f of [areas6, pools6, koiRiver6, falls6, reef6]) try { f(); } catch (e) { console.warn(f.name, e); }
   try {   // more statues: a gold pair where the promenade begins, one looking over each side walk
-    statue6(Object.assign({}, STATUES6.winner, { x: -9.4, z: 112, ry: 0, s: 1.9, base: [1.1, 1.6], gold: true }));
-    statue6(Object.assign({}, STATUES6.bluff, { x: 9.4, z: 112, ry: 0, s: 1.9, base: [1.1, 1.6], gold: true }));
+    statue6(Object.assign({}, STATUES6.winner, { x: -9.4, z: 112, ry: 0, s: 1.9, base: [1.1, 1.6], gold: true, model: 'winner' }));
+    statue6(Object.assign({}, STATUES6.bluff, { x: 9.4, z: 112, ry: 0, s: 1.9, base: [1.1, 1.6], gold: true, model: 'bluff' }));
   } catch (e) { console.warn('statues6', e); }
 }
