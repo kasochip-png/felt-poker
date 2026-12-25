@@ -145,7 +145,7 @@ function czMount(){
   }catch(e){ console.error(e); czFail(); return; }
   CZ.meKey = ''; czMe(); czPoll(true); czLobbyInit(); setTimeout(czPkTop, 1500); if(CP.authDone && !CP.me) setTimeout(czNeedName, 300);
   // the doors open once the floor has finished setting itself up (src/batch6.js), so its first second isn't jerky
-  var up0 = Date.now(); (function open(){ var l = $('czLoad'); if(!l) return; if(Date.now()-up0 > 60000 || (C.settled && Date.now()-up0 > 250)) l.classList.add('gone'); else setTimeout(open, 100); })();
+  var up0 = Date.now(); (function open(){ var l = $('czLoad'); if(!l) return; if(Date.now()-up0 > 60000 || (C.settled && Date.now()-up0 > 250)){ if(typeof fnPaint==='function') fnPaint(); setTimeout(function(){ l.classList.add('gone'); }, typeof FN==='object' && FN.st ? 950 : 0); } else setTimeout(open, 100); })();
   if(!CZ.intro){ CZ.intro = true; var seen = null; try{ seen = localStorage.getItem('felt.czTheme'); }catch(e){}
     if(czGrandDue()) setTimeout(czGrand, 600);
     else if(!seen && !window.FELT_DEMO) setTimeout(function(){ if(czIsOn() && !CP.modal && CP.me){ CZ.sheet = null; CP.modal = 'whatsnew'; cRenderModal(); } }, 700);
@@ -364,7 +364,7 @@ function adQuiet(){   // nothing at stake: not in a seat, no bet down, no spin o
   if(L.room || (typeof NG!=='undefined' && (NG.busy || (NG.cr.mine && NG.cr.st && NG.cr.mine.id===NG.cr.st.id && !NG.cr.paid && NG.cr.st.phase!=='end'))) || CP.busy) return false;
   return !(window.FELT_KART && FELT_KART.on);
 }
-function adBreak(spot){ if(window.FeltAds && FeltAds.can('break')) setTimeout(function(){ if(FeltAds.can('break')) FeltAds.show('break', spot); }, 900); }
+function adBreak(spot){ if(typeof FN==='object' && FN.st) return; if(window.FeltAds && FeltAds.can('break')) setTimeout(function(){ if(FeltAds.can('break')) FeltAds.show('break', spot); }, 900); }
 function adReward(){
   if(!FeltAds.can('reward')) return; var tok;
   cCall('comp.adstart', {}).then(function(r){ tok = r.token; return FeltAds.show('reward', 'free-chips'); }).then(function(r){
@@ -406,6 +406,7 @@ function czEarnHTML(){
   if(M.adPay && window.FeltAds && FeltAds.can('reward')) rows += lxRow('data-cz="adwatch"', ICO.bolt, 'Watch a short ad', '+'+fmt(M.adPay)+' chips when it finishes');
   rows += lxRow('data-cz="pass"', ICO.crown, 'FELT Pass rewards', claim ? '<b class="cgold">'+claim+' reward'+(claim>1?'s':'')+' to claim</b> · chips, free spins and lucky boxes' : 'Level up just by playing · tiers pay chips, free spins and lucky boxes', null, claim?'lx-hot':null);
   rows += lxRow('data-c="invite"', ICO.gift, 'Invite friends', '+'+fmt(((M.refer||{}).bonus)||2500)+' chips for each friend who joins with your code');
+  if(M.first) rows += lxRow('data-fn="replay"', ICO.chip, 'Replay the opening', 'Three darts, one card game, then the lights come on');
   rows += lxRow('data-cz="goto" data-k="arcade"', ICO.dice, 'Free arcade games', 'Darts, axes, archery, Chip Tower and Chip Shuffle · free to play, earn Pass XP');
   rows += lxRow('data-cz="race"', ICO.horse, 'Horse racing', 'A new race every minute · pick a horse and grow your stack');
   return h + '<div class="lx-list">'+rows+'</div><div class="cbtns"><button class="btn ghost" data-cz="back">Back to the floor</button></div>';

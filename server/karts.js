@@ -16,7 +16,7 @@ const fmt = n => Math.round(n || 0).toLocaleString('en-US');
 const rnd = n => crypto.randomInt(n);
 const rf = () => crypto.randomInt(1e9) / 1e9;
 
-module.exports = function karts({ io, store, withP, sameDevice, addXP, onlineP, lookOf, jackpot, ready }) {
+module.exports = function karts({ io, store, withP, sameDevice, addXP, onlineP, lookOf, jackpot, ready, firstTick }) {
   const SC = +process.env.KART_TIME_SCALE || 1;   // tests only: shrink every race time
   const log = (...a) => { if (!process.env.QUIET_KART) console.log('[kart]', ...a); };
   const races = new Map();     // id -> race
@@ -176,6 +176,7 @@ module.exports = function karts({ io, store, withP, sameDevice, addXP, onlineP, 
         await store.stat(x.pid, { kart: k });
         if (addXP) addXP(x.pid, x.dnf ? 5 : 20 + (x.place === 1 ? 20 : 0), true);
       });
+      if (firstTick && !x.dnf) firstTick(x.pid, 'kart');
     }
     r.results = rows.map(x => ({ name: x.name, pid: x.pid || null, color: x.color, fin: x.fin, place: x.place, dnf: x.dnf, best: x.best, won: x.won || 0, prize: x.prize || 0, capped: !!x.capped, human: x.human }));
     r.doneAt = Date.now();

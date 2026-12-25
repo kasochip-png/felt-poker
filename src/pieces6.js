@@ -77,7 +77,7 @@ function title6(g, txt, w, x, y, z, sub) {
 function numbered6(geo, n, cols, rows, draw, mat, size, cull) {
   const S = size || 96, tex = canvasTex(cols * S, rows * S, c => { for (let i = 0; i < n; i++) { c.save(); c.translate((i % cols) * S, Math.floor(i / cols) * S); c.beginPath(); c.rect(0, 0, S, S); c.clip(); draw(c, i + 1, S); c.restore(); } });
   const m = Object.assign(mat, { map: tex }), off = new Float32Array(n * 2); for (let i = 0; i < n; i++) { off[i * 2] = (i % cols) / cols; off[i * 2 + 1] = 1 - (Math.floor(i / cols) + 1) / rows; }
-  m.onBeforeCompile = s => { s.uniforms.uPool = POOL6.map; s.uniforms.uPoolK = POOL6.k; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aOff;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = uv * vec2(' + (1 / cols).toFixed(6) + ', ' + (1 / rows).toFixed(6) + ') + aOff;'); };
+  m.onBeforeCompile = s => { s.uniforms.uPool = POOL6.map; s.uniforms.uPoolK = POOL6.k; night6(s); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aOff;').replace('#include <uv_vertex>', '#include <uv_vertex>\nvMapUv = uv * vec2(' + (1 / cols).toFixed(6) + ', ' + (1 / rows).toFixed(6) + ') + aOff;'); };
   m.customProgramCacheKey = () => 'num6_' + cols + 'x' + rows;
   geo.setAttribute('aOff', new THREE.InstancedBufferAttribute(off, 2)); const im = new THREE.InstancedMesh(geo, m, n); im.userData.dyn = true; im.frustumCulled = !!cull; const w = new THREE.Color(1, 1, 1); for (let i = 0; i < n; i++) im.setColorAt(i, w); return im;
 }

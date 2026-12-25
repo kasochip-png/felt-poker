@@ -1,65 +1,102 @@
-/* ---------- The first night (Dec 24): what a brand-new player sees ----------
-   One clear next step at a time, shown by a gold light in the room (src/guide6.js) and one line at the top. The server checks every step and pays for it
-   (firstTick in server/comp.js, on when FIRST_NIGHT=1). Afterwards the same line shows what the player is saving for. */
-var FN_STEPS = [
-  ['rocket', 'blastoff', 'Ride the rocket'],
-  ['wheel', 'wheel', 'Spin the free Grand Wheel'],
-  ['table', 'roulette', 'Play a spin of roulette'],
-  ['skill', 'darts', 'Play a round of darts'],
-  ['pet', 'pets', 'Bring home a pet']
-];
-var FN = { sig: '', guide: null, say: '', sayT: 0 };
+/* ---------- The opening (Dec 25): what a brand-new player sees ----------
+   One thing at a time, learned by doing it: three darts in a quiet room, one card game on the balcony, then a pick of three lit games in a dark hall.
+   Each game played turns more of the casino's lights on (src/open6.js), and from then on the same line shows what the player is saving for.
+   The server checks every step and pays for it once (firstTick in server/comp.js, on when FIRST_NIGHT=1).
+   Rules: at most about eight words at a time, always one tap to skip, no pop-ups, the odds are the same as everyone's. */
+var FN_PICK = [['rocket', 'blastoff', 'Blast Off'], ['table', 'roulette', 'Roulette'], ['kart', 'speedway', 'Go-karts']];
+var FN = { sig: '', st: null, spots: null, say: '', sayT: 0, guide: null, laid: 0 };   // st: 'skill' | 'hilo' | 'pick' while the opening runs
 function fnData(){ return CP.me && CP.me.first; }
-function fnNext(){ var F = fnData(); if(!F) return null; for(var i=0;i<FN_STEPS.length;i++) if(F.done.indexOf(FN_STEPS[i][0])<0) return FN_STEPS[i]; return null; }
-function fnHidden(){ try{ return localStorage.getItem('felt.firstHide')==='1'; }catch(e){ return false; } }
-// after the five steps: the next big thing to save for, dearest last
+function fnHas(k){ var F = fnData(); return !!F && F.done.indexOf(k) >= 0; }
+function fnLeft(){ return FN_PICK.filter(function(p){ return !fnHas(p[0]); }); }
+function fnHidden(){ if(/[?&]open=0/.test(location.search)) return true; try{ return localStorage.getItem('felt.firstHide')==='1'; }catch(e){ return false; } }
+function fnFirstStage(){ var F = fnData(); if(!F || fnHidden() || fnHas('wheel') || fnHas('pet') || !fnLeft().length) return null; return !F.done.length ? 'skill' : F.done.join()==='skill' ? 'hilo' : 'pick'; }
+// after the opening: the next big thing to save for, dearest last
 function fnDream(){
   var M = CP.me; if(!M) return null;
   var L = [[75000, 'card', 'the Silver Card', (M.card||0)>=1], [600000, 'pets', 'Biscuit the puppy', (M.pets||[]).length>1], [2500000, 'card', 'the Gold Card', (M.card||0)>=2], [10000000, 'pent', 'your own Penthouse', !!M.pent], [100000000, 'card', 'the Black Card', (M.card||0)>=3]];
   for(var i=0;i<L.length;i++) if(!L[i][3]) return L[i]; return null;
 }
-function fnCoach(k){   // what to press, once the player is at the game
-  if(k==='rocket' && CP.modal==='ng' && NG.game==='crash'){
+function fnStage(st){   // go to a part of the opening; null ends it with every light on
+  var C = window.FELT_CASINO; FN.st = st; FN.sig = ''; FN.thrown = null; if(!C || !C.open6) return;
+  var n = 3 - fnLeft().length; if(CP.modal || CZ.sheet) fnShut();
+  FN.spots = C.open6(st==='pick' && n ? n : st || 0, st && !(st==='pick' && n)); if(st && !FN.spots) { FN.st = null; C.open6(0); }
+  document.documentElement.classList.toggle('fnon', !!FN.st && !(FN.st==='pick' && n)); document.documentElement.classList.toggle('fnbare', FN.st==='skill' || FN.st==='hilo'); document.documentElement.classList.toggle('fnst', !!FN.st);
+  if(FN.st==='skill') czDarts('darts');
+  fnPaint();
+}
+function fnShut(){ var x = CP.modal && document.querySelector('#cmodal [data-c="close"]'); if(x) x.click(); else if(CP.modal){ if(CP.modal==='ng') ngClosed(); CP.modal = null; cRenderModal(); } if(CZ.sheet) czBack(); }
+function fnFlash(){ var f = $('czFlash'); if(!f){ f = document.createElement('div'); f.id='czFlash'; f.className='czflash'; document.body.appendChild(f); } f.classList.remove('on'); void f.offsetWidth; f.classList.add('on'); }
+function fnLine(){   // [words, buttons]
+  var st = FN.st, H, T, k, b = function(a, t, ghost, v){ return '<button data-fn="'+a+'"'+(v ? ' data-k="'+v+'"' : '')+(ghost ? ' class="gh"' : '')+'>'+t+'</button>'; };
+  if(st==='skill'){
+    var n = DARTS.darts.length, L = DARTS.last;
+    if(CZ.sheet!=='darts') return ['Three darts. Your aim.', b('darts', 'Throw')];
+    if(n>=3 && L && !DARTS.busy) return ['<b>'+L.score+' points.</b> '+(L.score>=100 ? 'What an arm!' : L.score>=50 ? 'Nice throwing!' : 'You’re warmed up.')+(FN.paid ? ' <b class="cgold">+'+fmt(FN.paid)+' chips</b>' : ''), b('again', 'Beat it', 1)+b('next', 'Next')];
+    if(n>=3) return ['', ''];
+    if(DARTS.score===0 && !n) return [(czTouch() ? 'Tap' : 'Click')+' to throw. Hit the middle!', ''];
+    return ['<b>'+DARTS.score+'</b> · '+(3-n===1 ? 'one dart left' : (3-n)+' darts left'), ''];
+  }
+  if(st==='hilo'){
+    if(!(CP.modal==='ng' && NG.game==='hilo')) return ['Welcome to FELT. Learn one quick game?', b('cards', 'Sit down')];
+    H = NG.hilo; T = window.FELT_CASINO && FELT_CASINO.chips; var bets = T && T.info && T.info.bets, laid = false; for(k in bets) if(bets[k]) laid = true;
+    if(H.run) return [H.run.steps ? 'Worth <b class="cgold">'+fmt(Math.floor(H.run.bet*H.run.mult))+'</b> now. Cash out, or go on?' : 'Next card: higher or lower?', ''];
+    if(H.res && H.res.back) return ['<b class="cgold">'+fmt(H.res.back)+' chips.</b> You called it, and got out in time.', b('next', 'See the casino')];
+    if(H.res) return ['Wrong call. That one’s gone. Go again?', b('next', 'Move on', 1)];
+    return [laid ? 'Press the gold button' : 'Put chips on the glowing circle', ''];
+  }
+  var F = fnLeft(), n3 = 3 - F.length;
+  return [n3===0 ? 'Pick your first game.' : n3===1 ? 'More lights are on. What’s next?' : 'One more, and it’s all lit.', F.map(function(p){ return b('pick', p[2], 0, p[0]); }).join('')+(n3 ? b('x', 'Skip', 1) : '')+(CP.me.pent ? '' : '<small>The goal: your own penthouse at the top</small>')];
+}
+function fnCoach(){   // at one of the three: what to press
+  if(CP.modal==='ng' && NG.game==='crash' && !fnHas('rocket')){
     var C = NG.cr, st = C.st, on = st && C.mine && C.mine.id===st.id; if(!st) return '';
     if(C.auto && !FN.manual){ FN.manual = 1; C.auto = 0; ngR(); }   // the first flight is flown by hand
     if(on && st.phase==='run' && !C.paid) return 'Press <b>Cash out</b> before it blows!';
     if(on && st.phase==='bet') return 'You’re on board. Hold on…';
     if(st.phase==='bet') return 'Press <b>Get on board</b>'; return 'Next launch in a few seconds';
   }
-  if(k==='wheel' && CZ.sheet==='wheel') return 'Press <b>Spin</b>';
-  if(k==='table' && CP.modal) return 'Drag a chip onto <b>red</b>, then press <b>Spin</b>';
-  if(k==='pet' && CP.modal==='ng') return 'Pick a pet and take it home. Mittens the cat is 75,000';
+  if(CP.modal==='roulette' && !fnHas('table')) return 'Drag a chip onto <b>red</b>, then press <b>Spin</b>';
   return '';
 }
+function fnReady(){ return czIsOn() && $('czLoad') && $('czLoad').classList.contains('gone') && !(window.FELT_KART && FELT_KART.on) && !document.querySelector('#chUI.on') && !(window.FELT_CASINO && FELT_CASINO.room); }
 function fnPaint(){
-  var el = $('fnBar'), F = fnData(), n = F && fnNext(), show = F && !document.querySelector('#chUI.on') && czIsOn() && !fnHidden() && $('czLoad') && $('czLoad').classList.contains('gone') && !(window.FELT_KART && FELT_KART.on);
-  if(window.FELT_GUIDE){ var want = show && n && !CP.modal && !CZ.sheet ? n[1] : null; if(want!==FN.guide){ var gu = FELT_GUIDE(want); if(gu) FN.ud = gu; if(gu || !want) FN.guide = want; } }
-  if(!show){ if(el) el.remove(); FN.sig = ''; return; }
-  var h = '', say = Date.now() < FN.sayT ? FN.say : '';
-  if(say) h = '<span>'+say+'</span>';
-  else if(n){ var c = fnCoach(n[0]), i = FN_STEPS.indexOf(n)+1;
-    if((CP.modal || CZ.sheet) && !c) { if(el) el.remove(); FN.sig = ''; return; }
-    h = '<i>'+i+'/'+FN_STEPS.length+'</i><span>'+(c || esc(n[2])+' <b class="cgold">+'+fmt(F.pay[n[0]]||0)+'</b>')+'</span>'+(c ? '' : '<button data-fn="go">Take me there</button><button data-fn="x" aria-label="Skip the guide">×</button>');
-  } else { var D = fnDream(); if(!D || CP.modal || CZ.sheet){ if(el) el.remove(); FN.sig = ''; return; }
-    var p = Math.min(1, CP.me.player.bank / D[0]); h = '<span>'+(p>=1 ? 'You can afford ' : 'Saving for ')+esc(D[2])+' <b class="cgold">'+(p>=1 ? '' : Math.floor(p*100)+'%')+'</b></span><u><s style="width:'+Math.round(p*100)+'%"></s></u><button data-fn="dream" data-k="'+D[1]+'">See it</button><button data-fn="x" aria-label="Hide">×</button>'; }
-  if(!el){ el = document.createElement('div'); el.id = 'fnBar'; document.body.appendChild(el); FN.sig = ''; }
+  var el = $('fnBar'), F = fnData(), h = '', big = false, busy = CP.modal || CZ.sheet;
+  if(F && !FN.on && czIsOn() && window.FELT_CASINO && FELT_CASINO.open6 && FELT_CASINO.settled){ FN.on = 1; var s0 = fnFirstStage(); if(s0) return fnStage(s0); }
+  if(F && fnReady() && !(fnHidden() && !FN.st)){
+    if(Date.now() < FN.sayT) h = '<span>'+FN.say+'</span>';
+    else if(FN.st && (!busy || FN.st!=='pick')){ var l = fnLine(); big = !!FN.st; if(l[0]) h = '<span>'+l[0]+'</span><em>'+l[1]+'</em>'; }
+    else if(FN.st){ var c = fnCoach(); if(c) h = '<span>'+c+'</span>'; }
+    else if(!busy){ var D = fnDream(); if(D){ var p = Math.min(1, CP.me.player.bank / D[0]);
+      h = '<span>'+(p>=1 ? 'You can afford ' : 'Saving for ')+esc(D[2])+' <b class="cgold">'+(p>=1 ? '' : Math.floor(p*100)+'%')+'</b></span><u><s style="width:'+Math.round(p*100)+'%"></s></u><button data-fn="dream" data-k="'+D[1]+'">See it</button><button data-fn="x" aria-label="Hide">×</button>'; } }
+  }
+  var sk = $('fnSkip'), skip = big && document.documentElement.classList.contains('fnon'); if(!skip && sk) sk.remove(); if(skip && !sk){ sk = document.createElement('button'); sk.id = 'fnSkip'; sk.setAttribute('data-fn', 'x'); sk.textContent = 'Skip'; document.body.appendChild(sk); }
+  if(!h){ if(el) el.remove(); FN.sig = ''; return; }
+  if(!el){ el = document.createElement('div'); el.id = 'fnBar'; el.setAttribute('role', 'status'); document.body.appendChild(el); FN.sig = ''; }
+  el.className = big ? 'big' : '';
   // beside a game's side panel, never under it
-  var bx = CP.modal && document.querySelector('#cmodal .box'), r = bx && bx.getBoundingClientRect(), side = r && r.left > 220;
+  var bx = !big && CP.modal && document.querySelector('#cmodal .box'), r = bx && bx.getBoundingClientRect(), side = r && r.left > 220;
   el.style.left = side ? Math.round(r.left/2)+'px' : ''; el.style.maxWidth = side ? Math.round(r.left-24)+'px' : '';
   if(h!==FN.sig){ FN.sig = h; el.innerHTML = h; }
 }
 document.addEventListener('click', function(e){
-  var b = e.target.closest && e.target.closest('[data-fn]'); if(!b) return; var a = b.getAttribute('data-fn'), C = window.FELT_CASINO, n = fnNext(); e.stopPropagation();
-  if(a==='x'){ try{ localStorage.setItem('felt.firstHide','1'); }catch(x){} fnPaint(); return; }
-  if(!C) return;
-  if(a==='dream'){ C.goTo(b.getAttribute('data-k')); sound('chip'); return; }
-  if(a==='go' && n){ var ud = FN.ud; C.goTo(n[1]); sound('chip'); setTimeout(function(){ if(ud && !CP.modal && !CZ.sheet) czPick(ud); fnPaint(); }, 500); }
+  var b = e.target.closest && e.target.closest('[data-fn]'); if(!b) return; var a = b.getAttribute('data-fn'), k = b.getAttribute('data-k'), C = window.FELT_CASINO; e.stopPropagation(); e.preventDefault();
+  if(a==='x'){ try{ localStorage.setItem('felt.firstHide','1'); }catch(x){} if(FN.st){ fnFlash(); fnStage(null); if(C) C.goTo('level1'); } fnPaint(); return; }
+  if(!C) return; sound('chip');
+  if(a==='replay'){ try{ localStorage.removeItem('felt.firstHide'); }catch(x){} fnShut(); fnFlash(); FN.paid = 0; return fnStage('skill'); }
+  if(a==='dream') return void C.goTo(k);
+  if(a==='darts' || a==='again') return czDarts('darts');
+  if(a==='next'){ fnFlash(); return fnStage(FN.st==='skill' ? 'hilo' : fnLeft().length ? 'pick' : null); }
+  if(a==='cards'){ if(!NG.hilo.run) NG.hilo.bet = 0; czPick(FN.spots.hilo.ud); return fnPaint(); }
+  if(a==='pick'){ fnFlash(); C.goTo(FN_PICK.filter(function(p){ return p[0]===k; })[0][1]); var ud = FN.spots && FN.spots[k] && FN.spots[k].ud; setTimeout(function(){ if(!CP.modal && !CZ.sheet){ if(k==='kart'){ ktOpen(); setTimeout(function(){ if(KTS.open && KTS.view==='home'){ KTS.form.level = 'easy'; KTS.form.laps = 1; KTS.form.bots = 3; ktCreate('bots'); } }, 900); } else if(ud) czPick(ud); } fnPaint(); }, 500); }
 }, true);
 if(window.FELT_NET) FELT_NET.on('felt.first', function(d){
-  if(!CP.me) return;
-  if(d.saved){ CP.me.player.bank = d.bank; czTop(); FN.say = 'It blew up, but your first flights are on the house: <b class="cgold">'+fmt(d.saved)+'</b> back. Try again!'; FN.sayT = Date.now()+4500; return fnPaint(); }
-  CP.me.first = d.first; var last = !fnNext();
-  FN.say = last ? 'You know your way around now. Come back tomorrow for 3 new challenges and free wheel spins.' : 'Done! <b class="cgold">+'+fmt(d.chips)+'</b> chips'; FN.sayT = Date.now() + (last ? 9000 : 3500);
-  setTimeout(function(){ cCall('comp.me', {}).then(cGotMe).catch(function(){}); ngCelebrate(d.chips, last ? 'Welcome to FELT' : 'Goal complete', '+'+fmt(d.chips)+' chips'); fnPaint(); }, d.step==='wheel' ? 5500 : d.step==='table' ? 8000 : 900);   // once the wheel has stopped, and after the game's own answer, which still has the old bank
+  if(!CP.me) return; CP.me.first = d.first; var pick = FN.st==='pick', left = fnLeft().length, last = pick && !left, quiet = d.step==='skill' || d.step==='hilo';
+  if(d.step==='skill') FN.paid = d.chips;
+  setTimeout(function(){ cCall('comp.me', {}).then(cGotMe).catch(function(){});   // after the game's own answer, which still has the old bank
+    if(FN.st && quiet) return fnPaint();
+    FN.say = last ? 'Every light is on. The casino is yours.' : '<b class="cgold">+'+fmt(d.chips)+' chips</b>'+(pick ? '. More lights are coming on.' : ''); FN.sayT = Date.now() + (last ? 7000 : 4000);
+    if(last){ FN.st = null; document.documentElement.classList.remove('fnon', 'fnbare', 'fnst'); if(window.FELT_CASINO) FELT_CASINO.open6(0); ngCelebrate(d.chips, 'Welcome to FELT', '+'+fmt(d.chips)+' chips'); }
+    else { if(pick){ document.documentElement.classList.remove('fnon'); FELT_CASINO.open6(3 - left); } sound('win'); }
+    fnPaint(); }, d.step==='wheel' ? 5500 : d.step==='table' ? 8000 : 900);   // once the wheel has stopped
 });
-setInterval(fnPaint, 300);
+setInterval(fnPaint, 250);

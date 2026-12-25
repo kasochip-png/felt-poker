@@ -1,5 +1,12 @@
 - Dec 24, 9:58 AM: joined with the Gamealia branch and tested (blackjack, poker, roulette, crash, slots, kart, claw, card on the Gamealia build; 59 stops; walking). In single-player builds the goal tower is a WEEKLY GOAL of 40 of your own table hands (GOAL_TARGET in demo/shims.js). docs/ (the public ad demo) still has the older build. Don't merge the Gamealia first-minute guide until that chat says it passed.
 
+## Dec 25, 1 PM ET: the opening, rebuilt from scratch
+- A new player now starts in a quiet room with one lit dartboard (three throws, paid once), then the balcony over a DARK hall with one Hi-Lo game that teaches chips in / make a call / cash out in time, then a pick of three lit games (Blast Off, roulette, go-karts). Each one played turns more lights on; the last one lights everything.
+- Files: `src/first-ui.js` (stages, lines), `src/open6.js` (`open6(stage, go)`, `NIGHT6`, which only dims this player's screen), the dimming itself is in the shared shaders (`uNight`, `uStar` in casino.js, bound by `night6(s)`). Any new material with its own `onBeforeCompile` must call `night6(s)` or it stays bright.
+- Server: `firstTick` steps are now skill, hilo, rocket, table, kart (wheel and pet still pay once as a surprise). No refund for lost first rides any more: losing counts, odds are the same as everyone's. Someone with more than 20 hands never gets the opening.
+- Rules it follows: /mnt/project-files/all-games/opening-rules.md. Menu has "Replay the opening". The "Turn your phone sideways" cover is gone (roulette and craps fit upright now).
+- `?open=0` on the address skips the opening: USE IT for every other browser test against a demo build. Test: `node e2e/first-night.js URL OUT [W H]` (KART=0 skips the race).
+
 ## Dec 25, noon: the first load (was 50 s on a MacBook, only on a first visit)
 - NEVER poll `program.isReady()` every frame or in a tight loop: it starved the graphics chip (43 s instead of 5). warmStep6 and srReady6 ask 5 times a second.
 - Reflections come from a saved picture, src/env6.js, made by `node tools/bake-env.js URL` (rerun after the hall changes a lot, then build). The live photo stays as a fallback; it needed 75 extra graphics programs.

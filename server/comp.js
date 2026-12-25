@@ -702,19 +702,15 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     return { mis, wk };
   }
   // count progress (call inside withP); finished missions pay their XP straight away
-  // the first night (src/first-ui.js): five small goals, each paid once per account. Off unless FIRST_NIGHT=1. kind 'bust' gives a new player's lost rocket stake back.
-  const FIRST_PAY = { rocket: 5000, wheel: 5000, table: 10000, skill: 10000, pet: 25000 }, FIRST_OF = { cr: 'rocket', wheel: 'wheel', rl: 'table', skill: 'skill', pet: 'pet' }, firstBusy = new Map();
-  const firstOf = st => process.env.FIRST_NIGHT === '1' ? { done: (st.first && st.first.done) || [], saves: (st.first && st.first.saves) || 0, pay: FIRST_PAY } : undefined;
-  function firstTick(pid, kind, amt) {
+  // the opening (src/first-ui.js): small goals, each paid once per account. Off unless FIRST_NIGHT=1, and never for someone who already plays.
+  const FIRST_PAY = { skill: 10000, hilo: 5000, rocket: 5000, table: 10000, kart: 10000, wheel: 5000, pet: 25000 }, FIRST_OF = { skill: 'skill', hl: 'hilo', cr: 'rocket', rl: 'table', kart: 'kart', wheel: 'wheel', pet: 'pet' }, firstBusy = new Map();
+  const firstOf = st => process.env.FIRST_NIGHT === '1' && (st.first || !(st.hands > 20)) ? { done: (st.first && st.first.done) || [], pay: FIRST_PAY } : undefined;
+  function firstTick(pid, kind) {
     if (process.env.FIRST_NIGHT !== '1') return Promise.resolve();
     const run = (firstBusy.get(pid) || Promise.resolve()).then(async () => {
       const p = await store.get(pid); if (!p) return; const F = firstOf(p.stats || {}), step = FIRST_OF[kind];
-      if (kind === 'bust') {
-        if (F.done.includes('rocket') || F.saves >= 3) return; const saved = Math.min(1000, Math.floor(amt) || 0); if (saved < 1) return;
-        await store.stat(pid, { first: { done: F.done, saves: F.saves + 1 } }); const bank = await store.add(pid, saved); io.to('p:' + pid).emit('felt.first', { saved, bank }); return;
-      }
-      if (!step || F.done.includes(step)) return;
-      F.done = F.done.concat(step); await store.stat(pid, { first: { done: F.done, saves: F.saves } });
+      if (!F || !step || F.done.includes(step)) return;
+      F.done = F.done.concat(step); await store.stat(pid, { first: { done: F.done } });
       const bank = await store.add(pid, FIRST_PAY[step]); io.to('p:' + pid).emit('felt.first', { step, chips: FIRST_PAY[step], bank, first: F });
     }).catch(() => {}).finally(() => { if (firstBusy.get(pid) === run) firstBusy.delete(pid); });
     firstBusy.set(pid, run); return run;
@@ -950,7 +946,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   // the money district: Chip Bank (daily interest), FELT Exchange (play-money stocks), Sportsbook (server/markets.js)
   const MARKETS = require('./markets.js')({ io, store, withP, addXP, jackpot });
   // FELT Speedway: go-kart races, wagers between friends, bot races and lap records (server/karts.js)
-  const KARTS = require('./karts.js')({ io, store, withP, sameDevice, addXP, onlineP, lookOf: pid => looks.get(pid) || null, jackpot, ready });
+  const KARTS = require('./karts.js')({ io, store, withP, sameDevice, addXP, onlineP, lookOf: pid => looks.get(pid) || null, jackpot, ready, firstTick });
   // The Sky Studio (src/studio6.js): one takeover of the big screens at a time, then a break so the regular screens stay on most of the time
   const SHOWS = [null, { price: 50000, ms: 20e3 }, { price: 250000, ms: 40e3 }, { price: 1000000, ms: 60e3 }], SCREEN = { until: 0, next: 0, show: null, GAP: +process.env.SCREEN_GAP_MS || 120e3 };
   const PET_PRICE = [75000, 600000, 3000000, 40000000];   // Mittens, Biscuit, Tux, Ember (same list as src/pets6.js)

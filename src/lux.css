@@ -397,17 +397,10 @@ body:has(.czload:not(.gone)) #demoRules,body:has(.modal) #demoRules{display:none
   .modal:is(.m-roulette,.m-craps,.m-slots):has(.rl3d){align-items:flex-end;padding:6px}
   .modal:is(.m-roulette,.m-craps,.m-slots):has(.rl3d) .box{width:100%!important;max-width:none!important;max-height:34vh;overflow:auto;margin:0}
 }
-/* phones at a 3D table: sideways gets a slim panel, upright gets asked to turn (or a low sheet if they'd rather not) */
-#turnPhone{display:none}
+/* phones at a 3D table: sideways gets a slim panel, upright a low sheet */
 @media (max-width:700px) and (orientation:portrait) and (pointer:coarse){
-  body:not(.upright):has(.modal:is(.m-roulette,.m-craps) .rl3d) #turnPhone{display:flex;position:fixed;inset:0;z-index:900;align-items:center;justify-content:center;background:#0d0b09ee;text-align:center;color:#f1e6cf}
-  #turnPhone>div{display:flex;flex-direction:column;align-items:center;gap:8px;padding:24px}
-  #turnPhone i{width:46px;height:78px;border:3px solid #e9c77d;border-radius:10px;margin-bottom:22px;animation:turnph 2.6s ease-in-out infinite}
-  #turnPhone b{font:700 24px/1.2 "Cormorant Garamond",Georgia,serif}
-  #turnPhone span{color:#cfc3ab;font-size:14px;margin-bottom:12px}
   .modal:has(.cpdock) .box{max-height:34vh}
 }
-@keyframes turnph{0%,25%{transform:rotate(0)}60%,100%{transform:rotate(90deg)}}
 @media (max-height:500px) and (orientation:landscape) and (pointer:coarse){
   .modal:has(.cpdock) .box,.modal:is(.m-roulette,.m-craps,.m-slots):has(.rl3d) .box{width:min(300px,31vw)!important;max-width:min(300px,31vw)!important;padding:10px 12px;font-size:12px;max-height:calc(100vh - 16px);overflow:auto}
   .vppay{grid-template-columns:1fr!important}
@@ -424,7 +417,7 @@ body:has(.modal :is(.cpdock,.rl3d)) .czstick{display:none!important}
 body:has(.czload:not(.gone)) #demoBar,body:has(.modal) #demoBar,body:not(:has(#cz)) #demoBar,body.ktOn #demoBar,body:has(#chUI.on) #demoBar,body:has(.cz.sheet-open) #demoBar:not(.tour){display:none}
 body:has(#demoBar.tour) :is(.czhint,.cznear,.czprop,.czstick,.czhov){display:none!important}
 @media (max-width:1360px){#demoBar:not(.tour){top:62px}#demoBar i{font-size:11px}}
-@media (min-width:901px) and (max-width:1360px){body:has(#demoBar:not(.tour)):not(:has(.modal)) #fnBar{top:122px}}
+@media (min-width:901px) and (max-width:1360px){body:has(#demoBar:not(.tour)):not(:has(.modal)) #fnBar:not(.big){top:122px}}
 body:has(#demoBar.tour) #fnBar{display:none!important}
 /* narrow screens: the preview label leaves the top (it covered the hanging signs) for the bottom right corner, one line */
 @media (max-width:900px){#demoBar:not(.tour){top:auto;bottom:10px;left:auto;right:12px;transform:none;padding:4px 4px 4px 12px;gap:10px}#demoBar:not(.tour) i{display:none}#demoBar:not(.tour) button{min-height:30px}}
@@ -489,7 +482,15 @@ body:has(#demoBar.tour) #fnBar{display:none!important}
 @keyframes coIn{from{opacity:0;margin-top:-8px}}
 @media (max-width:640px){#coBar{font-size:13px;gap:8px;padding:7px 8px 7px 12px}}
 @media (prefers-reduced-motion:reduce){#coBar{animation:none}}
-@media (max-width:640px){#fnBar{width:max-content;font-size:13px;gap:8px;padding:7px 8px 7px 12px}}
+/* the opening: one line and one button, nothing else on screen */
+html.fnon :is(#czTop,#czHint,#czNear,#czNotice,#demoBar,.czprop){display:none!important}
+html.fnst #demoBar{display:none!important}
+html.fnbare :is(#czSheet,#cmodal .box,#czStick,#coBar){display:none!important}
+#fnBar.big{top:auto;bottom:calc(48px + var(--safe-bottom,0px));flex-direction:column;gap:12px;padding:14px 22px;width:max-content;min-width:300px;max-width:min(92vw,560px);text-align:center;font-size:21px;font-weight:700;line-height:1.25;background:#070a12d9;border-color:#e4c0693d;border-radius:20px}
+#fnBar.big em{font-style:normal;display:flex;gap:10px;flex-wrap:wrap;justify-content:center}#fnBar.big em:empty{display:none}#fnBar.big small{flex-basis:100%;font-size:13px;font-weight:600;color:#cdbf98}
+#fnBar.big em button{font-size:17px;padding:13px 24px;border-radius:13px}#fnBar.big em button.gh{background:#ffffff1c;color:#fff}
+#fnSkip{position:fixed;right:16px;top:calc(14px + var(--safe-top,0px));z-index:61;border:0;border-radius:12px;padding:10px 18px;background:#070a12b8;color:#d8d2c2;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
+@media (max-width:640px){#fnBar.big{font-size:18px;bottom:calc(52px + var(--safe-bottom,0px));padding:14px 16px 12px}#fnBar.big em button{padding:12px 18px;font-size:16px}#fnBar:not(.big){width:max-content;font-size:13px;gap:8px;padding:7px 8px 7px 12px}}
 
 /* a game whose buttons are on the table needs only a small card beside it, so the table gets the room (Dec 25) */
 @media (min-width:901px) and (min-height:521px){

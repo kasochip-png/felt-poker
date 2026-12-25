@@ -84,7 +84,7 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
       for (const [pid, b] of CR.bets) if (!b.out && b.auto && b.auto <= CR.point && G.crashMs(b.auto) <= ms) crashCash(pid, b.auto).then(crashSend).catch(e => console.error('crash', e));
       if (ms >= G.crashMs(CR.point) || cur >= CR.point) {
         CR.phase = 'end'; CR.t0 = t; CR.hist.unshift(CR.point); if (CR.hist.length > 30) CR.hist.pop();
-        for (const [pid, b] of CR.bets) if (!b.out) { stat(pid, 'crash', -b.amt).catch(() => {}); if (firstTick) firstTick(pid, 'bust', b.amt); }
+        for (const [pid, b] of CR.bets) if (!b.out) { stat(pid, 'crash', -b.amt).catch(() => {}); }
         crashSend();
       }
       return;
@@ -330,7 +330,7 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
         if (!cur.steps) return fail(cb, 'Make at least one guess first.');
         await store.stat(pid, { hilo: null });
         let back = Math.floor(cur.bet * cur.mult); const bx = boost('hilo'); if (bx > 1 && back > cur.bet) back = cur.bet + Math.floor((back - cur.bet) * bx);
-        const bank = await store.add(pid, back); await stat(pid, 'hilo', back - cur.bet); xp(pid, 3); announce(socket, pid, 'hilo', back - cur.bet, cur.mult + 'x').catch(() => {});
+        const bank = await store.add(pid, back); await stat(pid, 'hilo', back - cur.bet); xp(pid, 3); if (firstTick) firstTick(pid, 'hl'); announce(socket, pid, 'hilo', back - cur.bet, cur.mult + 'x').catch(() => {});
         return cb && cb({ back, bank, mult: cur.mult, run: null });
       }
       return fail(cb, 'Unknown.');
