@@ -1,7 +1,7 @@
 // Builds the single-player FELT demo into demo/dist: the same page and 3D casino as the live game, with the game server
 // bundled into the page (demo/shims.js), so any free static host can serve it. Usage: sh build.sh && node demo/build.js
 const fs = require('fs'), path = require('path'), crypto = require('crypto');
-const ROOT = path.join(__dirname, '..'), PLAYER = process.env.PLAYER === '1', SOLO = process.env.GAMEALIA === '1' || PLAYER, OUT = PLAYER ? path.join(ROOT, 'gamealia/player') : SOLO ? path.join(ROOT, 'gamealia/dist') : path.join(__dirname, 'dist'), PUB = path.join(ROOT, 'public');
+const ROOT = path.join(__dirname, '..'), PLAYER = process.env.PLAYER === 'wg' ? 'wg' : process.env.PLAYER === '1', SOLO = process.env.GAMEALIA === '1' || PLAYER, OUT = PLAYER ? path.join(ROOT, PLAYER === 'wg' ? 'gamealia/player-wg' : 'gamealia/player') : SOLO ? path.join(ROOT, 'gamealia/dist') : path.join(__dirname, 'dist'), PUB = path.join(ROOT, 'public');
 const mods = new Map();
 function add(file) {
   if (mods.has(file)) return; mods.set(file, null);
@@ -57,7 +57,7 @@ const SITE = 'https://kasochip-png.github.io/felt-poker/', shareImg = 'https://f
 html = html.replace(shareImg, SITE + 'img/share.jpg').replace(/(<meta (?:name="description"|property="og:description") content=")[^"]*/g, '$1Single-player preview of FELT, a free 3D casino game: four levels, dozens of real 3D games, and the ad spots inside them. Free chips only, nothing to buy or cash out. Ages 13+.').replace('<meta property="og:title" content="FELT — Poker Night">', '<meta property="og:title" content="FELT — advertiser preview">');
 fs.writeFileSync(path.join(OUT, 'index.html'), rel(house(html))); fs.writeFileSync(path.join(OUT, '.nojekyll'), '');
 fs.writeFileSync(path.join(OUT, '_headers'), '/vendor/*\n  Cache-Control: public, max-age=604800\n/img/*\n  Cache-Control: public, max-age=604800\n');
-if (SOLO) require('../gamealia/patch.js')(OUT, PLAYER);   // the Gamealia release: GAMEALIA=1 node demo/build.js; the same game for any other site, with no company's code in it: PLAYER=1
+if (SOLO) require('../gamealia/patch.js')(OUT, PLAYER);   // the Gamealia release: GAMEALIA=1 node demo/build.js; the same game for any other site, with no company's code in it: PLAYER=1; with WGPlayground's ad tag: PLAYER=wg
 require('../tools/shrink.js')(OUT);   // about a quarter less to download
 // GitHub Pages serves the docs folder: `node demo/build.js docs` refreshes it
 if (process.argv[2] === 'docs') { const D = path.join(ROOT, 'docs'); for (const f of fs.readdirSync(OUT)) { fs.rmSync(path.join(D, f), { recursive: true, force: true }); fs.cpSync(path.join(OUT, f), path.join(D, f), { recursive: true }); } }
