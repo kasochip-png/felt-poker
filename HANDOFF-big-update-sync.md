@@ -1,5 +1,11 @@
 - Dec 24, 9:58 AM: joined with the Gamealia branch and tested (blackjack, poker, roulette, crash, slots, kart, claw, card on the Gamealia build; 59 stops; walking). In single-player builds the goal tower is a WEEKLY GOAL of 40 of your own table hands (GOAL_TARGET in demo/shims.js). docs/ (the public ad demo) still has the older build. Don't merge the Gamealia first-minute guide until that chat says it passed.
 
+## Dec 25, 1:45 PM ET: graphics pass 1 (live, f3ce1aa)
+- `src/mirror6.js`: the ground floor marble shows a real mirror picture of the hall (640x400, every second frame, about 70 draws). `Q.mir` in casino.js turns it off when a machine is slow (its own step in tune(), and part of all6()); remembered in feltQ6. Off in light mode, the penthouse and karts. `?mirror` forces it, `?nomirror` stops it. Materials with their own onBeforeCompile must call `mirror6(s)` as well as `night6(s)`.
+- Same file, `rays6()`: seven shafts of light from the dome, one draw. `softBeam6(material)` in film6.js makes any light cone fade at its edges: use it for every new cone.
+- casino.js: light has shape (bright in the lamp pools, cooler and darker between), and a richer tone curve (`TONE6.plain` is the untouched original, which film6.js uses).
+- Not yet timed on a real Mac.
+
 ## Dec 25, 1 PM ET: the opening, rebuilt from scratch
 - A new player now starts in a quiet room with one lit dartboard (three throws, paid once), then the balcony over a DARK hall with one Hi-Lo game that teaches chips in / make a call / cash out in time, then a pick of three lit games (Blast Off, roulette, go-karts). Each one played turns more lights on; the last one lights everything.
 - Files: `src/first-ui.js` (stages, lines), `src/open6.js` (`open6(stage, go)`, `NIGHT6`, which only dims this player's screen), the dimming itself is in the shared shaders (`uNight`, `uStar` in casino.js, bound by `night6(s)`). Any new material with its own `onBeforeCompile` must call `night6(s)` or it stays bright.

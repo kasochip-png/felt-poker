@@ -35,11 +35,11 @@ class Film6 {
         vec3 c = pic(vUv); float k = uDof > 0.01 ? coc(zAt(vUv)) : 0.0;
         if (k > 0.03) { float w = 1.0, rot = 6.2831853 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); for (int i = 0; i < 20; i++) { float f = sqrt((float(i) + 0.6) / 20.0), t = rot * 0.25 + float(i) * 2.3999632; vec2 p = vUv + vec2(cos(t) / uAspect, sin(t)) * f * k * 0.0085; float q = coc(zAt(p)); q = q > 0.08 ? 1.0 : 0.0; vec3 s = pic(p); q *= 1.0 + 1.5 * smoothstep(0.8, 2.0, max(s.r, s.g)); c += s * q; w += q; } c /= w; }
         c += texture2D(tGlow, vUv).rgb * uGlow;
-        c = NeutralToneMapping(c);
+        c = NeutralToneMapping(c * 1.12);
         float l = dot(c, vec3(0.2126, 0.7152, 0.0722));                       // the grade: cool shadows, warm lights, a touch more depth
         c = mix(vec3(l), c, 1.08); c += mix(vec3(-0.004, 0.0, 0.010), vec3(0.012, 0.004, -0.010), smoothstep(0.05, 0.7, l));
         c = max(c, 0.0); c = mix(c, c * c * (3.0 - 2.0 * c), 0.12);
-        vec2 v = (vUv - 0.5) * vec2(1.05, 0.95); c *= 1.0 - smoothstep(0.18, 0.75, dot(v, v) * 1.6) * 0.32;
+        vec2 v = (vUv - 0.5) * vec2(1.05, 0.95); c *= 1.0 - smoothstep(0.18, 0.75, dot(v, v) * 1.6) * 0.2;
         c = mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
         c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00583)))) - 0.5) / 255.0; gl_FragColor = vec4(c, 1.0); }`,
       { tDepth: { value: null }, uNF: V2(), tA: { value: null }, tAO: { value: null }, tGlow: { value: null }, uPx: V2(), uGlow: { value: 1 }, uAO: { value: 1 }, uDof: { value: 0 }, uFocus: { value: 6 }, uAspect: { value: 1 }, toneMappingExposure: { value: 1 } });
@@ -62,9 +62,10 @@ class Film6 {
       const u = this.mAO.uniforms, ty = 1 / cam.projectionMatrix.elements[5], tx = 1 / cam.projectionMatrix.elements[0]; u.tDepth.value = D; u.uNF.value.set(...nf); u.uTan.value.set(tx, ty); u.uPx.value.set(1 / this.w, 1 / this.h); this.pass(this.mAO, this.ao);
       const b = this.mBlur.uniforms; b.tA.value = this.ao.texture; b.uD.value.set(2 / this.w, 0); this.pass(this.mBlur, this.ao2); b.tA.value = this.ao2.texture; b.uD.value.set(0, 2 / this.h); this.pass(this.mBlur, this.ao);
     }
-    if (Q.bloom) { const d = this.mDown.uniforms; let src = s; for (let i = 0; i < this.mips.length; i++) { const m = this.mips[i]; d.tA.value = src.texture; d.uPx.value.set(1 / src.width, 1 / src.height); d.uFirst.value = i ? 0 : 1; d.uKnee.value = this.look.knee; this.pass(this.mDown, m); src = m; }
-    const p = this.mUp.uniforms; for (let i = this.mips.length - 1; i > 0; i--) { const a = this.mips[i]; p.tA.value = a.texture; p.uPx.value.set(1 / a.width, 1 / a.height); p.uK.value = this.look.wide; this.pass(this.mUp, this.mips[i - 1]); } }
-    const o = this.mOut.uniforms; o.tDepth.value = D; o.uNF.value.set(...nf); o.tA.value = s.texture; o.tAO.value = this.ao.texture; o.tGlow.value = this.mips[0].texture; o.uPx.value.set(1 / this.w, 1 / this.h); o.uGlow.value = Q.bloom ? this.look.glow : 0; o.uAO.value = fx ? this.look.ao : 0; o.uDof.value = fx ? this.dof : 0; o.uFocus.value = this.f || 6; o.uAspect.value = this.w / this.h; o.toneMappingExposure.value = R.toneMappingExposure;
+    const g0 = Q.bloom ? 0 : 1;   // a slow machine gets its glow from a quarter-size picture instead of a half-size one: nearly free
+    { const d = this.mDown.uniforms; let src = s; for (let i = g0; i < this.mips.length; i++) { const m = this.mips[i], w = i === g0 && g0 ? 1.8 : 1; d.tA.value = src.texture; d.uPx.value.set(w / src.width, w / src.height); d.uFirst.value = i === g0 ? 1 : 0; d.uKnee.value = this.look.knee; this.pass(this.mDown, m); src = m; }
+    const p = this.mUp.uniforms; for (let i = this.mips.length - 1; i > g0; i--) { const a = this.mips[i]; p.tA.value = a.texture; p.uPx.value.set(1 / a.width, 1 / a.height); p.uK.value = this.look.wide; this.pass(this.mUp, this.mips[i - 1]); } }
+    const o = this.mOut.uniforms; o.tDepth.value = D; o.uNF.value.set(...nf); o.tA.value = s.texture; o.tAO.value = this.ao.texture; o.tGlow.value = this.mips[g0].texture; o.uPx.value.set(1 / this.w, 1 / this.h); o.uGlow.value = this.look.glow; o.uAO.value = fx ? this.look.ao : 0; o.uDof.value = fx ? this.dof : 0; o.uFocus.value = this.f || 6; o.uAspect.value = this.w / this.h; o.toneMappingExposure.value = R.toneMappingExposure;
     this.pass(this.mOut, null); R.autoClear = auto; R.info.autoReset = tm; void sh;
   }
   dispose() { for (const t of [this.main, this.ao, this.ao2, ...this.mips]) t.dispose(); for (const m of [this.mAO, this.mBlur, this.mDown, this.mUp, this.mOut]) m.dispose(); this.q.geometry.dispose(); }

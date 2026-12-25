@@ -28,3 +28,23 @@ function rays6() {
     fragmentShader: 'varying vec2 vU; varying vec3 vN, vV; uniform float t, k; void main(){ float e = abs(dot(normalize(vN), normalize(vV))); float a = smoothstep(0.05, 0.95, e) * e * smoothstep(0.0, 0.45, vU.y) * smoothstep(1.0, 0.86, vU.y) * smoothstep(1.0, 9.0, length(vV)); a *= 0.8 + 0.2 * sin(t * 0.35 + vU.x * 12.0); gl_FragColor = vec4(vec3(0.80, 0.88, 1.0) * a * k * 0.065, 1.0); }' });
   const o = new THREE.InstancedMesh(g, m, n); for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2 + 0.4, r = 4 + (i % 3) * 1.2; o.setMatrixAt(i, new THREE.Matrix4().makeRotationY(-a).multiply(new THREE.Matrix4().makeRotationZ(0.2 + (i % 2) * 0.07)).setPosition(R6.x + Math.cos(a) * r, 27.5, R6.z + Math.sin(a) * r)); } o.frustumCulled = false; o.raycast = () => {}; o.userData.dyn = true; o.renderOrder = 3; add(o); anim.push(t => { m.uniforms.t.value = t / 1000; o.visible = !(typeof TB !== 'undefined' && TB.on); });
 }
+
+/* ---- pool water that moves: rings run out from where every jet lands, slow swells cross the pool, and the mirror picture and the light break up on them.
+   x, z: the middle of the pool; rx, rz: how far out its 14 jets stand (0: no jets, only swells) */
+const WT6 = { value: 0 };
+function waterFx6(m, x, z, rx, rz) {
+  if (lite) return m; const c = { value: new THREE.Vector4(x, z, rx, rz) };
+  anim.push(t => { WT6.value = t / 1000 % 3600; });
+  m.defines = Object.assign({}, m.defines, { WATER6: '' }); m.normalMap = null; m.customProgramCacheKey = () => 'water6';
+  m.onBeforeCompile = s => { night6(s); mirror6(s); s.uniforms.uWT = WT6; s.uniforms.uWC = c;
+    s.fragmentShader = s.fragmentShader.replace('void main() {', `uniform float uWT; uniform vec4 uWC;
+      void ring6(vec2 p, vec2 o, float a, inout vec2 g) { vec2 d = p - o; float r = length(d) + 1e-3, k = r * 15.0 - uWT * 7.5 + a; g += d / r * cos(k) * 1.5 * exp(-r * 1.15) * smoothstep(0.0, 0.12, r); }
+      vec2 wave6(vec2 p) {
+        vec2 g = vec2(0.0); for (int i = 0; i < 5; i++) { float f = float(i), a = f * 2.4 + 0.7; vec2 d = vec2(cos(a), sin(a)); g += d * cos(dot(p, d) * (2.1 + f * 1.7) + uWT * (0.9 + f * 0.35) + sin(p.y * 0.9 + f) * 1.3) * (0.30 - f * 0.035); }
+        if (uWC.z > 0.0) { vec2 q = p - uWC.xy; float n = floor(atan(q.y / uWC.w, q.x / uWC.z) / 0.448799); for (int i = -1; i <= 1; i++) { float a = (n + float(i) + 0.5) * 0.448799; ring6(p, uWC.xy + vec2(cos(a) * uWC.z, sin(a) * uWC.w), a * 5.0, g); } }
+        return g; }
+      void main() {`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+      vec3 wP6 = cameraPosition - vViewPosition * mat3(viewMatrix); vec2 wG6 = wave6(wP6.xz); normal = normalize(normal - mat3(viewMatrix) * vec3(wG6.x, 0.0, wG6.y) * 0.16);
+      totalEmissiveRadiance = totalEmissiveRadiance * 0.7 + vec3(0.07, 0.24, 0.30) * clamp(dot(wG6, vec2(0.6, 0.8)), 0.0, 1.6);`); };
+  return m;
+}

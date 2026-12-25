@@ -90,7 +90,7 @@ function pools6() {
     const x = sd * PX, d = z > C6.rz ? 7.6 : D1;
     // a stone basin with a rounded lip, lit water inside
     for (const [w, l, px, pz] of [[PW + 0.9, 0.55, x, z - d / 2], [PW + 0.9, 0.55, x, z + d / 2], [0.55, d, x - PW / 2 - 0.18, z], [0.55, d, x + PW / 2 + 0.18, z]]) { add6(new RoundedBoxGeometry(w, 0.6, l, 3, 0.1), stone, px, 0.3, pz); add6(new THREE.BoxGeometry(Math.max(0.12, w - 0.4), 0.02, Math.max(0.12, l - 0.4)), gold, px, 0.605, pz); }
-    const wm = W.pool.clone(); wm.map = wm.emissiveMap = flow6('rip', PW / 4, d / 4); add6(new THREE.PlaneGeometry(PW, d), wm, x, 0.46, z, -Math.PI / 2);
+    const wm = waterFx6(W.pool.clone(), x, z, 3.6, d / 2 - 1.0); wm.map = wm.emissiveMap = flow6('rip', PW / 4, d / 4); add6(new THREE.PlaneGeometry(PW, d), wm, x, 0.46, z, -Math.PI / 2).userData.dyn = true;
     solids.push({ x, z, rx: PW / 2 + 0.5, rz: d / 2 + 0.35 });
     statue6(Object.assign({}, STATUES6[key], { x, z, y: 0.3, ry: -sd * Math.PI / 2 + (z > C6.rz ? sd * 0.45 : -sd * -0.0), s: 2.35, base: [1.35, 1.7], solid: false, model: key }, key === 'luck' ? { base: [2.0, 1.4] } : null));
     for (let k = 0; k < 14; k++) { const a = (k + 0.5) / 14 * Math.PI * 2; jets.push([x + Math.cos(a) * 3.6, z + Math.sin(a) * (d / 2 - 1.0), k / 14, sd]); }
@@ -162,7 +162,7 @@ function falls6() {
     add6(new RoundedBoxGeometry(1.5, 0.9, L + 2.4, 3, 0.2), ivory, x - sd * 0.5, H + 0.7, z); add6(new THREE.BoxGeometry(0.06, 0.12, L), light, x - sd * 1.28, H + 0.3, z);
     // the plunge pool, brim full, with mist where the water lands
     add6(new RoundedBoxGeometry(2.6, 0.62, L + 1.8, 3, 0.14), ivory, x - sd * 1.2, 0.31, z); add6(new THREE.BoxGeometry(2.3, 0.02, L + 1.5), gold, x - sd * 1.2, 0.625, z);
-    const wm = water6().pool.clone(); wm.map = wm.emissiveMap = flow6('rip', 0.6, 4); add6(new THREE.PlaneGeometry(2.1, L + 1.3), wm, x - sd * 1.2, 0.64, z, -Math.PI / 2);
+    const wm = waterFx6(water6().pool.clone(), 0, 0, 0, 0); wm.map = wm.emissiveMap = flow6('rip', 0.6, 4); add6(new THREE.PlaneGeometry(2.1, L + 1.3), wm, x - sd * 1.2, 0.64, z, -Math.PI / 2).userData.dyn = true;
     for (let k = 0; k < 22; k++) inst('mist6', () => new THREE.SphereGeometry(0.5, 10, 8), mist6(), M4(x - sd * (0.8 + (k % 3) * 0.3), 0.72 + (k % 2) * 0.12, z + (k / 21 - 0.5) * (L - 1.4), 0, k, 0, 0.8 + (k % 4) * 0.2, 0.45, 0.9), { noShadow: true });
     solids.push({ x: x - sd * 1.1, z, rx: 1.6, rz: L / 2 + 1.1 });
     void CH;

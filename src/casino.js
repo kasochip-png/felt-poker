@@ -70,7 +70,12 @@ float fmN(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
   { const E = THREE0.ShaderChunk.envmap_physical_pars_fragment, k = 'vec4 envMapColor = textureCubeUV( envMap, envMapRotation * reflectVec, roughness );'; if (!E.includes(k)) console.warn('film: shader changed', k);
     put('fragmentShader', '#include <envmap_physical_pars_fragment>', 'uniform sampler2D uMir; uniform mat4 uMirM; uniform float uMirK;\n' + E.replace(k, k + `
 		if (uMirK > 0.0 && roughness < 0.45) { vec3 flP = cameraPosition - vViewPosition * mat3(viewMatrix), flN = inverseTransformDirection(normal, viewMatrix);
-			if (abs(flP.y) < 0.12 && flN.y > 0.9) { vec4 q = uMirM * vec4(flP.x, 0.0, flP.z, 1.0); vec2 u = q.xy / q.w + flN.xz * 0.035; vec4 m = (textureLod(uMir, u, 0.6) * 2.0 + textureLod(uMir, u, 2.4)) / 3.0;
+			#ifdef WATER6
+				bool fl6 = flP.y > 0.2 && flP.y < 1.0 && flN.y > 0.7;
+			#else
+				bool fl6 = abs(flP.y) < 0.12 && flN.y > 0.9;
+			#endif
+			if (fl6) { vec4 q = uMirM * vec4(flP.x, 0.0, flP.z, 1.0); vec2 u = q.xy / q.w + flN.xz * 0.035; vec4 m = (textureLod(uMir, u, 0.6) * 2.0 + textureLod(uMir, u, 2.4)) / 3.0;
 				float f = 1.0 - clamp(dot(normalize(cameraPosition - flP), vec3(0.0, 1.0, 0.0)), 0.0, 1.0); envMapColor.rgb = mix(envMapColor.rgb, m.rgb * (3.2 + 5.0 * (1.0 - f)), uMirK * smoothstep(0.0, 0.03, min(min(u.x, 1.0 - u.x), min(u.y, 1.0 - u.y))) ); } }
 		else if (roughness < 0.45 && inverseTransformDirection(normal, viewMatrix).y > 0.9) envMapColor.rgb *= 1.9;`)); }
   // light from the lamps overhead, read from one map of the floor (src/lean6.js) instead of worked out lamp by lamp
@@ -85,7 +90,7 @@ float fmN(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f)
 vec3 NeutralToneMapping( vec3 color ) { vec3 c = neutral6( color ); c = max( mix( vec3( dot( c, vec3( 0.2126, 0.7152, 0.0722 ) ) ), c, 1.14 ), 0.0 ); return mix( c, c * c * ( 3.0 - 2.0 * c ), 0.22 ) * 1.06; }
 ` + t.slice(e); }
   // light with shape to it: under a lamp it is bright and warm, between lamps calmer and a touch cooler, instead of the same grey everywhere
-  put('fragmentShader', '#include <opaque_fragment>', `{ vec3 mdW = cameraPosition - vViewPosition * mat3(viewMatrix); vec3 mdC = texture2D(uPool, (mdW.xz - vec2(-56.0, -52.0)) / vec2(112.0, 176.0)).rgb; float mdL = mix(smoothstep(0.15, 2.2, dot(mdC, vec3(0.33))), 0.45, smoothstep(5.0, 7.5, mdW.y)); outgoingLight = mix(outgoingLight, totalEmissiveRadiance + (outgoingLight - totalEmissiveRadiance) * mix(vec3(0.52, 0.55, 0.64), vec3(1.16, 1.08, 0.98), mdL), uPoolK); }
+  put('fragmentShader', '#include <opaque_fragment>', `{ vec3 mdW = cameraPosition - vViewPosition * mat3(viewMatrix); vec3 mdC = texture2D(uPool, (mdW.xz - vec2(-56.0, -52.0)) / vec2(112.0, 176.0)).rgb; float mdL = mix(smoothstep(0.15, 2.2, dot(mdC, vec3(0.33))), 0.45, smoothstep(5.0, 7.5, mdW.y)); outgoingLight = mix(outgoingLight, totalEmissiveRadiance + (outgoingLight - totalEmissiveRadiance) * mix(vec3(0.70, 0.72, 0.79), vec3(1.24, 1.17, 1.07), mdL), uPoolK); }
 	#include <opaque_fragment>`);
   for (const k of ['physical', 'lambert']) { const F = S === THREE0.ShaderLib[k] ? S : THREE0.ShaderLib[k]; F.fragmentShader = F.fragmentShader.replace('#include <common>', '#include <common>\nuniform float uNight; uniform vec4 uStar[5];').replace('#include <opaque_fragment>', `if (uNight > 0.001) { vec3 nW = cameraPosition - vViewPosition * mat3(viewMatrix); float nL = 0.0; for (int i = 0; i < 5; i++) { vec3 nD = nW - uStar[i].xyz; nD.y *= 0.55; nL = max(nL, 1.0 - smoothstep(uStar[i].w * 0.45, uStar[i].w, length(nD))); } outgoingLight = mix(outgoingLight, totalEmissiveRadiance * 0.8 + (outgoingLight - totalEmissiveRadiance) * mix(vec3(0.10, 0.12, 0.19), vec3(1.08, 1.0, 0.9), nL), uNight); }
 	#include <opaque_fragment>`); }
@@ -2300,7 +2305,7 @@ function build() {
     for (const o of loose) { scene.remove(o); st.add(o); } scene.add(st); mergeStatic(st); }
   if (G5ON) { lampHot5(); flatFix6(scene); } poolMap6(scene); leanAll(scene);
   home = homePose(); cam.fov = home.fov; cam.updateProjectionMatrix(); cam.position.copy(home.pos); lookNow.copy(home.look); cam.lookAt(lookNow);
-  if (composer) composer.dispose(); composer = lite ? null : new Film6(scene, { glow: 0.13, wide: 0.92, knee: 0.95, ao: 0.9 });   // src/film6.js
+  if (composer) composer.dispose(); composer = lite ? null : new Film6(scene, { glow: 0.17, wide: 0.92, knee: 0.95, ao: 0.9 });   // src/film6.js
   setLive(pendingLive || liveData || {}); placeMe(); if (G5ON) { crowd5Init(); setCrowd5(crowdWant5); } else syncCrowd(); needs = true;
   // compile every shader the floor uses now (in the background where the browser can), instead of hitching the first
   // time you turn toward something new
