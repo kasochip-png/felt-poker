@@ -19,7 +19,8 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
     await store.stat(pid, Object.assign({ games: gs }, extra || {}));
   }
   // big wins go out to the whole casino the same way slot and roulette jackpots do ('felt.jackpot')
-  const GAME_NAME = { baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Video Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Blast Off', vslot: 'Video Slots', race: 'Horse Racing' };
+  const GAME_NAME = { baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Video Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Blast Off', vslot: 'Video Slots', race: 'Horse Racing',
+    mines: 'Mines', tower: 'Tower Climb', dice: 'Dice', dragontiger: 'Dragon Tiger', mstud: 'Mississippi Stud' };
   async function announce(socket, pid, game, net, text) {
     if (net < BIG_WIN) return;
     const p = await store.get(pid); if (!p) return;
@@ -260,6 +261,131 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
       cb && cb(Object.assign({ spins: (st.freeSpins || 0) + pack[0], bank }, meOf ? await meOf(socket.pid) : {}));
     })));
 
+
+    /* ---------------- batch 4: Mines, Tower Climb, Dice, Dragon Tiger, Mississippi Stud ---------------- */
+    // pay out a finished run: clear the saved run first (so a retry can never pay twice), then pay with any luck boost
+    async function payRun(pid, game, key, stake, back, text) {
+      await store.stat(pid, { [key]: null });
+      const bx = boost(game); if (bx > 1 && back > stake) back = stake + Math.floor((back - stake) * bx);
+      const bank = back ? await store.add(pid, back) : (await store.get(pid)).bank;
+      await stat(pid, game, back - stake); xp(pid, 3); announce(socket, pid, game, back - stake, text).catch(() => {});
+      return { back, bank, boost: bx > 1 ? bx : 0 };
+    }
+    async function lostRun(pid, game, key, stake) { await store.stat(pid, { [key]: null }); await stat(pid, game, -stake); xp(pid, 2); return (await store.get(pid)).bank; }
+
+    // Mines: the board is laid when you start and lives on the player record (never sent until the run ends)
+    const minesPub = r => r && { bet: r.bet, mines: r.m, picked: r.picked, mult: G.minesMult(r.m, r.picked.length), next: r.picked.length < G.MINES.N - r.m ? G.minesMult(r.m, r.picked.length + 1) : 0 };
+    socket.on('g.mines', wrap(once(async (m, cb) => {
+      const pid = socket.pid, p = await store.get(pid), cur = ((p && p.stats) || {}).mines;
+      if (m.act === 'peek') return cb && cb({ run: minesPub(cur) || null, bank: p.bank });
+      if (m.act === 'start') {
+        if (cur) return cb && cb({ run: minesPub(cur), bank: p.bank, resumed: true });
+        const n = Math.floor(+m.mines); if (!(n >= 1 && n <= G.MINES.N - 1)) return fail(cb, 'Pick 1 to ' + (G.MINES.N - 1) + ' mines.');
+        const bet = G.clampBet(m.bet, G.MINES.MIN, G.MINES.MAX); if (bet <= 0) return fail(cb, 'Bets start at ' + G.MINES.MIN + '.');
+        const run = { bet, m: n, lay: G.minesLay(n, rnd), picked: [] };
+        const bank = await store.add(pid, -bet); if (bank == null) return fail(cb, 'Not enough chips in your bank.');
+        await store.stat(pid, { mines: run });
+        return cb && cb({ run: minesPub(run), bank });
+      }
+      if (!cur) return fail(cb, 'Start a game first.');
+      if (m.act === 'pick') {
+        const t = Math.floor(+m.tile); if (!(t >= 0 && t < G.MINES.N)) return fail(cb, 'Pick a tile.');
+        if (cur.picked.includes(t)) return fail(cb, 'You already turned that one.');
+        if (cur.lay.includes(t)) { const bank = await lostRun(pid, 'mines', 'mines', cur.bet); return cb && cb({ tile: t, boom: true, lay: cur.lay, picked: cur.picked, lost: cur.bet, run: null, bank }); }
+        const run = Object.assign({}, cur, { picked: cur.picked.concat([t]) });
+        if (run.picked.length >= G.MINES.N - run.m) {   // every safe tile found: cash out for them
+          const mult = G.minesMult(run.m, run.picked.length), r = await payRun(pid, 'mines', 'mines', run.bet, Math.floor(run.bet * mult), mult + 'x');
+          return cb && cb(Object.assign({ tile: t, boom: false, cleared: true, mult, lay: run.lay, picked: run.picked, run: null }, r));
+        }
+        await store.stat(pid, { mines: run }); return cb && cb({ tile: t, boom: false, run: minesPub(run), bank: p.bank });
+      }
+      if (m.act === 'cash') {
+        if (!cur.picked.length) return fail(cb, 'Turn at least one tile first.');
+        const mult = G.minesMult(cur.m, cur.picked.length), r = await payRun(pid, 'mines', 'mines', cur.bet, Math.floor(cur.bet * mult), mult + 'x');
+        return cb && cb(Object.assign({ mult, lay: cur.lay, picked: cur.picked, run: null }, r));
+      }
+      return fail(cb, 'Unknown.');
+    })));
+
+    // Tower Climb: every floor's traps are set when you start; pick a door per floor, cash out any time after floor 1
+    const towerPub = r => r && { bet: r.bet, lv: r.lv, floor: r.floor, doors: G.TOWER.LV[r.lv][0], path: r.path, mult: G.towerMult(r.lv, r.floor), next: r.floor < G.TOWER.FLOORS ? G.towerMult(r.lv, r.floor + 1) : 0 };
+    socket.on('g.tower', wrap(once(async (m, cb) => {
+      const pid = socket.pid, p = await store.get(pid), cur = ((p && p.stats) || {}).tower;
+      if (m.act === 'peek') return cb && cb({ run: towerPub(cur) || null, bank: p.bank });
+      if (m.act === 'start') {
+        if (cur) return cb && cb({ run: towerPub(cur), bank: p.bank, resumed: true });
+        const lv = Object.prototype.hasOwnProperty.call(G.TOWER.LV, m.lv) ? m.lv : null; if (!lv) return fail(cb, 'Pick a difficulty.');
+        const bet = G.clampBet(m.bet, G.TOWER.MIN, G.TOWER.MAX); if (bet <= 0) return fail(cb, 'Bets start at ' + G.TOWER.MIN + '.');
+        const run = { bet, lv, lay: G.towerLay(lv, rnd), floor: 0, path: [] };
+        const bank = await store.add(pid, -bet); if (bank == null) return fail(cb, 'Not enough chips in your bank.');
+        await store.stat(pid, { tower: run });
+        return cb && cb({ run: towerPub(run), bank });
+      }
+      if (!cur) return fail(cb, 'Start a climb first.');
+      if (m.act === 'pick') {
+        const d = Math.floor(+m.door); if (!(d >= 0 && d < G.TOWER.LV[cur.lv][0])) return fail(cb, 'Pick a door.');
+        const traps = cur.lay[cur.floor];
+        if (traps.includes(d)) { const bank = await lostRun(pid, 'tower', 'tower', cur.bet); return cb && cb({ door: d, trap: true, traps, lay: cur.lay, path: cur.path, lost: cur.bet, run: null, bank }); }
+        const run = Object.assign({}, cur, { floor: cur.floor + 1, path: cur.path.concat([d]) });
+        if (run.floor >= G.TOWER.FLOORS) {   // reached the top: paid automatically
+          const mult = G.towerMult(run.lv, run.floor), r = await payRun(pid, 'tower', 'tower', run.bet, Math.floor(run.bet * mult), 'the top, ' + mult + 'x');
+          return cb && cb(Object.assign({ door: d, trap: false, top: true, mult, lay: run.lay, path: run.path, run: null }, r));
+        }
+        await store.stat(pid, { tower: run }); return cb && cb({ door: d, trap: false, traps, run: towerPub(run), bank: p.bank });
+      }
+      if (m.act === 'cash') {
+        if (!cur.floor) return fail(cb, 'Climb at least one floor first.');
+        const mult = G.towerMult(cur.lv, cur.floor), r = await payRun(pid, 'tower', 'tower', cur.bet, Math.floor(cur.bet * mult), 'floor ' + cur.floor + ', ' + mult + 'x');
+        return cb && cb(Object.assign({ mult, lay: cur.lay, path: cur.path, run: null }, r));
+      }
+      return fail(cb, 'Unknown.');
+    })));
+
+    // Dice: one roll from 0.00 to 99.99, over or under your target
+    socket.on('g.dice', wrap(async (m, cb) => {
+      if (!ok('dice', 250)) return fail(cb, 'The dice are still rolling.');
+      const over = !!m.over, t = Math.round(+m.target * 100) / 100;
+      if (!isFinite(t) || !G.diceOk(t, over)) return fail(cb, 'Pick a target with a 2% to 98% chance.');
+      const bet = G.clampBet(m.bet, G.DICE.MIN, G.DICE.MAX); if (bet <= 0) return fail(cb, 'Bets start at ' + G.DICE.MIN + '.');
+      const mult = G.diceMult(t, over), tH = Math.round(t * 100);
+      await play(socket, cb, 'dice', bet, () => { const rH = rnd(10000), win = over ? rH > tH : rH < tH; return { roll: rH / 100, target: t, over, win, mult, back: win ? Math.floor(bet * mult) : 0, text: (over ? 'over ' : 'under ') + t.toFixed(2) + ' at ' + mult + 'x' }; });
+    }));
+
+    // Dragon Tiger: one card each, high card wins
+    socket.on('g.dragontiger', wrap(once(async (m, cb) => {
+      if (!ok('dt', 1500)) return fail(cb, 'The cards are still out.');
+      const bets = {}; let total = 0;
+      for (const k of ['dragon', 'tiger', 'tie', 'suited']) { const a = G.clampBet((m.bets || {})[k], G.DT.MIN, G.DT.MAX); if (a < 0) return fail(cb, 'Bets start at ' + G.DT.MIN + '.'); if (a) { bets[k] = a; total += a; } }
+      if (bets.dragon && bets.tiger) return fail(cb, 'Pick Dragon or Tiger, not both.');
+      await play(socket, cb, 'dragontiger', total, () => { const d = G.dtDeal(rnd), s = G.dtSettle(bets, d); return { deal: d, win: s.win, back: s.back, text: s.win === 'tie' ? 'a tie' : s.win }; });
+    })));
+
+    // Mississippi Stud: all five cards are dealt at the start and saved; the shared ones are shown one by one
+    const msPub = r => r && { ante: r.ante, raises: r.raises, hand: r.cards.slice(0, 2), shown: r.cards.slice(2, 2 + r.raises.length), wager: r.ante + r.raises.reduce((a, x) => a + x, 0) };
+    socket.on('g.mstud', wrap(once(async (m, cb) => {
+      const pid = socket.pid, p = await store.get(pid), cur = ((p && p.stats) || {}).mstud;
+      if (m.act === 'peek') return cb && cb({ run: msPub(cur) || null, bank: p.bank });
+      if (m.act === 'deal') {
+        if (cur) return cb && cb({ run: msPub(cur), bank: p.bank, resumed: true });
+        const ante = G.clampBet(m.ante, G.MS.MIN, G.MS.MAX); if (ante <= 0) return fail(cb, 'The ante starts at ' + G.MS.MIN + '.');
+        const run = { ante, cards: G.msDeal(rnd), raises: [] };
+        const bank = await store.add(pid, -ante); if (bank == null) return fail(cb, 'Not enough chips in your bank.');
+        await store.stat(pid, { mstud: run });
+        return cb && cb({ run: msPub(run), bank });
+      }
+      if (!cur) return fail(cb, 'Deal first.');
+      const wager = cur.ante + cur.raises.reduce((a, x) => a + x, 0);
+      if (m.act === 'fold') { const bank = await lostRun(pid, 'mstud', 'mstud', wager); return cb && cb({ folded: true, cards: cur.cards, lost: wager, run: null, bank }); }
+      if (m.act === 'raise') {
+        const x = Math.floor(+m.x); if (!(x >= 1 && x <= 3)) return fail(cb, 'Bet 1x, 2x or 3x the ante.');
+        const amt = cur.ante * x, bank = await store.add(pid, -amt); if (bank == null) return fail(cb, 'Not enough chips in your bank. You can fold.');
+        const run = Object.assign({}, cur, { raises: cur.raises.concat([amt]) });
+        if (run.raises.length < 3) { await store.stat(pid, { mstud: run }); return cb && cb({ run: msPub(run), bank }); }
+        const s = G.msSettle(run.ante, run.raises, run.cards), r = await payRun(pid, 'mstud', 'mstud', s.wager, s.back, s.name);
+        return cb && cb(Object.assign({ cards: run.cards, rank: s.rank, name: s.name, wager: s.wager, run: null }, r));
+      }
+      return fail(cb, 'Unknown.');
+    })));
 
     socket.on('g.megapot', (m, cb) => { cb && cb({ pot: MP.pot, last: MP.last }); });
     socket.on('g.vslot', wrap(async (m, cb) => {
