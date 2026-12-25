@@ -1,5 +1,15 @@
 - Dec 24, 9:58 AM: joined with the Gamealia branch and tested (blackjack, poker, roulette, crash, slots, kart, claw, card on the Gamealia build; 59 stops; walking). In single-player builds the goal tower is a WEEKLY GOAL of 40 of your own table hands (GOAL_TARGET in demo/shims.js). docs/ (the public ad demo) still has the older build. Don't merge the Gamealia first-minute guide until that chat says it passed.
 
+## Dec 24, 11 PM ET: 3D models and five new games
+- Models in public/models, loaded by model6() in src/model6.js: vault, statues-marble, statues-gold, cars, chandelier, reef, rocket. 2.09 MB in all (limit 3). Recipes: tools/blender/*.py with *-pack.sh. Every one has a coded fallback if the file does not load.
+- Version 2 for Gamealia (xl5dlx up to d3cb15c) is merged, with src/unseen6.js.
+- New games: pieces in src/mines6.js, panels in src/run-ui.js (NG_HTML2, NG_CLICK2, NG_PEEK2, NG_LIVE2, NG_BETS2, NG_CARDS2 are the hooks a new game fills in), rules in src/games.js, server in server/games.js (g.mines, g.tower, g.dice, g.dragontiger, g.mstud).
+- Where: Mines (-40.4, 135.6) by the river; Tower Climb (39.8, 137.2) facing the doors; Dice on level 3 (ring 255); Dragon Tiger and Mississippi Stud on level 4 (ring 255 and 285).
+- Light mode builds round shapes with fewer segments: read geometry.parameters, never the number you asked for. Never put a // comment in the middle of a line.
+- Passed: src/games-test.js, server/games-batch4-test.js, e2e/demo-play.js mines,tower,dice,dragontiger,mstud, goto (65 stops), walkseen 42/42. Draws at the entrance 356, bank 204.
+- Kason, Dec 24 10:45 PM ET: ship to our platforms overnight (public demo and game sites, not Render), add tutorials and better gameplay. Hold new Gamealia uploads until their review of version 2 is back.
+- Next: a short how-to-play for every game, then e2e/full-house.js and first-night.js on the final build, karts page test, bot chat's reports, Mac speed reading.
+
 ## Dec 24, 10:40 PM ET: version 2 joined (224acd0), Daily Chests built (branch only)
 - src/days6.js: seven chests by the entrance at (15.2, 113.4), pick kind 'days', go-to 'days'. Server comp.days in server/comp.js: DAYS7 amounts, extras at chest 10/30/100, stats.chestN + chestDay; a missed day keeps the place. The old small sign-in bonus is unchanged. Test: node e2e/days.js (restarts the server on later days with e2e/shift-clock.js).
 - Moved a piece? Run tools/bake-stands.js, then build.
