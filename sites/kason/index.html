@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Kason Game Studios</title>
+<meta name="claude:search" content="The website of Kason Game Studios, a maker of free 3D browser games. Shows three games, FELT, Rarefy and Sunlap, with moving pictures, facts, play links and a contact address. A game studio portfolio on bright yellow with 3D game characters standing on the studio's name.">
+<meta name="description" content="Free 3D games that open right in your browser: FELT, Rarefy and Sunlap.">
+<meta name="theme-color" content="#ffc62b">
+<link rel="canonical" href="https://kasongames.onrender.com/"><meta property="og:url" content="https://kasongames.onrender.com/"><meta property="og:image" content="https://kasongames.onrender.com/pics/share.jpg">
+<meta property="og:type" content="website"><meta property="og:title" content="Kason Game Studios"><meta property="og:description" content="Free 3D games that open right in your browser.">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+@font-face{font-family:Anybody;src:url(fonts/anybody.woff2) format("woff2");font-weight:900;font-stretch:125%;font-display:swap}
+@font-face{font-family:Inter;src:url(fonts/inter.woff2) format("woff2");font-weight:100 900;font-display:swap}
+@font-face{font-family:Cinzel;src:url(fonts/cinzel.woff2) format("woff2");font-weight:400 900;font-display:swap}
+@font-face{font-family:Fredoka;src:url(fonts/fredoka.woff2) format("woff2");font-weight:300 700;font-display:swap}
+@font-face{font-family:"Inter Black";src:url(fonts/inter-900.woff2) format("woff2");font-weight:900;font-display:swap}
+:root{color-scheme:light;--sun:#ffc62b;--ink:#17131f;--blue:#2347e6;--side:max(5vw,20px)}
+*{box-sizing:border-box;min-width:0}html{scroll-behavior:smooth}
+body{margin:0;background:var(--sun);color:var(--ink);font:17px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+img,video{display:block;max-width:100%}
+h2,.big{font-family:Anybody,Inter,system-ui,sans-serif;font-weight:900;font-stretch:125%;line-height:1.05;letter-spacing:-.02em;margin:0;text-wrap:balance}
+h2{font-size:clamp(30px,4.6vw,52px)}p{margin:0}
+a{color:inherit}:focus-visible{outline:4px solid var(--blue);outline-offset:4px}
+.btn{display:inline-flex;align-items:center;min-height:56px;padding:12px 30px;border-radius:14px;font-weight:800;font-size:19px;text-decoration:none;transition:transform .12s}
+.btn:hover{transform:translateY(-3px)}.btn:active{transform:translateY(3px)}
+
+.top{position:relative;overflow:hidden}
+.top h1{margin:0;position:relative}.top h1 img{width:100%;height:min(56.2vw,84svh);object-fit:cover;object-position:50% 62%}
+.top h1::after{content:"";position:absolute;inset:auto 0 0;height:19%;background:linear-gradient(#ffc62b00,#ffc62b)}
+.pitch{position:relative;display:flex;flex-wrap:wrap;gap:20px 40px;align-items:center;justify-content:space-between;padding:0 var(--side) clamp(28px,4vw,52px);margin-top:clamp(-56px,-3.6vw,-20px)}
+.pitch .big{font-size:clamp(25px,2.9vw,40px);max-width:20ch}
+.go{display:flex;flex-wrap:wrap;gap:14px}.go .btn:first-child{background:var(--ink);color:#fff}.go .btn+.btn{box-shadow:inset 0 0 0 3px var(--ink)}
+
+.game{position:relative;display:flex;flex-direction:column;justify-content:flex-end;min-height:min(92svh,860px);padding:clamp(28px,5vw,64px) var(--side);isolation:isolate;overflow:hidden}
+.game>video{position:absolute;inset:0;width:128%;max-width:none;height:100%;object-fit:cover;z-index:-2}
+.game::before{content:"";position:absolute;inset:0;z-index:-1}
+.game h2{font-size:clamp(64px,12vw,168px);line-height:.95}
+.game .line{font-size:clamp(20px,2.3vw,29px);font-weight:700;line-height:1.25;margin:14px 0 10px}
+.game .more{max-width:54ch}.game .btn{align-self:flex-start;margin-top:26px;font-size:22px;min-height:64px;padding-inline:38px}
+
+.felt{color:#fff3d9}.felt::before{background:linear-gradient(#1a070900 18%,#1a0709d9 74%,#1a0709)}
+.felt h2{font-family:Cinzel,Georgia,serif;font-weight:600;font-stretch:100%;letter-spacing:.1em;color:#f3d489}
+.felt .btn{background:#f0c869;color:#2a1206}
+.shots{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));background:#1a0709}.shots img{width:100%;height:auto}
+
+.rare{color:#fff;background:linear-gradient(#4fb0f0,#bfe6fb 66%);min-height:min(96svh,900px)}
+.rare::before{inset:auto 0 0;height:47%;border-top:16px solid #57b947;background:linear-gradient(#1b0c1d73,#1b0c1da6),url(pics/topsoil.png) 50% 0/768px auto;image-rendering:pixelated}
+.rare h2{font-family:Fredoka,system-ui,sans-serif;font-weight:700;font-stretch:100%;text-shadow:0 .035em 0 #6a3fe0,0 .07em 0 #4a27ad;position:absolute;top:clamp(28px,6vw,72px);left:var(--side)}
+.rare .btn{background:#ffc93f;color:#33186b}
+.glint{position:absolute;right:max(9vw,24px);bottom:calc(47% + 12px);height:min(37%,320px);width:auto;animation:hop 2.6s ease-in-out infinite}
+@keyframes hop{0%,60%,100%{transform:none}75%{transform:translateY(-26px)}88%{transform:none}93%{transform:translateY(-7px)}}
+.gems{position:absolute;right:max(7vw,24px);bottom:clamp(40px,9vw,120px);display:flex;gap:clamp(18px,3vw,44px);align-items:flex-end;list-style:none;margin:0;padding:0;font:700 clamp(18px,2vw,25px)/1.2 Fredoka,system-ui,sans-serif;text-align:center}
+.gems img{width:clamp(52px,6vw,88px);height:auto;margin:0 auto 10px}.gems span{display:block;color:#ffd85e}
+
+.sun{color:#fff}.sun::before{background:linear-gradient(#17131f00 30%,#17131fd9 82%,#17131ff2)}
+.sun h2{font-family:"Inter Black",Inter,sans-serif;font-stretch:100%;letter-spacing:-.055em;color:#fff8e8;text-shadow:0 .035em 0 #ef4b2b}
+.sun .btn{background:#ef4b2b;color:#fff;box-shadow:0 5px 0 #9c2410}
+.kerb{height:24px;background:repeating-linear-gradient(100deg,#e2472a 0 64px,#fff 64px 128px)}
+
+.facts,.hire{padding:clamp(56px,8vw,112px) var(--side)}
+.facts>*{max-width:1240px;margin-inline:auto}
+table{width:100%;border-collapse:collapse;margin-top:34px;font-size:18px}
+th,td{text-align:left;vertical-align:top;padding:17px 20px 17px 0;border-top:3px solid var(--ink)}
+thead td{border:0}thead th{border:0;font:900 clamp(21px,2.2vw,29px)/1.1 Anybody,Inter,sans-serif;font-stretch:125%}tbody th{font-weight:500;width:21%}td{font-weight:700}
+.hire{background:var(--blue);color:#fff}.hire>div{max-width:1240px;margin:auto;display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:36px 72px;align-items:end}
+.hire h2{font-size:clamp(38px,6.4vw,84px)}.hire p{font-size:20px;max-width:42ch}.hire :focus-visible{outline-color:#fff}
+.mail{display:block;font-weight:800;font-size:clamp(21px,2.5vw,32px);margin:22px 0;overflow-wrap:anywhere;text-underline-offset:6px;text-decoration-thickness:3px}
+.hire button{background:var(--sun);color:var(--ink);border:0;font-family:inherit;cursor:pointer}
+footer{background:var(--ink);color:#fff;padding:26px var(--side);display:flex;flex-wrap:wrap;gap:8px 32px;justify-content:space-between;font-size:16px}
+
+@media(max-width:760px){
+.top h1 img{height:auto}.top h1::after{height:26%}.pitch{margin-top:-34px}.go{width:100%}.go .btn{flex:1;justify-content:center;padding-inline:16px;white-space:nowrap}
+.game{min-height:max(84svh,700px)}.game>video{width:100%;height:62%}.felt{background:#1a0709}.sun{background:#17131f}.felt::before{background:linear-gradient(#1a070900 22%,#1a0709 61%)}.sun::before{background:linear-gradient(#17131f00 26%,#17131f 61%)}.game .btn{align-self:stretch;justify-content:center}
+.rare{min-height:920px}.rare::before{height:58%}.glint{bottom:calc(58% + 12px);height:190px;right:50%;translate:50%}
+.gems{position:static;justify-content:space-between;margin-bottom:26px}
+.hire>div{grid-template-columns:minmax(0,1fr)}
+thead{display:none}tr{display:block;border-top:3px solid var(--ink);padding:14px 0}th,td{display:block;border:0;padding:3px 0;width:auto!important}tbody th{font-weight:900}td{font-weight:500}td::before{content:attr(data-l) ": ";font-weight:800}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
+</style></head><body>
+<header class="top">
+<h1><picture><source media="(max-width:760px)" srcset="pics/cast-tall.webp" width="1000" height="1000"><img src="pics/cast.webp" width="1800" height="1012" alt="Kason Game Studios" fetchpriority="high"></picture></h1>
+<div class="pitch"><p class="big">Free 3D games that open right in your browser</p>
+<div class="go"><a class="btn" href="#games">See the games</a><a class="btn" href="#contact">Contact Kason</a></div></div>
+</header>
+<main>
+<section class="game felt" id="games"><video src="pics/felt.mp4" poster="pics/felt.jpg" muted loop playsinline preload="none" aria-label="A player walks past fountains into the FELT casino"></video>
+<h2>FELT</h2><p class="line">Walk into a 3D casino and pick a game.</p>
+<p class="more">Poker, blackjack, roulette, go-karts, darts and chess, all real 3D pieces on one big floor. Free chips only: nothing to buy, nothing to cash out, no prizes.</p>
+<a class="btn" href="https://playfelt.onrender.com/">Play FELT</a></section>
+<div class="shots"><img src="pics/poker.webp" width="720" height="413" loading="lazy" alt="A poker table in FELT"><img src="pics/roulette.webp" width="720" height="413" loading="lazy" alt="A roulette wheel and a table of chips in FELT"><img src="pics/darts.webp" width="720" height="413" loading="lazy" alt="A dartboard in FELT"></div>
+
+<section class="game rare"><h2>Rarefy</h2><img class="glint" src="pics/glint.webp" width="255" height="345" loading="lazy" alt="Glint, a small blue digging robot">
+<ul class="gems" aria-label="Name a pizza topping: rarer answers dig deeper"><li><img src="pics/gem0.webp" width="104" height="116" alt="">Pepperoni<span>100 m</span></li><li><img src="pics/gem2.webp" width="104" height="116" alt="">Artichokes<span>158 m</span></li><li><img src="pics/gem3.webp" width="104" height="116" alt="">Goji berry<span>252 m</span></li></ul>
+<p class="line">Trivia where rare answers win.</p>
+<p class="more">Name a pizza topping. Any right answer counts, but the rarer it is, the deeper your robot digs. Your gems open crates in a 3D block world.</p>
+<a class="btn" href="https://playrarefy.onrender.com/">Play Rarefy</a></section>
+
+<section class="game sun"><video src="pics/sunlap.mp4" poster="pics/sunlap.jpg" muted loop playsinline preload="none" aria-label="A red race car speeds along a Sunlap track"></video>
+<h2>Sunlap</h2><p class="line">One new track every day. Beat your own ghost.</p>
+<p class="more">A 3D racer with the same daily track for everyone. A race takes a little over a minute, so there is always time to find a faster line.</p>
+<a class="btn" href="https://playsunlap.onrender.com/">Play Sunlap</a></section>
+<div class="kerb"></div>
+
+<section class="facts"><h2>The quick facts</h2>
+<table><thead><tr><td></td><th scope="col">FELT</th><th scope="col">Rarefy</th><th scope="col">Sunlap</th></tr></thead><tbody>
+<tr><th scope="row">Kind of game</th><td data-l="FELT">Free-chip 3D casino</td><td data-l="Rarefy">Trivia</td><td data-l="Sunlap">3D racing</td></tr>
+<tr><th scope="row">Made for</th><td data-l="FELT">Ages 13 and up</td><td data-l="Rarefy">All ages</td><td data-l="Sunlap">All ages</td></tr>
+<tr><th scope="row">Plays on</th><td data-l="FELT">Computer and phone browsers</td><td data-l="Rarefy">Computer and phone browsers</td><td data-l="Sunlap">Computer and phone browsers</td></tr>
+<tr><th scope="row">First load</th><td data-l="FELT">About 3.5 MB</td><td data-l="Rarefy">About 0.5 MB</td><td data-l="Sunlap">About 1.4 MB</td></tr>
+<tr><th scope="row">Price</th><td data-l="FELT">Free, no real money</td><td data-l="Rarefy">Free</td><td data-l="Sunlap">Free</td></tr>
+</tbody></table></section>
+
+<section class="hire" id="contact"><div><h2>Need a game? Ask Kason.</h2>
+<div><p>Put one of these games on your site, or ask for something new.</p>
+<a class="mail" href="mailto:kasochip@gmail.com" id="mail">kasochip@gmail.com</a>
+<button class="btn" id="copy" type="button">Copy email</button></div></div></section>
+</main>
+<footer><span>Kason Game Studios</span><span>No ads and no tracking on this page.</span></footer>
+<script>{
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const seen = new IntersectionObserver(list => { for (const e of list) e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause(); }, { rootMargin: '120px' });
+if (!still) for (const v of document.querySelectorAll('video')) seen.observe(v);
+const b = document.getElementById('copy');
+b.addEventListener('click', async () => {
+  try { await navigator.clipboard.writeText(document.getElementById('mail').textContent); b.textContent = 'Copied'; } catch { b.textContent = 'Select the address to copy'; }
+  setTimeout(() => { b.textContent = 'Copy email'; }, 2000);
+});
+}</script>
+</body></html>
