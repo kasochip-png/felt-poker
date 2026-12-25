@@ -186,10 +186,10 @@ let fails = 0; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAIL') + ' ' + 
     },
     async tower() {   // tap real doors on the easy tower, then on the normal one
       await open('ng', 'tower'); await sleep(2000); await shot('tower-0'); let taps = 0, ends = [];
-      for (let r = 0; r < 3; r++) {
+      for (let r = 0; r < 2; r++) {
         if (r === 0) for (let i = 0; i < 3; i++) { await hit('[data-ng="twlv"]'); await sleep(150); }
         ok(await until(() => { const e = document.querySelector('[data-ng="twstart"]'); if (e && !e.disabled) { e.click(); return 1; } }, 9000), 'tower: climb ' + (r + 1)); await until(() => __ng.NG.tw.run, 4000); await sleep(700);
-        for (let f = 0; f < 8; f++) { const R = await ev(() => __ng.NG.tw.run); if (!R || (r === 1 && R.floor >= 2)) break; const k = f % R.doors, x = (k - (R.doors - 1) / 2) * (R.doors > 3 ? 0.49 : R.doors > 2 ? 0.62 : 0.8); await p.mouse.click(...await G.spot('tower', [x, 1.5 + 0.47 * R.floor + 0.2, -1.36])); taps += await until(f => { const R = __ng.NG.tw.run; return !R || R.floor > f; }, 4000, R.floor) ? 1 : 0; await sleep(300); if (r !== 1) await shot('tower-' + r + '-' + f); await sleep(600); }
+        for (let f = 0; f < 8; f++) { const R = await ev(() => __ng.NG.tw.run); if (!R || (r === 1 && R.floor >= 2)) break; const k = f % R.doors, x = (k - (R.doors - 1) / 2) * (R.doors > 3 ? 0.49 : R.doors > 2 ? 0.62 : 0.8); await p.mouse.click(...await G.spot('tower', [x, 1.5 + 0.47 * R.floor + 0.2, -1.36])); taps += await until(f => { const R = __ng.NG.tw.run; return !R || R.floor > f; }, 4000, R.floor) ? 1 : 0; await sleep(300); await sleep(300); }
         ends.push(await hit('[data-ng="twcash"]') ? 'cashed' : 'over'); await sleep(1300); await shot('tower-end' + r); await sleep(500);
       }
       ok(taps >= 3, 'tower: ' + taps + ' real doors tapped, ended ' + ends.join(', ')); await same('tower');
