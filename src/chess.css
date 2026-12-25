@@ -59,16 +59,17 @@
 #chUI .ch2d .sq{position:relative;border:0;padding:0;margin:0;cursor:pointer;display:grid;place-items:center;min-width:0;min-height:0}
 #chUI .ch2d .sq.l{background:var(--l)}#chUI .ch2d .sq.d{background:var(--d)}
 #chUI .ch2d.hc .sq.l{background:#eeeed2}#chUI .ch2d.hc .sq.d{background:#769656}
-#chUI .ch2d .sq.last{box-shadow:inset 0 0 0 999px rgba(46,170,110,.38)}
-#chUI .ch2d .sq.sel{box-shadow:inset 0 0 0 999px rgba(240,200,90,.5)}
-#chUI .ch2d .sq.pre{box-shadow:inset 0 0 0 999px rgba(90,120,170,.55)}
+#chUI .ch2d .sq.last{background-image:linear-gradient(rgba(46,170,110,.38),rgba(46,170,110,.38))}
+#chUI .ch2d .sq.sel{background-image:linear-gradient(rgba(240,200,90,.5),rgba(240,200,90,.5))}
+#chUI .ch2d .sq.pre{background-image:linear-gradient(rgba(90,120,170,.55),rgba(90,120,170,.55))}
 #chUI .ch2d .sq.chk{background:radial-gradient(circle,#ff2a2a 0,rgba(255,0,0,.4) 45%,transparent 75%),var(--d)}
 #chUI .ch2d .sq:focus-visible{outline:3px solid #5fb0ff;outline-offset:-3px}
 .pc{font-size:calc(var(--s,480px)/8*.8);line-height:1;pointer-events:none;font-family:'Segoe UI Symbol','Noto Sans Symbols2','DejaVu Sans',serif}
-.pc.w{color:#fbf6ea;text-shadow:1px 0 #1b1712,-1px 0 #1b1712,0 1px #1b1712,0 -1px #1b1712,0 2px 4px rgba(0,0,0,.6)}.pc.b{color:#151922;text-shadow:1px 0 #d9c69a,-1px 0 #d9c69a,0 1px #d9c69a,0 -1px #d9c69a,0 2px 4px rgba(0,0,0,.5)}
+.pc{paint-order:stroke fill}
+.pc.w{color:#fbf6ea;-webkit-text-stroke:2px #1b1712;text-shadow:1px 0 #1b1712,-1px 0 #1b1712,0 1px #1b1712,0 -1px #1b1712,0 2px 4px rgba(0,0,0,.6)}.pc.b{color:#151922;-webkit-text-stroke:2px #d9c69a;text-shadow:1px 0 #d9c69a,-1px 0 #d9c69a,0 1px #d9c69a,0 -1px #d9c69a,0 2px 4px rgba(0,0,0,.5)}
 .pc.ghost{position:fixed;transform:translate(-50%,-50%);z-index:999;pointer-events:none;--s:min(94vw,52dvh,600px)}
-#chUI .ch2d .dot{position:absolute;width:30%;height:30%;border-radius:50%;background:rgba(20,30,25,.42)}
-#chUI .ch2d .ring{position:absolute;inset:4%;border-radius:50%;border:5px solid rgba(20,30,25,.45)}
+#chUI .ch2d .dot{position:absolute;width:30%;height:30%;border-radius:50%;background:rgba(196,148,60,.85)}
+#chUI .ch2d .ring{position:absolute;inset:4%;border-radius:50%;border:4px solid rgba(196,148,60,.9)}
 #chUI .ch2d em{position:absolute;font:700 10px Inter,sans-serif;font-style:normal;opacity:.7}
 #chUI .ch2d .sq.l em{color:var(--d)}#chUI .ch2d .sq.d em{color:var(--l)}
 #chUI .ch2d .rk{left:3px;top:2px}#chUI .ch2d .fl{right:3px;bottom:1px}
@@ -78,7 +79,7 @@
 .chpill.thx{bottom:calc(120px + env(safe-area-inset-bottom))}
 @media (max-width:760px),(max-height:500px){
   #chUI .chdock{left:8px;right:8px;width:auto;top:auto;bottom:max(8px,env(safe-area-inset-bottom));max-height:34dvh;padding:10px}
-  #chUI .chplates{right:8px;left:8px;top:max(56px,env(safe-area-inset-top));bottom:calc(34dvh + 16px)}
+  #chUI .chplates{right:8px;left:8px;top:max(8px,env(safe-area-inset-top));bottom:calc(34dvh + 16px)}
   #chUI .chplate{min-width:0;width:100%;padding:6px 8px}
   #chUI .chclk{font-size:18px;min-width:64px}
 }

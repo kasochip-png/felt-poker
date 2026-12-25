@@ -542,3 +542,5 @@ body:has(.modal .cpdock.slim) #fbBtn{right:16px}
 }
 @media (max-width:700px) and (orientation:portrait){.modal.m-slots:has(.rl3d) .box h3 small,.modal.m-slots:has(.rl3d) .box h3 span{display:none}.modal.m-slots:has(.rl3d) .box .sres{font-size:12.5px;line-height:1.35;margin:4px 0;min-height:0}}
 @media (max-width:760px){body:has(#chUI.on) #czTop{visibility:hidden}}
+body:has(#chUI.on) #demoRules{display:none}
+html.lite :is(.vst.hit,.ibmid.win,.ptwin.win){outline:3px solid #ffd86b}

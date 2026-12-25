@@ -5,6 +5,7 @@
 - Trophy Case: 24 one-time feats. List, needs and rewards: `TROPHIES` in src/games.js. Server: `comp.trophy` in server/comp.js (pays once, saved in stats.trophies). 3D: src/trophy6.js (one mesh, dark until earned). Panel and "Trophy earned" note: end of src/run-ui.js. Test: `node e2e/trophy.js URL OUT`.
 - Themed slots have real 3D reels (src/vslot6.js); the camera goes to the Grand Wheel when you spin (`wheelFocus` in src/casino.js).
 - After moving or adding a floor piece: `node tools/bake-stands.js URL`, build again.
+- Light mode removes every box-shadow and text-shadow: mark a "selected" thing with a color, border or outline, never only a shadow.
 - Phones: upright framing for a piece goes in `PHONE6` (src/casino5.js); the panel's button strip and Blast Off sheet are at the end of src/lux.css.
 - Card pit games are covered by e2e/demo-play.js (war reddog tcp lir uth paigow).
 
