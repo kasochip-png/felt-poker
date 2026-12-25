@@ -26,7 +26,7 @@ cat <<'H'
 <meta property="og:description" content="Walk a four-level 3D casino with friends: poker, blackjack, roulette, go-karts and dozens more. Free chips only, nothing to buy or cash out.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%99%A0%3C/text%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;600;700;800;900&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;600;700;800;900&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
 <style>
 H
 cat src/style.css
@@ -41,17 +41,19 @@ H
 echo '</style>'
 echo '</head>'
 echo '<body>'
-echo '<div id="app"></div>'
+# the loading screen is plain HTML, so it shows before any script or font has arrived; casino-ui.js draws the same one over it
+echo '<div id="app"><div class="czload" style="position:fixed"><div class="czlogo big">FELT</div><div class="czbar"><i></i></div><small>Opening the casino doors…</small></div></div>'
+echo '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;600;700;800;900&family=Atkinson+Hyperlegible:wght@400;700&display=swap">'
 echo '<script type="importmap">{"imports":{"three":"/vendor/three.module.min.js","three/addons/":"/vendor/addons/"}}</script>'
 # fetch the 3D casino and its three.js pieces in parallel with the page instead of one after another
 for m in '/casino.js?v=__CZV__' /vendor/three.module.min.js /vendor/addons/environments/RoomEnvironment.js /vendor/addons/geometries/RoundedBoxGeometry.js /vendor/addons/shaders/CopyShader.js /vendor/addons/shaders/LuminosityHighPassShader.js /vendor/addons/shaders/OutputShader.js /vendor/addons/libs/meshopt_decoder.module.js; do echo "<link rel=\"modulepreload\" href=\"$m\">"; done
-echo '<link rel="preload" as="fetch" crossorigin href="/models/rocket.glb">'
-echo '<link rel="preload" as="fetch" crossorigin href="/models/reef.glb">'
-echo '<link rel="preload" as="fetch" crossorigin href="/models/vault.glb">'
-echo '<link rel="preload" as="fetch" crossorigin href="/models/statues-marble.glb">'
-echo '<link rel="preload" as="fetch" crossorigin href="/models/statues-gold.glb">'
-echo '<link rel="preload" as="fetch" crossorigin href="/models/cars.glb">'
-echo '<link rel="preload" as="fetch" crossorigin href="/models/chandelier.glb">'
+echo '<link rel="preload" as="fetch" fetchpriority="low" crossorigin href="/models/rocket.glb">'
+echo '<link rel="preload" as="fetch" fetchpriority="low" crossorigin href="/models/reef.glb">'
+echo '<link rel="preload" as="fetch" fetchpriority="low" crossorigin href="/models/vault.glb">'
+echo '<link rel="preload" as="fetch" fetchpriority="low" crossorigin href="/models/statues-marble.glb">'
+echo '<link rel="preload" as="fetch" fetchpriority="low" crossorigin href="/models/statues-gold.glb">'
+echo '<link rel="preload" as="fetch" fetchpriority="low" crossorigin href="/models/cars.glb">'
+echo '<link rel="preload" as="fetch" fetchpriority="low" crossorigin href="/models/chandelier.glb">'
 echo '<script src="/socket.io/socket.io.js"></script>'
 if [ -n "$FELT_ADS_JSON" ]; then echo "<script>window.FELT_ADS=$FELT_ADS_JSON</script>"; fi   # which ad company, if any (see src/ads.js)
 echo '<script>'; cat src/ads.js; echo '</script>'
