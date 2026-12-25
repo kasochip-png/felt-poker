@@ -14,6 +14,13 @@ fs.rmSync(out, { recursive: true, force: true });
 fs.cpSync(src, path.join(out, 'play'), { recursive: true });
 fs.copyFileSync(pic, path.join(out, 'front.jpg'));
 
+// Google fills this once it approves the site; until then the block stays hidden. Kept well below the Play button: ads may not sit next to controls.
+const client = 'ca-pub-9554348182532559';
+const ad = `<div class="ad"><small>Advertisement</small>
+<ins class="adsbygoogle" data-ad-client="${client}" data-ad-slot="${g.adSlot}" data-ad-format="auto" data-full-width-responsive="true"></ins></div>
+<script>(adsbygoogle = window.adsbygoogle || []).requestNonPersonalizedAds = 1; adsbygoogle.push({});</script>
+<script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${client}" crossorigin="anonymous"></script>`;
+
 const page = (title, body) => `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title}</title><meta name="description" content="${g.line} Free in your browser, no download.">
@@ -23,6 +30,7 @@ main{max-width:760px;margin:auto;padding:28px 20px 48px}h1{font-size:44px;line-h
 .line{font-size:20px;margin:0 0 18px}img{display:block;width:100%;height:auto;border-radius:12px}a{color:${g.accent}}
 .play{display:block;margin:18px 0;padding:16px;border-radius:12px;background:${g.accent};color:#14100a;font-size:21px;font-weight:700;text-align:center;text-decoration:none}
 .play:focus-visible{outline:3px solid #fff;outline-offset:3px}footer{margin-top:40px;font-size:15px}
+.adsbygoogle{display:block}.adsbygoogle[data-ad-status=unfilled],.ad small{display:none}.ad:has([data-ad-status=filled]){margin:34px 0}.ad:has([data-ad-status=filled]) small{display:block}
 </style></head><body><main>
 ${body}
 </main></body></html>
@@ -34,6 +42,7 @@ fs.writeFileSync(path.join(out, 'index.html'), page(`${g.name}: ${g.line}`, `<h1
 <a class="play" href="play/">Play ${g.name}</a>
 <h2>About the game</h2>
 ${g.about.map(p).join('\n')}
+${ad}
 <h2>How to play</h2>
 <ul>${g.how.map(t => `<li>${t}</li>`).join('')}</ul>
 <h2>Controls</h2>
@@ -48,8 +57,8 @@ fs.writeFileSync(path.join(out, 'privacy.html'), page(`${g.name}: privacy`, `<h1
 <h2>What our host sees</h2>
 <p>The site is hosted by Render. Like any web host, it handles your internet address and the pages you ask for so it can send them to you.</p>
 <h2>Ads</h2>
-<p>We have applied to show ads from Google AdSense. Until Google approves this site, it shows no ads and loads nothing from Google's ad service.</p>
-<p>Once ads are on, Google and its partners may use cookies and your internet address to show ads, limit repeats and measure them. Our players include teens, so we ask for ads that are not based on personal interests. You can read <a href="https://policies.google.com/technologies/partner-sites">how Google uses data from sites like this one</a> and change your choices in <a href="https://myadcenter.google.com/">My Ad Center</a>.</p>
+<p>The front page of this site shows ads from Google AdSense, once Google has approved the site. The game itself has no ads right now.</p>
+<p>Google and its partners may use cookies and your internet address to show ads, limit repeats and measure them. Our players include teens, so we ask for ads that are not based on personal interests. You can read <a href="https://policies.google.com/technologies/partner-sites">how Google uses data from sites like this one</a> and change your choices in <a href="https://myadcenter.google.com/">My Ad Center</a>.</p>
 <footer><a href="./">Back to ${g.name}</a></footer>`));
 fs.writeFileSync(path.join(out, 'ads.txt'), 'google.com, pub-9554348182532559, DIRECT, f08c47fec0942fa0\n');
 
