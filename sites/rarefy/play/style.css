@@ -1286,6 +1286,10 @@ body.bx-touch-on .bx-gtrack { top: 98px; max-width: 220px; font-size: 11.5px; }
 .portal-swirl::after { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: radial-gradient(circle, #fff 0, rgba(195,155,255,.9) 35%, rgba(20,10,40,.9) 100%); }
 @keyframes portalSpin { to { transform: rotate(360deg); } }
 .portal-flash { position: fixed; inset: 0; z-index: 9999; pointer-events: none; background: radial-gradient(circle at 50% 55%, #fff 0, #c39bff 18%, #4fe08a 40%, #0b0618 80%); animation: portalFlash .6s ease-in forwards; }
+.portal-btn[data-action="sunlap"] { background: linear-gradient(135deg, rgba(255, 90, 54, .24), rgba(255, 190, 90, .18)); border-color: rgba(255, 190, 110, .4); }
+.portal-btn[data-action="sunlap"] .portal-swirl { background: conic-gradient(from 0deg, #ffd27a, #ff5a36, #ff4678, #ffb060, #ffd27a); box-shadow: 0 0 18px rgba(255, 130, 70, .55); }
+.portal-btn[data-action="sunlap"] .portal-swirl::after { background: radial-gradient(circle, #fff 0, rgba(255, 206, 120, .9) 35%, rgba(50, 12, 24, .9) 100%); }
+.portal-flash.sunlap { background: radial-gradient(circle at 50% 55%, #fff 0, #ffd27a 18%, #ff5a36 40%, #2a0b1e 80%); }
 @keyframes portalFlash { from { opacity: 0; transform: scale(.2); } to { opacity: 1; transform: scale(1.4); } }
 @media (prefers-reduced-motion: reduce) { .portal-swirl { animation: none; } }
 
