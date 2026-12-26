@@ -10,19 +10,19 @@ const put = (o, p, r, s = 1) => { D.position.set(...p); D.rotation.set(...r); D.
 const fit = (cam, w, h) => { const t = Math.tan(cam.fov * PI / 360); return max(h / (2 * t), w / (2 * t * cam.aspect)); };
 
 function mirror(size, tint, low) {
-  const f = new Reflector(new THREE.PlaneGeometry(size, size), { textureWidth: low ? 384 : 1024, textureHeight: low ? 384 : 1024, clipBias: .003, multisample: 0, shader: {
+  const f = new Reflector(new THREE.PlaneGeometry(size, size), { textureWidth: low ? 256 : 512, textureHeight: low ? 256 : 512, clipBias: .003, multisample: 0, shader: {
     name: 'floor', uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, tint: { value: new THREE.Color(tint) } },
     vertexShader: 'uniform mat4 textureMatrix; varying vec4 q; varying vec3 w; void main(){ q = textureMatrix * vec4(position,1.); w = (modelMatrix*vec4(position,1.)).xyz; gl_Position = projectionMatrix*modelViewMatrix*vec4(position,1.); }',
     fragmentShader: `uniform sampler2D tDiffuse; uniform vec3 tint; varying vec4 q; varying vec3 w;
       void main(){ vec2 p = q.xy/q.w; vec3 c = vec3(0.); float far = length(w.xz), k = .0016 + .0012*clamp(w.z*.25,0.,4.);
-        for(int i=-2;i<=2;i++) for(int j=-3;j<=3;j++) c += texture2D(tDiffuse, p + vec2(float(i),float(j)*1.8)*k).rgb;
-        c /= 35.; float pool = exp(-far*far*.006); gl_FragColor = vec4(tint*(.35+1.1*pool) + c*(.08+.26*pool), 1.);
+        for(int i=-2;i<=2;i++) for(int j=-1;j<=1;j++) c += texture2D(tDiffuse, p + vec2(float(i),float(j)*4.0)*k).rgb;
+        c /= 15.; float pool = exp(-far*far*.006); gl_FragColor = vec4(tint*(.35+1.1*pool) + c*(.08+.26*pool), 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
       }` } });
   f.rotation.x = -PI / 2; f.position.y = .001; return f;
 }
-const sun = (c, k, p) => { const l = new THREE.DirectionalLight(c, k); l.position.set(...p); l.castShadow = true; l.shadow.mapSize.set(2048, 2048); Object.assign(l.shadow.camera, { left: -9, right: 9, top: 9, bottom: -5, near: 1, far: 40 }); l.shadow.bias = -.0004; l.shadow.normalBias = .03; l.shadow.radius = 5; return l; };
+const sun = (c, k, p) => { const l = new THREE.DirectionalLight(c, k); l.position.set(...p); l.castShadow = true; l.shadow.mapSize.set(1024, 1024); Object.assign(l.shadow.camera, { left: -9, right: 9, top: 9, bottom: -5, near: 1, far: 40 }); l.shadow.bias = -.0004; l.shadow.normalBias = .03; l.shadow.radius = 5; return l; };
 const dust = (n, box, c, size) => { const p = new Float32Array(n * 3).map((_, i) => rnd(-1, 1) * box[i % 3]); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); return new THREE.Points(g, new THREE.PointsMaterial({ color: new THREE.Color(c).multiplyScalar(1.6), size, transparent: true, opacity: .7, blending: THREE.AdditiveBlending, depthWrite: false, map: K.canvas(64, 64, x => { const r = x.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, '#fff'); r.addColorStop(1, '#fff0'); x.fillStyle = r; x.fillRect(0, 0, 64, 64); }) })); };
 
 // Chips that fly out of a point and bounce on the floor.

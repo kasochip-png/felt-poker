@@ -22,13 +22,13 @@ let warming = false;
 const prepare = () => { if (composer) gl.setRenderTarget(composer.renderTarget1); const p = gl.compileAsync(scene, cam); gl.setRenderTarget(null); return p; };
 function warm(i) { const w = world(i); warming = true; now.g.visible = false; w.g.visible = true; const ready = prepare(); w.g.visible = false; now.g.visible = true; ready.finally(() => setTimeout(() => { warming = false; }, 400)); }
 
-let composer, bloom, W, H, dpr = Math.min(devicePixelRatio, low ? 1.75 : 2), spans = [];
+let composer, bloom, W, H, dpr = 1, best = Math.min(devicePixelRatio, 1.5), spans = [];
 if (!low) {
   const [a, b, c, d] = await Promise.all(['EffectComposer', 'RenderPass', 'UnrealBloomPass', 'OutputPass'].map(f => import(`./post/${f}.js`)));
-  composer = new a.EffectComposer(gl, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 })); composer.addPass(new b.RenderPass(scene, cam)); composer.addPass(bloom = new c.UnrealBloomPass(new THREE.Vector2(1, 1), .34, .5, 1.35)); composer.addPass(new d.OutputPass());
+  composer = new a.EffectComposer(gl, new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 2 })); composer.addPass(new b.RenderPass(scene, cam)); composer.addPass(bloom = new c.UnrealBloomPass(new THREE.Vector2(1, 1), .34, .5, 1.35)); composer.addPass(new d.OutputPass());
 }
 function size() {
-  W = root.clientWidth; H = $('#gl').clientHeight; gl.setPixelRatio(dpr); gl.setSize(W, H, false); if (composer) { composer.setPixelRatio(dpr); composer.setSize(W, H); }
+  W = root.clientWidth; H = $('#gl').clientHeight; gl.setPixelRatio(dpr); gl.setSize(W, H, false); if (composer) { composer.setPixelRatio(dpr); composer.setSize(W, H); bloom.setSize(W * dpr / 2, H * dpr / 2); }
   cam.aspect = W / H; cam.updateProjectionMatrix(); spans = secs.map(s => { const r = s.getBoundingClientRect(); return [r.top + scrollY, r.height]; });
 }
 new ResizeObserver(size).observe(document.body); addEventListener('resize', size); size();
@@ -36,7 +36,7 @@ addEventListener('pointermove', e => { if (e.pointerType !== 'touch') { mouse.tx
 const ray = new THREE.Raycaster();
 addEventListener('click', e => { if (e.target.closest('a,button') || !now?.hit) return; ray.setFromCamera(new THREE.Vector2(e.clientX / W * 2 - 1, 1 - e.clientY / H * 2), cam); now.hit(ray); });
 
-let y = scrollY, now, cur = -1, t = 0, speed = 0, slow = 0, last = 0;
+let y = scrollY, now, cur = -1, t = 0, speed = 0, slow = 0, good = 0, last = 0;
 function frame(dt, draw = true) {
   const to = scrollY, before = y; y += (to - y) * (1 - Math.exp(-8 * dt)); if (Math.abs(to - y) > H * 3) y = to; speed += (clamp(Math.abs(y - before) / dt / 3500) - speed) * .1; t += dt;
   mouse.x += (mouse.tx - mouse.x) * .06; mouse.y += (mouse.ty - mouse.y) * .06;
@@ -54,8 +54,12 @@ function frame(dt, draw = true) {
 const solid = [...document.querySelectorAll('.solid')], covered = () => solid.some(e => { const r = e.getBoundingClientRect(); return r.top <= 0 && r.bottom >= H; });
 function loop(ms) {
   requestAnimationFrame(loop); const raw = (ms - last) / 1000; last = ms; if (document.hidden) return; frame(clamp(raw, .001, .05));
-  // Under 25 frames a second for a while: draw fewer pixels, then drop the glow. Many laptops hold Chrome at 30, so 30 is fine.
-  if (raw < .3 && t > 1) { slow = Math.max(0, slow + (raw > .042 ? 1 : -1)); if (slow > 45) { slow = 0; if (dpr > 1) { dpr = Math.max(1, dpr * .8); size(); } else if (composer) { composer = null; } else if (dpr > .7) { dpr = .7; size(); } } }
+  // Start light. Smooth for a second: sharper picture. Slow for a while: fewer pixels, then no glow, and stay there.
+  // Many laptops hold Chrome at 30 frames a second, so 30 counts as smooth.
+  if (raw > 2 || t < 4 || warming) return;
+  if (raw > .042) { good = 0; slow += raw > .15 ? 5 : 1; } else { good += 1; slow = Math.max(0, slow - .5); }
+  if (slow > 20) { slow = 0; best = dpr; if (dpr > 1) best = dpr = 1; else if (composer) composer = null; else if (dpr > .7) best = dpr = .7; else return; size(); }
+  else if (good > 40 && dpr < best) { good = 0; dpr = Math.min(best, dpr + .25); size(); }
 }
 world(0).g.visible = true; for (const k in cast) worlds[0].g.add(cast[k]); await prepare(); root.classList.add('live'); size();
 if (new URLSearchParams(location.search).has('check')) window.studio = { frame, get t() { return t; }, worlds, size };
