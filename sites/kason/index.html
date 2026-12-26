@@ -75,43 +75,69 @@ footer{background:var(--night);color:#fff;padding:26px var(--side);display:flex;
 .gems{position:static;justify-content:space-between;margin-bottom:26px}
 .hire>div{grid-template-columns:minmax(0,1fr)}.hire .deals{grid-template-columns:minmax(0,1fr);gap:26px}
 thead{display:none}tr{display:block;border-top:2px solid #4b4570;padding:14px 0}th,td{display:block;border:0;padding:3px 0;width:auto!important}tbody th{font-weight:900}td{font-weight:500}td::before{content:attr(data-l) ": ";font-weight:800}}
+.social{position:fixed;top:18px;right:var(--side);z-index:8;display:flex;gap:8px}.social a{display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:#0d0a1899;color:#fff;transition:transform .25s cubic-bezier(.2,1.8,.4,1),background .2s}.social a:hover,.social a:focus-visible{background:#ff4b33;transform:translateY(-3px) scale(1.12)}.social svg{width:21px;height:21px;fill:currentColor}.social.foot{position:static;margin:-9px 0}.social.foot a{background:none}
+/* The 3D page. "load" is set while it gets ready, "live" once it runs; without either, the page is the still version above. */
+#gl,#shade,#veil,#bar,.wait{display:none}
+.load .top h1 img,.live .top h1 img{opacity:0}.load .top h1::after,.live .top h1::after{display:none}
+.load .wait{display:block;position:absolute;top:44vh;left:50%;width:190px;height:5px;margin-left:-95px;border-radius:9px;overflow:hidden;background:#ffffff22}.wait::after{content:"";display:block;width:45%;height:100%;background:#ff4b33;animation:wait 1s ease-in-out infinite alternate}@keyframes up{from{opacity:0;translate:0 60px}}@keyframes wait{to{transform:translateX(122%)}}
+html.live{background:#120f1f}.live body{background:none}
+.live #gl{display:block;position:fixed;inset:0;width:100%;height:100lvh;z-index:-2}.live #veil{display:block;position:fixed;inset:0;height:100lvh;z-index:-1;opacity:0;pointer-events:none}
+.live #bar{display:block;position:fixed;inset:0 0 auto;height:4px;background:#ff4b33;transform:scaleX(0);transform-origin:0 0;z-index:9}
+.live .top{height:250vh;overflow:visible}.live .top h1{position:absolute}.live .top h1 img{width:1px;height:1px}
+.live .pitch{animation:up .8s cubic-bezier(.2,.9,.3,1) 2.4s backwards;position:sticky;top:0;height:100svh;margin:0;padding-bottom:clamp(24px,4vw,48px);align-items:flex-end;opacity:calc(1 - var(--u,0)*4)}
+.live .game{display:block;height:320vh;min-height:0;padding:0;overflow:visible;background:none}.live .game::before{display:none}
+.live .game .in{isolation:isolate;position:sticky;top:0;height:100svh;display:flex;flex-direction:column;justify-content:center;padding:0 var(--side)}
+.live #shade{display:block;position:fixed;inset:0;height:100lvh;z-index:-1;opacity:0;transition:opacity .4s;background:linear-gradient(90deg,#0d0a18f2,#0d0a18b3 26%,#0d0a1800 52%)}.live #shade.on{opacity:1}
+.live .film{position:fixed;left:0;top:0;width:2px;height:2px;opacity:.01;z-index:-3}.live .game .glint,.live .game .gems{display:none}
+.live .game h2{position:static;font-size:clamp(64px,9.6vw,158px);perspective:700px;white-space:nowrap;margin-left:-.03em}.live .game .line{max-width:none}.live .game .more{max-width:36ch;font-size:18px}
+.live h2 i{display:inline-block;font-style:normal;transform:translateY(.5em) rotateX(-95deg);opacity:0;transform-origin:50% 100%;transition:transform .75s cubic-bezier(.2,1.5,.4,1),opacity .3s;transition-delay:calc(var(--i)*50ms)}.live .on h2 i,.live .was h2 i{transform:none;opacity:1}
+.live .in>:not(h2){transform:translateX(-60px);opacity:0;transition:transform .7s cubic-bezier(.2,.9,.3,1) .25s,opacity .5s .25s}.live .on .in>*{transform:none;opacity:1}
+.live .shots,.live .kerb{display:none}.live .solid{opacity:.999;position:relative;background:var(--sun)}.live .solid.offer{background:var(--blue)}
+.board{padding:clamp(56px,8vw,112px) var(--side) 0;background:var(--blue)}.live .board{height:240vh;padding:0;background:none}.live .board .in{isolation:isolate;position:sticky;top:0;height:100svh;display:flex;align-items:flex-end;padding:0 var(--side) clamp(28px,5vw,64px)}.board h2{font-size:clamp(38px,6.4vw,92px)}.live .board .in::before{content:"";position:absolute;inset:55% 0 0;z-index:-1;background:linear-gradient(#0c113000,#0c1130e6)}
+@media(max-aspect-ratio:1/1){.live .game .in{justify-content:flex-end;padding-bottom:clamp(24px,5svh,56px)}.live #shade{background:linear-gradient(#0d0a1800 42%,#0d0a18e0 68%)}.live .game h2{font-size:clamp(60px,19vw,150px)}.live .pitch{align-content:flex-end}.live .game .more{font-size:17px}}
 @media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}*{animation:none!important;transition:none!important}}
-</style></head><body>
-<header class="top">
+</style>
+<script>if(!matchMedia('(prefers-reduced-motion: reduce)').matches&&window.WebGL2RenderingContext&&!/[?&]still/.test(location.search))document.documentElement.classList.add('load')</script>
+<script type="importmap">{"imports":{"three":"./3d/three.module.min.js"}}</script>
+</head><body>
+<canvas id="gl" aria-hidden="true"></canvas><div id="shade"></div><div id="veil"></div><div id="bar"></div>
+<nav class="social" aria-label="Follow the games"><a href="https://www.tiktok.com/@felt.poker8" aria-label="TikTok"><svg viewBox="0 0 24 24"><path d="M16.2 2.5c.3 2.6 1.9 4.4 4.4 4.6v3.4c-1.6.1-3-.4-4.4-1.3v6.4c0 7.2-8.5 8.6-11.7 4.1-2.7-3.9-.4-9.9 5.8-9.9.3 0 .7 0 1 .1v3.6c-2.300-.6-4 .7-4 2.600 0 3.300 5.300 3.600 5.300-.9V2.500z"/></svg></a><a href="https://www.instagram.com/feltpoker46/" aria-label="Instagram"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7.500 2h9A5.500 5.500 0 0 1 22 7.500v9a5.500 5.500 0 0 1-5.500 5.500h-9A5.500 5.500 0 0 1 2 16.500v-9A5.500 5.500 0 0 1 7.500 2zm0 2.200a3.300 3.300 0 0 0-3.300 3.300v9a3.300 3.300 0 0 0 3.300 3.300h9a3.300 3.300 0 0 0 3.300-3.300v-9a3.300 3.300 0 0 0-3.300-3.300zM12 6.900a5.100 5.100 0 1 1 0 10.200 5.100 5.100 0 0 1 0-10.200zm0 2.200a2.900 2.900 0 1 0 0 5.800 2.900 2.900 0 0 0 0-5.800zM17.400 5.400a1.200 1.200 0 1 1 0 2.400 1.200 1.200 0 0 1 0-2.400z"/></svg></a><a href="https://www.youtube.com/@FeltPoker-t2m" aria-label="YouTube"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M4.500 5C8 4.500 16 4.500 19.500 5c1.600.2 2.300 1.200 2.500 2.600.4 2.900.4 5.900 0 8.800-.2 1.400-.9 2.400-2.500 2.600-3.500.5-11.500.5-15 0C2.900 18.800 2.200 17.800 2 16.400c-.4-2.900-.4-5.900 0-8.800C2.200 6.200 2.900 5.200 4.500 5zM10 8.500v7l6-3.500z"/></svg></a></nav>
+<header class="top" data-world="hero"><div class="wait"></div>
 <h1><picture><source media="(max-width:760px)" srcset="pics/cast-tall-2.webp" width="1000" height="1000"><img src="pics/cast-2.webp" width="1800" height="1012" alt="Kason Game Studios" fetchpriority="high"></picture></h1>
 <div class="pitch"><p class="big">Free 3D games that open right in your browser</p>
 <div class="go"><a class="btn" href="#games">See the games</a><a class="btn" href="#contact">Partner with Kason</a></div></div>
 </header>
 <main>
-<section class="game felt" id="games"><video src="pics/felt.mp4" poster="pics/felt.jpg" muted loop playsinline preload="none" aria-label="A player walks past fountains into the FELT casino"></video>
-<h2>FELT</h2><p class="line">Walk into a 3D casino and pick a game.</p>
+<section class="game sun" id="games" data-world="track"><video class="film" src="pics/sunlap-hd.mp4" poster="pics/sunlap.jpg" muted loop playsinline preload="none" aria-label="A red race car speeds along a Sunlap track"></video>
+<div class="in"><h2>Sunlap</h2><p class="line">One new track every day. Beat your own ghost.</p>
+<p class="more">A 3D racer with the same daily track for everyone. A race takes a little over a minute, so there is always time to find a faster line.</p>
+<a class="btn" href="https://playsunlap.onrender.com/play/">Play Sunlap</a></div></section>
+<div class="kerb"></div>
+
+<section class="game felt" data-world="casino"><video class="film" src="pics/felt-hd.mp4" poster="pics/felt.jpg" muted loop playsinline preload="none" aria-label="A player walks past fountains into the FELT casino"></video>
+<div class="in"><h2>FELT</h2><p class="line">Walk into a 3D casino and pick a game.</p>
 <p class="more">Poker, blackjack, roulette, go-karts, darts and chess, all real 3D pieces on one big floor. Free chips only: nothing to buy, nothing to cash out, no prizes.</p>
-<a class="btn" href="https://playfelt.onrender.com/">Play FELT</a></section>
+<a class="btn" href="https://playfelt.onrender.com/play/">Play FELT</a></div></section>
 <div class="shots"><img src="pics/poker.webp" width="720" height="413" loading="lazy" alt="A poker table in FELT"><img src="pics/roulette.webp" width="720" height="413" loading="lazy" alt="A roulette wheel and a table of chips in FELT"><img src="pics/darts.webp" width="720" height="413" loading="lazy" alt="A dartboard in FELT"></div>
 
-<section class="game rare"><h2>Rarefy</h2><img class="glint" src="pics/glint.webp" width="255" height="345" loading="lazy" alt="Glint, a small blue digging robot">
+<section class="game rare" data-world="mine">
+<div class="in"><h2>Rarefy</h2><img class="glint" src="pics/glint.webp" width="255" height="345" loading="lazy" alt="Glint, a small blue digging robot">
 <ul class="gems" aria-label="Name a pizza topping: rarer answers dig deeper"><li><img src="pics/gem0.webp" width="104" height="116" alt="">Pepperoni<span>100 m</span></li><li><img src="pics/gem2.webp" width="104" height="116" alt="">Artichokes<span>158 m</span></li><li><img src="pics/gem3.webp" width="104" height="116" alt="">Goji berry<span>252 m</span></li></ul>
 <p class="line">Trivia where rare answers win.</p>
 <p class="more">Name a pizza topping. Any right answer counts, but the rarer it is, the deeper your robot digs. Your gems open crates in a 3D block world.</p>
-<a class="btn" href="https://playrarefy.onrender.com/">Play Rarefy</a></section>
+<a class="btn" href="https://playrarefy.onrender.com/play/">Play Rarefy</a></div></section>
 
-<section class="game sun"><video src="pics/sunlap.mp4" poster="pics/sunlap.jpg" muted loop playsinline preload="none" aria-label="A red race car speeds along a Sunlap track"></video>
-<h2>Sunlap</h2><p class="line">One new track every day. Beat your own ghost.</p>
-<p class="more">A 3D racer with the same daily track for everyone. A race takes a little over a minute, so there is always time to find a faster line.</p>
-<a class="btn" href="https://playsunlap.onrender.com/">Play Sunlap</a></section>
-<div class="kerb"></div>
-
-<section class="facts"><h2>The quick facts</h2>
-<table><thead><tr><td></td><th scope="col">FELT</th><th scope="col">Rarefy</th><th scope="col">Sunlap</th></tr></thead><tbody>
-<tr><th scope="row">Kind of game</th><td data-l="FELT">Free-chip 3D casino</td><td data-l="Rarefy">Trivia</td><td data-l="Sunlap">3D racing</td></tr>
-<tr><th scope="row">Made for</th><td data-l="FELT">Ages 13 and up</td><td data-l="Rarefy">All ages</td><td data-l="Sunlap">All ages</td></tr>
-<tr><th scope="row">Plays on</th><td data-l="FELT">Computer and phone browsers</td><td data-l="Rarefy">Computer and phone browsers</td><td data-l="Sunlap">Computer and phone browsers</td></tr>
-<tr><th scope="row">First load</th><td data-l="FELT">About 3.5 MB</td><td data-l="Rarefy">About 0.5 MB</td><td data-l="Sunlap">About 1.4 MB</td></tr>
-<tr><th scope="row">Price</th><td data-l="FELT">Free, no real money</td><td data-l="Rarefy">Free</td><td data-l="Sunlap">Free</td></tr>
+<section class="facts solid"><h2>The quick facts</h2>
+<table><thead><tr><td></td><th scope="col">Sunlap</th><th scope="col">FELT</th><th scope="col">Rarefy</th></tr></thead><tbody>
+<tr><th scope="row">Kind of game</th><td data-l="Sunlap">3D racing</td><td data-l="FELT">Free-chip 3D casino</td><td data-l="Rarefy">Trivia</td></tr>
+<tr><th scope="row">Made for</th><td data-l="Sunlap">All ages</td><td data-l="FELT">Ages 13 and up</td><td data-l="Rarefy">All ages</td></tr>
+<tr><th scope="row">Plays on</th><td data-l="Sunlap">Computer and phone browsers</td><td data-l="FELT">Computer and phone browsers</td><td data-l="Rarefy">Computer and phone browsers</td></tr>
+<tr><th scope="row">First load</th><td data-l="Sunlap">About 1.4 MB</td><td data-l="FELT">About 3.5 MB</td><td data-l="Rarefy">About 0.5 MB</td></tr>
+<tr><th scope="row">Price</th><td data-l="Sunlap">Free</td><td data-l="FELT">Free, no real money</td><td data-l="Rarefy">Free</td></tr>
 </tbody></table></section>
 
-<section class="hire" id="contact"><div><h2>Partner with Kason</h2>
-<p>Paid deals for brands, game sites and anyone who needs a game.</p></div>
+<section class="board" id="contact" data-world="stage"><div class="in"><h2>Partner with Kason</h2></div></section>
+<section class="hire offer solid"><div><p class="big">Paid deals for brands, game sites and anyone who needs a game</p></div>
 <ul class="deals"><li><h3>Be in the game</h3>Put your brand on Sunlap’s trackside billboards and cars, or on the big screens in FELT’s casino.</li>
 <li><h3>Sponsor a page</h3>Take the ad spot on the front page of FELT, Rarefy or Sunlap.</li>
 <li><h3>Put a game on your site</h3>Add FELT, Rarefy or Sunlap to your own site or app.</li>
@@ -121,10 +147,18 @@ thead{display:none}tr{display:block;border-top:2px solid #4b4570;padding:14px 0}
 <button class="btn" id="copy" type="button">Copy email</button></div>
 <p>Teens play these games, so there are no ads for gambling, alcohol, drugs or dating. Ads never cover the game.</p></div></section>
 </main>
-<footer><span>Kason Game Studios</span><span>No ads and no tracking on this page.</span></footer>
+<footer><span>Kason Game Studios</span><nav class="social foot" aria-label="Follow the games, again"><a href="https://www.tiktok.com/@felt.poker8" aria-label="TikTok"><svg viewBox="0 0 24 24"><path d="M16.2 2.5c.3 2.6 1.9 4.4 4.4 4.6v3.4c-1.6.1-3-.4-4.4-1.3v6.4c0 7.2-8.5 8.6-11.7 4.1-2.7-3.9-.4-9.9 5.8-9.9.3 0 .7 0 1 .1v3.6c-2.300-.6-4 .7-4 2.600 0 3.300 5.300 3.600 5.300-.9V2.500z"/></svg></a><a href="https://www.instagram.com/feltpoker46/" aria-label="Instagram"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7.500 2h9A5.500 5.500 0 0 1 22 7.500v9a5.500 5.500 0 0 1-5.500 5.500h-9A5.500 5.500 0 0 1 2 16.500v-9A5.500 5.500 0 0 1 7.500 2zm0 2.200a3.300 3.300 0 0 0-3.300 3.300v9a3.300 3.300 0 0 0 3.300 3.300h9a3.300 3.300 0 0 0 3.300-3.300v-9a3.300 3.300 0 0 0-3.300-3.300zM12 6.900a5.100 5.100 0 1 1 0 10.200 5.100 5.100 0 0 1 0-10.200zm0 2.200a2.900 2.900 0 1 0 0 5.800 2.900 2.900 0 0 0 0-5.800zM17.400 5.400a1.200 1.200 0 1 1 0 2.400 1.200 1.200 0 0 1 0-2.400z"/></svg></a><a href="https://www.youtube.com/@FeltPoker-t2m" aria-label="YouTube"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M4.500 5C8 4.500 16 4.500 19.500 5c1.600.2 2.300 1.200 2.500 2.600.4 2.900.4 5.900 0 8.800-.2 1.400-.9 2.400-2.500 2.600-3.500.5-11.500.5-15 0C2.900 18.800 2.200 17.800 2 16.400c-.4-2.900-.4-5.900 0-8.800C2.200 6.200 2.900 5.200 4.500 5zM10 8.500v7l6-3.500z"/></svg></a></nav><span>No ads and no tracking on this page.</span></footer>
+<script type="module">
+const root = document.documentElement;
+document.querySelectorAll('.game h2').forEach(t => { const w = t.textContent; t.setAttribute('aria-label', w); t.innerHTML = [...w].map((c, i) => `<i aria-hidden="true" style="--i:${i}">${c}</i>`).join(''); });
+if (root.classList.contains('load')) {
+  const giveUp = setTimeout(() => root.classList.remove('load'), 12000);
+  import('./3d/main.js').then(() => root.classList.remove('load'), e => { console.warn('Still page:', e); root.classList.remove('load', 'live'); }).finally(() => clearTimeout(giveUp));
+}
+</script>
 <script>{
 const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
-const seen = new IntersectionObserver(list => { for (const e of list) e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause(); }, { rootMargin: '120px' });
+const seen = new IntersectionObserver(list => { for (const e of list) document.documentElement.classList.contains('live') || (e.isIntersecting ? e.target.play().catch(() => {}) : e.target.pause()); }, { rootMargin: '120px' });
 if (!still) for (const v of document.querySelectorAll('video')) seen.observe(v);
 const b = document.getElementById('copy');
 b.addEventListener('click', async () => {
