@@ -19,7 +19,8 @@ const world = i => { for (let k = 0; k < i; k++) world(k); if (!worlds[i] && mak
 
 // Build the next worlds quietly once the opening is over, so the cut to them doesn't stutter.
 let warming = false;
-function warm(i) { const w = world(i); warming = true; now.g.visible = false; w.g.visible = true; const ready = gl.compileAsync(scene, cam); w.g.visible = false; now.g.visible = true; ready.finally(() => setTimeout(() => { warming = false; }, 400)); }
+const prepare = () => { if (composer) gl.setRenderTarget(composer.renderTarget1); const p = gl.compileAsync(scene, cam); gl.setRenderTarget(null); return p; };
+function warm(i) { const w = world(i); warming = true; now.g.visible = false; w.g.visible = true; const ready = prepare(); w.g.visible = false; now.g.visible = true; ready.finally(() => setTimeout(() => { warming = false; }, 400)); }
 
 let composer, bloom, W, H, dpr = Math.min(devicePixelRatio, low ? 1.75 : 2), spans = [];
 if (!low) {
@@ -53,9 +54,9 @@ function frame(dt, draw = true) {
 const solid = [...document.querySelectorAll('.solid')], covered = () => solid.some(e => { const r = e.getBoundingClientRect(); return r.top <= 0 && r.bottom >= H; });
 function loop(ms) {
   requestAnimationFrame(loop); const raw = (ms - last) / 1000; last = ms; if (document.hidden) return; frame(clamp(raw, .001, .05));
-  // Keep it smooth: draw fewer pixels first, then drop the glow.
-  if (raw < .3 && t > 1) { slow += raw > .024 ? 1 : slow > 0 ? -.5 : 0; if (slow > 45) { slow = 0; if (dpr > 1) { dpr = Math.max(1, dpr * .8); size(); } else if (composer) { composer = null; } else if (dpr > .7) { dpr = .7; size(); } } }
+  // Under 25 frames a second for a while: draw fewer pixels, then drop the glow. Many laptops hold Chrome at 30, so 30 is fine.
+  if (raw < .3 && t > 1) { slow = Math.max(0, slow + (raw > .042 ? 1 : -1)); if (slow > 45) { slow = 0; if (dpr > 1) { dpr = Math.max(1, dpr * .8); size(); } else if (composer) { composer = null; } else if (dpr > .7) { dpr = .7; size(); } } }
 }
-world(0); gl.compile(scene, cam); root.classList.add('live'); size();
+world(0).g.visible = true; for (const k in cast) worlds[0].g.add(cast[k]); await prepare(); root.classList.add('live'); size();
 if (new URLSearchParams(location.search).has('check')) window.studio = { frame, get t() { return t; }, worlds, size };
 else requestAnimationFrame(ms => { last = ms; loop(ms); });
