@@ -10,9 +10,10 @@ module.exports = (OUT, plain) => {
   h = swap(h, /<link rel="preconnect"[^>]*>\s*/, ''); h = swap(h, /<link rel="preload" as="style" href="https:\/\/fonts[^>]*>/, '<link rel="preload" as="style" href="./fonts/fonts.css">'); h = swap(h, /<link rel="stylesheet" href="https:\/\/fonts[^>]*>/, '<link rel="stylesheet" href="./fonts/fonts.css">');
   h = swap(h, /<link rel="manifest"[^>]*>\s*/, ''); h = h.replace(/<meta (property="og:|name="twitter:)[^>]*>\s*/g, '');
   h = swap(h, /(<meta name="description" content=")[^"]*/, '<meta name="description" content="Walk a four-level 3D casino and play poker, blackjack, roulette, go-karts and dozens more. Free chips only, nothing to buy or cash out.');
-  h = swap(h, '<script>window.FELT_DEMO = true;</script>', plain === 'wg' ? WG + '<script src="./wg.js"></script>' : plain ? '<script>window.FELT_DEMO = window.FELT_SOLO = true;</script>' : '<script src="https://gamealia.app/sdk/v1.js"></script><script src="./glue.js"></script>');
+  h = swap(h, '<script>window.FELT_DEMO = true;</script>', plain === 'wg' ? WG + '<script src="./wg.js"></script>' : plain ? '<script>window.FELT_DEMO = window.FELT_SOLO = true;' + (process.env.LINKS === '1' ? 'window.FELT_LINKS = true;' : '') + '</script>' : '<script src="https://gamealia.app/sdk/v1.js"></script><script src="./glue.js"></script>');
   h = swap(h, 'if(window.FeltAds) FeltAds.init({', 'if(window.FELT_ADS_READY) FELT_ADS_READY(); if(window.FeltAds) FeltAds.init({');
-  h = swap(h, "'https://rarefy.onrender.com/?from=felt'", "''");
+  // LINKS=1 with PLAYER=1 is the copy for our own link (playfelt.onrender.com): the only one with portals to the other games
+  if (process.env.LINKS !== '1') h = h.replace(/https:\/\/play(rarefy|sunlap)\.onrender\.com\/play\/\?from=felt/g, '');
   h = swap(h, /if\([^{;]*'serviceWorker' in navigator &&/, 'if(false &&');
   h = swap(h, '</style>', '[data-beg="custom"]{display:none}</style>');   // it asks with prompt(), which their frame blocks
   fs.writeFileSync(at('index.html'), h);

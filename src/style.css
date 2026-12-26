@@ -1574,6 +1574,7 @@ html.cards3d #stage .board, html.cards3d #stage .seat .hole{visibility:hidden}
 @media (prefers-reduced-motion:reduce){.modtag{animation:none}}
 /* Dec 18: Rarefy portal flash (casino-ui.js czPortal) */
 .czportal{position:fixed;inset:0;z-index:9999;pointer-events:none;background:radial-gradient(circle at 50% 55%,#fff 0,#c39bff 18%,#5a3cdc 45%,#0b0618 80%);animation:czportal .65s ease-in forwards}
+.czportal.sunlap{background:radial-gradient(circle at 50% 55%,#fff 0,#ffd27a 18%,#ff5a36 45%,#2a0b1e 80%)}
 @keyframes czportal{from{opacity:0;transform:scale(.2)}to{opacity:1;transform:scale(1.4)}}
 /* FELT Pass Season 2 */
 .pshero.s2 .psring{filter:drop-shadow(0 0 14px #9b5cff66)}

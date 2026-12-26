@@ -824,12 +824,17 @@ function promenade5() {
 }
 
 // ---------- wayfinding signs hanging over the racetrack ----------
-// ---------- Rarefy portal (Dec 18): a glowing doorway that opens Rarefy (Kason's trivia game); Rarefy has one back ----------
-// It reuses the 'classic' door kind (walk-up, travel, no collision box) with ud.portal set; casino-ui.js sends you to RAREFY_URL.
-function rarefyPortal5(x, z) {
-  doorway(scene, x, z, { kind: 'classic', portal: 'rarefy', label: 'Rarefy' }, 'RAREFY', 'Trivia party game · step through', '#c39bff', 'portal');
+// ---------- Portals to Kason's other games: a glowing doorway each to Rarefy (Dec 18) and Sunlap (Dec 25); both have one back ----------
+// It reuses the 'classic' door kind (walk-up, travel, no collision box) with ud.portal set; casino-ui.js knows the addresses (PORTALS).
+const PORTALS5 = {
+  rarefy: { label: 'Rarefy', sub: 'Trivia party game · step through', col: '#c39bff', mid: 'rgba(190,150,255,.9)', deep: 'rgba(90,60,220,.75)', rim: '40,200,230' },
+  sunlap: { label: 'Sunlap', sub: 'Daily racing game · step through', col: '#ffb060', mid: 'rgba(255,206,120,.9)', deep: 'rgba(255,90,54,.75)', rim: '255,70,120' },
+};
+function portal5(id, x, z) {
+  const P = PORTALS5[id];
+  doorway(scene, x, z, { kind: 'classic', portal: id, label: P.label }, P.label.toUpperCase(), P.sub, P.col, 'portal');
   const tex = canvasTex(256, 256, (g, w, h) => {
-    const r = g.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w / 2); r.addColorStop(0, 'rgba(255,255,255,.95)'); r.addColorStop(0.18, 'rgba(190,150,255,.9)'); r.addColorStop(0.6, 'rgba(90,60,220,.75)'); r.addColorStop(0.92, 'rgba(40,200,230,.55)'); r.addColorStop(1, 'rgba(40,200,230,0)');
+    const r = g.createRadialGradient(w / 2, h / 2, 4, w / 2, h / 2, w / 2); r.addColorStop(0, 'rgba(255,255,255,.95)'); r.addColorStop(0.18, P.mid); r.addColorStop(0.6, P.deep); r.addColorStop(0.92, `rgba(${P.rim},.55)`); r.addColorStop(1, `rgba(${P.rim},0)`);
     g.fillStyle = r; g.fillRect(0, 0, w, h);
     g.translate(w / 2, h / 2); g.lineWidth = 5; for (let k = 0; k < 5; k++) { g.strokeStyle = `rgba(255,255,255,${0.16 + k * 0.04})`; g.beginPath(); for (let a = 0; a < 7; a += 0.08) { const rr = 6 + a * 16; g.lineTo(Math.cos(a + k * 1.256) * rr, Math.sin(a + k * 1.256) * rr); } g.stroke(); }
   });
@@ -925,7 +930,8 @@ function build5() {
   barLounge6();   // sofas beside the bar (src/rotunda6.js)
   if (FRONT_Z > 80) speedRoom6(); else speedwayDoor5(); if (typeof speedwayModel5 === 'function' && FRONT_Z > 80) speedwayModel5();   // the doors out to the FELT Speedway go-kart track (src/kart3d.js)   // chess lounge + Give Me Money Please board (src/chess3d.js)
   doorway(scene, CLASSIC_X, BACK_Z, { kind: 'classic' }, 'CLASSIC FELT', 'Casual · free chips · room codes', '#4fe08a', 'classic');
-  if (!window.FELT_SOLO) rarefyPortal5(CLASSIC_X + 4.2, BACK_Z);   // Dec 18: portal to Rarefy, Kason's trivia game, beside the Classic FELT door
+  // Dec 18 and 25: portals to Kason's other games, either side of the Classic FELT door. Copies on game sites have none; the copy on our own link does (FELT_LINKS).
+  if (!window.FELT_SOLO || window.FELT_LINKS) { portal5('rarefy', CLASSIC_X + 4.2, BACK_Z); portal5('sunlap', CLASSIC_X - 4.2, BACK_Z); }
   // spotlights: pools of warm light over the pits, the poker room, the slots and the doors
   if (!lite) for (const [x, z, ang, pw] of [[-11, -16, 0.5, 700], [11.5, -15, 0.5, 700], [-30.2, -14, 0.75, 900], [30.5, -14, 0.75, 700], [0, 28.5, 0.45, 420], [0, -21.2, 0.6, 500], [SHOP_X, 15.5, 0.4, 260], [40, 16, 0.45, 260]]) {
     const sp = new THREE.SpotLight(T.pool, pw * 0.55, 0, ang, 0.6, 2); sp.position.set(x, ceilH() - 0.4, z + 1.5); sp.target.position.set(x, 0, z); scene.add(sp, sp.target);
