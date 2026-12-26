@@ -3,6 +3,7 @@
 Kason's plan (Dec 25, 2026): one onrender.com link per game, single-player, everything served by Render, no Cloudflare.
 
 - Make one: `node publish/render/make.mjs felt|rarefy|sunlap <unpacked game folder>`
+- The games here need their own builds, or the portals between them vanish. FELT: `sh build.sh`, then `LINKS=1 PLAYER=1 node demo/build.js`. Rarefy: `node scripts/build-demo.js`, then `node scripts/build-portals.js links`. Sunlap: `npm run build:links`.
 - Check all three: `node publish/render/check.js [picture folder]`
 - Words on the front pages: `publish/render/games.mjs`. Looks: `looks.mjs`, with pictures in `pics/<game>/` (kept 30 days by browsers, so give a changed picture a new name).
 - Render settings: `sites/render.yaml` (Blueprint path). A push to this branch goes live by itself.
