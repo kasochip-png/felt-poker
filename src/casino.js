@@ -313,7 +313,8 @@ function mats() {
 }
 const add = (o, parent) => { (parent || scene).add(o); return o; };
 function shadowy(o) { if (!lite) o.traverse(x => { if (x.isMesh) { x.castShadow = true; x.receiveShadow = true; } }); return o; }
-function decal(mat, x, z, sx, sz, y) { const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); m.rotation.x = -Math.PI / 2; m.scale.set(sx, sz, 1); m.position.set(x, (y || 0) + 0.015, z); m.renderOrder = 1; m.userData.flat = true; return add(m); }
+const CONT6 = [];
+function decal(mat, x, z, sx, sz, y) { if (mat === M.contact) CONT6.push([x, z, y || 0]); const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); m.rotation.x = -Math.PI / 2; m.scale.set(sx, sz, 1); m.position.set(x, (y || 0) + 0.015, z); m.renderOrder = 1; m.userData.flat = true; return add(m); }
 // Instancing: many identical small things (chips, chair parts, bulbs) drawn in one go so phones stay fast.
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3();
 function M4(x, y, z, rx, ry, rz, sx, sy, sz) { _e.set(rx || 0, ry || 0, rz || 0); _q.setFromEuler(_e); return new THREE.Matrix4().compose(_v.set(x, y, z), _q, _s.set(sx || 1, sy || sx || 1, sz || sx || 1)); }
@@ -2257,7 +2258,7 @@ function build() {
   if (PH6.in) phOut6(true); PH6.scene = null;
   const tb0 = performance.now();
   G5ON = !!T.grand && v5Wanted(); setBounds5(G5ON); NAV = null; NAVS = []; meY = 0; for (const e of peers.values()) dropPeer(e); peers.clear(); C5 = null; mat5.m = null; barSeats5 = [];
-  shadowDirty = 3; ceilHidden = false; crowd = []; crowdGroup = null; obst = null; roam = null; nearObj = null; xtags = []; solids = [];
+  shadowDirty = 3; ceilHidden = false; crowd = []; crowdGroup = null; obst = null; roam = null; nearObj = null; xtags = []; solids = []; CONT6.length = 0;
   if (scene) scene.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) [].concat(o.material).forEach(m => { if (m.map) m.map.dispose(); m.dispose(); }); });
   if (typeof TB !== 'undefined') { TB.on = false; TB.g = null; TB.tw = []; }
   picks = []; anim = []; RLW = null; wheelFocusOn = false; rlFocusOn = false; FV = null; liveGroup = null; INST = new Map(); cardCache = new Map(); avMats.clear(); slotThemeCache.clear(); tableObjs = {}; me = null; meTag = null; wheelSpin = null; slotMats = null; dieMats = null; cardDS = null; pfx = [];
@@ -2303,7 +2304,7 @@ function build() {
   // the room itself (walls, floor trim, pillars, lamps, decals) never moves: fold its loose parts into a few big meshes
   { const st = new THREE.Group(); st.userData.statics = true; const loose = scene.children.filter(o => o.isMesh && !o.isInstancedMesh && !o.userData.dyn && !o.renderOrder && o !== me && !Array.isArray(o.material) && !picks.includes(o));
     for (const o of loose) { scene.remove(o); st.add(o); } scene.add(st); mergeStatic(st); }
-  if (G5ON) { lampHot5(); flatFix6(scene); } poolMap6(scene); leanAll(scene);
+  if (G5ON) { ground6(); obst = null; lampHot5(); flatFix6(scene); } poolMap6(scene); leanAll(scene);
   home = homePose(); cam.fov = home.fov; cam.updateProjectionMatrix(); cam.position.copy(home.pos); lookNow.copy(home.look); cam.lookAt(lookNow);
   if (composer) composer.dispose(); composer = lite ? null : new Film6(scene, { glow: 0.17, wide: 0.92, knee: 0.95, ao: 0.9 });   // src/film6.js
   setLive(pendingLive || liveData || {}); placeMe(); if (G5ON) { crowd5Init(); setCrowd5(crowdWant5); } else syncCrowd(); needs = true;
@@ -2468,6 +2469,13 @@ function obstacles() {
     else obst.push({ x: c.x, z: c.z, rx: Math.max(0.3, sz.x / 2 - 0.15), rz: Math.max(0.3, sz.z / 2 - 0.15), box: true, lvl: o.userData.lvl || 0 }); }
   for (const b of solids) obst.push(b.r ? Object.assign({}, b) : Object.assign({ box: true }, b));
   return obst;
+}
+// a soft shadow on the floor under every solid thing that hasn't got one yet, all in one piece
+function ground6() {
+  const L = obstacles().filter(o => { const w = o.box ? o.rx : o.r, h = o.box ? o.rz : o.r, y = (+o.lvl || 0) * 6; return w < 4.5 && h < 4.5 && w + h > 0.3 && !CONT6.some(c => Math.abs(c[2] - y) < 1 && Math.hypot(c[0] - o.x, c[1] - o.z) < 0.9); });
+  if (!L.length) return; const P = new Float32Array(L.length * 12), U = new Float32Array(L.length * 8), I = [];
+  L.forEach((o, i) => { const w = (o.box ? o.rx : o.r) * 1.25 + 0.5, h = (o.box ? o.rz : o.r) * 1.25 + 0.5, y = (+o.lvl || 0) * 6 + 0.016; P.set([o.x - w, y, o.z + h, o.x + w, y, o.z + h, o.x + w, y, o.z - h, o.x - w, y, o.z - h], i * 12); U.set([0, 0, 1, 0, 1, 1, 0, 1], i * 8); I.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); });
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(I); const m = new THREE.Mesh(g, M.contact); m.renderOrder = 1; m.userData.dyn = m.userData.flat = true; m.frustumCulled = false; scene.add(m); needs = true;
 }
 const ME_R = 0.38;
 // push a point out of everything it overlaps (also gets you out if you somehow ended up inside)

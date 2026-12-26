@@ -2,8 +2,11 @@
 
 ## Dec 25, 6 PM ET: graphics round 3, saved but NOT in docs/ yet (paused for ad work)
 - Portals to Rarefy and Sunlap are in the source (PORTALS in src/casino-ui.js). `LINKS=1 PLAYER=1 node demo/build.js` makes the playfelt.onrender.com copy with both doors; game-site copies get none. The links thread publishes that copy.
-- TO DO: add both portals to the map and "All places", only where they show (`!FELT_SOLO || FELT_LINKS`).
-- TO CHECK (links thread, Dec 25, 10:25 PM ET): playfelt.onrender.com took 40 to 75 s to load on Kason's Mac, and the page did not answer for 20 s after Map was pressed. May be the paused-tab timing trap or Render's speed; time it with the tab kept active. Opening the map stalled about 4 s on a local copy with and without portals: find out why.
+- Done Dec 26, 1 AM ET, NOT published: both portals are on the map and in "All places". The map freeze was the photo of the floor being drawn straight to the screen, which made every shader compile again; the map now shows ready-made pictures (public/img/map1-4.jpg). Rerun `node tools/bake-map.js URL` after moving pieces, then build.
+- Shader programs on a first visit: 120 down to 85, same look. Two flags in public/vendor/three.module.min.js no longer make separate copies (`opaque`, and front-sided against double-sided). Redo this if three.js is ever replaced.
+- `ground6()` (src/casino.js): soft shadow under every solid thing that had none, one draw.
+- Passed: first-night (no kart race), goto (66 places), demo-play crash and wheel, test-fixes.
+- NEXT: Kason's Chrome was offline. Time a cold first visit there with the tab kept active, old against new (the links thread saw 40 to 75 s, cause not confirmed), press Map, then publish, new zips, tell the pitch and own-links threads.
 - Blast Off: `smokeMat6` (one draw, src/film6.js) and heat haze `HAZE6` in the film's last step; glossier rocket paint; metal-flake car paint `flake6` (src/cars6.js, one new shader program).
 - Seen in pictures only. Still to do: soft shadows (stools and machines look fine under tables already), tests (first-night, goto, demo-play crash and cars), timing on the Mac, publish, new zips, tell the pitch and own-links threads.
 
