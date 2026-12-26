@@ -417,7 +417,7 @@ function czGoMenu(open){
   var m = $('czGoMenu'), C = window.FELT_CASINO; if(!m) return; var on = open==null ? !m.classList.contains('on') : open;
   if(on){
     CZ.mapL = (C && C.level6) || 0;
-    m.innerHTML = '<div class="czmaptop"><b>Map</b><div class="czmaplv">'+(C && C.levelNames || []).map(function(n, i){ return '<button data-l="'+i+'"><i>'+(i+1)+'</i>'+esc(n)+'</button>'; }).join('')+'</div></div><div class="czmapbox" id="czMapBox"><canvas id="czMapCv"></canvas><div id="czMapPins"></div></div><div class="czmapkey"><i class="me"></i>You<i class="fr"></i>Friends<i class="pl"></i>Players<span>Tap a name, or any spot on the floor, to go there</span></div><details><summary>All places</summary><div class="czgolist">'+CZ_GO.map(function(g){ return '<button data-cz="goto" data-k="'+g[0]+'">'+esc(g[1])+'</button>'; }).join('')+'</div></details>';
+    m.innerHTML = '<div class="czmaptop"><b>Map</b><div class="czmaplv">'+(C && C.levelNames || []).map(function(n, i){ return '<button data-l="'+i+'"><i>'+(i+1)+'</i>'+esc(n)+'</button>'; }).join('')+'</div></div><div class="czmapbox" id="czMapBox"><canvas id="czMapCv"></canvas><div id="czMapPins"></div></div><div class="czmapkey"><i class="me"></i>You<i class="fr"></i>Friends<i class="pl"></i>Players<span>Tap a name, or any spot on the floor, to go there</span></div><details><summary>All places</summary><div class="czgolist">'+CZ_GO.concat(!window.FELT_SOLO || window.FELT_LINKS ? Object.keys(PORTALS).map(function(k){ return [k, 'Portal to '+PORTALS[k].name]; }) : []).map(function(g){ return '<button data-cz="goto" data-k="'+g[0]+'">'+esc(g[1])+'</button>'; }).join('')+'</div></details>';
     m.className = 'czgomenu on'; clearInterval(CZ.mapT); czMapLevel(CZ.mapL); CZ.mapT = setInterval(czMapDraw, 600);
     m.querySelector('.czmaplv').addEventListener('click', function(e){ var b = e.target.closest('button'); if(b){ sound('chip'); czMapLevel(+b.dataset.l); } });
     $('czMapBox').addEventListener('click', function(e){ var p = e.target.closest('[data-pin]'); if(p){ if(p.dataset.key==='speedway') czGoTo('speedway'); else czMapGone(C.mapGo(+p.dataset.pin)); return; }
@@ -432,14 +432,14 @@ function czMapInv(u, v){ var M = window.FELT_CASINO.MAP6, a = czMapTall() ? u : 
 function czMapName(u){
   var g = u.game, k = u.kind; if(k==='table') return (u.hi ? 'High Limit ' : '')+({poker:"Hold'em", blackjack:'Blackjack', inbetween:'In-Between', craps:'Craps', roulette:'Roulette', slots:'Slots'}[g]||'');
   if(k==='ng') return {crash:'Blast Off', stocks:'Stock Exchange', sports:'Sportsbook', bank:'Chip Bank', race:'Horse Racing', vslot:'Themed Slots', six:'Money Wheel'}[g] || NG_NAMES[g] || '';
-  if(k==='cardgame') return 'Card Pit'; return {wheel:'Grand Wheel', bar:'The Bar', darts:'Darts', axe:'Axe Throwing', archery:'Archery', leaders:'Leaderboard', days:'Daily Chests', goal:window.FELT_DEMO ? 'Weekly Goal' : 'Community Goal', shop:'Boutique', chess:'Chess Lounge', lift6:'Lift', 'private':'Chill Rooms', beg:'Give Me Money'}[k] || '';
+  if(k==='cardgame') return 'Card Pit'; if(u.portal) return PORTALS[u.portal].name; return {wheel:'Grand Wheel', bar:'The Bar', darts:'Darts', axe:'Axe Throwing', archery:'Archery', leaders:'Leaderboard', days:'Daily Chests', goal:window.FELT_DEMO ? 'Weekly Goal' : 'Community Goal', shop:'Boutique', chess:'Chess Lounge', lift6:'Lift', 'private':'Chill Rooms', beg:'Give Me Money'}[k] || '';
 }
 var CZ_PIN1 = ['Blast Off','Grand Wheel','Chip Bank','Stock Exchange','Sportsbook','Slots','Card Pit',"Hold'em",'Blackjack','Horse Racing','Speedway','Boutique','Roulette','Craps','Leaderboard','Chess Lounge'];
 function czMapLevel(l){
   var C = window.FELT_CASINO, box = $('czMapBox'), cv = $('czMapCv'); if(!C || !box) return; CZ.mapL = l;
   document.querySelectorAll('.czmaplv button').forEach(function(b){ b.className = +b.dataset.l===l ? 'on' : ''; });
   var tall = czMapTall(), M = C.MAP6; cv.width = tall ? M.h : M.w; cv.height = tall ? M.w : M.h; box.classList.toggle('tall', tall); box.classList.add('load'); $('czMapPins').innerHTML = '';
-  setTimeout(function(){ if(!$('czMapBox') || CZ.mapL!==l) return; C.mapShot(l); box.classList.remove('load'); czMapDraw(); czMapPins(); }, 30);
+  C.mapShot(l, function(){ if($('czMapBox')!==box || CZ.mapL!==l) return; box.classList.remove('load'); czMapDraw(); czMapPins(); });
 }
 function czMapPins(){
   var C = window.FELT_CASINO, box = $('czMapPins'), cv = $('czMapCv'); if(!box) return; var W = cv.clientWidth, H = cv.clientHeight, G = [];

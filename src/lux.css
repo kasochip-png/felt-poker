@@ -437,7 +437,7 @@ body:has(#demoBar.tour) #fnBar{display:none!important}
 .czmapkey{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font:600 11px Inter,sans-serif;color:#cdbf9f;margin:7px 0 2px}.czmapkey span{margin-left:auto}.czmapkey i{width:9px;height:9px;border-radius:50%;display:inline-block;margin-left:8px}.czmapkey i.me{background:#ffd34a;margin-left:0}.czmapkey i.fr{background:#5fe6d6}.czmapkey i.pl{background:#fff}
 .czgomenu summary{font:700 12px Inter;color:#e9bd55;cursor:pointer;padding:6px 0}.czgolist{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}
 @media (max-width:699px){.czgomenu{width:calc(100vw - 20px)!important;right:10px}.czmaplv button{padding:4px 8px 4px 4px;font-size:11px}#czMapPins button{font-size:9.5px;padding:0 5px;height:17px;line-height:15px}.czmapkey span{margin-left:0}}
-@media (max-width:699px){body:has(.czgomenu.on) #demoBar{display:none!important}}
+body:has(.czgomenu.on) #demoBar{display:none!important}
 /* No live blur behind panels: with the 3D floor moving underneath, the browser had to blur the picture again behind every button on
    every frame. The panels are a little more solid instead, which looks the same. */
 *,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
