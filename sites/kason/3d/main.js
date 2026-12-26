@@ -62,7 +62,8 @@ function loop(ms) {
   // Start light. Smooth for a second: sharper picture. Slow for a while: fewer pixels, then no glow, and stay there.
   // Many laptops hold Chrome at 30 frames a second, so 30 counts as smooth.
   if (raw > 2 || t < 4 || warming) return;
-  if (raw > .042) { good = 0; slow += raw > .15 ? 5 : 1; } else { good += 1; slow = Math.max(0, slow - .5); }
+  // A phone should feel like 60, so it gives up extra sharpness sooner.
+  if (raw > (low && dpr > 1 ? .028 : .042)) { good = 0; slow += raw > .15 ? 5 : 1; } else { good = raw < (low ? .02 : .042) ? good + 1 : 0; slow = Math.max(0, slow - .5); }
   if (slow > 20) { slow = 0; best = dpr; if (dpr > 1) best = dpr = 1; else if (composer) composer = null; else if (dpr > .7) best = dpr = .7; else return; size(); }
   else if (good > 40 && dpr < best) { good = 0; dpr = Math.min(best, dpr + .25); size(); }
 }
