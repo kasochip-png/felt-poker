@@ -22,6 +22,19 @@ const ad = `<div class="ad"><small>Advertisement</small>
 <script>(adsbygoogle = window.adsbygoogle || []).requestNonPersonalizedAds = 1; adsbygoogle.push({});</script>
 <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${client}" crossorigin="anonymous"></script>`;
 
+// Playgama's in-page ad, Rarefy and Sunlap only (FELT waits for Playgama's OK). Hidden until an ad really shows. Never request its full-screen types here.
+const clid = 'p_a1c7cbf2-a0cd-4609-b06f-7ed05a5ce4e4', playgama = id !== 'felt';
+const ad2 = playgama ? `<div class="ad2"><small>Advertisement</small><div id="pg-ad"></div></div>
+<script>(window.pgAdsCallbacks = window.pgAdsCallbacks || []).push(async () => {
+  await pgAds.init();
+  const box = document.querySelector('.ad2'), ad = await pgAds.requestPageAd({ el: 'pg-ad', type: 'banner_1', sizes: [[300, 250]] });
+  ad.addEventListener('rendered', () => box.classList.add('on'));
+  ad.addEventListener('empty', () => box.classList.remove('on'));
+  if (ad.state === 'showing') box.classList.add('on');
+});</script>
+<script async src="https://playgama.com/ads/v0.3.js?clid=${clid}"></script>
+` : '';
+
 const site = `https://${g.site}.onrender.com/`;
 const page = (title, body, cls = '') => `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
@@ -38,7 +51,8 @@ h1{line-height:1;margin:0}.title p{font-size:clamp(20px,2.6vw,28px);line-height:
 main{padding:72px 24px 40px}main>*{max-width:720px;margin:0 auto 64px}h2{font-size:clamp(28px,4vw,38px);line-height:1.15;margin:0 0 14px;text-wrap:balance}
 p{margin:0 0 16px}ul{margin:0;padding-left:22px}li{margin:0 0 8px}.more h2:not(:first-child){margin-top:44px}footer{font-size:16px}
 .adsbygoogle{display:block}.adsbygoogle[data-ad-status=unfilled],.ad small{display:none}.ad:not(:has([data-ad-status=filled])){margin:0 auto!important;padding:0!important}.ad:has([data-ad-status=filled]) small{display:block}
-${look.css}
+${playgama ? `.ad2{text-align:center}.ad2:not(.on){height:0;padding:0!important;overflow:hidden;margin:0 auto!important}.ad2 small{display:block}#pg-ad{width:300px;height:250px;margin:0 auto}
+` : ''}${look.css}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body${cls && ` class="${cls}"`}>
 ${body}
@@ -53,7 +67,7 @@ ${ad}
 ${look.show(g)}
 <section class="words play-how"><h2>How to play</h2>
 <ul>${g.how.map(t => `<li>${t}</li>`).join('')}</ul></section>
-<section class="words more"><h2>Controls</h2>
+${ad2}<section class="words more"><h2>Controls</h2>
 ${p(g.controls)}
 <h2>Who it's for</h2>
 ${p(g.ages)}</section>
@@ -66,12 +80,13 @@ fs.writeFileSync(path.join(out, 'privacy.html'), page(`${g.name}: privacy`, `<ma
 <h3>What our host sees</h3>
 <p>The site is hosted by Render. Like any web host, it handles your internet address and the pages you ask for so it can send them to you.</p>
 <h3>Ads</h3>
-<p>The front page of this site shows ads from Google AdSense, once Google has approved the site. The game itself has no ads right now.</p>
+<p>The front page of this site shows ads from ${playgama ? 'Playgama, and from ' : ''}Google AdSense${playgama ? '' : ','} once Google has approved the site. The game itself has no ads right now.</p>
 <p>Google and its partners may use cookies and your internet address to show ads, limit repeats and measure them. Our players include teens, so we ask for ads that are not based on personal interests. You can read <a href="https://policies.google.com/technologies/partner-sites">how Google uses data from sites like this one</a> and change your choices in <a href="https://myadcenter.google.com/">My Ad Center</a>.</p>
-</section>
+${playgama ? `<p>Playgama and its ad partners may also use cookies and your internet address to show, limit and measure ads. You can read <a href="https://playgama.com/privacy-policy">Playgama's privacy policy</a>.</p>
+` : ''}</section>
 <footer class="words"><a href="./">Back to ${g.name}</a></footer></main>`));
 fs.writeFileSync(path.join(out, 'ads.txt'), 'google.com, pub-9554348182532559, DIRECT, f08c47fec0942fa0\n'
-  + (id === 'felt' ? '' : 'playgama.com, p_a1c7cbf2-a0cd-4609-b06f-7ed05a5ce4e4, DIRECT\n')); // FELT waits for Playgama's OK
+  + (playgama ? `playgama.com, ${clid}, DIRECT\n` : ''));
 
 // Models, pictures and fonts are kept by the player's browser for 30 days, so coming back costs almost no data.
 const long = ['models', 'art', 'img', 'vendor', 'fonts', 'assets'];

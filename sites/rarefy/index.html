@@ -13,6 +13,7 @@ h1{line-height:1;margin:0}.title p{font-size:clamp(20px,2.6vw,28px);line-height:
 main{padding:72px 24px 40px}main>*{max-width:720px;margin:0 auto 64px}h2{font-size:clamp(28px,4vw,38px);line-height:1.15;margin:0 0 14px;text-wrap:balance}
 p{margin:0 0 16px}ul{margin:0;padding-left:22px}li{margin:0 0 8px}.more h2:not(:first-child){margin-top:44px}footer{font-size:16px}
 .adsbygoogle{display:block}.adsbygoogle[data-ad-status=unfilled],.ad small{display:none}.ad:not(:has([data-ad-status=filled])){margin:0 auto!important;padding:0!important}.ad:has([data-ad-status=filled]) small{display:block}
+.ad2{text-align:center}.ad2:not(.on){height:0;padding:0!important;overflow:hidden;margin:0 auto!important}.ad2 small{display:block}#pg-ad{width:300px;height:250px;margin:0 auto}
 @font-face{font-family:Fredoka;src:url(play/fonts/fredoka.woff2) format("woff2");font-weight:300 700;font-display:swap}
 body{color:#f5f0ff;background:#3d1e1d url(pics/magma.png) 50% 0/768px auto;image-rendering:pixelated}
 h1,h2,.play,b,strong,.title p{font-family:Fredoka,system-ui,sans-serif}a{color:#ffd85e}
@@ -47,6 +48,15 @@ footer{background:#140a2ee0!important;padding-block:28px!important}
 <section class="dig"><h2>Name a pizza topping</h2><ol><li><img src="pics/gem0.webp" width="104" height="116" loading="lazy" alt=""><span><b>Pepperoni</b>Everyone says it</span><strong>100 m</strong></li><li><img src="pics/gem2.webp" width="104" height="116" loading="lazy" alt=""><span><b>Artichokes</b>Good pick</span><strong>158 m</strong></li><li><img src="pics/gem3.webp" width="104" height="116" loading="lazy" alt=""><span><b>Goji berry</b>Deep cut</span><strong>252 m</strong></li></ol></section>
 <section class="words play-how"><h2>How to play</h2>
 <ul><li>Daily Dig: seven questions, the same for everyone each day.</li><li>Unlimited: three lives. See how deep you get.</li><li>Battle room: play four computer players. The last one standing wins.</li><li>Think past the first answer that comes to mind. Rare answers dig deeper.</li></ul></section>
+<div class="ad2"><small>Advertisement</small><div id="pg-ad"></div></div>
+<script>(window.pgAdsCallbacks = window.pgAdsCallbacks || []).push(async () => {
+  await pgAds.init();
+  const box = document.querySelector('.ad2'), ad = await pgAds.requestPageAd({ el: 'pg-ad', type: 'banner_1', sizes: [[300, 250]] });
+  ad.addEventListener('rendered', () => box.classList.add('on'));
+  ad.addEventListener('empty', () => box.classList.remove('on'));
+  if (ad.state === 'showing') box.classList.add('on');
+});</script>
+<script async src="https://playgama.com/ads/v0.3.js?clid=p_a1c7cbf2-a0cd-4609-b06f-7ed05a5ce4e4"></script>
 <section class="words more"><h2>Controls</h2>
 <p>Type an answer and press Enter. In the Hideout, use WASD to walk, the mouse to look and Space to jump. On a phone, use the on-screen stick and buttons.</p>
 <h2>Who it's for</h2>
