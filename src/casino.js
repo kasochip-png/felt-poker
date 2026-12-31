@@ -768,13 +768,13 @@ function rouletteTable(x, z, info) {
   const g = tableGroup(x, z, info), P = g.userData.P;
   decal(M.contact, x, z, 8, 4.5);
   const body = new THREE.Mesh(new RoundedBoxGeometry(5.6, 0.8, 2.6, 4, 0.1), M.wood); body.position.y = 0.5; g.add(body);
-  const lay = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.7), new THREE.MeshStandardMaterial({ roughness: 0.9, map: canvasTex(1024, 512, (gg, w, h) => {
-    gg.fillStyle = '#' + new THREE.Color(T.felt).getHexString(); gg.fillRect(0, 0, w, h);
-    const red = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36];
-    for (let c = 0; c < 12; c++) for (let r = 0; r < 3; r++) { const n = c * 3 + 3 - r; gg.fillStyle = red.includes(n) ? '#b3121f' : '#151515'; gg.fillRect(84 + c * 76, 16 + r * 118, 72, 112); gg.fillStyle = '#fff'; gg.font = 'bold 40px Georgia'; gg.textAlign = 'center'; gg.textBaseline = 'middle'; gg.fillText(n, 120 + c * 76, 72 + r * 118); }
-    gg.fillStyle = '#0a8a4a'; gg.fillRect(8, 16, 72, 348); gg.fillStyle = '#fff'; gg.fillText('0', 44, 190);
-    ['1-18', 'EVEN', 'RED', 'BLACK', 'ODD', '19-36'].forEach((t, k) => { gg.fillStyle = t === 'RED' ? '#b3121f' : t === 'BLACK' ? '#151515' : 'rgba(255,255,255,.08)'; gg.fillRect(84 + k * 152, 380, 148, 110); gg.fillStyle = '#fff'; gg.font = 'bold 36px Georgia'; gg.fillText(t, 158 + k * 152, 436); });
-    gg.strokeStyle = 'rgba(255,255,255,.7)'; gg.lineWidth = 3; gg.strokeRect(84, 16, 912, 354); }) }));
+  const lay = new THREE.Mesh(new THREE.PlaneGeometry(3.4, 1.7), new THREE.MeshStandardMaterial({ roughness: 0.9, map: canvasTex(lite ? 1024 : 2048, lite ? 512 : 1024, (gg, w0) => {
+    const w = 1024, h = 512, RL = window.FELT_RL, OUTS = { low: '1-18', even: 'EVEN', red: 'RED', black: 'BLACK', odd: 'ODD', high: '19-36', d1: '1st 12', d2: '2nd 12', d3: '3rd 12', c1: '2 TO 1', c2: '2 TO 1', c3: '2 TO 1' }; gg.scale(w0 / w, w0 / w);
+    gg.fillStyle = '#' + new THREE.Color(T.felt).getHexString(); gg.fillRect(0, 0, w, h); gg.textAlign = 'center'; gg.textBaseline = 'middle'; gg.lineWidth = 2; gg.strokeStyle = 'rgba(255,240,205,.75)';
+    for (const c of RL.CELLS) { const t = c.k[0]; if (t === 'm') continue; const n = +c.k.slice(2), mx = c.x + c.w / 2, my = c.y + c.h / 2, call = t === 'c' && c.k.indexOf('call:') === 0 && RL.CALLS[c.k.slice(5)];
+      gg.fillStyle = t === 'n' ? (n === 0 ? '#0a8a4a' : RL.RED.includes(n) ? '#b3121f' : '#151515') : c.k === 'red' ? '#b3121f' : c.k === 'black' ? '#151515' : call ? 'rgba(0,0,0,.28)' : 'rgba(255,255,255,.07)'; gg.fillRect(c.x, c.y, c.w, c.h); gg.strokeRect(c.x, c.y, c.w, c.h);
+      gg.fillStyle = call ? '#f2d58c' : '#fff'; gg.font = 'bold ' + (t === 'n' ? 38 : call ? 22 : 30) + 'px Georgia'; gg.fillText(t === 'n' ? n : call ? call.name.toUpperCase() : OUTS[c.k], mx, my - (call ? 9 : 0), c.w - 10); if (call) { gg.font = '600 15px Georgia'; gg.fillText(call.what + ' · ' + call.chips + ' chips', mx, my + 13, c.w - 10); } }
+  }) }));
   lay.rotation.x = -Math.PI / 2; lay.position.set(0.85, 0.915, 0); g.add(lay);
   RLW = rouletteWheel3D(g, -1.9, 0);
   g.userData.seats = []; g.userData.dealer = [-1.9, -1.75];
@@ -948,10 +948,11 @@ function crChips3D(cb) {
   const X = px => -2.95 + px / 2048 * 5.9, Z = py => -1.4 + py / 920 * 2.8, cells = [];
   const cell = (key, px0, py0, pw, ph) => cells.push({ key, x0: X(px0), x1: X(px0 + pw), z0: Z(py0), z1: Z(py0 + ph), cx: X(px0 + pw / 2), cz: Z(py0 + ph / 2) });
   const h0 = 2048 - 36 - 828;   // the near (right) half of the layout
-  cell('place6', h0 + 276, 40, 138, 170); cell('place8', h0 + 414, 40, 138, 170);
+  [5, 6, 8, 9].forEach((n, i) => cell('place' + n, h0 + 138 + i * 138, 40, 138, 170));
   ['4', '10'].forEach((n, i) => { cell('buy' + n, h0 + i * 690, 40, 138, 84); cell('lay' + n, h0 + i * 690, 126, 138, 84); });
-  ['yo', 'horn', 'ce'].forEach((k, i) => cell(k, h0 + i * 276, 222, 276, 150));
-  cell('field', h0, 384, 828, 160); cell('dont', h0, 556, 828, 110); cell('pass', h0, 678, 828, 200);
+  ['yo', 'horn', 'ce'].forEach((k, i) => cell(k, h0 + i * 276, 220, 276, 114));
+  cell('come', h0, 344, 828, 96); cell('field', h0, 450, 828, 118); cell('dont', h0, 578, 828, 84); cell('pass', h0, 672, 828, 122); cell('podds', h0, 804, 410, 78); cell('dodds', h0 + 418, 804, 410, 78);
+  [4, 5, 6, 8, 9, 10].forEach((n, i) => cell('come' + n, h0 + i * 138, 4, 138, 34));   // where a come bet waits, at the top of its number
   const cx = 900, cw = 248;
   cell('any7', cx + 14, 74, cw - 28, 130); cell('craps', cx + 14, 640, cw - 28, 200);
   ['hard6', 'hard10', 'hard8', 'hard4'].forEach((k, i) => cell(k, cx + 20 + (i % 2) * (cw / 2 - 14), 230 + Math.floor(i / 2) * 190, cw / 2 - 26, 170));
@@ -1063,14 +1064,16 @@ function crapsLayoutTex() {
     const box = (x, y, bw, bh, txt, font, col) => { g.strokeRect(x, y, bw, bh); if (txt) { g.fillStyle = col || '#fff'; g.font = font || 'bold 44px Georgia'; g.fillText(txt, x + bw / 2, y + bh / 2); } };
     const half = x0 => {
       const nums = ['4', '5', 'SIX', '8', 'NINE', '10'];
-      nums.forEach((t, k) => { const x = x0 + k * 138; if (k % 5) return box(x, 40, 138, 170, t, 'bold 50px Georgia', '#ffe08a');
+      nums.forEach((t, k) => { const x = x0 + k * 138; if (k % 5) { g.strokeRect(x, 40, 138, 170); g.fillStyle = '#ffe08a'; g.font = 'bold 48px Georgia'; g.fillText(t, x + 69, 118); g.fillStyle = '#fff'; g.font = 'bold 24px Georgia'; g.fillText(t === 'SIX' || t === '8' ? '7 TO 6' : '7 TO 5', x + 69, 178); return; }
         // 4 and 10: buy the number in the top half, lay against it in the bottom half
         [['BUY ' + t, '2 TO 1', '#ffe08a'], ['LAY ' + t, '1 TO 2', '#ff9d8f']].forEach(([a, b, col], r) => { g.strokeRect(x, 40 + r * 86, 138, 84); g.fillStyle = col; g.font = 'bold 34px Georgia'; g.fillText(a, x + 69, 70 + r * 86); g.fillStyle = '#fff'; g.font = 'bold 24px Georgia'; g.fillText(b, x + 69, 102 + r * 86); }); });
-      [['YO 11', '15 TO 1'], ['HORN', '2 \u00b7 3 \u00b7 11 \u00b7 12'], ['C & E', '3 TO 1 \u00b7 7 TO 1']].forEach(([a, b], k) => { const x = x0 + k * 276; g.fillStyle = '#7a121b'; g.fillRect(x + 8, 230, 260, 134); g.strokeRect(x, 222, 276, 150); g.fillStyle = '#fff'; g.font = 'bold 56px Georgia'; g.fillText(a, x + 138, 278); g.fillStyle = '#ffe08a'; g.font = 'bold 32px Georgia'; g.fillText(b, x + 138, 336); });
-      g.strokeRect(x0, 384, 828, 160); g.fillStyle = '#ffe08a'; g.font = 'bold 58px Georgia'; g.fillText('FIELD', x0 + 414, 430);
-      g.fillStyle = '#fff'; g.font = 'bold 40px Georgia'; g.fillText('2 · 3 · 4 · 9 · 10 · 11 · 12', x0 + 414, 500);
-      box(x0, 556, 828, 110, 'DON’T PASS BAR', 'bold 52px Georgia');
-      box(x0, 678, 828, 200, 'PASS LINE', 'bold 96px Georgia');
+      [['YO 11', '15 TO 1'], ['HORN', '2 \u00b7 3 \u00b7 11 \u00b7 12'], ['C & E', '3 TO 1 \u00b7 7 TO 1']].forEach(([a, b], k) => { const x = x0 + k * 276; g.fillStyle = '#7a121b'; g.fillRect(x + 8, 228, 260, 98); g.strokeRect(x, 220, 276, 114); g.fillStyle = '#fff'; g.font = 'bold 48px Georgia'; g.fillText(a, x + 138, 262); g.fillStyle = '#ffe08a'; g.font = 'bold 28px Georgia'; g.fillText(b, x + 138, 306); });
+      g.strokeRect(x0, 344, 828, 96); g.fillStyle = '#ffe08a'; g.font = 'bold 58px Georgia'; g.fillText('C O M E', x0 + 414, 394);
+      g.strokeRect(x0, 450, 828, 118); g.fillStyle = '#ffe08a'; g.font = 'bold 48px Georgia'; g.fillText('FIELD', x0 + 414, 484);
+      g.fillStyle = '#fff'; g.font = 'bold 36px Georgia'; g.fillText('2 · 3 · 4 · 9 · 10 · 11 · 12', x0 + 414, 536);
+      box(x0, 578, 828, 84, 'DON’T PASS BAR', 'bold 46px Georgia');
+      box(x0, 672, 828, 122, 'PASS LINE', 'bold 84px Georgia');
+      box(x0, 804, 410, 78, 'PASS ODDS', 'bold 40px Georgia', '#ffe08a'); box(x0 + 418, 804, 410, 78, 'DON’T ODDS', 'bold 40px Georgia', '#ff9d8f');
     };
     half(36); half(w - 36 - 828);
     // the center: proposition bets in red

@@ -17,25 +17,14 @@ const REDDOG = require('../src/reddog.js');
 const STIMULUS = 10000;   // one-time chips for players who started before the 3D casino
 // Roulette (single zero). Bets: n (one number, 35 to 1), red/black/odd/even/low/high (1 to 1), d1-d3 dozens and c1-c3 columns (2 to 1).
 const RL_RED = [1, 3, 5, 7, 9, 12, 14, 16, 18, 19, 21, 23, 25, 27, 30, 32, 34, 36];
-function rlWins(b, n) {
-  if (b.k === 'n') return b.n === n ? 35 : -1;
-  if (n === 0) return -1;
-  const red = RL_RED.includes(n);
-  switch (b.k) {
-    case 'red': return red ? 1 : -1; case 'black': return red ? -1 : 1;
-    case 'odd': return n % 2 ? 1 : -1; case 'even': return n % 2 ? -1 : 1;
-    case 'low': return n <= 18 ? 1 : -1; case 'high': return n >= 19 ? 1 : -1;
-    case 'd1': case 'd2': case 'd3': return Math.ceil(n / 12) === +b.k[1] ? 2 : -1;
-    case 'c1': case 'c2': case 'c3': return ((n - 1) % 3) + 1 === +b.k[1] ? 2 : -1;
-  }
-  return -1;
-}
+const RL = require('../src/rl.js');   // every bet on the cloth, lines and corners included ('m' with ns: the numbers it covers)
+const rlKey = b => b.k === 'n' ? 'n:' + b.n : b.k === 'm' ? 'm:' + (Array.isArray(b.ns) ? b.ns.slice(0, 6).map(x => +x).sort((x, y) => x - y).join('-') : '') : b.k;
+function rlWins(b, n) { return RL.wins(rlKey(b), n); }
 // Lightning roulette: before the ball drops, 1 to 5 numbers are struck with a 50x-500x multiplier. Straight-up bets then
 // pay 29 to 1 (a struck number pays its multiplier instead); every other bet pays as usual. House edge stays about 2.7%.
 const LT_K = [[1, 30], [2, 30], [3, 20], [4, 12], [5, 8]], LT_M = [[50, 40], [100, 25], [150, 15], [200, 10], [300, 6], [500, 4]];
 function wpick(t) { let x = crypto.randomInt(t.reduce((a, b) => a + b[1], 0)); for (const [v, w] of t) { if (x < w) return v; x -= w; } return t[0][0]; }
 function lightning() { const k = wpick(LT_K), out = [], used = new Set(); while (out.length < k) { const n = crypto.randomInt(37); if (used.has(n)) continue; used.add(n); out.push({ n, x: wpick(LT_M) }); } return out; }
-const RL_KINDS = ['n', 'red', 'black', 'odd', 'even', 'low', 'high', 'd1', 'd2', 'd3', 'c1', 'c2', 'c3'];
 const RL_MIN = 10, RL_MAX = Infinity;   // no table limit: your bank is the limit
 
 const POKER_STAKES = [[5, 10], [10, 20], [25, 50], [50, 100], [100, 200], [250, 500], [1000, 2000], [2500, 5000], [5000, 10000]];   // 7+ = High Limit salon only
@@ -1249,11 +1238,11 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     }));
     socket.on('comp.roulette', wrapP(async (m, cb) => {
       if (tooSoon(socket.pid, 'rl', 1500)) return fail(cb, 'The ball is still rolling.');
-      const bets = (Array.isArray(m.bets) ? m.bets : []).slice(0, 40).map(b => ({ k: String(b && b.k), n: b && +b.n, amt: Math.round(+(b && b.amt) || 0) }));
+      const bets = (Array.isArray(m.bets) ? m.bets : []).slice(0, 200).map(b => ({ k: String(b && b.k), n: b && +b.n, ns: b && b.ns, amt: Math.round(+(b && b.amt) || 0) }));
       if (!bets.length) return fail(cb, 'Place a bet first.');
       for (const b of bets) {
-        if (!RL_KINDS.includes(b.k) || !(b.amt >= RL_MIN)) return fail(cb, 'Bets start at ' + RL_MIN + '.');
-        if (b.k === 'n' && !(Number.isInteger(b.n) && b.n >= 0 && b.n <= 36)) return fail(cb, 'Pick a number from 0 to 36.');
+        if (!(b.amt >= RL_MIN)) return fail(cb, 'Bets start at ' + RL_MIN + '.');
+        if (!RL.covers(rlKey(b))) return fail(cb, 'There is no such bet on this table.');
       }
       const total = bets.reduce((a, b) => a + b.amt, 0);
       const b0 = await store.add(socket.pid, -total); if (b0 == null) return fail(cb, 'Not enough chips in your bank.');
@@ -1441,7 +1430,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
         if (a < 0 || (a > 0 && a < CRAPS.MIN)) return fail(cb, 'Bets start at ' + CRAPS.MIN + '.');
         b[k] = a; total += a;
       }
-      if ((b.pass || b.dont) && cs.p) return fail(cb, 'Pass and Don’t Pass go down before the point is set.');
+      { const no = CRAPS.refuse(cs, b); if (no) return fail(cb, no); }
       if (!total && !CRAPS.onTable(cs)) return fail(cb, 'Place a bet first.');
       if (total + CRAPS.onTable(cs) > CRAPS.MAX) return fail(cb, 'The table limit is ' + CRAPS.MAX.toLocaleString('en-US') + ' in bets.');
       let bank = p0.bank;

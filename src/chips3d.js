@@ -39,12 +39,9 @@ function tbOpen(game, cb, spec) {
   TB.on = true; TB.game = game; TB.cb = cb || {}; TB.P = o.userData.P; TB.Pi = TB.P.clone().invert();
   TB.g = new THREE.Group(); TB.g.userData.dyn = true; scene.add(TB.g);
   if (game === 'roulette') {
-    // the printed layout is a 1024x512 canvas on a 3.4 x 1.7 plane centred at x 0.85: map its boxes to table space
-    const X = px => -0.85 + px / 1024 * 3.4, Z = py => -0.85 + py / 512 * 1.7, cell = (key, px0, py0, pw, ph) => TB.cells.push({ key, x0: X(px0), x1: X(px0 + pw), z0: Z(py0), z1: Z(py0 + ph), cx: X(px0 + pw / 2), cz: Z(py0 + ph / 2) });
-    TB.cells = [];
-    cell('n:0', 8, 16, 72, 348);
-    for (let c = 0; c < 12; c++) for (let r = 0; r < 3; r++) cell('n:' + (c * 3 + 3 - r), 84 + c * 76, 16 + r * 118, 72, 112);
-    ['low', 'even', 'red', 'black', 'odd', 'high'].forEach((k, i) => cell(k, 84 + i * 152, 380, 148, 110));
+    // the printed layout is a 1024x512 canvas on a 3.4 x 1.7 plane centred at x 0.85: map its boxes (src/rl.js) to table space
+    const X = px => -0.85 + px / 1024 * 3.4, Z = py => -0.85 + py / 512 * 1.7;
+    TB.cells = window.FELT_RL.CELLS.map(c => ({ key: c.k, x0: X(c.x), x1: X(c.x + c.w), z0: Z(c.y), z1: Z(c.y + c.h), cx: X(c.x + c.w / 2), cz: Z(c.y + c.h / 2) }));
     TB.y = 0.915; TB.home = { x: -0.2, z: 1.08, dx: 0.3 }; TB.dealer = new THREE.Vector3(-1.9, 1.0, -1.0);
   }
   TB.cap = (spec && spec.cap) || 0; TB.acts = []; TB.actSig = ''; TB.actAt = (spec && spec.acts) || null;
@@ -71,11 +68,11 @@ const tbPlates = {};
 function tbPlateMats(a) {
   const k = a.label + '|' + (a.sub || '') + '|' + !!a.gold; if (tbPlates[k]) return tbPlates[k];
   const keys = Object.keys(tbPlates); if (keys.length > 60) { const old = tbPlates[keys[0]]; old[2].map.dispose(); old[2].dispose(); delete tbPlates[keys[0]]; }
-  const face = new THREE.MeshStandardMaterial({ roughness: a.gold ? 0.8 : 0.38, metalness: a.gold ? 0 : 0.25, envMapIntensity: a.gold ? 0.1 : 1, color: a.gold ? 0x8f8f8f : 0xffffff, map: canvasTex(512, 192, (g, w, h) => {
+  const face = new THREE.MeshStandardMaterial({ roughness: a.gold ? 0.8 : 0.38, metalness: a.gold ? 0 : 0.25, envMapIntensity: a.gold ? 0.1 : 1, color: a.gold ? 0xc8bca0 : 0xffffff, map: canvasTex(512, 192, (g, w, h) => {
     const gr = g.createLinearGradient(0, 0, 0, h); if (a.gold) { gr.addColorStop(0, '#d8bd84'); gr.addColorStop(1, '#a98645'); } else { gr.addColorStop(0, '#2b2622'); gr.addColorStop(1, '#14110f'); }
     g.fillStyle = gr; g.fillRect(0, 0, w, h); g.strokeStyle = a.gold ? '#6b4710' : '#d9ab4d'; g.lineWidth = 6; g.strokeRect(13, 13, w - 26, h - 26);
-    g.fillStyle = a.gold ? '#0a0400' : '#f6dfa6'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 ' + (a.sub ? 66 : 74) + 'px Cinzel, Georgia'; g.fillText(a.label.toUpperCase(), w / 2, a.sub ? h * 0.38 : h * 0.52, w - 60);
-    if (a.sub) { g.font = '800 46px Inter, Arial'; g.fillText(a.sub, w / 2, h * 0.75, w - 60); }
+    g.fillStyle = a.gold ? '#0a0400' : '#f6dfa6'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 ' + (a.sub ? 66 : 74) + 'px Cinzel, Georgia'; const ty = a.sub ? h * 0.38 : h * 0.52; if (a.gold) { g.strokeStyle = g.fillStyle; g.lineWidth = 7; g.lineJoin = 'round'; g.strokeText(a.label.toUpperCase(), w / 2, ty, w - 60); } g.fillText(a.label.toUpperCase(), w / 2, a.sub ? h * 0.38 : h * 0.52, w - 60);
+    if (a.sub) { g.font = '800 46px Inter, Arial'; if (a.gold) { g.lineWidth = 3; g.strokeText(a.sub, w / 2, h * 0.75, w - 60); } g.fillText(a.sub, w / 2, h * 0.75, w - 60); }
   }) });
   const side = M.gold || M.metal; return (tbPlates[k] = [side, side, face, side, side, side]);
 }
@@ -100,7 +97,7 @@ function tbStacks(avail) {
   const dens = TB_DEN.filter(d => d[0] <= TB.avail).slice(-6), H = TB.home;
   if (dens.length && !dens.some(d => d[0] === TB.sel)) TB.sel = dens[Math.min(1, dens.length - 1)][0];
   dens.forEach((d, i) => {
-    const v = d[0], n = Math.max(1, Math.min(TB.cap || (TB.game === "roulette" ? 9 : 14), Math.floor(TB.avail / v))), grp = new THREE.Group(), hp = H.at ? H.at(i, dens.length) : { x: H.x + i * H.dx, z: H.z }, x = hp.x;
+    const v = d[0], n = Math.max(1, Math.min(TB.cap || (TB.game === "roulette" || TB.game === "craps" ? 4 : 14), Math.floor(TB.avail / v))), grp = new THREE.Group(), hp = H.at ? H.at(i, dens.length) : { x: H.x + i * H.dx, z: H.z }, x = hp.x;
     grp.position.copy(tbW(hp.x, H.y != null ? H.y : TB.y, hp.z)); grp.quaternion.setFromRotationMatrix(TB.P);
     for (let k = 0; k < n; k++) { const c = tbChip(v); c.position.set((tbJit(v, k, 0) - 0.5) * 0.008, TB_H / 2 + k * TB_H, (tbJit(v, k, 1) - 0.5) * 0.008); c.rotation.y = tbJit(v, k, 2) * 6; grp.add(c); }
     // an invisible, easy-to-grab handle around the stack

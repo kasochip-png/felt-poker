@@ -13,13 +13,30 @@
 //   Buy 4 / Buy 10: true odds 2 to 1 when that number rolls, less a 5% commission on the bet (pays 1.95 to 1), lose on a 7.
 //   Lay 4 / Lay 10: the opposite, win 1 to 2 on a 7 less 5% of the win (pays 0.475 to 1), lose on that number.
 //   Like place bets they stay up and are off on the come-out.
+//   Place 5 / Place 9: win 7 to 5. Come (once there is a point): plays like a new Pass line of its own. 7 or 11 wins, 2/3/12 loses,
+//   any other number is that chip's own number (come4 ... come10) and wins 1 to 1 before a 7. Always working.
+//   Odds behind the Pass line (podds) or Don't Pass (dodds), up to 10 times the line bet once there is a point: paid at the true
+//   odds, 2 to 1 on 4/10, 3 to 2 on 5/9, 6 to 5 on 6/8 (the other way round for Don't), so the house keeps nothing on them.
 (function (root) {
-  var KINDS = ['pass', 'dont', 'place6', 'place8', 'field', 'any7', 'craps', 'yo', 'horn', 'ce', 'hard4', 'hard6', 'hard8', 'hard10', 'buy4', 'buy10', 'lay4', 'lay10'];
-  var LINE = ['pass', 'dont', 'place6', 'place8', 'hard4', 'hard6', 'hard8', 'hard10', 'buy4', 'buy10', 'lay4', 'lay10'];   // bets that stay on the table between rolls
-  var ONE = ['field', 'any7', 'craps', 'yo', 'horn', 'ce'];   // one-roll bets
+  var KINDS = ['pass', 'dont', 'place6', 'place8', 'field', 'any7', 'craps', 'yo', 'horn', 'ce', 'hard4', 'hard6', 'hard8', 'hard10', 'buy4', 'buy10', 'lay4', 'lay10', 'place5', 'place9', 'podds', 'dodds', 'come'];
+  var LINE = ['pass', 'dont', 'place6', 'place8', 'hard4', 'hard6', 'hard8', 'hard10', 'buy4', 'buy10', 'lay4', 'lay10', 'place5', 'place9', 'podds', 'dodds', 'come4', 'come5', 'come6', 'come8', 'come9', 'come10'];   // bets that stay on the table between rolls
+  var ONE = ['field', 'any7', 'craps', 'yo', 'horn', 'ce', 'come'];   // decided by the next roll (a come bet may move on to its own number)
+  var AGAIN = ['field', 'any7', 'craps', 'yo', 'horn', 'ce'];   // the ones that go back down by themselves for the next roll
+  var HOLD = ['pass', 'dont', 'place5', 'place6', 'place8', 'place9', 'buy4', 'buy10', 'lay4', 'lay10'];   // bets that keep the puck on
+  var TRUE_ODDS = { 4: [2, 1], 10: [2, 1], 5: [3, 2], 9: [3, 2], 6: [6, 5], 8: [6, 5] }, ODDS_X = 10;
   var HARD = { hard4: [7, 4], hard10: [7, 10], hard6: [9, 6], hard8: [9, 8] };   // [pays to 1, number]
   var MIN = 10, MAX = 1e9;   // no table maximum (Kason: no max bets); your bank is the limit
-  function blank() { return { p: 0, pass: 0, dont: 0, place6: 0, place8: 0, hard4: 0, hard6: 0, hard8: 0, hard10: 0, buy4: 0, buy10: 0, lay4: 0, lay10: 0 }; }
+  function blank() { var o = { p: 0 }; for (var i = 0; i < LINE.length; i++) o[LINE[i]] = 0; return o; }
+  function holds(n) { return HOLD.some(function (k) { return n[k] > 0; }); }
+  // why these new bets can't go down on this table, or ''
+  function refuse(st, b) {
+    if ((b.pass || b.dont) && st.p) return 'Pass and Don\u2019t Pass go down before the point is set.';
+    if (b.come && !st.p) return 'Come opens once there is a point. Use the Pass Line first.';
+    if ((b.podds || b.dodds) && !st.p) return 'Odds go down once there is a point.';
+    if (b.podds && st.podds + b.podds > st.pass * ODDS_X) return st.pass ? 'Odds go up to ' + ODDS_X + ' times your Pass Line bet.' : 'Pass odds go behind a Pass Line bet.';
+    if (b.dodds && st.dodds + b.dodds > st.dont * ODDS_X) return st.dont ? 'Odds go up to ' + ODDS_X + ' times your Don\u2019t Pass bet.' : 'These odds go behind a Don\u2019t Pass bet.';
+    return '';
+  }
   function clean(s) { var o = blank(); if (s) { o.p = [4, 5, 6, 8, 9, 10].indexOf(+s.p) >= 0 ? +s.p : 0; for (var i = 0; i < LINE.length; i++) o[LINE[i]] = Math.max(0, Math.round(+s[LINE[i]] || 0)); } return o; }
   // st: table state {p, pass, dont, place6, place8} (already includes any new line chips); one: {field, any7, craps}; d: [d1, d2]
   // returns {back: chips paid back (stake + winnings), st: new state, lines: [{k, won, amt}]}
@@ -40,8 +57,14 @@
     Object.keys(HARD).forEach(function (k) { if (!n[k]) return; var pay = HARD[k][0], num = HARD[k][1];
       if (s === num && d[0] === d[1]) { var w = n[k] * pay; back += w; lines.push({ k: k, amt: n[k], won: w, stay: true }); }
       else if (s === 7 || s === num) { res(k, n[k], -1); n[k] = 0; } });
+    // come bets: the ones already on a number first, then the new one finds its number
+    [4, 5, 6, 8, 9, 10].forEach(function (x) { var k = 'come' + x; if (n[k] && (s === x || s === 7)) { res(k, n[k], s === x ? 1 : -1); n[k] = 0; } });
+    if (one.come) { if (s === 7 || s === 11) res('come', one.come, 1); else if (s === 2 || s === 3 || s === 12) res('come', one.come, -1); else { n['come' + s] += one.come; lines.push({ k: 'come', amt: one.come, won: 0, stay: true, to: s }); } }
+    if (n.p && (s === n.p || s === 7)) { var t = TRUE_ODDS[n.p], hit = s === n.p, w1;
+      if (n.podds) { w1 = hit ? Math.floor(n.podds * t[0] / t[1]) : -n.podds; if (hit) back += n.podds + w1; lines.push({ k: 'podds', amt: n.podds, won: w1 }); n.podds = 0; }
+      if (n.dodds) { w1 = hit ? -n.dodds : Math.floor(n.dodds * t[1] / t[0]); if (!hit) back += n.dodds + w1; lines.push({ k: 'dodds', amt: n.dodds, won: w1 }); n.dodds = 0; } }
     if (n.p) {
-      [6, 8].forEach(function (x) { var k = 'place' + x; if (!n[k]) return; if (s === x) { var w = Math.floor(n[k] * 7 / 6); back += w; lines.push({ k: k, amt: n[k], won: w, stay: true }); } else if (s === 7) { res(k, n[k], -1); n[k] = 0; } });
+      [5, 6, 8, 9].forEach(function (x) { var k = 'place' + x; if (!n[k]) return; if (s === x) { var w = Math.floor(n[k] * 7 / (x === 6 || x === 8 ? 6 : 5)); back += w; lines.push({ k: k, amt: n[k], won: w, stay: true }); } else if (s === 7) { res(k, n[k], -1); n[k] = 0; } });
       [4, 10].forEach(function (x) { var k = 'buy' + x, l = 'lay' + x, w;
         if (n[k]) { if (s === x) { w = Math.floor(n[k] * 1.95); back += w; lines.push({ k: k, amt: n[k], won: w, stay: true }); } else if (s === 7) { res(k, n[k], -1); n[k] = 0; } }
         if (n[l]) { if (s === 7) { w = Math.floor(n[l] * 0.475); back += w; lines.push({ k: l, amt: n[l], won: w, stay: true }); } else if (s === x) { res(l, n[l], -1); n[l] = 0; } } });
@@ -51,13 +74,13 @@
       if (s === 7 || s === 11) { res('pass', n.pass, 1); res('dont', n.dont, -1); n.pass = n.dont = 0; }
       else if (s === 2 || s === 3) { res('pass', n.pass, -1); res('dont', n.dont, 1); n.pass = n.dont = 0; }
       else if (s === 12) { res('pass', n.pass, -1); res('dont', n.dont, 0); n.pass = n.dont = 0; }
-      else if (n.pass || n.dont || n.place6 || n.place8 || n.buy4 || n.buy10 || n.lay4 || n.lay10) n.p = s;
+      else if (holds(n)) n.p = s;
     }
     // with no point, place bets just wait (they are off on the come-out); with no line or place bets left, the puck goes off
-    if (!n.pass && !n.dont && !n.place6 && !n.place8 && !n.buy4 && !n.buy10 && !n.lay4 && !n.lay10) n.p = 0;   // hardways don't hold the puck
+    if (!holds(n)) n.p = 0;   // hardways don't hold the puck
     return { back: back, st: n, lines: lines, sum: s };
   }
   function onTable(st) { var t = 0; for (var i = 0; i < LINE.length; i++) t += (st && st[LINE[i]]) || 0; return t; }
-  var api = { KINDS: KINDS, LINE: LINE, ONE: ONE, HARD: HARD, MIN: MIN, MAX: MAX, blank: blank, clean: clean, roll: roll, onTable: onTable };
+  var api = { KINDS: KINDS, LINE: LINE, ONE: ONE, AGAIN: AGAIN, refuse: refuse, ODDS_X: ODDS_X, HARD: HARD, MIN: MIN, MAX: MAX, blank: blank, clean: clean, roll: roll, onTable: onTable };
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_CRAPS = api;
 })(this);
