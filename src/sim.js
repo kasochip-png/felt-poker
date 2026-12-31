@@ -149,6 +149,7 @@ for(var sgi=0; sgi<100; sgi++){
     var c0 = bst.seats.reduce((a,s)=>a+(s?s.stack:0),0);
     var wag = bst.seats.map(s=>s?s.bjBet:0);
     bst = FE.bjDeal(bst, now()).state;
+    if(bst.phase==='insure') bst = FE.bjInsureEnd(bst, now()).state;
     var n=0;
     while(bst.phase==='playing' && n++<200){
       var si = bst.turn.seat, s = bst.seats[si];

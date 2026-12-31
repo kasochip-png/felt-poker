@@ -370,7 +370,7 @@ function findSeatOf(st, id){ for(var i=0;i<st.seats.length;i++) if(st.seats[i] &
 function seatBusy(st, i){
   // true if the seat is mid-round and can't be swapped this instant
   var s = st.seats[i]; if(!s) return false;
-  if(st.game==='blackjack') return (st.phase==='playing'||st.phase==='dealer') && s.hands && s.hands.length>0;
+  if(st.game==='blackjack') return (st.phase==='playing'||st.phase==='dealer'||st.phase==='insure') && s.hands && s.hands.length>0;
   if(st.game==='inbetween') return !!(st.ib && st.ib.seat===i && st.phase==='turn');
   return st.phase==='hand' && s.inHand && !s.folded;
 }
@@ -1168,7 +1168,7 @@ function bjStartBetting(st, now){
   st.dealer={cards:[], hole:true}; st.turn={seat:-1,hand:0}; st.result=null;
   st.seats.forEach(function(s){
     if(!s) return;
-    s.hands=[]; s.bjBet=0; s.ready=false; s.bjSide=0; s.bust=null;
+    s.hands=[]; s.bjBet=0; s.ready=false; s.bjSide=0; s.bust=null; s.pp=0; s.p3=0; s.side=null; s.ins=null;
     if(s.bot && !s.sittingOut) bjBotBet(st, s);
   });
   return {state:st};
@@ -1184,12 +1184,35 @@ function bjBet(st, i, amount){
   var s = st.seats[i]; if(!s) return {error:'No seat.'};
   amount = Math.round(+amount);
   if(!isFinite(amount) || amount<0) return {error:'Enter a bet.'};   // audit #17
-  if(amount===0){ s.bjBet=0; s.ready=false; return {state:st}; }
+  if(amount===0){ s.bjBet=0; s.pp=0; s.p3=0; s.ready=false; return {state:st}; }
   if(amount!==s.bjBet && !s.bot) s.ready=false;   // a changed bet needs Ready again (audit #18)
   if(amount<st.settings.minBet) return {error:'Minimum bet is '+fmt(st.settings.minBet)+'.'};
   if(amount>st.settings.maxBet) return {error:'Maximum bet is '+fmt(st.settings.maxBet)+'.'};
   if(amount*boxesOf(st, s)>s.stack) return {error:'Not enough chips'+(boxesOf(st, s)>1?' for '+boxesOf(st, s)+' boxes':'')+'.'};
   s.bjBet = amount; return {state:st};
+}
+// Two side bets on your own first cards, on every table: Perfect Pairs (your two cards) and 21+3 (your two and the dealer's
+// up card as a three card poker hand). Six decks: the house keeps about 6% and 4.6%. Paid the moment the cards are out.
+var PP_PAY = {perfect:25, colored:12, mixed:6}, P3_PAY = {strips:100, sflush:40, trips:30, straight:10, flush:5};
+var SIDE_NAME = {perfect:'Perfect pair', colored:'Colored pair', mixed:'Mixed pair', strips:'Suited trips', sflush:'Straight flush', trips:'Three of a kind', straight:'Straight', flush:'Flush'};
+function redCard(c){ return c.s==='h' || c.s==='d'; }
+function ppHit(a, b){ if(a.r!==b.r) return null; return a.s===b.s ? 'perfect' : redCard(a)===redCard(b) ? 'colored' : 'mixed'; }
+function p3Hit(a, b, c){
+  var r = [a.r,b.r,c.r].sort(function(x,y){ return x-y; }), fl = a.s===b.s && b.s===c.s;
+  if(r[0]===r[2]) return fl ? 'strips' : 'trips';
+  var str = (r[1]===r[0]+1 && r[2]===r[1]+1) || (r[0]===2 && r[1]===3 && r[2]===14);
+  return str ? (fl ? 'sflush' : 'straight') : fl ? 'flush' : null;
+}
+function bjExtras(st, i, pp, p3){
+  if(st.phase!=='betting') return {error:'Betting is closed.'};
+  var s = st.seats[i]; if(!s) return {error:'No seat.'};
+  pp = Math.round(+pp||0); p3 = Math.round(+p3||0);
+  if(!isFinite(pp) || !isFinite(p3) || pp<0 || p3<0) return {error:'Enter a bet.'};
+  if((pp || p3) && !(s.bjBet>0)) return {error:'Put chips on your main bet first.'};
+  if((pp && pp<10) || (p3 && p3<10)) return {error:'Side bets start at 10.'};
+  if(s.bjBet*boxesOf(st, s) + (s.bjSide||0) + pp + p3 > s.stack) return {error:'Not enough chips.'};
+  if((pp!==(s.pp||0) || p3!==(s.p3||0)) && !s.bot) s.ready = false;
+  s.pp = pp; s.p3 = p3; return {state:st};
 }
 // idea #72: play up to 3 boxes at once (host rule multiBox, casual tables only). bjBet is the bet on each box.
 function boxesOf(st, s){ return (st.settings && st.settings.multiBox && !st.settings.comp && s && !s.bot) ? Math.max(1, Math.min(3, Math.floor(+s.boxes||1))) : 1; }
@@ -1262,6 +1285,9 @@ function bjDeal(st, now){
     s.bust = null;
     if(s.bjSide>0 && st.settings.bustBonus && !st.settings.comp && s.bjSide<=s.bjBet && s.bjSide<=s.stack){ s.stack -= s.bjSide; s.bust = {bet:s.bjSide}; }
     s.bjSide = 0;
+    var x1 = Math.max(0, s.pp||0), x2 = Math.max(0, s.p3||0); s.ins = null; s.side = null; s.lastPp = x1; s.lastP3 = x2;
+    if((x1 || x2) && x1+x2<=s.stack){ s.stack -= x1+x2; s.side = {pp:x1 ? {bet:x1, pay:0} : null, p3:x2 ? {bet:x2, pay:0} : null}; }
+    s.pp = 0; s.p3 = 0;
     s.prog = null;
     if(s.progOn && progOk(st) && s.stack>=progPrice(st)){ var pp = progPrice(st); s.stack -= pp; progSeed(st); var add = Math.floor(pp*PROG_CUT); st.progPot += add; st.house = (st.house||0) + (pp - add); s.prog = {bet:pp, pay:0}; }
     s.hands=[]; for(var bx=0; bx<nb; bx++) s.hands.push({cards:[], bet:s.bjBet, done:false, doubled:false, split:false, result:null, payout:0, box:bx});
@@ -1276,8 +1302,36 @@ function bjDeal(st, now){
     var pay = Math.floor((st.progPot||0)*hit.share); st.progPot -= pay; z.stack += pay; z.prog.pay = pay; z.prog.kind = hit.kind; z.stats.best = Math.max(z.stats.best, pay);
     st.lastProg = {round:st.round, seat:i, amount:pay, kind:hit.kind, at:now};
     logMsg(st, seatName(st,i)+' hits the progressive with '+hit.kind+' and wins '+fmt(pay)+'!'); progSeed(st); });
+  players.forEach(function(i){ var z = st.seats[i]; if(!z.side) return; var c = z.hands[0].cards;
+    [['pp', ppHit(c[0], c[1]), PP_PAY], ['p3', p3Hit(c[0], c[1], st.dealer.cards[0]), P3_PAY]].forEach(function(q){ var b = z.side[q[0]]; if(!b || !q[1]) return;
+      b.kind = q[1]; b.mult = q[2][q[1]]; b.pay = b.bet*(1+b.mult); z.stack += b.pay; z.stats.best = Math.max(z.stats.best, b.pay-b.bet);
+      logMsg(st, seatName(st,i)+' hits '+(q[0]==='pp'?'Perfect Pairs':'21+3')+': '+SIDE_NAME[q[1]]+' pays '+b.mult+' to 1.'); }); });
   st.phase='playing'; st.dealtAt=now;
   logMsg(st, 'Round '+st.round+': dealer shows '+cardStr(st.dealer.cards[0])+'.');
+  var up = cardVal(st.dealer.cards[0]);
+  // the dealer shows an ace: anyone at the table may insure before the dealer looks at the other card
+  if(up===11 && players.some(function(i){ var z = st.seats[i]; return !z.bot && !z.away && z.stack>=Math.floor(insBase(z)/2); })){
+    st.phase='insure'; st.insureAt=now; st.turnId=(st.turnId||0)+1; st.turn={seat:-1,hand:0};
+    return {state:st};
+  }
+  return bjPeek(st, now);
+}
+function insBase(s){ return (s.hands||[]).reduce(function(a,h){ return a+h.bet; }, 0); }
+function bjCanInsure(st, i){ var s = st.seats[i]; return !!(st.phase==='insure' && s && s.hands && s.hands.length && !s.ins && !s.away && s.stack>=Math.floor(insBase(s)/2)); }
+function bjInsure(st, i, yes, now){
+  if(!bjCanInsure(st, i)) return {error:'No insurance right now.'};
+  var s = st.seats[i], amt = yes ? Math.floor(insBase(s)/2) : 0;
+  s.stack -= amt; s.ins = {bet:amt, pay:0}; s.timeouts = 0;
+  if(amt) markAction(st,i,'Insurance',now);
+  return st.seats.some(function(z, k){ return z && !z.bot && bjCanInsure(st, k); }) ? {state:st} : bjInsureEnd(st, now);
+}
+function bjInsureEnd(st, now){
+  if(st.phase!=='insure') return {error:'No insurance right now.'};
+  var bj = isBJ(st.dealer.cards);
+  st.seats.forEach(function(s, i){ if(!s || !s.ins || !s.ins.bet) return; if(!bj){ logMsg(st, seatName(st,i)+' loses the insurance.'); return; } s.ins.pay = s.ins.bet*3; s.stack += s.ins.pay; logMsg(st, seatName(st,i)+'’s insurance pays 2 to 1.'); });
+  st.phase='playing'; return bjPeek(st, now);
+}
+function bjPeek(st, now){
   var up = cardVal(st.dealer.cards[0]);
   if((up===11 || up===10) && isBJ(st.dealer.cards)){
     st.dealer.hole=false; st.rc += hiLo(st.dealer.cards[1]);
@@ -1307,7 +1361,7 @@ function bjLegal(st, i){
   // idea #90: with the host's resplit-aces rule, a split ace that catches another ace may split again (up to 4 hands); it can't be hit
   if(h.rsaOpen) return {hit:false, stand:true, double:false, split: boxHands(s, h)<4 && s.stack>=h.bet};
   return {
-    hit:true, stand:true,
+    hit:true, stand:true, surr: two && !h.split && s.hands.length===1,
     double: two && s.stack>=h.bet && !h.splitAces,
     split: two && cardVal(h.cards[0])===cardVal(h.cards[1]) && boxHands(s, h)<4 && s.stack>=h.bet && !h.splitAces
   };
@@ -1330,6 +1384,9 @@ function bjAct(st, i, type, now){
     s.stack -= h.bet; h.bet*=2; h.doubled=true; h.cards.push(bjDraw(st)); h.done=true;
     var dv = bjValue(h.cards).total; if(dv>21) h.result='bust';
     markAction(st,i,'Double → '+dv,now); logMsg(st, seatName(st,i)+' doubles to '+fmt(h.bet)+' and gets '+dv+'.');
+  } else if(type==='surrender'){
+    if(!L.surr) return {error:'You can only give up your first two cards.'};
+    h.done=true; h.result='surr'; markAction(st,i,'Surrender',now); logMsg(st, seatName(st,i)+' surrenders and keeps half.');
   } else if(type==='split'){
     if(!L.split) return {error:'Can’t split now.'};
     s.stack -= h.bet;
@@ -1350,7 +1407,7 @@ function bjAct(st, i, type, now){
 }
 function bjDealerStep(st, now){
   if(st.phase!=='dealer') return null;
-  var anyLive = st.seats.some(function(s){ return s && ((s.hands && s.hands.some(function(h){ return h.result!=='bust' && !(h.bj); })) || (s.bust && s.bust.bet>0)); });
+  var anyLive = st.seats.some(function(s){ return s && ((s.hands && s.hands.some(function(h){ return h.result!=='bust' && h.result!=='surr' && !(h.bj); })) || (s.bust && s.bust.bet>0)); });
   var v = bjValue(st.dealer.cards);
   if(anyLive && (v.total<17 || (st.settings.h17 && v.total===17 && v.soft))){
     st.dealer.cards.push(bjDraw(st)); st.dealerStepAt=now;
@@ -1367,6 +1424,7 @@ function bjSettle(st, now){
     s.hands.forEach(function(h){
       var v = bjValue(h.cards).total, pbj = h.bj && !h.split;
       if(h.result==='bust'){ h.payout=0; }
+      else if(h.result==='surr'){ h.payout=Math.floor(h.bet/2); }
       else if(pbj && !dbj){ h.result='bj'; h.payout = h.bet + Math.floor(h.bet*1.5); }
       else if(pbj && dbj){ h.result='push'; h.payout=h.bet; }
       else if(dbj){ h.result='lose'; h.payout=0; }
@@ -1381,6 +1439,7 @@ function bjSettle(st, now){
       s.bust.cards = bn; s.bust.mult = bm; s.bust.pay = bp; s.stack += bp; net += bp - s.bust.bet;
       if(bm) logMsg(st, seatName(st,i)+'’s Bust bonus pays '+bm+' to 1 (dealer busts with '+bn+' cards).');
     }
+    [s.side && s.side.pp, s.side && s.side.p3, s.ins].forEach(function(b){ if(b) net += b.pay - b.bet; });   // already paid, still part of the round
     if(net>0){ s.stats.won++; s.stats.best=Math.max(s.stats.best, net); }
     // idea #92: winning rounds in a row (a push keeps the streak, a loss ends it)
     s.stats.streak = net>0 ? (s.stats.streak||0)+1 : net<0 ? 0 : (s.stats.streak||0);
@@ -1429,13 +1488,15 @@ function bjBasic(cards, up, canDouble, canSplit){
   return 'hit';
 }
 
+// late surrender, six decks, dealer stands on soft 17: hard 16 against 9, 10, ace and hard 15 against 10
+function bjGiveUp(cards, up){ var v = bjValue(cards), u = cardVal(up); return cards.length===2 && !v.soft && cardVal(cards[0])!==8 && ((v.total===16 && u>=9) || (v.total===15 && u===10)); }
 /* bot move at blackjack: experts play perfect basic strategy, regulars slip now and then, beginners play "never bust" */
 function bjBotMove(st, i, rnd){
   rnd = rnd || Math.random;
   var s = st.seats[i], Lg = bjLegal(st, i); if(!Lg) return null;
   var h = s.hands[st.turn.hand], up = st.dealer.cards[0];
   var best = bjBasic(h.cards, up, Lg.double, Lg.split), sk = skillOf(st, s);
-  if(sk==='expert') return best;
+  if(sk==='expert') return Lg.surr && bjGiveUp(h.cards, up) ? 'surrender' : best;
   var v = bjValue(h.cards);
   if(sk==='regular') return rnd()<0.06 ? (v.total>=12 && v.total<=16 ? (best==='hit'?'stand':'hit') : best) : best;
   // beginner: never doubles soft hands, rarely splits, stands on any 12+ when scared, hits soft 18 vs anything
@@ -1665,7 +1726,7 @@ return {
   runoutStep:runoutStep, makeCustomBot:makeCustomBot, customStyle:customStyle, pokerTimeout:pokerTimeout, botDecide:botDecide, markAction:markAction,
   botBanter:botBanter, botSay:botSay, rotateBot:rotateBot, bjValue:bjValue, isBJ:isBJ, cardVal:cardVal, bjStartBetting:bjStartBetting, bjBet:bjBet, bjReady:bjReady,
   bjAllReady:bjAllReady, bjDeal:bjDeal, bjAct:bjAct, bjLegal:bjLegal, bjDealerStep:bjDealerStep,
-  bjSettle:bjSettle, bjSide:bjSide, bjProg:bjProg, bjBoxes:bjBoxes, boxesOf:boxesOf, progHit:progHit, progPrice:progPrice, PROG_SEED:PROG_SEED, PROG_CUT:PROG_CUT, bustMult:bustMult, BUST_PAY_S17:BUST_PAY_S17, BUST_PAY_H17:BUST_PAY_H17, bjTimeout:bjTimeout, bjBotBet:bjBotBet, bjBasic:bjBasic, bjShuffle:bjShuffle
+  bjSettle:bjSettle, bjExtras:bjExtras, bjInsure:bjInsure, bjInsureEnd:bjInsureEnd, bjCanInsure:bjCanInsure, insBase:insBase, bjGiveUp:bjGiveUp, ppHit:ppHit, p3Hit:p3Hit, PP_PAY:PP_PAY, P3_PAY:P3_PAY, SIDE_NAME:SIDE_NAME, bjSide:bjSide, bjProg:bjProg, bjBoxes:bjBoxes, boxesOf:boxesOf, progHit:progHit, progPrice:progPrice, PROG_SEED:PROG_SEED, PROG_CUT:PROG_CUT, bustMult:bustMult, BUST_PAY_S17:BUST_PAY_S17, BUST_PAY_H17:BUST_PAY_H17, bjTimeout:bjTimeout, bjBotBet:bjBotBet, bjBasic:bjBasic, bjShuffle:bjShuffle
 };
 })();
 if(typeof module!=='undefined') module.exports = FE;

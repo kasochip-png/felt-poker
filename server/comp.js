@@ -107,7 +107,7 @@ const isComp = r => !!(r && r.settings && r.settings.comp);
 function owned(r, s) {
   let n = s.stack || 0;
   if (r.game === 'poker' && r.phase === 'hand' && s.inHand) n += s.contributed || 0;
-  if (r.game === 'blackjack' && (r.phase === 'playing' || r.phase === 'dealer')) n += (s.hands || []).reduce((t, h) => t + (h.bet || 0), 0);
+  if (r.game === 'blackjack' && (r.phase === 'playing' || r.phase === 'dealer' || r.phase === 'insure')) n += (r.phase === 'insure' && s.ins ? s.ins.bet || 0 : 0) + (s.hands || []).reduce((t, h) => t + (h.bet || 0), 0);
   return n;
 }
 
@@ -488,7 +488,9 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       if (next.game === 'blackjack') {
         if (gain > 0) {
           const settling = prev.phase !== 'settled' && next.phase === 'settled';
-          const cap = settling ? Math.ceil(2.5 * (a.s.hands || []).reduce((t, h) => t + (h.bet || 0), 0)) : 0;
+          let cap = settling ? Math.ceil(2.5 * (a.s.hands || []).reduce((t, h) => t + (h.bet || 0), 0)) : 0;
+          if (prev.phase === 'betting' && next.phase !== 'betting') cap += 25 * (a.s.pp || 0) + 100 * (a.s.p3 || 0);   // side bets are paid as the cards come out
+          if (prev.phase === 'insure' && next.phase !== 'insure') cap += 3 * ((a.s.ins || {}).bet || 0) + Math.floor((a.s.hands || []).reduce((t, h) => t + (h.bet || 0), 0));
           if (gain > cap) { console.log('comp gain', next.game, prev.phase, '->', next.phase, 'gain', gain, 'cap', cap); return 'That chip count doesn’t add up.'; }
         }
       } else if (next.game === 'inbetween') {
@@ -567,7 +569,10 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     poker(cur, i, a, t) { if (i < 0 || cur.game !== 'poker' || cur.turnId !== a.tid) return null; return FE.pokerAct(cur, i, String(a.type), Math.max(0, Math.round(+a.amount || 0)), t); },
     bj(cur, i, a, t) { if (i < 0 || cur.game !== 'blackjack' || cur.turnId !== a.tid) return null; return FE.bjAct(cur, i, String(a.type), t); },
     bjbet(cur, i, a) { if (i < 0 || cur.game !== 'blackjack') return null; if (cur.phase !== 'betting') return { error: 'Betting is closed for this round.' };
-      const r = FE.bjBet(cur, i, Math.max(0, Math.round(+a.amount || 0))); if (r.error) return r; if (a.ready) return FE.bjReady(cur, i); cur.seats[i].ready = false; return cur; },
+      const r = FE.bjBet(cur, i, Math.max(0, Math.round(+a.amount || 0))); if (r.error) return r;
+      if (a.pp != null || a.p3 != null) { const x = FE.bjExtras(cur, i, a.pp, a.p3); if (x.error) return x; }
+      if (a.ready) return FE.bjReady(cur, i); cur.seats[i].ready = false; return cur; },
+    bjins(cur, i, a, t) { if (i < 0 || cur.game !== 'blackjack' || cur.turnId !== a.tid) return null; return FE.bjInsure(cur, i, !!a.yes, t); },
     ib(cur, i, a, t) { if (i < 0 || cur.game !== 'inbetween' || cur.turnId !== a.tid) return null; return FE.ibAct(cur, i, String(a.type), Math.max(0, Math.round(+a.amount || 0)), t); },
     sitout(cur, i) { if (i < 0) return null; const s = cur.seats[i]; s.sittingOut = !s.sittingOut; s.away = false; FE.logMsg(cur, '⁣' + s.id + '⁣ ' + (s.sittingOut ? 'is sitting out.' : 'is back in.')); return cur; },
     show(cur, i, a, t) { if (i < 0 || cur.game !== 'poker' || cur.phase !== 'between') return null; const s = cur.seats[i]; if (!s.cards || s.shown) return null;

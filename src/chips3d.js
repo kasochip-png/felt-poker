@@ -71,10 +71,10 @@ const tbPlates = {};
 function tbPlateMats(a) {
   const k = a.label + '|' + (a.sub || '') + '|' + !!a.gold; if (tbPlates[k]) return tbPlates[k];
   const keys = Object.keys(tbPlates); if (keys.length > 60) { const old = tbPlates[keys[0]]; old[2].map.dispose(); old[2].dispose(); delete tbPlates[keys[0]]; }
-  const face = new THREE.MeshStandardMaterial({ roughness: 0.38, metalness: 0.25, map: canvasTex(512, 192, (g, w, h) => {
-    const gr = g.createLinearGradient(0, 0, 0, h); if (a.gold) { gr.addColorStop(0, '#f6d98b'); gr.addColorStop(1, '#c8932f'); } else { gr.addColorStop(0, '#2b2622'); gr.addColorStop(1, '#14110f'); }
+  const face = new THREE.MeshStandardMaterial({ roughness: a.gold ? 0.8 : 0.38, metalness: a.gold ? 0 : 0.25, envMapIntensity: a.gold ? 0.1 : 1, color: a.gold ? 0x8f8f8f : 0xffffff, map: canvasTex(512, 192, (g, w, h) => {
+    const gr = g.createLinearGradient(0, 0, 0, h); if (a.gold) { gr.addColorStop(0, '#d8bd84'); gr.addColorStop(1, '#a98645'); } else { gr.addColorStop(0, '#2b2622'); gr.addColorStop(1, '#14110f'); }
     g.fillStyle = gr; g.fillRect(0, 0, w, h); g.strokeStyle = a.gold ? '#6b4710' : '#d9ab4d'; g.lineWidth = 6; g.strokeRect(13, 13, w - 26, h - 26);
-    g.fillStyle = a.gold ? '#2a1a04' : '#f6dfa6'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 ' + (a.sub ? 66 : 74) + 'px Cinzel, Georgia'; g.fillText(a.label.toUpperCase(), w / 2, a.sub ? h * 0.38 : h * 0.52, w - 60);
+    g.fillStyle = a.gold ? '#0a0400' : '#f6dfa6'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '800 ' + (a.sub ? 66 : 74) + 'px Cinzel, Georgia'; g.fillText(a.label.toUpperCase(), w / 2, a.sub ? h * 0.38 : h * 0.52, w - 60);
     if (a.sub) { g.font = '800 46px Inter, Arial'; g.fillText(a.sub, w / 2, h * 0.75, w - 60); }
   }) });
   const side = M.gold || M.metal; return (tbPlates[k] = [side, side, face, side, side, side]);
@@ -84,7 +84,7 @@ function tbActs(list) {
   for (const a of TB.acts) if (a.m) TB.g.remove(a.m);
   const n = list.filter(a => !a.bare).length; let i = 0;
   TB.acts = list.map(a => {
-    const p = a.bare ? a : TB.actAt(i++, n), w = a.w || p.w || 0.54, d = a.d || p.d || 0.2, y = p.y != null ? p.y : TB.y, r = { act: true, gold: !!a.gold, key: a.key, cx: p.x, cz: p.z, x0: p.x - w / 2, x1: p.x + w / 2, z0: p.z - d / 2, z1: p.z + d / 2, w, d };
+    const p = a.bare ? a : TB.actAt(i++, n, a), w = a.w || p.w || 0.54, d = a.d || p.d || 0.2, y = p.y != null ? p.y : TB.y, r = { act: true, gold: !!a.gold, key: a.key, cx: p.x, cz: p.z, x0: p.x - w / 2, x1: p.x + w / 2, z0: p.z - d / 2, z1: p.z + d / 2, w, d };
     if (!a.bare) { const m = new THREE.Mesh(tbShapes().plate, tbPlateMats(a)); m.scale.set(w, 0.03, d); m.position.copy(tbW(p.x, y + 0.016, p.z)); m.quaternion.setFromRotationMatrix(TB.P); if (p.rx) m.rotateX(p.rx); m.castShadow = !lite; TB.g.add(m); r.m = m; }
     return r; });
   needs = true;

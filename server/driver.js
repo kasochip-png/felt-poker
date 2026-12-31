@@ -78,6 +78,7 @@ module.exports = function ({ docs, pushDoc, COMP, children }) {
       if ((FE.bjAllReady(room) && el > 900) || (anyReady && el > 20000)) run(path, (cur, t) => (cur.phase !== 'betting' || cur.round !== rd) ? null : FE.bjDeal(cur, t));
       return;
     }
+    if (room.phase === 'insure') { const rd = room.round; if (since(code + '-ins-' + rd) > 11000) run(path, (cur, t) => (cur.phase !== 'insure' || cur.round !== rd) ? null : FE.bjInsureEnd(cur, t)); return; }
     if (room.phase === 'playing') {
       const s = room.seats[room.turn.seat]; if (!s) return;
       const tid = room.turnId, e2 = since(code + '-turn-' + tid);

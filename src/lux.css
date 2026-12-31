@@ -579,3 +579,18 @@ html.in3d:not(:has(#cz)) #coBar{left:10px;top:auto;bottom:8px;transform:none;max
 @media (max-width:700px) and (orientation:portrait),(max-height:520px) and (orientation:landscape){.modal:is(.m-roulette,.m-craps):has(.rl3d) .box .hint{display:none}}
 @media (max-width:700px) and (orientation:portrait){.modal:is(.m-roulette,.m-craps):has(.rl3d) .box{max-height:38vh}.modal:is(.m-roulette,.m-craps):has(.rl3d) :is(.crsum,.rlnum){width:42px;height:42px;font-size:20px;margin:-34px auto 0}.modal:is(.m-roulette,.m-craps):has(.rl3d) .rllast{display:none}.modal:is(.m-roulette,.m-craps):has(.rl3d) .crinfo{gap:2px}}
 .czlogo.big{display:block}
+
+/* blackjack: the real cards lie on the felt, so only the totals stay on screen */
+html.bjcards3d #stage .dealer .hand,html.bjcards3d #stage .bjhand .hand{display:none}
+html.bjcards3d #stage .bjhand{padding:0}
+#dock .bjbar{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;font:600 15px Inter,sans-serif;color:#f3e9d2;padding:2px 6px}
+#dock .bjbar i{display:block;font-style:normal;font-size:12px;color:#b9ab8c;margin-top:2px}
+html.bjslim #stage .seat.mine .pod,html.bjslim #stage .seat.mine .tag{display:none}
+html.bjslim #dock .bjbar{background:#0d0b09d9;border:1px solid #e9bd5540;border-radius:14px;padding:8px 14px}
+#dock .bjbar b{color:var(--gold2)}
+#dock .bjbar .bjck{margin-left:10px;color:var(--mute)}
+#stage .bjtag{position:absolute;transform:translate(-50%,-50%);display:none;pointer-events:none;z-index:4}
+#stage .bjtag.me{font-size:17px;padding:4px 12px}#stage .bjtag.cur{box-shadow:0 0 0 2px var(--gold2)}
+html.bjcards3d #stage .bjtag{display:block}
+html.bjcards3d #stage .bjhands,html.bjslim #stage .shoe,html.bjslim #stage .discard,html.bjslim #stage .banner,html.bjslim #stage .betspot{display:none}
+@media(min-aspect-ratio:1/1){html.bjslim #dock .pre{position:fixed;right:14px;bottom:14px;margin:0}html.bjslim #dock .bjbar{position:fixed;left:14px;bottom:52px;max-width:min(340px,30vw);justify-content:flex-start;gap:8px 12px;padding:10px 14px;border-radius:14px;background:#0d0b09d9;border:1px solid #e9bd5540}}

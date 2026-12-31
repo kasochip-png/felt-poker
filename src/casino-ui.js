@@ -86,6 +86,7 @@ function hud3d(){
   var prc = {}, els = document.querySelectorAll('#stage .plane > *, #stage .overlay > *');
   for(var k=0;k<els.length;k++){
     var el = els[k], d = el.dataset;
+    if(d.lx!=null && d.sx==null){ d.sx = d.sy = 0; d.hy = 1.1; }   // a label that names its own spot on the table
     if(d.sx==null){
       var l = parseFloat(el.style.left), t = parseFloat(el.style.top), inPlane = el.parentNode.classList.contains('plane'), cl = el.classList;
       if(isNaN(l)||isNaN(t)){ if(cl.contains('board')){ l=50; t=47; } else if(cl.contains('pot')){ l=50; t=room.game==='poker'?63:23; } else if(cl.contains('street')){ l=50; t=room.game==='poker'?74:64; } else if(cl.contains('banner')){ l=50; t=66; } else { d.sx='x'; continue; } }
@@ -94,7 +95,7 @@ function hud3d(){
       d.sx = sp.x; d.sy = sp.y; d.hy = inPlane ? 1.0 : 1.05; d.seat = cl.contains('seat') ? 1 : 0;
     }
     if(d.sx==='x') continue;
-    var lc = hud3dLocal(room, box, +d.sx, +d.sy);
+    var lc = d.lx!=null ? {x:+d.lx, z:+d.lz} : hud3dLocal(room, box, +d.sx, +d.sy);
     if(+d.seat){ lc.x = cx+(lc.x-cx)*0.74; lc.z = cz+(lc.z-cz)*0.74; }   // name plates sit on the rail in front of each player
     var q = C.tableToScreen(lc.x, +d.hy, lc.z); if(!q) continue;
     // tableToScreen gives % of the 3D view; turn that into % of this element's own box
@@ -1746,6 +1747,12 @@ if(window.FELT_NET) window.FELT_NET.on('comp.challenge', function(d){
   if(C && C.coinShower && czIsOn() && CP.me) try{ C.coinShower(CP.me.player.name); }catch(e){}
   cCall('comp.me').then(cGotMe).then(function(){ czTop(); if(CZ.sheet==='pass' || CZ.sheet==='chal' || CZ.sheet==='menu') czSheet(); }).catch(function(){});
 });
+// playing through midnight or the start of a season: fetch the new challenges and the new pass once the old ones have run out
+setInterval(function(){
+  var P = CP.me && CP.me.pass, C = CP.me && CP.me.challenges, el = Date.now() - (CP.at||Date.now()); if(!P || !czIsOn() || document.hidden) return;
+  if(!(P.endsIn > 0 && el > P.endsIn + 1500) && !(C && C.resetIn > 0 && el > C.resetIn + 1500)) return;
+  CP.at = Date.now(); cCall('comp.me').then(cGotMe).then(function(){ czTop(); if(CZ.sheet==='pass' || CZ.sheet==='chal' || CZ.sheet==='menu') czSheet(); }).catch(function(){});
+}, 5000);
 // FELT Pass screen: level ring, season clock, missions (daily + weekly), the tier track (big tiers glow), bonus boxes after the end
 function czPassHTML(err){
   var PS = CP.me.pass || {xp:0, level:0, claimed:[], spins:0, boxes:0, per:500}, D = FELT_SHOP.passDef(PS.season), T = D.tiers, N = T.length, lv = PS.level, done = lv>=N, BP = PS.bonusPer||D.bonusPer;

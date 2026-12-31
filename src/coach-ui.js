@@ -49,7 +49,7 @@ var HOW = {
   bank: { steps:['Drop chips in the vault to save them', 'They earn interest <b>every day</b>, and you can take them out any time'] },
   stocks: { steps:['Tap a company, then drop chips to buy shares', 'If the price goes up, sell for more than you paid. Prices can go down too'] },
   sports: { steps:['Drop chips on the team you think will win', 'Press <b>PLACE BET</b>. You get paid the odds shown if you’re right'] },
-  blackjack: { steps:['Put chips in your circle, then wait for the deal', 'Get closer to <b>21</b> than the dealer without going over. Faces are 10, aces 1 or 11', '<b>Hit</b> takes a card, <b>Stand</b> keeps your hand. The dealer draws to 17'] },
+  blackjack: { steps:['Put chips in your circle, then wait for the deal', 'Get closer to <b>21</b> than the dealer without going over. Faces are 10, aces 1 or 11', '<b>Hit</b> takes a card, <b>Stand</b> keeps your hand. The dealer draws to 17', 'The small circles are extra bets on your first cards: <b>Pair</b> pays up to 25 to 1, <b>21+3</b> up to 100 to 1'] },
   poker: { steps:['You get two cards of your own. Five shared cards come out on the table', '<b>Check</b> or <b>call</b> to stay in, <b>raise</b> to bet more, <b>fold</b> to give up the hand', 'Best five cards wins the pot, or make everyone else fold'] },
   inbetween: { steps:['Two cards are turned over', 'Bet that the next card lands <b>between</b> them. The wider the gap, the safer the bet', 'Land on the same card as one of them and you lose <b>double</b>'] }
 };
