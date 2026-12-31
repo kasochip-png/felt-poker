@@ -933,11 +933,13 @@ function slotSpin3D(reels) {
 // you drag them onto the printed boxes (2048x920 canvas on a 5.9 x 2.8 floor).
 function crWorld(lx, ly, lz) { const o = picks.find(p => p.userData.kind === 'table' && p.userData.game === 'craps'); return o ? new THREE.Vector3(lx, ly, lz).applyMatrix4(o.userData.P) : null; }
 let crFocusOn = false;
+// the chips lying on the cloth as scenery would look like somebody's bets while you play: they come off, and go back when you leave
+function crScene(on) { tableChips(picks.find(p => p.userData.kind === 'table' && p.userData.game === 'craps'), on); }
 function crFocus(on) {
   if (!cam) return false; on = !!on;
-  if (!on) { if (crFocusOn) { crFocusOn = false; tbClose(); focusTags(false); focusView(null); goHome(); } return true; }
-  const up = innerHeight > innerWidth && innerWidth < 700, mx = up ? 1.2 : 1.7, p = crWorld(mx, 5.5, 2.95), l = crWorld(mx, 0.8, 0.22);   // an upright phone is narrow: aim at the betting half if (!p) return false;
-  crFocusOn = true; focusTags(true); if (roam) endRoam(); treeFocus(false); camHeld = true;
+  if (!on) { if (crFocusOn) { crFocusOn = false; crScene(true); tbClose(); focusTags(false); focusView(null); goHome(); } return true; }
+  const up = innerHeight > innerWidth && innerWidth < 700, mx = up ? 1.2 : 1.25, p = up ? crWorld(mx, 5.5, 2.95) : crWorld(mx, 4.95, 2.75), l = crWorld(mx, 0.8, up ? 0.22 : 0.3);   // an upright phone is narrow: aim at the betting half if (!p) return false;
+  crFocusOn = true; crScene(false); focusTags(true); if (roam) endRoam(); treeFocus(false); camHeld = true;
   focusView(p, [crWorld(0.5, 1, 0), crWorld(1.9, 1, 0), crWorld(3.3, 1, 0)]);
   camAnim = { t0: performance.now(), dur: 1000, fromP: cam.position.clone(), toP: p, fromL: lookNow.clone(), toL: l, fromF: cam.fov, toF: 50, done: null };
   if (typeof crowd5FillTable === 'function') crowd5FillTable('craps', 3);
