@@ -40,6 +40,8 @@ var HOW = {
   roller: { steps:['Pull a ball back and let go to roll it up the ramp', 'The harder you pull, the farther it goes. The corner cups are worth <b>100</b>'] },
   hoops: { steps:['Pull a ball back and let go to shoot', 'You have <b>40 seconds</b>. Free to play, and your best score earns Pass XP'] },
   moles: { steps:['Hit every mole that pops up, as fast as you can', 'You have <b>30 seconds</b>. Free to play, and your best score earns Pass XP'] },
+  pool: { steps:['Press <b>START</b> to rack the balls', '<b>Point</b> to aim, <b>pull back</b>, let go. The line shows the shot', 'Sink all your solids or stripes, then the <b>8</b>'],
+    now: function(){ var P = window.FELT_CASINO && FELT_CASINO.arcs6 && FELT_CASINO.arcs6.pool, R = P && P.run; return !R ? 0 : R.g.shots < 1 && P.st==='aim' ? 1 : R.g.shots < 4 ? 2 : 3; } },
   air: { steps:['Move your mouse or finger to move the mallet', 'Knock the puck into the robot’s goal. Most goals in <b>one minute</b> wins'] },
   light: { steps:['Watch the light run around the ring', 'Press the button when it’s on the <b>gold</b> one. Ten rounds, and it gets faster'] },
   trophy: { steps:['Tap a trophy to see how to earn it', 'Gold ones are done. A <b>green ring</b> means chips are waiting: press <b>COLLECT</b>'] },
@@ -66,7 +68,7 @@ function coTable(){ var C = window.FELT_CASINO; return CP.modal && C && C.chips 
 // what to say and where to point; null while a round is playing out
 function coStep(){
   var H = HOW[CO.g], T = coTable();
-  if(!T || !H.bet) { var S = H.steps || [H.bet, H.go, H.win].filter(Boolean); return { n: CO.i+1, of: S.length, say: S[CO.i], next: CO.i < S.length-1 ? 'Next' : 'Got it' }; }
+  if(!T || !H.bet) { var S = H.steps || [H.bet, H.go, H.win].filter(Boolean); if(H.now){ var nw = H.now(); if(nw > CO.i) CO.i = nw; if(CO.i >= S.length){ coDone(); return null; } } return { n: CO.i+1, of: S.length, say: S[CO.i], next: CO.i < S.length-1 ? 'Next' : 'Got it' }; }
   var bets = T.info && T.info.bets, laid = false, k; for(k in bets) if(bets[k]) laid = true;
   var acts = T.actList, go = H.key ? (acts.indexOf(H.key) >= 0 ? H.key : null) : T.goKey, of = H.go ? 3 : 2;
   if(CO.stage==='bet' && laid){ CO.stage = H.go ? 'go' : 'win'; CO.ready = !CO.had; }
