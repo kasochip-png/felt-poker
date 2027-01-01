@@ -73,7 +73,9 @@ function coTable(){ var C = window.FELT_CASINO; return CP.modal && C && C.chips 
 function coStep(){
   var H = HOW[CO.g], T = coTable();
   if(H.quiet && CO.stage==='bet' && H.quiet()) return null;   // nothing to press right now: just watch
-  if(!T || !H.bet) { var S = H.steps || [H.bet, H.go, H.win].filter(Boolean); if(H.now){ var nw = H.now(); if(nw > CO.i) CO.i = nw; if(CO.i >= S.length){ coDone(); return null; } } return { n: CO.i+1, of: S.length, say: S[CO.i], next: CO.i < S.length-1 ? 'Next' : 'Got it' }; }
+  if(!T || !H.bet) { var S = H.steps || [H.bet, H.go, H.win].filter(Boolean); if(H.now){ var nw = H.now(); if(nw > CO.i) CO.i = nw; if(CO.i >= S.length){ coDone(); return null; } }
+    else if(!CO.force && !document.hidden){ if(CO.ti !== CO.g+CO.i){ CO.ti = CO.g+CO.i; CO.tk = 0; } else if(++CO.tk > 40){ if(++CO.i >= S.length){ coDone(); return null; } } }   // about ten seconds each, then it moves on and gets out of the way
+    return { n: CO.i+1, of: S.length, say: S[CO.i], next: CO.i < S.length-1 ? 'Next' : 'Got it' }; }
   var bets = T.info && T.info.bets, laid = false, k; for(k in bets) if(bets[k]) laid = true;
   var acts = T.actList, go = H.key ? (acts.indexOf(H.key) >= 0 ? H.key : null) : T.goKey, of = H.go ? 3 : 2;
   if(CO.stage==='bet' && laid){ CO.stage = H.go ? 'go' : 'win'; CO.ready = !CO.had; }

@@ -707,3 +707,5 @@ html.in3d .hdr .ibtn{white-space:nowrap}html.in3d .hdr .game{white-space:nowrap;
 /* the bank's card beside its desk: the door is right there in 3D, the four numbers sit two by two */
 .modal:has(.cpdock.slim) .mkvdoor{display:none}.modal:has(.cpdock.slim) .mkvault{padding:10px 12px}.modal:has(.cpdock.slim) .mkvault b{font-size:26px}.modal:has(.cpdock.slim) .mkrates{grid-template-columns:repeat(2,1fr);gap:6px}
 @media (min-width:640px){.czhint{width:max-content;max-width:calc(100vw - 32px);white-space:nowrap}}
+/* the line with your hand in a game site's window: two buttons side by side, down in the corner, off your chips */
+@media (max-width:940px) and (min-width:641px) and (min-height:521px) and (min-aspect-ratio:1/1){html.bjslim #dock .bjbar{bottom:12px;left:10px;padding:9px 11px;gap:6px;max-width:246px;box-sizing:border-box}html.bjslim #dock .bjbar button{padding:7px 9px;font-size:12px}}

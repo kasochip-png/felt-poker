@@ -2021,6 +2021,7 @@ function renderDock(room){
 }
 function lobbyPanel(room, me){
   if(isComp(room)){
+    if(me>=0) return '<div class="wait">Shuffling up… the first hand deals in a moment.</div>';
     var hc = '<div class="resbox"><h3>Shuffling up…</h3><div class="wait">The first hand deals in a moment.</div>';
     if(me<0 && CAN_WRITE) hc += '<button class="btn gold wide" data-a="compsit">Buy in and sit down</button>';
     return hc + '</div>';
