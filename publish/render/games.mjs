@@ -12,7 +12,7 @@ export default {
     line: 'Trivia where rare answers win.', ages: 'A general trivia game that is fine for all ages. Free, with nothing to buy.',
     about: ['Each question asks you to name something that fits, like an animal, a sport or something that melts. Anything right counts, but the less obvious your answer, the deeper your little robot digs and the better the gem it finds.',
       'Your gems open crates in the Hideout, a 3D block world with your own plot to build on.'],
-    how: ['Daily Dig: seven questions, the same for everyone each day.', 'Unlimited: three lives. See how deep you get.', 'Battle room: play four computer players. The last one standing wins.', 'Think past the first answer that comes to mind. Rare answers dig deeper.'],
+    how: ["Today's Seven: seven questions, the same for everyone each day.", 'Endless: three lives. See how deep you get.', 'Battle room: play four computer players. The last one standing wins.', 'Think past the first answer that comes to mind. Rare answers dig deeper.'],
     controls: 'Type an answer and press Enter. In the Hideout, use WASD to walk, the mouse to look and Space to jump. On a phone, use the on-screen stick and buttons.' },
   sunlap: {
     name: 'Sunlap', site: 'playsunlap', button: 'Race today’s track', aboutTitle: 'A minute a race. A new road every day.', adSlot: '6075864152',

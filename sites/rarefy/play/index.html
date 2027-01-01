@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
 <meta charset="utf-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
 <meta name="theme-color" content="#0d0a1f" />
 <meta name="description" content="Rarefy: name anything that fits. The rarer your answer, the rarer the gem you dig up. Play solo, daily, or live with friends." />
-<title>Rarefy — rare answers win gems</title>
+<title>Rarefy: the rarer, the richer</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpolygon points='32,4 58,24 32,60 6,24' fill='%23a970ff'/%3E%3Cpolygon points='32,4 44,24 32,60 20,24' fill='%23d9c2ff'/%3E%3C/svg%3E" />
 <link rel="stylesheet" href="style.css" />
 <link rel="stylesheet" href="demo.css" />
@@ -50,12 +50,12 @@
     <div class="menu">
       <button class="menu-btn big daily" data-action="daily">
         <span class="menu-icon">☀</span>
-        <span class="menu-text"><strong>Daily Dig</strong><span id="daily-sub">7 questions, same for everyone today</span></span>
+        <span class="menu-text"><strong>Today's Seven</strong><span id="daily-sub">7 questions, same for everyone today</span></span>
         <span class="streak hidden" id="home-streak"></span>
       </button>
       <button class="menu-btn big" data-action="unlimited">
         <span class="menu-icon">∞</span>
-        <span class="menu-text"><strong>Unlimited</strong><span>3 lives. How deep can you go?</span></span>
+        <span class="menu-text"><strong>Endless</strong><span>3 lives. How deep can you go?</span></span>
       </button>
       <div class="menu-row">
         <button class="menu-btn" data-action="create">
@@ -86,9 +86,9 @@
     <div class="home-links"><button class="how-link" id="btn-how">How to play</button></div>
   </section>
 
-  <!-- PAST DAILY DIGS -->
+  <!-- PAST SEVENS -->
   <section class="screen" id="screen-archive">
-    <h2>Past Daily Digs</h2>
+    <h2>Past sevens</h2>
     <p class="muted small">Missed a day? Play any earlier set and see where you'd have placed on that day's board. Archive runs don't touch your streak or the daily board.</p>
     <div class="archive-grid" id="archive-grid"></div>
     <button class="primary" data-go="home">Back</button>
@@ -106,7 +106,7 @@
     <p class="muted small" id="board-note">&nbsp;</p>
     <div class="leaderboard"><ol id="board-list"></ol></div>
     <div class="over-actions">
-      <button class="primary" data-action="daily">Play today's Daily Dig</button>
+      <button class="primary" data-action="daily">Play Today's Seven</button>
       <button class="ghost" data-go="home">Home</button>
     </div>
   </section>
@@ -164,7 +164,7 @@
     <ol class="how-list">
       <li><b>Name anything that fits the prompt.</b> “Name a country” takes any real country. Wrong guesses cost nothing while the clock runs, so keep trying.</li>
       <li><b>The rarer your answer, the better the gem.</b> Answers dig from 100 to 500 metres, and every metre is a point. Everyone says France (100 m). Lots of people try to be clever with Tuvalu, so it only digs 125 m. A real deep cut digs up to 500 m, and only the rarest one to three answers to each question are Legendary.</li>
-      <li><b>Run out of time and you lose a life.</b> The clock gets a little shorter every question, or pick your own time with − and +. When you're done looking at the results, press Next, Enter or Space.</li>
+      <li><b>Run out of time and you lose a heart.</b> The clock gets a little shorter every question, or pick your own time with − and +. When you're done looking at the results, press Next, Enter or Space.</li>
       <li><b>Every point digs you a metre deeper.</b> Common answers get a shovel; deep cuts get the jet excavator. Glint drills down through topsoil, stone, crystal caverns and magma toward the core, picking up fossils and gems on the way.</li>
       <li><b>Typos are fine.</b> Close spellings, plurals, sound-alikes and last names get corrected for you, as long as it's clear which answer you meant.</li>
       <li><b>With friends,</b> everyone sees answers land live. Matching someone's answer is a <i>jinx</i> and halves both scores. The last player standing wins.</li>
@@ -184,7 +184,7 @@
     <div class="menu">
       <button class="menu-btn big daily" data-action="daily">
         <span class="menu-icon">☀</span>
-        <span class="menu-text"><strong>Daily Dig</strong><span>7 new questions every day</span></span>
+        <span class="menu-text"><strong>Today's Seven</strong><span>7 new questions every day</span></span>
       </button>
       <button class="menu-btn big" data-action="create">
         <span class="menu-icon">👥</span>
@@ -198,11 +198,11 @@
   <section class="screen" id="screen-settings">
     <h2>Settings</h2>
     <div style="display:none">
-      <span class="label">Difficulty (Unlimited)</span>
+      <span class="label">Difficulty (Endless)</span>
       <div class="chips" id="set-level"></div>
     </div>
     <div class="field">
-      <span class="label">Topics (Unlimited) <small>none picked = everything</small></span>
+      <span class="label">Topics (Endless) <small>none picked = everything</small></span>
       <div class="chips wrap" id="set-cats"></div>
     </div>
     <div style="display:none">
@@ -323,25 +323,25 @@
       <div class="dp-panel side" id="bx-chat" hidden><div class="dp-card"><header><h3>Chat and emotes</h3><button class="dp-x" data-close aria-label="Close">✕</button></header><div class="dp-body dp-chatgrid" id="bx-chat-body"></div></div></div>
       <div class="dp-panel" id="bx-reveal" hidden><div class="dp-card bx-reveal-card"><div class="dp-body" id="bx-reveal-body"></div></div></div>
       <div class="dp-panel" id="bx-help" hidden><div class="dp-card wide"><header><h3>Welcome to the Hideout</h3><button class="dp-x" data-close aria-label="Close">✕</button></header><div class="dp-body dp-help">
-        <p class="dp-lead">This is your own block world, with computer neighbours to trade with. Build on your own plot, collect rare blocks from crates, and <b>trade</b> with your neighbours to get the ones you want.</p>
+        <p class="dp-lead">This is your own block world, with computer neighbours to trade with. Build, open crates and <b>trade</b> with your neighbours.</p>
         <div class="dp-help-grid">
           <div class="bx-keys"><h4>Move</h4><p><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> walk · <kbd>Space</kbd> jump · <kbd>Shift</kbd> sprint · mouse to look</p></div>
-          <div class="bx-keys"><h4>Build</h4><p><b>Right-click</b> places the block you hold (the see-through block shows where) · <b>hold left-click</b> breaks one · <kbd>1</kbd>–<kbd>9</kbd> or scroll picks a block · <b>middle-click</b> or <kbd>Q</kbd> grabs the block you look at · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes</p></div>
-          <div class="bx-keys"><h4>Trade</h4><p>Walk up to someone and press <kbd>F</kbd> to offer a trade, or post items on the <b>Trade board</b> <kbd>B</kbd>. They sell even while you're away.</p></div>
-          <div class="bx-keys"><h4>Crates</h4><p>Rare trivia answers earn gems. Spend them on crates at the shrine <kbd>G</kbd> for Rare, Epic and Legendary blocks. One free crate every day!</p></div>
-          <div class="dp-touch-help"><h4>On a phone</h4><p>Left stick walks, drag anywhere else to look. Tap a block to use the ⛏/🧱 mode, hold to keep going. In 🧱 mode a see-through block shows where it lands. ↶ undoes your last block. ▲ jumps. Up top: 🎒 bag, 📜 trade board, 🎁 crates, 👥 people (tap Go to to jump to a friend), ⌂ home, ⛺ town, 💬 chat and emotes.</p></div>
-          <div class="dp-touch-help"><h4>Trade</h4><p>Walk up to someone and tap the prompt to offer a trade, or post items on the 📜 trade board. They sell even while you're away.</p></div>
-          <div class="dp-touch-help"><h4>Crates</h4><p>Rare trivia answers earn gems. Spend them on 🎁 crates for Rare, Epic and Legendary blocks. One free crate every day!</p></div>
-          <div class="bx-keys"><h4>Get around</h4><p><kbd>R</kbd> home · <kbd>T</kbd> town · <kbd>P</kbd> people and invites · <kbd>U</kbd> saved builds · <kbd>V</kbd> camera</p></div>
+          <div class="bx-keys"><h4>Build</h4><p><b>Right-click</b> places · <b>hold left-click</b> breaks · <kbd>1</kbd>–<kbd>9</kbd> picks a block · <kbd>Q</kbd> copies one · <kbd>Ctrl</kbd>+<kbd>Z</kbd> undoes</p></div>
+          <div class="bx-keys"><h4>Trade</h4><p>Press <kbd>F</kbd> next to a player, or open the <b>Trade board</b> <kbd>B</kbd>.</p></div>
+          <div class="bx-keys"><h4>Crates</h4><p>Trivia gems buy crates <kbd>G</kbd>. One is free every day.</p></div>
+          <div class="dp-touch-help"><h4>Move and build</h4><p>Left stick walks, drag to look. Tap a block to use the ⛏/🧱 mode. ▲ jumps, ↶ undoes.</p></div>
+          <div class="dp-touch-help"><h4>Trade</h4><p>Tap the prompt next to a player, or open the 📜 trade board.</p></div>
+          <div class="dp-touch-help"><h4>Crates</h4><p>Trivia gems buy 🎁 crates. One is free every day.</p></div>
+          <div class="bx-keys"><h4>Get around</h4><p><kbd>R</kbd> home · <kbd>T</kbd> town · <kbd>P</kbd> people · <kbd>U</kbd> saved builds · <kbd>V</kbd> camera</p></div>
         </div>
-        <p class="muted small">Your plot, your bag and the things you build in the wild save in this browser. When the world restarts, your plot comes back by itself and wild builds wait in 🏗 <b>Builds</b> so you can place them again anywhere.</p>
+        <p class="muted small">Everything saves in this browser. If the world restarts, your plot comes back and wild builds wait in 🏗 <b>Builds</b>.</p>
         <button class="primary" id="bx-help-ok">Let's build</button>
       </div></div></div>
       <div class="dp-loading" id="bx-loading" hidden><div class="dp-spinner"></div><p id="bx-loading-text">Loading the world…</p></div>
     </div>
   </section>
 
-  <!-- SOLO PLAY (Unlimited, Daily, Challenge) -->
+  <!-- SOLO PLAY (Endless, Daily, Challenge) -->
   <section class="screen" id="screen-play">
     <div class="hud">
       <div class="hud-left">
@@ -366,7 +366,7 @@
       </button>
     </form>
     <div class="feedback" id="play-feedback" aria-live="polite"></div>
-    <div class="row-actions"><button class="ghost small" id="play-hint" hidden>💡 Hint <small id="play-hint-n"></small></button><button class="ghost small" id="play-skip">Skip <small>(costs a life)</small></button></div>
+    <div class="row-actions"><button class="ghost small" id="play-hint" hidden>💡 Hint <small id="play-hint-n"></small></button><button class="ghost small" id="play-skip">Pass <small>(lose a heart)</small></button></div>
     <div class="time-adjust" id="play-time-q"><span>Time</span><button type="button" class="ghost small" data-d="-5" aria-label="Less time">−</button><b class="time-val"></b><button type="button" class="ghost small" data-d="5" aria-label="More time">+</button></div>
 
     <div class="result hidden" id="play-result">

@@ -1333,3 +1333,46 @@ a.how-link { text-decoration: none; }
 .welcome-find b { display: block; font-family: var(--display); font-size: 32px; line-height: 1.15; }
 .welcome-find span { color: var(--muted); }
 #screen-welcome .ghost { margin-top: 16px; }
+
+/* ---- Easier to tap on touch screens ---- */
+@media (pointer: coarse) {
+  .chips:not(.mode-chips) .chip { min-height: 42px; display: inline-flex; align-items: center; gap: 4px; }
+  .chip input { font-size: 16px; align-self: stretch; }
+  .time-adjust button { min-width: 44px; min-height: 42px; }
+  .row-actions .small, .intro-skip { min-height: 42px; }
+  .home-links .how-link { padding: 10px 6px; margin-top: 4px; }
+  .toggle { min-height: 42px; }
+  input[type="range"] { min-height: 36px; }
+}
+@media (max-width: 420px) { .react-bar { flex-wrap: nowrap; justify-content: space-between; } }
+.tight .hud-left, .tight .score-box small, .tight .prompt-meta, .tight .player-strip { display: none; }
+.tight .hud { position: absolute; right: 12px; height: 0; margin: 0; }
+.tight .prompt-card { padding: 6px 12px; min-height: 0; margin: 4px 0; }
+.tight .prompt-text { font-size: 17px; }
+@media (max-height: 420px) { #screen-play.answered .dig, #screen-game.revealing .dig { height: 64px; } }
+@media (max-height: 420px) { #screen-play.answered .prompt-card { display: none; } }
+
+/* the main button stays in reach below a long list of settings */
+#lobby-start, #screen-create > .primary { position: sticky; bottom: 12px; z-index: 3; }
+
+/* ---------- computer screens: use the room instead of a phone-wide column,
+   except where ads stand on both sides ---------- */
+@media (min-width: 1000px) and (min-height: 560px) {
+  :where(body:not(.has-ad-sides)) #app:has(#screen-home[data-active]) { max-width: 1140px; }
+  :where(body:not(.has-ad-sides)) #screen-home[data-active] { display: grid; grid-template-columns: minmax(0, 1fr) 500px; column-gap: 48px; align-content: center; min-height: calc(100vh - 100px); }
+  :where(body:not(.has-ad-sides)) #screen-home > * { grid-column: 2; }
+  :where(body:not(.has-ad-sides)) #screen-home > .brand { grid-column: 1; grid-row: 1 / span 20; align-self: center; }
+  :where(body:not(.has-ad-sides)) #screen-home .board-btn { margin: 10px 0 0; }
+  :where(body:not(.has-ad-sides)) #home-mascot { height: min(440px, 52vh); }
+  :where(body:not(.has-ad-sides)) .brand .wordmark { font-size: 84px; }
+  :where(body:not(.has-ad-sides)) .tagline { font-size: 18px; }
+
+  :where(body:not(.has-ad-sides)) #app:has(#screen-play[data-active]), :where(body:not(.has-ad-sides)) #app:has(#screen-game[data-active]) { max-width: 920px; }
+  :where(body:not(.has-ad-sides)) #screen-play .dig, :where(body:not(.has-ad-sides)) #screen-game .dig { height: clamp(200px, 46vh, 560px); }
+  :where(body:not(.has-ad-sides)) #screen-play .prompt-text, :where(body:not(.has-ad-sides)) #screen-game .prompt-text { font-size: 34px; }
+  :where(body:not(.has-ad-sides)) #screen-play.answered .prompt-text, :where(body:not(.has-ad-sides)) #screen-game.revealing .prompt-text { font-size: 22px; }
+  :where(body:not(.has-ad-sides)) #screen-play.answered .prompt-card { padding: 6px 14px 8px; }
+  :where(body:not(.has-ad-sides)) #screen-play .answer-form input, :where(body:not(.has-ad-sides)) #screen-game .answer-form input { font-size: 22px !important; padding: 18px 22px !important; }
+
+  :where(body:not(.has-ad-sides)) #app:has(#screen-archive[data-active]), :where(body:not(.has-ad-sides)) #app:has(#screen-board[data-active]), :where(body:not(.has-ad-sides)) #app:has(#screen-suggest[data-active]), :where(body:not(.has-ad-sides)) #app:has(#screen-ranked[data-active]), :where(body:not(.has-ad-sides)) #app:has(#screen-create[data-active]), :where(body:not(.has-ad-sides)) #app:has(#screen-how[data-active]), :where(body:not(.has-ad-sides)) #app:has(#screen-profile[data-active]), :where(body:not(.has-ad-sides)) #app:has(#screen-over[data-active]), :where(body:not(.has-ad-sides)) #app:has(#screen-final[data-active]), :where(body:not(.has-ad-sides)) #app:has(#screen-lobby[data-active]) { max-width: 720px; }
+}

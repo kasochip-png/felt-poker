@@ -9,6 +9,8 @@
   const games = {
     rarefy() {
       const s = $('#screen-home[data-active],#screen-over[data-active],#screen-final[data-active]');
+      // Wide home screen: two columns, so the ad goes under the title, far from the menu, and the robot makes room.
+      if (s && s.id === 'screen-home' && getComputedStyle(s).display === 'grid') return { key: 'home-wide', w: 300, h: 250, after: s.querySelector('.brand') };
       return s && { key: s.id, ...(right(s.getBoundingClientRect().right, 300, 250) || { w: 300, h: 250, after: s }) };
     },
     sunlap() {
@@ -36,7 +38,12 @@
       if (ad.state === 'showing') on(true);
     } catch { b.ready = false; draw(b); }
   }
-  const draw = b => b.box.classList.toggle('on', !!(b.ready && b.open));
+  const draw = b => {
+    const on = !!(b.ready && b.open);
+    if (on === b.box.classList.contains('on')) return;
+    b.box.classList.toggle('on', on);
+    if (b.at.key === 'home-wide') dispatchEvent(new Event('resize')); // the robot redraws at its new size
+  };
   function update() {
     const at = where(), id = at && [at.key, at.w, at.h, !!at.after].join();
     for (const k in boxes) if (k !== id) { boxes[k].open = false; draw(boxes[k]); }
@@ -54,7 +61,7 @@
   // Leaving a screen hides the ad at once; a new screen gets a moment to settle first.
   const soon = () => { const at = where(); for (const k in boxes) if (!at || !k.startsWith(at.key + ',')) { boxes[k].open = false; draw(boxes[k]); } clearTimeout(timer); timer = setTimeout(update, 700); };
   const css = document.createElement('style');
-  css.textContent = '.own-ad{position:fixed;z-index:5;text-align:center;visibility:hidden;pointer-events:none}.own-ad.on{visibility:visible;pointer-events:auto}.own-ad small{display:block;height:20px;font:12px/16px system-ui,sans-serif;color:#fff;opacity:.8;text-shadow:0 1px 2px #000}.own-ad>div{margin:auto;overflow:hidden}.own-ad.flow{position:static;margin:110px auto 30px}.own-ad.flow:not(.on){height:0;margin:0;overflow:hidden}';
+  css.textContent = '.own-ad{position:fixed;z-index:5;text-align:center;visibility:hidden;pointer-events:none}.own-ad.on{visibility:visible;pointer-events:auto}.own-ad small{display:block;height:20px;font:12px/16px system-ui,sans-serif;color:#fff;opacity:.8;text-shadow:0 1px 2px #000}.own-ad>div{margin:auto;overflow:hidden}.own-ad.flow{position:static;margin:110px auto 30px}.own-ad.flow:not(.on){height:0;margin:0;overflow:hidden}.brand>.own-ad.flow.on{width:300px;margin:24px auto 0}#screen-home .brand:has(>.own-ad.on) #home-mascot{height:clamp(110px,calc(100vh - 560px),440px);min-height:0}@media(min-width:1000px) and (max-width:1480px){#app:has(#screen-over[data-active]),#app:has(#screen-final[data-active]){max-width:560px}}';
   document.head.append(css);
   new MutationObserver(soon).observe(document.body, { subtree: true, attributes: true, attributeFilter: ['hidden', 'data-active'] });
   addEventListener('resize', soon); soon();

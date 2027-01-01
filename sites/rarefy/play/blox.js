@@ -44,7 +44,7 @@
   function persist(now) {
     clearTimeout(saveT);
     // a tab that was bumped by another tab must not overwrite that tab's newer save
-    const go = () => { if (kicked) return; try { localStorage.setItem(SAVE, JSON.stringify(SV)); } catch (_) {} };
+    const go = () => { if (kicked) return; try { localStorage.setItem(SAVE, JSON.stringify(SV)); } catch (_) { toastOnce("This browser's storage is full, so new changes can't be saved. Place a saved build or put one in your bag to make room."); } };
     if (now) go(); else saveT = setTimeout(go, 400);
   }
   // another tab saved: if this tab is paused, pick up the newer save before it comes back
@@ -60,13 +60,13 @@
   // while they stand. When the world restarts with new ground, they become a
   // saved build you can put back anywhere, or take apart into your bag. A plot
   // build with no plot free can be placed the same way.
-  const WILD_MAX = C.PACK_MAX, PACKS_MAX = 16;
+  const WILD_MAX = 30000; // plenty for anyone, and still fits a browser's storage
   const wkey = (x, y, z) => x + "," + y + "," + z;
   function wildNote(x, y, z, v) {
     if (!SV || !world) return;
     if (!SV.wild || SV.wild.seed !== world.seed) SV.wild = { seed: world.seed, cells: {} };
     const k = wkey(x, y, z);
-    if (v) { if (SV.wild.cells[k] === undefined && Object.keys(SV.wild.cells).length >= WILD_MAX) return; SV.wild.cells[k] = v; }
+    if (v) { if (SV.wild.cells[k] === undefined && Object.keys(SV.wild.cells).length >= WILD_MAX) { toastOnce("That's a lot of wild blocks! New ones out here won't be saved if the world restarts."); return; } SV.wild.cells[k] = v; }
     else delete SV.wild.cells[k];
     persist();
   }
@@ -86,8 +86,8 @@
     }
     const list = Object.keys(w.cells).map((k) => { const [x, y, z] = k.split(",").map(Number); return [x, y, z, w.cells[k] | 0]; }).filter((c) => BLOCKS[c[3]] && c[3] > 0 && !BLOCKS[c[3]].fixed);
     SV.wild = { seed: world.seed, cells: {} };
-    const made = clusters(list).map((cl) => makePack(cl, "wild", 0, cl.loose));
-    SV.packs = (SV.packs || []).concat(made).slice(-PACKS_MAX);
+    const made = clusters(list).flatMap((cl) => makePacks(cl, "wild", 0, cl.loose));
+    SV.packs = (SV.packs || []).concat(made);
     return made.length;
   }
   // group blocks that sit within 2 of each other, so separate builds stay separate
@@ -112,6 +112,13 @@
     if (small.length) { small.loose = true; big.push(small); }
     return big;
   }
+  // a build too big to place in one go is kept as several, bottom part first
+  function makePacks(cells, from, gy, loose) {
+    if (cells.length <= C.PACK_MAX) return [makePack(cells, from, gy, loose)];
+    const up = cells.slice().sort((a, b) => a[1] - b[1]), out = [];
+    for (let i = 0; i < up.length; i += C.PACK_MAX) { const p = makePack(up.slice(i, i + C.PACK_MAX), from, gy, loose); p.name += ` (part ${out.length + 1})`; out.push(p); }
+    return out;
+  }
   function makePack(cells, from, gy = 0, loose = false) {
     let x0 = Infinity, y0 = Infinity, z0 = Infinity;
     for (const c of cells) { x0 = Math.min(x0, c[0]); y0 = Math.min(y0, c[1]); z0 = Math.min(z0, c[2]); }
@@ -130,9 +137,18 @@
       if (!Array.isArray(r)) continue;
       const li = r[0] | 0, len = r[1] | 0, v = r[2] | 0;
       if (!v || !BLOCKS[v] || BLOCKS[v].fixed || BLOCKS[v].cat === "fixed") continue;
-      for (let j = 0; j < len && cells.length < C.PACK_MAX; j++) { const L = li + j; cells.push([L % PLOT, (L / (PLOT * PLOT)) | 0, ((L / PLOT) | 0) % PLOT, v]); }
+      for (let j = 0; j < len; j++) { const L = li + j; cells.push([L % PLOT, (L / (PLOT * PLOT)) | 0, ((L / PLOT) | 0) % PLOT, v]); }
     }
-    return cells.length ? makePack(cells, "plot", 6 /* DIG_DOWN: the pad's top in plot-local y */) : null;
+    if (!cells.length) return null;
+    const [first, ...rest] = makePacks(cells, "plot", 6 /* DIG_DOWN: the pad's top in plot-local y */);
+    first.rest = rest;
+    return first;
+  }
+  // a build left the list: it stands in the world or sits in the bag now
+  function packUsed(p) {
+    // the plot build is used up; if it was too big for one go, the other parts wait in the list
+    if (p.from === "plot" && !SV.packs.includes(p)) { SV.base = null; SV.packs = SV.packs.concat(p.rest || []); }
+    SV.packs = SV.packs.filter((q) => q !== p);
   }
   function buildsCount() { return (SV.packs || []).length + (myPlot < 0 && SV.base && SV.base.length ? 1 : 0); }
 
@@ -213,8 +229,7 @@
       g.busy = false;
       if (!r || !r.ok) { toastOnce(esc((r && r.err) || "Couldn't place it there.")); g.key = ""; return; }
       const p = g.pack;
-      if (p.from === "plot" && !SV.packs.includes(p)) SV.base = null; // the plot build now stands in the wild
-      SV.packs = SV.packs.filter((q) => q !== p);
+      packUsed(p);
       // show it right away (the server's echo follows), and remember wild blocks
       for (const c of g.cells) { const i = C.idx(c[0], c[1], c[2]); setCell(i, c[3]); if (C.plotAt(c[0], c[1], c[2]) < 0) wildNote(c[0], c[1], c[2], c[3]); }
       persist(true); stopPlace(); renderAll();
@@ -225,8 +240,7 @@
     const items = packCounts(p);
     net.emit("unpack", { items }, (r) => {
       if (!r || !r.ok) { toastOnce(esc((r && r.err) || "Couldn't unpack it.")); return; }
-      if (p.from === "plot" && !SV.packs.includes(p)) SV.base = null;
-      SV.packs = SV.packs.filter((q) => q !== p);
+      packUsed(p);
       persist(true); renderBuilds(); renderAll();
       toast(`<b>${esc(p.name)}</b> went into your bag.`, "loot", 3000); snd("pop");
     });
@@ -239,7 +253,7 @@
     $("#bx-ghost-text").innerHTML = `<b>${esc(ghost.pack.name)}</b> · ${fmt(ghost.pack.cells.length)} blocks` + (ghost.ok ? ` <span class="bx-ok">Fits here</span>` : ghost.why ? ` <span class="bx-bad">${esc(ghost.why)}</span>` : "");
     $("#bx-ghost-place").disabled = !ghost.ok;
   }
-  let curPack = null;
+  let curPack = null, packsShown = 20;
   function renderBuilds() {
     const body = $("#bx-builds-body");
     if (!body) return;
@@ -253,14 +267,14 @@
       body.innerHTML = `<p class="dp-lead">Nothing saved right now.</p><p class="muted small">Things you build out in the wild are remembered by this browser. If the world restarts, they show up here so you can place them again anywhere you like.</p>`;
       return;
     }
-    curPack.forEach((p, n) => {
+    curPack.slice(0, packsShown).forEach((p, n) => {
       const top = packCounts(p).slice(0, 4).map(([v, k]) => `<span class="bx-pk-chip"><img src="${icon(v)}" alt="">${fmt(k)}</span>`).join("");
-      const note = p.from === "plot" ? "No plot is free right now. It goes back on a plot by itself when one opens up, or you can place it out in the wild." : p.from === "wild" ? "Built in the wild before the world restarted." : "";
+      const note = p.from === "plot" && !SV.packs.includes(p) ? "No plot is free right now. It goes back on a plot by itself when one opens up, or you can place it out in the wild." : p.from === "wild" ? "Built in the wild before the world restarted." : "";
       const [w, h, d] = packSize(p), when = p.at ? agoText(p.at) : "";
       const name = renaming === p ? `<input class="bx-pk-name" data-pk-name="${n}" maxlength="28" value="${esc(p.name)}" aria-label="Build name">` : `<b>${esc(p.name)}</b>${p.from !== "plot" ? ` <button class="bx-pk-edit" data-pk-rename="${n}" title="Rename" aria-label="Rename this build">✎</button>` : ""}`;
       rows.push(`<div class="bx-pack"><img class="bx-pk-pic" src="${packPic(p)}" alt=""><div class="bx-pk-main"><div class="bx-pk-head"><span>${name}</span><span class="muted small">${fmt(p.cells.length)} block${p.cells.length === 1 ? "" : "s"}</span></div><p class="muted small bx-pk-meta">${w}×${d} wide, ${h} tall${when ? " · saved " + when : ""}</p><div class="bx-pk-chips">${top}</div>${note ? `<p class="muted small">${note}</p>` : ""}<div class="bx-pk-btns"><button class="primary small" data-pk-place="${n}">Place it</button><button class="secondary small" data-pk-bag="${n}">Put in bag</button></div></div></div>`);
     });
-    body.innerHTML = `<p class="muted small">Pick a build, aim where it should go, and place it. <span class="bx-keys-i"><kbd>R</kbd> turns it, scroll or <kbd>Z</kbd>/<kbd>X</kbd> moves it up or down.</span></p>` + rows.join("");
+    body.innerHTML = `<p class="muted small">Pick a build, aim where it should go, and place it. <span class="bx-keys-i"><kbd>R</kbd> turns it, scroll or <kbd>Z</kbd>/<kbd>X</kbd> moves it up or down.</span></p>` + rows.join("") + (curPack.length > packsShown ? `<button class="secondary" data-pk-more>Show ${fmt(curPack.length - packsShown)} more</button>` : "");
   }
   function packSize(p) { let w = 1, h = 1, d = 1; for (const c of p.cells) { w = Math.max(w, c[0] + 1); h = Math.max(h, c[1] + 1); d = Math.max(d, c[2] + 1); } return [w, h, d]; }
   function agoText(t) { const m = (Date.now() - t) / 60e3; return m < 2 ? "just now" : m < 90 ? Math.round(m) + " min ago" : m < 36 * 60 ? Math.round(m / 60) + " h ago" : Math.round(m / 1440) + " days ago"; }
@@ -303,6 +317,7 @@
     const r = e.target.closest("[data-pk-rename]");
     if (r && curPack[+r.dataset.pkRename]) { renaming = curPack[+r.dataset.pkRename]; renderBuilds(); const i = $("#bx-builds-body .bx-pk-name"); if (i) { i.focus(); i.select(); } return; }
     if (e.target.closest("[data-pk-name]")) return;
+    if (e.target.closest("[data-pk-more]")) { packsShown += 20; renderBuilds(); return; }
     const a = e.target.closest("[data-pk-place]"), b = e.target.closest("[data-pk-bag]");
     if (a && curPack[+a.dataset.pkPlace]) startPlace(curPack[+a.dataset.pkPlace]);
     if (b && curPack[+b.dataset.pkBag]) unpackToBag(curPack[+b.dataset.pkBag]);

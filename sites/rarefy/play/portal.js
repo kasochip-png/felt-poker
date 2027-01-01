@@ -115,6 +115,24 @@
     try { site.playing(on); } catch (_) {}
   }
 
+  // ---- forms ----
+  // Some sites' players block form submission, so Enter and the send buttons
+  // tell the game's own submit handlers directly instead of going through the browser.
+  const send = (form) => form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+  HTMLFormElement.prototype.requestSubmit = function () { send(this); };
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "Enter" || e.isComposing || !e.target.form || e.target.tagName !== "INPUT") return;
+    e.preventDefault();
+    const form = e.target.form;
+    if (!e.repeat) setTimeout(() => send(form));
+  }, true);
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("button");
+    if (!b || !b.form || b.type !== "submit") return;
+    e.preventDefault();
+    send(b.form);
+  }, true);
+
   // ---- ads ----
   // Only the site's ads, only after a finished game, when the player leaves the end screen.
   const LEAVE = "#over-again, #screen-over [data-go], #final-again, #final-leave, #btn-home";

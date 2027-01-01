@@ -452,7 +452,7 @@
     }
   });
 
-  // Daily Dig only: a real answer the list missed can be flagged in one tap.
+  // Today's Seven only: a real answer the list missed can be flagged in one tap.
   // Flags feed the next curation pass, and three players flagging the same
   // answer teach it to the game.
   function offerFlag(fb, qid, answer) {
@@ -676,7 +676,7 @@
     if (hasProfile() && r.live && !r.counted) { r.counted = true; celebrate(Profile.endGame(r.score, r.archive ? "archive" : r.mode), [], 1600); }
     show("over");
     setTimeout(() => (r.score > 0 ? buddy.over.celebrate() : buddy.over.fall()), 500);
-    const titles = { daily: "Daily dig complete", unlimited: "Out of lives", challenge: "Challenge complete", ranked: "Ranked dig complete" };
+    const titles = { daily: "Today's Seven complete", unlimited: "Out of lives", challenge: "Challenge complete", ranked: "Ranked dig complete" };
     $("#over-title").textContent = titles[r.mode] || "Run complete";
     $("#over-score").dataset.value = 0;
     FX.rollNumber($("#over-score"), r.score, 1400);
@@ -723,7 +723,7 @@
       // board (restoreMyScores only re-sends "daily.<date>").
       const prev = archiveBest(r.date);
       if (!prev || r.score > prev.score) store.set("archive." + r.date, { score: r.score, results: r.results.map((x) => x.tier) });
-      $("#over-title").textContent = `Daily Dig #${digNumber(r.date)} complete`;
+      $("#over-title").textContent = `Today's Seven #${digNumber(r.date)} complete`;
       $("#over-sub").textContent += prev ? ` · your best was ${Math.max(prev.score, r.score).toLocaleString()}` : "";
       $("#over-again").hidden = false;
       $("#over-board-join").classList.add("hidden");
@@ -736,7 +736,7 @@
     } else if (r.mode === "daily") {
       const streak = bumpStreak(r.date);
       store.set("daily." + r.date, { score: r.score, results: r.results.map((x) => x.tier) });
-      $("#over-title").textContent = `Daily Dig #${digNumber(r.date)} complete`;
+      $("#over-title").textContent = `Today's Seven #${digNumber(r.date)} complete`;
       const st = store.get("streak", {});
       $("#over-sub").textContent += ` · 🔥 ${streak}-day streak${streak > 1 && streak === st.best ? " (your best!)" : ""} · next dig in ${untilNextDaily()}`;
       const name = myName();
@@ -790,7 +790,7 @@
     $$(".board-tab").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.scope === boardScope)));
     $("#board-note").textContent = "Loading…";
     const cta = $("#screen-board .over-actions .primary");
-    if (cta) { cta.dataset.action = boardScope === "ranked" ? "ranked" : "daily"; cta.textContent = boardScope === "ranked" ? "Play a ranked dig" : "Play today's Daily Dig"; }
+    if (cta) { cta.dataset.action = boardScope === "ranked" ? "ranked" : "daily"; cta.textContent = boardScope === "ranked" ? "Play a ranked dig" : "Play Today's Seven"; }
     if (boardScope === "ranked") return renderRankedBoard();
     await restoreMyScores();
     const sc = boardScope;
@@ -804,7 +804,7 @@
     const n = lb.players || 0;
     const diggers = `${n.toLocaleString()} digger${n === 1 ? "" : "s"}`;
     const you = lb.you ? ` · you're #${lb.you.rank}` : "";
-    $("#board-note").textContent = sc === "all" ? `${diggers} · every Daily Dig score added up${you}`
+    $("#board-note").textContent = sc === "all" ? `${diggers} · every Today's Seven score added up${you}`
       : sc === "streaks" ? `${diggers} on a streak · play every day to keep yours${you}`
       : sc === "yesterday" ? `${diggers} yesterday${you}`
       : `${diggers} today${you}${name ? "" : " · set a name to get on the board"}`;
@@ -847,7 +847,7 @@
 
   function shareText(r) {
     const squares = r.results.map((x) => (x.tier < 0 ? "⬛" : TIER_SQUARES[x.tier])).join("");
-    const head = r.mode === "daily" ? `Rarefy Daily Dig #${digNumber(r.date)}` : r.mode === "challenge" ? "Rarefy challenge" : r.mode === "ranked" ? `Rarefy Ranked${r.rankName ? " · " + r.rankName : ""}` : "Rarefy Unlimited";
+    const head = r.mode === "daily" ? `Rarefy Today's Seven #${digNumber(r.date)}` : r.mode === "challenge" ? "Rarefy challenge" : r.mode === "ranked" ? `Rarefy Ranked${r.rankName ? " · " + r.rankName : ""}` : "Rarefy Unlimited";
     return `${head}\n${squares}\n${r.score.toLocaleString()} m deep`;
   }
 
@@ -1721,7 +1721,7 @@
   });
 
   // ---- Daily numbering, archive and "next dig in" countdown ----
-  const DAILY_EPOCH = Date.UTC(2026, 11, 1); // Daily Dig #1
+  const DAILY_EPOCH = Date.UTC(2026, 11, 1); // Today's Seven #1
   function digNumber(date) { return Math.round((Date.parse(date + "T00:00:00Z") - DAILY_EPOCH) / 864e5) + 1; }
   function untilNextDaily() {
     const now = new Date();
@@ -2207,8 +2207,37 @@
     }
   }
 
-  // Keep the keyboard from hiding the input on phones.
-  ["#play-input", "#game-input"].forEach((s) => $(s).addEventListener("focus", (e) => setTimeout(() => e.target.scrollIntoView({ block: "center", behavior: "smooth" }), 250)));
+  // Short screens (a keyboard is up, or the phone is sideways): the dig shrinks so
+  // the question and the answer box both stay in view.
+  const view = window.visualViewport;
+  function fitQuestion() {
+    const name = current === "play" || current === "game" ? current : null;
+    if (!name) return;
+    const scr = $("#screen-" + name), dig = $(`#${name}-dig`), form = $(`#${name}-form`);
+    const was = dig.getAttribute("style") || "";
+    dig.style.height = dig.style.display = "";
+    const room = Math.round(view ? view.height * view.scale : innerHeight);
+    scr.classList.toggle("tight", room < 230); // sideways with the keyboard up
+    if (scr.classList.contains("answered") || !form.offsetParent) return;
+    const full = dig.offsetHeight;
+    const from = scr.querySelector(".hud").getBoundingClientRect().top;
+    const over = form.getBoundingClientRect().bottom - from + 14 - room;
+    if (over > 0) {
+      const h = full - over;
+      if (h < 48) dig.style.display = "none"; else dig.style.height = h + "px";
+    }
+    if ((dig.getAttribute("style") || "") === was && fitQuestion.room === room) return;
+    fitQuestion.room = room;
+    const bottom = form.getBoundingClientRect().bottom + scrollY;
+    window.scrollTo({ top: bottom + 14 > room ? Math.max(0, scr.querySelector(".hud").getBoundingClientRect().top + scrollY - 4) : 0, behavior: "instant" });
+  }
+  const fitSoon = () => requestAnimationFrame(fitQuestion);
+  window.addEventListener("resize", fitSoon);
+  if (view) view.addEventListener("resize", fitSoon);
+  const parts = new ResizeObserver(fitSoon);
+  ["#play-card", "#game-card", "#game-strip", "#game-turn", "#play-form", "#game-form"].forEach((s) => parts.observe($(s)));
+  ["#play-input", "#game-input"].forEach((s) => $(s).addEventListener("focus", () => setTimeout(fitSoon, 300)));
+  new MutationObserver(fitSoon).observe($("#screen-play"), { attributes: true, attributeFilter: ["class"] });
 
   boot();
 })();
