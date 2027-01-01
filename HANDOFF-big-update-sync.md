@@ -1,5 +1,11 @@
 - Dec 24, 9:58 AM: joined with the Gamealia branch and tested (blackjack, poker, roulette, crash, slots, kart, claw, card on the Gamealia build; 59 stops; walking). In single-player builds the goal tower is a WEEKLY GOAL of 40 of your own table hands (GOAL_TARGET in demo/shims.js). docs/ (the public ad demo) still has the older build. Don't merge the Gamealia first-minute guide until that chat says it passed.
 
+## Jan 1, 1:00 PM ET: loading screen, stray clicks, slow computers (tested, pushed, NOT live)
+- `public/img/load.webp` behind the loading bar (CSS in lux.css/style.css, preload in build.sh).
+- `atGame6`/`sameGame6` in `src/casino.js`: while you sit at a game, clicks and hover on other machines do nothing, unless it's the same kind of machine.
+- `compAuth` in `src/comp-ui.js` keeps asking every 5 s while a saved player isn't in; `call` in `src/net.js` waits in two halves so a long freeze isn't taken for "no answer". Measured: 8x slower processor signs in before the casino shows (was never).
+- `tbClose` in `src/chips3d.js` frees a closed table's shapes. "Solo vs bots" is hidden in the solo copy.
+
 ## Jan 1, 12:00 noon ET: pace, game-site windows, horse race (tested, pushed, NOT live)
 - Pace: payouts shorter (win about 1.8 s, loss 0.75 s); a tap on the table skips them (`TB.rush` in chips3d.js, reset by `tbClose`). Dragon Tiger, baccarat and card games wait less.
 - Windows 701 to 900 wide (most game sites): the side panel is a small card (src/lux.css). Bank, chess and Speedway menus use the same brown-black and gold as the rest.
