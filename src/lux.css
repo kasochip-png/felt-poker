@@ -605,3 +605,4 @@ html.phm body *{visibility:hidden}html.phm canvas,html.phm #phm,html.phm #phm *{
 #phm .sh{min-width:0;width:72px;height:72px;border-radius:50%;padding:0;background:#fff;border:5px solid #0b0f18;box-shadow:0 0 0 4px #fff}#phm .sh:active{transform:scale(.92)}
 #phm figure{margin:auto;pointer-events:auto;background:#fdfaf2;padding:14px 14px 12px;border-radius:6px;box-shadow:0 20px 60px #000a;transform:rotate(-1.2deg)}#phm img{display:block;margin:0 auto;max-width:min(84vw,900px);max-height:68vh;border-radius:2px}#phm figcaption{display:flex;gap:10px;justify-content:center;margin-top:12px}#phm .g{background:#e9bd55;color:#1c1305}
 body:has(.cznear.on) .czhint{bottom:auto!important;top:calc(66px + env(safe-area-inset-top,0px))}   /* never on top of the Play prompt */
+body:has(#demoRules):has(.cznear.on) .czhint{top:calc(124px + env(safe-area-inset-top,0px))}

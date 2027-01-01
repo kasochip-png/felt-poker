@@ -16,7 +16,7 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
   async function stat(pid, key, net, extra) {
     const p = await store.get(pid), st = (p && p.stats) || {}, gs = Object.assign({}, st.games || {});
     const g = Object.assign({ n: 0, best: 0 }, gs[key] || {}); g.n++; g.best = Math.max(g.best, net); gs[key] = g;
-    await store.stat(pid, Object.assign({ games: gs }, extra || {})); if (gold) gold(pid, key);
+    await store.stat(pid, Object.assign({ games: gs }, extra || {})); if (gold) gold(pid, key, net);
   }
   // big wins go out to the whole casino the same way slot and roulette jackpots do ('felt.jackpot')
   const GAME_NAME = { baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Video Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Blast Off', vslot: 'Video Slots', race: 'Horse Racing', pusher: 'Coin Falls', claw: 'The Claw', bingo: 'Bingo', show: 'The Big Spin', tour: 'Slot Tournament', duel: 'Darts Duel',

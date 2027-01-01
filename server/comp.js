@@ -89,7 +89,7 @@ function stakesOf(game, k) {
   const s = POKER_STAKES[k] || POKER_STAKES[0];
   return { smallBlind: s[0], bigBlind: s[1], minBuy: s[1] * 20, maxBuy: s[1] * 100, botStack: s[1] * 100, label: s[0] + '/' + s[1] };
 }
-const GOLD = require('../src/games.js').GOLD, SHOWER = require('../src/games.js').SHOWER;
+const GOLD = require('../src/games.js').GOLD, SHOWER = require('../src/games.js').SHOWER, ROAD = require('../src/games.js').ROAD;
 const SNG_FEES = [1000, 5000, 25000, 100000, 500000, 2500000];   // what it costs to enter a tournament
 const LOCKED = ['omaha', 'sngFee', 'comp', 'bustBonus', 'doubleUp', 'anteUp', 'bombEvery', 'anteOnly', 'capBB', 'rsa', 'prog', 'aof', 'multiBox', 'ante', 'solo', 'smallBlind', 'bigBlind', 'minBet', 'maxBet', 'minBuy', 'maxBuy', 'stakes'];
 const humansOf = r => { const m = new Map(); (r && r.seats || []).forEach((s, i) => { if (s && !s.bot) m.set(s.id, { i, s }); }); return m; };
@@ -737,6 +737,14 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     g.n++; const won = g.n >= GOLD.need, upd = { gold: g }; if (won) { g.w++; g.all++; upd.boxes = (st.boxes || 0) + 1; }
     await store.stat(pid, upd); io.to('p:' + pid).emit('comp.gold', { game, n: g.n, need: GOLD.need, won, boxes: upd.boxes, h: G.h });
   }
+  // the Road: a round at the boss's game counts for whoever came out ahead; a score has to reach the boss's
+  async function roadTick(pid, game, v) {
+    const p = await store.get(pid); if (!p) return; const st = p.stats || {}, r = st.road; if (!r || !r.on) return; const i = r.i | 0, B = ROAD[i]; if (!B || B.game !== game || !v && B.match) return;
+    const o = { i, w: r.w | 0, l: r.l | 0, on: 1, t: (r.t | 0) + 1 }, hit = B.match ? v > 0 : v >= B.need; if (hit) o.w++; else o.l++;
+    const won = hit && o.w >= (B.match || 1), lost = !hit && o.l >= (B.match || 1); let bank; if (won || lost) { o.on = 0; if (won) { o.i++; o.t = 0; } }
+    await store.stat(pid, { road: o }); if (won) { bank = await store.add(pid, B.pay); addXP(pid, 50, true); }
+    io.to('p:' + pid).emit('comp.road', { boss: i, hit, won, lost, v, pay: won ? B.pay : 0, bank, road: o });
+  }
   async function missionTick(pid, kind, n) {
     if (n > 0 && GOLD_KIND[kind]) await goldTick(pid, GOLD_KIND[kind]);
     if (!(n > 0)) return;
@@ -909,7 +917,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     const comeback = comebackOf(st, broke);
     const titles = SHOP.titlesOf(st), title = titles.indexOf(st.title) >= 0 ? st.title : null;
     const CH = challengesOf(st);
-    return { stats: Object.fromEntries(Object.keys(st).filter(k => /^[a-z]+Best$/.test(k) && typeof st[k] === 'number').map(k => [k, st[k]])), prk: st.prk || 0, gold: st.gold && st.gold.h === GOLD.at(Date.now()).h ? { h: st.gold.h, n: st.gold.n } : null, days: daysOf(st), trophies: TROPHY.trophiesOf(p), adPay: AD_PAY && !(st.adDay === Math.floor(Date.now() / 864e5) && (st.adN || 0) >= AD_DAILY) ? AD_PAY : 0, rank: RANK.get(pid) || 0, card: st.card || 0, tro: st.troOn || null, cars: st.cars || [], car: st.carOn || 0, pets: st.pets || [], pet: st.petOn || 0, first: firstOf(st), challenges: { ids: SHOP.challengesFor(CH.day).map(c => c.id), prog: CH.prog, done: CH.done, sweep: !!CH.sweep, bonus: SHOP.CH_SWEEP, resetIn: (dayNo() + 1) * 86400e3 + 6 * 3600e3 - Date.now() }, admin: isAdmin(p) || undefined, comeback, pass, ammo: SHOP.ammoOf(st), pranksOff: !!st.noPranks, titles, title, outfits: st.outfits || [], earned: st.earned || [], boxN: st.boxN || 0, stat: { hands: st.hands || 0, pranks: st.pranks || 0, spent: st.spent || 0, refCount: st.refCount || 0, streak: st.streak || 0 }, snap, wins: WINS, treasure: treasureOf(st, Date.now()), gifts: giftsOf(st, Date.now()), player: p, onTables, superIn: 5 - ((st.wheelSpins || 0) % 5), nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
+    return { stats: Object.fromEntries(Object.keys(st).filter(k => /^[a-z]+Best$/.test(k) && typeof st[k] === 'number').map(k => [k, st[k]])), prk: st.prk || 0, road: st.road || { i: 0 }, gold: st.gold && st.gold.h === GOLD.at(Date.now()).h ? { h: st.gold.h, n: st.gold.n } : null, days: daysOf(st), trophies: TROPHY.trophiesOf(p), adPay: AD_PAY && !(st.adDay === Math.floor(Date.now() / 864e5) && (st.adN || 0) >= AD_DAILY) ? AD_PAY : 0, rank: RANK.get(pid) || 0, card: st.card || 0, tro: st.troOn || null, cars: st.cars || [], car: st.carOn || 0, pets: st.pets || [], pet: st.petOn || 0, first: firstOf(st), challenges: { ids: SHOP.challengesFor(CH.day).map(c => c.id), prog: CH.prog, done: CH.done, sweep: !!CH.sweep, bonus: SHOP.CH_SWEEP, resetIn: (dayNo() + 1) * 86400e3 + 6 * 3600e3 - Date.now() }, admin: isAdmin(p) || undefined, comeback, pass, ammo: SHOP.ammoOf(st), pranksOff: !!st.noPranks, titles, title, outfits: st.outfits || [], earned: st.earned || [], boxN: st.boxN || 0, stat: { hands: st.hands || 0, pranks: st.pranks || 0, spent: st.spent || 0, refCount: st.refCount || 0, streak: st.streak || 0 }, snap, wins: WINS, treasure: treasureOf(st, Date.now()), gifts: giftsOf(st, Date.now()), player: p, onTables, superIn: 5 - ((st.wheelSpins || 0) % 5), nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
   }
 
   // ---------- the shared lobby: everyone signed in sees everyone else walking the casino floor ----------
@@ -963,7 +971,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   function jackpot(socket, j) { bigWin(j); const t = Date.now(); if (t - lastJack < JACKPOT_GAP) return; lastJack = t; io.emit('felt.jackpot', j); }
   // tell everyone when Lucky 10 starts and stops
   // the new casino games (baccarat, Sic Bo, video poker, keno, Hi-Lo, Plinko, money wheel, scratch-offs, crash, spin packs)
-  const GAMES = require('./games.js')({ io, store, addXP, meOf, PASS, jackpot, luckyAt, firstTick, gold: (pid, game) => { if (GOLD.at(Date.now()).game === game) withP(pid, () => goldTick(pid, game)).catch(e => console.error('gold', e)); } });
+  const GAMES = require('./games.js')({ io, store, addXP, meOf, PASS, jackpot, luckyAt, firstTick, gold: (pid, game, net) => { withP(pid, () => roadTick(pid, game, net)).catch(e => console.error('road', e)); if (GOLD.at(Date.now()).game === game) withP(pid, () => goldTick(pid, game)).catch(e => console.error('gold', e)); } });
   // the Chess Lounge and the Give Me Money Please board (server/lounge.js)
   const LOUNGE = require('./lounge.js')({ io, store, withP, sameDevice, isAdmin, addXP, onlineP, lookOf: pid => looks.get(pid) || null, ready });
   // the money district: Chip Bank (daily interest), FELT Exchange (play-money stocks), Sportsbook (server/markets.js)
@@ -1903,6 +1911,11 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const p = await store.get(pid), st = (p && p.stats) || {}, r = crypto.randomInt(2400), box = r < 12, win = !box && r < 212, upd = { wishes: (st.wishes || 0) + 1 }; if (box) upd.boxes = (st.boxes || 0) + 1; await store.stat(pid, upd);
       const bank = win ? await store.add(pid, 600) : paid; cb && cb({ ok: true, bank, win: win ? 600 : 0, box, boxes: upd.boxes, n: upd.wishes });
     }));
+    // the Road: take on the next boss (a lost match can be played again, free)
+    socket.on('comp.road', wrapP(async (m, cb, pid) => {
+      const p = await store.get(pid), r = ((p && p.stats) || {}).road || {}, i = r.i | 0; if (!p || !ROAD[i]) return fail(cb, 'You beat them all.');
+      const o = r.on ? r : { i, w: 0, l: 0, on: 1, t: r.t | 0 }; if (!r.on) await store.stat(pid, { road: o }); cb && cb({ ok: true, road: o });
+    }));
     // the chip shower: one claim for each shower, only while it falls or just after
     socket.on('comp.shower', wrapP(async (m, cb, pid) => {
       const W = SHOWER.at(Date.now()), id = m.id | 0, n = Math.max(0, Math.min(SHOWER.max, m.n | 0));
@@ -1918,7 +1931,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const p = await store.get(socket.pid), st = (p && p.stats) || {}, best = Math.max(st[key] || 0, score);
       await store.stat(socket.pid, { [key]: best, darts: (st.darts || 0) + 1 }); if (game === 'darts' && p) LIVE.record('darts', p.name, score);
       const xp = game === 'darts' ? Math.min(30, Math.round(score / 6)) + 5 : game === 'stacker' ? Math.min(30, score) + 5 : game === 'toss' || game === 'roller' || game === 'pool' ? Math.min(30, Math.round(score / 10)) + 5 : Math.min(30, score) + 5;
-      await xpNow(socket.pid, xp); await missionTick(socket.pid, 'skill', 1); await challengeTick(socket.pid, 'skill', 1); await challengeTick(socket.pid, game, score);
+      await xpNow(socket.pid, xp); await missionTick(socket.pid, 'skill', 1); await challengeTick(socket.pid, 'skill', 1); await challengeTick(socket.pid, game, score); await roadTick(socket.pid, game, score);
       const cbk = await comebackRound(socket.pid);
       cb && cb(Object.assign({ score, best, xp, newBest: score > (st[key] || 0) }, await meOf(socket.pid), { quest: cbk }));
     }));

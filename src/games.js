@@ -308,6 +308,19 @@
   ];
   function trophiesOf(p) { var s = (p && p.stats) || {}; return { v: TROPHIES.map(function (t) { return Math.max(0, Math.min(t.need, Math.floor(t.v(s, p) || 0))); }), got: s.trophies || [] }; }
 
+  /* ---------- the Road: nine bosses stand at nine games; beat them in order and your own gold statue goes up ---------- */
+  // need: points to score in one go, or (match) rounds to win before the boss does; a round you come out even on doesn't count
+  var ROAD = [
+    { name: 'Penny', game: 'darts', at: 'Darts', need: 40, pay: 1000, body: 'b_coral', hat: 'h_visor', hi: 'I never miss. Beat 40 with three darts?', bye: 'Lucky arm! Off you go, then.' },
+    { name: 'Big Bo', game: 'hoops', at: 'Hoops', need: 10, pay: 1500, body: 'b_sunset', hat: 'h_cap', hi: 'My court. Put up 10 points.', bye: 'Nothing but net. Respect.' },
+    { name: 'Rosa', game: 'hilo', at: 'Hi-Lo', match: 3, pay: 2000, body: 'b_rose', hat: 'h_party', hi: 'Higher or lower? I always know.', bye: 'Okay, you can read cards.' },
+    { name: 'Ringo', game: 'roller', at: 'Ring Roll', need: 150, pay: 3000, body: 'b_reef', hat: 'h_beanie', hi: 'Nine balls. I roll 150 asleep.', bye: 'Who taught you to roll like that?' },
+    { name: 'Duke', game: 'sicbo', at: 'Sic Bo', match: 3, pay: 4000, body: 'b_grape', hat: 'h_cowboy', hi: 'Three dice, and they all like me.', bye: 'Even my dice switched sides.' },
+    { name: 'Tilly', game: 'stacker', at: 'Chip Tower', need: 10, pay: 5000, body: 'b_mint', hat: 'h_prop', hi: 'Ten chips high, or go home.', bye: 'That is one tall tower.' },
+    { name: 'Frost', game: 'air', at: 'Air Hockey', need: 6, pay: 7500, body: 'b_frost', hat: 'h_viking', hi: 'Cold hands, fast puck. Score 6.', bye: 'Ice cold. You win.' },
+    { name: 'Madam Jade', game: 'dragontiger', at: 'Dragon Tiger', match: 4, pay: 10000, body: 'b_jade', hat: 'h_laurel', hi: 'The dragon is mine. Pick your tiger.', bye: 'The tiger has teeth.' },
+    { name: 'Mr. House', game: 'baccarat', at: 'Baccarat', match: 5, pay: 25000, body: 'b_onyx', hat: 'h_top', hi: 'The House always wins. First to five.', bye: 'Impossible. Put up the statue.' }
+  ];
   /* ---------- horse racing: one shared race for the whole casino ---------- */
   // Each race gets six runners with fresh chances; odds = 93% / chance (rounded down to 0.1), so a win bet returns ~92% on average.
   // The winner is drawn with exactly those chances, the rest of the order the same way (Plackett-Luce), and the run is a
@@ -403,6 +416,6 @@
     at: function (t) { var h = Math.floor(t / 36e5); return { h: h, game: GOLD.games[(h * 5) % 12], ends: (h + 1) * 36e5 }; } };
   // the chip shower: twice an hour, 40 seconds, each chip you walk into is worth `pay`
   var SHOWER = { every: 18e5, off: 12e5, ms: 4e4, pay: 100, max: 40, at: function (t) { var id = Math.floor((t - SHOWER.off) / SHOWER.every), s = id * SHOWER.every + SHOWER.off, k = t - s; return { id: id, start: s, on: k < SHOWER.ms, left: Math.max(0, SHOWER.ms - k), next: s + SHOWER.every }; } };
-  Object.assign(api, { SHOWER: SHOWER, GOLD: GOLD, TROPHIES: TROPHIES, trophiesOf: trophiesOf, nCkTest: nCk, MINES: MINES, minesMult: minesMult, minesLay: minesLay, TOWER: TOWER, towerP: towerP, towerMult: towerMult, towerLay: towerLay, DICE: DICE, diceChance: diceChance, diceOk: diceOk, diceMult: diceMult, diceRoll: diceRoll, DT: DT, dtVal: dtVal, dtDeal: dtDeal, dtSettle: dtSettle, MS: MS, msRank: msRank, msDeal: msDeal, msSettle: msSettle });
+  Object.assign(api, { ROAD: ROAD, SHOWER: SHOWER, GOLD: GOLD, TROPHIES: TROPHIES, trophiesOf: trophiesOf, nCkTest: nCk, MINES: MINES, minesMult: minesMult, minesLay: minesLay, TOWER: TOWER, towerP: towerP, towerMult: towerMult, towerLay: towerLay, DICE: DICE, diceChance: diceChance, diceOk: diceOk, diceMult: diceMult, diceRoll: diceRoll, DT: DT, dtVal: dtVal, dtDeal: dtDeal, dtSettle: dtSettle, MS: MS, msRank: msRank, msDeal: msDeal, msSettle: msSettle });
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_GAMES = api;
 })(this);

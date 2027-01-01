@@ -75,6 +75,7 @@ function fnPaint(){
     if(Date.now() < FN.sayT) h = '<span>'+FN.say+'</span>';
     else if(FN.st && (!busy || FN.st!=='pick')){ var l = fnLine(); big = !!FN.st; if(l[0]) h = '<span>'+l[0]+'</span><em>'+l[1]+'</em>'; }
     else if(FN.st){ var c = fnCoach(); if(c) h = '<span>'+c+'</span>'; }
+    else if(!busy && !fnGoal() && rdBoss()) h = '<span>'+(rdOn() ? 'You\u2019re up against ' : rdI() ? 'Next boss: ' : 'Nine bosses. First up: ')+'<b>'+esc(rdBoss().name)+'</b> at '+rdBoss().at+'</span><button data-rd="go">Go</button><button data-fn="x" aria-label="Hide">\u00d7</button>';
     else if(!busy){ var D = fnGoal() || fnDream(); if(D){ var p = Math.min(1, CP.me.player.bank / D[0]);
       h = '<span>'+(p>=1 ? 'You can afford ' : 'Saving for ')+esc(D[2])+' <b class="cgold">'+(p>=1 ? '' : Math.floor(p*100)+'%')+'</b></span><u><s style="width:'+Math.round(p*100)+'%"></s></u><button data-fn="dream" data-k="'+D[1]+'">See it</button><button data-fn="x" aria-label="Hide">×</button>'; } }
   }
@@ -83,7 +84,7 @@ function fnPaint(){
   if(!el){ el = document.createElement('div'); el.id = 'fnBar'; el.setAttribute('role', 'status'); document.body.appendChild(el); FN.sig = ''; }
   el.className = big ? 'big' : '';
   // beside a game's side panel, never under it
-  var bx = !big && CP.modal && document.querySelector('#cmodal .box'), r = bx && bx.getBoundingClientRect(), side = r && r.left > 220;
+  var bx = !big && (CP.modal ? document.querySelector('#cmodal .box') : CZ.sheet && $('czSheet')), r = bx && bx.getBoundingClientRect(), side = r && r.left > 220;
   el.style.left = side ? Math.round(r.left/2)+'px' : ''; el.style.maxWidth = side ? Math.round(r.left-24)+'px' : '';
   if(h!==FN.sig){ FN.sig = h; el.innerHTML = h; }
 }
