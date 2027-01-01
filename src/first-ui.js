@@ -16,6 +16,15 @@ function fnDream(){
   var L = [[75000, 'card', 'the Silver Card', (M.card||0)>=1], [600000, 'pets', 'Biscuit the puppy', (M.pets||[]).length>1], [2500000, 'card', 'the Gold Card', (M.card||0)>=2], [10000000, 'pent', 'your own Penthouse', !!M.pent], [100000000, 'card', 'the Black Card', (M.card||0)>=3]];
   for(var i=0;i<L.length;i++) if(!L[i][3]) return L[i]; return null;
 }
+// what the player picked to save for (a car, a pet, a card or the penthouse); kept in this browser
+function fnSaveList(){ return [].concat(CR_CARS.map(function(c, i){ return [c[2], 'cars', 'the '+c[1], crOwn(i), 'cars', i]; }), PE_PETS.map(function(c, i){ return [c[3], 'pets', c[1]+' the '+c[2], peOwn(i), 'pets', i]; }), CD_CARDS.map(function(c, i){ return [c[2], 'card', 'the '+c[1], cdHave() > i, 'card', i]; }), [[10000000, 'pent', 'your own Penthouse', !!CP.me.pent, 'pent', 0]]); }
+function fnGoal(){ var k = FN.goal; if(k===undefined){ try{ k = localStorage.getItem('felt.goal') || ''; }catch(e){ k = ''; } FN.goal = k; } if(!k || !CP.me) return null; var D = fnSaveList().filter(function(d){ return d[4]+d[5]===k; })[0]; if(!D || D[3]){ fnSave(null); return null; } return D; }
+function fnSave(kind, i){   // false when that one can be paid for right now
+  var D = kind && fnSaveList().filter(function(d){ return d[4]===kind && d[5]===i; })[0]; if(D && (D[3] || ngBank() >= D[0])) return false;
+  var was = FN.goal; FN.goal = D ? kind+i : ''; try{ D ? localStorage.setItem('felt.goal', FN.goal) : localStorage.removeItem('felt.goal'); }catch(e){}
+  if(D){ if(was!==FN.goal) sound('chip'); toast((was===FN.goal ? 'Saving for ' : 'Now saving for ')+D[2]+'. '+fmt(D[0]-ngBank())+' chips to go.'); } fnSave3(); fnPaint(); return true;
+}
+function fnSave3(){ var C = window.FELT_CASINO, D = C && C.setSave && fnGoal(); if(C && C.setSave) C.setSave(D ? {kind: D[4], i: D[5], f: ngBank()/D[0]} : null); }
 function fnStage(st){   // go to a part of the opening; null ends it with every light on
   var C = window.FELT_CASINO; FN.st = st; FN.sig = ''; FN.thrown = null; if(!C || !C.open6) return;
   var n = 3 - fnLeft().length; if(CP.modal || CZ.sheet) fnShut();
@@ -60,13 +69,13 @@ function fnCoach(){   // at one of the three: what to press
 }
 function fnReady(){ return czIsOn() && $('czLoad') && $('czLoad').classList.contains('gone') && !(window.FELT_KART && FELT_KART.on) && !document.querySelector('#chUI.on') && !(window.FELT_CASINO && FELT_CASINO.room); }
 function fnPaint(){
-  var el = $('fnBar'), F = fnData(), h = '', big = false, busy = CP.modal || CZ.sheet;
+  fnSave3(); var el = $('fnBar'), F = fnData(), h = '', big = false, busy = CP.modal || CZ.sheet;
   if(F && !FN.on && czIsOn() && window.FELT_CASINO && FELT_CASINO.open6 && FELT_CASINO.settled){ FN.on = 1; var s0 = fnFirstStage(); if(s0) return fnStage(s0); }
-  if(F && fnReady() && !(fnHidden() && !FN.st)){
+  if(F && fnReady() && !(fnHidden() && !FN.st && !fnGoal())){
     if(Date.now() < FN.sayT) h = '<span>'+FN.say+'</span>';
     else if(FN.st && (!busy || FN.st!=='pick')){ var l = fnLine(); big = !!FN.st; if(l[0]) h = '<span>'+l[0]+'</span><em>'+l[1]+'</em>'; }
     else if(FN.st){ var c = fnCoach(); if(c) h = '<span>'+c+'</span>'; }
-    else if(!busy){ var D = fnDream(); if(D){ var p = Math.min(1, CP.me.player.bank / D[0]);
+    else if(!busy){ var D = fnGoal() || fnDream(); if(D){ var p = Math.min(1, CP.me.player.bank / D[0]);
       h = '<span>'+(p>=1 ? 'You can afford ' : 'Saving for ')+esc(D[2])+' <b class="cgold">'+(p>=1 ? '' : Math.floor(p*100)+'%')+'</b></span><u><s style="width:'+Math.round(p*100)+'%"></s></u><button data-fn="dream" data-k="'+D[1]+'">See it</button><button data-fn="x" aria-label="Hide">×</button>'; } }
   }
   var sk = $('fnSkip'), skip = big && document.documentElement.classList.contains('fnon'); if(!skip && sk) sk.remove(); if(skip && !sk){ sk = document.createElement('button'); sk.id = 'fnSkip'; sk.setAttribute('data-fn', 'x'); sk.textContent = 'Skip'; document.body.appendChild(sk); }
@@ -80,7 +89,7 @@ function fnPaint(){
 }
 document.addEventListener('click', function(e){
   var b = e.target.closest && e.target.closest('[data-fn]'); if(!b) return; var a = b.getAttribute('data-fn'), k = b.getAttribute('data-k'), C = window.FELT_CASINO; e.stopPropagation(); e.preventDefault();
-  if(a==='x'){ try{ localStorage.setItem('felt.firstHide','1'); }catch(x){} if(FN.st){ fnFlash(); fnStage(null); if(C) C.goTo('level1'); } fnPaint(); return; }
+  if(a==='x'){ if(!FN.st && fnGoal()) fnSave(null); try{ localStorage.setItem('felt.firstHide','1'); }catch(x){} if(FN.st){ fnFlash(); fnStage(null); if(C) C.goTo('level1'); } fnPaint(); return; }
   if(!C) return; sound('chip');
   if(a==='replay'){ try{ localStorage.removeItem('felt.firstHide'); }catch(x){} fnShut(); fnFlash(); FN.paid = 0; return fnStage('skill'); }
   if(a==='dream') return void C.goTo(k);
