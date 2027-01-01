@@ -1271,7 +1271,7 @@ button.crx:active:not(:disabled){transform:scale(.97)}
 @keyframes rllit{to{box-shadow:0 0 0 2px #fff6b0 inset,0 0 26px #ffe14a}}
 .rlbolt{font:900 13px Inter,sans-serif;color:#201400;background:#ffe14a;border-radius:10px;padding:2px 9px;margin-bottom:4px;box-shadow:0 0 18px #ffe14a}
 
-.rejoin-bar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:950;display:flex;align-items:center;gap:12px;background:rgba(14,16,22,.94);border:1px solid rgba(233,189,85,.55);color:#f3ead6;font:600 14px Inter,system-ui,sans-serif;padding:8px 10px 8px 16px;border-radius:14px;box-shadow:0 10px 30px #000a;backdrop-filter:blur(8px)}
+.rejoin-bar{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:950;display:flex;align-items:center;gap:12px;background:rgba(14,12,10,.94);border:1px solid rgba(233,189,85,.55);color:#f3ead6;font:600 14px Inter,system-ui,sans-serif;padding:8px 10px 8px 16px;border-radius:14px;box-shadow:0 10px 30px #000a;backdrop-filter:blur(8px)}
 .rejoin-bar .btn{padding:7px 14px;font-size:13px}
 .rejoin-bar .rj-x{background:none;border:0;color:#aaa;font-size:20px;cursor:pointer;padding:0 4px}
 .net-slow{position:fixed;right:12px;bottom:12px;z-index:940;background:rgba(40,28,8,.92);border:1px solid #e9bd55;color:#ffe7a8;font:700 12px Inter,system-ui,sans-serif;padding:5px 10px;border-radius:12px;pointer-events:none}
@@ -1311,7 +1311,7 @@ html.look3d body::after{content:'Drag or move the mouse to look · Scroll to pul
 .slucky b{color:#ffd34a;letter-spacing:.08em;margin-right:6px}
 .slucky.off{background:none;border-color:#ffffff1a;color:#b7b4ae;font-weight:500}
 .czbug{width:100%;box-sizing:border-box;min-height:120px;margin:6px 0 4px;padding:10px 12px;border-radius:10px;border:1px solid #ffffff2a;background:#13110e;color:#eee;font:14px/1.4 Inter,system-ui,sans-serif;resize:vertical}
-.czonpop{position:fixed;z-index:970;min-width:200px;max-width:280px;padding:10px 12px;border-radius:12px;background:rgba(12,15,22,.96);border:1px solid #ffffff22;box-shadow:0 12px 30px #000b;color:#eee;font:13px Inter,system-ui,sans-serif;pointer-events:none;display:flex;flex-direction:column;gap:4px}
+.czonpop{position:fixed;z-index:970;min-width:200px;max-width:280px;padding:10px 12px;border-radius:12px;background:rgba(14,12,10,.96);border:1px solid #ffffff22;box-shadow:0 12px 30px #000b;color:#eee;font:13px Inter,system-ui,sans-serif;pointer-events:none;display:flex;flex-direction:column;gap:4px}
 .czonpop>b{font-size:13px;color:#fff;margin-bottom:2px}
 .czonpop span{display:flex;align-items:center;gap:7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .czonpop span .livedot{flex:none;width:6px;height:6px}
