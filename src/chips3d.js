@@ -59,8 +59,11 @@ function tbOpen(game, cb, spec) {
   TB.bets = {}; TB.betObjs = {};
   needs = true; return true;
 }
+const tbShared = new WeakSet();
 function tbClose() {
   if (TB.scr) { TB.scr.tex.dispose(); TB.scr.m.material.dispose(); TB.scr = null; }
+  // shapes built for this visit are given back. One that turns up at a second closing is shared, so it stays (freeing a shared one once is harmless: it loads again)
+  if (TB.g) TB.g.traverse(o => { const G = o.geometry; if (!G || o.isSprite || tbShared.has(G)) return; tbShared.add(G); G.dispose(); });
   if (TB.g && TB.g.parent) TB.g.parent.remove(TB.g);
   TB.on = TB.busy = false; TB.rush = null; TB.ride = null; TB.g = null; TB.stacks = []; TB.betObjs = {}; TB.bets = {}; TB.drag = null; TB.tw = []; TB.hl = null; TB.acts = []; TB.actSig = ''; TB.co = null; TB.fed = 0; needs = true;
 }
