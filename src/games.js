@@ -401,6 +401,8 @@
   // The golden table: every hour another game on the floor turns gold; five rounds there earn a Lucky Box (at most `day` a day)
   var GOLD = { games: ['blackjack', 'plinko', 'roulette', 'crash', 'craps', 'baccarat', 'race', 'sicbo', 'slots', 'six', 'poker', 'pusher'], need: 5, day: 6,
     at: function (t) { var h = Math.floor(t / 36e5); return { h: h, game: GOLD.games[(h * 5) % 12], ends: (h + 1) * 36e5 }; } };
-  Object.assign(api, { GOLD: GOLD, TROPHIES: TROPHIES, trophiesOf: trophiesOf, nCkTest: nCk, MINES: MINES, minesMult: minesMult, minesLay: minesLay, TOWER: TOWER, towerP: towerP, towerMult: towerMult, towerLay: towerLay, DICE: DICE, diceChance: diceChance, diceOk: diceOk, diceMult: diceMult, diceRoll: diceRoll, DT: DT, dtVal: dtVal, dtDeal: dtDeal, dtSettle: dtSettle, MS: MS, msRank: msRank, msDeal: msDeal, msSettle: msSettle });
+  // the chip shower: twice an hour, 40 seconds, each chip you walk into is worth `pay`
+  var SHOWER = { every: 18e5, off: 12e5, ms: 4e4, pay: 100, max: 40, at: function (t) { var id = Math.floor((t - SHOWER.off) / SHOWER.every), s = id * SHOWER.every + SHOWER.off, k = t - s; return { id: id, start: s, on: k < SHOWER.ms, left: Math.max(0, SHOWER.ms - k), next: s + SHOWER.every }; } };
+  Object.assign(api, { SHOWER: SHOWER, GOLD: GOLD, TROPHIES: TROPHIES, trophiesOf: trophiesOf, nCkTest: nCk, MINES: MINES, minesMult: minesMult, minesLay: minesLay, TOWER: TOWER, towerP: towerP, towerMult: towerMult, towerLay: towerLay, DICE: DICE, diceChance: diceChance, diceOk: diceOk, diceMult: diceMult, diceRoll: diceRoll, DT: DT, dtVal: dtVal, dtDeal: dtDeal, dtSettle: dtSettle, MS: MS, msRank: msRank, msDeal: msDeal, msSettle: msSettle });
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_GAMES = api;
 })(this);

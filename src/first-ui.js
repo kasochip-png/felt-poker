@@ -71,7 +71,7 @@ function fnReady(){ return czIsOn() && $('czLoad') && $('czLoad').classList.cont
 function fnPaint(){
   fnSave3(); var el = $('fnBar'), F = fnData(), h = '', big = false, busy = CP.modal || CZ.sheet;
   if(F && !FN.on && czIsOn() && window.FELT_CASINO && FELT_CASINO.open6 && FELT_CASINO.settled){ FN.on = 1; var s0 = fnFirstStage(); if(s0) return fnStage(s0); }
-  if(F && fnReady() && !(fnHidden() && !FN.st && !fnGoal())){
+  if(fnReady() && (Date.now() < FN.sayT || (F && !(fnHidden() && !FN.st && !fnGoal())))){
     if(Date.now() < FN.sayT) h = '<span>'+FN.say+'</span>';
     else if(FN.st && (!busy || FN.st!=='pick')){ var l = fnLine(); big = !!FN.st; if(l[0]) h = '<span>'+l[0]+'</span><em>'+l[1]+'</em>'; }
     else if(FN.st){ var c = fnCoach(); if(c) h = '<span>'+c+'</span>'; }

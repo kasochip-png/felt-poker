@@ -89,7 +89,7 @@ function stakesOf(game, k) {
   const s = POKER_STAKES[k] || POKER_STAKES[0];
   return { smallBlind: s[0], bigBlind: s[1], minBuy: s[1] * 20, maxBuy: s[1] * 100, botStack: s[1] * 100, label: s[0] + '/' + s[1] };
 }
-const GOLD = require('../src/games.js').GOLD;
+const GOLD = require('../src/games.js').GOLD, SHOWER = require('../src/games.js').SHOWER;
 const SNG_FEES = [1000, 5000, 25000, 100000, 500000, 2500000];   // what it costs to enter a tournament
 const LOCKED = ['omaha', 'sngFee', 'comp', 'bustBonus', 'doubleUp', 'anteUp', 'bombEvery', 'anteOnly', 'capBB', 'rsa', 'prog', 'aof', 'multiBox', 'ante', 'solo', 'smallBlind', 'bigBlind', 'minBet', 'maxBet', 'minBuy', 'maxBuy', 'stakes'];
 const humansOf = r => { const m = new Map(); (r && r.seats || []).forEach((s, i) => { if (s && !s.bot) m.set(s.id, { i, s }); }); return m; };
@@ -1896,6 +1896,14 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       return fail(cb, 'Unknown.');
     }));
     // darts: a free skill game. Three darts a round; the score turns into XP (no chips are bet or won).
+    // the chip shower: one claim for each shower, only while it falls or just after
+    socket.on('comp.shower', wrapP(async (m, cb, pid) => {
+      const W = SHOWER.at(Date.now()), id = m.id | 0, n = Math.max(0, Math.min(SHOWER.max, m.n | 0));
+      if (id !== W.id || Date.now() - W.start > SHOWER.ms + 30000 || Date.now() - W.start < n * 250) return fail(cb, 'That shower is over.');
+      const p = await store.get(pid); if (!p || !n) return fail(cb, 'Nothing caught.'); if (((p.stats || {}).shower | 0) >= id) return fail(cb, 'Already counted.');
+      await store.stat(pid, { shower: id }); const bank = await store.add(pid, n * SHOWER.pay); addXP(pid, 10, true);
+      cb && cb({ ok: true, bank, n, pay: n * SHOWER.pay });
+    }));
     socket.on('comp.darts', wrapP(async (m, cb) => {
       if (tooSoon(socket.pid, 'darts', 4000)) return fail(cb, 'Easy, grab your darts first.');
       const game = ['axe', 'archery', 'stacker', 'toss', 'hoops', 'moles', 'air', 'pool', 'dance', 'light', 'roller'].includes(m.game) ? m.game : 'darts', key = { darts: 'dartsBest', axe: 'axeBest', archery: 'archBest', stacker: 'stackBest', toss: 'tossBest', hoops: 'hoopBest', moles: 'moleBest', air: 'airBest', pool: 'poolBest', dance: 'danceBest', light: 'lightBest', roller: 'rollBest' }[game];
