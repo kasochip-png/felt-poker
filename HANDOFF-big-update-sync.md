@@ -1,5 +1,12 @@
 - Dec 24, 9:58 AM: joined with the Gamealia branch and tested (blackjack, poker, roulette, crash, slots, kart, claw, card on the Gamealia build; 59 stops; walking). In single-player builds the goal tower is a WEEKLY GOAL of 40 of your own table hands (GOAL_TARGET in demo/shims.js). docs/ (the public ad demo) still has the older build. Don't merge the Gamealia first-minute guide until that chat says it passed.
 
+## Jan 1, 4:10 AM ET: graphics (on the branch, NOT published)
+- Fountain water (waterFx6 in src/mirror6.js, program 'water6', no extra program): turquoise at the edge, deep in the middle, light threads (caus6), foam rings where jets land. Best quality only.
+- Soft shadow under everyone in one draw (Herd6.under in src/batch6.js). Contact shadows under tables and machines were 1 to 2 cm BELOW the carpets and never showed: now at 0.033 m (decal and ground6 in src/casino.js).
+- Shadows from upstairs no longer fall on the floor below (end of src/lean6.js: the hall's shadow camera, far 130, skips everything above 5.7 m). If that camera's near or far changes, change the 129 there too.
+- Heat haze from the rocket bends only what is behind it (uHd in src/film6.js). Chip Bank steps and rooftop pool recoloured.
+- Checked: 76 places, first night, roof, 6,621 fix checks. Shader programs still 85. Still to time on the Mac in best quality.
+
 ## Jan 1, 3:15 AM ET: Y8 polish and two freezes, saved but NOT in docs/ yet
 - Y8 refused FELT for UI/UX, visual consistency and polish. All blue-grey panels are now the same brown-black (src/*.css); one window at a time; all game side panels share the last block of src/lux.css. Look again with `e2e/menus.js` and `e2e/panels.js` (VW=390 VH=760 for a phone).
 - Typed forms work where a site blocks form submits (`formGo` in ui.js, test `e2e/noforms.js`).
