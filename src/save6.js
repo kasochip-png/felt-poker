@@ -4,7 +4,7 @@
 const SV6 = { k: '', f: -1, g: null, at: null, t: 0 };
 const SV6_AT = {   // the object, ring radius, ring height and tag height, both measured from the object
   cars: i => CARS.show[i] && [CARS.show[i].t, 1.56, -0.02, 1.75], pets: i => PETS6.show[i] && [PETS6.show[i].p, 0.54, -0.14, 1.02],
-  card: i => CARD6.c && CARD6.c[i] && [CARD6.c[i].h, 0.68, 0.72, 1.2], pent: () => PH6.g && [PH6.g, 1.5, 0.05, 5.1]
+  card: i => CARD6.c && CARD6.c[i] && [CARD6.c[i].h, 0.68, 0.72, 1.2], pent: () => PH6.g && [PH6.g, 1.25, 0.2, 2.9]
 };
 function saveSet6(o) {   // {kind, i, f: 0..1} or null
   const S = SV6, k = o ? o.kind + o.i : '', f = o ? Math.max(0, Math.min(1, o.f)) : 0, pc = Math.floor(f * 100); if (k === S.k && pc === S.f) return; if (!scene) return;
