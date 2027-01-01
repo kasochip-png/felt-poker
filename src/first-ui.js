@@ -79,6 +79,10 @@ function fnBroke(){
 }
 // back on another day: today's chest first, then the usual goal (closing the line puts it away until the next visit)
 function fnDay(){ var M = CP.me, D = M && M.days; return !!(D && D.ready && (M.streak > 1 || D.n) && !FN.st && !FN.dayX && !CP.modal && !CZ.sheet && !CZ.dayOn && Date.now()-(FN.dayGo||0) > 1300 && !/[?&]open=0/.test(location.search)); }
+// after the day's chest: today's first unfinished challenge, until all three are paid or the player puts it away
+var FN_CHGO = {darts: 'darts', skill: 'darts', axe: 'axe', archery: 'archery', pwin: 'holdem', hand: 'holdem', bj: 'blackjack', ib: 'inbetween', sky: 'skyrun'};
+function fnChal(){ var M = CP.me, D = M && M.days, H = M && M.challenges; if(!H || !D || D.ready || !(M.streak > 1 || D.n > 1) || FN.chX || FN.st) return null;
+  var id = H.ids.filter(function(x){ return H.done.indexOf(x) < 0; })[0], C = id && FELT_SHOP.CHALLENGES.filter(function(x){ return x.id===id; })[0]; return C ? {c: C, n: (H.prog||{})[id]||0} : null; }
 function fnPaint(){
   fnSave3(); var el = $('fnBar'), F = fnData(), h = '', big = false, busy = CP.modal || CZ.sheet || CZ.dayOn || Date.now()-(FN.dayGo||0) < 1300;
   if(F && !FN.on && czIsOn() && window.FELT_CASINO && FELT_CASINO.open6 && FELT_CASINO.settled){ FN.on = 1; var s0 = fnFirstStage(); if(s0) return fnStage(s0); }
@@ -91,6 +95,7 @@ function fnPaint(){
     else if(bs) h = '<span>You <b class="cgold">'+(CP.me.road.w|0)+'</b> \u00b7 '+esc(bs.name)+' <b>'+(CP.me.road.l|0)+'</b> \u00b7 '+(CP.me.road.f ? 'you need ' : 'first to ')+FELT_GAMES.roadNeed(bs, CP.me.road)+'</span>';
     else if(FN.st && (!busy || FN.st!=='pick')){ var l = fnLine(); big = !!FN.st; if(l[0]) h = '<span>'+l[0]+'</span><em>'+l[1]+'</em>'; }
     else if(FN.st){ var c = fnCoach(); if(c) h = '<span>'+c+'</span>'; }
+    else if(!busy && fnChal()){ var T = fnChal(), W = FN_CHGO[T.c.kind]; h = '<span>Today: '+esc(T.c.text)+(T.c.n > 1 ? ' <b>'+T.n+'/'+T.c.n+'</b>' : '')+' for <b class="cgold">'+fmt(T.c.chips)+'</b> chips</span>'+(W ? '<button data-fn="chal" data-k="'+W+'">Go</button>' : '')+'<button data-fn="chx" aria-label="Hide">\u00d7</button>'; }
     else if(!busy && !fnGoal() && rdBoss()) h = '<span>'+(rdOn() ? 'You\u2019re up against ' : rdI() ? 'Next boss: ' : 'Beat nine bosses, win a gold statue of you. First: ')+'<b>'+esc(rdBoss().name)+'</b> at '+rdBoss().at+'</span><button data-rd="go">Go</button><button data-fn="x" aria-label="Hide">\u00d7</button>';
     else if(!busy){ var D = fnGoal() || fnDream(); if(D){ var p = Math.min(1, CP.me.player.bank / D[0]);
       h = '<span>'+(p>=1 ? 'You can afford ' : 'Saving for ')+esc(D[2])+' <b class="cgold">'+(p>=1 ? '' : Math.floor(p*100)+'%')+'</b></span><u><s style="width:'+Math.round(p*100)+'%"></s></u><button data-fn="dream" data-k="'+D[1]+'">See it</button><button data-fn="x" aria-label="Hide">×</button>'; } }
@@ -111,7 +116,8 @@ document.addEventListener('click', function(e){
   if(a==='replay'){ try{ localStorage.removeItem('felt.firstHide'); }catch(x){} fnShut(); fnFlash(); FN.paid = 0; return fnStage('skill'); }
   if(a==='dayx'){ FN.dayX = 1; return fnPaint(); }
   if(a==='days'){ C.goTo('days'); FN.dayGo = Date.now(); setTimeout(function(){ var n = $('czNear'); if(n && n.classList.contains('on')) n.click(); else czDays(); }, 1100); return fnPaint(); }   // the same press a player makes, so the camera moves in on the chest
-  if(a==='dream') return void C.goTo(k);
+  if(a==='chx'){ FN.chX = 1; return fnPaint(); }
+  if(a==='dream' || a==='chal') return void C.goTo(k);
   if(a==='wheel'){ fnShut(); CP.spin = null; C.goHome(); CZ.sel = {kind:'wheel'}; CZ.sheet = 'wheel'; czRender(); return fnPaint(); }
   if(a==='darts' || a==='again') return czDarts('darts');
   if(a==='next'){ fnFlash(); return fnStage(FN.st==='skill' ? 'hilo' : fnLeft().length ? 'pick' : null); }

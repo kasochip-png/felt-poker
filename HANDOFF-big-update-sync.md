@@ -12,6 +12,8 @@
 - Speedway: goTo before the room is built sets SR6.want and steps you in when the shutter opens. near.js checks it.
 - Scratch-Offs: SHOWN[id] in pieces6.js is the unbought ticket on the counter; rub() draws a stripe from the last point. Trophy Case: lensFit6 fits all eight columns beside the panel. Sportsbook: TB.g hides with the counter while games play; FV.fov keeps the fitted lens for the way back; HOW.sports.wait in coach-ui.js.
 - Coming back: fnDay() in first-ui.js greets a returning player ("Day 2 in a row! Your chest has 250 chips") and opens the chest; travel() in casino.js puts the camera in front of today's chest. Test: e2e/day2.js URL.
+- Daily challenges were the same three every day (the picker's maths lost its last digits); challengesFor in shop.js now steps by the day, checked in test-fixes.js. After the chest the goal bar names today's first unfinished challenge with Go (fnChal in first-ui.js, e2e/day2.js).
+- three.js and the Map pictures carry a version in their address (build.sh, map6.js), because Render's browsers keep files 30 days. The goal bar hides while the Map is open.
 - Doorways to Rarefy and Sunlap: on the Map list and in the menu, only without FELT_SOLO or with FELT_LINKS. Test: e2e/doors.js URL W H OUT rarefy|sunlap (own-link build).
 - felt.firstHide: 1 = skipped the opening (goal bar stays), 2 = closed the goal bar.
 
