@@ -59,7 +59,15 @@ function counter6(g, w, z0) {
   const n = Math.round(w / 0.6); for (let i = 0; i <= n; i++) P6(g, new THREE.BoxGeometry(0.05, 0.94, 0.04), gold, (i / n - 0.5) * (w - 0.24), 0.6, 1.43);
 }
 // raised gold letters over a piece, lit from behind
+// pieces whose name stands in the open get a dark gold-rimmed board behind it, or the gold letters melt into the cream walls
+const TB6 = new Set(['AIR HOCKEY', 'HOOPS', 'MOLE MANIA', 'THE CARD ROOM', 'STOP THE LIGHT', 'MINES', 'TOWER CLIMB', 'KENO', 'SCRATCH-OFFS', 'DICE', 'RING ROLL', 'CHIP TOWER', 'CHIP SHUFFLE']);
+function titleBack6(g, txt, w, x, y, z, sub) {
+  const c = document.createElement('canvas').getContext('2d'); let fs = 150, tw; do { c.font = '700 ' + fs + 'px Cinzel, Georgia'; tw = c.measureText(txt).width; fs -= 4; } while (tw > 964); if (sub) { c.font = '700 40px Inter, Arial'; tw = Math.max(tw, Math.min(984, c.measureText(sub).width)); }
+  const u = w / 1024, bw = tw * u + 0.34, top = 128 - (sub ? 100 : 128) + fs * 0.42, bot = sub ? -112 : -fs * 0.42, bh = (top - bot) * u + 0.2, by = y + (top + bot) / 2 * u, { gold } = mats6();
+  P6(g, rbox6(bw + 0.09, bh + 0.09, 0.07, 0.03), gold, x, by, z - 0.11); P6(g, rbox6(bw, bh, 0.07, 0.03), TB6.m || (TB6.m = new THREE.MeshStandardMaterial({ color: 0x0d1a38, roughness: 0.35, metalness: 0.1 })), x, by, z - 0.085);
+}
 function title6(g, txt, w, x, y, z, sub) {
+  if (TB6.has(txt)) titleBack6(g, txt, w, x, y, z, sub);
   if (!lite) {   // real letters: a solid gold body built up in thin slices, a polished lit face on the front, held off the piece
     const W = 1024, H = 256, draw = f => canvasTex(W, H, c => { c.clearRect(0, 0, W, H); c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; let fs = 150; c.font = '700 ' + fs + 'px Cinzel, Georgia'; while (c.measureText(txt).width > W - 60) { fs -= 4; c.font = '700 ' + fs + 'px Cinzel, Georgia'; } f(c, W / 2, sub ? 100 : 128, fs); });
     const body = draw((c, X, Y) => { c.fillStyle = c.strokeStyle = '#fff'; c.lineWidth = 7; c.strokeText(txt, X, Y); c.fillText(txt, X, Y); }), face = draw((c, X, Y, fs) => { const gr = c.createLinearGradient(0, Y - fs * 0.42, 0, Y + fs * 0.42); gr.addColorStop(0, '#fff6d6'); gr.addColorStop(0.48, '#ffd876'); gr.addColorStop(0.52, '#eeb443'); gr.addColorStop(1, '#ffdf94'); c.fillStyle = gr; c.fillText(txt, X, Y); });

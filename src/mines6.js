@@ -25,7 +25,7 @@ function mines6(L) {
   P6(g, new THREE.CylinderGeometry(0.78, 0.78, 0.04, 40, 1, false, 0, Math.PI), new THREE.MeshBasicMaterial({ color: 0x080605 }), 0, 2.72, -1.92, { rx: -Math.PI / 2, rz: 0, ry: 0 }).rotation.set(Math.PI / 2, Math.PI / 2, 0); P6(g, new THREE.BoxGeometry(1.56, 0.5, 0.04), new THREE.MeshBasicMaterial({ color: 0x080605 }), 0, 2.62, -1.93);
   for (const s of [-1, 1]) { P6(g, rbox6(0.2, 1.5, 0.22, 0.03), wood, s * 0.84, 3.05, -1.78, { rz: s * 0.05 }); P6(g, rbox6(0.05, 1.42, 0.24, 0.02), iron, s * 0.84, 3.05, -1.78, { rz: s * 0.05 }).scale.set(1, 0.05, 1); }
   P6(g, rbox6(2.15, 0.24, 0.26, 0.04), wood, 0, 3.86, -1.76); for (const s of [-1, 1]) { P6(g, rbox6(0.24, 0.05, 0.3, 0.015), iron, s * 0.84, 3.76, -1.76); P6(g, turned6([[0.001, 0], [0.07, 0.01], [0.075, 0.04], [0.055, 0.06], [0.055, 0.2], [0.075, 0.22], [0.02, 0.29], [0.001, 0.3]], null, true, 20).geometry, light, s * 0.98, 3.28, -1.56); P6(g, new THREE.TorusGeometry(0.075, 0.012, 8, 20), iron, s * 0.98, 3.3, -1.56, { rx: Math.PI / 2 }); P6(g, new THREE.CylinderGeometry(0.008, 0.008, 0.2, 6), iron, s * 0.98, 3.67, -1.56); }
-  title6(g, 'MINES', 2.6, 0, 4.42, -1.7, 'TURN THE TILES \u00b7 MISS THE BOMBS');
+  title6(g, 'MINES', 2.6, 0, 4.85, -1.7, 'TURN THE TILES \u00b7 MISS THE BOMBS');
   P6(g, rbox6(1.3, 0.09, 1.0, 0.03), wood, 0, 2.6, -1.42); for (const s of [-1, 1]) P6(g, rbox6(0.045, 0.06, 1.35, 0.012), iron, s * 0.3, 2.68, -1.5); for (let i = 0; i < 5; i++) P6(g, rbox6(0.86, 0.05, 0.1, 0.015), wood, 0, 2.655, -1.02 - i * 0.22);
   // the cart
   const cart = new THREE.Group(); cart.position.set(0, 2.71, -1.38); cart.userData.dyn = true; g.add(cart);
