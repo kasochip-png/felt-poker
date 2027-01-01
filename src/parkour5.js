@@ -375,11 +375,11 @@ function parkour5() {
   const P0 = PK5.list[0], face = Math.atan2(P0.x - PK5.cx, P0.z - PK5.cz);
   const ax = P0.x + Math.sin(face) * 1.75, az = P0.z + Math.cos(face) * 1.75;
   for (const sd of [-1, 1]) { const px = ax + Math.cos(face) * sd * 1.35, pz = az - Math.sin(face) * sd * 1.35;
-    inst('pk5post', () => new THREE.CylinderGeometry(0.06, 0.07, 1, 12), goldM, M4(px, 1.6, pz, 0, 0, 0, 1, 3.2, 1));
-    inst('pk5postb', () => new THREE.SphereGeometry(0.12, 16, 10), goldM, M4(px, 3.25, pz), { noShadow: true });
+    inst('pk5post', () => new THREE.CylinderGeometry(0.06, 0.07, 1, 12), goldM, M4(px, 2.55, pz, 0, 0, 0, 1, 5.1, 1));
+    inst('pk5postb', () => new THREE.SphereGeometry(0.12, 16, 10), goldM, M4(px, 5.15, pz), { noShadow: true });
     solids.push({ x: px, z: pz, r: 0.28 }); }
-  sign('SKY RUN  ·  SPACE TO JUMP', ax, 3.0, az, '#5fe6d6', 3.4, face);
-  { const s3 = sign('SKY RUN  ·  SPACE TO JUMP', ax, 3.0, az, '#5fe6d6', 3.4, face + Math.PI); void s3; }
+  sign('SKY RUN  ·  SPACE TO JUMP', ax, 4.75, az, '#5fe6d6', 3.6, face);
+  sign('SKY RUN  ·  SPACE TO JUMP', ax, 4.75, az, '#5fe6d6', 3.6, face + Math.PI);
   liftHL5();
   PK5.spin = t => { if (PK5.cup) PK5.cup.rotation.y = t * 0.0006; };
 }

@@ -267,9 +267,10 @@ function cardFace(g, rank, suit, w = 128, h = 180) {
   g.font = '86px Georgia'; g.textAlign = 'center'; g.fillText(suit, 74, 150);
 }
 function cardTex(rank, suit) { return canvasTex(lite ? 128 : 256, lite ? 180 : 360, (g, w, h) => cardFace(g, rank, suit, w, h)); }
-function signTex(text, col, sub) {
+function signTex(text, col, sub, plate) {
   return canvasTex(1024, 256, (g, w, h) => {
     g.font = '700 118px Cinzel, Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    if (plate) { const pw = Math.min(w - 10, g.measureText(text).width + 90); g.fillStyle = '#0d1a38'; g.strokeStyle = '#d9b25f'; g.lineWidth = 8; g.beginPath(); g.roundRect((w - pw) / 2, 42, pw, 172, 22); g.fill(); g.stroke(); w -= 70; g.translate(35, 0); }   // a dark board, so the name doesn't melt into a pale wall
     { const m = g.measureText(text).width; if (m > w - 40) g.font = '700 ' + Math.floor(118 * (w - 40) / m) + 'px Cinzel, Georgia, serif'; }   // a long name gets smaller letters instead of losing its ends
     const y = h / 2 - (sub ? 22 : 0);
     if (T.neon) { g.shadowColor = col; g.shadowBlur = 30; g.fillStyle = '#fff'; g.fillText(text, w / 2, y); g.shadowBlur = 12; g.fillStyle = col; g.fillText(text, w / 2, y); }
@@ -660,7 +661,7 @@ function nameTag(parent, text, x, y, z, col, sub) {
 /* ---------------- tables ---------------- */
 function tableGroup(x, z, info) { propDeck = []; const g = new THREE.Group(); curTG = g; g.position.set(x, (info && info.y) || 0, z); g.userData = info; add(g); picks.push(g); g.updateMatrixWorld(); g.userData.P = g.matrixWorld.clone(); return g; }
 function hoverRing(g, sx, sz) { const r = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 72), M.ring.clone()); r.rotation.x = -Math.PI / 2; r.scale.set(sx, sz, 1); r.position.y = 0.03; g.add(r); g.userData.ring = r; }
-function sign(text, x, y, z, col, w, ry) { const sg = new THREE.Mesh(new THREE.PlaneGeometry(w || 4.2, (w || 4.2) / 4), new THREE.MeshBasicMaterial({ map: signTex(text, col), transparent: true, toneMapped: false, depthWrite: false })); sg.position.set(x, y, z); if (ry) sg.rotation.y = ry; add(sg); return sg; }
+function sign(text, x, y, z, col, w, ry) { const sg = new THREE.Mesh(new THREE.PlaneGeometry(w || 4.2, (w || 4.2) / 4), new THREE.MeshBasicMaterial({ map: signTex(text, col, '', true), transparent: true, toneMapped: false, depthWrite: false })); sg.position.set(x, y, z); if (ry) sg.rotation.y = ry; add(sg); return sg; }
 // premium trim shared by the tables: a gold inlay line, brass cup holders, and a soft light strip under the rail
 // stretch the cloth picture over the whole table top once (extruded shapes otherwise tile it in shape units)
 function fitUV(geo, x0, x1, y0, y1) { const p = geo.attributes.position, uv = geo.attributes.uv; for (let i = 0; i < p.count; i++) uv.setXY(i, (p.getX(i) - x0) / (x1 - x0), (p.getY(i) - y0) / (y1 - y0)); uv.needsUpdate = true; }
@@ -2359,7 +2360,7 @@ function setHover(o) {
   if (opts.onHover) opts.onHover(o ? pub(o.userData) : null);
   needs = true;
 }
-const pub = ud => { const o = {}; for (const k of ['kind', 'game', 'slot', 'code', 'stakes', 'host', 'label', 'i', 'hi', 'num', 'taken', 'lvl', 'car', 'boA', 'term', 'portal', 'ph', 'tub']) if (ud[k] !== undefined) o[k] = ud[k]; if (ud.seats) o.nseat = ud.seats.length; return o; };
+const pub = ud => { const o = {}; for (const k of ['kind', 'game', 'slot', 'code', 'stakes', 'host', 'label', 'i', 'hi', 'pv', 'num', 'taken', 'lvl', 'car', 'boA', 'term', 'portal', 'ph', 'tub']) if (ud[k] !== undefined) o[k] = ud[k]; if (ud.seats) o.nseat = ud.seats.length; return o; };
 // the same mesh with only the triangles within r of a point: walls and columns are joined into meshes of tens of thousands of them
 const TN6 = { v: new THREE.Vector3(), m: new THREE.Matrix4() };
 function trisNear6(q, p, r) {
@@ -2386,18 +2387,18 @@ function goStand(o, slow) {   // slow: take as long as it needs (tools/bake-stan
   // how much is in the way at a spot (0 is a clean view), giving up as soon as it is no better than the best one so far
   const mess = (x, z, ux, uz, best) => { let n = 0; const D = Math.hypot(x - p.x, z - p.z);
     // between your head and where the camera will sit, or right in front of the camera
-    for (const [sd, hy] of [[-0.7, 1.6], [0, 1.6], [0.7, 1.6], [0, 0.9], [-1.2, 2.2], [1.2, 2.2]]) { a.set(x, d0.y + hy, z); b.set(x + ux * 4.1 + uz * sd, d0.y + 3, z + uz * 4.1 - ux * sd); if (hit(-1) && (n += 3) >= best) return n; }
+    for (const [sd, hy] of [[-0.7, 1.6], [0, 1.6], [0.7, 1.6], [0, 0.9], [-1.2, 2.2], [1.2, 2.2]]) { a.set(x, d0.y + hy, z); b.set(x + ux * 4.1 + uz * (1.5 + sd * 0.8), d0.y + 3, z + uz * 4.1 - ux * (1.5 + sd * 0.8)); if (hit(-1) && (n += 3) >= best) return n; }
     // between the camera and what you came to see, and between you and it
-    a.set(x + ux * 4, d0.y + 3, z + uz * 4); for (const h of [0.9, 1.8]) { b.set(p.x, d0.y + h, p.z); if (hit(1.4) && (n += 3) >= best) return n; }
+    a.set(x + ux * 4 + uz * 1.5, d0.y + 3, z + uz * 4 - ux * 1.5); for (const h of [0.9, 1.8]) { b.set(p.x, d0.y + h, p.z); if (hit(1.4) && (n += 3) >= best) return n; }
     a.set(x, d0.y + 0.6, z); b.set(p.x, d0.y + 0.6, p.z); if (D > 1.6 && hit(1.4) && (n += 2) >= best) return n;
     // something low or tall in the bottom or the sides of the picture
-    a.set(x + ux * 4, d0.y + 3, z + uz * 4); for (const [sd, h] of [[0, 0.3], [-1, 0.5], [1, 0.5], [-1.9, 1.4], [1.9, 1.4], [0, 3.3], [0, 4.1]]) { b.set(x + uz * sd, d0.y + h, z - ux * sd); if (hit(0) && ++n >= best) return n; }
+    a.set(x + ux * 4 + uz * 1.5, d0.y + 3, z + uz * 4 - ux * 1.5); for (const [sd, h] of [[0, 0.3], [-1, 0.5], [1, 0.5], [-1.9, 1.4], [1.9, 1.4], [0, 3.3], [0, 4.1]]) { b.set(x + uz * sd, d0.y + h, z - ux * sd); if (hit(0) && ++n >= best) return n; }
     return n; };
   const cands = [], turn = (r, k) => cands.push([(ox * Math.cos(r) + oz * Math.sin(r)) * k, (oz * Math.cos(r) - ox * Math.sin(r)) * k]);   // straight in front, then a little to either side, and only then from the side or the back
   for (const k of [1, 1.35, 0.78]) for (const r of [0, 0.4, -0.4, 0.75, -0.75]) turn(r, k); for (const k of [1, 1.35, 0.8, 1.7]) for (const r of [0, -Math.PI / 2, Math.PI / 2, Math.PI]) turn(r, k);
   let best = 9, at = null;
   for (let i = 0; i < cands.length && best > 0; i++) { if (at && (best < 3 && i > 14 || TL && performance.now() > TL)) break;   // a nearly clean view is good enough, and nobody should wait for a better one
-    const [cx, cz] = cands[i], x = p.x + cx, z = p.z + cz; if (!clear(x, z)) continue; const m = mess(x, z, cx / Math.hypot(cx, cz), cz / Math.hypot(cx, cz), best); if (m < best) { best = m; at = new THREE.Vector3(x, d0.y, z); } }
+    const [cx, cz] = cands[i], x = p.x + cx, z = p.z + cz; if (!clear(x, z)) continue; const m = mess(x, z, cx / Math.hypot(cx, cz), cz / Math.hypot(cx, cz), best) + (i < 15 ? 0 : (i - 15) % 4 === 3 ? 4 : (i - 15) % 4 ? 1 : 0); if (m < best) { best = m; at = new THREE.Vector3(x, d0.y, z); } }
   if (at) return at;
   for (const [cx, cz] of cands) { const x = p.x + cx, z = p.z + cz; if (clear(x, z)) return new THREE.Vector3(x, d0.y, z); }
   return d0;

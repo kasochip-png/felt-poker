@@ -2051,6 +2051,19 @@ function cardTable5(x, y, z, n) {
   shadowy(g); return g;
 }
 const CHILL_SEATS5 = [], HL_SPOTS5 = [];
+// paintings for the Chill Rooms: a sunset, the ace of spades, an eight ball and a record
+const ART5 = [];
+function chillArt5(k) {
+  if (ART5[k]) return ART5[k];
+  const t = canvasTex(640, 440, (c, W, H) => {
+    const bg = (a, b) => { const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, a); g.addColorStop(1, b); c.fillStyle = g; c.fillRect(0, 0, W, H); }, disc = (x, y, r, f) => { c.fillStyle = f; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); };
+    if (k === 0) { bg('#3a1d6e', '#ff9a5a'); disc(W / 2, 250, 104, '#ffe08a'); c.fillStyle = '#ff9a5a'; for (let i = 0; i < 5; i++) c.fillRect(0, 238 + i * 24, W, 4 + i * 2); c.fillStyle = '#20104a'; c.fillRect(0, 350, W, 90); c.strokeStyle = '#20104a'; c.lineCap = 'round'; for (const [x, s] of [[120, 1], [528, -0.8]]) { c.lineWidth = 13; c.beginPath(); c.moveTo(x, 380); c.quadraticCurveTo(x + 26 * s, 240, x + 8 * s, 128); c.stroke(); c.lineWidth = 11; for (let i = 0; i < 7; i++) { const a = Math.PI + i * Math.PI / 6; c.beginPath(); c.moveTo(x + 8 * s, 128); c.quadraticCurveTo(x + 8 * s + Math.cos(a) * 62, 96 + Math.sin(a) * 50, x + 8 * s + Math.cos(a) * 96, 150 + Math.sin(a) * 56); c.stroke(); } } }
+    if (k === 1) { bg('#0f5a3f', '#06301f'); c.save(); c.translate(W / 2, H / 2); for (const [a, s, col] of [[-0.2, '\u2665', '#c8203a'], [0.16, '\u2660', '#14161c']]) { c.save(); c.rotate(a); c.translate(a * 420, 0); c.fillStyle = '#fbf7ee'; c.beginPath(); c.roundRect(-108, -152, 216, 304, 18); c.fill(); c.fillStyle = col; c.textAlign = 'center'; c.font = '700 160px Georgia, serif'; c.fillText(s, 0, 56); c.font = '700 50px Georgia, serif'; c.fillText('A', -78, -100); c.restore(); } c.restore(); }
+    if (k === 2) { bg('#f2c14e', '#d9822b'); disc(W / 2 + 14, 240, 150, 'rgba(70,30,0,.28)'); disc(W / 2, 222, 150, '#15161b'); disc(W / 2 - 46, 168, 34, 'rgba(255,255,255,.22)'); disc(W / 2, 222, 70, '#fdfaf2'); c.fillStyle = '#15161b'; c.textAlign = 'center'; c.font = '800 104px Inter, Arial'; c.fillText('8', W / 2, 259); }
+    if (k === 3) { bg('#12365e', '#071a33'); disc(W / 2, 220, 172, '#0c0d11'); c.strokeStyle = 'rgba(255,255,255,.13)'; c.lineWidth = 2; for (let r = 72; r < 168; r += 12) { c.beginPath(); c.arc(W / 2, 220, r, 0, 7); c.stroke(); } disc(W / 2, 220, 58, '#e8475b'); disc(W / 2, 220, 8, '#fbf7ee'); c.strokeStyle = '#d9b25f'; c.lineWidth = 12; c.lineCap = 'round'; c.beginPath(); c.moveTo(556, 60); c.lineTo(540, 236); c.lineTo(458, 300); c.stroke(); }
+  });
+  return ART5[k] = new THREE.MeshStandardMaterial({ map: t, emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.35, roughness: 0.6 });
+}
 function chillRooms5() {
   const sx = 1, fab = [new THREE.MeshStandardMaterial({ color: 0x23404a, roughness: 0.85 }), new THREE.MeshStandardMaterial({ color: 0x4a2330, roughness: 0.85 }), new THREE.MeshStandardMaterial({ color: 0x3a3a22, roughness: 0.85 })];
   const floorM = new THREE.MeshStandardMaterial({ map: floorTexOf((c, w, h) => { for (let i = 0; i < 16; i++) { c.fillStyle = ['#4a3222', '#55392a', '#3f2a1c', '#5a3e2b'][i % 4]; c.fillRect(0, i * h / 16, w, h / 16); c.fillStyle = 'rgba(0,0,0,.35)'; c.fillRect(0, i * h / 16, w, 2); c.fillRect(((i * 37) % 8) * w / 8, i * h / 16, 2, h / 16); } noise(c, w, h, 5000, 0.05); }, [3, 5]), roughness: 0.55 });
@@ -2063,6 +2076,8 @@ function chillRooms5() {
     if (i > 0) { const p = new THREE.Mesh(new THREE.BoxGeometry(xo - WING5.face, WING5.roomTop, 0.25), S.panel); p.position.set((xo + WING5.face) / 2, Y + WING5.roomTop / 2, r.z0); add(p); solids.push({ x: (xo + WING5.face) / 2, z: r.z0, rx: (xo - WING5.face) / 2, rz: 0.18, lvl: 1 }); }
     // rug
     const rug = new THREE.Mesh(new THREE.PlaneGeometry(5.2, 4.4), new THREE.MeshStandardMaterial({ color: [0x2a1f33, 0x1f2a33, 0x332a1f][i % 3], roughness: 0.95 })); rug.rotation.x = -Math.PI / 2; rug.position.set(45.0, Y + 0.09, r.z1 - 3.2); if (lite) add(rug); else chillLook6(r, i, xo, Y);
+    // paintings in the panels of both long walls
+    for (const s of [0, 1]) [38.95, 42.6, 46.2].forEach((x, k) => { const z = s ? r.z1 - 0.19 : r.z0 + 0.19, fr6 = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.74, 0.07), brass), pic = new THREE.Mesh(new THREE.PlaneGeometry(2.34, 1.58), chillArt5((i * 3 + s * 2 + k) % 4)); fr6.position.set(x, Y + 2.08, z); pic.position.set(x, Y + 2.08, z + (s ? -0.045 : 0.045)); pic.rotation.y = s ? Math.PI : 0; add(fr6); add(pic); });
     // a TV on the outer wall showing the live Top Players board, an L of sofas and a low table facing it
     const tz = r.z1 - 3.2;
     const fr = new THREE.Mesh(new RoundedBoxGeometry(0.14, 1.75, 3.1, 2, 0.04), M.dark); fr.position.set(xo - 0.1, Y + 2.0, tz); add(fr);
@@ -2723,9 +2738,11 @@ function skyTerrace5() {
   ANNEX.push({ x0: S.x0 + 0.7, x1: S.x1 - 0.2, z0: S.z0 + 0.7, z1: S.z1 - 0.7, cam: { x0: S.x0 + 0.4, x1: S.x1 - 0.3, z0: S.z0 + 0.4, z1: S.z1 - 0.4, ceil: 40 } });
   try {
     // stone pavers with a brass inlay ring under the course
-    const pav = canvasTex(512, 512, (g, ww, hh) => { g.fillStyle = '#4a4440'; g.fillRect(0, 0, ww, hh); const r = rng5(31); for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) { const v = 62 + (r() * 22 | 0); g.fillStyle = 'rgb(' + v + ',' + (v - 4) + ',' + (v - 8) + ')'; g.fillRect(i * 64 + 2, j * 64 + 2, 60, 60); } });
-    pav.wrapS = pav.wrapT = THREE.RepeatWrapping; pav.repeat.set(w / 4, d / 4);
-    const fl = new THREE.Mesh(new THREE.PlaneGeometry(w, d), lite ? new THREE.MeshStandardMaterial({ map: pav, roughness: 0.85 }) : surfMat5(marblePro5('calacatta', 2), w, d, 3, { color: 0x77726c, roughness: 0.26, clearcoat: 0.5, clearcoatRoughness: 0.25, envMapIntensity: 0.6 })); fl.rotation.x = -Math.PI / 2; fl.position.set(cx, 0.004, cz); fl.receiveShadow = !lite; add(fl);
+    const pav = canvasTex(512, 512, (g, ww, hh) => { const r = rng5(31); for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const v = 196 + (r() * 22 | 0); g.fillStyle = 'rgb(' + v + ',' + (v - 9) + ',' + (v - 26) + ')'; g.fillRect(i * 128, j * 128, 128, 128); } noise(g, ww, hh, 5000, 0.06);
+      g.strokeStyle = '#a9874a'; g.lineWidth = 4; for (let i = 0; i <= 4; i++) { g.beginPath(); g.moveTo(i * 128, 0); g.lineTo(i * 128, hh); g.moveTo(0, i * 128); g.lineTo(ww, i * 128); g.stroke(); }
+      for (let i = 0; i <= 4; i++) for (let j = 0; j <= 4; j++) { const x = i * 128, y = j * 128; g.fillStyle = (i + j) % 2 ? '#1c6a72' : '#16315f'; g.beginPath(); g.moveTo(x, y - 30); g.lineTo(x + 30, y); g.lineTo(x, y + 30); g.lineTo(x - 30, y); g.closePath(); g.fill(); g.stroke(); } });
+    pav.wrapS = pav.wrapT = THREE.RepeatWrapping; pav.repeat.set(w / 5, d / 5);
+    const fl = new THREE.Mesh(new THREE.PlaneGeometry(w, d), lite ? new THREE.MeshStandardMaterial({ map: pav, roughness: 0.85 }) : new THREE.MeshPhysicalMaterial({ map: pav, roughness: 0.34, clearcoat: 0.5, clearcoatRoughness: 0.25, envMapIntensity: 0.6 })); fl.rotation.x = -Math.PI / 2; fl.position.set(cx, 0.004, cz); fl.receiveShadow = !lite; add(fl);
     const ring = new THREE.Mesh(new THREE.RingGeometry(13.1, 13.4, 96), new THREE.MeshBasicMaterial({ color: 0xd4a843 })); ring.rotation.x = -Math.PI / 2; ring.position.set(S.cx, 0.012, S.cz); add(ring);
     // the terrace edge: a stone parapet with a brass rail, lamp posts and planters
     const stone = new THREE.MeshStandardMaterial({ color: 0x8a8278, roughness: 0.8 });
