@@ -362,6 +362,7 @@ function clFocus(id, side, view) {
   if (spec) { p = L(1.7, B.y0 + 2.0, 0.0); l = L(0, B.y0 + CL_TOP, 0); fov = 46; if (view === 'tactical') { p = L(0.9, B.y0 + 2.3, 0); fov = 44; } }
   else if (view === 'tactical' || view === 'flat') { p = L(0, B.y0 + 1.95, s * 0.98); l = L(0, B.y0 + CL_TOP, s * 0.08); fov = 46; }
   else { p = L(0, B.y0 + 1.72, s * 1.05); l = L(0, B.y0 + CL_TOP, -s * 0.12); fov = 50; }
+  if (innerWidth >= 700) fov = lensFit6(p, l, [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(q => L(q[0] * 0.56, B.y0 + CL_TOP, q[1] * 0.56)), fov, 74);   // the whole board beside the card
   focusView(p, [L(0, 1, 0)]);
   camAnim = { t0: performance.now(), dur: 500, fromP: cam.position.clone(), toP: p, fromL: lookNow.clone(), toL: l, fromF: cam.fov, toF: fov, done: null };
   CL3.focus = { id, side, view };

@@ -2433,7 +2433,7 @@ function setHover(o) {
   if (opts.onHover) opts.onHover(o ? pub(o.userData) : null);
   needs = true;
 }
-const pub = ud => { const o = {}; for (const k of ['kind', 'game', 'slot', 'code', 'stakes', 'host', 'label', 'i', 'hi', 'pv', 'num', 'taken', 'lvl', 'car', 'boA', 'term', 'portal', 'ph', 'tub', 'd', 'roof']) if (ud[k] !== undefined) o[k] = ud[k]; if (ud.seats) o.nseat = ud.seats.length; return o; };
+const pub = ud => { const o = {}; for (const k of ['kind', 'game', 'slot', 'code', 'stakes', 'host', 'label', 'i', 'hi', 'pv', 'num', 'taken', 'lvl', 'car', 'boA', 'term', 'portal', 'ph', 'tub', 'd', 'roof', 'board']) if (ud[k] !== undefined) o[k] = ud[k]; if (ud.seats) o.nseat = ud.seats.length; return o; };
 // the same mesh with only the triangles within r of a point: walls and columns are joined into meshes of tens of thousands of them
 const TN6 = { v: new THREE.Vector3(), m: new THREE.Matrix4() };
 function trisNear6(q, p, r) {
@@ -3165,7 +3165,7 @@ window.FELT_CASINO = { open6, get mir6() { return MIR6; }, get bo6() { return BO
   sp6Bet: (b, k) => sp6Bet(b, k), sp6Ev: () => sp6Ev(),
   g6: (k, s) => { if (s) G6S[k] = s; else delete G6S[k]; needs = true; }, ride6: (i, l) => ride6(i, l), get levelNames() { return FLOORS6; }, get level6() { return G5ON ? lvlOf5(meY) : 0; }, path5(a, b) { const p = navPath2(new THREE.Vector3(...a), new THREE.Vector3(...b)); return p && p.map(q => [+q.x.toFixed(1), +q.y.toFixed(2), +q.z.toFixed(1)]); }, floors5: (x, z) => floors5(x, z), nav5(l) { return navOn(l, () => { const N = NAV || navBuild(l); return { nx: N.nx, nz: N.nz, x0: N.x0, z0: N.z0, cs: N.cs, free: Array.from(N.free).join('') }; }); }, put5(x, y, z) { mePos.set(x, 0, z); meY = y; if (me) me.position.set(x, y, z); }, get tables5() { return LAYOUT.filter(l => l.num).map(l => ({ num: l.num, game: l.game, x: l.x, z: l.z, y: l.y || 0, stand: (o => o ? goStand(o).toArray().map(v => +v.toFixed(2)) : null)(tableObjs[l.game + l.slot]) })); },   // hooks for the automated tests
   goTo(key) {
-    phOut6(true);
+    phOut6(true); if (me && !bd && (!roam || camHeld) && opts.thirdPerson) { standUp(); camHeld = false; camAnim = null; startRoam(); }   // back on your feet first, or the view would stay where you were
     if (key === 'speedway' && SR6.on && me && !bd) { meY = 0; const x = SR6.ready ? SR6.x0 + 3.6 : 42; mePos.set(x, 0, SR6.zc); me.position.set(x, 0, SR6.zc); unstick(); roamYaw = -Math.PI / 2; walk = null; needs = true; return true; }   // the pit hall of the Speedway, facing the karts and the track
     if (key === 'skyrun' && G5ON && me && !bd && typeof SKY5 === 'object' && SKY5.on()) { const x = -WALL_X - 6, z = SKY5.door; meY = 0; mePos.set(x, 0, z); me.position.set(x, 0, z); unstick(); roamYaw = Math.PI / 2; walk = null; needs = true; return true; }   // the Sky Run terrace, just through its doorway, facing the course
     if (key === 'boss' && me && !bd && RD6.g) { const A = RD6.at, q = RD6.g, a = q.rotation.y; meY = A.y; mePos.set(A.x + Math.sin(a) * 2.5, 0, A.z + Math.cos(a) * 2.5); me.position.set(mePos.x, meY, mePos.z); unstick(); roamYaw = Math.atan2(-(A.x - mePos.x), -(A.z - mePos.z)); walk = null; needs = true; return true; }

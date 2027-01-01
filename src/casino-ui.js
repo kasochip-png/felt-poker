@@ -584,6 +584,8 @@ function czDays(){
     setTimeout(function(){ sound('win'); }, 600); if(C && C.openDay) C.openDay(r.i, fin); else fin();
   }).catch(function(e){ toast((e && e.message) || 'The chest is stuck. Try again.'); back(); });
 }
+// nothing opened, so give the walking keys back (after ms, if there is something to watch first)
+function czFree(ms){ czHint(); setTimeout(function(){ var C = window.FELT_CASINO; if(C && C.goHome && !CZ.sheet && !CP.modal && czIsOn()) C.goHome(); }, ms); }
 function czPickOpen(ud){
   if(ud.kind==='seat'){ czHover(null); czHint(); return; }   // sitting on a sofa: nothing to open, move to get up
   if(ud.kind==='ph'){ czHover(null); czHint(); var CP6 = window.FELT_CASINO; if(CP6 && CP6.goHome && ud.ph!=='lift') CP6.goHome(); phUse(ud.ph); return; }
@@ -597,8 +599,8 @@ function czPickOpen(ud){
   if(ud.kind==='kart'){ CZ.sheet=null; czHint(); ktOpen(); return; }
   if(ud.kind==='lift6'){ czLift(ud); return; }
   if(ud.kind==='hrlift'){ CZ.sheet=null; czHint(); if(C && C.goHome) C.goHome(); setTimeout(function(){ czGoTo('highlimit'); }, 60); return; }   // the High Roller lift: straight up to the High Limit salon   // the Speedway doors (src/kart-ui.js)
-  if(ud.kind==='juke'){ jukePress(); return; }
-  if(ud.kind==='wish'){ czWish(); return; }
+  if(ud.kind==='juke'){ jukePress(); czFree(0); return; }
+  if(ud.kind==='wish'){ czWish(); czFree(2600); return; }
   if(ud.kind==='boss'){ rdPress(); return; }
   if(ud.kind==='road'){ rdPlinth(); return; }
   if(ud.kind==='days'){ czDays(); return; }   // seven real chests by the entrance (src/days6.js)

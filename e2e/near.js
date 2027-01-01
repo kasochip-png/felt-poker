@@ -7,7 +7,14 @@ const WALK = ['dance', 'level1', 'level2', 'level3', 'level4', 'skyrun'], KIND =
   for (const k of keys) {
     const ok = await p.evaluate(k => FELT_CASINO.goTo(k), k); await p.waitForTimeout(450); if (WALK.includes(k) && ok) continue;
     const n = await p.evaluate(() => { const n = __felt.cz.near; return n ? [n.kind, n.game] : []; }), want = k in KIND ? KIND[k] : k;
+    if (k === 'chess' && !(await p.evaluate(() => __felt.cz.near.board))) { bad++; console.log('FAIL chess: no board number'); }
     if (!ok || !n.length || (want && !n.includes(want))) { bad++; console.log('FAIL', k, 'offers', n.join('/') || 'nothing'); }
+  }
+  // a wish or a song opens nothing, so the walking keys must work again right after
+  for (const [k, u] of [['wish', null], ['dance', { kind: 'juke' }]]) {
+    await p.evaluate(k => FELT_CASINO.goTo(k), k); await p.waitForTimeout(700); await p.evaluate(u => __felt.pick(u || __felt.cz.near), u); await p.waitForTimeout(4500);
+    const at = () => p.evaluate(() => [FELT_CASINO.pos.x, FELT_CASINO.pos.z]), a = await at(); await p.keyboard.down('s'); await p.waitForTimeout(900); await p.keyboard.up('s'); const b2 = await at();
+    if (Math.hypot(a[0] - b2[0], a[1] - b2[1]) < 0.3) { bad++; console.log('FAIL', k, 'you can not walk afterwards'); }
   }
   console.log(bad ? bad + ' FAILED' : 'ok   all ' + keys.length + ' places offer the right thing'); await b.close(); process.exit(bad ? 1 : 0);
 })();
