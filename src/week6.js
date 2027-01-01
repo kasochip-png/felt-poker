@@ -14,6 +14,10 @@ const WEEK6 = { d: null, L: [
 ] };
 const weekNow6 = () => { const m = /[?&]theme=([0-6])/.exec(location.search); return m ? +m[1] : (Math.floor((Date.now() - 6 * 3600e3) / 86400e3) + 4) % 7; };
 const weekSet6 = () => { const W = WEEK6; if (W.d == null) { W.d = weekNow6(); CARPET6.wine = W.L[W.d].c; } return W.L[W.d]; };
+// parts [geometry, matrix, colour] made into one solid with its colours in the corners
+function tint6(P) {
+  const g = mergeGeo5(P), c = []; for (const [q, , k] of P) { const n = q.index ? q.index.count : q.attributes.position.count; for (let i = 0; i < n; i++) c.push(k.r, k.g, k.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.deleteAttribute('uv'); return g;
+}
 // solid shapes, about a metre across, each part with its own colour
 function weekGeo6(shape) {
   const P = [], X = (x, y, z, rx, ry, rz, s) => new THREE.Matrix4().compose(new THREE.Vector3(x || 0, y || 0, z || 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx || 0, ry || 0, rz || 0)), Array.isArray(s) ? new THREE.Vector3(...s) : new THREE.Vector3(1, 1, 1).multiplyScalar(s || 1)), ad = (g, col, m) => P.push([g, m, new THREE.Color(col)]);
@@ -27,7 +31,7 @@ function weekGeo6(shape) {
   else if (shape === 'diamond') { const f = g => { const n = g.toNonIndexed(); n.computeVertexNormals(); return n; }, hue = ['#ff6fc4', '#c79bff', '#8fe9ff', '#ffb5e6']; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, w = Math.PI / 4; ad(f(new THREE.CylinderGeometry(0.33, 0.56, 0.2, 1, 1, true, a, w)), hue[(i + 1) % 4], X(0, 0.3)); ad(f(new THREE.CylinderGeometry(0.56, 0.0001, 0.72, 1, 1, true, a, w)), hue[i % 4], X(0, -0.16)); } ad(new THREE.CircleGeometry(0.33, 8), '#ffe9fb', X(0, 0.4, 0, -Math.PI / 2, 0, 0)); }
   else if (shape === 'heart') ad(flat(null, 0.2, s => { s.moveTo(0, -0.5); s.bezierCurveTo(-0.2, -0.26, -0.56, -0.06, -0.52, 0.22); s.bezierCurveTo(-0.48, 0.5, -0.12, 0.5, 0, 0.24); s.bezierCurveTo(0.12, 0.5, 0.48, 0.5, 0.52, 0.22); s.bezierCurveTo(0.56, -0.06, 0.2, -0.26, 0, -0.5); }), '#f0284a');
   else { const L = []; for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.25 : 0.56; L.push([Math.cos(a) * r, Math.sin(a) * r]); } ad(flat(L, 0.1), '#ffc93a'); ad(new THREE.SphereGeometry(0.17, 14, 10), '#fff0b8', X(0, 0, 0, 0, 0, 0, [1, 1, 0.95])); }
-  const g = mergeGeo5(P), c = []; for (const [q, , k] of P) { const n = q.index ? q.index.count : q.attributes.position.count; for (let i = 0; i < n; i++) c.push(k.r, k.g, k.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.deleteAttribute('uv'); return g;
+  return tint6(P);
 }
 function week6() {
   const D = weekSet6(), R = R6, geo = weekGeo6(D.shape), O = new THREE.Object3D(), N = lite ? 34 : 54, rn = rng5(60 + WEEK6.d), L = [];

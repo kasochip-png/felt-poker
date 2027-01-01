@@ -37,6 +37,7 @@ var HOW = {
   show: { cell:'bet', bet:'Drag chips onto <b>BET</b> to take a seat', go:'Press the button to spin', mid:'Keep your number, or spin <b>once more</b> and add it on. Over 100 and you’re out', win:'The closest to <b>100</b> without going over wins 2.6 times the bet.' },
   duel: { cell:'bet', bet:'Drag chips onto <b>BET</b>', go:'Pick who to beat and start', win:'Move to aim, click to throw. Five darts each, highest total wins. The bullseye is <b>50</b>.' },
   tour: { cell:'bet', bet:'Drag chips onto <b>BET</b> to enter', go:'Press the button to take your seat', win:'Everyone gets <b>15 spins</b> and 45 seconds. The highest score wins 3 times the entry.' },
+  shoot: { steps:['Point at a target and click to shoot it', 'Hit <b>four in a row</b> and every hit counts double. Gold stars are worth <b>5</b>'] },
   roller: { steps:['Pull a ball back and let go to roll it up the ramp', 'The harder you pull, the farther it goes. The corner cups are worth <b>100</b>'] },
   hoops: { steps:['Pull a ball back and let go to shoot', 'You have <b>40 seconds</b>. Free to play, and your best score earns Pass XP'] },
   moles: { steps:['Hit every mole that pops up, as fast as you can', 'You have <b>30 seconds</b>. Free to play, and your best score earns Pass XP'] },
