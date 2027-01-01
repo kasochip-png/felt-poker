@@ -28,7 +28,7 @@ function czRender(){
   var app = $('app'); if(!app) return;
   if(!$('cz')){
     app.innerHTML = '<div class="cz" id="cz"><div class="czc" id="czc"></div>'+
-      '<div class="czload" id="czLoad"><div class="czlogo big">FELT</div><div class="czbar"><i></i></div><small>Opening the casino doors…</small><p class="czrules">'+czRules()+'</p></div>'+
+      '<div class="czload" id="czLoad" style="--t:-'+(performance.now()/1000).toFixed(2)+'s"><div class="czlogo big">FELT</div><div class="czbar"><i></i></div><small>Opening the casino doors…</small><p class="czrules">'+czRules()+'</p></div>'+
       '<header class="czt" id="czTop"></header><div class="cznotice" id="czNotice" style="display:none"></div><div class="czhov" id="czHov"></div><div class="czhint" id="czHint"></div><div class="czfn" id="czFn"></div><button class="cznear" id="czNear" data-cz="near"></button><button class="czprop" id="czProp" data-cz="prop"></button><button class="czprop czprank" id="czPrank" data-fun="throw"></button><button class="czprop czcele" id="czCele" data-fun="cele"></button><button class="czgo" id="czGo" data-cz="go"><kbd>T</kbd><span>Go to</span></button><button class="czgo czrace" id="czRace" data-cz="race">'+ICO.horse+'<span>Bet on horse racing</span></button><div class="czgomenu" id="czGoMenu"></div><div class="czmeet" id="czMeet"></div>'+(czTouch()?'<div class="czstick" id="czStick"><i></i></div>':'')+
       '<aside class="czsheet" id="czSheet"></aside><div id="toast"></div><div id="fx"></div></div>';
     czBoot();

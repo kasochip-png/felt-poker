@@ -717,7 +717,7 @@ html.lite .pod.gain,html.lite .pod.loss{animation:none}
 .cz{position:fixed;inset:0;overflow:hidden;background:#120709;color:var(--ink);z-index:1}
 .czc{position:absolute;inset:0}
 .czc canvas.c3d{display:block;width:100%!important;height:100%!important;cursor:grab;touch-action:none}
-.czload{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:radial-gradient(ellipse at 50% 40%,#3a1016,#0b0506 70%);transition:opacity .7s var(--ease),visibility .7s}
+.czload{position:absolute;inset:0;z-index:30;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;overflow:hidden;background:#15100c;transition:opacity .7s var(--ease),visibility .7s}
 .czload.gone{opacity:0;visibility:hidden}
 .czload.gone *{animation:none!important}
 .czload small{color:#e9bd55aa;font-weight:600;letter-spacing:.04em}

@@ -716,3 +716,13 @@ html.in3d .hdr .ibtn{white-space:nowrap}html.in3d .hdr .game{white-space:nowrap;
 /* the slot machines' card: top right like everywhere else, short lines */
 @media (min-width:701px){.modal.modal.m-slots:has(.rl3d.slim){align-items:flex-start}.modal.modal.m-slots:has(.rl3d.slim) .box{margin:12px 12px 0 0;width:min(320px,max(30vw,250px))!important;max-width:min(320px,max(30vw,250px))!important}}
 .modal:has(.rl3d.slim) .sres{font-size:14px;line-height:1.45;text-align:left;margin:8px 0}
+/* the loading screen: the rocket hall at lift-off, drifting closer while the casino gets ready (moved by the graphics chip, so it never stops) */
+.czload.czload{justify-content:flex-end;padding-bottom:max(64px,11vh);box-sizing:border-box}
+.czload::before{content:'';position:absolute;inset:-2%;background:url(/img/load.webp) 50% 38%/cover;animation:czdrift 24s ease-in-out infinite alternate;animation-delay:var(--t,0s);will-change:transform}
+.czload::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#0000 42%,#0b0806c0 74%,#0b0806f2)}
+.czload.gone::before{animation-play-state:paused}
+.czload>*{position:relative;z-index:1}.czload .czrules{position:absolute;z-index:1}
+.czload .czlogo.big{font-size:clamp(44px,8vw,76px);filter:drop-shadow(0 3px 14px #000c)}
+.czload .czbar{width:min(300px,60vw);height:4px;background:#ffffff2e}.czload small{color:#f6e7c4;font-size:14px;text-shadow:0 1px 6px #000}
+@keyframes czdrift{from{transform:scale(1)}to{transform:scale(1.14) translateY(1.5%)}}
+@media (prefers-reduced-motion:reduce){.czload::before{animation:none}}
