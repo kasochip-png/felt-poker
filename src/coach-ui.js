@@ -92,6 +92,7 @@ function coStep(){
   }
   if(CO.stage==='bet') return { n: 1, of: of, say: H.bet, at: H.cell && T.cellKeys.indexOf(H.cell) >= 0 ? H.cell : T.cellKeys[0] };
   if(CO.stage==='go') return H.pre && !go ? { n: 1, of: of, say: H.pre } : { n: 2, of: of, say: (CO.ready ? 'Your bet is down already. ' : '')+H.go, at: go };
+  if(!CO.force && !document.hidden){ if(CO.ti !== CO.g+'win'){ CO.ti = CO.g+'win'; CO.tk = 0; } else if(++CO.tk > 48){ coDone(); return null; } }
   return { n: of, of: of, say: H.win, next: 'Got it' };
 }
 function coPaint(){
