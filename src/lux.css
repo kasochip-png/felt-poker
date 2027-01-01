@@ -640,3 +640,5 @@ html.coteach #cmodal .hint{display:none}
 /* dice: three even tiles that never push each other out of the panel */
 .hlval{gap:6px}.hlval div{flex:1 1 0;min-width:0;padding:8px 4px;display:flex;flex-direction:column;justify-content:space-between}.hlval small{letter-spacing:.06em;white-space:nowrap}.hlval b{font-size:15px;line-height:1.15}
 html.coteach .modal:has(.cpdock) .fine{display:none}
+/* skill games: the panel's words use its whole width, best and score side by side */
+.skwrap.sk3{grid-template-columns:minmax(0,1fr)}.skwrap.sk3 .skside{flex-flow:row wrap}.skwrap.sk3 .skside>*{flex:1 1 100%;min-width:0}.skwrap.sk3 .skside>.skstat{flex:1 1 40%}.skwrap.sk3 .skmsg:empty{display:none}

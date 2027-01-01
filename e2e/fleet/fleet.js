@@ -303,7 +303,7 @@ A.orders = async b => {
     await sleep(200); const after = await b.bank(); if (b.pushes === p0 && after !== before) bug('economy', 'cancelled order did not refund the escrow exactly', { before, after, esc });
   } else {   // let it fill (test price nudge), then sell what it bought
     const filled = new Promise(res => { const f = m => { b.s.off('st.filled', f); res(m); }; b.s.on('st.filled', f); setTimeout(() => { b.s.off('st.filled', f); res(null); }, 20000); });
-    await b.call('test.px', { sym, px: Math.max(0.05, px - 0.01) });
+    await b.call('test.px', { sym, px: Math.max(0.05, Math.round(px * 95) / 100) });   // well below: the next tick may move it back up a little
     const f = await filled; if (!f) { await b.call('st.cancel', { id }); return bug('markets', 'limit buy did not fill after the price dropped below it', { sym, px }); }
     const h = (f.me && (f.me.stocks || f.me.pos || f.me)) || {};
     const s = await b.call('st.trade', { sym, act: 'sell', n }); if (s.error) bug('markets', 'could not sell shares a limit order bought: ' + s.error, { sym, n, me: h });

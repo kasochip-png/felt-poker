@@ -1,5 +1,11 @@
 - Dec 24, 9:58 AM: joined with the Gamealia branch and tested (blackjack, poker, roulette, crash, slots, kart, claw, card on the Gamealia build; 59 stops; walking). In single-player builds the goal tower is a WEEKLY GOAL of 40 of your own table hands (GOAL_TARGET in demo/shims.js). docs/ (the public ad demo) still has the older build. Don't merge the Gamealia first-minute guide until that chat says it passed.
 
+## Jan 1, 5:00 AM ET: first minute, round two (on the branch, NOT published)
+- Every table opens its lens until the whole layout fits beside the panel (lensFit6 in src/casino.js, used by cpFocus and crFocus; roulette has its own). Skill games without bet spots keep their lens, because drags are measured on it.
+- While a game is taught (class coteach, src/coach-ui.js) the long text in its panel is hidden. Skill panels use their full width (end of src/lux.css).
+- Passed: first night, toss, roulette, craps to slots, liar, plinko, dice, chess, scratch, darts, axe, archery, 4-lap long visit. Fleet: one false alarm, test fixed.
+- Next idea: same look for the Archery, Darts and Axe panels (they sit lower and wider than the others).
+
 ## Jan 1, 4:10 AM ET: graphics (on the branch, NOT published)
 - Fountain water (waterFx6 in src/mirror6.js, program 'water6', no extra program): turquoise at the edge, deep in the middle, light threads (caus6), foam rings where jets land. Best quality only.
 - Soft shadow under everyone in one draw (Herd6.under in src/batch6.js). Contact shadows under tables and machines were 1 to 2 cm BELOW the carpets and never showed: now at 0.033 m (decal and ground6 in src/casino.js).
