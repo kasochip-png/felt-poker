@@ -1,5 +1,12 @@
 - Dec 24, 9:58 AM: joined with the Gamealia branch and tested (blackjack, poker, roulette, crash, slots, kart, claw, card on the Gamealia build; 59 stops; walking). In single-player builds the goal tower is a WEEKLY GOAL of 40 of your own table hands (GOAL_TARGET in demo/shims.js). docs/ (the public ad demo) still has the older build. Don't merge the Gamealia first-minute guide until that chat says it passed.
 
+## Jan 1, 2:45 PM ET: doors, big wins, the opening
+- e2e/open-all.js URL?open=0 1/2 and 2/2 presses the real button at 62 places (ONLY=a,b for a few). All pass on this branch. The shop now puts you back on your feet when it closes.
+- Chess was broken in the live demo ("Loading..." forever, pub() dropped `board`). Fixed live in docs/ with one word, and in the three zips in felt-next-version. The live demo's Stock Exchange still gives no button; this branch fixes it.
+- Big wins (net 5,000+) go through winCine() in games-ui.js: the net chips big and gold, the game's name small. Poker's big hands still call cinema() with the hand's name.
+- In the opening (html.fnbare) th6Cam lifts the dartboard clear of the words, and #fnBar.big sits above the win effect.
+- Bar and Grand Wheel cards lost their kickers and extra Close buttons.
+
 ## Jan 1, 1:00 PM ET: loading screen, stray clicks, slow computers (tested, pushed, NOT live)
 - `public/img/load.webp` behind the loading bar (CSS in lux.css/style.css, preload in build.sh).
 - `atGame6`/`sameGame6` in `src/casino.js`: while you sit at a game, clicks and hover on other machines do nothing, unless it's the same kind of machine.
