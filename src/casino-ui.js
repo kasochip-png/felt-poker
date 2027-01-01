@@ -82,6 +82,7 @@ function hud3d(){
   var C = window.FELT_CASINO, room = L.room;
   if(!C || !C.tableToScreen || !room || !document.documentElement.classList.contains('in3d')) return;
   var side = document.querySelector('.room > .side'), sw = side && side.offsetParent && !isTall() ? side.getBoundingClientRect().width : 0; if(!sw && innerHeight<=520 && innerWidth>innerHeight) sw = 316; if(C.setInset) C.setInset(sw);
+  if(C.setLift) C.setLift(!sw && C.chips && C.chips.on && typeof cpSlim==='function' && !cpSlim());
   var box = C.tableBox(); if(!box) return;
   var tall = isTall(), cx = room.game==='poker'?0:box.cx, cz = room.game==='poker'?0:box.cz;
   var cv = document.querySelector('#bg3d canvas'), cr = cv && cv.getBoundingClientRect(); if(!cr || !cr.width) return;
