@@ -83,7 +83,13 @@ function bowRack6(g, x, z) {
 }
 // ---- the Sky Run terrace at night: the city beyond the wall, a star of dark stone and gold in the floor, light under the rail, palms in the corners
 function skyLook6(S, w, d, cx, cz) {
-  if (lite) return; const { gold, light, ivory } = mats6(), dark = nero6(), g = new THREE.Group(); add(g); const flat = (geo, m, x, z, y, rz) => { const q = P6(g, geo, m, x, y, z, { rx: -Math.PI / 2, rz: rz || 0 }); q.receiveShadow = true; q.castShadow = false; return q; };
+  if (lite) {   // light mode: one painted evening sky with a city on it, instead of a black void
+    const t = canvasTex(2048, 512, (c, W, H) => { const gr = c.createLinearGradient(0, 0, 0, H); for (const [k, q] of [[0, '#0b1030'], [0.35, '#2a2358'], [0.6, '#7a3f78'], [0.78, '#e27f6a'], [0.9, '#ffc98a']]) gr.addColorStop(k, q); c.fillStyle = gr; c.fillRect(0, 0, W, H); const r = rng5(77);
+      c.fillStyle = '#fff'; for (let i = 0; i < 260; i++) { c.globalAlpha = 0.25 + r() * 0.6; c.fillRect(r() * W, r() * H * 0.5, 2, 2); } c.globalAlpha = 1;
+      for (const [col, lo, hi, win] of [['#4a2f60', 70, 190, 0.1], ['#1d1838', 40, 150, 0.3]]) for (let x = 0; x < W;) { const w = 22 + r() * 46, h = lo + r() * r() * (hi - lo) * 1.3; c.fillStyle = col; c.fillRect(x, H - h, w, h); if (r() < 0.2) c.fillRect(x + w / 2 - 2, H - h - 26, 4, 26); c.fillStyle = '#ffd98a'; for (let y = H - h + 7; y < H - 6; y += 9) for (let q = x + 5; q < x + w - 5; q += 8) if (r() < win) c.fillRect(q, y, 3, 4); x += w + r() * 5; } });
+    const sky = new THREE.Mesh(new THREE.CylinderGeometry(62, 62, 64, 48, 1, true, Math.PI - 0.3, Math.PI + 0.6), new THREE.MeshBasicMaterial({ map: t, side: THREE.BackSide, toneMapped: false, fog: false })); sky.position.set(-48, 28, S.cz); sky.userData.dyn = true; sky.raycast = () => {}; add(sky); anim.push(() => { const v = cam.position.x < -44; if (sky.visible !== v) sky.visible = v; }); return;
+  }
+  const { gold, light, ivory } = mats6(), dark = nero6(), g = new THREE.Group(); add(g); const flat = (geo, m, x, z, y, rz) => { const q = P6(g, geo, m, x, y, z, { rx: -Math.PI / 2, rz: rz || 0 }); q.receiveShadow = true; q.castShadow = false; return q; };
   flat(new THREE.CircleGeometry(4.6, 64), dark, S.cx, S.cz, 0.008); for (const [r, t] of [[4.6, 0.07], [5.1, 0.03], [13.1, 0.09], [13.45, 0.03]]) flat(new THREE.RingGeometry(r, r + t, 96), gold, S.cx, S.cz, 0.014);
   for (let k = 0; k < 16; k++) { const a = k * Math.PI / 8, long = k % 2 === 0, s = new THREE.Shape(); s.moveTo(-0.42, 0); s.lineTo(0, long ? 7.6 : 4.4); s.lineTo(0.42, 0); flat(new THREE.ShapeGeometry(s), long ? gold : ivory, S.cx + Math.cos(a) * 5.2, S.cz - Math.sin(a) * 5.2, 0.012, a - Math.PI / 2); }
   for (const [x, z, lx, lz] of [[cx, S.z0 + 0.27, w - 0.6, 0.03], [cx, S.z1 - 0.27, w - 0.6, 0.03], [S.x0 + 0.27, cz, 0.03, d - 0.6]]) { P6(g, new THREE.BoxGeometry(lx, 0.04, lz), light, x, 0.98, z); P6(g, new THREE.BoxGeometry(lx, 0.14, lz + 0.05), ivory, x, 0.07, z); }
