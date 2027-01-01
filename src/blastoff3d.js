@@ -270,7 +270,7 @@ function blastOff5() {
       M4b.compose(Pb.set(p.x, p.y, p.z), Qb.copy(cam.quaternion).multiply(BOQ.setFromAxisAngle(BOZ, p.x * 9 + p.age * 0.0002)), Sb.set(s, s, s)); smoke.setMatrixAt(n++, M4b); }
     smoke.count = n; smoke.instanceMatrix.needsUpdate = sa6.needsUpdate = true;
     // hot air behind and above the flame
-    HAZE6.w = 0; if (R0.fire.visible && cam && !lite) { Pb.set(X, rk.position.y - 1.1, Z); const d = Pb.distanceTo(cam.position); Pb.project(cam); if (Pb.z < 1 && d < 45) HAZE6.set(Pb.x / 2 + 0.5, Pb.y / 2 + 0.5, 1.5 / d / Math.tan(cam.fov * Math.PI / 360) / 2, Math.min(1, fireOn) * Math.min(1, (45 - d) / 15)); }
+    HAZE6.w = 0; if (R0.fire.visible && cam && !lite) { Pb.set(X, rk.position.y - 1.1, Z); const d = Pb.distanceTo(cam.position); Pb.project(cam); HAZE6.d = d - 1.6; if (Pb.z < 1 && d < 45) HAZE6.set(Pb.x / 2 + 0.5, Pb.y / 2 + 0.5, 1.5 / d / Math.tan(cam.fov * Math.PI / 360) / 2, Math.min(1, fireOn) * Math.min(1, (45 - d) / 15)); }
     // explosion
     if (BO.boom) {
       const k = (performance.now() - BO.boom.t) / 1000;

@@ -2940,7 +2940,7 @@ function frame(t) {
   if (BT6 && !PH6.in) BT6.step(t);
   stepProps(); stepFun(t, dt);
   fadeTags();
-  if (meBlob && me) { meBlob.position.x = me.position.x; meBlob.position.z = me.position.z; meBlob.visible = me.visible; }
+  if (meBlob && me) { meBlob.position.x = me.position.x; meBlob.position.z = me.position.z; meBlob.visible = me.visible && !(HD6 && HD6.sn); }
   if (!warmStep6()) return;
   if (R.shadowMap.enabled && shadowDirty > 0 && !Q.still) { if (BT6 && composer && BT6.scene === scene && BT6.ready) shadeNow6(t); else { R.shadowMap.needsUpdate = true; shadowDirty--; } }
   const tr = performance.now();

@@ -29,11 +29,11 @@ class Film6 {
     this.mUp = mat(`varying vec2 vUv; uniform sampler2D tA; uniform vec2 uPx; uniform float uK; void main(){ vec3 c = texture2D(tA, vUv).rgb * 4.0; for (int i = -1; i <= 1; i += 2) { c += texture2D(tA, vUv + vec2(float(i), 0.0) * uPx).rgb * 2.0 + texture2D(tA, vUv + vec2(0.0, float(i)) * uPx).rgb * 2.0; c += texture2D(tA, vUv + vec2(float(i), 1.0) * uPx).rgb + texture2D(tA, vUv + vec2(float(i), -1.0) * uPx).rgb; } gl_FragColor = vec4(c / 16.0 * uK, 1.0); }`, { tA: { value: null }, uPx: V2(), uK: { value: 1 } }, { blending: THREE.AdditiveBlending, transparent: true, premultipliedAlpha: true });
     this.mOut = mat(depth + `#define saturate(a) clamp(a, 0.0, 1.0)
       varying vec2 vUv; uniform sampler2D tA, tAO, tGlow; uniform vec2 uPx; uniform float uGlow, uAO, uDof, uFocus, uAspect;\n` + (TONE6.plain || THREE.ShaderChunk.tonemapping_pars_fragment).replace('#ifndef saturate', '#ifndef saturate') + `
-      uniform vec4 uHz; uniform float uT;
+      uniform vec4 uHz; uniform float uT, uHd;
       vec3 pic(vec2 p){ vec3 c = min(texture2D(tA, p).rgb, vec3(24.0)); if (uAO > 0.0) { float a = texture2D(tAO, p).r, l = dot(c, vec3(0.3, 0.6, 0.1)); a = mix(1.0, a, uAO * (1.0 - smoothstep(0.7, 1.6, l))); c *= mix(vec3(a * a * 0.6 + a * 0.4), vec3(a), 0.5) + vec3(0.035, 0.012, 0.0) * (1.0 - a) * a; } return c; }
       float coc(float z){ return uDof * smoothstep(uFocus * 1.35, uFocus * 4.2, z); }
       void main(){
-        vec2 P6 = vUv; if (uHz.w > 0.001) { vec2 h = (vUv - uHz.xy) * vec2(uAspect, 0.5) / uHz.z; float m = uHz.w * exp(-dot(h, h) * 1.8); if (m > 0.02) { float s = 26.0 / uHz.z, y = vUv.y * s + uT * 5.0; P6 += m * uHz.z * 0.035 * vec2(sin(y + sin(vUv.x * s * 1.7 + uT * 2.3) * 1.6) + 0.5 * sin(y * 2.3 + vUv.x * s), 0.6 * cos(y * 1.3 + vUv.x * s * 1.9)); } }
+        vec2 P6 = vUv; if (uHz.w > 0.001) { vec2 h = (vUv - uHz.xy) * vec2(uAspect, 0.5) / uHz.z; float m = uHz.w * exp(-dot(h, h) * 1.8); if (m > 0.02) { float s = 26.0 / uHz.z, y = vUv.y * s + uT * 5.0; P6 += m * uHz.z * 0.022 * vec2(sin(y + sin(vUv.x * s * 1.7 + uT * 2.3) * 1.6) + 0.5 * sin(y * 2.3 + vUv.x * s), 0.6 * cos(y * 1.3 + vUv.x * s * 1.9)); if (min(zAt(vUv), zAt(P6)) < uHd) P6 = vUv; } }
         vec3 c = pic(P6); float k = uDof > 0.01 ? coc(zAt(P6)) : 0.0;
         if (k > 0.03) { float w = 1.0, rot = 6.2831853 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))); for (int i = 0; i < 20; i++) { float f = sqrt((float(i) + 0.6) / 20.0), t = rot * 0.25 + float(i) * 2.3999632; vec2 p = vUv + vec2(cos(t) / uAspect, sin(t)) * f * k * 0.0085; float q = coc(zAt(p)); q = q > 0.08 ? 1.0 : 0.0; vec3 s = pic(p); q *= 1.0 + 1.5 * smoothstep(0.8, 2.0, max(s.r, s.g)); c += s * q; w += q; } c /= w; }
         c += texture2D(tGlow, vUv).rgb * uGlow;
@@ -44,7 +44,7 @@ class Film6 {
         vec2 v = (vUv - 0.5) * vec2(1.05, 0.95); c *= 1.0 - smoothstep(0.18, 0.75, dot(v, v) * 1.6) * 0.1;
         c = mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
         c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00583)))) - 0.5) / 255.0; gl_FragColor = vec4(c, 1.0); }`,
-      { tDepth: { value: null }, uNF: V2(), tA: { value: null }, tAO: { value: null }, tGlow: { value: null }, uPx: V2(), uGlow: { value: 1 }, uAO: { value: 1 }, uDof: { value: 0 }, uFocus: { value: 6 }, uAspect: { value: 1 }, toneMappingExposure: { value: 1 }, uHz: { value: HAZE6 }, uT: { value: 0 } });
+      { tDepth: { value: null }, uNF: V2(), tA: { value: null }, tAO: { value: null }, tGlow: { value: null }, uPx: V2(), uGlow: { value: 1 }, uAO: { value: 1 }, uDof: { value: 0 }, uFocus: { value: 6 }, uAspect: { value: 1 }, toneMappingExposure: { value: 1 }, uHz: { value: HAZE6 }, uHd: { get value() { return HAZE6.d || 0; } }, uT: { value: 0 } });
     this.qs = new THREE.Scene(); this.qc = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1); this.q = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), this.mOut); this.q.frustumCulled = false; this.qs.add(this.q);
   }
   setSize(w, h) {

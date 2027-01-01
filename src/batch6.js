@@ -444,7 +444,7 @@ class Batch6 {
 // where they are (on the layer nobody draws) and this copies their places every frame. People in other scenes (a portrait, the penthouse)
 // are left alone, and anyone who leaves this one gets their own limbs back.
 class Herd6 {
-  constructor(sc) { this.sc = sc; this.pool = new Map(); this.has = new Map(); this.at = 0; this.buf = null; const g = this.g = new THREE.Group(); g.userData.dyn = true; g.userData.batch6 = true; sc.add(g); }
+  constructor(sc) { this.sc = sc; this.pool = new Map(); this.has = new Map(); this.at = 0; this.buf = null; const g = this.g = new THREE.Group(); g.userData.dyn = true; g.userData.batch6 = true; sc.add(g); this.sh = null; this.sn = 0; }
   limbs(av) { const r = av.userData.rig, L = []; for (const l of r.legs) L.push(l.hip.children[0], l.knee.children[0], l.foot.children[0]); for (const a of r.arms) L.push(a.sh.children[0], a.el.children[0], a.hand.children[0]); return L.every(o => o && o.isMesh && !o.isInstancedMesh) ? L : null; }
   take(av) { if (!BT6 || BT6.dead || !BT6.ready || !BT6.dyn.has(av.userData.rig.arms[1].sh) && !BT6.dyn.has(av.userData.rig.legs[0].hip)) return; const L = this.limbs(av); if (!L) return; for (const o of L) { if (Array.isArray(o.material) || o.material.transparent || BT6.sig(o.material) === null) return; }
     for (const o of L) { BT6.out(o); BT6.dyn.add(o); o.layers.set(BT_LAYER); } this.has.set(av, L); }
@@ -469,13 +469,21 @@ class Herd6 {
   }
   step(t) {   // called once a frame, after everyone has moved
     if (scene !== this.sc) return; if (t - this.at > 400) { this.at = t; for (const av of [...this.has.keys()]) if (!this.in(av)) this.drop(av); for (const av of RIGGED) if (!this.has.has(av) && this.in(av)) this.take(av); }
-    for (const p of this.pool.values()) p.im.count = 0; cam.updateMatrixWorld(); HERD_F.setFromProjectionMatrix(HERD_M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const far = Math.tan(cam.fov * Math.PI / 360) / 0.6, lim = Math.max(38, 0.26 / (0.008 * Q.near * far));
+    this.sn = 0; for (const p of this.pool.values()) p.im.count = 0; cam.updateMatrixWorld(); HERD_F.setFromProjectionMatrix(HERD_M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const far = Math.tan(cam.fov * Math.PI / 360) / 0.6, lim = Math.max(38, 0.26 / (0.008 * Q.near * far));
     for (const [av, L] of this.has) {
       let v = true, a = av; while (a && a !== this.sc) { if (!a.visible) { v = false; break; } a = a.parent; } if (!a) { this.drop(av); continue; } if (!v) continue;
       av.updateWorldMatrix(true, false); const e = av.matrixWorld.elements; const sc = Math.max(1, Math.hypot(e[0], e[1], e[2])); HERD_S.center.set(e[12], e[13] + 0.8 * sc, e[14]); HERD_S.radius = 1.8 * sc; if (!HERD_F.intersectsSphere(HERD_S) || HERD_S.center.distanceTo(cam.position) > lim * sc) continue; av.updateMatrixWorld(true);
       for (const o of L) if (o.visible) this.put(o);
+      this.under(av, e, sc);
     }
+    if (me && me.visible && me.parent === this.sc && !this.has.has(me)) { const e = me.matrixWorld.elements; me.updateWorldMatrix(true, false); this.under(me, e, Math.hypot(e[0], e[1], e[2])); }
     let any = false; for (const p of this.pool.values()) if ((p.im.visible = p.im.count > 0)) any = true; if (any) this.buf.needsUpdate = true;
+    if (this.sh) { this.sh.count = this.sn; this.sh.visible = this.sn > 0; if (this.sn) this.sh.instanceMatrix.needsUpdate = true; }
+  }
+  // a soft shadow on the floor under everyone who stands or walks, all of them in one draw
+  under(av, e, sc) {
+    if (!this.sh) { const m = new THREE.MeshBasicMaterial({ map: radialTex('rgba(0,0,0,.92)', 'rgba(0,0,0,0)'), transparent: true, depthWrite: false }), im = this.sh = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), m, 160); im.frustumCulled = false; im.raycast = () => {}; im.renderOrder = 1; im.userData.dyn = im.userData.batch6 = true; this.g.add(im); }
+    if (this.sn >= 160) return; const k = 1.25 * sc; HERD_M.makeScale(k, 1, k).setPosition(e[12], e[13] + 0.03, e[14]).toArray(this.sh.instanceMatrix.array, this.sn++ * 16);
   }
 }
 // The guests (src/casino5.js) are some twenty-six sets of moving parts. Each set is written where it always was, then every part in
