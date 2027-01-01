@@ -992,6 +992,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   const PET_PRICE = [75000, 600000, 3000000, 40000000];   // Mittens, Biscuit, Tux, Ember (same list as src/pets6.js)
   const CAR_PRICE = [750000, 7500000, 75000000];   // Comet, Midnight, Aurora (same list as src/cars6.js)
   const CARD_PRICE = [75000, 2500000, 100000000], cardSeen = new Map();   // Silver, Gold, Black (same list as src/card6.js)
+  const SKY = { MIN: 1000, until: 0, top: null };   // fireworks from the Rooftop
   const RAIN = { MIN: 10000, until: 0, top: null };   // the money cannon
   let luckyWas = luckyAt(Date.now()).on;
   setInterval(() => { const lk = luckyAt(Date.now()); if (lk.on !== luckyWas) { luckyWas = lk.on; io.emit('felt.lucky', Object.assign({ change: true }, lk)); } }, 5000).unref();
@@ -1241,6 +1242,18 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const p = await store.get(pid), st = (p && p.stats) || {}, total = (st.rain || 0) + amt; await store.stat(pid, { rain: total, spent: (st.spent || 0) + amt });
       RAIN.top = RAIN.top.filter(r => r.pid !== pid).concat({ pid, name: p.name, amt: total }).sort((a, b) => b.amt - a.amt).slice(0, 5); if (store.kvSet) store.kvSet('rain', RAIN.top).catch(e => console.error('rain', e.message));
       io.emit('felt.rain', { name: p.name, amt, ms, k: Math.min(1, 0.3 + lv * 0.25), top: pub() }); cb && cb({ bank, top: pub(), left: ms, min: RAIN.MIN });
+    }));
+    // fireworks over the city, for everyone on the Rooftop. Spent for good; a bigger pile is a longer, bigger show
+    socket.on('comp.sky', wrapP(async (m, cb) => {
+      const now = Date.now(), left = Math.max(0, SKY.until - now), pid = socket.pid; if (!SKY.top) SKY.top = (store.kvGet && await store.kvGet('sky').catch(() => null)) || [];
+      const pub = () => SKY.top.map(r => ({ name: r.name, amt: r.amt })); if (m.amt == null) return cb && cb({ min: SKY.MIN, top: pub(), left });
+      const amt = Math.floor(+m.amt || 0); if (!(amt >= SKY.MIN && amt <= 1e13)) return fail(cb, 'A show starts at ' + SKY.MIN.toLocaleString('en-US') + ' chips.');
+      if (!PENT.in(pid, 'roof')) return fail(cb, 'Go up to the Rooftop first.'); if (left) return fail(cb, 'A show is on right now. Watch this one first.');
+      const lv = Math.log10(amt / SKY.MIN), ms = Math.round(Math.min(40, 9 + 6 * lv) * 1000), was = SKY.until; SKY.until = now + ms + 1500;   // held before the chips move, so two shows can't overlap
+      const bank = await store.add(pid, -amt); if (bank == null) { SKY.until = was; return fail(cb, 'Not enough chips in your bank.'); }
+      const p = await store.get(pid), st = (p && p.stats) || {}; await store.stat(pid, { sky: (st.sky || 0) + amt, spent: (st.spent || 0) + amt });
+      if (!SKY.top.some(r => r.pid === pid && r.amt >= amt)) { SKY.top = SKY.top.filter(r => r.pid !== pid).concat({ pid, name: p.name, amt }).sort((a, b) => b.amt - a.amt).slice(0, 5); if (store.kvSet) store.kvSet('sky', SKY.top).catch(e => console.error('sky', e.message)); }
+      io.emit('felt.sky', { name: p.name, amt, ms, k: Math.min(1, lv / 4), top: pub() }); cb && cb({ bank, top: pub(), left: ms, min: SKY.MIN });
     }));
     // saved outfits (3 slots), titles, and buying a look as a present for a friend
     socket.on('comp.style', wrap(async (m, cb) => {

@@ -33,6 +33,7 @@ module.exports = function penthouse({ io, store, lookOf }) {
     },
     go: async (pid, to) => {
       if (to === 'show') { at.set(pid, 'show'); return { room: 'show', name: null, items: ITEMS.map((c, i) => i), look: null, party: 0 }; }
+      if (to === 'roof') { at.set(pid, 'roof'); return { room: 'roof', name: null }; }   // the Rooftop (src/roof6.js): open to everyone
       const id = to === 'me' ? pid : String(to || ''), p = await store.get(id); if (!p) return 'That suite is not there.';
       if (id === pid) { if (!st(p).pent) return 'You need the penthouse first.'; at.set(pid, pid); return suite(p); }
       if (at.get(id) !== id) return p.name + ' is not upstairs right now.'; if (!live(id) && !(st(await store.get(pid)).friends || []).includes(id)) return 'That door is for friends only.'; if (count(id) >= FULL) return 'It is full up there. Try again in a minute.';

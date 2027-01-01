@@ -2283,7 +2283,7 @@ function homePose() {
   return { pos: new THREE.Vector3(panX * 0.6, 19, 33), look: new THREE.Vector3(panX * 0.6, 1.2, -2.5), fov: 58 };
 }
 function build() {
-  if (PH6.in) phOut6(true); PH6.scene = null;
+  if (PH6.in) phOut6(true); PH6.scene = null; RF6.scene = null; RF6.pts = null; FW6.shells = [];
   const tb0 = performance.now();
   G5ON = !!T.grand && v5Wanted(); setBounds5(G5ON); NAV = null; NAVS = []; meY = 0; for (const e of peers.values()) dropPeer(e); peers.clear(); C5 = null; mat5.m = null; barSeats5 = [];
   shadowDirty = 3; ceilHidden = false; crowd = []; crowdGroup = null; obst = null; roam = null; nearObj = null; xtags = []; solids = []; CONT6.length = 0;
@@ -3072,7 +3072,7 @@ window.FELT_CASINO = { open6, get mir6() { return MIR6; }, get bo6() { return BO
   setCar6: k => { myCar = k | 0; carRide6(me, myCar); }, carBuy6: i => carBuy6(i), get car6() { return { my: myCar, riding: carRiding6(), rides: CARS.rides.size, show: CARS.show.length }; },
   arc6: (k, cb, snd) => arcStart6(k, cb, snd), get arcs6() { return { hoops: HP6, moles: ML6, air: AH6, light: LT6, pool: PL6, PB, plStep: plStep6, roller: RR6, shoot: SH, liar: LQ6, rrPt, lightHit: ltHit6, AHR, airStep: airStep6, H: HPR, hole: MLH, hit: moleHit6 }; },
   studio6: d => stuLive6(d), get stu6() { return { live: STU6.live && STU6.live.name, clip: STU6.clip && STU6.clip.length, tv: ADTV && ADTV.chs[0].cur }; },
-  pentIn: d => phIn6(d), pentOut: q => phOut6(q), pentDoors: v => { PH6.want = v ? 1 : 0; needs = true; }, pentItem: k => { if (PH6.in) phPlace6(k, true); }, pentParty: ms => { if (PH6.in) phParty6(ms); }, pentTune: n => { PH6.tune = n; }, travelTo: ud => { const o = picks.find(p => p.userData === ud); if (o) travel(o); }, get room() { return PH6.in; }, wheelFocus, get inTrack6() { return srIn(); }, get pent6() { return { in: PH6.in, name: PH6.name, items: Object.keys(PH6.items).map(Number), guests: PH6.guests.length, party: PH6.party > performance.now(), sel: PH6.sel }; },
+  pentIn: d => d && d.room === 'roof' ? roofIn6() : phIn6(d), sky6: d => skyGo6(d), roofAt6: (x, z, yaw) => { mePos.set(RFR.x + x, 0, RFR.z + z); me.position.set(mePos.x, 0, mePos.z); roamYaw = yaw; roamPitch = 0; MV.cy = null; needs = true; }, skyTop6: l => roofTop6(l), pentOut: q => phOut6(q), pentDoors: v => { PH6.want = v ? 1 : 0; needs = true; }, pentItem: k => { if (PH6.in) phPlace6(k, true); }, pentParty: ms => { if (PH6.in) phParty6(ms); }, pentTune: n => { PH6.tune = n; }, travelTo: ud => { const o = picks.find(p => p.userData === ud); if (o) travel(o); }, get room() { return PH6.in; }, wheelFocus, get inTrack6() { return srIn(); }, get pent6() { return { in: PH6.in, name: PH6.name, items: Object.keys(PH6.items).map(Number), guests: PH6.guests.length, party: PH6.party > performance.now(), sel: PH6.sel }; },
   signs6: d => hall6(() => signShow6(d)), signPick: n => sgPick6(n), signCut: (name, done) => sgEngrave6(name, done), signLook: n => sgLook6(n), get sign6() { return { list: SG6.list, sel: SG6.sel, run: !!SG6.run, hung: SG6.back ? SG6.back.count : 0, at: SG6.at, tables: (SG6.T || []).map(t => t.n) }; },
   statues6: (d, fresh) => hall6(() => statShow6(d, fresh)),
   cardBuy6: (k, name) => { CARD6.buy = { k, name, t0: performance.now() }; needs = true; },

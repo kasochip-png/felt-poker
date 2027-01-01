@@ -169,7 +169,7 @@ function phIn6(d) {
 }
 function phSwap6(into) {
   const S = PH6; for (const o of [me, meTag, meBlob]) if (o) scene.remove(o); if (meTag) { meTag.material.map.dispose(); } me = meTag = meBlob = null; for (const e of peers.values()) dropPeer(e); peers.clear(); nearObj = null; hoverObj = null; if (opts.onNear) opts.onNear(null);
-  if (into) { S.keep = [scene, picks, solids]; scene = S.scene; picks = S.picks; solids = S.solids; ANNEX.push(S.rect = { x0: PHR.x - PHR.w / 2 + 0.9, x1: PHR.x + PHR.w / 2 - 0.7, z0: PHR.z - PHR.d / 2 + 0.9, z1: PHR.z + PHR.d / 2 - 0.7, cam: { x0: PHR.x - PHR.w / 2 + 0.35, x1: PHR.x + PHR.w / 2 - 0.35, z0: PHR.z - PHR.d / 2 + 0.35, z1: PHR.z + PHR.d / 2 - 0.35, ceil: PHR.h - 0.5 } }); } else { [scene, picks, solids] = S.keep; S.keep = null; S.in = null; const i = ANNEX.indexOf(S.rect); if (i >= 0) ANNEX.splice(i, 1); }
+  if (into) { const A = S.in === 'roof' ? RF6 : S; S.keep = [scene, picks, solids]; scene = A.scene; picks = A.picks; solids = A.solids; ANNEX.push(S.rect = A === RF6 ? RF6.rect : { x0: PHR.x - PHR.w / 2 + 0.9, x1: PHR.x + PHR.w / 2 - 0.7, z0: PHR.z - PHR.d / 2 + 0.9, z1: PHR.z + PHR.d / 2 - 0.7, cam: { x0: PHR.x - PHR.w / 2 + 0.35, x1: PHR.x + PHR.w / 2 - 0.35, z0: PHR.z - PHR.d / 2 + 0.35, z1: PHR.z + PHR.d / 2 - 0.35, ceil: PHR.h - 0.5 } }); } else { [scene, picks, solids] = S.keep; S.keep = null; S.in = null; const i = ANNEX.indexOf(S.rect); if (i >= 0) ANNEX.splice(i, 1); }
   obst = null; POOL6.k.value = into ? 0 : 1; if (composer) composer.passes[0].scene = scene; shadowDirty = 2;
 }
 // back to the casino floor, in front of the lift. Anything that takes you somewhere else on the floor calls this first.
@@ -184,7 +184,7 @@ function phGuests6() {
 function phParty6(ms) { PH6.party = performance.now() + ms; phGuests6(); phConf6(); }
 function phConf6() { for (const x of [-4, 0.2, 4.5]) { const p = new THREE.Vector3(PHR.x + x, 3.4, PHR.z + 4.5); burst(p, 90, ['#ff5fa2', '#ffd257', '#5fe6ff', '#8f7bff', '#5fff9a'], 4.5, 3200, 2.4, 0.09); } }
 function phStep6(t) {
-  const S = PH6; if (!S.in || scene !== S.scene) return; const now = performance.now(), live = S.party > now;
+  const S = PH6; if (S.in === 'roof') return roofStep6(t); if (!S.in || scene !== S.scene) return; const now = performance.now(), live = S.party > now;
   for (const k in S.items) { const it = S.items[k]; if (it.step) it.step(t); if (it.t0) { const u = Math.min(1, (now - it.t0) / 900), e = 1 - Math.pow(1 - u, 3), b = u < 1 ? Math.abs(Math.cos(u * 9)) * (1 - u) * 0.5 : 0; it.g.position.y = (1 - e) * 2.4 + b; if (u >= 1) { it.t0 = 0; it.g.position.y = 0; } } }
   if (S.on === 'decor') { phSync6(); S.shelf.forEach(q => { q.t.rotation.y = q.i === S.sel ? t / 900 : Math.sin(t / 1800 + q.i) * 0.35; if (q.it.step) q.it.step(t); }); const q = S.shelf[S.sel]; S.mk.visible = !!q; if (q) S.mk.position.set(q.x, q.y, -0.8); } else S.mk.visible = false;
   for (const q of S.guests) if (q.i < 5) { const b = t / (live ? 240 : 310) + q.i * 1.3; q.av.position.y = 0.12 + Math.abs(Math.sin(b)) * (live ? 0.16 : 0.07); q.av.rotation.y = q.ry + Math.sin(b / 2) * 0.7; const st = live && Math.floor(t / 2400 + q.i) % 3 === 0 ? 'cheer' : 'clap'; if (q.st !== st) { q.st = st; rigSet(q.av, st); } }

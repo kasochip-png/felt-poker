@@ -60,7 +60,7 @@ function counter6(g, w, z0) {
 }
 // raised gold letters over a piece, lit from behind
 // pieces whose name stands in the open get a dark gold-rimmed board behind it, or the gold letters melt into the cream walls
-const TB6 = new Set(['AIR HOCKEY', 'HOOPS', 'TARGET SHOOTOUT', 'LIAR\u2019S DICE', 'MOLE MANIA', 'THE CARD ROOM', 'STOP THE LIGHT', 'MINES', 'TOWER CLIMB', 'KENO', 'SCRATCH-OFFS', 'DICE', 'RING ROLL', 'CHIP TOWER', 'CHIP SHUFFLE']);
+const TB6 = new Set(['AIR HOCKEY', 'HOOPS', 'TARGET SHOOTOUT', 'FIREWORKS', 'THE ROOFTOP', 'LIAR\u2019S DICE', 'MOLE MANIA', 'THE CARD ROOM', 'STOP THE LIGHT', 'MINES', 'TOWER CLIMB', 'KENO', 'SCRATCH-OFFS', 'DICE', 'RING ROLL', 'CHIP TOWER', 'CHIP SHUFFLE']);
 function titleBack6(g, txt, w, x, y, z, sub) {
   const c = document.createElement('canvas').getContext('2d'); let fs = 150, tw; do { c.font = '700 ' + fs + 'px Cinzel, Georgia'; tw = c.measureText(txt).width; fs -= 4; } while (tw > 964); if (sub) { c.font = '700 40px Inter, Arial'; tw = Math.max(tw, Math.min(984, c.measureText(sub).width)); }
   const u = w / 1024, bw = tw * u + 0.34, top = 128 - (sub ? 100 : 128) + fs * 0.42, bot = sub ? -112 : -fs * 0.42, bh = (top - bot) * u + 0.2, by = y + (top + bot) / 2 * u, { gold } = mats6();
