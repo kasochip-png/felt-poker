@@ -55,6 +55,7 @@ function ring6(r0, r1, mat, y, cx, cz) {   // a flat ring (or disc) of flooring 
   const m = new THREE.Mesh(g, mat); m.rotation.x = -Math.PI / 2; m.position.set(cx == null ? R6.x : cx, y, cz == null ? R6.z : cz); m.receiveShadow = !lite; add(m); return m;
 }
 function floor6() {
+  weekSet6();   // today's colours (src/week6.js)
   const { gold } = mats6(), W = WALL_X, Z0 = WALL_Z, Z1 = FRONT_Z + 0.6, D = Z1 - Z0, cz = (Z0 + Z1) / 2;
   slab(0, cz, W * 2, D, surfMat5(areaTex6('onyx'), W * 2, D, 7, { roughness: 0.96 }), 0);
   const mt = marblePro5('calacatta', 2), stone = (w, d) => surfMat5(mt, w, d, 3, { color: lite ? 0xb9b1a3 : 0xc6bfb2, roughness: lite ? 0.16 : 0.22, clearcoat: 0.5, clearcoatRoughness: 0.25, envMapIntensity: lite ? 0.95 : 0.5 }), perM = stone(1, 1);
@@ -190,6 +191,7 @@ function rotunda6() {
     if (!lite) { const sp = new THREE.SpotLight(0xfff4e2, 1200, 0, 0.72, 0.7, 2); sp.position.set(R.x, CH + 4, R.z + 0.1); sp.target.position.set(R.x, 0, R.z); scene.add(sp, sp.target); }
     void blue;
   } catch (e) { console.warn('rotunda6', e); }
+  try { week6(); } catch (e) { console.warn('week6', e); }
 }
 
 // ---------- the bar lounge: ivory and sapphire sofas round a gold-rimmed table, on the right of the bar ----------
