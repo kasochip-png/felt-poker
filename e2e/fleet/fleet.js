@@ -334,11 +334,11 @@ A.xmas = async b => { await b.call('xmas.grab', { id: rint(0, 30) }); };
 
 // tables: poker / blackjack / In-Between played with server-run moves, with integrity checks on every update
 async function table(b, game, opts) {
-  opts = opts || {};
+  opts = opts || {}; const pv = opts.pv || '', sng = pv === 'sng';
   let code = null, doc = null, rev = 0, lastChange = Date.now(); const seen = new Set();
-  const q = await b.call('comp.quick', { game, stakes: 0, buyin: game === 'poker' ? 1000 : 500 });
+  const q = await b.call('comp.quick', { game, pv, stakes: 0, buyin: game === 'poker' ? 1000 : 500 });
   if (q.error) { bug('tables', game + ' Play now refused: ' + q.error); return; }
-  if (q.create) { const c = await b.call('comp.create', { game, stakes: 0, buyin: game === 'poker' ? 1000 : 500, listed: true }); if (c.error) { bug('tables', game + ' create refused: ' + c.error); return; } code = c.code; } else code = q.code;
+  if (q.create) { const c = await b.call('comp.create', { game, pv, stakes: 0, buyin: game === 'poker' ? 1000 : 500, listed: true }); if (c.error) { bug('tables', game + ' create refused: ' + c.error); return; } code = c.code; } else code = q.code;
   const path0 = 'rooms/' + code; const onDoc = m => { if (m.path !== path0 || !m.data) return; if ((m.data.rev || 0) > rev) { rev = m.data.rev; doc = m.data; lastChange = Date.now(); check(doc); } };
   b.s.on('doc', onDoc); b.s.emit('sub', path0);
   const check = r => {
@@ -368,7 +368,8 @@ async function table(b, game, opts) {
       const mv = (name, a) => b.call('comp.move', { code, mv: name, a }).then(x => { if (x.error && !/Not your turn|Slow down|closed/.test(x.error)) bug('tables', game + ' move "' + name + (a && a.type ? ' ' + a.type : '') + '" refused: ' + x.error, { code, phase: r.phase, a }); acted++; return x; });
       if (Math.random() < .02) await mv('say', { text: pick(['nice hand', 'gl all', 'wow']) });
       if (game === 'poker') {
-        if (r.phase === 'lobby' || r.phase === 'between' && Date.now() - (r.updatedAt || 0) > 8000) await mv('start');
+        if (sng && (r.sng.done || r.seats[i].out)) { await sleep(3000); break; }
+        if (!sng && (r.phase === 'lobby') || r.phase === 'between' && Date.now() - (r.updatedAt || 0) > 8000) await mv('start');
         const L = FE.legal(r, i);
         if (L && r.turnId) {
           let type = 'fold', amount = 0; const x = Math.random();
@@ -376,7 +377,7 @@ async function table(b, game, opts) {
           await mv('poker', { tid: r.turnId, type, amount });
         }
         if (r.phase === 'between' && Math.random() < .2) await mv('show');
-        if (r.seats[i].stack === 0 && r.phase !== 'hand') { const t = await b.call('comp.topup', { code, amount: 1000 }); if (t.error && !/between hands/.test(t.error)) bug('tables', 'poker top-up refused: ' + t.error, { code }); }
+        if (!sng && r.seats[i].stack === 0 && r.phase !== 'hand') { const t = await b.call('comp.topup', { code, amount: 1000 }); if (t.error && !/between hands/.test(t.error)) bug('tables', 'poker top-up refused: ' + t.error, { code }); }
       } else if (game === 'blackjack') {
         if (r.phase === 'lobby' || r.phase === 'settled') await mv('start');
         else if (r.phase === 'betting' && !r.seats[i].ready) await mv('bjbet', { amount: pick([10, 20, 50]), ready: true });
@@ -402,7 +403,7 @@ async function table(b, game, opts) {
     tally('table-' + game, 'runs'); counts['table-' + game].moves = (counts['table-' + game].moves || 0) + acted;
   }
 }
-A.poker = b => table(b, 'poker'); A.blackjack = b => table(b, 'blackjack'); A.inbetween = b => table(b, 'inbetween');
+A.poker = b => table(b, 'poker'); A.omaha = b => table(b, 'poker', { pv: 'omaha' }); A.sng = b => table(b, 'poker', { pv: 'sng', ms: 240e3 }); A.blackjack = b => table(b, 'blackjack'); A.inbetween = b => table(b, 'inbetween');
 
 // chess: sit, play a bot (free) with random legal moves to the end
 A.chess = async b => {
@@ -496,7 +497,7 @@ A.fuzz = async b => {
 /* ---------------- roles ---------------- */
 const ROLES = {
   gambler: { spend: 2, slots: 4, roulette: 3, craps: 2, baccarat: 2, sicbo: 2, vpoker: 2, pusher: 2, claw: 2, bingo: 2, keno: 2, hilo: 2, plinko: 2, six: 2, scratch: 2, vslot: 3, war: 1, reddog: 1, tcp: 1, lir: 1, uth: 1, paigow: 1, pulltab: 2, spins: 1, crash: 2, race: 1, skill: 1, lobby: 1 },
-  tables: { poker: 6, blackjack: 3, inbetween: 2, lobby: 1, social: 1 },
+  tables: { poker: 3, omaha: 2, sng: 2, blackjack: 3, inbetween: 2, lobby: 1, social: 1 },
   social: { spend: 3, lobby: 4, social: 3, shop: 3, beg: 2, skill: 2, xmas: 1, crash: 1, chess: 2 },
   markets: { bankvault: 3, stocks: 4, orders: 3, sports: 3, crash: 1, race: 1, slots: 1 },
   chess: { chess: 6, social: 1, lobby: 1 },

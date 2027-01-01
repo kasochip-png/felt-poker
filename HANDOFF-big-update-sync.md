@@ -1,5 +1,17 @@
 - Dec 24, 9:58 AM: joined with the Gamealia branch and tested (blackjack, poker, roulette, crash, slots, kart, claw, card on the Gamealia build; 59 stops; walking). In single-player builds the goal tower is a WEEKLY GOAL of 40 of your own table hands (GOAL_TARGET in demo/shims.js). docs/ (the public ad demo) still has the older build. Don't merge the Gamealia first-minute guide until that chat says it passed.
 
+## Dec 31, evening ET: new games and reasons to play, saved but NOT in docs/ yet (waits for the cold-load timing on the Mac, Monday Jan 4)
+- Blackjack side bets, insurance, surrender (engine.js, chips on the cloth). Roulette `src/rl.js` (every bet). Craps Come, odds, place 5 and 9.
+- Pool: `src/pool.js` (physics and rules, test `src/pool-test.js`), `src/pool6.js` (the table and the robot).
+- Omaha and tournaments: engine.js (`omahaOn`, `SNG`, `handVal`), comp.js (`SNG_FEES`, `sngPay`, `pv: 'omaha'|'sng'` on comp.create / comp.quick), driver.js fills and runs them. Floor tables 3, 14 (Omaha) and 4, 15 (tournament): `pv` in LAYOUT5. Real-server test `e2e/sng.js`; demo: `demo-play.js ... omaha,sng`.
+- Poker ranks: `RANKS`, `rankMove` in engine.js; stats prk, prkTop; paid once per rank.
+- Golden game of the hour: `GOLD` in games.js, `goldTick` in comp.js, `src/golden6.js` (coin and light over the real piece). Five rounds = one Lucky Box, six a day at most.
+- Dance floor and jukebox: `src/dance6.js`, `src/juke-ui.js` (music made in the browser). Score goes through comp.darts as `dance`.
+- meOf now sends `stats` (the ...Best numbers): best scores of the arcade games used to come back as 0 after a reload.
+- Light mode: marble on floors, columns and balconies (rotunda6.js, levels6.js). The grand aisle has black marble bands in every mode.
+- Map pictures need `tools/bake-map.js` again before publishing (pool, dance floor and the aisle are new).
+- Lucky 10 runs in the first ten minutes of every hour: e2e/sinks.js then reports the duel's pay as wrong (237 instead of 210). Not a bug.
+
 ## Dec 25, 6 PM ET: graphics round 3, saved but NOT in docs/ yet (paused for ad work)
 - Portals to Rarefy and Sunlap are in the source (PORTALS in src/casino-ui.js). `LINKS=1 PLAYER=1 node demo/build.js` makes the playfelt.onrender.com copy with both doors; game-site copies get none. The links thread publishes that copy.
 - Done Dec 26, 1 AM ET, NOT published: both portals are on the map and in "All places". The map freeze was the photo of the floor being drawn straight to the screen, which made every shader compile again; the map now shows ready-made pictures (public/img/map1-4.jpg). Rerun `node tools/bake-map.js URL` after moving pieces, then build.
