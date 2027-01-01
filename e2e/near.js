@@ -6,7 +6,7 @@ const WALK = ['dance', 'level1', 'level2', 'level3', 'level4', 'skyrun'], KIND =
   await p.goto(process.argv[2]); await p.waitForSelector('#czLoad.gone', { timeout: 100000, state: 'attached' }); await p.waitForTimeout(1500);
   for (const k of keys) {
     const ok = await p.evaluate(k => FELT_CASINO.goTo(k), k); await p.waitForTimeout(450); if (WALK.includes(k) && ok) continue;
-    const n = await p.evaluate(() => { const n = __felt.cz.near; return n ? [n.kind, n.game] : []; }), want = k in KIND ? KIND[k] : k;
+    const n = await p.evaluate(() => { const n = __felt.cz.near; return n && document.querySelector('#czNear').getClientRects().length ? [n.kind, n.game] : []; }), want = k in KIND ? KIND[k] : k;
     if (k === 'chess' && !(await p.evaluate(() => __felt.cz.near.board))) { bad++; console.log('FAIL chess: no board number'); }
     if (!ok || !n.length || (want && !n.includes(want))) { bad++; console.log('FAIL', k, 'offers', n.join('/') || 'nothing'); }
   }

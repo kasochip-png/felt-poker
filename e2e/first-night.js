@@ -39,5 +39,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); let fails = 0; const ok
     await ev(() => { const e = document.querySelector('#ktUI [data-a=exit],#ktUI [data-a="v:home"]'); if (e) e.click(); }); await sleep(1500); await ev(() => { const e = document.querySelector('#ktUI [data-a=exit]'); if (e) e.click(); }); await sleep(8000); console.log('    after: ' + await bar()); await shot('12-after');
     ok(await ev(() => document.querySelector('#czTop').getClientRects().length > 0 && !document.documentElement.classList.contains('fnon')), 'the buttons at the top are back');
   } else { await press('[data-fn=x]', 'skip'); await sleep(2500); ok(await night() === 0 && !(await ev(() => document.documentElement.classList.contains('fnon'))), 'skipping turns everything on'); await shot('12-skipped'); }
+  // the goal bar is up now: the button to play must still be there to SEE, and Go must lead to a game (Jan 1: a style hid every one of them)
+  const seen1 = () => { const e = document.querySelector('#czNear.on'), r = e && e.getBoundingClientRect(); return r && r.width > 40 && e.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)) ? e.innerText.replace(/\s+/g, ' ') : null; };
+  ok(await until(() => /boss/i.test((document.getElementById('fnBar') || {}).innerText || ''), 9000), 'the first goal: ' + await bar()); await ev(() => FELT_CASINO.goTo('roulette')); ok(/Roulette/.test(await until(seen1, 6000)), 'the Roulette button can be seen under the goal bar');
+  await press('#fnBar [data-rd=go]', 'Go'); await sleep(2500); ok(/Penny/.test(await until(seen1, 6000)), 'Go brings you to Penny, with a button'); await shot('13-penny'); await press('#czNear', 'take on Penny'); ok(await until(() => __felt.cz.sheet === 'darts', 9000), 'the match starts'); await sleep(1500); await shot('14-match');
   console.log(fails ? fails + ' FAILED' : 'all good'); await b.close(); process.exit(fails ? 1 : 0);
 })();

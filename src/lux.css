@@ -633,7 +633,7 @@ body:has(#cmodal .rl3d) #czTop .sp~*{visibility:hidden}
 .modal:has(.cpdock) .sixbets{grid-template-columns:repeat(4,1fr)}.modal:has(.cpdock) .sixx{min-height:58px;padding:6px 2px;text-align:center}.modal:has(.cpdock) .sixx b{font-size:16px}.modal:has(.cpdock) .sixx small{font-size:10.5px;line-height:1.3}
 .kph{white-space:nowrap}
 .modal:is(:has(.cpdock),:has(.rl3d)) .fine{color:#b3a892;opacity:1}
-body:has(#fnBar) .cznear{display:none!important}   /* the opening asks one thing at a time */
+body:has(#fnBar.big) .cznear{display:none!important}   /* the opening asks one thing at a time */
 
 /* while the game is being taught step by step, the long text in its panel waits until you have made your first bet */
 html.coteach #cmodal .hint{display:none}

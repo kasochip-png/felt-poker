@@ -9,7 +9,7 @@ const keys = 'golden,blastoff,trophy,leaders,cards,sports,stocks,bank,race,rain,
   const until = async (f, ms) => { const t = Date.now(); for (;;) { const r = await p.evaluate(f).catch(() => null); if (r || Date.now() - t > ms) return r; await p.waitForTimeout(120); } };
   const panel = () => { const e = [...document.querySelectorAll('#czSheet.on,.modal,#chUI.on,#begUI,.sheet')].find(e => e.getClientRects().length && e.innerText.trim().length > 8); return e ? e.innerText.replace(/\s+/g, ' ') : ''; };
   for (const k of L) { cur = k;
-    await p.evaluate(k => FELT_CASINO.goTo(k), k); if (!await until(() => !!document.querySelector('#czNear.on'), 2500)) { fail(k, 'no button'); continue; }
+    await p.evaluate(k => FELT_CASINO.goTo(k), k); if (!await until(() => { const e = document.querySelector('#czNear.on'); return !!e && e.getClientRects().length > 0; }, 2500)) { fail(k, 'no button'); continue; }
     await p.evaluate(() => document.querySelector('#czNear.on').click()); if (!await until(panel, 6000)) { fail(k, 'nothing opened'); continue; }
     await p.waitForTimeout(900); const t = await p.evaluate(panel); if (/\bNaN\b|undefined|\[object|\bnull\b|Loading…/.test(t)) fail(k, 'says: ' + t.slice(0, 120));
     await p.evaluate(() => { const x = [...document.querySelectorAll('[aria-label="Close"],.mx,.czx')].find(e => e.getClientRects().length); if (x) x.click(); });

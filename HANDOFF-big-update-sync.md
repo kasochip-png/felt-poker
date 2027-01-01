@@ -6,6 +6,8 @@
 - Big wins (net 5,000+) go through winCine() in games-ui.js: the net chips big and gold, the game's name small. Poker's big hands still call cinema() with the hand's name.
 - In the opening (html.fnbare) th6Cam lifts the dartboard clear of the words, and #fnBar.big sits above the win effect.
 - Bar and Grand Wheel cards lost their kickers and extra Close buttons.
+- FIXED before release: `body:has(#fnBar) .cznear` hid every Play button while the goal bar was up. Only #fnBar.big hides it now. first-night.js, near.js and open-all.js check that the button can be SEEN; ?open=0 has no goal bar, so first-night.js is the one that covers it.
+- felt.firstHide: 1 = skipped the opening (goal bar stays), 2 = closed the goal bar.
 
 ## Jan 1, 1:00 PM ET: loading screen, stray clicks, slow computers (tested, pushed, NOT live)
 - `public/img/load.webp` behind the loading bar (CSS in lux.css/style.css, preload in build.sh).
