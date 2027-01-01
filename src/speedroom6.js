@@ -186,7 +186,7 @@ function srFinish6() {   // the casino can also be built again while the track s
 const SRF = new THREE.Frustum(), SRM = new THREE.Matrix4(), SRB = new THREE.Box3();
 function srStep6(t, dt) {
   const S = SR6; if (!S.on) return; if (!S.ready) return srReady6(t);
-  if (S.open < 1) { S.open = Math.min(1, S.open + dt / 1600); const k = S.open * S.open * (3 - 2 * S.open); S.door.scale.y = Math.max(0.001, 1 - k); S.door.position.y = S.h - S.h * (1 - k) / 2; if (S.open >= 1) { S.door.visible = false; for (const L of [solids, obst || []]) { const i = L.findIndex(o => o.sr6bar); if (i >= 0) L.splice(i, 1); } } }
+  if (S.open < 1) { S.open = Math.min(1, S.open + dt / 1600); const k = S.open * S.open * (3 - 2 * S.open); S.door.scale.y = Math.max(0.001, 1 - k); S.door.position.y = S.h - S.h * (1 - k) / 2; if (S.open >= 1) { S.door.visible = false; if (S.want) { S.want = false; if (roam && !meY && Math.hypot(mePos.x - 42, mePos.z - S.zc) < 2) FELT_CASINO.goTo('speedway'); }   /* you came before it was built: in you go */ for (const L of [solids, obst || []]) { const i = L.findIndex(o => o.sr6bar); if (i >= 0) L.splice(i, 1); } } }
   // people past the opening are lit and drawn with the pit hall
   const mv = (o, x) => { if (!o) return; const inn = x > S.x0, P = KT3.people; if (inn === (o.parent === P)) return; if (inn) { o.userData.sr6 = o.parent; if (HD6 && o.userData.rig) HD6.drop(o); P.add(o); } else (o.userData.sr6 || scene).add(o); if (typeof SLIM6 === 'object') SLIM6.dirty = true; };
   if (me) for (const o of [me, meTag, meBlob]) mv(o, me.position.x); for (const e of peers.values()) for (const o of [e.av, e.tag, e.ring]) mv(o, e.av.position.x);

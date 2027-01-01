@@ -10,6 +10,9 @@ const WALK = ['dance', 'level1', 'level2', 'level3', 'level4', 'skyrun'], KIND =
     if (k === 'chess' && !(await p.evaluate(() => __felt.cz.near.board))) { bad++; console.log('FAIL chess: no board number'); }
     if (!ok || !n.length || (want && !n.includes(want))) { bad++; console.log('FAIL', k, 'offers', n.join('/') || 'nothing'); }
   }
+  if (!process.argv[3] || keys.includes('speedway')) {   // even if you go before the room is built, you end up by your kart with its button
+    await p.evaluate(() => FELT_CASINO.goTo('speedway')); let n = ''; for (let i = 0; i < 200 && !/kart/i.test(n); i++) { await p.waitForTimeout(250); n = await p.evaluate(() => { const e = document.querySelector('#czNear.on'); return e && e.getClientRects().length ? e.innerText : ''; }); } if (!/kart/i.test(n)) { bad++; console.log('FAIL speedway offers', n || 'nothing'); }
+  }
   // a wish or a song opens nothing, so the walking keys must work again right after
   for (const [k, u] of [['wish', null], ['dance', { kind: 'juke' }]]) {
     await p.evaluate(k => FELT_CASINO.goTo(k), k); await p.waitForTimeout(700); await p.evaluate(u => __felt.pick(u || __felt.cz.near), u); await p.waitForTimeout(4500);

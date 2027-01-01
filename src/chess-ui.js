@@ -219,7 +219,7 @@ function chRender(){
   // the side dock
   h += '<div class="chdock" role="dialog" aria-label="Chess board '+st.id+'">';
   h += '<div class="chhd"><div><b>Board '+st.id+(st.vip?' · VIP':'')+'</b><small>'+esc(tc.label)+(st.setup.rated?' · Rated':' · Unrated')+'</small></div>';
-  h += '<div class="chtools"><button data-ch="view" title="Camera (V)" aria-label="Change view">'+({table:'3D',tactical:'Top',flat:'2D'}[CHS.view])+'</button>'+(c?'':'<button data-ch="flip" title="Flip side (F)" aria-label="Flip side">⇅</button>')+'<button data-ch="mute" aria-label="Sound">'+(CHS.mute?'🔇':'🔊')+'</button><button class="chx" data-ch="close" aria-label="Close">✕</button></div></div>';
+  h += '<div class="chtools"><button data-ch="view" title="Camera (V)" aria-label="Change view">'+({table:'3D',tactical:'Top',flat:'2D'}[CHS.view])+'</button>'+(c?'':'<button data-ch="flip" title="Flip side (F)" aria-label="Flip side">⇅</button>')+'<button data-ch="mute" aria-label="Sound">'+(CHS.mute?ICO.mute:ICO.sound)+'</button><button class="chx" data-ch="close" aria-label="Close">✕</button></div></div>';
   if(st.pot && st.phase==='active') h += '<div class="chpot">POT: '+fmt(st.pot)+' CHIPS</div>';
   if(CHS.err) h += '<div class="cherr">'+esc(CHS.err)+'</div>';
   if(st.phase==='open' || st.phase==='setup') h += chSetupCard(st, c);

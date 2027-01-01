@@ -181,7 +181,7 @@ function mkOrder(){
 function mkCancel(id){ NG.busy = true; ngR(); cCall('st.cancel', {id:id}).then(function(r){ NG.busy = false; MK.st.orders = r.orders; ngSetBank(r.bank); ngR(); }).catch(ngFail); }
 
 /* ---------------- Sportsbook ---------------- */
-var MK_ICON = { football: '🏈', hoops: '🏀', soccer: '⚽' };
+var MK_ICON = { football: ICO.football, hoops: ICO.hoop, soccer: ICO.soccer };
 var MK_PICK = { home: 'home', away: 'away', draw: 'Draw', over: 'Over', under: 'Under' };
 function mkSbState(st){ if(!st) return; var was = MK.sb && MK.sb.phase, wasId = MK.sb && MK.sb.id; MK.sb = st; MK.off = st.now - Date.now();
   if(st.id !== wasId){ MK.pick = null; MK.mine = null; } if(st.mine) MK.mine = st.mine;
@@ -274,7 +274,7 @@ var MKR_PICK = { home: 1, away: 1, draw: 1, sh: 1, sa: 1, over: 1, under: 1 };
 function mkSbHTML(){
   if(window.FELT_DEMO) MK.sbt = 'quick';   // the demo has no live scores to show
   var R = MK.sbr, real = MK.sbt !== 'quick';
-  var h = '<div class="mksbt">'+(window.FELT_DEMO ? '' : '<button class="'+(real?'on':'')+'" data-mk="sbt" data-v="real">🏟️ Real games</button>')+'<button class="'+(!real?'on':'')+'" data-mk="sbt" data-v="quick">⚡ FELT League · every 3 min</button>'+(NG_NAMES.race?'<button data-mk="sbt" data-v="race">🏇 Horse races</button>':'')+'</div>';
+  var h = '<div class="mksbt">'+(window.FELT_DEMO ? '' : '<button class="'+(real?'on':'')+'" data-mk="sbt" data-v="real">Real games</button>')+'<button class="'+(!real?'on':'')+'" data-mk="sbt" data-v="quick">FELT League</button>'+(NG_NAMES.race?'<button data-mk="sbt" data-v="race">Horse races</button>':'')+'</div>';
   if(real && NG3.d3==='sports') return '<div id="mkSb" class="d3">'+h+'<p class="fine" style="text-align:center;color:#e9bd55">Tap a game’s odds to put that game on the counter, then drop your chips.</p>'+mkRealHTML()+'</div>';
   return h + (real ? mkRealHTML() : mkSbQuickHTML());
 }

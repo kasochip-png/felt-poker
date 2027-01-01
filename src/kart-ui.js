@@ -17,7 +17,7 @@ function ktT(ms){ return window.FELT_KARTS ? window.FELT_KARTS.fmtTime(ms) : '';
   '#ktUI .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}'+
   '#ktUI .stats div{background:#ffffff0d;border:1px solid #ffffff14;border-radius:12px;padding:8px 6px;text-align:center}#ktUI .stats b{display:block;font:800 16px Inter;color:#fff}#ktUI .stats small{color:#b9ad94;font-size:11px}'+
   '#ktUI .big{display:flex;align-items:center;gap:12px;width:100%;margin:0 0 9px;padding:12px 14px;border-radius:14px;border:1px solid #ffffff1c;background:#ffffff0c;color:#fff;font:700 15px Inter;text-align:left;cursor:pointer;transition:background .2s,transform .15s}'+
-  '#ktUI .big:hover{background:#e9bd551f;transform:translateY(-1px)}#ktUI .big i{font-style:normal;font-size:22px;width:30px;text-align:center}#ktUI .big span{display:block;font:500 12px Inter;color:#b9ad94;margin-top:2px}'+
+  '#ktUI .big:hover{background:#e9bd551f;transform:translateY(-1px)}#ktUI .big i{font-style:normal;font-size:22px;width:30px;text-align:center;color:#e9bd55}#ktUI .big .ico{width:24px;height:24px;display:block;margin:auto}#ktInv .ico{width:20px;height:20px;color:#e9bd55;flex:none}#ktUI .big span{display:block;font:500 12px Inter;color:#b9ad94;margin-top:2px}'+
   '#ktUI .go{width:100%;padding:13px;border:0;border-radius:14px;background:linear-gradient(180deg,#f3d98d,#c9a24e);color:#1b1203;font:900 16px Inter;letter-spacing:.06em;cursor:pointer;box-shadow:0 8px 24px #0008;margin-top:6px}'+
   '#ktUI .go:disabled{opacity:.5;cursor:default}'+
   '#ktUI .ghost{background:none;border:0;color:#b9ad94;font:600 13px Inter;cursor:pointer;padding:8px 0;margin-top:4px}#ktUI .ghost+.ghost{margin-left:22px}#ktUI .ghost:hover{color:#ffe7b0}'+
@@ -55,7 +55,7 @@ if(window.FELT_NET){
   window.FELT_NET.on('kart.state', function(st){ ktGotRace(st); });
   window.FELT_NET.on('kart.pos', function(d){ var K = window.FELT_KART; if(K && K.on) K.pos(d); });
   window.FELT_NET.on('kart.lap', function(d){ var me = ktMe(); if(!me || d.pid!==me.id) return; KTS.lapNote = { ms:d.ms, pb:d.pb, rec:d.rec, t:Date.now() }; if(d.rec){ sound && sound('win'); ktSendGhost(d.ms); } });
-  window.FELT_NET.on('kart.record', function(d){ if(!KTS.open) toast('🏁 '+d.name+' set a new Speedway lap record: '+ktT(d.ms)+'!'); });
+  window.FELT_NET.on('kart.record', function(d){ if(!KTS.open) toast(d.name+' set a new Speedway lap record: '+ktT(d.ms)+'!'); });
   window.FELT_NET.on('kart.closed', function(d){ if(KTS.watchId && d.id===KTS.watchId){ ktStopWatch(); toast(d.why||'That race closed.'); return; } if(KTS.race && d.id===KTS.race.id){ KTS.race = null; KTS.view='home'; toast(d.why||'The race closed.'); ktRender(); } });
   window.FELT_NET.on('kart.invited', function(d){ ktInvite(d); });
 }
@@ -145,7 +145,7 @@ function ktSet(p){ cCall('kart.set', p).then(function(r){ if(r && r.race) ktGotR
 function ktLoadFriends(){ cCall('comp.friends').then(function(r){ KTS.friends = (r && r.friends) || []; ktRender(); }).catch(function(){}); }
 function ktInviteF(pid){ cCall('kart.invite', { pid:pid }).then(function(){ toast('Invite sent.'); }).catch(function(e){ toast(e.message); }); }
 function ktInvite(d){
-  var el = ktEl('ktInv'); el.innerHTML = '🏁 <span><b>'+esc(d.from)+'</b> invited you to a '+d.laps+'-lap kart race'+(d.wager? ' ('+fmt(d.wager)+' chips to enter)':'')+'</span><button data-k="y">Join</button><button class="x" data-k="n">Later</button>';
+  var el = ktEl('ktInv'); el.innerHTML = ICO.flag+' <span><b>'+esc(d.from)+'</b> invited you to a '+d.laps+'-lap kart race'+(d.wager? ' ('+fmt(d.wager)+' chips to enter)':'')+'</span><button data-k="y">Join</button><button class="x" data-k="n">Later</button>';
   el.style.display='flex'; el.onclick = function(e){ var k = e.target && e.target.getAttribute('data-k'); if(!k) return; el.style.display='none'; if(k==='y'){ if(!KTS.open) ktOpen(); setTimeout(function(){ ktJoin(d.id); }, 700); } };
   clearTimeout(KTS.invT); KTS.invT = setTimeout(function(){ el.style.display='none'; }, 20000);
 }
@@ -161,9 +161,9 @@ function ktRender(){
     var tch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
     h += '<h2>SPEEDWAY</h2><div class="sub">A 612 m kart circuit with five corners. '+(tch && innerWidth < 900 ? 'Steer with ◀ ▶, gas ▲, brake ■, and hold DRIFT to slide.' : 'W / ↑ gas, S / ↓ brake, A D / ← → steer, Space drifts, C changes the camera, R puts you back on track.')+'</div>';
     if(me) h += '<div class="stats"><div><b>'+(M.best? ktT(M.best):'—')+'</b><small>Best lap</small></div><div><b>'+(M.wins||0)+'</b><small>Wins</small></div><div><b>'+(M.races||0)+'</b><small>Races</small></div></div>';
-    h += '<button class="big" data-a="v:bots"><i>🏎️</i><div>Race the bots<span>Rookie, Club or Pro drivers. Podium finishes pay chips.</span></div></button>';
-    h += '<button class="big" data-a="v:friends"><i>🏁</i><div>Race your friends<span>Make a race, invite friends, put chips on it.</span></div></button>';
-    h += '<button class="big" data-a="tt"><i>⏱️</i><div>Time trial<span>Just you and the clock. Chase the lap record.</span></div></button>';
+    h += '<button class="big" data-a="v:bots"><i>'+ICO.kart+'</i><div>Race the bots<span>Rookie, Club or Pro drivers. Podium finishes pay chips.</span></div></button>';
+    if(!window.FELT_DEMO) h += '<button class="big" data-a="v:friends"><i>'+ICO.flag+'</i><div>Race your friends<span>Make a race, invite friends, put chips on it.</span></div></button>';
+    h += '<button class="big" data-a="tt"><i>'+ICO.clock+'</i><div>Time trial<span>Just you and the clock. Chase the lap record.</span></div></button>';
     var live = KTS.live || [];
     if(live.length){ h += '<label class="l">Live now</label><div class="list">'; live.forEach(function(r){ h += '<div><i class="dot" style="background:#ff2a1f"></i><span class="nm">'+esc(r.hostName)+'’s race</span><small>'+r.n+(r.n===1?' driver':' drivers')+(r.bots? ' + '+r.bots+' bots':'')+' · '+r.laps+(r.laps===1?' lap':' laps')+'</small><button data-w="'+r.id+'">Watch</button></div>'; }); h += '</div>'; }
     if(KTS.races.length){ h += '<label class="l">Open races</label><div class="list">'; KTS.races.forEach(function(r){ h += '<div><span class="nm">'+esc(r.hostName)+'’s race</span><small>'+r.n+' in · '+r.laps+' laps'+(r.wager? ' · '+fmt(r.wager)+' chips':'')+'</small><button data-j="'+r.id+'">Join</button></div>'; }); h += '</div>'; }
@@ -184,7 +184,7 @@ function ktRender(){
     h += '<label class="l">Laps</label><div class="row">'+RC.LAPS.map(function(n){ return ktSeg('laps',n,n,F.laps===n); }).join('')+'</div>';
     h += '<label class="l">Wager per driver (chips, 0 = for fun)</label><input class="num" id="ktWager" type="number" min="0" step="100" value="'+(F.wager||0)+'">';
     h += '<label class="l">Fill the grid with bots</label><div class="row">'+[0,2,4].map(function(n){ return ktSeg('fbots',n,n?n+' bots':'No bots',(F.fbots||0)===n); }).join('')+'</div>';
-    h += '<div class="row">'+ktSeg('priv',F.priv?0:1,F.priv?'🔒 Invite only':'🌐 Anyone can join',true)+'</div>';
+    h += '<div class="row">'+ktSeg('priv',F.priv?0:1,F.priv?'Invite only':'Anyone can join',true)+'</div>';
     h += err+'<button class="go" data-a="friends"'+(KTS.busy?' disabled':'')+'>MAKE THE RACE</button><button class="ghost" data-a="v:home">← Back</button>';
     h += '<div class="fine">Bots never take chips. A wager needs two or more real players on different devices.</div>';
   }
