@@ -20,7 +20,7 @@ function ktT(ms){ return window.FELT_KARTS ? window.FELT_KARTS.fmtTime(ms) : '';
   '#ktUI .big:hover{background:#e9bd551f;transform:translateY(-1px)}#ktUI .big i{font-style:normal;font-size:22px;width:30px;text-align:center}#ktUI .big span{display:block;font:500 12px Inter;color:#b9ad94;margin-top:2px}'+
   '#ktUI .go{width:100%;padding:13px;border:0;border-radius:14px;background:linear-gradient(180deg,#f3d98d,#c9a24e);color:#1b1203;font:900 16px Inter;letter-spacing:.06em;cursor:pointer;box-shadow:0 8px 24px #0008;margin-top:6px}'+
   '#ktUI .go:disabled{opacity:.5;cursor:default}'+
-  '#ktUI .ghost{background:none;border:0;color:#b9ad94;font:600 13px Inter;cursor:pointer;padding:8px 0;margin-top:4px}'+
+  '#ktUI .ghost{background:none;border:0;color:#b9ad94;font:600 13px Inter;cursor:pointer;padding:8px 0;margin-top:4px}#ktUI .ghost+.ghost{margin-left:22px}#ktUI .ghost:hover{color:#ffe7b0}'+
   '#ktUI .row{display:flex;gap:6px;margin:6px 0 12px;flex-wrap:wrap}#ktUI label.l{display:block;color:#b9ad94;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;margin-top:6px}'+
   '#ktUI .seg{flex:1;min-width:52px;padding:9px 6px;border-radius:10px;border:1px solid #ffffff1c;background:#ffffff0a;color:#efe6d2;font:700 13px Inter;cursor:pointer}#ktUI .seg.on{background:#e8cd85;border-color:#e8cd85;color:#1b1203}'+
   '#ktUI input.num{width:100%;padding:10px 12px;border-radius:10px;border:1px solid #ffffff22;background:#110f0c;color:#fff;font:700 15px Inter;box-sizing:border-box}'+
@@ -41,6 +41,7 @@ function ktT(ms){ return window.FELT_KARTS ? window.FELT_KARTS.fmtTime(ms) : '';
   '#ktFade{position:fixed;inset:0;z-index:80;background:#000;opacity:0;pointer-events:none;transition:opacity .45s}#ktFade.on{opacity:1}#ktFade div{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font:700 22px Cinzel,Georgia,serif;letter-spacing:.2em;color:#f0d79c}'+
   'body.ktOn #cz>*:not(#czc):not(#toast):not(#fx){display:none!important}body.ktOn #mailBtn,body.ktDrive #fbBtn{display:none!important}'+
   '#ktInv{position:fixed;z-index:90;left:50%;top:16px;transform:translateX(-50%);background:#14110df4;border:1px solid #e9bd5588;border-radius:16px;padding:12px 16px;color:#fff;font:600 14px Inter;box-shadow:0 20px 50px #000a;display:flex;gap:10px;align-items:center}#ktInv button{padding:8px 14px;border-radius:10px;border:0;background:#e8cd85;color:#1b1203;font:800 13px Inter;cursor:pointer}#ktInv .x{background:#ffffff1a}'+
+  '#ktHud.tch:has(.lights) .spd{opacity:0}'+
   '#ktHud.tch .spd{right:auto;left:50%;transform:translateX(-50%);bottom:auto;top:calc(70px + env(safe-area-inset-top,0px));text-align:center}#ktHud.tch .spd b{font-size:38px}#ktHud.tch .spd small{font-size:10px}'+
   '@media (max-width:640px){#ktHud .tl{padding:8px 12px;min-width:0}#ktHud .pos{font-size:32px}#ktHud .tr{top:auto;bottom:calc(122px + env(safe-area-inset-bottom,0px));left:14px;right:auto;flex-direction:column;gap:6px}#ktHud .tr button{padding:7px 10px;font-size:11px}#ktUI{left:10px;right:10px;top:auto;bottom:calc(10px + env(safe-area-inset-bottom,0px));width:auto;max-height:66%}#ktHud .spd b{font-size:44px}#ktHud .ord{display:none}#ktHud .mini{display:none}}';
   var st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
@@ -204,7 +205,7 @@ function ktRender(){
     var K = window.FELT_KART, wi = K && K.watchInfo;
     h += '<h2>WATCHING</h2><div class="sub">From the stands'+(wi? ' · following <b style="color:'+wi.color+'">'+esc(wi.name)+'</b> (P'+wi.pos+' of '+wi.of+')':'')+'</div>';
     if(wi && wi.order.length){ h += '<div class="list">'; wi.order.forEach(function(r, i){ h += '<div><i class="dot" style="background:'+r.color+'"></i><span class="nm">'+(i+1)+'. '+esc(r.name)+(r.bot?' <small style="color:#8394ad">bot</small>':'')+'</span></div>'; }); h += '</div>'; }
-    h += '<div class="row"><button class="seg" data-a="wprev">◀ Driver</button><button class="seg" data-a="wnext">Driver ▶</button><button class="seg on" data-a="wcam">'+(wi && wi.mode==='chase'?'📷 Chase cam':'📺 TV cameras')+'</button></div>';
+    h += '<div class="row"><button class="seg" data-a="wprev">◀ Driver</button><button class="seg" data-a="wnext">Driver ▶</button><button class="seg on" data-a="wcam">'+(wi && wi.mode==='chase'?'Chase cam':'TV cameras')+'</button></div>';
     h += err+'<button class="ghost" data-a="wstop">Stop watching</button>';
   }
   else if(KTS.view==='results' && KTS.done){
@@ -212,7 +213,7 @@ function ktRender(){
     h += '<h2>'+(mine && mine.place===1 ? 'YOU WON!' : 'RESULTS')+'</h2><div class="sub">'+(d.mode==='tt'?'Time trial':d.laps+(d.laps===1?' lap':' laps'))+(d.wager && d.members.length>1? ' · pot '+fmt(d.wager*d.members.length):'')+'</div>';
     h += '<table>'; (d.results||[]).forEach(function(x){ h += '<tr'+(x.pid && x.pid===mid?' class="ktmine"':'')+'><td class="p">'+(x.place||'—')+'</td><td><i class="dot" style="display:inline-block;width:10px;height:10px;border-radius:50%;background:'+x.color+';margin-right:6px"></i>'+esc(x.name)+(x.human?'':' <small style="color:#8394ad">bot</small>')+'</td><td style="text-align:right">'+(x.dnf?'DNF':ktT(x.fin))+(x.won? '<br><small style="color:#2bd17e">+'+fmt(x.won)+' pot</small>':'')+(x.prize? '<br><small style="color:#2bd17e">+'+fmt(x.prize)+' prize</small>':'')+(x.capped? '<br><small>daily prizes used</small>':'')+'</td></tr>'; }); h += '</table>';
     if(mine && mine.best) h += '<div class="fine">Your best lap: '+ktT(mine.best)+'</div>';
-    h += (KTS.doneWatch ? '' : '<button class="go" data-a="again">RACE AGAIN</button>')+'<button class="ghost" data-a="v:home">← Speedway menu</button>';
+    h += (KTS.doneWatch ? '' : '<button class="go" data-a="again">RACE AGAIN</button>')+'<button class="ghost" data-a="exit">Back to the casino</button><button class="ghost" data-a="v:home">Speedway menu</button>';
   }
   if(el._h !== h){ el._h = h; el.innerHTML = h; }
 }
@@ -241,7 +242,7 @@ ktEl('ktUI').addEventListener('input', function(e){ if(e.target && e.target.id==
 function ktHudStart(){
   if(KTS.hudT) return; var el = ktEl('ktHud');
   var touch = ('ontouchstart' in window) || navigator.maxTouchPoints > 0;
-  el.innerHTML = '<div class="tl"></div><div class="ord"></div><div class="tr"><button data-h="cam">📷 Camera</button><button data-h="reset">↺ Reset</button><button data-h="quit">Quit</button></div><canvas class="mini" width="340" height="280"></canvas><div class="spd"><b>0</b><small>MPH</small></div><div class="msgw"></div><div class="lightsw"></div><div class="notew"></div>'+
+  el.innerHTML = '<div class="tl"></div><div class="ord"></div><div class="tr"><button data-h="cam">Camera</button><button data-h="reset">Reset</button><button data-h="quit">Quit</button></div><canvas class="mini" width="340" height="280"></canvas><div class="spd"><b>0</b><small>MPH</small></div><div class="msgw"></div><div class="lightsw"></div><div class="notew"></div>'+
     (touch ? '<div class="touch"><button data-t="left" style="left:18px">◀</button><button data-t="right" style="left:110px">▶</button><button data-t="drift" style="right:62px;bottom:calc(122px + env(safe-area-inset-bottom,0px));width:64px;height:64px;font-size:12px">DRIFT</button><button data-t="brake" style="right:110px">■</button><button data-t="gas" style="right:18px;background:#e0261bcc">▲</button></div>' : '');
   el.style.display = 'block'; el.className = touch ? 'tch' : '';
   el.querySelector('.tr').onclick = function(e){ var k = e.target.getAttribute('data-h'), K = window.FELT_KART; if(k==='cam' && K) K.camMode(); if(k==='reset' && K) K.reset(); if(k==='quit') ktLeaveRace(); };

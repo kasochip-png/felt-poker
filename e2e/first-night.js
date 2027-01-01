@@ -35,8 +35,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms)); let fails = 0; const ok
   ok(await done('table'), 'roulette counts'); await sleep(9000); ok(await night() === 0.3, 'the lights come up again'); await same('roulette'); await back('9-lights');
   if (process.env.KART !== '0') {
     await press('[data-k=kart]', 'pick the go-karts'); ok(await until(() => window.FELT_KART && FELT_KART.on, 20000), 'the race starts by itself'); await ev(() => { FELT_KART.auto = 0.97; }); await sleep(6000); await shot('10-race');
-    ok(await until(() => __felt.cp.me.first.done.includes('kart'), 240000), 'the race counts'); await sleep(2500); ok(await night() === 0, 'every light is on'); await shot('11-all-lit');
-    await ev(() => { const e = document.querySelector('#ktUI [data-a=exit],#ktUI [data-a="v:home"]'); if (e) e.click(); }); await sleep(1500); await ev(() => { const e = document.querySelector('#ktUI [data-a=exit]'); if (e) e.click(); }); await sleep(8000); console.log('    after: ' + await bar()); await shot('12-after');
+    ok(await until(() => __felt.cp.me.first.done.includes('kart'), 240000), 'the race counts'); await sleep(2500); ok(await night() === 0, 'every light is on'); await shot('11-all-lit'); await sleep(2600); await shot('11b-results');
+    await press('#ktUI [data-a=exit]', 'back to the casino'); await sleep(8000); console.log('    after: ' + await bar()); await shot('12-after');
     ok(await ev(() => document.querySelector('#czTop').getClientRects().length > 0 && !document.documentElement.classList.contains('fnon')), 'the buttons at the top are back');
   } else { await press('[data-fn=x]', 'skip'); await sleep(2500); ok(await night() === 0 && !(await ev(() => document.documentElement.classList.contains('fnon'))), 'skipping turns everything on'); await shot('12-skipped'); }
   // the goal bar is up now: the button to play must still be there to SEE, and Go must lead to a game (Jan 1: a style hid every one of them)
