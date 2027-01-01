@@ -10,8 +10,8 @@
 <meta property="og:description" content="A new track every day. Race it in your browser, free.">
 <meta property="og:image" content="https://playsunlap.onrender.com/pics/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
-  <script type="module" crossorigin src="./assets/index-TEXeVRdo.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-CSAuh0k4.css">
+  <script type="module" crossorigin src="./assets/index-wTUf7dil.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DcU9jfK2.css">
 </head>
 <body>
 <canvas id="view" aria-label="The race"></canvas>
@@ -44,6 +44,7 @@
     <p id="paint-note"></p>
     <div id="paints" role="group" aria-label="Paint"></div>
     <button class="alt" id="b-ad" hidden></button>
+    <button class="alt" id="b-board" hidden>Leaderboard</button>
     <div class="row"><button class="go" id="b-race">Race</button><button class="alt" id="b-settings">Settings</button></div>
   </div>
 </main>
@@ -60,6 +61,15 @@
     <button class="alt" id="b-share" hidden>Challenge a friend</button>
     <button class="alt" id="b-home">Home</button>
     <a id="f-by" class="by" target="_blank" rel="sponsored noopener" hidden></a>
+  </div>
+</section>
+
+<section id="board" class="screen shade" hidden>
+  <div class="card">
+    <h2>Today</h2>
+    <p id="r-note" role="status"></p>
+    <ol id="r-list"></ol>
+    <button class="go" id="r-done">Done</button>
   </div>
 </section>
 
