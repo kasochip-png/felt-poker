@@ -698,3 +698,6 @@ body:has(#cine .cine) #coBar{opacity:0}
 @media (max-height:520px) and (min-aspect-ratio:1/1){html.bjslim #dock .bjbar{left:auto;right:12px;bottom:62px;width:270px;max-width:270px;box-sizing:border-box}html.bjslim.in3d .main>.toys{bottom:178px;width:270px}}
 /* Blast Off's side panel beside the desk */
 .modal:has(.cpdock.slim) .box .crlist>div{display:flex;gap:10px;justify-content:space-between;grid-template-columns:none}.modal:has(.cpdock.slim) .box .crlist>div>span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* small phones: the two buttons at the foot never touch, results fit without scrolling, pay tables have room between name and prize */
+@media (max-width:760px) and (orientation:landscape){.modal.modal .box>.cpbtns.cpbtns{padding:5px 7px;font-size:10px;letter-spacing:0}.modal:has(.cpdock.slim) .ngkick{display:none}}
+@media (max-width:700px) and (orientation:portrait){.modal:has(.cpdock.slim) .crsum{width:auto;height:auto;border:0;background:none;box-shadow:none;font-size:22px;line-height:1.1;margin:0}.modal:has(.cpdock.slim) .kpay.mspay{width:100%;max-width:none;box-sizing:border-box;font-size:12px}}
