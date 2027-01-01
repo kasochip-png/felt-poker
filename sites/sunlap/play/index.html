@@ -10,13 +10,17 @@
 <meta property="og:description" content="A new track every day. Race it in your browser, free.">
 <meta property="og:image" content="https://playsunlap.onrender.com/pics/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
-  <script type="module" crossorigin src="./assets/index-BtlAoimu.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-DL-LH11R.css">
+  <script type="module" crossorigin src="./assets/index-DPOazJEs.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-BvSZRQ_0.css">
 </head>
 <body>
 <canvas id="view" aria-label="The race"></canvas>
 
 <section id="load" class="screen">
+  <div id="dusk" aria-hidden="true"><i class="sun"></i>
+    <svg class="far" viewBox="0 0 1600 300" preserveAspectRatio="none"><path d="M0 300V190l90-40 80 34 120-96 74 58 60-30 130 84 110-60 90 40 140-118 96 74 70-36 120 86 100-52 120 60 100-70 100 44v112z"/></svg>
+    <svg class="near" viewBox="0 0 1600 200" preserveAspectRatio="none"><path d="M0 200V90c160-50 330-60 520-20 110 24 190 34 280 34s170-10 280-34c190-40 360-30 520 20v110z"/></svg>
+    <div class="road"><b></b></div></div>
   <h1>Sunlap</h1>
   <div><div class="track"><i id="bar"></i></div><p id="load-note"></p></div>
   <p id="load-by" class="by"></p>
@@ -38,10 +42,10 @@
 </div>
 <button id="b-placed" class="go" hidden>Done moving</button>
 
-<main id="home" class="screen">
+<main id="home" class="screen" hidden>
   <header><h1 id="name"></h1><p id="where"></p><p id="goal"></p></header>
   <div>
-    <p id="paint-note"></p>
+    <div class="paint-line"><p id="paint-note"></p><button id="b-paints" hidden></button></div>
     <div id="paints" role="group" aria-label="Paint"></div>
     <button class="alt" id="b-ad" hidden></button>
     <button class="alt" id="b-board" hidden>Leaderboard</button>
@@ -53,6 +57,7 @@
   <div class="card">
     <p id="f-title"></p>
     <h2 id="f-time"></h2>
+    <p id="f-medals" hidden></p>
     <p id="f-sub"></p>
     <p id="f-gift" hidden></p>
     <p id="f-next">New track tomorrow</p>
