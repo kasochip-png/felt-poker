@@ -64,7 +64,7 @@ function hurry6() { if (LEAN.tick) return; LEAN.tick = setTimeout(() => { LEAN.t
 function warmStep6() {
   const w = LEAN.warm; if (!w) return true; if (BT6 && !BT6.ready) return false; if (WAIT6 > 0 && !w.at) return false; if (!w.at && envWait5()) return false;
   if (!w.at) { mark6('floor merged');
-    if (BT6) { BT6.fineLook(true); } const L = []; scene.traverse(o => { if (o.material && o.layers.mask & 1) L.push(o); }); for (const o of L) for (const m of [].concat(o.material)) leanMat(m); if (G5ON) envBaked5();
+    if (BT6) { BT6.fineLook(true); } const L = []; scene.traverse(o => { if (o.material && o.layers.mask & 1) L.push(o); }); L.push(...late6()); for (const o of L) for (const m of [].concat(o.material)) leanMat(m); if (G5ON) envBaked5();
     const was = R.getRenderTarget(); if (composer) { composer.setSize(mounted.clientWidth || innerWidth, mounted.clientHeight || innerHeight); R.setRenderTarget(composer.main); }
     try { R.compile({ traverse: f => L.forEach(f), traverseVisible() {} }, cam, scene); } catch (e) { console.warn('prepare', e); } R.setRenderTarget(was); w.at = 1; w.n = 0; mark6('shaders asked for'); return false;
   }
@@ -72,6 +72,13 @@ function warmStep6() {
   if (w.at === 1) { const now = performance.now(); if (now - (w.ask || 0) < 200) return false; w.ask = now; if (now - w.t0 < 90000 && R.info.programs.some(p => !p.isReady())) return false; w.at = 2; w.ms = performance.now() - w.t0 | 0; mark6('shaders ready'); return false; }
   if (w.at === 2) { if (G5ON && !ENVB.on) envCapture5(); if (BT6) try { drawAll6(); } catch (e) { console.warn('draw all', e); } shadowDirty = Math.max(shadowDirty, 2); LEAN.ms = w.ms; LEAN.n = R.info.programs.length; Q.warm = 0; LEAN.warm = null; mark6('all drawn once'); LOD_SAME.clear(); needs = true; }
   return true;
+}
+// A few games bring out things of a kind that is nowhere on the floor before you sit down (the trophy, the race, the shooting gallery, the video slots).
+// Their programs are made here with all the others; before, each one was a small pause the first time you opened that game.
+function late6() {
+  const g = new THREE.PlaneGeometry(1, 1), t = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(12).fill(1), 3)); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true;
+  const M = [new THREE0.MeshStandardMaterial({ vertexColors: true, ...(lite ? {} : { map: t, normalMap: t, emissiveMap: t, roughnessMap: t, metalnessMap: t }) }), new THREE.MeshBasicMaterial({ map: t, vertexColors: true, toneMapped: false }), new THREE.MeshBasicMaterial({ map: t, fog: false, toneMapped: false, side: THREE.DoubleSide })].map(m => new THREE.Mesh(g, m));
+  for (const o of [{ fog: false, toneMapped: false }, {}]) M.push(new THREE.Sprite(new THREE.SpriteMaterial(Object.assign({ map: t, transparent: true }, o)))); LEAN.done.add(M[0].material); M[0].receiveShadow = true; return M;
 }
 // Everything in the casino is drawn once while the loading screen is up, by a camera that looks away from it: a graphics chip gets a material, a shape
 // or a picture ready the first time it is really used, and that was a hiccup of a quarter to half a second at every place you visited for the first time.

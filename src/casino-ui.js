@@ -1879,16 +1879,21 @@ function czDartsHTML(err){
   var T = { darts:['Darts','Your aim drifts around the board. Click when it’s where you want it. Three darts; bullseye is 50, the thin outer ring doubles, the inner ring triples.','Throw again'],
     axe:['Axe throwing','Your swing rises and falls. Click at the top of the board’s bullseye line. Three axes; the blue bull is 10, then 6, 4, 2 and 1.','Throw again'],
     archery:['Archery','Hold steady: the sight sways and the wind pushes your arrow (watch the flag). Three arrows; gold is 10 and 9, red 8 and 7, blue 6 and 5.','Shoot again'] }[md];
-  var T3 = { darts:'Click or press Space to throw when the sight is where you want it. Three darts: the bullseye is 50, the thin outer ring doubles, the inner ring triples.',
-    axe:'The sight rides up and down. Click or press Space as it crosses the bull. Three axes: the blue bull is 10, then 6, 4, 2 and 1.',
-    archery:'The sight sways and the wind pushes your arrow the way the flag flies. Click or press Space to loose. Three arrows: gold is 10 and 9, red 8 and 7, blue 6 and 5.' };
+  var T3 = { darts:'Click when the sight is where you want it. The middle is 50, the outer ring doubles, the inner ring triples.',
+    axe:'Click as the sight crosses the blue bull. It pays 10, then 6, 4, 2 and 1.',
+    archery:'Click to shoot. The wind pushes your arrow the way the flag flies. Gold is worth the most.' };
   var h = '<div class="czkick">Free game · earns Pass XP</div><h3>'+T[0]+'</h3>'+err;
   h += '<p class="hint">'+T[1]+'</p>';
-  if(DARTS.d3){ h = h.replace('<p class="hint">'+T[1]+'</p>', '<p class="hint">'+(matchMedia('(pointer:coarse)').matches ? T3[md].replace('Click or press Space', 'Tap') : T3[md])+'</p>') + '<i class="thdock"></i>'; if(md==='archery') h += '<p class="hint" id="dWind">'+dWind()+'</p>'; }
-  else h += '<canvas id="dCan" width="560" height="560" class="dcan"></canvas>';
+  if(!DARTS.d3) h += '<canvas id="dCan" width="560" height="560" class="dcan"></canvas>';
+  if(DARTS.d3){   // at the real board: the same panel as every other game on the floor
+    var on = md==='axe'?'Axes':md==='archery'?'Arrows':'Darts', tile = function(n, id, v){ return '<div class="skstat"><small>'+n+'</small><b'+(id?' id="'+id+'"':'')+'>'+v+'</b></div>'; };
+    h = '<i class="thdock"></i><div class="ngtop"><div><div class="ngkick">FELT CASINO</div><h3>'+T[0]+'</h3><div class="ngsub">Skill game · free · three '+on.toLowerCase()+', best score counts</div></div></div>'+err
+      +'<p class="hint">'+(matchMedia('(pointer:coarse)').matches ? T3[md].replace('Click', 'Tap') : T3[md])+'</p>'+(md==='archery' ? '<p class="hint" id="dWind">'+dWind()+'</p>' : '')
+      +'<div class="dtiles">'+tile(on, 'dLeft', 3-DARTS.darts.length)+tile('Score', 'dScore', DARTS.score)+tile('Best', '', best)+'</div>';
+  } else
   h += '<div class="dscore"><span>'+(md==='axe'?'Axes':md==='archery'?'Arrows':'Darts')+' <b id="dLeft">'+(3-DARTS.darts.length)+'</b></span><span>Score <b id="dScore">'+DARTS.score+'</b></span><span>Best <b>'+best+'</b></span></div>';
   h += topLine(DARTS.mode||'darts'); if(DARTS.last) h += '<p class="hint" style="text-align:center"><b>'+DARTS.last.score+'</b> this round'+(DARTS.last.newBest?' · <b>new best!</b>':'')+' · +'+DARTS.last.xp+' XP</p>';
-  h += '<div class="cbtns">'+(DARTS.darts.length>=3?'<button class="btn gold" data-cz="darts" data-m="'+md+'">'+T[2]+'</button>':'')+'<button class="btn ghost" data-cz="back">Back to the floor</button></div>';
+  h += '<div class="cbtns">'+(DARTS.darts.length>=3?'<button class="btn gold" data-cz="darts" data-m="'+md+'">'+T[2]+'</button>':'')+''+(DARTS.d3?'':'<button class="btn ghost" data-cz="back">Back to the floor</button>')+'</div>';
   return h;
 }
 function ringScore(x, y){ var md = DARTS.mode, r = Math.hypot(x, y); if(r > 1) return 0;

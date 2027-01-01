@@ -642,3 +642,6 @@ html.coteach #cmodal .hint{display:none}
 html.coteach .modal:has(.cpdock) .fine{display:none}
 /* skill games: the panel's words use its whole width, best and score side by side */
 .skwrap.sk3{grid-template-columns:minmax(0,1fr)}.skwrap.sk3 .skside{flex-flow:row wrap}.skwrap.sk3 .skside>*{flex:1 1 100%;min-width:0}.skwrap.sk3 .skside>.skstat{flex:1 1 40%}.skwrap.sk3 .skmsg:empty{display:none}
+/* darts, axes and archery: the same panel, in the same place, as the other games */
+#czSheet:has(.thdock) .ngtop h3{font-size:24px}#czSheet .dtiles{display:flex;gap:8px;margin:12px 0}#czSheet .dtiles .skstat{flex:1 1 0;min-width:0}#czSheet .dtiles small{text-transform:uppercase}#czSheet:has(.thdock) .cbtns:empty{display:none}
+@media (min-width:701px){#czSheet:has(.thdock){top:12px;right:12px;bottom:auto;transform:none;width:min(320px,30vw);padding:16px}}
