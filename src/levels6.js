@@ -64,7 +64,7 @@ function balconies6() {
   const radial = (a, r0, r1, Y) => { const p = at6(a * D6, (r0 + r1) / 2, Y), len = r1 - r0, ry = -a * D6; for (const [y, h, w, m, grp] of [[-TH / 2 + 0.06, TH + 0.12, 0.16, iv, G], [1.12, 0.09, 0.09, gold, G], [0.6, 0.98, 0.03, glass, GL]]) { const o = new THREE.Mesh(new THREE.BoxGeometry(len, h, w), m); o.position.set(p.x, Y + y, p.z); o.rotation.y = ry; grp.add(o); } };
   for (let l = 1; l < LV6; l++) {
     const Y = UP5 * l, { r0, r1 } = RING6, E = ESC6[0], arcs = LEVEL6[l];
-    const cm = surfMat5(areaTex6(carpets[l]), 1, 1, 1, { roughness: 0.95 }), stone = surfMat5(marblePro5('calacatta', 2), 1, 1, 1, { color: 0xa9a59c, roughness: 0.25 });
+    const cm = surfMat5(areaTex6(carpets[l]), 1, 1, 1, { roughness: 0.95 }), stone = surfMat5(marblePro5('calacatta', 2), 1, 1, 1, { color: lite ? 0xffffff : 0xc2bcb0, roughness: 0.25, envMapIntensity: lite ? 1.1 : 1 });
     for (const [a0, a1] of arcs) {
       // marble along the rail, carpet behind it, plaster underneath
       put(arcGeo6(r0, Y, r0 + 2.6, Y, a0, a1, true, 3), dbl(stone)); put(arcGeo6(r0 + 2.6, Y + 0.004, E.r0, Y + 0.004, a0, a1, true, 5), dbl(cm)); put(under6(arcGeo6(r0, Y - TH, E.r0, Y - TH, a0, a1, false)), cof); G.add(arcTube6(r0 + 2.6, Y, 0.03, a0, a1, gold));

@@ -25,16 +25,16 @@ function bands6(list, mat, ceil) {
 }
 // the same ivory marble for round things: one picture that runs all the way round with no tile joint in it
 function round6() {
-  if (lite) return mats6().ivory; if (round6.m && round6.T === T) return round6.m; round6.T = T; const im = marblePro5('calacatta', 1).image, S = im.width, k = S * 0.03, w = S * 0.94;
+  if (round6.m && round6.T === T) return round6.m; round6.T = T; const im = marblePro5('calacatta', 1).image, S = im.width, k = S * 0.03, w = S * 0.94;
   const t = canvasTex(S * 2, S, c => { c.drawImage(im, k, k, w, w, 0, 0, S, S); c.save(); c.translate(S * 2, 0); c.scale(-1, 1); c.drawImage(im, k, k, w, w, 0, 0, S, S); c.restore(); }); t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8;
-  return (round6.m = new THREE.MeshStandardMaterial({ color: 0xe4ddd0, roughness: 0.24, map: t }));
+  return (round6.m = new THREE.MeshStandardMaterial({ color: 0xe4ddd0, roughness: lite ? 0.34 : 0.24, map: t }));
 }
 function mats6() {
   if (mats6.m && mats6.m.T === T) return mats6.m;
   return (mats6.m = { T,
-    plaster: new THREE.MeshStandardMaterial({ color: 0xa8a59e, roughness: 0.92, emissive: 0xe9ecf5, emissiveIntensity: 0.16, side: THREE.DoubleSide }),
+    plaster: new THREE.MeshStandardMaterial({ color: lite ? 0xcfcbc2 : 0xa8a59e, roughness: 0.92, emissive: 0xe9ecf5, emissiveIntensity: lite ? 0.2 : 0.16, side: THREE.DoubleSide }),
     plaster2: new THREE.MeshStandardMaterial({ color: 0x7f8796, roughness: 0.92, emissive: 0xb9c8e6, emissiveIntensity: 0.12, side: THREE.DoubleSide }),
-    ivory: new THREE.MeshStandardMaterial(lite ? { color: 0xb9b5ac, roughness: 0.42 } : { color: 0xe4ddd0, roughness: 0.24, map: marblePro5('calacatta', 1) }),
+    ivory: new THREE.MeshStandardMaterial(lite ? { color: 0xe2dccf, roughness: 0.34, map: marblePro5('calacatta', 1) } : { color: 0xe4ddd0, roughness: 0.24, map: marblePro5('calacatta', 1) }),
     gold: new THREE.MeshStandardMaterial({ color: 0xd9b469, metalness: 1, roughness: 0.24 }),
     light: new THREE.MeshBasicMaterial({ color: 0xfff0d2, toneMapped: false, side: THREE.DoubleSide }),
     blue: new THREE.MeshBasicMaterial({ color: 0x4f9dff, toneMapped: false, side: THREE.DoubleSide }) });
@@ -48,9 +48,10 @@ function ring6(r0, r1, mat, y, cx, cz) {   // a flat ring (or disc) of flooring 
 function floor6() {
   const { gold } = mats6(), W = WALL_X, Z0 = WALL_Z, Z1 = FRONT_Z + 0.6, D = Z1 - Z0, cz = (Z0 + Z1) / 2;
   slab(0, cz, W * 2, D, surfMat5(areaTex6('onyx'), W * 2, D, 7, { roughness: 0.96 }), 0);
-  const mt = marblePro5('calacatta', 2), stone = (w, d) => surfMat5(mt, w, d, 3, { color: 0x918b82, roughness: 0.22, clearcoat: 0.5, clearcoatRoughness: 0.25, envMapIntensity: 0.5 }), perM = stone(1, 1);
+  const mt = marblePro5('calacatta', 2), stone = (w, d) => surfMat5(mt, w, d, 3, { color: lite ? 0xb9b1a3 : 0x918b82, roughness: lite ? 0.16 : 0.22, clearcoat: 0.5, clearcoatRoughness: 0.25, envMapIntensity: lite ? 0.95 : 0.5 }), perM = stone(1, 1);
   const edge = (x, z, w, d) => inst('w6edge', () => new THREE.BoxGeometry(1, 1, 1), gold, M4(x, 0.03, z, 0, 0, 0, w, 0.02, d), { noShadow: true });
-  const walk = (x, z, w, d, along) => { slab(x, z, w, d, stone(w, d), 0.02); if (along !== 'x') for (const s of [-1, 1]) edge(x + s * w / 2, z, 0.14, d); if (along !== 'z') for (const s of [-1, 1]) edge(x, z + s * d / 2, w, 0.14); };
+  const walk = (x, z, w, d, along) => { slab(x, z, w, d, stone(w, d), 0.02); if (along !== 'x') for (const s of [-1, 1]) edge(x + s * w / 2, z, 0.14, d); if (along !== 'z') for (const s of [-1, 1]) edge(x, z + s * d / 2, w, 0.14);
+    if (along === 'z' && w > 9) for (const s of [-1, 1]) { slab(x + s * (w / 2 - 1.05), z, 0.9, d, surfMat5(marblePro5('nero', 2), 0.9, d, 3, { color: 0xffffff, roughness: 0.2 }), 0.023); for (const q of [0.56, 1.54]) edge(x + s * (w / 2 - q), z, 0.06, d); } };   // the grand aisle: a band of black marble down each side, between two lines of brass
   const R = R6, a = R.ring0 - 1.2, b = R.ring1 + 1.4;   // the great circular promenade under the ring balcony
   ring6(a, b, perM, 0.022); for (const r of [a, b, a + 0.5, b - 0.5]) ring6(r - 0.07, r + 0.07, gold, 0.031);
   // in from the doors, on to the wheel and the bank, and out to either side
