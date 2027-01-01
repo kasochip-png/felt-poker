@@ -34,7 +34,7 @@ function goldStep6(t) {
 }
 function goldSet6(n) { const S = GT6; n = n | 0; if (S.n === n) return; S.n = n; if (S.g) { goldCoin6(); needs = true; } }
 /* The Game of the Week: a big lit sign turns slowly over one real table from Monday to Sunday (FELT_GAMES.WEEKGAME; server: weekTick in comp.js).
-   Over a table it hangs above; next to a tall machine it hangs beside it, where you can still see it.
+   Over a table it hangs above; next to a tall machine or the rocket it hangs beside it, where you can still see it.
    When the golden coin visits the same table, the sign steps aside for that hour. */
 const WK6 = { g: null, w: null, n: 0, o: null, next: 0 };
 function weekFace6() {
@@ -53,7 +53,7 @@ function weekBuild6() {
 }
 function weekStep6(t) {
   const S = WK6; if (!window.FELT_GAMES || !scene || t < S.next) return; const G = window.FELT_GAMES.WEEKGAME.at(Date.now());
-  if (G.w !== S.w) { S.w = G.w; S.game = G.game; if (S.g && S.g.parent) S.g.parent.remove(S.g); S.o = goldFind6(G.game); if (!S.o) return; if (!S.g) weekBuild6(); weekFace6(); S.at = S.o.getWorldPosition(new THREE.Vector3()); S.g.position.copy(S.at); const bb = new THREE.Box3().setFromObject(S.o), tall = bb.max.y - S.at.y > 3, side = new THREE.Vector3(1, 0, 0).applyQuaternion(S.o.getWorldQuaternion(new THREE.Quaternion())).multiplyScalar(tall ? Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2 + 1.3 : 0);
+  if (G.w !== S.w) { S.w = G.w; S.game = G.game; if (S.g && S.g.parent) S.g.parent.remove(S.g); S.o = goldFind6(G.game); if (!S.o) return; if (!S.g) weekBuild6(); weekFace6(); S.at = S.o.getWorldPosition(new THREE.Vector3()); S.g.position.copy(S.at); const bb = new THREE.Box3().setFromObject(S.o), pad = G.game === 'crash', tall = pad || bb.max.y - S.at.y > 3, side = new THREE.Vector3(1, 0, 0).applyQuaternion(S.o.getWorldQuaternion(new THREE.Quaternion())).multiplyScalar(pad ? 4.6 : tall ? Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2 + 1.3 : 0);
     S.y = tall ? 2.9 : 3.75; S.box.position.set(side.x, S.y, side.z); scene.add(S.g); needs = true; }
   if (!S.o) { S.next = t + 2000; return; } const d = Math.hypot(cam.position.x - S.at.x, cam.position.z - S.at.z), seat = !!bd || SLF || rlFocusOn || crFocusOn; S.g.visible = !(seat && d < 9) && GT6.o !== S.o; if (!S.g.visible || d > 70) { S.next = t + 300; return; }
   S.next = t + (lite || d > 35 ? 60 : 0); const q = t / 1000; S.box.rotation.y = q * 0.35; S.box.position.y = S.y + Math.sin(q * 1.1) * 0.05; S.bulbs.material.opacity = 0.65 + Math.sin(q * 5) * 0.35; S.ring.material.opacity = 0.5 + Math.sin(q * 2) * 0.2; needs = true;
