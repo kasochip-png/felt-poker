@@ -632,7 +632,7 @@ function czBack(){
   if(CZ.gate && !CP.me && CZ.sheet==='auth') return;
   var wasShop = CZ.sheet==='shop'; CZ.roam = false;
   CZ.sheet = null; CZ.sel = null; CZ.preview = null; CP.err=''; CP.spin = (CP.spin && CP.spin.going) ? CP.spin : null;
-  var C = window.FELT_CASINO; if(C){ if(wasShop) C.focusShop(false); else C.goHome(); }
+  var C = window.FELT_CASINO; if(C) C.goHome();
   czRender();
 }
 // cRenderModal calls this when a modal closes while the casino is showing
