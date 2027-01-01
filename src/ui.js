@@ -837,7 +837,8 @@ function pkClothOf(room, me){
   for(var v=0; v<N; v++){ var i = (me+v)%N, s = room.seats[i], a = Math.PI/2 + v*2*Math.PI/N, ca = Math.cos(a), sa = Math.sin(a), far = v && Math.abs(ca)<0.3;
     if(i===room.dealerSeat) btn = v ? {x:+(ca*1.72 + (far ? -0.5 : 0)).toFixed(2), z:+(sa*0.74 + (far ? 0 : 0.2)).toFixed(2)} : {x:0.56, z:0.2};
     if(!live || !s || !(s.bet>0)) continue; out += s.bet;
-    bets.push({x:+(v ? ca*1.5 + (far ? 0.78 : 0) : -0.56).toFixed(2), z:+(v ? sa*0.62 : 0.2).toFixed(2), n:s.bet, all:!!s.allIn}); }
+    var near = v && sa>0.2, flat = v && Math.abs(sa)<=0.2;   // the neighbours' bets stay clear of your Fold and Call plates
+    bets.push({x:+(!v ? -0.56 : near ? (ca<0 ? -1.43 : 1.43) : ca*1.5 + (far ? 0.78 : 0)).toFixed(2), z:+(!v ? 0.2 : near ? 0.24 : flat ? -0.14 : sa*0.62).toFixed(2), n:s.bet, all:!!s.allIn}); }
   return {bets:bets, pot:live ? room.pot : 0, pile:live ? Math.max(0, room.pot-out) : 0, word:room.bomb ? 'BOMB POT' : room.runout ? 'ALL IN · POT' : String(room.bettingRound||'').toUpperCase()+' · POT', btn:btn};
 }
 // true when Hold'em is played on the cloth; "Show buttons" brings the hand box and the button bar back
