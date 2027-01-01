@@ -2535,7 +2535,7 @@ function travel(o) {
   if (ud.kind === 'seat') { const f = new THREE.Vector3(Math.sin(o.rotation.y), 0, Math.cos(o.rotation.y)); lookAt.set(p.x + f.x * 3, 1.1, p.z + f.z * 3); toPos.set(p.x - f.x * 2.6, 3.0, p.z - f.z * 2.6); }
   // upstairs things: the camera rises with them (the ranges already count the balcony height)
   if (ud.lvl && ud.kind !== 'axe' && ud.kind !== 'archery') { lookAt.y += ud.lvl * UP5; toPos.y += ud.lvl * UP5; }
-  if (G5ON && ud.kind === 'bar') { const st = !ud.roof && barSeatFor(dst); if (st) barCam6(st, toPos, lookAt); else { const q = barPan6(); lookAt.set(p.x + q, 1.2, p.z); toPos.set(p.x + q, q ? 2.55 : 3.5, p.z + (q ? 2.8 : 5.4)); } }
+  if (G5ON && ud.kind === 'bar') { const st = !ud.roof && barSeatFor(dst); if (st) barCam6(st, toPos, lookAt); else { const q = barPan6(); lookAt.set(p.x + q, 1.2, p.z); toPos.set(p.x + q, q ? 2.55 : 3.5, p.z + (q ? 2.8 * Math.max(1, 1.8 * innerHeight / innerWidth) : 5.4)); } }
   if (ud.kind === 'table' && ud.seats && innerWidth >= 700) { const q = 215 * 7.46 / innerHeight; lookAt.x += q; toPos.x += q; if (ud.lvl) { toPos.y += 0.5; toPos.z -= 2.1; lookAt.x -= q * 0.2; toPos.x -= q * 0.2; } }   // the sit-down card stands on the right: put the table in the free part
   let sit = null;
   if (G5ON && ud.kind === 'bar' && !ud.roof) { const st = barSeatFor(dst); if (st) sit = { bar: st }; }

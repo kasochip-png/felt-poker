@@ -261,6 +261,7 @@ module.exports = function lounge({ io, store, withP, sameDevice, isAdmin, addXP,
   booted.then(async () => {
     const list = (await store.kvGet('beg.cards')) || [];
     for (const c of list) cards.set(c.id, Object.assign({}, c, { laughs: new Set(c.laughs || []), hearts: new Set(c.hearts || []), reports: new Set(c.reports || []) }));
+    if (ALONE && ![...cards.values()].some(c => Date.now() - c.at < TTL)) await houseCards();
     const wk = await store.kvGet('beg.week'); if (wk && wk.w === weekNo(Date.now())) week = wk;
     const top = await store.kvGet('chess.top'); if (Array.isArray(top)) chessTop = top;
   }).catch(e => console.error('beg boot', e));
@@ -273,6 +274,59 @@ module.exports = function lounge({ io, store, withP, sameDevice, isAdmin, addXP,
   function visible(t, pid) { sweep(t); return [...cards.values()].filter(c => c.reports.size < CFG.BEG_REPORTS_TO_HIDE && !(pid && c.reports.has(pid))); }
   function bigHearts() { return Object.entries(week.given).map(([pid, g]) => ({ pid, name: g.name, n: g.n })).sort((a, b) => b.n - a.n).slice(0, 3); }
   const begSend = c => io.to('lounge').emit('beg.update', { card: c ? cardPub(c, Date.now()) : null, hearts: bigHearts(), week: week.total });
+  async function giveTip(pid, c, amt) {
+    const t = Date.now(), day = dayNo(t);
+    if (!c || t - c.at > TTL) return { error: 'That plea came down.' };
+    if (c.pid === pid) return { error: 'You can’t tip your own plea (nice try).' };
+    if (c.fundedAt) return { error: 'That plea is already funded!' };
+    const res = await withP(pid, async () => {
+      const p = await store.get(pid); if (!p) return 'Sign in first.'; const st = p.stats || {};
+      const owner = isAdmin(p);
+      if (!owner && (t - (p.createdAt || 0) < TIP_AGE || (st.hands || 0) < TIP_HANDS)) return 'You can tip once your account is a day old and you’ve played ' + TIP_HANDS + ' hands.';
+      const sd = sameDevice ? await sameDevice(pid, c.pid) : null; if (sd && sd.strong) return 'You can’t tip an account on the same device.';
+      const gave = st.begGiftDay === day ? (st.begGift || 0) : 0;
+      if (!owner && gave + amt > CFG.BEG_DAILY_GIFT_CAP) return 'Daily tip limit reached — come back tomorrow to spread more love!';
+      const q = await store.get(c.pid); if (!q) return 'That plea came down.'; const qs = q.stats || {};
+      const got = (qs.begRecvDay === day ? (qs.begRecv || 0) : 0) + (recvPend.get(c.pid) || 0);   // tips still landing count too
+      let give = amt; if (c.goal) give = Math.min(give, c.goal - c.raised);
+      if (!owner) give = Math.min(give, CFG.BEG_DAILY_RECEIVE_CAP - got);
+      if (give <= 0) return c.goal && c.raised >= c.goal ? 'That plea is already funded!' : q.name + ' has had all the tips they can take today.';
+      if (c.fundedAt || !cards.has(c.id)) return 'That plea is already funded!';
+      // reserve the goal room and the author's daily room right here, with no await since they were read,
+      // so tips from two different donors at the same moment can't both use the same room
+      c.raised += give; c.tips = (c.tips || 0) + 1; if (c.goal && c.raised >= c.goal) c.fundedAt = t;
+      recvPend.set(c.pid, (recvPend.get(c.pid) || 0) + give);
+      const undo = () => { c.raised -= give; c.tips--; if (c.fundedAt === t) c.fundedAt = 0; unpend(c.pid, give); };
+      const b = await store.add(pid, -give); if (b == null) { undo(); return 'Not enough chips in your bank.'; }
+      const b2 = await store.add(c.pid, give);
+      if (b2 == null) { undo(); await store.add(pid, give); return 'That plea came down.'; }
+      await store.stat(pid, { begGiftDay: day, begGift: gave + give, begGiven: (st.begGiven || 0) + give, begBiggest: Math.max(st.begBiggest || 0, give) });
+      return { b, b2, give, donor: p.name };
+    });
+    if (typeof res === 'string') return { error: res };
+    await withP(c.pid, async () => { const q = await store.get(c.pid); const qs = (q && q.stats) || {}; const got = qs.begRecvDay === day ? (qs.begRecv || 0) : 0;
+      await store.stat(c.pid, Object.assign({ begRecvDay: day, begRecv: got + res.give }, c.fundedAt === t ? { begFunded: (qs.begFunded || 0) + 1 } : {})); }).finally(() => unpend(c.pid, res.give));
+    if (!c.top || res.give > c.top.n) c.top = { name: res.donor, n: res.give };
+    if (week.w !== weekNo(t)) week = { w: weekNo(t), total: 0, given: {} };
+    week.total += res.give; const g = week.given[pid] || { name: res.donor, n: 0 }; g.n += res.give; g.name = res.donor; week.given[pid] = g;
+    saveCards(); begSend(c);
+    io.to('p:' + c.pid).emit('comp.bank', { bank: res.b2 });
+    io.to('p:' + c.pid).emit('beg.tipped', { from: res.donor, fromPid: pid, amount: res.give, funded: c.fundedAt === t, cardId: c.id });
+    io.to('lounge').emit('beg.spark', { cardId: c.id, amount: res.give, funded: c.fundedAt === t });
+    return { ok: true, bank: res.b, given: res.give, to: c.name, funded: c.fundedAt === t, card: cardPub(c, t) };
+  }
+  // playing alone (the demo and game sites): the house regulars pin pleas of their own, and a few of them answer yours from their own chips
+  const ALONE = process.env.FELT_DEMO === '1';
+  async function regulars() { const out = []; for (const n of await store.names('Bot ', 9)) { const p = await store.byName(n); if (p) out.push(p); } return out.sort(() => Math.random() - 0.5); }
+  async function houseCards() {
+    const P = (await regulars()).slice(0, 4), t = Date.now(), M = [['broke', 'I said one last spin. That was 40 spins ago.', 800], ['saving', 'So close to the gold car. Well, closer than yesterday.', 2000], ['badbeat', 'Full house. They had a bigger full house. Of course.', 500], ['dare', 'Tip me and I put it all on green. All of it.', 1000]];
+    P.forEach((p, i) => { const c = { id: crypto.randomBytes(6).toString('hex'), pid: p.id, name: p.name, msg: M[i][1], tag: M[i][0], goal: M[i][2], raised: 0, tips: 0, at: t - (i + 1) * 17 * 60000, fundedAt: 0, laughs: new Set(P.slice(0, i % 3).map(x => x.id)), hearts: new Set(), reports: new Set(), top: null }; cards.set(c.id, c); });
+    if (P.length) saveCards();
+  }
+  async function houseTips(c) {
+    const P = (await regulars()).slice(0, 3); let wait = 5000;
+    P.forEach((p, i) => { const amt = Math.max(CFG.BEG_MIN_TIP, Math.round(Math.min(c.goal || 600, 900) * [0.5, 0.3, 0.2][i] / 50) * 50); setTimeout(() => { if (cards.has(c.id) && !c.fundedAt) giveTip(p.id, c, amt).catch(() => {}); }, wait); wait += 4000 + crypto.randomInt(5000); });
+  }
   // plea text: plain words only. No links, emails, phone numbers, @handles, payment apps or swearing.
   const BLOCK = /(https?:|www\.|\.(com|net|org|gg|io|me|ly|tv|xyz|co)\b|@\w|\b(discord|venmo|cash\s*app|cashapp|paypal|zelle|snap(chat)?|insta(gram)?|tiktok|telegram|whatsapp|gift\s*card|robux|v-?bucks|bitcoin|btc|crypto|real money|dollars?|usd)\b|\$|[\w.+-]+@[\w-]+\.\w+)/i;
   const PHONE = /(\d[\s().-]?){7,}/;
@@ -488,7 +542,7 @@ module.exports = function lounge({ io, store, withP, sameDevice, isAdmin, addXP,
         if (st.begPostAt && t - st.begPostAt < cd) { const mins = Math.ceil((cd - (t - st.begPostAt)) / 60000); return { error: 'You can pin a new plea in ' + (mins >= 60 ? Math.ceil(mins / 60) + ' h' : mins + ' min') + '.' }; }
         for (const [id, old] of cards) if (old.pid === pid && !old.fundedAt) cards.delete(id);   // one live card each: the new one replaces the old
         const card = { id: crypto.randomBytes(6).toString('hex'), pid, name: p.name, msg: c.msg, tag, goal, raised: 0, tips: 0, at: t, fundedAt: 0, laughs: new Set(), hearts: new Set(), reports: new Set(), top: null };
-        cards.set(card.id, card); await store.stat(pid, { begPostAt: t }); saveCards(); begSend(card);
+        cards.set(card.id, card); await store.stat(pid, { begPostAt: t }); saveCards(); begSend(card); if (ALONE) houseTips(card);
         return { ok: true, card: cardPub(card, t) };
       })));
     }));
@@ -498,46 +552,9 @@ module.exports = function lounge({ io, store, withP, sameDevice, isAdmin, addXP,
     }));
     socket.on('beg.tip', signed(async (m, cb, pid) => {
       cb(await once(pid, m.actionId, async () => {
-        const amt = m.amount, c = cards.get(String(m.cardId || '')), t = Date.now(), day = dayNo(t);
+        const amt = m.amount, c = cards.get(String(m.cardId || ''));
         if (!isInt(amt) || amt < CFG.BEG_MIN_TIP || amt > CFG.BEG_MAX_TIP) return { error: 'Tips are whole chips from ' + fmt(CFG.BEG_MIN_TIP) + ' to ' + fmt(CFG.BEG_MAX_TIP) + '.' };
-        if (!c || t - c.at > TTL) return { error: 'That plea came down.' };
-        if (c.pid === pid) return { error: 'You can’t tip your own plea (nice try).' };
-        if (c.fundedAt) return { error: 'That plea is already funded!' };
-        const res = await withP(pid, async () => {
-          const p = await store.get(pid); if (!p) return 'Sign in first.'; const st = p.stats || {};
-          const owner = isAdmin(p);
-          if (!owner && (t - (p.createdAt || 0) < TIP_AGE || (st.hands || 0) < TIP_HANDS)) return 'You can tip once your account is a day old and you’ve played ' + TIP_HANDS + ' hands.';
-          const sd = sameDevice ? await sameDevice(pid, c.pid) : null; if (sd && sd.strong) return 'You can’t tip an account on the same device.';
-          const gave = st.begGiftDay === day ? (st.begGift || 0) : 0;
-          if (!owner && gave + amt > CFG.BEG_DAILY_GIFT_CAP) return 'Daily tip limit reached — come back tomorrow to spread more love!';
-          const q = await store.get(c.pid); if (!q) return 'That plea came down.'; const qs = q.stats || {};
-          const got = (qs.begRecvDay === day ? (qs.begRecv || 0) : 0) + (recvPend.get(c.pid) || 0);   // tips still landing count too
-          let give = amt; if (c.goal) give = Math.min(give, c.goal - c.raised);
-          if (!owner) give = Math.min(give, CFG.BEG_DAILY_RECEIVE_CAP - got);
-          if (give <= 0) return c.goal && c.raised >= c.goal ? 'That plea is already funded!' : q.name + ' has had all the tips they can take today.';
-          if (c.fundedAt || !cards.has(c.id)) return 'That plea is already funded!';
-          // reserve the goal room and the author's daily room right here, with no await since they were read,
-          // so tips from two different donors at the same moment can't both use the same room
-          c.raised += give; c.tips = (c.tips || 0) + 1; if (c.goal && c.raised >= c.goal) c.fundedAt = t;
-          recvPend.set(c.pid, (recvPend.get(c.pid) || 0) + give);
-          const undo = () => { c.raised -= give; c.tips--; if (c.fundedAt === t) c.fundedAt = 0; unpend(c.pid, give); };
-          const b = await store.add(pid, -give); if (b == null) { undo(); return 'Not enough chips in your bank.'; }
-          const b2 = await store.add(c.pid, give);
-          if (b2 == null) { undo(); await store.add(pid, give); return 'That plea came down.'; }
-          await store.stat(pid, { begGiftDay: day, begGift: gave + give, begGiven: (st.begGiven || 0) + give, begBiggest: Math.max(st.begBiggest || 0, give) });
-          return { b, b2, give, donor: p.name };
-        });
-        if (typeof res === 'string') return { error: res };
-        await withP(c.pid, async () => { const q = await store.get(c.pid); const qs = (q && q.stats) || {}; const got = qs.begRecvDay === day ? (qs.begRecv || 0) : 0;
-          await store.stat(c.pid, Object.assign({ begRecvDay: day, begRecv: got + res.give }, c.fundedAt === t ? { begFunded: (qs.begFunded || 0) + 1 } : {})); }).finally(() => unpend(c.pid, res.give));
-        if (!c.top || res.give > c.top.n) c.top = { name: res.donor, n: res.give };
-        if (week.w !== weekNo(t)) week = { w: weekNo(t), total: 0, given: {} };
-        week.total += res.give; const g = week.given[pid] || { name: res.donor, n: 0 }; g.n += res.give; g.name = res.donor; week.given[pid] = g;
-        saveCards(); begSend(c);
-        io.to('p:' + c.pid).emit('comp.bank', { bank: res.b2 });
-        io.to('p:' + c.pid).emit('beg.tipped', { from: res.donor, fromPid: pid, amount: res.give, funded: c.fundedAt === t, cardId: c.id });
-        io.to('lounge').emit('beg.spark', { cardId: c.id, amount: res.give, funded: c.fundedAt === t });
-        return { ok: true, bank: res.b, given: res.give, to: c.name, funded: c.fundedAt === t, card: cardPub(c, t) };
+        return giveTip(pid, c, amt);
       }));
     }));
     socket.on('beg.react', signed(async (m, cb, pid) => {

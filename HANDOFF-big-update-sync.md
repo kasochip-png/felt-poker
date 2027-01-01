@@ -7,6 +7,10 @@
 - Arriving somewhere from the Map: the button always belongs to the thing you came for (`came` in casino.js); sofas rank below games. `pickBox6` puts an unseen click box around a model (Sportsbook stadiums, Exchange towers), which had no button at all.
 - Sit-down card tables: `travel` moves the view so the card on the right doesn't cover the table, closer upstairs so the railing is behind you. Craps layout redrawn (real dice on the hardways) and framed in the middle.
 - Small card at the Sportsbook and Exchange leaves the lists out (last lines of lux.css).
+- Chess: `pub()` in casino.js now passes `board` (without it the board loaded forever); the camera fits the whole board beside the card; in the solo copy picking a robot starts the game.
+- After something that opens nothing (wish, jukebox) call `czFree(ms)`, or the walking keys stay off. `goTo` also gets you back on your feet.
+- Solo copy: Give Me Money has house pleas and house tips (`houseCards`, `houseTips`, `giveTip` in server/lounge.js, only with FELT_DEMO=1).
+- Test for all Map places: `e2e/near.js URL?open=0`.
 - `tbClose` in `src/chips3d.js` frees a closed table's shapes. "Solo vs bots" is hidden in the solo copy.
 
 ## Jan 1, 12:00 noon ET: pace, game-site windows, horse race (tested, pushed, NOT live)
