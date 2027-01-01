@@ -1,5 +1,11 @@
 - Dec 24, 9:58 AM: joined with the Gamealia branch and tested (blackjack, poker, roulette, crash, slots, kart, claw, card on the Gamealia build; 59 stops; walking). In single-player builds the goal tower is a WEEKLY GOAL of 40 of your own table hands (GOAL_TARGET in demo/shims.js). docs/ (the public ad demo) still has the older build. Don't merge the Gamealia first-minute guide until that chat says it passed.
 
+## Jan 1, 12:00 noon ET: pace, game-site windows, horse race (tested, pushed, NOT live)
+- Pace: payouts shorter (win about 1.8 s, loss 0.75 s); a tap on the table skips them (`TB.rush` in chips3d.js, reset by `tbClose`). Dragon Tiger, baccarat and card games wait less.
+- Windows 701 to 900 wide (most game sites): the side panel is a small card (src/lux.css). Bank, chess and Speedway menus use the same brown-black and gold as the rest.
+- Horse race: two floodlight poles stood in the camera's path, moved out. The sky covered only half the circle, so the far side was a black hole: a second half shows only while the camera is on the track (track5 in casino5.js). The "drop a chip" tip waits until betting is open.
+- Photo mode and the shop: `clearView6()` in casino.js hides anyone standing between the camera and you.
+
 ## Jan 1, 11:40 AM ET: Blast Off's desk, cleaner panels (tested, not live)
 - Blast Off plays on a control desk that travels with the camera (boDesk, deskRide6 in casino5.js; TB.ride in chips3d.js). Anything that rides the camera must be in BT6.dyn, or specks() in batch6.js measures it where the camera USED to be and hides it (layer 6).
 - Table panels (`.cpdock.slim`) only show what the table can't. cpRules() tags long small print `.rules`; "How to play" toggles html.cprules, which shows rules and odds and replays the lesson.

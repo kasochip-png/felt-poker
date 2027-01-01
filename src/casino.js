@@ -496,6 +496,20 @@ function stepProps() {
   const now = performance.now();
   pfx = pfx.filter(f => { const k = Math.min(1, (now - f.t0) / f.dur), dt = Math.min(0.05, (now - (f.last || f.t0)) / 1000); f.last = now; f.f && f.f(k, dt); if (k >= 1) { f.end && f.end(); return false; } return true; });
 }
+// Every figure ever made, so that in photo mode and in the shop nobody stands between the camera and you
+const AV6 = [], AVH6 = [];
+function clearView6() {
+  for (const o of AVH6) o.visible = true; AVH6.length = 0;
+  if (!me || !(PHM6.on || shopFocus) || PH6.in) return;
+  const cx = cam.position.x, cz = cam.position.z, dx = me.position.x - cx, dz = me.position.z - cz, D = Math.hypot(dx, dz) || 1;
+  for (let i = AV6.length - 1; i >= 0; i--) {
+    const o = AV6[i].deref(); if (!o) { AV6.splice(i, 1); continue; } if (o === me || !o.visible || !o.parent) continue;
+    o.getWorldPosition(AVP6); if (Math.abs(AVP6.y - me.position.y) > 2.5) continue;
+    const ax = AVP6.x - cx, az = AVP6.z - cz, f = (ax * dx + az * dz) / D, s = Math.abs(ax * dz - az * dx) / D;
+    if (f > -0.8 && f < D - 0.7 && s < 0.9 + Math.max(0, 1.6 - f) * 0.6 || shopFocus && AVP6.distanceTo(me.position) < 1.9) { o.visible = false; AVH6.push(o); }
+  }
+}
+const AVP6 = new THREE.Vector3();
 function avatar(look, opt) {
   opt = opt || {};
   look = look || SHOP.defaultLook(opt.seed || 'x');
@@ -567,7 +581,7 @@ function avatar(look, opt) {
   const SH = cc && cc.s ? [null, [0.97, 1.13], [1.06, 0.88], [1.16, 0.96], [1.13, 1.0]][cc.s] : null;
   if (SH) { g.scale.set(RIG.up * SH[0], RIG.up * SH[1], RIG.up * SH[0]); const r = root.userData.rig; if (r) { r.shape = SH; for (const A of r.arms) A.sh.position.x = A.sx * RIG.shX * RIG.up * SH[0]; rigApply(root, r.P); } }
   shadowy(root);
-  return root;
+  AV6.push(new WeakRef(root)); return root;
 }
 // Character creator parts. Everything sits on the bean in its own units (head top at y 1.38, face toward +z).
 const CC_GEO = {};
@@ -2999,6 +3013,7 @@ function frame(t) {
   if (TH6) th6Step();
   if (BT6 && !PH6.in) BT6.step(t);
   stepProps(); stepFun(t, dt);
+  clearView6();
   fadeTags();
   if (meBlob && me) { meBlob.position.x = me.position.x; meBlob.position.z = me.position.z; meBlob.visible = me.visible && !(HD6 && HD6.sn); }
   if (!warmStep6()) return;

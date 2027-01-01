@@ -1522,6 +1522,9 @@ function track5() {
   // only the half beyond the window: the full ring used to cut through the new floor by the front doors
   const sky = new THREE.Mesh(new THREE.CylinderGeometry(175, 175, 150, 64, 1, true, -0.25, Math.PI + 0.5), bm(0xffffff, { map: skyT, side: THREE.BackSide, toneMapped: false }));
   skyT.repeat.set(1.16, 1); sky.position.set(T5.cx, 52, T5.cz); out.add(sky);
+  // the other half, behind the casino: only there while the camera is out on the track, or the sky ends in a black hole
+  { const g2 = new THREE.CylinderGeometry(175, 175, 150, 48, 1, true, Math.PI + 0.25, Math.PI - 0.5), uv = g2.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, 1 + uv.getX(i) * 0.84 / 1.16);
+    const s2 = new THREE.Mesh(g2, sky.material); s2.position.copy(sky.position); s2.visible = false; s2.userData.dyn = true; out.add(s2); anim.push(() => { s2.visible = RACE6.on && RACE6.phase !== 'post' || RC5.on; }); }
   // the ground: dark grass under the lights, the dirt track, the infield turf and a lake
   // grass drawn blade by blade over soft patches, so it never reads as one flat green
   const blades5 = (g, w, h, seed, n, cols) => { const r = rng5(seed); for (let i = 0; i < 46; i++) { const x = r() * w, y = r() * h, q = 20 + r() * 60; for (const [dx, dy] of [[0, 0], [w, 0], [-w, 0], [0, h], [0, -h]]) { const gr = g.createRadialGradient(x + dx, y + dy, 0, x + dx, y + dy, q), c = r() < 0.5 ? '0,0,0' : '150,200,90'; gr.addColorStop(0, `rgba(${c},0.10)`); gr.addColorStop(1, `rgba(${c},0)`); g.fillStyle = gr; g.fillRect(x + dx - q, y + dy - q, q * 2, q * 2); } }
@@ -1566,7 +1569,7 @@ function track5() {
     const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.7, 0.08, 24), bm(0xd63a3a)); disc.rotation.z = Math.PI / 2; disc.position.set(fin.x - 0.6, 3.7, fin.z); out.add(disc); }
   // floodlight towers with glowing lamp banks, and a big glow under each
   const lampM = bm(0xfff4d6, { toneMapped: false }), glowT = canvasTex(128, 128, (g, w, h) => { const gr = g.createRadialGradient(w / 2, h / 2, 2, w / 2, h / 2, w / 2); for (const [q, a] of [[0, 0.75], [0.12, 0.42], [0.28, 0.17], [0.5, 0.055], [0.75, 0.014], [1, 0]]) gr.addColorStop(q, `rgba(255,232,196,${a})`); g.fillStyle = gr; g.fillRect(0, 0, w, h); });
-  for (const [x, z] of [[T5.cx - T5.R - T5.w - 6, T5.cz - T5.L - 20], [T5.cx - T5.R - T5.w - 6, T5.cz + T5.L + 20], [T5.cx + 18, T5.cz - T5.L - 34], [T5.cx + 18, T5.cz + T5.L + 34]]) {
+  for (const [x, z] of [[T5.cx - T5.R - T5.w - 6, T5.cz - T5.L - 20], [T5.cx - T5.R - T5.w - 6, T5.cz + T5.L + 20], [T5.cx + 26, T5.cz - T5.L - 42], [T5.cx + 26, T5.cz + T5.L + 42]]   /* the far two stand outside the camera's path round the bends */) {
     const m = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 0.6, 30, 6), bm(0x3a3a44)); m.position.set(x, 15, z); out.add(m);
     const bank = new THREE.Mesh(new THREE.BoxGeometry(4, 2.2, 4), lampM); bank.position.set(x, 31, z); out.add(bank);
     const glow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); glow.scale.set(34, 34, 1); glow.position.set(x, 31, z); out.add(glow);

@@ -31,7 +31,7 @@ var HOW = {
   claw: { cell:'bet', bet:'Drag chips onto <b>BET</b>', go:'Tap a toy to aim, then press <b>GRAB</b>', win:'Ducks pay 2, bears 4, robots 10, diamonds 50. Better toys slip more often.' },
   pusher: { cell:'bet', bet:'Drag chips onto <b>BET</b>. Each coin costs that much', go:'Press <b>DROP</b> to send a coin in', win:'Every coin that goes over the edge pays your bet back. The <b>gold bar</b> pays 20.' },
   bingo: { cell:'c0', bet:'Drop chips on a card to buy it. You can have three', win:'Your numbers get marked for you. <b>Five in a row</b> wins, and the sooner it comes, the more it pays.' },
-  race: { bet:'Drop a chip on the runner you like', win:'If your runner wins, you get paid the odds shown beside it. A new race starts every minute.' },
+  race: { quiet:function(){ return !NG.rc.st || NG.rc.st.phase!=='bet'; }, bet:'Drop a chip on the runner you like', win:'If your runner wins, you get paid the odds shown beside it. A new race starts every minute.' },
   crash: { steps:['Put chips on <b>BET</b> and press <b>Get on board</b> before launch', 'The number climbs with the rocket. Press <b>Cash out</b> to win your bet times that number', 'Wait too long and it <b>blows up</b> with your chips. Nobody knows when.'] },
   vslot: { bet:'Drag chips onto <b>BET</b>', go:'Press <b>SPIN</b>', steps:['Press <b>SPIN</b> to turn the five reels', 'Matching symbols from the <b>left</b> pay on 20 lines. Three scatters start free spins'] },
   show: { cell:'bet', bet:'Drag chips onto <b>BET</b> to take a seat', go:'Press the button to spin', mid:'Keep your number, or spin <b>once more</b> and add it on. Over 100 and you’re out', win:'The closest to <b>100</b> without going over wins 2.6 times the bet.' },
@@ -72,6 +72,7 @@ function coTable(){ var C = window.FELT_CASINO; return CP.modal && C && C.chips 
 // what to say and where to point; null while a round is playing out
 function coStep(){
   var H = HOW[CO.g], T = coTable();
+  if(H.quiet && CO.stage==='bet' && H.quiet()) return null;   // nothing to press right now: just watch
   if(!T || !H.bet) { var S = H.steps || [H.bet, H.go, H.win].filter(Boolean); if(H.now){ var nw = H.now(); if(nw > CO.i) CO.i = nw; if(CO.i >= S.length){ coDone(); return null; } } return { n: CO.i+1, of: S.length, say: S[CO.i], next: CO.i < S.length-1 ? 'Next' : 'Got it' }; }
   var bets = T.info && T.info.bets, laid = false, k; for(k in bets) if(bets[k]) laid = true;
   var acts = T.actList, go = H.key ? (acts.indexOf(H.key) >= 0 ? H.key : null) : T.goKey, of = H.go ? 3 : 2;
