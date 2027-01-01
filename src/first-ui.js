@@ -117,6 +117,7 @@ document.addEventListener('click', function(e){
   if(a==='dayx'){ FN.dayX = 1; return fnPaint(); }
   if(a==='days'){ C.goTo('days'); FN.dayGo = Date.now(); setTimeout(function(){ var n = $('czNear'); if(n && n.classList.contains('on')) n.click(); else czDays(); }, 1100); return fnPaint(); }   // the same press a player makes, so the camera moves in on the chest
   if(a==='chx'){ FN.chX = 1; return fnPaint(); }
+  if(a==='chal') fnShut();
   if(a==='dream' || a==='chal') return void C.goTo(k);
   if(a==='wheel'){ fnShut(); CP.spin = null; C.goHome(); CZ.sel = {kind:'wheel'}; CZ.sheet = 'wheel'; czRender(); return fnPaint(); }
   if(a==='darts' || a==='again') return czDarts('darts');

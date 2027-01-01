@@ -2,7 +2,7 @@
    A shaft of light, a ring on the floor and a turning gold coin hang over the real table, so you can see it from across the hall.
    Which game it is comes from the clock (FELT_GAMES.GOLD), how far along you are from FELT_CASINO.setGold(n). Server: goldTick in comp.js. */
 const GT6 = { g: null, h: -1, n: 0, o: null, c: null, game: '' };
-const GOLD6_NAME = { blackjack: 'Blackjack', plinko: 'Plinko', roulette: 'Roulette', crash: 'Blast Off', craps: 'Craps', baccarat: 'Baccarat', race: 'Horse racing', sicbo: 'Sic Bo', slots: 'Slots', six: 'Money Wheel', poker: "Hold'em", pusher: 'Coin Falls' };
+const GOLD6_NAME = { blackjack: 'Blackjack', plinko: 'Plinko', roulette: 'Roulette', crash: 'Blast Off', craps: 'Craps', baccarat: 'Baccarat', race: 'Horse racing', sicbo: 'Sic Bo', inbetween: 'In-Between', slots: 'Slots', six: 'Money Wheel', poker: "Hold'em", pusher: 'Coin Falls' };
 const goldIs6 = (u, game) => u.game === game && !u.hi && !u.pv && /^(table|ng|slots|game)$/.test(u.kind || '');
 function goldFind6(game) { return picks.filter(p => goldIs6(p.userData, game) && p.parent).sort((a, b) => (a.userData.y || 0) - (b.userData.y || 0) || (a.userData.num || 99) - (b.userData.num || 99) || (a.userData.slot || 0) - (b.userData.slot || 0))[0] || null; }
 function goldCoin6() {
@@ -33,3 +33,29 @@ function goldStep6(t) {
   const p = S.dots.geometry.attributes.position; S.sp.forEach((e, i) => { const h = (e[2] + q * 0.09) % 1, a = e[0] + q * 0.35; p.setXYZ(i, Math.cos(a) * e[1] * (1.2 - h * 0.6), h * 4.6, Math.sin(a) * e[1] * (1.2 - h * 0.6)); }); p.needsUpdate = true; needs = true;
 }
 function goldSet6(n) { const S = GT6; n = n | 0; if (S.n === n) return; S.n = n; if (S.g) { goldCoin6(); needs = true; } }
+/* The Game of the Week: a big lit sign turns slowly over one real table from Monday to Sunday (FELT_GAMES.WEEKGAME; server: weekTick in comp.js).
+   Over a table it hangs above; next to a tall machine it hangs beside it, where you can still see it.
+   When the golden coin visits the same table, the sign steps aside for that hour. */
+const WK6 = { g: null, w: null, n: 0, o: null, next: 0 };
+function weekFace6() {
+  const S = WK6, W = window.FELT_GAMES.WEEKGAME, x = S.c.getContext('2d'); const q = x.createLinearGradient(0, 0, 0, 320); q.addColorStop(0, '#5a1f9c'); q.addColorStop(1, '#250a4a'); x.fillStyle = q; x.fillRect(0, 0, 512, 320);
+  x.strokeStyle = '#f4c343'; x.lineWidth = 14; x.strokeRect(7, 7, 498, 306); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#ffd66b'; x.font = '800 38px Inter, Arial'; x.fillText('GAME OF THE WEEK', 256, 56);
+  const nm = W.name[S.game].toUpperCase(); let f = 84; do x.font = '900 ' + f + 'px Inter, Arial'; while (x.measureText(nm).width > 450 && (f -= 4) > 30); x.fillStyle = '#ffffff'; x.fillText(nm, 256, 138); x.fillStyle = '#7dffcf'; x.font = '900 52px Inter, Arial'; x.fillText('DOUBLE XP', 256, 212);
+  x.fillStyle = '#ffd66b'; x.font = '700 32px Inter, Arial'; x.fillText(S.n >= W.need ? 'Prize won!' : S.n + ' / ' + W.need + ' rounds \u00b7 ' + W.pay.toLocaleString('en-US') + ' chips', 256, 270); S.t.needsUpdate = true;
+}
+function weekBuild6() {
+  const S = WK6, g = S.g = new THREE.Group(); g.userData.dyn = true; S.c = document.createElement('canvas'); S.c.width = 512; S.c.height = 320; S.t = new THREE.CanvasTexture(S.c); S.t.colorSpace = THREE.SRGBColorSpace; S.t.anisotropy = 4;
+  const put = (geo, mat, y, to) => { const m = new THREE.Mesh(geo, mat); m.position.y = y; m.userData.dyn = true; to.add(m); return m; }, b = S.box = new THREE.Group(); b.userData.dyn = true; b.position.y = 3.75; g.add(b);
+  const face = new THREE.MeshBasicMaterial({ map: S.t, toneMapped: false }), au = new THREE.MeshBasicMaterial({ color: 0xe0a52c, toneMapped: false }); put(new THREE.BoxGeometry(1.9, 1.19, 1.9), [face, face, au, au, face, face], 0, b); put(new THREE.BoxGeometry(2.04, 0.1, 2.04), au, 0.62, b); put(new THREE.BoxGeometry(2.04, 0.1, 2.04), au, -0.62, b);
+  const pts = []; for (const y of [-0.62, 0.62]) for (let i = 0; i < 8; i++) { const k = -1.02 + i * 0.2914; pts.push(k, y, 1.05, -k, y, -1.05, 1.05, y, -k, -1.05, y, k); } const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
+  S.bulbs = new THREE.Points(pg, new THREE.PointsMaterial({ color: 0xfff0b8, size: 0.13, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false })); S.bulbs.userData.dyn = true; b.add(S.bulbs);
+  const ring = new THREE.RingGeometry(2.45, 2.62, 72); ring.rotateX(-Math.PI / 2); S.ring = put(ring, new THREE.MeshBasicMaterial({ color: 0xb06bff, transparent: true, opacity: 0.7, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, side: THREE.DoubleSide }), 0.035, g);
+}
+function weekStep6(t) {
+  const S = WK6; if (!window.FELT_GAMES || !scene || t < S.next) return; const G = window.FELT_GAMES.WEEKGAME.at(Date.now());
+  if (G.w !== S.w) { S.w = G.w; S.game = G.game; if (S.g && S.g.parent) S.g.parent.remove(S.g); S.o = goldFind6(G.game); if (!S.o) return; if (!S.g) weekBuild6(); weekFace6(); S.at = S.o.getWorldPosition(new THREE.Vector3()); S.g.position.copy(S.at); const bb = new THREE.Box3().setFromObject(S.o), tall = bb.max.y - S.at.y > 3, side = new THREE.Vector3(1, 0, 0).applyQuaternion(S.o.getWorldQuaternion(new THREE.Quaternion())).multiplyScalar(tall ? Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2 + 1.3 : 0);
+    S.y = tall ? 2.9 : 3.75; S.box.position.set(side.x, S.y, side.z); scene.add(S.g); needs = true; }
+  if (!S.o) { S.next = t + 2000; return; } const d = Math.hypot(cam.position.x - S.at.x, cam.position.z - S.at.z), seat = !!bd || SLF || rlFocusOn || crFocusOn; S.g.visible = !(seat && d < 9) && GT6.o !== S.o; if (!S.g.visible || d > 70) { S.next = t + 300; return; }
+  S.next = t + (lite || d > 35 ? 60 : 0); const q = t / 1000; S.box.rotation.y = q * 0.35; S.box.position.y = S.y + Math.sin(q * 1.1) * 0.05; S.bulbs.material.opacity = 0.65 + Math.sin(q * 5) * 0.35; S.ring.material.opacity = 0.5 + Math.sin(q * 2) * 0.2; needs = true;
+}
+function weekRounds6(n) { const S = WK6; n = n | 0; if (S.n === n) return; S.n = n; if (S.g) { weekFace6(); needs = true; } }

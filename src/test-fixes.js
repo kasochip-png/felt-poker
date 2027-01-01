@@ -405,4 +405,8 @@ ok(FE.whyWins(5, 5)==='' && FE.whyWins(1, 5)==='', 'why: ties and wrong order gi
   for(var d=20800; d<20900; d++){ var a = S.challengesFor(d).map(function(c){ return c.id; }); if(a.length!==3) bad++; a.forEach(function(x,i){ if(x===y[i]) bad++; }); y = a; }
   ok(bad===0, 'daily challenges change every day ('+bad+' repeats in 100 days)');
 })();
+(function(){ var W = require('./games.js').WEEKGAME, mon = Date.UTC(2027, 0, 4, 6), a = W.at(mon - 1), b = W.at(mon), seen = {};
+  for(var k=0; k<12; k++) seen[W.at(mon + k*6048e5).game] = 1;
+  ok(a.game!==b.game && a.ends===mon && b.game==='blackjack' && Object.keys(seen).length===12 && W.games.every(function(g){ return W.name[g]; }), 'Game of the Week changes Monday at midnight Central and visits all twelve');
+})();
 console.log('FIX CHECKS PASSED: '+pass+' assertions');

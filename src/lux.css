@@ -742,3 +742,5 @@ html.in3d .hdr .ibtn{white-space:nowrap}html.in3d .hdr .game{white-space:nowrap;
 @media (max-width:700px) and (orientation:portrait){.modal:has(.cpdock.slim) .box .ngline{margin:5px 0}.modal:has(.cpdock.slim) .box .dinum{font-size:30px;line-height:1.1}}
 .modal .dirow input[type=range]{height:14px;background:linear-gradient(90deg,#b3202c var(--c),#1fbf6b var(--c))}.modal .dirow input[type=range].u{background:linear-gradient(90deg,#1fbf6b var(--c),#b3202c var(--c))}.dirow input::-moz-range-thumb{width:26px;height:26px;border:0;border-radius:50%;background:linear-gradient(180deg,#ffe9a8,#c08e2c)}
 body:has(#czGoMenu.on) :is(#fnBar:not(.big),#czHint){visibility:hidden}   /* the Map has its own buttons up there */
+
+button.psm{display:block;width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer}
