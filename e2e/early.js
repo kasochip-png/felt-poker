@@ -1,0 +1,15 @@
+// The thank-you for people who played the version before.  node e2e/early.js OLDROOT NEWROOT OUT   (two folders holding an old and a new site build; serves them itself at one address, so the saves carry over)
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path'), [, , OLD, NEW, OUT = '/tmp'] = process.argv; let root = OLD;
+const T = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2', '.glb': 'model/gltf-binary', '.svg': 'image/svg+xml' };
+const srv = http.createServer((q, r) => { const f = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(root) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { r.writeHead(404); return r.end(); } r.writeHead(200, { 'content-type': T[path.extname(f)] || 'application/octet-stream', 'cache-control': 'no-store' }); fs.createReadStream(f).pipe(r); });
+(async () => {
+  await new Promise(r => srv.listen(0, r)); const U = 'http://localhost:' + srv.address().port + '/index.html', b = await chromium.launch(); let bad = 0, p; const ok = (v, s) => { if (!v) bad++; console.log((v ? 'ok   ' : 'FAIL ') + s); };
+  const open = async c => { if (p) await p.close(); p = await c.newPage(); p.on('pageerror', e => ok(false, 'page error ' + e.message.slice(0, 120))); await p.goto(U, { waitUntil: 'domcontentloaded' }); await p.waitForSelector('#czLoad.gone', { timeout: 60000, state: 'attached' }); await p.waitForTimeout(2000); };
+  const bar = () => p.evaluate(() => (document.querySelector('#fnBar') || { innerText: '' }).innerText.replace(/\s+/g, ' ')), me = () => p.evaluate(async () => { const m = await __felt.call('comp.me', {}); return { bank: m.player.bank, early: m.early, title: m.title }; });
+  const ctx = async () => { const c = await b.newContext({ viewport: { width: 640, height: 480 } }); await c.addInitScript(() => localStorage.setItem('felt.firstHide', '1')); return c; };
+  const A = await ctx(); await open(A); const a = await me(); root = NEW; await open(A); const t = await bar(); ok(/Thank you for playing early! 10,000 chips/.test(t), 'an old player sees: "' + t + '"'); await p.screenshot({ path: OUT + '/early-1.jpg', type: 'jpeg' });
+  await p.evaluate(() => document.querySelector('[data-fn=early]').click()); await p.waitForTimeout(1200); await p.screenshot({ path: OUT + '/early-2.jpg', type: 'jpeg' }); const z = await me(); ok(z.bank - a.bank === 10000 && !z.early && z.title === 'early', 'paid once, title on: ' + JSON.stringify(z));
+  ok(await p.evaluate(() => __felt.call('comp.early', {}).then(() => false, () => true)), 'a second try is refused'); ok(!/early/i.test(await bar()), 'then the usual line: "' + await bar() + '"');
+  await A.close(); p = null; await open(await ctx()); const n = await me(); ok(!n.early && !/early/i.test(await bar()), 'a new player is not offered it: "' + await bar() + '"');
+  console.log(bad ? bad + ' FAILED' : 'ALL GOOD'); await b.close(); srv.close(); process.exit(bad ? 1 : 0);
+})();

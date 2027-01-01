@@ -737,6 +737,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     g.n++; const won = g.n >= GOLD.need, upd = { gold: g }; if (won) { g.w++; g.all++; upd.boxes = (st.boxes || 0) + 1; }
     await store.stat(pid, upd); io.to('p:' + pid).emit('comp.gold', { game, n: g.n, need: GOLD.need, won, boxes: upd.boxes, h: G.h });
   }
+  const EARLY_PAY = 10000;
   // the Game of the Week: the same XP again for every round (call inside withP), and chips once for the 25th
   const WEEK_KIND = Object.assign({ ib: 'inbetween' }, GOLD_KIND), WEEK_XP = { blackjack: 'round', inbetween: 'round', poker: 'hand', slots: 'slot', roulette: 'spin', craps: 'roll' };
   async function weekTick(pid, game) {
@@ -936,7 +937,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     const comeback = comebackOf(st, broke);
     const titles = SHOP.titlesOf(st), title = titles.indexOf(st.title) >= 0 ? st.title : null;
     const CH = challengesOf(st);
-    return { tops: topsFor(pid, st), stats: Object.fromEntries(Object.keys(st).filter(k => /^[a-z]+Best$/.test(k) && typeof st[k] === 'number').map(k => [k, st[k]])), prk: st.prk || 0, road: st.road || { i: 0 }, week: st.wkg && st.wkg.w === WEEKGAME.at(Date.now()).w ? st.wkg.n : 0, gold: st.gold && st.gold.h === GOLD.at(Date.now()).h ? { h: st.gold.h, n: st.gold.n } : null, days: daysOf(st), trophies: TROPHY.trophiesOf(p), adPay: AD_PAY && !(st.adDay === Math.floor(Date.now() / 864e5) && (st.adN || 0) >= AD_DAILY) ? AD_PAY : 0, rank: RANK.get(pid) || 0, card: st.card || 0, tro: st.troOn || null, cars: st.cars || [], car: st.carOn || 0, pets: st.pets || [], pet: st.petOn || 0, first: firstOf(st), challenges: { ids: SHOP.challengesFor(CH.day).map(c => c.id), prog: CH.prog, done: CH.done, sweep: !!CH.sweep, bonus: SHOP.CH_SWEEP, resetIn: (dayNo() + 1) * 86400e3 + 6 * 3600e3 - Date.now() }, admin: isAdmin(p) || undefined, comeback, pass, ammo: SHOP.ammoOf(st), pranksOff: !!st.noPranks, titles, title, outfits: st.outfits || [], earned: st.earned || [], boxN: st.boxN || 0, stat: { hands: st.hands || 0, pranks: st.pranks || 0, spent: st.spent || 0, refCount: st.refCount || 0, streak: st.streak || 0 }, snap, wins: WINS, treasure: treasureOf(st, Date.now()), gifts: giftsOf(st, Date.now()), player: p, onTables, superIn: 5 - ((st.wheelSpins || 0) % 5), nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
+    return { early: !st.v6 && !st.early ? EARLY_PAY : 0, tops: topsFor(pid, st), stats: Object.fromEntries(Object.keys(st).filter(k => /^[a-z]+Best$/.test(k) && typeof st[k] === 'number').map(k => [k, st[k]])), prk: st.prk || 0, road: st.road || { i: 0 }, week: st.wkg && st.wkg.w === WEEKGAME.at(Date.now()).w ? st.wkg.n : 0, gold: st.gold && st.gold.h === GOLD.at(Date.now()).h ? { h: st.gold.h, n: st.gold.n } : null, days: daysOf(st), trophies: TROPHY.trophiesOf(p), adPay: AD_PAY && !(st.adDay === Math.floor(Date.now() / 864e5) && (st.adN || 0) >= AD_DAILY) ? AD_PAY : 0, rank: RANK.get(pid) || 0, card: st.card || 0, tro: st.troOn || null, cars: st.cars || [], car: st.carOn || 0, pets: st.pets || [], pet: st.petOn || 0, first: firstOf(st), challenges: { ids: SHOP.challengesFor(CH.day).map(c => c.id), prog: CH.prog, done: CH.done, sweep: !!CH.sweep, bonus: SHOP.CH_SWEEP, resetIn: (dayNo() + 1) * 86400e3 + 6 * 3600e3 - Date.now() }, admin: isAdmin(p) || undefined, comeback, pass, ammo: SHOP.ammoOf(st), pranksOff: !!st.noPranks, titles, title, outfits: st.outfits || [], earned: st.earned || [], boxN: st.boxN || 0, stat: { hands: st.hands || 0, pranks: st.pranks || 0, spent: st.spent || 0, refCount: st.refCount || 0, streak: st.streak || 0 }, snap, wins: WINS, treasure: treasureOf(st, Date.now()), gifts: giftsOf(st, Date.now()), player: p, onTables, superIn: 5 - ((st.wheelSpins || 0) % 5), nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
   }
 
   // ---------- the shared lobby: everyone signed in sees everyone else walking the casino floor ----------
@@ -1732,7 +1733,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       if (r.error) return fail(cb, 'That name is taken. If it’s you, sign in instead.');
       const pid = r.player.id;
       await withP(pid, async () => {
-        await store.stat(pid, { stimulus: true, starter: require('./store').NEW_BANK });   // new players start at 0 and earn their first chips
+        await store.stat(pid, { stimulus: true, v6: 1, starter: require('./store').NEW_BANK });   // new players start at 0 and earn their first chips
         if (linked.length) { await store.stat(pid, { linked: linked.slice(0, 10).map(o => o.id) }); console.log('comp: linked signup', name, '->', linked.map(o => o.name).join(',')); }
         if (ref && ref.id !== pid) await store.stat(pid, { ref: ref.id });
         await rememberDev(pid, K);
@@ -1957,6 +1958,11 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const o = r.on ? r : { i, w: 0, l: 0, on: 1, t: r.t | 0, f: r.f | 0 }; if (!r.on) await store.stat(pid, { road: o }); cb && cb({ ok: true, road: o });
     }));
     // the chip shower: one claim for each shower, only while it falls or just after
+    // thank-you for everyone who played before the big update (accounts made since then carry v6): chips once and a title to keep
+    socket.on('comp.early', wrapP(async (m, cb, pid) => {
+      const p = await store.get(pid), st = (p && p.stats) || {}; if (!p || st.v6 || st.early) return fail(cb, 'Already yours.');
+      await store.stat(pid, Object.assign({ early: 1 }, st.title ? {} : { title: 'early' })); await store.add(pid, EARLY_PAY); cb && cb({ pay: EARLY_PAY, me: await meOf(pid) });
+    }));
     socket.on('comp.shower', wrapP(async (m, cb, pid) => {
       const W = SHOWER.at(Date.now()), id = m.id | 0, n = Math.max(0, Math.min(SHOWER.max, m.n | 0));
       if (id !== W.id || Date.now() - W.start > SHOWER.ms + 30000 || Date.now() - W.start < n * 250) return fail(cb, 'That shower is over.');

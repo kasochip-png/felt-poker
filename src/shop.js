@@ -278,7 +278,7 @@
     { id: 'rookie', name: 'Rookie', k: 'hands', n: 0 }, { id: 'regular', name: 'Regular', k: 'hands', n: 100 }, { id: 'grinder', name: 'Grinder', k: 'hands', n: 1000 },
     { id: 'prankster', name: 'Prankster', k: 'pranks', n: 25 }, { id: 'fashion', name: 'Fashionista', k: 'owned', n: 20 }, { id: 'vault', name: 'Vault Keeper', k: 'owned', n: 50 },
     { id: 'spender', name: 'Big Spender', k: 'spent', n: 250000 }, { id: 'recruiter', name: 'Recruiter', k: 'refCount', n: 3 }, { id: 'streak', name: 'Daily Devotee', k: 'streak', n: 7 },
-    { id: 'collector', name: 'Completionist', k: 'owned', n: 90 },
+    { id: 'early', name: 'Early Player', k: 'early', n: 1 }, { id: 'collector', name: 'Completionist', k: 'owned', n: 90 },
     { id: 's2_high', name: 'High Roller', k: 'top_s2', n: 50 }, { id: 's2_legend', name: 'Season 2 Legend', k: 'top_s2', n: 100 }
   ];
   function statOf(st, k) { st = st || {}; return k === 'owned' ? (st.owned || []).length : k === 'pranks' ? st.pranks || 0 : st[k] || 0; }

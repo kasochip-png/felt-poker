@@ -83,14 +83,16 @@ function fnDay(){ var M = CP.me, D = M && M.days; return !!(D && D.ready && (M.s
 var FN_CHGO = {darts: 'darts', skill: 'darts', axe: 'axe', archery: 'archery', pwin: 'holdem', hand: 'holdem', bj: 'blackjack', ib: 'inbetween', sky: 'skyrun'};
 function fnChal(){ var M = CP.me, D = M && M.days, H = M && M.challenges; if(!H || !D || D.ready || !(M.streak > 1 || D.n > 1) || FN.chX || FN.st) return null;
   var id = H.ids.filter(function(x){ return H.done.indexOf(x) < 0; })[0], C = id && FELT_SHOP.CHALLENGES.filter(function(x){ return x.id===id; })[0]; return C ? {c: C, n: (H.prog||{})[id]||0} : null; }
+function fnEarly(){ var M = CP.me; return !!(M && M.early && !FN.st && !CP.modal && !CZ.sheet && !CZ.dayOn && Date.now()-(FN.dayGo||0) > 1300 && !/[?&]open=0/.test(location.search)); }   // played before the big update
 function fnPaint(){
   fnSave3(); var el = $('fnBar'), F = fnData(), h = '', big = false, busy = CP.modal || CZ.sheet || CZ.dayOn || Date.now()-(FN.dayGo||0) < 1300;
   if(F && !FN.on && czIsOn() && window.FELT_CASINO && FELT_CASINO.open6 && FELT_CASINO.settled){ FN.on = 1; var s0 = fnFirstStage(); if(s0) return fnStage(s0); }
   var bs = !FN.st && CP.modal && rdOn() && rdBoss(); if(bs && !(bs.match && (CP.modal===bs.game || CP.modal==='ng' && NG.game===bs.game))) bs = null;   // first to three: the score stays up while you play
-  var br = fnBroke(), dy = fnDay(); document.documentElement.classList.toggle('fnbroke', br);
-  if(fnReady() && (Date.now() < FN.sayT || bs || br || dy || (F && !(fnBarOff() && !FN.st && !fnGoal())))){
+  var br = fnBroke(), dy = fnDay(), er = fnEarly(); document.documentElement.classList.toggle('fnbroke', br);
+  if(fnReady() && (Date.now() < FN.sayT || bs || br || er || dy || (F && !(fnBarOff() && !FN.st && !fnGoal())))){
     if(Date.now() < FN.sayT) h = '<span>'+FN.say+'</span>';
     else if(br) h = '<span>Out of chips? You get a <b class="cgold">free spin</b>.</span><button data-fn="wheel">Spin the wheel</button>';
+    else if(er) h = '<span>Thank you for playing early! <b class="cgold">'+fmt(CP.me.early)+'</b> chips for you</span><button data-fn="early">Take them</button>';
     else if(dy) h = '<span>'+(CP.me.streak > 1 ? 'Day <b class="cgold">'+CP.me.streak+'</b> in a row! ' : 'Welcome back! ')+'Your chest has <b class="cgold">'+fmt(CP.me.days.pay[CP.me.days.n % 7])+'</b> chips</span><button data-fn="days">Open it</button><button data-fn="dayx" aria-label="Hide">\u00d7</button>';
     else if(bs) h = '<span>You <b class="cgold">'+(CP.me.road.w|0)+'</b> \u00b7 '+esc(bs.name)+' <b>'+(CP.me.road.l|0)+'</b> \u00b7 '+(CP.me.road.f ? 'you need ' : 'first to ')+FELT_GAMES.roadNeed(bs, CP.me.road)+'</span>';
     else if(FN.st && (!busy || FN.st!=='pick')){ var l = fnLine(); big = !!FN.st; if(l[0]) h = '<span>'+l[0]+'</span><em>'+l[1]+'</em>'; }
@@ -114,6 +116,7 @@ document.addEventListener('click', function(e){
   if(a==='x'){ if(!FN.st && fnGoal()) fnSave(null); try{ localStorage.setItem('felt.firstHide', FN.st ? '1' : '2'); }catch(x){} if(FN.st){ fnFlash(); fnStage(null); if(C) C.goTo('level1'); } fnPaint(); return; }
   if(!C) return; sound('chip');
   if(a==='replay'){ try{ localStorage.removeItem('felt.firstHide'); }catch(x){} fnShut(); fnFlash(); FN.paid = 0; return fnStage('skill'); }
+  if(a==='early'){ cCall('comp.early').then(function(r){ cGotMe(r.me); czTop(); ngCelebrate(r.pay, 'Early Player', '+'+fmt(r.pay)+' chips'); toast('You wear the title Early Player now.'); fnPaint(); }).catch(function(e){ if(CP.me) CP.me.early = 0; toast(e && e.message || 'Try again in a moment.'); fnPaint(); }); return; }
   if(a==='dayx'){ FN.dayX = 1; return fnPaint(); }
   if(a==='days'){ C.goTo('days'); FN.dayGo = Date.now(); setTimeout(function(){ var n = $('czNear'); if(n && n.classList.contains('on')) n.click(); else czDays(); }, 1100); return fnPaint(); }   // the same press a player makes, so the camera moves in on the chest
   if(a==='chx'){ FN.chX = 1; return fnPaint(); }
