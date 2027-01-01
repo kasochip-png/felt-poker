@@ -60,6 +60,7 @@ function srGate6(sc, to) {
   punch.onAfterRender = () => { if (SR6.live && !SR6.nest) srNest6(to); };
   const rt = new THREE.WebGLRenderTarget(lite ? 512 : 1024, lite ? 244 : 488, Object.assign({ type: THREE.HalfFloatType, generateMipmaps: false }, lite ? {} : { samples: 4, stencilBuffer: true }));   // the same kind of picture as the main one: for any other kind the graphics chip prepares every paint in the casino again (3 seconds on a MacBook)
   const still = pos(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: rt.texture, side: THREE.DoubleSide, transparent: true, fog: false, toneMapped: !!lite }))); still.renderOrder = -998;
+  if (lite) { still.material.toneMapped = false; still.material.onBeforeCompile = h => { h.fragmentShader = h.fragmentShader.replace('#include <colorspace_fragment>', ''); }; still.material.customProgramCacheKey = () => 'still6'; }   // light mode: a copy of what the screen showed, already finished
   for (const o of [mark, punch, still]) if (typeof LEAN !== 'undefined') LEAN.done.add(o.material);
   if (to !== 'kt') { const u = geo.attributes.uv; still.geometry = geo.clone(); void u; } return { mark, punch, still, rt, to, k: 1, shot: false };
 }
@@ -76,7 +77,12 @@ function srStill6(G) {
   c.position.set(kt ? x - d : x + d, ey, S.zc); c.lookAt(x, ey, S.zc); c.updateMatrixWorld(); c.layers.enable(6); c.updateProjectionMatrix = () => {}; c.projectionMatrix.makePerspective(-S.w / 2 * k, S.w / 2 * k, (S.h - ey) * k, -ey * k, d, 1300); c.projectionMatrixInverse.copy(c.projectionMatrix).invert();
   { const kk = 1; c.projectionMatrix.makePerspective(-S.w / 2 * kk, S.w / 2 * kk, S.h - ey, -ey, d, 1300); c.projectionMatrixInverse.copy(c.projectionMatrix).invert(); }
   const was = R.getRenderTarget(), pk = POOL6.k.value, hid = [G.mark, G.punch, G.still, S.door].filter(o => o && o.visible), tm = R.toneMapping, me0 = me && me.visible; for (const o of hid) o.visible = false; if (me) me.visible = false; if (S.cas) S.cas.visible = false;
-  try { R.setRenderTarget(G.rt); R.toneMapping = THREE.NoToneMapping; if (kt) { POOL6.k.value = 0; R.shadowMap.needsUpdate = R.shadowMap.enabled; R.render(KT3.root, c); } else R.render(scene, c); G.shot = true; }
+  const draw = () => { if (kt) { POOL6.k.value = 0; R.shadowMap.needsUpdate = R.shadowMap.enabled; R.render(KT3.root, c); } else R.render(scene, c); G.shot = true; };
+  if (!composer) {   // light mode draws straight to the screen: take the picture there too and copy it, just before the real one is drawn. Into a texture, every paint in the casino would be prepared again (3 seconds on a MacBook)
+    const v = R.getViewport(new THREE.Vector4()), pr = R.getPixelRatio(), w = Math.min(512, R.domElement.width), h = Math.min(244, R.domElement.height);
+    try { if (!G.shotT) { G.shotT = new THREE.FramebufferTexture(w, h); G.shotT.minFilter = G.shotT.magFilter = THREE.LinearFilter; G.still.material.map = G.shotT; G.rt.dispose(); } R.setRenderTarget(null); R.setViewport(0, 0, G.shotT.image.width / pr, G.shotT.image.height / pr); draw(); R.copyFramebufferToTexture(G.shotT); needs = true; }
+    finally { R.setViewport(v); R.setRenderTarget(was); POOL6.k.value = pk; for (const o of hid) o.visible = true; if (me) me.visible = me0; if (S.cas) S.cas.visible = true; }
+  } else try { R.setRenderTarget(G.rt); R.toneMapping = THREE.NoToneMapping; draw(); }
   finally { R.setRenderTarget(was); R.toneMapping = tm; POOL6.k.value = pk; for (const o of hid) o.visible = true; if (me) me.visible = me0; if (S.cas) S.cas.visible = true; }
   // seen from the other scene's side of the wall the picture is looked at the right way round
   const m = G.still.material.map, flip = kt; m.wrapS = THREE.RepeatWrapping; m.repeat.x = flip ? -1 : 1; m.offset.x = flip ? 1 : 0; m.needsUpdate = false;
@@ -153,7 +159,7 @@ function srReady6(t) {
 function srOnce6(o) {
   if (!SR6.eye) { const c = SR6.eye = new THREE.PerspectiveCamera(1, 1, 0.01, 0.02); c.position.set(0, 900, 0); c.lookAt(0, 1000, 1); c.updateMatrixWorld(); c.layers.set(31); KT3.root.traverse(l => { if (l.isLight) l.layers.enable(31); }); }
   const was = R.getRenderTarget(), sh = R.shadowMap.needsUpdate, fc = o.frustumCulled, bg = KT3.root.background, tm = R.toneMapping; o.layers.enable(31); o.frustumCulled = false; R.shadowMap.needsUpdate = false; KT3.root.background = null;
-  try { R.setRenderTarget(composer ? composer.main : KT3.gate.rt); if (!composer) R.toneMapping = THREE.NoToneMapping; R.render(KT3.root, SR6.eye); }
+  try { R.setRenderTarget(composer ? composer.main : null); R.render(KT3.root, SR6.eye); }
   finally { o.layers.disable(31); o.frustumCulled = fc; KT3.root.background = bg; R.toneMapping = tm; R.setRenderTarget(was); R.shadowMap.needsUpdate = sh; needs = true; }
 }
 function ktEnsure6() {
