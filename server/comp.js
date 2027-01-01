@@ -1896,6 +1896,13 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       return fail(cb, 'Unknown.');
     }));
     // darts: a free skill game. Three darts a round; the score turns into XP (no chips are bet or won).
+    // the wishing well: 100 chips in, one in twelve pays 600 back, one in two hundred is a Lucky Box
+    socket.on('comp.wish', wrapP(async (m, cb, pid) => {
+      if (tooSoon(pid, 'wish', 1000)) return fail(cb, 'One wish at a time.');
+      const paid = await store.add(pid, -100); if (paid == null) return fail(cb, 'You need 100 chips to make a wish.');
+      const p = await store.get(pid), st = (p && p.stats) || {}, r = crypto.randomInt(2400), box = r < 12, win = !box && r < 212, upd = { wishes: (st.wishes || 0) + 1 }; if (box) upd.boxes = (st.boxes || 0) + 1; await store.stat(pid, upd);
+      const bank = win ? await store.add(pid, 600) : paid; cb && cb({ ok: true, bank, win: win ? 600 : 0, box, boxes: upd.boxes, n: upd.wishes });
+    }));
     // the chip shower: one claim for each shower, only while it falls or just after
     socket.on('comp.shower', wrapP(async (m, cb, pid) => {
       const W = SHOWER.at(Date.now()), id = m.id | 0, n = Math.max(0, Math.min(SHOWER.max, m.n | 0));
