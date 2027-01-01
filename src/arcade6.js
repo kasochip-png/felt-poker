@@ -10,6 +10,29 @@ function arcBoard6(c, title, a, b, l1, l2) {
   for (const [t, l, px, col] of [[a, l1, W * 0.28, '#ff5a4d'], [b, l2, W * 0.72, '#5fe6d6']]) { x.fillStyle = col; x.shadowColor = col; x.shadowBlur = 18; x.font = '900 104px Inter, Arial'; x.fillText(t, px, 128); x.shadowBlur = 0; x.fillStyle = '#cfc8b8'; x.font = '700 24px Inter, Arial'; x.fillText(l, px, 200); }
 }
 function arcTex6(W, H) { const c = document.createElement('canvas'); c.width = W; c.height = H; const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; return { c, tex }; }
+// painted sides for the cabinets you walk past (they were plain colour)
+function cabSide6(g, w, h, x, y, z, art) {
+  const t = canvasTex(512, Math.round(512 * h / w), (c, W, H) => { art(c, W, H); c.strokeStyle = '#e9bd55'; c.lineWidth = 10; c.strokeRect(5, 5, W - 10, H - 10); }), m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.35 }); t.anisotropy = lite ? 2 : 8;
+  for (const s of [-1, 1]) { const q = P6(g, new THREE.PlaneGeometry(w, h), m, s * x, y, z); q.rotation.y = s * Math.PI / 2; }
+}
+const cabWord6 = (c, t, x, y, px, col, edge) => { c.font = '900 ' + px + 'px Inter, system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round'; c.lineWidth = px * 0.2; c.strokeStyle = edge; c.strokeText(t, x, y); c.fillStyle = col; c.fillText(t, x, y); };
+function hoopArt6(c, W, H) {
+  const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#e0283c'); g.addColorStop(1, '#8a0f20'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  c.fillStyle = 'rgba(255,255,255,.1)'; for (let i = -2; i < 9; i++) { c.beginPath(); c.moveTo(i * 80, H); c.lineTo(i * 80 + 34, H); c.lineTo(i * 80 + 134, 0); c.lineTo(i * 80 + 100, 0); c.fill(); }
+  const r = H * 0.33, x = W * 0.2, y = H * 0.5; for (let i = 4; i; i--) { c.globalAlpha = 0.09 * (5 - i); c.fillStyle = '#ffd35a'; c.beginPath(); c.arc(x - i * 16, y + i * 11, r * (1 - i * 0.07), 0, 7); c.fill(); } c.globalAlpha = 1;
+  const b = c.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r); b.addColorStop(0, '#ffad55'); b.addColorStop(1, '#d55d12'); c.fillStyle = b; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill();
+  c.strokeStyle = '#3a1606'; c.lineWidth = 5; c.stroke(); c.save(); c.clip(); c.beginPath(); c.moveTo(x - r, y); c.lineTo(x + r, y); c.moveTo(x, y - r); c.lineTo(x, y + r); c.stroke(); for (const s of [-1, 1]) { c.beginPath(); c.arc(x + s * r * 1.35, y, r * 0.95, 0, 7); c.stroke(); } c.restore();
+  cabWord6(c, 'HOOPS', W * 0.66, H * 0.5, 84, '#fff6dc', '#3a0810');
+}
+function moleArt6(c, W, H) {
+  const g = c.createLinearGradient(0, 0, 0, H); g.addColorStop(0, '#57c0f2'); g.addColorStop(1, '#c9f0ff'); c.fillStyle = g; c.fillRect(0, 0, W, H);
+  const el = (x, y, a, b, f) => { c.fillStyle = f; c.beginPath(); c.ellipse(x, y, a, b, 0, 0, 7); c.fill(); };
+  c.fillStyle = '#ffe27a'; c.beginPath(); c.arc(W * 0.87, H * 0.2, 36, 0, 7); c.fill(); for (const [x, y] of [[0.16, 0.14], [0.66, 0.1]]) for (const [d, e, r] of [[-26, 4, 18], [0, -4, 24], [26, 5, 17]]) el(W * x + d, H * y + e, r, r * 0.8, '#fff');
+  el(W * 0.2, H * 1.02, W * 0.5, H * 0.34, '#2f8f3a'); el(W * 0.85, H * 1.04, W * 0.5, H * 0.38, '#3aa648'); c.fillStyle = '#3aa648'; c.fillRect(0, H * 0.84, W, H);
+  for (const [x, y, k] of [[0.24, 0.78, 1], [0.73, 0.8, 0.82]]) { const X = W * x, Y = H * y; el(X, Y, 74 * k, 20 * k, '#6b4225'); el(X, Y - 2, 60 * k, 13 * k, '#22130a');
+    c.save(); c.beginPath(); c.rect(0, 0, W, Y + 3); c.clip(); el(X, Y - 20 * k, 46 * k, 62 * k, '#7a4a2a'); el(X, Y - 26 * k, 25 * k, 18 * k, '#c99a72'); el(X, Y - 36 * k, 9 * k, 6 * k, '#ff8fa5'); for (const s of [-1, 1]) { el(X + s * 17 * k, Y - 50 * k, 7 * k, 9 * k, '#111'); el(X + s * 17 * k + 2, Y - 53 * k, 2.5 * k, 3 * k, '#fff'); } el(X, Y - 76 * k, 47 * k, 9 * k, '#ffb21a'); c.fillStyle = '#ffb21a'; c.beginPath(); c.arc(X, Y - 76 * k, 35 * k, Math.PI, 0); c.fill(); c.restore(); el(X, Y + 7 * k, 62 * k, 8 * k, '#3aa648'); }
+  cabWord6(c, 'MOLE MANIA', W * 0.5, H * 0.3, 62, '#ffd84a', '#123d18');
+}
 function hoops6(L) {
   const g = ngGroup(L), { gold, light } = mats6(), dark = nero6(), B = HPR, S = HP6, red = new THREE.MeshPhysicalMaterial({ color: 0xc21a2c, roughness: 0.25, clearcoat: 1 }), net = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.55 });
   P6(g, rbox6(2.9, 0.16, 4.6, 0.05), dark, 0, 0.08, -0.75); P6(g, new THREE.BoxGeometry(2.94, 0.03, 4.64), gold, 0, 0.05, -0.75);
@@ -18,6 +41,7 @@ function hoops6(L) {
   const ramp = P6(g, new THREE.PlaneGeometry(2.3, 3.02), rampM, 0, 0.98, -0.75, { rx: -Math.PI / 2 + 0.1 }); ramp.receiveShadow = !lite; P6(g, rbox6(2.6, 0.75, 3.1, 0.05), dark, 0, 0.5, -0.75);
   for (const s of [-1, 1]) { P6(g, rbox6(0.12, 1.5, 3.5, 0.05), red, s * 1.24, 0.9, -0.62); P6(g, rbox6(0.14, 0.05, 3.5, 0.02), gold, s * 1.24, 1.67, -0.62); P6(g, new THREE.CylinderGeometry(0.05, 0.05, 3.9, 16), gold, s * 1.24, 2.1, -2.3); P6(g, new THREE.CylinderGeometry(0.03, 0.03, 2.5, 12), gold, s * 1.24, 2.85, 0.7); P6(g, new THREE.BoxGeometry(0.03, 0.03, 3), light, s * 1.24, 4.08, -0.8); }
   for (const s of [-1, 1]) { const n = canvasTex(256, 256, (c, W, H) => { c.clearRect(0, 0, W, H); c.strokeStyle = 'rgba(255,255,255,.7)'; c.lineWidth = 3; for (let i = -8; i < 16; i++) { c.beginPath(); c.moveTo(i * 32, 0); c.lineTo(i * 32 + 256, 256); c.moveTo(i * 32 + 256, 0); c.lineTo(i * 32, 256); c.stroke(); } }); P6(g, new THREE.PlaneGeometry(3, 2.35), new THREE.MeshBasicMaterial({ map: n, transparent: true, opacity: 0.4, side: THREE.DoubleSide, depthWrite: false }), s * 1.24, 2.87, -0.8, { ry: Math.PI / 2 }); }
+  cabSide6(g, 3.36, 1.32, 1.304, 0.9, -0.62, hoopArt6);
   P6(g, rbox6(2.62, 0.28, 0.12, 0.04), red, 0, 1.03, 1.0); P6(g, rbox6(2.62, 1.0, 0.14, 0.04), dark, 0, 0.6, 1.02); P6(g, new THREE.BoxGeometry(2.6, 0.04, 0.16), gold, 0, 1.19, 1.0);
   P6(g, rbox6(2.7, 0.3, 0.3, 0.05), red, 0, 4.12, -2.3); title6(g, 'HOOPS', 2.6, 0, 4.72, -2.15);
   const scr = arcTex6(512, 230); P6(g, rbox6(1.5, 0.72, 0.1, 0.04), dark, 0, 3.72, -2.52); const sc = P6(g, new THREE.PlaneGeometry(1.42, 0.64), new THREE.MeshBasicMaterial({ map: scr.tex, toneMapped: false }), 0, 3.98, -2.1, { dyn: true }); S.scr = scr; sc.userData.dyn = true;
@@ -90,6 +114,7 @@ function moles6(L) {
   const hole = new THREE.MeshBasicMaterial({ color: 0x120a05 }), dirt = new THREE.MeshStandardMaterial({ color: 0x6b4225, roughness: 1 });
   S.m = Array.from({ length: 9 }, (_, i) => { const [x, y, z] = MLH(i); P6(g, new THREE.CircleGeometry(0.24, 32), hole, x, y - 0.198, z, { rx: -Math.PI / 2 }); const d = P6(g, new THREE.TorusGeometry(0.25, 0.045, 10, 32), dirt, x, y - 0.2, z, { rx: Math.PI / 2 }); d.scale.z = 0.8; const h = new THREE.Group(); h.position.set(x, y - 0.72, z); h.userData.dyn = true; g.add(h); const k = [0, 1, 2].map(q => { const f = moleFig6(q); f.visible = !q; h.add(f); return f; }); return { h, k, y, i, up: 0, st: 0, t: 0, kind: 0, hold: 1, sq: 0 }; });
   for (const s of [-1, 1]) { P6(g, rbox6(0.12, 1.7, 2.3, 0.05), new THREE.MeshPhysicalMaterial({ color: 0x2c6e2f, roughness: 0.3, clearcoat: 1 }), s * 1.2, 0.95, -0.25); P6(g, rbox6(0.14, 0.05, 2.3, 0.02), gold, s * 1.2, 1.82, -0.25); P6(g, new THREE.CylinderGeometry(0.05, 0.05, 3.2, 16), gold, s * 1.2, 1.75, -1.35); }
+  cabSide6(g, 2.18, 1.52, 1.264, 0.95, -0.25, moleArt6);
   P6(g, rbox6(2.5, 2.6, 0.1, 0.04), dark, 0, 2.0, -1.4); P6(g, new THREE.BoxGeometry(2.4, 0.03, 0.04), light, 0, 3.26, -1.33); const scr = arcTex6(512, 230); S.scr = scr; P6(g, new THREE.PlaneGeometry(1.9, 0.854), new THREE.MeshBasicMaterial({ map: scr.tex, toneMapped: false }), 0, 2.42, -1.34, { dyn: true }); title6(g, 'MOLE MANIA', 2.7, 0, 3.72, -1.3);
   // the mallet
   const ham = new THREE.Group(); ham.userData.dyn = true; g.add(ham); const hd = new THREE.MeshPhysicalMaterial({ color: 0xd8202f, roughness: 0.3, clearcoat: 1 }); P6(ham, new THREE.CylinderGeometry(0.15, 0.15, 0.34, 24), hd, 0, 0, -0.62, {}); for (const s of [-1, 1]) P6(ham, new THREE.CylinderGeometry(0.165, 0.165, 0.05, 24), mats6().gold, 0, s * 0.13, -0.62); P6(ham, new THREE.CylinderGeometry(0.03, 0.036, 0.72, 12), wood, 0, 0, -0.2, { rx: Math.PI / 2 }); ham.position.set(0.75, 1.5, 1.05); ham.rotation.x = 0.7;

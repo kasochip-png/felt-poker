@@ -2377,6 +2377,8 @@ function goStand(o, slow) {   // slow: take as long as it needs (tools/bake-stan
   const p = new THREE.Vector3(); o.getWorldPosition(p); const lv = Math.max(0, Math.round(d0.y / UP5)), ox = d0.x - p.x, oz = d0.z - p.z, L = Math.hypot(ox, oz) || 1;
   const clear = (x, z) => { const [rx, rz] = resolve(x, z, lv); return Math.hypot(rx - x, rz - z) < 0.02 && x > -WALL_X + 0.8 && x < WALL_X - 0.8 && z > WALL_Z + 0.8 && z < FRONT_Z - 0.6; };
   if (!slow) { const B = STANDS6[standKey6(p, lv)]; if (B && clear(B[0], B[1])) return new THREE.Vector3(B[0], d0.y, B[1]); }   // known already: finding it took up to a quarter of a second
+  // three that look best from a spot picked by eye: far enough back to see the whole wheel, straight at a row of slots, past the pillar to Mississippi Stud
+  { const u = o.userData, r = o.rotation.y, A = u.kind === 'wheel' ? [1.2, 8.7] : u.game === 'slots' ? [3.5 * Math.sin(r), 3.5 * Math.cos(r)] : u.game === 'mstud' ? [-3.46, 1.5] : null; if (A) { const q = resolve(p.x + A[0], p.z + A[1], lv); if (Math.hypot(q[0] - p.x - A[0], q[1] - p.z - A[1]) < 0.8) return new THREE.Vector3(q[0], d0.y, q[1]); } }
   const rc = new THREE.Raycaster(), a = new THREE.Vector3(), b = new THREE.Vector3(), mine = o2 => { while (o2) { if (o2 === me || o2 === o) return true; o2 = o2.parent; } return false; };
   // only what stands near this spot is looked at: the separate pieces themselves (kept on their own layers), never the big joined meshes
   const hs = [], sp = new THREE.Sphere(); let N6 = null; rc.layers.enableAll(); rc.camera = cam;
@@ -2625,7 +2627,7 @@ function roamStep(t, dt) {
     const f = o.userData._fp, ex = Math.max(0, Math.abs(mePos.x - f.x) - f.rx), ez = Math.max(0, Math.abs(mePos.z - f.z) - f.rz), dd = Math.hypot(ex, ez);
     // prefer what you're facing when two things are close
     const tx = f.x - mePos.x, tz = f.z - mePos.z, tl = Math.hypot(tx, tz) || 1, face = (-Math.sin(roamYaw) * tx - Math.cos(roamYaw) * tz) / tl, sc = dd + (1 - face) * 0.6 - (o.userData.kind === 'boss' && face > 0.5 ? 1.2 : 0);
-    if (dd < 1.8 && sc < bdist) { bdist = sc; best = o; }
+    if (dd < (o.userData.kind === 'wheel' ? 4.5 : 1.8) && sc < bdist) { bdist = sc; best = o; }
   }
   const nb = best;
   if (nb !== nearObj) { nearObj = nb; setHover(nb); if (opts.onNear) opts.onNear(nb ? pub(nb.userData) : null); }
