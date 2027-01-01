@@ -418,7 +418,7 @@
     at: function (t) { var h = Math.floor(t / 36e5); return { h: h, game: GOLD.games[(h * 5) % 12], ends: (h + 1) * 36e5 }; } };
   // the score to beat: every day each free skill game has a name and a score on it. Beat it and it is your name up there, with chips once a day for each game
   var DAYTOP = { pay: 1000, names: ['Pip', 'Ozzy', 'Nova', 'Echo', 'Bella', 'Queenie', 'Arthur', 'Lucky Lou', 'Neon Nia', 'Tux'],
-    g: { darts: [55, 100], axe: [10, 18], archery: [12, 20], stacker: [9, 20], toss: [90, 220], hoops: [12, 28], moles: [16, 32], air: [6, 15], pool: [50, 120], light: [14, 26], roller: [150, 260], shoot: [90, 200] },
+    g: { darts: [55, 100], axe: [10, 18], archery: [12, 20], stacker: [9, 20], toss: [90, 220], hoops: [12, 28], moles: [16, 32], air: [6, 15], pool: [50, 120], light: [14, 26], roller: [150, 260], shoot: [90, 200], liar: [60, 130] },
     at: function (day, game) { var q = DAYTOP.g[game]; if (!q) return null; var h = 2166136261, s = day + '|' + game; for (var i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h ^= h >>> 13; h = Math.imul(h, 1540483477); h = (h ^ h >>> 15) >>> 0; return { name: DAYTOP.names[h % 10], score: Math.round(q[0] + (q[1] - q[0]) * ((h >>> 8) % 1000) / 1000) }; } };
   // the chip shower: twice an hour, 40 seconds, each chip you walk into is worth `pay`
   var SHOWER = { every: 18e5, off: 12e5, ms: 4e4, pay: 100, max: 40, at: function (t) { var id = Math.floor((t - SHOWER.off) / SHOWER.every), s = id * SHOWER.every + SHOWER.off, k = t - s; return { id: id, start: s, on: k < SHOWER.ms, left: Math.max(0, SHOWER.ms - k), next: s + SHOWER.every }; } };
