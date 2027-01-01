@@ -16,7 +16,7 @@
       if (shown('#finish')) {
         const c = $('#finish .card').getBoundingClientRect(), side = right(c.right, 300, 250);
         if (side) return { key: 'finish', ...side };
-        for (const [w, h] of [[320, 100], [320, 50]]) if (innerWidth >= w && c.top >= h + 20 + GAP + 12) return { key: 'finish', w, h, left: Math.round((innerWidth - w) / 2), top: 12 };
+        for (const [w, h] of [[320, 100], [320, 50]]) if (innerWidth >= w && c.top >= h + 20 + 16 + 12) return { key: 'finish', w, h, left: Math.round((innerWidth - w) / 2), top: 12 };
       } else if (shown('#home') && innerWidth >= 1240 && innerHeight >= 560) return { key: 'home', w: 300, h: 250, left: innerWidth - 326, top: innerHeight - 296 };
       return null;
     }
