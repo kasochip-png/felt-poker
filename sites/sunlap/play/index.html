@@ -10,8 +10,8 @@
 <meta property="og:description" content="A new track every day. Race it in your browser, free.">
 <meta property="og:image" content="https://playsunlap.onrender.com/pics/share.jpg">
 <meta name="twitter:card" content="summary_large_image">
-  <script type="module" crossorigin src="./assets/index-C6jNvbHJ.js"></script>
-  <link rel="stylesheet" crossorigin href="./assets/index-D08hxB7N.css">
+  <script type="module" crossorigin src="./assets/index-B4vPp-EY.js"></script>
+  <link rel="stylesheet" crossorigin href="./assets/index-DSR7Zd23.css">
 </head>
 <body>
 <canvas id="view" aria-label="The race"></canvas>
@@ -27,7 +27,7 @@
 </section>
 
 <div id="hud" hidden>
-  <div class="box clock"><b id="time">0:00.00</b><small id="best"></small></div>
+  <div class="box clock"><b id="time">0:00.00</b><small id="best"></small><div id="rank" hidden><b></b><small></small></div></div>
   <div class="box gap" id="gap" hidden></div>
   <div class="corner"><button class="box" id="b-restart">Restart</button><button class="box" id="b-menu">Menu</button><button class="box" id="b-skip">Skip</button></div>
   <div id="gauges"></div>
@@ -90,7 +90,7 @@
     <label><span>Graphics</span><select id="s-graphics"><option value="auto">Automatic</option><option value="low">Low</option><option value="medium">Medium</option><option value="high">High</option></select></label>
     <label><span>Motion blur</span><input type="checkbox" id="s-blur"></label>
     <label><span>Camera shake</span><input type="checkbox" id="s-shake"></label>
-    <label><span>Ghost car</span><select id="s-ghost"><option value="bold">Bright</option><option value="soft">Faint</option><option value="off">Off</option></select></label>
+    <label><span>Ghost cars</span><select id="s-ghost"><option value="bold">Bright</option><option value="soft">Faint</option><option value="off">Off</option></select></label>
     <label class="touch-only"><span>Vibration</span><input type="checkbox" id="s-buzz"></label>
     <label class="touch-only"><span>Left-handed buttons</span><input type="checkbox" id="s-lefty"></label>
     <button class="alt touch-only" id="b-place">Move buttons</button>
