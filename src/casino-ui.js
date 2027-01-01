@@ -2419,7 +2419,7 @@ function cp3dSync(game){
     // the hand is over: once the last cards have turned, winning spots are paid, the rest is swept, and the same bet is set up again
     CPT.paidFor = d; CPT.resolving = true; C.chips.bets(on); C.chips.stacks(Math.max(0, cpBank() - (d.back||0))); if(C.chips.acts) C.chips.acts([]);
     var fin = function(){ CPT.resolving = false; cp3dSync(game); };
-    setTimeout(function(){ if(CPT.d3!==game || !C.chips.on){ CPT.resolving = false; return; } C.chips.resolve(cpPays(game, d, on)).then(fin, fin); }, game==='uth' || game==='paigow' ? 2000 : 1500); return;
+    setTimeout(function(){ if(CPT.d3!==game || !C.chips.on){ CPT.resolving = false; return; } C.chips.resolve(cpPays(game, d, on)).then(fin, fin); }, game==='uth' || game==='paigow' ? 2000 : 1250); return;
   }
   if(G.idle()){ var bets = {}; for(k in b) if(b[k] > 0) bets[k] = b[k]; C.chips.bets(bets); C.chips.stacks(Math.max(0, cpBank() - G.cost(b))); }
   else { if(felt) C.chips.bets(on); C.chips.stacks(cpBank()); }

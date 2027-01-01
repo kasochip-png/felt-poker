@@ -102,7 +102,7 @@ function bacDeal(){
   cCall('g.baccarat', {bets:bets}).then(function(r){
     ngSetBank(r.bank - r.back); B.res = r; B.n = (B.n||0) + 1; var d = r.deal, steps = [1,2,3,4], t = 0;
     if(d.P.length>2) steps.push(5); if(d.B.length>2) steps.push(6);
-    steps.forEach(function(s, i){ setTimeout(function(){ B.shown = s===6 && d.P.length<3 ? 6 : s; sound('chip'); ngR(); }, 380 + i*520 + (s>=5?400:0)); t = 380 + i*520 + (s>=5?400:0); });
+    steps.forEach(function(s, i){ setTimeout(function(){ B.shown = s===6 && d.P.length<3 ? 6 : s; sound('chip'); ngR(); }, 300 + i*440 + (s>=5?350:0)); t = 300 + i*440 + (s>=5?350:0); });
     setTimeout(function(){ B.shown = 9; NG.busy = false; ngSetBank(r.bank); B.road.push(d.win==='player'?'p':d.win==='banker'?'b':'t'); if(B.road.length>120) B.road.shift();
       ngCelebrate(r.back - r.bet, 'Baccarat', (d.win==='tie'?'Tie':d.win==='player'?'Player':'Banker')+' · +'+fmt(r.back-r.bet)); if(r.back<=r.bet) sound('lose'); ngR(); ngRefresh(); }, t + 700);
   }).catch(ngFail);

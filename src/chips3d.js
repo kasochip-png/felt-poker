@@ -62,7 +62,7 @@ function tbOpen(game, cb, spec) {
 function tbClose() {
   if (TB.scr) { TB.scr.tex.dispose(); TB.scr.m.material.dispose(); TB.scr = null; }
   if (TB.g && TB.g.parent) TB.g.parent.remove(TB.g);
-  TB.on = false; TB.ride = null; TB.g = null; TB.stacks = []; TB.betObjs = {}; TB.bets = {}; TB.drag = null; TB.tw = []; TB.hl = null; TB.acts = []; TB.actSig = ''; TB.co = null; TB.fed = 0; needs = true;
+  TB.on = TB.busy = false; TB.rush = null; TB.ride = null; TB.g = null; TB.stacks = []; TB.betObjs = {}; TB.bets = {}; TB.drag = null; TB.tw = []; TB.hl = null; TB.acts = []; TB.actSig = ''; TB.co = null; TB.fed = 0; needs = true;
 }
 // ---- the choices, on the table: DEAL, FOLD, SPIN and so on are engraved plates beside your spot, so you never need the panel.
 // list: [{ key, label, sub, gold }] in the table's own places, or with its own { x, z, w, d, bare } (bare = just a spot to tap, like a card)
@@ -151,6 +151,7 @@ function tbRayAt(cx, cy) { const r = R.domElement.getBoundingClientRect(); tbNdc
 function tbPieceAt(cx, cy) { const P = TB.piece; if (!P || !P.hit || !TB.cb.onTap) return null; const p = tbLocalAt(cx, cy), s = P.hit(tbRayAt(cx, cy), p); return s && TB.cb.onTap(s, true) ? s : null; }
 function tbScreen(draw) { const S = TB.scr; if (!TB.on || !S) return false; S.c.setTransform(1, 0, 0, 1, 0, 0); draw(S.c, S.cv.width, S.cv.height); S.tex.needsUpdate = true; S.m.visible = true; needs = true; return true; }
 function tbDown(e) {
+  if (TB.on && TB.busy && TB.rush && !(e.button > 0)) { TB.rush(true); return true; }
   if (!TB.on || TB.busy || e.button > 0) return false;
   const v = tbHitStack(e.clientX, e.clientY);
   if (v) { TB.sel = v; const m = tbChip(v), s = TB.stacks.find(q => q.v === v); m.position.copy(s.grp.position).add(new THREE.Vector3(0, s.n * TB_H + 0.02, 0)); TB.g.add(m); TB.drag = { m, v, x: e.clientX, y: e.clientY, moved: 0, from: m.position.clone() }; R.domElement.style.cursor = 'grabbing'; if (TB.cb.sound) TB.cb.sound('chip'); needs = true; return true; }
@@ -213,7 +214,9 @@ function tbResolve(pay, ms, only) {
   // pay: { key: amount returned (stake + winnings), 0 for a losing bet }
   return new Promise(res => {
     if (!TB.on) return res(); TB.busy = true; const D = tbW(TB.dealer.x, TB.dealer.y, TB.dealer.z), hm = TB.home.at ? TB.home.at(2, 6) : { x: TB.home.x + 1, z: TB.home.z }, home = tbW(hm.x, (TB.home.y != null ? TB.home.y : TB.y) + 0.05, hm.z);
-    let wait = 0, net = 0, stake = 0, wx = 0, wz = 0, wn = 0;
+    let wait = 0, net = 0, stake = 0, wx = 0, wz = 0, wn = 0; const g = TB.g;
+    // a tap on the table while the chips are still moving: straight on to the next round
+    const end = rush => { if (TB.g !== g || TB.rush !== end) return res(); TB.rush = null; for (const k in TB.betObjs) if (!only || k in pay) { if (rush === true) TB.betObjs[k].forEach(m => g.remove(m)); delete TB.betObjs[k]; delete TB.bets[k]; } TB.busy = false; needs = true; res(); }; TB.rush = end;
     for (const k in pay) { const b = TB.bets[k] || 0; net += (pay[k] || 0) - b; stake += b; if (pay[k] > b) { const c = TB.cells.find(q => q.key === k); if (c) { wx += c.cx; wz += c.cz; wn++; } } }
     if (wn) setTimeout(() => tbWin(net, stake, wx / wn, wz / wn), 350);
     for (const k in TB.betObjs) {
@@ -222,14 +225,15 @@ function tbResolve(pay, ms, only) {
       if (!back) list.forEach((m, i) => setTimeout(() => tbFly(m, D.clone().add(new THREE.Vector3((Math.random() - .5) * 0.3, 0, (Math.random() - .5) * 0.3)), 650, 0.12, () => TB.g && TB.g.remove(m)), i * 30));
       else {
         // winnings fly in from the dealer and stack beside the bet, then the whole lot slides home
-        const won = tbSplit(back - (TB.bets[k] || 0), 10), c = TB.cells.find(q => q.key === k); wait = Math.max(wait, 900);
+        const won = tbSplit(back - (TB.bets[k] || 0), 10), c = TB.cells.find(q => q.key === k); wait = 1150;
         won.forEach((v, i) => { const m = tbChip(v); m.position.copy(D); TB.g.add(m); list.push(m); setTimeout(() => tbFly(m, tbW(c.cx + 0.13, TB.y + TB_H / 2 + i * TB_H, c.cz), 520, 0.3), 120 + i * 60); });
       }
     }
     setTimeout(() => {
+      if (TB.rush !== end) return end();
       for (const k in TB.betObjs) if (pay[k]) TB.betObjs[k].forEach((m, i) => setTimeout(() => tbFly(m, home.clone().add(new THREE.Vector3((Math.random() - .5) * 0.5, 0, 0)), 600, 0.25, () => TB.g && TB.g.remove(m)), i * 25));
-      setTimeout(() => { if (only) { for (const k in pay) { delete TB.betObjs[k]; delete TB.bets[k]; } } else { TB.betObjs = {}; TB.bets = {}; } TB.busy = false; res(); }, 900);
-    }, wait + 500);
+      setTimeout(end, wait ? 650 : 0);
+    }, wait || 750);
   });
 }
 // ---- machines (arcade cabinets, video poker): your bet goes into the machine, and a win pours back out of it ----

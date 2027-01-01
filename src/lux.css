@@ -493,9 +493,9 @@ html.fnbare :is(#czSheet,#cmodal .box,#czStick,#coBar){display:none!important}
 @media (max-width:640px){#fnBar.big{font-size:18px;bottom:calc(52px + var(--safe-bottom,0px));padding:14px 16px 12px}#fnBar.big em button{padding:12px 18px;font-size:16px}#fnBar:not(.big){width:max-content;font-size:13px;gap:8px;padding:7px 8px 7px 12px}}
 
 /* a game whose buttons are on the table needs only a small card beside it, so the table gets the room (Dec 25) */
-@media (min-width:901px) and (min-height:521px){
+@media (min-width:701px) and (min-height:521px){
 .modal:has(.cpdock.slim){align-items:flex-start;background:none}
-.modal:has(.cpdock.slim) .box{width:min(320px,30vw)!important;max-width:min(320px,30vw)!important;padding:16px 16px 52px!important}
+.modal:has(.cpdock.slim) .box{width:min(320px,max(30vw,250px))!important;max-width:min(320px,max(30vw,250px))!important;padding:16px 16px 52px!important}
 .modal:has(.cpdock.slim) .box h3{font-size:24px}
 .modal:has(.cpdock.slim) .box .fine{font-size:12.5px;line-height:1.45}
 .modal:has(.cpdock.slim) .ngbank{display:none}
@@ -701,3 +701,6 @@ body:has(#cine .cine) #coBar{opacity:0}
 /* small phones: the two buttons at the foot never touch, results fit without scrolling, pay tables have room between name and prize */
 @media (max-width:760px) and (orientation:landscape){.modal.modal .box>.cpbtns.cpbtns{padding:5px 7px;font-size:10px;letter-spacing:0}.modal:has(.cpdock.slim) .ngkick{display:none}}
 @media (max-width:700px) and (orientation:portrait){.modal:has(.cpdock.slim) .crsum{width:auto;height:auto;border:0;background:none;box-shadow:none;font-size:22px;line-height:1.1;margin:0}.modal:has(.cpdock.slim) .kpay.mspay{width:100%;max-width:none;box-sizing:border-box;font-size:12px}}
+/* the bar over a table stays one line in a game site's window; the table code is in the menu too */
+html.in3d .hdr .ibtn{white-space:nowrap}html.in3d .hdr .game{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+@media (max-width:940px){html.in3d .hdr>.code{display:none}html.in3d .hdr>.ibtn:not(.hleave):not(.on) span{display:none}}
