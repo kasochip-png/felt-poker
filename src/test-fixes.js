@@ -400,4 +400,9 @@ ok(FE.whyWins(5, 5)==='' && FE.whyWins(1, 5)==='', 'why: ties and wrong order gi
     if(st.phase!=='settled') bad++; [0,1].forEach(function(i){ var x = st.result.summary.filter(function(z){ return z.seat===i; })[0]; if(!x || st.seats[i].stack!==b0[i]+x.net) bad++; if(st.seats[i].side && ((st.seats[i].side.pp||{}).pay || (st.seats[i].side.p3||{}).pay)) seen.side++; if(st.seats[i].stack<5000) st.seats[i].stack = 1e6; }); }
   ok(bad===0 && seen.ins>200 && seen.insWin>40 && seen.surr>200 && seen.side>300, 'blackjack: 6,000 rounds with side bets, insurance and surrender add up ('+bad+' wrong, '+JSON.stringify(seen)+')');
 })();
+// daily challenges: for weeks they were the same three every day; no slot may repeat yesterday's
+(function(){ var S = require('./shop.js'), y = [], bad = 0;
+  for(var d=20800; d<20900; d++){ var a = S.challengesFor(d).map(function(c){ return c.id; }); if(a.length!==3) bad++; a.forEach(function(x,i){ if(x===y[i]) bad++; }); y = a; }
+  ok(bad===0, 'daily challenges change every day ('+bad+' repeats in 100 days)');
+})();
 console.log('FIX CHECKS PASSED: '+pass+' assertions');

@@ -251,7 +251,8 @@
     { id: 'c_gold', g: 2, kind: 'gold', n: 2, chips: 10000, text: 'Find 2 golden chips hidden on the floor' }
   ], CH_SWEEP = 5000;
   function challengesFor(day) {
-    var out = []; for (var g = 0; g < 3; g++) { var id = seedPick('ch|' + day + '|' + g, CHALLENGES.filter(function (c) { return c.g === g; }), 1)[0]; out.push(CHALLENGES.filter(function (c) { return c.id === id; })[0]); }
+    // step through each list by the day (every fourth day two of them skip ahead): no slot repeats yesterday's, and a set of three comes round every 16 days
+    var out = []; for (var g = 0; g < 3; g++) { var L = CHALLENGES.filter(function (c) { return c.g === g; }); out.push(L[(day + g * Math.floor(day / 4)) % L.length]); }
     return out;
   }
   function seedPick(seed, list, k, skip) {
