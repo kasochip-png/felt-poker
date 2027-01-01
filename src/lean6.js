@@ -185,3 +185,19 @@ function order6(r) {
   if (i > 0 && j > i && s.indexOf(at, i) > 0 && s.indexOf(at, i) < j) C.shadowmap_pars_fragment = s.slice(0, i + a.length) + `
       float far6 = texture2DCompare( shadowMap, uv + vec2( -dx, -dy ), shadowCoord.z ) + texture2DCompare( shadowMap, uv + vec2( 2.0 * dx, -dy ), shadowCoord.z ) + texture2DCompare( shadowMap, uv + vec2( -dx, 2.0 * dy ), shadowCoord.z ) + texture2DCompare( shadowMap, uv + vec2( 2.0 * dx, 2.0 * dy ), shadowCoord.z ) + texture2DCompare( shadowMap, uv, shadowCoord.z );
       if ( far6 < 0.5 || far6 > 4.5 ) shadow = far6 * 0.2; else` + s.slice(i + a.length, j) + s.slice(j); else console.warn('shadow edges'); }
+
+// ---- the lamp that casts the hall's shadows shines down through every floor, so a table upstairs left a dark patch on the carpet below with nothing above
+// it. Only what stands on the ground floor casts in the hall (its shadow camera is the one that reaches 130 metres); other rooms keep theirs.
+{ const D = THREE0.ShaderLib.depth, v = '#include <project_vertex>', f = '#include <clipping_planes_fragment>';
+  if (D.vertexShader.includes(v) && D.fragmentShader.includes(f)) {
+    D.vertexShader = 'varying float vY6;\n' + D.vertexShader.replace(v, v + `
+	{ vec4 w6 = vec4( transformed, 1.0 );
+	#ifdef USE_BATCHING
+		w6 = batchingMatrix * w6;
+	#endif
+	#ifdef USE_INSTANCING
+		w6 = instanceMatrix * w6;
+	#endif
+	vY6 = abs( projectionMatrix[2][2] + 2.0 / 129.0 ) < 1e-5 ? ( modelMatrix * w6 ).y : 0.0; }`);
+    D.fragmentShader = 'varying float vY6;\n' + D.fragmentShader.replace(f, 'if ( vY6 > 5.7 ) discard;\n' + f);
+  } else console.warn('hall shadows'); }

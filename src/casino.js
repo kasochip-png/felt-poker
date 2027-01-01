@@ -315,7 +315,7 @@ function mats() {
 const add = (o, parent) => { (parent || scene).add(o); return o; };
 function shadowy(o) { if (!lite) o.traverse(x => { if (x.isMesh) { x.castShadow = true; x.receiveShadow = true; } }); return o; }
 const CONT6 = [];
-function decal(mat, x, z, sx, sz, y) { if (mat === M.contact) CONT6.push([x, z, y || 0]); const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); m.rotation.x = -Math.PI / 2; m.scale.set(sx, sz, 1); m.position.set(x, (y || 0) + 0.015, z); m.renderOrder = 1; m.userData.flat = true; return add(m); }
+function decal(mat, x, z, sx, sz, y) { if (mat === M.contact) CONT6.push([x, z, y || 0]); const m = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); m.rotation.x = -Math.PI / 2; m.scale.set(sx, sz, 1); m.position.set(x, (y || 0) + (mat === M.contact ? 0.034 : 0.015), z); m.renderOrder = 1; m.userData.flat = true; return add(m); }
 // Instancing: many identical small things (chips, chair parts, bulbs) drawn in one go so phones stay fast.
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _s = new THREE.Vector3();
 function M4(x, y, z, rx, ry, rz, sx, sy, sz) { _e.set(rx || 0, ry || 0, rz || 0); _q.setFromEuler(_e); return new THREE.Matrix4().compose(_v.set(x, y, z), _q, _s.set(sx || 1, sy || sx || 1, sz || sx || 1)); }
@@ -2506,7 +2506,7 @@ function obstacles() {
 function ground6() {
   const L = obstacles().filter(o => { const w = o.box ? o.rx : o.r, h = o.box ? o.rz : o.r, y = (+o.lvl || 0) * 6; return w < 4.5 && h < 4.5 && w + h > 0.3 && !CONT6.some(c => Math.abs(c[2] - y) < 1 && Math.hypot(c[0] - o.x, c[1] - o.z) < 0.9); });
   if (!L.length) return; const P = new Float32Array(L.length * 12), U = new Float32Array(L.length * 8), I = [];
-  L.forEach((o, i) => { const w = (o.box ? o.rx : o.r) * 1.25 + 0.5, h = (o.box ? o.rz : o.r) * 1.25 + 0.5, y = (+o.lvl || 0) * 6 + 0.016; P.set([o.x - w, y, o.z + h, o.x + w, y, o.z + h, o.x + w, y, o.z - h, o.x - w, y, o.z - h], i * 12); U.set([0, 0, 1, 0, 1, 1, 0, 1], i * 8); I.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); });
+  L.forEach((o, i) => { const w = (o.box ? o.rx : o.r) * 1.25 + 0.5, h = (o.box ? o.rz : o.r) * 1.25 + 0.5, y = (+o.lvl || 0) * 6 + 0.033; P.set([o.x - w, y, o.z + h, o.x + w, y, o.z + h, o.x + w, y, o.z - h, o.x - w, y, o.z - h], i * 12); U.set([0, 0, 1, 0, 1, 1, 0, 1], i * 8); I.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3); });
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.BufferAttribute(U, 2)); g.setIndex(I); const m = new THREE.Mesh(g, M.contact); m.renderOrder = 1; m.userData.dyn = m.userData.flat = true; m.frustumCulled = false; scene.add(m); needs = true;
 }
 const ME_R = 0.38;
