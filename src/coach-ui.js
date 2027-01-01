@@ -53,6 +53,8 @@ var HOW = {
   sports: { steps:['Drop chips on the team you think will win', 'Press <b>PLACE BET</b>. You get paid the odds shown if you’re right'] },
   blackjack: { steps:['Put chips in your circle, then wait for the deal', 'Get closer to <b>21</b> than the dealer without going over. Faces are 10, aces 1 or 11', '<b>Hit</b> takes a card, <b>Stand</b> keeps your hand. The dealer draws to 17', 'The small circles are extra bets on your first cards: <b>Pair</b> pays up to 25 to 1, <b>21+3</b> up to 100 to 1'] },
   poker: { steps:['You get two cards of your own. Five shared cards come out on the table', '<b>Check</b> or <b>call</b> to stay in, <b>raise</b> to bet more, <b>fold</b> to give up the hand', 'Best five cards wins the pot, or make everyone else fold'] },
+  omaha: { steps:['You get <b>four</b> cards. Five shared cards come out on the table', 'Your hand is always <b>two of yours and three from the table</b>, never one or three', 'The biggest bet allowed is the size of the pot. Everyone hits more in Omaha, so wait for strong hands'] },
+  sng: { steps:['Six players start with 1,500 tournament chips. They are only for this game', 'Blinds go up <b>every 4 hands</b>, so you can’t wait forever', 'Out of chips means out. <b>First and second get paid</b>, right into your bank'] },
   inbetween: { steps:['Two cards are turned over', 'Bet that the next card lands <b>between</b> them. The wider the gap, the safer the bet', 'Land on the same card as one of them and you lose <b>double</b>'] }
 };
 var CO = { g: null, stage: '', i: 0, on: false, go: null, had: false, sig: '', t: 0, force: false };
@@ -60,7 +62,7 @@ function coSeen(g){ try{ return localStorage.getItem('felt.how.'+g)==='1'; }catc
 function coDone(){ try{ localStorage.setItem('felt.how.'+CO.g, '1'); }catch(e){} CO.on = CO.force = false; coPaint(); }
 function coGame(){   // the game on screen right now
   if(CP.modal) return CP.modal==='ng' ? NG.game : CP.modal;
-  if(L && L.room && L.screen==='room' && mySeat(L.room) >= 0) return L.room.game;
+  if(L && L.room && L.screen==='room' && mySeat(L.room) >= 0) return pvOf(L.room) || L.room.game;
   return null;
 }
 function coStart(g, force){ CO.g = g; CO.stage = 'bet'; CO.i = 0; CO.go = null; CO.had = CO.pressed = CO.ready = false; CO.t = 0; CO.force = !!force; CO.on = !!HOW[g] && (!!force || !coSeen(g)); }

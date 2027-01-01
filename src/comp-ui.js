@@ -15,7 +15,9 @@ function cSetTok(t){ try{ if(t) localStorage.setItem(cTokKey(), t); else localSt
 // the server signs a backup of your account; this device keeps it so a server wipe can't lose your player
 function cSnap(){ try{ return localStorage.getItem('felt.snap'+(C_SFX?'.'+C_SFX:'')); }catch(e){ return null; } }
 function cSetSnap(v){ try{ if(v) localStorage.setItem('felt.snap'+(C_SFX?'.'+C_SFX:''), v); }catch(e){} }
-function cStakes(game, k){
+var C_SNG = [1000,5000,25000,100000,500000,2500000];   // tournament entries (the server's SNG_FEES)
+function cStakes(game, k, pv){
+  if(pv==='sng'){ var fe = C_SNG[k]||C_SNG[0]; return {label:fmt(fe)+' entry', minBuy:fe, maxBuy:fe, def:fe}; }
   if(game==='inbetween'){ var an = C_IB[k]||C_IB[0]; return {label:'Ante '+fmt(an), minBuy:an*20, maxBuy:an*100, def:an*100}; }
   if(game==='blackjack'){ var mn = C_BJ[k]||C_BJ[0]; return {label:fmt(mn)+' min bet', minBuy:mn*10, maxBuy:mn*100, def:mn*100}; }
   var s = C_POKER[k]||C_POKER[0]; return {label:fmt(s[0])+'/'+fmt(s[1])+' blinds', minBuy:s[1]*20, maxBuy:s[1]*100, def:s[1]*100};
@@ -129,20 +131,20 @@ function cAuthGo(kind){
 }
 function cQuick(){
   CP.busy=true; CP.err=''; renderLanding();
-  cCall('comp.quick', {game:CF.game, stakes:CF.stakes, buyin:CF.buyin}).then(function(r){
+  cCall('comp.quick', {game:CF.game, pv:CF.pv||'', stakes:CF.stakes, buyin:CF.buyin}).then(function(r){
     if(r.create){ CP.busy=false; cCreate(false); return; }
-    CP.busy=false; cCall('comp.me').then(cGotMe).catch(function(){}); enterRoom(r.code); if(r.joined) toast('Found a table. You’re in with '+fmt(CF.buyin)+'.');
+    CP.busy=false; cCall('comp.me').then(cGotMe).catch(function(){}); enterRoom(r.code); if(r.joined) toast(CF.pv==='sng' ? 'Found a tournament. You’re in.' : 'Found a table. You’re in with '+fmt(CF.buyin)+'.');
   }).catch(function(e){ CP.busy=false; CP.err=(e && e.message)||'Couldn’t find a table.'; renderLanding(); });
 }
 function cCreate(solo){
   CP.busy=true; CP.err=''; renderLanding();
-  cCall('comp.create', {game:CF.game, stakes:CF.stakes, listed:!solo, solo:solo, buyin:CF.buyin, skill:'mixed'})
+  cCall('comp.create', {game:CF.game, pv:CF.pv||'', stakes:CF.stakes, listed:!solo, solo:solo, buyin:CF.buyin, skill:'mixed'})
     .then(function(r){ CP.busy=false; cCall('comp.me').then(cGotMe).catch(function(){}); enterRoom(r.code); })
     .catch(function(e){ CP.busy=false; CP.err=(e && e.message)||'Couldn’t open the table.'; renderLanding(); });
 }
 document.addEventListener('click', function(e){
   var t = e.target.closest && e.target.closest('[data-c],[data-cg]'); if(!t) return;
-  if(t.hasAttribute('data-cg')){ CF.game = t.getAttribute('data-cg'); CF.stakes = 0; CF.buyin = 0; if(CF.game==='blackjack' && CF.bots>4) CF.bots=2; renderLanding(); return; }
+  if(t.hasAttribute('data-cg')){ CF.game = t.getAttribute('data-cg'); CF.pv = ''; CF.stakes = 0; CF.buyin = 0; if(CF.game==='blackjack' && CF.bots>4) CF.bots=2; renderLanding(); return; }
   var c = t.getAttribute('data-c');
   if(c==='signup' || c==='login'){ e.preventDefault(); if(t.closest('#cmodal')) cModalAuth(c); else cAuthGo(c); return; }
   e.preventDefault();

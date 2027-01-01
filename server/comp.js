@@ -147,7 +147,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   function tableOf(pid) {
     for (const [code, m] of seatsOf) for (const [, p] of m) if (p === pid) {
       const d = docs.get(roomPath(code)); if (!d || !d.data) continue; const r = d.data;
-      return { code, game: r.game, stakes: r.settings.stakes | 0, solo: !!r.settings.solo };
+      return { code, game: r.game, stakes: r.settings.stakes | 0, pv: pvOf(r), solo: !!r.settings.solo };
     }
     return null;
   }
@@ -157,7 +157,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     const k = pid + '|' + code, t = Date.now(); if (!name || t - (satSent.get(k) || 0) < 600000) return; satSent.set(k, t);
     if (satSent.size > 5000) for (const [kk, tt] of satSent) if (t - tt > 600000) satSent.delete(kk);
     const p = await store.get(pid); const fr = ((p && p.stats) || {}).friends || [];
-    for (const id of fr) if ((onlineP.get(id) || 0) > 0) io.to('p:' + id).emit('comp.friendsat', { name, code, game: r.game, stakes: r.settings.stakes | 0 });
+    for (const id of fr) if ((onlineP.get(id) || 0) > 0) io.to('p:' + id).emit('comp.friendsat', { name, code, game: r.game, stakes: r.settings.stakes | 0, pv: pvOf(r) });
   }
   const FRIEND_MAX = 100, REQ_MAX = 50;
   async function friendsOf(pid) {

@@ -38,6 +38,25 @@ let fails = 0, CDP = null; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAI
       await shot(g); console.log('    phases ' + Object.keys(seen).join(' ') + ' | moves ' + moves.slice(0, 8).join(', ') + ' | last ' + last); ok(done >= 1 && moves.length > 0 && (g !== 'blackjack' || moves.includes('stand')), g + ': played ' + done + ' full hands with ' + moves.length + ' moves of mine'); if (!done) console.log((await room() || {}).keys);
       await hit('[data-a="leave"]') || await word('^leave'); await sleep(1500); await hit("[data-a=leavefree]"); await sleep(1500);
     },
+    async pv(g) {   // Omaha and the tournament tables
+      ok(await ev(g => { let u; FELT_CASINO._dbg.scene.traverse(o => { const d = o.userData; if (!u && d.kind === 'table' && d.pv === g) u = d; }); if (u) __felt.pick(u); return !!u; }, g), g + ': it is on the floor and opens'); await sleep(1500); await shot(g + '-sign');
+      const b0 = await bank(); ok(await word(g === 'sng' ? '^enter for' : 'play now'), g + ': sat down'); if (!await until(() => __felt.L.room && __felt.L.room.seats, 15000)) return ok(false, g + ': room');
+      const T = Date.now(); let moves = 0, n4 = 0, pot = 0, over = 0, sh = 0, end = null, c3 = 0;
+      while (Date.now() - T < (g === 'sng' ? 400000 : 110000)) {
+        const r = await ev(() => { const R = __felt.L.room; if (!R) return null; const i = R.seats.findIndex(s => s && s.id === __felt.me), s = R.seats[i], A = FE.legal(R, i); return { i, n: s && s.cards ? s.cards.length : 0, out: s && s.out, hand: R.handNumber, my: !!A, max: A && A.maxTo, lim: A && A.canRaise ? R.currentBet + R.pot + A.toCall : 0, c3: FELT_CASINO.pkCardsN, st: s && s.stack, ph: R.phase, com: R.community.length }; });
+        if (!r) break; if (r.n === 4) n4++; c3 = Math.max(c3, r.c3);
+        if (r.out && await ev(() => !!document.querySelector('.sngend'))) { end = r.out; break; }
+        if (r.my) { await sleep(300); if (r.com >= 3 && !sh) { sh = 1; await shot(g); } if (r.lim && g === 'omaha') { pot++; if (r.max > r.lim) over++; }
+          if (g === 'sng') { if (!(await hit('[data-q="max"]') && await hit('.b-raise'))) await word('^(check|call|all-in)'); } else await word('^(check|call)'); moves++; await sleep(500); }
+        if (g === 'omaha' && moves > 7 && sh) break;
+        await sleep(250);
+      }
+      console.log('    moves ' + moves + ' cards on the felt ' + c3 + ' finished ' + end); ok(moves > 0 && c3 > 5, g + ': played on the felt');
+      if (g === 'omaha') { ok(n4 > 0, 'omaha: four cards'); ok(pot && !over, 'omaha: never more than the pot (' + pot + ' looks)'); } else { await shot('sng-end'); ok(end, 'sng: told where I finished'); }
+      await hit('.sngend [data-a=leavefree]') || (await hit('[data-a="leave"]'), await sleep(1200), await hit('[data-a=leavefree]')); await sleep(1500);
+      if (g === 'sng') { const b1 = await bank(); ok(b1 - b0 === -1000 + (end === 1 ? 3705 : end === 2 ? 1995 : 0), 'sng: bank ' + b0 + ' to ' + b1); }
+    },
+    async omaha() { await G.pv('omaha'); }, async sng() { await G.pv('sng'); },
     async bj21() {   // blackjack on the cloth: chips on the circle and both side bets, the plates, insurance, giving up half
       await open('table', 'blackjack'); ok(await word('play now'), 'bj21: Play now'); ok(await until(() => FELT_CASINO.chips.on && FELT_CASINO.chips.game === 'blackjack', 20000), 'bj21: chips on the cloth');
       const me = () => ev(() => { const r = __felt.L.room, s = r.seats.find(s => s && s.id === __felt.me), F = FELT_CASINO.chips; return { ph: r.phase, rd: r.round, tid: r.turnId, st: s.stack, ready: s.ready, bet: s.bjBet, pp: s.pp, p3: s.p3, side: s.side, ins: s.ins, h: s.hands, acts: F.actList, busy: F.busy, bets: F.info.bets, d3: document.documentElement.classList.contains('bjcards3d'), dc: r.dealer.cards }; });

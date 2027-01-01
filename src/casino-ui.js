@@ -5,6 +5,8 @@
    Classic FELT (casual tables, room codes) is a door in the back of the casino. */
 var CZ = { online:0, friends:null, ready:false, failed:false, loading:false, sheet:null, sel:null, liveT:null, preview:null, shopTab:'week', meKey:'', tickAt:0, inited:false, intro:false };
 var CZ_THEMES = [['lux','Modern Luxury','Dark marble, walnut and warm light'],['vegas','Vegas Floor','Red carpet, gold and chandeliers'],['lounge','Modern Lounge','Bright marble, clean and calm'],['roller','High-Roller Room','Dark wood and brass'],['neon','Neon Night','Glowing lights after dark'],['resort','Sunset Rooftop','Open air, palms and sunset']];
+var CZ_PV = {omaha:'Omaha', sng:'Poker tournament'};
+function pvOf(r){ return r && r.sng ? 'sng' : r && r.settings && r.settings.omaha ? 'omaha' : ''; }
 var CZ_NAMES = {poker:'Texas Hold’em', blackjack:'Blackjack', inbetween:'In-Between'};
 var _czGL = null;
 function czGL(){ if(_czGL===null){ try{ var c=document.createElement('canvas'); _czGL = !!(c.getContext('webgl2')||c.getContext('webgl')); }catch(e){ _czGL=false; } } return _czGL; }
@@ -51,7 +53,7 @@ function room3d(room){
   document.documentElement.classList.add('in3d');
   var go = function(){ var C = window.FELT_CASINO; if(!C || !document.getElementById('bg3d')) return;
     if(C.mountedOn===el && el._game===room.game+room.code){ room3dPeople(C, room); return; }
-    try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: !czLite(), onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
+    try{ C.mount(el, { theme: czTheme(), lite: czLite(), aa: !czLite(), onLookEnd: function(){ if(L.look3d){ look3d(false); if(L.room) renderHeader(L.room); } } }); C.backdrop(room.game, room.code, pvOf(room)); el._game = room.game+room.code; room3dPeople(C, room); room3dLive(room); }catch(e){ console.error(e); room3dOff(); } };
   if(CZ.ready) go();
   else if(!CZ.loading){ CZ.loading = true; import('/casino.js?v=__CZV__').then(function(){ CZ.ready = true; CZ.loading = false; go(); }).catch(function(){ CZ.loading = false; CZ.failed = true; room3dOff(); }); }
 }
@@ -60,10 +62,10 @@ function room3dLive(room){
   var code = room.code;
   fetch('/api/tables').then(function(r){ return r.json(); }).then(function(d){
     var C = window.FELT_CASINO; if(!C || !L.room || L.room.code!==code) return;
-    var tables = (d.tables||[]).filter(function(t){ return t.comp && !t.solo; }).map(function(t){ return {comp:true, game:t.game, code:t.code, stakes:t.stakes||0, host:t.host, people:t.people||[], label:cStakes(t.game, t.stakes||0).label}; });
+    var tables = (d.tables||[]).filter(function(t){ return t.comp && !t.solo; }).map(function(t){ return {comp:true, game:t.game, code:t.code, stakes:t.stakes||0, pv:t.pv||'', on:!!t.on, host:t.host, people:t.people||[], label:cStakes(t.game, t.stakes||0, t.pv).label}; });
     var before = C.tableNum(code); C.setLive({tables:tables, rooms:[]});
     var now = C.tableNum(code);
-    if(now && now!==before){ C.backdrop(L.room.game, code); room3dPeople(C, L.room); }
+    if(now && now!==before){ C.backdrop(L.room.game, code, pvOf(L.room)); room3dPeople(C, L.room); }
     if(now){ try{ renderHeader(L.room); }catch(e){} }
   }).catch(function(){});
 }
@@ -251,7 +253,7 @@ function czPoll(now){
     if(d.online!=null){ var Cc = window.FELT_CASINO; if(Cc && Cc.setCrowd) Cc.setCrowd(czCrowdFor(d.online)); }
     var list = d.tables||[], rooms = [];
     list.forEach(function(t){ if(!t.comp && t.humans>0) rooms.push({code:t.code, host:t.host, people:t.humans, label:t.game==='poker'?'Hold’em':t.game==='blackjack'?'Blackjack':'In-Between'}); });
-    var tables = list.filter(function(t){ return t.comp && !t.solo; }).map(function(t){ var S = cStakes(t.game, t.stakes||0); return {comp:true, game:t.game, code:t.code, stakes:t.stakes||0, host:t.host, people:t.people||[], label:S.label}; });
+    var tables = list.filter(function(t){ return t.comp && !t.solo; }).map(function(t){ var S = cStakes(t.game, t.stakes||0, t.pv); return {comp:true, game:t.game, code:t.code, stakes:t.stakes||0, pv:t.pv||'', on:!!t.on, host:t.host, people:t.people||[], label:S.label}; });
     if(window.FELT_CASINO && czIsOn()) window.FELT_CASINO.setLive({tables:tables, rooms:rooms});
   }).catch(function(){});
   CZ.liveT = setTimeout(czPoll, 7000);
@@ -261,12 +263,12 @@ function czPoll(now){
 var CZFN = null, czFnT = null;
 if(window.FELT_NET) window.FELT_NET.on('comp.friendsat', function(d){
   if(!d || !d.name || !d.code) return;
-  var game = CZ_NAMES[d.game]||'a table';
+  var game = CZ_PV[d.pv]||CZ_NAMES[d.game]||'a table';
   if(!czIsOn() || L.screen==='room' || !$('czFn')){ toast(d.name+' just sat down at '+game+'. Open the casino to join.'); return; }
   // the table shows up in the live list once your friend's screen has loaded it, so look again for its number a few times
   var tries = 0, show = function(){
     var C = window.FELT_CASINO, n = C && C.tableNum ? C.tableNum(d.code) : null;
-    CZFN = {d:d, where:(n?'Table '+n+' · ':'')+game+' · '+cStakes(d.game, d.stakes||0).label}; czFnPaint();
+    CZFN = {d:d, where:(n?'Table '+n+' · ':'')+game+' · '+cStakes(d.game, d.stakes||0, d.pv).label}; czFnPaint();
     if(!n && ++tries < 4) setTimeout(function(){ if(CZFN && CZFN.d===d) czPoll().then(show); }, 2000);
   };
   sound('chip'); czPoll().then(show);
@@ -315,10 +317,10 @@ function czWhat(ud){
   if(ud.game==='craps') return 'Craps';
   if(ud.kind==='cardgame'){ var cg = CG_LIST.filter(function(g){ return g[0]===ud.game; })[0]; return cg ? cg[1]+' · '+cg[2] : 'Card game'; }
   if(ud.kind==='ng' && typeof NG_NAMES!=='undefined') return NG_NAMES[ud.game]+' · '+NG_BLURB[ud.game];
-  var n = CZ_NAMES[ud.game]||'Table', t = (ud.num ? 'Table '+ud.num+' · ' : '')+(ud.hi ? 'High Limit ' : '')+n;
+  var n = CZ_PV[ud.pv]||CZ_NAMES[ud.game]||'Table', t = (ud.num ? 'Table '+ud.num+' · ' : '')+(ud.hi ? 'High Limit ' : '')+n;
   // a live table: its stakes, how full it is and which friends are sitting there
   if(ud.code){
-    var S = ud.stakes!=null && (ud.game==='poker'||ud.game==='blackjack'||ud.game==='inbetween') ? cStakes(ud.game, ud.stakes).label : '';
+    var S = ud.stakes!=null && (ud.game==='poker'||ud.game==='blackjack'||ud.game==='inbetween') ? cStakes(ud.game, ud.stakes, ud.pv).label : '';
     var fr = ((CZ.friends && CZ.friends.friends) || []).filter(function(f){ return f.at && f.at.code===ud.code; }).map(function(f){ return f.name; });
     return t+(S?' · '+S:'')+(ud.nseat ? ' · '+(ud.taken||0)+' of '+ud.nseat+' seated' : '')+(fr.length ? ' · '+fr.slice(0,2).join(' & ')+(fr.length>2?' +'+(fr.length-2):'')+' here' : '')+' · tap to join';
   }
@@ -413,7 +415,7 @@ function czEarnHTML(){
   return h + '<div class="lx-list">'+rows+'</div><div class="cbtns"><button class="btn ghost" data-cz="back">Back to the floor</button></div>';
 }
 // quick travel: a short list of places; picking one puts you right there
-var CZ_GO = [['level1','Level 1 \u00b7 Casino floor'],['level2','Level 2 \u00b7 Table games'],['level3','Level 3 \u00b7 Game gallery'],['level4','Level 4 \u00b7 Sky Lounge'],['blastoff','Blast Off'],['days','Daily Chests'],['trophy','Trophy Case'],['leaders','Leaderboard podium'],['cards','Card Pit'],['speedway','Go-kart Speedway'],['skyrun','Sky Run terrace'],['sports','Sportsbook'],['stocks','Stock market'],['bank','Chip Bank'],['race','Horse racing'],['rain','Make It Rain'],['card','The Card Room'],['auction','Auction House'],['statue','Hall of Gold'],['sign','The Sign Shop'],['pent','The Penthouse'],['show','The Big Spin'],['tour','Slot Tournament'],['duel','Darts Duel'],['cars','The Showroom'],['pets','The Pet Shop'],['studio','Sky Studio'],['air','Air Hockey'],['pool','Pool'],['light','Stop the Light'],['hoops','Hoops'],['roller','Ring Roll'],['moles','Mole Mania'],['pusher','Coin Falls'],['claw','The Claw'],['bingo','Bingo Hall'],['plinko','Plinko'],['keno','Keno'],['mines','Mines'],['tower','Tower Climb'],['dice','Dice'],['dragontiger','Dragon Tiger'],['mstud','Mississippi Stud'],['six','Money Wheel'],['hilo','Hi-Lo'],['vpoker','Draw Poker'],['scratch','Scratch-Offs'],['toss','Chip Shuffle'],['chess','Chess Lounge'],['beg','Give Me Money board'],['holdem',"Hold'em"],['blackjack','Blackjack'],['inbetween','In-Between'],['highlimit','High Limit'],['slots','Slots'],['roulette','Roulette'],['craps','Craps'],['wheel','Grand Wheel'],['bar','The bar'],['chill','Chill Rooms'],['arcade','Chip Tower'],['darts','Darts'],['axe','Axe throwing'],['archery','Archery'],['shop','Shop'],['lounge','Lounge'],['track','Race track window']];
+var CZ_GO = [['level1','Level 1 \u00b7 Casino floor'],['level2','Level 2 \u00b7 Table games'],['level3','Level 3 \u00b7 Game gallery'],['level4','Level 4 \u00b7 Sky Lounge'],['blastoff','Blast Off'],['days','Daily Chests'],['trophy','Trophy Case'],['leaders','Leaderboard podium'],['cards','Card Pit'],['speedway','Go-kart Speedway'],['skyrun','Sky Run terrace'],['sports','Sportsbook'],['stocks','Stock market'],['bank','Chip Bank'],['race','Horse racing'],['rain','Make It Rain'],['card','The Card Room'],['auction','Auction House'],['statue','Hall of Gold'],['sign','The Sign Shop'],['pent','The Penthouse'],['show','The Big Spin'],['tour','Slot Tournament'],['duel','Darts Duel'],['cars','The Showroom'],['pets','The Pet Shop'],['studio','Sky Studio'],['air','Air Hockey'],['pool','Pool'],['light','Stop the Light'],['hoops','Hoops'],['roller','Ring Roll'],['moles','Mole Mania'],['pusher','Coin Falls'],['claw','The Claw'],['bingo','Bingo Hall'],['plinko','Plinko'],['keno','Keno'],['mines','Mines'],['tower','Tower Climb'],['dice','Dice'],['dragontiger','Dragon Tiger'],['mstud','Mississippi Stud'],['six','Money Wheel'],['hilo','Hi-Lo'],['vpoker','Draw Poker'],['scratch','Scratch-Offs'],['toss','Chip Shuffle'],['chess','Chess Lounge'],['beg','Give Me Money board'],['holdem',"Hold'em"],['omaha','Omaha'],['sng','Poker tournament'],['blackjack','Blackjack'],['inbetween','In-Between'],['highlimit','High Limit'],['slots','Slots'],['roulette','Roulette'],['craps','Craps'],['wheel','Grand Wheel'],['bar','The bar'],['chill','Chill Rooms'],['arcade','Chip Tower'],['darts','Darts'],['axe','Axe throwing'],['archery','Archery'],['shop','Shop'],['lounge','Lounge'],['track','Race track window']];
 function czGoMenu(open){
   var m = $('czGoMenu'), C = window.FELT_CASINO; if(!m) return; var on = open==null ? !m.classList.contains('on') : open;
   if(on){
@@ -574,6 +576,7 @@ function czPickOpen(ud){
   if(ud.kind==='chess'){ CZ.sheet=null; czHint(); chOpen(ud.board); return; }
   if(ud.kind==='beg'){ CZ.sheet=null; czHint(); begOpen(); return; }
   if(ud.game==='roulette'){ CZ.sheet=null; RLT.fun=false; RLT.res=null; var C3 = window.FELT_CASINO; RLT.dock = !!(C3 && C3.rlReady && C3.rlFocus(true)); RLT.d3 = !!(RLT.dock && C3.chips && C3.chips.open('roulette', {onBet: rl3dBet, onAct: tbPlatePress, sound: sound}, {acts: function(i){ return { x: i ? 2.3 : 1.72, z: 1.08, w: 0.54, d: 0.24 }; }})); RLT.board = false; CP.modal='roulette'; CP.err=''; cRenderModal(); czHint(); return; }
+  if(ud.pv==='sng' && ud.on){ ud = Object.assign({}, ud, {code:null}); CZ.sel = ud; }   // that one is already running: open a new one
   CF.game = ud.game; CF.buyin = 0; if(ud.code && ud.stakes!=null) CF.stakes = ud.stakes; else if(CF.stakes==null) CF.stakes = 0;
   CZ.sheet = 'game'; CP.err=''; czRender();
 }
@@ -636,24 +639,27 @@ function czSheet(){
     [['soda','Cola'],['mojito','Virgin mojito'],['martini','Sparkling cider'],['cocoa','Hot cocoa']].forEach(function(d){ h += '<button class="btn ghost" data-cz="drink" data-d="'+d[0]+'">'+d[1]+'</button>'; });
     h += '</div><div class="cbtns"><button class="btn ghost" data-cz="back">Back to the floor</button></div>';
   } else if(s==='game'){
-    var ud = CZ.sel||{}, g = CF.game, p = CP.me.player, n = g==='poker' ? C_POKER.length : g==='inbetween' ? C_IB.length : C_BJ.length; if(CF.stakes>=n) CF.stakes=0;
+    var ud = CZ.sel||{}, g = CF.game, p = CP.me.player, pv = CF.pv = g==='poker' ? ud.pv||'' : '', sg = pv==='sng', n = sg ? C_SNG.length : g==='poker' ? C_POKER.length : g==='inbetween' ? C_IB.length : C_BJ.length; if(CF.stakes>=n) CF.stakes=0;
     // the High Limit salon upstairs plays poker at 100/200 and up and blackjack at 250 and up; the floor tables play below that
-    var HIK = (g==='poker'||g==='blackjack') && window.FELT_CASINO && window.FELT_CASINO.v5 ? 7 : 0, k0 = 0, k1 = n;
+    var HIK = (g==='poker'||g==='blackjack') && window.FELT_CASINO && window.FELT_CASINO.v5 && !sg ? 7 : 0, k0 = 0, k1 = n;
     if(HIK && !ud.code){ if(ud.hi){ k0 = Math.min(HIK, n-1); } else { k1 = Math.min(HIK, n); } if(CF.stakes<k0) CF.stakes=k0; if(CF.stakes>=k1) CF.stakes=k1-1; }
-    var S = cStakes(g, CF.stakes);
+    var S = cStakes(g, CF.stakes, pv);
     if(!CF.buyin || CF.buyin<S.minBuy || CF.buyin>S.maxBuy) CF.buyin = Math.min(S.def, Math.max(S.minBuy, Math.min(S.maxBuy, p.bank)));
-    h += '<div class="czkick">'+(ud.code?'<span class="livedot"></span> Live table':'Competitive')+'</div><h3>'+CZ_NAMES[g]+'</h3>'+err;
-    if(ud.code) h += '<p class="hint">Sit with '+esc(ud.host||'the players')+' at <b>'+esc(S.label)+'</b>. Whatever you have when you leave goes back to your bank.</p>';
+    h += '<div class="czkick">'+(ud.code?'<span class="livedot"></span> Live table':'Competitive')+'</div><h3>'+(CZ_PV[pv]||CZ_NAMES[g])+'</h3>'+err;
+    if(pv==='omaha') h += '<p class="hint">Four cards each. Your hand is always <b>two of yours plus three from the table</b>. The most you can bet is the pot.</p>';
+    if(sg) h += '<p class="hint">Six players, one entry, 1,500 tournament chips each. Blinds go up every 4 hands. Last one standing wins <b class="cgold">'+fmt(FE.sngPrize({sng:{fee:S.minBuy,n:6}},1))+'</b>, second gets <b class="cgold">'+fmt(FE.sngPrize({sng:{fee:S.minBuy,n:6}},2))+'</b>.</p>';
+    if(ud.code && sg) h += '<p class="hint">Join '+esc(ud.host||'the players')+'. It starts when the seats fill up.</p>';
+    else if(ud.code) h += '<p class="hint">Sit with '+esc(ud.host||'the players')+' at <b>'+esc(S.label)+'</b>. Whatever you have when you leave goes back to your bank.</p>';
     else {
-      h += '<div class="fld"><label for="czStakes">Stakes</label><select id="czStakes">';
-      for(var k=k0;k<k1;k++){ var Sk = cStakes(g,k); h += '<option value="'+k+'"'+(k===CF.stakes?' selected':'')+(Sk.minBuy>p.bank?' disabled':'')+'>'+Sk.label+'</option>'; }
+      h += '<div class="fld"><label for="czStakes">'+(sg?'Entry':'Stakes')+'</label><select id="czStakes">';
+      for(var k=k0;k<k1;k++){ var Sk = cStakes(g,k,pv); h += '<option value="'+k+'"'+(k===CF.stakes?' selected':'')+(Sk.minBuy>p.bank?' disabled':'')+'>'+Sk.label+'</option>'; }
       h += '</select></div>';
-      if(HIK) h += '<p class="hint">'+(ud.hi ? 'High Limit salon: executive tables for the biggest stakes in the house.' : 'Want bigger stakes? The High Limit salon is upstairs on the left.')+'</p>';
+      if(HIK && !pv) h += '<p class="hint">'+(ud.hi ? 'High Limit salon: executive tables for the biggest stakes in the house.' : 'Want bigger stakes? The High Limit salon is upstairs on the left.')+'</p>';
     }
     var can = p.bank >= S.minBuy;
-    h += '<div class="fld"><label for="czBuy">Bring <b class="cgold" id="czBuyV">'+fmt(CF.buyin)+'</b> <span class="dim">of '+fmt(S.minBuy)+'–'+fmt(S.maxBuy)+'</span></label><input id="czBuy" type="range" min="'+S.minBuy+'" max="'+Math.max(S.minBuy, Math.min(S.maxBuy, p.bank))+'" step="'+(S.minBuy/20)+'" value="'+CF.buyin+'"'+(can?'':' disabled')+'></div>';
-    if(!can) h += '<p class="hint">You need '+fmt(S.minBuy)+' chips for these stakes. Pick lower stakes, or <button class="lnk" data-cz="earn">earn free chips</button>.</p>';
-    h += '<div class="cbtns"><button class="btn gold" data-cz="'+(ud.code?'sit':'play')+'"'+(can&&!CP.busy?'':' disabled')+'>'+(CP.busy?'Finding a seat…':ud.code?'Sit down':'Play now')+'</button>'+(ud.code?'':'<button class="btn ghost" data-cz="solo"'+(can&&!CP.busy?'':' disabled')+'>Solo vs bots</button>')+'</div>';
+    if(!sg) h += '<div class="fld"><label for="czBuy">Bring <b class="cgold" id="czBuyV">'+fmt(CF.buyin)+'</b> <span class="dim">of '+fmt(S.minBuy)+'–'+fmt(S.maxBuy)+'</span></label><input id="czBuy" type="range" min="'+S.minBuy+'" max="'+Math.max(S.minBuy, Math.min(S.maxBuy, p.bank))+'" step="'+(S.minBuy/20)+'" value="'+CF.buyin+'"'+(can?'':' disabled')+'></div>';
+    if(!can) h += '<p class="hint">You need '+fmt(S.minBuy)+' chips for '+(sg?'this entry. Pick a smaller one':'these stakes. Pick lower stakes')+', or <button class="lnk" data-cz="earn">earn free chips</button>.</p>';
+    h += '<div class="cbtns"><button class="btn gold" data-cz="'+(ud.code?'sit':'play')+'"'+(can&&!CP.busy?'':' disabled')+'>'+(CP.busy?'Finding a seat…':sg?'Enter for '+fmt(S.minBuy):ud.code?'Sit down':'Play now')+'</button>'+(ud.code||(sg&&window.FELT_DEMO)?'':'<button class="btn ghost" data-cz="solo"'+(can&&!CP.busy?'':' disabled')+'>Solo vs bots</button>')+'</div>';
     if(!ud.code) h += (window.FELT_DEMO ? '<p class="fine">'+(window.FELT_SOLO ? 'The other seats are house players.' : 'This is the single-player demo, so the other seats are house players.')+'</p>' : '<p class="fine">Play now seats you with other players at these stakes, or opens a table they can join.</p>');
   } else if(s==='wheel'){
     var ns = cNextSpin(), sp = CP.spin;
@@ -843,8 +849,8 @@ function czSpin(free){
 function czSit(){
   var ud = CZ.sel||{}; if(!ud.code) return;
   CP.busy=true; CP.err=''; czSheet();
-  cCall('comp.buyin', {code:ud.code, amount:CF.buyin}).then(function(){ CP.busy=false; CZ.sheet=null; cCall('comp.me').then(cGotMe).catch(function(){}); enterRoom(ud.code); toast('You’re in with '+fmt(CF.buyin)+' chips. Good luck!'); })
-    .catch(function(e){ CP.busy=false; var m=(e&&e.message)||'Couldn’t sit down.'; if(/gone|full|mid-hand/.test(m)){ CZ.sel = Object.assign({}, ud, {code:null}); CP.err = m+' Here’s a fresh table instead.'; } else CP.err = m; czSheet(); });
+  cCall('comp.buyin', {code:ud.code, amount:CF.buyin}).then(function(){ CP.busy=false; CZ.sheet=null; cCall('comp.me').then(cGotMe).catch(function(){}); enterRoom(ud.code); toast(CF.pv==='sng' ? 'You’re in. Good luck!' : 'You’re in with '+fmt(CF.buyin)+' chips. Good luck!'); })
+    .catch(function(e){ CP.busy=false; var m=(e&&e.message)||'Couldn’t sit down.'; if(/gone|full|mid-hand|has started/.test(m)){ CZ.sel = Object.assign({}, ud, {code:null}); CP.err = m+' Here’s a fresh table instead.'; } else CP.err = m; czSheet(); });
 }
 
 /* ---------- boutique ---------- */
@@ -1012,16 +1018,16 @@ document.addEventListener('click', function(e){
   if(c==='fonadd'){ czFriendAct({act:'add', name:t.getAttribute('data-n')}); return; }
   if(c==='fadd'){ var fi=$('czFriend'); if(fi && fi.value.trim()) czFriendAct({act:'add', name:fi.value.trim()}); return; }
   if(c==='facc' || c==='fdec' || c==='frem'){ czFriendAct({act:c==='facc'?'accept':c==='fdec'?'decline':'remove', id:t.getAttribute('data-id')}); return; }
-  if(c==='fjoin'){ var f = (CZ.friends && CZ.friends.friends || []).filter(function(x){ return x.id===t.getAttribute('data-id'); })[0]; if(f && f.at){ CF.game=f.at.game; CF.stakes=f.at.stakes; CF.buyin=0; CZ.sel={kind:'table', game:f.at.game, code:f.at.code, stakes:f.at.stakes, host:f.name}; CZ.sheet='game'; CP.err=''; czRender(); } return; }
+  if(c==='fjoin'){ var f = (CZ.friends && CZ.friends.friends || []).filter(function(x){ return x.id===t.getAttribute('data-id'); })[0]; if(f && f.at){ CF.game=f.at.game; CF.stakes=f.at.stakes; CF.buyin=0; CZ.sel={kind:'table', game:f.at.game, code:f.at.code, stakes:f.at.stakes, pv:f.at.pv, host:f.name}; CZ.sheet='game'; CP.err=''; czRender(); } return; }
   if(c==='finvite'){ CP.modal='invite'; cRenderModal(); return; }
   if(c==='prof'){ var pid = t.getAttribute('data-id'); if(window.FELT_LIVE && FELT_LIVE.profile){ if(CP.modal==='leaders'){ CP.modal=null; cRenderModal(); } FELT_LIVE.profile(pid); } else czProfile(pid); return; }   // one player card: live-ui's when it's loaded
   if(c==='padd'){ var P0 = CZ.prof; if(!P0) return; cCall('comp.friend', P0.wants ? {act:'accept', id:P0.id} : {act:'add', name:P0.name}).then(function(r){ if(r.note) toast(r.note); CZ.friends = r; czProfile(P0.id); }).catch(function(e){ CP.err=(e&&e.message)||'Couldn’t do that.'; cRenderModal(); }); return; }
-  if(c==='pjoin'){ var P1 = CZ.prof; if(!P1 || !P1.at) return; CP.modal=null; cRenderModal(); CF.game=P1.at.game; CF.stakes=P1.at.stakes; CF.buyin=0; CZ.sel={kind:'table', game:P1.at.game, code:P1.at.code, stakes:P1.at.stakes, host:P1.name}; CZ.sheet='game'; CP.err=''; czRender(); return; }
+  if(c==='pjoin'){ var P1 = CZ.prof; if(!P1 || !P1.at) return; CP.modal=null; cRenderModal(); CF.game=P1.at.game; CF.stakes=P1.at.stakes; CF.buyin=0; CZ.sel={kind:'table', game:P1.at.game, code:P1.at.code, stakes:P1.at.stakes, pv:P1.at.pv, host:P1.name}; CZ.sheet='game'; CP.err=''; czRender(); return; }
   if(c==='board'){ czBoard(); return; }
   if(c==='ptab'){ CZ.ptab = t.getAttribute('data-t'); CP.err=''; czSheet(); if(CZ.ptab==='online') czOnlineLoad(); else czFriendsLoad(); return; }
   if(c==='oadd'){ czFriendAct({act:'add', name:t.getAttribute('data-n')}); setTimeout(czOnlineLoad, 600); return; }
-  if(c==='ojoin'){ var o = (CZ.onlineList && CZ.onlineList.players || []).filter(function(x){ return x.id===t.getAttribute('data-id'); })[0]; if(o && o.at){ CF.game=o.at.game; CF.stakes=o.at.stakes; CF.buyin=0; CZ.sel={kind:'table', game:o.at.game, code:o.at.code, stakes:o.at.stakes, host:o.name}; CZ.sheet='game'; CP.err=''; czRender(); } return; }
-  if(c==='play'){ cQuick(); return; }
+  if(c==='ojoin'){ var o = (CZ.onlineList && CZ.onlineList.players || []).filter(function(x){ return x.id===t.getAttribute('data-id'); })[0]; if(o && o.at){ CF.game=o.at.game; CF.stakes=o.at.stakes; CF.buyin=0; CZ.sel={kind:'table', game:o.at.game, code:o.at.code, stakes:o.at.stakes, pv:o.at.pv, host:o.name}; CZ.sheet='game'; CP.err=''; czRender(); } return; }
+  if(c==='play'){ if(CF.pv==='sng' && window.FELT_DEMO) cCreate(true); else cQuick(); return; }
   if(c==='solo'){ cCreate(true); return; }
   if(c==='sit'){ czSit(); return; }
   if(c==='buy'){ czBuy(t.getAttribute('data-id')); return; }

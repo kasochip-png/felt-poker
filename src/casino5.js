@@ -20,8 +20,8 @@ const LAYOUT5 = [
   // Hold'em is the heart of the house: tables 1-4 sit in the center pit around the bar, where everyone walks past
   { kind: 'table', game: 'poker', slot: 0, num: 1, x: -13.6, z: 45.5, label: "HOLD'EM" },
   { kind: 'table', game: 'poker', slot: 1, num: 2, x: 13.6, z: 45.5, label: "HOLD'EM" },
-  { kind: 'table', game: 'poker', slot: 2, num: 3, x: -13.6, z: 66.5, label: "HOLD'EM" },
-  { kind: 'table', game: 'poker', slot: 3, num: 4, x: 13.6, z: 66.5, label: "HOLD'EM" },
+  { kind: 'table', game: 'poker', slot: 2, ix: 0, pv: 'omaha', num: 3, x: -13.6, z: 66.5, label: 'OMAHA' },
+  { kind: 'table', game: 'poker', slot: 3, ix: 0, pv: 'sng', num: 4, x: 13.6, z: 66.5, label: 'TOURNAMENT' },
   // blackjack and In-Between have the walled table-games room on the left
   { kind: 'table', game: 'blackjack', slot: 0, num: 5, x: -30.4, z: -3, label: 'BLACKJACK' },
   { kind: 'table', game: 'blackjack', slot: 1, num: 6, x: -30.4, z: -25, label: 'BLACKJACK' },
@@ -33,14 +33,14 @@ const LAYOUT5 = [
   { kind: 'table', game: 'poker', slot: 4, hslot: 0, hi: true, num: 11, x: -42.5, z: -27.5, y: 6, lvl: 1, label: "HIGH LIMIT HOLD'EM" },
   { kind: 'table', game: 'blackjack', slot: 2, hslot: 0, hi: true, num: 13, x: -42.5, z: -6.5, y: 6, lvl: 1, label: 'HIGH LIMIT BLACKJACK' },
   // the balconies round the hall: ix is the table's place in the server's list for its game (slot only has to be unique)
-  { kind: 'table', game: 'poker', slot: 5, ix: 4, num: 14, x: 31.2, z: 56, y: 6, lvl: 1, label: "HOLD'EM" },
-  { kind: 'table', game: 'poker', slot: 6, ix: 5, num: 15, x: -31.2, z: 56, y: 6, lvl: 1, label: "HOLD'EM" },
+  { kind: 'table', game: 'poker', slot: 5, ix: 1, pv: 'omaha', num: 14, x: 31.2, z: 56, y: 6, lvl: 1, label: 'OMAHA' },
+  { kind: 'table', game: 'poker', slot: 6, ix: 1, pv: 'sng', num: 15, x: -31.2, z: 56, y: 6, lvl: 1, label: 'TOURNAMENT' },
   { kind: 'table', game: 'blackjack', slot: 3, ix: 2, num: 16, x: -14.2, z: 30.6, y: 6, lvl: 1, label: 'BLACKJACK' },
   { kind: 'table', game: 'blackjack', slot: 4, ix: 3, num: 17, x: 14.2, z: 30.6, y: 6, lvl: 1, label: 'BLACKJACK' },
   { kind: 'table', game: 'inbetween', slot: 2, ix: 2, num: 18, x: -16.8, z: 78.9, y: 6, lvl: 1, label: 'IN-BETWEEN' },
   { kind: 'table', game: 'inbetween', slot: 3, ix: 3, num: 19, x: 16.8, z: 78.9, y: 6, lvl: 1, label: 'IN-BETWEEN' },
-  { kind: 'table', game: 'poker', slot: 7, ix: 6, num: 20, x: 31.2, z: 56, y: 12, lvl: 2, label: "HOLD'EM" },
-  { kind: 'table', game: 'poker', slot: 8, ix: 7, num: 21, x: -31.2, z: 56, y: 12, lvl: 2, label: "HOLD'EM" },
+  { kind: 'table', game: 'poker', slot: 7, ix: 2, num: 20, x: 31.2, z: 56, y: 12, lvl: 2, label: "HOLD'EM" },
+  { kind: 'table', game: 'poker', slot: 8, ix: 3, num: 21, x: -31.2, z: 56, y: 12, lvl: 2, label: "HOLD'EM" },
   { kind: 'table', game: 'poker', slot: 9, hslot: 1, hi: true, num: 22, x: 31.2, z: 56, y: 18, lvl: 3, label: "HIGH LIMIT HOLD'EM" },
   { kind: 'table', game: 'blackjack', slot: 5, hslot: 1, hi: true, num: 23, x: -31.2, z: 56, y: 18, lvl: 3, label: 'HIGH LIMIT BLACKJACK' }
 ];
@@ -910,11 +910,11 @@ function build5() {
   shell5();
   if (SKY5.on()) skyTerrace5();
   for (const L of LAYOUT) {
-    const info = { kind: 'table', game: L.game, slot: L.slot, label: L.label, num: L.num, hi: !!L.hi, y: L.y || 0, lvl: L.lvl || 0 };
-    const o = L.game === 'poker' ? pokerTable(L.x, L.z, Object.assign(info, { label: (L.hi ? 'HIGH LIMIT  ·  ' : 'FELT  ·  ') + L.num })) : L.game === 'blackjack' ? bjTable(L.x, L.z, info) : L.game === 'inbetween' ? ibTable(L.x, L.z, info) : L.game === 'roulette' ? rouletteTable(L.x, L.z, info) : L.game === 'craps' ? crapsTable(L.x, L.z, info) : slotBank(L.x, L.z, 4, info, L.ry || 0);
+    const info = { kind: 'table', game: L.game, slot: L.slot, label: L.label, num: L.num, hi: !!L.hi, pv: L.pv || '', y: L.y || 0, lvl: L.lvl || 0 };
+    const o = L.game === 'poker' ? pokerTable(L.x, L.z, Object.assign(info, { label: (L.hi ? 'HIGH LIMIT  ·  ' : L.pv ? L.label + '  ·  ' : 'FELT  ·  ') + L.num })) : L.game === 'blackjack' ? bjTable(L.x, L.z, info) : L.game === 'inbetween' ? ibTable(L.x, L.z, info) : L.game === 'roulette' ? rouletteTable(L.x, L.z, info) : L.game === 'craps' ? crapsTable(L.x, L.z, info) : slotBank(L.x, L.z, 4, info, L.ry || 0);
     o.userData.label = L.label; tableObjs[L.game + L.slot] = o;
     if (o.userData.dealer) { const [dx, dz] = o.userData.dealer, w = new THREE.Vector3(dx, 0, dz).applyMatrix4(o.userData.P), d = avatar({ body: 'b_tux' }, { dealer: true }); d.position.set(w.x, w.y, w.z); d.scale.setScalar(1.05); add(d); }
-    if (L.num) tableSign(o, L.num, L.game);
+    if (L.num) tableSign(o, L.num, L.game, L.pv && L.label);
   }
   grandWheel(0, 28.5);   // 5.35: back on the center stage under the dome
   waterWall(); pokerRoom5(); bar5(BAR5.x, BAR5.z); conservatory5(); darts5(); podium5(); goal6(); days6(); lounge5(); mezz5(); highLimit5(); chillRooms5(); range5('axe'); range5('archery'); overlook5(); decor5(); promenade5(); signs5(); parkour5(); pitBoss5(); turfWall5(); track5(); vipOverlook5();;
@@ -1710,7 +1710,7 @@ function jumboPanel5(c, kind, R) {
     const T5 = ((typeof liveData !== 'undefined' && liveData && liveData.tables) || []).filter(t => t.comp && (t.people || []).length).sort((p, q) => q.people.length - p.people.length);
     if (!T5.length) { g.textAlign = 'center'; g.fillStyle = '#cfc8b8'; g.font = '700 40px Inter, Arial'; g.fillText('Tables are open. Grab a seat!', W / 2, H / 2); return; }
     T5.slice(0, 6).forEach((t, i) => { const o = picks.find(q => q.userData.kind === 'table' && q.userData.code === t.code), num = o && o.userData.num;
-      row(140 + i * 70, (num ? 'Table ' + num + '  ·  ' : '') + (GN[t.game] || t.game) + (t.label ? '  ' + t.label : ''), t.people.length + (t.people.length === 1 ? ' player' : ' players'), '#3ddc84', !i); });
+      row(140 + i * 70, (num ? 'Table ' + num + '  ·  ' : '') + (t.pv === 'omaha' ? 'Omaha' : t.pv ? 'Tournament' : GN[t.game] || t.game) + (t.label ? '  ' + t.label : ''), t.people.length + (t.people.length === 1 ? ' player' : ' players'), '#3ddc84', !i); });
     return;
   }
   // what's happening right now

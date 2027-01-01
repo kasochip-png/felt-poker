@@ -518,7 +518,7 @@ function playable(st,i){ var s=st.seats[i]; if(st.sng) return !!(s && !s.out && 
    and the last two standing are paid from the prize pool. st.sng = {fee, n, lvl, out, done}; a seat that is finished has s.out = its place. */
 var SNG = {stack:1500, seats:6, every:4, rake:0.05, pay:[0.65, 0.35], levels:[[10,20],[15,30],[25,50],[50,100],[75,150],[100,200],[150,300],[200,400],[300,600],[500,1000],[1000,2000],[2000,4000]]};
 function sngPool(st){ return Math.floor(st.sng.fee*(st.sng.n||SNG.seats)*(1-SNG.rake)); }
-function sngPrize(st, place){ return Math.floor(sngPool(st)*(SNG.pay[place-1]||0)); }
+function sngPrize(st, place){ return Math.round(sngPool(st)*(SNG.pay[place-1]||0)); }
 function sngAlive(st){ return idxs(st).filter(function(i){ var s=st.seats[i]; return s && !s.out && s.stack>0; }); }
 function sngOut(st, i, place){ var s=st.seats[i]; s.out=place; st.sng.out.push({id:s.id, name:s.bot?s.botName:null, place:place, prize:sngPrize(st, place)}); logMsg(st, seatName(st,i)+(place===1?' wins the tournament':' is out in place '+place)+(sngPrize(st,place)?' and gets '+fmt(sngPrize(st,place)):'')+'.'); }
 function sngCheck(st){   // after a hand, or when somebody leaves: who is out, and is it over
@@ -1774,7 +1774,7 @@ return {
   SUITS:SUITS, SUIT_SYMBOL:SUIT_SYMBOL, RANK_LABEL:RANK_LABEL, CATS:CATS, BOT_STYLES:BOT_STYLES,
   POKER_SEATS:POKER_SEATS, BJ_SEATS:BJ_SEATS,
   clamp:clamp, fmt:fmt, cardStr:cardStr, buildDeck:buildDeck, shuffle:shuffle, logMsg:logMsg, seatName:seatName,
-  SNG:SNG, sngPool:sngPool, sngPrize:sngPrize, sngLeave:sngLeave, sngAlive:sngAlive, eval7:eval7, handVal:handVal, handFive:handFive, omahaPct:omahaPct, omahaOn:omahaOn, decode:decode, handName:handName, whyWins:whyWins, handCategory:handCategory, best5:best5, sameCard:sameCard,
+  SNG:SNG, sngPool:sngPool, sngPrize:sngPrize, sngLeave:sngLeave, sngAlive:sngAlive, eval7:eval7, handVal:handVal, bestPair:bestPair, handFive:handFive, omahaPct:omahaPct, omahaOn:omahaOn, decode:decode, handName:handName, whyWins:whyWins, handCategory:handCategory, best5:best5, sameCard:sameCard,
   equityVsRandom:equityVsRandom, equityKnown:equityKnown,
   newSeat:newSeat, makeBot:makeBot, firstEmpty:firstEmpty, spreadEmpty:spreadEmpty, findSeatOf:findSeatOf, seatBusy:seatBusy,
   toHuman:toHuman, toBot:toBot, applySeatChanges:applySeatChanges, freshRoom:freshRoom,

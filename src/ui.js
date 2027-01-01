@@ -798,8 +798,8 @@ function pk3dCards(room){
     var a = Math.PI/2 + v*2*Math.PI/N, isMe = i===me, rx = isMe ? 0 : 2.0, rz = isMe ? 0.74 : 0.9;
     var cx = Math.cos(a)*rx, cz = Math.sin(a)*rz, tx = -Math.sin(a), tz = Math.cos(a), sp = isMe ? 0.17 : 0.12;
     var up = isMe ? !PREF.hidecards : !!s.shown || !!(R && room.phase==='between' && (R.revealed||[]).some(function(x){ return x.seat===i; }));
-    for(var k=0;k<2;k++){ var o = k ? 1 : -1, cc = s.cards[k] && s.cards[k].r ? s.cards[k] : null;
-      list.push({id:'h'+hn+'-'+i+'-'+k, c:(isMe||up)?cc:null, x:cx+tx*sp*o, z:cz+tz*sp*o, ry:Math.PI/2 - a + o*0.06, up:up && !!cc, s:isMe?1.25:1, deal:fresh, d:(order*2+k)*110}); }
+    var nc = s.cards.length; for(var k=0;k<nc;k++){ var o = nc>2 ? (k-(nc-1)/2)*0.95 : k ? 1 : -1, cc = s.cards[k] && s.cards[k].r ? s.cards[k] : null;
+      list.push({id:'h'+hn+'-'+i+'-'+k, c:(isMe||up)?cc:null, x:cx+tx*sp*o, z:cz+tz*sp*o, ry:Math.PI/2 - a + o*0.06, up:up && !!cc, s:isMe?1.25:1, deal:fresh, d:(order*nc+k)*110/(nc/2)}); }
     order++;
   }
   // only hide the flat cards once the 3D ones are really on the table (5.42: if the 3D table isn't there, e.g. a table the
@@ -820,7 +820,7 @@ function pk3dBet(key, v){
   if(!Lg.canRaise){ toast(Lg.toCall ? 'You can call or fold this one.' : 'No more raises this round.'); return false; }
   var nx = P3.amt + v, mx = Lg.maxTo - s.bet;
   if(nx < 0) return false;
-  if(v>0 && nx > mx){ toast('That’s all your chips.'); return false; }
+  if(v>0 && nx > mx){ toast(mx < s.stack ? 'That’s the most you can bet: the pot.' : 'That’s all your chips.'); return false; }
   P3.amt = nx; P3.tid = room.turnId;
   L.raise = FE.clamp(s.bet + nx, Lg.minTo, Lg.maxTo); L.raiseTurn = room.turnId;
   pk3dRaiseUI(room, Lg);
@@ -1324,7 +1324,7 @@ function renderHeader(room){
   h += '<button class="code" data-a="copy" title="Copy invite link">#'+esc(L.code)+'</button>';
   if(room && isComp(room)) h += compHeaderPill(room);
   var tnum = room && window.FELT_CASINO && FELT_CASINO.tableNum ? FELT_CASINO.tableNum(room.code) : null;
-  if(room) h += '<span class="game">'+(tnum ? '<b class="tnum">Table '+tnum+'</b> · ' : '')+(room.game==='poker'?'Hold’em · '+fmt(room.settings.smallBlind)+'/'+fmt(room.settings.bigBlind)+(room.settings.capBB && !isComp(room) ? ' · cap '+room.settings.capBB+' BB' : '')+(room.settings.anteOnly && !isComp(room) && !room.settings.aof ? ' · antes' : '')+(room.settings.aof && !isComp(room) ? ' · all-in or fold' : ''):room.game==='inbetween'?'In-Between · bets '+fmt(room.settings.ante)+'–'+fmt(room.settings.ante*50)+(room.settings.anteUp && !isComp(room) ? ' · ante '+fmt(FE.ibAnteNow(room))+', round '+(room.round||1) : '')+(room.settings.survival && !isComp(room) ? ' · survival' : ''):'Blackjack · '+fmt(room.settings.minBet)+(room.settings.maxBet>=1e9?'+ · no max':'–'+fmt(room.settings.maxBet)))+'</span>';
+  if(room) h += '<span class="game">'+(tnum ? '<b class="tnum">Table '+tnum+'</b> · ' : '')+(room.game==='poker'?({omaha:'Omaha', sng:'Tournament'}[pvOf(room)]||'Hold’em')+' · '+fmt(room.settings.smallBlind)+'/'+fmt(room.settings.bigBlind)+(room.settings.capBB && !isComp(room) ? ' · cap '+room.settings.capBB+' BB' : '')+(room.settings.anteOnly && !isComp(room) && !room.settings.aof ? ' · antes' : '')+(room.settings.aof && !isComp(room) ? ' · all-in or fold' : ''):room.game==='inbetween'?'In-Between · bets '+fmt(room.settings.ante)+'–'+fmt(room.settings.ante*50)+(room.settings.anteUp && !isComp(room) ? ' · ante '+fmt(FE.ibAnteNow(room))+', round '+(room.round||1) : '')+(room.settings.survival && !isComp(room) ? ' · survival' : ''):'Blackjack · '+fmt(room.settings.minBet)+(room.settings.maxBet>=1e9?'+ · no max':'–'+fmt(room.settings.maxBet)))+'</span>';
   h += '<div class="sp"></div>';
   h += '<div class="faces" title="'+ids.length+' here now">'+faces+(ids.length>5?'<span class="more">+'+(ids.length-5)+'</span>':'')+'</div>';
   if(document.documentElement.classList.contains('in3d')) h += '<button class="ibtn'+(L.look3d?' on':'')+'" data-a="look3d" title="Look around the casino with your mouse (Esc to come back)">'+ICO.eye+'<span>'+(L.look3d?'Back to table':'Look around')+'</span></button>';
@@ -1403,7 +1403,7 @@ function bigMoments(room){
   var R = room.result, ck = 'cine-'+room.code+'-'+R.id; if(SEEN[ck]!==undefined) return;
   since(ck);
   var w = R.winners[0]; if(!w) return;
-  var tier = handTier(w.handName), bb = room.settings.bigBlind||10, big = R.potTotal >= bb*60;
+  var tier = handTier(w.handName), bb = room.settings.bigBlind||10, big = !room.sng && R.potTotal >= bb*60;
   if(!tier && !big) return;
   var who = room.seats[w.seat], nm = w.seat===mySeat(room) ? 'You' : (who ? seatLabel(who) : '');
   var title = tier ? String(w.handName).split(',')[0] : 'Monster pot';
@@ -1932,8 +1932,21 @@ function lobbyPanel(room, me){
   h += '</div>';
   return h;
 }
+/* a sit-and-go: blinds, who is left and the prizes, and where you finished */
+function sngRow(room, me){
+  var G = room.sng, s = room.seats[me], pz = function(p){ return fmt(FE.sngPrize(room, p)); };
+  if(!G.n) return '<div class="pre"><span class="sngline">'+room.seats.filter(Boolean).length+' of '+FE.SNG.seats+' seated. Starts when it fills up.</span></div>';
+  if(s.out && !(room.phase==='hand' && s.inHand && !s.folded)){
+    var pr = FE.sngPrize(room, s.out), nth = ['','1st','2nd','3rd'][s.out] || s.out+'th';
+    if(s.out===1){ var ck = 'sng-'+room.code; if(SEEN[ck]===undefined){ since(ck); sound('win', 300); setTimeout(confetti, 300); } }
+    return '<div class="resbox sngend"><h3>'+(s.out===1 ? '🏆 You won the tournament!' : 'You finished '+nth+' of '+G.n)+'</h3><div class="wait" style="justify-content:flex-start">'+(pr ? '+'+fmt(pr)+' chips, already in your bank.' : 'Top two get paid. '+(G.done?'':'You can stay and watch.'))+'</div><button class="btn gold wide" data-a="leavefree">Back to the casino</button></div>';
+  }
+  var up = FE.SNG.every - ((room.handNumber||1)-1)%FE.SNG.every - (room.phase==='hand'?0:1), left = FE.sngAlive(room).length;
+  return '<div class="pre"><span class="sngline"><b>'+left+'</b> of '+G.n+' left · blinds go up '+(up<=0?'next hand':'in '+up+' hand'+(up>1?'s':''))+' · 1st <b>'+pz(1)+'</b>, 2nd <b>'+pz(2)+'</b></span></div>';
+}
 function utilRow(room, me){
   if(me<0) return '';
+  if(room.sng) return sngRow(room, me);
   var s = room.seats[me], h = '<div class="pre">';
   var low = room.game==='poker' ? s.stack < room.settings.bigBlind : room.game==='inbetween' ? s.stack < room.settings.ante : s.stack < room.settings.minBet;
   if(low && !(room.game==='poker' && room.phase==='hand' && s.inHand && !s.folded)){
@@ -1988,7 +2001,7 @@ function pokerDock(room){
     h += '<button class="peekbtn" data-a="peek" type="button">'+(hid?'Show cards':'Hide cards')+'</button></div>';
     if(hid){ h += '<div class="meter hidden-note"><div class="row"><span>Cards hidden</span><b>Tap them to look</b></div></div>'; }
     else if(!s.folded){
-      var sc = FE.eval7(s.cards.concat(room.community||[]));
+      var sc = FE.handVal(s.cards, room.community||[]);
       var nm = (room.community||[]).length ? FE.handName(sc) : preflopName(s.cards);
       h += '<div class="meter"><div class="row mystk"><span>Your stack</span><b>'+fmt(s.stack)+'</b></div><div class="row"><span>Your hand</span><b>'+esc(nm)+'</b></div>';
       if(PREF.odds && room.phase==='hand'){
@@ -2029,6 +2042,7 @@ function pokerDock(room){
   return h;
 }
 function preflopName(c){
+  if(c.length>2) return preflopName(FE.bestPair(c));
   var a=c[0], b=c[1], hi=Math.max(a.r,b.r), lo=Math.min(a.r,b.r);
   if(a.r===b.r) return 'Pocket '+FE.handName(FE.eval7(c)).replace('Pair of ','');
   return RL[hi]+RL[lo]+(a.s===b.s?' suited':' offsuit');
@@ -2054,12 +2068,12 @@ function actionBar(room, me){
   if((s.tbank==null?40:s.tbank) >= 10 && !(room.turnExtra && room.turnExtra.id===room.turnId)) h += '<button class="tbk" data-a="tbank" id="tbkBtn" hidden>+'+Math.min(20, s.tbank==null?40:s.tbank)+'s time bank</button>';
   if(Lg.canRaise && Lg.maxTo>Lg.minTo){
     h += '<div class="slider"><input type="range" id="raiseSl" min="'+Lg.minTo+'" max="'+Lg.maxTo+'" step="1" value="'+L.raise+'" aria-label="Raise amount"><div class="v" id="raiseV">'+fmt(L.raise)+'</div>'+grabHTML('raise')+'</div>';
-    h += '<div class="quick"><button data-q="min">Min</button><button data-q="half">½ Pot</button><button data-q="3q">¾ Pot</button><button data-q="pot">Pot</button><button data-q="max">All-in</button></div>';
+    h += '<div class="quick"><button data-q="min">Min</button><button data-q="half">½ Pot</button><button data-q="3q">¾ Pot</button><button data-q="pot">Pot</button>'+(Lg.maxTo >= s.bet+s.stack ? '<button data-q="max">All-in</button>' : '')+'</div>';
   }
   h += '</div>';
   return h;
 }
-function raiseLabel(room, Lg){ return L.raise>=Lg.maxTo ? 'All-in '+fmt(Lg.maxTo) : (Lg.isBet?'Bet ':'Raise to ')+fmt(L.raise); }
+function raiseLabel(room, Lg){ var me = mySeat(room), all = me<0 || Lg.maxTo >= room.seats[me].bet+room.seats[me].stack; return L.raise>=Lg.maxTo ? (all ? 'All-in ' : 'Pot ')+fmt(Lg.maxTo) : (Lg.isBet?'Bet ':'Raise to ')+fmt(L.raise); }
 function pkWinText(room, R){
   var w0 = R.winners[0];
   return R.winners.length>1 ? 'Split pot · '+R.winners.map(function(w){ return seatLabel(room.seats[w.seat]); }).join(' & ') : (seatLabel(room.seats[w0.seat])+' wins '+fmt(w0.amount)+(R.uncontested?'':' · '+w0.handName));
@@ -2074,14 +2088,14 @@ function resultBox(room, me){
   if(R.revealed && R.revealed.length>1){
     R.revealed.forEach(function(r){
       var s = room.seats[r.seat]; if(!s) return;
-      h += '<div class="resrow"><span style="display:flex;gap:4px;align-items:center">'+card(r.cards[0],{size:'sm'})+card(r.cards[1],{size:'sm'})+' <span style="margin-left:6px">'+esc(seatLabel(s))+'</span></span><span style="color:var(--dim);font-size:12.5px;text-align:right">'+esc(r.handName)+'</span></div>';
+      h += '<div class="resrow"><span style="display:flex;gap:4px;align-items:center">'+r.cards.map(function(c){ return card(c,{size:'sm'}); }).join('')+' <span style="margin-left:6px">'+esc(seatLabel(s))+'</span></span><span style="color:var(--dim);font-size:12.5px;text-align:right">'+esc(r.handName)+'</span></div>';
     });
   }
   var auto = room.settings.autoDeal!==false && humansAround(room);
   h += '<div class="row" style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">';
   var s = me>=0 ? room.seats[me] : null;
   if(s && s.cards && !s.shown && s.inHand) h += '<button class="btn ghost" data-a="show">Show my cards</button>';
-  h += '<button class="btn gold" style="flex:1" data-a="start">Deal next hand'+(auto?' · <span data-key="res-'+esc(room.code)+'-'+room.handNumber+'" data-until="6500">6</span>s':'')+'</button>';
+  if(!(room.sng && room.sng.done)) h += '<button class="btn gold" style="flex:1" data-a="start">Deal next hand'+(auto?' · <span data-key="res-'+esc(room.code)+'-'+room.handNumber+'" data-until="6500">6</span>s':'')+'</button>';
   h += '</div></div>';
   // celebrate
   var won = R.winners.some(function(w){ return w.seat===me; });
