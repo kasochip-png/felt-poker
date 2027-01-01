@@ -6,7 +6,7 @@ const MAP6 = { x0: -49, x1: 49, z0: -42, z1: 159, w: 1608, h: 784, cut: 4.55, pi
 // The photos of the four floors are taken ahead of time (public/img/map1.jpg to map4.jpg, by tools/bake-map.js). Taking one on the spot froze the page:
 // drawing the hall straight to the screen needs its own copy of every shader. That is only the fallback now, if a picture can't be fetched.
 function mapPic6(l, done) {
-  if (MAP6.pics[l]) return done(); const i = new Image(); i.onload = () => { MAP6.pics[l] = i; done(); }; i.onerror = () => { mapShot6(l); done(); }; i.src = new URL('img/map' + (l + 1) + '.jpg', document.baseURI).href;
+  if (MAP6.pics[l]) return done(); const i = new Image(); i.onload = () => { MAP6.pics[l] = i; done(); }; i.onerror = () => { mapShot6(l); done(); }; i.src = new URL('img/map' + (l + 1) + '.jpg' + new URL(import.meta.url).search, document.baseURI).href;
 }
 function mapShot6(l) {
   if (MAP6.pics[l]) return MAP6.pics[l]; if (!R || !scene) return null;

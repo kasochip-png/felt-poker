@@ -45,9 +45,9 @@ echo '<body>'
 # the loading screen is plain HTML, so it shows before any script or font has arrived; casino-ui.js draws the same one over it
 echo '<div id="app"><div class="czload" style="position:fixed"><div class="czlogo big">FELT</div><div class="czbar"><i></i></div><small>Opening the casino doors…</small></div></div>'
 echo '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;600;700;800;900&family=Atkinson+Hyperlegible:wght@400;700&display=swap">'
-echo '<script type="importmap">{"imports":{"three":"/vendor/three.module.min.js","three/addons/":"/vendor/addons/"}}</script>'
+echo '<script type="importmap">{"imports":{"three":"/vendor/three.module.min.js?v=__V3__","three/addons/":"/vendor/addons/"}}</script>'
 # fetch the 3D casino and its three.js pieces in parallel with the page instead of one after another
-for m in '/casino.js?v=__CZV__' /vendor/three.module.min.js /vendor/addons/environments/RoomEnvironment.js /vendor/addons/geometries/RoundedBoxGeometry.js /vendor/addons/shaders/CopyShader.js /vendor/addons/shaders/LuminosityHighPassShader.js /vendor/addons/shaders/OutputShader.js /vendor/addons/libs/meshopt_decoder.module.js; do echo "<link rel=\"modulepreload\" href=\"$m\">"; done
+for m in '/casino.js?v=__CZV__' '/vendor/three.module.min.js?v=__V3__' /vendor/addons/environments/RoomEnvironment.js /vendor/addons/geometries/RoundedBoxGeometry.js /vendor/addons/shaders/CopyShader.js /vendor/addons/shaders/LuminosityHighPassShader.js /vendor/addons/shaders/OutputShader.js /vendor/addons/libs/meshopt_decoder.module.js; do echo "<link rel=\"modulepreload\" href=\"$m\">"; done
 echo '<link rel="preload" as="fetch" fetchpriority="low" crossorigin href="/models/rocket.glb">'
 echo '<link rel="preload" as="fetch" fetchpriority="low" crossorigin href="/models/reef.glb">'
 echo '<link rel="preload" as="fetch" fetchpriority="low" crossorigin href="/models/vault.glb">'
@@ -84,4 +84,5 @@ awk '/^window.FELT_CASINO = /{ while ((getline l < "src/arrive6.js") > 0) print 
 # stamp the casino module URL with its content hash so browsers never run a stale copy
 CZV=$(md5sum public/casino.js | cut -c1-10)
 sed -i "s/__CZV__/$CZV/g" public/index.html
+sed -i "s/__V3__/$(md5sum public/vendor/three.module.min.js | cut -c1-10)/g" public/index.html   # browsers keep vendor files for weeks: a changed file needs a new address
 echo "built public/index.html ($(wc -c < public/index.html) bytes)"
