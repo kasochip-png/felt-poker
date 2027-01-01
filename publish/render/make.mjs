@@ -19,6 +19,12 @@ if (id !== 'felt') {
   fs.writeFileSync(html, fs.readFileSync(html, 'utf8').replace(tag, '').replace('</body>', tag + '</body>'));
   fs.copyFileSync(path.join(import.meta.dirname, 'game-ads.js'), path.join(out, 'play/own-ads.js'));
 }
+// FELT's seven big screens (its src/adtv5.js): a sponsor spot for sale and our other two games. A paid spot goes here too, without `house`, with "from" and "to" dates.
+if (id === 'felt') {
+  fs.cpSync(path.join(import.meta.dirname, 'screens'), path.join(out, 'play/screens'), { recursive: true });
+  const show = (name, secs = 10) => ({ id: 'own-' + name, name, img: `screens/${name}.webp`, secs, house: 1 });
+  fs.writeFileSync(path.join(out, 'play/ads.json'), JSON.stringify({ ads: [show('brand', 12), show('sunlap'), show('rarefy'), { id: 'house-felt', name: 'FELT', draw: 'felt', secs: 8, house: 1 }] }) + '\n');
+}
 fs.cpSync(path.join(import.meta.dirname, 'pics', id), path.join(out, 'pics'), { recursive: true });
 
 // Google fills this once it approves the site; until then the block stays hidden. Kept well below the Play button: ads may not sit next to controls.
@@ -87,7 +93,7 @@ fs.writeFileSync(path.join(out, 'privacy.html'), page(`${g.name}: privacy`, `<ma
 <h3>What our host sees</h3>
 <p>The site is hosted by Render. Like any web host, it handles your internet address and the pages you ask for so it can send them to you.</p>
 <h3>Ads</h3>
-<p>The front page of this site shows ads from ${playgama ? 'Playgama' : 'Spreadiom'}, and from Google AdSense once Google has approved the site. ${playgama ? 'The game shows one small Playgama ad on its menu and results screens, never while you play.' : 'The game itself has no ads right now.'}</p>
+<p>The front page of this site shows ads from ${playgama ? 'Playgama' : 'Spreadiom'}, and from Google AdSense once Google has approved the site. ${playgama ? 'The game shows one small Playgama ad on its menu and results screens, never while you play.' : 'The big screens inside the casino show our own games and sponsor pictures, which collect nothing about you.'}</p>
 <p>Google and its partners may use cookies and your internet address to show ads, limit repeats and measure them. Our players include teens, so we ask for ads that are not based on personal interests. You can read <a href="https://policies.google.com/technologies/partner-sites">how Google uses data from sites like this one</a> and change your choices in <a href="https://myadcenter.google.com/">My Ad Center</a>.</p>
 ${playgama ? `<p>Playgama and its ad partners may also use cookies and your internet address to show, limit and measure ads. You can read <a href="https://playgama.com/confidential">Playgama's privacy policy</a>.</p>
 ` : `<p>The Spreadiom ad is a plain picture and link. Loading it shows Spreadiom your internet address.</p>
