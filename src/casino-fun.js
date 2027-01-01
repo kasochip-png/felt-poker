@@ -146,6 +146,8 @@ function trTex(kind) {
   if (kind === 'heart') { x.fillStyle = '#fff'; x.beginPath(); x.moveTo(32, 56); x.bezierCurveTo(-4, 30, 10, 4, 32, 20); x.bezierCurveTo(54, 4, 68, 30, 32, 56); x.fill(); }
   if (kind === 'ring') { x.strokeStyle = 'rgba(255,255,255,.95)'; x.lineWidth = 4; x.beginPath(); x.arc(32, 32, 26, 0, Math.PI * 2); x.stroke(); x.fillStyle = 'rgba(255,255,255,.18)'; x.fill(); x.fillStyle = 'rgba(255,255,255,.95)'; x.beginPath(); x.ellipse(22, 20, 7, 4, -0.7, 0, Math.PI * 2); x.fill(); }
   if (kind === 'suitS' || kind === 'suitH') { x.fillStyle = '#fff'; x.font = 'bold 56px serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(kind === 'suitS' ? '♠' : '♥', 32, 36); }
+  if (kind === 'bit') { x.fillStyle = '#fff'; x.fillRect(6, 18, 52, 28); }
+  if (kind === 'leaf') { x.fillStyle = '#fff'; x.beginPath(); x.moveTo(4, 32); x.quadraticCurveTo(32, 4, 60, 32); x.quadraticCurveTo(32, 60, 4, 32); x.fill(); x.strokeStyle = 'rgba(0,60,20,.5)'; x.lineWidth = 3; x.beginPath(); x.moveTo(6, 32); x.lineTo(58, 32); x.stroke(); }
   if (kind === 'puff') { for (let k = 0; k < 6; k++) { const a = k / 6 * Math.PI * 2, gr = x.createRadialGradient(32 + Math.cos(a) * 12, 32 + Math.sin(a) * 12, 0, 32 + Math.cos(a) * 12, 32 + Math.sin(a) * 12, 18); gr.addColorStop(0, 'rgba(255,255,255,.9)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(0, 0, 64, 64); } }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return trTexs[kind] = t;
 }

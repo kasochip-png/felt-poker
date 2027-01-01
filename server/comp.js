@@ -1600,6 +1600,14 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
         io.to('lobby').emit('lobby.emote', { id: me.id, name: me.name, kind: 'prop', prop: id, r });
         return cb && cb({ ok: true, r });
       }
+      if (kind === 'drink') {   // a drink from a bar: everyone nearby sees what it does (the list is DRINKS6 in src/drink6.js)
+        const d = String(m.d || ''), cost = d === 'gold' ? 5000 : 0;
+        if (!['espresso', 'soda', 'mojito', 'martini', 'cocoa', 'berry', 'lemon', 'gold'].includes(d)) return fail(cb, 'Pick a drink.');
+        let bank = null;
+        if (cost) { bank = await withP(me.id, async () => { const b = await store.add(me.id, -cost); if (b != null) { const st = ((await store.get(me.id)) || {}).stats || {}; await store.stat(me.id, { spent: (st.spent || 0) + cost }); } return b; }); if (bank == null) return fail(cb, 'Liquid Gold is 5,000 chips.'); }
+        io.to('lobby').emit('lobby.emote', { id: me.id, name: me.name, kind: 'drink', d });
+        return cb && cb({ ok: true, bank });
+      }
       if (kind === 'cele') {   // a celebration you own (V): everyone nearby sees it
         const look = looks.get(me.id) || me.look || {}, id = String(m.id || '');
         if (!id || look.cele !== id || !SHOP.BY[id]) return fail(cb, 'Pick a celebration in the Boutique first.');

@@ -918,7 +918,7 @@ function build5() {
     if (L.num) tableSign(o, L.num, L.game, L.pv && L.label);
   }
   grandWheel(0, 28.5);   // 5.35: back on the center stage under the dome
-  waterWall(); pokerRoom5(); bar5(BAR5.x, BAR5.z); conservatory5(); darts5(); podium5(); goal6(); days6(); anim.push(goldStep6); anim.push(showerStep6); dance6(); lounge5(); mezz5(); highLimit5(); chillRooms5(); range5('axe'); range5('archery'); overlook5(); decor5(); promenade5(); signs5(); parkour5(); pitBoss5(); turfWall5(); track5(); vipOverlook5();;
+  waterWall(); pokerRoom5(); bar5(BAR5.x, BAR5.z); conservatory5(); darts5(); podium5(); goal6(); days6(); anim.push(goldStep6); anim.push(showerStep6); DR6.tray = null; dance6(); lounge5(); mezz5(); highLimit5(); chillRooms5(); range5('axe'); range5('archery'); overlook5(); decor5(); promenade5(); signs5(); parkour5(); pitBoss5(); turfWall5(); track5(); vipOverlook5();;
   cashier(36, 31.5); inviteKiosk(8.5, 30); if (!(FRONT_Z > 80 && typeof boutiqueStore5 === 'function')) boutique(SHOP_X, 15.5);
   pitPodium(0, -21.2);
   if (XMAS5_ON) xmasDecor5(); zones5(); gardens5(); grandHall5(); cardPit5(); if (FRONT_Z > 80) hrEntrance5(); if (FRONT_Z > 80 && typeof boutiqueStore5 === 'function') boutiqueStore5();
@@ -1334,19 +1334,23 @@ function treeFocus(on) {
   needs = true;
 }
 /* ---------------- the bar: take a stool, order a drink ---------------- */
-let barMine = null, drink = null;
-function barSeatFor(p) {
-  let best = null, bd2 = 1e9;
-  for (const s of barSeats5) { const taken = C5 && C5.acts.some(a => a.seat === s && a.by && a.by !== 'me'); const d = Math.hypot(s.x - p.x, s.z - p.z) + (taken ? 100 : 0); if (d < bd2) { bd2 = d; best = s; } }
+let barMine = null;
+const barOut5 = (s, r) => { const a = Math.atan2(s.z - BAR5.z, s.x - BAR5.x); return [BAR5.x + Math.cos(a) * r, BAR5.z + Math.sin(a) * r]; };
+// the nearest free stool to you that also has open floor behind it, for the camera and for stepping away
+function barSeatFor() {
+  let best = null, bd2 = 1e9; const p = mePos;
+  for (const s of barSeats5) { if (s.open === undefined) s.open = [6.6, 8, 9.5, 11].every(r => { const [x, z] = barOut5(s, r), q = resolve(x, z, 0); return Math.hypot(q[0] - x, q[1] - z) < 0.3; }); const taken = C5 && C5.acts.some(a => a.seat === s && a.by && a.by !== 'me'); const d = Math.hypot(s.x - p.x, s.z - p.z) + (taken ? 100 : 0) + (s.open ? 0 : 30); if (d < bd2) { bd2 = d; best = s; } }
   return best;
 }
 function barSit5(st) {
-  barMine = st;
+  barMine = st; barTray6(st);
   // a guest on that stool gets up for you
-  if (C5) for (const a of C5.acts) if (a.seat === st) { if (a.by && a.by !== 'me') { a.by.wait = 0; a.by.act = null; } a.by = 'me'; }
+  const nx = barSeats5[(barSeats5.indexOf(st) + 1) % barSeats5.length];   // the glasses stand in front of the next stool, so that one stays empty too
+  if (C5) for (const a of C5.acts) if (a.seat === st || a.seat === nx) { if (a.by && a.by !== 'me') { a.by.wait = 0; a.by.act = null; } a.by = 'me'; }
 }
 function barLeave() {
-  if (!barMine) return; if (C5) for (const a of C5.acts) if (a.seat === barMine && a.by === 'me') a.by = null; barMine = null;
+  barTrayOff6(); if (!barMine) return; { const [x, z] = barOut5(barMine, BAR5.r + 2.3); lastStand = new THREE.Vector3(x, 0, z); roamYaw = Math.atan2(x - BAR5.x, z - BAR5.z); }   // step back from your stool, facing the bar
+  if (C5) for (const a of C5.acts) if (a.seat && a.by === 'me') a.by = null; barMine = null;
 }
 // ---------- golden chips: three spinning gold chips hide around the casino each day; walk into one to pick it up ----------
 // (24 hiding places; the server picks today's three and pays out, so this list only has to match TREASURE_N there)
@@ -1820,20 +1824,6 @@ function treasureTaken5(i, okk) {
 }
 // you sat on a sofa cushion: a guest sitting there gets up for you
 function sofaSit5(sp) { if (C5) for (const a of C5.acts) if (a.kind === 'chill' && Math.hypot(a.x - sp.x, a.z - sp.z) < 0.3 && a.by && a.by !== 'me') { a.by.wait = 0; a.by.act = null; a.by = null; } }
-const DRINKS = { soda: { col: 0x3a1c10, name: 'Cola', glass: 'tall' }, mojito: { col: 0x9fe08a, name: 'Virgin mojito', glass: 'tall' }, martini: { col: 0xf2d27a, name: 'Sparkling cider', glass: 'cone' }, cocoa: { col: 0x6a3b1e, name: 'Hot cocoa', glass: 'mug' } };
-function orderDrink(k) {
-  if (!me) return null; const d = DRINKS[k] || DRINKS.soda;
-  if (drink && drink.parent) drink.parent.remove(drink);
-  const g = new THREE.Group(); g.position.set(0.6, 0.62, 0.3);
-  const glassM = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.05, transparent: true, opacity: 0.35 }), liq = new THREE.MeshStandardMaterial({ color: d.col, roughness: 0.3 });
-  if (d.glass === 'cone') { g.add(new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.14, 16, 1, true).rotateX(Math.PI), glassM)); const l = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.1, 16).rotateX(Math.PI), liq); l.position.y = 0.02; g.add(l); const st = new THREE.Mesh(new THREE.CylinderGeometry(0.01, 0.01, 0.16, 6), glassM); st.position.y = -0.14; g.add(st); }
-  else if (d.glass === 'mug') { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.08, 0.17, 16), new THREE.MeshStandardMaterial({ color: 0xc8202f, roughness: 0.4 })); g.add(m); const l = new THREE.Mesh(new THREE.CircleGeometry(0.08, 16), liq); l.rotation.x = -Math.PI / 2; l.position.y = 0.081; g.add(l); const cream = new THREE.Mesh(new THREE.SphereGeometry(0.06, 10, 8), new THREE.MeshStandardMaterial({ color: 0xffffff })); cream.position.y = 0.1; g.add(cream); }
-  else { g.add(new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.06, 0.22, 16, 1, true), glassM)); const l = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.055, 0.16, 16), liq); l.position.y = -0.02; g.add(l); const straw = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.3, 6), new THREE.MeshStandardMaterial({ color: 0xff4f6a })); straw.position.set(0.02, 0.08, 0); straw.rotation.z = 0.2; g.add(straw); }
-  me.add(g); drink = g;
-  const t0 = performance.now(); anim.push(function sip(t) { if (drink !== g || !g.parent) return; const k = ((t - t0) % 6000) / 6000; g.rotation.z = k > 0.85 ? Math.sin((k - 0.85) / 0.15 * Math.PI) * 0.5 : 0; g.position.y = 0.62 + (k > 0.85 ? Math.sin((k - 0.85) / 0.15 * Math.PI) * 0.35 : 0); });
-  return d.name;
-}
-
 /* ---------------- the second story: a gallery around the back and sides, an overlook bridge in front of the water wall,
    and two grand staircases up from the back promenade. Everything up there sits at UP5. ---------------- */
 const UP5 = 6.0;
