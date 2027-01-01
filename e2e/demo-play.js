@@ -10,6 +10,7 @@ let fails = 0, CDP = null; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAI
   p.on('pageerror', e => { if (fails < 12) console.log('PAGEERROR', e.message, (e.stack || '').split('\n')[1]); fails++; });
   await p.addInitScript(() => { Object.defineProperty(Navigator.prototype, 'webdriver', { get: () => false }); try { localStorage.setItem('felt.cpbtns', '1'); } catch (e) {} window.__gap = 60; const R = requestAnimationFrame.bind(window); window.requestAnimationFrame = f => setTimeout(() => R(f), window.__gap); });
   // SPEED=1: nothing is painted, so what is left is our own script; prints how long the frames of each game take while it is played
+  if (process.env.WEEKS) await p.addInitScript(w => { const D = Date, n = D.now.bind(D), o = w * 6048e5; window.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(n() + o); } static now() { return n() + o; } }; }, +process.env.WEEKS);   // WEEKS=1: that many weeks ahead, to try the Game of the Week
   if (process.env.SLIM) await p.addInitScript(() => { try { localStorage.setItem('felt.cpbtns', '0'); } catch (e) {} });
   if (process.env.SPEED) await p.addInitScript(() => { const P = WebGL2RenderingContext.prototype; for (const k of ['drawElements', 'drawElementsInstanced', 'drawArrays', 'drawArraysInstanced', 'generateMipmap']) P[k] = function () {}; window.__gap = 12; window.__F = []; const R = window.requestAnimationFrame; window.requestAnimationFrame = f => R(t => { const a = performance.now(); f(t); const d = performance.now() - a; if (d > 1) window.__F.push([Math.round(d * 10) / 10, Math.round(a)]); }); });
   await p.goto(URL0, { waitUntil: 'commit' }); await p.waitForSelector('#czLoad.gone', { state: 'attached', timeout: 300000 }); await p.waitForFunction(() => window.__felt && __felt.player, null, { timeout: 30000 }).catch(() => {}); await sleep(1500);
@@ -36,6 +37,7 @@ let fails = 0, CDP = null; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAI
         if (a) { moves.push(a); await sleep(400); }
         await sleep(250);
       }
+      if (process.env.WEEKS) { await sleep(1500); const w = await ev(async () => (await __felt.call('comp.me', {})).week); ok(w >= 1, g + ': Game of the Week counted ' + w + ' rounds'); }
       await shot(g); console.log('    phases ' + Object.keys(seen).join(' ') + ' | moves ' + moves.slice(0, 8).join(', ') + ' | last ' + last); ok(done >= 1 && moves.length > 0 && (g !== 'blackjack' || moves.includes('stand')), g + ': played ' + done + ' full hands with ' + moves.length + ' moves of mine'); if (!done) console.log((await room() || {}).keys);
       await hit('[data-a="leave"]') || await word('^leave'); await sleep(1500); await hit("[data-a=leavefree]"); await sleep(1500);
     },
