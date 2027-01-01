@@ -450,6 +450,7 @@ function czEarnHTML(){
 }
 // quick travel: a short list of places; picking one puts you right there
 var CZ_GO = [['boss','Next boss'],['golden','Golden game'],['dance','Dance floor'],['wish','Wishing well'],['roof','The Rooftop'],['level1','Level 1 \u00b7 Casino floor'],['level2','Level 2 \u00b7 Table games'],['level3','Level 3 \u00b7 Game gallery'],['level4','Level 4 \u00b7 Sky Lounge'],['blastoff','Blast Off'],['days','Daily Chests'],['trophy','Trophy Case'],['leaders','Leaderboard podium'],['cards','Card Pit'],['speedway','Go-kart Speedway'],['skyrun','Sky Run terrace'],['sports','Sportsbook'],['stocks','Stock market'],['bank','Chip Bank'],['race','Horse racing'],['rain','Make It Rain'],['card','The Card Room'],['auction','Auction House'],['statue','Hall of Gold'],['sign','The Sign Shop'],['pent','The Penthouse'],['show','The Big Spin'],['tour','Slot Tournament'],['duel','Darts Duel'],['cars','The Showroom'],['pets','The Pet Shop'],['studio','Sky Studio'],['air','Air Hockey'],['pool','Pool'],['light','Stop the Light'],['hoops','Hoops'],['roller','Ring Roll'],['shoot','Target Shootout'],['liar','Liar\u2019s Dice'],['moles','Mole Mania'],['pusher','Coin Falls'],['claw','The Claw'],['bingo','Bingo Hall'],['plinko','Plinko'],['keno','Keno'],['mines','Mines'],['tower','Tower Climb'],['dice','Dice'],['dragontiger','Dragon Tiger'],['mstud','Mississippi Stud'],['six','Money Wheel'],['hilo','Hi-Lo'],['vpoker','Draw Poker'],['scratch','Scratch-Offs'],['toss','Chip Shuffle'],['chess','Chess Lounge'],['beg','Give Me Money board'],['holdem',"Hold'em"],['omaha','Omaha'],['sng','Poker tournament'],['blackjack','Blackjack'],['inbetween','In-Between'],['highlimit','High Limit'],['slots','Slots'],['roulette','Roulette'],['craps','Craps'],['wheel','Grand Wheel'],['bar','The bar'],['chill','Chill Rooms'],['arcade','Chip Tower'],['darts','Darts'],['axe','Axe throwing'],['archery','Archery'],['shop','Shop'],['lounge','Lounge'],['track','Race track window']];
+if(!window.FELT_SOLO || window.FELT_LINKS) CZ_GO.push(['rarefy','Doorway to Rarefy'],['sunlap','Doorway to Sunlap']);   // not in copies for other game sites
 function czGoMenu(open){
   var m = $('czGoMenu'), C = window.FELT_CASINO; if(!m) return; var on = open==null ? !m.classList.contains('on') : open;
   if(on){
@@ -471,7 +472,7 @@ function czMapName(u){
   if(k==='ng') return {crash:'Blast Off', stocks:'Stock Exchange', sports:'Sportsbook', bank:'Chip Bank', race:'Horse Racing', vslot:'Themed Slots', six:'Money Wheel'}[g] || NG_NAMES[g] || '';
   if(k==='cardgame') return 'Card Pit'; if(u.portal) return PORTALS[u.portal].name; return {wheel:'Grand Wheel', bar:'The Bar', darts:'Darts', axe:'Axe Throwing', archery:'Archery', leaders:'Leaderboard', days:'Daily Chests', goal:window.FELT_DEMO ? 'Weekly Goal' : 'Community Goal', shop:'Boutique', chess:'Chess Lounge', lift6:'Lift', 'private':'Chill Rooms', beg:'Give Me Money'}[k] || '';
 }
-var CZ_PIN1 = ['Blast Off','Grand Wheel','Chip Bank','Stock Exchange','Sportsbook','Slots','Card Pit',"Hold'em",'Blackjack','Horse Racing','Speedway','Boutique','Roulette','Craps','Leaderboard','Chess Lounge'];
+var CZ_PIN1 = ['Blast Off','Grand Wheel','Chip Bank','Stock Exchange','Sportsbook','Slots','Card Pit',"Hold'em",'Blackjack','Horse Racing','Speedway','Boutique','Roulette','Craps','Leaderboard','Chess Lounge','Rarefy','Sunlap'];
 function czMapLevel(l){
   var C = window.FELT_CASINO, box = $('czMapBox'), cv = $('czMapCv'); if(!C || !box) return; CZ.mapL = l;
   document.querySelectorAll('.czmaplv button').forEach(function(b){ b.className = +b.dataset.l===l ? 'on' : ''; });
@@ -801,6 +802,7 @@ function czMenuHTML(){
     h += lxRow('data-lv="open"', ICO.trophy, window.FELT_DEMO ? 'Weekly goal' : 'Community goal', window.FELT_DEMO ? 'Your table hands this week fill the tower for a prize' : 'Everyone’s hands this week add up to a shared prize');
     if(CP.me.admin) h += lxRow('data-mod="open"', ICO.crown, 'Moderator', 'Chips, bans, accounts, fly');
     h += '</div>';
+    if(!window.FELT_SOLO || window.FELT_LINKS) h += '<div class="lx-sec">Our other games</div><div class="lx-list">'+lxRow('data-cz="portal" data-k="sunlap"', ICO.flag, 'Sunlap', 'A new race track every day')+lxRow('data-cz="portal" data-k="rarefy"', ICO.bolt, 'Rarefy', 'The rare-answer trivia game')+'</div>';
   }
   h += '<details class="lx-more"'+(CZ.moreOpen?' open':'')+'><summary class="lx-sec">Settings and more'+LX_CHEV+'</summary><div class="lx-list">';
   h += lxRow('data-cz="sound"', ICO.bolt, 'Sound', 'Game sounds and the casino around you', '<span class="lx-val"><i class="lx-sw'+(PREF.sound?' on':'')+'"></i></span>');
@@ -1013,6 +1015,7 @@ document.addEventListener('click', function(e){
   if(c==='go'){ czGoMenu(); return; }
   if(c==='earn'){ czEarn(); return; }
   if(c==='adwatch'){ adReward(); return; }
+  if(c==='portal'){ czPortal(t.getAttribute('data-k')); return; }
   if(c==='race'){ czRaceOpen(); return; }
   if(c==='goto'){ czGoTo(t.getAttribute('data-k')); return; }
   if(c==='prop'){ var Cp = window.FELT_CASINO; if(!(CP.me && CP.me.look && CP.me.look.hand)){ if(CP.me){ CZ.shopTab='hand'; czShop(); } return; } if(Cp && Cp.useProp) Cp.useProp(); return; }
