@@ -672,3 +672,12 @@ html.coteach .modal:has(.cpdock) .fine{display:none}
 .modal:has(.cpdock.slim) .kside{display:block}.modal:has(.cpdock.slim) .kpay{margin-bottom:8px}
 .modal:has(.cpdock) .ngbank{display:none}
 .twlist{min-width:170px}.twf{gap:14px}
+/* phones: no kicker line, options side by side, and the result of a hand above the pay table, never under the fold */
+@media (max-width:700px) and (orientation:portrait){
+  .modal:has(.cpdock) .ngkick{display:none}
+  .modal:has(.cpdock.slim) .vpmach{display:flex;flex-direction:column}.modal:has(.cpdock.slim) .vpmsg{order:-1;margin:0 0 8px;min-height:0}
+  .modal:has(.cpdock.slim) .plopts{flex-wrap:nowrap;gap:6px;margin-top:4px}.modal:has(.cpdock.slim) .plopts .seg button{padding:7px 7px;font-size:12px}
+}
+@media (max-height:520px) and (orientation:landscape){.modal.modal:has(.cpdock.slim) .box.box{height:auto!important;align-self:flex-start!important}}
+@media (max-height:520px) and (orientation:landscape){.modal.modal:has(.cpdock) .box h3{font-size:19px;padding-right:34px}}
+.modal.m-ng:has(.cpdock) .crsum{margin-left:auto;margin-right:auto}
