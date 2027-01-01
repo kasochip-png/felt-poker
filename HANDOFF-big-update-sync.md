@@ -7,6 +7,7 @@
 - In the opening (html.fnbare) th6Cam lifts the dartboard clear of the words, and #fnBar.big sits above the win effect.
 - Bar and Grand Wheel cards lost their kickers and extra Close buttons.
 - FIXED before release: `body:has(#fnBar) .cznear` hid every Play button while the goal bar was up. Only #fnBar.big hides it now. first-night.js, near.js and open-all.js check that the button can be SEEN; ?open=0 has no goal bar, so first-night.js is the one that covers it.
+- Bosses: score stays on screen in first-to-N matches (fnPaint `bs`), machines show the boss's score (rdTops/rdSet), the win message has Go: it closes the game, ends the cheering (roadNext6) and stands you by the next boss. Karts: "Back to the casino" on the results card.
 - felt.firstHide: 1 = skipped the opening (goal bar stays), 2 = closed the goal bar.
 
 ## Jan 1, 1:00 PM ET: loading screen, stray clicks, slow computers (tested, pushed, NOT live)

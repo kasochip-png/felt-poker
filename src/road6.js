@@ -42,5 +42,6 @@ function roadSet6(st) {   // {i, w, l, on} from the server
 }
 function roadReact6(d) {   // the boss takes it well, or not
   const S = RD6; if (!S.av) return; const a = S.av, p = a.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0, 2, 0)); rigState(a, d.won ? 'clap' : d.hit ? 'look' : 'cheer'); setTimeout(() => S.av === a && rigState(a, 'stand'), 2600);
-  if (d.won) { S.hold = 1; for (let i = 0; i < 4; i++) setTimeout(() => { burst(p, lite ? 24 : 60, ['#ffd34a', '#f5c542', '#fff1b8'], 6, 1800, 7, 0.11); needs = true; }, i * 220); setTimeout(() => { S.hold = 0; roadPlace6(); if (S.g) roadCard6(); }, 7000); } needs = true;
+  if (d.won) { S.hold = 1; for (let i = 0; i < 4; i++) setTimeout(() => { burst(p, lite ? 24 : 60, ['#ffd34a', '#f5c542', '#fff1b8'], 6, 1800, 7, 0.11); needs = true; }, i * 220); clearTimeout(S.ht); S.ht = setTimeout(roadNext6, 7000); } needs = true;
 }
+function roadNext6() { const S = RD6; if (!S.hold) return; clearTimeout(S.ht); S.hold = 0; roadPlace6(); if (S.g) roadCard6(); needs = true; }   // the cheering is over, or you pressed Go: the next boss steps up

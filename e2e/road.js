@@ -19,7 +19,7 @@ const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); if (!c) bad++; 
   await p.click('[data-rd="again"]'); await p.waitForTimeout(2500); ok(await p.evaluate(() => FELT_ROAD.on), 'the rematch is on');
   await p.evaluate(() => FELT_ROAD.call('comp.darts', { score: 90, game: 'darts' })); await p.waitForTimeout(2200); await p.evaluate(() => FELT_CASINO.goTo('boss')); await p.waitForTimeout(700); await shot('won');
   ok(await p.evaluate(() => FELT_ROAD.i) === 1, 'a high score beats Penny'); ok(await bank() - b0 >= 1000, 'and pays (' + (await bank() - b0) + ')');
-  await p.waitForTimeout(7000); await p.evaluate(() => FELT_CASINO.goTo('boss')); await p.waitForTimeout(2500); await shot('next'); ok(/Big Bo/.test(await p.textContent('#czNear')), 'Big Bo is next');
+  ok(await p.evaluate(() => { const b = document.querySelector('#fnBar [data-rd=next]'); if (b) b.click(); return !!b; }), 'the win message has a Go button'); await p.waitForTimeout(2500); await shot('next'); ok(/Big Bo/.test(await p.textContent('#czNear')), 'Big Bo is next');
   for (const i of [2, 4, 7, 8]) { await p.evaluate(i => { FELT_ROAD.show({ i, on: 1, w: 2, l: 1 }); FELT_CASINO.goTo('boss'); }, i); await p.waitForTimeout(2200); await shot('b' + i); }
   await p.evaluate(() => { FELT_ROAD.show({ i: 9 }); FELT_CASINO.goTo('road'); }); await p.waitForTimeout(2500); await shot('statue');
   await p.evaluate(() => { FELT_ROAD.show({ i: 4 }); FELT_CASINO.goTo('road'); }); await p.waitForTimeout(2500); await shot('plinth');
