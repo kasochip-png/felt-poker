@@ -1,5 +1,11 @@
 - Dec 24, 9:58 AM: joined with the Gamealia branch and tested (blackjack, poker, roulette, crash, slots, kart, claw, card on the Gamealia build; 59 stops; walking). In single-player builds the goal tower is a WEEKLY GOAL of 40 of your own table hands (GOAL_TARGET in demo/shims.js). docs/ (the public ad demo) still has the older build. Don't merge the Gamealia first-minute guide until that chat says it passed.
 
+## Jan 1, 11:40 AM ET: Blast Off's desk, cleaner panels (tested, not live)
+- Blast Off plays on a control desk that travels with the camera (boDesk, deskRide6 in casino5.js; TB.ride in chips3d.js). Anything that rides the camera must be in BT6.dyn, or specks() in batch6.js measures it where the camera USED to be and hides it (layer 6).
+- Table panels (`.cpdock.slim`) only show what the table can't. cpRules() tags long small print `.rules`; "How to play" toggles html.cprules, which shows rules and odds and replays the lesson.
+- Chip stacks' finger boxes no longer swallow a press on a plate behind them (tbHitStack): DEAL at Mississippi Stud did nothing before.
+- first-night.js now presses Blast Off's real plates.
+
 
 ## Jan 1, 8:15 AM ET: wins, results, phones (tested, pushed, NOT live)
 - Later the same morning: sound (soundOut in ui.js: shared bus, room echo, footsteps, 'bigwin'), gold statues, chess arrival. In-Between now plays on the cloth: ibCards3D in casino.js, ib3dActs/ib3dCards/ibBar in ui.js; "Show buttons" brings the old panel back. Hold'em, Omaha and tournaments play on the cloth too: pkCloth/feltMarks in casino.js, pkSlim/pk3dActs/pkBar/pkClothOf in ui.js. pkWon() leaves out an uncalled bet coming back (it used to say "Split pot" to the loser). The plates on the cloth can be turned (`ry` in tbActs).

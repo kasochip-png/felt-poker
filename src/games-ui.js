@@ -72,7 +72,7 @@ function ngHTML(err){
   var g = NG.game, h = (NG3.d3 && NG3.d3===g ? (setTimeout(function(){ ng3Sync(g); }, 0), cpDockTag()) : '')+'<div class="ngtop"><div><div class="ngkick">FELT CASINO</div><h3>'+NG_NAMES[g]+'</h3><div class="ngsub">'+(NG3.d3===g ? NG3_HINT[g] || NG_BLURB[g] : NG_BLURB[g])+'</div></div><div class="ngbank"><small>BANK</small><b>'+fmt(ngBank())+'</b></div></div>';
   if(NG.err) h += (typeof czErrHTML==='function' ? czErrHTML(NG.err) : '<div class="err">'+esc(NG.err)+'</div>'); else if(err) h += err;
   h += (({ baccarat: bacHTML, sicbo: sbHTML, vpoker: vpHTML, keno: kenoHTML, hilo: hiloHTML, plinko: plHTML, six: sixHTML, scratch: scHTML, crash: crHTML2, vslot: vsHTML, race: rcHTML, rain: rnHTML, sky: skHTML6, card: cdHTML, statue: stHTML, sign: siHTML, tour: trHTML, duel: duHTML, show: shHTML, pent: phHTML, decor: phHTML, cars: crsHTML, pets: peHTML, studio: suHTML, hoops: function(){ return arHTML('hoops'); }, roller: function(){ return arHTML('roller'); }, shoot: function(){ return arHTML('shoot'); }, liar: function(){ return arHTML('liar'); }, moles: function(){ return arHTML('moles'); }, air: function(){ return arHTML('air'); }, pool: function(){ return arHTML('pool'); }, light: function(){ return arHTML('light'); }, auction: auHTML, pusher: puHTML, claw: cwHTML, bingo: bgHTML, stacker: function(){ return skHTML('stacker'); }, toss: function(){ return skHTML('toss'); }, bank: mkBankHTML, stocks: mkStHTML, sports: mkSbHTML })[g] || NG_HTML2[g])();
-  return h;
+  return NG3.d3===g ? cpRules(h) : h;
 }
 
 /* ---------------- Baccarat ---------------- */
@@ -191,7 +191,7 @@ function kenoHTML(){
   if(pay) for(var k=pay.length-1;k>=0;k--) if(pay[k]) h += '<div class="'+(r && K.shown>=20 && r.hits===k?'hot':'')+'"><span>'+k+' hit'+(k===1?'':'s')+'</span><b>'+(pay[k]>=1000?ngK(pay[k]):pay[k])+'×</b></div>';
   h += '</div>';
   if(r && K.shown>=20) h += ngWinLine(r.back, r.bet, r.hits+' of '+s+' hit'+(r.back>r.bet?' · paid '+fmt(r.back):''));
-  else if(r) h += '<div class="hint">'+ (balls.filter(function(n){ return K.picks.indexOf(n)>=0; }).length) +' hits so far…</div>';
+  else if(r) h += '<div class="hint">'+ (balls.filter(function(n){ return K.picks.indexOf(n)>=0; }).length) +' of your numbers so far…</div>';
   h += '</div>'+ngStake('keno');
   h += '<div class="cbtns"><button class="btn gold" data-ng="kplay"'+(NG.busy||!s||ngShort(K.bet)?' disabled':'')+'>'+(!s?'Pick numbers':K.bet?'Play · '+fmt(K.bet):'Put chips on BET')+'</button><button class="btn ghost" data-ng="kquick"'+(NG.busy?' disabled':'')+'>Quick pick</button><button class="btn ghost" data-ng="kclear"'+(NG.busy||!s?' disabled':'')+'>Clear</button></div>';
   h += '<p class="fine">20 of 80 balls are drawn each game. Your numbers stay picked for the next game. Every spot count returns 92-96% over time.</p>';

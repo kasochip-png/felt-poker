@@ -93,7 +93,7 @@ function coStep(){
 }
 function coPaint(){
   var el = $('coBar'), g = coGame(), T = coTable();
-  if(g!==CO.g || (!g && CO.on)) { if(el) el.remove(); el = null; CO.sig = ''; coStart(g, false); }
+  if(g!==CO.g || (!g && CO.on)) { if(el) el.remove(); el = null; CO.sig = ''; coStart(g, false); document.documentElement.classList.remove('cprules'); }
   var first = document.getElementById('fnBar'),   /* the first-night guide is talking: the arrow still points, the line waits */
      st = CO.on && !(CP.modal && !document.querySelector('#cmodal .box')) ? coStep() : null;
   if(T && T.coach) T.coach(st && st.at || null);
@@ -107,7 +107,7 @@ function coPaint(){
 }
 document.addEventListener('click', function(e){
   var t = e.target.closest && e.target.closest('[data-co],[data-how],#cmodal [data-ng],#cmodal [data-c]'); if(!t) return;
-  if(t.hasAttribute('data-how')){ e.stopPropagation(); coStart(coGame(), true); coPaint(); return; }
+  if(t.hasAttribute('data-how')){ e.stopPropagation(); var open = document.documentElement.classList.toggle('cprules'); if(open) coStart(coGame(), true); else if(CO.force) coDone(); coPaint(); if(coTable()) cRenderModal(); return; }
   if(t.hasAttribute('data-co')){ e.stopPropagation(); if(t.getAttribute('data-co')==='x') return coDone(); var H = HOW[CO.g], S = H.steps || [H.bet, H.go, H.win].filter(Boolean); if((!coTable() || !H.bet) && CO.i < S.length-1){ CO.i++; coPaint(); } else coDone(); return; }
   var k = t.hasAttribute('data-ng') ? 'ng:'+t.getAttribute('data-ng') : 'c:'+t.getAttribute('data-c'); if(CO.on && CO.stage==='go' && k===CO.go) CO.pressed = true;
 }, true);

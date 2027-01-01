@@ -135,7 +135,9 @@ function tbTick(t) {
 // ---- pointer: grab, drag, drop (returns true when the table took the event) ----
 function tbHitStack(cx, cy) {
   const r = R.domElement.getBoundingClientRect(); tbNdc.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1); tbRay.setFromCamera(tbNdc, cam);
-  const hits = tbRay.intersectObjects(TB.stacks.map(s => s.hit), false); return hits.length ? hits[0].object.userData.stack : null;
+  const hits = tbRay.intersectObjects(TB.stacks.map(s => s.hit), false); if (!hits.length) return null; const v = hits[0].object.userData.stack, s = TB.stacks.find(q => q.v === v);
+  // the boxes around the stacks are roomy, for fingers: where one reaches over a plate, the plate wins unless you are on the chips themselves
+  const c = TB.acts.length ? tbCellAt(tbLocalAt(cx, cy)) : null; if (c && c.act && !tbRay.intersectObjects(s.grp.children.filter(m => m !== s.hit), true).length) return null; return v;
 }
 // the machine screen: where on it (in its own pixels) the pointer is, if that spot does something
 function tbScreenAt(cx, cy) {

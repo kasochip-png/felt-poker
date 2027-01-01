@@ -2315,8 +2315,11 @@ function tbPlatePress(key){
 }
 // the side panel keeps only what the table doesn't show; "Show buttons" brings every button back (saved on this device)
 function cpSlim(){ try{ return localStorage.getItem('felt.cpbtns')!=='1'; }catch(e){ return true; } }
-function czHowTag(){ return '<button class="cpbtns cphow" data-how="1">How to play</button>'; }
-function cpBtnsTag(){ return '<button class="cpbtns" data-cpbtns="1">'+(cpSlim()?'Show buttons':'Hide buttons')+'</button>'+czHowTag(); }
+function cpRulesOn(){ return document.documentElement.classList.contains('cprules'); }
+function czHowTag(cp){ return '<button class="cpbtns cphow" data-how="1">'+(cp && cpRulesOn()?'Hide rules':'How to play')+'</button>'; }
+// the long small print of a table game waits behind "How to play" (lux.css: .rules)
+function cpRules(h){ return h.replace(/<p class="fine">(?=[^<]{70})/g, '<p class="fine rules">'); }
+function cpBtnsTag(){ return '<button class="cpbtns" data-cpbtns="1">'+(cpSlim()?'Show buttons':'Hide buttons')+'</button>'+czHowTag(cpSlim()); }
 function cpDockTag(){ return '<i class="cpdock'+(cpSlim()?' slim':'')+'"></i>'+cpBtnsTag(); }
 document.addEventListener('click', function(e){ var t = e.target.closest && e.target.closest('[data-cpbtns]'); if(!t) return; try{ localStorage.setItem('felt.cpbtns', cpSlim() ? '1' : '0'); }catch(e2){} cRenderModal(); });
 function cpBetsOf(L){ return L && L.length ? [L[0], L[L.length-1]] : [10, 1000]; }
@@ -2423,7 +2426,7 @@ function cp3dSync(game){
   if(C.chips.acts) C.chips.acts(tbPlatesFor().concat(game==='paigow' && PG.hand && !PG.busy ? PG.hand.you.map(function(c, i){ return { bare:true, key:'pgi:'+i, x:(i-3)*0.215, z:PG.low.indexOf(i)>=0 ? 0.52 : 0.66, w:0.205, d:0.29 }; }) : []));
 }
 // the panel docks to the right while the table is in 3D
-function cpDock(h, game){ if(CPT.d3 && CPT.d3!==game) cp3dClose(); if(CPT.d3!==game) return h; setTimeout(function(){ cp3dSync(game); }, 0); return cpDockTag()+h.replace('</h3>', '</h3><p class="fine cphint">'+(CP_HOW[game]||'')+'</p>'); }
+function cpDock(h, game){ if(CPT.d3 && CPT.d3!==game) cp3dClose(); if(CPT.d3!==game) return h; setTimeout(function(){ cp3dSync(game); }, 0); return cpDockTag()+cpRules(h).replace('</h3>', '</h3><p class="fine cphint">'+(CP_HOW[game]||'')+'</p>'); }
 var CP_HOW = { war:'Drag chips onto BET and press DEAL on the table. On a tie, drop a chip on RAISE to go to war.', reddog:'Drag chips onto BET and press DEAL on the table. Drop a chip on RAISE to double up.', tcp:'Drag chips onto ANTE and PAIR+, then DEAL. Drop a chip on PLAY to stay in.', lir:'Drag chips onto a circle: all three match. Drag a bet back off its circle to pull it.', uth:'Drag chips onto ANTE and TRIPS, then DEAL. Drop a chip on PLAY to raise.', pulltab:'Drop a chip on a bin, buy a ticket, then pull each tab across to tear it off.', paigow:'Drag chips onto BET and press DEAL. Tap two of your cards for the Low hand.' };
 
 /* ---------- Pull tabs: five perforated windows, tear each tab to see three symbols ---------- */
