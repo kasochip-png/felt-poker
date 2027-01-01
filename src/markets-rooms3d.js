@@ -417,8 +417,11 @@ function bankHall5(o) {
     // panelled front: raised walnut fields in a gold hairline, a brass foot rail
     { const L = d - 6, n = Math.round(L / 1.5), fx = lx - side * 0.605; for (let i = 0; i < n; i++) { const pz = 1 + ((i + 0.5) / n - 0.5) * L; F.put(new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.76, L / n - 0.26), gold), fx, 0.62, pz); F.put(new THREE.Mesh(new RoundedBoxGeometry(0.06, 0.7, L / n - 0.32, 3, 0.025), wood), fx, 0.62, pz); } const rl = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.028, L, 14).rotateX(Math.PI / 2), gold); F.put(rl, fx - side * 0.16, 0.2, 1); F.put(new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.12, L), gold), fx, 0.07, 1); }
     for (let i = 0; i < 3; i++) { const lz = -3 + i * 4; F.station('bank', lx - side * 1.6, lz, side < 0 ? -Math.PI / 2 : Math.PI / 2, 'CHIP BANK', '#ffd86b');
-      const grille = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.1), new THREE.MeshStandardMaterial({ color: 0xc9a24a, metalness: 1, roughness: 0.3, wireframe: true })); F.put(grille, lx, 1.85, lz, side < 0 ? Math.PI / 2 : -Math.PI / 2);
-      const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.12, 12, 10), glowM('#7fe39a')); F.put(lamp, lx, 2.55, lz); }
+      // the teller's window: a gold frame with bars and a gap to pass chips through, and a green banker's lamp beside it
+      const bar = (wx, hy, wz, y, z) => F.put(new THREE.Mesh(new THREE.BoxGeometry(wx, hy, wz), gold), lx, y, z); for (const q of [-1, 1]) bar(0.09, 1.35, 0.09, 1.93, lz + q * 0.78); bar(0.12, 0.12, 1.72, 2.62, lz); bar(0.06, 0.05, 1.5, 1.56, lz);
+      for (let b = -4; b <= 4; b++) F.put(new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 1.04, 10), gold), lx, 2.08, lz + b * 0.16);
+      F.put(new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.15, 0.04, 22), gold), lx, 1.29, lz + 1.3); F.put(new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.34, 10), gold), lx, 1.46, lz + 1.3);
+      const shade = new THREE.CylinderGeometry(0.13, 0.13, 0.46, 20, 1, false, -Math.PI / 2, Math.PI); shade.rotateX(-Math.PI / 2); F.put(new THREE.Mesh(shade, new THREE.MeshStandardMaterial({ color: 0x0f7a45, roughness: 0.25, emissive: 0x0a5a32, side: THREE.DoubleSide })), lx, 1.62, lz + 1.3); F.put(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.38, 10).rotateX(Math.PI / 2), glowM('#fff1c9')), lx, 1.63, lz + 1.3); }
   }
   // marble columns
   if (!o.open) for (const x of [-w / 2 + 3.2, w / 2 - 3.2]) for (const z of [-d / 2 + 2.5, d / 2 - 2.5]) { const col = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.5, h, 24), marble); F.put(col, x, h / 2, z); const cap = new THREE.Mesh(new THREE.BoxGeometry(1.2, 0.3, 1.2), gold); F.put(cap, x, h - 0.15, z); const bs = cap.clone(); bs.position.y = 0.15; F.g.add(bs); F.solid(x, z, 0.55, 0.55); }

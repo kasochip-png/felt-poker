@@ -436,6 +436,13 @@ function boutiqueStore5() {
   // the shell: side walls, back, roof, and the interior floor and ceiling glow
   box(0.3, S.h, S.d, wallM, -S.w / 2, S.h / 2, 0); box(0.3, S.h, S.d, wallM, S.w / 2, S.h / 2, 0); box(S.w, S.h, 0.3, wallM, 0, S.h / 2, -F);
   box(S.w + 0.6, 0.4, S.d + 0.6, trimM, 0, S.h + 0.2, 0.15);
+  // the long side walls people walk past: cream pilasters, brass lines and two lit posters on each
+  const poster = (k, name, sub, a, b) => { const t = canvasTex(360, 560, (c, W, H) => { const q = c.createLinearGradient(0, 0, 0, H); q.addColorStop(0, a); q.addColorStop(1, b); c.fillStyle = q; c.fillRect(0, 0, W, H); c.textAlign = 'center'; c.fillStyle = '#fff'; c.globalAlpha = 0.14; c.beginPath(); c.arc(W / 2, 250, 140, 0, 7); c.fill(); c.globalAlpha = 1;
+    c.fillStyle = '#f3dc9c'; if (!k) { c.fillRect(112, 150, 136, 150); c.beginPath(); c.ellipse(W / 2, 302, 124, 22, 0, 0, 7); c.fill(); c.fillStyle = '#b8182c'; c.fillRect(112, 258, 136, 26); } else { for (const d of [-1, 1]) { c.beginPath(); c.moveTo(W / 2, 248); c.lineTo(W / 2 + d * 118, 180); c.quadraticCurveTo(W / 2 + d * 136, 248, W / 2 + d * 118, 316); c.closePath(); c.fill(); } c.beginPath(); c.arc(W / 2, 248, 28, 0, 7); c.fill(); }
+    c.fillStyle = '#fff'; c.font = '700 62px "Cormorant Garamond", Georgia, serif'; c.fillText(name, W / 2, 440); c.font = '600 24px Inter, Arial'; c.fillText(sub, W / 2, 486); }); return new THREE.MeshBasicMaterial({ map: t, toneMapped: false }); };
+  const ads = [poster(0, 'Top hats', 'ONLY AT THE BOUTIQUE', '#1d2b57', '#0b1024'), poster(1, 'Dress up', 'OUTFITS FOR WINNERS', '#7a1230', '#2a0612')];
+  for (const s of [-1, 1]) { const X = s * (S.w / 2 + 0.15); for (const z of [-F + 0.35, 0, F - 0.35]) { box(0.16, S.h, 0.62, trimM, X + s * 0.08, S.h / 2, z); box(0.22, 0.3, 0.7, brass, X + s * 0.09, 0.15, z); box(0.22, 0.16, 0.7, brass, X + s * 0.09, S.h - 0.5, z); } for (const y of [0.32, 1.0, S.h - 0.24]) box(0.06, 0.06, S.d, brass, X + s * 0.03, y, 0);
+    [-1, 1].forEach((q, i) => { const z = q * S.d / 4; box(0.1, 4.1, 2.72, brass, X + s * 0.05, 3.4, z); const m = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 3.88), ads[i]); m.rotation.y = s * Math.PI / 2; m.position.set(X + s * 0.11, 3.4, z); g.add(m); }); }
   const fl = new THREE.Mesh(new THREE.PlaneGeometry(S.w - 0.4, S.d - 0.4), new THREE.MeshPhysicalMaterial({ color: 0xf3ece0, roughness: 0.2, clearcoat: 1 })); fl.rotation.x = -Math.PI / 2; fl.position.y = 0.02; g.add(fl);
   const lid = new THREE.Mesh(new THREE.PlaneGeometry(S.w - 0.4, S.d - 0.4), new THREE.MeshBasicMaterial({ color: 0xfff1d6, toneMapped: false })); lid.rotation.x = Math.PI / 2; lid.position.y = S.h - 0.05; g.add(lid);
   // back wall: lit shelves of hats and boxes
