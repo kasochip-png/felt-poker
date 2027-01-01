@@ -641,7 +641,7 @@ html.coteach #cmodal .hint{display:none}
 .hlval{gap:6px}.hlval div{flex:1 1 0;min-width:0;padding:8px 4px;display:flex;flex-direction:column;justify-content:space-between}.hlval small{letter-spacing:.06em;white-space:nowrap}.hlval b{font-size:15px;line-height:1.15}
 html.coteach:not(.cprules) .modal:has(.cpdock) .fine{display:none}
 /* playing on the table itself: the panel keeps to what the table can't show. Rules and odds open with "How to play" */
-html:not(.cprules) .modal:has(.cpdock.slim) :is(.rules,.oddsbar,.cphint+.hint){display:none}
+html:not(.cprules) .modal:has(.cpdock.slim) :is(.rules,.oddsbar,.sixbets,.cphint+.hint){display:none}
 .modal:has(.cpdock.slim) :is(.mshand,.twlist,.twdoors){display:none}
 /* skill games: the panel's words use its whole width, best and score side by side */
 .skwrap.sk3{grid-template-columns:minmax(0,1fr)}.skwrap.sk3 .skside{flex-flow:row wrap}.skwrap.sk3 .skside>*{flex:1 1 100%;min-width:0}.skwrap.sk3 .skside>.skstat{flex:1 1 40%}.skwrap.sk3 .skmsg:empty{display:none}
