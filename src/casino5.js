@@ -2703,19 +2703,20 @@ function cpTray(game, D) {
 let cpFocusOn = null, cpObj = null;
 // the show cards and chips on an empty table are put away while you play at it
 function cpDress(show) { if (!cpObj) return; cpObj.traverse(q => { if (q.userData.propCards) q.visible = show; }); tableChips(cpObj, show); needs = true; }
+const TABLE6 = new Set(['hilo', 'tcp', 'war', 'uth', 'lir', 'reddog', 'paigow', 'vpoker', 'baccarat', 'sicbo', 'dragontiger', 'mstud']);
 function cpFocus(game, on, ud) {   // ud: the exact machine that was clicked, when there are several of a kind
   if (!cam) return false;
   if (!on) { if (typeof SIX3 !== 'undefined' && SIX3) SIX3.hold = false; if (cpFocusOn) { raceClose6(); bankClose6(); exClose6(); spClose6(); cardClose6(); statClose6(); signClose6(); pentClose6(); swClose6(); trClose6(); duClose6(); arcStop6(); carClose6(); petClose6(); stuClose6(); aucClose6(); bgClose6(); vs6Close(); RAIN6.on = false; RF6.on = false; RAIN6.look = 0; RAIN6.up = false; cpCards3D(null); cpDress(true); cpFocusOn = null; cpObj = null; tbClose(); focusTags(false); focusView(null); goHome(); } return true; }
   const o = (ud && picks.find(q => q.userData === ud && q.userData.P)) || cpTable(game), D = cpDef(game); if (!o || !D) return false;
   if (cpObj) cpDress(true); cpObj = o; cpDress(false); const cv = innerWidth < innerHeight * 0.8 && PHONE6[game] || D.cam, p = cpWorld(o, ...cv[0]), l = cpWorld(o, ...cv[1]);
-  let fov = D.fov || 50;
+  let fov = D.fov || 50, fit = 0; const fov0 = fov, tn = a => Math.tan(a * Math.PI / 360);
   const tall6 = innerWidth < innerHeight * 0.8; if (tall6 ? !PHONE6[game] : D.cells.length) try {   // a phone held upright, or a window too narrow for this table beside its panel: open the lens until the chips, the spots and the button plate are all on the screen (further back there is a pillar or a railing in the way)
     const pts = D.cells.flatMap(c => [[c.x0, c.cz], [c.x1, c.cz]]), f = l.clone().sub(p).normalize(), r = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize();
     if (D.home && D.cells.length) for (let i = 0; i < 6; i++) { const h = D.home.at(i); pts.push([h.x - 0.16, h.z], [h.x + 0.16, h.z]); } if (D.acts) for (let i = 0; i < 2; i++) { const q = D.acts(i); if (q && (!i || D.cells.length && game !== 'vslot')) pts.push([q.x - (q.w || 0.62) / 2, q.z], [q.x + (q.w || 0.62) / 2, q.z]); }
-    if (!tall6) fov = lensFit6(p, l, pts.map(([x, z]) => cpWorld(o, x, 1.05, z)), fov, 82); else { let k = 0; for (const [x, z] of pts) if (isFinite(x + z)) { const v = cpWorld(o, x, 1.05, z).sub(p); k = Math.max(k, Math.abs(v.dot(r)) / Math.max(0.5, v.dot(f))); } fov = Math.max(fov, Math.min(88, Math.atan(k / 0.94 / (innerWidth / innerHeight)) * 360 / Math.PI)); }
+    if (!tall6) fov = lensFit6(p, l, pts.map(([x, z]) => cpWorld(o, x, 1.05, z)), fov, 82); else { let k = 0; for (const [x, z] of pts) if (isFinite(x + z)) { const v = cpWorld(o, x, 1.05, z).sub(p); k = Math.max(k, Math.abs(v.dot(r)) / Math.max(0.5, v.dot(f))); } fov = Math.max(fov, Math.min(88, Math.atan(k / 0.94 / (innerWidth / innerHeight)) * 360 / Math.PI)); if (TABLE6.has(game)) fit = Math.min(1, tn(fov) / tn(fov0), tn(fov) * (game === 'baccarat' ? 0.76 : 0.86) * innerWidth / innerHeight / k); }
   } catch (e) { console.warn('phone view', e); }
   cpFocusOn = game; focusTags(true); if (roam) endRoam(); treeFocus(false); camHeld = true;
-  focusView(p, D.cells.slice(0, 3).map(c => cpWorld(o, c.cx, 1, c.cz)));
+  focusView(p, D.cells.slice(0, 3).map(c => cpWorld(o, c.cx, 1, c.cz))); if (FV) { FV.fit = fit; FV.tall = tn(fov) / tn(fov0); }   // card tables on an upright phone: as close as the chips and spots allow
   camAnim = { t0: performance.now(), dur: 900, fromP: cam.position.clone(), toP: p, fromL: lookNow.clone(), toL: l, fromF: cam.fov, toF: fov, done: null };
   return true;
 }
