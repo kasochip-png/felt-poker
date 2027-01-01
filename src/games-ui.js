@@ -375,7 +375,7 @@ function sixBuy(n){ NG.busy = true; NG.err=''; ngR(); cCall('g.buyspins', {n:n})
 
 /* ---------------- Scratch-offs ---------------- */
 function scHTML(){
-  var S = NG.sc, t = S.t, h = '<div class="sctix">'+GM.SCRATCH.TICKETS.map(function(x){ var top = x.odds[x.odds.length-1][0]; return '<button class="sct t-'+x.id+(S.id===x.id?' on':'')+'" data-ngsc="'+x.id+'"'+(t&&!S.done?' disabled':'')+'><b>'+x.name+'</b><small>'+fmt(x.price)+' · top prize '+ngK(top)+'</small></button>'; }).join('')+'</div>';
+  var S = NG.sc, t = S.t, h = '<div class="sctix">'+GM.SCRATCH.TICKETS.map(function(x){ var top = x.odds[x.odds.length-1][0]; return '<button class="sct t-'+x.id+(S.id===x.id?' on':'')+'" data-ngsc="'+x.id+'"'+(t&&!S.done?' disabled':'')+'><b>'+x.name+'</b><small>'+fmt(x.price)+' · <span>top prize '+ngK(top)+'</span></small></button>'; }).join('')+'</div>';
   var T = GM.SCRATCH.BY[S.id];
   if(NG3.d3==='scratch'){}   // the ticket itself lies on the counter (src/pieces6.js)
   else { h += '<div class="scard t-'+S.id+'"><div class="schead"><b>'+T.name+'</b><small>Match 3 amounts to win that prize</small></div><div class="scgrid" id="scGrid">';
@@ -1050,7 +1050,7 @@ var NG3 = { d3: null, paid: null, resolving: false };
 var NG3_ON = { six: function(k){ return GM.SIX.SYMS.indexOf(k)>=0; }, baccarat: function(k){ return /^(player|banker|tie|ppair|bpair)$/.test(k); }, sicbo: function(k){ return GM.sbValid(k); } };
 // machines take one bet from a chip tray; it goes into the machine when you play and a win pours back out
 var NG3M = { claw: {k:'cw', max:GM.CLAW.MAX}, pusher: {k:'pu', max:GM.PUSHER.MAX}, plinko: {k:'pl', max:GM.PLINKO.MAX}, hilo: {k:'hilo', max:GM.HILO.MAX}, keno: {k:'keno', max:GM.KENO.MAX}, vpoker: {k:'vp', max:GM.VP.BETS[GM.VP.BETS.length-1]}, scratch: {k:'sc'}, crash: {k:'cr', max:GM.CRASH.MAX} };
-var NG3_HINT = { crash: 'Drag chips onto BET, get on board, then cash out before it blows', claw: 'Drag chips onto BET, tap a toy, then press GRAB', pusher: 'Drag chips onto BET. Each coin costs that much', baccarat: 'Drag chips onto the cloth, then press DEAL on the table', sicbo: 'Drag chips onto any box, then press ROLL on the table', six: 'Drag chips onto a symbol, then spin', plinko: 'Drag chips onto BET. Each drop costs that much', hilo: 'Drag chips onto BET. They grow with every right guess', keno: 'Drag chips onto BET, then pick your numbers', vpoker: 'Drag chips onto BET, then deal', scratch: 'Drop a chip on a ticket and its price is counted out' };
+var NG3_HINT = { crash: 'Drag chips onto BET, get on board, then cash out before it blows', claw: 'Drag chips onto BET, tap a toy, then press GRAB', pusher: 'Drag chips onto BET. Each coin costs that much', baccarat: 'Drag chips onto the cloth, then press DEAL on the table', sicbo: 'Drag chips onto any box, then press ROLL on the table', six: 'Drag chips onto a symbol, then spin', plinko: 'Drag chips onto BET. Each drop costs that much', hilo: 'Drag chips onto BET. They grow with every right guess', keno: 'Drag chips onto BET, then pick your numbers', vpoker: 'Drag chips onto BET, then deal', scratch: 'Drop a chip on the ticket you want' };
 function ng3Bets(g){ return g==='dragontiger' ? NG.dt.bets : g==='baccarat' ? NG.bac.bets : g==='six' ? NG.six.bets : NG.sb.bets; }
 function ng3Res(g){ return g==='dragontiger' ? NG.dt.res : g==='baccarat' ? NG.bac.res : g==='six' ? NG.six.res : NG.sb.res; }
 function ng3Key(){ return NG3.d3 && NG3M[NG3.d3] ? NG3M[NG3.d3].k : null; }

@@ -2668,8 +2668,8 @@ function cpDef(game) {
     home: { y: 0.992, at: (i, n) => ({ x: (i - (n - 1) / 2) * 0.3, z: 1.28 }) } };
   if (CP_MACH[game]) {   // arcade cabinets and video poker: a chip tray slides out over the button deck, your chips either side of the BET box
     const S = CP_MACH[game], many = S.length > 1, side = [[-0.6, 1.02], [-0.36, 1.02], [0.36, 1.02], [0.6, 1.02], [-0.48, 0.74], [0.48, 0.74]];
-    return { cells: S.map(([key], i) => { const cx = (i - (S.length - 1) / 2) * 0.46, w = many ? 0.2 : 0.21; return { key, x0: cx - w, x1: cx + w, z0: 0.6, z1: many ? 0.88 : 1.1, cx, cz: many ? 0.74 : 0.85 }; }),
-      y: 1.302, cap: many ? 2 : 4, dealer: [0, 1.36, 0.4], cam: DEF6[game], tray: { w: S.length > 3 ? 1.92 : 1.5, z0: 0.54, z1: 1.16, y: 1.3, spots: S }, acts: cpLedge(1.16, 1.3),
+    return { cells: S.map(([key], i) => { const cx = (i - (S.length - 1) / 2) * 0.46, w = many ? 0.2 : 0.21; return { key, x0: cx - w, x1: cx + w, z0: many ? 0.5 : 0.6, z1: many ? 0.9 : 1.1, cx, cz: many ? 0.78 : 0.85 }; }),
+      y: 1.302, cap: many ? 2 : 4, dealer: [0, 1.36, 0.4], cam: DEF6[game], tray: { w: S.length > 3 ? 1.92 : 1.5, z0: many ? 0.44 : 0.54, z1: 1.16, y: 1.3, spots: S }, acts: cpLedge(1.16, 1.3),
       home: { y: 1.302, at: (i, k) => many ? { x: (i - (k - 1) / 2) * 0.228, z: S.length > 3 ? 1.06 : 1.03 } : { x: side[i % 6][0], z: side[i % 6][1] } } };
   }
   return null;
@@ -2697,7 +2697,7 @@ function cpTray(game, D) {
     c.textAlign = 'center'; c.textBaseline = 'middle';
     if (Y.spots) D.cells.forEach((q, i) => { const s = Y.spots[i], x0 = (q.x0 + Y.w / 2) * PX, y0 = (q.z0 - Y.z0) * PX, cw = (q.x1 - q.x0) * PX, ch = (q.z1 - q.z0) * PX, mx = x0 + cw / 2;
       c.fillStyle = s[3] || '#0b3a2d'; c.fillRect(x0, y0, cw, ch); c.strokeStyle = '#e9bd55'; c.lineWidth = 4; c.strokeRect(x0, y0, cw, ch); c.fillStyle = '#ffe7b0';
-      if (s[2]) { c.font = '800 30px Inter, Arial'; c.fillText(s[1], mx, y0 + ch * 0.17, cw - 16); c.font = '900 44px Inter, Arial'; c.fillText(s[2], mx, y0 + ch * 0.83, cw - 16); }
+      if (s[2]) { c.font = '800 32px Inter, Arial'; c.fillText(s[1], mx, y0 + ch * 0.11, cw - 16); c.font = '900 56px Inter, Arial'; c.fillText(s[2], mx, y0 + ch * 0.3, cw - 16); }
       else { c.font = '700 62px Cinzel, Georgia'; c.fillText(s[1], mx, y0 + ch * 0.87); } });
   });
   const top = new THREE.Mesh(new THREE.PlaneGeometry(Y.w, d), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92 })); top.rotation.x = -Math.PI / 2; top.position.set(0, Y.y, zc); g.add(top);

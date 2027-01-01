@@ -134,9 +134,9 @@
 .ngbuy{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:14px;padding:10px 12px;border-radius:12px;background:#e9bd5512;border:1px solid #e9bd5533}
 .ngbuy small{display:block;color:var(--dim);font-size:12px}.ngbuyb{display:flex;gap:6px;flex-wrap:wrap}
 /* scratch-offs */
-.sctix{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}
-.sct{border-radius:12px;padding:10px;border:2px solid #ffffff1a;cursor:pointer;color:#fff;text-align:left;display:flex;flex-direction:column;gap:2px}
-.sct b{font:900 14px Inter}.sct small{font:600 11px Inter;opacity:.8}
+.sctix{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.sct{flex:1 1 138px;border-radius:12px;padding:10px;border:2px solid #ffffff1a;cursor:pointer;color:#fff;text-align:left;display:flex;flex-direction:column;gap:2px}
+.sct b{font:900 14px Inter}.sct small{font:600 11px Inter;opacity:.8}.sct small span{white-space:nowrap}
 .sct.on{border-color:var(--gold2);box-shadow:0 0 0 2px #ffdf8a55}
 .t-lucky{background:linear-gradient(135deg,#a8202a,#5e0f17)}.t-gold{background:linear-gradient(135deg,#b8862a,#5e420d)}.t-diamond{background:linear-gradient(135deg,#2d5fb8,#152a5e)}
 .scard{border-radius:18px;padding:14px;box-shadow:inset 0 0 0 3px #ffffff33,0 16px 34px #000b;max-width:460px;margin:0 auto}
