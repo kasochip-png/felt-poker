@@ -398,6 +398,9 @@
     CRASH: CRASH, crashPoint: crashPoint, crashAt: crashAt, crashMs: crashMs,
     VS: VS, vsSpin: vsSpin, vsEval: vsEval, vsPlay: vsPlay, vsMegaShare: vsMegaShare,
     RACE: RACE, raceField: raceField, raceRun: raceRun, raceAt: raceAt, raceSettle: raceSettle };
-  Object.assign(api, { TROPHIES: TROPHIES, trophiesOf: trophiesOf, nCkTest: nCk, MINES: MINES, minesMult: minesMult, minesLay: minesLay, TOWER: TOWER, towerP: towerP, towerMult: towerMult, towerLay: towerLay, DICE: DICE, diceChance: diceChance, diceOk: diceOk, diceMult: diceMult, diceRoll: diceRoll, DT: DT, dtVal: dtVal, dtDeal: dtDeal, dtSettle: dtSettle, MS: MS, msRank: msRank, msDeal: msDeal, msSettle: msSettle });
+  // The golden table: every hour another game on the floor turns gold; five rounds there earn a Lucky Box (at most `day` a day)
+  var GOLD = { games: ['blackjack', 'plinko', 'roulette', 'crash', 'craps', 'baccarat', 'race', 'sicbo', 'slots', 'six', 'poker', 'pusher'], need: 5, day: 6,
+    at: function (t) { var h = Math.floor(t / 36e5); return { h: h, game: GOLD.games[(h * 5) % 12], ends: (h + 1) * 36e5 }; } };
+  Object.assign(api, { GOLD: GOLD, TROPHIES: TROPHIES, trophiesOf: trophiesOf, nCkTest: nCk, MINES: MINES, minesMult: minesMult, minesLay: minesLay, TOWER: TOWER, towerP: towerP, towerMult: towerMult, towerLay: towerLay, DICE: DICE, diceChance: diceChance, diceOk: diceOk, diceMult: diceMult, diceRoll: diceRoll, DT: DT, dtVal: dtVal, dtDeal: dtDeal, dtSettle: dtSettle, MS: MS, msRank: msRank, msDeal: msDeal, msSettle: msSettle });
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_GAMES = api;
 })(this);

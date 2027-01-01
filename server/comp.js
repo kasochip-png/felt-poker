@@ -89,6 +89,7 @@ function stakesOf(game, k) {
   const s = POKER_STAKES[k] || POKER_STAKES[0];
   return { smallBlind: s[0], bigBlind: s[1], minBuy: s[1] * 20, maxBuy: s[1] * 100, botStack: s[1] * 100, label: s[0] + '/' + s[1] };
 }
+const GOLD = require('../src/games.js').GOLD;
 const SNG_FEES = [1000, 5000, 25000, 100000, 500000, 2500000];   // what it costs to enter a tournament
 const LOCKED = ['omaha', 'sngFee', 'comp', 'bustBonus', 'doubleUp', 'anteUp', 'bombEvery', 'anteOnly', 'capBB', 'rsa', 'prog', 'aof', 'multiBox', 'ante', 'solo', 'smallBlind', 'bigBlind', 'minBet', 'maxBet', 'minBuy', 'maxBuy', 'stakes'];
 const humansOf = r => { const m = new Map(); (r && r.seats || []).forEach((s, i) => { if (s && !s.bot) m.set(s.id, { i, s }); }); return m; };
@@ -529,7 +530,9 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   async function sngPay(code, pid, o, r) {
     await withP(pid, async () => {
       if (o.prize > 0) await store.add(pid, o.prize); await store.escrowDel(code, o.id);
-      const p = await store.get(pid), st = (p && p.stats) || {}; await store.stat(pid, { out: (st.out || 0) + o.prize, sngPlayed: (st.sngPlayed || 0) + 1, sngWins: (st.sngWins || 0) + (o.place === 1 ? 1 : 0) });
+      const p = await store.get(pid), st = (p && p.stats) || {}, prk = FE.rankMove(st.prk, o.place), k1 = FE.rankAt(prk), up = k1 > (st.prkTop || 0); await store.stat(pid, { out: (st.out || 0) + o.prize, sngPlayed: (st.sngPlayed || 0) + 1, sngWins: (st.sngWins || 0) + (o.place === 1 ? 1 : 0), prk, prkTop: Math.max(k1, st.prkTop || 0) });
+      if (up) await store.add(pid, FE.RANKS[k1][2]);
+      io.to('p:' + pid).emit('comp.prk', { prk, was: st.prk || 0, rank: k1, up: up ? FE.RANKS[k1][2] : 0 });
       await xpNow(pid, o.place === 1 ? 60 : o.place === 2 ? 30 : 10, true); await missionTick(pid, 'pwin', o.place === 1 ? 1 : 0);
       io.to('p:' + pid).emit('comp.bank', { bank: (await store.get(pid)).bank, note: o.place === 1 ? 'You won the tournament! +' + FE.fmt(o.prize) : o.prize ? 'Second place: +' + FE.fmt(o.prize) : 'You finished in place ' + o.place + ' of ' + r.sng.n + '.' });
     });
@@ -725,7 +728,17 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     }).catch(() => {}).finally(() => { if (firstBusy.get(pid) === run) firstBusy.delete(pid); });
     firstBusy.set(pid, run); return run;
   }
+  // the golden table: a round at this hour's golden game counts; the fifth earns a Lucky Box
+  const GOLD_KIND = { slot: 'slots', rl: 'roulette', cr: 'craps', bj: 'blackjack', hand: 'poker' };
+  async function goldTick(pid, game) {
+    const G = GOLD.at(Date.now()); if (G.game !== game) return;
+    const p = await store.get(pid); if (!p) return; const st = p.stats || {}, d = dayNo(), o = st.gold || {}, g = { h: G.h, n: o.h === G.h ? o.n : 0, d, w: o.d === d ? o.w : 0, all: o.all || 0 };
+    if (g.n >= GOLD.need || g.w >= GOLD.day) return;
+    g.n++; const won = g.n >= GOLD.need, upd = { gold: g }; if (won) { g.w++; g.all++; upd.boxes = (st.boxes || 0) + 1; }
+    await store.stat(pid, upd); io.to('p:' + pid).emit('comp.gold', { game, n: g.n, need: GOLD.need, won, boxes: upd.boxes, h: G.h });
+  }
   async function missionTick(pid, kind, n) {
+    if (n > 0 && GOLD_KIND[kind]) await goldTick(pid, GOLD_KIND[kind]);
     if (!(n > 0)) return;
     if (kind !== 'cr') firstTick(pid, kind);
     const p = await store.get(pid); if (!p) return;
@@ -896,7 +909,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     const comeback = comebackOf(st, broke);
     const titles = SHOP.titlesOf(st), title = titles.indexOf(st.title) >= 0 ? st.title : null;
     const CH = challengesOf(st);
-    return { days: daysOf(st), trophies: TROPHY.trophiesOf(p), adPay: AD_PAY && !(st.adDay === Math.floor(Date.now() / 864e5) && (st.adN || 0) >= AD_DAILY) ? AD_PAY : 0, rank: RANK.get(pid) || 0, card: st.card || 0, tro: st.troOn || null, cars: st.cars || [], car: st.carOn || 0, pets: st.pets || [], pet: st.petOn || 0, first: firstOf(st), challenges: { ids: SHOP.challengesFor(CH.day).map(c => c.id), prog: CH.prog, done: CH.done, sweep: !!CH.sweep, bonus: SHOP.CH_SWEEP, resetIn: (dayNo() + 1) * 86400e3 + 6 * 3600e3 - Date.now() }, admin: isAdmin(p) || undefined, comeback, pass, ammo: SHOP.ammoOf(st), pranksOff: !!st.noPranks, titles, title, outfits: st.outfits || [], earned: st.earned || [], boxN: st.boxN || 0, stat: { hands: st.hands || 0, pranks: st.pranks || 0, spent: st.spent || 0, refCount: st.refCount || 0, streak: st.streak || 0 }, snap, wins: WINS, treasure: treasureOf(st, Date.now()), gifts: giftsOf(st, Date.now()), player: p, onTables, superIn: 5 - ((st.wheelSpins || 0) % 5), nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
+    return { prk: st.prk || 0, gold: st.gold && st.gold.h === GOLD.at(Date.now()).h ? { h: st.gold.h, n: st.gold.n } : null, days: daysOf(st), trophies: TROPHY.trophiesOf(p), adPay: AD_PAY && !(st.adDay === Math.floor(Date.now() / 864e5) && (st.adN || 0) >= AD_DAILY) ? AD_PAY : 0, rank: RANK.get(pid) || 0, card: st.card || 0, tro: st.troOn || null, cars: st.cars || [], car: st.carOn || 0, pets: st.pets || [], pet: st.petOn || 0, first: firstOf(st), challenges: { ids: SHOP.challengesFor(CH.day).map(c => c.id), prog: CH.prog, done: CH.done, sweep: !!CH.sweep, bonus: SHOP.CH_SWEEP, resetIn: (dayNo() + 1) * 86400e3 + 6 * 3600e3 - Date.now() }, admin: isAdmin(p) || undefined, comeback, pass, ammo: SHOP.ammoOf(st), pranksOff: !!st.noPranks, titles, title, outfits: st.outfits || [], earned: st.earned || [], boxN: st.boxN || 0, stat: { hands: st.hands || 0, pranks: st.pranks || 0, spent: st.spent || 0, refCount: st.refCount || 0, streak: st.streak || 0 }, snap, wins: WINS, treasure: treasureOf(st, Date.now()), gifts: giftsOf(st, Date.now()), player: p, onTables, superIn: 5 - ((st.wheelSpins || 0) % 5), nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
   }
 
   // ---------- the shared lobby: everyone signed in sees everyone else walking the casino floor ----------
@@ -950,7 +963,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   function jackpot(socket, j) { bigWin(j); const t = Date.now(); if (t - lastJack < JACKPOT_GAP) return; lastJack = t; io.emit('felt.jackpot', j); }
   // tell everyone when Lucky 10 starts and stops
   // the new casino games (baccarat, Sic Bo, video poker, keno, Hi-Lo, Plinko, money wheel, scratch-offs, crash, spin packs)
-  const GAMES = require('./games.js')({ io, store, addXP, meOf, PASS, jackpot, luckyAt, firstTick });
+  const GAMES = require('./games.js')({ io, store, addXP, meOf, PASS, jackpot, luckyAt, firstTick, gold: (pid, game) => { if (GOLD.at(Date.now()).game === game) withP(pid, () => goldTick(pid, game)).catch(e => console.error('gold', e)); } });
   // the Chess Lounge and the Give Me Money Please board (server/lounge.js)
   const LOUNGE = require('./lounge.js')({ io, store, withP, sameDevice, isAdmin, addXP, onlineP, lookOf: pid => looks.get(pid) || null, ready });
   // the money district: Chip Bank (daily interest), FELT Exchange (play-money stocks), Sportsbook (server/markets.js)

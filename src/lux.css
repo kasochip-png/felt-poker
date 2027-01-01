@@ -594,3 +594,5 @@ html.bjslim #dock .bjbar{background:#0d0b09d9;border:1px solid #e9bd5540;border-
 html.bjcards3d #stage .bjtag{display:block}
 html.bjcards3d #stage .bjhands,html.bjslim #stage .shoe,html.bjslim #stage .discard,html.bjslim #stage .banner,html.bjslim #stage .betspot{display:none}
 @media(min-aspect-ratio:1/1){html.bjslim #dock .pre{position:fixed;right:14px;bottom:14px;margin:0}html.bjslim #dock .bjbar{position:fixed;left:14px;bottom:52px;max-width:min(340px,30vw);justify-content:flex-start;gap:8px 12px;padding:10px 14px;border-radius:14px;background:#0d0b09d9;border:1px solid #e9bd5540}}
+
+@media (max-width:560px){html.in3d .me .myhand.n4{gap:4px}html.in3d .me .myhand.n4 .card.lg{--w:40px}}

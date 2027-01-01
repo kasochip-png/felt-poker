@@ -57,6 +57,13 @@ let fails = 0, CDP = null; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAI
       if (g === 'sng') { const b1 = await bank(); ok(b1 - b0 === -1000 + (end === 1 ? 3705 : end === 2 ? 1995 : 0), 'sng: bank ' + b0 + ' to ' + b1); }
     },
     async omaha() { await G.pv('omaha'); }, async sng() { await G.pv('sng'); },
+    async golden() {   // the golden game of the hour: the coin over the real piece, five rounds, a Lucky Box
+      const ga = () => ev(() => FELT_CASINO.goldAt), box = () => ev(() => __felt.call('comp.me').then(r => [r.pass.boxes || 0, r.gold && r.gold.n, r.player.bank]));
+      ok(await until(() => !!FELT_CASINO.goldAt, 8000), 'golden: now it is ' + JSON.stringify(await ga())); ok(await ev(() => FELT_CASINO.goTo('golden')), 'golden: the map takes you there'); await sleep(2500); await shot('golden-1');
+      await ev(() => { const N = Date.now.bind(Date); let o = 0; while (FELT_GAMES.GOLD.at(N() + o).game !== 'plinko') o += 36e5; Date.now = () => N() + o; }); ok(await until(() => FELT_CASINO.goldAt.game === 'plinko', 8000), 'golden: the next hours move it to plinko');
+      await ev(() => FELT_CASINO.goTo('golden')); const b0 = await box(); for (let i = 0; i < 6; i++) { await ev(() => __felt.call('g.plinko', { bet: 10, rows: 12, risk: 'low' })); await sleep(450); if (i === 2) { await sleep(700); ok((await ga()).n === 3, 'golden: three dots on the coin'); await shot('golden-2'); } }
+      await sleep(500); const b1 = await box(); ok(b1[0] === b0[0] + 1 && b1[1] === 5, 'golden: five rounds, one box (' + b0 + ' to ' + b1 + ')'); await shot('golden-3');
+    },
     async bj21() {   // blackjack on the cloth: chips on the circle and both side bets, the plates, insurance, giving up half
       await open('table', 'blackjack'); ok(await word('play now'), 'bj21: Play now'); ok(await until(() => FELT_CASINO.chips.on && FELT_CASINO.chips.game === 'blackjack', 20000), 'bj21: chips on the cloth');
       const me = () => ev(() => { const r = __felt.L.room, s = r.seats.find(s => s && s.id === __felt.me), F = FELT_CASINO.chips; return { ph: r.phase, rd: r.round, tid: r.turnId, st: s.stack, ready: s.ready, bet: s.bjBet, pp: s.pp, p3: s.p3, side: s.side, ins: s.ins, h: s.hands, acts: F.actList, busy: F.busy, bets: F.info.bets, d3: document.documentElement.classList.contains('bjcards3d'), dc: r.dealer.cards }; });

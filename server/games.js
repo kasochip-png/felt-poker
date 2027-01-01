@@ -8,7 +8,7 @@ const BIG_WIN = 10000;            // net wins this big are announced to the whol
 const SPIN_PRICE = 400;           // one Grand Wheel spin (the wheel averages 391.5 chips a spin)
 const SPIN_PACKS = [[1, 400], [5, 1950], [20, 7600]];   // [spins, chips]
 
-module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt, firstTick }) {
+module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt, firstTick, gold }) {
   // Lucky 10 (the casino's lucky minutes each hour): winnings on these games pay 25% more while it's on
   const LUCKY_X = 1.25;
   const boost = game => (luckyAt && luckyAt(Date.now()).on ? LUCKY_X : 1);
@@ -16,7 +16,7 @@ module.exports = function games({ io, store, addXP, meOf, PASS, jackpot, luckyAt
   async function stat(pid, key, net, extra) {
     const p = await store.get(pid), st = (p && p.stats) || {}, gs = Object.assign({}, st.games || {});
     const g = Object.assign({ n: 0, best: 0 }, gs[key] || {}); g.n++; g.best = Math.max(g.best, net); gs[key] = g;
-    await store.stat(pid, Object.assign({ games: gs }, extra || {}));
+    await store.stat(pid, Object.assign({ games: gs }, extra || {})); if (gold) gold(pid, key);
   }
   // big wins go out to the whole casino the same way slot and roulette jackpots do ('felt.jackpot')
   const GAME_NAME = { baccarat: 'Baccarat', sicbo: 'Sic Bo', vpoker: 'Video Poker', keno: 'Keno', hilo: 'Hi-Lo', plinko: 'Plinko', six: 'Money Wheel', scratch: 'Scratch-Offs', crash: 'Blast Off', vslot: 'Video Slots', race: 'Horse Racing', pusher: 'Coin Falls', claw: 'The Claw', bingo: 'Bingo', show: 'The Big Spin', tour: 'Slot Tournament', duel: 'Darts Duel',

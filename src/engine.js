@@ -517,6 +517,10 @@ function playable(st,i){ var s=st.seats[i]; if(st.sng) return !!(s && !s.out && 
 /* Tournament (a sit and go): everyone pays the same, gets the same 1,500 tournament chips, the blinds go up every four hands,
    and the last two standing are paid from the prize pool. st.sng = {fee, n, lvl, out, done}; a seat that is finished has s.out = its place. */
 var SNG = {stack:1500, seats:6, every:4, rake:0.05, pay:[0.65, 0.35], levels:[[10,20],[15,30],[25,50],[50,100],[75,150],[100,200],[150,300],[200,400],[300,600],[500,1000],[1000,2000],[2000,4000]]};
+// poker rank: tournament places move it, and a rank once reached is never lost. [name, points, chips the first time, colour]
+var RANKS = [['Bronze',0,0,'#c98b5a'],['Silver',60,2500,'#cfd6de'],['Gold',160,5000,'#ffd257'],['Platinum',320,10000,'#8fe3dc'],['Diamond',560,25000,'#8fc4ff'],['Master',900,50000,'#c79bff'],['Grandmaster',1400,100000,'#ff7a8a']];
+function rankAt(p){ var k=0; RANKS.forEach(function(r,i){ if(p>=r[1]) k=i; }); return k; }
+function rankMove(p, place){ p = p||0; return Math.max(RANKS[rankAt(p)][1], p + ([0,40,20,5,-5,-10,-15][place]||0)); }
 function sngPool(st){ return Math.floor(st.sng.fee*(st.sng.n||SNG.seats)*(1-SNG.rake)); }
 function sngPrize(st, place){ return Math.round(sngPool(st)*(SNG.pay[place-1]||0)); }
 function sngAlive(st){ return idxs(st).filter(function(i){ var s=st.seats[i]; return s && !s.out && s.stack>0; }); }
@@ -1774,7 +1778,7 @@ return {
   SUITS:SUITS, SUIT_SYMBOL:SUIT_SYMBOL, RANK_LABEL:RANK_LABEL, CATS:CATS, BOT_STYLES:BOT_STYLES,
   POKER_SEATS:POKER_SEATS, BJ_SEATS:BJ_SEATS,
   clamp:clamp, fmt:fmt, cardStr:cardStr, buildDeck:buildDeck, shuffle:shuffle, logMsg:logMsg, seatName:seatName,
-  SNG:SNG, sngPool:sngPool, sngPrize:sngPrize, sngLeave:sngLeave, sngAlive:sngAlive, eval7:eval7, handVal:handVal, bestPair:bestPair, handFive:handFive, omahaPct:omahaPct, omahaOn:omahaOn, decode:decode, handName:handName, whyWins:whyWins, handCategory:handCategory, best5:best5, sameCard:sameCard,
+  SNG:SNG, RANKS:RANKS, rankAt:rankAt, rankMove:rankMove, sngPool:sngPool, sngPrize:sngPrize, sngLeave:sngLeave, sngAlive:sngAlive, eval7:eval7, handVal:handVal, bestPair:bestPair, handFive:handFive, omahaPct:omahaPct, omahaOn:omahaOn, decode:decode, handName:handName, whyWins:whyWins, handCategory:handCategory, best5:best5, sameCard:sameCard,
   equityVsRandom:equityVsRandom, equityKnown:equityKnown,
   newSeat:newSeat, makeBot:makeBot, firstEmpty:firstEmpty, spreadEmpty:spreadEmpty, findSeatOf:findSeatOf, seatBusy:seatBusy,
   toHuman:toHuman, toBot:toBot, applySeatChanges:applySeatChanges, freshRoom:freshRoom,

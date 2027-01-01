@@ -1939,7 +1939,7 @@ function sngRow(room, me){
   if(s.out && !(room.phase==='hand' && s.inHand && !s.folded)){
     var pr = FE.sngPrize(room, s.out), nth = ['','1st','2nd','3rd'][s.out] || s.out+'th';
     if(s.out===1){ var ck = 'sng-'+room.code; if(SEEN[ck]===undefined){ since(ck); sound('win', 300); setTimeout(confetti, 300); } }
-    return '<div class="resbox sngend"><h3>'+(s.out===1 ? '🏆 You won the tournament!' : 'You finished '+nth+' of '+G.n)+'</h3><div class="wait" style="justify-content:flex-start">'+(pr ? '+'+fmt(pr)+' chips, already in your bank.' : 'Top two get paid. '+(G.done?'':'You can stay and watch.'))+'</div><button class="btn gold wide" data-a="leavefree">Back to the casino</button></div>';
+    return '<div class="resbox sngend"><h3>'+(s.out===1 ? '🏆 You won the tournament!' : 'You finished '+nth+' of '+G.n)+'</h3><div class="wait" style="justify-content:flex-start">'+(pr ? '+'+fmt(pr)+' chips, already in your bank.' : 'Top two get paid. '+(G.done?'':'You can stay and watch.'))+'</div>'+(typeof prkHTML==='function' && CP.me && CP.prk ? prkHTML(CP.prk.prk-CP.prk.was) : '')+'<button class="btn gold wide" data-a="leavefree">Back to the casino</button></div>';
   }
   var up = FE.SNG.every - ((room.handNumber||1)-1)%FE.SNG.every - (room.phase==='hand'?0:1), left = FE.sngAlive(room).length;
   return '<div class="pre"><span class="sngline"><b>'+left+'</b> of '+G.n+' left · blinds go up '+(up<=0?'next hand':'in '+up+' hand'+(up>1?'s':''))+' · 1st <b>'+pz(1)+'</b>, 2nd <b>'+pz(2)+'</b></span></div>';
@@ -1989,11 +1989,12 @@ function pokerDock(room){
   if(s.away){
     return '<div class="resbox"><h3>A bot is playing your seat</h3><div class="wait" style="justify-content:flex-start">We stepped in after you went quiet. Your chips are safe.</div><button class="btn gold wide" data-a="back">I’m back</button></div>';
   }
+  if(room.sng && s.out && !(room.phase==='hand' && s.inHand && !s.folded)) return sngRow(room, me);   // out: one clear box, the table goes on behind it
   // my cards & odds
   var inHand = room.phase!=='lobby' && s.cards && s.inHand && (room.phase==='hand' || room.phase==='between');
   if(inHand){
     var hid = !!PREF.hidecards;
-    h += '<div class="me"><div class="myhand'+(hid?' hidden':'')+'" data-a="peek" title="'+(hid?'Show my cards':'Hide my cards')+'">';
+    h += '<div class="me"><div class="myhand'+(s.cards.length>2?' n4':'')+(hid?' hidden':'')+'" data-a="peek" title="'+(hid?'Show my cards':'Hide my cards')+'">';
     s.cards.forEach(function(c, ci){
       var a = anim('my-'+room.code+'-'+room.handNumber+'-'+ci, 'a-flip', 500+ci*160, 600);
       h += card(c, {size:'lg', down:hid, cls:a.c+(s.folded?' dim':''), style:a.s});

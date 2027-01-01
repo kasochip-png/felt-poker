@@ -917,7 +917,7 @@ function build5() {
     if (L.num) tableSign(o, L.num, L.game, L.pv && L.label);
   }
   grandWheel(0, 28.5);   // 5.35: back on the center stage under the dome
-  waterWall(); pokerRoom5(); bar5(BAR5.x, BAR5.z); conservatory5(); darts5(); podium5(); goal6(); days6(); lounge5(); mezz5(); highLimit5(); chillRooms5(); range5('axe'); range5('archery'); overlook5(); decor5(); promenade5(); signs5(); parkour5(); pitBoss5(); turfWall5(); track5(); vipOverlook5();;
+  waterWall(); pokerRoom5(); bar5(BAR5.x, BAR5.z); conservatory5(); darts5(); podium5(); goal6(); days6(); anim.push(goldStep6); lounge5(); mezz5(); highLimit5(); chillRooms5(); range5('axe'); range5('archery'); overlook5(); decor5(); promenade5(); signs5(); parkour5(); pitBoss5(); turfWall5(); track5(); vipOverlook5();;
   cashier(36, 31.5); inviteKiosk(8.5, 30); if (!(FRONT_Z > 80 && typeof boutiqueStore5 === 'function')) boutique(SHOP_X, 15.5);
   pitPodium(0, -21.2);
   if (XMAS5_ON) xmasDecor5(); zones5(); gardens5(); grandHall5(); cardPit5(); if (FRONT_Z > 80) hrEntrance5(); if (FRONT_Z > 80 && typeof boutiqueStore5 === 'function') boutiqueStore5();
@@ -1720,6 +1720,7 @@ function jumboPanel5(c, kind, R) {
   const LS = window.FELT_LIVE && window.FELT_LIVE.state; if (LS && LS.goal) items.push([window.FELT_DEMO ? 'Weekly goal' : 'Community goal', fmtN(LS.goal.n) + ' / ' + fmtN(LS.goal.target), '#5fe6d6']);
   items.push(['Horse racing', R.phase === 'post' ? (R.left ? 'bets close in ' + R.left + 's' : 'betting open') : R.phase === 'race' ? 'running now' : 'next race soon', '#5fe6d6']);
   try { if (typeof CZ !== 'undefined' && CZ.online) items.push(['Players online', fmtN(CZ.online), '#3ddc84']); } catch (e) {}
+  if (GT6.o) items.unshift(['Golden game', (GOLD6_NAME[GT6.game] || '') + (GT6.o.userData.num ? ' · table ' + GT6.o.userData.num : ''), '#ffd66b']);
   items.push(['Golden chips', '3 hidden today', '#ffd66b']);
   items.push(['High Limit', 'upstairs, left', gold]);
   items.slice(0, 6).forEach(([a, b, col], i) => row(140 + i * 70, a, b, col, false));
