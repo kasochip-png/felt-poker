@@ -43,8 +43,19 @@ function waterFx6(m, x, z, rx, rz) {
         vec2 g = vec2(0.0); for (int i = 0; i < 5; i++) { float f = float(i), a = f * 2.4 + 0.7; vec2 d = vec2(cos(a), sin(a)); g += d * cos(dot(p, d) * (2.1 + f * 1.7) + uWT * (0.9 + f * 0.35) + sin(p.y * 0.9 + f) * 1.3) * (0.30 - f * 0.035); }
         if (uWC.z > 0.0) { vec2 q = p - uWC.xy; float n = floor(atan(q.y / uWC.w, q.x / uWC.z) / 0.448799); for (int i = -1; i <= 1; i++) { float a = (n + float(i) + 0.5) * 0.448799; ring6(p, uWC.xy + vec2(cos(a) * uWC.z, sin(a) * uWC.w), a * 5.0, g); } }
         return g; }
-      void main() {`).replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-      vec3 wP6 = cameraPosition - vViewPosition * mat3(viewMatrix); vec2 wG6 = wave6(wP6.xz); normal = normalize(normal - mat3(viewMatrix) * vec3(wG6.x, 0.0, wG6.y) * 0.16);
-      totalEmissiveRadiance = totalEmissiveRadiance * 0.7 + vec3(0.07, 0.24, 0.30) * clamp(dot(wG6, vec2(0.6, 0.8)), 0.0, 1.6);`); };
+      // sunlight gathered by the waves into bright threads on the bottom
+      float caus6(vec2 p) { p = mod(p, 6.28318) - 250.0; vec2 i = p; float c = 0.0, t = uWT * 0.55; for (int n = 0; n < 4; n++) { float k = t * (1.0 - 3.2 / float(n + 1)); i = p + vec2(cos(k - i.x) + sin(k + i.y), sin(k - i.y) + cos(k + i.x)); c += 1.0 / length(vec2(p.x / (sin(i.x + k) * 200.0), p.y / (cos(i.y + k) * 200.0))); } c = 1.17 - pow(c / 4.0, 1.4); return pow(abs(c), 8.0); }
+      void main() {`).replace('#include <map_fragment>', `
+      vec3 wP6 = cameraPosition - vViewPosition * mat3(viewMatrix), wV6 = normalize(cameraPosition - wP6); vec2 wG6 = wave6(wP6.xz);
+      // the bottom, seen through the surface: bent by the waves, and further away the flatter you look
+      vec2 wB6 = wP6.xz - wV6.xz / max(0.28, wV6.y) * 0.5 - wG6 * 0.055, wT6 = abs(fract(wB6 * 2.2) - 0.5); vec2 wI6 = floor(wB6 * 2.2);
+      float wH6 = fract(sin(dot(wI6, vec2(12.99, 78.23))) * 43758.5), wL6 = smoothstep(0.455, 0.49, max(wT6.x, wT6.y)), wE6 = uWC.z > 0.0 ? min(4.8 - abs(wB6.x - uWC.x), uWC.w + 1.0 - abs(wB6.y - uWC.y)) : 0.6;
+      vec3 wF6 = mix(vec3(0.34, 0.66, 0.68), vec3(0.50, 0.80, 0.78), wH6); wF6 = mix(wF6, vec3(0.82, 0.86, 0.80), wL6 * 0.6);
+      float wD6 = smoothstep(-0.1, 2.1, wE6); wF6 *= mix(vec3(0.58, 0.96, 0.94), vec3(0.04, 0.36, 0.52), wD6);   // shallow at the edge is turquoise, the middle is deep
+      float wK6 = caus6(wB6 * 2.6); wF6 += vec3(0.55, 0.85, 0.80) * min(1.5, wK6) * mix(0.55, 0.30, wD6);
+      if (uWC.z > 0.0) { vec2 q = (wP6.xz - uWC.xy) / uWC.zw; float r = abs(length(q) - 1.0) * 3.2, n = sin(wP6.x * 17.0 + uWT * 1.3 + wG6.x * 5.0) * sin(wP6.z * 15.0 - uWT * 1.1 + wG6.y * 5.0) * 0.5 + 0.5; wF6 = mix(wF6, vec3(0.95, 1.0, 1.0), smoothstep(0.9, 0.1, r) * smoothstep(0.35, 0.85, n + 0.25 - r * 0.3) * 0.75); }   // foam where the jets come down
+      float wR6 = 0.03 + 0.97 * pow(1.0 - clamp(wV6.y, 0.0, 1.0), 5.0);
+      diffuseColor.rgb = wF6 * 0.5 * (1.0 - wR6);`).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = wF6 * 0.2 * (1.0 - wR6);')
+      .replace('#include <normal_fragment_maps>', `normal = normalize(normal - mat3(viewMatrix) * vec3(wG6.x, 0.0, wG6.y) * 0.13);`); };
   return m;
 }
