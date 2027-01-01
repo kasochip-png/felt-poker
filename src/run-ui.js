@@ -114,7 +114,7 @@ function dtDeal(){
   NG.busy = true; NG.err = ''; S.res = null; S.shown = 0; sound('chips'); ngR();
   cCall('g.dragontiger', {bets:bets}).then(function(r){ ngSetBank(r.bank - r.back); S.res = r; r.bet = ngTotal(bets); S.n++;
     [250, 850].forEach(function(ms, i){ setTimeout(function(){ S.shown = i+1; sound('chip'); ngR(); }, ms); });
-    setTimeout(function(){ NG.busy = false; ngSetBank(r.bank); S.road.push(r.win==='dragon'?'d':r.win==='tiger'?'t':'='); if(S.road.length>120) S.road.shift(); ngCelebrate(r.back - r.bet, 'Dragon Tiger', (r.win==='tie'?'Tie':r.win==='dragon'?'Dragon':'Tiger')+' · +'+fmt(r.back - r.bet)); if(r.back<=r.bet) sound('lose'); ngR(); ngRefresh(); }, 1650);
+    setTimeout(function(){ NG.busy = false; ngSetBank(r.bank); if(ngTotal(S.bets) > r.bank) S.bets = {}; S.road.push(r.win==='dragon'?'d':r.win==='tiger'?'t':'='); if(S.road.length>120) S.road.shift(); ngCelebrate(r.back - r.bet, 'Dragon Tiger', (r.win==='tie'?'Tie':r.win==='dragon'?'Dragon':'Tiger')+' · +'+fmt(r.back - r.bet)); if(r.back<=r.bet) sound('lose'); ngR(); ngRefresh(); }, 1650);
   }).catch(ngFail);
 }
 NG_CARDS2.dragontiger = function(){ var S = NG.dt, d = S.res && S.res.deal, L = []; if(d){ if(S.shown>0) L.push({id:'dg'+S.n, c:d.dragon, x:-0.46, z:0.62, up:true, deal:true, s:1.45}); if(S.shown>1) L.push({id:'tg'+S.n, c:d.tiger, x:0.46, z:0.62, up:true, deal:true, s:1.45}); } return L; };
