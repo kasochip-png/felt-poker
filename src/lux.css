@@ -737,3 +737,7 @@ html.in3d .hdr .ibtn{white-space:nowrap}html.in3d .hdr .game{white-space:nowrap;
 .cine .ct{margin-top:-16vh}.cine .ct::before{content:"";position:absolute;inset:-46px -90px;z-index:-1;background:radial-gradient(closest-side,#000d 0,#000a 45%,#0000)}
 .cine .cl,.cine.t3 .cl{font-size:clamp(46px,10vw,104px);background-image:linear-gradient(100deg,#e9b949 0%,#ffe9a8 30%,#fff 45%,#ffe9a8 60%,#e9b949 100%);max-width:94vw}
 .mkgame .ico,.mkmine .ico,.mkhist .ico{width:15px;height:15px;vertical-align:-2px;color:#e9bd55}
+/* beside the real table: no placeholder number before the first roll, no empty result box, and short lines sit close on phones */
+.modal:has(.cpdock.slim) :is(.dinum:not(.w,.l),.sixres:has(>.hint)){display:none}
+@media (max-width:700px) and (orientation:portrait){.modal:has(.cpdock.slim) .box .ngline{margin:5px 0}.modal:has(.cpdock.slim) .box .dinum{font-size:30px;line-height:1.1}}
+.modal .dirow input[type=range]{height:14px;background:linear-gradient(90deg,#b3202c var(--c),#1fbf6b var(--c))}.modal .dirow input[type=range].u{background:linear-gradient(90deg,#1fbf6b var(--c),#b3202c var(--c))}.dirow input::-moz-range-thumb{width:26px;height:26px;border:0;border-radius:50%;background:linear-gradient(180deg,#ffe9a8,#c08e2c)}
