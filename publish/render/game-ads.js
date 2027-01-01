@@ -6,12 +6,14 @@
   // Each game says which screen is open and where the ad may go: fixed {left, top} on the window, or {after} a screen's last line.
   const right = (edge, w, h) => innerWidth - edge >= w + 2 * GAP && innerHeight >= h + 2 * GAP
     && { w, h, left: Math.round(edge + (innerWidth - edge - w) / 2), top: Math.round((innerHeight - h - 20) / 2) };
+  // No room beside the game (phones, small windows): a thin bar along the bottom edge, in view without scrolling. The page scrolls clear of it.
+  const bar = () => { const [w, h] = innerWidth >= 760 ? [728, 90] : [320, 50]; return innerHeight >= 320 && { w, h: innerHeight < 560 ? 50 : h, ...(innerHeight < 560 && { w: 320 }), bar: true }; };
   const games = {
     rarefy() {
       const s = $('#screen-home[data-active],#screen-over[data-active],#screen-final[data-active]');
       // Wide home screen: two columns, so the ad goes under the title, far from the menu, and the robot makes room.
       if (s && s.id === 'screen-home' && getComputedStyle(s).display === 'grid') return { key: 'home-wide', w: 300, h: 250, after: s.querySelector('.brand') };
-      return s && { key: s.id, ...(right(s.getBoundingClientRect().right, 300, 250) || { w: 300, h: 250, after: s }) };
+      return s && { key: s.id, ...(right(s.getBoundingClientRect().right, 300, 250) || bar()) };
     },
     sunlap() {
       if (shown('#load') || shown('#menu')) return null;
