@@ -255,7 +255,7 @@ let fails = 0, CDP = null; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAI
         if (r === 2) for (let i = 0; i < 6; i++) { await hit('[data-ng="mimore"]'); await sleep(120); }
         ok(await until(() => { const e = document.querySelector('[data-ng="mistart"]'); if (e && !e.disabled) { e.click(); return 1; } }, 9000), 'mines: run ' + (r + 1)); await sleep(900);
         for (const i of [12, 6, 18, 3, 21]) { if (!await ev(() => __ng.NG.mi.run) || (r < 2 && await ev(() => __ng.NG.mi.run.picked.length) >= 3)) break; const n = await ev(() => __ng.NG.mi.run.picked.length), u = ((i % 5) - 2) * 0.375, v = (Math.floor(i / 5) - 2) * 0.375; await p.mouse.click(...await G.spot('mines', [u, 1.98 - v * Math.sin(0.86) + 0.03, -0.3 + v * Math.cos(0.86)])); taps += await until(n => { const R = __ng.NG.mi.run; return !R || R.picked.length > n; }, 4000, n) ? 1 : 0; await sleep(700); if (r === 0 || r === 2) await shot('mines-' + r + '-' + i); }
-        if (await hit('[data-ng="micash"]')) ends.push('cashed'); else ends.push('bomb'); await sleep(1700); await shot('mines-end' + r); await sleep(700);
+        await until(() => !__ng.NG.busy, 5000); if (await hit('[data-ng="micash"]')) ends.push('cashed'); else ends.push('bomb'); await sleep(1700); await shot('mines-end' + r); await sleep(700);
       }
       ok(taps >= 3, 'mines: ' + taps + ' real tiles tapped, ended ' + ends.join(', ')); await same('mines');
     },

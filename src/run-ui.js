@@ -17,7 +17,7 @@ function runCall(g, api, arg, title){
   return cCall(api, arg).then(function(r){
     NG.busy = false; if(r.bank!=null) ngSetBank(r.bank);
     if(arg.act==='start'){ o.run = r.run; o.res = null; sound('chip'); }
-    else if(r.run){ o.run = r.run; o.last = r; sound('chip'); }
+    else if(r.run){ o.run = r.run; o.last = r; sound('chip'); if(r.run.mult > 1) winPop(r.run.mult.toFixed(2)+'×', 350); }
     else { r.bet = bet; o.run = null; o.res = r; var back = r.back||0; ng3End(g, back); if(back){ ngCelebrate(back - bet, title, r.mult.toFixed(2)+'× · +'+fmt(back - bet)); } ngRefresh(); }
     ngR();
   }).catch(ngFail);
@@ -31,7 +31,7 @@ NG_HTML2.mines = function(){
   h += '</div>';
   if(R) h += runVal(R)+'<div class="hint">'+(R.picked.length ? R.picked.length+' gem'+(R.picked.length>1?'s':'')+' in the cart. '+(25-m-R.picked.length)+' left.' : m+' bomb'+(m>1?'s are':' is')+' under the tiles. Turn one over.')+'</div><div class="cbtns">'+runCash(R, 'micash', R.picked.length)+'</div>';
   else {
-    if(E) h += E.boom ? '<div class="ngloss">Boom. '+(E.picked.length ? E.picked.length+' gem'+(E.picked.length>1?'s':'')+' lost' : 'First tile')+'</div>' : ngWinLine(E.back, E.bet, E.picked.length+' gem'+(E.picked.length>1?'s':'')+' at '+E.mult.toFixed(2)+'×');
+    if(E) h += E.boom ? '<div class="ngloss">Boom. '+(E.picked.length ? E.picked.length+' gem'+(E.picked.length>1?'s':'')+' lost' : 'First tile')+netTag(-E.bet)+'</div>' : ngWinLine(E.back, E.bet, E.picked.length+' gem'+(E.picked.length>1?'s':'')+' at '+E.mult.toFixed(2)+'×');
     h += ngStake('mi')+'<div class="cbtns"><button class="btn ghost" data-ng="miless"'+(NG.busy||S.m<=1?' disabled':'')+'>Fewer · bombs</button><button class="btn gold" data-ng="mistart"'+(NG.busy||ngShort(ngBet('mi'))?' disabled':'')+'>'+(ngBet('mi')?'Start · '+m+' bomb'+(m>1?'s':''):'Put chips on BET')+'</button><button class="btn ghost" data-ng="mimore"'+(NG.busy||S.m>=24?' disabled':'')+'>More · bombs</button></div>';
   }
   return h+'<p class="fine">25 tiles, 1 to 24 bombs. First gem with '+m+' bomb'+(m>1?'s':'')+' pays '+GM.minesMult(m, 1).toFixed(2)+'×. More bombs pay more. Returns 97% over time.</p>';
@@ -55,7 +55,7 @@ NG_HTML2.tower = function(){
   h += '</div>';
   if(R){ h += '<div class="twdoors">'; for(var d=0;d<n;d++) h += '<button data-ngtw="'+d+'"'+(NG.busy?' disabled':'')+'>Door '+(d+1)+'</button>'; h += '</div>'+runVal(R)+'<div class="cbtns">'+runCash(R, 'twcash', R.floor)+'</div>'; }
   else {
-    if(E) h += E.trap ? '<div class="ngloss">Bonk. The glove got you on floor '+(path.length+1)+'</div>' : ngWinLine(E.back, E.bet, (E.top ? 'You reached the top' : 'Floor '+path.length)+' at '+E.mult.toFixed(2)+'×');
+    if(E) h += E.trap ? '<div class="ngloss">Bonk. The glove got you on floor '+(path.length+1)+netTag(-E.bet)+'</div>' : ngWinLine(E.back, E.bet, (E.top ? 'You reached the top' : 'Floor '+path.length)+' at '+E.mult.toFixed(2)+'×');
     h += ngStake('tw')+'<div class="cbtns"><button class="btn gold" data-ng="twstart"'+(NG.busy||ngShort(ngBet('tw'))?' disabled':'')+'>'+(ngBet('tw')?'Start · '+fmt(ngBet('tw')):'Put chips on BET')+'</button><button class="btn ghost" data-ng="twlv"'+(NG.busy?' disabled':'')+'>'+lv.charAt(0).toUpperCase()+lv.slice(1)+' · '+twOdds(lv)+'</button></div>';
   }
   return h+'<p class="fine">'+twOdds(lv)+' on every floor. Each good door raises the multiplier. Returns 97% over time.</p>';
@@ -129,7 +129,7 @@ NG_HTML2.mstud = function(){
   for(i=0;i<3;i++) h += com[i] ? card(com[i], {size:'lg', cls:' ngdeal'}) : R ? card(null, {size:'lg'}) : ghost('lg'); h += '</div><div class="mshand me">'; for(i=0;i<2;i++) h += hand[i] ? card(hand[i], {size:'lg', cls:' ngdeal'}) : ghost('lg'); h += '</div>';
   if(R){ var n = R.raises.length; h += '<div class="hlval"><div><small>ANTE</small><b>'+fmt(R.ante)+'</b></div><div><small>ON THE TABLE</small><b class="cgold">'+fmt(R.wager)+'</b></div></div><div class="hint">Bet to see the '+MS_ST[n]+' shared card, or fold.</div><div class="cbtns ms4"><button class="btn ghost" data-ng="msfold"'+(NG.busy?' disabled':'')+'>Fold</button>'+[1,2,3].map(function(x){ return '<button class="btn gold" data-ng="msr'+x+'"'+(NG.busy||R.ante*x>ngBank()?' disabled':'')+'>Bet '+x+'× · '+fmt(R.ante*x)+'</button>'; }).join('')+'</div>'; }
   else {
-    if(E) h += E.folded ? '<div class="ngloss">Folded. '+fmt(E.lost)+' lost</div>' : ngWinLine(E.back, E.wager, E.name);
+    if(E) h += E.folded ? '<div class="ngloss">Folded.'+netTag(-E.lost)+'</div>' : ngWinLine(E.back, E.wager, E.name);
     h += ngStake('ms')+'<div class="cbtns"><button class="btn gold" data-ng="msdeal"'+(NG.busy||ngShort(ngBet('ms'))?' disabled':'')+'>'+(ngBet('ms')?'Deal · '+fmt(ngBet('ms')):'Put chips on ANTE')+'</button></div>';
   }
   h += '<div class="kpay mspay">'+GM.MS.PAY.map(function(p, k){ return '<div class="'+(E && !E.folded && E.rank===k?'hot':'')+'"><span>'+p[0]+'</span><b>'+(p[1]?p[1]+' to 1':'push')+'</b></div>'; }).join('')+'</div>';

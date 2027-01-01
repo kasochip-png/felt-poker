@@ -1159,7 +1159,7 @@ function rl3dHTML(err){
   var h = '<i class="rldock rl3d"></i><div class="rl3top"><h3>Roulette</h3><span class="dim">Single zero · numbers pay 35 to 1</span></div>'+czHowTag()+err;
   h += '<div class="rl3info">';
   if(RLT.spinning) h += '<div class="rlnum">…</div><div class="hint">Ball’s rolling. Watch the wheel.</div>';
-  else if(res) h += '<div class="rlnum c-'+rlCol(res.n)+'">'+res.n+'</div><div class="'+(res.win?'cgold':'dim')+'">'+(res.win?'You won '+fmt(res.win):'No win this time')+'</div>';
+  else if(res) h += '<div class="rlnum c-'+rlCol(res.n)+'">'+res.n+'</div><div class="dim">'+(res.win?'Paid '+fmt(res.win):'No win this time')+(res.bet?netTag(res.win - res.bet):'')+'</div>';
   else h += '<div class="hint"><b>Drag chips</b> from your stacks onto the table. Or tap a stack to pick a chip, then tap a spot. Grab a chip off the layout to take it back.<br><b>On a line</b> covers two numbers (17 to 1), <b>on a corner</b> four (8 to 1), <b>at the bottom of a row</b> three (11 to 1).</div>';
   if(RLT.last.length) h += '<div class="rllast">'+RLT.last.slice(0,8).map(function(n){ return '<i class="c-'+rlCol(n)+'">'+n+'</i>'; }).join('')+'</div>';
   h += '</div>';
@@ -1250,7 +1250,7 @@ function rlSpin(){
       }
       RLT.spinning = false; RLT.res = res; RLT.last.unshift(res.n); if(RLT.last.length>12) RLT.last.pop(); if(!RLT.fun){ var H = rlHist(); H.unshift(res.n); PREF.rlHist = H.slice(0,100); savePref(); }
       if(!RLT.fun && CP.me) CP.me.player.bank = res.bank;
-      if(res.win){ sound('win'); if(res.win - res.bet >= 3500 && typeof cinema==='function') cinema('Roulette', res.n+' · +'+fmt(res.win), res.win - res.bet >= 10000 ? 3 : 2); } else sound('lose');
+      if(res.win > res.bet){ sound('win'); if(res.win - res.bet >= 3500 && typeof cinema==='function') cinema('Roulette', res.n+' · +'+fmt(res.win), res.win - res.bet >= 10000 ? 3 : 2); else winPop('+'+fmt(res.win - res.bet)); } else sound(res.win ? 'chip' : 'lose');
       cRenderModal(); if(!RLT.fun) cCall('comp.me').then(cGotMe).catch(function(){});
     };
     if(d3) C3.rlSpin(res.n, dur).then(function(){ setTimeout(done, 350); }); else setTimeout(done, dur + 120);
@@ -1305,7 +1305,7 @@ function cr3dHTML(err){
   var h = '<i class="rldock rl3d"></i><div class="rl3top"><h3>Craps</h3><span class="dim">'+(st.p?'The point is <b>'+st.p+'</b>':'Come-out roll')+'</span></div>'+czHowTag()+err;
   h += '<div class="crtop"><div class="crtray'+(CRP.rolling?' rolling':'')+'">'+crDie(CRP.d[0],0)+crDie(CRP.d[1],1)+'</div><div class="crinfo">';
   if(CRP.rolling) h += '<div class="hint">Dice are out</div>';
-  else if(res) h += '<div class="crsum">'+res.sum+'</div><div class="'+(res.back?'cgold':'dim')+'">'+esc(res.msg)+(res.back?' · back '+fmt(res.back):'')+'</div>';
+  else if(res) h += '<div class="crsum">'+res.sum+'</div><div class="dim">'+esc(res.msg)+(res.back?'<b class="nt up">Paid '+fmt(res.back)+'</b>':'')+'</div>';
   else h += '<div class="hint"><b>Drag chips</b> onto the Pass Line, the Field, a number or the center bets. Tap a stack to pick a chip, then tap a spot.</div>';
   if(!CRP.rolling && st.p && st.pass && !st.podds && !CRP.bets.podds) h += '<div class="hint"><b>Tip:</b> put chips on <b>PASS ODDS</b>. It pays the true odds, so the house keeps nothing.</div>';
   h += '</div></div>';
@@ -1408,7 +1408,7 @@ function crRoll(){
       var keep = {}; FELT_CRAPS.AGAIN.forEach(function(k){ if(bets[k]) keep[k] = bets[k]; });
       var kt = 0; for(var k in keep) kt += keep[k]; CRP.bets = kt <= (CRP.fun ? funBank() : res.bank) ? keep : {};
       if(!CRP.fun && CP.me) CP.me.player.bank = res.bank;
-      if(res.back){ sound('win'); if(res.back - res.bet >= 3500 && typeof cinema==='function') cinema('Craps', res.sum+' · +'+fmt(res.back), res.back - res.bet >= 10000 ? 3 : 2); } else if(res.sum===7 && before.p) sound('lose');
+      if(res.back){ sound('win'); if(res.back - res.bet >= 3500 && typeof cinema==='function') cinema('Craps', res.sum+' · +'+fmt(res.back), res.back - res.bet >= 10000 ? 3 : 2); else winPop('Paid '+fmt(res.back)); } else if(res.sum===7 && before.p) sound('lose');
       var C3 = window.FELT_CASINO;
       if(CRP.d3 && C3 && C3.chips && C3.chips.on){
         // sweep the losers and pay the winners on the real layout, then redraw what rides
@@ -2063,7 +2063,7 @@ function warHTML(err){
   var bank = CP.me ? CP.me.player.bank : 0, R = WR.res;
   var h = '<h3>Casino War</h3><p class="hint">Your card against the dealer’s. Higher card wins even money; aces are high.</p>'+err;
   h += '<div class="warrow"><div><small>You</small>'+wrCard(R && R.you, 1)+(R && R.you2 ? wrCard(R.you2, 3) : '')+'</div><div><small>Dealer</small>'+wrCard(R && R.dealer, 2)+(R && R.dealer2 ? wrCard(R.dealer2, 4) : '')+'</div></div>';
-  if(R) h += '<div class="warmsg">'+esc(R.msg)+'</div>';
+  if(R) h += '<div class="warmsg">'+esc(R.msg).replace(/[+\u2212][\d,]+$/, '')+(R.outcome==='tie' || R.outcome==='surrender' ? '' : netTag(R.outcome==='win' || R.outcome==='warwin' ? R.bet : R.outcome==='warlose' ? -2*R.bet : -R.bet))+'</div>';
   if(WR.tie){
     h += '<div class="cbtns"><button class="btn gold" data-c="warwar"'+(WR.busy||bank<WR.res.bet?' disabled':'')+'>Go to war · '+fmt(WR.res.bet)+' more</button><button class="btn ghost" data-c="warsur"'+(WR.busy?' disabled':'')+'>Surrender · get '+fmt(Math.floor(WR.res.bet/2))+' back</button></div>';
   } else {
@@ -2091,7 +2091,7 @@ function warGo(act){
     if(act!=='deal' && prev){ r.you = prev.you; r.dealer = prev.dealer; }
     r.msg = warMsg(r); WR.res = r; WR.tie = r.outcome==='tie';
     if(CP.me) CP.me.player.bank = r.bank;
-    if(r.outcome==='win' || r.outcome==='warwin') sound('win'); else sound('chip');
+    if(r.outcome==='win' || r.outcome==='warwin'){ sound('win'); winPop('+'+fmt(r.bet), 600); } else sound('chip');
     cRenderModal();
   }).catch(function(e){ WR.busy=false; CP.err=(e&&e.message)||'Couldn’t deal.'; cRenderModal(); });
 }
@@ -2114,7 +2114,7 @@ function rdHTML(err){
   var bank = CP.me ? CP.me.player.bank : 0, S = RD.st, live = S && !S.done;
   var h = '<h3>Red Dog</h3><p class="hint">Two cards are dealt. Bet that the third lands between them. The smaller the gap, the bigger the pay.</p>'+err;
   h += '<div class="warrow"><div><small>Low / High</small><div class="rdpair">'+wrCard(S && S.c1, 1)+wrCard(S && S.c2, 2)+'</div></div><div><small>Third card</small>'+wrCard(S && S.c3, 3)+'</div></div>';
-  if(S) h += '<div class="warmsg">'+esc(rdMsg(S))+'</div>';
+  if(S) h += '<div class="warmsg">'+esc(rdMsg(S)).replace(/[:.]? [+\u2212][\d,]+$/, '.')+(S.done ? netTag(S.back - S.stake) : '')+'</div>';
   if(live){
     h += '<div class="cbtns"><button class="btn gold" data-c="rdraise"'+(RD.busy||bank<S.bet?' disabled':'')+'>Raise · '+fmt(S.bet)+' more</button><button class="btn ghost" data-c="rdstand"'+(RD.busy?' disabled':'')+'>Stand</button></div>';
   } else {
@@ -2129,7 +2129,7 @@ function rdGo(act){
   cCall('comp.reddog', act==='deal' ? {act:'deal', bet:RD.bet} : {act:act}).then(function(r){
     cpDealt(act); RD.busy = false; RD.st = r;
     if(r.bank!=null && CP.me) CP.me.player.bank = r.bank;
-    if(!r.done) sound('chip'); else if(r.outcome==='win' || r.outcome==='trips') sound('win'); else if(r.outcome==='lose') sound('lose'); else sound('chip');
+    if(!r.done) sound('chip'); else if(r.outcome==='win' || r.outcome==='trips'){ sound('win'); winPop('+'+fmt(r.back - r.stake), 600); } else if(r.outcome==='lose') sound('lose'); else sound('chip');
     cRenderModal();
   }).catch(function(e){ RD.busy=false; CP.err=(e&&e.message)||'Couldn’t do that.'; cRenderModal(); });
 }
@@ -2147,7 +2147,7 @@ function tcpHTML(err){
   h += '<div class="tcrow"><div><small>Dealer'+(R?' · '+esc(R.dealerHand)+(R.qualified?'':' (doesn’t qualify)'):'')+'</small>'+tcCards(R && R.dealer, !R)+'</div>';
   h += '<div><small>You'+(H||R?' · '+esc((R||H).yourHand):'')+'</small>'+tcCards((R||H) && (R||H).you, !(R||H))+'</div></div>';
   if(R){ var net = R.back - R.staked, M = {win:'You beat the dealer.', lose:'The dealer wins.', push:'Same hand. Ante and Play push.', noqual:'The dealer doesn’t qualify. Your Ante wins and Play pushes.', fold:'You folded.'};
-    h += '<div class="warmsg">'+M[R.outcome]+(R.bonus?' Ante bonus +'+fmt(R.bonus)+'.':'')+(R.pp?(R.ppWin?' Pair Plus pays '+fmt(R.ppWin)+'.':' Pair Plus loses.'):'')+' '+(net>0?'+'+fmt(net):net<0?'−'+fmt(-net):'Even.')+'</div>'; }
+    h += '<div class="warmsg">'+M[R.outcome]+(R.bonus?' Ante bonus +'+fmt(R.bonus)+'.':'')+(R.pp?(R.ppWin?' Pair Plus pays '+fmt(R.ppWin)+'.':' Pair Plus loses.'):'')+' '+netTag(net)+'</div>'; }
   if(H){
     h += '<div class="cbtns"><button class="btn gold" data-c="tcplay"'+(TC.busy||bank<H.ante?' disabled':'')+'>Play · '+fmt(H.ante)+' more</button><button class="btn ghost" data-c="tcfold"'+(TC.busy?' disabled':'')+'>Fold</button></div>';
     if(window.FELT_TCP) h += '<p class="fine">'+(FELT_TCP.shouldPlay(H.you)?'Most players would play this hand.':'Most players fold below Queen-6-4.')+'</p>';
@@ -2164,7 +2164,7 @@ function tcGo(act){
   cCall('comp.tcp', act==='deal' ? {act:'deal', ante:TC.ante, pp:TC.pp} : {act:act}).then(function(r){
     cpDealt(act); TC.busy = false; if(CP.me) CP.me.player.bank = r.bank;
     if(act==='deal'){ TC.hand = r; TC.res = null; sound('chip'); }
-    else { TC.hand = null; TC.res = r; sound(r.back > r.staked ? 'win' : 'chip'); }
+    else { TC.hand = null; TC.res = r; sound(r.back > r.staked ? 'win' : 'chip'); if(r.back > r.staked) winPop('+'+fmt(r.back - r.staked), 600); }
     cRenderModal();
   }).catch(function(e){ TC.busy=false; CP.err=(e&&e.message)||'Couldn’t deal.'; cRenderModal(); });
 }
@@ -2184,7 +2184,7 @@ function uthHTML(err){
   h += '<div><small>Board</small>'+utRow(H?H.board:null,5)+'</div>';
   h += '<div><small>You'+(H&&H.done?' · '+esc(H.yourHand):'')+'</small>'+utRow(H?H.you:null,2)+'</div></div>';
   if(H && H.done){ var net = H.back - H.staked, M = {win:'You beat the dealer.', lose:'The dealer wins.', push:'Same hand. Everything pushes.', fold:'You folded.'};
-    h += '<div class="warmsg">'+M[H.outcome]+(H.trips?(H.tripsWin?' Trips pays '+fmt(H.tripsWin)+'.':' Trips loses.'):'')+' '+(net>0?'+'+fmt(net):net<0?'−'+fmt(-net):'Even.')+'</div>'; }
+    h += '<div class="warmsg">'+M[H.outcome]+(H.trips?(H.tripsWin?' Trips pays '+fmt(H.tripsWin)+'.':' Trips loses.'):'')+' '+netTag(net)+'</div>'; }
   if(H && !H.done){
     var a = H.ante, b = UT.busy, sug = window.FELT_UTH ? FELT_UTH.hint(H.you, H.board) : 0;
     h += '<div class="cbtns">';
@@ -2204,7 +2204,7 @@ function utGo(act){
   if(UT.busy) return; UT.busy = true; CP.err=''; cRenderModal();
   cCall('comp.uth', act==='deal' ? {act:'deal', ante:UT.ante, trips:UT.trips} : {act:act}).then(function(r){
     cpDealt(act); UT.busy = false; UT.h = r; if(CP.me) CP.me.player.bank = r.bank;
-    sound(r.done ? (r.back > r.staked ? 'win' : 'chip') : 'chip'); cRenderModal();
+    sound(r.done ? (r.back > r.staked ? 'win' : 'chip') : 'chip'); if(r.done && r.back > r.staked) winPop('+'+fmt(r.back - r.staked), 600); cRenderModal();
   }).catch(function(e){ UT.busy=false; CP.err=(e&&e.message)||'Couldn’t deal.'; cRenderModal(); });
 }
 document.addEventListener('click', function(e){
@@ -2222,7 +2222,7 @@ function lirHTML(err){
   var bd = ''; for(var i=0;i<2;i++) bd += H && H.board[i] ? card(H.board[i],{size:'md'}) : card(null,{size:'md',down:true});
   h += '<div class="tcrow"><div><small>Your cards</small><div class="tccards">'+you+'</div></div><div><small>Shared cards</small><div class="tccards">'+bd+'</div></div></div>';
   if(H){ h += '<div class="lrbets">'+['1','2','$'].map(function(l,i){ return '<span class="lrb'+(H.up[i]?' up':'')+'"><b>'+l+'</b>'+(H.up[i]?fmt(H.bet):'pulled')+'</span>'; }).join('')+'</div>'; }
-  if(H && H.done){ h += '<div class="warmsg">'+(H.mult ? esc(H.name)+' pays '+H.mult+' to 1 on '+H.riding+' bet'+(H.riding===1?'':'s')+': '+fmt(H.back)+' back.' : 'No pair of tens or better. The '+H.riding+' riding bet'+(H.riding===1?' loses':'s lose')+'.')+'</div>'; }
+  if(H && H.done){ h += '<div class="warmsg">'+(H.mult ? esc(H.name)+' pays '+H.mult+' to 1 on '+H.riding+' bet'+(H.riding===1?'':'s')+'.'+netTag(H.mult*H.riding*H.bet) : 'No pair of tens or better. The '+H.riding+' riding bet'+(H.riding===1?' loses':'s lose')+'.'+netTag(-H.riding*H.bet))+'</div>'; }
   if(H && !H.done){
     var all = H.you.concat(H.board), ride = window.FELT_LIR && FELT_LIR.hint(all);
     h += '<div class="cbtns"><button class="btn gold" data-c="lrride"'+(LR.busy?' disabled':'')+'>Let it ride</button><button class="btn ghost" data-c="lrpull"'+(LR.busy?' disabled':'')+'>Pull back bet '+H.step+' · '+fmt(H.bet)+'</button></div>';
@@ -2238,7 +2238,7 @@ function lrGo(act){
   if(LR.busy) return; LR.busy = true; CP.err=''; cRenderModal();
   cCall('comp.lir', act==='deal' ? {act:'deal', bet:LR.bet} : {act:act}).then(function(r){
     cpDealt(act); LR.busy = false; LR.h = r; if(CP.me) CP.me.player.bank = r.bank;
-    sound(r.done ? (r.mult ? 'win' : 'chip') : 'chip'); cRenderModal();
+    sound(r.done ? (r.mult ? 'win' : 'chip') : 'chip'); if(r.done && r.mult) winPop('+'+fmt(r.mult * r.riding * r.bet), 600); cRenderModal();
   }).catch(function(e){ LR.busy=false; CP.err=(e&&e.message)||'Couldn’t deal.'; cRenderModal(); });
 }
 document.addEventListener('click', function(e){
@@ -2261,7 +2261,7 @@ function paigowHTML(err){
     h += '<div class="pgsplit"><small>Dealer · High: '+esc(R.dealer.hiName)+'</small>'+pgRow(R.dealer.hi)+'<small>Dealer · Low: '+esc(R.dealer.loName)+'</small>'+pgRow(R.dealer.lo)+'</div>';
     h += '<div class="pgsplit"><small>You · High: '+esc(R.you.hiName)+(R.high==='you'?' ✓':'')+'</small>'+pgRow(R.you.hi)+'<small>You · Low: '+esc(R.you.loName)+(R.low==='you'?' ✓':'')+'</small>'+pgRow(R.you.lo)+'</div>';
     var net = R.back - R.bet, M = {win:'You won both hands.', push:'You won one hand each. Push.', lose:'The dealer won both hands.'};
-    h += '<div class="warmsg">'+M[R.outcome]+' '+(net>0?'+'+fmt(net):net<0?'−'+fmt(-net):'Even.')+'</div>';
+    h += '<div class="warmsg">'+M[R.outcome]+' '+netTag(net)+'</div>';
   }
   if(H){
     var lowSet = PG.low.length===2, ok = true, hiN = '', loN = '';
@@ -2283,7 +2283,7 @@ function pgGo(act){
   cCall('comp.paigow', act==='deal' ? {act:'deal', bet:PG.bet} : {act:'set', low:PG.low}).then(function(r){
     cpDealt(act); PG.busy = false; if(CP.me) CP.me.player.bank = r.bank;
     if(act==='deal'){ PG.hand = r; PG.low = []; PG.res = null; sound('chip'); }
-    else { PG.hand = null; PG.low = []; PG.res = r; sound(r.outcome==='win' ? 'win' : 'chip'); }
+    else { PG.hand = null; PG.low = []; PG.res = r; sound(r.outcome==='win' ? 'win' : 'chip'); if(r.back > r.staked) winPop('+'+fmt(r.back - r.staked), 600); }
     cRenderModal();
   }).catch(function(e){ PG.busy=false; CP.err=(e&&e.message)||'Couldn’t deal.'; cRenderModal(); });
 }
@@ -2483,7 +2483,7 @@ function ptTear(i){
   PT.t.rows.forEach(function(r,k){ if(all || k===i){ if(!PT.open[k]){ var el = document.querySelector('[data-pt="'+k+'"]'); if(el) el.classList.add('torn'); } PT.open[k] = true; } });
   sound('chip');
   if(!PT.t || !PT.open.every(function(o){ return o; }) || PT.fin===PT.t) return; var T0 = PT.t, d30 = CPT.d3==='pulltab'; PT.fin = T0;
-  var fin = function(){ if(PT.t!==T0 || !PT.fin || PT.told===T0) return; PT.told = T0; PT.wait = false; var d3 = CPT.d3==='pulltab', won = ptSettle(), C = window.FELT_CASINO; sound(PT.t && PT.t.win ? 'win' : 'lose'); if(d3 && won && C && C.chips && C.chips.on) C.chips.pay(won); cRenderModal(); };
+  var fin = function(){ if(PT.t!==T0 || !PT.fin || PT.told===T0) return; PT.told = T0; PT.wait = false; var d3 = CPT.d3==='pulltab', won = ptSettle(), C = window.FELT_CASINO; sound(PT.t && PT.t.win ? 'win' : 'lose'); if(PT.t && PT.t.win) winPop('Paid '+fmt(PT.t.win)); if(d3 && won && C && C.chips && C.chips.on) C.chips.pay(won); cRenderModal(); };
   if(d30){ PT.wait = true; PT.shown = fin; setTimeout(fin, 5000); cRenderModal(); } else setTimeout(fin, 650);
 }
 function ptBuy(){

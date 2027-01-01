@@ -52,9 +52,18 @@ function ngTotal(bets){ var t = 0; for(var k in bets) t += bets[k]||0; return t;
 function ngWinLine(back, bet, extra){
   if(back > bet) return '<div class="ngwin">+'+fmt(back-bet)+'<small>'+(extra||'')+'</small></div>';
   if(back === bet && bet) return '<div class="ngpush">Push · '+fmt(back)+' back</div>';
-  return '<div class="ngloss">'+(extra||'No win')+'</div>';
+  return '<div class="ngloss">'+(extra||'No win')+(bet ? netTag((back||0) - bet) : '')+'</div>';
 }
-function ngCelebrate(net, title, sub){ if(net <= 0) return; sound('win'); if(net >= 5000 && typeof cinema==='function') cinema(title, sub, net >= 50000 ? 3 : 2); else if(net >= 1000){ try{ confetti(); }catch(e){} } }
+// what a round came to, in one look everywhere: gold for a win, quiet for a loss
+function netTag(net){ return '<b class="nt '+(net > 0 ? 'up">+'+fmt(net) : net < 0 ? 'dn">\u2212'+fmt(-net) : 'ev">Even')+'</b>'; }
+// every win says how much, big, over the table, for a second and a half (the biggest ones get cinema() instead)
+function winPop(t, wait){
+  if(wait){ setTimeout(function(){ winPop(t); }, wait); return; }
+  var old = $('winPop'); if(old) old.remove();
+  var d = document.createElement('div'); d.id = 'winPop'; d.textContent = t; d.setAttribute('role', 'status');
+  document.body.appendChild(d); setTimeout(function(){ d.remove(); }, 1700);
+}
+function ngCelebrate(net, title, sub){ if(net <= 0) return; sound('win'); if(net >= 5000 && typeof cinema==='function') cinema(title, sub, net >= 50000 ? 3 : 2); else winPop('+'+fmt(net)); if(net >= 1000 && net < 5000){ try{ confetti(); }catch(e){} } }
 
 function ngHTML(err){
   var g = NG.game, h = (NG3.d3 && NG3.d3===g ? (setTimeout(function(){ ng3Sync(g); }, 0), cpDockTag()) : '')+'<div class="ngtop"><div><div class="ngkick">FELT CASINO</div><h3>'+NG_NAMES[g]+'</h3><div class="ngsub">'+(NG3.d3===g ? NG3_HINT[g] || NG_BLURB[g] : NG_BLURB[g])+'</div></div><div class="ngbank"><small>BANK</small><b>'+fmt(ngBank())+'</b></div></div>';
@@ -143,7 +152,7 @@ function vpHTML(){
   GM.VP.PAY.forEach(function(p, i){ var hot = (r && r.win===i) || (V.phase==='draw' && V.pre===i); h += '<div class="'+(hot?'hot':'')+'"><span>'+p[0]+'</span><b>'+fmt(p[1]*V.bet)+'</b></div>'; });
   h += '</div><div class="vpcards">';
   for(var i=0;i<5;i++){ var c = V.hand && V.hand[i], held = V.hold[i]; h += '<button class="vpc'+(held?' held':'')+'" data-ngh="'+i+'"'+(V.phase!=='draw'||NG.busy?' disabled':'')+'>'+(c ? card(c, {size:'xl', cls:' ngdeal', style:'--d:'+i}) : card(null, {size:'xl'}))+'<span>'+(held?'HELD':V.phase==='draw'?'HOLD':'')+'</span></button>'; }
-  h += '</div><div class="vpmsg">'+(r ? (r.name ? '<b class="cgold">'+esc(r.name)+'</b> · wins '+fmt(r.back) : 'No win') : V.phase==='draw' ? (V.pre>=0 ? 'You have <b>'+GM.VP.PAY[V.pre][0]+'</b>. Hold cards, then Draw.' : 'Tap cards to hold, then Draw') : 'Pick a bet and Deal')+'</div></div>';
+  h += '</div><div class="vpmsg">'+(r ? (r.name ? '<b class="cgold">'+esc(r.name)+'</b>'+netTag(r.back - r.bet) : 'No win'+netTag(-r.bet)) : V.phase==='draw' ? (V.pre>=0 ? 'You have <b>'+GM.VP.PAY[V.pre][0]+'</b>. Hold cards, then Draw.' : 'Tap cards to hold, then Draw') : 'Pick a bet and Deal')+'</div></div>';
   h += '<div class="vpbets">'+GM.VP.BETS.map(function(b){ return '<button class="sbet'+(V.bet===b?' on':'')+'" data-ngvb="'+b+'"'+(b>ngBank()||V.phase==='draw'||NG.busy?' disabled':'')+'>'+ngK(b)+'</button>'; }).join('')+'</div>';
   h += '<div class="cbtns">'+(V.phase==='draw' ? '<button class="btn gold" data-ng="vpdraw"'+(NG.busy?' disabled':'')+'>Draw</button>' : '<button class="btn gold" data-ng="vpdeal"'+(NG.busy||ngShort(V.bet, 5)?' disabled':'')+'>'+(V.bet?'Deal · '+fmt(V.bet):'Put chips on BET')+'</button>')+'</div>';
   h += '<p class="fine">Full-pay Jacks or Better: returns 99.5% with perfect play. Pays shown are what your bet wins (including the bet). Press Space to deal or draw, 1 to 5 to hold.</p>';
@@ -207,7 +216,7 @@ function hiloHTML(){
     h += '</div></div><div class="hlval"><div><small>STAKE</small><b>'+fmt(run.bet)+'</b></div><div><small>MULTIPLIER</small><b class="cgold">'+run.mult.toFixed(2)+'×</b></div><div><small>CASH OUT</small><b>'+fmt(Math.floor(run.bet*run.mult))+'</b></div></div>';
     h += '<div class="cbtns"><button class="btn gold" data-ng="hlcash"'+(NG.busy||!run.steps?' disabled':'')+'>Cash out '+fmt(Math.floor(run.bet*run.mult))+'</button></div>';
   } else {
-    h += '<div class="hlbtns"><div class="hint">'+(res ? (res.won===false ? 'It was a '+cardStr2(res.next)+'. The streak is over.' : res.back ? '<b class="cgold">Cashed out '+fmt(res.back)+'</b> at '+res.mult.toFixed(2)+'×' : '') : 'Guess whether each next card is higher or lower. Every right guess grows your multiplier.')+'</div></div></div>';
+    h += '<div class="hlbtns"><div class="'+(res ? 'warmsg' : 'hint')+'">'+(res ? (res.won===false ? 'It was a '+cardStr2(res.next)+'. The streak is over.'+(res.bet ? netTag(-res.bet) : '') : res.back ? 'Cashed out '+fmt(res.back)+' at '+res.mult.toFixed(2)+'×'+(res.bet ? netTag(res.back - res.bet) : '') : '') : 'Guess whether each next card is higher or lower. Every right guess grows your multiplier.')+'</div></div></div>';
     h += ngStake('hilo')+'<div class="cbtns"><button class="btn gold" data-ng="hlstart"'+(NG.busy||ngShort(ngBet('hilo'))?' disabled':'')+'>'+(ngBet('hilo')?'Start · '+fmt(ngBet('hilo')):'Put chips on BET')+'</button></div>';
   }
   h += '</div><p class="fine">Aces are high, 2s are low, and a card of the same rank counts for both guesses. Every card comes from a fresh deck. Each guess pays 97% of fair odds. Up to 25 guesses a run.</p>';
@@ -220,9 +229,9 @@ function hiloCall(arg){
   cCall('g.hilo', arg).then(function(r){
     NG.busy = false; if(r.bank!=null) ngSetBank(r.bank);
     if(arg.act==='start'){ H.run = r.run; H.res = null; sound('chip'); }
-    else if(arg.act==='guess'){ H.run = r.run; H.res = r.won ? null : r; if(r.won) sound('chip'); else { sound('lose'); ng3End('hilo', 0); } }
+    else if(arg.act==='guess'){ r.bet = H.run ? H.run.bet : 0; H.run = r.run; H.res = r.won ? null : r; if(r.won){ sound('chip'); if(r.run) winPop(r.run.mult.toFixed(2)+'×', 500); } else { sound('lose'); ng3End('hilo', 0); } }
     else if(arg.act==='skip'){ H.run = r.run; sound('chip'); }
-    else if(arg.act==='cash'){ var bet = H.run ? H.run.bet : 0; H.res = r; H.run = null; ng3End('hilo', r.back); ngCelebrate(r.back - bet, 'Hi-Lo', r.mult.toFixed(2)+'× · +'+fmt(r.back - bet)); ngRefresh(); }
+    else if(arg.act==='cash'){ var bet = r.bet = H.run ? H.run.bet : 0; H.res = r; H.run = null; ng3End('hilo', r.back); ngCelebrate(r.back - bet, 'Hi-Lo', r.mult.toFixed(2)+'× · +'+fmt(r.back - bet)); ngRefresh(); }
     ngR();
   }).catch(ngFail);
 }

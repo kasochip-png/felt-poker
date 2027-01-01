@@ -645,3 +645,28 @@ html.coteach .modal:has(.cpdock) .fine{display:none}
 /* darts, axes and archery: the same panel, in the same place, as the other games */
 #czSheet:has(.thdock) .ngtop h3{font-size:24px}#czSheet .dtiles{display:flex;gap:8px;margin:12px 0}#czSheet .dtiles .skstat{flex:1 1 0;min-width:0}#czSheet .dtiles small{text-transform:uppercase}#czSheet:has(.thdock) .cbtns:empty{display:none}
 @media (min-width:701px){#czSheet:has(.thdock){top:12px;right:12px;bottom:auto;transform:none;width:min(320px,30vw);padding:16px}}
+/* with the buttons shown: How to play and Hide buttons stand on their own strip, and nothing is wider than the panel */
+.modal.modal.modal:has(.cpdock:not(.slim)) .box.box.box:has(.cpbtns){display:flex;flex-direction:column;padding:16px 16px 0!important;width:min(340px,34vw)!important;max-width:min(340px,34vw)!important}
+.modal:has(.cpdock:not(.slim)) .box>*{flex:none}.modal:has(.cpdock:not(.slim)) .box>.mx.mx{float:none;align-self:flex-end;margin:0 0 -33px}
+.modal:has(.cpdock:not(.slim)) .box::after{content:'';order:90;flex:none;position:sticky;bottom:0;height:46px;margin:0 -16px;background:linear-gradient(transparent,#0e0c0a 26%);z-index:1}
+.modal:has(.cpdock:not(.slim)) .cpbtns{order:91;position:sticky;bottom:10px;right:auto;margin:-36px 0 10px;align-self:flex-end}.modal:has(.cpdock:not(.slim)) .cpbtns.cphow{left:auto;align-self:flex-start}
+.modal:has(.cpdock:not(.slim)) .vppay{grid-template-columns:1fr;gap:0;font-size:11px}.modal:has(.cpdock:not(.slim)) .vpcards{gap:4px}.modal:has(.cpdock:not(.slim)) .vpcards .card.xl{--w:46px}
+.modal:has(.cpdock:not(.slim)) .bactable{padding:10px 6px;gap:4px}.modal:has(.cpdock:not(.slim)) .bachand{padding:4px;min-width:0}.modal:has(.cpdock:not(.slim)) .baccards{min-height:64px;gap:3px}.modal:has(.cpdock:not(.slim)) .baccards .card.lg{--w:34px}
+@media (max-width:700px) and (orientation:portrait){.modal.modal.modal:has(.cpdock:not(.slim)) .box.box.box:has(.cpbtns){width:100%!important;max-width:none!important}}
+
+/* the result of a round: the amount on its own line, the same in every game */
+.nt{display:block;margin-top:2px;font:700 26px/1.15 Inter,sans-serif;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--lx-dim,#b9ab90)}
+.nt.up{color:var(--lx-gold2)}
+.nt.ev{font-size:18px}
+#winPop{position:fixed;left:calc(50% - 150px);top:36%;z-index:94;transform:translate(-50%,-50%);pointer-events:none;
+  font:800 clamp(44px,7vw,84px)/1 Inter,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:#ffe2a0;white-space:nowrap;
+  text-shadow:0 2px 0 #7a5518,0 4px 22px rgba(0,0,0,.75),0 0 46px rgba(255,196,90,.5);animation:winpop 1.7s cubic-bezier(.2,.9,.3,1) both}
+@keyframes winpop{0%{opacity:0;transform:translate(-50%,-10%) scale(.55)}14%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}24%{transform:translate(-50%,-50%) scale(1)}72%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-115%) scale(.96)}}
+@media (max-width:760px) and (orientation:portrait){#winPop{left:50%;top:30%}}
+@media (prefers-reduced-motion:reduce){#winPop{animation:none}}
+.modal:has(.cpdock) .ngwin{font-size:26px}
+.modal:has(.cpdock) .bead{grid-template-rows:none;grid-template-columns:repeat(auto-fill,15px);grid-auto-flow:row;width:100%;box-sizing:border-box;min-height:0}
+.modal:has(.cpdock) .bead:empty{display:none}
+.modal:has(.cpdock:not(.slim)) .bacmid{font-size:10px;max-width:60px;text-align:center;letter-spacing:.04em}.modal:has(.cpdock:not(.slim)) .bacmid *{font-size:11px!important;letter-spacing:.04em!important;white-space:normal}
+.modal:has(.cpdock:not(.slim)) .bacname{font-size:10px!important;letter-spacing:.04em!important;gap:4px}
+.modal:has(.cpdock.slim) .kside{display:block}.modal:has(.cpdock.slim) .kpay{margin-bottom:8px}
