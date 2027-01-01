@@ -2291,12 +2291,12 @@ function build() {
   if (typeof TB !== 'undefined') { TB.on = false; TB.g = null; TB.tw = []; }
   picks = []; anim = []; RLW = null; wheelFocusOn = false; rlFocusOn = false; FV = null; liveGroup = null; INST = new Map(); cardCache = new Map(); avMats.clear(); slotThemeCache.clear(); tableObjs = {}; me = null; meTag = null; wheelSpin = null; slotMats = null; dieMats = null; cardDS = null; pfx = [];
   // the big update: a brighter, cleaner, less orange look on the FELT 5 floor (Kason: "looks kinda warm/down/sad")
-  if (G5ON && T.grand && !T.bright5) Object.assign(T, { bright5: true, exp: lite ? 1.0 : 1.2, env: 0.62, hemi: [0xf4f7ff, 0x2c2e38, 0.8], key: [0xfff8f0, 3.2], pool: 0xfff3e2 });
+  if (G5ON && T.grand && !T.bright5) Object.assign(T, { bright5: true, exp: lite ? 1.0 : 1.42, env: 0.62, hemi: [0xf4f7ff, 0x2c2e38, 0.8], key: [0xfff8f0, 3.2], pool: 0xfff3e2 });
   scene = new THREE.Scene(); scene.background = new THREE.Color(T.bg); scene.fog = new THREE.Fog(T.fog[0], G5ON ? 130 : T.fog[1], G5ON ? 340 : T.fog[2]);
   if (!envTex) { pmrem = new THREE.PMREMGenerator(R); envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture; }
   scene.environment = envTex; scene.environmentIntensity = T.env;
   R.toneMappingExposure = T.exp * 0.82 * (LAMB ? 1.25 : 1);
-  scene.add(new THREE.HemisphereLight(T.hemi[0], T.hemi[1], T.hemi[2] * (lite ? 1.0 : 0.72)));
+  scene.add(new THREE.HemisphereLight(T.hemi[0], T.hemi[1], T.hemi[2] * (lite ? 1.0 : 0.95)));
   // Lambert surfaces ignore the reflection map that lights the full look, so light mode adds that light back as a soft fill
   if (LAMB) scene.add(new THREE.AmbientLight(0xfff4e6, LITE_FILL * T.env));
   if (!lite) {

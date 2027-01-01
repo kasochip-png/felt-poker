@@ -57,7 +57,7 @@ function ring6(r0, r1, mat, y, cx, cz) {   // a flat ring (or disc) of flooring 
 function floor6() {
   const { gold } = mats6(), W = WALL_X, Z0 = WALL_Z, Z1 = FRONT_Z + 0.6, D = Z1 - Z0, cz = (Z0 + Z1) / 2;
   slab(0, cz, W * 2, D, surfMat5(areaTex6('onyx'), W * 2, D, 7, { roughness: 0.96 }), 0);
-  const mt = marblePro5('calacatta', 2), stone = (w, d) => surfMat5(mt, w, d, 3, { color: lite ? 0xb9b1a3 : 0x918b82, roughness: lite ? 0.16 : 0.22, clearcoat: 0.5, clearcoatRoughness: 0.25, envMapIntensity: lite ? 0.95 : 0.5 }), perM = stone(1, 1);
+  const mt = marblePro5('calacatta', 2), stone = (w, d) => surfMat5(mt, w, d, 3, { color: lite ? 0xb9b1a3 : 0xc6bfb2, roughness: lite ? 0.16 : 0.22, clearcoat: 0.5, clearcoatRoughness: 0.25, envMapIntensity: lite ? 0.95 : 0.5 }), perM = stone(1, 1);
   const edge = (x, z, w, d) => inst('w6edge', () => new THREE.BoxGeometry(1, 1, 1), gold, M4(x, 0.03, z, 0, 0, 0, w, 0.02, d), { noShadow: true });
   const walk = (x, z, w, d, along) => { slab(x, z, w, d, stone(w, d), 0.02); if (along !== 'x') for (const s of [-1, 1]) edge(x + s * w / 2, z, 0.14, d); if (along !== 'z') for (const s of [-1, 1]) edge(x, z + s * d / 2, w, 0.14);
     if (along === 'z' && w > 9) for (const s of [-1, 1]) { slab(x + s * (w / 2 - 1.05), z, 0.9, d, surfMat5(marblePro5('nero', 2), 0.9, d, 3, { color: 0xffffff, roughness: 0.2 }), 0.023); for (const q of [0.56, 1.54]) edge(x + s * (w / 2 - q), z, 0.06, d); } };   // the grand aisle: a band of black marble down each side, between two lines of brass
