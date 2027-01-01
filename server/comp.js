@@ -89,11 +89,15 @@ function stakesOf(game, k) {
   const s = POKER_STAKES[k] || POKER_STAKES[0];
   return { smallBlind: s[0], bigBlind: s[1], minBuy: s[1] * 20, maxBuy: s[1] * 100, botStack: s[1] * 100, label: s[0] + '/' + s[1] };
 }
-const LOCKED = ['comp', 'bustBonus', 'doubleUp', 'anteUp', 'bombEvery', 'anteOnly', 'capBB', 'rsa', 'prog', 'aof', 'multiBox', 'ante', 'solo', 'smallBlind', 'bigBlind', 'minBet', 'maxBet', 'minBuy', 'maxBuy', 'stakes'];
+const SNG_FEES = [1000, 5000, 25000, 100000, 500000, 2500000];   // what it costs to enter a tournament
+const LOCKED = ['omaha', 'sngFee', 'comp', 'bustBonus', 'doubleUp', 'anteUp', 'bombEvery', 'anteOnly', 'capBB', 'rsa', 'prog', 'aof', 'multiBox', 'ante', 'solo', 'smallBlind', 'bigBlind', 'minBet', 'maxBet', 'minBuy', 'maxBuy', 'stakes'];
 const humansOf = r => { const m = new Map(); (r && r.seats || []).forEach((s, i) => { if (s && !s.bot) m.set(s.id, { i, s }); }); return m; };
+const pvOf = r => r.sng ? 'sng' : r.settings.omaha ? 'omaha' : '';   // which kind of poker
 const isComp = r => !!(r && r.settings && r.settings.comp);
 // chips a seat owns right now, counting what it has in the middle of a hand
 function owned(r, s) {
+  // a tournament seat holds tournament chips. Before it starts you get your entry back; a table that dies in the middle pays your share of the pool, never more than the entry
+  if (r.sng) { if (!r.sng.n) return r.sng.fee; if (r.sng.done || s.out) return 0; const all = r.seats.reduce((t, x) => t + (x ? (x.stack || 0) + (r.phase === 'hand' ? x.contributed || 0 : 0) : 0), 0) || 1; return Math.min(r.sng.fee, Math.floor(FE.sngPool(r) * ((s.stack || 0) + (r.phase === 'hand' ? s.contributed || 0 : 0)) / all)); }
   let n = s.stack || 0;
   if (r.game === 'poker' && r.phase === 'hand' && s.inHand) n += s.contributed || 0;
   if (r.game === 'blackjack' && (r.phase === 'playing' || r.phase === 'dealer' || r.phase === 'insure')) n += (r.phase === 'insure' && s.ins ? s.ins.bet || 0 : 0) + (s.hands || []).reduce((t, h) => t + (h.bet || 0), 0);
@@ -464,7 +468,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     if (!prev) return 'Competitive tables can only be opened from the Competitive menu.';
     if (!next) return null;
     if (!isComp(next)) return 'Can’t change a competitive table into a casual one.';
-    for (const k of LOCKED) if (JSON.stringify(prev.settings[k]) !== JSON.stringify(next.settings[k])) return 'Competitive table stakes can’t be changed.';
+    for (const k of LOCKED) if (!(next.sng && /Blind$/.test(k)) && JSON.stringify(prev.settings[k]) !== JSON.stringify(next.settings[k])) return 'Competitive table stakes can’t be changed.';
     for (const b of next.seats) if (b && b.bot && (b.skill !== 'expert' || b.pro === 'arthur')) return 'Competitive tables only use Expert bots.';
     const A = humansOf(prev), B = humansOf(next);
     // Chips never appear out of nowhere. At poker and In-Between, whatever real players gain has to come out of
@@ -516,20 +520,30 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   function after(path, prev, next) {
     if (!/^rooms\/[A-Z0-9]+$/.test(path) || !isComp(prev || next)) return;
     const code = path.slice(6), A = humansOf(prev), B = humansOf(next);
-    for (const [uid, a] of A) if (!B.has(uid)) credit(code, uid, a.s.stack || 0, 'left ' + code, prev).catch(e => console.error(e));
+    if (next && next.sng) for (const o of next.sng.out.slice(((prev && prev.sng && prev.sng.out) || []).length)) { const pid = own(code).get(o.id); if (pid) sngPay(code, pid, o, next).catch(e => console.error(e)); }
+    for (const [uid, a] of A) if (!B.has(uid)) credit(code, uid, prev.sng ? (prev.sng.n ? 0 : prev.sng.fee) : a.s.stack || 0, 'left ' + code, prev).catch(e => console.error(e));
     if (next) saveEscrowSoon(code);
     if (prev && next) passHands(code, prev, next);
+  }
+  // a place in a tournament is final: the prize goes to the bank right away, and the seat can stay and watch
+  async function sngPay(code, pid, o, r) {
+    await withP(pid, async () => {
+      if (o.prize > 0) await store.add(pid, o.prize); await store.escrowDel(code, o.id);
+      const p = await store.get(pid), st = (p && p.stats) || {}; await store.stat(pid, { out: (st.out || 0) + o.prize, sngPlayed: (st.sngPlayed || 0) + 1, sngWins: (st.sngWins || 0) + (o.place === 1 ? 1 : 0) });
+      await xpNow(pid, o.place === 1 ? 60 : o.place === 2 ? 30 : 10, true); await missionTick(pid, 'pwin', o.place === 1 ? 1 : 0);
+      io.to('p:' + pid).emit('comp.bank', { bank: (await store.get(pid)).bank, note: o.place === 1 ? 'You won the tournament! +' + FE.fmt(o.prize) : o.prize ? 'Second place: +' + FE.fmt(o.prize) : 'You finished in place ' + o.place + ' of ' + r.sng.n + '.' });
+    });
   }
   // XP for every hand you play at a competitive table; a big poker win also earns a free Grand Wheel spin
   function passHands(code, prev, next) {
     const m = seatsOf.get(code); if (!m) return;
     if (next.game === 'poker') {
       const r = next.result; if (!r || (prev.result && prev.result.id === r.id)) return;
-      LIVE.onPokerResult(code, r, next);
+      if (!next.sng) LIVE.onPokerResult(code, r, next);
       const bb = (next.settings && next.settings.bigBlind) || 10;
       next.seats.forEach((s, i) => { if (!s || s.bot) return; const pid = m.get(s.id); if (!pid) return; const w = (r.winners || []).find(x => x.seat === i);
         withP(pid, async () => { await xpNow(pid, PASS.xp.hand + (w ? PASS.xp.win : 0), true); await missionTick(pid, 'hand', 1); if (w) await missionTick(pid, 'pwin', 1); await challengeTick(pid, 'hand', 1); if (w) await challengeTick(pid, 'pwin', 1); }).catch(e => console.error('xp', e));
-        if (w && w.amount >= bb * 25) { grantFree(pid, 'freeSpins', 1).then(() => io.to('p:' + pid).emit('comp.bank', { note: 'Big win! You earned a free Grand Wheel spin.' })).catch(() => {}); } });
+        if (w && !next.sng && w.amount >= bb * 25) { grantFree(pid, 'freeSpins', 1).then(() => io.to('p:' + pid).emit('comp.bank', { note: 'Big win! You earned a free Grand Wheel spin.' })).catch(() => {}); } });
       return;
     }
     const kind = next.game === 'blackjack' ? 'bj' : 'ib';
@@ -563,11 +577,11 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       if (a.ready) return FE.bjReady(cur, i); cur.seats[i].ready = false; return cur; },
     bjins(cur, i, a, t) { if (i < 0 || cur.game !== 'blackjack' || cur.turnId !== a.tid) return null; return FE.bjInsure(cur, i, !!a.yes, t); },
     ib(cur, i, a, t) { if (i < 0 || cur.game !== 'inbetween' || cur.turnId !== a.tid) return null; return FE.ibAct(cur, i, String(a.type), Math.max(0, Math.round(+a.amount || 0)), t); },
-    sitout(cur, i) { if (i < 0) return null; const s = cur.seats[i]; s.sittingOut = !s.sittingOut; s.away = false; FE.logMsg(cur, '⁣' + s.id + '⁣ ' + (s.sittingOut ? 'is sitting out.' : 'is back in.')); return cur; },
+    sitout(cur, i) { if (i < 0) return null; if (cur.sng) return { error: 'Nobody sits out of a tournament.' }; const s = cur.seats[i]; s.sittingOut = !s.sittingOut; s.away = false; FE.logMsg(cur, '⁣' + s.id + '⁣ ' + (s.sittingOut ? 'is sitting out.' : 'is back in.')); return cur; },
     show(cur, i, a, t) { if (i < 0 || cur.game !== 'poker' || cur.phase !== 'between') return null; const s = cur.seats[i]; if (!s.cards || s.shown) return null;
       s.shown = true; FE.markAction(cur, i, 'Shows ' + s.cards.map(FE.cardStr).join(' '), t); FE.logMsg(cur, '⁣' + s.id + '⁣ shows ' + s.cards.map(FE.cardStr).join(' ') + '.'); return cur; },
     leave(cur, i, a, t, uid) { cur.seats.forEach(s => { if (s && s.claimBy === uid) s.claimBy = null; }); if (i < 0) return cur; const s = cur.seats[i];
-      if (FE.seatBusy(cur, i)) { s.leaveAfter = 'remove'; s.away = true; FE.logMsg(cur, '⁣' + uid + '⁣ is leaving after this hand.'); } else { FE.logMsg(cur, '⁣' + uid + '⁣ left the table.'); cur.seats[i] = null; }
+      if (FE.seatBusy(cur, i)) { s.leaveAfter = 'remove'; s.away = true; FE.logMsg(cur, '⁣' + uid + '⁣ is leaving after this hand.'); } else { FE.logMsg(cur, '⁣' + uid + '⁣ left the table.'); FE.sngLeave(cur, i); cur.seats[i] = null; }
       if (cur.hostId === uid) { const h = cur.seats.filter(x => x && !x.bot)[0]; if (h) cur.hostId = h.id; } return cur; },
     say(cur, i, a, t, uid) { const text = String(a.text || '').replace(/[\u0000-\u001f⁣<>]/g, '').trim().slice(0, 80); if (!text) return null;
       cur.chat = (cur.chat || []).concat({ id: uid, text, at: t }).slice(-40); if (i >= 0) cur.seats[i].say = { text, at: t, n: (cur.actionSeq = (cur.actionSeq || 0) + 1) }; return cur; },
@@ -616,6 +630,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     const r = JSON.parse(JSON.stringify(d.data));
     if (!isComp(r)) return { error: 'Not a competitive table.' };
     if (FE.findSeatOf(r, uid) >= 0) return { error: 'You already have a seat here.' };
+    if (r.sng && (r.sng.n || r.seats.filter(Boolean).length >= FE.SNG.seats)) return { error: 'That tournament has started. Open a new one.' };
     for (const [u, p] of own(code)) if (p === pid && u !== uid) return { error: 'You’re already sitting at this table on another device.' };
     // fair play: two accounts from the same browser can't sit at one table (stops chip dumping between your own accounts)
     if (!r.settings.solo) for (const [, p] of own(code)) if (p !== pid) { const sd = await sameDevice(p, pid); if (sd.strong || sd.fp) return { error: 'Another account from this device is already at this table.' }; }
@@ -630,11 +645,12 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     // re-read: the table may have moved on while we talked to the database
     const d2 = docs.get(roomPath(code)); if (!d2) { await store.add(pid, amount); return { error: 'That table is gone.' }; }
     const r2 = JSON.parse(JSON.stringify(d2.data));
+    if (r2.sng && r2.sng.n) { await store.add(pid, amount); return { error: 'That tournament has started. Open a new one.' }; }
     if (r2.seats[i] && !(r2.seats[i].bot && !FE.seatBusy(r2, i))) i = FE.spreadEmpty(r2);
     if (i < 0) i = freeBotSeat(r2);
     if (i < 0) { await store.add(pid, amount); return { error: 'All seats are mid-hand. Try again in a few seconds.' }; }
     if (r2.seats[i] && r2.seats[i].bot) FE.logMsg(r2, r2.seats[i].botName + ' gets up to make room.');
-    r2.seats[i] = FE.newSeat({ id: uid, stack: amount, now: Date.now() }); r2.seats[i].orig = amount;
+    r2.seats[i] = FE.newSeat({ id: uid, stack: r2.sng ? FE.SNG.stack : amount, now: Date.now() }); r2.seats[i].orig = amount;
     if (r2.game === 'poker' && r2.phase === 'hand') r2.seats[i].sittingOut = false;
     if (!r2.seats.some(s => s && !s.bot && s.id === r2.hostId)) r2.hostId = uid;
     FE.logMsg(r2, '⁣' + uid + '⁣ bought in for ' + FE.fmt(amount) + '.');
@@ -1925,16 +1941,17 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const uid = getUid(); if (!uid) return fail(cb, 'Not connected.');
       const game = m.game === 'blackjack' ? 'blackjack' : m.game === 'inbetween' ? 'inbetween' : 'poker';
       const k = Math.max(0, Math.min((game === 'poker' ? POKER_STAKES : game === 'inbetween' ? IB_STAKES : BJ_STAKES).length - 1, m.stakes | 0));
-      const S = stakesOf(game, k), solo = !!m.solo;
+      const pv = game === 'poker' && (m.pv === 'omaha' || m.pv === 'sng') ? m.pv : '', fee = SNG_FEES[Math.min(SNG_FEES.length - 1, k)];
+      const S = pv === 'sng' ? { smallBlind: 10, bigBlind: 20, minBuy: fee, maxBuy: fee, botStack: FE.SNG.stack, label: FE.fmt(fee) + ' tournament' } : stakesOf(game, k), solo = !!m.solo;
       const settings = Object.assign({ comp: true, solo, stakes: k, startingStack: S.botStack, turnSeconds: 30, autoDeal: true, srvDrive: true,
         botLevel: 'pros', botRebuy: true, rebuys: false, listed: !solo && !!m.listed }, S);
-      if (game === 'blackjack') settings.decks = 6;
+      if (game === 'blackjack') settings.decks = 6; if (pv === 'omaha') settings.omaha = true; if (pv === 'sng') Object.assign(settings, { sngFee: fee, botRebuy: false, turnSeconds: 20 });
       delete settings.botStack; delete settings.label;
       const code = genCode(), now = Date.now();
       const r = FE.freshRoom(game, code, uid, null, settings, now);
-      r.seats[0] = null;
+      r.seats[0] = null; if (pv === 'sng') r.sng = { fee, n: 0, lvl: -1, out: [], done: false, at: now + (solo ? 2500 : 20000) };
       // the table starts nearly empty (poker and In-Between need one opponent); more players wander over from the floor (server/driver.js)
-      const nb = game === 'blackjack' ? 0 : 1;
+      const nb = game === 'blackjack' || pv === 'sng' ? 0 : 1;
       // spread the bots around the table (you sit at the front seat), like strangers at a real table
       for (let k = 1; k <= nb; k++) { const i = Math.max(1, Math.min(r.seats.length - 1, Math.round(k * r.seats.length / (nb + 1)))); r.seats[r.seats[i] ? FE.spreadEmpty(r) : i] = (game === 'poker' && FE.rotateBot(r, now)) || FE.makeBot(r, now); }
       r.log.push('🏆 Competitive table (' + S.label + ').');
@@ -1948,12 +1965,12 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       if (!socket.pid) return fail(cb, 'signed_out');
       const uid = getUid(); if (!uid) return fail(cb, 'Not connected.');
       const game = m.game === 'blackjack' ? 'blackjack' : m.game === 'inbetween' ? 'inbetween' : 'poker';
-      const k = m.stakes | 0;
+      const k = m.stakes | 0, pv = String(m.pv || '');
       const cands = [];
       for (const [path, d] of docs) {
         if (!/^rooms\/[A-Z0-9]+$/.test(path)) continue;
         const r = d.data;
-        if (!r || !isComp(r) || r.settings.solo || !r.settings.listed || r.game !== game || (r.settings.stakes | 0) !== k) continue;
+        if (!r || !isComp(r) || r.settings.solo || !r.settings.listed || r.game !== game || (r.settings.stakes | 0) !== k || pvOf(r) !== pv || (r.sng && r.sng.n)) continue;
         const humans = r.seats.filter(x => x && !x.bot).length;
         if (FE.findSeatOf(r, uid) >= 0) return cb && cb({ ok: true, code: r.code, already: true });
         if (r.seats.some(x => !x) || r.seats.some(x => x && x.bot)) cands.push({ code: r.code, humans });
@@ -1985,6 +2002,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       const d = docs.get(roomPath(code)); if (!d || !isComp(d.data)) return fail(cb, 'Not a competitive table.');
       if (own(code).get(uid) !== socket.pid) return fail(cb, 'That isn’t your seat.');
       const r = JSON.parse(JSON.stringify(d.data)), i = FE.findSeatOf(r, uid); if (i < 0) return fail(cb, 'You’re not seated.');
+      if (r.sng) return fail(cb, 'No extra chips in a tournament.');
       if (FE.seatBusy(r, i) || (r.game === 'blackjack' && r.seats[i].bjBet > 0)) return fail(cb, 'Add chips between hands.');
       const room = r.settings.maxBuy - r.seats[i].stack, amt = Math.min(Math.round(+m.amount || 0), room);
       if (amt <= 0) return fail(cb, 'You already have the most chips allowed at this table.');

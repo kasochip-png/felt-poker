@@ -4,7 +4,7 @@
 const FE = require('../src/engine.js');
 
 module.exports = function ({ docs, pushDoc, COMP, children }) {
-  const SEEN = new Map();
+  const SEEN = new Map(), FX = +process.env.TABLE_PACE || 1;   // tests run the tables faster
   const since = k => { let t = SEEN.get(k); if (t === undefined) { t = Date.now(); SEEN.set(k, t); } return Date.now() - t; };
   const busy = new Set();
 
@@ -36,13 +36,13 @@ module.exports = function ({ docs, pushDoc, COMP, children }) {
     if (room.phase === 'hand') {
       if (room.runout) {
         const k = code + '-ro-' + room.handNumber + '-' + room.bettingRound, br = room.bettingRound, hn = room.handNumber;
-        if (since(k) > 1900) run(path, (cur, t) => (!cur.runout || cur.bettingRound !== br || cur.handNumber !== hn) ? null : FE.runoutStep(cur, t));
+        if (since(k) > 1900 * FX) run(path, (cur, t) => (!cur.runout || cur.bettingRound !== br || cur.handNumber !== hn) ? null : FE.runoutStep(cur, t));
         return;
       }
       const s = room.seats[room.turnSeat]; if (!s) return;
       const tid = room.turnId, el = since(code + '-turn-' + tid);
       const hsh = (tid * 7919 + room.handNumber * 104729) % 1000, Lt = FE.legal(room, room.turnSeat);
-      const think = 550 + hsh * 0.7 + (room.bettingRound === 'river' ? 700 : room.bettingRound === 'preflop' ? 0 : 300) + (Lt && Lt.toCall > room.pot * 0.45 ? 900 : 0) + (hsh > 930 ? 1800 : 0);
+      const think = FX * (550 + hsh * 0.7 + (room.bettingRound === 'river' ? 700 : room.bettingRound === 'preflop' ? 0 : 300) + (Lt && Lt.toCall > room.pot * 0.45 ? 900 : 0) + (hsh > 930 ? 1800 : 0));
       if (s.away && !s.bot && COMP.isComp(room)) {
         if (el > 1500) run(path, (cur, t) => { if (cur.turnId !== tid) return null; const x = cur.seats[cur.turnSeat]; if (!x || x.bot || !x.away) return null; const Lc = FE.legal(cur, cur.turnSeat); const r = FE.pokerAct(cur, cur.turnSeat, Lc && Lc.canCheck ? 'check' : 'fold', 0, t); return r.error ? null : r; });
         return;
@@ -65,9 +65,9 @@ module.exports = function ({ docs, pushDoc, COMP, children }) {
       if (el > turnTotal(room)) run(path, (cur, t) => cur.turnId !== tid ? null : FE.pokerTimeout(cur, t));
       return;
     }
-    if (room.phase === 'between' && room.settings.autoDeal !== false && humansAround(room, pres)) {
+    if (room.phase === 'between' && !(room.sng && room.sng.done) && room.settings.autoDeal !== false && humansAround(room, pres)) {
       const hn = room.handNumber;
-      if (since(code + '-res-' + hn) > 6500) run(path, (cur, t) => { if (cur.phase !== 'between' || cur.handNumber !== hn) return null; const r = FE.pokerStart(cur, t); return r.error ? null : r; });
+      if (since(code + '-res-' + hn) > (room.sng && !room.seats.some(x => x && !x.bot && !x.out) ? 2500 : 6500) * FX) run(path, (cur, t) => { if (cur.phase !== 'between' || cur.handNumber !== hn) return null; const r = FE.pokerStart(cur, t); return r.error ? null : r; });
     }
   }
 
@@ -157,12 +157,16 @@ module.exports = function ({ docs, pushDoc, COMP, children }) {
         const pres = present(room.code);
         // players who left mid-hand: take their seat away (and their chips back to the bank) once the hand is over
         if (room.seats.some((x, i) => x && x.leaveAfter === 'remove' && !FE.seatBusy(room, i))) {
-          run(path, cur => { let n = 0; cur.seats.forEach((x, i) => { if (x && x.leaveAfter === 'remove' && !FE.seatBusy(cur, i)) { FE.logMsg(cur, '\u2063' + x.id + '\u2063 left the table.'); cur.seats[i] = null; n++; } }); return n ? cur : null; });
+          run(path, cur => { let n = 0; cur.seats.forEach((x, i) => { if (x && x.leaveAfter === 'remove' && !FE.seatBusy(cur, i)) { FE.logMsg(cur, '\u2063' + x.id + '\u2063 left the table.'); FE.sngLeave(cur, i); cur.seats[i] = null; n++; } }); return n ? cur : null; });
           continue;
         }
-        if (comp) walkIns(path, room, pres);
+        if (comp && !room.sng) walkIns(path, room, pres);
         if (room.phase === 'lobby') {
           if (!comp) continue;   // casual tables start when the host presses Start
+          if (room.sng) {   // a tournament: when the wait is over, house players take the empty seats and the first hand is dealt
+            if (Date.now() >= room.sng.at && humansAround(room, pres)) run(path, (cur, t) => { if (cur.phase !== 'lobby') return null; while (cur.seats.filter(Boolean).length < FE.SNG.seats) { const i = FE.spreadEmpty(cur), b = FE.rotateBot(cur, t); if (i < 0 || !b) break; b.skill = 'expert'; b.stack = b.buyIn = FE.SNG.stack; cur.seats[i] = b; } const r = FE.pokerStart(cur, t); return r.error ? null : r; });
+            continue;
+          }
           if (since(room.code + '-lobby') > 1500 && room.seats.filter(x => x && !x.sittingOut).length >= (room.game === 'blackjack' ? 1 : 2) && humansAround(room, pres))
             run(path, (cur, t) => { if (cur.phase !== 'lobby') return null; const r = cur.game === 'poker' ? FE.pokerStart(cur, t) : cur.game === 'inbetween' ? FE.ibStart(cur, t) : FE.bjStartBetting(cur, t); return r && r.error ? null : r; });
           continue;

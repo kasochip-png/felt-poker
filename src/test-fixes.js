@@ -390,7 +390,7 @@ ok(FE.whyWins(5, 5)==='' && FE.whyWins(1, 5)==='', 'why: ties and wrong order gi
   ok(Math.abs(1-b3/w3-0.0462)<0.002, '21+3 keeps about 4.6% ('+(100-100*b3/w3).toFixed(2)+')');
   // rounds with random choices: chips only ever change by what the round says
   var st = FE.freshRoom('blackjack','X','h',null,{startingStack:1e6,minBet:10,maxBet:1e9,decks:6},0), seen = {ins:0, insWin:0, surr:0, side:0}, bad = 0, R = Math.random;
-  st.seats = st.seats.map(function(){ return null; }); st.seats[0] = FE.newSeat('h','H',1e6); st.seats[1] = FE.newSeat('g','G',1e6);
+  st.seats = st.seats.map(function(){ return null; }); st.seats[0] = FE.newSeat({id:'h',name:'H',stack:1e6}); st.seats[1] = FE.newSeat({id:'g',name:'G',stack:1e6});
   for(var q=0; q<6000; q++){ FE.bjStartBetting(st, q); var b0 = [0,1].map(function(i){ return st.seats[i].stack; });
     [0,1].forEach(function(i){ FE.bjBet(st, i, 10+Math.floor(R()*90)); if(FE.bjExtras(st, i, R()<0.5?10:0, R()<0.5?25:0).error) bad++; FE.bjReady(st, i); });
     if(FE.bjDeal(st, q).error) bad++;

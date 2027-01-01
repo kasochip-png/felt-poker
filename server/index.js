@@ -45,7 +45,7 @@ app.get('/api/tables', (req, res) => {
     const host = profiles.get(r.hostId);
     out.push({ code: r.code, game: r.game, phase: r.phase, host: host ? host.name : '', humans: seats.filter(x => x && !x.bot).length, bots: seats.filter(x => x && x.bot).length,
       open: seats.filter(x => !x).length, sb: r.settings.smallBlind, bb: r.settings.bigBlind, minBet: r.settings.minBet, maxBet: r.settings.maxBet, rebuys: r.settings.rebuys !== false, watching: here,
-      comp: !!r.settings.comp, minBuy: r.settings.minBuy, maxBuy: r.settings.maxBuy, stakes: r.settings.stakes | 0, solo: !!r.settings.solo,
+      comp: !!r.settings.comp, minBuy: r.settings.minBuy, maxBuy: r.settings.maxBuy, stakes: r.settings.stakes | 0, solo: !!r.settings.solo, pv: r.sng ? 'sng' : r.settings.omaha ? 'omaha' : '', on: r.sng ? !!r.sng.n : undefined,
       people: seats.filter(x => x && !x.bot).map(x => { const pr = profiles.get(x.id); return { name: pr ? pr.name : 'Player', look: COMP && COMP.lookOf(r.code, x.id), mod: (COMP && COMP.isModUid(x.id)) || undefined }; }) });
   }
   out.sort((a, b) => b.humans - a.humans || b.watching - a.watching);
