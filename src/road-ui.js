@@ -18,13 +18,13 @@ function rdShow(){
   var d = q.d, B = FELT_GAMES.ROAD[d.boss], C = window.FELT_CASINO, me = CP.me; if(!B || !me) return; me.road = d.road; if(C){ C.roadReact(d); C.setRoad(d.road); }
   if(d.won){ me.player.bank = Math.max(me.player.bank, d.bank||0); cCall('comp.me', {}).then(cGotMe).catch(function(){}); var N = FELT_GAMES.ROAD[d.boss+1]; rdSay('<b class="cgold">'+esc(B.name)+' is beaten! +'+fmt(d.pay)+'</b> '+(N ? 'Next: '+esc(N.name)+' at '+N.at+'.' : 'Your statue is up by the entrance.'), 8000); ngCelebrate(d.pay, N ? 'Boss beaten' : 'You beat the House', '+'+fmt(d.pay)+' chips'); sound('win', 200); }
   else if(d.lost) rdSay('<b>'+esc(B.name)+'</b> takes this one'+(B.need ? '. You got '+d.v+', it takes '+B.need : '')+'. <button data-rd="again">Rematch</button>', 9000);
-  else rdSay('You <b class="cgold">'+d.road.w+'</b> \u00b7 '+esc(B.name)+' <b>'+d.road.l+'</b> \u00b7 first to '+B.match, 6000);
+  else rdSay('You <b class="cgold">'+d.road.w+'</b> \u00b7 '+esc(B.name)+' <b>'+d.road.l+'</b> \u00b7 you need '+FELT_GAMES.roadNeed(B, d.road), 6000);
   if(RD_Q.length) setTimeout(rdShow, 400);
 }
 if(window.FELT_NET) FELT_NET.on('comp.road', function(d){ if(!d) return; RD_Q.push({d:d, t:Date.now()+900}); setTimeout(rdShow, 950); });
 document.addEventListener('click', function(e){
   var b = e.target.closest && e.target.closest('[data-rd]'); if(!b) return; e.stopPropagation(); e.preventDefault(); sound('chip');
-  if(b.getAttribute('data-rd')==='again'){ cCall('comp.road', {}).then(function(r){ CP.me.road = r.road; FELT_CASINO.setRoad(r.road); rdSay('<b class="cgold">'+esc(rdBoss().name)+':</b> Again? Good.', 3500); }).catch(function(){}); return; }
+  if(b.getAttribute('data-rd')==='again'){ cCall('comp.road', {}).then(function(r){ CP.me.road = r.road; FELT_CASINO.setRoad(r.road); rdSay('<b class="cgold">'+esc(rdBoss().name)+':</b> '+(rdBoss().match && r.road.f && r.road.f <= rdBoss().match-2 ? 'I\u2019ll spot you one. You need '+FELT_GAMES.roadNeed(rdBoss(), r.road)+'.' : 'Again? Good.'), 4500); }).catch(function(){}); return; }
   if(CZ.sheet) czBack(); rdGo();
 }, true);
 window.FELT_ROAD = { get i(){ return rdI(); }, get on(){ return rdOn(); }, get bank(){ return CP.me.player.bank; }, get sheet(){ return CZ.sheet; }, get modal(){ return CP.modal; }, press: rdPress, back: function(){ czBack(); }, call: function(e, d){ return cCall(e, d); }, show: function(r){ CP.me.road = r; FELT_CASINO.setRoad(r); }, get st(){ return CP.me.road; } };   // test hook (e2e/road.js)

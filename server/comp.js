@@ -89,7 +89,7 @@ function stakesOf(game, k) {
   const s = POKER_STAKES[k] || POKER_STAKES[0];
   return { smallBlind: s[0], bigBlind: s[1], minBuy: s[1] * 20, maxBuy: s[1] * 100, botStack: s[1] * 100, label: s[0] + '/' + s[1] };
 }
-const GOLD = require('../src/games.js').GOLD, SHOWER = require('../src/games.js').SHOWER, ROAD = require('../src/games.js').ROAD;
+const GOLD = require('../src/games.js').GOLD, SHOWER = require('../src/games.js').SHOWER, { ROAD, roadNeed } = require('../src/games.js');
 const SNG_FEES = [1000, 5000, 25000, 100000, 500000, 2500000];   // what it costs to enter a tournament
 const LOCKED = ['omaha', 'sngFee', 'comp', 'bustBonus', 'doubleUp', 'anteUp', 'bombEvery', 'anteOnly', 'capBB', 'rsa', 'prog', 'aof', 'multiBox', 'ante', 'solo', 'smallBlind', 'bigBlind', 'minBet', 'maxBet', 'minBuy', 'maxBuy', 'stakes'];
 const humansOf = r => { const m = new Map(); (r && r.seats || []).forEach((s, i) => { if (s && !s.bot) m.set(s.id, { i, s }); }); return m; };
@@ -740,8 +740,8 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
   // the Road: a round at the boss's game counts for whoever came out ahead; a score has to reach the boss's
   async function roadTick(pid, game, v) {
     const p = await store.get(pid); if (!p) return; const st = p.stats || {}, r = st.road; if (!r || !r.on) return; const i = r.i | 0, B = ROAD[i]; if (!B || B.game !== game || !v && B.match) return;
-    const o = { i, w: r.w | 0, l: r.l | 0, on: 1, t: (r.t | 0) + 1 }, hit = B.match ? v > 0 : v >= B.need; if (hit) o.w++; else o.l++;
-    const won = hit && o.w >= (B.match || 1), lost = !hit && o.l >= (B.match || 1); let bank; if (won || lost) { o.on = 0; if (won) { o.i++; o.t = 0; } }
+    const o = { i, w: r.w | 0, l: r.l | 0, on: 1, t: (r.t | 0) + 1, f: r.f | 0 }, hit = B.match ? v > 0 : v >= B.need; if (hit) o.w++; else o.l++;
+    const won = hit && o.w >= (B.match ? roadNeed(B, o) : 1), lost = !hit && o.l >= (B.match || 1); let bank; if (won || lost) { o.on = 0; if (won) { o.i++; o.t = o.f = 0; } else o.f++; }
     await store.stat(pid, { road: o }); if (won) { bank = await store.add(pid, B.pay); addXP(pid, 50, true); }
     io.to('p:' + pid).emit('comp.road', { boss: i, hit, won, lost, v, pay: won ? B.pay : 0, bank, road: o });
   }
@@ -1914,7 +1914,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     // the Road: take on the next boss (a lost match can be played again, free)
     socket.on('comp.road', wrapP(async (m, cb, pid) => {
       const p = await store.get(pid), r = ((p && p.stats) || {}).road || {}, i = r.i | 0; if (!p || !ROAD[i]) return fail(cb, 'You beat them all.');
-      const o = r.on ? r : { i, w: 0, l: 0, on: 1, t: r.t | 0 }; if (!r.on) await store.stat(pid, { road: o }); cb && cb({ ok: true, road: o });
+      const o = r.on ? r : { i, w: 0, l: 0, on: 1, t: r.t | 0, f: r.f | 0 }; if (!r.on) await store.stat(pid, { road: o }); cb && cb({ ok: true, road: o });
     }));
     // the chip shower: one claim for each shower, only while it falls or just after
     socket.on('comp.shower', wrapP(async (m, cb, pid) => {

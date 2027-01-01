@@ -321,6 +321,8 @@
     { name: 'Madam Jade', game: 'dragontiger', at: 'Dragon Tiger', match: 4, pay: 10000, body: 'b_jade', hat: 'h_laurel', hi: 'The dragon is mine. Pick your tiger.', bye: 'The tiger has teeth.' },
     { name: 'Mr. House', game: 'baccarat', at: 'Baccarat', match: 5, pay: 25000, body: 'b_onyx', hat: 'h_top', hi: 'The House always wins. First to five.', bye: 'Impossible. Put up the statue.' }
   ];
+  // rounds you need: every match lost to this boss spots you one, down to two
+  function roadNeed(B, r) { return Math.max(2, B.match - ((r && r.f) | 0)); }
   /* ---------- horse racing: one shared race for the whole casino ---------- */
   // Each race gets six runners with fresh chances; odds = 93% / chance (rounded down to 0.1), so a win bet returns ~92% on average.
   // The winner is drawn with exactly those chances, the rest of the order the same way (Plackett-Luce), and the run is a
@@ -416,6 +418,6 @@
     at: function (t) { var h = Math.floor(t / 36e5); return { h: h, game: GOLD.games[(h * 5) % 12], ends: (h + 1) * 36e5 }; } };
   // the chip shower: twice an hour, 40 seconds, each chip you walk into is worth `pay`
   var SHOWER = { every: 18e5, off: 12e5, ms: 4e4, pay: 100, max: 40, at: function (t) { var id = Math.floor((t - SHOWER.off) / SHOWER.every), s = id * SHOWER.every + SHOWER.off, k = t - s; return { id: id, start: s, on: k < SHOWER.ms, left: Math.max(0, SHOWER.ms - k), next: s + SHOWER.every }; } };
-  Object.assign(api, { ROAD: ROAD, SHOWER: SHOWER, GOLD: GOLD, TROPHIES: TROPHIES, trophiesOf: trophiesOf, nCkTest: nCk, MINES: MINES, minesMult: minesMult, minesLay: minesLay, TOWER: TOWER, towerP: towerP, towerMult: towerMult, towerLay: towerLay, DICE: DICE, diceChance: diceChance, diceOk: diceOk, diceMult: diceMult, diceRoll: diceRoll, DT: DT, dtVal: dtVal, dtDeal: dtDeal, dtSettle: dtSettle, MS: MS, msRank: msRank, msDeal: msDeal, msSettle: msSettle });
+  Object.assign(api, { ROAD: ROAD, roadNeed: roadNeed, SHOWER: SHOWER, GOLD: GOLD, TROPHIES: TROPHIES, trophiesOf: trophiesOf, nCkTest: nCk, MINES: MINES, minesMult: minesMult, minesLay: minesLay, TOWER: TOWER, towerP: towerP, towerMult: towerMult, towerLay: towerLay, DICE: DICE, diceChance: diceChance, diceOk: diceOk, diceMult: diceMult, diceRoll: diceRoll, DT: DT, dtVal: dtVal, dtDeal: dtDeal, dtSettle: dtSettle, MS: MS, msRank: msRank, msDeal: msDeal, msSettle: msSettle });
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_GAMES = api;
 })(this);
