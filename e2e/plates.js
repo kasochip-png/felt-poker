@@ -9,7 +9,7 @@ const NG = { baccarat: ['player', 'ppair'], sicbo: ['odd', 'c12', 'r3', 'big'], 
 const START = /deal|roll|:pull|start|kplay|spin|drop/, CHIP = { warwar: 'raise', rdraise: 'raise', tcplay: 'play', utp4: 'play', utp2: 'play', utp1: 'play' };   // these moves are made by dropping a chip instead
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const p = await (await b.newContext({ viewport: { width: 1100, height: 680 } })).newPage(); p.on('pageerror', e => { if (/isReady/.test(e.message)) return; console.log('PAGEERROR', e.message); fails++; });
+  const p = await (await b.newContext({ viewport: { width: +(process.env.VW || 1100), height: +(process.env.VH || 680) } })).newPage(); p.on('pageerror', e => { if (/isReady/.test(e.message)) return; console.log('PAGEERROR', e.message); fails++; });
   const close = async () => { for (let i = 0; i < 6; i++) { const x = await p.$('[data-grand="go"], #cmodal [data-c="close"], #czSheet [data-cz="back"], .czx, [data-upd="go"], [data-cz="noticex"]'); if (!x) break; await x.click({ timeout: 2000 }).catch(() => {}); await sleep(400); } };
   await p.goto(URL0); await p.waitForSelector('#czLoad.gone', { timeout: 100000, state: 'attached' }); await sleep(800);
   const demo = await p.evaluate(() => !!window.FELT_DEMO);   // the demo signs you in as a guest with chips

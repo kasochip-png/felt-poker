@@ -670,3 +670,5 @@ html.coteach .modal:has(.cpdock) .fine{display:none}
 .modal:has(.cpdock:not(.slim)) .bacmid{font-size:10px;max-width:60px;text-align:center;letter-spacing:.04em}.modal:has(.cpdock:not(.slim)) .bacmid *{font-size:11px!important;letter-spacing:.04em!important;white-space:normal}
 .modal:has(.cpdock:not(.slim)) .bacname{font-size:10px!important;letter-spacing:.04em!important;gap:4px}
 .modal:has(.cpdock.slim) .kside{display:block}.modal:has(.cpdock.slim) .kpay{margin-bottom:8px}
+.modal:has(.cpdock) .ngbank{display:none}
+.twlist{min-width:170px}.twf{gap:14px}

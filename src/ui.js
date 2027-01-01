@@ -2121,7 +2121,7 @@ function bjBar(room, me){
   else if(P==='settled' && room.result){ var mine = room.result.summary.filter(function(x){ return x.seat===me; })[0], ck = 'cele-'+room.code+'-bj'+room.round;
     t = (room.result.dealerBJ ? 'Dealer has blackjack' : room.result.dealer>21 ? 'Dealer busts with '+room.result.dealer : 'Dealer has '+room.result.dealer)+' · ';
     t += !mine ? 'round over' : mine.net>0 ? 'You win <b>+'+fmt(mine.net)+'</b>' : mine.net<0 ? 'You lose <b>'+fmt(-mine.net)+'</b>' : 'Push, you keep your bet';
-    if(mine && SEEN[ck]===undefined){ since(ck); if(mine.net>0){ sound('win', 300); if(s.hands.some(function(x){ return x.result==='bj'; })) setTimeout(confetti, 300); } else if(mine.net<0) sound('lose', 300); }
+    if(mine && SEEN[ck]===undefined){ since(ck); if(mine.net>0){ sound('win', 300); winPop('+'+fmt(mine.net), 300); if(s.hands.some(function(x){ return x.result==='bj'; })) setTimeout(confetti, 300); } else if(mine.net<0) sound('lose', 300); }
     if(room.settings.autoDeal===false) btn = '<button class="sbet on" data-a="start">Next round</button>'; }
   if(PREF.count && room.shoe) t += ' · count '+(room.rc>0?'+':'')+room.rc+' (true '+(room.rc/Math.max(0.5, room.shoe.length/52)).toFixed(1)+')';
   if(b || s.ready || P!=='betting') t += '<i>'+fmt(s.stack-(P==='betting' ? b*FE.boxesOf(room, s)+xs.pp+xs.p3 : 0))+' left at the table</i>';
@@ -2203,10 +2203,10 @@ function bjDock(room){
     var auto = room.settings.autoDeal!==false && humansAround(room);
     h += '<button class="btn gold wide" style="margin-top:10px" data-a="start">Next round'+(auto?' · <span data-key="set-'+esc(room.code)+'-'+room.round+'" data-until="5500">5</span>s':'')+'</button></div>';
     var ck = 'cele-'+room.code+'-bj'+room.round;
-    if(mine && SEEN[ck]===undefined){ since(ck); if(mine.net>0){ sound('win', 300); if(s.hands.some(function(x){ return x.result==='bj'; })) setTimeout(confetti, 300); } else if(mine.net<0) sound('lose', 300); }
+    if(mine && SEEN[ck]===undefined){ since(ck); if(mine.net>0){ sound('win', 300); winPop('+'+fmt(mine.net), 300); if(s.hands.some(function(x){ return x.result==='bj'; })) setTimeout(confetti, 300); } else if(mine.net<0) sound('lose', 300); }
   }
-  if(BJ3.on) h += '<button class="sbet" data-a="bjbtns" style="align-self:center">Hide buttons</button>';
-  h += utilRow(room, me);
+  var u = utilRow(room, me), hb = BJ3.on ? '<button class="btn ghost" data-a="bjbtns">Hide buttons</button>' : '';
+  h += u.slice(-6)==='</div>' ? u.slice(0, -6) + hb + '</div>' : u + hb;
   return h;
 }
 

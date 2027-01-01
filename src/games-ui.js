@@ -60,7 +60,7 @@ function netTag(net){ return '<b class="nt '+(net > 0 ? 'up">+'+fmt(net) : net <
 function winPop(t, wait){
   if(wait){ setTimeout(function(){ winPop(t); }, wait); return; }
   var old = $('winPop'); if(old) old.remove();
-  var d = document.createElement('div'); d.id = 'winPop'; d.textContent = t; d.setAttribute('role', 'status');
+  var d = document.createElement('div'); d.id = 'winPop'; d.textContent = t; d.setAttribute('role', 'status'); if(!document.querySelector('#cmodal .cpdock')) d.style.left = '50%';
   document.body.appendChild(d); setTimeout(function(){ d.remove(); }, 1700);
 }
 function ngCelebrate(net, title, sub){ if(net <= 0) return; sound('win'); if(net >= 5000 && typeof cinema==='function') cinema(title, sub, net >= 50000 ? 3 : 2); else winPop('+'+fmt(net)); if(net >= 1000 && net < 5000){ try{ confetti(); }catch(e){} } }
