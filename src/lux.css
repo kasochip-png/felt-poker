@@ -597,3 +597,10 @@ html.bjcards3d #stage .bjhands,html.bjslim #stage .shoe,html.bjslim #stage .disc
 
 @media (max-width:560px){html.in3d .me .myhand.n4{gap:4px}html.in3d .me .myhand.n4 .card.lg{--w:40px}}
 .cznear .qsgo{white-space:nowrap;flex:none}
+/* photo mode (src/photo-ui.js) */
+html.phm body *{visibility:hidden}html.phm canvas,html.phm #phm,html.phm #phm *{visibility:visible}
+#phm{position:fixed;inset:0;z-index:400;pointer-events:none;display:flex;align-items:flex-end;justify-content:center;padding:0 12px calc(26px + var(--safe-bottom,0px))}
+#phm.fl{background:#fff;transition:none}#phm{transition:background .35s}
+#phm nav{display:flex;align-items:center;gap:22px;pointer-events:auto}#phm button{border:0;border-radius:12px;padding:12px 18px;min-width:104px;background:#0b0f18d9;color:#fff;font:700 15px Inter,system-ui,sans-serif;cursor:pointer}
+#phm .sh{min-width:0;width:72px;height:72px;border-radius:50%;padding:0;background:#fff;border:5px solid #0b0f18;box-shadow:0 0 0 4px #fff}#phm .sh:active{transform:scale(.92)}
+#phm figure{margin:auto;pointer-events:auto;background:#fdfaf2;padding:14px 14px 12px;border-radius:6px;box-shadow:0 20px 60px #000a;transform:rotate(-1.2deg)}#phm img{display:block;max-width:min(84vw,900px);max-height:68vh;border-radius:2px}#phm figcaption{display:flex;gap:10px;justify-content:center;margin-top:12px}#phm .g{background:#e9bd55;color:#1c1305}
