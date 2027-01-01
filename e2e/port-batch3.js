@@ -11,7 +11,7 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
   const close = async () => { for (let i = 0; i < 4; i++) { const x = await p.$('[data-grand="go"], #cmodal [data-c="close"], .czs [data-cz="back"], #czSheet [data-cz="back"], .czx'); if (!x) break; await x.click().catch(() => {}); await sleep(400); } };
   const click = sel => p.evaluate(s => { const x = document.querySelector(s); if (x && !x.disabled) { x.click(); return true; } return false; }, sel);
   const modal = () => p.evaluate(() => (document.querySelector('#cmodal') || {}).innerText || '');
-  await p.goto(URL0 + '?v5=1'); await p.waitForSelector('#czLoad.gone', { state: 'attached', timeout: 90000 }); await sleep(2000); await close();
+  await p.addInitScript(() => { try { localStorage.setItem('felt.cpbtns', '1'); } catch (e) {} }); await p.goto(URL0 + '?v5=1'); await p.waitForSelector('#czLoad.gone', { state: 'attached', timeout: 90000 }); await sleep(2000); await close();
   await p.evaluate(() => { const s = document.querySelector('[data-cz="signin"]'); if (s) s.click(); }); await p.waitForSelector('#cName');
   await p.fill('#cName', 'b3' + Math.floor(Math.random() * 99999)); await p.fill('#cPin', '1234'); await p.click('[data-cz="signup"]'); await sleep(2500); await close(); await sleep(1200); await close();
   const bank = () => p.evaluate(() => __felt.player && __felt.player.bank);

@@ -709,3 +709,7 @@ html.in3d .hdr .ibtn{white-space:nowrap}html.in3d .hdr .game{white-space:nowrap;
 @media (min-width:640px){.czhint{width:max-content;max-width:calc(100vw - 32px);white-space:nowrap}}
 /* the line with your hand in a game site's window: two buttons side by side, down in the corner, off your chips */
 @media (max-width:940px) and (min-width:641px) and (min-height:521px) and (min-aspect-ratio:1/1){html.bjslim #dock .bjbar{bottom:12px;left:10px;padding:9px 11px;gap:6px;max-width:246px;box-sizing:border-box}html.bjslim #dock .bjbar button{padding:7px 9px;font-size:12px}}
+/* roulette and craps use the same small card as every other table: your result and your bet; buttons and boards wait behind "Show buttons" */
+.modal:has(.rl3d+.cpdock.slim) :is(.cbtns,.rl3board,.rlfavs,.rl3info>.hint,.crinfo>.hint:only-child){display:none}
+.modal:has(.rl3d+.cpdock.slim) .rllast:has(>i:only-child){display:none}
+@media (max-width:700px) and (orientation:portrait){.modal.modal:has(.rl3d+.cpdock.slim) .box :is(.rlnum,.crsum){margin:0;float:left;margin-right:12px}.modal:has(.rl3d+.cpdock.slim) .box :is(.rl3info,.crtop){display:flow-root}}

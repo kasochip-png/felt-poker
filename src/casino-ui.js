@@ -1159,7 +1159,7 @@ function rl3dSync(){
 }
 function rl3dHTML(err){
   var res = RLT.res, tot = rlTotal(), bank = rlBank();
-  var h = '<i class="rldock rl3d"></i><div class="rl3top"><h3>Roulette</h3><span class="dim">Single zero · numbers pay 35 to 1</span></div>'+czHowTag()+err;
+  var h = '<i class="rldock rl3d"></i>'+cpDockTag()+'<div class="rl3top"><h3>Roulette</h3><span class="dim">Numbers pay 35 to 1</span></div>'+err;
   h += '<div class="rl3info">';
   if(RLT.spinning) h += '<div class="rlnum">…</div><div class="hint">Ball’s rolling. Watch the wheel.</div>';
   else if(res) h += '<div class="rlnum c-'+rlCol(res.n)+'">'+res.n+'</div><div class="dim">'+(res.win?'Paid '+fmt(res.win):'No win this time')+(res.bet?netTag(res.win - res.bet):'')+'</div>';
@@ -1305,7 +1305,7 @@ function cr3dSync(){
 }
 function cr3dHTML(err){
   var st = crState(), res = CRP.res, bank = crBank(), pend = crPending(), up = FELT_CRAPS.onTable(st);
-  var h = '<i class="rldock rl3d"></i><div class="rl3top"><h3>Craps</h3><span class="dim">'+(st.p?'The point is <b>'+st.p+'</b>':'Come-out roll')+'</span></div>'+czHowTag()+err;
+  var h = '<i class="rldock rl3d"></i>'+cpDockTag()+'<div class="rl3top"><h3>Craps</h3><span class="dim">'+(st.p?'The point is <b>'+st.p+'</b>':'Come-out roll')+'</span></div>'+err;
   h += '<div class="crtop"><div class="crtray'+(CRP.rolling?' rolling':'')+'">'+crDie(CRP.d[0],0)+crDie(CRP.d[1],1)+'</div><div class="crinfo">';
   if(CRP.rolling) h += '<div class="hint">Dice are out</div>';
   else if(res) h += '<div class="crsum">'+res.sum+'</div><div class="dim">'+esc(res.msg)+(res.back?'<b class="nt up">Paid '+fmt(res.back)+'</b>':'')+'</div>';
@@ -1313,7 +1313,7 @@ function cr3dHTML(err){
   if(!CRP.rolling && st.p && st.pass && !st.podds && !CRP.bets.podds) h += '<div class="hint"><b>Tip:</b> put chips on <b>PASS ODDS</b>. It pays the true odds, so the house keeps nothing.</div>';
   h += '</div></div>';
   if(CRP.last.length) h += '<div class="rllast crlast">'+CRP.last.slice(0,8).map(function(n){ return '<i class="'+(n===7?'c-r':'c-k')+'">'+n+'</i>'; }).join('')+'</div>';
-  h += '<div class="rl3bet"><span>New bets <b>'+fmt(pend)+'</b>'+(up?' · riding <b>'+fmt(up)+'</b>':'')+'</span><span>Bank <b>'+fmt(bank - pend)+'</b></span></div>';
+  h += '<div class="rl3bet"><span>'+(pend||!up?'New bets <b>'+fmt(pend)+'</b>':'')+(up?(pend?' · riding':'Riding')+' <b>'+fmt(up)+'</b>':'')+'</span><span>Bank <b>'+fmt(bank - pend)+'</b></span></div>';
   h += '<div class="cbtns"><button class="btn gold" data-c="crroll"'+(CRP.rolling||CRP.resolving||(!pend&&!up)||pend>bank?' disabled':'')+'>'+(pend?'Roll · '+fmt(pend):up?'Roll':'Place a bet')+'</button><button class="btn ghost" data-c="crclear"'+(CRP.rolling||!pend?' disabled':'')+'>Clear</button></div>';
   if(res && !CRP.rolling){ var pr = crPresses(); if(pr.length || crSameOk()) h += '<div class="cbtns crquick">'+pr.map(function(k){ return '<button class="btn ghost" data-c="crpress" data-k="'+k+'">Press '+(k.indexOf('hard')===0?'hard ':'')+k.replace(/\D/g,'')+' · +'+fmt(st[k])+'</button>'; }).join('')+(crSameOk()?'<button class="btn ghost" data-c="crsame">Same bets · '+fmt(crLastTotal())+'</button>':'')+'</div>'; }
   h += '<button class="rl3board" data-c="crboard">'+(CRP.board?'Hide the odds':'What each bet pays')+'</button>';

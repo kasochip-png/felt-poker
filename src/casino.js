@@ -880,7 +880,7 @@ function rlFocus(on) {
   // chips along the near edge. The picture is centred in the space left of the bet panel, and your own character
   // (and anyone standing between you and the table) steps out of the shot.
   // a narrow window pulls the camera back until the wheel, the last column and the SPIN plate all fit beside the panel
-  const ww = innerWidth, wh = innerHeight, free = ww < 700 ? 0 : (ww - Math.min(330, ww * 0.34) - 12) / wh, far = free ? Math.max(1, Math.min(1.45, 1.62 / free)) : 1.14;
+  const ww = innerWidth, wh = innerHeight, free = ww < 700 ? 0 : (ww - (document.querySelector('.modal .cpdock:not(.slim)') ? Math.min(330, ww * 0.34) : Math.min(320, Math.max(ww * 0.3, 250))) - 12) / wh, far = free ? Math.max(1, Math.min(1.45, 1.62 / free)) : 1.14;
   const lens = free ? Math.min(70, Math.atan(Math.tan(23 * Math.PI / 180) * Math.max(1, 1.4 / free / far)) * 360 / Math.PI) : 46;   // as far back as it goes and still too narrow: a wider lens
   const p = rlWorld(-0.3, 0.9 + 3.85 * far, 0.15 + 3.15 * far), l = rlWorld(-0.12, 0.9, 0.15); if (!p) return false;
   focusView(p, [rlWorld(-1.9, 1, 0), rlWorld(-2.6, 1, 0.4), rlWorld(0.85, 1, 0), rlWorld(0.5, 1, 1.1), rlWorld(2.4, 1, 0), rlWorld(2.4, 1, 1.0)]);
