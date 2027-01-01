@@ -218,7 +218,7 @@ function mkSbQuickHTML(){
 }
 function mkSbBar(){ var S = MK.sb, ms = mkSbMs();
   if(S.phase==='bet') return '<b>BETTING OPEN</b> closes in <em>'+mkDur(S.betMs - ms)+'</em>'+(S.count?' · '+S.count+' player'+(S.count>1?'s':'')+' in · '+fmt(S.pool)+' wagered':'');
-  if(S.phase==='live' || S.phase==='settling') return '<b class="live">● LIVE</b> games in progress';
+  if(S.phase==='live' || S.phase==='settling') return '<b class="live">● LIVE</b> next bets in <em>'+mkDur(Math.max(0, S.liveMs - (S.phase==='live' ? ms : S.liveMs)) + S.endMs)+'</em>';
   return '<b>FINAL</b> next games open in <em>'+mkDur(S.endMs - ms)+'</em>'; }
 function mkSbLive(){
   var S = MK.sb; if(!S) return; var bar = document.getElementById('mkSbBar'); if(bar) bar.innerHTML = mkSbBar();

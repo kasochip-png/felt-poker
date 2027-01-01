@@ -101,8 +101,8 @@ function sp6Bet(b, k) {
 }
 // while the League games are on, the camera leaves the counter and moves in on the games you bet on
 function sp6Cam(S, dt) {
-  const U = window.MK, watch = U.sbt === 'quick' && S.phase !== 'bet', key = watch ? 'live' : 'bet', T = SPT6.tray, D = spDef6(); if (T && T.g) T.g.visible = !watch;
-  if (key !== SPT6.phase) { const was = SPT6.phase; SPT6.phase = key; if (key === 'bet') { if (was) camAnim = { t0: performance.now(), dur: 1100, fromP: cam.position.clone(), toP: cpWorld(SPT6.o, ...D.cam[0]), fromL: lookNow.clone(), toL: cpWorld(SPT6.o, ...D.cam[1]), fromF: cam.fov, toF: 50, done: null }; return; } SPT6.p.copy(cam.position); SPT6.l.copy(lookNow); if (!was) return; }
+  const U = window.MK, watch = U.sbt === 'quick' && S.phase !== 'bet', key = watch ? 'live' : 'bet', T = SPT6.tray, D = spDef6(); if (T && T.g) T.g.visible = !watch; if (TB.g) TB.g.visible = !watch;   // the chips go with the counter
+  if (key !== SPT6.phase) { const was = SPT6.phase; SPT6.phase = key; if (key === 'bet') { if (was) camAnim = { t0: performance.now(), dur: 1100, fromP: cam.position.clone(), toP: cpWorld(SPT6.o, ...D.cam[0]), fromL: lookNow.clone(), toL: cpWorld(SPT6.o, ...D.cam[1]), fromF: cam.fov, toF: FV && FV.fov || 50, done: null }; return; } SPT6.p.copy(cam.position); SPT6.l.copy(lookNow); if (!was) return; }
   if (!watch) return; camAnim = null; const mine = [...new Set((U.mine || []).map(x => x.g))], gs = mine.length ? mine : [0, 1, 2], lo = Math.min(...gs) - 1, hi = Math.max(...gs) - 1, mid = (lo + hi) / 2 * SP6_X, sp = hi - lo, asp = innerWidth < 700 ? 1 : Math.min(1.5, (innerWidth - 330) / innerHeight), far = (sp * SP6_X + 2.75) / (0.933 * asp), p = cpWorld(SPT6.o, mid, 1.3 + far * 0.42, SP6_Z + far * 0.9), l = cpWorld(SPT6.o, mid, 1.22, SP6_Z - 0.2), e = 1 - Math.exp(-dt * 2.2);
   SPT6.p.lerp(p, e); SPT6.l.lerp(l, e); cam.position.copy(SPT6.p); lookNow.copy(SPT6.l); cam.lookAt(lookNow); if (cam.fov !== 50) { cam.fov = 50; cam.updateProjectionMatrix(); }
 }

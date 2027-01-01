@@ -52,7 +52,7 @@ var HOW = {
   auction: { cell:'bid', bet:'Drop chips on the block to build your bid', go:'Press <b>BID</b>', win:'The top bid when the hammer falls keeps the treasure. If someone tops you, your chips come right back.' },
   bank: { steps:['Drop chips in the vault to save them', 'They earn interest <b>every day</b>, and you can take them out any time'] },
   stocks: { steps:['Tap a company, then drop chips to buy shares', 'If the price goes up, sell for more than you paid. Prices can go down too'] },
-  sports: { steps:['Drop chips on the team you think will win', 'Press <b>PLACE BET</b>. You get paid the odds shown if you’re right'] },
+  sports: { wait:function(){ return MK.sb && MK.sb.phase!=='bet' && 'These games are playing now. You can bet on the <b>next ones</b> soon'; }, steps:['Drop chips on the team you think will win', 'Press <b>PLACE BET</b>. You get paid the odds shown if you’re right'] },
   blackjack: { steps:['Put chips in your circle, then wait for the deal', 'Get closer to <b>21</b> than the dealer without going over. Faces are 10, aces 1 or 11', '<b>Hit</b> takes a card, <b>Stand</b> keeps your hand. The dealer draws to 17', 'The small circles are extra bets on your first cards: <b>Pair</b> pays up to 25 to 1, <b>21+3</b> up to 100 to 1'] },
   poker: { steps:['You get two cards of your own. Five shared cards come out on the table', '<b>Check</b> or <b>call</b> to stay in, <b>raise</b> to bet more, <b>fold</b> to give up the hand', 'Best five cards wins the pot, or make everyone else fold'] },
   omaha: { steps:['You get <b>four</b> cards. Five shared cards come out on the table', 'Your hand is always <b>two of yours and three from the table</b>, never one or three', 'The biggest bet allowed is the size of the pot. Everyone hits more in Omaha, so wait for strong hands'] },
@@ -73,6 +73,7 @@ function coTable(){ var C = window.FELT_CASINO; return CP.modal && C && C.chips 
 function coStep(){
   var H = HOW[CO.g], T = coTable();
   if(H.quiet && CO.stage==='bet' && H.quiet()) return null;   // nothing to press right now: just watch
+  if(H.wait && H.wait()) return { n: 1, of: H.steps.length, say: H.wait() };
   if(!T || !H.bet) { var S = H.steps || [H.bet, H.go, H.win].filter(Boolean); if(H.now){ var nw = H.now(); if(nw > CO.i) CO.i = nw; if(CO.i >= S.length){ coDone(); return null; } }
     else if(!CO.force && !document.hidden){ if(CO.ti !== CO.g+CO.i){ CO.ti = CO.g+CO.i; CO.tk = 0; } else if(++CO.tk > 40){ if(++CO.i >= S.length){ coDone(); return null; } } }   // about ten seconds each, then it moves on and gets out of the way
     return { n: CO.i+1, of: S.length, say: S[CO.i], next: CO.i < S.length-1 ? 'Next' : 'Got it' }; }
