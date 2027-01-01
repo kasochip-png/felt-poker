@@ -2728,13 +2728,12 @@ function deskRide6() {
   const hw = (w - fi) / w / e[0], hh = (h - up) / h / e[5], d = 1, s = Math.min(1.8 * hw * d / 1.6, 0.62 * hh * d), sn = Math.sin(0.82), cs = Math.cos(0.82);   // as wide as the free part of the screen, but never more than its lower third or so
   DESK6.m.compose(new THREE.Vector3(0, -hh * (d - 0.62 * s * cs) * 0.97 + 0.62 * s * sn, -d), DESK6.q, new THREE.Vector3(s, s, s)).multiply(new THREE.Matrix4().makeTranslation(0, -1.3, -0.86));
   TB.g.matrix.multiplyMatrices(cam.matrixWorld, DESK6.m); TB.g.matrixWorldNeedsUpdate = true; TB.g.updateMatrixWorld(true);
-  if (DESK6.n < 2) { DESK6.n++; TB.g.traverse(o => { o._b6 = undefined; o._z6 = 0; }); }   // measured again once it stands in front of you, or the first pictures leave the tray out (lean6.js)
 }
 function boDesk(cb) {
   const D = cpDef('crash'); if (!BO || !BO.focus || !tbOpen('crash', cb, { obj: DESK6.P, ride: deskRide6, y: D.y, cap: D.cap, dealer: new THREE.Vector3(0, 1.9, -0.6), cells: D.cells, home: D.home, acts: D.acts })) return false;
   TB.g.add(cpTray('crash', D));
   if (!DESK6.scr) { const g = DESK6.scr = new THREE.Group(), box = new THREE.Mesh(new RoundedBoxGeometry(0.98, 0.64, 0.05, 3, 0.03), BO.bezel), sc = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.56), BO.termMat); sc.position.z = 0.03; g.add(box, sc); g.position.set(0, 1.46, 0.44); g.rotation.x = -0.7; g.scale.setScalar(0.62); }
-  TB.g.add(DESK6.scr); DESK6.n = 0; return true;
+  TB.g.add(DESK6.scr); return true;
 }
 function cpChips3D(game, cb) {
   const o = cpObj && cpObj.userData.game === game ? cpObj : cpTable(game), D = cpDef(game); if (!o || !D) return false;

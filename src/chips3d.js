@@ -39,7 +39,7 @@ function tbOpen(game, cb, spec) {
   const o = spec && spec.obj ? spec.obj : picks.find(p => p.userData.kind === 'table' && p.userData.game === game); if (!o) return false;
   tbClose();
   TB.on = true; TB.game = game; TB.cb = cb || {}; TB.P = o.userData.P; TB.Pi = TB.P.clone().invert();
-  TB.g = new THREE.Group(); TB.g.userData.dyn = true; scene.add(TB.g); TB.ride = (spec && spec.ride) || null; if (TB.ride) { TB.g.matrixAutoUpdate = false; TB.ride(); }
+  TB.g = new THREE.Group(); TB.g.userData.dyn = true; scene.add(TB.g); TB.ride = (spec && spec.ride) || null; if (TB.ride) { TB.g.matrixAutoUpdate = false; if (BT6) BT6.dyn.add(TB.g); TB.ride(); }   // dyn: how far off it is gets measured from where it is now, not from where the camera was when you sat down
   if (game === 'roulette') {
     // the printed layout is a 1024x512 canvas on a 3.4 x 1.7 plane centred at x 0.85: map its boxes (src/rl.js) to table space
     const X = px => -0.85 + px / 1024 * 3.4, Z = py => -0.85 + py / 512 * 1.7;
