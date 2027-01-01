@@ -325,17 +325,17 @@ function cRenderModal(){
     h += '<div class="cbtns">'+(!(sp && sp.going) && !(sp && sp.done) && ns<=0 ? '<button class="btn gold" data-c="spin">Spin!</button>' : '')+'<button class="btn ghost" data-c="close">'+(sp && sp.done ? 'Nice' : 'Close')+'</button></div>';
   } else if(m==='slots'){
     var slT = slTh();
-    h += '<h3>'+(slT ? esc(slT.title)+' <small class="dim">· '+esc(slT.sub)+'</small>' : 'Felt Slots')+(SL.fun?' <small class="dim">· fun chips</small>':'')+'</h3>'+err;
+    h += '<h3>'+(slT ? esc(slT.title)+' <small class="dim">'+esc(slT.sub)+'</small>' : 'Felt Slots')+(SL.fun?' <small class="dim">· fun chips</small>':'')+'</h3>'+err;
     if(!SL.d3 && slT && window.FELT_SLOTSKINS) h += '<div class="sthemes">'+window.FELT_SLOTSKINS.THEMES.map(function(t){ return '<button class="sthm'+(t.key===slT.key?' on':'')+'" data-sltheme="'+t.key+'"'+(SL.spinning?' disabled':'')+'>'+window.FELT_SLOTSKINS.img(t,'7')+esc(t.title)+'</button>'; }).join('')+'</div>';
     if(!SL.fun && luckyOn()) h += '<div class="slucky"><b>LUCKY 10</b> 7s land more often right now · '+luckyLeft()+'</div>';
-    else if(!SL.fun && LUCKY.nextAt > Date.now()) h += '<div class="slucky off">Lucky 10 starts in '+Math.max(1, Math.ceil((LUCKY.nextAt - Date.now())/60000))+' min: 7s land more often for 10 minutes every hour</div>';
+    else if(!SL.fun && LUCKY.nextAt > Date.now()) h += '<div class="slucky off" title="7s land more often for 10 minutes every hour">Lucky 10 in '+Math.max(1, Math.ceil((LUCKY.nextAt - Date.now())/60000))+' min: more 7s</div>';
     var won = SL.res && SL.res.mult>1;   // a single 7 only gives your bet back, so it doesn't light up like a win
     if(SL.d3){
       // sitting at the real machine: the reels on the cabinet are the game, this is just the bet card
       var slSlim = slChips() && cpSlim(); setTimeout(slSync, 0);
       h += '<i class="rldock rl3d'+(slSlim?' slim':'')+'"></i>'+(slChips() ? cpBtnsTag() : '');
       h += '<div class="rl3bet"><span>Bet <b>'+fmt(SL.bet)+'</b></span><span class="'+(won?'cgold':'')+'">Win <b id="swin">'+(SL.res&&SL.res.win?fmt(SL.res.win):'0')+'</b></span><span>Bank <b>'+fmt(slBank())+'</b></span></div>';
-      h += '<div class="sres" id="sres">'+(SL.spinning ? 'Good luck' : SL.res ? (SL.res.mult>1 ? '<b class="cgold">'+esc(slName(SL.res))+'</b> pays '+SL.res.mult+'× your bet' : SL.res.mult===1 ? '<b>'+esc(slName(SL.res))+'</b> · your bet back' : 'No win. Pull again?') : (slChips()?'Drag chips onto BET, then press SPIN or pull the lever. ':'Pull the lever or press Space. ')+'Line up 7s and matching symbols on the center line.')+'</div>';
+      h += '<div class="sres" id="sres">'+(SL.spinning ? 'Good luck' : SL.res ? (SL.res.mult>1 ? '<b class="cgold">'+esc(slName(SL.res))+'</b> pays '+SL.res.mult+'× your bet' : SL.res.mult===1 ? '<b>'+esc(slName(SL.res))+'</b> · your bet back' : 'No win. Pull again?') : (slChips()?'':'Pull the lever or press Space. ')+'Line up 7s and matching symbols on the center line.')+'</div>';
       h += '<div class="sbets">'+[10,50,100,500,1000,5000,10000].map(function(b){ return '<button class="sbet'+(SL.bet===b?' on':'')+'" data-sbet="'+b+'"'+(b>slBank()||SL.spinning?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
       h += '<div class="cbtns"><button class="btn gold" data-c="pull"'+(SL.spinning||!SL.bet||slBank()<SL.bet?' disabled':'')+'>'+(SL.bet?'Spin · '+fmt(SL.bet):'Put chips on BET')+'</button><button class="btn ghost" data-c="close">Done</button></div>';
       h += slPayHTML();

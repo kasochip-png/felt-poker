@@ -4,6 +4,8 @@
 - Pace: payouts shorter (win about 1.8 s, loss 0.75 s); a tap on the table skips them (`TB.rush` in chips3d.js, reset by `tbClose`). Dragon Tiger, baccarat and card games wait less.
 - Windows 701 to 900 wide (most game sites): the side panel is a small card (src/lux.css). Bank, chess and Speedway menus use the same brown-black and gold as the rest.
 - Horse race: two floodlight poles stood in the camera's path, moved out. The sky covered only half the circle, so the far side was a black hole: a second half shows only while the camera is on the track (track5 in casino5.js). The "drop a chip" tip waits until betting is open.
+- Roulette, craps and slots use the same small card as the other tables (`.rl3d+.cpdock.slim` in lux.css); "Show buttons" brings the old one back. Tests that click the old buttons set localStorage felt.cpbtns=1 or press the plate.
+- Tips (coach-ui.js) move on by themselves after about ten seconds.
 - Photo mode and the shop: `clearView6()` in casino.js hides anyone standing between the camera and you.
 
 ## Jan 1, 11:40 AM ET: Blast Off's desk, cleaner panels (tested, not live)

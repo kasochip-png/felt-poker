@@ -713,3 +713,6 @@ html.in3d .hdr .ibtn{white-space:nowrap}html.in3d .hdr .game{white-space:nowrap;
 .modal:has(.rl3d+.cpdock.slim) :is(.cbtns,.rl3board,.rlfavs,.rl3info>.hint,.crinfo>.hint:only-child){display:none}
 .modal:has(.rl3d+.cpdock.slim) .rllast:has(>i:only-child){display:none}
 @media (max-width:700px) and (orientation:portrait){.modal.modal:has(.rl3d+.cpdock.slim) .box :is(.rlnum,.crsum){margin:0;float:left;margin-right:12px}.modal:has(.rl3d+.cpdock.slim) .box :is(.rl3info,.crtop){display:flow-root}}
+/* the slot machines' card: top right like everywhere else, short lines */
+@media (min-width:701px){.modal.modal.m-slots:has(.rl3d.slim){align-items:flex-start}.modal.modal.m-slots:has(.rl3d.slim) .box{margin:12px 12px 0 0;width:min(320px,max(30vw,250px))!important;max-width:min(320px,max(30vw,250px))!important}}
+.modal:has(.rl3d.slim) .sres{font-size:14px;line-height:1.45;text-align:left;margin:8px 0}

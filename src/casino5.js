@@ -2698,7 +2698,7 @@ function cpTray(game, D) {
     if (Y.spots) D.cells.forEach((q, i) => { const s = Y.spots[i], x0 = (q.x0 + Y.w / 2) * PX, y0 = (q.z0 - Y.z0) * PX, cw = (q.x1 - q.x0) * PX, ch = (q.z1 - q.z0) * PX, mx = x0 + cw / 2;
       c.fillStyle = s[3] || '#0b3a2d'; c.fillRect(x0, y0, cw, ch); c.strokeStyle = '#e9bd55'; c.lineWidth = 4; c.strokeRect(x0, y0, cw, ch); c.fillStyle = '#ffe7b0';
       if (s[2]) { c.font = '800 30px Inter, Arial'; c.fillText(s[1], mx, y0 + ch * 0.17, cw - 16); c.font = '900 44px Inter, Arial'; c.fillText(s[2], mx, y0 + ch * 0.83, cw - 16); }
-      else { c.font = '700 62px Cinzel, Georgia'; c.fillText(s[1], mx, y0 + ch * 0.15); c.fillText(s[1], mx, y0 + ch * 0.87); } });
+      else { c.font = '700 62px Cinzel, Georgia'; c.fillText(s[1], mx, y0 + ch * 0.87); } });
   });
   const top = new THREE.Mesh(new THREE.PlaneGeometry(Y.w, d), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92 })); top.rotation.x = -Math.PI / 2; top.position.set(0, Y.y, zc); g.add(top);
   return (cpTrays[game] = g);
