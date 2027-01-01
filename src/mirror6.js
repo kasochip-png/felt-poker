@@ -50,12 +50,12 @@ function waterFx6(m, x, z, rx, rz) {
       // the bottom, seen through the surface: bent by the waves, and further away the flatter you look
       vec2 wB6 = wP6.xz - wV6.xz / max(0.28, wV6.y) * 0.5 - wG6 * 0.055, wT6 = abs(fract(wB6 * 2.2) - 0.5); vec2 wI6 = floor(wB6 * 2.2);
       float wH6 = fract(sin(dot(wI6, vec2(12.99, 78.23))) * 43758.5), wL6 = smoothstep(0.455, 0.49, max(wT6.x, wT6.y)), wE6 = uWC.z > 0.0 ? min(4.8 - abs(wB6.x - uWC.x), uWC.w + 1.0 - abs(wB6.y - uWC.y)) : 0.6;
-      vec3 wF6 = mix(vec3(0.34, 0.66, 0.68), vec3(0.50, 0.80, 0.78), wH6); wF6 = mix(wF6, vec3(0.82, 0.86, 0.80), wL6 * 0.6);
-      float wD6 = smoothstep(-0.1, 2.1, wE6); wF6 *= mix(vec3(0.58, 0.96, 0.94), vec3(0.04, 0.36, 0.52), wD6);   // shallow at the edge is turquoise, the middle is deep
-      float wK6 = caus6(wB6 * 2.6); wF6 += vec3(0.55, 0.85, 0.80) * min(1.5, wK6) * mix(0.55, 0.30, wD6);
-      if (uWC.z > 0.0) { vec2 q = (wP6.xz - uWC.xy) / uWC.zw; float r = abs(length(q) - 1.0) * 3.2, n = sin(wP6.x * 17.0 + uWT * 1.3 + wG6.x * 5.0) * sin(wP6.z * 15.0 - uWT * 1.1 + wG6.y * 5.0) * 0.5 + 0.5; wF6 = mix(wF6, vec3(0.95, 1.0, 1.0), smoothstep(0.9, 0.1, r) * smoothstep(0.35, 0.85, n + 0.25 - r * 0.3) * 0.75); }   // foam where the jets come down
+      vec3 wF6 = mix(vec3(0.34, 0.66, 0.68), vec3(0.50, 0.80, 0.78), wH6); wF6 = mix(wF6, vec3(0.82, 0.86, 0.80), wL6 * 0.4);
+      float wD6 = smoothstep(-0.2, 1.5, wE6); wF6 *= mix(vec3(0.04, 0.66, 0.84), vec3(0.0, 0.22, 0.52), wD6);   // shallow at the edge is turquoise, the middle is deep
+      float wK6 = caus6(wB6 * 2.6); wF6 += vec3(0.30, 0.90, 1.0) * min(1.5, wK6) * mix(0.42, 0.40, wD6);
+      if (uWC.z > 0.0) { vec2 q = (wP6.xz - uWC.xy) / uWC.zw; float r = abs(length(q) - 1.0) * 3.2, n = sin(wP6.x * 17.0 + uWT * 1.3 + wG6.x * 5.0) * sin(wP6.z * 15.0 - uWT * 1.1 + wG6.y * 5.0) * 0.5 + 0.5; wF6 = mix(wF6, vec3(0.95, 1.0, 1.0), smoothstep(0.9, 0.1, r) * smoothstep(0.35, 0.85, n + 0.05 - r * 0.3) * 0.3); }   // foam where the jets come down
       float wR6 = 0.03 + 0.97 * pow(1.0 - clamp(wV6.y, 0.0, 1.0), 5.0);
-      diffuseColor.rgb = wF6 * 0.5 * (1.0 - wR6);`).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = wF6 * 0.2 * (1.0 - wR6);')
+      diffuseColor.rgb = wF6 * 0.36 * (1.0 - wR6);`).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = wF6 * 0.26 * (1.0 - wR6);')
       .replace('#include <normal_fragment_maps>', `normal = normalize(normal - mat3(viewMatrix) * vec3(wG6.x, 0.0, wG6.y) * 0.13);`); };
   return m;
 }
