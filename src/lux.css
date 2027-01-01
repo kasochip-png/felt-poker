@@ -527,7 +527,7 @@ body:has(.modal .cpdock.slim) #fbBtn{right:16px}
 .modal.m-ng:has(.bodock) .box{width:100%;max-width:none;max-height:40vh;padding:10px 14px;display:flex;flex-direction:column}
 .modal.m-ng:has(.bodock) .box>*{flex:none;order:5}.modal.m-ng:has(.bodock) .box>:is(.mx,.ngtop,.bodock){order:0}.modal.m-ng:has(.bodock) .box>.crg{order:1}.modal.m-ng:has(.bodock) .box>.cbtns{order:2;margin:8px 0}.modal.m-ng:has(.bodock) .box>.crctl{order:3;flex-wrap:nowrap}
 .modal.m-ng:has(.bodock) .box>.mx.mx{float:none;align-self:flex-end;margin:0 0 -30px}
-.modal.m-ng:has(.bodock) .ngbank,.modal.m-ng:has(.bodock) :is(.ngsub,.ngkick){display:none}
+.modal.m-ng:has(.bodock) .ngbank,.modal.m-ng:has(.bodock) .ngsub{display:none}
 .modal.m-ng:has(.bodock) .crg.crdock{height:74px}.modal.m-ng:has(.bodock) .crg.crdock .crx2{font-size:42px}
 .modal.m-ng:has(.bodock) .crhist{flex-wrap:nowrap;overflow:hidden;justify-content:flex-start;margin:6px 0}
 }
@@ -677,7 +677,6 @@ html:not(.cprules) .modal:has(.cpdock.slim) :is(.rules,.oddsbar,.sixbets,.cphint
 .twlist{min-width:170px}.twf{gap:14px}
 /* phones: no kicker line, options side by side, and the result of a hand above the pay table, never under the fold */
 @media (max-width:700px) and (orientation:portrait){
-  .modal:has(.cpdock) .ngkick{display:none}
   .modal:has(.cpdock.slim) .vpmach{display:flex;flex-direction:column}.modal:has(.cpdock.slim) .vpmsg{order:-1;margin:0 0 8px;min-height:0}
   .modal:has(.cpdock.slim) .plopts{flex-wrap:nowrap;gap:6px;margin-top:4px}.modal:has(.cpdock.slim) .plopts .seg button{padding:7px 7px;font-size:12px}
 }
@@ -699,7 +698,7 @@ body:has(#cine .cine) #coBar{opacity:0}
 /* Blast Off's side panel beside the desk */
 .modal:has(.cpdock.slim) .box .crlist>div{display:flex;gap:10px;justify-content:space-between;grid-template-columns:none}.modal:has(.cpdock.slim) .box .crlist>div>span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 /* small phones: the two buttons at the foot never touch, results fit without scrolling, pay tables have room between name and prize */
-@media (max-width:760px) and (orientation:landscape){.modal.modal .box>.cpbtns.cpbtns{padding:5px 7px;font-size:10px;letter-spacing:0}.modal:has(.cpdock.slim) .ngkick{display:none}}
+@media (max-width:760px) and (orientation:landscape){.modal.modal .box>.cpbtns.cpbtns{padding:5px 7px;font-size:10px;letter-spacing:0}}
 @media (max-width:700px) and (orientation:portrait){.modal:has(.cpdock.slim) .crsum{width:auto;height:auto;border:0;background:none;box-shadow:none;font-size:22px;line-height:1.1;margin:0}.modal:has(.cpdock.slim) .kpay.mspay{width:100%;max-width:none;box-sizing:border-box;font-size:12px}}
 /* the bar over a table stays one line in a game site's window; the table code is in the menu too */
 html.in3d .hdr .ibtn{white-space:nowrap}html.in3d .hdr .game{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
@@ -726,3 +725,5 @@ html.in3d .hdr .ibtn{white-space:nowrap}html.in3d .hdr .game{white-space:nowrap;
 .czload .czbar{width:min(300px,60vw);height:4px;background:#ffffff2e}.czload small{color:#f6e7c4;font-size:14px;text-shadow:0 1px 6px #000}
 @keyframes czdrift{from{transform:scale(1)}to{transform:scale(1.14) translateY(1.5%)}}
 @media (prefers-reduced-motion:reduce){.czload::before{animation:none}}
+/* Sportsbook and Exchange: the stadiums and the 16 towers show the games and prices, so the small card leaves the lists out ("Show buttons" has them) */
+.modal:has(.cpdock.slim) :is(.mkgames,.mkhint,.mklist,.mknews){display:none}

@@ -691,7 +691,7 @@ function czSheet(){
     if(HIK && !ud.code){ if(ud.hi){ k0 = Math.min(HIK, n-1); } else { k1 = Math.min(HIK, n); } if(CF.stakes<k0) CF.stakes=k0; if(CF.stakes>=k1) CF.stakes=k1-1; }
     var S = cStakes(g, CF.stakes, pv);
     if(!CF.buyin || CF.buyin<S.minBuy || CF.buyin>S.maxBuy) CF.buyin = Math.min(S.def, Math.max(S.minBuy, Math.min(S.maxBuy, p.bank)));
-    h += '<div class="czkick">'+(ud.code?'<span class="livedot"></span> Live table':'Competitive')+'</div><h3>'+(CZ_PV[pv]||CZ_NAMES[g])+'</h3>'+err;
+    h += (ud.code ? '<div class="czkick"><span class="livedot"></span> Live table</div>' : '')+'<h3>'+(CZ_PV[pv]||CZ_NAMES[g])+'</h3>'+err;
     if(pv==='omaha') h += '<p class="hint">Four cards each. Your hand is always <b>two of yours plus three from the table</b>. The most you can bet is the pot.</p>';
     if(sg) h += '<p class="hint">Six players, one entry, 1,500 tournament chips each. Blinds go up every 4 hands. Last one standing wins <b class="cgold">'+fmt(FE.sngPrize({sng:{fee:S.minBuy,n:6}},1))+'</b>, second gets <b class="cgold">'+fmt(FE.sngPrize({sng:{fee:S.minBuy,n:6}},2))+'</b>.</p>'+prkHTML(0);
     if(ud.code && sg) h += '<p class="hint">Join '+esc(ud.host||'the players')+'. It starts when the seats fill up.</p>';
@@ -1890,7 +1890,7 @@ function czDartsHTML(err){
   if(!DARTS.d3) h += '<canvas id="dCan" width="560" height="560" class="dcan"></canvas>';
   if(DARTS.d3){   // at the real board: the same panel as every other game on the floor
     var on = md==='axe'?'Axes':md==='archery'?'Arrows':'Darts', tile = function(n, id, v){ return '<div class="skstat"><small>'+n+'</small><b'+(id?' id="'+id+'"':'')+'>'+v+'</b></div>'; };
-    h = '<i class="thdock"></i><div class="ngtop"><div><div class="ngkick">FELT CASINO</div><h3>'+T[0]+'</h3><div class="ngsub">Skill game · free · three '+on.toLowerCase()+', best score counts</div></div></div>'+err
+    h = '<i class="thdock"></i><div class="ngtop"><div><h3>'+T[0]+'</h3><div class="ngsub">Skill game · free · three '+on.toLowerCase()+', best score counts</div></div></div>'+err
       +'<p class="hint">'+(matchMedia('(pointer:coarse)').matches ? T3[md].replace('Click', 'Tap') : T3[md])+'</p>'+(md==='archery' ? '<p class="hint" id="dWind">'+dWind()+'</p>' : '')
       +'<div class="dtiles">'+tile(on, 'dLeft', 3-DARTS.darts.length)+tile('Score', 'dScore', DARTS.score)+tile('Best', '', best)+'</div>';
   } else

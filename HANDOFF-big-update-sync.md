@@ -4,6 +4,9 @@
 - `public/img/load.webp` behind the loading bar (CSS in lux.css/style.css, preload in build.sh).
 - `atGame6`/`sameGame6` in `src/casino.js`: while you sit at a game, clicks and hover on other machines do nothing, unless it's the same kind of machine.
 - `compAuth` in `src/comp-ui.js` keeps asking every 5 s while a saved player isn't in; `call` in `src/net.js` waits in two halves so a long freeze isn't taken for "no answer". Measured: 8x slower processor signs in before the casino shows (was never).
+- Arriving somewhere from the Map: the button always belongs to the thing you came for (`came` in casino.js); sofas rank below games. `pickBox6` puts an unseen click box around a model (Sportsbook stadiums, Exchange towers), which had no button at all.
+- Sit-down card tables: `travel` moves the view so the card on the right doesn't cover the table, closer upstairs so the railing is behind you. Craps layout redrawn (real dice on the hardways) and framed in the middle.
+- Small card at the Sportsbook and Exchange leaves the lists out (last lines of lux.css).
 - `tbClose` in `src/chips3d.js` frees a closed table's shapes. "Solo vs bots" is hidden in the solo copy.
 
 ## Jan 1, 12:00 noon ET: pace, game-site windows, horse race (tested, pushed, NOT live)

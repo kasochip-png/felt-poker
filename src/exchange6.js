@@ -15,6 +15,7 @@ function exPodium6(F, pz, mats) {
   const cm = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.3, emissive: 0x222222 }), body = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), cm, 36), wick = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), cm, 36); for (const q of [body, wick]) { q.frustumCulled = false; for (let i = 0; i < 36; i++) q.setColorAt(i, new THREE.Color('#fff')); pl.add(q); }
   const o = new THREE.Group(); o.position.set(0, 0, pz + 4.6); F.g.add(o); F.g.updateMatrixWorld(true); const P = o.matrixWorld.clone(); F.g.remove(o);
   o.userData = { kind: 'ng', game: 'stocks', P, seats: [], piece: { hit(ray) { for (const r of EX6.rows) { const h = ray.intersectObject(r.p, false)[0]; if (h) return S[EX6.rows.indexOf(r) * 4 + Math.min(3, Math.floor(h.uv.x * 4))].sym; } const h = ray.intersectObject(glass, false)[0]; return h ? S[h.instanceId].sym : null; } } }; EX6.o = o;
+  pickBox6(F.g, 0, pz + 0.2, 4.2, 2.2, 3, o.userData);
   const up = new THREE.Color('#2fd07c'), dn = new THREE.Color('#ff5a5a'), sel = new THREE.Color('#ffd86b'), wp = new THREE.Vector3(); g.getWorldPosition(wp); EX6.g = g; let sig = '';
   anim.push(t => {
     const near = EX6.on || cam.position.distanceTo(wp) < 34; if (!near) return; const dt = Math.min(0.1, (t - EX6.last) / 1000); EX6.last = t; const M5 = mrSt(); if (!M5 || !M5.P) return; const pick = EX6.on && window.MK ? MK.sel : null; let moved = false;

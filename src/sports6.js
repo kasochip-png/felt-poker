@@ -46,7 +46,7 @@ function sportGames6(F, x0, z0, mats) {
     const bits = Array.from({ length: 40 }, () => ({ life: 0 })); for (let k = 0; k < 40; k++) conf.setColorAt(k, new THREE.Color(SP6_COL[k % 8]));
     SPT6.G.push({ kind, i, g, n, P, body, head, conf, bits, ball, cv, tex, seg: null, bx: 0, by: 0.03, bz: 0, own: -1, evn: 0, boom: 0, side: 0, bs: '', cs: '', id: 0 });
   });
-  const o = new THREE.Group(); o.position.set(x0, 0, z0 - SP6_Z); F.g.add(o); F.g.updateMatrixWorld(true); const P = o.matrixWorld.clone(); F.g.remove(o); o.userData = { kind: 'ng', game: 'sports', P, seats: [] }; SPT6.o = o;
+  const o = new THREE.Group(); o.position.set(x0, 0, z0 - SP6_Z); F.g.add(o); F.g.updateMatrixWorld(true); const P = o.matrixWorld.clone(); F.g.remove(o); o.userData = { kind: 'ng', game: 'sports', P, seats: [] }; SPT6.o = o; pickBox6(F.g, x0, z0, 5.4, 1.6, 1.8, o.userData);
   const wp = new THREE.Vector3().setFromMatrixPosition(P), m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
   anim.push(t => {
     if (!SPT6.on && (cam.position.distanceTo(wp) > 26 || t - SPT6.last < 30)) return; const real = Math.min(0.5, (t - SPT6.last) / 1000), dt = Math.min(0.05, real); SPT6.last = t; const [S, off] = mrSb(); if (!S || !S.games) return; needs = true;
