@@ -8,8 +8,8 @@ const { chromium } = require('playwright'), [, , U, W = 800, H = 600, OUT, OFF =
   ok(await p.evaluate(() => FELT_CASINO.goTo('week')) !== false, 'the Map goes to it: ' + G); await p.waitForTimeout(2500); await shot('sign');
   await p.evaluate(() => { CZ.sheet = 'chal'; czRender(); }).catch(() => p.evaluate(() => document.querySelector('[data-cz="chal"]') && document.querySelector('[data-cz="chal"]').click())); await p.waitForTimeout(900); await shot('list');
   if (G === 'plinko') {
-    const r = await p.evaluate(async () => { const me = () => __felt.call('comp.me', {}), a = await me(), xp = m => m.pass.xp; let net = 0, e = ''; for (let i = 0; i < 26; i++) { try { const q = await __felt.call('g.plinko', { bet: 10, risk: 'low', rows: 12 }); net = q.bank; } catch (x) { e = x.message; } await new Promise(s => setTimeout(s, 420)); } await new Promise(s => setTimeout(s, 500)); const z = await me(); return { e, n: z.week, xp: xp(z) - xp(a), d: z.player.bank - a.player.bank }; });
-    ok(r.n === 25, 'rounds counted: ' + r.n + ' ' + r.e); ok(r.d > 9500 && r.d < 11000, 'paid once: ' + r.d); ok(r.xp >= 140 && r.xp <= 175, 'double XP: ' + r.xp + ' for 26 rounds of 3');
+    const r = await p.evaluate(async () => { const me = () => __felt.call('comp.me', {}), a = await me(), xp = m => m.pass.xp; let e = ''; const gains = {}; FELT_NET.on('comp.xp', d => { gains[d.gain] = (gains[d.gain] || 0) + 1; }); for (let i = 0; i < 26; i++) { try { await __felt.call('g.plinko', { bet: 10, risk: 'low', rows: 12 }); } catch (x) { e = x.message; } await new Promise(s => setTimeout(s, 420)); } await new Promise(s => setTimeout(s, 500)); const z = await me(); return { e, gains, n: z.week, xp: xp(z) - xp(a), d: z.player.bank - a.player.bank }; });
+    ok(r.n === 25, 'rounds counted: ' + r.n + ' ' + r.e); ok(r.d > 9500 && r.d < 11000, 'paid once: ' + r.d); ok((r.gains[3] || 0) >= 50, 'double XP: two lots of 3 a round (a finished mission adds its own): ' + JSON.stringify(r.gains));
   }
   console.log(bad ? bad + ' FAILED' : 'ALL GOOD'); await b.close(); process.exit(bad ? 1 : 0);
 })();
