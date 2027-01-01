@@ -115,3 +115,4 @@
 .begin button{min-height:44px;border-radius:10px;border:1px solid rgba(201,164,92,.4);background:rgba(255,255,255,.04);color:#f0d79c;padding:0 12px;cursor:pointer;font:600 13px Inter,sans-serif}
 @media (max-width:640px){.begui{align-items:flex-end}.begbox{width:100vw;max-height:85dvh;border-radius:18px 18px 0 0;padding-bottom:max(16px,env(safe-area-inset-bottom))}.beggrid{grid-template-columns:1fr}.begcard{transform:none!important}.beghd h2{font-size:20px}}
 body:has(#chUI.on) .czmeet,body:has(#chUI.on) .czhint,body:has(#chUI.on) .czstick{display:none!important}
+.beggrid>.chdim{grid-column:1/-1;text-align:center;padding:18px 0}
