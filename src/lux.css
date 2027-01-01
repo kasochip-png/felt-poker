@@ -103,7 +103,7 @@
 .czs-menu h3{margin-bottom:16px}
 .lx-prof{display:grid;grid-template-columns:52px 1fr;gap:14px;align-items:center;padding:16px;border-radius:14px;margin-bottom:14px;background:radial-gradient(120% 140% at 0% 0%,rgba(217,180,106,.16),rgba(217,180,106,.03) 60%),rgba(0,0,0,.25);border:1px solid var(--lx-line)}
 .lx-av{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font:600 24px/1 var(--lx-serif);color:#1c1408;background:linear-gradient(160deg,#f6e2ad,#c99c4f);box-shadow:0 0 0 1px rgba(255,240,200,.5),0 0 0 4px rgba(217,180,106,.14)}
-.lx-pname{font:600 22px/1.1 var(--lx-serif);color:var(--lx-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lx-pname{font:600 22px/1.1 var(--lx-serif);color:var(--lx-ink);overflow:hidden;text-overflow:ellipsis;max-width:94vw}
 .lx-pmeta{display:flex;gap:14px;margin-top:6px;font-size:12px;color:var(--lx-dim)}
 .lx-pmeta b{color:var(--lx-gold2);font-weight:600;font-variant-numeric:tabular-nums}
 .lx-pbar{grid-column:1/-1;height:3px;border-radius:2px;background:rgba(255,255,255,.07);overflow:hidden}
@@ -118,7 +118,7 @@
 .lx-ic .ico{width:17px;height:17px;stroke-width:1.6}
 .lx-t{display:flex;flex-direction:column;gap:2px;min-width:0}
 .lx-t b{font-weight:600;font-size:14.5px;letter-spacing:.01em}
-.lx-t small{font-size:12px;color:var(--lx-mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lx-t small{font-size:12px;color:var(--lx-mute);overflow:hidden;text-overflow:ellipsis;max-width:94vw}
 .lx-chev{width:16px;height:16px;color:var(--lx-mute);transition:transform .2s var(--ease),color .2s}
 .lx-val{font-size:12.5px;color:var(--lx-dim);display:flex;align-items:center;gap:8px}
 .lx-sw{width:38px;height:22px;border-radius:11px;background:rgba(255,255,255,.1);position:relative;transition:background .2s;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
@@ -134,7 +134,7 @@
 .lx-code{position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px 14px;padding:16px 18px;border-radius:14px;margin:6px 0 4px;background:radial-gradient(140% 120% at 100% 0%,rgba(217,180,106,.20),rgba(217,180,106,.04) 55%),rgba(0,0,0,.28);border:1px solid var(--lx-line2)}
 .lx-code::after{content:'';position:absolute;inset:5px;border:1px dashed rgba(217,180,106,.22);border-radius:10px;pointer-events:none}
 .lx-code small{display:block;font:600 10px/1 Inter,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--lx-gold);margin-bottom:7px}
-.lx-code .lx-cv{font:600 30px/1 var(--lx-serif);letter-spacing:.06em;color:var(--lx-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lx-code .lx-cv{font:600 30px/1 var(--lx-serif);letter-spacing:.06em;color:var(--lx-ink);overflow:hidden;text-overflow:ellipsis;max-width:94vw}
 .lx-code .lx-cs{grid-column:1/-1;font-size:12.5px;color:var(--lx-dim);position:relative;z-index:1}
 .lx-code .lx-cs b{color:var(--lx-gold2);font-weight:600}
 .lx-code .btn{position:relative;z-index:1}
@@ -365,7 +365,7 @@ html.in3d .dock > .me{background:var(--lx-panel)!important;border:1px solid var(
 .czt .czcount:empty{display:none}
 .cznear.qscard{gap:16px;padding:10px 12px 10px 18px;border-radius:16px;text-align:left}
 .cznear.qscard .qs{display:flex;flex-direction:column;gap:2px;min-width:0}
-.cznear.qscard .qs b{font:700 14px Inter,sans-serif;color:#f6e7c1;white-space:nowrap}
+.cznear.qscard .qs b{font:700 14px Inter,sans-serif;color:#f6e7c1;max-width:94vw}
 .cznear.qscard .qs small{font:500 12px Inter,sans-serif;color:#cdbf9f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:340px}
 .cznear.qscard .qsgo{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:linear-gradient(180deg,#f6e2ad,#c99c4f);color:#1c1408;font:800 13px Inter,sans-serif}
 .cznear.qscard .qsgo kbd{background:#1c1408;color:#f6e2ad;box-shadow:none}
@@ -410,7 +410,7 @@ body:has(.modal :is(.cpdock,.rl3d)) .czstick{display:none!important}
 /* craps: the dice roll on the 3D table, so the panel doesn't need its own flat pair */
 .modal.m-craps:has(.rl3d) .crtop{grid-template-columns:1fr!important}.modal.m-craps:has(.rl3d) .crtray{display:none}
 /* the demo's label and ad spot tour */
-#demoBar{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:41;display:flex;align-items:center;gap:12px;padding:6px 6px 6px 14px;border-radius:12px;background:#14100be0;color:#f1e6cf;font-family:Inter,system-ui,sans-serif;white-space:nowrap}
+#demoBar{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:41;display:flex;align-items:center;gap:12px;padding:6px 6px 6px 14px;border-radius:12px;background:#14100be0;color:#f1e6cf;font-family:Inter,system-ui,sans-serif;max-width:94vw}
 #demoBar span{display:flex;flex-direction:column;line-height:1.25}#demoBar b{font-size:13px;font-weight:700}#demoBar i{font-style:normal;font-size:11.5px;color:#cfc3ab}
 #demoBar button{min-height:34px;padding:0 12px;border:0;border-radius:8px;background:#e9c77d;color:#241a08;font:700 12.5px Inter,system-ui,sans-serif;cursor:pointer}#demoBar button:hover{background:#f6dc9f}#demoBar button:focus-visible{outline:2px solid #fff;outline-offset:2px}
 #demoBar.tour{top:auto;bottom:22px;padding:8px}#demoBar.tour button[aria-label]{font-size:20px;min-width:40px}#demoBar.tour span{min-width:210px;text-align:center}
@@ -486,7 +486,7 @@ body:has(.czgomenu.on) #demoBar{display:none!important}
 html.fnon :is(#czTop,#czHint,#czNear,#czNotice,#demoBar,.czprop){display:none!important}
 html.fnst #demoBar{display:none!important}
 html.fnbare :is(#czSheet,#cmodal .box,#czStick,#coBar){display:none!important}
-#fnBar.big{top:auto;bottom:calc(48px + var(--safe-bottom,0px));flex-direction:column;gap:12px;padding:14px 22px;width:max-content;min-width:300px;max-width:min(92vw,560px);text-align:center;font-size:21px;font-weight:700;line-height:1.25;background:#0e0c09d9;border-color:#e4c0693d;border-radius:20px}
+#fnBar.big{z-index:96;top:auto;bottom:calc(48px + var(--safe-bottom,0px));flex-direction:column;gap:12px;padding:14px 22px;width:max-content;min-width:300px;max-width:min(92vw,560px);text-align:center;font-size:21px;font-weight:700;line-height:1.25;background:#0e0c09d9;border-color:#e4c0693d;border-radius:20px}
 #fnBar.big em{font-style:normal;display:flex;gap:10px;flex-wrap:wrap;justify-content:center}#fnBar.big em:empty{display:none}#fnBar.big small{flex-basis:100%;font-size:13px;font-weight:600;color:#cdbf98}
 #fnBar.big em button{font-size:17px;padding:13px 24px;border-radius:13px}#fnBar.big em button.gh{background:#ffffff1c;color:#fff}
 #fnSkip{position:fixed;right:16px;top:calc(14px + var(--safe-top,0px));z-index:61;border:0;border-radius:12px;padding:10px 18px;background:#0e0c09b8;color:#d8d2c2;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
@@ -696,7 +696,7 @@ body:has(#cine .cine) #coBar{opacity:0}
 /* a phone held sideways: the line with your hand goes in the free space on the right, off the cloth */
 @media (max-height:520px) and (min-aspect-ratio:1/1){html.bjslim #dock .bjbar{left:auto;right:12px;bottom:62px;width:270px;max-width:270px;box-sizing:border-box}html.bjslim.in3d .main>.toys{bottom:178px;width:270px}}
 /* Blast Off's side panel beside the desk */
-.modal:has(.cpdock.slim) .box .crlist>div{display:flex;gap:10px;justify-content:space-between;grid-template-columns:none}.modal:has(.cpdock.slim) .box .crlist>div>span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.modal:has(.cpdock.slim) .box .crlist>div{display:flex;gap:10px;justify-content:space-between;grid-template-columns:none}.modal:has(.cpdock.slim) .box .crlist>div>span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;max-width:94vw}
 /* small phones: the two buttons at the foot never touch, results fit without scrolling, pay tables have room between name and prize */
 @media (max-width:760px) and (orientation:landscape){.modal.modal .box>.cpbtns.cpbtns{padding:5px 7px;font-size:10px;letter-spacing:0}}
 @media (max-width:700px) and (orientation:portrait){.modal:has(.cpdock.slim) .crsum{width:auto;height:auto;border:0;background:none;box-shadow:none;font-size:22px;line-height:1.1;margin:0}.modal:has(.cpdock.slim) .kpay.mspay{width:100%;max-width:none;box-sizing:border-box;font-size:12px}}
@@ -733,3 +733,6 @@ html.in3d .hdr .ibtn{white-space:nowrap}html.in3d .hdr .game{white-space:nowrap;
 .modal:has(.cpdock.slim) .mktf{display:inline-flex;flex:none}.modal:has(.cpdock.slim) .mkidx{display:none}
 @media (max-width:700px),(max-height:480px){.modal:has(.cpdock.slim):has(.mkex) .ngsub{display:none}}
 .barmenu{display:block}.barmenu>summary{display:inline-block;list-style:none;padding:5px 10px;border-radius:8px;border:1px solid #e9bd5555;background:#17130f;color:#d9c69a;font:600 12px Inter,sans-serif;cursor:pointer}.barmenu>summary::-webkit-details-marker{display:none}.barmenu>summary:hover{border-color:#e9bd55;color:#ffe7b0}.barmenu>.btn{margin:8px 0 0;width:100%}
+/* big wins: the amount stands on its own soft dark patch, always gold, a little above the chips */
+.cine .ct{margin-top:-16vh}.cine .ct::before{content:"";position:absolute;inset:-46px -90px;z-index:-1;background:radial-gradient(closest-side,#000d 0,#000a 45%,#0000)}
+.cine .cl,.cine.t3 .cl{font-size:clamp(46px,10vw,104px);background-image:linear-gradient(100deg,#e9b949 0%,#ffe9a8 30%,#fff 45%,#ffe9a8 60%,#e9b949 100%);max-width:94vw}

@@ -891,7 +891,7 @@ function czSpin(free){
   var C = window.FELT_CASINO;
   if(C && CZ.sel && CZ.sel.kind!=='wheel'){ /* opened from the bank pill: walk over to the wheel first */ }
   cCall('comp.spin', free ? {free:true} : {}).then(function(r){
-    var finish = function(){ CP.spin = {done:true, prize:r.prize, sup:r.super||1, base:r.base}; cGotMe(r); sound('win'); confetti(); if(r.prize>=1000 && typeof cinema==='function') cinema('Grand Wheel', '+'+fmt(r.prize)+' chips', r.prize>=2500?3:2); czSheet(); };
+    var finish = function(){ CP.spin = {done:true, prize:r.prize, sup:r.super||1, base:r.base}; cGotMe(r); sound('win'); confetti(); if(r.prize>=1000 && typeof cinema==='function') winCine('Grand Wheel', '+'+fmt(r.prize)+' chips', r.prize>=2500?3:2); czSheet(); };
     if(C && czIsOn()) C.spinWheel(r.wedge, finish); else setTimeout(finish, 600);
   }).catch(function(e){ CP.spin=null; CP.err=(e&&e.message)||'The wheel is stuck. Try again.'; czSheet(); });
 }
@@ -1255,7 +1255,7 @@ function rlSpin(){
       }
       RLT.spinning = false; RLT.res = res; RLT.last.unshift(res.n); if(RLT.last.length>12) RLT.last.pop(); if(!RLT.fun){ var H = rlHist(); H.unshift(res.n); PREF.rlHist = H.slice(0,100); savePref(); }
       if(!RLT.fun && CP.me) CP.me.player.bank = res.bank;
-      if(res.win > res.bet){ sound('win'); if(res.win - res.bet >= 3500 && typeof cinema==='function') cinema('Roulette', res.n+' · +'+fmt(res.win), res.win - res.bet >= 10000 ? 3 : 2); else winPop('+'+fmt(res.win - res.bet)); } else sound(res.win ? 'chip' : 'lose');
+      if(res.win > res.bet){ sound('win'); if(res.win - res.bet >= 3500 && typeof cinema==='function') winCine('Roulette', res.n+' · +'+fmt(res.win - res.bet), res.win - res.bet >= 10000 ? 3 : 2); else winPop('+'+fmt(res.win - res.bet)); } else sound(res.win ? 'chip' : 'lose');
       cRenderModal(); if(!RLT.fun) cCall('comp.me').then(cGotMe).catch(function(){});
     };
     if(d3) C3.rlSpin(res.n, dur).then(function(){ setTimeout(done, 350); }); else setTimeout(done, dur + 120);
@@ -1413,7 +1413,7 @@ function crRoll(){
       var keep = {}; FELT_CRAPS.AGAIN.forEach(function(k){ if(bets[k]) keep[k] = bets[k]; });
       var kt = 0; for(var k in keep) kt += keep[k]; CRP.bets = kt <= (CRP.fun ? funBank() : res.bank) ? keep : {};
       if(!CRP.fun && CP.me) CP.me.player.bank = res.bank;
-      if(res.back){ sound('win'); if(res.back - res.bet >= 3500 && typeof cinema==='function') cinema('Craps', res.sum+' · +'+fmt(res.back), res.back - res.bet >= 10000 ? 3 : 2); else winPop('Paid '+fmt(res.back)); } else if(res.sum===7 && before.p) sound('lose');
+      if(res.back){ sound('win'); if(res.back - res.bet >= 3500 && typeof cinema==='function') winCine('Craps', res.sum+' · +'+fmt(res.back - res.bet), res.back - res.bet >= 10000 ? 3 : 2); else winPop('Paid '+fmt(res.back)); } else if(res.sum===7 && before.p) sound('lose');
       var C3 = window.FELT_CASINO;
       if(CRP.d3 && C3 && C3.chips && C3.chips.on){
         // sweep the losers and pay the winners on the real layout, then redraw what rides

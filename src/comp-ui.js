@@ -604,7 +604,7 @@ function slotPull(){
       SL.spinning = false; SL.cur = res.reels; SL.res = res; if(res.lucky) luckySet(res.lucky);
       if(CP.me && !SL.fun) CP.me.player.bank = res.bank;
       cRenderModal(); if(res.win && slChips()) slChips().pay(res.win);
-      if(res.mult>1){ slWinSound(); slCount(res.win); if(window.FELT_CASINO && SL.d3 && FELT_CASINO.slotWin) FELT_CASINO.slotWin(res.mult); if(res.mult>=50 && typeof cinema==='function') cinema(slName(res), '+'+fmt(res.win)+' chips', 3); }
+      if(res.mult>1){ slWinSound(); slCount(res.win); if(window.FELT_CASINO && SL.d3 && FELT_CASINO.slotWin) FELT_CASINO.slotWin(res.mult); if(res.mult>=50 && typeof cinema==='function') winCine(slName(res), '+'+fmt(res.win)+' chips', 3); }
       if(!SL.fun) cCall('comp.me').then(cGotMe).catch(function(){});
     };
     var C3 = window.FELT_CASINO;
@@ -626,7 +626,7 @@ function slotPull(){
       SL.spinning = false; SL.cur = res.reels; SL.res = res; if(res.lucky) luckySet(res.lucky);
       if(CP.me && !SL.fun) CP.me.player.bank = res.bank;
       cRenderModal();
-      if(res.mult>1){ slWinSound(); slCount(res.win); if(window.FELT_CASINO && SL.d3 && FELT_CASINO.slotWin) FELT_CASINO.slotWin(res.mult); if(res.mult>=50 && typeof cinema==='function') cinema(slName(res), '+'+fmt(res.win)+' chips', 3); }
+      if(res.mult>1){ slWinSound(); slCount(res.win); if(window.FELT_CASINO && SL.d3 && FELT_CASINO.slotWin) FELT_CASINO.slotWin(res.mult); if(res.mult>=50 && typeof cinema==='function') winCine(slName(res), '+'+fmt(res.win)+' chips', 3); }
       if(!SL.fun) cCall('comp.me').then(cGotMe).catch(function(){});
     }, 900+2*450+120);
   }).catch(function(e){ SL.spinning=false; CP.err=(e&&e.message)||'Couldn’t spin.'; cRenderModal(); });

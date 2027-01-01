@@ -51,7 +51,7 @@ function throw6(mode, cb) {   // cb: { aim(t) -> {x, y} in board units (y down),
 let TH6L = null;   // what you threw stays in the board until the next game
 function th6Cam(go) {
   const B = TH6.B, w = R.domElement.clientWidth || innerWidth, h = R.domElement.clientHeight || innerHeight, up = w < 700 && h > w, tan = Math.tan(25 * Math.PI / 180); focusView(B.p.clone().addScaledVector(B.n, 3), [B.p]);
-  const inset = FV ? FV.inset || 0 : 0, asp = Math.max(0.4, (w - inset) / h), D = Math.max(B.R * (up ? 2.9 : TH6.mode === 'archery' ? 2.0 : 1.62) / tan, B.R * 1.18 / (tan * asp)), l = B.p.clone(); TH6.up6 = up ? 0.2 : 0; if (up) l.y -= D * tan * 0.46; else l.y += B.R * (TH6.mode === 'archery' ? 0.24 : 0.1);
+  const inset = FV ? FV.inset || 0 : 0, asp = Math.max(0.4, (w - inset) / h), D = Math.max(B.R * (up ? 2.9 : TH6.mode === 'archery' ? 2.0 : 1.62) / tan, B.R * 1.18 / (tan * asp)), l = B.p.clone(); TH6.up6 = up ? 0.2 : 0; if (up) l.y -= D * tan * 0.46; else l.y += B.R * (document.documentElement.classList.contains('fnbare') ? -0.25 : TH6.mode === 'archery' ? 0.24 : 0.1);   // in the opening the words stand below the board
   const p = B.p.clone().addScaledVector(B.n, D * 0.95).addScaledVector(B.r, up ? 0 : D * 0.26); p.y = Math.max(p.y + D * 0.13, l.y);   // a step to the side, so you see them standing out of the board FV.p = p.clone();
   camAnim = { t0: performance.now(), dur: go ? 900 : 1, fromP: cam.position.clone(), toP: p, fromL: lookNow.clone(), toL: l, fromF: cam.fov, toF: 50, done: null };
 }
