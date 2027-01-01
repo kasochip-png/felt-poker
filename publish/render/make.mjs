@@ -82,7 +82,7 @@ fs.writeFileSync(path.join(out, 'privacy.html'), page(`${g.name}: privacy`, `<ma
 <h3>Ads</h3>
 <p>The front page of this site shows ads from ${playgama ? 'Playgama, and from ' : ''}Google AdSense${playgama ? '' : ','} once Google has approved the site. The game itself has no ads right now.</p>
 <p>Google and its partners may use cookies and your internet address to show ads, limit repeats and measure them. Our players include teens, so we ask for ads that are not based on personal interests. You can read <a href="https://policies.google.com/technologies/partner-sites">how Google uses data from sites like this one</a> and change your choices in <a href="https://myadcenter.google.com/">My Ad Center</a>.</p>
-${playgama ? `<p>Playgama and its ad partners may also use cookies and your internet address to show, limit and measure ads. You can read <a href="https://playgama.com/privacy-policy">Playgama's privacy policy</a>.</p>
+${playgama ? `<p>Playgama and its ad partners may also use cookies and your internet address to show, limit and measure ads. You can read <a href="https://playgama.com/confidential">Playgama's privacy policy</a>.</p>
 ` : ''}</section>
 <footer class="words"><a href="./">Back to ${g.name}</a></footer></main>`));
 fs.writeFileSync(path.join(out, 'ads.txt'), 'google.com, pub-9554348182532559, DIRECT, f08c47fec0942fa0\n'
