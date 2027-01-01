@@ -137,8 +137,13 @@ function srReady6(t) {
   if (t < S.at) return; const near = Math.hypot(mePos.x - S.x0, mePos.z - S.zc) < 36, busy = roam && Math.hypot(MV.vx, MV.vz) > 0.5 || walk || camAnim; if (!near && (t < S.at + 45000 || busy && t < S.at + 90000)) return;   // when you head there; otherwise not in the first minute (it was the stutter 15 seconds after getting in), and then while you stand still
   try {
     if (!KT3) { ktEnsure6(); return; }
-    if (!S.comp) { S.comp = 1; const was = R.getRenderTarget(); if (composer) R.setRenderTarget(composer.main); R.compile(KT3.root, cam); R.setRenderTarget(was); S.at2 = t; return; }
-    if (S.comp === 1) { if (t - (S.ask || 0) < 200) return; S.ask = t; if (t - S.at2 < 15000 && R.info.programs.some(p => !p.isReady())) return; S.comp = 2; return; }
+    // one kind of paint at a time, each ready before the next one starts: all 50 together froze a MacBook for over three seconds
+    if (!S.comp) { S.comp = 1; S.todo = []; const seen = new Set(); KT3.root.traverse(o => { if (o.material) for (const m of [].concat(o.material)) { const k = m.uuid + (o.isInstancedMesh ? 1 : 0) + (o.receiveShadow ? 1 : 0); if (!seen.has(k)) { seen.add(k); S.todo.push(o); } } }); S.tex = new Set(); S.at2 = t; return; }
+    if (S.comp === 1) {
+      if (t - (S.ask || 0) < (near ? 60 : 130)) return; S.ask = t; if (t - S.at2 < 20000 && R.info.programs.slice(S.had || 0).some(p => !p.isReady())) return; S.had = R.info.programs.length;
+      while (S.todo.length && R.info.programs.length === S.had) { const o = S.todo.pop(), was = R.getRenderTarget(); if (composer) R.setRenderTarget(composer.main); R.compile(o, cam, KT3.root); R.setRenderTarget(was); let big = 0; for (const m of [].concat(o.material)) for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap', 'alphaMap']) { const x = m[k]; if (x && x.image && !x.isRenderTargetTexture && !S.tex.has(x)) { S.tex.add(x); R.initTexture(x); big = 1; } } if (big) return; }
+      if (S.todo.length || R.info.programs.length !== S.had) return; S.comp = 2; return;
+    }
     srFinish6();
   } catch (e) { console.warn('speedway room', e); S.ready = false; S.at = Infinity; }
 }
