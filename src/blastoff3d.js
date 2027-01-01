@@ -35,7 +35,7 @@ function boDrawTerm(c, W, H, t) {
   } else {
     const dead = st.phase === 'end';
     c.shadowColor = dead ? '#ff3b2f' : '#ffd75e'; c.shadowBlur = 26; c.fillStyle = dead ? '#ff5a4f' : '#fff'; c.font = '900 104px Inter, Arial'; c.fillText(x.toFixed(2) + '×', W / 2, H / 2 + 14); c.shadowBlur = 0;
-    c.fillStyle = dead ? '#ff8c84' : '#ffd75e'; c.font = '900 26px Inter, Arial'; c.fillText(dead ? (st.point <= 1.0001 ? 'BLEW UP ON THE PAD!' : 'BOOM!') : 'CASH OUT ANY TIME', W / 2, H / 2 - 62);
+    c.fillStyle = dead ? '#ff8c84' : '#ffd75e'; c.font = '900 26px Inter, Arial'; c.fillText(dead ? (st.point <= 1.0001 ? 'BLEW UP ON THE PAD!' : 'BOOM!') : C.mine && C.mine.id === st.id && !C.paid ? 'YOUR CHIPS: ' + Math.floor(C.mine.amt * x).toLocaleString('en-US') : 'CASH OUT ANY TIME', W / 2, H / 2 - 62);
   }
   c.fillStyle = Math.floor(t / 600) % 2 ? '#3ddc84' : '#1f8a52'; c.beginPath(); c.roundRect(W / 2 - 120, H - 52, 240, 38, 19); c.fill();
   c.fillStyle = '#03140a'; c.font = '900 20px Inter, Arial'; c.fillText(st.count ? st.count + ' PLAYING · SIT DOWN' : 'SIT DOWN TO PLAY', W / 2, H - 32);
@@ -184,7 +184,7 @@ function blastOff5() {
   // five betting stands in a ring, each a pick that opens the Blast Off sheet; one shared live screen
   const term = boScreenTex(512, 320); boDrawTerm(term.c, 512, 320, 0); term.tex.needsUpdate = true;
   const termMat = new THREE.MeshBasicMaterial({ map: term.tex, toneMapped: false }), bezel = new THREE.MeshStandardMaterial({ color: 0x0c0d10, roughness: 0.3, metalness: 0.5 }), accent = new THREE.MeshBasicMaterial({ color: 0xff7a2e, toneMapped: false });
-  BO.terms = [];
+  BO.terms = []; BO.termMat = termMat; BO.bezel = bezel;
   BO5.ANG.forEach((deg, i) => {
     const a = deg * Math.PI / 180, tx = X + Math.cos(a) * BO5.R, tz = Z + Math.sin(a) * BO5.R, ry = Math.atan2(Math.cos(a), Math.sin(a));
     const g = tableGroup(tx, tz, { kind: 'ng', game: 'crash', label: 'BLAST OFF', boA: a, term: i });
@@ -290,12 +290,12 @@ function blastOff5() {
     else if (!gone && !flash && BO.skyDirty) { BO.skyDirty = false; BO.skyBoom = 0; boDrawSky(sky.c, 512, 512, t, { flash: 0, gone: 0 }); sky.tex.needsUpdate = true; }
     // the seated camera follows the rocket up and back down
     if (BO.focus && !camAnim && camHeld && !roam && !bd) {
-      const want = rk.visible ? Math.min(HATCH - 1, Math.max(2.6, y + 2.96 * BO_RKS * 0.5)) : gone ? HATCH : BO.boom ? Math.max(2.4, BO.boom.y) : 2.6;
+      const want = rk.visible ? Math.min(HATCH - 1, Math.max(2.6, y + 2.96 * BO_RKS * 0.5)) : gone ? HATCH : BO.boom ? Math.max(2.4, BO.boom.y) : 2.6, low = TB.ride ? 0.9 : 0;   // with the desk in front the rocket sits a little higher in the picture
       const k = rk.visible && st && st.phase === 'run' ? Math.min(1, (y - REST) / BO_CAP) : BO.boom ? 0.5 : 0, F = BO.focus, dx = Math.cos(F.a), dz = Math.sin(F.a), dist = BO5.R + 2.3 + k * 0.4;
       const tx = X + dx * dist, ty = 2.5 + k * 3.2, tz = Z + dz * dist;
       cam.position.x += (tx - cam.position.x) * 0.04; cam.position.y += (ty - cam.position.y) * 0.04; cam.position.z += (tz - cam.position.z) * 0.04;
       const fv = 60 + k * 14; if (Math.abs(cam.fov - fv) > 0.05) { cam.fov += (fv - cam.fov) * 0.05; cam.updateProjectionMatrix(); }
-      lookNow.x += (X - lookNow.x) * 0.1; lookNow.z += (Z - lookNow.z) * 0.1; lookNow.y += (want - lookNow.y) * 0.06; cam.lookAt(lookNow);
+      lookNow.x += (X - lookNow.x) * 0.1; lookNow.z += (Z - lookNow.z) * 0.1; lookNow.y += (want - low - lookNow.y) * 0.06; cam.lookAt(lookNow);
     }
     BO.y = y; BO.gone = gone; BO.live = live;
   });

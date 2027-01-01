@@ -32,7 +32,7 @@ var HOW = {
   pusher: { cell:'bet', bet:'Drag chips onto <b>BET</b>. Each coin costs that much', go:'Press <b>DROP</b> to send a coin in', win:'Every coin that goes over the edge pays your bet back. The <b>gold bar</b> pays 20.' },
   bingo: { cell:'c0', bet:'Drop chips on a card to buy it. You can have three', win:'Your numbers get marked for you. <b>Five in a row</b> wins, and the sooner it comes, the more it pays.' },
   race: { bet:'Drop a chip on the runner you like', win:'If your runner wins, you get paid the odds shown beside it. A new race starts every minute.' },
-  crash: { steps:['Press <b>Get on board</b> before launch', 'The number climbs with the rocket. Press <b>Cash out</b> to win your bet times that number', 'Wait too long and it <b>blows up</b> with your chips. Nobody knows when.'] },
+  crash: { steps:['Put chips on <b>BET</b> and press <b>Get on board</b> before launch', 'The number climbs with the rocket. Press <b>Cash out</b> to win your bet times that number', 'Wait too long and it <b>blows up</b> with your chips. Nobody knows when.'] },
   vslot: { bet:'Drag chips onto <b>BET</b>', go:'Press <b>SPIN</b>', steps:['Press <b>SPIN</b> to turn the five reels', 'Matching symbols from the <b>left</b> pay on 20 lines. Three scatters start free spins'] },
   show: { cell:'bet', bet:'Drag chips onto <b>BET</b> to take a seat', go:'Press the button to spin', mid:'Keep your number, or spin <b>once more</b> and add it on. Over 100 and you’re out', win:'The closest to <b>100</b> without going over wins 2.6 times the bet.' },
   duel: { cell:'bet', bet:'Drag chips onto <b>BET</b>', go:'Pick who to beat and start', win:'Move to aim, click to throw. Five darts each, highest total wins. The bullseye is <b>50</b>.' },

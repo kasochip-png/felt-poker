@@ -693,3 +693,5 @@ html.cards3d.bjslim #stage .seat.myseat .pod,html.cards3d.bjslim #stage .seat.my
 body:has(#cine .cine) #coBar{opacity:0}
 /* a phone held sideways: the line with your hand goes in the free space on the right, off the cloth */
 @media (max-height:520px) and (min-aspect-ratio:1/1){html.bjslim #dock .bjbar{left:auto;right:12px;bottom:62px;width:270px;max-width:270px;box-sizing:border-box}html.bjslim.in3d .main>.toys{bottom:178px;width:270px}}
+/* Blast Off's side panel beside the desk */
+.modal:has(.cpdock.slim) .box .crlist>div{display:flex;gap:10px;justify-content:space-between;grid-template-columns:none}.modal:has(.cpdock.slim) .box .crlist>div>span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}

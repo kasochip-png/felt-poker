@@ -2306,7 +2306,7 @@ function cpDealt(act){ if(act==='deal') CPT.n++; }   // a new hand: its cards ar
 function tbPlatesFor(){
   var L = [].slice.call(document.querySelectorAll('#cmodal .cbtns button:not([disabled]), #cmodal .hlbtns button:not([disabled])'));
   return L.filter(function(b){ var c = b.getAttribute('data-c'); return (c && c!=='close') || b.hasAttribute('data-ng'); }).map(function(b){
-    var big = b.querySelector('b'), sm = b.querySelector('small'), t = b.textContent.trim().split(' \u00b7 ');
+    var big = b.querySelector('b'), sm = b.querySelector('small'), t = (b.getAttribute('data-plate') || b.textContent).trim().split(' \u00b7 ');
     return { key: b.hasAttribute('data-ng') ? 'ng:'+b.getAttribute('data-ng') : 'c:'+b.getAttribute('data-c'), label: big ? big.textContent : t[0], sub: sm ? sm.textContent.split(' \u00b7 ').pop() : t.slice(1).join(' '), gold: b.classList.contains('gold') };
   });
 }

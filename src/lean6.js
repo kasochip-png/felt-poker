@@ -111,6 +111,7 @@ function slimBuild6() {
 }
 function slim6(draw, all) {
   if (SLIM6.n % 20 === 0) ORD6++;
+  if (TB.ride) TB.ride();   // a control desk that travels with the camera (Blast Off)
   if (!BT6 || !BT6.ready || BT6.scene !== scene) { scene.updateMatrixWorld(true); return draw(); }
   // the things that are not drawn get their place worked out a few at a time, for clicks (doing all of them at once was a hiccup every second and a half)
   SLIM6.n++; { const C = scene.children, k = Math.ceil(C.length / 90); for (let i = 0; i < k; i++) { const c = C[(SLIM6.at = ((SLIM6.at || 0) + 1) % C.length)]; if (c) c.updateMatrixWorld(true); } }

@@ -2671,7 +2671,7 @@ function cpDef(game) {
   }
   return null;
 }
-const CP_MACH = { pulltab: [['10', 'RED', '10', '#9c2b20'], ['25', 'BLUE', '25', '#1f5796'], ['100', 'GREEN', '100', '#1b7a46'], ['500', 'PURPLE', '500', '#6a3382']], plinko: [['bet', 'BET']], pusher: [['bet', 'BET']], claw: [['bet', 'BET']], mines: [['bet', 'BET']], tower: [['bet', 'BET']], dice: [['bet', 'BET']], vslot: [['bet', 'BET']], keno: [['bet', 'BET']],
+const CP_MACH = { pulltab: [['10', 'RED', '10', '#9c2b20'], ['25', 'BLUE', '25', '#1f5796'], ['100', 'GREEN', '100', '#1b7a46'], ['500', 'PURPLE', '500', '#6a3382']], plinko: [['bet', 'BET']], pusher: [['bet', 'BET']], claw: [['bet', 'BET']], mines: [['bet', 'BET']], tower: [['bet', 'BET']], dice: [['bet', 'BET']], crash: [['bet', 'BET']], vslot: [['bet', 'BET']], keno: [['bet', 'BET']],
   scratch: [['lucky', 'LUCKY SEVENS', '100', '#a8202a'], ['gold', 'GOLD RUSH', '1,000', '#b8862a'], ['diamond', 'DIAMOND', '10,000', '#2d5fb8']] };
 // the choices on a machine or a counter: a wood button ledge along the front of the chip tray
 function cpLedge(z1, y) { return (i, n) => ({ x: n > 2 ? (i - (n - 1) / 2) * 0.49 : n > 1 ? (i ? -0.36 : 0.36) : 0, z: z1 + 0.17, y: y - 0.02, w: n > 2 ? 0.46 : 0.6 }); }
@@ -2719,6 +2719,22 @@ function cpFocus(game, on, ud) {   // ud: the exact machine that was clicked, wh
   focusView(p, D.cells.slice(0, 3).map(c => cpWorld(o, c.cx, 1, c.cz))); if (FV) { FV.fit = fit; FV.tall = tn(fov) / tn(fov0); }   // card tables on an upright phone: as close as the chips and spots allow
   camAnim = { t0: performance.now(), dur: 900, fromP: cam.position.clone(), toP: p, fromL: lookNow.clone(), toL: l, fromF: cam.fov, toF: fov, done: null };
   return true;
+}
+// Blast Off's control desk: a chip tray, the button ledge and a live screen that travel with the camera while it follows the rocket
+const DESK6 = { P: { userData: { P: new THREE.Matrix4() } }, m: new THREE.Matrix4(), q: new THREE.Quaternion().setFromEuler(new THREE.Euler(0.82, 0, 0)) };
+function deskRide6() {
+  if (!TB.g || !cam || !R) return; cam.updateMatrixWorld();
+  const e = cam.projectionMatrix.elements, w = R.domElement.clientWidth || innerWidth, h = R.domElement.clientHeight || innerHeight, tall = w < h * 0.8, fi = !tall && FV ? FV.inset || 0 : 0, up = tall ? fvUp(w, h) : 0;
+  const hw = (w - fi) / w / e[0], hh = (h - up) / h / e[5], d = 1, s = Math.min(1.8 * hw * d / 1.6, 0.62 * hh * d), sn = Math.sin(0.82), cs = Math.cos(0.82);   // as wide as the free part of the screen, but never more than its lower third or so
+  DESK6.m.compose(new THREE.Vector3(0, -hh * (d - 0.62 * s * cs) * 0.97 + 0.62 * s * sn, -d), DESK6.q, new THREE.Vector3(s, s, s)).multiply(new THREE.Matrix4().makeTranslation(0, -1.3, -0.86));
+  TB.g.matrix.multiplyMatrices(cam.matrixWorld, DESK6.m); TB.g.matrixWorldNeedsUpdate = true; TB.g.updateMatrixWorld(true);
+  if (DESK6.n < 2) { DESK6.n++; TB.g.traverse(o => { o._b6 = undefined; o._z6 = 0; }); }   // measured again once it stands in front of you, or the first pictures leave the tray out (lean6.js)
+}
+function boDesk(cb) {
+  const D = cpDef('crash'); if (!BO || !BO.focus || !tbOpen('crash', cb, { obj: DESK6.P, ride: deskRide6, y: D.y, cap: D.cap, dealer: new THREE.Vector3(0, 1.9, -0.6), cells: D.cells, home: D.home, acts: D.acts })) return false;
+  TB.g.add(cpTray('crash', D));
+  if (!DESK6.scr) { const g = DESK6.scr = new THREE.Group(), box = new THREE.Mesh(new RoundedBoxGeometry(0.98, 0.64, 0.05, 3, 0.03), BO.bezel), sc = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.56), BO.termMat); sc.position.z = 0.03; g.add(box, sc); g.position.set(0, 1.46, 0.44); g.rotation.x = -0.7; g.scale.setScalar(0.62); }
+  TB.g.add(DESK6.scr); DESK6.n = 0; return true;
 }
 function cpChips3D(game, cb) {
   const o = cpObj && cpObj.userData.game === game ? cpObj : cpTable(game), D = cpDef(game); if (!o || !D) return false;

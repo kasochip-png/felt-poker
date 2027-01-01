@@ -20,6 +20,8 @@ const TB_H = 0.034;
 function tbChip(v) { if (!tbGeo) tbGeo = new THREE.CylinderGeometry(0.105, 0.105, TB_H, 28); const m = new THREE.Mesh(tbGeo, tbMats(v)); m.castShadow = !lite; m.userData.v = v; return m; }
 // split an amount into chips, biggest first (at most `max` chips; the rest is shown by the biggest ones)
 function tbSplit(n, max) { const out = []; for (let i = TB_DEN.length - 1; i >= 0 && out.length < (max || 12); i--) { const v = TB_DEN[i][0]; while (n >= v && out.length < (max || 12)) { out.push(v); n -= v; } } return out; }
+// a desk that travels with the camera keeps its own place in TB.g's matrix (spec.ride moves it every frame): tbW is inside the desk then, tbX is out in the room
+const tbX = v => TB.ride ? v.applyMatrix4(TB.g.matrix) : v;
 // table-local point -> world
 function tbW(x, y, z) { return new THREE.Vector3(x, y, z).applyMatrix4(TB.P); }
 // where the pointer hits the table top, in table-local coordinates
@@ -27,7 +29,7 @@ const tbRay = new THREE.Raycaster(), tbNdc = new THREE.Vector2();
 function tbLocalAt(cx, cy, y) {
   const r = R.domElement.getBoundingClientRect(); tbNdc.set((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1);
   tbRay.setFromCamera(tbNdc, cam);
-  const o = tbRay.ray.origin.clone().applyMatrix4(TB.Pi), d = tbRay.ray.direction.clone().transformDirection(TB.Pi);
+  const Pi = TB.ride ? TB.g.matrix.clone().invert() : TB.Pi, o = tbRay.ray.origin.clone().applyMatrix4(Pi), d = tbRay.ray.direction.clone().transformDirection(Pi);
   if (Math.abs(d.y) < 1e-4) return null; const k = ((y == null ? TB.y : y) - o.y) / d.y; if (k < 0) return null;
   return o.add(d.multiplyScalar(k));
 }
@@ -37,7 +39,7 @@ function tbOpen(game, cb, spec) {
   const o = spec && spec.obj ? spec.obj : picks.find(p => p.userData.kind === 'table' && p.userData.game === game); if (!o) return false;
   tbClose();
   TB.on = true; TB.game = game; TB.cb = cb || {}; TB.P = o.userData.P; TB.Pi = TB.P.clone().invert();
-  TB.g = new THREE.Group(); TB.g.userData.dyn = true; scene.add(TB.g);
+  TB.g = new THREE.Group(); TB.g.userData.dyn = true; scene.add(TB.g); TB.ride = (spec && spec.ride) || null; if (TB.ride) { TB.g.matrixAutoUpdate = false; TB.ride(); }
   if (game === 'roulette') {
     // the printed layout is a 1024x512 canvas on a 3.4 x 1.7 plane centred at x 0.85: map its boxes (src/rl.js) to table space
     const X = px => -0.85 + px / 1024 * 3.4, Z = py => -0.85 + py / 512 * 1.7;
@@ -60,7 +62,7 @@ function tbOpen(game, cb, spec) {
 function tbClose() {
   if (TB.scr) { TB.scr.tex.dispose(); TB.scr.m.material.dispose(); TB.scr = null; }
   if (TB.g && TB.g.parent) TB.g.parent.remove(TB.g);
-  TB.on = false; TB.g = null; TB.stacks = []; TB.betObjs = {}; TB.bets = {}; TB.drag = null; TB.tw = []; TB.hl = null; TB.acts = []; TB.actSig = ''; TB.co = null; TB.fed = 0; needs = true;
+  TB.on = false; TB.ride = null; TB.g = null; TB.stacks = []; TB.betObjs = {}; TB.bets = {}; TB.drag = null; TB.tw = []; TB.hl = null; TB.acts = []; TB.actSig = ''; TB.co = null; TB.fed = 0; needs = true;
 }
 // ---- the choices, on the table: DEAL, FOLD, SPIN and so on are engraved plates beside your spot, so you never need the panel.
 // list: [{ key, label, sub, gold }] in the table's own places, or with its own { x, z, w, d, bare } (bare = just a spot to tap, like a card)
@@ -245,12 +247,13 @@ function tbPayOut(n) {
 function tbWin(net, stake, x, z) {
   if (!TB.on || !(net > 0)) return; const big = net >= Math.max(100, (stake || net) * 5), txt = '+' + Math.round(net).toLocaleString('en-US');
   const p = tbW(x, TB.y + 0.3, z); if (performance.now() - (TB.said || -1e9) > 2500) tbText(txt, p, big ? 1.35 : 1);
-  if (big && typeof burst === 'function') burst(p.clone(), lite ? 26 : 60, ['#ffe9a8', '#ffc94d', '#fff6d8', '#e59a26'], 1.9, 1500, 3.2, 0.05, true, p.y - 0.32);
+  tbX(p); if (big && typeof burst === 'function') burst(p.clone(), lite ? 26 : 60, ['#ffe9a8', '#ffc94d', '#fff6d8', '#e59a26'], 1.9, 1500, 3.2, 0.05, true, p.y - 0.32);
   if (big && typeof crowd5Cheer === 'function') crowd5Cheer(p.x, p.z, 9, false);   // guests nearby turn round and clap
 }
 // the game says what the round came to (winPop in games-ui.js): the same gold letters, big, in the middle of the table. hush: the text comes in a moment
 function tbSay(txt, hush) {
   if (!TB.on) return false; TB.said = performance.now(); if (hush) return true; TB.fx.forEach(f => { f.t0 = -1e9; });
+  if (TB.ride) { tbText(txt, tbW(0, TB.y + 0.5, 0.3), 0.95); return true; }
   const n = TB.cells.length || 1, cx = TB.cells.reduce((q, c) => q + c.cx, 0) / n, cz = TB.cells.reduce((q, c) => q + c.cz, 0) / n, p = new THREE.Vector3();
   for (let u = 0; u <= 1; u += 0.2) { p.copy(tbW(TB.dealer.x + (cx - TB.dealer.x) * u, TB.y + 0.25, TB.dealer.z + 0.3 + (cz - TB.dealer.z - 0.3) * u)); if (p.clone().project(cam).y < 0.12) break; }   // low enough to clear the lesson bar at the top
   const d = p.clone().sub(cam.position).dot(cam.getWorldDirection(new THREE.Vector3())), vh = 2 * Math.max(0.5, d) * Math.tan(cam.fov * Math.PI / 360) / (cam.zoom || 1), vw = vh * cam.aspect;
@@ -281,14 +284,14 @@ function tbCoach(key) {
 }
 const tbApi = { acts: tbActs, coach: tbCoach, get coached() { return TB.co ? TB.co.key : null; }, get cellKeys() { return TB.cells.map(c => c.key); }, get goKey() { const a = TB.acts.find(q => q.gold) || TB.acts[0]; return a ? a.key : null; }, screen: tbScreen, get hasScreen() { return !!TB.scr; },
   // where a spot in the table's own space is on the screen (for the tests)
-  screenAt(x, y, z) { const p = new THREE.Vector3(x, y, z).applyMatrix4(TB.P).project(cam), r = R.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; },
+  screenAt(x, y, z) { const p = new THREE.Vector3(x, y, z).applyMatrix4(TB.P), r = R.domElement.getBoundingClientRect(); tbX(p).project(cam); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; },
   screenPt(x, y) { const S = TB.scr; if (!S) return null; const p = S.m.localToWorld(new THREE.Vector3((x / S.cv.width - 0.5) * S.m.geometry.parameters.width, (0.5 - y / S.cv.height) * S.m.geometry.parameters.height, 0)).project(cam), r = R.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; },
   get actList() { return TB.acts.map(a => a.key); }, feed: tbFeed, pay: tbPayOut, say: tbSay, open: tbOpen, close: tbClose, stacks: tbStacks, bets: tbSetBets, resolve: tbResolve, get on() { return TB.on; }, get busy() { return !!TB.busy; }, get game() { return TB.game; }, get info() { const n = {}; for (const k in TB.betObjs) n[k] = TB.betObjs[k].length; return { bets: TB.bets, objs: n, stacks: TB.stacks.length }; }, get sel() { return TB.sel; }, set sel(v) { TB.sel = v; tbStacks(TB.avail); },
   // test hook: drop a chip of value v on a cell without a mouse
   press(key) { if (!TB.on || !TB.acts.some(a => a.key === key) || !TB.cb.onAct) return false; TB.cb.onAct(key); return true; },   // the play test presses a plate
   place(key, v) { if (!TB.on) return false; return tbBet(key, v || TB.sel) && (tbSetBets(TB.bets), true); },
-  screenOf(key) { const c = TB.cells.find(q => q.key === key) || TB.acts.find(q => q.key === key); if (!c) return null; const p = tbW(c.cx, TB.y, c.cz).project(cam), r = R.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; },
-  stackScreen(v) { const s = TB.stacks.find(q => q.v === v); if (!s) return null; const p = s.grp.position.clone().add(new THREE.Vector3(0, s.n * TB_H, 0)).project(cam), r = R.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; } };
+  screenOf(key) { const c = TB.cells.find(q => q.key === key) || TB.acts.find(q => q.key === key); if (!c) return null; const p = tbX(tbW(c.cx, TB.y, c.cz)).project(cam), r = R.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; },
+  stackScreen(v) { const s = TB.stacks.find(q => q.v === v); if (!s) return null; const p = tbX(s.grp.position.clone().add(new THREE.Vector3(0, s.n * TB_H, 0))).project(cam), r = R.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; } };
 
 // Grab chips through anything drawn over the table (the seated card overlay covers the canvas), but never steal
 // a press on real controls. Runs before the page's own handlers; a handled event is marked so the camera ignores it.
