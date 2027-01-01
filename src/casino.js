@@ -867,9 +867,10 @@ function rlFocus(on) {
   // (and anyone standing between you and the table) steps out of the shot.
   // a narrow window pulls the camera back until the wheel, the last column and the SPIN plate all fit beside the panel
   const ww = innerWidth, wh = innerHeight, free = ww < 700 ? 0 : (ww - Math.min(330, ww * 0.34) - 12) / wh, far = free ? Math.max(1, Math.min(1.45, 1.62 / free)) : 1.14;
+  const lens = free ? Math.min(70, Math.atan(Math.tan(23 * Math.PI / 180) * Math.max(1, 1.4 / free / far)) * 360 / Math.PI) : 46;   // as far back as it goes and still too narrow: a wider lens
   const p = rlWorld(-0.3, 0.9 + 3.85 * far, 0.15 + 3.15 * far), l = rlWorld(-0.12, 0.9, 0.15); if (!p) return false;
   focusView(p, [rlWorld(-1.9, 1, 0), rlWorld(-2.6, 1, 0.4), rlWorld(0.85, 1, 0), rlWorld(0.5, 1, 1.1), rlWorld(2.4, 1, 0), rlWorld(2.4, 1, 1.0)]);
-  camAnim = { t0: performance.now(), dur: 1000, fromP: cam.position.clone(), toP: p, fromL: lookNow.clone(), toL: l, fromF: cam.fov, toF: 46, done: null };
+  camAnim = { t0: performance.now(), dur: 1000, fromP: cam.position.clone(), toP: p, fromL: lookNow.clone(), toL: l, fromF: cam.fov, toF: lens, done: null };
   // keep the three chairs right in front of the camera for you: a guest sitting there would block the view
   if (typeof C5 !== 'undefined' && C5) { const me0 = rlWorld(-0.2, 0, 2.05); C5.acts.filter(q => q.kind === 'chair' && q.o && q.o.userData.game === 'roulette').sort((u, v) => Math.hypot(u.x - me0.x, u.z - me0.z) - Math.hypot(v.x - me0.x, v.z - me0.z)).slice(0, 3).forEach(q => { const gst = q.by && q.by !== 'me' ? q.by : null; q.by = 'me'; rlMine.push(q); if (gst) { gst.act = null; gst.wait = 0; gst.x += 1.2; } }); }
   if (typeof crowd5FillTable === 'function') crowd5FillTable('roulette', 3);
@@ -937,13 +938,20 @@ function crWorld(lx, ly, lz) { const o = picks.find(p => p.userData.kind === 'ta
 let crFocusOn = false;
 // the chips lying on the cloth as scenery would look like somebody's bets while you play: they come off, and go back when you leave
 function crScene(on) { tableChips(picks.find(p => p.userData.kind === 'table' && p.userData.game === 'craps'), on); }
+// how wide the lens must be to get these points (world places) into the part of the screen the side panel leaves free
+function lensFit6(p, l, pts, fov, max) {
+  const w = innerWidth, free = (w - (w < 700 ? 0 : Math.min(330, w * 0.36) + 14)) / innerHeight, f = l.clone().sub(p).normalize(), r = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize(); let k = 0;
+  for (const q of pts) { const v = q.clone().sub(p); if (isFinite(v.x + v.z)) k = Math.max(k, Math.abs(v.dot(r)) / Math.max(0.5, v.dot(f))); } return Math.max(fov, Math.min(max, Math.atan(k / 0.96 / free) * 360 / Math.PI));
+}
+const CR_EDGE6 = [[-0.42, 1.3], [2.9, 1.3], [-0.42, -1.2], [2.9, -1.2]];   // the corners of the betting half of the craps layout
 function crFocus(on) {
   if (!cam) return false; on = !!on;
   if (!on) { if (crFocusOn) { crFocusOn = false; crScene(true); tbClose(); focusTags(false); focusView(null); goHome(); } return true; }
   const up = innerHeight > innerWidth && innerWidth < 700, mx = up ? 1.2 : 1.25, p = up ? crWorld(mx, 5.5, 2.95) : crWorld(mx, 4.95, 2.75), l = crWorld(mx, 0.8, up ? 0.22 : 0.3);   // an upright phone is narrow: aim at the betting half if (!p) return false;
   crFocusOn = true; crScene(false); focusTags(true); if (roam) endRoam(); treeFocus(false); camHeld = true;
   focusView(p, [crWorld(0.5, 1, 0), crWorld(1.9, 1, 0), crWorld(3.3, 1, 0)]);
-  camAnim = { t0: performance.now(), dur: 1000, fromP: cam.position.clone(), toP: p, fromL: lookNow.clone(), toL: l, fromF: cam.fov, toF: 50, done: null };
+  const lens = up ? 50 : lensFit6(p, l, CR_EDGE6.map(q => crWorld(q[0], 1, q[1])), 50, 78);
+  camAnim = { t0: performance.now(), dur: 1000, fromP: cam.position.clone(), toP: p, fromL: lookNow.clone(), toL: l, fromF: cam.fov, toF: lens, done: null };
   if (typeof crowd5FillTable === 'function') crowd5FillTable('craps', 3);
   return true;
 }

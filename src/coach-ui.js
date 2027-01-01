@@ -97,6 +97,7 @@ function coPaint(){
   var first = document.getElementById('fnBar'),   /* the first-night guide is talking: the arrow still points, the line waits */
      st = CO.on && !(CP.modal && !document.querySelector('#cmodal .box')) ? coStep() : null;
   if(T && T.coach) T.coach(st && st.at || null);
+  document.documentElement.classList.toggle('coteach', !!(st && T && (st.at || st.n < st.of)));   // one teacher at a time: the long explanation in the panel waits until you have made your first bet
   if(!st || !st.say || (first && !CO.force)){ if(el) el.remove(); CO.sig = ''; return; }
   var h = '<i>'+st.n+'/'+st.of+'</i><span>'+st.say+'</span>'+(st.next ? '<button data-co="next">'+st.next+'</button>' : '<button data-co="x" aria-label="Skip how to play">×</button>');
   if(!el){ el = document.createElement('div'); el.id = 'coBar'; el.setAttribute('role', 'status'); document.body.appendChild(el); CO.sig = ''; }

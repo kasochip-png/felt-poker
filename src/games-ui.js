@@ -336,7 +336,7 @@ function sixSVG(){
 function sixHTML(){
   var X = NG.six, r = X.res, h = NG3.d3==='six' ? '' : '<div class="sixwrap"><div class="sixptr"></div><div class="sixdisc" id="sixDisc" style="transform:rotate('+X.deg+'deg)">'+sixSVG()+'</div></div>';
   h += '<div class="sixres">'+(r && !NG.busy ? '<b style="color:'+SIX_COL[r.sym]+'">'+sixLabel(r.sym)+'</b>'+ngWinLine(r.back, r.bet, r.back>r.bet?'paid '+fmt(r.back):'') : NG.busy ? '<span class="hint">Spinning…</span>' : '<span class="hint">Pay to spin: put chips on a symbol</span>')+'</div>';
-  h += '<div class="sixbets">'+GM.SIX.SYMS.map(function(s){ var a = X.bets[s]||0; return '<button class="sixx" data-ngw="'+s+'" style="--c:'+SIX_COL[s]+'"'+(NG.busy?' disabled':'')+'><b>'+sixLabel(s)+'</b><small>'+GM.SIX.PAY[s]+' to 1 · '+GM.SIX.COUNT[s]+'/54</small>'+(a?rlChip(a):'')+'</button>'; }).join('')+'</div>'+ngChips();
+  h += '<div class="sixbets">'+GM.SIX.SYMS.map(function(s){ var a = X.bets[s]||0; return '<button class="sixx" data-ngw="'+s+'" style="--c:'+(s==='star'?'#ffd76a':SIX_COL[s])+'"'+(NG.busy?' disabled':'')+'><b>'+sixLabel(s)+'</b><small>'+GM.SIX.PAY[s]+' to 1 · '+GM.SIX.COUNT[s]+'/54</small>'+(a?rlChip(a):'')+'</button>'; }).join('')+'</div>'+ngChips();
   var t = ngTotal(X.bets);
   h += '<div class="cbtns"><button class="btn gold" data-ng="sixspin"'+(NG.busy||!t||t>ngBank()?' disabled':'')+'>'+(t?'Spin · '+fmt(t):'Place a bet')+'</button><button class="btn ghost" data-ng="sixclear"'+(NG.busy||!t?' disabled':'')+'>Clear</button></div>';
   var sp = (CP.me && CP.me.pass && CP.me.pass.spins) || 0;

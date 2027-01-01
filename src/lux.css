@@ -634,3 +634,9 @@ body:has(#cmodal .rl3d) #czTop .sp~*{visibility:hidden}
 .kph{white-space:nowrap}
 .modal:is(:has(.cpdock),:has(.rl3d)) .fine{color:#b3a892;opacity:1}
 body:has(#fnBar) .cznear{display:none!important}   /* the opening asks one thing at a time */
+
+/* while the game is being taught step by step, the long text in its panel waits until you have made your first bet */
+html.coteach #cmodal .hint{display:none}
+/* dice: three even tiles that never push each other out of the panel */
+.hlval{gap:6px}.hlval div{flex:1 1 0;min-width:0;padding:8px 4px;display:flex;flex-direction:column;justify-content:space-between}.hlval small{letter-spacing:.06em;white-space:nowrap}.hlval b{font-size:15px;line-height:1.15}
+html.coteach .modal:has(.cpdock) .fine{display:none}

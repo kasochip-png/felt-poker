@@ -2709,10 +2709,10 @@ function cpFocus(game, on, ud) {   // ud: the exact machine that was clicked, wh
   const o = (ud && picks.find(q => q.userData === ud && q.userData.P)) || cpTable(game), D = cpDef(game); if (!o || !D) return false;
   if (cpObj) cpDress(true); cpObj = o; cpDress(false); const cv = innerWidth < innerHeight * 0.8 && PHONE6[game] || D.cam, p = cpWorld(o, ...cv[0]), l = cpWorld(o, ...cv[1]);
   let fov = D.fov || 50;
-  if (innerWidth < innerHeight * 0.8 && !PHONE6[game]) try {   // a phone held upright: open the lens until the chips, the spots and the button plate are all on the screen (further back there is a pillar or a railing in the way)
+  const tall6 = innerWidth < innerHeight * 0.8; if (!(tall6 && PHONE6[game])) try {   // a phone held upright, or a window too narrow for this table beside its panel: open the lens until the chips, the spots and the button plate are all on the screen (further back there is a pillar or a railing in the way)
     const pts = D.cells.flatMap(c => [[c.x0, c.cz], [c.x1, c.cz]]), f = l.clone().sub(p).normalize(), r = new THREE.Vector3().crossVectors(f, new THREE.Vector3(0, 1, 0)).normalize();
     if (D.home && D.cells.length) for (let i = 0; i < 6; i++) { const h = D.home.at(i); pts.push([h.x - 0.16, h.z], [h.x + 0.16, h.z]); } if (D.acts) for (let i = 0; i < 2; i++) { const q = D.acts(i); if (q && (!i || D.cells.length && game !== 'vslot')) pts.push([q.x - (q.w || 0.62) / 2, q.z], [q.x + (q.w || 0.62) / 2, q.z]); }
-    let k = 0; for (const [x, z] of pts) if (isFinite(x + z)) { const v = cpWorld(o, x, 1.05, z).sub(p); k = Math.max(k, Math.abs(v.dot(r)) / Math.max(0.5, v.dot(f))); } fov = Math.max(fov, Math.min(88, Math.atan(k / 0.94 / (innerWidth / innerHeight)) * 360 / Math.PI));
+    if (!tall6) fov = lensFit6(p, l, pts.map(([x, z]) => cpWorld(o, x, 1.05, z)), fov, 82); else { let k = 0; for (const [x, z] of pts) if (isFinite(x + z)) { const v = cpWorld(o, x, 1.05, z).sub(p); k = Math.max(k, Math.abs(v.dot(r)) / Math.max(0.5, v.dot(f))); } fov = Math.max(fov, Math.min(88, Math.atan(k / 0.94 / (innerWidth / innerHeight)) * 360 / Math.PI)); }
   } catch (e) { console.warn('phone view', e); }
   cpFocusOn = game; focusTags(true); if (roam) endRoam(); treeFocus(false); camHeld = true;
   focusView(p, D.cells.slice(0, 3).map(c => cpWorld(o, c.cx, 1, c.cz)));
