@@ -58,7 +58,9 @@ function ngWinLine(back, bet, extra){
 function netTag(net){ return '<b class="nt '+(net > 0 ? 'up">+'+fmt(net) : net < 0 ? 'dn">\u2212'+fmt(-net) : 'ev">Even')+'</b>'; }
 // every win says how much, big, over the table, for a second and a half (the biggest ones get cinema() instead)
 function winPop(t, wait){
-  if(wait){ setTimeout(function(){ winPop(t); }, wait); return; }
+  var C = window.FELT_CASINO, T = C && C.chips;   // at a table or a machine: gold letters in the room; anywhere else: on the screen
+  if(wait){ if(T && T.on) T.say(t, true); setTimeout(function(){ winPop(t); }, wait); return; }
+  if(T && T.on && T.say(t)) return;
   var old = $('winPop'); if(old) old.remove();
   var d = document.createElement('div'); d.id = 'winPop'; d.textContent = t; d.setAttribute('role', 'status'); if(!document.querySelector('#cmodal .cpdock')) d.style.left = '50%';
   document.body.appendChild(d); setTimeout(function(){ d.remove(); }, 1700);

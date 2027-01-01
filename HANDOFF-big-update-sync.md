@@ -1,5 +1,14 @@
 - Dec 24, 9:58 AM: joined with the Gamealia branch and tested (blackjack, poker, roulette, crash, slots, kart, claw, card on the Gamealia build; 59 stops; walking). In single-player builds the goal tower is a WEEKLY GOAL of 40 of your own table hands (GOAL_TARGET in demo/shims.js). docs/ (the public ad demo) still has the older build. Don't merge the Gamealia first-minute guide until that chat says it passed.
 
+
+## Jan 1, 9:10 AM ET: wins, results, phones (tested, pushed, NOT live)
+- Every result line uses `netTag(net)` (games-ui.js): gold +N, quiet −N, "Even". `ngWinLine` and all card games go through it.
+- `winPop('+N', wait)` = the big number. With chips on a table it is 3D gold letters (`chips.say` in chips3d.js); elsewhere it is on the screen. `tbWin`'s own small number stays quiet for 2.5 s after it. Cash-out games pop the new multiplier after every good pick.
+- Upright phones: `FV.fit` / `TABLE6` (casino5.js cpFocus, casino.js applyInset) bring the 12 card tables as close as chips and spots allow (they were zoomed out twice).
+- Phone panels: results above the pay table, no kicker line, no BANK box (the top bar shows it). Archery, darts and axe share one panel look. `late6()` (lean6.js) prepares 5 rare shaders while loading.
+- "Show buttons" mode: panel strip and cards fit (end of lux.css); blackjack's Hide buttons sits in the button row.
+- e2e/plates.js takes VW/VH (touch phone). demo-play mines waits for the server before cashing out.
+
 ## Jan 1, 5:00 AM ET: first minute, round two (on the branch, NOT published)
 - Every table opens its lens until the whole layout fits beside the panel (lensFit6 in src/casino.js, used by cpFocus and crFocus; roulette has its own). Skill games without bet spots keep their lens, because drags are measured on it.
 - While a game is taught (class coteach, src/coach-ui.js) the long text in its panel is hidden. Skill panels use their full width (end of src/lux.css).

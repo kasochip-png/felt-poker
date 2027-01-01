@@ -244,11 +244,22 @@ function tbPayOut(n) {
 // ---- what you won rises off the table in gold; a win of five times the bet or more also throws gold dust ----
 function tbWin(net, stake, x, z) {
   if (!TB.on || !(net > 0)) return; const big = net >= Math.max(100, (stake || net) * 5), txt = '+' + Math.round(net).toLocaleString('en-US');
-  const tex = canvasTex(512, 160, (g, w, h) => { g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 104px Cinzel, Georgia'; g.lineJoin = 'round'; g.lineWidth = 16; g.strokeStyle = '#2a1703'; g.strokeText(txt, w / 2, h / 2, w - 40); const gr = g.createLinearGradient(0, 30, 0, 130); gr.addColorStop(0, '#fff3c4'); gr.addColorStop(0.5, '#ffd05e'); gr.addColorStop(1, '#e09a28'); g.fillStyle = gr; g.fillText(txt, w / 2, h / 2, w - 40); });
-  const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false })), p = tbW(x, TB.y + 0.3, z); m.renderOrder = 20; m.position.copy(p); TB.g.add(m);
-  TB.fx.push({ m, y: p.y, t0: performance.now(), k: big ? 1.35 : 1 }); needs = true;
+  const p = tbW(x, TB.y + 0.3, z); if (performance.now() - (TB.said || -1e9) > 2500) tbText(txt, p, big ? 1.35 : 1);
   if (big && typeof burst === 'function') burst(p.clone(), lite ? 26 : 60, ['#ffe9a8', '#ffc94d', '#fff6d8', '#e59a26'], 1.9, 1500, 3.2, 0.05, true, p.y - 0.32);
   if (big && typeof crowd5Cheer === 'function') crowd5Cheer(p.x, p.z, 9, false);   // guests nearby turn round and clap
+}
+// the game says what the round came to (winPop in games-ui.js): the same gold letters, big, in the middle of the table. hush: the text comes in a moment
+function tbSay(txt, hush) {
+  if (!TB.on) return false; TB.said = performance.now(); if (hush) return true; TB.fx.forEach(f => { f.t0 = -1e9; });
+  const n = TB.cells.length || 1, cx = TB.cells.reduce((q, c) => q + c.cx, 0) / n, cz = TB.cells.reduce((q, c) => q + c.cz, 0) / n, p = new THREE.Vector3();
+  for (let u = 0; u <= 1; u += 0.2) { p.copy(tbW(TB.dealer.x + (cx - TB.dealer.x) * u, TB.y + 0.25, TB.dealer.z + 0.3 + (cz - TB.dealer.z - 0.3) * u)); if (p.clone().project(cam).y < 0.12) break; }   // low enough to clear the lesson bar at the top
+  const d = p.clone().sub(cam.position).dot(cam.getWorldDirection(new THREE.Vector3())), vh = 2 * Math.max(0.5, d) * Math.tan(cam.fov * Math.PI / 360) / (cam.zoom || 1), vw = vh * cam.aspect;
+  tbText(txt, p, Math.min(vh * 0.2 / 0.35, vw * 0.62 / 1.12)); return true;
+}
+function tbText(txt, p, k) {
+  const tex = canvasTex(512, 160, (g, w, h) => { g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '900 104px Cinzel, Georgia'; g.lineJoin = 'round'; g.lineWidth = 16; g.strokeStyle = '#2a1703'; g.strokeText(txt, w / 2, h / 2, w - 40); const gr = g.createLinearGradient(0, 30, 0, 130); gr.addColorStop(0, '#fff3c4'); gr.addColorStop(0.5, '#ffd05e'); gr.addColorStop(1, '#e09a28'); g.fillStyle = gr; g.fillText(txt, w / 2, h / 2, w - 40); });
+  const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex, transparent: true, depthTest: false, depthWrite: false, toneMapped: false })); m.renderOrder = 20; m.position.copy(p); TB.g.add(m);
+  TB.fx.push({ m, y: p.y, t0: performance.now(), k }); needs = true;
 }
 function tbFxStep(t) {
   for (let i = TB.fx.length - 1; i >= 0; i--) {
@@ -272,7 +283,7 @@ const tbApi = { acts: tbActs, coach: tbCoach, get coached() { return TB.co ? TB.
   // where a spot in the table's own space is on the screen (for the tests)
   screenAt(x, y, z) { const p = new THREE.Vector3(x, y, z).applyMatrix4(TB.P).project(cam), r = R.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; },
   screenPt(x, y) { const S = TB.scr; if (!S) return null; const p = S.m.localToWorld(new THREE.Vector3((x / S.cv.width - 0.5) * S.m.geometry.parameters.width, (0.5 - y / S.cv.height) * S.m.geometry.parameters.height, 0)).project(cam), r = R.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; },
-  get actList() { return TB.acts.map(a => a.key); }, feed: tbFeed, pay: tbPayOut, open: tbOpen, close: tbClose, stacks: tbStacks, bets: tbSetBets, resolve: tbResolve, get on() { return TB.on; }, get busy() { return !!TB.busy; }, get game() { return TB.game; }, get info() { const n = {}; for (const k in TB.betObjs) n[k] = TB.betObjs[k].length; return { bets: TB.bets, objs: n, stacks: TB.stacks.length }; }, get sel() { return TB.sel; }, set sel(v) { TB.sel = v; tbStacks(TB.avail); },
+  get actList() { return TB.acts.map(a => a.key); }, feed: tbFeed, pay: tbPayOut, say: tbSay, open: tbOpen, close: tbClose, stacks: tbStacks, bets: tbSetBets, resolve: tbResolve, get on() { return TB.on; }, get busy() { return !!TB.busy; }, get game() { return TB.game; }, get info() { const n = {}; for (const k in TB.betObjs) n[k] = TB.betObjs[k].length; return { bets: TB.bets, objs: n, stacks: TB.stacks.length }; }, get sel() { return TB.sel; }, set sel(v) { TB.sel = v; tbStacks(TB.avail); },
   // test hook: drop a chip of value v on a cell without a mouse
   press(key) { if (!TB.on || !TB.acts.some(a => a.key === key) || !TB.cb.onAct) return false; TB.cb.onAct(key); return true; },   // the play test presses a plate
   place(key, v) { if (!TB.on) return false; return tbBet(key, v || TB.sel) && (tbSetBets(TB.bets), true); },
