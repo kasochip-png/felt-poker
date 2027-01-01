@@ -129,9 +129,9 @@ function rigBuild(root, g, bodyM, look, opt) {
 let RIGG_ = null;
 function RIGG() {
   if (RIGG_) return RIGG_;
-  const shoe = new THREE.SphereGeometry(0.1, 14, 10); shoe.scale(1, 0.62, 1.55);
+  const shoe = new THREE.SphereGeometry(0.1, 20, 14); shoe.scale(1, 0.62, 1.55);
   return (RIGG_ = { thigh: new THREE.CapsuleGeometry(RIG.legR, RIG.thigh - 0.04, 4, 12), shin: new THREE.CapsuleGeometry(RIG.legR * 0.92, RIG.shin - 0.05, 4, 12), shoe,
-    upper: new THREE.CapsuleGeometry(RIG.armR, RIG.upper - 0.05, 4, 12), fore: new THREE.CapsuleGeometry(RIG.armR * 0.9, RIG.fore - 0.05, 4, 12), hand: new THREE.SphereGeometry(RIG.handR, 12, 9), pelvis: new THREE.CapsuleGeometry(0.15, 0.2, 4, 12).rotateZ(Math.PI / 2).scale(1, 0.85, 0.95), card: new THREE.PlaneGeometry(0.16, 0.23).translate(0, 0.1, 0), chip: new THREE.CylinderGeometry(0.06, 0.06, 0.02, 16).rotateX(Math.PI / 2) });
+    upper: new THREE.CapsuleGeometry(RIG.armR, RIG.upper - 0.05, 4, 12), fore: new THREE.CapsuleGeometry(RIG.armR * 0.9, RIG.fore - 0.05, 4, 12), hand: new THREE.SphereGeometry(RIG.handR * 1.12, 16, 12), pelvis: new THREE.CapsuleGeometry(0.15, 0.2, 4, 12).rotateZ(Math.PI / 2).scale(1, 0.85, 0.95), card: new THREE.PlaneGeometry(0.16, 0.23).translate(0, 0.1, 0), chip: new THREE.CylinderGeometry(0.06, 0.06, 0.02, 16).rotateX(Math.PI / 2) });
 }
 function rigApply(av, P) {
   const r = av.userData.rig; if (!r) return;

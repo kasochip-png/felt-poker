@@ -505,13 +505,14 @@ function avatar(look, opt) {
   if (cc && cc.c != null && CCs && !it.price && !it.gift && !it.metal && !it.glow) it = Object.assign({}, it, { col: CCs.colors[cc.c] });
   const root = new THREE.Group(), g = new THREE.Group(); root.userData.look = look; g.scale.setScalar(RIG.up); g.position.y = RIG.legH; root.add(g);
   const bodyM = it.rainbow ? rainbowMat() : it.metal ? std(it.col, 0.18, { metalness: 1 }) : it.glow ? avMat('glow' + it.col, () => new THREE.MeshPhysicalMaterial({ color: it.col, roughness: 0.3, clearcoat: 0.7, clearcoatRoughness: 0.2, emissive: it.col, emissiveIntensity: 0.26, sheen: 1, sheenRoughness: 0.35, sheenColor: new THREE.Color(it.col).lerp(new THREE.Color('#ffffff'), 0.35) })) : avMat('body' + it.col, () => new THREE.MeshPhysicalMaterial({ color: it.col, roughness: 0.38, clearcoat: 0.5, clearcoatRoughness: 0.35 }));
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.46, 0.5, 8, 20), bodyM); body.position.y = 0.72; body.scale.set(1, 1, 0.92); g.add(body);
+  const vestOn = vestFor6(look, it, cc); if (vestOn) { g.userData.sleeve = std('#f4f0e6', 0.6); g.userData.longSleeve = true; }
+  const body = new THREE.Mesh(bodyGeo6(), vestOn ? avMat('vest' + it.col, () => new THREE.MeshPhysicalMaterial({ map: vestTex6(it.col), roughness: 0.42, clearcoat: 0.4, clearcoatRoughness: 0.4 })) : bodyM); body.position.y = 0.72; body.scale.set(1, 1, 0.92); g.add(body);
   if (look.body === 'b_tux') { const shirt = new THREE.Mesh(new THREE.SphereGeometry(0.3, 20, 14), std('#ffffff', 0.4)); shirt.scale.set(0.9, 1.25, 0.5); shirt.position.set(0, 0.6, 0.3); g.add(shirt); }
   const white = std('#ffffff', 0.25), black = std('#121212', 0.2);
   for (const sx of [-0.16, 0.16]) {
     const eye = new THREE.Mesh(new THREE.SphereGeometry(0.1, 16, 12), white); eye.position.set(sx, 0.98, 0.36); eye.scale.z = 0.6; eye.name = 'eye'; g.add(eye);
     const pup = new THREE.Mesh(new THREE.SphereGeometry(0.055, 12, 10), black); pup.position.set(sx, 0.97, 0.43); pup.name = 'pup'; g.add(pup);
-    const blush = new THREE.Mesh(new THREE.CircleGeometry(0.06, 14), avMat('blush', () => new THREE.MeshBasicMaterial({ color: 0xff8fa0, transparent: true, opacity: 0.55 }))); blush.position.set(sx * 1.7, 0.84, 0.41); blush.rotation.y = sx * 1.2; g.add(blush);
+    const blush = new THREE.Mesh(new THREE.CircleGeometry(0.06, 14), avMat('blush', () => new THREE.MeshBasicMaterial({ color: 0xff6f86, transparent: true, opacity: 0.45 }))); blush.position.set(sx * 1.7, 0.84, 0.41); blush.rotation.y = sx * 1.2; g.add(blush);
   }
   const smile = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.016, 6, 16, Math.PI), black); smile.position.set(0, 0.84, 0.43); smile.rotation.z = Math.PI; smile.name = 'smile'; g.add(smile);
   const top = 1.38;   // top of the head

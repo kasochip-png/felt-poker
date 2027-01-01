@@ -1056,7 +1056,7 @@ function crowd5Init() {
   const G = RIGG(), N = C5_MAX;
   const im = (geo, mat, n) => { const m = new THREE.InstancedMesh(geo, mat, n); m.count = 0; m.castShadow = false; m.frustumCulled = false; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); g.add(m); return m; };
   const bodyM = new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.38, clearcoat: 0.5, clearcoatRoughness: 0.35 });
-  const body = im(new THREE.CapsuleGeometry(0.46, 0.5, 8, 20), bodyM, N);
+  const vestM = bodyM.clone(); vestM.map = vestTex6(null); const body = im(bodyGeo6().clone(), vestM, N);
   const eyes = im(new THREE.SphereGeometry(0.1, 14, 10), new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.25 }), N * 2);
   const pups = im(new THREE.SphereGeometry(0.055, 10, 8), new THREE.MeshStandardMaterial({ color: 0x121212, roughness: 0.2 }), N * 2);
   const smile = im(new THREE.TorusGeometry(0.07, 0.016, 6, 14, Math.PI), new THREE.MeshStandardMaterial({ color: 0x121212, roughness: 0.3 }), N);
@@ -1292,7 +1292,7 @@ function stepCrowd5(t, dt) {
   const n = C5.list.length; let nh = 0, nc = 0, nk = 0; const at = [0, 0]; cam.updateMatrixWorld(); HERD_F.setFromProjectionMatrix(HERD_M.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); const zm = Math.tan(cam.fov * Math.PI / 360) / 0.6;
   for (let q = 0; q < n; q++) {
     const g = C5.list[q]; HERD_S.center.set(g.x, (g.h || 0) + g.y + 0.9, g.z); HERD_S.radius = 2; const away = HERD_S.center.distanceTo(cam.position) * zm; if (away > 110 || !HERD_F.intersectsSphere(HERD_S)) continue;
-    const far = away > 17, B = far ? C5.lo : C5, i = at[+far]++, K = C5.cols[q]; B.body.setColorAt(i, K.c); B.pelvis.setColorAt(i, K.p); for (const j of [i * 2, i * 2 + 1]) { B.upper.setColorAt(j, K.c); B.fore.setColorAt(j, K.c); B.hand.setColorAt(j, K.c); B.thigh.setColorAt(j, K.p); B.shin.setColorAt(j, K.p); B.shoe.setColorAt(j, K.s); }
+    const far = away > 17, B = far ? C5.lo : C5, i = at[+far]++, K = C5.cols[q]; B.body.setColorAt(i, K.c); B.pelvis.setColorAt(i, K.p); for (const j of [i * 2, i * 2 + 1]) { B.upper.setColorAt(j, VEST_SLEEVE6); B.fore.setColorAt(j, VEST_SLEEVE6); B.hand.setColorAt(j, K.c); B.thigh.setColorAt(j, K.p); B.shin.setColorAt(j, K.p); B.shoe.setColorAt(j, K.s); }
     // a guest standing or sitting between you and the game you're playing at the rail steps out of the shot
     const gs = typeof fvBlocks === 'function' && fvBlocks(g.x, g.z) ? 1e-4 : C5_S;
     _q4.setFromAxisAngle(_y, g.ry); _v4.set(g.x, (g.h || 0) + g.y, g.z); _s4.set(gs, gs, gs); _m4.compose(_v4, _q4, _s4);
