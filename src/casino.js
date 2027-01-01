@@ -961,7 +961,7 @@ const CR_EDGE6 = [[-0.42, 1.3], [2.9, 1.3], [-0.42, -1.2], [2.9, -1.2]];   // th
 function crFocus(on) {
   if (!cam) return false; on = !!on;
   if (!on) { if (crFocusOn) { crFocusOn = false; crScene(true); tbClose(); focusTags(false); focusView(null); goHome(); } return true; }
-  const up = innerHeight > innerWidth && innerWidth < 700, mx = up ? 1.2 : 1.25, p = up ? crWorld(mx, 5.5, 2.95) : crWorld(mx, 4.95, 2.75), l = crWorld(mx, 0.8, up ? 0.22 : 0.02);   // an upright phone is narrow: aim at the betting half
+  const up = innerHeight > innerWidth && innerWidth < 700, mx = up ? 1.2 : 1.25, p = up ? crWorld(mx, 5.5, 2.95) : crWorld(mx, 4.95, 2.75), l = crWorld(mx, 0.8, up ? 0.05 : 0.02);   // an upright phone is narrow: aim at the betting half
   if (!p) return false;
   crFocusOn = true; crScene(false); focusTags(true); if (roam) endRoam(); treeFocus(false); camHeld = true;
   focusView(p, [crWorld(0.5, 1, 0), crWorld(1.9, 1, 0), crWorld(3.3, 1, 0)]);

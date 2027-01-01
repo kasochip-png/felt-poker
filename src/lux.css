@@ -727,3 +727,8 @@ html.in3d .hdr .ibtn{white-space:nowrap}html.in3d .hdr .game{white-space:nowrap;
 @media (prefers-reduced-motion:reduce){.czload::before{animation:none}}
 /* Sportsbook and Exchange: the stadiums and the 16 towers show the games and prices, so the small card leaves the lists out ("Show buttons" has them) */
 .modal:has(.cpdock.slim) :is(.mkgames,.mkhint,.mklist,.mknews){display:none}
+.modal:has(.cpdock.slim) .mkfoot{display:block;margin-top:6px;padding:0;border:0;min-height:0}
+.modal:has(.cpdock.slim) .mkport{display:flex;align-items:baseline;justify-content:flex-start;gap:10px;min-width:0;text-align:left}
+.modal:has(.cpdock.slim) .mkport b{font-size:17px}
+.modal:has(.cpdock.slim) .mktf{display:inline-flex;flex:none}.modal:has(.cpdock.slim) .mkidx{display:none}
+@media (max-width:700px),(max-height:480px){.modal:has(.cpdock.slim):has(.mkex) .ngsub{display:none}}
