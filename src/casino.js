@@ -1379,7 +1379,7 @@ function wheelFocus(on) {
   if (!cam) return false; on = !!on && !!wheelDisc; if (on === wheelFocusOn) return on;
   if (!on) { wheelFocusOn = false; focusTags(false); focusView(null); goHome(); return false; }
   if (bd || seated || PH6.in || srIn()) return false;
-  const o = wheelDisc.parent, small = innerWidth < 700, p = o.localToWorld(new THREE.Vector3(0, 5.2, small ? 17 : 11.6)), l = o.localToWorld(new THREE.Vector3(0, small ? 2.4 : 5.5, 0));
+  const o = wheelDisc.parent, small = innerWidth < 700, p = o.localToWorld(new THREE.Vector3(0, small ? 5.2 : 5.9, small ? 17 : 14.2)), l = o.localToWorld(new THREE.Vector3(0, small ? 2.4 : 7.1, 0));
   wheelFocusOn = true; focusTags(true); if (roam) endRoam(); treeFocus(false); camHeld = true; focusView(p, [l]);
   camAnim = { t0: performance.now(), dur: 1100, fromP: cam.position.clone(), toP: p, fromL: lookNow.clone(), toL: l, fromF: cam.fov, toF: 50, done: null };
   return true;

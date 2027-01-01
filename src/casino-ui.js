@@ -697,7 +697,7 @@ function czSheet(){
       h += '<div class="fld"><label for="czStakes">'+(sg?'Entry':'Stakes')+'</label><select id="czStakes">';
       for(var k=k0;k<k1;k++){ var Sk = cStakes(g,k,pv); h += '<option value="'+k+'"'+(k===CF.stakes?' selected':'')+(Sk.minBuy>p.bank?' disabled':'')+'>'+Sk.label+'</option>'; }
       h += '</select></div>';
-      if(HIK && !pv) h += '<p class="hint">'+(ud.hi ? 'High Limit salon: executive tables for the biggest stakes in the house.' : 'Want bigger stakes? The High Limit salon is upstairs on the left.')+'</p>';
+      if(HIK && !pv) h += '<p class="hint">'+(ud.hi ? 'High Limit salon: executive tables for the biggest stakes in the house.' : 'Want bigger stakes? Press Map, then High Limit.')+'</p>';
     }
     var can = p.bank >= S.minBuy;
     if(!sg) h += '<div class="fld"><label for="czBuy">Bring <b class="cgold" id="czBuyV">'+fmt(CF.buyin)+'</b> <span class="dim">of '+fmt(S.minBuy)+'–'+fmt(S.maxBuy)+'</span></label><input id="czBuy" type="range" min="'+S.minBuy+'" max="'+Math.max(S.minBuy, Math.min(S.maxBuy, p.bank))+'" step="'+(S.minBuy/20)+'" value="'+CF.buyin+'"'+(can?'':' disabled')+'></div>';
