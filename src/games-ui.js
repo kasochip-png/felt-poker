@@ -65,7 +65,7 @@ function winPop(t, wait){
   var d = document.createElement('div'); d.id = 'winPop'; d.textContent = t; d.setAttribute('role', 'status'); if(!document.querySelector('#cmodal .cpdock')) d.style.left = '50%';
   document.body.appendChild(d); setTimeout(function(){ d.remove(); }, 1700);
 }
-function ngCelebrate(net, title, sub){ if(net <= 0) return; sound('win'); if(net >= 5000 && typeof cinema==='function') cinema(title, sub, net >= 50000 ? 3 : 2); else winPop('+'+fmt(net)); if(net >= 1000 && net < 5000){ try{ confetti(); }catch(e){} } }
+function ngCelebrate(net, title, sub){ if(net <= 0) return; sound(net >= 1000 ? 'bigwin' : 'win'); sound('chips', 420); if(net >= 5000 && typeof cinema==='function') cinema(title, sub, net >= 50000 ? 3 : 2); else winPop('+'+fmt(net)); if(net >= 1000 && net < 5000){ try{ confetti(); }catch(e){} } }
 
 function ngHTML(err){
   var g = NG.game, h = (NG3.d3 && NG3.d3===g ? (setTimeout(function(){ ng3Sync(g); }, 0), cpDockTag()) : '')+'<div class="ngtop"><div><div class="ngkick">FELT CASINO</div><h3>'+NG_NAMES[g]+'</h3><div class="ngsub">'+(NG3.d3===g ? NG3_HINT[g] || NG_BLURB[g] : NG_BLURB[g])+'</div></div><div class="ngbank"><small>BANK</small><b>'+fmt(ngBank())+'</b></div></div>';

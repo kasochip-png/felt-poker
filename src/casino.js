@@ -2597,7 +2597,8 @@ function roamStep(t, dt) {
     // blocked by a wall or table: drop the speed into it so you don't keep pushing at full speed when it ends
     if (Math.abs(nx - mePos.x) < Math.abs(vx) * 0.3) MV.vx *= 0.5; if (Math.abs(nz - mePos.z) < Math.abs(vz) * 0.3) MV.vz *= 0.5;
     const moved = Math.hypot(nx - mePos.x, nz - mePos.z); mePos.set(nx, 0, nz);
-    void moved; me.position.set(mePos.x, meY, mePos.z);   // the walk cycle in people.js does the bobbing
+    if ((MV.st = (MV.st || 0) + moved) > 1.45) { MV.st = 0; if (opts.onStep && !carRiding6() && !pkAir) opts.onStep(); }   // a soft footstep
+    me.position.set(mePos.x, meY, mePos.z);   // the walk cycle in people.js does the bobbing
     roam.face = d.l < 0.01 && spd < 2 ? null : Math.atan2(MV.vx, MV.vz);   // face where you walk, backwards and sideways too (Kason: backpedaling looked wrong)
   } else if (!flyOn && G5ON && pkWant(mePos.x, mePos.z)) { pkMove(mePos.x, mePos.z, sec); me.position.set(mePos.x, meY, mePos.z); roam.face = null; }
   else { me.position.y = meY + (me.position.y - meY) * 0.8; roam.face = null; }
