@@ -72,8 +72,10 @@ function fnReady(){ return czIsOn() && $('czLoad') && $('czLoad').classList.cont
 function fnPaint(){
   fnSave3(); var el = $('fnBar'), F = fnData(), h = '', big = false, busy = CP.modal || CZ.sheet;
   if(F && !FN.on && czIsOn() && window.FELT_CASINO && FELT_CASINO.open6 && FELT_CASINO.settled){ FN.on = 1; var s0 = fnFirstStage(); if(s0) return fnStage(s0); }
-  if(fnReady() && (Date.now() < FN.sayT || (F && !(fnBarOff() && !FN.st && !fnGoal())))){
+  var bs = !FN.st && CP.modal && rdOn() && rdBoss(); if(bs && !(bs.match && (CP.modal===bs.game || CP.modal==='ng' && NG.game===bs.game))) bs = null;   // first to three: the score stays up while you play
+  if(fnReady() && (Date.now() < FN.sayT || bs || (F && !(fnBarOff() && !FN.st && !fnGoal())))){
     if(Date.now() < FN.sayT) h = '<span>'+FN.say+'</span>';
+    else if(bs) h = '<span>You <b class="cgold">'+(CP.me.road.w|0)+'</b> \u00b7 '+esc(bs.name)+' <b>'+(CP.me.road.l|0)+'</b> \u00b7 '+(CP.me.road.f ? 'you need ' : 'first to ')+FELT_GAMES.roadNeed(bs, CP.me.road)+'</span>';
     else if(FN.st && (!busy || FN.st!=='pick')){ var l = fnLine(); big = !!FN.st; if(l[0]) h = '<span>'+l[0]+'</span><em>'+l[1]+'</em>'; }
     else if(FN.st){ var c = fnCoach(); if(c) h = '<span>'+c+'</span>'; }
     else if(!busy && !fnGoal() && rdBoss()) h = '<span>'+(rdOn() ? 'You\u2019re up against ' : rdI() ? 'Next boss: ' : 'Beat nine bosses, win a gold statue of you. First: ')+'<b>'+esc(rdBoss().name)+'</b> at '+rdBoss().at+'</span><button data-rd="go">Go</button><button data-fn="x" aria-label="Hide">\u00d7</button>';
