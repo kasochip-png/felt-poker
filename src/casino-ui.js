@@ -365,7 +365,7 @@ function czNear(ud){
   CZ.near = ud; if(ud) czHover(null); var el = $('czNear'); if(!el) return;
   if(!ud || CZ.sheet || CP.modal){ el.className='cznear'; return; }
   var GG = CP.me && CP.me.gifts, what = ud.kind==='wish' ? 'Make a wish' : ud.kind==='juke' ? 'Next song' : ud.kind==='ph' ? (ud.ph==='lift' ? 'Ride down to the casino' : 'Play the piano') : ud.kind==='seat' ? (ud.tub===2 ? 'Float in the pool' : ud.label==='LOUNGER' ? 'Lie back' : ud.tub ? 'Hop in the hot tub' : 'Sit down') : ud.kind==='invite' ? 'Invite friends · +'+fmt(((CP.me&&CP.me.refer)||{}).bonus||2500)+' each' : ud.kind==='gifts' ? (GG && GG.day<0 ? 'Holiday gifts unlock Monday' : 'Open a holiday gift') : ud.kind==='wheel' ? 'Spin the Grand Wheel' : ud.kind==='shop' ? 'Open the Shop' : ud.kind==='classic' ? (ud.portal ? 'Step through to '+PORTALS[ud.portal].name : 'Go to Classic FELT') : ud.kind==='door'||ud.kind==='private' ? 'Enter '+(ud.label||'the room') : ud.kind==='ng' && ud.game==='bank' ? 'Open the Chip Bank' : ud.kind==='ng' && ud.game==='stocks' ? 'Trade stocks' : ud.kind==='ng' && ud.game==='sports' ? 'Bet on sports' : ud.kind==='ng' && typeof NG_NAMES!=='undefined' ? (/^(card|auction|statue|cars|pets|studio)$/.test(ud.game) ? 'Visit '+NG_NAMES[ud.game].replace(/^The /, 'the ').replace(/^(Hall|Auction|Pet|Sky)/, 'the $1') : ud.game==='rain' ? 'Make it rain' : ud.game==='trophy' ? 'Open your Trophy Case' : 'Play '+NG_NAMES[ud.game]) : 'Play '+(CZ_NAMES[ud.game]||(ud.game==='roulette'?'Roulette':ud.game==='slots'?'Slots':ud.game==='craps'?'Craps':ud.kind==='axe'?'Axe Throwing':ud.kind==='archery'?'Archery':ud.kind==='darts'?'Darts':ud.kind==='chess'?'Chess':''));
-  if(ud.kind==='days') what = 'Open your Daily Chest'; else if(ud.kind==='cardgame') what = 'Play '+(CG_LIST.filter(function(g){ return g[0]===ud.game; })[0]||[0,'cards'])[1]; else if(ud.kind==='kart') what = 'Race go-karts'; else if(ud.kind==='leaders') what = 'See the top players'; else if(ud.kind==='bar') what = 'Get a free drink'; else if(ud.kind==='boss') what = rdOn() ? 'Play '+rdBoss().name : 'Take on '+rdBoss().name; else if(ud.kind==='road') what = rdBoss() ? (rdI() ? 'Find the next boss' : 'Meet the first boss') : 'Your statue'; else if(ud.kind==='beg') what = 'Ask for chips'; else if(what==='Play ') what = 'Take a look'; what = what.replace(/^Play The (Penthouse|Sign Shop)$/, 'Visit the $1').replace('Play The ', 'Play the ').replace('Play Slot T', 'Join the Slot T').replace('CHILL ROOM', 'Chill Room');
+  if(ud.kind==='days') what = CP.me && CP.me.days && !CP.me.days.ready ? 'When is the next chest?' : 'Open your Daily Chest'; else if(ud.kind==='cardgame') what = 'Play '+(CG_LIST.filter(function(g){ return g[0]===ud.game; })[0]||[0,'cards'])[1]; else if(ud.kind==='kart') what = 'Race go-karts'; else if(ud.kind==='leaders') what = 'See the top players'; else if(ud.kind==='bar') what = 'Get a free drink'; else if(ud.kind==='boss') what = rdOn() ? 'Play '+rdBoss().name : 'Take on '+rdBoss().name; else if(ud.kind==='road') what = rdBoss() ? (rdI() ? 'Find the next boss' : 'Meet the first boss') : 'Your statue'; else if(ud.kind==='beg') what = 'Ask for chips'; else if(what==='Play ') what = 'Take a look'; what = what.replace(/^Play The (Penthouse|Sign Shop)$/, 'Visit the $1').replace('Play The ', 'Play the ').replace('Play Slot T', 'Join the Slot T').replace('CHILL ROOM', 'Chill Room');
   // Quick Sit card: at a card table, show the table, its stakes and open seats right in the prompt
   if(ud.kind==='table' && /^(poker|blackjack|inbetween)$/.test(ud.game||'')){
     var parts = czWhat(ud).replace(/ · tap to (join|play)$/, '').split(' · '), title = parts.slice(0, 2).join(' · '), sub = parts.slice(2);
@@ -530,7 +530,7 @@ function czDrink(k){
 function czHint(){
   czPropPaint();
   var el = $('czHint'); if(!el) return;
-  if(CZ.sheet || CP.modal){ el.className='czhint'; return; }
+  if(CZ.sheet || CP.modal || CZ.dayOn){ el.className='czhint'; return; }
   el.className='czhint on';
   if(CZ.roam){ if(czTouch() || !CP.me){ el.className='czhint'; return; } if(!CZ.hint0) CZ.hint0 = Date.now(); if(Date.now() - CZ.hint0 > 20000){ el.className='czhint'; return; } if(!CZ.hintT) CZ.hintT = setTimeout(function(){ czHint(); }, 20500); el.innerHTML = CZ.locked ? '<b>W A S D</b> move · <b>Space</b> jump · mouse looks · <b>E</b> or click to play · <b>Esc</b> frees the mouse' : 'Click the floor to look around with the mouse · <b>W A S D</b> to move · <b>Space</b> jumps'; el.className='czhint on'+(CZ.locked?' dim':''); return; }
   el.innerHTML = CP.me ? (czTouch()?'Tap a table or use the stick to walk':'Tap a table, or walk with <b>W A S D</b>') : 'Tap anywhere to play · earn chips with daily challenges and free mini-games';
@@ -577,11 +577,11 @@ function czPick(ud){
 // today's chest: the server says what was in it, the chest opens in front of you, then you are back on your feet
 function czDays(){
   CZ.sheet=null; czHint(); var C = window.FELT_CASINO, back = function(){ CZ.dayOn=false; if(C && C.goHome) C.goHome(); };
-  if(CZ.dayOn) return; CZ.dayOn = true;
+  if(CZ.dayOn) return; CZ.dayOn = true; czHint();
   if(!CP.me){ toast('Sign in first. Your chest will wait here.'); CZ.sheet='auth'; CP.err=''; czRender(); CZ.dayOn=false; return; }
   if(CP.me.days && !CP.me.days.ready){ toast('You opened today\u2019s chest. The next one opens at midnight Central.'); setTimeout(back, 2200); return; }
   cCall('comp.days', {}).then(function(r){
-    var fin = function(){ cGotMe(r.me); toast('+'+fmt(r.pay)+' chips from today\u2019s chest'+(r.extra ? ', and +'+fmt(r.extra)+' for '+r.n+' chests opened!' : '')); setTimeout(back, 900); };
+    var fin = function(){ cGotMe(r.me); toast('+'+fmt(r.pay)+' chips!'+(r.extra ? ' And +'+fmt(r.extra)+' for '+r.n+' chests opened!' : '')+' Tomorrow\u2019s chest holds '+fmt(r.me.days.pay[r.n % 7])+'.'); setTimeout(back, 900); };
     setTimeout(function(){ sound('win'); }, 600); if(C && C.openDay) C.openDay(r.i, fin); else fin();
   }).catch(function(e){ toast((e && e.message) || 'The chest is stuck. Try again.'); back(); });
 }

@@ -11,6 +11,8 @@
 - Out of chips: fnBroke() in first-ui.js waits until nothing is in play, then the bar says "You get a free spin" with a button to the Grand Wheel. Roulette drops a repeat bet you can't pay. Test: e2e/broke.js URL (without ?open=0).
 - Speedway: goTo before the room is built sets SR6.want and steps you in when the shutter opens. near.js checks it.
 - Scratch-Offs: SHOWN[id] in pieces6.js is the unbought ticket on the counter; rub() draws a stripe from the last point. Trophy Case: lensFit6 fits all eight columns beside the panel. Sportsbook: TB.g hides with the counter while games play; FV.fov keeps the fitted lens for the way back; HOW.sports.wait in coach-ui.js.
+- Coming back: fnDay() in first-ui.js greets a returning player ("Day 2 in a row! Your chest has 250 chips") and opens the chest; travel() in casino.js puts the camera in front of today's chest. Test: e2e/day2.js URL.
+- Doorways to Rarefy and Sunlap: on the Map list and in the menu, only without FELT_SOLO or with FELT_LINKS. Test: e2e/doors.js URL W H OUT rarefy|sunlap (own-link build).
 - felt.firstHide: 1 = skipped the opening (goal bar stays), 2 = closed the goal bar.
 
 ## Jan 1, 1:00 PM ET: loading screen, stray clicks, slow computers (tested, pushed, NOT live)

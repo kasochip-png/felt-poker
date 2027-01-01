@@ -1,0 +1,13 @@
+// Coming back the next day: the chest greets you, opens, names tomorrow's prize, and the goal line returns.  node e2e/day2.js URL [W H] [OUT]   (no ?open=0: that hides the bar)
+const { chromium } = require('playwright'), [, , U, W = 800, H = 600, OUT] = process.argv;
+(async () => {
+  const b = await chromium.launch(), c = await b.newContext({ viewport: { width: +W, height: +H } }); let bad = 0, p; const ok = (v, s) => { if (!v) bad++; console.log((v ? 'ok   ' : 'FAIL ') + s); };
+  await c.addInitScript(() => { const o = +(/[?&]off=(\d+)/.exec(location.search) || [])[1] || 0; if (o) { const D = Date, n = D.now.bind(D); window.Date = class extends D { constructor(...a) { a.length ? super(...a) : super(n() + o * 36e5); } static now() { return n() + o * 36e5; } }; } });
+  const go = async off => { if (p) await p.close(); p = await c.newPage(); p.on('pageerror', e => ok(false, 'page error ' + e.message.slice(0, 120))); await p.goto(U + '?off=' + off, { waitUntil: 'domcontentloaded' }); await p.waitForSelector('#czLoad.gone', { timeout: 60000, state: 'attached' }); await p.waitForTimeout(1500); };
+  const bar = () => p.evaluate(() => (document.querySelector('#fnBar') || { innerText: '' }).innerText.replace(/\s+/g, ' ')), bank = () => p.evaluate(() => __felt.cp.me.player.bank), shot = n => OUT && p.screenshot({ path: OUT + '/day2-' + n + '.jpg', type: 'jpeg' });
+  await go(0); await p.evaluate(() => { const s = document.querySelector('#fnSkip'); if (s) s.click(); }); await p.waitForTimeout(3000); ok(!/chest/.test(await bar()), 'day 1 is about the first goal: "' + await bar() + '"');
+  await go(24); const t = await bar(); ok(/Day 2 in a row/.test(t) && /250/.test(t), 'day 2: "' + t + '"'); await shot('hello'); const b0 = await bank();
+  const said = p.waitForFunction(() => (/Tomorrow.s chest holds [\d,]+/.exec(document.body.innerText) || [])[0], null, { timeout: 15000, polling: 100 }).then(h => h.jsonValue(), () => ''); await p.evaluate(() => document.querySelector('#fnBar [data-fn=days]').click()); await p.waitForTimeout(3600); await shot('open'); const s = await said; ok(/600/.test(s), 'then it says: "' + s + '"'); await shot('paid'); ok(await bank() === b0 + 250, 'chips arrived'); await p.waitForTimeout(2500); ok(/boss/.test(await bar()), 'and the goal is back: "' + await bar() + '"');
+  await p.keyboard.down('w'); const z0 = await p.evaluate(() => JSON.stringify(FELT_CASINO.pos)); await p.waitForTimeout(1500); await p.keyboard.up('w'); ok(z0 !== await p.evaluate(() => JSON.stringify(FELT_CASINO.pos)), 'you can walk on');
+  console.log(bad ? bad + ' FAILED' : 'ALL GOOD'); await b.close(); process.exit(bad ? 1 : 0);
+})();

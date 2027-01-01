@@ -2524,7 +2524,7 @@ function travel(o) {
   const lookAt = ud.kind === 'wheel' ? new THREE.Vector3(p.x, 6.6, p.z) : isDoor ? new THREE.Vector3(p.x, 2.4, p.z) : new THREE.Vector3(p.x, ud.kind === 'shop' ? 1.8 : 1.0, p.z + 0.2);
   const toPos = ud.kind === 'wheel' ? new THREE.Vector3(p.x + 18 * Math.sin(o.rotation.y), 5.6, p.z + 18 * Math.cos(o.rotation.y)) : isDoor ? new THREE.Vector3(p.x, 3.2, p.z + 8.5) : new THREE.Vector3(lookAt.x, ud.game === 'slots' ? 3.6 : 4.6, lookAt.z + (ud.game === 'slots' ? 7.5 : 7.2));
   if (ud.kind === 'shop' && ud.store) { lookAt.set(p.x + 3, 2.6, p.z); toPos.set(p.x + 15.5, 3.6, p.z + 1.2); }   // the Boutique storefront faces +x
-  if (ud.kind === 'days') { const c = Math.cos(DAYS6.ry), s = Math.sin(DAYS6.ry); lookAt.set(DAYS6.x, 0.95, DAYS6.z); toPos.set(DAYS6.x + s * 5.6, 2.5, DAYS6.z + c * 5.6); }
+  if (ud.kind === 'days') { const e = DAYS6.c[((DAYS6.st && DAYS6.st.n) || 0) % 7], A = DAYS6.ry + (e ? e.c.rotation.y : 0); if (e) e.c.getWorldPosition(lookAt); else lookAt.set(DAYS6.x, 0.6, DAYS6.z); toPos.set(lookAt.x + Math.sin(A) * 2.5, 2.15, lookAt.z + Math.cos(A) * 2.5); lookAt.y += 0.5; }   // in front of you, on the chest that opens today
   if (ud.kind === 'kart') { if (p.x > 48) { lookAt.set(p.x + 2, 0.9, p.z); toPos.set(p.x - 6.5, 2.7, p.z); } else { lookAt.set(p.x, 1.2, p.z); toPos.set(p.x - 11, 4.4, p.z); } }
   if (ud.kind === 'hrlift') { lookAt.set(p.x, 2.4, p.z); toPos.set(p.x - 9 * (Math.sign(p.x) || 1), 3.4, p.z + 1.5); }   // the High Roller lift doors on the left wall: the camera stands in the room
   if (G5ON && ud.kind === 'gifts') { toPos.set(TREE5.x + 10.5, 4.4, TREE5.z + 1.2); lookAt.set(TREE5.x + 2.8, 2.0, TREE5.z); }
