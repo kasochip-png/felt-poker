@@ -13,6 +13,12 @@ if (!g || !fs.existsSync(path.join(src || '', 'index.html'))) {
 const out = path.join(root, 'sites', id);
 fs.rmSync(out, { recursive: true, force: true });
 fs.cpSync(src, path.join(out, 'play'), { recursive: true });
+// Rarefy and Sunlap also show one small ad on their menu and results screens (game-ads.js). Safe to run on a copy that already has it.
+if (id !== 'felt') {
+  const html = path.join(out, 'play/index.html'), tag = `<script src="own-ads.js" data-game="${id}"></script>\n`;
+  fs.writeFileSync(html, fs.readFileSync(html, 'utf8').replace(tag, '').replace('</body>', tag + '</body>'));
+  fs.copyFileSync(path.join(import.meta.dirname, 'game-ads.js'), path.join(out, 'play/own-ads.js'));
+}
 fs.cpSync(path.join(import.meta.dirname, 'pics', id), path.join(out, 'pics'), { recursive: true });
 
 // Google fills this once it approves the site; until then the block stays hidden. Kept well below the Play button: ads may not sit next to controls.
@@ -33,7 +39,8 @@ const ad2 = playgama ? `<div class="ad2"><small>Advertisement</small><div id="pg
   if (ad.state === 'showing') box.classList.add('on');
 });</script>
 <script async src="https://playgama.com/ads/v0.3.js?clid=${clid}"></script>
-` : '';
+` : `<div class="ad2"><small>Advertisement</small><a href="https://www.spreadiom.com/156188-TV/link" target="_blank" rel="sponsored noopener"><img src="https://www.spreadiom.com/156188-TV/img" width="300" height="250" alt="Advertisement" onload="this.naturalWidth > 1 && this.closest('.ad2').classList.add('on')"></a></div>
+`; // FELT: Spreadiom, an ad spot sold by the day; Kason approves every ad
 
 const site = `https://${g.site}.onrender.com/`;
 const page = (title, body, cls = '') => `<!DOCTYPE html>
@@ -51,8 +58,8 @@ h1{line-height:1;margin:0}.title p{font-size:clamp(20px,2.6vw,28px);line-height:
 main{padding:72px 24px 40px}main>*{max-width:720px;margin:0 auto 64px}h2{font-size:clamp(28px,4vw,38px);line-height:1.15;margin:0 0 14px;text-wrap:balance}
 p{margin:0 0 16px}ul{margin:0;padding-left:22px}li{margin:0 0 8px}.more h2:not(:first-child){margin-top:44px}footer{font-size:16px}
 .adsbygoogle{display:block}.adsbygoogle[data-ad-status=unfilled],.ad small{display:none}.ad:not(:has([data-ad-status=filled])){margin:0 auto!important;padding:0!important}.ad:has([data-ad-status=filled]) small{display:block}
-${playgama ? `.ad2{text-align:center}.ad2:not(.on){height:0;padding:0!important;overflow:hidden;margin:0 auto!important}.ad2 small{display:block}#pg-ad{width:300px;height:250px;margin:0 auto}
-` : ''}${look.css}
+${`.ad2{text-align:center}.ad2:not(.on){height:0;padding:0!important;overflow:hidden;margin:0 auto!important}.ad2 small{display:block}#pg-ad{width:300px;height:250px;margin:0 auto}
+`}${look.css}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style></head><body${cls && ` class="${cls}"`}>
 ${body}
@@ -80,10 +87,11 @@ fs.writeFileSync(path.join(out, 'privacy.html'), page(`${g.name}: privacy`, `<ma
 <h3>What our host sees</h3>
 <p>The site is hosted by Render. Like any web host, it handles your internet address and the pages you ask for so it can send them to you.</p>
 <h3>Ads</h3>
-<p>The front page of this site shows ads from ${playgama ? 'Playgama, and from ' : ''}Google AdSense${playgama ? '' : ','} once Google has approved the site. The game itself has no ads right now.</p>
+<p>The front page of this site shows ads from ${playgama ? 'Playgama' : 'Spreadiom'}, and from Google AdSense once Google has approved the site. ${playgama ? 'The game shows one small Playgama ad on its menu and results screens, never while you play.' : 'The game itself has no ads right now.'}</p>
 <p>Google and its partners may use cookies and your internet address to show ads, limit repeats and measure them. Our players include teens, so we ask for ads that are not based on personal interests. You can read <a href="https://policies.google.com/technologies/partner-sites">how Google uses data from sites like this one</a> and change your choices in <a href="https://myadcenter.google.com/">My Ad Center</a>.</p>
 ${playgama ? `<p>Playgama and its ad partners may also use cookies and your internet address to show, limit and measure ads. You can read <a href="https://playgama.com/confidential">Playgama's privacy policy</a>.</p>
-` : ''}</section>
+` : `<p>The Spreadiom ad is a plain picture and link. Loading it shows Spreadiom your internet address.</p>
+`}</section>
 <footer class="words"><a href="./">Back to ${g.name}</a></footer></main>`));
 fs.writeFileSync(path.join(out, 'ads.txt'), 'google.com, pub-9554348182532559, DIRECT, f08c47fec0942fa0\n'
   + (playgama ? `playgama.com, ${clid}, DIRECT\n` : ''));
