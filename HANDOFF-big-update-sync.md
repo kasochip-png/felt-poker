@@ -1,5 +1,12 @@
 - Dec 24, 9:58 AM: joined with the Gamealia branch and tested (blackjack, poker, roulette, crash, slots, kart, claw, card on the Gamealia build; 59 stops; walking). In single-player builds the goal tower is a WEEKLY GOAL of 40 of your own table hands (GOAL_TARGET in demo/shims.js). docs/ (the public ad demo) still has the older build. Don't merge the Gamealia first-minute guide until that chat says it passed.
 
+## Jan 1, 3:15 AM ET: Y8 polish and two freezes, saved but NOT in docs/ yet
+- Y8 refused FELT for UI/UX, visual consistency and polish. All blue-grey panels are now the same brown-black (src/*.css); one window at a time; all game side panels share the last block of src/lux.css. Look again with `e2e/menus.js` and `e2e/panels.js` (VW=390 VH=760 for a phone).
+- Typed forms work where a site blocks form submits (`formGo` in ui.js, test `e2e/noforms.js`).
+- Phones held upright: `cpFocus` (casino5.js) opens the lens until chips, spots and the button plate all fit.
+- Speedway: paints are compiled one at a time, then each drawn once out of sight (`srOnce6`), then the room opens. RULE: never draw a scene into a different kind of picture than the one it is normally drawn to (other samples, other depth, texture instead of screen): every paint is prepared again. Light mode copies the screen instead (`srStill6`).
+- `e2e/sng.js`, `sinks.js` (except Lucky 10), test-fixes, odds-audit, first-night (wide and phone), roof, goto all pass.
+
 ## Dec 31, evening ET: new games and reasons to play, saved but NOT in docs/ yet (waits for the cold-load timing on the Mac, Monday Jan 4)
 - Blackjack side bets, insurance, surrender (engine.js, chips on the cloth). Roulette `src/rl.js` (every bet). Craps Come, odds, place 5 and 9.
 - Pool: `src/pool.js` (physics and rules, test `src/pool-test.js`), `src/pool6.js` (the table and the robot).
