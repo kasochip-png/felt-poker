@@ -5,7 +5,7 @@
 const STAT6 = { on: false, s: [], tray: null, sig: '', data: null, pos: null };
 const STAT6_KEY = ['left', 'mid', 'right'], STAT6_X = [-2.35, 0, 2.35], STAT6_S = [1.05, 1.45, 1.05], STAT6_H = [1.15, 1.6, 1.15];
 function goldFig6(look, ghost) {   // a player's character with everything they wear, cast in gold
-  const a = avatar(look, { seed: 'statue' }), G = STAT6.mat || (STAT6.mat = { body: new THREE.MeshStandardMaterial({ color: 0xe2b752, metalness: 1, roughness: 0.27, emissive: 0x4a2f08, emissiveIntensity: 0.5 }), dark: new THREE.MeshStandardMaterial({ color: 0x6e4a12, metalness: 1, roughness: 0.4 }), ghost: new THREE.MeshStandardMaterial({ color: 0xffd98a, metalness: 0.4, roughness: 0.5, transparent: true, opacity: 0.34, depthWrite: false }) }), drop = [];
+  const a = avatar(look, { seed: 'statue' }), G = STAT6.mat || (STAT6.mat = { body: new THREE.MeshStandardMaterial({ color: 0xe2b752, metalness: 1, roughness: 0.27, emissive: 0x4a2f08, emissiveIntensity: 0.5 }), dark: new THREE.MeshStandardMaterial({ color: 0x6e4a12, metalness: 1, roughness: 0.4 }), ghost: new THREE.MeshStandardMaterial({ color: 0xffd070, metalness: 0.35, roughness: 0.38, emissive: 0xc07a12, emissiveIntensity: 0.62, transparent: true, opacity: 0.86 }) }), drop = [];
   a.traverse(o => { if (o.isSprite || o.isLight || o.isPoints || (o.isMesh && [].concat(o.material)[0].transparent && [].concat(o.material)[0].opacity < 0.5)) { drop.push(o); return; } if (o.isMesh) { o.material = ghost ? G.ghost : o.name === 'pup' ? G.dark : G.body; o.castShadow = !ghost; } });
   for (const o of drop) o.parent && o.parent.remove(o); a.userData.dyn = true; return a;
 }

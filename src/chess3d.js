@@ -91,7 +91,7 @@ function clDrawClock(B) {
 function clSignTex(W, H, paint) { const t = canvasTex(W, H, paint); t.userData = { paint }; return t; }
 // ---------- one table ----------
 function clTable(L, id, th) {
-  const g = tableGroup(L.x, L.z, { kind: 'chess', board: id, label: 'CHESS · BOARD ' + id, stand: [0, 1.75] });
+  const g = tableGroup(L.x, L.z, { kind: 'chess', board: id, label: 'CHESS · BOARD ' + id, stand: [0, 1.75], face: -1.5 });
   g.rotation.y = Math.PI / 2; g.updateMatrixWorld(); g.userData.P = g.matrixWorld.clone();   // White sits on the +x side, Black on -x
   const y0 = L.dais ? 0.12 : 0, P = g.userData.P;
   if (L.dais) { const d = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.95, 0.12, 40), M.wood); d.position.y = 0.06; g.add(d); const r = new THREE.Mesh(new THREE.TorusGeometry(1.93, 0.015, 6, 64), M.gold); r.rotation.x = Math.PI / 2; r.position.y = 0.12; g.add(r);
