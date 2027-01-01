@@ -64,6 +64,13 @@ let fails = 0, CDP = null; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAI
       await ev(() => FELT_CASINO.goTo('golden')); const b0 = await box(); for (let i = 0; i < 6; i++) { await ev(() => __felt.call('g.plinko', { bet: 10, rows: 12, risk: 'low' })); await sleep(450); if (i === 2) { await sleep(700); ok((await ga()).n === 3, 'golden: three dots on the coin'); await shot('golden-2'); } }
       await sleep(500); const b1 = await box(); ok(b1[0] === b0[0] + 1 && b1[1] === 5, 'golden: five rounds, one box (' + b0 + ' to ' + b1 + ')'); await shot('golden-3');
     },
+    async dance() {   // the dance floor: step on, follow the gold tile, the score counts; the jukebox changes the song
+      ok(await ev(() => FELT_CASINO.goTo('dance')), 'dance: the map takes you there'); await sleep(2500); await shot('dance-1'); const D = () => ev(() => { const d = FELT_CASINO.danceAt; return { on: d.on, st: d.st, n: d.n, best: d.best, gold: d.gold, name: d.name }; });
+      ok((await D()).name, 'dance: music starts when you walk up'); await open('juke'); ok((await D()).name === 'Midnight Marble', 'dance: the jukebox plays the next song');
+      const step = () => ev(() => { const d = FELT_CASINO.danceAt, N = d.N, i = d.gold < 0 ? 24 : d.gold; const p = FELT_CASINO._dbg.mePos; p.x = d.x + (i % N - 3) * d.s; p.z = d.z + (Math.floor(i / N) - 3) * d.s; });
+      const T = Date.now(); let n = 0; while (Date.now() - T < 25000 && n < 7) { await step(); await sleep(120); const d = await D(); n = Math.max(n, d.n); if (n === 4 && !G.ds) { G.ds = 1; await shot('dance-2'); } } ok(n >= 6, 'dance: ' + n + ' steps');
+      ok(await until(() => FELT_CASINO.danceAt.st === 'over', 8000), 'dance: too slow ends it'); await sleep(900); await shot('dance-3'); ok((await ev(() => __felt.call('comp.me').then(r => r.stats.danceBest))) >= 6, 'dance: the best is saved');
+    },
     async bj21() {   // blackjack on the cloth: chips on the circle and both side bets, the plates, insurance, giving up half
       await open('table', 'blackjack'); ok(await word('play now'), 'bj21: Play now'); ok(await until(() => FELT_CASINO.chips.on && FELT_CASINO.chips.game === 'blackjack', 20000), 'bj21: chips on the cloth');
       const me = () => ev(() => { const r = __felt.L.room, s = r.seats.find(s => s && s.id === __felt.me), F = FELT_CASINO.chips; return { ph: r.phase, rd: r.round, tid: r.turnId, st: s.stack, ready: s.ready, bet: s.bjBet, pp: s.pp, p3: s.p3, side: s.side, ins: s.ins, h: s.hands, acts: F.actList, busy: F.busy, bets: F.info.bets, d3: document.documentElement.classList.contains('bjcards3d'), dc: r.dealer.cards }; });
