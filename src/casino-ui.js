@@ -1168,7 +1168,7 @@ function rl3dHTML(err){
   else h += '<div class="hint"><b>Drag chips</b> from your stacks onto the table. Or tap a stack to pick a chip, then tap a spot. Grab a chip off the layout to take it back.<br><b>On a line</b> covers two numbers (17 to 1), <b>on a corner</b> four (8 to 1), <b>at the bottom of a row</b> three (11 to 1).</div>';
   if(RLT.last.length) h += '<div class="rllast">'+RLT.last.slice(0,8).map(function(n){ return '<i class="c-'+rlCol(n)+'">'+n+'</i>'; }).join('')+'</div>';
   h += '</div>';
-  h += '<div class="rl3bet"><span>On the table <b>'+fmt(tot)+'</b></span><span>Bank <b>'+fmt(bank - (RLT.spinning?0:tot))+'</b></span></div>';
+  h += '<div class="rl3bet"><span>On the table <b>'+fmt(tot)+'</b></span><span>Bank <b>'+fmt(RLT.spinning && RLT.b0!=null ? RLT.b0 : bank - tot)+'</b></span></div>';
   h += '<div class="cbtns"><button class="btn gold" data-c="rlspin"'+(RLT.spinning||!tot||tot>bank?' disabled':'')+'>'+(tot?'Spin · '+fmt(tot):'Place a bet')+'</button><button class="btn ghost" data-c="rlclear"'+(RLT.spinning||!tot?' disabled':'')+'>Clear</button></div>';
   h += rlFavHTML(tot, bank);
   h += '<button class="rl3board" data-c="rlboard">'+(RLT.board?'Hide the bet board':'Bet board and odds')+'</button>';
@@ -1229,7 +1229,7 @@ function rlSpin(){
   var tot = rlTotal(), bank = rlBank(); if(!tot) return;
   if(tot>bank){ CP.err='Not enough chips for those bets.'; cRenderModal(); return; }
   var bets = Object.keys(RLT.bets).map(function(k){ return k.indexOf('n:')===0 ? {k:'n', n:+k.slice(2), amt:RLT.bets[k]} : k.indexOf('m:')===0 ? {k:'m', ns:FELT_RL.covers(k), amt:RLT.bets[k]} : {k:k, amt:RLT.bets[k]}; });
-  RLT.spinning = true; RLT.res = null; CP.err=''; cRenderModal(); sound('chips');
+  RLT.b0 = RLT.fun ? null : cBank() - rlTotal(); RLT.spinning = true; RLT.res = null; CP.err=''; cRenderModal(); sound('chips');
   var LT = RLT.mode==='lightning'; RLT.lit = null;
   var go = RLT.fun ? Promise.resolve((function(){ var lt = LT ? ltStrike() : null, n = (crypto.getRandomValues(new Uint32Array(1))[0]) % 37, back = 0; for(var k in RLT.bets){ var x = rlWin(k, n); if(lt && k.indexOf('n:')===0 && x>0){ var hit = lt.filter(function(q){ return q.n===n; })[0]; x = hit ? hit.x : 29; } if(x>0) back += RLT.bets[k]*(x+1); } funBank(funBank() - tot + back); return {n:n, win:back, bet:tot, bank:funBank(), lightning:lt}; })())
     : cCall('comp.roulette', {bets:bets, lightning:LT});
@@ -1255,6 +1255,7 @@ function rlSpin(){
       }
       RLT.spinning = false; RLT.res = res; RLT.last.unshift(res.n); if(RLT.last.length>12) RLT.last.pop(); if(!RLT.fun){ var H = rlHist(); H.unshift(res.n); PREF.rlHist = H.slice(0,100); savePref(); }
       if(!RLT.fun && CP.me) CP.me.player.bank = res.bank;
+      if(!RLT.fun && rlTotal() > res.bank) RLT.bets = {};   // the same bet again only stays down while you can pay for it
       if(res.win > res.bet){ sound('win'); if(res.win - res.bet >= 3500 && typeof cinema==='function') winCine('Roulette', res.n+' · +'+fmt(res.win - res.bet), res.win - res.bet >= 10000 ? 3 : 2); else winPop('+'+fmt(res.win - res.bet)); } else sound(res.win ? 'chip' : 'lose');
       cRenderModal(); if(!RLT.fun) cCall('comp.me').then(cGotMe).catch(function(){});
     };

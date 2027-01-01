@@ -8,6 +8,8 @@
 - Bar and Grand Wheel cards lost their kickers and extra Close buttons.
 - FIXED before release: `body:has(#fnBar) .cznear` hid every Play button while the goal bar was up. Only #fnBar.big hides it now. first-night.js, near.js and open-all.js check that the button can be SEEN; ?open=0 has no goal bar, so first-night.js is the one that covers it.
 - Bosses: score stays on screen in first-to-N matches (fnPaint `bs`), machines show the boss's score (rdTops/rdSet), the win message has Go: it closes the game, ends the cheering (roadNext6) and stands you by the next boss. Karts: "Back to the casino" on the results card.
+- Out of chips: fnBroke() in first-ui.js waits until nothing is in play, then the bar says "You get a free spin" with a button to the Grand Wheel. Roulette drops a repeat bet you can't pay. Test: e2e/broke.js URL (without ?open=0).
+- Speedway: goTo before the room is built sets SR6.want and steps you in when the shutter opens. near.js checks it.
 - felt.firstHide: 1 = skipped the opening (goal bar stays), 2 = closed the goal bar.
 
 ## Jan 1, 1:00 PM ET: loading screen, stray clicks, slow computers (tested, pushed, NOT live)
