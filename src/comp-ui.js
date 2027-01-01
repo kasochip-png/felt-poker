@@ -49,7 +49,7 @@ function luckyLeft(){ var m = Math.max(1, Math.ceil((LUCKY.endAt - Date.now())/6
 if(window.FELT_NET) window.FELT_NET.on('felt.lucky', function(lk){ luckySet(lk); if(lk && lk.change && lk.on && CP.me) toast('Lucky 10 is on! 7s land more often on the slots for the next 10 minutes.'); if(CP.modal==='slots' && !SL.spinning) cRenderModal(); });
 function cGotMe(r){
   if(!r || !r.player) return;
-  CP.me = r; CP.at = Date.now(); if(typeof CZ!=='undefined') CZ.gate = false;
+  CP.me = r; CP.at = Date.now(); if(window.topShow) topShow(); if(typeof CZ!=='undefined') CZ.gate = false;
   if(r.token) cSetTok(r.token); if(r.snap) cSetSnap(r.snap);
   if(r.note && !window.FELT_DEMO) setTimeout(function(){ toast(r.note); clearTimeout(toastT); toastT = setTimeout(function(){ L.toast=null; paintToast(); }, 9000); }, 900);
   try{ localStorage.setItem('felt.player', r.player.name); }catch(e){}

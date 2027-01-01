@@ -33,7 +33,7 @@ function light6(L) {
 }
 // bulb i sits i steps round from the one nearest you
 function ltAt6(i) { const a = i / LTR.n * Math.PI * 2; return [Math.sin(a) * LTR.R, Math.cos(a) * LTR.R]; }
-function ltScr6() { const S = LT6, R = S.run, sig = R ? R.score + '|' + R.k + '|' + (R.msg || '') : 'idle' + (S.lastScore || 0); if (sig === S.sig || !S.scr) return; S.sig = sig; arcBoard6(S.scr.c, R ? R.msg || 'HIT IT AT THE GOLD GATE' : 'STOP THE LIGHT', String(R ? LTR.t - R.k : LTR.t), String(R ? R.score : S.lastScore || 0), 'LIGHTS LEFT', 'POINTS'); S.scr.tex.needsUpdate = true; needs = true; }
+function ltScr6() { const S = LT6, R = S.run, sig = R ? R.score + '|' + R.k + '|' + (R.msg || '') : 'idle' + TOP6.n + '|' + (S.lastScore || 0); if (sig === S.sig || !S.scr) return; S.sig = sig; arcBoard6(S.scr.c, R ? R.msg || 'HIT IT AT THE GOLD GATE' : topIdle6('light', 'STOP THE LIGHT'), String(R ? LTR.t - R.k : LTR.t), String(R ? R.score : S.lastScore || 0), 'LIGHTS LEFT', 'POINTS'); S.scr.tex.needsUpdate = true; needs = true; }
 function ltNext6(R, now) { R.gate = Math.floor(Math.random() * LTR.n); R.dir = R.k % 2 ? -1 : 1; R.from = (R.gate + Math.floor(LTR.n * (0.3 + Math.random() * 0.4))) % LTR.n; R.v = LTR.v0 + (LTR.v1 - LTR.v0) * R.k / (LTR.t - 1); R.t0 = now + 500; R.stop = 0; R.msg = ''; LT6.at = R.from; }
 function ltHit6() {
   const S = LT6, R = S.run, now = performance.now(); if (!R || R.stop || now < R.t0) return false; S.down = now; let off = Math.abs(S.at - R.gate); off = Math.min(off, LTR.n - off); const pts = [5, 2, 1][off] || 0; R.stop = now; R.pts = pts; R.score += pts; R.k++; R.msg = ['DEAD ON! +5', 'SO CLOSE. +2', 'NEARLY. +1'][off] || off + ' BULBS OFF';

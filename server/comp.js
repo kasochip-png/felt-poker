@@ -89,7 +89,7 @@ function stakesOf(game, k) {
   const s = POKER_STAKES[k] || POKER_STAKES[0];
   return { smallBlind: s[0], bigBlind: s[1], minBuy: s[1] * 20, maxBuy: s[1] * 100, botStack: s[1] * 100, label: s[0] + '/' + s[1] };
 }
-const GOLD = require('../src/games.js').GOLD, SHOWER = require('../src/games.js').SHOWER, { ROAD, roadNeed } = require('../src/games.js');
+const GOLD = require('../src/games.js').GOLD, SHOWER = require('../src/games.js').SHOWER, { ROAD, roadNeed, DAYTOP } = require('../src/games.js');
 const SNG_FEES = [1000, 5000, 25000, 100000, 500000, 2500000];   // what it costs to enter a tournament
 const LOCKED = ['omaha', 'sngFee', 'comp', 'bustBonus', 'doubleUp', 'anteUp', 'bombEvery', 'anteOnly', 'capBB', 'rsa', 'prog', 'aof', 'multiBox', 'ante', 'solo', 'smallBlind', 'bigBlind', 'minBet', 'maxBet', 'minBuy', 'maxBuy', 'stakes'];
 const humansOf = r => { const m = new Map(); (r && r.seats || []).forEach((s, i) => { if (s && !s.bot) m.set(s.id, { i, s }); }); return m; };
@@ -745,6 +745,15 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     await store.stat(pid, { road: o }); if (won) { bank = await store.add(pid, B.pay); addXP(pid, 50, true); }
     io.to('p:' + pid).emit('comp.road', { boss: i, hit, won, lost, v, pay: won ? B.pay : 0, bank, road: o });
   }
+  const TOPS = { d: -1, g: {} };
+  function topNow() { const d = dayNo(); if (TOPS.d !== d) { TOPS.d = d; TOPS.g = {}; for (const k of Object.keys(DAYTOP.g)) TOPS.g[k] = DAYTOP.at(d, k); } return TOPS.g; }
+  const topsFor = (pid, st) => { const T = topNow(), o = st.topDay, won = o && o.d === dayNo() ? o.g : []; return Object.fromEntries(Object.entries(T).map(([k, t]) => [k, [t.name, t.score, t.pid === pid ? 1 : 0, won.includes(k) ? 1 : 0]])); };   // name, score, is it you, have you had its prize today
+  async function topTick(pid, game, score) {
+    const T = topNow(), t = T[game]; if (!t || score <= t.score) return null; const p = await store.get(pid); if (!p) return null;
+    const d = dayNo(), o = (p.stats || {}).topDay, won = o && o.d === d ? o.g : [], pay = won.includes(game) ? 0 : DAYTOP.pay; T[game] = { name: p.name, score, pid };
+    if (pay) { await store.stat(pid, { topDay: { d, g: won.concat(game) } }); await store.add(pid, pay); }
+    io.emit('comp.tops', { game, name: p.name, score }); return { who: t.pid === pid ? '' : t.name, was: t.score, pay };
+  }
   async function missionTick(pid, kind, n) {
     if (n > 0 && GOLD_KIND[kind]) await goldTick(pid, GOLD_KIND[kind]);
     if (!(n > 0)) return;
@@ -917,7 +926,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
     const comeback = comebackOf(st, broke);
     const titles = SHOP.titlesOf(st), title = titles.indexOf(st.title) >= 0 ? st.title : null;
     const CH = challengesOf(st);
-    return { stats: Object.fromEntries(Object.keys(st).filter(k => /^[a-z]+Best$/.test(k) && typeof st[k] === 'number').map(k => [k, st[k]])), prk: st.prk || 0, road: st.road || { i: 0 }, gold: st.gold && st.gold.h === GOLD.at(Date.now()).h ? { h: st.gold.h, n: st.gold.n } : null, days: daysOf(st), trophies: TROPHY.trophiesOf(p), adPay: AD_PAY && !(st.adDay === Math.floor(Date.now() / 864e5) && (st.adN || 0) >= AD_DAILY) ? AD_PAY : 0, rank: RANK.get(pid) || 0, card: st.card || 0, tro: st.troOn || null, cars: st.cars || [], car: st.carOn || 0, pets: st.pets || [], pet: st.petOn || 0, first: firstOf(st), challenges: { ids: SHOP.challengesFor(CH.day).map(c => c.id), prog: CH.prog, done: CH.done, sweep: !!CH.sweep, bonus: SHOP.CH_SWEEP, resetIn: (dayNo() + 1) * 86400e3 + 6 * 3600e3 - Date.now() }, admin: isAdmin(p) || undefined, comeback, pass, ammo: SHOP.ammoOf(st), pranksOff: !!st.noPranks, titles, title, outfits: st.outfits || [], earned: st.earned || [], boxN: st.boxN || 0, stat: { hands: st.hands || 0, pranks: st.pranks || 0, spent: st.spent || 0, refCount: st.refCount || 0, streak: st.streak || 0 }, snap, wins: WINS, treasure: treasureOf(st, Date.now()), gifts: giftsOf(st, Date.now()), player: p, onTables, superIn: 5 - ((st.wheelSpins || 0) % 5), nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
+    return { tops: topsFor(pid, st), stats: Object.fromEntries(Object.keys(st).filter(k => /^[a-z]+Best$/.test(k) && typeof st[k] === 'number').map(k => [k, st[k]])), prk: st.prk || 0, road: st.road || { i: 0 }, gold: st.gold && st.gold.h === GOLD.at(Date.now()).h ? { h: st.gold.h, n: st.gold.n } : null, days: daysOf(st), trophies: TROPHY.trophiesOf(p), adPay: AD_PAY && !(st.adDay === Math.floor(Date.now() / 864e5) && (st.adN || 0) >= AD_DAILY) ? AD_PAY : 0, rank: RANK.get(pid) || 0, card: st.card || 0, tro: st.troOn || null, cars: st.cars || [], car: st.carOn || 0, pets: st.pets || [], pet: st.petOn || 0, first: firstOf(st), challenges: { ids: SHOP.challengesFor(CH.day).map(c => c.id), prog: CH.prog, done: CH.done, sweep: !!CH.sweep, bonus: SHOP.CH_SWEEP, resetIn: (dayNo() + 1) * 86400e3 + 6 * 3600e3 - Date.now() }, admin: isAdmin(p) || undefined, comeback, pass, ammo: SHOP.ammoOf(st), pranksOff: !!st.noPranks, titles, title, outfits: st.outfits || [], earned: st.earned || [], boxN: st.boxN || 0, stat: { hands: st.hands || 0, pranks: st.pranks || 0, spent: st.spent || 0, refCount: st.refCount || 0, streak: st.streak || 0 }, snap, wins: WINS, treasure: treasureOf(st, Date.now()), gifts: giftsOf(st, Date.now()), player: p, onTables, superIn: 5 - ((st.wheelSpins || 0) % 5), nextSpin: broke ? 0 : Math.max(0, p.lastSpin + SPIN_COOLDOWN - Date.now()), broke, refer, streak, look, owned, freq: (st.freq || []).length, nfriends: (st.friends || []).length };
   }
 
   // ---------- the shared lobby: everyone signed in sees everyone else walking the casino floor ----------
@@ -1924,6 +1933,7 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       await store.stat(pid, { shower: id }); const bank = await store.add(pid, n * SHOWER.pay); addXP(pid, 10, true);
       cb && cb({ ok: true, bank, n, pay: n * SHOWER.pay });
     }));
+    // (topNow: today's best at each skill game, seeded every morning by src/games.js DAYTOP)
     socket.on('comp.darts', wrapP(async (m, cb) => {
       if (tooSoon(socket.pid, 'darts', 4000)) return fail(cb, 'Easy, grab your darts first.');
       const game = ['axe', 'archery', 'stacker', 'toss', 'hoops', 'moles', 'air', 'pool', 'dance', 'light', 'roller', 'shoot'].includes(m.game) ? m.game : 'darts', key = { darts: 'dartsBest', axe: 'axeBest', archery: 'archBest', stacker: 'stackBest', toss: 'tossBest', hoops: 'hoopBest', moles: 'moleBest', air: 'airBest', pool: 'poolBest', dance: 'danceBest', light: 'lightBest', roller: 'rollBest', shoot: 'shootBest' }[game];
@@ -1932,8 +1942,8 @@ module.exports = function comp({ io, docs, pushDoc, store, profiles }) {
       await store.stat(socket.pid, { [key]: best, darts: (st.darts || 0) + 1 }); if (game === 'darts' && p) LIVE.record('darts', p.name, score);
       const xp = game === 'darts' ? Math.min(30, Math.round(score / 6)) + 5 : game === 'stacker' ? Math.min(30, score) + 5 : game === 'toss' || game === 'roller' || game === 'pool' || game === 'shoot' ? Math.min(30, Math.round(score / 10)) + 5 : Math.min(30, score) + 5;
       await xpNow(socket.pid, xp); await missionTick(socket.pid, 'skill', 1); await challengeTick(socket.pid, 'skill', 1); await challengeTick(socket.pid, game, score); await roadTick(socket.pid, game, score);
-      const cbk = await comebackRound(socket.pid);
-      cb && cb(Object.assign({ score, best, xp, newBest: score > (st[key] || 0) }, await meOf(socket.pid), { quest: cbk }));
+      const beat = await topTick(socket.pid, game, score), cbk = await comebackRound(socket.pid);
+      cb && cb(Object.assign({ beat, score, best, xp, newBest: score > (st[key] || 0) }, await meOf(socket.pid), { quest: cbk }));
     }));
     // test-only (env FAIRPLAY_TEST=1, never set on the live server): give yourself spins/boxes/XP to test reward races
     if (process.env.FAIRPLAY_TEST === '1') socket.on('test.grant', wrapP(async (m, cb, pid) => {

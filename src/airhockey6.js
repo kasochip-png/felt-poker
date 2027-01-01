@@ -32,7 +32,7 @@ function airHockey6(L) {
   for (const dz of [0.35, -1.1, -2.3]) { const w = new THREE.Vector3(0, 0, dz).applyMatrix4(g.userData.P); solids.push({ x: w.x, z: w.z, r: 1.15, lvl: L.lvl || 0 }); }
   anim.push(t => airStep6(t)); return g;
 }
-function airScr6() { const S = AH6, R = S.run, sig = R ? R.score + '|' + Math.ceil(R.left) + '|' + R.them : 'idle' + (S.lastScore || 0); if (sig === S.sig || !S.scr) return; S.sig = sig; arcBoard6(S.scr.c, R ? 'YOU ' + R.us + '  \u00b7  ROBOT ' + R.them : 'BEAT THE ROBOT', R ? String(Math.ceil(R.left)) : '60', String(R ? R.score : S.lastScore || 0), 'SECONDS', 'POINTS'); S.scr.tex.needsUpdate = true; needs = true; }
+function airScr6() { const S = AH6, R = S.run, sig = R ? R.score + '|' + Math.ceil(R.left) + '|' + R.them : 'idle' + TOP6.n + '|' + (S.lastScore || 0); if (sig === S.sig || !S.scr) return; S.sig = sig; arcBoard6(S.scr.c, R ? 'YOU ' + R.us + '  \u00b7  ROBOT ' + R.them : topIdle6('air', 'BEAT THE ROBOT'), R ? String(Math.ceil(R.left)) : '60', String(R ? R.score : S.lastScore || 0), 'SECONDS', 'POINTS'); S.scr.tex.needsUpdate = true; needs = true; }
 function airPut6() {
   const S = AH6, B = AHR; for (const o of [S.p, S.me, S.bot]) o.m.position.set(o.x, B.y - 0.016, B.zc + o.z);
   // the arm reaches from the shoulder to the top of the mallet, bent at a gold elbow

@@ -9,13 +9,13 @@ var SK_W = 400, SK_H = 500;
 function skBestOf(g){ var s = CP.me && CP.me.stats || {}; return Math.max(SK.best[g]||0, g==='stacker' ? s.stackBest||0 : s.tossBest||0); }
 function skReport(g, score){ SK.msgG = g;
   if(SK.sent || !CP.me) return; SK.sent = true;
-  cCall('comp.darts', {game:g, score:score}).then(function(r){ SK.best[g] = r.best; SK.note = (r.newBest ? 'New best! ' : '')+'+'+r.xp+' XP'; if(typeof cGotMe==='function') cGotMe(r); skPaint(); }).catch(function(){});
+  cCall('comp.darts', {game:g, score:score}).then(function(r){ SK.best[g] = r.best; if(window.topShow) topBeat(g, r); SK.note = (r.newBest ? 'New best! ' : '')+'+'+r.xp+' XP'; if(typeof cGotMe==='function') cGotMe(r); skPaint(); }).catch(function(){});
 }
 function skHTML(g){
   if(SK.g !== g){ SK.g = g; SK.msg = ''; }
   var best = skBestOf(g);
   var d3 = typeof NG3!=='undefined' && NG3.d3===g, h = '<div class="skwrap'+(d3?' sk3':'')+'"><canvas id="skCv" width="'+SK_W+'" height="'+SK_H+'" class="skcv'+(g==='toss'?' toss':'')+'"></canvas>';
-  h += '<div class="skside"><div class="skstat"><small>BEST</small><b id="skBest">'+best+'</b></div><div class="skstat"><small>'+(g==='stacker'?'HEIGHT':'SCORE')+'</small><b id="skNow">'+(g==='stacker' ? (SK.st ? SK.st.n : 0) : (SK.tos ? SK.tos.score : 0))+'</b></div><div id="skMsg" class="skmsg">'+(SK.msg||'')+'</div>';
+  h += '<div class="skside"><div class="skstat"><small>BEST</small><b id="skBest">'+best+'</b></div><div class="skstat"><small>'+(g==='stacker'?'HEIGHT':'SCORE')+'</small><b id="skNow">'+(g==='stacker' ? (SK.st ? SK.st.n : 0) : (SK.tos ? SK.tos.score : 0))+'</b></div><div id="skMsg" class="skmsg">'+(SK.msg||'')+'</div>'+topLine(g);
   h += '<div class="cbtns"><button class="btn gold" data-sk="start" data-ng="skstart">'+(g==='stacker'?'Stack':'Shuffle')+'</button></div>';
   h += '<p class="fine">'+(g==='stacker' ? 'Click, tap or press Space to drop the chip. Overhang gets cut off. Dead-on drops are PERFECT, and three in a row grow your chip back.' : 'Drag back from the chip and let go to slide it. Watch the drift arrow. 5 chips: inner ring 100, then 50, 25, 10. Off the end scores nothing.')+'</p>';
   h += '<p class="fine dim">Free to play. Your best score earns Pass XP.</p></div></div>';

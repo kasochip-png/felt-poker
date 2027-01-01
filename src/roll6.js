@@ -69,7 +69,7 @@ function roller6(L) {
 }
 function rrStart6(cb, snd) { const S = RR6; if (S.run || !S.g) return false; S.b = rrBall(); S.run = { n: 0, score: 0, cb, snd, got: [] }; S.sig = ''; needs = true; return true; }
 function rrStop6() { const S = RR6; S.run = null; S.grab = null; for (const d of S.dots) d.visible = false; if (S.g) { S.b = rrBall(); rrScr6(); } }
-function rrScr6() { const S = RR6, R = S.run, sig = R ? R.score + '|' + R.n : 'idle' + (S.lastScore || 0); if (sig === S.sig || !S.scr) return; S.sig = sig; arcBoard6(S.scr.c, R ? R.n ? 'LAST BALL ' + R.got[R.got.length - 1] : 'FLICK TO ROLL' : 'NINE BALLS', String(R ? 9 - R.n : 9), String(R ? R.score : S.lastScore || 0), 'BALLS LEFT', 'POINTS'); S.scr.tex.needsUpdate = true; needs = true; }
+function rrScr6() { const S = RR6, R = S.run, sig = R ? R.score + '|' + R.n : 'idle' + TOP6.n + '|' + (S.lastScore || 0); if (sig === S.sig || !S.scr) return; S.sig = sig; arcBoard6(S.scr.c, R ? R.n ? 'LAST BALL ' + R.got[R.got.length - 1] : 'FLICK TO ROLL' : topIdle6('roller', 'NINE BALLS'), String(R ? 9 - R.n : 9), String(R ? R.score : S.lastScore || 0), 'BALLS LEFT', 'POINTS'); S.scr.tex.needsUpdate = true; needs = true; }
 function rrAnim6(t) {
   const S = RR6, G = RRG, now = performance.now(), dt = Math.min(0.1, (now - (S.last || now)) / 1000), R = S.run; S.last = now; const far = cam.position.distanceTo(S.pos || (S.pos = S.g.getWorldPosition(new THREE.Vector3()))); if (!R && far > 24) return;
   const b = S.b; if (!R && !b.st) { S.idle -= dt; if (S.idle <= 0) { S.idle = 3 + Math.random() * 2; rrLaunch(b, 0.3 + Math.random() * 0.8, (Math.random() - 0.5) * 1.2); } }
