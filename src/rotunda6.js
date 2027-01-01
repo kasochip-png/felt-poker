@@ -29,6 +29,15 @@ function round6() {
   const t = canvasTex(S * 2, S, c => { c.drawImage(im, k, k, w, w, 0, 0, S, S); c.save(); c.translate(S * 2, 0); c.scale(-1, 1); c.drawImage(im, k, k, w, w, 0, 0, S, S); c.restore(); }); t.wrapS = THREE.RepeatWrapping; t.anisotropy = 8;
   return (round6.m = new THREE.MeshStandardMaterial({ color: 0xe4ddd0, roughness: lite ? 0.34 : 0.24, map: t }));
 }
+// the sky over the dome, the racetrack and Sky Run follows the clock where you are: dawn, day, sunset, night (?sky=day to look at one)
+const SKY6 = { list: [], now: '', P: {
+  dawn: { dome: ['#31548f', '#8fa8d0', '#ffd0b0'], stars: 0, cloud: 'rgba(255,214,196,.5)', far: ['#3a5a9a', '#7f92c8', '#e9a7a0', '#ffc79a', '#ffe0b0'], fs: 0, hill: '#3a3a5c', town: '#2b2c4a', win: 0.14 },
+  day: { dome: ['#1f62c4', '#4f9be8', '#bfe3fb'], stars: 0, cloud: 'rgba(255,255,255,.62)', far: ['#2f74cf', '#5aa0e6', '#9ccdf3', '#cfe8fa', '#eef6fb'], fs: 0, hill: '#4a6a72', town: '#55677f', win: 0.05 },
+  sunset: { dome: ['#1c2a68', '#6a4a98', '#ff9f6a'], stars: 0.35, cloud: 'rgba(255,168,130,.5)', far: ['#0a1230', '#24275a', '#7a3d5c', '#e0814a', '#f2b05a'], fs: 1, hill: '#1b1830', town: '#121022', win: 0.32 },
+  night: { dome: ['#081640', '#16367c', '#3f74b8'], stars: 1, cloud: '', far: ['#050a20', '#0d1638', '#1c2556', '#3b3a72', '#5d4f86'], fs: 1, hill: '#0d0f22', town: '#090b1a', win: 0.42 } } };
+function skyNow6() { const m = typeof location !== 'undefined' && /[?&]sky=(dawn|day|sunset|night)/.exec(location.search); if (m) return m[1]; const h = new Date().getHours() + new Date().getMinutes() / 60; return h >= 5.5 && h < 8 ? 'dawn' : h >= 8 && h < 17 ? 'day' : h >= 17 && h < 20 ? 'sunset' : 'night'; }
+function skyTex6(w, h, draw) { const S = SKY6; S.now = S.now || skyNow6(); const t = canvasTex(w, h, (g, a, b) => draw(g, a, b, S.P[S.now])); S.list.push([t, draw]); return t; }
+function skyStep6(t) { const S = SKY6; if (t < (S.at || 0)) return; S.at = t + 30000; const n = skyNow6(); if (n === S.now) return; S.now = n; for (const [x, d] of S.list) { const c = x.image, g = c.getContext('2d'); g.globalAlpha = 1; g.clearRect(0, 0, c.width, c.height); d(g, c.width, c.height, S.P[n]); x.needsUpdate = true; } needs = true; }
 function mats6() {
   if (mats6.m && mats6.m.T === T) return mats6.m;
   return (mats6.m = { T,
@@ -148,8 +157,10 @@ function ceiling6(CH) {
   const ringT = (r, th, y, mat) => { const m = new THREE.Mesh(new THREE.TorusGeometry(r, th, 10, 160), mat); m.rotation.x = Math.PI / 2; m.position.set(R.x, y, R.z); m.userData.ceil = true; add(m); return m; };
   cy(R.r, R.drum, (y0 + y1) / 2, plaster); ringT(R.r, 0.32, y0, gold); ringT(R.r - 0.1, 0.12, y0 + 0.75, blue); ringT(R.r - 0.15, 0.1, y1 - 0.5, light); ringT(R.r - 0.1, 0.3, y1, gold);
   for (let k = 0; k < 48; k++) { const a = k / 48 * Math.PI * 2, p = at6(a, R.r - 0.12, (y0 + y1) / 2 + 0.1); inst('dr6', () => new THREE.BoxGeometry(0.34, R.drum - 1.9, 0.12), mats6().ivory, M4(p.x, p.y, p.z, 0, Math.PI / 2 - a, 0), { noShadow: true, ceil: true }); }
-  const sky = canvasTex(1024, 512, (g, w, h) => { const q = g.createLinearGradient(0, 0, 0, h); q.addColorStop(0, '#0b1f56'); q.addColorStop(0.55, '#2456a8'); q.addColorStop(1, '#8cc4f2'); g.fillStyle = q; g.fillRect(0, 0, w, h); const rn = rng5(61); for (let i = 0; i < 520; i++) { g.fillStyle = 'rgba(255,255,255,' + (0.25 + rn() * 0.75) + ')'; g.beginPath(); g.arc(rn() * w, rn() * h * 0.75, 0.5 + rn() * 1.5, 0, 7); g.fill(); } });
-  const dome = new THREE.Mesh(new THREE.SphereGeometry(R.r - 0.1, 96, 24, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ map: sky, side: THREE.BackSide, toneMapped: false, fog: false })); dome.scale.y = R.dome / R.r; dome.position.set(R.x, y1, R.z); dome.userData.ceil = true; add(dome);
+  const sky = skyTex6(1024, 512, (g, w, h, P) => { const q = g.createLinearGradient(0, 0, 0, h); P.dome.forEach((c, i) => q.addColorStop(i * 0.5, c)); g.fillStyle = q; g.fillRect(0, 0, w, h); const rn = rng5(61);
+    if (P.stars) for (let i = 0; i < 520; i++) { g.fillStyle = 'rgba(255,255,255,' + (0.25 + rn() * 0.75) * P.stars + ')'; g.beginPath(); g.arc(rn() * w, rn() * h * 0.75, 0.5 + rn() * 1.5, 0, 7); g.fill(); }
+    if (P.cloud) for (let i = 0; i < 15; i++) { const x = rn() * w, y = h * (0.3 + rn() * 0.5), s = 26 + rn() * 40; for (let k = 0; k < 9; k++) for (const o of [-w, 0, w]) { const cx = x + (k - 4) * s * 0.42 + o, cy = y - Math.sin((k + 1) / 10 * Math.PI) * s * 0.34 * (0.6 + rn() * 0.6), r = s * (0.3 + 0.3 * Math.sin((k + 1) / 10 * Math.PI)), c = g.createRadialGradient(cx, cy, 0, cx, cy, r); c.addColorStop(0, P.cloud); c.addColorStop(1, P.cloud.replace(/[\d.]+\)$/, '0)')); g.fillStyle = c; g.fillRect(cx - r, cy - r, r * 2, r * 2); } } });
+  const dome = new THREE.Mesh(new THREE.SphereGeometry(R.r - 0.1, 96, 24, 0, Math.PI * 2, 0, Math.PI / 2), new THREE.MeshBasicMaterial({ map: sky, side: THREE.BackSide, toneMapped: false, fog: false })); dome.scale.y = R.dome / R.r; dome.position.set(R.x, y1, R.z); dome.userData.ceil = true; add(dome); anim.push(skyStep6);
   const NR = 24, rib = new THREE.InstancedMesh(new THREE.TorusGeometry(R.r - 0.25, 0.13, 6, 40, Math.PI / 2 - 0.09), mats6().ivory, NR), m4 = new THREE.Matrix4(), q = new THREE.Quaternion();
   for (let k = 0; k < NR; k++) { m4.compose(new THREE.Vector3(R.x, y1, R.z), q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), k / NR * Math.PI * 2), new THREE.Vector3(1, R.dome / R.r, 1)); rib.setMatrixAt(k, m4); }
   rib.frustumCulled = false; rib.userData.ceil = true; add(rib);

@@ -1505,13 +1505,13 @@ function track5() {
   const bm = (c, o) => new THREE.MeshBasicMaterial(Object.assign({ color: c, fog: false }, o || {}));
   const out = new THREE.Group(); add(out); out.userData.track = true;
   // the sky: a dusk gradient with a city skyline and floodlight glow, wrapped round the far side
-  const skyT = canvasTex(2048, 512, (g, w, h) => {
-    const gr = g.createLinearGradient(0, 0, 0, h); gr.addColorStop(0, '#0a1230'); gr.addColorStop(0.45, '#24275a'); gr.addColorStop(0.7, '#7a3d5c'); gr.addColorStop(0.86, '#e0814a'); gr.addColorStop(1, '#f2b05a'); g.fillStyle = gr; g.fillRect(0, 0, w, h);
-    const r = rng5(77); g.fillStyle = '#ffffff'; for (let i = 0; i < 260; i++) { g.globalAlpha = 0.2 + r() * 0.7; g.fillRect(r() * w, r() * h * 0.4, 1.5, 1.5); } g.globalAlpha = 1;
+  const skyT = skyTex6(2048, 512, (g, w, h, P) => {
+    const gr = g.createLinearGradient(0, 0, 0, h); [0, 0.45, 0.7, 0.86, 1].forEach((k, i) => gr.addColorStop(k, P.far[i])); g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    const r = rng5(77); g.fillStyle = '#ffffff'; for (let i = 0; i < 260; i++) { g.globalAlpha = (0.2 + r() * 0.7) * P.fs; g.fillRect(r() * w, r() * h * 0.4, 1.5, 1.5); } g.globalAlpha = 1;
     // distant hills and a city skyline with lit windows
-    g.fillStyle = '#1b1830'; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 16) g.lineTo(x, h * 0.86 - Math.sin(x * 0.004) * 18 - Math.sin(x * 0.013) * 9); g.lineTo(w, h); g.fill();
-    for (let x = 0; x < w;) { const bw = 14 + r() * 36, bh = 20 + r() * (r() < 0.15 ? 110 : 55); g.fillStyle = '#121022'; g.fillRect(x, h * 0.9 - bh, bw, bh + 40);
-      g.fillStyle = '#ffd98a'; for (let yy = h * 0.9 - bh + 5; yy < h * 0.9; yy += 7) for (let xx = x + 3; xx < x + bw - 3; xx += 6) if (r() < 0.32) { g.globalAlpha = 0.4 + r() * 0.6; g.fillRect(xx, yy, 2.5, 3); } g.globalAlpha = 1; x += bw + r() * 10; }
+    g.fillStyle = P.hill; g.beginPath(); g.moveTo(0, h); for (let x = 0; x <= w; x += 16) g.lineTo(x, h * 0.86 - Math.sin(x * 0.004) * 18 - Math.sin(x * 0.013) * 9); g.lineTo(w, h); g.fill();
+    for (let x = 0; x < w;) { const bw = 14 + r() * 36, bh = 20 + r() * (r() < 0.15 ? 110 : 55); g.fillStyle = P.town; g.fillRect(x, h * 0.9 - bh, bw, bh + 40);
+      g.fillStyle = '#ffd98a'; for (let yy = h * 0.9 - bh + 5; yy < h * 0.9; yy += 7) for (let xx = x + 3; xx < x + bw - 3; xx += 6) if (r() < P.win) { g.globalAlpha = 0.4 + r() * 0.6; g.fillRect(xx, yy, 2.5, 3); } g.globalAlpha = 1; x += bw + r() * 10; }
   });
   skyT.wrapS = THREE.RepeatWrapping;
   // only the half beyond the window: the full ring used to cut through the new floor by the front doors
