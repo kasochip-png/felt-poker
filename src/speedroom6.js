@@ -138,14 +138,23 @@ function srReady6(t) {
   try {
     if (!KT3) { ktEnsure6(); return; }
     // one kind of paint at a time, each ready before the next one starts: all 50 together froze a MacBook for over three seconds
-    if (!S.comp) { S.comp = 1; S.todo = []; const seen = new Set(); KT3.root.traverse(o => { if (o.material) for (const m of [].concat(o.material)) { const k = m.uuid + (o.isInstancedMesh ? 1 : 0) + (o.receiveShadow ? 1 : 0); if (!seen.has(k)) { seen.add(k); S.todo.push(o); } } }); S.tex = new Set(); S.at2 = t; return; }
+    if (!S.comp) { S.comp = 1; S.todo = []; const seen = new Set(); KT3.root.traverse(o => { if (o.material) for (const m of [].concat(o.material)) { const k = m.uuid + (o.isInstancedMesh ? 1 : 0) + (o.receiveShadow ? 1 : 0); if (!seen.has(k)) { seen.add(k); S.todo.push(o); } } }); S.all = S.todo.slice(); S.tex = new Set(); S.at2 = t; return; }
     if (S.comp === 1) {
       if (t - (S.ask || 0) < (near ? 60 : 130)) return; S.ask = t; if (t - S.at2 < 20000 && R.info.programs.slice(S.had || 0).some(p => !p.isReady())) return; S.had = R.info.programs.length;
       while (S.todo.length && R.info.programs.length === S.had) { const o = S.todo.pop(), was = R.getRenderTarget(); if (composer) R.setRenderTarget(composer.main); R.compile(o, cam, KT3.root); R.setRenderTarget(was); let big = 0; for (const m of [].concat(o.material)) for (const k of ['map', 'normalMap', 'roughnessMap', 'emissiveMap', 'alphaMap']) { const x = m[k]; if (x && x.image && !x.isRenderTargetTexture && !S.tex.has(x)) { S.tex.add(x); R.initTexture(x); big = 1; } } if (big) return; }
       if (S.todo.length || R.info.programs.length !== S.had) return; S.comp = 2; return;
     }
+    // then each one is drawn once where nobody sees it: the graphics chip finishes its work on a paint only at the first drawing
+    if (S.comp === 2) { if (t - (S.ask || 0) < (near ? 50 : 110)) return; S.ask = t; if (S.all.length) { srOnce6(S.all.pop()); return; } S.comp = 3; return; }
+    if (S.comp === 3) { S.comp = 4; srStill6(S.gate); return; }
     srFinish6();
   } catch (e) { console.warn('speedway room', e); S.ready = false; S.at = Infinity; }
+}
+function srOnce6(o) {
+  if (!SR6.eye) { const c = SR6.eye = new THREE.PerspectiveCamera(1, 1, 0.01, 0.02); c.position.set(0, 900, 0); c.lookAt(0, 1000, 1); c.updateMatrixWorld(); c.layers.set(31); KT3.root.traverse(l => { if (l.isLight) l.layers.enable(31); }); }
+  const was = R.getRenderTarget(), sh = R.shadowMap.needsUpdate, fc = o.frustumCulled, bg = KT3.root.background, tm = R.toneMapping; o.layers.enable(31); o.frustumCulled = false; R.shadowMap.needsUpdate = false; KT3.root.background = null;
+  try { for (const q of [composer && composer.main, KT3.gate.rt]) if (q) { R.setRenderTarget(q); R.toneMapping = q === KT3.gate.rt ? THREE.NoToneMapping : tm; R.render(KT3.root, SR6.eye); } }
+  finally { o.layers.disable(31); o.frustumCulled = fc; KT3.root.background = bg; R.toneMapping = tm; R.setRenderTarget(was); R.shadowMap.needsUpdate = sh; needs = true; }
 }
 function ktEnsure6() {
   if (KT3) return; KT3 = ktBuild(); KT3.camMode = 0; KT3.orbitA = 0; KT3.ghostRec = KT_GHOST;
@@ -164,7 +173,7 @@ function srPack6(site) {
 function srFinish6() {   // the casino can also be built again while the track stays
   const S = SR6; if (!KT3.root) return; for (const o of S.karts) if (!picks.includes(o)) picks.push(o); const add = S.karts.map(o => ({ x: o.position.x, z: o.position.z, rx: 1.35, rz: 0.75 })).concat(S.clut, { x: S.x0 + 3.6, z: S.z1 - 4.2, r: 2.1 }); solids.push(...add);
   if (obst) for (const o of add) obst.push(o.r ? Object.assign({}, o) : Object.assign({ box: true }, o));   // never rebuild that list: the merged floor pieces no longer hold their shapes here
-  ktExhibit6(Date.now() + ktOff); ktStep6(performance.now(), 0.016); srStill6(S.gate); srStill6(KT3.gate); S.ready = true;
+  ktExhibit6(Date.now() + ktOff); ktStep6(performance.now(), 0.016); if (S.comp !== 4) srStill6(S.gate); srStill6(KT3.gate); S.ready = true;
 }
 
 /* ---------------- every frame ---------------- */
