@@ -744,3 +744,10 @@ html.in3d .hdr .ibtn{white-space:nowrap}html.in3d .hdr .game{white-space:nowrap;
 body:has(#czGoMenu.on) :is(#fnBar:not(.big),#czHint){visibility:hidden}   /* the Map has its own buttons up there */
 
 button.psm{display:block;width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer}
+
+/* a small, wide window (a game site's frame): panels stand at the right like on a computer, never over the board */
+@media (max-width:700px) and (orientation:landscape){
+  .czsheet.czsheet:not(.gate){left:auto;right:10px;width:min(300px,44vw);top:54px;bottom:auto;max-height:calc(100% - 64px);padding:14px 14px 12px}
+  #czSheet#czSheet:has(.thdock){width:210px;top:10px;padding:12px}
+}
+@media (max-height:520px) and (orientation:landscape){.modal.modal:has(.rl3d) .rl3top{display:block}}
