@@ -685,3 +685,11 @@ html.coteach .modal:has(.cpdock) .fine{display:none}
 html.ibcards3d #stage .ibrow,html.ibcards3d #stage .plane .pot,html.ibcards3d.bjslim #stage .street{display:none}
 /* words under the table always stand on something dark */
 html.in3d .dock>.wait{background:rgba(13,11,9,.78);border:1px solid var(--lx-line);border-radius:12px;padding:6px 14px;min-height:0;color:var(--lx-ink);align-self:center}
+/* Hold'em on the real cloth (pkBar, pk3dActs in ui.js) */
+html.cards3d.bjslim #stage .seat.myseat .pod,html.cards3d.bjslim #stage .seat.myseat .delta,html.cards3d.bjslim #stage .seat.myseat .tag,html.cards3d.bjslim #stage .plane .pot,html.cards3d.bjslim #stage .plane .dbtn,html.cards3d.bjslim #stage .street,html.cards3d.bjslim #stage .fly,html.cards3d.bjslim #stage .flyw{display:none}
+#dock .bjbar{position:relative}
+#dock .bjbar .pktb{position:absolute;left:12px;right:12px;bottom:3px;height:3px;border-radius:3px;background:#ffffff1a;overflow:hidden}
+#dock .bjbar .pktb i{height:100%;margin:0;background:#66f0a8;transform-origin:left;animation:tbar linear both,tcol linear both}
+body:has(#cine .cine) #coBar{opacity:0}
+/* a phone held sideways: the line with your hand goes in the free space on the right, off the cloth */
+@media (max-height:520px) and (min-aspect-ratio:1/1){html.bjslim #dock .bjbar{left:auto;right:12px;bottom:62px;width:270px;max-width:270px;box-sizing:border-box}html.bjslim.in3d .main>.toys{bottom:178px;width:270px}}

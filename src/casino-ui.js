@@ -86,6 +86,7 @@ function hud3d(){
   var tall = isTall(), cx = room.game==='poker'?0:box.cx, cz = room.game==='poker'?0:box.cz;
   var cv = document.querySelector('#bg3d canvas'), cr = cv && cv.getBoundingClientRect(); if(!cr || !cr.width) return;
   var prc = {}, els = document.querySelectorAll('#stage .plane > *, #stage .overlay > *');
+  var slim = !tall && room.game==='poker' && document.documentElement.classList.contains('bjslim');   // the line with your hand sits bottom left
   for(var k=0;k<els.length;k++){
     var el = els[k], d = el.dataset;
     if(d.lx!=null && d.sx==null){ d.sx = d.sy = 0; d.hy = 1.1; }   // a label that names its own spot on the table
@@ -103,6 +104,7 @@ function hud3d(){
     // tableToScreen gives % of the 3D view; turn that into % of this element's own box
     var par = el.parentNode, pk = par.className, pr = prc[pk] || (prc[pk] = par.getBoundingClientRect()); if(!pr.width || !pr.height) continue;
     var px = cr.left + q.x*cr.width/100, py = cr.top + q.y*cr.height/100;
+    if(+d.seat && q.on && q.x>-20 && q.x<120){ var hw = tall ? 52 : 74; px = Math.max(cr.left+hw, Math.min(cr.right-hw, px)); py = Math.max(cr.top+(tall ? 84 : innerHeight<=520 ? 74 : 96), py); if(slim && px<cr.left+330) py = Math.min(py, cr.bottom-190); }   // a player at the edge keeps their name on the screen
     el.style.left = ((px-pr.left)*100/pr.width).toFixed(2)+'%'; el.style.top = ((py-pr.top)*100/pr.height).toFixed(2)+'%'; el.style.visibility = q.on ? '' : 'hidden';
   }
 }

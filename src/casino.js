@@ -1055,8 +1055,38 @@ function pokerChips3D(cb) {
   const cx = Math.cos(a) * 1.05, cz = Math.sin(a) * 0.36, hw = 0.4, hd = 0.17;
   return tbOpen('poker', cb, { obj: t, y: 1.052, dealer: new THREE.Vector3(0, 1.0, 0.15),
     cells: [{ key: 'bet', x0: cx - hw, x1: cx + hw, z0: cz - hd, z1: cz + hd, cx, cz }],
-    home: { at: (i, n) => { const b = a + (i % 2 ? 1 : -1) * (0.25 + Math.floor(i / 2) * 0.12); return { x: Math.cos(b) * 2.0, z: Math.sin(b) * 1.0 }; } } });
+    acts: (i, n, q) => ({ x: ((q && q.side) || 1) * 1.0, z: 0.43 - ((q && q.row) || 0) * 0.22, w: 0.54, d: 0.19 }),
+    home: { at: (i, n) => { const b = a + (i % 2 ? 1 : -1) * ((cb.cards > 2 ? 0.4 : 0.3) + Math.floor(i / 2) * 0.12); return { x: Math.cos(b) * 2.0, z: Math.sin(b) * 1.0 }; } } });
 }
+// Hold'em's cloth: everyone's bets in real chips with the amount beside them, the pot in front of the dealer, and the dealer button
+// d: { bets: [{ x, z, n, all }], pot, pile, word, btn: { x, z } } or null
+const PKM = { g: null, sig: '' };
+function pkCloth(d) {
+  const t = d && TB.on && TB.game === 'poker' && bd && bd.table; if (!t) { feltMarks(PKM, null); return false; }
+  const sig = JSON.stringify(d);
+  if (!(TB.oth && TB.oth.parent === TB.g && TB.oth.userData.sig === sig)) {
+    if (TB.oth && TB.oth.parent) TB.oth.parent.remove(TB.oth);
+    const g = TB.oth = new THREE.Group(), pile = (n, x, z, max) => (n < 10 ? [5] : tbSplit(n, max)).forEach((v, k) => { const m = tbChip(v), q = Math.floor(k / 6); m.position.set(x - q * 0.2 + (tbJit(v, k, 5) - 0.5) * 0.012, 1.058 + (k % 6) * TB_H, z); m.rotation.y = tbJit(v, k, x) * 6; g.add(m); });
+    g.userData.sig = sig; g.applyMatrix4(TB.P); for (const q of d.bets) pile(q.n, q.x, q.z, 6); if (d.pile) pile(d.pile, -0.62, -0.72, 18);
+    if (d.btn) { const m = new THREE.Mesh(pkCloth.shape || (pkCloth.shape = new THREE.CylinderGeometry(0.075, 0.075, 0.026, 28)), pkCloth.mat || (pkCloth.mat = [new THREE.MeshStandardMaterial({ color: 0xf6f1e4, roughness: 0.4 }), new THREE.MeshBasicMaterial({ map: canvasTex(128, 128, x => { x.fillStyle = '#f6f1e4'; x.fillRect(0, 0, 128, 128); x.fillStyle = '#15110c'; x.font = '900 84px Georgia'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('D', 64, 70); }) }), new THREE.MeshBasicMaterial({ color: 0xf6f1e4 })])); m.position.set(d.btn.x, 1.07, d.btn.z); m.rotation.y = Math.PI / 2; g.add(m); }
+    TB.g.add(g);
+  }
+  feltMarks(PKM, t, sig, mark => {
+    if (d.pot > 0) mark(0.84, 0.218, 0, -0.6, 0, 1.056, feltSign(d.word, d.pot));
+    for (const [x, z, ry, k] of d.hl || []) mark(0.23 * k + 0.07, 0.33 * k + 0.07, x, z, ry, 1.0555, (c, W, H) => { c.fillStyle = '#ffcf4d'; c.beginPath(); c.roundRect(0, 0, W, H, 50); c.fill(); });
+    for (const q of d.bets) mark(0.36, 0.1, q.x, q.z + 0.17, 0, 1.056, (x, W, H) => { x.fillStyle = 'rgba(6,26,24,.9)'; x.beginPath(); x.roundRect(4, 4, W - 8, H - 8, 50); x.fill(); x.fillStyle = q.all ? '#ff9a7a' : '#ffe9b8'; x.font = '800 92px Inter, Arial'; x.fillText((q.all ? 'ALL IN ' : '') + Number(q.n).toLocaleString('en-US'), W / 2, H * 0.55, W - 50); });
+  });
+  needs = true; return true;
+}
+// words and frames lying on a table's cloth: redrawn only when they change. mark(width, depth, x, z, turn, height, draw)
+function feltMarks(S, t, sig, fn) {
+  if (t && S.g && S.t === t && S.sig === sig) return;
+  if (S.g) { scene.remove(S.g); S.g.traverse(o => { if (o.isMesh) { o.material.map.dispose(); o.material.dispose(); o.geometry.dispose(); } }); S.g = null; S.sig = ''; needs = true; }
+  if (!t) return; S.sig = sig; S.t = t; const g = S.g = new THREE.Group(); g.userData.dyn = true; g.matrixAutoUpdate = false; g.matrix.copy(t.userData.P); scene.add(g);
+  fn((w, h, px, pz, ry, y, draw) => { const W = 512, H = Math.round(512 * h / w), m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: canvasTex(W, H, x => { x.clearRect(0, 0, W, H); x.textAlign = 'center'; x.textBaseline = 'middle'; draw(x, W, H); }), transparent: true, depthWrite: false, toneMapped: false })); m.rotation.set(-Math.PI / 2, ry, 0, 'YXZ'); m.position.set(px, y, pz); m.renderOrder = 2; g.add(m); });
+  needs = true;
+}
+const feltSign = (word, n) => (x, W, H) => { x.fillStyle = 'rgba(6,26,24,.94)'; x.beginPath(); x.roundRect(46, 2, W - 92, H - 4, 40); x.fill(); x.strokeStyle = '#d9b35a'; x.lineWidth = 5; x.stroke(); x.fillStyle = '#ffd77a'; x.font = '700 36px Cinzel, Georgia'; x.fillText(word, W / 2, H * 0.29, W - 130); x.font = '900 72px Cinzel, Georgia'; x.fillText(Number(n).toLocaleString('en-US'), W / 2, H * 0.66, W - 130); };
 // In-Between: your chips sit by the rail; push chips toward the cards to size your bet.
 function ibChips3D(cb) {
   if (!bd || !bd.table || !bdMySeat || bd.table.userData.game !== 'inbetween') return false;
@@ -1071,20 +1101,18 @@ function ibChips3D(cb) {
 const IBG = { g: null, sig: '' };
 function ibCards3D(d) {   // d: { id, lo, hi, mid, gap, jackpot, out } or null
   const t = d && bd && bd.table && bd.table.userData.game === 'inbetween' ? bd.table : null;
-  if (!t) { if (IBG.g) { scene.remove(IBG.g); IBG.g.traverse(o => { if (o.isMesh) { o.material.map.dispose(); o.material.dispose(); o.geometry.dispose(); } }); IBG.g = null; IBG.sig = ''; needs = true; } if (PKC.cp && PKC.cp.ib) { PKC.cp = null; pkCards(null); } return false; }
+  if (!t) { feltMarks(IBG, null); if (PKC.cp && PKC.cp.ib) { PKC.cp = null; pkCards(null); } return false; }
   const my = (bdMySeat || cam.position).clone().applyMatrix4(t.userData.P.clone().invert()), a = Math.atan2(my.z, my.x), ca = Math.cos(a), sa = Math.sin(a), ry = Math.PI / 2 - a, at = (v, o) => ({ x: sa * v + ca * o, z: -ca * v + sa * o });
   const L = [], put = (k, c, v, w) => { if (c) L.push({ id: d.id + k, c, ...at(v, 0.12), ry, up: true, s: 1.9, deal: true, d: w, y: 0.004 }); };
   put('lo', d.lo, -0.56, 0); put('hi', d.hi, 0.56, 220); put('mid', d.mid, 0, 0);
   pkCards(L, { t, y: 1.03, from: [-ca * 1.2, -sa * 1.2], ib: true });
   const sig = [d.mid ? '' : d.gap, d.jackpot, d.out, a.toFixed(2)].join('|');
-  if (sig !== IBG.sig || !IBG.g || IBG.t !== t) {
-    if (IBG.g) { scene.remove(IBG.g); IBG.g.traverse(o => { if (o.isMesh) { o.material.map.dispose(); o.material.dispose(); o.geometry.dispose(); } }); }
-    IBG.sig = sig; IBG.t = t; const g = IBG.g = new THREE.Group(); g.userData.dyn = true; g.matrixAutoUpdate = false; g.matrix.copy(t.userData.P); scene.add(g);
-    const mark = (w, h, v, o, y, draw) => { const W = 512, H = Math.round(512 * h / w), m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshBasicMaterial({ map: canvasTex(W, H, x => { x.clearRect(0, 0, W, H); x.textAlign = 'center'; x.textBaseline = 'middle'; draw(x, W, H); }), transparent: true, depthWrite: false, toneMapped: false })), q = at(v, o); m.rotation.set(-Math.PI / 2, 0, ry, 'YXZ'); m.rotation.y = ry; m.rotation.z = 0; m.position.set(q.x, y, q.z); m.renderOrder = 2; g.add(m); };
-    mark(0.5, 0.7, 0, 0.12, 1.026, (x, W, H) => { const col = d.out === 'win' || d.out === 'jackpot' ? '#4dee96' : d.out === 'lose' || d.out === 'post' ? '#ff7a68' : '#ffd77a'; x.strokeStyle = col; x.lineWidth = 12; x.fillStyle = 'rgba(6,26,24,.94)'; x.beginPath(); x.roundRect(14, 14, W - 28, H - 28, 44); x.fill(); x.stroke();
+  const m0 = at(0, 0.12), j0 = at(0, -0.62);
+  feltMarks(IBG, t, sig, mark => {
+    mark(0.5, 0.7, m0.x, m0.z, ry, 1.026, (x, W, H) => { const col = d.out === 'win' || d.out === 'jackpot' ? '#4dee96' : d.out === 'lose' || d.out === 'post' ? '#ff7a68' : '#ffd77a'; x.strokeStyle = col; x.lineWidth = 12; x.fillStyle = 'rgba(6,26,24,.94)'; x.beginPath(); x.roundRect(14, 14, W - 28, H - 28, 44); x.fill(); x.stroke();
       if (!d.mid && d.gap != null) { x.fillStyle = '#ffe2a0'; if (d.gap > 0) { x.font = '700 92px Cinzel, Georgia'; x.fillText('GAP', W / 2, H * 0.3); x.font = '900 250px Cinzel, Georgia'; x.fillText(d.gap, W / 2, H * 0.6); } else { x.font = '900 120px Cinzel, Georgia'; x.fillText('NO', W / 2, H * 0.4); x.fillText('GAP', W / 2, H * 0.6); } } });
-    if (d.jackpot > 0) mark(1.15, 0.3, 0, -0.62, 1.026, (x, W, H) => { x.fillStyle = 'rgba(6,26,24,.94)'; x.beginPath(); x.roundRect(46, 2, W - 92, H - 4, 40); x.fill(); x.strokeStyle = '#d9b35a'; x.lineWidth = 5; x.stroke(); x.fillStyle = '#ffd77a'; x.font = '700 36px Cinzel, Georgia'; x.fillText('JACKPOT', W / 2, H * 0.26); x.font = '900 72px Cinzel, Georgia'; x.fillText(Number(d.jackpot).toLocaleString('en-US'), W / 2, H * 0.66, W - 130); });
-  }
+    if (d.jackpot > 0) mark(1.15, 0.3, j0.x, j0.z, ry, 1.026, feltSign('JACKPOT', d.jackpot));
+  });
   needs = true; return true;
 }
 function rlSpin3D(n, ms) { return RLW ? RLW.spinTo(n, ms) : Promise.resolve(); }
@@ -2789,9 +2817,9 @@ function backdrop(game, code, pv) {
     bdMySeat = my;
   } else bdMySeat = null;
   // blackjack: lean in over the cloth, so the cards, circles and plates fill the view (they are the game, not the panel)
-  const lean = (game === 'blackjack' || game === 'inbetween') && t && bdMySeat;
-  if (lean) { const out = new THREE.Vector3(bdMySeat.x - c.x, 0, bdMySeat.z - c.z).normalize(), asp = innerWidth / Math.max(1, innerHeight), ib = game === 'inbetween', d = Math.max(3.1, Math.min(5.6, (tall ? (ib ? 1.32 : 1.75) : 2.45) / (Math.tan((tall ? 33 : 26) * Math.PI / 180) * asp)));
-    aim = new THREE.Vector3(c.x + out.x * (ib ? 0.55 : 0.8), ty + 1, c.z + out.z * (ib ? 0.55 : 0.8)); pos = aim.clone().add(new THREE.Vector3(out.x * 0.66, 0.75, out.z * 0.66).multiplyScalar(d)); }
+  const lean = (game === 'blackjack' || game === 'inbetween' || game === 'poker') && t && bdMySeat;
+  if (lean) { const out = new THREE.Vector3(bdMySeat.x - c.x, 0, bdMySeat.z - c.z).normalize(), asp = innerWidth / Math.max(1, innerHeight), ib = game === 'inbetween', pk = game === 'poker', d = Math.max(3.1, Math.min(5.6, (tall ? (ib ? 1.32 : pk ? 1.5 : 1.75) : pk ? 2.9 : 2.45) / (Math.tan((tall ? 33 : 26) * Math.PI / 180) * asp)));
+    aim = new THREE.Vector3(c.x + out.x * (ib ? 0.55 : pk ? (tall ? 0.15 : 0) : 0.8), ty + 1, c.z + out.z * (ib ? 0.55 : pk ? (tall ? 0.15 : 0) : 0.8)); pos = aim.clone().add(new THREE.Vector3(out.x * 0.66, 0.75, out.z * 0.66).multiplyScalar(d)); }
   const dir = aim.clone().sub(pos);
   const base = Math.atan2(dir.y, Math.hypot(dir.x, dir.z));
   if (liveGroup) liveGroup.visible = false;
@@ -3129,7 +3157,7 @@ window.FELT_CASINO = { open6, get mir6() { return MIR6; }, get bo6() { return BO
     const d = goStand(o); meY = d.y; d.y = 0; mePos.copy(d); me.position.set(d.x, meY, d.z); unstick(); MV.to = o; MV.tx = mePos.x; MV.tz = mePos.z;   // you came for this one, so its prompt shows even from a few steps back
     const w = new THREE.Vector3(); o.getWorldPosition(w); w.x += o.userData.face || 0; roamYaw = Math.atan2(-(w.x - mePos.x), -(w.z - mePos.z)); walk = null; needs = true; return true;
   },
-  cpCards: typeof cpCards3D === 'function' ? cpCards3D : null, get sbDice() { return typeof SB3 !== 'undefined' ? SB3 : null; }, slotChips: slotChips3D, rlFocus, rlSpin: rlSpin3D, chips: tbApi, bjChips: bjChips3D, pkChips: pokerChips3D, pkCards, bjBets: bjBets3D, bjCards: bjCards3D, ibCards: ibCards3D, get pkCardsN() { return PKC.map.size; }, ibChips: ibChips3D, cpFocus: typeof cpFocus === 'function' ? cpFocus : null, cpChips: typeof cpChips3D === 'function' ? cpChips3D : null, get adtv() { return typeof ADTV !== 'undefined' ? ADTV : null; }, get sixAngle() { return typeof SIX3 !== 'undefined' && SIX3 ? SIX3.disc.rotation.z : 0; }, sixSpin: (stop, ms) => typeof SIX3 !== 'undefined' && SIX3 ? SIX3.spin(stop, ms) : false, slotFocus, slotSpin: slotSpin3D, slotWin: slotWin3D, slotTheme: slotThemeOf, get slotUds() { return picks.filter(p => p.userData.slot3d && p.userData.game === 'slots').map(p => p.userData); }, get slotOn() { return !!SLF; }, leverScreen() { if (!SLF) return null; const p = SLF.g.userData.slot3d.lever(SLF.i).localToWorld(new THREE.Vector3(0, 0.5, 0)).project(cam), r = R.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; }, crFocus, crChips: crChips3D, get inBoard() { return !!bd && !!bd.table; }, rlBall() { if (!RLW || RLW.spin || RLW.rest.track) return null; const k = ((Math.round(RLW.rest.psi / RLW.step) % 37) + 37) % 37; return RLW_ORDER[k]; }, get rlUd() { const o = picks.find(q => q.userData.game === 'roulette'); return o ? o.userData : null; }, get rlReady() { return !!RLW && G5ON; },
+  cpCards: typeof cpCards3D === 'function' ? cpCards3D : null, get sbDice() { return typeof SB3 !== 'undefined' ? SB3 : null; }, slotChips: slotChips3D, rlFocus, rlSpin: rlSpin3D, chips: tbApi, bjChips: bjChips3D, pkChips: pokerChips3D, pkCards, bjBets: bjBets3D, bjCards: bjCards3D, ibCards: ibCards3D, pkCloth, get pkCardsN() { return PKC.map.size; }, ibChips: ibChips3D, cpFocus: typeof cpFocus === 'function' ? cpFocus : null, cpChips: typeof cpChips3D === 'function' ? cpChips3D : null, get adtv() { return typeof ADTV !== 'undefined' ? ADTV : null; }, get sixAngle() { return typeof SIX3 !== 'undefined' && SIX3 ? SIX3.disc.rotation.z : 0; }, sixSpin: (stop, ms) => typeof SIX3 !== 'undefined' && SIX3 ? SIX3.spin(stop, ms) : false, slotFocus, slotSpin: slotSpin3D, slotWin: slotWin3D, slotTheme: slotThemeOf, get slotUds() { return picks.filter(p => p.userData.slot3d && p.userData.game === 'slots').map(p => p.userData); }, get slotOn() { return !!SLF; }, leverScreen() { if (!SLF) return null; const p = SLF.g.userData.slot3d.lever(SLF.i).localToWorld(new THREE.Vector3(0, 0.5, 0)).project(cam), r = R.domElement.getBoundingClientRect(); return { x: r.left + (p.x + 1) / 2 * r.width, y: r.top + (1 - p.y) / 2 * r.height }; }, crFocus, crChips: crChips3D, get inBoard() { return !!bd && !!bd.table; }, rlBall() { if (!RLW || RLW.spin || RLW.rest.track) return null; const k = ((Math.round(RLW.rest.psi / RLW.step) % 37) + 37) % 37; return RLW_ORDER[k]; }, get rlUd() { const o = picks.find(q => q.userData.game === 'roulette'); return o ? o.userData : null; }, get rlReady() { return !!RLW && G5ON; },
   setWins(l) { hall6(() => setWins5(l)); }, get wins() { return mq5 ? mq5.wins.length : -1; },
   setTops: topSet6, get tops6() { return TOP6.g; }, setTrophies: st => { hall6(() => tpShow6(st)); }, trophyPop: tpPop6, danceSet: o => danceSet6(o), setSave: o => saveSet6(o), photo: on => photo6(on), photoPose: k => { PHM6.pose = k; if (me) rigState(me, k); needs = true; }, wish: cb => wishThrow6(cb), wishWon: () => wishWon6(), get shower() { return { on: SH6.on, n: SH6.n, L: SH6.L.map(q => [q.x, q.z, q.land > 0]) }; }, danceAt: DN6, setGold: n => goldSet6(n), setRoad: s => hall6(() => roadSet6(s)), roadReact: d => roadReact6(d), roadPlay() { const o = RD6.o; if (!o) return false; if (roam) endRoam(); travel(o); return true; }, get roadAt() { return RD6.at ? { i: RD6.i, x: RD6.at.x, y: RD6.at.y, z: RD6.at.z } : null; }, get goldAt() { return GT6.o && { game: GT6.game, num: GT6.o.userData.num, n: GT6.n }; }, goldIs: u => !!u && goldIs6(u, GT6.game), setDays: st => { hall6(() => daysSet6(st)); }, openDay: (i, cb) => daysOpen6(i, cb), get days6() { return DAYS6; },
   setTreasure(st) { hall6(() => setTreasure5(st)); }, treasureTaken(i, okk) { treasureTaken5(i, okk); }, get treasure() { return tr5 ? tr5.list.map(e => ({ i: e.i, x: e.x, y: e.y, z: e.z })) : []; },

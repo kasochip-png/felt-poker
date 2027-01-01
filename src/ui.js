@@ -799,19 +799,21 @@ function chips3dShow(amt, S){
   var s = room.seats[mySeat(room)]; if(!s) return;
   S.amt = Math.max(0, amt|0); S.tid = room.turnId; C.chips.bets(S.amt ? {bet:S.amt} : {}); C.chips.stacks(Math.max(0, s.stack - S.amt));
 }
-function chips3dClass(){ document.documentElement.classList.toggle('bjslim', (bjSlim() && L.room.game==='blackjack') || (ibSlim() && L.room && L.room.game==='inbetween')); document.documentElement.classList.toggle('chips3d', !!(P3.on || I3.on)); }
+function chips3dClass(){ document.documentElement.classList.toggle('bjslim', (bjSlim() && L.room.game==='blackjack') || (ibSlim() && L.room && L.room.game==='inbetween') || pkSlim(L.room)); document.documentElement.classList.toggle('chips3d', !!(P3.on || I3.on)); }
 /* Hold'em cards on the real felt (3D): board in the middle, two cards in front of every player in the hand.
    Your own cards face up unless you hide them; others stay face down until they're shown. */
 function pk3dCards(room){
   var C = window.FELT_CASINO; if(!C || !C.pkCards) return;
   if(!room || room.game!=='poker' || !C.inBoard || room.phase==='lobby'){ C.pkCards(null); document.documentElement.classList.remove('cards3d'); return; }
-  var me = mySeat(room), N = room.seats.length, hn = room.handNumber, R = room.result, list = [], fresh = room.phase==='hand';
-  for(var c=0;c<5;c++){ var bc = room.community && room.community[c]; if(bc && (room.phase==='hand' || R)) list.push({id:'b'+hn+'-'+c, c:bc, x:-1.0+c*0.5, z:-0.06, up:true, s:1.45, deal:fresh, d:(c<3?c*130:0)}); }
+  var slim = pkSlim(room), me = mySeat(room), N = room.seats.length, hn = room.handNumber, R = room.result, list = [], fresh = room.phase==='hand';
+  for(var c=0;c<5;c++){ var bc = room.community && room.community[c]; if(bc && (room.phase==='hand' || R)) list.push({id:'b'+hn+'-'+c, c:bc, x:-1.0+c*0.5, z:slim ? -0.22 : -0.06, up:true, s:1.45, deal:fresh, d:(c<3?c*130:0)}); }
   var order = 0;
   for(var v=0; v<N; v++){
     var i = me>=0 ? (me+v)%N : v, s = room.seats[i]; if(!s) continue;
     if(!(s.cards && s.inHand && !s.folded && (room.phase==='hand' || room.phase==='between'))) continue;
-    if(i===me){ order++; continue; }   // your own two cards live big in the hand box; on the felt they read like a flop
+    if(i===me){   // your own cards lie big in front of you; with the buttons showing they're in the hand box instead
+      if(slim) s.cards.forEach(function(cc, k){ var m4 = s.cards.length>2; list.push({id:'h'+hn+'-'+i+'-'+k, c:cc && cc.r ? cc : null, x:(k-(s.cards.length-1)/2)*(m4 ? 0.3 : 0.45), z:0.74, y:k*0.003, up:!PREF.hidecards, s:m4 ? 1.5 : 1.7, deal:fresh, d:order*110+k*160}); });
+      order++; continue; }
     var a = Math.PI/2 + v*2*Math.PI/N, isMe = i===me, rx = isMe ? 0 : 2.0, rz = isMe ? 0.74 : 0.9;
     var cx = Math.cos(a)*rx, cz = Math.sin(a)*rz, tx = -Math.sin(a), tz = Math.cos(a), sp = isMe ? 0.17 : 0.12;
     var up = isMe ? !PREF.hidecards : !!s.shown || !!(R && room.phase==='between' && (R.revealed||[]).some(function(x){ return x.seat===i; }));
@@ -823,6 +825,67 @@ function pk3dCards(room){
   // seated view can't find, players must still see their cards)
   var drawn = false; try{ drawn = C.pkCards(list) === true; }catch(e){ drawn = false; }
   document.documentElement.classList.toggle('cards3d', drawn && list.length > 0);
+  if(!drawn && slim){ P3.bad = true; renderDock(room); }
+  if(C.pkCloth){ var D = slim && drawn ? pkClothOf(room, me) : null;
+    // the winning five get a gold frame
+    if(D && R && !R.uncontested && room.phase==='between') D.hl = list.filter(function(q){ return q.up && q.c && bestHas(R, q.c); }).map(function(q){ return [+q.x.toFixed(2), +q.z.toFixed(2), +(q.ry||0).toFixed(2), q.s]; });
+    C.pkCloth(D); }
+}
+// what lies on the cloth besides the cards: bets, the pot and the dealer button
+function pkClothOf(room, me){
+  var N = room.seats.length, live = room.phase==='hand', out = 0, bets = [], btn = null;
+  for(var v=0; v<N; v++){ var i = (me+v)%N, s = room.seats[i], a = Math.PI/2 + v*2*Math.PI/N, ca = Math.cos(a), sa = Math.sin(a), far = v && Math.abs(ca)<0.3;
+    if(i===room.dealerSeat) btn = v ? {x:+(ca*1.72 + (far ? -0.5 : 0)).toFixed(2), z:+(sa*0.74 + (far ? 0 : 0.2)).toFixed(2)} : {x:0.56, z:0.2};
+    if(!live || !s || !(s.bet>0)) continue; out += s.bet;
+    bets.push({x:+(v ? ca*1.5 + (far ? 0.78 : 0) : -0.56).toFixed(2), z:+(v ? sa*0.62 : 0.2).toFixed(2), n:s.bet, all:!!s.allIn}); }
+  return {bets:bets, pot:live ? room.pot : 0, pile:live ? Math.max(0, room.pot-out) : 0, word:room.bomb ? 'BOMB POT' : room.runout ? 'ALL IN · POT' : String(room.bettingRound||'').toUpperCase()+' · POT', btn:btn};
+}
+// true when Hold'em is played on the cloth; "Show buttons" brings the hand box and the button bar back
+function pkSlim(room){ if(!room || room.game!=='poker' || !P3.on || P3.bad || room.phase==='lobby' || typeof cpSlim!=='function' || !cpSlim()) return false; var s = room.seats[mySeat(room)]; return !!s && !s.away && !(room.sng && s.out && !(room.phase==='hand' && s.inHand && !s.folded)); }
+function pk3dActs(room, me){
+  var s = room.seats[me], a = [], Lg; if(!pkSlim(room)) return a;
+  if(room.phase==='between' && room.result){ if(!(room.sng && room.sng.done)) a.push({key:'start', label:'Next hand', gold:true, k:0}); if(s.cards && !s.shown && s.inHand) a.push({key:'show', label:'Show cards', k:1}); return a.map(bjPlate); }
+  if(room.phase!=='hand' || room.runout) return a;
+  if(room.turnSeat===me && (Lg = FE.legal(room, me))){
+    if(!L.raise || L.raise<Lg.minTo || L.raise>Lg.maxTo || L.raiseTurn!==room.turnId){ L.raise = Lg.minTo; L.raiseTurn = room.turnId; }
+    var big = P3.amt>0 && P3.tid===room.turnId;
+    if(Lg.canCheck) a.push({key:'check', label:'Check', gold:!big, k:0}); else if(!Lg.aof || Lg.canCall) a.push({key:'call', label:Lg.toCall>=s.stack ? 'All in' : 'Call', sub:fmt(Math.min(Lg.toCall, s.stack)), gold:!big, k:0});
+    a.push({key:'fold', label:'Fold', k:1});
+    if(Lg.canRaise){ if(Lg.aof) a.push({key:'aofshove', label:'All in', sub:fmt(Lg.maxTo), k:2});
+      else { var t = raiseLabel(room, Lg).match(/^(.*?)\s*([\d.,]+\S*)$/); a.push({key:'raise', label:t ? t[1] : raiseLabel(room, Lg), sub:t ? t[2] : '', gold:big, k:2}); if(Lg.maxTo>=s.bet+s.stack && L.raise<Lg.maxTo) a.push({key:'pushall', label:'Push it all', k:3}); } }
+  } else if(s.inHand && !s.folded && !s.allIn){ var Lp = room.currentBet - s.bet, on = function(v){ return L.pre===v; };
+    a.push({key:'pre:call', label:Lp>0 ? 'Call '+fmt(Math.min(Lp, s.stack)) : 'Call any', sub:on('call') ? 'ready' : 'when it’s my turn', gold:on('call'), k:0}, {key:'pre:cf', label:Lp>0 ? 'Fold' : 'Check / Fold', sub:on('cf') ? 'ready' : 'when it’s my turn', gold:on('cf'), k:1});
+    if(Lp<=0) a.push({key:'pre:check', label:'Check', sub:on('check') ? 'ready' : 'when it’s my turn', gold:on('check'), k:2}); }
+  return a.map(bjPlate);
+}
+function pk3dAct(key){
+  var room = L.room, me = mySeat(room), C = window.FELT_CASINO; sound('chip');
+  if(key.slice(0,4)==='pre:'){ var v = key.slice(4); L.pre = L.pre===v ? null : v; C.chips.acts(pk3dActs(room, me)); return; }
+  if(key==='pushall'){ var s = room.seats[me], n = s.stack; if(!FE.legal(room, me)) return; if(pk3dBet('bet', n - P3.amt)) C.chips.bets({bet:n}); return; }
+  if(key==='raise'){ var Lg = FE.legal(room, me); if(Lg) pokerDo(L.raise>=Lg.maxTo ? 'allin' : Lg.isBet ? 'bet' : 'raise', L.raise); return; }
+  if(key==='aofshove') return pokerDo('allin');
+  if(key==='start' || key==='show'){ var b = document.createElement('button'); b.setAttribute('data-a', key); b.hidden = true; document.body.appendChild(b); b.click(); b.remove(); return; }
+  pokerDo(key);
+}
+function pkWinFx(room, R, me){
+  var won = pkWon(R).some(function(w){ return w.seat===me; }), ck = 'cele-'+room.code+'-'+room.handNumber; if(me<0 || SEEN[ck]!==undefined) return; since(ck); if(!won) return;
+  var n = pkWon(R).reduce(function(a,w){ return a+(w.seat===me ? w.amount||0 : 0); }, 0); sound(n>=1000 ? 'bigwin' : 'win', 700); winPop('+'+fmt(n), 700); if(!R.uncontested || R.potTotal>=room.settings.bigBlind*20) setTimeout(confetti, 600);
+}
+function pkBar(room, me){
+  var s = room.seats[me], R = room.result, t, sub = [], btn = '', clock = '';
+  if(s.cards && s.inHand && !s.folded && room.phase!=='lobby'){
+    if(PREF.hidecards) sub.push('Cards hidden');
+    else { sub.push('<b>'+esc((room.community||[]).length ? FE.handName(FE.handVal(s.cards, room.community)) : preflopName(s.cards))+'</b>');
+      if(PREF.odds && room.phase==='hand'){ var eq = myEquity(room, me), oh = myOuts(room, me); if(eq!=null) sub.push(Math.round(eq*100)+'% to win'); if(oh) sub.push(oh.outs+' outs to '+oh.kind); } }
+    btn = '<button class="sbet" data-a="peek">'+(PREF.hidecards ? 'Show cards' : 'Hide cards')+'</button>'; }
+  if(room.phase==='between' && R){ t = esc(pkWinText(room, R)); if(room.settings.autoDeal!==false && humansAround(room) && !(room.sng && room.sng.done)) clock = '<span class="bjck">next in <span data-key="res-'+esc(room.code)+'-'+room.handNumber+'" data-until="6500">6</span>s</span>'; if(R.why) sub = [esc(R.why)]; pkWinFx(room, R, me); }
+  else if(room.runout) t = 'All in! Running out the board…';
+  else if(room.turnSeat===me){ var Lg = FE.legal(room, me); anim('myturn-'+room.code+'-'+room.turnId, 'x', 0, 10, 'turn'); t = 'Your turn'+(Lg && Lg.toCall>0 ? ' · <b>'+fmt(Math.min(Lg.toCall, s.stack))+'</b> to call' : ''); if(Lg && Lg.canRaise && !Lg.aof) sub.push('push chips to raise');
+    if((s.tbank==null?40:s.tbank) >= 10 && !(room.turnExtra && room.turnExtra.id===room.turnId)) btn += '<button class="sbet" data-a="tbank" id="tbkBtn" hidden>+'+Math.min(20, s.tbank==null?40:s.tbank)+'s</button>'; }
+  else if(!s.inHand) t = 'You’re in from the next hand';
+  else { var who = room.seats[room.turnSeat]; t = (s.folded ? 'You folded · ' : '')+(who ? 'Waiting on '+esc(seatLabel(who))+'…' : 'Dealing…'); }
+  var tot = turnTotal(room), bar = room.phase==='hand' && room.turnSeat===me && !room.runout ? '<span class="pktb"><i style="animation-duration:'+tot+'ms;animation-delay:'+Math.round(-turnElapsed(room))+'ms"></i></span>' : '';
+  return '<div class="bjbar"><span>'+t+clock+(sub.length ? '<i>'+sub.join(' · ')+'</i>' : '')+'</span>'+btn+'<button class="sbet" data-a="bjbtns">Show buttons</button>'+bar+'</div>';
 }
 /* Hold'em with 3D chips: drag chips over your betting line on your turn; that sets the Bet / Raise amount. */
 var P3 = {on:false, code:null, tid:null, amt:0, base:0};
@@ -841,15 +904,16 @@ function pk3dBet(key, v){
   P3.amt = nx; P3.tid = room.turnId;
   L.raise = FE.clamp(s.bet + nx, Lg.minTo, Lg.maxTo); L.raiseTurn = room.turnId;
   pk3dRaiseUI(room, Lg);
-  var C = window.FELT_CASINO; if(C && C.chips) C.chips.stacks(Math.max(0, s.stack - nx));
+  var C = window.FELT_CASINO; if(C && C.chips){ C.chips.stacks(Math.max(0, s.stack - nx)); setTimeout(function(){ if(L.room===room) C.chips.acts(pk3dActs(room, i)); }, 0); }
   return true;
 }
 function pk3dSync(room){
   var C = window.FELT_CASINO; if(!C || !C.pkChips || !C.chips) return;
   var me = room ? mySeat(room) : -1, want = room && room.game==='poker' && me>=0 && !!C.inBoard;
   if(!want){ if(P3.on && C.chips.on && C.chips.game==='poker') C.chips.close(); P3.on = false; return; }
-  if(!C.chips.on || C.chips.game!=='poker' || P3.code!==room.code){ P3.on = C.pkChips({onBet: pk3dBet, sound: sound}); P3.code = room.code; P3.tid = null; P3.amt = 0; }
+  if(!C.chips.on || C.chips.game!=='poker' || P3.code!==room.code){ P3.on = C.pkChips({onBet: pk3dBet, onAct: pk3dAct, sound: sound, cards: pvOf(room)==='omaha' ? 4 : 2}); P3.bad = false; P3.code = room.code; P3.tid = null; P3.amt = 0; }
   if(!P3.on) return;
+  C.chips.acts(pk3dActs(room, me));
   var s = room.seats[me], mine = room.phase==='hand' && room.turnSeat===me;
   if(P3.amt && (!mine || room.turnId!==P3.tid)){
     // the action went through: chips you pushed out slide into the pot; otherwise they come back
@@ -869,7 +933,7 @@ function ib3dBet(key, v){
   if(v>0 && nx > Lg.max){ toast('That’s all your chips.'); return false; }
   I3.amt = nx; I3.tid = room.turnId;
   ibSetAmt(Math.max(Lg.min, Math.min(Lg.max, nx)));
-  var C = window.FELT_CASINO; if(C && C.chips) C.chips.stacks(Math.max(0, room.seats[i].stack - nx));
+  var C = window.FELT_CASINO; if(C && C.chips) { C.chips.stacks(Math.max(0, room.seats[i].stack - nx)); setTimeout(function(){ if(L.room===room) C.chips.acts(ib3dActs(room, i)); }, 0); }
   return true;
 }
 function ib3dSync(room){
@@ -1443,7 +1507,7 @@ function bigMoments(room){
   if(room.game!=='poker' || room.phase!=='between' || !room.result || room.result.uncontested) return;
   var R = room.result, ck = 'cine-'+room.code+'-'+R.id; if(SEEN[ck]!==undefined) return;
   since(ck);
-  var w = R.winners[0]; if(!w) return;
+  var w = pkWon(R)[0]; if(!w) return;
   var tier = handTier(w.handName), bb = room.settings.bigBlind||10, big = !room.sng && R.potTotal >= bb*60;
   if(!tier && !big) return;
   var who = room.seats[w.seat], nm = w.seat===mySeat(room) ? 'You' : (who ? seatLabel(who) : '');
@@ -1659,7 +1723,7 @@ function pokerStage(room){
       h += '</div>'; continue;
     }
     var isMe = i2===me, turn = room.phase==='hand' && !room.runout && room.turnSeat===i2;
-    var isWin = R && room.phase==='between' && R.winners.some(function(w){ return w.seat===i2; });
+    var isWin = R && room.phase==='between' && pkWon(R).some(function(w){ return w.seat===i2; });
     var out = (room.phase==='hand' && (!s2.inHand || s2.folded)) || s2.sittingOut;
     h += '<div data-si="'+i2+'" class="seat'+(isMe?' myseat':'')+(room.runout && !out ? ' live' : '')+(turn?' turn':'')+(out?' out':'')+(isWin?' win':'')+(s2.allIn&&room.phase==='hand'&&!s2.folded?' allin':'')+'" style="left:'+p.x+'%;top:'+p.y+'%">';
     h += seatBubbles(room, s2, i2);
@@ -1688,7 +1752,7 @@ function pokerStage(room){
     h += '<div class="pod">'+(i2===chipLeader(room)?'<span class="crown" title="Chip leader">'+ICO.crown+'</span>':'')+avatar(s2, tellCls(s2))+'<div class="who">'+modTagHTML(s2)+'<div class="nm">'+(isMe?'You':esc(seatLabel(s2)))+'</div><div class="stk">'+fmt(s2.stack)+'</div></div>'+skillBadge(room, s2, i2);
     if(turn){ var te = turnElapsed(room), tot=turnTotal(room); if(!(s2.bot||s2.away)) h += '<div class="tbar"><i style="animation-duration:'+tot+'ms;animation-delay:'+Math.round(-te)+'ms"></i></div>'; }
     h += '</div>';
-    if(isWin){ var wnA = R.winners.filter(function(w){ return w.seat===i2; }).reduce(function(a,w){ return a+(w.amount||0); }, 0), dl8 = anim('delta-'+room.code+'-'+handNo+'-'+i2, 'a-delta', 700, 2000); if(dl8.c && wnA>0) h += '<div class="delta'+dl8.c+'" style="'+dl8.s+'">+'+fmt(wnA)+'</div>'; }
+    if(isWin){ var wnA = pkWon(R).filter(function(w){ return w.seat===i2; }).reduce(function(a,w){ return a+(w.amount||0); }, 0), dl8 = anim('delta-'+room.code+'-'+handNo+'-'+i2, 'a-delta', 700, 2000); if(dl8.c && wnA>0) h += '<div class="delta'+dl8.c+'" style="'+dl8.s+'">+'+fmt(wnA)+'</div>'; }
     var tag = seatTag(room, s2, i2);
     if(tag) h += '<div class="tag">'+esc(tag)+'</div>';
     if(room.runout && room.runoutEq && room.runoutEq[i2]!=null) h += '<div class="eq"><i style="width:'+room.runoutEq[i2]+'%"></i><b>'+room.runoutEq[i2]+'%</b></div>';
@@ -1700,7 +1764,7 @@ function pokerStage(room){
   return h;
 }
 function bestHas(R, c){
-  var w = R.winners.map(function(x){ return x.seat; });
+  var w = pkWon(R).map(function(x){ return x.seat; });
   return (R.revealed||[]).some(function(r){ return w.indexOf(r.seat)>=0 && r.best && r.best.some(function(b){ return FE.sameCard(b,c); }); });
 }
 function seatTag(room, s, i){
@@ -2031,6 +2095,7 @@ function pokerDock(room){
     return '<div class="resbox"><h3>A bot is playing your seat</h3><div class="wait" style="justify-content:flex-start">We stepped in after you went quiet. Your chips are safe.</div><button class="btn gold wide" data-a="back">I’m back</button></div>';
   }
   if(room.sng && s.out && !(room.phase==='hand' && s.inHand && !s.folded)) return sngRow(room, me);   // out: one clear box, the table goes on behind it
+  if(pkSlim(room)) return pkBar(room, me) + utilRow(room, me);
   // my cards & odds
   var inHand = room.phase!=='lobby' && s.cards && s.inHand && (room.phase==='hand' || room.phase==='between');
   if(inHand){
@@ -2080,7 +2145,8 @@ function pokerDock(room){
   } else if(room.phase==='between' && room.result){
     h += resultBox(room, me);
   }
-  h += utilRow(room, me);
+  var u = utilRow(room, me), hb = P3.on && !P3.bad ? '<button class="btn ghost" data-a="bjbtns">Hide buttons</button>' : '';
+  h += u.slice(-6)==='</div>' ? u.slice(0, -6) + hb + '</div>' : u + hb;
   return h;
 }
 function preflopName(c){
@@ -2116,9 +2182,17 @@ function actionBar(room, me){
   return h;
 }
 function raiseLabel(room, Lg){ var me = mySeat(room), all = me<0 || Lg.maxTo >= room.seats[me].bet+room.seats[me].stack; return L.raise>=Lg.maxTo ? (all ? 'All-in ' : 'Pot ')+fmt(Lg.maxTo) : (Lg.isBet?'Bet ':'Raise to ')+fmt(L.raise); }
+// who really won: a bet nobody called comes back to its owner, and that isn't a win
+function pkWon(R){
+  if(R.uncontested || !R.pots) return R.winners;
+  var back = {}, real = {}; R.pots.forEach(function(p){ p.winners.forEach(function(i){ if(p.label==='Returned') back[i] = (back[i]||0)+p.amount; else real[i] = 1; }); });
+  var W = R.winners.filter(function(w){ return real[w.seat]; }).map(function(w){ return {seat:w.seat, handName:w.handName, amount:w.amount-(back[w.seat]||0)}; });
+  return W.length ? W : R.winners;
+}
 function pkWinText(room, R){
-  var w0 = R.winners[0];
-  return R.winners.length>1 ? 'Split pot · '+R.winners.map(function(w){ return seatLabel(room.seats[w.seat]); }).join(' & ') : (seatLabel(room.seats[w0.seat])+' wins '+fmt(w0.amount)+(R.uncontested?'':' · '+w0.handName));
+  var W = pkWon(R), me = mySeat(room), nm = function(w){ return w.seat===me ? 'You' : seatLabel(room.seats[w.seat]); }, won = function(w){ return nm(w)+(w.seat===me ? ' win ' : ' wins ')+fmt(w.amount); };
+  if(W.length>1) return (R.pots||[]).some(function(p){ return p.label!=='Returned' && p.winners.length>1; }) ? 'Split pot · '+W.map(nm).join(' & ') : W.map(won).join(' · ');
+  return won(W[0])+(R.uncontested?'':' · '+W[0].handName);
 }
 function resultBox(room, me){
   // the winner line leads the box (seated 3D view hides the floating banner, which sat on top of this box)
@@ -2140,8 +2214,7 @@ function resultBox(room, me){
   if(!(room.sng && room.sng.done)) h += '<button class="btn gold" style="flex:1" data-a="start">Deal next hand'+(auto?' · <span data-key="res-'+esc(room.code)+'-'+room.handNumber+'" data-until="6500">6</span>s':'')+'</button>';
   h += '</div></div>';
   // celebrate
-  var won = R.winners.some(function(w){ return w.seat===me; });
-  if(me>=0){ var ck = 'cele-'+room.code+'-'+room.handNumber; if(SEEN[ck]===undefined){ since(ck); if(won){ sound('win', 700); if(!R.uncontested || R.potTotal>=room.settings.bigBlind*20) setTimeout(confetti, 600); } } }
+  pkWinFx(room, R, me);
   return h;
 }
 // sitting at the real table: the plates and chips on the cloth are the controls, so the dock is one line (Show buttons brings the panel back)
@@ -2556,7 +2629,7 @@ function onClick(e){
         .catch(function(e){ toast((e&&e.message)||'Couldn’t re-buy.'); if(e && /bank/.test(e.message||'')) compOpenTopup(); }); })(); break;
     case 'take': takeBot(i); break;
     case 'autoseat': autoSeat(); break;
-    case 'peek': PREF.hidecards = !PREF.hidecards; savePref(); sound('flip'); renderDock(L.room); break;
+    case 'peek': PREF.hidecards = !PREF.hidecards; savePref(); sound('flip'); render(); break;
     case 'fold': pokerDo('fold'); break;
     case 'check': pokerDo('check'); break;
     case 'call': pokerDo('call'); break;
@@ -2578,7 +2651,7 @@ function onClick(e){
     case 'ibbet': ibDo('bet'); break;
     case 'bjclear': bjSetBet(0, false); break;
     case 'bjrebet': bjRebet(); break;
-    case 'bjbtns': try{ localStorage.setItem('felt.cpbtns', cpSlim() ? '1' : '0'); }catch(e2){} renderDock(room); break;   // audit #23
+    case 'bjbtns': try{ localStorage.setItem('felt.cpbtns', cpSlim() ? '1' : '0'); }catch(e2){} render(); break;   // audit #23
     case 'bjmax': { var s2=room.seats[mySeat(room)]; if(!s2 || room.phase!=='betting') break; var mx2 = bjRoom(room, s2); if(mx2>=room.settings.minBet){ bjSetBet(mx2, false); renderDock(room); renderStage(); } break; }
     case 'bjready': { bjSetBet(myBet(room), true); break; }
     case 'bjunready': { bjSetBet(myBet(room), false); break; }

@@ -12,7 +12,7 @@ function tbFaceTex(v, col) {
 }
 function tbMats(v) {
   if (tbMat[v]) return tbMat[v];
-  const col = (TB_DEN.find(d => d[0] === v) || TB_DEN[0])[1], face = new THREE.MeshStandardMaterial({ map: tbFaceTex(v, col), roughness: 0.4 });
+  const col = v === 5 ? '#b3261e' : (TB_DEN.find(d => d[0] === v) || TB_DEN[0])[1], face = new THREE.MeshStandardMaterial({ map: tbFaceTex(v, col), roughness: 0.4 });
   return (tbMat[v] = [new THREE.MeshStandardMaterial({ map: chipSideTex(col), roughness: 0.45 }), face, face]);
 }
 let tbGeo = null;

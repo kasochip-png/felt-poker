@@ -2,7 +2,7 @@
 
 
 ## Jan 1, 8:15 AM ET: wins, results, phones (tested, pushed, NOT live)
-- Later the same morning: sound (soundOut in ui.js: shared bus, room echo, footsteps, 'bigwin'), gold statues, chess arrival. In-Between now plays on the cloth: ibCards3D in casino.js, ib3dActs/ib3dCards/ibBar in ui.js; "Show buttons" brings the old panel back. The plates on the cloth can be turned (`ry` in tbActs).
+- Later the same morning: sound (soundOut in ui.js: shared bus, room echo, footsteps, 'bigwin'), gold statues, chess arrival. In-Between now plays on the cloth: ibCards3D in casino.js, ib3dActs/ib3dCards/ibBar in ui.js; "Show buttons" brings the old panel back. Hold'em, Omaha and tournaments play on the cloth too: pkCloth/feltMarks in casino.js, pkSlim/pk3dActs/pkBar/pkClothOf in ui.js. pkWon() leaves out an uncalled bet coming back (it used to say "Split pot" to the loser). The plates on the cloth can be turned (`ry` in tbActs).
 - Every result line uses `netTag(net)` (games-ui.js): gold +N, quiet −N, "Even". `ngWinLine` and all card games go through it.
 - `winPop('+N', wait)` = the big number. With chips on a table it is 3D gold letters (`chips.say` in chips3d.js); elsewhere it is on the screen. `tbWin`'s own small number stays quiet for 2.5 s after it. Cash-out games pop the new multiplier after every good pick.
 - Upright phones: `FV.fit` / `TABLE6` (casino5.js cpFocus, casino.js applyInset) bring the 12 card tables as close as chips and spots allow (they were zoomed out twice).

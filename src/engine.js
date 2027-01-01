@@ -831,12 +831,12 @@ function showdown(st, now){
     var s = st.seats[w.seat];
     var real = out.filter(function(p){ return p.label!=='Returned' && p.winners.indexOf(w.seat)>=0; }).length;
     if(real){ s.stats.won++; s.stats.best=Math.max(s.stats.best, w.amount); }
-    logMsg(st, seatName(st,w.seat)+' wins '+fmt(w.amount)+' with '+w.handName+'.');
+    logMsg(st, seatName(st,w.seat)+(real ? ' wins '+fmt(w.amount)+' with '+w.handName+'.' : ' gets '+fmt(w.amount)+' back (nobody called it).'));
   });
-  var why = '';
-  if(winners.length===1 && revealed.length>1){
-    var ws0 = scores[winners[0].seat], next = -1;
-    revealed.forEach(function(r){ if(r.seat!==winners[0].seat && r.score>next) next = r.score; });
+  var why = '', took = {}; out.forEach(function(p){ if(p.label!=='Returned') p.winners.forEach(function(i){ took[i] = 1; }); }); took = Object.keys(took);   // an uncalled bet coming back isn't a win
+  if(took.length===1 && revealed.length>1){
+    var ws0 = scores[took[0]], next = -1;
+    revealed.forEach(function(r){ if(r.seat!==+took[0] && r.score>next) next = r.score; });
     if(next>=0) why = whyWins(ws0, next);
   }
   st.result = {id:st.handNumber, winners:winners, revealed:revealed, pots:out, potTotal:st.pot, why:why};
