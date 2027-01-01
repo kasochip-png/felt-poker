@@ -732,3 +732,4 @@ html.in3d .hdr .ibtn{white-space:nowrap}html.in3d .hdr .game{white-space:nowrap;
 .modal:has(.cpdock.slim) .mkport b{font-size:17px}
 .modal:has(.cpdock.slim) .mktf{display:inline-flex;flex:none}.modal:has(.cpdock.slim) .mkidx{display:none}
 @media (max-width:700px),(max-height:480px){.modal:has(.cpdock.slim):has(.mkex) .ngsub{display:none}}
+.barmenu{display:block}.barmenu>summary{display:inline-block;list-style:none;padding:5px 10px;border-radius:8px;border:1px solid #e9bd5555;background:#17130f;color:#d9c69a;font:600 12px Inter,sans-serif;cursor:pointer}.barmenu>summary::-webkit-details-marker{display:none}.barmenu>summary:hover{border-color:#e9bd55;color:#ffe7b0}.barmenu>.btn{margin:8px 0 0;width:100%}

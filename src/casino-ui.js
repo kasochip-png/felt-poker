@@ -683,9 +683,9 @@ function czSheet(){
     if(G.opened && G.opened.length){ h += '<div class="ltitle">Opened ('+G.opened.length+' of 9)</div><div class="gotlist">'; G.opened.forEach(function(i){ h += '<span>'+giftPrizeIcon(G.got[i])+'<small>'+esc(giftPrizeName(G.got[i]))+'</small></span>'; }); h += '</div>'; }
     h += '<div class="cbtns"><button class="btn ghost" data-cz="back">Back to the floor</button></div>';
   } else if(s==='bar'){
-    h += '<div class="czkick">The Felt Bar</div><h3>Tap a glass</h3>'+err+'<p class="hint">Every drink does something to you, and everyone sees it. They\u2019re on the house; only Liquid Gold costs chips.</p><details class="barmenu"><summary>Show buttons</summary>';
+    h += '<h3>Tap a glass</h3>'+err+'<p class="hint">Every drink does something to you. All free, except Liquid Gold.</p><details class="barmenu"><summary>Show buttons</summary>';
     (window.FELT_CASINO ? FELT_CASINO.drinks6 : []).forEach(function(d){ h += '<button class="btn ghost" data-cz="drink" data-d="'+d.k+'">'+d.name+' <small>'+(d.cost ? fmt(d.cost)+' chips' : d.does)+'</small></button>'; });
-    h += '</details><div class="cbtns"><button class="btn ghost" data-cz="back">Back to the floor</button></div>';
+    h += '</details>';
   } else if(s==='game'){
     var ud = CZ.sel||{}, g = CF.game, p = CP.me.player, pv = CF.pv = g==='poker' ? ud.pv||'' : '', sg = pv==='sng', n = sg ? C_SNG.length : g==='poker' ? C_POKER.length : g==='inbetween' ? C_IB.length : C_BJ.length; if(CF.stakes>=n) CF.stakes=0;
     // the High Limit salon upstairs plays poker at 100/200 and up and blackjack at 250 and up; the floor tables play below that
@@ -711,15 +711,15 @@ function czSheet(){
     if(!ud.code) h += (window.FELT_DEMO ? '<p class="fine">'+(window.FELT_SOLO ? 'The other seats are house players.' : 'This is the single-player demo, so the other seats are house players.')+'</p>' : '<p class="fine">Play now seats you with other players at these stakes, or opens a table they can join.</p>');
   } else if(s==='wheel'){
     var ns = cNextSpin(), sp = CP.spin;
-    h += '<div class="czkick">Daily bonus</div><h3>Grand Wheel</h3>'+err;
+    h += '<h3>Grand Wheel</h3>'+err;
     if(sp && sp.done) h += (sp.sup>1?'<div class="czsuper">Super Spin ×'+sp.sup+'! '+fmt(sp.base)+' became '+fmt(sp.prize)+'.</div>':'')+'<div class="cbig cgold">+'+fmt(sp.prize)+' chips!</div><p class="hint" style="text-align:center">Bank: '+fmt(cBank())+'</p>';
     else if(sp && sp.going) h += '<p class="hint czspin">Spinning…</p>';
     else if(ns>0) h += '<p class="hint">Next free spin in <b>'+cDur(ns)+'</b>. If you ever go broke, the wheel is ready right away.</p>';
-    else h += '<p class="hint">Free spin ready. One spin every 4 hours, plus a daily login bonus that grows with your streak'+(CP.me.streak>1?' (you’re on a <b>'+CP.me.streak+'-day</b> streak)':'')+'.</p>';
+    else h += '<p class="hint">Your free spin is ready. One every 4 hours, and a daily bonus that grows with your streak'+(CP.me.streak>1?' (you’re on a <b>'+CP.me.streak+'-day</b> streak)':'')+'.</p>';
     if(!(sp && sp.going) && CP.me.superIn) h += '<p class="hint">'+(CP.me.superIn===1?'Your next timed spin is a <b>Super Spin</b>: the prize is multiplied 2x to 5x.':'Every 5th timed spin is a Super Spin (2x to 5x). '+CP.me.superIn+' to go.')+'</p>';
     var fsp = (CP.me.pass && CP.me.pass.spins) || 0;
     if(fsp && !(sp && sp.going)) h += '<p class="hint">You have <b>'+fsp+' free spin'+(fsp>1?'s':'')+'</b> from the FELT Pass. Use them any time.</p>';
-    h += '<div class="cbtns">'+(!(sp && (sp.going||sp.done)) && ns<=0 ? '<button class="btn gold" data-cz="spin">Spin the wheel</button>' : '')+(!(sp && sp.going) && fsp && (ns>0 || (sp && sp.done)) ? '<button class="btn gold" data-cz="fspin">Use a free spin ('+fsp+')</button>' : '')+(sp && sp.going ? '' : '<button class="btn ghost" data-cz="back">'+(sp && sp.done ? 'Nice!' : 'Close')+'</button>')+'</div>';
+    h += '<div class="cbtns">'+(!(sp && (sp.going||sp.done)) && ns<=0 ? '<button class="btn gold" data-cz="spin">Spin the wheel</button>' : '')+(!(sp && sp.going) && fsp && (ns>0 || (sp && sp.done)) ? '<button class="btn gold" data-cz="fspin">Use a free spin ('+fsp+')</button>' : '')+(sp && sp.done ? '<button class="btn ghost" data-cz="back">Nice!</button>' : '')+'</div>';
   } else if(s==='shop'){
     h += czShopHTML(err);
   } else if(s==='menu'){
