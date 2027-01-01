@@ -779,12 +779,12 @@ function czMenuHTML(){
     h += '<div class="lx-prof"><span class="lx-av">'+esc(P.name.slice(0,1).toUpperCase())+'</span><span style="min-width:0"><div class="lx-pname">'+esc(P.name)+'</div><div class="lx-pmeta"><span><b>'+fmt(P.bank)+'</b> chips</span><span>Pass <b>'+lv+'</b></span>'+(CP.me.streak>1?'<span><b>'+CP.me.streak+'</b>-day streak</span>':'')+'</div></span><i class="lx-pbar"><i style="width:'+pc+'%"></i></i></div>';
     // Kason: few buttons. The rows people use most stay in view in three short groups; settings fold away under More.
     h += '<div class="lx-sec">Play</div><div class="lx-list">';
-    h += lxRow('data-cz="earn"', ICO.chip, 'Earn free chips', 'Challenges, free spins, mini-games and more', null, 'lx-hot');
+    h += lxRow('data-cz="earn"', ICO.chip, 'Earn free chips', 'Challenges, spins and more', null, 'lx-hot');
     var CHm = CP.me.challenges; if(CHm){ var left = CHm.ids.length - CHm.done.length; h += lxRow('data-cz="chal"', ICO.bolt, 'Daily challenges', left ? left+' left today · up to '+fmt(czChalLeft())+' chips' : 'All done today · new ones at midnight', left?'<span class="lx-val"><i class="czdot in"></i>'+LX_CHEV+'</span>':null, left?'lx-hot':null); }
     h += lxRow('data-cz="pass"', ICO.trophy, 'FELT Pass', 'Level '+Math.min(PS.tiers||50,(PS.level||0)+1)+' of '+(PS.tiers||50));
-    h += lxRow('data-c="leaders"', ICO.crown, 'Leaderboard', CP.me.rank ? 'You’re #'+CP.me.rank+(CP.me.rank<=10?' · your name tag shows it':' · top 10 get colored name tags') : 'Top 10 get colored name tags, #1 wears the crown');
-    h += lxRow('data-cz="race"', ICO.horse, 'Bet on horse racing', 'A new race every minute · bet from anywhere');
-    h += lxRow('data-c="cardgames"', ICO.cards, 'More casino games', 'Casino War, Red Dog, Three Card Poker, Pai Gow and more');
+    h += lxRow('data-c="leaders"', ICO.crown, 'Leaderboard', CP.me.rank ? 'You’re #'+CP.me.rank+(CP.me.rank<=10?' on the board':' · top 10 get colored name tags') : 'Top 10 get colored name tags, #1 wears the crown');
+    h += lxRow('data-cz="race"', ICO.horse, 'Bet on horse racing', 'A new race every minute');
+    h += lxRow('data-c="cardgames"', ICO.cards, 'More casino games', 'Casino War, Red Dog, Pai Gow…');
     if(rdBoss()) h += lxRow('data-rd="go"', ICO.trophy, 'The Road: boss '+(rdI()+1)+' of '+FELT_GAMES.ROAD.length, esc(rdBoss().name)+' at '+rdBoss().at+' \u00b7 <b class="cgold">+'+fmt(rdBoss().pay)+'</b>', null, 'lx-hot');
     h += '</div><div class="lx-sec">'+(window.FELT_SOLO ? 'You' : 'You and friends')+'</div><div class="lx-list">';
     if(!window.FELT_DEMO) h += lxRow('data-c="invite"', ICO.gift, 'Invite friends', 'Your code <b class="cgold">'+esc(czCode())+'</b> · +'+fmt(R.bonus||2500)+' chips each', null, 'lx-hot');
@@ -800,7 +800,6 @@ function czMenuHTML(){
   h += '<details class="lx-more"'+(CZ.moreOpen?' open':'')+'><summary class="lx-sec">Settings and more'+LX_CHEV+'</summary><div class="lx-list">';
   h += lxRow('data-cz="sound"', ICO.bolt, 'Sound', 'Game sounds and the casino around you', '<span class="lx-val"><i class="lx-sw'+(PREF.sound?' on':'')+'"></i></span>');
   h += lxRow('data-cz="dnd"', ICO.lock, 'Do not disturb', 'Hide the wave / say / give bar when players walk by', '<span class="lx-val"><i class="lx-sw'+(PREF.dnd?' on':'')+'"></i></span>');
-  h += lxRow('data-cz="theme"', ICO.brush, 'Casino theme', esc((CZ_THEMES.filter(function(t){ return t[0]===czTheme(); })[0]||CZ_THEMES[0])[1]));
   h += lxRow('data-cz="board"', ICO.book, 'Notice board', 'v'+CZ_VER+' · '+esc((CZ_V5?CZ_UPDATES[0]:CZ_UPDATES[1])[2]), czUpdNew()?'<span class="lx-val"><i class="czdot in"></i>'+LX_CHEV+'</span>':null);
   if(CP.me) h += lxRow('data-cz="limit"', ICO.lock, 'Daily loss limit', CZ.lim && CZ.lim.n ? fmt(CZ.lim.n)+' chips a day' : 'Stop yourself after losing a set amount');
   h += lxRow('data-c="train"', ICO.cards, 'Practice', 'Card counting, who wins, opening chart · free');
@@ -1782,10 +1781,10 @@ function czPrizeIcon(p){ if(!p) return ''; if(p.multi){ var id=(p.items||[])[0];
   if(p.chips) return '<i class="gp-chip">'+ICO.chip+'</i>'; if(p.spin) return '<i class="ps-ic spin"></i>'; if(p.box) return '<i class="ps-ic box"></i>'; var it = FELT_SHOP.BY[p.item]; return it ? czSwatch(it) : ''; }
 // Daily challenges: three a day, the same for everyone, paid in chips (not XP) the moment you finish
 function czChalLeft(){ var CH = CP.me && CP.me.challenges; if(!CH) return 0; var t = 0; CH.ids.forEach(function(id){ var C = FELT_SHOP.CHALLENGES.filter(function(x){ return x.id===id; })[0]; if(C && CH.done.indexOf(id)<0) t += C.chips; }); return t + (CH.sweep ? 0 : (CH.bonus||0)); }
-var CZ_CH_WHERE = {darts:'Upstairs, left gallery', axe:'Upstairs, left gallery', archery:'Upstairs, right gallery', skill:'Upstairs galleries', pwin:'Poker, center of the floor', hand:'Poker, center of the floor', bj:'Table Games room', ib:'Table Games room', sky:'Around the Grand Wheel (Space to jump)', gold:'Hidden around the floor, 3 a day'};
+var CZ_CH_WHERE = {darts:'Level 1, next to the slots', axe:'Level 2, back left', archery:'Level 2, back right', skill:'Darts on level 1, axes and bows on level 2', pwin:'Poker, in the middle', hand:'Poker, in the middle', bj:'Table Games, level 1', ib:'Table Games, level 1', sky:'The terrace (Space jumps)', gold:'Hidden around the floor, 3 a day'};
 function czChalHTML(full){
   var CH = CP.me && CP.me.challenges; if(!CH || !window.FELT_SHOP || !FELT_SHOP.CHALLENGES) return '';
-  var h = '<div class="psh2 chh"><b>Daily challenges</b><small>New ones in '+cDur(Math.max(0, CH.resetIn - (Date.now()-CP.at)))+'</small></div>';
+  var h = '<div class="psh2 chh"><b>'+(full ? 'Today' : 'Daily challenges')+'</b><small>New ones in '+cDur(Math.max(0, CH.resetIn - (Date.now()-CP.at)))+'</small></div>';
   if(full) h = '<div class="czkick">Paid in chips</div><h3>Daily challenges</h3>'+(CP.me && CP.me.player.bank<200 ? '<p class="chstart"><b>New players start at 0 chips.</b> Earn your first stack here: the skill and big challenges are free to play. Low on chips? 3 rounds of darts, axes or archery upstairs pay a 2,500 comeback bonus, and the Grand Wheel spin is free.</p>' : '')+'<p class="hint">Three new challenges every day, the same for everyone. Each one pays chips the moment you finish it. Clear all three for a '+fmt(CH.bonus||0)+' chip bonus.</p>' + h;
   h += '<div class="psms">';
   CH.ids.forEach(function(id){ var C = FELT_SHOP.CHALLENGES.filter(function(x){ return x.id===id; })[0]; if(!C) return; var d = CH.done.indexOf(id)>=0, n = Math.min(C.n, (CH.prog||{})[id]||0);

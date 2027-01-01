@@ -361,7 +361,7 @@ html.in3d .dock > .me{background:var(--lx-panel)!important;border:1px solid var(
 .czprank{bottom:52px}.czcele{bottom:98px}
 .czprop:not(.czprank):not(.czcele).on{bottom:144px}
 .czt .czbtn.ic{position:relative}
-.czt .czcount{position:absolute;right:-4px;bottom:-4px;min-width:16px;padding:0 4px;border-radius:9px;background:#0b1018;border:1px solid #e9bd5566;color:#f3e6c4;font:800 9px/14px Inter,sans-serif;font-style:normal;text-align:center}
+.czt .czcount{position:absolute;right:-4px;bottom:-4px;min-width:16px;padding:0 4px;border-radius:9px;background:#13110e;border:1px solid #e9bd5566;color:#f3e6c4;font:800 9px/14px Inter,sans-serif;font-style:normal;text-align:center}
 .czt .czcount:empty{display:none}
 .cznear.qscard{gap:16px;padding:10px 12px 10px 18px;border-radius:16px;text-align:left}
 .cznear.qscard .qs{display:flex;flex-direction:column;gap:2px;min-width:0}
@@ -431,9 +431,9 @@ body:has(#demoBar.tour) #fnBar{display:none!important}
 .czgomenu.on{display:block!important}.czgomenu{width:min(1080px,calc(100vw - 28px),calc((100vh - 230px)*2.05))!important;max-height:calc(100vh - 84px);overflow:auto;padding:12px}
 .czmaptop{display:flex;align-items:center;gap:12px;margin-bottom:8px}.czmaptop b{margin:0}.czmaplv{display:flex;gap:6px;flex:1;flex-wrap:wrap}
 .czmaplv button{display:flex;align-items:center;gap:7px;padding:6px 12px 6px 6px;border-radius:99px}.czmaplv i{font:800 12px/22px Inter;width:22px;height:22px;border-radius:50%;background:#ffffff14;text-align:center}.czmaplv button.on{background:linear-gradient(#f0cd74,#cf9c33);color:#1a1205;border-color:#f0cd74}.czmaplv button.on i{background:#1a120533}
-.czmapbox{position:relative;border-radius:12px;overflow:hidden;border:1px solid #e9bd5566;aspect-ratio:1608/784;cursor:pointer;background:#0a0f18}.czmapbox.tall{aspect-ratio:784/1608;height:62vh;max-width:100%;margin:0 auto}
+.czmapbox{position:relative;border-radius:12px;overflow:hidden;border:1px solid #e9bd5566;aspect-ratio:1608/784;cursor:pointer;background:#12100d}.czmapbox.tall{aspect-ratio:784/1608;height:62vh;max-width:100%;margin:0 auto}
 .czmapbox canvas{width:100%;height:100%;display:block}.czmapbox.load:after{content:'Drawing the floor\2026';position:absolute;inset:0;display:grid;place-items:center;color:#cdbf9f;font:700 14px Inter}
-#czMapPins button{position:absolute;transform:translate(-50%,-50%);padding:0 7px;height:19px;border-radius:99px;font:700 11px/17px Inter,sans-serif;white-space:nowrap;background:#0b1018e0;border:1px solid #e9bd5577;color:#fff}#czMapPins button.big{background:#1a1205f0;border-color:#e9bd55;color:#ffdf8a}#czMapPins button:hover{background:#e9bd55;color:#1a1205}#czMapPins button.dot{width:10px;height:10px;padding:0;background:#e9bd55;border-color:#000}
+#czMapPins button{position:absolute;transform:translate(-50%,-50%);padding:0 7px;height:19px;border-radius:99px;font:700 11px/17px Inter,sans-serif;white-space:nowrap;background:#13110ee0;border:1px solid #e9bd5577;color:#fff}#czMapPins button.big{background:#1a1205f0;border-color:#e9bd55;color:#ffdf8a}#czMapPins button:hover{background:#e9bd55;color:#1a1205}#czMapPins button.dot{width:10px;height:10px;padding:0;background:#e9bd55;border-color:#000}
 .czmapkey{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font:600 11px Inter,sans-serif;color:#cdbf9f;margin:7px 0 2px}.czmapkey span{margin-left:auto}.czmapkey i{width:9px;height:9px;border-radius:50%;display:inline-block;margin-left:8px}.czmapkey i.me{background:#ffd34a;margin-left:0}.czmapkey i.fr{background:#5fe6d6}.czmapkey i.pl{background:#fff}
 .czgomenu summary{font:700 12px Inter;color:#e9bd55;cursor:pointer;padding:6px 0}.czgolist{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}
 @media (max-width:699px){.czgomenu{width:calc(100vw - 20px)!important;right:10px}.czmaplv button{padding:4px 8px 4px 4px;font-size:11px}#czMapPins button{font-size:9.5px;padding:0 5px;height:17px;line-height:15px}.czmapkey span{margin-left:0}}
@@ -469,13 +469,13 @@ body:has(.czgomenu.on) #demoBar{display:none!important}
 .lx-more+.lx-list{margin-top:16px}
 @media (min-width:700px){.czhint{bottom:calc(46px + var(--safe-bottom))}}   /* clear of the "Ages 13+" line */
 /* the first night: one line under the top bar (src/first-ui.js) */
-#fnBar{position:fixed;left:50%;top:calc(66px + var(--safe-top,0px));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;max-width:min(94vw,640px);padding:9px 10px 9px 16px;border-radius:14px;background:#0b0f18e8;border:1px solid #e4c06966;color:#fff;font:600 15px/1.3 Inter,system-ui,sans-serif;box-shadow:0 8px 28px #0009}
+#fnBar{position:fixed;left:50%;top:calc(66px + var(--safe-top,0px));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;max-width:min(94vw,640px);padding:9px 10px 9px 16px;border-radius:14px;background:#13110ee8;border:1px solid #e4c06966;color:#fff;font:600 15px/1.3 Inter,system-ui,sans-serif;box-shadow:0 8px 28px #0009}
 #fnBar i{font-style:normal;font-weight:800;color:#e9bd55;font-size:13px}
 #fnBar button{flex:none;border:0;border-radius:10px;padding:8px 13px;background:#e9bd55;color:#1c1305;font:800 13px Inter,system-ui,sans-serif;cursor:pointer}
 #fnBar button[data-fn="x"]{background:none;color:#cbbf9f;font-size:18px;padding:4px 8px}
 #fnBar u{flex:none;width:74px;height:6px;border-radius:4px;background:#ffffff26;overflow:hidden}#fnBar s{display:block;height:100%;background:#e9bd55}
 .modal .cpbtns.cphow{right:auto;left:16px}.modal .box:has(.cpbtns.cphow):not(:has(.rl3top+.cphow)){padding-bottom:52px!important}.modal .rl3top+.cphow{position:static;display:inline-block;margin:2px 0 8px}
-#coBar{position:fixed;left:50%;top:calc(66px + var(--safe-top,0px));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;box-sizing:border-box;width:max-content;max-width:min(94vw,560px);padding:10px 10px 10px 16px;border-radius:14px;background:#0b0f18f0;border:1px solid #e4c06988;color:#fff;font:600 15px/1.35 Inter,system-ui,sans-serif;box-shadow:0 8px 28px #0009;animation:coIn .25s ease-out}
+#coBar{position:fixed;left:50%;top:calc(66px + var(--safe-top,0px));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;box-sizing:border-box;width:max-content;max-width:min(94vw,560px);padding:10px 10px 10px 16px;border-radius:14px;background:#13110ef0;border:1px solid #e4c06988;color:#fff;font:600 15px/1.35 Inter,system-ui,sans-serif;box-shadow:0 8px 28px #0009;animation:coIn .25s ease-out}
 #coBar i{flex:none;font-style:normal;font-weight:800;color:#e9bd55;font-size:13px}#coBar b{color:#ffd98a}
 #coBar button{flex:none;border:0;border-radius:10px;padding:8px 13px;background:#e9bd55;color:#1c1305;font:800 13px Inter,system-ui,sans-serif;cursor:pointer}
 #coBar button[data-co="x"]{background:none;color:#cbbf9f;font-size:18px;padding:4px 8px}
@@ -486,10 +486,10 @@ body:has(.czgomenu.on) #demoBar{display:none!important}
 html.fnon :is(#czTop,#czHint,#czNear,#czNotice,#demoBar,.czprop){display:none!important}
 html.fnst #demoBar{display:none!important}
 html.fnbare :is(#czSheet,#cmodal .box,#czStick,#coBar){display:none!important}
-#fnBar.big{top:auto;bottom:calc(48px + var(--safe-bottom,0px));flex-direction:column;gap:12px;padding:14px 22px;width:max-content;min-width:300px;max-width:min(92vw,560px);text-align:center;font-size:21px;font-weight:700;line-height:1.25;background:#070a12d9;border-color:#e4c0693d;border-radius:20px}
+#fnBar.big{top:auto;bottom:calc(48px + var(--safe-bottom,0px));flex-direction:column;gap:12px;padding:14px 22px;width:max-content;min-width:300px;max-width:min(92vw,560px);text-align:center;font-size:21px;font-weight:700;line-height:1.25;background:#0e0c09d9;border-color:#e4c0693d;border-radius:20px}
 #fnBar.big em{font-style:normal;display:flex;gap:10px;flex-wrap:wrap;justify-content:center}#fnBar.big em:empty{display:none}#fnBar.big small{flex-basis:100%;font-size:13px;font-weight:600;color:#cdbf98}
 #fnBar.big em button{font-size:17px;padding:13px 24px;border-radius:13px}#fnBar.big em button.gh{background:#ffffff1c;color:#fff}
-#fnSkip{position:fixed;right:16px;top:calc(14px + var(--safe-top,0px));z-index:61;border:0;border-radius:12px;padding:10px 18px;background:#070a12b8;color:#d8d2c2;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
+#fnSkip{position:fixed;right:16px;top:calc(14px + var(--safe-top,0px));z-index:61;border:0;border-radius:12px;padding:10px 18px;background:#0e0c09b8;color:#d8d2c2;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
 @media (max-width:640px){#fnBar.big{font-size:18px;bottom:calc(52px + var(--safe-bottom,0px));padding:14px 16px 12px}#fnBar.big em button{padding:12px 18px;font-size:16px}#fnBar:not(.big){width:max-content;font-size:13px;gap:8px;padding:7px 8px 7px 12px}}
 
 /* a game whose buttons are on the table needs only a small card beside it, so the table gets the room (Dec 25) */
@@ -601,8 +601,22 @@ html.bjcards3d #stage .bjhands,html.bjslim #stage .shoe,html.bjslim #stage .disc
 html.phm body *{visibility:hidden}html.phm canvas,html.phm #phm,html.phm #phm *{visibility:visible}
 #phm{position:fixed;inset:0;z-index:400;pointer-events:none;display:flex;align-items:flex-end;justify-content:center;padding:0 12px calc(26px + var(--safe-bottom,0px))}
 #phm.fl{background:#fff;transition:none}#phm{transition:background .35s}
-#phm nav{display:flex;align-items:center;gap:22px;pointer-events:auto}#phm button{border:0;border-radius:12px;padding:12px 18px;min-width:104px;background:#0b0f18d9;color:#fff;font:700 15px Inter,system-ui,sans-serif;cursor:pointer}
-#phm .sh{min-width:0;width:72px;height:72px;border-radius:50%;padding:0;background:#fff;border:5px solid #0b0f18;box-shadow:0 0 0 4px #fff}#phm .sh:active{transform:scale(.92)}
+#phm nav{display:flex;align-items:center;gap:22px;pointer-events:auto}#phm button{border:0;border-radius:12px;padding:12px 18px;min-width:104px;background:#13110ed9;color:#fff;font:700 15px Inter,system-ui,sans-serif;cursor:pointer}
+#phm .sh{min-width:0;width:72px;height:72px;border-radius:50%;padding:0;background:#fff;border:5px solid #13110e;box-shadow:0 0 0 4px #fff}#phm .sh:active{transform:scale(.92)}
 #phm figure{margin:auto;pointer-events:auto;background:#fdfaf2;padding:14px 14px 12px;border-radius:6px;box-shadow:0 20px 60px #000a;transform:rotate(-1.2deg)}#phm img{display:block;margin:0 auto;max-width:min(84vw,900px);max-height:68vh;border-radius:2px}#phm figcaption{display:flex;gap:10px;justify-content:center;margin-top:12px}#phm .g{background:#e9bd55;color:#1c1305}
 body:has(.cznear.on) .czhint{bottom:auto!important;top:calc(66px + env(safe-area-inset-top,0px))}   /* never on top of the Play prompt */
 body:has(#demoRules):has(.cznear.on) .czhint{top:calc(124px + env(safe-area-inset-top,0px))}
+
+/* one window at a time: a centred window hides the side panel it was opened from, and a game's side panel covers the buttons behind it */
+body:has(#cmodal .modal) .czsheet,body:has(#lvOv) .czsheet{opacity:0!important;pointer-events:none!important}
+@media (min-width:701px){body:has(#cmodal .cpdock) #czTop .sp~*{visibility:hidden}}
+.lx-t small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.35}
+.czlimrow input,.czbug{height:44px;border-radius:12px;border:1px solid #ffffff22;background:#0006;color:#f6efe2;font:600 16px Inter,sans-serif;padding:0 14px;outline:none}
+.czbug{height:auto;padding:12px 14px;width:100%;font-weight:500}.czlimrow input:focus,.czbug:focus{border-color:#e9bd55}
+.czlimrow input::-webkit-inner-spin-button{display:none}
+.pshtx{padding-right:38px}.pshtx .hint{margin-top:8px}
+.crlist div.one{grid-template-columns:1fr;text-align:center;color:#a79f8d}
+@media (min-width:701px){body:has(.czsheet.czs-shop.on) #demoRules{display:none}}
+.lvcard{position:relative}
+body:has(.czgomenu.on) .czsheet{opacity:0!important;pointer-events:none!important}
+.rch{min-height:40px}.rch small:empty{display:none}.rch:has(small:empty) i{grid-row:1}

@@ -12,7 +12,7 @@ function lvTime(ms){ var s = ms/1000, m = Math.floor(s/60); return (m ? m+':'+St
   '.lvgoal.done .lvbar i{background:linear-gradient(90deg,#3ddc84,#a8ffcf)}'+
   '.lvov{position:fixed;inset:0;z-index:430;display:flex;align-items:center;justify-content:center;background:#000a;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);font-family:Inter,system-ui,sans-serif}'+
   '.lvcard{width:min(560px,calc(100% - 24px));max-height:calc(100% - 40px);overflow:auto;border-radius:20px;border:1px solid #e8c46a44;background:linear-gradient(180deg,#17130c,#0c0a07);color:#f3e6c4;box-shadow:0 30px 80px #000c;padding:22px 22px 18px}'+
-  '.lvcard h2{margin:0 0 4px;font:700 24px Cinzel,Georgia,serif;color:#ffe2a0;letter-spacing:.04em}.lvcard h3{margin:18px 0 8px;font-size:11px;letter-spacing:.16em;color:#e8c46a}'+
+  '.lvcard h2{margin:0 0 4px;font:500 25px/1.2 var(--serif,Cormorant Garamond),Georgia,serif;color:#f6efe2;letter-spacing:0}.lvcard h3{margin:18px 0 8px;font-size:11px;letter-spacing:.16em;color:#e8c46a}'+
   '.lvcard .sub{color:#c9bb98;font-size:13px}.lvcard .big{font-size:28px;font-weight:900;color:#fff}'+
   '.lvrow{display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:#ffffff08;margin-bottom:5px;font-size:13px}.lvrow span{flex:1;color:#c9bb98}.lvrow b{color:#fff}.lvrow i{font-style:normal;color:#e8c46a;font-weight:800;font-variant-numeric:tabular-nums}'+
   '.lvrow.none b{color:#8a7f66;font-weight:600}'+
@@ -46,7 +46,7 @@ function lvOpen(){
   var s = LV.state; LV.open = true; var ov = document.getElementById('lvOv');
   if(!ov){ ov = document.createElement('div'); ov.id = 'lvOv'; ov.className = 'lvov'; ov.addEventListener('click', function(e){ if(e.target===ov || (e.target.closest && e.target.closest('[data-lv="close"]'))) lvClose(); }); document.body.appendChild(ov); }
   if(!s){ ov.innerHTML = '<div class="lvcard"><h2>Casino live</h2><div class="sub">Loading…</div></div>'; return; }
-  var g = s.goal, h = '<div class="lvcard"><button class="lvx" data-lv="close">Close</button><h2>Casino live</h2><div class="sub">'+(window.FELT_DEMO ? 'Your goal, records and firsts.' : 'Things the whole casino does together.')+'</div>';
+  var g = s.goal, h = '<div class="lvcard"><button class="czx lvq" data-lv="close" aria-label="Close">✕</button><h2>'+(window.FELT_DEMO ? 'Weekly goal' : 'Casino live')+'</h2><div class="sub">'+(window.FELT_DEMO ? 'Your goal, records and firsts.' : 'Things the whole casino does together.')+'</div>';
   if(g){ var days = Math.max(0, Math.ceil((g.ends - Date.now())/86400e3));
     h += '<h3>'+(window.FELT_DEMO ? 'WEEKLY GOAL' : 'COMMUNITY GOAL')+(g.stage>1?' '+g.stage:'')+'</h3><div class="big">'+lvN(g.n)+' <span class="sub">/ '+lvN(g.target)+' hands</span></div><div class="lvbar" style="width:100%;height:10px"><i style="width:'+Math.min(100,g.n/g.target*100).toFixed(1)+'%"></i></div>'+
       '<div class="sub" style="margin-top:6px">'+(window.FELT_DEMO ? 'Every hand you play at a table adds to it. Fill it for a free Grand Wheel spin and a Lucky Box. Resets in '+days+' day'+(days===1?'':'s')+'.</div>' : (g.done ? 'Reached! Everyone who played 5+ competitive hands this week got a free Grand Wheel spin and a Lucky Box.' : 'Every competitive hand anyone plays counts. Hit it together and everyone who played 5+ hands gets a free Grand Wheel spin and a Lucky Box.')+' '+g.players+' players so far · resets in '+days+' day'+(days===1?'':'s')+'.</div>'); }
@@ -60,7 +60,7 @@ function lvOpen(){
   if(!window.FELT_DEMO) h += '<h3>PLAYERS</h3><div class="lvfind"><input id="lvFind" maxlength="16" placeholder="Look up a player by name"><button class="lvbtn ghost" data-lv="find">Look up</button></div>';
   var rc = LV.social && LV.social.recent;
   if(rc && rc.length){ h += '<div class="sub" style="margin-bottom:6px">Recently played with</div>'; rc.forEach(function(r){ h += '<div class="lvrow" data-lv-p="'+esc(r.name)+'"><span>'+esc(r.name)+(r.online?'<i class="lvon"></i>':'')+'</span><b>'+lvN(r.hands)+' hands</b><i>'+(r.friend?'Friend':'View')+'</i></div>'; }); }
-  else if(CP.me) h += '<div class="sub">Play a competitive table with other people and they’ll show up here, with your head-to-head record.</div>';
+  else if(CP.me && !window.FELT_DEMO) h += '<div class="sub">Play a competitive table with other people and they’ll show up here, with your head-to-head record.</div>';
   ov.innerHTML = h + '</div>';
 }
 /* ---------- player profile cards ---------- */

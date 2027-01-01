@@ -1312,7 +1312,7 @@ function grandWheel(x, z, ry) {
   g.add(st1, st2, edge, edge2);
   // frame: two gold legs and a base
   for (const sx of [-1, 1]) { const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.24, cy + 0.1, 20), M.gold); leg.position.set(sx * 1.35, 0.6 + cy / 2 - 0.4, -0.55); leg.rotation.z = sx * 0.2; g.add(leg); }
-  const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, 1.3, 20), M.gold); axle.rotation.x = Math.PI / 2; axle.position.set(0, cy, -0.3); g.add(axle);
+  const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.2, 0.2, lite ? 0.8 : 1.3, 20), M.gold); axle.rotation.x = Math.PI / 2; axle.position.set(0, cy, -0.3); g.add(axle);
   // the wheel itself
   const disc = new THREE.Group(); disc.position.set(0, cy, 0); g.add(disc); wheelDisc = disc;
   const face = new THREE.Mesh(new THREE.CircleGeometry(R0, 96), (q => { if (!lite) { q.emissive.set(0xffffff); q.emissiveMap = q.map; q.emissiveIntensity = 0.42; q.map.anisotropy = 8; } return q; })(new THREE.MeshPhysicalMaterial({ roughness: 0.3, clearcoat: 1, clearcoatRoughness: 0.06, map: canvasTex(lite ? 1024 : 2048, lite ? 1024 : 2048, (c, W0, h) => { const w = 1024; c.scale(W0 / w, W0 / w);
@@ -1330,7 +1330,7 @@ function grandWheel(x, z, ry) {
   face.position.z = 0.13; disc.add(face);
   const back = new THREE.Mesh(new THREE.CylinderGeometry(R0, R0, 0.24, 96), M.wood); back.rotation.x = Math.PI / 2; disc.add(back);
   const rim = new THREE.Mesh(new THREE.TorusGeometry(R0 + 0.1, 0.16, 16, 120), M.gold); disc.add(rim);
-  if (lite) { const hub = new THREE.Mesh(new THREE.SphereGeometry(0.28, 24, 16), M.gold); hub.position.z = 0.2; hub.scale.z = 0.5; disc.add(hub); }
+  if (lite) { const hub = new THREE.Mesh(new THREE.TorusGeometry(R0 * 0.2, 0.07, 12, 48), M.gold); hub.position.z = 0.16; disc.add(hub); }
   else {
     // a turned brass boss with a ruby in the middle, a gold rib on every line, and a moulded inner ring
     const boss = turned6([[0.8, 0], [0.8, 0.05], [0.74, 0.1], [0.66, 0.1], [0.62, 0.07], [0.52, 0.08], [0.46, 0.16], [0.36, 0.24], [0.3, 0.25], [0.27, 0.22]], M.gold, true, 64); boss.rotation.x = Math.PI / 2; boss.position.z = 0.13; disc.add(boss);
@@ -2446,8 +2446,8 @@ function travel(o) {
   const dur = lite ? Math.min(1100, 400 + len * 18) : Math.min(2000, 700 + len * 28);
   const p = new THREE.Vector3(); o.getWorldPosition(p);
   const isDoor = ud.kind === 'door' || ud.kind === 'private' || ud.kind === 'classic';
-  const lookAt = ud.kind === 'wheel' ? new THREE.Vector3(p.x, 5.2, p.z) : isDoor ? new THREE.Vector3(p.x, 2.4, p.z) : new THREE.Vector3(p.x, ud.kind === 'shop' ? 1.8 : 1.0, p.z + 0.2);
-  const toPos = ud.kind === 'wheel' ? new THREE.Vector3(p.x + 14 * Math.sin(o.rotation.y), 5.0, p.z + 14 * Math.cos(o.rotation.y)) : isDoor ? new THREE.Vector3(p.x, 3.2, p.z + 8.5) : new THREE.Vector3(lookAt.x, ud.game === 'slots' ? 3.6 : 4.6, lookAt.z + (ud.game === 'slots' ? 7.5 : 7.2));
+  const lookAt = ud.kind === 'wheel' ? new THREE.Vector3(p.x, 6.6, p.z) : isDoor ? new THREE.Vector3(p.x, 2.4, p.z) : new THREE.Vector3(p.x, ud.kind === 'shop' ? 1.8 : 1.0, p.z + 0.2);
+  const toPos = ud.kind === 'wheel' ? new THREE.Vector3(p.x + 18 * Math.sin(o.rotation.y), 5.6, p.z + 18 * Math.cos(o.rotation.y)) : isDoor ? new THREE.Vector3(p.x, 3.2, p.z + 8.5) : new THREE.Vector3(lookAt.x, ud.game === 'slots' ? 3.6 : 4.6, lookAt.z + (ud.game === 'slots' ? 7.5 : 7.2));
   if (ud.kind === 'shop' && ud.store) { lookAt.set(p.x + 3, 2.6, p.z); toPos.set(p.x + 15.5, 3.6, p.z + 1.2); }   // the Boutique storefront faces +x
   if (ud.kind === 'days') { const c = Math.cos(DAYS6.ry), s = Math.sin(DAYS6.ry); lookAt.set(DAYS6.x, 0.95, DAYS6.z); toPos.set(DAYS6.x + s * 5.6, 2.5, DAYS6.z + c * 5.6); }
   if (ud.kind === 'kart') { if (p.x > 48) { lookAt.set(p.x + 2, 0.9, p.z); toPos.set(p.x - 6.5, 2.7, p.z); } else { lookAt.set(p.x, 1.2, p.z); toPos.set(p.x - 11, 4.4, p.z); } }
