@@ -58,7 +58,7 @@ function srGate6(sc, to) {
   const mark = pos(new THREE.Mesh(geo, new THREE.MeshBasicMaterial(Object.assign({ depthWrite: false, stencilZPass: THREE.ReplaceStencilOp }, base)))); mark.renderOrder = -1000;
   const punch = pos(new THREE.Mesh(geo, new THREE.ShaderMaterial(Object.assign({ depthFunc: THREE.AlwaysDepth, depthWrite: true, stencilFunc: THREE.EqualStencilFunc, vertexShader: 'void main(){ gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'void main(){ gl_FragColor = vec4(0.0); gl_FragDepth = 1.0; }' }, base)))); punch.renderOrder = -999;
   punch.onAfterRender = () => { if (SR6.live && !SR6.nest) srNest6(to); };
-  const rt = new THREE.WebGLRenderTarget(lite ? 512 : 1024, lite ? 244 : 488, { type: THREE.HalfFloatType, generateMipmaps: false });
+  const rt = new THREE.WebGLRenderTarget(lite ? 512 : 1024, lite ? 244 : 488, Object.assign({ type: THREE.HalfFloatType, generateMipmaps: false }, lite ? {} : { samples: 4, stencilBuffer: true }));   // the same kind of picture as the main one: for any other kind the graphics chip prepares every paint in the casino again (3 seconds on a MacBook)
   const still = pos(new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: rt.texture, side: THREE.DoubleSide, transparent: true, fog: false, toneMapped: !!lite }))); still.renderOrder = -998;
   for (const o of [mark, punch, still]) if (typeof LEAN !== 'undefined') LEAN.done.add(o.material);
   if (to !== 'kt') { const u = geo.attributes.uv; still.geometry = geo.clone(); void u; } return { mark, punch, still, rt, to, k: 1, shot: false };
@@ -153,7 +153,7 @@ function srReady6(t) {
 function srOnce6(o) {
   if (!SR6.eye) { const c = SR6.eye = new THREE.PerspectiveCamera(1, 1, 0.01, 0.02); c.position.set(0, 900, 0); c.lookAt(0, 1000, 1); c.updateMatrixWorld(); c.layers.set(31); KT3.root.traverse(l => { if (l.isLight) l.layers.enable(31); }); }
   const was = R.getRenderTarget(), sh = R.shadowMap.needsUpdate, fc = o.frustumCulled, bg = KT3.root.background, tm = R.toneMapping; o.layers.enable(31); o.frustumCulled = false; R.shadowMap.needsUpdate = false; KT3.root.background = null;
-  try { for (const q of [composer && composer.main, KT3.gate.rt]) if (q) { R.setRenderTarget(q); R.toneMapping = q === KT3.gate.rt ? THREE.NoToneMapping : tm; R.render(KT3.root, SR6.eye); } }
+  try { R.setRenderTarget(composer ? composer.main : KT3.gate.rt); if (!composer) R.toneMapping = THREE.NoToneMapping; R.render(KT3.root, SR6.eye); }
   finally { o.layers.disable(31); o.frustumCulled = fc; KT3.root.background = bg; R.toneMapping = tm; R.setRenderTarget(was); R.shadowMap.needsUpdate = sh; needs = true; }
 }
 function ktEnsure6() {
