@@ -68,6 +68,7 @@ function compAuth(){
     .catch(function(e){
       // a slow computer or a waking server can miss the first answer: ask again before showing anyone a sign-in form
       if(!(e && e.code==='signed_out') && !CP.me && (compAuth.n = (compAuth.n||0) + 1) < 6){ setTimeout(function(){ if(!CP.me) compAuth(); }, 1500); return; }
+      if(!(e && e.code==='signed_out') && !CP.me && (t || sn)) setTimeout(function(){ if(!CP.me && CP.authDone) compAuth(); }, 5000);   // there is a player saved here: keep asking in the background
       CP.authDone = true; if(e && e.code==='signed_out'){ cSetTok(null); CP.me=null; cRefresh(); if(window.czNeedName) czNeedName(); } });
 }
 if(window.FELT_NET){

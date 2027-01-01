@@ -705,7 +705,7 @@ function czSheet(){
     var can = p.bank >= S.minBuy;
     if(!sg) h += '<div class="fld"><label for="czBuy">Bring <b class="cgold" id="czBuyV">'+fmt(CF.buyin)+'</b> <span class="dim">of '+fmt(S.minBuy)+'–'+fmt(S.maxBuy)+'</span></label><input id="czBuy" type="range" min="'+S.minBuy+'" max="'+Math.max(S.minBuy, Math.min(S.maxBuy, p.bank))+'" step="'+(S.minBuy/20)+'" value="'+CF.buyin+'"'+(can?'':' disabled')+'></div>';
     if(!can) h += '<p class="hint">You need '+fmt(S.minBuy)+' chips for '+(sg?'this entry. Pick a smaller one':'these stakes. Pick lower stakes')+', or <button class="lnk" data-cz="earn">earn free chips</button>.</p>';
-    h += '<div class="cbtns"><button class="btn gold" data-cz="'+(ud.code?'sit':'play')+'"'+(can&&!CP.busy?'':' disabled')+'>'+(CP.busy?'Finding a seat…':sg?'Enter for '+fmt(S.minBuy):ud.code?'Sit down':'Play now')+'</button>'+(ud.code||(sg&&window.FELT_DEMO)?'':'<button class="btn ghost" data-cz="solo"'+(can&&!CP.busy?'':' disabled')+'>Solo vs bots</button>')+'</div>';
+    h += '<div class="cbtns"><button class="btn gold" data-cz="'+(ud.code?'sit':'play')+'"'+(can&&!CP.busy?'':' disabled')+'>'+(CP.busy?'Finding a seat…':sg?'Enter for '+fmt(S.minBuy):ud.code?'Sit down':'Play now')+'</button>'+(ud.code||window.FELT_DEMO?'':'<button class="btn ghost" data-cz="solo"'+(can&&!CP.busy?'':' disabled')+'>Solo vs bots</button>')+'</div>';
     if(!ud.code) h += (window.FELT_DEMO ? '<p class="fine">'+(window.FELT_SOLO ? 'The other seats are house players.' : 'This is the single-player demo, so the other seats are house players.')+'</p>' : '<p class="fine">Play now seats you with other players at these stakes, or opens a table they can join.</p>');
   } else if(s==='wheel'){
     var ns = cNextSpin(), sp = CP.spin;

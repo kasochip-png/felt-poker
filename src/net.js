@@ -67,7 +67,8 @@
   });
   function call(ev, arg){
     return ready.then(function(){ return new Promise(function(res, rej){
-      var done = false, t = setTimeout(function(){ if(!done){ done=true; var e=new Error('timeout'); e.code='unavailable'; rej(e); } }, 8000);
+      var done = false, late = function(){ if(!done){ done=true; var e=new Error('timeout'); e.code='unavailable'; rej(e); } },
+          t = setTimeout(function(){ t = setTimeout(late, 4000); }, 4000);   // in two halves: after a long freeze the answer that is already waiting gets read first
       socket.emit(ev, arg, function(r){ if(done) return; done=true; clearTimeout(t); if(r && r.error){ var e=new Error(r.message||r.error); e.code=r.error; e.data=r.data; rej(e); } else res(r); });
     }); });
   }

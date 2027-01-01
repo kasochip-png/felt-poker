@@ -2964,8 +2964,10 @@ function onMove(e) {
   if (down) { const dx = e.clientX - down.x; moved = Math.max(moved, Math.abs(dx) + Math.abs(e.clientY - down.y)); if (moved > 6 && !camAnim && !shopFocus) { panTarget = Math.max(-16, Math.min(16, down.pan - dx * (34 / innerWidth))); R.domElement.style.cursor = 'grabbing'; needs = true; } return; }
   if (camAnim || e.pointerType === 'touch' || shopFocus || !mounted) return;
   if (e.target !== R.domElement) { if (hoverObj) setHover(null); return; }
-  setHover(pickAt(e.clientX, e.clientY));
+  const h6 = pickAt(e.clientX, e.clientY); setHover(h6 && atGame6() && !sameGame6(h6) ? null : h6);
 }
+const atGame6 = () => !!(cpFocusOn || rlFocusOn || crFocusOn || SLF || (typeof TB !== 'undefined' && TB.on));
+const sameGame6 = o => { const u = o.userData; return SLF ? u.kind === SLF.g.userData.kind && u.game === SLF.g.userData.game : u.game === (cpFocusOn || (rlFocusOn ? 'roulette' : crFocusOn ? 'craps' : TB.game)); };
 function onUp(e) {
   if (locked()) return;
   if (e.__tb) return;
@@ -2977,6 +2979,7 @@ function onUp(e) {
   // fingers are wide: if the exact point missed, try a small ring around it
   if (!o && e.pointerType !== 'mouse') for (const [dx, dy] of [[0, -14], [0, 14], [-14, 0], [14, 0], [-10, -10], [10, -10], [-10, 10], [10, 10]]) { o = pickAt(e.clientX + dx, e.clientY + dy); if (o) break; }
   if (o && (o.userData.kind === 'gift' || o.userData.kind === 'barseat' || (o.userData.kind === 'drink' && !roam))) { if (opts.onPick) opts.onPick(pub(o.userData)); }
+  else if (o && atGame6() && !sameGame6(o)) { /* busy playing: a stray click never walks you off to the piece behind your game */ }
   else if (o) { setHover(o); travel(o); }
   else if (roam && e.pointerType === 'mouse') lockMouse();
 }
