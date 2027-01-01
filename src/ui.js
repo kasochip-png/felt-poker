@@ -799,7 +799,7 @@ function chips3dShow(amt, S){
   var s = room.seats[mySeat(room)]; if(!s) return;
   S.amt = Math.max(0, amt|0); S.tid = room.turnId; C.chips.bets(S.amt ? {bet:S.amt} : {}); C.chips.stacks(Math.max(0, s.stack - S.amt));
 }
-function chips3dClass(){ document.documentElement.classList.toggle('bjslim', bjSlim() && L.room.game==='blackjack'); document.documentElement.classList.toggle('chips3d', !!(P3.on || I3.on)); }
+function chips3dClass(){ document.documentElement.classList.toggle('bjslim', (bjSlim() && L.room.game==='blackjack') || (ibSlim() && L.room && L.room.game==='inbetween')); document.documentElement.classList.toggle('chips3d', !!(P3.on || I3.on)); }
 /* Hold'em cards on the real felt (3D): board in the middle, two cards in front of every player in the hand.
    Your own cards face up unless you hide them; others stay face down until they're shown. */
 function pk3dCards(room){
@@ -876,8 +876,9 @@ function ib3dSync(room){
   var C = window.FELT_CASINO; if(!C || !C.ibChips || !C.chips) return;
   var me = room ? mySeat(room) : -1, want = room && room.game==='inbetween' && me>=0 && !!C.inBoard;
   if(!want){ if(I3.on && C.chips.on && C.chips.game==='inbetween') C.chips.close(); I3.on = false; return; }
-  if(!C.chips.on || C.chips.game!=='inbetween' || I3.code!==room.code){ I3.on = C.ibChips({onBet: ib3dBet, sound: sound}); I3.code = room.code; I3.tid = null; I3.amt = 0; }
+  if(!C.chips.on || C.chips.game!=='inbetween' || I3.code!==room.code){ I3.on = C.ibChips({onBet: ib3dBet, onAct: ib3dAct, sound: sound}); I3.code = room.code; I3.tid = null; I3.amt = 0; }
   if(!I3.on) return;
+  C.chips.acts(ib3dActs(room, me));
   var s = room.seats[me];
   if(I3.amt && room.turnId!==I3.tid || I3.amt && room.phase!=='turn'){
     var ib = room.ib || {}, out = ib.outcome;
@@ -886,6 +887,29 @@ function ib3dSync(room){
     if(out==='win') C.chips.resolve({bet: Math.max(0, IBB.amt + (ib.paid||0))}); else if(out==='pass') C.chips.bets({}); else C.chips.resolve({});
   }
   if(!I3.amt && !C.chips.busy) C.chips.stacks(Math.max(0, s.stack));
+}
+// your choices on the cloth, the same plates as blackjack
+function ib3dActs(room, me){
+  var Lg = FE.ibLegal(room, me), ib = room.ib;
+  if(Lg){ var a = []; if(Lg.canBet && I3.amt && I3.tid===room.turnId) a.push({key:'ibbet', label:'Bet '+fmt(IBB.amt), sub:'win '+fmt(Math.floor(IBB.amt*Lg.pays)), gold:true, k:0}); a.push({key:'ibpass', label:'Pass', k:1}); return a.map(bjPlate); }
+  if(room.phase==='reveal' && FE.ibDoubleOk(room, me)) return [{key:'ibred', label:'Red', sub:'double '+fmt(ib.paid), k:0}, {key:'ibblack', label:'Black', sub:'double '+fmt(ib.paid), k:1}, {key:'ibkeep', label:'Keep '+fmt(ib.paid), gold:true, k:2}].map(bjPlate);
+  return [];
+}
+function ib3dAct(key){ sound('chip'); if(key==='ibbet') ibDo('bet'); else if(key==='ibpass') ibDo('pass'); else ibDbl(key==='ibred' ? 'red' : key==='ibblack' ? 'black' : 'keep'); }
+function ib3dCards(room){
+  var C = window.FELT_CASINO; if(!C || !C.ibCards) return;
+  var ib = room && room.game==='inbetween' && C.inBoard && room.phase!=='lobby' ? room.ib : null, ok = false;
+  try{ ok = C.ibCards(ib ? {id:'ib'+room.code+room.handNumber+'-', lo:ib.lo, hi:ib.hi, mid:ib.mid, gap:Math.max(0, Math.abs(ib.hi.r-ib.lo.r)-1), jackpot:room.pot, out:room.phase==='reveal' ? ib.outcome : ''} : null); }catch(e){ ok = false; }
+  document.documentElement.classList.toggle('ibcards3d', !!ok);
+}
+function ibSlim(){ return I3.on && typeof cpSlim==='function' && cpSlim(); }
+function ibBar(room, me){
+  var Lg = FE.ibLegal(room, me), ib = room.ib, t;
+  if(Lg){ var o = FE.ibOdds(room); anim('myturn-'+room.code+'-'+room.turnId, 'x', 0, 10, 'turn');
+    t = 'Your turn: will the next card land between <b>'+FE.RANK_LABEL[ib.lo.r]+'</b> and <b>'+FE.RANK_LABEL[ib.hi.r]+'</b>?<i>'+(Lg.canBet ? 'Push chips to the cards · pays '+o.pays+' to 1 · '+Math.round(o.win*100)+'% chance' : 'Not enough chips to bet')+'</i>'; }
+  else if(room.phase==='turn') t = room.seats[ib.seat] ? 'Waiting on '+esc(seatLabel(room.seats[ib.seat]))+'…' : 'Dealing…';
+  else t = esc(ibOutcomeText(room)) + (FE.ibDoubleOk(room, me) ? '<i>Double or nothing? Pick a color, or keep it</i>' : '');
+  return '<div class="bjbar"><span>'+t+'</span><button class="sbet" data-a="bjbtns">Show buttons</button></div>';
 }
 function bjSetBet(amount, ready, ex){
   var xs = ex ? {pp:ex.pp||0, p3:ex.p3||0} : amount ? mySides(L.room) : {pp:0, p3:0};
@@ -1451,7 +1475,7 @@ function renderStage(){
   var html = (room.game==='poker' ? pokerStage(room) : room.game==='inbetween' ? ibStage(room) : bjStage(room)) + fxLayer(room);
   setHTML('stage', html);
   var stg = $('stage'); if(stg) stg.classList.toggle('spot', room.game==='poker' && room.phase==='hand' && !!room.runout);
-  rollStacks(); bigMoments(room); rivalTrack(room); try{ bj3dSync(room); pk3dSync(room); ib3dSync(room); chips3dClass(); pk3dCards(room); bj3dCards(room); }catch(e3){}
+  rollStacks(); bigMoments(room); rivalTrack(room); try{ bj3dSync(room); pk3dSync(room); ib3dSync(room); chips3dClass(); pk3dCards(room); bj3dCards(room); ib3dCards(room); }catch(e3){}
   if(typeof hud3d==='function') hud3d();
 }
 
@@ -2259,7 +2283,7 @@ function ibStage(room){
     if(room.phase==='reveal') h += '<div class="banner ib '+(ib.outcome||'')+'" style="top:66%">'+esc(ibOutcomeText(room))+'</div>';
     else if(who) h += '<div class="street" style="top:66%">'+(ib.seat===me ? 'Your call' : esc(seatLabel(who))+' is deciding')+'</div>';
     var ck = 'ibcele-'+room.code+'-'+hn;
-    if(room.phase==='reveal' && ib.seat===me && SEEN[ck]===undefined){ since(ck); if(ib.outcome==='win' || ib.outcome==='jackpot'){ sound('win', 200); if(ib.outcome==='jackpot') setTimeout(confetti, 250); if(ib.paid >= room.settings.ante*10) setTimeout(confetti, 250); } else if(ib.outcome==='post' || ib.outcome==='lose') sound('lose', 200); }
+    if(room.phase==='reveal' && ib.seat===me && SEEN[ck]===undefined){ since(ck); if(ib.outcome==='win' || ib.outcome==='jackpot'){ sound(ib.paid>=1000 ? 'bigwin' : 'win', 200); winPop('+'+fmt(ib.paid), 700); if(ib.outcome==='jackpot') setTimeout(confetti, 250); if(ib.paid >= room.settings.ante*10) setTimeout(confetti, 250); } else if(ib.outcome==='post' || ib.outcome==='lose') sound('lose', 200); }
   }
   for(var v=0; v<N; v++){
     var i = me>=0 ? (me+v)%N : v, s = room.seats[i], p = pokerSeatPos(v, N);
@@ -2271,7 +2295,7 @@ function ibStage(room){
       h += '</div>'; continue;
     }
     var turn = ib && ib.seat===i && room.phase==='turn', won = ib && ib.seat===i && room.phase==='reveal' && (ib.outcome==='win'||ib.outcome==='jackpot');
-    h += '<div data-si="'+i+'" class="seat'+(turn?' turn':'')+(won?' win':'')+(s.sittingOut?' out':'')+'" style="left:'+p.x+'%;top:'+p.y+'%">';
+    h += '<div data-si="'+i+'" class="seat'+(turn?' turn':'')+(won?' win':'')+(s.sittingOut?' out':'')+(i===me?' mine':'')+'" style="left:'+p.x+'%;top:'+p.y+'%">';
     h += seatBubbles(room, s, i);
     h += '<div class="pod">'+avatar(s)+'<div class="who">'+modTagHTML(s)+'<div class="nm">'+(i===me?'You':esc(seatLabel(s)))+'</div>'+pTagHTML(s)+'<div class="stk">'+fmt(s.stack)+'</div></div>'+skillBadge(room, s, i);
     if(turn && !(s.bot||s.away)){ var te=turnElapsed(room), tot=(room.settings.turnSeconds||30)*1000; h += '<div class="tbar"><i style="animation-duration:'+tot+'ms;animation-delay:'+Math.round(-te)+'ms"></i></div>'; }
@@ -2299,6 +2323,7 @@ function ibDock(room){
   }
   var s = room.seats[me];
   if(s.away) return '<div class="resbox"><h3>You’re marked away</h3><button class="btn gold wide" data-a="back">I’m back</button></div>';
+  if(ibSlim()) return ibBar(room, me) + utilRow(room, me);
   var Lg = FE.ibLegal(room, me);
   if(Lg){
     var o = FE.ibOdds(room), ib = room.ib;
@@ -2320,7 +2345,8 @@ function ibDock(room){
     h += '<div class="wait">'+esc(ibOutcomeText(room))+'</div>';
     if(FE.ibDoubleOk(room, me)) h += '<div class="acts ibdbl"><div class="wait" style="min-height:0">Double or nothing on <b class="ibk">'+fmt(room.ib.paid)+'</b>? Pick a color, 50/50.</div><div class="row"><button class="btn red" data-a="ibred">Red</button><button class="btn blk" data-a="ibblack">Black</button><button class="btn ghost" data-a="ibkeep">Keep '+fmt(room.ib.paid)+'</button></div></div>';
   }
-  h += utilRow(room, me);
+  var u = utilRow(room, me), hb = I3.on ? '<button class="btn ghost" data-a="bjbtns">Hide buttons</button>' : '';
+  h += u.slice(-6)==='</div>' ? u.slice(0, -6) + hb + '</div>' : u + hb;
   return h;
 }
 function ibDbl(pick){ var room = L.room, i = mySeat(room); if(i<0) return; var tid = room.turnId; act(function(cur, t){ if(cur.turnId!==tid) return null; return FE.ibDouble(cur, i, pick, t); }); }
@@ -2552,7 +2578,7 @@ function onClick(e){
     case 'ibbet': ibDo('bet'); break;
     case 'bjclear': bjSetBet(0, false); break;
     case 'bjrebet': bjRebet(); break;
-    case 'bjbtns': try{ localStorage.setItem('felt.cpbtns', bjSlim() ? '1' : '0'); }catch(e2){} renderDock(room); break;   // audit #23
+    case 'bjbtns': try{ localStorage.setItem('felt.cpbtns', cpSlim() ? '1' : '0'); }catch(e2){} renderDock(room); break;   // audit #23
     case 'bjmax': { var s2=room.seats[mySeat(room)]; if(!s2 || room.phase!=='betting') break; var mx2 = bjRoom(room, s2); if(mx2>=room.settings.minBet){ bjSetBet(mx2, false); renderDock(room); renderStage(); } break; }
     case 'bjready': { bjSetBet(myBet(room), true); break; }
     case 'bjunready': { bjSetBet(myBet(room), false); break; }

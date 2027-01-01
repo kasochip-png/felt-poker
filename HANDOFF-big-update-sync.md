@@ -1,7 +1,8 @@
 - Dec 24, 9:58 AM: joined with the Gamealia branch and tested (blackjack, poker, roulette, crash, slots, kart, claw, card on the Gamealia build; 59 stops; walking). In single-player builds the goal tower is a WEEKLY GOAL of 40 of your own table hands (GOAL_TARGET in demo/shims.js). docs/ (the public ad demo) still has the older build. Don't merge the Gamealia first-minute guide until that chat says it passed.
 
 
-## Jan 1, 9:10 AM ET: wins, results, phones (tested, pushed, NOT live)
+## Jan 1, 8:15 AM ET: wins, results, phones (tested, pushed, NOT live)
+- Later the same morning: sound (soundOut in ui.js: shared bus, room echo, footsteps, 'bigwin'), gold statues, chess arrival. In-Between now plays on the cloth: ibCards3D in casino.js, ib3dActs/ib3dCards/ibBar in ui.js; "Show buttons" brings the old panel back. The plates on the cloth can be turned (`ry` in tbActs).
 - Every result line uses `netTag(net)` (games-ui.js): gold +N, quiet −N, "Even". `ngWinLine` and all card games go through it.
 - `winPop('+N', wait)` = the big number. With chips on a table it is 3D gold letters (`chips.say` in chips3d.js); elsewhere it is on the screen. `tbWin`'s own small number stays quiet for 2.5 s after it. Cash-out games pop the new multiplier after every good pick.
 - Upright phones: `FV.fit` / `TABLE6` (casino5.js cpFocus, casino.js applyInset) bring the 12 card tables as close as chips and spots allow (they were zoomed out twice).

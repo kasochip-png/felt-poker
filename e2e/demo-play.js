@@ -31,7 +31,7 @@ let fails = 0, CDP = null; const ok = (c, m) => { console.log((c ? 'ok  ' : 'FAI
         let a = null;
         if (g === 'poker') a = await word('^(check|call)');
         if (g === 'blackjack') { if (r.phase === 'betting') { if (!await ev(() => FELT_CASINO.chips.info.bets && FELT_CASINO.chips.info.bets.bet)) { await ev(v => FELT_CASINO.chips.place('bet', v), hi ? 5000 : 100); await sleep(500); await hit('[data-a="bjready"]'); a = 'bet ' + await ev(() => (__felt.L.room.seats.find(s => s && s.id === __felt.me) || {}).bjBet); } } else a = await hit('[data-a="stand"]') && 'stand'; }
-        if (g === 'inbetween' && await ev(() => { const R = __felt.L.room, L = FE.ibLegal(R, R.seats.findIndex(s => s && s.id === __felt.me)); return L && L.canBet; })) { await ev(() => FELT_CASINO.chips.place('bet', 100)); await sleep(300); a = await hit('[data-a="ibbet"]') && 'bet'; }
+        if (g === 'inbetween' && await ev(() => { const R = __felt.L.room, L = FE.ibLegal(R, R.seats.findIndex(s => s && s.id === __felt.me)); return L && L.canBet; })) { await ev(() => FELT_CASINO.chips.place('bet', 100)); await sleep(300); if (!await hit('[data-a="ibbet"]')) { await shot('inbetween-turn'); const q = await ev(() => FELT_CASINO.chips.screenOf('ibbet')); if (q) await p.mouse.click(q.x, q.y); } a = await until(() => __felt.L.room.phase !== 'turn' && __felt.L.room.ib.bet > 0, 2500) && 'bet'; }
         if (a) { moves.push(a); await sleep(400); }
         await sleep(250);
       }

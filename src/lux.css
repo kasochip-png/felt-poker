@@ -681,3 +681,7 @@ html.coteach .modal:has(.cpdock) .fine{display:none}
 @media (max-height:520px) and (orientation:landscape){.modal.modal:has(.cpdock.slim) .box.box{height:auto!important;align-self:flex-start!important}}
 @media (max-height:520px) and (orientation:landscape){.modal.modal:has(.cpdock) .box h3{font-size:19px;padding-right:34px}}
 .modal.m-ng:has(.cpdock) .crsum{margin-left:auto;margin-right:auto}
+/* In-Between on the real cloth (ib3dCards in ui.js) */
+html.ibcards3d #stage .ibrow,html.ibcards3d #stage .plane .pot,html.ibcards3d.bjslim #stage .street{display:none}
+/* words under the table always stand on something dark */
+html.in3d .dock>.wait{background:rgba(13,11,9,.78);border:1px solid var(--lx-line);border-radius:12px;padding:6px 14px;min-height:0;color:var(--lx-ink);align-self:center}
