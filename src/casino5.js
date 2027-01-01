@@ -56,7 +56,7 @@ for (const [c, z] of [[30.5, -21], [41.5, -21], [30.5, -7], [30.5, 6.5], [41.5, 
 // ---------- materials ----------
 function mat5() {
   if (mat5.m && mat5.m.T === T) return mat5.m;
-  const brass = new THREE.MeshStandardMaterial({ color: T.metal, metalness: 1, roughness: 0.3 });
+  const brass = new THREE.MeshStandardMaterial({ color: T.metal, metalness: 1, roughness: 0.3, emissive: lite ? 0 : 0x4a340e });
   const stone = new THREE.MeshStandardMaterial({ color: 0x15171c, roughness: 0.35, metalness: 0.1 });
   const glass = new THREE.MeshPhysicalMaterial({ color: 0xcfe4ea, roughness: 0.04, transparent: true, opacity: lite ? 0.18 : 0.055, depthWrite: false, side: THREE.DoubleSide });
   const glow = new THREE.MeshBasicMaterial({ color: 0xffd9a0, toneMapped: false });
@@ -231,6 +231,7 @@ function surfMat5(tex, w, d, tile, opt) {
   tile *= (GFX5.aux.get(tex) || {}).tile || 1;
   const rep = (src) => { if (!src) return null; const t = src.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(w / tile, d / tile); return t; };
   const o = Object.assign({ map: rep(tex), roughness: 0.9 }, opt || {}), a = GFX5.aux.get(tex) || {}, nm = rep(a.normal), rm = rep(a.rough);
+  if (!lite && o.roughness > 0.94 && !o.color) o.color = new THREE.Color(1.5, 1.5, 1.5);   // carpets came out nearly black in best quality
   if (nm) { o.normalMap = nm; o.normalScale = new THREE.Vector2(o.nScale || 0.6, o.nScale || 0.6); }
   if (rm) { o.roughnessMap = rm; o.roughness = 1; }
   delete o.nScale;
@@ -424,7 +425,7 @@ function shell5() {
   // walls: walnut panels with a dark base; the front wall has the glass doors
   const wallTex = wallTex6();   // bright floor: light limed-oak panels instead of dark walnut
   const wm = (len) => { const vy = 1, rp = (src, ry) => { const t = src.clone(); t.needsUpdate = true; t.wrapS = THREE.RepeatWrapping; t.wrapT = THREE.RepeatWrapping; t.repeat.set(ry ? 1 : len / 12, ry || vy); return t; }, nm = (GFX5.aux.get(wallTex) || {}).normal;
-    return new THREE.MeshStandardMaterial(Object.assign({ map: rp(wallTex), color: 0xc4bfb4, roughness: 0.6, emissive: 0xffe6c0, emissiveIntensity: 0.16, emissiveMap: rp(wallTex) }, nm ? { normalMap: rp(nm), normalScale: new THREE.Vector2(0.8, 0.8) } : {})); };
+    return new THREE.MeshStandardMaterial(Object.assign({ map: rp(wallTex), color: lite ? 0xc4bfb4 : 0xf2ece0, roughness: 0.6, emissive: 0xffe6c0, emissiveIntensity: lite ? 0.16 : 0.24, emissiveMap: rp(wallTex) }, nm ? { normalMap: rp(nm), normalScale: new THREE.Vector2(0.8, 0.8) } : {})); };
   // walls are boxes (not planes) so the camera never sees through them, even pressed right up against one
   const wall = (x, z, lx, lz) => { const b = new THREE.Mesh(new THREE.BoxGeometry(lx, CH, lz), wm(Math.max(lx, lz))); b.position.set(x, CH / 2, z); add(b); };
   wall(0, Z0 - 0.3, W * 2 + 1.2, 0.6);
@@ -1581,7 +1582,7 @@ function track5() {
 // the right wall with the window cut in: solid pieces either side, a sill and a header, glass with brass mullions
 function turfWall5() {
   const W = WALL_X, CH = ceilH(), { brass } = mat5(), Z0 = WALL_Z, Z1 = FRONT_Z + 0.6;
-  const wallM = new THREE.MeshStandardMaterial({ color: 0xa9a69f, roughness: 0.6 }), fl6 = (len, off, v0, v1) => { const t = wallTex6().clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(len / 12, v1 ? v1 - v0 : 1); t.offset.set((off || 0) / 12, v0 || 0); const nm = (GFX5.aux.get(wallTex6()) || {}).normal, n6 = nm && nm.clone(); if (n6) { n6.needsUpdate = true; n6.repeat.copy(t.repeat); n6.offset.copy(t.offset); } return new THREE.MeshStandardMaterial(Object.assign({ map: t, color: 0xc4bfb4, roughness: 0.6, emissive: 0xffe6c0, emissiveMap: t, emissiveIntensity: 0.16 }, n6 ? { normalMap: n6, normalScale: new THREE.Vector2(0.8, 0.8) } : {})); };
+  const wallM = new THREE.MeshStandardMaterial({ color: 0xa9a69f, roughness: 0.6 }), fl6 = (len, off, v0, v1) => { const t = wallTex6().clone(); t.needsUpdate = true; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(len / 12, v1 ? v1 - v0 : 1); t.offset.set((off || 0) / 12, v0 || 0); const nm = (GFX5.aux.get(wallTex6()) || {}).normal, n6 = nm && nm.clone(); if (n6) { n6.needsUpdate = true; n6.repeat.copy(t.repeat); n6.offset.copy(t.offset); } return new THREE.MeshStandardMaterial(Object.assign({ map: t, color: lite ? 0xc4bfb4 : 0xf2ece0, roughness: 0.6, emissive: 0xffe6c0, emissiveIntensity: lite ? 0.16 : 0.24, emissiveMap: t }, n6 ? { normalMap: n6, normalScale: new THREE.Vector2(0.8, 0.8) } : {})); };
   const box = (x, y, z, lx, ly, lz, m) => { const b = new THREE.Mesh(new THREE.BoxGeometry(lx, ly, lz), m || wallM); b.position.set(x, y, z); add(b); return b; };
   box(W + 0.3, CH / 2, (Z0 + WIN5.z0) / 2, 0.6, CH, WIN5.z0 - Z0 + 0.6, fl6(WIN5.z0 - Z0));
   if (G5ON && FRONT_Z > 80) srWall6(WIN5.z1, Z1 + 0.3, box, fl6, CH); else box(W + 0.3, CH / 2, (WIN5.z1 + Z1) / 2, 0.6, CH, Z1 - WIN5.z1 + 0.6, fl6(Z1 - WIN5.z1));

@@ -40,8 +40,8 @@ class Film6 {
         c = NeutralToneMapping(c * 1.12);
         float l = dot(c, vec3(0.2126, 0.7152, 0.0722));                       // the grade: cool shadows, warm lights, a touch more depth
         c = mix(vec3(l), c, 1.08); c += mix(vec3(-0.004, 0.0, 0.010), vec3(0.012, 0.004, -0.010), smoothstep(0.05, 0.7, l));
-        c = max(c, 0.0); c = mix(c, c * c * (3.0 - 2.0 * c), 0.12);
-        vec2 v = (vUv - 0.5) * vec2(1.05, 0.95); c *= 1.0 - smoothstep(0.18, 0.75, dot(v, v) * 1.6) * 0.2;
+        c = pow(max(c, 0.0), vec3(0.84)); c = mix(c, c * c * (3.0 - 2.0 * c), 0.12);
+        vec2 v = (vUv - 0.5) * vec2(1.05, 0.95); c *= 1.0 - smoothstep(0.18, 0.75, dot(v, v) * 1.6) * 0.1;
         c = mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c));
         c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.0671, 0.00583)))) - 0.5) / 255.0; gl_FragColor = vec4(c, 1.0); }`,
       { tDepth: { value: null }, uNF: V2(), tA: { value: null }, tAO: { value: null }, tGlow: { value: null }, uPx: V2(), uGlow: { value: 1 }, uAO: { value: 1 }, uDof: { value: 0 }, uFocus: { value: 6 }, uAspect: { value: 1 }, toneMappingExposure: { value: 1 }, uHz: { value: HAZE6 }, uT: { value: 0 } });
