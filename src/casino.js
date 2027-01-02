@@ -3052,7 +3052,7 @@ function all6() {
 // Only lower quality when it actually makes frames faster. A browser that caps the frame rate
 // (battery saver, 30Hz screens) gets the same frame time at any quality, so we put quality back and stop.
 function tune(dt) {
-  if (document.hidden || dt > 2000) return;
+  if (document.hidden || dt > 2000) return; if (dt > 960 && dt < 1040) { Q.n = Q.sum = Q.big = 0; return; }   // one picture a second exactly: another window covers the game, and the browser is saving power
   if (dt > 250) { if (++Q.big < 6) return; } else Q.big = 0;   // one long frame is a hiccup; six in a row is a very slow machine
   if (Q.done) { if (Q.hq) return; Q.rs = (Q.rs || 0) + dt; Q.rn = (Q.rn || 0) + 1; if (Q.rs > 15000) { const av = Q.rs / Q.rn; if (Q.climb === 1) { Q.climb = 2; if (av > 19.5) Q.mir = false; keepQ6(); Q.rs = Q.rn = 0; return; } if (!Q.climb && Q.all && !Q.mir && av < 18) { Q.climb = 1; Q.mir = true; Q.rs = Q.rn = 0; return; }   // smooth with everything off: try the mirrored floor again, once
     const slow = Q.rs / Q.rn > 24 && (Q.again = (Q.again || 0) + 1) < 4; Q.rs = Q.rn = 0; if (slow) { Q.done = false; Q.n = Q.sum = 0; Q.no = {}; } } return; }   // look again every 15 seconds: another part of the floor may be heavier
