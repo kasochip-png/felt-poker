@@ -14,3 +14,6 @@ Kason's plan (Dec 25, 2026): one onrender.com link per game, single-player, ever
 
 Render's free 5 GB a month covers all sites together. Measured first visits: FELT 3.47 MB, Rarefy 0.54 MB, Sunlap 1.40 MB. Coming back within 30 days costs almost nothing.
 Past 5 GB with no card on file, every site stops until the next month.
+
+## Found and shared (Jan 2, 2027)
+Each site has a search title and description, canonical address, share picture, game facts for search engines (JSON-LD), questions, links to the other games, robots.txt and sitemap.xml. Words are in games.mjs (`title`, `desc`, `faq`): keep them true when a game changes.
