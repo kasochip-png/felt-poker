@@ -28,9 +28,13 @@ function ktSkyTex() {
   g.fillStyle = '#6f7a4a'; g.fillRect(0, 509, W, 6);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.mapping = THREE.EquirectangularReflectionMapping; return t;
 }
+function ktEnv6(S, t) {
+  const pm = new THREE.PMREMGenerator(R); const small = document.createElement('canvas'); small.width = 1024; small.height = 512; small.getContext('2d').drawImage(t.image, 0, 0, 1024, 512); const t2 = new THREE.CanvasTexture(small); t2.colorSpace = THREE.SRGBColorSpace; t2.mapping = THREE.EquirectangularReflectionMapping; S.environment = pm.fromEquirectangular(t2).texture; t2.dispose();   // the same size as the casino's own reflections, so the same programs fit
+  pm.dispose();
+}
 function ktSky6(S) {
-  const t = ktSkyTex(); S.background = t; S.backgroundIntensity = 1; const pm = new THREE.PMREMGenerator(R); const small = document.createElement('canvas'); small.width = 1024; small.height = 512; small.getContext('2d').drawImage(t.image, 0, 0, 1024, 512); const t2 = new THREE.CanvasTexture(small); t2.colorSpace = THREE.SRGBColorSpace; t2.mapping = THREE.EquirectangularReflectionMapping; S.environment = pm.fromEquirectangular(t2).texture; t2.dispose();   // the same size as the casino's own reflections, so the same programs fit
-  pm.dispose(); S.environmentIntensity = 0.85;
+  const t = ktSkyTex(); S.background = t; S.backgroundIntensity = 1; ktEnv6(S, t);
+  S.environmentIntensity = 0.85;
   S.fog = new THREE.Fog(0xdcc7a6, 170, 900);
   const sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(128, 128, (g, w) => { const r = g.createRadialGradient(64, 64, 6, 64, 64, 64); r.addColorStop(0, '#fff'); r.addColorStop(0.16, '#fff3cf'); r.addColorStop(0.24, 'rgba(255,220,150,.35)'); r.addColorStop(1, 'rgba(255,200,120,0)'); g.fillStyle = r; g.fillRect(0, 0, w, w); }), color: hot6(0xffe2ad, 2.4), transparent: true, depthWrite: false, fog: false, blending: THREE.AdditiveBlending })); sun.scale.setScalar(150); sun.userData.sun = true; S.add(sun); return sun;
 }

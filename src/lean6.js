@@ -183,7 +183,7 @@ function shadeNow6(t) {
 // order materials were made in, which hops back and forth between them hundreds of times
 let ORD6 = 0;
 function order6(r) {
-  const P = r.properties, pid = m => { if (m._o6 !== ORD6) { if (m._o6 === undefined) for (const k of ['_o6', '_p6']) Object.defineProperty(m, k, { value: 0, writable: true, enumerable: false }); m._o6 = ORD6; const q = P.get(m).currentProgram; m._p6 = q ? q.id : 0; } return m._p6; };
+  const pid = m => { if (m._o6 !== ORD6) { if (m._o6 === undefined) for (const k of ['_o6', '_p6']) Object.defineProperty(m, k, { value: 0, writable: true, enumerable: false }); m._o6 = ORD6; const q = r.properties.get(m).currentProgram; m._p6 = q ? q.id : 0; } return m._p6; };
   r.setOpaqueSort((a, b) => { if (a.groupOrder !== b.groupOrder) return a.groupOrder - b.groupOrder; if (a.renderOrder !== b.renderOrder) return a.renderOrder - b.renderOrder; const x = pid(a.material), y = pid(b.material); return x !== y ? x - y : a.material.id !== b.material.id ? a.material.id - b.material.id : a.z !== b.z ? a.z - b.z : a.id - b.id; });
 }
 

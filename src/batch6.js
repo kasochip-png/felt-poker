@@ -73,6 +73,11 @@ function plainMat(k) {
 const NRM6 = [];   // cloth weave and other bump pictures that go with a small picture: [picture, strength]
 function nrm6(m) { const t = m.normalMap; if (!t || t === LEAN.flat) return ''; const x = m.normalScale.x, y = m.normalScale.y, b = bakeTex(t); let i = NRM6.findIndex(q => q.src === b && q.x === x && q.y === y); if (i < 0) { const c = b.clone(); c.channel = 1; i = NRM6.push({ src: b, t: c, x, y }) - 1; } return 'N' + i; }
 const ATLAS6 = { at: new Map(), no: new Set(), pages: [], size: 4096, pad: 8 };
+function atDraw6(g, im, x, y, w, h) {
+  const P = ATLAS6.pad, iw = im.width, ih = im.height, e = { w, h };
+  g.imageSmoothingQuality = 'low';   // the edges are one dot wide, and most pictures keep their size: only a picture made smaller needs the slow, fine way
+  g.drawImage(im, 0, 0, 1, ih, x - P, y, P, e.h); g.drawImage(im, iw - 1, 0, 1, ih, x + e.w, y, P, e.h); g.drawImage(im, 0, 0, iw, 1, x, y - P, e.w, P); g.drawImage(im, 0, ih - 1, iw, 1, x, y + e.h, e.w, P); if (e.w < iw || e.h < ih) g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, iw, ih, x, y, e.w, e.h);
+}
 function atlas6(root, skip) {
   if (!lite && !LEAN.white) return; const T = new Map(), S = ATLAS6.size, own = t => t && t !== LEAN.white && t !== LEAN.flat, v = new THREE.Vector2(), w = new THREE.Vector3(), no = ATLAS6.no;
   root.traverse(o => {
@@ -94,12 +99,10 @@ function atlas6(root, skip) {
   for (const e of L) { if (e.pt !== part) { part = e.pt; pg = null; }
     const W = e.w + P * 2, H = e.h + P * 2; let sh = pg && pg.sh.find(s => s.x + W <= S && s.h >= H);
     if (!sh) { if (!pg || pg.y + H > S) { const c = document.createElement('canvas'); c.width = c.height = S; pg = { c, g: c.getContext('2d'), y: 0, sh: [] }; pg.g.fillStyle = '#000'; pg.g.imageSmoothingQuality = 'high'; ATLAS6.pages.push(pg); } sh = { x: 0, y: pg.y, h: H }; pg.sh.push(sh); pg.y += H; }
-    const x = sh.x + P, y = sh.y + P, im = e.t.image, g = pg.g, iw = im.width, ih = im.height; sh.x += W;
-    g.imageSmoothingQuality = 'low';   // the edges are one dot wide, and most pictures keep their size: only a picture made smaller needs the slow, fine way
-    g.drawImage(im, 0, 0, 1, ih, x - P, y, P, e.h); g.drawImage(im, iw - 1, 0, 1, ih, x + e.w, y, P, e.h); g.drawImage(im, 0, 0, iw, 1, x, y - P, e.w, P); g.drawImage(im, 0, ih - 1, iw, 1, x, y + e.h, e.w, P); if (e.w < iw || e.h < ih) g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, iw, ih, x, y, e.w, e.h);
+    const x = sh.x + P, y = sh.y + P; sh.x += W; atDraw6(pg.g, e.t.image, x, y, e.w, e.h); (pg.all || (pg.all = [])).push([e.t, x, y, e.w, e.h]);
     ATLAS6.at.set(e.t, { page: ATLAS6.pages.indexOf(pg), a: e.w / S, b: x / S, y, h: e.h });
   }
-  for (const p of ATLAS6.pages) if (!p.tex) { const h = Math.min(S, Math.ceil(p.y / 256) * 256); if (h < S) { const c = document.createElement('canvas'); c.width = S; c.height = h; c.getContext('2d').drawImage(p.c, 0, 0); p.c.width = 1; p.c = c; } p.H = h; p.tex = new THREE.CanvasTexture(p.c); p.tex.colorSpace = THREE.SRGBColorSpace; p.tex.anisotropy = Math.min(8, R.capabilities.getMaxAnisotropy()); p.tex.onUpdate = () => { p.tex.onUpdate = null; p.c.width = p.c.height = 1; }; }   // the sheet lives on the graphics card from then on
+  for (const p of ATLAS6.pages) if (!p.tex) { const h = Math.min(S, Math.ceil(p.y / 256) * 256); if (h < S) { const c = document.createElement('canvas'); c.width = S; c.height = h; c.getContext('2d').drawImage(p.c, 0, 0); p.c.width = 1; p.c = c; } p.H = h; p.tex = new THREE.CanvasTexture(p.c); p.tex.colorSpace = THREE.SRGBColorSpace; p.tex.anisotropy = Math.min(8, R.capabilities.getMaxAnisotropy()); p.tex.onUpdate = () => { p.c.width = p.c.height = 1; }; p.redo = () => { p.c.width = S; p.c.height = p.H; const g = p.c.getContext('2d'); g.fillStyle = '#000'; for (const [t, x, y, w, h] of p.all) atDraw6(g, t.image, x, y, w, h); p.tex.needsUpdate = true; }; }   // the sheet lives on the graphics card from then on
   for (const e of L) { const q = ATLAS6.at.get(e.t), h = ATLAS6.pages[q.page].H; q.c = q.h / h; q.d = 1 - (q.y + q.h) / h; }
 }
 // in one mesh some pieces throw a shadow and some (ceilings, glass, lamps) must not: the fourth number of each corner's normal says which
@@ -155,14 +158,15 @@ function weld6(g) {
   for (const [k, a, , z] of A) { const to = new a.array.constructor(n * z); for (let i = 0; i < n; i++) for (let q = 0; q < z; q++) to[i * z + q] = a.array[from[i] * z + q]; const b = new THREE.BufferAttribute(to, z, a.normalized); g.setAttribute(k, b); }
   g.setIndex(new THREE.BufferAttribute(n > 65535 ? ix : ix instanceof Uint16Array ? ix : new Uint16Array(ix), 1));
 }
-const freed6 = a => { if (a.usage === THREE.StaticDrawUsage) a.onUpload(function () { this.array = new this.array.constructor(0); }); };   // once it is on the graphics card, the copy in memory isn't needed
+const KEPT6 = [];   // what was freed, for src/lost6.js
+const freed6 = a => { if (a.usage === THREE.StaticDrawUsage) a.onUpload(function () { if (!this.keep6 && this.array.length) { this.keep6 = new Blob([this.array]); KEPT6.push(new WeakRef(this)); } this.array = new this.array.constructor(0); }); };   // once it is on the graphics card, the copy in memory isn't needed
 // ---- one step further: all the big meshes that look the same, from every corner of the hall, live in ONE buffer. Each frame only the parts in
 // view are sent, near ones in full and far ones simply, in a single call to the graphics card (multi-draw). So a frame costs one step per LOOK,
 // however big the hall is. The big meshes themselves stay as bookkeeping: where a part is, whether it shows, and which version of it.
 const PAGE6 = { was: new Float64Array(16), on: null, gl: null, ext: null, F: new THREE.Frustum(), M: new THREE.Matrix4(), S: new THREE.Sphere() };
 function pageGl6() {   // while `on` is set, the next draw is the list of parts instead of the whole buffer
-  const gl = R.getContext(); if (PAGE6.gl === gl) return; PAGE6.gl = gl; PAGE6.ext = gl.getExtension('WEBGL_multi_draw'); const E = PAGE6.ext, was = gl.drawElements;
-  gl.drawElements = function (mode, count, type, off) { const p = PAGE6.on; if (!p) return was.call(gl, mode, count, type, off); if (!p.n) return; if (E) E.multiDrawElementsWEBGL(mode, p.c, 0, type, p.o, 0, p.n); else for (let i = 0; i < p.n; i++) was.call(gl, mode, p.c[i], type, p.o[i]); };
+  const gl = R.getContext(); if (PAGE6.gl === gl) return; PAGE6.gl = gl; PAGE6.ext = gl.getExtension('WEBGL_multi_draw'); const was = gl.drawElements;
+  gl.drawElements = function (mode, count, type, off) { const p = PAGE6.on, E = PAGE6.ext; if (!p) return was.call(gl, mode, count, type, off); if (!p.n) return; if (E) E.multiDrawElementsWEBGL(mode, p.c, 0, type, p.o, 0, p.n); else for (let i = 0; i < p.n; i++) was.call(gl, mode, p.c[i], type, p.o[i]); };
 }
 function pages6(bt) {
   if (typeof R === 'undefined' || !R || !bt.cells) return; pageGl6(); const B = new Map();
