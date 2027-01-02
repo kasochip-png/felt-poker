@@ -35,7 +35,7 @@ a{color:inherit}:focus-visible{outline:4px solid #8fa6ff;outline-offset:4px}
 .game::before{content:"";position:absolute;inset:0;z-index:-1}
 .game h2{font-size:clamp(64px,12vw,168px);line-height:.95}
 .game .line{font-size:clamp(20px,2.3vw,29px);font-weight:700;line-height:1.25;margin:14px 0 10px}
-.game .more{max-width:54ch}.game .btn{align-self:flex-start;margin-top:26px;font-size:22px;min-height:64px;padding-inline:38px}
+.about-link{align-self:flex-start;margin-top:10px;padding:10px 2px;font-size:17px;font-weight:600;color:inherit;text-underline-offset:4px}.about-link:focus-visible{outline:3px solid currentColor;outline-offset:3px}.game .more{max-width:54ch}.game .btn{align-self:flex-start;margin-top:26px;font-size:22px;min-height:64px;padding-inline:38px}
 
 .felt{color:#fff3d9}.felt::before{background:linear-gradient(#1a070900 18%,#1a0709d9 74%,#1a0709)}
 .felt h2{font-family:Cinzel,Georgia,serif;font-weight:600;font-stretch:100%;letter-spacing:.1em;color:#f3d489}
@@ -70,7 +70,7 @@ footer{background:var(--night);color:#fff;padding:26px var(--side);display:flex;
 
 @media(max-width:760px){
 .top h1 img{height:auto}.top h1::after{height:26%}.pitch{margin-top:-34px}.go{width:100%}.go .btn{flex:1 1 100%;justify-content:center}
-.game{min-height:max(84svh,700px)}.game>video{width:100%;height:62%}.felt{background:#1a0709}.sun{background:#17131f}.felt::before{background:linear-gradient(#1a070900 22%,#1a0709 61%)}.sun::before{background:linear-gradient(#17131f00 26%,#17131f 61%)}.game .btn{align-self:stretch;justify-content:center}
+.game{min-height:max(84svh,700px)}.game>video{width:100%;height:62%}.felt{background:#1a0709}.sun{background:#17131f}.felt::before{background:linear-gradient(#1a070900 22%,#1a0709 61%)}.sun::before{background:linear-gradient(#17131f00 26%,#17131f 61%)}.game .btn{align-self:stretch;justify-content:center}.about-link{align-self:center}
 .rare{min-height:920px}.rare::before{height:58%}.glint{bottom:calc(58% + 12px);height:190px;right:50%;translate:50%}
 .gems{position:static;justify-content:space-between;margin-bottom:26px}
 .hire>div{grid-template-columns:minmax(0,1fr)}.hire .deals{grid-template-columns:minmax(0,1fr);gap:26px}
@@ -111,13 +111,15 @@ html.live{background:#120f1f}.live body{background:none}
 <section class="game sun" id="games" data-world="track"><video class="film" src="pics/sunlap-hd.mp4" poster="pics/sunlap.jpg" muted loop playsinline preload="none" aria-label="A red race car speeds along a Sunlap track"></video>
 <div class="in"><h2>Sunlap</h2><p class="line">One new track every day. Beat your own ghost.</p>
 <p class="more">A 3D racer with the same daily track for everyone. A race takes a little over a minute, so there is always time to find a faster line.</p>
-<a class="btn" href="https://playsunlap.onrender.com/play/">Play Sunlap</a></div></section>
+<a class="btn" href="https://playsunlap.onrender.com/play/">Play Sunlap</a>
+<a class="about-link" href="https://playsunlap.onrender.com/">About this game</a></div></section>
 <div class="kerb"></div>
 
 <section class="game felt" data-world="casino"><video class="film" src="pics/felt-hd.mp4" poster="pics/felt.jpg" muted loop playsinline preload="none" aria-label="A player walks past fountains into the FELT casino"></video>
 <div class="in"><h2>FELT</h2><p class="line">Walk into a 3D casino and pick a game.</p>
 <p class="more">Poker, blackjack, roulette, go-karts, darts and chess, all real 3D pieces on one big floor. Free chips only: nothing to buy, nothing to cash out, no prizes.</p>
-<a class="btn" href="https://playfelt.onrender.com/play/">Play FELT</a></div></section>
+<a class="btn" href="https://playfelt.onrender.com/play/">Play FELT</a>
+<a class="about-link" href="https://playfelt.onrender.com/">About this game</a></div></section>
 <div class="shots"><img src="pics/poker.webp" width="720" height="413" loading="lazy" alt="A poker table in FELT"><img src="pics/roulette.webp" width="720" height="413" loading="lazy" alt="A roulette wheel and a table of chips in FELT"><img src="pics/darts.webp" width="720" height="413" loading="lazy" alt="A dartboard in FELT"></div>
 
 <section class="game rare" data-world="mine">
@@ -125,7 +127,8 @@ html.live{background:#120f1f}.live body{background:none}
 <ul class="gems" aria-label="Name a pizza topping: rarer answers dig deeper"><li><img src="pics/gem0.webp" width="104" height="116" alt="">Pepperoni<span>100 m</span></li><li><img src="pics/gem2.webp" width="104" height="116" alt="">Artichokes<span>158 m</span></li><li><img src="pics/gem3.webp" width="104" height="116" alt="">Goji berry<span>252 m</span></li></ul>
 <p class="line">Trivia where rare answers win.</p>
 <p class="more">Name a pizza topping. Any right answer counts, but the rarer it is, the deeper your robot digs. Your gems open crates in a 3D block world.</p>
-<a class="btn" href="https://playrarefy.onrender.com/play/">Play Rarefy</a></div></section>
+<a class="btn" href="https://playrarefy.onrender.com/play/">Play Rarefy</a>
+<a class="about-link" href="https://playrarefy.onrender.com/">About this game</a></div></section>
 
 <section class="facts solid"><h2>The quick facts</h2>
 <table><thead><tr><td></td><th scope="col">Sunlap</th><th scope="col">FELT</th><th scope="col">Rarefy</th></tr></thead><tbody>
