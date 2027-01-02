@@ -1,0 +1,57 @@
+[
+ {
+  "id": "pokerStart-missing-stats",
+  "reproduces": true,
+  "detail": "TypeError: Cannot read properties of undefined (reading 'hands')"
+ },
+ {
+  "id": "craps-invalid-dice",
+  "reproduces": false,
+  "detail": "{\"error\":\"Bad dice.\",\"back\":0}"
+ },
+ {
+  "id": "craps-negative-oneroll",
+  "reproduces": false,
+  "detail": "{\"back\":0,\"lines\":[]}"
+ },
+ {
+  "id": "craps-negative-line",
+  "reproduces": false,
+  "detail": "{\"back\":0}"
+ },
+ {
+  "id": "eval7-under5",
+  "reproduces": true,
+  "detail": "returned 752625"
+ },
+ {
+  "id": "eval7-duplicate-cards",
+  "reproduces": true,
+  "detail": "five identical As returned 4505625 (Flush, Ace-high)"
+ },
+ {
+  "id": "bj-1deck-mid-round-duplicates",
+  "reproduces": false,
+  "detail": "0 duplicate cards in 200 rounds"
+ },
+ {
+  "id": "ib-boundary-duplicates",
+  "reproduces": false,
+  "detail": "0 duplicates in 500 boundary turns"
+ },
+ {
+  "id": "ib-low-stack-solo-start",
+  "reproduces": true,
+  "detail": "{\"phase\":\"reveal\",\"pot\":1050,\"active\":1,\"seat1SittingOut\":true}"
+ },
+ {
+  "id": "nan-bets",
+  "reproduces": false,
+  "detail": "{\"bj\":\"Enter a bet.\",\"poker\":\"Enter an amount.\",\"nullInJson\":false}"
+ },
+ {
+  "id": "expert-bot-ms",
+  "reproduces": null,
+  "detail": "bot fn present: botDecide (timing measured in Phase 1)"
+ }
+]

@@ -1,0 +1,506 @@
+[
+ {
+  "vp": "1920x1080",
+  "errs": [],
+  "gate": [
+   "czSheet"
+  ],
+  "afterSignup": [
+   "czSheet czsheet on czs-chal"
+  ],
+  "popupsClosed": 1,
+  "dupIds": [],
+  "modals": [],
+  "dollars": 0,
+  "topCtrls": 8,
+  "stick": null,
+  "hud": [
+   {
+    "s": ".cznotice",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czhov",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czfn",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czmeet",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".cznear",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czprop",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czstick",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czhint",
+    "vis": true,
+    "r": {
+     "x": 676.890625,
+     "y": 1019.703125,
+     "width": 566.21875,
+     "height": 42.296875,
+     "top": 1019.703125,
+     "right": 1243.109375,
+     "bottom": 1062,
+     "left": 676.890625
+    }
+   }
+  ],
+  "npc": [],
+  "title": "FELT — Poker Night"
+ },
+ {
+  "vp": "1440x900",
+  "errs": [],
+  "gate": [
+   "czSheet"
+  ],
+  "afterSignup": [
+   "czSheet czsheet on czs-chal"
+  ],
+  "popupsClosed": 1,
+  "dupIds": [],
+  "modals": [],
+  "dollars": 0,
+  "topCtrls": 8,
+  "stick": null,
+  "hud": [
+   {
+    "s": ".cznotice",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czhov",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czfn",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czmeet",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".cznear",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czprop",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czstick",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czhint",
+    "vis": true,
+    "r": {
+     "x": 436.890625,
+     "y": 839.703125,
+     "width": 566.21875,
+     "height": 42.296875,
+     "top": 839.703125,
+     "right": 1003.109375,
+     "bottom": 882,
+     "left": 436.890625
+    }
+   }
+  ],
+  "npc": [],
+  "title": "FELT — Poker Night"
+ },
+ {
+  "vp": "1280x720",
+  "errs": [],
+  "gate": [
+   "czSheet"
+  ],
+  "afterSignup": [
+   "czSheet czsheet on czs-chal"
+  ],
+  "popupsClosed": 1,
+  "dupIds": [],
+  "modals": [],
+  "dollars": 0,
+  "topCtrls": 8,
+  "stick": null,
+  "hud": [
+   {
+    "s": ".cznotice",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czhov",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czfn",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czmeet",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".cznear",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czprop",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czstick",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czhint",
+    "vis": true,
+    "r": {
+     "x": 356.890625,
+     "y": 659.703125,
+     "width": 566.21875,
+     "height": 42.296875,
+     "top": 659.703125,
+     "right": 923.109375,
+     "bottom": 702,
+     "left": 356.890625
+    }
+   }
+  ],
+  "npc": [],
+  "title": "FELT — Poker Night"
+ },
+ {
+  "vp": "1024x768",
+  "errs": [],
+  "gate": [
+   "czSheet"
+  ],
+  "afterSignup": [
+   "czSheet czsheet on czs-chal"
+  ],
+  "popupsClosed": 1,
+  "dupIds": [],
+  "modals": [],
+  "dollars": 0,
+  "topCtrls": 8,
+  "stick": null,
+  "hud": [
+   {
+    "s": ".cznotice",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czhov",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czfn",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czmeet",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".cznear",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czprop",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czstick",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czhint",
+    "vis": true,
+    "r": {
+     "x": 256,
+     "y": 687.40625,
+     "width": 512,
+     "height": 62.59375,
+     "top": 687.40625,
+     "right": 768,
+     "bottom": 750,
+     "left": 256
+    }
+   }
+  ],
+  "npc": [],
+  "title": "FELT — Poker Night"
+ },
+ {
+  "vp": "768x1024",
+  "errs": [],
+  "gate": [
+   "czSheet"
+  ],
+  "afterSignup": [
+   "czSheet czsheet on czs-chal"
+  ],
+  "popupsClosed": 1,
+  "dupIds": [],
+  "modals": [],
+  "dollars": 0,
+  "topCtrls": 8,
+  "stick": {
+   "ok": 6,
+   "blockers": [
+    "czPrank",
+    "czPrank",
+    "czPrank"
+   ]
+  },
+  "hud": [
+   {
+    "s": ".cznotice",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czhov",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czfn",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czmeet",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".cznear",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czprop",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czstick",
+    "vis": true,
+    "r": {
+     "x": 22,
+     "y": 886,
+     "width": 112,
+     "height": 112,
+     "top": 886,
+     "right": 134,
+     "bottom": 998,
+     "left": 22
+    }
+   },
+   {
+    "s": ".czhint",
+    "vis": false,
+    "r": null
+   }
+  ],
+  "npc": [],
+  "title": "FELT — Poker Night"
+ },
+ {
+  "vp": "390x844",
+  "errs": [],
+  "gate": [
+   "czSheet"
+  ],
+  "afterSignup": [
+   "czSheet czsheet on czs-chal"
+  ],
+  "popupsClosed": 1,
+  "dupIds": [],
+  "modals": [],
+  "dollars": 0,
+  "topCtrls": 8,
+  "stick": {
+   "ok": 6,
+   "blockers": [
+    "czPrank",
+    "czPrank",
+    "czPrank"
+   ]
+  },
+  "hud": [
+   {
+    "s": ".cznotice",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czhov",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czfn",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czmeet",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".cznear",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czprop",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czstick",
+    "vis": true,
+    "r": {
+     "x": 22,
+     "y": 706,
+     "width": 112,
+     "height": 112,
+     "top": 706,
+     "right": 134,
+     "bottom": 818,
+     "left": 22
+    }
+   },
+   {
+    "s": ".czhint",
+    "vis": false,
+    "r": null
+   }
+  ],
+  "npc": [],
+  "title": "FELT — Poker Night"
+ },
+ {
+  "vp": "360x740",
+  "errs": [],
+  "gate": [
+   "czSheet"
+  ],
+  "afterSignup": [
+   "czSheet czsheet on czs-chal"
+  ],
+  "popupsClosed": 1,
+  "dupIds": [],
+  "modals": [],
+  "dollars": 0,
+  "topCtrls": 8,
+  "stick": {
+   "ok": 6,
+   "blockers": [
+    "czPrank",
+    "czPrank",
+    "czPrank"
+   ]
+  },
+  "hud": [
+   {
+    "s": ".cznotice",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czhov",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czfn",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czmeet",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".cznear",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czprop",
+    "vis": false,
+    "r": null
+   },
+   {
+    "s": ".czstick",
+    "vis": true,
+    "r": {
+     "x": 22,
+     "y": 602,
+     "width": 112,
+     "height": 112,
+     "top": 602,
+     "right": 134,
+     "bottom": 714,
+     "left": 22
+    }
+   },
+   {
+    "s": ".czhint",
+    "vis": false,
+    "r": null
+   }
+  ],
+  "npc": [],
+  "title": "FELT — Poker Night"
+ }
+]
