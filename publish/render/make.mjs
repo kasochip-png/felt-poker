@@ -49,12 +49,18 @@ const ad2 = playgama ? `<div class="ad2"><small>Advertisement</small><div id="pg
 `; // FELT: Spreadiom, an ad spot sold by the day; Kason approves every ad
 
 const site = `https://${g.site}.onrender.com/`;
-const page = (title, body, cls = '') => `<!DOCTYPE html>
+// What search engines and chat apps read. The rest of a page's words are in games.mjs.
+const attr = t => t.replace(/&/g, '&amp;').replace(/"/g, '&quot;');
+const facts = JSON.stringify({ '@context': 'https://schema.org', '@type': 'VideoGame', name: g.name, url: site, description: g.desc, image: `${site}pics/share.jpg`, genre: g.genre, gamePlatform: 'Web browser', playMode: g.online ? ['SinglePlayer', 'MultiPlayer'] : 'SinglePlayer', inLanguage: 'en',
+  author: { '@type': 'Organization', name: 'Kason Game Studios', url: 'https://kasongamestudios.onrender.com/' }, offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' } });
+const share = at => `<meta property="og:type" content="website"><meta property="og:site_name" content="Kason Game Studios"><meta property="og:title" content="${attr(g.title)}"><meta property="og:description" content="${attr(g.desc)}">
+<meta property="og:url" content="${site}${at}"><meta property="og:image" content="${site}pics/share.jpg"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">`;
+const page = (title, desc, at, body, cls = '') => `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title}</title><meta name="description" content="${g.line} Free in your browser, no download.">
-<meta name="theme-color" content="${look.theme}"><meta property="og:type" content="website"><meta property="og:title" content="${g.name}"><meta property="og:description" content="${g.line} Free in your browser.">
-<meta property="og:url" content="${site}"><meta property="og:image" content="${site}pics/share.jpg"><meta name="twitter:card" content="summary_large_image">
-<style>
+<title>${title}</title><meta name="description" content="${attr(desc)}"><link rel="canonical" href="${site}${at}">
+<meta name="theme-color" content="${look.theme}">${share(at)}
+${at ? '' : `<script type="application/ld+json">${facts}</script>
+`}<style>
 *{box-sizing:border-box}body{margin:0;font:18px/1.6 system-ui,sans-serif}
 .hero{position:relative;height:92vh;height:92svh;min-height:520px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:clamp(28px,6vh,72px) 20px clamp(30px,6vh,60px);text-align:center;isolation:isolate}
 .hero::after{content:"";position:absolute;inset:0;z-index:-1}picture{position:absolute;inset:0;z-index:-2}.cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
@@ -62,7 +68,7 @@ h1{line-height:1;margin:0}.title p{font-size:clamp(20px,2.6vw,28px);line-height:
 .play{display:block;position:relative;min-width:min(340px,86vw);padding:20px 40px;font-size:clamp(24px,3vw,30px);line-height:1.2;font-weight:700;text-decoration:none;transition:transform .12s}
 .go{display:flex;flex-direction:column;align-items:center;gap:20px}.online{position:relative;color:#fff;font-size:21px;font-weight:700;line-height:1.2;padding:12px 26px;border-radius:14px;background:#0009;text-decoration:none}.online:hover{background:#000c}.online:focus-visible{outline:4px solid #fff;outline-offset:4px}
 .play:hover{transform:translateY(-3px)}.play:active{transform:translateY(4px)}.play:focus-visible{outline:4px solid #fff;outline-offset:4px}
-main{padding:72px 24px 40px}main>*{max-width:720px;margin:0 auto 64px}h2{font-size:clamp(28px,4vw,38px);line-height:1.15;margin:0 0 14px;text-wrap:balance}
+main{padding:72px 24px 40px}main>*{max-width:720px;margin:0 auto 64px}h2{font-size:clamp(28px,4vw,38px);line-height:1.15;margin:0 0 14px;text-wrap:balance}h3{font-size:20px;line-height:1.3;margin:24px 0 6px}
 p{margin:0 0 16px}ul{margin:0;padding-left:22px}li{margin:0 0 8px}.more h2:not(:first-child){margin-top:44px}footer{font-size:16px}
 .adsbygoogle{display:block}.adsbygoogle[data-ad-status=unfilled],.ad small{display:none}.ad:not(:has([data-ad-status=filled])){margin:0 auto!important;padding:0!important}.ad:has([data-ad-status=filled]) small{display:block}
 ${`.ad2{text-align:center}.ad2:not(.on){height:0;padding:0!important;overflow:hidden;margin:0 auto!important}.ad2 small{display:block}#pg-ad{width:300px;height:250px;margin:0 auto}
@@ -73,7 +79,7 @@ ${body}
 </body></html>
 `;
 const p = t => `<p>${t}</p>`;
-fs.writeFileSync(path.join(out, 'index.html'), page(`${g.name}: ${g.line}`, `<header class="hero">${look.hero(g)}</header>
+fs.writeFileSync(path.join(out, 'index.html'), page(g.title, g.desc, '', `<header class="hero">${look.hero(g)}</header>
 <main>
 <section class="words about"><h2>${g.aboutTitle}</h2>
 ${g.about.map(p).join('\n')}</section>
@@ -84,10 +90,14 @@ ${look.show(g)}
 ${ad2}<section class="words more"><h2>Controls</h2>
 ${p(g.controls)}
 <h2>Who it's for</h2>
-${p(g.ages)}</section>
-<footer class="words"><a href="privacy.html">Privacy</a></footer>
+${p(g.ages)}
+<h2>Questions</h2>
+${g.faq.map(([q, a]) => `<h3>${q}</h3>\n${p(a)}`).join('\n')}
+<h2>More free games</h2>
+<ul>${Object.entries(games).filter(([k]) => k !== id).map(([, o]) => `<li><a href="https://${o.site}.onrender.com/">${o.name}</a>: ${o.line}</li>`).join('')}</ul></section>
+<footer class="words"><a href="privacy.html">Privacy</a> &nbsp; <a href="https://kasongamestudios.onrender.com/">Made by Kason Game Studios</a></footer>
 </main>`));
-fs.writeFileSync(path.join(out, 'privacy.html'), page(`${g.name}: privacy`, `<main><section class="words about"><h2>${g.name} and your privacy</h2>
+fs.writeFileSync(path.join(out, 'privacy.html'), page(`${g.name}: privacy`, `What ${g.name} saves, and how ads work on this site.`, 'privacy.html', `<main><section class="words about"><h2>${g.name} and your privacy</h2>
 <p>${g.name} is free${g.online ? ', and playing solo needs no account' : ' and needs no account on this site'}.</p>
 <h3>What is saved</h3>
 <p>Your progress and settings are saved in your own browser. Clearing your browser's site data erases them.</p>${g.online ? `
@@ -104,6 +114,12 @@ ${playgama ? `<p>Playgama and its ad partners may also use cookies and your inte
 <footer class="words"><a href="./">Back to ${g.name}</a></footer></main>`));
 fs.writeFileSync(path.join(out, 'ads.txt'), 'google.com, pub-9554348182532559, DIRECT, f08c47fec0942fa0\n'
   + (playgama ? `playgama.com, ${clid}, DIRECT\n` : ''));
+
+// For search engines: what they may read, and which pages there are.
+fs.writeFileSync(path.join(out, 'robots.txt'), `User-agent: *\nAllow: /\n\nSitemap: ${site}sitemap.xml\n`);
+fs.writeFileSync(path.join(out, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n${['', 'play/', 'privacy.html'].map(u => `  <url><loc>${site}${u}</loc></url>`).join('\n')}\n</urlset>\n`);
+// The game's own page gets a share picture too, unless it brings one. Runs again safely.
+{ const f = path.join(out, 'play/index.html'), h = fs.readFileSync(f, 'utf8'); if (!h.includes('property="og:title"')) fs.writeFileSync(f, h.replace('</title>', () => '</title>\n' + share('play/'))); }
 
 // Models, pictures and fonts are kept by the player's browser for 30 days, so coming back costs almost no data.
 const long = ['models', 'art', 'img', 'vendor', 'fonts', 'assets'];

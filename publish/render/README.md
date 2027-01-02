@@ -25,3 +25,6 @@ Past 5 GB with no card on file, every site stops until the next month.
 - Going live, in this order: 1) push the sites, 2) put the server code on main in both repos, 3) resume the two old services on Render (free plan, nothing else changed).
 - Free plan: 750 server hours a month for all servers together, asleep after 15 quiet minutes, about a minute to wake. 5 GB of data a month for everything: FELT online uses about 3.6 MB per player per hour. Pages rest after 10 hidden or 30 untouched minutes to save both.
 - Two versions of online Rarefy, one line each: `ON` in rarefy `server/allages.js` and `RAREFY_ONLINE` in `games.mjs` here. They must match. To try the all-ages one without changing either: `ALL_AGES=1 RAREFY_ONLINE=all` in front of make.mjs, online.mjs and online-check.js.
+
+## Found and shared (Jan 2, 2027)
+Each site has a search title and description, canonical address, share picture, game facts for search engines (JSON-LD), questions, links to the other games, robots.txt and sitemap.xml. Words are in games.mjs (`title`, `desc`, `faq`): keep them true when a game changes.
