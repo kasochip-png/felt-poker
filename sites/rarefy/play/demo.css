@@ -8,7 +8,7 @@
 /* Hideout: no typed chat (quick lines and emotes stay) and no invite links. */
 .bx-chatform, #bx-people-body h4:last-of-type, #bx-people-body h4:last-of-type ~ * { display: none !important; }
 
-/* No links or codes to invite someone with on a game site. */
-#over-challenge-btn, .lobby-head { display: none !important; }
+/* No codes to invite someone with on a game site. */
+.lobby-head { display: none !important; }
 #lang-note:empty { display: none; }
 #portal-loading { position: fixed; inset: 0; z-index: 999; display: grid; place-content: center; justify-items: center; gap: 18px; background: #0d0a1f; font: 600 40px Fredoka, sans-serif; color: #fff; }

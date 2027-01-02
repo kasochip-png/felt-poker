@@ -863,7 +863,7 @@
   }
 
   async function shareOrCopy(text, url) {
-    const full = `${text}\nI played Rarefy.`;
+    const full = url ? `${text}\n${url}` : text;
     try {
       if (navigator.share && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent)) {
         await navigator.share({ text: full });
