@@ -107,7 +107,8 @@ function coPaint(){
   var h = '<i>'+st.n+'/'+st.of+'</i><span>'+st.say+'</span>'+(st.next ? '<button data-co="next">'+st.next+'</button>' : '<button data-co="x" aria-label="Skip how to play">×</button>');
   if(!el){ el = document.createElement('div'); el.id = 'coBar'; el.setAttribute('role', 'status'); document.body.appendChild(el); CO.sig = ''; }
   var bx = CP.modal && document.querySelector('#cmodal .box'), r = bx && bx.getBoundingClientRect(), side = r && r.left > 220;   // beside the side panel, never under it
-  el.style.left = side ? Math.round(r.left/2)+'px' : ''; el.style.maxWidth = side ? Math.min(560, Math.round(r.left-24))+'px' : '';
+  var gx = side && window.FELT_CASINO && FELT_CASINO.midX ? FELT_CASINO.midX() : 0, hw = el.offsetWidth/2 || 200;   // over the middle of the game, but never under the panel
+  el.style.left = side ? Math.round(Math.max(r.left/2, Math.min(gx, r.left - 12 - hw)))+'px' : ''; el.style.maxWidth = side ? Math.min(560, Math.round(r.left-24))+'px' : '';
   if(h!==CO.sig){ CO.sig = h; el.innerHTML = h; }
 }
 document.addEventListener('click', function(e){
