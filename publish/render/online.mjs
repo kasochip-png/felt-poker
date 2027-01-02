@@ -5,6 +5,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { createRequire } from 'node:module';
+import { RAREFY_ONLINE } from './games.mjs';
 
 const here = import.meta.dirname, root = path.resolve(here, '../..'), [id, src] = process.argv.slice(2), require = createRequire(import.meta.url);
 const BACK = { felt: 'https://felt-poker-zej5.onrender.com', rarefy: 'https://rarefy.onrender.com' }[id], HUB = 'https://kasongamestudios.onrender.com/';
@@ -38,6 +39,9 @@ if (id === 'felt') {
   const edit = (f, a, b) => fs.writeFileSync(path.join(out, f), swap(rd(path.join(out, f)), a, b));
   edit('blox.js', 'import("/vendor/three.module.min.js")', 'import("/play/vendor/three.module.min.js")');
   for (const f of ['app.js', 'blox.js', 'hideout.js']) edit(f, '${location.origin}/?', '${location.origin}/online/?');
+  const all = require(path.resolve(src, '../server/allages.js')).ON;
+  if (all !== (RAREFY_ONLINE === 'all')) throw new Error(`online: the server is ${all ? 'all ages' : 'for adults'}, the website says "${RAREFY_ONLINE}". Change games.mjs or rarefy server/allages.js.`);
+  if (all) html = swap(html, '<script src="/whatsnew.js"></script>', '');   // its news is about the full question set
   html = html.replace(/(src|href)="\/(?!\/|online\/)/g, '$1="/online/');
 }
 fs.writeFileSync(path.join(out, 'index.html'), html);

@@ -1,4 +1,8 @@
 // Words for each game's front page. Facts come from the games' own listings.
+// Who online Rarefy is for: 'adults' (the full question set) or 'all' (the clean set, strict word filter). Its twin is ON in rarefy server/allages.js;
+// online.mjs refuses to build when the two differ.
+export const RAREFY_ONLINE = process.env.RAREFY_ONLINE || 'adults';
+
 export default {
   felt: {
     name: 'FELT', site: 'playfelt', button: 'Enter the casino', aboutTitle: 'A whole casino to walk around', adSlot: '4051181093',
@@ -11,7 +15,7 @@ export default {
   rarefy: {
     name: 'Rarefy', site: 'playrarefy', button: 'Start digging', aboutTitle: 'Say what nobody else says', adSlot: '7444786144',
     online: 'Play with friends', onlinePrivacy: 'Our game server keeps the name you pick, your scores, your answers and a random code for your browser. Other players see your name, your answers after a round and what you type in the Hideout. More is on the <a href="online/privacy.html">online game\'s privacy page</a>.',
-    line: 'Trivia where rare answers win.', ages: 'Solo is a general trivia game that is fine for all ages. Playing online with friends is made for adults. Free, with nothing to buy.',
+    line: 'Trivia where rare answers win.', ages: RAREFY_ONLINE === 'all' ? 'A general trivia game that is fine for all ages. Free, with nothing to buy.' : 'Solo is a general trivia game that is fine for all ages. Playing online with friends is made for adults. Free, with nothing to buy.',
     about: ['Each question asks you to name something that fits, like an animal, a sport or something that melts. Anything right counts, but the less obvious your answer, the deeper your little robot digs and the better the gem it finds.',
       'Your gems open crates in the Hideout, a 3D block world with your own plot to build on.'],
     how: ["Today's Seven: seven questions, the same for everyone each day.", 'Endless: three lives. See how deep you get.', 'Battle room: play four computer players. The last one standing wins.', 'Think past the first answer that comes to mind. Rare answers dig deeper.'],
