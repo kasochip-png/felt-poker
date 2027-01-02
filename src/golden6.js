@@ -24,11 +24,13 @@ function goldBuild6() {
   const n = 26, a = new Float32Array(n * 3); S.sp = []; for (let i = 0; i < n; i++) S.sp.push([Math.random() * 6.28, 0.6 + Math.random() * 1.7, Math.random()]); const pg = new THREE.BufferGeometry(); pg.setAttribute('position', new THREE.BufferAttribute(a, 3)); pg.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 2.5, 0), 4);
   S.dots = new THREE.Points(pg, glow({ color: 0xffe6a0 })); S.dots.material = new THREE.PointsMaterial({ color: 0xffe6a0, size: 0.075, transparent: true, opacity: 0.9, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }); S.dots.userData.dyn = true; g.add(S.dots); goldCoin6();
 }
+// sitting at a game: the coin, the beam and the sign would hang right in front of it
+const seat6 = () => !!bd || atGame6() || !!(BO && BO.focus);
 let gold6Still = 0;
 function goldStep6(t) {
   const S = GT6; if (!window.FELT_GAMES || !scene || t < gold6Still) return; const G = window.FELT_GAMES.GOLD.at(Date.now());
   if (G.h !== S.h) { S.h = G.h; S.n = 0; S.game = G.game; if (S.g && S.g.parent) S.g.parent.remove(S.g); S.o = goldFind6(G.game); if (!S.o) return; if (!S.g) goldBuild6(); goldCoin6(); const c = new THREE.Box3(), v = S.o.getWorldPosition(new THREE.Vector3()); S.g.position.copy(v); S.at = v; scene.add(S.g); needs = true; }
-  if (!S.o) return; const d = Math.hypot(cam.position.x - S.at.x, cam.position.z - S.at.z), seat = !!bd || SLF || rlFocusOn || crFocusOn; S.g.visible = !(seat && d < 9); if (!S.g.visible || d > 70) { gold6Still = t + 300; return; }
+  if (!S.o) return; const d = Math.hypot(cam.position.x - S.at.x, cam.position.z - S.at.z); S.g.visible = !(seat6() && d < 14); if (!S.g.visible || d > 70) { gold6Still = t + 300; return; }
   gold6Still = t + (lite || d > 35 ? 60 : 0); const q = t / 1000; S.coin.rotation.y = Math.atan2(cam.position.x - S.at.x, cam.position.z - S.at.z) + Math.sin(q * 0.8) * 0.45 + (q % 12 < 1.4 ? (1 - Math.cos((q % 12) / 1.4 * Math.PI)) * Math.PI : 0); S.coin.position.y = 4.3 + Math.sin(q * 1.3) * 0.08; S.ring.scale.setScalar(1 + Math.sin(q * 2) * 0.025); S.ring.material.opacity = 0.6 + Math.sin(q * 2) * 0.2; S.beam.material.opacity = 0.42 + Math.sin(q * 1.1) * 0.08;
   const p = S.dots.geometry.attributes.position; S.sp.forEach((e, i) => { const h = (e[2] + q * 0.09) % 1, a = e[0] + q * 0.35; p.setXYZ(i, Math.cos(a) * e[1] * (1.2 - h * 0.6), h * 4.6, Math.sin(a) * e[1] * (1.2 - h * 0.6)); }); p.needsUpdate = true; needs = true;
 }
@@ -55,7 +57,7 @@ function weekStep6(t) {
   const S = WK6; if (!window.FELT_GAMES || !scene || t < S.next) return; const G = window.FELT_GAMES.WEEKGAME.at(Date.now());
   if (G.w !== S.w) { S.w = G.w; S.game = G.game; if (S.g && S.g.parent) S.g.parent.remove(S.g); S.o = goldFind6(G.game); if (!S.o) return; if (!S.g) weekBuild6(); weekFace6(); S.at = S.o.getWorldPosition(new THREE.Vector3()); S.g.position.copy(S.at); const bb = new THREE.Box3().setFromObject(S.o), pad = G.game === 'crash', tall = pad || bb.max.y - S.at.y > 3, side = new THREE.Vector3(1, 0, 0).applyQuaternion(S.o.getWorldQuaternion(new THREE.Quaternion())).multiplyScalar(pad ? 4.6 : tall ? Math.max(bb.max.x - bb.min.x, bb.max.z - bb.min.z) / 2 + 1.3 : 0);
     S.y = tall ? 2.9 : 3.75; S.box.position.set(side.x, S.y, side.z); scene.add(S.g); needs = true; }
-  if (!S.o) { S.next = t + 2000; return; } const d = Math.hypot(cam.position.x - S.at.x, cam.position.z - S.at.z), seat = !!bd || SLF || rlFocusOn || crFocusOn; S.g.visible = !(seat && d < 9) && GT6.o !== S.o; if (!S.g.visible || d > 70) { S.next = t + 300; return; }
+  if (!S.o) { S.next = t + 2000; return; } const d = Math.hypot(cam.position.x - S.at.x, cam.position.z - S.at.z); S.g.visible = !(seat6() && d < 14) && GT6.o !== S.o; if (!S.g.visible || d > 70) { S.next = t + 300; return; }
   S.next = t + (lite || d > 35 ? 60 : 0); const q = t / 1000; S.box.rotation.y = q * 0.35; S.box.position.y = S.y + Math.sin(q * 1.1) * 0.05; S.bulbs.material.opacity = 0.65 + Math.sin(q * 5) * 0.35; S.ring.material.opacity = 0.5 + Math.sin(q * 2) * 0.2; needs = true;
 }
 function weekRounds6(n) { const S = WK6; n = n | 0; if (S.n === n) return; S.n = n; if (S.g) { weekFace6(); needs = true; } }
