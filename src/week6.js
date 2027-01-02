@@ -1,0 +1,55 @@
+/* ---------------- A look for every day of the week ----------------
+   The round hall changes clothes at midnight Central (the same clock as the chests and missions): its carpet, the ribbon of light on the first balcony,
+   eight silk banners in front of the columns, and a cloud of big solid shapes drifting between the balconies. Everybody sees the same day.
+   Look at one with &theme=0 (Sunday) to 6. Called from rotunda6() in src/rotunda6.js; weekSet6() runs before the carpets are drawn. */
+const WEEK6 = { d: null, L: [
+  // name, [carpet: ground, tone, deep, gold, pale, accent], banner [top, bottom], the shape and its colours
+  { name: 'SUNNY SUNDAY', c: ['#0c5660', '#137380', '#083b43', '#e0b04c', '#fff0c0', '#ff9a3d'], b: ['#16909c', '#0a4a54'], shape: 'sun' },
+  { name: 'SAPPHIRE MONDAY', c: ['#0e2258', '#183476', '#08153a', '#cfa04e', '#f4e2b4', '#4f86e8'], b: ['#2350b4', '#0b1b4c'], shape: 'crown' },
+  { name: 'LUCKY TUESDAY', c: ['#0d4f2c', '#146b3d', '#07351d', '#d0a54e', '#f2e6b8', '#48b866'], b: ['#1c8a4c', '#0a3f22'], shape: 'clover' },
+  { name: 'SKY HIGH WEDNESDAY', c: ['#1d4f86', '#2a68a8', '#12355e', '#e2b65a', '#fff3cf', '#e8553f'], b: ['#3f8fd8', '#173f72'], shape: 'balloon' },
+  { name: 'DIAMOND THURSDAY', c: ['#31124f', '#47206e', '#1e0934', '#d3a65a', '#f8dcf2', '#e0489c'], b: ['#7a35c0', '#2b1050'], shape: 'diamond' },
+  { name: 'RUBY FRIDAY', c: ['#5a0c1e', '#78162c', '#3b0612', '#cf9f50', '#f6e2b2', '#d83a50'], b: ['#c01f3c', '#560a1a'], shape: 'heart' },
+  { name: 'GOLD RUSH SATURDAY', c: ['#17120c', '#2c2115', '#0c0905', '#e2b450', '#fff0c4', '#a8741f'], b: ['#2e2416', '#0d0a06'], shape: 'star' }
+] };
+const weekNow6 = () => { const m = /[?&]theme=([0-6])/.exec(location.search); return m ? +m[1] : (Math.floor((Date.now() - 6 * 3600e3) / 86400e3) + 4) % 7; };
+const weekSet6 = () => { const W = WEEK6; if (W.d == null) { W.d = weekNow6(); CARPET6.wine = W.L[W.d].c; } return W.L[W.d]; };
+// parts [geometry, matrix, colour] made into one solid with its colours in the corners
+function tint6(P) {
+  const g = mergeGeo5(P), c = []; for (const [q, , k] of P) { const n = q.index ? q.index.count : q.attributes.position.count; for (let i = 0; i < n; i++) c.push(k.r, k.g, k.b); } g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.deleteAttribute('uv'); return g;
+}
+// solid shapes, about a metre across, each part with its own colour
+function weekGeo6(shape) {
+  const P = [], X = (x, y, z, rx, ry, rz, s) => new THREE.Matrix4().compose(new THREE.Vector3(x || 0, y || 0, z || 0), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx || 0, ry || 0, rz || 0)), Array.isArray(s) ? new THREE.Vector3(...s) : new THREE.Vector3(1, 1, 1).multiplyScalar(s || 1)), ad = (g, col, m) => P.push([g, m, new THREE.Color(col)]);
+  const flat = (pts, d, curve) => { const s = new THREE.Shape(); if (curve) curve(s); else { pts.forEach(([x, y], i) => i ? s.lineTo(x, y) : s.moveTo(x, y)); s.closePath(); } const g = new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: 0.06, bevelThickness: 0.06, bevelSegments: 3, curveSegments: 10 }); g.translate(0, 0, -d / 2); return g; };
+  if (shape === 'sun') { ad(new THREE.SphereGeometry(0.42, 24, 16), '#ffc928'); for (let i = 0; i < 12; i++) { const a = i * Math.PI / 6; ad(new THREE.ConeGeometry(0.1, i % 2 ? 0.2 : 0.3, 10), i % 2 ? '#ffe27a' : '#ff9a2e', X(Math.cos(a) * 0.6, Math.sin(a) * 0.6, 0, 0, 0, a - Math.PI / 2)); }
+    for (const s of [-1, 1]) for (const f of [-1, 1]) { ad(new THREE.SphereGeometry(0.05, 10, 8), '#4a2a08', X(s * 0.14, 0.08, f * 0.385)); ad(new THREE.SphereGeometry(0.06, 10, 8), '#ff8a5c', X(s * 0.24, -0.05, f * 0.325)); } for (const f of [-1, 1]) ad(new THREE.TorusGeometry(0.12, 0.022, 6, 14, Math.PI), '#4a2a08', X(0, -0.05, f * 0.4, 0, 0, Math.PI)); }
+  else if (shape === 'crown') { const r = 0.46; ad(new THREE.CylinderGeometry(r, r * 0.92, 0.26, 32, 1, true), '#f2c14e', X(0, -0.2)); ad(new THREE.SphereGeometry(r * 0.9, 24, 10, 0, 6.2832, 0, 1.5708), '#2c5fd8', X(0, -0.14, 0, 0, 0, 0, [1, 0.75, 1])); for (const y of [-0.33, -0.07]) ad(new THREE.TorusGeometry(r * (y < -0.2 ? 0.93 : 1), 0.035, 8, 32), '#ffdc83', X(0, y, 0, Math.PI / 2));
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, c = Math.cos(a) * r, s = Math.sin(a) * r; ad(new THREE.ConeGeometry(0.13, 0.4, 4), '#f2c14e', X(c, 0.1, s, 0, -a)); ad(new THREE.SphereGeometry(0.06, 10, 8), i % 2 ? '#ffffff' : '#ff4f6a', X(c, 0.34, s)); ad(new THREE.OctahedronGeometry(0.06), i % 2 ? '#37d07c' : '#ff4f6a', X(c * 1.01, -0.2, s * 1.01)); } }
+  else if (shape === 'clover') { const leaf = flat(null, 0.08, s => { s.moveTo(0, 0); s.bezierCurveTo(-0.1, 0.16, -0.36, 0.2, -0.32, 0.42); s.bezierCurveTo(-0.28, 0.58, -0.08, 0.56, 0, 0.42); s.bezierCurveTo(0.08, 0.56, 0.28, 0.58, 0.32, 0.42); s.bezierCurveTo(0.36, 0.2, 0.1, 0.16, 0, 0); }); for (let i = 0; i < 4; i++) ad(leaf, i % 2 ? '#2fae57' : '#43c96c', X(0, 0, 0, 0, 0, i * Math.PI / 2 + 0.785)); ad(new THREE.TorusGeometry(0.55, 0.04, 8, 14, 1), '#268f47', X(-0.52, -0.56, 0, 0, 0, 0.1)); ad(new THREE.SphereGeometry(0.08, 12, 8), '#ffd24a', X(0, 0, 0, 0, 0, 0, [1, 1, 1.5])); }
+  else if (shape === 'balloon') { const pal = ['#ff4b4b', '#fff3da', '#ffb52e', '#fff3da']; for (let i = 0; i < 8; i++) ad(new THREE.SphereGeometry(0.52, 5, 14, i * Math.PI / 4, Math.PI / 4, 0, 2.5), pal[i % 4], X(0, 0.25, 0, 0, 0, 0, [1, 1.12, 1])); ad(new THREE.CylinderGeometry(0.31, 0.16, 0.16, 20, 1, true), '#d8322f', X(0, -0.28)); ad(new THREE.BoxGeometry(0.24, 0.18, 0.24), '#9a6230', X(0, -0.68)); ad(new THREE.BoxGeometry(0.28, 0.04, 0.28), '#e2b050', X(0, -0.58)); for (const a of [-1, 1]) for (const b of [-1, 1]) ad(new THREE.CylinderGeometry(0.009, 0.009, 0.28, 5), '#f0d9a0', X(a * 0.115, -0.46, b * 0.115)); }
+  else if (shape === 'diamond') { const f = g => { const n = g.toNonIndexed(); n.computeVertexNormals(); return n; }, hue = ['#ff6fc4', '#c79bff', '#8fe9ff', '#ffb5e6']; for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, w = Math.PI / 4; ad(f(new THREE.CylinderGeometry(0.33, 0.56, 0.2, 1, 1, true, a, w)), hue[(i + 1) % 4], X(0, 0.3)); ad(f(new THREE.CylinderGeometry(0.56, 0.0001, 0.72, 1, 1, true, a, w)), hue[i % 4], X(0, -0.16)); } ad(new THREE.CircleGeometry(0.33, 8), '#ffe9fb', X(0, 0.4, 0, -Math.PI / 2, 0, 0)); }
+  else if (shape === 'heart') ad(flat(null, 0.2, s => { s.moveTo(0, -0.5); s.bezierCurveTo(-0.2, -0.26, -0.56, -0.06, -0.52, 0.22); s.bezierCurveTo(-0.48, 0.5, -0.12, 0.5, 0, 0.24); s.bezierCurveTo(0.12, 0.5, 0.48, 0.5, 0.52, 0.22); s.bezierCurveTo(0.56, -0.06, 0.2, -0.26, 0, -0.5); }), '#f0284a');
+  else { const L = []; for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.25 : 0.56; L.push([Math.cos(a) * r, Math.sin(a) * r]); } ad(flat(L, 0.1), '#ffc93a'); ad(new THREE.SphereGeometry(0.17, 14, 10), '#fff0b8', X(0, 0, 0, 0, 0, 0, [1, 1, 0.95])); }
+  return tint6(P);
+}
+function week6() {
+  const D = weekSet6(), R = R6, geo = weekGeo6(D.shape), O = new THREE.Object3D(), N = lite ? 34 : 54, rn = rng5(60 + WEEK6.d), L = [];
+  // the shapes, at all heights between the balconies, well clear of the rocket in the middle
+  for (let i = 0; i < N; i++) L.push({ a: i * 2.39996, r: 10 + 10.5 * Math.sqrt((i * 0.618) % 1), y: 7.5 + 11 * ((i * 0.381966) % 1), s: 0.85 + rn() * 0.75, t: rn() * 2 - 1, p: rn() * 6.28 });
+  const im = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.3, metalness: D.shape === 'star' ? 0.55 : 0.12, emissive: 0xffffff, emissiveIntensity: 0.04 }), N); im.frustumCulled = false; im.userData.dyn = true; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); add(im);
+  const put = t => { L.forEach((q, i) => { const a = q.a + t * 0.000012; O.position.set(R.x + Math.cos(a) * q.r, q.y + Math.sin(t * 0.0006 + q.p) * 0.35, R.z + Math.sin(a) * q.r); O.rotation.set(0, q.p + t * 0.00035 * q.t, Math.sin(t * 0.0008 + q.p) * 0.08); O.scale.setScalar(q.s); O.updateMatrix(); im.setMatrixAt(i, O.matrix); }); im.instanceMatrix.needsUpdate = true; }; put(0); anim.push(put);
+  // silk banners in front of the columns that flank the way in and the way to the wheel
+  const tx = canvasTex(lite ? 256 : 512, lite ? 1024 : 2048, (c, W, H) => { c.scale(W / 512, H / 2048); const q = c.createLinearGradient(0, 0, 0, 2048); q.addColorStop(0, D.b[0]); q.addColorStop(1, D.b[1]); c.fillStyle = q; c.fillRect(0, 0, 512, 2048);
+    c.globalAlpha = 0.09; c.fillStyle = '#fff'; for (let y = -256; y < 2048; y += 128) for (let x = 0; x <= 512; x += 128) { c.beginPath(); c.moveTo(x, y); c.lineTo(x + 34, y + 64); c.lineTo(x, y + 128); c.lineTo(x - 34, y + 64); c.fill(); } c.globalAlpha = 1;
+    c.strokeStyle = '#e9bd55'; c.lineWidth = 16; c.strokeRect(26, 26, 460, 1996); c.lineWidth = 4; c.strokeRect(48, 48, 416, 1952);
+    c.fillStyle = '#ffe2a0'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 120px Cinzel, Georgia'; c.fillText('FELT', 256, 160); c.fillRect(120, 250, 272, 6); c.save(); c.translate(262, 1130); c.rotate(Math.PI / 2); c.fillStyle = '#fff6dc'; let px = 190; do { c.font = '800 ' + px + 'px Cinzel, Georgia'; px -= 6; } while (c.measureText(D.name).width > 1560); c.fillText(D.name, 0, 0); c.restore(); });
+  const pg = new THREE.PlaneGeometry(2.3, 9.2, 18, 10), pp = pg.attributes.position; for (let i = 0; i < pp.count; i++) { const x = pp.getX(i), y = pp.getY(i); pp.setZ(i, Math.sin(x * 5.4) * 0.05 * (0.4 + (4.6 - y) / 9.2)); if (y < -4.5) pp.setY(i, y - (1 - Math.abs(x) / 1.15) * 0.9); } pg.computeVertexNormals();
+  const bm = new THREE.MeshStandardMaterial({ map: tx, roughness: 0.6, emissive: 0xffffff, emissiveMap: tx, emissiveIntensity: 0.25 }), { gold } = mats6();
+  const at = [];
+  for (const deg of [45, 75, 105, 135, 225, 255, 285, 315]) { const p = at6(deg * D6, 23.75, 12.6), ry = Math.atan2(R.x - p.x, R.z - p.z); at.push([p, new THREE.Matrix4().makeRotationY(ry).setPosition(p)]);   // one for each side, so the name reads right from the balconies too
+    const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.7, 12), gold); rod.position.set(p.x, 17.24, p.z); rod.rotation.set(0, ry, Math.PI / 2, 'YXZ'); add(rod); for (const s of [-1, 1]) { const b = new THREE.Mesh(new THREE.SphereGeometry(0.13, 14, 10), gold); b.position.set(p.x + Math.cos(ry) * 1.4 * s, 17.24, p.z - Math.sin(ry) * 1.4 * s); add(b); } }
+  // one mesh for all eight, each with a front and a back so the name reads right from the balconies too. One that hangs right in front of the camera steps aside
+  const bi = new THREE.InstancedMesh(mergeGeo5([[pg, null], [pg, new THREE.Matrix4().makeRotationY(Math.PI)]]), bm, at.length), no = new THREE.Matrix4().makeScale(0, 0, 0); bi.frustumCulled = false; bi.userData.dyn = true; add(bi); let was = '';
+  const show = () => { const c = cam.position, k = at.map(([p]) => Math.hypot(c.x - p.x, c.z - p.z) < 5.5 && c.y < 20 ? 0 : 1), j = k.join(''); if (j === was) return; was = j; at.forEach(([, m], i) => bi.setMatrixAt(i, k[i] ? m : no)); bi.instanceMatrix.needsUpdate = true; }; show(); anim.push(show);
+}

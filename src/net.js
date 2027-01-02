@@ -21,7 +21,7 @@
   var rtt = 0, rtts = [], lastBeat = performance.now(), stall = 0;
   setInterval(function(){ var n = performance.now(); stall = Math.max(stall, n - lastBeat - 200); lastBeat = n; }, 200);
   function probe(){
-    if(document.hidden || !socket.connected) return;
+    if(window.FELT_DEMO || document.hidden || !socket.connected) return;   // the demo has no connection to measure
     var t0 = performance.now(), done = false; stall = 0;
     setTimeout(function(){ if(!done){ done = true; if(stall < 400 && socket.connected) note(9999); } }, 6000);
     socket.emit('rtt', 0, function(){ if(done) return; done = true; var ms = Math.round(performance.now()-t0); if(stall < 150 || ms < 280) note(ms); });
@@ -67,7 +67,8 @@
   });
   function call(ev, arg){
     return ready.then(function(){ return new Promise(function(res, rej){
-      var done = false, t = setTimeout(function(){ if(!done){ done=true; var e=new Error('timeout'); e.code='unavailable'; rej(e); } }, 8000);
+      var done = false, late = function(){ if(!done){ done=true; var e=new Error('timeout'); e.code='unavailable'; rej(e); } },
+          t = setTimeout(function(){ t = setTimeout(late, 4000); }, 4000);   // in two halves: after a long freeze the answer that is already waiting gets read first
       socket.emit(ev, arg, function(r){ if(done) return; done=true; clearTimeout(t); if(r && r.error){ var e=new Error(r.message||r.error); e.code=r.error; e.data=r.data; rej(e); } else res(r); });
     }); });
   }
@@ -95,7 +96,11 @@
   function colRef(path){ return {path:path, doc:function(id){ return docRef(path+'/'+id); }, onSnapshot:function(next){ return listen(colSubs, path, next); }}; }
   var db = {doc:docRef, collection:colRef};
   // competitive mode (saved chips): direct server calls + bank updates
-  window.FELT_NET = { ping:function(){ return rtt; }, reconnectedAt:function(){ return reconnAt; }, call:call, emit:function(ev, d){ if(socket.connected) socket.volatile.emit(ev, d); }, on:function(ev, fn){ socket.on(ev, fn); }, onConnect:function(fn){ socket.on('connect', fn); } };
+  window.FELT_NET = { ping:function(){ return rtt; }, reconnectedAt:function(){ return reconnAt; }, call:call, emit:function(ev, d){ if(socket.connected) socket.volatile.emit(ev, d); }, on:function(ev, fn){
+    // the single-player demo stays calm: no news, reminders or announcements, and bonus notes don't pop up (the numbers still update)
+    if(window.FELT_DEMO){ if(/^(comp\.(friendsat|friends|challenge|mission|reset)|felt\.(notice|jackpot|mailpush|announce)|live\.(hot|record|milestone)|kart\.record|xmas\.)/.test(ev)) return;
+      if(ev==='comp.bank' || ev==='comp.xp' || ev==='felt.lucky' || ev==='live.goal'){ var f0 = fn; fn = function(d){ d = Object.assign({}, d); delete d.note; delete d.change; delete d.up; delete d.hit; d.quiet = true; f0(d); }; } }
+    socket.on(ev, fn); }, onConnect:function(fn){ socket.on('connect', fn); } };
   var user = {
     id:function(){ return Promise.resolve(uid); },
     can:function(){ return Promise.resolve(true); },

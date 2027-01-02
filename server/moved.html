@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>We moved</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1020;color:#fff;font:20px/1.5 system-ui,sans-serif;text-align:center}a{color:#ffd25e}</style></head>
+<body><p>We moved! <a href="https://kasongamestudios.onrender.com/">Go to the games</a></p>
+<script>
+// This address used to be the game. It sends players to the new one, with a copy of the save in this browser. Nothing here is ever deleted.
+(async () => {
+  const HOME = '__HOME__', HUB = 'https://kasongamestudios.onrender.com/', ID = 'felt';
+  const invite = /[?&](join|c|h|ref)=|#room-/.test(location.search + location.hash) ? location.search + location.hash : '';
+  let go = invite ? HOME + invite : HUB;
+  try {
+    const data = {};
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(ID)) data[k] = localStorage.getItem(k); }
+    if (Object.keys(data).length) {
+      const z = new Uint8Array(await new Response(new Blob([JSON.stringify(data)]).stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer());
+      let s = ''; for (let i = 0; i < z.length; i += 32768) s += String.fromCharCode.apply(null, z.subarray(i, i + 32768));
+      go = HOME + 'move.html#s=' + btoa(s).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '') + '&to=' + encodeURIComponent(invite);
+    }
+  } catch (e) { console.error(e); }
+  document.querySelector('a').href = go; location.replace(go);
+})();
+</script></body></html>

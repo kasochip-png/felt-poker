@@ -3,7 +3,7 @@ let fwTex = null;
 function fireworks5(n) {
   if (!scene || !mounted) return false;
   if (!fwTex) fwTex = canvasTex(64, 64, (g, w) => { const gr = g.createRadialGradient(w / 2, w / 2, 0, w / 2, w / 2, w / 2); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,255,255,.7)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); });
-  const cx = G5ON ? 0 : 0, cz = G5ON ? 11 : 0, top = ceilH(), cols = [0xffd34a, 0xff4f6b, 0x5fe6d6, 0xb38cff, 0x7dff9a, 0xffffff];
+  const cx = G5ON ? 0 : 0, cz = G5ON ? R6.z : 0, top = ceilH() + (G5ON ? 6 : 0), cols = [0xffd34a, 0xff4f6b, 0x5fe6d6, 0xb38cff, 0x7dff9a, 0xffffff];
   const N = lite ? 36 : 90;
   for (let b = 0; b < (n || 8); b++) {
     setTimeout(() => {

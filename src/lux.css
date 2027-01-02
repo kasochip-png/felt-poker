@@ -7,7 +7,7 @@
   --lx-ink:#f4ecda; --lx-dim:#b9ad96; --lx-mute:#7d7262;
   --lx-gold:#d9b46a; --lx-gold2:#f1d9a0; --lx-gold3:#9c7a3c;
   --lx-line:rgba(217,180,106,.20); --lx-line2:rgba(217,180,106,.38); --lx-soft:rgba(255,240,210,.045); --lx-soft2:rgba(255,240,210,.08);
-  --lx-panel:linear-gradient(180deg,rgba(30,25,19,.94) 0%,rgba(16,13,10,.96) 100%);
+  --lx-panel:linear-gradient(180deg,rgba(30,25,19,.985) 0%,rgba(16,13,10,.99) 100%);
   --lx-serif:'Cormorant Garamond','Cormorant',Georgia,'Times New Roman',serif;
   --lx-shadow:0 40px 90px -20px rgba(0,0,0,.85),0 0 0 1px rgba(0,0,0,.4),inset 0 1px 0 rgba(255,236,190,.07);
 }
@@ -103,7 +103,7 @@
 .czs-menu h3{margin-bottom:16px}
 .lx-prof{display:grid;grid-template-columns:52px 1fr;gap:14px;align-items:center;padding:16px;border-radius:14px;margin-bottom:14px;background:radial-gradient(120% 140% at 0% 0%,rgba(217,180,106,.16),rgba(217,180,106,.03) 60%),rgba(0,0,0,.25);border:1px solid var(--lx-line)}
 .lx-av{width:52px;height:52px;border-radius:50%;display:grid;place-items:center;font:600 24px/1 var(--lx-serif);color:#1c1408;background:linear-gradient(160deg,#f6e2ad,#c99c4f);box-shadow:0 0 0 1px rgba(255,240,200,.5),0 0 0 4px rgba(217,180,106,.14)}
-.lx-pname{font:600 22px/1.1 var(--lx-serif);color:var(--lx-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lx-pname{font:600 22px/1.1 var(--lx-serif);color:var(--lx-ink);overflow:hidden;text-overflow:ellipsis;max-width:94vw}
 .lx-pmeta{display:flex;gap:14px;margin-top:6px;font-size:12px;color:var(--lx-dim)}
 .lx-pmeta b{color:var(--lx-gold2);font-weight:600;font-variant-numeric:tabular-nums}
 .lx-pbar{grid-column:1/-1;height:3px;border-radius:2px;background:rgba(255,255,255,.07);overflow:hidden}
@@ -118,7 +118,7 @@
 .lx-ic .ico{width:17px;height:17px;stroke-width:1.6}
 .lx-t{display:flex;flex-direction:column;gap:2px;min-width:0}
 .lx-t b{font-weight:600;font-size:14.5px;letter-spacing:.01em}
-.lx-t small{font-size:12px;color:var(--lx-mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lx-t small{font-size:12px;color:var(--lx-mute);overflow:hidden;text-overflow:ellipsis;max-width:94vw}
 .lx-chev{width:16px;height:16px;color:var(--lx-mute);transition:transform .2s var(--ease),color .2s}
 .lx-val{font-size:12.5px;color:var(--lx-dim);display:flex;align-items:center;gap:8px}
 .lx-sw{width:38px;height:22px;border-radius:11px;background:rgba(255,255,255,.1);position:relative;transition:background .2s;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08)}
@@ -134,7 +134,7 @@
 .lx-code{position:relative;display:grid;grid-template-columns:1fr auto;align-items:center;gap:10px 14px;padding:16px 18px;border-radius:14px;margin:6px 0 4px;background:radial-gradient(140% 120% at 100% 0%,rgba(217,180,106,.20),rgba(217,180,106,.04) 55%),rgba(0,0,0,.28);border:1px solid var(--lx-line2)}
 .lx-code::after{content:'';position:absolute;inset:5px;border:1px dashed rgba(217,180,106,.22);border-radius:10px;pointer-events:none}
 .lx-code small{display:block;font:600 10px/1 Inter,sans-serif;letter-spacing:.24em;text-transform:uppercase;color:var(--lx-gold);margin-bottom:7px}
-.lx-code .lx-cv{font:600 30px/1 var(--lx-serif);letter-spacing:.06em;color:var(--lx-ink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lx-code .lx-cv{font:600 30px/1 var(--lx-serif);letter-spacing:.06em;color:var(--lx-ink);overflow:hidden;text-overflow:ellipsis;max-width:94vw}
 .lx-code .lx-cs{grid-column:1/-1;font-size:12.5px;color:var(--lx-dim);position:relative;z-index:1}
 .lx-code .lx-cs b{color:var(--lx-gold2);font-weight:600}
 .lx-code .btn{position:relative;z-index:1}
@@ -213,7 +213,7 @@ details.lx-refd[open] summary{margin-bottom:8px}
 /* grand splash */
 .grand-bg{background:radial-gradient(ellipse at 50% 20%,#2a2116 0,#0d0a07 62%,#050403 100%)!important}
 .grand-kick{color:var(--lx-gold)!important;font-weight:600!important;letter-spacing:.42em!important}
-.grand h1{font-family:var(--lx-serif)!important;font-weight:600!important;letter-spacing:.01em}
+.grand h1{padding-bottom:.14em;font-family:var(--lx-serif)!important;font-weight:600!important;letter-spacing:.01em}
 .grand-card{background:var(--lx-panel)!important;border:1px solid var(--lx-line)!important;border-radius:14px!important}
 .grand-card b{color:var(--lx-ink)!important;font-weight:600}
 .grand-card small{color:var(--lx-dim)!important}
@@ -361,16 +361,393 @@ html.in3d .dock > .me{background:var(--lx-panel)!important;border:1px solid var(
 .czprank{bottom:52px}.czcele{bottom:98px}
 .czprop:not(.czprank):not(.czcele).on{bottom:144px}
 .czt .czbtn.ic{position:relative}
-.czt .czcount{position:absolute;right:-4px;bottom:-4px;min-width:16px;padding:0 4px;border-radius:9px;background:#0b1018;border:1px solid #e9bd5566;color:#f3e6c4;font:800 9px/14px Inter,sans-serif;font-style:normal;text-align:center}
+.czt .czcount{position:absolute;right:-4px;bottom:-4px;min-width:16px;padding:0 4px;border-radius:9px;background:#13110e;border:1px solid #e9bd5566;color:#f3e6c4;font:800 9px/14px Inter,sans-serif;font-style:normal;text-align:center}
 .czt .czcount:empty{display:none}
 .cznear.qscard{gap:16px;padding:10px 12px 10px 18px;border-radius:16px;text-align:left}
 .cznear.qscard .qs{display:flex;flex-direction:column;gap:2px;min-width:0}
-.cznear.qscard .qs b{font:700 14px Inter,sans-serif;color:#f6e7c1;white-space:nowrap}
+.cznear.qscard .qs b{font:700 14px Inter,sans-serif;color:#f6e7c1;max-width:94vw}
 .cznear.qscard .qs small{font:500 12px Inter,sans-serif;color:#cdbf9f;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:340px}
 .cznear.qscard .qsgo{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border-radius:999px;background:linear-gradient(180deg,#f6e2ad,#c99c4f);color:#1c1408;font:800 13px Inter,sans-serif}
 .cznear.qscard .qsgo kbd{background:#1c1408;color:#f6e2ad;box-shadow:none}
-.czgomenu{width:min(560px,calc(100vw - 28px))!important;grid-template-columns:repeat(4,1fr)!important;max-height:calc(100vh - 90px);overflow:auto}
-.czgomenu>b{grid-column:1/-1}
-#czMapCv{grid-column:1/-1;width:100%;height:auto;border-radius:10px;cursor:pointer;display:block}
-.czmapkey{grid-column:1/-1;display:flex;gap:6px;align-items:center;font:600 11px Inter,sans-serif;color:#cdbf9f;margin:-2px 0 4px}
-.czmapkey i{width:9px;height:9px;border-radius:50%;display:inline-block;margin-left:8px}.czmapkey i.me{background:#ffd34a;margin-left:0}.czmapkey i.fr{background:#5fe6d6}.czmapkey i.pl{background:#c9c2b0}
+
+/* ---------- poker, seated in 3D: the board reads first, your own cards live in the hand box ---------- */
+html.in3d #stage .seat.myseat .hole,html.in3d #stage .seat.myseat .pod{display:none}
+html.in3d #stage .board{transform:translate(-50%,-50%) scale(1.45);transform-origin:50% 50%}
+html.in3d #stage .board .card{box-shadow:0 6px 14px rgba(0,0,0,.45)}
+html.in3d #stage .street{opacity:.55}
+.meter .row.mystk b{color:var(--lx-gold2)}
+/* big-hand title sits up top so it never lands on the result box */
+html.in3d .cine{align-items:flex-start;padding-top:9vh}
+html.in3d .cine .cv{background:radial-gradient(ellipse at 50% 18%,rgba(0,0,0,.55) 0,transparent 60%)}
+html.in3d #stage .banner.pkwin{display:none}
+.resbox .rshand{font:600 10.5px/1 Inter,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:var(--lx-mute,#8a8478);margin-bottom:6px}
+.resbox h3{margin-top:0}
+
+/* the glass lift's level buttons */
+.czlift{position:fixed;left:50%;bottom:96px;transform:translateX(-50%);display:none;flex-direction:column;gap:6px;z-index:60;background:#120d0ae6;border:1px solid #c9a35a;border-radius:14px;padding:12px;min-width:240px}
+.czlift.on{display:flex}.czlift button{display:flex;align-items:center;gap:12px;font:700 15px Inter,system-ui,sans-serif;color:#f6ead0;background:#2a1f16;border:1px solid #5c4626;border-radius:10px;padding:10px 14px;cursor:pointer}
+.czlift button b{width:28px;height:28px;border-radius:50%;background:#e9bd55;color:#241703;display:grid;place-items:center}.czlift button:hover:not(:disabled){background:#47331e}.czlift button:disabled{opacity:.45;cursor:default}.czlift .x{justify-content:center;background:none}
+/* house rules line: loading screen, sign-in, menu, and the demo's corner */
+.czrules{margin:14px 0 0;text-align:center;font:500 12px/1.5 Inter,system-ui,sans-serif;color:#cfc3ab}
+.czrules a{color:#f0cf87;text-decoration:underline;text-underline-offset:2px}
+.czload .czrules{position:absolute;left:16px;right:16px;bottom:22px;margin:0}
+body:has(.czload:not(.gone)) #demoRules,body:has(.modal) #demoRules{display:none}
+#demoRules{position:fixed;left:12px;bottom:12px;z-index:40;margin:0;padding:5px 10px;border-radius:9px;background:#14100bcc;font-size:11px}
+@media (max-width:700px) and (orientation:portrait){.modal:has(.cpdock.slim) .box{max-height:34vh}.modal:has(.cpdock.slim) .cphint~.hint{display:none}
+  .modal:is(.m-roulette,.m-craps,.m-slots):has(.rl3d){align-items:flex-end;padding:6px}
+  .modal:is(.m-roulette,.m-craps,.m-slots):has(.rl3d) .box{width:100%!important;max-width:none!important;max-height:34vh;overflow:auto;margin:0}
+}
+/* phones at a 3D table: sideways gets a slim panel, upright a low sheet */
+@media (max-width:700px) and (orientation:portrait) and (pointer:coarse){
+  .modal:has(.cpdock) .box{max-height:34vh}
+}
+@media (max-height:500px) and (orientation:landscape) and (pointer:coarse){
+  .modal:has(.cpdock) .box,.modal:is(.m-roulette,.m-craps,.m-slots):has(.rl3d) .box{width:min(300px,31vw)!important;max-width:min(300px,31vw)!important;padding:10px 12px;font-size:12px;max-height:calc(100vh - 16px);overflow:auto}
+  .vppay{grid-template-columns:1fr!important}
+}
+body:has(.modal :is(.cpdock,.rl3d)) .czstick{display:none!important}
+.cz .czstick{bottom:44px}
+/* craps: the dice roll on the 3D table, so the panel doesn't need its own flat pair */
+.modal.m-craps:has(.rl3d) .crtop{grid-template-columns:1fr!important}.modal.m-craps:has(.rl3d) .crtray{display:none}
+/* the demo's label and ad spot tour */
+#demoBar{position:fixed;left:50%;top:12px;transform:translateX(-50%);z-index:41;display:flex;align-items:center;gap:12px;padding:6px 6px 6px 14px;border-radius:12px;background:#14100be0;color:#f1e6cf;font-family:Inter,system-ui,sans-serif;max-width:94vw}
+#demoBar span{display:flex;flex-direction:column;line-height:1.25}#demoBar b{font-size:13px;font-weight:700}#demoBar i{font-style:normal;font-size:11.5px;color:#cfc3ab}
+#demoBar button{min-height:34px;padding:0 12px;border:0;border-radius:8px;background:#e9c77d;color:#241a08;font:700 12.5px Inter,system-ui,sans-serif;cursor:pointer}#demoBar button:hover{background:#f6dc9f}#demoBar button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#demoBar.tour{top:auto;bottom:22px;padding:8px}#demoBar.tour button[aria-label]{font-size:20px;min-width:40px}#demoBar.tour span{min-width:210px;text-align:center}
+body:has(.czload:not(.gone)) #demoBar,body:has(.modal) #demoBar,body:not(:has(#cz)) #demoBar,body.ktOn #demoBar,body:has(#chUI.on) #demoBar,body:has(.cz.sheet-open) #demoBar:not(.tour){display:none}
+body:has(#demoBar.tour) :is(.czhint,.cznear,.czprop,.czstick,.czhov){display:none!important}
+@media (max-width:1360px){#demoBar:not(.tour){top:62px}#demoBar i{font-size:11px}}
+@media (min-width:901px) and (max-width:1360px){body:has(#demoBar:not(.tour)):not(:has(.modal)) #fnBar:not(.big){top:122px}}
+body:has(#demoBar.tour) #fnBar{display:none!important}
+/* narrow screens: the preview label leaves the top (it covered the hanging signs) for the bottom right corner, one line */
+@media (max-width:900px){#demoBar:not(.tour){top:auto;bottom:10px;left:auto;right:12px;transform:none;padding:4px 4px 4px 12px;gap:10px}#demoBar:not(.tour) i{display:none}#demoBar:not(.tour) button{min-height:30px}}
+@media (max-width:640px){#demoBar:not(.tour){right:12px;left:auto;bottom:44px;gap:8px;padding:4px 4px 4px 10px}#demoBar:not(.tour) b{display:block;width:62px;font-size:11px;line-height:1.2;white-space:normal}body:has(#demoBar) .toast{bottom:calc(92px + var(--safe-bottom))}}
+/* the walking hint sits above the Ages 13+ line (and the preview label) where they would meet */
+@media (max-width:1320px){body:has(#demoRules) .czhint{bottom:calc(54px + var(--safe-bottom,0px))}}
+@media (max-width:640px){body:has(#demoRules) .czhint{bottom:calc(100px + var(--safe-bottom,0px))}}
+@media (max-width:480px){#demoBar.tour{left:8px;right:8px;transform:none;justify-content:center;flex-wrap:wrap;gap:6px}#demoBar.tour span{min-width:170px}#demoBar.tour{bottom:44px}}
+@media(max-width:700px){ body:has(#czSheet.on) #demoRules, body:has(#cmodal .box) #demoRules{visibility:hidden} }
+/* the map: photos of the real floors with names on them */
+.czgomenu.on{display:block!important}.czgomenu{width:min(1080px,calc(100vw - 28px),calc((100vh - 230px)*2.05))!important;max-height:calc(100vh - 84px);overflow:auto;padding:12px}
+.czmaptop{display:flex;align-items:center;gap:12px;margin-bottom:8px}.czmaptop b{margin:0}.czmaplv{display:flex;gap:6px;flex:1;flex-wrap:wrap}
+.czmaplv button{display:flex;align-items:center;gap:7px;padding:6px 12px 6px 6px;border-radius:99px}.czmaplv i{font:800 12px/22px Inter;width:22px;height:22px;border-radius:50%;background:#ffffff14;text-align:center}.czmaplv button.on{background:linear-gradient(#f0cd74,#cf9c33);color:#1a1205;border-color:#f0cd74}.czmaplv button.on i{background:#1a120533}
+.czmapbox{position:relative;border-radius:12px;overflow:hidden;border:1px solid #e9bd5566;aspect-ratio:1608/784;cursor:pointer;background:#12100d}.czmapbox.tall{aspect-ratio:784/1608;height:62vh;max-width:100%;margin:0 auto}
+.czmapbox canvas{width:100%;height:100%;display:block}.czmapbox.load:after{content:'Drawing the floor\2026';position:absolute;inset:0;display:grid;place-items:center;color:#cdbf9f;font:700 14px Inter}
+#czMapPins button{position:absolute;transform:translate(-50%,-50%);padding:0 7px;height:19px;border-radius:99px;font:700 11px/17px Inter,sans-serif;white-space:nowrap;background:#13110ee0;border:1px solid #e9bd5577;color:#fff}#czMapPins button.big{background:#1a1205f0;border-color:#e9bd55;color:#ffdf8a}#czMapPins button:hover{background:#e9bd55;color:#1a1205}#czMapPins button.dot{width:10px;height:10px;padding:0;background:#e9bd55;border-color:#000}
+.czmapkey{display:flex;gap:6px;align-items:center;flex-wrap:wrap;font:600 11px Inter,sans-serif;color:#cdbf9f;margin:7px 0 2px}.czmapkey span{margin-left:auto}.czmapkey i{width:9px;height:9px;border-radius:50%;display:inline-block;margin-left:8px}.czmapkey i.me{background:#ffd34a;margin-left:0}.czmapkey i.fr{background:#5fe6d6}.czmapkey i.pl{background:#fff}
+.czgomenu summary{font:700 12px Inter;color:#e9bd55;cursor:pointer;padding:6px 0}.czgolist{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px}
+@media (max-width:699px){.czgomenu{width:calc(100vw - 20px)!important;right:10px}.czmaplv button{padding:4px 8px 4px 4px;font-size:11px}#czMapPins button{font-size:9.5px;padding:0 5px;height:17px;line-height:15px}.czmapkey span{margin-left:0}}
+body:has(.czgomenu.on) #demoBar{display:none!important}
+/* No live blur behind panels: with the 3D floor moving underneath, the browser had to blur the picture again behind every button on
+   every frame. The panels are a little more solid instead, which looks the same. */
+*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+.czbtn,.czpill,.czlive{background-color:rgba(18,15,11,.88)}
+.czhint{background:rgba(14,12,9,.9)}
+.modal{background:radial-gradient(ellipse at 50% 40%,rgba(10,8,6,.68),rgba(4,3,2,.88))}
+.hdr{background:linear-gradient(180deg,rgba(8,6,5,.92),rgba(8,6,5,.72))}
+#fbBtn{background:rgba(12,14,18,.88)!important}
+/* Dec 24: top bar = chips (+ earn), level, then three labelled buttons: online, Map, Menu */
+.czt .czbtn.lbl{position:relative;display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 15px 0 13px;border-radius:999px;font:600 13px/1 Inter,system-ui,sans-serif;letter-spacing:.01em}
+.czt .czbtn.lbl .ico{width:17px;height:17px;flex:none;opacity:.9}
+.czt .czbtn.lbl span{white-space:nowrap}
+.czt .czbtn.lbl span b{color:var(--lx-gold2);font-weight:700;margin-right:1px}
+.czt .czbtn.lbl .czdot{position:absolute;top:4px;right:6px}
+.czt .czbtn.earn.ic{margin-left:-4px}
+@media (max-width:820px){ .czt .czbtn.lbl{padding:0 11px} .czt .czbtn.lbl[data-cz="menu"] span,.czt .czbtn.lbl#czMap span{display:none} }
+/* menu groups */
+.lx-sec{display:flex;align-items:center;gap:8px;margin:16px 4px 8px;font:600 10.5px/1 Inter,system-ui,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:var(--lx-mute)}
+.lx-sec::after{content:"";flex:1;height:1px;background:var(--lx-line)}
+.lx-list+.lx-sec{margin-top:18px}
+.lx-more{margin-top:4px}
+.lx-more>summary{list-style:none;cursor:pointer;user-select:none}
+.lx-more>summary::-webkit-details-marker{display:none}
+.lx-more>summary:hover{color:var(--lx-ink)}
+.lx-more>summary .lx-chev{order:3;width:14px;height:14px;transition:transform .2s}
+.lx-more>summary::after{order:2}
+.lx-more[open]>summary .lx-chev{transform:rotate(90deg)}
+.lx-more>.lx-list+.lx-list{margin-top:12px}
+.lx-more+.lx-list{margin-top:16px}
+@media (min-width:700px){.czhint{bottom:calc(46px + var(--safe-bottom))}}   /* clear of the "Ages 13+" line */
+/* the first night: one line under the top bar (src/first-ui.js) */
+#fnBar{position:fixed;left:50%;top:calc(66px + var(--safe-top,0px));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;max-width:min(94vw,640px);padding:9px 10px 9px 16px;border-radius:14px;background:#13110ee8;border:1px solid #e4c06966;color:#fff;font:600 15px/1.3 Inter,system-ui,sans-serif;box-shadow:0 8px 28px #0009}
+#fnBar i{font-style:normal;font-weight:800;color:#e9bd55;font-size:13px}
+#fnBar button{flex:none;border:0;border-radius:10px;padding:8px 13px;background:#e9bd55;color:#1c1305;font:800 13px Inter,system-ui,sans-serif;cursor:pointer}
+#fnBar button:is([data-fn="x"],[data-fn="dayx"],[data-fn="chx"]){background:none;color:#cbbf9f;font-size:18px;padding:4px 8px}
+#fnBar u{flex:none;width:74px;height:6px;border-radius:4px;background:#ffffff26;overflow:hidden}#fnBar s{display:block;height:100%;background:#e9bd55}
+.modal .cpbtns.cphow{right:auto;left:16px}.modal .box:has(.cpbtns.cphow):not(:has(.rl3top+.cphow)){padding-bottom:52px!important}.modal .rl3top+.cphow{position:static;display:inline-block;margin:2px 0 8px}
+#coBar{position:fixed;left:50%;top:calc(66px + var(--safe-top,0px));transform:translateX(-50%);z-index:60;display:flex;align-items:center;gap:12px;box-sizing:border-box;width:max-content;max-width:min(94vw,560px);padding:10px 10px 10px 16px;border-radius:14px;background:#13110ef0;border:1px solid #e4c06988;color:#fff;font:600 15px/1.35 Inter,system-ui,sans-serif;box-shadow:0 8px 28px #0009;animation:coIn .25s ease-out}
+#coBar i{flex:none;font-style:normal;font-weight:800;color:#e9bd55;font-size:13px}#coBar b{color:#ffd98a}
+#coBar button{flex:none;border:0;border-radius:10px;padding:8px 13px;background:#e9bd55;color:#1c1305;font:800 13px Inter,system-ui,sans-serif;cursor:pointer}
+#coBar button[data-co="x"]{background:none;color:#cbbf9f;font-size:18px;padding:4px 8px}
+@keyframes coIn{from{opacity:0;margin-top:-8px}}
+@media (max-width:640px){#coBar{font-size:13px;gap:8px;padding:7px 8px 7px 12px}}
+@media (prefers-reduced-motion:reduce){#coBar{animation:none}}
+/* the opening: one line and one button, nothing else on screen */
+html.fnon :is(#czTop,#czHint,#czNear,#czNotice,#demoBar,.czprop){display:none!important}
+html.fnst #demoBar{display:none!important}
+html.fnbare :is(#czSheet,#cmodal .box,#czStick,#coBar){display:none!important}
+#fnBar.big{z-index:96;top:auto;bottom:calc(48px + var(--safe-bottom,0px));flex-direction:column;gap:12px;padding:14px 22px;width:max-content;min-width:300px;max-width:min(92vw,560px);text-align:center;font-size:21px;font-weight:700;line-height:1.25;background:#0e0c09d9;border-color:#e4c0693d;border-radius:20px}
+#fnBar.big em{font-style:normal;display:flex;gap:10px;flex-wrap:wrap;justify-content:center}#fnBar.big em:empty{display:none}#fnBar.big small{flex-basis:100%;font-size:13px;font-weight:600;color:#cdbf98}
+#fnBar.big em button{font-size:17px;padding:13px 24px;border-radius:13px}#fnBar.big em button.gh{background:#ffffff1c;color:#fff}
+#fnSkip{position:fixed;right:16px;top:calc(14px + var(--safe-top,0px));z-index:61;border:0;border-radius:12px;padding:10px 18px;background:#0e0c09b8;color:#d8d2c2;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
+@media (max-width:640px){#fnBar.big{font-size:18px;bottom:calc(52px + var(--safe-bottom,0px));padding:14px 16px 12px}#fnBar.big em button{padding:12px 18px;font-size:16px}#fnBar:not(.big){width:max-content;font-size:13px;gap:8px;padding:7px 8px 7px 12px}}
+
+/* a game whose buttons are on the table needs only a small card beside it, so the table gets the room (Dec 25) */
+@media (min-width:701px) and (min-height:521px){
+.modal:has(.cpdock.slim){align-items:flex-start;background:none}
+.modal:has(.cpdock.slim) .box{width:min(320px,max(30vw,250px))!important;max-width:min(320px,max(30vw,250px))!important;padding:16px 16px 52px!important}
+.modal:has(.cpdock.slim) .box h3{font-size:24px}
+.modal:has(.cpdock.slim) .box .fine{font-size:12.5px;line-height:1.45}
+.modal:has(.cpdock.slim) .ngbank{display:none}
+.modal:has(.cpdock.slim) .vppay{grid-template-columns:1fr}
+.modal:has(.cpdock.slim) .rcfield{grid-template-columns:1fr;gap:5px}
+.modal:has(.cpdock.slim) .migrid{display:none}
+body:has(.modal .cpdock.slim) #fbBtn{right:16px}
+}
+
+/* the Trophy Case panel */
+.tpbar{height:10px;border-radius:6px;background:rgba(255,255,255,.12);overflow:hidden;margin:6px 0}.tpbar i{display:block;height:100%;background:linear-gradient(90deg,#d9a63f,#ffe08a);border-radius:6px}
+.tpgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:10px 0}.tpgrid button{font:600 11px/1.2 Inter,Arial;min-height:36px;padding:4px;border-radius:8px;border:1px solid rgba(255,255,255,.14);background:rgba(255,255,255,.05);color:#a59c8e;cursor:pointer}.tpgrid button.g{color:#ffd98a}.tpgrid button.r{color:#7dffb0;border-color:#7dffb0}.tpgrid button.on{border-color:#ffd98a}
+.modal:has(.cpdock.slim) .tpgrid{display:none}
+@media (max-width:700px) and (orientation:portrait){.modal:has(.cpdock.slim) .tpn{display:none}}
+
+/* phones held upright: the panel is a short sheet, its two buttons stay in a strip at the bottom and never cover the words (Dec 25) */
+@media (max-width:700px) and (orientation:portrait){
+.modal.modal.modal:has(.cpdock.slim) .box.box.box:has(.cpbtns){display:flex;flex-direction:column;padding:12px 16px 0!important}
+.modal:has(.cpdock.slim) .box>.mx.mx{float:none;align-self:flex-end;margin:0 0 -30px}
+.modal:has(.cpdock.slim) .box>*{flex:none}
+.modal:has(.cpdock.slim) .box::after{content:'';order:90;flex:none;position:sticky;bottom:0;height:46px;margin:-6px -16px 0;background:linear-gradient(transparent,#0e0c0a 26%);z-index:1}
+.modal:has(.cpdock.slim) .cpbtns{order:91;position:sticky;bottom:10px;right:auto;margin:-38px 0 10px;align-self:flex-end}
+.modal:has(.cpdock.slim) .cpbtns.cphow{left:auto;align-self:flex-start}
+.modal:has(.cpdock.slim) .ngbank{display:none}
+.modal:has(.cpdock.slim) .box h3{font-size:24px;margin-bottom:4px}
+.modal:has(.cpdock.slim) .migrid{display:none}
+/* Blast Off: the rocket gets the top, the controls sit in a sheet below it */
+.modal.m-ng:has(.bodock){align-items:flex-end;justify-content:stretch;padding:6px;background:none}
+.modal.m-ng:has(.bodock) .box{width:100%;max-width:none;max-height:40vh;padding:10px 14px;display:flex;flex-direction:column}
+.modal.m-ng:has(.bodock) .box>*{flex:none;order:5}.modal.m-ng:has(.bodock) .box>:is(.mx,.ngtop,.bodock){order:0}.modal.m-ng:has(.bodock) .box>.crg{order:1}.modal.m-ng:has(.bodock) .box>.cbtns{order:2;margin:8px 0}.modal.m-ng:has(.bodock) .box>.crctl{order:3;flex-wrap:nowrap}
+.modal.m-ng:has(.bodock) .box>.mx.mx{float:none;align-self:flex-end;margin:0 0 -30px}
+.modal.m-ng:has(.bodock) .ngbank,.modal.m-ng:has(.bodock) .ngsub{display:none}
+.modal.m-ng:has(.bodock) .crg.crdock{height:74px}.modal.m-ng:has(.bodock) .crg.crdock .crx2{font-size:42px}
+.modal.m-ng:has(.bodock) .crhist{flex-wrap:nowrap;overflow:hidden;justify-content:flex-start;margin:6px 0}
+}
+/* and the same strip on phones held sideways */
+@media (max-height:520px) and (orientation:landscape){
+.modal.modal.modal:has(.cpdock.slim) .box.box.box:has(.cpbtns){display:flex;flex-direction:column;padding:12px 12px 0!important}
+.modal:has(.cpdock.slim) .box>*{flex:none}
+.modal:has(.cpdock.slim) .box>.mx.mx{float:none;align-self:flex-end;margin:0 0 -30px}
+.modal:has(.cpdock.slim) .box::after{content:'';order:90;flex:none;position:sticky;bottom:0;height:46px;margin:-6px -12px 0;background:linear-gradient(transparent,#0e0c0a 26%);z-index:1}
+.modal:has(.cpdock.slim) .cpbtns{order:91;position:sticky;bottom:10px;right:auto;margin:-38px 0 10px;align-self:flex-end}
+.modal:has(.cpdock.slim) .cpbtns.cphow{left:auto;align-self:flex-start}
+.modal:has(.cpdock.slim) :is(.ngbank,.migrid){display:none}
+}
+@media (max-width:700px) and (orientation:portrait){.modal.m-slots:has(.rl3d) .box h3 small,.modal.m-slots:has(.rl3d) .box h3 span{display:none}.modal.m-slots:has(.rl3d) .box .sres{font-size:12.5px;line-height:1.35;margin:4px 0;min-height:0}}
+@media (max-width:760px){body:has(#chUI.on) #czTop{visibility:hidden}}
+body:has(#chUI.on) #demoRules{display:none}
+html.lite :is(.vst.hit,.ibmid.win,.ptwin.win){outline:3px solid #ffd86b}
+/* a seat at a card table on a phone held upright: table, your cards and every button fit one screen (Dec 25) */
+@media (max-width:900px){body:not(:has(#cz)) #demoRules{display:none}}
+@media (max-width:700px) and (orientation:portrait){
+html.in3d .stage.tall{aspect-ratio:auto;height:calc(100dvh - 425px);min-height:240px}
+html.in3d body:not(:has(.dock .me)) .stage.tall{height:calc(100dvh - 350px)}
+html.in3d .me .card.lg{--w:56px}
+html.in3d .dock{gap:6px}
+html.in3d .acts .row .btn{min-height:44px}
+html.in3d #stage .overlay .dealer{margin-top:62px}
+html.in3d #stage .overlay .ibrow{margin-top:-66px}html.in3d #stage:has(.ibrow) .plane .pot{margin-top:26px}
+.hdr{gap:7px!important}.hdr>*{flex:none!important}.hdr>.faces{display:none}
+.hdr>.ibtn:not(.hleave) span{display:none}
+}
+/* name tags past the edge of a phone must not widen the page */
+@media (max-width:900px){html.in3d{overflow-x:hidden}html.in3d #stage .plane,html.in3d #stage .overlay{overflow-x:clip;overflow-clip-margin:10px}}
+/* a seat at a card table on a phone held sideways: the controls stand on the right, the table keeps the left (casino-ui.js slides the view over) */
+@media (max-height:520px) and (orientation:landscape){
+html.in3d .room .main{position:relative;padding:0;justify-content:flex-start}
+html.in3d #stage{position:absolute;left:0;top:0;width:calc(100% - 316px);height:100%;min-width:0;margin:0;aspect-ratio:auto}
+html.in3d .main>.dock{position:absolute;right:8px;top:4px;bottom:42px;width:304px;max-width:none;margin:0;display:flex;flex-direction:column;flex-wrap:nowrap;align-items:stretch;justify-content:flex-end;gap:6px;overflow-y:auto;scrollbar-width:none;z-index:2}
+html.in3d .main>.dock>*,html.in3d .main>.dock>.me+*{flex:none;align-self:stretch}
+html.in3d .main>.toys{position:absolute;right:8px;bottom:4px;width:304px;margin:0;z-index:2;justify-content:center}
+html.in3d .main>.tray{display:none}
+html.in3d .dock>.me{padding:7px 10px;gap:10px}html.in3d .me .card.lg{--w:46px}html.in3d .dock .meter{min-width:0;flex:1}
+html.in3d .dock .acts{padding:8px 10px}html.in3d .dock .acts .row{gap:6px}html.in3d .dock .acts .btn{min-height:38px;padding:6px 8px;font-size:14px}
+html.in3d .dock .chipbar{gap:4px;justify-content:center}html.in3d .dock .acts .row .btn{white-space:nowrap}html.in3d .dock .meter .row{font-size:11.5px;white-space:nowrap;margin-bottom:2px;gap:5px}html.in3d .dock .meter .row span{overflow:hidden;text-overflow:ellipsis}html.in3d .dock .meter .row b{flex:none}html.in3d .dock .meter .bar{height:5px;margin-bottom:3px}
+html.in3d .hdr{gap:7px}html.in3d .hdr>.ibtn:not(.hleave) span{display:none}
+html.in3d:not(:has(#cz)) #coBar{left:10px;top:auto;bottom:8px;transform:none;max-width:calc(100vw - 340px);font-size:13px;padding:7px 8px 7px 12px;gap:8px}
+}
+@media (pointer:coarse) and (max-width:1000px){html.in3d .dock .kbd{display:none}}
+/* the lesson bar already says how to bet, so on phones the Place a bet button gets that room */
+@media (max-width:700px) and (orientation:portrait),(max-height:520px) and (orientation:landscape){.modal:is(.m-roulette,.m-craps):has(.rl3d) .box .hint{display:none}}
+@media (max-width:700px) and (orientation:portrait){.modal:is(.m-roulette,.m-craps):has(.rl3d) .box{max-height:38vh}.modal:is(.m-roulette,.m-craps):has(.rl3d) :is(.crsum,.rlnum){width:42px;height:42px;font-size:20px;margin:-34px auto 0}.modal:is(.m-roulette,.m-craps):has(.rl3d) .rllast{display:none}.modal:is(.m-roulette,.m-craps):has(.rl3d) .crinfo{gap:2px}}
+.czlogo.big{display:block}
+
+/* blackjack: the real cards lie on the felt, so only the totals stay on screen */
+html.bjcards3d #stage .dealer .hand,html.bjcards3d #stage .bjhand .hand{display:none}
+html.bjcards3d #stage .bjhand{padding:0}
+#dock .bjbar{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap;font:600 15px Inter,sans-serif;color:#f3e9d2;padding:2px 6px}
+#dock .bjbar i{display:block;font-style:normal;font-size:12px;color:#b9ab8c;margin-top:2px}
+html.bjslim #stage .seat.mine .pod,html.bjslim #stage .seat.mine .tag{display:none}
+html.bjslim #dock .bjbar{background:#0d0b09d9;border:1px solid #e9bd5540;border-radius:14px;padding:8px 14px}
+#dock .bjbar b{color:var(--gold2)}
+#dock .bjbar .bjck{margin-left:10px;color:var(--mute)}
+#stage .bjtag{position:absolute;transform:translate(-50%,-50%);display:none;pointer-events:none;z-index:4}
+#stage .bjtag.me{font-size:17px;padding:4px 12px}#stage .bjtag.cur{box-shadow:0 0 0 2px var(--gold2)}
+html.bjcards3d #stage .bjtag{display:block}
+html.bjcards3d #stage .bjhands,html.bjslim #stage .shoe,html.bjslim #stage .discard,html.bjslim #stage .banner,html.bjslim #stage .betspot{display:none}
+@media(min-aspect-ratio:1/1){html.bjslim #dock .pre{position:fixed;right:14px;bottom:14px;margin:0}html.bjslim #dock .bjbar{position:fixed;left:14px;bottom:52px;max-width:min(340px,30vw);justify-content:flex-start;gap:8px 12px;padding:10px 14px;border-radius:14px;background:#0d0b09d9;border:1px solid #e9bd5540}}
+
+@media (max-width:560px){html.in3d .me .myhand.n4{gap:4px}html.in3d .me .myhand.n4 .card.lg{--w:40px}}
+.cznear .qsgo{white-space:nowrap;flex:none}
+/* photo mode (src/photo-ui.js) */
+html.phm body *{visibility:hidden}html.phm canvas,html.phm #phm,html.phm #phm *{visibility:visible}
+#phm{position:fixed;inset:0;z-index:400;pointer-events:none;display:flex;align-items:flex-end;justify-content:center;padding:0 12px calc(26px + var(--safe-bottom,0px))}
+#phm.fl{background:#fff;transition:none}#phm{transition:background .35s}
+#phm nav{display:flex;align-items:center;gap:22px;pointer-events:auto}#phm button{border:0;border-radius:12px;padding:12px 18px;min-width:104px;background:#13110ed9;color:#fff;font:700 15px Inter,system-ui,sans-serif;cursor:pointer}
+#phm .sh{min-width:0;width:72px;height:72px;border-radius:50%;padding:0;background:#fff;border:5px solid #13110e;box-shadow:0 0 0 4px #fff}#phm .sh:active{transform:scale(.92)}
+#phm figure{margin:auto;pointer-events:auto;background:#fdfaf2;padding:14px 14px 12px;border-radius:6px;box-shadow:0 20px 60px #000a;transform:rotate(-1.2deg)}#phm img{display:block;margin:0 auto;max-width:min(84vw,900px);max-height:68vh;border-radius:2px}#phm figcaption{display:flex;gap:10px;justify-content:center;margin-top:12px}#phm .g{background:#e9bd55;color:#1c1305}
+body:has(.cznear.on) .czhint{bottom:auto!important;top:calc(66px + env(safe-area-inset-top,0px))}   /* never on top of the Play prompt */
+body:has(#demoRules):has(.cznear.on) .czhint{top:calc(124px + env(safe-area-inset-top,0px))}
+
+/* one window at a time: a centred window hides the side panel it was opened from, and a game's side panel covers the buttons behind it */
+body:has(#cmodal .modal) .czsheet,body:has(#lvOv) .czsheet{opacity:0!important;pointer-events:none!important}
+@media (min-width:701px){body:has(#cmodal .cpdock) #czTop .sp~*{visibility:hidden}}
+.lx-t small{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.35}
+.czlimrow input,.czbug{height:44px;border-radius:12px;border:1px solid #ffffff22;background:#0006;color:#f6efe2;font:600 16px Inter,sans-serif;padding:0 14px;outline:none}
+.czbug{height:auto;padding:12px 14px;width:100%;font-weight:500}.czlimrow input:focus,.czbug:focus{border-color:#e9bd55}
+.czlimrow input::-webkit-inner-spin-button{display:none}
+.pshtx{padding-right:38px}.pshtx .hint{margin-top:8px}
+.crlist div.one{grid-template-columns:1fr;text-align:center;color:#a79f8d}
+@media (min-width:701px){body:has(.czsheet.czs-shop.on) #demoRules{display:none}}
+.lvcard{position:relative}
+body:has(.czgomenu.on) .czsheet{opacity:0!important;pointer-events:none!important}
+.rch{min-height:40px}.rch small:empty{display:none}.rch:has(small:empty) i{grid-row:1}
+/* every game's side panel: same place, same solid back, same heading */
+@media (min-width:701px){
+.modal.modal.modal:is(:has(.cpdock),:has(.rl3d)) .box{background:linear-gradient(180deg,#17130ff5,#0e0c0af5)!important}
+.modal.modal:is(.m-roulette,.m-craps):has(.rl3d) .box{margin:12px 12px 0 0}
+.modal.modal:has(.cpdock:not(.slim)) .box{width:min(360px,38vw);max-width:min(360px,38vw)}
+body:has(#cmodal .rl3d) #czTop .sp~*{visibility:hidden}
+.modal:has(.rl3d) .box h3 :is(small,span){display:block;font:500 13px/1.4 Inter,sans-serif;color:#b9ad97;letter-spacing:0;margin-top:2px}
+.modal:has(.rl3d) .rl3top{display:block;padding-right:40px}.modal:has(.rl3d) .rl3top .dim{display:block;font-size:13px;margin-top:4px}
+}
+.modal:is(.m-roulette,.m-craps,.m-slots):has(.rl3d) .box :is(.hint,p){text-align:left}
+.modal:has(.cpdock) .sixbets{grid-template-columns:repeat(4,1fr)}.modal:has(.cpdock) .sixx{min-height:58px;padding:6px 2px;text-align:center}.modal:has(.cpdock) .sixx b{font-size:16px}.modal:has(.cpdock) .sixx small{font-size:10.5px;line-height:1.3}
+.kph{white-space:nowrap}
+.modal:is(:has(.cpdock),:has(.rl3d)) .fine{color:#b3a892;opacity:1}
+body:has(#fnBar.big) .cznear{display:none!important}   /* the opening asks one thing at a time */
+
+/* while the game is being taught step by step, the long text in its panel waits until you have made your first bet */
+html.coteach #cmodal .hint{display:none}
+/* dice: three even tiles that never push each other out of the panel */
+.hlval{gap:6px}.hlval div{flex:1 1 0;min-width:0;padding:8px 4px;display:flex;flex-direction:column;justify-content:space-between}.hlval small{letter-spacing:.06em;white-space:nowrap}.hlval b{font-size:15px;line-height:1.15}
+html.coteach:not(.cprules) .modal:has(.cpdock) .fine{display:none}
+/* playing on the table itself: the panel keeps to what the table can't show. Rules and odds open with "How to play" */
+html:not(.cprules) .modal:has(.cpdock.slim) :is(.rules,.oddsbar,.sixbets,.cphint+.hint){display:none}
+.modal:has(.cpdock.slim) :is(.mshand,.twlist,.twdoors){display:none}
+/* skill games: the panel's words use its whole width, best and score side by side */
+.skwrap.sk3{grid-template-columns:minmax(0,1fr)}.skwrap.sk3 .skside{flex-flow:row wrap}.skwrap.sk3 .skside>*{flex:1 1 100%;min-width:0}.skwrap.sk3 .skside>.skstat{flex:1 1 40%}.skwrap.sk3 .skmsg:empty{display:none}
+/* darts, axes and archery: the same panel, in the same place, as the other games */
+#czSheet:has(.thdock) .ngtop h3{font-size:24px}#czSheet .dtiles{display:flex;gap:8px;margin:12px 0}#czSheet .dtiles .skstat{flex:1 1 0;min-width:0}#czSheet .dtiles small{text-transform:uppercase}#czSheet:has(.thdock) .cbtns:empty{display:none}
+@media (min-width:701px){#czSheet:has(.thdock){top:12px;right:12px;bottom:auto;transform:none;width:min(320px,30vw);padding:16px}}
+/* with the buttons shown: How to play and Hide buttons stand on their own strip, and nothing is wider than the panel */
+.modal.modal.modal:has(.cpdock:not(.slim)) .box.box.box:has(.cpbtns){display:flex;flex-direction:column;padding:16px 16px 0!important;width:min(340px,34vw)!important;max-width:min(340px,34vw)!important}
+.modal:has(.cpdock:not(.slim)) .box>*{flex:none}.modal:has(.cpdock:not(.slim)) .box>.mx.mx{float:none;align-self:flex-end;margin:0 0 -33px}
+.modal:has(.cpdock:not(.slim)) .box::after{content:'';order:90;flex:none;position:sticky;bottom:0;height:46px;margin:0 -16px;background:linear-gradient(transparent,#0e0c0a 26%);z-index:1}
+.modal:has(.cpdock:not(.slim)) .cpbtns{order:91;position:sticky;bottom:10px;right:auto;margin:-36px 0 10px;align-self:flex-end}.modal:has(.cpdock:not(.slim)) .cpbtns.cphow{left:auto;align-self:flex-start}
+.modal:has(.cpdock:not(.slim)) .vppay{grid-template-columns:1fr;gap:0;font-size:11px}.modal:has(.cpdock:not(.slim)) .vpcards{gap:4px}.modal:has(.cpdock:not(.slim)) .vpcards .card.xl{--w:46px}
+.modal:has(.cpdock:not(.slim)) .bactable{padding:10px 6px;gap:4px}.modal:has(.cpdock:not(.slim)) .bachand{padding:4px;min-width:0}.modal:has(.cpdock:not(.slim)) .baccards{min-height:64px;gap:3px}.modal:has(.cpdock:not(.slim)) .baccards .card.lg{--w:34px}
+@media (max-width:700px) and (orientation:portrait){.modal.modal.modal:has(.cpdock:not(.slim)) .box.box.box:has(.cpbtns){width:100%!important;max-width:none!important}}
+
+/* the result of a round: the amount on its own line, the same in every game */
+.nt{display:block;margin-top:2px;font:700 26px/1.15 Inter,sans-serif;letter-spacing:-.01em;font-variant-numeric:tabular-nums;color:var(--lx-dim,#b9ab90)}
+.nt.up{color:var(--lx-gold2)}
+.nt.ev{font-size:18px}
+#winPop{position:fixed;left:calc(50% - 150px);top:36%;z-index:94;transform:translate(-50%,-50%);pointer-events:none;
+  font:800 clamp(44px,7vw,84px)/1 Inter,sans-serif;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:#ffe2a0;white-space:nowrap;
+  text-shadow:0 2px 0 #7a5518,0 4px 22px rgba(0,0,0,.75),0 0 46px rgba(255,196,90,.5);animation:winpop 1.7s cubic-bezier(.2,.9,.3,1) both}
+@keyframes winpop{0%{opacity:0;transform:translate(-50%,-10%) scale(.55)}14%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}24%{transform:translate(-50%,-50%) scale(1)}72%{opacity:1;transform:translate(-50%,-50%) scale(1)}100%{opacity:0;transform:translate(-50%,-115%) scale(.96)}}
+@media (max-width:760px) and (orientation:portrait){#winPop{left:50%;top:30%}}
+@media (prefers-reduced-motion:reduce){#winPop{animation:none}}
+.modal:has(.cpdock) .ngwin{font-size:26px}
+.modal:has(.cpdock) .bead{grid-template-rows:none;grid-template-columns:repeat(auto-fill,15px);grid-auto-flow:row;width:100%;box-sizing:border-box;min-height:0}
+.modal:has(.cpdock) .bead:empty{display:none}
+.modal:has(.cpdock:not(.slim)) .bacmid{font-size:10px;max-width:60px;text-align:center;letter-spacing:.04em}.modal:has(.cpdock:not(.slim)) .bacmid *{font-size:11px!important;letter-spacing:.04em!important;white-space:normal}
+.modal:has(.cpdock:not(.slim)) .bacname{font-size:10px!important;letter-spacing:.04em!important;gap:4px}
+.modal:has(.cpdock.slim) .kside{display:block}.modal:has(.cpdock.slim) .kpay{margin-bottom:8px}
+.modal:has(.cpdock) .ngbank{display:none}
+.twlist{min-width:170px}.twf{gap:14px}
+/* phones: no kicker line, options side by side, and the result of a hand above the pay table, never under the fold */
+@media (max-width:700px) and (orientation:portrait){
+  .modal:has(.cpdock.slim) .vpmach{display:flex;flex-direction:column}.modal:has(.cpdock.slim) .vpmsg{order:-1;margin:0 0 8px;min-height:0}
+  .modal:has(.cpdock.slim) .plopts{flex-wrap:nowrap;gap:6px;margin-top:4px}.modal:has(.cpdock.slim) .plopts .seg button{padding:7px 7px;font-size:12px}
+}
+@media (max-height:520px) and (orientation:landscape){.modal.modal:has(.cpdock.slim) .box.box{height:auto!important;align-self:flex-start!important}}
+@media (max-height:520px) and (orientation:landscape){.modal.modal:has(.cpdock) .box h3{font-size:19px;padding-right:34px}}
+.modal.m-ng:has(.cpdock) .crsum{margin-left:auto;margin-right:auto}
+/* In-Between on the real cloth (ib3dCards in ui.js) */
+html.ibcards3d #stage .ibrow,html.ibcards3d #stage .plane .pot,html.ibcards3d.bjslim #stage .street{display:none}
+/* words under the table always stand on something dark */
+html.in3d .dock>.wait{background:rgba(13,11,9,.78);border:1px solid var(--lx-line);border-radius:12px;padding:6px 14px;min-height:0;color:var(--lx-ink);align-self:center}
+/* Hold'em on the real cloth (pkBar, pk3dActs in ui.js) */
+html.cards3d.bjslim #stage .seat.myseat .pod,html.cards3d.bjslim #stage .seat.myseat .delta,html.cards3d.bjslim #stage .seat.myseat .tag,html.cards3d.bjslim #stage .plane .pot,html.cards3d.bjslim #stage .plane .dbtn,html.cards3d.bjslim #stage .street,html.cards3d.bjslim #stage .fly,html.cards3d.bjslim #stage .flyw{display:none}
+#dock .bjbar{position:relative}
+#dock .bjbar .pktb{position:absolute;left:12px;right:12px;bottom:3px;height:3px;border-radius:3px;background:#ffffff1a;overflow:hidden}
+#dock .bjbar .pktb i{height:100%;margin:0;background:#66f0a8;transform-origin:left;animation:tbar linear both,tcol linear both}
+body:has(#cine .cine) #coBar{opacity:0}
+/* a phone held sideways: the line with your hand goes in the free space on the right, off the cloth */
+@media (max-height:520px) and (min-aspect-ratio:1/1){html.bjslim #dock .bjbar{left:auto;right:12px;bottom:62px;width:270px;max-width:270px;box-sizing:border-box}html.bjslim.in3d .main>.toys{bottom:178px;width:270px}}
+/* Blast Off's side panel beside the desk */
+.modal:has(.cpdock.slim) .box .crlist>div{display:flex;gap:10px;justify-content:space-between;grid-template-columns:none}.modal:has(.cpdock.slim) .box .crlist>div>span:first-child{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;max-width:94vw}
+/* small phones: the two buttons at the foot never touch, results fit without scrolling, pay tables have room between name and prize */
+@media (max-width:760px) and (orientation:landscape){.modal.modal .box>.cpbtns.cpbtns{padding:5px 7px;font-size:10px;letter-spacing:0}}
+@media (max-width:700px) and (orientation:portrait){.modal:has(.cpdock.slim) .crsum{width:auto;height:auto;border:0;background:none;box-shadow:none;font-size:22px;line-height:1.1;margin:0}.modal:has(.cpdock.slim) .kpay.mspay{width:100%;max-width:none;box-sizing:border-box;font-size:12px}}
+/* the bar over a table stays one line in a game site's window; the table code is in the menu too */
+html.in3d .hdr .ibtn{white-space:nowrap}html.in3d .hdr .game{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+@media (max-width:940px){html.in3d .hdr>.code{display:none}html.in3d .hdr>.ibtn:not(.hleave):not(.on) span{display:none}}
+/* the bank's card beside its desk: the door is right there in 3D, the four numbers sit two by two */
+.modal:has(.cpdock.slim) .mkvdoor{display:none}.modal:has(.cpdock.slim) .mkvault{padding:10px 12px}.modal:has(.cpdock.slim) .mkvault b{font-size:26px}.modal:has(.cpdock.slim) .mkrates{grid-template-columns:repeat(2,1fr);gap:6px}
+@media (min-width:640px){.czhint{width:max-content;max-width:calc(100vw - 32px);white-space:nowrap}}
+/* the line with your hand in a game site's window: two buttons side by side, down in the corner, off your chips */
+@media (max-width:940px) and (min-width:641px) and (min-height:521px) and (min-aspect-ratio:1/1){html.bjslim #dock .bjbar{bottom:12px;left:10px;padding:9px 11px;gap:6px;max-width:246px;box-sizing:border-box}html.bjslim #dock .bjbar button{padding:7px 9px;font-size:12px}}
+/* roulette and craps use the same small card as every other table: your result and your bet; buttons and boards wait behind "Show buttons" */
+.modal:has(.rl3d+.cpdock.slim) :is(.cbtns,.rl3board,.rlfavs,.rl3info>.hint,.crinfo>.hint:only-child){display:none}
+.modal:has(.rl3d+.cpdock.slim) .rllast:has(>i:only-child){display:none}
+@media (max-width:700px) and (orientation:portrait){.modal.modal:has(.rl3d+.cpdock.slim) .box :is(.rlnum,.crsum){margin:0;float:left;margin-right:12px}.modal:has(.rl3d+.cpdock.slim) .box :is(.rl3info,.crtop){display:flow-root}}
+/* the slot machines' card: top right like everywhere else, short lines */
+@media (min-width:701px){.modal.modal.m-slots:has(.rl3d.slim){align-items:flex-start}.modal.modal.m-slots:has(.rl3d.slim) .box{margin:12px 12px 0 0;width:min(320px,max(30vw,250px))!important;max-width:min(320px,max(30vw,250px))!important}}
+.modal:has(.rl3d.slim) .sres{font-size:14px;line-height:1.45;text-align:left;margin:8px 0}
+/* the loading screen: the rocket hall at lift-off, drifting closer while the casino gets ready (moved by the graphics chip, so it never stops) */
+.czload.czload{justify-content:flex-end;padding-bottom:max(64px,11vh);box-sizing:border-box}
+.czload::before{content:'';position:absolute;inset:-2%;background:url(/img/load.webp) 50% 38%/cover;animation:czdrift 24s ease-in-out infinite alternate;animation-delay:var(--t,0s);will-change:transform}
+.czload::after{content:'';position:absolute;inset:0;background:linear-gradient(180deg,#0000 42%,#0b0806c0 74%,#0b0806f2)}
+.czload.gone::before{animation-play-state:paused}
+.czload>*{position:relative;z-index:1}.czload .czrules{position:absolute;z-index:1}
+.czload .czlogo.big{font-size:clamp(44px,8vw,76px);filter:drop-shadow(0 3px 14px #000c)}
+.czload .czbar{width:min(300px,60vw);height:4px;background:#ffffff2e}.czload small{color:#f6e7c4;font-size:14px;text-shadow:0 1px 6px #000}
+@keyframes czdrift{from{transform:scale(1)}to{transform:scale(1.14) translateY(1.5%)}}
+@media (prefers-reduced-motion:reduce){.czload::before{animation:none}}
+/* Sportsbook and Exchange: the stadiums and the 16 towers show the games and prices, so the small card leaves the lists out ("Show buttons" has them) */
+.modal:has(.cpdock.slim) :is(.mkgames,.mkhint,.mklist,.mknews){display:none}
+.modal:has(.cpdock.slim) .mkfoot{display:block;margin-top:6px;padding:0;border:0;min-height:0}
+.modal:has(.cpdock.slim) .mkport{display:flex;align-items:baseline;justify-content:flex-start;gap:10px;min-width:0;text-align:left}
+.modal:has(.cpdock.slim) .mkport b{font-size:17px}
+.modal:has(.cpdock.slim) .mktf{display:inline-flex;flex:none}.modal:has(.cpdock.slim) .mkidx{display:none}
+@media (max-width:700px),(max-height:480px){.modal:has(.cpdock.slim):has(.mkex) .ngsub{display:none}}
+.barmenu{display:block}.barmenu>summary{display:inline-block;list-style:none;padding:5px 10px;border-radius:8px;border:1px solid #e9bd5555;background:#17130f;color:#d9c69a;font:600 12px Inter,sans-serif;cursor:pointer}.barmenu>summary::-webkit-details-marker{display:none}.barmenu>summary:hover{border-color:#e9bd55;color:#ffe7b0}.barmenu>.btn{margin:8px 0 0;width:100%}
+/* big wins: the amount stands on its own soft dark patch, always gold, a little above the chips */
+.cine .ct{margin-top:-16vh}.cine .ct::before{content:"";position:absolute;inset:-46px -90px;z-index:-1;background:radial-gradient(closest-side,#000d 0,#000a 45%,#0000)}
+.cine .cl,.cine.t3 .cl{font-size:clamp(46px,10vw,104px);background-image:linear-gradient(100deg,#e9b949 0%,#ffe9a8 30%,#fff 45%,#ffe9a8 60%,#e9b949 100%);max-width:94vw}
+.mkgame .ico,.mkmine .ico,.mkhist .ico{width:15px;height:15px;vertical-align:-2px;color:#e9bd55}
+/* beside the real table: no placeholder number before the first roll, no empty result box, and short lines sit close on phones */
+.modal:has(.cpdock.slim) :is(.dinum:not(.w,.l),.sixres:has(>.hint)){display:none}
+@media (max-width:700px) and (orientation:portrait){.modal:has(.cpdock.slim) .box .ngline{margin:5px 0}.modal:has(.cpdock.slim) .box .dinum{font-size:30px;line-height:1.1}}
+.modal .dirow input[type=range]{height:14px;background:linear-gradient(90deg,#b3202c var(--c),#1fbf6b var(--c))}.modal .dirow input[type=range].u{background:linear-gradient(90deg,#1fbf6b var(--c),#b3202c var(--c))}.dirow input::-moz-range-thumb{width:26px;height:26px;border:0;border-radius:50%;background:linear-gradient(180deg,#ffe9a8,#c08e2c)}
+body:has(#czGoMenu.on) :is(#fnBar:not(.big),#czHint){visibility:hidden}   /* the Map has its own buttons up there */
+
+button.psm{display:block;width:100%;text-align:left;color:inherit;font:inherit;cursor:pointer}
+
+/* a small, wide window (a game site's frame): panels stand at the right like on a computer, never over the board */
+@media (max-width:700px) and (orientation:landscape){
+  .czsheet.czsheet:not(.gate){left:auto;right:10px;width:min(300px,44vw);top:54px;bottom:auto;max-height:calc(100% - 64px);padding:14px 14px 12px}
+  #czSheet#czSheet:has(.thdock){width:210px;top:10px;padding:12px}
+}
+@media (max-height:520px) and (orientation:landscape){.modal.modal:has(.rl3d) .rl3top{display:block}}

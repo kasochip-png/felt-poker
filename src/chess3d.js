@@ -11,7 +11,7 @@ const CL3 = { boards: new Map(), inst: null, wall: null, beg: null, focus: null,
 const CL_SQ = 0.12, CL_TOP = 0.86;   // square size (m) and table-top height
 function clLayout(n) {
   // 2 x 2 around a 4.4 m aisle; the 5th (VIP) board sits on a dais in the middle of the far side
-  const L = [{ x: -16.4, z: 9.4 }, { x: -12.0, z: 9.4 }, { x: -16.4, z: 15.4 }, { x: -12.0, z: 15.4 }, { x: -14.2, z: 12.4, dais: true }];
+  const L = [{ x: -13.2, z: -20 }, { x: -8.8, z: -20 }, { x: -13.2, z: -14 }, { x: -8.8, z: -14 }, { x: -11.0, z: -17, dais: true }];
   return L.slice(0, n);
 }
 // ---------- Staunton pieces: lathe profiles (radius, height) in metres, scaled so a king stands ~0.2 m ----------
@@ -33,12 +33,14 @@ function clPieceGeos() {
   G.q = lathe([...base(20, 12), [13, 20], [9, 48], [15, 52], [15, 55], [9, 57], [11, 64], [15, 76], [17, 80], [13, 82], [9, 86], [5, 88], [6, 91], [0, 94]]);
   G.k = clGeoMerge([lathe([...base(20, 12), [13, 20], [10, 52], [16, 56], [16, 59], [10, 61], [12, 70], [15, 82], [13, 88], [7, 92], [0, 93]]),
     (() => { const v = new THREE.BoxGeometry(0.006, 0.026, 0.006); v.translate(0, 0.104, 0); return v; })(), (() => { const h = new THREE.BoxGeometry(0.018, 0.006, 0.006); h.translate(0, 0.108, 0); return h; })()]);
-  // knight: a lathe foot and collar, and an extruded, bevelled horse-head profile on top (unmistakably a knight from any side)
-  const hs = new THREE.Shape();
-  [[-13, 0], [13, 0], [14, 8], [10, 20], [14, 30], [20, 38], [24, 46], [22, 52], [14, 50], [8, 50], [4, 58], [2, 64], [-2, 62], [-6, 58], [-12, 54], [-16, 44], [-17, 30], [-16, 16]].forEach(([x, y], i) => i ? hs.lineTo(x * S, y * S) : hs.moveTo(x * S, y * S));
-  const head = new THREE.ExtrudeGeometry(hs, { depth: 0.012, bevelEnabled: true, bevelSize: 0.003, bevelThickness: 0.003, bevelSegments: 2, curveSegments: 4 });
-  head.translate(0, 0.024, -0.006); head.rotateY(Math.PI / 2);
-  G.n = clGeoMerge([lathe([...base(18, 11), [13, 18], [12, 24], [0, 24]]), head]);
+  // knight: a turned foot and collar with a carved horse's head on top: arched neck, dropped muzzle, ears, eyes and a cut mane
+  const hs = new THREE.Shape(), P2 = L => L.map(([x, y]) => new THREE.Vector2(x * S, y * S));
+  hs.moveTo(-14 * S, 0); hs.lineTo(14 * S, 0); hs.splineThru(P2([[15, 6], [13, 15], [9.5, 22], [9, 28], [13, 31], [19, 30], [24.5, 32], [26, 37], [23, 42], [16, 47], [10, 52], [7, 56]])); hs.lineTo(5 * S, 64 * S); hs.lineTo(0.5 * S, 58 * S); hs.splineThru(P2([[-5, 57], [-11, 52], [-16, 42], [-18, 30], [-17, 15], [-14, 0]]));
+  const head = new THREE.ExtrudeGeometry(hs, { depth: 0.013, bevelEnabled: true, bevelSize: 0.003, bevelThickness: 0.0035, bevelSegments: lite ? 1 : 3, curveSegments: lite ? 2 : 4 }); head.translate(0, 0, -0.0065);
+  const bits = []; for (const z of [-1, 1]) { const e = new THREE.SphereGeometry(0.0024, 8, 6); e.translate(0.0125, 0.0445, z * 0.0092); bits.push(e); const ck = new THREE.SphereGeometry(0.0082, 16, 10); ck.scale(0.9, 1.05, 0.16); ck.translate(0.0068, 0.0375, z * 0.0092); bits.push(ck); const n = new THREE.SphereGeometry(0.0017, 6, 5); n.translate(0.0225, 0.0375, z * 0.0092); bits.push(n); }
+  if (!lite) for (const [x, y, a] of [[-5, 58, 0.5], [-10, 54, 0.8], [-14, 48.5, 1.05], [-17, 42, 1.25], [-18.6, 35, 1.45], [-19, 28, 1.6], [-18.8, 21, 1.65]]) { const m = new THREE.SphereGeometry(0.0042, 8, 6); m.scale(1.0, 0.62, 1.05); m.rotateZ(a); m.translate(x * S, y * S, 0); bits.push(m); }
+  const horse = [head, ...bits]; for (const g of horse) { g.translate(0, 0.024, 0); g.rotateY(Math.PI / 2); }
+  G.n = clGeoMerge([lathe([...base(18, 11), [13, 18], [15, 21], [14, 24], [0, 24]]), ...horse]);
   const sc = 1.55;   // the lounge's tables are a little bigger than life so pieces read from across the floor
   for (const k in G) G[k].scale(sc, sc, sc);
   return G;
@@ -89,7 +91,7 @@ function clDrawClock(B) {
 function clSignTex(W, H, paint) { const t = canvasTex(W, H, paint); t.userData = { paint }; return t; }
 // ---------- one table ----------
 function clTable(L, id, th) {
-  const g = tableGroup(L.x, L.z, { kind: 'chess', board: id, label: 'CHESS · BOARD ' + id, stand: [0, 1.75] });
+  const g = tableGroup(L.x, L.z, { kind: 'chess', board: id, label: 'CHESS · BOARD ' + id, stand: [0, 1.75], face: -1.5 });
   g.rotation.y = Math.PI / 2; g.updateMatrixWorld(); g.userData.P = g.matrixWorld.clone();   // White sits on the +x side, Black on -x
   const y0 = L.dais ? 0.12 : 0, P = g.userData.P;
   if (L.dais) { const d = new THREE.Mesh(new THREE.CylinderGeometry(1.9, 1.95, 0.12, 40), M.wood); d.position.y = 0.06; g.add(d); const r = new THREE.Mesh(new THREE.TorusGeometry(1.93, 0.015, 6, 64), M.gold); r.rotation.x = Math.PI / 2; r.position.y = 0.12; g.add(r);
@@ -133,7 +135,7 @@ function clTable(L, id, th) {
   if (!CL3.shadeM) CL3.shadeM = new THREE.MeshPhysicalMaterial({ color: 0x0f6a3c, roughness: 0.15, transmission: 0, clearcoat: 1, emissive: 0x0a3b20, emissiveIntensity: 0.6, side: THREE.DoubleSide });
   const shade = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.36, 0.2, 28, 1, true), CL3.shadeM); shade.position.y = y0 + 2.05; g.add(shade);
   const bulb = new THREE.Mesh(new THREE.SphereGeometry(0.06, 12, 8), M.bulb); bulb.position.y = y0 + 1.97; g.add(bulb);
-  const pool = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), M.pool); pool.rotation.x = -Math.PI / 2; pool.position.y = y0 + CL_TOP + 0.022; g.add(pool);
+  const pool = new THREE.Mesh(new THREE.PlaneGeometry(1.4, 1.4), CL3.poolM || (CL3.poolM = Object.assign(M.pool.clone(), { opacity: 0.22 }))); pool.rotation.x = -Math.PI / 2; pool.position.y = y0 + CL_TOP + 0.022; g.add(pool);
   const crown = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.012, 6, 32), M.gold); crown.rotation.x = Math.PI / 2; crown.position.y = y0 + 1.95; g.add(crown);
   // escrow chips (a handful of real chip meshes, shown by pot size)
   const chips = []; for (let i = 0; i < 4; i++) { const st = new THREE.Group(); st.position.set(-(topW / 2 - 0.02) + 0, y0 + CL_TOP + 0.02, 0.24 + i * 0.04); st.position.x = -(topW / 2 - 0.02); g.add(st); chips.push(st); }
@@ -278,8 +280,7 @@ function clBegBoard(x, z, ry) {
   const head = canvasTex(1024, 128, (c, w, h) => { c.fillStyle = '#c9a45c'; c.fillRect(0, 0, w, h); c.fillStyle = '#2a1a0c'; c.textAlign = 'center'; c.font = '700 64px Cinzel, Georgia'; c.fillText('GIVE ME MONEY PLEASE', w / 2, 70); c.font = '600 22px Inter, Arial'; c.fillText('Free-Play Chips · Tip a Regular · Have a Laugh', w / 2, 108); });
   const hd = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.86, W * 0.86 / 8), new THREE.MeshStandardMaterial({ map: head, metalness: 0.6, roughness: 0.35 })); hd.position.set(0, 1.75 + H / 2 + 0.13, 0.085); g.add(hd);
   for (const sx of [-1, 1]) { const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.012, 0.012, 0.4, 6), M.gold); arm.rotation.x = Math.PI / 2.6; arm.position.set(sx * W * 0.3, 1.75 + H / 2 + 0.32, 0.2); g.add(arm);
-    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.07, 0.3, 14), M.gold); lamp.rotation.z = Math.PI / 2; lamp.position.set(sx * W * 0.3, 1.75 + H / 2 + 0.42, 0.36); g.add(lamp);
-    const glow = new THREE.Mesh(new THREE.PlaneGeometry(W * 0.5, 0.8), M.pool); glow.position.set(sx * W * 0.25, 1.75 + H / 2 - 0.35, 0.1); g.add(glow); }
+    const lamp = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.07, 0.3, 14), M.gold); lamp.rotation.z = Math.PI / 2; lamp.position.set(sx * W * 0.3, 1.75 + H / 2 + 0.42, 0.36); g.add(lamp); }   // (their light is painted on the cloth in clBegPaint)
   const legs = []; for (const sx of [-1, 1]) { const l = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.85, 0.12), M.wood); l.position.set(sx * (W / 2 + 0.05), 0.42, 0); g.add(l); legs.push(l); }
   const back = new THREE.Mesh(new THREE.PlaneGeometry(W + 0.3, H + 0.5), M.wood); back.rotation.y = Math.PI; back.position.set(0, 1.85, -0.061); g.add(back);
   // Big Hearts plaque at the bottom corner
@@ -289,14 +290,16 @@ function clBegBoard(x, z, ry) {
 }
 function clBegPaint() {
   const B = CL3.beg; if (!B) return; const c = B.slate.image, g = c.getContext('2d'), W = c.width, H = c.height, t = Date.now();
-  g.fillStyle = '#1c2227'; g.fillRect(0, 0, W, H);
+  // green baize under two brass lamps
+  g.fillStyle = '#17432f'; g.fillRect(0, 0, W, H);
+  for (const u of [0.2, 0.8]) { const q = g.createRadialGradient(W * u, -H * 0.05, 0, W * u, -H * 0.05, W * 0.42); q.addColorStop(0, 'rgba(255,226,160,.42)'); q.addColorStop(0.4, 'rgba(255,214,140,.16)'); q.addColorStop(1, 'rgba(255,214,140,0)'); g.fillStyle = q; g.fillRect(0, 0, W, H); }
   for (let i = 0; i < 1400; i++) { g.fillStyle = 'rgba(255,255,255,' + Math.random() * 0.035 + ')'; g.fillRect(Math.random() * W, Math.random() * H, 2, 2); }
   const live = B.cards.filter(x => !x.archived && !x.funded), fund = B.cards.filter(x => x.funded).sort((a, b) => b.fundedAt - a.fundedAt);
   let show = live.slice().sort((a, b) => b.at - a.at); const per = window.FELT_LOUNGE.BEG_WALL_VISIBLE_SLOTS;
   if (show.length > per) { const pages = Math.ceil(show.length / per); B.page = B.page % pages; show = show.slice(B.page * per, B.page * per + per); }
   show = show.concat(fund.slice(0, Math.max(0, per - show.length)));
   B.shown = show;
-  if (!show.length) { g.fillStyle = 'rgba(255,240,210,.8)'; g.textAlign = 'center'; g.font = '600 ' + Math.round(W * 0.03) + 'px Georgia'; g.fillText('No pleas yet. Be the first to ask nicely.', W / 2, H / 2); }
+  if (!show.length) { g.fillStyle = 'rgba(255,240,210,.8)'; g.textAlign = 'center'; g.font = '700 ' + Math.round(W * 0.05) + 'px Georgia'; g.fillText('No pleas yet', W / 2, H * 0.48); g.font = '500 ' + Math.round(W * 0.03) + 'px Georgia'; g.fillText('Walk up and be the first to ask nicely.', W / 2, H * 0.6); }
   const cw = W / 4, chh = H / 2;
   show.forEach((cd, i) => {
     const col = i % 4, row = Math.floor(i / 4), x = col * cw + cw * 0.08, y = row * chh + chh * 0.1, w = cw * 0.84, h = chh * 0.82, pal = BEG_PAL[cd.tag] || BEG_PAL.broke;
@@ -328,8 +331,8 @@ function chessLounge5() {
   LO.forEach((L, i) => { const id = i + 1, th = window.FELT_LOUNGE.BOARD_THEMES[window.FELT_LOUNGE.BOARD_THEME_ORDER[i]]; CL3.boards.set(id, clTable(L, id, th)); });
   CL3.inst = clInst(n);
   // a low walnut rail with brass posts marks the lounge on the walkway side, and the status board stands at its head
-  CL3.wall = clWall(-19.0, 12.4, Math.PI / 2);
-  CL3.beg = clBegBoard(-14.2, 19.4, 0);
+  CL3.wall = clWall(-15.8, -17, Math.PI / 2);
+  CL3.beg = clBegBoard(-11, -10, 0);
   for (const B of CL3.boards.values()) { clDrawClock(B); clTag(B); }
   clWallPaint(); clBegPaint();
   // a fresh floor: ask for the live state again
@@ -359,6 +362,7 @@ function clFocus(id, side, view) {
   if (spec) { p = L(1.7, B.y0 + 2.0, 0.0); l = L(0, B.y0 + CL_TOP, 0); fov = 46; if (view === 'tactical') { p = L(0.9, B.y0 + 2.3, 0); fov = 44; } }
   else if (view === 'tactical' || view === 'flat') { p = L(0, B.y0 + 1.95, s * 0.98); l = L(0, B.y0 + CL_TOP, s * 0.08); fov = 46; }
   else { p = L(0, B.y0 + 1.72, s * 1.05); l = L(0, B.y0 + CL_TOP, -s * 0.12); fov = 50; }
+  if (innerWidth >= 700) fov = lensFit6(p, l, [[-1, -1], [1, -1], [-1, 1], [1, 1]].map(q => L(q[0] * 0.56, B.y0 + CL_TOP, q[1] * 0.56)), fov, 74);   // the whole board beside the card
   focusView(p, [L(0, 1, 0)]);
   camAnim = { t0: performance.now(), dur: 500, fromP: cam.position.clone(), toP: p, fromL: lookNow.clone(), toL: l, fromF: cam.fov, toF: fov, done: null };
   CL3.focus = { id, side, view };

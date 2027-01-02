@@ -15,14 +15,16 @@ function cSetTok(t){ try{ if(t) localStorage.setItem(cTokKey(), t); else localSt
 // the server signs a backup of your account; this device keeps it so a server wipe can't lose your player
 function cSnap(){ try{ return localStorage.getItem('felt.snap'+(C_SFX?'.'+C_SFX:'')); }catch(e){ return null; } }
 function cSetSnap(v){ try{ if(v) localStorage.setItem('felt.snap'+(C_SFX?'.'+C_SFX:''), v); }catch(e){} }
-function cStakes(game, k){
+var C_SNG = [1000,5000,25000,100000,500000,2500000];   // tournament entries (the server's SNG_FEES)
+function cStakes(game, k, pv){
+  if(pv==='sng'){ var fe = C_SNG[k]||C_SNG[0]; return {label:fmt(fe)+' entry', minBuy:fe, maxBuy:fe, def:fe}; }
   if(game==='inbetween'){ var an = C_IB[k]||C_IB[0]; return {label:'Ante '+fmt(an), minBuy:an*20, maxBuy:an*100, def:an*100}; }
   if(game==='blackjack'){ var mn = C_BJ[k]||C_BJ[0]; return {label:fmt(mn)+' min bet', minBuy:mn*10, maxBuy:mn*100, def:mn*100}; }
   var s = C_POKER[k]||C_POKER[0]; return {label:fmt(s[0])+'/'+fmt(s[1])+' blinds', minBuy:s[1]*20, maxBuy:s[1]*100, def:s[1]*100};
 }
 (function(){ var m = location.search.match(/[?&]ref=([^&#]{2,40})/); if(m){ try{ localStorage.setItem('felt.ref', decodeURIComponent(m[1]).replace(/\+/g,' ')); }catch(e){} } })();
 function cRef(){ try{ return localStorage.getItem('felt.ref')||''; }catch(e){ return ''; } }
-function cInviteLink(){ return location.origin + '/?ref=' + encodeURIComponent(CP.me ? CP.me.player.name : ''); }
+function cInviteLink(){ return location.origin + (window.FELT_DEMO ? location.pathname : '/') + '?ref=' + encodeURIComponent(CP.me ? CP.me.player.name : ''); }
 function cBank(){ return CP.me ? CP.me.player.bank : 0; }
 // this browser's own id (fair play: lets the server spot several accounts made on one device). Not personal: just random letters.
 function cDev(){
@@ -47,9 +49,9 @@ function luckyLeft(){ var m = Math.max(1, Math.ceil((LUCKY.endAt - Date.now())/6
 if(window.FELT_NET) window.FELT_NET.on('felt.lucky', function(lk){ luckySet(lk); if(lk && lk.change && lk.on && CP.me) toast('Lucky 10 is on! 7s land more often on the slots for the next 10 minutes.'); if(CP.modal==='slots' && !SL.spinning) cRenderModal(); });
 function cGotMe(r){
   if(!r || !r.player) return;
-  CP.me = r; CP.at = Date.now(); if(typeof CZ!=='undefined') CZ.gate = false;
+  CP.me = r; CP.at = Date.now(); if(window.topShow) topShow(); if(typeof CZ!=='undefined') CZ.gate = false;
   if(r.token) cSetTok(r.token); if(r.snap) cSetSnap(r.snap);
-  if(r.note) setTimeout(function(){ toast(r.note); clearTimeout(toastT); toastT = setTimeout(function(){ L.toast=null; paintToast(); }, 9000); }, 900);
+  if(r.note && !window.FELT_DEMO) setTimeout(function(){ toast(r.note); clearTimeout(toastT); toastT = setTimeout(function(){ L.toast=null; paintToast(); }, 9000); }, 900);
   try{ localStorage.setItem('felt.player', r.player.name); }catch(e){}
   try{ if(USER && USER.setName && USER.name()!==r.player.name){ USER.setName(r.player.name); if(MY_ID){ PROF[MY_ID]=null; wantProfiles([MY_ID]); } } }catch(e){}
   cRefresh();
@@ -63,7 +65,11 @@ function compAuth(){
   var t = cTok(), sn = cSnap(); if(!window.FELT_NET) return;
   if(!t && !sn){ CP.authDone = true; if(window.czNeedName) czNeedName(); return; }
   cCall('comp.auth', {token:t, snap:sn}).then(function(r){ CP.authDone = true; cGotMe(r); if(r && r.restored){ try{ toast('Welcome back, '+r.player.name+'! Your player was restored.'); }catch(x){} } })
-    .catch(function(e){ CP.authDone = true; if(e && e.code==='signed_out'){ cSetTok(null); CP.me=null; cRefresh(); if(window.czNeedName) czNeedName(); } });
+    .catch(function(e){
+      // a slow computer or a waking server can miss the first answer: ask again before showing anyone a sign-in form
+      if(!(e && e.code==='signed_out') && !CP.me && (compAuth.n = (compAuth.n||0) + 1) < 6){ setTimeout(function(){ if(!CP.me) compAuth(); }, 1500); return; }
+      if(!(e && e.code==='signed_out') && !CP.me && (t || sn)) setTimeout(function(){ if(!CP.me && CP.authDone) compAuth(); }, 5000);   // there is a player saved here: keep asking in the background
+      CP.authDone = true; if(e && e.code==='signed_out'){ cSetTok(null); CP.me=null; cRefresh(); if(window.czNeedName) czNeedName(); } });
 }
 if(window.FELT_NET){
   window.FELT_NET.onConnect(function(){ setTimeout(compAuth, 50); });
@@ -126,20 +132,20 @@ function cAuthGo(kind){
 }
 function cQuick(){
   CP.busy=true; CP.err=''; renderLanding();
-  cCall('comp.quick', {game:CF.game, stakes:CF.stakes, buyin:CF.buyin}).then(function(r){
+  cCall('comp.quick', {game:CF.game, pv:CF.pv||'', stakes:CF.stakes, buyin:CF.buyin}).then(function(r){
     if(r.create){ CP.busy=false; cCreate(false); return; }
-    CP.busy=false; cCall('comp.me').then(cGotMe).catch(function(){}); enterRoom(r.code); if(r.joined) toast('Found a table. You’re in with '+fmt(CF.buyin)+'.');
+    CP.busy=false; cCall('comp.me').then(cGotMe).catch(function(){}); enterRoom(r.code); if(r.joined) toast(CF.pv==='sng' ? 'Found a tournament. You’re in.' : 'Found a table. You’re in with '+fmt(CF.buyin)+'.');
   }).catch(function(e){ CP.busy=false; CP.err=(e && e.message)||'Couldn’t find a table.'; renderLanding(); });
 }
 function cCreate(solo){
   CP.busy=true; CP.err=''; renderLanding();
-  cCall('comp.create', {game:CF.game, stakes:CF.stakes, listed:!solo, solo:solo, buyin:CF.buyin, skill:'mixed'})
+  cCall('comp.create', {game:CF.game, pv:CF.pv||'', stakes:CF.stakes, listed:!solo, solo:solo, buyin:CF.buyin, skill:'mixed'})
     .then(function(r){ CP.busy=false; cCall('comp.me').then(cGotMe).catch(function(){}); enterRoom(r.code); })
     .catch(function(e){ CP.busy=false; CP.err=(e && e.message)||'Couldn’t open the table.'; renderLanding(); });
 }
 document.addEventListener('click', function(e){
   var t = e.target.closest && e.target.closest('[data-c],[data-cg]'); if(!t) return;
-  if(t.hasAttribute('data-cg')){ CF.game = t.getAttribute('data-cg'); CF.stakes = 0; CF.buyin = 0; if(CF.game==='blackjack' && CF.bots>4) CF.bots=2; renderLanding(); return; }
+  if(t.hasAttribute('data-cg')){ CF.game = t.getAttribute('data-cg'); CF.pv = ''; CF.stakes = 0; CF.buyin = 0; if(CF.game==='blackjack' && CF.bots>4) CF.bots=2; renderLanding(); return; }
   var c = t.getAttribute('data-c');
   if(c==='signup' || c==='login'){ e.preventDefault(); if(t.closest('#cmodal')) cModalAuth(c); else cAuthGo(c); return; }
   e.preventDefault();
@@ -282,10 +288,12 @@ function cSpin(){
 }
 
 /* ---------- modals ---------- */
+function demoWait(){ if(!window.FELT_DEMO || CP.me || !cTok()) return false; toast('One moment, getting your chips ready.'); if(window.czNeedName) czNeedName(); return true; }   // the demo has no sign-in form
 function cRenderModal(){
+  if(CP.modal==='auth' && demoWait()) CP.modal = null;
   var host = document.getElementById('cmodal');
   if(!host){ host = document.createElement('div'); host.id='cmodal'; document.body.appendChild(host); }
-  var m = CP.modal; if(m!=='ng' && typeof ngClosed==='function') ngClosed(); if(!m){ host.innerHTML=''; if(typeof czModalClosed==='function') czModalClosed(); return; }
+  var m = CP.modal; if(m!=='ng' && typeof ngClosed==='function') ngClosed(); if(!m){ host.innerHTML=''; host._key = null; if(typeof czModalClosed==='function') czModalClosed(); return; }
   var h = '<div class="modal cmod m-'+m+'" data-cbg="1"><div class="box">';
   var err = CP.err ? (typeof czErrHTML==='function' ? czErrHTML(CP.err) : '<div class="err">'+esc(CP.err)+'</div>') : '';
   if(m==='auth'){
@@ -318,18 +326,19 @@ function cRenderModal(){
     h += '<div class="cbtns">'+(!(sp && sp.going) && !(sp && sp.done) && ns<=0 ? '<button class="btn gold" data-c="spin">Spin!</button>' : '')+'<button class="btn ghost" data-c="close">'+(sp && sp.done ? 'Nice' : 'Close')+'</button></div>';
   } else if(m==='slots'){
     var slT = slTh();
-    h += '<h3>'+(slT ? esc(slT.title)+' <small class="dim">· '+esc(slT.sub)+'</small>' : 'Felt Slots')+(SL.fun?' <small class="dim">· fun chips</small>':'')+'</h3>'+err;
+    h += '<h3>'+(slT ? esc(slT.title)+' <small class="dim">'+esc(slT.sub)+'</small>' : 'Felt Slots')+(SL.fun?' <small class="dim">· fun chips</small>':'')+'</h3>'+err;
     if(!SL.d3 && slT && window.FELT_SLOTSKINS) h += '<div class="sthemes">'+window.FELT_SLOTSKINS.THEMES.map(function(t){ return '<button class="sthm'+(t.key===slT.key?' on':'')+'" data-sltheme="'+t.key+'"'+(SL.spinning?' disabled':'')+'>'+window.FELT_SLOTSKINS.img(t,'7')+esc(t.title)+'</button>'; }).join('')+'</div>';
     if(!SL.fun && luckyOn()) h += '<div class="slucky"><b>LUCKY 10</b> 7s land more often right now · '+luckyLeft()+'</div>';
-    else if(!SL.fun && LUCKY.nextAt > Date.now()) h += '<div class="slucky off">Lucky 10 starts in '+Math.max(1, Math.ceil((LUCKY.nextAt - Date.now())/60000))+' min: 7s land more often for 10 minutes every hour</div>';
+    else if(!SL.fun && LUCKY.nextAt > Date.now()) h += '<div class="slucky off" title="7s land more often for 10 minutes every hour">Lucky 10 in '+Math.max(1, Math.ceil((LUCKY.nextAt - Date.now())/60000))+' min: more 7s</div>';
     var won = SL.res && SL.res.mult>1;   // a single 7 only gives your bet back, so it doesn't light up like a win
     if(SL.d3){
       // sitting at the real machine: the reels on the cabinet are the game, this is just the bet card
-      h += '<i class="rldock rl3d"></i>';
+      var slSlim = slChips() && cpSlim(); setTimeout(slSync, 0);
+      h += '<i class="rldock rl3d'+(slSlim?' slim':'')+'"></i>'+(slChips() ? cpBtnsTag() : '');
       h += '<div class="rl3bet"><span>Bet <b>'+fmt(SL.bet)+'</b></span><span class="'+(won?'cgold':'')+'">Win <b id="swin">'+(SL.res&&SL.res.win?fmt(SL.res.win):'0')+'</b></span><span>Bank <b>'+fmt(slBank())+'</b></span></div>';
-      h += '<div class="sres" id="sres">'+(SL.spinning ? 'Good luck' : SL.res ? (SL.res.mult>1 ? '<b class="cgold">'+esc(slName(SL.res))+'</b> pays '+SL.res.mult+'× your bet' : SL.res.mult===1 ? '<b>'+esc(slName(SL.res))+'</b> · your bet back' : 'No win. Pull again?') : 'Pull the lever or press Space. Line up 7s and matching symbols on the center line.')+'</div>';
+      h += '<div class="sres" id="sres">'+(SL.spinning ? 'Good luck' : SL.res ? (SL.res.mult>1 ? '<b class="cgold">'+esc(slName(SL.res))+'</b> pays '+SL.res.mult+'× your bet' : SL.res.mult===1 ? '<b>'+esc(slName(SL.res))+'</b> · your bet back' : 'No win. Pull again?') : (slChips()?'':'Pull the lever or press Space. ')+'Line up 7s and matching symbols on the center line.')+'</div>';
       h += '<div class="sbets">'+[10,50,100,500,1000,5000,10000].map(function(b){ return '<button class="sbet'+(SL.bet===b?' on':'')+'" data-sbet="'+b+'"'+(b>slBank()||SL.spinning?' disabled':'')+'>'+fmt(b)+'</button>'; }).join('')+'</div>';
-      h += '<div class="cbtns"><button class="btn gold" data-c="pull"'+(SL.spinning||slBank()<SL.bet?' disabled':'')+'>Spin · '+fmt(SL.bet)+'</button><button class="btn ghost" data-c="close">Done</button></div>';
+      h += '<div class="cbtns"><button class="btn gold" data-c="pull"'+(SL.spinning||!SL.bet||slBank()<SL.bet?' disabled':'')+'>'+(SL.bet?'Spin · '+fmt(SL.bet):'Put chips on BET')+'</button><button class="btn ghost" data-c="close">Done</button></div>';
       h += slPayHTML();
     } else {
     h += '<div class="slot'+(SL.spinning?' spinning':'')+(won?' won':'')+(slT&&slT.dark?' dark':'')+'"'+(slT?' style="--sbg1:'+slT.bg[0]+';--sbg2:'+slT.bg[1]+';--sink:'+slT.ink+';--sr1:'+slT.reel[0]+';--sr2:'+slT.reel[1]+'"':'')+'><div class="smarq">'+(slT ? esc(slT.name).split(' ').join(' <i>·</i> ') : 'FELT <i>·</i> CLASSIC <i>·</i> 777')+'</div><div class="sreels">';
@@ -368,19 +377,19 @@ function cRenderModal(){
   } else if(m==='cardgames'){
     h += cardGamesHTML(err);
   } else if(m==='tcp'){
-    h += tcpHTML(err);
+    h += cpDock(tcpHTML(err), 'tcp');
   } else if(m==='uth'){
-    h += uthHTML(err);
+    h += cpDock(uthHTML(err), 'uth');
   } else if(m==='lir'){
-    h += lirHTML(err);
+    h += cpDock(lirHTML(err), 'lir');
   } else if(m==='paigow'){
-    h += paigowHTML(err);
+    h += cpDock(paigowHTML(err), 'paigow');
   } else if(m==='pulltab'){
-    h += pulltabHTML(err);
+    h += cpDock(pulltabHTML(err), 'pulltab');
   } else if(m==='war'){
-    h += warHTML(err);
+    h += cpDock(warHTML(err), 'war');
   } else if(m==='reddog'){
-    h += rdHTML(err);
+    h += cpDock(rdHTML(err), 'reddog');
   } else if(m==='gifts'){
     h += giftsHTML();
   } else if(m==='stimulus'){
@@ -397,7 +406,9 @@ function cRenderModal(){
     h += '<div class="cbtns"><button class="btn ghost" data-c="close">Close</button></div>';
   }
   h += '</div></div>';
-  host.innerHTML = h;
+  // the same panel again (a chip dropped, a number came in): swap what it says without fading it in from nothing
+  var key = m+'|'+(m==='ng' && window.NG ? NG.game : ''), old = host._key===key && host.querySelector('.box'), top = old ? old.scrollTop : 0;
+  host._key = key; host.innerHTML = h; if(old){ host.firstChild.classList.add('again'); var nb = host.querySelector('.box'); if(nb && top) nb.scrollTop = top; }
   var bx = host.querySelector('.box'); if(bx && !(CP.spin && CP.spin.going)) bx.insertAdjacentHTML('afterbegin', '<button class="mx" data-c="close" aria-label="Close">✕</button>');
   var a = $('cAmt'); if(a) a.addEventListener('input', function(){ CP.amt = +a.value; var v=$('cAmtV'); if(v) v.textContent = fmt(CP.amt); });
   var f = $('cAuthM'); if(f) f.addEventListener('submit', function(e){ e.preventDefault(); cModalAuth('signup'); });
@@ -565,10 +576,24 @@ function slCount(v){
 }
 document.addEventListener('keydown', function(e){ if(e.code==='Space' && CP.modal==='slots' && !SL.spinning && !/INPUT|TEXTAREA/.test((e.target||{}).tagName||'')){ e.preventDefault(); slotPull(); } });
 addEventListener('felt:lever', function(){ if(CP.modal==='slots' && SL.d3 && !SL.spinning) slotPull(); });
+// real chips at the machine: your bet sits on the tray, drops in when you spin, and wins pour back out
+function slChips(){ var C = window.FELT_CASINO; return SL.d3 && C && C.chips && C.chips.on && C.chips.game==='slots' ? C.chips : null; }
+function slChipBet(k, v){
+  if(SL.spinning) return false; var laid = SL.bet > slBank() ? 0 : SL.bet, nx = Math.max(0, laid + v);
+  if(v > 0 && nx > slBank()){ toast('Not enough chips for that.'); return false; }
+  if(nx > 10000){ toast('The most you can bet here is 10,000.'); return false; }
+  SL.bet = nx; SL.res = null; CP.err = ''; cRenderModal(); return true;
+}
+function slSync(){
+  var c = slChips(); if(!c) return;
+  if(SL.spinning){ c.stacks(slBank()); c.acts([]); return; }
+  var laid = SL.bet > slBank() ? 0 : SL.bet; c.bets(laid ? {bet:laid} : {}); c.stacks(slBank() - laid); c.acts(tbPlatesFor());
+}
 function slotPull(){
   if(SL.spinning) return;
   if(slBank()<SL.bet){ CP.err = SL.fun ? 'Not enough fun chips for this bet.' : 'Not enough chips for this bet. Pick a smaller one.'; cRenderModal(); return; }
-  SL.spinning = true; SL.res = null; CP.err=''; cRenderModal();
+  if(!SL.bet) return;
+  SL.spinning = true; SL.res = null; CP.err=''; if(slChips()) slChips().feed(); cRenderModal();
   var lite = document.documentElement.classList.contains('lite');
   // build long strips that will roll and land on the result
   var strips = [0,1,2].map(function(r){ var el = document.querySelector('#sreel'+r+' .sstrip'); return el; });
@@ -578,8 +603,8 @@ function slotPull(){
     var fin = function(){
       SL.spinning = false; SL.cur = res.reels; SL.res = res; if(res.lucky) luckySet(res.lucky);
       if(CP.me && !SL.fun) CP.me.player.bank = res.bank;
-      cRenderModal();
-      if(res.mult>1){ slWinSound(); slCount(res.win); if(window.FELT_CASINO && SL.d3 && FELT_CASINO.slotWin) FELT_CASINO.slotWin(res.mult); if(res.mult>=50 && typeof cinema==='function') cinema(slName(res), '+'+fmt(res.win)+' chips', 3); }
+      cRenderModal(); if(res.win && slChips()) slChips().pay(res.win);
+      if(res.mult>1){ slWinSound(); slCount(res.win); if(window.FELT_CASINO && SL.d3 && FELT_CASINO.slotWin) FELT_CASINO.slotWin(res.mult); if(res.mult>=50 && typeof cinema==='function') winCine(slName(res), '+'+fmt(res.win)+' chips', 3); }
       if(!SL.fun) cCall('comp.me').then(cGotMe).catch(function(){});
     };
     var C3 = window.FELT_CASINO;
@@ -601,7 +626,7 @@ function slotPull(){
       SL.spinning = false; SL.cur = res.reels; SL.res = res; if(res.lucky) luckySet(res.lucky);
       if(CP.me && !SL.fun) CP.me.player.bank = res.bank;
       cRenderModal();
-      if(res.mult>1){ slWinSound(); slCount(res.win); if(window.FELT_CASINO && SL.d3 && FELT_CASINO.slotWin) FELT_CASINO.slotWin(res.mult); if(res.mult>=50 && typeof cinema==='function') cinema(slName(res), '+'+fmt(res.win)+' chips', 3); }
+      if(res.mult>1){ slWinSound(); slCount(res.win); if(window.FELT_CASINO && SL.d3 && FELT_CASINO.slotWin) FELT_CASINO.slotWin(res.mult); if(res.mult>=50 && typeof cinema==='function') winCine(slName(res), '+'+fmt(res.win)+' chips', 3); }
       if(!SL.fun) cCall('comp.me').then(cGotMe).catch(function(){});
     }, 900+2*450+120);
   }).catch(function(e){ SL.spinning=false; CP.err=(e&&e.message)||'Couldn’t spin.'; cRenderModal(); });

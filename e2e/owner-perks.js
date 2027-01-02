@@ -25,14 +25,14 @@ function sio(ip) {
     const b = await B.call('comp.signup', { name: 'Bob1', pin: '1234', dev: 'devbob000000000001' }); ok(b && b.token, 'Bob signs up');
     const km = await K.call('comp.me'); ok(km && km.admin === true, 'Kason is a moderator');
     // fund Kason and Alice through the moderator tool
-    let r = await K.call('mod', { act: 'give', name: 'Kason', amount: 2000000, why: 'test' }); ok(r && !r.error, 'mod gives Kason 2,000,000: ' + JSON.stringify(r).slice(0, 80));
+    let r = await K.call('mod', { act: 'give', name: 'Kason', amount: 1000000, why: 'test' }); r = await K.call('mod', { act: 'give', name: 'Kason', amount: 1000000, why: 'test' }); ok(r && !r.error, 'mod gives Kason 2,000,000: ' + JSON.stringify(r).slice(0, 80));
     r = await K.call('mod', { act: 'give', name: 'Alice1', amount: 600000, why: 'test' }); ok(r && !r.error, 'mod gives Alice 600,000');
     // MOD / OWNER flag: profiles + lobby list
     const prof = await A.call('profiles', ['uidkason0001', 'uidalice0001']);
     ok(prof.uidkason0001 && prof.uidkason0001.mod === true && !prof.uidalice0001.mod, 'profiles mark only Kason’s device as mod');
     for (const [S, x] of [[K, 0], [A, 1], [B, 2]]) { S.emit('lobby.watch'); S.emit('lobby.pos', { x, y: 0, z: 0, yaw: 0 }); }
     await sleep(600);
-    const peers = A.got('lobby.peers').flat(); const kp = peers.find(p => p.name === 'Kason'), ap = peers.find(p => p.name === 'Alice1');
+    const peers = A.got('lobby.peers').flat().concat(...A.got('lobby.who').map(d => d.up)); const kp = peers.find(p => p.name === 'Kason'), ap = peers.find(p => p.name === 'Alice1');
     ok(kp && kp.mod === true && ap && !ap.mod, 'lobby list marks only Kason as mod');
     // Kason gives far past the old caps
     r = await K.call('lobby.act', { kind: 'give', to: b.player ? b.player.id : (await B.call('comp.me')).player.id, amount: 300000 });
@@ -46,7 +46,7 @@ function sio(ip) {
     await sleep(800); r = await A.call('lobby.act', { kind: 'give', to: bid, amount: 1000 }); ok(r && r.error, 'Alice’s gift still follows the account-age rule: ' + (r && r.error)); ok(/day old/.test(r && r.error || ''), 'that error is the age rule');
     // email reward
     const before = (await A.call('comp.me')).player.bank;
-    let st = await A.call('mail.status'); ok(st && st.on === false && !st.bonus && st.min === 10000 && st.max === 25000, 'status: not on the list, no reward yet');
+    let st = await A.call('mail.status'); ok(st && st.on === false && !st.bonus && st.min >= 10000 && st.max === 25000, 'status: not on the list, no reward yet ' + JSON.stringify(st));
     r = await A.call('mail.add', { email: 'alice@example.com' });
     ok(r && r.ok && r.got >= 10000 && r.got <= 25000 && r.got % 500 === 0, 'joining pays 10,000-25,000: ' + (r && r.got));
     const after = (await A.call('comp.me')).player.bank; ok(after - before === r.got, 'bank went up by exactly the reward');

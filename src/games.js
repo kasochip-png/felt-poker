@@ -135,6 +135,48 @@
     12: { low: [10, 3, 1.6, 1.4, 1.1, 1, 0.5, 1, 1.1, 1.4, 1.6, 3, 10], medium: [33, 11, 4, 2, 1.1, 0.6, 0.3, 0.6, 1.1, 2, 4, 11, 33], high: [170, 24, 8.1, 2, 0.7, 0.2, 0.2, 0.2, 0.7, 2, 8.1, 24, 170] },
     16: { low: [16, 9, 2, 1.4, 1.4, 1.2, 1.1, 1, 0.5, 1, 1.1, 1.2, 1.4, 1.4, 2, 9, 16], medium: [110, 41, 10, 5, 3, 1.5, 1, 0.5, 0.3, 0.5, 1, 1.5, 3, 5, 10, 41, 110], high: [1000, 130, 26, 9, 4, 2, 0.2, 0.2, 0.2, 0.2, 0.2, 2, 4, 9, 26, 130, 1000] }
   } };
+  /* ===================== BINGO =====================
+     75 balls, 5x5 cards with a free middle. Forty balls are called; a card pays once, at its first line, and an early line pays more.
+     About 45% of cards get there. Returns 92.2% (counted over 400,000 cards). */
+  var BINGO = { MIN: 10, MAX: 100000, CALLS: 40, BUY_MS: 15000, BALL_MS: 1150, END_MS: 7000, PAY: [[12, 50], [20, 9], [27, 3], [34, 1.5], [40, 1]] };
+  /* The Big Spin (src/show6.js): three contestants, one or two spins each, closest to 100 without going over. The house pair play the book. */
+  var SHOW = { MIN: 10, MAX: 1e12, WIN: 2.6, HUNDRED: 1, WHEEL: [100, 45, 75, 10, 60, 30, 85, 50, 5, 70, 35, 95, 20, 65, 40, 80, 15, 55, 90, 25], NAMES: ['Echo', 'Belle', 'Ozzy', 'Nova', 'Jett', 'Ivy'], SECOND: { 11: 11, 12: 12, 13: 13, 14: 13, 15: 14, 16: 15, 17: 16, 18: 17, 19: 18, 20: 19 } };
+  /* The Slot Tournament (src/tour6.js): six seats, SPINS free spins each, points only. Everyone draws from the same reels, and spins left over when time runs out are played for you, so each seat has the same one in six chance. */
+  var TOUR = { MIN: 10, MAX: 1e12, SEATS: 6, SPINS: 15, JOIN_MS: 12000, PLAY_MS: 45000, END_MS: 9000, GAP: 900, PAY: [3, 1.7, 1], W: [5, 4, 3, 2, 1], THREE: [100, 150, 300, 800, 3000], TWO: [20, 30, 50, 90, 200], NAMES: ['Echo', 'Belle', 'Ozzy', 'Nova', 'Jett', 'Ivy', 'Hex', 'Flo', 'Kit', 'Pip'] };
+  /* Darts Duel (src/duel6.js): five darts each, turn by turn, highest total wins. You choose where to aim; the server adds the scatter (SD, in
+     board widths from the middle to the outside wire), so no aim is better than a perfect one. A perfect aim returns about 95% against each rival. */
+  var DUEL = { MIN: 10, MAX: 1e12, DARTS: 5, SD: 0.09, RIVALS: [{ n: 'Pip', t: 'Rookie', sd: 0.2, pay: 1.15 }, { n: 'Ozzy', t: 'Regular', sd: 0.12, pay: 1.4 }, { n: 'Nova', t: 'Champion', sd: 0.075, pay: 2.6 }], ORD: [20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5], BULL: 0.05, RING: 0.12, T0: 0.57, T1: 0.65, D0: 0.92 };
+  function duelPts(x, y) { var r = Math.sqrt(x * x + y * y), n; if (r <= DUEL.BULL) return 50; if (r <= DUEL.RING) return 25; if (r > 1) return 0; n = DUEL.ORD[Math.round(Math.atan2(x, -y) / (Math.PI * 2) * 20 + 20) % 20]; return n * (r >= DUEL.T0 && r <= DUEL.T1 ? 3 : r >= DUEL.D0 ? 2 : 1); }
+  function duelDart(x, y, sd, rnd) { var u = (rnd(1000000) + 1) / 1000001, a = rnd(1000000) / 1000000 * Math.PI * 2, m = Math.sqrt(-2 * Math.log(u)) * sd; x = Math.round((x + Math.cos(a) * m) * 1e4) / 1e4; y = Math.round((y + Math.sin(a) * m) * 1e4) / 1e4; return { x: x, y: y, s: duelPts(x, y) }; }
+  function duelSum(l) { return l.reduce(function (a, d) { return a + d.s; }, 0); }
+  function tourSpin(rnd) { return [0, 1, 2].map(function () { var x = rnd(15), i = 0; while (x >= TOUR.W[i]) x -= TOUR.W[i++]; return i; }); }
+  function tourPts(r) { if (r[0] === r[1] && r[1] === r[2]) return TOUR.THREE[r[0]]; var p = r[0] === r[1] || r[0] === r[2] ? r[0] : r[1] === r[2] ? r[1] : -1; return p < 0 ? 5 : TOUR.TWO[p]; }
+  function showSpin(rnd) { return SHOW.WHEEL[rnd(20)]; }
+  function showTotal(v) { var t = v.reduce(function (a, b) { return a + b; }, 0); return t > 100 ? 0 : t; }
+  // should contestant k spin again on s? done = the totals before theirs (a bust counts 0)
+  function showAgain(k, s, done) {
+    if (s >= 100) return false; if (k === 0) return s < 70; var best = Math.max.apply(null, done), t = done.filter(function (x) { return x === best; }).length;
+    if (k === 1) return s / 5 <= (SHOW.SECOND[best / 5] || 10);
+    return s < best || (s === best && best > 0 && (100 - s) / 100 > 1 / (t + 1));
+  }
+  function showHouse(k, rows, rnd) { var v = [showSpin(rnd)]; if (showAgain(k, v[0], rows.slice(0, k).map(function (r) { return showTotal(r.v); }))) v.push(showSpin(rnd)); return v; }
+  // ties go to a spin-off: one spin each, highest stays in
+  function showOff(rows, rnd) { var tot = rows.map(function (r) { return showTotal(r.v); }), best = Math.max.apply(null, tot), left = [0, 1, 2].filter(function (i) { return tot[i] === best; }), off = []; while (left.length > 1) { var o = left.map(function (i) { return [i, showSpin(rnd)]; }), hi = Math.max.apply(null, o.map(function (q) { return q[1]; })); off.push(o); left = o.filter(function (q) { return q[1] === hi; }).map(function (q) { return q[0]; }); } return { off: off, win: left[0] }; }
+  function showPay(bet, won, total) { return Math.floor(bet * ((won ? SHOW.WIN : 0) + (total === 100 ? SHOW.HUNDRED : 0)) + 1e-6); }
+  function bingoCard(rnd) { var c = []; for (var k = 0; k < 5; k++) { var p = []; for (var i = 1; i <= 15; i++) p.push(k * 15 + i); for (var r = 0; r < 5; r++) { var j = r + rnd(15 - r), x = p[r]; p[r] = p[j]; p[j] = x; c[r * 5 + k] = p[r]; } } c[12] = 0; return c; }
+  function bingoBalls(rnd) { var b = []; for (var i = 1; i <= 75; i++) b.push(i); for (i = 74; i > 0; i--) { var j = rnd(i + 1), x = b[i]; b[i] = b[j]; b[j] = x; } return b.slice(0, BINGO.CALLS); }
+  var BINGO_LINES = (function () { var L = [], r, k; for (r = 0; r < 5; r++) { var a = [], b = []; for (k = 0; k < 5; k++) { a.push(r * 5 + k); b.push(k * 5 + r); } L.push(a, b); } L.push([0, 6, 12, 18, 24], [4, 8, 12, 16, 20]); return L; })();
+  function bingoLine(card, called) { var on = {}; called.forEach(function (n) { on[n] = 1; }); for (var i = 0; i < BINGO_LINES.length; i++) if (BINGO_LINES[i].every(function (q) { return q === 12 || on[card[q]]; })) return BINGO_LINES[i]; return null; }
+  function bingoPays(at) { for (var i = 0; i < BINGO.PAY.length; i++) if (at <= BINGO.PAY[i][0]) return BINGO.PAY[i][1]; return 0; }
+  /* ===================== THE CLAW =====================
+     Pick a toy; the grip holds or slips. Every toy returns 93%, the better ones just slip more often. */
+  var CLAW = { MIN: 10, MAX: 100000, TOYS: [['Duck', 2], ['Bear', 4], ['Robot', 10], ['Diamond', 50]], RTP: 0.93 };
+  function clawGrab(k, rnd) { var x = CLAW.TOYS[k][1], win = rnd(100000) < Math.round(CLAW.RTP * 100000 / x); return { win: win, mult: win ? x : 0 }; }
+  /* ===================== COIN FALLS (coin pusher) =====================
+     One coin in, n coins out (each worth your bet), and now and then the gold bar worth 20. Returns 93.2%:
+     25% x1 + 11% x2 + 5% x3 + 2.5% x4 + 1.2% x6 + 0.4% x10 + 0.5% bar x20. */
+  var PUSHER = { MIN: 10, MAX: 100000, BAR: 20, OUT: [[1, 250], [2, 110], [3, 50], [4, 25], [6, 12], [10, 4], ['bar', 5]] };   // out of 1,000
+  function pusherDrop(rnd) { var r = rnd(1000); for (var i = 0; i < PUSHER.OUT.length; i++) { r -= PUSHER.OUT[i][1]; if (r < 0) return PUSHER.OUT[i][0] === 'bar' ? { n: 0, bar: true, mult: PUSHER.BAR } : { n: PUSHER.OUT[i][0], bar: false, mult: PUSHER.OUT[i][0] }; } return { n: 0, bar: false, mult: 0 }; }
   function plinkoDrop(rows, rnd) { var path = [], slot = 0; for (var i = 0; i < rows; i++) { var b = rnd(2); path.push(b); slot += b; } return { path: path, slot: slot }; }
 
   /* ===================== MONEY WHEEL (Big Six) =====================
@@ -234,6 +276,53 @@
     return { spins: spins, back: back, mega: megaHit };
   }
 
+  /* ---------- the Trophy Case: 24 feats, each with one fixed reward ----------
+     v(stats, player) is how far you are; at `need` the trophy is yours. Everything is read from numbers the server already keeps. */
+  var gN = function (k) { return function (s) { return ((s.games || {})[k] || {}).n || 0; }; }, gB = function (k) { return function (s) { return ((s.games || {})[k] || {}).best || 0; }; };
+  var gWon = function (k) { return function (s) { return gB(k)(s) > 0 ? 1 : 0; }; }, kt = function (k) { return function (s) { return (s.kart || {})[k] || 0; }; }, st1 = function (k) { return function (s) { return s[k] || 0; }; };
+  var TROPHIES = [
+    { id: 'liftoff', name: 'Liftoff', how: 'Ride Blast Off once', need: 1, pay: 500, v: gN('crash') },
+    { id: 'shark', name: 'Card Shark', how: 'Play 25 table hands', need: 25, pay: 500, v: st1('hands') },
+    { id: 'sharp', name: 'Sharp Eye', how: 'Score 60 in one round of darts', need: 60, pay: 500, v: st1('dartsBest') },
+    { id: 'chest', name: 'Treasure Hunter', how: 'Open 3 daily chests', need: 3, pay: 1000, v: st1('chestN') },
+    { id: 'wheels', name: 'Green Flag', how: 'Finish a go-kart race', need: 1, pay: 500, v: kt('races') },
+    { id: 'duck', name: 'Got One!', how: 'Win a toy from The Claw', need: 1, pay: 500, v: gWon('claw') },
+    { id: 'coins', name: 'Coin Dropper', how: 'Drop 50 coins at Coin Falls', need: 50, pay: 500, v: gN('pusher') },
+    { id: 'tourist', name: 'Tourist', how: 'Play 10 different games', need: 10, pay: 2000, v: function (s) { return Object.keys(s.games || {}).length; } },
+    { id: 'seven', name: 'Hot Reels', how: 'Win 1,000 or more on one themed slot spin', need: 1000, pay: 1500, v: gB('vslot') },
+    { id: 'gem', name: 'Gem Miner', how: 'Win 1,000 or more in one run of Mines', need: 1000, pay: 1500, v: gB('mines') },
+    { id: 'castle', name: 'Top Floor', how: 'Win 1,000 or more in one Tower Climb', need: 1000, pay: 1500, v: gB('tower') },
+    { id: 'horse', name: 'Photo Finish', how: 'Come out ahead on a horse race', need: 1, pay: 1000, v: gWon('race') },
+    { id: 'bingo', name: 'Bingo!', how: 'Win a game of bingo', need: 1, pay: 1000, v: gWon('bingo') },
+    { id: 'podium', name: 'On the Podium', how: 'Finish in the top 3 of a kart race', need: 1, pay: 1500, v: kt('pods') },
+    { id: 'axe', name: 'Lumberjack', how: 'Score 24 in one round of axe throwing', need: 24, pay: 1000, v: st1('axeBest') },
+    { id: 'arrow', name: 'Straight Shooter', how: 'Score 24 in one round of archery', need: 24, pay: 1000, v: st1('archBest') },
+    { id: 'moon', name: 'Moonshot', how: 'Win 10,000 or more on one Blast Off ride', need: 10000, pay: 3000, v: gB('crash') },
+    { id: 'crown', name: 'High Roller', how: 'Play 500 table hands', need: 500, pay: 3000, v: st1('hands') },
+    { id: 'key', name: 'Key Holder', how: 'Open 14 daily chests', need: 14, pay: 3000, v: st1('chestN') },
+    { id: 'cup', name: 'Speedway Champion', how: 'Win 5 kart races', need: 5, pay: 3000, v: kt('wins') },
+    { id: 'paw', name: 'Best Friend', how: 'Adopt a pet', need: 1, pay: 2000, v: function (s) { return (s.pets || []).length; } },
+    { id: 'drum', name: 'Showstopper', how: 'Win The Big Spin', need: 1, pay: 1500, v: gWon('show') },
+    { id: 'globe', name: 'Seen It All', how: 'Play 20 different games', need: 20, pay: 5000, v: function (s) { return Object.keys(s.games || {}).length; } },
+    { id: 'million', name: 'The Million', how: 'Have 1,000,000 chips in your bank', need: 1000000, pay: 10000, v: function (s, p) { return (p && p.bank) || 0; } }
+  ];
+  function trophiesOf(p) { var s = (p && p.stats) || {}; return { v: TROPHIES.map(function (t) { return Math.max(0, Math.min(t.need, Math.floor(t.v(s, p) || 0))); }), got: s.trophies || [] }; }
+
+  /* ---------- the Road: nine bosses stand at nine games; beat them in order and your own gold statue goes up ---------- */
+  // need: points to score in one go, or (match) rounds to win before the boss does; a round you come out even on doesn't count
+  var ROAD = [
+    { name: 'Penny', game: 'darts', at: 'Darts', need: 40, pay: 1000, body: 'b_coral', hat: 'h_visor', hi: 'I never miss. Beat 40 with three darts?', bye: 'Lucky arm! Off you go, then.' },
+    { name: 'Big Bo', game: 'hoops', at: 'Hoops', need: 10, pay: 1500, body: 'b_sunset', hat: 'h_cap', hi: 'My court. Put up 10 points.', bye: 'Nothing but net. Respect.' },
+    { name: 'Rosa', game: 'hilo', at: 'Hi-Lo', match: 3, pay: 2000, body: 'b_rose', hat: 'h_party', hi: 'Higher or lower? I always know.', bye: 'Okay, you can read cards.' },
+    { name: 'Ringo', game: 'roller', at: 'Ring Roll', need: 150, pay: 3000, body: 'b_reef', hat: 'h_beanie', hi: 'Nine balls. I roll 150 asleep.', bye: 'Who taught you to roll like that?' },
+    { name: 'Duke', game: 'sicbo', at: 'Sic Bo', match: 3, pay: 4000, body: 'b_grape', hat: 'h_cowboy', hi: 'Three dice, and they all like me.', bye: 'Even my dice switched sides.' },
+    { name: 'Tilly', game: 'stacker', at: 'Chip Tower', need: 10, pay: 5000, body: 'b_mint', hat: 'h_prop', hi: 'Ten chips high, or go home.', bye: 'That is one tall tower.' },
+    { name: 'Frost', game: 'air', at: 'Air Hockey', need: 6, pay: 7500, body: 'b_frost', hat: 'h_viking', hi: 'Cold hands, fast puck. Score 6.', bye: 'Ice cold. You win.' },
+    { name: 'Madam Jade', game: 'dragontiger', at: 'Dragon Tiger', match: 4, pay: 10000, body: 'b_jade', hat: 'h_laurel', hi: 'The dragon is mine. Pick your tiger.', bye: 'The tiger has teeth.' },
+    { name: 'Mr. House', game: 'baccarat', at: 'Baccarat', match: 5, pay: 25000, body: 'b_onyx', hat: 'h_top', hi: 'The House always wins. First to five.', bye: 'Impossible. Put up the statue.' }
+  ];
+  // rounds you need: every match lost to this boss spots you one, down to two
+  function roadNeed(B, r) { return Math.max(2, B.match - ((r && r.f) | 0)); }
   /* ---------- horse racing: one shared race for the whole casino ---------- */
   // Each race gets six runners with fresh chances; odds = 93% / chance (rounded down to 0.1), so a win bet returns ~92% on average.
   // The winner is drawn with exactly those chances, the rest of the order the same way (Plackett-Luce), and the run is a
@@ -274,17 +363,69 @@
   }
   function raceSettle(bets, field, order) { var back = 0; for (var h in bets) if (+h === order[0]) back += Math.floor(bets[h] * field[h].odds); return back; }
 
+  /* ---------- batch 4 (Dec 20): Mines, Tower, Dice, Dragon Tiger, Mississippi Stud ---------- */
+  // Mines: 25 tiles, you choose how many mines. Every safe tile raises the cash-out to 97% / (chance of getting this far).
+  var MINES = { N: 25, EDGE: 0.97, MIN: 10, MAX: 1e9, CAP: 10000 };
+  function nCk(n, k) { if (k < 0 || k > n) return 0; var r = 1; for (var i = 1; i <= k; i++) r = r * (n - k + i) / i; return r; }
+  function minesMult(m, k) { if (!k) return 1; return Math.min(MINES.CAP, Math.floor(MINES.EDGE * nCk(MINES.N, k) / nCk(MINES.N - m, k) * 100) / 100); }
+  function minesLay(m, rnd) { var a = []; for (var i = 0; i < MINES.N; i++) a.push(i); for (i = 0; i < m; i++) { var j = i + rnd(MINES.N - i), t = a[i]; a[i] = a[j]; a[j] = t; } return a.slice(0, m).sort(function (x, y) { return x - y; }); }
+  // Tower: climb 8 floors, pick a door on each. Difficulty sets doors and traps per floor.
+  var TOWER = { FLOORS: 8, EDGE: 0.97, MIN: 10, MAX: 1e9, LV: { easy: [4, 1], medium: [3, 1], hard: [2, 1], expert: [3, 2] } };
+  function towerP(lv) { var L = TOWER.LV[lv]; return (L[0] - L[1]) / L[0]; }
+  function towerMult(lv, k) { return k ? Math.floor(TOWER.EDGE / Math.pow(towerP(lv), k) * 100) / 100 : 1; }
+  function towerLay(lv, rnd) { var L = TOWER.LV[lv], out = []; for (var f = 0; f < TOWER.FLOORS; f++) { var d = []; for (var i = 0; i < L[0]; i++) d.push(i); for (i = 0; i < L[1]; i++) { var j = i + rnd(L[0] - i), t = d[i]; d[i] = d[j]; d[j] = t; } out.push(d.slice(0, L[1]).sort()); } return out; }
+  // Dice: a roll from 0.00 to 99.99. Bet over or under a target; pays 99% / chance.
+  var DICE = { MIN: 10, MAX: 1e9, EDGE: 0.99 };
+  function diceChance(t, over) { t = Math.round(t * 100); var n = over ? 9999 - t : t; return n / 10000; }   // over: roll > t, under: roll < t
+  function diceOk(t, over) { var p = diceChance(t, over); return p >= 0.0198 && p <= 0.98; }
+  function diceMult(t, over) { return Math.floor(DICE.EDGE / diceChance(t, over) * 10000) / 10000; }
+  function diceRoll(rnd) { return rnd(10000) / 100; }
+  // Dragon Tiger: one card each from 8 decks, high card wins (ace low). Tie: Dragon/Tiger bets lose half, Tie pays 11 to 1.
+  var DT = { MIN: 10, MAX: 1e9, TIE: 11, SUITED: 50 };
+  function dtVal(c) { return c.r === 14 ? 1 : c.r; }
+  function dtDeal(rnd) { var c = draw(8, 2, rnd); return { dragon: c[0], tiger: c[1] }; }
+  function dtSettle(bets, d) {
+    var a = dtVal(d.dragon), b = dtVal(d.tiger), tie = a === b, back = 0, win = tie ? 'tie' : a > b ? 'dragon' : 'tiger';
+    for (var k in bets) { var v = bets[k] || 0; if (!v) continue;
+      if (k === 'tie') back += tie ? v * (DT.TIE + 1) : 0;
+      else if (k === 'suited') back += tie && d.dragon.s === d.tiger.s ? v * (DT.SUITED + 1) : 0;
+      else if (tie) back += Math.floor(v / 2);
+      else if (k === win) back += v * 2; }
+    return { win: win, back: back };
+  }
+  // Mississippi Stud: ante, two cards of yours and three shared. Before each shared card: bet 1x-3x the ante, or fold.
+  var MS = { MIN: 10, MAX: 1e9, PAY: [['Royal Flush', 500], ['Straight Flush', 100], ['Four of a Kind', 40], ['Full House', 10], ['Flush', 6], ['Straight', 4], ['Three of a Kind', 3], ['Two Pair', 2], ['Jacks or Better', 1], ['Pair of 6s to 10s', 0]] };
+  function msRank(h) { var v = vpRank(h); if (v >= 0) return v; var cnt = {}; for (var i = 0; i < 5; i++) cnt[h[i].r] = (cnt[h[i].r] || 0) + 1; for (var r in cnt) if (cnt[r] === 2 && +r >= 6) return 9; return -1; }
+  function msDeal(rnd) { return draw(1, 5, rnd); }   // [0,1] yours, [2,3,4] shared, turned one by one
+  function msSettle(ante, raises, cards) { var w = ante + raises.reduce(function (a, x) { return a + x; }, 0), k = msRank(cards);
+    return { rank: k, name: k >= 0 ? MS.PAY[k][0] : 'No pair', back: k < 0 ? 0 : w * (1 + MS.PAY[k][1]), wager: w }; }
+
   var api = { SUITS: SUITS, draw: draw, clampBet: clampBet,
     BAC: BAC, bacVal: bacVal, bacTotal: bacTotal, bankerDraws: bankerDraws, bacDeal: bacDeal, bacSettle: bacSettle,
     SICBO: SICBO, sbValid: sbValid, sbWins: sbWins, sbRoll: sbRoll, sbSettle: sbSettle,
     VP: VP, vpRank: vpRank, vpDeck: vpDeck, vpDraw: vpDraw, vpPays: vpPays,
     KENO: KENO, kenoDraw: kenoDraw, kenoPays: kenoPays, kenoValid: kenoValid,
     HILO: HILO, hiloP: hiloP, hiloMult: hiloMult, hiloCard: hiloCard, hiloOk: hiloOk,
-    PLINKO: PLINKO, plinkoDrop: plinkoDrop,
+    DUEL: DUEL, duelPts: duelPts, duelDart: duelDart, duelSum: duelSum, TOUR: TOUR, tourSpin: tourSpin, tourPts: tourPts, SHOW: SHOW, showSpin: showSpin, showTotal: showTotal, showAgain: showAgain, showHouse: showHouse, showOff: showOff, showPay: showPay,
+    BINGO: BINGO, bingoCard: bingoCard, bingoBalls: bingoBalls, bingoLine: bingoLine, bingoPays: bingoPays, CLAW: CLAW, clawGrab: clawGrab, PUSHER: PUSHER, pusherDrop: pusherDrop, PLINKO: PLINKO, plinkoDrop: plinkoDrop,
     SIX: SIX, sixSpin: sixSpin,
     SCRATCH: SCRATCH, scratchBuy: scratchBuy,
     CRASH: CRASH, crashPoint: crashPoint, crashAt: crashAt, crashMs: crashMs,
     VS: VS, vsSpin: vsSpin, vsEval: vsEval, vsPlay: vsPlay, vsMegaShare: vsMegaShare,
     RACE: RACE, raceField: raceField, raceRun: raceRun, raceAt: raceAt, raceSettle: raceSettle };
+  // The golden table: every hour another game on the floor turns gold; five rounds there earn a Lucky Box (at most `day` a day)
+  var GOLD = { games: ['blackjack', 'plinko', 'roulette', 'crash', 'craps', 'baccarat', 'race', 'sicbo', 'slots', 'six', 'poker', 'pusher'], need: 5, day: 6,
+    at: function (t) { var h = Math.floor(t / 36e5); return { h: h, game: GOLD.games[(h * 5) % 12], ends: (h + 1) * 36e5 }; } };
+  // Game of the Week (Kason's idea 315): from Monday, midnight Central, one game gives double XP, and 25 rounds there pay chips once
+  var WEEKGAME = { games: ['crash', 'blackjack', 'plinko', 'poker', 'roulette', 'inbetween', 'craps', 'slots', 'baccarat', 'six', 'sicbo', 'pusher'], need: 25, pay: 10000,
+    name: { crash: 'Blast Off', blackjack: 'Blackjack', plinko: 'Plinko', poker: 'Hold\u2019em', roulette: 'Roulette', inbetween: 'In-Between', craps: 'Craps', slots: 'Slots', baccarat: 'Baccarat', six: 'Money Wheel', sicbo: 'Sic Bo', pusher: 'Coin Falls' },
+    at: function (t) { var W = 6048e5, z = Date.UTC(2026, 11, 28, 6), w = Math.floor((t - z) / W); return { w: w, game: WEEKGAME.games[((w % 12) + 12) % 12], ends: z + (w + 1) * W }; } };
+  // the score to beat: every day each free skill game has a name and a score on it. Beat it and it is your name up there, with chips once a day for each game
+  var DAYTOP = { pay: 1000, names: ['Pip', 'Ozzy', 'Nova', 'Echo', 'Bella', 'Queenie', 'Arthur', 'Lucky Lou', 'Neon Nia', 'Tux'],
+    g: { darts: [55, 100], axe: [10, 18], archery: [12, 20], stacker: [9, 20], toss: [90, 220], hoops: [12, 28], moles: [16, 32], air: [6, 15], pool: [50, 120], light: [14, 26], roller: [150, 260], shoot: [90, 200], liar: [60, 130] },
+    at: function (day, game) { var q = DAYTOP.g[game]; if (!q) return null; var h = 2166136261, s = day + '|' + game; for (var i = 0; i < s.length; i++) h = Math.imul(h ^ s.charCodeAt(i), 16777619); h ^= h >>> 13; h = Math.imul(h, 1540483477); h = (h ^ h >>> 15) >>> 0; return { name: DAYTOP.names[h % 10], score: Math.round(q[0] + (q[1] - q[0]) * ((h >>> 8) % 1000) / 1000) }; } };
+  // the chip shower: twice an hour, 40 seconds, each chip you walk into is worth `pay`
+  var SHOWER = { every: 18e5, off: 12e5, ms: 4e4, pay: 100, max: 40, at: function (t) { var id = Math.floor((t - SHOWER.off) / SHOWER.every), s = id * SHOWER.every + SHOWER.off, k = t - s; return { id: id, start: s, on: k < SHOWER.ms, left: Math.max(0, SHOWER.ms - k), next: s + SHOWER.every }; } };
+  Object.assign(api, { DAYTOP: DAYTOP, ROAD: ROAD, roadNeed: roadNeed, SHOWER: SHOWER, GOLD: GOLD, WEEKGAME: WEEKGAME, TROPHIES: TROPHIES, trophiesOf: trophiesOf, nCkTest: nCk, MINES: MINES, minesMult: minesMult, minesLay: minesLay, TOWER: TOWER, towerP: towerP, towerMult: towerMult, towerLay: towerLay, DICE: DICE, diceChance: diceChance, diceOk: diceOk, diceMult: diceMult, diceRoll: diceRoll, DT: DT, dtVal: dtVal, dtDeal: dtDeal, dtSettle: dtSettle, MS: MS, msRank: msRank, msDeal: msDeal, msSettle: msSettle });
   if (typeof module === 'object' && module.exports) module.exports = api; else root.FELT_GAMES = api;
 })(this);

@@ -51,11 +51,14 @@ function poseOf(kind, t, ph, o, spd) {
     sit(); o[7] = -0.95; o[8] = -0.7; o[9] = -0.95; o[10] = -0.75; o[11] = o[12] = 0.1;
     const sip = win(t, ph, 8, 1.8);
     if (sip >= 0) { const k = Math.sin(sip * Math.PI); o[9] = -0.95 + 0.35 * k; o[10] = -0.75 - 1.45 * k; o[12] = 0.1 + 0.15 * k; }
+  } else if (kind === 'drive') { sit(); o[0] = 0.24; o[1] = -0.12; o[4] = o[6] = 0.5; o[7] = o[9] = -1.15; o[8] = o[10] = -0.35; o[11] = o[12] = -0.1;   // behind the wheel of a car (src/cars6.js)
   } else if (kind === 'sit') { sit(); o[7] = o[9] = -0.5; o[8] = o[10] = -0.9; o[11] = o[12] = 0.1; }
   else if (kind === 'deal') {   // dealers and bartenders: hands busy over the table
     o[1] = 0.06; o[7] = o[9] = -0.8; o[8] = o[10] = -0.7; o[11] = o[12] = 0.1;
     const d = win(t, ph, 5, 1.2); if (d >= 0) { const k = Math.sin(d * Math.PI); o[9] = -0.8 - 0.5 * k; o[10] = -0.7 + 0.5 * k; o[12] = 0.1 - 0.3 * k; }
     const fl = win(t, ph + 0.5, 17, 2.4); if (fl >= 0) { const k = Math.sin(fl * Math.PI); o[7] = -1.05 - 0.4 * k; o[8] = -0.9; o[11] = 0.1 + 0.2 * k; o[9] = -1.0; o[10] = -0.9 + Math.sin(t * 0.02) * 0.25 * k; }   // card fan and chip roll
+  } else if (kind === 'dart') { o[9] = -1.5; o[10] = -2.05 + Math.sin(t * 0.012) * 0.08; o[12] = 0.02; o[1] = 0.05; o[3] = -0.12; o[5] = 0.14;   // lining up a dart (src/duel6.js)
+  } else if (kind === 'dartGo') { o[9] = -1.62; o[10] = -0.08; o[12] = 0.0; o[1] = 0.12; o[3] = -0.12; o[5] = 0.2;
   } else if (kind === 'wave') { o[9] = -2.75; o[10] = -0.3 + Math.sin(t * 0.02) * 0.45; o[12] = 0.35; }
   else if (kind === 'cheer' || kind === 'cheerSit') {   // a big win nearby: arms up, bouncing
     if (kind === 'cheerSit') sit(); else o[0] = RIG.legH + Math.abs(Math.sin(t * 0.016 + ph)) * 0.08;
@@ -126,9 +129,9 @@ function rigBuild(root, g, bodyM, look, opt) {
 let RIGG_ = null;
 function RIGG() {
   if (RIGG_) return RIGG_;
-  const shoe = new THREE.SphereGeometry(0.1, 14, 10); shoe.scale(1, 0.62, 1.55);
+  const shoe = new THREE.SphereGeometry(0.1, 20, 14); shoe.scale(1, 0.62, 1.55);
   return (RIGG_ = { thigh: new THREE.CapsuleGeometry(RIG.legR, RIG.thigh - 0.04, 4, 12), shin: new THREE.CapsuleGeometry(RIG.legR * 0.92, RIG.shin - 0.05, 4, 12), shoe,
-    upper: new THREE.CapsuleGeometry(RIG.armR, RIG.upper - 0.05, 4, 12), fore: new THREE.CapsuleGeometry(RIG.armR * 0.9, RIG.fore - 0.05, 4, 12), hand: new THREE.SphereGeometry(RIG.handR, 12, 9), pelvis: new THREE.CapsuleGeometry(0.15, 0.2, 4, 12).rotateZ(Math.PI / 2).scale(1, 0.85, 0.95), card: new THREE.PlaneGeometry(0.16, 0.23).translate(0, 0.1, 0), chip: new THREE.CylinderGeometry(0.06, 0.06, 0.02, 16).rotateX(Math.PI / 2) });
+    upper: new THREE.CapsuleGeometry(RIG.armR, RIG.upper - 0.05, 4, 12), fore: new THREE.CapsuleGeometry(RIG.armR * 0.9, RIG.fore - 0.05, 4, 12), hand: new THREE.SphereGeometry(RIG.handR * 1.12, 16, 12), pelvis: new THREE.CapsuleGeometry(0.15, 0.2, 4, 12).rotateZ(Math.PI / 2).scale(1, 0.85, 0.95), card: new THREE.PlaneGeometry(0.16, 0.23).translate(0, 0.1, 0), chip: new THREE.CylinderGeometry(0.06, 0.06, 0.02, 16).rotateX(Math.PI / 2) });
 }
 function rigApply(av, P) {
   const r = av.userData.rig; if (!r) return;
@@ -151,17 +154,22 @@ function strideOf(v, sc) { return sc * Math.min(2.7, 1.0 + 0.24 * v / sc); }
 function runOf(v, sc) { return Math.max(0, Math.min(1, (v / sc - 1.8) / 3.2)); }
 function gaitStep(r, d, sc) { r.phase = ((r.phase || 0) + d / strideOf(r.v || 0, sc) * Math.PI * 2) % (Math.PI * 200); }
 const _rq = new Float32Array(PN);
-function stepPeople(t, dt) {
+let _rf = 0; const _rs = new THREE.Sphere(new THREE.Vector3(), 2.2), _rfr = new THREE.Frustum(), _rfm = new THREE.Matrix4();
+function stepPeople(t, dt0) {
+  _rf++; if (cam) _rfr.setFromProjectionMatrix(_rfm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse));
   for (const av of RIGGED) {
     const r = av.userData.rig;
     if (!av.parent) { if (++r.miss > 300) RIGGED.delete(av); continue; } r.miss = 0;
     if (!av.visible) continue;
+    // people far away move every other frame, and people behind you every sixth (they catch up on the ground they covered)
+    r.due = (r.due || 0) + dt0; if (cam && av !== me && av.parent === scene) { const d2 = av.position.distanceToSquared(cam.position); _rs.center.copy(av.position); _rs.center.y += 1; const ev = !_rfr.intersectsSphere(_rs) ? 6 : d2 > 324 ? 2 : 1; if (ev > 1 && (_rf + av.id) % ev) continue; }
+    const dt = r.due; r.due = 0;
     // anyone moving across the floor (you, other players, bartenders) walks; standing still they go back to what they were doing
     const p = av.position; let st = r.state;
     const sc = av.scale.x || 1;
     if (r.last) { const d = Math.hypot(p.x - r.last.x, p.z - r.last.z), v = d / Math.max(1, dt) * 1000; r.v = (r.v || 0) * 0.75 + Math.min(v, 30) * 0.25; gaitStep(r, d, sc); }
     r.last = r.last || new THREE.Vector3(); r.last.copy(p);
-    const canWalk = st !== 'cards' && st !== 'slot' && st !== 'bar' && st !== 'sit', walking = r.v > 0.3 && canWalk;
+    const canWalk = st !== 'cards' && st !== 'slot' && st !== 'bar' && st !== 'sit' && st !== 'drive', walking = r.v > 0.3 && canWalk;
     if (av.userData.waveUntil > t) st = 'wave';
     else if (av.userData.tell && st === 'cards') st = av.userData.tell === 'bluff' ? 'tellBluff' : 'tellStrong';
     else if (st === 'stand' && av.userData.hand) st = 'hold';

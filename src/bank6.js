@@ -1,0 +1,61 @@
+/* ---------------- The Chip Bank at the real vault (Dec 23) ----------------
+   Step up to the bank and the big round door swings open: gold bars inside (more of them the more you have saved), a counter in
+   front. Drop chips on the vault plate to deposit, drag chips back off it to withdraw. Rules stay in src/markets.js. */
+const BANK6 = { o: null, on: false, hinge: null, hub: null, bars: null, max: 0, shown: -1, open: 0, tray: null, sig: '', last: 0 };
+// a cast gold bar: narrower on top, a pressed panel with its stamp
+function ingot6(w, h, d) {
+  const g = new RoundedBoxGeometry(w, h, d, 2, Math.min(w, h, d) * 0.14), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const k = 1 - (p.getY(i) / h + 0.5) * 0.24; p.setX(i, p.getX(i) * (1 - (1 - k) * d / w)); p.setZ(i, p.getZ(i) * k); } g.computeVertexNormals(); return g;
+}
+// called by bankHall5: the vault front, 1.7 m deep so there is a real room behind the door
+function vault6(F, vz, VR, m) {
+  const D = 1.7, fz = vz + D, cy = VR + 0.9, W = VR * 2 + 1.6, sh = new THREE.Shape(); sh.moveTo(-W / 2, -W / 2); sh.lineTo(W / 2, -W / 2); sh.lineTo(W / 2, W / 2); sh.lineTo(-W / 2, W / 2); sh.closePath(); const h = new THREE.Path(); h.absarc(0, 0, VR, 0, Math.PI * 2, true); sh.holes.push(h);
+  const front = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: 0.5, bevelEnabled: false, curveSegments: 48 }), m.marble); F.put(front, 0, cy, fz - 0.2);
+  for (const s of [-1, 1]) F.put(new THREE.Mesh(new THREE.BoxGeometry(0.4, W, D), m.marble), s * (W / 2 - 0.2), cy, vz + D / 2 - 0.1); F.put(new THREE.Mesh(new THREE.BoxGeometry(W, 0.4, D), m.marble), 0, cy + W / 2 - 0.2, vz + D / 2 - 0.1);
+  const mouth = new THREE.Group(); mouth.position.set(0, cy, fz + 0.3); F.g.add(mouth);
+  const inM = new THREE.MeshStandardMaterial({ color: 0x8f949e, metalness: 0.75, roughness: 0.35, side: THREE.BackSide, emissive: 0x4a3512, emissiveIntensity: 0.55 }); F.put(new THREE.Mesh(new THREE.CylinderGeometry(VR, VR, D + 0.2, 48, 1, true).rotateX(Math.PI / 2), inM), 0, cy, vz + D / 2 + 0.15);
+  const box = canvasTex(1024, 1024, (g, w) => { g.fillStyle = '#4a3a1c'; g.fillRect(0, 0, w, w); for (let i = 0; i < 12; i++) for (let j = 0; j < 14; j++) { const x = i * w / 12 + 5, y = j * w / 14 + 5, a = w / 12 - 10, b = w / 14 - 10, q = g.createLinearGradient(x, y, x + a, y + b); q.addColorStop(0, '#f3d88e'); q.addColorStop(0.5, '#c4963d'); q.addColorStop(1, '#8a6322'); g.fillStyle = q; g.fillRect(x, y, a, b); g.fillStyle = '#2a1c08'; g.beginPath(); g.arc(x + a * 0.5, y + b * 0.66, 5, 0, 7); g.fill(); g.font = '700 20px Inter, Arial'; g.textAlign = 'center'; g.fillText(String(j * 12 + i + 1), x + a / 2, y + b * 0.42); } });
+  F.put(new THREE.Mesh(new THREE.CircleGeometry(VR, 48), new THREE.MeshStandardMaterial({ map: box, roughness: 0.4, metalness: 0.3, emissive: 0xffd890, emissiveMap: box, emissiveIntensity: 0.35 })), 0, cy, vz + 0.12);   // a wall of deposit boxes
+  const fy = cy - VR * 0.72, fw = VR * 2 * Math.sqrt(1 - 0.72 * 0.72); F.put(new THREE.Mesh(new THREE.BoxGeometry(fw, 0.08, D + 0.1), m.steel), 0, fy, vz + D / 2 + 0.1);
+  F.put(new THREE.Mesh(new THREE.TorusGeometry(VR - 0.1, 0.035, 8, 64), new THREE.MeshBasicMaterial({ color: 0xffe2a0, toneMapped: false })), 0, cy, vz + 0.3);
+  // the savings: bars stacked up from the floor, as many as your balance earns
+  const list = []; for (let l = 0; l < 7; l++) for (let r = 0; r < 2; r++) for (let i = 0; i < 6 - (l >> 1); i++) list.push([(i - (5 - (l >> 1)) / 2) * 0.56, fy + 0.13 + l * 0.17, vz + 0.75 + r * 0.42]);
+  const bars = new THREE.InstancedMesh(ingot6(0.5, 0.16, 0.36), new THREE.MeshStandardMaterial({ color: 0xe8b84e, metalness: 0.9, roughness: 0.24, emissive: 0x6a4408 }), list.length), q = new THREE.Matrix4(); list.forEach((p, i) => bars.setMatrixAt(i, q.makeTranslation(...p))); bars.userData.dyn = true; bars.count = 24; F.g.add(bars);
+  // the door, hinged on the right
+  const hinge = new THREE.Group(); hinge.userData.dyn = true; F.put(hinge, VR, cy, fz + 0.1); const door = new THREE.Group(); door.position.set(-VR, 0, 0.35); hinge.add(door);
+  const hub = new THREE.Group(); hub.position.set(-VR, 0, 0.75); hinge.add(hub);
+  const spare = () => {   // built in code, if the finished model can't be fetched
+  mouth.add(new THREE.Mesh(new THREE.TorusGeometry(VR + 0.25, 0.28, 16, 64), m.gold));
+  // machined in steps: a brushed plug, a raised collar with its bolts, a dished middle, gauges and hinge blocks
+  const brushed = new THREE.MeshStandardMaterial({ color: 0xc9cdd4, metalness: 1, roughness: 0.3, ...skin6({ rows: [0.32, 0.55, 0.8], cols: 0, rivets: 0 }) }), darkS = new THREE.MeshStandardMaterial({ color: 0x4a4e57, metalness: 0.9, roughness: 0.4 });
+  { const disc = turned6([[0, 0.44], [0.5, 0.44], [0.52, 0.4], [VR * 0.38, 0.37], [VR * 0.4, 0.42], [VR * 0.52, 0.42], [VR * 0.54, 0.34], [VR * 0.7, 0.34], [VR * 0.72, 0.46], [VR * 0.86, 0.46], [VR * 0.88, 0.38], [VR - 0.02, 0.36], [VR, 0.32], [VR - 0.02, 0.1], [VR - 0.05, -0.06], [VR - 0.12, -0.35], [0, -0.35]].reverse(), brushed, true, 96); disc.rotation.x = Math.PI / 2; door.add(disc); }
+  for (const [r, t] of [[VR * 0.53, 0.03], [VR * 0.71, 0.03], [VR * 0.87, 0.035]]) door.add(new THREE.Mesh(new THREE.TorusGeometry(r, t, 10, 96).translate(0, 0, r > VR * 0.8 ? 0.42 : 0.4), m.gold));
+  for (let k = 0; k < 24; k++) { const a = k * Math.PI / 12, b = new THREE.Mesh(new THREE.CylinderGeometry(0.062, 0.07, 0.07, 6).rotateX(Math.PI / 2), darkS); b.position.set(Math.cos(a) * VR * 0.79, Math.sin(a) * VR * 0.79, 0.49); door.add(b); }
+  for (let k = 0; k < 3; k++) { const a = k * 2.0944 + 0.5, r = VR * 0.62, q = new THREE.Group(); q.position.set(Math.cos(a) * r, Math.sin(a) * r, 0.37); q.add(new THREE.Mesh(new THREE.CylinderGeometry(0.15, 0.16, 0.08, 32).rotateX(Math.PI / 2), m.gold)); const f = new THREE.Mesh(new THREE.CircleGeometry(0.125, 32), new THREE.MeshBasicMaterial({ map: gaugeTex6() })); f.position.z = 0.042; q.add(f); door.add(q); }
+  for (let k = 0; k < 10; k++) { const a = k * Math.PI / 5, b = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 0.9, 16), m.gold); b.position.set(Math.cos(a) * (VR - 0.35), Math.sin(a) * (VR - 0.35), 0); b.rotation.z = a + Math.PI / 2; door.add(b); }
+  hub.add(new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.3, 24).rotateX(Math.PI / 2), m.gold), new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.075, 14, 72), m.gold)); for (let k = 0; k < 6; k++) { const a = k * Math.PI / 3; const kb = new THREE.Mesh(new THREE.SphereGeometry(0.12, 20, 14), m.gold); kb.position.set(Math.cos(a) * 1.3, Math.sin(a) * 1.3, 0); hub.add(kb); } hub.add(new THREE.Mesh(new THREE.SphereGeometry(0.3, 28, 14, 0, 6.2832, 0, 1.4).rotateX(Math.PI / 2).translate(0, 0, 0.08), m.gold)); for (let k = 0; k < 3; k++) { const sp = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 2.9, 10), m.gold); sp.rotation.z = k * Math.PI / 3; hub.add(sp); }
+  };
+  // the finished model (public/models/vault.glb, from tools/blender/vault.py): door, wheel and the steel mouth it closes into
+  const all = new THREE.Group(); let coded = false; model6('vault', all, () => { coded = true; spare(); }, () => { if (coded) return; const g = all.children[0]; for (const q of g.children.slice()) (/^Hub/.test(q.name) ? hub : /^Frame/.test(q.name) ? mouth : door).add(q); mouth.updateMatrixWorld(true); });
+  door.add(new THREE.Mesh(new THREE.PlaneGeometry(1.42, 0.2).translate(0, 1.81, 0.413), new THREE.MeshBasicMaterial({ transparent: true, map: canvasTex(1024, 144, (g, w, h) => { g.clearRect(0, 0, w, h); g.fillStyle = '#2a1706'; g.font = '700 104px Cinzel, Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('FELT CHIP BANK', w / 2, h / 2 + 4, w - 40); }) })));
+  const o = new THREE.Group(); o.position.set(0, 0, fz + 5.6); F.g.add(o); F.g.updateMatrixWorld(true); o.userData = { P: o.matrixWorld.clone() }; F.g.remove(o); o.userData = { kind: 'ng', game: 'bank', P: o.userData.P, seats: [] };
+  Object.assign(BANK6, { o, hinge, hub, bars, max: list.length, shown: -1, open: 0 }); BANK6.last = 0;
+  anim.push(t => { const B = BANK6, dt = Math.min(0.1, (t - B.last) / 1000); B.last = t; const to = B.on ? 1 : 0; if (B.open !== to) { B.open += Math.sign(to - B.open) * Math.min(Math.abs(to - B.open), dt / 1.5); const e = B.open * B.open * (3 - 2 * B.open); hinge.rotation.y = e * 1.95; hub.rotation.z = -Math.min(1, B.open * 3) * 4; needs = true; } else if (!B.on) hub.rotation.z = Math.sin(t / 3000) * 0.8;
+    if (B.on) bankSync6(t); });
+}
+function bankDef6() { return { cells: [{ key: 'vault', x0: -0.62, x1: 0.62, z0: 0.42, z1: 0.94, cx: 0, cz: 0.68 }], y: 1.302, cap: 4, dealer: [0, 1.36, -1.4], cam: [[0, 3.75, 4.55], [0, 1.55, -2.0]], acts: cpLedge(1.36, 1.3), home: { y: 1.302, at: (i, n) => ({ x: (i - (n - 1) / 2) * 0.3, z: 1.17 }) } }; }
+function gaugeTex6() { return gaugeTex6.t || (gaugeTex6.t = canvasTex(128, 128, (g, w) => { g.fillStyle = '#f2ecdc'; g.fillRect(0, 0, w, w); g.translate(64, 64); g.strokeStyle = '#2a241a'; for (let i = 0; i <= 20; i++) { const a = -2.4 + i * 0.24; g.lineWidth = i % 5 ? 1.5 : 4; g.beginPath(); g.moveTo(Math.sin(a) * 52, -Math.cos(a) * 52); g.lineTo(Math.sin(a) * (i % 5 ? 44 : 38), -Math.cos(a) * (i % 5 ? 44 : 38)); g.stroke(); } g.strokeStyle = '#b3141d'; g.lineWidth = 5; g.beginPath(); g.moveTo(-8, 10); g.lineTo(30, -32); g.stroke(); g.fillStyle = '#b3141d'; g.beginPath(); g.arc(0, 0, 8, 0, 7); g.fill(); })); }
+// a wood counter with a printed cloth top (the caller draws on it), standing where the table's matrix P says
+function desk6(P, tb, W) {
+  const g = new THREE.Group(), z0 = 0.3, z1 = 1.62, d = z1 - z0, zc = (z0 + z1) / 2, add6 = (geo, m, x, y, z) => { const q = new THREE.Mesh(geo, m); q.position.set(x, y, z); g.add(q); };
+  add6(new RoundedBoxGeometry(W + 0.1, 0.1, d + 0.1, 3, 0.03), M.wood, 0, 1.245, zc); add6(new RoundedBoxGeometry(W - 0.2, 1.2, 0.6, 3, 0.04), M.wood, 0, 0.62, zc); for (const y of [0.12, 1.12]) add6(new THREE.BoxGeometry(W - 0.14, 0.05, 0.66), mats6().gold, 0, y, zc);
+  const c = document.createElement('canvas'); c.width = Math.round(W * 420); c.height = Math.round((1.33 - z0) * 420); const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; const top = new THREE.Mesh(new THREE.PlaneGeometry(W, 1.33 - z0), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.9 })); top.rotation.x = -Math.PI / 2; top.position.set(0, 1.3, (z0 + 1.33) / 2); g.add(top);
+  g.position.setFromMatrixPosition(P); g.quaternion.setFromRotationMatrix(P); tb.add(g); return { c, tex };
+}
+function bankOpen6(P, tb) { BANK6.tray = desk6(P, tb, 2.5); BANK6.on = true; BANK6.sig = ''; }
+function bankClose6() { BANK6.on = false; BANK6.tray = null; }
+function bankSync6(t) {
+  const S = window.MK && MK.bank, T = BANK6.tray; if (!S || !T) return; const n = S.bal > 0 ? Math.max(1, Math.min(BANK6.max, Math.round(Math.pow(Math.log10(S.bal + 1) / 7, 1.5) * BANK6.max))) : 0; if (n !== BANK6.shown && t - (BANK6.step || 0) > 60) { BANK6.step = t; BANK6.shown = BANK6.shown < 0 ? n : BANK6.shown + Math.sign(n - BANK6.shown); BANK6.bars.count = BANK6.shown; needs = true; }
+  const sig = S.bal + '|' + S.nextPay; if (sig === BANK6.sig) return; BANK6.sig = sig; const c = T.c.getContext('2d'), W = T.c.width, H = T.c.height, f = v => Math.round(v).toLocaleString('en-US'); c.fillStyle = '#123a5a'; c.fillRect(0, 0, W, H); c.strokeStyle = '#e9bd55'; c.lineWidth = 5; c.strokeRect(6, 6, W - 12, H - 12);
+  c.fillStyle = 'rgba(0,0,0,.32)'; c.fillRect(W / 2 - 260, 50, 520, 218); c.lineWidth = 4; c.strokeRect(W / 2 - 260, 50, 520, 218); c.fillStyle = '#ffe7b0'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '700 34px Cinzel, Georgia'; c.fillText('IN THE VAULT', W / 2, 78); c.font = '900 40px Inter, Arial'; c.fillText(f(S.bal), W / 2, 244, 500);
+  c.font = '700 26px Inter, Arial'; c.fillStyle = '#bfe0ff'; for (const [x, a, b] of [[135, 'NEXT PAYOUT', S.bal ? '+' + f(S.nextPay || 0) : '10% a day'], [W - 135, 'EARNED', '+' + f(S.earned || 0)]]) { c.font = '700 24px Inter, Arial'; c.fillText(a, x, 130, 230); c.font = '900 34px Inter, Arial'; c.fillText(b, x, 172, 230); } T.tex.needsUpdate = true; needs = true;
+}

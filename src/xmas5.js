@@ -7,7 +7,7 @@ let XM5 = null;
 // keep flakes out of a 3 m column around the camera: a flake right in front of the lens draws as a big grey blob
 const xmas5Out = x => Math.abs(x) < 3 ? x + Math.sign(x || 1) * 3 : x;
 function xmas5Ensure() {
-  if (!G5ON || !scene) return null;
+  if (!G5ON || !scene || !XMAS5_ON) return null;   // no snow or sleigh once the decor is down
   if (XM5 && XM5.scene === scene) return XM5;
   XM5 = { scene, g: new THREE.Group(), gifts: [], sleigh: null, fly: null, snow: null, last: 0 };
   add(XM5.g);

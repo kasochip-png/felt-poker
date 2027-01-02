@@ -2,6 +2,41 @@
 
 The same notes appear in the game under **Menu → Update log**.
 
+## v6.0 · The biggest update yet (January 2027, ships when Kason says go)
+- New floor: round hall, glass dome, four levels, water, statues (levels6.js, rotunda6.js, pieces6.js). Every game is a real 3D piece with real chips; nothing plays in a menu. New horses, darts, axe, archery, pull tabs, bank vault, exchange, sportsbook stadiums, craps extra bets.
+- Map: overhead pictures rendered from the real floor (map6.js).
+- Chip sinks: Make It Rain (rain6.js, comp.rain), The Card Room (card6.js, comp.card: 75K / 2.5M / 100M), Auction House (server/auction.js, auction6.js, comp.auc: eight treasures, bids held and refunded, survives restarts, opening price +20% per copy sold up to 10x).
+- New games, all real pieces: Coin Falls coin pusher (pusher6.js, g.pusher, 93.2%), The Claw (claw6.js, g.claw, 93%), Bingo Hall (bingo6.js, g.bingo.*, 92.2%, one shared draw, pays by how early the line comes).
+- Fixed: 14 places in the map's All places list did nothing (goTo falls back to the piece's own name; test e2e/goto.js), and going to levels 3 and 4 checked for obstacles on level 2.
+- The old Christmas welcome card is now a weekly Blast Off reminder that never covers a game.
+- Fixed: going straight from Blast Off to another game kept the Blast Off camera.
+- Live boards are redrawn only when in view, one per frame, and less often far away (redraw6 in batch6.js).
+- Fixed: Hoops let you keep shooting after time ran out while a ball was in the air.
+- Stop the Light (light6.js): full-size arcade ring of 40 racing bulbs with a red button, free skill game, best score lightBest.
+- Smoother: the quality ladder tries every step (glow, resolution, small far things, shadows) and helps very slow machines; walking maps are built behind the loading screen.
+- Fixed: your character (and other players) could vanish for up to three seconds after starting to walk (batch6 specks used a remembered position).
+- The Pet Shop (pets6.js, comp.pet): Mittens 75K, Biscuit 600K, Tux 3M, Ember 40M. Yours for good, follows you, everyone sees it.
+- The Sky Studio (studio6.js, comp.screen): 50K, 250K or 1M puts your character on every big screen for 20, 40 or 60 seconds. One at a time, two-minute break after each so the regular screens and ads stay on.
+- The Showroom (cars6.js, comp.car): Comet 750K, Midnight 7.5M, Aurora 75M. Owned for good, driven on the floor (X), hidden while seated and on the Sky Run. Free one-minute test drives.
+- Air Hockey (airhockey6.js): one minute against a robot that gets sharper as you score. Free, best score saved (airBest).
+- Hoops and Mole Mania (arcade6.js): full-size free skill games, best score saved (hoopBest, moleBest), Pass XP through comp.darts.
+- The Sign Shop (server/tablenames.js, sign6.js, comp.sign): your name on any of the 22 numbered tables, 50K on the floor, 100K on the balconies, 500K in High Limit. Same take-over rule as the Hall of Gold.
+- The Penthouse (server/penthouse.js, pent6.js, comp.pent): a private suite for 10M with six furnishings (500K to 15M) and 5-minute parties (1M). Friends can come up while the owner is in; a party lets everyone in. Free model suite. For show only, nothing touches the odds.
+- The Big Spin (show6.js, g.show, SHOW in games.js): drum-wheel game show against two house contestants. Win pays 2.6x, exactly 100 adds 1x. 95.2% with best play (1M-round simulation). The round is saved on the player, so a restart never costs the stake.
+- Slot tournaments (tour6.js, g.tour, TOUR in games.js): heats of six, 15 spins, pays 3x / 1.7x / 1x (95% for every seat). Unused spins are played at the end, entries are refunded if the server stops mid-heat.
+- Ring Roll (roll6): the arcade ramp as a full-size machine by the entrance walk. Nine balls, real rolling, a hop, rings and cups; free, earns Pass XP.
+- The film look (film6.js, casino.js): soft edges on every box, rim and cut-out, smoother round shapes, uneven shine, real glass, glow with antialiasing, contact shadows, focus blur behind the game you sit at, dust in the light. New padded chairs, slot cabinets, Grand Wheel, counters, solid gold letters, silk panelled rooms, leaves, rocket, vault, fountains, statues. Light mode keeps the simple versions.
+- Smoother: far things are drawn with fewer corners, small parts across the hall are left out, and rows of the same thing only send the ones in view (batch6.js LOD6, thinLook, fineLook). The new look draws fewer triangles than the old one.
+- Ad setup (src/ads.js, off by default): one door for any ad company, full-screen breaks only with nothing at stake, chips for watching checked by the server (AD_REWARD, AD_DAILY), wall-screen ads with from/to dates.
+- Darts Duel (duel6): five darts each against Pip, Ozzy or Nova at one big board by the entrance. You aim with the mouse, the server adds the scatter; a perfect aim returns about 95% against each. One broken animation no longer stops the picture.
+- Smoother: the opening view takes about 30% fewer draws (floor shadows merged, arms and legs of moving people drawn together in Herd6, bigger merge areas).
+- Fixed: the side panel faded in from nothing on every update, so it blinked each time a chip went down.
+- Hall of Gold (server/statues.js, statue6.js, comp.statue): three plinths, 100K / 1M / 250K, a gold copy of your character. Taking one costs +25%, the price falls back over a week. Chips are gone for good.
+- Fixed: the river's gold edge changed the shared gold material, so gold trim everywhere drew through things in front of it on low-resolution screens.
+- Player positions no longer clamp at the old floor size, so others see you in the right place on every level.
+- Santa flights stop Dec 26. The Dec 19 "chips halved" notice is gone.
+- Tests: npm test, node e2e/demo-play.js URL OUT list, node e2e/sinks.js, node e2e/blackcard.js, node e2e/fleet/fleet.js, node e2e/fleet/restart.js.
+
 ## v5.47 · Change your name or PIN (Dec 20, 2026)
 - Kason: players can switch their names and PINs. Menu → Change name or PIN (casino). Server `comp.account` {act:'name'|'pin', cur, name|pin}; both need the current code; 5 wrong tries per account locks changes for 15 minutes.
 - Names: same rules as sign-up, plus names that pass for the owner or staff are refused (names.js reservedName: kason, admin, moderator, owner, staff, official, system, mod). Once a day (stats.renamedAt), old names kept in stats.oldNames, modlog 'rename'. The account id never changes, so chips, bans, leaderboards, gifts and records stay with the account. Invite code is the player name, so it changes too.

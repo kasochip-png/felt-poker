@@ -9,11 +9,12 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
 async function player(b, name, errs) {
   const p = await (await b.newContext({ viewport: { width: 1180, height: 720 } })).newPage();
   p.on('pageerror', e => { errs.push(name + ': ' + e.message); console.log('PAGEERROR', name, e.message); });
-  await p.goto(URL0); await p.waitForSelector('#czLoad.gone', { state: 'attached', timeout: 90000 }); await sleep(800);
+  await p.goto(URL0, { waitUntil: 'domcontentloaded', timeout: 120000 }); await p.waitForSelector('#czLoad.gone', { state: 'attached', timeout: 90000 }); await sleep(800);
   const close = async () => { for (let i = 0; i < 4; i++) { const x = await p.$('[data-grand="go"], #cmodal [data-c="close"], #czSheet [data-cz="back"], .czx'); if (!x) break; await x.click().catch(() => {}); await sleep(500); } };
   await close(); await sleep(1200);
   if (!(await p.$('#cName'))) await p.evaluate(() => { const b = document.querySelector('[data-cz="signin"]'); if (b) b.click(); });
   await p.waitForSelector('#cName'); await p.fill('#cName', name); await p.fill('#cPin', '1234'); await p.click('[data-cz="signup"]'); await sleep(2500); await close(); { const g = await p.waitForSelector('[data-grand="go"]', { timeout: 5000 }).catch(() => null); if (g) { await g.click().catch(() => {}); await sleep(700); } await close(); } await sleep(1000);
+  await p.evaluate(() => __felt.call('test.grant', { chips: 2000000 }).then(() => __felt.call('comp.me')).then(r => __felt.got(r))).catch(() => {}); await sleep(800);   // new players start small now: server needs FAIRPLAY_TEST=1
   return p;
 }
 const me = p => p.evaluate(() => __felt.cp.me);

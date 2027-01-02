@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex"><title>Moving your save</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#0b1020;color:#fff;font:20px/1.5 system-ui,sans-serif;text-align:center;padding:24px;box-sizing:border-box}h1{font-size:30px;margin:0 0 20px}button{display:block;width:min(340px,86vw);margin:12px auto;padding:16px;border:0;border-radius:12px;background:#ffd25e;color:#22160a;font:700 19px system-ui,sans-serif;cursor:pointer}</style></head>
+<body><main><h1>Moving your save…</h1></main>
+<script>
+// The old address sends a player's browser save here (after #, so it never reaches a server). Nothing is ever deleted at the old address.
+(async () => {
+  const P = 'online.', main = document.querySelector('main'), ID = 'rarefy', HUB = 'https://kasongamestudios.onrender.com/';
+  const q = new URLSearchParams(location.hash.slice(1)); history.replaceState(null, '', location.pathname);
+  // where to go next: an invite goes into the online game, everyone else to the game website
+  const to = q.get('to') || '', next = /^[?#]/.test(to) ? './' + to : HUB;
+  try {
+    const raw = Uint8Array.from(atob(q.get('s').replace(/-/g, '+').replace(/_/g, '/')), c => c.charCodeAt(0));
+    const data = JSON.parse(await new Response(new Blob([raw]).stream().pipeThrough(new DecompressionStream('gzip'))).text());
+    const keep = Object.entries(data).filter(([k, v]) => /^(felt|rarefy)[.-]/.test(k) && k.startsWith(ID) && typeof v === 'string');
+    const json = s => { try { return JSON.parse(s); } catch (e) { return null; } };
+    const who = f => ID === 'felt' ? (f('felt.compToken') ? f('felt.player') || 'your account' : '') : (() => { const p = json(f('rarefy.profile')), b = f('rarefy.blox'), m = (p && p.metres) || 0; return m || b ? Math.round(m) + ' m deep' : ''; })();
+    const now = k => localStorage.getItem(P + k), old = Object.fromEntries(keep), sum = keep.map(([k, v]) => k + v).sort().join('\n');
+    const mark = [...new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(sum)))].map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 24);
+    const a = who(k => old[k]), b = who(now);
+    if (!a || localStorage.getItem('moved.' + ID) === mark || (ID === 'felt' && now('felt.compToken') === old['felt.compToken'])) return location.replace(next);
+    let take = true;
+    if (b) take = await new Promise(r => {
+      main.innerHTML = '<h1>Which save do you want?</h1><button></button><button></button>';
+      const [x, y] = main.querySelectorAll('button'); x.textContent = 'Old: ' + a; y.textContent = 'New: ' + b; x.onclick = () => r(true); y.onclick = () => r(false);
+    });
+    if (take) {
+      const mine = {}; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k.startsWith(P + ID)) mine[k] = localStorage.getItem(k); }
+      if (b) localStorage.setItem('backup.' + ID + '.' + Date.now(), JSON.stringify(mine));   // the save that wasn't picked
+      try { for (const k in mine) localStorage.removeItem(k); for (const [k, v] of keep) localStorage.setItem(P + k, v); }
+      catch (e) { for (const [k] of keep) localStorage.removeItem(P + k); for (const k in mine) localStorage.setItem(k, mine[k]); throw e; }
+    }
+    localStorage.setItem('moved.' + ID, mark);
+    location.replace(next);
+  } catch (e) {
+    console.error(e);
+    main.innerHTML = '<h1>Your save could not move</h1><p>It is still safe at the old link.</p><button>Go on</button>'; main.querySelector('button').onclick = () => location.replace(next);
+  }
+})();
+</script></body></html>

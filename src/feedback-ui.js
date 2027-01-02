@@ -8,7 +8,25 @@ function fbShrink(src, max, cb){   // any image -> JPEG data URL no wider/taller
 function fbGrab(cb){   // the 3D game view as it is right now
   try{ var C = window.FELT_CASINO, D = C && C._dbg; if(!D || !D.R) return cb(null); D.R.render(D.scene, D.cam); fbShrink(D.R.domElement.toDataURL('image/jpeg', 0.85), 1100, cb); }catch(e){ cb(null); }
 }
+// the demo's label: what this is, and a walk past every screen an ad can go on
+function demoBar(){
+  var el = document.createElement('div'), at = -1; el.id = 'demoBar'; document.body.appendChild(el);
+  function paint(){
+    var C = window.FELT_CASINO, P = C && C.adPlaces || [];
+    el.className = at<0 ? '' : 'tour';
+    el.innerHTML = at<0 ? '<span><b>Advertiser preview</b><i>Single-player demo, not the full game</i></span><button data-tour="0">See the ad spots</button>'
+      : '<button data-tour="'+((at+P.length-1)%P.length)+'" aria-label="Previous ad spot">‹</button><span><b>Ad spot '+(at+1)+' of '+P.length+'</b><i>'+esc(P[at]||'')+'</i></span><button data-tour="'+((at+1)%P.length)+'" aria-label="Next ad spot">›</button><button data-tour="x">Back to the floor</button>';
+  }
+  el.addEventListener('click', function(e){ var b = e.target.closest('[data-tour]'), C = window.FELT_CASINO; if(!b || !C || !C.adTour) return; var k = b.getAttribute('data-tour'); if(k==='x'){ at = -1; C.adTour(null); } else { at = +k; if(CZ.sheet){ CZ.sheet = null; czRender(); } C.adTour(at); } paint(); });
+  // walking off or opening a game ends the tour
+  setInterval(function(){ if(at<0) return; var C = window.FELT_CASINO; if(CP.modal || CZ.sheet || !czIsOn() || (C && C.pos && C.pos.roam)){ at = -1; paint(); } }, 400);
+  paint();
+}
 function fbPaint(){
+  if(window.FELT_DEMO){   // nobody reads feedback sent from the demo, so its corner holds the house rules instead
+    if(!document.getElementById('demoRules')){ var dr = document.createElement('div'); dr.id = 'demoRules'; dr.className = 'czrules'; dr.innerHTML = czRules(); document.body.appendChild(dr); if(!window.FELT_SOLO) demoBar(); }
+    return;
+  }
   var btn = document.getElementById('fbBtn');
   if(!btn){ btn = document.createElement('button'); btn.id = 'fbBtn'; btn.setAttribute('data-fb', 'open'); btn.textContent = 'Feedback'; btn.title = 'Report a bug or suggest a change'; document.body.appendChild(btn); }
   var el = document.getElementById('fbPanel');

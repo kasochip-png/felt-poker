@@ -30,7 +30,7 @@ const GL = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swifts
     await sleep(300); await idle(); await sleep(250);
   };
   const t0 = Date.now();
-  await p.goto(URL0);
+  await p.addInitScript(() => { try { localStorage.setItem('felt.cpbtns', '1'); } catch (e) {} }); await p.goto(URL0);
   await p.waitForSelector('#czLoad.gone', { timeout: 60000, state: 'attached' });
   ok(true, 'casino is the first screen (' + ((Date.now() - t0) / 1000).toFixed(1) + 's to open in software rendering)');
   ok(!(await p.$('#nameForm')), 'no name prompt in front of the casino');

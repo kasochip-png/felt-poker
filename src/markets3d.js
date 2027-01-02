@@ -21,7 +21,7 @@ function mrSt() { const U = window.MK; return U && U.st && U.st.P ? U.st : MR_LI
 function mrCanvas(w, h, draw, fps) {
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d'), tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace;
   let last = -1e9; draw(c, 0); tex.needsUpdate = true;
-  anim.push(t => { const f = typeof fps === 'function' ? fps() : fps; if (t - last < 1000 / f) return; last = t; draw(c, t); tex.needsUpdate = true; });
+  anim.push(t => { const f = typeof fps === 'function' ? fps() : fps; if (!redraw6(tex, t, last, 1000 / f)) return; last = t; draw(c, t); tex.needsUpdate = true; });
   return new THREE.MeshBasicMaterial({ map: tex, toneMapped: false });
 }
 const MR_ICON = { football: '🏈', hoops: '🏀', soccer: '⚽' };
@@ -118,6 +118,8 @@ function mrVault(z) {
 }
 function money5() {
   if (!window.FELT_MARKETS) return;
+  // preview of the new rooms (until the lobby places them): ?mkrooms=1 builds both far east of the floor
+  if (/[?&]mkrooms=1/.test(location.search) && typeof exchangeRoom5 === 'function') { exchangeRoom5({ x: 160, z: 0, ry: 0, shell: true }); sportsRoom5({ x: 200, z: 0, ry: 0, shell: true }); bankHall5({ x: 240, z: 0, ry: 0, shell: true }); }
   anim.push(mrPoll);
   const ry = Math.PI / 2, tx = MR5.x + 1.75;
   // Sportsbook

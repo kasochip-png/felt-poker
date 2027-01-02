@@ -11,6 +11,7 @@ const PORT = process.env.PORT || 3000;
 const app = express();
 app.disable('x-powered-by');
 app.use(compression());
+const moved = require('./moved.js'); moved.attach(app);   // the page itself lives at playfelt.onrender.com/online/
 // The page and game code always revalidate (cheap 304s), so an update reaches everyone on the next load.
 // Versioned files (?v=...) and the 3D library can be cached for a long time.
 // fair play: a signed per-browser cookie, so the server can tell when one device makes lots of accounts
@@ -45,7 +46,7 @@ app.get('/api/tables', (req, res) => {
     const host = profiles.get(r.hostId);
     out.push({ code: r.code, game: r.game, phase: r.phase, host: host ? host.name : '', humans: seats.filter(x => x && !x.bot).length, bots: seats.filter(x => x && x.bot).length,
       open: seats.filter(x => !x).length, sb: r.settings.smallBlind, bb: r.settings.bigBlind, minBet: r.settings.minBet, maxBet: r.settings.maxBet, rebuys: r.settings.rebuys !== false, watching: here,
-      comp: !!r.settings.comp, minBuy: r.settings.minBuy, maxBuy: r.settings.maxBuy, stakes: r.settings.stakes | 0, solo: !!r.settings.solo,
+      comp: !!r.settings.comp, minBuy: r.settings.minBuy, maxBuy: r.settings.maxBuy, stakes: r.settings.stakes | 0, solo: !!r.settings.solo, pv: r.sng ? 'sng' : r.settings.omaha ? 'omaha' : '', on: r.sng ? !!r.sng.n : undefined,
       people: seats.filter(x => x && !x.bot).map(x => { const pr = profiles.get(x.id); return { name: pr ? pr.name : 'Player', look: COMP && COMP.lookOf(r.code, x.id), mod: (COMP && COMP.isModUid(x.id)) || undefined }; }) });
   }
   out.sort((a, b) => b.humans - a.humans || b.watching - a.watching);
@@ -88,7 +89,7 @@ app.get('/stats', (req, res) => {
 const server = http.createServer(app);
 // Build id: changes on every deploy, so open games know to reload themselves
 const BUILD = (() => { try { const h = require('crypto').createHash('sha1'); for (const f of ['index.html', 'casino.js']) h.update(require('fs').readFileSync(path.join(__dirname, '..', 'public', f))); return h.digest('hex').slice(0, 10); } catch (e) { return String(Date.now()); } })();
-const io = new Server(server, { pingInterval: 20000, pingTimeout: 25000, maxHttpBufferSize: 640 * 1024 });
+const io = new Server(server, { perMessageDeflate: { threshold: 600, serverMaxWindowBits: 13, zlibDeflateOptions: { level: 6, memLevel: 7 } }, pingInterval: 20000, pingTimeout: 25000, cors: moved.cors, maxHttpBufferSize: 640 * 1024 });
 
 // Only these paths may be read or written.
 const ROOM = /^rooms\/[A-Z0-9]{3,8}$/;
@@ -229,7 +230,7 @@ setInterval(() => {
 global.feltStop = global.feltStop || [];
 let stopping = false;
 async function feltShutdown(sig) {
-  if (stopping) return; stopping = true; console.log('shutdown (' + sig + '): refunding open bets');
+  if (stopping) return; stopping = true; global.feltStopping = true; console.log('shutdown (' + sig + '): refunding open bets');
   const jobs = global.feltStop.map(f => Promise.resolve().then(f).catch(e => console.error('stop hook', e)));
   try { io.emit('felt.restart', { at: Date.now() }); io.disconnectSockets(true); } catch (e) { console.error('stop sockets', e); }
   await Promise.race([Promise.all(jobs), new Promise(r => setTimeout(r, 8000))]);

@@ -259,7 +259,7 @@ for(var rr2=0; rr2<4000; rr2++){
   for(var i=0;i<3;i++){ FE.bjBet(bst,i,10); FE.bjReady(bst,i); }
   ok(FE.bjAllReady(bst), 'all ready');
   var c0 = bst.seats.reduce((a,s)=>a+(s?s.stack:0),0);
-  bst = FE.bjDeal(bst,0).state; var sx=0;
+  bst = FE.bjDeal(bst,0).state; if(bst.phase==='insure') bst = FE.bjInsureEnd(bst,0).state; var sx=0;
   while(bst.phase==='playing' && sx++<100){
     var si = bst.turn.seat, sh = bst.seats[si].hands[bst.turn.hand], LG = FE.bjLegal(bst, si);
     var mv = FE.bjBasic(sh.cards, bst.dealer.cards[0], LG.double, LG.split);

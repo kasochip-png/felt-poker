@@ -6,7 +6,7 @@ const EVERY = +process.env.SANTA_EVERY_MS || 9 * 60e3;   // a flight about every
 const LAST = +process.env.SANTA_LAST_MS || 6 * 60e3;     // presents stay down this long
 const DROPS = +process.env.SANTA_DROPS || 6, PAY = +process.env.SANTA_PAY || 100, DAY_CAP = +process.env.SANTA_DAY_CAP || 15;
 const SPOTS = 24;                                         // must match TREASURE5 in src/casino5.js
-const UNTIL = Date.parse(process.env.SANTA_UNTIL || '2027-01-02T06:00:00Z');
+const UNTIL = Date.parse(process.env.SANTA_UNTIL || '2026-12-26T06:00:00Z');
 
 module.exports = function xmas({ io, store, isAdmin, ready }) {
   let run = null, seq = 0;

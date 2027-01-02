@@ -219,7 +219,7 @@ function chRender(){
   // the side dock
   h += '<div class="chdock" role="dialog" aria-label="Chess board '+st.id+'">';
   h += '<div class="chhd"><div><b>Board '+st.id+(st.vip?' · VIP':'')+'</b><small>'+esc(tc.label)+(st.setup.rated?' · Rated':' · Unrated')+'</small></div>';
-  h += '<div class="chtools"><button data-ch="view" title="Camera (V)" aria-label="Change view">'+({table:'3D',tactical:'Top',flat:'2D'}[CHS.view])+'</button>'+(c?'':'<button data-ch="flip" title="Flip side (F)" aria-label="Flip side">⇅</button>')+'<button data-ch="mute" aria-label="Sound">'+(CHS.mute?'🔇':'🔊')+'</button><button class="chx" data-ch="close" aria-label="Close">✕</button></div></div>';
+  h += '<div class="chtools"><button data-ch="view" title="Camera (V)" aria-label="Change view">'+({table:'3D',tactical:'Top',flat:'2D'}[CHS.view])+'</button>'+(c?'':'<button data-ch="flip" title="Flip side (F)" aria-label="Flip side">⇅</button>')+'<button data-ch="mute" aria-label="Sound">'+(CHS.mute?ICO.mute:ICO.sound)+'</button><button class="chx" data-ch="close" aria-label="Close">✕</button></div></div>';
   if(st.pot && st.phase==='active') h += '<div class="chpot">POT: '+fmt(st.pot)+' CHIPS</div>';
   if(CHS.err) h += '<div class="cherr">'+esc(CHS.err)+'</div>';
   if(st.phase==='open' || st.phase==='setup') h += chSetupCard(st, c);
@@ -227,9 +227,10 @@ function chRender(){
   if(st.phase==='over') h += chOver(st, c);
   if(!c && st.seats.w && st.seats.b && st.phase!=='over') h += chSpecBar(st);
   if(st.moves.length) h += chMoveList(st);
-  if(c) h += '<div class="chemo">'+(CHCFG.EMOTES||[]).map(function(t,i){ return '<button data-ch="emote" data-i="'+i+'">'+esc(t)+'</button>'; }).join('')+'</div>';
+  var foe = c && st.seats[c==='w'?'b':'w'];
+  if(c){ if(foe && !foe.bot) h += '<div class="chemo">'+(CHCFG.EMOTES||[]).map(function(t,i){ return '<button data-ch="emote" data-i="'+i+'">'+esc(t)+'</button>'; }).join('')+'</div>'; }   // a robot doesn't read chat
   else if(st.phase==='active') h += '<div class="chemo"><button data-ch="clap">👏 Clap</button></div>';
-  h += '<div class="chfoot"><button class="chlink" data-ch="hc">'+(CHS.hc?'Classic colours':'High-contrast board')+'</button>'+(st.result && st.result.pgn ? ' · <button class="chlink" data-ch="pgn">Copy PGN</button>' : '')+'</div>';
+  h += '<div class="chfoot"><button class="chlink" data-ch="hc">'+(CHS.hc?'Classic colors':'High-contrast board')+'</button>'+(st.result && st.result.pgn ? ' · <button class="chlink" data-ch="pgn">Copy PGN</button>' : '')+'</div>';
   h += '</div>';
   el.innerHTML = h;
 }
@@ -244,19 +245,19 @@ function chSetupCard(st, c){
   }
   var o = st.seats[c==='w'?'b':'w'], bot = o && o.bot;
   h += '<div class="chrow"><span>Time limit</span><div class="chpills">'+(CHCFG.TIME_CONTROLS||[]).map(function(t){ return '<button class="'+(st.setup.tc===t.id?'on':'')+'" data-ch="tc" data-v="'+t.id+'">'+esc(t.label.replace(' Bullet','').replace(' Blitz','').replace(' Rapid',''))+'</button>'; }).join('')+'</div></div>';
-  if(!bot){
+  if(!bot && !window.FELT_DEMO){
     h += '<div class="chrow"><span>Chip wager <small>each</small></span><div class="chpills">'+(CHCFG.WAGER_PRESETS||[]).map(function(w){ return '<button class="'+(st.setup.wager===w?'on':'')+'" data-ch="wager" data-v="'+w+'">'+(w?fmt(w):'Free')+'</button>'; }).join('')+'<input id="chCustom" inputmode="numeric" placeholder="Custom" aria-label="Custom wager" value="'+(CHCFG.WAGER_PRESETS.indexOf(st.setup.wager)<0?st.setup.wager:'')+'"></div></div>';
     h += '<label class="chchk"><input type="checkbox" data-ch="rated" '+(st.setup.rated?'checked':'')+'> Rated (counts for your chess Elo)</label>';
     if(st.setup.wager) h += '<p class="chdim">Winner takes '+fmt(st.setup.wager*2)+' chips. A draw gives everyone their chips back. Zero house cut.</p>';
   }
   if(!o){
-    h += '<p class="chdim">Waiting for an opponent. Share the board, or practise for free:</p><div class="chpills">'+(CHCFG.BOT_LEVELS||[]).map(function(l){ return '<button data-ch="bot" data-v="'+l.id+'">'+esc(l.label)+' · '+l.elo+'</button>'; }).join('')+'</div>';
+    h += '<p class="chdim">'+(window.FELT_DEMO ? 'Pick your opponent:' : 'Waiting for an opponent. Share the board, or practice for free:')+'</p><div class="chpills">'+(CHCFG.BOT_LEVELS||[]).map(function(l){ return '<button data-ch="bot" data-v="'+l.id+'">'+esc(l.label)+' · '+l.elo+'</button>'; }).join('')+'</div>';
   } else {
     var mine = st.ready[c], theirs = st.ready[c==='w'?'b':'w'];
     h += '<button class="chgo'+(mine?' wait':'')+'" data-ch="ready">'+(mine ? 'Waiting for '+esc(o.name)+(st.setup.wager?' to accept '+fmt(st.setup.wager)+' Chips…':'…') : 'Lock & Start'+(st.setup.wager?' · '+fmt(st.setup.wager):''))+'</button>';
     if(theirs && !mine) h += '<p class="chdim">'+esc(o.name)+' is ready.</p>';
   }
-  h += '<div class="chrow2"><button class="chlink" data-ch="swap">Swap colours</button><button class="chlink" data-ch="leave">Stand up</button></div>';
+  h += '<div class="chrow2"><button class="chlink" data-ch="swap">Swap colors</button><button class="chlink" data-ch="leave">Stand up</button></div>';
   return h+'</div>';
 }
 function chActive(st, c){
@@ -313,7 +314,8 @@ function chAct(a, d){
   if(a==='tc') return call('chess.setup', { tc: d.v });
   if(a==='wager') return call('chess.setup', { wager: +d.v });
   if(a==='rated') return call('chess.setup', { rated: !!d.checked });
-  if(a==='bot') return call('chess.bot', { level: d.v });
+  if(a==='bot') return call('chess.bot', { level: d.v }).then(function(r){   // playing alone: the robot is always ready, so picking it starts the game
+    if(window.FELT_DEMO && r && !r.error) setTimeout(function(){ var q = CHS.st, me = chMyColor(q); if(CHS.open && CHS.id===id && q && me && q.phase!=='active' && !q.ready[me] && q.seats.w && q.seats.b) call('chess.ready', { rev: q.setup.rev, ready: true }); }, 350); return r; });
   if(a==='swap') return call('chess.swap').then(function(){ chFocus(); });
   if(a==='ready') return call('chess.ready', { rev: st.setup.rev, ready: !(st.ready[chMyColor()]) });
   if(a==='draw') return call('chess.offerDraw').then(function(r){ if(r && r.ok && !r.accepted) toast('Draw offered.'); });

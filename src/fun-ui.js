@@ -44,7 +44,8 @@ function funAmmo(){ return (CP.me && CP.me.ammo) || {}; }
 function funSel(){
   var a = funAmmo(), SH = window.FELT_SHOP; if(!SH) return null;
   if(FUN.sel && SH.BY[FUN.sel] && a[FUN.sel]>0) return FUN.sel;
-  var ids = SH.ITEMS.filter(function(it){ return it.slot==='prank' && a[it.id]>0; });
+  var C = window.FELT_CASINO, xm = !C || C.xmasOn;   // after Christmas the free snowballs stop showing on the HUD (still in the prank menu)
+  var ids = SH.ITEMS.filter(function(it){ return it.slot==='prank' && a[it.id]>0 && (xm || it.id!=='k_snow'); });
   return ids.length ? ids[0].id : null;
 }
 function funVerb(id, n){ var it = window.FELT_SHOP.BY[id]; return ((it && it.verb) || 'pranked {n}').replace('{n}', n); }
@@ -177,6 +178,11 @@ Object.assign(PROP_SVG, {
   p_wand:'<path d="M4 20L15 9"/><path d="M17 3l1 2.5L20.5 6 18 7l-1 2.5L16 7l-2.5-1L16 5z"/>',
   p_boombox:'<rect x="3" y="8" width="18" height="12" rx="2"/><circle cx="8" cy="14" r="3"/><circle cx="16" cy="14" r="3"/><path d="M7 8V5h10v3"/>',
   p_rocket:'<path d="M12 2c3 3 3 8 0 13-3-5-3-10 0-13z"/><path d="M9 12l-2 3h3M15 12l2 3h-3M12 15v7"/>',
+  p_confetti:'<path d="M4 20l5-12 7 7z"/><path d="M14 4v2M18 6l-1 1M20 10h-2M15 9l3-3"/>',
+  p_umbrella:'<path d="M3 12a9 9 0 0 1 18 0z"/><path d="M12 12v7a2 2 0 0 1-4 0"/>',
+  p_globe:'<circle cx="12" cy="10" r="7"/><path d="M7 21h10l-1-4H8z"/><path d="M10 8h.01M14 7h.01M12 11h.01"/>',
+  p_camera:'<rect x="3" y="7" width="18" height="13" rx="2"/><circle cx="12" cy="13" r="4"/><path d="M8 7l2-3h4l2 3"/>',
+  p_cake:'<rect x="4" y="12" width="16" height="8" rx="1"/><path d="M4 15h16M8 12V9M12 12V9M16 12V9"/>',
   p_moneygun:'<path d="M3 8h14v5H9l-1 6H5l1-6H3z"/><path d="M17 9h4M19 6l2-2M19 12l2 2"/>',
   t_sparkle:'<path d="M12 3l2 6 6 2-6 2-2 6-2-6-6-2 6-2z"/>',
   t_hearts:'<path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"/>',
@@ -238,7 +244,7 @@ document.addEventListener('click', function(e){
 var _funShopWas = false;
 setInterval(function(){
   var open = typeof CZ!=='undefined' && CZ.sheet==='shop'; if(open && !_funShopWas && CP.me && typeof czFriendsLoad==='function') czFriendsLoad(); _funShopWas = open;
-  if(!CP.me || !window.FELT_SHOP) return; var bank = CP.me.player.bank, own = {}; (CP.me.owned||[]).forEach(function(x){ own[x]=1; });
+  if(!CP.me || !window.FELT_SHOP || window.FELT_DEMO) return; var bank = CP.me.player.bank, own = {}; (CP.me.owned||[]).forEach(function(x){ own[x]=1; });
   // wish list: a nudge once when you can afford something you starred
   FUNW.forEach(function(id){ var it = FELT_SHOP.BY[id]; if(!it || own[id]){ FUNW.delete(id); funWishSave(); return; } var k = 'felt.wishOk.'+id; if(bank >= FELT_SHOP.priceOf(it) && !sessionStorage.getItem(k)){ sessionStorage.setItem(k, '1'); toast('You can afford '+it.name+' from your wish list!'); } });
   // prestige gear you just earned

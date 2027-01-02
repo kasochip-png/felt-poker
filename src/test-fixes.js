@@ -1,6 +1,7 @@
 // Checks for the bug-audit fixes (audit numbers in Kason's list): NaN amounts, randInt(0), blackjack shoe and bets, In-Between antes.
 var FE = require('./engine.js'), assert = require('assert'), pass = 0;
 function ok(c, m){ assert(c, m); pass++; }
+function dealNow(b){ var r = FE.bjDeal(b, 0); return b.phase==='insure' ? FE.bjInsureEnd(b, 0) : r; }   // past the insurance offer
 function bjRoom(n, decks){
   var st = FE.freshRoom('blackjack','BJ','h0','P0',{startingStack:1000, minBet:10, maxBet:500, decks:decks||6},0);
   for(var i=1;i<n;i++) st.seats[i]=FE.newSeat({id:'h'+i,name:'P'+i,stack:1000});
@@ -18,14 +19,14 @@ FE.bjBet(st,0,80); ok(!st.seats[0].ready && st.seats[0].bjBet===80, 'changing th
 // #21 chips on the box count when the timer deals
 FE.bjBet(st,1,30);   // seat 1 never pressed Ready
 FE.bjReady(st,0);
-var r = FE.bjDeal(st,0); ok(!r.error, 'deal ok');
+var r = dealNow(st); ok(!r.error, 'deal ok');
 ok(st.seats[1].hands && st.seats[1].hands.length===1 && st.seats[1].hands[0].bet===30, 'un-readied bet still dealt in');
 // #16 no duplicate cards in play even when the shoe runs dry mid-round (1 deck, 7 seats, lots of hitting)
 for(var round=0; round<400; round++){
   var b = bjRoom(7, 1); b = FE.bjStartBetting(b,0).state;
   b.shoe = b.shoe.slice(0, 20); // nearly empty shoe at the start of the round
   for(var i=0;i<7;i++){ FE.bjBet(b,i,10); FE.bjReady(b,i); }
-  FE.bjDeal(b,0);
+  dealNow(b);
   var guard = 0;
   while(b.phase==='playing' && guard++ < 200){
     var t = b.turn, s = b.seats[t.seat], h = s.hands[t.hand];
@@ -50,7 +51,7 @@ ok(I.pot===0 && I.seats[0].stack===1000, 'ante handed back');
 var J = FE.freshRoom('inbetween','IB','h0','P0',{startingStack:1000, ante:10},0);
 J.seats[1]=FE.newSeat({id:'h1',name:'P1',stack:1000});
 ok(!FE.ibStart(J,0).error, 'two players start');
-J.pot = 0; J.seats[1].stack = 5; J.phase='reveal';
+J.pot = 0; J.seats[1].stack = 5; J.phase='reveal'; J.ib.seat = 1;   // last seat just played, so the next turn needs the refill ante
 FE.ibNext(J,0); ok(J.phase==='lobby' && J.ib===null, 'refill ante that leaves one player goes back to waiting');
 // In-Between NaN bet
 var K = FE.freshRoom('inbetween','IB','h0','P0',{startingStack:1000, ante:10},0);
@@ -60,13 +61,13 @@ var o = FE.ibOdds(K); ok(!o || (o.win>=0 && o.post>=0 && o.lose>=0), 'odds stay 
 // Host rules: dealer hits soft 17, 6-Card Charlie, In-Between mercy rule
 function C(r,su){ return {r:r, s:su||'s'}; }
 function dealerOn(h17){
-  var b = bjRoom(2); b.settings.h17 = h17; b = FE.bjStartBetting(b,0).state; FE.bjBet(b,0,10); FE.bjBet(b,1,10); FE.bjReady(b,0); FE.bjReady(b,1); FE.bjDeal(b,0);
+  var b = bjRoom(2); b.settings.h17 = h17; b = FE.bjStartBetting(b,0).state; FE.bjBet(b,0,10); FE.bjBet(b,1,10); FE.bjReady(b,0); FE.bjReady(b,1); dealNow(b);
   b.seats.forEach(function(z){ if(z && z.hands) z.hands.forEach(function(hh){ hh.cards=[C(10),C(8,'h')]; hh.done=true; hh.bj=false; hh.result=null; }); });
   b.dealer.cards = [C(14,'h'), C(6,'d')]; b.phase='dealer'; b.shoe.push(C(2,'c')); return b;
 }
 var d1 = dealerOn(true); FE.bjDealerStep(d1, 0); ok(d1.dealer.cards.length===3, 'H17 on: dealer hits soft 17');
 var d2 = dealerOn(false); FE.bjDealerStep(d2, 0); ok(d2.dealer.cards.length===2 && d2.phase==='settled', 'H17 off: dealer stands on soft 17');
-var ch; for(var tries=0; tries<50; tries++){ ch = bjRoom(2); ch.settings.charlie = true; ch = FE.bjStartBetting(ch,0).state; FE.bjBet(ch,0,10); FE.bjBet(ch,1,10); FE.bjReady(ch,0); FE.bjReady(ch,1); FE.bjDeal(ch,0); if(ch.phase==='playing') break; }   // a dealt blackjack skips play, so deal again
+var ch; for(var tries=0; tries<50; tries++){ ch = bjRoom(2); ch.settings.charlie = true; ch = FE.bjStartBetting(ch,0).state; FE.bjBet(ch,0,10); FE.bjBet(ch,1,10); FE.bjReady(ch,0); FE.bjReady(ch,1); dealNow(ch); if(ch.phase==='playing') break; }   // a dealt blackjack skips play, so deal again
 ok(ch.phase==='playing', 'charlie test table dealt');
 if(ch.phase==='playing'){
   var ts = ch.turn.seat, th = ch.seats[ts].hands[ch.turn.hand]; th.cards=[C(2),C(2,'h'),C(2,'d'),C(3),C(3,'h')]; th.bj=false; ch.shoe.push(C(4,'c'));
@@ -89,7 +90,7 @@ if(ch.phase==='playing'){
   ok(FE.bjSide(b, 0, 10).error, 'Bust bonus needs a main bet first');
   FE.bjBet(b, 0, 20); ok(!FE.bjSide(b, 0, 20).error && b.seats[0].bjSide===20, 'Bust bonus up to the main bet');
   ok(FE.bjSide(b, 0, 30).error, 'Bust bonus can’t be more than the main bet');
-  FE.bjReady(b, 0); var s0 = b.seats[0].stack; FE.bjDeal(b, 0);
+  FE.bjReady(b, 0); var s0 = b.seats[0].stack; dealNow(b);
   if(b.phase==='playing' || b.phase==='dealer'){
     ok(b.seats[0].stack===s0-40 && b.seats[0].bust && b.seats[0].bust.bet===20, 'deal takes the main bet and the Bust bonus');
     b.seats.forEach(function(z){ if(z && z.hands) z.hands.forEach(function(hh){ hh.done=true; hh.result='bust'; hh.bj=false; }); });
@@ -114,7 +115,7 @@ ok(pn===null || pn===20, 'normal rule: hitting a post costs double ('+pn+')');
 // idea #90: resplit aces
 (function(){
   function aceSplit(rsa, draws){
-    var b = bjRoom(1); b.settings.rsa = rsa; b = FE.bjStartBetting(b,0).state; FE.bjBet(b, 0, 20); FE.bjReady(b, 0); FE.bjDeal(b, 0);
+    var b = bjRoom(1); b.settings.rsa = rsa; b = FE.bjStartBetting(b,0).state; FE.bjBet(b, 0, 20); FE.bjReady(b, 0); dealNow(b);
     if(b.phase!=='playing') return null;
     var z = b.seats[0]; z.hands = [{cards:[C(14),C(14,'h')], bet:20, done:false, doubled:false, split:false, result:null, payout:0}]; b.turn = {seat:0, hand:0};
     draws.slice().reverse().forEach(function(c){ b.shoe.push(c); });
@@ -136,7 +137,7 @@ ok(pn===null || pn===20, 'normal rule: hitting a post costs double ('+pn+')');
     var b = bjRoom(1); b.settings.prog = prog; b = FE.bjStartBetting(b,0).state; FE.bjBet(b, 0, 20);
     var pr = FE.bjProg(b, 0, on); FE.bjReady(b, 0); b.progPot = pot||0;
     b.shoe = FE.buildDeck(6); b.shoe.push(C(5,'d'), cards[1], C(9,'c'), cards[0]);
-    var s0 = b.seats[0].stack; FE.bjDeal(b, 0); return {b:b, s0:s0, err:pr.error};
+    var s0 = b.seats[0].stack; dealNow(b); return {b:b, s0:s0, err:pr.error};
   }
   var r = deal(true, true, [C(14,'s'), C(11,'s')], 5000), z = r.b.seats[0];
   ok(z.prog && z.prog.kind==='A♠ J♠' && z.prog.pay===5008 && z.stack===r.s0-20-10+5008, 'A♠ J♠ takes the whole progressive ('+(z.prog&&z.prog.pay)+')');
@@ -155,7 +156,7 @@ ok(pn===null || pn===20, 'normal rule: hitting a post costs double ('+pn+')');
   FE.bjBet(b, 0, 50); FE.bjReady(b, 0); var s0 = b.seats[0].stack; b.shoe = FE.buildDeck(6);
   // deal order: box1, box2, box3, dealer, box1, box2, box3, dealer (cards pop from the end)
   [C(14,'h'), C(9,'d'), C(7,'h'), C(10,'s'), C(13,'c'), C(10,'c'), C(5,'d'), C(8,'s')].reverse().forEach(function(c){ b.shoe.push(c); });
-  FE.bjDeal(b, 0); var z = b.seats[0];
+  dealNow(b); var z = b.seats[0];
   ok(z.hands.length===3 && z.stack===s0-150 && z.hands.every(function(h, k){ return h.bet===50 && h.box===k && h.cards.length===2; }), 'deal takes one bet per box and deals each box two cards');
   ok(z.hands[0].bj && z.hands[0].done && !z.hands[1].done && b.turn.hand===1, 'a blackjack on box 1 stands; play starts on box 2 ('+FE.bjValue(z.hands[0].cards).total+')');
   FE.bjAct(b, 0, 'stand', 0); FE.bjAct(b, 0, 'stand', 0);
@@ -363,4 +364,49 @@ ok(FE.whyWins(5, 5)==='' && FE.whyWins(1, 5)==='', 'why: ties and wrong order gi
   ok(FE.outsHelp(H('Ah Kh'), H('2h 7h Qh'))===null, 'outs: a made flush shows nothing');
   ok(FE.outsHelp(H('2c 3d'), H('Kh Qh Jh Ts'))===null || FE.outsHelp(H('2c 3d'), H('Kh Qh Jh Ts')).outs===0, 'outs: board-only straights do not count');
   ok(FE.outsHelp(H('Ah Kh'), H('2h 7h Qc 5d 9s'))===null, 'outs: nothing on the river'); })();
+// every game's panel keeps its state under its own NG.<key>: two sharing one key broke Blast Off once
+(function(){ var src = require('fs').readFileSync(__dirname+'/games-ui.js','utf8'), lit = src.slice(src.indexOf('var NG = {'), src.indexOf('\n};', src.indexOf('var NG = {'))), used = {};
+  (lit.match(/^  ([a-z][A-Za-z0-9]*): \{/gm)||[]).forEach(function(k){ used[k.trim().split(':')[0]] = 1; });
+  (src.match(/^NG\.[a-zA-Z0-9]+ = \{/gm)||[]).forEach(function(l){ var k = l.slice(3).split(' ')[0]; ok(!used[k], 'NG.'+k+' has one owner'); used[k] = 1; }); ok(used.cr && used.show, 'the panel state check reads the file'); })();
+// quality must drop by itself on a slow machine, stop once it's smooth, and stay sharp when the browser only caps the frame rate
+(function(){ var src = require('fs').readFileSync(__dirname+'/casino.js','utf8'), body = src.slice(src.indexOf('function all6() {'), src.indexOf('let camHeld = false, ceilHidden'));
+  function run(cost, secs){ var c = new Function('cost', 'secs', 'var Q={dpr:1.25,n:0,sum:0,warm:0,bloom:true,step:0,prev:0,undo:null,done:false,big:0,near:1,no:{},last:""},R={shadowMap:{enabled:true},setPixelRatio:function(){}},composer={},lite=false,shadowDirty=0,devicePixelRatio=2,document={hidden:false},scene={traverse:function(){}},resize=function(){},steps=0,keepQ6=function(){};'+body+';var t=0;while(t<secs*1000){var d=cost(Q,R);tune(d);t+=d;}return {Q:Q,shadows:R.shadowMap.enabled,ms:cost(Q,R)};')(cost, secs); return c; }
+  var g = run(function(Q){ return 8 + (Q.bloom?9:0) + 14*Q.dpr*Q.dpr; }, 40); ok(!g.Q.bloom && g.ms<30, 'quality: a weak graphics chip gets lighter ('+g.ms.toFixed(0)+' ms)');
+  g = run(function(Q){ return 2 + (Q.bloom?1:0) + 30*Q.dpr*Q.dpr; }, 60); ok(g.Q.dpr<1 && g.ms<24, 'quality: resolution drops even when the glow was not the problem');
+  g = run(function(Q){ return 300*Q.dpr*Q.dpr + (Q.bloom?200:0); }, 60); ok(g.Q.dpr===0.75 && !g.Q.bloom, 'quality: a very slow machine is helped too, not ignored');
+  g = run(function(){ return 33.3; }, 120); ok(g.Q.dpr===1.25 && g.Q.bloom && g.shadows && g.Q.near===1 && g.Q.step<=4, 'quality: a capped browser stays sharp');
+  g = run(function(){ return 16.7; }, 60); ok(g.Q.step===0, 'quality: a smooth machine is left alone'); })();
+// blackjack side bets, insurance and surrender (Dec 31): exact odds, and every chip accounted for
+(function(){ var P = function(t){ return t.split(' ').map(function(x){ return {r:+x.slice(0,-1), s:x.slice(-1)}; }); };
+  var pp = function(t){ return FE.ppHit.apply(null, P(t)); }, p3 = function(t){ return FE.p3Hit.apply(null, P(t)); };
+  ok(pp('8s 8s')==='perfect' && pp('8h 8d')==='colored' && pp('8s 8h')==='mixed' && pp('8s 9s')===null && pp('10s 11s')===null, 'Perfect Pairs reads pairs');
+  ok(p3('7h 7h 7h')==='strips' && p3('7h 7s 7h')==='trips' && p3('14s 2s 3s')==='sflush' && p3('12h 14s 13d')==='straight' && p3('13h 14s 2d')===null && p3('2h 9h 13h')==='flush', '21+3 reads three card hands');
+  var deck = []; for(var d=0; d<6; d++) ['s','h','d','c'].forEach(function(s){ for(var r=2; r<15; r++) deck.push({r:r, s:s}); });
+  var a = deck[0], n = 0, back = 0; deck.slice(1).forEach(function(b){ var k = FE.ppHit(a, b); n++; back += k ? 1+FE.PP_PAY[k] : 0; });
+  ok(Math.abs(1-back/n-0.061)<0.003, 'Perfect Pairs keeps about 6% ('+(100-100*back/n).toFixed(2)+')');
+  // three cards from six decks, counted by kind of card
+  var kinds = []; ['s','h','d','c'].forEach(function(s){ for(var r=2; r<15; r++) kinds.push({r:r, s:s}); }); var w3 = 0, b3 = 0;
+  kinds.forEach(function(x,i){ kinds.forEach(function(y,j){ kinds.forEach(function(z,k){ var w = 6*(6-(j===i))*(6-(k===i)-(k===j)); w3 += w; var h = FE.p3Hit(x,y,z); if(h) b3 += w*(1+FE.P3_PAY[h]); }); }); });
+  ok(Math.abs(1-b3/w3-0.0462)<0.002, '21+3 keeps about 4.6% ('+(100-100*b3/w3).toFixed(2)+')');
+  // rounds with random choices: chips only ever change by what the round says
+  var st = FE.freshRoom('blackjack','X','h',null,{startingStack:1e6,minBet:10,maxBet:1e9,decks:6},0), seen = {ins:0, insWin:0, surr:0, side:0}, bad = 0, R = Math.random;
+  st.seats = st.seats.map(function(){ return null; }); st.seats[0] = FE.newSeat({id:'h',name:'H',stack:1e6}); st.seats[1] = FE.newSeat({id:'g',name:'G',stack:1e6});
+  for(var q=0; q<6000; q++){ FE.bjStartBetting(st, q); var b0 = [0,1].map(function(i){ return st.seats[i].stack; });
+    [0,1].forEach(function(i){ FE.bjBet(st, i, 10+Math.floor(R()*90)); if(FE.bjExtras(st, i, R()<0.5?10:0, R()<0.5?25:0).error) bad++; FE.bjReady(st, i); });
+    if(FE.bjDeal(st, q).error) bad++;
+    if(st.phase==='insure'){ seen.ins++; if(st.dealer.hole!==true || st.dealer.cards[0].r!==14) bad++; if(q%5===0) FE.bjInsureEnd(st, q); else { FE.bjInsure(st, 0, R()<0.5, q); if(st.phase!=='insure') bad++; if(!FE.bjInsure(st, 0, true, q).error) bad++; FE.bjInsure(st, 1, true, q); if(st.phase==='insure') bad++; if(st.seats[1].ins.pay) seen.insWin++; } }
+    for(var g=0; st.phase==='playing' && g<60; g++){ var i = st.turn.seat, L = FE.bjLegal(st, i), m = L.surr && R()<0.2 ? 'surrender' : L.split && R()<0.5 ? 'split' : L.double && R()<0.2 ? 'double' : R()<0.5 ? 'hit' : 'stand'; if(m==='surrender') seen.surr++; if(FE.bjAct(st, i, m, q).error) bad++; }
+    for(g=0; st.phase==='dealer' && g<30; g++) FE.bjDealerStep(st, q);
+    if(st.phase!=='settled') bad++; [0,1].forEach(function(i){ var x = st.result.summary.filter(function(z){ return z.seat===i; })[0]; if(!x || st.seats[i].stack!==b0[i]+x.net) bad++; if(st.seats[i].side && ((st.seats[i].side.pp||{}).pay || (st.seats[i].side.p3||{}).pay)) seen.side++; if(st.seats[i].stack<5000) st.seats[i].stack = 1e6; }); }
+  ok(bad===0 && seen.ins>200 && seen.insWin>40 && seen.surr>200 && seen.side>300, 'blackjack: 6,000 rounds with side bets, insurance and surrender add up ('+bad+' wrong, '+JSON.stringify(seen)+')');
+})();
+// daily challenges: for weeks they were the same three every day; no slot may repeat yesterday's
+(function(){ var S = require('./shop.js'), y = [], bad = 0;
+  for(var d=20800; d<20900; d++){ var a = S.challengesFor(d).map(function(c){ return c.id; }); if(a.length!==3) bad++; a.forEach(function(x,i){ if(x===y[i]) bad++; }); y = a; }
+  ok(bad===0, 'daily challenges change every day ('+bad+' repeats in 100 days)');
+})();
+(function(){ var W = require('./games.js').WEEKGAME, mon = Date.UTC(2027, 0, 4, 6), a = W.at(mon - 1), b = W.at(mon), seen = {};
+  for(var k=0; k<12; k++) seen[W.at(mon + k*6048e5).game] = 1;
+  ok(a.game!==b.game && a.ends===mon && b.game==='blackjack' && Object.keys(seen).length===12 && W.games.every(function(g){ return W.name[g]; }), 'Game of the Week changes Monday at midnight Central and visits all twelve');
+})();
 console.log('FIX CHECKS PASSED: '+pass+' assertions');
