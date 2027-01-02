@@ -1,5 +1,10 @@
 - Dec 24, 9:58 AM: joined with the Gamealia branch and tested (blackjack, poker, roulette, crash, slots, kart, claw, card on the Gamealia build; 59 stops; walking). In single-player builds the goal tower is a WEEKLY GOAL of 40 of your own table hands (GOAL_TARGET in demo/shims.js). docs/ (the public ad demo) still has the older build. Don't merge the Gamealia first-minute guide until that chat says it passed.
 
+## Jan 1, 9:45 PM ET: speed check passed, graphics card resets (tested, pushed, NOT live)
+- Windows PC: first visit 13 to 14 s (old 16), 50 to 70 fps at best quality in 13 places.
+- src/lost6.js: when the browser throws the graphics card's memory away, everything is put back (merged floor from Blobs kept by freed6, sign sheets drawn again by page.redo, reflections, shadows, programs) behind a short note. Anything new that is freed from memory or made on the card must be added there. Test: e2e/lost.js, SIT=1 for at a table.
+- tune() ignores exactly one picture a second: that is a covered window, not a slow machine.
+
 ## Jan 1, 2:45 PM ET: doors, big wins, the opening
 - e2e/open-all.js URL?open=0 1/2 and 2/2 presses the real button at 62 places (ONLY=a,b for a few). All pass on this branch. The shop now puts you back on your feet when it closes.
 - Chess was broken in the live demo ("Loading..." forever, pub() dropped `board`). Fixed live in docs/ with one word, and in the three zips in felt-next-version. The live demo's Stock Exchange still gives no button; this branch fixes it.
