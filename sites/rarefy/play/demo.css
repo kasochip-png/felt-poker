@@ -1,0 +1,16 @@
+/* The all-ages demo: fonts from this folder, and no parts that need the live server. */
+@font-face { font-family: "Fredoka"; src: url("fonts/fredoka.woff2") format("woff2"); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: "Inter"; src: url("fonts/inter.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+#home-streak:empty, #home-rank, #version-tag, #over-board { display: none !important; }
+.demo-note { margin: 0 0 18px; padding: 12px 16px; border-radius: 14px; background: rgba(125, 211, 255, .1); border: 1px solid rgba(125, 211, 255, .28); font-size: 14px; line-height: 1.45; }
+/* Rooms: nobody to invite, no names to type, no public or ranked rooms. */
+#screen-create > .field, #lobby-invite, #game-code, .room-settings .field:has([data-k="ranked"]), .room-settings .field:has([data-k="listed"]) { display: none !important; }
+/* Hideout: no typed chat (quick lines and emotes stay) and no invite links. */
+.bx-chatform, #bx-people-body h4:last-of-type, #bx-people-body h4:last-of-type ~ * { display: none !important; }
+
+/* No links or codes to invite someone with on a game site. */
+#over-challenge-btn, .lobby-head { display: none !important; }
+#lang-note:empty { display: none; }
+/* A site's game frame can be short: two columns keep every Hideout button in view. */
+@media (max-height: 720px) { body:not(.bx-touch-on) .bx-side { display: grid; grid-template-columns: repeat(2, auto); top: 56px; transform: none; } }
+#portal-loading { position: fixed; inset: 0; z-index: 999; display: grid; place-content: center; justify-items: center; gap: 18px; background: #0d0a1f; font: 600 40px Fredoka, sans-serif; color: #fff; }
