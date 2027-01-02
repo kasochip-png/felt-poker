@@ -14,7 +14,7 @@ async function one(zip, mode, b) {
   await pg.addInitScript(m => { window.__mode = m; window.__hush = []; addEventListener('sunlap-hush', e => window.__hush.push(e.detail)); try { localStorage.setItem('felt.ads.age', '1'); } catch (e) {} }, mode);
   await pg.goto(`http://127.0.0.1:${srv.address().port}/`, { waitUntil: 'commit' });
   const ready = { felt: () => window.FeltAds && window.FeltAds.on(), rarefy: () => !!document.querySelector('.screen[data-active]') && !document.getElementById('portal-loading'), sunlap: () => { const b = document.getElementById('b-race'); return b && b.offsetParent && !b.disabled; } }[game];
-  await pg.waitForFunction(ready, null, { timeout: 60000 }); await pg.waitForTimeout(600);
+  await pg.waitForFunction(ready, null, { timeout: 60000 }); if (mode !== 'blocked') await pg.waitForFunction(() => window.__id, null, { timeout: 60000 }); await pg.waitForTimeout(600);
   const res = await pg.evaluate(async game => {
     const t = Date.now(), wait = ms => new Promise(r => setTimeout(r, ms));
     if (game === 'felt') { const D = Date.now; Date.now = () => D() + 400000; const can = FeltAds.can('break'), rew = FeltAds.can('reward'); const r = await FeltAds.show('break', 'test'); return { can, rew, status: r.status, ms: D() - t }; }
