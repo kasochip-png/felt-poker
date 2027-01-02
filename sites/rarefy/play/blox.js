@@ -2246,7 +2246,7 @@ void main() {
     requestAnimationFrame(() => { track.style.transition = "transform 3.2s cubic-bezier(.12,.75,.15,1)"; track.style.transform = `translateX(calc(-${22 * 96}px + 50% - 48px))`; });
     setTimeout(() => { $("#bx-reveal-res").hidden = false; $("#bx-reel-track").parentElement.classList.add("done"); snd(r.rarity >= 3 ? "win" : "correct", r.rarity + 1); }, 3300);
   }
-  function maybeDailyHint() { if (Date.now() - SV.daily >= C.DAILY_MS) setTimeout(() => toast("🎁 Your free <b>daily crate</b> is ready at the shrine. Press <kbd>G</kbd>!", "loot", 6000), 1500); }
+  function maybeDailyHint() { if (Date.now() - SV.daily >= C.DAILY_MS) setTimeout(() => toast(`🎁 Your free <b>daily crate</b> is ready at the shrine. ${document.body.classList.contains("bx-touch-on") ? "Tap 🎁" : "Press <kbd>G</kbd>"}!`, "loot", 6000), 1500); }
 
   // people, top builds, invites
   function inviteLink() { return `${location.origin}/?ref=${encodeURIComponent((refInfo && refInfo.code) || SV.refCode)}`; }

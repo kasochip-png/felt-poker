@@ -287,7 +287,10 @@ input[type="text"]:focus, input[type="number"]:focus { border-color: var(--accen
 .leaderboard li.gap { justify-content: center; background: none; border: 0; padding: 0; margin: -2px 0 4px; color: var(--muted); }
 .leaderboard li.gap::before { display: none; }
 .board-note { margin: 2px 0 8px; text-align: center; }
-.over-actions { margin-top: 10px; }
+.over-actions { margin-top: 10px; display: flex; flex-wrap: wrap; gap: 0 10px; }
+.over-actions > * { flex: 1 1 100%; }
+.over-actions > .secondary { flex: 1 1 40%; }
+@media (min-width: 720px) { .over-actions > .primary { flex: 1 1 40%; } }
 
 /* ---------- lobby ---------- */
 .lobby-head { text-align: center; margin: 4px 0 18px; }
@@ -365,7 +368,7 @@ input[type="text"]:focus, input[type="number"]:focus { border-color: var(--accen
 .podium .who span { color: var(--accent); font-family: var(--display); font-weight: 700; }
 
 /* ---------- toast / banners ---------- */
-.toast { opacity: 0; position: fixed; left: 50%; bottom: calc(24px + env(safe-area-inset-bottom)); transform: translate(-50%, 140%); background: #fff; color: #1a1236; padding: 12px 18px; border-radius: 14px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,.4); transition: transform .35s cubic-bezier(.2,1.4,.4,1); z-index: 60; max-width: calc(100vw - 32px); text-align: center; }
+.toast { opacity: 0; position: fixed; left: 50%; top: calc(14px + env(safe-area-inset-top)); transform: translate(-50%, -160%); background: #fff; color: #1a1236; padding: 12px 18px; border-radius: 14px; font-weight: 600; box-shadow: 0 10px 30px rgba(0,0,0,.4); transition: transform .35s cubic-bezier(.2,1.4,.4,1); z-index: 71; max-width: calc(100vw - 32px); text-align: center; }
 .toast.show { transform: translate(-50%, 0); opacity: 1; }
 .toast { transition: transform .35s cubic-bezier(.2,1.4,.4,1), opacity .25s; }
 .conn-banner.updating { background: var(--accent2); }
@@ -1376,3 +1379,8 @@ a.how-link { text-decoration: none; }
 
   :where(body:not(.has-ad-sides)) #app:has(#screen-archive[data-active]), :where(body:not(.has-ad-sides)) #app:has(#screen-board[data-active]), :where(body:not(.has-ad-sides)) #app:has(#screen-suggest[data-active]), :where(body:not(.has-ad-sides)) #app:has(#screen-ranked[data-active]), :where(body:not(.has-ad-sides)) #app:has(#screen-create[data-active]), :where(body:not(.has-ad-sides)) #app:has(#screen-how[data-active]), :where(body:not(.has-ad-sides)) #app:has(#screen-profile[data-active]), :where(body:not(.has-ad-sides)) #app:has(#screen-over[data-active]), :where(body:not(.has-ad-sides)) #app:has(#screen-final[data-active]), :where(body:not(.has-ad-sides)) #app:has(#screen-lobby[data-active]) { max-width: 720px; }
 }
+
+/* Short screens: two columns keep every Hideout button in view. */
+@media (max-height: 720px) { body:not(.bx-touch-on) .bx-side { display: grid; grid-template-columns: repeat(2, auto); top: 56px; transform: none; } }
+/* ...and the results buttons. */
+@media (max-height: 760px) { #over-mascot { display: none; } }

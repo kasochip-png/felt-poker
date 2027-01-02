@@ -11,6 +11,4 @@
 /* No links or codes to invite someone with on a game site. */
 #over-challenge-btn, .lobby-head { display: none !important; }
 #lang-note:empty { display: none; }
-/* A site's game frame can be short: two columns keep every Hideout button in view. */
-@media (max-height: 720px) { body:not(.bx-touch-on) .bx-side { display: grid; grid-template-columns: repeat(2, auto); top: 56px; transform: none; } }
 #portal-loading { position: fixed; inset: 0; z-index: 999; display: grid; place-content: center; justify-items: center; gap: 18px; background: #0d0a1f; font: 600 40px Fredoka, sans-serif; color: #fff; }

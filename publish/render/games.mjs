@@ -1,7 +1,7 @@
 // Words for each game's front page. Facts come from the games' own listings.
 // Who online Rarefy is for: 'adults' (the full question set) or 'all' (the clean set, strict word filter). Its twin is ON in rarefy server/allages.js;
 // online.mjs refuses to build when the two differ.
-export const RAREFY_ONLINE = process.env.RAREFY_ONLINE || 'adults';
+export const RAREFY_ONLINE = process.env.RAREFY_ONLINE || 'all';
 
 export default {
   felt: {

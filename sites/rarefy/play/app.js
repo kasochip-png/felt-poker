@@ -425,7 +425,6 @@
       if (!r.ok) {
         wrongGuess($("#play-form"), $("#play-feedback"), answer);
         if (r.reason === "deny" && r.note) $("#play-feedback").textContent = `“${answer}”: ${r.note} Keep trying!`;
-        else if (run.mode === "daily") offerFlag($("#play-feedback"), run.question.id, answer);
         input.value = "";
         armIntroHelp();
         return;
@@ -631,7 +630,7 @@
     run.results.push({ prompt: run.question.prompt, display: null, tier: -1, points: 0 });
     let data = { topAnswers: [], deepCuts: [] };
     try { data = await revealFor(run); } catch (_) {}
-    showSoloResult({ tier: -1, top: data.topAnswers, deep: data.deepCuts, missText: "Skipped" });
+    showSoloResult({ tier: -1, top: data.topAnswers, deep: data.deepCuts, missText: "Passed" });
   });
 
   function advanceSolo() {
@@ -716,8 +715,8 @@
     $("#over-rank").classList.add("hidden");
     $("#over-challenge-btn").hidden = r.mode === "ranked";
     if (r.mode === "ranked") finishRanked(r);
-    $("#over-again").hidden = r.mode === "daily";
-    $("#over-again").textContent = r.archive ? "More past digs" : r.mode === "ranked" ? "Another ranked dig" : "Play again";
+    $("#over-again").hidden = false;
+    $("#over-again").textContent = r.mode === "daily" && !r.archive ? "Play Endless" : r.archive ? "More past digs" : r.mode === "ranked" ? "Another ranked dig" : "Play again";
     if (r.mode === "daily" && r.archive) {
       // Archive runs live under their own key so they never reach the daily
       // board (restoreMyScores only re-sends "daily.<date>").
@@ -847,7 +846,7 @@
 
   function shareText(r) {
     const squares = r.results.map((x) => (x.tier < 0 ? "⬛" : TIER_SQUARES[x.tier])).join("");
-    const head = r.mode === "daily" ? `Rarefy Today's Seven #${digNumber(r.date)}` : r.mode === "challenge" ? "Rarefy challenge" : r.mode === "ranked" ? `Rarefy Ranked${r.rankName ? " · " + r.rankName : ""}` : "Rarefy Unlimited";
+    const head = r.mode === "daily" ? `Rarefy Today's Seven #${digNumber(r.date)}` : r.mode === "challenge" ? "Rarefy challenge" : r.mode === "ranked" ? `Rarefy Ranked${r.rankName ? " · " + r.rankName : ""}` : "Rarefy Endless";
     return `${head}\n${squares}\n${r.score.toLocaleString()} m deep`;
   }
 
@@ -859,7 +858,7 @@
     if (r.count) u.searchParams.set("q", r.count);
     u.searchParams.set("s", r.score);
     const n = myName();
-    if (n) u.searchParams.set("n", n);
+    if (n && n !== "You") u.searchParams.set("n", n); // "You" is the demo's stand-in name
     return u.toString();
   }
 
@@ -929,8 +928,9 @@
       $("#over-glint").classList.add("hidden");
       $("#over-board-join").classList.add("hidden");
       $("#over-dig").innerHTML = "";
-      $("#over-challenge-btn").hidden = true;
-      $("#over-again").hidden = true;
+      $("#over-challenge-btn").hidden = false;
+      $("#over-again").hidden = false;
+      $("#over-again").textContent = "Play Endless";
       try { const lb = await api("/api/daily/leaderboard?player=" + encodeURIComponent(pid)); renderBoard(lb); } catch (_) {}
       return;
     }
@@ -2198,7 +2198,7 @@
         name: (params.get("n") || "").slice(0, 18),
       };
       const b = $("#challenge-banner");
-      b.innerHTML = `<b>${esc(challenge.name || "A friend")} challenged you${challenge.score != null ? ` to beat ${challenge.score.toLocaleString()} points` : ""}!</b><div class="muted">Same questions, same clock, ${esc(META.levels[challenge.level - 1] || "")}.</div><button class="primary" id="accept-challenge">Accept challenge</button>`;
+      b.innerHTML = `<b>${esc(challenge.name || "A friend")} challenged you${challenge.score != null ? ` to beat ${challenge.score.toLocaleString()} m` : ""}!</b><div class="muted">Same questions, same clock, ${esc(META.levels[challenge.level - 1] || "")}.</div><button class="primary" id="accept-challenge">Accept challenge</button>`;
       b.classList.remove("hidden");
       $("#accept-challenge").onclick = () => {
         b.classList.add("hidden");
@@ -2221,21 +2221,23 @@
     if (scr.classList.contains("answered") || !form.offsetParent) return;
     const full = dig.offsetHeight;
     const from = scr.querySelector(".hud").getBoundingClientRect().top;
-    const over = form.getBoundingClientRect().bottom - from + 14 - room;
+    // With no keyboard up, "isn't on the list" and Hint / Pass have to fit as well.
+    const last = room < 540 ? form : [...scr.querySelectorAll(".row-actions, .feedback")].filter((e) => e.offsetHeight).pop() || form;
+    const over = last.getBoundingClientRect().bottom - from + 14 - room;
     if (over > 0) {
       const h = full - over;
       if (h < 48) dig.style.display = "none"; else dig.style.height = h + "px";
     }
     if ((dig.getAttribute("style") || "") === was && fitQuestion.room === room) return;
     fitQuestion.room = room;
-    const bottom = form.getBoundingClientRect().bottom + scrollY;
+    const bottom = last.getBoundingClientRect().bottom + scrollY;
     window.scrollTo({ top: bottom + 14 > room ? Math.max(0, scr.querySelector(".hud").getBoundingClientRect().top + scrollY - 4) : 0, behavior: "instant" });
   }
   const fitSoon = () => requestAnimationFrame(fitQuestion);
   window.addEventListener("resize", fitSoon);
   if (view) view.addEventListener("resize", fitSoon);
   const parts = new ResizeObserver(fitSoon);
-  ["#play-card", "#game-card", "#game-strip", "#game-turn", "#play-form", "#game-form"].forEach((s) => parts.observe($(s)));
+  ["#play-card", "#game-card", "#game-strip", "#game-turn", "#play-form", "#game-form", "#play-feedback", "#game-feedback"].forEach((s) => parts.observe($(s)));
   ["#play-input", "#game-input"].forEach((s) => $(s).addEventListener("focus", () => setTimeout(fitSoon, 300)));
   new MutationObserver(fitSoon).observe($("#screen-play"), { attributes: true, attributeFilter: ["class"] });
 
