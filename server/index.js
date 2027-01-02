@@ -11,6 +11,7 @@ const PORT = process.env.PORT || 3000;
 const app = express();
 app.disable('x-powered-by');
 app.use(compression());
+const moved = require('./moved.js'); moved.attach(app);   // the page itself lives at playfelt.onrender.com/online/
 // The page and game code always revalidate (cheap 304s), so an update reaches everyone on the next load.
 // Versioned files (?v=...) and the 3D library can be cached for a long time.
 // fair play: a signed per-browser cookie, so the server can tell when one device makes lots of accounts
@@ -88,7 +89,7 @@ app.get('/stats', (req, res) => {
 const server = http.createServer(app);
 // Build id: changes on every deploy, so open games know to reload themselves
 const BUILD = (() => { try { const h = require('crypto').createHash('sha1'); for (const f of ['index.html', 'casino.js']) h.update(require('fs').readFileSync(path.join(__dirname, '..', 'public', f))); return h.digest('hex').slice(0, 10); } catch (e) { return String(Date.now()); } })();
-const io = new Server(server, { perMessageDeflate: { threshold: 600, serverMaxWindowBits: 13, zlibDeflateOptions: { level: 6, memLevel: 7 } }, pingInterval: 20000, pingTimeout: 25000, maxHttpBufferSize: 640 * 1024 });
+const io = new Server(server, { perMessageDeflate: { threshold: 600, serverMaxWindowBits: 13, zlibDeflateOptions: { level: 6, memLevel: 7 } }, pingInterval: 20000, pingTimeout: 25000, cors: moved.cors, maxHttpBufferSize: 640 * 1024 });
 
 // Only these paths may be read or written.
 const ROOM = /^rooms\/[A-Z0-9]{3,8}$/;

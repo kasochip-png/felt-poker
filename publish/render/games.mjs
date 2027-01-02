@@ -2,6 +2,7 @@
 export default {
   felt: {
     name: 'FELT', site: 'playfelt', button: 'Enter the casino', aboutTitle: 'A whole casino to walk around', adSlot: '4051181093',
+    online: 'Play with friends', onlinePrivacy: 'Our game server keeps your player name, your PIN in scrambled form, your chips and what you own. To keep play fair it also keeps a random code for your browser and your internet address. Other players see your name and what you do in the casino.',
     line: 'Walk into a free 3D casino and pick a game.', ages: 'Ages 13 and up. Chips are free and have no real value: nothing to buy, nothing to cash out, no prizes.',
     about: ['Step through the doors, pass the fountains and pick a game. Every one is a real 3D table or machine on the floor.',
       'You start with free chips, and there are free ways to earn more every day. Your progress is saved in your browser.'],
@@ -9,7 +10,8 @@ export default {
     controls: 'W and S walk, A and D turn, drag to look around. Walk up to a game and press E, or click it. On a phone, use the on-screen stick and tap.' },
   rarefy: {
     name: 'Rarefy', site: 'playrarefy', button: 'Start digging', aboutTitle: 'Say what nobody else says', adSlot: '7444786144',
-    line: 'Trivia where rare answers win.', ages: 'A general trivia game that is fine for all ages. Free, with nothing to buy.',
+    online: 'Play with friends', onlinePrivacy: 'Our game server keeps the name you pick, your scores, your answers and a random code for your browser. Other players see your name, your answers after a round and what you type in the Hideout. More is on the <a href="online/privacy.html">online game\'s privacy page</a>.',
+    line: 'Trivia where rare answers win.', ages: 'Solo is a general trivia game that is fine for all ages. Playing online with friends is made for adults. Free, with nothing to buy.',
     about: ['Each question asks you to name something that fits, like an animal, a sport or something that melts. Anything right counts, but the less obvious your answer, the deeper your little robot digs and the better the gem it finds.',
       'Your gems open crates in the Hideout, a 3D block world with your own plot to build on.'],
     how: ["Today's Seven: seven questions, the same for everyone each day.", 'Endless: three lives. See how deep you get.', 'Battle room: play four computer players. The last one standing wins.', 'Think past the first answer that comes to mind. Rare answers dig deeper.'],

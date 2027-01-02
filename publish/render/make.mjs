@@ -60,6 +60,7 @@ const page = (title, body, cls = '') => `<!DOCTYPE html>
 .hero::after{content:"";position:absolute;inset:0;z-index:-1}picture{position:absolute;inset:0;z-index:-2}.cover{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:-2}
 h1{line-height:1;margin:0}.title p{font-size:clamp(20px,2.6vw,28px);line-height:1.3;margin:14px 0 0;text-wrap:balance}
 .play{display:block;position:relative;min-width:min(340px,86vw);padding:20px 40px;font-size:clamp(24px,3vw,30px);line-height:1.2;font-weight:700;text-decoration:none;transition:transform .12s}
+.go{display:flex;flex-direction:column;align-items:center;gap:20px}.online{position:relative;color:#fff;font-size:21px;font-weight:700;line-height:1.2;padding:12px 26px;border-radius:14px;background:#0009;text-decoration:none}.online:hover{background:#000c}.online:focus-visible{outline:4px solid #fff;outline-offset:4px}
 .play:hover{transform:translateY(-3px)}.play:active{transform:translateY(4px)}.play:focus-visible{outline:4px solid #fff;outline-offset:4px}
 main{padding:72px 24px 40px}main>*{max-width:720px;margin:0 auto 64px}h2{font-size:clamp(28px,4vw,38px);line-height:1.15;margin:0 0 14px;text-wrap:balance}
 p{margin:0 0 16px}ul{margin:0;padding-left:22px}li{margin:0 0 8px}.more h2:not(:first-child){margin-top:44px}footer{font-size:16px}
@@ -87,9 +88,11 @@ ${p(g.ages)}</section>
 <footer class="words"><a href="privacy.html">Privacy</a></footer>
 </main>`));
 fs.writeFileSync(path.join(out, 'privacy.html'), page(`${g.name}: privacy`, `<main><section class="words about"><h2>${g.name} and your privacy</h2>
-<p>${g.name} is free and needs no account on this site.</p>
+<p>${g.name} is free${g.online ? ', and playing solo needs no account' : ' and needs no account on this site'}.</p>
 <h3>What is saved</h3>
-<p>Your progress and settings are saved in your own browser. Clearing your browser's site data erases them.</p>
+<p>Your progress and settings are saved in your own browser. Clearing your browser's site data erases them.</p>${g.online ? `
+<h3>Playing online</h3>
+<p>${g.onlinePrivacy}</p>` : ''}
 <h3>What our host sees</h3>
 <p>The site is hosted by Render. Like any web host, it handles your internet address and the pages you ask for so it can send them to you.</p>
 <h3>Ads</h3>

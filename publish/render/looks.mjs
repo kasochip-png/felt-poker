@@ -2,7 +2,7 @@
 // `show` sits between the ad and "How to play". Pictures and fonts are in pics/<game>/, or shared with the game in play/.
 const cover = (alt, w, h) => `<picture><source media="(max-aspect-ratio: 1/1)" srcset="pics/hero-tall.webp"><img class="cover" src="pics/hero.webp" width="${w}" height="${h}" alt="${alt}" fetchpriority="high"></picture>`;
 const top = g => `<div class="title"><h1>${g.name}</h1><p>${g.line}</p></div>`;
-const play = g => `<a class="play" href="play/">${g.button}</a>`;
+const play = g => `<div class="go"><a class="play" href="play/">${g.button}</a>${g.online ? `<a class="online" href="online/">${g.online}</a>` : ''}</div>`;
 
 export default {
   felt: {
@@ -38,7 +38,7 @@ h1{font-size:clamp(76px,min(17vw,20vh),176px);font-weight:700;color:#fff;text-sh
 .title p{color:#1c1147;font-weight:600;margin-top:22px}
 .glint{position:absolute;bottom:calc(30% + 6px);left:50%;height:min(28%,345px);width:auto;transform:translateX(-50%);animation:hop 2.6s ease-in-out infinite}
 @keyframes hop{0%,60%,100%{transform:translate(-50%,0)}75%{transform:translate(-50%,-22px)}88%{transform:translate(-50%,0)}93%{transform:translate(-50%,-6px)}}
-.play{margin-top:auto;background:linear-gradient(#ffdc62,#ffb52b);color:#33186b;border-radius:18px;box-shadow:0 6px 0 #b36a10,0 14px 28px #0006}
+.go{margin-top:auto}.play{background:linear-gradient(#ffdc62,#ffb52b);color:#33186b;border-radius:18px;box-shadow:0 6px 0 #b36a10,0 14px 28px #0006}
 .cloud{position:absolute;z-index:-1;top:38%;left:8%;width:128px;height:32px;background:#fff;box-shadow:32px -32px 0 -0px #fff,64px 0 0 #fff}
 .cloud.two{left:auto;right:16%;top:26%;transform:scale(.7)}
 main{padding:0}main>*{max-width:none;margin:0;padding:72px max(24px,calc(50% - 390px));background:var(--rock) 50% 0/768px auto;box-shadow:inset 0 10px 0 #0003}
