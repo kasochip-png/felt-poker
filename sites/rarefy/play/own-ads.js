@@ -49,10 +49,16 @@
       await load();
       const ad = await pgAds.requestPageAd({ el: b.slot.id, type: 'banner_2', sizes: [[b.at.w, b.at.h]] });
       const on = v => { b.ready = v; draw(b); };
-      ad.addEventListener('rendered', () => on(true)); ad.addEventListener('empty', () => on(false)); ad.addEventListener('closed', () => on(false));
+      ad.addEventListener('rendered', () => on(true)); ad.addEventListener('empty', () => { on(false); again(b); }); ad.addEventListener('closed', () => on(false));
       if (ad.state === 'showing') on(true);
     } catch { b.ready = false; draw(b); }
   }
+  // No ad to send right now: ask again a minute later, three times at most, and only while the player is still looking at that screen.
+  const again = b => {
+    if (b.tries > 2) return;
+    b.tries = (b.tries || 0) + 1;
+    setTimeout(() => { if (!b.open || b.ready || document.hidden || !b.box.isConnected) return; b.slot.replaceChildren(); b.born = Date.now(); ask(b); }, KEEP);
+  };
   const draw = b => {
     const on = !!(b.ready && b.open);
     if (on === b.box.classList.contains('on')) return;
