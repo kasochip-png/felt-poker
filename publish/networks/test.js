@@ -17,7 +17,8 @@ async function one(zip, mode, b) {
   await pg.waitForFunction(ready, null, { timeout: 60000 }); if (mode !== 'blocked') await pg.waitForFunction(() => window.__id, null, { timeout: 60000 }); await pg.waitForTimeout(600);
   const res = await pg.evaluate(async game => {
     const t = Date.now(), wait = ms => new Promise(r => setTimeout(r, ms));
-    if (game === 'felt') { const D = Date.now; Date.now = () => D() + 400000; const can = FeltAds.can('break'), rew = FeltAds.can('reward'); const r = await FeltAds.show('break', 'test'); return { can, rew, status: r.status, ms: D() - t }; }
+    if (game === 'felt') { const D = Date.now; Date.now = () => D() + 400000; while (window.__mode !== 'blocked' && !FeltAds.can('break') && D() - t < 30000) await wait(200);   // FELT says no while it is still signing the player in
+      const can = FeltAds.can('break'), rew = FeltAds.can('reward'); const r = await FeltAds.show('break', 'test'); return { can, rew, status: r.status, ms: D() - t }; }
     if (game === 'rarefy') { const from = document.querySelector('.screen[data-active]'), over = document.getElementById('screen-over'); from.removeAttribute('data-active'); over.setAttribute('data-active', ''); await wait(50);
       let held = false; const iv = setInterval(() => { held = held || document.body.inert === true; }, 20); over.querySelector('[data-go="home"]').click();
       while (document.querySelector('.screen[data-active]').id === 'screen-over' && Date.now() - t < 15000) await wait(50); clearInterval(iv); return { held, after: document.querySelector('.screen[data-active]').id, inert: document.body.inert, ms: Date.now() - t }; }
