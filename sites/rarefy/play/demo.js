@@ -2713,11 +2713,18 @@ const RAREFY_CURATED = {"countries":{"add":[],"alias":{"columbia":"Colombia"}},"
     if (page) return page;
     page = connect();
     const emit = page.emit;
+    let full = 0, held = 0; // when the last bot has sat down, and a Start waiting for that
     page.emit = (ev, data, ack) => {
+      // Start pressed early waits for the bots, or the late ones sit the game out.
+      if (/start|leave|create|restore/.test(ev)) clearTimeout(held);
+      if (ev === "room:start" && Date.now() < full) { held = setTimeout(() => emit(ev, data, ack), full - Date.now()); return page; }
       if (ev !== "room:create" && ev !== "room:restore") return emit(ev, data, ack);
       return emit(ev, data, (r) => {
         if (ack) ack(r);
-        if (r && r.ok) BOTS.forEach((b, i) => addBot(r.code, b, ev === "room:create" ? 700 + i * 800 : 0));
+        if (!r || !r.ok) return;
+        const gap = ev === "room:create" ? 400 : 0;
+        BOTS.forEach((b, i) => addBot(r.code, b, gap * (i + 1)));
+        full = Date.now() + gap * BOTS.length + 150;
       });
     };
     page.hear("connect");

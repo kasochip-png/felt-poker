@@ -136,7 +136,6 @@
     { id: "t3", text: "Find a Sapphire or rarer", key: "t3", n: 1 },
     { id: "t4", text: "Find an Emerald or rarer", key: "t4", n: 1 },
     { id: "daily", text: "Finish Today's Seven", key: "daily", n: 1 },
-    { id: "ranked", text: "Play a ranked dig or ranked room", key: "ranked", n: 1 },
     { id: "room", text: "Play a game in a room", key: "room", n: 1 },
     { id: "runs", text: "Finish 2 solo runs", key: "runs", n: 2 },
     { id: "big", text: "Score 2,000+ in one run", key: "big", n: 1 },
@@ -165,8 +164,13 @@
   }
   function quests() {
     const d = today();
-    if (!P.quests || P.quests.day !== d) {
-      P.quests = { day: d, list: pickQuests(d).map((id) => ({ id, have: 0, done: false })), chest: false };
+    const now = P.quests && P.quests.day === d ? P.quests : null;
+    const def = (id) => QUESTS.find((q) => q.id === id);
+    // Also swaps out a quest this copy of the game doesn't have; the others keep their progress.
+    const keep = now ? now.list.filter((x) => def(x.id)) : [];
+    if (!now || keep.length < now.list.length) {
+      const fresh = pickQuests(d).filter((id) => !keep.some((x) => def(x.id).key === def(id).key)).map((id) => ({ id, have: 0, done: false }));
+      P.quests = { day: d, list: [...keep, ...fresh].slice(0, 3), chest: !!now && now.chest };
       save();
     }
     return P.quests;
@@ -225,9 +229,6 @@
     { id: "room1", icon: "🎉", name: "Party starter", text: "Play a game in a room", ok: () => P.roomGames >= 1 },
     { id: "roomwin", icon: "🏆", name: "Room champ", text: "Win a room game", ok: () => P.roomWins >= 1 },
     { id: "room10", icon: "🎊", name: "Life of the party", text: "Play 10 room games", ok: () => P.roomGames >= 10 },
-    { id: "ranked1", icon: "⬢", name: "Ranked rookie", text: "Play a ranked game", ok: () => P.ranked >= 1 },
-    { id: "silver", icon: "🥈", name: "Climber", text: "Reach Silver in Ranked", ok: () => P.bestRankTier >= 3 },
-    { id: "gold", icon: "🥇", name: "Gold digger", text: "Reach Gold in Ranked", ok: () => P.bestRankTier >= 4 },
     { id: "quests", icon: "📜", name: "Questing", text: "Clear all three daily quests", ok: () => P.questDays >= 1 },
     { id: "quest7", icon: "🗝", name: "Regular", text: "Clear the quests 7 days running", ok: () => P.questStreak >= 7 },
     { id: "looks5", icon: "🎩", name: "Dress-up", text: "Unlock 5 Glint looks", ok: () => LOOKS.filter(isUnlocked).length >= 5 },
