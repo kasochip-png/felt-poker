@@ -229,7 +229,7 @@ function blastOff5() {
   const scr6 = [[term.tex, () => boDrawTerm(term.c, 512, 320, performance.now()), -1e9], [holo.tex, () => drawHolo(), -1e9], [board.tex, () => boDrawBoard(board.c, 1024, 480, performance.now()), -1e9]];
   let lastSky = -1e9, lastT = 0, skyGone = 0;
   anim.push(t => {
-    const dt = Math.min(0.05, lastT ? (t - lastT) / 1000 : 0.016); lastT = t;
+    const real = lastT ? Math.min(1, (t - lastT) / 1000) : 0.016, dt = Math.min(0.05, real); lastT = t;
     if (typeof R !== 'undefined' && R && !R.localClippingEnabled) R.localClippingEnabled = true;
     const C = boClock(), st = C && C.st;
     let y = REST, fireOn = 0, shake = 0, armOpen = 0, gone = false;
@@ -263,9 +263,9 @@ function blastOff5() {
     R0.fire.visible = fireOn > 0.02 && rk.visible; if (R0.fire.visible) { const f = fireOn * (0.85 + Math.random() * 0.3); R0.fire.scale.set(0.8 + fireOn * 0.3, f, 0.8 + fireOn * 0.3); }
     clamps.forEach(cl => { cl.rotation.z += ((armOpen ? -1.1 : 0) - cl.rotation.z) * 0.12; });
     { const pulse = 0.5 + 0.5 * Math.sin(t / 260); ringB.material.color.setRGB(0.31 + pulse * 0.3, 0.85, 1); beamM.opacity = st && st.phase === 'run' ? 0.12 : 0.07; }
-    // smoke
+    // smoke: lasts as long on a slow machine, and clears away for the next rocket
     let n = 0;
-    for (let i = BO.smoke.length - 1; i >= 0; i--) { const p = BO.smoke[i]; p.age += dt * 1000; if (p.age > p.life) { BO.smoke.splice(i, 1); continue; } }
+    for (let i = BO.smoke.length - 1; i >= 0; i--) { const p = BO.smoke[i]; p.age += real * 1000 * (BO.phase === 'bet' ? 2.5 : 1); if (p.age > p.life) { BO.smoke.splice(i, 1); continue; } }
     for (const p of BO.smoke) { p.x += p.vx * dt; p.y += p.vy * dt; p.z += p.vz * dt; p.vx *= 0.985; p.vz *= 0.985; p.vy *= 0.99; const k = p.age / p.life, s = p.s0 * (0.6 + 2.6 * Math.sqrt(k)); if (n >= NS) break; sa6.setXYZ(n, k, p.r, R0.fire.visible ? Math.max(0, 1 - Math.hypot(p.x, p.y - rk.position.y + 0.6, p.z) / 2.6) * Math.min(1, fireOn) : 0);
       M4b.compose(Pb.set(p.x, p.y, p.z), Qb.copy(cam.quaternion).multiply(BOQ.setFromAxisAngle(BOZ, p.x * 9 + p.age * 0.0002)), Sb.set(s, s, s)); smoke.setMatrixAt(n++, M4b); }
     smoke.count = n; smoke.instanceMatrix.needsUpdate = sa6.needsUpdate = true;
@@ -291,7 +291,7 @@ function blastOff5() {
     // the seated camera follows the rocket up and back down
     if (BO.focus && !camAnim && camHeld && !roam && !bd) {
       const want = rk.visible ? Math.min(HATCH - 1, Math.max(2.6, y + 2.96 * BO_RKS * 0.5)) : gone ? HATCH : BO.boom ? Math.max(2.4, BO.boom.y) : 2.6, low = TB.ride ? 0.9 : 0;   // with the desk in front the rocket sits a little higher in the picture
-      const k = rk.visible && st && st.phase === 'run' ? Math.min(1, (y - REST) / BO_CAP) : BO.boom ? 0.5 : 0, F = BO.focus, dx = Math.cos(F.a), dz = Math.sin(F.a), dist = BO5.R + 2.3 + k * 0.4;
+      const k = rk.visible && st && st.phase === 'run' ? Math.min(1, (y - REST) / BO_CAP) : BO.boom ? 0.5 : 0, F = BO.focus, dx = Math.cos(F.a), dz = Math.sin(F.a), dist = BO5.R + BOBACK() + k * 0.4;
       const tx = X + dx * dist, ty = 2.5 + k * 3.2, tz = Z + dz * dist;
       cam.position.x += (tx - cam.position.x) * 0.04; cam.position.y += (ty - cam.position.y) * 0.04; cam.position.z += (tz - cam.position.z) * 0.04;
       const fv = 60 + k * 14; if (Math.abs(cam.fov - fv) > 0.05) { cam.fov += (fv - cam.fov) * 0.05; cam.updateProjectionMatrix(); }
@@ -301,11 +301,12 @@ function blastOff5() {
   });
 }
 // sit at a Blast Off stand: the camera moves behind your seat, looking at the rocket (the sheet docks to the right)
+const BOBACK = () => innerWidth > innerHeight ? 4.1 : 2.3;   // on a wide screen the camera sits further back, so the whole rocket is in the picture
 function boFocus(on, ud) {
   if (!cam || !BO) return false; on = !!on;
   if (!on) { if (BO.focus) { BO.focus = null; focusTags(false); focusView(null); goHome(); } return true; }
   const a = ud && ud.boA != null ? ud.boA : BO5.ANG[1] * Math.PI / 180, dx = Math.cos(a), dz = Math.sin(a);
-  const p = new THREE.Vector3(BO5.x + dx * (BO5.R + 2.3), 2.5, BO5.z + dz * (BO5.R + 2.3)), l = new THREE.Vector3(BO5.x, 2.6, BO5.z);
+  const p = new THREE.Vector3(BO5.x + dx * (BO5.R + BOBACK()), 2.5, BO5.z + dz * (BO5.R + BOBACK())), l = new THREE.Vector3(BO5.x, 2.6, BO5.z);
   BO.focus = { a }; focusTags(true); if (roam) endRoam(); if (typeof treeFocus === 'function') treeFocus(false); camHeld = true;
   focusView(p, [l, new THREE.Vector3(BO5.x + dx * BO5.R, 1, BO5.z + dz * BO5.R)]);
   camAnim = { t0: performance.now(), dur: 1000, fromP: cam.position.clone(), toP: p, fromL: lookNow.clone(), toL: l, fromF: cam.fov, toF: 60, done: null };
